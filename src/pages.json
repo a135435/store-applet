@@ -32,7 +32,7 @@
 		    "path" : "pages/Cart/index",
 		    "style" :                                                                                    
 		    {
-		        "navigationBarTitleText": "",
+		        "navigationBarTitleText": "购物车",
 		        "enablePullDownRefresh": false
 		    }
 		},
@@ -84,7 +84,8 @@
 			"van-card": "/wxcomponents/vant/card/index",
 			"van-uploader": "/wxcomponents/vant/uploader/index",
 			"van-dialog": "/wxcomponents/vant/dialog/index",
-			"van-stepper": "/wxcomponents/vant/stepper/index"
+			"van-stepper": "/wxcomponents/vant/stepper/index",
+			"van-swipe-cell":"/wxcomponents/vant/swipe-cell/index"
 		}
 	},
 	"tabBar":{
