@@ -20,15 +20,6 @@
 			}
 		},
 		{
-			"path" : "pages/Login/index",
-			"style" :                                                                                    
-			{
-				"navigationBarTitleText": "用户登录",
-				"enablePullDownRefresh": false
-			}
-		},
-		
-		{
 		    "path" : "pages/Cart/index",
 		    "style" :                                                                                    
 		    {
@@ -43,6 +34,14 @@
 		        "navigationBarTitleText": "",
 		        "enablePullDownRefresh": false
 		    }
+		},
+		{
+			"path" : "pages/Login/index",
+			"style" :                                                                                    
+			{
+				"navigationBarTitleText": "用户登录",
+				"enablePullDownRefresh": false
+			}
 		}
     ],
 	"globalStyle": {
@@ -85,7 +84,11 @@
 			"van-uploader": "/wxcomponents/vant/uploader/index",
 			"van-dialog": "/wxcomponents/vant/dialog/index",
 			"van-stepper": "/wxcomponents/vant/stepper/index",
+<<<<<<< HEAD
 			"van-swipe-cell":"/wxcomponents/vant/swipe-cell/index"
+=======
+			"van-nav-bar": "/wxcomponents/vant/nav-bar/index"
+>>>>>>> a16782f5751ef7084b615206a432ccd1e2617ca9
 		}
 	},
 	"tabBar":{

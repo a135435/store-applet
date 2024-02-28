@@ -62,7 +62,7 @@
 			</view>
 		</view>
 	</view>
-	<GoodsSkuModal v-model:show="showModal" />
+	<GoodsSkuModal :safeBottom='false' :customStyle="{height:'60vh'}" v-model:show="showModal" />
 </template>
 <script lang="ts" setup>
 	import { ref, computed, watch } from 'vue'

@@ -1,5 +1,5 @@
 <template>
-	<div class="content-header">
+	<div class="content-header" :style="customStyle">
 		<text class="content-tag" v-if="showTag">{{tagName}}</text>
 		<text>{{title}}</text>
 	</div>
@@ -9,11 +9,13 @@
 	const props = withDefaults(defineProps<{
 		showTag:boolean,
 		tagName:string,
-		title:string
+		title:string,
+		customStyle:string | Object | null,
 	}>(),{
 		showTag:true,
 		tagName:'',
-		title:''
+		title:'',
+		customStyle:()=>({})
 	})
 </script>
 
