@@ -1,8 +1,8 @@
 <template>
 	<!-- 自定义图标 -->
-	<van-popup round :show="_show" closeable close-icon="close" position="bottom" custom-style="height: 50vh"
+	<van-popup round :show="_show" closeable close-icon="close" position="bottom" :style="customStyle"
 		@close="onClose" :safe-area-inset-bottom='safeBottom' lock-scroll>
-		<view class="goods-sku-box">
+		<view class="goods-sku-box" >
 			<view class="popup-header">选择商品规格</view>
 			<view class="goods-content">
 				<image @click="handlePic([])" src="../../../../../static/images/success.png" mode="aspectFill"></image>
@@ -22,6 +22,14 @@
 			<view class="sku-box">
 				<view class="sku-title">规格</view>
 				<view class="sku-list">
+					<view class="tag-item" @click='handleClick(item.id)' v-for="item in skuList" :key="item.id">
+						<SkuTag :title='item.name' :active='item.id === tempVal.curSku'>
+						</SkuTag>
+					</view>
+					<view class="tag-item" @click='handleClick(item.id)' v-for="item in skuList" :key="item.id">
+						<SkuTag :title='item.name' :active='item.id === tempVal.curSku'>
+						</SkuTag>
+					</view>
 					<view class="tag-item" @click='handleClick(item.id)' v-for="item in skuList" :key="item.id">
 						<SkuTag :title='item.name' :active='item.id === tempVal.curSku'>
 						</SkuTag>
@@ -52,12 +60,14 @@
 		sku : string;
 		state : any;
 		safeBottom : boolean;
+		customStyle:string | Object |null;
 	}
 	const props = withDefaults(defineProps<Props>(), {
 		show: false,
 		curSku: '',
 		safeBottom: true,
-		state: () => ({})
+		state: () => ({}),
+		customStyle: () => ({}),
 	})
 	const emits = defineEmits<{
 		(e : 'update:show', val : boolean) : void;
@@ -199,6 +209,7 @@
 				display: flex;
 				flex-wrap: wrap;
 				max-height: 300rpx;
+				overflow: auto;
 
 				.tag-item {
 					margin: 0 20rpx 20rpx 0;
@@ -218,9 +229,10 @@
 		}
 
 		.footer-box {
-			position: absolute;
-			left: 0;
-			bottom: 0;
+			// position: absolute;
+			// left: 0;
+			// bottom: 0;
+			margin-top: 100rpx;
 			width: 100%;
 			box-sizing: border-box;
 			padding: 0 20rpx 20rpx;
