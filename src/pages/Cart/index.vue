@@ -1,21 +1,22 @@
 <template>
 	<view class="cart-box">
-		<view class="cart-list">
+		<scroll-view :scroll-y="true" class="cart-list" @scrolltolower="handleLoad">
 			<van-swipe-cell :right-width="65" v-for="item in cartList" :key="item.id">
 				<view class="cart-item">
 					<view class="check-icon">
-						<CheckBox v-model:value="item.isCheck" checked-color='#FF4D00'>
+						<CheckBox :value="item.isCheck" @update:value='handleCheck($event,item.id)'
+							checked-color='#FF4D00'>
 						</CheckBox>
 					</view>
 					<image :src="item.img" mode="aspectFill"></image>
 					<view class="goods-info">
 						<GoodsTitle :title='item.goodName' tagName='处方药' />
-						<view class="info-sku">
+						<view class="info-sku" @click="handleModal({})">
 							<view class="sku-list">
-								<view class="sku-item" v-for="sku in item.skuList" :key="sku.id">{{sku.name}}</view>
+								<view v-if="item.skuList && item.skuList.length" class="sku-item"  :key="item.skuList[0].id">{{item.skuList[0].name}}</view>
 							</view>
-							<view class="drop-icon">
-								<van-icon name="arrow-up" />
+							<view class="drop-icon" v-if="item.skuList && item.skuList.length>1">
+								<van-icon name="arrow-down" />
 							</view>
 						</view>
 						<view class="info-price">
@@ -36,9 +37,12 @@
 					<van-button type="danger" custom-style='height:100%;' @click='handleDel(item.id)'>删除</van-button>
 				</template>
 			</van-swipe-cell>
-		</view>
+			<view style="margin-top: 10rpx;" class="flex-center">
+				<van-loading size="18px">加载中...</van-loading>
+			</view>
+		</scroll-view>
 		<view class="footer-box">
-			<CheckBox v-model:value="isAll" checked-color='#FF4D00'>全选</CheckBox>
+			<CheckBox :value="isAll" @update:value='handleClickAll' checked-color='#FF4D00'>全选</CheckBox>
 			<view class="footer-right">
 				<view class="footer-text">已选{{ chooseSum }}件</view>
 				<view class="footer-text">合计</view>
@@ -52,16 +56,20 @@
 			</view>
 		</view>
 	</view>
+	<GoodsSkuModal v-model:show="showModal" />
 </template>
 <script lang="ts" setup>
-	import { ref, computed } from 'vue'
+	import { ref, computed, watch } from 'vue'
 	import NumberBox from "@/pages/Category/components/NumberBox.vue"
 	import GoodsTitle from "@/pages/Category/goodsDetail/components/GoodsTitle.vue"
+	import GoodsSkuModal from "@/pages/Category/goodsDetail/components/GoodsSkuModal/index.vue"
 	import CheckBox from "./components/CheckBox.vue"
+	import { useCartData } from "./hooks"
 	interface StockMap {
 		name : "库存充足" | "库存紧缺",
 		color : '#00B42A' | '#FF4747'
 	}
+	const { loading, getList, handleLoad, cartList } = useCartData()
 	const stockMap : Record<number, StockMap> = {
 		1: {
 			name: "库存充足",
@@ -76,72 +84,57 @@
 		'drug': '去开处方',
 		'save': '结算'
 	}
+	const showModal = ref<boolean>(false)
 	const isAll = ref<boolean>(false)
 	const chooseSum = computed<number>(() => {
-		return 0
+		return cartList.value.filter(item => item.isCheck).length
 	})
 	const sumPrice = computed<number>(() => {
-		return 111
+		return cartList.value.reduce((pre, item) => {
+			if (item.isCheck) {
+				pre += item.cartNum*Number(item.price)
+			}
+			return pre
+		}, 0)
 	})
-	const cartList = ref([
-		{
-			id: '1',
-			price: '10',
-			skuList: [
-				{
-					name: "1疗程2盒",
-					id: "1"
-				},
-				{
-					name: "2疗程2盒",
-					id: "2"
-				},
-			],
-			img: "https://img0.baidu.com/it/u=370870568,48472911&fm=253&app=120&size=w931&n=0&f=JPEG&fmt=auto?sec=1709139600&t=4e9a0e9a5e4f4885909d3074098c4a17",
-			isCheck: false,
-			cartNum: 1,
-			stockStatus: 0,
-			goodName: "商品名称啊实打实打算大苏打啊实打实大苏打实打实的啊实打实",
-		},
-		{
-			id: '2',
-			price: '10',
-			stockStatus: 1,
-			skuList: [
-				{
-					name: "1疗程2盒",
-					id: "1"
-				},
-				{
-					name: "2疗程2盒",
-					id: "2"
-				},
-			],
-			img: "https://img0.baidu.com/it/u=370870568,48472911&fm=253&app=120&size=w931&n=0&f=JPEG&fmt=auto?sec=1709139600&t=4e9a0e9a5e4f4885909d3074098c4a17",
-			isCheck: false,
-			cartNum: 1,
-			goodName: "商品名称啊实打实打算大苏打啊实打实大苏打实打实的啊实打实",
-		},
-	])
-	const handleCheck = (val) => {
-		console.log(val, '')
+	const handleClickAll = (val : boolean) => {
+		cartList.value.forEach(item => {
+			item.isCheck = val
+		})
+		isAll.value = val
+	}
+	const handleCheck = (val : boolean, id : string) => {
+		console.log(val, id);
+		cartList.value.forEach(item => {
+			if (item.id === id) {
+				item.isCheck = val
+			}
+		})
+		isAll.value = cartList.value.every(item => item.isCheck)
 	}
 	const handleDel = (id : string) => {
 		console.log('删除');
+	}
+	const handleModal = (info : any) => {
+		showModal.value = true
 	}
 	const handleClick = (type : 'save' | 'drug') => {
 
 	}
 </script>
 <style lang="scss" scoped>
+	@import '@/static/css/common.scss';
+
 	.cart-box {
-		padding: 20rpx;
+		padding: 20rpx 20rpx 130rpx;
 		box-sizing: border-box;
 		width: 100vw;
 		height: 100vh;
 		background-color: #F8F8F8;
 
 		.cart-list {
+			height: 100%;
+			box-sizing: border-box;
 			padding: 0 20rpx;
 			border-radius: 30rpx;
 			background-color: #fff;
@@ -173,6 +166,7 @@
 							margin-right: 10rpx;
 
 							.sku-item {
+								color: #666666;
 								font-size: 24rpx;
 							}
 						}
