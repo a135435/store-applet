@@ -27,12 +27,21 @@ export default function(){
 		},
 	])
 	const curSku = ref<string>(null)
+	const changeSku = (id:string)=>{
+		console.log(id,'id')
+		if(id === curSku.value){
+			curSku.value = ''
+			return
+		}
+		curSku.value = id
+	}
 	const getSkus = async ()=>{
 		
 	}
 	return {
 		skuList,
 		getSkus,
-		curSku
+		curSku,
+		changeSku
 	}
 }
