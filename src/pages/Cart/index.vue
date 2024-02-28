@@ -8,28 +8,31 @@
 							checked-color='#FF4D00'>
 						</CheckBox>
 					</view>
-					<image :src="item.img" mode="aspectFill"></image>
-					<view class="goods-info">
-						<GoodsTitle :title='item.goodName' tagName='处方药' />
-						<view class="info-sku" @click="handleModal({})">
-							<view class="sku-list">
-								<view v-if="item.skuList && item.skuList.length" class="sku-item"  :key="item.skuList[0].id">{{item.skuList[0].name}}</view>
+					<view class="cart-warp" @click="jumpToGoods(item.id)">
+						<image :src="item.img" mode="aspectFill"></image>
+						<view class="goods-info">
+							<GoodsTitle :title='item.goodName' tagName='处方药' />
+							<view class="info-sku" @click.stop="handleModal({})">
+								<view class="sku-list">
+									<view v-if="item.skuList && item.skuList.length" class="sku-item"
+										:key="item.skuList[0].id">{{item.skuList[0].name}}</view>
+								</view>
+								<view class="drop-icon" v-if="item.skuList && item.skuList.length>1">
+									<van-icon name="arrow-down" />
+								</view>
 							</view>
-							<view class="drop-icon" v-if="item.skuList && item.skuList.length>1">
-								<van-icon name="arrow-down" />
+							<view class="info-price">
+								<view class="shop-price">
+									<text class="price-icon">￥</text>
+									<text class="price-warp">
+										{{item.price}}
+									</text>
+									<text class="price-stock" :style="{color:stockMap[item.stockStatus].color}">
+										{{stockMap[item.stockStatus].name}}
+									</text>
+								</view>
+								<NumberBox v-model:value="item.cartNum"></NumberBox>
 							</view>
-						</view>
-						<view class="info-price">
-							<view class="shop-price">
-								<text class="price-icon">￥</text>
-								<text class="price-warp">
-									{{item.price}}
-								</text>
-								<text class="price-stock" :style="{color:stockMap[item.stockStatus].color}">
-									{{stockMap[item.stockStatus].name}}
-								</text>
-							</view>
-							<NumberBox v-model:value="item.cartNum"></NumberBox>
 						</view>
 					</view>
 				</view>
@@ -52,7 +55,10 @@
 						{{sumPrice}}
 					</text>
 				</view>
-				<button @click="handleClick('drug')" class="footer-btn">去开处方</button>
+				<van-button round color="linear-gradient(to right, #FF8A00 35%, #FF4D00 100%)"
+					@click="handleClick('drug')">
+					去开处方
+				</van-button>
 			</view>
 		</view>
 	</view>
@@ -92,7 +98,7 @@
 	const sumPrice = computed<number>(() => {
 		return cartList.value.reduce((pre, item) => {
 			if (item.isCheck) {
-				pre += item.cartNum*Number(item.price)
+				pre += item.cartNum * Number(item.price)
 			}
 			return pre
 		}, 0)
@@ -121,12 +127,17 @@
 	const handleClick = (type : 'save' | 'drug') => {
 
 	}
+	const jumpToGoods = (id:string)=>{
+		uni.navigateTo({
+			url:`/pages/Category/goodsDetail/index?id=${id}`
+		})
+	}
 </script>
 <style lang="scss" scoped>
 	@import '@/static/css/common.scss';
 
 	.cart-box {
-		padding: 20rpx 20rpx 130rpx;
+		padding: 20rpx 20rpx 70rpx*2;
 		box-sizing: border-box;
 		width: 100vw;
 		height: 100vh;
@@ -145,73 +156,80 @@
 
 				.check-icon {}
 
-				image {
-					margin-right: 20rpx;
-					width: 150rpx;
-					height: 150rpx;
-				}
-
-				.goods-info {
-					padding-top: 20rpx;
-					font-size: 28rpx;
+				.cart-warp {
+					display: flex;
+					align-items: center;
 					flex: 1;
-					border-bottom: 3rpx solid #F8F8F8;
-					padding-bottom: 20rpx;
-
-					.info-sku {
-						margin-top: 10rpx;
-						display: flex;
-
-						.sku-list {
-							margin-right: 10rpx;
-
-							.sku-item {
-								color: #666666;
-								font-size: 24rpx;
-							}
-						}
-
-						.drop-icon {}
+					image {
+						margin-right: 20rpx;
+						width: 150rpx;
+						height: 150rpx;
 					}
 
-					.info-price {
-						display: flex;
-						align-items: center;
-						justify-content: space-between;
-						margin-top: 20rpx;
+					.goods-info {
+						padding-top: 20rpx;
+						font-size: 28rpx;
+						flex: 1;
+						border-bottom: 3rpx solid #F8F8F8;
+						padding-bottom: 20rpx;
 
-						.shop-price {
+						.info-sku {
+							margin-top: 10rpx;
+							display: flex;
+
+							.sku-list {
+								margin-right: 10rpx;
+
+								.sku-item {
+									color: #666666;
+									font-size: 24rpx;
+								}
+							}
+
+							.drop-icon {}
+						}
+
+						.info-price {
 							display: flex;
 							align-items: center;
-							color: #FF4D00;
-							margin-right: 20rpx;
+							justify-content: space-between;
+							margin-top: 20rpx;
 
-							.price-icon,
-							.price-stock,
-							.price-warp {
-								display: inline-block;
-							}
+							.shop-price {
+								display: flex;
+								align-items: center;
+								color: #FF4D00;
+								margin-right: 20rpx;
 
-							.price-icon {
-								padding-top: 8rpx;
-								margin-right: 6rpx;
-							}
+								.price-icon,
+								.price-stock,
+								.price-warp {
+									display: inline-block;
+								}
 
-							.price-stock {
-								padding: 8rpx 0 0 8rpx;
-								color: #00B42A;
-								font-size: 20rpx;
-							}
+								.price-icon {
+									padding-top: 8rpx;
+									margin-right: 6rpx;
+								}
 
-							.price-warp {
-								word-break: break-all;
-								font-size: 40rpx;
-								font-weight: bold;
+								.price-stock {
+									padding: 8rpx 0 0 8rpx;
+									color: #00B42A;
+									font-size: 20rpx;
+								}
+
+								.price-warp {
+									word-break: break-all;
+									font-size: 40rpx;
+									font-weight: bold;
+								}
 							}
 						}
 					}
 				}
+
 			}
+
 		}
 
 		.footer-box {
@@ -259,13 +277,6 @@
 
 				button::after {
 					border: none;
-				}
-
-				.footer-btn {
-					border-radius: 50rpx;
-					color: #fff;
-					font-size: 30rpx;
-					background: linear-gradient(to right, #FF8A00 35%, #FF4D00 100%);
 				}
 			}
 		}
