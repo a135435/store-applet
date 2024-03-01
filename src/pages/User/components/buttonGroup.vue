@@ -20,7 +20,6 @@ const customStyle = computed(() => {
     }
 })
 
-
 const props = defineProps<{
     title: string;
 }>()

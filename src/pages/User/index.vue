@@ -17,7 +17,7 @@
                     <view class="hintBtn">去使用</view>
                 </view>
             </view>
-            <view class="order" :class="recipeHint?'.mt5':'mt2'" >
+            <view class="order" :class="recipeHint?'mt5':'mt2'" >
                 <view class="order-top">
                     <view class="order-title">我的订单</view>
                     <view class="order-all">全部订单</view>
@@ -49,11 +49,9 @@
                             mode="scaleToFill"
                         />
                         <view class="van-badge" v-if="item.count" >{{ item.count }}</view>
-
                     </view>
                     <view class="item-info">{{ item.name }}</view>
                 </view>
-
             </view>
         </view>
     </view>
@@ -327,4 +325,5 @@ const jumpTo = (url: string):void => {
 page {
     // 背景渐变
     background: linear-gradient(180deg, #FFEDE9 0%, #FFECD7 25%, #F8F8F8 50%, #F8F8F8 100%);
-}</style>
+}
+</style>
