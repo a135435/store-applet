@@ -1,3 +1,4 @@
 export const enum CacheKeysEnum {
-    userInfo = "USER_INFO",
+    userInfo = "jw-store-applet-userInfo",
+    token="jw-store-applet-token"
 }
