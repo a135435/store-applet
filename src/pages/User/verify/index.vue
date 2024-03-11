@@ -3,7 +3,7 @@
         <view class="form">
             <van-field  @change="nameChange" label="真实姓名" required :border="false" :value="form.name" placeholder="请输入姓名" :error-message="errors.rulesName" >
             </van-field>
-            <van-field  @input="cardIdChange" label="身份证号码" required :border="false" :value="form.cardId" placeholder="请输入身份证号码" :error-message="errors.rulesCardId" >
+            <van-field  @input="idNoChange" label="身份证号码" required :border="false" :value="form.idNo" placeholder="请输入身份证号码" :error-message="errors.rulesidNo" >
             </van-field>
         </view>
         <view class="footerBtn" >
@@ -15,17 +15,29 @@
 <script lang="ts" setup>
     import { ref , reactive } from 'vue'
     import buttonGroup from "../components/buttonGroup.vue"
+    import { authentication } from "@/services/api/user";
+    import { onLoad , onShow } from "@dcloudio/uni-app";
+    import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
+    import { VerifyTypeEnum } from '../verifyTypeEnum';
+    const userStore = useUserInfoStoreWithoutSetup();
+
     const form = reactive({
         name: '',
-        cardId: ''
+        idNo: '',
+        csId: ''
     })
+    onShow(()=>{
+        // 获取用户信息
+        form.csId = userStore.userInfo.id
+    })
+
     interface Errors {
         rulesName: string,
-        rulesCardId: string
+        rulesidNo: string
     }
     const errors:Errors = reactive({
         rulesName: '',
-        rulesCardId: ''
+        rulesidNo: ''
     })
 
     const nameChange = (e:any):void => {
@@ -38,26 +50,35 @@
             errors.rulesName = '请输入真实姓名'
         }
     }
-    const cardIdChange = (e:any):void => {
+    const idNoChange = (e:any):void => {
         // 验证身份证号码
         const reg = /(^\d{15}$)|(^\d{18}$)|(^\d{17}(\d|X|x)$)/
-        form.cardId = e.detail
+        form.idNo = e.detail
         if (reg.test(e.detail)) {
-            errors.rulesCardId = ''
+            errors.rulesidNo = ''
         } else {
-            errors.rulesCardId = '请输入正确的身份证号码'
+            errors.rulesidNo = '请输入正确的身份证号码'
         }
     }
 
     const onCancel = () => {
-        console.log('取消');
+        uni.navigateBack()
     }
     const confirm = () => {
-        console.log('认证');
-        // 跳转结果页面
-        uni.navigateTo({
-            url: '/pages/User/verify/result?type=success'
-        })
+        if (form.name!='' && form.idNo!='' && errors.rulesName=='' && errors.rulesidNo=='') {
+            authentication(form).then((res) => {
+                // TODO
+                console.log(res,'认证');
+                if (res) {
+                    uni.navigateTo({
+                        url: '/pages/User/verify/result?type='+VerifyTypeEnum.success
+                    })
+                }
+            }).catch((err) => {
+                console.log(err);
+            })
+        }
+
     }
 </script>
 
