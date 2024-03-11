@@ -32,7 +32,8 @@
 		    "style" :                                                                                    
 		    {
 		        "navigationBarTitleText": "",
-		        "enablePullDownRefresh": false
+		        "enablePullDownRefresh": false,
+				"navigationStyle": "custom"
 		    }
 		},
 		{
@@ -42,7 +43,53 @@
 				"navigationBarTitleText": "用户登录",
 				"enablePullDownRefresh": false
 			}
+		},
+		{
+		    "path" : "pages/User/setting/index",
+		    "style" :                                                                                    
+		    {
+		        "navigationBarTitleText": "设置",
+		        "enablePullDownRefresh": false,
+				"navigationBarBackgroundColor": "#fff"
+		    }
+		},
+		{
+		    "path" : "pages/User/verify/index",
+		    "style" :                                                                                    
+		    {
+		        "navigationBarTitleText": "身份认证",
+		        "enablePullDownRefresh": false,
+				"navigationBarBackgroundColor": "#fff"
+		    }
+		},
+		{
+			"path" : "pages/User/address/index",
+			"style" : 
+			{
+				"navigationBarTitleText" : "收货地址",
+				"enablePullDownRefresh" : false,
+				"navigationBarBackgroundColor": "#fff"
+			}
+		},
+		{
+			"path" : "pages/User/address/addAddress",
+			"style" : 
+			{
+				"navigationBarTitleText" : "",
+				"enablePullDownRefresh" : false,
+				"navigationBarBackgroundColor": "#fff"
+			}
+		},
+		{
+			"path" : "pages/User/verify/result",
+			"style" : 
+			{
+				"navigationBarTitleText" : "身份认证",
+				"enablePullDownRefresh" : false,
+				"navigationBarBackgroundColor": "#fff"
+			}
 		}
+		
     ],
 	"globalStyle": {
 		"navigationBarTextStyle": "black",
