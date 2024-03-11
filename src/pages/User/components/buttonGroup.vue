@@ -2,8 +2,14 @@
     <view class="buttonGroup" :style="customStyle" >
         <view class="btnLeft"><van-button color="#F8F8F8" round type="default" @click="$emit('cancel')">取消</van-button>
         </view>
-        <view class="btnRight"><van-button color="linear-gradient(90deg,#FF8B03 0%,#FF4E01 100%)" @click="$emit('confirm')"
-                round type="default">{{ title }}</van-button></view>
+        <view class="btnRight">
+            <van-button  
+                @click="$emit('confirm')"
+                type="primary"
+                round 
+                block >{{ title }}
+            </van-button>
+        </view>
     </view>
 </template>
 

@@ -1,6 +1,6 @@
 <template>
     <view class="user">
-        <view class="header" :style="customStyle">
+        <view class="header" :style="customStyle" @click="loginFn" >
             <view class="haeder-avatar">
                 <image src="https://img.yzcdn.cn/vant/cat.jpeg" mode="scaleToFill" />
             </view>
@@ -125,6 +125,14 @@ const jumpTo = (url: string):void => {
         url
     })
 }
+
+// 登录
+const loginFn = () => {
+    uni.navigateTo({
+        url: '/pages/Login/index'
+    })
+}
+
 </script>
 
 <style scoped lang="scss" >

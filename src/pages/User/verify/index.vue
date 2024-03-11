@@ -1,11 +1,9 @@
 <template>
     <view class="verify">
         <view class="form">
-            <van-field  @change="nameChange" :border="false" :value="form.name" placeholder="请输入姓名" :error-message="errors.rulesName" >
-                <view slot="label" class="label" > <text class="requiredIcon" >*</text> 真实姓名</view>
+            <van-field  @change="nameChange" label="真实姓名" required :border="false" :value="form.name" placeholder="请输入姓名" :error-message="errors.rulesName" >
             </van-field>
-            <van-field  @input="cardIdChange" :border="false" :value="form.cardId" placeholder="请输入身份证号码" :error-message="errors.rulesCardId" >
-                <view slot="label" class="label" > <text class="requiredIcon" >*</text> 身份证号码</view>
+            <van-field  @input="cardIdChange" label="身份证号码" required :border="false" :value="form.cardId" placeholder="请输入身份证号码" :error-message="errors.rulesCardId" >
             </van-field>
         </view>
         <view class="footerBtn" >
@@ -65,12 +63,9 @@
 
 <style scoped lang="scss" >
 
-.label{
-    line-height: 80rpx;
-    .requiredIcon{
-        color: #FF4D00;
-    }
-}
+.verify{
+    padding-left: 20rpx;
+    box-sizing: border-box;
     ::v-deep .van-field__body--text {
         height: 80rpx;
         background: #F8F8F8;
@@ -83,8 +78,12 @@
     .footerBtn{
         width: 100%;
         box-sizing: border-box;
-        padding: 0rpx 20rpx 20rpx 20rpx;
+        padding: 0rpx 20rpx 0rpx 0rpx;
         position: fixed;
         bottom: 0px;
+        left: 0rpx;
+
     }
+}
+    
 </style>

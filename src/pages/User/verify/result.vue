@@ -2,7 +2,7 @@
 	<view class="result" >
 		<view class="content" >
 			<image
-				:src="type==='success' ? '../../../static/images/user/verifySuccess.png' : '../../../static/images/user/verifyError.png'"
+				:src="type==='success' ? verifySuccess : verifyError"
 				mode="scaleToFill"
 			/>
 			<view class="verifyType" >{{ type=='success'?'认证成功':'认证失败' }}</view>
@@ -10,7 +10,7 @@
 		</view>
 
 		<view class="footerBtn" >
-			<van-button  color="linear-gradient(90deg,#FF8B03 0%,#FF4E01 100%)" @click="confirm" round type="default">{{ type=='success'?'申请开方':'重新认证' }}</van-button>
+			<van-button @click="confirm" type="primary" round block >{{ type=='success'?'申请开方':'重新认证' }}</van-button>
 		</view>	
 	</view>
 </template>
@@ -18,6 +18,8 @@
 <script lang="ts" setup >
 import { ref, reactive ,computed } from 'vue'
 import { onLoad } from '@dcloudio/uni-app';
+import verifySuccess from '@/static/images/user/verifySuccess.png'
+import verifyError from '@/static/images/user/verifyError.png'
 
 onLoad((e) => {
 	type.value = e.type
@@ -26,7 +28,6 @@ onLoad((e) => {
 const type = ref('success')
 const confirm = () => {
 	console.log('回调');
-	
 }
 
 </script>

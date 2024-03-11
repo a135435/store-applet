@@ -18,7 +18,6 @@
 					<!-- 自定义属性 -->
 					<view class="defaultAddress"  @click="onChange" :data-name=item.id >
 						<van-radio use-icon-slot :value="radio"   >
-
 							<!-- <image slot="icon" src="{{ radio === '1' ? icon.active : icon.normal }}" /> -->
 							<view :class="radio === item.id ? 'radioIconCheck' : 'radioIcon'" slot="icon"></view>
 						</van-radio>
