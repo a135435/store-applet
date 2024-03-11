@@ -1,0 +1,73 @@
+import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user"
+
+
+export class Request{
+    
+	constructor(options) {
+		if(!Request.instance){
+			Request.instance = this
+			this.options = {...options}
+			this.loadInterceptors()
+		}
+		return Request.instance
+	}
+	loadInterceptors(){
+		uni.addInterceptor('request',{
+			invoke:(args)=>{
+                try{
+                    const userStore = useUserInfoStoreWithoutSetup();
+                    const _token = userStore.token;
+                    if(!args.requestConfig.withToken){
+                        args.header[import.meta.env.VITE_TOKEN_NAME] = _token;
+                    }
+                    args.url = `${this.options.baseUrl}${args.url}`
+                }
+                catch(e){
+                    console.log(e);
+                }
+                
+			},
+		})
+	}
+	request<T=any>(type='GET',url='',data={},options={},requestConfig={}){
+		return new Promise<T>((resolve,reject)=>{
+			uni.request({
+				url,
+				data,
+                header:{},
+                requestConfig,
+				method:type,
+				...Object.assign(this.options,options),
+				success:(res)=>{
+					const {statusCode} = res
+					if(statusCode != 200) reject(res)
+					else {
+                        const realResponse = res.data;
+                        switch (realResponse.code) {
+                          case "200":
+                            resolve(realResponse.data)
+                          default:
+                            reject(res);
+                        }
+                        
+                    }
+				},
+				fail:(err)=>{
+					reject(err)
+				}																		
+			})	
+		})
+	}
+	get<T=any>({url='',params={},option={},requestConfig={}}){
+		return this.request<T>('GET',url,params,option,requestConfig)
+	}
+	post<T=any>({url='',params={},option={},requestConfig={}}){
+		return this.request<T>('POST',url,params,option,requestConfig)
+	}
+	put<T=any>({url='',params={},option={},requestConfig={}}){
+		return this.request<T>('PUT',url,params,option,requestConfig)
+	}
+    delete<T=any>({url='',params={},option={},requestConfig={}}){
+		return this.request<T>('DELETE',url,params,option,requestConfig)
+	}
+}
