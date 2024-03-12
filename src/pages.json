@@ -1,16 +1,16 @@
 {
 	"pages": [ //pages数组中第一项表示应用启动页，参考：https://uniapp.dcloud.io/collocation/pages
+	{
+		"path" : "pages/Login/index",
+		"style" :                                                                                    
 		{
-			"path" : "pages/Order/index",
-			"style" :
-			{
-				"navigationBarTitleText": "我的订单",
-				"enablePullDownRefresh": false
-			}
-		},
+			"navigationBarTitleText": "用户登录",
+			"enablePullDownRefresh": false
+		}
+	},
 		{
-			"path" : "pages/Order/Details/OrderDetails",
-			"style" :
+			"path" : "pages/Category/index",
+			"style" :                                                                                    
 			{
 				"navigationBarTitleText": "",
 				"enablePullDownRefresh": false,
@@ -18,19 +18,20 @@
 			}
 		},
 		{
-			"path" : "pages/Category/index",
+			"path" : "pages/Category/goodsDetail/index",
 			"style" :                                                                                    
 			{
-				"navigationBarTitleText": "",
-				"enablePullDownRefresh": false
+				"navigationBarTitleText": "商品详情",
+				"enablePullDownRefresh": false,
+				"navigationStyle": "custom"
 			}
 		},
 		{
 		    "path" : "pages/Cart/index",
 		    "style" :                                                                                    
 		    {
-		        "navigationBarTitleText": "",
-		        "enablePullDownRefresh": false
+		        "navigationBarTitleText": "购物车",
+		        "enablePullDownRefresh": true
 		    }
 		},
 		{
@@ -38,17 +39,64 @@
 		    "style" :                                                                                    
 		    {
 		        "navigationBarTitleText": "",
-		        "enablePullDownRefresh": false
+		        "enablePullDownRefresh": false,
+				"navigationStyle": "custom"
+		    }
+		},
+		// {
+		// 	"path" : "pages/Login/index",
+		// 	"style" :                                                                                    
+		// 	{
+		// 		"navigationBarTitleText": "用户登录",
+		// 		"enablePullDownRefresh": false
+		// 	}
+		// },
+		{
+		    "path" : "pages/User/setting/index",
+		    "style" :                                                                                    
+		    {
+		        "navigationBarTitleText": "设置",
+		        "enablePullDownRefresh": false,
+				"navigationBarBackgroundColor": "#fff"
 		    }
 		},
 		{
-			"path" : "pages/Login/index",
-			"style" :                                                                                    
+		    "path" : "pages/User/verify/index",
+		    "style" :                                                                                    
+		    {
+		        "navigationBarTitleText": "身份认证",
+		        "enablePullDownRefresh": false,
+				"navigationBarBackgroundColor": "#fff"
+		    }
+		},
+		{
+			"path" : "pages/User/address/index",
+			"style" : 
 			{
-				"navigationBarTitleText": "用户登录",
-				"enablePullDownRefresh": false
+				"navigationBarTitleText" : "收货地址",
+				"enablePullDownRefresh" : false,
+				"navigationBarBackgroundColor": "#fff"
+			}
+		},
+		{
+			"path" : "pages/User/address/addAddress",
+			"style" : 
+			{
+				"navigationBarTitleText" : "",
+				"enablePullDownRefresh" : false,
+				"navigationBarBackgroundColor": "#fff"
+			}
+		},
+		{
+			"path" : "pages/User/verify/result",
+			"style" : 
+			{
+				"navigationBarTitleText" : "身份认证",
+				"enablePullDownRefresh" : false,
+				"navigationBarBackgroundColor": "#fff"
 			}
 		}
+		
     ],
 	"globalStyle": {
 		"navigationBarTextStyle": "black",
@@ -90,8 +138,11 @@
 			"van-uploader": "/wxcomponents/vant/uploader/index",
 			"van-dialog": "/wxcomponents/vant/dialog/index",
 			"van-stepper": "/wxcomponents/vant/stepper/index",
-			"van-steps": "/wxcomponents/vant/steps/index",
+<<<<<<< HEAD
+			"van-swipe-cell":"/wxcomponents/vant/swipe-cell/index"
+=======
 			"van-nav-bar": "/wxcomponents/vant/nav-bar/index"
+>>>>>>> a16782f5751ef7084b615206a432ccd1e2617ca9
 		}
 	},
 	"tabBar":{

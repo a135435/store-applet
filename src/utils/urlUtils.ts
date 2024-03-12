@@ -1,0 +1,94 @@
+import { isProdEnv,isTestEnv } from "@/utils/envUtils";
+
+/**
+ * 解析 url 中的参数
+ * @param url
+ * @returns {Object}
+ */
+function parseUrlParams(url) {
+  const params = {};
+  if (!url || url === "" || typeof url !== "string") {
+    return params;
+  }
+  const paramsStr = url.split("?")[1];
+  if (!paramsStr) {
+    return params;
+  }
+  const paramsArr = paramsStr.replace(/&|=/g, " ").split(" ");
+  for (let i = 0; i < paramsArr.length / 2; i++) {
+    const value = paramsArr[i * 2 + 1];
+    params[paramsArr[i * 2]] = value === "true" ? true : value === "false" ? false : value;
+  }
+  return params;
+}
+function getURLPrefix(url?: string) {
+  if (url) {
+    return "";
+  }
+  const isProd = isProdEnv();
+  // const PROFIX = isProd ? `${location.origin}` : import.meta.env.VITE_DEV_PREFIX;
+  const PROFIX = isProd ? `${import.meta.env.VITE_API_URL}` : import.meta.env.VITE_DEV_BASE_URL;
+  return `${PROFIX}`;
+}
+
+
+function getOssUrlPrefix(){
+  const isTest = isTestEnv();
+  const isProd = isProdEnv();
+  if(isTest){
+    return `${import.meta.env.VITE_API_URL}`
+  }
+  else if(isProd){
+    const hostnameSplit = location.hostname.split(".");
+    const firstPart = hostnameSplit[0].endsWith("-m") ? hostnameSplit[0].slice(0, -2) : hostnameSplit[0];
+    hostnameSplit[0] = `${firstPart}-oss`;
+    const prefix = `${location.protocol}//${hostnameSplit.join(".")}`
+    return prefix
+  }
+  else{
+    // return import.meta.env.VITE_DEV_PREFIX
+    return `sg-test-oss.jiuwei.cloud`
+  }
+}
+
+function getApiUrlPrefix(){
+  const isTest = isTestEnv();
+  const isProd = isProdEnv();
+  if(isTest){
+    return `${import.meta.env.VITE_API_URL}`
+  }
+  else if(isProd){
+    const hostnameSplit = location.hostname.split(".");
+    const firstPart = hostnameSplit[0].endsWith("-m") ? hostnameSplit[0].slice(0, -2) : hostnameSplit[0];
+    hostnameSplit[0] = `${firstPart}-api`;
+    const prefix = `${location.protocol}//${hostnameSplit.join(".")}`
+    return prefix
+  }
+  else{
+    return import.meta.env.VITE_DEV_PREFIX
+  }
+}
+
+function getImgUrlPrefix(){
+  const isTest = isTestEnv();
+  const isProd = isProdEnv();
+  if(isTest){
+    return `${import.meta.env.VITE_API_URL}`
+  }
+  else if(isProd){
+    const hostnameSplit = location.hostname.split(".");
+    const firstPart = hostnameSplit[0].endsWith("-m") ? hostnameSplit[0].slice(0, -2) : hostnameSplit[0];
+    hostnameSplit[0] = `${firstPart}-api`;
+    const prefix = `${location.protocol}//${hostnameSplit.join(".")}`
+    return prefix
+  }
+  else{
+    return import.meta.env.VITE_DEV_BASE_URL
+  }
+}
+
+
+
+
+export { parseUrlParams, getURLPrefix,getOssUrlPrefix,getApiUrlPrefix,getImgUrlPrefix };
+
