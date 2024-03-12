@@ -233,7 +233,17 @@ const steps = ref([
 ])
 // 点击步骤条
 const clickStep = (e) => {
-    console.log(e.detail);
+    console.log(e);
+    
+    // 重新选择当前步骤的地址
+    steps.value = steps.value.slice(0, e.detail)
+    steps.value.push({
+        text: e.detail == 0 ? '选择省份' : e.detail == 1 ? '选择城市' : e.detail == 2 ? '选择区县' : '选择街道',
+        code: ''
+    })
+    const code = e.detail == 0 ? 0 : steps.value[e.detail - 1].code
+    getAddressData(code)
+
 }
 
 interface Errors {
