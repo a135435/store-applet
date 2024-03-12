@@ -93,7 +93,7 @@ const getUserInfoFn = () => {
         userStore.setUserInfo(res)
 
     }).catch((err) => {
-        console.log(err,'++++++++');
+        console.log(err);
     })
 }
 

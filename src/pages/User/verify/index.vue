@@ -18,19 +18,14 @@
     import { authentication } from "@/services/api/user";
     import { onLoad , onShow } from "@dcloudio/uni-app";
     import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
-    import { VerifyTypeEnum } from '../verifyTypeEnum';
+    import { VerifyTypeEnum } from '../userTypeEnum';
     const userStore = useUserInfoStoreWithoutSetup();
 
     const form = reactive({
         name: '',
-        idNo: '',
-        csId: ''
+        idNo: ''
     })
-    onShow(()=>{
-        // 获取用户信息
-        form.csId = userStore.userInfo.id
-    })
-
+   
     interface Errors {
         rulesName: string,
         rulesidNo: string
@@ -67,8 +62,6 @@
     const confirm = () => {
         if (form.name!='' && form.idNo!='' && errors.rulesName=='' && errors.rulesidNo=='') {
             authentication(form).then((res) => {
-                // TODO
-                console.log(res,'认证');
                 if (res) {
                     uni.navigateTo({
                         url: '/pages/User/verify/result?type='+VerifyTypeEnum.success
@@ -107,4 +100,4 @@
     }
 }
     
-</style>
+</style>../userTypeEnum
