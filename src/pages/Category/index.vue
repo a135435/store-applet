@@ -6,116 +6,77 @@
 			</view>
 		</view>
 		<view class="content-box">
-		   <SideBar :sideList="sidebarList" v-model:value="modal.activeKey"></SideBar>
-		   <view class="content-detail" >
-			 <view class="detail-title">{{sidebarContent.title}}</view>
-			 <div class="card-list">
-				 <view class="card-item" v-for="item in sidebarContent.list" @click="handleNav('goods','111')" :key="item.id">
-				    <Card :cardInfo='item'></Card>
-				 </view>
-			 </div>
-		   </view>
+			<view class="sidebar">
+				<SideBar v-model:value="modal.activeKey" v-model:name="modal.cateName"></SideBar>
+			</view>
+			<view class="content-detail">
+				<view class="detail-title">{{modal.cateName}}</view>
+				<scroll-view v-if="goodsList.length" class="card-list" scroll-y @scrolltolower="loadGoodsData">
+					<view class="card-item" v-for="item in goodsList" @click="handleNav('goods',item.id)"
+						:key="item.id">
+						<Card :cardInfo='item' @chooseSku='chooseSku'></Card>
+					</view>
+					<LoadLoading :loading='goodsLoading' customStyle='padding:10rpx;' />
+				</scroll-view>
+				<van-empty description="暂无商品" v-else />
+			</view>
 		</view>
+		<GoodsSkuModal v-model:show="show" :state='skuState' :safeBottom='false' v-model:sku="curSku"
+			@refresh='refresh' />
 	</view>
 </template>
 
 <script lang="ts" setup>
-	import { ref, watch, computed } from "vue"
-	import { useRectInfo } from "./hooks/index"
-	import { onLoad } from "@dcloudio/uni-app";
+	import { ref, watch, computed, onMounted } from "vue"
+	import { useRectInfo } from "@/hooks"
+	import { useGoodData } from "./hooks"
 	import SideBar from "./components/SideBar.vue";
 	import Card from "./components/Card/index.vue";
-	import type { Option } from "./types";
-	const { getRectSizeInfo, rectInfo } = useRectInfo()
+	import LoadLoading from "@/components/LoadLoading/index.vue"
+	import GoodsSkuModal from "./goodsDetail/components/GoodsSkuModal/index.vue"
+	const { rectInfo } = useRectInfo()
 	const initParams = {
 		keyword: '',
-		activeKey:'',
+		activeKey: 0,
+		cateName: ''
 	}
 	const modal = ref({ ...initParams })
-	const sidebarList = ref<Option[]>([
-		{
-			value:'',
-			label:'全部'
-		},
-		{
-			value:1,
-			label:'保健品1'
-		},
-		{
-			value:2,
-			label:'保健品2'
-		},
-		{
-			value:3,
-			label:'保健品3'
-		},
-		{
-			value:4,
-			label:'保健品4'
-		},
-		{
-			value:5,
-			label:'保健品5'
-		},
-	])
-	const sidebarContent = ref({
-		title:"保健品",
-		list:[
-			{
-				img:"https://img2.baidu.com/it/u=396436058,219850851&fm=253&app=138&size=w931&n=0&f=JPEG&fmt=auto?sec=1709139600&t=7210039ab290be469c687c2247f35029",
-				isdrug:true,
-				title:"山沟啊实打实打算山沟啊实打实打算山沟啊实打实打算山沟啊实打实打算山沟啊实打实打算山沟啊实打实打算",
-				subTitle:"药品描述啊阿斯顿药品描述啊阿斯顿药品描述啊阿斯顿药品描述啊阿斯顿",
-				id:"1",
-				price:"128",
-				stockStatus:1,
-				type:1,
-			},
-			{
-				img:"https://img2.baidu.com/it/u=396436058,219850851&fm=253&app=138&size=w931&n=0&f=JPEG&fmt=auto?sec=1709139600&t=7210039ab290be469c687c2247f35029",
-				isdrug:true,
-				title:"山沟啊实打实打算山沟啊实打实打算山沟啊实打实打算山沟啊实打实打算山沟啊实打实打算山沟啊实打实打算",
-				subTitle:"药品描述啊阿斯顿药品描述啊阿斯顿药品描述啊阿斯顿药品描述啊阿斯顿",
-				id:"1",
-				price:"128",
-				stockStatus:0,
-				type:2,
-			},
-			{
-				img:"https://img2.baidu.com/it/u=396436058,219850851&fm=253&app=138&size=w931&n=0&f=JPEG&fmt=auto?sec=1709139600&t=7210039ab290be469c687c2247f35029",
-				isdrug:true,
-				title:"山沟啊实打实打算山沟啊实打实打算山沟啊实打实打算山沟啊实打实打算山沟啊实打实打算山沟啊实打实打算",
-				subTitle:"药品描述啊阿斯顿药品描述啊阿斯顿药品描述啊阿斯顿药品描述啊阿斯顿",
-				id:"1",
-				price:"128",
-				stockStatus:1,
-				type:3,
-			},
-		]
-	})
+	const { goodsList, getGoodsList, loadGoodsData, goodsLoading, reloadGoodsData } = useGoodData(modal)
 	const customStyle = computed(() => {
 		return {
 			paddingTop: `${rectInfo.value.mTSize}px`,
 			paddingBottom: `${rectInfo.value.mBSize}px`,
 			paddingLeft: `${rectInfo.value.mLSize}px`,
-			paddingRight:`${rectInfo.value.rectbtnWidth + (rectInfo.value.mLSize*2)}px`,
+			paddingRight: `${rectInfo.value.rectbtnWidth + (rectInfo.value.mLSize * 2)}px`,
 		}
 	})
+	const curSku = ref<string>(null)
+	const show = ref<boolean>(false)
+	const skuState = ref<any>({})
 	const handleChange = (val) => {
 		console.log(val)
 	}
-	const handleNav = (type:'goods',id:string)=>{
+	const refresh = () => {
+		console.log('refresh');
+	}
+	const handleNav = (type : 'goods', id : string) => {
 		const urlMap = {
-			goods:'/pages/Category/goodsDetail/index'
+			goods: '/pages/Category/goodsDetail/index'
 		}
-		console.log(1111)
 		uni.navigateTo({
-			url:`${urlMap[type]}?id=${id}`
+			url: `${urlMap[type]}?id=${id}`
 		})
 	}
-	onLoad(async () => {
-		//获取头部信息
-		getRectSizeInfo()
+	//选规格
+	const chooseSku = (id:string)=>{
+		//获取当前商品
+		const info = goodsList.value.find(item=>item.id === id) || {}
+		console.log(info,'info')
+		skuState.value = JSON.parse(JSON.stringify(info))
+		show.value = true
+	}
+	watch(() => modal.value.activeKey, () => {
+		reloadGoodsData()
 	})
 </script>
 
@@ -125,6 +86,7 @@
 		display: flex;
 		flex-direction: column;
 		box-sizing: border-box;
+
 		.header-search-box {
 			width: 100vw;
 			box-sizing: border-box;
@@ -133,26 +95,36 @@
 				width: 100%;
 			}
 		}
-		.content-box{
+
+		.content-box {
 			flex: 1;
 			display: flex;
-			.content-detail{
+
+			.sidebar {
+				height: 100vh * 0.88;
+			}
+
+			.content-detail {
 				width: calc(100vw - 150rpx);
 				flex: 1;
 				background-color: #fff;
 				box-sizing: border-box;
 				padding: 20rpx;
-				.detail-title{
+
+				.detail-title {
 					margin-bottom: 20rpx;
 					color: #666666;
 				}
-				.card-list{
 
+				.card-list {
+					width: 100%;
+					height: calc(100vh * 0.81);
 				}
 			}
 		}
 	}
-	:deep .van-search{
+
+	:deep .van-search {
 		padding: 0 !important;
 	}
 </style>

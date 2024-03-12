@@ -1,64 +1,53 @@
 <template>
 	<view class="card-box">
-		<image mode="aspectFill" class="image" src="https://img.yzcdn.cn/vant/cat.jpeg"></image>
+		<view class="image">
+			<van-image width="100%" height="100%" :src="cardInfo.path" />
+		</view>
+		<!-- <image mode="aspectFill" class="image" :src="cardInfo.path"></image> -->
 		<view class="card-content">
-			<GoodsTitle tagName='处方药' :showTag='cardInfo.isdrug' :title='cardInfo.title' />
-			<view class="content-sub-title">{{cardInfo.subTitle}}</view>
+			<GoodsTitle tagName='处方药' :showTag='cardInfo.isPres == 1' :title='cardInfo.frontName' />
+			<view class="content-sub-title">{{cardInfo.desc || '-'}}</view>
 			<view class="content-opt">
-				<view class="opt-shop">
-					<view class="shop-price">
-						<text class="price-icon">￥</text>
-						<text class="price-warp">
-							{{cardInfo.price}}
-						</text>
-						<text class="price-stock" :style="{color:stockMap[cardInfo.stockStatus].color}">
-							{{stockMap[cardInfo.stockStatus].name}}
-						</text>
-					</view>
+				<PriceContent :state='cardInfo' />
+				<view class="shop-btn" v-if="cardInfo.appletProductSpecDTOList && cardInfo.appletProductSpecDTOList.length" @click.stop="()=>emits('chooseSku',cardInfo.id)">
+					选规格</view>
+				<view v-else>
+					<image mode="aspectFill" class="add-cart" :src="cartBg" @click.stop="handleCart"
+						v-if="!showCart"></image>
+					<NumberBox v-model:value="cardNum" v-else></NumberBox>
 				</view>
-				<view class="shop-btn" v-if="cardInfo.type === 1">选规格</view>
-				<NumberBox v-model:value="cardNum" v-if="cardInfo.type === 2"></NumberBox>
-				<image mode="aspectFill" class="add-cart" :src="cartBg" @click.stop="jumpToCart" v-if="cardInfo.type === 3"></image>
 			</view>
 		</view>
 	</view>
 </template>
 
 <script setup lang="ts">
-	import { ref } from "vue";
+	import { ref, watch } from "vue";
 	import NumberBox from "../NumberBox.vue"
 	import cartBg from "@/static/images/category/cartBg.png"
 	import GoodsTitle from "../../goodsDetail/components/GoodsTitle.vue"
+	import PriceContent from "../PriceContent.vue"
 	interface Props {
 		cardInfo : any;
-	}
-	interface StockMap {
-		name:"库存充足" | "库存紧缺",
-		color:'#00B42A' | '#FF4747'
 	}
 	const props = withDefaults(defineProps<Props>(), {
 		cardInfo: () => ({})
 	})
-	const stockMap:Record<number,StockMap> = {
-		1:{
-			name:"库存充足",
-			color:'#00B42A'
-		},
-		0:{
-			name:"库存紧缺",
-			color:"#FF4747"
-		}
-	} 
+	const emits = defineEmits<{
+		(e:'chooseSku',id:string):void;
+	}>()
 	const cardNum = ref<number>(0)
-	const jumpToCart = () => {
-		console.log('添加购物车')
-		uni.switchTab({
-			url:'/pages/Cart/index'
-		})
+	const showCart = ref<boolean>(false)
+	const handleCart = () => {
+		showCart.value = true
 	}
 </script>
 
 <style scoped lang="scss">
+	:deep .van-image .image-class {
+		border-radius: 15rpx;
+	}
+
 	.card-box {
 		width: 100%;
 		display: flex;
@@ -95,36 +84,7 @@
 				.opt-shop {
 					display: flex;
 
-					.shop-price {
-						display: flex;
-						align-items: center;
-						color: #FF4D00;
-						margin-right: 20rpx;
-
-						.price-icon,
-						.price-stock,
-						.price-warp {
-							display: inline-block;
-						}
-
-						.price-icon {
-							padding-top: 8rpx;
-							font-size: 24rpx;
-							margin-right: 6rpx;
-						}
-
-						.price-stock {
-							padding: 8rpx 0 0 8rpx;
-							color: #00B42A;
-							font-size: 20rpx;
-						}
-
-						.price-warp {
-							word-break: break-all;
-							font-size: 32rpx;
-							font-weight: bold;
-						}
-					}
+				
 				}
 
 				.shop-btn {
