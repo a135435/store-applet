@@ -1,0 +1,89 @@
+<template>
+  <view class="prescription-schedule">
+    <view class="schedule-box">
+      <view :class="['schedule-images',static>=1?'check':'',static==1?'checkImage':'']">
+        1
+      </view>
+      <view>
+        填写信息
+      </view>
+    </view>
+    <view class="schedule-box">
+      <van-image
+          width="112rpx"
+          height="112rpx"
+          fit="contain"
+          src="../../../static/images/prescription/step1.png"
+      />
+    </view>
+    <view class="schedule-box">
+      <view :class="['schedule-images',static>=2?'check':'',static==2?'checkImage':'']">
+        2
+      </view>
+      <view>
+        医生开方
+      </view>
+    </view>
+    <view class="schedule-box">
+      <van-image
+          width="112rpx"
+          height="112rpx"
+          fit="contain"
+          :src="static>=2?'../../../static/images/prescription/step1.png':'../../../static/images/prescription/step2.png'"
+      />
+    </view>
+    <view class="schedule-box">
+      <view :class="['schedule-images',static==3?'check':'',static==3?'checkImage':'']">
+        3
+      </view>
+      <view>
+        下单购买
+      </view>
+    </view>
+  </view>
+</template>
+<script setup lang="ts">
+type AdverProps={
+  static:Number
+}
+const props = withDefaults(defineProps<AdverProps>(),{
+  static:1,
+})
+</script>
+
+<style scoped lang="scss">
+.prescription-schedule{
+  position: fixed;
+  display: flex;
+  align-items: center;
+  width: 90vw;
+  padding: 0 5vw;
+  height: 120rpx;
+  grid-template-columns: 1fr 1fr 1fr 1fr 1fr;
+  top: 118rpx;
+  overflow: auto;
+  z-index: 200;
+  .schedule-box{
+    width: 20%;
+    .schedule-images{
+      text-align: center;
+      line-height: 56rpx;
+      margin: 8rpx 8rpx 8rpx calc(50% - 32rpx);
+      width: 56rpx;
+      height: 56rpx;
+      background-color:  #FFA67F;
+      border-radius: 100%;
+      color: #FFEDE5;
+    }
+  }
+}
+.check{
+  background-color: #FF4D00 !important;
+  color: #FFFFFF !important;
+}
+.checkImage{
+  line-height: 64rpx;
+  border: 8rpx solid #FFA67F;
+  margin: 0 8rpx 0 calc(50% - 40rpx) !important;
+}
+</style>
