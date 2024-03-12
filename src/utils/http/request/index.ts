@@ -1,4 +1,5 @@
 import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user"
+import { getBasicPlatformPrefix } from "@/utils/urlUtils"
 
 
 export class Request{
@@ -17,10 +18,14 @@ export class Request{
                 try{
                     const userStore = useUserInfoStoreWithoutSetup();
                     const _token = userStore.token;
+					const basicPrefix = getBasicPlatformPrefix()
                     if(!args.requestConfig.withToken){
                         args.header[import.meta.env.VITE_TOKEN_NAME] = _token;
                     }
-                    args.url = `${this.options.baseUrl}${args.url}`
+					if(!args.url.includes(basicPrefix)){
+						args.url = `${this.options.baseUrl}${args.url}`
+					}
+                   
                 }
                 catch(e){
                     console.log(e);
