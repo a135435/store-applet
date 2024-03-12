@@ -6,18 +6,18 @@
                 <van-cell title="我的头像" center is-link>
                     <button open-type="chooseAvatar" @chooseavatar="updateAvtar" >
                         <view>
-                            <van-image round width="60rpx" height="60rpx" :src=userInfo.img></van-image>
+                            <van-image round width="60rpx" height="60rpx" :src=form.img></van-image>
                         </view>
                     </button>
                 </van-cell>
 
                 <van-cell title="我的昵称">
-                    <input type="nickname" v-model="userInfo.nickname" @blur="changeNickname" >
+                    <input type="nickname" v-model="form.nickname" @change="inputFn" >
                 </van-cell>
                 <van-cell title="手机号码" :value="userInfo.mobile"></van-cell>
                 <view v-if="userInfo.authentication">
-                    <van-cell title="身份证号码" :value="strReplace(1, 17, userInfo.idNo)"></van-cell>
-                    <van-cell title="真实姓名" :value="strReplace(1, 5, userInfo.name)"></van-cell>
+                    <van-cell title="身份证号码" :value="userInfo.idNo"></van-cell>
+                    <van-cell title="真实姓名" :value="userInfo.name"></van-cell>
                     <van-cell title="性别" :value="userInfo.gender"></van-cell>
                 </view>
                 <view v-else>
@@ -39,7 +39,7 @@
         </view>
         <!-- 底部按钮 -->
         <view class="footerBtn">
-            <buttonGroup title="保存" @cancel="onCancel" @confirm="confirm" />
+            <buttonGroup title="保存" @cancel="onCancel" @confirm="editUserInfoFn" />
         </view>
     </view>
 </template>
@@ -61,12 +61,12 @@ const onchange = ({ detail }) => {
 }
 // 用户信息
 const userInfo = reactive({
-    img: 'https://img.yzcdn.cn/vant/cat.jpeg',
-    nickname: '阳阳杨',
-    mobile: '18888888888',
-    idNo: '412825200114258967',
-    name: '李子禾',
-    gender: '男',
+    img: '',
+    nickname: '',
+    mobile: '',
+    idNo: '',
+    name: '',
+    gender: '',
     authentication: false,
     id: ''
 })
@@ -74,26 +74,32 @@ const userInfo = reactive({
 onShow(async () => {
     getUserInfoFn()
 })
+const form = reactive({
+    nickname: '',
+    img: ''
+})
+
+const inputFn = (e) => {
+    form.nickname = e.detail.value
+}
 
 // 获取个人信息
 const getUserInfoFn = () => {
     // 获取用户信息
     getUserInfo().then((res) => {
-        userInfo.img = res.img
-        userInfo.nickname = res.nickname
-        userInfo.mobile = res.mobile
-        userInfo.idNo = res.idNo
-        userInfo.name = res.name
-        userInfo.id = res.id
+        Object.assign(userInfo, res)
+        form.nickname = res.nickname
+        form.img = res.img
+        userStore.setUserInfo(res)
         if (userInfo.idNo && userInfo.name) {
             userInfo.authentication = true
-            userStore.setUserInfo(res)
+        }else{
+            userInfo.authentication = false
         }
     }).catch((err) => {
         console.log(err);
     })
 }
-
 
 // 更换头像
 const updateAvtar = (e) => {
@@ -103,19 +109,18 @@ const updateAvtar = (e) => {
 // TODO上传
 }
 
-// 修改昵称
-const changeNickname = (e) => {
-    console.log(e,'修改昵称');
-    editUserInfoFn({ nickname: e.detail.value })
-}
-
 // 修改个人信息
-const editUserInfoFn = (data) => {
-    editUserInfo({ csid:userInfo.id,...data }).then((res) => {
-        console.log(res);
-    }).catch((err) => {
-        console.log(err);
-    })
+const editUserInfoFn = () => {
+    if (userInfo.img === form.img && userInfo.nickname === form.nickname) {
+        onCancel()
+        return
+    }else{
+        editUserInfo(form).then((res) => {
+            onCancel()
+        }).catch((err) => {
+            console.log(err);
+        })
+    }
 }
 
 // 跳转到认证页面
@@ -126,13 +131,9 @@ const toVerify = () => {
 }
 // 取消回调
 const onCancel = () => {
-    console.log('取消');
+    uni.navigateBack()
+}
 
-}
-// 保存回调
-const confirm = () => {
-    console.log('保存');
-}
 </script>
 
 <style lang="scss" scoped >

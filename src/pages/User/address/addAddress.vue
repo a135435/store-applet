@@ -15,7 +15,7 @@
             <van-field :border="false" label="所在地区" title-width="150rpx" required @click-input="showPopupFn">
                 <view slot="right-icon"><van-icon name="arrow" /></view>
                 <view slot="input" class="selectAddress">
-                    <input type="text" disabled="false" placeholder="省、市、区、街道">
+                    <input type="text" disabled="false"  placeholder="省、市、区、街道">
                 </view>
             </van-field>
             <van-field class="detailAddress" :border="false" label="详细地址" required title-width="150rpx"
@@ -24,7 +24,7 @@
             </van-field>
             <view class="defaultSet">
                 <view>设为默认地址</view>
-                <van-switch :checked="form.isDefault" @change="defaultSetFn" size="24px" active-color="#FF4D00" />
+                <van-switch :checked="form.isDefault===1" @change="defaultSetFn" size="24px" active-color="#FF4D00" />
             </view>
         </view>
 
@@ -44,9 +44,9 @@
                 <view class="popup-content">
                     <view class="popup-selectAddress">
                         <view class="selectAddress-title">选择地址</view>
-                        <view class="selectAddress-content" v-for="(item, index) in cnToSpell(addressJson)" :key="index">
+                        <!-- <view class="selectAddress-content" v-for="(item, index) in cnToSpell(addressJson)" :key="index">
                             {{ item.letter }}
-                        </view>
+                        </view> -->
                     </view>
                 </view>
                 <view class="popup-footer">
@@ -66,10 +66,13 @@
 import { ref, reactive } from 'vue'
 import buttonGroup from "../components/buttonGroup.vue"
 import { onLoad } from '@dcloudio/uni-app';
-import addressJson from './address.json'
 import { cnToSpell } from '../hooks'
+import { AddressTypeEnum } from '../userTypeEnum';
+import { addAddress , editAddress } from '@/services/api/user'
+
 onLoad((e) => {
-    if (e.type == 'edit') {
+    Object.assign(form, JSON.parse(e.data))
+    if (e.type == AddressTypeEnum.edit) {
         uni.setNavigationBarTitle({
             title: '编辑收货地址'
         })
@@ -80,23 +83,25 @@ onLoad((e) => {
     }
 })
 
+
 // 地址信息
 const form = reactive({
-    "name": "韦小宝",
-    "mobile": "18634425663",
-    "companyId": 286,
-    "company": "中国",
-    "provinceId": 98,
-    "province": "内蒙古自治区",
-    "cityId": 34,
-    "cityName": "定原强",
-    "areaId": 15,
-    "area": null,
-    "townId": 7,
+    "name": "",
+    "mobile": "",
+    "companyId": "",
+    "company": "",
+    "provinceId": "",
+    "province": "",
+    "cityId": "",
+    "cityName": "",
+    "areaId": "",
+    "area": "",
+    "townId": "",
     "town": "dolor",
-    "address": "海南省博尔塔拉蒙古自治州浪卡子县",
-    "customerId": 112,
-    "isDefault": 1
+    "address": "",
+    "customerId": "",
+    "isDefault": 1,
+    "id": ""
 })
 
 interface Errors {
@@ -161,9 +166,6 @@ const ansAddress = reactive({
 // 点击步骤条
 const clickStep = (e) => {
     console.log(e.detail);
-    // 将addressJson中的数据按首字母拼音排序
-    console.log(addressJson);
-    console.log(cnToSpell(addressJson));
 }
 
 const onCancel = () => {
