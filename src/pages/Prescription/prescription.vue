@@ -1,0 +1,112 @@
+<template>
+  <view class="prescription-box">
+    <Header title="补充开发信息"></Header>
+    <Step static=2></Step>
+    <view class="prescription-subject">
+      <view class="chat-box left">
+        <view class="chat">
+          已提交处方申请
+          <text class="text-src">查看</text>
+        </view>
+        <view class="head">
+          <van-image
+              width="80rpx"
+              height="80rpx"
+              style="padding: 16rpx"
+              fit="contain"
+              src="../../../static/images/prescription/defaultAvatar.jpg"
+          />
+        </view>
+      </view>
+      <view class="chat-box right">
+        <view class="head">
+          <van-image
+              width="80rpx"
+              height="80rpx"
+              style="padding: 16rpx"
+              fit="contain"
+              src="../../../static/images/prescription/医生.png"
+          />
+        </view>
+        <view class="chat">
+          医生确认信息后将为你开处方单，请稍等...
+        </view>
+      </view>
+      <view class="chat-box right">
+        <view class="head">
+          <van-image
+              width="80rpx"
+              height="80rpx"
+              style="padding: 16rpx"
+              fit="contain"
+              src="../../../static/images/prescription/医生.png"
+          />
+        </view>
+        <view class="chat">
+          处方申请已取消
+        </view>
+      </view>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+
+import Step from "@/pages/Prescription/components/Step.vue";
+import Header from "@/pages/Prescription/components/Header.vue";
+</script>
+
+
+<style scoped lang="scss">
+.prescription-box{
+  width: 100vw;
+  height: 100vh;
+  z-index: -999;
+  background-image: linear-gradient(to bottom, #FFECD7, #ffffff);;
+  .prescription-subject{
+    position: fixed;
+    background: #F8F8F8;
+    border-radius: 32rpx 32rpx 0 0;
+    width: calc(100vw - 48rpx);
+    height: calc(100% - 208rpx - 120rpx);
+    padding: 48rpx 24rpx 121rpx 24rpx;
+    top: 248rpx;
+    overflow: auto;
+    z-index: 200;
+    .chat-box{
+      display: flex;
+      justify-content: space-between;
+      padding-bottom: 24rpx;
+      .head-right{
+        width: calc(20% - 48rpx);
+      }
+      .chat{
+        padding: 20rpx 24rpx 18rpx 24rpx;
+        font-weight: 400;
+        font-size: 28rpx;
+        color: #333333;
+        line-height: 33rpx;
+        text-align: left;
+        background: #FFFFFF;
+        border-radius: 8rpx 8rpx 8rpx 8rpx;
+        .text-src{
+          padding-left: 16rpx;
+          color: #1677FF;
+        }
+      }
+    }
+    .right{
+      float: left;
+      .chat{
+        margin-right: 70rpx;
+      }
+    }
+    .left{
+      float: right;
+      .chat{
+        margin-left: 70rpx;
+      }
+    }
+  }
+}
+</style>
