@@ -15,16 +15,16 @@
             <van-field :border="false" label="所在地区" title-width="150rpx" required @click-input="showPopupFn">
                 <view slot="right-icon"><van-icon name="arrow" /></view>
                 <view slot="input" class="selectAddress">
-                    <input type="text" disabled="false"  placeholder="省、市、区、街道">
+                    <input type="text" disabled="false" v-model="region" placeholder="省、市、区、街道">
                 </view>
             </van-field>
-            <van-field class="detailAddress" :border="false" label="详细地址" required title-width="150rpx"
+            <van-field class="detailAddress" @change="addressChangeFn" :border="false" label="详细地址" required title-width="150rpx"
                 :value="form.address" type="textarea" :autosize="{ minHeight: 82 }" placeholder="输入地址"
                 :error-message="errors.address">
             </van-field>
             <view class="defaultSet">
                 <view>设为默认地址</view>
-                <van-switch :checked="form.isDefault===1" @change="defaultSetFn" size="24px" active-color="#FF4D00" />
+                <van-switch :checked="form.isDefault === 1" @change="defaultSetFn" size="24px" active-color="#FF4D00" />
             </view>
         </view>
 
@@ -35,26 +35,34 @@
         <van-popup :show="popupShow" round closeable close-icon="close" position="bottom" @close="popupClose">
             <view class="popup-box">
                 <view class="popup-heard">
-                    <view class="heard-title" >选择所在地区</view>
+                    <view class="heard-title">选择所在地区</view>
                     <view class="popup-steps">
-                        <van-steps :steps="steps" :active="steps.length - 1 > 1 ? steps.length - 1 : 1" active-icon="circle"
-                            direction="vertical" active-color="#FF4D00" @click-step="clickStep" />
+                        <van-steps v-if="stepsShow" :steps="steps" :active="steps.length - 1 > 1 ? steps.length - 1 : 1"
+                            active-icon="circle" direction="vertical" active-color="#FF4D00" @click-step="clickStep" />
                     </view>
                 </view>
                 <view class="popup-content">
                     <view class="popup-selectAddress">
                         <view class="selectAddress-title">选择地址</view>
-                        <!-- <view class="selectAddress-content" v-for="(item, index) in cnToSpell(addressJson)" :key="index">
-                            {{ item.letter }}
-                        </view> -->
+                        <view class="selectAddress-content" v-for="(classPy, index) in addressJson" :key="index">
+                            <view class="content-flex">
+                                <view class="address-py">{{ classPy.letter }}</view>
+                                <view class="address-radio-group">
+                                    <view class="address-radio" @click="radioClick(item)"
+                                        v-for="(item, index) in classPy.items" :key="index"> {{
+                                            item.name }}
+                                    </view>
+                                </view>
+                            </view>
+                        </view>
                     </view>
                 </view>
                 <view class="popup-footer">
                     <view class="leftBtn">
-                        <van-button color="#F8F8F8" round type="default">重置</van-button>
+                        <van-button color="#F8F8F8" @click="resetFn" round type="default">重置</van-button>
                     </view>
                     <view class="rightBtn">
-                        <van-button type="primary" round block>确定</van-button>
+                        <van-button type="primary" @click="confirmAddress" round block>确定</van-button>
                     </view>
                 </view>
             </view>
@@ -63,15 +71,19 @@
 </template>
 
 <script lang="ts" setup>
-import { ref, reactive } from 'vue'
+import { ref, reactive, computed } from 'vue'
 import buttonGroup from "../components/buttonGroup.vue"
-import { onLoad } from '@dcloudio/uni-app';
-import { cnToSpell } from '../hooks'
+import { onLoad, onShow } from '@dcloudio/uni-app';
 import { AddressTypeEnum } from '../userTypeEnum';
-import { addAddress , editAddress } from '@/services/api/user'
-
+import { addAddress, editAddress, addressData } from '@/services/api/user';
+import { userClassPinyin } from '../hooks'
+const type = ref('')    // 新增or编辑
 onLoad((e) => {
-    Object.assign(form, JSON.parse(e.data))
+    const data = JSON.parse(e.data)
+    delete data.createTime
+    delete data.updateTime
+    Object.assign(form, data)
+    type.value = e.type
     if (e.type == AddressTypeEnum.edit) {
         uni.setNavigationBarTitle({
             title: '编辑收货地址'
@@ -83,6 +95,10 @@ onLoad((e) => {
     }
 })
 
+// 进入页面获取省级地址数据
+onShow(() => {
+    getAddressData(0)
+})
 
 // 地址信息
 const form = reactive({
@@ -97,12 +113,128 @@ const form = reactive({
     "areaId": "",
     "area": "",
     "townId": "",
-    "town": "dolor",
+    "town": "",
     "address": "",
-    "customerId": "",
     "isDefault": 1,
     "id": ""
 })
+
+const addressChangeFn = (e) => {
+    form.address = e.detail
+}
+
+const region = computed(() => {
+    return form.province + form.cityName + form.area + form.town
+})
+
+// 获取级联数据
+const addressJson = ref([])
+// 获取地址数据
+const getAddressData = (code) => {
+    addressJson.value = []
+    addressData({ code }).then((res) => {
+        console.log(userClassPinyin(res));
+        addressJson.value = userClassPinyin(res)
+    })
+}
+const stepsShow = ref(true)
+// 级联地址点击事件
+const radioClick = (item) => {
+    console.log(item);
+    console.log(steps.value.length);
+    switch (steps.value.length) {
+        case 1:
+            changeSteps(1, '选择城市', item)
+            getAddressData(item.code)
+            break;
+        case 2:
+            changeSteps(2, '选择区县', item)
+            getAddressData(item.code)
+            break;
+        case 3:
+            changeSteps(3, '选择街道', item)
+            getAddressData(item.code)
+            break;
+        case 4:
+            stepsShow.value = false
+            steps.value[3].text = item.name
+            steps.value[3].code = item.code
+            console.log(steps.value);
+            setTimeout(() => {
+                stepsShow.value = true
+            }, 2);
+
+            break;
+        default:
+            break;
+    }
+}
+
+// 修改步骤条并且获取地址数据
+const changeSteps = (num: number, text: string, item) => {
+    stepsShow.value = false
+    steps.value[num - 1].text = item.name
+    steps.value[num - 1].code = item.code
+    steps.value.push({
+        text,
+        code: ''
+    })
+    setTimeout(() => {
+        stepsShow.value = true
+    }, 2);
+}
+// 重置
+const resetFn = () => {
+    steps.value = [
+        {
+            text: '选择省份',
+            code: ''
+        },
+    ]
+    getAddressData(0)
+}
+// 确定地址
+const confirmAddress = () => {
+    form.provinceId = steps.value[0].code
+    form.province = steps.value[0].text
+    form.cityId = steps.value[1].code
+    form.cityName = steps.value[1].text
+    form.areaId = steps.value[2].code
+    form.area = steps.value[2].text
+    form.townId = steps.value[3].code
+    form.town = steps.value[3].text
+    popupClose()
+}
+
+// 根据传入的key值修改对应的form值
+const onChange = (key: string, e) => {
+    form[key] = e.detail;
+}
+
+const defaultSetFn = (e) => {
+    form.isDefault = e.detail ? 1 : 0
+}
+
+const popupShow = ref(false)
+// 显示popup
+const showPopupFn = () => {
+    popupShow.value = true
+}
+// 关闭popup
+const popupClose = () => {
+    popupShow.value = false
+}
+// 地址步骤条数据
+const steps = ref([
+    {
+        text: '选择省份',
+        code: ''
+    },
+])
+// 点击步骤条
+const clickStep = (e) => {
+    console.log(e.detail);
+}
 
 interface Errors {
     rulesName: string,
@@ -117,62 +249,21 @@ const errors = reactive({
     city: '',
     area: '',
 })
-
-// 根据传入的key值修改对应的form值
-const onChange = (key: string, e) => {
-    form[key] = e.detail;
-}
-
-const defaultSetFn = (e) => {
-    form.isDefault = e.detail
-}
-
-const popupShow = ref(false)
-// 显示popup
-const showPopupFn = () => {
-    popupShow.value = true
-}
-// 关闭popup
-const popupClose = () => {
-    popupShow.value = false
-}
-// 地址步骤条数据
-const steps = reactive([
-    {
-        text: '选择省份',
-    },
-    {
-        text: '选择城市',
-    }
-])
-const ansAddress = reactive({
-    province: {
-        code: '',
-        name: ''
-    },
-    city: {
-        code: '',
-        name: ''
-    },
-    area: {
-        code: '',
-        name: ''
-    },
-    town: {
-        code: '',
-        name: ''
-    }
-})
-// 点击步骤条
-const clickStep = (e) => {
-    console.log(e.detail);
-}
-
+// 取消
 const onCancel = () => {
     console.log('取消');
 }
+// 保存
 const confirm = () => {
-    console.log('认证');
+    if (type.value == AddressTypeEnum.add) {
+        addAddress(form).then((res) => {
+            uni.navigateBack()
+        })
+    } else {
+        editAddress(form).then((res) => {
+            uni.navigateBack()
+        })
+    }
 }
 </script>
 
@@ -180,14 +271,21 @@ const confirm = () => {
 .verify {
     padding-left: 20rpx;
 
+    .form {
+        .selectAddress {
+            width: 100%;
+        }
+    }
+
     // popup样式
     .popup-box {
-        padding: 20rpx ;
+        padding: 20rpx;
         box-sizing: border-box;
         height: 1008rpx;
         position: relative;
+
         .popup-heard {
-            .heard-title{
+            .heard-title {
                 height: 60rpx;
                 line-height: 60rpx;
                 text-align: center;
@@ -195,6 +293,7 @@ const confirm = () => {
                 font-size: 32rpx;
                 padding-bottom: 20rpx;
             }
+
             .popup-steps {
                 border-bottom: 1px solid #EEEEEE;
                 padding-bottom: 20rpx;
@@ -224,6 +323,42 @@ const confirm = () => {
 
         .popup-content {
             padding-bottom: 140rpx;
+            overflow: auto;
+
+            .popup-selectAddress {
+                .selectAddress-title {
+                    padding: 20rpx 0rpx;
+                    font-weight: 600;
+                    font-size: 28rpx;
+                    color: #333333;
+                    line-height: 33rpx;
+                }
+
+                .selectAddress-content {
+                    // border: 1px solid black;
+                    font-size: 24rpx;
+
+                    .content-flex {
+                        display: flex;
+
+                        .address-py {
+                            width: 50rpx;
+                            text-align: center;
+                            line-height: 60rpx;
+                            font-size: 24rpx;
+                            color: #666666;
+                        }
+
+                        .address-radio-group {
+                            width: 100%;
+
+                            .address-radio {
+                                line-height: 60rpx;
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         .popup-footer {
@@ -235,6 +370,7 @@ const confirm = () => {
             position: fixed;
             bottom: 0rpx;
             width: calc(100% - 40rpx);
+
             .leftBtn,
             .rightBtn {
                 width: 48%;

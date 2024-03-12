@@ -67,7 +67,6 @@ const page = reactive({
 // 获取地址列表
 const getAddressListFn = ( current:number , size:number ):void => {
 	const params = {
-		data:{id:userStore.userInfo.id},
 		pageVO:{
 			current:current,
 			size:size
@@ -86,7 +85,6 @@ const onChange = (e) => {
 	radio.value = id
 	const data = {
 		id:id,
-		customerId:userStore.userInfo.id,
 		isDefault:1
 	}
 	defaultAddress(data).then(res => {
@@ -97,7 +95,6 @@ const onChange = (e) => {
 const deleteAddressFn = (id:string) => {
 	const data = {
 		id:id,
-		customerId:userStore.userInfo.id
 	}
 	deleteAddress(data).then(res => {
 		// 删除成功后删除数组里面的数据
@@ -192,8 +189,7 @@ const addAddress = (type:string,info={}) => {
 					/* 边框颜色 */
 					border: 1px solid #FF7D00;
 					text-align: center;
-					line-height: 28rpx;
-
+					position: relative;
 					&::before {
 						/* 将对号去掉 */
 						content: '';
@@ -205,7 +201,12 @@ const addAddress = (type:string,info={}) => {
 						border-radius: 50%;
 						/*圆圈颜色*/
 						background-color: #FF7900;
-
+						// 水平垂直居中
+						position: absolute;
+						top: 50%;
+						left: 50%;
+						transform: translate(-50%, -50%);
+						
 					}
 				}
 				& text{

@@ -1,9 +1,9 @@
 import userRectInfo from './userRectInfo';
 import strReplace from './strReplace';
-import cnToSpell from './cnToSpell';
+import userClassPinyin from './classPY'
 
 export {
     userRectInfo,
     strReplace,
-    cnToSpell
+    userClassPinyin
 }
