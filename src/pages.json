@@ -7,6 +7,23 @@
 				"navigationBarTitleText": "用户登录",
 				"enablePullDownRefresh": false
 			}
+		},	
+		{
+			"path" : "pages/Order/index",
+			"style" :
+			{
+				"navigationBarTitleText": "我的订单",
+				"enablePullDownRefresh": false
+			}
+		},
+		{
+			"path" : "pages/Order/Details/OrderDetails",
+			"style" :
+			{
+				"navigationBarTitleText": "",
+				"enablePullDownRefresh": false,
+				"navigationStyle": "custom"
+			}
 		},
 		{
 			"path" : "pages/Prescription/index",
@@ -151,6 +168,7 @@
 			"van-radio": "/wxcomponents/vant/radio/index",
 			"van-radio-group": "/wxcomponents/vant/radio-group/index",
 			"van-swipe-cell":"/wxcomponents/vant/swipe-cell/index",
+			"van-steps": "/wxcomponents/vant/steps/index",
 			"van-nav-bar": "/wxcomponents/vant/nav-bar/index"
 		}
 	},
