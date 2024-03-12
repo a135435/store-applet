@@ -27,7 +27,7 @@ function getURLPrefix(url?: string) {
   }
   const isProd = isProdEnv();
   // const PROFIX = isProd ? `${location.origin}` : import.meta.env.VITE_DEV_PREFIX;
-  const PROFIX = isProd ? `${import.meta.env.VITE_API_URL}` : import.meta.env.VITE_DEV_BASE_URL;
+  const PROFIX = isProd ? `${import.meta.env.VITE_PROD_STORE_BASE_URL}` : import.meta.env.VITE_DEV_STORE_BASE_URL;
   return `${PROFIX}`;
 }
 
