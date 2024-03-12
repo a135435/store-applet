@@ -87,10 +87,16 @@ function getImgUrlPrefix(){
   }
 }
 
+
+function getBasicPlatformPrefix(){
+  const isProd = isProdEnv();
+  const PROFIX = isProd ? `${import.meta.env.VITE_PROD_BASIC_BASE_URL}` : import.meta.env.VITE_DEV_BASIC_BASE_URL;
+  return PROFIX
+}
+
 function basicPlatformUrl(url:string){
-    const isProd = isProdEnv();
-    const PROFIX = isProd ? `${import.meta.env.VITE_PROD_BASIC_BASE_URL}` : import.meta.env.VITE_DEV_BASIC_BASE_URL;
+    const PROFIX = getBasicPlatformPrefix()
     return `${PROFIX}${url}`;
 }
-export { parseUrlParams, getURLPrefix,getOssUrlPrefix,getApiUrlPrefix,getImgUrlPrefix,basicPlatformUrl };
+export { parseUrlParams, getURLPrefix,getOssUrlPrefix,getApiUrlPrefix,getImgUrlPrefix,basicPlatformUrl,getBasicPlatformPrefix };
 
