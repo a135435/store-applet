@@ -1,13 +1,40 @@
 {
 	"pages": [ //pages数组中第一项表示应用启动页，参考：https://uniapp.dcloud.io/collocation/pages
-	{
-		"path" : "pages/Login/index",
-		"style" :                                                                                    
 		{
-			"navigationBarTitleText": "用户登录",
-			"enablePullDownRefresh": false
-		}
-	},
+			"path" : "pages/Prescription/index",
+			"style" :
+			{
+				"navigationBarTitleText": "",
+				"enablePullDownRefresh": false,
+				"navigationStyle": "custom"
+			}
+		},
+		{
+			"path" : "pages/Prescription/placeOrder",
+			"style" :
+			{
+				"navigationBarTitleText": "",
+				"enablePullDownRefresh": false,
+				"navigationStyle": "custom"
+			}
+		},
+		{
+			"path" : "pages/Prescription/prescription",
+			"style" :
+			{
+				"navigationBarTitleText": "",
+				"enablePullDownRefresh": false,
+				"navigationStyle": "custom"
+			}
+		},
+		{
+			"path" : "pages/Login/index",
+			"style" :
+			{
+				"navigationBarTitleText": "用户登录",
+				"enablePullDownRefresh": false
+			}
+		},
 		{
 			"path" : "pages/Category/index",
 			"style" :                                                                                    
@@ -138,6 +165,9 @@
 			"van-uploader": "/wxcomponents/vant/uploader/index",
 			"van-dialog": "/wxcomponents/vant/dialog/index",
 			"van-stepper": "/wxcomponents/vant/stepper/index",
+			"van-cascader": "/wxcomponents/vant/cascader/index",
+			"van-radio": "/wxcomponents/vant/radio/index",
+			"van-radio-group": "/wxcomponents/vant/radio-group/index",
 <<<<<<< HEAD
 			"van-swipe-cell":"/wxcomponents/vant/swipe-cell/index"
 =======

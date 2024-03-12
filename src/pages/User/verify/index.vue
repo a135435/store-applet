@@ -71,20 +71,13 @@
         color: #FF4D00;
     }
 }
-    ::v-deep .van-field__body--text {
-        height: 80rpx;
-        background: #F8F8F8;
-        padding: 20rpx;
-        box-sizing: border-box;
-    }
-    ::v-deep .van-field__label {
-        line-height: 80rpx !important;
-    }
-    .footerBtn{
-        width: 100%;
-        box-sizing: border-box;
-        padding: 0rpx 20rpx 20rpx 20rpx;
-        position: fixed;
-        bottom: 0px;
-    }
+::v-deep .van-field__body--text {
+    height: 80rpx;
+    background: #F8F8F8;
+    box-sizing: border-box;
+}
+::v-deep .van-field__label {
+    line-height: 80rpx !important;
+}
+
 </style>
