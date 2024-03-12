@@ -7,7 +7,15 @@ import { CacheConfig } from "@/utils/cache/config";
 export const userInfoStore = defineStore(StoreNamesEnum.userInfo, {
   state: () => {
     return {
-      info: {},
+      userInfo: {
+        img: '',
+        nickname: '',
+        mobile: '',
+        idNo: '',
+        name: '',
+        gender: '',
+        id: ''
+      },
       _token: null,
     };
   },
@@ -24,6 +32,18 @@ export const userInfoStore = defineStore(StoreNamesEnum.userInfo, {
       }
       return state._token;
     },
+    info: state => {
+      if (!state.userInfo) {
+        try {
+          const userInfoStorage = createCacheStorage(CacheConfig.UserInfo);
+          const _userInfoCache = userInfoStorage.get();
+          state.userInfo = _userInfoCache;
+        } catch (e) {
+          console.error(e);
+        }
+      }
+      return state.userInfo;
+    }
   },
   actions: {
     setToken(token: string) {
@@ -31,6 +51,11 @@ export const userInfoStore = defineStore(StoreNamesEnum.userInfo, {
       const authStorage = createCacheStorage(CacheConfig.Token);
       authStorage.set(token);
     },
+    setUserInfo(info: any) {
+      this.userInfo = info;
+      const userInfoStorage = createCacheStorage(CacheConfig.UserInfo);
+      userInfoStorage.set(info);
+    }
   },
 });
 

@@ -1,12 +1,13 @@
 <template>
     <view class="user">
-        <view class="header" :style="customStyle">
+        <view class="header" :style="customStyle" @click="loginFn" >
             <view class="haeder-avatar">
-                <image src="https://img.yzcdn.cn/vant/cat.jpeg" mode="scaleToFill" />
+                <!-- <image src="https://img.yzcdn.cn/vant/cat.jpeg" mode="scaleToFill" /> -->
+                <van-image round width="120rpx" height="120rpx" :src=userInfo.img ></van-image>
             </view>
             <view class="header-info">
-                <view class="info-name">未登录</view>
-                <view class="info-id">请点击登录</view>
+                <view class="info-name">{{ userInfo.nickname ? userInfo.nickname : '微信用户'  }}</view>
+                <view class="info-id">{{ userInfo.id  }}</view>
             </view>
         </view>
         <!-- 我的订单 -->
@@ -60,15 +61,42 @@
 <script lang="ts" setup >
 import { ref, reactive, computed } from 'vue'
 import {userRectInfo} from './hooks/index'
-import { onLoad } from "@dcloudio/uni-app";
+import { onLoad , onShow } from "@dcloudio/uni-app";
 import type { ItemInfo } from "./types"
+import { getUserInfo } from "@/services/api/user";
+import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
+const userStore = useUserInfoStoreWithoutSetup();
 
 const { getRectSizeInfo, rectInfo } = userRectInfo()
+const userInfo = reactive({
+    nickname: '未登录',
+    id:'请点击登录',
+    img:''
+})
 
 onLoad(async () => {
     //获取头部信息
     getRectSizeInfo()
 })
+
+onShow(async () => {
+    getUserInfoFn()
+})
+
+// 获取个人信息
+const getUserInfoFn = () => {
+    // 获取用户信息
+    getUserInfo().then((res) => {
+        userInfo.nickname = res.nickname
+        userInfo.id = res.id
+        userInfo.img = res.img
+        userStore.setUserInfo(res)
+
+    }).catch((err) => {
+        console.log(err,'++++++++');
+    })
+}
+
 // 距离顶部距离
 const customStyle = computed(() => {
     return {
@@ -125,6 +153,14 @@ const jumpTo = (url: string):void => {
         url
     })
 }
+
+// 登录
+const loginFn = () => {
+    uni.navigateTo({
+        url: '/pages/Login/index'
+    })
+}
+
 </script>
 
 <style scoped lang="scss" >

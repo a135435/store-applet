@@ -3,4 +3,18 @@ page {
     --button-primary-background-color: var(--primary-color);
     --button-primary-border-color: var(--primary-color);
     --sidebar-selected-border-color: var(--primary-color);
+
+    --step-size: 16rpx;
+    --step-circle-size:var(--step-size);
+}
+
+.van-cell--required:before{
+    top: 20px;
+}
+.van-field__label{
+    margin-left: 10rpx;
+    box-sizing: border-box;
+}
+.van-cell__title {
+    margin-right: 0rpx !important;
 }

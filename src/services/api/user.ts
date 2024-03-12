@@ -1,0 +1,77 @@
+import {JRequest} from "@/services/index"
+
+// 用户信息接口地址
+const enum UserApiEnum{
+	getUserInfo="/applet/customerEntity/getCustomerInfo",   //获取用户信息
+    editUserInfo="/applet/customerEntity/editCsInfo",       //修改用户信息
+    authentication="/applet/customerEntity/updateCsAuth",    //身份认证
+    updateAvatar="/common/upload",          //上传文件
+}
+
+//获取用户信息
+export async function getUserInfo(){
+    return JRequest.get({
+        url:UserApiEnum.getUserInfo,
+        requestConfig:{
+            withToken:false
+        }
+    })
+}
+
+// 修改用户信息
+interface EditUserInfoParams{
+    csId?:string,
+    nickname?:string,
+    img?:string,
+}
+export async function editUserInfo(params:EditUserInfoParams){
+    return JRequest.put({
+        url:UserApiEnum.editUserInfo,
+        params,
+        requestConfig:{
+            withToken:false
+        }
+    })
+}
+
+// 身份认证
+interface AuthenticationParams{
+    idNo:string,
+    name:string,
+    csId:string
+}
+export async function authentication(params:AuthenticationParams){
+    return JRequest.put({
+        url:UserApiEnum.authentication,
+        params,
+        requestConfig:{
+            withToken:false
+        }
+    })
+}
+
+// 上传文件
+interface UpdateAvatarParams{
+    files:File
+}
+export async function updateAvatar(params){
+    return JRequest.post({
+        url:UserApiEnum.updateAvatar,
+        params,
+        requestConfig:{
+            withToken:false
+        }
+    })
+}
+
+
+// 用户地址信息 接口地址
+const enum UserAddressApiEnum{
+    getAddressList="/applet/customerAddress/getAddress",        //获取地址列表
+    addAddress="/applet/customerAddress/add",                   //新增地址
+    editAddress="/applet/customerAddress/update",               //编辑地址
+    deleteAddress="/applet/customerAddress/remove",             //删除地址
+    defaultAddress="/applet/customerAddress/updateIsDefault",   //设置默认地址
+}
+
+// 获取地址信息
