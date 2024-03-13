@@ -48,9 +48,8 @@
                             <view class="content-flex">
                                 <view class="address-py">{{ classPy.letter }}</view>
                                 <view class="address-radio-group">
-                                    <view class="address-radio" @click="radioClick(item)"
-                                        v-for="(item, index) in classPy.items" :key="index"> {{
-                                            item.name }}
+                                    <view class="address-radio" @click="radioClick(item)" :class="item.code === steps[steps.length-1].code ? 'active' : ''"
+                                        v-for="(item, index) in classPy.items" :key="index"> {{ item.name }}
                                     </view>
                                 </view>
                             </view>
@@ -376,6 +375,9 @@ const confirm = () => {
 
                             .address-radio {
                                 line-height: 60rpx;
+                            }
+                            .active{
+                                color: #FF5600;
                             }
                         }
                     }
