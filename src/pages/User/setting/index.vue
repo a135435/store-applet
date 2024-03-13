@@ -6,7 +6,7 @@
                 <van-cell title="我的头像" center is-link>
                     <button open-type="chooseAvatar" @chooseavatar="updateAvtar" >
                         <view>
-                            <van-image round width="60rpx" height="60rpx" :src=form.img></van-image>
+                            <van-image round width="60rpx" height="60rpx" :src="form.img ? form.img : defaultAvatar "></van-image>
                         </view>
                     </button>
                 </van-cell>
@@ -50,6 +50,7 @@ import { strReplace, userRectInfo } from '../hooks/index'
 import { onLoad, onShow } from "@dcloudio/uni-app";
 import buttonGroup from "../components/buttonGroup.vue"
 import { getUserInfo, editUserInfo , updateAvatar } from '@/services/api/user'
+import defaultAvatar from '@/static/images/user/defaultAvatar.jpg'
 import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
 const userStore = useUserInfoStoreWithoutSetup();
 

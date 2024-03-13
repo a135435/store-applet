@@ -1,4 +1,5 @@
 import {JRequest} from "@/services/index"
+import { basicPlatformUrl } from "@/utils/urlUtils"
 
 // 用户信息接口地址
 const enum UserApiEnum{
@@ -62,7 +63,6 @@ export async function updateAvatar(params){
     })
 }
 
-
 // 用户地址信息 接口地址
 const enum UserAddressApiEnum{
     getAddressList="/applet/customerAddress/page",              //获取地址列表
@@ -72,8 +72,6 @@ const enum UserAddressApiEnum{
     defaultAddress="/applet/customerAddress/updateIsDefault",   //设置默认地址
     addressData= "/addressEntity/listByCode"                    //获取地址数据  
 }
-
-
 
 // 获取地址信息
 export async function getAddressList(params){
@@ -90,20 +88,20 @@ export async function getAddressList(params){
 interface AddAddressParams {
     address?: null | string;
     area?: null | string;
-    areaId?: number | null;
-    cityId?: number | null;
+    areaId?: number | string;
+    cityId?: number | string;
     cityName?: null | string;
     company?: null | string;
-    companyId?: number | null;
-    customerId: number | null;
-    id?: number | null;
+    companyId?: number | string;
+    customerId?: number | string;
+    id?: number | string;
     isDefault: number | null;
     mobile: null | string;
     name: null | string;
     province?: null | string;
-    provinceId?: number | null;
+    provinceId?: number | string;
     town?: null | string;
-    townId?: number | null;
+    townId?: number | string;
 }
 export async function addAddress(params:AddAddressParams){
     return JRequest.post({
@@ -129,7 +127,6 @@ export async function editAddress(params:AddAddressParams){
 // 删除地址
 interface DeleteAddressParams{
     id:number | string,
-    customerId:number | string,
 }
 export async function deleteAddress(params:DeleteAddressParams){
     return JRequest.post({
@@ -144,13 +141,25 @@ export async function deleteAddress(params:DeleteAddressParams){
 // 设置默认地址
 interface DefaultAddressParams{
     id:number | string,
-    customerId:number | string,
     isDefault:number
 }
 export async function defaultAddress(params:DefaultAddressParams){
     return JRequest.put({
         url:UserAddressApiEnum.defaultAddress,
         params:{data:params},
+        requestConfig:{
+            withToken:false
+        }
+    })
+}
+
+// 获取地址数据
+interface AddressDataParams{
+    code:string
+}
+export async function addressData(params:AddressDataParams){
+    return JRequest.get({
+        url:`${basicPlatformUrl(UserAddressApiEnum.addressData)}?code=${params.code}`,
         requestConfig:{
             withToken:false
         }

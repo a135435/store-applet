@@ -1,35 +1,37 @@
 <template>
     <view class="user">
-        <view class="header" :style="customStyle" @click="loginFn" >
+        <view class="header" :style="customStyle" @click="loginFn">
             <view class="haeder-avatar">
                 <!-- <image src="https://img.yzcdn.cn/vant/cat.jpeg" mode="scaleToFill" /> -->
-                <van-image round width="120rpx" height="120rpx" :src=userInfo.img ></van-image>
+                <van-image round width="120rpx" height="120rpx" :src="userInfo.img ? userInfo.img : defaultAvatar "  >
+                    <van-loading slot="loading" type="spinner" size="20" vertical />
+                </van-image>
             </view>
             <view class="header-info">
-                <view class="info-name">{{ userInfo.nickname ? userInfo.nickname : '微信用户'  }}</view>
-                <view class="info-id">{{ userInfo.id  }}</view>
+                <view class="info-name">{{ userInfo.nickname ? userInfo.nickname : '微信用户' }}</view>
+                <view class="info-id">{{ userInfo.id }}</view>
             </view>
         </view>
         <!-- 我的订单 -->
         <view class="myOrder">
-            <view class="recipeHintBox" v-if="recipeHint" >
+            <view class="recipeHintBox" v-if="recipeHint">
                 <view class="recipeHint">
                     <view class="hintTitle">您有处方待使用</view>
                     <view class="hintBtn">去使用</view>
                 </view>
             </view>
-            <view class="order" :class="recipeHint?'mt5':'mt2'" >
+            <view class="order" :class="recipeHint ? 'mt5' : 'mt2'">
                 <view class="order-top">
                     <view class="order-title">我的订单</view>
-                    <view class="order-all">全部订单</view>
+                    <view class="order-all" @click="jumpTo('/pages/Order/index?active=0')">全部订单</view>
                     <view class="right-icon"><van-icon name="arrow" /></view>
                 </view>
 
                 <view class="order-content">
-                    <view class="order-item" v-for="(item,index) in orderItems" :key="index" @click="jumpTo(item.url)" >
+                    <view class="order-item" v-for="(item, index) in orderItems" :key="index" @click="jumpTo(item.url)">
                         <view class="item-img">
                             <image :src="item.img" mode="scaleToFill" />
-                            <view class="van-badge" v-if="item.count" >{{ item.count }}</view>
+                            <view class="van-badge" v-if="item.count">{{ item.count }}</view>
                         </view>
                         <view class="item-info">{{ item.name }}</view>
                     </view>
@@ -43,13 +45,10 @@
             </view>
             <view class="service-content">
 
-                <view class="service-item" v-for=" (item,index) in serviceItems " :key="index" @click="jumpTo(item.url)" >
+                <view class="service-item" v-for=" (item, index) in serviceItems " :key="index" @click="jumpTo(item.url)">
                     <view class="item-icon">
-                        <image
-                            :src="item.img"
-                            mode="scaleToFill"
-                        />
-                        <view class="van-badge" v-if="item.count" >{{ item.count }}</view>
+                        <image :src="item.img" mode="scaleToFill" />
+                        <view class="van-badge" v-if="item.count">{{ item.count }}</view>
                     </view>
                     <view class="item-info">{{ item.name }}</view>
                 </view>
@@ -60,18 +59,19 @@
 
 <script lang="ts" setup >
 import { ref, reactive, computed } from 'vue'
-import {userRectInfo} from './hooks/index'
-import { onLoad , onShow } from "@dcloudio/uni-app";
+import { userRectInfo } from './hooks/index'
+import { onLoad, onShow } from "@dcloudio/uni-app";
 import type { ItemInfo } from "./types"
 import { getUserInfo } from "@/services/api/user";
 import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
+import defaultAvatar from '@/static/images/user/defaultAvatar.jpg'
 const userStore = useUserInfoStoreWithoutSetup();
 
 const { getRectSizeInfo, rectInfo } = userRectInfo()
 const userInfo = reactive({
     nickname: '未登录',
-    id:'请点击登录',
-    img:''
+    id: '请点击登录',
+    img: ''
 })
 
 onLoad(async () => {
@@ -85,7 +85,6 @@ onShow(async () => {
 
 // 获取个人信息
 const getUserInfoFn = () => {
-    // 获取用户信息
     getUserInfo().then((res) => {
         userInfo.nickname = res.nickname
         userInfo.id = res.id
@@ -110,19 +109,19 @@ const orderItems: ItemInfo[] = [
     {
         img: "../../static/images/user/waitPay.png",
         name: "待付款",
-        url: "/pages/Order/index",
+        url: "/pages/Order/index?active=1",
         count: 0
     },
     {
         img: "../../static/images/user/waitConsign.png",
         name: "待发货",
-        url: "/pages/Order/index",
+        url: "/pages/Order/index?active=2",
         count: 0
     },
     {
         img: "../../static/images/user/waitGather.png",
         name: "待收货",
-        url: "/pages/Order/index",
+        url: "/pages/Order/index?active=3",
         count: 9
     }
 ]
@@ -148,7 +147,7 @@ const serviceItems: ItemInfo[] = [
     }
 ]
 
-const jumpTo = (url: string):void => {
+const jumpTo = (url: string): void => {
     uni.navigateTo({
         url
     })
@@ -156,9 +155,11 @@ const jumpTo = (url: string):void => {
 
 // 登录
 const loginFn = () => {
-    uni.navigateTo({
-        url: '/pages/Login/index'
-    })
+    if (!userStore.token) {
+        uni.navigateTo({
+            url: '/pages/Login/index'
+        })
+    }
 }
 
 </script>
@@ -170,6 +171,7 @@ const loginFn = () => {
 
     .header {
         display: flex;
+
         .haeder-avatar {
             width: 120rpx;
             height: 120rpx;
@@ -205,17 +207,20 @@ const loginFn = () => {
             background: linear-gradient(90deg, #FF8902 0%, #FD4F01 100%);
             border-radius: 20rpx 20rpx 0 0;
             height: 140rpx;
+
             .recipeHint {
                 display: flex;
                 justify-content: space-between;
                 align-items: center;
                 padding: 20rpx;
                 margin-top: 40rpx;
+
                 .hintTitle {
                     font-size: 32rpx;
                     font-weight: bold;
                     color: #FEE9B4;
                 }
+
                 .hintBtn {
                     padding: 10rpx 20rpx;
                     background-color: #fff;
@@ -230,11 +235,12 @@ const loginFn = () => {
             background: #fff;
             border-radius: 20rpx;
 
-            &.mt5{
-             margin-top: -50rpx;
+            &.mt5 {
+                margin-top: -50rpx;
             }
-            &.mt2{
-             margin-top: 20rpx;
+
+            &.mt2 {
+                margin-top: 20rpx;
             }
 
             .order-top {
@@ -273,6 +279,7 @@ const loginFn = () => {
                     display: flex;
                     flex-direction: column;
                     align-items: center;
+
                     .item-img {
                         width: 60rpx;
                         height: 60rpx;
@@ -282,6 +289,7 @@ const loginFn = () => {
                             height: 100%;
                         }
                     }
+
                     .item-info {
                         font-size: 20rpx;
                     }
@@ -311,11 +319,13 @@ const loginFn = () => {
             justify-content: space-around;
             box-sizing: border-box;
             height: 132rpx;
+
             .service-item {
                 display: flex;
                 flex-direction: column;
                 align-items: center;
                 width: 100rpx;
+
                 .item-icon {
                     width: 48rpx;
                     height: 48rpx;
@@ -336,9 +346,13 @@ const loginFn = () => {
     }
 
     // 徽标
-    .myService,.myOrder{
-        .item-img,.item-icon{
+    .myService,
+    .myOrder {
+
+        .item-img,
+        .item-icon {
             position: relative;
+
             .van-badge {
                 position: absolute;
                 top: -10rpx;
@@ -355,11 +369,8 @@ const loginFn = () => {
         }
     }
 
-}
-</style>
-<style lang="scss" >
-page {
+}</style>
+<style lang="scss" >page {
     // 背景渐变
     background: linear-gradient(180deg, #FFEDE9 0%, #FFECD7 25%, #F8F8F8 50%, #F8F8F8 100%);
-}
-</style>
+}</style>

@@ -20,11 +20,10 @@ import { ref, reactive ,computed } from 'vue'
 import { onLoad } from '@dcloudio/uni-app';
 import verifySuccess from '@/static/images/user/verifySuccess.png'
 import verifyError from '@/static/images/user/verifyError.png'
-import { VerifyTypeEnum } from '../userTypeEnum'
+import { VerifyTypeEnum } from '@/enum/userTypeEnum'
 
 onLoad((e) => {
 	type.value = e.type
-	console.log(type.value);
 })
 const type = ref('')
 const confirm = () => {
@@ -82,4 +81,3 @@ const confirm = () => {
 	}
 	}
 </style>
-../userTypeEnum

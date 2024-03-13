@@ -7,3 +7,8 @@ export const enum AddressTypeEnum {
     edit = "EDIT",
     add = "ADD"
 }
+
+export const enum PathEnum {
+    user = "user",
+    recipe = "recipe"
+}
