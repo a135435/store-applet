@@ -86,6 +86,7 @@ const _show = computed({
   set: (val) => emits('update:show', val)
 })
 const active = ref<number> (1)
+// 关闭弹窗
 const onClose = () => {
   console.log('关闭')
   _show.value = false
@@ -95,11 +96,12 @@ const text_list = (e:string) => {
   e.split('电话：')
   console.log(e)
 }
+// 动态控制弹窗高度
 const popupHeight = () => {
   return 'height:' + (steps.value.length * 10) + 'vh;max-height: 70vh;min-height: 30vh;'
 }
+// 复制订单号
 const copy = (e) => {
-  console.log(e)
   uni.setClipboardData({
     data: e,
     success: function(res) {

@@ -6,6 +6,7 @@
       width: 100vw;
       height:108rpx;
       top: 0;"
+      :style="customStyle"
       @click-left=""
       @click-right=""
   >
@@ -13,7 +14,7 @@
       <text style="font-size:36rpx;font-weight: 550">订单详情</text>
     </view>
     <view slot="left" @click="jumpBack">
-      <van-icon name="arrow-left" style="font-size:42rpx;line-height:42rpx;color: #14232B"/>
+      <van-icon name="arrow-left" style="font-size:42rpx;color: #14232B"/>
     </view>
   </van-nav-bar>
   <view class="details-subject">
@@ -180,9 +181,8 @@
 <script setup lang="ts">
 import '../../../static/css/Order.css'
 import logistics from "@/pages/Order/components/Logistics.vue";
-import { ref } from "vue"
 import { order } from '../hooks'
-console.log(222)
+import {computed, ref} from "vue"
 const from = {
   steps:[
     {
@@ -233,12 +233,12 @@ const details_object = ref(
     ]
 )
 const showModal = ref<boolean>(false)
+// 物流详情弹窗
 const showModelClick = () =>{
-  console.log(showModal.value)
   showModal.value = true
 }
+// 返回订单列表
 const jumpBack = () => {
-  console.log('订单详情')
   uni.navigateBack()
 }
 </script>
