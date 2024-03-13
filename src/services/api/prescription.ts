@@ -2,15 +2,16 @@ import {JRequest} from "@/services/index"
 import type { PageVOType } from "@/pages/User/prescription/types";
 
 const enum PrescriptionApi{
-	myPage="/applet/pres/page",
+    myPage="/applet/pres/page",
     preDetail = "/applet/pres/getDetail",
     deletePre = "/applet/pres/delete",
     add="/applet/pres/add",
-    check="/applet/pres/checkAndFindProductPresOptions"
+    check="/applet/pres/checkAndFindProductPresOptions",
+    viewCecord='/applet/pres/getRecord'
 }
 
 interface PrescriptParams{
-	data:{
+    data:{
         customerId?:string,
     },
     pageVO:PageVOType
@@ -53,7 +54,9 @@ export interface PrescriptionAddParams {
     data: PrescriptionAddData;
     [property: string]: any;
 }
-
+export interface PrescriptionGetRecordParams {
+    id:number
+}
 export interface PrescriptionAddData {
     /**
      * 是否过敏史：0=无，1=有
@@ -135,7 +138,7 @@ export interface Option {
     optionId: number;
     [property: string]: any;
 }
-export interface PrescriptionCheck {
+export interface PrescriptionCheckParams {
     data?: {
         /**
          * 商品ID集合，数组格式
@@ -153,7 +156,7 @@ export async function MyPrescript(params:PrescriptParams){
                 courseId:params.data.customerId,
             },
             pageVO:params.pageVO
-            
+
         }
     });
 }
@@ -186,9 +189,19 @@ export async function PrescriptionAdd(params:PrescriptionAddParams){
     })
 }
 // 去开处方
-export async function PrescriptionCheck(params:PrescriptionCheck){
+export async function PrescriptionCheck(params:PrescriptionCheckParams){
     return JRequest.post({
         url:PrescriptionApi.check,
+        params,
+        requestConfig:{
+            withToken:false
+        },
+    })
+}
+// 查看开方记录
+export async function PrescriptionGetRecord(params:PrescriptionGetRecordParams){
+    return JRequest.post({
+        url:PrescriptionApi.viewCecord,
         params,
         requestConfig:{
             withToken:false
