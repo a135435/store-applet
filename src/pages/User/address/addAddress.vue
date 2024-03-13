@@ -48,9 +48,8 @@
                             <view class="content-flex">
                                 <view class="address-py">{{ classPy.letter }}</view>
                                 <view class="address-radio-group">
-                                    <view class="address-radio" @click="radioClick(item)"
-                                        v-for="(item, index) in classPy.items" :key="index"> {{
-                                            item.name }}
+                                    <view class="address-radio" @click="radioClick(item)" :class="item.code === steps[steps.length-1].code ? 'active' : ''"
+                                        v-for="(item, index) in classPy.items" :key="index"> {{ item.name }}
                                     </view>
                                 </view>
                             </view>
@@ -95,6 +94,8 @@ onLoad((e) => {
         })
     }
 })
+const textMap:string[] = ['选择省份', '选择城市', '选择区县', '选择街道']
+
 
 // 进入页面获取省级地址数据
 onShow(() => {
@@ -142,15 +143,15 @@ const stepsShow = ref(true)
 const radioClick = (item) => {
     switch (steps.value.length) {
         case 1:
-            changeSteps(1, '选择城市', item)
+            changeSteps(1, textMap[1], item)
             getAddressData(item.code)
             break;
         case 2:
-            changeSteps(2, '选择区县', item)
+            changeSteps(2, textMap[2] , item)
             getAddressData(item.code)
             break;
         case 3:
-            changeSteps(3, '选择街道', item)
+            changeSteps(3, textMap[3] , item)
             getAddressData(item.code)
             break;
         case 4:
@@ -179,11 +180,12 @@ const changeSteps = (num: number, text: string, item) => {
         stepsShow.value = true
     }, 2);
 }
+
 // 重置
 const resetFn = () => {
     steps.value = [
         {
-            text: '选择省份',
+            text: textMap[0],
             code: ''
         },
     ]
@@ -211,7 +213,6 @@ const confirmAddress = () => {
     });
     // 根据步骤条的值修改form中的地址信息
     for ( let i = 0; i < steps.value.length; i++) {
-        console.log(steps.value[i].code);
         if (steps.value[i].code == '') continue
         form[addressInfo[i].text] = steps.value[i].text
         form[addressInfo[i].code] = steps.value[i].code
@@ -240,19 +241,21 @@ const popupClose = () => {
 // 地址步骤条数据
 const steps = ref([
     {
-        text: '选择省份',
+        text: textMap[0],
         code: ''
     },
 ])
+
+
 // 点击步骤条
 const clickStep = (e) => {
     
     // 重新选择当前步骤的地址
     steps.value = steps.value.slice(0, e.detail)
     steps.value.push({
-        text: e.detail == 0 ? '选择省份' : e.detail == 1 ? '选择城市' : e.detail == 2 ? '选择区县' : '选择街道',
+        text: textMap[e.detail] || '选择街道',
         code: ''
-    })
+    });
     const code = e.detail == 0 ? 0 : steps.value[e.detail - 1].code
     getAddressData(code)
 
@@ -273,7 +276,7 @@ const errors = reactive({
 })
 // 取消
 const onCancel = () => {
-    console.log('取消');
+    uni.navigateBack()
 }
 // 保存
 const confirm = () => {
@@ -376,6 +379,9 @@ const confirm = () => {
 
                             .address-radio {
                                 line-height: 60rpx;
+                            }
+                            .active{
+                                color: #FF5600;
                             }
                         }
                     }
