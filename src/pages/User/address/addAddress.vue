@@ -74,7 +74,8 @@
 import { ref, reactive, computed } from 'vue'
 import buttonGroup from "../components/buttonGroup.vue"
 import { onLoad, onShow } from '@dcloudio/uni-app';
-import { AddressTypeEnum } from '../userTypeEnum';
+import { AddressTypeEnum } from '@/enum/userTypeEnum'
+
 import { addAddress, editAddress, addressData } from '@/services/api/user';
 import { userClassPinyin } from '../hooks'
 const type = ref('')    // 新增or编辑
@@ -133,15 +134,12 @@ const addressJson = ref([])
 const getAddressData = (code) => {
     addressJson.value = []
     addressData({ code }).then((res) => {
-        console.log(userClassPinyin(res));
         addressJson.value = userClassPinyin(res)
     })
 }
 const stepsShow = ref(true)
 // 级联地址点击事件
 const radioClick = (item) => {
-    console.log(item);
-    console.log(steps.value.length);
     switch (steps.value.length) {
         case 1:
             changeSteps(1, '选择城市', item)
@@ -159,11 +157,9 @@ const radioClick = (item) => {
             stepsShow.value = false
             steps.value[3].text = item.name
             steps.value[3].code = item.code
-            console.log(steps.value);
             setTimeout(() => {
                 stepsShow.value = true
             }, 2);
-
             break;
         default:
             break;
@@ -195,14 +191,31 @@ const resetFn = () => {
 }
 // 确定地址
 const confirmAddress = () => {
-    form.provinceId = steps.value[0].code
-    form.province = steps.value[0].text
-    form.cityId = steps.value[1].code
-    form.cityName = steps.value[1].text
-    form.areaId = steps.value[2].code
-    form.area = steps.value[2].text
-    form.townId = steps.value[3].code
-    form.town = steps.value[3].text
+    const addressInfo = [ {
+        text: 'province',
+        code: 'provinceId'
+    }, {
+        text: 'cityName',
+        code: 'cityId'
+    }, {
+        text: 'area',
+        code: 'areaId'
+    }, {
+        text: 'town',
+        code: 'townId'
+    } ]
+    // 先清空form中的地址信息
+    addressInfo.forEach(element => {
+        form[element.text] = ''
+        form[element.code] = ''
+    });
+    // 根据步骤条的值修改form中的地址信息
+    for ( let i = 0; i < steps.value.length; i++) {
+        console.log(steps.value[i].code);
+        if (steps.value[i].code == '') continue
+        form[addressInfo[i].text] = steps.value[i].text
+        form[addressInfo[i].code] = steps.value[i].code
+    }
     popupClose()
 }
 
@@ -233,7 +246,6 @@ const steps = ref([
 ])
 // 点击步骤条
 const clickStep = (e) => {
-    console.log(e);
     
     // 重新选择当前步骤的地址
     steps.value = steps.value.slice(0, e.detail)

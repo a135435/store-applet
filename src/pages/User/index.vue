@@ -85,7 +85,6 @@ onShow(async () => {
 
 // 获取个人信息
 const getUserInfoFn = () => {
-    // 获取用户信息
     getUserInfo().then((res) => {
         userInfo.nickname = res.nickname
         userInfo.id = res.id

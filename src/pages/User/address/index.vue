@@ -29,7 +29,9 @@
 				</view>
 			</view>
 		</van-radio-group>
-
+		<view style="margin-top: 10rpx;" class="flex-center" v-if="loading" >
+			<van-loading size="18px">加载中...</van-loading>
+		</view>
 		<view class="footerBtn" >
 			<van-button  color="linear-gradient(90deg,#FF8B03 0%,#FF4E01 100%)" @click="addAddress(AddressTypeEnum.add)" round type="default">添加新地址</van-button>
 		</view>	
@@ -39,9 +41,9 @@
 <script lang="ts" setup >
 import { ref, reactive, computed } from 'vue'
 import { getAddressList , deleteAddress , defaultAddress } from '@/services/api/user'
-import { onShow } from "@dcloudio/uni-app";
+import { onShow , onReachBottom } from "@dcloudio/uni-app";
 import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
-import { AddressTypeEnum } from '../userTypeEnum';
+import { AddressTypeEnum } from '@/enum/userTypeEnum'
 const userStore = useUserInfoStoreWithoutSetup();
 
 onShow(() => {
@@ -50,6 +52,17 @@ onShow(() => {
 	page.total = 0
 	// 获取地址列表
 	getAddressListFn( page.current , page.size)
+})
+
+// 触底加载
+onReachBottom(() => {
+	
+	if (addressArr.value.length < page.total) {
+		page.current++
+		console.log('触底加载');
+		
+		getAddressListFn( page.current , page.size)
+	}
 })
 
 const radio = ref(1)
@@ -63,9 +76,11 @@ const page = reactive({
 	// 总条数
 	total: 0
 })
+const loading = ref<boolean>(false)
 
 // 获取地址列表
 const getAddressListFn = ( current:number , size:number ):void => {
+	loading.value = true
 	const params = {
 		pageVO:{
 			current:current,
@@ -77,18 +92,20 @@ const getAddressListFn = ( current:number , size:number ):void => {
 		page.total = res.total
 		// 获取地址中默认地址的id
 		radio.value = addressArr.value.find(item => item.isDefault == 1).id		
+		loading.value = false
+	}).catch(err => {
+		console.log(err);
+		loading.value = false
 	})
 }
 const onChange = (e) => {
-	console.log(e);
 	const id = e.currentTarget.dataset.name
-	radio.value = id
 	const data = {
 		id:id,
 		isDefault:1
 	}
 	defaultAddress(data).then(res => {
-		console.log(res);
+		radio.value = id
 	})
 }
 // 删除地址
@@ -97,8 +114,11 @@ const deleteAddressFn = (id:string) => {
 		id:id,
 	}
 	deleteAddress(data).then(res => {
-		// 删除成功后删除数组里面的数据
-		addressArr.value = addressArr.value.filter(item => item.id != id)
+		// 删除成功后重新获取数据
+		if (res) {
+			addressArr.value = []
+			getAddressListFn( page.current , page.size)
+		}
 	})
 }
 
@@ -255,6 +275,12 @@ const addAddress = (type:string,info={}) => {
             color: #fff !important;
         }
 	}
+	.flex-center{
+		display: flex;
+		justify-content: center;
+		align-items: center;
+	
+	}
 }
 </style>
 <style>
@@ -262,4 +288,3 @@ page {
 	background: #F8F8F8;
 }
 </style>
-
