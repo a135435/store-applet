@@ -70,6 +70,7 @@
               <van-button
                   v-show="card_static[item.static].operation_left"
                   size="small"
+                  @click="item.static == '2' ? showModelClick(111):''"
                   custom-style="padding: 4rpx 24rpx;
                           background-color: #F8F8F8;
                           height:48rpx;
@@ -79,7 +80,7 @@
                           border: none;
                           font-weight:500;
                           border-radius: 1998rpx;"
-              >{{ card_static[item.static].operation_left }}</van-button>
+              >{{ card_static[item.static].operation_left}}</van-button>
               <van-button
                   v-show="card_static[item.static].operation_right"
                   size="small"
@@ -103,31 +104,19 @@
 <script setup lang="ts">
 type AdverProps={
   card_list:Object,
+  showModelClick?: () => void,
 }
 const props = withDefaults(defineProps<AdverProps>(),{
   card_list:[],
+  showModelClick: function (){}
 })
 
 const card_static=[
   {
-    key:0,
-    value:"待付款",
-    operation_left:"取消交易",
-    operation_right:"付款",
-    data:[
-      {
-        key:2,
-        value:"待发货",
-        operation_left:"",
-        operation_right:""
-      },
-      {
-        key:2,
-        value:"待发货",
-        operation_left:"查看物流",
-        operation_right:"确认收货"
-      }
-    ]
+    key: 0,
+    value: "待付款",
+    operation_left: "取消交易",
+    operation_right: "付款",
   },
   {
     key:2,
@@ -142,14 +131,15 @@ const card_static=[
     operation_right:"确认收货"
   }
 ]
+console.log(props.card_list)
+// 前往订单详情
 const jumpToDetails = () => {
-  console.log('订单详情')
   uni.navigateTo({
     url:'../Order/Details/OrderDetails'
   })
 }
+// 复制订单号
 const copy = (e) => {
-  console.log(e)
   uni.setClipboardData({
     data: e,
     success: function(res) {
@@ -160,6 +150,9 @@ const copy = (e) => {
       });
     }
   });
+}
+const showModelClick = (e) =>{
+  props.showModelClick()
 }
 </script>
 <style scoped>
