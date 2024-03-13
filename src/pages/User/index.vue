@@ -137,7 +137,7 @@ const serviceItems: ItemInfo[] = [
     {
         img: "../../static/images/user/myRecipe.png",
         name: "我的处方",
-        url: "/pages/Prescription/index",
+        url: "/pages/User/prescription/index",
         count: 1
     },
     {

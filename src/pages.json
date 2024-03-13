@@ -108,6 +108,22 @@
 			}
 		},
 		{
+			"path" : "pages/User/prescription/index",
+			"style" : {
+					"navigationBarTitleText" : "我的处方",
+					"enablePullDownRefresh" : true,
+					"navigationBarBackgroundColor": "#fff"
+			}
+		},
+		{
+			"path" : "pages/User/prescription/prescrptionDetail",
+			"style" : {
+					"navigationBarTitleText" : "处方详情",
+					"enablePullDownRefresh" : false,
+					"navigationBarBackgroundColor": "#fff"
+					}
+		},
+		{
 			"path": "pages/User/address/addAddress",
 			"style": {
 				"navigationBarTitleText": "",
