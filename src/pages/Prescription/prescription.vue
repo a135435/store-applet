@@ -2,11 +2,11 @@
   <view class="prescription-box">
     <Header title="补充开发信息"></Header>
     <Step static=2></Step>
-    <view class="prescription-subject">
+    <view class="prescription-subject" :style="customStyle">
       <view class="chat-box left">
         <view class="chat">
           已提交处方申请
-          <text class="text-src">查看</text>
+          <text class="text-src" @click="viewPres">查看</text>
         </view>
         <view class="head">
           <van-image
@@ -54,10 +54,38 @@
 
 import Step from "@/pages/Prescription/components/Step.vue";
 import Header from "@/pages/Prescription/components/Header.vue";
+import {computed, ref} from "vue"
+import {userRectInfo} from '../User/hooks/index'
+import {onLoad} from "@dcloudio/uni-app";
+const { getRectSizeInfo, rectInfo } = userRectInfo()
+const customStyle = computed(() => {
+  return {
+    top: `${rectInfo.value.mTSize + 248 + rectInfo.value.mBSize}rpx`,
+  }
+})
+interface Props {
+  id : any;
+}
+const props = withDefaults(defineProps<Props>(), {
+  id: null,
+})
+// 跳转处方详情
+const viewPres = ()=>{
+  uni.navigateTo({
+    url: `/pages/User/prescription/prescrptionDetail?id=${props.id}`
+  })
+}
+onLoad(async () => {
+  //获取头部信息
+  getRectSizeInfo()
+})
 </script>
 
 
 <style scoped lang="scss">
+::v-deep .bar-index--van-nav-bar{
+  background-color: transparent;
+}
 .prescription-box{
   width: 100vw;
   height: 100vh;
@@ -67,10 +95,9 @@ import Header from "@/pages/Prescription/components/Header.vue";
     position: fixed;
     background: #F8F8F8;
     border-radius: 32rpx 32rpx 0 0;
-    width: calc(100vw - 48rpx);
+    width: 100vw;
     height: calc(100% - 208rpx - 120rpx);
-    padding: 48rpx 24rpx 121rpx 24rpx;
-    top: 248rpx;
+    padding: 24rpx 0 121rpx 0;
     overflow: auto;
     z-index: 200;
     .chat-box{
