@@ -59,8 +59,6 @@ onReachBottom(() => {
 	
 	if (addressArr.value.length < page.total) {
 		page.current++
-		console.log('触底加载');
-		
 		getAddressListFn( page.current , page.size)
 	}
 })
