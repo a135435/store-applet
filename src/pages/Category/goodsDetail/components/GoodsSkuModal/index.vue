@@ -1,36 +1,20 @@
 <template>
-	<!-- 自定义图标 -->
-	<van-popup round :show="_show" closeable close-icon="close" position="bottom" :style="customStyle"
-		@close="onClose" :safe-area-inset-bottom='safeBottom' lock-scroll>
-		<view class="goods-sku-box" >
+	<van-popup round :show="_show" closeable close-icon="close" position="bottom" :style="customStyle" @close="onClose"
+		:safe-area-inset-bottom='safeBottom' lock-scroll>
+		<view class="goods-sku-box">
 			<view class="popup-header">选择商品规格</view>
 			<view class="goods-content">
-				<image @click="handlePic([])" src="../../../../../static/images/success.png" mode="aspectFill"></image>
+				<image @click="handlePic([])" :src="tempVal.curInfo.path" mode="aspectFill"></image>
 				<view class="content-detail">
-					<GoodsTitle tagName='处方药' title='商品阿萨大时代商品阿萨大时代商品阿萨大时代商品阿萨大时代商品阿萨大时代商品阿萨大时代商品阿萨大时代商品阿萨大时代' />
-					<view class="shop-price">
-						<text class="price-icon">￥</text>
-						<text class="price-warp">
-							128
-						</text>
-						<text class="price-stock">
-							库存充足
-						</text>
-					</view>
+					<GoodsTitle tagName='处方药' :showTag='state.isPres == 1' :title='state.frontName' />
+					<PriceContent :price='tempVal.curInfo.price' :isAutoComputed='isAuto' :state='state' />
 				</view>
 			</view>
 			<view class="sku-box">
 				<view class="sku-title">规格</view>
 				<view class="sku-list">
-					<view class="tag-item" @click='handleClick(item.id)' v-for="item in skuList" :key="item.id">
-						<SkuTag :title='item.name' :active='item.id === tempVal.curSku'>
-						</SkuTag>
-					</view>
-					<view class="tag-item" @click='handleClick(item.id)' v-for="item in skuList" :key="item.id">
-						<SkuTag :title='item.name' :active='item.id === tempVal.curSku'>
-						</SkuTag>
-					</view>
-					<view class="tag-item" @click='handleClick(item.id)' v-for="item in skuList" :key="item.id">
+					<view class="tag-item" @click='handleClick(item.id)'
+						v-for="item in (state.appletProductSpecDTOList||[])" :key="item.id">
 						<SkuTag :title='item.name' :active='item.id === tempVal.curSku'>
 						</SkuTag>
 					</view>
@@ -43,7 +27,8 @@
 				</view>
 			</view>
 			<view class="footer-box">
-				<van-button type="default" custom-style='width: 100%;' round @click="handleSave" :disabled="!tempVal.cartNum || !tempVal.curSku"
+				<van-button type="default" custom-style='width: 100%;' round @click="handleSave"
+					:disabled="!tempVal.cartNum || !tempVal.curSku"
 					color='linear-gradient(to right, #FF8A00 35%, #FF4D00 100%)'>确定</van-button>
 			</view>
 		</view>
@@ -55,12 +40,13 @@
 	import SkuTag from "../SkuTag.vue"
 	import GoodsTitle from "../GoodsTitle.vue"
 	import NumberBox from "@/pages/Category/components/NumberBox.vue"
+	import PriceContent from "@/pages/Category/components/PriceContent.vue"
 	interface Props {
 		show : boolean;
 		sku : string;
 		state : any;
 		safeBottom : boolean;
-		customStyle:string | Object |null;
+		customStyle : string | Object | null;
 	}
 	const props = withDefaults(defineProps<Props>(), {
 		show: false,
@@ -78,64 +64,79 @@
 		get: () => props.show,
 		set: (val) => emits('update:show', val)
 	})
-	const cartNum = ref<number>(0)
-	const skuList = ref([
-		{
-			name: "1疗程2盒",
-			id: "1"
-		},
-		{
-			name: "1疗程3盒",
-			id: "2"
-		},
-		{
-			name: "1疗程4盒",
-			id: "3"
-		},
-		{
-			name: "1疗程5盒",
-			id: "4"
-		},
-		{
-			name: "1疗程6盒",
-			id: "5"
-		},
-		{
-			name: "1疗程7盒",
-			id: "6"
-		},
-	])
 	const tempVal = reactive({
 		skuList: [],
 		cartNum: 0,
-		curSku: ''
+		curSku: '',
+		curInfo: {
+			frontName: '',
+			isPres: '',
+			isPublish: '',
+			path: '',
+			price: 0
+		},
 	})
+	const isAuto = ref<boolean>(true)
 	const handlePic = (imgList : string[]) => {
 		uni.previewImage({
 			urls: imgList,
 		})
 	}
 	const onClose = () => {
-		console.log('关闭')
 		_show.value = false
 		emits('refresh')
 	}
+	const changeCurInfo = (isSku : boolean = false, info ?: any) => {
+		tempVal.curInfo.frontName = props.state.frontName
+		if (!isSku) {
+			tempVal.curInfo.path = props.state.path
+			tempVal.curInfo.isPres = props.state.isPres
+			tempVal.curInfo.isPublish = props.state.isPublish
+			tempVal.curInfo.price = 0
+			isAuto.value = true
+		} else {
+			tempVal.curInfo.path = info.path
+			tempVal.curInfo.isPres = info.isPres
+			tempVal.curInfo.isPublish = info.isPublish
+			tempVal.curInfo.price = info.price / 100
+			isAuto.value = false
+		}
+	}
 	const handleClick = (id : string) => {
-		console.log(id, 'id')
 		if (id === tempVal.curSku) {
 			tempVal.curSku = ''
 		} else {
 			tempVal.curSku = id
 		}
+		//获取当前数据
+		if (tempVal.curSku) {
+			const info = tempVal.skuList.find(item => item.id == tempVal.curSku) || {}
+			changeCurInfo(true, info)
+		} else {
+			changeCurInfo()
+		}
 	}
+
 	const handleSave = () => {
-		console.log('保存=====')
 		emits('update:sku', tempVal.curSku)
 		emits('refresh')
 		_show.value = false
 	}
-	watch(()=>props.sku,(val)=>{
+	watch(() => props.sku, (val) => {
 		tempVal.curSku = val
+		if (tempVal.curSku) {
+			const info = tempVal.skuList.find(item => item.id == tempVal.curSku) || {}
+			changeCurInfo(true, info)
+		} else {
+			changeCurInfo()
+		}
+	})
+	watch(() => props.state, () => {
+		tempVal.skuList = props.state?.appletProductSpecDTOList || []
+		changeCurInfo()
+	}, {
+		deep: true,
+		immediate: true
 	})
 </script>
 
@@ -175,7 +176,6 @@
 				margin-top: 20rpx;
 
 				.price-icon,
-				.price-stock,
 				.price-warp {
 					display: inline-block;
 				}
@@ -183,12 +183,6 @@
 				.price-icon {
 					padding-top: 8rpx;
 					margin-right: 6rpx;
-				}
-
-				.price-stock {
-					padding: 8rpx 0 0 8rpx;
-					color: #00B42A;
-					font-size: 20rpx;
 				}
 
 				.price-warp {

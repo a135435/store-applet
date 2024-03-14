@@ -51,7 +51,6 @@ const userStore = useUserInfoStoreWithoutSetup();
 		catch(e){
 			console.log(e);
 		}
-		
 	}
 	
 </script>

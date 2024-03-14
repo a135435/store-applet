@@ -2,67 +2,124 @@
 	<view class="address">
 		<van-radio-group :value="radio" >
 			<view class="addressItem" v-for="(item, index) in addressArr" :key="index">
-				<view class="itemInfo" @click="addAddress('edit',item)" >
+				<view class="itemInfo" @click="addAddress(AddressTypeEnum.edit,item)" >
 					<view class="infoUser">
 						<view class="infoLeft">
 							<view class="name">{{ item.name }}</view>
-							<view class="phone">{{ item.phone }}</view>
+							<view class="phone">{{ item.mobile }}</view>
 						</view>
 						<view class="editIcon">
 							<image src="@/static/images/user/edit.png" mode="scaleToFill" />
 						</view>
 					</view>
-					<view class="infoDetail">{{ item.address }}</view>
+					<view class="infoDetail">{{ item.province + item.cityName + item.area + item.town + item.address  }}</view>
 				</view>
 				<view class="itemOperate">
 					<!-- 自定义属性 -->
 					<view class="defaultAddress"  @click="onChange" :data-name=item.id >
 						<van-radio use-icon-slot :value="radio"   >
-
-							<!-- <image slot="icon" src="{{ radio === '1' ? icon.active : icon.normal }}" /> -->
-							<view :class="radio === item.id ? 'radioIconCheck' : 'radioIcon'" slot="icon"></view>
+							<view :class="item.id == radio ? 'radioIconCheck' : 'radioIcon'" slot="icon"></view>
 						</van-radio>
 						<text>默认地址</text>
-						<!-- <radio :value="item.id" :checked="item.default" /> <text>默认地址</text> -->
 					</view>
-					<view class="deleteIcon">
+					<view class="deleteIcon" @click="deleteAddressFn(item.id)" >
 						<image src="@/static/images/user/delete.png" mode="scaleToFill" />
 						<text>删除</text>
 					</view>
 				</view>
 			</view>
 		</van-radio-group>
-
+		<view style="margin-top: 10rpx;" class="flex-center" v-if="loading" >
+			<van-loading size="18px">加载中...</van-loading>
+		</view>
 		<view class="footerBtn" >
-			<van-button  color="linear-gradient(90deg,#FF8B03 0%,#FF4E01 100%)" @click="addAddress('add')" round type="default">添加新地址</van-button>
+			<van-button  color="linear-gradient(90deg,#FF8B03 0%,#FF4E01 100%)" @click="addAddress(AddressTypeEnum.add)" round type="default">添加新地址</van-button>
 		</view>	
 	</view>
-</template>
+</template>  
 
 <script lang="ts" setup >
 import { ref, reactive, computed } from 'vue'
+import { getAddressList , deleteAddress , defaultAddress } from '@/services/api/user'
+import { onShow , onReachBottom } from "@dcloudio/uni-app";
+import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
+import { AddressTypeEnum } from '@/enum/userTypeEnum'
+const userStore = useUserInfoStoreWithoutSetup();
+
+onShow(() => {
+	addressArr.value = []
+	page.current = 1
+	page.total = 0
+	// 获取地址列表
+	getAddressListFn( page.current , page.size)
+})
+
+// 触底加载
+onReachBottom(() => {
+	
+	if (addressArr.value.length < page.total) {
+		page.current++
+		console.log('触底加载');
+		
+		getAddressListFn( page.current , page.size)
+	}
+})
+
 const radio = ref(1)
 
-const addressArr = reactive([
-	{
-		id: 1,
-		name: '李子禾',
-		phone: '18888888888',
-		address: '广东省深圳市南山区主机街道灵山东路3号东因科技园九号楼5楼',
-		detailAddress: '广东省深圳市南山区主机街道灵山东路3号东因科技园九号楼5楼',
-		default: true
-	}, {
-		id: 2,
-		name: '超长超擦汗水水水水水尝试超长',
-		phone: '18888888888',
-		address: '广东省深圳市南山区主机街道灵山东路3号东因科技园九号楼5楼',
-		detailAddress: '广东省深圳市南山区主机街道灵山东路3号东因科技园九号楼5楼',
-		default: false
-	}
-])
+const addressArr = ref([])
+const page = reactive({
+	// 当前页
+	current: 1,
+	// 每页显示条数
+	size: 10,
+	// 总条数
+	total: 0
+})
+const loading = ref<boolean>(false)
 
+// 获取地址列表
+const getAddressListFn = ( current:number , size:number ):void => {
+	loading.value = true
+	const params = {
+		pageVO:{
+			current:current,
+			size:size
+		}
+	}
+	getAddressList(params).then(res => {
+		addressArr.value.push( ...res.records )
+		page.total = res.total
+		// 获取地址中默认地址的id
+		radio.value = addressArr.value.find(item => item.isDefault == 1).id		
+		loading.value = false
+	}).catch(err => {
+		console.log(err);
+		loading.value = false
+	})
+}
 const onChange = (e) => {
-	radio.value = e.currentTarget.dataset.name
+	const id = e.currentTarget.dataset.name
+	const data = {
+		id:id,
+		isDefault:1
+	}
+	defaultAddress(data).then(res => {
+		radio.value = id
+	})
+}
+// 删除地址
+const deleteAddressFn = (id:string) => {
+	const data = {
+		id:id,
+	}
+	deleteAddress(data).then(res => {
+		// 删除成功后重新获取数据
+		if (res) {
+			addressArr.value = []
+			getAddressListFn( page.current , page.size)
+		}
+	})
 }
 
 const addAddress = (type:string,info={}) => {
@@ -76,7 +133,7 @@ const addAddress = (type:string,info={}) => {
 <style lang="scss" scoped >
 .address {
 	padding: 20rpx;
-
+	padding-bottom: 160rpx;
 	.addressItem {
 		margin-bottom: 20rpx;
 		background: #fff;
@@ -106,6 +163,8 @@ const addAddress = (type:string,info={}) => {
 						white-space: nowrap;
 					}
 					.phone {
+						width: 210rpx;
+						overflow: hidden;
 						margin-left: 10rpx;
 						font-size: 32rpx;
 						color: #000;
@@ -150,8 +209,7 @@ const addAddress = (type:string,info={}) => {
 					/* 边框颜色 */
 					border: 1px solid #FF7D00;
 					text-align: center;
-					line-height: 28rpx;
-
+					position: relative;
 					&::before {
 						/* 将对号去掉 */
 						content: '';
@@ -163,7 +221,12 @@ const addAddress = (type:string,info={}) => {
 						border-radius: 50%;
 						/*圆圈颜色*/
 						background-color: #FF7900;
-
+						// 水平垂直居中
+						position: absolute;
+						top: 50%;
+						left: 50%;
+						transform: translate(-50%, -50%);
+						
 					}
 				}
 				& text{
@@ -212,6 +275,12 @@ const addAddress = (type:string,info={}) => {
             color: #fff !important;
         }
 	}
+	.flex-center{
+		display: flex;
+		justify-content: center;
+		align-items: center;
+	
+	}
 }
 </style>
 <style>
@@ -219,4 +288,3 @@ page {
 	background: #F8F8F8;
 }
 </style>
-

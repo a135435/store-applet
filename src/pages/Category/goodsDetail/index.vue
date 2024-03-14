@@ -4,43 +4,42 @@
 			<NavBar title='商品详情' @backEv='handleBack' leftIconColor='#fff'></NavBar>
 		</view>
 		<view class="goods-content">
-			<swiper class="content-swiper" circular indicator-color='#fff' :indicator-dots="true" indicator-active-color='#FF4D00'
-				:autoplay="false" :interval="3000">
-				<swiper-item v-for="(item,index) in swiperList" :key="index">
+			<swiper class="content-swiper" circular indicator-color='#fff' :indicator-dots="true"
+				indicator-active-color='#FF4D00' :autoplay="false" :interval="3000">
+				<swiper-item v-for="(item,index) in (tempValue.info.appletProductImgDTOList || [])" :key="item.id">
 					<view class="swiper-item">
-						<image :src="item.img" mode="aspectFill"></image>
+						<image :src="item.path" mode="aspectFill"></image>
 					</view>
 				</swiper-item>
 			</swiper>
 			<view class="content-banner">
 				<view class="banner-header">
-					<view class="shop-price">
-						<text class="price-icon">￥</text>
-						<text class="price-warp">
-							128
-						</text>
-						<text class="price-stock">
-							库存充足
-						</text>
-					</view>
+					<PriceContent :state='tempValue.info' />
 					<view class="sold">
 						已售1200件
 					</view>
 				</view>
 				<view class="banner-desc">
-					<GoodsTitle :customStyle="{'fontSize':'28rpx'}" tagName='处方药' title='商品阿萨大时代商品阿萨大时代商品阿萨大时代商品阿萨大时代商品阿萨大时代商品阿萨大时代商品阿萨大时代商品阿萨大时代' />
-					<view class="line"></view>
-					<div class="share">
-						<image src="../../../static/images/common/share.png" mode="aspectFill"></image>
-						<view class="share-text">分享</view>
-						<button open-type="share"></button>
-					</div>
+					<view class="banner-left">
+						<GoodsTitle :customStyle="{'fontSize':'28rpx'}" :showTag='tempValue.info.isPres == 1'  tagName='处方药'
+							:title='tempValue.info.frontName' />
+					</view>
+					<view class="banner-right">
+						<view class="line"></view>
+						<view class="share">
+							<image src="../../../static/images/common/share.png" mode="aspectFill"></image>
+							<view class="share-text">分享</view>
+							<button open-type="share" :data-imageUrl="tempValue.info.path || '-'"
+								:data-desc="tempValue.info.desc || '-'" :data-title="tempValue.info.frontName"></button>
+						</view>
+					</view>
 				</view>
 				<view class="banner-sku">
 					<view class="sku-title">规格选择</view>
 					<view class="line"></view>
 					<view class="sku-list">
-						<view class="sku-item" v-for="item in skuList" :key="item.id" @click='changeSku(item.id)'>
+						<view class="sku-item" v-for="item in (tempValue.info.appletProductSpecDTOList || [])"
+							:key="item.id" @click='changeSku(item.id)'>
 							<SkuTag :title='item.name' :active='item.id === curSku'>
 							</SkuTag>
 						</view>
@@ -65,11 +64,12 @@
 				</view>
 				<view class="info-rich">
 					<view class="rich-tip">显示商品描述，显示后台的商品描述（文字，图片，视频）</view>
-					<div class="rich-content">
-						<image
-							src="https://gimg2.baidu.com/image_search/src=http%3A%2F%2Fsafe-img.xhscdn.com%2Fbw1%2F2d0a4b89-6d72-42cd-8188-6a2024aff162%3FimageView2%2F2%2Fw%2F1080%2Fformat%2Fjpg&refer=http%3A%2F%2Fsafe-img.xhscdn.com&app=2002&size=f9999,10000&q=a80&n=0&g=0n&fmt=auto?sec=1711508629&t=37877c93a688b8c8d2e6b4e02f17b7d6"
+					<view class="rich-content"
+						v-if="tempValue.info.appletProductDescMediaDTO && tempValue.info.appletProductDescMediaDTO.length">
+						<image v-for="item in tempValue.info.appletProductDescMediaDTO" :src="item.path"
 							mode="aspectFill"></image>
-					</div>
+					</view>
+					<van-empty v-else description="暂无商品描述" />
 				</view>
 			</view>
 		</view>
@@ -77,7 +77,7 @@
 			<view class="footer-left">
 				<view class="cart-tag">1</view>
 				<image class="cart-image" src="../../../static/images/common/cart.png" mode="aspectFill"></image>
-				<div class="cart-text">购物车</div>
+				<view class="cart-text">购物车</view>
 			</view>
 			<view class="footer-right">
 				<van-button type="default" custom-style='margin-right: 20rpx;color:#FF4D00;' round
@@ -87,40 +87,32 @@
 			</view>
 		</view>
 	</view>
-	<GoodsSkuModal v-model:show="showSku" v-model:sku="curSku" @refresh='refresh' />
+	<GoodsSkuModal v-model:show="showSku" :state='tempValue.info' v-model:sku="curSku" @refresh='refresh' />
 </template>
 
 <script setup lang="ts">
 	import { onLoad, onShareAppMessage } from "@dcloudio/uni-app";
-	import { ref, computed } from "vue"
-	import { useRectInfo } from "../hooks/index"
-	import { useSku } from "./hooks/index"
+	import { ref, computed, reactive } from "vue"
+	import { useRectInfo } from "@/hooks"
+	import type { ReactiveValue, StockMap } from "./types"
+	import { goodsDetail } from "@/services/api/product"
 	import NavBar from "./components/NavBar.vue"
 	import SkuTag from "./components/SkuTag.vue"
 	import GoodsSkuModal from "./components/GoodsSkuModal/index.vue"
 	import GoodsTitle from "./components/GoodsTitle.vue"
-	const { getRectSizeInfo, rectInfo } = useRectInfo()
-	const { skuList, curSku, getSkus, changeSku } = useSku()
+	import PriceContent from "@/pages/Category/components/PriceContent.vue"
+	import { createErrorNotify } from "@/utils/notify"
+	const { rectInfo } = useRectInfo()
+	const curSku = ref<string>(null)
 	const showSku = ref<boolean>(false)
-	const swiperList = ref<any[]>(
-		[
-			{
-				img: 'https://gimg2.baidu.com/image_search/src=http%3A%2F%2Fsafe-img.xhscdn.com%2Fbw1%2F2d0a4b89-6d72-42cd-8188-6a2024aff162%3FimageView2%2F2%2Fw%2F1080%2Fformat%2Fjpg&refer=http%3A%2F%2Fsafe-img.xhscdn.com&app=2002&size=f9999,10000&q=a80&n=0&g=0n&fmt=auto?sec=1711508629&t=37877c93a688b8c8d2e6b4e02f17b7d6'
-			},
-			{
-				img: 'https://gimg2.baidu.com/image_search/src=http%3A%2F%2Fsafe-img.xhscdn.com%2Fbw1%2F2d0a4b89-6d72-42cd-8188-6a2024aff162%3FimageView2%2F2%2Fw%2F1080%2Fformat%2Fjpg&refer=http%3A%2F%2Fsafe-img.xhscdn.com&app=2002&size=f9999,10000&q=a80&n=0&g=0n&fmt=auto?sec=1711508629&t=37877c93a688b8c8d2e6b4e02f17b7d6'
-			},
-			{
-				img: 'https://gimg2.baidu.com/image_search/src=http%3A%2F%2Fsafe-img.xhscdn.com%2Fbw1%2F2d0a4b89-6d72-42cd-8188-6a2024aff162%3FimageView2%2F2%2Fw%2F1080%2Fformat%2Fjpg&refer=http%3A%2F%2Fsafe-img.xhscdn.com&app=2002&size=f9999,10000&q=a80&n=0&g=0n&fmt=auto?sec=1711508629&t=37877c93a688b8c8d2e6b4e02f17b7d6'
-			},
-			{
-				img: 'https://gimg2.baidu.com/image_search/src=http%3A%2F%2Fsafe-img.xhscdn.com%2Fbw1%2F2d0a4b89-6d72-42cd-8188-6a2024aff162%3FimageView2%2F2%2Fw%2F1080%2Fformat%2Fjpg&refer=http%3A%2F%2Fsafe-img.xhscdn.com&app=2002&size=f9999,10000&q=a80&n=0&g=0n&fmt=auto?sec=1711508629&t=37877c93a688b8c8d2e6b4e02f17b7d6'
-			},
-			{
-				img: 'https://gimg2.baidu.com/image_search/src=http%3A%2F%2Fsafe-img.xhscdn.com%2Fbw1%2F2d0a4b89-6d72-42cd-8188-6a2024aff162%3FimageView2%2F2%2Fw%2F1080%2Fformat%2Fjpg&refer=http%3A%2F%2Fsafe-img.xhscdn.com&app=2002&size=f9999,10000&q=a80&n=0&g=0n&fmt=auto?sec=1711508629&t=37877c93a688b8c8d2e6b4e02f17b7d6'
-			},
-		]
-	)
+	const tempValue = reactive<ReactiveValue>({
+		detailId: null,
+		info: {
+			appletProductImgDTOList: [],
+			appletProductPresOptionDTOList: [],
+			appletProductSpecDTOList: []
+		}
+	})
 	const customStyle = computed(() => {
 		return {
 			paddingTop: `${rectInfo.value.mTSize}px`,
@@ -137,16 +129,33 @@
 		console.log(type);
 		showSku.value = true
 	}
+	const getDetail = async () => {
+		try {
+			const res = await goodsDetail(tempValue.detailId)
+			tempValue.info = res
+		} catch (e) {
+			createErrorNotify({ message: `获取失败：${e}` })
+		}
+	}
+	const changeSku = (id : string) => {
+		if (id === curSku.value) {
+			curSku.value = ''
+			return
+		}
+		curSku.value = id
+	}
 	//分享
 	onShareAppMessage((res) => {
+		const { title, desc, imageUrl } = res.target.dataset
 		return {
-			title: '分享商品',
-			desc: '描述所描述',
-			imageUrl: 'https://gimg2.baidu.com/image_search/src=http%3A%2F%2Fsafe-img.xhscdn.com%2Fbw1%2F2d0a4b89-6d72-42cd-8188-6a2024aff162%3FimageView2%2F2%2Fw%2F1080%2Fformat%2Fjpg&refer=http%3A%2F%2Fsafe-img.xhscdn.com&app=2002&size=f9999,10000&q=a80&n=0&g=0n&fmt=auto?sec=1711508629&t=37877c93a688b8c8d2e6b4e02f17b7d6'
+			title,
+			desc,
+			imageUrl: imageUrl !== '-' ? imageUrl : ''
 		}
 	})
-	onLoad(() => {
-		getRectSizeInfo()
+	onLoad((options : { id : string }) => {
+		tempValue.detailId = options.id
+		getDetail()
 	})
 </script>
 
@@ -199,36 +208,6 @@
 					justify-content: space-between;
 					font-size: 24rpx;
 
-					.shop-price {
-						display: flex;
-						align-items: center;
-						color: #FF4D00;
-						margin-right: 20rpx;
-
-						.price-icon,
-						.price-stock,
-						.price-warp {
-							display: inline-block;
-						}
-
-						.price-icon {
-							padding-top: 8rpx;
-							margin-right: 6rpx;
-						}
-
-						.price-stock {
-							padding: 8rpx 0 0 8rpx;
-							color: #00B42A;
-							font-size: 20rpx;
-						}
-
-						.price-warp {
-							word-break: break-all;
-							font-size: 40rpx;
-							font-weight: bold;
-						}
-					}
-
 					.sold {
 						max-width: 400rpx;
 						color: #666666;
@@ -239,38 +218,47 @@
 					display: flex;
 					align-items: center;
 
-					.line {
-						margin-left: 20rpx;
-						width: 10rpx;
-						height: 45rpx;
-						background-color: #EEEEEE;
+					.banner-left {
+						flex: 1;
 					}
 
-					.share {
+					.banner-right {
 						display: flex;
-						flex-direction: column;
 						align-items: center;
-						margin-left: 20rpx;
-						position: relative;
 
-						.share-text {
-							margin-top: 5rpx;
-							font-size: 24rpx;
+						.line {
+							margin-left: 20rpx;
+							width: 7rpx;
+							height: 45rpx;
+							background-color: #EEEEEE;
 						}
 
-						image {
-							width: 60rpx;
-							height: 60rpx;
-						}
+						.share {
+							display: flex;
+							flex-direction: column;
+							align-items: center;
+							margin-left: 20rpx;
+							position: relative;
 
-						button {
-							width: 100%;
-							height: 100%;
-							position: absolute;
-							left: 0;
-							bottom: 0;
-							z-index: 1;
-							opacity: 0;
+							.share-text {
+								margin-top: 5rpx;
+								font-size: 24rpx;
+							}
+
+							image {
+								width: 60rpx;
+								height: 60rpx;
+							}
+
+							button {
+								width: 100%;
+								height: 100%;
+								position: absolute;
+								left: 0;
+								bottom: 0;
+								z-index: 1;
+								opacity: 0;
+							}
 						}
 					}
 				}
