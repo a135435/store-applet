@@ -1,6 +1,6 @@
 <template>
-	<text class="price-stock" :style="{color:stockMap[isPublish].color}">
-		{{stockMap[isPublish].name}}
+	<text class="price-stock" :style="{color:stockMap[status].color}">
+		{{stockMap[status].name}}
 	</text>
 </template>
 
@@ -10,9 +10,9 @@
 		color : '#00B42A' | '#FF4747'
 	}
 	const props = withDefaults(defineProps<{
-		isPublish : 1 | 0
+		status : 1 | 0
 	}>(), {
-		isPublish: null
+		status: null
 	})
 	const stockMap : Record<number, StockMap> = {
 		1: {
@@ -28,7 +28,7 @@
 
 <style scoped lang="scss">
 	.price-stock {
-		padding: 8rpx 0 0 8rpx;
+		padding: 6rpx 0 0 8rpx;
 		color: #00B42A;
 		font-size: 20rpx;
 		display: inline-block;

@@ -9,13 +9,16 @@
 			<view class="content-sub-title">{{cardInfo.desc || '-'}}</view>
 			<view class="content-opt">
 				<PriceContent :state='cardInfo' />
-				<view class="shop-btn" v-if="cardInfo.appletProductSpecDTOList && cardInfo.appletProductSpecDTOList.length" @click.stop="()=>emits('chooseSku',cardInfo.id)">
-					选规格</view>
-				<view v-else>
-					<image mode="aspectFill" class="add-cart" :src="cartBg" @click.stop="handleCart"
-						v-if="!showCart"></image>
-					<NumberBox v-model:value="cardNum" v-else></NumberBox>
-				</view>
+				<template v-if="cardInfo.appletProductSpecDTOList && cardInfo.appletProductSpecDTOList.length">
+					<view class="shop-btn" v-if="cardInfo.appletProductSpecDTOList.length>1"
+						@click.stop="()=>emits('chooseSku',cardInfo.id)">
+						选规格</view>
+					<view v-else>
+						<image mode="aspectFill" class="add-cart" :src="cartBg" @click.stop="handleCart"
+							v-if="!showCart"></image>
+						<NumberBox v-model:value="cardNum" v-else></NumberBox>
+					</view>
+				</template>
 			</view>
 		</view>
 	</view>
@@ -34,7 +37,7 @@
 		cardInfo: () => ({})
 	})
 	const emits = defineEmits<{
-		(e:'chooseSku',id:string):void;
+		(e : 'chooseSku', id : string) : void;
 	}>()
 	const cardNum = ref<number>(0)
 	const showCart = ref<boolean>(false)
@@ -84,7 +87,7 @@
 				.opt-shop {
 					display: flex;
 
-				
+
 				}
 
 				.shop-btn {

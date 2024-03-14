@@ -11,14 +11,14 @@
 			</view>
 			<view class="content-detail">
 				<view class="detail-title">{{modal.cateName}}</view>
-				<scroll-view v-if="goodsList.length" class="card-list" scroll-y @scrolltolower="loadGoodsData">
+				<scroll-view class="card-list" scroll-y @scrolltolower="loadGoodsData">
 					<view class="card-item" v-for="item in goodsList" @click="handleNav('goods',item.id)"
 						:key="item.id">
 						<Card :cardInfo='item' @chooseSku='chooseSku'></Card>
 					</view>
-					<LoadLoading :loading='goodsLoading' customStyle='padding:10rpx;' />
+					<LoadLoading :show='goodsLoading'/>
+				    <van-empty description="暂无商品" v-if="!goodsLoading&&!goodsList.length" />
 				</scroll-view>
-				<van-empty description="暂无商品" v-else />
 			</view>
 		</view>
 		<GoodsSkuModal v-model:show="show" :state='skuState' :safeBottom='false' v-model:sku="curSku"
@@ -27,7 +27,7 @@
 </template>
 
 <script lang="ts" setup>
-	import { ref, watch, computed, onMounted } from "vue"
+	import { ref, watch, computed } from "vue"
 	import { useRectInfo } from "@/hooks"
 	import { useGoodData } from "./hooks"
 	import SideBar from "./components/SideBar.vue";
@@ -68,10 +68,9 @@
 		})
 	}
 	//选规格
-	const chooseSku = (id:string)=>{
+	const chooseSku = (id : string) => {
 		//获取当前商品
-		const info = goodsList.value.find(item=>item.id === id) || {}
-		console.log(info,'info')
+		const info = goodsList.value.find(item => item.id === id) || {}
 		skuState.value = JSON.parse(JSON.stringify(info))
 		show.value = true
 	}

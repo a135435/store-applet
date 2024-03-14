@@ -29,48 +29,66 @@ export async function queryGoodsList(params = {}){
 
 
 //购物车
-const enum CardApiEnum{
+const enum CartApiEnum{
 	add = "/applet/cartItem/add",
 	update = "/applet/cartItem/update",
 	updateNumber = "/applet/cartItem/updateNumber",
 	delete = '/applet/cartItem/delete',
-	page = '/cartItem/page'
+	page = '/applet/cartItem/page',
+	countPrice = '/applet/cartItem/countPrice',
+	countCartNumber = '/applet/cartItem/countCartNumber'
 }
 
-export async function cardAdd(params = {}){
+export async function cartAdd(params = {}){
 	return JRequest.post({
-		url:CardApiEnum.add,
+		url:CartApiEnum.add,
 		params
 	})
 }
 
 
-export async function cardUpdate(params = {}){
+export async function cartUpdate(params = {}){
 	return JRequest.put({
-		url:CardApiEnum.update,
+		url:CartApiEnum.update,
 		params
 	})
 }
 
-export async function cardUpdateNumber(params = {}){
+interface UpdateNumberParams {
+	cartItemId:string;
+	number:number
+}
+export async function cartUpdateNumber(params:UpdateNumberParams){
 	return JRequest.put({
-		url:CardApiEnum.updateNumber,
-		params
+		url:`${CartApiEnum.updateNumber}?cartItemId=${params.cartItemId}&&number=${params.number}`,
 	})
 }
 
-export async function cardDel(params = {}){
+export async function cartDel(id:string){
 	return JRequest.delete({
-		url:CardApiEnum.delete,
+		url:`${CartApiEnum.delete}?cartItemId=${id}`,
+	})
+}
+
+export async function cartPage(params = {}){
+	return JRequest.post({
+		url:CartApiEnum.page,
 		params
 	})
 }
 
-export async function cardList(params = {}){
+export async function cartCountPrice(params = {}){
 	return JRequest.post({
-		url:CardApiEnum.page,
+		url:CartApiEnum.countPrice,
 		params
 	})
 }
+
+export async function cartCountCartNumber(){
+	return JRequest.get({
+		url:CartApiEnum.countCartNumber,
+	})
+}
+
 
 

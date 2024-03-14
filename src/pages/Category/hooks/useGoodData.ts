@@ -14,6 +14,7 @@ export default function(modal:Ref<any>){
 		total:0
 	})
 	const goodsLoading = ref<boolean>(false)
+	const goodsFinished = ref<boolean>(false)
 	const goodsList  = ref<any[]>([])
 	const getGoodsList = async ()=>{
 		try{
@@ -31,6 +32,10 @@ export default function(modal:Ref<any>){
 			const { records,total } = await queryGoodsList(params)
 			goodsList.value = [...goodsList.value,...records]
 			pageVo.total = Number(total)
+			 //加载完成
+			if (pageVo.current * pageVo.size >= pageVo.total) {
+				goodsFinished.value = true
+			}
 		}catch(e){
 			createErrorNotify({message:`获取失败：${e}`})
 		} finally {
@@ -48,6 +53,7 @@ export default function(modal:Ref<any>){
 		goodsList.value = []
 		pageVo.current = 1
 		pageVo.total = 0
+		goodsFinished.value = false
 		getGoodsList()
 	}
 	return {

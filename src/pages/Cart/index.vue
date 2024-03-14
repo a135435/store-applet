@@ -4,45 +4,43 @@
 			<van-swipe-cell :right-width="65" v-for="item in cartList" :key="item.id">
 				<view class="cart-item">
 					<view class="check-icon">
-						<CheckBox :value="item.isCheck" @update:value='handleCheck($event,item.id)'
-							checked-color='#FF4D00'>
+						<CheckBox :value="item.isCheck" :disabled='item.disabled'
+							@update:value='handleCheck($event,item.id)' checked-color='#FF4D00'>
 						</CheckBox>
 					</view>
 					<view class="cart-warp" @click="jumpToGoods(item.id)">
-						<image :src="item.img" mode="aspectFill"></image>
+						<view class="goods-img">
+							<image :src="item.path" mode="aspectFill" :class="{shelve:item.isPublish!==1}"></image>
+						</view>
 						<view class="goods-info">
-							<GoodsTitle :title='item.goodName' tagName='处方药' />
-							<view class="info-sku" @click.stop="handleModal({})">
+							<GoodsTitle :title='item.productName' tagName='处方药'
+								:customStyle='{color:item.isPublish != 1?"#999999":"#000" }'
+								:showTag='item.isPres == 1' />
+							<view class="info-sku" @click.stop="handleModal(item)">
 								<view class="sku-list">
-									<view v-if="item.skuList && item.skuList.length" class="sku-item"
-										:key="item.skuList[0].id">{{item.skuList[0].name}}</view>
+									<view class="sku-item">{{item.specName}}</view>
 								</view>
-								<view class="drop-icon" v-if="item.skuList && item.skuList.length>1">
+								<view class="drop-icon" v-if="item.specNumber>0">
 									<van-icon name="arrow-down" />
 								</view>
 							</view>
-							<view class="info-price">
-								<view class="shop-price">
-									<text class="price-icon">￥</text>
-									<text class="price-warp">
-										{{item.price}}
-									</text>
-									<text class="price-stock" :style="{color:stockMap[item.stockStatus].color}">
-										{{stockMap[item.stockStatus].name}}
-									</text>
-								</view>
-								<NumberBox v-model:value="item.cartNum"></NumberBox>
+							<view class="info-price" v-if="item.isPublish == 1">
+								<PriceContent :price='item.price?item.price / 100 :0' :isAutoComputed='false'>
+								</PriceContent>
+								<NumberBox :value="item.count" @update:value='handleStepChange($event,item.id)'
+									:maxSize='item.upper'></NumberBox>
 							</view>
+							<view class="publish" v-else>已下架</view>
 						</view>
 					</view>
 				</view>
 				<template #right>
-					<van-button type="danger" custom-style='height:100%;' @click='handleDel(item.id)'>删除</van-button>
+					<van-button type="danger" custom-style='height:100%;'
+						@click='handleDelModal(item.id)'>删除</van-button>
 				</template>
 			</van-swipe-cell>
-			<view style="margin-top: 10rpx;" class="flex-center">
-				<van-loading size="18px">加载中...</van-loading>
-			</view>
+			<van-empty v-if="!cartList.length" description="购物车为空，快去挑选吧" :image='cartEmpty' />
+			<LoadLoading :show='loading' :status='loadStatus' />
 		</scroll-view>
 		<view class="footer-box">
 			<CheckBox :value="isAll" @update:value='handleClickAll' checked-color='#FF4D00'>全选</CheckBox>
@@ -62,79 +60,128 @@
 			</view>
 		</view>
 	</view>
-	<GoodsSkuModal :safeBottom='false' v-model:show="showModal" />
+	<GoodsSkuModal :safeBottom='false' :sku='modal.sku' :cartNum='modal.count' @getData='changeCartInfo'
+		:productId='modal.productId' v-model:show="showModal" />
 </template>
 <script lang="ts" setup>
+	import { onShow, onPullDownRefresh } from "@dcloudio/uni-app"
 	import { ref, computed, watch } from 'vue'
+	import PriceContent from "@/pages/Category/components/PriceContent.vue"
 	import NumberBox from "@/pages/Category/components/NumberBox.vue"
 	import GoodsTitle from "@/pages/Category/goodsDetail/components/GoodsTitle.vue"
 	import GoodsSkuModal from "@/pages/Category/goodsDetail/components/GoodsSkuModal/index.vue"
 	import CheckBox from "./components/CheckBox.vue"
+	import LoadLoading from "@/components/LoadLoading/index.vue"
+	import cartEmpty from '@/static/images/cart/empty.png'
 	import { useCartData } from "./hooks"
-	interface StockMap {
-		name : "库存充足" | "库存紧缺",
-		color : '#00B42A' | '#FF4747'
-	}
-	const { loading, getList, handleLoad, cartList } = useCartData()
-	const stockMap : Record<number, StockMap> = {
-		1: {
-			name: "库存充足",
-			color: '#00B42A'
-		},
-		0: {
-			name: "库存紧缺",
-			color: "#FF4747"
-		}
-	}
+	const { loading, getList, handleLoad, cartList, reloadData,
+		loadStatus, computedSumPrice, handleDel, handleUpdateNum, changeCartGoods,sumPrice } = useCartData()
 	const btnMap : Record<'save' | 'drug', '去开处方' | '结算'> = {
 		'drug': '去开处方',
 		'save': '结算'
 	}
+
+	//当前购物车数据
+	const initParams = {
+		productId: null,
+		sku: null,
+		count: 0,
+		cartId: null,
+		isPres: null,
+	}
+	const modal = ref({ ...initParams })
 	const showModal = ref<boolean>(false)
+
 	const isAll = ref<boolean>(false)
 	const chooseSum = computed<number>(() => {
-		return cartList.value.filter(item => item.isCheck).length
+		return cartList.value.filter(item => (item.isCheck&&!item.disabled)).length
 	})
-	const sumPrice = computed<number>(() => {
-		return cartList.value.reduce((pre, item) => {
-			if (item.isCheck) {
-				pre += item.cartNum * Number(item.price)
-			}
-			return pre
-		}, 0)
-	})
+
+	//修改购物车信息
+	const changeCartInfo = () => {
+		const info = {
+			productId: modal.value.productId,
+			specId: modal.value.sku,
+			count: modal.value.count,
+			cartId: modal.value.cartId,
+			isPres: modal.value.isPres,
+		}
+		changeCartGoods(info)
+	}
 	const handleClickAll = (val : boolean) => {
 		cartList.value.forEach(item => {
-			item.isCheck = val
+			if (!item.disabled) {
+				item.isCheck = val
+			}
 		})
 		isAll.value = val
+		computedSumPrice()
 	}
 	const handleCheck = (val : boolean, id : string) => {
-		console.log(val, id);
 		cartList.value.forEach(item => {
 			if (item.id === id) {
 				item.isCheck = val
 			}
 		})
 		isAll.value = cartList.value.every(item => item.isCheck)
+		computedSumPrice()
 	}
-	const handleDel = (id : string) => {
-		console.log('删除');
+	const handleDelModal = (id : string) => {
+		uni.showModal({
+			title: '提示',
+			content: '请确定删除该商品？',
+			success: function (res) {
+				if (res.confirm) {
+					handleDel(id)
+					console.log('用户点击确定');
+				} else if (res.cancel) {
+					console.log('用户点击取消');
+				}
+			}
+		});
 	}
+	//修改购物车商品
 	const handleModal = (info : any) => {
+		if (info.isPublish != 1) {
+			return
+		}
+		const { productId, specId, count, id, isPres } = info
+		modal.value.productId = productId
+		modal.value.sku = specId
+		modal.value.count = count
+		modal.value.cartId = id
+		modal.value.isPres = isPres
 		showModal.value = true
 	}
 	const handleClick = (type : 'save' | 'drug') => {
 
 	}
-	const jumpToGoods = (id:string)=>{
+	//修改购物车数量
+	const handleStepChange = (count : number, id : string) => {
+		handleUpdateNum({ id, count: count })
+	}
+	const jumpToGoods = (id : string) => {
 		uni.navigateTo({
-			url:`/pages/Category/goodsDetail/index?id=${id}`
+			url: `/pages/Category/goodsDetail/index?id=${id}`
 		})
 	}
+	//下拉刷新
+	onPullDownRefresh(() => {
+		console.log('下拉刷新')
+		reloadData()
+	})
+	onShow(() => {
+		isAll.value = false
+		reloadData()
+	})
 </script>
 <style lang="scss" scoped>
 	@import '@/static/css/common.scss';
+
+	.shelve {
+		filter: grayscale(100%);
+		opacity: 0.5;
+	}
 
 	.cart-box {
 		padding: 20rpx 20rpx 70rpx*2;
@@ -160,10 +207,13 @@
 					display: flex;
 					align-items: center;
 					flex: 1;
-					image {
-						margin-right: 20rpx;
-						width: 150rpx;
-						height: 150rpx;
+
+					.goods-img {
+						image {
+							margin-right: 20rpx;
+							width: 150rpx;
+							height: 150rpx;
+						}
 					}
 
 					.goods-info {
@@ -194,36 +244,12 @@
 							align-items: center;
 							justify-content: space-between;
 							margin-top: 20rpx;
+						}
 
-							.shop-price {
-								display: flex;
-								align-items: center;
-								color: #FF4D00;
-								margin-right: 20rpx;
-
-								.price-icon,
-								.price-stock,
-								.price-warp {
-									display: inline-block;
-								}
-
-								.price-icon {
-									padding-top: 8rpx;
-									margin-right: 6rpx;
-								}
-
-								.price-stock {
-									padding: 8rpx 0 0 8rpx;
-									color: #00B42A;
-									font-size: 20rpx;
-								}
-
-								.price-warp {
-									word-break: break-all;
-									font-size: 40rpx;
-									font-weight: bold;
-								}
-							}
+						.publish {
+							color: #666666;
+							font-size: 24rpx;
+							margin-top: 20rpx;
 						}
 					}
 				}

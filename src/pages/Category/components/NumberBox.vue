@@ -1,7 +1,7 @@
 <template>
 	<view class="number-box">
 		<view class="pre-btn" @click.stop="handleChange('decrease')">-</view>
-		<view class="content">{{ tempRef }}</view>
+		<view class="content">{{ value }}</view>
 		<view class="sub-btn" @click.stop="handleChange('add')">
 			+
 		</view>
@@ -9,30 +9,30 @@
 </template>
 
 <script setup lang="ts">
-	import { ref } from "vue";
 	interface Props {
 		value : number;
 		maxSize : number;
 		minSize : number;
 	}
+	type StepType = 'add' | 'decrease'
 	const props = withDefaults(defineProps<Props>(), {
-		value: 0,
+		value: 1,
 		maxSize: 99,
-		minSize: 0,
+		minSize: 1,
 	})
 	const emits = defineEmits<{
 		(e : 'update:value', value : number) : void;
 	}>()
-	const tempRef = ref<number>(props.value)
-	const handleChange = (type : 'add' | 'decrease') => {
+	const handleChange = (type : StepType) => {
+		let tempVal = props.value
 		switch (type) {
 			case 'add':
-				if (tempRef.value < props.maxSize) {
-					tempRef.value++
+				if (tempVal < props.maxSize) {
+					tempVal++
 				} else {
-					tempRef.value = props.maxSize
+					tempVal = props.maxSize
 					uni.showToast({
-						title: `不能超出最大数量！`,
+						title: `不能超出购买上限！`,
 						icon: 'none',
 						mask: true
 					})
@@ -40,21 +40,21 @@
 				}
 				break;
 			case 'decrease':
-				if (tempRef.value <= props.minSize) {
+				if (tempVal <= props.minSize) {
 					uni.showToast({
-						title: `不能小于最小值！`,
+						title: `低于最低购买件数！`,
 						icon: 'none',
 						mask: true
 					})
-					tempRef.value = props.minSize
+					tempVal = props.minSize
 					return
 				}
-				tempRef.value--
+				tempVal--
 				break;
 			default:
 				break;
 		}
-		emits('update:value', tempRef.value)
+		emits('update:value',tempVal)
 	}
 </script>
 
@@ -80,7 +80,7 @@
 
 		.pre-btn {
 			border: 2rpx solid #EEEEEE;
-			color: #D9D9D9; 
+			color: #D9D9D9;
 		}
 
 		.content {

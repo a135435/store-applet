@@ -4,17 +4,17 @@
 		<view class="goods-sku-box">
 			<view class="popup-header">选择商品规格</view>
 			<view class="goods-content">
-				<image @click="handlePic([])" :src="tempVal.curInfo.path" mode="aspectFill"></image>
+				<image :src="tempVal.curInfo.path" mode="aspectFill"></image>
 				<view class="content-detail">
-					<GoodsTitle tagName='处方药' :showTag='state.isPres == 1' :title='state.frontName' />
-					<PriceContent :price='tempVal.curInfo.price' :isAutoComputed='isAuto' :state='state' />
+					<GoodsTitle tagName='处方药' :showTag='tempRef.isPres == 1' :title='tempRef.frontName' />
+					<PriceContent :price='tempVal.curInfo.price || 0' :isAutoComputed='!tempVal.curSku' :state='tempRef' />
 				</view>
 			</view>
 			<view class="sku-box">
 				<view class="sku-title">规格</view>
 				<view class="sku-list">
 					<view class="tag-item" @click='handleClick(item.id)'
-						v-for="item in (state.appletProductSpecDTOList||[])" :key="item.id">
+						v-for="item in (tempRef.appletProductSpecDTOList||[])" :key="item.id">
 						<SkuTag :title='item.name' :active='item.id === tempVal.curSku'>
 						</SkuTag>
 					</view>
@@ -23,7 +23,7 @@
 			<view class="add-cart">
 				<view class="add-title">购物车数量</view>
 				<view class="add-opt">
-					<NumberBox v-model:value="tempVal.cartNum" />
+					<NumberBox :value="tempVal.cartNum" @update:value='handleStepChange' :maxSize='tempVal.curInfo.maxSize' />
 				</view>
 			</view>
 			<view class="footer-box">
@@ -36,21 +36,28 @@
 </template>
 
 <script setup lang="ts">
-	import { ref, reactive, computed, watch } from "vue"
+	import { ref, reactive, toRef, computed, watch } from "vue"
 	import SkuTag from "../SkuTag.vue"
 	import GoodsTitle from "../GoodsTitle.vue"
 	import NumberBox from "@/pages/Category/components/NumberBox.vue"
 	import PriceContent from "@/pages/Category/components/PriceContent.vue"
+	import { goodsDetail } from "@/services/api/product"
 	interface Props {
+		//是否默认加载详情数据可控
+		isImmediate : boolean;
+		productId : string;
 		show : boolean;
 		sku : string;
+		cartNum : number;
 		state : any;
 		safeBottom : boolean;
 		customStyle : string | Object | null;
 	}
 	const props = withDefaults(defineProps<Props>(), {
+		isImmediate: false,
 		show: false,
 		curSku: '',
+		cartNum: 1,
 		safeBottom: true,
 		state: () => ({}),
 		customStyle: () => ({}),
@@ -58,6 +65,8 @@
 	const emits = defineEmits<{
 		(e : 'update:show', val : boolean) : void;
 		(e : 'update:sku', val : string) : void;
+		(e : 'update:cartNum', val : number) : void;
+		(e : 'getData', val : any) : void;
 		(e : 'refresh') : void;
 	}>()
 	const _show = computed({
@@ -66,40 +75,61 @@
 	})
 	const tempVal = reactive({
 		skuList: [],
-		cartNum: 0,
+		cartNum: 1,
 		curSku: '',
 		curInfo: {
-			frontName: '',
-			isPres: '',
-			isPublish: '',
 			path: '',
-			price: 0
+			price: 0,
+			maxSize:99
 		},
 	})
-	const isAuto = ref<boolean>(true)
-	const handlePic = (imgList : string[]) => {
-		uni.previewImage({
-			urls: imgList,
-		})
-	}
+	const tempRef = ref({...props.state})
 	const onClose = () => {
 		_show.value = false
 		emits('refresh')
 	}
-	const changeCurInfo = (isSku : boolean = false, info ?: any) => {
-		tempVal.curInfo.frontName = props.state.frontName
-		if (!isSku) {
-			tempVal.curInfo.path = props.state.path
-			tempVal.curInfo.isPres = props.state.isPres
-			tempVal.curInfo.isPublish = props.state.isPublish
-			tempVal.curInfo.price = 0
-			isAuto.value = true
-		} else {
+	const handleSkuData = () => {
+		//获取当前数据
+		if (tempVal.curSku) {
+			const info = tempVal.skuList.find(item => item.id == tempVal.curSku) || {}
 			tempVal.curInfo.path = info.path
-			tempVal.curInfo.isPres = info.isPres
-			tempVal.curInfo.isPublish = info.isPublish
 			tempVal.curInfo.price = info.price / 100
-			isAuto.value = false
+			tempVal.curInfo.maxSize = info.upper
+		} else {
+			tempVal.curInfo.path = tempRef.value?.path
+			tempVal.curInfo.price = 0
+			tempVal.curInfo.maxSize = 99
+		}
+	}
+	const handleStepChange = (val:number)=>{
+		if(!tempVal.curSku){
+			uni.showToast({
+				title:'请选择规格！',
+				icon:'none',
+				mask:true
+			})
+			return
+		}
+		tempVal.cartNum = val
+	}
+	const getDetail = async () => {
+		try {
+			uni.showLoading({
+				title: "加载中...",
+				mask: true
+			})
+			const res = await goodsDetail(props.productId)
+			tempRef.value = res
+			tempVal.skuList = res?.appletProductSpecDTOList || []
+			handleSkuData()
+		} catch (e) {
+			uni.showToast({
+				title: `获取失败：${e}`,
+				icon:'none',
+				mask: true
+			})
+		} finally {
+			uni.hideLoading()
 		}
 	}
 	const handleClick = (id : string) => {
@@ -108,35 +138,43 @@
 		} else {
 			tempVal.curSku = id
 		}
-		//获取当前数据
-		if (tempVal.curSku) {
-			const info = tempVal.skuList.find(item => item.id == tempVal.curSku) || {}
-			changeCurInfo(true, info)
-		} else {
-			changeCurInfo()
+		if(!tempVal.curSku){
+			tempVal.cartNum = 1
 		}
+		handleSkuData()
 	}
 
 	const handleSave = () => {
 		emits('update:sku', tempVal.curSku)
+		emits('update:cartNum', tempVal.cartNum)
+		emits('getData', { sku: tempVal.curSku, cartNum: tempVal.cartNum })
 		emits('refresh')
 		_show.value = false
 	}
 	watch(() => props.sku, (val) => {
 		tempVal.curSku = val
-		if (tempVal.curSku) {
-			const info = tempVal.skuList.find(item => item.id == tempVal.curSku) || {}
-			changeCurInfo(true, info)
-		} else {
-			changeCurInfo()
-		}
+		handleSkuData()
 	})
-	watch(() => props.state, () => {
-		tempVal.skuList = props.state?.appletProductSpecDTOList || []
-		changeCurInfo()
+	watch(() => props.state, (newVal) => {
+		if (Object.keys(newVal).length) {
+			tempRef.value = newVal
+			tempVal.skuList = newVal?.appletProductSpecDTOList || []
+			handleSkuData()
+		}
 	}, {
 		deep: true,
 		immediate: true
+	})
+	watch(() => props.cartNum, (newVal) => {
+		tempVal.cartNum = newVal
+	})
+
+	watch(() => props.productId, (newVal) => {
+		if (newVal) {
+			getDetail()
+		}
+	}, {
+		immediate: props.isImmediate,
 	})
 </script>
 

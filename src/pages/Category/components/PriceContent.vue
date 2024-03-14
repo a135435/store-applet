@@ -7,12 +7,13 @@
 		<text class="price-warp" v-else>
 			{{ price }}
 		</text>
-		<StockText :isPublish='state.isPublish' />
+		<StockText status='1' />
 	</view>
 </template>
 
 <script setup lang="ts">
 	import { computed } from "vue"
+	import StockText from "./StockText.vue"
 	interface Info {
 		max : number;
 		min : number;

@@ -6,7 +6,7 @@
 		<view class="goods-content">
 			<swiper class="content-swiper" circular indicator-color='#fff' :indicator-dots="true"
 				indicator-active-color='#FF4D00' :autoplay="false" :interval="3000">
-				<swiper-item v-for="(item,index) in (tempValue.info.appletProductImgDTOList || [])" :key="item.id">
+				<swiper-item v-for="(item,index) in (tempGoodsInfo.appletProductImgDTOList || [])" :key="item.id">
 					<view class="swiper-item">
 						<image :src="item.path" mode="aspectFill"></image>
 					</view>
@@ -14,23 +14,23 @@
 			</swiper>
 			<view class="content-banner">
 				<view class="banner-header">
-					<PriceContent :state='tempValue.info' />
+					<PriceContent :state='tempGoodsInfo' :price='goodsPrice' :isAutoComputed='!curSku' />
 					<view class="sold">
-						已售1200件
+						已售{{initSaled}}件
 					</view>
 				</view>
 				<view class="banner-desc">
 					<view class="banner-left">
-						<GoodsTitle :customStyle="{'fontSize':'28rpx'}" :showTag='tempValue.info.isPres == 1'  tagName='处方药'
-							:title='tempValue.info.frontName' />
+						<GoodsTitle :customStyle="{'fontSize':'28rpx'}" :showTag='tempGoodsInfo.isPres == 1'
+							tagName='处方药' :title='tempGoodsInfo.frontName' />
 					</view>
 					<view class="banner-right">
 						<view class="line"></view>
 						<view class="share">
 							<image src="../../../static/images/common/share.png" mode="aspectFill"></image>
 							<view class="share-text">分享</view>
-							<button open-type="share" :data-imageUrl="tempValue.info.path || '-'"
-								:data-desc="tempValue.info.desc || '-'" :data-title="tempValue.info.frontName"></button>
+							<button open-type="share" :data-imageUrl="tempGoodsInfo.path || '-'"
+								:data-desc="tempGoodsInfo.desc || '-'" :data-title="tempGoodsInfo.frontName"></button>
 						</view>
 					</view>
 				</view>
@@ -38,7 +38,7 @@
 					<view class="sku-title">规格选择</view>
 					<view class="line"></view>
 					<view class="sku-list">
-						<view class="sku-item" v-for="item in (tempValue.info.appletProductSpecDTOList || [])"
+						<view class="sku-item" v-for="item in (tempGoodsInfo.appletProductSpecDTOList || [])"
 							:key="item.id" @click='changeSku(item.id)'>
 							<SkuTag :title='item.name' :active='item.id === curSku'>
 							</SkuTag>
@@ -65,8 +65,8 @@
 				<view class="info-rich">
 					<view class="rich-tip">显示商品描述，显示后台的商品描述（文字，图片，视频）</view>
 					<view class="rich-content"
-						v-if="tempValue.info.appletProductDescMediaDTO && tempValue.info.appletProductDescMediaDTO.length">
-						<image v-for="item in tempValue.info.appletProductDescMediaDTO" :src="item.path"
+						v-if="tempGoodsInfo.appletProductDescMediaDTO && tempGoodsInfo.appletProductDescMediaDTO.length">
+						<image v-for="item in tempGoodsInfo.appletProductDescMediaDTO" :src="item.path"
 							mode="aspectFill"></image>
 					</view>
 					<van-empty v-else description="暂无商品描述" />
@@ -74,45 +74,36 @@
 			</view>
 		</view>
 		<view class="footer-box isIPhoneXRegexBottom">
-			<view class="footer-left">
-				<view class="cart-tag">1</view>
+			<view class="footer-left" @click="jumpToUrl('cart')">
+				<view class="cart-tag">{{tempCartNum}}</view>
 				<image class="cart-image" src="../../../static/images/common/cart.png" mode="aspectFill"></image>
 				<view class="cart-text">购物车</view>
 			</view>
 			<view class="footer-right">
 				<van-button type="default" custom-style='margin-right: 20rpx;color:#FF4D00;' round
-					@click="handleModal('cart')" color='#FFEDE5'>加入购物车</van-button>
+					@click="handleModal('cart')" color='#FFEDE5' :disabled="tempGoodsInfo.isPublish != 1">加入购物车</van-button>
 				<van-button type="default" round @click="handleModal('shop')"
-					color='linear-gradient(to right, #FF8A00 35%, #FF4D00 100%)'>立即购买</van-button>
+					color='linear-gradient(to right, #FF8A00 35%, #FF4D00 100%)' :disabled="tempGoodsInfo.isPublish != 1">立即购买</van-button>
 			</view>
 		</view>
 	</view>
-	<GoodsSkuModal v-model:show="showSku" :state='tempValue.info' v-model:sku="curSku" @refresh='refresh' />
+	<GoodsSkuModal v-model:show="showSku" :state='tempGoodsInfo' v-model:sku="curSku" @getData='handleSave("cart")' v-model:cartNum='cartNum' />
 </template>
 
 <script setup lang="ts">
 	import { onLoad, onShareAppMessage } from "@dcloudio/uni-app";
 	import { ref, computed, reactive } from "vue"
 	import { useRectInfo } from "@/hooks"
-	import type { ReactiveValue, StockMap } from "./types"
-	import { goodsDetail } from "@/services/api/product"
+	import { useGoodsInfo, useCartInfo } from "./hooks"
 	import NavBar from "./components/NavBar.vue"
 	import SkuTag from "./components/SkuTag.vue"
 	import GoodsSkuModal from "./components/GoodsSkuModal/index.vue"
 	import GoodsTitle from "./components/GoodsTitle.vue"
 	import PriceContent from "@/pages/Category/components/PriceContent.vue"
-	import { createErrorNotify } from "@/utils/notify"
 	const { rectInfo } = useRectInfo()
-	const curSku = ref<string>(null)
-	const showSku = ref<boolean>(false)
-	const tempValue = reactive<ReactiveValue>({
-		detailId: null,
-		info: {
-			appletProductImgDTOList: [],
-			appletProductPresOptionDTOList: [],
-			appletProductSpecDTOList: []
-		}
-	})
+	const { tempGoodsInfo, goodsPrice, initSaled, changeSku, curSku, showSku, detailId, getDetail } = useGoodsInfo()
+	const { cartNum, addCart, getCartCount,tempCartNum} = useCartInfo(tempGoodsInfo, curSku)
+
 	const customStyle = computed(() => {
 		return {
 			paddingTop: `${rectInfo.value.mTSize}px`,
@@ -122,28 +113,22 @@
 	const handleBack = () => {
 		uni.navigateBack()
 	}
-	const refresh = () => {
-		console.log('refresh');
-	}
 	const handleModal = (type : 'cart' | 'shop') => {
-		console.log(type);
 		showSku.value = true
 	}
-	const getDetail = async () => {
-		try {
-			const res = await goodsDetail(tempValue.detailId)
-			tempValue.info = res
-		} catch (e) {
-			createErrorNotify({ message: `获取失败：${e}` })
+	const handleSave = (type : 'cart' | 'shop')=>{
+		switch (type) {
+			case 'cart':
+			   addCart()
+				break;
+			case 'shop':
+				console.log('确认订单')
+				break;
+			default:
+				break;
 		}
 	}
-	const changeSku = (id : string) => {
-		if (id === curSku.value) {
-			curSku.value = ''
-			return
-		}
-		curSku.value = id
-	}
+
 	//分享
 	onShareAppMessage((res) => {
 		const { title, desc, imageUrl } = res.target.dataset
@@ -153,9 +138,18 @@
 			imageUrl: imageUrl !== '-' ? imageUrl : ''
 		}
 	})
+	const jumpToUrl = (type:'cart')=>{
+		const urlMap = {
+			cart:"/pages/Cart/index"
+		}
+		uni.switchTab({
+			url:urlMap[type]
+		})
+	}
 	onLoad((options : { id : string }) => {
-		tempValue.detailId = options.id
+		detailId.value = options.id
 		getDetail()
+		getCartCount()
 	})
 </script>
 
