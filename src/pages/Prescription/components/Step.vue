@@ -1,5 +1,5 @@
 <template>
-  <view class="prescription-schedule">
+  <view class="prescription-schedule" :style="customStyle">
     <view class="schedule-box">
       <view :class="['schedule-images',static>=1?'check':'',static==1?'checkImage':'']">
         1
@@ -43,6 +43,19 @@
   </view>
 </template>
 <script setup lang="ts">
+import { userRectInfo } from "../../User/hooks/index"
+import {onLoad} from "@dcloudio/uni-app";
+import {computed} from "vue";
+const { getRectSizeInfo, rectInfo } = userRectInfo()
+const customStyle = computed(() => {
+  return {
+    top: `${rectInfo.value.mTSize + 108 + rectInfo.value.mBSize}rpx`,
+  }
+})
+onLoad(async () => {
+  //获取头部信息
+  getRectSizeInfo()
+})
 type AdverProps={
   static:Number
 }
@@ -60,7 +73,6 @@ const props = withDefaults(defineProps<AdverProps>(),{
   padding: 0 5vw;
   height: 120rpx;
   grid-template-columns: 1fr 1fr 1fr 1fr 1fr;
-  top: 118rpx;
   overflow: auto;
   z-index: 200;
   .schedule-box{

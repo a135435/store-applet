@@ -9,6 +9,6 @@ export const enum AddressTypeEnum {
 }
 
 export const enum PathEnum {
-    user = "user",
-    recipe = "recipe"
+    user = "USER",
+    recipe = "RECIPE"
 }

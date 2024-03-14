@@ -2,11 +2,25 @@
   <view class="placeOrder-box">
     <Header title="补充开发信息"></Header>
     <Step static=3></Step>
-    <view class="placeOrder-subject">
+    <view class="placeOrder-subject" :style="customStyle">
+      <view class="char-box">
+        <view class="head">
+          <van-image
+              width="80rpx"
+              height="80rpx"
+              style="padding: 16rpx"
+              fit="contain"
+              src="../../../static/images/prescription/医生.png"
+          />
+        </view>
+        <view>
+          {{ props.name }}
+        </view>
+      </view>
       <view class="chat-box left">
         <view class="chat">
           已提交处方申请
-          <text class="text-src">查看</text>
+          <text class="text-src" @click="viewPres">查看</text>
         </view>
         <view class="head">
           <van-image
@@ -82,9 +96,39 @@
 <script setup lang="ts">
 import Header from "@/pages/Prescription/components/Header.vue";
 import Step from "@/pages/Prescription/components/Step.vue";
+import {computed, ref} from "vue"
+import {userRectInfo} from '../User/hooks/index'
+import {onLoad} from "@dcloudio/uni-app";
+const { getRectSizeInfo, rectInfo } = userRectInfo()
+const customStyle = computed(() => {
+  return {
+    top: `${rectInfo.value.mTSize + 248 + rectInfo.value.mBSize}rpx`,
+  }
+})
+interface Props {
+  id: any,
+  name : string
+}
+const props = withDefaults(defineProps<Props>(), {
+  id: null,
+  name: '李医生'
+})
+// 跳转处方详情
+const viewPres = ()=>{
+  uni.navigateTo({
+    url: `/pages/User/prescription/prescrptionDetail?id=${props.id}`
+  })
+}
+onLoad(async () => {
+  //获取头部信息
+  getRectSizeInfo()
+})
 </script>
 
 <style scoped lang="scss">
+::v-deep .bar-index--van-nav-bar{
+  background-color: transparent;
+}
 .placeOrder-box{
   width: 100vw;
   height: 100vh;
@@ -94,16 +138,16 @@ import Step from "@/pages/Prescription/components/Step.vue";
     position: fixed;
     background: #F8F8F8;
     border-radius: 32rpx 32rpx 0 0;
-    width: calc(100vw - 48rpx);
+    width: 100vw;
+    //width: calc(100vw - 48rpx);
     height: calc(100% - 208rpx - 120rpx);
     padding: 48rpx 24rpx 121rpx 24rpx;
-    top: 248rpx;
     overflow: auto;
     z-index: 200;
     .chat-box{
       display: flex;
       justify-content: space-between;
-      padding-bottom: 48rpx;
+      padding-top: 48rpx;
       .head-right{
         width: calc(20% - 48rpx);
       }
@@ -171,6 +215,15 @@ import Step from "@/pages/Prescription/components/Step.vue";
           }
         }
       }
+    }
+    .char-box{
+      display: flex;
+      align-items: center;
+      //justify-content: space-between;
+      padding: 24rpx;
+      line-height: 33rpx;
+      font-weight: 500;
+      background: #FFFFFF;
     }
     .right{
       float: left;
