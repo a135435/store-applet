@@ -1,11 +1,22 @@
 <template>
   <view class="list">
-      <scroll-view v-if="infoData.length" :scroll-y="true" class="card-list" @scrolltolower="handleLoad">
+      <scroll-view v-if="infoData.length" :scroll-y="true" class="card-list"
+      @scrolltolower="handleLoad"
+      refresher-enabled="{{true}}"
+      refresher-triggered="{{triggered}}"
+      @refresherrefresh="onRefresh"
+      >
         <view class="pres-wrapper" v-for="item in infoData">
             <prescriptionCard :info="item"/>
         </view>
-    </scroll-view>  
-    <!-- <van-empty description="暂无处方" v-else /> -->
+    </scroll-view> 
+    <view class="empty" v-else>
+      <view  v-if="loading" >
+        <van-loading size="18px">加载中...</van-loading>
+      </view>
+      <van-empty v-if="infoData.length===0 && !loading" :image="EmptyPres" image-size="100" description="暂无处方，按需开方哦"/>
+      <van-empty v-if="isNotnet" :image="NoInter" image-size="100" description="断网了，检查后刷新"/>
+    </view>
   </view>
 </template>
 <script lang="ts" setup >
@@ -13,16 +24,21 @@ import { ref, reactive ,computed, onMounted } from 'vue'
 import prescriptionCard from "../components/prescriptionCard.vue"
 import { MyPrescript } from '@/services/api/prescription';
 import { onShow } from '@dcloudio/uni-app';
+import EmptyPres from "@/static/images/prescription/emptyPres.png";
+import NoInter from "@/static/images/prescription/noInter.png";
 const isNextPageFinishedRef = ref(false)
+const isNotnet = ref(false)
 const infoData = ref([])
+const triggered = ref(false)
 const coursePageVO = {
     current:1,
     size:20,
     total:1
 }
-// onMounted(()=>{
-//     myPrescriptList()
-// })
+const loading = ref(false)
+onMounted(()=>{
+  onRefresh()
+})
 async function onRefresh(){
     coursePageVO.current = 1
     coursePageVO.total = 1
@@ -30,16 +46,18 @@ async function onRefresh(){
     isNextPageFinishedRef.value = false
     await myPrescriptList()
 }
-onShow(()=>{
-  wx.showLoading({
-        title: '加载中',
-    })
-    setTimeout(function () {
-        wx.hideLoading()
-    }, 2000)
-   onRefresh()
-})
+// onShow(()=>{
+//   wx.showLoading({
+//         title: '数据加载中',
+//     })
+//     setTimeout(function () {
+//         wx.hideLoading()
+//     }, 2000)
+//    onRefresh()
+// })
 async function myPrescriptList(){
+    loading.value = true
+    isNotnet.value = false
 		try{
 			const resp = await MyPrescript({
               data:{
@@ -47,17 +65,20 @@ async function myPrescriptList(){
               },
               pageVO: coursePageVO,
 			})
-      const _tempList = infoData.value
-      infoData.value = [
-            ..._tempList,...resp.records
-        ]
-      // infoData.value = resp.records
-      coursePageVO.current = Number(resp.current)
-      coursePageVO.size = Number(resp.size)
-      coursePageVO.total = Number(resp.total)
+      if(resp){
+        const _tempList = infoData.value
+        infoData.value = [
+              ..._tempList,...resp.records
+          ]
+        coursePageVO.current = Number(resp.current)
+        coursePageVO.size = Number(resp.size)
+        coursePageVO.total = Number(resp.total)
+      }
+      loading.value = false
 		}
 		catch(e){
 			console.log(e);
+      isNotnet.value = true
 		}
 		
 	}
@@ -79,6 +100,13 @@ async function myPrescriptList(){
     padding-bottom: 30rpx;
   .card-list {
       height: 100%;
+}
+.empty{
+      width: 100%;
+      height: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
 }
 }
   .pres-wrapper{
