@@ -114,7 +114,7 @@
             </van-cell-group>
         </view>
         <!-- 商品相关病症 -->
-        <view class="info">
+        <view class="info" v-if="datailData.presProductList.length">
             <view class="info-title">商品相关病症</view>
             <view class="goodsList" v-for="item in datailData.presProductList">
 
@@ -125,8 +125,8 @@
                 <view class="goods-name">
                     <text class="title text-ellipsis">{{item.productName }}</text>
                     <view class="spec">
-                        <text>{{item.specName}}*{{ item.rpCount }}</text>
-                        <text> x {{ item.count }}</text>
+                        <text>{{item.specName}}</text>
+                        <!-- <text> x {{ item.rpCount }}</text> -->
                     </view>
                 </view>
                 </view>
