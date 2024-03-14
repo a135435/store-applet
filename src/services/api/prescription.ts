@@ -4,7 +4,9 @@ import type { PageVOType } from "@/pages/User/prescription/types";
 const enum PrescriptionApi{
 	myPage="/applet/pres/page",
     preDetail = "/applet/pres/getDetail",
-    deletePre = "/applet/pres/delete"
+    deletePre = "/applet/pres/delete",
+    add="/applet/pres/add",
+    check="/applet/pres/checkAndFindProductPresOptions"
 }
 
 interface PrescriptParams{
@@ -47,42 +49,6 @@ export interface GetDetailSumResponse{
 
 
 }
-export async function MyPrescript(params:PrescriptParams){
-    return JRequest.post({
-        url: PrescriptionApi.myPage,
-        params:{
-            data:{
-                courseId:params.data.customerId,
-            },
-            pageVO:params.pageVO
-            
-        }
-    });
-}
-//处方详情
-export function GetPresctiptDetail(id:string){
-    return JRequest.get<string>({
-        url: PrescriptionApi.preDetail,
-        params:{
-            id
-        }
-    });
-}
-//取消处方
-export function DeletePrescript(id:string){
-    return JRequest.delete({
-        url: `${PrescriptionApi.deletePre}?id=${id}`,
-        // params:{
-        //     id
-        // },
-    });
-}
-// 处方接口
-const enum PrescriptionApiEnum{
-    add="/applet/pres/add",
-    check="/applet/pres/checkAndFindProductPresOptions"
-}
-
 export interface PrescriptionAddParams {
     data: PrescriptionAddData;
     [property: string]: any;
@@ -179,18 +145,50 @@ export interface PrescriptionCheck {
     };
     [property: string]: any;
 }
+export async function MyPrescript(params:PrescriptParams){
+    return JRequest.post({
+        url: PrescriptionApi.myPage,
+        params:{
+            data:{
+                courseId:params.data.customerId,
+            },
+            pageVO:params.pageVO
+            
+        }
+    });
+}
+//处方详情
+export function GetPresctiptDetail(id:string){
+    return JRequest.get<string>({
+        url: PrescriptionApi.preDetail,
+        params:{
+            id
+        }
+    });
+}
+//取消处方
+export function DeletePrescript(id:string){
+    return JRequest.delete({
+        url: `${PrescriptionApi.deletePre}?id=${id}`,
+        // params:{
+        //     id
+        // },
+    });
+}
+// 新增处方
 export async function PrescriptionAdd(params:PrescriptionAddParams){
     return JRequest.post({
-        url:PrescriptionApiEnum.add,
+        url:PrescriptionApi.add,
         params,
         requestConfig:{
             withToken:false
         },
     })
 }
+// 去开处方
 export async function PrescriptionCheck(params:PrescriptionCheck){
     return JRequest.post({
-        url:PrescriptionApiEnum.check,
+        url:PrescriptionApi.check,
         params,
         requestConfig:{
             withToken:false
