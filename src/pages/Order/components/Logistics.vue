@@ -31,7 +31,7 @@
           >
             <view class="subject_message">
               <view class="ball">
-                <view class="red-icon">
+                <view class="icon" :class="{'red-icon':index==0}">
                 </view>
               </view>
               <view class="subject_text">
@@ -113,6 +113,7 @@ const copy = (e) => {
 }
 </script>
 <style lang="scss" scoped>
+@import '../../../static/css/Order.css';
 $top:80rpx;
 .header{
   width: 100vw;
@@ -136,16 +137,19 @@ $top:80rpx;
     margin-left: 40rpx;
     padding-bottom: 20rpx;
     padding-left: 20rpx;
-    border-left: 2rpx solid #dc2828;
+    border-left: 2rpx solid rgba(0,0,0,0.08);
     .ball{
       position: absolute;
       height: 40rpx;
       top: 0;
       left: -8rpx;
       .red-icon{
+        background: #FF4D00 !important;
+      }
+      .icon{
         width: 16rpx;
         height: 16rpx;
-        background: #FF4D00;
+        background: rgba(0,0,0,0.08);
         border-radius: 16rpx;
       }
     }
