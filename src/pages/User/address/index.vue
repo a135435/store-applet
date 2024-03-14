@@ -32,6 +32,10 @@
 		<view style="margin-top: 10rpx;" class="flex-center" v-if="loading" >
 			<van-loading size="18px">加载中...</van-loading>
 		</view>
+		<view class="emptyBox" v-if="addressArr.length === 0 && !loading " >
+			<image :src="emptyAddress" alt=""/>
+			<view class="emptyNotice" >添加地址，开始购物吧！</view>
+		</view>
 		<view class="footerBtn" >
 			<van-button  color="linear-gradient(90deg,#FF8B03 0%,#FF4E01 100%)" @click="addAddress(AddressTypeEnum.add)" round type="default">添加新地址</van-button>
 		</view>	
@@ -44,6 +48,7 @@ import { getAddressList , deleteAddress , defaultAddress } from '@/services/api/
 import { onShow , onReachBottom } from "@dcloudio/uni-app";
 import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
 import { AddressTypeEnum } from '@/enum/userTypeEnum'
+import emptyAddress from "@/static/images/user/emptyAddress.png"
 const userStore = useUserInfoStoreWithoutSetup();
 
 onShow(() => {
@@ -258,6 +263,23 @@ const addAddress = (type:string,info={}) => {
 			}
 		}
 
+	}
+	.emptyBox{
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		align-items: center;
+		margin-top: 20rpx;
+		image{
+			width: 400rpx;
+			height: 400rpx;
+		}
+		.emptyNotice{
+			font-size: 28rpx;
+			color: #666666;
+			margin-top: 20rpx;
+		}
+	
 	}
 	.footerBtn{
 		position: fixed;
