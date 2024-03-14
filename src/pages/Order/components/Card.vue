@@ -8,33 +8,33 @@
             <van-image style="margin-left:10rpx;" width="28rpx" fit="contain" height="28rpx" src="../../../static/images/复制.png" @click="copy(item.id)"/>
           </view>
           <view class="item-num" style="color:#FF7C42">
-            <text>{{ card_static[item.static].value }}</text>
+            <text>{{ card_static[item.status].value }}</text>
           </view>
         </view>
       </view>
-      <view v-if="item.data.length<=3">
+      <view v-if="item.cartItemDTOList.length<=3">
         <view class="card"
-              v-for="(card,card_index) in item.data"
+              v-for="(card,card_index) in item.cartItemDTOList"
               :key="card_index">
           <view class="card-left">
-            <van-image width="120rpx" fit="contain" height="120rpx" src="../../../static/images/复制.png" />
+            <van-image width="120rpx" fit="contain" height="120rpx" :src="card.path" />
           </view>
           <view class="card-right">
             <view class="card-text">
               <view class="item-title" style="margin-right: auto">
-                <text class="ethicals">处方药</text>
-                <text style="padding:6rpx 10rpx">{{card.name}}</text>
+                <text v-show="card.isprec" class="ethicals">处方药</text>
+                <text style="padding:6rpx 10rpx">{{card.productName}}</text>
               </view>
               <view class="item-title">
-                <text>￥{{card.unit}}</text>
+                <text>￥{{card.price}}</text>
               </view>
             </view>
             <view class="card-text">
               <view class="item-desc" style="margin-right: auto">
-                <text>商品描述:{{card.desc}}</text>
+                <text>商品描述:{{card.specName}}</text>
               </view>
               <view class="item-desc">
-                <text>X{{card.quantity}}</text>
+                <text>X{{ card.count }}</text>
               </view>
             </view>
           </view>
@@ -43,15 +43,15 @@
       <view v-else>
         <van-cell border=false custom-style="padding: 10rpx 0">
           <template slot="title" class="card-list-image">
-            <van-image style="margin: 0 16rpx" width="112rpx" height="112rpx" src="../../../static/images/success.png" />
-            <van-image style="margin: 0 16rpx" width="112rpx" height="112rpx" src="../../../static/images/success.png" />
-            <van-image style="margin: 0 16rpx" width="112rpx" height="112rpx" src="../../../static/images/success.png" />
-            <van-image style="margin: 0 16rpx" width="112rpx" height="112rpx" src="../../../static/images/success.png" />
+            <van-image v-if="item.cartItemDTOList[0]" style="margin: 0 16rpx" width="112rpx" height="112rpx" :src="item.cartItemDTOList[0].path" />
+            <van-image v-if="item.cartItemDTOList[1]" style="margin: 0 16rpx" width="112rpx" height="112rpx" :src="item.cartItemDTOList[1].path" />
+            <van-image v-if="item.cartItemDTOList[2]" style="margin: 0 16rpx" width="112rpx" height="112rpx" :src="item.cartItemDTOList[2].path" />
+            <van-image v-if="item.cartItemDTOList[3]" style="margin: 0 16rpx" width="112rpx" height="112rpx" :src="item.cartItemDTOList[3].path" />
           </template>
-          <template slot="right-icon" @click="jumpToDetails">
+          <template slot="right-icon" @click="jumpToDetails(item)">
             <view class="card-list-right">
               <view>
-                {{ '共' + item.data.length + '件' }}
+                {{ '共' + item.cartItemDTOList.length + '件' }}
               </view>
               <van-icon name="arrow" />
             </view>
@@ -62,15 +62,15 @@
         <view style="display: flex;flex-direction: column;">
           <view class="item-price" >
             <view style="float: right">
-              <text>实付款￥{{item.total_prices}}</text>
+              <text>实付款￥{{item.money}}</text>
             </view>
           </view>
           <view class="item-price">
             <view style="float: right;margin-top: 20rpx">
               <van-button
-                  v-show="card_static[item.static].operation_left"
+                  v-show="card_static[item.status].operation_left"
                   size="small"
-                  @click="item.static == '2' ? showModelClick(111):''"
+                  @click="item.status == '2' ? showModelClick():''"
                   custom-style="padding: 4rpx 24rpx;
                           background-color: #F8F8F8;
                           height:48rpx;
@@ -80,9 +80,9 @@
                           border: none;
                           font-weight:500;
                           border-radius: 1998rpx;"
-              >{{ card_static[item.static].operation_left}}</van-button>
+              >{{ card_static[item.status].operation_left}}</van-button>
               <van-button
-                  v-show="card_static[item.static].operation_right"
+                  v-show="card_static[item.status].operation_right"
                   size="small"
                   custom-style="margin-left: 16rpx;padding: 4rpx 24rpx;
                           background-color: #FFEDE5;
@@ -93,7 +93,7 @@
                           border: none;
                           font-weight:500;
                           border-radius: 1998rpx;"
-              >{{ card_static[item.static].operation_right }}</van-button>
+              >{{ card_static[item.status].operation_right }}</van-button>
             </view>
           </view>
         </view>
@@ -110,7 +110,7 @@ const props = withDefaults(defineProps<AdverProps>(),{
   card_list:[],
   showModelClick: function (){}
 })
-
+console.log(props.card_list)
 const card_static=[
   {
     key: 0,
@@ -133,7 +133,7 @@ const card_static=[
 ]
 console.log(props.card_list)
 // 前往订单详情
-const jumpToDetails = () => {
+const jumpToDetails = (item) => {
   uni.navigateTo({
     url:'../Order/Details/OrderDetails'
   })
@@ -151,7 +151,7 @@ const copy = (e) => {
     }
   });
 }
-const showModelClick = (e) =>{
+const showModelClick = () =>{
   props.showModelClick()
 }
 </script>
@@ -160,7 +160,6 @@ const showModelClick = (e) =>{
   width: 100%;
   height: 100%;
   padding: 1% 0 1% 0;
-  background-color: #F1F1F1;
 }
 .item{
   width: 92%;
