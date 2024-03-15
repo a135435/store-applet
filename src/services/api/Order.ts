@@ -7,7 +7,10 @@ const enum OrderApiEnum{
     CancelOrder="/applet/order/cancelOrder",
     PayOrder="/applet/order/pay",
     ConfirmSign="/applet/order/confirmSign",
-    CreateOrder="/applet/order/createOrder"
+    CreateOrder="/applet/order/createOrder",
+    TracesList="/applet/order/traces/list",
+    NonPres="/applet/order/confirmOrder/nonPres",
+    Pres="/applet/order/confirmOrder/pres"
 }
 
 
@@ -41,64 +44,164 @@ export interface ConfirmSignParams {
 
 
 export interface GetOrderParams {
-    // 订单编号
-    orderCode:string
+    orderCode:string// 订单编号
+}
+// 创建订单购物项列表
+interface cartItemVOList {
+    count?: number | null; //数量
+    isPres?: number | null; //是否处方药
+    presId?: number | null; //关联处方 ID
+    productId?: number | null; //商品 ID
+    specId?: number | null; //规格 ID
+}
+
+// 非处方订单确认购物项列表
+interface cartItemVOListNoPres{
+    count?: number | null; //数量
+    createTime?: null | string; //创建时间
+    customerId?: number | null; //客户 ID
+    id?: number | null; //主键
+    isAsc?: boolean | null; //排序方式
+    isPres?: number | null; //是否处方药
+    orderBy?: null | string; //排序字段
+    presId?: number | null; // 关联处方 ID
+    productId: number | null; //商品 ID
+    specId: number | null; //规格 ID
+    updateTime?: null | string; //修改时间
+}
+// 非处方订单确认地址
+interface customerAddressNoPres {
+    address?: null | string; //详细地址
+    area?: null | string; //区县名
+    areaId?: number | null; //区县 ID
+    cityId?: number | null; //城市 ID
+    cityName?: null | string; //城市名
+    company?: null | string; //国家名
+    companyId?: number | null; //国家 ID
+    createBy?: number | null; //创建者
+    createTime?: null | string; //创建时间
+    customerId?: number | null; //客户 ID
+    id?: number | null; //主键
+    isAsc?: boolean | null; //排序方式
+    isDefault?: number | null; //是否默认地址
+    isSnapshot?: number | null; //是否快照
+    mobile?: null | string; //联系电话
+    name?: null | string; //收件人姓名
+    orderBy?: null | string; //排序字段
+    province?: null | string; //省份名
+    provinceId?: number | null; // 省份 ID
+    town?: null | string; //镇街道名
+    townId?: number | null; //镇街道 ID
+    updateBy?: number | null; // 更新者
+    updateTime?: null | string; //修改时间
+}
+
+// 处方订单确认购物项列表
+interface cartItemVOListPres {
+    count?: number | null; // 数量
+    createTime?: null | string; // 创建时间
+    customerId?: number | null; // 客户 ID
+    id?: number | null; // 主键
+    isPres?: number | null; // 是否处方药
+    isPublish?: number | null; // 是否上架
+    path?: null | string; // 首图路径
+    presId?: number | null; // 关联处方 ID
+    price?: number | null; // 规格价格。单位分
+    productId?: number | null; // 商品 ID
+    productName?: null | string; // 商品名称
+    specId?: number | null; // 规格 ID
+    specName?: null | string; // 商品规格名称
+    updateTime?: null | string; // 修改时间
+    upper?: number | null; // 每次购买数量上限
+}
+
+// 处方订单确认地址
+interface customerAddressPres{
+    address?: null | string; // 详细地址
+    area?: null | string; // 区县名
+    areaId?: number | null; // 区县 ID
+    cityId?: number | null; // 城市 ID
+    cityName?: null | string; // 城市名
+    company?: null | string; // 国家名
+    companyId?: number | null; // 国家 ID
+    createBy?: number | null; // 创建者
+    createTime?: null | string; // 创建时间
+    customerId?: number | null; // 客户 ID
+    id?: number | null; // 主键
+    isDefault?: number | null; // 是否默认地址
+    isSnapshot?: number | null; // 是否快照
+    mobile?: null | string; // 联系电话
+    name?: null | string; // 收件人姓名
+    province?: null | string; // 省份名
+    provinceId?: number | null; // 省份 ID
+    town?: null | string; // 镇街道名
+    townId?: number | null; // 镇街道 ID
+    updateBy?: number | null; // 更新者
+    updateTime?: null | string; // 修改时间
 }
 
 export interface CreateOrderParams {
+    data: {
+        customerAddressVO:{
+            address?: null | string; // 详细地址
+            area?: null | string; // 区县名
+            areaId?: number | null; // 区县 ID
+            cityId?: number | null; // 城市 ID
+            cityName?: null | string; // 城市名
+            company?: null | string; // 国家名
+            companyId?: number | null; // 国家 ID
+            id?: number | null; // 主键
+            mobile?: null | string; // 联系电话
+            name?: null | string; // 收件人姓名
+            province?: null | string; // 省份名
+            provinceId?: number | null; // 省份 ID
+            town?: null | string; // 镇街道名
+            townId?: number | null; // 镇街道 ID
+        },// 客户默认地址
+        cartItemVOList:Array<cartItemVOList>, // 购物项列表
+        payType: number | null;// 支付方式1=全款;2=支付定金
+        money: number | null;// 订单总金额
+        presId?: number | null;// 处方ID
+    }
+}
+
+export  interface NonPresParams {
+    data:{
+        code?: null | string;
+        data?: {
+            cartItemDTOList?: cartItemVOListNoPres[] | null; // 购物项列表
+            customerAddressDTO?: customerAddressNoPres; // 客户默认地址
+            money?: number | null; // 订单总金额，单位分
+            presId?: number | null; // 处方 ID
+            requestNo?: null | string; // 幂等性 ID
+        };
+        message?: null | string;
+        timestamp?: number | null;
+    }
+}
+
+export  interface PresParams {
+    data:{
+        code?: null | string;
+        data?: {
+            cartItemDTOList?: cartItemVOListPres[] | null; // 购物项列表
+            customerAddressDTO?: customerAddressPres; // 客户默认地址
+            money?: number | null; // 订单总金额，单位分
+            presId?: number | null; // 处方 ID
+            requestNo?: null | string; // 幂等性 ID
+        };
+        message?: null | string;
+        timestamp?: number | null;
+    }
+}
+
+export interface TracesListParams {
     // 订单编号
     data: {
-        // 客户默认地址
-        customerAddressVO:{
-            // 主键
-            id:string,
-            // 收件人姓名
-            name:string,
-            // 联系电话
-            mobile:string,
-            // 国家Id
-            companyId:number,
-            // 国家名字
-            company:string,
-            // 省份id
-            provinceId:number,
-            // 省份名
-            province:string,
-            // 城市id
-            cityId:number,
-            // 城市名
-            cityName:string,
-            // 区县id
-            areaId:number,
-            // 区县名字
-            area:string,
-            // 街道id
-            townId:number,
-            // 街道名
-            town:string,
-            // 详细地址
-            address:string
-        },
-        cartItemVOList:[
-            {
-                // 商品ID
-                productId:number,
-                // 规格ID
-                specId:number,
-                // 是否处方药
-                isPres:number,
-                // 数量
-                count:number,
-                // 处方ID
-                presId:number,
-            }
-        ],
-        // 支付方式1=全款;2=支付定金
-        payType:number,
-        // 订单总金额
-        money:number,
-        // 处方ID
-        presId:number,
+        // 快递单号
+        trackingNo:string,
+        // 快递公司编码
+        shipCompanyCode:string
     }
 }
 
@@ -161,9 +264,36 @@ export async function CreateOrder(params:CreateOrderParams){
         }
     })
 }
-
-
-
+// 查询物流轨迹
+export async function TracesList(params:TracesListParams){
+    return JRequest.post({
+        url:OrderApiEnum.TracesList,
+        params,
+        requestConfig:{
+            withToken:false
+        }
+    })
+}
+// 非处方药订单确认
+export async function NonPres(params:NonPresParams){
+    return JRequest.post({
+        url:OrderApiEnum.NonPres,
+        params,
+        requestConfig:{
+            withToken:false
+        }
+    })
+}
+// 处方药订单确认
+export async function Pres(params:PresParams){
+    return JRequest.post({
+        url:OrderApiEnum.Pres,
+        params,
+        requestConfig:{
+            withToken:false
+        }
+    })
+}
 
 
 
