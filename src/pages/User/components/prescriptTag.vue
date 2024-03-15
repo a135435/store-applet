@@ -36,19 +36,8 @@ const statusText = computed(() => {
 const statusColor = computed(() => {
     return props.status == 0 ? 'pending' : props.status == 9 ? 'cancelled' : 'lssued'
 })
-//跳转查看开方记录
 const jumpNotes=(id)=>{
  console.log('处方ID',id)
-    let url=''
-    if(props.status == 0 || props.status == 9){
-        url = '/pages/Prescription/prescription'
-    }else{
-        url = '/pages/Prescription/placeOrder'
-    }
-    console.log(url)
-    uni.navigateTo({
-        url: `${url}?id=${id}`
-    })
 }
 </script>
 <style scoped lang="scss" >
