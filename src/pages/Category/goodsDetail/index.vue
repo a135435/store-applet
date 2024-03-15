@@ -69,6 +69,7 @@
 						<image v-for="item in tempGoodsInfo.appletProductDescMediaDTO" :src="item.path"
 							mode="aspectFill"></image>
 					</view>
+					<van-empty v-else description="暂无商品描述" />
 				</view>
 			</view>
 		</view>
@@ -242,38 +243,46 @@
 					display: flex;
 					align-items: center;
 
-					.line {
-						margin-left: 20rpx;
-						width: 10rpx;
-						height: 45rpx;
-						background-color: #EEEEEE;
+					.banner-left {
+						flex: 1;
 					}
-
-					.share {
+					.banner-right {
 						display: flex;
-						flex-direction: column;
 						align-items: center;
-						margin-left: 20rpx;
-						position: relative;
 
-						.share-text {
-							margin-top: 5rpx;
-							font-size: 24rpx;
+						.line {
+							margin-left: 20rpx;
+							width: 7rpx;
+							height: 45rpx;
+							background-color: #EEEEEE;
 						}
 
-						image {
-							width: 60rpx;
-							height: 60rpx;
-						}
+						.share {
+							display: flex;
+							flex-direction: column;
+							align-items: center;
+							margin-left: 20rpx;
+							position: relative;
 
-						button {
-							width: 100%;
-							height: 100%;
-							position: absolute;
-							left: 0;
-							bottom: 0;
-							z-index: 1;
-							opacity: 0;
+							.share-text {
+								margin-top: 5rpx;
+								font-size: 24rpx;
+							}
+
+							image {
+								width: 60rpx;
+								height: 60rpx;
+							}
+
+							button {
+								width: 100%;
+								height: 100%;
+								position: absolute;
+								left: 0;
+								bottom: 0;
+								z-index: 1;
+								opacity: 0;
+							}
 						}
 					}
 				}

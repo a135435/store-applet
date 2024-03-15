@@ -1,7 +1,7 @@
 import { ref, watch, computed } from "vue"
 import { goodsDetail } from "@/services/api/product"
 import { createErrorNotify } from "@/utils/notify"
-export default function (state : any = {}) {
+export default function () {
 	//已售数量
 	const initSaled = ref<number>(0)
 	const detailId = ref<string>(null)
@@ -30,10 +30,13 @@ export default function (state : any = {}) {
 	}
 	const getDetail = async () => {
 		try {
+			uni.showLoading({ title: "加载中", mask:true })
 			const res = await goodsDetail(detailId.value)
 			tempGoodsInfo.value = res
 		} catch (e) {
 			createErrorNotify({ message: `获取失败：${e}` })
+		} finally {
+			uni.hideLoading()
 		}
 	}
 	watch(() => tempGoodsInfo.value, () => {

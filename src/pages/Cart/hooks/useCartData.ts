@@ -6,7 +6,7 @@ interface DataSku {
 	count:number;
 	specId:string;
 }
-export default function (modal:Ref<any>) {
+export default function () {
 	const pageVo = reactive({
 		current: 1,
 		size: 50,
