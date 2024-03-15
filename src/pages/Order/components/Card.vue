@@ -48,7 +48,7 @@
             <van-image v-if="item.cartItemDTOList[2]" style="margin: 0 16rpx" width="112rpx" height="112rpx" :src="item.cartItemDTOList[2].path" />
             <van-image v-if="item.cartItemDTOList[3]" style="margin: 0 16rpx" width="112rpx" height="112rpx" :src="item.cartItemDTOList[3].path" />
           </template>
-          <template slot="right-icon" @click="jumpToDetails(item)">
+          <template slot="right-icon" @click="jumpToDetails(item.id)">
             <view class="card-list-right">
               <view>
                 {{ '共' + item.cartItemDTOList.length + '件' }}
@@ -135,7 +135,7 @@ console.log(props.card_list)
 // 前往订单详情
 const jumpToDetails = (item) => {
   uni.navigateTo({
-    url:'../Order/Details/OrderDetails'
+    url:`../Order/Details/OrderDetails?id=${item}`
   })
 }
 // 复制订单号
