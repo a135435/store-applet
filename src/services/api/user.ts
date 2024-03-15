@@ -1,5 +1,4 @@
 import {JRequest} from "@/services/index"
-import { basicPlatformUrl } from "@/utils/urlUtils"
 
 // 用户信息接口地址
 const enum UserApiEnum{
@@ -21,13 +20,14 @@ export async function getUserInfo(){
 
 // 修改用户信息
 interface EditUserInfoParams{
+    csId?:string,
     nickname?:string,
     img?:string,
 }
 export async function editUserInfo(params:EditUserInfoParams){
     return JRequest.put({
         url:UserApiEnum.editUserInfo,
-        params:{data:params},
+        params,
         requestConfig:{
             withToken:false
         }
@@ -38,11 +38,12 @@ export async function editUserInfo(params:EditUserInfoParams){
 interface AuthenticationParams{
     idNo:string,
     name:string,
+    csId:string
 }
 export async function authentication(params:AuthenticationParams){
     return JRequest.put({
         url:UserApiEnum.authentication,
-        params:{data:params},
+        params,
         requestConfig:{
             withToken:false
         }
@@ -63,14 +64,14 @@ export async function updateAvatar(params){
     })
 }
 
+
 // 用户地址信息 接口地址
 const enum UserAddressApiEnum{
-    getAddressList="/applet/customerAddress/page",              //获取地址列表
+    getAddressList="/applet/customerAddress/getAddress",        //获取地址列表
     addAddress="/applet/customerAddress/add",                   //新增地址
     editAddress="/applet/customerAddress/update",               //编辑地址
     deleteAddress="/applet/customerAddress/remove",             //删除地址
     defaultAddress="/applet/customerAddress/updateIsDefault",   //设置默认地址
-    addressData= "/addressEntity/listByCode"                    //获取地址数据  
 }
 
 // 获取地址信息
