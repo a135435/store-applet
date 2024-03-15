@@ -5,7 +5,8 @@ export const enum VerifyTypeEnum {
 
 export const enum AddressTypeEnum {
     edit = "EDIT",
-    add = "ADD"
+    add = "ADD",
+    orderAdd = "ORDER_ADD"
 }
 
 export const enum PathEnum {

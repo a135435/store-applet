@@ -40,7 +40,7 @@ const pageVO = reactive({
   size:10,
   total:0
 })
-
+// 切换tab页
 function onChange(e){
   active.value = e.detail.index
   onRefresh()
@@ -48,12 +48,12 @@ function onChange(e){
 onLoad((e) => {
   active.value = Number(e.active)
 })
-//触底函数
+//触底查询下一页
 onReachBottom(() => {
   handleLoad()
 })
 
-//下拉函数
+//下拉刷新
 onPullDownRefresh(async () => {
   await GetOrderList()
 })

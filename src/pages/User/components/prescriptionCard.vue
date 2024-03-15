@@ -1,0 +1,136 @@
+<template>
+    <view class="card-wrapper">
+        <prescriptTag :status="props.info.status" :perId="props.info.id"/>
+       <view class="goods">
+            <view class="goods-info" v-for="item in props.info.presProductList">
+                <view class="goods-img">
+                    <!-- <image :src="item.productPath ||'https://img.yzcdn.cn/vant/cat.jpeg'" mode="scaleToFill" /> -->
+                    <van-image  width="120rpx" height="120rpx" :src=item.productPath></van-image>
+                </view>
+                <view class="goods-name">
+                    <text class="title text-ellipsis">{{ item.productName }}</text>
+                    <view class="spec">
+                        <text>{{ item.specName }}</text>
+                        <text> x {{ item.rpCount }}</text>
+                    </view>
+                </view>
+            </view>
+            <view class="diagnosis " v-if="props.info.diagDesc">
+                <text class="text-ellipsis">
+                    诊断说明：{{ props.info.diagDesc }}
+                </text>
+            </view>
+       </view> 
+        <view class="buttonGroup">
+                <view class="btnLeft">
+                    <van-button color="#FFEDE5" round type="default" @click="viewPres(props.info.id)">查看处方</van-button>
+                </view>
+                <view class="btnRight" v-if="props.info.status == 1?true:false">
+                    <van-button color="linear-gradient(90deg,#FF8B03 0%,#FF4E01 100%)" @click="placeOrder"
+                round type="default">下单购买</van-button></view>
+        </view>
+
+    </view>
+</template>
+<script lang="ts" setup>
+ import { ref, reactive, computed } from 'vue'
+import prescriptTag from "../components/prescriptTag.vue"
+
+interface Props {
+    info : any;
+}
+const props = withDefaults(defineProps<Props>(), {
+    info: () => ({})
+})
+const viewPres = (id)=>{
+    uni.navigateTo({
+        url: `/pages/User/prescription/prescrptionDetail?id=${id}`
+    })
+}
+
+const placeOrder = ()=>{
+  //下单购买
+}
+</script>
+<style scoped lang="scss" >
+.card-wrapper{
+    // padding: 40rpx;
+    box-sizing: border-box;
+    background-color: white;
+    border-radius: 10rpx;
+}
+.goods{
+    padding: 20rpx;
+    .goods-info{
+        display: flex;
+        font-size: 30rpx;
+    .goods-img{
+        image {
+            width: 150rpx;
+            height: 150rpx;
+            border-radius: 10rpx;
+        }
+    }
+    .goods-name{
+        flex: 1;
+        margin-left: 10rpx;
+        .title{
+            width: 100%;
+            font-weight: bold;
+            
+            
+        }
+        .spec{
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            margin-top: 10rpx;
+    }
+    
+    }
+}
+.diagnosis{
+    
+    background-color: #F8F8F8;
+    font-size: 30rpx;
+    padding: 14rpx;
+    margin-top: 10rpx;
+    font-size: 26rpx;
+    box-sizing: border-box;
+}
+}
+.text-ellipsis{
+    display: -webkit-box;  
+    -webkit-line-clamp: 2;  
+    -webkit-box-orient: vertical;  
+    overflow: hidden;  
+    text-overflow: ellipsis;
+}
+.buttonGroup {
+    display: flex;
+    background: #fff;
+    padding: 10rpx;
+    box-sizing: border-box;
+    // font-weight: 600;
+    .btnLeft {
+        flex: 1;
+        ::v-deep button {
+            width: 100%;
+            height: 65rpx !important;
+            color: #FF4D00 !important;
+        }
+    }
+
+    .btnRight {
+        margin-left: 10rpx;
+        flex: 1;
+        ::v-deep button {
+            width: 100%;
+            color: #F8F8F8 !important;
+            height: 65rpx !important;
+
+        }
+    }
+}
+
+</style>

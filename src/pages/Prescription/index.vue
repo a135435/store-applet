@@ -3,7 +3,7 @@
     <Header title="补充开发信息"></Header>
     <Step static=1></Step>
     <view class="prescription-subject" :style="customStyle">
-      <view class="title" style="font-size: 32rpx;color: #333333;line-height: 40rpx;font-weight: 550;padding: 0 24rpx">
+      <view class="title" style="font-size: 32rpx;color: #333333;line-height: 40rpx;font-weight: 500;padding: 0 24rpx">
         <text>
           用药人信息
         </text>
@@ -46,7 +46,7 @@
           </view>
         </van-field>
       </view>
-      <view class="title" style="font-size: 32rpx;color: #333333;line-height: 40rpx;font-weight: 550;padding: 0 24rpx">
+      <view class="title" style="font-size: 32rpx;color: #333333;line-height: 40rpx;font-weight: 500;padding: 0 24rpx">
         <text>
           病史与当前阶段
         </text>
@@ -76,16 +76,16 @@
           </view>
         </view>
       </view>
-      <view class="title" style="font-size: 32rpx;color: #333333;line-height: 40rpx;font-weight: 550;padding: 0 24rpx">
+      <view class="title" style="font-size: 32rpx;color: #333333;line-height: 40rpx;font-weight: 500;padding: 0 24rpx">
         <text>
           商品相关病症
         </text>
-        <text>
+        <text style="font-size: 24rpx;color: #666666;font-weight: 400;line-height: 40rpx;">
           商品:{{2}}
         </text>
       </view>
       <view class="card"
-            v-for="(card,card_index) in data"
+            v-for="(card,card_index) in detailList"
             :key="card_index">
         <view class="card-top">
           <view class="card-left">
@@ -176,42 +176,27 @@
 <script setup lang="ts">
 import {computed, reactive, ref} from "vue"
 import {userRectInfo} from '../User/hooks/index'
-import { PrescriptionAdd } from '@/services/api/prescription';
 import Header from "@/pages/Prescription/components/Header.vue";
 import Step from "@/pages/Prescription/components/Step.vue";
-import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
 import {onLoad, onShow} from "@dcloudio/uni-app";
-const userStore = useUserInfoStoreWithoutSetup();
+import {PrescriptionCheck, PrescriptionAdd} from "@/services/api/prescription"
 const { getRectSizeInfo, rectInfo } = userRectInfo()
 // 表单校验状态
 const form_static = ref(true)
 // 表单信息
 const form = ref({
-  // 是否过敏史：0=无，1=有
-  allergyHi:0,
-  // 购物项ID(数组格式)
-  cartItemIdList: [],
-  // 当前阶段：1=无、2=备孕、3=妊娠、4=哺乳
-  currentPeriod: 0,
-  // 用药人身份证
-  idNo: '',
-  // 是否家族病史：0=无，1=有
-  isHomeMedicalHi: 0,
-  // 肾功能：0=无，1=有
-  isKidney: 0,
-  // 肝功能：0=无，1=有
-  isLiver: 0,
-  // 是否有病史：0=无，1=有
-  isMedicalHi: 0,
-  // 用药人手机号
-  mobile: '',
-  // 用药人真实姓名
-  name: '',
-  // 客户病症(数组格式)
-  presProductList: [],
-  // 与您关系：1=本人、2=子女、3=父母、4=配偶、5=其他
-  relation:0,
-  // 疾病史
+  allergyHi:0, // 是否过敏史：0=无，1=有
+  cartItemIdList: [], // 购物项ID(数组格式)
+  currentPeriod: 0, // 当前阶段：1=无、2=备孕、3=妊娠、4=哺乳
+  idNo: '', // 用药人身份证
+  isHomeMedicalHi: 0, // 是否家族病史：0=无，1=有
+  isKidney: 0, // 肾功能：0=无，1=有
+  isLiver: 0, // 肝功能：0=无，1=有
+  isMedicalHi: 0, // 是否有病史：0=无，1=有
+  mobile: '', // 用药人手机号
+  name: '', // 用药人真实姓名
+  presProductList: [], // 客户病症(数组格式)
+  relation:0, // 与您关系：1=本人、2=子女、3=父母、4=配偶、5=其他
   MedicalHi:'过往病史:无、过敏史:无、家族病史:无、肝功能:无、肾功能:无、',
   active:1,
 })
@@ -234,7 +219,7 @@ const Option =  {
   optionId: 0,
 }
 // 当前阶段按钮
-const button_list=ref([
+const button_list= ref([
   {
     name:'无特殊情况',
     isActive:true,
@@ -256,32 +241,6 @@ const button_list=ref([
     num:3
   }
 ])
-
-const data = ref(
-    [
-      {
-        images:"../../../static/images/success.png",
-        name:"商品名称XXX",
-        unit:50,
-        quantity:2,
-        desc:"两盒一疗程"
-      },
-      {
-        images:"../../../static/images/success.png",
-        name:"商品名称",
-        unit:50,
-        quantity:2,
-        desc:"两盒一疗程"
-      },
-      {
-        images:"../../../static/images/success.png",
-        name:"商品名称",
-        unit:50,
-        quantity:2,
-        desc:"两盒一疗程"
-      }
-    ]
-)
 const columns = ref([
     '本人',
     '子女',
@@ -289,18 +248,7 @@ const columns = ref([
     '配偶',
     '其他'
 ])
-const productPresOptionList = ref([
-  {
-    id:"1752615492150693891",
-    option: "123"
-  },{
-    id:"1751916320065929217",
-    option: "123"
-  },{
-    id:"1752615492150693869",
-    option: "默认处方病症"
-  }
-])
+const productPresOptionList = ref([])
 const show1 = ref(false)
 const show2 = ref(false)
 // 错误信息
@@ -309,7 +257,6 @@ const errors = {
   idNo:true,
   mobile:true,
 }
-console.log(uni.getSystemInfoSync())
 const jumpBack = () => {
   console.log('订单详情')
   uni.navigateBack()
@@ -367,6 +314,27 @@ const currentPeriodClick = (num) => {
 const OptionClick = (index) =>{
   productPresOptionList.value[index]['check'] = !productPresOptionList.value[index]['check']
 }
+const GetCheck = () =>{
+  let data = {
+    data:{
+      "productIdList": [
+        '1754769182686679041',
+        '1754769182686679042',
+        '1754769182686679043',
+        '1754769182686679044',
+        '1754769182686679045',
+        '1754769182686679046',
+        '1754769182686679047',
+        '1754769182686679048',
+        '1754769182686679049',
+        '1754769182686679050',
+      ]
+    }
+  }
+  PrescriptionCheck().then(res=>{
+    console.log(res)
+  })
+}
 // 提交信息并开方
 async function Add(){
   // 校验基本信息
@@ -386,14 +354,6 @@ async function Add(){
     const resp = await PrescriptionAdd({
       data:form.value
     })
-    const {token} = resp
-    console.log(token)
-    if(token){
-      userStore.setToken(token)
-      await uni.navigateTo({
-        url: '/pages/Prescription/prescription'
-      })
-    }
   }
   catch(e){
     console.log(e);
@@ -403,6 +363,15 @@ const customStyle = computed(() => {
   return {
     top: `${rectInfo.value.mTSize + 248 + rectInfo.value.mBSize}rpx`,
   }
+})
+onShow(()=>{
+  wx.showLoading({
+    title: '加载中',
+  })
+  GetCheck()
+  setTimeout(function () {
+    wx.hideLoading()
+  }, 2000)
 })
 onLoad(async () => {
   //获取头部信息
@@ -484,7 +453,7 @@ $top:90rpx;
   background: #FFFFFF;
   border-radius: 32rpx 32rpx 0 0;
   width: 100vw;
-  height: calc(100% - 208rpx - 120rpx);
+  height: calc(100% - 208rpx - 241rpx);
   padding: 24rpx 0 121rpx 0;
   overflow: auto;
   z-index: 200;
