@@ -55,18 +55,23 @@ export async function cartUpdate(params = {}){
 }
 
 interface UpdateNumberParams {
-	cartItemId:string;
-	number:number
+	productId:string;
+	number:number;
+	specId:string;
 }
 export async function cartUpdateNumber(params:UpdateNumberParams){
 	return JRequest.put({
-		url:`${CartApiEnum.updateNumber}?cartItemId=${params.cartItemId}&&number=${params.number}`,
+		url:`${CartApiEnum.updateNumber}?productId=${params.productId}&&number=${params.number}&&specId=${params.specId}`,
 	})
 }
 
-export async function cartDel(id:string){
+interface DelParams {
+    productId:string;
+	specId:string;
+}
+export async function cartDel(info:DelParams){
 	return JRequest.delete({
-		url:`${CartApiEnum.delete}?cartItemId=${id}`,
+		url:`${CartApiEnum.delete}?productId=${info.productId}&&specId=${info.specId}`,
 	})
 }
 

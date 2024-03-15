@@ -143,7 +143,7 @@
 		const urlMap = {
 			cart:"/pages/Cart/index"
 		}
-		uni.switchTab({
+		uni.reLaunch({
 			url:urlMap[type]
 		})
 	}

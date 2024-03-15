@@ -13,22 +13,26 @@
 		value : number;
 		maxSize : number;
 		minSize : number;
+		step:number;
 	}
 	type StepType = 'add' | 'decrease'
 	const props = withDefaults(defineProps<Props>(), {
 		value: 1,
 		maxSize: 99,
 		minSize: 1,
+		step: 1,
 	})
 	const emits = defineEmits<{
 		(e : 'update:value', value : number) : void;
+		(e : 'onStep', value : number) : void;
 	}>()
 	const handleChange = (type : StepType) => {
 		let tempVal = props.value
 		switch (type) {
 			case 'add':
 				if (tempVal < props.maxSize) {
-					tempVal++
+					tempVal+=props.step
+		           emits('onStep',props.step)
 				} else {
 					tempVal = props.maxSize
 					uni.showToast({
@@ -49,7 +53,8 @@
 					tempVal = props.minSize
 					return
 				}
-				tempVal--
+				tempVal-=props.step
+				emits('onStep',-props.step)
 				break;
 			default:
 				break;

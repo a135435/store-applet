@@ -1,10 +1,12 @@
-import { ref, reactive } from "vue"
+import { ref, reactive, computed } from "vue"
 import type { Ref } from "vue"
 import { cartPage, cartUpdateNumber, cartDel, cartCountPrice, cartUpdate } from "@/services/api/product"
 import { createErrorNotify } from "@/utils/notify"
+type BtnStatus = 'drug' | 'save'
+type BtnText = '去开处方' | '结算'
 interface DataSku {
-	count:number;
-	specId:string;
+	count: number;
+	specId: string;
 }
 export default function () {
 	const pageVo = reactive({
@@ -16,6 +18,26 @@ export default function () {
 	const cartList = ref<any[]>([])
 	const loading = ref<boolean>(false)
 	const loadStatus = ref<'loading' | 'noData'>('loading')
+	const checkList = computed(() => cartList.value.filter((item) => item.isCheck))
+	const btnMap: Record<BtnStatus, BtnText> = {
+		'drug': '去开处方',
+		'save': '结算'
+	}
+	//记录当前是否是处方药
+	const btnStatus = ref<BtnStatus>('save')
+
+	//修改当前按钮状态
+	const handleChangeStatus = () => {
+		let isPres = checkList.value.every(item => item.isPres === 1)
+		if (!checkList.value.length) {
+			isPres = false
+		}
+		if (isPres) {
+			btnStatus.value = 'drug'
+		} else {
+			btnStatus.value = 'save'
+		}
+	}
 	//获取列表
 	const getList = async () => {
 		try {
@@ -26,7 +48,7 @@ export default function () {
 				return {
 					...item,
 					isCheck: false,
-					disabled:item.isPublish!==1
+					disabled: item.isPublish !== 1
 				}
 			})
 			pageVo.total = Number(total)
@@ -49,26 +71,24 @@ export default function () {
 		}
 	}
 	//购物车删除
-	const handleDel = async (id : string) => {
+	const handleDel = async (info: { productId: string, specId: string },callback?:()=>void) => {
 		try {
 			uni.showLoading({
 				title: "删除中...",
 				mask: true,
 			})
-			await cartDel(id)
+			await cartDel(info)
+			cartList.value = cartList.value.filter(item => item.specId !== info.specId)
 			uni.showToast({
 				title: "删除成功！",
-				mask: true,
-				icon: 'none'
+				icon: 'none',
+				mask: true
 			})
-			cartList.value = cartList.value.filter(item => item.id !== id)
-			uni.showToast({
-				title:"删除成功！",
-				icon:'none',
-				mask:true
-			})
+			callback&&callback()
+			handleChangeStatus()
 			computedSumPrice()
 		} catch (e) {
+			console.log(11111,e)
 			uni.showToast({
 				title: "删除失败！",
 				mask: true,
@@ -79,22 +99,23 @@ export default function () {
 		}
 	}
 	//修改购物车数量
-	const handleUpdateNum = async (info:{id:string,count:number}) => {
+	const handleUpdateNum = async (info: { id: string, count: number, specId: string }) => {
 		try {
 			uni.showLoading({
 				mask: true,
 			})
 			const params = {
-				cartItemId: info.id,
-				number: info.count
+				productId: info.id,
+				number: info.count,
+				specId: info.specId
 			}
-			const res = await cartUpdateNumber(params)
-			sumPrice.value = res
-			cartList.value.forEach(item=>{
-				if(item.id == info.id){
-					item.count = info.count
+			const { count } = await cartUpdateNumber(params)
+			cartList.value.forEach(item => {
+				if (item.specId == info.specId) {
+					item.count = count
 				}
 			})
+			computedSumPrice()
 		} catch (e) {
 			uni.showToast({
 				title: `修改失败：${e}`,
@@ -106,11 +127,11 @@ export default function () {
 		}
 	}
 	//统计勾选价格
-	const changeCartData = async (list:Array<DataSku>) => {
+	const changeCartData = async (list: Array<DataSku>) => {
 		try {
 			uni.showLoading({
-				title:"计算中...",
-				mask:true
+				title: "计算中...",
+				mask: true
 			})
 			const params = {
 				data: list
@@ -128,7 +149,7 @@ export default function () {
 		}
 	}
 	//修改购物车信息
-	const changeCartGoods = async (info:any) => {
+	const changeCartGoods = async (info: any) => {
 		const { productId, specId, isPres, count, id } = info
 		try {
 			uni.showLoading({
@@ -163,17 +184,19 @@ export default function () {
 		pageVo.current = 1
 		pageVo.total = 0
 		sumPrice.value = 0
+		btnStatus.value = 'save'
 		getList()
 	}
-	const computedSumPrice = ()=>{
+	const computedSumPrice = () => {
 		//获取所有
-		const list = cartList.value.filter(item=>item.isCheck).map(item=>{
+		const list = checkList.value.map(item => {
 			return {
-				count:item.count,
-				specId:item.specId
+				count: item.count,
+				specId: item.specId
 			}
 		})
-		if(!list.length){
+		console.log(list,'======')
+		if (!list.length) {
 			sumPrice.value = 0
 			return
 		}
@@ -192,5 +215,9 @@ export default function () {
 		handleUpdateNum,
 		changeCartGoods,
 		computedSumPrice,
+		checkList,
+		btnMap,
+		btnStatus,
+		handleChangeStatus,
 	}
 }
