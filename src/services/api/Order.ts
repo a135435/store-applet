@@ -6,7 +6,8 @@ const enum OrderApiEnum{
     GetOrder="/applet/order/getOrderDetail",
     CancelOrder="/applet/order/cancelOrder",
     PayOrder="/applet/order/pay",
-    ConfirmSign="/applet/order/confirmSign"
+    ConfirmSign="/applet/order/confirmSign",
+    CreateOrder="/applet/order/createOrder"
 }
 
 
@@ -44,12 +45,62 @@ export interface GetOrderParams {
     orderCode:string
 }
 
-
-
-
-
-
-
+export interface CreateOrderParams {
+    // 订单编号
+    data: {
+        // 客户默认地址
+        customerAddressVO:{
+            // 主键
+            id:string,
+            // 收件人姓名
+            name:string,
+            // 联系电话
+            mobile:string,
+            // 国家Id
+            companyId:number,
+            // 国家名字
+            company:string,
+            // 省份id
+            provinceId:number,
+            // 省份名
+            province:string,
+            // 城市id
+            cityId:number,
+            // 城市名
+            cityName:string,
+            // 区县id
+            areaId:number,
+            // 区县名字
+            area:string,
+            // 街道id
+            townId:number,
+            // 街道名
+            town:string,
+            // 详细地址
+            address:string
+        },
+        cartItemVOList:[
+            {
+                // 商品ID
+                productId:number,
+                // 规格ID
+                specId:number,
+                // 是否处方药
+                isPres:number,
+                // 数量
+                count:number,
+                // 处方ID
+                presId:number,
+            }
+        ],
+        // 支付方式1=全款;2=支付定金
+        payType:number,
+        // 订单总金额
+        money:number,
+        // 处方ID
+        presId:number,
+    }
+}
 
 // 获取订单列表
 export async function OrderList(params:OrderListParams){
@@ -100,7 +151,16 @@ export async function ConfirmSign(params:ConfirmSignParams){
         }
     })
 }
-
+// 确认订单
+export async function CreateOrder(params:CreateOrderParams){
+    return JRequest.post({
+        url:OrderApiEnum.CreateOrder,
+        params,
+        requestConfig:{
+            withToken:false
+        }
+    })
+}
 
 
 
