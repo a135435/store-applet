@@ -79,6 +79,7 @@ async function myPrescriptList(){
 		catch(e){
 			console.log(e);
       isNotnet.value = true
+      loading.value = false
 		}
 		
 	}
