@@ -128,7 +128,7 @@ export default function (modal:Ref<any>) {
 		}
 	}
 	//修改购物车信息
-	const changeCartGoods = async (info = {}) => {
+	const changeCartGoods = async (info:any) => {
 		const { productId, specId, isPres, count, id } = info
 		try {
 			uni.showLoading({

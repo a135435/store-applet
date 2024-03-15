@@ -8,7 +8,7 @@
 				indicator-active-color='#FF4D00' :autoplay="false" :interval="3000">
 				<swiper-item v-for="(item,index) in (tempGoodsInfo.appletProductImgDTOList || [])" :key="item.id">
 					<view class="swiper-item">
-						<image :src="item.path" mode="aspectFill"></image>
+						<image :src="item.img" mode="aspectFill"></image>
 					</view>
 				</swiper-item>
 			</swiper>
@@ -69,7 +69,6 @@
 						<image v-for="item in tempGoodsInfo.appletProductDescMediaDTO" :src="item.path"
 							mode="aspectFill"></image>
 					</view>
-					<van-empty v-else description="暂无商品描述" />
 				</view>
 			</view>
 		</view>
@@ -138,6 +137,7 @@
 			imageUrl: imageUrl !== '-' ? imageUrl : ''
 		}
 	})
+
 	const jumpToUrl = (type:'cart')=>{
 		const urlMap = {
 			cart:"/pages/Cart/index"
@@ -202,6 +202,36 @@
 					justify-content: space-between;
 					font-size: 24rpx;
 
+					.shop-price {
+						display: flex;
+						align-items: center;
+						color: #FF4D00;
+						margin-right: 20rpx;
+
+						.price-icon,
+						.price-stock,
+						.price-warp {
+							display: inline-block;
+						}
+
+						.price-icon {
+							padding-top: 8rpx;
+							margin-right: 6rpx;
+						}
+
+						.price-stock {
+							padding: 8rpx 0 0 8rpx;
+							color: #00B42A;
+							font-size: 20rpx;
+						}
+
+						.price-warp {
+							word-break: break-all;
+							font-size: 40rpx;
+							font-weight: bold;
+						}
+					}
+
 					.sold {
 						max-width: 400rpx;
 						color: #666666;
@@ -212,47 +242,38 @@
 					display: flex;
 					align-items: center;
 
-					.banner-left {
-						flex: 1;
+					.line {
+						margin-left: 20rpx;
+						width: 10rpx;
+						height: 45rpx;
+						background-color: #EEEEEE;
 					}
 
-					.banner-right {
+					.share {
 						display: flex;
+						flex-direction: column;
 						align-items: center;
+						margin-left: 20rpx;
+						position: relative;
 
-						.line {
-							margin-left: 20rpx;
-							width: 7rpx;
-							height: 45rpx;
-							background-color: #EEEEEE;
+						.share-text {
+							margin-top: 5rpx;
+							font-size: 24rpx;
 						}
 
-						.share {
-							display: flex;
-							flex-direction: column;
-							align-items: center;
-							margin-left: 20rpx;
-							position: relative;
+						image {
+							width: 60rpx;
+							height: 60rpx;
+						}
 
-							.share-text {
-								margin-top: 5rpx;
-								font-size: 24rpx;
-							}
-
-							image {
-								width: 60rpx;
-								height: 60rpx;
-							}
-
-							button {
-								width: 100%;
-								height: 100%;
-								position: absolute;
-								left: 0;
-								bottom: 0;
-								z-index: 1;
-								opacity: 0;
-							}
+						button {
+							width: 100%;
+							height: 100%;
+							position: absolute;
+							left: 0;
+							bottom: 0;
+							z-index: 1;
+							opacity: 0;
 						}
 					}
 				}

@@ -1,4 +1,4 @@
-import useRectInfo from "./useRectInfo"
+import useRectInfo from "./useRectInfo";
 export {
-	useRectInfo
+    useRectInfo
 }

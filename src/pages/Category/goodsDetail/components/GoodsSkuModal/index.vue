@@ -1,7 +1,8 @@
 <template>
-	<van-popup round :show="_show" closeable close-icon="close" position="bottom" :style="customStyle" @close="onClose"
-		:safe-area-inset-bottom='safeBottom' lock-scroll>
-		<view class="goods-sku-box">
+	<!-- 自定义图标 -->
+	<van-popup round :show="_show" closeable close-icon="close" position="bottom" :style="customStyle"
+		@close="onClose" :safe-area-inset-bottom='safeBottom' lock-scroll>
+		<view class="goods-sku-box" >
 			<view class="popup-header">选择商品规格</view>
 			<view class="goods-content">
 				<image :src="tempVal.curInfo.path" mode="aspectFill"></image>
@@ -27,8 +28,7 @@
 				</view>
 			</view>
 			<view class="footer-box">
-				<van-button type="default" custom-style='width: 100%;' round @click="handleSave"
-					:disabled="!tempVal.cartNum || !tempVal.curSku"
+				<van-button type="default" custom-style='width: 100%;' round @click="handleSave" :disabled="!tempVal.cartNum || !tempVal.curSku"
 					color='linear-gradient(to right, #FF8A00 35%, #FF4D00 100%)'>确定</van-button>
 			</view>
 		</view>
@@ -44,14 +44,14 @@
 	import { goodsDetail } from "@/services/api/product"
 	interface Props {
 		//是否默认加载详情数据可控
-		isImmediate : boolean;
-		productId : string;
+		isImmediate ?: boolean;
+		productId ?: string;
 		show : boolean;
 		sku : string;
 		cartNum : number;
 		state : any;
 		safeBottom : boolean;
-		customStyle : string | Object | null;
+		customStyle:string | Object |null;
 	}
 	const props = withDefaults(defineProps<Props>(), {
 		isImmediate: false,
@@ -85,6 +85,7 @@
 	})
 	const tempRef = ref({...props.state})
 	const onClose = () => {
+		console.log('关闭')
 		_show.value = false
 		emits('refresh')
 	}
@@ -133,6 +134,7 @@
 		}
 	}
 	const handleClick = (id : string) => {
+		console.log(id, 'id')
 		if (id === tempVal.curSku) {
 			tempVal.curSku = ''
 		} else {
@@ -143,15 +145,15 @@
 		}
 		handleSkuData()
 	}
-
 	const handleSave = () => {
+		console.log('保存=====')
 		emits('update:sku', tempVal.curSku)
 		emits('update:cartNum', tempVal.cartNum)
 		emits('getData', { sku: tempVal.curSku, cartNum: tempVal.cartNum })
 		emits('refresh')
 		_show.value = false
 	}
-	watch(() => props.sku, (val) => {
+	watch(()=>props.sku,(val)=>{
 		tempVal.curSku = val
 		handleSkuData()
 	})
@@ -214,6 +216,7 @@
 				margin-top: 20rpx;
 
 				.price-icon,
+				.price-stock,
 				.price-warp {
 					display: inline-block;
 				}
@@ -221,6 +224,12 @@
 				.price-icon {
 					padding-top: 8rpx;
 					margin-right: 6rpx;
+				}
+
+				.price-stock {
+					padding: 8rpx 0 0 8rpx;
+					color: #00B42A;
+					font-size: 20rpx;
 				}
 
 				.price-warp {

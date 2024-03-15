@@ -37,7 +37,7 @@
 	const { rectInfo } = useRectInfo()
 	const initParams = {
 		keyword: '',
-		activeKey: 0,
+		activeKey: '',
 		cateName: ''
 	}
 	const modal = ref({ ...initParams })

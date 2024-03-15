@@ -1,4 +1,4 @@
 export interface Option {
-	label : string;
-	value : string | number | null;
+	label: string;
+	value: string | number | null;
 }

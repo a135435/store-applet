@@ -36,9 +36,7 @@
 			background-color: #1677FF;
 			border-radius: 6rpx;
 			margin-right: 8rpx;
-			padding: 0 10rpx;
-            min-height: 32rpx;
-			display: inline-block;
+			padding: 8rpx 10rpx;
 		}
 	}
 </style>

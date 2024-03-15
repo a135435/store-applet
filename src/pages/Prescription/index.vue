@@ -1,41 +1,48 @@
 <template>
   <view class="prescription-box">
     <Header title="补充开发信息"></Header>
-    <Step static=2></Step>
-    <view class="prescription-subject">
+    <Step static=1></Step>
+    <view class="prescription-subject" :style="customStyle">
       <view class="title" style="font-size: 32rpx;color: #333333;line-height: 40rpx;font-weight: 550;padding: 0 24rpx">
         <text>
           用药人信息
         </text>
       </view>
       <view>
-        <van-field  :border="false" :value="form.name"
-                    placeholder="输入姓名" :error-message="errors.name">
+        <van-field :border="false" :value="form.name"
+                   @input="inputChange('name',$event)"
+                   :error-message="(form_static && !form.name) || (errors.name && form.name)?'':'请输入正确的姓名'"
+                    placeholder="输入姓名">
           <view slot="label" class="label">
-            <text class="requiredIcon">*</text> 收件人
+            <text class="requiredIcon">*</text> 真实姓名
           </view>
         </van-field>
-        <van-field  :border="false" :value="form.relation" :error-message="errors.relation">
-          <view slot="label" class="label"> <text class="requiredIcon">*</text> 与您关系</view>
+        <van-field :border="false" :value="form.relation">
+          <view slot="label" class="label">
+            <text class="requiredIcon">*</text> 与您关系
+          </view>
           <view slot="right-icon"><van-icon name="arrow" @click="onClickshow1"/></view>
           <view slot="input" class="phoneInput">
             <input type="text" disabled placeholder="本人" @click="onClickshow1">
           </view>
         </van-field>
-        <van-field  :border="false" :value="form.name"
-                    placeholder="输入身份证号码" :error-message="errors.name">
+        <van-field  :border="false"  :value="form.idNo"
+                    @input="inputChange('idNo',$event)"
+                    :error-message="(form_static && !form.idNo) || (errors.idNo && form.idNo)?'':'请输入正确的身份证号码'"
+                    placeholder="输入身份证号码">
           <view slot="label" class="label">
             <text class="requiredIcon">*</text> 身份证号码
           </view>
         </van-field>
-        <van-field  :border="false" :value="form.name"
-                    placeholder="输入姓名" :error-message="errors.name">
+        <van-field  :border="false"
+                    :error-message="(form_static && !form.mobile) || (errors.mobile && form.mobile)?'':'请输入正确的手机号码'"
+                    placeholder="输入手机号码">
           <view slot="label" class="label">
             <text class="requiredIcon">*</text> 手机号码
           </view>
           <view slot="input" class="phoneInput">
             <view>+86</view>
-            <input type="text" placeholder="输入号码">
+            <input  @input="inputChange('mobile',$event)" type="text" placeholder="输入手机号码">
           </view>
         </van-field>
       </view>
@@ -45,30 +52,25 @@
         </text>
       </view>
       <view>
-        <van-field :border="false" :value="form.relation" :error-message="errors.relation">
+        <van-field :border="false">
           <view slot="label" class="label">
             <text class="requiredIcon">*</text> 疾病史
           </view>
           <view slot="right-icon"><van-icon name="arrow" @click="onClickshow2"/></view>
           <view slot="input" class="phoneInput">
-            <input type="text" disabled @click="onClickshow2">
+            <input type="text" :value="form.MedicalHi" disabled @click="onClickshow2">
           </view>
         </van-field>
         <view class="field">
           <view class="label">
             <text class="requiredIcon">*</text> 当前阶段
             <view class="box">
-              <view class="button check">
-                无特殊情况
-              </view>
-              <view class="button">
-                备孕
-              </view>
-              <view class="button">
-                妊娠(怀孕中)
-              </view>
-              <view class="button">
-                哺乳期
+              <view v-for="(item,index) in button_list"
+                    class="button"
+                    :key="index"
+                    :class="{ 'check': item.isActive }"
+                    @click="currentPeriodClick(item.num)">
+                {{ item.name }}
               </view>
             </view>
           </view>
@@ -102,75 +104,68 @@
             </view>
           </view>
         </view>
-        <view >
-          <view class="card-desc check">高脂血症及动脉粥样硬化引起的辅助治疗</view>
-          <view class="card-desc">高脂血症及动脉粥样硬化引起的辅助治疗</view>
-          <view class="card-desc">高脂血症及动脉粥样硬化引起的辅助治疗</view>
+        <view class="card-desc"
+              :class="{'check':item.check}"
+              v-for="(item,index) in productPresOptionList"
+              :key="index"
+              @click="OptionClick(index)"
+        >
+          {{item.option}}
         </view>
       </view>
     </view>
     <view class="prescription-operation">
       <view class="prescription-button">
-        <van-button color="linear-gradient(90deg,#FF8B03 0%,#FF4E01 100%)" round type="default">提交信息并开方</van-button>
+        <van-button color="linear-gradient(90deg,#FF8B03 0%,#FF4E01 100%)" round type="default" @click="Add">提交信息并开方</van-button>
       </view>
     </view>
     <van-popup :show="show1" round position="bottom" :zIndex="999" :close="onClose1">
       <van-picker :columns="columns" @confirm="onFinish1" @cancel="onClose1" show-toolbar="true" title="请选择关系"/>
     </van-popup>
-<!--    <van-popup :show="show1" round position="bottom" :zIndex="999" :close="onClose1">-->
-<!--      <van-cascader-->
-<!--          v-if="show1"-->
-<!--          title="请选择与本人的关系"-->
-<!--          :options="options"-->
-<!--          active-color="#ee0a24"-->
-<!--          :close="onClose1"-->
-<!--          :finish="onFinish1"-->
-<!--      />-->
-<!--    </van-popup>-->
     <van-action-sheet :show="show2" title="疾病史" :zIndex="999" @close="onClose2">
       <view  class="medical_history_box">
         <view class="box">
           <view class="left">过往病史</view>
           <view class="right">
-            <van-radio-group direction="horizontal">
-              <van-radio checked-color="#FF4D00" name="true">有</van-radio>
-              <van-radio checked-color="#FF4D00" name="false">无</van-radio>
+            <van-radio-group direction="horizontal" :value="String(form.isMedicalHi)" @change="radioChange('isMedicalHi',$event)">
+              <van-radio checked-color="#FF4D00" name="1">有</van-radio>
+              <van-radio checked-color="#FF4D00" name="0">无</van-radio>
             </van-radio-group>
           </view>
         </view>
         <view class="box">
           <view class="left">过敏史</view>
           <view class="right">
-            <van-radio-group direction="horizontal">
-              <van-radio checked-color="#FF4D00" name="true">有</van-radio>
-              <van-radio checked-color="#FF4D00" name="false">无</van-radio>
+            <van-radio-group direction="horizontal" :value="String(form.allergyHi)" @change="radioChange('allergyHi',$event)">
+              <van-radio checked-color="#FF4D00" name="1">有</van-radio>
+              <van-radio checked-color="#FF4D00" name="0">无</van-radio>
             </van-radio-group>
           </view>
         </view>
         <view class="box">
           <view class="left">家族病史</view>
           <view class="right">
-            <van-radio-group direction="horizontal">
-              <van-radio checked-color="#FF4D00" name="true">有</van-radio>
-              <van-radio checked-color="#FF4D00" name="false">无</van-radio>
+            <van-radio-group direction="horizontal" :value="String(form.isHomeMedicalHi)" @change="radioChange('isHomeMedicalHi',$event)">
+              <van-radio checked-color="#FF4D00" name="1">有</van-radio>
+              <van-radio checked-color="#FF4D00" name="0">无</van-radio>
             </van-radio-group>
           </view>
         </view>
         <view class="box">
           <view class="left">肝功能</view>
           <view class="right">
-            <van-radio-group direction="horizontal">
+            <van-radio-group direction="horizontal" :value="String(form.isLiver)" @change="radioChange('isLiver',$event)">
               <van-radio checked-color="#FF4D00" name="1">有</van-radio>
-              <van-radio checked-color="#FF4D00" name="2">无</van-radio>
+              <van-radio checked-color="#FF4D00" name="0">无</van-radio>
             </van-radio-group>
           </view>
         </view>
         <view class="box">
           <view class="left">肾功能</view>
           <view class="right">
-            <van-radio-group direction="horizontal">
-              <van-radio checked-color="#FF4D00" name="true">有</van-radio>
-              <van-radio checked-color="#FF4D00" name="false">无</van-radio>
+            <van-radio-group direction="horizontal" :value="String(form.isKidney)" @change="radioChange('isKidney',$event)">
+              <van-radio checked-color="#FF4D00" name="1">有</van-radio>
+              <van-radio checked-color="#FF4D00" name="0">无</van-radio>
             </van-radio-group>
           </view>
         </view>
@@ -179,28 +174,89 @@
   </view>
 </template>
 <script setup lang="ts">
-import { ref } from "vue"
+import {computed, reactive, ref} from "vue"
+import {userRectInfo} from '../User/hooks/index'
+import { PrescriptionAdd } from '@/services/api/prescription';
 import Header from "@/pages/Prescription/components/Header.vue";
 import Step from "@/pages/Prescription/components/Step.vue";
+import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
+import {onLoad, onShow} from "@dcloudio/uni-app";
+const userStore = useUserInfoStoreWithoutSetup();
+const { getRectSizeInfo, rectInfo } = userRectInfo()
+// 表单校验状态
+const form_static = ref(true)
 // 表单信息
 const form = ref({
-  name:'',
-  relation:'',
+  // 是否过敏史：0=无，1=有
+  allergyHi:0,
+  // 购物项ID(数组格式)
+  cartItemIdList: [],
+  // 当前阶段：1=无、2=备孕、3=妊娠、4=哺乳
+  currentPeriod: 0,
+  // 用药人身份证
+  idNo: '',
+  // 是否家族病史：0=无，1=有
+  isHomeMedicalHi: 0,
+  // 肾功能：0=无，1=有
+  isKidney: 0,
+  // 肝功能：0=无，1=有
+  isLiver: 0,
+  // 是否有病史：0=无，1=有
+  isMedicalHi: 0,
+  // 用药人手机号
+  mobile: '',
+  // 用药人真实姓名
+  name: '',
+  // 客户病症(数组格式)
+  presProductList: [],
+  // 与您关系：1=本人、2=子女、3=父母、4=配偶、5=其他
+  relation:0,
+  // 疾病史
+  MedicalHi:'过往病史:无、过敏史:无、家族病史:无、肝功能:无、肾功能:无、',
   active:1,
-  showModal:false
 })
-const options = ref([
+// 客户病症
+const presProductList = {
+  // 数量
+  count: 0,
+  // 病症描述集合(数组格式，每个商品、每种病症为一条记录)
+  options: [],
+  // 商品ID
+  productId: 0,
+  // 规格ID
+  specId: 0,
+}
+// 病症描述集合
+const Option =  {
+  // 病症描述
+  option: '',
+  // 病症选项ID
+  optionId: 0,
+}
+// 当前阶段按钮
+const button_list=ref([
   {
-    text: '浙江省',
-    value: '330000',
-    children: [{ text: '杭州市', value: '330100' }],
+    name:'无特殊情况',
+    isActive:true,
+    num:0
   },
   {
-    text: '江苏省',
-    value: '320000',
-    children: [{ text: '南京市', value: '320100' }],
+    name:'备孕',
+    isActive:false,
+    num:1
   },
+  {
+    name:'妊娠(怀孕中)',
+    isActive:false,
+    num:2
+  },
+  {
+    name:'哺乳期',
+    isActive:false,
+    num:3
+  }
 ])
+
 const data = ref(
     [
       {
@@ -228,29 +284,42 @@ const data = ref(
 )
 const columns = ref([
     '本人',
-    '他人',
-    '亲属'
+    '子女',
+    '父母',
+    '配偶',
+    '其他'
+])
+const productPresOptionList = ref([
+  {
+    id:"1752615492150693891",
+    option: "123"
+  },{
+    id:"1751916320065929217",
+    option: "123"
+  },{
+    id:"1752615492150693869",
+    option: "默认处方病症"
+  }
 ])
 const show1 = ref(false)
 const show2 = ref(false)
 // 错误信息
 const errors = {
-  name:'',
-  relation:'',
+  name:true,
+  idNo:true,
+  mobile:true,
 }
-const showModal = ref<boolean>(false)
-const showModelClick = () =>{
-  console.log(showModal.value)
-  showModal.value = true
-}
+console.log(uni.getSystemInfoSync())
 const jumpBack = () => {
   console.log('订单详情')
   uni.navigateBack()
 }
 const onClickshow1 = () => {
+  console.log(111)
   show1.value = true
 }
 const onClickshow2 = () => {
+  console.log(111)
   show2.value = true
 }
 const onFinish1 = (event) => {
@@ -268,29 +337,93 @@ const onClose1 = () => {
 }
 const onClose2 = () => {
   show2.value = false
+  form.value.MedicalHi = `过往病史:${form.value.isMedicalHi?'有':'无'}、过敏史:${form.value.allergyHi?'有':'无'}、家族病史:${form.value.isHomeMedicalHi?'有':'无'}、肝功能:${form.value.isLiver?'有':'无'}、肾功能:${form.value.isKidney?'有':'无'}、`
 }
+const radioChange = (key: string | number, e: { detail: any; }) => {
+  form.value[key] = Number(e.detail)
+}
+const inputChange = (key: string | number, e: { detail: any; })=>{
+  form.value[key] = e.detail?.value??e.detail
+  // 校验各信息是否有无
+  if (key == 'idNo'){
+    // 验证身份证号码
+    const reg = /(^\d{15}$)|(^\d{18}$)|(^\d{17}(\d|X|x)$)/
+    errors.idNo = reg.test(form.value[key]);
+  }else if (key == 'mobile'){
+    const phoneReg = /^1[3456789]\d{9}$/
+    errors.mobile = phoneReg.test(form.value[key]);
+  }else if (key == 'name'){
+    const name = /^[\u4E00-\u9FA5]{2,5}$/
+    errors.name = name.test(form.value[key]);
+  }
+}
+const currentPeriodClick = (num) => {
+    button_list.value.forEach(e=>{
+      e.isActive = false
+    })
+    console.log(button_list)
+    button_list.value[num].isActive = true
+}
+const OptionClick = (index) =>{
+  productPresOptionList.value[index]['check'] = !productPresOptionList.value[index]['check']
+}
+// 提交信息并开方
+async function Add(){
+  // 校验基本信息
+  if (!form.value.name || !form.value.idNo || !form.value.mobile) {
+    form_static.value = false
+    console.log(form_static.value)
+    return
+  }
+  await uni.navigateTo({
+    url: '/pages/Prescription/prescription'
+  })
+  // Object.keys(form.value).forEach(e=>{
+  //   console.log(e,form.value[e])
+  // })
+  try{
+    // form.value.cartItemIdList = form.value.
+    const resp = await PrescriptionAdd({
+      data:form.value
+    })
+    const {token} = resp
+    console.log(token)
+    if(token){
+      userStore.setToken(token)
+      await uni.navigateTo({
+        url: '/pages/Prescription/prescription'
+      })
+    }
+  }
+  catch(e){
+    console.log(e);
+  }
+}
+const customStyle = computed(() => {
+  return {
+    top: `${rectInfo.value.mTSize + 248 + rectInfo.value.mBSize}rpx`,
+  }
+})
+onLoad(async () => {
+  //获取头部信息
+  getRectSizeInfo()
+})
+
 </script>
 
 <style lang="scss" scoped>
 $bot:108rpx;
 $top:90rpx;
+::v-deep .bar-index--van-nav-bar{
+  background-color: transparent;
+}
 .prescription-box{
   width: 100vw;
   height: 100vh;
   z-index: -999;
   background-image: linear-gradient(to bottom, #FFECD7, #ffffff);;
 }
-.prescription-subject{
-  position: fixed;
-  background: #FFFFFF;
-  border-radius: 32rpx 32rpx 0 0;
-  width: 100vw;
-  height: calc(100% - 208rpx - 120rpx);
-  padding: 24rpx 0 121rpx 0;
-  top: 248rpx;
-  overflow: auto;
-  z-index: 200;
-}
+
 .prescription-operation{
   z-index: 200;
   position: fixed;
@@ -347,6 +480,14 @@ $top:90rpx;
   }
 }
 .prescription-subject{
+  position: fixed;
+  background: #FFFFFF;
+  border-radius: 32rpx 32rpx 0 0;
+  width: 100vw;
+  height: calc(100% - 208rpx - 120rpx);
+  padding: 24rpx 0 121rpx 0;
+  overflow: auto;
+  z-index: 200;
   .field{
     padding: 20rpx 32rpx;
     line-height: 40px;

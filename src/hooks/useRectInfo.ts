@@ -23,7 +23,7 @@ export default function () {
 		rectbtnHeight:0,
 		winWidth: 0
 	})
-	const getRectSizeInfo = () : Rect => {
+	const getRectSizeInfo = () => {
 		uni.getSystemInfo({
 			success: (res) => {
 				const { top: btnTop, right: btnRight, width: btnWidth,height:btnHeight } = uni.getMenuButtonBoundingClientRect()
