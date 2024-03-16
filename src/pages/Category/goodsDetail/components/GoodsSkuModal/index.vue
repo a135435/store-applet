@@ -5,7 +5,7 @@
 		<view class="goods-sku-box" >
 			<view class="popup-header">选择商品规格</view>
 			<view class="goods-content">
-				<image :src="tempVal.curInfo.path" mode="aspectFill"></image>
+				<image :src="tempVal.curInfo.path" @click="handlePreViewImage" mode="aspectFill"></image>
 				<view class="content-detail">
 					<GoodsTitle tagName='处方药' :showTag='tempRef.isPres == 1' :title='tempRef.frontName' />
 					<PriceContent :price='tempVal.curInfo.price || 0' :isAutoComputed='!tempVal.curSku' :state='tempRef' />
@@ -14,7 +14,7 @@
 			<view class="sku-box">
 				<view class="sku-title">规格</view>
 				<view class="sku-list">
-					<view class="tag-item" @click='handleClick(item.id)'
+					<view class="tag-item" @click='handleClick(item)'
 						v-for="item in (tempRef.appletProductSpecDTOList||[])" :key="item.id">
 						<SkuTag :title='item.name' :active='item.id === tempVal.curSku'>
 						</SkuTag>
@@ -77,6 +77,8 @@
 		skuList: [],
 		cartNum: 1,
 		curSku: '',
+		curSkuIndex:0,
+		data:{},
 		curInfo: {
 			path: '',
 			price: 0,
@@ -85,11 +87,19 @@
 	})
 	const tempRef = ref({...props.state})
 	const onClose = () => {
-		console.log('关闭')
 		_show.value = false
 		emits('refresh')
 	}
+	const handlePreViewImage = () => {
+		const urls = tempRef.value.appletProductImgDTOList?tempRef.value.appletProductImgDTOList.map(item=>item.path):[]
+	    uni.previewImage({
+	      urls,
+		  indicator:'number',
+		  current:tempVal.curSkuIndex
+	    })
+	}
 	const handleSkuData = () => {
+		tempVal.cartNum = 1
 		//获取当前数据
 		if (tempVal.curSku) {
 			const info = tempVal.skuList.find(item => item.id == tempVal.curSku) || {}
@@ -133,28 +143,34 @@
 			uni.hideLoading()
 		}
 	}
-	const handleClick = (id : string) => {
-		console.log(id, 'id')
-		if (id === tempVal.curSku) {
+	const handleClick = (info:any) => {
+		if (info.id === tempVal.curSku) {
 			tempVal.curSku = ''
 		} else {
-			tempVal.curSku = id
+			tempVal.curSku = info.id
 		}
 		if(!tempVal.curSku){
 			tempVal.cartNum = 1
 		}
+		tempVal.data = info
 		handleSkuData()
 	}
 	const handleSave = () => {
-		console.log('保存=====')
+		const info = {
+			...tempVal.data,
+			specId: tempVal.curSku, count: tempVal.cartNum
+		}
 		emits('update:sku', tempVal.curSku)
 		emits('update:cartNum', tempVal.cartNum)
-		emits('getData', { sku: tempVal.curSku, cartNum: tempVal.cartNum })
+		emits('getData', info)
 		emits('refresh')
 		_show.value = false
 	}
 	watch(()=>props.sku,(val)=>{
 		tempVal.curSku = val
+		//获取当前规格的索引
+	    tempVal.curSkuIndex = tempVal.skuList.findIndex((item) => item.id === val) || 0
+		console.log(tempVal.curSkuIndex,'======index')
 		handleSkuData()
 	})
 	watch(() => props.state, (newVal) => {
@@ -206,6 +222,7 @@
 				height: 150rpx;
 				min-width: 150rpx;
 				margin-right: 20rpx;
+				border-radius: 8rpx;
 			}
 
 			.shop-price {

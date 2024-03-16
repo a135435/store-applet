@@ -45,7 +45,7 @@
 <script lang="ts" setup >
 import { ref, reactive, computed } from 'vue'
 import { getAddressList , deleteAddress , defaultAddress } from '@/services/api/user'
-import { onShow , onReachBottom } from "@dcloudio/uni-app";
+import { onShow , onReachBottom , onLoad } from "@dcloudio/uni-app";
 import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
 import { AddressTypeEnum } from '@/enum/userTypeEnum'
 import emptyAddress from "@/static/images/user/emptyAddress.png"
@@ -57,6 +57,12 @@ onShow(() => {
 	page.total = 0
 	// 获取地址列表
 	getAddressListFn( page.current , page.size)
+})
+const typePath = ref(null)
+
+onLoad((e) => {
+	// 获取地址列表
+	typePath.value = e.type
 })
 
 // 触底加载
@@ -126,6 +132,11 @@ const deleteAddressFn = (id:string) => {
 }
 
 const addAddress = (type:string,info={}) => {
+	if (typePath.value == AddressTypeEnum.orderAdd) {
+		uni.$emit('getAddress', info)
+		uni.navigateBack()
+		return
+	}
 	uni.navigateTo({
 		url: '/pages/User/address/addAddress?type='+type+'&data='+JSON.stringify(info)
 	})

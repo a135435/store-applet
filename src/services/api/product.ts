@@ -36,16 +36,34 @@ const enum CartApiEnum{
 	delete = '/applet/cartItem/delete',
 	page = '/applet/cartItem/page',
 	countPrice = '/applet/cartItem/countPrice',
-	countCartNumber = '/applet/cartItem/countCartNumber'
+	countCartNumber = '/applet/cartItem/countCartNumber',
+	preOrderAdd = '/applet/cartItem/add/preOrderItem',
+}
+ 
+export interface CartAddParams{
+    productId:string;
+    specId:string;
+	isPres:0|1;
+	count:number;
 }
 
-export async function cartAdd(params = {}){
+export async function cartAdd(params:CartAddParams){
 	return JRequest.post({
 		url:CartApiEnum.add,
-		params
+		params:{
+			data:params
+		}
 	})
 }
 
+export async function cartPreOrderAdd(params:CartAddParams){
+	return JRequest.post({
+		url:CartApiEnum.preOrderAdd,
+		params:{
+			data:params
+		}
+	})
+}
 
 export async function cartUpdate(params = {}){
 	return JRequest.put({
@@ -94,6 +112,5 @@ export async function cartCountCartNumber(){
 		url:CartApiEnum.countCartNumber,
 	})
 }
-
 
 

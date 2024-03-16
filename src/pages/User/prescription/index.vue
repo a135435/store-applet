@@ -14,7 +14,7 @@
       <view  v-if="loading" >
         <van-loading size="18px">加载中...</van-loading>
       </view>
-      <van-empty v-if="infoData.length===0 && !loading" :image="EmptyPres" image-size="100" description="暂无处方，按需开方哦"/>
+      <van-empty v-if="emptyRef && !loading" :image="EmptyPres" image-size="100" description="暂无处方，按需开方哦"/>
       <van-empty v-if="isNotnet" :image="NoInter" image-size="100" description="断网了，检查后刷新"/>
     </view>
   </view>
@@ -29,6 +29,7 @@ import NoInter from "@/static/images/prescription/noInter.png";
 const isNextPageFinishedRef = ref(false)
 const isNotnet = ref(false)
 const infoData = ref([])
+const emptyRef = ref(false)
 const triggered = ref(false)
 const coursePageVO = {
     current:1,
@@ -56,6 +57,7 @@ async function onRefresh(){
 //    onRefresh()
 // })
 async function myPrescriptList(){
+    emptyRef.value = false
     loading.value = true
     isNotnet.value = false
 		try{
@@ -73,6 +75,9 @@ async function myPrescriptList(){
         coursePageVO.current = Number(resp.current)
         coursePageVO.size = Number(resp.size)
         coursePageVO.total = Number(resp.total)
+      }
+      if(resp.records.length == 0){
+        emptyRef.value = true
       }
       loading.value = false
 		}

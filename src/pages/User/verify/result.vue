@@ -2,15 +2,15 @@
 	<view class="result" >
 		<view class="content" >
 			<image
-				:src="type==='success' ? verifySuccess : verifyError"
+				:src="type===VerifyTypeEnum.success ? verifySuccess : verifyError"
 				mode="scaleToFill"
 			/>
-			<view class="verifyType" >{{ type=='success'?'认证成功':'认证失败' }}</view>
-			<view class="verifyInfo" >{{ type=='succsee'?'恭喜您，可下单购买啦':'真实姓名与身份证不统一' }}</view>
+			<view class="verifyType" >{{ type== VerifyTypeEnum.success ?'认证成功':'认证失败' }}</view>
+			<view class="verifyInfo" >{{ type== VerifyTypeEnum.success ?'恭喜您，可下单购买啦':'真实姓名与身份证不统一' }}</view>
 		</view>
 
 		<view class="footerBtn" >
-			<van-button @click="confirm" type="primary" round block >{{ type=='success'?'申请开方':'重新认证' }}</van-button>
+			<van-button @click="confirm" type="primary" round block >{{ type== VerifyTypeEnum.success ?'申请开方':'重新认证' }}</van-button>
 		</view>	
 	</view>
 </template>
@@ -20,14 +20,22 @@ import { ref, reactive ,computed } from 'vue'
 import { onLoad } from '@dcloudio/uni-app';
 import verifySuccess from '@/static/images/user/verifySuccess.png'
 import verifyError from '@/static/images/user/verifyError.png'
+import { VerifyTypeEnum } from '@/enum/userTypeEnum'
 
 onLoad((e) => {
 	type.value = e.type
-	console.log(type.value);
 })
-const type = ref('success')
+const type = ref('')
 const confirm = () => {
-	console.log('回调');
+	if (type.value == VerifyTypeEnum.success) {
+		// 去开方TODO
+		uni.navigateTo({
+			url: '/pages/Prescription/index'
+		})
+	} else {
+		// 重新认证
+		uni.navigateBack()
+	}
 }
 
 </script>

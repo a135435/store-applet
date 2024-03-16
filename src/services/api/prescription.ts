@@ -7,7 +7,8 @@ const enum PrescriptionApi{
     deletePre = "/applet/pres/delete",
     add="/applet/pres/add",
     check="/applet/pres/checkAndFindProductPresOptions",
-    viewCecord='/applet/pres/getRecord'
+    viewCecord='/applet/pres/getRecord',
+    toEdit = '/applet/pres/toEdit',
 }
 
 interface PrescriptParams{
@@ -206,5 +207,13 @@ export async function PrescriptionGetRecord(params:PrescriptionGetRecordParams){
         requestConfig:{
             withToken:false
         },
+    })
+}
+
+// 查看开方记录
+export async function PrescriptionToEdit(params){
+    return JRequest.post({
+        url:PrescriptionApi.toEdit,
+        params,
     })
 }

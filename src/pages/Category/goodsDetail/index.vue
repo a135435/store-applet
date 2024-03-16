@@ -1,14 +1,14 @@
 <template>
 	<view class="goods-box">
 		<view class="header-bar" :style="customStyle">
-			<NavBar title='商品详情' @backEv='handleBack' leftIconColor='#fff'></NavBar>
+			<NavBar title='商品详情' @backEv='handleBack'></NavBar>
 		</view>
 		<view class="goods-content">
 			<swiper class="content-swiper" circular indicator-color='#fff' :indicator-dots="true"
 				indicator-active-color='#FF4D00' :autoplay="false" :interval="3000">
 				<swiper-item v-for="(item,index) in (tempGoodsInfo.appletProductImgDTOList || [])" :key="item.id">
-					<view class="swiper-item">
-						<image :src="item.img" mode="aspectFill"></image>
+					<view class="swiper-item" @click="handlePreViewImage(index)">
+						<image :src="item.path" mode="aspectFill" ></image>
 					</view>
 				</swiper-item>
 			</swiper>
@@ -74,7 +74,7 @@
 			</view>
 		</view>
 		<view class="footer-box isIPhoneXRegexBottom">
-			<view class="footer-left" @click="jumpToUrl('cart')">
+			<view class="footer-left" @click="jumpToUrl('cart')" v-if="_token">
 				<view class="cart-tag">{{tempCartNum}}</view>
 				<image class="cart-image" src="../../../static/images/common/cart.png" mode="aspectFill"></image>
 				<view class="cart-text">购物车</view>
@@ -87,7 +87,7 @@
 			</view>
 		</view>
 	</view>
-	<GoodsSkuModal v-model:show="showSku" :state='tempGoodsInfo' v-model:sku="curSku" @getData='handleSave("cart")' v-model:cartNum='cartNum' />
+	<GoodsSkuModal v-model:show="showSku" :state='tempGoodsInfo' v-model:sku="curSku" @getData='handleSave' v-model:cartNum='cartNum' />
 </template>
 
 <script setup lang="ts">
@@ -100,9 +100,14 @@
 	import GoodsSkuModal from "./components/GoodsSkuModal/index.vue"
 	import GoodsTitle from "./components/GoodsTitle.vue"
 	import PriceContent from "@/pages/Category/components/PriceContent.vue"
+	import { userInfoStore } from "@/stores/modules/user";
+	type BtnType = 'cart' | 'shop'
+	const { _token } = userInfoStore()
 	const { rectInfo } = useRectInfo()
 	const { tempGoodsInfo, goodsPrice, initSaled, changeSku, curSku, showSku, detailId, getDetail } = useGoodsInfo()
-	const { cartNum, addCart, getCartCount,tempCartNum} = useCartInfo(tempGoodsInfo, curSku)
+	const { cartNum, addCart, getCartCount,tempCartNum,handleCartPreOrderAdd} = useCartInfo(tempGoodsInfo, curSku)
+
+	const curStatus = ref<BtnType>('cart')
 
 	const customStyle = computed(() => {
 		return {
@@ -113,16 +118,17 @@
 	const handleBack = () => {
 		uni.navigateBack()
 	}
-	const handleModal = (type : 'cart' | 'shop') => {
+	const handleModal = (type : BtnType) => {
+		curStatus.value = type
 		showSku.value = true
 	}
-	const handleSave = (type : 'cart' | 'shop')=>{
-		switch (type) {
+	const handleSave = ()=>{
+		switch (curStatus.value) {
 			case 'cart':
 			   addCart()
 				break;
 			case 'shop':
-				console.log('确认订单')
+				handleCartPreOrderAdd()
 				break;
 			default:
 				break;
@@ -146,6 +152,14 @@
 		uni.reLaunch({
 			url:urlMap[type]
 		})
+	}
+	const handlePreViewImage = (current:number) => {
+		const urls = tempGoodsInfo.value.appletProductImgDTOList?tempGoodsInfo.value.appletProductImgDTOList.map(item=>item.path):[]
+	    uni.previewImage({
+	      urls,
+		  indicator:'number',
+		  current
+	    })
 	}
 	onLoad((options : { id : string }) => {
 		detailId.value = options.id
@@ -416,6 +430,7 @@
 				}
 
 				.cart-tag {
+					box-sizing: border-box;
 					border-radius: 50%;
 					min-width: 30rpx;
 					min-height: 30rpx;
@@ -425,9 +440,10 @@
 					position: absolute;
 					right: -10rpx;
 					top: -10rpx;
-					background-color: #FF4747;
+					background-color: red;
+					z-index: 1;
 					color: #fff;
-					font-size: 24rpx;
+					font-size: 18rpx;
 				}
 
 				.cart-text {

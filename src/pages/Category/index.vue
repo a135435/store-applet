@@ -1,129 +1,168 @@
 <template>
 	<view class="category-box">
 		<view class="header-search-box" :style="customStyle">
-			<view class="search-box" :style="{height:`${rectInfo.rectbtnHeight}px`}">
+			<view class="search-box" :style="{ height: `${rectInfo.rectbtnHeight}px` }">
 				<van-search shape='round' :value='modal.keyword' @change='handleChange' placeholder="商品名称" />
 			</view>
 		</view>
+		<view class="recipeHint-box" v-if="recipeHint">
+			<view class="recipeHint">
+				<view class="hintTitle">您有处方待使用</view>
+				<view class="hintBtn" @click="handleRecipeHint">去使用</view>
+			</view>
+		</view>
 		<view class="content-box">
-			<view class="sidebar">
+			<view class="sidebar" :style="sideBarStyle">
 				<SideBar v-model:value="modal.activeKey" v-model:name="modal.cateName"></SideBar>
 			</view>
 			<view class="content-detail">
-				<view class="detail-title">{{modal.cateName}}</view>
-				<scroll-view class="card-list" scroll-y @scrolltolower="loadGoodsData">
-					<view class="card-item" v-for="item in goodsList" @click="handleNav('goods',item.id)"
+				<view class="detail-title">{{ modal.cateName }}</view>
+				<scroll-view class="card-list" :style="goodsBarStyle" scroll-y @scrolltolower="loadGoodsData">
+					<view class="card-item" v-for="item in goodsList" @click="handleNav('goods', item.id)"
 						:key="item.id">
 						<Card :cardInfo='item' @chooseSku='chooseSku'></Card>
 					</view>
-					<LoadLoading :show='goodsLoading'/>
-				    <van-empty description="暂无商品" v-if="!goodsLoading&&!goodsList.length" />
+					<LoadLoading :show='goodsLoading' />
+					<van-empty description="暂无商品" :image="goodsEmpty" v-if="!goodsLoading && !goodsList.length" />
 				</scroll-view>
 			</view>
 		</view>
 		<GoodsSkuModal v-model:show="show" :state='skuState' :safeBottom='false' v-model:sku="curSku"
-			@refresh='refresh' />
+			@getData='handleSure' />
 	</view>
 </template>
 
 <script lang="ts" setup>
-	import { ref, watch, computed } from "vue"
-	import { useRectInfo } from "@/hooks"
-	import { useGoodData } from "./hooks"
-	import SideBar from "./components/SideBar.vue";
-	import Card from "./components/Card/index.vue";
-	import LoadLoading from "@/components/LoadLoading/index.vue"
-	import GoodsSkuModal from "./goodsDetail/components/GoodsSkuModal/index.vue"
-	const { rectInfo } = useRectInfo()
-	const initParams = {
-		keyword: '',
-		activeKey: '',
-		cateName: ''
+import { ref, watch, computed } from "vue"
+import { useRectInfo } from "@/hooks"
+import { useGoodData,useRecipeHint } from "./hooks"
+import SideBar from "./components/SideBar.vue";
+import Card from "./components/Card/index.vue";
+import LoadLoading from "@/components/LoadLoading/index.vue"
+import GoodsSkuModal from "./goodsDetail/components/GoodsSkuModal/index.vue"
+import goodsEmpty from "@/static/images/order/order_null.png";
+const { rectInfo } = useRectInfo()
+const initParams = {
+	keyword: '',
+	activeKey: '',
+	cateName: ''
+}
+const modal = ref({ ...initParams })
+const { recipeHint,handleRecipeHint,goodsBarStyle,sideBarStyle } = useRecipeHint()
+const { goodsList, getGoodsList, loadGoodsData, goodsLoading, reloadGoodsData } = useGoodData(modal)
+const customStyle = computed(() => {
+	return {
+		paddingTop: `${rectInfo.value.mTSize}px`,
+		paddingBottom: `${rectInfo.value.mBSize}px`,
+		paddingLeft: `${rectInfo.value.mLSize}px`,
+		paddingRight: `${rectInfo.value.rectbtnWidth + (rectInfo.value.mLSize * 2)}px`,
 	}
-	const modal = ref({ ...initParams })
-	const { goodsList, getGoodsList, loadGoodsData, goodsLoading, reloadGoodsData } = useGoodData(modal)
-	const customStyle = computed(() => {
-		return {
-			paddingTop: `${rectInfo.value.mTSize}px`,
-			paddingBottom: `${rectInfo.value.mBSize}px`,
-			paddingLeft: `${rectInfo.value.mLSize}px`,
-			paddingRight: `${rectInfo.value.rectbtnWidth + (rectInfo.value.mLSize * 2)}px`,
-		}
+})
+const curSku = ref<string>(null)
+const show = ref<boolean>(false)
+const skuState = ref<any>({})
+const handleChange = (val) => {
+	console.log(val)
+}
+const handleSure = (data: any) => {
+	console.log(data, 'data')
+}
+const handleNav = (type: 'goods', id: string) => {
+	const urlMap = {
+		goods: '/pages/Category/goodsDetail/index'
+	}
+	uni.navigateTo({
+		url: `${urlMap[type]}?id=${id}`
 	})
-	const curSku = ref<string>(null)
-	const show = ref<boolean>(false)
-	const skuState = ref<any>({})
-	const handleChange = (val) => {
-		console.log(val)
-	}
-	const refresh = () => {
-		console.log('refresh');
-	}
-	const handleNav = (type : 'goods', id : string) => {
-		const urlMap = {
-			goods: '/pages/Category/goodsDetail/index'
-		}
-		uni.navigateTo({
-			url: `${urlMap[type]}?id=${id}`
-		})
-	}
-	//选规格
-	const chooseSku = (id : string) => {
-		//获取当前商品
-		const info = goodsList.value.find(item => item.id === id) || {}
-		skuState.value = JSON.parse(JSON.stringify(info))
-		show.value = true
-	}
-	watch(() => modal.value.activeKey, () => {
-		reloadGoodsData()
-	})
+}
+//选规格
+const chooseSku = (id: string) => {
+	//获取当前商品
+	const info = goodsList.value.find(item => item.id === id) || {}
+	skuState.value = JSON.parse(JSON.stringify(info))
+	show.value = true
+}
+watch(() => modal.value.activeKey, () => {
+	reloadGoodsData()
+})
 </script>
 
 <style scoped lang="scss">
-	.category-box {
-		height: 100vh;
-		display: flex;
-		flex-direction: column;
+.category-box {
+	height: 100vh;
+	display: flex;
+	flex-direction: column;
+	box-sizing: border-box;
+
+	.header-search-box {
+		width: 100vw;
 		box-sizing: border-box;
 
-		.header-search-box {
-			width: 100vw;
-			box-sizing: border-box;
+		.search-box {
+			width: 100%;
+		}
+	}
 
-			.search-box {
+	.recipeHint-box {
+		padding:20rpx 20rpx 10rpx;
+		box-sizing: border-box;
+		
+		.recipeHint {
+			border-radius:20rpx;
+			background: linear-gradient(90deg, #FF8902 0%, #FD4F01 100%);
+			display: flex;
+			justify-content: space-between;
+			align-items: center;
+			padding: 20rpx;
+
+			.hintTitle {
+				font-size: 28rpx;
+				font-weight: bold;
+				color: #FEE9B4;
+			}
+
+			.hintBtn {
+				padding: 10rpx 20rpx;
+				background-color: #fff;
+				color: #FF5C00;
+				border-radius: 30rpx;
+				font-size: 24rpx;
+			}
+		}
+	}
+
+	.content-box {
+		flex: 1;
+		display: flex;
+
+		.sidebar {
+			
+		}
+
+		.content-detail {
+			width: calc(100vw - 150rpx);
+			flex: 1;
+			background-color: #fff;
+			box-sizing: border-box;
+			padding: 10rpx;
+
+			.detail-title {
+				margin-bottom: 20rpx;
+				color: #666666;
+			}
+
+			.card-list {
 				width: 100%;
 			}
 		}
-
-		.content-box {
-			flex: 1;
-			display: flex;
-
-			.sidebar {
-				height: 100vh * 0.88;
-			}
-
-			.content-detail {
-				width: calc(100vw - 150rpx);
-				flex: 1;
-				background-color: #fff;
-				box-sizing: border-box;
-				padding: 20rpx;
-
-				.detail-title {
-					margin-bottom: 20rpx;
-					color: #666666;
-				}
-
-				.card-list {
-					width: 100%;
-					height: calc(100vh * 0.81);
-				}
-			}
-		}
 	}
+}
 
-	:deep .van-search {
-		padding: 0 !important;
-	}
+:deep .van-search {
+	padding: 0 !important;
+}
+
+:deep(.card-box .van-image__img) {
+	border-radius: 8rpx;
+}
 </style>

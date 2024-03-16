@@ -7,7 +7,7 @@
 		<text class="price-warp" v-else>
 			{{ price }}
 		</text>
-		<StockText status='1' />
+		<StockText :status='1' />
 	</view>
 </template>
 

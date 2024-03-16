@@ -60,7 +60,7 @@
             <view class="title-text1">物流信息</view>
           </van-col>
           <van-col span="12">
-            <view class="desc-text1" style="float: right" @click="showModelClick">
+            <view class="desc-text1" style="float: right" @click="showModelClick(1)">
               详细信息
               <van-image width="28rpx" fit="contain" height="28rpx" src="../../../static/images/下拉@2x.png" />
             </view>
@@ -117,7 +117,7 @@
             </van-row>
           </van-col>
         </van-row>
-        <van-row gutter="">
+        <van-row>
           <van-col span="24">
             <view class="title-text1" style="float: right">实付款￥{{OrderData.payedMoney}}</view>
           </van-col>
@@ -185,9 +185,119 @@
         </van-row>
       </view>
       <view class="prescription-message">
-        <view>
+        <view v-show="!PresShow" @click="showModelClick(0)">
           展开处方单信息
           <van-image width="28rpx" fit="contain" height="28rpx" src="../../../static/images/下拉@2x.png" />
+        </view>
+        <view v-show="PresShow" style="width: 100%">
+          <view class="info">
+            <view class="info-title">处方信息</view>
+            <view v-if="datailData.status==9" class="cancelled font-size">
+              处方申请已取消，请添加客服咨询
+            </view>
+            <view v-if="datailData.status==0" class="pending font-size">
+              医生确认信息后将为你开处方单，请稍等...
+            </view>
+            <view v-if="datailData.status==1" >
+              <van-cell-group :border="false">
+                <van-field
+                    :border="false"
+                    rows="1"
+                    autosize
+                    label="医院名称"
+                    type="textarea"
+                    :value="datailData.platform || '-'"
+                    placeholder="医院名称"
+                    readonly
+                />
+                <van-field
+                    :border="false"
+                    :value="datailData.doctorName || '-'"
+                    label="医生姓名"
+                    placeholder="医生姓名"
+                    readonly
+                />
+                <van-field
+                    :border="false"
+                    :value="datailData.diagTime || '-'"
+                    label="开方时间"
+                    placeholder="开方时间"
+                    readonly
+                />
+                <van-field
+                    :border="false"
+                    :value="datailData.diagDesc || '-'"
+                    label="诊断说明"
+                    placeholder="诊断说明"
+                    readonly
+                />
+                <van-field
+                    :border="false"
+                    :value="datailData.comment || '-'"
+                    label="补充说明"
+                    placeholder="补充说明"
+                    readonly
+                />
+                <van-field
+                    v-if="datailData.presFile"
+                    :border="false"
+                    label="处方文件"
+                    readonly
+                >
+                </van-field>
+              </van-cell-group>
+              <van-image v-if="datailData.presFile"  width="170rpx" height="220rpx" :src='datailData.presFile'></van-image>
+            </view>
+          </view>
+          <!-- 用药人信息 -->
+          <view class="info">
+            <view class="info-title">用药人信息</view>
+            <van-cell-group :border="false">
+              <van-field
+                  :border="false"
+                  :value="datailData.name || '-'"
+                  label="真实姓名"
+                  readonly
+              />
+              <van-field
+                  :border="false"
+                  :value="setRelation(datailData.relation)"
+                  label="与您关系"
+                  readonly
+              />
+              <van-field
+                  :border="false"
+                  :value="datailData.maskIdNo || '-'"
+                  label="身份证号码"
+                  readonly
+              />
+              <van-field
+                  :border="false"
+                  :value="datailData.gender || '-'"
+                  label="性别"
+                  readonly
+              />
+              <van-field
+                  :border="false"
+                  :value="datailData.maskMobile || '-'"
+                  label="手机号码"
+                  readonly
+              />
+              <van-field
+                  :border="false"
+                  :value="splitFun(setMedicalHi(datailData.isMedicalHi) + setAllergyHi(datailData.allergyHi) + setHomeMedicalHi(datailData.isHomeMedicalHi) + setIsLiver(datailData.isLiver) + setIsKidney(datailData.isKidney)) ||'-'"
+                  label="疾病史"
+                  readonly
+              />
+              <van-field
+                  :border="false"
+                  :value="setCurrent(datailData.currentPeriod) ||'-'"
+                  label="当前阶段"
+                  readonly
+              />
+
+            </van-cell-group>
+          </view>
         </view>
       </view>
     </view>
@@ -216,6 +326,7 @@ import { order } from '../hooks'
 import {GetOrder,CancelOrder,PayOrder,ConfirmSign} from '@/services/api/Order'
 import {computed, reactive, ref} from "vue"
 import {onLoad, onShow} from "@dcloudio/uni-app";
+import { GetPresctiptDetail,DeletePrescript,type GetDetailSumResponse } from '@/services/api/prescription';
 const id = null
 const from = {
   steps:[
@@ -245,7 +356,7 @@ const from = {
   active:1,
   showModal:false
 }
-const {order_particulars,order_static} = order()
+const {setMedicalHi,setAllergyHi,setHomeMedicalHi,setIsLiver,setIsKidney,order_static,splitFun,setCurrent,setRelation} = order()
 const OrderData = reactive({
   "id": 0,
   "createTime": "",
@@ -332,32 +443,57 @@ const OrderData = reactive({
   ],
   "requestNo": ""
 })
-const details_object = ref(
-    [
-      {
-        color: "linear-gradient(to bottom, #D3E6FF, #ffffff)",
-        imgs: "../../../static/images/发货.png",
-      },
-      {
-        color: "linear-gradient(to bottom, #FFE2F4, #ffffff)",
-        imgs: "../../../static/images/交易取消.png",
-      },
-      {
-        color: "linear-gradient(to bottom, #D3E6FF, #ffffff)",
-        imgs: "../../../static/images/交易成功.png",
-      },
-      {
-        color: "linear-gradient(to bottom, #FFE0BC, #ffffff)",
-        imgs: "../../../static/images/待付款.png"
-      }
-    ]
-)
+const list = {
+  id:'',
+  platform:'',
+  doctorName:'', //医生姓名
+  diagTime:'', //开处方时间
+  diagDesc:'', //诊断说明
+  comment:'', //补充说明
+  presFile:'', //处方文件
+  name:'', //真实姓名
+  gender:'', //性别
+  relation:'', //与您关系：1=本人、2=子女、3=父母、4=配偶、5=其他
+  maskIdNo:'', //身份证号
+  maskMobile:'', //手机号
+  isMedicalHi:0, //是否有病史：0=无，1=有
+  allergyHi:0, //是否过敏史：0=无，1=有
+  isHomeMedicalHi:0, //是否家族病史：0=无，1=有
+  isLiver:0, //肝功能：0=无，1=有
+  isKidney:0, //肾功能：0=无，1=有
+  currentPeriod:1, //当前阶段：1=无、2=备孕、3=妊娠、4=哺乳
+  status:0, //处方状态：0=未开方、1=已开方、2=已下单、9=已取消
+  doctorId:'', //医生id
+  presProductList:[{
+    productId: '',
+    productName: '',
+    productPath: '',
+    specName: '',
+    count: 0,
+    rpCount: 0,
+    options:[{
+      option:''
+    }]
+  }] //处方相关病症
+}
+const datailData = ref<GetDetailSumResponse>({...list})
 const showModal = ref<boolean>(false)
+const PresShow = ref(false)
 // 获取订单详情
 const GetOrderParticulars = ()=>{
   GetOrder(id).then(res=>{
     console.log(res)
+    getDetail()
   })
+  async function getDetail(){
+    try {
+      const resp = await GetPresctiptDetail(id)
+      datailData.value = resp
+    }
+    catch(e){
+      console.log(e);
+    }
+  }
 }
 // 取消订单
 const PostCancelOrder = ()=>{
@@ -378,15 +514,19 @@ const PostConfirmSign = ()=>{
   })
 }
 // 物流详情弹窗
-const showModelClick = () =>{
-  showModal.value = true
+const showModelClick = (num) =>{
+  if (num){
+    showModal.value = true
+  }else {
+    PresShow.value = true
+  }
 }
 // 返回订单列表
 const jumpBack = () => {
   uni.navigateBack()
 }
 onLoad((e) => {
-  id.value = Number(e.id)
+  // id.value = Number(e.id)
 })
 onShow(()=>{
   wx.showLoading({
@@ -461,6 +601,39 @@ $top:166rpx;
   border-radius: 20rpx;
   padding: 16rpx 24rpx;
   margin: 20rpx 24rpx;
+  .info{
+    background-color: white;
+    margin-top:18rpx ;
+    ::v-deep .van-cell__value{
+      color: black;
+    }
+    ::v-deep .van-cell__title{
+      color: black !important;
+    }
+    ::v-deep .van-cell{
+      padding-left: 0 !important;
+      font-size: 28rpx !important;
+    }
+    .info-title{
+      font-size: 32rpx;
+      font-weight: bold;
+    }
+    .cancelled{
+      background-color: #FFEDEC;
+      color: #EB5350;
+    }
+    .pending{
+      background-color: #FFEEE4;
+      color: #FF4D00;
+    }
+    .font-size{
+      padding: 20rpx;
+      margin-top: 20rpx;
+      border-radius: 10rpx;
+      font-weight: 600;
+      font-size: 30rpx;
+    }
+  }
 }
 .details-button{
   position: fixed;

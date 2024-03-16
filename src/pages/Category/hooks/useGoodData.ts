@@ -10,7 +10,7 @@ interface PageVo {
 export default function(modal:Ref<any>){
 	const pageVo = reactive<PageVo>({
 		current:1,
-		size:30,
+		size:20,
 		total:0
 	})
 	const goodsLoading = ref<boolean>(false)

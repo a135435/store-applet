@@ -1,0 +1,330 @@
+<template>
+	<view class="confirmOrder">
+		<view class="addAddress">
+			<view v-if="isDefaultAddress" class="addAddressBorder" @click="toAddAddress" ><van-icon name="plus" />&nbsp;&nbsp;添加收货地址</view>
+			<view v-if="!isDefaultAddress" class="defaultAddress" @click="toAddAddressList" >
+				<view class="img">
+					<image :src=addressIcon mode="aspectFill" />
+				</view>
+				<view class="addressInfo">
+					<view class="peopleInfo">
+						<view>收货人</view>
+						<view class="mobile">123456767</view>
+					</view>
+					<view class="areaInfo">广东省广州市天河区灵山东路5号东英科技园九栋五楼超出换行</view>
+				</view>
+				<view class="leftIcon"><van-icon name="arrow" /></view>
+			</view>
+		</view>
+		<view class="goodsInfo">
+			<view class="goodsInfoTitle">商品信息</view>
+			<view class="goodsItem">
+				<view class="goodsImg">
+					<image :src="addressIcon" mode="aspectFill" />
+				</view>
+				<view class="goodsItemInfo">
+					<view class="goodsName">商品名称</view>
+					<view class="goodsSpecification">120ml*12</view>
+					<view class="goodsPrice">
+						<view class="moneyIcon">￥</view>
+						<view class="priceNumber">100.00</view>
+					</view>
+				</view>
+				<view class="goodsNumber"><van-icon name="cross" />1</view>
+			</view>
+			<view class="goodsItem">
+				<view class="goodsImg">
+					<image :src="addressIcon" mode="aspectFill" />
+				</view>
+				<view class="goodsItemInfo">
+					<view class="goodsName">商品名称</view>
+					<view class="goodsSpecification">120ml*12</view>
+					<view class="goodsPrice">
+						<view class="moneyIcon">￥</view>
+						<view class="priceNumber">100.00</view>
+					</view>
+				</view>
+				<view class="goodsNumber"><van-icon name="cross" />1</view>
+			</view>
+		</view>
+		<view class="recipeInfo">
+			<view class="closeRecipeInfo">
+				展开处方单信息<van-icon name="arrow-down" />
+			</view>
+		</view>
+
+		<view class="footer">
+			<view class="totalNumber">已选2件</view>
+			<text class="totalText">合计</text>
+			<view class="totalMoney"><text class="totalMoneyIcon">￥</text> <text class="moneyNumber">200</text></view>
+			<view class="payBtn">
+				<van-button type="primary" round block @click="payFn">去支付</van-button>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script lang="ts" setup >
+import { reactive, ref } from "vue";
+import { onLoad, onShow } from "@dcloudio/uni-app";
+import addressIcon from '@/static/images/user/addressIcon.png';
+import { AddressTypeEnum } from "@/enum/userTypeEnum"
+
+onLoad(() => {
+	console.log('load');
+	
+	uni.$on('getAddress', (data) => {
+		console.log(data);
+	})
+})
+
+const isDefaultAddress = ref(false)
+const payFn = () => {
+	uni.requestPayment({
+		provider:'wxpay',
+		orderInfo: '',
+		timeStamp: '111111111',
+		nonceStr: '111111',
+		package: '1111111111',
+		signType: 'MD5',
+		paySign: '11111111',
+		success(res) { 
+			console.log(res);
+			
+		 },
+		fail(res) { 
+			console.log(res);
+			
+		 }
+	})
+}
+
+// 跳转到添加地址页面
+const toAddAddress = () => {
+	uni.navigateTo({
+		url: '/pages/User/address/addAddress?type='+AddressTypeEnum.orderAdd
+	})
+}
+// 跳转到地址列表页面
+const toAddAddressList = () => {
+	uni.navigateTo({
+		url: '/pages/User/address/index?type='+AddressTypeEnum.orderAdd
+	})
+}
+
+</script>
+
+<style>
+page {
+	background: #F8F8F8;
+}
+</style>
+<style lang="scss">
+.confirmOrder {
+	padding: 24rpx;
+	box-sizing: border-box;
+
+	.addAddress {
+		height: 140rpx;
+		border-radius: 16rpx;
+		background-color: #fff;
+		margin-bottom: 20rpx;
+		padding: 24rpx;
+
+		.addAddressBorder {
+			// 虚线
+			border-radius: 10rpx;
+			border: 1rpx dashed #FF4D00;
+			display: flex;
+			justify-content: center;
+			align-items: center;
+			width: 100%;
+			height: 100%;
+			color: #FF4D00;
+		}
+
+		.defaultAddress {
+			display: grid;
+			grid-template-columns: 100rpx 1fr 32rpx;
+			align-items: center;
+
+			.img {
+				width: 100rpx;
+				height: 100rpx;
+
+				image {
+					width: 100%;
+					height: 100%;
+				}
+			}
+
+			.addressInfo {
+				flex: 1;
+				margin-left: 20rpx;
+
+				.peopleInfo {
+					font-size: 30rpx;
+					display: flex;
+					align-items: center;
+
+					.mobile {
+						margin-left: 20rpx;
+					}
+				}
+
+				.areaInfo {
+					font-size: 26rpx;
+					color: #666666;
+					margin-top: 10rpx;
+				}
+			}
+
+			.leftIcon {
+				width: 32rpx;
+				height: 32rpx;
+
+				image {
+					width: 100%;
+					height: 100%;
+				}
+			}
+		}
+	}
+
+	.goodsInfo {
+		background: #fff;
+		padding: 24rpx;
+		border-radius: 16rpx;
+		box-sizing: border-box;
+		margin-bottom: 20rpx;
+
+		.goodsInfoTitle {
+			font-size: 32rpx;
+			font-weight: 600;
+			margin-bottom: 20rpx;
+		}
+
+		.goodsItem {
+			display: flex;
+			justify-content: space-between;
+			align-items: center;
+			padding: 20rpx 0;
+
+			.goodsImg {
+				width: 160rpx;
+				height: 160rpx;
+
+				image {
+					width: 100%;
+					height: 100%;
+				}
+			}
+
+			.goodsItemInfo {
+				flex: 1;
+				margin-left: 20rpx;
+
+				.goodsName {
+					font-size: 26rpx;
+					color: #000;
+				}
+
+				.goodsSpecification {
+					font-size: 24rpx;
+					color: #666666;
+					margin-top: 10rpx;
+				}
+
+				.goodsPrice {
+					margin-top: 10rpx;
+					color: #FF4D00;
+					display: flex;
+
+					.moneyIcon {
+						position: relative;
+						top: 10rpx;
+						font-size: 26rpx;
+					}
+
+					.priceNumber {
+						font-weight: 600;
+						font-size: 36rpx;
+					}
+				}
+			}
+
+			.goodsNumber {
+				font-size: 32rpx;
+				color: #666666;
+			}
+		}
+
+		// 除去最后一个都加上border
+		.goodsItem:not(:last-child) {
+			border-bottom: 1rpx solid #E5E5E5;
+		}
+	}
+
+	.recipeInfo {
+		background: #fff;
+		padding: 20rpx;
+		border-radius: 16rpx;
+		box-sizing: border-box;
+		margin-bottom: 20rpx;
+
+		.closeRecipeInfo {
+			font-size: 24rpx;
+			display: flex;
+			justify-content: center;
+			align-items: center;
+			height: 24rpx;
+		}
+	}
+
+	.footer {
+		position: fixed;
+		padding: 20rpx 20rpx 60rpx 20rpx;
+		box-sizing: border-box;
+		left: 0;
+		bottom: 0;
+		width: 100%;
+		height: 140rpx;
+		background: #fff;
+		display: flex;
+		align-items: center;
+		justify-content: flex-end;
+
+		.totalNumber {
+			color: #666666;
+			height: 30rpx;
+			font-size: 24rpx;
+		}
+
+		.totalText {
+			margin-left: 20rpx;
+			height: 30rpx;
+			font-size: 26rpx;
+			color: #666666;
+		}
+
+		.totalMoney {
+
+			.totalMoneyIcon {
+				color: #FF4D00;
+				font-size: 24rpx;
+			}
+
+			.moneyNumber {
+				color: #FF4D00;
+				font-weight: 500;
+				font-size: 52rpx;
+			}
+		}
+
+		.payBtn {
+			width: 240rpx;
+			height: 80rpx;
+			margin-left: 20rpx;
+		}
+	}
+}</style>

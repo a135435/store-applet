@@ -165,34 +165,20 @@ export interface CreateOrderParams {
     }
 }
 
-export  interface NonPresParams {
-    data:{
-        code?: null | string;
-        data?: {
-            cartItemDTOList?: cartItemVOListNoPres[] | null; // 购物项列表
-            customerAddressDTO?: customerAddressNoPres; // 客户默认地址
-            money?: number | null; // 订单总金额，单位分
-            presId?: number | null; // 处方 ID
-            requestNo?: null | string; // 幂等性 ID
-        };
-        message?: null | string;
-        timestamp?: number | null;
-    }
+export  interface NonPresReturn {
+    cartItemDTOList?: cartItemVOListNoPres[] | null; // 购物项列表
+    customerAddressDTO?: customerAddressNoPres; // 客户默认地址
+    money?: number | null; // 订单总金额，单位分
+    presId?: number | null; // 处方 ID
+    requestNo?: null | string; // 幂等性 ID
 }
 
-export  interface PresParams {
-    data:{
-        code?: null | string;
-        data?: {
-            cartItemDTOList?: cartItemVOListPres[] | null; // 购物项列表
-            customerAddressDTO?: customerAddressPres; // 客户默认地址
-            money?: number | null; // 订单总金额，单位分
-            presId?: number | null; // 处方 ID
-            requestNo?: null | string; // 幂等性 ID
-        };
-        message?: null | string;
-        timestamp?: number | null;
-    }
+export  interface PresReturn{
+    cartItemDTOList?: cartItemVOListPres[] | null; // 购物项列表
+    customerAddressDTO?: customerAddressPres; // 客户默认地址
+    money?: number | null; // 订单总金额，单位分
+    presId?: number | null; // 处方 ID
+    requestNo?: null | string; // 幂等性 ID
 }
 
 export interface TracesListParams {
@@ -275,8 +261,8 @@ export async function TracesList(params:TracesListParams){
     })
 }
 // 非处方药订单确认
-export async function NonPres(params:NonPresParams){
-    return JRequest.post({
+export async function NonPres(params){
+    return JRequest.post<NonPresReturn>({
         url:OrderApiEnum.NonPres,
         params,
         requestConfig:{
@@ -285,8 +271,8 @@ export async function NonPres(params:NonPresParams){
     })
 }
 // 处方药订单确认
-export async function Pres(params:PresParams){
-    return JRequest.post({
+export async function Pres(params){
+    return JRequest.post<PresReturn>({
         url:OrderApiEnum.Pres,
         params,
         requestConfig:{

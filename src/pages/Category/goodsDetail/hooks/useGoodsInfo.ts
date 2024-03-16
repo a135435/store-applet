@@ -34,7 +34,10 @@ export default function () {
 			const res = await goodsDetail(detailId.value)
 			tempGoodsInfo.value = res
 		} catch (e) {
-			createErrorNotify({ message: `获取失败：${e}` })
+			uni.showToast({
+				title: `获取失败：${e}`,
+				icon:'none'  
+			  })
 		} finally {
 			uni.hideLoading()
 		}
