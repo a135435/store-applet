@@ -3,7 +3,7 @@ import { basicPlatformUrl } from "@/utils/urlUtils"
 
 // 用户信息接口地址
 const enum UserApiEnum{
-    getUserInfo="/applet/customerEntity/getCustomerInfo",   //获取用户信息
+	getUserInfo="/applet/customerEntity/getCustomerInfo",   //获取用户信息
     editUserInfo="/applet/customerEntity/editCsInfo",       //修改用户信息
     authentication="/applet/customerEntity/updateCsAuth",    //身份认证
     updateAvatar="/common/upload",          //上传文件
@@ -70,7 +70,7 @@ const enum UserAddressApiEnum{
     editAddress="/applet/customerAddress/update",               //编辑地址
     deleteAddress="/applet/customerAddress/remove",             //删除地址
     defaultAddress="/applet/customerAddress/updateIsDefault",   //设置默认地址
-    addressData= "/addressEntity/listByCode"                    //获取地址数据
+    addressData= "/addressEntity/listByCode"                    //获取地址数据  
 }
 
 // 获取地址信息
@@ -165,3 +165,5 @@ export async function addressData(params:AddressDataParams){
         }
     })
 }
+
+// 测试git提交

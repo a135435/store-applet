@@ -1,4 +1,4 @@
-import {ref} from 'vue'
+import {computed, ref} from 'vue'
 
 export default function () {
     //订单列表 待付款0;待发货1;已发货2;交易成功3;交易取消4
@@ -197,11 +197,90 @@ export default function () {
             images:"../../../static/images/交易取消.png"
         }
     ])
+    const setRelation = computed(() => {
+        let relation = ''
+        return(val)=>{
+            if(val == 1){
+                relation = '本人'
+            }else if(val == 2){
+                relation = '子女'
+            }else if(val == 3){
+                relation = '父母'
+            }else if(val == 4){
+                relation = '配偶'
+            }else{
+                relation = '其他'
+            }
+            return relation;
+        }
 
+    })
+//病史
+    const setMedicalHi = computed(() => {
+        return(val)=>{
+            return val == 0 ?'':'有过往病史';
+        }
+
+    })
+//是否过敏史
+    const setAllergyHi = computed(() => {
+        return(val)=>{
+            return val == 0 ?'':'有过敏史';
+        }
+    })
+    const setHomeMedicalHi = computed(() => {
+        return(val)=>{
+            return val == 0 ?'':',有家族病史';
+        }
+    })
+//肝功能
+    const setIsLiver = computed(() => {
+        return(val)=>{
+            return val == 0 ?'':',肝功能';
+        }
+    })
+//肾功能
+    const setIsKidney = computed(() => {
+        return(val)=>{
+            return val == 0 ?'':',肾功能';
+        }
+    })
+    const splitFun = computed(() => {
+        return(val)=>{
+            return val.replace(/^[,]+/, '');
+        }
+
+    })
+    //当前阶段
+    const setCurrent = computed(() => {
+        let current = ''
+        return(val)=>{
+            if(val == 2){
+                current = '备孕'
+            }else if(val == 3){
+                current = '妊娠'
+            }else if(val == 4){
+                current = '哺乳'
+            }else{
+                current = '无特殊情况'
+            }
+            return current;
+        }
+
+
+    })
     return {
         order_List,
         details,
         order_static,
-        order_particulars
+        order_particulars,
+        setMedicalHi,
+        setAllergyHi,
+        setHomeMedicalHi,
+        setIsLiver,
+        setIsKidney,
+        splitFun,
+        setCurrent,
+        setRelation
     }
 }
