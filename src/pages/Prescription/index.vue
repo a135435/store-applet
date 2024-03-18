@@ -17,13 +17,13 @@
             <text class="requiredIcon">*</text> 真实姓名
           </view>
         </van-field>
-        <van-field :border="false" :value="form.relation">
+        <van-field :border="false" :value="form.relationName">
           <view slot="label" class="label">
             <text class="requiredIcon">*</text> 与您关系
           </view>
           <view slot="right-icon"><van-icon name="arrow" @click="onClickshow1"/></view>
           <view slot="input" class="phoneInput">
-            <input type="text" disabled placeholder="本人" @click="onClickshow1">
+            <input type="text" :value="form.relationName" disabled placeholder="本人" @click="onClickshow1">
           </view>
         </van-field>
         <van-field  :border="false"  :value="form.idNo"
@@ -85,11 +85,11 @@
         </text>
       </view>
       <view class="card"
-            v-for="(card,card_index) in detailList"
+            v-for="(card,card_index) in cartList"
             :key="card_index">
         <view class="card-top">
           <view class="card-left">
-            <van-image width="120rpx" fit="contain" height="120rpx" src="../../../static/images/复制.png" />
+            <van-image width="120rpx" fit="contain" height="120rpx" :src="card.images" />
           </view>
           <view class="card-right">
             <view class="card-text">
@@ -106,9 +106,9 @@
         </view>
         <view class="card-desc"
               :class="{'check':item.check}"
-              v-for="(item,index) in productPresOptionList"
+              v-for="(item,index) in Option[card_index].productPresOptionList"
               :key="index"
-              @click="OptionClick(index)"
+              @click="OptionClick(card_index,index)"
         >
           {{item.option}}
         </view>
@@ -179,7 +179,12 @@ import {userRectInfo} from '../User/hooks/index'
 import Header from "@/pages/Prescription/components/Header.vue";
 import Step from "@/pages/Prescription/components/Step.vue";
 import {onLoad, onShow} from "@dcloudio/uni-app";
-import {PrescriptionCheck, PrescriptionAdd} from "@/services/api/prescription"
+import {
+  PrescriptionCheck,
+  PrescriptionAdd,
+  PreCartItemVOList,
+  type GetDetailSumResponse, type PrescriptionAddParams
+} from "@/services/api/prescription"
 const { getRectSizeInfo, rectInfo } = userRectInfo()
 // 表单校验状态
 const form_static = ref(true)
@@ -197,27 +202,33 @@ const form = ref({
   name: '', // 用药人真实姓名
   presProductList: [], // 客户病症(数组格式)
   relation:0, // 与您关系：1=本人、2=子女、3=父母、4=配偶、5=其他
+  relationName:'',
   MedicalHi:'过往病史:无、过敏史:无、家族病史:无、肝功能:无、肾功能:无、',
   active:1,
 })
-// 客户病症
-const presProductList = {
-  // 数量
-  count: 0,
-  // 病症描述集合(数组格式，每个商品、每种病症为一条记录)
-  options: [],
-  // 商品ID
-  productId: 0,
-  // 规格ID
-  specId: 0,
-}
+const cartList = [
+  {
+    count:'',
+    createTime: "",
+    customerId: 0,
+    id: 0,
+    isAsc: true,
+    isPres: true,
+    orderBy: '',
+    presId: 0,
+    productId: 0,
+    specId: 0,
+    updateTime: '',
+    images:'',
+  }
+]
 // 病症描述集合
-const Option =  {
+const Option =  ref([{
   // 病症描述
   option: '',
   // 病症选项ID
   optionId: 0,
-}
+}])
 // 当前阶段按钮
 const button_list= ref([
   {
@@ -241,6 +252,7 @@ const button_list= ref([
     num:3
   }
 ])
+// 关系
 const columns = ref([
     '本人',
     '子女',
@@ -248,7 +260,7 @@ const columns = ref([
     '配偶',
     '其他'
 ])
-const productPresOptionList = ref([])
+
 const show1 = ref(false)
 const show2 = ref(false)
 // 错误信息
@@ -257,27 +269,22 @@ const errors = {
   idNo:true,
   mobile:true,
 }
-const jumpBack = () => {
-  console.log('订单详情')
-  uni.navigateBack()
-}
+// const jumpBack = () => {
+//   console.log('订单详情')
+//   uni.navigateBack()
+// }
 const onClickshow1 = () => {
-  console.log(111)
   show1.value = true
 }
 const onClickshow2 = () => {
-  console.log(111)
   show2.value = true
 }
 const onFinish1 = (event) => {
   const { picker, value, index } = event.detail;
+  form.value.relationName = value
+  form.value.relation = index
   console.log(`当前值：${value}, 当前索引：${index}`);
   show1.value = false
-}
-const onFinish2 = (event) => {
-  const { picker, value, index } = event.detail;
-  console.log(`当前值：${value}, 当前索引：${index}`);
-  show2.value = false
 }
 const onClose1 = () => {
   show1.value = false
@@ -289,6 +296,7 @@ const onClose2 = () => {
 const radioChange = (key: string | number, e: { detail: any; }) => {
   form.value[key] = Number(e.detail)
 }
+// 输入框校验
 const inputChange = (key: string | number, e: { detail: any; })=>{
   form.value[key] = e.detail?.value??e.detail
   // 校验各信息是否有无
@@ -304,6 +312,7 @@ const inputChange = (key: string | number, e: { detail: any; })=>{
     errors.name = name.test(form.value[key]);
   }
 }
+// 当前阶段选择
 const currentPeriodClick = (num) => {
     button_list.value.forEach(e=>{
       e.isActive = false
@@ -311,28 +320,28 @@ const currentPeriodClick = (num) => {
     console.log(button_list)
     button_list.value[num].isActive = true
 }
-const OptionClick = (index) =>{
-  productPresOptionList.value[index]['check'] = !productPresOptionList.value[index]['check']
-}
-const GetCheck = () =>{
-  let data = {
-    data:{
-      "productIdList": [
-        '1754769182686679041',
-        '1754769182686679042',
-        '1754769182686679043',
-        '1754769182686679044',
-        '1754769182686679045',
-        '1754769182686679046',
-        '1754769182686679047',
-        '1754769182686679048',
-        '1754769182686679049',
-        '1754769182686679050',
-      ]
-    }
+// 病症选择
+const OptionClick = (card_index,index) =>{
+  Option.value[card_index].productPresOptionList[index]['check'] = !Option.value[card_index].productPresOptionList[index]['check']
+  // 至少选择一项
+  if (Option.value[card_index].productPresOptionList.filter(e=> e.check).length<1){
+    Option.value[card_index].productPresOptionList[index]['check'] = true
   }
-  PrescriptionCheck().then(res=>{
-    console.log(res)
+}
+// 根据购物车信息获取病症集合
+const GetCheck = (edit) =>{
+  PrescriptionCheck({
+    "data": {
+      "cartItemVOList": edit,
+      "payType": 1,
+      "money": 8888
+    }
+  }).then(res=>{
+    res.data.forEach(e=>{
+      e.productPresOptionList[0]['check'] = true
+      Option.value.push(e.productPresOptionList)
+      console.log(Option)
+    })
   })
 }
 // 提交信息并开方
@@ -343,16 +352,29 @@ async function Add(){
     console.log(form_static.value)
     return
   }
-  await uni.navigateTo({
-    url: '/pages/Prescription/prescription'
+  // 获取病症集合
+  form.value.presProductList = cartList.map((item,index)=>{
+    return {
+      productId:item.productId,
+      specId:item.specId,
+      count:item.count,
+      options: Option.value[index].productPresOptionList.filter(e=> e.check).map(e=> {
+        return {optionId:e.id,option:e.option}
+      }),
+    }
   })
   // Object.keys(form.value).forEach(e=>{
   //   console.log(e,form.value[e])
   // })
   try{
     // form.value.cartItemIdList = form.value.
-    const resp = await PrescriptionAdd({
+    await PrescriptionAdd({
       data:form.value
+    }).then(res=>{
+      console.log(res)
+      uni.navigateTo({
+        url: '/pages/Prescription/prescription'
+      })
     })
   }
   catch(e){
@@ -364,11 +386,22 @@ const customStyle = computed(() => {
     top: `${rectInfo.value.mTSize + 248 + rectInfo.value.mBSize}rpx`,
   }
 })
-onShow(()=>{
+onShow((e)=>{
+  let list = [
+    {
+      "id": "1754769182686679042",
+      "productId": "1754769182686679042",
+      "count": 3,
+      "specId": "1768574922401849349"
+    }
+  ]
+  // 获取商品列表
+  form.value.cartItemIdList = list.map(e=>e.productId)
+  console.log(list)
   wx.showLoading({
     title: '加载中',
   })
-  GetCheck()
+  GetCheck(list)
   setTimeout(function () {
     wx.hideLoading()
   }, 2000)

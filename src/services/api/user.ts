@@ -3,7 +3,7 @@ import { basicPlatformUrl } from "@/utils/urlUtils"
 
 // 用户信息接口地址
 const enum UserApiEnum{
-    getUserInfo="/applet/customerEntity/getCustomerInfo",   //获取用户信息
+	getUserInfo="/applet/customerEntity/getCustomerInfo",   //获取用户信息
     editUserInfo="/applet/customerEntity/editCsInfo",       //修改用户信息
     authentication="/applet/customerEntity/updateCsAuth",    //身份认证
     updateAvatar="/common/upload",          //上传文件
