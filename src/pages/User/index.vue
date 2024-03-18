@@ -80,7 +80,9 @@ onLoad(async () => {
 })
 
 onShow(async () => {
-    getUserInfoFn()
+    getUserInfoFn();
+    console.log(userStore.info,'++++++++++++++');
+    
 })
 
 // 获取个人信息

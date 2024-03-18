@@ -1,0 +1,45 @@
+import {JRequest} from "@/services/index"
+import type { AddAddressParams as AddressParams } from "./user"
+
+const enum PaymentApiEnum{
+    CreateOrder="/applet/order/createOrder",
+    GetPayStatus="/applet/order/payStatus",
+    GetRequestNo="/applet/order/getRequestNo"
+}
+
+interface cartItemVOList {
+    count?: number | null; //数量
+    isPres?: number | null; //是否处方药
+    presId?: number | null; //关联处方 ID
+    productId?: number | null; //商品 ID
+    specId?: number | null; //规格 ID
+}
+interface CreateOrderParams{
+    cartItemVOList:cartItemVOList[],
+    customerAddressVO:AddressParams,
+    payType: number | null;// 支付方式1=全款;2=支付定金
+    money: number | null;// 订单总金额
+    presId?: number | null;// 处方ID
+}
+// 创建订单
+export async function CreateOrder(params:CreateOrderParams,requestNo:string){
+    return JRequest.post({
+        url:PaymentApiEnum.CreateOrder,
+        params:{data:params},
+        requestConfig:{
+            withToken:false,
+            extendHeaders:{
+                "request-no":requestNo
+            }
+        }
+    })
+}
+// 获取幂等性ID
+export async function GetRequestNo(){
+    return JRequest.get({
+        url:`${PaymentApiEnum.GetRequestNo}?timestamp=${new Date().getTime()}`,
+        requestConfig:{
+            withToken:false
+        }
+    })
+}

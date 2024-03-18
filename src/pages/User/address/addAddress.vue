@@ -18,8 +18,8 @@
                     <input type="text" disabled="false" v-model="region" placeholder="省、市、区、街道">
                 </view>
             </van-field>
-            <van-field class="detailAddress" @change="addressChangeFn" :border="false" label="详细地址" required title-width="150rpx"
-                :value="form.address" type="textarea" :autosize="{ minHeight: 82 }" placeholder="输入地址"
+            <van-field class="detailAddress" @change="addressChangeFn" :border="false" label="详细地址" required
+                title-width="150rpx" :value="form.address" type="textarea" :autosize="{ minHeight: 82 }" placeholder="输入地址"
                 :error-message="errors.address">
             </van-field>
             <view class="defaultSet">
@@ -48,7 +48,8 @@
                             <view class="content-flex">
                                 <view class="address-py">{{ classPy.letter }}</view>
                                 <view class="address-radio-group">
-                                    <view class="address-radio" @click="radioClick(item)" :class="item.code === steps[steps.length-1].code ? 'active' : ''"
+                                    <view class="address-radio" @click="radioClick(item)"
+                                        :class="item.code === steps[steps.length - 1].code ? 'active' : ''"
                                         v-for="(item, index) in classPy.items" :key="index"> {{ item.name }}
                                     </view>
                                 </view>
@@ -79,10 +80,9 @@ import { addAddress, editAddress, addressData } from '@/services/api/user';
 import { userClassPinyin } from '../hooks'
 const type = ref('')    // 新增or编辑
 onLoad((e) => {
-    
+
     type.value = e.type
-    console.log(type.value, 'type');
-    
+
     if (e.type == AddressTypeEnum.edit) {
         uni.setNavigationBarTitle({
             title: '编辑收货地址'
@@ -96,10 +96,9 @@ onLoad((e) => {
             title: '新增收货地址'
         })
     }
-    
 })
 
-const textMap:string[] = ['选择省份', '选择城市', '选择区县', '选择街道']
+const textMap: string[] = ['选择省份', '选择城市', '选择区县', '选择街道']
 
 
 // 进入页面获取省级地址数据
@@ -141,6 +140,11 @@ const getAddressData = (code) => {
     addressJson.value = []
     addressData({ code }).then((res) => {
         addressJson.value = userClassPinyin(res)
+    }).catch((err) => {
+        uni.showToast({
+            title: '获取地址数据失败',
+            icon: 'none',
+        })
     })
 }
 const stepsShow = ref(true)
@@ -152,11 +156,11 @@ const radioClick = (item) => {
             getAddressData(item.code)
             break;
         case 2:
-            changeSteps(2, textMap[2] , item)
+            changeSteps(2, textMap[2], item)
             getAddressData(item.code)
             break;
         case 3:
-            changeSteps(3, textMap[3] , item)
+            changeSteps(3, textMap[3], item)
             getAddressData(item.code)
             break;
         case 4:
@@ -198,7 +202,7 @@ const resetFn = () => {
 }
 // 确定地址
 const confirmAddress = () => {
-    const addressInfo = [ {
+    const addressInfo = [{
         text: 'province',
         code: 'provinceId'
     }, {
@@ -210,14 +214,14 @@ const confirmAddress = () => {
     }, {
         text: 'town',
         code: 'townId'
-    } ]
+    }]
     // 先清空form中的地址信息
     addressInfo.forEach(element => {
         form[element.text] = ''
         form[element.code] = ''
     });
     // 根据步骤条的值修改form中的地址信息
-    for ( let i = 0; i < steps.value.length; i++) {
+    for (let i = 0; i < steps.value.length; i++) {
         if (steps.value[i].code == '') continue
         form[addressInfo[i].text] = steps.value[i].text
         form[addressInfo[i].code] = steps.value[i].code
@@ -254,7 +258,7 @@ const steps = ref([
 
 // 点击步骤条
 const clickStep = (e) => {
-    
+
     // 重新选择当前步骤的地址
     steps.value = steps.value.slice(0, e.detail)
     steps.value.push({
@@ -290,13 +294,23 @@ const confirm = () => {
             if (type.value == AddressTypeEnum.orderAdd) {
                 uni.$emit('getAddress', res)
                 uni.navigateBack()
-            }else{
+            } else {
                 uni.navigateBack()
             }
+        }).catch((err) => {
+            uni.showToast({
+                title: err.data.message,
+                icon: 'none',
+            })
         })
     } else {
         editAddress(form).then((res) => {
             uni.navigateBack()
+        }).catch((err) => {
+            uni.showToast({
+                title: err.data.message,
+                icon: 'none',
+            })
         })
     }
 }
@@ -390,7 +404,8 @@ const confirm = () => {
                             .address-radio {
                                 line-height: 60rpx;
                             }
-                            .active{
+
+                            .active {
                                 color: #FF5600;
                             }
                         }
