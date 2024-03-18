@@ -181,7 +181,6 @@ const handleModal = (info: any) => {
 	showModal.value = true
 }
 const handleClick = () => {
-	console.log(userInfo,'userInfo')
 	if(btnStatus.value === 'drug' && !userInfo.isAuth){
 		uni.showToast({
 			title: '您的个人信息还没有认证！',

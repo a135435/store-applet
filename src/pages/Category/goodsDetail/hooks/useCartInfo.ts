@@ -1,5 +1,6 @@
 import { ref } from "vue";
 import type { Ref } from "vue";
+import { userInfoStore } from "@/stores/modules/user";
 import { NonPres } from "@/services/api/Order";
 import type { CartAddParams } from "@/services/api/product";
 import { PrescriptionToEdit } from "@/services/api/prescription";
@@ -9,7 +10,6 @@ import {
 	cartPreOrderAdd,
 	cartCountPrice,
 } from "@/services/api/product";
-import { createErrorNotify, createSuccessNotify } from "@/utils/notify";
 interface DataSku {
 	count: number;
 	specId: string;

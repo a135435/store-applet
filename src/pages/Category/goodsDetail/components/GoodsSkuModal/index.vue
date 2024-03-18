@@ -170,7 +170,6 @@
 		tempVal.curSku = val
 		//获取当前规格的索引
 	    tempVal.curSkuIndex = tempVal.skuList.findIndex((item) => item.id === val) || 0
-		console.log(tempVal.curSkuIndex,'======index')
 		handleSkuData()
 	})
 	watch(() => props.state, (newVal) => {
