@@ -140,7 +140,7 @@
         </view>
         <view class="buttonGroup">
                 <view :class="['btnLeft',datailData.status == 1?'leftWidth':'btnWidth']">
-                    <van-button color="#F8F8F8" round type="default" @click="onCancel(datailData.id)">取消</van-button>
+                    <van-button color="#F8F8F8" round type="default" @click="onCancel(datailData.id)">删除</van-button>
                 </view>
                 <view class="btnRight" v-if="datailData.status == 1?true:false">
                     <van-button color="linear-gradient(90deg,#FF8B03 0%,#FF4E01 100%)" @click="placeOrder(datailData.id)"
