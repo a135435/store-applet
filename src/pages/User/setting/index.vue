@@ -15,7 +15,7 @@
                     <input type="nickname" v-model="form.nickname" @change="inputFn" >
                 </van-cell>
                 <van-cell title="手机号码" :value="userInfo.mobile"></van-cell>
-                <view v-if="userInfo.authentication">
+                <view v-if="userInfo.isAuth">
                     <van-cell title="身份证号码" :value="userInfo.idNo"></van-cell>
                     <van-cell title="真实姓名" :value="userInfo.name"></van-cell>
                     <van-cell title="性别" :value="userInfo.gender"></van-cell>
@@ -67,7 +67,7 @@ const userInfo = reactive({
     idNo: '',
     name: '',
     gender: '',
-    authentication: false,
+    isAuth: false,
     id: ''
 })
 
@@ -91,11 +91,7 @@ const getUserInfoFn = () => {
         form.nickname = res.nickname
         form.img = res.img
         userStore.setUserInfo(res)
-        if (userInfo.idNo && userInfo.name) {
-            userInfo.authentication = true
-        }else{
-            userInfo.authentication = false
-        }
+        userInfo.isAuth = !!(userInfo.idNo && userInfo.name)
     }).catch((err) => {
         console.log(err);
     })

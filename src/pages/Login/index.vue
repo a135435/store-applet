@@ -40,7 +40,15 @@ const userStore = useUserInfoStoreWithoutSetup();
 			const resp = await accountLogin({
 				code:_loginCode
 			})
-			const {token} = resp
+			const { gender , nickName , mobile , name , idNo , token } = resp
+			const userInfo = {
+				gender,
+				nickName,
+				mobile,
+				name,
+				idNo
+			}
+			userStore.setUserInfo(userInfo)
 			if(token){
 				userStore.setToken(token)
 				uni.switchTab({

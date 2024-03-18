@@ -53,9 +53,13 @@ export const userInfoStore = defineStore(StoreNamesEnum.userInfo, {
       authStorage.set(token);
     },
     setUserInfo(info: any) {
-      this.userInfo = info;
+      const data = {
+        ...info,
+        isAuth: !!(info.name && info.idNo)
+      }
+      this.userInfo = data;
       const userInfoStorage = createCacheStorage(CacheConfig.UserInfo);
-      userInfoStorage.set(info);
+      userInfoStorage.set(data);
     }
   },
 });

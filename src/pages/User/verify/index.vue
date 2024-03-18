@@ -23,6 +23,9 @@ import buttonGroup from "../components/buttonGroup.vue"
 import { authentication } from "@/services/api/user";
 import { onLoad, onShow } from "@dcloudio/uni-app";
 import { VerifyTypeEnum , PathEnum } from '@/enum/userTypeEnum';
+import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
+const userStore = useUserInfoStoreWithoutSetup();
+
 
 const form = reactive({
     name: '',
@@ -73,6 +76,7 @@ const confirm = () => {
     if (form.name != '' && form.idNo != '' && errors.rulesName == '' && errors.rulesidNo == '') {
         authentication(form).then((res) => {
             if (res) {
+                userStore.setUserInfo(res)
                 uni.navigateTo({
                     url: '/pages/User/verify/result?type=' + VerifyTypeEnum.success
                 })
