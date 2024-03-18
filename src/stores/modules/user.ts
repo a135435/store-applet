@@ -14,7 +14,8 @@ export const userInfoStore = defineStore(StoreNamesEnum.userInfo, {
         idNo: '',
         name: '',
         gender: '',
-        id: ''
+        id: '',
+        isAuth: false,
       },
       _token: null,
     };

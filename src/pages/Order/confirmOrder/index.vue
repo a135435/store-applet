@@ -8,43 +8,29 @@
 				</view>
 				<view class="addressInfo">
 					<view class="peopleInfo">
-						<view>收货人</view>
-						<view class="mobile">123456767</view>
+						<view>{{ defaultAddress.name }}</view>
+						<!-- <view class="mobile">{{ defaultAddress.mobile }}</view> -->
 					</view>
-					<view class="areaInfo">广东省广州市天河区灵山东路5号东英科技园九栋五楼超出换行</view>
+					<view class="areaInfo">{{ defaultAddress.province + defaultAddress.cityName + defaultAddress.area + defaultAddress.town + defaultAddress.address  }}</view>
 				</view>
 				<view class="leftIcon"><van-icon name="arrow" /></view>
 			</view>
 		</view>
 		<view class="goodsInfo">
 			<view class="goodsInfoTitle">商品信息</view>
-			<view class="goodsItem">
+			<view class="goodsItem" v-for="( item, index ) in goodsData" :key="index" >
 				<view class="goodsImg">
-					<image :src="addressIcon" mode="aspectFill" />
+					<image :src="item.path" mode="aspectFill" />
 				</view>
 				<view class="goodsItemInfo">
-					<view class="goodsName">商品名称</view>
-					<view class="goodsSpecification">120ml*12</view>
+					<view class="goodsName">{{ item.productName }}</view>
+					<view class="goodsSpecification">{{ item.specName }}</view>
 					<view class="goodsPrice">
 						<view class="moneyIcon">￥</view>
-						<view class="priceNumber">100.00</view>
+						<view class="priceNumber">{{ item.price / 100 }} <text class="repertory" >库存紧张</text> </view>
 					</view>
 				</view>
-				<view class="goodsNumber"><van-icon name="cross" />1</view>
-			</view>
-			<view class="goodsItem">
-				<view class="goodsImg">
-					<image :src="addressIcon" mode="aspectFill" />
-				</view>
-				<view class="goodsItemInfo">
-					<view class="goodsName">商品名称</view>
-					<view class="goodsSpecification">120ml*12</view>
-					<view class="goodsPrice">
-						<view class="moneyIcon">￥</view>
-						<view class="priceNumber">100.00</view>
-					</view>
-				</view>
-				<view class="goodsNumber"><van-icon name="cross" />1</view>
+				<view class="goodsNumber"><van-icon name="cross" />{{ item.count }}</view>
 			</view>
 		</view>
 		<view class="recipeInfo">
@@ -56,7 +42,7 @@
 		<view class="footer">
 			<view class="totalNumber">已选2件</view>
 			<text class="totalText">合计</text>
-			<view class="totalMoney"><text class="totalMoneyIcon">￥</text> <text class="moneyNumber">200</text></view>
+			<view class="totalMoney"><text class="totalMoneyIcon">￥</text> <text class="moneyNumber">{{ money / 100 }}</text></view>
 			<view class="payBtn">
 				<van-button type="primary" round block @click="payFn">去支付</van-button>
 			</view>
@@ -68,15 +54,37 @@
 import { reactive, ref } from "vue";
 import { onLoad, onShow } from "@dcloudio/uni-app";
 import addressIcon from '@/static/images/user/addressIcon.png';
-import { AddressTypeEnum } from "@/enum/userTypeEnum"
+import { AddressTypeEnum } from "@/enum/userTypeEnum";
+import { isEmpty } from "@/utils/isUtils";
 
-onLoad(() => {
-	console.log('load');
+
+onLoad((e) => {
+	console.log('load',JSON.parse(decodeURIComponent(e.orderInfo)));
+	const params = JSON.parse(decodeURIComponent(e.orderInfo))
+	Object.assign(defaultAddress, params.customerAddressDTO)
+	goodsData.value = params.cartItemDTOList
+	money.value = params.money
+	requestNo.value = params.requestNo
 	
 	uni.$on('getAddress', (data) => {
 		console.log(data);
 	})
 })
+
+// 默认地址
+const defaultAddress = reactive({
+	name: '',
+	mobile: '',
+	province: '',
+	cityName: '',
+	area: '',
+	town: '',
+	address: ''
+})
+// 商品数据
+const goodsData = ref([])		// 商品数据
+const money = ref(0)		// 总金额
+const requestNo = ref('')		// 请求单号	
 
 const isDefaultAddress = ref(false)
 const payFn = () => {
@@ -249,6 +257,10 @@ page {
 					.priceNumber {
 						font-weight: 600;
 						font-size: 36rpx;
+						.repertory{
+							color: #FF4747;
+							font-size: 16rpx;
+						}
 					}
 				}
 			}
