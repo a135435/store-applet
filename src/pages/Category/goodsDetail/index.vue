@@ -64,11 +64,13 @@
 				</view>
 				<view class="info-rich">
 					<view class="rich-tip">显示商品描述，显示后台的商品描述（文字，图片，视频）</view>
+					<rich-text nodes="" class="ql-editor"></rich-text>
 					<view class="rich-content"
 						v-if="tempGoodsInfo.appletProductDescMediaDTO && tempGoodsInfo.appletProductDescMediaDTO.length">
 						<image v-for="item in tempGoodsInfo.appletProductDescMediaDTO" :src="item.path"
 							mode="aspectFill"></image>
 					</view>
+					
 					<van-empty v-else description="暂无商品描述" />
 				</view>
 			</view>
@@ -104,6 +106,8 @@ import GoodsSkuModal from "./components/GoodsSkuModal/index.vue"
 import GoodsTitle from "./components/GoodsTitle.vue"
 import PriceContent from "@/pages/Category/components/PriceContent.vue"
 import { userInfoStore } from "@/stores/modules/user";
+import "@/static/css/quill.bubble.css"
+import "@/static/css/quill.core.css"
 import "@/static/css/quill.snow.css"
 type BtnType = 'cart' | 'shop'
 const { token, info: userInfo } = userInfoStore()
