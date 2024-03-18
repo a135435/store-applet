@@ -77,8 +77,7 @@ import TipModal from "./components/TipModal.vue";
 import cartEmpty from '@/static/images/cart/empty.png'
 import { useCartData } from "./hooks"
 import { userInfoStore } from "@/stores/modules/user";
-const { userInfo } = userInfoStore()
-console.log(userInfo,'userInfo')
+const { info:userInfo } = userInfoStore()
 //当前购物车数据
 const initParams = {
 	productId: null,
@@ -182,6 +181,7 @@ const handleModal = (info: any) => {
 	showModal.value = true
 }
 const handleClick = () => {
+	console.log(userInfo,'userInfo')
 	if(btnStatus.value === 'drug' && !userInfo.isAuth){
 		uni.showToast({
 			title: '您的个人信息还没有认证！',

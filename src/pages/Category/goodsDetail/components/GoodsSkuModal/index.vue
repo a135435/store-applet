@@ -103,7 +103,7 @@
 		//获取当前数据
 		if (tempVal.curSku) {
 			const info = tempVal.skuList.find(item => item.id == tempVal.curSku) || {}
-			tempVal.curInfo.path = info.path
+			// tempVal.curInfo.path = info.path
 			tempVal.curInfo.price = info.price / 100
 			tempVal.curInfo.maxSize = info.upper
 		} else {
