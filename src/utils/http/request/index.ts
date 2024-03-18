@@ -1,4 +1,5 @@
 import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user"
+import { isObject } from "@/utils/isUtils"
 import { getBasicPlatformPrefix } from "@/utils/urlUtils"
 
 
@@ -22,6 +23,12 @@ export class Request{
                     if(!args.requestConfig.withToken){
                         args.header[import.meta.env.VITE_TOKEN_NAME] = _token;
                     }
+					if(isObject(args.requestConfig.extendHeaders)){
+						args.header = {
+							...args.header,
+							...args.requestConfig.extendHeaders
+						}
+					}
 					if(!args.url.includes(basicPrefix)){
 						args.url = `${this.options.baseUrl}${args.url}`
 					}
