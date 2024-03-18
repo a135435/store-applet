@@ -1,6 +1,6 @@
 <template>
 	<view class="cart-box">
-		<scroll-view :scroll-y="true" class="cart-list" @scrolltolower="handleLoad">
+		<scroll-view :scroll-y="true" class="cart-list" :refresher-enabled="true" @refresherrestore="handleRefreshStore" :refresher-triggered="isOpenRefresh" :refresher-threshold="100" @refresherrefresh="handleRefresh" @scrolltolower="handleLoad">
 			<van-swipe-cell :right-width="65" v-for="item in cartList" :key="item.id">
 				<view class="cart-item">
 					<view class="check-icon">
@@ -65,7 +65,7 @@
 	<TipModal v-model:show="showTip" />
 </template>
 <script lang="ts" setup>
-import { onShow, onPullDownRefresh } from "@dcloudio/uni-app"
+import { onLoad } from "@dcloudio/uni-app"
 import { ref, computed, watch } from 'vue'
 import PriceContent from "@/pages/Category/components/PriceContent.vue"
 import NumberBox from "@/pages/Category/components/NumberBox.vue"
@@ -77,8 +77,7 @@ import TipModal from "./components/TipModal.vue";
 import cartEmpty from '@/static/images/cart/empty.png'
 import { useCartData } from "./hooks"
 import { userInfoStore } from "@/stores/modules/user";
-const { userInfo } = userInfoStore()
-console.log(userInfo,'userInfo')
+const { info:userInfo } = userInfoStore()
 //当前购物车数据
 const initParams = {
 	productId: null,
@@ -92,7 +91,7 @@ const initParams = {
 }
 const modal = ref({ ...initParams })
 
-const { loading, getList, handleLoad, cartList, reloadData, notPresOrder,
+const { loading, getList, handleLoad, cartList, reloadData, notPresOrder,isOpenRefresh,handleRefresh,handleRefreshStore,
 	loadStatus, computedSumPrice, handleDel, handleUpdateNum, changeCartGoods, sumPrice,
 	 checkList, btnStatus, handleChangeStatus,presOrderToEdit, btnMap } = useCartData(modal)
 
@@ -182,6 +181,15 @@ const handleModal = (info: any) => {
 	showModal.value = true
 }
 const handleClick = () => {
+	console.log(userInfo,'userInfo')
+	if(btnStatus.value === 'drug' && !userInfo.isAuth){
+		uni.showToast({
+			title: '您的个人信息还没有认证！',
+			mask: true,
+			icon: 'none'
+		})
+		return
+	}
 	if (!checkList.value.length) {
 		uni.showToast({
 			title: '你还没有选择宝贝哦！',
@@ -223,12 +231,7 @@ const jumpToUrl = (type:'goodsDetail'|'confirmOrder'|'prescription',info:object)
 		url
 	})
 }
-//下拉刷新
-onPullDownRefresh(() => {
-	reloadData()
-})
-onShow(() => {
-	console.log('onshow')
+onLoad(() => {
 	isAll.value = false
 	reloadData()
 })
@@ -248,7 +251,7 @@ onShow(() => {
 	background-color: #F8F8F8;
 
 	.cart-list {
-		height: 100%;
+		height:100%;
 		box-sizing: border-box;
 		border-radius: 30rpx;
 		background-color: #fff;

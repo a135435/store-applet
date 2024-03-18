@@ -9,7 +9,6 @@ import {
 } from "@/services/api/product";
 import { PrescriptionToEdit } from "@/services/api/prescription";
 import { NonPres } from "@/services/api/Order";
-import { createErrorNotify } from "@/utils/notify";
 type BtnStatus = "drug" | "save";
 type BtnText = "去开处方" | "结算";
 interface DataSku {
@@ -22,6 +21,7 @@ export default function (modal: Ref<any>) {
     size: 20,
     total: 0,
   });
+  const isOpenRefresh = ref<boolean>(false)
   const sumPrice = ref<number>(0);
   const cartList = ref<any[]>([]);
   const loading = ref<boolean>(false);
@@ -53,15 +53,24 @@ export default function (modal: Ref<any>) {
     try {
       loadStatus.value = "loading";
       loading.value = true;
-      let { records, total } = await cartPage();
-	  records = records.map((item) => {
+      const params = {
+        data:{
+
+        },
+        pageVO:{
+          current:pageVo.current,
+          size:pageVo.size,
+        }
+      }
+      let { records, total } = await cartPage(params);
+      records = records.map((item) => {
         return {
           ...item,
           isCheck: false,
           disabled: item.isPublish !== 1,
         };
-      })
-      cartList.value = [...cartList.value,...records]
+      });
+      cartList.value = [...cartList.value, ...records];
       pageVo.total = Number(total);
     } catch (e) {
       uni.showToast({
@@ -69,9 +78,8 @@ export default function (modal: Ref<any>) {
         icon: "none",
         mask: true,
       });
-      // createErrorNotify({ message: `获取失败：${e}` })
     } finally {
-      uni.stopPullDownRefresh();
+      isOpenRefresh.value = false
       loading.value = false;
       if (!cartList.value.length) {
         loading.value = true;
@@ -155,8 +163,9 @@ export default function (modal: Ref<any>) {
       const params = {
         data: list,
       };
+      console.log(JSON.stringify(params),'params')
       const res = await cartCountPrice(params);
-      sumPrice.value = Number(res) / 100;
+      sumPrice.value = res? Number(res) / 100:0
     } catch (e) {
       uni.showToast({
         title: `操作失败：${e}`,
@@ -246,14 +255,14 @@ export default function (modal: Ref<any>) {
         data: {
           cartItemVOList: checkList.value,
           payType: 1,
-          money:Number((sumPrice.value * 100).toFixed(2)),
+          money: Number((sumPrice.value * 100).toFixed(2)),
         },
       };
       const res = await NonPres(params);
-	  const orderInfo = encodeURIComponent(JSON.stringify(res));
-	  uni.navigateTo({
-		url:`/pages/Order/confirmOrder/index?orderInfo=${orderInfo}`
-	  })
+      const orderInfo = encodeURIComponent(JSON.stringify(res));
+      uni.navigateTo({
+        url: `/pages/Order/confirmOrder/index?orderInfo=${orderInfo}`,
+      });
     } catch (error) {
       uni.showToast({
         title: `${error}`,
@@ -276,14 +285,14 @@ export default function (modal: Ref<any>) {
         data: {
           cartItemVOList: checkList.value,
           payType: 1,
-          money:Number((sumPrice.value * 100).toFixed(2)),
+          money: Number((sumPrice.value * 100).toFixed(2)),
         },
       };
       const res = await PrescriptionToEdit(params);
-	  const orderInfo = encodeURIComponent(JSON.stringify(res));
-	  uni.navigateTo({
-		url:`/pages/Prescription/index?orderInfo=${orderInfo}`
-	  })
+      const orderInfo = encodeURIComponent(JSON.stringify(res));
+      uni.navigateTo({
+        url: `/pages/Prescription/index?orderInfo=${orderInfo}`,
+      });
     } catch (error) {
       uni.showToast({
         title: `${error}`,
@@ -294,10 +303,23 @@ export default function (modal: Ref<any>) {
       uni.hideLoading();
     }
   };
+  //下拉刷新
+  const handleRefresh = ()=>{
+    isOpenRefresh.value = true;
+    reloadData()
+  }
+  //刷新复位
+  const handleRefreshStore = ()=>{
+    isOpenRefresh.value = false;
+    console.log("onRestore");
+  }
   return {
+    isOpenRefresh,
     sumPrice,
     loading,
     cartList,
+    handleRefreshStore,
+    handleRefresh,
     getList,
     handleLoad,
     reloadData,
@@ -312,6 +334,6 @@ export default function (modal: Ref<any>) {
     btnStatus,
     handleChangeStatus,
     notPresOrder,
-	presOrderToEdit,
+    presOrderToEdit,
   };
 }

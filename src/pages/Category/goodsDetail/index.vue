@@ -74,7 +74,7 @@
 			</view>
 		</view>
 		<view class="footer-box isIPhoneXRegexBottom">
-			<view class="footer-left" @click="jumpToUrl('cart')" v-if="_token">
+			<view class="footer-left" @click="jumpToUrl('cart')" v-if="token">
 				<view class="cart-tag">{{tempCartNum}}</view>
 				<image class="cart-image" src="../../../static/images/common/cart.png" mode="aspectFill"></image>
 				<view class="cart-text">购物车</view>
@@ -102,7 +102,7 @@
 	import PriceContent from "@/pages/Category/components/PriceContent.vue"
 	import { userInfoStore } from "@/stores/modules/user";
 	type BtnType = 'cart' | 'shop'
-	const { _token } = userInfoStore()
+	const { token } = userInfoStore()
 	const { rectInfo } = useRectInfo()
 	const { tempGoodsInfo, goodsPrice, initSaled, changeSku, curSku, showSku, detailId, getDetail } = useGoodsInfo()
 	const { cartNum, addCart, getCartCount,tempCartNum,handleCartPreOrderAdd} = useCartInfo(tempGoodsInfo, curSku)
