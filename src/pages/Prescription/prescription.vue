@@ -76,6 +76,7 @@ const viewPres = ()=>{
   })
 }
 onLoad(async () => {
+
   //获取头部信息
   getRectSizeInfo()
 })

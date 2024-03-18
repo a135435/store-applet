@@ -94,19 +94,19 @@
           <view class="card-right">
             <view class="card-text">
               <view class="item-title" style="margin-right: auto">
-                <text>{{card.name}}</text>
+                <text>{{card.productName}}</text>
               </view>
             </view>
             <view class="card-text">
               <view class="item-desc" style="margin-right: auto">
-                <text>{{card.desc}}</text>
+                <text>{{card.specName}}</text>
               </view>
             </view>
           </view>
         </view>
         <view class="card-desc"
               :class="{'check':item.check}"
-              v-for="(item,index) in Option[card_index].productPresOptionList"
+              v-for="(item,index) in card.productPresOptionList"
               :key="index"
               @click="OptionClick(card_index,index)"
         >
@@ -206,29 +206,9 @@ const form = ref({
   MedicalHi:'过往病史:无、过敏史:无、家族病史:无、肝功能:无、肾功能:无、',
   active:1,
 })
-const cartList = [
-  {
-    count:'',
-    createTime: "",
-    customerId: 0,
-    id: 0,
-    isAsc: true,
-    isPres: true,
-    orderBy: '',
-    presId: 0,
-    productId: 0,
-    specId: 0,
-    updateTime: '',
-    images:'',
-  }
-]
+const cartList = ref([])
 // 病症描述集合
-const Option =  ref([{
-  // 病症描述
-  option: '',
-  // 病症选项ID
-  optionId: 0,
-}])
+const Option =  ref([])
 // 当前阶段按钮
 const button_list= ref([
   {
@@ -322,27 +302,11 @@ const currentPeriodClick = (num) => {
 }
 // 病症选择
 const OptionClick = (card_index,index) =>{
-  Option.value[card_index].productPresOptionList[index]['check'] = !Option.value[card_index].productPresOptionList[index]['check']
+  cartList.value[card_index].productPresOptionList[index]['check'] = !cartList.value[card_index].productPresOptionList[index]['check']
   // 至少选择一项
-  if (Option.value[card_index].productPresOptionList.filter(e=> e.check).length<1){
-    Option.value[card_index].productPresOptionList[index]['check'] = true
+  if (cartList.value[card_index].productPresOptionList.filter(e=> e.check).length<1){
+    cartList.value[card_index].productPresOptionList[index]['check'] = true
   }
-}
-// 根据购物车信息获取病症集合
-const GetCheck = (edit) =>{
-  PrescriptionCheck({
-    "data": {
-      "cartItemVOList": edit,
-      "payType": 1,
-      "money": 8888
-    }
-  }).then(res=>{
-    res.data.forEach(e=>{
-      e.productPresOptionList[0]['check'] = true
-      Option.value.push(e.productPresOptionList)
-      console.log(Option)
-    })
-  })
 }
 // 提交信息并开方
 async function Add(){
@@ -353,32 +317,27 @@ async function Add(){
     return
   }
   // 获取病症集合
-  form.value.presProductList = cartList.map((item,index)=>{
+  form.value.presProductList = cartList.value.map(item=>{
     return {
       productId:item.productId,
       specId:item.specId,
       count:item.count,
-      options: Option.value[index].productPresOptionList.filter(e=> e.check).map(e=> {
+      options: item.productPresOptionList.filter(e=> e.check).map(e=> {
         return {optionId:e.id,option:e.option}
       }),
     }
   })
-  // Object.keys(form.value).forEach(e=>{
-  //   console.log(e,form.value[e])
-  // })
   try{
-    // form.value.cartItemIdList = form.value.
     await PrescriptionAdd({
       data:form.value
     }).then(res=>{
-      console.log(res)
+      let id = res.data.id
       uni.navigateTo({
-        url: '/pages/Prescription/prescription'
+        url: `/pages/Prescription/prescription?id=${encodeURIComponent(id)}`
       })
     })
   }
   catch(e){
-    console.log(e);
   }
 }
 const customStyle = computed(() => {
@@ -386,27 +345,22 @@ const customStyle = computed(() => {
     top: `${rectInfo.value.mTSize + 248 + rectInfo.value.mBSize}rpx`,
   }
 })
-onShow((e)=>{
-  let list = [
-    {
-      "id": "1754769182686679042",
-      "productId": "1754769182686679042",
-      "count": 3,
-      "specId": "1768574922401849349"
-    }
-  ]
-  // 获取商品列表
-  form.value.cartItemIdList = list.map(e=>e.productId)
-  console.log(list)
+onShow(()=>{
   wx.showLoading({
     title: '加载中',
   })
-  GetCheck(list)
   setTimeout(function () {
     wx.hideLoading()
   }, 2000)
 })
-onLoad(async () => {
+onLoad(async (e) => {
+  // 获取商品列表
+  let list = JSON.parse(decodeURIComponent(e.orderInfo))
+  list.forEach(e=>{
+    e.productPresOptionList[0]['check'] = true
+  })
+  cartList.value = list
+  form.value.cartItemIdList = list.map(e=>e.productId)
   //获取头部信息
   getRectSizeInfo()
 })
