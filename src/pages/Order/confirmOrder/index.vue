@@ -55,7 +55,8 @@ import { reactive, ref } from "vue";
 import { onLoad, onShow } from "@dcloudio/uni-app";
 import addressIcon from '@/static/images/user/addressIcon.png';
 import { AddressTypeEnum } from "@/enum/userTypeEnum";
-import { isEmpty } from "@/utils/isUtils";
+import { isEmpty , isUnDef } from "@/utils/isUtils";
+import { CreateOrder , GetRequestNo } from "@/services/api/payment";
 
 
 onLoad((e) => {
@@ -68,42 +69,92 @@ onLoad((e) => {
 	
 	uni.$on('getAddress', (data) => {
 		console.log(data);
+		const addressInfo = data
+		delete addressInfo.createTime
+		delete addressInfo.updateTime
+		Object.assign(defaultAddress, addressInfo)
 	})
 })
 
 // 默认地址
 const defaultAddress = reactive({
-	name: '',
-	mobile: '',
-	province: '',
-	cityName: '',
-	area: '',
-	town: '',
-	address: ''
+	"name": "",
+    "mobile": "",
+    "companyId": "",
+    "company": "",
+    "provinceId": "",
+    "province": "",
+    "cityId": "",
+    "cityName": "",
+    "areaId": "",
+    "area": "",
+    "townId": "",
+    "town": "",
+    "address": "",
+    "isDefault": 1,
+    "id": ""
 })
 // 商品数据
 const goodsData = ref([])		// 商品数据
 const money = ref(0)		// 总金额
-const requestNo = ref('')		// 请求单号	
-
+const requestNo = ref('')		// 请求单号
 const isDefaultAddress = ref(false)
+
 const payFn = () => {
+	// 创建订单
+	CreateOrder({
+		cartItemVOList: goodsData.value,
+		customerAddressVO: defaultAddress,
+		money: money.value,
+		payType: 1,
+	},requestNo.value).then((res) => {
+		console.log(res,'成功');
+		// 如果没有返回支付信息，直接跳转到订单详情
+		if ( isUnDef(res.response) || isEmpty(res.response)) {
+			uni.redirectTo({
+				url: '/pages/Order/Details/OrderDetails?orderCode='+res.orderCode
+			})
+			return 
+		}
+		// 支付
+		payment(res.response)
+		
+	}).catch((err) => {
+		if (err.data.code === 409) GetRequestNoFn()
+	})
+}
+
+// 重新获取请求单号
+const GetRequestNoFn = () => {
+	GetRequestNo().then((res) => {
+		requestNo.value = res
+	})
+}
+interface ResponseObject {
+    appId?: null | string;
+    nonceStr?: null | string;
+    package?: null | string;
+    paySign?: null | string;
+    signType?: null | string;
+    timeStamp?: null | string;
+    [property: string]: any;
+}
+// 调起支付
+const payment = (response:ResponseObject) => {
 	uni.requestPayment({
 		provider:'wxpay',
 		orderInfo: '',
-		timeStamp: '111111111',
-		nonceStr: '111111',
-		package: '1111111111',
-		signType: 'MD5',
-		paySign: '11111111',
+		timeStamp: response.timeStamp,
+		nonceStr: response.nonceStr,
+		package: response.package,
+		signType: response.signType,
+		paySign: response.paySign,
 		success(res) { 
 			console.log(res);
-			
-		 },
+		},
 		fail(res) { 
-			console.log(res);
-			
-		 }
+			console.log(res);	
+		}
 	})
 }
 

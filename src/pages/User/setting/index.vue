@@ -114,7 +114,10 @@ const editUserInfoFn = () => {
         editUserInfo(form).then((res) => {
             onCancel()
         }).catch((err) => {
-            console.log(err);
+            uni.showToast({
+                title: err.data.message,
+                icon: 'none'
+            })
         })
     }
 }

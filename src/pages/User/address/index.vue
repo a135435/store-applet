@@ -103,7 +103,6 @@ const getAddressListFn = ( current:number , size:number ):void => {
 		radio.value = addressArr.value.find(item => item.isDefault == 1).id		
 		loading.value = false
 	}).catch(err => {
-		console.log(err);
 		loading.value = false
 	})
 }
@@ -115,6 +114,8 @@ const onChange = (e) => {
 	}
 	defaultAddress(data).then(res => {
 		radio.value = id
+	}).catch(err => {
+		console.log(err);
 	})
 }
 // 删除地址
@@ -124,10 +125,10 @@ const deleteAddressFn = (id:string) => {
 	}
 	deleteAddress(data).then(res => {
 		// 删除成功后重新获取数据
-		if (res) {
-			addressArr.value = []
-			getAddressListFn( page.current , page.size)
-		}
+		addressArr.value = []
+		getAddressListFn( page.current , page.size)
+	}).catch(err => {
+		console.log(err);
 	})
 }
 
