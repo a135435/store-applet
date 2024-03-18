@@ -101,6 +101,7 @@
 	import GoodsTitle from "./components/GoodsTitle.vue"
 	import PriceContent from "@/pages/Category/components/PriceContent.vue"
 	import { userInfoStore } from "@/stores/modules/user";
+	import "@/static/css/quill.snow.css"
 	type BtnType = 'cart' | 'shop'
 	const { token } = userInfoStore()
 	const { rectInfo } = useRectInfo()
