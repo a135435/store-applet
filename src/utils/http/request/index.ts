@@ -59,7 +59,7 @@ export class Request{
                           case "200":
                             resolve(realResponse.data)
                           default:
-                            reject(res);
+                            reject(realResponse.message || realResponse.data);
                         }
                         
                     }
