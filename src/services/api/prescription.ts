@@ -6,7 +6,7 @@ const enum PrescriptionApi{
     preDetail = "/applet/pres/getDetail",
     deletePre = "/applet/pres/delete",
     add="/applet/pres/add",
-    check="/applet/pres/checkAndFindProductPresOptions",
+    check="/applet/pres/toEdit",
     viewCecord='/applet/pres/getRecord'
 }
 
@@ -140,13 +140,23 @@ export interface Option {
 }
 export interface PrescriptionCheckParams {
     data?: {
-        /**
-         * 商品ID集合，数组格式
-         */
-        productIdList: number[];
-        [property: string]: any;
+        cartItemVOList: PreCartItemVOList[] | null;  //购物项列表，该集合的ITEM，目前只需传购物项ID即可
+        money: number | null; //订单总金额，单位分
+        payType: number | null; //支付方式。1=全款；2=支付订金
     };
-    [property: string]: any;
+}
+export interface PreCartItemVOList{
+    count?: number | null; //数量
+    createTime?: null | string; //创建时间
+    customerId?: number | null; //客户 ID
+    id?: number | null; //主键
+    isAsc?: boolean | null; //排序方式
+    isPres?: number | null; //是否处方药
+    orderBy?: null | string; //排序字段
+    presId?: number | null; //关联处方 ID
+    productId?: number | null; //商品 ID
+    specId?: number | null; //规格 ID
+    updateTime?: null | string; //修改时间
 }
 export async function MyPrescript(params:PrescriptParams){
     return JRequest.post({
