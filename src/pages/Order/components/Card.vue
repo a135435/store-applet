@@ -164,7 +164,7 @@ const desc_list=[
 // 前往订单详情
 const jumpToDetails = (item) => {
   uni.navigateTo({
-    url:`../Order/Details/OrderDetails?id=${item}`
+    url:`../Order/Details/OrderDetails?orderCode=${item}`
   })
 }
 // 复制订单号

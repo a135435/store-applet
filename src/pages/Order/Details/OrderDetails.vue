@@ -359,92 +359,7 @@ const from = {
   showModal:false
 }
 const {setMedicalHi,setAllergyHi,setHomeMedicalHi,setIsLiver,setIsKidney,order_static,splitFun,setCurrent,setRelation} = order()
-const OrderData = reactive({
-  "id": 0,
-  "createTime": "",
-  "updateTime": "",
-  "code": "",
-  "payType": 0,
-  "customerId": 0,
-  "customerName": "",
-  "addrId": 0,
-  "presId": 0,
-  "money": 0,
-  "payedMoney": 0,
-  "status": 0,
-  "payStatus": 0,
-  "payRecordId": 0,
-  "completeType": 0,
-  "shipCompanyName": "",
-  "shipCompanyCode": "",
-  "trackingNo": "",
-  "fromType": 0,
-  "thirdGroupMgrId": 0,
-  "thirdGroupMgrName": "",
-  "thirdCourseId": 0,
-  "thirdCourseName": "",
-  "shipTime": "",
-  "completeTime": "",
-  "customerAddressDTO": {
-"id": 0,
-    "createTime": "",
-    "updateTime": "",
-    "name": "",
-    "mobile": "",
-    "companyId": 0,
-    "company": "",
-    "provinceId": 0,
-    "province": "",
-    "cityId": 0,
-    "cityName": "",
-    "areaId": 0,
-    "area": "",
-    "townId": 0,
-    "town": "",
-    "address": "",
-    "customerId": 0,
-    "isDefault": 0,
-    "isSnapshot": 0,
-    "createBy": 0,
-    "updateBy": 0
-},
-  "shipTracesDTO": {
-    "id": 0,
-        "createTime": "",
-        "updateTime": "",
-        "orderCode": "",
-        "trackingNo": "",
-        "shipCompanyCode": "",
-        "state": "",
-        "acceptStation": "",
-        "acceptTime": "",
-        "location": "",
-        "station": "",
-        "stationTel": "",
-        "stationAdd": "",
-        "deliveryMan": "",
-        "deliveryManTel": ""
-  },
-  "orderItemDTOList": [
-    {
-      "id": 0,
-      "createTime": "",
-      "updateTime": "",
-      "orderId": 0,
-      "productId": 0,
-      "specId": 0,
-      "isPres": 0,
-      "price": 0,
-      "count": 0,
-      "productName": "",
-      "frontName": "",
-      "path": "",
-      "specName": "",
-      "unitPrice": 0
-    }
-  ],
-  "requestNo": ""
-})
+const OrderData = reactive({})
 const list = {
   id:'',
   platform:'',
@@ -539,8 +454,8 @@ const jumpBack = () => {
   uni.navigateBack()
 }
 onLoad((e) => {
-  id.value = e.id
-  GetOrderParticulars(e.id)
+  id.value = e.orderCode
+  GetOrderParticulars(e.orderCode)
 })
 onShow(()=>{
   wx.showLoading({
