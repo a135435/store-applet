@@ -109,8 +109,9 @@ import { userInfoStore } from "@/stores/modules/user";
 import "@/static/css/quill.bubble.css"
 import "@/static/css/quill.core.css"
 import "@/static/css/quill.snow.css"
+import { storeToRefs } from "pinia";
 type BtnType = 'cart' | 'shop'
-const { token, info: userInfo } = userInfoStore()
+const { token, info: userInfo } =storeToRefs(userInfoStore())
 const { rectInfo } = useRectInfo()
 const { tempGoodsInfo, goodsPrice, initSaled, changeSku, curSku, showSku, detailId, getDetail } = useGoodsInfo()
 const { cartNum, addCart, getCartCount, tempCartNum, handleCartPreOrderAdd } = useCartInfo(tempGoodsInfo, curSku)
@@ -136,7 +137,7 @@ const handleSave = () => {
 			addCart()
 			break;
 		case 'shop':
-			if (tempGoodsInfo.value.isPres === 1 && !userInfo.isAuth) {
+			if (tempGoodsInfo.value.isPres === 1 && !userInfo.value.isAuth) {
 				uni.showToast({
 					title: '您的个人信息还没有认证！',
 					mask: true,

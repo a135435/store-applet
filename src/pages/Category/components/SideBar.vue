@@ -11,62 +11,61 @@
 </template>
 
 <script setup lang="ts">
-	import { ref, reactive, watch, onMounted } from "vue"
-	import { categoryList } from "@/services/api/product"
-	interface Option {
-		label : string;
-		value : string;
-	}
-	interface Props {
-		value : string | null;
-		name : string | null;
-		customStyle : any;
-	}
-	interface ReactiveType {
-		list : Option[];
-	}
-	const props = withDefaults(defineProps<Props>(), {
-		value: '',
-		name:'',
-		customStyle: () => ({})
-	})
+import { ref, reactive, watch, onMounted } from "vue"
+import { categoryList } from "@/services/api/product"
+interface Option {
+	label: string;
+	value: string;
+}
+interface Props {
+	value: string | null;
+	name: string | null;
+	customStyle: any;
+}
+interface ReactiveType {
+	list: Option[];
+}
+const props = withDefaults(defineProps<Props>(), {
+	value: '',
+	name: '',
+	customStyle: () => ({})
+})
 
-	const tempValue = reactive<ReactiveType>({
-		list: []
-	})
-	const emits = defineEmits<{
-		(e : 'update:value', value : string | number) : void;
-		(e : 'update:name', value : string | number) : void;
-	}>()
-	const handleClick = (info : Option) => {
-		emits('update:value', info.value)
-		emits('update:name', info.label)
-	}
-	const getCategoryList = async () => {
-		try {
-			const res = await categoryList()
-			tempValue.list = res.map(item => {
-				return {
-					label: item.name,
-					value: item.id
-				}
-			})
-			//默认选中第一个
-			if (tempValue.list.length) {
-				const info = tempValue.list[0]
-				handleClick(info)
+const tempValue = reactive<ReactiveType>({
+	list: []
+})
+const emits = defineEmits<{
+	(e: 'update:value', value: string | number): void;
+	(e: 'update:name', value: string | number): void;
+}>()
+const handleClick = (info: Option) => {
+	emits('update:value', info.value)
+	emits('update:name', info.label)
+}
+const getCategoryList = async () => {
+	try {
+		const res = await categoryList()
+		tempValue.list = res.map(item => {
+			return {
+				label: item.name,
+				value: item.id
 			}
-		} catch (e) {
-			uni.showToast({
-				title: `获取失败：${e}`,
-				icon: 'none',
-				mask: true
-			})
-		}
+		})
+		tempValue.list.unshift({
+			label: '全部',
+			value: ''
+		})
+	} catch (e) {
+		uni.showToast({
+			title: `获取失败：${e}`,
+			icon: 'none',
+			mask: true
+		})
 	}
-	onMounted(() => {
-		getCategoryList()
-	})
+}
+onMounted(() => {
+	getCategoryList()
+})
 </script>
 
 <style lang="scss" scoped>
@@ -95,6 +94,7 @@
 			font-size: 26rpx;
 			padding: 10rpx;
 			width: 100%;
+
 			text {
 				text-overflow: ellipsis;
 				overflow: hidden;
