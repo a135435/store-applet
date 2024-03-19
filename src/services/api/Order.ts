@@ -10,7 +10,8 @@ const enum OrderApiEnum{
     CreateOrder="/applet/order/createOrder",
     TracesList="/applet/order/traces/list",
     NonPres="/applet/order/confirmOrder/nonPres",
-    Pres="/applet/order/confirmOrder/pres"
+    Pres="/applet/order/confirmOrder/pres",
+    GetRequestNo="/applet/order/getRequestNo"
 }
 
 
@@ -211,12 +212,15 @@ export async function GetOrder(params:GetOrderParams){
     })
 }
 // 取消订单
-export async function CancelOrder(params:CancelOrderParams){
+export async function CancelOrder(params:CancelOrderParams,requestNo:string){
     return JRequest.post({
         url:OrderApiEnum.CancelOrder,
         params,
         requestConfig:{
-            withToken:false
+            withToken:false,
+            extendHeaders:{
+                "request-no":requestNo
+            }
         }
     })
 }
@@ -281,7 +285,15 @@ export async function Pres(params){
     })
 }
 
-
+// 获取幂等性ID
+export async function GetRequestNo(){
+    return JRequest.get({
+        url:`${OrderApiEnum.GetRequestNo}?timestamp=${new Date().getTime()}`,
+        requestConfig:{
+            withToken:false
+        }
+    })
+}
 
 
 
