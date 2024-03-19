@@ -3,7 +3,7 @@ import type { AddAddressParams as AddressParams } from "./user"
 
 const enum PaymentApiEnum{
     CreateOrder="/applet/order/createOrder",
-    GetPayStatus="/applet/order/payStatus",
+    GetPayStatus="/applet/order/getOrderPayStatus",
     GetRequestNo="/applet/order/getRequestNo"
 }
 
@@ -38,6 +38,18 @@ export async function CreateOrder(params:CreateOrderParams,requestNo:string){
 export async function GetRequestNo(){
     return JRequest.get({
         url:`${PaymentApiEnum.GetRequestNo}?timestamp=${new Date().getTime()}`,
+        requestConfig:{
+            withToken:false
+        }
+    })
+}
+// 获取支付状态
+interface GetPayStatusParams{
+    orderCode:string
+}
+export async function GetPayStatus(params:GetPayStatusParams){
+    return JRequest.get({
+        url:`${PaymentApiEnum.GetPayStatus}?orderCode=${params.orderCode}`,
         requestConfig:{
             withToken:false
         }
