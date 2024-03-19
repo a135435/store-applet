@@ -299,7 +299,7 @@ const confirm = () => {
             }
         }).catch((err) => {
             uni.showToast({
-                title: err.data.message,
+                title: err,
                 icon: 'none',
             })
         })
@@ -308,7 +308,7 @@ const confirm = () => {
             uni.navigateBack()
         }).catch((err) => {
             uni.showToast({
-                title: err.data.message,
+                title: err,
                 icon: 'none',
             })
         })
