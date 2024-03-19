@@ -31,7 +31,6 @@ const onClose = ()=>{
 const handleClick = ()=>{
     _show.value = false
     emits('onClose')
-    console.log('确认')
 }
 </script>
 

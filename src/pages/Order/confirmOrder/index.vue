@@ -9,7 +9,7 @@
 				<view class="addressInfo">
 					<view class="peopleInfo">
 						<view>{{ defaultAddress.name }}</view>
-						<!-- <view class="mobile">{{ defaultAddress.mobile }}</view> -->
+						<view class="mobile">{{ defaultAddress.mobile }}</view>
 					</view>
 					<view class="areaInfo">{{ defaultAddress.province + defaultAddress.cityName + defaultAddress.area + defaultAddress.town + defaultAddress.address  }}</view>
 				</view>
@@ -57,10 +57,10 @@ import addressIcon from '@/static/images/user/addressIcon.png';
 import { AddressTypeEnum } from "@/enum/userTypeEnum";
 import { isEmpty , isUnDef } from "@/utils/isUtils";
 import { CreateOrder , GetRequestNo } from "@/services/api/payment";
-
+import { UserPayment } from "../hooks/index";
+const { paymentFn } = UserPayment()
 
 onLoad((e) => {
-	console.log('load',JSON.parse(decodeURIComponent(e.orderInfo)));
 	const params = JSON.parse(decodeURIComponent(e.orderInfo))
 	Object.assign(defaultAddress, params.customerAddressDTO)
 	goodsData.value = params.cartItemDTOList
@@ -68,7 +68,6 @@ onLoad((e) => {
 	requestNo.value = params.requestNo
 	
 	uni.$on('getAddress', (data) => {
-		console.log(data);
 		const addressInfo = data
 		delete addressInfo.createTime
 		delete addressInfo.updateTime
@@ -117,10 +116,16 @@ const payFn = () => {
 			return 
 		}
 		// 支付
-		payment(res.response)
-		
+		paymentFn(res.response,res.orderCode)
 	}).catch((err) => {
-		if (err.data.code === 409) GetRequestNoFn()
+		if (err.data.code === "409") {
+			GetRequestNoFn()
+			uni.showToast({
+				title: '请求单号重复，请重新支付',
+				icon: 'none'
+			})
+		}
+		
 	})
 }
 
@@ -128,33 +133,6 @@ const payFn = () => {
 const GetRequestNoFn = () => {
 	GetRequestNo().then((res) => {
 		requestNo.value = res
-	})
-}
-interface ResponseObject {
-    appId?: null | string;
-    nonceStr?: null | string;
-    package?: null | string;
-    paySign?: null | string;
-    signType?: null | string;
-    timeStamp?: null | string;
-    [property: string]: any;
-}
-// 调起支付
-const payment = (response:ResponseObject) => {
-	uni.requestPayment({
-		provider:'wxpay',
-		orderInfo: '',
-		timeStamp: response.timeStamp,
-		nonceStr: response.nonceStr,
-		package: response.package,
-		signType: response.signType,
-		paySign: response.paySign,
-		success(res) { 
-			console.log(res);
-		},
-		fail(res) { 
-			console.log(res);	
-		}
 	})
 }
 

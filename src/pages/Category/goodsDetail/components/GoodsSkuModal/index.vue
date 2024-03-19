@@ -158,6 +158,7 @@
 	const handleSave = () => {
 		const info = {
 			...tempVal.data,
+			isPres:tempRef.value.isPres,
 			specId: tempVal.curSku, count: tempVal.cartNum
 		}
 		emits('update:sku', tempVal.curSku)
