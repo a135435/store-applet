@@ -67,7 +67,6 @@ onLoad((e) => {
 
 // 触底加载
 onReachBottom(() => {
-	
 	if (addressArr.value.length < page.total) {
 		page.current++
 		getAddressListFn( page.current , page.size)
@@ -133,7 +132,7 @@ const deleteAddressFn = (id:string) => {
 }
 
 const addAddress = (type:string,info={}) => {
-	if (typePath.value == AddressTypeEnum.orderAdd) {
+	if (typePath.value === AddressTypeEnum.orderAdd && type === AddressTypeEnum.edit) {
 		uni.$emit('getAddress', info)
 		uni.navigateBack()
 		return
