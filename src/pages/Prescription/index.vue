@@ -328,10 +328,13 @@ async function Add(){
     }
   })
   try{
+    console.log(111)
     await PrescriptionAdd({
       data:form.value
     }).then(res=>{
-      let id = res.data.id
+      let id = res.id
+      console.log(id)
+      console.log(encodeURIComponent(id))
       uni.navigateTo({
         url: `/pages/Prescription/prescription?id=${encodeURIComponent(id)}`
       })

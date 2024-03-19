@@ -32,7 +32,7 @@
           医生确认信息后将为你开处方单，请稍等...
         </view>
       </view>
-      <view class="chat-box right">
+      <view v-show="preshow" class="right" :class="{'chat-box':preshow}">
         <view class="head">
           <van-image
               width="80rpx"
@@ -56,29 +56,49 @@ import Step from "@/pages/Prescription/components/Step.vue";
 import Header from "@/pages/Prescription/components/Header.vue";
 import {computed, ref} from "vue"
 import {userRectInfo} from '../User/hooks/index'
-import {onLoad} from "@dcloudio/uni-app";
+import {onLoad, onUnload} from "@dcloudio/uni-app";
+import {PrescriptionGetRecord} from "@/services/api/prescription"
 const { getRectSizeInfo, rectInfo } = userRectInfo()
 const customStyle = computed(() => {
   return {
     top: `${rectInfo.value.mTSize + 248 + rectInfo.value.mBSize}rpx`,
   }
 })
-interface Props {
-  id : any;
-}
-const props = withDefaults(defineProps<Props>(), {
-  id: null,
-})
+const id = ref('')
+const preshow = ref(false)
+const time = ref()
 // 跳转处方详情
 const viewPres = ()=>{
   uni.navigateTo({
-    url: `/pages/User/prescription/prescrptionDetail?id=${props.id}`
+    url: `/pages/User/prescription/prescrptionDetail?id=${id.value}`
   })
 }
-onLoad(async () => {
-
+const GetPrescriptionGetRecord = (e) => {
+  PrescriptionGetRecord(e).then(res=>{
+    console.log(res)
+    if (res.status == 1){
+      clearInterval(time.value)
+      uni.navigateTo({
+        url: `/pages/Prescription/placeOrder?id=${encodeURIComponent(e)}`
+      })
+    }else if(res.status == 9){
+      clearInterval(time.value)
+      preshow.value = true
+    }
+  })
+}
+onLoad(async (e) => {
+  id.value = e.id
+  GetPrescriptionGetRecord(e.id)
+  time.value =  setInterval(function () {
+    GetPrescriptionGetRecord(e.id)
+  },5000)
   //获取头部信息
   getRectSizeInfo()
+})
+onUnload( ()=>{
+  // 页面卸载时清除定时器
+  clearInterval(time.value)
 })
 </script>
 
