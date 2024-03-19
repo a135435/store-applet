@@ -9,7 +9,7 @@
 				<view class="addressInfo">
 					<view class="peopleInfo">
 						<view>{{ defaultAddress.name }}</view>
-						<!-- <view class="mobile">{{ defaultAddress.mobile }}</view> -->
+						<view class="mobile">{{ defaultAddress.mobile }}</view>
 					</view>
 					<view class="areaInfo">{{ defaultAddress.province + defaultAddress.cityName + defaultAddress.area + defaultAddress.town + defaultAddress.address  }}</view>
 				</view>
@@ -68,7 +68,6 @@ onLoad((e) => {
 	requestNo.value = params.requestNo
 	
 	uni.$on('getAddress', (data) => {
-		console.log(data);
 		const addressInfo = data
 		delete addressInfo.createTime
 		delete addressInfo.updateTime
@@ -116,12 +115,9 @@ const payFn = () => {
 			})
 			return 
 		}
-		
 		// 支付
 		paymentFn(res.response,res.orderCode)
-		
 	}).catch((err) => {
-
 		if (err.data.code === "409") {
 			GetRequestNoFn()
 			uni.showToast({

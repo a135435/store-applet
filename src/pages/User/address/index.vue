@@ -8,14 +8,13 @@
 							<view class="name">{{ item.name }}</view>
 							<view class="phone">{{ item.mobile }}</view>
 						</view>
-						<view class="editIcon">
+						<view class="editIcon" @click.stop="editAddress(item)" >
 							<image src="@/static/images/user/edit.png" mode="scaleToFill" />
 						</view>
 					</view>
 					<view class="infoDetail">{{ item.province + item.cityName + item.area + item.town + item.address  }}</view>
 				</view>
 				<view class="itemOperate">
-					<!-- 自定义属性 -->
 					<view class="defaultAddress"  @click="onChange" :data-name=item.id >
 						<van-radio use-icon-slot :value="radio"   >
 							<view :class="item.id == radio ? 'radioIconCheck' : 'radioIcon'" slot="icon"></view>
@@ -139,6 +138,12 @@ const addAddress = (type:string,info={}) => {
 	}
 	uni.navigateTo({
 		url: '/pages/User/address/addAddress?type='+type+'&data='+JSON.stringify(info)
+	})
+}
+
+const editAddress = (info={}) => {
+	uni.navigateTo({
+		url: '/pages/User/address/addAddress?type='+AddressTypeEnum.edit+'&data='+JSON.stringify(info)
 	})
 }
 
