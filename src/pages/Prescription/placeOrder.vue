@@ -80,10 +80,10 @@
             <view class="text">已开处方单，请核对信息并下单购买</view>
             <view class="chat-button">
               <view class="left-button">
-                <van-button round type="default">查看处方</van-button>
+                <van-button round type="default" @click="viewPres">查看处方</van-button>
               </view>
               <view class="right-button">
-                <van-button color="linear-gradient(90deg,#FF8B03 0%,#FF4E01 100%)" round type="default">下单购买</van-button>
+                <van-button color="linear-gradient(90deg,#FF8B03 0%,#FF4E01 100%)" round type="default" @click="PostPres">下单购买</van-button>
               </view>
             </view>
           </view>
@@ -96,30 +96,32 @@
 <script setup lang="ts">
 import Header from "@/pages/Prescription/components/Header.vue";
 import Step from "@/pages/Prescription/components/Step.vue";
+import {NonPres, Pres} from "@/services/api/Order";
 import {computed, ref} from "vue"
 import {userRectInfo} from '../User/hooks/index'
-import {onLoad} from "@dcloudio/uni-app";
+import {onLoad,onUnload} from "@dcloudio/uni-app";
 const { getRectSizeInfo, rectInfo } = userRectInfo()
 const customStyle = computed(() => {
   return {
     top: `${rectInfo.value.mTSize + 248 + rectInfo.value.mBSize}rpx`,
   }
 })
-interface Props {
-  id: any,
-  name : string
-}
-const props = withDefaults(defineProps<Props>(), {
-  id: null,
-  name: '李医生'
-})
+const id = ref('')
 // 跳转处方详情
 const viewPres = ()=>{
   uni.navigateTo({
-    url: `/pages/User/prescription/prescrptionDetail?id=${props.id}`
+    url: `/pages/User/prescription/prescrptionDetail?id=${id.value}`
   })
 }
-onLoad(async () => {
+const PostPres = () => {
+  const res = Pres(id.value);
+  const orderInfo = encodeURIComponent(JSON.stringify(res));
+  uni.navigateTo({
+    url:`/pages/Order/confirmOrder/index?orderInfo=${orderInfo}`
+  })
+}
+onLoad(async (e) => {
+  id.value = e.id
   //获取头部信息
   getRectSizeInfo()
 })

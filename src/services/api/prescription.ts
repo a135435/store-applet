@@ -211,9 +211,8 @@ export async function PrescriptionCheck(params:PrescriptionCheckParams){
 }
 // 查看开方记录
 export async function PrescriptionGetRecord(params:PrescriptionGetRecordParams){
-    return JRequest.post({
-        url:PrescriptionApi.viewCecord,
-        params,
+    return JRequest.get({
+        url:`${PrescriptionApi.viewCecord}?id=${params}`,
         requestConfig:{
             withToken:false
         },
