@@ -151,7 +151,7 @@ onShareAppMessage((res) => {
 	const { title, desc, imageUrl } = res.target.dataset
 	return {
 		title,
-		desc,
+		desc:'',
 		imageUrl: imageUrl !== '-' ? imageUrl : ''
 	}
 })
