@@ -75,10 +75,9 @@ const viewPres = ()=>{
 }
 const GetPrescriptionGetRecord = (e) => {
   PrescriptionGetRecord(e).then(res=>{
-    console.log(res)
     if (res.status == 1){
       clearInterval(time.value)
-      uni.navigateTo({
+      uni.redirectTo({
         url: `/pages/Prescription/placeOrder?id=${encodeURIComponent(e)}`
       })
     }else if(res.status == 9){

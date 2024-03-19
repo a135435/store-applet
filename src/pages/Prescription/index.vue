@@ -335,7 +335,7 @@ async function Add(){
       let id = res.id
       console.log(id)
       console.log(encodeURIComponent(id))
-      uni.navigateTo({
+      uni.redirectTo({
         url: `/pages/Prescription/prescription?id=${encodeURIComponent(id)}`
       })
     })
