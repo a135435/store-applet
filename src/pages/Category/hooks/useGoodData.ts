@@ -75,7 +75,6 @@ export default function (modal: Ref<any>) {
 				item.purchaseCount = 0
 			}
 			item.purchaseCount += info.count
-			console.log(item.purchaseCount,info.count)
         }
       });
     } catch (e) {
@@ -135,7 +134,6 @@ export default function (modal: Ref<any>) {
       await cartDel(info);
       goodsList.value.forEach(item=>{
 		if(item.id === info.productId){
-			console.log('删除')
 			item.purchaseCount = 0;
 		}
 	  })
