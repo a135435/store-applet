@@ -85,7 +85,7 @@ export async function getAddressList(params){
 }
 
 // 新增地址
-interface AddAddressParams {
+export interface AddAddressParams {
     address?: null | string;
     area?: null | string;
     areaId?: number | string;

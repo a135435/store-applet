@@ -34,7 +34,7 @@ export const userInfoStore = defineStore(StoreNamesEnum.userInfo, {
       return state._token;
     },
     info: state => {
-      if (!state.userInfo) {
+      if (!state.userInfo.id) {
         try {
           const userInfoStorage = createCacheStorage(CacheConfig.UserInfo);
           const _userInfoCache = userInfoStorage.get();

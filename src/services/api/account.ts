@@ -12,8 +12,10 @@ interface AccountLoginParams{
 	phoneCode?:string
 }
 export async function accountLogin(params:AccountLoginParams){
+	let _url = `${AccountApiEnum.login}?code=${params.code}`
+	if(params.phoneCode) _url = _url + `&phoneCode=${params.phoneCode}`
 	return JRequest.post({
-		url:`${AccountApiEnum.login}?code=${params.code}`,
+		url:_url,
 		requestConfig:{
 			withToken:true
 		}
