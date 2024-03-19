@@ -1,6 +1,5 @@
 import { ref } from "vue";
 import type { Ref } from "vue";
-import { userInfoStore } from "@/stores/modules/user";
 import { NonPres } from "@/services/api/Order";
 import type { CartAddParams } from "@/services/api/product";
 import { PrescriptionToEdit } from "@/services/api/prescription";
@@ -49,14 +48,12 @@ export default function (goodsInfo: Ref<any>, curSku: Ref<string>) {
 				mask: true,
 			});
 			getCartCount();
-			// createSuccessNotify('加入购物车成功！')
 		} catch (e) {
 			uni.showToast({
 				title: `添加失败：${e}`,
 				icon: "none",
 				mask: true,
 			});
-			// createErrorNotify(`获取失败：${e}`)
 		} finally {
 			uni.hideLoading();
 		}

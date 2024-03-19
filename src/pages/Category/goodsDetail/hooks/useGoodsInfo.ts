@@ -1,6 +1,5 @@
 import { ref, watch, computed } from "vue"
 import { goodsDetail } from "@/services/api/product"
-import { createErrorNotify } from "@/utils/notify"
 export default function () {
 	//已售数量
 	const initSaled = ref<number>(0)
