@@ -273,8 +273,7 @@ export async function NonPres(params){
 // 处方药订单确认
 export async function Pres(params){
     return JRequest.post<PresReturn>({
-        url:OrderApiEnum.Pres,
-        params,
+        url:`${OrderApiEnum.Pres}?presId=${params}`,
         requestConfig:{
             withToken:false
         }

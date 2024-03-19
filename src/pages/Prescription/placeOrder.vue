@@ -14,7 +14,7 @@
           />
         </view>
         <view>
-          {{ props.name }}
+          {{ name }}
         </view>
       </view>
       <view class="chat-box left">
@@ -100,28 +100,44 @@ import {NonPres, Pres} from "@/services/api/Order";
 import {computed, ref} from "vue"
 import {userRectInfo} from '../User/hooks/index'
 import {onLoad,onUnload} from "@dcloudio/uni-app";
+import {PrescriptionGetRecord} from "@/services/api/prescription";
 const { getRectSizeInfo, rectInfo } = userRectInfo()
 const customStyle = computed(() => {
   return {
     top: `${rectInfo.value.mTSize + 248 + rectInfo.value.mBSize}rpx`,
   }
 })
-const id = ref('')
+const id = ref<number>(0)
+const name = ref('')
 // 跳转处方详情
 const viewPres = ()=>{
   uni.navigateTo({
     url: `/pages/User/prescription/prescrptionDetail?id=${id.value}`
   })
 }
-const PostPres = () => {
-  const res = Pres(id.value);
+const PostPres = async() => {
+  const res = await Pres(id.value);
+  console.log(res)
   const orderInfo = encodeURIComponent(JSON.stringify(res));
+  console.log(orderInfo)
   uni.navigateTo({
     url:`/pages/Order/confirmOrder/index?orderInfo=${orderInfo}`
   })
 }
+
+const getPres = (id) => {
+  PrescriptionGetRecord(id).then(res=>{
+    if (res.data?.doctorName){
+      name.value = res.data.doctorName.slice(0,1) + '医生'
+    }else {
+      name.value = '刘医生'
+    }
+  })
+
+}
 onLoad(async (e) => {
   id.value = e.id
+  getPres(e.id)
   //获取头部信息
   getRectSizeInfo()
 })
