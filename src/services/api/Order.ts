@@ -225,12 +225,15 @@ export async function CancelOrder(params:CancelOrderParams,requestNo:string){
     })
 }
 // 待付款页面支付
-export async function PayOrder(params:PayOrderParams){
+export async function PayOrder(params:PayOrderParams,requestNo:string){
     return JRequest.post({
         url:OrderApiEnum.PayOrder,
         params,
         requestConfig:{
-            withToken:false
+            withToken:false,
+            extendHeaders:{
+                "request-no":requestNo
+            }
         }
     })
 }
