@@ -43,24 +43,22 @@ import { accountLogin } from '@/services/api/account';
 import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
 import { onShow } from '@dcloudio/uni-app';
 import defaultAvatarSrc from  "@/static/images/prescription/defaultAvatar.jpg"
+import { getLoginCode } from '@/utils/wxSdkUtils/account';
 const userStore = useUserInfoStoreWithoutSetup();
 	let _loginCode = null
-	onShow(()=>{
+	onShow(async()=>{
 		if(userStore.token){
 			uni.switchTab({
 					url:`/pages/Category/index`
 				})
 		}
 		else{
-			wx.login({
-				success: (res) => {
-					_loginCode = res.code
-				},
-				fail:(err)=>{
-					console.log(err);
-				}
-		
-			})
+			try{
+				_loginCode = await getLoginCode()
+			}
+			catch(e){
+				_loginCode = null
+			}
 		}
 	})
 	async function loginHandler(e){

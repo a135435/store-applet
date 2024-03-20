@@ -4,8 +4,25 @@ import { StoreNamesEnum } from "@/enum/storeNamesEnum";
 import { createCacheStorage } from "@/utils/cache/storage";
 import { CacheConfig } from "@/utils/cache/config";
 
+
+export interface UserInfoInterface{
+  img:string,
+  nickname:string,
+  mobile: string,
+  idNo:string,
+  name: string,
+  gender: string,
+  isAuth: boolean,
+  id:string
+}
+
+interface UserInfoState{
+  userInfo:UserInfoInterface,
+  _token:string | null
+}
+
 export const userInfoStore = defineStore(StoreNamesEnum.userInfo, {
-  state: () => {
+  state: ():UserInfoState => {
     return {
       userInfo: {
         img: '',
@@ -33,7 +50,7 @@ export const userInfoStore = defineStore(StoreNamesEnum.userInfo, {
       }
       return state._token;
     },
-    info: state => {
+    info: (state):UserInfoInterface => {
       if (!state.userInfo.id) {
         try {
           const userInfoStorage = createCacheStorage(CacheConfig.UserInfo);
