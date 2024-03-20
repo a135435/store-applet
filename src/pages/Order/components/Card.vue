@@ -168,7 +168,7 @@ const desc_list=[
 // 物流弹窗
 const showModal = ref(false)
 // 物流弹窗信息
-const step = ref([])
+const step = ref({})
 // 前往订单详情
 const jumpToDetails = (item) => {
   uni.navigateTo({
@@ -291,11 +291,14 @@ const showModelClick = (code) =>{
   GetOrder({orderCode: code}).then(res=>{
     TracesList({
       data:{
+        orderCode:code,
         trackingNo:res.trackingNo,
         shipCompanyCode:res.shipCompanyCode,
       }
     }).then(s=>{
-      step.value = s
+      step.value.list = s
+      step.value.trackingNo = res.trackingNo
+      step.value.shipCompanyName = res.shipCompanyName
     })
   })
   showModal.value = true

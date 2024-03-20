@@ -186,6 +186,8 @@ export interface TracesListParams {
     data: {
         // 快递单号
         trackingNo:string,
+        // 订单编号
+        orderCode:string,
         // 快递公司编码
         shipCompanyCode:string
     }
