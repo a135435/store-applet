@@ -44,17 +44,17 @@
           <van-col span="20">
             <van-row gutter="16">
               <text class="title-text2">{{ OrderData.customerAddressDTO.name }}</text>
-              <text class="title-text2" style="margin-left: 10rpx">{{ OrderData.customerAddressDTO.name }}</text>
+              <text class="title-text2" style="margin-left: 10rpx">{{ OrderData.customerAddressDTO.mobile }}</text>
             </van-row>
             <van-row gutter="16">
               <view class="desc-text2">
-                {{'您的订单正在安排发货'}}
+                {{siteStr(OrderData.customerAddressDTO)}}
               </view>
             </van-row>
           </van-col>
         </van-row>
       </view>
-      <view class="logistics-message">
+      <view v-show="showLogistics" class="logistics-message">
         <van-row gutter="10">
           <van-col span="12">
             <view class="title-text1">物流信息</view>
@@ -104,7 +104,7 @@
                 <text class="desc-text1">{{item.productName}}</text>
               </van-col>
               <van-col span="6" style="float: right">
-                <text class="desc-text1">{{item.price}}</text>
+                <text class="desc-text1">￥{{ item.price / 100 }}</text>
               </van-col>
             </van-row>
             <van-row gutter="16">
@@ -143,7 +143,7 @@
             <view class="title-text3">{{ OrderData.customerAddressDTO.mobile }}</view>
           </van-col>
         </van-row>
-        <van-row>
+        <van-row v-if="OrderData.status==1">
           <van-col span="5">
             <view class="title-text2">创建时间</view>
           </van-col>
@@ -151,7 +151,7 @@
             <view class="title-text3">{{OrderData.createTime}}</view>
           </van-col>
         </van-row>
-        <van-row>
+        <van-row v-if="OrderData.cancelTime">
           <van-col span="5">
             <view class="title-text2">取消时间</view>
           </van-col>
@@ -159,15 +159,15 @@
             <view class="title-text3">{{OrderData.cancelTime}}</view>
           </van-col>
         </van-row>
-        <van-row>
+        <van-row v-if="OrderData.payTime">
           <van-col span="5">
             <view class="title-text2">下单时间</view>
           </van-col>
           <van-col span="19">
-            <view class="title-text3">{{OrderData.customerAddressDTO.createTime}}</view>
+            <view class="title-text3">{{OrderData.payTime}}</view>
           </van-col>
         </van-row>
-        <van-row>
+        <van-row v-if="OrderData.shipTime">
           <van-col span="5">
             <view class="title-text2">发货时间</view>
           </van-col>
@@ -175,7 +175,7 @@
             <view class="title-text3">{{OrderData.shipTime}}</view>
           </van-col>
         </van-row>
-        <van-row>
+        <van-row v-if="OrderData.completeTime">
           <van-col span="5">
             <view class="title-text2">签收时间</view>
           </van-col>
@@ -184,7 +184,7 @@
           </van-col>
         </van-row>
       </view>
-      <view class="prescription-message">
+      <view v-if="OrderData.presId" class="prescription-message">
         <view v-show="!PresShow" @click="showModelClick(0)">
           展开处方单信息
           <van-image width="28rpx" fit="contain" height="28rpx" src="../../../static/images/下拉@2x.png" />
@@ -302,15 +302,15 @@
       </view>
     </view>
     <view class="details-operation">
-      <view v-if="OrderData.status === '2'" class="details-button">
-        <van-button color="linear-gradient(90deg,#FF8B03 0%,#FF4E01 100%)" round type="default">确认收货</van-button>
+      <view v-if="OrderData.status === 3" class="details-button">
+        <van-button color="linear-gradient(90deg,#FF8B03 0%,#FF4E01 100%)" round type="default" @click="buttonClick('confirmSign')">确认收货</van-button>
       </view>
-      <view v-else-if="OrderData.status === '0'" class="details-button1">
+      <view v-else-if="OrderData.status === 1" class="details-button1">
         <view class="left-button">
-          <van-button round type="default" @click="PostCancelOrder">取消订单</van-button>
+          <van-button round type="default" @click="buttonClick('cancelOrder')">取消订单</van-button>
         </view>
         <view class="right-button">
-          <van-button color="linear-gradient(90deg,#FF8B03 0%,#FF4E01 100%)" round type="default">去支付</van-button>
+          <van-button color="linear-gradient(90deg,#FF8B03 0%,#FF4E01 100%)" round type="default" @click="PostPayOrder">去支付</van-button>
         </view>
       </view>
   <!--    <view v-else-if="OrderData.status === ''" class="details-button">-->
@@ -319,16 +319,19 @@
     </view>
     <logistics v-model:show="showModal"/>
     <van-dialog id="van-dialog" />
+    <TipModal v-model:show="showTip" :desc="desc" type="1" @onOk="OkClick(OrderData.status)"/>
   </view>
 </template>
 <script setup lang="ts">
 import logistics from "@/pages/Order/components/Logistics.vue";
-import {order} from '../hooks'
+import {order,UserPayment} from '../hooks'
 import {CancelOrder, ConfirmSign, GetOrder, PayOrder} from '@/services/api/Order'
 import {reactive, ref} from "vue"
 import {onLoad, onShow} from "@dcloudio/uni-app";
 import {type GetDetailSumResponse, GetPresctiptDetail} from '@/services/api/prescription';
 import Dialog from "@/wxcomponents/vant/dialog/dialog";
+import TipModal from "@/pages/Order/components/Tip.vue";
+const { paymentFn } = UserPayment()
 const id = ref('')
 const from = {
   steps:[
@@ -359,7 +362,7 @@ const from = {
   showModal:false
 }
 const {setMedicalHi,setAllergyHi,setHomeMedicalHi,setIsLiver,setIsKidney,order_static,splitFun,setCurrent,setRelation} = order()
-const OrderData = reactive({})
+const OrderData = ref({})
 const list = {
   id:'',
   platform:'',
@@ -396,11 +399,34 @@ const list = {
 const datailData = ref<GetDetailSumResponse>({...list})
 const showModal = ref<boolean>(false)
 const PresShow = ref(false)
+const showLogistics = ref(false)
+//提示弹窗
+const showTip = ref(false)
+//弹窗内容
+const desc = ref('')
 // 获取订单详情
 const GetOrderParticulars = (id)=>{
   GetOrder({orderCode: id}).then(res=>{
     console.log(res)
-    getDetail()
+    OrderData.value=res
+    if(OrderData.value.status === 3){
+      showLogistics.value = true
+    }
+    if (OrderData.value.presId){
+      getDetail()
+    }
+  }).catch(err=>{
+    console.log(err)
+    uni.showToast({
+      title: `获取详情失败：${err}`,
+      icon: "error",
+      mask: true,
+      duration:3000
+    });
+    setTimeout(function () {
+      uni.hideToast()
+      uni.navigateBack()
+    },3000)
   })
   async function getDetail(){
     try {
@@ -411,32 +437,39 @@ const GetOrderParticulars = (id)=>{
     }
   }
 }
-// 取消订单
-const PostCancelOrder = ()=>{
-  Dialog.confirm({
-    title: '标题',
-    message: '弹窗内容',
-  })
-      .then(() => {
-        console.log(111)
-        // on confirm
-      })
-      .catch(() => {
-        // on cancel
-        console.log(222)
-      });
-  // CancelOrder(id).then(res=>{
-  //   console.log(res)
-  // })
+// 按钮组事件
+const buttonClick = (e) => {
+
 }
-// 支付订单
-const PostPayOrder = ()=>{
-  PayOrder(id).then(res=>{
+// 弹窗点击事件
+const OkClick = (e) => {
+  console.log(e)
+  switch (e) {
+    case 1:
+      PostCancelOrder(id.value)
+      break
+    case 3:
+      PostConfirmSign(id.value)
+      break
+    case 5:
+      break
+  }
+}
+// 取消订单
+const PostCancelOrder = (id)=>{
+  CancelOrder({data:id},OrderData.value.requestNo).then(res=>{
     console.log(res)
   })
 }
+// 支付订单
+const PostPayOrder = ()=>{
+  PayOrder({data:OrderData.value.code},OrderData.value.requestNo).then(res=>{
+    console.log(res)
+    paymentFn(res.response,res.orderCode)
+  })
+}
 // 确认收货
-const PostConfirmSign = ()=>{
+const PostConfirmSign = (id)=>{
   ConfirmSign(id).then(res=>{
     console.log(res)
   })
@@ -448,6 +481,10 @@ const showModelClick = (num) =>{
   }else {
     PresShow.value = true
   }
+}
+// 收货地址拼接
+const siteStr = (e) =>{
+  return e.province + ' ' + e.cityName + ' ' + e.area + ' ' + e.town + ' ' + e.address
 }
 // 返回订单列表
 const jumpBack = () => {
