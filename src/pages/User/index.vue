@@ -83,8 +83,7 @@ onShow(async () => {
     if (userStore.token) {
         getUserInfoFn();
     }else{
-        userInfo.nickname = '未登录'
-
+        userInfo.nickname = '点此登录'
     }
 })
 
@@ -108,7 +107,7 @@ const customStyle = computed(() => {
     }
 })
 // 是否有处方
-const recipeHint = ref(true)
+const recipeHint = ref(false)
 
 const orderItems: ItemInfo[] = [
     {
@@ -127,7 +126,7 @@ const orderItems: ItemInfo[] = [
         img: "../../static/images/user/waitGather.png",
         name: "待收货",
         url: "/pages/Order/index?active=3",
-        count: 9
+        count: 0
     }
 ]
 
@@ -142,7 +141,7 @@ const serviceItems: ItemInfo[] = [
         img: "../../static/images/user/myRecipe.png",
         name: "我的处方",
         url: "/pages/User/prescription/index",
-        count: 1
+        count: 0
     },
     {
         img: "../../static/images/user/setting.png",
