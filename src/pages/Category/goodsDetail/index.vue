@@ -64,13 +64,7 @@
 				</view>
 				<view class="info-rich">
 					<view class="rich-tip">显示商品描述，显示后台的商品描述（文字，图片，视频）</view>
-					<rich-text nodes="" class="ql-editor"></rich-text>
-					<view class="rich-content"
-						v-if="tempGoodsInfo.appletProductDescMediaDTO && tempGoodsInfo.appletProductDescMediaDTO.length">
-						<image v-for="item in tempGoodsInfo.appletProductDescMediaDTO" :src="item.path"
-							mode="aspectFill"></image>
-					</view>
-					
+					<rich-text :nodes="tempGoodsInfo.desc" class="ql-editor" v-if="tempGoodsInfo.desc"></rich-text>
 					<van-empty v-else description="暂无商品描述" />
 				</view>
 			</view>
@@ -157,7 +151,7 @@ onShareAppMessage((res) => {
 	const { title, desc, imageUrl } = res.target.dataset
 	return {
 		title,
-		desc,
+		desc:'',
 		imageUrl: imageUrl !== '-' ? imageUrl : ''
 	}
 })

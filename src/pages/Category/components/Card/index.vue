@@ -5,7 +5,7 @@
 		</view>
 		<view class="card-content">
 			<GoodsTitle tagName='处方药' :showTag='cardInfo.isPres == 1' :title='cardInfo.frontName' />
-			<view class="content-sub-title">{{ cardInfo.desc || '-' }}</view>
+			<!-- <view class="content-sub-title">{{ cardInfo.desc || '-' }}</view> -->
 			<view class="content-opt">
 				<PriceContent :state='cardInfo' />
 				<template v-if="cardInfo.appletProductSpecDTOList && cardInfo.appletProductSpecDTOList.length && token">
@@ -82,6 +82,7 @@ const handleCartUpdate = (val:number,count:number)=>{
 .card-box {
 	width: 100%;
 	display: flex;
+	margin-bottom: 20rpx;
 
 	.image {
 		width: 150rpx;
@@ -93,8 +94,8 @@ const handleCartUpdate = (val:number,count:number)=>{
 	.card-content {
 		flex: 1;
 		padding-bottom: 20rpx;
-		box-sizing: border-box;
 		border-bottom: 2rpx solid #F8F8F8;
+		box-sizing: border-box;
 		font-size: 28rpx;
 		overflow: hidden;
 

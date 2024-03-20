@@ -46,7 +46,7 @@ const { rectInfo } = useRectInfo()
 const initParams = {
 	keyword: '',
 	activeKey: '',
-	cateName: ''
+	cateName: '全部'
 }
 const modal = ref({ ...initParams })
 const { recipeHint, handleRecipeHint, goodsBarStyle, sideBarStyle } = useRecipeHint()
