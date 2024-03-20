@@ -102,24 +102,26 @@
     </view>
   </view>
   <TipModal v-model:show="showTip" :desc="desc" type="1" @onOk="OkClick(card_static)"/>
+  <logistics v-model:show="showModal" :steps="step"/>
 </template>
 <script setup lang="ts">
+import logistics from "@/pages/Order/components/Logistics.vue";
 import {reactive, ref} from "vue";
 import TipModal from "@/pages/Order/components/Tip.vue";
-import {CancelOrder, ConfirmSign, DelOrder, GetRequestNo, PayOrder} from "@/services/api/Order";
+import {CancelOrder, ConfirmSign, DelOrder, GetOrder, GetRequestNo, PayOrder, TracesList} from "@/services/api/Order";
 import {UserPayment} from "@/pages/Order/hooks";
 const { paymentFn } = UserPayment()
 type AdverProps={
   card_list:any,
   active:any,
   requestNo:string,
-  showModelClick?: () => void,
+  GetRequestNoFn?: () => void,
 }
 const props = withDefaults(defineProps<AdverProps>(),{
   card_list:[],
   requestNo:'',
   active:null,
-  showModelClick: function (){}
+  GetRequestNoFn:function () {}
 })
 //提示弹窗
 const showTip = ref(false)
@@ -163,6 +165,10 @@ const desc_list=[
     '请确认是否收到该货物',
     '请确认是否取消该交易'
 ]
+// 物流弹窗
+const showModal = ref(false)
+// 物流弹窗信息
+const step = ref([])
 // 前往订单详情
 const jumpToDetails = (item) => {
   uni.navigateTo({
@@ -209,7 +215,7 @@ const buttonClick = (btn,s,code) => {
         break
       case 3:
         // 查看物流
-        showModelClick()
+        showModelClick(code)
         break
       case 5:
         showDialog(code,0)
@@ -233,15 +239,17 @@ const OkClick = (e) => {
 }
 // 删除订单
 const Del = (code)=>{
-  DelOrder({orderCode:code}).then(res=>{
-    console.log(res)
+  DelOrder(code,props.requestNo).then(res=>{
+    props.GetRequestNoFn()
+    changeList(true,code)
     showTip.value = false
   })
 }
 // 确认收货订单
 const PostConfirmSign = (code)=>{
-  ConfirmSign({data:code}).then(res=>{
-    console.log(res)
+  ConfirmSign(code,props.requestNo).then(res=>{
+    props.GetRequestNoFn()
+    changeList(false,code)
     showTip.value = false
   })
 }
@@ -252,29 +260,45 @@ const PostCancelOrder = (code)=>{
       title: `交易取消成功`,
       icon: "success",
       mask: true,
-      duration:3000
+      duration:1500
     });
-    let index = props.card_list.findIndex(e=>e.code == code)
-    if (props.active){
-      props.card_list.splice(index, 1)
-    }else {
-      props.card_list[index].status = 5
-    }
+    changeList(false,code)
+    props.GetRequestNoFn()
     setTimeout(function () {
       uni.hideToast()
-    },3000)
+    },1500)
     showTip.value = false
   })
+}
+// 更新列表
+const changeList = (key,code) => {
+  let index = props.card_list.findIndex(e=>e.code == code)
+  if (props.active || key){
+    props.card_list.splice(index, 1)
+  }else {
+    props.card_list[index].status = 5
+  }
 }
 // 付款
 const PostPayOrder = (code)=>{
   PayOrder({data:code},props.requestNo).then(res=>{
     console.log(res)
     paymentFn(res.response,res.orderCode)
+    props.GetRequestNoFn()
   })
 }
-const showModelClick = () =>{
-  props.showModelClick()
+const showModelClick = (code) =>{
+  GetOrder({orderCode: code}).then(res=>{
+    TracesList({
+      data:{
+        trackingNo:res.trackingNo,
+        shipCompanyCode:res.shipCompanyCode,
+      }
+    }).then(s=>{
+      step.value = s
+    })
+  })
+  showModal.value = true
 }
 </script>
 <style scoped>

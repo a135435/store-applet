@@ -9,7 +9,7 @@
                 :error-message="errors.mobile">
                 <view slot="input" class="phoneInput">
                     <view>+86</view>
-                    <input type="text" placeholder="输入号码" v-model="form.mobile">
+                    <input type="text" placeholder="输入号码" v-model="form.mobile" @blur="mobileBlur">
                 </view>
             </van-field>
             <van-field :border="false" label="所在地区" title-width="150rpx" required @click-input="showPopupFn">
@@ -75,7 +75,7 @@ import { ref, reactive, computed } from 'vue'
 import buttonGroup from "../components/buttonGroup.vue"
 import { onLoad, onShow } from '@dcloudio/uni-app';
 import { AddressTypeEnum } from '@/enum/userTypeEnum'
-
+import { isEmpty } from '@/utils/isUtils'
 import { addAddress, editAddress, addressData } from '@/services/api/user';
 import { userClassPinyin } from '../hooks'
 const type = ref('')    // 新增or编辑
@@ -99,6 +99,16 @@ onLoad((e) => {
 })
 
 const textMap: string[] = ['选择省份', '选择城市', '选择区县', '选择街道']
+
+const mobileBlur = (e: any) => {
+    if (isEmpty(e.detail.value)) {
+        errors.mobile = '手机号码不能为空'
+    } else if (!/^1[3456789]\d{9}$/.test(e.detail.value)) {
+        errors.mobile = '手机号码格式不正确'
+    } else {
+        errors.mobile = ''
+    }
+}
 
 
 // 进入页面获取省级地址数据
@@ -289,6 +299,14 @@ const onCancel = () => {
 }
 // 保存
 const confirm = () => {
+    // 判断必须条件
+    if (isEmpty(form.name) || isEmpty(form.mobile) || isEmpty(form.province) ) {
+        uni.showToast({
+            title: '请填写完整信息',
+            icon: 'none',
+        })
+        return
+    }
     if (type.value != AddressTypeEnum.edit) {
         addAddress(form).then((res) => {
             if (type.value == AddressTypeEnum.orderAdd) {
