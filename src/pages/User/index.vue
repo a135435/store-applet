@@ -8,8 +8,8 @@
                 </van-image>
             </view>
             <view class="header-info">
-                <view class="info-name">{{ userInfo.nickname ? userInfo.nickname : '微信用户' }}</view>
-                <view class="info-id">{{ userInfo.id }}</view>
+                <view class="info-name">{{ userInfo.nickname ? userInfo.nickname : '未设置昵称' }}</view>
+                <!-- <view class="info-id">{{ userInfo.id }}</view> -->
             </view>
         </view>
         <!-- 我的订单 -->
@@ -69,8 +69,8 @@ const userStore = useUserInfoStoreWithoutSetup();
 
 const { getRectSizeInfo, rectInfo } = userRectInfo()
 const userInfo = reactive({
-    nickname: '未登录',
-    id: '请点击登录',
+    nickname: '',
+    id: '',
     img: ''
 })
 
@@ -80,9 +80,12 @@ onLoad(async () => {
 })
 
 onShow(async () => {
-    getUserInfoFn();
-    console.log(userStore.info,'++++++++++++++');
-    
+    if (userStore.token) {
+        getUserInfoFn();
+    }else{
+        userInfo.nickname = '未登录'
+
+    }
 })
 
 // 获取个人信息

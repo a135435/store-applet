@@ -232,7 +232,7 @@ const setMedicalHi = computed(() => {
 //是否过敏史
 const setAllergyHi = computed(() => {
   return(val)=>{
-    return val == 0 ?'':'有过敏史';
+    return val == 0 ?'':',有过敏史';
   }
 })
 const setHomeMedicalHi = computed(() => {
