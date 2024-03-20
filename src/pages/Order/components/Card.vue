@@ -26,7 +26,7 @@
                 <text style="padding:6rpx 10rpx">{{card.productName}}</text>
               </view>
               <view class="item-title">
-                <text>￥{{card.price}}</text>
+                <text>￥{{card.price / 100}}</text>
               </view>
             </view>
             <view class="card-text">
@@ -62,7 +62,7 @@
         <view style="display: flex;flex-direction: column;">
           <view class="item-price" >
             <view style="float: right">
-              <text>实付款￥{{item.money}}</text>
+              <text>{{ item.status == 1?'待':'实' }}付款￥{{item.money / 100}}</text>
             </view>
           </view>
           <view class="item-price">
@@ -106,17 +106,19 @@
 <script setup lang="ts">
 import {reactive, ref} from "vue";
 import TipModal from "@/pages/Order/components/Tip.vue";
-import {CancelOrder, ConfirmSign, GetRequestNo} from "@/services/api/Order";
-import {onLoad} from "@dcloudio/uni-app";
-
+import {CancelOrder, ConfirmSign, DelOrder, GetRequestNo, PayOrder} from "@/services/api/Order";
+import {UserPayment} from "@/pages/Order/hooks";
+const { paymentFn } = UserPayment()
 type AdverProps={
-  card_list:Object,
+  card_list:any,
+  active:any,
   requestNo:string,
   showModelClick?: () => void,
 }
 const props = withDefaults(defineProps<AdverProps>(),{
   card_list:[],
   requestNo:'',
+  active:null,
   showModelClick: function (){}
 })
 //提示弹窗
@@ -194,6 +196,7 @@ const buttonClick = (btn,s,code) => {
     switch (s) {
       case 1:
         // 付款
+        PostPayOrder(code)
         break
       case 3:
         showDialog(code,1)
@@ -224,19 +227,22 @@ const OkClick = (e) => {
       PostConfirmSign(OrderCode.value)
       break
     case 5:
+      Del(OrderCode.value)
       break
   }
 }
 // 删除订单
-// const PostCancelOrder = (code)=>{
-//   CancelOrder({data:code}).then(res=>{
-//     console.log(res)
-//   })
-// }
+const Del = (code)=>{
+  DelOrder({orderCode:code}).then(res=>{
+    console.log(res)
+    showTip.value = false
+  })
+}
 // 确认收货订单
 const PostConfirmSign = (code)=>{
   ConfirmSign({data:code}).then(res=>{
     console.log(res)
+    showTip.value = false
   })
 }
 // 取消交易
@@ -248,10 +254,23 @@ const PostCancelOrder = (code)=>{
       mask: true,
       duration:3000
     });
+    let index = props.card_list.findIndex(e=>e.code == code)
+    if (props.active){
+      props.card_list.splice(index, 1)
+    }else {
+      props.card_list[index].status = 5
+    }
     setTimeout(function () {
       uni.hideToast()
     },3000)
     showTip.value = false
+  })
+}
+// 付款
+const PostPayOrder = (code)=>{
+  PayOrder({data:code},props.requestNo).then(res=>{
+    console.log(res)
+    paymentFn(res.response,res.orderCode)
   })
 }
 const showModelClick = () =>{

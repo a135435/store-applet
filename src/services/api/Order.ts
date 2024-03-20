@@ -11,7 +11,8 @@ const enum OrderApiEnum{
     TracesList="/applet/order/traces/list",
     NonPres="/applet/order/confirmOrder/nonPres",
     Pres="/applet/order/confirmOrder/pres",
-    GetRequestNo="/applet/order/getRequestNo"
+    GetRequestNo="/applet/order/getRequestNo",
+    DelOrder="/applet/order/deleteOrder"
 }
 
 
@@ -38,11 +39,15 @@ export interface PayOrderParams {
     data:string
 }
 
+export interface DelOrderParams {
+    // 订单编号
+    orderCode:string
+}
+
 export interface ConfirmSignParams {
     // 订单编号
     data:string
 }
-
 
 export interface GetOrderParams {
     orderCode:string// 订单编号
@@ -251,6 +256,16 @@ export async function ConfirmSign(params:ConfirmSignParams){
 export async function CreateOrder(params:CreateOrderParams){
     return JRequest.post({
         url:OrderApiEnum.CreateOrder,
+        params,
+        requestConfig:{
+            withToken:false
+        }
+    })
+}
+// 确认订单
+export async function DelOrder(params:DelOrderParams){
+    return JRequest.delete({
+        url:OrderApiEnum.DelOrder,
         params,
         requestConfig:{
             withToken:false

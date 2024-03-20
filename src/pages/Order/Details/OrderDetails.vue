@@ -325,11 +325,10 @@
 <script setup lang="ts">
 import logistics from "@/pages/Order/components/Logistics.vue";
 import {order,UserPayment} from '../hooks'
-import {CancelOrder, ConfirmSign, GetOrder, PayOrder} from '@/services/api/Order'
+import {CancelOrder, ConfirmSign, GetOrder, PayOrder, TracesList} from '@/services/api/Order'
 import {reactive, ref} from "vue"
 import {onLoad, onShow} from "@dcloudio/uni-app";
 import {type GetDetailSumResponse, GetPresctiptDetail} from '@/services/api/prescription';
-import Dialog from "@/wxcomponents/vant/dialog/dialog";
 import TipModal from "@/pages/Order/components/Tip.vue";
 const { paymentFn } = UserPayment()
 const id = ref('')
@@ -404,6 +403,7 @@ const showLogistics = ref(false)
 const showTip = ref(false)
 //弹窗内容
 const desc = ref('')
+
 // 获取订单详情
 const GetOrderParticulars = (id)=>{
   GetOrder({orderCode: id}).then(res=>{
@@ -411,6 +411,18 @@ const GetOrderParticulars = (id)=>{
     OrderData.value=res
     if(OrderData.value.status === 3){
       showLogistics.value = true
+      const time = setInterval(async ()=>{
+        TracesList({
+          data:{
+            trackingNo:OrderData.value.trackingNo,
+            shipCompanyCode:OrderData.value.shipCompanyCode,
+          }
+        }).then(res=>{
+          console.log(res)
+        }).catch(err=>{
+          clearInterval(time)
+        })
+      })
     }
     if (OrderData.value.presId){
       getDetail()
@@ -474,6 +486,7 @@ const PostConfirmSign = (id)=>{
     console.log(res)
   })
 }
+
 // 物流详情弹窗
 const showModelClick = (num) =>{
   if (num){
