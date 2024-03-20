@@ -38,7 +38,9 @@ export const userInfoStore = defineStore(StoreNamesEnum.userInfo, {
         try {
           const userInfoStorage = createCacheStorage(CacheConfig.UserInfo);
           const _userInfoCache = userInfoStorage.get();
-          state.userInfo = _userInfoCache;
+          if(_userInfoCache){
+            state.userInfo = _userInfoCache;
+          }
         } catch (e) {
           console.error(e);
         }

@@ -5,19 +5,23 @@
 		</view>
 		<view class="card-content">
 			<GoodsTitle tagName='处方药' :showTag='cardInfo.isPres == 1' :title='cardInfo.frontName' />
-			<view class="content-sub-title">{{ cardInfo.desc || '-' }}</view>
+			<!-- <view class="content-sub-title">{{ cardInfo.desc || '-' }}</view> -->
 			<view class="content-opt">
 				<PriceContent :state='cardInfo' />
-				<template v-if="cardInfo.appletProductSpecDTOList && cardInfo.appletProductSpecDTOList.length">
-					<view class="shop-btn"  @click.stop="() => emits('chooseSku', cardInfo.id)" v-if="cardInfo.appletProductSpecDTOList.length > 1">
-						<view class="cart-tag">1</view>	
+				<template v-if="cardInfo.appletProductSpecDTOList && cardInfo.appletProductSpecDTOList.length && token">
+					<view class="shop-btn" @click.stop="() => emits('chooseSku', cardInfo.id)"
+						v-if="cardInfo.appletProductSpecDTOList.length > 1">
+						<view class="cart-tag" v-if="cardInfo.purchaseCount">{{ isNullOrUnDef(cardInfo.purchaseCount) ? 0 : cardInfo.purchaseCount }}
+						</view>
 						<van-button type="default" size="small" round
-						color='linear-gradient(to right, #FF8A00 35%, #FF4D00 100%)'>选规格</van-button>
+							color='linear-gradient(to right, #FF8A00 35%, #FF4D00 100%)'>选规格</van-button>
 					</view>
 					<view v-else>
-						<image mode="aspectFill" class="add-cart" :src="cartBg" @click.stop="handleCart"
-							v-if="!showCart"></image>
-						<NumberBox v-model:value="cardNum" v-else></NumberBox>
+						<image mode="aspectFill" class="add-cart" :src="cartBg" @click.stop="handleCart(1)"
+							v-if="!cardInfo.purchaseCount"></image>
+						<NumberBox :value="isNullOrUnDef(cardInfo.purchaseCount) ? 0 : cardInfo.purchaseCount"
+							:max-size="cardInfo?.appletProductSpecDTOList[0].upper" :min-size="0"
+							@onStep="handleCartUpdate" v-else></NumberBox>
 					</view>
 				</template>
 			</view>
@@ -26,32 +30,59 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from "vue";
 import NumberBox from "../NumberBox.vue"
 import cartBg from "@/static/images/category/cartBg.png"
 import GoodsTitle from "../../goodsDetail/components/GoodsTitle.vue"
 import PriceContent from "../PriceContent.vue"
+import { userInfoStore } from "@/stores/modules/user";
+import { isNullOrUnDef } from "@/utils/isUtils";
+import { storeToRefs } from "pinia";
 interface Props {
 	cardInfo: any;
 }
+interface OptionAdd { productId: string, specId: string, isPres: 0 | 1, count: number };
+interface OptionUpdate { productId: string, specId: string, number: number };
+interface OptionDel { productId: string, specId: string };
+const { token } = storeToRefs(userInfoStore())
 const props = withDefaults(defineProps<Props>(), {
 	cardInfo: () => ({})
 })
 const emits = defineEmits<{
 	(e: 'chooseSku', id: string): void;
+	(e: 'addCart', val: OptionAdd): void;
+	(e: 'updateCart', val: OptionUpdate): void;
+	(e: 'delCart', val: OptionDel): void;
 }>()
-const cardNum = ref<number>(0)
-const showCart = ref<boolean>(false)
-const handleCart = () => {
-	showCart.value = true
+const handleCart = (count: number) => {
+	emits('addCart', {
+		productId: props.cardInfo.id,
+		specId: props.cardInfo?.appletProductSpecDTOList[0].id,
+		isPres: props.cardInfo.isPres,
+		count,
+	})
 }
 
+const handleCartUpdate = (val:number,count:number)=>{
+	if(count > 0){
+		emits('updateCart', {
+			productId: props.cardInfo.id,
+			specId: props.cardInfo?.appletProductSpecDTOList[0].id,
+			number:val,
+		})
+	}else{
+		emits('delCart', {
+			productId: props.cardInfo.id,
+			specId: props.cardInfo?.appletProductSpecDTOList[0].id,
+		})
+	}
+}
 </script>
 
 <style scoped lang="scss">
 .card-box {
 	width: 100%;
 	display: flex;
+	margin-bottom: 20rpx;
 
 	.image {
 		width: 150rpx;
@@ -63,8 +94,8 @@ const handleCart = () => {
 	.card-content {
 		flex: 1;
 		padding-bottom: 20rpx;
-		box-sizing: border-box;
 		border-bottom: 2rpx solid #F8F8F8;
+		box-sizing: border-box;
 		font-size: 28rpx;
 		overflow: hidden;
 
@@ -91,6 +122,7 @@ const handleCart = () => {
 				position: relative;
 				margin: 0 10rpx;
 				display: flex;
+
 				.cart-tag {
 					box-sizing: border-box;
 					border-radius: 50%;

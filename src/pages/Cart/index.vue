@@ -65,7 +65,7 @@
 	<TipModal v-model:show="showTip" />
 </template>
 <script lang="ts" setup>
-import { onLoad } from "@dcloudio/uni-app"
+import { onLoad, onShow } from "@dcloudio/uni-app"
 import { ref, computed, watch } from 'vue'
 import PriceContent from "@/pages/Category/components/PriceContent.vue"
 import NumberBox from "@/pages/Category/components/NumberBox.vue"
@@ -76,8 +76,6 @@ import LoadLoading from "@/components/LoadLoading/index.vue"
 import TipModal from "./components/TipModal.vue";
 import cartEmpty from '@/static/images/cart/empty.png'
 import { useCartData } from "./hooks"
-import { userInfoStore } from "@/stores/modules/user";
-const { info:userInfo } = userInfoStore()
 //当前购物车数据
 const initParams = {
 	productId: null,
@@ -181,14 +179,6 @@ const handleModal = (info: any) => {
 	showModal.value = true
 }
 const handleClick = () => {
-	if(btnStatus.value === 'drug' && !userInfo.isAuth){
-		uni.showToast({
-			title: '您的个人信息还没有认证！',
-			mask: true,
-			icon: 'none'
-		})
-		return
-	}
 	if (!checkList.value.length) {
 		uni.showToast({
 			title: '你还没有选择宝贝哦！',
@@ -230,7 +220,7 @@ const jumpToUrl = (type:'goodsDetail'|'confirmOrder'|'prescription',info:object)
 		url
 	})
 }
-onLoad(() => {
+onShow(() => {
 	isAll.value = false
 	reloadData()
 })

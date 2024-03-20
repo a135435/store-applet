@@ -20,7 +20,7 @@
 				<scroll-view class="card-list" :style="goodsBarStyle" scroll-y @scrolltolower="loadGoodsData">
 					<view class="card-item" v-for="item in goodsList" @click="handleNav('goods', item.id)"
 						:key="item.id">
-						<Card :cardInfo='item' @chooseSku='chooseSku'></Card>
+						<Card :cardInfo='item' @chooseSku='chooseSku' @addCart="addCart" @updateCart="updateCart" @delCart="delCart"></Card>
 					</view>
 					<LoadLoading :show='goodsLoading' />
 					<van-empty description="暂无商品" :image="goodsEmpty" v-if="!goodsLoading && !goodsList.length" />
@@ -33,9 +33,10 @@
 </template>
 
 <script lang="ts" setup>
+import { onShow } from "@dcloudio/uni-app";
 import { ref, watch, computed } from "vue"
 import { useRectInfo } from "@/hooks"
-import { useGoodData,useRecipeHint } from "./hooks"
+import { useGoodData, useRecipeHint } from "./hooks"
 import SideBar from "./components/SideBar.vue";
 import Card from "./components/Card/index.vue";
 import LoadLoading from "@/components/LoadLoading/index.vue"
@@ -45,11 +46,11 @@ const { rectInfo } = useRectInfo()
 const initParams = {
 	keyword: '',
 	activeKey: '',
-	cateName: ''
+	cateName: '全部'
 }
 const modal = ref({ ...initParams })
-const { recipeHint,handleRecipeHint,goodsBarStyle,sideBarStyle } = useRecipeHint()
-const { goodsList, getGoodsList, loadGoodsData, goodsLoading, reloadGoodsData } = useGoodData(modal)
+const { recipeHint, handleRecipeHint, goodsBarStyle, sideBarStyle } = useRecipeHint()
+const { goodsList, getGoodsList, loadGoodsData, goodsLoading, reloadGoodsData, addCart,updateCart,delCart } = useGoodData(modal)
 const customStyle = computed(() => {
 	return {
 		paddingTop: `${rectInfo.value.mTSize}px`,
@@ -65,7 +66,12 @@ const handleChange = (val) => {
 	console.log(val)
 }
 const handleSure = (data: any) => {
-	console.log(data, 'data')
+	addCart({
+		productId: data.productId,
+		specId: data.specId,
+		isPres: data.isPres,
+		count: data.count
+	})
 }
 const handleNav = (type: 'goods', id: string) => {
 	const urlMap = {
@@ -82,7 +88,12 @@ const chooseSku = (id: string) => {
 	skuState.value = JSON.parse(JSON.stringify(info))
 	show.value = true
 }
+
 watch(() => modal.value.activeKey, () => {
+	reloadGoodsData()
+})
+onShow(()=>{
+	modal.value.activeKey = ''
 	reloadGoodsData()
 })
 </script>
@@ -104,11 +115,11 @@ watch(() => modal.value.activeKey, () => {
 	}
 
 	.recipeHint-box {
-		padding:20rpx 20rpx 10rpx;
+		padding: 20rpx 20rpx 10rpx;
 		box-sizing: border-box;
-		
+
 		.recipeHint {
-			border-radius:20rpx;
+			border-radius: 20rpx;
 			background: linear-gradient(90deg, #FF8902 0%, #FD4F01 100%);
 			display: flex;
 			justify-content: space-between;
@@ -135,9 +146,7 @@ watch(() => modal.value.activeKey, () => {
 		flex: 1;
 		display: flex;
 
-		.sidebar {
-			
-		}
+		.sidebar {}
 
 		.content-detail {
 			width: calc(100vw - 150rpx);
@@ -149,6 +158,9 @@ watch(() => modal.value.activeKey, () => {
 			.detail-title {
 				margin-bottom: 20rpx;
 				color: #666666;
+				text-overflow: ellipsis;
+				overflow: hidden;
+				white-space: nowrap;
 			}
 
 			.card-list {
