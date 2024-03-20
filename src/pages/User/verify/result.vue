@@ -5,12 +5,12 @@
 				:src="type===VerifyTypeEnum.success ? verifySuccess : verifyError"
 				mode="scaleToFill"
 			/>
-			<view class="verifyType" >{{ type== VerifyTypeEnum.success ?'认证成功':'认证失败' }}</view>
-			<view class="verifyInfo" >{{ type== VerifyTypeEnum.success ?'恭喜您，可下单购买啦':'真实姓名与身份证不统一' }}</view>
+			<view class="verifyType" >{{ type == VerifyTypeEnum.success ?'认证成功':'认证失败' }}</view>
+			<view class="verifyInfo" >{{ type == VerifyTypeEnum.success ?'恭喜您，可下单购买啦':'真实姓名与身份证不统一' }}</view>
 		</view>
 
 		<view class="footerBtn" >
-			<van-button @click="confirm" type="primary" round block >{{ type== VerifyTypeEnum.success ?'申请开方':'重新认证' }}</van-button>
+			<van-button @click="confirm" type="primary" round block >{{ type == VerifyTypeEnum.success ? !!recipeParams ? '申请开方' : '确定' :'重新认证' }}</van-button>
 		</view>	
 	</view>
 </template>
@@ -24,14 +24,21 @@ import { VerifyTypeEnum } from '@/enum/userTypeEnum'
 
 onLoad((e) => {
 	type.value = e.type
+	recipeParams.value = e.orderInfo
+	console.log(!!recipeParams.value);
 })
 const type = ref('')
+const recipeParams = ref('')
 const confirm = () => {
 	if (type.value == VerifyTypeEnum.success) {
-		// 去开方TODO
-		uni.navigateTo({
-			url: '/pages/Prescription/index'
-		})
+		if (!!recipeParams.value) {
+			// 去开方TODO
+			uni.redirectTo({
+				url: '/pages/Prescription/index?orderInfo=' + recipeParams.value
+			})
+		}else{
+			uni.navigateBack()
+		}
 	} else {
 		// 重新认证
 		uni.navigateBack()
