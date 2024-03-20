@@ -8,11 +8,11 @@
             <van-image style="margin-left:10rpx;" width="28rpx" fit="contain" height="28rpx" src="../../../static/images/复制.png" @click="copy(item.id)"/>
           </view>
           <view class="item-num" style="color:#FF7C42">
-            <text>{{ card_static[item.status].value }}</text>
+            <text>{{ card_static_list[item.status].value }}</text>
           </view>
         </view>
       </view>
-      <view v-if="item.cartItemDTOList.length<=3">
+      <view v-if="item.cartItemDTOList.length<=3" @click="jumpToDetails(item.code)">
         <view class="card"
               v-for="(card,card_index) in item.cartItemDTOList"
               :key="card_index">
@@ -48,7 +48,7 @@
             <van-image v-if="item.cartItemDTOList[2]" style="margin: 0 16rpx" width="112rpx" height="112rpx" :src="item.cartItemDTOList[2].path" />
             <van-image v-if="item.cartItemDTOList[3]" style="margin: 0 16rpx" width="112rpx" height="112rpx" :src="item.cartItemDTOList[3].path" />
           </template>
-          <template slot="right-icon" @click="jumpToDetails(item.id)">
+          <template slot="right-icon" @click.stop="jumpToDetails(item.code)">
             <view class="card-list-right">
               <view>
                 {{ '共' + item.cartItemDTOList.length + '件' }}
@@ -68,9 +68,9 @@
           <view class="item-price">
             <view style="float: right;margin-top: 20rpx">
               <van-button
-                  v-show="card_static[item.status].operation_left"
+                  v-show="card_static_list[item.status].operation_left"
                   size="small"
-                  @click="item.status == '2' ? showModelClick():''"
+                  @click="buttonClick(false,item.status,item.code)"
                   custom-style="padding: 4rpx 24rpx;
                           background-color: #F8F8F8;
                           height:48rpx;
@@ -80,10 +80,11 @@
                           border: none;
                           font-weight:500;
                           border-radius: 1998rpx;"
-              >{{ card_static[item.status].operation_left}}</van-button>
+              >{{ card_static_list[item.status].operation_left}}</van-button>
               <van-button
-                  v-show="card_static[item.status].operation_right"
+                  v-show="card_static_list[item.status].operation_right"
                   size="small"
+                  @click="buttonClick(true,item.status,item.code)"
                   custom-style="margin-left: 16rpx;padding: 4rpx 24rpx;
                           background-color: #FFEDE5;
                           height:48rpx;
@@ -93,49 +94,77 @@
                           border: none;
                           font-weight:500;
                           border-radius: 1998rpx;"
-              >{{ card_static[item.status].operation_right }}</van-button>
+              >{{ card_static_list[item.status].operation_right }}</van-button>
             </view>
           </view>
         </view>
       </view>
     </view>
   </view>
+  <TipModal v-model:show="showTip" :desc="desc" type="1" @onOk="OkClick(card_static)"/>
 </template>
 <script setup lang="ts">
+import {reactive, ref} from "vue";
+import TipModal from "@/pages/Order/components/Tip.vue";
+import {CancelOrder, ConfirmSign, GetRequestNo} from "@/services/api/Order";
+import {onLoad} from "@dcloudio/uni-app";
+
 type AdverProps={
   card_list:Object,
+  requestNo:string,
   showModelClick?: () => void,
 }
 const props = withDefaults(defineProps<AdverProps>(),{
   card_list:[],
+  requestNo:'',
   showModelClick: function (){}
 })
-console.log(props.card_list)
-const card_static=[
+//提示弹窗
+const showTip = ref(false)
+//记录操作的code以传入弹窗事件
+const OrderCode = ref('')
+//弹窗内容
+const desc = ref('')
+//记录当前订单的状态
+const card_static = ref(0)
+//根据订单状态显示不同的按钮
+const card_static_list=[
+  {},
   {
-    key: 0,
     value: "待付款",
     operation_left: "取消交易",
     operation_right: "付款",
   },
   {
-    key:2,
     value:"待发货",
     operation_left:"",
     operation_right:""
   },
   {
-    key:3,
     value:"待收货",
     operation_left:"查看物流",
     operation_right:"确认收货"
+  },
+  {
+    value:"已完成",
+    operation_left:"",
+    operation_right:""
+  },{
+    value:"交易取消",
+    operation_left:"删除订单",
+    operation_right:""
   }
 ]
-console.log(props.card_list)
+//根据订单状态给予不同的提示内容
+const desc_list=[
+    '请确认是否删除该订单',
+    '请确认是否收到该货物',
+    '请确认是否取消该交易'
+]
 // 前往订单详情
 const jumpToDetails = (item) => {
   uni.navigateTo({
-    url:`../Order/Details/OrderDetails?id=${item}`
+    url:`../Order/Details/OrderDetails?orderCode=${item}`
   })
 }
 // 复制订单号
@@ -150,6 +179,71 @@ const copy = (e) => {
       });
     }
   });
+}
+//提示弹窗
+const showDialog = (code,str) => {
+  showTip.value = true
+  desc.value = desc_list[str]
+  OrderCode.value = code
+}
+//按钮组点击事件
+const buttonClick = (btn,s,code) => {
+  // btn 按钮状态 付款收货true 取消删除false
+  card_static.value = s
+  if (btn){
+    switch (s) {
+      case 1:
+        // 付款
+        break
+      case 3:
+        showDialog(code,1)
+        break
+    }
+  } else {
+    switch (s) {
+      case 1:
+        showDialog(code,2)
+        break
+      case 3:
+        // 查看物流
+        showModelClick()
+        break
+      case 5:
+        showDialog(code,0)
+        break
+    }
+  }
+}
+const OkClick = (e) => {
+  console.log(e)
+  switch (e) {
+    case 1:
+      PostCancelOrder(OrderCode.value)
+      break
+    case 3:
+      PostConfirmSign(OrderCode.value)
+      break
+    case 5:
+      break
+  }
+}
+// 删除订单
+// const PostCancelOrder = (code)=>{
+//   CancelOrder({data:code}).then(res=>{
+//     console.log(res)
+//   })
+// }
+// 确认收货订单
+const PostConfirmSign = (code)=>{
+  ConfirmSign({data:code}).then(res=>{
+    console.log(res)
+  })
+}
+// 取消交易
+const PostCancelOrder = (code)=>{
+  CancelOrder({data:code},props.requestNo).then(res=>{
+    console.log(res)
+  })
 }
 const showModelClick = () =>{
   props.showModelClick()

@@ -2,20 +2,20 @@
   <view class="box">
     <van-tabs swipeable sticky :active="active" title-active-color="#FF4D00" title-inactive-color="#666666" line-height="4rpx" @change="onChange">
       <van-tab title="全部" name="0">
-        <Card v-if="order_list.length" :card_list="order_list" :showModelClick="showModelClick"></Card>
-        <van-empty image="../../../static/images/order/order_null.png" description="空空如也，偷闲下一单吧" v-else />
+        <Card v-if="order_list.length" :card_list="order_list" :showModelClick="showModelClick" :requestNo="requestNo"></Card>
+        <van-empty v-show="showEmpty" image="../../../static/images/order/order_null.png" description="空空如也，偷闲下一单吧"/>
       </van-tab>
       <van-tab title="待付款">
-        <Card v-if="order_list.length" :card_list="order_list"></Card>
-        <van-empty image="../../../static/images/order/order_null.png" description="空空如也，偷闲下一单吧" v-else />
+        <Card v-if="order_list.length" :card_list="order_list" :requestNo="requestNo"></Card>
+        <van-empty v-show="showEmpty" image="../../../static/images/order/order_null.png" description="空空如也，偷闲下一单吧"/>
       </van-tab>
       <van-tab title="待发货">
-        <Card v-if="order_list.length" :card_list="order_list"></Card>
-        <van-empty image="../../../static/images/order/order_null.png" description="空空如也，偷闲下一单吧" v-else />
+        <Card v-if="order_list.length" :card_list="order_list" :requestNo="requestNo"></Card>
+        <van-empty v-show="showEmpty" image="../../../static/images/order/order_null.png" description="空空如也，偷闲下一单吧"/>
       </van-tab>
       <van-tab title="待收货">
-        <Card v-if="order_list.length" :card_list="order_list"></Card>
-        <van-empty image="../../../static/images/order/order_null.png" description="空空如也，偷闲下一单吧" v-else />
+        <Card v-if="order_list.length" :card_list="order_list" :showModelClick="showModelClick" :requestNo="requestNo"></Card>
+        <van-empty v-show="showEmpty" image="../../../static/images/order/order_null.png" description="空空如也，偷闲下一单吧"/>
       </van-tab>
     </van-tabs>
     <logistics v-model:show="showModal"/>
@@ -25,10 +25,11 @@
 import Card from "@/pages/Order/components/Card.vue";
 import logistics from "@/pages/Order/components/Logistics.vue";
 import {reactive, ref} from "vue";
-import {OrderList} from '@/services/api/Order';
+import {GetRequestNo, OrderList} from '@/services/api/Order';
 import {onLoad, onReachBottom, onPullDownRefresh, onShow} from "@dcloudio/uni-app";
 const isNextPageFinishedRef = ref(false)
 const showModal = ref(false)
+const showEmpty = ref(false)
 // 订单分页
 const active = ref(null)
 // 订单列表
@@ -40,13 +41,16 @@ const pageVO = reactive({
   size:10,
   total:0
 })
+// 请求单号
+const requestNo = ref('')
 // 切换tab页
 function onChange(e){
-  active.value = e.detail.index
+  active.value = e.detail.index?e.detail.index:null
   onRefresh()
 }
 onLoad((e) => {
-  active.value = Number(e.active)
+  active.value = Number(e.active)?Number(e.active):null
+  GetRequestNoFn()
 })
 //触底查询下一页
 onReachBottom(() => {
@@ -57,6 +61,12 @@ onReachBottom(() => {
 onPullDownRefresh(async () => {
   await GetOrderList()
 })
+// 重新获取请求单号
+const GetRequestNoFn = () => {
+  GetRequestNo().then((res) => {
+    requestNo.value = res
+  })
+}
 // 物流弹窗
 const showModelClick = () =>{
   showModal.value = true
@@ -111,7 +121,7 @@ async function GetOrderList(load){
       order_list.value = [
         ..._order_list,...res.records
       ]
-      console.log(order_list.value)
+      showEmpty.value = !order_list.value.length
       pageVO.current = Number(res.current)
       pageVO.total = Number(res.total)
     })

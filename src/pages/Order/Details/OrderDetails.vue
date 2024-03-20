@@ -307,7 +307,7 @@
       </view>
       <view v-else-if="OrderData.status === '0'" class="details-button1">
         <view class="left-button">
-          <van-button round type="default">取消订单</van-button>
+          <van-button round type="default" @click="PostCancelOrder">取消订单</van-button>
         </view>
         <view class="right-button">
           <van-button color="linear-gradient(90deg,#FF8B03 0%,#FF4E01 100%)" round type="default">去支付</van-button>
@@ -318,16 +318,18 @@
   <!--    </view>-->
     </view>
     <logistics v-model:show="showModal"/>
+    <van-dialog id="van-dialog" />
   </view>
 </template>
 <script setup lang="ts">
 import logistics from "@/pages/Order/components/Logistics.vue";
-import { order } from '../hooks'
-import {GetOrder,CancelOrder,PayOrder,ConfirmSign} from '@/services/api/Order'
-import {computed, reactive, ref} from "vue"
+import {order} from '../hooks'
+import {CancelOrder, ConfirmSign, GetOrder, PayOrder} from '@/services/api/Order'
+import {reactive, ref} from "vue"
 import {onLoad, onShow} from "@dcloudio/uni-app";
-import { GetPresctiptDetail,DeletePrescript,type GetDetailSumResponse } from '@/services/api/prescription';
-const id = null
+import {type GetDetailSumResponse, GetPresctiptDetail} from '@/services/api/prescription';
+import Dialog from "@/wxcomponents/vant/dialog/dialog";
+const id = ref('')
 const from = {
   steps:[
     {
@@ -357,92 +359,7 @@ const from = {
   showModal:false
 }
 const {setMedicalHi,setAllergyHi,setHomeMedicalHi,setIsLiver,setIsKidney,order_static,splitFun,setCurrent,setRelation} = order()
-const OrderData = reactive({
-  "id": 0,
-  "createTime": "",
-  "updateTime": "",
-  "code": "",
-  "payType": 0,
-  "customerId": 0,
-  "customerName": "",
-  "addrId": 0,
-  "presId": 0,
-  "money": 0,
-  "payedMoney": 0,
-  "status": 0,
-  "payStatus": 0,
-  "payRecordId": 0,
-  "completeType": 0,
-  "shipCompanyName": "",
-  "shipCompanyCode": "",
-  "trackingNo": "",
-  "fromType": 0,
-  "thirdGroupMgrId": 0,
-  "thirdGroupMgrName": "",
-  "thirdCourseId": 0,
-  "thirdCourseName": "",
-  "shipTime": "",
-  "completeTime": "",
-  "customerAddressDTO": {
-"id": 0,
-    "createTime": "",
-    "updateTime": "",
-    "name": "",
-    "mobile": "",
-    "companyId": 0,
-    "company": "",
-    "provinceId": 0,
-    "province": "",
-    "cityId": 0,
-    "cityName": "",
-    "areaId": 0,
-    "area": "",
-    "townId": 0,
-    "town": "",
-    "address": "",
-    "customerId": 0,
-    "isDefault": 0,
-    "isSnapshot": 0,
-    "createBy": 0,
-    "updateBy": 0
-},
-  "shipTracesDTO": {
-    "id": 0,
-        "createTime": "",
-        "updateTime": "",
-        "orderCode": "",
-        "trackingNo": "",
-        "shipCompanyCode": "",
-        "state": "",
-        "acceptStation": "",
-        "acceptTime": "",
-        "location": "",
-        "station": "",
-        "stationTel": "",
-        "stationAdd": "",
-        "deliveryMan": "",
-        "deliveryManTel": ""
-  },
-  "orderItemDTOList": [
-    {
-      "id": 0,
-      "createTime": "",
-      "updateTime": "",
-      "orderId": 0,
-      "productId": 0,
-      "specId": 0,
-      "isPres": 0,
-      "price": 0,
-      "count": 0,
-      "productName": "",
-      "frontName": "",
-      "path": "",
-      "specName": "",
-      "unitPrice": 0
-    }
-  ],
-  "requestNo": ""
-})
+const OrderData = reactive({})
 const list = {
   id:'',
   platform:'',
@@ -480,15 +397,14 @@ const datailData = ref<GetDetailSumResponse>({...list})
 const showModal = ref<boolean>(false)
 const PresShow = ref(false)
 // 获取订单详情
-const GetOrderParticulars = ()=>{
-  GetOrder(id).then(res=>{
+const GetOrderParticulars = (id)=>{
+  GetOrder({orderCode: id}).then(res=>{
     console.log(res)
     getDetail()
   })
   async function getDetail(){
     try {
-      const resp = await GetPresctiptDetail(id)
-      datailData.value = resp
+      datailData.value = await GetPresctiptDetail(id)
     }
     catch(e){
       console.log(e);
@@ -497,9 +413,21 @@ const GetOrderParticulars = ()=>{
 }
 // 取消订单
 const PostCancelOrder = ()=>{
-  CancelOrder(id).then(res=>{
-    console.log(res)
+  Dialog.confirm({
+    title: '标题',
+    message: '弹窗内容',
   })
+      .then(() => {
+        console.log(111)
+        // on confirm
+      })
+      .catch(() => {
+        // on cancel
+        console.log(222)
+      });
+  // CancelOrder(id).then(res=>{
+  //   console.log(res)
+  // })
 }
 // 支付订单
 const PostPayOrder = ()=>{
@@ -526,7 +454,8 @@ const jumpBack = () => {
   uni.navigateBack()
 }
 onLoad((e) => {
-  // id.value = Number(e.id)
+  id.value = e.orderCode
+  GetOrderParticulars(e.orderCode)
 })
 onShow(()=>{
   wx.showLoading({
@@ -535,7 +464,6 @@ onShow(()=>{
   setTimeout(function () {
     wx.hideLoading()
   }, 2000)
-  GetOrderParticulars()
 })
 </script>
 
