@@ -266,13 +266,16 @@ const onFinish1 = (event) => {
   console.log(`当前值：${value}, 当前索引：${index}`);
   show1.value = false
 }
+// 关系选择弹窗
 const onClose1 = () => {
   show1.value = false
 }
+// 病史选择弹窗
 const onClose2 = () => {
   show2.value = false
   form.value.MedicalHi = `过往病史:${form.value.isMedicalHi?'有':'无'}、过敏史:${form.value.allergyHi?'有':'无'}、家族病史:${form.value.isHomeMedicalHi?'有':'无'}、肝功能:${form.value.isLiver?'有':'无'}、肾功能:${form.value.isKidney?'有':'无'}、`
 }
+// 病史change事件
 const radioChange = (key: string | number, e: { detail: any; }) => {
   form.value[key] = Number(e.detail)
 }
@@ -298,6 +301,7 @@ const currentPeriodClick = (num) => {
       e.isActive = false
     })
     console.log(button_list)
+    form.value.currentPeriod = num
     button_list.value[num].isActive = true
 }
 // 病症选择
@@ -313,7 +317,6 @@ async function Add(){
   // 校验基本信息
   if (!form.value.name || !form.value.idNo || !form.value.mobile) {
     form_static.value = false
-    console.log(form_static.value)
     return
   }
   // 获取病症集合
@@ -328,19 +331,20 @@ async function Add(){
     }
   })
   try{
-    console.log(111)
     await PrescriptionAdd({
       data:form.value
     }).then(res=>{
       let id = res.id
-      console.log(id)
-      console.log(encodeURIComponent(id))
       uni.redirectTo({
         url: `/pages/Prescription/prescription?id=${encodeURIComponent(id)}`
       })
     })
   }
   catch(e){
+    await uni.showToast({
+      title: e,
+      icon: 'none',
+    })
   }
 }
 const customStyle = computed(() => {
@@ -363,7 +367,7 @@ onLoad(async (e) => {
     e.productPresOptionList[0]['check'] = true
   })
   cartList.value = list
-  form.value.cartItemIdList = list.map(e=>e.productId)
+  form.value.cartItemIdList = list.map(e=>e.id)
   //获取头部信息
   getRectSizeInfo()
 })
