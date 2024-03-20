@@ -69,8 +69,8 @@
 				</view>
 			</view>
 		</view>
-		<view class="footer-box isIPhoneXRegexBottom">
-			<view class="footer-left" @click="jumpToUrl('cart')" v-if="token">
+		<view class="footer-box isIPhoneXRegexBottom" v-if="token">
+			<view class="footer-left" @click="jumpToUrl('cart')">
 				<view class="cart-tag">{{ tempCartNum }}</view>
 				<image class="cart-image" src="../../../static/images/common/cart.png" mode="aspectFill"></image>
 				<view class="cart-text">购物车</view>
@@ -122,6 +122,9 @@ const handleBack = () => {
 	uni.navigateBack()
 }
 const handleModal = (type: BtnType) => {
+	if(!token.value){
+		return
+	}
 	curStatus.value = type
 	showSku.value = true
 }
@@ -175,7 +178,9 @@ const handlePreViewImage = (current: number) => {
 onLoad((options: { id: string }) => {
 	detailId.value = options.id
 	getDetail()
-	getCartCount()
+	if(token.value){
+		getCartCount()
+	}
 })
 </script>
 
