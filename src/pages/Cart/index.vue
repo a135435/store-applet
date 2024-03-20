@@ -76,9 +76,6 @@ import LoadLoading from "@/components/LoadLoading/index.vue"
 import TipModal from "./components/TipModal.vue";
 import cartEmpty from '@/static/images/cart/empty.png'
 import { useCartData } from "./hooks"
-import { storeToRefs } from "pinia";
-import { userInfoStore } from "@/stores/modules/user";
-const { info:userInfo } = storeToRefs(userInfoStore())
 //当前购物车数据
 const initParams = {
 	productId: null,
@@ -182,14 +179,6 @@ const handleModal = (info: any) => {
 	showModal.value = true
 }
 const handleClick = () => {
-	if(btnStatus.value === 'drug' && !userInfo.value.isAuth){
-		uni.showToast({
-			title: '您的个人信息还没有认证！',
-			mask: true,
-			icon: 'none'
-		})
-		return
-	}
 	if (!checkList.value.length) {
 		uni.showToast({
 			title: '你还没有选择宝贝哦！',

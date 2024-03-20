@@ -9,6 +9,9 @@ import {
 } from "@/services/api/product";
 import { PrescriptionToEdit } from "@/services/api/prescription";
 import { NonPres } from "@/services/api/Order";
+import { userInfoStore } from "@/stores/modules/user";
+import { storeToRefs } from "pinia";
+const { info: userInfo } = storeToRefs(userInfoStore());
 type BtnStatus = "drug" | "save";
 type BtnText = "去开处方" | "结算";
 interface DataSku {
@@ -21,7 +24,7 @@ export default function (modal: Ref<any>) {
     size: 20,
     total: 0,
   });
-  const isOpenRefresh = ref<boolean>(false)
+  const isOpenRefresh = ref<boolean>(false);
   const sumPrice = ref<number>(0);
   const cartList = ref<any[]>([]);
   const loading = ref<boolean>(false);
@@ -54,14 +57,12 @@ export default function (modal: Ref<any>) {
       loadStatus.value = "loading";
       loading.value = true;
       const params = {
-        data:{
-
+        data: {},
+        pageVO: {
+          current: pageVo.current,
+          size: pageVo.size,
         },
-        pageVO:{
-          current:pageVo.current,
-          size:pageVo.size,
-        }
-      }
+      };
       let { records, total } = await cartPage(params);
       records = records.map((item) => {
         return {
@@ -79,7 +80,7 @@ export default function (modal: Ref<any>) {
         mask: true,
       });
     } finally {
-      isOpenRefresh.value = false
+      isOpenRefresh.value = false;
       loading.value = false;
       if (!cartList.value.length) {
         loading.value = true;
@@ -163,9 +164,9 @@ export default function (modal: Ref<any>) {
       const params = {
         data: list,
       };
-      console.log(JSON.stringify(params),'params')
+      console.log(JSON.stringify(params), "params");
       const res = await cartCountPrice(params);
-      sumPrice.value = res? Number(res) / 100:0
+      sumPrice.value = res ? Number(res) / 100 : 0;
     } catch (e) {
       uni.showToast({
         title: `操作失败：${e}`,
@@ -290,9 +291,23 @@ export default function (modal: Ref<any>) {
       };
       const res = await PrescriptionToEdit(params);
       const orderInfo = encodeURIComponent(JSON.stringify(res));
-      uni.navigateTo({
-        url: `/pages/Prescription/index?orderInfo=${orderInfo}`,
-      });
+      if (!userInfo.value.isAuth) {
+        uni.showToast({
+          title: "您的个人信息还没有认证！",
+          mask: true,
+          icon: "none",
+        });
+        setTimeout(() => {
+          uni.navigateTo({
+            url: `/pages/User/verify/index?orderInfo=${orderInfo}`,
+          });
+        }, 1500);
+        return;
+      } else {
+        uni.navigateTo({
+          url: `/pages/Prescription/index?orderInfo=${orderInfo}`,
+        });
+      }
     } catch (error) {
       uni.showToast({
         title: `${error}`,
@@ -304,15 +319,15 @@ export default function (modal: Ref<any>) {
     }
   };
   //下拉刷新
-  const handleRefresh = ()=>{
+  const handleRefresh = () => {
     isOpenRefresh.value = true;
-    reloadData()
-  }
+    reloadData();
+  };
   //刷新复位
-  const handleRefreshStore = ()=>{
+  const handleRefreshStore = () => {
     isOpenRefresh.value = false;
     console.log("onRestore");
-  }
+  };
   return {
     isOpenRefresh,
     sumPrice,
