@@ -87,7 +87,6 @@ const confirm = () => {
             })
         })
     }
-
 }
 </script>
 
