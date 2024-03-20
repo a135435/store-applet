@@ -166,6 +166,7 @@ export default function () {
     )
     // 订单状态数据列表
     const order_static = ref([
+        {},
         {
             name:"待付款",
             desc:"你的订单未付款，请及时付款",

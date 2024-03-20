@@ -26,7 +26,7 @@
                     <van-button color="#FFEDE5" round type="default" @click="viewPres(props.info.id)">查看处方</van-button>
                 </view>
                 <view class="btnRight" v-if="props.info.status == 1?true:false">
-                    <van-button color="linear-gradient(90deg,#FF8B03 0%,#FF4E01 100%)" @click="placeOrder"
+                    <van-button color="linear-gradient(90deg,#FF8B03 0%,#FF4E01 100%)" @click="placeOrder(props.info.id)"
                 round type="default">下单购买</van-button></view>
         </view>
 
@@ -35,6 +35,7 @@
 <script lang="ts" setup>
  import { ref, reactive, computed } from 'vue'
 import prescriptTag from "../components/prescriptTag.vue"
+import { Pres } from "@/services/api/Order";
 
 interface Props {
     info : any;
@@ -48,8 +49,13 @@ const viewPres = (id)=>{
     })
 }
 
-const placeOrder = ()=>{
-  //下单购买
+const placeOrder = async(id) => {
+    //下单
+    const res = await Pres(id);
+    const orderInfo = encodeURIComponent(JSON.stringify(res));
+    uni.navigateTo({
+        url:`/pages/Order/confirmOrder/index?orderInfo=${orderInfo}`
+    })
 }
 </script>
 <style scoped lang="scss" >

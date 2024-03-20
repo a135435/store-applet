@@ -1,4 +1,5 @@
 import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user"
+import { logoutHandler, reLoginAfterTokenValid } from "@/utils/accountUtils"
 import { isObject } from "@/utils/isUtils"
 import { getBasicPlatformPrefix } from "@/utils/urlUtils"
 
@@ -56,10 +57,15 @@ export class Request{
 					else {
                         const realResponse = res.data;
                         switch (realResponse.code) {
-                          case "200":
-                            resolve(realResponse.data)
-                          default:
-                            reject(realResponse.message || realResponse.data);
+                          	case "200":
+                          	  	resolve(realResponse.data)
+								break;
+							case '1001':
+								logoutHandler()
+								reject(realResponse.message || realResponse.data);
+								break;
+                          	default:
+                          	  reject(realResponse.message || realResponse.data);
                         }
                         
                     }

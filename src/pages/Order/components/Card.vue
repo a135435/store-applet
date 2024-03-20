@@ -242,7 +242,16 @@ const PostConfirmSign = (code)=>{
 // 取消交易
 const PostCancelOrder = (code)=>{
   CancelOrder({data:code},props.requestNo).then(res=>{
-    console.log(res)
+    uni.showToast({
+      title: `交易取消成功`,
+      icon: "success",
+      mask: true,
+      duration:3000
+    });
+    setTimeout(function () {
+      uni.hideToast()
+    },3000)
+    showTip.value = false
   })
 }
 const showModelClick = () =>{
