@@ -155,6 +155,8 @@ import prescriptTag from "../components/prescriptTag.vue"
 import { onLoad } from "@dcloudio/uni-app";
 // import { showConfirmDialog } from 'vant';
 import { GetPresctiptDetail,DeletePrescript,type GetDetailSumResponse } from '@/services/api/prescription';
+import { Pres } from "@/services/api/Order";
+
 const prescriptionId = ref('')
 const list = {
     id:'',
@@ -290,8 +292,14 @@ async function getDetail(){
 async function deleteDetail(id){
     try{
         const resp = await DeletePrescript(id)
-        uni.navigateBack()
-        console.log('成功')
+            wx.showToast({
+            title: '删除成功',
+            icon: 'success',
+            duration: 2000
+        });
+        setTimeout(function () {
+            uni.navigateBack()
+        }, 2000)
     }
     catch(e){
         console.log(e);
@@ -309,8 +317,13 @@ const onCancel = (id)=>{
     })
     
 }
-const placeOrder =(id) =>{
+const placeOrder = async(id) => {
     //下单
+    const res = await Pres(id);
+    const orderInfo = encodeURIComponent(JSON.stringify(res));
+    uni.navigateTo({
+        url:`/pages/Order/confirmOrder/index?orderInfo=${orderInfo}`
+    })
 }
 </script>
 <style scoped lang="scss" >
