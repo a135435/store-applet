@@ -1,8 +1,8 @@
 <template>
 	<view class="confirmOrder">
 		<view class="addAddress">
-			<view v-if="isDefaultAddress" class="addAddressBorder" @click="toAddAddress" ><van-icon name="plus" />&nbsp;&nbsp;添加收货地址</view>
-			<view v-if="!isDefaultAddress" class="defaultAddress" @click="toAddAddressList" >
+			<view v-if="!isDefaultAddress" class="addAddressBorder" @click="toAddAddress" ><van-icon name="plus" />&nbsp;&nbsp;添加收货地址</view>
+			<view v-if="isDefaultAddress" class="defaultAddress" @click="toAddAddressList" >
 				<view class="img">
 					<image :src=addressIcon mode="aspectFill" />
 				</view>
@@ -40,7 +40,7 @@
 		</view>
 
 		<view class="footer">
-			<view class="totalNumber">已选2件</view>
+			<view class="totalNumber">已选{{ goodsTotalFn() }}件</view>
 			<text class="totalText">合计</text>
 			<view class="totalMoney"><text class="totalMoneyIcon">￥</text> <text class="moneyNumber">{{ money / 100 }}</text></view>
 			<view class="payBtn">
@@ -62,7 +62,12 @@ const { paymentFn } = UserPayment()
 
 onLoad((e) => {
 	const params = JSON.parse(decodeURIComponent(e.orderInfo))
-	Object.assign(defaultAddress, params.customerAddressDTO)
+	if (!!params.customerAddressDTO) {
+		Object.assign(defaultAddress, params.customerAddressDTO)
+		isDefaultAddress.value = true
+	}else{
+		isDefaultAddress.value = false
+	}
 	goodsData.value = params.cartItemDTOList
 	money.value = params.money
 	requestNo.value = params.requestNo
@@ -74,6 +79,13 @@ onLoad((e) => {
 		Object.assign(defaultAddress, addressInfo)
 	})
 })
+
+// 计算商品总数
+const goodsTotalFn = () => {
+	return goodsData.value.reduce((total, item) => {
+		return total + item.count
+	}, 0)
+}
 
 // 默认地址
 const defaultAddress = reactive({
