@@ -1,6 +1,6 @@
 <template>
     <view class="verify">
-        <view class="notice" v-show="showNotice" >
+        <view class="notice" v-if="!!recipeParams" >
             需身份认证才可开处方单
         </view>
         <view class="form">
@@ -32,10 +32,11 @@ const form = reactive({
     idNo: ''
 })
 
-const showNotice = ref<boolean>(false)
+const recipeParams = ref('')
+
 onLoad((e) => {
-    if (e.path === PathEnum.recipe) {
-        showNotice.value = true
+    if(!!e.orderInfo){
+        recipeParams.value = e.orderInfo
     }
 })
 
@@ -77,17 +78,16 @@ const confirm = () => {
         authentication(form).then((res) => {
             if (res) {
                 userStore.setUserInfo(res)
-                uni.navigateTo({
-                    url: '/pages/User/verify/result?type=' + VerifyTypeEnum.success
+                uni.redirectTo({
+                    url:`/pages/User/verify/result?type=${VerifyTypeEnum.success}&orderInfo=${recipeParams.value}`
                 })
             }
         }).catch((err) => {
             uni.navigateTo({
-                url: '/pages/User/verify/result?type=' + VerifyTypeEnum.error
+                url:`/pages/User/verify/result?type=${VerifyTypeEnum.error}&orderInfo=${recipeParams.value}`
             })
         })
     }
-
 }
 </script>
 

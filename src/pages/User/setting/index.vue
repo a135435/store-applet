@@ -12,7 +12,7 @@
                 </van-cell>
 
                 <van-cell title="我的昵称">
-                    <input type="nickname" v-model="form.nickname" @change="inputFn" >
+                    <input type="nickname" v-model="form.nickname" placeholder="点击设置昵称" @change="inputFn" >
                 </van-cell>
                 <van-cell title="手机号码" :value="userInfo.mobile"></van-cell>
                 <view v-if="userInfo.isAuth">

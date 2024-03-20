@@ -47,7 +47,7 @@ export function UserPayment () {
      * @param orderCode 订单编号
      * @description 获取支付状态
      */
-    const getPayStatusFn = async (orderCode:string):void => {
+    const getPayStatusFn = async (orderCode:string):Promise<void> => {
         uni.showLoading({
             title: '支付结果查询中...',
             mask: true

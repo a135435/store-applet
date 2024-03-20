@@ -64,19 +64,13 @@
 				</view>
 				<view class="info-rich">
 					<view class="rich-tip">显示商品描述，显示后台的商品描述（文字，图片，视频）</view>
-					<rich-text nodes="" class="ql-editor"></rich-text>
-					<view class="rich-content"
-						v-if="tempGoodsInfo.appletProductDescMediaDTO && tempGoodsInfo.appletProductDescMediaDTO.length">
-						<image v-for="item in tempGoodsInfo.appletProductDescMediaDTO" :src="item.path"
-							mode="aspectFill"></image>
-					</view>
-					
+					<rich-text :nodes="tempGoodsInfo.desc" class="ql-editor" v-if="tempGoodsInfo.desc"></rich-text>
 					<van-empty v-else description="暂无商品描述" />
 				</view>
 			</view>
 		</view>
-		<view class="footer-box isIPhoneXRegexBottom">
-			<view class="footer-left" @click="jumpToUrl('cart')" v-if="token">
+		<view class="footer-box isIPhoneXRegexBottom" v-if="token">
+			<view class="footer-left" @click="jumpToUrl('cart')">
 				<view class="cart-tag">{{ tempCartNum }}</view>
 				<image class="cart-image" src="../../../static/images/common/cart.png" mode="aspectFill"></image>
 				<view class="cart-text">购物车</view>
@@ -128,6 +122,9 @@ const handleBack = () => {
 	uni.navigateBack()
 }
 const handleModal = (type: BtnType) => {
+	if(!token.value){
+		return
+	}
 	curStatus.value = type
 	showSku.value = true
 }
@@ -157,7 +154,7 @@ onShareAppMessage((res) => {
 	const { title, desc, imageUrl } = res.target.dataset
 	return {
 		title,
-		desc,
+		desc:'',
 		imageUrl: imageUrl !== '-' ? imageUrl : ''
 	}
 })
@@ -181,7 +178,9 @@ const handlePreViewImage = (current: number) => {
 onLoad((options: { id: string }) => {
 	detailId.value = options.id
 	getDetail()
-	getCartCount()
+	if(token.value){
+		getCartCount()
+	}
 })
 </script>
 
