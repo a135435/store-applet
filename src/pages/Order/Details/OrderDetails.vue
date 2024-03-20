@@ -119,7 +119,7 @@
         </van-row>
         <van-row>
           <van-col span="24">
-            <view class="title-text1" style="float: right">实付款￥{{OrderData.payedMoney}}</view>
+            <view class="title-text1" style="float: right">{{ OrderData.status == 1?'待':'实' }}付款￥{{OrderData.payedMoney / 100}}</view>
           </van-col>
         </van-row>
       </view>

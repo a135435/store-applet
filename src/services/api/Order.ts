@@ -38,12 +38,6 @@ export interface PayOrderParams {
     // 订单编号
     data:string
 }
-
-export interface DelOrderParams {
-    // 订单编号
-    orderCode:string
-}
-
 export interface ConfirmSignParams {
     // 订单编号
     data:string
@@ -243,12 +237,14 @@ export async function PayOrder(params:PayOrderParams,requestNo:string){
     })
 }
 // 确认收货
-export async function ConfirmSign(params:ConfirmSignParams){
-    return JRequest.post({
-        url:OrderApiEnum.ConfirmSign,
-        params,
+export async function ConfirmSign(params:string,requestNo:string){
+    return JRequest.put({
+        url:`${OrderApiEnum.ConfirmSign}?orderCode=${params}`,
         requestConfig:{
-            withToken:false
+            withToken:false,
+            extendHeaders:{
+                "request-no":requestNo
+            }
         }
     })
 }
@@ -262,13 +258,15 @@ export async function CreateOrder(params:CreateOrderParams){
         }
     })
 }
-// 确认订单
-export async function DelOrder(params:DelOrderParams){
+// 删除订单
+export async function DelOrder(params: string,requestNo:string){
     return JRequest.delete({
-        url:OrderApiEnum.DelOrder,
-        params,
+        url:`${OrderApiEnum.DelOrder}?orderCode=${params}`,
         requestConfig:{
-            withToken:false
+            withToken:false,
+            extendHeaders:{
+                "request-no":requestNo
+            }
         }
     })
 }

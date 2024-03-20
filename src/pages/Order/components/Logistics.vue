@@ -59,12 +59,14 @@ interface Props {
   sku : string;
   state : any;
   safeBottom : boolean;
+  steps: any
 }
 const props = withDefaults(defineProps<Props>(), {
   show: false,
   curSku: '',
   safeBottom: true,
-  state: () => ({})
+  state: () => ({}),
+  steps:[]
 })
 const steps = ref(
  [
