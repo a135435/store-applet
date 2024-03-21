@@ -56,6 +56,8 @@ onShow(() => {
 	page.total = 0
 	// 获取地址列表
 	getAddressListFn( page.current , page.size)
+	radio.value = 0
+
 })
 const typePath = ref(null)
 
