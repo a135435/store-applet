@@ -109,7 +109,7 @@
             </van-row>
             <van-row gutter="16">
               <van-col span="16">
-                <text class="desc-text2">{{item.specId}}</text>
+                <text class="desc-text2">{{item.specName}}</text>
               </van-col>
               <van-col span="8" style="float: right">
                 <text class="desc-text2">X{{item.count}}</text>
