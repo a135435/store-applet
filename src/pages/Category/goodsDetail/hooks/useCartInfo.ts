@@ -62,7 +62,7 @@ export default function (goodsInfo: Ref<any>, curSku: Ref<string>) {
 	const notPresOrder = async (info: any) => {
 		const params = {
 			data: {
-				cartItemVOList: [info],
+				cartItemVOList: [{id:info.id}],
 				payType: 1,
 				money: info.money,
 			},
@@ -88,7 +88,7 @@ export default function (goodsInfo: Ref<any>, curSku: Ref<string>) {
 
 			const params = {
 				data: {
-					cartItemVOList: [info],
+					cartItemVOList: [{id:info.id}],
 					payType: 1,
 					money: info.money,
 				},
