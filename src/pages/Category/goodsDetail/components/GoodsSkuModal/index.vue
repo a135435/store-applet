@@ -132,6 +132,7 @@
 			const res = await goodsDetail(props.productId)
 			tempRef.value = res
 			tempVal.skuList = res?.appletProductSpecDTOList || []
+			tempVal.data = tempVal.skuList.find(item=>item.id === tempVal.curSku) || {}
 			handleSkuData()
 		} catch (e) {
 			uni.showToast({
@@ -168,15 +169,17 @@
 		_show.value = false
 	}
 	watch(()=>props.sku,(val)=>{
-		tempVal.curSku = val
 		//获取当前规格的索引
-	    tempVal.curSkuIndex = tempVal.skuList.findIndex((item) => item.id === val) || 0
+	    const index = tempVal.skuList.findIndex((item) => item.id === val)
+		tempVal.curSkuIndex = index!=-1?index:0
+		tempVal.curSku = val
 		handleSkuData()
 	})
 	watch(() => props.state, (newVal) => {
 		if (Object.keys(newVal).length) {
 			tempRef.value = newVal
 			tempVal.skuList = newVal?.appletProductSpecDTOList || []
+			tempVal.data = tempVal.skuList.find(item=>item.id === tempVal.curSku) || {}
 			handleSkuData()
 		}
 	}, {
