@@ -1,7 +1,7 @@
 <template>
 	<view class="confirmOrder">
 		<view class="addAddress">
-			<view v-if="!isDefaultAddress" class="addAddressBorder" @click="toAddAddress" ><van-icon name="plus" />&nbsp;&nbsp;添加收货地址</view>
+			<view v-if="!isDefaultAddress" class="addAddressBorder" @click="toAddAddressList" ><van-icon name="plus" />&nbsp;&nbsp;添加收货地址</view>
 			<view v-if="isDefaultAddress" class="defaultAddress" @click="toAddAddressList" >
 				<view class="img">
 					<image :src=addressIcon mode="aspectFill" />
@@ -73,10 +73,13 @@ onLoad((e) => {
 	requestNo.value = params.requestNo
 	
 	uni.$on('getAddress', (data) => {
+		console.log(data);
+		
 		const addressInfo = data
 		delete addressInfo.createTime
 		delete addressInfo.updateTime
 		Object.assign(defaultAddress, addressInfo)
+		isDefaultAddress.value = true
 	})
 })
 
@@ -112,6 +115,14 @@ const requestNo = ref('')		// 请求单号
 const isDefaultAddress = ref(false)
 
 const payFn = () => {
+	
+	if (!isDefaultAddress.value) {
+		uni.showToast({
+			title: '请设置收货地址',
+			icon: 'none'
+		})
+		return
+	}
 	// 创建订单
 	CreateOrder({
 		cartItemVOList: goodsData.value,
@@ -130,14 +141,16 @@ const payFn = () => {
 		// 支付
 		paymentFn(res.response,res.orderCode)
 	}).catch((err) => {
-		if (err.data.code === "409") {
+		
+		
+		if (err.data?.code === "409") {
 			GetRequestNoFn()
+		}else{
 			uni.showToast({
-				title: '请求单号重复，请重新支付',
+				title: err,
 				icon: 'none'
 			})
 		}
-		
 	})
 }
 
@@ -145,6 +158,7 @@ const payFn = () => {
 const GetRequestNoFn = () => {
 	GetRequestNo().then((res) => {
 		requestNo.value = res
+		payFn()
 	})
 }
 
