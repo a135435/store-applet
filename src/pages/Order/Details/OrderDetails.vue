@@ -190,124 +190,125 @@
           <van-image width="28rpx" fit="contain" height="28rpx" src="../../../static/images/下拉@2x.png" />
         </view>
         <view v-show="PresShow" style="width: 100%">
-          <view class="info">
-            <view class="info-title">处方信息</view>
-            <view v-if="datailData.status==9" class="cancelled font-size">
-              处方申请已取消，请添加客服咨询
-            </view>
-            <view v-if="datailData.status==0" class="pending font-size">
-              医生确认信息后将为你开处方单，请稍等...
-            </view>
-            <view v-if="datailData.status==1" >
-              <van-cell-group :border="false">
-                <van-field
-                    :border="false"
-                    rows="1"
-                    autosize
-                    label="医院名称"
-                    type="textarea"
-                    :value="datailData.platform || '-'"
-                    placeholder="医院名称"
-                    readonly
-                />
-                <van-field
-                    :border="false"
-                    :value="datailData.doctorName || '-'"
-                    label="医生姓名"
-                    placeholder="医生姓名"
-                    readonly
-                />
-                <van-field
-                    :border="false"
-                    :value="datailData.diagTime || '-'"
-                    label="开方时间"
-                    placeholder="开方时间"
-                    readonly
-                />
-                <van-field
-                    :border="false"
-                    :value="datailData.diagDesc || '-'"
-                    label="诊断说明"
-                    placeholder="诊断说明"
-                    readonly
-                />
-                <van-field
-                    :border="false"
-                    :value="datailData.comment || '-'"
-                    label="补充说明"
-                    placeholder="补充说明"
-                    readonly
-                />
-                <van-field
-                    v-if="datailData.presFile"
-                    :border="false"
-                    label="处方文件"
-                    readonly
-                >
-                </van-field>
-              </van-cell-group>
-              <van-image v-if="datailData.presFile"  width="170rpx" height="220rpx" :src='datailData.presFile'></van-image>
-            </view>
-          </view>
-          <!-- 用药人信息 -->
-          <view class="info">
-            <view class="info-title">用药人信息</view>
-            <van-cell-group :border="false">
-              <van-field
-                  :border="false"
-                  :value="datailData.name || '-'"
-                  label="真实姓名"
-                  readonly
-              />
-              <van-field
-                  :border="false"
-                  :value="setRelation(datailData.relation)"
-                  label="与您关系"
-                  readonly
-              />
-              <van-field
-                  :border="false"
-                  :value="datailData.maskIdNo || '-'"
-                  label="身份证号码"
-                  readonly
-              />
-              <van-field
-                  :border="false"
-                  :value="datailData.gender || '-'"
-                  label="性别"
-                  readonly
-              />
-              <van-field
-                  :border="false"
-                  :value="datailData.maskMobile || '-'"
-                  label="手机号码"
-                  readonly
-              />
-              <van-field
-                  :border="false"
-                  :value="splitFun(setMedicalHi(datailData.isMedicalHi) + setAllergyHi(datailData.allergyHi) + setHomeMedicalHi(datailData.isHomeMedicalHi) + setIsLiver(datailData.isLiver) + setIsKidney(datailData.isKidney)) ||'-'"
-                  label="疾病史"
-                  readonly
-              />
-              <van-field
-                  :border="false"
-                  :value="setCurrent(datailData.currentPeriod) ||'-'"
-                  label="当前阶段"
-                  readonly
-              />
+          <preMessage :datailData = datailData></preMessage>
+<!--          <view class="info">-->
+<!--            <view class="info-title">处方信息</view>-->
+<!--            <view v-if="datailData.status==9" class="cancelled font-size">-->
+<!--              处方申请已取消，请添加客服咨询-->
+<!--            </view>-->
+<!--            <view v-if="datailData.status==0" class="pending font-size">-->
+<!--              医生确认信息后将为你开处方单，请稍等...-->
+<!--            </view>-->
+<!--            <view v-if="datailData.status==1" >-->
+<!--              <van-cell-group :border="false">-->
+<!--                <van-field-->
+<!--                    :border="false"-->
+<!--                    rows="1"-->
+<!--                    autosize-->
+<!--                    label="医院名称"-->
+<!--                    type="textarea"-->
+<!--                    :value="datailData.platform || '-'"-->
+<!--                    placeholder="医院名称"-->
+<!--                    readonly-->
+<!--                />-->
+<!--                <van-field-->
+<!--                    :border="false"-->
+<!--                    :value="datailData.doctorName || '-'"-->
+<!--                    label="医生姓名"-->
+<!--                    placeholder="医生姓名"-->
+<!--                    readonly-->
+<!--                />-->
+<!--                <van-field-->
+<!--                    :border="false"-->
+<!--                    :value="datailData.diagTime || '-'"-->
+<!--                    label="开方时间"-->
+<!--                    placeholder="开方时间"-->
+<!--                    readonly-->
+<!--                />-->
+<!--                <van-field-->
+<!--                    :border="false"-->
+<!--                    :value="datailData.diagDesc || '-'"-->
+<!--                    label="诊断说明"-->
+<!--                    placeholder="诊断说明"-->
+<!--                    readonly-->
+<!--                />-->
+<!--                <van-field-->
+<!--                    :border="false"-->
+<!--                    :value="datailData.comment || '-'"-->
+<!--                    label="补充说明"-->
+<!--                    placeholder="补充说明"-->
+<!--                    readonly-->
+<!--                />-->
+<!--                <van-field-->
+<!--                    v-if="datailData.presFile"-->
+<!--                    :border="false"-->
+<!--                    label="处方文件"-->
+<!--                    readonly-->
+<!--                >-->
+<!--                </van-field>-->
+<!--              </van-cell-group>-->
+<!--              <van-image v-if="datailData.presFile"  width="170rpx" height="220rpx" :src='datailData.presFile'></van-image>-->
+<!--            </view>-->
+<!--          </view>-->
+<!--          &lt;!&ndash; 用药人信息 &ndash;&gt;-->
+<!--          <view class="info">-->
+<!--            <view class="info-title">用药人信息</view>-->
+<!--            <van-cell-group :border="false">-->
+<!--              <van-field-->
+<!--                  :border="false"-->
+<!--                  :value="datailData.name || '-'"-->
+<!--                  label="真实姓名"-->
+<!--                  readonly-->
+<!--              />-->
+<!--              <van-field-->
+<!--                  :border="false"-->
+<!--                  :value="setRelation(datailData.relation)"-->
+<!--                  label="与您关系"-->
+<!--                  readonly-->
+<!--              />-->
+<!--              <van-field-->
+<!--                  :border="false"-->
+<!--                  :value="datailData.maskIdNo || '-'"-->
+<!--                  label="身份证号码"-->
+<!--                  readonly-->
+<!--              />-->
+<!--              <van-field-->
+<!--                  :border="false"-->
+<!--                  :value="datailData.gender || '-'"-->
+<!--                  label="性别"-->
+<!--                  readonly-->
+<!--              />-->
+<!--              <van-field-->
+<!--                  :border="false"-->
+<!--                  :value="datailData.maskMobile || '-'"-->
+<!--                  label="手机号码"-->
+<!--                  readonly-->
+<!--              />-->
+<!--              <van-field-->
+<!--                  :border="false"-->
+<!--                  :value="splitFun(setMedicalHi(datailData.isMedicalHi) + setAllergyHi(datailData.allergyHi) + setHomeMedicalHi(datailData.isHomeMedicalHi) + setIsLiver(datailData.isLiver) + setIsKidney(datailData.isKidney)) ||'-'"-->
+<!--                  label="疾病史"-->
+<!--                  readonly-->
+<!--              />-->
+<!--              <van-field-->
+<!--                  :border="false"-->
+<!--                  :value="setCurrent(datailData.currentPeriod) ||'-'"-->
+<!--                  label="当前阶段"-->
+<!--                  readonly-->
+<!--              />-->
 
-            </van-cell-group>
-          </view>
+<!--            </van-cell-group>-->
+<!--          </view>-->
         </view>
       </view>
     </view>
     <view class="details-operation">
       <view v-if="OrderData.status === 3" class="details-button">
-        <van-button color="linear-gradient(90deg,#FF8B03 0%,#FF4E01 100%)" round type="default" @click="buttonClick">确认收货</van-button>
+        <van-button color="linear-gradient(90deg,#FF8B03 0%,#FF4E01 100%)" round type="default" @click="buttonClick('请确认是否收到该货物')">确认收货</van-button>
       </view>
       <view v-else-if="OrderData.status === 1" class="details-button1">
         <view class="left-button">
-          <van-button round type="default" @click="buttonClick">取消订单</van-button>
+          <van-button round type="default" @click="buttonClick('请确认是否取消该交易')">取消订单</van-button>
         </view>
         <view class="right-button">
           <van-button color="linear-gradient(90deg,#FF8B03 0%,#FF4E01 100%)" round type="default" @click="PostPayOrder">去支付</van-button>
@@ -324,6 +325,7 @@
 </template>
 <script setup lang="ts">
 import logistics from "@/pages/Order/components/Logistics.vue";
+import preMessage from "@/pages/Order/components/preMessage.vue"
 import {order,UserPayment} from '../hooks'
 import {CancelOrder, ConfirmSign, GetOrder, PayOrder, TracesList} from '@/services/api/Order'
 import {reactive, ref} from "vue"
@@ -332,7 +334,7 @@ import {type GetDetailSumResponse, GetPresctiptDetail} from '@/services/api/pres
 import TipModal from "@/pages/Order/components/Tip.vue";
 const { paymentFn } = UserPayment()
 const id = ref('')
-const {setMedicalHi,setAllergyHi,setHomeMedicalHi,setIsLiver,setIsKidney,order_static,splitFun,setCurrent,setRelation} = order()
+const {order_static} = order()
 const OrderData = ref({})
 const list = {
   id:'',
@@ -437,7 +439,8 @@ const GetOrderParticulars = (id)=>{
   }
 }
 // 按钮组事件
-const buttonClick = () => {
+const buttonClick = (s) => {
+  desc.value = s
   showTip.value = true
 }
 // 弹窗点击事件
