@@ -26,7 +26,7 @@
                 <text style="padding:6rpx 10rpx">{{card.productName}}</text>
               </view>
               <view class="item-title">
-                <text>￥{{card.price}}</text>
+                <text>￥{{card.price / 100}}</text>
               </view>
             </view>
             <view class="card-text">
@@ -62,7 +62,7 @@
         <view style="display: flex;flex-direction: column;">
           <view class="item-price" >
             <view style="float: right">
-              <text>实付款￥{{item.money}}</text>
+              <text>{{ item.status == 1?'待':'实' }}付款￥{{item.money / 100}}</text>
             </view>
           </view>
           <view class="item-price">
@@ -102,22 +102,26 @@
     </view>
   </view>
   <TipModal v-model:show="showTip" :desc="desc" type="1" @onOk="OkClick(card_static)"/>
+  <logistics v-model:show="showModal" :steps="step"/>
 </template>
 <script setup lang="ts">
+import logistics from "@/pages/Order/components/Logistics.vue";
 import {reactive, ref} from "vue";
 import TipModal from "@/pages/Order/components/Tip.vue";
-import {CancelOrder, ConfirmSign, GetRequestNo} from "@/services/api/Order";
-import {onLoad} from "@dcloudio/uni-app";
-
+import {CancelOrder, ConfirmSign, DelOrder, GetOrder, GetRequestNo, PayOrder, TracesList} from "@/services/api/Order";
+import {UserPayment} from "@/pages/Order/hooks";
+const { paymentFn } = UserPayment()
 type AdverProps={
-  card_list:Object,
+  card_list:any,
+  active:any,
   requestNo:string,
-  showModelClick?: () => void,
+  GetRequestNoFn?: () => void,
 }
 const props = withDefaults(defineProps<AdverProps>(),{
   card_list:[],
   requestNo:'',
-  showModelClick: function (){}
+  active:null,
+  GetRequestNoFn:function () {}
 })
 //提示弹窗
 const showTip = ref(false)
@@ -161,6 +165,10 @@ const desc_list=[
     '请确认是否收到该货物',
     '请确认是否取消该交易'
 ]
+// 物流弹窗
+const showModal = ref(false)
+// 物流弹窗信息
+const step = ref({})
 // 前往订单详情
 const jumpToDetails = (item) => {
   uni.navigateTo({
@@ -194,6 +202,7 @@ const buttonClick = (btn,s,code) => {
     switch (s) {
       case 1:
         // 付款
+        PostPayOrder(code)
         break
       case 3:
         showDialog(code,1)
@@ -206,7 +215,7 @@ const buttonClick = (btn,s,code) => {
         break
       case 3:
         // 查看物流
-        showModelClick()
+        showModelClick(code)
         break
       case 5:
         showDialog(code,0)
@@ -224,19 +233,24 @@ const OkClick = (e) => {
       PostConfirmSign(OrderCode.value)
       break
     case 5:
+      Del(OrderCode.value)
       break
   }
 }
 // 删除订单
-// const PostCancelOrder = (code)=>{
-//   CancelOrder({data:code}).then(res=>{
-//     console.log(res)
-//   })
-// }
+const Del = (code)=>{
+  DelOrder(code,props.requestNo).then(res=>{
+    props.GetRequestNoFn()
+    changeList(true,code)
+    showTip.value = false
+  })
+}
 // 确认收货订单
 const PostConfirmSign = (code)=>{
-  ConfirmSign({data:code}).then(res=>{
-    console.log(res)
+  ConfirmSign(code,props.requestNo).then(res=>{
+    props.GetRequestNoFn()
+    changeList(false,code)
+    showTip.value = false
   })
 }
 // 取消交易
@@ -246,16 +260,48 @@ const PostCancelOrder = (code)=>{
       title: `交易取消成功`,
       icon: "success",
       mask: true,
-      duration:3000
+      duration:1500
     });
+    changeList(false,code)
+    props.GetRequestNoFn()
     setTimeout(function () {
       uni.hideToast()
-    },3000)
+    },1500)
     showTip.value = false
   })
 }
-const showModelClick = () =>{
-  props.showModelClick()
+// 更新列表
+const changeList = (key,code) => {
+  let index = props.card_list.findIndex(e=>e.code == code)
+  if (props.active || key){
+    props.card_list.splice(index, 1)
+  }else {
+    props.card_list[index].status = 5
+  }
+}
+// 付款
+const PostPayOrder = (code)=>{
+  PayOrder({data:code},props.requestNo).then(res=>{
+    console.log(res)
+    paymentFn(res.response,res.orderCode)
+    props.GetRequestNoFn()
+  })
+}
+const showModelClick = (code) =>{
+  GetOrder({orderCode: code}).then(res=>{
+    TracesList({
+      data:{
+        orderCode:code,
+        trackingNo:res.trackingNo,
+        shipCompanyCode:res.shipCompanyCode,
+      }
+    }).then(s=>{
+      step.value.list = s
+      step.value.trackingNo = res.trackingNo
+      step.value.shipCompanyName = res.shipCompanyName
+    })
+  })
+  showModal.value = true
 }
 </script>
 <style scoped>

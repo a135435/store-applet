@@ -37,9 +37,9 @@ const coursePageVO = {
     total:1
 }
 const loading = ref(false)
-onMounted(()=>{
-  onRefresh()
-})
+// onMounted(()=>{
+//   onRefresh()
+// })
 async function onRefresh(){
     coursePageVO.current = 1
     coursePageVO.total = 1
@@ -47,15 +47,9 @@ async function onRefresh(){
     isNextPageFinishedRef.value = false
     await myPrescriptList()
 }
-// onShow(()=>{
-//   wx.showLoading({
-//         title: '数据加载中',
-//     })
-//     setTimeout(function () {
-//         wx.hideLoading()
-//     }, 2000)
-//    onRefresh()
-// })
+onShow(()=>{
+   onRefresh()
+})
 async function myPrescriptList(){
     emptyRef.value = false
     loading.value = true

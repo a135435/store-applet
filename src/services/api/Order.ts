@@ -11,7 +11,8 @@ const enum OrderApiEnum{
     TracesList="/applet/order/traces/list",
     NonPres="/applet/order/confirmOrder/nonPres",
     Pres="/applet/order/confirmOrder/pres",
-    GetRequestNo="/applet/order/getRequestNo"
+    GetRequestNo="/applet/order/getRequestNo",
+    DelOrder="/applet/order/deleteOrder"
 }
 
 
@@ -37,12 +38,10 @@ export interface PayOrderParams {
     // 订单编号
     data:string
 }
-
 export interface ConfirmSignParams {
     // 订单编号
     data:string
 }
-
 
 export interface GetOrderParams {
     orderCode:string// 订单编号
@@ -187,6 +186,8 @@ export interface TracesListParams {
     data: {
         // 快递单号
         trackingNo:string,
+        // 订单编号
+        orderCode:string,
         // 快递公司编码
         shipCompanyCode:string
     }
@@ -238,12 +239,14 @@ export async function PayOrder(params:PayOrderParams,requestNo:string){
     })
 }
 // 确认收货
-export async function ConfirmSign(params:ConfirmSignParams){
-    return JRequest.post({
-        url:OrderApiEnum.ConfirmSign,
-        params,
+export async function ConfirmSign(params:string,requestNo:string){
+    return JRequest.put({
+        url:`${OrderApiEnum.ConfirmSign}?orderCode=${params}`,
         requestConfig:{
-            withToken:false
+            withToken:false,
+            extendHeaders:{
+                "request-no":requestNo
+            }
         }
     })
 }
@@ -254,6 +257,18 @@ export async function CreateOrder(params:CreateOrderParams){
         params,
         requestConfig:{
             withToken:false
+        }
+    })
+}
+// 删除订单
+export async function DelOrder(params: string,requestNo:string){
+    return JRequest.delete({
+        url:`${OrderApiEnum.DelOrder}?orderCode=${params}`,
+        requestConfig:{
+            withToken:false,
+            extendHeaders:{
+                "request-no":requestNo
+            }
         }
     })
 }
