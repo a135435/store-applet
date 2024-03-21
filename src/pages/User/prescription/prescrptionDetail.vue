@@ -114,7 +114,7 @@
             </van-cell-group>
         </view>
         <!-- 商品相关病症 -->
-        <view class="info" v-if="datailData.presProductList.length">
+        <view class="info" v-if="datailData.presProductList!=null && datailData.presProductList.length!=0">
             <view class="info-title">商品相关病症</view>
             <view class="goodsList" v-for="item in datailData.presProductList">
 
