@@ -23,7 +23,7 @@
             <view class="card-text">
               <view class="item-title" style="margin-right: auto">
                 <text v-show="card.isprec" class="ethicals">处方药</text>
-                <text style="padding:6rpx 10rpx">{{card.productName}}</text>
+                <view class="item-name" :style="{padding:card.isprec?'6rpx 10rpx':'6rpx 10rpx 6rpx 0'}">{{card.productName}}</view>
               </view>
               <view class="item-title">
                 <text>￥{{card.price / 100}}</text>
@@ -324,6 +324,14 @@ const showModelClick = (code) =>{
 .item-title{
   font-size: 26rpx;
   font-weight: 600;
+}
+.item-name{
+  word-break: break-all;
+  font-weight: bold;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 .item-desc{
   font-size: 22rpx;
