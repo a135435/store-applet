@@ -2,11 +2,11 @@
   <view class="box">
     <van-tabs swipeable sticky :active="active" title-active-color="#FF4D00" title-inactive-color="#666666" line-height="4rpx" @change="onChange">
       <van-tab title="全部" name="0">
-        <Card v-if="order_list.length" :card_list="order_list" :showModelClick="showModelClick" :requestNo="requestNo"></Card>
+        <Card v-if="order_list.length" :active="active" :card_list="order_list" :showModelClick="showModelClick" :requestNo="requestNo"></Card>
         <van-empty v-show="showEmpty" image="../../../static/images/order/order_null.png" description="空空如也，偷闲下一单吧"/>
       </van-tab>
       <van-tab title="待付款">
-        <Card v-if="order_list.length" :card_list="order_list" :requestNo="requestNo"></Card>
+        <Card v-if="order_list.length" :active="active" :card_list="order_list" :requestNo="requestNo"></Card>
         <van-empty v-show="showEmpty" image="../../../static/images/order/order_null.png" description="空空如也，偷闲下一单吧"/>
       </van-tab>
       <van-tab title="待发货">
@@ -54,6 +54,7 @@ onLoad((e) => {
 })
 //触底查询下一页
 onReachBottom(() => {
+  console.log('触碰底部')
   handleLoad()
 })
 
@@ -88,7 +89,7 @@ onShow(()=>{
   }, 2000)
   onRefresh()
 })
-async function GetOrderList(load){
+async function GetOrderList(){
   try{
     // 加载提示
     await uni.showLoading({
@@ -100,23 +101,11 @@ async function GetOrderList(load){
         status:active.value
       },
       pageVO:{
-        current:0,
-        size:10,
+        current:pageVO.current,
+        size:pageVO.size,
       }
     }).then( res => {
-      if (load) {
-        uni.showToast({
-          title: '没有更多了',
-          icon: 'success',
-          duration: 1000
-        })
-        setTimeout(function () {
-          uni.hideLoading();
-        }, 2000);
-        return
-      } else {
-        uni.hideLoading();
-      }
+      uni.hideLoading();
       const _order_list = order_list.value
       order_list.value = [
         ..._order_list,...res.records
@@ -135,7 +124,16 @@ function handleLoad(){
   let shouldIncrement = currentSize < pageVO.total;
   if(shouldIncrement){
     pageVO.current++
-    GetOrderList(true)
+    GetOrderList()
+  }else {
+    uni.showToast({
+      title: '没有更多了',
+      icon: 'success',
+      duration: 3000
+    })
+    setTimeout(function () {
+      uni.hideToast();
+    }, 2000);
   }
 }
 </script>
