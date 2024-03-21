@@ -1,10 +1,10 @@
 <template>
 	<view class="category-box">
-		<view class="header-search-box" :style="customStyle">
+		<!-- <view class="header-search-box" :style="customStyle">
 			<view class="search-box" :style="{ height: `${rectInfo.rectbtnHeight}px` }">
 				<van-search shape='round' :value='modal.keyword' @change='handleChange' placeholder="商品名称" />
 			</view>
-		</view>
+		</view> -->
 		<view class="recipeHint-box" v-if="recipeHint">
 			<view class="recipeHint">
 				<view class="hintTitle">您有处方待使用</view>

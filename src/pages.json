@@ -49,9 +49,9 @@
 		{
 			"path": "pages/Category/index",
 			"style": {
-				"navigationBarTitleText": "",
-				"enablePullDownRefresh": false,
-				"navigationStyle": "custom"
+				"navigationBarTitleText": "分类",
+				"enablePullDownRefresh": false
+				// "navigationStyle": "custom"
 			}
 		},
 		{

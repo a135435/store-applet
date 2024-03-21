@@ -18,7 +18,7 @@ interface DataSku {
   count: number;
   specId: string;
 }
-export default function (modal: Ref<any>) {
+export default function (modal: Ref<any>, resetFn: () => void) {
   const pageVo = reactive({
     current: 1,
     size: 20,
@@ -32,6 +32,9 @@ export default function (modal: Ref<any>) {
   const checkList = computed(() =>
     cartList.value.filter((item) => item.isCheck)
   );
+  const chooseSum = computed<number>(() => {
+    return cartList.value.filter(item => item.isCheck).length
+  })
   const btnMap: Record<BtnStatus, BtnText> = {
     drug: "去开处方",
     save: "结算",
@@ -197,7 +200,10 @@ export default function (modal: Ref<any>) {
       //校验数据是否存在相同规格
       cartList.value.forEach((item, i) => {
         //已经存在规格进行合并
-        if (item.id != modal.value.cartId && item.specId == modal.value.specId) {
+        if (
+          item.id != modal.value.cartId &&
+          item.specId == modal.value.specId
+        ) {
           item.count += modal.value.count;
           isDel = true;
         } else {
@@ -215,7 +221,7 @@ export default function (modal: Ref<any>) {
         const _index = cartList.value.findIndex(
           (item) => item.id == modal.value.cartId
         );
-        console.log(_index)
+        console.log(_index);
         cartList.value.splice(_index, 1);
       }
       //删除当前重复的购物车数据
@@ -232,12 +238,13 @@ export default function (modal: Ref<any>) {
   };
   //加载分页
   const handleLoad = () => {
-    if ((pageVo.current * pageVo.size < pageVo.total)&&!loading.value) {
+    if (pageVo.current * pageVo.size < pageVo.total && !loading.value) {
       pageVo.current++;
       getList();
     }
   };
   const reloadData = () => {
+    resetFn && resetFn();
     cartList.value = [];
     pageVo.current = 1;
     pageVo.total = 0;
@@ -343,9 +350,9 @@ export default function (modal: Ref<any>) {
   //刷新复位
   const handleRefreshStore = () => {
     isOpenRefresh.value = false;
-    console.log("onRestore");
   };
   return {
+    chooseSum,
     isOpenRefresh,
     sumPrice,
     loading,
