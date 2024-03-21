@@ -2,7 +2,7 @@
     <view class="card-wrapper">
         <prescriptTag :status="props.info.status" :perId="props.info.id"/>
        <view class="goods">
-            <view class="goods-info" v-for="item in props.info.presProductList">
+            <view class="goods-info" v-if="props.info.presProductList!=null" v-for="item in props.info.presProductList">
                 <view class="goods-img">
                     <!-- <image :src="item.productPath ||'https://img.yzcdn.cn/vant/cat.jpeg'" mode="scaleToFill" /> -->
                     <van-image  width="120rpx" height="120rpx" :src=item.productPath></van-image>
@@ -15,6 +15,7 @@
                     </view>
                 </view>
             </view>
+            <view class="zan" v-else>暂无处方药</view>
             <view class="diagnosis " v-if="props.info.diagDesc">
                 <text class="text-ellipsis">
                     诊断说明：{{ props.info.diagDesc }}
@@ -67,6 +68,9 @@ const placeOrder = async(id) => {
 }
 .goods{
     padding: 20rpx;
+    .zan{
+        text-align: center;
+    }
     .goods-info{
         display: flex;
         font-size: 30rpx;
