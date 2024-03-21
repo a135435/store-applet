@@ -6,12 +6,14 @@ export default function () {
     }
     const sideBarStyle = computed(()=>{
         return {
-            height:!recipeHint.value?'calc(100vh * 0.88)':'calc(100vh * 0.88 - 122rpx)'
+            // height:!recipeHint.value?'calc(100vh * 0.88)':'calc(100vh * 0.88 - 122rpx)'
+            height:!recipeHint.value?'100vh':'calc(100vh - 122rpx)'
         }
     })
     const goodsBarStyle = computed(()=>{
         return {
-            height:!recipeHint.value?'calc(100vh * 0.81)':'calc(100vh * 0.81 - 122rpx)'
+            // height:!recipeHint.value?'calc(100vh * 0.81)':'calc(100vh * 0.81 - 122rpx)'
+            height:!recipeHint.value?'calc(100vh * 0.93)':'calc(100vh * 0.93 - 122rpx)'
         }
     })
     return {
