@@ -61,27 +61,27 @@ import { UserPayment } from "../hooks/index";
 const { paymentFn } = UserPayment()
 
 onLoad((e) => {
-	const params = JSON.parse(decodeURIComponent(e.orderInfo))
-	if (!!params.customerAddressDTO) {
-		Object.assign(defaultAddress, params.customerAddressDTO)
-		isDefaultAddress.value = true
-	}else{
-		isDefaultAddress.value = false
-	}
-	goodsData.value = params.cartItemDTOList
-	money.value = params.money
-	requestNo.value = params.requestNo
-	
-	uni.$on('getAddress', (data) => {
-		console.log(data);
-		
-		const addressInfo = data
-		delete addressInfo.createTime
-		delete addressInfo.updateTime
-		Object.assign(defaultAddress, addressInfo)
-		isDefaultAddress.value = true
-	})
-})
+    const { customerAddressDTO, cartItemDTOList, money, requestNo, presId } = JSON.parse(decodeURIComponent(e.orderInfo));
+
+    if (customerAddressDTO) {
+        Object.assign(defaultAddress, customerAddressDTO);
+        isDefaultAddress.value = true;
+    } else {
+        isDefaultAddress.value = false;
+    }
+
+    goodsData.value = cartItemDTOList;
+    money.value = money;
+    requestNo.value = requestNo;
+    presId.value = presId || null;
+
+    uni.$on('getAddress', (data) => {
+        console.log(data);
+        const { createTime, updateTime, ...addressInfo } = data;
+        Object.assign(defaultAddress, addressInfo);
+        isDefaultAddress.value = true;
+    });
+});
 
 // 计算商品总数
 const goodsTotalFn = () => {
@@ -113,6 +113,7 @@ const goodsData = ref([])		// 商品数据
 const money = ref(0)		// 总金额
 const requestNo = ref('')		// 请求单号
 const isDefaultAddress = ref(false)
+const presId = ref('')		// 处方id
 
 const reuseNum = ref(0) 	// 重复请求次数
 
@@ -124,13 +125,15 @@ const payFn = () => {
 		})
 		return
 	}
-	// 创建订单
-	CreateOrder({
+	const createOrderData = {
 		cartItemVOList: goodsData.value,
 		customerAddressVO: defaultAddress,
 		money: money.value,
 		payType: 1,
-	},requestNo.value).then((res) => {
+		...(presId.value ? { presId: presId.value } : {})
+	}
+	// 创建订单
+	CreateOrder(createOrderData,requestNo.value).then((res) => {
 		console.log(res,'成功');
 		// 如果没有返回支付信息，直接跳转到订单详情
 		if ( isUnDef(res.response) || isEmpty(res.response)) {

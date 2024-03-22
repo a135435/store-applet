@@ -19,7 +19,7 @@ interface CreateOrderParams{
     customerAddressVO:AddressParams,
     payType: number | null;// 支付方式1=全款;2=支付定金
     money: number | null;// 订单总金额
-    presId?: number | null;// 处方ID
+    presId?: string | null;// 处方ID
 }
 // 创建订单
 export async function CreateOrder(params:CreateOrderParams,requestNo:string){
