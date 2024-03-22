@@ -7,6 +7,7 @@ const enum UserApiEnum{
     editUserInfo="/applet/customerEntity/editCsInfo",       //修改用户信息
     authentication="/applet/customerEntity/updateCsAuth",    //身份认证
     updateAvatar="/common/upload",          //上传文件
+    getPres="/applet/pres/getPres",                     //获取待使用处方
 }
 
 //获取用户信息
@@ -57,6 +58,16 @@ export async function updateAvatar(params){
     return JRequest.post({
         url:UserApiEnum.updateAvatar,
         params,
+        requestConfig:{
+            withToken:false
+        }
+    })
+}
+
+// 获取待使用处方
+export async function getPres(){
+    return JRequest.post({
+        url:UserApiEnum.getPres,
         requestConfig:{
             withToken:false
         }
