@@ -4,7 +4,7 @@
       <view class="item-top">
         <view style="display: flex;justify-content: space-between;  ">
           <view class="item-num" style="margin-right: auto">
-            <text>订单编号:{{item.id}}</text>
+            <text>订单编号:{{item.code}}</text>
             <van-image style="margin-left:10rpx;" width="28rpx" fit="contain" height="28rpx" src="../../../static/images/复制.png" @click="copy(item.id)"/>
           </view>
           <view class="item-num" style="color:#FF7C42">

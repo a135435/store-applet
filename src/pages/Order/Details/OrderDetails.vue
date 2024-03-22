@@ -101,17 +101,17 @@
             <van-row>
               <van-col span="18">
                 <text v-show="item.isPres" class="ethicals">处方药</text>
-                <text class="title-text2">{{item.frontName}}</text>
+                <text class="title-text2 no-break">{{item.frontName}}</text>
               </van-col>
               <van-col span="6" style="float: right">
                 <text class="title-text2">￥{{ item.price / 100 }}</text>
               </van-col>
             </van-row>
             <van-row>
-              <van-col span="16">
-                <text class="desc-text2">{{item.specName}}</text>
+              <van-col span="18">
+                <text class="desc-text2 no-break">{{item.specName}}</text>
               </van-col>
-              <van-col span="8" style="float: right">
+              <van-col span="6" style="float: right">
                 <text class="desc-text2">X{{item.count}}</text>
               </van-col>
             </van-row>
