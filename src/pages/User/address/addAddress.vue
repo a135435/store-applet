@@ -49,7 +49,7 @@
                                 <view class="address-py">{{ classPy.letter }}</view>
                                 <view class="address-radio-group">
                                     <view class="address-radio" @click="radioClick(item)"
-                                        :class="item.code === steps[steps.length - 1].code ? 'active' : ''"
+                                        :class="item.id === activeId ? 'active' : ''"
                                         v-for="(item, index) in classPy.items" :key="index"> {{ item.name }}
                                     </view>
                                 </view>
@@ -146,7 +146,6 @@ const region = computed(() => {
 const addressJson = ref([])
 // 获取地址数据
 const getAddressData = (code:string,cateType:number) => {
-    console.log(cateType,'级别');
     
     addressJson.value = []
     addressData({ code , cateType }).then((res) => {
@@ -159,8 +158,11 @@ const getAddressData = (code:string,cateType:number) => {
 const stepsShow = ref(true)
 const disabled = ref(true)
 
+const activeId = ref("0")
 // 级联地址点击事件
-const radioClick = (item) => {    
+const radioClick = (item) => {  
+    activeId.value = item.id
+    
     switch (steps.value.length) {
         case 1:
             changeSteps(1, textMap[1], item)
