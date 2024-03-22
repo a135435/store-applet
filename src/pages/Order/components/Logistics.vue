@@ -19,7 +19,7 @@
               <text class="desc-text1">
                 {{props.steps.trackingNo}}
               </text>
-              <van-image style="padding-right:40rpx;margin-left:10rpx;" width="28rpx" fit="contain" height="28rpx" src="../../../static/images/复制.png" @click="copy('SF125345673412341261')"/>
+              <van-image style="padding-right:40rpx;margin-left:10rpx;" width="28rpx" fit="contain" height="28rpx" src="../../../static/images/复制.png" @click="copy(props.steps.trackingNo)"/>
             </view>
           </van-col>
         </van-row>
@@ -98,7 +98,6 @@ const popupHeight = () => {
   return 'height:' + (props.steps.list.length * 8) + 'vh;max-height: 70vh;min-height: 30vh;'
 }
 const copy = (e) => {
-  console.log(e)
   uni.setClipboardData({
     data: e,
     success: function(res) {
