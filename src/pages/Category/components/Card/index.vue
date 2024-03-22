@@ -54,25 +54,35 @@ const emits = defineEmits<{
 	(e: 'delCart', val: OptionDel): void;
 }>()
 const handleCart = (count: number) => {
+	const curInfo = props.cardInfo?.appletProductSpecDTOList[0]
+	if (curInfo.price <= 0) {
+		uni.showToast({
+			title: "商品价格为0，无法加入购物车！",
+			mask: true,
+			icon: "none"
+		})
+		return
+	}
 	emits('addCart', {
 		productId: props.cardInfo.id,
-		specId: props.cardInfo?.appletProductSpecDTOList[0].id,
+		specId: curInfo.id,
 		isPres: props.cardInfo.isPres,
 		count,
 	})
 }
 
 const handleCartUpdate = (val:number,count:number)=>{
+	const curInfo = props.cardInfo?.appletProductSpecDTOList[0]
 	if(count > 0){
 		emits('updateCart', {
 			productId: props.cardInfo.id,
-			specId: props.cardInfo?.appletProductSpecDTOList[0].id,
+			specId: curInfo.id,
 			number:val,
 		})
 	}else{
 		emits('delCart', {
 			productId: props.cardInfo.id,
-			specId: props.cardInfo?.appletProductSpecDTOList[0].id,
+			specId: curInfo.id,
 		})
 	}
 }
