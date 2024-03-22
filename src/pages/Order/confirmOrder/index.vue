@@ -61,27 +61,29 @@ import { UserPayment } from "../hooks/index";
 const { paymentFn } = UserPayment()
 
 onLoad((e) => {
-    const { customerAddressDTO, cartItemDTOList, money, requestNo, presId } = JSON.parse(decodeURIComponent(e.orderInfo));
-
-    if (customerAddressDTO) {
-        Object.assign(defaultAddress, customerAddressDTO);
-        isDefaultAddress.value = true;
-    } else {
-        isDefaultAddress.value = false;
-    }
-
-    goodsData.value = cartItemDTOList;
-    money.value = money;
-    requestNo.value = requestNo;
-    presId.value = presId || null;
-
-    uni.$on('getAddress', (data) => {
-        console.log(data);
-        const { createTime, updateTime, ...addressInfo } = data;
-        Object.assign(defaultAddress, addressInfo);
-        isDefaultAddress.value = true;
-    });
-});
+	const params = JSON.parse(decodeURIComponent(e.orderInfo))
+	console.log(params);
+	
+	if (!!params.customerAddressDTO) {
+		Object.assign(defaultAddress, params.customerAddressDTO)
+		isDefaultAddress.value = true
+	}else{
+		isDefaultAddress.value = false
+	}
+	goodsData.value = params.cartItemDTOList
+	money.value = params.money
+	requestNo.value = params.requestNo
+	presId.value = !!params.presId && params.presId 
+	uni.$on('getAddress', (data) => {
+		console.log(data);
+		
+		const addressInfo = data
+		delete addressInfo.createTime
+		delete addressInfo.updateTime
+		Object.assign(defaultAddress, addressInfo)
+		isDefaultAddress.value = true
+	})
+})
 
 // 计算商品总数
 const goodsTotalFn = () => {
