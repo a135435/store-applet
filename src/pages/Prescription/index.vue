@@ -317,6 +317,11 @@ async function Add(){
   // 校验基本信息
   if (!form.value.name || !form.value.idNo || !form.value.mobile) {
     form_static.value = false
+    uni.showToast({
+      title: `请完善基本信息`,
+      mask: true,
+      icon: "none",
+    });
     return
   }
   // 获取病症集合
@@ -330,6 +335,10 @@ async function Add(){
       }),
     }
   })
+  uni.showLoading({
+    title: "正在提交处方...",
+    mask: true,
+  });
   try{
     await PrescriptionAdd({
       data:form.value
@@ -341,10 +350,14 @@ async function Add(){
     })
   }
   catch(e){
-    await uni.showToast({
-      title: e,
-      icon: 'none',
-    })
+    await  uni.showToast({
+      title: `处方新增失败：${e}`,
+      mask: true,
+      icon: "none",
+    });
+  }
+  finally {
+    uni.hideLoading();
   }
 }
 const customStyle = computed(() => {
