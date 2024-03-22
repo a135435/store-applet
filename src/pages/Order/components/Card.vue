@@ -31,7 +31,7 @@
             </view>
             <view class="card-text">
               <view class="item-desc" style="margin-right: auto">
-                <text>商品描述:{{card.specName}}</text>
+                <text>{{card.specName}}</text>
               </view>
               <view class="item-desc">
                 <text>X{{ card.count }}</text>
