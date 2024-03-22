@@ -17,7 +17,7 @@
             <view class="recipeHintBox" v-if="recipeHint">
                 <view class="recipeHint">
                     <view class="hintTitle">您有处方待使用</view>
-                    <view class="hintBtn">去使用</view>
+                    <view class="hintBtn" @click="toPreDetail" >去使用</view>
                 </view>
             </view>
             <view class="order" :class="recipeHint ? 'mt5' : 'mt2'">
@@ -62,7 +62,7 @@ import { ref, reactive, computed } from 'vue'
 import { userRectInfo } from './hooks/index'
 import { onLoad, onShow } from "@dcloudio/uni-app";
 import type { ItemInfo } from "./types"
-import { getUserInfo } from "@/services/api/user";
+import { getUserInfo , getPres } from "@/services/api/user";
 import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
 import defaultAvatar from '@/static/images/user/defaultAvatar.jpg'
 const userStore = useUserInfoStoreWithoutSetup();
@@ -82,6 +82,7 @@ onLoad(async () => {
 onShow(async () => {
     if (userStore.token) {
         getUserInfoFn();
+        getPresFn()
     }else{
         userInfo.nickname = '点此登录'
     }
@@ -100,6 +101,7 @@ const getUserInfoFn = () => {
     })
 }
 
+
 // 距离顶部距离
 const customStyle = computed(() => {
     return {
@@ -108,6 +110,23 @@ const customStyle = computed(() => {
 })
 // 是否有处方
 const recipeHint = ref(false)
+const preId = ref('')
+const getPresFn = () => {
+    getPres().then((res) => {
+        if (!!res.id) {
+            preId.value = res.id
+            recipeHint.value = true
+        }
+    }).catch((err) => {
+        console.log(err);
+    })
+}
+// 去处方详情
+const toPreDetail = () => {
+    uni.navigateTo({
+        url: `/pages/User/prescription/prescrptionDetail?id=${preId.value}`
+    })
+}
 
 const orderItems: ItemInfo[] = [
     {
