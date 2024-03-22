@@ -6,10 +6,10 @@
                 <input type="text" slot="input" v-model="form.name" placeholder="输入姓名">
             </van-field>
             <van-field :border="false" :value="form.mobile" label="手机号码" title-width="150rpx" required placeholder="输入号码"
-                :error-message="errors.mobile">
+                :error-message="errors.mobile"  >
                 <view slot="input" class="phoneInput">
                     <view>+86</view>
-                    <input type="text" placeholder="输入号码" v-model="form.mobile" @blur="mobileBlur">
+                    <input type="number" placeholder="输入号码"  @input="mobileBlur" maxlength="11" >
                 </view>
             </van-field>
             <van-field :border="false" label="所在地区" title-width="150rpx" required @click-input="showPopupFn">
@@ -80,9 +80,7 @@ import { addAddress, editAddress, addressData } from '@/services/api/user';
 import { userClassPinyin } from '../hooks'
 const type = ref('')    // 新增or编辑
 onLoad((e) => {
-
     type.value = e.type
-
     if (e.type == AddressTypeEnum.edit) {
         uni.setNavigationBarTitle({
             title: '编辑收货地址'
@@ -101,6 +99,7 @@ onLoad((e) => {
 const textMap: string[] = ['选择省份', '选择城市', '选择区县', '选择街道']
 
 const mobileBlur = (e: any) => {
+    form.mobile = e.detail.value 
     if (isEmpty(e.detail.value)) {
         errors.mobile = '手机号码不能为空'
     } else if (!/^1[3456789]\d{9}$/.test(e.detail.value)) {
