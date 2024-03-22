@@ -111,7 +111,7 @@ const mobileBlur = (e: any) => {
 
 // 进入页面获取省级地址数据
 onShow(() => {
-    getAddressData(0)
+    getAddressData("0",1)
 })
 
 // 地址信息
@@ -145,9 +145,11 @@ const region = computed(() => {
 // 获取级联数据
 const addressJson = ref([])
 // 获取地址数据
-const getAddressData = (code) => {
+const getAddressData = (code:string,cateType:number) => {
+    console.log(cateType,'级别');
+    
     addressJson.value = []
-    addressData({ code }).then((res) => {
+    addressData({ code , cateType }).then((res) => {
         addressJson.value = userClassPinyin(res)
     }).catch((err) => {
         console.log(err);
@@ -162,15 +164,15 @@ const radioClick = (item) => {
     switch (steps.value.length) {
         case 1:
             changeSteps(1, textMap[1], item)
-            getAddressData(item.code)
+            getAddressData(item.code,2)
             break;
         case 2:
             changeSteps(2, textMap[2], item)
-            getAddressData(item.code)
+            getAddressData(item.code,3)
             break;
         case 3:
             changeSteps(3, textMap[3], item)
-            getAddressData(item.code)
+            getAddressData(item.code,4)
             break;
         case 4:
             stepsShow.value = false
@@ -208,7 +210,7 @@ const resetFn = () => {
             code: ''
         },
     ]
-    getAddressData(0)
+    getAddressData("0",1)
 }
 // 确定地址
 const confirmAddress = () => {
@@ -269,15 +271,16 @@ const steps = ref([
 
 // 点击步骤条
 const clickStep = (e) => {
-
+    console.log(e,'+++++++++');
+    
     // 重新选择当前步骤的地址
     steps.value = steps.value.slice(0, e.detail)
     steps.value.push({
         text: textMap[e.detail] || '选择街道',
         code: ''
     });
-    const code = e.detail == 0 ? 0 : steps.value[e.detail - 1].code
-    getAddressData(code)
+    const code = e.detail == "0" ? "0" : steps.value[e.detail - 1].code
+    getAddressData(code,e.detail+1)
 
 }
 

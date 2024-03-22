@@ -8,7 +8,7 @@
 				</view>
 				<view class="addressInfo">
 					<view class="peopleInfo">
-						<view>{{ defaultAddress.name }}</view>
+						<view class="peopleName" >{{ defaultAddress.name }}</view>
 						<view class="mobile">{{ defaultAddress.mobile }}</view>
 					</view>
 					<view class="areaInfo">{{ defaultAddress.province + defaultAddress.cityName + defaultAddress.area + defaultAddress.town + defaultAddress.address  }}</view>
@@ -242,7 +242,13 @@ page {
 					font-size: 30rpx;
 					display: flex;
 					align-items: center;
-
+					.peopleName{
+						max-width: 300rpx;
+						// 禁止换行溢出隐藏
+						white-space: nowrap;
+						overflow:hidden;
+        				text-overflow:ellipsis;
+					}
 					.mobile {
 						margin-left: 20rpx;
 					}
@@ -252,6 +258,12 @@ page {
 					font-size: 26rpx;
 					color: #666666;
 					margin-top: 10rpx;
+					overflow:hidden;
+					text-overflow:ellipsis;
+					display:-webkit-box;
+					-webkit-line-clamp:2;
+					-webkit-box-orient:vertical;
+
 				}
 			}
 

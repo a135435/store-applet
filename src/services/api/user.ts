@@ -166,11 +166,12 @@ export async function defaultAddress(params:DefaultAddressParams){
 
 // 获取地址数据
 interface AddressDataParams{
-    code:string
+    code:string,
+    cateType:number
 }
 export async function addressData(params:AddressDataParams){
     return JRequest.get({
-        url:`${basicPlatformUrl(UserAddressApiEnum.addressData)}?code=${params.code}`,
+        url:`${basicPlatformUrl(UserAddressApiEnum.addressData)}?code=${params.code}&cateType=${params.cateType}`,
         requestConfig:{
             withToken:false
         }
