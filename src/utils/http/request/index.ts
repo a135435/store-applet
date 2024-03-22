@@ -61,9 +61,17 @@ export class Request{
                           	  	resolve(realResponse.data)
 								break;
 							case '1001':
-							case '2002':
 								logoutHandler()
 								reject(realResponse.message || realResponse.data);
+								break;
+							case '2002':
+								if(realResponse.message.indexOf('令牌失效')!=-1){
+									logoutHandler()
+									reject(realResponse.message || realResponse.data);
+								}
+								else{
+									reject(realResponse.message || realResponse.data)
+								}
 								break;
                           	default:
                           	  reject(realResponse.message || realResponse.data);
