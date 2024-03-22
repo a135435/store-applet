@@ -62,7 +62,7 @@
                         <van-button color="#F8F8F8" @click="resetFn" round type="default">重置</van-button>
                     </view>
                     <view class="rightBtn">
-                        <van-button type="primary" @click="confirmAddress" round block>确定</van-button>
+                        <van-button type="primary" @click="confirmAddress" :disabled="disabled" round block>确定</van-button>
                     </view>
                 </view>
             </view>
@@ -135,6 +135,7 @@ const form = reactive({
     "id": ""
 })
 
+
 const addressChangeFn = (e) => {
     form.address = e.detail
 }
@@ -151,15 +152,15 @@ const getAddressData = (code) => {
     addressData({ code }).then((res) => {
         addressJson.value = userClassPinyin(res)
     }).catch((err) => {
-        uni.showToast({
-            title: '获取地址数据失败',
-            icon: 'none',
-        })
+        console.log(err);
+        
     })
 }
 const stepsShow = ref(true)
+const disabled = ref(true)
+
 // 级联地址点击事件
-const radioClick = (item) => {
+const radioClick = (item) => {    
     switch (steps.value.length) {
         case 1:
             changeSteps(1, textMap[1], item)
@@ -184,6 +185,7 @@ const radioClick = (item) => {
         default:
             break;
     }
+    disabled.value = !!!steps.value[2]?.code
 }
 
 // 修改步骤条并且获取地址数据
@@ -212,6 +214,7 @@ const resetFn = () => {
 }
 // 确定地址
 const confirmAddress = () => {
+    
     const addressInfo = [{
         text: 'province',
         code: 'provinceId'
