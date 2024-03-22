@@ -482,4 +482,8 @@ onLoad((options: { id: string }) => {
 		}
 	}
 }
+:deep(.ql-editor image){
+  	width: 100vw !important; 
+  	display: block; 
+}
 </style>
