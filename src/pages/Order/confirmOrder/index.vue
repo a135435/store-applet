@@ -114,8 +114,9 @@ const money = ref(0)		// 总金额
 const requestNo = ref('')		// 请求单号
 const isDefaultAddress = ref(false)
 
+const reuseNum = ref(0) 	// 重复请求次数
+
 const payFn = () => {
-	
 	if (!isDefaultAddress.value) {
 		uni.showToast({
 			title: '请设置收货地址',
@@ -141,10 +142,17 @@ const payFn = () => {
 		// 支付
 		paymentFn(res.response,res.orderCode)
 	}).catch((err) => {
-		
-		
+		// 重复两次就提示错误
 		if (err.data?.code === "409") {
-			GetRequestNoFn()
+			if (reuseNum.value < 1) {
+				reuseNum.value++
+				GetRequestNoFn()
+			}else{
+				uni.showToast({
+					title: err.data.message,
+					icon: 'none'
+				})
+			}
 		}else{
 			uni.showToast({
 				title: err,
