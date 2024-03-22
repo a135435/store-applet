@@ -570,7 +570,12 @@ $top:90rpx;
     border-radius: 8rpx;
     color: #333333;
     font-size: 24rpx;
-
+    word-break: break-all;
+    font-weight: bold;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
 }
 .check{
