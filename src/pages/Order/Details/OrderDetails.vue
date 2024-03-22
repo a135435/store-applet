@@ -431,7 +431,7 @@ const GetOrderParticulars = (id)=>{
   })
   async function getDetail(){
     try {
-      datailData.value = await GetPresctiptDetail(id)
+      datailData.value = await GetPresctiptDetail(OrderData.value.presId)
     }
     catch(e){
       console.log(e);
