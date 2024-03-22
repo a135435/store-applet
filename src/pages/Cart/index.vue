@@ -5,9 +5,8 @@
 			@scrolltolower="handleLoad">
 			<van-swipe-cell :right-width="65" v-for="item in cartList" :key="item.id">
 				<view class="cart-item">
-					<view class="check-icon">
-						<CheckBox :value="item.isCheck" :disabled='item.disabled'
-							@update:value='handleCheck($event, item.id)' checked-color='#FF4D00'>
+				    <view class="check-icon" @click="handleCheck(item.id)">
+						<CheckBox :value="item.isCheck" :disabled='item.disabled' checked-color='#FF4D00'>
 						</CheckBox>
 					</view>
 					<view class="cart-warp" @click="jumpToUrl('goodsDetail', { id: item.productId })">
@@ -131,10 +130,10 @@ const handleClickAll = (val: boolean) => {
 	handleChangeStatus()
 	computedSumPrice()
 }
-const handleCheck = (val: boolean, id: string) => {
+const handleCheck = (id: string) => {
 	cartList.value.forEach(item => {
 		if (item.id === id) {
-			item.isCheck = val
+			item.isCheck = !item.isCheck 
 		}
 	})
 	isAll.value = cartList.value.every(item => item.isCheck)
@@ -232,7 +231,6 @@ onShow(() => {
 </script>
 <style lang="scss" scoped>
 @import '@/static/css/common.scss';
-
 .shelve {
 	filter: grayscale(100%);
 	opacity: 0.5;
@@ -252,15 +250,20 @@ onShow(() => {
 		background-color: #fff;
 
 		.cart-item {
-			padding: 0 20rpx;
 			display: flex;
 			align-items: center;
 
-			.check-icon {}
+			.check-icon {
+				min-height: 150rpx;
+	            padding-left: 20rpx;
+				display: flex;
+				align-items: center;
+			}
 
 			.cart-warp {
 				display: flex;
 				align-items: center;
+				margin-right: 20rpx;
 				flex: 1;
 
 				.goods-img {
