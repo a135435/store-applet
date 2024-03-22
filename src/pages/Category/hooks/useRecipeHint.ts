@@ -10,7 +10,7 @@ export default function () {
     const getPresUse = async ()=>{
         try {
             const res = await getPres()
-            recipeHintId.value = res
+            recipeHintId.value = res.id
         } catch (error) {
           uni.showToast({
             title:`获取失败：${error}`,
