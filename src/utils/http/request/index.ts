@@ -65,7 +65,7 @@ export class Request{
 								reject(realResponse.message || realResponse.data);
 								break;
 							case '2002':
-								if(realResponse.message.indexOf('令牌失效')!=-1){
+								if(realResponse.message.indexOf('令牌过期')!=-1){
 									logoutHandler()
 									reject(realResponse.message || realResponse.data);
 								}
