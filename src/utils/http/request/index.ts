@@ -61,6 +61,7 @@ export class Request{
                           	  	resolve(realResponse.data)
 								break;
 							case '1001':
+							case '2002':
 								logoutHandler()
 								reject(realResponse.message || realResponse.data);
 								break;

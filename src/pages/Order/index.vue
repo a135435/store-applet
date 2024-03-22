@@ -2,28 +2,26 @@
   <view class="box">
     <van-tabs swipeable sticky :active="active" title-active-color="#FF4D00" title-inactive-color="#666666" line-height="4rpx" @change="onChange">
       <van-tab title="全部" name="0">
-        <Card v-if="order_list.length" :active="active" :card_list="order_list" :showModelClick="showModelClick" :requestNo="requestNo"></Card>
+        <Card v-if="order_list.length" :GetRequestNoFn="GetRequestNoFn" :active="active" :card_list="order_list" :requestNo="requestNo"></Card>
         <van-empty v-show="showEmpty" image="../../../static/images/order/order_null.png" description="空空如也，偷闲下一单吧"/>
       </van-tab>
       <van-tab title="待付款">
-        <Card v-if="order_list.length" :active="active" :card_list="order_list" :requestNo="requestNo"></Card>
+        <Card v-if="order_list.length" :GetRequestNoFn="GetRequestNoFn" :active="active" :card_list="order_list" :requestNo="requestNo"></Card>
         <van-empty v-show="showEmpty" image="../../../static/images/order/order_null.png" description="空空如也，偷闲下一单吧"/>
       </van-tab>
       <van-tab title="待发货">
-        <Card v-if="order_list.length" :card_list="order_list" :requestNo="requestNo"></Card>
+        <Card v-if="order_list.length" :GetRequestNoFn="GetRequestNoFn" :card_list="order_list" :requestNo="requestNo"></Card>
         <van-empty v-show="showEmpty" image="../../../static/images/order/order_null.png" description="空空如也，偷闲下一单吧"/>
       </van-tab>
       <van-tab title="待收货">
-        <Card v-if="order_list.length" :card_list="order_list" :showModelClick="showModelClick" :requestNo="requestNo"></Card>
+        <Card v-if="order_list.length" :GetRequestNoFn="GetRequestNoFn" :card_list="order_list" :requestNo="requestNo"></Card>
         <van-empty v-show="showEmpty" image="../../../static/images/order/order_null.png" description="空空如也，偷闲下一单吧"/>
       </van-tab>
     </van-tabs>
-    <logistics v-model:show="showModal"/>
   </view>
 </template>
 <script setup lang="ts">
 import Card from "@/pages/Order/components/Card.vue";
-import logistics from "@/pages/Order/components/Logistics.vue";
 import {reactive, ref} from "vue";
 import {GetRequestNo, OrderList} from '@/services/api/Order';
 import {onLoad, onReachBottom, onPullDownRefresh, onShow} from "@dcloudio/uni-app";
@@ -45,6 +43,7 @@ const pageVO = reactive({
 const requestNo = ref('')
 // 切换tab页
 function onChange(e){
+  console.log(2333)
   active.value = e.detail.index?e.detail.index:null
   onRefresh()
 }
@@ -68,16 +67,12 @@ const GetRequestNoFn = () => {
     requestNo.value = res
   })
 }
-// 物流弹窗
-const showModelClick = () =>{
-  showModal.value = true
-}
 async function onRefresh(){
   pageVO.current = 1
   pageVO.total = 0
   order_list.value = []
   isNextPageFinishedRef.value = false
-  await GetOrderList()
+  await GetOrderList(true)
 }
 onShow(()=>{
   console.log(111)
@@ -87,9 +82,14 @@ onShow(()=>{
   setTimeout(function () {
     wx.hideLoading()
   }, 2000)
-  onRefresh()
+  if (!active.value){
+    onRefresh()
+  }
 })
-async function GetOrderList(){
+async function GetOrderList(s){
+  if (s){
+    order_list.value = []
+  }
   try{
     // 加载提示
     await uni.showLoading({

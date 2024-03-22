@@ -12,12 +12,12 @@
       <view class="title">
         <van-row>
           <van-col span="10">
-            <text class="title-text2" style="padding-left: 40rpx"> 顺丰快递</text>
+            <text class="title-text2" style="padding-left: 40rpx">{{props.steps.shipCompanyName}}</text>
           </van-col>
           <van-col span="14" >
             <view style="float: right">
               <text class="desc-text1">
-                SF125345673412341261
+                {{props.steps.trackingNo}}
               </text>
               <van-image style="padding-right:40rpx;margin-left:10rpx;" width="28rpx" fit="contain" height="28rpx" src="../../../static/images/复制.png" @click="copy('SF125345673412341261')"/>
             </view>
@@ -26,7 +26,7 @@
       </view>
       <view class="custom-class">
         <view
-              v-for="(item,index) in steps"
+              v-for="(item,index) in props.steps.list"
               :key="index"
           >
             <view class="subject_message">
@@ -36,13 +36,13 @@
               </view>
               <view class="subject_text">
                 <view style="width: 100%">
-                  <text v-if="item.text" class="subject_static">{{ item.text }}</text>
+                  <text v-if="step_status[item.state] && index<=2" class="subject_static" :class="{'red':index==0}">{{ step_status[item.state] }}</text>
                   <text class="subject_time">
-                    {{'04-11 11:02'}}
+                    {{item.updateTime}}
                   </text>
                 </view>
                 <view class="desc_message">
-                  {{ item.desc }}
+                  {{ item.acceptStation }}
                 </view>
               </view>
             </view>
@@ -59,25 +59,24 @@ interface Props {
   sku : string;
   state : any;
   safeBottom : boolean;
+  steps: any;
 }
 const props = withDefaults(defineProps<Props>(), {
   show: false,
   curSku: '',
   safeBottom: true,
-  state: () => ({})
+  state: () => ({}),
+  steps:{},
 })
-const steps = ref(
- [
-   {text:'已签收',desc:'您的快递代签收(家人)，如有疑问请电联系快递员【李俊威，电话：15883170968】,感谢您使用顺丰，期待再次为您服务。(主单总件数:1件)'},
-   {text:'派送中',desc:'具体描述'},
-   {text:'派送中',desc:'具体描述'},
-   {text:'派送中',desc:'具体描述'},
-   {text:'派送中',desc:'具体描述'},
-   {text:'已签收',desc:'您的快递代签收(家人)，如有疑问请电联系快递员【李俊威，电话：15883170968】,感谢您使用顺丰，期待再次为您服务。(主单总件数:1件)'},
-   {text:'已签收',desc:'您的快递代签收(家人)，如有疑问请电联系快递员【李俊威，电话：15883170968】,感谢您使用顺丰，期待再次为您服务。(主单总件数:1件)'},
-   {text:'已签收',desc:'您的快递代签收(家人)，如有疑问请电联系快递员【李俊威，电话：15883170968】,感谢您使用顺丰，期待再次为您服务。(主单总件数:1件)'},
- ]
-)
+const step_status = [
+  '暂无轨迹信息',
+  '已揽收',
+  '在途中',
+  '签收',
+  '问题件',
+  '转寄',
+  '清关'
+]
 const emits = defineEmits<{
   (e : 'update:show', val : boolean) : void;
 }>()
@@ -96,7 +95,7 @@ const text_list = (e:string) => {
   console.log(e)
 }
 const popupHeight = () => {
-  return 'height:' + (steps.value.length * 10) + 'vh;max-height: 70vh;min-height: 30vh;'
+  return 'height:' + (props.steps.list.length * 8) + 'vh;max-height: 70vh;min-height: 30vh;'
 }
 const copy = (e) => {
   console.log(e)
@@ -161,10 +160,13 @@ $top:80rpx;
       font-weight: 500;
       margin-right: 10rpx;
       font-size: 28rpx;
-      color: #FF4D00;
+      color:#666666;
       line-height: 33rpx;
       font-style: normal;
       text-transform: none;
+    }
+    .red{
+      color:#FF4D00 !important;
     }
     .subject_time{
       font-weight: 400;

@@ -65,8 +65,8 @@
 	<TipModal v-model:show="showTip" />
 </template>
 <script lang="ts" setup>
-import { onLoad, onShow } from "@dcloudio/uni-app"
-import { ref, computed, watch } from 'vue'
+import { onShow } from "@dcloudio/uni-app"
+import { ref } from 'vue'
 import PriceContent from "@/pages/Category/components/PriceContent.vue"
 import NumberBox from "@/pages/Category/components/NumberBox.vue"
 import GoodsTitle from "@/pages/Category/goodsDetail/components/GoodsTitle.vue"
@@ -90,16 +90,13 @@ const initParams = {
 const modal = ref({ ...initParams })
 
 const { loading, getList, handleLoad, cartList, reloadData, notPresOrder,isOpenRefresh,handleRefresh,handleRefreshStore,
-	loadStatus, computedSumPrice, handleDel, handleUpdateNum, changeCartGoods, sumPrice,
-	 checkList, btnStatus, handleChangeStatus,presOrderToEdit, btnMap } = useCartData(modal)
+	loadStatus, computedSumPrice, handleDel, handleUpdateNum, changeCartGoods, sumPrice,chooseSum,
+	 checkList, btnStatus, handleChangeStatus,presOrderToEdit, btnMap } = useCartData(modal,handleReset)
 
 const showModal = ref<boolean>(false)
-
 const showTip = ref<boolean>(false)
 const isAll = ref<boolean>(false)
-const chooseSum = computed<number>(() => {
-	return cartList.value.filter(item => item.isCheck).length
-})
+
 
 const handleCheckStatus = (): boolean => {
 	//存在处方药
@@ -205,6 +202,9 @@ const handleClick = () => {
 const handleStepChange = (count: number, item) => {
 	handleUpdateNum({ specId: item.specId, count, id: item.productId })
 }
+function handleReset() {
+	isAll.value = false
+}
 const jumpToUrl = (type:'goodsDetail'|'confirmOrder'|'prescription',info:object) => {
 	const urlMap = {
 		goodsDetail:'/pages/Category/goodsDetail/index',
@@ -221,7 +221,6 @@ const jumpToUrl = (type:'goodsDetail'|'confirmOrder'|'prescription',info:object)
 	})
 }
 onShow(() => {
-	isAll.value = false
 	reloadData()
 })
 </script>

@@ -18,7 +18,7 @@ interface DataSku {
   count: number;
   specId: string;
 }
-export default function (modal: Ref<any>) {
+export default function (modal: Ref<any>, resetFn: () => void) {
   const pageVo = reactive({
     current: 1,
     size: 20,
@@ -32,6 +32,9 @@ export default function (modal: Ref<any>) {
   const checkList = computed(() =>
     cartList.value.filter((item) => item.isCheck)
   );
+  const chooseSum = computed<number>(() => {
+    return cartList.value.filter(item => item.isCheck).length
+  })
   const btnMap: Record<BtnStatus, BtnText> = {
     drug: "去开处方",
     save: "结算",
@@ -164,7 +167,6 @@ export default function (modal: Ref<any>) {
       const params = {
         data: list,
       };
-      console.log(JSON.stringify(params), "params");
       const res = await cartCountPrice(params);
       sumPrice.value = res ? Number(res) / 100 : 0;
     } catch (e) {
@@ -194,15 +196,35 @@ export default function (modal: Ref<any>) {
         },
       };
       await cartUpdate(params);
-      cartList.value.forEach((item) => {
-        if (item.id == modal.value.cartId) {
-          item.count = modal.value.count;
-          item.specName = modal.value.specName;
-          item.price = modal.value.price;
-          item.upper = modal.value.upper;
-          item.specId = modal.value.specId;
+      let isDel = false;
+      //校验数据是否存在相同规格
+      cartList.value.forEach((item, i) => {
+        //已经存在规格进行合并
+        if (
+          item.id != modal.value.cartId &&
+          item.specId == modal.value.specId
+        ) {
+          item.count += modal.value.count;
+          isDel = true;
+        } else {
+          if (item.id == modal.value.cartId) {
+            item.count = modal.value.count;
+            item.specName = modal.value.specName;
+            item.price = modal.value.price;
+            item.upper = modal.value.upper;
+            item.specId = modal.value.specId;
+          }
         }
       });
+      if (isDel) {
+        //删除对应购物车数据
+        const _index = cartList.value.findIndex(
+          (item) => item.id == modal.value.cartId
+        );
+        console.log(_index);
+        cartList.value.splice(_index, 1);
+      }
+      //删除当前重复的购物车数据
       computedSumPrice();
     } catch (e) {
       uni.showToast({
@@ -216,12 +238,13 @@ export default function (modal: Ref<any>) {
   };
   //加载分页
   const handleLoad = () => {
-    if (pageVo.current * pageVo.size < pageVo.total) {
+    if (pageVo.current * pageVo.size < pageVo.total && !loading.value) {
       pageVo.current++;
       getList();
     }
   };
   const reloadData = () => {
+    resetFn && resetFn();
     cartList.value = [];
     pageVo.current = 1;
     pageVo.total = 0;
@@ -254,11 +277,12 @@ export default function (modal: Ref<any>) {
 
       const params = {
         data: {
-          cartItemVOList: checkList.value,
+          cartItemVOList: checkList.value.map((item) => ({ id: item.id })),
           payType: 1,
           money: Number((sumPrice.value * 100).toFixed(2)),
         },
       };
+      console.log(JSON.stringify(params));
       const res = await NonPres(params);
       const orderInfo = encodeURIComponent(JSON.stringify(res));
       uni.navigateTo({
@@ -284,7 +308,7 @@ export default function (modal: Ref<any>) {
 
       const params = {
         data: {
-          cartItemVOList: checkList.value,
+          cartItemVOList: checkList.value.map((item) => ({ id: item.id })),
           payType: 1,
           money: Number((sumPrice.value * 100).toFixed(2)),
         },
@@ -326,9 +350,9 @@ export default function (modal: Ref<any>) {
   //刷新复位
   const handleRefreshStore = () => {
     isOpenRefresh.value = false;
-    console.log("onRestore");
   };
   return {
+    chooseSum,
     isOpenRefresh,
     sumPrice,
     loading,
