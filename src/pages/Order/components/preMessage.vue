@@ -2,13 +2,7 @@
   <view style="width: 100%">
     <view class="info">
       <view class="info-title">处方信息</view>
-      <view v-if="props.datailData.status==9" class="cancelled font-size">
-        处方申请已取消，请添加客服咨询
-      </view>
-      <view v-if="props.datailData.status==0" class="pending font-size">
-        医生确认信息后将为你开处方单，请稍等...
-      </view>
-      <view v-if="props.datailData.status==1" >
+      <view>
         <van-cell-group :border="false">
           <van-field
               :border="false"
