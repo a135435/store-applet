@@ -28,6 +28,7 @@ import {onLoad, onReachBottom, onPullDownRefresh, onShow} from "@dcloudio/uni-ap
 const isNextPageFinishedRef = ref(false)
 const showModal = ref(false)
 const showEmpty = ref(false)
+const load = ref(false)
 // 订单分页
 const active = ref(null)
 // 订单列表
@@ -85,6 +86,10 @@ onShow(()=>{
   if (!active.value){
     onRefresh()
   }
+  if (load.value){
+    onRefresh()
+  }
+  load.value = true
 })
 async function GetOrderList(s){
   if (s){
