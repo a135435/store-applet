@@ -37,6 +37,9 @@
                         readonly
                     />
                     <van-field
+                        type="textarea"
+                        rows="1"
+                        autosize
                         :border="false"
                         :value="datailData.diagDesc || '-'"
                         label="诊断说明"
@@ -44,6 +47,9 @@
                         readonly
                     />
                     <van-field
+                        type="textarea"
+                        rows="1"
+                        autosize
                         :border="false"
                         :value="datailData.comment || '-'"
                         label="补充说明"
