@@ -9,7 +9,7 @@
 		disabled:boolean;
 		value:boolean,
 		checkedColor:string,
-		shape:'round'|'square'
+		shape:'round'|'square',
 	}>(),{
 		disabled:false,
 		value:false,
