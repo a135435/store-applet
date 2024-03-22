@@ -148,6 +148,7 @@
 		"navigationBarBackgroundColor": "#F8F8F8",
 		"backgroundColor": "#F8F8F8",
 		"usingComponents": {
+			"mp-html": "/wxcomponents/mp-html/index",
 			"van-icon": "/wxcomponents/vant/icon/index",
 			"van-row": "/wxcomponents/vant/row/index",
 			"van-col": "/wxcomponents/vant/col/index",

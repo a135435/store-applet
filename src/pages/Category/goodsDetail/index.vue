@@ -64,7 +64,8 @@
 				</view>
 				<view class="info-rich">
 					<view class="rich-tip">显示商品描述，显示后台的商品描述（文字，图片，视频）</view>
-					<rich-text :nodes="tempGoodsInfo.desc" class="ql-editor" v-if="tempGoodsInfo.desc"></rich-text>
+					<!-- <rich-text :nodes="tempGoodsInfo.desc" class="ql-editor" v-if="tempGoodsInfo.desc"></rich-text> -->
+					<mp-html :content="tempGoodsInfo.desc" class="ql-editor" v-if="tempGoodsInfo.desc"/>
 					<van-empty v-else description="暂无商品描述" />
 				</view>
 			</view>
