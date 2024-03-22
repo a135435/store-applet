@@ -94,20 +94,20 @@
           </van-col>
         </van-row>
         <van-row v-for="(item,index) in OrderData.orderItemDTOList" :key="index">
-          <van-col span="4">
+          <van-col span="5">
             <van-image width="112rpx" fit="contain" height="112rpx" :src="item.path" />
           </van-col>
-          <van-col span="20">
+          <van-col span="19" >
             <van-row>
               <van-col span="18">
                 <text v-show="item.isPres" class="ethicals">处方药</text>
-                <text class="desc-text1">{{item.frontName}}</text>
+                <text class="title-text2">{{item.frontName}}</text>
               </van-col>
               <van-col span="6" style="float: right">
-                <text class="desc-text1">￥{{ item.price / 100 }}</text>
+                <text class="title-text2">￥{{ item.price / 100 }}</text>
               </van-col>
             </van-row>
-            <van-row gutter="16">
+            <van-row>
               <van-col span="16">
                 <text class="desc-text2">{{item.specName}}</text>
               </van-col>
@@ -119,7 +119,7 @@
         </van-row>
         <van-row>
           <van-col span="24">
-            <view class="title-text1" style="float: right">{{ OrderData.status == 1?'待':'实' }}付款￥{{OrderData.payedMoney / 100}}</view>
+            <view class="title-text1" style="float: right">{{ OrderData.status == 1?'待':'实' }}付款￥{{OrderData.money / 100}}</view>
           </van-col>
         </van-row>
       </view>
@@ -458,20 +458,23 @@ const OkClick = (e) => {
 // 取消订单
 const PostCancelOrder = ()=>{
   CancelOrder({data:OrderData.value.code},OrderData.value.requestNo).then(res=>{
-    console.log(res)
+    uni.redirectTo({
+      url:`../Details/OrderDetails?orderCode=${id.value}`
+    })
   })
 }
 // 支付订单
 const PostPayOrder = ()=>{
   PayOrder({data:OrderData.value.code},OrderData.value.requestNo).then(res=>{
-    console.log(res)
     paymentFn(res.response,res.orderCode)
   })
 }
 // 确认收货
 const PostConfirmSign = ()=>{
   ConfirmSign(OrderData.value.code,OrderData.value.requestNo).then(res=>{
-    console.log(res)
+    uni.redirectTo({
+      url:`../Details/OrderDetails?orderCode=${id.value}`
+    })
   })
 }
 
