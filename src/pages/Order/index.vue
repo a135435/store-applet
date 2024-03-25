@@ -76,7 +76,6 @@ async function onRefresh(){
   await GetOrderList(true)
 }
 onShow(()=>{
-  console.log(111)
   wx.showLoading({
     title: '加载中',
   })
@@ -84,9 +83,11 @@ onShow(()=>{
     wx.hideLoading()
   }, 2000)
   if (!active.value){
+    console.log(111)
     onRefresh()
   }
-  if (load.value){
+  else if (load.value){
+    console.log(222)
     onRefresh()
   }
   load.value = true

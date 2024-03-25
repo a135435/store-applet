@@ -93,6 +93,7 @@ const handleCartUpdate = (val:number,count:number)=>{
 	width: 100%;
 	display: flex;
 	margin-bottom: 20rpx;
+	box-sizing: border-box;
 
 	.image {
 		width: 150rpx;
@@ -103,6 +104,7 @@ const handleCartUpdate = (val:number,count:number)=>{
 
 	.card-content {
 		flex: 1;
+		padding-right: 10rpx;
 		padding-bottom: 20rpx;
 		border-bottom: 2rpx solid #F8F8F8;
 		box-sizing: border-box;
@@ -130,7 +132,6 @@ const handleCartUpdate = (val:number,count:number)=>{
 
 			.shop-btn {
 				position: relative;
-				margin: 0 10rpx;
 				display: flex;
 
 				.cart-tag {
@@ -142,7 +143,7 @@ const handleCartUpdate = (val:number,count:number)=>{
 					align-items: center;
 					justify-content: center;
 					position: absolute;
-					right: -10rpx;
+					right: -4rpx;
 					top: -10rpx;
 					background-color: red;
 					z-index: 1;

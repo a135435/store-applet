@@ -29,6 +29,9 @@
               readonly
           />
           <van-field
+              type="textarea"
+              rows="1"
+              autosize
               :border="false"
               :value="props.datailData.diagDesc || '-'"
               label="诊断说明"
@@ -36,6 +39,9 @@
               readonly
           />
           <van-field
+              type="textarea"
+              rows="1"
+              autosize
               :border="false"
               :value="props.datailData.comment || '-'"
               label="补充说明"
@@ -50,7 +56,7 @@
           >
           </van-field>
         </van-cell-group>
-        <van-image v-if="props.datailData.presFile"  width="170rpx" height="220rpx" :src='props.datailData.presFile'></van-image>
+        <van-image v-if="props.datailData.presFile" @click="showImage(datailData.presFile)" width="170rpx" height="220rpx" :src='props.datailData.presFile'></van-image>
       </view>
     </view>
     <!-- 用药人信息 -->
@@ -114,6 +120,12 @@ type AdverProps={
 const props = withDefaults(defineProps<AdverProps>(),{
   datailData:{}
 })
+const showImage =(img) =>{
+  uni.previewImage({
+    urls: [img],
+    current: 0
+  })
+}
 </script>
 
 <style scoped lang="scss">

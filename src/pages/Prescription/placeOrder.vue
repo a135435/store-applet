@@ -10,11 +10,16 @@
               height="80rpx"
               style="padding: 16rpx"
               fit="contain"
-              src="../../../static/images/prescription/医生.png"
+              :src="images"
           />
         </view>
         <view>
-          {{ name }}
+          <v-row>
+            <view class="title-text2">{{name}}</view>
+          </v-row>
+          <v-row>
+            <view class="desc-text3">{{platform}}</view>
+          </v-row>
         </view>
       </view>
       <view class="chat-box left">
@@ -109,6 +114,8 @@ const customStyle = computed(() => {
 })
 const id = ref<number>(0)
 const name = ref('')
+const platform = ref('')
+const images = ref('')
 // 跳转处方详情
 const viewPres = ()=>{
   uni.navigateTo({
@@ -134,8 +141,12 @@ const PostPres = async() => {
 
 const getPres = (id) => {
   PrescriptionGetRecord(id).then(res=>{
-    name.value = res.data.doctorName.slice(0,1) + '医生'
+    console.log(res)
+    name.value = res.doctorName.slice(0,1) + '医生'
+    platform.value = res.platform
+    images.value = res.doctorImg
   }).catch (e=>{
+    console.log(e)
     uni.showToast({
       title: `获取医生信息失败：${e}`,
       mask: true,
@@ -152,6 +163,7 @@ onLoad(async (e) => {
 </script>
 
 <style scoped lang="scss">
+@import '@/static/css/Order.css';
 ::v-deep .bar-index--van-nav-bar{
   background-color: transparent;
 }
@@ -164,7 +176,7 @@ onLoad(async (e) => {
     position: fixed;
     background: #F8F8F8;
     border-radius: 32rpx 32rpx 0 0;
-    width: 100vw;
+    width: calc(100% - 24rpx - 24rpx);
     //width: calc(100vw - 48rpx);
     height: calc(100% - 208rpx - 120rpx);
     padding: 48rpx 24rpx 121rpx 24rpx;

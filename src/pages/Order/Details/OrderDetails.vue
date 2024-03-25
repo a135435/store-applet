@@ -75,14 +75,14 @@
           </van-col>
           <van-col style="width: 90%">
             <view style="height: 40rpx;margin-left: 12rpx">
-              <text class="title-text2" style="color:#FF4D00">{{ step_status[OrderData.shipTracesDTO.state] }}</text>
-              <text class="desc-text1" style="margin-left: 10rpx">{{ OrderData.shipTracesDTO.acceptTime }}</text>
+              <text class="title-text2" style="color:#FF4D00">{{ step_status[OrderData.shipTracesDTO?.state || 0] }}</text>
+              <text class="desc-text1" style="margin-left: 10rpx">{{ OrderData.shipTracesDTO?.acceptTime || ''}}</text>
             </view>
           </van-col>
         </van-row>
         <van-row>
             <view class="desc-text2" style="margin-left: 32rpx;width: 90%">
-              {{OrderData.shipTracesDTO.acceptStation}}
+              {{OrderData.shipTracesDTO?.acceptStation || ''}}
 <!--              <text style="color: #FF4D00">1582314123413</text>-->
             </view>
         </van-row>
@@ -400,21 +400,14 @@ const GetOrderParticulars = (id)=>{
     OrderData.value=res
     if(OrderData.value.status === 3){
       showLogistics.value = true
+      let data = {
+        orderCode:id,
+        trackingNo:OrderData.value.trackingNo,
+        shipCompanyCode:OrderData.value.shipCompanyCode,
+      }
+      GetTracesList(data)
       time.value = setInterval(async ()=>{
-        TracesList({
-          data:{
-            orderCode:id,
-            trackingNo:OrderData.value.trackingNo,
-            shipCompanyCode:OrderData.value.shipCompanyCode,
-          }
-        }).then(res=>{
-          step.value.list = res
-          step.value.trackingNo = OrderData.value.trackingNo
-          step.value.shipCompanyName = OrderData.value.shipCompanyName
-          OrderData.value.shipTracesDTO = res[0]
-        }).catch(err=>{
-          clearInterval(time.value)
-        })
+        GetTracesList(data)
       },3000)
     }
     if (OrderData.value.presId){
@@ -444,6 +437,23 @@ const GetOrderParticulars = (id)=>{
       });
     }
   }
+}
+const GetTracesList = (data) => {
+  TracesList({
+    data
+  }).then(res=>{
+    step.value.list = res
+    step.value.trackingNo = OrderData.value.trackingNo
+    step.value.shipCompanyName = OrderData.value.shipCompanyName
+    OrderData.value.shipTracesDTO = res[0]
+  }).catch(err=>{
+    uni.showToast({
+      title: `物流查询失败：${err}`,
+      icon: "none",
+      mask: true
+    });
+    clearInterval(time.value)
+  })
 }
 // 按钮组事件
 const buttonClick = (s) => {
@@ -513,6 +523,13 @@ const PostConfirmSign = ()=>{
 const showModelClick = (num) =>{
   if (num){
     showModal.value = true
+    if (step.value?.list.length<1){
+      uni.showToast({
+        title: `暂无物流信息`,
+        mask: true,
+        icon: "none",
+      });
+    }
   }else {
     PresShow.value = true
   }
