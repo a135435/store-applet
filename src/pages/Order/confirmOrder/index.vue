@@ -127,6 +127,7 @@ const reuseNum = ref(0) 	// 重复请求次数
 const datailData = ref({})
 // 获取处方单详情
 const  GetPresctiptDetailFn = ()=>{
+	if (!presId.value) return
 	GetPresctiptDetail(presId.value).then((res)=>{
 		datailData.value = res
 	})
