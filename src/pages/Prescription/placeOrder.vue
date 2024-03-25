@@ -10,7 +10,7 @@
               height="80rpx"
               style="padding: 16rpx"
               fit="contain"
-              src="../../../static/images/prescription/医生.png"
+              :src="images"
           />
         </view>
         <view>
@@ -18,7 +18,7 @@
             <view class="title-text2">{{name}}</view>
           </v-row>
           <v-row>
-            <view class="desc-text3">开方医院上的分歧而我说的这些成果v儿童趣味知识阿斯蒂芬请问如此v为人体请问阿斯顿父亲</view>
+            <view class="desc-text3">{{platform}}</view>
           </v-row>
         </view>
       </view>
@@ -115,6 +115,7 @@ const customStyle = computed(() => {
 const id = ref<number>(0)
 const name = ref('')
 const platform = ref('')
+const images = ref('')
 // 跳转处方详情
 const viewPres = ()=>{
   uni.navigateTo({
@@ -143,6 +144,7 @@ const getPres = (id) => {
     console.log(res)
     name.value = res.doctorName.slice(0,1) + '医生'
     platform.value = res.platform
+    images.value = res.doctorImg
   }).catch (e=>{
     console.log(e)
     uni.showToast({

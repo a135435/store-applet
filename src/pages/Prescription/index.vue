@@ -201,7 +201,7 @@ const form = ref({
   mobile: '', // 用药人手机号
   name: '', // 用药人真实姓名
   presProductList: [], // 客户病症(数组格式)
-  relation:0, // 与您关系：1=本人、2=子女、3=父母、4=配偶、5=其他
+  relation:1, // 与您关系：1=本人、2=子女、3=父母、4=配偶、5=其他
   relationName:'',
   MedicalHi:'过往病史:无、过敏史:无、家族病史:无、肝功能:无、肾功能:无、',
   active:1,
@@ -262,7 +262,7 @@ const onClickshow2 = () => {
 const onFinish1 = (event) => {
   const { picker, value, index } = event.detail;
   form.value.relationName = value
-  form.value.relation = index
+  form.value.relation = index + 1
   console.log(`当前值：${value}, 当前索引：${index}`);
   show1.value = false
 }
