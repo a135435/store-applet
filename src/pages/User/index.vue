@@ -79,7 +79,7 @@ onLoad(async () => {
     getRectSizeInfo()
 })
 
-onShow(async () => {
+onShow(() => {
     if (userStore.token) {
         getUserInfoFn();
         getPresFn()
@@ -113,10 +113,8 @@ const recipeHint = ref(false)
 const preId = ref('')
 const getPresFn = () => {
     getPres().then((res) => {
-        if (!!res.id) {
-            preId.value = res.id
-            recipeHint.value = true
-        }
+        preId.value = res?.id || '';
+        recipeHint.value = !!res?.id;
     }).catch((err) => {
         console.log(err);
     })
