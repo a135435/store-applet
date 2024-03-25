@@ -5,17 +5,18 @@
 			@scrolltolower="handleLoad">
 			<van-swipe-cell :right-width="65" v-for="item in cartList" :key="item.id">
 				<view class="cart-item">
-				    <view class="check-icon" @click="handleCheck(item)">
+					<view class="check-icon" @click="handleCheck(item)">
 						<CheckBox :value="item.isCheck" :disabled='item.disabled' checked-color='#FF4D00'>
 						</CheckBox>
 					</view>
 					<view class="cart-warp" @click="jumpToUrl('goodsDetail', { id: item.productId })">
 						<view class="goods-img">
-							<image :src="item.path" mode="aspectFill" :class="{ shelve: item.isPublish !== 1 }"></image>
+							<image :src="item.path" mode="aspectFill"
+								:class="{ shelve: item.isPublish !== 1 || item.isSpecDeleted == 1 }"></image>
 						</view>
 						<view class="goods-info">
 							<GoodsTitle :title='item.productName' tagName='处方药'
-								:customStyle='{ color: item.isPublish != 1 ? "#999999" : "#000" }'
+								:customStyle='{ color: item.isPublish != 1 || item.isSpecDeleted == 1 ? "#999999" : "#000" }'
 								:showTag='item.isPres == 1' />
 							<view class="info-sku" @click.stop="handleModal(item)">
 								<view class="sku-list">
@@ -25,13 +26,13 @@
 									<van-icon name="arrow-down" />
 								</view>
 							</view>
-							<view class="info-price" v-if="item.isPublish == 1">
+							<view class="info-price" v-if="item.isPublish == 1 && item.isSpecDeleted != 1">
 								<PriceContent :price='item.price ? item.price / 100 : 0' :isAutoComputed='false'>
 								</PriceContent>
 								<NumberBox :value="item.count" @onStep='handleStepChange($event, item)'
 									:maxSize='item.upper'></NumberBox>
 							</view>
-							<view class="publish" v-else>已下架</view>
+							<view class="publish" v-else>{{ item.isPublish !== 1?'商品已下架':item.isSpecDeleted == 1?'规格已下架':'已下架' }}</view>
 						</view>
 					</view>
 				</view>
@@ -131,12 +132,12 @@ const handleClickAll = (val: boolean) => {
 	computedSumPrice()
 }
 const handleCheck = (info: any) => {
-	if(info.isPublish!=1){
+	if (info.isPublish != 1 || info.isSpecDeleted == 1) {
 		return
 	}
 	cartList.value.forEach(item => {
 		if (item.id === info.id) {
-			item.isCheck = !item.isCheck 
+			item.isCheck = !item.isCheck
 		}
 	})
 	isAll.value = cartList.value.every(item => item.isCheck)
@@ -185,7 +186,7 @@ const handleModal = (info: any) => {
 		jumpToUrl('goodsDetail', { id: info.productId })
 		return
 	}
-	if (info.isPublish != 1) {
+	if (info.isPublish != 1 || info.isSpecDeleted == 1) {
 		return
 	}
 	modal.value.cartId = info.id
@@ -234,6 +235,7 @@ onShow(() => {
 </script>
 <style lang="scss" scoped>
 @import '@/static/css/common.scss';
+
 .shelve {
 	filter: grayscale(100%);
 	opacity: 0.5;
@@ -258,7 +260,7 @@ onShow(() => {
 
 			.check-icon {
 				min-height: 150rpx;
-	            padding-left: 20rpx;
+				padding-left: 20rpx;
 				display: flex;
 				align-items: center;
 			}
