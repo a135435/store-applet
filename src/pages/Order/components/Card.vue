@@ -22,7 +22,7 @@
           <view class="card-right">
             <view class="card-text">
               <view class="item-title" style="margin-right: auto">
-                <text v-show="card.isprec" class="ethicals">处方药</text>
+                <text v-show="item.presId" class="ethicals">处方药</text>
                 <view class="item-name" :style="{padding:card.isprec?'6rpx 10rpx':'6rpx 10rpx 6rpx 0'}">{{card.productName}}</view>
               </view>
               <view class="item-title">
