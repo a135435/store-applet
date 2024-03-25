@@ -137,7 +137,7 @@ const showImage =(img) =>{
   padding: 20rpx ;
   border-radius: 20rpx;
   background-color: white;
-  margin-top:16rpx ;
+  margin:20rpx 0;
   ::v-deep .van-cell__value{
     color: black;
   }
@@ -149,8 +149,8 @@ const showImage =(img) =>{
     font-size: 28rpx !important;
   }
   .info-title{
-    font-size: 32rpx;
-    font-weight: bold;
+    font-size: 36rpx;
+    font-weight: 600;
   }
   .cancelled{
     background-color: #FFEDEC;

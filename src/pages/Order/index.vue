@@ -111,7 +111,6 @@ async function GetOrderList(s){
         size:pageVO.size,
       }
     }).then( res => {
-      uni.hideLoading();
       const _order_list = order_list.value
       order_list.value = [
         ..._order_list,...res.records
@@ -119,6 +118,7 @@ async function GetOrderList(s){
       showEmpty.value = !order_list.value.length
       pageVO.current = Number(res.current)
       pageVO.total = Number(res.total)
+      uni.hideLoading();
     })
   }
   catch(e){

@@ -121,7 +121,7 @@
           <van-col span="24">
             <view v-if="OrderData.status == 1" class="title-text1" style="float: right">待付款￥{{OrderData.money / 100}}</view>
             <view v-else-if="OrderData.status == 5" class="title-text1" style="float: right">合计￥{{OrderData.money / 100}}</view>
-            <view v-else class="title-text1" style="float: right">实付款￥{{OrderData.money / 100}}</view>
+            <view v-else class="title-text1" style="float: right;">实付款￥{{OrderData.money / 100}}</view>
           </van-col>
         </van-row>
       </view>
@@ -131,69 +131,67 @@
         </van-row>
         <van-row style="margin: 10rpx 0;">
           <van-col span="5">
-            <view class="title-text2">订单编号</view>
+            <view class="title-text2" style="font-weight: 400;">订单编号</view>
           </van-col>
           <van-col span="19">
-            <view class="title-text3">{{ OrderData.code }}</view>
+            <view class="title-text3" style="font-weight: 400;">{{ OrderData.code }}</view>
           </van-col>
         </van-row>
         <van-row>
           <van-col span="5">
-            <view class="title-text2">手机号码</view>
+            <view class="title-text2" style="font-weight: 400;">手机号码</view>
           </van-col>
           <van-col span="19">
-            <view class="title-text3">{{ OrderData.customerAddressDTO.mobile }}</view>
+            <view class="title-text3" style="font-weight: 400;">{{ OrderData.customerAddressDTO.mobile }}</view>
           </van-col>
         </van-row>
         <van-row v-if="OrderData.status==1">
           <van-col span="5">
-            <view class="title-text2">创建时间</view>
+            <view class="title-text2" style="font-weight: 400;">创建时间</view>
           </van-col>
           <van-col span="19">
-            <view class="title-text3">{{OrderData.createTime}}</view>
+            <view class="title-text3" style="font-weight: 400;">{{OrderData.createTime}}</view>
           </van-col>
         </van-row>
         <van-row v-if="OrderData.cancelTime">
           <van-col span="5">
-            <view class="title-text2">取消时间</view>
+            <view class="title-text2" style="font-weight: 400;">取消时间</view>
           </van-col>
           <van-col span="19">
-            <view class="title-text3">{{OrderData.cancelTime}}</view>
+            <view class="title-text3" style="font-weight: 400;">{{OrderData.cancelTime}}</view>
           </van-col>
         </van-row>
         <van-row v-if="OrderData.payTime">
           <van-col span="5">
-            <view class="title-text2">下单时间</view>
+            <view class="title-text2" style="font-weight: 400;">下单时间</view>
           </van-col>
           <van-col span="19">
-            <view class="title-text3">{{OrderData.payTime}}</view>
+            <view class="title-text3" style="font-weight: 400;">{{OrderData.payTime}}</view>
           </van-col>
         </van-row>
         <van-row v-if="OrderData.shipTime">
           <van-col span="5">
-            <view class="title-text2">发货时间</view>
+            <view class="title-text2" style="font-weight: 400;">发货时间</view>
           </van-col>
           <van-col span="19">
-            <view class="title-text3">{{OrderData.shipTime}}</view>
+            <view class="title-text3" style="font-weight: 400;">{{OrderData.shipTime}}</view>
           </van-col>
         </van-row>
         <van-row v-if="OrderData.completeTime">
           <van-col span="5">
-            <view class="title-text2">签收时间</view>
+            <view class="title-text2" style="font-weight: 400;">签收时间</view>
           </van-col>
           <van-col span="19">
-            <view class="title-text3">{{OrderData.completeTime}}</view>
+            <view class="title-text3" style="font-weight: 400;">{{OrderData.completeTime}}</view>
           </van-col>
         </van-row>
       </view>
       <view v-if="OrderData.presId" class="prescription-message">
-        <view v-show="!PresShow" @click="showModelClick(0)">
+        <view v-if="!PresShow" class="closeRecipeInfo" @click="showModelClick(0)">
           展开处方单信息
           <van-image width="28rpx" fit="contain" height="28rpx" src="../../../static/images/下拉@2x.png" />
         </view>
-        <view v-show="PresShow" style="width: 100%">
-          <preMessage :datailData = datailData></preMessage>
-        </view>
+        <preMessage v-else-if="PresShow" :datailData = datailData></preMessage>
       </view>
     </view>
     <view class="details-operation">
@@ -458,6 +456,9 @@ onUnload( ()=>{
 @import "../../../static/css/Order.css";
 $bot:128rpx;
 $top:166rpx;
+::v-deep .van-cell{
+  padding-left: 0 !important;
+}
 .details-box{
   width: 100vw;
   height: 100vh;
@@ -507,48 +508,21 @@ $top:166rpx;
   padding: 12rpx 0;
 }
 .prescription-message{
-  display: flex;
-  align-items: center; /* 垂直居中 */
-  justify-content: center; /* 水平居中（如果需要） */
-  background-color: #FFFFFF;
-  color: #333333;
-  font-size: 24rpx;
-  border-radius: 20rpx;
-  padding: 16rpx 24rpx;
   margin: 20rpx 24rpx;
-  .info{
-    background-color: white;
-    margin-top:18rpx ;
-    ::v-deep .van-cell__value{
-      color: black;
-    }
-    ::v-deep .van-cell__title{
-      color: black !important;
-    }
-    ::v-deep .van-cell{
-      padding-left: 0 !important;
-      font-size: 28rpx !important;
-    }
-    .info-title{
-      font-size: 32rpx;
-      font-weight: bold;
-    }
-    .cancelled{
-      background-color: #FFEDEC;
-      color: #EB5350;
-    }
-    .pending{
-      background-color: #FFEEE4;
-      color: #FF4D00;
-    }
-    .font-size{
-      padding: 20rpx;
-      margin-top: 20rpx;
-      border-radius: 10rpx;
-      font-weight: 600;
-      font-size: 30rpx;
-    }
+  border-radius: 16rpx;
+  box-sizing: border-box;
+  .closeRecipeInfo {
+    background: #fff;
+    height: 64rpx;
+    border-radius: 16rpx;
+    font-size: 24rpx;
+    display: flex;
+    justify-content: center;
+    align-items: center;
   }
+}
+.info{
+  margin: 20rpx 0 !important;
 }
 .details-button{
   position: fixed;

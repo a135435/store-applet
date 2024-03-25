@@ -51,7 +51,7 @@
 .no-break{
     word-break: break-all;
     font-weight: bold;
-    display: -webkit-box;
+    /*display: -webkit-box;*/
     -webkit-line-clamp: 3;
     -webkit-box-orient: vertical;
     overflow: hidden;
