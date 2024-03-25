@@ -119,7 +119,9 @@
         </van-row>
         <van-row>
           <van-col span="24">
-            <view class="title-text1" style="float: right">{{ OrderData.status == 1?'待':'实' }}付款￥{{OrderData.money / 100}}</view>
+            <view v-if="OrderData.status == 1" class="title-text1" style="float: right">待付款￥{{OrderData.money / 100}}</view>
+            <view v-else-if="OrderData.status == 5" class="title-text1" style="float: right">合计￥{{OrderData.money / 100}}</view>
+            <view v-else class="title-text1" style="float: right">实付款￥{{OrderData.money / 100}}</view>
           </van-col>
         </van-row>
       </view>
