@@ -89,7 +89,10 @@ const userStore = useUserInfoStoreWithoutSetup();
 		}
 	}
 	function quitLogin(){
-		uni.navigateBack()
+		const index = getCurrentPages().length
+		if(index != 1){
+			uni.navigateBack()
+		}
 	}
 	
 </script>
