@@ -1,17 +1,14 @@
-import { ref, reactive } from "vue";
+import { ref, reactive,watch } from "vue";
 import type { Ref } from "vue";
-import { storeToRefs } from "pinia";
 import { cartAdd, cartUpdateNumber,cartDel } from "@/services/api/product";
 import { queryGoodsList, queryGoodslistAndLogin } from "@/services/api/product";
-import { userInfoStore } from "@/stores/modules/user";
 import { isNullOrUnDef } from "@/utils/isUtils";
-const { token } = storeToRefs(userInfoStore());
 interface PageVo {
   current: number;
   size: number;
   total: number;
 }
-export default function (modal: Ref<any>) {
+export default function (modal: Ref<any>,token:Ref<string>) {
   const pageVo = reactive<PageVo>({
     current: 1,
     size: 20,
@@ -168,6 +165,6 @@ export default function (modal: Ref<any>) {
     goodsLoading,
     addCart,
     updateCart,
-	delCart,
+	  delCart,
   };
 }
