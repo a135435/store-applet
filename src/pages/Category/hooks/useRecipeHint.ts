@@ -13,11 +13,6 @@ export default function () {
       recipeHintId.value = res.id;
     } catch (error) {
       recipeHintId.value = null;
-      uni.showToast({
-        title: `获取失败：${error}`,
-        icon: "none",
-        mask: true,
-      });
     }
   };
   const sideBarStyle = computed(() => {
