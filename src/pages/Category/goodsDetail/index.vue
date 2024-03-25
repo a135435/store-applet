@@ -64,7 +64,7 @@
 				</view>
 				<view class="info-rich">
 					<view class="rich-tip">显示商品描述，显示后台的商品描述（文字，图片，视频）</view>
-					<rich-text :nodes="tempGoodsInfo.desc" class="ql-editor" v-if="tempGoodsInfo.desc"></rich-text>
+					<mp-html :content="tempGoodsInfo.desc" class="ql-editor" v-if="tempGoodsInfo.desc"/>
 					<van-empty v-else description="暂无商品描述" />
 				</view>
 			</view>
@@ -105,7 +105,7 @@ import "@/static/css/quill.core.css"
 import "@/static/css/quill.snow.css"
 import { storeToRefs } from "pinia";
 type BtnType = 'cart' | 'shop'
-const { token, info: userInfo } =storeToRefs(userInfoStore())
+const { token, info: userInfo } = storeToRefs(userInfoStore())
 const { rectInfo } = useRectInfo()
 const { tempGoodsInfo, goodsPrice, initSaled, changeSku, curSku, showSku, detailId, getDetail } = useGoodsInfo()
 const { cartNum, addCart, getCartCount, tempCartNum, handleCartPreOrderAdd } = useCartInfo(tempGoodsInfo, curSku)
@@ -122,13 +122,21 @@ const handleBack = () => {
 	uni.navigateBack()
 }
 const handleModal = (type: BtnType) => {
-	if(!token.value){
+	if (!token.value) {
 		return
 	}
 	curStatus.value = type
 	showSku.value = true
 }
-const handleSave = () => {
+const handleSave = (data: any) => {
+	if (data.price <= 0) {
+		uni.showToast({
+			title: `商品价格为0，无法${curStatus.value==='cart'?'加入购物车':'下单或开处方'}！`,
+			mask: true,
+			icon: "none"
+		})
+		return
+	}
 	switch (curStatus.value) {
 		case 'cart':
 			addCart()
@@ -154,7 +162,7 @@ onShareAppMessage((res) => {
 	const { title, desc, imageUrl } = res.target.dataset
 	return {
 		title,
-		desc:'',
+		desc: '',
 		imageUrl: imageUrl !== '-' ? imageUrl : ''
 	}
 })
@@ -178,7 +186,7 @@ const handlePreViewImage = (current: number) => {
 onLoad((options: { id: string }) => {
 	detailId.value = options.id
 	getDetail()
-	if(token.value){
+	if (token.value) {
 		getCartCount()
 	}
 })
@@ -473,5 +481,9 @@ onLoad((options: { id: string }) => {
 			display: flex;
 		}
 	}
+}
+:deep(.ql-editor image){
+  	width: 100vw !important; 
+  	display: block; 
 }
 </style>

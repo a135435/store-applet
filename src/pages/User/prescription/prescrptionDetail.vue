@@ -37,6 +37,9 @@
                         readonly
                     />
                     <van-field
+                        type="textarea"
+                        rows="1"
+                        autosize
                         :border="false"
                         :value="datailData.diagDesc || '-'"
                         label="诊断说明"
@@ -44,6 +47,9 @@
                         readonly
                     />
                     <van-field
+                        type="textarea"
+                        rows="1"
+                        autosize
                         :border="false"
                         :value="datailData.comment || '-'"
                         label="补充说明"
@@ -59,7 +65,7 @@
                         <!-- <van-uploader v-model="datailData.presFile" multiple /> -->
                     </van-field>
                 </van-cell-group>
-                <van-image v-if="datailData.presFile"  width="170rpx" height="220rpx" :src='datailData.presFile'></van-image>
+                <van-image v-if="datailData.presFile" @click="showImage(datailData.presFile)"  width="170rpx" height="220rpx" :src='datailData.presFile'></van-image>
 
 
             </view>
@@ -153,7 +159,6 @@
  import { ref, computed,onMounted } from 'vue'
 import prescriptTag from "../components/prescriptTag.vue"
 import { onLoad } from "@dcloudio/uni-app";
-// import { showConfirmDialog } from 'vant';
 import { GetPresctiptDetail,DeletePrescript,type GetDetailSumResponse } from '@/services/api/prescription';
 import { Pres } from "@/services/api/Order";
 
@@ -316,6 +321,12 @@ const onCancel = (id)=>{
         }
     })
     
+}
+const showImage =(img) =>{
+    uni.previewImage({
+		urls: [img], 
+		current: 0
+	})
 }
 const placeOrder = async(id) => {
     //下单

@@ -85,7 +85,7 @@ export default function (modal: Ref<any>, resetFn: () => void) {
     } finally {
       isOpenRefresh.value = false;
       loading.value = false;
-      if (!cartList.value.length) {
+      if (pageVo.current * pageVo.size >= pageVo.total) {
         loading.value = true;
         loadStatus.value = "noData";
         return;

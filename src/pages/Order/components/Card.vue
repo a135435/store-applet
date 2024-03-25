@@ -4,8 +4,8 @@
       <view class="item-top">
         <view style="display: flex;justify-content: space-between;  ">
           <view class="item-num" style="margin-right: auto">
-            <text>订单编号:{{item.id}}</text>
-            <van-image style="margin-left:10rpx;" width="28rpx" fit="contain" height="28rpx" src="../../../static/images/复制.png" @click="copy(item.id)"/>
+            <text>订单编号:{{item.code}}</text>
+            <van-image style="margin-left:10rpx;" width="28rpx" fit="contain" height="28rpx" src="../../../static/images/复制.png" @click="copy(item.code)"/>
           </view>
           <view class="item-num" style="color:#FF7C42">
             <text>{{ card_static_list[item.status].value }}</text>
@@ -31,7 +31,7 @@
             </view>
             <view class="card-text">
               <view class="item-desc" style="margin-right: auto">
-                <text>商品描述:{{card.specName}}</text>
+                <text>{{card.specName}}</text>
               </view>
               <view class="item-desc">
                 <text>X{{ card.count }}</text>
@@ -239,35 +239,62 @@ const OkClick = (e) => {
 }
 // 删除订单
 const Del = (code)=>{
+  uni.showLoading({
+    title: "删除订单中...",
+    mask: true,
+  });
   DelOrder(code,props.requestNo).then(res=>{
     props.GetRequestNoFn()
     changeList(true,code)
     showTip.value = false
+  }).catch(err=>{
+    uni.showToast({
+      title: `删除失败：${err}`,
+      icon: "error",
+      mask: true
+    });
+  }).finally(()=>{
+    uni.hideLoading();
   })
 }
 // 确认收货订单
 const PostConfirmSign = (code)=>{
+  uni.showLoading({
+    title: "确认收货中...",
+    mask: true,
+  });
   ConfirmSign(code,props.requestNo).then(res=>{
     props.GetRequestNoFn()
     changeList(false,code)
     showTip.value = false
+  }).catch(err=>{
+    uni.showToast({
+      title: `收货失败：${err}`,
+      icon: "error",
+      mask: true
+    });
+  }).finally(()=>{
+    uni.hideLoading();
   })
 }
 // 取消交易
 const PostCancelOrder = (code)=>{
+  uni.showLoading({
+    title: "交易取消中...",
+    mask: true,
+  });
   CancelOrder({data:code},props.requestNo).then(res=>{
-    uni.showToast({
-      title: `交易取消成功`,
-      icon: "success",
-      mask: true,
-      duration:1500
-    });
     changeList(false,code)
     props.GetRequestNoFn()
-    setTimeout(function () {
-      uni.hideToast()
-    },1500)
     showTip.value = false
+  }).catch(err=>{
+    uni.showToast({
+      title: `交易取消失败：${err}`,
+      icon: "error",
+      mask: true
+    });
+  }).finally(()=>{
+    uni.hideLoading();
   })
 }
 // 更新列表
@@ -281,10 +308,16 @@ const changeList = (key,code) => {
 }
 // 付款
 const PostPayOrder = (code)=>{
+  uni.showLoading({
+    title: "交易进行中...",
+    mask: true,
+  });
   PayOrder({data:code},props.requestNo).then(res=>{
     console.log(res)
     paymentFn(res.response,res.orderCode)
     props.GetRequestNoFn()
+  }).finally(()=>{
+    uni.hideLoading();
   })
 }
 const showModelClick = (code) =>{
@@ -299,9 +332,15 @@ const showModelClick = (code) =>{
       step.value.list = s
       step.value.trackingNo = res.trackingNo
       step.value.shipCompanyName = res.shipCompanyName
+      showModal.value = true
+    }).catch (e=>{
+      uni.showToast({
+        title: `物流查询失败：${e}`,
+        mask: true,
+        icon: "none",
+      });
     })
   })
-  showModal.value = true
 }
 </script>
 <style scoped>

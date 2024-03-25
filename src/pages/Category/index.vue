@@ -5,7 +5,7 @@
 				<van-search shape='round' :value='modal.keyword' @change='handleChange' placeholder="商品名称" />
 			</view>
 		</view> -->
-		<view class="recipeHint-box" v-if="recipeHint">
+		<view class="recipeHint-box" v-if="recipeHintId">
 			<view class="recipeHint">
 				<view class="hintTitle">您有处方待使用</view>
 				<view class="hintBtn" @click="handleRecipeHint">去使用</view>
@@ -49,7 +49,7 @@ const initParams = {
 	cateName: '全部'
 }
 const modal = ref({ ...initParams })
-const { recipeHint, handleRecipeHint, goodsBarStyle, sideBarStyle } = useRecipeHint()
+const { recipeHintId, handleRecipeHint, goodsBarStyle, sideBarStyle,getPresUse } = useRecipeHint()
 const { goodsList, getGoodsList, loadGoodsData, goodsLoading, reloadGoodsData, addCart,updateCart,delCart } = useGoodData(modal)
 const customStyle = computed(() => {
 	return {
@@ -66,6 +66,14 @@ const handleChange = (val) => {
 	console.log(val)
 }
 const handleSure = (data: any) => {
+	if (data.price <= 0) {
+		uni.showToast({
+			title: "商品价格为0，无法下单或开处方！",
+			mask: true,
+			icon: "none"
+		})
+		return
+	}
 	addCart({
 		productId: data.productId,
 		specId: data.specId,
@@ -95,6 +103,7 @@ watch(() => modal.value.activeKey, () => {
 onShow(()=>{
 	modal.value.activeKey = ''
 	reloadGoodsData()
+	getPresUse()
 })
 </script>
 

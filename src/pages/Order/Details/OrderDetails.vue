@@ -94,24 +94,24 @@
           </van-col>
         </van-row>
         <van-row v-for="(item,index) in OrderData.orderItemDTOList" :key="index">
-          <van-col span="4">
+          <van-col span="5">
             <van-image width="112rpx" fit="contain" height="112rpx" :src="item.path" />
           </van-col>
-          <van-col span="20">
+          <van-col span="19" >
             <van-row>
               <van-col span="18">
                 <text v-show="item.isPres" class="ethicals">处方药</text>
-                <text class="desc-text1">{{item.frontName}}</text>
+                <text class="title-text2 no-break">{{item.frontName}}</text>
               </van-col>
               <van-col span="6" style="float: right">
-                <text class="desc-text1">￥{{ item.price / 100 }}</text>
+                <text class="title-text2">￥{{ item.price / 100 }}</text>
               </van-col>
             </van-row>
-            <van-row gutter="16">
-              <van-col span="16">
-                <text class="desc-text2">{{item.specName}}</text>
+            <van-row>
+              <van-col span="18">
+                <text class="desc-text2 no-break">{{item.specName}}</text>
               </van-col>
-              <van-col span="8" style="float: right">
+              <van-col span="6" style="float: right">
                 <text class="desc-text2">X{{item.count}}</text>
               </van-col>
             </van-row>
@@ -119,7 +119,7 @@
         </van-row>
         <van-row>
           <van-col span="24">
-            <view class="title-text1" style="float: right">{{ OrderData.status == 1?'待':'实' }}付款￥{{OrderData.payedMoney / 100}}</view>
+            <view class="title-text1" style="float: right">{{ OrderData.status == 1?'待':'实' }}付款￥{{OrderData.money / 100}}</view>
           </van-col>
         </van-row>
       </view>
@@ -392,6 +392,10 @@ const desc = ref('')
 const step = ref({})
 // 获取订单详情
 const GetOrderParticulars = (id)=>{
+  uni.showLoading({
+    title: "加载中...",
+    mask: true,
+  });
   GetOrder({orderCode: id}).then(res=>{
     OrderData.value=res
     if(OrderData.value.status === 3){
@@ -417,24 +421,27 @@ const GetOrderParticulars = (id)=>{
       getDetail()
     }
   }).catch(err=>{
-    console.log(err)
     uni.showToast({
       title: `获取详情失败：${err}`,
       icon: "error",
-      mask: true,
-      duration:3000
+      mask: true
     });
     setTimeout(function () {
-      uni.hideToast()
       uni.navigateBack()
     },3000)
+  }).finally(()=>{
+    uni.hideLoading();
   })
   async function getDetail(){
     try {
-      datailData.value = await GetPresctiptDetail(id)
+      datailData.value = await GetPresctiptDetail(OrderData.value.presId)
     }
     catch(e){
-      console.log(e);
+      uni.showToast({
+        title: `获取处方详情失败：${e}`,
+        icon: "error",
+        mask: true
+      });
     }
   }
 }
@@ -457,21 +464,48 @@ const OkClick = (e) => {
 }
 // 取消订单
 const PostCancelOrder = ()=>{
+  uni.showLoading({
+    title: "正在取消订单...",
+    mask: true,
+  });
   CancelOrder({data:OrderData.value.code},OrderData.value.requestNo).then(res=>{
-    console.log(res)
+    uni.redirectTo({
+      url:`../Details/OrderDetails?orderCode=${id.value}`
+    })
+  }).catch (e=>{
+    uni.showToast({
+      title: `取消失败：${e}`,
+      mask: true,
+      icon: "none",
+    });
+  }).finally(()=>{
+    uni.hideLoading();
   })
 }
 // 支付订单
 const PostPayOrder = ()=>{
   PayOrder({data:OrderData.value.code},OrderData.value.requestNo).then(res=>{
-    console.log(res)
     paymentFn(res.response,res.orderCode)
   })
 }
 // 确认收货
 const PostConfirmSign = ()=>{
+  uni.showLoading({
+    title: "正在确认收货...",
+    mask: true,
+  });
   ConfirmSign(OrderData.value.code,OrderData.value.requestNo).then(res=>{
-    console.log(res)
+    uni.redirectTo({
+      url:`../Details/OrderDetails?orderCode=${id.value}`
+    })
+  }).catch (e=>{
+    uni.showToast({
+      title: `收货出差：${e}`,
+      mask: true,
+      icon: "none",
+    });
+  }).finally(()=>{
+    uni.hideLoading();
   })
 }
 

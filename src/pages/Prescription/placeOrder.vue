@@ -116,24 +116,32 @@ const viewPres = ()=>{
   })
 }
 const PostPres = async() => {
-  const res = await Pres(id.value);
-  console.log(res)
-  const orderInfo = encodeURIComponent(JSON.stringify(res));
-  console.log(orderInfo)
-  uni.navigateTo({
-    url:`/pages/Order/confirmOrder/index?orderInfo=${orderInfo}`
-  })
+  try{
+    const res = await Pres(id.value);
+    const orderInfo = encodeURIComponent(JSON.stringify(res));
+    uni.navigateTo({
+      url:`/pages/Order/confirmOrder/index?orderInfo=${orderInfo}`
+    })
+  }
+  catch (e) {
+    uni.showToast({
+      title: `处方单确认失败：${e}`,
+      icon: "error",
+      mask: true
+    });
+  }
 }
 
 const getPres = (id) => {
   PrescriptionGetRecord(id).then(res=>{
-    if (res.data?.doctorName){
-      name.value = res.data.doctorName.slice(0,1) + '医生'
-    }else {
-      name.value = '刘医生'
-    }
+    name.value = res.data.doctorName.slice(0,1) + '医生'
+  }).catch (e=>{
+    uni.showToast({
+      title: `获取医生信息失败：${e}`,
+      mask: true,
+      icon: "none",
+    });
   })
-
 }
 onLoad(async (e) => {
   id.value = e.id

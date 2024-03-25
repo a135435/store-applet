@@ -1,14 +1,15 @@
 <template>
 	<view class="cart-box">
-		<scroll-view :scroll-y="true" class="cart-list" :refresher-enabled="true" @refresherrestore="handleRefreshStore" :refresher-triggered="isOpenRefresh" :refresher-threshold="100" @refresherrefresh="handleRefresh" @scrolltolower="handleLoad">
+		<scroll-view :scroll-y="true" class="cart-list" :refresher-enabled="true" @refresherrestore="handleRefreshStore"
+			:refresher-triggered="isOpenRefresh" :refresher-threshold="100" @refresherrefresh="handleRefresh"
+			@scrolltolower="handleLoad">
 			<van-swipe-cell :right-width="65" v-for="item in cartList" :key="item.id">
 				<view class="cart-item">
-					<view class="check-icon">
-						<CheckBox :value="item.isCheck" :disabled='item.disabled'
-							@update:value='handleCheck($event, item.id)' checked-color='#FF4D00'>
+				    <view class="check-icon" @click="handleCheck(item.id)">
+						<CheckBox :value="item.isCheck" :disabled='item.disabled' checked-color='#FF4D00'>
 						</CheckBox>
 					</view>
-					<view class="cart-warp" @click="jumpToUrl('goodsDetail',{id:item.productId})">
+					<view class="cart-warp" @click="jumpToUrl('goodsDetail', { id: item.productId })">
 						<view class="goods-img">
 							<image :src="item.path" mode="aspectFill" :class="{ shelve: item.isPublish !== 1 }"></image>
 						</view>
@@ -20,7 +21,7 @@
 								<view class="sku-list">
 									<view class="sku-item">{{ item.specName }}</view>
 								</view>
-								<view class="drop-icon" v-if="item.specNumber > 0">
+								<view class="drop-icon" v-if="item.specNumber > 1">
 									<van-icon name="arrow-down" />
 								</view>
 							</view>
@@ -89,9 +90,9 @@ const initParams = {
 }
 const modal = ref({ ...initParams })
 
-const { loading, getList, handleLoad, cartList, reloadData, notPresOrder,isOpenRefresh,handleRefresh,handleRefreshStore,
-	loadStatus, computedSumPrice, handleDel, handleUpdateNum, changeCartGoods, sumPrice,chooseSum,
-	 checkList, btnStatus, handleChangeStatus,presOrderToEdit, btnMap } = useCartData(modal,handleReset)
+const { loading, getList, handleLoad, cartList, reloadData, notPresOrder, isOpenRefresh, handleRefresh, handleRefreshStore,
+	loadStatus, computedSumPrice, handleDel, handleUpdateNum, changeCartGoods, sumPrice, chooseSum,
+	checkList, btnStatus, handleChangeStatus, presOrderToEdit, btnMap } = useCartData(modal, handleReset)
 
 const showModal = ref<boolean>(false)
 const showTip = ref<boolean>(false)
@@ -129,10 +130,10 @@ const handleClickAll = (val: boolean) => {
 	handleChangeStatus()
 	computedSumPrice()
 }
-const handleCheck = (val: boolean, id: string) => {
+const handleCheck = (id: string) => {
 	cartList.value.forEach(item => {
 		if (item.id === id) {
-			item.isCheck = val
+			item.isCheck = !item.isCheck 
 		}
 	})
 	isAll.value = cartList.value.every(item => item.isCheck)
@@ -160,8 +161,27 @@ const handleDelModal = (info) => {
 		}
 	});
 }
+const jumpToUrl = (type: 'goodsDetail' | 'confirmOrder' | 'prescription', info: object) => {
+	const urlMap = {
+		goodsDetail: '/pages/Category/goodsDetail/index',
+		prescription: '/pages/Prescription/index',
+		confirmOrder: "/pages/Order/confirmOrder/index"
+	}
+	let url = `${urlMap[type]}${info ? '?' : ''}`
+	for (const key in info) {
+		url += `${key}=${info[key]}&`
+	}
+	url = url.slice(0, -1)
+	uni.navigateTo({
+		url
+	})
+}
 //修改购物车商品
 const handleModal = (info: any) => {
+	if (info.specNumber <= 1) {
+		jumpToUrl('goodsDetail', { id: info.productId })
+		return
+	}
 	if (info.isPublish != 1) {
 		return
 	}
@@ -192,7 +212,7 @@ const handleClick = () => {
 			notPresOrder()
 			break;
 		case 'drug':
-		    presOrderToEdit()
+			presOrderToEdit()
 			break;
 		default:
 			break;
@@ -204,21 +224,6 @@ const handleStepChange = (count: number, item) => {
 }
 function handleReset() {
 	isAll.value = false
-}
-const jumpToUrl = (type:'goodsDetail'|'confirmOrder'|'prescription',info:object) => {
-	const urlMap = {
-		goodsDetail:'/pages/Category/goodsDetail/index',
-		prescription:'/pages/Prescription/index',
-		confirmOrder:"/pages/Order/confirmOrder/index"
-	}
-	let url = `${urlMap[type]}${info?'?':''}`
-	for (const key in info) {
-		url += `${key}=${info[key]}&`
-	}
-	url = url.slice(0, -1)
-	uni.navigateTo({
-		url
-	})
 }
 onShow(() => {
 	reloadData()
@@ -239,21 +244,26 @@ onShow(() => {
 	background-color: #F8F8F8;
 
 	.cart-list {
-		height:100%;
+		height: 100%;
 		box-sizing: border-box;
 		border-radius: 30rpx;
 		background-color: #fff;
 
 		.cart-item {
-			padding: 0 20rpx;
 			display: flex;
 			align-items: center;
 
-			.check-icon {}
+			.check-icon {
+				min-height: 150rpx;
+	            padding-left: 20rpx;
+				display: flex;
+				align-items: center;
+			}
 
 			.cart-warp {
 				display: flex;
 				align-items: center;
+				margin-right: 20rpx;
 				flex: 1;
 
 				.goods-img {
