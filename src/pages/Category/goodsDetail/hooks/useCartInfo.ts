@@ -141,6 +141,7 @@ export default function (goodsInfo: Ref<any>, curSku: Ref<string>) {
 			uni.showToast({
 				title: `${error}`,
 				icon: "none",
+				duration:2000,
 			});
 		} finally {
 			uni.hideLoading();
