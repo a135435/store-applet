@@ -1,5 +1,5 @@
 <template>
-  <view style="width: 100%">
+  <view style="width: 100%" class="preMessage" >
     <view class="info">
       <view class="info-title">处方信息</view>
       <view>
@@ -129,9 +129,15 @@ const showImage =(img) =>{
 </script>
 
 <style scoped lang="scss">
+.preMessage{
+  // 背景色透明
+  background: transparent;
+}
 .info{
+  padding: 20rpx ;
+  border-radius: 20rpx;
   background-color: white;
-  margin-top:18rpx ;
+  margin-top:16rpx ;
   ::v-deep .van-cell__value{
     color: black;
   }

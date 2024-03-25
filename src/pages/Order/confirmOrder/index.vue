@@ -33,12 +33,14 @@
 				<view class="goodsNumber"><van-icon name="cross" />{{ item.count }}</view>
 			</view>
 		</view>
-		<view class="recipeInfo">
-			<view class="closeRecipeInfo">
+		<view class="recipeInfo" v-if="!!presId" >
+			<view class="closeRecipeInfo" v-if="isShowrecipeInfo" @click="isShowrecipeInfo = false"  >
 				展开处方单信息<van-icon name="arrow-down" />
 			</view>
+			<view class="recipeInfoMessage" v-else >
+				<preMessage :datailData = datailData></preMessage>
+			</view>
 		</view>
-
 		<view class="footer">
 			<view class="totalNumber">已选{{ goodsTotalFn() }}件</view>
 			<text class="totalText">合计</text>
@@ -57,12 +59,14 @@ import addressIcon from '@/static/images/user/addressIcon.png';
 import { AddressTypeEnum } from "@/enum/userTypeEnum";
 import { isEmpty , isUnDef } from "@/utils/isUtils";
 import { CreateOrder , GetRequestNo } from "@/services/api/payment";
+import preMessage from "@/pages/Order/components/preMessage.vue"
 import { UserPayment } from "../hooks/index";
+import { GetPresctiptDetail} from '@/services/api/prescription';
+
 const { paymentFn } = UserPayment()
 
 onLoad((e) => {
 	const params = JSON.parse(decodeURIComponent(e.orderInfo))
-	console.log(params);
 	
 	if (!!params.customerAddressDTO) {
 		Object.assign(defaultAddress, params.customerAddressDTO)
@@ -74,6 +78,7 @@ onLoad((e) => {
 	money.value = params.money
 	requestNo.value = params.requestNo
 	presId.value = !!params.presId && params.presId 
+	GetPresctiptDetailFn()
 	uni.$on('getAddress', (data) => {
 		console.log(data);
 		
@@ -111,6 +116,7 @@ const defaultAddress = reactive({
     "id": ""
 })
 // 商品数据
+const isShowrecipeInfo = ref(true)
 const goodsData = ref([])		// 商品数据
 const money = ref(0)		// 总金额
 const requestNo = ref('')		// 请求单号
@@ -118,6 +124,14 @@ const isDefaultAddress = ref(false)
 const presId = ref('')		// 处方id
 
 const reuseNum = ref(0) 	// 重复请求次数
+const datailData = ref({})
+// 获取处方单详情
+const  GetPresctiptDetailFn = ()=>{
+	if (!presId.value) return
+	GetPresctiptDetail(presId.value).then((res)=>{
+		datailData.value = res
+	})
+}
 
 const payFn = () => {
 	if (!isDefaultAddress.value) {
@@ -196,8 +210,10 @@ page {
 }
 </style>
 <style lang="scss">
+
 .confirmOrder {
 	padding: 24rpx;
+	padding-bottom: 140rpx;
 	box-sizing: border-box;
 
 	.addAddress {
@@ -358,18 +374,18 @@ page {
 	}
 
 	.recipeInfo {
-		background: #fff;
-		padding: 20rpx;
 		border-radius: 16rpx;
 		box-sizing: border-box;
 		margin-bottom: 20rpx;
 
 		.closeRecipeInfo {
+			background: #fff;
+			height: 64rpx;
+			border-radius: 16rpx;
 			font-size: 24rpx;
 			display: flex;
 			justify-content: center;
 			align-items: center;
-			height: 24rpx;
 		}
 	}
 
@@ -382,6 +398,7 @@ page {
 		width: 100%;
 		height: 140rpx;
 		background: #fff;
+		z-index: 999;
 		display: flex;
 		align-items: center;
 		justify-content: flex-end;

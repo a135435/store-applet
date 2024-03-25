@@ -18,3 +18,13 @@ page {
 .van-cell__title {
     margin-right: 0rpx !important;
 }
+
+/* 订单详情组件表单样式 */
+.preMessage{
+    ::v-deep .van-cell{
+        padding: 20rpx 20rpx 20rpx 0rpx !important;
+      }
+      ::v-deep .van-field__label{
+          margin-left: 0rpx;
+      }
+}
