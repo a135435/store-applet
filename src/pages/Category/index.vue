@@ -109,6 +109,7 @@ watch(() => token.value, () => {
 })
 onShow(() => {
 	if (token.value) {
+		recipeHintId.value = null
 		getPresUse()
 	}
 })

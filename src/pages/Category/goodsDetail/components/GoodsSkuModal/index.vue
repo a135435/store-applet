@@ -130,18 +130,18 @@
 				mask: true
 			})
 			const res = await goodsDetail(props.productId)
+			uni.hideLoading()
 			tempRef.value = res
 			tempVal.skuList = res?.appletProductSpecDTOList || []
 			tempVal.data = tempVal.skuList.find(item=>item.id === tempVal.curSku) || {}
 			handleSkuData()
 		} catch (e) {
+			uni.hideLoading()
 			uni.showToast({
 				title: `获取失败：${e}`,
 				icon:'none',
 				mask: true
 			})
-		} finally {
-			uni.hideLoading()
 		}
 	}
 	const handleClick = (info:any) => {
