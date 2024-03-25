@@ -62,7 +62,7 @@
         <view style="display: flex;flex-direction: column;">
           <view class="item-price" >
             <view style="float: right">
-              <text>{{ item.status == 1?'待':'实' }}付款￥{{item.money / 100}}</text>
+              <text>{{ (item.status == 1 || item.status == 5)?'待':'实' }}付款￥{{item.money / 100}}</text>
             </view>
           </view>
           <view class="item-price">
