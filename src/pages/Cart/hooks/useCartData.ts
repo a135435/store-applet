@@ -337,6 +337,7 @@ export default function (modal: Ref<any>, resetFn: () => void) {
         title: `${error}`,
         icon: "none",
         mask: true,
+        duration:2000,
       });
     } finally {
       uni.hideLoading();

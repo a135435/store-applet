@@ -192,7 +192,7 @@ const form_static = ref(true)
 const form = ref({
   allergyHi:0, // 是否过敏史：0=无，1=有
   cartItemIdList: [], // 购物项ID(数组格式)
-  currentPeriod: 0, // 当前阶段：1=无、2=备孕、3=妊娠、4=哺乳
+  currentPeriod: 1, // 当前阶段：1=无、2=备孕、3=妊娠、4=哺乳
   idNo: '', // 用药人身份证
   isHomeMedicalHi: 0, // 是否家族病史：0=无，1=有
   isKidney: 0, // 肾功能：0=无，1=有
@@ -214,22 +214,22 @@ const button_list= ref([
   {
     name:'无特殊情况',
     isActive:true,
-    num:0
+    num:1
   },
   {
     name:'备孕',
     isActive:false,
-    num:1
+    num:2
   },
   {
     name:'妊娠(怀孕中)',
     isActive:false,
-    num:2
+    num:3
   },
   {
     name:'哺乳期',
     isActive:false,
-    num:3
+    num:4
   }
 ])
 // 关系
@@ -302,7 +302,7 @@ const currentPeriodClick = (num) => {
     })
     console.log(button_list)
     form.value.currentPeriod = num
-    button_list.value[num].isActive = true
+    button_list.value[num-1].isActive = true
 }
 // 病症选择
 const OptionClick = (card_index,index) =>{
