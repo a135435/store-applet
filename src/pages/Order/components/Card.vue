@@ -62,7 +62,9 @@
         <view style="display: flex;flex-direction: column;">
           <view class="item-price" >
             <view style="float: right">
-              <text>{{ (item.status == 1 || item.status == 5)?'待':'实' }}付款￥{{item.money / 100}}</text>
+              <text v-if="item.status == 1">待付款￥{{item.money / 100}}</text>
+              <text v-else-if="item.status == 5">合计￥{{item.money / 100}}</text>
+              <text v-else>实付款￥{{item.money / 100}}</text>
             </view>
           </view>
           <view class="item-price">
