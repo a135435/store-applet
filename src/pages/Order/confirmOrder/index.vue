@@ -142,7 +142,7 @@ const payFn = () => {
 			uni.redirectTo({
 				url: '/pages/Order/Details/OrderDetails?orderCode='+res.orderCode
 			})
-			return 
+			return
 		}
 		// 支付
 		paymentFn(res.response,res.orderCode)
