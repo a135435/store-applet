@@ -5,7 +5,7 @@
 			@scrolltolower="handleLoad">
 			<van-swipe-cell :right-width="65" v-for="item in cartList" :key="item.id">
 				<view class="cart-item">
-				    <view class="check-icon" @click="handleCheck(item.id)">
+				    <view class="check-icon" @click="handleCheck(item)">
 						<CheckBox :value="item.isCheck" :disabled='item.disabled' checked-color='#FF4D00'>
 						</CheckBox>
 					</view>
@@ -130,9 +130,12 @@ const handleClickAll = (val: boolean) => {
 	handleChangeStatus()
 	computedSumPrice()
 }
-const handleCheck = (id: string) => {
+const handleCheck = (info: any) => {
+	if(info.isPublish!=1){
+		return
+	}
 	cartList.value.forEach(item => {
-		if (item.id === id) {
+		if (item.id === info.id) {
 			item.isCheck = !item.isCheck 
 		}
 	})
