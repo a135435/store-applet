@@ -1,0 +1,52 @@
+import { RouteName } from "@/enum/routeNameEnum";
+
+export const User = {
+    [RouteName.User]:{
+        "path": "pages/User/index",
+        "style": {
+            "navigationBarTitleText": "",
+            "enablePullDownRefresh": false,
+            "navigationStyle": "custom"
+        }
+    },
+    [RouteName.UserSettings]:{
+        "path": "pages/User/setting/index",
+        "style": {
+            "navigationBarTitleText": "设置",
+            "enablePullDownRefresh": false,
+            "navigationBarBackgroundColor": "#fff"
+        }
+    },
+    [RouteName.UserVerify]:{
+        "path": "pages/User/verify/index",
+        "style": {
+            "navigationBarTitleText": "身份认证",
+            "enablePullDownRefresh": false,
+            "navigationBarBackgroundColor": "#fff"
+        }
+    },
+    [RouteName.UserVerifyResult]:{
+        "path": "pages/User/verify/result",
+        "style": {
+            "navigationBarTitleText": "身份认证",
+            "enablePullDownRefresh": false,
+            "navigationBarBackgroundColor": "#fff"
+        }
+    },
+    [RouteName.UserAddress]:{
+        "path": "pages/User/address/index",
+        "style": {
+            "navigationBarTitleText": "收货地址",
+            "enablePullDownRefresh": false,
+            "navigationBarBackgroundColor": "#fff"
+        }
+    },
+    [RouteName.UserAddressEdit]:{
+        "path": "pages/User/address/addAddress",
+        "style": {
+            "navigationBarTitleText": "",
+            "enablePullDownRefresh": false,
+            "navigationBarBackgroundColor": "#fff"
+        }
+    },
+}
