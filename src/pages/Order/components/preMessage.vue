@@ -149,8 +149,10 @@ const showImage =(img) =>{
     font-size: 28rpx !important;
   }
   .info-title{
-    font-size: 36rpx;
-    font-weight: 600;
+    font-weight: 500;
+    font-size: 32rpx;
+    color: #333333;
+    line-height: 40rpx;
   }
   .cancelled{
     background-color: #FFEDEC;

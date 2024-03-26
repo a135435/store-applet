@@ -4,8 +4,8 @@
       <view class="item-top">
         <view style="display: flex;justify-content: space-between;  ">
           <view class="item-num" style="margin-right: auto">
-            <text>订单编号:{{item.code}}</text>
-            <van-image style="margin-left:10rpx;" width="28rpx" fit="contain" height="28rpx" src="../../../static/images/复制.png" @click="copy(item.code)"/>
+            <text style="margin-right: 8rpx;">订单编号:{{item.code}}</text>
+            <van-image style="margin: 0; padding: 0;height: auto;" fit="fill" width="20rpx" height="20rpx" src="../../../static/images/复制.png" @click="copy(item.code)"/>
           </view>
           <view class="item-num" style="color:#FF7C42">
             <text>{{ card_static_list[item.status].value }}</text>
@@ -17,7 +17,7 @@
               v-for="(card,card_index) in item.cartItemDTOList"
               :key="card_index">
           <view class="card-left">
-            <van-image width="120rpx" fit="contain" height="120rpx" :src="card.path" />
+            <van-image width="112rpx" fit="contain" height="112rpx" radius="16rpx" :src="card.path" />
           </view>
           <view class="card-right">
             <view class="card-text">
@@ -67,7 +67,7 @@
               <text v-else>实付款￥{{item.money / 100}}</text>
             </view>
           </view>
-          <view class="item-price">
+          <view class="item-btn">
             <view style="float: right;margin-top: 20rpx">
               <van-button
                   v-show="card_static_list[item.status].operation_left"
@@ -80,7 +80,7 @@
                           line-height:40rpx;
                           color: #333333 ;
                           border: none;
-                          font-weight:500;
+                          font-weight:400;
                           border-radius: 1998rpx;"
               >{{ card_static_list[item.status].operation_left}}</van-button>
               <van-button
@@ -94,7 +94,7 @@
                           line-height:40rpx;
                           color: #FF4D00;
                           border: none;
-                          font-weight:500;
+                          font-weight:400;
                           border-radius: 1998rpx;"
               >{{ card_static_list[item.status].operation_right }}</van-button>
             </view>
@@ -345,26 +345,36 @@ const showModelClick = (code) =>{
   })
 }
 </script>
-<style scoped>
+<style scoped lang="scss">
 .item-background{
   width: 100%;
   height: 100%;
   padding: 1% 0 1% 0;
 }
 .item{
-  width: 92%;
-  padding: 2%;
-  margin: 2%;
-  border-radius: 15rpx;
+  padding: 24rpx;
+  margin: 8rpx 24rpx 8rpx 24rpx;
+  border-radius: 16rpx;
   background-color: #FFFFFF;
 }
 .item-top{
   font-size: 26rpx;
   font-weight: 600;
 }
+.item-num{
+  font-weight: 500;
+  font-size: 24rpx;
+  color: #333333;
+  line-height: 28rpx;
+  ::v-deep image{
+    border: 1px dashed #333333 !important;
+  }
+}
 .item-title{
-  font-size: 26rpx;
-  font-weight: 600;
+  font-size: 24rpx;
+  font-weight: 500;
+  line-height: 28rpx;
+  color: #333333;
 }
 .item-name{
   word-break: break-all;
@@ -375,13 +385,22 @@ const showModelClick = (code) =>{
   overflow: hidden;
 }
 .item-desc{
-  font-size: 22rpx;
-  font-weight: 600;
-  color: #C4C4C4;
+  font-size: 24rpx;
+  line-height: 28rpx;
+  font-weight: 400;
+  color: #999999;
 }
 .item-price{
-  font-size: 32rpx;
-  font-weight: 600;
+  font-size: 28rpx;
+  font-weight: 500;
+  color: #333333;
+  line-height: 33rpx;
+}
+.item-btn{
+  font-size: 24rpx;
+  font-weight: 400;
+  color: #333333;
+  line-height: 40rpx;
 }
 .card{
   display: flex;
@@ -395,7 +414,7 @@ const showModelClick = (code) =>{
 }
 .card-text{
   width:100%;
-  margin-bottom: 10rpx;
+  margin-bottom: 8rpx;
   display: flex;
   justify-content: space-between;
 }
