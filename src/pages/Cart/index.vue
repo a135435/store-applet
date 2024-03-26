@@ -32,7 +32,8 @@
 								<NumberBox :value="item.count" @onStep='handleStepChange($event, item)'
 									:maxSize='item.upper'></NumberBox>
 							</view>
-							<view class="publish" v-else>{{ item.isPublish !== 1?'商品已下架':item.isSpecDeleted == 1?'规格已下架':'已下架' }}</view>
+							<view class="publish" v-else>{{ item.isPublish !== 1 ? '商品已下架' : item.isSpecDeleted ==
+			1 ? '规格已下架' : '已下架' }}</view>
 						</view>
 					</view>
 				</view>
@@ -45,21 +46,32 @@
 			<LoadLoading :show='loading' :status='loadStatus' />
 		</scroll-view>
 		<view class="footer-box">
-			<CheckBox :value="isAll" @update:value='handleClickAll' checked-color='#FF4D00'>全选</CheckBox>
-			<view class="footer-right">
-				<view class="footer-text">已选{{ chooseSum }}件</view>
-				<view class="footer-text">合计</view>
-				<view class="footer-price">
-					<text class="price-icon">￥</text>
-					<text class="price-warp">
-						{{ sumPrice }}
-					</text>
+			<template v-if="token">
+				<CheckBox :value="isAll" @update:value='handleClickAll' checked-color='#FF4D00'>全选</CheckBox>
+				<view class="footer-right">
+					<view class="footer-text">已选{{ chooseSum }}件</view>
+					<view class="footer-text">合计</view>
+					<view class="footer-price">
+						<text class="price-icon">￥</text>
+						<text class="price-warp">
+							{{ sumPrice }}
+						</text>
+					</view>
+					<van-button custom-style="padding:0 60rpx" round
+						color="linear-gradient(to right, #FF8A00 35%, #FF4D00 100%)" @click="handleClick">
+						{{ btnMap[btnStatus] }}
+					</van-button>
+				</view>
+			</template>
+			<template v-else>
+				<view class="login-tip">
+					登陆打开精彩世界
 				</view>
 				<van-button custom-style="padding:0 60rpx" round
-					color="linear-gradient(to right, #FF8A00 35%, #FF4D00 100%)" @click="handleClick">
-					{{ btnMap[btnStatus] }}
+					color="linear-gradient(to right, #FF8A00 35%, #FF4D00 100%)" @click="jumpToUrl('login')">
+					立即登录
 				</van-button>
-			</view>
+			</template>
 		</view>
 	</view>
 	<GoodsSkuModal :safeBottom='false' :sku='modal.specId' :cartNum='modal.count' @getData='changeCartInfo'
@@ -77,6 +89,8 @@ import CheckBox from "./components/CheckBox.vue"
 import LoadLoading from "@/components/LoadLoading/index.vue"
 import TipModal from "./components/TipModal.vue";
 import cartEmpty from '@/static/images/cart/empty.png'
+import { storeToRefs } from "pinia";
+import { userInfoStore } from "@/stores/modules/user";
 import { useCartData } from "./hooks"
 //当前购物车数据
 const initParams = {
@@ -91,6 +105,7 @@ const initParams = {
 }
 const modal = ref({ ...initParams })
 
+const { token } = storeToRefs(userInfoStore())
 const { loading, getList, handleLoad, cartList, reloadData, notPresOrder, isOpenRefresh, handleRefresh, handleRefreshStore,
 	loadStatus, computedSumPrice, handleDel, handleUpdateNum, changeCartGoods, sumPrice, chooseSum,
 	checkList, btnStatus, handleChangeStatus, presOrderToEdit, btnMap } = useCartData(modal, handleReset)
@@ -165,17 +180,20 @@ const handleDelModal = (info) => {
 		}
 	});
 }
-const jumpToUrl = (type: 'goodsDetail' | 'confirmOrder' | 'prescription', info: object) => {
+const jumpToUrl = (type: 'goodsDetail' | 'confirmOrder' | 'prescription' | 'login', info?: object) => {
 	const urlMap = {
 		goodsDetail: '/pages/Category/goodsDetail/index',
 		prescription: '/pages/Prescription/index',
-		confirmOrder: "/pages/Order/confirmOrder/index"
+		confirmOrder: "/pages/Order/confirmOrder/index",
+		login: '/pages/Login/index',
 	}
 	let url = `${urlMap[type]}${info ? '?' : ''}`
-	for (const key in info) {
-		url += `${key}=${info[key]}&`
+	if(info){
+		for (const key in info) {
+			url += `${key}=${info[key]}&`
+		}
+		url = url.slice(0, -1)
 	}
-	url = url.slice(0, -1)
 	uni.navigateTo({
 		url
 	})
@@ -230,7 +248,9 @@ function handleReset() {
 	isAll.value = false
 }
 onShow(() => {
-	reloadData()
+	if (token.value) {
+		reloadData()
+	}
 })
 </script>
 <style lang="scss" scoped>
@@ -368,6 +388,10 @@ onShow(() => {
 			button::after {
 				border: none;
 			}
+		}
+		.login-tip{
+			font-weight: bold;
+			font-size: 28rpx;
 		}
 	}
 }
