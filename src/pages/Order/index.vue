@@ -76,7 +76,6 @@ async function onRefresh(){
   await GetOrderList(true)
 }
 onShow(()=>{
-  console.log(111)
   wx.showLoading({
     title: '加载中',
   })
@@ -84,9 +83,11 @@ onShow(()=>{
     wx.hideLoading()
   }, 2000)
   if (!active.value){
+    console.log(111)
     onRefresh()
   }
-  if (load.value){
+  else if (load.value){
+    console.log(222)
     onRefresh()
   }
   load.value = true
@@ -110,7 +111,6 @@ async function GetOrderList(s){
         size:pageVO.size,
       }
     }).then( res => {
-      uni.hideLoading();
       const _order_list = order_list.value
       order_list.value = [
         ..._order_list,...res.records
@@ -118,6 +118,7 @@ async function GetOrderList(s){
       showEmpty.value = !order_list.value.length
       pageVO.current = Number(res.current)
       pageVO.total = Number(res.total)
+      uni.hideLoading();
     })
   }
   catch(e){

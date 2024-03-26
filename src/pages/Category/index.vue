@@ -20,7 +20,8 @@
 				<scroll-view class="card-list" :style="goodsBarStyle" scroll-y @scrolltolower="loadGoodsData">
 					<view class="card-item" v-for="item in goodsList" @click="handleNav('goods', item.id)"
 						:key="item.id">
-						<Card :cardInfo='item' @chooseSku='chooseSku' @addCart="addCart" @updateCart="updateCart" @delCart="delCart"></Card>
+						<Card :cardInfo='item' @chooseSku='chooseSku' @addCart="addCart" @updateCart="updateCart"
+							@delCart="delCart"></Card>
 					</view>
 					<LoadLoading :show='goodsLoading' />
 					<van-empty description="暂无商品" :image="goodsEmpty" v-if="!goodsLoading && !goodsList.length" />
@@ -34,7 +35,7 @@
 
 <script lang="ts" setup>
 import { onShow } from "@dcloudio/uni-app";
-import { ref, watch, computed } from "vue"
+import { ref, watch, computed, onMounted } from "vue"
 import { useRectInfo } from "@/hooks"
 import { useGoodData, useRecipeHint } from "./hooks"
 import SideBar from "./components/SideBar.vue";
@@ -42,6 +43,9 @@ import Card from "./components/Card/index.vue";
 import LoadLoading from "@/components/LoadLoading/index.vue"
 import GoodsSkuModal from "./goodsDetail/components/GoodsSkuModal/index.vue"
 import goodsEmpty from "@/static/images/order/order_null.png";
+import { userInfoStore } from "@/stores/modules/user";
+import { storeToRefs } from "pinia";
+const { token } = storeToRefs(userInfoStore());
 const { rectInfo } = useRectInfo()
 const initParams = {
 	keyword: '',
@@ -49,8 +53,8 @@ const initParams = {
 	cateName: '全部'
 }
 const modal = ref({ ...initParams })
-const { recipeHintId, handleRecipeHint, goodsBarStyle, sideBarStyle,getPresUse } = useRecipeHint()
-const { goodsList, getGoodsList, loadGoodsData, goodsLoading, reloadGoodsData, addCart,updateCart,delCart } = useGoodData(modal)
+const { recipeHintId, handleRecipeHint, goodsBarStyle, sideBarStyle, getPresUse } = useRecipeHint()
+const { goodsList, getGoodsList, loadGoodsData, goodsLoading, reloadGoodsData, addCart, updateCart, delCart } = useGoodData(modal, token)
 const customStyle = computed(() => {
 	return {
 		paddingTop: `${rectInfo.value.mTSize}px`,
@@ -100,10 +104,17 @@ const chooseSku = (id: string) => {
 watch(() => modal.value.activeKey, () => {
 	reloadGoodsData()
 })
-onShow(()=>{
-	modal.value.activeKey = ''
+watch(() => token.value, () => {
 	reloadGoodsData()
-	getPresUse()
+})
+onShow(() => {
+	if (token.value) {
+		recipeHintId.value = null
+		getPresUse()
+	}
+})
+onMounted(() => {
+	reloadGoodsData()
 })
 </script>
 

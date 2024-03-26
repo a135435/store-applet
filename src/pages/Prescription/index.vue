@@ -192,7 +192,7 @@ const form_static = ref(true)
 const form = ref({
   allergyHi:0, // 是否过敏史：0=无，1=有
   cartItemIdList: [], // 购物项ID(数组格式)
-  currentPeriod: 0, // 当前阶段：1=无、2=备孕、3=妊娠、4=哺乳
+  currentPeriod: 1, // 当前阶段：1=无、2=备孕、3=妊娠、4=哺乳
   idNo: '', // 用药人身份证
   isHomeMedicalHi: 0, // 是否家族病史：0=无，1=有
   isKidney: 0, // 肾功能：0=无，1=有
@@ -201,7 +201,7 @@ const form = ref({
   mobile: '', // 用药人手机号
   name: '', // 用药人真实姓名
   presProductList: [], // 客户病症(数组格式)
-  relation:0, // 与您关系：1=本人、2=子女、3=父母、4=配偶、5=其他
+  relation:1, // 与您关系：1=本人、2=子女、3=父母、4=配偶、5=其他
   relationName:'',
   MedicalHi:'过往病史:无、过敏史:无、家族病史:无、肝功能:无、肾功能:无、',
   active:1,
@@ -214,22 +214,22 @@ const button_list= ref([
   {
     name:'无特殊情况',
     isActive:true,
-    num:0
+    num:1
   },
   {
     name:'备孕',
     isActive:false,
-    num:1
+    num:2
   },
   {
     name:'妊娠(怀孕中)',
     isActive:false,
-    num:2
+    num:3
   },
   {
     name:'哺乳期',
     isActive:false,
-    num:3
+    num:4
   }
 ])
 // 关系
@@ -262,7 +262,7 @@ const onClickshow2 = () => {
 const onFinish1 = (event) => {
   const { picker, value, index } = event.detail;
   form.value.relationName = value
-  form.value.relation = index
+  form.value.relation = index + 1
   console.log(`当前值：${value}, 当前索引：${index}`);
   show1.value = false
 }
@@ -302,7 +302,7 @@ const currentPeriodClick = (num) => {
     })
     console.log(button_list)
     form.value.currentPeriod = num
-    button_list.value[num].isActive = true
+    button_list.value[num-1].isActive = true
 }
 // 病症选择
 const OptionClick = (card_index,index) =>{

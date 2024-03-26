@@ -42,6 +42,7 @@ export default function (goodsInfo: Ref<any>, curSku: Ref<string>) {
 				count: cartNum.value,
 			};
 			await cartAdd(params);
+			uni.hideLoading();
 			uni.showToast({
 				title: "加入购物车成功!",
 				icon: "none",
@@ -49,13 +50,12 @@ export default function (goodsInfo: Ref<any>, curSku: Ref<string>) {
 			});
 			getCartCount();
 		} catch (e) {
+			uni.hideLoading();
 			uni.showToast({
 				title: `添加失败：${e}`,
 				icon: "none",
 				mask: true,
 			});
-		} finally {
-			uni.hideLoading();
 		}
 	};
 	//非处方下单
@@ -80,33 +80,15 @@ export default function (goodsInfo: Ref<any>, curSku: Ref<string>) {
 	};
 	//查看处方
 	const presOrderToEdit = async (info: any) => {
-		try {
-			uni.showLoading({
-				title: "",
-				mask: true,
-			});
-
-			const params = {
-				data: {
-					cartItemVOList: [{id:info.id}],
-					payType: 1,
-					money: info.money,
-				},
-			};
-			const res = await PrescriptionToEdit(params);
-			const orderInfo = encodeURIComponent(JSON.stringify(res));
-			uni.navigateTo({
-				url: `/pages/Prescription/index?orderInfo=${orderInfo}`,
-			});
-		} catch (error) {
-			uni.showToast({
-				title: `${error}`,
-				icon: "none",
-				mask: true,
-			});
-		} finally {
-			uni.hideLoading();
-		}
+		const params = {
+			data: {
+				cartItemVOList: [{id:info.id}],
+				payType: 1,
+				money: info.money,
+			},
+		};
+		const res = await PrescriptionToEdit(params);
+		return res;
 	};
 	//立即购买添加购物车
 	const handleCartPreOrderAdd = async () => {
@@ -124,26 +106,31 @@ export default function (goodsInfo: Ref<any>, curSku: Ref<string>) {
 			const countPrice = await changeCartData([
 				{ count: res.count, specId: res.specId },
 			]);
+			let orderInfo;
+			let baseUrl = '/pages/Order/confirmOrder/index'
 			if (res.isPres === 1) {
-				await presOrderToEdit({ ...res, money: Number(countPrice) });
+				const presRes = await presOrderToEdit({ ...res, money: Number(countPrice) });
+				orderInfo = presRes
+				baseUrl = '/pages/Prescription/index'
 			} else {
 				//进入结算流程
 				const notPresRes = await notPresOrder({
 					...res,
 					money: Number(countPrice),
 				});
-				const orderInfo = encodeURIComponent(JSON.stringify(notPresRes));
-				uni.navigateTo({
-					url: `/pages/Order/confirmOrder/index?orderInfo=${orderInfo}`,
-				});
+				orderInfo = notPresRes
 			}
+			uni.hideLoading();
+			uni.navigateTo({
+				url: `${baseUrl}?orderInfo=${encodeURIComponent(JSON.stringify(orderInfo))}`,
+			});
 		} catch (error) {
+			uni.hideLoading();
 			uni.showToast({
 				title: `${error}`,
 				icon: "none",
+				duration:2000,
 			});
-		} finally {
-			uni.hideLoading();
 		}
 	};
 	return {

@@ -71,7 +71,7 @@ export default function (modal: Ref<any>, resetFn: () => void) {
         return {
           ...item,
           isCheck: false,
-          disabled: item.isPublish !== 1,
+          disabled: item.isPublish !== 1 || item.isSpecDeleted == 1,
         };
       });
       cartList.value = [...cartList.value, ...records];
@@ -104,6 +104,7 @@ export default function (modal: Ref<any>, resetFn: () => void) {
         mask: true,
       });
       await cartDel(info);
+      uni.hideLoading();
       cartList.value = cartList.value.filter(
         (item) => item.specId !== info.specId
       );
@@ -116,13 +117,12 @@ export default function (modal: Ref<any>, resetFn: () => void) {
       handleChangeStatus();
       computedSumPrice();
     } catch (e) {
+      uni.hideLoading();
       uni.showToast({
         title: "删除失败！",
         mask: true,
         icon: "none",
       });
-    } finally {
-      uni.hideLoading();
     }
   };
   //修改购物车数量
@@ -141,6 +141,7 @@ export default function (modal: Ref<any>, resetFn: () => void) {
         specId: info.specId,
       };
       const { count } = await cartUpdateNumber(params);
+      uni.hideLoading();
       cartList.value.forEach((item) => {
         if (item.specId == info.specId) {
           item.count = count;
@@ -148,13 +149,12 @@ export default function (modal: Ref<any>, resetFn: () => void) {
       });
       computedSumPrice();
     } catch (e) {
+      uni.hideLoading();
       uni.showToast({
         title: `修改失败：${e}`,
         mask: true,
         icon: "none",
       });
-    } finally {
-      uni.hideLoading();
     }
   };
   //统计勾选价格
@@ -168,15 +168,15 @@ export default function (modal: Ref<any>, resetFn: () => void) {
         data: list,
       };
       const res = await cartCountPrice(params);
+      uni.hideLoading();
       sumPrice.value = res ? Number(res) / 100 : 0;
     } catch (e) {
+      uni.hideLoading();
       uni.showToast({
         title: `操作失败：${e}`,
         mask: true,
         icon: "none",
       });
-    } finally {
-      uni.hideLoading();
     }
   };
   //修改购物车信息
@@ -196,6 +196,7 @@ export default function (modal: Ref<any>, resetFn: () => void) {
         },
       };
       await cartUpdate(params);
+      uni.hideLoading();
       let isDel = false;
       //校验数据是否存在相同规格
       cartList.value.forEach((item, i) => {
@@ -227,13 +228,12 @@ export default function (modal: Ref<any>, resetFn: () => void) {
       //删除当前重复的购物车数据
       computedSumPrice();
     } catch (e) {
+      uni.hideLoading();
       uni.showToast({
         title: `操作失败：${e}`,
         mask: true,
         icon: "none",
       });
-    } finally {
-      uni.hideLoading();
     }
   };
   //加载分页
@@ -282,20 +282,19 @@ export default function (modal: Ref<any>, resetFn: () => void) {
           money: Number((sumPrice.value * 100).toFixed(2)),
         },
       };
-      console.log(JSON.stringify(params));
       const res = await NonPres(params);
+      uni.hideLoading();
       const orderInfo = encodeURIComponent(JSON.stringify(res));
       uni.navigateTo({
         url: `/pages/Order/confirmOrder/index?orderInfo=${orderInfo}`,
       });
     } catch (error) {
+      uni.hideLoading();
       uni.showToast({
         title: `${error}`,
         icon: "none",
         mask: true,
       });
-    } finally {
-      uni.hideLoading();
     }
   };
   //查看处方
@@ -315,6 +314,7 @@ export default function (modal: Ref<any>, resetFn: () => void) {
       };
       const res = await PrescriptionToEdit(params);
       const orderInfo = encodeURIComponent(JSON.stringify(res));
+      uni.hideLoading();
       if (!userInfo.value.isAuth) {
         uni.showToast({
           title: "您的个人信息还没有认证！",
@@ -333,13 +333,12 @@ export default function (modal: Ref<any>, resetFn: () => void) {
         });
       }
     } catch (error) {
+      uni.hideLoading();
       uni.showToast({
         title: `${error}`,
         icon: "none",
         mask: true,
       });
-    } finally {
-      uni.hideLoading();
     }
   };
   //下拉刷新

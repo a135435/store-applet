@@ -437,6 +437,9 @@ const placeOrder = async(id) => {
     box-sizing: border-box;
     border: 1px solid #FF4D00;
     border-radius: 10rpx;
+    .text-ellipsis{
+        word-break: break-all;
+    }
 }
 .buttonGroup {
     width: calc(100%);

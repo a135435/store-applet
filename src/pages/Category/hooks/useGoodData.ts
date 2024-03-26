@@ -1,17 +1,14 @@
-import { ref, reactive } from "vue";
+import { ref, reactive, watch } from "vue";
 import type { Ref } from "vue";
-import { storeToRefs } from "pinia";
-import { cartAdd, cartUpdateNumber,cartDel } from "@/services/api/product";
+import { cartAdd, cartUpdateNumber, cartDel } from "@/services/api/product";
 import { queryGoodsList, queryGoodslistAndLogin } from "@/services/api/product";
-import { userInfoStore } from "@/stores/modules/user";
 import { isNullOrUnDef } from "@/utils/isUtils";
-const { token } = storeToRefs(userInfoStore());
 interface PageVo {
   current: number;
   size: number;
   total: number;
 }
-export default function (modal: Ref<any>) {
+export default function (modal: Ref<any>, token: Ref<string>) {
   const pageVo = reactive<PageVo>({
     current: 1,
     size: 20,
@@ -64,6 +61,7 @@ export default function (modal: Ref<any>) {
         count: info.count,
       };
       await cartAdd(params);
+      uni.hideLoading()
       uni.showToast({
         title: "加入购物车成功!",
         icon: "none",
@@ -71,20 +69,19 @@ export default function (modal: Ref<any>) {
       });
       goodsList.value.forEach((item) => {
         if (item.id === info.productId) {
-			if(isNullOrUnDef(item.purchaseCount)){
-				item.purchaseCount = 0
-			}
-			item.purchaseCount += info.count
+          if (isNullOrUnDef(item.purchaseCount)) {
+            item.purchaseCount = 0;
+          }
+          item.purchaseCount += info.count;
         }
       });
     } catch (e) {
+      uni.hideLoading()
       uni.showToast({
         title: `添加失败：${e}`,
         icon: "none",
         mask: true,
       });
-    } finally {
-      uni.hideLoading();
     }
   };
   const updateCart = async (info: {
@@ -103,48 +100,46 @@ export default function (modal: Ref<any>) {
         number: info.number,
       };
       await cartUpdateNumber(params);
+      uni.hideLoading()
       goodsList.value.forEach((item) => {
         if (item.id === info.productId) {
-			if(isNullOrUnDef(item.purchaseCount)){
-				item.purchaseCount = 0
-			}
-            item.purchaseCount += info.number;
+          if (isNullOrUnDef(item.purchaseCount)) {
+            item.purchaseCount = 0;
+          }
+          item.purchaseCount += info.number;
         }
       });
     } catch (e) {
+      uni.hideLoading()
       uni.showToast({
         title: `添加失败：${e}`,
         icon: "none",
         mask: true,
       });
-    } finally {
-      uni.hideLoading();
     }
   };
 
-   //购物车删除
-   const delCart = async (
-    info: { productId: string; specId: string },
-  ) => {
+  //购物车删除
+  const delCart = async (info: { productId: string; specId: string }) => {
     try {
       uni.showLoading({
         title: "",
         mask: true,
       });
       await cartDel(info);
-      goodsList.value.forEach(item=>{
-		if(item.id === info.productId){
-			item.purchaseCount = 0;
-		}
-	  })
+      uni.hideLoading()
+      goodsList.value.forEach((item) => {
+        if (item.id === info.productId) {
+          item.purchaseCount = 0;
+        }
+      });
     } catch (e) {
+      uni.hideLoading();
       uni.showToast({
         title: "删除失败！",
         mask: true,
         icon: "none",
       });
-    } finally {
-      uni.hideLoading();
     }
   };
 
@@ -168,6 +163,6 @@ export default function (modal: Ref<any>) {
     goodsLoading,
     addCart,
     updateCart,
-	delCart,
+    delCart,
   };
 }

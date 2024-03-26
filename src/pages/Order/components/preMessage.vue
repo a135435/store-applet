@@ -1,5 +1,5 @@
 <template>
-  <view style="width: 100%">
+  <view style="width: 100%" class="preMessage" >
     <view class="info">
       <view class="info-title">处方信息</view>
       <view>
@@ -29,6 +29,9 @@
               readonly
           />
           <van-field
+              type="textarea"
+              rows="1"
+              autosize
               :border="false"
               :value="props.datailData.diagDesc || '-'"
               label="诊断说明"
@@ -36,6 +39,9 @@
               readonly
           />
           <van-field
+              type="textarea"
+              rows="1"
+              autosize
               :border="false"
               :value="props.datailData.comment || '-'"
               label="补充说明"
@@ -50,7 +56,7 @@
           >
           </van-field>
         </van-cell-group>
-        <van-image v-if="props.datailData.presFile"  width="170rpx" height="220rpx" :src='props.datailData.presFile'></van-image>
+        <van-image v-if="props.datailData.presFile" @click="showImage(datailData.presFile)" width="170rpx" height="220rpx" :src='props.datailData.presFile'></van-image>
       </view>
     </view>
     <!-- 用药人信息 -->
@@ -114,12 +120,24 @@ type AdverProps={
 const props = withDefaults(defineProps<AdverProps>(),{
   datailData:{}
 })
+const showImage =(img) =>{
+  uni.previewImage({
+    urls: [img],
+    current: 0
+  })
+}
 </script>
 
 <style scoped lang="scss">
+.preMessage{
+  // 背景色透明
+  background: transparent;
+}
 .info{
+  padding: 20rpx ;
+  border-radius: 20rpx;
   background-color: white;
-  margin-top:18rpx ;
+  margin:20rpx 0;
   ::v-deep .van-cell__value{
     color: black;
   }
@@ -131,8 +149,8 @@ const props = withDefaults(defineProps<AdverProps>(),{
     font-size: 28rpx !important;
   }
   .info-title{
-    font-size: 32rpx;
-    font-weight: bold;
+    font-size: 36rpx;
+    font-weight: 600;
   }
   .cancelled{
     background-color: #FFEDEC;
