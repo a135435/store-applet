@@ -4,15 +4,16 @@
             <view class="userInfo-title">个人信息</view>
             <van-cell-group :border="false">
                 <van-cell title="我的头像" center is-link>
-                    <button open-type="chooseAvatar" @chooseavatar="updateAvtar" >
+                    <button open-type="chooseAvatar" @chooseavatar="updateAvtar">
                         <view>
-                            <van-image round width="60rpx" height="60rpx" :src="form.img ? form.img : defaultAvatar "></van-image>
+                            <van-image round width="60rpx" height="60rpx"
+                                :src="userInfo.img ? userInfo.img : defaultAvatar"></van-image>
                         </view>
                     </button>
                 </van-cell>
 
                 <van-cell title="我的昵称">
-                    <input type="nickname" v-model="form.nickname" placeholder="点击设置昵称" @change="inputFn" >
+                    <input type="nickname" v-model="form.nickname" placeholder="点击设置昵称" @change="inputFn">
                 </van-cell>
                 <van-cell title="手机号码" :value="userInfo.mobile"></van-cell>
                 <view v-if="userInfo.isAuth">
@@ -48,7 +49,7 @@
 import { ref, reactive, computed } from 'vue'
 import { onLoad, onShow } from "@dcloudio/uni-app";
 import buttonGroup from "../components/buttonGroup.vue"
-import { getUserInfo, editUserInfo , updateAvatar } from '@/services/api/user'
+import { getUserInfo, editUserInfo, updateAvatar } from '@/services/api/user'
 import defaultAvatar from '@/static/images/user/defaultAvatar.jpg'
 import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
 import { uploadImg } from '@/services/api/upload';
@@ -100,30 +101,32 @@ const getUserInfoFn = () => {
 
 // 更换头像
 const updateAvtar = async (e) => {
-    console.log(e);
     const image = e.detail.avatarUrl
+    userInfo.img = image
     const src = await uploadImg({
-        filePath:image
-    })
-    console.log(src);
-    
-// TODO上传
+        filePath: image
+    }) as string
+    form.img = src    
 }
 
 // 修改个人信息
-const editUserInfoFn = () => {
-    if (userInfo.img === form.img && userInfo.nickname === form.nickname) {
-        onCancel()
-        return
-    }else{
-        editUserInfo(form).then((res) => {
+const editUserInfoFn = async () => {
+    if (userInfo.img !== form.img || userInfo.nickname !== form.nickname) {
+        const params = {
+            ...(userInfo.img !== form.img && { img: form.img }),
+            nickname: form.nickname
+        }
+        editUserInfo(params).then((res) => {
             onCancel()
+            return
         }).catch((err) => {
             uni.showToast({
                 title: err,
-                icon: 'none'
+                icon: 'none',
             })
         })
+    }else{
+        onCancel()
     }
 }
 
