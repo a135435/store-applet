@@ -51,6 +51,7 @@ import buttonGroup from "../components/buttonGroup.vue"
 import { getUserInfo, editUserInfo , updateAvatar } from '@/services/api/user'
 import defaultAvatar from '@/static/images/user/defaultAvatar.jpg'
 import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
+import { uploadImg } from '@/services/api/upload';
 const userStore = useUserInfoStoreWithoutSetup();
 
 
@@ -98,9 +99,13 @@ const getUserInfoFn = () => {
 }
 
 // 更换头像
-const updateAvtar = (e) => {
+const updateAvtar = async (e) => {
     console.log(e);
     const image = e.detail.avatarUrl
+    const src = await uploadImg({
+        filePath:image
+    })
+    console.log(src);
     
 // TODO上传
 }
