@@ -10,7 +10,9 @@ onHide(() => {
   console.log("App Hide");
 });
 </script>
-<style>
+<style lang="scss" >
  @import '/src/wxcomponents/vant/common/index.wxss';
  @import '/src/style/vantVar.wxss';
+ @import "/src/static/css/common.scss";
+
 </style>

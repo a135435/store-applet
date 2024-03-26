@@ -122,7 +122,6 @@ const money = ref(0)		// 总金额
 const requestNo = ref('')		// 请求单号
 const isDefaultAddress = ref(false)
 const presId = ref('')		// 处方id
-
 const reuseNum = ref(0) 	// 重复请求次数
 const datailData = ref({})
 // 获取处方单详情
