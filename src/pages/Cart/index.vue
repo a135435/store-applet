@@ -65,7 +65,7 @@
 			</template>
 			<template v-else>
 				<view class="login-tip">
-					登陆打开精彩世界
+					登录打开精彩世界
 				</view>
 				<van-button custom-style="padding:0 60rpx" round
 					color="linear-gradient(to right, #FF8A00 35%, #FF4D00 100%)" @click="jumpToUrl('login')">
