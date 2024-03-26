@@ -103,6 +103,7 @@ onUnload( ()=>{
 
 
 <style scoped lang="scss">
+
 ::v-deep .bar-index--van-nav-bar{
   background-color: transparent;
 }
