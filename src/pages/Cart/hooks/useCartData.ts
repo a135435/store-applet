@@ -71,7 +71,7 @@ export default function (modal: Ref<any>, resetFn: () => void) {
         return {
           ...item,
           isCheck: false,
-          disabled: item.isPublish !== 1,
+          disabled: item.isPublish !== 1 || item.isSpecDeleted == 1,
         };
       });
       cartList.value = [...cartList.value, ...records];
