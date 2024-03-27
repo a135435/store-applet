@@ -362,14 +362,14 @@ const showModelClick = (code) =>{
   font-weight: 600;
 }
 .item-num{
-  font-weight: 500;
+  font-weight: bold;
   font-size: 24rpx;
   color: #333333;
   line-height: 28rpx;
 }
 .item-title{
   font-size: 24rpx;
-  font-weight: 500;
+  font-weight: bold;
   line-height: 28rpx;
   color: #333333;
 }
@@ -389,7 +389,7 @@ const showModelClick = (code) =>{
 }
 .item-price{
   font-size: 28rpx;
-  font-weight: 500;
+  font-weight: bold;
   color: #333333;
   line-height: 33rpx;
 }
@@ -402,7 +402,7 @@ const showModelClick = (code) =>{
 .card{
   display: flex;
   justify-content: space-between;
-  margin: 10rpx 12rpx;
+  margin: 10rpx 0;
 }
 .card-right{
   display: flex;
