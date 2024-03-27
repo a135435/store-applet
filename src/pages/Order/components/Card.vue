@@ -402,7 +402,7 @@ const showModelClick = (code) =>{
 .card{
   display: flex;
   justify-content: space-between;
-  margin: 10rpx 12rpx;
+  margin: 10rpx 0;
 }
 .card-right{
   display: flex;
