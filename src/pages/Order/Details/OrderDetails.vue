@@ -88,7 +88,7 @@
         </van-row>
         <van-row v-for="(item,index) in OrderData.orderItemDTOList" :key="index">
           <van-col span="5">
-            <van-image radius="16rpx" width="112rpx" fit="contain" height="112rpx" :src="item.path" />
+            <van-image radius="16rpx" width="112rpx" fit="contain" height="112rpx" :src="item.productImgPath" />
           </van-col>
           <van-col span="19" >
             <van-row>
