@@ -12,16 +12,16 @@
           </view>
         </view>
       </view>
-      <view v-if="item.cartItemDTOList.length<=3" @click="jumpToDetails(item.code)">
+      <view v-if="item.orderItemDTOList.length<=3" @click="jumpToDetails(item.code)">
         <view class="card"
-              v-for="(card,card_index) in item.cartItemDTOList"
+              v-for="(card,card_index) in item.orderItemDTOList"
               :key="card_index">
           <view class="card-left">
-            <van-image width="112rpx" fit="contain" height="112rpx" radius="16rpx" :src="card.path" />
+            <van-image width="112rpx" fit="contain" height="112rpx" radius="16rpx" :src="card.productImgPath" />
           </view>
           <view class="card-right">
             <view class="card-text">
-              <view class="item-title" style="margin-right: auto">
+              <view class="item-title" style="margin-right: auto;display: flex">
                 <text v-show="item.presId" class="ethicals">处方药</text>
                 <view class="item-name" :style="{padding:card.isprec?'6rpx 10rpx':'6rpx 10rpx 6rpx 0'}">{{card.productName}}</view>
               </view>
@@ -43,15 +43,15 @@
       <view v-else>
         <van-cell border=false custom-style="padding: 10rpx 0">
           <template slot="title" class="card-list-image">
-            <van-image v-if="item.cartItemDTOList[0]" style="margin: 0 16rpx" width="112rpx" height="112rpx" :src="item.cartItemDTOList[0].path" />
-            <van-image v-if="item.cartItemDTOList[1]" style="margin: 0 16rpx" width="112rpx" height="112rpx" :src="item.cartItemDTOList[1].path" />
-            <van-image v-if="item.cartItemDTOList[2]" style="margin: 0 16rpx" width="112rpx" height="112rpx" :src="item.cartItemDTOList[2].path" />
-            <van-image v-if="item.cartItemDTOList[3]" style="margin: 0 16rpx" width="112rpx" height="112rpx" :src="item.cartItemDTOList[3].path" />
+            <van-image v-if="item.orderItemDTOList[0]" style="margin: 0 16rpx" width="112rpx" height="112rpx" :src="item.orderItemDTOList[0].productImgPath" />
+            <van-image v-if="item.orderItemDTOList[1]" style="margin: 0 16rpx" width="112rpx" height="112rpx" :src="item.orderItemDTOList[1].productImgPath" />
+            <van-image v-if="item.orderItemDTOList[2]" style="margin: 0 16rpx" width="112rpx" height="112rpx" :src="item.orderItemDTOList[2].productImgPath" />
+            <van-image v-if="item.orderItemDTOList[3]" style="margin: 0 16rpx" width="112rpx" height="112rpx" :src="item.orderItemDTOList[3].productImgPath" />
           </template>
           <template slot="right-icon" @click.stop="jumpToDetails(item.code)">
             <view class="card-list-right">
               <view>
-                {{ '共' + item.cartItemDTOList.length + '件' }}
+                {{ '共' + item.orderItemDTOList.length + '件' }}
               </view>
               <van-icon name="arrow" />
             </view>

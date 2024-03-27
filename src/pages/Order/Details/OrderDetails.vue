@@ -94,7 +94,7 @@
             <van-row>
               <van-col span="18">
                 <text v-show="item.isPres" class="ethicals">处方药</text>
-                <text class="details-top-r no-break">{{item.frontName}}</text>
+                <text class="details-top-r no-break">{{item.productName}}</text>
               </van-col>
               <van-col span="6" style="float: right">
                 <text class="details-top-l">￥{{ item.price / 100 }}</text>
