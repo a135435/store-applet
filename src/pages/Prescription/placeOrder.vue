@@ -218,7 +218,7 @@ onLoad(async (e) => {
           border-radius: 8rpx 8rpx 8rpx 8rpx;
           .text{
             padding: 24rpx;
-            font-weight: 500;
+            font-weight: bold;
             font-size: 28rpx;
             color: #FF4D00;
             line-height: 40rpx;
@@ -260,7 +260,7 @@ onLoad(async (e) => {
       //justify-content: space-between;
       padding: 24rpx;
       line-height: 33rpx;
-      font-weight: 500;
+      font-weight: bold;
       background: #FFFFFF;
     }
     .right{

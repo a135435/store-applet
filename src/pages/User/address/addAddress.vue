@@ -166,15 +166,15 @@ const radioClick = (item) => {
     switch (steps.value.length) {
         case 1:
             changeSteps(1, textMap[1], item)
-            getAddressData(item.code,2)
+            getAddressData(item.code,item.cateType + 1)
             break;
         case 2:
             changeSteps(2, textMap[2], item)
-            getAddressData(item.code,3)
+            getAddressData(item.code,item.cateType + 1)
             break;
         case 3:
             changeSteps(3, textMap[3], item)
-            getAddressData(item.code,4)
+            getAddressData(item.code,item.cateType + 1)
             break;
         case 4:
             stepsShow.value = false
@@ -273,7 +273,6 @@ const steps = ref([
 
 // 点击步骤条
 const clickStep = (e) => {
-    console.log(e,'+++++++++');
     
     // 重新选择当前步骤的地址
     steps.value = steps.value.slice(0, e.detail)

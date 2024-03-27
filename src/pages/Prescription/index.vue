@@ -3,7 +3,7 @@
     <Header title="开方信息"></Header>
     <Step static=1></Step>
     <view class="prescription-subject" :style="customStyle">
-      <view class="title" style="font-size: 32rpx;color: #333333;line-height: 40rpx;font-weight: 500;padding: 0 24rpx">
+      <view class="title" style="font-size: 32rpx;color: #333333;line-height: 40rpx;font-weight: bold;padding: 0 24rpx">
         <text>
           用药人信息
         </text>
@@ -89,7 +89,7 @@
             :key="card_index">
         <view class="card-top">
           <view class="card-left">
-            <van-image width="120rpx" fit="contain" height="120rpx" :src="card.images" />
+            <van-image width="120rpx" fit="contain" height="120rpx" :src="card.path" />
           </view>
           <view class="card-right">
             <view class="card-text">
