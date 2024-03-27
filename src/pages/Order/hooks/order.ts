@@ -165,7 +165,7 @@ export default function () {
         }
     )
     // 订单状态数据列表
-    const order_static = ref([
+    const order_static = [
         {},
         {
             name:"待付款",
@@ -187,7 +187,7 @@ export default function () {
         },
         {
             name:"交易成功",
-            desc:"你的商品正在快马加鞭",
+            desc:"你的交易已完成",
             background_image: 'linear-gradient(to bottom, #D3E6FF, #ffffff);',
             images:"../../../static/images/交易成功.png"
         },
@@ -197,7 +197,30 @@ export default function () {
             background_image: 'linear-gradient(to bottom, #FFDCE0, #ffffff);',
             images:"../../../static/images/交易取消.png"
         }
-    ])
+    ]
+    // 物流状态数据列表
+    const order_completeType = [
+        {},
+        {},
+        {
+            name:"交易失败",
+            desc:"您的商品已拒收",
+            background_image: 'linear-gradient(to bottom, #FFDCE0, #ffffff);',
+            images:"../../../static/images/交易取消.png"
+        },
+        {
+            name:"交易失败",
+            desc:"您的商品已丢失",
+            background_image: 'linear-gradient(to bottom, #FFDCE0, #ffffff);',
+            images:"../../../static/images/交易取消.png"
+        },
+        {
+            name:"交易失败",
+            desc:"您的商品已退回",
+            background_image: 'linear-gradient(to bottom, #FFDCE0, #ffffff);',
+            images:"../../../static/images/交易取消.png"
+        },
+    ]
     const setRelation = computed(() => {
         let relation = ''
         return(val)=>{
@@ -274,6 +297,7 @@ export default function () {
         order_List,
         details,
         order_static,
+        order_completeType,
         order_particulars,
         setMedicalHi,
         setAllergyHi,

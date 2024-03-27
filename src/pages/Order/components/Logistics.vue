@@ -156,7 +156,7 @@ $top:80rpx;
     position: relative;
     top: -10rpx;
     .subject_static{
-      font-weight: 500;
+      font-weight: bold;
       margin-right: 10rpx;
       font-size: 28rpx;
       color:#666666;
