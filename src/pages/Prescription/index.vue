@@ -1,6 +1,6 @@
 <template>
   <view class="prescription-box">
-    <Header title="补充开发信息"></Header>
+    <Header title="开方信息"></Header>
     <Step static=1></Step>
     <view class="prescription-subject" :style="customStyle">
       <view class="title" style="font-size: 32rpx;color: #333333;line-height: 40rpx;font-weight: 500;padding: 0 24rpx">
