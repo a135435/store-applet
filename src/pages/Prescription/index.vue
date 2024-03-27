@@ -397,7 +397,7 @@ $top:90rpx;
   width: 100vw;
   height: 100vh;
   z-index: -999;
-  background-image: linear-gradient(to bottom, #FFECD7, #ffffff);;
+  background-image: linear-gradient(to bottom, #FFECD7, #ffffff);
 }
 
 .prescription-operation{
