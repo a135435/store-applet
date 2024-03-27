@@ -1,6 +1,6 @@
 <template>
   <view class="placeOrder-box">
-    <Header title="补充开发信息"></Header>
+    <Header title="补充开方信息"></Header>
     <Step static=3></Step>
     <view class="placeOrder-subject" :style="customStyle">
       <view class="char-box">

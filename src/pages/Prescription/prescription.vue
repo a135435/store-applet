@@ -1,6 +1,6 @@
 <template>
   <view class="prescription-box">
-    <Header title="补充开发信息"></Header>
+    <Header title="补充开方信息"></Header>
     <Step static=2></Step>
     <view class="prescription-subject" :style="customStyle">
       <view class="chat-box left">
