@@ -599,11 +599,6 @@ $top:166rpx;
   color: #333333;
   line-height: 40rpx;
 }
-.site-images {
-  ::v-deep .image-index--van-image{
-    border: 1px dashed #333333 !important;
-  }
-}
 .site-people{
   font-weight: 500;
   font-size: 28rpx;
