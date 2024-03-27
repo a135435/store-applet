@@ -1,33 +1,26 @@
 <template>
-  <view class="details-box" :style="{backgroundImage:order_static[OrderData.status].background_image}">
-    <van-nav-bar
-        custom-style="background-color: rgba(255, 255, 255, 0);z-index: 200;
-        position: fixed;
-        width: 100vw;
-        height:108rpx;
-        top: 0;"
-        @click-left=""
-        @click-right=""
+  <view class="details-box" :style="{backgroundImage:order_static[OrderData?.status]?.background_image}">
+    <van-nav-bar :customStyle="customStyle"
     >
       <view slot="title">
-        <text style="font-size:36rpx;font-weight: 550">订单详情</text>
+        <text style="font-size:32rpx;font-weight: 400;line-height: 102rpx;color: #000000">订单详情</text>
       </view>
       <view slot="left" @click="jumpBack">
-        <van-icon name="arrow-left" style="font-size:42rpx;color: #14232B"/>
+        <van-icon name="arrow-left" custom-style="width:18rpx;height:34rpx;color: #000000"/>
       </view>
     </van-nav-bar>
     <view class="details-subject">
       <view class="details-static">
         <van-row>
           <van-col span="4">
-            <van-image class="center" style="margin-top: 12rpx;" width="76rpx" height="76rpx" :src="order_static[OrderData.status].images" />
+            <van-image class="center" width="76rpx" height="76rpx" :src="order_static[OrderData.status].images || ''" />
           </van-col>
           <van-col span="18">
             <van-row gutter="16">
-              <text class="title-text1">{{ order_static[OrderData.status].name }}</text>
+              <text class="status-title">{{ order_static[OrderData.status].name }}</text>
             </van-row>
             <van-row gutter="16">
-              <text class="desc-text1">
+              <text class="status-desc">
                 {{ order_static[OrderData.status].desc }}
               </text>
             </van-row>
@@ -35,7 +28,7 @@
         </van-row>
       </view>
       <view class="details-site">
-        <van-row gutter="10">
+        <van-row gutter="20">
           <van-col span="3">
             <view class="site-images">
               <van-image width="64rpx" fit="contain" height="64rpx" src="../../../static/images/Slice 14.png"/>
@@ -43,11 +36,11 @@
           </van-col>
           <van-col span="20">
             <van-row gutter="16">
-              <text class="title-text2">{{ OrderData.customerAddressDTO.name }}</text>
-              <text class="title-text2" style="margin-left: 10rpx">{{ OrderData.customerAddressDTO.mobile }}</text>
+              <text class="site-people">{{ OrderData.customerAddressDTO.name }}</text>
+              <text class="site-people" style="margin-left: 10rpx">{{ OrderData.customerAddressDTO.mobile }}</text>
             </van-row>
             <van-row gutter="16">
-              <view class="desc-text2">
+              <view class="site-desc">
                 {{siteStr(OrderData.customerAddressDTO)}}
               </view>
             </van-row>
@@ -57,10 +50,10 @@
       <view v-if="showLogistics" class="logistics-message">
         <van-row gutter="10">
           <van-col span="12">
-            <view class="title-text1">物流信息</view>
+            <view class="logistics-title">物流信息</view>
           </van-col>
           <van-col span="12">
-            <view class="desc-text1" style="float: right" @click="showModelClick(1)">
+            <view class="logistics-right" style="float: right" @click="showModelClick(1)">
               详细信息
               <van-image width="28rpx" fit="contain" height="28rpx" src="../../../static/images/下拉@2x.png" />
             </view>
@@ -75,13 +68,13 @@
           </van-col>
           <van-col style="width: 90%">
             <view style="height: 40rpx;margin-left: 12rpx">
-              <text class="title-text2" style="color:#FF4D00">{{ step_status[OrderData.shipTracesDTO?.state || 0] }}</text>
-              <text class="desc-text1" style="margin-left: 10rpx">{{ OrderData.shipTracesDTO?.acceptTime || ''}}</text>
+              <text class="logistics-status" style="color:#FF4D00">{{ step_status[OrderData.shipTracesDTO?.state || 0] }}</text>
+              <text class="logistics-time" style="margin-left: 10rpx">{{ OrderData.shipTracesDTO?.acceptTime || ''}}</text>
             </view>
           </van-col>
         </van-row>
         <van-row>
-            <view class="desc-text2" style="margin-left: 32rpx;width: 90%">
+            <view class="logistics-desc" style="margin-left: 32rpx;width: 90%">
               {{OrderData.shipTracesDTO?.acceptStation || ''}}
 <!--              <text style="color: #FF4D00">1582314123413</text>-->
             </view>
@@ -90,99 +83,99 @@
       <view class="details-message">
         <van-row gutter="">
           <van-col span="8">
-            <view class="title-text1" style="margin-bottom: 20rpx">商品信息</view>
+            <view class="details-title" style="margin-bottom: 20rpx">商品信息</view>
           </van-col>
         </van-row>
         <van-row v-for="(item,index) in OrderData.orderItemDTOList" :key="index">
           <van-col span="5">
-            <van-image width="112rpx" fit="contain" height="112rpx" :src="item.path" />
+            <van-image radius="16rpx" width="112rpx" fit="contain" height="112rpx" :src="item.productImgPath" />
           </van-col>
           <van-col span="19" >
             <van-row>
               <van-col span="18">
                 <text v-show="item.isPres" class="ethicals">处方药</text>
-                <text class="title-text2 no-break">{{item.frontName}}</text>
+                <text class="details-top-r no-break">{{item.productName}}</text>
               </van-col>
               <van-col span="6" style="float: right">
-                <text class="title-text2">￥{{ item.price / 100 }}</text>
+                <text class="details-top-l">￥{{ item.price / 100 }}</text>
               </van-col>
             </van-row>
             <van-row>
               <van-col span="18">
-                <text class="desc-text2 no-break">{{item.specName}}</text>
+                <text class="details-desc no-break">{{item.specName}}</text>
               </van-col>
               <van-col span="6" style="float: right">
-                <text class="desc-text2">X{{item.count}}</text>
+                <text class="details-desc">X{{item.count}}</text>
               </van-col>
             </van-row>
           </van-col>
         </van-row>
         <van-row>
           <van-col span="24">
-            <view v-if="OrderData.status == 1" class="title-text1" style="float: right">待付款￥{{OrderData.money / 100}}</view>
-            <view v-else-if="OrderData.status == 5" class="title-text1" style="float: right">合计￥{{OrderData.money / 100}}</view>
-            <view v-else class="title-text1" style="float: right;">实付款￥{{OrderData.money / 100}}</view>
+            <view v-if="OrderData.status == 1" class="details-price" style="float: right">待付款￥{{OrderData.money / 100}}</view>
+            <view v-else-if="OrderData.status == 5" class="details-price" style="float: right">合计￥{{OrderData.money / 100}}</view>
+            <view v-else class="details-price" style="float: right;">实付款￥{{OrderData.money / 100}}</view>
           </van-col>
         </van-row>
       </view>
       <view class="commodity-message">
         <van-row>
-          <view class="title-text1">订单信息</view>
+          <view class="commodity-title">订单信息</view>
         </van-row>
         <van-row style="margin: 10rpx 0;">
           <van-col span="5">
-            <view class="title-text2" style="font-weight: 400;">订单编号</view>
+            <view class="commodity-name" style="font-weight: 400;">订单编号</view>
           </van-col>
           <van-col span="19">
-            <view class="title-text3" style="font-weight: 400;">{{ OrderData.code }}</view>
+            <view class="commodity-desc" style="font-weight: 400;">{{ OrderData.code }}</view>
           </van-col>
         </van-row>
         <van-row>
           <van-col span="5">
-            <view class="title-text2" style="font-weight: 400;">手机号码</view>
+            <view class="commodity-name" style="font-weight: 400;">手机号码</view>
           </van-col>
           <van-col span="19">
-            <view class="title-text3" style="font-weight: 400;">{{ OrderData.customerAddressDTO.mobile }}</view>
+            <view class="commodity-desc" style="font-weight: 400;">{{ OrderData.customerAddressDTO.mobile }}</view>
           </van-col>
         </van-row>
         <van-row v-if="OrderData.status==1">
           <van-col span="5">
-            <view class="title-text2" style="font-weight: 400;">创建时间</view>
+            <view class="commodity-name" style="font-weight: 400;">创建时间</view>
           </van-col>
           <van-col span="19">
-            <view class="title-text3" style="font-weight: 400;">{{OrderData.createTime}}</view>
+            <view class="commodity-desc" style="font-weight: 400;">{{OrderData.createTime}}</view>
           </van-col>
         </van-row>
         <van-row v-if="OrderData.cancelTime">
           <van-col span="5">
-            <view class="title-text2" style="font-weight: 400;">取消时间</view>
+            <view class="commodity-name" style="font-weight: 400;">取消时间</view>
           </van-col>
           <van-col span="19">
-            <view class="title-text3" style="font-weight: 400;">{{OrderData.cancelTime}}</view>
+            <view class="commodity-desc" style="font-weight: 400;">{{OrderData.cancelTime}}</view>
           </van-col>
         </van-row>
         <van-row v-if="OrderData.payTime">
           <van-col span="5">
-            <view class="title-text2" style="font-weight: 400;">下单时间</view>
+            <view class="commodity-name" style="font-weight: 400;">下单时间</view>
           </van-col>
           <van-col span="19">
-            <view class="title-text3" style="font-weight: 400;">{{OrderData.payTime}}</view>
+            <view class="commodity-desc" style="font-weight: 400;">{{OrderData.payTime}}</view>
           </van-col>
         </van-row>
         <van-row v-if="OrderData.shipTime">
           <van-col span="5">
-            <view class="title-text2" style="font-weight: 400;">发货时间</view>
+            <view class="commodity-name" style="font-weight: 400;">发货时间</view>
           </van-col>
           <van-col span="19">
-            <view class="title-text3" style="font-weight: 400;">{{OrderData.shipTime}}</view>
+            <view class="commodity-desc" style="font-weight: 400;">{{OrderData.shipTime}}</view>
           </van-col>
         </van-row>
         <van-row v-if="OrderData.completeTime">
           <van-col span="5">
-            <view class="title-text2" style="font-weight: 400;">签收时间</view>
+            <view class="commodity-name" style="font-weight: 400;">签收时间</view>
           </van-col>
           <van-col span="19">
-            <view class="title-text3" style="font-weight: 400;">{{OrderData.completeTime}}</view>
+            <view class="commodity-desc" style="font-weight: 400;">{{OrderData.completeTime}}</view>
           </van-col>
         </van-row>
       </view>
@@ -194,7 +187,7 @@
         <preMessage v-else-if="PresShow" :datailData = datailData></preMessage>
       </view>
     </view>
-    <view class="details-operation">
+    <view class="details-operation" :style="btnStyle">
       <view v-if="OrderData.status === 3" class="details-button">
         <van-button color="linear-gradient(90deg,#FF8B03 0%,#FF4E01 100%)" round type="default" @click="buttonClick('请确认是否收到该货物')">确认收货</van-button>
       </view>
@@ -220,10 +213,12 @@ import logistics from "@/pages/Order/components/Logistics.vue";
 import preMessage from "@/pages/Order/components/preMessage.vue"
 import {order,UserPayment} from '../hooks'
 import {CancelOrder, ConfirmSign, GetOrder, PayOrder, TracesList} from '@/services/api/Order'
-import {reactive, ref} from "vue"
+import {computed, reactive, ref} from "vue"
 import {onLoad, onShow, onUnload} from "@dcloudio/uni-app";
 import {type GetDetailSumResponse, GetPresctiptDetail} from '@/services/api/prescription';
 import TipModal from "@/pages/Order/components/Tip.vue";
+import { userRectInfo } from "../../User/hooks/index"
+const { getRectSizeInfo, rectInfo } = userRectInfo()
 const { paymentFn } = UserPayment()
 const id = ref('')
 const {order_static} = order()
@@ -274,6 +269,20 @@ const step_status = [
   '转寄',
   '清关'
 ]
+const customStyle = computed(() => {
+  return `
+  background-color: transparent;
+  z-index: 200;
+  position: fixed;
+  width: 100vw;
+  padding-top: ${rectInfo.value.mTSize}px;
+  top: -20rpx`
+})
+const btnStyle = computed(() => {
+  return {
+    paddingBottom: `${rectInfo.value.mBSize}px`,
+  }
+})
 // 定时器
 const time = ref()
 //提示弹窗
@@ -434,9 +443,11 @@ const siteStr = (e) =>{
 const jumpBack = () => {
   uni.navigateBack()
 }
-onLoad((e) => {
+onLoad(async (e) => {
+  getRectSizeInfo()
   id.value = e.orderCode
   GetOrderParticulars(e.orderCode)
+  console.log(customStyle.value)
 })
 onShow(()=>{
   wx.showLoading({
@@ -537,7 +548,6 @@ $top:166rpx;
     color: #fff !important;
   }
 }
-
 .details-button1 {
   display: grid;
   grid-template-columns: 4fr 7fr;
@@ -576,5 +586,112 @@ $top:166rpx;
   font-size: 16rpx;
   padding: 6rpx 10rpx;
   border-radius:4rpx
+}
+.status-title{
+  font-weight: 500;
+  font-size: 36rpx;
+  color: #333333;
+  line-height: 40rpx;
+}
+.status-desc{
+  font-weight: 400;
+  font-size: 24rpx;
+  color: #333333;
+  line-height: 40rpx;
+}
+.site-images {
+  ::v-deep .image-index--van-image{
+    border: 1px dashed #333333 !important;
+  }
+}
+.site-people{
+  font-weight: 500;
+  font-size: 28rpx;
+  color: #333333;
+  line-height: 33rpx;
+}
+.site-desc{
+  font-weight: 400;
+  font-size: 24rpx;
+  color: #666666;
+  line-height: 28rpx;
+}
+.logistics-title{
+  font-weight: 500;
+  font-size: 32rpx;
+  color: #333333;
+  line-height: 40rpx;
+}
+.logistics-right{
+  font-weight: 400;
+  font-size: 24rpx;
+  color: #333333;
+  line-height: 40rpx;
+}
+.logistics-status{
+  font-weight: 500;
+  font-size: 28rpx;
+  color: #FF4D00;
+  line-height: 33rpx;
+}
+.logistics-time{
+  font-weight: 400;
+  font-size: 24rpx;
+  color: #333333;
+  line-height: 28rpx;
+}
+.logistics-desc{
+  font-weight: 400;
+  font-size: 20rpx;
+  color: #333333;
+  line-height: 23rpx;
+}
+.details-title{
+  font-weight: 500;
+  font-size: 32rpx;
+  color: #333333;
+  line-height: 40rpx;
+}
+.details-top-r{
+  font-weight: 500;
+  font-size: 24rpx;
+  color: #333333;
+  line-height: 28rpx;
+}
+.details-top-l{
+  font-weight: 500;
+  font-size: 20rpx;
+  color: #333333;
+  line-height: 23rpx;
+}
+.details-desc{
+  font-weight: 400;
+  font-size: 24rpx;
+  color: #999999;
+  line-height: 28rpx;
+}
+.details-price{
+  font-weight: 500;
+  font-size: 28rpx;
+  color: #333333;
+  line-height: 33rpx;
+}
+.commodity-title{
+  font-weight: 400;
+  font-size: 28rpx;
+  color: #666666;
+  line-height: 40rpx;
+}
+.commodity-name{
+  font-weight: 400;
+  font-size: 28rpx;
+  color: #666666;
+  line-height: 40rpx;
+}
+.commodity-desc{
+  font-weight: 400;
+  font-size: 28rpx;
+  color: #333333;
+  line-height: 40rpx;
 }
 </style>
