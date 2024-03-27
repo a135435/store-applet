@@ -43,10 +43,10 @@
       <view v-else>
         <van-cell border=false custom-style="padding: 10rpx 0">
           <template slot="title" class="card-list-image">
-            <van-image v-if="item.orderItemDTOList[0]" style="margin: 0 16rpx" width="112rpx" height="112rpx" :src="item.orderItemDTOList[0].productImgPath" />
-            <van-image v-if="item.orderItemDTOList[1]" style="margin: 0 16rpx" width="112rpx" height="112rpx" :src="item.orderItemDTOList[1].productImgPath" />
-            <van-image v-if="item.orderItemDTOList[2]" style="margin: 0 16rpx" width="112rpx" height="112rpx" :src="item.orderItemDTOList[2].productImgPath" />
-            <van-image v-if="item.orderItemDTOList[3]" style="margin: 0 16rpx" width="112rpx" height="112rpx" :src="item.orderItemDTOList[3].productImgPath" />
+            <van-image v-if="item.orderItemDTOList[0]" style="margin: 0 8rpx" width="112rpx" height="112rpx" :src="item.orderItemDTOList[0].productImgPath" />
+            <van-image v-if="item.orderItemDTOList[1]" style="margin: 0 8rpx" width="112rpx" height="112rpx" :src="item.orderItemDTOList[1].productImgPath" />
+            <van-image v-if="item.orderItemDTOList[2]" style="margin: 0 8rpx" width="112rpx" height="112rpx" :src="item.orderItemDTOList[2].productImgPath" />
+            <van-image v-if="item.orderItemDTOList[3]" style="margin: 0 8rpx" width="112rpx" height="112rpx" :src="item.orderItemDTOList[3].productImgPath" />
           </template>
           <template slot="right-icon" @click.stop="jumpToDetails(item.code)">
             <view class="card-list-right">
