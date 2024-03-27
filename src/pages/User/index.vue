@@ -194,7 +194,7 @@ const loginFn = () => {
         display: flex;
 
         .haeder-avatar {
-            width: 120rpx;
+            width: 120rpx !important;
             height: 120rpx;
             border-radius: 50%;
             overflow: hidden;
@@ -208,6 +208,7 @@ const loginFn = () => {
 
         .header-info {
             display: flex;
+            width: calc( 100% - 120rpx - 40rpx ) !important;
             flex-direction: column;
             justify-content: center;
 
