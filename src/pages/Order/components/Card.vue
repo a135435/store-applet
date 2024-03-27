@@ -366,9 +366,6 @@ const showModelClick = (code) =>{
   font-size: 24rpx;
   color: #333333;
   line-height: 28rpx;
-  ::v-deep image{
-    border: 1px dashed #333333 !important;
-  }
 }
 .item-title{
   font-size: 24rpx;
