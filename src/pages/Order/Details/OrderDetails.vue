@@ -1,5 +1,5 @@
 <template>
-  <view class="details-box" :style="{backgroundImage:order_static[OrderData?.status]?.background_image}">
+  <view class="details-box" :style="{backgroundImage:order_completeType[OrderData.completeType].background_image || order_static[OrderData.status].background_image}">
     <van-nav-bar :customStyle="customStyle"
     >
       <view slot="title">
@@ -13,15 +13,15 @@
       <view class="details-static">
         <van-row>
           <van-col span="4">
-            <van-image class="center" width="76rpx" height="76rpx" :src="order_static[OrderData.status].images || ''" />
+            <van-image class="center" width="76rpx" height="76rpx" :src="order_completeType[OrderData.completeType].images || order_static[OrderData.status].images || ''" />
           </van-col>
           <van-col span="18">
             <van-row gutter="16">
-              <text class="status-title">{{ order_static[OrderData.status].name }}</text>
+              <text class="status-title">{{ order_completeType[OrderData.completeType].name || order_static[OrderData.status].name }}</text>
             </van-row>
             <van-row gutter="16">
               <text class="status-desc">
-                {{ order_static[OrderData.status].desc }}
+                {{order_completeType[OrderData.completeType].desc || order_static[OrderData.status].desc }}
               </text>
             </van-row>
           </van-col>
@@ -221,7 +221,7 @@ import { userRectInfo } from "../../User/hooks/index"
 const { getRectSizeInfo, rectInfo } = userRectInfo()
 const { paymentFn } = UserPayment()
 const id = ref('')
-const {order_static} = order()
+const {order_static,order_completeType} = order()
 const OrderData = ref({})
 const list = {
   id:'',
@@ -588,7 +588,7 @@ $top:166rpx;
   border-radius:4rpx
 }
 .status-title{
-  font-weight: 500;
+  font-weight: bold;
   font-size: 36rpx;
   color: #333333;
   line-height: 40rpx;
@@ -600,7 +600,7 @@ $top:166rpx;
   line-height: 40rpx;
 }
 .site-people{
-  font-weight: 500;
+  font-weight: bold;
   font-size: 28rpx;
   color: #333333;
   line-height: 33rpx;
@@ -612,7 +612,7 @@ $top:166rpx;
   line-height: 28rpx;
 }
 .logistics-title{
-  font-weight: 500;
+  font-weight: bold;
   font-size: 32rpx;
   color: #333333;
   line-height: 40rpx;
@@ -624,7 +624,7 @@ $top:166rpx;
   line-height: 40rpx;
 }
 .logistics-status{
-  font-weight: 500;
+  font-weight: bold;
   font-size: 28rpx;
   color: #FF4D00;
   line-height: 33rpx;
@@ -642,19 +642,19 @@ $top:166rpx;
   line-height: 23rpx;
 }
 .details-title{
-  font-weight: 500;
+  font-weight: bold;
   font-size: 32rpx;
   color: #333333;
   line-height: 40rpx;
 }
 .details-top-r{
-  font-weight: 500;
+  font-weight: bold;
   font-size: 24rpx;
   color: #333333;
   line-height: 28rpx;
 }
 .details-top-l{
-  font-weight: 500;
+  font-weight: bold;
   font-size: 20rpx;
   color: #333333;
   line-height: 23rpx;
@@ -666,7 +666,7 @@ $top:166rpx;
   line-height: 28rpx;
 }
 .details-price{
-  font-weight: 500;
+  font-weight: bold;
   font-size: 28rpx;
   color: #333333;
   line-height: 33rpx;
