@@ -28,8 +28,7 @@
 				</scroll-view>
 			</view>
 		</view>
-		<GoodsSkuModal v-model:show="show" :state='skuState' :safeBottom='false' v-model:sku="curSku"
-			@getData='handleSure' />
+		<GoodsSkuModal v-model:show="show" :state='skuState' :safeBottom='false' @getData='handleSure' />
 	</view>
 </template>
 
@@ -63,7 +62,6 @@ const customStyle = computed(() => {
 		paddingRight: `${rectInfo.value.rectbtnWidth + (rectInfo.value.mLSize * 2)}px`,
 	}
 })
-const curSku = ref<string>(null)
 const show = ref<boolean>(false)
 const skuState = ref<any>({})
 const handleChange = (val) => {
