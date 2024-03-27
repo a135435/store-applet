@@ -69,7 +69,7 @@ const preshow = ref(false)
 const time = ref()
 // 跳转处方详情
 const viewPres = ()=>{
-  uni.navigateTo({
+  uni.redirectTo({
     url: `/pages/User/prescription/prescrptionDetail?id=${id.value}`
   })
 }
