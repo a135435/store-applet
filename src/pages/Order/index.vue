@@ -33,7 +33,7 @@ const load = ref<boolean>(false)
 const active = ref<number>(null)
 // 订单列表
 const {order_List} = order()
-let orderList = reactive(order_List)
+const orderList = ref(order_List)
 // 订单列表参数
 const pageVO = reactive({
   // 当前页
@@ -71,7 +71,7 @@ const GetRequestNoFn = () => {
 async function onRefresh(){
   pageVO.current = 1
   pageVO.total = 0
-  orderList = []
+  orderList.value = []
   isNextPageFinishedRef.value = false
   await GetOrderList(true)
 }
@@ -92,7 +92,7 @@ onShow(()=>{
 })
 async function GetOrderList(s:boolean){
   if (s){
-    orderList = []
+    orderList.value = []
   }
   try{
     // 加载提示
@@ -109,11 +109,11 @@ async function GetOrderList(s:boolean){
         size:pageVO.size,
       }
     }).then( res => {
-      const _order_list = orderList
-      orderList = [
+      const _order_list = orderList.value
+      orderList.value = [
         ..._order_list,...res.records
       ]
-      showEmpty.value = !orderList.length
+      showEmpty.value = !orderList.value.length
       pageVO.current = Number(res.current)
       pageVO.total = Number(res.total)
       uni.hideLoading();

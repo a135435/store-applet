@@ -174,7 +174,7 @@ const desc_list=[
 // 物流弹窗
 const showModal = ref<boolean>(false)
 // 物流弹窗信息
-let step = reactive({
+const step = ref({
   list:[],
   trackingNo:'',
   shipCompanyName:''
@@ -339,9 +339,9 @@ const showModelClick = (code:string) =>{
         shipCompanyCode:res.shipCompanyCode,
       }
     }).then(s=>{
-      step.list = s
-      step.trackingNo = res.trackingNo
-      step.shipCompanyName = res.shipCompanyName
+      step.value.list = s
+      step.value.trackingNo = res.trackingNo
+      step.value.shipCompanyName = res.shipCompanyName
       showModal.value = true
     }).catch (e=>{
       uni.showToast({

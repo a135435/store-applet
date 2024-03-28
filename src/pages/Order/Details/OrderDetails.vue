@@ -222,7 +222,7 @@ const { getRectSizeInfo, rectInfo } = userRectInfo()
 const { paymentFn } = UserPayment()
 const id = ref<string>('')
 const {order_static,order_completeType,Order_Data} = order()
-let OrderData = reactive(Order_Data);
+const OrderData = ref(Order_Data);
 const list = {
   id:'',
   platform:'',
@@ -290,7 +290,7 @@ const showTip = ref<boolean>(false)
 //弹窗内容
 const desc = ref<string>('')
 //物流信息
-let step = reactive({
+const step = ref({
   list:[],
   trackingNo:'',
   shipCompanyName:''
@@ -302,20 +302,20 @@ const GetOrderParticulars = (id:string)=>{
     mask: true,
   });
   GetOrder({orderCode: id}).then(res=>{
-    OrderData= {OrderData,...res}
-    if(OrderData.status === 3){
+    OrderData.value= {OrderData,...res}
+    if(OrderData.value.status === 3){
       showLogistics.value = true
       let data = {
         orderCode:id,
-        trackingNo:OrderData.trackingNo,
-        shipCompanyCode:OrderData.shipCompanyCode,
+        trackingNo:OrderData.value.trackingNo,
+        shipCompanyCode:OrderData.value.shipCompanyCode,
       }
       GetTracesList(data)
       time.value = setInterval(async ()=>{
         GetTracesList(data)
       },3000)
     }
-    if (OrderData.presId){
+    if (OrderData.value.presId){
       getDetail()
     }
   }).catch(err=>{
@@ -332,7 +332,7 @@ const GetOrderParticulars = (id:string)=>{
   })
   async function getDetail(){
     try {
-      datailData.value = await GetPresctiptDetail(OrderData.presId)
+      datailData.value = await GetPresctiptDetail(OrderData.value.presId)
     }
     catch(e){
       await uni.showToast({
@@ -347,10 +347,10 @@ const GetTracesList = (data:any) => {
   TracesList({
     data
   }).then(res=>{
-    step.list = res
-    step.trackingNo = OrderData.trackingNo
-    step.shipCompanyName = OrderData.shipCompanyName
-    OrderData.shipTracesDTO = res[0]
+    step.value.list = res
+    step.value.trackingNo = OrderData.value.trackingNo
+    step.value.shipCompanyName = OrderData.value.shipCompanyName
+    OrderData.value.shipTracesDTO = res[0]
   }).catch(err=>{
     uni.showToast({
       title: `物流查询失败：${err}`,
@@ -383,7 +383,7 @@ const PostCancelOrder = ()=>{
     title: "正在取消订单...",
     mask: true,
   });
-  CancelOrder({data:OrderData.code},OrderData.requestNo).then(res=>{
+  CancelOrder({data:OrderData.value.code},OrderData.value.requestNo).then(res=>{
     uni.redirectTo({
       url:`../Details/OrderDetails?orderCode=${id.value}`
     })
@@ -399,7 +399,7 @@ const PostCancelOrder = ()=>{
 }
 // 支付订单
 const PostPayOrder = ()=>{
-  PayOrder({data:OrderData.code},OrderData.requestNo).then(res=>{
+  PayOrder({data:OrderData.value.code},OrderData.value.requestNo).then(res=>{
     paymentFn(res.response,res.orderCode)
   })
 }
@@ -409,7 +409,7 @@ const PostConfirmSign = ()=>{
     title: "正在确认收货...",
     mask: true,
   });
-  ConfirmSign(OrderData.code,OrderData.requestNo).then(res=>{
+  ConfirmSign(OrderData.value.code,OrderData.value.requestNo).then(res=>{
     uni.redirectTo({
       url:`../Details/OrderDetails?orderCode=${id.value}`
     })
@@ -428,7 +428,7 @@ const PostConfirmSign = ()=>{
 const showModelClick = (num:number) =>{
   if (num){
     showModal.value = true
-    if (step?.list.length<1){
+    if (step.value?.list.length<1){
       uni.showToast({
         title: `暂无物流信息`,
         mask: true,
