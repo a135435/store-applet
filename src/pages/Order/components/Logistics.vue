@@ -97,7 +97,7 @@ const text_list = (e:string) => {
 const popupHeight = () => {
   return 'height:' + (props.steps.list.length * 8) + 'vh;max-height: 70vh;min-height: 30vh;'
 }
-const copy = (e) => {
+const copy = (e:string) => {
   uni.setClipboardData({
     data: e,
     success: function(res) {
