@@ -57,7 +57,7 @@ onLoad(async () => {
   getRectSizeInfo()
 })
 type AdverProps={
-  static:Number
+  static:number
 }
 const props = withDefaults(defineProps<AdverProps>(),{
   static:1,

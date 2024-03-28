@@ -113,9 +113,9 @@ const customStyle = computed(() => {
   }
 })
 const id = ref<number>(0)
-const name = ref('')
-const platform = ref('')
-const images = ref('')
+const name = ref<string>('')
+const platform = ref<string>('')
+const images = ref<string>('')
 // 跳转处方详情
 const viewPres = ()=>{
   uni.navigateTo({
@@ -126,12 +126,12 @@ const PostPres = async() => {
   try{
     const res = await Pres(id.value);
     const orderInfo = encodeURIComponent(JSON.stringify(res));
-    uni.navigateTo({
-      url:`/pages/Order/confirmOrder/index?orderInfo=${orderInfo}`
+    await uni.navigateTo({
+      url: `/pages/Order/confirmOrder/index?orderInfo=${orderInfo}`
     })
   }
   catch (e) {
-    uni.showToast({
+    await uni.showToast({
       title: `处方单确认失败：${e}`,
       icon: "error",
       mask: true
