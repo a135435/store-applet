@@ -34,7 +34,7 @@
             <text class="requiredIcon">*</text> 身份证号码
           </view>
         </van-field>
-        <van-field  :border="false"
+        <van-field  :border="false" :value="form.mobile"
                     :error-message="(form_static && !form.mobile) || (errors.mobile && form.mobile)?'':'请输入正确的手机号码'"
                     placeholder="输入手机号码">
           <view slot="label" class="label">
@@ -315,10 +315,19 @@ const OptionClick = (card_index,index) =>{
 // 提交信息并开方
 async function Add(){
   // 校验基本信息
+  console.log(1)
   if (!form.value.name || !form.value.idNo || !form.value.mobile) {
     form_static.value = false
     uni.showToast({
       title: `请完善基本信息`,
+      mask: true,
+      icon: "none",
+    });
+    return
+  }
+  if (!errors.idNo || !errors.mobile || !errors.name) {
+    uni.showToast({
+      title: `请输入正确的基本信息`,
       mask: true,
       icon: "none",
     });
