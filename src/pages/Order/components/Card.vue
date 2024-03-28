@@ -126,13 +126,13 @@ const props = withDefaults(defineProps<AdverProps>(),{
   GetRequestNoFn:function () {}
 })
 //提示弹窗
-const showTip = ref(false)
+const showTip = ref<boolean>(false)
 //记录操作的code以传入弹窗事件
-const OrderCode = ref('')
+const OrderCode = ref<string>('')
 //弹窗内容
-const desc = ref('')
+const desc = ref<string>('')
 //记录当前订单的状态
-const card_static = ref(0)
+const card_static = ref<number>(0)
 //根据订单状态显示不同的按钮
 const card_static_list=[
   {},
@@ -168,17 +168,17 @@ const desc_list=[
     '请确认是否取消该交易'
 ]
 // 物流弹窗
-const showModal = ref(false)
+const showModal = ref<boolean>(false)
 // 物流弹窗信息
-const step = ref({})
+const step = ref<object>({})
 // 前往订单详情
-const jumpToDetails = (item) => {
+const jumpToDetails = (item:string) => {
   uni.navigateTo({
     url:`../Order/Details/OrderDetails?orderCode=${item}`
   })
 }
 // 复制订单号
-const copy = (e) => {
+const copy = (e:string) => {
   uni.setClipboardData({
     data: e,
     success: function(res) {
@@ -191,13 +191,13 @@ const copy = (e) => {
   });
 }
 //提示弹窗
-const showDialog = (code,str) => {
+const showDialog = (code:string,num:number) => {
   showTip.value = true
-  desc.value = desc_list[str]
+  desc.value = desc_list[num]
   OrderCode.value = code
 }
 //按钮组点击事件
-const buttonClick = (btn,s,code) => {
+const buttonClick = (btn:boolean,s:number,code:string) => {
   // btn 按钮状态 付款收货true 取消删除false
   card_static.value = s
   if (btn){
@@ -225,7 +225,7 @@ const buttonClick = (btn,s,code) => {
     }
   }
 }
-const OkClick = (e) => {
+const OkClick = (e:number) => {
   console.log(e)
   switch (e) {
     case 1:
@@ -240,7 +240,7 @@ const OkClick = (e) => {
   }
 }
 // 删除订单
-const Del = (code)=>{
+const Del = (code:string)=>{
   uni.showLoading({
     title: "删除订单中...",
     mask: true,
@@ -260,7 +260,7 @@ const Del = (code)=>{
   })
 }
 // 确认收货订单
-const PostConfirmSign = (code)=>{
+const PostConfirmSign = (code:string)=>{
   uni.showLoading({
     title: "确认收货中...",
     mask: true,
@@ -280,7 +280,7 @@ const PostConfirmSign = (code)=>{
   })
 }
 // 取消交易
-const PostCancelOrder = (code)=>{
+const PostCancelOrder = (code:string)=>{
   uni.showLoading({
     title: "交易取消中...",
     mask: true,
@@ -300,8 +300,8 @@ const PostCancelOrder = (code)=>{
   })
 }
 // 更新列表
-const changeList = (key,code) => {
-  let index = props.card_list.findIndex(e=>e.code == code)
+const changeList = (key:boolean,code:string) => {
+  let index = props.card_list.findIndex((e: { code: string; })=>e.code == code)
   if (props.active || key){
     props.card_list.splice(index, 1)
   }else {
@@ -309,7 +309,7 @@ const changeList = (key,code) => {
   }
 }
 // 付款
-const PostPayOrder = (code)=>{
+const PostPayOrder = (code:string)=>{
   uni.showLoading({
     title: "交易进行中...",
     mask: true,
@@ -322,7 +322,7 @@ const PostPayOrder = (code)=>{
     uni.hideLoading();
   })
 }
-const showModelClick = (code) =>{
+const showModelClick = (code:string) =>{
   GetOrder({orderCode: code}).then(res=>{
     TracesList({
       data:{

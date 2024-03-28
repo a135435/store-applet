@@ -220,9 +220,9 @@ import TipModal from "@/pages/Order/components/Tip.vue";
 import { userRectInfo } from "../../User/hooks/index"
 const { getRectSizeInfo, rectInfo } = userRectInfo()
 const { paymentFn } = UserPayment()
-const id = ref('')
+const id = ref<string>('')
 const {order_static,order_completeType} = order()
-const OrderData = ref({})
+const OrderData = ref<object>({})
 const list = {
   id:'',
   platform:'',
@@ -258,8 +258,8 @@ const list = {
 }
 const datailData = ref<GetDetailSumResponse>({...list})
 const showModal = ref<boolean>(false)
-const PresShow = ref(false)
-const showLogistics = ref(false)
+const PresShow = ref<boolean>(false)
+const showLogistics = ref<boolean>(false)
 const step_status = [
   '暂无轨迹信息',
   '已揽收',
@@ -284,15 +284,15 @@ const btnStyle = computed(() => {
   }
 })
 // 定时器
-const time = ref()
+const time = ref<any>()
 //提示弹窗
-const showTip = ref(false)
+const showTip = ref<boolean>(false)
 //弹窗内容
-const desc = ref('')
+const desc = ref<string>('')
 //物流信息
-const step = ref({})
+const step = ref<object>({})
 // 获取订单详情
-const GetOrderParticulars = (id)=>{
+const GetOrderParticulars = (id:string)=>{
   uni.showLoading({
     title: "加载中...",
     mask: true,
@@ -339,7 +339,7 @@ const GetOrderParticulars = (id)=>{
     }
   }
 }
-const GetTracesList = (data) => {
+const GetTracesList = (data:any) => {
   TracesList({
     data
   }).then(res=>{
@@ -357,12 +357,12 @@ const GetTracesList = (data) => {
   })
 }
 // 按钮组事件
-const buttonClick = (s) => {
+const buttonClick = (s:string) => {
   desc.value = s
   showTip.value = true
 }
 // 弹窗点击事件
-const OkClick = (e) => {
+const OkClick = (e:number) => {
   console.log(e)
   switch (e) {
     case 1:
@@ -421,7 +421,7 @@ const PostConfirmSign = ()=>{
 }
 
 // 物流详情弹窗
-const showModelClick = (num) =>{
+const showModelClick = (num:number) =>{
   if (num){
     showModal.value = true
     if (step.value?.list.length<1){
@@ -436,7 +436,7 @@ const showModelClick = (num) =>{
   }
 }
 // 收货地址拼接
-const siteStr = (e) =>{
+const siteStr = (e:object) =>{
   return e.province + ' ' + e.cityName + ' ' + e.area + ' ' + e.town + ' ' + e.address
 }
 // 返回订单列表

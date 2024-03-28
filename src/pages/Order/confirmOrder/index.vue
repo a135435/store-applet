@@ -116,14 +116,14 @@ const defaultAddress = reactive({
     "id": ""
 })
 // 商品数据
-const isShowrecipeInfo = ref(true)
-const goodsData = ref([])		// 商品数据
-const money = ref(0)		// 总金额
-const requestNo = ref('')		// 请求单号
-const isDefaultAddress = ref(false)
-const presId = ref('')		// 处方id
-const reuseNum = ref(0) 	// 重复请求次数
-const datailData = ref({})
+const isShowrecipeInfo = ref<boolean>(true)
+const goodsData = ref<any>([])		// 商品数据
+const money = ref<number>(0)		// 总金额
+const requestNo = ref<string>('')		// 请求单号
+const isDefaultAddress = ref<boolean>(false)
+const presId = ref<string>('')		// 处方id
+const reuseNum = ref<number>(0) 	// 重复请求次数
+const datailData = ref<any>({})
 // 获取处方单详情
 const  GetPresctiptDetailFn = ()=>{
 	if (!presId.value) return

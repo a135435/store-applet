@@ -25,14 +25,13 @@ import Card from "@/pages/Order/components/Card.vue";
 import {reactive, ref} from "vue";
 import {GetRequestNo, OrderList} from '@/services/api/Order';
 import {onLoad, onReachBottom, onPullDownRefresh, onShow} from "@dcloudio/uni-app";
-const isNextPageFinishedRef = ref(false)
-const showModal = ref(false)
-const showEmpty = ref(false)
-const load = ref(false)
+const isNextPageFinishedRef = ref<boolean>(false)
+const showEmpty = ref<boolean>(false)
+const load = ref<boolean>(false)
 // 订单分页
-const active = ref(null)
+const active = ref<number>(null)
 // 订单列表
-const order_list = ref([])
+const order_list = ref<any>([])
 // 订单列表参数
 const pageVO = reactive({
   // 当前页
@@ -41,10 +40,9 @@ const pageVO = reactive({
   total:0
 })
 // 请求单号
-const requestNo = ref('')
+const requestNo = ref<string>('')
 // 切换tab页
-function onChange(e){
-  console.log(2333)
+function onChange(e:any){
   active.value = e.detail.index?e.detail.index:null
   onRefresh()
 }
@@ -92,7 +90,7 @@ onShow(()=>{
   }
   load.value = true
 })
-async function GetOrderList(s){
+async function GetOrderList(s:boolean){
   if (s){
     order_list.value = []
   }

@@ -223,7 +223,7 @@ export default function () {
     ]
     const setRelation = computed(() => {
         let relation = ''
-        return(val)=>{
+        return(val:number)=>{
             if(val == 1){
                 relation = '本人'
             }else if(val == 2){
@@ -241,37 +241,37 @@ export default function () {
     })
 //病史
     const setMedicalHi = computed(() => {
-        return(val)=>{
+        return(val:number)=>{
             return val == 0 ?'':'有过往病史';
         }
 
     })
 //是否过敏史
     const setAllergyHi = computed(() => {
-        return(val)=>{
+        return(val:number)=>{
             return val == 0 ?'':'有过敏史';
         }
     })
     const setHomeMedicalHi = computed(() => {
-        return(val)=>{
+        return(val:number)=>{
             return val == 0 ?'':',有家族病史';
         }
     })
 //肝功能
     const setIsLiver = computed(() => {
-        return(val)=>{
+        return(val:number)=>{
             return val == 0 ?'':',肝功能';
         }
     })
 //肾功能
     const setIsKidney = computed(() => {
-        return(val)=>{
+        return(val:number)=>{
             return val == 0 ?'':',肾功能';
         }
     })
     const splitFun = computed(() => {
-        return(val)=>{
-            return val.replace(/^[,]+/, '');
+        return(val:string)=>{
+            return val.replace(/^,+/, '');
         }
 
     })
