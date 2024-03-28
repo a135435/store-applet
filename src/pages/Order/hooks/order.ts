@@ -1,172 +1,14 @@
 import {computed, ref} from 'vue'
 
 export default function () {
-    //订单列表 待付款0;待发货1;已发货2;交易成功3;交易取消4
-    const order_List = ref([
-        {
-            id:"C20220526459759",
-            static:"1",
-            data:[
-                {
-                    images:"../../../static/images/success.png",
-                    name:"商品名称",
-                    unit:50,
-                    quantity:2,
-                    desc:"两盒一疗程"
-                },
-                {
-                    images:"../../../static/images/success.png",
-                    name:"商品名称",
-                    unit:50,
-                    quantity:2,
-                    desc:"两盒一疗程"
-                },
-                {
-                    images:"../../../static/images/success.png",
-                    name:"商品名称",
-                    unit:50,
-                    quantity:2,
-                    desc:"两盒一疗程"
-                }
-            ],
-            total_prices:300
-        },
-        {
-            id:"C20220526459760",
-            static:"2",
-            data:[
-                {
-                    images:"../../../static/images/success.png",
-                    name:"商品名称",
-                    unit:50,
-                    quantity:4,
-                    desc:"两盒一疗程"
-                },
-                {
-                    images:"../../../static/images/success.png",
-                    name:"商品名称",
-                    unit:50,
-                    quantity:4,
-                    desc:"两盒一疗程"
-                },
-                {
-                    images:"../../../static/images/success.png",
-                    name:"商品名称",
-                    unit:50,
-                    quantity:4,
-                    desc:"两盒一疗程"
-                },
-                {
-                    images:"../../../static/images/success.png",
-                    name:"商品名称",
-                    unit:50,
-                    quantity:4,
-                    desc:"两盒一疗程"
-                },
-                {
-                    images:"../../../static/images/success.png",
-                    name:"商品名称",
-                    unit:50,
-                    quantity:4,
-                    desc:"两盒一疗程"
-                }
-            ],
-            total_prices:1000
-        },{
-            id:"C20220526459761",
-            static:"0",
-            data:[
-                {
-                    images:"../../../static/images/success.png",
-                    name:"商品名称",
-                    unit:50,
-                    quantity:6,
-                    desc:"两盒一疗程"
-                }
-            ],
-            total_prices:300
-        },{
-            id:"C20220526459762",
-            static:"2",
-            data:[
-                {
-                    images:"../../../static/images/success.png",
-                    name:"商品名称",
-                    unit:50,
-                    quantity:8,
-                    desc:"两盒一疗程"
-                }
-            ],
-            total_prices:400
-        },{
-            id:"C20220526459763",
-            static:"1",
-            data:[
-                {
-                    images:"../../../static/images/success.png",
-                    name:"商品名称",
-                    unit:50,
-                    quantity:10,
-                    desc:"两盒一疗程"
-                }
-            ],
-            total_prices:500
-        }
-    ])
-    //订单商品列表
-    const details = ref([
-        {
-
-        }
-    ])
-    // 订单详情
-    const order_particulars= ref(
-        {
-            // 订单状态
-            static:'4',
-            site:'地址信息',
-            id:'C20220526459795',
-            // 商品信息
-            data:[
-                {
-                    images:"../../../static/images/success.png",
-                    name:"商品名称",
-                    unit:50,
-                    quantity:2,
-                    desc:"两盒一疗程"
-                },
-                {
-                    images:"../../../static/images/success.png",
-                    name:"商品名称",
-                    unit:50,
-                    quantity:2,
-                    desc:"两盒一疗程"
-                },
-                {
-                    images:"../../../static/images/success.png",
-                    name:"商品名称",
-                    unit:50,
-                    quantity:2,
-                    desc:"两盒一疗程"
-                }
-            ],
-            // 手机号
-            phone_number:'123****4123',
-            // 收货信息
-            goods_receiving_information:'',
-            // 创建时间
-            creation_time:'',
-            // 下单时间
-            order_time:'',
-            // 发货时间
-            delivery_time:'',
-            // 签收时间
-            Signing_time:'',
-        }
-    )
     // 订单状态数据列表
     const order_static = [
-        {},
+        {
+            name:"",
+            desc:"",
+            background_image: '',
+            images:""
+        },
         {
             name:"待付款",
             desc:"你的订单未付款，请及时付款",
@@ -198,10 +40,201 @@ export default function () {
             images:"../../../static/images/交易取消.png"
         }
     ]
+    // 订单物流轨迹
+    const Order_Data_shipTracesDTO = {
+        // 轨迹描述
+        acceptStation : '',
+        // 轨迹发生时间
+        acceptTime : '',
+        // 创建时间
+        createTime : '',
+        // 派件快递员
+        deliveryMan : '',
+        // 派件快递员手机号
+        deliveryManTel : '',
+        // 主键
+        id : 0,
+        // 轨迹节点所在城市
+        location : '',
+        // 订单编号
+        orderCode : '',
+        // 快递公司编码
+        shipCompanyCode : '',
+        // 轨迹状态。0=暂无轨迹信息；1=已揽收；2=在途中；3=签收；4=问题件；5=转寄；6=清关
+        state : '',
+        // 派件网点的名称
+        station : '',
+        // 派件网点的地址
+        stationAdd : '',
+        // 派件网点的电话
+        stationTel : '',
+        // 快递单号
+        trackingNo : '',
+        // 修改时间
+        updateTime : '',
+    }
+    // 客户下单地址
+    const Order_Data_customerAddressDTO = {
+        //详细地址
+        address:  '',
+        //区县名
+        area:  '',
+        //区县 ID
+        areaId:  0,
+        //城市 ID
+        cityId:  0,
+        //城市名
+        cityName:  '',
+        //国家名
+        company:  '',
+        //国家 ID
+        companyId:  0,
+        //创建者
+        createBy:  0,
+        //创建时间
+        createTime:  '',
+        //客户 ID
+        customerId:  0,
+        //主键
+        id:  0,
+        //是否默认地址
+        isDefault:  0,
+        //是否快照
+        isSnapshot:  0,
+        //联系电话
+        mobile:  '',
+        //收件人姓名
+        name:  '',
+        //省份名
+        province:  '',
+        //省份 ID
+        provinceId:  0,
+        //镇街道名
+        town:  '',
+        //镇街道ID
+        townId:  0,
+        //更新人
+        updateBy:  0,
+        //更新时间
+        updateTime:  '',
+    }
+    // 订单项
+    const Order_Data_orderItemDTOList = [{
+        // 数量
+        count: 0,
+         // 创建时间
+        createTime: '',
+        // 主键
+        id:  0,
+        // 是否处方药
+        isPres: 0,
+        // 订单 ID
+        orderId: 0,
+        //单价。单位分
+        price: 0,
+        // 商品 ID
+        productId: 0,
+         // 图片路径
+        productImgPath: '',
+        // 商品名称
+        productName: '',
+        // 规格 ID
+        specId: 0,
+        // 规格名称
+        specName: '',
+        // 修改时间
+        updateTime: '',
+        // 每次购买数量上限
+        upper: 0,
+    }]
+    //订单列表
+    const order_List = [{
+        code: "", // 订单编号
+        id: 0, // 订单ID
+        money: 0, // 总价格单位(分)
+        orderItemDTOList: Order_Data_orderItemDTOList, // 订单项集合
+        presId: 0, // 处方ID，如果该值存在并不为空，则说明是处方药
+        status: 0, // 订单状态，订单状态。1=待支付；2=待发货；3=待收货；4=已完成；5=已取消
+    }]
+    // 订单详情
+    const Order_Data = {
+        //收货地址 ID
+        addrId: 0,
+        //取消时间
+        cancelTime:  '',
+        //订单编号
+        code:  '',
+        //签收时间
+        completeTime:  '',
+        //签收类型。0=未签收；1=已签收；2=拒收；3=丢失；4=退回
+        completeType: 0,
+        //创建时间
+        createTime:  '',
+        //客户下单地址
+        customerAddressDTO: Order_Data_customerAddressDTO,
+        //下单客户 ID
+        customerId: 0,
+        //客户姓名
+        customerName:  '',
+        //来源。1=群管分享；2=自然流量
+        fromType: 0,
+        //主键
+        id: 0,
+        //订单总金额，单位分
+        money: 0,
+        //订单项
+        orderItemDTOList: Order_Data_orderItemDTOList,
+        //已支付金额，单位分
+        payedMoney: 0,
+        //支付记录 ID
+        payRecordId: 0,
+        //支付状态。0=未支付；1=支付订金；2=支付全款
+        payStatus: 0,
+        //支付时间（即页面上的下单时间）
+        payTime: '',
+        //支付方式。1=全款；2=支付订金
+        payType: 0,
+        //处方 ID
+        presId: 0,
+        //幂等性 ID
+        requestNo:  '',
+        //快递公司编码
+        shipCompanyCode:  '',
+        //快递公司名称
+        shipCompanyName:  '',
+        //发货时间
+        shipTime:  '',
+        //订单物流轨迹
+        shipTracesDTO: Order_Data_shipTracesDTO,
+        //订单状态。1=待支付；2=待发货；3=待收货；4=已完成；5=订单取消
+        status: 0,
+        //社群课程 ID
+        thirdCourseId: 0,
+        //社群课程名称
+        thirdCourseName:  '',
+        //社群群管 ID
+        thirdGroupMgrId: 0,
+        //社群群管姓名
+        thirdGroupMgrName:  '',
+        //快递单号
+        trackingNo:  '',
+        //修改时间
+        updateTime:  '',
+    }
     // 物流状态数据列表
     const order_completeType = [
-        {},
-        {},
+        {
+            name:"",
+            desc:"",
+            background_image: "",
+            images:""
+        },
+        {
+            name:"",
+            desc:"",
+            background_image: "",
+            images:""
+        },
         {
             name:"交易失败",
             desc:"您的商品已拒收",
@@ -295,10 +328,8 @@ export default function () {
     })
     return {
         order_List,
-        details,
         order_static,
         order_completeType,
-        order_particulars,
         setMedicalHi,
         setAllergyHi,
         setHomeMedicalHi,
@@ -306,6 +337,8 @@ export default function () {
         setIsKidney,
         splitFun,
         setCurrent,
-        setRelation
+        setRelation,
+        Order_Data,
+        Order_Data_orderItemDTOList
     }
 }

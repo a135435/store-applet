@@ -135,7 +135,11 @@ const desc = ref<string>('')
 const card_static = ref<number>(0)
 //根据订单状态显示不同的按钮
 const card_static_list=[
-  {},
+  {
+    value: "",
+    operation_left: "",
+    operation_right: "",
+  },
   {
     value: "待付款",
     operation_left: "取消交易",
@@ -170,7 +174,11 @@ const desc_list=[
 // 物流弹窗
 const showModal = ref<boolean>(false)
 // 物流弹窗信息
-const step = ref<object>({})
+let step = reactive({
+  list:[],
+  trackingNo:'',
+  shipCompanyName:''
+})
 // 前往订单详情
 const jumpToDetails = (item:string) => {
   uni.navigateTo({
@@ -331,9 +339,9 @@ const showModelClick = (code:string) =>{
         shipCompanyCode:res.shipCompanyCode,
       }
     }).then(s=>{
-      step.value.list = s
-      step.value.trackingNo = res.trackingNo
-      step.value.shipCompanyName = res.shipCompanyName
+      step.list = s
+      step.trackingNo = res.trackingNo
+      step.shipCompanyName = res.shipCompanyName
       showModal.value = true
     }).catch (e=>{
       uni.showToast({
