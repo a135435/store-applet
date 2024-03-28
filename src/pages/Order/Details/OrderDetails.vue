@@ -427,13 +427,14 @@ const PostConfirmSign = ()=>{
 // 物流详情弹窗
 const showModelClick = (num:number) =>{
   if (num){
-    showModal.value = true
     if (step.value?.list.length<1){
       uni.showToast({
         title: `暂无物流信息`,
         mask: true,
         icon: "none",
       });
+    }else {
+      showModal.value = true
     }
   }else {
     PresShow.value = true
