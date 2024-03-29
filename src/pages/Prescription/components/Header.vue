@@ -8,7 +8,7 @@
 <!--    height:108rpx;-->
 <!--    top: 0rpx;"-->
     <view slot="title">
-      <text style="font-size:32rpx;font-weight: 600">{{ title }}</text>
+      <text style="font-size:32rpx;font-weight: 400">{{ title }}</text>
     </view>
     <view slot="left" @click="jumpBack">
       <van-icon name="arrow-left" style="font-size:32rpx;color: #14232B"/>
@@ -26,8 +26,8 @@ import {onLoad} from "@dcloudio/uni-app";
 import {computed} from "vue";
 const { getRectSizeInfo, rectInfo } = userRectInfo()
 type AdverProps={
-  title:String
-  src:String
+  title:string
+  src:string
 }
 const customStyle = computed(() => {
   return {

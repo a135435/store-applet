@@ -1,6 +1,6 @@
 <template>
   <view class="placeOrder-box">
-    <Header title="补充开发信息"></Header>
+    <Header title="开方结果"></Header>
     <Step static=3></Step>
     <view class="placeOrder-subject" :style="customStyle">
       <view class="char-box">
@@ -113,9 +113,9 @@ const customStyle = computed(() => {
   }
 })
 const id = ref<number>(0)
-const name = ref('')
-const platform = ref('')
-const images = ref('')
+const name = ref<string>('')
+const platform = ref<string>('')
+const images = ref<string>('')
 // 跳转处方详情
 const viewPres = ()=>{
   uni.navigateTo({
@@ -126,12 +126,12 @@ const PostPres = async() => {
   try{
     const res = await Pres(id.value);
     const orderInfo = encodeURIComponent(JSON.stringify(res));
-    uni.navigateTo({
-      url:`/pages/Order/confirmOrder/index?orderInfo=${orderInfo}`
+    await uni.navigateTo({
+      url: `/pages/Order/confirmOrder/index?orderInfo=${orderInfo}`
     })
   }
   catch (e) {
-    uni.showToast({
+    await uni.showToast({
       title: `处方单确认失败：${e}`,
       icon: "error",
       mask: true
@@ -218,7 +218,7 @@ onLoad(async (e) => {
           border-radius: 8rpx 8rpx 8rpx 8rpx;
           .text{
             padding: 24rpx;
-            font-weight: 500;
+            font-weight: bold;
             font-size: 28rpx;
             color: #FF4D00;
             line-height: 40rpx;
@@ -260,7 +260,7 @@ onLoad(async (e) => {
       //justify-content: space-between;
       padding: 24rpx;
       line-height: 33rpx;
-      font-weight: 500;
+      font-weight: bold;
       background: #FFFFFF;
     }
     .right{

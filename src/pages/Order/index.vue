@@ -2,19 +2,19 @@
   <view class="box">
     <van-tabs swipeable sticky :active="active" title-active-color="#FF4D00" title-inactive-color="#666666" line-height="4rpx" @change="onChange">
       <van-tab title="全部" name="0">
-        <Card v-if="order_list.length" :GetRequestNoFn="GetRequestNoFn" :active="active" :card_list="order_list" :requestNo="requestNo"></Card>
+        <Card v-if="orderList.length" :GetRequestNoFn="GetRequestNoFn" :active="active" :card_list="orderList" :requestNo="requestNo"></Card>
         <van-empty v-show="showEmpty" image="../../../static/images/order/order_null.png" description="空空如也，偷闲下一单吧"/>
       </van-tab>
       <van-tab title="待付款">
-        <Card v-if="order_list.length" :GetRequestNoFn="GetRequestNoFn" :active="active" :card_list="order_list" :requestNo="requestNo"></Card>
+        <Card v-if="orderList.length" :GetRequestNoFn="GetRequestNoFn" :active="active" :card_list="orderList" :requestNo="requestNo"></Card>
         <van-empty v-show="showEmpty" image="../../../static/images/order/order_null.png" description="空空如也，偷闲下一单吧"/>
       </van-tab>
       <van-tab title="待发货">
-        <Card v-if="order_list.length" :GetRequestNoFn="GetRequestNoFn" :card_list="order_list" :requestNo="requestNo"></Card>
+        <Card v-if="orderList.length" :GetRequestNoFn="GetRequestNoFn" :card_list="orderList" :requestNo="requestNo"></Card>
         <van-empty v-show="showEmpty" image="../../../static/images/order/order_null.png" description="空空如也，偷闲下一单吧"/>
       </van-tab>
       <van-tab title="待收货">
-        <Card v-if="order_list.length" :GetRequestNoFn="GetRequestNoFn" :card_list="order_list" :requestNo="requestNo"></Card>
+        <Card v-if="orderList.length" :GetRequestNoFn="GetRequestNoFn" :card_list="orderList" :requestNo="requestNo"></Card>
         <van-empty v-show="showEmpty" image="../../../static/images/order/order_null.png" description="空空如也，偷闲下一单吧"/>
       </van-tab>
     </van-tabs>
@@ -24,15 +24,16 @@
 import Card from "@/pages/Order/components/Card.vue";
 import {reactive, ref} from "vue";
 import {GetRequestNo, OrderList} from '@/services/api/Order';
+import {order} from './hooks'
 import {onLoad, onReachBottom, onPullDownRefresh, onShow} from "@dcloudio/uni-app";
-const isNextPageFinishedRef = ref(false)
-const showModal = ref(false)
-const showEmpty = ref(false)
-const load = ref(false)
+const isNextPageFinishedRef = ref<boolean>(false)
+const showEmpty = ref<boolean>(false)
+const load = ref<boolean>(false)
 // 订单分页
-const active = ref(null)
+const active = ref<number>(null)
 // 订单列表
-const order_list = ref([])
+const {order_List} = order()
+const orderList = ref(order_List)
 // 订单列表参数
 const pageVO = reactive({
   // 当前页
@@ -41,10 +42,9 @@ const pageVO = reactive({
   total:0
 })
 // 请求单号
-const requestNo = ref('')
+const requestNo = ref<string>('')
 // 切换tab页
-function onChange(e){
-  console.log(2333)
+function onChange(e:any){
   active.value = e.detail.index?e.detail.index:null
   onRefresh()
 }
@@ -54,24 +54,24 @@ onLoad((e) => {
 })
 //触底查询下一页
 onReachBottom(() => {
-  console.log('触碰底部')
   handleLoad()
 })
 
 //下拉刷新
 onPullDownRefresh(async () => {
-  await GetOrderList()
+  await GetOrderList(false)
 })
 // 重新获取请求单号
 const GetRequestNoFn = () => {
   GetRequestNo().then((res) => {
+    console.log(res)
     requestNo.value = res
   })
 }
 async function onRefresh(){
   pageVO.current = 1
   pageVO.total = 0
-  order_list.value = []
+  orderList.value = []
   isNextPageFinishedRef.value = false
   await GetOrderList(true)
 }
@@ -83,18 +83,16 @@ onShow(()=>{
     wx.hideLoading()
   }, 2000)
   if (!active.value){
-    console.log(111)
     onRefresh()
   }
   else if (load.value){
-    console.log(222)
     onRefresh()
   }
   load.value = true
 })
-async function GetOrderList(s){
+async function GetOrderList(s:boolean){
   if (s){
-    order_list.value = []
+    orderList.value = []
   }
   try{
     // 加载提示
@@ -111,11 +109,11 @@ async function GetOrderList(s){
         size:pageVO.size,
       }
     }).then( res => {
-      const _order_list = order_list.value
-      order_list.value = [
+      const _order_list = orderList.value
+      orderList.value = [
         ..._order_list,...res.records
       ]
-      showEmpty.value = !order_list.value.length
+      showEmpty.value = !orderList.value.length
       pageVO.current = Number(res.current)
       pageVO.total = Number(res.total)
       uni.hideLoading();
@@ -130,7 +128,7 @@ function handleLoad(){
   let shouldIncrement = currentSize < pageVO.total;
   if(shouldIncrement){
     pageVO.current++
-    GetOrderList()
+    GetOrderList(false)
   }else {
     uni.showToast({
       title: '没有更多了',

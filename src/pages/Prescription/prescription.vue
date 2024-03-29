@@ -1,6 +1,6 @@
 <template>
   <view class="prescription-box">
-    <Header title="补充开发信息"></Header>
+    <Header title="医生开方"></Header>
     <Step static=2></Step>
     <view class="prescription-subject" :style="customStyle">
       <view class="chat-box left">
@@ -64,16 +64,16 @@ const customStyle = computed(() => {
     top: `${rectInfo.value.mTSize + 248 + rectInfo.value.mBSize}rpx`,
   }
 })
-const id = ref('')
-const preshow = ref(false)
-const time = ref()
+const id = ref<string>('')
+const preshow = ref<boolean>(false)
+const time = ref<any>(null)
 // 跳转处方详情
 const viewPres = ()=>{
-  uni.navigateTo({
+  uni.redirectTo({
     url: `/pages/User/prescription/prescrptionDetail?id=${id.value}`
   })
 }
-const GetPrescriptionGetRecord = (e) => {
+const GetPrescriptionGetRecord = (e:number) => {
   PrescriptionGetRecord(e).then(res=>{
     if (res.status == 1){
       clearInterval(time.value)

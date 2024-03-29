@@ -120,7 +120,7 @@ type AdverProps={
 const props = withDefaults(defineProps<AdverProps>(),{
   datailData:{}
 })
-const showImage =(img) =>{
+const showImage =(img:string) =>{
   uni.previewImage({
     urls: [img],
     current: 0
@@ -149,8 +149,10 @@ const showImage =(img) =>{
     font-size: 28rpx !important;
   }
   .info-title{
-    font-size: 36rpx;
-    font-weight: 600;
+    font-weight: bold;
+    font-size: 32rpx;
+    color: #333333;
+    line-height: 40rpx;
   }
   .cancelled{
     background-color: #FFEDEC;

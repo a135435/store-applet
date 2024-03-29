@@ -79,9 +79,16 @@ const userStore = useUserInfoStoreWithoutSetup();
 			userStore.setUserInfo(userInfo)
 			if(token){
 				userStore.setToken(token)
-				uni.switchTab({
-					url:`/pages/Category/index`
-				})
+				const index = getCurrentPages().length
+				if(index != 1){
+					uni.navigateBack()
+				}
+				else{
+					uni.switchTab({
+						url:`/pages/Category/index`
+					})
+				}
+				
 			}
 		}
 		catch(e){

@@ -1,9 +1,9 @@
 <template>
   <view class="prescription-box">
-    <Header title="补充开发信息"></Header>
+    <Header title="开方信息"></Header>
     <Step static=1></Step>
     <view class="prescription-subject" :style="customStyle">
-      <view class="title" style="font-size: 32rpx;color: #333333;line-height: 40rpx;font-weight: 500;padding: 0 24rpx">
+      <view class="title" style="font-size: 32rpx;color: #333333;line-height: 40rpx;font-weight: bold;padding: 0 24rpx">
         <text>
           用药人信息
         </text>
@@ -34,7 +34,7 @@
             <text class="requiredIcon">*</text> 身份证号码
           </view>
         </van-field>
-        <van-field  :border="false"
+        <van-field  :border="false" :value="form.mobile"
                     :error-message="(form_static && !form.mobile) || (errors.mobile && form.mobile)?'':'请输入正确的手机号码'"
                     placeholder="输入手机号码">
           <view slot="label" class="label">
@@ -89,7 +89,7 @@
             :key="card_index">
         <view class="card-top">
           <view class="card-left">
-            <van-image width="120rpx" fit="contain" height="120rpx" :src="card.images" />
+            <van-image width="120rpx" fit="contain" height="120rpx" :src="card.path" />
           </view>
           <view class="card-right">
             <view class="card-text">
@@ -174,7 +174,7 @@
   </view>
 </template>
 <script setup lang="ts">
-import {computed, reactive, ref} from "vue"
+import {computed, reactive, ref,toRefs} from "vue"
 import {userRectInfo} from '../User/hooks/index'
 import Header from "@/pages/Prescription/components/Header.vue";
 import Step from "@/pages/Prescription/components/Step.vue";
@@ -206,11 +206,38 @@ const form = ref({
   MedicalHi:'过往病史:无、过敏史:无、家族病史:无、肝功能:无、肾功能:无、',
   active:1,
 })
-const cartList = ref([])
-// 病症描述集合
-const Option =  ref([])
+const cartList = ref([
+  {
+    "id": 0,
+    "createTime": "",
+    "updateTime": "",
+    "customerId": 0,
+    "productId": 0,
+    "specId": 0,
+    "isPres": 0,
+    "count": 0,
+    "presId": 0,
+    "productName": "",
+    "path": "",
+    "specName": "",
+    "price": 0,
+    "upper": 0,
+    "isPublish": 0,
+    "specNumber": 0,
+    "productPresOptionList": [
+      {
+        "id": 0,
+        "createTime": "",
+        "updateTime": "",
+        "productId": 0,
+        "option": "",
+        "check":false
+      }
+    ]
+  }
+])
 // 当前阶段按钮
-const button_list= ref([
+const button_list= ref<any>([
   {
     name:'无特殊情况',
     isActive:true,
@@ -233,7 +260,7 @@ const button_list= ref([
   }
 ])
 // 关系
-const columns = ref([
+const columns = ref<any>([
     '本人',
     '子女',
     '父母',
@@ -241,18 +268,14 @@ const columns = ref([
     '其他'
 ])
 
-const show1 = ref(false)
-const show2 = ref(false)
+const show1 = ref<boolean>(false)
+const show2 = ref<boolean>(false)
 // 错误信息
 const errors = {
   name:true,
   idNo:true,
   mobile:true,
 }
-// const jumpBack = () => {
-//   console.log('订单详情')
-//   uni.navigateBack()
-// }
 const onClickshow1 = () => {
   show1.value = true
 }
@@ -305,10 +328,10 @@ const currentPeriodClick = (num) => {
     button_list.value[num-1].isActive = true
 }
 // 病症选择
-const OptionClick = (card_index,index) =>{
+const OptionClick = (card_index:any,index:any) =>{
   cartList.value[card_index].productPresOptionList[index]['check'] = !cartList.value[card_index].productPresOptionList[index]['check']
   // 至少选择一项
-  if (cartList.value[card_index].productPresOptionList.filter(e=> e.check).length<1){
+  if (cartList.value[card_index].productPresOptionList.filter((e)=> e.check).length<1){
     cartList.value[card_index].productPresOptionList[index]['check'] = true
   }
 }
@@ -317,8 +340,16 @@ async function Add(){
   // 校验基本信息
   if (!form.value.name || !form.value.idNo || !form.value.mobile) {
     form_static.value = false
-    uni.showToast({
+    await uni.showToast({
       title: `请完善基本信息`,
+      mask: true,
+      icon: "none",
+    });
+    return
+  }
+  if (!errors.idNo || !errors.mobile || !errors.name) {
+    await uni.showToast({
+      title: `请输入正确的基本信息`,
       mask: true,
       icon: "none",
     });
@@ -330,12 +361,12 @@ async function Add(){
       productId:item.productId,
       specId:item.specId,
       count:item.count,
-      options: item.productPresOptionList.filter(e=> e.check).map(e=> {
+      options: item.productPresOptionList.filter((e: { check: any; })=> e.check).map((e: { id: any; option: any; })=> {
         return {optionId:e.id,option:e.option}
       }),
     }
   })
-  uni.showLoading({
+  await uni.showLoading({
     title: "正在提交处方...",
     mask: true,
   });
@@ -376,11 +407,11 @@ onShow(()=>{
 onLoad(async (e) => {
   // 获取商品列表
   let list = JSON.parse(decodeURIComponent(e.orderInfo))
-  list.forEach(e=>{
+  list.forEach((e: { productPresOptionList: { [x: string]: boolean; }[]; })=>{
     e.productPresOptionList[0]['check'] = true
   })
   cartList.value = list
-  form.value.cartItemIdList = list.map(e=>e.id)
+  form.value.cartItemIdList = list.map((e: { id: number; })=>e.id)
   //获取头部信息
   getRectSizeInfo()
 })
@@ -397,7 +428,7 @@ $top:90rpx;
   width: 100vw;
   height: 100vh;
   z-index: -999;
-  background-image: linear-gradient(to bottom, #FFECD7, #ffffff);;
+  background-image: linear-gradient(to bottom, #FFECD7, #ffffff);
 }
 
 .prescription-operation{

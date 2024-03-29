@@ -13,7 +13,7 @@
                 </van-cell>
 
                 <van-cell title="我的昵称">
-                    <input type="nickname" v-model="form.nickname" placeholder="点击设置昵称" @change="inputFn">
+                    <input type="nickname" v-model="form.nickname" placeholder="点击设置昵称" @change="inputFn" maxlength="15" >
                 </van-cell>
                 <van-cell title="手机号码" :value="userInfo.mobile"></van-cell>
                 <view v-if="userInfo.isAuth">
@@ -29,15 +29,15 @@
                 </view>
             </van-cell-group>
         </view>
-        <!-- 消息设置 -->
-        <view class="messageSet">
+        <!-- 消息设置 #TODO暂时注释不要删除 -->
+        <!-- <view class="messageSet">
             <view class="messageSet-title">消息设置</view>
             <van-cell-group :border="false">
                 <van-cell title="接收微信通知" :border="true">
                     <view><van-switch :checked="checked" @change="onchange" size="24px" active-color="#FF4D00" /></view>
                 </van-cell>
             </van-cell-group>
-        </view>
+        </view> -->
         <!-- 底部按钮 -->
         <view class="footerBtn">
             <buttonGroup title="保存" @cancel="onCancel" @confirm="editUserInfoFn" />

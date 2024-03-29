@@ -10,7 +10,7 @@ export default function () {
   const getPresUse = async () => {
     try {
       const res = await getPres();
-      recipeHintId.value = res.id;
+      recipeHintId.value = res?.id;
     } catch (error) {
       recipeHintId.value = null;
     }

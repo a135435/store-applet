@@ -262,7 +262,7 @@ export async function CreateOrder(params:CreateOrderParams){
 }
 // 删除订单
 export async function DelOrder(params: string,requestNo:string){
-    return JRequest.delete({
+    return JRequest.delete<boolean>({
         url:`${OrderApiEnum.DelOrder}?orderCode=${params}`,
         requestConfig:{
             withToken:false,
@@ -274,7 +274,7 @@ export async function DelOrder(params: string,requestNo:string){
 }
 // 查询物流轨迹
 export async function TracesList(params:TracesListParams){
-    return JRequest.post({
+    return JRequest.post<any>({
         url:OrderApiEnum.TracesList,
         params,
         requestConfig:{
@@ -283,7 +283,7 @@ export async function TracesList(params:TracesListParams){
     })
 }
 // 非处方药订单确认
-export async function NonPres(params){
+export async function NonPres(params:number){
     return JRequest.post<NonPresReturn>({
         url:OrderApiEnum.NonPres,
         params,
@@ -293,7 +293,7 @@ export async function NonPres(params){
     })
 }
 // 处方药订单确认
-export async function Pres(params){
+export async function Pres(params:number){
     return JRequest.post<PresReturn>({
         url:`${OrderApiEnum.Pres}?presId=${params}`,
         requestConfig:{
@@ -304,7 +304,7 @@ export async function Pres(params){
 
 // 获取幂等性ID
 export async function GetRequestNo(){
-    return JRequest.get({
+    return JRequest.get<string>({
         url:`${OrderApiEnum.GetRequestNo}?timestamp=${new Date().getTime()}`,
         requestConfig:{
             withToken:false
