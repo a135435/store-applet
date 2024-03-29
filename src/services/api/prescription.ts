@@ -172,8 +172,8 @@ export async function MyPrescript(params:PrescriptParams){
     });
 }
 //处方详情
-export function GetPresctiptDetail(id:string){
-    return JRequest.get<string>({
+export function GetPresctiptDetail(id:number){
+    return JRequest.get({
         url: PrescriptionApi.preDetail,
         params:{
             id

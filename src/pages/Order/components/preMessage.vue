@@ -120,7 +120,7 @@ type AdverProps={
 const props = withDefaults(defineProps<AdverProps>(),{
   datailData:{}
 })
-const showImage =(img) =>{
+const showImage =(img:string) =>{
   uni.previewImage({
     urls: [img],
     current: 0
