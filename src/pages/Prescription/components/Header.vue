@@ -26,8 +26,8 @@ import {onLoad} from "@dcloudio/uni-app";
 import {computed} from "vue";
 const { getRectSizeInfo, rectInfo } = userRectInfo()
 type AdverProps={
-  title:String
-  src:String
+  title:string
+  src:string
 }
 const customStyle = computed(() => {
   return {
