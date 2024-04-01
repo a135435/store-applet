@@ -1,0 +1,97 @@
+import { RouteName } from "@/routes/enums/routeNameEnum";
+import { routesMap } from "@/routes/maps";
+
+export const prodConfig = {
+	"pages": [
+        routesMap[RouteName.Cate],
+        routesMap[RouteName.Login],
+        routesMap[RouteName.Order],
+        routesMap[RouteName.OrderDetail],
+        routesMap[RouteName.Prescription],
+        routesMap[RouteName.PrescriptionPlaceOrder],
+        routesMap[RouteName.PrescriptionForm],
+        routesMap[RouteName.GoodsDetail],
+        routesMap[RouteName.Cart],
+        routesMap[RouteName.User],
+        routesMap[RouteName.UserSettings],
+        routesMap[RouteName.UserVerify],
+        routesMap[RouteName.UserVerifyResult],
+        routesMap[RouteName.UserAddress],
+        routesMap[RouteName.UserAddressEdit],
+        routesMap[RouteName.OrderConfirm],
+        routesMap[RouteName.PrescriptionList],
+        routesMap[RouteName.PrescriptionDetail],
+	],
+	"globalStyle": {
+		"navigationBarTextStyle": "black",
+		"navigationBarTitleText": "uni-app",
+		"navigationBarBackgroundColor": "#F8F8F8",
+		"backgroundColor": "#F8F8F8",
+		"usingComponents": {
+			"mp-html": "/wxcomponents/mp-html/index",
+			"van-icon": "/wxcomponents/vant/icon/index",
+			"van-row": "/wxcomponents/vant/row/index",
+			"van-col": "/wxcomponents/vant/col/index",
+			"van-button": "/wxcomponents/vant/button/index",
+			"van-field": "/wxcomponents/vant/field/index",
+			"van-search": "/wxcomponents/vant/search/index",
+			"van-tab": "/wxcomponents/vant/tab/index",
+			"van-tabs": "/wxcomponents/vant/tabs/index",
+			"van-cell": "/wxcomponents/vant/cell/index",
+			"van-cell-group": "/wxcomponents/vant/cell-group/index",
+			"van-divider": "/wxcomponents/vant/divider/index",
+			"van-tag": "/wxcomponents/vant/tag/index",
+			"van-loading": "/wxcomponents/vant/loading/index",
+			"van-empty": "/wxcomponents/vant/empty/index",
+			"van-notify": "/wxcomponents/vant/notify/index",
+			"van-dropdown-menu": "/wxcomponents/vant/dropdown-menu/index",
+			"van-dropdown-item": "/wxcomponents/vant/dropdown-item/index",
+			"van-transition": "/wxcomponents/vant/transition/index",
+			"van-sidebar": "/wxcomponents/vant/sidebar/index",
+			"van-sidebar-item": "/wxcomponents/vant/sidebar-item/index",
+			"van-switch": "/wxcomponents/vant/switch/index",
+			"van-action-sheet": "/wxcomponents/vant/action-sheet/index",
+			"van-popup": "/wxcomponents/vant/popup/index",
+			"van-picker": "/wxcomponents/vant/picker/index",
+			"van-checkbox": "/wxcomponents/vant/checkbox/index",
+			"van-checkbox-group": "/wxcomponents/vant/checkbox-group/index",
+			"van-slider": "/wxcomponents/vant/slider/index",
+			"van-image": "/wxcomponents/vant/image/index",
+			"van-overlay": "/wxcomponents/vant/overlay/index",
+			"van-toast": "/wxcomponents/vant/toast/index",
+			"van-card": "/wxcomponents/vant/card/index",
+			"van-uploader": "/wxcomponents/vant/uploader/index",
+			"van-dialog": "/wxcomponents/vant/dialog/index",
+			"van-stepper": "/wxcomponents/vant/stepper/index",
+			"van-cascader": "/wxcomponents/vant/cascader/index",
+			"van-radio": "/wxcomponents/vant/radio/index",
+			"van-radio-group": "/wxcomponents/vant/radio-group/index",
+			"van-swipe-cell": "/wxcomponents/vant/swipe-cell/index",
+			"van-steps": "/wxcomponents/vant/steps/index",
+			"van-nav-bar": "/wxcomponents/vant/nav-bar/index"
+		}
+	},
+	"tabBar": {
+		"selectedColor":"#333333",
+		"list": [
+			{
+				"pagePath": routesMap[RouteName.Cate].path,
+				"text": "分类",
+				"iconPath":"static/images/tabbar/cate.png",
+				"selectedIconPath":"static/images/tabbar/cate-selected.png"
+			},
+			{
+				"pagePath": routesMap[RouteName.Cart].path,
+				"text": "购物车",
+				"iconPath":"static/images/tabbar/cart.png",
+				"selectedIconPath":"static/images/tabbar/cart-selected.png"
+			},
+			{
+				"pagePath": routesMap[RouteName.User].path,
+				"text": "我的",
+				"iconPath":"static/images/tabbar/home.png",
+				"selectedIconPath":"static/images/tabbar/home-selected.png"
+			}
+		]
+	}
+}
