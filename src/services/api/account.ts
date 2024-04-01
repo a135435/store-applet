@@ -2,7 +2,8 @@ import {JRequest} from "@/services/index"
 
 //签名发送
 const enum AccountApiEnum{
-	login="/applet/login"
+	login="/applet/login",
+	getStateInfo = '/applet/redirect'
 }
 
 
@@ -19,5 +20,13 @@ export async function accountLogin(params:AccountLoginParams){
 		requestConfig:{
 			withToken:true
 		}
+	})
+}
+export async function getStateInfo(state:string){
+	return JRequest.get<{
+		productId:string,
+		hasMobile:boolean
+	}>({
+		url: `${AccountApiEnum.getStateInfo}?key=${state}`,
 	})
 }
