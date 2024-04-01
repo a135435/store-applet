@@ -46,7 +46,7 @@
           </view>
         </van-field>
       </view>
-      <view class="title" style="font-size: 32rpx;color: #333333;line-height: 40rpx;font-weight: 500;padding: 0 24rpx">
+      <view class="title" style="font-size: 32rpx;color: #333333;line-height: 40rpx;font-weight: bold;padding: 0 24rpx">
         <text>
           病史与当前阶段
         </text>
@@ -76,12 +76,12 @@
           </view>
         </view>
       </view>
-      <view class="title" style="font-size: 32rpx;color: #333333;line-height: 40rpx;font-weight: 500;padding: 0 24rpx">
+      <view class="title" style="font-size: 32rpx;color: #333333;line-height: 40rpx;font-weight: bold;padding: 0 24rpx">
         <text>
           商品相关病症
         </text>
         <text style="font-size: 24rpx;color: #666666;font-weight: 400;line-height: 40rpx;">
-          商品:{{2}}
+          商品:{{cartList.length}}
         </text>
       </view>
       <view class="card"
@@ -89,7 +89,7 @@
             :key="card_index">
         <view class="card-top">
           <view class="card-left">
-            <van-image width="120rpx" fit="contain" height="120rpx" :src="card.path" />
+            <van-image width="128rpx" fit="fill" height="128rpx" :src="card.path" />
           </view>
           <view class="card-right">
             <view class="card-text">
@@ -574,7 +574,7 @@ $top:90rpx;
 .card{
   display: flex;
   flex-direction: column;
-  margin: 10rpx 12rpx;
+  margin: 10rpx 24rpx;
   .card-top{
     display: flex;
     justify-content: space-between;
@@ -607,9 +607,8 @@ $top:90rpx;
     }
   }
   .card-desc{
-    width: calc(100% - 64rpx) ;
-    margin: 16rpx 24rpx;
-    padding: 16rpx 0 24rpx 16rpx;
+    margin: 8rpx 0;
+    padding: 14rpx 24rpx;
     background: #F8F8F8;
     border-radius: 8rpx;
     color: #333333;
