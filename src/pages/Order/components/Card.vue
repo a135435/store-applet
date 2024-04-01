@@ -23,7 +23,7 @@
             <view class="card-text">
               <view class="item-title" style="margin-right: auto;display: flex">
                 <text v-show="item.presId" class="ethicals">处方药</text>
-                <view class="item-name" :style="{padding:card.isprec?'6rpx 10rpx':'6rpx 10rpx 6rpx 0'}">{{card.productName}}</view>
+                <view class="item-name" :style="{padding:card.isPres?'6rpx 10rpx':'6rpx 10rpx 6rpx 0'}">{{card.productName}}</view>
               </view>
               <view class="item-title">
                 <text>￥{{card.price / 100}}</text>
@@ -112,15 +112,18 @@ import {reactive, ref} from "vue";
 import TipModal from "@/pages/Order/components/Tip.vue";
 import {CancelOrder, ConfirmSign, DelOrder, GetOrder, GetRequestNo, PayOrder, TracesList} from "@/services/api/Order";
 import {UserPayment} from "@/pages/Order/hooks";
+import type { card_list } from "@/pages/Order/hooks/type";
 const { paymentFn } = UserPayment()
 type AdverProps={
-  card_list:any,
+  card_list:card_list[],
   active:any,
   requestNo:string,
   GetRequestNoFn?: () => void,
 }
 const props = withDefaults(defineProps<AdverProps>(),{
-  card_list:[],
+  card_list: () => {
+    return []
+  },
   requestNo:'',
   active:null,
   GetRequestNoFn:function () {}

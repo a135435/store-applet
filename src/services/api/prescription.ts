@@ -181,7 +181,7 @@ export function GetPresctiptDetail(id:number){
     });
 }
 //取消处方
-export function DeletePrescript(id:string){
+export function DeletePrescript(id:number){
     return JRequest.delete({
         url: `${PrescriptionApi.deletePre}?id=${id}`,
         // params:{
