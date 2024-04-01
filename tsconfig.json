@@ -3,15 +3,13 @@
   "compilerOptions": {
     "sourceMap": false,
     "baseUrl": ".",
-    "outDir": "./preBuild",
-    "rootDir": "./",
     "paths": {
       "@/*": ["./src/*"],
       "@vant/weapp/*": ["/wxcomponents/vant/*"]
     },
     "lib": ["esnext", "dom"],
     "types": ["@dcloudio/types","miniprogram-api-typings"],
-	  "strict": false
+	"strict": false
   },
   "include": ["src/**/*.ts", "src/**/*.d.ts", "src/**/*.tsx", "src/**/*.vue"]
 }

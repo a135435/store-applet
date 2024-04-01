@@ -21,4 +21,3 @@ dist
 *.sw?
 
 .hbuilderx
-scripts/preBuild
