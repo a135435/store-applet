@@ -1,4 +1,4 @@
-import { RouteName } from "@/enum/routeNameEnum";
+import { RouteName } from "@/routes/enums/routeNameEnum";
 
 export const Prescription = {
     [RouteName.Prescription]:{

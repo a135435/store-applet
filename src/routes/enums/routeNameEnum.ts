@@ -1,35 +1,53 @@
 export const enum RouteName{
+    /** 分类 */
     Cate = 'jw-store-mp-cate',
+    /** 商品详情 */
     GoodsDetail = 'jw-store-mp-goods-detail'
 }
 
 export const enum RouteName{
+    /** 登录 */
     Login = 'jw-store-mp-login',
 }
 
 export const enum RouteName{
+    /** 订单 */
     Order = 'jw-store-mp-order',
+    /** 订单详情 */
     OrderDetail = 'jw-store-mp-order-detail',
+    /** 订单确认 */
     OrderConfirm='jw-store-mp-order-confirm'
 }
 
 export const enum RouteName{
+    /** 处方 */
     Prescription = 'jw-store-mp-prescription',
+    /** 处方下单 */
     PrescriptionPlaceOrder = 'jw-store-mp-prescription-place-order',
+    /** 处方表单 */
     PrescriptionForm = 'jw-store-mp-prescription-form',
+    /** 处方列表 */
     PrescriptionList='jw-store-mp-prescription-list',
+    /** 处方详情 */
     PrescriptionDetail='jw-store-mp-prescription-detail',
 }
 
 export const enum RouteName{
+    /** 购物车 */
     Cart = 'jw-store-mp-cart',
 }
 
 export const enum RouteName{
+    /** 我的 */
     User = 'jw-store-mp-user',
+    /** 用户设置 */
     UserSettings = 'jw-store-mp-user-settings',
+    /** 用户认证 */
     UserVerify = 'jw-store-mp-user-verify',
+    /** 用户认证结果 */
     UserVerifyResult = 'jw-store-mp-user-verify-result',
+    /** 用户地址 */
     UserAddress = 'jw-store-mp-user-address',
+    /** 用户地址编辑 */
     UserAddressEdit = 'jw-store-mp-user-address-edit',
 }
