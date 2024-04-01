@@ -6,6 +6,7 @@
       <view class="char-box">
         <view class="head">
           <van-image
+              round
               width="80rpx"
               height="80rpx"
               style="padding: 16rpx"
@@ -29,22 +30,24 @@
         </view>
         <view class="head">
           <van-image
+              round
               width="80rpx"
               height="80rpx"
               style="padding: 16rpx"
               fit="contain"
-              src="../../../static/images/prescription/defaultAvatar.jpg"
+              :src="userImages || '../../../static/images/prescription/defaultAvatar.jpg'"
           />
         </view>
       </view>
       <view class="chat-box right">
         <view class="head">
           <van-image
+              round
               width="80rpx"
               height="80rpx"
               style="padding: 16rpx"
               fit="contain"
-              src="../../../static/images/prescription/医生.png"
+              :src="images || '../../../static/images/prescription/医生.png'"
           />
         </view>
         <view class="chat">
@@ -54,11 +57,12 @@
       <view class="chat-box right">
         <view class="head">
           <van-image
+              round
               width="80rpx"
               height="80rpx"
               style="padding: 16rpx"
               fit="contain"
-              src="../../../static/images/prescription/医生.png"
+              :src="images || '../../../static/images/prescription/医生.png'"
           />
         </view>
         <view class="chat">
@@ -68,11 +72,12 @@
       <view class="chat-box right">
         <view class="head">
           <van-image
+              round
               width="80rpx"
               height="80rpx"
               style="padding: 16rpx"
               fit="contain"
-              src="../../../static/images/prescription/医生.png"
+              :src="images || '../../../static/images/prescription/医生.png'"
           />
         </view>
         <view class="chat-button-box">
@@ -106,6 +111,8 @@ import {computed, ref} from "vue"
 import {userRectInfo} from '../User/hooks/index'
 import {onLoad,onUnload} from "@dcloudio/uni-app";
 import {PrescriptionGetRecord} from "@/services/api/prescription";
+import {createCacheStorage} from "@/utils/cache/storage";
+import {CacheConfig} from "@/utils/cache/config";
 const { getRectSizeInfo, rectInfo } = userRectInfo()
 const customStyle = computed(() => {
   return {
@@ -116,6 +123,7 @@ const id = ref<number>(0)
 const name = ref<string>('')
 const platform = ref<string>('')
 const images = ref<string>('')
+const userImages = ref<string>('')
 // 跳转处方详情
 const viewPres = ()=>{
   uni.navigateTo({
@@ -141,18 +149,18 @@ const PostPres = async() => {
 
 const getPres = (id) => {
   PrescriptionGetRecord(id).then(res=>{
-    console.log(res)
     name.value = res.doctorName.slice(0,1) + '医生'
     platform.value = res.platform
     images.value = res.doctorImg
   }).catch (e=>{
-    console.log(e)
     uni.showToast({
       title: `获取医生信息失败：${e}`,
       mask: true,
       icon: "none",
     });
   })
+  const userInfoStorage = createCacheStorage(CacheConfig.UserInfo);
+  userImages.value = userInfoStorage.get().img;
 }
 onLoad(async (e) => {
   id.value = e.id

@@ -14,7 +14,7 @@
               height="80rpx"
               style="padding: 16rpx"
               fit="contain"
-              src="../../../static/images/prescription/defaultAvatar.jpg"
+              :src="userImages || '../../../static/images/prescription/defaultAvatar.jpg'"
           />
         </view>
       </view>
@@ -58,6 +58,8 @@ import {computed, ref} from "vue"
 import {userRectInfo} from '../User/hooks/index'
 import {onLoad, onUnload} from "@dcloudio/uni-app";
 import {PrescriptionGetRecord} from "@/services/api/prescription"
+import {createCacheStorage} from "@/utils/cache/storage";
+import {CacheConfig} from "@/utils/cache/config";
 const { getRectSizeInfo, rectInfo } = userRectInfo()
 const customStyle = computed(() => {
   return {
@@ -67,6 +69,7 @@ const customStyle = computed(() => {
 const id = ref<string>('')
 const preshow = ref<boolean>(false)
 const time = ref<any>(null)
+const userImages = ref<string>('')
 // 跳转处方详情
 const viewPres = ()=>{
   uni.redirectTo({
@@ -94,6 +97,8 @@ onLoad(async (e) => {
   },5000)
   //获取头部信息
   getRectSizeInfo()
+  const userInfoStorage = createCacheStorage(CacheConfig.UserInfo);
+  userImages.value = userInfoStorage.get().img;
 })
 onUnload( ()=>{
   // 页面卸载时清除定时器
