@@ -12,7 +12,7 @@
                     <input type="number" placeholder="输入号码" v-model="form.mobile" @input="mobileBlur" maxlength="11" >
                 </view>
             </van-field>
-            <van-field :border="false" label="所在地区" title-width="150rpx" required @click-input="showPopupFn">
+            <van-field :border="false" label="所在地区" title-width="150rpx" required @click-input="showPopupFn" @click-icon="showPopupFn" >
                 <view slot="right-icon"><van-icon name="arrow" /></view>
                 <view slot="input" class="selectAddress">
                     <input type="text" disabled="false" v-model="region" placeholder="省、市、区、街道">
@@ -305,7 +305,7 @@ const onCancel = () => {
 // 保存
 const confirm = () => {
     // 判断必须条件
-    if (isEmpty(form.name) || isEmpty(form.mobile) || isEmpty(form.province) ) {
+    if (isEmpty(form.name) || isEmpty(form.mobile) || isEmpty(form.province) || isEmpty(form.address) ) {
         uni.showToast({
             title: '请填写完整信息',
             icon: 'none',
