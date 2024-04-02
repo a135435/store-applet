@@ -60,7 +60,7 @@ import {onLoad, onUnload} from "@dcloudio/uni-app";
 import {PrescriptionGetRecord} from "@/services/api/prescription"
 import {createCacheStorage} from "@/utils/cache/storage";
 import {CacheConfig} from "@/utils/cache/config";
-import { navigateTo } from '@/routes/utils/navigateUtils';
+import { navigateTo, redirectTo} from '@/routes/utils/navigateUtils';
 import {RouteName} from "@/routes/enums/routeNameEnum";
 const { getRectSizeInfo, rectInfo } = userRectInfo()
 const customStyle = computed(() => {
@@ -74,7 +74,7 @@ const time = ref<any>(null)
 const userImages = ref<string>('')
 // 跳转处方详情
 const viewPres = ()=>{
-  navigateTo({
+  redirectTo({
     url: RouteName.PrescriptionDetail,
     props:{
       id:id.value
