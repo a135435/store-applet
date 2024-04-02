@@ -89,6 +89,8 @@ import CheckBox from "./components/CheckBox.vue"
 import LoadLoading from "@/components/LoadLoading/index.vue"
 import TipModal from "./components/TipModal.vue";
 import cartEmpty from '@/static/images/cart/empty.png'
+import { RouteName } from "@/routes/enums/routeNameEnum";
+import { navigateTo } from "@/routes/utils/navigateUtils";
 import { storeToRefs } from "pinia";
 import { userInfoStore } from "@/stores/modules/user";
 import { useCartData } from "./hooks"
@@ -182,20 +184,16 @@ const handleDelModal = (info) => {
 }
 const jumpToUrl = (type: 'goodsDetail' | 'confirmOrder' | 'prescription' | 'login', info?: object) => {
 	const urlMap = {
-		goodsDetail: '/pages/Category/goodsDetail/index',
-		prescription: '/pages/Prescription/index',
-		confirmOrder: "/pages/Order/confirmOrder/index",
-		login: '/pages/Login/index',
+		goodsDetail: RouteName.GoodsDetail,
+		prescription: RouteName.Prescription,
+		confirmOrder: RouteName.OrderConfirm,
+		login: RouteName.Login,
 	}
-	let url = `${urlMap[type]}${info ? '?' : ''}`
-	if(info){
-		for (const key in info) {
-			url += `${key}=${info[key]}&`
+	navigateTo({
+		url:urlMap[type],
+		props:{
+			...info
 		}
-		url = url.slice(0, -1)
-	}
-	uni.navigateTo({
-		url
 	})
 }
 //修改购物车商品
