@@ -7,7 +7,7 @@ function urlChangedByProps({url,props}:NavigateDefaultParams){
     let _url = getPageUrlByRouteName(url)
     if(isObject(props) && Object.keys(props).length){
         Object.entries(props).forEach((item,index)=>{
-            _url = `${url}${index == 0?'?':'&'}${item.join('=')}`
+            _url = `${_url}${index == 0?'?':'&'}${item.join('=')}`
         })
     }
     return _url
