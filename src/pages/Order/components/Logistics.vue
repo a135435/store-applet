@@ -86,13 +86,7 @@ const _show = computed({
 })
 const active = ref<number> (1)
 const onClose = () => {
-  console.log('关闭')
   _show.value = false
-}
-const text_list = (e:string) => {
-  console.log(e)
-  e.split('电话：')
-  console.log(e)
 }
 const popupHeight = () => {
   return 'height:' + (props.steps.list.length * 8) + 'vh;max-height: 70vh;min-height: 30vh;'
