@@ -77,7 +77,8 @@ import { onLoad, onShow } from '@dcloudio/uni-app';
 import { AddressTypeEnum } from '@/enum/userTypeEnum'
 import { isEmpty } from '@/utils/isUtils'
 import { addAddress, editAddress, addressData } from '@/services/api/user';
-import { userClassPinyin } from '../hooks'
+import { userClassPinyin } from '../hooks';
+import { navigateBack } from '@/routes/utils/navigateUtils';
 const type = ref('')    // 新增or编辑
 onLoad((e) => {
     type.value = e.type
@@ -300,7 +301,7 @@ const errors = reactive({
 })
 // 取消
 const onCancel = () => {
-    uni.navigateBack()
+    navigateBack()
 }
 // 保存
 const confirm = () => {
@@ -316,9 +317,9 @@ const confirm = () => {
         addAddress(form).then((res) => {
             if (type.value == AddressTypeEnum.orderAdd) {
                 uni.$emit('getAddress', res)
-                uni.navigateBack()
+                navigateBack()
             } else {
-                uni.navigateBack()
+                navigateBack()
             }
         }).catch((err) => {
             uni.showToast({
@@ -328,7 +329,7 @@ const confirm = () => {
         })
     } else {
         editAddress(form).then((res) => {
-            uni.navigateBack()
+            navigateBack()
         }).catch((err) => {
             uni.showToast({
                 title: err,

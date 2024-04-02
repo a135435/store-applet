@@ -23,12 +23,12 @@
             <view class="order" :class="recipeHint ? 'mt5' : 'mt2'">
                 <view class="order-top">
                     <view class="order-title">我的订单</view>
-                    <view class="order-all" @click="jumpTo('/pages/Order/index?active=0')">全部订单</view>
+                    <view class="order-all" @click="jumpTo(RouteName.Order,{active:0})">全部订单</view>
                     <view class="right-icon"><van-icon name="arrow" /></view>
                 </view>
 
                 <view class="order-content">
-                    <view class="order-item" v-for="(item, index) in orderItems" :key="index" @click="jumpTo(item.url)">
+                    <view class="order-item" v-for="(item, index) in orderItems" :key="index" @click="jumpTo(item.url,item.props)">
                         <view class="item-img">
                             <image :src="item.img" mode="scaleToFill" />
                             <view class="van-badge" v-if="item.count">{{ item.count }}</view>
@@ -45,7 +45,7 @@
             </view>
             <view class="service-content">
 
-                <view class="service-item" v-for=" (item, index) in serviceItems " :key="index" @click="jumpTo(item.url)">
+                <view class="service-item" v-for=" (item, index) in serviceItems " :key="index" @click="jumpTo(item.url,item.props)">
                     <view class="item-icon">
                         <image :src="item.img" mode="scaleToFill" />
                         <view class="van-badge" v-if="item.count">{{ item.count }}</view>
@@ -64,7 +64,10 @@ import { onLoad, onShow } from "@dcloudio/uni-app";
 import type { ItemInfo } from "./types"
 import { getUserInfo , getPres } from "@/services/api/user";
 import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
-import defaultAvatar from '@/static/images/user/defaultAvatar.jpg'
+import defaultAvatar from '@/static/images/user/defaultAvatar.jpg';
+import { navigateTo } from '@/routes/utils/navigateUtils';
+import { RouteName } from '@/routes/enums/routeNameEnum';
+
 const userStore = useUserInfoStoreWithoutSetup();
 
 const { getRectSizeInfo, rectInfo } = userRectInfo()
@@ -121,8 +124,11 @@ const getPresFn = () => {
 }
 // 去处方详情
 const toPreDetail = () => {
-    uni.navigateTo({
-        url: `/pages/User/prescription/prescrptionDetail?id=${preId.value}`
+    navigateTo({
+        url:RouteName.PrescriptionDetail,
+        props:{
+            id:preId.value
+        }
     })
 }
 
@@ -130,19 +136,22 @@ const orderItems: ItemInfo[] = [
     {
         img: "../../static/images/user/waitPay.png",
         name: "待付款",
-        url: "/pages/Order/index?active=1",
+        url: RouteName.Order,
+        props:{active:1},
         count: 0
     },
     {
         img: "../../static/images/user/waitConsign.png",
         name: "待发货",
-        url: "/pages/Order/index?active=2",
+        url: RouteName.Order,
+        props:{active:2},
         count: 0
     },
     {
         img: "../../static/images/user/waitGather.png",
         name: "待收货",
-        url: "/pages/Order/index?active=3",
+        url: RouteName.Order,
+        props:{active:3},
         count: 0
     }
 ]
@@ -151,34 +160,32 @@ const serviceItems: ItemInfo[] = [
     {
         img: "../../static/images/user/shippingAddress.png",
         name: "收货地址",
-        url: "/pages/User/address/index",
+        url: RouteName.UserAddress,
         count: 0
     },
     {
         img: "../../static/images/user/myRecipe.png",
         name: "我的处方",
-        url: "/pages/User/prescription/index",
+        url: RouteName.PrescriptionList,
         count: 0
     },
     {
         img: "../../static/images/user/setting.png",
         name: "设置",
-        url: "/pages/User/setting/index",
+        url: RouteName.UserSettings,
         count: 0
     }
 ]
 
-const jumpTo = (url: string): void => {
-    uni.navigateTo({
-        url
-    })
+const jumpTo = (url:RouteName,props:Record<string,string|number>): void => {
+    navigateTo({url,props})
 }
 
 // 登录
 const loginFn = () => {
     if (!userStore.token) {
-        uni.navigateTo({
-            url: '/pages/Login/index'
+        navigateTo({
+            url: RouteName.Login
         })
     }
 }

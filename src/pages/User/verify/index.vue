@@ -24,8 +24,9 @@ import { authentication } from "@/services/api/user";
 import { onLoad, onShow } from "@dcloudio/uni-app";
 import { VerifyTypeEnum , PathEnum } from '@/enum/userTypeEnum';
 import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
+import { navigateTo , navigateBack ,redirectTo } from '@/routes/utils/navigateUtils';
+import { RouteName } from '@/routes/enums/routeNameEnum';
 const userStore = useUserInfoStoreWithoutSetup();
-
 
 const form = reactive({
     name: '',
@@ -71,20 +72,28 @@ const idNoChange = (e: any): void => {
 }
 
 const onCancel = () => {
-    uni.navigateBack()
+    navigateBack()
 }
 const confirm = () => {
     if (form.name != '' && form.idNo != '' && errors.rulesName == '' && errors.rulesidNo == '') {
         authentication(form).then((res) => {
             if (res) {
                 userStore.setUserInfo(res)
-                uni.redirectTo({
-                    url:`/pages/User/verify/result?type=${VerifyTypeEnum.success}&orderInfo=${recipeParams.value}`
+                redirectTo({
+                    url:RouteName.UserVerifyResult,
+                    props:{
+                        type:VerifyTypeEnum.success,
+                        orderInfo:recipeParams.value
+                    }
                 })
             }
         }).catch((err) => {
-            uni.navigateTo({
-                url:`/pages/User/verify/result?type=${VerifyTypeEnum.error}&orderInfo=${recipeParams.value}`
+            navigateTo({
+                url:RouteName.UserVerifyResult,
+                props:{
+                    type:VerifyTypeEnum.error,
+                    orderInfo:recipeParams.value
+                }
             })
         })
     }

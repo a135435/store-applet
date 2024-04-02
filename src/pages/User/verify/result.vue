@@ -21,6 +21,8 @@ import { onLoad } from '@dcloudio/uni-app';
 import verifySuccess from '@/static/images/user/verifySuccess.png'
 import verifyError from '@/static/images/user/verifyError.png'
 import { VerifyTypeEnum } from '@/enum/userTypeEnum'
+import { navigateBack ,redirectTo } from '@/routes/utils/navigateUtils';
+import { RouteName } from '@/routes/enums/routeNameEnum';
 
 onLoad((e) => {
 	type.value = e.type
@@ -36,12 +38,18 @@ const confirm = () => {
 			uni.redirectTo({
 				url: '/pages/Prescription/index?orderInfo=' + recipeParams.value
 			})
+			redirectTo({
+				url:RouteName.Prescription,
+				props:{
+					orderInfo:recipeParams.value
+				}
+			})
 		}else{
-			uni.navigateBack()
+			navigateBack()
 		}
 	} else {
 		// 重新认证
-		uni.navigateBack()
+		navigateBack()
 	}
 }
 

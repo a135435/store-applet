@@ -62,6 +62,8 @@ import { CreateOrder , GetRequestNo } from "@/services/api/payment";
 import preMessage from "@/pages/Order/components/preMessage.vue"
 import { UserPayment } from "../hooks/index";
 import { GetPresctiptDetail} from '@/services/api/prescription';
+import { navigateTo , redirectTo } from '@/routes/utils/navigateUtils';
+import { RouteName } from '@/routes/enums/routeNameEnum';
 
 const { paymentFn } = UserPayment()
 
@@ -152,8 +154,11 @@ const payFn = () => {
 		console.log(res,'成功');
 		// 如果没有返回支付信息，直接跳转到订单详情
 		if ( isUnDef(res.response) || isEmpty(res.response)) {
-			uni.redirectTo({
-				url: '/pages/Order/Details/OrderDetails?orderCode='+res.orderCode
+			redirectTo({
+				url:RouteName.OrderDetail,
+				props:{
+					orderCode:res.orderCode
+				}
 			})
 			return
 		}
@@ -188,16 +193,13 @@ const GetRequestNoFn = () => {
 	})
 }
 
-// 跳转到添加地址页面
-const toAddAddress = () => {
-	uni.navigateTo({
-		url: '/pages/User/address/addAddress?type='+AddressTypeEnum.orderAdd
-	})
-}
 // 跳转到地址列表页面
 const toAddAddressList = () => {
-	uni.navigateTo({
-		url: '/pages/User/address/index?type='+AddressTypeEnum.orderAdd
+	navigateTo({
+		url:RouteName.UserAddress,
+		props:{
+			type:AddressTypeEnum.orderAdd
+		}
 	})
 }
 
