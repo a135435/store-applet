@@ -11,7 +11,8 @@
 </template>
 <script lang="ts" setup>
 import { ref, reactive, computed } from 'vue'
-
+import { RouteName } from '@/routes/enums/routeNameEnum';
+import { navigateTo } from '@/routes/utils/navigateUtils';
 interface Props {
     status : number; //处方状态
     perId : string; //处方ID
@@ -39,15 +40,20 @@ const statusColor = computed(() => {
 //跳转查看开方记录
 const jumpNotes=(id)=>{
  console.log('处方ID',id)
-    let url=''
+    let url;
     if(props.status == 0 || props.status == 9){
-        url = '/pages/Prescription/prescription'
+        url = RouteName.PrescriptionForm
     }else{
-        url = '/pages/Prescription/placeOrder'
+        url = RouteName.PrescriptionPlaceOrder
     }
-    console.log(url)
-    uni.navigateTo({
-        url: `${url}?id=${id}`
+    // uni.navigateTo({
+    //     url: `${url}?id=${id}`
+    // })
+    navigateTo({
+        url:url,
+        props:{
+            id:id
+        }
     })
 }
 </script>

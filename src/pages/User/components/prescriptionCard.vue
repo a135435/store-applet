@@ -37,7 +37,8 @@
  import { ref, reactive, computed } from 'vue'
 import prescriptTag from "../components/prescriptTag.vue"
 import { Pres } from "@/services/api/Order";
-
+import { RouteName } from '@/routes/enums/routeNameEnum';
+import { navigateTo } from '@/routes/utils/navigateUtils';
 interface Props {
     info : any;
 }
@@ -45,8 +46,11 @@ const props = withDefaults(defineProps<Props>(), {
     info: () => ({})
 })
 const viewPres = (id)=>{
-    uni.navigateTo({
-        url: `/pages/User/prescription/prescrptionDetail?id=${id}`
+    navigateTo({
+        url: RouteName.PrescriptionDetail,
+        props:{
+            id:id
+        }
     })
 }
 
@@ -54,8 +58,11 @@ const placeOrder = async(id) => {
     //下单
     const res = await Pres(id);
     const orderInfo = encodeURIComponent(JSON.stringify(res));
-    uni.navigateTo({
-        url:`/pages/Order/confirmOrder/index?orderInfo=${orderInfo}`
+    navigateTo({
+        url:RouteName.OrderConfirm,
+        props:{
+            orderInfo:orderInfo
+        }
     })
 }
 </script>
