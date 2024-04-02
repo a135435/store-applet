@@ -48,6 +48,8 @@ import { onShow , onReachBottom , onLoad } from "@dcloudio/uni-app";
 import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
 import { AddressTypeEnum } from '@/enum/userTypeEnum'
 import emptyAddress from "@/static/images/user/emptyAddress.png"
+import { navigateTo , navigateBack } from '@/routes/utils/navigateUtils';
+import { RouteName } from '@/routes/enums/routeNameEnum';
 const userStore = useUserInfoStoreWithoutSetup();
 
 onShow(() => {
@@ -135,17 +137,25 @@ const deleteAddressFn = (id:string) => {
 const addAddress = (type:string,info={}) => {
 	if (typePath.value === AddressTypeEnum.orderAdd && type === AddressTypeEnum.edit) {
 		uni.$emit('getAddress', info)
-		uni.navigateBack()
+		navigateBack()
 		return
 	}
-	uni.navigateTo({
-		url: '/pages/User/address/addAddress?type='+type+'&data='+JSON.stringify(info)
+	navigateTo({
+		url:RouteName.UserAddressEdit,
+		props:{
+			type,
+			data:JSON.stringify(info)
+		}
 	})
 }
 
 const editAddress = (info={}) => {
-	uni.navigateTo({
-		url: '/pages/User/address/addAddress?type='+AddressTypeEnum.edit+'&data='+JSON.stringify(info)
+	navigateTo({
+		url:RouteName.UserAddressEdit,
+		props:{
+			type:AddressTypeEnum.edit,
+			data:JSON.stringify(info)
+		}
 	})
 }
 

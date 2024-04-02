@@ -53,6 +53,8 @@ import { getUserInfo, editUserInfo, updateAvatar } from '@/services/api/user'
 import defaultAvatar from '@/static/images/user/defaultAvatar.jpg'
 import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
 import { uploadImg } from '@/services/api/upload';
+import { navigateTo , navigateBack } from '@/routes/utils/navigateUtils';
+import { RouteName } from '@/routes/enums/routeNameEnum';
 const userStore = useUserInfoStoreWithoutSetup();
 
 
@@ -132,13 +134,13 @@ const editUserInfoFn = async () => {
 
 // 跳转到认证页面
 const toVerify = () => {
-    uni.navigateTo({
-        url: '/pages/User/verify/index'
+    navigateTo({
+        url: RouteName.UserVerify
     })
 }
 // 取消回调
 const onCancel = () => {
-    uni.navigateBack()
+    navigateBack()
 }
 
 </script>
