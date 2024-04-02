@@ -64,7 +64,6 @@ onPullDownRefresh(async () => {
 // 重新获取请求单号
 const GetRequestNoFn = () => {
   GetRequestNo().then((res) => {
-    console.log(res)
     requestNo.value = res
   })
 }

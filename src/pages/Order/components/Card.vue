@@ -113,6 +113,8 @@ import TipModal from "@/pages/Order/components/Tip.vue";
 import {CancelOrder, ConfirmSign, DelOrder, GetOrder, GetRequestNo, PayOrder, TracesList} from "@/services/api/Order";
 import {UserPayment} from "@/pages/Order/hooks";
 import type { card_list } from "@/pages/Order/hooks/type";
+import { navigateTo } from '@/routes/utils/navigateUtils';
+import {RouteName} from "@/routes/enums/routeNameEnum";
 const { paymentFn } = UserPayment()
 type AdverProps={
   card_list:card_list[],
@@ -184,8 +186,11 @@ const step = ref({
 })
 // 前往订单详情
 const jumpToDetails = (item:string) => {
-  uni.navigateTo({
-    url:`../Order/Details/OrderDetails?orderCode=${item}`
+  navigateTo({
+    url:RouteName.OrderDetail,
+    props:{
+      orderCode:item
+    }
   })
 }
 // 复制订单号
@@ -237,7 +242,6 @@ const buttonClick = (btn:boolean,s:number,code:string) => {
   }
 }
 const OkClick = (e:number) => {
-  console.log(e)
   switch (e) {
     case 1:
       PostCancelOrder(OrderCode.value)
@@ -326,7 +330,6 @@ const PostPayOrder = (code:string)=>{
     mask: true,
   });
   PayOrder({data:code},props.requestNo).then(res=>{
-    console.log(res)
     paymentFn(res.response,res.orderCode)
     props.GetRequestNoFn()
   }).finally(()=>{

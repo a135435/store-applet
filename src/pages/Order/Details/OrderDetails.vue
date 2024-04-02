@@ -213,11 +213,12 @@ import logistics from "@/pages/Order/components/Logistics.vue";
 import preMessage from "@/pages/Order/components/preMessage.vue"
 import {order,UserPayment} from '../hooks'
 import {CancelOrder, ConfirmSign, GetOrder, PayOrder, TracesList} from '@/services/api/Order'
-import {computed, reactive, ref} from "vue"
+import {computed, ref} from "vue"
 import {onLoad, onShow, onUnload} from "@dcloudio/uni-app";
 import {type GetDetailSumResponse, GetPresctiptDetail} from '@/services/api/prescription';
 import TipModal from "@/pages/Order/components/Tip.vue";
 import { userRectInfo } from "../../User/hooks/index"
+import { navigateBack } from '@/routes/utils/navigateUtils';
 const { getRectSizeInfo, rectInfo } = userRectInfo()
 const { paymentFn } = UserPayment()
 const id = ref<string>('')
@@ -325,7 +326,7 @@ const GetOrderParticulars = (id:string)=>{
       mask: true
     });
     setTimeout(function () {
-      uni.navigateBack()
+      navigateBack()
     },3000)
   }).finally(()=>{
     uni.hideLoading();
@@ -446,7 +447,7 @@ const siteStr = (e:any) =>{
 }
 // 返回订单列表
 const jumpBack = () => {
-  uni.navigateBack()
+  navigateBack()
 }
 onLoad(async (e) => {
   getRectSizeInfo()
