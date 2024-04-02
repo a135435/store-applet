@@ -44,6 +44,8 @@ import GoodsSkuModal from "./goodsDetail/components/GoodsSkuModal/index.vue"
 import goodsEmpty from "@/static/images/order/order_null.png";
 import { userInfoStore } from "@/stores/modules/user";
 import { storeToRefs } from "pinia";
+import { RouteName } from '@/routes/enums/routeNameEnum';
+import { navigateTo } from '@/routes/utils/navigateUtils';
 const { token } = storeToRefs(userInfoStore());
 const { rectInfo } = useRectInfo()
 const initParams = {
@@ -84,11 +86,11 @@ const handleSure = (data: any) => {
 	})
 }
 const handleNav = (type: 'goods', id: string) => {
-	const urlMap = {
-		goods: '/pages/Category/goodsDetail/index'
-	}
-	uni.navigateTo({
-		url: `${urlMap[type]}?id=${id}`
+	navigateTo({
+		url:RouteName.GoodsDetail,
+		props:{
+			id
+		}
 	})
 }
 //选规格

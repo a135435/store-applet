@@ -11,6 +11,8 @@ import { PrescriptionToEdit } from "@/services/api/prescription";
 import { NonPres } from "@/services/api/Order";
 import { userInfoStore } from "@/stores/modules/user";
 import { storeToRefs } from "pinia";
+import { RouteName } from "@/routes/enums/routeNameEnum";
+import { navigateTo } from "@/routes/utils/navigateUtils";
 const { info: userInfo } = storeToRefs(userInfoStore());
 type BtnStatus = "drug" | "save";
 type BtnText = "去开处方" | "结算";
@@ -285,9 +287,12 @@ export default function (modal: Ref<any>, resetFn: () => void) {
       const res = await NonPres(params);
       uni.hideLoading();
       const orderInfo = encodeURIComponent(JSON.stringify(res));
-      uni.navigateTo({
-        url: `/pages/Order/confirmOrder/index?orderInfo=${orderInfo}`,
-      });
+      navigateTo({
+        url:RouteName.OrderConfirm,
+        props:{
+          orderInfo
+        }
+      })
     } catch (error) {
       uni.hideLoading();
       uni.showToast({
@@ -322,15 +327,21 @@ export default function (modal: Ref<any>, resetFn: () => void) {
           icon: "none",
         });
         setTimeout(() => {
-          uni.navigateTo({
-            url: `/pages/User/verify/index?orderInfo=${orderInfo}`,
-          });
+          navigateTo({
+            url:RouteName.UserVerify,
+            props:{
+              orderInfo
+            }
+          })
         }, 1500);
         return;
       } else {
-        uni.navigateTo({
-          url: `/pages/Prescription/index?orderInfo=${orderInfo}`,
-        });
+        navigateTo({
+          url:RouteName.Prescription,
+          props:{
+            orderInfo
+          }
+        })
       }
     } catch (error) {
       uni.hideLoading();
