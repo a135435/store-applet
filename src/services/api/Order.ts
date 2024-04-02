@@ -283,7 +283,7 @@ export async function TracesList(params:TracesListParams){
     })
 }
 // 非处方药订单确认
-export async function NonPres(params:number){
+export async function NonPres(params:any){
     return JRequest.post<NonPresReturn>({
         url:OrderApiEnum.NonPres,
         params,

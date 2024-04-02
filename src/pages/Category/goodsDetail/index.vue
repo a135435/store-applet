@@ -100,6 +100,8 @@ import GoodsSkuModal from "./components/GoodsSkuModal/index.vue"
 import GoodsTitle from "./components/GoodsTitle.vue"
 import PriceContent from "@/pages/Category/components/PriceContent.vue"
 import { userInfoStore } from "@/stores/modules/user";
+import { RouteName } from '@/routes/enums/routeNameEnum';
+import { navigateBack,reLaunch } from '@/routes/utils/navigateUtils';
 import "@/static/css/quill.bubble.css"
 import "@/static/css/quill.core.css"
 import "@/static/css/quill.snow.css"
@@ -119,7 +121,7 @@ const customStyle = computed(() => {
 	}
 })
 const handleBack = () => {
-	uni.navigateBack()
+	navigateBack()
 }
 const handleModal = (type: BtnType) => {
 	if (!token.value) {
@@ -169,10 +171,10 @@ onShareAppMessage((res) => {
 
 const jumpToUrl = (type: 'cart') => {
 	const urlMap = {
-		cart: "/pages/Cart/index"
+		cart: RouteName.Cart,
 	}
-	uni.reLaunch({
-		url: urlMap[type]
+	reLaunch({
+		url:urlMap[type]
 	})
 }
 const handlePreViewImage = (current: number) => {

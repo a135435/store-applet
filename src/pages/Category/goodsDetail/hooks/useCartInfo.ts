@@ -3,6 +3,8 @@ import type { Ref } from "vue";
 import { NonPres } from "@/services/api/Order";
 import type { CartAddParams } from "@/services/api/product";
 import { PrescriptionToEdit } from "@/services/api/prescription";
+import { RouteName } from "@/routes/enums/routeNameEnum";
+import { navigateTo } from "@/routes/utils/navigateUtils";
 import {
 	cartAdd,
 	cartCountCartNumber,
@@ -62,7 +64,7 @@ export default function (goodsInfo: Ref<any>, curSku: Ref<string>) {
 	const notPresOrder = async (info: any) => {
 		const params = {
 			data: {
-				cartItemVOList: [{id:info.id}],
+				cartItemVOList: [{ id: info.id }],
 				payType: 1,
 				money: info.money,
 			},
@@ -82,7 +84,7 @@ export default function (goodsInfo: Ref<any>, curSku: Ref<string>) {
 	const presOrderToEdit = async (info: any) => {
 		const params = {
 			data: {
-				cartItemVOList: [{id:info.id}],
+				cartItemVOList: [{ id: info.id }],
 				payType: 1,
 				money: info.money,
 			},
@@ -107,29 +109,35 @@ export default function (goodsInfo: Ref<any>, curSku: Ref<string>) {
 				{ count: res.count, specId: res.specId },
 			]);
 			let orderInfo;
-			let baseUrl = '/pages/Order/confirmOrder/index'
+			let baseUrl = RouteName.OrderConfirm;
 			if (res.isPres === 1) {
-				const presRes = await presOrderToEdit({ ...res, money: Number(countPrice) });
-				orderInfo = presRes
-				baseUrl = '/pages/Prescription/index'
+				const presRes = await presOrderToEdit({
+					...res,
+					money: Number(countPrice),
+				});
+				orderInfo = presRes;
+				baseUrl = RouteName.Prescription;
 			} else {
 				//进入结算流程
 				const notPresRes = await notPresOrder({
 					...res,
 					money: Number(countPrice),
 				});
-				orderInfo = notPresRes
+				orderInfo = notPresRes;
 			}
 			uni.hideLoading();
-			uni.navigateTo({
-				url: `${baseUrl}?orderInfo=${encodeURIComponent(JSON.stringify(orderInfo))}`,
+			navigateTo({
+				url: baseUrl,
+				props: {
+					orderInfo: encodeURIComponent(JSON.stringify(orderInfo)),
+				},
 			});
 		} catch (error) {
 			uni.hideLoading();
 			uni.showToast({
 				title: `${error}`,
 				icon: "none",
-				duration:2000,
+				duration: 2000,
 			});
 		}
 	};

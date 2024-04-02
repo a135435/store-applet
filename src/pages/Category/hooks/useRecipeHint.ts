@@ -1,11 +1,16 @@
 import { ref, computed } from "vue";
 import { getPres } from "@/services/api/user";
+import { RouteName } from '@/routes/enums/routeNameEnum';
+import { navigateTo } from '@/routes/utils/navigateUtils';
 export default function () {
   const recipeHintId = ref<string>(null);
   const handleRecipeHint = () => {
-    uni.navigateTo({
-      url: `/pages/User/prescription/prescrptionDetail?id=${recipeHintId.value}`,
-    });
+    navigateTo({
+      url:RouteName.PrescriptionDetail,
+      props:{
+        id:recipeHintId.value
+      }
+    })
   };
   const getPresUse = async () => {
     try {
