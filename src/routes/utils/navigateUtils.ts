@@ -1,8 +1,10 @@
 import { isFunction, isNumber, isObject } from "@/utils/isUtils";
 import type { NavigateBackParams, NavigateDefaultParams, NavigateToParams } from "../types";
+import { getPageUrlByRouteName } from "./routeUtils";
+
 
 function urlChangedByProps({url,props}:NavigateDefaultParams){
-    let _url = url
+    let _url = getPageUrlByRouteName(url)
     if(isObject(props) && Object.keys(props).length){
         Object.entries(props).forEach((item,index)=>{
             _url = `${url}${index == 0?'?':'&'}${item.join('=')}`
@@ -26,12 +28,13 @@ export function redirectTo(params:NavigateDefaultParams){
 export function reLaunch(params:NavigateDefaultParams){
     return uni.reLaunch({
         ...params,
-        url:urlChangedByProps(params)
+        url:getPageUrlByRouteName(params.url)
     })
 }
 export function switchTab(params:Omit<NavigateDefaultParams,'props'>){
     return uni.switchTab({
-        ...params
+        ...params,
+        url:urlChangedByProps(params)
     })
 }
 export function navigateBack(params:NavigateBackParams = {}){
@@ -41,7 +44,7 @@ export function navigateBack(params:NavigateBackParams = {}){
     }
     else{
         return uni.navigateBack({
-            ...params
+            ...params,
         })
     }
    

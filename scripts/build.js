@@ -1,44 +1,40 @@
 require('module-alias/register');
-const { exec } = require('child_process'); 
-
+const { spawn } = require('child_process'); 
 const {cleanupByDirectory,coverFileContentByPath} = require("./fileUtils.js")
-
-
 const Prebuild_Directory = './scripts/preBuild'
 const Mp_Project_Directory = './src'
-
 function execPromise(command){
     return new Promise((resolve,reject)=>{
-        exec(command, (error, stdout, stderr) => {
-            if (error) {
-                reject(`${command} exec error: ${error}`);
-            }
-            if(stdout){
-                console.log(`${command} stdout: ${stdout}`);
-                resolve(stdout)
-            }
-            else if(stderr){
-                reject(`${command} stderr: ${stderr}`)
-            }
+        const cmdList = command.split(' ')
+        console.log('-----------------exec command-----------------')
+        console.log(`${command}`)
+        console.log('----------------------------------------------')
+        const child = spawn(cmdList[0],cmdList.slice(1), { shell: true });
+        child.stdout.on('data', (data) => {
+            console.log(`${data}`);
+        });
+        child.stderr.on('data', (data) => {
+          console.error(`${data}`);
+        });
+        child.on('error', (error) => {
+            reject(`${command} exec error: ${error}`);
+          });
+
+        child.on('close', (code) => {
+            resolve(code)
         });
     })
 }
-(async()=>{
+
+exports.build = async(isDev)=>{
     try{
         await cleanupByDirectory(Prebuild_Directory)
         await execPromise('npx tsc --project pre_build_tsconfig.json')
         const {prodConfig} = require("./preBuild/src/config/pagesConfig.js")
-        console.log(prodConfig);
         await coverFileContentByPath(`${Mp_Project_Directory}/pages.json`,JSON.stringify(prodConfig))
+        await execPromise(isDev?'npx uni -p mp-weixin':'npx uni build -p mp-weixin')
     }
     catch(e){
-        console.log(e);
+        console.log(`build error: ${e}`);
     }
-})()
-
-
-//npx tsc --project pre_build_tsconfig.json
-//node ./scripts/build.js
-
-
-
+}

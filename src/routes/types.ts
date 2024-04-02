@@ -1,5 +1,7 @@
+import type { RouteName } from "./enums/routeNameEnum";
+
 export interface NavigateDefaultParams{
-    url:string,
+    url:RouteName,
     /** 跳转参数，会转换成键值对拼接在url后面 */
     props?:Record<string,string|number>
     success?:()=>void,

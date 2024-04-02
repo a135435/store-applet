@@ -4,25 +4,18 @@ const path = require('path');
 exports.cleanupByDirectory= (directory)=>{
   return new Promise((resolve,reject)=>{
     if(fs.existsSync(directory)){
-      fs.readdir(directory, (err, files) => {
-        if (err){
-          reject(`read directory error: ${err}`)
-        }
-        for (const file of files) {
-          fs.unlink(path.join(directory, file), err => {
-            if (err){
-              reject(`unlink file error: ${err}`)
-            }
-          });
-        }
+      try{
+        fs.rmdirSync(directory, { recursive: true })
         resolve(true)
-      });
+      }
+      catch(err){
+        reject(`read directory error: ${err}`)
+      }
     }
     else{
       resolve(true)
     }
-  })
-  
+  }) 
 }
 exports.coverFileContentByPath=(filePath,content)=>{
   return new Promise((resolve,reject)=>{
