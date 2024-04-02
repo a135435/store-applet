@@ -44,13 +44,15 @@ import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
 import { onShow } from '@dcloudio/uni-app';
 import defaultAvatarSrc from  "@/static/images/prescription/defaultAvatar.jpg"
 import { getLoginCode } from '@/utils/wxSdkUtils/account';
+import { RouteName } from '@/routes/enums/routeNameEnum';
+import { navigateBack, switchTab } from '@/routes/utils/navigateUtils';
 const userStore = useUserInfoStoreWithoutSetup();
 	let _loginCode = null
 	onShow(async()=>{
 		if(userStore.token){
-			uni.switchTab({
-					url:`/pages/Category/index`
-				})
+			switchTab({
+				url:RouteName.Cate
+			})
 		}
 		else{
 			try{
@@ -79,15 +81,22 @@ const userStore = useUserInfoStoreWithoutSetup();
 			userStore.setUserInfo(userInfo)
 			if(token){
 				userStore.setToken(token)
-				const index = getCurrentPages().length
-				if(index != 1){
-					uni.navigateBack()
-				}
-				else{
-					uni.switchTab({
-						url:`/pages/Category/index`
-					})
-				}
+				navigateBack({
+					fail:()=>{
+						switchTab({
+							url:RouteName.Cate
+						})
+					}
+				})
+				// const index = getCurrentPages().length
+				// if(index != 1){
+				// 	uni.navigateBack()
+				// }
+				// else{
+				// 	uni.switchTab({
+				// 		url:`/pages/Category/index`
+				// 	})
+				// }
 				
 			}
 		}
@@ -96,10 +105,7 @@ const userStore = useUserInfoStoreWithoutSetup();
 		}
 	}
 	function quitLogin(){
-		const index = getCurrentPages().length
-		if(index != 1){
-			uni.navigateBack()
-		}
+		navigateBack()
 	}
 	
 </script>

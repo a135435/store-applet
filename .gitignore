@@ -21,3 +21,5 @@ dist
 *.sw?
 
 .hbuilderx
+scripts/preBuild
+src/pages.json
