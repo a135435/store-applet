@@ -106,13 +106,15 @@
 <script setup lang="ts">
 import Header from "@/pages/Prescription/components/Header.vue";
 import Step from "@/pages/Prescription/components/Step.vue";
-import {NonPres, Pres} from "@/services/api/Order";
+import {Pres} from "@/services/api/Order";
 import {computed, ref} from "vue"
 import {userRectInfo} from '../User/hooks/index'
-import {onLoad,onUnload} from "@dcloudio/uni-app";
+import {onLoad} from "@dcloudio/uni-app";
 import {PrescriptionGetRecord} from "@/services/api/prescription";
 import {createCacheStorage} from "@/utils/cache/storage";
 import {CacheConfig} from "@/utils/cache/config";
+import { navigateTo } from '@/routes/utils/navigateUtils';
+import {RouteName} from "@/routes/enums/routeNameEnum";
 const { getRectSizeInfo, rectInfo } = userRectInfo()
 const customStyle = computed(() => {
   return {
@@ -126,16 +128,22 @@ const images = ref<string>('')
 const userImages = ref<string>('')
 // 跳转处方详情
 const viewPres = ()=>{
-  uni.navigateTo({
-    url: `/pages/User/prescription/prescrptionDetail?id=${id.value}`
+  navigateTo({
+    url: RouteName.PrescriptionDetail,
+    props:{
+      id:id.value
+    }
   })
 }
 const PostPres = async() => {
   try{
     const res = await Pres(id.value);
     const orderInfo = encodeURIComponent(JSON.stringify(res));
-    await uni.navigateTo({
-      url: `/pages/Order/confirmOrder/index?orderInfo=${orderInfo}`
+    await navigateTo({
+      url: RouteName.OrderConfirm,
+      props:{
+        orderInfo:orderInfo
+      }
     })
   }
   catch (e) {

@@ -60,6 +60,8 @@ import {onLoad, onUnload} from "@dcloudio/uni-app";
 import {PrescriptionGetRecord} from "@/services/api/prescription"
 import {createCacheStorage} from "@/utils/cache/storage";
 import {CacheConfig} from "@/utils/cache/config";
+import { navigateTo, redirectTo} from '@/routes/utils/navigateUtils';
+import {RouteName} from "@/routes/enums/routeNameEnum";
 const { getRectSizeInfo, rectInfo } = userRectInfo()
 const customStyle = computed(() => {
   return {
@@ -72,16 +74,22 @@ const time = ref<any>(null)
 const userImages = ref<string>('')
 // 跳转处方详情
 const viewPres = ()=>{
-  uni.redirectTo({
-    url: `/pages/User/prescription/prescrptionDetail?id=${id.value}`
+  redirectTo({
+    url: RouteName.PrescriptionDetail,
+    props:{
+      id:id.value
+    }
   })
 }
 const GetPrescriptionGetRecord = (e:number) => {
   PrescriptionGetRecord(e).then(res=>{
     if (res.status == 1){
       clearInterval(time.value)
-      uni.redirectTo({
-        url: `/pages/Prescription/placeOrder?id=${encodeURIComponent(e)}`
+      navigateTo({
+        url: RouteName.PrescriptionPlaceOrder,
+        props:{
+          id:encodeURIComponent(e)
+        }
       })
     }else if(res.status == 9){
       clearInterval(time.value)

@@ -24,6 +24,7 @@ scr:跳转链接
 import { userRectInfo } from "../../User/hooks/index"
 import {onLoad} from "@dcloudio/uni-app";
 import {computed} from "vue";
+import { navigateBack } from '@/routes/utils/navigateUtils';
 const { getRectSizeInfo, rectInfo } = userRectInfo()
 type AdverProps={
   title:string
@@ -52,13 +53,14 @@ const props = withDefaults(defineProps<AdverProps>(),{
   src:''
 })
 const jumpBack = () => {
-  if (props.src){
-    uni.navigateTo({
-      url:props.src
-    })
-  }else {
-    uni.navigateBack()
-  }
+  // if (props.src){
+  //   uni.navigateTo({
+  //     url:props.src
+  //   })
+  // }else {
+  //   uni.navigateBack()
+  // }
+  navigateBack()
 }
 </script>
 <style scoped lang="scss">

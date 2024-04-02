@@ -179,12 +179,9 @@ import {userRectInfo} from '../User/hooks/index'
 import Header from "@/pages/Prescription/components/Header.vue";
 import Step from "@/pages/Prescription/components/Step.vue";
 import {onLoad, onShow} from "@dcloudio/uni-app";
-import {
-  PrescriptionCheck,
-  PrescriptionAdd,
-  PreCartItemVOList,
-  type GetDetailSumResponse, type PrescriptionAddParams
-} from "@/services/api/prescription"
+import { PrescriptionAdd} from "@/services/api/prescription"
+import { redirectTo } from '@/routes/utils/navigateUtils';
+import {RouteName} from "@/routes/enums/routeNameEnum";
 const { getRectSizeInfo, rectInfo } = userRectInfo()
 // 表单校验状态
 const form_static = ref(true)
@@ -286,7 +283,6 @@ const onFinish1 = (event) => {
   const { picker, value, index } = event.detail;
   form.value.relationName = value
   form.value.relation = index + 1
-  console.log(`当前值：${value}, 当前索引：${index}`);
   show1.value = false
 }
 // 关系选择弹窗
@@ -323,7 +319,6 @@ const currentPeriodClick = (num) => {
     button_list.value.forEach(e=>{
       e.isActive = false
     })
-    console.log(button_list)
     form.value.currentPeriod = num
     button_list.value[num-1].isActive = true
 }
@@ -375,8 +370,11 @@ async function Add(){
       data:form.value
     }).then(res=>{
       let id = res.id
-      uni.redirectTo({
-        url: `/pages/Prescription/prescription?id=${encodeURIComponent(id)}`
+      redirectTo({
+        url:RouteName.PrescriptionForm,
+        props:{
+          id:encodeURIComponent(id)
+        }
       })
     })
   }
