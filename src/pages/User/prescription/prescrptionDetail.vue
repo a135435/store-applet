@@ -161,6 +161,8 @@ import prescriptTag from "../components/prescriptTag.vue"
 import { onLoad } from "@dcloudio/uni-app";
 import { GetPresctiptDetail,DeletePrescript,type GetDetailSumResponse } from '@/services/api/prescription';
 import { Pres } from "@/services/api/Order";
+import { RouteName } from '@/routes/enums/routeNameEnum';
+import { navigateTo , navigateBack } from '@/routes/utils/navigateUtils';
 
 const prescriptionId = ref('')
 const list = {
@@ -303,7 +305,7 @@ async function deleteDetail(id){
             duration: 2000
         });
         setTimeout(function () {
-            uni.navigateBack()
+            navigateBack()
         }, 2000)
     }
     catch(e){
@@ -332,8 +334,12 @@ const placeOrder = async(id) => {
     //下单
     const res = await Pres(id);
     const orderInfo = encodeURIComponent(JSON.stringify(res));
-    uni.navigateTo({
-        url:`/pages/Order/confirmOrder/index?orderInfo=${orderInfo}`
+    navigateTo({
+        // url:`/pages/Order/confirmOrder/index?orderInfo=${orderInfo}`
+        url:RouteName.OrderConfirm,
+        props:{
+            orderInfo:orderInfo
+        }
     })
 }
 </script>
