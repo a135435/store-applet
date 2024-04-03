@@ -46,18 +46,13 @@ import defaultAvatarSrc from  "@/static/images/prescription/defaultAvatar.jpg"
 import { getLoginCode } from '@/utils/wxSdkUtils/account';
 import { RouteName } from '@/routes/enums/routeNameEnum';
 import { navigateBack, navigateTo, switchTab } from '@/routes/utils/navigateUtils';
+import { userLogin } from '@/utils/accountUtils';
 const userStore = useUserInfoStoreWithoutSetup();
 	let _loginCode = null
 	onShow(async()=>{
 		if(userStore.token){
-			// switchTab({
-			// 	url:RouteName.Cate
-			// })
-			navigateTo({
-				url:RouteName.GoodsDetail,
-				props:{
-					id:'1772917873057013762'
-				}
+			switchTab({
+				url:RouteName.Cate
 			})
 		}
 		else{
@@ -69,51 +64,24 @@ const userStore = useUserInfoStoreWithoutSetup();
 			}
 		}
 	})
+	
 	async function loginHandler(e){
 		const phoneCode = e.detail.code || ''
 		try{
-			const resp = await accountLogin({
-				code:_loginCode,
-				phoneCode
+			await userLogin(_loginCode,phoneCode)
+			navigateBack({
+				fail:()=>{
+					switchTab({
+						url:RouteName.Cate
+					})
+				}
 			})
-			const { gender , nickName , mobile , name , idNo , token } = resp
-			const userInfo = {
-				gender,
-				nickName,
-				mobile,
-				name,
-				idNo
-			}
-			userStore.setUserInfo(userInfo)
-			if(token){
-				userStore.setToken(token)
-				// navigateBack({
-				// 	fail:()=>{
-				// 		switchTab({
-				// 			url:RouteName.Cate
-				// 		})
-				// 	}
-				// })
-				navigateTo({
-					url:RouteName.GoodsDetail,
-					props:{
-						id:'1772917873057013762'
-					}
-				})
-				// const index = getCurrentPages().length
-				// if(index != 1){
-				// 	uni.navigateBack()
-				// }
-				// else{
-				// 	uni.switchTab({
-				// 		url:`/pages/Category/index`
-				// 	})
-				// }
-				
-			}
 		}
 		catch(e){
-			console.log(e);
+			uni.showToast({
+        		title: e,
+        		icon: "none",
+    		});
 		}
 	}
 	function quitLogin(){

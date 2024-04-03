@@ -1,10 +1,28 @@
 <script setup lang="ts">
-import { onLaunch, onShow, onHide, onLoad } from "@dcloudio/uni-app";
-import { accountLogin, getStateInfo } from "./services/api/account";
+import { onLaunch, onShow, onHide } from "@dcloudio/uni-app";
+import { getStateInfo } from "./services/api/account";
 import { getLoginCode } from "./utils/wxSdkUtils/account";
-import { useUserInfoStoreWithoutSetup } from "./stores/modules/user";
-onLaunch(() => {
+import { navigateTo } from "./routes/utils/navigateUtils";
+import { RouteName } from "./routes/enums/routeNameEnum";
+import { userLogin } from "./utils/accountUtils";
+onLaunch(async() => {
   console.log("App Launch");
+  let _state:string
+  const options = wx.getLaunchOptionsSync()
+  if(options.scene == 1167){
+    _state = options.referrerInfo?.extraData?.state
+  }
+  else{
+    _state = options.query.scene
+  }
+  if(_state){
+    try{
+      await jumpToGoodsDetailByState(_state)
+    }
+    catch(e){
+      console.log('get state error:',e);
+    }
+  }
 });
 onShow(() => {
   console.log("App Show");
@@ -12,58 +30,38 @@ onShow(() => {
 onHide(() => {
   console.log("App Hide");
 });
-onLoad(async (query)=>{
-  let _state:string
-  const options = wx.getLaunchOptionsSync()
-  if(options.scene == 1167){
-    _state = options.query?.state
-  }
-  else{
-    _state = query.scene
-  }
-  if(_state){
-    try{
-      const { productId, hasMobile } = await getStateInfo(_state)
-      if(!productId){
-        return
-      }
-      else{
-        if (hasMobile) {
-          const _loginCode = await getLoginCode()
-          try {
-            const resp = await accountLogin({
-              code: _loginCode,
-            })
-            const userStore = useUserInfoStoreWithoutSetup();
-            const { gender, nickName, mobile, name, idNo, token } = resp
-            const userInfo = {
-              gender,
-              nickName,
-              mobile,
-              name,
-              idNo
-            }
-            userStore.setUserInfo(userInfo)
-            if (token) {
-              userStore.setToken(token)
-            }
-          }
-          catch (e) {
-            console.log('login error:', e);
-          }
+
+async function jumpToGoodsDetailByState(state:string){
+  try{
+    const { productId, hasMobile } = await getStateInfo(state)
+    if(!productId){
+      return 
+    }
+    else{
+      if (hasMobile) {
+        const _loginCode = await getLoginCode()
+        try {
+          await userLogin(_loginCode)
         }
-        uni.redirectTo({
-          url: `/pages/Category/goodsDetail/index?id=${productId}`
-        })
+        catch (e) {
+          console.log('login error:', e);
+        }
       }
-     
-    }
-    catch(e){
-      console.log('get state error:',e);
+      navigateTo({
+        url:RouteName.GoodsDetail,
+        props:{
+          id:productId
+        }
+      })
+      return
     }
   }
-})
-//1167
+  catch(e){
+    console.log('get state error:',e);
+    return
+  }
+}
+
 </script>
 <style lang="scss" >
  @import '/src/wxcomponents/vant/common/index.wxss';

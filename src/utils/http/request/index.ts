@@ -1,5 +1,5 @@
 import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user"
-import { logoutHandler, reLoginAfterTokenValid } from "@/utils/accountUtils"
+import { logoutHandler } from "@/utils/accountUtils"
 import { isObject } from "@/utils/isUtils"
 import { getBasicPlatformPrefix } from "@/utils/urlUtils"
 

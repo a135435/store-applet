@@ -69,20 +69,34 @@
 				</view>
 			</view>
 		</view>
-		<view class="footer-box isIPhoneXRegexBottom" v-if="token">
-			<view class="footer-left" @click="jumpToUrl('cart')">
-				<view class="cart-tag">{{ tempCartNum }}</view>
-				<image class="cart-image" src="../../../static/images/common/cart.png" mode="aspectFill"></image>
-				<view class="cart-text">购物车</view>
-			</view>
-			<view class="footer-right">
-				<van-button type="default" custom-style='margin-right: 20rpx;color:#FF4D00;' round
-					@click="handleModal('cart')" color='#FFEDE5'
-					:disabled="tempGoodsInfo.isPublish != 1">加入购物车</van-button>
-				<van-button type="default" round @click="handleModal('shop')"
+		<view class="footer-box isIPhoneXRegexBottom">
+			<template v-if="token">
+				<view class="footer-left" @click="jumpToUrl('cart')">
+					<view class="cart-tag">{{ tempCartNum }}</view>
+					<image class="cart-image" src="../../../static/images/common/cart.png" mode="aspectFill"></image>
+					<view class="cart-text">购物车</view>
+				</view>
+				<view class="footer-right">
+					<van-button type="default" custom-style='margin-right: 20rpx;color:#FF4D00;' round
+						@click="handleModal('cart')" color='#FFEDE5'
+						:disabled="tempGoodsInfo.isPublish != 1">加入购物车</van-button>
+					<van-button type="default" round @click="handleModal('shop')"
+						color='linear-gradient(to right, #FF8A00 35%, #FF4D00 100%)'
+						:disabled="tempGoodsInfo.isPublish != 1">立即购买</van-button>
+				</view>
+			</template>
+			<view v-else style="display: flex;flex:1;justify-content: flex-end;">
+				<van-button 
+					type="default" 
+					round 
+					block
+					@click="jumpToLogin"
 					color='linear-gradient(to right, #FF8A00 35%, #FF4D00 100%)'
-					:disabled="tempGoodsInfo.isPublish != 1">立即购买</van-button>
+				>
+					请先登录
+				</van-button>
 			</view>
+			
 		</view>
 	</view>
 	<GoodsSkuModal v-model:show="showSku" :state='tempGoodsInfo' v-model:sku="curSku" @getData='handleSave'
@@ -101,7 +115,7 @@ import GoodsTitle from "./components/GoodsTitle.vue"
 import PriceContent from "@/pages/Category/components/PriceContent.vue"
 import { userInfoStore } from "@/stores/modules/user";
 import { RouteName } from '@/routes/enums/routeNameEnum';
-import { navigateBack,reLaunch } from '@/routes/utils/navigateUtils';
+import { navigateBack,navigateTo,reLaunch } from '@/routes/utils/navigateUtils';
 import "@/static/css/quill.bubble.css"
 import "@/static/css/quill.core.css"
 import "@/static/css/quill.snow.css"
@@ -122,6 +136,11 @@ const customStyle = computed(() => {
 })
 const handleBack = () => {
 	navigateBack()
+}
+function jumpToLogin(){
+	navigateTo({
+		url:RouteName.Login
+	})
 }
 const handleModal = (type: BtnType) => {
 	if (!token.value) {

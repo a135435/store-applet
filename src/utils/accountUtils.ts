@@ -1,45 +1,41 @@
 import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user";
-import { getLoginCode } from "./wxSdkUtils/account";
 import { accountLogin } from "@/services/api/account";
 import { clearAllStorage } from "./cache/storage";
+import { navigateTo } from "@/routes/utils/navigateUtils";
+import { RouteName } from "@/routes/enums/routeNameEnum";
 
-export async function reLoginAfterTokenValid(){
-    const userStore = useUserInfoStoreWithoutSetup()
-    if(userStore.info.mobile){
-        try{
-            const _loginCode = await getLoginCode()
-            const resp = await accountLogin({
-				code:_loginCode,
-			})
-            const { gender , nickName , mobile , name , idNo , token } = resp
+
+export async function userLogin(loginCode:string,phoneCode?:string){
+    try{
+        const resp = await accountLogin({
+            code:loginCode,
+            phoneCode
+        })
+        const userStore = useUserInfoStoreWithoutSetup();
+        const { gender , nickName , mobile , name , idNo , token } = resp
+        if(token){
             const userInfo = {
-				gender,
-				nickName,
-				mobile,
-				name,
-				idNo
-			}
-			userStore.setUserInfo(userInfo)
-            if(token){
-                userStore.setToken(token)
-                return true
+                gender,
+                nickName,
+                mobile,
+                name,
+                idNo
             }
-            else{
-                return false
-            }
+            userStore.setUserInfo(userInfo)
+            userStore.setToken(token)
+            return true
         }
-        catch(e){
-            console.log(`获取当前用户登录code失败: ${e}`);
-            logoutHandler()
-            return false
+        else{
+            throw new Error('no token return')
         }
     }
-    else{
-        logoutHandler()
-        return false
+    catch(e){
+        throw new Error(`${e}`)
     }
-
 }
+
+
+
 export function logoutHandler(){
     clearAllStorage()
     const userStore = useUserInfoStoreWithoutSetup()
@@ -48,7 +44,7 @@ export function logoutHandler(){
         title: `当前登录已失效`,
         icon: "none",
     });
-    uni.navigateTo({
-        url: `/pages/Login/index`,
+    navigateTo({
+        url: RouteName.Login,
     });
 }
