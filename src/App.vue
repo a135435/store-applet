@@ -5,27 +5,28 @@ import { getLoginCode } from "./utils/wxSdkUtils/account";
 import { navigateTo } from "./routes/utils/navigateUtils";
 import { RouteName } from "./routes/enums/routeNameEnum";
 import { userLogin } from "./utils/accountUtils";
+let isAlreadyLaunch = false
 onLaunch(async() => {
   console.log("App Launch");
-  let _state:string
-  const options = wx.getLaunchOptionsSync()
-  if(options.scene == 1167){
-    _state = options.referrerInfo?.extraData?.state
+  try{
+    await checkState()
   }
-  else{
-    _state = options.query.scene
+  catch(e){
+    console.log('launch check error',e);
   }
-  if(_state){
+  isAlreadyLaunch = true
+});
+onShow(async() => {
+  console.log("App Show");
+  if(isAlreadyLaunch){
     try{
-      await jumpToGoodsDetailByState(_state)
+      await checkState()
     }
     catch(e){
-      console.log('get state error:',e);
-    }
+      console.log('show check error',e);
   }
-});
-onShow(() => {
-  console.log("App Show");
+  }
+  
 });
 onHide(() => {
   console.log("App Hide");
@@ -61,6 +62,25 @@ async function jumpToGoodsDetailByState(state:string){
     return
   }
 }
+async function checkState() {
+  let _state:string
+  const options = wx.getLaunchOptionsSync()
+  if(options.scene == 1167){
+    _state = options.referrerInfo?.extraData?.state
+  }
+  else{
+    _state = options.query.scene
+  }
+  if(_state){
+    try{
+      await jumpToGoodsDetailByState(_state)
+    }
+    catch(e){
+      console.log('get state error:',e);
+    }
+  }
+}
+
 
 </script>
 <style lang="scss" >
