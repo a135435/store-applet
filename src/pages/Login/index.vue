@@ -45,13 +45,19 @@ import { onShow } from '@dcloudio/uni-app';
 import defaultAvatarSrc from  "@/static/images/prescription/defaultAvatar.jpg"
 import { getLoginCode } from '@/utils/wxSdkUtils/account';
 import { RouteName } from '@/routes/enums/routeNameEnum';
-import { navigateBack, switchTab } from '@/routes/utils/navigateUtils';
+import { navigateBack, navigateTo, switchTab } from '@/routes/utils/navigateUtils';
 const userStore = useUserInfoStoreWithoutSetup();
 	let _loginCode = null
 	onShow(async()=>{
 		if(userStore.token){
-			switchTab({
-				url:RouteName.Cate
+			// switchTab({
+			// 	url:RouteName.Cate
+			// })
+			navigateTo({
+				url:RouteName.GoodsDetail,
+				props:{
+					id:'1772917873057013762'
+				}
 			})
 		}
 		else{
@@ -81,11 +87,17 @@ const userStore = useUserInfoStoreWithoutSetup();
 			userStore.setUserInfo(userInfo)
 			if(token){
 				userStore.setToken(token)
-				navigateBack({
-					fail:()=>{
-						switchTab({
-							url:RouteName.Cate
-						})
+				// navigateBack({
+				// 	fail:()=>{
+				// 		switchTab({
+				// 			url:RouteName.Cate
+				// 		})
+				// 	}
+				// })
+				navigateTo({
+					url:RouteName.GoodsDetail,
+					props:{
+						id:'1772917873057013762'
 					}
 				})
 				// const index = getCurrentPages().length

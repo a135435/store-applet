@@ -1,6 +1,7 @@
 import { RouteName } from "@/routes/enums/routeNameEnum";
+import type { RoutesMap } from "../types";
 
-export const User = {
+export const User:RoutesMap = {
     [RouteName.User]:{
         "path": "pages/User/index",
         "style": {

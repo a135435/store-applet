@@ -1,7 +1,8 @@
 import { RouteName } from "@/routes/enums/routeNameEnum";
 import { routesMap } from "@/routes/maps";
+import type { PagesConfig } from "./types";
 
-export const prodConfig = {
+export const prodConfig:PagesConfig = {
 	"pages": [
         routesMap[RouteName.Cate],
         routesMap[RouteName.Login],

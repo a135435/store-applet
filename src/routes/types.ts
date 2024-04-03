@@ -17,3 +17,9 @@ export interface NavigateBackParams{
     fail?:()=>void,
     complete?:()=>void,
 }
+
+export type RoutesMap = Partial<Record<RouteName,RoutePageConfig>>
+
+export interface RoutePageConfig{
+
+}
