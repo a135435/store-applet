@@ -5,6 +5,7 @@ import { getLoginCode } from "./utils/wxSdkUtils/account";
 import { navigateTo } from "./routes/utils/navigateUtils";
 import { RouteName } from "./routes/enums/routeNameEnum";
 import { userLogin } from "./utils/accountUtils";
+import { isObject } from "./utils/isUtils";
 let isAlreadyLaunch = false
 onLaunch(async() => {
   console.log("App Launch");
@@ -66,7 +67,9 @@ async function checkState() {
   let _state:string
   const options = wx.getLaunchOptionsSync()
   if(options.scene == 1167){
-    _state = options.referrerInfo?.extraData?.state
+    const _extraData = options.referrerInfo.extraData || {}
+    const extraData = isObject(_extraData)?_extraData:JSON.parse(_extraData)
+    _state = extraData.state
   }
   else{
     _state = options.query.scene
