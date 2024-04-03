@@ -1,6 +1,7 @@
 import { RouteName } from "@/routes/enums/routeNameEnum";
+import type {RoutesMap} from "@/routes/types";
 
-export const Order = {
+export const Order:RoutesMap = {
     [RouteName.Order]:{
         "path": "pages/Order/index",
         "style": {

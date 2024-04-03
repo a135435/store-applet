@@ -1,6 +1,7 @@
 import { RouteName } from "@/routes/enums/routeNameEnum";
+import type {RoutesMap} from "@/routes/types";
 
-export const Prescription = {
+export const Prescription:RoutesMap = {
     [RouteName.Prescription]:{
         "path": "pages/Prescription/index",
         "style": {

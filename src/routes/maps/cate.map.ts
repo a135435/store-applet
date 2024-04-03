@@ -1,6 +1,7 @@
 import { RouteName } from "@/routes/enums/routeNameEnum";
+import type {RoutesMap} from "@/routes/types";
 
-export const Cate = {
+export const Cate:RoutesMap = {
     [RouteName.Cate]:{
 		path: "pages/Category/index",
 		style: {

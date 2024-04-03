@@ -18,8 +18,25 @@ export interface NavigateBackParams{
     complete?:()=>void,
 }
 
-export type RoutesMap = Partial<Record<RouteName,RoutePageConfig>>
+export interface PageStyle{
+    navigationBarBackgroundColor?: string,
+    navigationBarTextStyle?: string,
+    navigationBarTitleText: string,
+    navigationBarShadow?: string,
+    navigationStyle?: 'default' | 'custom',
+    disableScroll?: string,
+    backgroundColor?: string,
+    backgroundTextStyle?: 'dark' | 'light',
+    enablePullDownRefresh?: boolean,
+    onReachBottomDistance?: number,
+    pageOrientation?: 'auto ' | 'portrait ' | 'landscape ',
+    mpWeixin?: {},
+    usingComponents?: {},
+}
 
 export interface RoutePageConfig{
-
+    path:string,
+    style?:PageStyle,
+    needLogin?:boolean
 }
+export type RoutesMap = Partial<Record<RouteName,RoutePageConfig>>

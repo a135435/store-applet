@@ -1,6 +1,7 @@
 import { RouteName } from "@/routes/enums/routeNameEnum";
+import type {RoutesMap} from "@/routes/types";
 
-export const Independent = {
+export const Independent:RoutesMap = {
     [RouteName.Login]:{
         "path": "pages/Login/index",
         "style": {
