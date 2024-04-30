@@ -13,8 +13,8 @@
 						v-if="cardInfo.appletProductSpecDTOList.length > 1">
 						<view class="cart-tag" v-if="cardInfo.purchaseCount">{{ isNullOrUnDef(cardInfo.purchaseCount) ? 0 : cardInfo.purchaseCount }}
 						</view>
-						<van-button type="default" size="small" round
-							color='linear-gradient(to right, #FF8A00 35%, #FF4D00 100%)'>选规格</van-button>
+						<van-button type="primary" size="small" round
+							>选规格</van-button>
 					</view>
 					<view v-else>
 						<image mode="aspectFill" class="add-cart" :src="cartBg" @click.stop="handleCart(1)"

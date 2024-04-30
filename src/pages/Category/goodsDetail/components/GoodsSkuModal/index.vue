@@ -30,9 +30,9 @@
 				</view>
 			</view>
 			<view class="footer-box">
-				<van-button type="default" custom-style='width: 100%;' round @click="handleSave"
+				<van-button type="primary" custom-style='width: 100%;' round @click="handleSave"
 					:disabled="!tempVal.cartNum || !tempVal.curSku"
-					color='linear-gradient(to right, #FF8A00 35%, #FF4D00 100%)'>确定</van-button>
+					>确定</van-button>
 			</view>
 		</view>
 	</van-popup>

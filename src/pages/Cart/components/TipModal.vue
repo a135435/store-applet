@@ -3,8 +3,8 @@
         @close="onClose" >
         <view class="content">
             <view class="tip">按照政策规定，处方药不能与其他商品一起下单，请重新勾选</view>
-            <van-button type="default" round @click="handleClick" custom-style="width: 100%;"
-                    color='linear-gradient(to right, #FF8A00 35%, #FF4D00 100%)'>我知道了</van-button>
+            <van-button type="primary" round @click="handleClick" custom-style="width: 100%;"
+                    >我知道了</van-button>
         </view>
     </van-dialog>
 </template>
