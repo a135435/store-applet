@@ -4,6 +4,8 @@ import type { PagesConfig } from "./types";
 
 export const prodConfig:PagesConfig = {
 	"pages": [
+		routesMap[RouteName.Home],
+		routesMap[RouteName.Search],
         routesMap[RouteName.Cate],
         routesMap[RouteName.Login],
         routesMap[RouteName.Order],
@@ -22,6 +24,7 @@ export const prodConfig:PagesConfig = {
         routesMap[RouteName.OrderConfirm],
         routesMap[RouteName.PrescriptionList],
         routesMap[RouteName.PrescriptionDetail],
+		routesMap[RouteName.Therapy]
 	],
 	"globalStyle": {
 		"navigationBarTextStyle": "black",
@@ -76,8 +79,8 @@ export const prodConfig:PagesConfig = {
 		"selectedColor":"#333333",
 		"list": [
 			{
-				"pagePath": routesMap[RouteName.Cate].path,
-				"text": "分类",
+				"pagePath": routesMap[RouteName.Home].path,
+				"text": "首页",
 				"iconPath":"static/images/tabbar/cate.png",
 				"selectedIconPath":"static/images/tabbar/cate-selected.png"
 			},

@@ -1,6 +1,8 @@
 export const enum RouteName{
-    /** 分类 */
+    /** 商品列表 */
     Cate = 'jw-store-mp-cate',
+    /** 疗法列表 */
+    Therapy = 'jw-store-mp-therapy',
     /** 商品详情 */
     GoodsDetail = 'jw-store-mp-goods-detail'
 }
@@ -8,6 +10,10 @@ export const enum RouteName{
 export const enum RouteName{
     /** 登录 */
     Login = 'jw-store-mp-login',
+    /** 首页 */
+    Home = 'jw-store-mp-home',
+    /** 搜索 */
+    Search = 'jw-store-mp-search'
 }
 
 export const enum RouteName{

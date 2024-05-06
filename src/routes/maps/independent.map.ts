@@ -9,4 +9,18 @@ export const Independent:RoutesMap = {
             "enablePullDownRefresh": false
         }
     },	
+    [RouteName.Search]:{
+        "path": "pages/Search/index",
+        "style": {
+            "navigationBarTitleText": "搜索",
+            "enablePullDownRefresh": false
+        }
+    },	
+    [RouteName.Home]:{
+        "path": "pages/Home/index",
+        "style": {
+            "navigationBarTitleText": "",
+            "navigationStyle": "custom"
+        }
+    },	
 }

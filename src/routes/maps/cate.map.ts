@@ -5,7 +5,14 @@ export const Cate:RoutesMap = {
     [RouteName.Cate]:{
 		path: "pages/Category/index",
 		style: {
-			"navigationBarTitleText": "分类",
+			"navigationBarTitleText": "健康商城",
+			"enablePullDownRefresh": false
+		}
+	},	
+    [RouteName.Therapy]:{
+		path: "pages/Therapy/index",
+		style: {
+			"navigationBarTitleText": "健康疗法",
 			"enablePullDownRefresh": false
 		}
 	},	
