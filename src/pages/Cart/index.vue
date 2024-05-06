@@ -57,8 +57,8 @@
 							{{ sumPrice }}
 						</text>
 					</view>
-					<van-button custom-style="padding:0 60rpx" round type="primary"
-						 @click="handleClick">
+					<van-button custom-style="padding:0 60rpx" round
+						color="linear-gradient(to right, #FF8A00 35%, #FF4D00 100%)" @click="handleClick">
 						{{ btnMap[btnStatus] }}
 					</van-button>
 				</view>
@@ -67,8 +67,8 @@
 				<view class="login-tip">
 					登录打开精彩世界
 				</view>
-				<van-button custom-style="padding:0 60rpx" round type="primary"
-					 @click="jumpToUrl('login')">
+				<van-button custom-style="padding:0 60rpx" round
+					color="linear-gradient(to right, #FF8A00 35%, #FF4D00 100%)" @click="jumpToUrl('login')">
 					立即登录
 				</van-button>
 			</template>

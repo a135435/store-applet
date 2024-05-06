@@ -87,7 +87,7 @@ onMounted(() => {
 			min-width: 6rpx;
 			height: 50rpx;
 			border-radius: 20rpx;
-			background-color: var(--primary-color-pure);
+			background-color: #ff4c05;
 		}
 
 		.side-item {

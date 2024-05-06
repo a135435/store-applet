@@ -80,18 +80,18 @@
 					<van-button type="default" custom-style='margin-right: 20rpx;color:#FF4D00;' round
 						@click="handleModal('cart')" color='#FFEDE5'
 						:disabled="tempGoodsInfo.isPublish != 1">加入购物车</van-button>
-					<van-button type="primary" round @click="handleModal('shop')"
-						
+					<van-button type="default" round @click="handleModal('shop')"
+						color='linear-gradient(to right, #FF8A00 35%, #FF4D00 100%)'
 						:disabled="tempGoodsInfo.isPublish != 1">立即购买</van-button>
 				</view>
 			</template>
 			<view v-else style="display: flex;flex:1;justify-content: flex-end;">
 				<van-button 
-					type="primary"
+					type="default" 
 					round 
 					block
 					@click="jumpToLogin"
-					
+					color='linear-gradient(to right, #FF8A00 35%, #FF4D00 100%)'
 				>
 					请先登录
 				</van-button>
