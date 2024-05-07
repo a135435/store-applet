@@ -1,0 +1,80 @@
+<template>
+    <view class="card-warp" >
+            <view class="header-box">
+                <view class="type">
+                    {{ cardInfo.type }}
+                </view>
+                <van-image width="100%" height="350rpx" :src="cardInfo.img" :lazy-load="true" />
+            </view>
+            <view class="content-box">
+                {{ cardInfo.name }}
+            </view>
+            <view class="footer-box">
+                <view class="price">
+                    ￥{{ cardInfo.price }}元/日
+                </view>
+                <view class="sale">已售{{ cardInfo.sale }}</view>
+            </view>
+        </view>
+</template>
+
+<script setup lang="ts">
+import { ref } from "vue";
+const props = withDefaults(defineProps<{ cardInfo: any }>(), { cardInfo: () => ({}) });
+</script>
+
+<style scoped lang="scss">
+    .card-warp {
+        box-sizing: border-box;
+        width: 100%;
+
+        .header-box {
+            position: relative;
+            .type{
+                position: absolute;
+                left: 0;
+                top: 0;
+                border-top-left-radius: 20rpx;
+                border-bottom-right-radius: 20rpx;
+                padding: 15rpx;
+                color: #fff;
+                background-color:var(--error-color);
+                font-size: 24rpx;
+                z-index: 1;
+            }
+        }
+
+        .content-box {
+            margin: 15rpx 0;
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 2;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-size: 28rpx;
+            font-weight: bold;
+        }
+
+        .footer-box {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 24rpx;
+
+            .price {
+                color: #fff;
+                background-color: var(--primary-color);
+                border-radius: 40rpx;
+                padding: 8rpx 15rpx;
+                margin-right: 10rpx;
+            }
+
+            .sale {
+                color: #999;
+            }
+        }
+        &:nth-last-child(-n+2) {
+            margin-bottom: 0;
+        }
+    }
+</style>

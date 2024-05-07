@@ -1,8 +1,20 @@
 page {
-    --primary-color: linear-gradient( 90deg, #FF8A00 0%, #FF4D00 100%);
-    --button-primary-background-color: var(--primary-color);
-    --button-primary-border-color: var(--primary-color);
-    --sidebar-selected-border-color: var(--primary-color);
+    --primary-color:#4DA4FF;
+    --primary-color-gradient: linear-gradient( 90deg, #4E96FF 0%, #4ED5FF 100%);
+    --primary-color-fill-color:#ECF5FF;    
+
+    --error-color:#FF4747;
+    --error-color-fill-color:#FFECEC;
+
+    --warming-color:#FF4D00;
+    --warming-color-fill-color:#FFEDE5;
+
+    --success-color:#00B42A;
+    --success-color-fill-color:#E5F7E9;
+
+    --button-primary-background-color: var(--primary-color-gradient);
+    --button-primary-border-color: var(--primary-color-gradient);
+    --sidebar-selected-border-color: var(--primary-color-gradient);
 
     --step-size: 16rpx;
     --step-circle-size:var(--step-size);
