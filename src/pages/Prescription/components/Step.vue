@@ -8,7 +8,7 @@
         填写信息
       </view>
     </view>
-    <view class="schedule-box">
+    <view class="schedule-box images">
       <van-image
           width="112rpx"
           height="112rpx"
@@ -24,7 +24,7 @@
         医生开方
       </view>
     </view>
-    <view class="schedule-box">
+    <view class="schedule-box images">
       <van-image
           width="112rpx"
           height="112rpx"
@@ -80,22 +80,26 @@ const props = withDefaults(defineProps<AdverProps>(),{
     .schedule-images{
       text-align: center;
       line-height: 56rpx;
+      font-weight: 500;
+      font-size: 32rpx;
       margin: 8rpx 8rpx 8rpx calc(50% - 32rpx);
       width: 56rpx;
       height: 56rpx;
-      background-color:  #FFA67F;
+      background-color:  #99CBFF;
       border-radius: 100%;
-      color: #FFEDE5;
+      color: #ECF5FF;
     }
+  }
+  .images{
+    margin-bottom: 5%;
   }
 }
 .check{
-  background-color: #FF4D00 !important;
-  color: #FFFFFF !important;
+  background: #4DA4FF !important;
 }
 .checkImage{
   line-height: 64rpx;
-  border: 8rpx solid #FFA67F;
+  border: 8rpx solid #99CBFF;
   margin: 0 8rpx 0 calc(50% - 40rpx) !important;
 }
 </style>
