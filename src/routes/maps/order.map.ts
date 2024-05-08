@@ -25,4 +25,12 @@ export const Order:RoutesMap = {
             "navigationBarBackgroundColor": "#fff"
         }
     },
+    [RouteName.Pay]:{
+        "path": "pages/Pay/index",
+        "style": {
+            "navigationBarTitleText": "收银台",
+            "enablePullDownRefresh": false,
+            "navigationBarBackgroundColor": "#fff"
+        }
+    },
 }
