@@ -171,7 +171,7 @@ const serviceItems: ItemInfo[] = [
     {
         img: "../../static/images/user/drugTaker.png",
         name: "用药人",
-        url: 'toast',
+        url: RouteName.UserBuyerList,
         count: 0
     },
     {
