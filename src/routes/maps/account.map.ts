@@ -50,4 +50,12 @@ export const User:RoutesMap = {
             "navigationBarBackgroundColor": "#fff"
         }
     },
+    [RouteName.UserBuyerList]:{
+        "path": "pages/UserBuyerList/index",
+        "style": {
+            "navigationBarTitleText": "用药人列表",
+            "enablePullDownRefresh": false,
+            "navigationBarBackgroundColor": "#fff"
+        }
+    },
 }
