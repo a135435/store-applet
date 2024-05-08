@@ -44,7 +44,6 @@
                 <view class="service-title">我的服务</view>
             </view>
             <view class="service-content">
-
                 <view class="service-item" v-for=" (item, index) in serviceItems " :key="index" @click="jumpTo(item.url,item.props)">
                     <view class="item-icon">
                         <image :src="item.img" mode="scaleToFill" />
@@ -170,6 +169,24 @@ const serviceItems: ItemInfo[] = [
         count: 0
     },
     {
+        img: "../../static/images/user/drugTaker.png",
+        name: "用药人",
+        url: RouteName.UserBuyerList,
+        count: 0
+    },
+    {
+        img: "../../static/images/user/coupon.png",
+        name: "优惠券",
+        url: 'toast',
+        count: 0
+    },
+    {
+        img: "../../static/images/user/points.png",
+        name: "积分",
+        url: 'toast',
+        count: 0
+    },
+    {
         img: "../../static/images/user/setting.png",
         name: "设置",
         url: RouteName.UserSettings,
@@ -177,8 +194,15 @@ const serviceItems: ItemInfo[] = [
     }
 ]
 
-const jumpTo = (url:RouteName,props:Record<string,string|number>): void => {
-    navigateTo({url,props})
+const jumpTo = (url:RouteName | 'toast',props:Record<string,string|number>): void => {
+    if (url !== 'toast') {
+        navigateTo({url,props})
+    } else {
+        uni.showToast({
+            title: '开发中...',
+            icon: 'none'
+        })
+    }
 }
 
 // 登录
@@ -189,7 +213,6 @@ const loginFn = () => {
         })
     }
 }
-
 </script>
 
 <style scoped lang="scss" >
@@ -233,7 +256,7 @@ const loginFn = () => {
 
     .myOrder {
         .recipeHintBox {
-            background: linear-gradient(90deg, #FF8902 0%, #FD4F01 100%);
+            background: var(--primary-color-gradient);
             border-radius: 20rpx 20rpx 0 0;
             height: 140rpx;
 
@@ -247,13 +270,13 @@ const loginFn = () => {
                 .hintTitle {
                     font-size: 32rpx;
                     font-weight: bold;
-                    color: #FEE9B4;
+                    color: #FFFFFF;
                 }
 
                 .hintBtn {
                     padding: 10rpx 20rpx;
                     background-color: #fff;
-                    color: #FF5C00;
+                    color: var(--primary-color);
                     border-radius: 30rpx;
                     font-size: 24rpx;
                 }
@@ -343,17 +366,19 @@ const loginFn = () => {
         }
 
         .service-content {
-            display: flex;
+            // grid布局行高132rpx 每行固定3个
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
             padding: 20rpx;
-            justify-content: space-around;
             box-sizing: border-box;
-            height: 132rpx;
 
             .service-item {
                 display: flex;
                 flex-direction: column;
                 align-items: center;
-                width: 100rpx;
+                justify-content: center;
+                width: 100%;
+                height: 132rpx;
 
                 .item-icon {
                     width: 48rpx;
@@ -401,5 +426,5 @@ const loginFn = () => {
 }</style>
 <style lang="scss" >page {
     // 背景渐变
-    background: linear-gradient(180deg, #FFEDE9 0%, #FFECD7 25%, #F8F8F8 50%, #F8F8F8 100%);
+    background: linear-gradient(180deg, #D3E6FF 0%, #DCF7FF 25%, #F8F8F8 50%, #F8F8F8 100%);
 }</style>

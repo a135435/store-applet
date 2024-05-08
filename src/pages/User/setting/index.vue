@@ -27,6 +27,8 @@
                         </view>
                     </van-cell>
                 </view>
+                <van-cell title="用户协议" is-link ></van-cell>
+                <van-cell title="隐私政策" is-link ></van-cell>
             </van-cell-group>
         </view>
         <!-- 消息设置 #TODO暂时注释不要删除 -->

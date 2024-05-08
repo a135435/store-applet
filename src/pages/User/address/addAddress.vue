@@ -24,7 +24,7 @@
             </van-field>
             <view class="defaultSet">
                 <view>设为默认地址</view>
-                <van-switch :checked="form.isDefault === 1" @change="defaultSetFn" size="24px" active-color="#FF4D00" />
+                <van-switch :checked="form.isDefault === 1" @change="defaultSetFn" size="24px" active-color="#4DA4FF" />
             </view>
         </view>
 
