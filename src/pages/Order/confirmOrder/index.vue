@@ -1,24 +1,26 @@
 <template>
 	<view class="confirmOrder">
 		<view class="addAddress">
-			<view v-if="!isDefaultAddress" class="addAddressBorder" @click="toAddAddressList" ><van-icon name="plus" />&nbsp;&nbsp;添加收货地址</view>
-			<view v-if="isDefaultAddress" class="defaultAddress" @click="toAddAddressList" >
+			<view v-if="!isDefaultAddress" class="addAddressBorder" @click="toAddAddressList"><van-icon
+					name="plus" />&nbsp;&nbsp;添加收货地址</view>
+			<view v-if="isDefaultAddress" class="defaultAddress" @click="toAddAddressList">
 				<view class="img">
 					<image :src=addressIcon mode="aspectFill" />
 				</view>
 				<view class="addressInfo">
 					<view class="peopleInfo">
-						<view class="peopleName" >{{ defaultAddress.name }}</view>
+						<view class="peopleName">{{ defaultAddress.name }}</view>
 						<view class="mobile">{{ defaultAddress.mobile }}</view>
 					</view>
-					<view class="areaInfo">{{ defaultAddress.province + defaultAddress.cityName + defaultAddress.area + defaultAddress.town + defaultAddress.address  }}</view>
+					<view class="areaInfo">{{ defaultAddress.province + defaultAddress.cityName + defaultAddress.area +
+						defaultAddress.town + defaultAddress.address }}</view>
 				</view>
 				<view class="leftIcon"><van-icon name="arrow" /></view>
 			</view>
 		</view>
 		<view class="goodsInfo">
-			<view class="goodsInfoTitle">商品信息</view>
-			<view class="goodsItem" v-for="( item, index ) in goodsData" :key="index" >
+			<view class="goodsInfoTitle">商品</view>
+			<view class="goodsItem" v-for="( item, index ) in goodsData" :key="index">
 				<view class="goodsImg">
 					<image :src="item.path" mode="aspectFill" />
 				</view>
@@ -27,63 +29,84 @@
 					<view class="goodsSpecification">{{ item.specName }}</view>
 					<view class="goodsPrice">
 						<view class="moneyIcon">￥</view>
-						<view class="priceNumber">{{ item.price / 100 }} <text class="repertory" >库存紧张</text> </view>
+						<view class="priceNumber">{{ item.price / 100 }} <text class="repertory">库存紧张</text> </view>
 					</view>
 				</view>
 				<view class="goodsNumber"><van-icon name="cross" />{{ item.count }}</view>
 			</view>
 		</view>
-		<view class="recipeInfo" v-if="!!presId" >
-			<view class="closeRecipeInfo" v-if="isShowrecipeInfo" @click="isShowrecipeInfo = false"  >
+		<view class="recipeInfo" v-if="!!presId">
+			<view class="closeRecipeInfo" v-if="isShowrecipeInfo" @click="isShowrecipeInfo = false">
 				展开处方单信息<van-icon name="arrow-down" />
 			</view>
-			<view class="recipeInfoMessage" v-else >
-				<preMessage :datailData = datailData></preMessage>
+			<view class="recipeInfoMessage" v-else>
+				<preMessage :datailData=datailData></preMessage>
+			</view>
+		</view>
+		<view class="priceInfo">
+			<view class="priceBox">
+				<view class="priceItem">
+					<view class="priceItemTitle cGray">商品金额</view>
+					<view class="priceItemMoney"><text class="totalMoneyIconS">￥</text><text
+							class="moneyNumber">34.60</text></view>
+				</view>
+				<view class="priceItem">
+					<view class="priceItemTitle cGray">快递费用</view>
+					<view class="priceItemMoney"><text class="totalMoneyIconS">￥</text><text
+							class="moneyNumber">0.00</text></view>
+				</view>
+			</view>
+			<view class="totalPrice cGray">
+				合计：<view class="priceItemMoney">
+					<text class="totalMoneyIconS">￥</text><text class="moneyNumber">0.00</text>
+				</view>
 			</view>
 		</view>
 		<view class="footer">
-			<view class="totalNumber">已选{{ goodsTotalFn() }}件</view>
-			<text class="totalText">合计</text>
-			<view class="totalMoney"><text class="totalMoneyIcon">￥</text> <text class="moneyNumber">{{ money / 100 }}</text></view>
+			<view class="footerLeft">
+				<text class="totalText">需付款</text>
+				<view class="totalMoney"><text class="totalMoneyIcon">￥</text> <text class="moneyNumber">{{ money / 100
+						}}</text></view>
+			</view>
 			<view class="payBtn">
-				<van-button type="primary" round block @click="payFn">去支付</van-button>
+				<van-button type="primary" round block @click="payFn">提交订单</van-button>
 			</view>
 		</view>
 	</view>
 </template>
 
-<script lang="ts" setup >
+<script lang="ts" setup>
 import { reactive, ref } from "vue";
 import { onLoad, onShow } from "@dcloudio/uni-app";
 import addressIcon from '@/static/images/user/addressIcon.png';
 import { AddressTypeEnum } from "@/enum/userTypeEnum";
-import { isEmpty , isUnDef } from "@/utils/isUtils";
-import { CreateOrder , GetRequestNo } from "@/services/api/payment";
+import { isEmpty, isUnDef } from "@/utils/isUtils";
+import { CreateOrder, GetRequestNo } from "@/services/api/payment";
 import preMessage from "@/pages/Order/components/preMessage.vue"
 import { UserPayment } from "../hooks/index";
-import { GetPresctiptDetail} from '@/services/api/prescription';
-import { navigateTo , redirectTo } from '@/routes/utils/navigateUtils';
+import { GetPresctiptDetail } from '@/services/api/prescription';
+import { navigateTo, redirectTo } from '@/routes/utils/navigateUtils';
 import { RouteName } from '@/routes/enums/routeNameEnum';
 
 const { paymentFn } = UserPayment()
 
 onLoad((e) => {
 	const params = JSON.parse(decodeURIComponent(e.orderInfo))
-	
+
 	if (!!params.customerAddressDTO) {
 		Object.assign(defaultAddress, params.customerAddressDTO)
 		isDefaultAddress.value = true
-	}else{
+	} else {
 		isDefaultAddress.value = false
 	}
 	goodsData.value = params.cartItemDTOList
 	money.value = params.money
 	requestNo.value = params.requestNo
-	presId.value = !!params.presId && params.presId 
+	presId.value = !!params.presId && params.presId
 	GetPresctiptDetailFn()
 	uni.$on('getAddress', (data) => {
 		console.log(data);
-		
+
 		const addressInfo = data
 		delete addressInfo.createTime
 		delete addressInfo.updateTime
@@ -93,29 +116,29 @@ onLoad((e) => {
 })
 
 // 计算商品总数
-const goodsTotalFn = () => {
-	return goodsData.value.reduce((total, item) => {
-		return total + item.count
-	}, 0)
-}
+// const goodsTotalFn = () => {
+// 	return goodsData.value.reduce((total, item) => {
+// 		return total + item.count
+// 	}, 0)
+// }
 
 // 默认地址
 const defaultAddress = reactive({
 	"name": "",
-    "mobile": "",
-    "companyId": "",
-    "company": "",
-    "provinceId": "",
-    "province": "",
-    "cityId": "",
-    "cityName": "",
-    "areaId": "",
-    "area": "",
-    "townId": "",
-    "town": "",
-    "address": "",
-    "isDefault": 1,
-    "id": ""
+	"mobile": "",
+	"companyId": "",
+	"company": "",
+	"provinceId": "",
+	"province": "",
+	"cityId": "",
+	"cityName": "",
+	"areaId": "",
+	"area": "",
+	"townId": "",
+	"town": "",
+	"address": "",
+	"isDefault": 1,
+	"id": ""
 })
 // 商品数据
 const isShowrecipeInfo = ref<boolean>(true)
@@ -127,9 +150,9 @@ const presId = ref<string>('')		// 处方id
 const reuseNum = ref<number>(0) 	// 重复请求次数
 const datailData = ref<any>({})
 // 获取处方单详情
-const  GetPresctiptDetailFn = ()=>{
+const GetPresctiptDetailFn = () => {
 	if (!presId.value) return
-	GetPresctiptDetail(presId.value).then((res)=>{
+	GetPresctiptDetail(presId.value).then((res) => {
 		datailData.value = res
 	})
 }
@@ -150,33 +173,33 @@ const payFn = () => {
 		...(presId.value ? { presId: presId.value } : {})
 	}
 	// 创建订单
-	CreateOrder(createOrderData,requestNo.value).then((res) => {
-		console.log(res,'成功');
+	CreateOrder(createOrderData, requestNo.value).then((res) => {
+		console.log(res, '成功');
 		// 如果没有返回支付信息，直接跳转到订单详情
-		if ( isUnDef(res.response) || isEmpty(res.response)) {
+		if (isUnDef(res.response) || isEmpty(res.response)) {
 			redirectTo({
-				url:RouteName.OrderDetail,
-				props:{
-					orderCode:res.orderCode
+				url: RouteName.OrderDetail,
+				props: {
+					orderCode: res.orderCode
 				}
 			})
 			return
 		}
 		// 支付
-		paymentFn(res.response,res.orderCode)
+		paymentFn(res.response, res.orderCode)
 	}).catch((err) => {
 		// 重复两次就提示错误
 		if (err.data?.code === "409") {
 			if (reuseNum.value < 1) {
 				reuseNum.value++
 				GetRequestNoFn()
-			}else{
+			} else {
 				uni.showToast({
 					title: err.data.message,
 					icon: 'none'
 				})
 			}
-		}else{
+		} else {
 			uni.showToast({
 				title: err,
 				icon: 'none'
@@ -196,9 +219,9 @@ const GetRequestNoFn = () => {
 // 跳转到地址列表页面
 const toAddAddressList = () => {
 	navigateTo({
-		url:RouteName.UserAddress,
-		props:{
-			type:AddressTypeEnum.orderAdd
+		url: RouteName.UserAddress,
+		props: {
+			type: AddressTypeEnum.orderAdd
 		}
 	})
 }
@@ -211,7 +234,6 @@ page {
 }
 </style>
 <style lang="scss">
-
 .confirmOrder {
 	padding: 24rpx;
 	padding-bottom: 140rpx;
@@ -227,13 +249,13 @@ page {
 		.addAddressBorder {
 			// 虚线
 			border-radius: 10rpx;
-			border: 1rpx dashed #FF4D00;
+			border: 1rpx dashed var(--primary-color);
 			display: flex;
 			justify-content: center;
 			align-items: center;
 			width: 100%;
 			height: 100%;
-			color: #FF4D00;
+			color: var(--primary-color);
 		}
 
 		.defaultAddress {
@@ -259,13 +281,15 @@ page {
 					font-size: 30rpx;
 					display: flex;
 					align-items: center;
-					.peopleName{
+
+					.peopleName {
 						max-width: 300rpx;
 						// 禁止换行溢出隐藏
 						white-space: nowrap;
-						overflow:hidden;
-        				text-overflow:ellipsis;
+						overflow: hidden;
+						text-overflow: ellipsis;
 					}
+
 					.mobile {
 						margin-left: 20rpx;
 					}
@@ -275,11 +299,11 @@ page {
 					font-size: 26rpx;
 					color: #666666;
 					margin-top: 10rpx;
-					overflow:hidden;
-					text-overflow:ellipsis;
-					display:-webkit-box;
-					-webkit-line-clamp:2;
-					-webkit-box-orient:vertical;
+					overflow: hidden;
+					text-overflow: ellipsis;
+					display: -webkit-box;
+					-webkit-line-clamp: 2;
+					-webkit-box-orient: vertical;
 
 				}
 			}
@@ -342,7 +366,7 @@ page {
 
 				.goodsPrice {
 					margin-top: 10rpx;
-					color: #FF4D00;
+					color: var(--primary-color);
 					display: flex;
 
 					.moneyIcon {
@@ -354,8 +378,9 @@ page {
 					.priceNumber {
 						font-weight: 600;
 						font-size: 36rpx;
-						.repertory{
-							color: #FF4747;
+
+						.repertory {
+							color: var(--primary-color);
 							font-size: 16rpx;
 						}
 					}
@@ -390,6 +415,54 @@ page {
 		}
 	}
 
+	.priceInfo {
+		background: #fff;
+		padding: 16rpx 24rpx;
+		border-radius: 16rpx;
+		box-sizing: border-box;
+		margin-bottom: 20rpx;
+
+		.priceBox {
+			border-bottom: 1px solid #EEEEEE;
+
+			.priceItem {
+				display: flex;
+				justify-content: space-between;
+				align-items: center;
+				padding: 16rpx 0;
+
+				.priceItemTitle {
+					font-size: 28rpx;
+				}
+
+				.priceItemMoney {
+					.moneyNumber {
+						font-size: 28rpx;
+						color: var(--primary-color);
+					}
+				}
+			}
+		}
+
+		.totalPrice {
+			display: flex;
+			justify-content: flex-end;
+			align-items: flex-end;
+			padding: 16rpx 0;
+
+			.totalPriceTitle {
+				font-size: 28rpx;
+			}
+
+			.moneyNumber {
+				font-size: 36rpx;
+				color: var(--primary-color);
+			}
+
+		}
+
+	}
+
 	.footer {
 		position: fixed;
 		padding: 20rpx 20rpx 60rpx 20rpx;
@@ -402,12 +475,11 @@ page {
 		z-index: 999;
 		display: flex;
 		align-items: center;
-		justify-content: flex-end;
+		justify-content: space-between;
 
-		.totalNumber {
-			color: #666666;
-			height: 30rpx;
-			font-size: 24rpx;
+		.footerLeft {
+			display: flex;
+			align-items: center;
 		}
 
 		.totalText {
@@ -419,22 +491,36 @@ page {
 
 		.totalMoney {
 
-			.totalMoneyIcon {
-				color: #FF4D00;
-				font-size: 24rpx;
-			}
-
 			.moneyNumber {
-				color: #FF4D00;
+				color: var(--primary-color);
 				font-weight: 500;
 				font-size: 52rpx;
 			}
 		}
 
 		.payBtn {
-			width: 240rpx;
+			// 占满flex剩余空间
+			flex: 1;
 			height: 80rpx;
 			margin-left: 20rpx;
 		}
 	}
-}</style>
+
+	// ￥符号
+	.totalMoneyIcon {
+		color: var(--primary-color);
+		font-size: 24rpx;
+	}
+
+	// ￥符号小
+	.totalMoneyIconS {
+		color: var(--primary-color);
+		font-size: 20rpx;
+	}
+
+	// c-gray
+	.cGray {
+		color: #666666;
+	}
+}
+</style>
