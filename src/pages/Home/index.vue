@@ -5,7 +5,7 @@
                 <image class="customer-icon" :src="customerIcon" mode="aspectFit"></image>
                 <view class="search-input" @click="jumpSearch">
                     <image class="customer-icon" :src="searchIcon" mode="aspectFit"></image>
-                    <input type="text" readonly placeholder-style="font-size:16px !important;" placeholder="商品名称" />
+                    <input type="text" readonly  placeholder="商品名称" />
                 </view>
             </view>
         </view>

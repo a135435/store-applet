@@ -1,6 +1,6 @@
 import { ref,computed } from "vue";
 import { useRectInfo } from "@/hooks"
-import { navigateTo } from '@/routes/utils/navigateUtils';
+import { navigateBack, navigateTo } from '@/routes/utils/navigateUtils';
 import { RouteName } from '@/routes/enums/routeNameEnum';
 export default function () {
     const { rectInfo } = useRectInfo()
@@ -13,14 +13,17 @@ export default function () {
         }
     })
     const jumpSearch = ()=>{
-        console.log(1111)
         navigateTo({
             url:RouteName.Search
         })
+    }
+    const handleBack = ()=>{
+        navigateBack()
     }
     return {
         customStyle,
         rectInfo,
         jumpSearch,
+        handleBack,
     }
 }

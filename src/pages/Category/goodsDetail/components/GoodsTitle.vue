@@ -1,19 +1,14 @@
 <template>
 	<div class="content-header" :style="customStyle">
-		<text class="content-tag" v-if="showTag">{{tagName}}</text>
 		<text>{{title}}</text>
 	</div>
 </template>
 
 <script setup lang="ts">
 	const props = withDefaults(defineProps<{
-		showTag:boolean,
-		tagName:string,
 		title:string,
 		customStyle:string | Object | null,
 	}>(),{
-		showTag:true,
-		tagName:'',
 		title:'',
 		customStyle:()=>({})
 	})

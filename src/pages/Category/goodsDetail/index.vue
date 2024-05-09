@@ -5,98 +5,137 @@
 		</view>
 		<view class="goods-content">
 			<swiper class="content-swiper" circular indicator-color='#fff' :indicator-dots="true"
-				indicator-active-color='#FF4D00' :autoplay="false" :interval="3000">
+				indicator-active-color='var(--primary-color)' :autoplay="false" :interval="3000">
 				<swiper-item v-for="(item, index) in (tempGoodsInfo.appletProductImgDTOList || [])" :key="item.id">
 					<view class="swiper-item" @click="handlePreViewImage(index)">
 						<image :src="item.path" mode="aspectFill"></image>
 					</view>
 				</swiper-item>
 			</swiper>
-			<view class="content-banner">
-				<view class="banner-header">
-					<PriceContent :state='tempGoodsInfo' :price='goodsPrice' :isAutoComputed='!curSku' />
-					<view class="sold">
-						已售{{ initSaled }}件
-					</view>
-				</view>
-				<view class="banner-desc">
-					<view class="banner-left">
-						<GoodsTitle :customStyle="{ 'fontSize': '28rpx' }" :showTag='tempGoodsInfo.isPres == 1'
-							tagName='处方药' :title='tempGoodsInfo.frontName' />
-					</view>
-					<view class="banner-right">
-						<view class="line"></view>
-						<view class="share">
-							<image src="../../../static/images/common/share.png" mode="aspectFill"></image>
-							<view class="share-text">分享</view>
-							<button open-type="share" :data-imageUrl="tempGoodsInfo.path || '-'"
-								:data-desc="tempGoodsInfo.desc || '-'" :data-title="tempGoodsInfo.frontName"></button>
+			<view class="content-container">
+				<BannerContainer custom-style="margin-bottom:20rpx;" :is-show-title="false">
+					<view class="content-banner">
+						<view class="banner-header">
+							<view class="banner-price">
+								<PriceContent :state='tempGoodsInfo' :price='goodsPrice' />
+								<template  v-if="curType === 'cure'">
+									<van-button type="primary" custom-style='margin-right:20rpx;' color='#4be092' size='mini'>2.5元/日</van-button>
+									<van-button type="danger" color="#ff6864" size='mini'>用药周期48天</van-button>
+								</template>
+							</view>
+							<view class="sold">
+								已售{{ initSaled }}件
+							</view>
+						</view>
+						<view class="banner-desc">
+							<GoodsTitle :customStyle="{ 'fontSize': '28rpx' }"
+								title='[步长制药]板蓝根120g/20粒[步长制药]板蓝根120g/20粒[步长制药]板蓝根120g/20粒' />
+						</view>
+						<view class="banner-durp"  v-if="curType === 'store'">
+							<van-button type="primary" custom-style='margin-right:20rpx;' color='#4be092' size='mini'>处方药</van-button>
+							<text>处方药须凭处方在药师指导下购买和使用</text>
+						</view>
+						<view class="tag-list" v-if="curType === 'cure'">
+							<TagBtn :active="true" custom-style="margin:0 20rpx 20rpx 0;" v-for="item in tagList"
+								:key="item.id">
+								{{ item.name }}
+							</TagBtn>
 						</view>
 					</view>
-				</view>
-				<view class="banner-sku">
-					<view class="sku-title">规格选择</view>
-					<view class="line"></view>
-					<view class="sku-list">
-						<view class="sku-item" v-for="item in (tempGoodsInfo.appletProductSpecDTOList || [])"
-							:key="item.id" @click='changeSku(item.id)'>
-							<SkuTag :title='item.name' :active='item.id === curSku'>
-							</SkuTag>
+				</BannerContainer>
+				<template v-if="curType === 'cure'">
+					<BannerContainer custom-style="margin-bottom:20rpx;" title="产品列表">
+						<ProductList></ProductList>
+					</BannerContainer>
+					<BannerContainer custom-style="margin-bottom:20rpx;" title="功能">
+						<view class="banner-t">
+							清热利湿，活血化瘀，补气养血。 增加肝内血液循环，改善肝脏营养，使肝病恢复。清热利湿，活血化瘀，补气养血，增加肝内血液循环，改善肝脏营养，使肝病恢复。
 						</view>
-					</view>
-					<view class="sku-right" @click="handleModal('cart')">
-						<van-icon name="arrow" />
-					</view>
-				</view>
-			</view>
-
-			<view class="content-info">
-				<view class="info-header">
-					<view class="header-left_icon">
-						<view class="line1"></view>
-						<view class="line2"></view>
-					</view>
-					<view class="header-title">商品信息</view>
-					<view class="header-right_icon">
-						<view class="line1"></view>
-						<view class="line2"></view>
-					</view>
-				</view>
-				<view class="info-rich">
-					<view class="rich-tip">显示商品描述，显示后台的商品描述（文字，图片，视频）</view>
-					<mp-html :content="tempGoodsInfo.desc" class="ql-editor" v-if="tempGoodsInfo.desc"/>
-					<van-empty v-else description="暂无商品描述" />
-				</view>
+					</BannerContainer>
+					<BannerContainer custom-style="margin-bottom:20rpx;" title="主治">
+						<view class="banner-t">
+							感冒伤风
+						</view>
+					</BannerContainer>
+					<BannerContainer custom-style="margin-bottom:20rpx;" title="服用/使用方式">
+						<view class="banner-t">
+							1日1剂
+						</view>
+					</BannerContainer>
+					<BannerContainer custom-style="margin-bottom:20rpx;" title="适宜人群">
+						<view class="banner-t">
+							成人
+						</view>
+					</BannerContainer>
+					<BannerContainer custom-style="margin-bottom:20rpx;" title="禁忌人群">
+						<view class="banner-t">
+							孕妇
+						</view>
+					</BannerContainer>
+					<BannerContainer custom-style="margin-bottom:20rpx;" title="方解/配搭优势">
+						<view class="banner-t">
+							补气
+						</view>
+					</BannerContainer>
+					<BannerContainer title="套餐描述">
+						<view class="info-rich">
+							<mp-html :content="tempGoodsInfo.desc" class="ql-editor" v-if="tempGoodsInfo.desc" />
+							<van-empty v-else description="暂无商品描述" />
+						</view>
+					</BannerContainer>
+				</template>
+				<template v-else>
+					<BannerContainer custom-style="margin-bottom:20rpx;" :is-show-line="false" title="药品说明书">
+						<MedicinalExplian></MedicinalExplian>
+					</BannerContainer>
+					<BannerContainer title="详情" :is-show-line="false">
+						<view class="info-rich">
+							<mp-html :content="tempGoodsInfo.desc" class="ql-editor" v-if="tempGoodsInfo.desc" />
+							<van-empty v-else description="暂无商品描述" />
+						</view>
+					</BannerContainer>
+				</template>
 			</view>
 		</view>
 		<view class="footer-box isIPhoneXRegexBottom">
 			<template v-if="token">
 				<view class="footer-left" @click="jumpToUrl('cart')">
-					<view class="cart-tag">{{ tempCartNum }}</view>
-					<image class="cart-image" src="../../../static/images/common/cart.png" mode="aspectFill"></image>
-					<view class="cart-text">购物车</view>
+					<view class="share">
+						<image src="../../../static/images/common/share.png" mode="aspectFill"></image>
+						<view class="share-text">分享</view>
+						<button open-type="share" :data-imageUrl="tempGoodsInfo.path || '-'"
+							:data-desc="tempGoodsInfo.desc || '-'" :data-title="tempGoodsInfo.frontName"></button>
+					</view>
+					<view class="share">
+						<image src="../../../static/images/common/consult.png" mode="aspectFill"></image>
+						<view class="share-text">咨询</view>
+						<button open-type="contact"></button>
+					</view>
+					<view class="cart">
+						<view class="cart-tag">{{ tempCartNum }}</view>
+						<image class="cart-image" src="../../../static/images/common/cart.png" mode="aspectFill">
+						</image>
+						<view class="cart-text">购物车</view>
+					</view>
 				</view>
 				<view class="footer-right">
-					<van-button type="default" custom-style='margin-right: 20rpx;color:#FF4D00;' round
-						@click="handleModal('cart')" color='#FFEDE5'
-						:disabled="tempGoodsInfo.isPublish != 1">加入购物车</van-button>
-					<van-button type="default" round @click="handleModal('shop')"
-						color='linear-gradient(to right, #FF8A00 35%, #FF4D00 100%)'
-						:disabled="tempGoodsInfo.isPublish != 1">立即购买</van-button>
+					<view class="btn-store" v-if="curType === 'store'">
+						<van-button type="default" custom-style='margin-right: 20rpx;color:var(--primary-color);background:#ecf5ff;' round
+							@click="handleModal('cart')"   :disabled="false">加入购物车</van-button>
+						<van-button type="primary" round @click="handleModal('shop')"
+							:disabled="tempGoodsInfo.isPublish != 1">立即购买</van-button>
+					</view>
+					<view class="btn-cure" v-else>
+						<van-button type="primary" round @click="handleCureCommit" custom-style='width:100%;'
+							:disabled="false">提交需求</van-button>
+					</view>
 				</view>
 			</template>
 			<view v-else style="display: flex;flex:1;justify-content: flex-end;">
-				<van-button 
-					type="default" 
-					round 
-					block
-					@click="jumpToLogin"
-					color='linear-gradient(to right, #FF8A00 35%, #FF4D00 100%)'
-				>
+				<van-button type="primary" round block @click="jumpToUrl('login')">
 					请先登录
 				</van-button>
 			</view>
-			
 		</view>
 	</view>
 	<GoodsSkuModal v-model:show="showSku" :state='tempGoodsInfo' v-model:sku="curSku" @getData='handleSave'
@@ -106,42 +145,31 @@
 <script setup lang="ts">
 import { onLoad, onShareAppMessage } from "@dcloudio/uni-app";
 import { ref, computed, reactive } from "vue"
-import { useRectInfo } from "@/hooks"
-import { useGoodsInfo, useCartInfo } from "./hooks"
+import { useGoodsInfo, useCartInfo, useCommon, useCureInfo } from "./hooks"
 import NavBar from "./components/NavBar.vue"
-import SkuTag from "./components/SkuTag.vue"
 import GoodsSkuModal from "./components/GoodsSkuModal/index.vue"
 import GoodsTitle from "./components/GoodsTitle.vue"
 import PriceContent from "@/pages/Category/components/PriceContent.vue"
+import BannerContainer from "@/pages/Home/components/BannerContainer.vue";
+import MedicinalExplian from "./components/MedicinalExplian.vue";
+import TagBtn from "@/components/TagBtn/index.vue";
+import ProductList from "./components/ProductList.vue";
 import { userInfoStore } from "@/stores/modules/user";
-import { RouteName } from '@/routes/enums/routeNameEnum';
-import { navigateBack,navigateTo,reLaunch } from '@/routes/utils/navigateUtils';
 import "@/static/css/quill.bubble.css"
 import "@/static/css/quill.core.css"
 import "@/static/css/quill.snow.css"
 import { storeToRefs } from "pinia";
 type BtnType = 'cart' | 'shop'
+const { jumpToUrl, customStyle, handleBack } = useCommon()
 const { token, info: userInfo } = storeToRefs(userInfoStore())
-const { rectInfo } = useRectInfo()
 const { tempGoodsInfo, goodsPrice, initSaled, changeSku, curSku, showSku, detailId, getDetail } = useGoodsInfo()
 const { cartNum, addCart, getCartCount, tempCartNum, handleCartPreOrderAdd } = useCartInfo(tempGoodsInfo, curSku)
+const { handleCureCommit, tagList } = useCureInfo()
 
 const curStatus = ref<BtnType>('cart')
+//疗法 药品
+const curType = ref<'cure' | 'store'>('store')
 
-const customStyle = computed(() => {
-	return {
-		paddingTop: `${rectInfo.value.mTSize}px`,
-		height: `${rectInfo.value.rectbtnHeight}px`,
-	}
-})
-const handleBack = () => {
-	navigateBack()
-}
-function jumpToLogin(){
-	navigateTo({
-		url:RouteName.Login
-	})
-}
 const handleModal = (type: BtnType) => {
 	if (!token.value) {
 		return
@@ -152,7 +180,7 @@ const handleModal = (type: BtnType) => {
 const handleSave = (data: any) => {
 	if (data.price <= 0) {
 		uni.showToast({
-			title: `商品价格为0，无法${curStatus.value==='cart'?'加入购物车':'下单或开处方'}！`,
+			title: `商品价格为0，无法${curStatus.value === 'cart' ? '加入购物车' : '下单或开处方'}！`,
 			mask: true,
 			icon: "none"
 		})
@@ -188,14 +216,6 @@ onShareAppMessage((res) => {
 	}
 })
 
-const jumpToUrl = (type: 'cart') => {
-	const urlMap = {
-		cart: RouteName.Cart,
-	}
-	reLaunch({
-		url:urlMap[type]
-	})
-}
 const handlePreViewImage = (current: number) => {
 	const urls = tempGoodsInfo.value.appletProductImgDTOList ? tempGoodsInfo.value.appletProductImgDTOList.map(item => item.path) : []
 	uni.previewImage({
@@ -222,7 +242,13 @@ onLoad((options: { id: string }) => {
 	border-radius: 4rpx;
 }
 
+.banner-t {
+	font-size: 24rpx;
+	color: #666;
+}
+
 .goods-box {
+	background-color: #f8f8f8;
 	width: 100vw;
 	padding-bottom: calc(72rpx*2 + constant(safe-area-inset-bottom));
 	padding-bottom: calc(72rpx*2 + env(safe-area-inset-bottom));
@@ -250,190 +276,83 @@ onLoad((options: { id: string }) => {
 			}
 		}
 
-		.content-banner {
+		.content-container {
 			padding: 20rpx;
-			width: 100%;
-			box-sizing: border-box;
 
-			.banner-header {
-				margin-bottom: 20rpx;
-				display: flex;
-				align-items: center;
-				justify-content: space-between;
-				font-size: 24rpx;
+			.content-banner {
+				width: 100%;
+				box-sizing: border-box;
 
-				.shop-price {
+				.banner-header {
+					margin-bottom: 20rpx;
 					display: flex;
 					align-items: center;
-					color: #FF4D00;
-					margin-right: 20rpx;
-
-					.price-icon,
-					.price-stock,
-					.price-warp {
-						display: inline-block;
+					justify-content: space-between;
+					font-size: 24rpx;
+					.banner-price {
+					    display: flex;
+						align-items: center;
 					}
 
-					.price-icon {
-						padding-top: 8rpx;
-						margin-right: 6rpx;
-					}
-
-					.price-stock {
-						padding: 8rpx 0 0 8rpx;
-						color: #00B42A;
-						font-size: 20rpx;
-					}
-
-					.price-warp {
-						word-break: break-all;
-						font-size: 40rpx;
-						font-weight: bold;
+					.sold {
+						max-width: 400rpx;
+						color: #666666;
 					}
 				}
 
-				.sold {
-					max-width: 400rpx;
-					color: #666666;
-				}
-			}
-
-			.banner-desc {
-				display: flex;
-				align-items: center;
-
-				.banner-left {
-					flex: 1;
-				}
-
-				.banner-right {
+				.banner-desc {
 					display: flex;
 					align-items: center;
+					margin-bottom: 20rpx
+				}
+				.banner-durp{
+					display: flex;
+					align-items: center;
+					color: #666;
+					font-size: 24rpx;
+				}
+
+				.banner-sku {
+					margin: 20rpx 0;
+					display: flex;
+					align-items: center;
+
+					.sku-title {
+						font-size: 24rpx;
+						color: #666666;
+					}
 
 					.line {
-						margin-left: 20rpx;
-						width: 7rpx;
-						height: 45rpx;
+						margin: 0 20rpx;
+						width: 5rpx;
+						height: 30rpx;
 						background-color: #EEEEEE;
 					}
 
-					.share {
+					.sku-list {
+						flex: 1;
+						// width: calc(100% - 20rpx - 45rpx);
+						overflow: auto;
 						display: flex;
-						flex-direction: column;
 						align-items: center;
-						margin-left: 20rpx;
-						position: relative;
 
-						.share-text {
-							margin-top: 5rpx;
-							font-size: 24rpx;
-						}
-
-						image {
-							width: 60rpx;
-							height: 60rpx;
-						}
-
-						button {
-							width: 100%;
-							height: 100%;
-							position: absolute;
-							left: 0;
-							bottom: 0;
-							z-index: 1;
-							opacity: 0;
+						.sku-item {
+							margin-right: 20rpx;
 						}
 					}
-				}
-			}
 
-			.banner-sku {
-				margin-top: 20rpx;
-				display: flex;
-				align-items: center;
-
-				.sku-title {
-					font-size: 24rpx;
-					color: #666666;
+					.sku-right {
+						padding-left: 20rpx;
+					}
 				}
 
-				.line {
-					margin: 0 20rpx;
-					width: 5rpx;
-					height: 30rpx;
-					background-color: #EEEEEE;
-				}
-
-				.sku-list {
-					flex: 1;
-					// width: calc(100% - 20rpx - 45rpx);
-					overflow: auto;
+				.tag-list {
 					display: flex;
-					align-items: center;
-
-					.sku-item {
-						margin-right: 20rpx;
-					}
-				}
-
-				.sku-right {
-					padding-left: 20rpx;
-				}
-			}
-		}
-
-		.content-info {
-			padding: 20rpx;
-
-			.info-header {
-				font-size: 32rpx;
-				font-weight: bold;
-				display: flex;
-				justify-content: center;
-
-				.header-right_icon,
-				.header-left_icon {
-					border-radius: 5rpx;
-					display: flex;
-					align-items: center;
-				}
-
-				.line1,
-				.line2 {
-					border-radius: 5rpx;
-					background-color: #FF4D00;
-					width: 6rpx;
-				}
-
-				.header-left_icon {
-					.line1 {
-						height: 30rpx;
-						margin-right: 8rpx;
-					}
-
-					.line2 {
-						height: 15rpx;
-					}
-				}
-
-				.header-title {
-					margin: 0 20rpx;
-				}
-
-				.header-right_icon {
-					.line1 {
-						height: 15rpx;
-					}
-
-					.line2 {
-						margin-left: 8rpx;
-						height: 30rpx;
-					}
+					flex-wrap: wrap;
 				}
 			}
 
 			.info-rich {
-				margin-top: 20rpx;
 
 				.rich-tip {
 					font-size: 24rpx;
@@ -465,46 +384,85 @@ onLoad((options: { id: string }) => {
 		border-top: 2rpx solid #FFEDE5;
 
 		.footer-left {
-			position: relative;
 			display: flex;
-			flex-direction: column;
 			align-items: center;
 
-			.cart-image {
-				width: 60rpx;
-				height: 60rpx;
+			.cart {
+				.cart-image {
+					width: 60rpx;
+					height: 60rpx;
+				}
+
+				.cart-tag {
+					box-sizing: border-box;
+					border-radius: 50%;
+					min-width: 30rpx;
+					min-height: 30rpx;
+					display: flex;
+					align-items: center;
+					justify-content: center;
+					position: absolute;
+					right: -6rpx;
+					top: -6rpx;
+					background-color: red;
+					z-index: 1;
+					color: #fff;
+					font-size: 18rpx;
+				}
+
+				.cart-text {
+					color: #666666;
+					font-size: 24rpx;
+				}
 			}
 
-			.cart-tag {
-				box-sizing: border-box;
-				border-radius: 50%;
-				min-width: 30rpx;
-				min-height: 30rpx;
+			.share {
+				.share-text {
+					margin-top: 5rpx;
+					font-size: 24rpx;
+				}
+
+				image {
+					width: 60rpx;
+					height: 60rpx;
+				}
+
+				button {
+					width: 100%;
+					height: 100%;
+					position: absolute;
+					left: 0;
+					bottom: 0;
+					z-index: 1;
+					opacity: 0;
+				}
+			}
+
+			.cart,
+			.share {
+				margin-right: 15rpx;
 				display: flex;
+				flex-direction: column;
 				align-items: center;
-				justify-content: center;
-				position: absolute;
-				right: -10rpx;
-				top: -10rpx;
-				background-color: red;
-				z-index: 1;
-				color: #fff;
-				font-size: 18rpx;
+				position: relative;
 			}
 
-			.cart-text {
-				color: #666666;
-				font-size: 24rpx;
-			}
 		}
 
 		.footer-right {
 			display: flex;
+			justify-content: flex-end;
+			flex: 1;
+
+			.btn-cure {
+				width: 100%;
+			}
 		}
 	}
 }
-:deep(.ql-editor image){
-  	width: 100vw !important; 
-  	display: block; 
+
+:deep(.ql-editor image) {
+	width: 100vw !important;
+	display: block;
 }
 </style>

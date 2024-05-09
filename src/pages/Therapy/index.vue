@@ -5,7 +5,11 @@
                 <van-search :value="modal.keyword" readonly shape="round"  @change='handleChange' placeholder="搜索" />
             </view>
             <view class="cate-warp">
-                <view class="cate-item" @click="handleClick(item)" v-for="item in cateList" :key="item.value" :class="{active:modal.curCure === item.value}">{{ item.label }}</view>
+                <view class="cate-item" @click="handleClick(item)" v-for="item in cateList" :key="item.value">
+                    <TagBtn :active="modal.curCure === item.value">
+                        {{ item.label }}
+                    </TagBtn>
+                </view>
             </view>
         </view>
         <scroll-view class="card-container isIPhoneXRegexBottom" :scroll-y="true" @scrolltolower="handleLoad">
@@ -23,6 +27,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import CureCard from "@/pages/Home/components/CureBanner/components/Card.vue";
+import TagBtn from "@/components/TagBtn/index.vue";
 import LoadLoading from "@/components/LoadLoading/index.vue";
 import { navigateTo } from "@/routes/utils/navigateUtils";
 import { RouteName } from "@/routes/enums/routeNameEnum";
@@ -90,12 +95,6 @@ const handleNav = (key: UrlKeys, item?: object) => {
 </script>
 
 <style scoped lang="scss">
-.active {
-    border-color: var(--primary-color) !important;
-    background-color: #f5faff !important;
-    color: var(--primary-color) !important;
-}
-
 .cure-box {
     .header-box {
         background-color: #fff;
@@ -111,13 +110,7 @@ const handleNav = (key: UrlKeys, item?: object) => {
             display: flex;
             overflow: auto;
             white-space: nowrap;
-
-            .cate-item {
-                color: #999;
-                font-size: 24rpx;
-                padding: 10rpx 20rpx;
-                border-radius: 40rpx;
-                border: 2rpx solid #EEEEEE;
+            .cate-item{
                 margin-right: 20rpx;
             }
         }

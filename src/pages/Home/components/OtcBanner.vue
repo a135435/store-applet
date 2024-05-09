@@ -2,6 +2,9 @@
     <view class="card-list">
         <view class="card-item" v-for="item in list" :key="item.id">
             <view class="header-box">
+                <MaskBanner v-if="item.stock == 0">
+                    无库存
+                </MaskBanner>
                 <van-image width="100%" height="350rpx" :src="item.img" :lazy-load="true" />
             </view>
             <view class="content-box">
@@ -19,6 +22,7 @@
 
 <script setup lang="ts">
 import { ref } from "vue";
+import MaskBanner from "@/components/MaskBanner/index.vue";
 const props = withDefaults(defineProps<{ list: any[] }>(), {
     list: () => ([])
 })
@@ -38,6 +42,7 @@ const props = withDefaults(defineProps<{ list: any[] }>(), {
         margin-bottom: 20rpx;
 
         .header-box {
+            position: relative;
         }
 
         .content-box {

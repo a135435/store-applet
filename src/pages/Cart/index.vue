@@ -1,53 +1,61 @@
 <template>
 	<view class="cart-box">
-		<scroll-view :scroll-y="true" class="cart-list" :refresher-enabled="true" @refresherrestore="handleRefreshStore"
-			:refresher-triggered="isOpenRefresh" :refresher-threshold="100" @refresherrefresh="handleRefresh"
-			@scrolltolower="handleLoad">
-			<van-swipe-cell :right-width="65" v-for="item in cartList" :key="item.id">
-				<view class="cart-item">
-					<view class="check-icon" @click="handleCheck(item)">
-						<CheckBox :value="item.isCheck" :disabled='item.disabled' checked-color='#FF4D00'>
-						</CheckBox>
-					</view>
-					<view class="cart-warp" @click="jumpToUrl('goodsDetail', { id: item.productId })">
-						<view class="goods-img">
-							<image :src="item.path" mode="aspectFill"
-								:class="{ shelve: item.isPublish !== 1 || item.isSpecDeleted == 1 }"></image>
+		<scroll-view :scroll-y="true"  class="cart-container" :refresher-enabled="true"
+			@refresherrestore="handleRefreshStore" :refresher-triggered="isOpenRefresh" :refresher-threshold="100"
+			@refresherrefresh="handleRefresh" @scrolltolower="handleLoad">
+			<view class="cart-list" v-if="cartList.length">
+				<van-swipe-cell :right-width="65" v-for="item in cartList" :key="item.id">
+					<view class="cart-item">
+						<view class="check-icon" @click="handleCheck(item)">
+							<CheckBox :value="item.isCheck" :disabled='item.disabled' checked-color='var(--primary-color)'>
+							</CheckBox>
 						</view>
-						<view class="goods-info">
-							<GoodsTitle :title='item.productName' tagName='处方药'
-								:customStyle='{ color: item.isPublish != 1 || item.isSpecDeleted == 1 ? "#999999" : "#000" }'
-								:showTag='item.isPres == 1' />
-							<view class="info-sku" @click.stop="handleModal(item)">
-								<view class="sku-list">
-									<view class="sku-item">{{ item.specName }}</view>
-								</view>
-								<view class="drop-icon" v-if="item.specNumber > 1">
-									<van-icon name="arrow-down" />
-								</view>
+						<view class="cart-warp" @click="jumpToUrl('goodsDetail', { id: item.productId })">
+							<view class="goods-img">
+								<image :src="item.path" mode="aspectFill"
+									:class="{ shelve: item.isPublish !== 1 || item.isSpecDeleted == 1 }"></image>
 							</view>
-							<view class="info-price" v-if="item.isPublish == 1 && item.isSpecDeleted != 1">
-								<PriceContent :price='item.price ? item.price / 100 : 0' :isAutoComputed='false'>
-								</PriceContent>
-								<NumberBox :value="item.count" @onStep='handleStepChange($event, item)'
-									:maxSize='item.upper'></NumberBox>
+							<view class="goods-info">
+								<GoodsTitle :title='item.productName' tagName='处方药'
+									:customStyle='{ color: item.isPublish != 1 || item.isSpecDeleted == 1 ? "#999999" : "#000" }'
+									:showTag='item.isPres == 1' />
+								<view class="info-sku" @click.stop="handleModal(item)">
+									<view class="sku-list">
+										<view class="sku-item">{{ item.specName }}</view>
+									</view>
+									<view class="drop-icon" v-if="item.specNumber > 1">
+										<van-icon name="arrow-down" />
+									</view>
+								</view>
+								<view class="info-price" v-if="item.isPublish == 1 && item.isSpecDeleted != 1">
+									<PriceContent :price='item.price ? item.price / 100 : 0' :isAutoComputed='false'>
+									</PriceContent>
+									<NumberBox :value="item.count" @onStep='handleStepChange($event, item)'
+										:maxSize='item.upper'></NumberBox>
+								</view>
+								<view class="publish" v-else>{{ item.isPublish !== 1 ? '商品已下架' : item.isSpecDeleted ==
+				1 ? '规格已下架' : '已下架' }}</view>
 							</view>
-							<view class="publish" v-else>{{ item.isPublish !== 1 ? '商品已下架' : item.isSpecDeleted ==
-			1 ? '规格已下架' : '已下架' }}</view>
 						</view>
 					</view>
-				</view>
-				<template #right>
-					<van-button type="danger" custom-style='height:100%;'
-						@click='handleDelModal({ productId: item.productId, specId: item.specId })'>删除</van-button>
-				</template>
-			</van-swipe-cell>
-			<van-empty v-if="!cartList.length" description="购物车为空，快去挑选吧" :image='cartEmpty' />
-			<LoadLoading :show='loading' :status='loadStatus' />
+					<template #right>
+						<van-button type="danger" custom-style='height:100%;'
+							@click='handleDelModal({ productId: item.productId, specId: item.specId })'>删除</van-button>
+					</template>
+				</van-swipe-cell>
+			</view>
+			<view class="empty-box" v-else>
+				<van-empty description="购物车为空，快去挑选吧" :image='cartEmpty' />
+				<van-button v-if="!token" custom-style="padding:0 60rpx" round color="var(--primary-color-gradient)"
+					@click="jumpToUrl('login')">
+					登录查看加购商品
+				</van-button>
+			</view>
+			<LoadLoading :show='!!(loading && token)' :status='loadStatus' />
 		</scroll-view>
-		<view class="footer-box">
-			<template v-if="token">
-				<CheckBox :value="isAll" @update:value='handleClickAll' checked-color='#FF4D00'>全选</CheckBox>
+		<view class="footer-box" v-if="token">
+			<template>
+				<CheckBox :value="isAll" @update:value='handleClickAll' checked-color='var(--primary-color)'>全选</CheckBox>
 				<view class="footer-right">
 					<view class="footer-text">已选{{ chooseSum }}件</view>
 					<view class="footer-text">合计</view>
@@ -58,20 +66,20 @@
 						</text>
 					</view>
 					<van-button custom-style="padding:0 60rpx" round
-						color="linear-gradient(to right, #FF8A00 35%, #FF4D00 100%)" @click="handleClick">
+						color="var(--primary-color-gradient)" @click="handleClick">
 						{{ btnMap[btnStatus] }}
 					</van-button>
 				</view>
 			</template>
-			<template v-else>
+			<!-- <template v-else>
 				<view class="login-tip">
 					登录打开精彩世界
 				</view>
 				<van-button custom-style="padding:0 60rpx" round
-					color="linear-gradient(to right, #FF8A00 35%, #FF4D00 100%)" @click="jumpToUrl('login')">
+					color="var(--primary-color-gradient)" @click="jumpToUrl('login')">
 					立即登录
 				</van-button>
-			</template>
+			</template> -->
 		</view>
 	</view>
 	<GoodsSkuModal :safeBottom='false' :sku='modal.specId' :cartNum='modal.count' @getData='changeCartInfo'
@@ -190,8 +198,8 @@ const jumpToUrl = (type: 'goodsDetail' | 'confirmOrder' | 'prescription' | 'logi
 		login: RouteName.Login,
 	}
 	navigateTo({
-		url:urlMap[type],
-		props:{
+		url: urlMap[type],
+		props: {
 			...info
 		}
 	})
@@ -266,78 +274,87 @@ onShow(() => {
 	height: 100vh;
 	background-color: #F8F8F8;
 
-	.cart-list {
+	.cart-container{
 		height: 100%;
-		box-sizing: border-box;
-		border-radius: 30rpx;
-		background-color: #fff;
-
-		.cart-item {
-			display: flex;
-			align-items: center;
-
-			.check-icon {
-				min-height: 150rpx;
-				padding-left: 20rpx;
+		.cart-list {
+			height: 100%;
+			box-sizing: border-box;
+			border-radius: 30rpx;
+			background-color: #fff;
+	
+			.cart-item {
 				display: flex;
 				align-items: center;
-			}
-
-			.cart-warp {
-				display: flex;
-				align-items: center;
-				margin-right: 20rpx;
-				flex: 1;
-
-				.goods-img {
-					image {
-						margin-right: 20rpx;
-						width: 150rpx;
-						height: 150rpx;
-						border-radius: 8rpx;
-					}
+	
+				.check-icon {
+					min-height: 150rpx;
+					padding-left: 20rpx;
+					display: flex;
+					align-items: center;
 				}
-
-				.goods-info {
-					padding-top: 20rpx;
-					font-size: 28rpx;
+	
+				.cart-warp {
+					display: flex;
+					align-items: center;
+					margin-right: 20rpx;
 					flex: 1;
-					border-bottom: 3rpx solid #F8F8F8;
-					padding-bottom: 20rpx;
-
-					.info-sku {
-						margin-top: 10rpx;
-						display: flex;
-
-						.sku-list {
-							margin-right: 10rpx;
-
-							.sku-item {
-								color: #666666;
-								font-size: 24rpx;
-							}
+	
+					.goods-img {
+						image {
+							margin-right: 20rpx;
+							width: 150rpx;
+							height: 150rpx;
+							border-radius: 8rpx;
 						}
-
-						.drop-icon {}
 					}
-
-					.info-price {
-						display: flex;
-						align-items: center;
-						justify-content: space-between;
-						margin-top: 20rpx;
-					}
-
-					.publish {
-						color: #666666;
-						font-size: 24rpx;
-						margin-top: 20rpx;
+	
+					.goods-info {
+						padding-top: 20rpx;
+						font-size: 28rpx;
+						flex: 1;
+						border-bottom: 3rpx solid #F8F8F8;
+						padding-bottom: 20rpx;
+	
+						.info-sku {
+							margin-top: 10rpx;
+							display: flex;
+	
+							.sku-list {
+								margin-right: 10rpx;
+	
+								.sku-item {
+									color: #666666;
+									font-size: 24rpx;
+								}
+							}
+	
+							.drop-icon {}
+						}
+	
+						.info-price {
+							display: flex;
+							align-items: center;
+							justify-content: space-between;
+							margin-top: 20rpx;
+						}
+	
+						.publish {
+							color: #666666;
+							font-size: 24rpx;
+							margin-top: 20rpx;
+						}
 					}
 				}
+	
 			}
-
+	
 		}
+	}
 
+	.empty-box {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
 	}
 
 	.footer-box {
@@ -387,10 +404,14 @@ onShow(() => {
 				border: none;
 			}
 		}
-		.login-tip{
+
+		.login-tip {
 			font-weight: bold;
 			font-size: 28rpx;
 		}
 	}
+}
+:deep(.van-empty){
+	padding-bottom: 0;
 }
 </style>
