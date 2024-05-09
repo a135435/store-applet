@@ -5,7 +5,7 @@
                 <view class="item-con">
                     <text style="font-weight: bold;">{{ item.name }}</text>
                     <view class="item-icon">
-                        <van-image width="32rpx" height="32rpx" fit="contain" :src="Edit" style="margin-right: 16rpx;"  />
+                        <van-image width="32rpx" height="32rpx" fit="contain" :src="Edit" style="margin-right: 16rpx;" @click="handleCustomerDrugUser('edit',item.id)" />
                         <van-image width="32rpx" height="32rpx" fit="contain" :src="Delete" />
                     </view>
                 </view>
@@ -14,11 +14,11 @@
             <LoadLoading :show='customerLoading'/>
             <viwe class="noData" v-if="!customerList.length">
                 <van-image width="520rpx" fit="contain" height="520rpx" :src="NotCustomerDrug"/>
-                <van-button class="addBtn" @click="customerDrugUserAdd" round block color="var(--primary-color-gradient)">新增用药人</van-button>
+                <van-button class="addBtn" @click="handleCustomerDrugUser('add')" round block color="var(--primary-color-gradient)">新增用药人</van-button>
             </viwe>
         </scroll-view>
         <view class="footer" v-if="customerList.length">
-            <van-button class="addBtn" @click="customerDrugUserAdd" round block color="var(--primary-color-gradient)">新增用药人</van-button>
+            <van-button class="addBtn" @click="handleCustomerDrugUser('add')" round block color="var(--primary-color-gradient)">新增用药人</van-button>
         </view>
     </view>
 </template>
@@ -30,6 +30,8 @@ import NotCustomerDrug from '@/static/images/drug/notCustomerDrug.png'
 import Delete from '@/static/images/user/delete.png'
 import Edit from '@/static/images/user/edit.png'
 import LoadLoading from "@/components/LoadLoading/index.vue"
+import { navigateTo } from '@/routes/utils/navigateUtils';
+import { RouteName } from "@/routes/enums/routeNameEnum";
 import { userCustomerListData } from './hook/userCustomerListData'
 
 const {
@@ -41,8 +43,13 @@ const {
 const handleCustomerDrug = ()=>{
    console.log("点击用户"); 
 }
-const customerDrugUserAdd = ()=>{
-    console.log('点击了新政');
+function handleCustomerDrugUser(type,userId?){
+    navigateTo({
+        url:RouteName.UserBuyerEdit,
+        props:{
+            id:userId ?? ''
+        }
+    })
 }
 const getCustomerDrug = ()=>{
     console.log('下拉加载');

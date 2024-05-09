@@ -13,7 +13,7 @@ interface CustomerDrugAddParams {
 		name:string,
 		mobile:string,
 		idNo:string,
-		relation:1|2|3|4|5
+		relation:number
 	}
 }
 // 新增
