@@ -36,7 +36,7 @@
 			<view class="emptyNotice" >添加地址，开始购物吧！</view>
 		</view>
 		<view class="footerBtn" >
-			<van-button  color="linear-gradient(90deg,#FF8B03 0%,#FF4E01 100%)" @click="addAddress(AddressTypeEnum.add)" round type="default">添加新地址</van-button>
+			<van-button @click="addAddress(AddressTypeEnum.add)" round type="primary">添加新地址</van-button>
 		</view>	
 	</view>
 </template>  
@@ -238,7 +238,7 @@ const editAddress = (info={}) => {
 					border-radius: 50%;
 					background-color: #ffffff !important;
 					/* 边框颜色 */
-					border: 1px solid #FF7D00;
+					border: 1px solid var(--primary-color);
 					text-align: center;
 					position: relative;
 					&::before {
@@ -251,7 +251,7 @@ const editAddress = (info={}) => {
 						/*将圆角设置成50%才是一个圆*/
 						border-radius: 50%;
 						/*圆圈颜色*/
-						background-color: #FF7900;
+						background-color: var(--primary-color);
 						// 水平垂直居中
 						position: absolute;
 						top: 50%;
