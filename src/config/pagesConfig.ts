@@ -25,7 +25,9 @@ export const prodConfig:PagesConfig = {
         routesMap[RouteName.PrescriptionList],
         routesMap[RouteName.PrescriptionDetail],
 		routesMap[RouteName.Therapy],
-		routesMap[RouteName.UserBuyerList]
+		routesMap[RouteName.UserBuyerList],
+		routesMap[RouteName.Pay],
+		routesMap[RouteName.UserBuyerEdit]
 	],
 	"globalStyle": {
 		"navigationBarTextStyle": "black",

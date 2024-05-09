@@ -1,5 +1,7 @@
+import type { RouteName } from '@/routes/enums/routeNameEnum';
+
 export interface ItemInfo{
-    url: string;
+    url: RouteName | 'toast' ;
     name: string;
     count: number;
     img: string;

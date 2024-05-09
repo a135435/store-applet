@@ -22,7 +22,9 @@ export const enum RouteName{
     /** 订单详情 */
     OrderDetail = 'jw-store-mp-order-detail',
     /** 订单确认 */
-    OrderConfirm='jw-store-mp-order-confirm'
+    OrderConfirm='jw-store-mp-order-confirm',
+    /** 支付页面 */
+    Pay = 'jw-store-mp-order-pay'
 }
 
 export const enum RouteName{
@@ -58,4 +60,6 @@ export const enum RouteName{
     UserAddressEdit = 'jw-store-mp-user-address-edit',
     /** 用药人列表 */
     UserBuyerList = 'jw-store-mp-user-buyer-list',
+     /** 用药人信息编辑 */
+     UserBuyerEdit = 'jw-store-mp-user-buyer-edit',
 }
