@@ -6,9 +6,12 @@ import { navigateTo } from "./routes/utils/navigateUtils";
 import { RouteName } from "./routes/enums/routeNameEnum";
 import { userLogin } from "./utils/accountUtils";
 import { isObject } from "./utils/isUtils";
+import { useSystemStoreWithoutSetup } from "./stores/modules/system";
 let isAlreadyLaunch = false
+const systemStore = useSystemStoreWithoutSetup()
 onLaunch(async() => {
   console.log("App Launch");
+  bootstrap()
   try{
     await checkState()
   }
@@ -21,6 +24,7 @@ onShow(async() => {
   console.log("App Show");
   if(isAlreadyLaunch){
     try{
+      bootstrap()
       await checkState()
     }
     catch(e){
@@ -83,6 +87,10 @@ async function checkState() {
     }
   }
 }
+async function bootstrap() {
+  systemStore.setLimit(true)
+}
+
 
 
 </script>
