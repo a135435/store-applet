@@ -4,9 +4,7 @@
                 <view class="type">
                     {{ cardInfo.type }}
                 </view>
-                <MaskBanner v-if="cardInfo.stock == 0">
-                   无库存
-                </MaskBanner>
+                <MaskBanner v-if="cardInfo.stock == 0" :is-use-type-mask="true" type="stock"></MaskBanner>
                 <van-image width="100%" height="350rpx" :src="cardInfo.img" :lazy-load="true" />
             </view>
             <view class="content-box">
@@ -24,6 +22,8 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import MaskBanner from "@/components/MaskBanner/index.vue";
+import { useCommon } from "@/hooks";
+const { jumpToUrl } = useCommon()
 const props = withDefaults(defineProps<{ cardInfo: any }>(), { cardInfo: () => ({}) });
 </script>
 

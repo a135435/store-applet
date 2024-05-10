@@ -1,40 +1,29 @@
 <template>
 	<view class="card-box">
 		<view class="image">
+			<!-- 无库存提示 -->
+			<MaskBanner :is-use-type-mask="true" type="stock" v-if="!cardInfo.stock"></MaskBanner>
+			<!-- 处方药提示 -->
+			<MaskBanner :is-use-type-mask="true" type="pres" v-else-if="cardInfo.isPres == 1"></MaskBanner>
 			<van-image width="100%" height="100%" :src="cardInfo.path" :lazy-load="true" />
 		</view>
 		<view class="card-content">
-			<GoodsTitle tagName='处方药' :showTag='cardInfo.isPres == 1' :title='cardInfo.frontName' />
-			<!-- <view class="content-sub-title">{{ cardInfo.desc || '-' }}</view> -->
+			<GoodsTitle :state="cardInfo" />
 			<view class="content-opt">
 				<PriceContent :state='cardInfo' />
-				<template v-if="cardInfo.appletProductSpecDTOList && cardInfo.appletProductSpecDTOList.length && token">
-					<view class="shop-btn" @click.stop="() => emits('chooseSku', cardInfo.id)"
-						v-if="cardInfo.appletProductSpecDTOList.length > 1">
-						<view class="cart-tag" v-if="cardInfo.purchaseCount">{{ isNullOrUnDef(cardInfo.purchaseCount) ? 0 : cardInfo.purchaseCount }}
-						</view>
-						<van-button type="default" size="small" round
-							color='linear-gradient(to right, #FF8A00 35%, #FF4D00 100%)'>选规格</van-button>
-					</view>
-					<view v-else>
-						<image mode="aspectFill" class="add-cart" :src="cartBg" @click.stop="handleCart(1)"
-							v-if="!cardInfo.purchaseCount"></image>
-						<NumberBox :value="isNullOrUnDef(cardInfo.purchaseCount) ? 0 : cardInfo.purchaseCount"
-							:max-size="cardInfo?.appletProductSpecDTOList[0].upper" :min-size="0"
-							@onStep="handleCartUpdate" v-else></NumberBox>
-					</view>
-				</template>
+				<view @click.stop="() => emits('chooseSku', cardInfo.id)">
+					<van-button type="primary" size="small" round>购买</van-button>
+				</view>
 			</view>
 		</view>
 	</view>
 </template>
 
 <script setup lang="ts">
-import NumberBox from "../NumberBox.vue"
-import cartBg from "@/static/images/category/cartBg.png"
 import GoodsTitle from "../../goodsDetail/components/GoodsTitle.vue"
 import PriceContent from "../PriceContent.vue"
 import { userInfoStore } from "@/stores/modules/user";
+import MaskBanner from "@/components/MaskBanner/index.vue";
 import { isNullOrUnDef } from "@/utils/isUtils";
 import { storeToRefs } from "pinia";
 interface Props {
@@ -96,6 +85,7 @@ const handleCartUpdate = (val:number,count:number)=>{
 	box-sizing: border-box;
 
 	.image {
+		position: relative;
 		width: 150rpx;
 		height: 150rpx;
 		border-radius: 15rpx;
@@ -124,38 +114,6 @@ const handleCartUpdate = (val:number,count:number)=>{
 			display: flex;
 			justify-content: space-between;
 			align-items: center;
-
-			.opt-shop {
-				display: flex;
-
-			}
-
-			.shop-btn {
-				position: relative;
-				display: flex;
-
-				.cart-tag {
-					box-sizing: border-box;
-					border-radius: 50%;
-					min-width: 30rpx;
-					min-height: 30rpx;
-					display: flex;
-					align-items: center;
-					justify-content: center;
-					position: absolute;
-					right: -4rpx;
-					top: -10rpx;
-					background-color: red;
-					z-index: 1;
-					color: #fff;
-					font-size: 18rpx;
-				}
-			}
-
-			.add-cart {
-				width: 55rpx;
-				height: 55rpx;
-			}
 		}
 	}
 }

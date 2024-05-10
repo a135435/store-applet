@@ -1,39 +1,41 @@
 <template>
 	<div class="content-header" :style="customStyle">
-		<text>{{title}}</text>
+			<text v-if="state.type == 1">[{{ state.frontName }}] {{ state.name }} {{state.appletProductSpecDTOList ? state.appletProductSpecDTOList[0].name : '' }}</text>
+			<text v-else>[{{ state.frontName }}] {{ state.name }}</text>
 	</div>
 </template>
 
 <script setup lang="ts">
-	const props = withDefaults(defineProps<{
-		title:string,
-		customStyle:string | Object | null,
-	}>(),{
-		title:'',
-		customStyle:()=>({})
-	})
+import { computed } from "vue";
+const props = withDefaults(defineProps<{
+	state: any,
+	customStyle: string | Object | null,
+}>(), {
+	state: () => ({}),
+	customStyle: () => ({})
+})
 </script>
 
 <style lang="scss" scoped>
-	.content-header {
-		width: 100%;
-		word-break: break-all;
-		font-weight: bold;
-		display: -webkit-box;
-		-webkit-line-clamp: 2;
-		-webkit-box-orient: vertical;
-		overflow: hidden;
-	
-		.content-tag {
-			font-weight: normal;
-			font-size: 20rpx;
-			color: #fff;
-			background-color: #1677FF;
-			border-radius: 6rpx;
-			margin-right: 8rpx;
-			padding: 0 10rpx;
-            min-height: 32rpx;
-			display: inline-block;
-		}
+.content-header {
+	width: 100%;
+	word-break: break-all;
+	font-weight: bold;
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+
+	.content-tag {
+		font-weight: normal;
+		font-size: 20rpx;
+		color: #fff;
+		background-color: #1677FF;
+		border-radius: 6rpx;
+		margin-right: 8rpx;
+		padding: 0 10rpx;
+		min-height: 32rpx;
+		display: inline-block;
 	}
+}
 </style>

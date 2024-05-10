@@ -1,31 +1,13 @@
-import { ref } from "vue";
-export default function () {
-    const tagList = ref<any[]>([
-        {
-            id: 1,
-            name: '标签一'
-        },
-        {
-            id: 2,
-            name: '标签二'
-        },
-        {
-            id: 3,
-            name: '标签三'
-        },
-        {
-            id: 4,
-            name: '标签一'
-        },
-        {
-            id: 5,
-            name: '标签二'
-        },
-        {
-            id: 6,
-            name: '标签三'
-        },
-    ])
+import { ref ,computed} from "vue";
+import type { Ref } from "vue";
+export default function (goodsInfo:Ref<any>) {
+    const tagList = computed(()=>{
+        let list = goodsInfo.value.tag?goodsInfo.value.tag.split(','):[]
+        console.log(list)
+        return list.map((item,index)=>{
+            return {name:item,id:index+1}
+        })
+    })
     const handleCureCommit = ()=>{
         console.log('提交需求')
     }

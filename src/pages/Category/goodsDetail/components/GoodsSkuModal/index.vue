@@ -6,7 +6,7 @@
 			<view class="goods-content">
 				<image src="https://img2.baidu.com/it/u=251395925,2855186531&fm=253&app=138&size=w931&n=0&f=JPEG&fmt=auto?sec=1715274000&t=d5716a6f30bb4fb41a6375403cf3ba3f" @click="handlePreViewImage" mode="aspectFill"></image>
 				<view class="content-detail">
-					<GoodsTitle :title='tempRef.frontName' />
+					<GoodsTitle :state="tempRef" />
 					<PriceContent :price='tempVal.curInfo.price || 0'/>
 				</view>
 			</view>
@@ -21,11 +21,15 @@
 				<van-button v-if="type === 'normal'" type="primary" custom-style='width: 100%;' round @click="handleSave"
 					:disabled="!tempVal.cartNum" >确定</van-button>
 				<view class="store-btn" v-else>
-					<van-button type="default" custom-style='margin-right: 20rpx;color:var(--primary-color);background:#ecf5ff;' round
-							@click="handleSave" :disabled="!tempVal.cartNum">加入购物车</van-button>
+					<view class="btn-box">
+						<van-button type="default" custom-style='width:100%;margin-right: 20rpx;color:var(--primary-color);background:#ecf5ff;' round
+								@click="handleSave('cart')" :disabled="!tempVal.cartNum">加入购物车</van-button>
+					</view>
 					<!-- otc直接下单 处方药开放 -->
-					<van-button type="primary" custom-style='width: 48%;' round @click="handleShop"
-					:disabled="!tempVal.cartNum" >{{ tempRef.isPres == 1?'开方购买':"去下单" }}</van-button>
+					<view class="btn-box">
+						<van-button type="primary" custom-style='width:100%;' round @click="handleSave('shop')"
+						:disabled="!tempVal.cartNum" >{{ tempRef.isPres == 1?'开方购买':"去下单" }}</van-button>
+					</view>
 				</view>
 			</view>
 		</view>
@@ -38,12 +42,12 @@ import GoodsTitle from "../GoodsTitle.vue"
 import NumberBox from "@/pages/Category/components/NumberBox.vue"
 import PriceContent from "@/pages/Category/components/PriceContent.vue"
 import { goodsDetail } from "@/services/api/product"
+import useCart from "./hooks/useCart";
 interface Props {
 	//是否默认加载详情数据可控
 	isImmediate?: boolean;
 	productId?: string;
 	show: boolean;
-	cartNum?: number;
 	state: any;
 	safeBottom: boolean;
 	customStyle: string | Object | null;
@@ -52,7 +56,6 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
 	isImmediate: false,
 	show: false,
-	cartNum: 1,
 	safeBottom: true,
 	state: () => ({}),
 	customStyle: () => ({}),
@@ -60,10 +63,10 @@ const props = withDefaults(defineProps<Props>(), {
 })
 const emits = defineEmits<{
 	(e: 'update:show', val: boolean): void;
-	(e: 'update:cartNum', val: number): void;
-	(e: 'getData', val: any): void;
 	(e: 'refresh'): void;
 }>()
+const tempRef = ref({ ...props.state })
+const {handleSave} = useCart(tempRef)
 const _show = computed({
 	get: () => props.show,
 	set: (val) => emits('update:show', val)
@@ -77,7 +80,6 @@ const tempVal = reactive({
 		maxSize: 99
 	},
 })
-const tempRef = ref({ ...props.state })
 const onClose = () => {
 	_show.value = false
 	emits('refresh')
@@ -106,20 +108,6 @@ const getDetail = async () => {
 	}
 }
 
-const handleShop = ()=>{
-	console.log('下单')
-}
-const handleSave = () => {
-	const info = {
-		...tempVal.data,
-		isPres: tempRef.value.isPres,
-	}
-	emits('update:cartNum', tempVal.cartNum)
-	emits('getData', info)
-	emits('refresh')
-	_show.value = false
-}
-
 watch(() => props.state, (newVal) => {
 	if (Object.keys(newVal).length) {
 		tempRef.value = newVal
@@ -127,9 +115,6 @@ watch(() => props.state, (newVal) => {
 }, {
 	deep: true,
 	immediate: true
-})
-watch(() => props.cartNum, (newVal) => {
-	tempVal.cartNum = newVal
 })
 
 watch(() => props.productId, (newVal) => {
@@ -162,37 +147,6 @@ watch(() => props.productId, (newVal) => {
 			margin-right: 20rpx;
 			border-radius: 8rpx;
 		}
-
-		.shop-price {
-			flex: 1;
-			display: flex;
-			align-items: center;
-			color: #FF4D00;
-			margin-top: 20rpx;
-
-			.price-icon,
-			.price-stock,
-			.price-warp {
-				display: inline-block;
-			}
-
-			.price-icon {
-				padding-top: 8rpx;
-				margin-right: 6rpx;
-			}
-
-			.price-stock {
-				padding: 8rpx 0 0 8rpx;
-				color: #00B42A;
-				font-size: 20rpx;
-			}
-
-			.price-warp {
-				word-break: break-all;
-				font-size: 40rpx;
-				font-weight: bold;
-			}
-		}
 	}
 
 
@@ -215,6 +169,9 @@ watch(() => props.productId, (newVal) => {
 		.store-btn{
 			display: flex;
 			justify-content: space-between;
+			.btn-box{
+				width: 48%;
+			}
 		}
 	}
 }

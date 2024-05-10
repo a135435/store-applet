@@ -1,20 +1,48 @@
 <template>
 	<view class="shop-price">
 		<text class="price-icon">￥</text>
-		<text class="price-warp">
-			{{ price/100 }}
+		<text class="price-warp" v-if="isAutoComputed">
+			<template v-if="priceInfo.max>0">
+				{{ priceInfo.min }}{{priceInfo.max?`~${priceInfo.max}`:''}}
+			</template>
+			<template v-else>
+				{{ priceInfo.min }}
+			</template>
+		</text>
+		<text class="price-warp" v-else>
+			{{ price }}
 		</text>
 	</view>
 </template>
 
 <script setup lang="ts">
 	import { computed } from "vue"
+	interface Info {
+		max : number;
+		min : number;
+	}
 	const props = withDefaults(defineProps<{
-		state : any,
+		appletProductSpecDTOList : any[],
 		price?:number,
+		isAutoComputed?:boolean,
 	}>(), {
-		state: () => ({}),
+		appletProductSpecDTOList: () => ([]),
 		price:0,
+		isAutoComputed:true
+	})
+	const priceInfo = computed<Info>(() => {
+		const priceList : number[] = props.appletProductSpecDTOList?.map(item => item.price) || []
+		const result = {
+			max: 0,
+			min: 0
+		}
+		if (props.appletProductSpecDTOList && props.appletProductSpecDTOList.length) {
+			if (props.appletProductSpecDTOList.length > 1) {
+				result.max = Math.max(...priceList) / 100
+			}
+			result.min = Math.min(...priceList) / 100   
+		}
+		return result
 	})
 </script>
 
@@ -38,7 +66,7 @@
 
 		.price-warp {
 			word-break: break-all;
-			font-size: 30rpx;
+			font-size: 28rpx;
 			font-weight: bold;
 		}
 	}

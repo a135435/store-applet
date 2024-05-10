@@ -1,6 +1,7 @@
 <template>
 	<view class="goods-box">
-		<view class="header-bar" :style="customStyle">
+		<view class="header-bar"
+			:style="{ 'padding-top': `${rectInfo.mTSize}px`, 'height': `${rectInfo.rectbtnHeight}px` }">
 			<NavBar title='商品详情' @backEv='handleBack'></NavBar>
 		</view>
 		<view class="goods-content">
@@ -17,10 +18,11 @@
 					<view class="content-banner">
 						<view class="banner-header">
 							<view class="banner-price">
-								<PriceContent :state='tempGoodsInfo' :price='goodsPrice' />
-								<template  v-if="curType === 'cure'">
-									<van-button type="primary" custom-style='margin-right:20rpx;' color='#4be092' size='mini'>2.5元/日</van-button>
-									<van-button type="danger" color="#ff6864" size='mini'>用药周期48天</van-button>
+								<PriceContent :appletProductSpecDTOList='tempGoodsInfo.appletProductSpecDTOList || []'/>
+								<template v-if="curType == '2'">
+									<van-button type="primary" custom-style='margin-right:20rpx;' color='#4be092'
+										size='mini'>{{dailyCost}}元/日</van-button>
+									<van-button type="danger" color="#ff6864" size='mini'>用药周期{{cycleDay}}天</van-button>
 								</template>
 							</view>
 							<view class="sold">
@@ -28,14 +30,14 @@
 							</view>
 						</view>
 						<view class="banner-desc">
-							<GoodsTitle :customStyle="{ 'fontSize': '28rpx' }"
-								title='[步长制药]板蓝根120g/20粒[步长制药]板蓝根120g/20粒[步长制药]板蓝根120g/20粒' />
+							<GoodsTitle :customStyle="{ 'fontSize': '28rpx' }" :state="tempGoodsInfo" />
 						</view>
-						<view class="banner-durp"  v-if="curType === 'store'">
-							<van-button type="primary" custom-style='margin-right:20rpx;' color='#4be092' size='mini'>处方药</van-button>
+						<view class="banner-durp" v-if="curType === '1' && tempGoodsInfo.isPres == 1">
+							<van-button type="primary" custom-style='margin-right:20rpx;' color='#4be092'
+								size='mini'>处方药</van-button>
 							<text>处方药须凭处方在药师指导下购买和使用</text>
 						</view>
-						<view class="tag-list" v-if="curType === 'cure'">
+						<view class="tag-list" v-if="curType === '2'">
 							<TagBtn :active="true" custom-style="margin:0 20rpx 20rpx 0;" v-for="item in tagList"
 								:key="item.id">
 								{{ item.name }}
@@ -43,55 +45,24 @@
 						</view>
 					</view>
 				</BannerContainer>
-				<template v-if="curType === 'cure'">
+				<template v-if="curType === '2'">
 					<BannerContainer custom-style="margin-bottom:20rpx;" title="产品列表">
-						<ProductList></ProductList>
+						<ProductList :list="tempGoodsInfo.therapyDrugItemDTOSList || []"></ProductList>
 					</BannerContainer>
-					<BannerContainer custom-style="margin-bottom:20rpx;" title="功能">
-						<view class="banner-t">
-							清热利湿，活血化瘀，补气养血。 增加肝内血液循环，改善肝脏营养，使肝病恢复。清热利湿，活血化瘀，补气养血，增加肝内血液循环，改善肝脏营养，使肝病恢复。
-						</view>
-					</BannerContainer>
-					<BannerContainer custom-style="margin-bottom:20rpx;" title="主治">
-						<view class="banner-t">
-							感冒伤风
-						</view>
-					</BannerContainer>
-					<BannerContainer custom-style="margin-bottom:20rpx;" title="服用/使用方式">
-						<view class="banner-t">
-							1日1剂
-						</view>
-					</BannerContainer>
-					<BannerContainer custom-style="margin-bottom:20rpx;" title="适宜人群">
-						<view class="banner-t">
-							成人
-						</view>
-					</BannerContainer>
-					<BannerContainer custom-style="margin-bottom:20rpx;" title="禁忌人群">
-						<view class="banner-t">
-							孕妇
-						</view>
-					</BannerContainer>
-					<BannerContainer custom-style="margin-bottom:20rpx;" title="方解/配搭优势">
-						<view class="banner-t">
-							补气
-						</view>
-					</BannerContainer>
+					<TherapyDrug :state="tempGoodsInfo.therapyDrugDetailDTO || {}"></TherapyDrug>
 					<BannerContainer title="套餐描述">
 						<view class="info-rich">
-							<mp-html :content="tempGoodsInfo.desc" class="ql-editor" v-if="tempGoodsInfo.desc" />
-							<van-empty v-else description="暂无商品描述" />
+							<mp-html :content="tempGoodsInfo.desc" class="ql-editor" />
 						</view>
 					</BannerContainer>
 				</template>
 				<template v-else>
 					<BannerContainer custom-style="margin-bottom:20rpx;" :is-show-line="false" title="药品说明书">
-						<MedicinalExplian></MedicinalExplian>
+						<MedicinalExplian :state="tempGoodsInfo.productInsertsDTO || {}"></MedicinalExplian>
 					</BannerContainer>
 					<BannerContainer title="详情" :is-show-line="false">
 						<view class="info-rich">
-							<mp-html :content="tempGoodsInfo.desc" class="ql-editor" v-if="tempGoodsInfo.desc" />
-							<van-empty v-else description="暂无商品描述" />
+							<mp-html :content="tempGoodsInfo.desc" class="ql-editor" />
 						</view>
 					</BannerContainer>
 				</template>
@@ -99,7 +70,7 @@
 		</view>
 		<view class="footer-box isIPhoneXRegexBottom">
 			<template v-if="token">
-				<view class="footer-left" @click="jumpToUrl('cart')">
+				<view class="footer-left">
 					<view class="share">
 						<image src="../../../static/images/common/share.png" mode="aspectFill"></image>
 						<view class="share-text">分享</view>
@@ -111,7 +82,7 @@
 						<view class="share-text">咨询</view>
 						<button open-type="contact"></button>
 					</view>
-					<view class="cart">
+					<view class="cart" @click="showCartModal = true" v-if="curType === '1'">
 						<view class="cart-tag">{{ tempCartNum }}</view>
 						<image class="cart-image" src="../../../static/images/common/cart.png" mode="aspectFill">
 						</image>
@@ -119,10 +90,11 @@
 					</view>
 				</view>
 				<view class="footer-right">
-					<view class="btn-store" v-if="curType === 'store'">
-						<van-button type="default" custom-style='margin-right: 20rpx;color:var(--primary-color);background:#ecf5ff;' round
-							@click="handleModal('cart')"   :disabled="false">加入购物车</van-button>
-						<van-button type="primary" round @click="handleModal('shop')"
+					<view class="btn-store" v-if="curType === '1'">
+						<van-button type="default"
+							custom-style='margin-right: 20rpx;color:var(--primary-color);background:#ecf5ff;' round
+							@click="showSku = true" :disabled="false">加入购物车</van-button>
+						<van-button type="primary" round @click="handleSave('shop')"
 							:disabled="tempGoodsInfo.isPublish != 1">立即购买</van-button>
 					</view>
 					<view class="btn-cure" v-else>
@@ -132,80 +104,46 @@
 				</view>
 			</template>
 			<view v-else style="display: flex;flex:1;justify-content: flex-end;">
-				<van-button type="primary" round block @click="jumpToUrl('login')">
+				<van-button type="primary" round block @click="jumpToUrl('Login')">
 					请先登录
 				</van-button>
 			</view>
 		</view>
 	</view>
-	<GoodsSkuModal v-model:show="showSku" :state='tempGoodsInfo' v-model:sku="curSku" @getData='handleSave'
-		v-model:cartNum='cartNum' />
+	<GoodsSkuModal v-model:show="showSku" :state='tempGoodsInfo' />
+	<CartModal v-model:show="showCartModal"></CartModal>
 </template>
 
 <script setup lang="ts">
 import { onLoad, onShareAppMessage } from "@dcloudio/uni-app";
 import { ref, computed, reactive } from "vue"
-import { useGoodsInfo, useCartInfo, useCommon, useCureInfo } from "./hooks"
 import NavBar from "./components/NavBar.vue"
 import GoodsSkuModal from "./components/GoodsSkuModal/index.vue"
+import CartModal from "./components/CartModal/index.vue"
 import GoodsTitle from "./components/GoodsTitle.vue"
 import PriceContent from "@/pages/Category/components/PriceContent.vue"
 import BannerContainer from "@/pages/Home/components/BannerContainer.vue";
+import TherapyDrug from "./components/TherapyDrug.vue";
 import MedicinalExplian from "./components/MedicinalExplian.vue";
 import TagBtn from "@/components/TagBtn/index.vue";
 import ProductList from "./components/ProductList.vue";
 import { userInfoStore } from "@/stores/modules/user";
+import useCart from "./components/GoodsSkuModal/hooks/useCart";
+import { useGoodsInfo, useCartInfo, useCureInfo } from "./hooks"
+import { useCommon } from "@/hooks";
 import "@/static/css/quill.bubble.css"
 import "@/static/css/quill.core.css"
 import "@/static/css/quill.snow.css"
 import { storeToRefs } from "pinia";
-type BtnType = 'cart' | 'shop'
-const { jumpToUrl, customStyle, handleBack } = useCommon()
+const { jumpToUrl, rectInfo, handleBack } = useCommon()
 const { token, info: userInfo } = storeToRefs(userInfoStore())
-const { tempGoodsInfo, goodsPrice, initSaled, changeSku, curSku, showSku, detailId, getDetail } = useGoodsInfo()
-const { cartNum, addCart, getCartCount, tempCartNum, handleCartPreOrderAdd } = useCartInfo(tempGoodsInfo, curSku)
-const { handleCureCommit, tagList } = useCureInfo()
-
-const curStatus = ref<BtnType>('cart')
-//疗法 药品
-const curType = ref<'cure' | 'store'>('store')
-
-const handleModal = (type: BtnType) => {
-	if (!token.value) {
-		return
-	}
-	curStatus.value = type
-	showSku.value = true
-}
-const handleSave = (data: any) => {
-	if (data.price <= 0) {
-		uni.showToast({
-			title: `商品价格为0，无法${curStatus.value === 'cart' ? '加入购物车' : '下单或开处方'}！`,
-			mask: true,
-			icon: "none"
-		})
-		return
-	}
-	switch (curStatus.value) {
-		case 'cart':
-			addCart()
-			break;
-		case 'shop':
-			if (tempGoodsInfo.value.isPres === 1 && !userInfo.value.isAuth) {
-				uni.showToast({
-					title: '您的个人信息还没有认证！',
-					mask: true,
-					icon: 'none'
-				})
-				return
-			}
-			handleCartPreOrderAdd()
-			break;
-		default:
-			break;
-	}
-}
-
+const { tempGoodsInfo, initSaled,dailyCost,cycleDay, showSku, detailId, getDetail } = useGoodsInfo()
+const { getCartCount, tempCartNum, showCartModal } = useCartInfo(tempGoodsInfo)
+const { handleCureCommit, tagList } = useCureInfo(tempGoodsInfo)
+const { handleSave } = useCart(tempGoodsInfo)
+//2疗法 1药品
+type Detailtype = '1' | '2'
+const curType = ref<Detailtype>('1')
 //分享
 onShareAppMessage((res) => {
 	const { title, desc, imageUrl } = res.target.dataset
@@ -224,8 +162,9 @@ const handlePreViewImage = (current: number) => {
 		current
 	})
 }
-onLoad((options: { id: string }) => {
+onLoad((options: { id: string, type: Detailtype }) => {
 	detailId.value = options.id
+	curType.value = options.type
 	getDetail()
 	if (token.value) {
 		getCartCount()
@@ -234,17 +173,10 @@ onLoad((options: { id: string }) => {
 </script>
 
 <style scoped lang="scss">
-@import '@/static/css/common.scss';
-
 :deep .wx-swiper-dots .wx-swiper-dot {
 	width: 40rpx;
 	height: 10rpx;
 	border-radius: 4rpx;
-}
-
-.banner-t {
-	font-size: 24rpx;
-	color: #666;
 }
 
 .goods-box {
@@ -289,8 +221,9 @@ onLoad((options: { id: string }) => {
 					align-items: center;
 					justify-content: space-between;
 					font-size: 24rpx;
+
 					.banner-price {
-					    display: flex;
+						display: flex;
 						align-items: center;
 					}
 
@@ -305,7 +238,8 @@ onLoad((options: { id: string }) => {
 					align-items: center;
 					margin-bottom: 20rpx
 				}
-				.banner-durp{
+
+				.banner-durp {
 					display: flex;
 					align-items: center;
 					color: #666;

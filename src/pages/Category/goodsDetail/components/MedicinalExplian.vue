@@ -1,7 +1,7 @@
 <template>
     <view class="medicinal-box">
         <view class="content-list">
-            <view class="content" v-for="(item,index) in tempList" :key="index">
+            <view class="content" v-for="(item, index) in tempList" :key="index">
                 <view class="content-left">{{ item.label }}</view>
                 <view class="content-right text-ellipsis">{{ item.value }}</view>
             </view>
@@ -15,18 +15,23 @@
         <view class="popup-container">
             <view class="popup-header">说明书</view>
             <view class="popup-content">
-                <view class="content" v-for="(item,index) in list" :key="index">
+                <view class="content" v-for="(item, index) in list" :key="index">
                     <view class="content-left">{{ item.label }}</view>
                     <view class="content-right">
-                        <view class="right-text">
+                        <view class="right-text" v-if="!item.isShowDropdown">
                             {{ item.value }}
                         </view>
-                        <view class="opt-more">
-                            展开全文
+                        <view class="right-text" v-else>
+                            {{ !item.isAll ? item.value.slice(0, 50) : item.value }}
                         </view>
-                        <view class="opt-more_in">
-                            收起
-                        </view>
+                        <template v-if="item.isShowDropdown">
+                            <view class="opt-more" v-if="!item.isAll" @click="handleDropdown(item)">
+                                展开全文
+                            </view>
+                            <view class="opt-more_in" v-else @click="handleDropdown(item)">
+                                收起
+                            </view>
+                        </template>
                     </view>
                 </view>
             </view>
@@ -35,58 +40,152 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from "vue";
+import { ref, computed, watch } from "vue";
+import { isObject } from "@/utils/isUtils";
 const props = withDefaults(defineProps<{
-    list: any[];
+    state: any
 }>(), {
-    list: () => ([])
+    state: () => ({})
 })
 const emits = defineEmits<{
     (e: 'update:show', val: boolean): void;
 }>()
 const show = ref<boolean>(false)
-const list = ref([
+const topicalMap = {
+    0: "否",
+    1: "是",
+}
+const originMap = {
+    1: "国产",
+    2: "进口",
+}
+const list = ref<any[]>([
     {
-        label: "药品通用名",
-        value: "前列斯通胶囊",
+        key: "brandName",
+        label: "品牌",
+        value: "",
     },
     {
-        label: "商品名",
-        value: "步长制药",
-    },
-    {
-        label: "生产单位",
-        value: "湖南步长制药股份有限公司",
-    },
-    {
+        key: "uses",
         label: "功能主治",
-        value: "清凉散热、提醒洗脑、止痒止疼，用于伤暑引起的头痛、晕车、蚊虫叮咬、狂躁不安、狂躁不安、狂躁不安、狂躁清凉散热、提醒洗脑、止痒止疼，用于伤暑引起的头痛、晕车、蚊虫叮咬、狂躁不安、狂躁不安、狂躁不安、狂躁",
+        value: "",
     },
     {
+        key: "dosage",
+        label: "用法用量",
+        value: "",
+    },
+    {
+        key: "adverseReaction",
+        label: "不良反应",
+        value: "",
+    },
+    {
+        key: "contraindications",
+        label: "禁忌",
+        value: "",
+    },
+    {
+        key: "precautions",
         label: "注意事项",
-        value: "只能用于清凉散热、提醒洗脑、止痒止疼，用于伤暑引起的头痛、晕车、蚊虫叮咬狂躁不安，如有不适请立即就医，请咨询医生或药师使用本药物。",
+        value: "",
+    },
+    {
+        key: "drugInteraction",
+        label: "药物互相作用",
+        value: "",
+    },
+    {
+        key: "storage",
+        label: "贮藏",
+        value: "",
+    },
+    {
+        key: "topical",
+        label: "是否外用",
+        value: "",
+    },
+    {
+        key: "composition",
+        label: "成份",
+        value: "",
+    },
+    {
+        key: "description",
+        label: "性状",
+        value: "",
+    },
+    {
+        key: "unitDose",
+        label: "剂型",
+        value: "",
+    },
+    {
+        key: "drugPackage",
+        label: "包装",
+        value: "",
+    },
+    {
+        key: "validity",
+        label: "有效期",
+        value: "",
+    },
+    {
+        key: "origin",
+        label: "产地类型",
+        value: "",
+    },
+    {
+        key: "approvalNumber",
+        label: "批准文号",
+        value: "",
+    },
+    {
+        key: "executiveStandard",
+        label: "执行标准",
+        value: "",
+    },
+    {
+        key: "reminder",
+        label: "温馨提示",
+        value: "",
     },
 ])
-const tempList = ref([
-    {
-        label: "药品通用名",
-        value: "前列斯通胶囊",
-    },
-    {
-        label: "商品名",
-        value: "步长制药",
-    },
-    {
-        label: "生产单位",
-        value: "湖南步长制药股份有限公司",
-    },
-])
+const tempList = computed(() => {
+    return list.value.slice(0, 3)
+})
 const onClose = () => {
     show.value = false
 }
 const onOpen = () => {
     show.value = true
 }
+const handleDropdown = (item: any) => {
+    item.isAll = !item.isAll
+}
+watch(() => props.state, () => {
+    if (isObject(props.state)) {
+        list.value.forEach(item => {
+            if (item.key === "origin") {
+                item.value = originMap[props.state[item.key]]
+            } else if (item.key === 'topical') {
+                item.value = topicalMap[props.state[item.key]]
+            } else {
+                item.value = props.state[item.key]
+            }
+            if(item.value.length>50){
+                item.isShowDropdown = true
+                item.isAll = false
+            }else{
+                item.isShowDropdown = false
+                item.isAll = true
+            }
+        })
+    }
+    console.log('============')
+}, {
+    deep: true,
+})
 </script>
 
 <style scoped lang="scss">
@@ -96,30 +195,32 @@ const onOpen = () => {
     font-size: 24rpx;
 
     .content-left {
-        min-width:150rpx;
+        min-width: 150rpx;
         text-align: left;
         color: #666;
         margin-right: 20rpx;
     }
-    .content-right{
-        .opt-more_in,.opt-more{
-           font-weight: bold
+
+    .content-right {
+
+        .opt-more_in,
+        .opt-more {
+            font-weight: bold
         }
-        .opt-more{
+
+        .opt-more {
             color: var(--primary-color);
         }
-        .opt-more_in{
-            
-        }
+
+        .opt-more_in {}
     }
 }
 
 .medicinal-box {
     color: #666;
     font-size: 24rpx;
-    .content-list {
 
-    }
+    .content-list {}
 
     .opt-btn {
         padding: 20rpx 0;
@@ -144,7 +245,8 @@ const onOpen = () => {
     }
 
     .popup-content {
-        
+        max-height: 75vh;
+        overflow-y: scroll;
     }
 }
 </style>

@@ -59,7 +59,7 @@ export const User:RoutesMap = {
         }
     },
     [RouteName.UserBuyerEdit]:{
-        "path": "pages/UserBuyerList/index",
+        "path": "pages/UserBuyerEdit/index",
         "style": {
             "navigationBarTitleText": "用药人编辑",
             "enablePullDownRefresh": false,

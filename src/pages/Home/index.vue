@@ -3,65 +3,62 @@
         <view class="header-search-box" :style="customStyle">
             <view class="search-box" :style="{ height: `${rectInfo.rectbtnHeight}px` }">
                 <image class="customer-icon" :src="customerIcon" mode="aspectFit"></image>
-                <view class="search-input" @click="jumpSearch">
+                <view class="search-input" @click="jumpToUrl('Search')">
                     <image class="customer-icon" :src="searchIcon" mode="aspectFit"></image>
                     <input type="text" readonly  placeholder="商品名称" />
                 </view>
             </view>
         </view>
         <view class="content-warp">
-            <swiper class="warp-swiper" circular :indicator-dots="true" indicator-active-color='#fff' :autoplay="false"
+            <swiper class="warp-swiper" :autoplay="true" circular :indicator-dots="true" indicator-active-color='#fff'
                 :interval="3000">
                 <swiper-item v-for="(item, index) in swiperData" :key="item.id">
-                    <view class="swiper-item">
-                        <image :src="item.path" mode="aspectFill"></image>
+                    <view class="swiper-item" @click="handleSwiperClick(item)">
+                        <image :src="item.imgPath" mode="aspectFill"></image>
                     </view>
                 </swiper-item>
             </swiper>
-            <view class="warp-category">
-                <BannerContainer :is-show-title="false">
-                    <CategoryBanner :card-list="catePannelData" :category-list="categoryData" />
-                </BannerContainer>
-            </view>
-            <view class="warp-server">
-                <BannerContainer title="健康服务">
-                    <ServerBanner :list="serverData" />
-                </BannerContainer>
-            </view>
-            <view class="warp-cure">
-                <BannerContainer title="健康疗法">
-                    <CureBanner :list="cureData" />
-                </BannerContainer>
-            </view>
-            <view class="wrap-cure-btn">
+            <BannerContainer custom-style="margin-top: 20rpx;" :is-show-title="false">
+                <CategoryBanner :isShowCard="isLimit"/>
+            </BannerContainer>
+            <BannerContainer v-if="isLimit" custom-style="margin-top: 20rpx;" title="健康服务">
+                <ServerBanner/>
+            </BannerContainer>
+            <BannerContainer v-if="isLimit" custom-style="margin-top: 20rpx;" title="健康疗法">
+                <CureBanner />
+            </BannerContainer>
+            <view class="wrap-cure-btn" @click="jumpToUrl('Therapy')" v-if="isLimit">
                 <text>查看更多疗法</text>
                 <van-icon name="arrow" size="40rpx" color="#C9CDD4" />
             </view>
-            <view class="warp-otc">
-                <BannerContainer :is-show-title="false">
-                    <OtcBanner :list="otcData" />
-                </BannerContainer>
-            </view>
+            <BannerContainer custom-style="margin-top: 20rpx;" :is-show-title="false">
+                <OtcBanner />
+            </BannerContainer>
         </view>
     </view>
 </template>
 
 <script setup lang="ts">
 import { ref } from "vue";
+import { onLoad } from "@dcloudio/uni-app";
 import CategoryBanner from "./components/CategoryBanner.vue";
 import BannerContainer from "./components/BannerContainer.vue";
 import ServerBanner from "./components/ServerBanner.vue";
 import CureBanner from "./components/CureBanner/index.vue";
 import OtcBanner from "./components/OtcBanner.vue";
-import { useSearch, useCategoryData, useCureData, useOtcData, useServerData, useSwiperData } from "./hooks";
+import { useSwiperData } from "./hooks";
+import { useCommon } from "@/hooks";
 import customerIcon from "@/static/images/home/customer.png";
 import searchIcon from "@/static/images/home/search.png";
-const { customStyle, jumpSearch, rectInfo } = useSearch()
-const { categoryData, catePannelData } = useCategoryData()
-const { cureData } = useCureData()
-const { otcData } = useOtcData()
-const { serverData } = useServerData()
-const { swiperData } = useSwiperData()
+import {systemStore} from "@/stores/modules/system";
+import { storeToRefs } from "pinia";
+const {isLimit} = storeToRefs(systemStore())
+const { customStyle, jumpToUrl, rectInfo } = useCommon()
+const { swiperData,getSwiperData,handleSwiperClick } = useSwiperData()
+onLoad(()=>{
+    //获取轮播图
+    getSwiperData()
+})
 </script>
 
 <style scoped lang="scss">
@@ -131,16 +128,9 @@ $banner-radius:20rpx;
             }
 
         }
-
-        .warp-category,
-        .warp-server,
-        .warp-cure,
-        .wrap-cure-btn,
-        .warp-otc {
-            margin-top: 20rpx;
-        }
-
+        
         .wrap-cure-btn {
+            margin-top: 20rpx;
             border-radius: $banner-radius;
             display: flex;
             align-items: center;

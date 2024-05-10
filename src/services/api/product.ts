@@ -50,7 +50,6 @@ const enum CartApiEnum{
  
 export interface CartAddParams{
     productId:string;
-    specId:string;
 	isPres:0|1;
 	count:number;
 }

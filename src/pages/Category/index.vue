@@ -5,18 +5,12 @@
 				<view class="back" @click="handleBack">
 					<van-icon name="arrow-left" />
 				</view>
-                <view class="search-input" @click="jumpSearch">
+                <view class="search-input" @click="jumpToUrl('Search')">
                     <image class="customer-icon" :src="searchIcon" mode="aspectFit"></image>
                     <input type="text" readonly  placeholder="商品名称" />
                 </view>
             </view>
         </view>
-		<view class="recipeHint-box" v-if="recipeHintId">
-			<view class="recipeHint">
-				<view class="hintTitle">您有处方待使用</view>
-				<view class="hintBtn" @click="handleRecipeHint">去使用</view>
-			</view>
-		</view>
 		<view class="content-box">
 			<view class="sidebar" :style="sideBarStyle">
 				<SideBar v-model:value="modal.activeKey" v-model:name="modal.cateName"></SideBar>
@@ -24,25 +18,24 @@
 			<view class="content-detail">
 				<view class="detail-title">{{ modal.cateName }}</view>
 				<scroll-view class="card-list" :style="goodsBarStyle" scroll-y @scrolltolower="loadGoodsData">
-					<view class="card-item" v-for="item in goodsList" @click="handleNav('goods', item.id)"
+					<view class="card-item" v-for="item in goodsList" @click="jumpToUrl('GoodsDetail',{id:item.id})"
 						:key="item.id">
-						<Card :cardInfo='item' @chooseSku='chooseSku' @addCart="addCart" @updateCart="updateCart"
-							@delCart="delCart"></Card>
+						<Card :cardInfo='item' @chooseSku='chooseSku' ></Card>
 					</view>
 					<LoadLoading :show='goodsLoading' />
 					<van-empty description="暂无商品" :image="goodsEmpty" v-if="!goodsLoading && !goodsList.length" />
 				</scroll-view>
 			</view>
 		</view>
-		<GoodsSkuModal v-model:show="show" :state='skuState' :safeBottom='false' @getData='handleSure' />
+		<GoodsSkuModal v-model:show="show" :state='skuState' type="shop" :safeBottom='false' />
 	</view>
 </template>
 
 <script lang="ts" setup>
-import { onShow } from "@dcloudio/uni-app";
+import { onShow,onLoad } from "@dcloudio/uni-app";
 import { ref, watch, computed, onMounted } from "vue"
 import { useGoodData, useRecipeHint } from "./hooks"
-import useSearch from "@/pages/Home/hooks/useSearch";
+import {useCommon} from "@/hooks";
 import SideBar from "./components/SideBar.vue";
 import Card from "./components/Card/index.vue";
 import LoadLoading from "@/components/LoadLoading/index.vue"
@@ -51,8 +44,6 @@ import goodsEmpty from "@/static/images/category/empty.png";
 import searchIcon from "@/static/images/home/search.png";
 import { userInfoStore } from "@/stores/modules/user";
 import { storeToRefs } from "pinia";
-import { RouteName } from '@/routes/enums/routeNameEnum';
-import { navigateTo } from '@/routes/utils/navigateUtils';
 const { token } = storeToRefs(userInfoStore());
 const initParams = {
 	keyword: '',
@@ -60,36 +51,12 @@ const initParams = {
 	cateName: '全部'
 }
 const modal = ref({ ...initParams })
-const { jumpSearch,customStyle,handleBack,rectInfo } = useSearch()
-const { recipeHintId, handleRecipeHint, goodsBarStyle, sideBarStyle, getPresUse } = useRecipeHint()
-const { goodsList, getGoodsList, loadGoodsData, goodsLoading, reloadGoodsData, addCart, updateCart, delCart } = useGoodData(modal, token)
+const { jumpToUrl,customStyle,handleBack,rectInfo } = useCommon()
+const { goodsBarStyle, sideBarStyle } = useRecipeHint()
+const { goodsList, getGoodsList, loadGoodsData, goodsLoading, reloadGoodsData} = useGoodData(modal, token)
 
 const show = ref<boolean>(false)
 const skuState = ref<any>({})
-const handleSure = (data: any) => {
-	if (data.price <= 0) {
-		uni.showToast({
-			title: "商品价格为0，无法下单或开处方！",
-			mask: true,
-			icon: "none"
-		})
-		return
-	}
-	addCart({
-		productId: data.productId,
-		specId: data.specId,
-		isPres: data.isPres,
-		count: data.count
-	})
-}
-const handleNav = (type: 'goods', id: string) => {
-	navigateTo({
-		url:RouteName.GoodsDetail,
-		props:{
-			id
-		}
-	})
-}
 //选规格
 const chooseSku = (id: string) => {
 	//获取当前商品
@@ -104,13 +71,13 @@ watch(() => modal.value.activeKey, () => {
 watch(() => token.value, () => {
 	reloadGoodsData()
 })
-onShow(() => {
-	if (token.value) {
-		recipeHintId.value = null
-		getPresUse()
-	}
-})
-onMounted(() => {
+// onShow(() => {
+// 	if (token.value) {
+// 		recipeHintId.value = null
+// 		getPresUse()
+// 	}
+// })
+onLoad(() => {
 	reloadGoodsData()
 })
 </script>

@@ -15,7 +15,38 @@ export default function (modal: Ref<any>, token: Ref<string>) {
     total: 0,
   });
   const goodsLoading = ref<boolean>(false);
-  const goodsList = ref<any[]>([]);
+  const goodsList = ref<any[]>([
+    {
+      id:1,
+      path:"https://img0.baidu.com/it/u=3841452719,2981751922&fm=253&app=138&size=w931&n=0&f=JPEG&fmt=auto?sec=1715360400&t=1c9b280f2d50f4d2f537a69461584222",
+      isPres:1,
+      price:12,
+      common:"步长制药",
+      name:"板蓝根颗粒服用胶囊",
+      sku:"120g/20粒",
+      stock:100,
+    },
+    {
+      id:2,
+      path:"https://img0.baidu.com/it/u=3841452719,2981751922&fm=253&app=138&size=w931&n=0&f=JPEG&fmt=auto?sec=1715360400&t=1c9b280f2d50f4d2f537a69461584222",
+      isPres:1,
+      price:12,
+      common:"步长制药",
+      name:"板蓝根颗粒服用胶囊",
+      sku:"120g/20粒",
+      stock:0,
+    },
+    {
+      id:3,
+      path:"https://img0.baidu.com/it/u=3841452719,2981751922&fm=253&app=138&size=w931&n=0&f=JPEG&fmt=auto?sec=1715360400&t=1c9b280f2d50f4d2f537a69461584222",
+      isPres:1,
+      price:12,
+      common:"步长制药",
+      name:"板蓝根颗粒服用胶囊",
+      sku:"120g/20粒",
+      stock:100,
+    },
+  ]);
   const getGoodsList = async () => {
     try {
       goodsLoading.value = true;
@@ -43,105 +74,6 @@ export default function (modal: Ref<any>, token: Ref<string>) {
       goodsLoading.value = false;
     }
   };
-  const addCart = async (info: {
-    productId: string;
-    specId: string;
-    isPres: 0 | 1;
-    count: number;
-  }) => {
-    try {
-      uni.showLoading({
-        title: "添加中...",
-        mask: true,
-      });
-      const params = {
-        productId: info.productId,
-        specId: info.specId,
-        isPres: info.isPres,
-        count: info.count,
-      };
-      await cartAdd(params);
-      uni.hideLoading()
-      uni.showToast({
-        title: "加入购物车成功!",
-        icon: "none",
-        mask: true,
-      });
-      goodsList.value.forEach((item) => {
-        if (item.id === info.productId) {
-          if (isNullOrUnDef(item.purchaseCount)) {
-            item.purchaseCount = 0;
-          }
-          item.purchaseCount += info.count;
-        }
-      });
-    } catch (e) {
-      uni.hideLoading()
-      uni.showToast({
-        title: `添加失败：${e}`,
-        icon: "none",
-        mask: true,
-      });
-    }
-  };
-  const updateCart = async (info: {
-    productId: string;
-    specId: string;
-    number: number;
-  }) => {
-    try {
-      uni.showLoading({
-        title: "",
-        mask: true,
-      });
-      const params = {
-        productId: info.productId,
-        specId: info.specId,
-        number: info.number,
-      };
-      await cartUpdateNumber(params);
-      uni.hideLoading()
-      goodsList.value.forEach((item) => {
-        if (item.id === info.productId) {
-          if (isNullOrUnDef(item.purchaseCount)) {
-            item.purchaseCount = 0;
-          }
-          item.purchaseCount += info.number;
-        }
-      });
-    } catch (e) {
-      uni.hideLoading()
-      uni.showToast({
-        title: `添加失败：${e}`,
-        icon: "none",
-        mask: true,
-      });
-    }
-  };
-
-  //购物车删除
-  const delCart = async (info: { productId: string; specId: string }) => {
-    try {
-      uni.showLoading({
-        title: "",
-        mask: true,
-      });
-      await cartDel(info);
-      uni.hideLoading()
-      goodsList.value.forEach((item) => {
-        if (item.id === info.productId) {
-          item.purchaseCount = 0;
-        }
-      });
-    } catch (e) {
-      uni.hideLoading();
-      uni.showToast({
-        title: "删除失败！",
-        mask: true,
-        icon: "none",
-      });
-    }
-  };
 
   const loadGoodsData = () => {
     if (pageVo.current * pageVo.size < pageVo.total && !goodsLoading.value) {
@@ -161,8 +93,5 @@ export default function (modal: Ref<any>, token: Ref<string>) {
     loadGoodsData,
     reloadGoodsData,
     goodsLoading,
-    addCart,
-    updateCart,
-    delCart,
   };
 }
