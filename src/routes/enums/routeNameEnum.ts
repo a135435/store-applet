@@ -60,4 +60,6 @@ export const enum RouteName{
     UserAddressEdit = 'jw-store-mp-user-address-edit',
     /** 用药人列表 */
     UserBuyerList = 'jw-store-mp-user-buyer-list',
+     /** 用药人信息编辑 */
+     UserBuyerEdit = 'jw-store-mp-user-buyer-edit',
 }
