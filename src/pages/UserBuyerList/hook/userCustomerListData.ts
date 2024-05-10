@@ -108,7 +108,7 @@ const handleCustomerDrug = async(form,type,userId)=>{
 //存储需要的用药人
 const customerDrugUserSave = async(item,type)=>{
     if(type == 'my') return
-    customerUserDate.value = item 
+    customerUserDate.value = await customerDrugDetails(item.id) 
     navigateBack()
 }
 
