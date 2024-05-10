@@ -31,7 +31,7 @@ interface CustomerDrugUpdateParams {
 		mobile:string,
 		idNo:string,
 		birthday:string,
-		relation:1|2|3|4|5
+		relation:number
 	}
 }
 //修改

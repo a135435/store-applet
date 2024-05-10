@@ -15,11 +15,11 @@
 interface Props {
   isShow: boolean;
   title: string;
-  handleSubmit: () => void;
+  handleSubmit: (params?: any) => void;
   color: string;
 }
 const props = withDefaults(defineProps<Props>(), {
-  handleSubmit: function(){},
+  handleSubmit: function(params?: any) {},
   isShow: false,
   title: "按钮",
   color: "var(--primary-color-gradient)",

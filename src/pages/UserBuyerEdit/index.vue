@@ -6,81 +6,69 @@
               用药人信息
             </text>
           </view>
-          <!-- <van-form>
-            <van-cell-group> -->
-                <van-field v-model="form.name"  name="真实姓名" label="真实姓名" placeholder="请输入真实姓名"
-                    @input="inputChange('name',$event)"
-                    :error-message="(form_static && !form.name) || (errors.name && form.name)?'':'请输入正确的姓名'"
-                ></van-field>
-                <van-field  v-model="form.relationName" label="与你关系"  name="relationName" placeholder="点击选择关系"
-                    @click-input="handleRelationShow" 
-                    @click-icon="handleRelationShow"
-                >
-                    <view slot="right-icon"><van-icon name="arrow" /></view>
-                    <view slot="input" class="relationInput">
-                      <input type="text" :value="form.relationName" disabled placeholder="本人">
-                    </view>
-                </van-field>
-                <van-field v-model="form.idNo" name="idNo" label="身份证号码" placeholder="请填写身份证号码"
-                    @input="inputChange('idNo',$event)"
-                    :error-message="(form_static && !form.idNo) || (errors.idNo && form.idNo)?'':'请输入正确的身份证号码'"
-                >
-                </van-field>
-                <van-field label="手机号码" v-model="form.mobile"
-                    :error-message="(form_static && !form.mobile) || (errors.mobile && form.mobile)?'':'请输入正确的手机号码'"
-                    @input="inputChange('mobile',$event)"
-                    placeholder="输入手机号码">
-                </van-field>
-                <van-field  v-model="form.relationName" label="出生日期"  name="relationName" placeholder="点击选择出生日期"
-                    @click-input="handleBirthdayShow" 
-                    @click-icon="handleBirthdayShow"
-                >
-                    <view slot="right-icon"><van-icon name="arrow" /></view>
-                </van-field>
-            <!-- </van-cell-group>
-        </van-form> -->
+          <van-field input-align="right" error-message-align="right" :value="form.name"  name="name" label="真实姓名" placeholder="请输入真实姓名"
+              @input="inputChange('name',$event)"
+              :error-message="(form_static && !form.name) || (errors.name && form.name)?'':'请输入正确的姓名'"
+          ></van-field>
+          <van-field input-align="right" error-message-align="right" :value="columns[form.relation-1]" label="与你关系"  name="relation" placeholder="点击选择关系"
+              @click-input="handleRelationShow" 
+              @click-icon="handleRelationShow"
+          >
+              <view slot="right-icon"><van-icon name="arrow" /></view>
+          </van-field>
+          <van-field input-align="right" error-message-align="right" :value="form.idNo" name="idNo" label="身份证号码" placeholder="请填写身份证号码"
+              @input="inputChange('idNo',$event)"
+              :error-message="(form_static && !form.idNo) || (errors.idNo && form.idNo)?'':'请输入正确的身份证号码'"
+          >
+          </van-field>
+          <van-field input-align="right" error-message-align="right" label="手机号码" :value="form.mobile" placeholder="输入手机号码"
+              :error-message="(form_static && !form.mobile) || (errors.mobile && form.mobile)?'':'请输入正确的手机号码'"
+              @input="inputChange('mobile',$event)"
+          >
+          </van-field>
+          <van-field input-align="right" v-if="drugUserType == 'edit'"  :value="form.birthday" label="出生日期"  name="birthday"
+              @click-input="handleBirthdayShow" 
+              @click-icon="handleBirthdayShow"
+          >
+              <view slot="right-icon"><van-icon name="arrow" /></view>
+          </van-field>
       </view>
     </view>
     <van-popup  v-model:show="relationShow" round position="bottom" :zIndex="999" :close="handleClose">
       <van-picker :columns="columns" @confirm="handleRelationFinish" @cancel="handleClose" show-toolbar="true" title="请选择关系"/>
     </van-popup>
     <van-popup  v-model:show="birthdayShow" round position="bottom" :zIndex="999" :close="handleClose">
-      <van-date-picker v-model="currentDate" title="选择日期" show-toolbar="true" :min-date="minDate" :max-date="maxDate"
-        @cancel="handleClose" @confirm="handleBirthdayFinish"
+      <van-datetime-picker type="date" :value="currentDate" :min-date="new Date().getTime() - (100 * 365.25 * 24 * 60 * 60 * 1000)" :max-date="new Date().getTime()" title="请选择出生日期"
+        @cancel="handleClose" 
+        @confirm="handleBirthdayFinish"
       />
     </van-popup>
     <FooterBtn :title="'保存'" :handle-submit="handleSubmit"></FooterBtn>
 </template>
 
 <script lang="ts" setup>
-import { ref, reactive, computed } from 'vue';
+import { ref } from 'vue';
 import { onLoad } from "@dcloudio/uni-app";
 import FooterBtn from "./components/footerBtn.vue";
-import { customerDrugDetails,customerDrugAdd } from '@/services/api/drugUser';
+import { timeTransform } from "@/utils/dateUtil";
+import { userCustomerListData } from '../UserBuyerList/hook/userCustomerListData'
 
+const { getCustomerDrugDetails,handleCustomerDrug } = userCustomerListData()
 const drugUserId = ref<string>('')
+const drugUserType = ref<string>('add')
 const relationShow = ref<boolean>(false)
 const birthdayShow = ref<boolean>(false)
-const form_static = ref(true)
+const form_static = ref<boolean>(true)
 // 表单信息
 const form = ref({
   idNo: '',         // 用药人身份证
   mobile: '',       // 用药人手机号
   name: '',         // 用药人真实姓名
   relation:1,       // 与您关系：1=本人、2=子女、3=父母、4=配偶、5=其他
-  birthday:['2021', '01', '01'],      // 出生日
-  relationName:''   // 关系
+  birthday:'',      // 出生日
 })
-const columns = [
-    '本人',
-    '子女',
-    '父母',
-    '配偶',
-    '其他',
-]
-const minDate = new Date(2020, 0, 1)
-const maxDate = new Date(2025, 5, 1)
-const currentDate = ref(['2021', '01', '01']);
+const columns = ['本人','子女','父母','配偶','其他']
+const currentDate = ref(new Date().getTime())
 // 输入框校验
 const inputChange = (key: string | number, e: { detail: any; })=>{
   form.value[key] = e.detail?.value??e.detail
@@ -103,57 +91,60 @@ const errors = {
   idNo:true,
   mobile:true,
 }
+// 关系
 function handleRelationShow(){
-    relationShow.value = true
+  relationShow.value = true
 }
 const handleRelationFinish = (event) => {
-  const { value, index } = event.detail;
-  console.log(value, index);
-  
-  form.value.relationName = value
-  form.value.relation = index + 1
-  relationShow.value = false
+  form.value.relation = event.detail + 1
+  handleClose()
 }
+// 出生日期
 function handleBirthdayShow(){
     birthdayShow.value = true
 }
 const handleBirthdayFinish = (event)=>{
-    const { value, index } = event.detail;
+  form.value.birthday = timeTransform(event.detail);
+  currentDate.value = event.detail
+  handleClose()
 }
+// 提交 
 async function handleSubmit() {
-    console.log('handleSubmit');
-    try {
-      const param = {
-        data:{
-          name:form.value.name,
-          mobile:form.value.mobile,
-          idNo:form.value.idNo,
-          relation:form.value.relation,
-        }
-      }
-      console.log(param);
-      
-		const res = await customerDrugAdd(param)
-	} catch (e) {
-		uni.showToast({
-			title: `保存失败：${e}`,
-			icon: 'none',
-			mask: true
-		})
-	}
+  if (!form.value.name || !form.value.idNo || !form.value.mobile) {
+    form_static.value = false
+    await uni.showToast({
+      title: `请完善基本信息`,
+      mask: true,
+      icon: "none",
+    });
+    return
+  }
+  if (!errors.idNo || !errors.mobile || !errors.name) {
+    await uni.showToast({
+      title: `请输入正确的基本信息`,
+      mask: true,
+      icon: "none",
+    });
+    return
+  }
+ await handleCustomerDrug(form.value,drugUserType.value,drugUserId.value)
 }
+// 关闭
 function handleClose(){
-    relationShow.value = false
-    birthdayShow.value = false
+  relationShow.value = false
+  birthdayShow.value = false
 }
-
 
 onLoad(async (e) => {
-    // drugUserId.value = e.id
-    // // 查询
-    // if(e.id){
-    //     customerDrugDetails(drugUserId.value)
-    // }
+  drugUserId.value = e.id ?? ''
+  drugUserType.value = e.type ?? 'add'
+  // 查询
+  if(drugUserId.value && drugUserType.value == 'edit'){
+    const res =  await getCustomerDrugDetails(drugUserId.value)
+    form.value = {...res}
+    form.value.birthday = res.birthday.substring(0, 10)
+    currentDate.value = new Date(form.value.birthday).getTime()
+  }
 })
 </script>
 <style scoped lang="scss" >
@@ -163,30 +154,17 @@ onLoad(async (e) => {
     background: #F8F8F8;
     box-sizing: border-box;
     .user-card{
-        // height: 472rpx;
         background: #FFFFFF;
         border-radius: 16rpx;
         padding: 20px 0;
     }
     .relationInput {
         width: 100%;
-        view {
-            margin-right: 20rpx;
-        }
         input {
             line-height: 80rpx !important;
             height: 80rpx;
         }
   }
 }
-.footer {
-        box-sizing: border-box;
-        width: 100%;
-        position: fixed;
-        bottom: 0;
-        height: 180rpx;
-        background-color: #FFFFFF;
-        padding: 24rpx;
-    }
 
 </style>

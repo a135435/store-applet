@@ -1,31 +1,30 @@
 <template>
     <view class="customer">
-        <scroll-view class="customer-list" scroll-y @scrolltolower="getCustomerDrug">
-            <view class="customer-item" v-for="item in customerList" @click="handleCustomerDrug" :key="item.id">
+        <scroll-view class="customer-list" scroll-y :refresher-threshold="100">
+            <view class="customer-item" v-for="item in customerList" @click="handleSaveDrugUser(item)" :key="item.id">
                 <view class="item-con">
                     <text style="font-weight: bold;">{{ item.name }}</text>
                     <view class="item-icon">
-                        <van-image width="32rpx" height="32rpx" fit="contain" :src="Edit" style="margin-right: 16rpx;" @click="handleCustomerDrugUser('edit',item.id)" />
-                        <van-image width="32rpx" height="32rpx" fit="contain" :src="Delete" />
+                        <van-image width="32rpx" height="32rpx" fit="contain" :src="Edit" style="margin-right: 16rpx;" @click.stop="handleCustomerDrugUser('edit',item.id)" />
+                        <van-image width="32rpx" height="32rpx" fit="contain" :src="Delete" @click.stop="handleCustomerDrugDelete(item.id)" />
                     </view>
                 </view>
-                <p style="font-size: 24rpx;">{{ item.gender }} {{ item.age+'岁' }}</p>
+                <text style="font-size: 24rpx;">{{ item.gender }} {{ item.age+'岁' }}</text>
             </view>
             <LoadLoading :show='customerLoading'/>
-            <viwe class="noData" v-if="!customerList.length">
+            <viwe class="noData" v-if="!customerLoading && !customerList.length ">
                 <van-image width="520rpx" fit="contain" height="520rpx" :src="NotCustomerDrug"/>
-                <van-button class="addBtn" @click="handleCustomerDrugUser('add')" round block color="var(--primary-color-gradient)">新增用药人</van-button>
+                <van-button class="addBtn" @click.stop="handleCustomerDrugUser('add')" round block color="var(--primary-color-gradient)">新增用药人</van-button>
             </viwe>
         </scroll-view>
-        <view class="footer" v-if="customerList.length">
-            <van-button class="addBtn" @click="handleCustomerDrugUser('add')" round block color="var(--primary-color-gradient)">新增用药人</van-button>
-        </view>
+        <FooterBtn v-if="customerList.length" :title="'新增用药人'" :handle-submit="() => handleCustomerDrugUser('add')"></FooterBtn>
     </view>
 </template>
 
 <script lang="ts" setup>
-import { ref, reactive, computed } from 'vue'
-import { onLoad, onShow } from "@dcloudio/uni-app";
+import { ref } from 'vue'
+import { onLoad } from "@dcloudio/uni-app";
+import FooterBtn from "../UserBuyerEdit/components/footerBtn.vue";
 import NotCustomerDrug from '@/static/images/drug/notCustomerDrug.png'
 import Delete from '@/static/images/user/delete.png'
 import Edit from '@/static/images/user/edit.png'
@@ -35,32 +34,32 @@ import { RouteName } from "@/routes/enums/routeNameEnum";
 import { userCustomerListData } from './hook/userCustomerListData'
 
 const {
-        getCustomerDrugList,
-        customerList,
-        customerLoading 
-    } = userCustomerListData()
+    getCustomerDrugList,
+    customerDrugUserDelete,
+    customerDrugUserSave,
+    customerList,
+    customerLoading,
+} = userCustomerListData()
 
-const handleCustomerDrug = ()=>{
-   console.log("点击用户"); 
+const pageType = ref<string>('my')
+const handleSaveDrugUser = (item)=>{
+    customerDrugUserSave(item,pageType.value)
+}
+function handleCustomerDrugDelete(id){
+    customerDrugUserDelete(id)
 }
 function handleCustomerDrugUser(type,userId?){
     navigateTo({
         url:RouteName.UserBuyerEdit,
         props:{
-            id:userId ?? ''
+            id:userId ?? '',
+            type,
         }
     })
 }
-const getCustomerDrug = ()=>{
-    console.log('下拉加载');
-    // uni.showToast({
-    //   title: '没有更多了',
-    //   icon: 'success',
-    //   duration: 3000
-    // })
-}
-onLoad(()=>{
-    // getCustomerDrugList()
+onLoad((e)=>{
+    pageType.value = e.type ?? 'my'
+    getCustomerDrugList()
 })
 </script>
 
@@ -98,15 +97,6 @@ onLoad(()=>{
         width: 448rpx;
         height: 80rpx;
         margin-top: 48rpx;
-    }
-    .footer {
-        box-sizing: border-box;
-        width: 100%;
-        position: fixed;
-        bottom: 0;
-        height: 180rpx;
-        background-color: #FFFFFF;
-        padding: 24rpx;
     }
 }
 </style>
