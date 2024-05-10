@@ -10,7 +10,7 @@
       </view>
     </van-nav-bar>
     <view class="details-subject">
-      <view class="details-static">
+      <view>
         <van-row>
           <van-col span="4">
             <van-image class="center" width="76rpx" height="76rpx" :src="order_completeType[OrderData.completeType].images || order_static[OrderData.status].images || ''" />
@@ -30,8 +30,8 @@
       <view class="details-site">
         <van-row gutter="20">
           <van-col span="3">
-            <view class="site-images">
-              <van-image width="64rpx" fit="contain" height="64rpx" src="../../../static/images/Slice 14.png"/>
+            <view>
+              <van-image width="64rpx" fit="contain" height="64rpx" src="../../../static/images/order/Slice.png"/>
             </view>
           </van-col>
           <van-col span="20">
@@ -55,7 +55,7 @@
           <van-col span="12">
             <view class="logistics-right" style="float: right" @click="showModelClick(1)">
               详细信息
-              <van-image width="28rpx" fit="contain" height="28rpx" src="../../../static/images/下拉@2x.png" />
+              <van-image width="28rpx" fit="contain" height="28rpx" src="../../../static/images/order/下拉@2x.png" />
             </view>
           </van-col>
         </van-row>
@@ -182,26 +182,23 @@
       <view v-if="OrderData.presId" class="prescription-message">
         <view v-if="!PresShow" class="closeRecipeInfo" @click="showModelClick(0)">
           展开处方单信息
-          <van-image width="28rpx" fit="contain" height="28rpx" src="../../../static/images/下拉@2x.png" />
+          <van-image width="28rpx" fit="contain" height="28rpx" src="../../../static/images/order/下拉@2x.png" />
         </view>
         <preMessage v-else-if="PresShow" :datailData = datailData></preMessage>
       </view>
     </view>
     <view class="details-operation" :style="btnStyle">
       <view v-if="OrderData.status === 3" class="details-button">
-        <van-button color="linear-gradient(90deg,#FF8B03 0%,#FF4E01 100%)" round type="default" @click="buttonClick('请确认是否收到该货物')">确认收货</van-button>
+        <van-button round type="primary" @click="buttonClick('请确认是否收到该货物')">确认收货</van-button>
       </view>
       <view v-else-if="OrderData.status === 1" class="details-button1">
         <view class="left-button">
           <van-button round type="default" @click="buttonClick('请确认是否取消该交易')">取消订单</van-button>
         </view>
         <view class="right-button">
-          <van-button color="linear-gradient(90deg,#FF8B03 0%,#FF4E01 100%)" round type="default" @click="PostPayOrder">去支付</van-button>
+          <van-button round type="primary" @click="PostPayOrder">去支付</van-button>
         </view>
       </view>
-  <!--    <view v-else-if="OrderData.status === ''" class="details-button">-->
-  <!--      <van-button color="linear-gradient(90deg,#FF8B03 0%,#FF4E01 100%)" round type="default">确认收货</van-button>-->
-  <!--    </view>-->
     </view>
     <logistics v-model:show="showModal" :steps="step"/>
     <van-dialog id="van-dialog" />
@@ -450,18 +447,16 @@ const jumpBack = () => {
   navigateBack()
 }
 onLoad(async (e) => {
-  getRectSizeInfo()
-  id.value = e.orderCode
-  GetOrderParticulars(e.orderCode)
-  console.log(customStyle.value)
-})
-onShow(()=>{
-  wx.showLoading({
+  await wx.showLoading({
     title: '加载中',
   })
   setTimeout(function () {
     wx.hideLoading()
   }, 2000)
+  getRectSizeInfo()
+  id.value = e.orderCode
+  GetOrderParticulars(e.orderCode)
+  console.log(customStyle.value)
 })
 onUnload( ()=>{
   // 页面卸载时清除定时器
@@ -480,219 +475,216 @@ $top:166rpx;
   width: 100vw;
   height: 100vh;
   z-index: -999;
-}
-.details-subject{
-  position: fixed;
-  width: 100vw;
-  height: calc(100% - #{$bot} - #{$top});
-  padding-bottom: 121rpx;
-  top: 166rpx;
-  overflow: auto;
-  z-index: 200;
-}
-.details-operation{
-  z-index: 200;
-  position: fixed;
-  width: 100vw;
-  bottom: 0;
-}
-.details-site{
-  background-color: #FFFFFF;
-  border-radius: 20rpx;
-  padding: 16rpx 24rpx;
-  margin: 20rpx 24rpx;
-}
-.logistics-message{
-  background-color: #FFFFFF;
-  border-radius: 20rpx;
-  padding: 16rpx 24rpx;
-  margin: 20rpx 24rpx;
-}
-.details-message{
-  background-color: #FFFFFF;
-  border-radius: 20rpx;
-  padding: 16rpx 24rpx;
-  margin: 20rpx 24rpx;
-}
-.commodity-message{
-  background-color: #FFFFFF;
-  border-radius: 20rpx;
-  padding: 16rpx 24rpx;
-  margin: 20rpx 24rpx;
-}
-.commodity-message view{
-  margin: 10rpx 0;
-  padding: 12rpx 0;
-}
-.prescription-message{
-  margin: 20rpx 24rpx;
-  border-radius: 16rpx;
-  box-sizing: border-box;
-  .closeRecipeInfo {
-    background: #fff;
-    height: 64rpx;
-    border-radius: 16rpx;
-    font-size: 24rpx;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-  }
-}
-.info{
-  margin: 20rpx 0 !important;
-}
-.details-button{
-  position: fixed;
-  left: 0rpx;
-  bottom: 0rpx;
-  width: 100%;
-  box-sizing: border-box;
-  padding:20rpx;
-  ::v-deep button{
-    width: 100%;
-    height: 80rpx;
-    color: #fff !important;
-  }
-}
-.details-button1 {
-  display: grid;
-  grid-template-columns: 4fr 7fr;
-  background: #fff;
-  padding: 16rpx 24rpx;
-  box-sizing: border-box;
-  .left-button{
-    ::v-deep button{
-      width: 94%;
-      height: 80rpx;
-      font-size: 28rpx;
-      background-color: #F8F8F8;
-      color: #333333 !important;
-      border-width: 0;
+  .details-subject{
+    position: fixed;
+    width: 100vw;
+    height: calc(100% - #{$bot} - #{$top});
+    padding-bottom: 121rpx;
+    top: 166rpx;
+    overflow: auto;
+    z-index: 200;
+    .status-title{
+      font-weight: bold;
+      font-size: 36rpx;
+      color: #333333;
+      line-height: 40rpx;
+    }
+    .status-desc{
+      font-weight: 400;
+      font-size: 24rpx;
+      color: #333333;
+      line-height: 40rpx;
+    }
+    .details-site{
+      background-color: #FFFFFF;
+      border-radius: 20rpx;
+      padding: 16rpx 24rpx;
+      margin: 20rpx 24rpx;
+      .site-people{
+        font-weight: bold;
+        font-size: 28rpx;
+        color: #333333;
+        line-height: 33rpx;
+      }
+      .site-desc{
+        font-weight: 400;
+        font-size: 24rpx;
+        color: #666666;
+        line-height: 28rpx;
+      }
+    }
+    .logistics-message{
+      background-color: #FFFFFF;
+      border-radius: 20rpx;
+      padding: 16rpx 24rpx;
+      margin: 20rpx 24rpx;
+      .red-icon{
+        width: 16rpx;
+        height: 16rpx;
+        margin-left: 6rpx;
+        background: #FF4D00;
+        border-radius: 16rpx;
+      }
+      .logistics-title{
+        font-weight: bold;
+        font-size: 32rpx;
+        color: #333333;
+        line-height: 40rpx;
+      }
+      .logistics-right{
+        font-weight: 400;
+        font-size: 24rpx;
+        color: #333333;
+        line-height: 40rpx;
+      }
+      .logistics-status{
+        font-weight: bold;
+        font-size: 28rpx;
+        color: #FF4D00;
+        line-height: 33rpx;
+      }
+      .logistics-time{
+        font-weight: 400;
+        font-size: 24rpx;
+        color: #333333;
+        line-height: 28rpx;
+      }
+      .logistics-desc{
+        font-weight: 400;
+        font-size: 20rpx;
+        color: #333333;
+        line-height: 23rpx;
+      }
+    }
+    .details-message{
+      background-color: #FFFFFF;
+      border-radius: 20rpx;
+      padding: 16rpx 24rpx;
+      margin: 20rpx 24rpx;
+      .ethicals{
+        background-color: #1677FF;
+        color: #FFFFFF;
+        font-size: 16rpx;
+        padding: 6rpx 10rpx;
+        border-radius:4rpx
+      }
+      .details-title{
+        font-weight: bold;
+        font-size: 32rpx;
+        color: #333333;
+        line-height: 40rpx;
+      }
+      .details-top-r{
+        font-weight: bold;
+        font-size: 24rpx;
+        color: #333333;
+        line-height: 28rpx;
+      }
+      .details-top-l{
+        font-weight: bold;
+        font-size: 20rpx;
+        color: #333333;
+        line-height: 23rpx;
+      }
+      .details-desc{
+        font-weight: 400;
+        font-size: 24rpx;
+        color: #999999;
+        line-height: 28rpx;
+      }
+      .details-price{
+        font-weight: bold;
+        font-size: 28rpx;
+        color: #333333;
+        line-height: 33rpx;
+      }
+    }
+    .commodity-message{
+      background-color: #FFFFFF;
+      border-radius: 20rpx;
+      padding: 16rpx 24rpx;
+      margin: 20rpx 24rpx;
+      view{
+        margin: 10rpx 0;
+        padding: 12rpx 0;
+      }
+      .commodity-title{
+        font-weight: 400;
+        font-size: 28rpx;
+        color: #666666;
+        line-height: 40rpx;
+      }
+      .commodity-name{
+        font-weight: 400;
+        font-size: 28rpx;
+        color: #666666;
+        line-height: 40rpx;
+      }
+      .commodity-desc{
+        font-weight: 400;
+        font-size: 28rpx;
+        color: #333333;
+        line-height: 40rpx;
+      }
+    }
+    .prescription-message{
+      margin: 20rpx 24rpx;
+      border-radius: 16rpx;
+      box-sizing: border-box;
+      .closeRecipeInfo {
+        background: #fff;
+        height: 64rpx;
+        border-radius: 16rpx;
+        font-size: 24rpx;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
     }
   }
-  .right-button{
-    ::v-deep button{
-      width: 94%;
-      height: 80rpx;
-      font-size: 28rpx;
-      color: #fff !important;
+  .details-operation{
+    z-index: 200;
+    position: fixed;
+    width: 100vw;
+    bottom: 0;
+    .details-button{
+      position: fixed;
+      left: 0;
+      bottom: 0;
+      width: 100%;
+      box-sizing: border-box;
+      padding:20rpx;
+      ::v-deep button{
+        width: 100%;
+        height: 80rpx;
+        color: #fff !important;
+      }
+    }
+    .details-button1 {
+      display: grid;
+      grid-template-columns: 3fr 8fr;
+      background: #fff;
+      padding: 16rpx 24rpx;
+      box-sizing: border-box;
+      .left-button{
+        ::v-deep button{
+          width: 94%;
+          height: 80rpx;
+          font-size: 28rpx;
+          background-color: #F8F8F8;
+          color: #333333 !important;
+          border-width: 0;
+        }
+      }
+      .right-button{
+        ::v-deep button{
+          width: 94%;
+          height: 80rpx;
+          font-size: 28rpx;
+          color: #fff !important;
+        }
+      }
     }
   }
-}
-.red-icon{
-  width: 16rpx;
-  height: 16rpx;
-  margin-left: 6rpx;
-  background: #FF4D00;
-  border-radius: 16rpx;
-}
-.ethicals{
-  background-color: #1677FF;
-  color: #FFFFFF;
-  font-size: 16rpx;
-  padding: 6rpx 10rpx;
-  border-radius:4rpx
-}
-.status-title{
-  font-weight: bold;
-  font-size: 36rpx;
-  color: #333333;
-  line-height: 40rpx;
-}
-.status-desc{
-  font-weight: 400;
-  font-size: 24rpx;
-  color: #333333;
-  line-height: 40rpx;
-}
-.site-people{
-  font-weight: bold;
-  font-size: 28rpx;
-  color: #333333;
-  line-height: 33rpx;
-}
-.site-desc{
-  font-weight: 400;
-  font-size: 24rpx;
-  color: #666666;
-  line-height: 28rpx;
-}
-.logistics-title{
-  font-weight: bold;
-  font-size: 32rpx;
-  color: #333333;
-  line-height: 40rpx;
-}
-.logistics-right{
-  font-weight: 400;
-  font-size: 24rpx;
-  color: #333333;
-  line-height: 40rpx;
-}
-.logistics-status{
-  font-weight: bold;
-  font-size: 28rpx;
-  color: #FF4D00;
-  line-height: 33rpx;
-}
-.logistics-time{
-  font-weight: 400;
-  font-size: 24rpx;
-  color: #333333;
-  line-height: 28rpx;
-}
-.logistics-desc{
-  font-weight: 400;
-  font-size: 20rpx;
-  color: #333333;
-  line-height: 23rpx;
-}
-.details-title{
-  font-weight: bold;
-  font-size: 32rpx;
-  color: #333333;
-  line-height: 40rpx;
-}
-.details-top-r{
-  font-weight: bold;
-  font-size: 24rpx;
-  color: #333333;
-  line-height: 28rpx;
-}
-.details-top-l{
-  font-weight: bold;
-  font-size: 20rpx;
-  color: #333333;
-  line-height: 23rpx;
-}
-.details-desc{
-  font-weight: 400;
-  font-size: 24rpx;
-  color: #999999;
-  line-height: 28rpx;
-}
-.details-price{
-  font-weight: bold;
-  font-size: 28rpx;
-  color: #333333;
-  line-height: 33rpx;
-}
-.commodity-title{
-  font-weight: 400;
-  font-size: 28rpx;
-  color: #666666;
-  line-height: 40rpx;
-}
-.commodity-name{
-  font-weight: 400;
-  font-size: 28rpx;
-  color: #666666;
-  line-height: 40rpx;
-}
-.commodity-desc{
-  font-weight: 400;
-  font-size: 28rpx;
-  color: #333333;
-  line-height: 40rpx;
 }
 </style>

@@ -5,7 +5,7 @@
         <view style="display: flex;justify-content: space-between;  ">
           <view class="item-num" style="margin-right: auto">
             <text style="margin-right: 8rpx;">订单编号:{{item.code}}</text>
-            <van-image style="margin: 0; padding: 0;height: auto;" fit="fill" width="20rpx" height="20rpx" src="../../../static/images/复制.png" @click="copy(item.code)"/>
+            <van-image style="margin: 0; padding: 0;height: auto;" fit="fill" width="20rpx" height="20rpx" src="../../../static/images/order/复制.png" @click="copy(item.code)"/>
           </view>
           <view class="item-num" style="color:#FF7C42">
             <text>{{ card_static_list[item.status].value }}</text>
