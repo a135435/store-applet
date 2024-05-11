@@ -451,14 +451,17 @@ onLoad(async (e) => {
   // list.forEach((e: { productPresOptionList: { [x: string]: boolean; }[]; })=>{
   //   e.productPresOptionList[0]['check'] = true
   // })
+  console.log(222)
   await getCustomerDrugList().then(e=>{
-    if (customerList.value.length>1){
-      let res = getCustomerDrugDetails(customerList[0].id)
-      // 合并对象
-      form.value = {...form.value,...res}
-      customerDrugUser.value = true
-    }
+    console.log(11111)
   })
+  console.log(customerList.value)
+  if (customerList.value.length>1){
+    let res = getCustomerDrugDetails(customerList[0].id)
+    // 合并对象
+    form.value = {...form.value,...res}
+    customerDrugUser.value = true
+  }
   cartList.value = list
   form.value.cartItemIdList = list.map((e: { id: number; })=>e.id)
   //获取头部信息
@@ -553,8 +556,9 @@ $top:90rpx;
   background: #FFFFFF;
   border-radius: 32rpx 32rpx 0 0;
   width: 100vw;
-  height: calc(100% - 624rpx);
-  padding: 24rpx 0 24rpx 0;
+  height: calc(100% - 628rpx);
+  padding: 24rpx 0 30rpx 0;
+  margin-top: 40rpx;
   overflow: auto;
   z-index: 200;
   .title{
