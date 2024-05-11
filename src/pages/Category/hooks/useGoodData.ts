@@ -1,14 +1,13 @@
 import { ref, reactive, watch } from "vue";
 import type { Ref } from "vue";
-import { cartAdd, cartUpdateNumber, cartDel } from "@/services/api/product";
-import { queryGoodsList, queryGoodslistAndLogin,queryGoodslistSearch } from "@/services/api/product";
+import { queryGoodslistSearch } from "@/services/api/product";
 import { isNullOrUnDef } from "@/utils/isUtils";
 interface PageVo {
   current: number;
   size: number;
   total: number;
 }
-export default function (modal: Ref<any>, token: Ref<string>) {
+export default function (modal?: Ref<any>) {
   const pageVo = reactive<PageVo>({
     current: 1,
     size: 20,
@@ -17,11 +16,12 @@ export default function (modal: Ref<any>, token: Ref<string>) {
   const goodsLoading = ref<boolean>(false);
   const goodsList = ref<any[]>([]);
   const getGoodsList = async () => {
+    console.log(111)
     try {
       goodsLoading.value = true;
       const params = {
         data: {
-          cateId: modal.value.activeKey,
+          cateId:modal? modal.value.activeKey:'',
           type:1
         },
         pageVO: {

@@ -21,8 +21,6 @@ import Group_consult from "@/static/images/home/Group_consult.png";
 import Group_test from "@/static/images/home/Group_test.png";
 import Group_prefer from "@/static/images/home/Group_prefer.png";
 import Group_integral from "@/static/images/home/Group_integral.png";
-import { navigateTo } from "@/routes/utils/navigateUtils";
-import { RouteName } from "@/routes/enums/routeNameEnum";
 type Color = "#3582F6" | "#34CA8F" | "#F85158" | "#3582F7" | "#FFAA56";
 export type ServerKeys = "consult" | "selfTest" | "perferentail" | "integral";
 interface Server {

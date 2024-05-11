@@ -150,16 +150,16 @@ export default function (goodsInfo: Ref<any>) {
             })
             return
         }
+		if(cartNum.value > availStocks.value){
+			uni.showToast({
+				title: "库存不足!",
+				mask: true,
+				icon: "none"
+			})
+			return
+		}
         switch (curStatus.value) {
             case 'cart':
-				if(cartNum.value > availStocks.value){
-					uni.showToast({
-						title: "库存不足!",
-						mask: true,
-						icon: "none"
-					})
-					return
-				}
                 addCart()
                 break;
             case 'shop':
