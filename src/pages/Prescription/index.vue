@@ -8,7 +8,11 @@
           用药人信息
         </text>
       </view>
-      <view v-if="true">
+      <view v-if="customerDrugUser">
+        <van-cell custom-style="background-color: #ECF5FF;margin: 16rpx 24rpx 48rpx 16rpx;width:96%;border-radius: 16px;"
+                  center :title="form.name" :label="ageStr" is-link :url="RouteName.UserBuyerList"/>
+      </view>
+      <view v-else>
         <van-field :border="false" :value="form.name"
                    @input="inputChange('name',$event)"
                    :error-message="(form_static && !form.name) || (errors.name && form.name)?'':'请输入正确的姓名'"
@@ -45,9 +49,6 @@
             <input  @input="inputChange('mobile',$event)" type="text" placeholder="输入手机号码">
           </view>
         </van-field>
-      </view>
-      <view v-else-if="true">
-        <van-cell custom-style="background-color: #ECF5FF;margin: 16rpx 24rpx 48rpx 16rpx;width:96%;border-radius: 16px;" center title="张三丰" label="男 88岁" is-link/>
       </view>
       <view class="title">
         <text>
@@ -201,11 +202,17 @@ import {onLoad, onShow} from "@dcloudio/uni-app";
 import { PrescriptionAdd} from "@/services/api/prescription"
 import { redirectTo } from '@/routes/utils/navigateUtils';
 import {RouteName} from "@/routes/enums/routeNameEnum";
+import {userCustomerListData} from '@/pages/UserBuyerList/hook/userCustomerListData'
+const {customerList, getCustomerDrugList, getCustomerDrugDetails} =  userCustomerListData()
 const { getRectSizeInfo, rectInfo } = userRectInfo()
 // 表单校验状态
 const form_static = ref(true)
+// 是否拥有用药人信息
+const customerDrugUser =ref<boolean>(false)
 // 表单信息
 const form = ref({
+  gender:"",
+  age:18,
   allergyHi:0, // 是否过敏史：0=无，1=有
   cartItemIdList: [], // 购物项ID(数组格式)
   currentPeriod: 1, // 当前阶段：1=无、2=备孕、3=妊娠、4=哺乳
@@ -302,6 +309,9 @@ const onClickshow1 = () => {
 const onClickshow2 = () => {
   show2.value = true
 }
+const ageStr = computed(() => {
+  return `${form.value.gender} ${form.value.age}`
+})
 const onFinish1 = (event) => {
   const { picker, value, index } = event.detail;
   form.value.relationName = value
@@ -441,6 +451,14 @@ onLoad(async (e) => {
   // list.forEach((e: { productPresOptionList: { [x: string]: boolean; }[]; })=>{
   //   e.productPresOptionList[0]['check'] = true
   // })
+  await getCustomerDrugList().then(e=>{
+    if (customerList.value.length>1){
+      let res = getCustomerDrugDetails(customerList[0].id)
+      // 合并对象
+      form.value = {...form.value,...res}
+      customerDrugUser.value = true
+    }
+  })
   cartList.value = list
   form.value.cartItemIdList = list.map((e: { id: number; })=>e.id)
   //获取头部信息
