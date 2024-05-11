@@ -75,7 +75,8 @@ export const prodConfig:PagesConfig = {
 			"van-radio-group": "/wxcomponents/vant/radio-group/index",
 			"van-swipe-cell": "/wxcomponents/vant/swipe-cell/index",
 			"van-steps": "/wxcomponents/vant/steps/index",
-			"van-nav-bar": "/wxcomponents/vant/nav-bar/index"
+			"van-nav-bar": "/wxcomponents/vant/nav-bar/index",
+			"van-datetime-picker": "/wxcomponents/vant/datetime-picker/index",
 		}
 	},
 	"tabBar": {

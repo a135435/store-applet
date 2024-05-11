@@ -1,3 +1,102 @@
 <template>
-    <p>用药人列表 </p>
+    <view class="customer">
+        <scroll-view class="customer-list" scroll-y :refresher-threshold="100">
+            <view class="customer-item" v-for="item in customerList" @click="handleSaveDrugUser(item)" :key="item.id">
+                <view class="item-con">
+                    <text style="font-weight: bold;">{{ item.name }}</text>
+                    <view class="item-icon">
+                        <van-image width="32rpx" height="32rpx" fit="contain" :src="Edit" style="margin-right: 16rpx;" @click.stop="handleCustomerDrugUser('edit',item.id)" />
+                        <van-image width="32rpx" height="32rpx" fit="contain" :src="Delete" @click.stop="handleCustomerDrugDelete(item.id)" />
+                    </view>
+                </view>
+                <text style="font-size: 24rpx;">{{ item.gender }} {{ item.age+'岁' }}</text>
+            </view>
+            <LoadLoading :show='customerLoading'/>
+            <viwe class="noData" v-if="!customerLoading && !customerList.length ">
+                <van-image width="520rpx" fit="contain" height="520rpx" :src="NotCustomerDrug"/>
+                <van-button class="addBtn" @click.stop="handleCustomerDrugUser('add')" round block color="var(--primary-color-gradient)">新增用药人</van-button>
+            </viwe>
+        </scroll-view>
+        <FooterBtn v-if="customerList.length" :title="'新增用药人'" :handle-submit="() => handleCustomerDrugUser('add')"></FooterBtn>
+    </view>
 </template>
+
+<script lang="ts" setup>
+import { ref } from 'vue'
+import { onLoad } from "@dcloudio/uni-app";
+import FooterBtn from "../UserBuyerEdit/components/footerBtn.vue";
+import NotCustomerDrug from '@/static/images/drug/notCustomerDrug.png'
+import Delete from '@/static/images/user/delete.png'
+import Edit from '@/static/images/user/edit.png'
+import LoadLoading from "@/components/LoadLoading/index.vue"
+import { navigateTo } from '@/routes/utils/navigateUtils';
+import { RouteName } from "@/routes/enums/routeNameEnum";
+import { userCustomerListData } from './hook/userCustomerListData'
+
+const {
+    getCustomerDrugList,
+    customerDrugUserDelete,
+    customerDrugUserSave,
+    customerList,
+    customerLoading,
+} = userCustomerListData()
+
+const pageType = ref<string>('my')
+const handleSaveDrugUser = (item)=>{
+    customerDrugUserSave(item,pageType.value)
+}
+function handleCustomerDrugDelete(id){
+    customerDrugUserDelete(id)
+}
+function handleCustomerDrugUser(type,userId?){
+    navigateTo({
+        url:RouteName.UserBuyerEdit,
+        props:{
+            id:userId ?? '',
+            type,
+        }
+    })
+}
+onLoad((e)=>{
+    pageType.value = e.type ?? 'my'
+    getCustomerDrugList()
+})
+</script>
+
+<style scoped lang="scss" >
+.customer{
+    height: 100vh;
+    background: #F8F8F8;
+    .customer-list{
+        box-sizing: border-box;
+        height: calc(100vh - 180rpx);
+        padding: 24rpx;
+        .customer-item{
+            height: 134rpx;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-around;
+            padding: 24rpx;
+            box-sizing: border-box;
+            background: #FFFFFF;
+            margin-bottom: 16rpx;
+            border-radius: 16rpx;
+            .item-con{
+                display: flex;
+                justify-content: space-between;
+            }
+        }
+        .noData{
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-top: 138rpx;
+        }
+    }
+    .addBtn{
+        width: 448rpx;
+        height: 80rpx;
+        margin-top: 48rpx;
+    }
+}
+</style>
