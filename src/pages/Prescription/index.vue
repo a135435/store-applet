@@ -80,52 +80,54 @@
           </view>
         </view>
       </view>
-      <view class="title">
-        <text>
-          线下已确诊疾病
-        </text>
-        <text style="color: #FF4D00;">*</text>
-<!--        <text style="font-size: 24rpx;color: #666666;font-weight: 400;line-height: 40rpx;">-->
-<!--          商品:{{cartList.length}}-->
-<!--        </text>-->
-      </view>
-      <view class="card"
-            v-for="(card,card_index) in cartList"
-            :key="card_index">
-        <view class="card-top">
-          <view class="card-left">
-            <van-image width="128rpx" fit="fill" height="128rpx" :src="card.path" />
-          </view>
-          <view class="card-right">
-            <view class="card-text">
-              <view class="item-title" style="margin-right: auto">
-                <text>{{card.productName}}</text>
+      <view v-if="form.productType==1">
+        <view class="title">
+          <text>
+            线下已确诊疾病
+          </text>
+          <text style="color: #FF4D00;">*</text>
+          <!--        <text style="font-size: 24rpx;color: #666666;font-weight: 400;line-height: 40rpx;">-->
+          <!--          商品:{{cartList.length}}-->
+          <!--        </text>-->
+        </view>
+        <view class="card"
+              v-for="(card,card_index) in cartList"
+              :key="card_index">
+          <view class="card-top">
+            <view class="card-left">
+              <van-image width="128rpx" fit="fill" height="128rpx" :src="card.path" />
+            </view>
+            <view class="card-right">
+              <view class="card-text">
+                <view class="item-title" style="margin-right: auto">
+                  <text>{{card.productName}}</text>
+                </view>
+              </view>
+              <view class="card-text">
+                <view class="item-desc" style="margin-right: auto">
+                  <text>{{card.specName}}</text>
+                </view>
               </view>
             </view>
-            <view class="card-text">
-              <view class="item-desc" style="margin-right: auto">
-                <text>{{card.specName}}</text>
-              </view>
+          </view>
+          <view class="box">
+            <view v-for="(item,index) in card.productPresOptionList"
+                  class="button"
+                  :key="index"
+                  :class="{ 'check': item.check }"
+                  @click="OptionClick(card_index,index)">
+              {{ item.option }}
             </view>
           </view>
+          <!--        <view class="card-desc"-->
+          <!--              :class="{'check':item.check}"-->
+          <!--              v-for="(item,index) in card.productPresOptionList"-->
+          <!--              :key="index"-->
+          <!--              @click="OptionClick(card_index,index)"-->
+          <!--        >-->
+          <!--          {{item.option}}-->
+          <!--        </view>-->
         </view>
-        <view class="box">
-          <view v-for="(item,index) in card.productPresOptionList"
-                class="button"
-                :key="index"
-                :class="{ 'check': item.check }"
-                @click="OptionClick(card_index,index)">
-            {{ item.option }}
-          </view>
-        </view>
-<!--        <view class="card-desc"-->
-<!--              :class="{'check':item.check}"-->
-<!--              v-for="(item,index) in card.productPresOptionList"-->
-<!--              :key="index"-->
-<!--              @click="OptionClick(card_index,index)"-->
-<!--        >-->
-<!--          {{item.option}}-->
-<!--        </view>-->
       </view>
     </view>
     <view class="prescription-operation">
@@ -202,6 +204,9 @@ import {onLoad, onShow} from "@dcloudio/uni-app";
 import { PrescriptionAdd} from "@/services/api/prescription"
 import {navigateTo, redirectTo} from '@/routes/utils/navigateUtils';
 import {RouteName} from "@/routes/enums/routeNameEnum";
+// import {
+//   cartPreOrderAdd,
+// } from "@/services/api/product";
 import {userCustomerListData} from '@/pages/UserBuyerList/hook/userCustomerListData'
 const {customerList, getCustomerDrugList, getCustomerDrugDetails} =  userCustomerListData()
 const { getRectSizeInfo, rectInfo } = userRectInfo()
@@ -211,6 +216,8 @@ const form_static = ref(true)
 const customerDrugUser =ref<boolean>(false)
 // 表单信息
 const form = ref({
+  productType:1, // 1=药品;2=疗法
+  customerDrugUserId:null,
   gender:"",
   age:18,
   allergyHi:0, // 是否过敏史：0=无，1=有
@@ -363,7 +370,7 @@ const OptionClick = (card_index:any,index:any) =>{
   //   cartList.value[card_index].productPresOptionList[index]['check'] = true
   // }
 }
-function jumpTo(url) {
+function jumpTo() {
   navigateTo({
     url:RouteName.UserBuyerList,
     props:{
@@ -390,29 +397,31 @@ async function Add(){
     });
     return
   }
-  // 获取病症集合
-  form.value.presProductList = cartList.value.map(item=>{
-    return {
-      productId:item.productId,
-      specId:item.specId,
-      count:item.count,
-      options: item.productPresOptionList.filter((e: { check: any; })=> e.check).map((e: { id: any; option: any; })=> {
-        return {optionId:e.id,option:e.option}
-      }),
-    }
-  })
-  for (let i=0;i<form.value.presProductList.length; i++){
-    if (form.value.presProductList[i].options.length<1){
-      await uni.showToast({
-        title: "请确认已线下就诊且药品无过敏等不适症!",
-        mask: true,
-        icon: "none",
-      });
-      return
+  if (form.value.productType == 1){
+    // 获取病症集合
+    form.value.presProductList = cartList.value.map(item=>{
+      return {
+        productId:item.productId,
+        specId:item.specId,
+        count:item.count,
+        options: item.productPresOptionList.filter((e: { check: any; })=> e.check).map((e: { id: any; option: any; })=> {
+          return {optionId:e.id,option:e.option}
+        }),
+      }
+    })
+    for (let i=0;i<form.value.presProductList.length; i++){
+      if (form.value.presProductList[i].options.length<1){
+        await uni.showToast({
+          title: "请确认已线下就诊且药品无过敏等不适症!",
+          mask: true,
+          icon: "none",
+        });
+        return
+      }
     }
   }
   await uni.showLoading({
-    title: "正在提交处方...",
+    title: "正在提交开方信息...",
     mask: true,
   });
   try{
@@ -448,22 +457,35 @@ onLoad(async (e) => {
   await wx.showLoading({
     title: '加载中',
   })
-  // 获取商品列表
-  let list = JSON.parse(decodeURIComponent(e.orderInfo))
-  list.forEach((e: { productPresOptionList: { [x: string]: boolean; }[]; })=>{
-    e.productPresOptionList[0]['check'] = true
-  })
+  form.value.productType = e.type
+  if (form.value.productType == 1){
+    // 获取商品列表
+    let list = JSON.parse(decodeURIComponent(e.orderInfo))
+    list.forEach((e: { productPresOptionList: { [x: string]: boolean; }[]; })=>{
+      e.productPresOptionList[0]['check'] = true
+    })
+    cartList.value = list
+    form.value.cartItemIdList = list.map((e: { id: number; })=>e.id)
+  }else {
+    // await cartPreOrderAdd({
+    //   productId: '1788462452288618498',
+    //   specId: '1788905460729507842',
+    //   isPres: 1,
+    //   count: 1
+    // }).then(e=>{
+    //   form.value.cartItemIdList.push(e.id)
+    // })
+    form.value.cartItemIdList.push(e.id)
+  }
   await getCustomerDrugList().then(async e => {
     if (customerList.value.length >= 1) {
       let res = await getCustomerDrugDetails(customerList.value[0].id)
       // 合并对象
       form.value = {...form.value, ...res}
+      form.value.customerDrugUserId = customerList.value[0].id
       customerDrugUser.value = true
     }
   })
-
-  cartList.value = list
-  form.value.cartItemIdList = list.map((e: { id: number; })=>e.id)
   //获取头部信息
   getRectSizeInfo()
   await wx.hideLoading()
@@ -616,12 +638,18 @@ $top:90rpx;
     height: 80rpx;
     background: #F8F8F8;
     padding: 20rpx;
-    width: 90%;
     box-sizing: border-box;
   }
 
   ::v-deep .van-field__label {
+    width: 100%;
     line-height: 80rpx !important;
+  }
+  ::v-deep .phoneInput{
+    width: 100%;
+    input{
+      width: 100%;
+    }
   }
   ::v-deep .van-cell-index--van-cell{
     padding: unset;
