@@ -1,7 +1,7 @@
 <template>
 	<div class="content-header" :style="customStyle">
-			<text v-if="state.type == 1">[{{ state.frontName }}] {{ state.name }} {{state.appletProductSpecDTOList ? state.appletProductSpecDTOList[0].name : '' }}</text>
-			<text v-else>[{{ state.frontName }}] {{ state.name }}</text>
+		<text v-if="state.type == 1">[{{ state.frontName }}] {{ state.name }} {{ specName }}</text>
+		<text v-else>{{ state.name }}</text>
 	</div>
 </template>
 
@@ -13,6 +13,15 @@ const props = withDefaults(defineProps<{
 }>(), {
 	state: () => ({}),
 	customStyle: () => ({})
+})
+const specName = computed(() => {
+	let result = ''
+	if (props.state.appletProductSpecDTOList) {
+		result = props.state.appletProductSpecDTOList[0].name || ''
+	} else {
+		result = props.state.specName || ''
+	}
+	return props.state.specName || ''
 })
 </script>
 

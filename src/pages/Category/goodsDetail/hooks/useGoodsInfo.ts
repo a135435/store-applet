@@ -32,6 +32,15 @@ export default function () {
     }, 0);
     return price/100
   })
+  const productInsertsDTO = computed(()=>{
+    const info = tempGoodsInfo.value?.productInsertsDTO || {};
+    if(tempGoodsInfo.value){
+      info.name = tempGoodsInfo.value.name
+      info.frontName = tempGoodsInfo.value.frontName
+      info.manufacturer = tempGoodsInfo.value.manufacturer
+    }
+    return info;
+  })
   // const goodsPrice = computed<number>(() => {
   //   let result = 0;
   //   if (curSku.value) {
@@ -76,6 +85,7 @@ export default function () {
     curSku,
     showSku,
     detailId,
+    productInsertsDTO,
     getDetail,
   };
 }

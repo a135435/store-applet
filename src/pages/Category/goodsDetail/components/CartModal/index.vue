@@ -4,31 +4,29 @@
 		:safe-area-inset-bottom='safeBottom' lock-scroll>
 		<view class="popup-container">
 			<view class="popup-header">购物车</view>
-			<view class="clear-btn">清空购物车</view>
+			<view class="clear-btn" @click="handleClearCart">清空购物车</view>
             <div class="popup-content">
 				<scroll-view :scroll-y="true" class="cart-container" @scrolltolower="handleLoad">
 					<view class="cart-list" v-if="cartList.length">
-						<view class="cart-item" v-for="item in cartList" :key="item.id">
+						<view class="cart-item" v-for="item in cartList" :key="item.id" :class="{ shelve: item.availStocks == 0 || item.isPublish !== 1 }">
 							<view class="check-icon" @click="handleCheck(item)">
 								<CheckBox :value="item.isCheck" :disabled='item.disabled' checked-color='var(--primary-color)'>
 								</CheckBox>
 							</view>
 							<view class="cart-warp" @click="jumpToUrl('GoodsDetail', { id: item.productId })">
 								<view class="goods-img">
-									<MaskBanner :is-use-type-mask="true" type="stock" v-if="item.stock == 0"></MaskBanner>
-									<MaskBanner :is-use-type-mask="true" type="shelves" v-else-if="item.isPublish !== 1">
-									</MaskBanner>
-									<MaskBanner :is-use-type-mask="true" type="pres" v-else-if="item.isPres == 1"></MaskBanner>
-									<image :src="item.path" mode="aspectFill" :class="{ shelve: item.isPublish !== 1 }"></image>
+									<MaskBanner :is-use-type-mask="true"
+								 :type="item.availStocks == 0?'stock':item.isPublish !== 1?'shelves':item.isPres == 1?'pres':null"
+								  v-if="item.availStocks == 0 || item.isPublish !== 1 || item.isPres == 1"></MaskBanner>
+									<image :src="item.path" mode="aspectFill"></image>
 								</view>
 								<view class="goods-info">
-									<GoodsTitle :state="item"
-										:customStyle='{ color: item.isPublish != 1 ? "#999999" : "#000" }' />
+									<GoodsTitle :state="item" :isAutoComputed="false"/>
 									<view class="info-price">
 										<view class="price-warp">
 											<PriceContent :price='item.price'>
 											</PriceContent>
-											<view class="del">删除</view>
+											<view class="del" @click="handleDelModal({ productId: item.productId, specId: item.specId })">删除</view>
 										</view>
 										<NumberBox :value="item.count" @onStep='handleStepChange($event, item)'
 											:maxSize='item.upper'></NumberBox>
@@ -51,7 +49,9 @@
 								{{ sumPrice }}
 							</text>
 						</view>
-						<van-button custom-style="padding:0 60rpx" round color="var(--primary-color-gradient)"
+					</view>
+					<view class="footer-btn">
+						<van-button custom-style="padding:0 60rpx;width:100%;" round color="var(--primary-color-gradient)"
 							@click="handleClick">
 							{{ btnMap[btnStatus] }}
 						</van-button>
@@ -79,7 +79,8 @@ interface Props {
 }
 const { jumpToUrl } = useCommon()
 const { loading, handleLoad, cartList, reloadData,handleStepChange,
-	loadStatus, computedSumPrice, sumPrice, btnStatus, handleChangeStatus, btnMap, handleClick, handleDelModal, } = useCartData()
+	loadStatus, computedSumPrice, sumPrice, btnStatus, handleChangeStatus,
+	 btnMap, handleClick, handleDelModal,handleClearCart } = useCartData()
 const props = withDefaults(defineProps<Props>(), {
 	show: false,
 	safeBottom: true,
@@ -115,6 +116,9 @@ watch(() => props.show, (val) => {
 </script>
 
 <style scoped lang="scss">
+.shelve{
+	filter:opacity(50%);
+}
 .popup-container {
 	font-size: 28rpx;
 	padding: 30rpx 20rpx 10rpx;
@@ -132,11 +136,12 @@ watch(() => props.show, (val) => {
 		margin-bottom: 20rpx;
 	}
 
-	.close-btn {
+	.clear-btn {
 		position: absolute;
 		right: 20rpx;
-		top: 20rpx;
+		top: 30rpx;
 		color: #999;
+		font-size: 32rpx;
 	}
 
 	.popup-content {
@@ -152,15 +157,18 @@ watch(() => props.show, (val) => {
 				.cart-item {
 					display: flex;
 					align-items: center;
+					margin-bottom: 20rpx;
+					height: 150rpx;
 
 					.check-icon {
-						min-height: 150rpx;
+						height: 100%;
 						padding-left: 20rpx;
 						display: flex;
 						align-items: center;
 					}
 
 					.cart-warp {
+						height: 100%;
 						display: flex;
 						align-items: center;
 						margin-right: 20rpx;
@@ -169,41 +177,45 @@ watch(() => props.show, (val) => {
 						.goods-img {
 							position: relative;
 							margin-right: 20rpx;
+							height: 100%;
 							image {
 								width: 150rpx;
-								height: 150rpx;
+								height: 100%;
 								border-radius: 8rpx;
 							}
 						}
 
 						.goods-info {
-							padding-top: 20rpx;
+							box-sizing: border-box;
 							font-size: 28rpx;
 							flex: 1;
 							border-bottom: 3rpx solid #F8F8F8;
 							padding-bottom: 20rpx;
+							display: flex;
+							height: 100%;
+							flex-direction: column;
+							justify-content: space-between;
 
-							.info-sku {
-								margin-top: 10rpx;
-								display: flex;
+							// .info-sku {
+							// 	margin-top: 10rpx;
+							// 	display: flex;
 
-								.sku-list {
-									margin-right: 10rpx;
+							// 	.sku-list {
+							// 		margin-right: 10rpx;
 
-									.sku-item {
-										color: #666666;
-										font-size: 24rpx;
-									}
-								}
+							// 		.sku-item {
+							// 			color: #666666;
+							// 			font-size: 24rpx;
+							// 		}
+							// 	}
 
-								.drop-icon {}
-							}
+							// 	.drop-icon {}
+							// }
 
 							.info-price {
 								display: flex;
 								align-items: center;
 								justify-content: space-between;
-								margin-top: 20rpx;
 
 								.price-warp {
 									display: flex;
@@ -239,7 +251,7 @@ watch(() => props.show, (val) => {
 			display: flex;
 			align-items: center;
 			justify-content: space-between;
-			width: 100vw;
+			width: 100%;
 			box-sizing: border-box;
 
 			.footer-right {
@@ -260,7 +272,7 @@ watch(() => props.show, (val) => {
 				.footer-price {
 					display: flex;
 					align-items: center;
-					color: #FF4D00;
+					color:var(--primary-color);
 					margin-right: 15rpx;
 
 					.price-icon {
@@ -272,15 +284,10 @@ watch(() => props.show, (val) => {
 						font-size: 32rpx;
 					}
 				}
-
-				button::after {
-					border: none;
-				}
 			}
-
-			.login-tip {
-				font-weight: bold;
-				font-size: 28rpx;
+			.footer-btn {
+			   flex: 1;
+			   margin-left: 20rpx;
 			}
 		}
 	}

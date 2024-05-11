@@ -9,7 +9,10 @@
             <view class="stock-mask" v-if="type==='stock'">
                 无库存
             </view>
-            <view class="shelves-mask" v-if="type==='shelves'">
+            <view class="normal-mask" v-if="type==='stockPlain'">
+                无库存
+            </view>
+            <view class="normal-mask" v-if="type==='shelves'">
                 已下架
             </view>
         </template>
@@ -19,7 +22,7 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
-type MaskType = 'stock'|'pres'|'shelves'
+type MaskType = 'stock'|'pres'|'shelves'|'stockPlain'
 const props = withDefaults(defineProps<{ isFixed: boolean,isUseTypeMask:boolean,type:MaskType }>(), {
     isFixed: true,
     isUseTypeMask:false,
@@ -67,7 +70,7 @@ const customStyle = computed(() => {
         color: #fff;
         padding: 35rpx 20rpx;
     }
-    .shelves-mask{
+    .normal-mask{
 
     }
 }

@@ -3,14 +3,14 @@
 		<text class="price-icon">￥</text>
 		<text class="price-warp" v-if="isAutoComputed">
 			<template v-if="priceInfo.max>0">
-				{{ priceInfo.min }}{{priceInfo.max?`~${priceInfo.max}`:''}}
+				{{`${priceInfo.min.toFixed(remainder)}~${priceInfo.max.toFixed(remainder)}`}}
 			</template>
 			<template v-else>
-				{{ priceInfo.min }}
+				{{ priceInfo.min.toFixed(remainder) }}
 			</template>
 		</text>
 		<text class="price-warp" v-else>
-			{{ price }}
+			{{_price.toFixed(remainder)}}
 		</text>
 	</view>
 </template>
@@ -25,10 +25,14 @@
 		appletProductSpecDTOList : any[],
 		price?:number,
 		isAutoComputed?:boolean,
+		isCut:true,
+		remainder:number,
 	}>(), {
 		appletProductSpecDTOList: () => ([]),
 		price:0,
-		isAutoComputed:true
+		isAutoComputed:true,
+		isCut:true,
+		remainder:2,
 	})
 	const priceInfo = computed<Info>(() => {
 		const priceList : number[] = props.appletProductSpecDTOList?.map(item => item.price) || []
@@ -38,11 +42,18 @@
 		}
 		if (props.appletProductSpecDTOList && props.appletProductSpecDTOList.length) {
 			if (props.appletProductSpecDTOList.length > 1) {
-				result.max = Math.max(...priceList) / 100
+				result.max = Math.max(...priceList)
 			}
-			result.min = Math.min(...priceList) / 100   
+			result.min = Math.min(...priceList)
+			if(props.isCut){
+				result.max = result.max / 100
+				result.min = result.min / 100
+			}
 		}
 		return result
+	})
+	const _price = computed<number>(() => {
+	    return props.isCut? props.price/100:props.price
 	})
 </script>
 
@@ -66,7 +77,7 @@
 
 		.price-warp {
 			word-break: break-all;
-			font-size: 28rpx;
+			font-size: 32rpx;
 			font-weight: bold;
 		}
 	}

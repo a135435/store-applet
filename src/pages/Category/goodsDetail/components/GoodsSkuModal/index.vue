@@ -4,31 +4,32 @@
 		:safe-area-inset-bottom='safeBottom' lock-scroll>
 		<view class="goods-sku-box">
 			<view class="goods-content">
-				<image src="https://img2.baidu.com/it/u=251395925,2855186531&fm=253&app=138&size=w931&n=0&f=JPEG&fmt=auto?sec=1715274000&t=d5716a6f30bb4fb41a6375403cf3ba3f" @click="handlePreViewImage" mode="aspectFill"></image>
+				<image :src="tempRef.path || tempRef.firstImg" @click="handlePreViewImage" mode="aspectFill"></image>
 				<view class="content-detail">
 					<GoodsTitle :state="tempRef" />
-					<PriceContent :price='tempVal.curInfo.price || 0'/>
+					<PriceContent :appletProductSpecDTOList='tempRef.appletProductSpecDTOList || []'
+						:is-auto-computed="isAutoComputedPrice" :price="tempRef.price || 0" />
 				</view>
 			</view>
 			<view class="add-cart">
 				<view class="add-title">购物车数量</view>
 				<view class="add-opt">
-					<NumberBox :value="tempVal.cartNum" @update:value='handleStepChange'
-						:maxSize='tempVal.curInfo.maxSize' />
+					<NumberBox :value="cartNum" @update:value='handleStepChange' :maxSize='tempVal.curInfo.maxSize' />
 				</view>
 			</view>
 			<view class="footer-box">
-				<van-button v-if="type === 'normal'" type="primary" custom-style='width: 100%;' round @click="handleSave"
-					:disabled="!tempVal.cartNum" >确定</van-button>
+				<van-button v-if="type === 'normal'" type="primary" custom-style='width: 100%;' round
+					@click="handleSave" :disabled="!cartNum">确定</van-button>
 				<view class="store-btn" v-else>
 					<view class="btn-box">
-						<van-button type="default" custom-style='width:100%;margin-right: 20rpx;color:var(--primary-color);background:#ecf5ff;' round
-								@click="handleSave('cart')" :disabled="!tempVal.cartNum">加入购物车</van-button>
+						<van-button type="default"
+							custom-style='width:100%;margin-right: 20rpx;color:var(--primary-color);background:#ecf5ff;'
+							round @click="handleSave('cart')" :disabled="!cartNum">加入购物车</van-button>
 					</view>
 					<!-- otc直接下单 处方药开放 -->
 					<view class="btn-box">
 						<van-button type="primary" custom-style='width:100%;' round @click="handleSave('shop')"
-						:disabled="!tempVal.cartNum" >{{ tempRef.isPres == 1?'开方购买':"去下单" }}</van-button>
+							:disabled="!cartNum">{{ tempRef.isPres == 1 ? '开方购买' : "去下单" }}</van-button>
 					</view>
 				</view>
 			</view>
@@ -42,6 +43,7 @@ import GoodsTitle from "../GoodsTitle.vue"
 import NumberBox from "@/pages/Category/components/NumberBox.vue"
 import PriceContent from "@/pages/Category/components/PriceContent.vue"
 import { goodsDetail } from "@/services/api/product"
+import { isObject } from "@/utils/isUtils";
 import useCart from "./hooks/useCart";
 interface Props {
 	//是否默认加载详情数据可控
@@ -51,7 +53,8 @@ interface Props {
 	state: any;
 	safeBottom: boolean;
 	customStyle: string | Object | null;
-	type:"normal"|"shop"
+	isAutoComputedPrice: boolean;
+	type: "normal" | "shop"
 }
 const props = withDefaults(defineProps<Props>(), {
 	isImmediate: false,
@@ -59,14 +62,15 @@ const props = withDefaults(defineProps<Props>(), {
 	safeBottom: true,
 	state: () => ({}),
 	customStyle: () => ({}),
-	type:'normal',
+	isAutoComputedPrice: true,
+	type: 'normal',
 })
 const emits = defineEmits<{
 	(e: 'update:show', val: boolean): void;
 	(e: 'refresh'): void;
 }>()
 const tempRef = ref({ ...props.state })
-const {handleSave} = useCart(tempRef)
+const { handleSave, cartNum } = useCart(tempRef)
 const _show = computed({
 	get: () => props.show,
 	set: (val) => emits('update:show', val)
@@ -84,10 +88,14 @@ const onClose = () => {
 	_show.value = false
 	emits('refresh')
 }
-
-
+const handlePreViewImage = () => {
+	uni.previewImage({
+		urls: [tempRef.value.path],
+		current: 0
+	})
+}
 const handleStepChange = (val: number) => {
-	tempVal.cartNum = val
+	cartNum.value = val
 }
 const getDetail = async () => {
 	try {
@@ -109,7 +117,7 @@ const getDetail = async () => {
 }
 
 watch(() => props.state, (newVal) => {
-	if (Object.keys(newVal).length) {
+	if (isObject(newVal)) {
 		tempRef.value = newVal
 	}
 }, {
@@ -139,14 +147,21 @@ watch(() => props.productId, (newVal) => {
 		margin-top: 30rpx;
 		display: flex;
 		align-items: center;
+		height: 150rpx;
 
 		image {
 			width: 150rpx;
-			height: 150rpx;
+			height: 100%;
 			min-width: 150rpx;
 			margin-right: 20rpx;
 			border-radius: 8rpx;
 		}
+		.content-detail{
+            height: 100%;
+			display: flex;
+			flex-direction: column;
+			justify-content: space-between;
+		} 
 	}
 
 
@@ -166,10 +181,12 @@ watch(() => props.productId, (newVal) => {
 		width: 100%;
 		box-sizing: border-box;
 		padding: 0 20rpx 20rpx;
-		.store-btn{
+
+		.store-btn {
 			display: flex;
 			justify-content: space-between;
-			.btn-box{
+
+			.btn-box {
 				width: 48%;
 			}
 		}

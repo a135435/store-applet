@@ -61,6 +61,21 @@ const originMap = {
 }
 const list = ref<any[]>([
     {
+        key: "name",
+        label: "药品通用名",
+        value: "",
+    },
+    {
+        key: "frontName",
+        label: "商品名",
+        value: "",
+    },
+    {
+        key: "manufacturer",
+        label: "生产厂家",
+        value: "",
+    },
+    {
         key: "brandName",
         label: "品牌",
         value: "",
@@ -182,7 +197,6 @@ watch(() => props.state, () => {
             }
         })
     }
-    console.log('============')
 }, {
     deep: true,
 })

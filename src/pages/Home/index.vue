@@ -2,10 +2,13 @@
     <view class="home-container">
         <view class="header-search-box" :style="customStyle">
             <view class="search-box" :style="{ height: `${rectInfo.rectbtnHeight}px` }">
-                <image class="customer-icon" :src="customerIcon" mode="aspectFit"></image>
+                <view class="share">
+                    <image class="customer-icon" :src="customerIcon" mode="aspectFit"></image>
+                    <button open-type="contact" @contact="contactUs"></button>
+                </view>
                 <view class="search-input" @click="jumpToUrl('Search')">
                     <image class="customer-icon" :src="searchIcon" mode="aspectFit"></image>
-                    <input type="text" readonly  placeholder="商品名称" />
+                    <input type="text" readonly placeholder="商品名称" />
                 </view>
             </view>
         </view>
@@ -19,10 +22,10 @@
                 </swiper-item>
             </swiper>
             <BannerContainer custom-style="margin-top: 20rpx;" :is-show-title="false">
-                <CategoryBanner :isShowCard="isLimit"/>
+                <CategoryBanner :isShowCard="isLimit" />
             </BannerContainer>
             <BannerContainer v-if="isLimit" custom-style="margin-top: 20rpx;" title="健康服务">
-                <ServerBanner/>
+                <ServerBanner />
             </BannerContainer>
             <BannerContainer v-if="isLimit" custom-style="margin-top: 20rpx;" title="健康疗法">
                 <CureBanner />
@@ -50,19 +53,20 @@ import { useSwiperData } from "./hooks";
 import { useCommon } from "@/hooks";
 import customerIcon from "@/static/images/home/customer.png";
 import searchIcon from "@/static/images/home/search.png";
-import {systemStore} from "@/stores/modules/system";
+import { systemStore } from "@/stores/modules/system";
 import { storeToRefs } from "pinia";
-const {isLimit} = storeToRefs(systemStore())
-const { customStyle, jumpToUrl, rectInfo } = useCommon()
-const { swiperData,getSwiperData,handleSwiperClick } = useSwiperData()
-onLoad(()=>{
+const { isLimit } = storeToRefs(systemStore())
+const { customStyle, jumpToUrl, rectInfo, contactUs } = useCommon()
+const { swiperData, getSwiperData, handleSwiperClick } = useSwiperData()
+onLoad(() => {
     //获取轮播图
     getSwiperData()
 })
 </script>
 
 <style scoped lang="scss">
-$banner-radius:20rpx;
+$banner-radius: 20rpx;
+
 .home-container {
     height: 100vh;
     width: 100vw;
@@ -80,10 +84,23 @@ $banner-radius:20rpx;
             display: flex;
             align-items: center;
 
-            .customer-icon {
-                width: 50rpx;
-                height: 50rpx;
+            .share {
+                position: relative;
                 margin-right: 20rpx;
+                .customer-icon {
+                    width: 50rpx;
+                    height: 50rpx;
+                }
+
+                button {
+                    width: 100%;
+                    height: 100%;
+                    position: absolute;
+                    left: 0;
+                    bottom: 0;
+                    z-index: 1;
+                    opacity: 0;
+                }
             }
 
             .search-input {
@@ -128,7 +145,7 @@ $banner-radius:20rpx;
             }
 
         }
-        
+
         .wrap-cure-btn {
             margin-top: 20rpx;
             border-radius: $banner-radius;
@@ -144,7 +161,8 @@ $banner-radius:20rpx;
         }
     }
 }
+
 :deep(.van-image__img) {
-	border-radius: $banner-radius;
+    border-radius: $banner-radius;
 }
 </style>

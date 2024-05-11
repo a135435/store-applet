@@ -5,22 +5,20 @@
 			@refresherrefresh="handleRefresh" @scrolltolower="handleLoad">
 			<view class="cart-list" v-if="cartList.length">
 				<van-swipe-cell :right-width="65" v-for="item in cartList" :key="item.id">
-					<view class="cart-item">
+					<view class="cart-item" :class="{shelve:item.availStocks == 0 || item.isPublish !== 1}">
 						<view class="check-icon" @click="handleCheck(item)">
 							<CheckBox :value="item.isCheck" :disabled='item.disabled' checked-color='var(--primary-color)'>
 							</CheckBox>
 						</view>
 						<view class="cart-warp" @click="jumpToUrl('GoodsDetail', { id: item.productId })">
 							<view class="goods-img">
-                                <MaskBanner :is-use-type-mask="true" type="stock" v-if="item.stock == 0"></MaskBanner>
-								<MaskBanner :is-use-type-mask="true" type="shelves" v-else-if="item.isPublish !== 1"></MaskBanner>
-								<MaskBanner :is-use-type-mask="true" type="pres" v-else-if="item.isPres == 1"></MaskBanner>
-								<image :src="item.path" mode="aspectFill"
-									:class="{ shelve: item.isPublish !== 1 }"></image>
+                                <MaskBanner :is-use-type-mask="true"
+								 :type="item.availStocks == 0?'stockPlain':item.isPublish !== 1?'shelves':item.isPres == 1?'pres':null"
+								  v-if="item.availStocks == 0 || item.isPublish !== 1 || item.isPres == 1"></MaskBanner>
+								<image :src="item.path" mode="aspectFill"></image>
 							</view>
 							<view class="goods-info">
-								<GoodsTitle :state="item"
-									:customStyle='{ color: item.isPublish != 1  ? "#999999" : "#000" }' />
+								<GoodsTitle :state="item" :isAutoComputed="false" />
 								<view class="info-price">
 									<PriceContent :price='item.price' >
 									</PriceContent>
@@ -115,14 +113,13 @@ function handleReset() {
 }
 onShow(() => {
 	if (token.value) {
-		reloadData()
+		// reloadData()
 	}
 })
 </script>
 <style lang="scss" scoped>
 .shelve {
-	filter: grayscale(100%);
-	opacity: 0.5;
+	filter: opacity(50%);
 }
 
 .cart-box {
@@ -143,9 +140,11 @@ onShow(() => {
 			.cart-item {
 				display: flex;
 				align-items: center;
+				margin-bottom: 20rpx;
+				height: 150rpx;
 	
 				.check-icon {
-					min-height: 150rpx;
+					height: 100%;
 					padding-left: 20rpx;
 					display: flex;
 					align-items: center;
@@ -156,13 +155,16 @@ onShow(() => {
 					align-items: center;
 					margin-right: 20rpx;
 					flex: 1;
+					height: 100%;
 	
 					.goods-img {
 						position: relative;
+						height: 100%;
+						width: 150rpx;
+						margin-right: 20rpx;
 						image {
-							margin-right: 20rpx;
-							width: 150rpx;
-							height: 150rpx;
+							height: 100%;
+							width: 100%;
 							border-radius: 8rpx;
 						}
 					}
@@ -171,8 +173,12 @@ onShow(() => {
 						padding-top: 20rpx;
 						font-size: 28rpx;
 						flex: 1;
+						height: 100%;
 						border-bottom: 3rpx solid #F8F8F8;
 						padding-bottom: 20rpx;
+						display: flex;
+						flex-direction: column;
+						justify-content: space-between;
 	
 						.info-sku {
 							margin-top: 10rpx;

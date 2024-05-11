@@ -18,7 +18,7 @@
 			<view class="content-detail">
 				<view class="detail-title">{{ modal.cateName }}</view>
 				<scroll-view class="card-list" :style="goodsBarStyle" scroll-y @scrolltolower="loadGoodsData">
-					<view class="card-item" v-for="item in goodsList" @click="jumpToUrl('GoodsDetail',{id:item.id})"
+					<view class="card-item" v-for="item in goodsList" @click="jumpToUrl('GoodsDetail',{id:item.id,type:1})"
 						:key="item.id">
 						<Card :cardInfo='item' @chooseSku='chooseSku' ></Card>
 					</view>
@@ -27,7 +27,7 @@
 				</scroll-view>
 			</view>
 		</view>
-		<GoodsSkuModal v-model:show="show" :state='skuState' type="shop" :safeBottom='false' />
+		<GoodsSkuModal v-model:show="show" :is-auto-computed-price="false" :state='skuState' type="shop" :safeBottom='false' />
 	</view>
 </template>
 

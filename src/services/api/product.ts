@@ -6,6 +6,7 @@ const enum ProductApiEnum{
 	category = "/applet/product/cate/list",
 	goodsList = "/applet/product/manage/page",
 	pageLogin = '/applet/product/manage/pageLogin',
+	pageSearchProduct = '/applet/product/entity/pageSearchProduct',
 }
 
 export async function goodsDetail(id:string){
@@ -34,6 +35,14 @@ export async function queryGoodslistAndLogin(params = {}){
 		params
 	})
 }
+
+export async function queryGoodslistSearch(params = {}){
+	return JRequest.post({
+		url:ProductApiEnum.pageSearchProduct,
+		params
+	})
+}
+
 
 
 //购物车

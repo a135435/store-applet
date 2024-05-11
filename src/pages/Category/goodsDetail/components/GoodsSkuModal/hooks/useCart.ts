@@ -1,4 +1,4 @@
-import { ref } from "vue";
+import { ref,computed } from "vue";
 import type { Ref } from "vue";
 import { storeToRefs } from "pinia";
 import type { CartAddParams } from "@/services/api/product";
@@ -22,7 +22,14 @@ export default function (goodsInfo: Ref<any>) {
     const { token, info: userInfo } = storeToRefs(userInfoStore())
     const cartNum = ref<number>(1);
     const curStatus = ref<BtnType>('cart')
-    
+    //可用库存
+	const availStocks = computed<number>(() => {
+		const skuList: any[] = goodsInfo.value?.appletProductSpecDTOList || [];
+		return skuList.reduce((pre, item) => {
+		pre += item.availStocks;
+		return pre;
+		}, 0)
+	});
     const addCart = async () => {
 		try {
 			uni.showLoading({
@@ -145,6 +152,14 @@ export default function (goodsInfo: Ref<any>) {
         }
         switch (curStatus.value) {
             case 'cart':
+				if(cartNum.value > availStocks.value){
+					uni.showToast({
+						title: "库存不足!",
+						mask: true,
+						icon: "none"
+					})
+					return
+				}
                 addCart()
                 break;
             case 'shop':
@@ -166,5 +181,6 @@ export default function (goodsInfo: Ref<any>) {
         addCart,
         handleCartPreOrderAdd,
         handleSave,
+		cartNum,
     }
 }

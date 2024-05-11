@@ -44,6 +44,10 @@ export default function () {
     });
   };
 
+  const contactUs = (e) => {
+    console.log('客服信息',e)
+  }
+
   const handleBack = () => {
     navigateBack();
   };
@@ -52,5 +56,6 @@ export default function () {
     rectInfo,
     jumpToUrl,
     handleBack,
+    contactUs,
   };
 }

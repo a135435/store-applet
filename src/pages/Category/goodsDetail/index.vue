@@ -18,11 +18,12 @@
 					<view class="content-banner">
 						<view class="banner-header">
 							<view class="banner-price">
-								<PriceContent :appletProductSpecDTOList='tempGoodsInfo.appletProductSpecDTOList || []'/>
+								<PriceContent
+									:appletProductSpecDTOList='tempGoodsInfo.appletProductSpecDTOList || []' />
 								<template v-if="curType == '2'">
 									<van-button type="primary" custom-style='margin-right:20rpx;' color='#4be092'
-										size='mini'>{{dailyCost}}元/日</van-button>
-									<van-button type="danger" color="#ff6864" size='mini'>用药周期{{cycleDay}}天</van-button>
+										size='mini'>{{ dailyCost }}元/日</van-button>
+									<van-button type="danger" color="#ff6864" size='mini'>用药周期{{ cycleDay }}天</van-button>
 								</template>
 							</view>
 							<view class="sold">
@@ -58,7 +59,7 @@
 				</template>
 				<template v-else>
 					<BannerContainer custom-style="margin-bottom:20rpx;" :is-show-line="false" title="药品说明书">
-						<MedicinalExplian :state="tempGoodsInfo.productInsertsDTO || {}"></MedicinalExplian>
+						<MedicinalExplian :state="productInsertsDTO"></MedicinalExplian>
 					</BannerContainer>
 					<BannerContainer title="详情" :is-show-line="false">
 						<view class="info-rich">
@@ -74,13 +75,12 @@
 					<view class="share">
 						<image src="../../../static/images/common/share.png" mode="aspectFill"></image>
 						<view class="share-text">分享</view>
-						<button open-type="share" :data-imageUrl="tempGoodsInfo.path || '-'"
-							:data-desc="tempGoodsInfo.desc || '-'" :data-title="tempGoodsInfo.frontName"></button>
+						<button open-type="share"></button>
 					</view>
 					<view class="share">
 						<image src="../../../static/images/common/consult.png" mode="aspectFill"></image>
 						<view class="share-text">咨询</view>
-						<button open-type="contact"></button>
+						<button open-type="contact" @contact="contactUs"></button>
 					</view>
 					<view class="cart" @click="showCartModal = true" v-if="curType === '1'">
 						<view class="cart-tag">{{ tempCartNum }}</view>
@@ -135,9 +135,9 @@ import "@/static/css/quill.bubble.css"
 import "@/static/css/quill.core.css"
 import "@/static/css/quill.snow.css"
 import { storeToRefs } from "pinia";
-const { jumpToUrl, rectInfo, handleBack } = useCommon()
+const { jumpToUrl, rectInfo, handleBack,contactUs } = useCommon()
 const { token, info: userInfo } = storeToRefs(userInfoStore())
-const { tempGoodsInfo, initSaled,dailyCost,cycleDay, showSku, detailId, getDetail } = useGoodsInfo()
+const { tempGoodsInfo, initSaled, dailyCost, cycleDay, showSku, detailId, productInsertsDTO, getDetail } = useGoodsInfo()
 const { getCartCount, tempCartNum, showCartModal } = useCartInfo(tempGoodsInfo)
 const { handleCureCommit, tagList } = useCureInfo(tempGoodsInfo)
 const { handleSave } = useCart(tempGoodsInfo)
@@ -146,11 +146,13 @@ type Detailtype = '1' | '2'
 const curType = ref<Detailtype>('1')
 //分享
 onShareAppMessage((res) => {
-	const { title, desc, imageUrl } = res.target.dataset
+	const title = tempGoodsInfo.value.type == 1 ? `[${tempGoodsInfo.value.frontName}]
+	 ${tempGoodsInfo.value.name} ${tempGoodsInfo.value.appletProductSpecDTOList ?
+		 tempGoodsInfo.value.appletProductSpecDTOList[0].name : ''}`:tempGoodsInfo.value.name
 	return {
 		title,
 		desc: '',
-		imageUrl: imageUrl !== '-' ? imageUrl : ''
+		imageUrl: tempGoodsInfo.value.path
 	}
 })
 
@@ -351,6 +353,7 @@ onLoad((options: { id: string, type: Detailtype }) => {
 			}
 
 			.share {
+				position: relative;
 				.share-text {
 					margin-top: 5rpx;
 					font-size: 24rpx;
@@ -363,7 +366,7 @@ onLoad((options: { id: string, type: Detailtype }) => {
 
 				button {
 					width: 100%;
-					height: 100%;
+				    height: 100%;
 					position: absolute;
 					left: 0;
 					bottom: 0;

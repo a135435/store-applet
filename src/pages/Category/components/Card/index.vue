@@ -1,16 +1,15 @@
 <template>
 	<view class="card-box">
 		<view class="image">
-			<!-- 无库存提示 -->
-			<MaskBanner :is-use-type-mask="true" type="stock" v-if="!cardInfo.stock"></MaskBanner>
-			<!-- 处方药提示 -->
-			<MaskBanner :is-use-type-mask="true" type="pres" v-else-if="cardInfo.isPres == 1"></MaskBanner>
-			<van-image width="100%" height="100%" :src="cardInfo.path" :lazy-load="true" />
+			<MaskBanner :is-use-type-mask="true"
+								 :type="cardInfo.availStocks == 0?'stock':cardInfo.isPres == 1?'pres':null"
+								  v-if="cardInfo.availStocks == 0 || cardInfo.isPres == 1"></MaskBanner>
+			<van-image width="100%" height="100%" :src="cardInfo.firstImg" :lazy-load="true" />
 		</view>
 		<view class="card-content">
 			<GoodsTitle :state="cardInfo" />
 			<view class="content-opt">
-				<PriceContent :state='cardInfo' />
+				<PriceContent :price="cardInfo.price" :is-auto-computed="false" />
 				<view @click.stop="() => emits('chooseSku', cardInfo.id)">
 					<van-button type="primary" size="small" round>购买</van-button>
 				</view>

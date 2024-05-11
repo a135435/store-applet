@@ -19,6 +19,7 @@ interface DataSku {
   count: number;
   specId: string;
 }
+type CartStatus = 'shelves'|'pres'|'stock'
 export default function (resetFn?: () => void) {
   const pageVo = reactive({
     current: 1,
@@ -34,10 +35,10 @@ export default function (resetFn?: () => void) {
       stock:0,
       path:"https://img2.baidu.com/it/u=251395925,2855186531&fm=253&app=138&size=w931&n=0&f=JPEG&fmt=auto?sec=1715360400&t=624a80bd136d2f52a1ed5a86976ccf58",
       price:22,
-      common:"通用名字",
+      frontName:"通用名字",
       name:"商品名字啊实打实打算大苏打",
       spec:"120g/20粒",
-      isPublish:1,
+      isPublish:0,
       isPres:0,
       disabled:false,
       isCheck:false,
@@ -45,24 +46,24 @@ export default function (resetFn?: () => void) {
     {
       id:2,
       productId:"1111",
-      stock:111,
+      availStocks:111,
       path:"https://img2.baidu.com/it/u=251395925,2855186531&fm=253&app=138&size=w931&n=0&f=JPEG&fmt=auto?sec=1715360400&t=624a80bd136d2f52a1ed5a86976ccf58",
       price:22,
-      common:"通用名字",
+      frontName:"通用名字",
       name:"商品名字啊实打实打算大苏打",
       spec:"120g/20粒",
       isPublish:1,
-      isPres:0,
+      isPres:1,
       disabled:false,
       isCheck:false,
     },
     {
       id:3,
       productId:"1111",
-      stock:0,
+      availStocks:0,
       path:"https://img2.baidu.com/it/u=251395925,2855186531&fm=253&app=138&size=w931&n=0&f=JPEG&fmt=auto?sec=1715360400&t=624a80bd136d2f52a1ed5a86976ccf58",
       price:22,
-      common:"通用名字",
+      frontName:"通用名字",
       name:"商品名字啊实打实打算大苏打",
       spec:"120g/20粒",
       isPublish:0,
@@ -116,7 +117,7 @@ export default function (resetFn?: () => void) {
   const handleClick = () => {
     if (!checkList.value.length) {
       uni.showToast({
-        title: '你还没有选择宝贝哦！',
+        title: '请选择商品!',
         mask: true,
         icon: 'none'
       })
@@ -391,6 +392,9 @@ export default function (resetFn?: () => void) {
   const handleStepChange = (count: number, item) => {
     handleUpdateNum({ specId: item.specId, count, id: item.productId })
   }
+  const handleClearCart = ()=>{
+    console.log('清空购物车')
+  }
   //下拉刷新
   const handleRefresh = () => {
     isOpenRefresh.value = true;
@@ -400,6 +404,20 @@ export default function (resetFn?: () => void) {
   const handleRefreshStore = () => {
     isOpenRefresh.value = false;
   };
+  //获取当前购物车的状态
+  const getCartStatus = (item:any):CartStatus=>{
+    console.log(item)
+    if(item.availStocks == 0){
+      return 'stock'
+    }
+    if(item.isPublish !== 1){
+      return 'shelves'
+    }
+    if(item.isPres == 1){
+      return 'pres'
+    }
+    return null
+  }
   return {
     chooseSum,
     isOpenRefresh,
@@ -426,5 +444,7 @@ export default function (resetFn?: () => void) {
     handleClick,
     handleDelModal,
     handleStepChange,
+    handleClearCart,
+    getCartStatus,
   };
 }

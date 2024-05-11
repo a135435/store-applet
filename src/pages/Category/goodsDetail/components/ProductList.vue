@@ -1,7 +1,7 @@
 <template>
   <view class="product-box">
-    <view class="product-list">
-      <view class="product-item" v-for="item in list" :key="item.id">
+    <view class="product-list" :style="customStyle">
+      <view class="product-item"  v-for="item in list" :key="item.id">
         <image mode="aspectFill" :src="item.imgPath"></image>
         <view class="content">
           <view class="content-name text-ellipsis">{{ item.name }}</view>
@@ -9,8 +9,8 @@
         </view>
       </view>
     </view>
-    <view class="opt-btn" @click="handleOpen" v-if="list.length > 3">
-      {{ curStatus ? '收起' : '查看更多' }}
+    <view class="opt-btn" @click="handleOpen" v-if="list.length > _count">
+      {{ curStatus ? '查看更多' : '收起' }}
     </view>
     <view class="tip">
       <image :src="tipIcon" mode="aspectFill"></image>
@@ -20,59 +20,58 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted,getCurrentInstance } from "vue";
+import { ref, onMounted, getCurrentInstance, watch, nextTick,computed } from "vue";
 import tipIcon from "@/static/images/common/tip.png";
-// const props = withDefaults(defineProps<{
-//    list:any[]
-// }>(),{
-//   list:()=>([])
-// })
-const list = ref<any[]>([
-  {
-    id: "1788832216529846274",
-    name: "红枣",
-    dosage: "口服",
-    imgPath: "http://172.16.10.30:8858/common/downloadFile?filePath=/image/20240510/a29130f5c33e903155839f3b2fb325f1.jpg"
-  },
-  {
-    id: "1788832216529846275",
-    name: "红枣",
-    dosage: "口服",
-    imgPath: "http://172.16.10.30:8858/common/downloadFile?filePath=/image/20240510/a29130f5c33e903155839f3b2fb325f1.jpg"
-  },
-  {
-    id: "1788832216529846276",
-    name: "红枣",
-    dosage: "口服",
-    imgPath: "http://172.16.10.30:8858/common/downloadFile?filePath=/image/20240510/a29130f5c33e903155839f3b2fb325f1.jpg"
-  },
-  {
-    id: "1788832216529846277",
-    name: "红枣",
-    dosage: "口服",
-    imgPath: "http://172.16.10.30:8858/common/downloadFile?filePath=/image/20240510/a29130f5c33e903155839f3b2fb325f1.jpg"
-  },
-  {
-    id: "1788832216529846278",
-    name: "红枣",
-    dosage: "口服",
-    imgPath: "http://172.16.10.30:8858/common/downloadFile?filePath=/image/20240510/a29130f5c33e903155839f3b2fb325f1.jpg"
-  },
-]);
-const curStatus = ref<boolean>(false);
+const props = withDefaults(defineProps<{
+  list: any[]
+}>(), {
+  list: () => ([])
+})
+const instance = getCurrentInstance()
+const query = uni.createSelectorQuery().in(instance)
+const curStatus = ref<boolean>(true);
+const productViewH = ref<number>(0);
+const ProductDropH = ref<number>(0);
+const _count = ref<number>(3);
+const customStyle = computed(()=>{
+  const statusH = !curStatus.value ? `${productViewH.value}px` : `${ProductDropH.value}px`
+  return {
+    height: props.list.length  > _count.value && productViewH.value ? statusH : 'auto'
+  }
+})
 const handleOpen = () => {
   curStatus.value = !curStatus.value
-  const instance = getCurrentInstance()
-  console.log(instance,'======instance')
-  const query = uni.createSelectorQuery().in(instance)
-  console.log(query,'======query')
-  // query
-  //   .select('.product-list')
-  //   .boundingClientRect((data) => {
-  //     console.log(data,'======data');
-  //   })
-  //   .exec();
 }
+const getViewH = async (selector:string): Promise<number> => {
+  return new Promise<number>((resolve, reject) => {
+    query
+      .select(selector)
+      .boundingClientRect((res: any) => {
+        console.log(res)
+        if (res) {
+          resolve(<number>res.height)
+        } else {
+          reject('获取失败')
+        }
+      })
+      .exec();
+  })
+}
+
+
+watch(() => props.list, () => {
+  nextTick(async () => {
+    try {
+      const childH = await getViewH('.product-item')
+      productViewH.value = await getViewH('.product-list')
+      ProductDropH.value = childH * _count.value
+    } catch (error) {
+      console.log(error)
+    }
+  })
+}, {
+  deep: true
+})
 </script>
 
 <style scoped lang="scss">
@@ -81,9 +80,12 @@ const handleOpen = () => {
   font-size: 24rpx;
 
   .product-list {
+    overflow: hidden;
+    transition: all 0.3s;
+
     .product-item {
       display: flex;
-      margin-bottom: 10rpx;
+      padding-bottom: 10rpx;
 
       image {
         min-width: 100rpx;
