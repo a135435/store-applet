@@ -10,7 +10,7 @@
       </view>
       <view v-if="customerDrugUser">
         <van-cell custom-style="background-color: #ECF5FF;margin: 16rpx 24rpx 48rpx 16rpx;width:96%;border-radius: 16px;"
-                  center :title="form.name" :label="ageStr" is-link :url="RouteName.UserBuyerList"/>
+                  center :title="form.name" :label="ageStr" is-link @click="jumpTo"/>
       </view>
       <view v-else>
         <van-field :border="false" :value="form.name"
@@ -46,7 +46,7 @@
           </view>
           <view slot="input" class="phoneInput">
             <view>+86</view>
-            <input  @input="inputChange('mobile',$event)" type="text" placeholder="输入手机号码">
+            <input v-bind:value="form.mobile" @input="inputChange('mobile',$event)" type="text" placeholder="输入手机号码">
           </view>
         </van-field>
       </view>
@@ -200,7 +200,7 @@ import Header from "@/pages/Prescription/components/Header.vue";
 import Step from "@/pages/Prescription/components/Step.vue";
 import {onLoad, onShow} from "@dcloudio/uni-app";
 import { PrescriptionAdd} from "@/services/api/prescription"
-import { redirectTo } from '@/routes/utils/navigateUtils';
+import {navigateTo, redirectTo} from '@/routes/utils/navigateUtils';
 import {RouteName} from "@/routes/enums/routeNameEnum";
 import {userCustomerListData} from '@/pages/UserBuyerList/hook/userCustomerListData'
 const {customerList, getCustomerDrugList, getCustomerDrugDetails} =  userCustomerListData()
@@ -363,6 +363,14 @@ const OptionClick = (card_index:any,index:any) =>{
   //   cartList.value[card_index].productPresOptionList[index]['check'] = true
   // }
 }
+function jumpTo(url) {
+  navigateTo({
+    url:RouteName.UserBuyerList,
+    props:{
+      type:'prescription'
+    }
+  })
+}
 // 提交信息并开方
 async function Add(){
   // 校验基本信息
@@ -394,7 +402,6 @@ async function Add(){
     }
   })
   for (let i=0;i<form.value.presProductList.length; i++){
-    console.log(form.value.presProductList[i].options)
     if (form.value.presProductList[i].options.length<1){
       await uni.showToast({
         title: "请确认已线下就诊且药品无过敏等不适症!",
@@ -437,35 +444,29 @@ const customStyle = computed(() => {
     top: `${rectInfo.value.mTSize + 248 + rectInfo.value.mBSize}rpx`,
   }
 })
-onShow(()=>{
-  wx.showLoading({
+onLoad(async (e) => {
+  await wx.showLoading({
     title: '加载中',
   })
-  setTimeout(function () {
-    wx.hideLoading()
-  }, 2000)
-})
-onLoad(async (e) => {
   // 获取商品列表
   let list = JSON.parse(decodeURIComponent(e.orderInfo))
-  // list.forEach((e: { productPresOptionList: { [x: string]: boolean; }[]; })=>{
-  //   e.productPresOptionList[0]['check'] = true
-  // })
-  console.log(222)
-  await getCustomerDrugList().then(e=>{
-    console.log(11111)
+  list.forEach((e: { productPresOptionList: { [x: string]: boolean; }[]; })=>{
+    e.productPresOptionList[0]['check'] = true
   })
-  console.log(customerList.value)
-  if (customerList.value.length>1){
-    let res = getCustomerDrugDetails(customerList[0].id)
-    // 合并对象
-    form.value = {...form.value,...res}
-    customerDrugUser.value = true
-  }
+  await getCustomerDrugList().then(async e => {
+    if (customerList.value.length >= 1) {
+      let res = await getCustomerDrugDetails(customerList.value[0].id)
+      // 合并对象
+      form.value = {...form.value, ...res}
+      customerDrugUser.value = true
+    }
+  })
+
   cartList.value = list
   form.value.cartItemIdList = list.map((e: { id: number; })=>e.id)
   //获取头部信息
   getRectSizeInfo()
+  await wx.hideLoading()
 })
 
 </script>
@@ -558,7 +559,6 @@ $top:90rpx;
   width: 100vw;
   height: calc(100% - 628rpx);
   padding: 24rpx 0 30rpx 0;
-  margin-top: 40rpx;
   overflow: auto;
   z-index: 200;
   .title{
