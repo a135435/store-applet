@@ -1,4 +1,4 @@
-import { ref,computed } from "vue";
+import { ref, computed } from "vue";
 import type { Ref } from "vue";
 import { storeToRefs } from "pinia";
 import type { CartAddParams } from "@/services/api/product";
@@ -16,21 +16,46 @@ interface DataSku {
 	count: number;
 	specId: string;
 }
-type BtnType = 'cart' | 'shop'
+export interface OptionAdd { productId: string, specId: string, isPres: 0 | 1, count: number };
+
+export type BtnType = 'cart' | 'shop'
 
 export default function (goodsInfo: Ref<any>) {
-    const { token, info: userInfo } = storeToRefs(userInfoStore())
-    const cartNum = ref<number>(1);
-    const curStatus = ref<BtnType>('cart')
-    //可用库存
+	const { token, info: userInfo } = storeToRefs(userInfoStore())
+	const cartNum = ref<number>(1);
+	const curStatus = ref<BtnType>('cart')
+	const normalMaxSize = ref<number>(99)
+	const curSku = computed(() => {
+		let result = ''
+		if (goodsInfo.value.appletProductSpecDTOList) {
+			result = goodsInfo.value.appletProductSpecDTOList.length  ? goodsInfo.value.appletProductSpecDTOList[0]?.id : ''
+		} else {
+			result = goodsInfo.value.specId
+		}
+		return result
+	})
+	//可用库存
 	const availStocks = computed<number>(() => {
-		const skuList: any[] = goodsInfo.value?.appletProductSpecDTOList || [];
+		const skuList: any[] = goodsInfo.value?.appletProductSpecDTOList  || [];
+		if(!goodsInfo.value.appletProductSpecDTOList){
+            return goodsInfo.value.availStocks
+		}
 		return skuList.reduce((pre, item) => {
-		pre += item.availStocks;
-		return pre;
+			pre += item.availStocks;
+			return pre;
 		}, 0)
 	});
-    const addCart = async () => {
+	//加入购物车上限
+	const cartMax = computed<any>(() => {
+	    let result = normalMaxSize
+		if (goodsInfo.value.appletProductSpecDTOList) {
+			result = goodsInfo.value.appletProductSpecDTOList.length ? goodsInfo.value.appletProductSpecDTOList[0]?.upper : normalMaxSize
+		} else {
+			result = goodsInfo.value.upper
+		}
+		return result
+	})
+	const addCart = async (callback: (info?: OptionAdd) => void) => {
 		try {
 			uni.showLoading({
 				title: "添加中...",
@@ -40,6 +65,7 @@ export default function (goodsInfo: Ref<any>) {
 				productId: goodsInfo.value.id,
 				isPres: goodsInfo.value.isPres,
 				count: cartNum.value,
+				specId: curSku.value,
 			};
 			await cartAdd(params);
 			uni.hideLoading();
@@ -48,6 +74,7 @@ export default function (goodsInfo: Ref<any>) {
 				icon: "none",
 				mask: true,
 			});
+			callback && callback(params)
 		} catch (e) {
 			uni.hideLoading();
 			uni.showToast({
@@ -57,7 +84,7 @@ export default function (goodsInfo: Ref<any>) {
 			});
 		}
 	};
-    //非处方下单
+	//非处方下单
 	const notPresOrder = async (info: any) => {
 		const params = {
 			data: {
@@ -89,14 +116,15 @@ export default function (goodsInfo: Ref<any>) {
 		const res = await PrescriptionToEdit(params);
 		return res;
 	};
-    //立即购买添加购物车
+	//立即购买添加购物车
 	const handleCartPreOrderAdd = async () => {
 		try {
 			uni.showLoading({ title: "", mask: true });
-			const params:CartAddParams = {
+			const params: CartAddParams = {
 				productId: goodsInfo.value.id,
 				isPres: goodsInfo.value.isPres,
 				count: cartNum.value,
+				specId: curSku.value,
 			};
 			const res = await cartPreOrderAdd(params);
 			//添加成功进入购物车处方和非处方流程
@@ -137,20 +165,20 @@ export default function (goodsInfo: Ref<any>) {
 			});
 		}
 	};
-    const handleSave = (type:BtnType) => {
-        if (!token.value) {  
-            return
-        }
-        curStatus.value = type
-        if (goodsInfo.value.price <= 0) {
-            uni.showToast({
-                title: `商品价格为0，无法${curStatus.value === 'cart' ? '加入购物车' : '下单或开处方'}！`,
-                mask: true,
-                icon: "none"
-            })
-            return
-        }
-		if(cartNum.value > availStocks.value){
+	const handleSave = (type: BtnType,callback?: (info?: OptionAdd) => void) =>{
+		if (!token.value) {
+			return
+		}
+		curStatus.value = type
+		if (goodsInfo.value.price <= 0) {
+			uni.showToast({
+				title: `商品价格为0，无法${curStatus.value === 'cart' ? '加入购物车' : '下单或开处方'}！`,
+				mask: true,
+				icon: "none"
+			})
+			return
+		}
+		if (cartNum.value > availStocks.value) {
 			uni.showToast({
 				title: "库存不足!",
 				mask: true,
@@ -158,29 +186,30 @@ export default function (goodsInfo: Ref<any>) {
 			})
 			return
 		}
-        switch (curStatus.value) {
-            case 'cart':
-                addCart()
-                break;
-            case 'shop':
-                if (goodsInfo.value.isPres === 1 && !userInfo.value.isAuth) {
-                    uni.showToast({
-                        title: '您的个人信息还没有认证！',
-                        mask: true,
-                        icon: 'none'
-                    })
-                    return
-                }
-                handleCartPreOrderAdd()
-                break;
-            default:
-                break;
-        }
-    }
-    return {
-        addCart,
-        handleCartPreOrderAdd,
-        handleSave,
+		switch (curStatus.value) {
+			case 'cart':
+				addCart(callback)
+				break;
+			case 'shop':
+				if (goodsInfo.value.isPres === 1 && !userInfo.value.isAuth) {
+					uni.showToast({
+						title: '您的个人信息还没有认证！',
+						mask: true,
+						icon: 'none'
+					})
+					return
+				}
+				handleCartPreOrderAdd()
+				break;
+			default:
+				break;
+		}
+	}
+	return {
+		addCart,
+		handleCartPreOrderAdd,
+		handleSave,
 		cartNum,
-    }
+		cartMax,
+	}
 }

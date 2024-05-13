@@ -20,7 +20,7 @@
 							<view class="goods-info">
 								<GoodsTitle :state="item" :isAutoComputed="false" />
 								<view class="info-price">
-									<PriceContent :price='item.price' >
+									<PriceContent :price='item.price' :is-auto-computed="false">
 									</PriceContent>
 									<NumberBox :value="item.count" @onStep='handleStepChange($event, item)'
 										:maxSize='item.upper'></NumberBox>
@@ -113,7 +113,7 @@ function handleReset() {
 }
 onShow(() => {
 	if (token.value) {
-		// reloadData()
+		reloadData()
 	}
 })
 </script>

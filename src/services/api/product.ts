@@ -61,6 +61,7 @@ export interface CartAddParams{
     productId:string;
 	isPres:0|1;
 	count:number;
+	specId:string;
 }
 
 export async function cartAdd(params:CartAddParams){

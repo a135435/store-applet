@@ -1,36 +1,48 @@
 import { ref, reactive, watch } from "vue";
 import type { Ref } from "vue";
-import { queryGoodslistSearch } from "@/services/api/product";
+import { queryGoodslistAndLogin,queryGoodsList } from "@/services/api/product";
 import { isNullOrUnDef } from "@/utils/isUtils";
+import { userInfoStore } from "@/stores/modules/user";
+import { storeToRefs } from "pinia";
 interface PageVo {
   current: number;
   size: number;
   total: number;
 }
-export default function (modal?: Ref<any>) {
+interface GoodsProps {
+  type: 1 | 2;
+  isUseToken: boolean;
+  modal?: Ref<any>;
+}
+export default function (props:GoodsProps) {
+  const { type, isUseToken, modal } = props;
+  const { token } = storeToRefs(userInfoStore())
   const pageVo = reactive<PageVo>({
     current: 1,
-    size: 20,
+    size: 30,
     total: 0,
   });
   const goodsLoading = ref<boolean>(false);
   const goodsList = ref<any[]>([]);
   const getGoodsList = async () => {
-    console.log(111)
     try {
       goodsLoading.value = true;
-      const params = {
+      const params:any = {
         data: {
-          cateId:modal? modal.value.activeKey:'',
-          type:1
+          type,
         },
         pageVO: {
           current: pageVo.current,
           size: pageVo.size,
         },
       };
-      // const api = token.value ? queryGoodslistAndLogin : queryGoodsList;
-      const { records, total } = await queryGoodslistSearch(params);
+      if(modal){
+        if(modal.value.activeKey){
+          params.data.cateId = modal.value.activeKey
+        }
+      }
+      const api = isUseToken && token.value ? queryGoodslistAndLogin : queryGoodsList;
+      const { records, total } = await api(params);
       goodsList.value = [...goodsList.value, ...records];
       pageVo.total = Number(total);
     } catch (e) {

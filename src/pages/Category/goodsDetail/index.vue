@@ -93,7 +93,7 @@
 					<view class="btn-store" v-if="curType === '1'">
 						<van-button type="default"
 							custom-style='margin-right: 20rpx;color:var(--primary-color);background:#ecf5ff;' round
-							@click="showSku = true" :disabled="false">加入购物车</van-button>
+							@click="handleShowModal" :disabled="false">加入购物车</van-button>
 						<van-button type="primary" round @click="handleSave('shop')"
 							:disabled="tempGoodsInfo.isPublish != 1">立即购买</van-button>
 					</view>
@@ -163,6 +163,9 @@ const handlePreViewImage = (current: number) => {
 		indicator: 'number',
 		current
 	})
+}
+const handleShowModal = ()=>{
+	showSku.value = true
 }
 onLoad((options: { id: string, type: Detailtype }) => {
 	detailId.value = options.id

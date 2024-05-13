@@ -2,17 +2,19 @@
 	<view class="card-box">
 		<view class="image">
 			<MaskBanner :is-use-type-mask="true"
-								 :type="cardInfo.availStocks == 0?'stock':cardInfo.isPres == 1?'pres':null"
-								  v-if="cardInfo.availStocks == 0 || cardInfo.isPres == 1"></MaskBanner>
-			<van-image width="100%" height="100%" :src="cardInfo.firstImg" :lazy-load="true" />
+				:type="cardInfo.availStocks == 0 ? 'stock' : cardInfo.isPres == 1 ? 'pres' : null"
+				v-if="cardInfo.availStocks == 0 || cardInfo.isPres == 1"></MaskBanner>
+			<van-image fit="contain" width="100%" height="100%" :src="cardInfo.firstImg" :lazy-load="true" />
 		</view>
 		<view class="card-content">
 			<GoodsTitle :state="cardInfo" />
 			<view class="content-opt">
 				<PriceContent :price="cardInfo.price" :is-auto-computed="false" />
-				<view @click.stop="() => emits('chooseSku', cardInfo.id)">
+				<view @click.stop="handleClick" v-if="!cardInfo.purchaseCount">
 					<van-button type="primary" size="small" round>购买</van-button>
 				</view>
+				<NumberBox :value="isNullOrUnDef(cardInfo.purchaseCount) ? 0 : cardInfo.purchaseCount"
+					:max-size="cardInfo.upper || 99" :min-size="0" @onStep="handleCartUpdate" v-else></NumberBox>
 			</view>
 		</view>
 	</view>
@@ -20,57 +22,56 @@
 
 <script setup lang="ts">
 import GoodsTitle from "../../goodsDetail/components/GoodsTitle.vue"
+import NumberBox from "../NumberBox.vue"
 import PriceContent from "../PriceContent.vue"
 import { userInfoStore } from "@/stores/modules/user";
 import MaskBanner from "@/components/MaskBanner/index.vue";
 import { isNullOrUnDef } from "@/utils/isUtils";
 import { storeToRefs } from "pinia";
+import { useCommon } from "@/hooks";
 interface Props {
 	cardInfo: any;
 }
-interface OptionAdd { productId: string, specId: string, isPres: 0 | 1, count: number };
 interface OptionUpdate { productId: string, specId: string, number: number };
 interface OptionDel { productId: string, specId: string };
 const { token } = storeToRefs(userInfoStore())
+const { jumpToUrl } = useCommon()
 const props = withDefaults(defineProps<Props>(), {
 	cardInfo: () => ({})
 })
 const emits = defineEmits<{
 	(e: 'chooseSku', id: string): void;
-	(e: 'addCart', val: OptionAdd): void;
 	(e: 'updateCart', val: OptionUpdate): void;
 	(e: 'delCart', val: OptionDel): void;
 }>()
-const handleCart = (count: number) => {
-	const curInfo = props.cardInfo?.appletProductSpecDTOList[0]
-	if (curInfo.price <= 0) {
+const handleClick = () => {
+	if (!token.value) {
+		jumpToUrl('Login')
+		return
+	}
+	emits('chooseSku', props.cardInfo.id)
+}
+
+const handleCartUpdate = (val: number, count: number) => {
+	if (count > props.cardInfo.availStocks) {
 		uni.showToast({
-			title: "商品价格为0，无法加入购物车！",
+			title: "库存不足!",
 			mask: true,
 			icon: "none"
 		})
 		return
 	}
-	emits('addCart', {
-		productId: props.cardInfo.id,
-		specId: curInfo.id,
-		isPres: props.cardInfo.isPres,
-		count,
-	})
-}
-
-const handleCartUpdate = (val:number,count:number)=>{
-	const curInfo = props.cardInfo?.appletProductSpecDTOList[0]
-	if(count > 0){
+	
+	if (count > 0) {
 		emits('updateCart', {
 			productId: props.cardInfo.id,
-			specId: curInfo.id,
-			number:val,
+			specId: props.cardInfo.specId,
+			number: val,
 		})
-	}else{
+	} else {
 		emits('delCart', {
 			productId: props.cardInfo.id,
-			specId: curInfo.id,
+			specId: props.cardInfo.specId,
 		})
 	}
 }

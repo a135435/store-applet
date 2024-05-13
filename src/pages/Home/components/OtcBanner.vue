@@ -4,7 +4,7 @@
             @click="jumpToUrl('GoodsDetail', { id: item.id, type: 1 })">
             <view class="header-box">
                 <MaskBanner v-if="item.availStocks == 0" :is-use-type-mask="true" type="stock"></MaskBanner>
-                <van-image width="100%" height="350rpx" :src="item.firstImg" :lazy-load="true" />
+                <van-image fit="contain" width="100%" height="350rpx" :src="item.firstImg" :lazy-load="true" />
             </view>
             <view class="content-box">
                 【{{ item.frontName }}】{{ item.name }} {{ item.specName }}
@@ -12,7 +12,7 @@
             <view class="footer-box">
                 <view class="price">
                     <text>￥</text>
-                    <text>{{ item.price }}</text>
+                    <text>{{ item.price?item.price / 100 :0 }}</text>
                 </view>
             </view>
         </view>
@@ -23,13 +23,13 @@
 import { ref, onMounted } from "vue";
 import MaskBanner from "@/components/MaskBanner/index.vue";
 import { useCommon } from "@/hooks";
-import { useGoodData } from "@/pages/Category/hooks";
-const { jumpToUrl } = useCommon()
-const { loadGoodsData,reloadGoodsData,goodsLoading,goodsList } = useGoodData()
-onMounted(() => {
-    console.log('---------')
-    reloadGoodsData()
+const props = withDefaults(defineProps<{
+    goodsList: any[]
+}>(), {
+    goodsList: () => []
 })
+
+const { jumpToUrl } = useCommon()
 </script>
 
 <style scoped lang="scss">

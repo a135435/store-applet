@@ -14,21 +14,21 @@
 			<view class="add-cart">
 				<view class="add-title">购物车数量</view>
 				<view class="add-opt">
-					<NumberBox :value="cartNum" @update:value='handleStepChange' :maxSize='tempVal.curInfo.maxSize' />
+					<NumberBox :value="cartNum" @update:value='handleStepChange' :maxSize='cartMax' />
 				</view>
 			</view>
 			<view class="footer-box">
 				<van-button v-if="type === 'normal'" type="primary" custom-style='width: 100%;' round
-					@click="handleSave" :disabled="!cartNum">确定</van-button>
+					@click="handleClick('cart')" :disabled="!cartNum">确定</van-button>
 				<view class="store-btn" v-else>
 					<view class="btn-box">
 						<van-button type="default"
 							custom-style='width:100%;margin-right: 20rpx;color:var(--primary-color);background:#ecf5ff;'
-							round @click="handleSave('cart')" :disabled="!cartNum">加入购物车</van-button>
+							round @click="handleClick('cart')" :disabled="!cartNum">加入购物车</van-button>
 					</view>
 					<!-- otc直接下单 处方药开放 -->
 					<view class="btn-box">
-						<van-button type="primary" custom-style='width:100%;' round @click="handleSave('shop')"
+						<van-button type="primary" custom-style='width:100%;' round @click="handleClick('shop')"
 							:disabled="!cartNum">{{ tempRef.isPres == 1 ? '开方购买' : "去下单" }}</van-button>
 					</view>
 				</view>
@@ -45,6 +45,7 @@ import PriceContent from "@/pages/Category/components/PriceContent.vue"
 import { goodsDetail } from "@/services/api/product"
 import { isObject } from "@/utils/isUtils";
 import useCart from "./hooks/useCart";
+import type { BtnType, OptionAdd } from "./hooks/useCart";
 interface Props {
 	//是否默认加载详情数据可控
 	isImmediate?: boolean;
@@ -68,22 +69,30 @@ const props = withDefaults(defineProps<Props>(), {
 const emits = defineEmits<{
 	(e: 'update:show', val: boolean): void;
 	(e: 'refresh'): void;
+	(e: 'addCart', info: OptionAdd): void;
 }>()
 const tempRef = ref({ ...props.state })
-const { handleSave, cartNum } = useCart(tempRef)
+const { handleSave, cartNum,cartMax } = useCart(tempRef)
 const _show = computed({
 	get: () => props.show,
 	set: (val) => emits('update:show', val)
 })
-const tempVal = reactive({
-	cartNum: 1,
-	data: {},
-	curInfo: {
-		path: '',
-		price: 0,
-		maxSize: 99
-	},
-})
+const handleClick = (type: BtnType) => {
+	switch (type) {
+		case 'cart':
+			handleSave('cart', (info) => {
+				console.log(211111)
+				emits('addCart', info)
+	            onClose()
+			})
+			break;
+		case 'shop':
+			handleSave('shop')
+			break;
+		default:
+			break;
+	}
+}
 const onClose = () => {
 	_show.value = false
 	emits('refresh')
@@ -156,12 +165,13 @@ watch(() => props.productId, (newVal) => {
 			margin-right: 20rpx;
 			border-radius: 8rpx;
 		}
-		.content-detail{
-            height: 100%;
+
+		.content-detail {
+			height: 100%;
 			display: flex;
 			flex-direction: column;
 			justify-content: space-between;
-		} 
+		}
 	}
 
 
