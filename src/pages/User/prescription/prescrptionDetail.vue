@@ -129,11 +129,10 @@
                     <van-image  width="120rpx" height="120rpx" :src=item.productPath></van-image>
                 </view>
                 <view class="goods-name">
-                    <view class="title">{{item.productName }}哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈</view>
-                    <view class="spec">
+                    <view class="title">{{item.productName }}{{item.specName}}</view>
+                    <!-- <view class="spec">
                         <text>{{item.specName}}</text>
-                        <!-- <text> x {{ item.rpCount }}</text> -->
-                    </view>
+                    </view> -->
                 </view>
                 </view>
                 <view class="diagnosis ">
