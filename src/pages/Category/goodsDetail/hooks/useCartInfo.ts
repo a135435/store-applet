@@ -4,14 +4,14 @@ import {
 	cartCountCartNumber,
 } from "@/services/api/product";
 type BtnStatus = "drug" | "save";
-type BtnText = "开放购买" | "立即购买";
+type BtnText = "开方购买" | "立即购买";
 export default function () {
 	//购物车数量
 	const cartNum = ref<number>(1);
 	const tempCartNum = ref<number>(0);
 	const showCartModal = ref<boolean>(false);
 	const btnMap: Record<BtnStatus, BtnText> = {
-		drug: "开放购买",
+		drug: "开方购买",
 		save: '立即购买',
 	  };
 	const getCartCount = async () => {

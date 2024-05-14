@@ -15,7 +15,7 @@ import { RouteName } from "@/routes/enums/routeNameEnum";
 import { navigateTo } from "@/routes/utils/navigateUtils";
 const { info: userInfo } = storeToRefs(userInfoStore());
 type BtnStatus = "drug" | "save";
-type BtnText = "开放购买" | "去下单";
+type BtnText = "开方购买" | "去下单";
 interface DataSku {
   count: number;
   specId: string;
@@ -33,13 +33,13 @@ export default function (resetFn?: () => void) {
   const loading = ref<boolean>(false);
   const loadStatus = ref<"loading" | "noData">("loading");
   const checkList = computed(() =>
-    cartList.value.filter((item) => item.isCheck)
+      cartList.value.filter((item) => item.isCheck)
   );
   const chooseSum = computed<number>(() => {
     return cartList.value.filter((item) => item.isCheck).length;
   });
   const btnMap: Record<BtnStatus, BtnText> = {
-    drug: "开放购买",
+    drug: "开方购买",
     save: "去下单",
   };
   //记录当前是否是处方药
@@ -284,6 +284,7 @@ export default function (resetFn?: () => void) {
         url: RouteName.OrderConfirm,
         props: {
           orderInfo,
+          type:1
         },
       });
     } catch (error) {
@@ -324,6 +325,7 @@ export default function (resetFn?: () => void) {
             url: RouteName.UserVerify,
             props: {
               orderInfo,
+              type:1,
             },
           });
         }, 1500);
