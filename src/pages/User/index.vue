@@ -168,12 +168,12 @@ const serviceItems: ItemInfo[] = [
         url: RouteName.PrescriptionList,
         count: 0
     },
-    // {
-    //     img: "../../static/images/user/drugTaker.png",
-    //     name: "用药人",
-    //     url: RouteName.UserBuyerList,
-    //     count: 0
-    // },
+    {
+        img: "../../static/images/user/drugTaker.png",
+        name: "用药人",
+        url: RouteName.UserBuyerList,
+        count: 0
+    },
     {
         img: "../../static/images/user/coupon.png",
         name: "优惠券",
