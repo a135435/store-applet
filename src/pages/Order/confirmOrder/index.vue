@@ -26,13 +26,15 @@
 				</view>
 				<view class="goodsItemInfo">
 					<view class="goodsName">{{ item.productName }}</view>
-					<view class="goodsSpecification">{{ item.specName }}</view>
-					<view class="goodsPrice">
-						<view class="moneyIcon">￥</view>
-						<view class="priceNumber">{{ item.price / 100 }} <text class="repertory">库存紧张</text> </view>
+					<view class="priceAndNum" >
+						<view class="goodsPrice" >
+							<text class="totalMoneyIconS">￥</text>
+							<text class="priceNumber">{{ item.price / 100 }}</text>
+							
+						</view>
+						<view class="goodsNumber"><van-icon name="cross" />{{ item.count }}</view>
 					</view>
 				</view>
-				<view class="goodsNumber"><van-icon name="cross" />{{ item.count }}</view>
 			</view>
 		</view>
 		<view class="recipeInfo" v-if="!!presId">
@@ -92,6 +94,9 @@ const { paymentFn } = UserPayment()
 
 onLoad((e) => {
 	const params = JSON.parse(decodeURIComponent(e.orderInfo))
+	const type = e.type
+	console.log(params, 'params');
+
 
 	if (!!params.customerAddressDTO) {
 		Object.assign(defaultAddress, params.customerAddressDTO)
@@ -186,7 +191,7 @@ const payFn = () => {
 			return
 		}
 		// 支付
-		paymentFn(res.response, res.orderCode)
+		// paymentFn(res.response, res.orderCode)
 	}).catch((err) => {
 		// 重复两次就提示错误
 		if (err.data?.code === "409") {
@@ -340,8 +345,8 @@ page {
 			padding: 20rpx 0;
 
 			.goodsImg {
-				width: 160rpx;
-				height: 160rpx;
+				width: 128rpx;
+				height: 128rpx;
 
 				image {
 					width: 100%;
@@ -350,47 +355,37 @@ page {
 			}
 
 			.goodsItemInfo {
+				height: 128rpx;
+				border: 1xps solid black;
 				flex: 1;
+				display: flex;
+				flex-direction: column;
+				justify-content: space-between;
 				margin-left: 20rpx;
 
 				.goodsName {
 					font-size: 26rpx;
 					color: #000;
+					font-weight: 500;
 				}
-
-				.goodsSpecification {
-					font-size: 24rpx;
-					color: #666666;
-					margin-top: 10rpx;
+				.priceAndNum{
+					display: flex;
+					justify-content: space-between;
 				}
 
 				.goodsPrice {
-					margin-top: 10rpx;
 					color: var(--primary-color);
-					display: flex;
-
-					.moneyIcon {
-						position: relative;
-						top: 10rpx;
-						font-size: 26rpx;
-					}
-
 					.priceNumber {
-						font-weight: 600;
 						font-size: 36rpx;
-
-						.repertory {
-							color: var(--primary-color);
-							font-size: 16rpx;
-						}
 					}
 				}
-			}
-
-			.goodsNumber {
+				.goodsNumber {
 				font-size: 32rpx;
 				color: #666666;
 			}
+			}
+
+			
 		}
 
 		// 除去最后一个都加上border
