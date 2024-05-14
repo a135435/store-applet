@@ -1,0 +1,14 @@
+<template>
+    <webview :src="srcRef"></webview>
+</template>
+<script setup lang="ts">
+import { onLoad } from "@dcloudio/uni-app";
+import { ref } from "vue";
+let srcRef = ref('')
+    onLoad((options)=>{
+        srcRef.value = options.src || ''
+        uni.setNavigationBarTitle({
+	        title: options.title || '文档'
+        });
+    })
+</script>
