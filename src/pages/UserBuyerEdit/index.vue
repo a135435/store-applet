@@ -96,7 +96,7 @@ function handleRelationShow(){
   relationShow.value = true
 }
 const handleRelationFinish = (event) => {
-  form.value.relation = event.detail + 1
+  form.value.relation = event.detail.index + 1
   handleClose()
 }
 // 出生日期
