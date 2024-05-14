@@ -12,7 +12,7 @@
                 </view>
             </view>
         </view>
-        <view class="content-warp">
+        <scroll-view class="content-warp" scroll-y  @scrolltolower="loadGoodsData">
             <swiper class="warp-swiper" :autoplay="true" circular :indicator-dots="true" indicator-active-color='#fff'
                 :interval="3000">
                 <swiper-item v-for="(item, index) in swiperData" :key="item.id">
@@ -28,16 +28,20 @@
                 <ServerBanner />
             </BannerContainer>
             <BannerContainer v-if="isLimit" custom-style="margin-top: 20rpx;" title="健康疗法">
-                <CureBanner />
+                <CureBanner :cureData="cureData" />
+                <van-empty description="暂无疗法" :image="goodsEmpty" v-if="!cureData.length" />
+                <LoadLoading :show='loading' />
             </BannerContainer>
-            <view class="wrap-cure-btn" @click="jumpToUrl('Therapy')" v-if="isLimit">
+            <view class="wrap-cure-btn" @click="jumpToUrl('Therapy')" v-if="isLimit && cureData.length > 10">
                 <text>查看更多疗法</text>
                 <van-icon name="arrow" size="40rpx" color="#C9CDD4" />
             </view>
             <BannerContainer custom-style="margin-top: 20rpx;" :is-show-title="false">
-                <OtcBanner />
+                <OtcBanner :goodsList="goodsList" />
+                <van-empty description="暂无商品" :image="goodsEmpty" v-if="!goodsList.length" />
             </BannerContainer>
-        </view>
+            <LoadLoading :show='goodsLoading' />
+        </scroll-view>
     </view>
 </template>
 
@@ -49,8 +53,11 @@ import BannerContainer from "./components/BannerContainer.vue";
 import ServerBanner from "./components/ServerBanner.vue";
 import CureBanner from "./components/CureBanner/index.vue";
 import OtcBanner from "./components/OtcBanner.vue";
-import { useSwiperData } from "./hooks";
+import LoadLoading from "@/components/LoadLoading/index.vue"
+import { useSwiperData,useCureData } from "./hooks";
 import { useCommon } from "@/hooks";
+import { useGoodData } from "@/pages/Category/hooks";
+import goodsEmpty from "@/static/images/category/empty.png";
 import customerIcon from "@/static/images/home/customer.png";
 import searchIcon from "@/static/images/home/search.png";
 import { systemStore } from "@/stores/modules/system";
@@ -58,9 +65,18 @@ import { storeToRefs } from "pinia";
 const { isLimit } = storeToRefs(systemStore())
 const { customStyle, jumpToUrl, rectInfo, contactUs } = useCommon()
 const { swiperData, getSwiperData, handleSwiperClick } = useSwiperData()
+const { cureData, getCureData,loading } = useCureData()
+const { loadGoodsData,reloadGoodsData,goodsLoading,goodsList } = useGoodData({
+    type:1,
+    isUseToken:false
+})
 onLoad(() => {
     //获取轮播图
     getSwiperData()
+    //获取疗法数据
+    getCureData()
+    //获取药品数据
+    reloadGoodsData()
 })
 </script>
 

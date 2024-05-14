@@ -3,14 +3,14 @@
 		<text class="price-icon">￥</text>
 		<text class="price-warp" v-if="isAutoComputed">
 			<template v-if="priceInfo.max>0">
-				{{`${priceInfo.min.toFixed(remainder)}~${priceInfo.max.toFixed(remainder)}`}}
+				{{`${priceInfo.min}~${priceInfo.max}`}}
 			</template>
 			<template v-else>
-				{{ priceInfo.min.toFixed(remainder) }}
+				{{ priceInfo.min}}
 			</template>
 		</text>
 		<text class="price-warp" v-else>
-			{{_price.toFixed(remainder)}}
+			{{_price}}
 		</text>
 	</view>
 </template>

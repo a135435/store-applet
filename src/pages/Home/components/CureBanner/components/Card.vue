@@ -1,11 +1,11 @@
 <template>
-    <view class="card-warp" @click="jumpToUrl('GoodsDetail', { id: cardInfo.id, type: 1 })">
+    <view class="card-warp" @click="jumpToUrl('GoodsDetail', { id: cardInfo.id, type: cardInfo.type })">
             <view class="header-box">
-                <view class="type">
-                    {{ cardInfo.type }}
+                <view class="type" v-if="cardInfo.cateName">
+                    {{ cardInfo.cateName }}
                 </view>
                 <MaskBanner v-if="cardInfo.availStocks == 0" :is-use-type-mask="true" type="stock"></MaskBanner>
-                <van-image width="100%" height="350rpx" :src="cardInfo.firstImg" :lazy-load="true" />
+                <van-image fit="contain" width="100%" height="350rpx" :src="cardInfo.firstImg" :lazy-load="true" />
             </view>
             <view class="content-box">
                 {{ cardInfo.name }}
@@ -14,7 +14,7 @@
                 <view class="price">
                     ￥{{ cardInfo.dailyCost?cardInfo.dailyCost / 100:0 }}元/日
                 </view>
-                <view class="sale">已售{{ cardInfo.soldQty }}</view>
+                <view class="sale">已售{{ cardInfo.soldQty || 0 }}</view>
             </view>
         </view>
 </template>

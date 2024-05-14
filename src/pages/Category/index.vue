@@ -20,21 +20,22 @@
 				<scroll-view class="card-list" :style="goodsBarStyle" scroll-y @scrolltolower="loadGoodsData">
 					<view class="card-item" v-for="item in goodsList" @click="jumpToUrl('GoodsDetail',{id:item.id,type:1})"
 						:key="item.id">
-						<Card :cardInfo='item' @chooseSku='chooseSku' ></Card>
+						<Card :cardInfo='item' @chooseSku='chooseSku' @updateCart="updateCart"
+							@delCart="delCart"></Card>
 					</view>
 					<LoadLoading :show='goodsLoading' />
 					<van-empty description="暂无商品" :image="goodsEmpty" v-if="!goodsLoading && !goodsList.length" />
 				</scroll-view>
 			</view>
 		</view>
-		<GoodsSkuModal v-model:show="show" :is-auto-computed-price="false" :state='skuState' type="shop" :safeBottom='false' />
+		<GoodsSkuModal v-model:show="show" :is-auto-computed-price="false" @add-cart="addCart" :state='skuState' type="shop" :safeBottom='false' />
 	</view>
 </template>
 
 <script lang="ts" setup>
 import { onShow,onLoad } from "@dcloudio/uni-app";
 import { ref, watch, computed, onMounted } from "vue"
-import { useGoodData, useRecipeHint } from "./hooks"
+import { useGoodData, useRecipeHint,useCartOpt } from "./hooks"
 import {useCommon} from "@/hooks";
 import SideBar from "./components/SideBar.vue";
 import Card from "./components/Card/index.vue";
@@ -44,7 +45,7 @@ import goodsEmpty from "@/static/images/category/empty.png";
 import searchIcon from "@/static/images/home/search.png";
 import { userInfoStore } from "@/stores/modules/user";
 import { storeToRefs } from "pinia";
-const { token } = storeToRefs(userInfoStore());
+const { token } = storeToRefs(userInfoStore())
 const initParams = {
 	keyword: '',
 	activeKey: '',
@@ -53,11 +54,16 @@ const initParams = {
 const modal = ref({ ...initParams })
 const { jumpToUrl,customStyle,handleBack,rectInfo } = useCommon()
 const { goodsBarStyle, sideBarStyle } = useRecipeHint()
-const { goodsList, getGoodsList, loadGoodsData, goodsLoading, reloadGoodsData} = useGoodData(modal, token)
+const { goodsList, loadGoodsData, goodsLoading, reloadGoodsData} = useGoodData({
+	type:1,
+	isUseToken:true,
+	modal
+})
+const { addCart,updateCart,delCart } = useCartOpt(goodsList)
 
 const show = ref<boolean>(false)
 const skuState = ref<any>({})
-//选规格
+//购买
 const chooseSku = (id: string) => {
 	//获取当前商品
 	const info = goodsList.value.find(item => item.id === id) || {}
@@ -68,16 +74,14 @@ const chooseSku = (id: string) => {
 watch(() => modal.value.activeKey, () => {
 	reloadGoodsData()
 })
-watch(() => token.value, () => {
+watch(()=>token.value,()=>{
 	reloadGoodsData()
 })
-// onShow(() => {
-// 	if (token.value) {
-// 		recipeHintId.value = null
-// 		getPresUse()
-// 	}
-// })
-onLoad(() => {
+onLoad(({id,name}) => {
+	if(id){
+        modal.value.activeKey = id
+		modal.value.cateName = name
+	}
 	reloadGoodsData()
 })
 </script>

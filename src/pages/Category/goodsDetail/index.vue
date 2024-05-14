@@ -23,7 +23,8 @@
 								<template v-if="curType == '2'">
 									<van-button type="primary" custom-style='margin-right:20rpx;' color='#4be092'
 										size='mini'>{{ dailyCost }}元/日</van-button>
-									<van-button type="danger" color="#ff6864" size='mini'>用药周期{{ cycleDay }}天</van-button>
+									<van-button type="danger" color="#ff6864" size='mini'>用药周期{{ cycleDay
+										}}天</van-button>
 								</template>
 							</view>
 							<view class="sold">
@@ -70,48 +71,46 @@
 			</view>
 		</view>
 		<view class="footer-box isIPhoneXRegexBottom">
-			<template v-if="token">
-				<view class="footer-left">
-					<view class="share">
-						<image src="../../../static/images/common/share.png" mode="aspectFill"></image>
-						<view class="share-text">分享</view>
-						<button open-type="share"></button>
-					</view>
-					<view class="share">
-						<image src="../../../static/images/common/consult.png" mode="aspectFill"></image>
-						<view class="share-text">咨询</view>
-						<button open-type="contact" @contact="contactUs"></button>
-					</view>
-					<view class="cart" @click="showCartModal = true" v-if="curType === '1'">
-						<view class="cart-tag">{{ tempCartNum }}</view>
-						<image class="cart-image" src="../../../static/images/common/cart.png" mode="aspectFill">
-						</image>
-						<view class="cart-text">购物车</view>
-					</view>
+			<view class="footer-left">
+				<view class="share">
+					<image src="../../../static/images/common/share.png" mode="aspectFill"></image>
+					<view class="share-text">分享</view>
+					<button open-type="share"></button>
 				</view>
-				<view class="footer-right">
-					<view class="btn-store" v-if="curType === '1'">
-						<van-button type="default"
-							custom-style='margin-right: 20rpx;color:var(--primary-color);background:#ecf5ff;' round
-							@click="showSku = true" :disabled="false">加入购物车</van-button>
-						<van-button type="primary" round @click="handleSave('shop')"
-							:disabled="tempGoodsInfo.isPublish != 1">立即购买</van-button>
-					</view>
-					<view class="btn-cure" v-else>
-						<van-button type="primary" round @click="handleCureCommit" custom-style='width:100%;'
-							:disabled="false">提交需求</van-button>
-					</view>
+				<view class="share">
+					<image src="../../../static/images/common/consult.png" mode="aspectFill"></image>
+					<view class="share-text">咨询</view>
+					<button open-type="contact" @contact="contactUs"></button>
 				</view>
-			</template>
-			<view v-else style="display: flex;flex:1;justify-content: flex-end;">
+				<view class="cart" @click="handleShowModal('cart')" v-if="curType === '1'">
+					<view class="cart-tag">{{ tempCartNum }}</view>
+					<image class="cart-image" src="../../../static/images/common/cart.png" mode="aspectFill">
+					</image>
+					<view class="cart-text">购物车</view>
+				</view>
+			</view>
+			<view class="footer-right">
+				<view class="btn-store" v-if="curType === '1'">
+					<van-button type="default"
+						custom-style='margin-right: 20rpx;color:var(--primary-color);background:#ecf5ff;' round
+						@click="handleShowModal('jionCart')" :disabled="false">加入购物车</van-button>
+					<van-button type="primary" round @click="handleSave('shop')"
+						:disabled="tempGoodsInfo.isPublish != 1">{{ btnMap[`${tempGoodsInfo.isPres == 1?'drug':'save'}`] }}</van-button>
+				</view>
+				<view class="btn-cure" v-else>
+					<van-button type="primary" round @click="handleSave('shop')" custom-style='width:100%;'
+						:disabled="false">提交需求</van-button>
+				</view>
+			</view>
+			<!-- <view v-else style="display: flex;flex:1;justify-content: flex-end;">
 				<van-button type="primary" round block @click="jumpToUrl('Login')">
 					请先登录
 				</van-button>
-			</view>
+			</view> -->
 		</view>
 	</view>
-	<GoodsSkuModal v-model:show="showSku" :state='tempGoodsInfo' />
-	<CartModal v-model:show="showCartModal"></CartModal>
+	<GoodsSkuModal v-model:show="showSku" @refresh='handleRefresh' :state='tempGoodsInfo' />
+	<CartModal v-model:show="showCartModal" @refresh='handleRefresh'></CartModal>
 </template>
 
 <script setup lang="ts">
@@ -135,11 +134,11 @@ import "@/static/css/quill.bubble.css"
 import "@/static/css/quill.core.css"
 import "@/static/css/quill.snow.css"
 import { storeToRefs } from "pinia";
-const { jumpToUrl, rectInfo, handleBack,contactUs } = useCommon()
+const { jumpToUrl, rectInfo, handleBack, contactUs } = useCommon()
 const { token, info: userInfo } = storeToRefs(userInfoStore())
 const { tempGoodsInfo, initSaled, dailyCost, cycleDay, showSku, detailId, productInsertsDTO, getDetail } = useGoodsInfo()
-const { getCartCount, tempCartNum, showCartModal } = useCartInfo(tempGoodsInfo)
-const { handleCureCommit, tagList } = useCureInfo(tempGoodsInfo)
+const { getCartCount, tempCartNum, showCartModal,btnMap } = useCartInfo()
+const { tagList } = useCureInfo(tempGoodsInfo)
 const { handleSave } = useCart(tempGoodsInfo)
 //2疗法 1药品
 type Detailtype = '1' | '2'
@@ -148,7 +147,7 @@ const curType = ref<Detailtype>('1')
 onShareAppMessage((res) => {
 	const title = tempGoodsInfo.value.type == 1 ? `[${tempGoodsInfo.value.frontName}]
 	 ${tempGoodsInfo.value.name} ${tempGoodsInfo.value.appletProductSpecDTOList ?
-		 tempGoodsInfo.value.appletProductSpecDTOList[0].name : ''}`:tempGoodsInfo.value.name
+			tempGoodsInfo.value.appletProductSpecDTOList[0].name : ''}` : tempGoodsInfo.value.name
 	return {
 		title,
 		desc: '',
@@ -163,6 +162,29 @@ const handlePreViewImage = (current: number) => {
 		indicator: 'number',
 		current
 	})
+}
+const handleShowModal = (type: 'cart' | 'jionCart') => {
+	if (!token.value) {
+		jumpToUrl('Login')
+		return
+	}
+	switch (type) {
+		case 'cart':
+			showCartModal.value = true
+			break;
+		case 'jionCart':
+			showSku.value = true
+			break;
+		default:
+			break;
+	}
+}
+const handleCartModal = () => {
+}
+const handleRefresh = () => {
+	if (token.value) {
+		getCartCount()
+	}
 }
 onLoad((options: { id: string, type: Detailtype }) => {
 	detailId.value = options.id
@@ -354,6 +376,7 @@ onLoad((options: { id: string, type: Detailtype }) => {
 
 			.share {
 				position: relative;
+
 				.share-text {
 					margin-top: 5rpx;
 					font-size: 24rpx;
@@ -366,7 +389,7 @@ onLoad((options: { id: string, type: Detailtype }) => {
 
 				button {
 					width: 100%;
-				    height: 100%;
+					height: 100%;
 					position: absolute;
 					left: 0;
 					bottom: 0;

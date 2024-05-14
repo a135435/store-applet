@@ -51,6 +51,7 @@ const enum CartApiEnum{
 	update = "/applet/cartItem/update",
 	updateNumber = "/applet/cartItem/updateNumber",
 	delete = '/applet/cartItem/delete',
+	deleteAll = '/applet/cartItem/delete/all',
 	page = '/applet/cartItem/page',
 	countPrice = '/applet/cartItem/countPrice',
 	countCartNumber = '/applet/cartItem/countCartNumber',
@@ -61,6 +62,7 @@ export interface CartAddParams{
     productId:string;
 	isPres:0|1;
 	count:number;
+	specId:string;
 }
 
 export async function cartAdd(params:CartAddParams){
@@ -88,6 +90,7 @@ export async function cartUpdate(params = {}){
 	})
 }
 
+
 interface UpdateNumberParams {
 	productId:string;
 	number:number;
@@ -106,6 +109,12 @@ interface DelParams {
 export async function cartDel(info:DelParams){
 	return JRequest.delete({
 		url:`${CartApiEnum.delete}?productId=${info.productId}&&specId=${info.specId}`,
+	})
+}
+
+export async function cartAllDel(){
+	return JRequest.delete({
+		url:CartApiEnum.deleteAll,
 	})
 }
 

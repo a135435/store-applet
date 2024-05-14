@@ -5,6 +5,7 @@ import {
   cartUpdateNumber,
   cartDel,
   cartCountPrice,
+  cartAllDel,
 } from "@/services/api/product";
 import { PrescriptionToEdit } from "@/services/api/prescription";
 import { NonPres } from "@/services/api/Order";
@@ -19,7 +20,7 @@ interface DataSku {
   count: number;
   specId: string;
 }
-type CartStatus = 'shelves'|'pres'|'stock'
+type CartStatus = "shelves" | "pres" | "stock";
 export default function (resetFn?: () => void) {
   const pageVo = reactive({
     current: 1,
@@ -28,58 +29,15 @@ export default function (resetFn?: () => void) {
   });
   const isOpenRefresh = ref<boolean>(false);
   const sumPrice = ref<number>(0);
-  const cartList = ref<any[]>([
-    {
-      id:1,
-      productId:"1111",
-      stock:0,
-      path:"https://img2.baidu.com/it/u=251395925,2855186531&fm=253&app=138&size=w931&n=0&f=JPEG&fmt=auto?sec=1715360400&t=624a80bd136d2f52a1ed5a86976ccf58",
-      price:22,
-      frontName:"通用名字",
-      name:"商品名字啊实打实打算大苏打",
-      spec:"120g/20粒",
-      isPublish:0,
-      isPres:0,
-      disabled:false,
-      isCheck:false,
-    },
-    {
-      id:2,
-      productId:"1111",
-      availStocks:111,
-      path:"https://img2.baidu.com/it/u=251395925,2855186531&fm=253&app=138&size=w931&n=0&f=JPEG&fmt=auto?sec=1715360400&t=624a80bd136d2f52a1ed5a86976ccf58",
-      price:22,
-      frontName:"通用名字",
-      name:"商品名字啊实打实打算大苏打",
-      spec:"120g/20粒",
-      isPublish:1,
-      isPres:1,
-      disabled:false,
-      isCheck:false,
-    },
-    {
-      id:3,
-      productId:"1111",
-      availStocks:0,
-      path:"https://img2.baidu.com/it/u=251395925,2855186531&fm=253&app=138&size=w931&n=0&f=JPEG&fmt=auto?sec=1715360400&t=624a80bd136d2f52a1ed5a86976ccf58",
-      price:22,
-      frontName:"通用名字",
-      name:"商品名字啊实打实打算大苏打",
-      spec:"120g/20粒",
-      isPublish:0,
-      isPres:0,
-      disabled:false,
-      isCheck:false,
-    },
-  ]);
+  const cartList = ref<any[]>([]);
   const loading = ref<boolean>(false);
   const loadStatus = ref<"loading" | "noData">("loading");
   const checkList = computed(() =>
     cartList.value.filter((item) => item.isCheck)
   );
   const chooseSum = computed<number>(() => {
-    return cartList.value.filter(item => item.isCheck).length
-  })
+    return cartList.value.filter((item) => item.isCheck).length;
+  });
   const btnMap: Record<BtnStatus, BtnText> = {
     drug: "开放购买",
     save: "去下单",
@@ -101,53 +59,53 @@ export default function (resetFn?: () => void) {
   };
   const handleCheckStatus = (): boolean => {
     //存在处方药
-    const isPres = checkList.value.some(item => item.isPres === 1)
+    const isPres = checkList.value.some((item) => item.isPres === 1);
     //存在非处方药
-    const noPres = checkList.value.some(item => item.isPres !== 1)
-    if (isPres && noPres && btnStatus.value === 'save') {
+    const noPres = checkList.value.some((item) => item.isPres !== 1);
+    if (isPres && noPres && btnStatus.value === "save") {
       uni.showToast({
         title: "因政策要求，处方药和OTC药须分开下单",
-        icon: 'none',
+        icon: "none",
         mask: true,
-      })
-      return false
+      });
+      return false;
     }
-    return true
-  }
+    return true;
+  };
   const handleClick = () => {
     if (!checkList.value.length) {
       uni.showToast({
-        title: '请选择商品!',
+        title: "请选择商品!",
         mask: true,
-        icon: 'none'
-      })
-      return
+        icon: "none",
+      });
+      return;
     }
     if (!handleCheckStatus()) {
-      return
+      return;
     }
     switch (btnStatus.value) {
-      case 'save':
-        notPresOrder()
+      case "save":
+        notPresOrder();
         break;
-      case 'drug':
-        presOrderToEdit()
+      case "drug":
+        presOrderToEdit();
         break;
       default:
         break;
     }
-  }
+  };
   const handleDelModal = (info) => {
     uni.showModal({
-      title: '提示',
-      content: '请确定删除该商品？',
+      title: "提示",
+      content: "请确定删除该商品？",
       success: function (res) {
         if (res.confirm) {
-          handleDel(info)
+          handleDel(info);
         }
-      }
+      },
     });
-  }
+  };
   //获取列表
   const getList = async () => {
     try {
@@ -218,7 +176,7 @@ export default function (resetFn?: () => void) {
         icon: "none",
       });
     }
-  };
+  }
   //修改购物车数量
   const handleUpdateNum = async (info: {
     id: string;
@@ -325,9 +283,9 @@ export default function (resetFn?: () => void) {
       navigateTo({
         url: RouteName.OrderConfirm,
         props: {
-          orderInfo
-        }
-      })
+          orderInfo,
+        },
+      });
     } catch (error) {
       uni.hideLoading();
       uni.showToast({
@@ -365,18 +323,18 @@ export default function (resetFn?: () => void) {
           navigateTo({
             url: RouteName.UserVerify,
             props: {
-              orderInfo
-            }
-          })
+              orderInfo,
+            },
+          });
         }, 1500);
         return;
       } else {
         navigateTo({
           url: RouteName.Prescription,
           props: {
-            orderInfo
-          }
-        })
+            orderInfo,
+          },
+        });
       }
     } catch (error) {
       uni.hideLoading();
@@ -390,11 +348,33 @@ export default function (resetFn?: () => void) {
 
   //修改购物车数量
   const handleStepChange = (count: number, item) => {
-    handleUpdateNum({ specId: item.specId, count, id: item.productId })
-  }
-  const handleClearCart = ()=>{
-    console.log('清空购物车')
-  }
+    handleUpdateNum({ specId: item.specId, count, id: item.productId });
+  };
+  const handleClearCart = async () => {
+    try {
+      uni.showLoading({
+        title: "清空中...",
+        mask: true,
+      });
+      await cartAllDel();
+      uni.hideLoading();
+      uni.showToast({
+        title: "操作成功！",
+        icon: "none",
+        mask: true,
+      });
+      cartList.value = [];
+      handleChangeStatus();
+      computedSumPrice();
+    } catch (e) {
+      uni.hideLoading();
+      uni.showToast({
+        title: `操作失败:${e}`,
+        mask: true,
+        icon: "none",
+      });
+    }
+  };
   //下拉刷新
   const handleRefresh = () => {
     isOpenRefresh.value = true;
@@ -405,19 +385,19 @@ export default function (resetFn?: () => void) {
     isOpenRefresh.value = false;
   };
   //获取当前购物车的状态
-  const getCartStatus = (item:any):CartStatus=>{
-    console.log(item)
-    if(item.availStocks == 0){
-      return 'stock'
+  const getCartStatus = (item: any): CartStatus => {
+    console.log(item);
+    if (item.availStocks == 0) {
+      return "stock";
     }
-    if(item.isPublish !== 1){
-      return 'shelves'
+    if (item.isPublish !== 1) {
+      return "shelves";
     }
-    if(item.isPres == 1){
-      return 'pres'
+    if (item.isPres == 1) {
+      return "pres";
     }
-    return null
-  }
+    return null;
+  };
   return {
     chooseSum,
     isOpenRefresh,

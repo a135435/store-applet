@@ -21,6 +21,7 @@ import Group_consult from "@/static/images/home/Group_consult.png";
 import Group_test from "@/static/images/home/Group_test.png";
 import Group_prefer from "@/static/images/home/Group_prefer.png";
 import Group_integral from "@/static/images/home/Group_integral.png";
+import { useCommon } from "@/hooks";
 type Color = "#3582F6" | "#34CA8F" | "#F85158" | "#3582F7" | "#FFAA56";
 export type ServerKeys = "consult" | "selfTest" | "perferentail" | "integral";
 interface Server {
@@ -32,6 +33,7 @@ interface Server {
     nameColor: Color;
     subNameColor: Color;
 }
+const { openCustomerService } = useCommon()
 const serverData = ref<Server[]>([
         {
             key:"consult",
@@ -74,6 +76,7 @@ const handleNav = (key: ServerKeys) => {
     switch (key) {
         case 'consult':
             console.log('用药咨询')
+            openCustomerService()
             break;
         case 'integral':
             uni.showToast({

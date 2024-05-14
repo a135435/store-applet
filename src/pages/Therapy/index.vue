@@ -1,97 +1,62 @@
 <template>
     <view class="cure-box">
         <view class="header-box">
-            <view class="search-warp" @click="handleNav('search')">
-                <van-search :value="modal.keyword" readonly shape="round"  @change='handleChange' placeholder="搜索" />
+            <view class="search-warp" @click="jumpToUrl('Search')">
+                <van-search readonly shape="round" placeholder="搜索" />
             </view>
             <view class="cate-warp">
-                <view class="cate-item" @click="handleClick(item)" v-for="item in cateList" :key="item.value">
-                    <TagBtn :active="modal.curCure === item.value">
-                        {{ item.label }}
+                <view class="cate-item" @click="handleClick(item)" v-for="item in cateList" :key="item.id">
+                    <TagBtn :active="modal.activeKey === item.id">
+                        {{ item.name }}
                     </TagBtn>
                 </view>
             </view>
         </view>
-        <scroll-view class="card-container isIPhoneXRegexBottom" :scroll-y="true" @scrolltolower="handleLoad">
-            <view class="card-list">      
-                <view class="card-item" @click="handleNav('cure',{id:item.id})" v-for="item in cureData" :key="item.id">
+        <scroll-view class="card-container isIPhoneXRegexBottom" :scroll-y="true" @scrolltolower="loadGoodsData">
+            <view class="card-list">
+                <view class="card-item" @click="jumpToUrl('Therapy', { id: item.id })" v-for="item in goodsList"
+                    :key="item.id">
                     <CureCard :cardInfo="item" />
                 </view>
             </view>
-            <van-empty v-if="!cureData.length" description="暂无数据"  />
-			<LoadLoading :show='loading' :status='loadStatus' />
+            <LoadLoading :show='goodsLoading' />
+            <van-empty description="暂无疗法" :image="goodsEmpty" v-if="!goodsLoading && !goodsList.length" />
         </scroll-view>
     </view>
 </template>
 
 <script setup lang="ts">
 import { ref } from "vue";
+import { onShow, onLoad } from "@dcloudio/uni-app";
 import CureCard from "@/pages/Home/components/CureBanner/components/Card.vue";
 import TagBtn from "@/components/TagBtn/index.vue";
+import goodsEmpty from "@/static/images/category/empty.png";
 import LoadLoading from "@/components/LoadLoading/index.vue";
-import { navigateTo } from "@/routes/utils/navigateUtils";
-import { RouteName } from "@/routes/enums/routeNameEnum";
-import { useCureData } from "./hooks";
-interface Option {
-    label: string;
-    value: string;
-}
-type UrlKeys = 'search' | 'cure'
+import { useCateData, useGoodData } from "@/pages/Category/hooks";
+import { useCommon } from "@/hooks";
 const initParams = {
-    keyword: "",
-    curCure:""
+    activeKey: ""
 }
 const modal = ref({ ...initParams })
-const { cureData, loading, loadStatus, handleLoad,getList } = useCureData(modal)
+const { jumpToUrl } = useCommon()
+const { cateList, getCateList } = useCateData({
+    type:2,
+    isAll:true
+})
+const { goodsList, loadGoodsData, reloadGoodsData, goodsLoading } = useGoodData({
+    type:2,
+    isUseToken:true,
+    modal
+})
 
-const cateList = ref<Option[]>([
-    {
-        label: "全部",
-        value: ""
-    },
-    {
-        label: "体质调理",
-        value: "1"
-    },
-    {
-        label: "体质调理2",
-        value: "2"
-    },
-    {
-        label: "体质调理3",
-        value: "3"
-    },
-    {
-        label: "体质调理4",
-        value: "4"
-    },
-    {
-        label: "体质调理5",
-        value: "5"
-    },
-])
-const handleClick = (item:any) => {
-  modal.value.curCure = item.value
+const handleClick = (item: any) => {
+    modal.value.activeKey = item.id
+    reloadGoodsData()
 }
-const handleChange = (val) => {
-    console.log(val)
-}
-const handleNav = (key: UrlKeys, item?: object) => {
-    const params = {};
-    const urlMap: Record<UrlKeys, RouteName.Search | RouteName.Therapy> = {
-        'search': RouteName.Search,
-        'cure': RouteName.Therapy
-    }
-    if (item) {
-        for (const key in item) {
-            params[key] = item[key];
-        }
-    }
-    navigateTo({
-        url: urlMap[key],
-        props: params,
-    });
-}
+onLoad(() => {
+    getCateList()
+    reloadGoodsData()
+})
 </script>
 
 <style scoped lang="scss">
@@ -110,23 +75,25 @@ const handleNav = (key: UrlKeys, item?: object) => {
             display: flex;
             overflow: auto;
             white-space: nowrap;
-            .cate-item{
+
+            .cate-item {
                 margin-right: 20rpx;
             }
         }
     }
 
-    .card-container{
+    .card-container {
         height: calc(100vh - 270rpx);
         width: 100%;
+
         .card-list {
-            padding:20rpx;
+            padding: 20rpx;
             box-sizing: border-box;
             width: 100%;
             display: flex;
             flex-wrap: wrap;
             justify-content: space-between;
-    
+
             .card-item {
                 width: calc(100% / 2.1);
                 margin-bottom: 20rpx;
@@ -134,10 +101,12 @@ const handleNav = (key: UrlKeys, item?: object) => {
         }
     }
 }
+
 :deep(.van-image__img) {
-	border-radius: 20rpx;
+    border-radius: 20rpx;
 }
-:deep(.van-search){
+
+:deep(.van-search) {
     padding: 0 !important;
 }
 </style>

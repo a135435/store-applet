@@ -20,7 +20,7 @@
 							<view class="goods-info">
 								<GoodsTitle :state="item" :isAutoComputed="false" />
 								<view class="info-price">
-									<PriceContent :price='item.price' >
+									<PriceContent :price='item.price' :is-auto-computed="false">
 									</PriceContent>
 									<NumberBox :value="item.count" @onStep='handleStepChange($event, item)'
 										:maxSize='item.upper'></NumberBox>
@@ -30,7 +30,7 @@
 					</view>
 					<template #right>
 						<van-button type="danger" custom-style='height:100%;'
-							@click='handleDelModal({ productId: item.productId, specId: item.specId })'>删除</van-button>
+							@click='handleDel({ productId: item.productId, specId: item.specId })'>删除</van-button>
 					</template>
 				</van-swipe-cell>
 			</view>
@@ -113,9 +113,10 @@ function handleReset() {
 }
 onShow(() => {
 	if (token.value) {
-		// reloadData()
+		reloadData()
 	}
 })
+
 </script>
 <style lang="scss" scoped>
 .shelve {
@@ -132,7 +133,7 @@ onShow(() => {
 	.cart-container{
 		height: 100%;
 		.cart-list {
-			height: 100%;
+			height: calc(100% - 70rpx);
 			box-sizing: border-box;
 			border-radius: 30rpx;
 			background-color: #fff;

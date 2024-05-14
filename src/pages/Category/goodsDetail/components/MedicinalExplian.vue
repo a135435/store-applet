@@ -41,7 +41,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch } from "vue";
-import { isObject } from "@/utils/isUtils";
+import { isObject,isString } from "@/utils/isUtils";
 const props = withDefaults(defineProps<{
     state: any
 }>(), {
@@ -188,7 +188,7 @@ watch(() => props.state, () => {
             } else {
                 item.value = props.state[item.key]
             }
-            if(item.value.length>50){
+            if(isString(item.value) && item.value.length>50){
                 item.isShowDropdown = true
                 item.isAll = false
             }else{
