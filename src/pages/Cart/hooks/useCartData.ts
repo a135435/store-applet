@@ -335,6 +335,7 @@ export default function (resetFn?: () => void) {
           url: RouteName.Prescription,
           props: {
             orderInfo,
+            type:1,
           },
         });
       }
