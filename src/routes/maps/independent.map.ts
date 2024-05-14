@@ -22,5 +22,12 @@ export const Independent:RoutesMap = {
             "navigationBarTitleText": "",
             "navigationStyle": "custom"
         }
-    },	
+    },
+    [RouteName.Webview]:{
+        "path": "pages/Webview/index",
+        "style": {
+            "navigationBarTitleText": "",
+            "enablePullDownRefresh": false
+        }
+    },
 }
