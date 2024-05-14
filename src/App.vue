@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onLaunch, onShow, onHide } from "@dcloudio/uni-app";
 import { getStateInfo } from "./services/api/account";
+import { getDisplayStatue } from "./services/api/system";
 import { getLoginCode } from "./utils/wxSdkUtils/account";
 import { navigateTo } from "./routes/utils/navigateUtils";
 import { RouteName } from "./routes/enums/routeNameEnum";
@@ -88,7 +89,12 @@ async function checkState() {
   }
 }
 async function bootstrap() {
-  systemStore.setLimit(true)
+  try {
+    const res = await getDisplayStatue({version:systemStore.version})
+    systemStore.setLimit(res)
+  } catch (error) {
+    console.log('getDisplayStatue error:',error)
+  }
 }
 
 

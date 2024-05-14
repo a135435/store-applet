@@ -3,36 +3,35 @@
 	<van-popup round :show="_show" closeable close-icon="close" position="bottom" :style="customStyle" @close="onClose"
 		:safe-area-inset-bottom='safeBottom' lock-scroll>
 		<view class="goods-sku-box">
-			<view class="popup-header">选择商品规格</view>
 			<view class="goods-content">
-				<image :src="tempVal.curInfo.path" @click="handlePreViewImage" mode="aspectFill"></image>
+				<image :src="tempRef.path || tempRef.firstImg" @click="handlePreViewImage" mode="aspectFill"></image>
 				<view class="content-detail">
-					<GoodsTitle tagName='处方药' :showTag='tempRef.isPres == 1' :title='tempRef.frontName' />
-					<PriceContent :price='tempVal.curInfo.price || 0' :isAutoComputed='!tempVal.curSku'
-						:state='tempRef' />
-				</view>
-			</view>
-			<view class="sku-box">
-				<view class="sku-title">规格</view>
-				<view class="sku-list">
-					<view class="tag-item" @click='handleClick(item)'
-						v-for="item in (tempRef.appletProductSpecDTOList || [])" :key="item.id">
-						<SkuTag :title='item.name' :active='item.id === tempVal.curSku'>
-						</SkuTag>
-					</view>
+					<GoodsTitle :state="tempRef" />
+					<PriceContent :appletProductSpecDTOList='tempRef.appletProductSpecDTOList || []'
+						:is-auto-computed="isAutoComputedPrice" :price="tempRef.price || 0" />
 				</view>
 			</view>
 			<view class="add-cart">
 				<view class="add-title">购物车数量</view>
 				<view class="add-opt">
-					<NumberBox :value="tempVal.cartNum" @update:value='handleStepChange'
-						:maxSize='tempVal.curInfo.maxSize' />
+					<NumberBox :value="cartNum" @update:value='handleStepChange' :maxSize='cartMax' />
 				</view>
 			</view>
 			<view class="footer-box">
-				<van-button type="primary" custom-style='width: 100%;' round @click="handleSave"
-					:disabled="!tempVal.cartNum || !tempVal.curSku"
-					>确定</van-button>
+				<van-button v-if="type === 'normal'" type="primary" custom-style='width: 100%;' round
+					@click="handleClick('cart')" :disabled="!cartNum">确定</van-button>
+				<view class="store-btn" v-else>
+					<view class="btn-box">
+						<van-button type="default"
+							custom-style='width:100%;margin-right: 20rpx;color:var(--primary-color);background:#ecf5ff;'
+							round @click="handleClick('cart')" :disabled="!cartNum">加入购物车</van-button>
+					</view>
+					<!-- otc直接下单 处方药开放 -->
+					<view class="btn-box">
+						<van-button type="primary" custom-style='width:100%;' round @click="handleClick('shop')"
+							:disabled="!cartNum">{{ tempRef.isPres == 1 ? '开方购买' : "去下单" }}</van-button>
+					</view>
+				</view>
 			</view>
 		</view>
 	</van-popup>
@@ -40,92 +39,71 @@
 
 <script setup lang="ts">
 import { ref, reactive, toRef, computed, watch } from "vue"
-import SkuTag from "../SkuTag.vue"
 import GoodsTitle from "../GoodsTitle.vue"
 import NumberBox from "@/pages/Category/components/NumberBox.vue"
 import PriceContent from "@/pages/Category/components/PriceContent.vue"
 import { goodsDetail } from "@/services/api/product"
+import { isObject } from "@/utils/isUtils";
+import useCart from "./hooks/useCart";
+import type { BtnType, OptionAdd } from "./hooks/useCart";
 interface Props {
 	//是否默认加载详情数据可控
 	isImmediate?: boolean;
 	productId?: string;
 	show: boolean;
-	sku?: string;
-	cartNum?: number;
 	state: any;
 	safeBottom: boolean;
 	customStyle: string | Object | null;
+	isAutoComputedPrice: boolean;
+	type: "normal" | "shop"
 }
 const props = withDefaults(defineProps<Props>(), {
 	isImmediate: false,
 	show: false,
-	curSku: '',
-	cartNum: 1,
 	safeBottom: true,
 	state: () => ({}),
 	customStyle: () => ({}),
+	isAutoComputedPrice: true,
+	type: 'normal',
 })
 const emits = defineEmits<{
 	(e: 'update:show', val: boolean): void;
-	(e: 'update:sku', val: string): void;
-	(e: 'update:cartNum', val: number): void;
-	(e: 'getData', val: any): void;
 	(e: 'refresh'): void;
+	(e: 'addCart', info: OptionAdd): void;
 }>()
+const tempRef = ref({ ...props.state })
+const { handleSave, cartNum,cartMax } = useCart(tempRef)
 const _show = computed({
 	get: () => props.show,
 	set: (val) => emits('update:show', val)
 })
-const tempVal = reactive({
-	skuList: [],
-	cartNum: 1,
-	curSku: '',
-	curSkuIndex: 0,
-	data: {},
-	curInfo: {
-		path: '',
-		price: 0,
-		maxSize: 99
-	},
-})
-const tempRef = ref({ ...props.state })
+const handleClick = (type: BtnType) => {
+	switch (type) {
+		case 'cart':
+			handleSave('cart', (info) => {
+				emits('addCart', info)
+	            onClose()
+			})
+			break;
+		case 'shop':
+			handleSave('shop')
+			break;
+		default:
+			break;
+	}
+}
 const onClose = () => {
 	_show.value = false
 	emits('refresh')
 }
 const handlePreViewImage = () => {
-	const urls = tempRef.value.appletProductImgDTOList ? tempRef.value.appletProductImgDTOList.map(item => item.path) : []
 	uni.previewImage({
-		urls,
-		indicator: 'number',
-		current: tempVal.curSkuIndex
+		urls: [tempRef.value.path || tempRef.value.firstImg],
+		current: 0
 	})
 }
-const handleSkuData = () => {
-	tempVal.cartNum = 1
-	//获取当前数据
-	if (tempVal.curSku) {
-		const info = tempVal.skuList.find(item => item.id == tempVal.curSku) || {}
-		// tempVal.curInfo.path = info.path
-		tempVal.curInfo.path = tempRef.value?.path
-		tempVal.curInfo.price = info.price / 100
-		tempVal.curInfo.maxSize = info.upper
-	} else {
-		tempVal.curInfo.path = tempRef.value?.path
-		tempVal.curInfo.price = 0
-		tempVal.curInfo.maxSize = 99
-	}
-}
 const handleStepChange = (val: number) => {
-	if (!tempVal.curSku) {
-		uni.showToast({
-			title: '请选择规格！',
-			icon: 'none',
-			mask: true
-		})
-		return
-	}
-	tempVal.cartNum = val
+	cartNum.value = val
 }
 const getDetail = async () => {
 	try {
@@ -136,9 +114,6 @@ const getDetail = async () => {
 		const res = await goodsDetail(props.productId)
 		uni.hideLoading()
 		tempRef.value = res
-		tempVal.skuList = res?.appletProductSpecDTOList || []
-		tempVal.data = tempVal.skuList.find(item => item.id === tempVal.curSku) || {}
-		handleSkuData()
 	} catch (e) {
 		uni.hideLoading()
 		uni.showToast({
@@ -148,53 +123,14 @@ const getDetail = async () => {
 		})
 	}
 }
-const handleClick = (info: any) => {
-	if (info.id === tempVal.curSku) {
-		tempVal.curSku = ''
-	} else {
-		tempVal.curSku = info.id
-	}
-	if (!tempVal.curSku) {
-		tempVal.cartNum = 1
-	}
-	tempVal.data = info
-	handleSkuData()
-}
-const handleSave = () => {
-	const info = {
-		...tempVal.data,
-		isPres: tempRef.value.isPres,
-		specId: tempVal.curSku, count: tempVal.cartNum
-	}
-	emits('update:sku', tempVal.curSku)
-	emits('update:cartNum', tempVal.cartNum)
-	emits('getData', info)
-	emits('refresh')
-	_show.value = false
-}
-watch(() => props.sku, (val) => {
-	//获取当前规格的索引
-	const index = tempVal.skuList.findIndex((item) => item.id === val)
-	tempVal.curSkuIndex = index != -1 ? index : 0
-	tempVal.curSku = val
-	handleSkuData()
-})
+
 watch(() => props.state, (newVal) => {
-	if (Object.keys(newVal).length) {
+	if (isObject(newVal)) {
 		tempRef.value = newVal
-		tempVal.skuList = newVal?.appletProductSpecDTOList || []
-		tempVal.data = tempVal.skuList.find(item => item.id === tempVal.curSku) || {}
-		if(!props.sku){
-			tempVal.curSku = ''
-		}
-		handleSkuData()
 	}
 }, {
 	deep: true,
 	immediate: true
-})
-watch(() => props.cartNum, (newVal) => {
-	tempVal.cartNum = newVal
 })
 
 watch(() => props.productId, (newVal) => {
@@ -214,76 +150,29 @@ watch(() => props.productId, (newVal) => {
 	position: relative;
 	height: 100%;
 
-	.popup-header {
-		font-size: 32rpx;
-		display: flex;
-		width: 100%;
-		justify-content: center;
-		align-items: center;
-		margin-bottom: 20rpx;
-	}
 
 	.goods-content {
+		margin-top: 30rpx;
 		display: flex;
 		align-items: center;
+		height: 150rpx;
 
 		image {
 			width: 150rpx;
-			height: 150rpx;
+			height: 100%;
 			min-width: 150rpx;
 			margin-right: 20rpx;
 			border-radius: 8rpx;
 		}
 
-		.shop-price {
-			flex: 1;
+		.content-detail {
+			height: 100%;
 			display: flex;
-			align-items: center;
-			color: #FF4D00;
-			margin-top: 20rpx;
-
-			.price-icon,
-			.price-stock,
-			.price-warp {
-				display: inline-block;
-			}
-
-			.price-icon {
-				padding-top: 8rpx;
-				margin-right: 6rpx;
-			}
-
-			.price-stock {
-				padding: 8rpx 0 0 8rpx;
-				color: #00B42A;
-				font-size: 20rpx;
-			}
-
-			.price-warp {
-				word-break: break-all;
-				font-size: 40rpx;
-				font-weight: bold;
-			}
+			flex-direction: column;
+			justify-content: space-between;
 		}
 	}
 
-	.sku-box {
-		margin-top: 30rpx;
-
-		.sku-title {}
-
-		.sku-list {
-			margin-top: 20rpx;
-			display: flex;
-			flex-wrap: wrap;
-			max-height: 300rpx;
-			overflow: auto;
-
-			.tag-item {
-				margin: 0 20rpx 20rpx 0;
-			}
-		}
-	}
 
 	.add-cart {
 		margin-top: 30rpx;
@@ -297,13 +186,19 @@ watch(() => props.productId, (newVal) => {
 	}
 
 	.footer-box {
-		// position: absolute;
-		// left: 0;
-		// bottom: 0;
 		margin-top: 100rpx;
 		width: 100%;
 		box-sizing: border-box;
 		padding: 0 20rpx 20rpx;
+
+		.store-btn {
+			display: flex;
+			justify-content: space-between;
+
+			.btn-box {
+				width: 48%;
+			}
+		}
 	}
 }
 </style>
