@@ -60,6 +60,10 @@ export interface PrescriptionGetRecordParams {
 }
 export interface PrescriptionAddData {
     /**
+     * 0=药品，1=疗法
+     */
+    productType:number
+    /**
      * 是否过敏史：0=无，1=有
      */
     allergyHi?: number;

@@ -3,12 +3,16 @@
     <Header title="开方信息"></Header>
     <Step static=1></Step>
     <view class="prescription-subject" :style="customStyle">
-      <view class="title" style="font-size: 32rpx;color: #333333;line-height: 40rpx;font-weight: bold;padding: 0 24rpx">
+      <view class="title">
         <text>
           用药人信息
         </text>
       </view>
-      <view>
+      <view v-if="customerDrugUser">
+        <van-cell custom-style="background-color: #ECF5FF;margin: 16rpx 24rpx 48rpx 16rpx;width:96%;border-radius: 16px;"
+                  center :title="form.name" :label="ageStr" is-link @click="jumpTo"/>
+      </view>
+      <view v-else>
         <van-field :border="false" :value="form.name"
                    @input="inputChange('name',$event)"
                    :error-message="(form_static && !form.name) || (errors.name && form.name)?'':'请输入正确的姓名'"
@@ -42,11 +46,11 @@
           </view>
           <view slot="input" class="phoneInput">
             <view>+86</view>
-            <input  @input="inputChange('mobile',$event)" type="text" placeholder="输入手机号码">
+            <input v-bind:value="form.mobile" @input="inputChange('mobile',$event)" type="text" placeholder="输入手机号码">
           </view>
         </van-field>
       </view>
-      <view class="title" style="font-size: 32rpx;color: #333333;line-height: 40rpx;font-weight: bold;padding: 0 24rpx">
+      <view class="title">
         <text>
           病史与当前阶段
         </text>
@@ -76,47 +80,65 @@
           </view>
         </view>
       </view>
-      <view class="title" style="font-size: 32rpx;color: #333333;line-height: 40rpx;font-weight: bold;padding: 0 24rpx">
-        <text>
-          商品相关病症
-        </text>
-        <text style="font-size: 24rpx;color: #666666;font-weight: 400;line-height: 40rpx;">
-          商品:{{cartList.length}}
-        </text>
-      </view>
-      <view class="card"
-            v-for="(card,card_index) in cartList"
-            :key="card_index">
-        <view class="card-top">
-          <view class="card-left">
-            <van-image width="128rpx" fit="fill" height="128rpx" :src="card.path" />
-          </view>
-          <view class="card-right">
-            <view class="card-text">
-              <view class="item-title" style="margin-right: auto">
-                <text>{{card.productName}}</text>
-              </view>
-            </view>
-            <view class="card-text">
-              <view class="item-desc" style="margin-right: auto">
-                <text>{{card.specName}}</text>
-              </view>
-            </view>
-          </view>
+      <view v-if="form.productType==1">
+        <view class="title">
+          <text>
+            线下已确诊疾病
+          </text>
+          <text style="color: #FF4D00;">*</text>
+          <!--        <text style="font-size: 24rpx;color: #666666;font-weight: 400;line-height: 40rpx;">-->
+          <!--          商品:{{cartList.length}}-->
+          <!--        </text>-->
         </view>
-        <view class="card-desc"
-              :class="{'check':item.check}"
-              v-for="(item,index) in card.productPresOptionList"
-              :key="index"
-              @click="OptionClick(card_index,index)"
-        >
-          {{item.option}}
+        <view class="card"
+              v-for="(card,card_index) in cartList"
+              :key="card_index">
+          <view class="card-top">
+            <view class="card-left">
+              <van-image width="128rpx" fit="fill" height="128rpx" :src="card.path" />
+            </view>
+            <view class="card-right">
+              <view class="card-text">
+                <view class="item-title" style="margin-right: auto">
+                  <text>{{card.productName}}</text>
+                </view>
+              </view>
+              <view class="card-text">
+                <view class="item-desc" style="margin-right: auto">
+                  <text>{{card.specName}}</text>
+                </view>
+              </view>
+            </view>
+          </view>
+          <view class="box">
+            <view v-for="(item,index) in card.productPresOptionList"
+                  class="button"
+                  :key="index"
+                  :class="{ 'check': item.check }"
+                  @click="OptionClick(card_index,index)">
+              {{ item.option }}
+            </view>
+          </view>
+          <!--        <view class="card-desc"-->
+          <!--              :class="{'check':item.check}"-->
+          <!--              v-for="(item,index) in card.productPresOptionList"-->
+          <!--              :key="index"-->
+          <!--              @click="OptionClick(card_index,index)"-->
+          <!--        >-->
+          <!--          {{item.option}}-->
+          <!--        </view>-->
         </view>
       </view>
     </view>
     <view class="prescription-operation">
+      <view class="prescription-bottom-msg">
+        <van-checkbox v-bind:value="form.msg_active" @change="onChange" icon-size="28rpx">
+          确认已在线下就诊，使用过所购买药品且无过敏或不良反应，当前病情稳定，我已阅读并同意
+          <text style="color: #FF6864">《互联网诊疗风险告知及知情同意书》</text>
+        </van-checkbox>
+      </view>
       <view class="prescription-button">
-        <van-button color="linear-gradient(90deg,#FF8B03 0%,#FF4E01 100%)" round type="default" @click="Add">提交信息并开方</van-button>
+        <van-button round type="primary" @click="Add" :disabled="!form.name || !form.idNo || !form.mobile">提交开药</van-button>
       </view>
     </view>
     <van-popup :show="show1" round position="bottom" :zIndex="999" :close="onClose1">
@@ -180,13 +202,24 @@ import Header from "@/pages/Prescription/components/Header.vue";
 import Step from "@/pages/Prescription/components/Step.vue";
 import {onLoad, onShow} from "@dcloudio/uni-app";
 import { PrescriptionAdd} from "@/services/api/prescription"
-import { redirectTo } from '@/routes/utils/navigateUtils';
+import {navigateTo, redirectTo} from '@/routes/utils/navigateUtils';
 import {RouteName} from "@/routes/enums/routeNameEnum";
+// import {
+//   cartPreOrderAdd,
+// } from "@/services/api/product";
+import {userCustomerListData} from '@/pages/UserBuyerList/hook/userCustomerListData'
+const {customerList, getCustomerDrugList, getCustomerDrugDetails} =  userCustomerListData()
 const { getRectSizeInfo, rectInfo } = userRectInfo()
 // 表单校验状态
 const form_static = ref(true)
+// 是否拥有用药人信息
+const customerDrugUser =ref<boolean>(false)
 // 表单信息
 const form = ref({
+  productType:1, // 1=药品;2=疗法
+  customerDrugUserId:null,
+  gender:"",
+  age:18,
   allergyHi:0, // 是否过敏史：0=无，1=有
   cartItemIdList: [], // 购物项ID(数组格式)
   currentPeriod: 1, // 当前阶段：1=无、2=备孕、3=妊娠、4=哺乳
@@ -202,6 +235,7 @@ const form = ref({
   relationName:'',
   MedicalHi:'过往病史:无、过敏史:无、家族病史:无、肝功能:无、肾功能:无、',
   active:1,
+  msg_active:false
 })
 const cartList = ref([
   {
@@ -273,12 +307,18 @@ const errors = {
   idNo:true,
   mobile:true,
 }
+const onChange = () => {
+  form.value.msg_active = !form.value.msg_active
+}
 const onClickshow1 = () => {
   show1.value = true
 }
 const onClickshow2 = () => {
   show2.value = true
 }
+const ageStr = computed(() => {
+  return `${form.value.gender} ${form.value.age}`
+})
 const onFinish1 = (event) => {
   const { picker, value, index } = event.detail;
   form.value.relationName = value
@@ -326,22 +366,21 @@ const currentPeriodClick = (num) => {
 const OptionClick = (card_index:any,index:any) =>{
   cartList.value[card_index].productPresOptionList[index]['check'] = !cartList.value[card_index].productPresOptionList[index]['check']
   // 至少选择一项
-  if (cartList.value[card_index].productPresOptionList.filter((e)=> e.check).length<1){
-    cartList.value[card_index].productPresOptionList[index]['check'] = true
-  }
+  // if (cartList.value[card_index].productPresOptionList.filter((e)=> e.check).length<1){
+  //   cartList.value[card_index].productPresOptionList[index]['check'] = true
+  // }
+}
+function jumpTo() {
+  navigateTo({
+    url:RouteName.UserBuyerList,
+    props:{
+      type:'prescription'
+    }
+  })
 }
 // 提交信息并开方
 async function Add(){
   // 校验基本信息
-  if (!form.value.name || !form.value.idNo || !form.value.mobile) {
-    form_static.value = false
-    await uni.showToast({
-      title: `请完善基本信息`,
-      mask: true,
-      icon: "none",
-    });
-    return
-  }
   if (!errors.idNo || !errors.mobile || !errors.name) {
     await uni.showToast({
       title: `请输入正确的基本信息`,
@@ -350,19 +389,39 @@ async function Add(){
     });
     return
   }
-  // 获取病症集合
-  form.value.presProductList = cartList.value.map(item=>{
-    return {
-      productId:item.productId,
-      specId:item.specId,
-      count:item.count,
-      options: item.productPresOptionList.filter((e: { check: any; })=> e.check).map((e: { id: any; option: any; })=> {
-        return {optionId:e.id,option:e.option}
-      }),
+  if (!form.value.msg_active) {
+    await uni.showToast({
+      title: `请阅读并同意《互联网诊疗风险告知及知情同意书》!`,
+      mask: true,
+      icon: "none",
+    });
+    return
+  }
+  if (form.value.productType == 1){
+    // 获取病症集合
+    form.value.presProductList = cartList.value.map(item=>{
+      return {
+        productId:item.productId,
+        specId:item.specId,
+        count:item.count,
+        options: item.productPresOptionList.filter((e: { check: any; })=> e.check).map((e: { id: any; option: any; })=> {
+          return {optionId:e.id,option:e.option}
+        }),
+      }
+    })
+    for (let i=0;i<form.value.presProductList.length; i++){
+      if (form.value.presProductList[i].options.length<1){
+        await uni.showToast({
+          title: "请确认已线下就诊且药品无过敏等不适症!",
+          mask: true,
+          icon: "none",
+        });
+        return
+      }
     }
-  })
+  }
   await uni.showLoading({
-    title: "正在提交处方...",
+    title: "正在提交开方信息...",
     mask: true,
   });
   try{
@@ -394,24 +453,42 @@ const customStyle = computed(() => {
     top: `${rectInfo.value.mTSize + 248 + rectInfo.value.mBSize}rpx`,
   }
 })
-onShow(()=>{
-  wx.showLoading({
+onLoad(async (e) => {
+  await wx.showLoading({
     title: '加载中',
   })
-  setTimeout(function () {
-    wx.hideLoading()
-  }, 2000)
-})
-onLoad(async (e) => {
-  // 获取商品列表
-  let list = JSON.parse(decodeURIComponent(e.orderInfo))
-  list.forEach((e: { productPresOptionList: { [x: string]: boolean; }[]; })=>{
-    e.productPresOptionList[0]['check'] = true
+  form.value.productType = e.type
+  if (form.value.productType == 1){
+    // 获取商品列表
+    let list = JSON.parse(decodeURIComponent(e.orderInfo))
+    list.forEach((e: { productPresOptionList: { [x: string]: boolean; }[]; })=>{
+      e.productPresOptionList[0]['check'] = true
+    })
+    cartList.value = list
+    form.value.cartItemIdList = list.map((e: { id: number; })=>e.id)
+  }else {
+    // await cartPreOrderAdd({
+    //   productId: '1788462452288618498',
+    //   specId: '1788905460729507842',
+    //   isPres: 1,
+    //   count: 1
+    // }).then(e=>{
+    //   form.value.cartItemIdList.push(e.id)
+    // })
+    form.value.cartItemIdList.push(e.id)
+  }
+  await getCustomerDrugList().then(async e => {
+    if (customerList.value.length >= 1) {
+      let res = await getCustomerDrugDetails(customerList.value[0].id)
+      // 合并对象
+      form.value = {...form.value, ...res}
+      form.value.customerDrugUserId = customerList.value[0].id
+      customerDrugUser.value = true
+    }
   })
-  cartList.value = list
-  form.value.cartItemIdList = list.map((e: { id: number; })=>e.id)
   //获取头部信息
   getRectSizeInfo()
+  await wx.hideLoading()
 })
 
 </script>
@@ -426,7 +503,7 @@ $top:90rpx;
   width: 100vw;
   height: 100vh;
   z-index: -999;
-  background-image: linear-gradient(to bottom, #FFECD7, #ffffff);
+  background-image: linear-gradient(to bottom, #D3E6FF, #F8F8F8);
 }
 
 .prescription-operation{
@@ -434,6 +511,32 @@ $top:90rpx;
   position: fixed;
   width: 100vw;
   bottom: 0;
+  background: #fff;
+  .prescription-bottom-msg{
+    position: fixed;
+    left: 0;
+    bottom: 0;
+    padding: 32rpx 24rpx 140rpx 24rpx;
+    font-weight: 400;
+    font-size: 28rpx;
+    color: #666666;
+    line-height: 33rpx;
+    font-style: normal;
+    text-transform: none;
+  }
+  .prescription-button{
+    position: fixed;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    box-sizing: border-box;
+    padding:20rpx;
+    ::v-deep button{
+      width: 100%;
+      height: 80rpx;
+      color: #fff !important;
+    }
+  }
 }
 .commodity-message{
   background-color: #FFFFFF;
@@ -456,20 +559,7 @@ $top:90rpx;
   padding: 16rpx 24rpx;
   margin: 20rpx 24rpx;
 }
-.prescription-button{
-  position: fixed;
-  left: 0;
-  bottom: 0;
-  width: 100%;
-  box-sizing: border-box;
-  padding:20rpx;
-  background: #fff;
-  ::v-deep button{
-    width: 100%;
-    height: 80rpx;
-    color: #fff !important;
-  }
-}
+
 
 .red-icon{
   width: 16rpx;
@@ -489,10 +579,17 @@ $top:90rpx;
   background: #FFFFFF;
   border-radius: 32rpx 32rpx 0 0;
   width: 100vw;
-  height: calc(100% - 208rpx - 241rpx);
-  padding: 24rpx 0 121rpx 0;
+  height: calc(100% - 628rpx);
+  padding: 24rpx 0 30rpx 0;
   overflow: auto;
   z-index: 200;
+  .title{
+    font-size: 32rpx;
+    color: #333333;
+    line-height: 40rpx;
+    font-weight: bold;
+    padding: 0 24rpx
+  }
   .field{
     padding: 20rpx 32rpx;
     line-height: 40px;
@@ -506,9 +603,9 @@ $top:90rpx;
         margin-right: 16rpx;
         background: #F8F8F8;
         color: #333333;
+        font-weight: 400;
         border-radius: 8rpx;
       }
-
     }
   }
   .phoneInput {
@@ -541,12 +638,18 @@ $top:90rpx;
     height: 80rpx;
     background: #F8F8F8;
     padding: 20rpx;
-    width: 90%;
     box-sizing: border-box;
   }
 
   ::v-deep .van-field__label {
+    width: 100%;
     line-height: 80rpx !important;
+  }
+  ::v-deep .phoneInput{
+    width: 100%;
+    input{
+      width: 100%;
+    }
   }
   ::v-deep .van-cell-index--van-cell{
     padding: unset;
@@ -604,24 +707,37 @@ $top:90rpx;
       flex-direction: column;
     }
   }
-  .card-desc{
-    margin: 8rpx 0;
-    padding: 14rpx 24rpx;
-    background: #F8F8F8;
-    border-radius: 8rpx;
-    color: #333333;
-    font-size: 24rpx;
-    word-break: break-all;
-    font-weight: bold;
-    display: -webkit-box;
-    -webkit-line-clamp: 3;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
+  .box{
+    display: flex;
+    .button{
+      font-size: 24rpx;
+      padding: 14rpx 24rpx;
+      line-height: 32rpx;
+      margin-right: 16rpx;
+      background: #F8F8F8;
+      color: #333333;
+      font-weight: 400;
+      border-radius: 8rpx;
+    }
   }
+  //.card-desc{
+  //  margin: 8rpx 0;
+  //  padding: 14rpx 24rpx;
+  //  background: #F8F8F8;
+  //  border-radius: 8rpx;
+  //  color: #333333;
+  //  font-size: 24rpx;
+  //  word-break: break-all;
+  //  font-weight: 400;
+  //  display: -webkit-box;
+  //  -webkit-line-clamp: 3;
+  //  -webkit-box-orient: vertical;
+  //  overflow: hidden;
+  //}
 }
 .check{
-  background-color: #FFEDE5 !important;
-  color: #FF4D00 !important;
-  border: 2rpx solid #FF4D00;
+  background-color: #ECF5FF !important;
+  color: #4DA4FF !important;
+  border: 1rpx solid #4DA4FF;
 }
 </style>
