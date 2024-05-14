@@ -37,7 +37,7 @@
       <view  v-if="loading" >
         <van-loading size="18px">加载中...</van-loading>
       </view>
-      <van-empty v-if="emptyRef && !loading"  image-size="100" description="暂无数据"/>
+      <van-empty v-if="emptyRef && !loading"  image-size="100" :image="goodsEmpty" description="暂无数据"/>
       <!-- <van-empty v-if="isNotnet" :image="NoInter" image-size="100" description="断网了，检查后刷新"/> -->
     </view>
   </view>
@@ -48,6 +48,7 @@ import { computed, ref, } from 'vue'
 import { queryGoodslistSearch } from "@/services/api/product";
 import MaskBanner from "@/components/MaskBanner/index.vue";
 import { useCommon } from "@/hooks";
+import goodsEmpty from "@/static/images/category/empty.png";
 
 const { jumpToUrl } = useCommon()
 
