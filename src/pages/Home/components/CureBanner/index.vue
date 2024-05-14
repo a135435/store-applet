@@ -1,0 +1,32 @@
+<template>
+    <view class="card-list">
+        <view class="card-item" v-for="item in cureData" :key="item.id">
+            <Card :cardInfo="item" />
+        </view>
+    </view>
+</template>
+
+<script setup lang="ts">
+import { ref, onMounted } from "vue";
+import Card from "./components/Card.vue";
+const props = withDefaults(defineProps<{
+    cureData:any[]
+}>(), {
+    cureData: ()=>([])
+})
+</script>
+
+<style scoped lang="scss">
+.card-list {
+    box-sizing: border-box;
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+
+    .card-item {
+        width: calc(100% / 2.1);
+        margin-bottom: 20rpx;
+    }
+}
+</style>

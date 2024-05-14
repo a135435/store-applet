@@ -11,7 +11,7 @@ export interface SystemInterface{
 export const systemStore = defineStore(StoreNamesEnum.system, {
     state: ():SystemInterface => {
       return {
-        version:'v1.0',
+        version:'1.0.0',
         isLimit: true,
       };
     },

@@ -1,3 +1,184 @@
 <template>
-    <p>首页</p>
+    <view class="home-container">
+        <view class="header-search-box" :style="customStyle">
+            <view class="search-box" :style="{ height: `${rectInfo.rectbtnHeight}px` }">
+                <view class="share">
+                    <image class="customer-icon" :src="customerIcon" mode="aspectFit"></image>
+                    <button open-type="contact" @contact="contactUs"></button>
+                </view>
+                <view class="search-input" @click="jumpToUrl('Search')">
+                    <image class="customer-icon" :src="searchIcon" mode="aspectFit"></image>
+                    <input type="text" readonly placeholder="商品名称" />
+                </view>
+            </view>
+        </view>
+        <scroll-view class="content-warp" scroll-y  @scrolltolower="loadGoodsData">
+            <swiper class="warp-swiper" :autoplay="true" circular :indicator-dots="true" indicator-active-color='#fff'
+                :interval="3000">
+                <swiper-item v-for="(item, index) in swiperData" :key="item.id">
+                    <view class="swiper-item" @click="handleSwiperClick(item)">
+                        <image :src="item.imgPath" mode="aspectFill"></image>
+                    </view>
+                </swiper-item>
+            </swiper>
+            <BannerContainer custom-style="margin-top: 20rpx;" :is-show-title="false">
+                <CategoryBanner :isShowCard="isLimit" />
+            </BannerContainer>
+            <BannerContainer v-if="isLimit" custom-style="margin-top: 20rpx;" title="健康服务">
+                <ServerBanner />
+            </BannerContainer>
+            <BannerContainer v-if="isLimit" custom-style="margin-top: 20rpx;" title="健康疗法">
+                <CureBanner :cureData="cureData" />
+                <van-empty description="暂无疗法" :image="goodsEmpty" v-if="!cureData.length" />
+                <LoadLoading :show='loading' />
+            </BannerContainer>
+            <view class="wrap-cure-btn" @click="jumpToUrl('Therapy')" v-if="isLimit && cureData.length > 10">
+                <text>查看更多疗法</text>
+                <van-icon name="arrow" size="40rpx" color="#C9CDD4" />
+            </view>
+            <BannerContainer custom-style="margin-top: 20rpx;" :is-show-title="false">
+                <OtcBanner :goodsList="goodsList" />
+                <van-empty description="暂无商品" :image="goodsEmpty" v-if="!goodsList.length" />
+            </BannerContainer>
+            <LoadLoading :show='goodsLoading' />
+        </scroll-view>
+    </view>
 </template>
+
+<script setup lang="ts">
+import { ref } from "vue";
+import { onLoad } from "@dcloudio/uni-app";
+import CategoryBanner from "./components/CategoryBanner.vue";
+import BannerContainer from "./components/BannerContainer.vue";
+import ServerBanner from "./components/ServerBanner.vue";
+import CureBanner from "./components/CureBanner/index.vue";
+import OtcBanner from "./components/OtcBanner.vue";
+import LoadLoading from "@/components/LoadLoading/index.vue"
+import { useSwiperData,useCureData } from "./hooks";
+import { useCommon } from "@/hooks";
+import { useGoodData } from "@/pages/Category/hooks";
+import goodsEmpty from "@/static/images/category/empty.png";
+import customerIcon from "@/static/images/home/customer.png";
+import searchIcon from "@/static/images/home/search.png";
+import { systemStore } from "@/stores/modules/system";
+import { storeToRefs } from "pinia";
+const { isLimit } = storeToRefs(systemStore())
+const { customStyle, jumpToUrl, rectInfo, contactUs } = useCommon()
+const { swiperData, getSwiperData, handleSwiperClick } = useSwiperData()
+const { cureData, getCureData,loading } = useCureData()
+const { loadGoodsData,reloadGoodsData,goodsLoading,goodsList } = useGoodData({
+    type:1,
+    isUseToken:false
+})
+onLoad(() => {
+    //获取轮播图
+    getSwiperData()
+    //获取疗法数据
+    getCureData()
+    //获取药品数据
+    reloadGoodsData()
+})
+</script>
+
+<style scoped lang="scss">
+$banner-radius: 20rpx;
+
+.home-container {
+    height: 100vh;
+    width: 100vw;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    background-image: linear-gradient(180deg, #4bb0ff 20%, #F8F8F8 80%);
+
+    .header-search-box {
+        width: 100vw;
+        box-sizing: border-box;
+
+        .search-box {
+            width: 100%;
+            display: flex;
+            align-items: center;
+
+            .share {
+                position: relative;
+                margin-right: 20rpx;
+                .customer-icon {
+                    width: 50rpx;
+                    height: 50rpx;
+                }
+
+                button {
+                    width: 100%;
+                    height: 100%;
+                    position: absolute;
+                    left: 0;
+                    bottom: 0;
+                    z-index: 1;
+                    opacity: 0;
+                }
+            }
+
+            .search-input {
+                flex: 1;
+                height: 100%;
+                border-radius: 45rpx;
+                box-sizing: border-box;
+                display: flex;
+                align-items: center;
+                padding: 20rpx;
+                background-color: #fff;
+
+                image {
+                    width: 30rpx;
+                    height: 30rpx;
+                    margin-right: 10rpx;
+                }
+            }
+        }
+    }
+
+    .content-warp {
+        padding: 20rpx;
+        box-sizing: border-box;
+        flex: 1;
+        overflow-y: scroll;
+        box-sizing: border-box;
+
+        .warp-swiper {
+            width: 100%;
+            height: 300rpx;
+
+            .swiper-item {
+                width: 100%;
+                height: 100%;
+
+                image {
+                    border-radius: $banner-radius;
+                    width: 100%;
+                    height: 100%;
+                }
+            }
+
+        }
+
+        .wrap-cure-btn {
+            margin-top: 20rpx;
+            border-radius: $banner-radius;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20rpx;
+            background-color: #fff;
+
+            text {
+                font-size: 30rpx;
+            }
+        }
+    }
+}
+
+:deep(.van-image__img) {
+    border-radius: $banner-radius;
+}
+</style>
