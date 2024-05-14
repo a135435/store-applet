@@ -467,15 +467,8 @@ onLoad(async (e) => {
     cartList.value = list
     form.value.cartItemIdList = list.map((e: { id: number; })=>e.id)
   }else {
-    // await cartPreOrderAdd({
-    //   productId: '1788462452288618498',
-    //   specId: '1788905460729507842',
-    //   isPres: 1,
-    //   count: 1
-    // }).then(e=>{
-    //   form.value.cartItemIdList.push(e.id)
-    // })
-    form.value.cartItemIdList.push(e.id)
+    let data = JSON.parse(decodeURIComponent(e.orderInfo))[0]
+    form.value.cartItemIdList.push(data.id)
   }
   await getCustomerDrugList().then(async e => {
     if (customerList.value.length >= 1) {
