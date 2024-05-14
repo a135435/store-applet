@@ -7,62 +7,78 @@
             <text style="margin-right: 8rpx;">订单编号:{{item.code}}</text>
             <van-image style="margin: 0; padding: 0;height: auto;" fit="fill" width="20rpx" height="20rpx" src="../../../static/images/order/复制.png" @click="copy(item.code)"/>
           </view>
-          <view class="item-num" style="color:#FF7C42">
+          <view class="item-num" style="color:#4DA4FF">
             <text>{{ card_static_list[item.status].value }}</text>
           </view>
         </view>
       </view>
-      <view v-if="item.orderItemDTOList.length<=3" @click="jumpToDetails(item.code)">
-        <view class="card"
-              v-for="(card,card_index) in item.orderItemDTOList"
-              :key="card_index">
+<!--      v-if="item.orderItemDTOList.length<=3"-->
+      <view @click="jumpToDetails(item.code)">
+        <view class="card">
           <view class="card-left">
-            <van-image width="112rpx" fit="contain" height="112rpx" radius="16rpx" :src="card.productImgPath" />
+            <van-image width="112rpx" fit="contain" height="112rpx" radius="16rpx" :src="item.orderItemDTOList[0].productImgPath" />
           </view>
           <view class="card-right">
             <view class="card-text">
               <view class="item-title" style="margin-right: auto;display: flex">
-                <text v-show="item.presId" class="ethicals">处方药</text>
-                <view class="item-name" :style="{padding:card.isPres?'6rpx 10rpx':'6rpx 10rpx 6rpx 0'}">{{card.productName}}</view>
+<!--                <text v-show="item.presId" class="ethicals">处方药</text>-->
+<!--                <view class="item-name" :style="{padding:card.isPres?'6rpx 10rpx':'6rpx 10rpx 6rpx 0'}">{{card.productName}}</view>-->
+                <view v-if="item.orderItemDTOList.length>1" class="item-name" :style="{padding:'6rpx 10rpx 6rpx 0'}">
+                  {{item.orderItemDTOList[0].productName}}  <text style="color: #FF6864;font-size: 16rpx">等{{ item.orderItemDTOList.length }}种商品</text>
+                </view>
+                <view v-else class="item-name" :style="{padding:'6rpx 10rpx 6rpx 0'}">
+                  {{item.orderItemDTOList[0].productName}}
+                </view>
               </view>
               <view class="item-title">
-                <text>￥{{card.price / 100}}</text>
+                <text>￥{{item.orderItemDTOList[0].price / 100}}</text>
               </view>
             </view>
             <view class="card-text">
               <view class="item-desc" style="margin-right: auto">
-                <text>{{card.specName}}</text>
+                <text>{{item.orderItemDTOList[0].specName}}</text>
               </view>
               <view class="item-desc">
-                <text>X{{ card.count }}</text>
+                <text>X{{ item.orderItemDTOList[0].count }}</text>
               </view>
             </view>
           </view>
         </view>
       </view>
-      <view v-else>
-        <van-cell border=false custom-style="padding: 10rpx 0">
-          <template slot="title" class="card-list-image">
-            <van-image v-if="item.orderItemDTOList[0]" style="margin: 0 8rpx" width="112rpx" height="112rpx" :src="item.orderItemDTOList[0].productImgPath" />
-            <van-image v-if="item.orderItemDTOList[1]" style="margin: 0 8rpx" width="112rpx" height="112rpx" :src="item.orderItemDTOList[1].productImgPath" />
-            <van-image v-if="item.orderItemDTOList[2]" style="margin: 0 8rpx" width="112rpx" height="112rpx" :src="item.orderItemDTOList[2].productImgPath" />
-            <van-image v-if="item.orderItemDTOList[3]" style="margin: 0 8rpx" width="112rpx" height="112rpx" :src="item.orderItemDTOList[3].productImgPath" />
-          </template>
-          <template slot="right-icon" @click.stop="jumpToDetails(item.code)">
-            <view class="card-list-right">
-              <view>
-                {{ '共' + item.orderItemDTOList.length + '件' }}
-              </view>
-              <van-icon name="arrow" />
-            </view>
-          </template>
-        </van-cell>
-      </view>
+<!--      <view v-else>-->
+<!--        <van-cell border=false custom-style="padding: 10rpx 0">-->
+<!--          <template slot="title" class="card-list-image">-->
+<!--            <van-image v-if="item.orderItemDTOList[0]" style="margin: 0 8rpx" width="112rpx" height="112rpx" :src="item.orderItemDTOList[0].productImgPath" />-->
+<!--            <van-image v-if="item.orderItemDTOList[1]" style="margin: 0 8rpx" width="112rpx" height="112rpx" :src="item.orderItemDTOList[1].productImgPath" />-->
+<!--            <van-image v-if="item.orderItemDTOList[2]" style="margin: 0 8rpx" width="112rpx" height="112rpx" :src="item.orderItemDTOList[2].productImgPath" />-->
+<!--            <van-image v-if="item.orderItemDTOList[3]" style="margin: 0 8rpx" width="112rpx" height="112rpx" :src="item.orderItemDTOList[3].productImgPath" />-->
+<!--          </template>-->
+<!--          <template slot="right-icon" @click.stop="jumpToDetails(item.code)">-->
+<!--            <view class="card-list-right">-->
+<!--              <view>-->
+<!--                {{ '共' + item.orderItemDTOList.length + '件' }}-->
+<!--              </view>-->
+<!--              <van-icon name="arrow" />-->
+<!--            </view>-->
+<!--          </template>-->
+<!--        </van-cell>-->
+<!--      </view>-->
       <view class="item-bottom">
         <view style="display: flex;flex-direction: column;">
           <view class="item-price" >
-            <view style="float: right">
-              <text v-if="item.status == 1">待付款￥{{item.money / 100}}</text>
+            <view style="width: 100%; float: right">
+              <view  v-if="item.status == 1">
+                <view class="time-item">
+                  <van-count-down use-slot :time="360000000" @change="timeDataChange">
+                    <text v-if="timeData.days">{{ timeData.days }}天</text>
+                    <text v-if="timeData.hours">{{ timeData.hours }}:</text>
+                    <text>{{ timeData.minutes }}:</text>
+                    <text>{{ timeData.seconds }}后订单自动取消</text>
+                  </van-count-down>
+                </view>
+                <text style="float: right;" >订单金额￥{{item.money / 100}}</text>
+              </view>
+<!--              <text v-if="item.status == 1">待付款￥{{item.money / 100}}</text>-->
               <text v-else-if="item.status == 5">合计￥{{item.money / 100}}</text>
               <text v-else>实付款￥{{item.money / 100}}</text>
             </view>
@@ -88,11 +104,11 @@
                   size="small"
                   @click="buttonClick(true,item.status,item.code)"
                   custom-style="margin-left: 16rpx;padding: 4rpx 24rpx;
-                          background-color: #FFEDE5;
+                          background-color: #ECF5FF;
                           height:48rpx;
                           font-size:24rpx;
                           line-height:40rpx;
-                          color: #FF4D00;
+                          color: #4DA4FF;
                           border: none;
                           font-weight:400;
                           border-radius: 1998rpx;"
@@ -130,6 +146,15 @@ const props = withDefaults(defineProps<AdverProps>(),{
   active:null,
   GetRequestNoFn:function () {}
 })
+const timeData = ref<any>({
+  days:0,
+  hours:0,
+  minutes:0,
+  seconds:0
+})
+const timeDataChange = (e) => {
+  timeData.value = e.detail
+}
 //提示弹窗
 const showTip = ref<boolean>(false)
 //记录操作的code以传入弹窗事件
@@ -406,6 +431,18 @@ const showModelClick = (code:string) =>{
   font-weight: bold;
   color: #333333;
   line-height: 33rpx;
+  .time-item {
+    display: inline-flex;
+    margin-right: 8rpx;
+    line-height: 33rpx;
+    float: left;
+    text{
+      font-weight: 500;
+      font-size: 20rpx;
+      color: #FF6864;
+      line-height: 33rpx;
+    }
+  }
 }
 .item-btn{
   font-size: 24rpx;

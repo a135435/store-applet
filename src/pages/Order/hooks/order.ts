@@ -158,6 +158,16 @@ export default function () {
     }]
     // 订单详情
     const Order_Data = {
+        // 在线支付金额
+        onlinePayment:0,
+        // 物流代收金额
+        cashOnDelivery:0,
+        // 商品总额
+        goodsAmount:0,
+        // 邮费
+        shippingFee:0,
+        //取消订单时长（分）
+        cancellationTime: 0,
         //收货地址 ID
         addrId: 0,
         //取消时间
@@ -326,6 +336,45 @@ export default function () {
 
 
     })
+    //支付方式
+    const Order_payType = computed(() => {
+        let current = ''
+        return(val)=>{
+            switch (val) {
+                case 0:
+                    current = "未支付"
+                    break
+                case 1:
+                    current = "在线支付"
+                    break
+                case 2:
+                    current = "物流代收"
+                    break
+                case 3:
+                    current = "支付定金"
+                    break
+            }
+            return current;
+        }
+    })
+    //支付方式
+    const Order_payStatus = computed(() => {
+        let current = ''
+        return(val)=>{
+            switch (val) {
+                case 0:
+                    current = "未支付"
+                    break
+                case 1:
+                    current = "支付定金"
+                    break
+                case 2:
+                    current = "支付全款"
+                    break
+            }
+            return current;
+        }
+    })
     return {
         order_List,
         order_static,
@@ -339,6 +388,8 @@ export default function () {
         setCurrent,
         setRelation,
         Order_Data,
-        Order_Data_orderItemDTOList
+        Order_Data_orderItemDTOList,
+        Order_payType,
+        Order_payStatus
     }
 }

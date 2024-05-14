@@ -20,7 +20,17 @@
               <text class="status-title">{{ order_completeType[OrderData.completeType].name || order_static[OrderData.status].name }}</text>
             </van-row>
             <van-row gutter="16">
-              <text class="status-desc">
+              <view  v-if="OrderData.status == 1">
+                <view class="time-item">
+                  <van-count-down use-slot :time="OrderData.cancellationTime" @change="timeDataChange">
+                    <text v-if="timeData.days">{{ timeData.days }}天</text>
+                    <text v-if="timeData.hours">{{ timeData.hours }}:</text>
+                    <text>{{ timeData.minutes }}:</text>
+                    <text>{{ timeData.seconds }}后订单自动取消</text>
+                  </van-count-down>
+                </view>
+              </view>
+              <text v-else class="status-desc">
                 {{order_completeType[OrderData.completeType].desc || order_static[OrderData.status].desc }}
               </text>
             </van-row>
@@ -93,7 +103,7 @@
           <van-col span="19" >
             <van-row>
               <van-col span="18">
-                <text v-show="item.isPres" class="ethicals">处方药</text>
+<!--                <text v-show="item.isPres" class="ethicals">处方药</text>-->
                 <text class="details-top-r no-break">{{item.productName}}</text>
               </van-col>
               <van-col span="6" style="float: right">
@@ -101,9 +111,9 @@
               </van-col>
             </van-row>
             <van-row>
-              <van-col span="18">
-                <text class="details-desc no-break">{{item.specName}}</text>
-              </van-col>
+<!--              <van-col span="18">-->
+<!--                <text class="details-desc no-break">{{item.specName}}</text>-->
+<!--              </van-col>-->
               <van-col span="6" style="float: right">
                 <text class="details-desc">X{{item.count}}</text>
               </van-col>
@@ -115,6 +125,67 @@
             <view v-if="OrderData.status == 1" class="details-price" style="float: right">待付款￥{{OrderData.money / 100}}</view>
             <view v-else-if="OrderData.status == 5" class="details-price" style="float: right">合计￥{{OrderData.money / 100}}</view>
             <view v-else class="details-price" style="float: right;">实付款￥{{OrderData.money / 100}}</view>
+          </van-col>
+        </van-row>
+      </view>
+      <view class="commodity-message">
+        <van-row>
+          <view class="commodity-title">支付信息</view>
+        </van-row>
+        <van-row style="margin: 10rpx 0;">
+          <van-col span="5">
+            <view class="commodity-name" style="font-weight: 400;">商品总额</view>
+          </van-col>
+          <van-col span="19">
+            <view class="commodity-desc" style="font-weight: 400;">{{ OrderData.goodsAmount }}</view>
+          </van-col>
+        </van-row>
+        <van-row>
+          <van-col span="5">
+            <view class="commodity-name" style="font-weight: 400;">邮费</view>
+          </van-col>
+          <van-col span="19">
+            <view class="commodity-desc" style="font-weight: 400;">{{ OrderData.shippingFee }}</view>
+          </van-col>
+        </van-row>
+        <van-row v-if="OrderData.status==1">
+          <van-col span="5">
+            <view class="commodity-name" style="font-weight: 400;">订单总金额</view>
+          </van-col>
+          <van-col span="19">
+            <view class="commodity-desc" style="font-weight: 400;">{{OrderData.money}}</view>
+          </van-col>
+        </van-row>
+        <van-row v-if="OrderData.cancelTime">
+          <van-col span="5">
+            <view class="commodity-name" style="font-weight: 400;">支付方式</view>
+          </van-col>
+          <van-col span="19">
+            <view class="commodity-desc" style="font-weight: 400;">{{Order_payType(OrderData.payType)}}</view>
+          </van-col>
+        </van-row>
+        <van-row v-if="OrderData.payTime">
+          <van-col span="5">
+            <view class="commodity-name" style="font-weight: 400;">在线支付金额</view>
+          </van-col>
+          <van-col span="19">
+            <view class="commodity-desc" style="font-weight: 400;">{{OrderData.onlinePayment}}</view>
+          </van-col>
+        </van-row>
+        <van-row v-if="OrderData.payType == 2 || OrderData.payType == 3">
+          <van-col span="5">
+            <view class="commodity-name" style="font-weight: 400;">物流代收金额</view>
+          </van-col>
+          <van-col span="19">
+            <view class="commodity-desc" style="font-weight: 400;">{{OrderData.cashOnDelivery}}</view>
+          </van-col>
+        </van-row>
+        <van-row v-if="OrderData.completeTime">
+          <van-col span="5">
+            <view class="commodity-name" style="font-weight: 400;">支付状态</view>
+          </van-col>
+          <van-col span="19">
+            <view class="commodity-desc" style="font-weight: 400;">{{Order_payStatus(OrderData.payStatus)}}</view>
           </van-col>
         </van-row>
       </view>
@@ -219,7 +290,7 @@ import { navigateBack } from '@/routes/utils/navigateUtils';
 const { getRectSizeInfo, rectInfo } = userRectInfo()
 const { paymentFn } = UserPayment()
 const id = ref<string>('')
-const {order_static,order_completeType,Order_Data} = order()
+const {order_static,order_completeType,Order_Data,Order_payType,Order_payStatus} = order()
 const OrderData = ref(Order_Data);
 const list = {
   id:'',
@@ -293,6 +364,16 @@ const step = ref({
   trackingNo:'',
   shipCompanyName:''
 })
+// 倒计时
+const timeData = ref<any>({
+  days:0,
+  hours:0,
+  minutes:0,
+  seconds:0
+})
+const timeDataChange = (e) => {
+  timeData.value = e.detail
+}
 // 获取订单详情
 const GetOrderParticulars = (id:string)=>{
   uni.showLoading({
@@ -489,6 +570,17 @@ $top:166rpx;
       color: #333333;
       line-height: 40rpx;
     }
+    .time-item {
+      display: inline-flex;
+      margin-right: 8rpx;
+      line-height: 40rpx;
+      text{
+        font-weight: 500;
+        font-size: 24rpx;
+        color: #333333;
+        line-height: 40rpx;
+      }
+    }
     .status-desc{
       font-weight: 400;
       font-size: 24rpx;
@@ -609,9 +701,9 @@ $top:166rpx;
         padding: 12rpx 0;
       }
       .commodity-title{
-        font-weight: 400;
-        font-size: 28rpx;
-        color: #666666;
+        font-weight: bold;
+        font-size: 32rpx;
+        color: #333333;
         line-height: 40rpx;
       }
       .commodity-name{

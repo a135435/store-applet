@@ -77,6 +77,7 @@ export const prodConfig:PagesConfig = {
 			"van-steps": "/wxcomponents/vant/steps/index",
 			"van-nav-bar": "/wxcomponents/vant/nav-bar/index",
 			"van-datetime-picker": "/wxcomponents/vant/datetime-picker/index",
+			"van-count-down":"/wxcomponents/vant/count-down/index"
 		}
 	},
 	"tabBar": {
