@@ -1,15 +1,19 @@
 import { ref } from "vue";
 import type { Ref } from "vue";
-import { RouteName } from "@/routes/enums/routeNameEnum";
-import { navigateTo } from "@/routes/utils/navigateUtils";
 import {
 	cartCountCartNumber,
 } from "@/services/api/product";
-export default function (goodsInfo: Ref<any>) {
+type BtnStatus = "drug" | "save";
+type BtnText = "开放购买" | "立即购买";
+export default function () {
 	//购物车数量
 	const cartNum = ref<number>(1);
 	const tempCartNum = ref<number>(0);
 	const showCartModal = ref<boolean>(false);
+	const btnMap: Record<BtnStatus, BtnText> = {
+		drug: "开放购买",
+		save: '立即购买',
+	  };
 	const getCartCount = async () => {
 		try {
 			const res = await cartCountCartNumber();
@@ -27,5 +31,6 @@ export default function (goodsInfo: Ref<any>) {
 		tempCartNum,
 		getCartCount,
 		showCartModal,
+		btnMap,
 	};
 }

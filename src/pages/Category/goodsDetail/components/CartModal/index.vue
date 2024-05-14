@@ -13,7 +13,7 @@
 								<CheckBox :value="item.isCheck" :disabled='item.disabled' checked-color='var(--primary-color)'>
 								</CheckBox>
 							</view>
-							<view class="cart-warp" @click="jumpToUrl('GoodsDetail', { id: item.productId })">
+							<view class="cart-warp" >
 								<view class="goods-img">
 									<MaskBanner :is-use-type-mask="true"
 								 :type="item.availStocks == 0?'stock':item.isPublish !== 1?'shelves':item.isPres == 1?'pres':null"
@@ -24,9 +24,8 @@
 									<GoodsTitle :state="item" :isAutoComputed="false"/>
 									<view class="info-price">
 										<view class="price-warp">
-											<PriceContent :price='item.price'>
-											</PriceContent>
-											<view class="del" @click="handleDelModal({ productId: item.productId, specId: item.specId })">删除</view>
+											<PriceContent :price='item.price' :is-auto-computed="false"></PriceContent>
+											<view class="del" @click="handleDel({ productId: item.productId, specId: item.specId })">删除</view>
 										</view>
 										<NumberBox :value="item.count" @onStep='handleStepChange($event, item)'
 											:maxSize='item.upper'></NumberBox>
@@ -59,17 +58,18 @@
 				</view>
 			</div>
 		</view>
-	</van-popup>
+	</van-popup> 
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, toRef, computed, watch } from "vue"
+import { ref,computed, watch } from "vue"
 import GoodsTitle from "../GoodsTitle.vue"
 import MaskBanner from "@/components/MaskBanner/index.vue";
 import CheckBox from "@/pages/Cart/components/CheckBox.vue"
 import NumberBox from "@/pages/Category/components/NumberBox.vue"
 import PriceContent from "@/pages/Category/components/PriceContent.vue"
 import cartEmpty from '@/static/images/cart/empty.png'
+import LoadLoading from "@/components/LoadLoading/index.vue";
 import useCartData from "@/pages/Cart/hooks/useCartData";
 import { useCommon } from "@/hooks";
 interface Props {
@@ -77,10 +77,9 @@ interface Props {
 	safeBottom: boolean;
 	customStyle: string | Object | null;
 }
-const { jumpToUrl } = useCommon()
 const { loading, handleLoad, cartList, reloadData,handleStepChange,
 	loadStatus, computedSumPrice, sumPrice, btnStatus, handleChangeStatus,
-	 btnMap, handleClick, handleDelModal,handleClearCart } = useCartData()
+	 btnMap, handleClick, handleDelModal,handleClearCart,handleDel } = useCartData()
 const props = withDefaults(defineProps<Props>(), {
 	show: false,
 	safeBottom: true,
@@ -99,7 +98,7 @@ const onClose = () => {
 	emits('refresh')
 }
 const handleCheck = (info: any) => {
-	if (info.isPublish != 1) {
+	if (info.isPublish != 1 || info.isDeleted == 1) {
 		return
 	}
 	cartList.value.forEach(item => {
@@ -111,7 +110,9 @@ const handleCheck = (info: any) => {
 	computedSumPrice()
 }
 watch(() => props.show, (val) => {
-	//   reloadData()  
+	if(props.show){
+		reloadData()  
+	}
 })
 </script>
 

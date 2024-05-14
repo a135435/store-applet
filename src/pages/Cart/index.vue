@@ -30,7 +30,7 @@
 					</view>
 					<template #right>
 						<van-button type="danger" custom-style='height:100%;'
-							@click='handleDelModal({ productId: item.productId, specId: item.specId })'>删除</van-button>
+							@click='handleDel({ productId: item.productId, specId: item.specId })'>删除</van-button>
 					</template>
 				</van-swipe-cell>
 			</view>
@@ -116,6 +116,7 @@ onShow(() => {
 		reloadData()
 	}
 })
+
 </script>
 <style lang="scss" scoped>
 .shelve {
@@ -132,7 +133,7 @@ onShow(() => {
 	.cart-container{
 		height: 100%;
 		.cart-list {
-			height: 100%;
+			height: calc(100% - 70rpx);
 			box-sizing: border-box;
 			border-radius: 30rpx;
 			background-color: #fff;

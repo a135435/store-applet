@@ -81,7 +81,6 @@ const handleClick = (type: BtnType) => {
 	switch (type) {
 		case 'cart':
 			handleSave('cart', (info) => {
-				console.log(211111)
 				emits('addCart', info)
 	            onClose()
 			})
@@ -99,7 +98,7 @@ const onClose = () => {
 }
 const handlePreViewImage = () => {
 	uni.previewImage({
-		urls: [tempRef.value.path],
+		urls: [tempRef.value.path || tempRef.value.firstImg],
 		current: 0
 	})
 }

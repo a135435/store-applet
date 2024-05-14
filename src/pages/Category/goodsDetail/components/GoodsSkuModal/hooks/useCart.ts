@@ -6,6 +6,7 @@ import { PrescriptionToEdit } from "@/services/api/prescription";
 import { RouteName } from "@/routes/enums/routeNameEnum";
 import { navigateTo } from "@/routes/utils/navigateUtils";
 import { userInfoStore } from "@/stores/modules/user";
+import { useCommon } from "@/hooks";
 import {
 	cartAdd,
 	cartPreOrderAdd,
@@ -22,6 +23,7 @@ export type BtnType = 'cart' | 'shop'
 
 export default function (goodsInfo: Ref<any>) {
 	const { token, info: userInfo } = storeToRefs(userInfoStore())
+	const { jumpToUrl } = useCommon()
 	const cartNum = ref<number>(1);
 	const curStatus = ref<BtnType>('cart')
 	const normalMaxSize = ref<number>(99)
@@ -38,7 +40,7 @@ export default function (goodsInfo: Ref<any>) {
 	const availStocks = computed<number>(() => {
 		const skuList: any[] = goodsInfo.value?.appletProductSpecDTOList  || [];
 		if(!goodsInfo.value.appletProductSpecDTOList){
-            return goodsInfo.value.availStocks
+            return goodsInfo.value.availStocks || 0
 		}
 		return skuList.reduce((pre, item) => {
 			pre += item.availStocks;
@@ -154,6 +156,7 @@ export default function (goodsInfo: Ref<any>) {
 				url: baseUrl,
 				props: {
 					orderInfo: encodeURIComponent(JSON.stringify(orderInfo)),
+					type:goodsInfo.value.type
 				},
 			});
 		} catch (error) {
@@ -167,9 +170,18 @@ export default function (goodsInfo: Ref<any>) {
 	};
 	const handleSave = (type: BtnType,callback?: (info?: OptionAdd) => void) =>{
 		if (!token.value) {
+			jumpToUrl('Login')
 			return
 		}
 		curStatus.value = type
+		if(!curSku.value){
+			uni.showToast({
+				title: '规格不存在！',
+				mask: true,
+				icon: "none"
+			})
+			return 
+		}
 		if (goodsInfo.value.price <= 0) {
 			uni.showToast({
 				title: `商品价格为0，无法${curStatus.value === 'cart' ? '加入购物车' : '下单或开处方'}！`,

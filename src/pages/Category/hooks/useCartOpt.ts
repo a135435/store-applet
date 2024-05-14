@@ -9,7 +9,6 @@ export default function (goodsList: Ref<any[]>) {
         isPres: 0 | 1;
         count: number;
     }) => {
-        console.log(info,'============')
         goodsList.value.forEach((item) => {
             if (item.id === info.productId) {
                 if (isNullOrUnDef(item.purchaseCount)) {
