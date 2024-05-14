@@ -79,7 +79,7 @@ export async function cartPreOrderAdd(params:CartAddParams){
 		url:CartApiEnum.preOrderAdd,
 		params:{
 			data:params
-		}
+		},
 	})
 }
 

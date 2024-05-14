@@ -1,7 +1,8 @@
 <template>
 	<div class="content-header" :style="customStyle">
 		<text v-if="state.type == 1">[{{ state.frontName }}]{{ state.name }}{{ specName }}</text>
-		<text v-else>{{ state.name || state.productName }}</text>
+		<text v-else-if="state.type == 2">{{ state.name }}</text>
+		<text v-else>{{ state.productName }}{{ state.specName }}</text>
 	</div>
 </template>
 

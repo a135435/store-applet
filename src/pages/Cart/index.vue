@@ -10,7 +10,7 @@
 							<CheckBox :value="item.isCheck" :disabled='item.disabled' checked-color='var(--primary-color)'>
 							</CheckBox>
 						</view>
-						<view class="cart-warp" @click="jumpToUrl('GoodsDetail', { id: item.productId })">
+						<view class="cart-warp" @click="jumpToUrl('GoodsDetail', { id: item.productId,type:1 })">
 							<view class="goods-img">
                                 <MaskBanner :is-use-type-mask="true"
 								 :type="item.availStocks == 0?'stockPlain':item.isPublish !== 1?'shelves':item.isPres == 1?'pres':null"
@@ -18,7 +18,7 @@
 								<image :src="item.path" mode="aspectFill"></image>
 							</view>
 							<view class="goods-info">
-								<GoodsTitle :state="item" :isAutoComputed="false" />
+								<GoodsTitle :state="item"  />
 								<view class="info-price">
 									<PriceContent :price='item.price' :is-auto-computed="false">
 									</PriceContent>

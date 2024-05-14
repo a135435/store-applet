@@ -7,7 +7,7 @@
                 <van-image fit="contain" width="100%" height="350rpx" :src="item.firstImg" :lazy-load="true" />
             </view>
             <view class="content-box">
-                【{{ item.frontName }}】{{ item.name }} {{ item.specName }}
+                <GoodsTitle :state="item"></GoodsTitle>
             </view>
             <view class="footer-box">
                 <view class="price">
@@ -22,11 +22,12 @@
 <script setup lang="ts">
 import { ref, onMounted } from "vue";
 import MaskBanner from "@/components/MaskBanner/index.vue";
+import GoodsTitle from "@/pages/Category/goodsDetail/components/GoodsTitle.vue";
 import { useCommon } from "@/hooks";
 const props = withDefaults(defineProps<{
     goodsList: any[]
 }>(), {
-    goodsList: () => []
+    goodsList: () => ([])
 })
 
 const { jumpToUrl } = useCommon()

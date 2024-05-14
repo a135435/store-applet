@@ -48,21 +48,6 @@ export default function () {
     console.log('客服信息',e)
   }
 
-  const openCustomerService = ()=> {
-    uni.openCustomerServiceChat({
-      corpId: 'wx39e3ab933524e1c2', // 企业ID
-      extInfo: {
-        url:''
-      },
-      success: function () {
-        console.log('客服会话打开成功');
-      },
-      fail: function (res) {
-        console.log('客服会话打开失败', res);
-      }
-    });
-  }
-
   const handleBack = () => {
     navigateBack();
   };
@@ -72,6 +57,5 @@ export default function () {
     jumpToUrl,
     handleBack,
     contactUs,
-    openCustomerService,
   };
 }
