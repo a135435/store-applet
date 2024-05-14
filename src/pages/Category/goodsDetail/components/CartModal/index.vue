@@ -147,10 +147,10 @@ watch(() => props.show, (val) => {
 
 	.popup-content {
 		.cart-container {
-			height: 40vh;
+			height: 50vh;
 
 			.cart-list {
-				height: 100%;
+				// height: 100%;
 				box-sizing: border-box;
 				border-radius: 30rpx;
 				background-color: #fff;

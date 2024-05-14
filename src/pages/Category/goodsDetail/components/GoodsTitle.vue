@@ -22,7 +22,7 @@ const specName = computed(() => {
 	} else {
 		result = props.state.specName || ''
 	}
-	return props.state.specName || ''
+	return result
 })
 </script>
 
