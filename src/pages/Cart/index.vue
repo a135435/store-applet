@@ -10,15 +10,15 @@
 							<CheckBox :value="item.isCheck" :disabled='item.disabled' checked-color='var(--primary-color)'>
 							</CheckBox>
 						</view>
-						<view class="cart-warp" @click="jumpToUrl('GoodsDetail', { id: item.productId })">
+						<view class="cart-warp" @click="jumpToUrl('GoodsDetail', { id: item.productId,type:1 })">
 							<view class="goods-img">
                                 <MaskBanner :is-use-type-mask="true"
-								 :type="item.availStocks == 0?'stockPlain':item.isPublish !== 1?'shelves':item.isPres == 1?'pres':null"
-								  v-if="item.availStocks == 0 || item.isPublish !== 1 || item.isPres == 1"></MaskBanner>
+								 :type="item.isPublish !== 1?'shelves':item.availStocks == 0?'stock':item.isPres == 1?'pres':null"
+								  v-if="item.isPublish !== 1 || item.availStocks == 0  || item.isPres == 1"></MaskBanner>
 								<image :src="item.path" mode="aspectFill"></image>
 							</view>
 							<view class="goods-info">
-								<GoodsTitle :state="item" :isAutoComputed="false" />
+								<GoodsTitle :state="item"  />
 								<view class="info-price">
 									<PriceContent :price='item.price' :is-auto-computed="false">
 									</PriceContent>
@@ -133,10 +133,11 @@ onShow(() => {
 	.cart-container{
 		height: 100%;
 		.cart-list {
-			height: calc(100% - 70rpx);
+			// height: calc(100% - 70rpx);
 			box-sizing: border-box;
 			border-radius: 30rpx;
 			background-color: #fff;
+			padding: 20rpx 0;
 	
 			.cart-item {
 				display: flex;

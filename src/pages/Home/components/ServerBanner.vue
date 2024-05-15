@@ -7,6 +7,7 @@
                 <view class="card-desc" :style="{ color: item.subNameColor }">{{ item.subName }}</view>
             </view>
             <image :src="item.icon" mode="widthFix"></image>
+            <button v-if="item.key==='consult'" open-type="contact" @contact="contactUs"></button>
         </view>
     </view>
 </template>
@@ -33,7 +34,7 @@ interface Server {
     nameColor: Color;
     subNameColor: Color;
 }
-const { openCustomerService } = useCommon()
+const { contactUs } = useCommon()
 const serverData = ref<Server[]>([
         {
             key:"consult",
@@ -76,7 +77,6 @@ const handleNav = (key: ServerKeys) => {
     switch (key) {
         case 'consult':
             console.log('用药咨询')
-            openCustomerService()
             break;
         case 'integral':
             uni.showToast({
@@ -114,6 +114,7 @@ const handleNav = (key: ServerKeys) => {
     justify-content: space-between;
 
     .card-item {
+        position: relative;
         box-sizing: border-box;
         padding: 20rpx;
         width: calc(100% / 2.1);
@@ -136,6 +137,15 @@ const handleNav = (key: ServerKeys) => {
                 color: #999;
                 font-size: 24rpx;
             }
+        }
+        button {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            left: 0;
+            bottom: 0;
+            z-index: 1;
+            opacity: 0;
         }
 
         image {

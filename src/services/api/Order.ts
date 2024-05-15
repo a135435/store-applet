@@ -288,7 +288,8 @@ export async function NonPres(params:any){
         url:OrderApiEnum.NonPres,
         params,
         requestConfig:{
-            withToken:false
+            withToken:false,
+            extendResHeaders:['request-no']
         }
     })
 }

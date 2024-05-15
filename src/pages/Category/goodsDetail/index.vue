@@ -179,8 +179,6 @@ const handleShowModal = (type: 'cart' | 'jionCart') => {
 			break;
 	}
 }
-const handleCartModal = () => {
-}
 const handleRefresh = () => {
 	if (token.value) {
 		getCartCount()
@@ -188,7 +186,7 @@ const handleRefresh = () => {
 }
 onLoad((options: { id: string, type: Detailtype }) => {
 	detailId.value = options.id
-	curType.value = options.type
+	curType.value = options.type || '1'
 	getDetail()
 	if (token.value) {
 		getCartCount()

@@ -16,8 +16,8 @@
 							<view class="cart-warp" >
 								<view class="goods-img">
 									<MaskBanner :is-use-type-mask="true"
-								 :type="item.availStocks == 0?'stock':item.isPublish !== 1?'shelves':item.isPres == 1?'pres':null"
-								  v-if="item.availStocks == 0 || item.isPublish !== 1 || item.isPres == 1"></MaskBanner>
+								 :type="item.isPublish !== 1?'shelves':item.availStocks == 0?'stock':item.isPres == 1?'pres':null"
+								  v-if="item.isPublish !== 1 || item.availStocks == 0  || item.isPres == 1"></MaskBanner>
 									<image :src="item.path" mode="aspectFill"></image>
 								</view>
 								<view class="goods-info">
@@ -147,10 +147,10 @@ watch(() => props.show, (val) => {
 
 	.popup-content {
 		.cart-container {
-			height: 40vh;
+			height: 50vh;
 
 			.cart-list {
-				height: 100%;
+				// height: 100%;
 				box-sizing: border-box;
 				border-radius: 30rpx;
 				background-color: #fff;
