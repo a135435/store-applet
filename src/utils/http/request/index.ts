@@ -1,6 +1,6 @@
 import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user"
 import { logoutHandler } from "@/utils/accountUtils"
-import { isObject } from "@/utils/isUtils"
+import { isObject,isArray,isNullOrUnDef } from "@/utils/isUtils"
 import { getBasicPlatformPrefix } from "@/utils/urlUtils"
 
 
@@ -56,11 +56,17 @@ export class Request{
 					if(statusCode != 200) reject(res)
 					else {
                         const realResponse = res.data;
+						if(isObject(realResponse.data)){
+							if(isArray(requestConfig.extendResHeaders)){
+								requestConfig.extendResHeaders.forEach(key=>{
+									if(header[key]){
+										realResponse.data[key] = header[key]
+									}
+								})
+							}
+						}
                         switch (realResponse.code) {
                           	case "200":
-								if(header['request-no'] && isObject(realResponse.data)){
-									realResponse.data.requestNo = header['request-no']
-								}
                           	  	resolve(realResponse.data)
 								break;
 							case '1001':
