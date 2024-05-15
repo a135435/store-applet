@@ -124,7 +124,7 @@ onUnload( ()=>{
   width: 100vw;
   height: 100vh;
   z-index: -999;
-  background-image: linear-gradient(to bottom, #FFECD7, #ffffff);;
+  background-image: linear-gradient(to bottom, #D3E6FF, #F8F8F8);
   .prescription-subject{
     position: fixed;
     background: #F8F8F8;
