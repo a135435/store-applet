@@ -47,7 +47,6 @@ const getViewH = async (selector:string): Promise<number> => {
     query
       .select(selector)
       .boundingClientRect((res: any) => {
-        console.log(res)
         if (res) {
           resolve(<number>res.height)
         } else {

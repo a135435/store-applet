@@ -145,8 +145,7 @@ type Detailtype = '1' | '2'
 const curType = ref<Detailtype>('1')
 //分享
 onShareAppMessage((res) => {
-	const title = tempGoodsInfo.value.type == 1 ? `[${tempGoodsInfo.value.frontName}]
-	 ${tempGoodsInfo.value.name} ${tempGoodsInfo.value.appletProductSpecDTOList ?
+	const title = tempGoodsInfo.value.type == 1 ? `[${tempGoodsInfo.value.frontName}]${tempGoodsInfo.value.name}${tempGoodsInfo.value.appletProductSpecDTOList ?
 			tempGoodsInfo.value.appletProductSpecDTOList[0].name : ''}` : tempGoodsInfo.value.name
 	return {
 		title,

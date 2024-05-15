@@ -2,6 +2,7 @@ import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user"
 import { logoutHandler } from "@/utils/accountUtils"
 import { isObject,isArray,isNullOrUnDef } from "@/utils/isUtils"
 import { getBasicPlatformPrefix } from "@/utils/urlUtils"
+import type { RequestConfig } from "./type";
 
 
 export class Request{
@@ -42,7 +43,7 @@ export class Request{
 			},
 		})
 	}
-	request<T=any>(type='GET',url='',data={},options={},requestConfig={}){
+	request<T=any>(type='GET',url='',data={},options={},requestConfig:RequestConfig = {}){
 		return new Promise<T>((resolve,reject)=>{
 			uni.request({
 				url,
@@ -59,7 +60,7 @@ export class Request{
 						if(isObject(realResponse.data)){
 							if(isArray(requestConfig.extendResHeaders)){
 								requestConfig.extendResHeaders.forEach(key=>{
-									if(header[key]){
+									if(!isNullOrUnDef(header[key])){
 										realResponse.data[key] = header[key]
 									}
 								})

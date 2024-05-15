@@ -4,7 +4,7 @@
             @click="jumpToUrl('GoodsDetail', { id: item.id, type: 1 })">
             <view class="header-box">
                 <MaskBanner v-if="item.availStocks == 0" :is-use-type-mask="true" type="stock"></MaskBanner>
-                <van-image fit="contain" width="100%" height="350rpx" :src="item.firstImg" :lazy-load="true" />
+                <van-image fit="cover" width="100%" height="350rpx" :src="item.firstImg" :lazy-load="true" />
             </view>
             <view class="content-box">
                 <GoodsTitle :state="item"></GoodsTitle>
