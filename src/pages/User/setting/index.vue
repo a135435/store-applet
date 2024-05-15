@@ -13,7 +13,8 @@
                 </van-cell>
 
                 <van-cell title="我的昵称">
-                    <input type="nickname" v-model="form.nickname" placeholder="点击设置昵称" @change="inputFn" maxlength="15" >
+                    <input type="nickname" v-model="form.nickname" placeholder="点击设置昵称" @change="inputFn"
+                        maxlength="15">
                 </van-cell>
                 <van-cell title="手机号码" :value="userInfo.mobile"></van-cell>
                 <view v-if="userInfo.isAuth">
@@ -27,8 +28,8 @@
                         </view>
                     </van-cell>
                 </view>
-                <van-cell title="用户协议" is-link ></van-cell>
-                <van-cell title="隐私政策" is-link ></van-cell>
+                <van-cell v-for="(item, index) in agreementMap" :title="item.title" is-link
+                    @click="toAgreement(item.src, item.title)" :key="index"></van-cell>
             </van-cell-group>
         </view>
         <!-- 消息设置 #TODO暂时注释不要删除 -->
@@ -47,18 +48,38 @@
     </view>
 </template>
 
-<script lang="ts" setup >
+<script lang="ts" setup>
 import { ref, reactive, computed } from 'vue'
 import { onLoad, onShow } from "@dcloudio/uni-app";
 import buttonGroup from "../components/buttonGroup.vue"
-import { getUserInfo, editUserInfo, updateAvatar } from '@/services/api/user'
+import { getUserInfo, editUserInfo } from '@/services/api/user'
 import defaultAvatar from '@/static/images/user/defaultAvatar.jpg'
 import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
 import { uploadImg } from '@/services/api/upload';
-import { navigateTo , navigateBack } from '@/routes/utils/navigateUtils';
+import { navigateTo, navigateBack } from '@/routes/utils/navigateUtils';
 import { RouteName } from '@/routes/enums/routeNameEnum';
+import { agreementEnum } from '../types'
 const userStore = useUserInfoStoreWithoutSetup();
 
+const agreementMap = [
+    {
+        src: agreementEnum.getUserAgreement,
+        title: '用户协议'
+    },
+    {
+        src: agreementEnum.getPrivacyPolicy,
+        title: '隐私政策'
+    }
+]
+const toAgreement = (src: agreementEnum, title: string) => {
+    navigateTo({
+        url: RouteName.Webview,
+        props: {
+            src,
+            title
+        }
+    })
+}
 
 // 消息设置
 const checked = ref(false)
@@ -110,7 +131,7 @@ const updateAvtar = async (e) => {
     const src = await uploadImg({
         filePath: image
     }) as string
-    form.img = src    
+    form.img = src
 }
 
 // 修改个人信息
@@ -129,7 +150,7 @@ const editUserInfoFn = async () => {
                 icon: 'none',
             })
         })
-    }else{
+    } else {
         onCancel()
     }
 }
@@ -147,7 +168,7 @@ const onCancel = () => {
 
 </script>
 
-<style lang="scss" scoped >
+<style lang="scss" scoped>
 .setting {
     padding: 20rpx;
     box-sizing: border-box;

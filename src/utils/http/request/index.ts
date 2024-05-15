@@ -52,12 +52,15 @@ export class Request{
 				method:type,
 				...Object.assign(this.options,options),
 				success:(res)=>{
-					const {statusCode} = res
+					const {statusCode,header} = res
 					if(statusCode != 200) reject(res)
 					else {
                         const realResponse = res.data;
                         switch (realResponse.code) {
                           	case "200":
+								if(header['request-no'] && isObject(realResponse.data)){
+									realResponse.data.requestNo = header['request-no']
+								}
                           	  	resolve(realResponse.data)
 								break;
 							case '1001':
