@@ -8,7 +8,7 @@
                     <van-image  width="120rpx" height="120rpx" :src=item.productPath></van-image>
                 </view>
                 <view class="goods-name">
-                    <text class="title text-ellipsis">{{ item.productName }}</text>
+                    <view class="title preText-ellipsis">{{ item.productName }}</view>
                     <view class="spec">
                         <text>{{ item.specName }}</text>
                         <text> x {{ item.rpCount }}</text>
@@ -17,18 +17,18 @@
             </view>
             <view class="zan" v-else>暂无处方药</view>
             <view class="diagnosis " v-if="props.info.diagDesc">
-                <text class="text-ellipsis">
+                <text class="preText-ellipsis">
                     诊断说明：{{ props.info.diagDesc }}
                 </text>
             </view>
        </view> 
         <view class="buttonGroup">
                 <view class="btnLeft">
-                    <van-button color="#FFEDE5" round type="default" @click="viewPres(props.info.id)">查看处方</van-button>
+                    <van-button color="var(--primary-color-fill-color)" round @click="viewPres(props.info.id)">查看处方</van-button>
                 </view>
                 <view class="btnRight" v-if="props.info.status == 1?true:false">
-                    <van-button color="linear-gradient(90deg,#FF8B03 0%,#FF4E01 100%)" @click="placeOrder(props.info.id)"
-                round type="default">下单购买</van-button></view>
+                    <van-button type="primary" @click="placeOrder(props.info.id)"
+                round>下单购买</van-button></view>
         </view>
 
     </view>
@@ -92,7 +92,7 @@ const placeOrder = async(id) => {
         flex: 1;
         margin-left: 10rpx;
         .title{
-            width: 100%;
+            // width: 100%;
             font-weight: bold;
             
             
@@ -116,7 +116,7 @@ const placeOrder = async(id) => {
     box-sizing: border-box;
 }
 }
-.text-ellipsis{
+.preText-ellipsis{
     display: -webkit-box;  
     -webkit-line-clamp: 2;  
     -webkit-box-orient: vertical;  
@@ -134,7 +134,7 @@ const placeOrder = async(id) => {
         ::v-deep button {
             width: 100%;
             height: 65rpx !important;
-            color: #FF4D00 !important;
+            color: var(--primary-color) !important;
         }
     }
 
