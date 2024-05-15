@@ -148,7 +148,7 @@
             <view class="commodity-desc" style="font-weight: 400;">{{ OrderData.shippingFee }}</view>
           </van-col>
         </van-row>
-        <van-row v-if="OrderData.status==1">
+        <van-row>
           <van-col span="5">
             <view class="commodity-name" style="font-weight: 400;">订单总金额</view>
           </van-col>
@@ -156,7 +156,7 @@
             <view class="commodity-desc" style="font-weight: 400;">{{OrderData.money}}</view>
           </van-col>
         </van-row>
-        <van-row v-if="OrderData.cancelTime">
+        <van-row>
           <van-col span="5">
             <view class="commodity-name" style="font-weight: 400;">支付方式</view>
           </van-col>
@@ -164,7 +164,7 @@
             <view class="commodity-desc" style="font-weight: 400;">{{Order_payType(OrderData.payType)}}</view>
           </van-col>
         </van-row>
-        <van-row v-if="OrderData.payTime">
+        <van-row>
           <van-col span="5">
             <view class="commodity-name" style="font-weight: 400;">在线支付金额</view>
           </van-col>
@@ -180,7 +180,7 @@
             <view class="commodity-desc" style="font-weight: 400;">{{OrderData.cashOnDelivery}}</view>
           </van-col>
         </van-row>
-        <van-row v-if="OrderData.completeTime">
+        <van-row>
           <van-col span="5">
             <view class="commodity-name" style="font-weight: 400;">支付状态</view>
           </van-col>
