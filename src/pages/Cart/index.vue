@@ -133,10 +133,11 @@ onShow(() => {
 	.cart-container{
 		height: 100%;
 		.cart-list {
-			height: calc(100% - 70rpx);
+			// height: calc(100% - 70rpx);
 			box-sizing: border-box;
 			border-radius: 30rpx;
 			background-color: #fff;
+			padding: 20rpx 0;
 	
 			.cart-item {
 				display: flex;
