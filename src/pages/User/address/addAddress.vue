@@ -38,7 +38,7 @@
                     <view class="heard-title">选择所在地区</view>
                     <view class="popup-steps">
                         <van-steps v-if="stepsShow" :steps="steps" :active="steps.length - 1 > 1 ? steps.length - 1 : 1"
-                            active-icon="circle" direction="vertical" active-color="#FF4D00" @click-step="clickStep" />
+                            active-icon="circle" direction="vertical" active-color="#4DA4FF" @click-step="clickStep" />
                     </view>
                 </view>
                 <view class="popup-content">
@@ -430,7 +430,7 @@ const confirm = () => {
                             }
 
                             .active {
-                                color: #FF5600;
+                                color: var(--primary-color);
                             }
                         }
                     }
@@ -495,7 +495,7 @@ const confirm = () => {
     line-height: 80rpx;
 
     .requiredIcon {
-        color: #FF4D00;
+        color: var(--primary-color);
     }
 }
 
