@@ -52,7 +52,7 @@ const customStyle = computed(() => {
     align-items: center;
     justify-content: center;
     background-color: rgba(0, 0, 0, .4);
-    font-size: 24rpx;
+    font-size: 22rpx;
     .pres-mask{
         width: 100%;
         height: 100%;
