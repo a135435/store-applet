@@ -1,3 +1,228 @@
 <template>
-    <p>搜索</p>
+    <van-search v-model="value" maxlength="60" placeholder="请输入商品名称等关键字" @search="onSearch"/>
+    <view class="list">
+      <scroll-view v-if="presProductList.length" :scroll-y="true" class="card-list"
+      @scrolltolower="handleLoad"
+      refresher-enabled="{{true}}"
+      refresher-triggered="{{triggered}}"
+      @refresherrefresh="onRefresh"
+      >
+      <view class="pres-wrapper" v-for="item in presProductList" @click="jumpToUrl('GoodsDetail', { id: item.id, type: item.type })">
+        <view class="goodsList">
+            <view class="goods-info">
+                <view class="goods-img">
+                    <view class="type" v-if="item.type == curType">
+                     {{ item.type == curType?'疗法':'' }}
+                   </view>
+                    <MaskBanner :is-use-type-mask="true"
+								 :type="item.availStocks == 0?'stockPlain':item.isPublish !== 1?'shelves':item.isPres == 1?'pres':null"
+								  v-if="item.availStocks == 0 || item.isPublish !== 1 || item.isPres == 1"></MaskBanner>
+                    <van-image  width="150rpx" height="150rpx" radius="15rpx" :src=item.firstImg></van-image>
+                </view>
+                <view class="goods-name">
+                    <text class="title" v-if="item.type != curType">[{{item.frontName }}]{{item.name }}{{ item.specName }}</text>
+                    <text class="title" v-if="item.type == curType">{{item.name }}</text>
+                    <view class="spec">
+                        <text class="price"  v-if="item.type != curType">￥{{priceSufix(item?.price)}}</text>
+                        <text class="therapyPrice"  v-if="item.type == curType">￥{{priceSufix(item?.price)}}元/日</text>
+                        <text class="soldQty">已售{{item?.soldQty || 0}}</text>
+                    </view>
+                </view>
+            </view>
+        </view>
+        </view>
+
+    </scroll-view> 
+    <view class="empty" v-else>
+      <view  v-if="loading" >
+        <van-loading size="18px">加载中...</van-loading>
+      </view>
+      <van-empty v-if="emptyRef && !loading"  image-size="100" :image="goodsEmpty" description="暂无数据"/>
+      <!-- <van-empty v-if="isNotnet" :image="NoInter" image-size="100" description="断网了，检查后刷新"/> -->
+    </view>
+  </view>
+    
 </template>
+<script lang="ts" setup>
+import { computed, ref, } from 'vue'
+import { queryGoodslistSearch } from "@/services/api/product";
+import MaskBanner from "@/components/MaskBanner/index.vue";
+import { useCommon } from "@/hooks";
+import goodsEmpty from "@/static/images/category/empty.png";
+
+const { jumpToUrl } = useCommon()
+
+//2疗法 1药品
+type Detailtype = '1' | '2'
+const curType = ref<Detailtype>('2')
+const value = ref('')
+const presProductList = ref([])
+const isNextPageFinishedRef = ref(false)
+const searchVal = ref('')
+const coursePageVO = {
+    current:1,
+    size:10,
+    total:1
+}
+const loading = ref(false)
+const emptyRef = ref(false)
+const priceSufix = computed(()=>{
+    return (val)=>{
+        if(val){
+            return (val / 100).toFixed(2);
+        }else{
+            return '--'
+        }
+        
+   }
+     
+})
+
+async function onRefresh(){
+    coursePageVO.current = 1
+    coursePageVO.total = 1
+    presProductList.value = []
+    isNextPageFinishedRef.value = false
+    await getCureData(searchVal.value)
+}
+const getCureData = async (val) => {
+    console.log(val)
+    emptyRef.value = false
+    loading.value = true
+    try {
+        loading.value = true;
+        
+        const params = {
+            data: {
+                keyWord: val
+            },
+            pageVO: {
+                current: coursePageVO.current,
+                size: coursePageVO.size,
+            },
+        };
+        const { records,current,size,total } = await queryGoodslistSearch(params);
+        const _tempList = presProductList.value
+        presProductList.value = [
+              ..._tempList,...records
+          ]
+        coursePageVO.current = Number(current)
+        coursePageVO.size = Number(size)
+        coursePageVO.total = Number(total)
+        if(records.length == 0){
+           emptyRef.value = true
+        }
+        loading.value = false
+		}catch (error) {
+        uni.showToast({
+            title: `获取失败：${error}`,
+            mask: true,
+            icon: "none",
+        });
+    } finally {
+        loading.value = false
+    }
+}
+const onSearch = (val) =>{
+    coursePageVO.current = 1
+    coursePageVO.total = 1
+    presProductList.value = []
+    isNextPageFinishedRef.value = false
+    searchVal.value = val.detail
+    getCureData(val.detail)
+}
+function handleLoad(){
+    let currentSize = coursePageVO.current * coursePageVO.size
+    let shouldIncrement = currentSize < coursePageVO.total ? true : false; 
+    if(shouldIncrement){
+        coursePageVO.current++
+        getCureData(searchVal.value)
+    }
+}
+</script>
+<style scoped lang="scss" >
+.list{
+    box-sizing: border-box;
+    width: 100vw;
+    height: calc(100vh - 54px );
+    background-color: #F8F8F8;
+    padding-bottom: 30rpx;
+  .card-list {
+      height: 100%;
+}
+.pres-wrapper{
+    padding: 20rpx 20rpx 0rpx 20rpx;
+    box-sizing: border-box;
+  }
+.goodsList{
+    margin-top: 30rpx;
+}
+.goods-info{
+        display: flex;
+        font-size: 30rpx;
+        margin-top: 22rpx;
+    .goods-img{
+        position: relative;
+        .type{
+                position: absolute;
+                left: 0;
+                top: 0;
+                border-top-left-radius: 10rpx;
+                border-bottom-right-radius: 10rpx;
+                padding: 12rpx;
+                color: #fff;
+                background-color:var(--error-color);
+                font-size: 22rpx;
+                z-index: 1;
+            }
+    }
+    .goods-name{
+        flex: 1;
+        margin-left: 10rpx;
+        position: relative;
+        .title{
+            font-weight: bold;
+            display: -webkit-box;  
+            -webkit-line-clamp: 2;  
+            -webkit-box-orient: vertical;  
+            overflow: hidden;  
+            text-overflow: ellipsis;
+            position: absolute;
+            top: 0;
+            
+        }
+        .spec{
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            margin-top: 10rpx;
+            position: absolute;
+            bottom: 0;
+        }
+        .price{
+            color: var(--primary-color);
+        }
+        .therapyPrice{
+            background-color: var(--primary-color);
+            color: #fff;
+            padding: 10rpx;
+            border-radius:50rpx ;
+            font-size: 24rpx;
+        }
+        .soldQty{
+            font-size: 24rpx;
+            color: #999999;
+        }
+    
+    }
+}
+
+.empty{
+      width: 100%;
+      height: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+}
+}
+</style>
