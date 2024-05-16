@@ -69,11 +69,11 @@
             <view style="width: 100%; float: right">
               <view  v-if="item.status == 1">
                 <view v-if="30000 || item.cancellationTime" class="time-item">
-                  <van-count-down use-slot :time="3000" @change="timeDataChange" @finish="timeFinish(item.code)">
+                  <van-count-down use-slot :time="30000" @change="timeDataChange" @finish="timeFinish(item.code)">
                     <text v-if="timeData.days">{{ timeData.days }}天</text>
-                    <text v-if="timeData.hours">{{ timeData.hours }}:</text>
-                    <text>{{ timeData.minutes }}:</text>
-                    <text>{{ timeData.seconds }}后订单自动取消</text>
+                    <text v-if="timeData.hours">{{ timeData.hours>10?timeData.hours:'0'+timeData.hours }}:</text>
+                    <text>{{ timeData.minutes>10?timeData.minutes:'0'+timeData.minutes}}:</text>
+                    <text>{{ timeData.seconds>10?timeData.seconds:'0'+timeData.seconds }}后订单自动取消</text>
                   </van-count-down>
                 </view>
                 <text :style="{float: item.cancellationTime || 30000?'right':''}" >订单金额￥{{item.money / 100}}</text>

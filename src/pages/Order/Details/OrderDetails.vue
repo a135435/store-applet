@@ -22,7 +22,7 @@
             <van-row gutter="16">
               <view  v-if="OrderData.status == 1">
                 <view class="time-item">
-                  <van-count-down use-slot :time="OrderData.cancellationTime" @change="timeDataChange">
+                  <van-count-down use-slot :time="3000 || OrderData.cancellationTime" @change="timeDataChange" @finish="timeFinish()">
                     <text v-if="timeData.days">{{ timeData.days }}天</text>
                     <text v-if="timeData.hours">{{ timeData.hours }}:</text>
                     <text>{{ timeData.minutes }}:</text>
@@ -374,6 +374,13 @@ const timeData = ref<any>({
 })
 const timeDataChange = (e) => {
   timeData.value = e.detail
+}
+const timeout = ref()
+const timeFinish = () => {
+  clearTimeout(timeout.value)
+  timeout.value = setTimeout(function () {
+    GetOrderParticulars(id.value)
+  },1000)
 }
 // 获取订单详情
 const GetOrderParticulars = (id:string)=>{
