@@ -12,7 +12,7 @@
             </view>
             <view class="footer-box">
                 <view class="price">
-                    ￥{{ cardInfo.dailyCost?cardInfo.dailyCost / 100:0 }}元/日
+                    ￥{{ (cardInfo.dailyCost?cardInfo.dailyCost / 100:0).toFixed(2) }}元/日
                 </view>
                 <view class="sale">已售{{ cardInfo.soldQty || 0 }}</view>
             </view>

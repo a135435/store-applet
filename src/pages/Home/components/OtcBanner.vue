@@ -10,10 +10,11 @@
                 <GoodsTitle :state="item"></GoodsTitle>
             </view>
             <view class="footer-box">
-                <view class="price">
+                <!-- <view class="price">
                     <text>￥</text>
                     <text>{{ item.price?item.price / 100 :0 }}</text>
-                </view>
+                </view> -->
+                <PriceContent :price="item.price || 0" :is-auto-computed="false" />
             </view>
         </view>
     </view>
@@ -23,6 +24,7 @@
 import { ref, onMounted } from "vue";
 import MaskBanner from "@/components/MaskBanner/index.vue";
 import GoodsTitle from "@/pages/Category/goodsDetail/components/GoodsTitle.vue";
+import PriceContent from "@/pages/Category/components/PriceContent.vue";
 import { useCommon } from "@/hooks";
 const props = withDefaults(defineProps<{
     goodsList: any[]
