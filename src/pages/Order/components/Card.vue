@@ -66,10 +66,10 @@
       <view class="item-bottom">
         <view style="display: flex;flex-direction: column;">
           <view class="item-price" >
-            <view style="width: 100%; float: right">
+            <view :style="{float: 'right',width:item.status == 1?'100%':''}">
               <view  v-if="item.status == 1">
                 <view v-if="30000 || item.cancellationTime" class="time-item">
-                  <van-count-down use-slot :time="30000" @change="timeDataChange" @finish="timeFinish(item.code)">
+                  <van-count-down use-slot :time="3000" @change="timeDataChange" @finish="timeFinish(item.code)">
                     <text v-if="timeData.days">{{ timeData.days }}天</text>
                     <text v-if="timeData.hours">{{ timeData.hours>10?timeData.hours:'0'+timeData.hours }}:</text>
                     <text>{{ timeData.minutes>10?timeData.minutes:'0'+timeData.minutes}}:</text>
@@ -155,12 +155,8 @@ const timeData = ref<any>({
 const timeDataChange = (e) => {
   timeData.value = e.detail
 }
-const timeout = ref()
-const timeFinish = (code:string) => {
-  clearTimeout(timeout.value)
-  timeout.value = setTimeout(function () {
-    changeList(false,code)
-  },1000)
+var timeFinish = (code:string) => {
+  changeList(false,code)
 }
 //提示弹窗
 const showTip = ref<boolean>(false)

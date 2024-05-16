@@ -375,12 +375,8 @@ const timeData = ref<any>({
 const timeDataChange = (e) => {
   timeData.value = e.detail
 }
-const timeout = ref()
 const timeFinish = () => {
-  clearTimeout(timeout.value)
-  timeout.value = setTimeout(function () {
-    GetOrderParticulars(id.value)
-  },1000)
+  GetOrderParticulars(id.value)
 }
 // 获取订单详情
 const GetOrderParticulars = (id:string)=>{
