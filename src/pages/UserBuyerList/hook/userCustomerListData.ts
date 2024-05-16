@@ -17,7 +17,6 @@ const getCustomerDrugList = async () => {
 		});
         const res = await customerDrugList();
         customerList.value = res
-        uni.hideLoading();
     } catch (e) {
         uni.showToast({
             title: `获取失败：${e}`,
@@ -25,6 +24,7 @@ const getCustomerDrugList = async () => {
             mask: true,
         });
     } finally {
+        uni.hideLoading();
         customerLoading.value = false;
     }
 };
@@ -41,7 +41,6 @@ const customerDrugUserDelete = async (id:string) => {
                         mask: true,
                     });
                     await customerDrugDelete(id);
-                    uni.hideLoading();
                     uni.showToast({
                         title: "删除成功！",
                         icon: "none",
@@ -55,6 +54,7 @@ const customerDrugUserDelete = async (id:string) => {
                         mask: true,
                     });
                 } finally {
+                    uni.hideLoading();
                     customerLoading.value = false;
                 }
 			} else if (res.cancel) {
@@ -65,13 +65,22 @@ const customerDrugUserDelete = async (id:string) => {
 };
 // 详情
 const getCustomerDrugDetails = async(id:string)=>{
-    uni.showLoading({
-        title: "加载中...",
-        mask: true,
-    });
-    const res =  await customerDrugDetails(id)
-    uni.hideLoading();
-    return res
+    try {
+        uni.showLoading({
+            title: "加载中...",
+            mask: true,
+        });
+        const res =  await customerDrugDetails(id)
+        return res
+    } catch (e) {
+        uni.showToast({
+            title: `获取失败：${e}`,
+            icon: 'none',
+            mask: true
+        })
+    } finally {
+        uni.hideLoading(); 
+    }
 }
 // 新增 修改
 const handleCustomerDrug = async(form,type,userId)=>{
@@ -95,7 +104,6 @@ const handleCustomerDrug = async(form,type,userId)=>{
         }else{
           await customerDrugAdd(param)
         }
-        uni.hideLoading();
         uni.showToast({
             title: "保存成功！",
             icon: "none",
@@ -109,6 +117,8 @@ const handleCustomerDrug = async(form,type,userId)=>{
             icon: 'none',
             mask: true
         })
+    } finally {
+        uni.hideLoading();
     }
 }
 //存储需要的用药人
