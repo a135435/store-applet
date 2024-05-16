@@ -1,10 +1,10 @@
 <template>
 	<scroll-view class="sidebar-box" :scroll-y="true" :style="customStyle">
-		<view class="side-item" scroll-y @click="handleClick(item)" v-for="item in tempValue.list" :key="item.value"
-			:style="{ backgroundColor: props.value === item.value ? '#fff' : '' }">
-			<view class="side-line" v-if="props.value === item.value"></view>
+		<view class="side-item" scroll-y @click="handleClick(item)" v-for="item in cateList" :key="item.id"
+			:style="{ backgroundColor: props.value === item.id ? '#fff' : '' }">
+			<view class="side-line" v-if="props.value === item.id"></view>
 			<view class="side-item">
-				<text>{{ item.label }}</text>
+				<text>{{ item.name }}</text>
 			</view>
 		</view>
 	</scroll-view>
@@ -12,65 +12,36 @@
 
 <script setup lang="ts">
 import { ref, reactive, watch, onMounted } from "vue"
-import { categoryList } from "@/services/api/product"
-interface Option {
-	label: string;
-	value: string;
-}
+import { useCateData } from "@/pages/Category/hooks";
 interface Props {
 	value: string | null;
 	name: string | null;
 	customStyle: any;
 }
-interface ReactiveType {
-	list: Option[];
-}
+const { cateList,getCateList } = useCateData({
+	type:1,
+	isAll:true
+})
 const props = withDefaults(defineProps<Props>(), {
 	value: '',
 	name: '',
 	customStyle: () => ({})
 })
 
-const tempValue = reactive<ReactiveType>({
-	list: []
-})
 const emits = defineEmits<{
 	(e: 'update:value', value: string | number): void;
 	(e: 'update:name', value: string | number): void;
 }>()
-const handleClick = (info: Option) => {
-	emits('update:value', info.value)
-	emits('update:name', info.label)
-}
-const getCategoryList = async () => {
-	try {
-		const res = await categoryList()
-		tempValue.list = res.map(item => {
-			return {
-				label: item.name,
-				value: item.id
-			}
-		})
-		tempValue.list.unshift({
-			label: '全部',
-			value: ''
-		})
-	} catch (e) {
-		uni.showToast({
-			title: `获取失败：${e}`,
-			icon: 'none',
-			mask: true
-		})
-	}
+const handleClick = (info: any) => {
+	emits('update:value', info.id)
+	emits('update:name', info.name)
 }
 onMounted(() => {
-	getCategoryList()
+	getCateList()
 })
 </script>
 
 <style lang="scss" scoped>
-@import '@/static/css/common.scss';
-
 .sidebar-box {
 	height: 100%;
 	width: 150rpx;
@@ -87,7 +58,7 @@ onMounted(() => {
 			min-width: 6rpx;
 			height: 50rpx;
 			border-radius: 20rpx;
-			background-color: var(--primary-color-pure);
+			background-color:var(--primary-color);
 		}
 
 		.side-item {

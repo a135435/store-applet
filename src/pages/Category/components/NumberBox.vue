@@ -93,7 +93,7 @@
 		}
 
 		.sub-btn {
-			background-color: #FF4D00;
+			background-color: var(--primary-color);
 			color: #fff;
 		}
 	}

@@ -119,9 +119,9 @@
             
             </van-cell-group>
         </view>
-        <!-- 商品相关病症 -->
-        <view class="info" v-if="datailData.presProductList!=null && datailData.presProductList.length!=0">
-            <view class="info-title">商品相关病症</view>
+        <!-- 线下已确诊疾病 -->
+        <view class="info productList" v-if="(datailData.presProductList!=null && datailData.presProductList.length!=0) && datailData.productType == 1">
+            <view class="info-title">线下已确诊疾病</view>
             <view class="goodsList" v-for="item in datailData.presProductList">
 
                 <view class="goods-info">
@@ -129,17 +129,34 @@
                     <van-image  width="120rpx" height="120rpx" :src=item.productPath></van-image>
                 </view>
                 <view class="goods-name">
-                    <text class="title text-ellipsis">{{item.productName }}</text>
-                    <view class="spec">
+                    <view class="title">{{item.productName }}{{item.specName}}</view>
+                    <!-- <view class="spec">
                         <text>{{item.specName}}</text>
-                        <!-- <text> x {{ item.rpCount }}</text> -->
-                    </view>
+                    </view> -->
                 </view>
                 </view>
                 <view class="diagnosis ">
-                    <text class="text-ellipsis" v-for="optionList in item.options">
+                    <view class="diagnosis-text-ellipsis" v-for="optionList in item.options">
                         {{optionList.option}},
-                    </text>
+                    </view>
+                </view>
+            </view>
+        </view>
+        <!-- 疗法-产品明细 -->
+        <view class="info productList" v-if="datailData.productType == 2">
+            <view class="info-title">产品明细</view>
+            <view class="goodsList" v-for="item in datailData.productTherapyDrugDTO.therapyDrugItemDTOSList">
+                <view class="goods-info">
+                    <view class="goods-img">
+                        <van-image  width="120rpx" height="120rpx" :src=item.cdnPath></van-image>
+                    </view>
+                    <view class="goods-name">
+                        <view class="title">{{item.name }}</view>
+                        <view class="spec">
+                            <text>{{item.dosage}}</text>
+                            <!-- <text> x {{ item.rpCount }}</text> -->
+                        </view>
+                    </view>
                 </view>
             </view>
         </view>
@@ -149,8 +166,8 @@
                     <van-button color="#F8F8F8" round type="default" @click="onCancel(datailData.id)">删除</van-button>
                 </view>
                 <view class="btnRight" v-if="datailData.status == 1?true:false">
-                    <van-button color="linear-gradient(90deg,#FF8B03 0%,#FF4E01 100%)" @click="placeOrder(datailData.id)"
-                round type="default">下单购买</van-button></view>
+                    <van-button @click="placeOrder(datailData.id)"
+                round type="primary">下单购买</van-button></view>
         </view>
     </view>
    
@@ -186,6 +203,7 @@ const list = {
     currentPeriod:1, //当前阶段：1=无、2=备孕、3=妊娠、4=哺乳
     status:0, //处方状态：0=未开方、1=已开方、2=已下单、9=已取消
     doctorId:'', //医生id
+    productType:1, //处方商品类别：1=药品、2=疗法
     presProductList:[{
         productId: '',
         productName: '',
@@ -196,7 +214,8 @@ const list = {
         options:[{
             option:''
         }]
-    }] //处方相关病症
+    }], //处方相关病症
+    productTherapyDrugDTO:{}
 }
 const showItem = ref(false)
 const datailData = ref<GetDetailSumResponse>({...list})
@@ -383,12 +402,12 @@ const placeOrder = async(id) => {
     font-weight: bold;
 }
 .cancelled{
-    background-color: #FFEDEC;
-    color: #EB5350;
+    background-color: var(--error-color-fill-color);
+    color: var(--error-color);
 }
 .pending{
-    background-color: #FFEEE4;
-    color: #FF4D00;
+    background-color: var(--warming-color-fill-color);
+    color: var(--warming-color);
 }
 .font-size{
     padding: 20rpx;
@@ -398,7 +417,12 @@ const placeOrder = async(id) => {
     font-size: 30rpx;
 }
 .goodsList{
-    margin-top: 30rpx;
+    margin-top: 15rpx;
+    padding-bottom: 15rpx;
+    border-bottom: 1px solid #F1F1F1;
+}
+.productList .goodsList:last-child {
+  border: none;
 }
 .goods-info{
         display: flex;
@@ -408,14 +432,14 @@ const placeOrder = async(id) => {
         image {
             width: 150rpx;
             height: 150rpx;
-            border-radius: 10rpx;
+            border-radius: 15rpx !important;
         }
     }
     .goods-name{
-        flex: 1;
+        // flex: 1;
         margin-left: 10rpx;
         .title{
-            width: 100%;
+            // width: 100%;
             font-weight: bold;
             display: -webkit-box;  
             -webkit-line-clamp: 2;  
@@ -434,16 +458,16 @@ const placeOrder = async(id) => {
     }
 }
 .diagnosis{
-    color: #FF4D00;
-    background-color: #FFEDE6;
+    color: var(--primary-color);
+    background-color: var(--primary-color-fill-color);
     font-size: 30rpx;
     padding: 14rpx;
     margin-top: 10rpx;
     font-size: 26rpx;
     box-sizing: border-box;
-    border: 1px solid #FF4D00;
+    border: 1px solid var(--primary-color);
     border-radius: 10rpx;
-    .text-ellipsis{
+    .diagnosis-text-ellipsis{
         word-break: break-all;
     }
 }

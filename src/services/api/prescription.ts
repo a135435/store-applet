@@ -47,8 +47,9 @@ export interface GetDetailSumResponse{
     "currentPeriod":number, //当前阶段：1=无、2=备孕、3=妊娠、4=哺乳
     "status":number, //处方状态：0=未开方、1=已开方、2=已下单、9=已取消
     "doctorId":string, //医生id
+    "productType":number, //处方商品类别：1=药品、2=疗法
     "presProductList":Array<presProductListResponse> //处方相关病症
-
+    "productTherapyDrugDTO":any //疗法产品明细
 
 }
 export interface PrescriptionAddParams {
@@ -59,6 +60,10 @@ export interface PrescriptionGetRecordParams {
     id:number
 }
 export interface PrescriptionAddData {
+    /**
+     * 0=药品，1=疗法
+     */
+    productType:number
     /**
      * 是否过敏史：0=无，1=有
      */
