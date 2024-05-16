@@ -100,7 +100,7 @@
           <van-col span="5">
             <van-image radius="16rpx" width="112rpx" fit="contain" height="112rpx" :src="item.productImgPath" />
           </van-col>
-          <van-col span="19" >
+          <van-col span="18" >
             <van-row>
               <van-col span="18">
 <!--                <text v-show="item.isPres" class="ethicals">处方药</text>-->
@@ -133,58 +133,58 @@
           <view class="commodity-title">支付信息</view>
         </van-row>
         <van-row style="margin: 10rpx 0;">
-          <van-col span="5">
+          <van-col span="6">
             <view class="commodity-name" style="font-weight: 400;">商品总额</view>
           </van-col>
-          <van-col span="19">
+          <van-col span="18">
             <view class="commodity-desc" style="font-weight: 400;">{{ OrderData.goodsAmount }}</view>
           </van-col>
         </van-row>
         <van-row>
-          <van-col span="5">
+          <van-col span="6">
             <view class="commodity-name" style="font-weight: 400;">邮费</view>
           </van-col>
-          <van-col span="19">
+          <van-col span="18">
             <view class="commodity-desc" style="font-weight: 400;">{{ OrderData.shippingFee }}</view>
           </van-col>
         </van-row>
         <van-row>
-          <van-col span="5">
+          <van-col span="6">
             <view class="commodity-name" style="font-weight: 400;">订单总金额</view>
           </van-col>
-          <van-col span="19">
+          <van-col span="18">
             <view class="commodity-desc" style="font-weight: 400;">{{OrderData.money}}</view>
           </van-col>
         </van-row>
         <van-row>
-          <van-col span="5">
+          <van-col span="6">
             <view class="commodity-name" style="font-weight: 400;">支付方式</view>
           </van-col>
-          <van-col span="19">
+          <van-col span="18">
             <view class="commodity-desc" style="font-weight: 400;">{{Order_payType(OrderData.payType)}}</view>
           </van-col>
         </van-row>
         <van-row>
-          <van-col span="5">
+          <van-col span="6">
             <view class="commodity-name" style="font-weight: 400;">在线支付金额</view>
           </van-col>
-          <van-col span="19">
+          <van-col span="18">
             <view class="commodity-desc" style="font-weight: 400;">{{OrderData.onlinePayment}}</view>
           </van-col>
         </van-row>
         <van-row v-if="OrderData.payType == 2 || OrderData.payType == 3">
-          <van-col span="5">
+          <van-col span="6">
             <view class="commodity-name" style="font-weight: 400;">物流代收金额</view>
           </van-col>
-          <van-col span="19">
+          <van-col span="18">
             <view class="commodity-desc" style="font-weight: 400;">{{OrderData.cashOnDelivery}}</view>
           </van-col>
         </van-row>
         <van-row>
-          <van-col span="5">
+          <van-col span="6">
             <view class="commodity-name" style="font-weight: 400;">支付状态</view>
           </van-col>
-          <van-col span="19">
+          <van-col span="18">
             <view class="commodity-desc" style="font-weight: 400;">{{Order_payStatus(OrderData.payStatus)}}</view>
           </van-col>
         </van-row>
@@ -194,34 +194,34 @@
           <view class="commodity-title">订单信息</view>
         </van-row>
         <van-row style="margin: 10rpx 0;">
-          <van-col span="5">
+          <van-col span="6">
             <view class="commodity-name" style="font-weight: 400;">订单编号</view>
           </van-col>
-          <van-col span="19">
+          <van-col span="18">
             <view class="commodity-desc" style="font-weight: 400;">{{ OrderData.code }}</view>
           </van-col>
         </van-row>
         <van-row>
-          <van-col span="5">
+          <van-col span="6">
             <view class="commodity-name" style="font-weight: 400;">手机号码</view>
           </van-col>
-          <van-col span="19">
+          <van-col span="18">
             <view class="commodity-desc" style="font-weight: 400;">{{ OrderData.customerAddressDTO.mobile }}</view>
           </van-col>
         </van-row>
         <van-row v-if="OrderData.status==1">
-          <van-col span="5">
+          <van-col span="6">
             <view class="commodity-name" style="font-weight: 400;">创建时间</view>
           </van-col>
-          <van-col span="19">
+          <van-col span="18">
             <view class="commodity-desc" style="font-weight: 400;">{{OrderData.createTime}}</view>
           </van-col>
         </van-row>
         <van-row v-if="OrderData.cancelTime">
-          <van-col span="5">
+          <van-col span="6">
             <view class="commodity-name" style="font-weight: 400;">取消时间</view>
           </van-col>
-          <van-col span="19">
+          <van-col span="18">
             <view class="commodity-desc" style="font-weight: 400;">{{OrderData.cancelTime}}</view>
           </van-col>
         </van-row>
@@ -229,7 +229,7 @@
           <van-col span="5">
             <view class="commodity-name" style="font-weight: 400;">下单时间</view>
           </van-col>
-          <van-col span="19">
+          <van-col span="18">
             <view class="commodity-desc" style="font-weight: 400;">{{OrderData.payTime}}</view>
           </van-col>
         </van-row>
@@ -237,15 +237,15 @@
           <van-col span="5">
             <view class="commodity-name" style="font-weight: 400;">发货时间</view>
           </van-col>
-          <van-col span="19">
+          <van-col span="18">
             <view class="commodity-desc" style="font-weight: 400;">{{OrderData.shipTime}}</view>
           </van-col>
         </van-row>
         <van-row v-if="OrderData.completeTime">
-          <van-col span="5">
+          <van-col span="6">
             <view class="commodity-name" style="font-weight: 400;">签收时间</view>
           </van-col>
-          <van-col span="19">
+          <van-col span="18">
             <view class="commodity-desc" style="font-weight: 400;">{{OrderData.completeTime}}</view>
           </van-col>
         </van-row>
@@ -286,7 +286,8 @@ import {onLoad, onShow, onUnload} from "@dcloudio/uni-app";
 import {type GetDetailSumResponse, GetPresctiptDetail} from '@/services/api/prescription';
 import TipModal from "@/pages/Order/components/Tip.vue";
 import { userRectInfo } from "../../User/hooks/index"
-import { navigateBack } from '@/routes/utils/navigateUtils';
+import {navigateBack, navigateTo, redirectTo} from '@/routes/utils/navigateUtils';
+import {RouteName} from "@/routes/enums/routeNameEnum";
 const { getRectSizeInfo, rectInfo } = userRectInfo()
 const { paymentFn } = UserPayment()
 const id = ref<string>('')
@@ -462,9 +463,12 @@ const PostCancelOrder = ()=>{
     title: "正在取消订单...",
     mask: true,
   });
-  CancelOrder({data:OrderData.value.code},OrderData.value.requestNo).then(res=>{
-    uni.redirectTo({
-      url:`../Details/OrderDetails?orderCode=${id.value}`
+  CancelOrder({data:OrderData.value.code},OrderData.value['request-no']).then(res=>{
+    redirectTo({
+      url:RouteName.OrderDetail,
+      props:{
+        orderCode:id.value
+      }
     })
   }).catch (e=>{
     uni.showToast({
@@ -478,8 +482,11 @@ const PostCancelOrder = ()=>{
 }
 // 支付订单
 const PostPayOrder = ()=>{
-  PayOrder({data:OrderData.value.code},OrderData.value.requestNo).then(res=>{
-    paymentFn(res.response,res.orderCode)
+  PayOrder({data:OrderData.value.code},OrderData.value['request-no']).then(res=>{
+    navigateTo({
+      url:RouteName.Pay,
+    })
+    // paymentFn(res.response,res.orderCode)
   })
 }
 // 确认收货
@@ -488,9 +495,12 @@ const PostConfirmSign = ()=>{
     title: "正在确认收货...",
     mask: true,
   });
-  ConfirmSign(OrderData.value.code,OrderData.value.requestNo).then(res=>{
-    uni.redirectTo({
-      url:`../Details/OrderDetails?orderCode=${id.value}`
+  ConfirmSign(OrderData.value.code,OrderData.value['request-no']).then(res=>{
+    redirectTo({
+      url:RouteName.OrderDetail,
+      props:{
+        orderCode:id.value
+      }
     })
   }).catch (e=>{
     uni.showToast({
@@ -713,6 +723,7 @@ $top:166rpx;
         line-height: 40rpx;
       }
       .commodity-desc{
+        margin-left: 4rpx;
         font-weight: 400;
         font-size: 28rpx;
         color: #333333;

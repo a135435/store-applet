@@ -68,15 +68,15 @@
           <view class="item-price" >
             <view style="width: 100%; float: right">
               <view  v-if="item.status == 1">
-                <view class="time-item">
-                  <van-count-down use-slot :time="360000000" @change="timeDataChange">
+                <view v-if="30000 || item.cancellationTime" class="time-item">
+                  <van-count-down use-slot :time="3000" @change="timeDataChange" @finish="timeFinish(item.code)">
                     <text v-if="timeData.days">{{ timeData.days }}天</text>
                     <text v-if="timeData.hours">{{ timeData.hours }}:</text>
                     <text>{{ timeData.minutes }}:</text>
                     <text>{{ timeData.seconds }}后订单自动取消</text>
                   </van-count-down>
                 </view>
-                <text style="float: right;" >订单金额￥{{item.money / 100}}</text>
+                <text :style="{float: item.cancellationTime || 30000?'right':''}" >订单金额￥{{item.money / 100}}</text>
               </view>
 <!--              <text v-if="item.status == 1">待付款￥{{item.money / 100}}</text>-->
               <text v-else-if="item.status == 5">合计￥{{item.money / 100}}</text>
@@ -88,7 +88,7 @@
               <van-button
                   v-show="card_static_list[item.status].operation_left"
                   size="small"
-                  @click="buttonClick(false,item.status,item.code)"
+                  @click="buttonClick(false,item.status,item.code,null)"
                   custom-style="padding: 4rpx 24rpx;
                           background-color: #F8F8F8;
                           height:48rpx;
@@ -102,7 +102,7 @@
               <van-button
                   v-show="card_static_list[item.status].operation_right"
                   size="small"
-                  @click="buttonClick(true,item.status,item.code)"
+                  @click="buttonClick(true,item.status,item.code,item.completeType)"
                   custom-style="margin-left: 16rpx;padding: 4rpx 24rpx;
                           background-color: #ECF5FF;
                           height:48rpx;
@@ -154,6 +154,13 @@ const timeData = ref<any>({
 })
 const timeDataChange = (e) => {
   timeData.value = e.detail
+}
+const timeout = ref()
+const timeFinish = (code:string) => {
+  clearTimeout(timeout.value)
+  timeout.value = setTimeout(function () {
+    changeList(false,code)
+  },1000)
 }
 //提示弹窗
 const showTip = ref<boolean>(false)
@@ -238,7 +245,7 @@ const showDialog = (code:string,num:number) => {
   OrderCode.value = code
 }
 //按钮组点击事件
-const buttonClick = (btn:boolean,s:number,code:string) => {
+const buttonClick = (btn:boolean,s:number,code:string,completeType:number) => {
   // btn 按钮状态 付款收货true 取消删除false
   card_static.value = s
   if (btn){
@@ -248,7 +255,11 @@ const buttonClick = (btn:boolean,s:number,code:string) => {
         PostPayOrder(code)
         break
       case 3:
-        showDialog(code,1)
+        if (completeType == 5){
+          OkClick(3)
+        }else {
+          showDialog(code,1)
+        }
         break
     }
   } else {
