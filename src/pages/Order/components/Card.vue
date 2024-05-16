@@ -68,15 +68,15 @@
           <view class="item-price" >
             <view :style="{float: 'right',width:item.status == 1?'100%':''}">
               <view  v-if="item.status == 1">
-                <view v-if="30000 || item.cancellationTime" class="time-item">
-                  <van-count-down use-slot :time="3000" @change="timeDataChange" @finish="timeFinish(item.code)">
+                <view v-if="item.cancellationTime" class="time-item">
+                  <van-count-down use-slot :time="item.cancellationTime" @change="timeDataChange" @finish="timeFinish(item.code)">
                     <text v-if="timeData.days">{{ timeData.days }}天</text>
                     <text v-if="timeData.hours">{{ timeData.hours>10?timeData.hours:'0'+timeData.hours }}:</text>
                     <text>{{ timeData.minutes>10?timeData.minutes:'0'+timeData.minutes}}:</text>
                     <text>{{ timeData.seconds>10?timeData.seconds:'0'+timeData.seconds }}后订单自动取消</text>
                   </van-count-down>
                 </view>
-                <text :style="{float: item.cancellationTime || 30000?'right':''}" >订单金额￥{{item.money / 100}}</text>
+                <text :style="{float: item.cancellationTime?'right':''}" >订单金额￥{{item.money / 100}}</text>
               </view>
 <!--              <text v-if="item.status == 1">待付款￥{{item.money / 100}}</text>-->
               <text v-else-if="item.status == 5">合计￥{{item.money / 100}}</text>
@@ -362,8 +362,13 @@ const PostPayOrder = (code:string)=>{
     mask: true,
   });
   PayOrder({data:code},props.requestNo).then(res=>{
-    paymentFn(res.response,res.orderCode)
-    props.GetRequestNoFn()
+    // paymentFn(res.response,res.orderCode)
+    navigateTo({
+      url: RouteName.Pay,
+      props: {
+        orderCode: res.orderCode
+      }
+    })
   }).finally(()=>{
     uni.hideLoading();
   })
