@@ -5,7 +5,7 @@ import {
   cartUpdateNumber,
   cartDel,
   cartCountPrice,
-  cartUpdate,
+  cartAllDel,
 } from "@/services/api/product";
 import { PrescriptionToEdit } from "@/services/api/prescription";
 import { NonPres } from "@/services/api/Order";
@@ -15,12 +15,13 @@ import { RouteName } from "@/routes/enums/routeNameEnum";
 import { navigateTo } from "@/routes/utils/navigateUtils";
 const { info: userInfo } = storeToRefs(userInfoStore());
 type BtnStatus = "drug" | "save";
-type BtnText = "去开处方" | "结算";
+type BtnText = "开方购买" | "去下单";
 interface DataSku {
   count: number;
   specId: string;
 }
-export default function (modal: Ref<any>, resetFn: () => void) {
+type CartStatus = "shelves" | "pres" | "stock";
+export default function (resetFn?: () => void) {
   const pageVo = reactive({
     current: 1,
     size: 20,
@@ -32,14 +33,14 @@ export default function (modal: Ref<any>, resetFn: () => void) {
   const loading = ref<boolean>(false);
   const loadStatus = ref<"loading" | "noData">("loading");
   const checkList = computed(() =>
-    cartList.value.filter((item) => item.isCheck)
+      cartList.value.filter((item) => item.isCheck)
   );
   const chooseSum = computed<number>(() => {
-    return cartList.value.filter(item => item.isCheck).length
-  })
+    return cartList.value.filter((item) => item.isCheck).length;
+  });
   const btnMap: Record<BtnStatus, BtnText> = {
-    drug: "去开处方",
-    save: "结算",
+    drug: "开方购买",
+    save: "去下单",
   };
   //记录当前是否是处方药
   const btnStatus = ref<BtnStatus>("save");
@@ -55,6 +56,55 @@ export default function (modal: Ref<any>, resetFn: () => void) {
     } else {
       btnStatus.value = "save";
     }
+  };
+  const handleCheckStatus = (): boolean => {
+    //存在处方药
+    const isPres = checkList.value.some((item) => item.isPres === 1);
+    //存在非处方药
+    const noPres = checkList.value.some((item) => item.isPres !== 1);
+    if (isPres && noPres && btnStatus.value === "save") {
+      uni.showToast({
+        title: "因政策要求，处方药和OTC药须分开下单",
+        icon: "none",
+        mask: true,
+      });
+      return false;
+    }
+    return true;
+  };
+  const handleClick = () => {
+    if (!checkList.value.length) {
+      uni.showToast({
+        title: "请选择商品!",
+        mask: true,
+        icon: "none",
+      });
+      return;
+    }
+    if (!handleCheckStatus()) {
+      return;
+    }
+    switch (btnStatus.value) {
+      case "save":
+        notPresOrder();
+        break;
+      case "drug":
+        presOrderToEdit();
+        break;
+      default:
+        break;
+    }
+  };
+  const handleDelModal = (info) => {
+    uni.showModal({
+      title: "提示",
+      content: "请确定删除该商品？",
+      success: function (res) {
+        if (res.confirm) {
+          handleDel(info);
+        }
+      },
+    });
   };
   //获取列表
   const getList = async () => {
@@ -73,7 +123,7 @@ export default function (modal: Ref<any>, resetFn: () => void) {
         return {
           ...item,
           isCheck: false,
-          disabled: item.isPublish !== 1 || item.isSpecDeleted == 1,
+          disabled: item.isPublish !== 1,
         };
       });
       cartList.value = [...cartList.value, ...records];
@@ -96,10 +146,10 @@ export default function (modal: Ref<any>, resetFn: () => void) {
     }
   };
   //购物车删除
-  const handleDel = async (
+  async function handleDel(
     info: { productId: string; specId: string },
     callback?: () => void
-  ) => {
+  ) {
     try {
       uni.showLoading({
         title: "删除中...",
@@ -126,7 +176,7 @@ export default function (modal: Ref<any>, resetFn: () => void) {
         icon: "none",
       });
     }
-  };
+  }
   //修改购物车数量
   const handleUpdateNum = async (info: {
     id: string;
@@ -181,63 +231,6 @@ export default function (modal: Ref<any>, resetFn: () => void) {
       });
     }
   };
-  //修改购物车信息
-  const changeCartGoods = async () => {
-    try {
-      uni.showLoading({
-        title: "修改中...",
-        mask: true,
-      });
-      const params = {
-        data: {
-          productId: modal.value.productId,
-          specId: modal.value.specId,
-          isPres: modal.value.isPres,
-          count: modal.value.count,
-          id: modal.value.cartId,
-        },
-      };
-      await cartUpdate(params);
-      uni.hideLoading();
-      let isDel = false;
-      //校验数据是否存在相同规格
-      cartList.value.forEach((item, i) => {
-        //已经存在规格进行合并
-        if (
-          item.id != modal.value.cartId &&
-          item.specId == modal.value.specId
-        ) {
-          item.count += modal.value.count;
-          isDel = true;
-        } else {
-          if (item.id == modal.value.cartId) {
-            item.count = modal.value.count;
-            item.specName = modal.value.specName;
-            item.price = modal.value.price;
-            item.upper = modal.value.upper;
-            item.specId = modal.value.specId;
-          }
-        }
-      });
-      if (isDel) {
-        //删除对应购物车数据
-        const _index = cartList.value.findIndex(
-          (item) => item.id == modal.value.cartId
-        );
-        console.log(_index);
-        cartList.value.splice(_index, 1);
-      }
-      //删除当前重复的购物车数据
-      computedSumPrice();
-    } catch (e) {
-      uni.hideLoading();
-      uni.showToast({
-        title: `操作失败：${e}`,
-        mask: true,
-        icon: "none",
-      });
-    }
-  };
   //加载分页
   const handleLoad = () => {
     if (pageVo.current * pageVo.size < pageVo.total && !loading.value) {
@@ -270,7 +263,7 @@ export default function (modal: Ref<any>, resetFn: () => void) {
   };
 
   //非处方下单
-  const notPresOrder = async () => {
+  async function notPresOrder() {
     try {
       uni.showLoading({
         title: "",
@@ -288,11 +281,12 @@ export default function (modal: Ref<any>, resetFn: () => void) {
       uni.hideLoading();
       const orderInfo = encodeURIComponent(JSON.stringify(res));
       navigateTo({
-        url:RouteName.OrderConfirm,
-        props:{
-          orderInfo
-        }
-      })
+        url: RouteName.OrderConfirm,
+        props: {
+          orderInfo,
+          type:1
+        },
+      });
     } catch (error) {
       uni.hideLoading();
       uni.showToast({
@@ -301,9 +295,9 @@ export default function (modal: Ref<any>, resetFn: () => void) {
         mask: true,
       });
     }
-  };
-  //查看处方
-  const presOrderToEdit = async () => {
+  }
+  //购物车下单查看处方
+  async function presOrderToEdit() {
     try {
       uni.showLoading({
         title: "",
@@ -328,20 +322,22 @@ export default function (modal: Ref<any>, resetFn: () => void) {
         });
         setTimeout(() => {
           navigateTo({
-            url:RouteName.UserVerify,
-            props:{
-              orderInfo
-            }
-          })
+            url: RouteName.UserVerify,
+            props: {
+              orderInfo,
+              type:1,
+            },
+          });
         }, 1500);
         return;
       } else {
         navigateTo({
-          url:RouteName.Prescription,
-          props:{
-            orderInfo
-          }
-        })
+          url: RouteName.Prescription,
+          props: {
+            orderInfo,
+            type:1,
+          },
+        });
       }
     } catch (error) {
       uni.hideLoading();
@@ -349,6 +345,36 @@ export default function (modal: Ref<any>, resetFn: () => void) {
         title: `${error}`,
         icon: "none",
         mask: true,
+      });
+    }
+  }
+
+  //修改购物车数量
+  const handleStepChange = (count: number, item) => {
+    handleUpdateNum({ specId: item.specId, count, id: item.productId });
+  };
+  const handleClearCart = async () => {
+    try {
+      uni.showLoading({
+        title: "清空中...",
+        mask: true,
+      });
+      await cartAllDel();
+      uni.hideLoading();
+      uni.showToast({
+        title: "操作成功！",
+        icon: "none",
+        mask: true,
+      });
+      cartList.value = [];
+      handleChangeStatus();
+      computedSumPrice();
+    } catch (e) {
+      uni.hideLoading();
+      uni.showToast({
+        title: `操作失败:${e}`,
+        mask: true,
+        icon: "none",
       });
     }
   };
@@ -360,6 +386,20 @@ export default function (modal: Ref<any>, resetFn: () => void) {
   //刷新复位
   const handleRefreshStore = () => {
     isOpenRefresh.value = false;
+  };
+  //获取当前购物车的状态
+  const getCartStatus = (item: any): CartStatus => {
+    console.log(item);
+    if (item.availStocks == 0) {
+      return "stock";
+    }
+    if (item.isPublish !== 1) {
+      return "shelves";
+    }
+    if (item.isPres == 1) {
+      return "pres";
+    }
+    return null;
   };
   return {
     chooseSum,
@@ -376,7 +416,6 @@ export default function (modal: Ref<any>, resetFn: () => void) {
     changeCartData,
     handleDel,
     handleUpdateNum,
-    changeCartGoods,
     computedSumPrice,
     checkList,
     btnMap,
@@ -384,5 +423,11 @@ export default function (modal: Ref<any>, resetFn: () => void) {
     handleChangeStatus,
     notPresOrder,
     presOrderToEdit,
+    handleCheckStatus,
+    handleClick,
+    handleDelModal,
+    handleStepChange,
+    handleClearCart,
+    getCartStatus,
   };
 }

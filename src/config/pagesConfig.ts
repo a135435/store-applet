@@ -27,7 +27,8 @@ export const prodConfig:PagesConfig = {
 		routesMap[RouteName.Therapy],
 		routesMap[RouteName.UserBuyerList],
 		routesMap[RouteName.Pay],
-		routesMap[RouteName.UserBuyerEdit]
+		routesMap[RouteName.UserBuyerEdit],
+		routesMap[RouteName.Webview]
 	],
 	"globalStyle": {
 		"navigationBarTextStyle": "black",
@@ -77,6 +78,7 @@ export const prodConfig:PagesConfig = {
 			"van-steps": "/wxcomponents/vant/steps/index",
 			"van-nav-bar": "/wxcomponents/vant/nav-bar/index",
 			"van-datetime-picker": "/wxcomponents/vant/datetime-picker/index",
+			"van-count-down":"/wxcomponents/vant/count-down/index"
 		}
 	},
 	"tabBar": {

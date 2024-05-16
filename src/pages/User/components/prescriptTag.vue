@@ -69,16 +69,16 @@ const jumpNotes=(id)=>{
     border-radius: 10rpx;
 }
 .cancelled{
-    background-color: #FFEDEC;
-    color: #EB5350;
+    background-color: var(--error-color-fill-color);
+    color: var(--error-color);
 }
 .pending{
-    background-color: #FFEEE4;
-    color: #FF4D00;
+    background-color: var(--warming-color-fill-color);
+    color: var(--warming-color);
 }
 .lssued{
-    background-color: #E5F7E9;
-    color: #00B42A;
+    background-color: var(--success-color-fill-color);
+    color: var(--success-color);
 }
 .font{
     margin-left: 10rpx;

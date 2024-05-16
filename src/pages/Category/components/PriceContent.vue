@@ -2,44 +2,59 @@
 	<view class="shop-price">
 		<text class="price-icon">￥</text>
 		<text class="price-warp" v-if="isAutoComputed">
-			{{ priceInfo.min }}{{priceInfo.max?`~${priceInfo.max}`:''}}
+			<template v-if="priceInfo.max>0">
+				{{`${priceInfo.min.toFixed(remainder)}~${priceInfo.max.toFixed(remainder)}`}}
+			</template>
+			<template v-else>
+				{{ priceInfo.min.toFixed(remainder)}}
+			</template>
 		</text>
 		<text class="price-warp" v-else>
-			{{ price }}
+			{{_price.toFixed(remainder)}}
 		</text>
-		<StockText :status='1' />
 	</view>
 </template>
 
 <script setup lang="ts">
-	import { computed } from "vue"
-	import StockText from "./StockText.vue"
+ import { isNumber } from "@/utils/isUtils";
+import { computed } from "vue"
 	interface Info {
 		max : number;
 		min : number;
 	}
 	const props = withDefaults(defineProps<{
-		state : any,
+		appletProductSpecDTOList : any[],
 		price?:number,
 		isAutoComputed?:boolean,
+		isCut:boolean,
+		remainder:number,
 	}>(), {
-		state: () => ({}),
+		appletProductSpecDTOList: () => ([]),
 		price:0,
-		isAutoComputed:true
+		isAutoComputed:true,
+		isCut:true,
+		remainder:2,
 	})
 	const priceInfo = computed<Info>(() => {
-		const priceList : number[] = props.state?.appletProductSpecDTOList?.map(item => item.price) || []
+		const priceList : number[] = props.appletProductSpecDTOList?.map(item => item.price) || []
 		const result = {
 			max: 0,
 			min: 0
 		}
-		if (props.state.appletProductSpecDTOList && props.state.appletProductSpecDTOList.length) {
-			if (props.state.appletProductSpecDTOList.length > 1) {
-				result.max = Math.max(...priceList) / 100
+		if (props.appletProductSpecDTOList && props.appletProductSpecDTOList.length) {
+			if (props.appletProductSpecDTOList.length > 1) {
+				result.max = Math.max(...priceList)
 			}
-			result.min = Math.min(...priceList) / 100   
+			result.min = Math.min(...priceList)
+			if(props.isCut){
+				result.max = result.max / 100
+				result.min = result.min / 100
+			}
 		}
 		return result
+	})
+	const _price = computed<number>(() => {
+	    return props.isCut? props.price/100:props.price
 	})
 </script>
 
@@ -47,7 +62,7 @@
 	.shop-price {
 		display: flex;
 		align-items: center;
-		color: #FF4D00;
+		color: var(--primary-color);
 		margin-right: 20rpx;
 
 		.price-icon,
@@ -63,7 +78,7 @@
 
 		.price-warp {
 			word-break: break-all;
-			font-size: 28rpx;
+			font-size: 32rpx;
 			font-weight: bold;
 		}
 	}

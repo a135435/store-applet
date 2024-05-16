@@ -6,7 +6,8 @@ export const Cate:RoutesMap = {
 		path: "pages/Category/index",
 		style: {
 			"navigationBarTitleText": "健康商城",
-			"enablePullDownRefresh": false
+			"enablePullDownRefresh": false,
+			"navigationStyle": "custom"
 		}
 	},	
     [RouteName.Therapy]:{

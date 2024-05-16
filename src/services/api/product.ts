@@ -6,6 +6,7 @@ const enum ProductApiEnum{
 	category = "/applet/product/cate/list",
 	goodsList = "/applet/product/manage/page",
 	pageLogin = '/applet/product/manage/pageLogin',
+	pageSearchProduct = '/applet/product/entity/pageSearchProduct',
 }
 
 export async function goodsDetail(id:string){
@@ -35,6 +36,14 @@ export async function queryGoodslistAndLogin(params = {}){
 	})
 }
 
+export async function queryGoodslistSearch(params = {}){
+	return JRequest.post({
+		url:ProductApiEnum.pageSearchProduct,
+		params
+	})
+}
+
+
 
 //购物车
 const enum CartApiEnum{
@@ -42,6 +51,7 @@ const enum CartApiEnum{
 	update = "/applet/cartItem/update",
 	updateNumber = "/applet/cartItem/updateNumber",
 	delete = '/applet/cartItem/delete',
+	deleteAll = '/applet/cartItem/delete/all',
 	page = '/applet/cartItem/page',
 	countPrice = '/applet/cartItem/countPrice',
 	countCartNumber = '/applet/cartItem/countCartNumber',
@@ -50,9 +60,9 @@ const enum CartApiEnum{
  
 export interface CartAddParams{
     productId:string;
-    specId:string;
 	isPres:0|1;
 	count:number;
+	specId:string;
 }
 
 export async function cartAdd(params:CartAddParams){
@@ -69,7 +79,7 @@ export async function cartPreOrderAdd(params:CartAddParams){
 		url:CartApiEnum.preOrderAdd,
 		params:{
 			data:params
-		}
+		},
 	})
 }
 
@@ -79,6 +89,7 @@ export async function cartUpdate(params = {}){
 		params
 	})
 }
+
 
 interface UpdateNumberParams {
 	productId:string;
@@ -98,6 +109,12 @@ interface DelParams {
 export async function cartDel(info:DelParams){
 	return JRequest.delete({
 		url:`${CartApiEnum.delete}?productId=${info.productId}&&specId=${info.specId}`,
+	})
+}
+
+export async function cartAllDel(){
+	return JRequest.delete({
+		url:CartApiEnum.deleteAll,
 	})
 }
 

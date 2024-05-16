@@ -6,7 +6,7 @@
         <view class="center" style="padding: 10rpx 0;font-size: 32rpx;color: #333333">
           物流信息
         </view>
-        <van-image width="40rpx" fill fit="contain" height="40rpx" src="../../../static/images/删.png" style="position: relative;left: 90%;bottom: 80rpx" @click="onClose"/>
+        <van-image width="40rpx" fill fit="contain" height="40rpx" src="../../../static/images/order/删.png" style="position: relative;left: 90%;bottom: 80rpx" @click="onClose"/>
     </view>
     <view class="subject">
       <view class="title">
@@ -19,7 +19,7 @@
               <text class="desc-text1">
                 {{props.steps.trackingNo}}
               </text>
-              <van-image style="padding-right:40rpx;margin-left:10rpx;" width="28rpx" fit="contain" height="28rpx" src="../../../static/images/复制.png" @click="copy(props.steps.trackingNo)"/>
+              <van-image style="padding-right:40rpx;margin-left:10rpx;" width="28rpx" fit="contain" height="28rpx" src="../../../static/images/order/复制.png" @click="copy(props.steps.trackingNo)"/>
             </view>
           </van-col>
         </van-row>
