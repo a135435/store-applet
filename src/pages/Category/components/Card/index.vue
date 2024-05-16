@@ -4,7 +4,7 @@
 			<MaskBanner :is-use-type-mask="true"
 				:type="cardInfo.availStocks == 0 ? 'stock' : cardInfo.isPres == 1 ? 'pres' : null"
 				v-if="cardInfo.availStocks == 0 || cardInfo.isPres == 1"></MaskBanner>
-			<van-image fit="contain" width="100%" height="100%" :src="cardInfo.firstImg" :lazy-load="true" />
+			<van-image fit="cover" width="100%" height="100%" :src="cardInfo.firstImg" :lazy-load="true" />
 		</view>
 		<view class="card-content">
 			<GoodsTitle :state="cardInfo" />
@@ -94,12 +94,16 @@ const handleCartUpdate = (val: number, count: number) => {
 
 	.card-content {
 		flex: 1;
-		padding-right: 10rpx;
+		height: 170rpx;
+		// padding-right: 10rpx;
 		padding-bottom: 20rpx;
 		border-bottom: 2rpx solid #F8F8F8;
 		box-sizing: border-box;
 		font-size: 28rpx;
 		overflow: hidden;
+		display: flex;
+		flex-direction: column;
+		justify-content: space-between;
 
 		.content-sub-title {
 			font-size: 24rpx;
