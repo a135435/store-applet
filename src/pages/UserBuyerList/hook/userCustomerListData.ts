@@ -42,6 +42,11 @@ const customerDrugUserDelete = async (id:string) => {
                     });
                     await customerDrugDelete(id);
                     uni.hideLoading();
+                    uni.showToast({
+                        title: "删除成功！",
+                        icon: "none",
+                        mask: true,
+                    });
                     customerList.value = customerList.value.filter(customer => customer.id !== id);
                 } catch (e) {
                     uni.showToast({
@@ -97,7 +102,7 @@ const handleCustomerDrug = async(form,type,userId)=>{
             mask: true,
         });
         navigateBack()
-        if(type == 'add') await getCustomerDrugList()
+        await getCustomerDrugList()
     } catch (e) {
         uni.showToast({
             title: `保存失败：${e}`,
