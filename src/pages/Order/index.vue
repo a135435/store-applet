@@ -2,19 +2,19 @@
   <view class="box">
     <van-tabs swipeable sticky :active="active" color="#4DA4FF" title-active-color="#4DA4FF" title-inactive-color="#666666" line-height="4rpx" @change="onChange">
       <van-tab title="全部" name="0">
-        <Card v-if="orderList.length" :GetRequestNoFn="GetRequestNoFn" :active="active" :card_list="orderList" :requestNo="requestNo"></Card>
+        <Card v-if="active == null" :GetRequestNoFn="GetRequestNoFn" :active="active" :card_list="orderList" :requestNo="requestNo"></Card>
         <van-empty v-show="showEmpty" image="../../../static/images/order/order_null.png" description="空空如也，偷闲下一单吧"/>
       </van-tab>
       <van-tab title="待付款">
-        <Card v-if="orderList.length" :GetRequestNoFn="GetRequestNoFn" :active="active" :card_list="orderList" :requestNo="requestNo"></Card>
+        <Card v-if="active == '1'" :GetRequestNoFn="GetRequestNoFn" :active="active" :card_list="orderList" :requestNo="requestNo"></Card>
         <van-empty v-show="showEmpty" image="../../../static/images/order/order_null.png" description="空空如也，偷闲下一单吧"/>
       </van-tab>
       <van-tab title="待发货">
-        <Card v-if="orderList.length" :GetRequestNoFn="GetRequestNoFn" :card_list="orderList" :requestNo="requestNo"></Card>
+        <Card v-if="active == '2'" :GetRequestNoFn="GetRequestNoFn" :card_list="orderList" :requestNo="requestNo"></Card>
         <van-empty v-show="showEmpty" image="../../../static/images/order/order_null.png" description="空空如也，偷闲下一单吧"/>
       </van-tab>
       <van-tab title="待收货">
-        <Card v-if="orderList.length" :GetRequestNoFn="GetRequestNoFn" :card_list="orderList" :requestNo="requestNo"></Card>
+        <Card v-if="active == '3'" :GetRequestNoFn="GetRequestNoFn" :card_list="orderList" :requestNo="requestNo"></Card>
         <van-empty v-show="showEmpty" image="../../../static/images/order/order_null.png" description="空空如也，偷闲下一单吧"/>
       </van-tab>
     </van-tabs>

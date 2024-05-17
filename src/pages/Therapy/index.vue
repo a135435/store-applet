@@ -26,7 +26,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref,watch } from "vue";
 import { onShow, onLoad } from "@dcloudio/uni-app";
 import CureCard from "@/pages/Home/components/CureBanner/components/Card.vue";
 import TagBtn from "@/components/TagBtn/index.vue";
