@@ -49,10 +49,7 @@
 				<view class="footer-text">已选{{ chooseSum }}件</view>
 				<view class="footer-text">合计</view>
 				<view class="footer-price">
-					<text class="price-icon">￥</text>
-					<text class="price-warp">
-						{{ sumPrice }}
-					</text>
+					<PriceContent :price="sumPrice" :is-cut="false" :is-auto-computed="false"/>
 				</view>
 				<van-button custom-style="padding:0 60rpx" round
 					color="var(--primary-color-gradient)" @click="handleClick">
@@ -63,7 +60,7 @@
 	</view>
 </template>
 <script lang="ts" setup>
-import { onShow } from "@dcloudio/uni-app"
+import { onShow,onLoad } from "@dcloudio/uni-app"
 import { ref } from 'vue'
 import PriceContent from "@/pages/Category/components/PriceContent.vue"
 import NumberBox from "@/pages/Category/components/NumberBox.vue"
@@ -76,6 +73,7 @@ import { storeToRefs } from "pinia";
 import { userInfoStore } from "@/stores/modules/user";
 import { useCartData } from "./hooks"
 import { useCommon } from "@/hooks";
+import { watch } from "vue"
 
 const { token } = storeToRefs(userInfoStore())
 const { jumpToUrl } = useCommon()
@@ -111,7 +109,10 @@ const handleCheck = (info: any) => {
 function handleReset() {
 	isAll.value = false
 }
-onShow(() => {
+watch(()=>token.value,()=>{
+    reloadData()
+})
+onLoad(() => {
 	if (token.value) {
 		reloadData()
 	}
@@ -253,18 +254,7 @@ onShow(() => {
 
 			.footer-price {
 				display: flex;
-				align-items: center;
-				color: #FF4D00;
 				margin-right: 15rpx;
-
-				.price-icon {
-					padding-top: 8rpx;
-					margin-right: 6rpx;
-				}
-
-				.price-warp {
-					font-size: 32rpx;
-				}
 			}
 
 			button::after {
