@@ -5,6 +5,7 @@ import { navigateBack } from '@/routes/utils/navigateUtils';
 
 const customerList = ref<Array<any>>([])
 const customerLoading = ref<boolean>(true)
+const isPageList = ref<boolean>(false)
 const customerUserDate = ref({})
 // 列表
 const getCustomerDrugList = async () => {
@@ -122,5 +123,6 @@ export function userCustomerListData(){
         customerList,
         customerLoading,
         customerUserDate,
+        isPageList
     };
 }

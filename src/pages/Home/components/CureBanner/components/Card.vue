@@ -5,14 +5,14 @@
                     {{ cardInfo.cateName }}
                 </view>
                 <MaskBanner v-if="cardInfo.availStocks == 0" :is-use-type-mask="true" type="stock"></MaskBanner>
-                <van-image fit="contain" width="100%" height="350rpx" :src="cardInfo.firstImg" :lazy-load="true" />
+                <van-image fit="cover" width="100%" height="350rpx" :src="cardInfo.firstImg" :lazy-load="true" />
             </view>
             <view class="content-box">
                 {{ cardInfo.name }}
             </view>
             <view class="footer-box">
                 <view class="price">
-                    ￥{{ cardInfo.dailyCost?cardInfo.dailyCost / 100:0 }}元/日
+                    ￥{{ (cardInfo.dailyCost?cardInfo.dailyCost / 100:0).toFixed(2) }}元/日
                 </view>
                 <view class="sale">已售{{ cardInfo.soldQty || 0 }}</view>
             </view>

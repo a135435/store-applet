@@ -3,20 +3,21 @@
 		<text class="price-icon">￥</text>
 		<text class="price-warp" v-if="isAutoComputed">
 			<template v-if="priceInfo.max>0">
-				{{`${priceInfo.min}~${priceInfo.max}`}}
+				{{`${priceInfo.min.toFixed(remainder)}~${priceInfo.max.toFixed(remainder)}`}}
 			</template>
 			<template v-else>
-				{{ priceInfo.min}}
+				{{ priceInfo.min.toFixed(remainder)}}
 			</template>
 		</text>
 		<text class="price-warp" v-else>
-			{{_price}}
+			{{_price.toFixed(remainder)}}
 		</text>
 	</view>
 </template>
 
 <script setup lang="ts">
-	import { computed } from "vue"
+ import { isNumber } from "@/utils/isUtils";
+import { computed } from "vue"
 	interface Info {
 		max : number;
 		min : number;
@@ -25,7 +26,7 @@
 		appletProductSpecDTOList : any[],
 		price?:number,
 		isAutoComputed?:boolean,
-		isCut:true,
+		isCut:boolean,
 		remainder:number,
 	}>(), {
 		appletProductSpecDTOList: () => ([]),
