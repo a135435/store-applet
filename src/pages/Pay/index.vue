@@ -2,41 +2,45 @@
     <view class="cashierDesk">
         <view class="hearder">
             <view class="hearderNum">
-                <text class="totalMoneyIcon">￥</text> <text class="moneyNumber">34.60</text>
+                <text class="totalMoneyIcon">￥</text> <text class="moneyNumber">{{ (money / 100).toFixed(2) }}</text>
             </view>
             <view class="hearderText">需付款</view>
             <!-- 支付方式是支付定金时 -->
-            <view class="viewDetails" @click="payDetailShow = true">【查看详情】</view>
+            <view class="viewDetails" @click="payDetailShow = true" v-if="PayTypeEnum.EarnestPay == payType">【查看详情】
+            </view>
         </view>
 
         <view class="payStyle">
             <view class="payStyleTitle">支付方式</view>
             <view class="payStyleContent">
                 <van-cell-group :border="false">
-                    <van-cell title="在线支付" :icon="OnlinePay" clickable @click="payTypeChange(PayTypeEnum.OnlinePay)">
+                    <van-cell title="在线支付" v-if="onlinePaymentDTO" :icon="OnlinePay" clickable
+                        @click="payTypeChange(PayTypeEnum.OnlinePay)">
                         <van-radio use-icon-slot :value="payType" #right-icon>
                             <view :class="PayTypeEnum.OnlinePay == payType ? 'radioIconCheck' : 'radioIcon'"
                                 slot="icon"></view>
                         </van-radio>
                     </van-cell>
-                    <van-cell title="物流代收" :icon="LogisticsPay" use-label-slot clickable
+                    <van-cell title="物流代收" :icon="LogisticsPay" use-label-slot clickable v-if="cashOnDeliveryDTO"
                         @click="payTypeChange(PayTypeEnum.LogisticsPay)">
                         <van-radio use-icon-slot :value="payType" #right-icon>
                             <view :class="PayTypeEnum.LogisticsPay == payType ? 'radioIconCheck' : 'radioIcon'"
                                 slot="icon"></view>
                         </van-radio>
                         <template #label>
-                            <view class="label">将由物流公司代收款项￥34.60</view>
+                            <view class="label">将由物流公司代收款项￥{{ (cashOnDeliveryDTO.cashOnDelivery / 100).toFixed(2) }}
+                            </view>
                         </template>
                     </van-cell>
-                    <van-cell title="支付定金" :icon="EarnestPay" use-label-slot clickable
+                    <van-cell title="支付定金" :icon="EarnestPay" use-label-slot clickable v-if="downPaymentDTO"
                         @click="payTypeChange(PayTypeEnum.EarnestPay)">
                         <van-radio use-icon-slot :value="payType" #right-icon>
                             <view :class="PayTypeEnum.EarnestPay == payType ? 'radioIconCheck' : 'radioIcon'"
                                 slot="icon"></view>
                         </van-radio>
                         <template #label>
-                            <view class="label">可先支付￥10.00,余款￥24.6 将由物流公司代收</view>
+                            <view class="label">可先支付￥{{ (downPaymentDTO.onlinePayment / 100).toFixed(2) }},余款￥{{
+                                (downPaymentDTO.cashOnDelivery / 100).toFixed(2) }} 将由物流公司代收</view>
                         </template>
                     </van-cell>
                 </van-cell-group>
@@ -48,7 +52,8 @@
             <view class="hintPopup">
                 <view class="popupTitle">提示</view>
                 <view class="hintText">
-                    线上付款金额￥0,余款￥34.6将由物流公司送货上门时收取。
+                    线上付款金额￥{{ (selectedPayDeatil.onlinePayPrice / 100).toFixed(2) }},余款￥{{
+                        (selectedPayDeatil.cashOnDeliveryPrice / 100).toFixed(2) }}将由物流公司送货上门时收取。
                 </view>
                 <view class="button">
                     <van-button type="primary" @click="confirmPay" round block>我知道了</van-button>
@@ -63,17 +68,19 @@
                 <view class="popupTitle">付款详情</view>
                 <view class="payDetailBox">
                     <view class="goodsDetail">
-                        <view class="goodsDetailItem" v-for="item in 2">
-                            <view class="GoodsTitle">商品1:黄医生体质调理疗法套餐</view>
+                        <view class="goodsDetailItem" v-for="(item, index) in orderItemList" :key="index">
+                            <view class="GoodsTitle"><text>商品{{ orderItemList.length > 0 ? index + 1 : '' }}:</text> {{
+                                item.productName }}</view>
                             <view class="GoodsInfo">
-                                <view class="GoodsInfoTitle">预付定金</view>
-                                <view class="GoodsInfoTitleMoney">￥1.00</view>
+                                <view class="GoodsInfoTitle">{{ item.isDownPayment == 1 ? '预支付定金' : '全款支付(不支持预支付定金)' }}
+                                </view>
+                                <view class="GoodsInfoTitleMoney">￥{{ (item.onlinePayment / 100).toFixed(2) }} </view>
                             </view>
                         </view>
                     </view>
                     <view class="freight">
                         <view class="freightTitle">运费</view>
-                        <view class="freightMoney">￥6.00</view>
+                        <view class="freightMoney">￥{{ selectedPayDeatil.shippingFee }}</view>
                     </view>
                 </view>
 
@@ -89,25 +96,141 @@
     </view>
 </template>
 <script lang="ts" setup>
-import { ref } from 'vue'
-import { PayTypeEnum } from './type'
+import { reactive, ref } from 'vue'
+import { PayTypeEnum, type OrderPayTypeDTO } from './type'
 import EarnestPay from '@/static/images/pay/EarnestPay.png'
 import OnlinePay from '@/static/images/pay/OnlinePay.png'
 import LogisticsPay from '@/static/images/pay/LogisticsPay.png'
+import { ToCheckOut, WXPay, DeliveryPay, GetRequestNo } from "@/services/api/payment"
+import { onLoad } from "@dcloudio/uni-app";
+import { UserPayment } from "@/pages/Order/hooks/index";
+const { paymentFn } = UserPayment()
+import { navigateTo, redirectTo } from '@/routes/utils/navigateUtils';
+import { RouteName } from '@/routes/enums/routeNameEnum';
 
-const payType = ref<PayTypeEnum>(PayTypeEnum.OnlinePay);
+const orderCode = ref<string>('')
+onLoad((options) => {
+    console.log(options, '+++');
+    orderCode.value = options.orderCode
+    getCheckOut()
+})
+const onlinePaymentDTO = ref<OrderPayTypeDTO | null>(null)    // 在线支付
+const cashOnDeliveryDTO = ref<OrderPayTypeDTO | null>(null)   // 物流代收
+const downPaymentDTO = ref<OrderPayTypeDTO | null>(null)      // 支付定金
+const orderItemList = ref([])       // 订单商品列表
+const requestNo = ref<string>('')
+// 根据orderCode获取收银台信息
+const getCheckOut = () => {
+    ToCheckOut({ orderCode: orderCode.value }).then((res) => {
+        console.log(res, '前往收银台接口');
 
+        onlinePaymentDTO.value = res?.onlinePaymentDTO
+        cashOnDeliveryDTO.value = res?.cashOnDeliveryDTO
+        downPaymentDTO.value = res?.downPaymentDTO
+        orderItemList.value = res.orderItemList
+        requestNo.value = res['request-no']
+        money.value = onlinePaymentDTO.value.money
+    }).catch(err => {
+        uni.showToast({
+            title: err.data?.message || '获取订单信息失败',
+            icon: 'none'
+        })
+    })
+}
+
+const payType = ref<PayTypeEnum>(PayTypeEnum.OnlinePay);    // 支付方式
+const money = ref<number>(0.00)     // 总金额
+const selectedPayDeatil = ref({
+    onlinePayPrice: 0.00,
+    cashOnDeliveryPrice: 0.00,
+    shippingFee: 0.00
+})
 // 支付方式切换
 const payTypeChange = (type: PayTypeEnum) => {
     payType.value = type
+    switch (type) {
+        case PayTypeEnum.OnlinePay:
+            money.value = onlinePaymentDTO.value.money
+            break;
+        case PayTypeEnum.LogisticsPay:
+            money.value = cashOnDeliveryDTO.value.money;
+            selectedPayDeatil.value.onlinePayPrice = cashOnDeliveryDTO.value.onlinePayment
+            selectedPayDeatil.value.cashOnDeliveryPrice = cashOnDeliveryDTO.value.cashOnDelivery
+            selectedPayDeatil.value.shippingFee = cashOnDeliveryDTO.value.shippingFee
+            hintShow.value = true;
+            break;
+        case PayTypeEnum.EarnestPay:
+            money.value = downPaymentDTO.value.money;
+            selectedPayDeatil.value.onlinePayPrice = downPaymentDTO.value.onlinePayment
+            selectedPayDeatil.value.cashOnDeliveryPrice = downPaymentDTO.value.cashOnDelivery
+            selectedPayDeatil.value.shippingFee = downPaymentDTO.value.shippingFee
+            hintShow.value = true;
+            break;
+    }
 }
-
+const reuseNum = ref<number>(0)
 // 确认支付
 const confirmPay = () => {
-
+    uni.showLoading({mask:true})
+    // 如果当前不是物流代收选项，调用微信支付接口
+    if (payType.value != PayTypeEnum.LogisticsPay) {
+        const params = {
+            orderCode: orderCode.value,
+            payType: payType.value
+        }
+        WXPay(params, requestNo.value).then((res) => {
+            console.log(res, '微信支付接口');
+            paymentFn(res.response, res.orderCode)
+        }).catch(err => {
+            isTwo409(err)
+        }).finally(()=>{
+            uni.hideLoading()
+        })
+    } else {
+        DeliveryPay({ orderCode: orderCode.value }, requestNo.value).then(res => {redirectTo({
+			url: RouteName.OrderDetail,
+			props: {
+				orderCode: orderCode.value
+			}
+		})
+        }).catch(err => {
+            isTwo409(err)
+        }).finally(()=>{
+            uni.hideLoading()
+        })
+    }
 }
 
-const payDetailShow = ref(true)
+// 
+const isTwo409 = (err) => {
+    // 重复两次就提示错误
+    if (err.data?.code === "409") {
+        if (reuseNum.value < 1) {
+            reuseNum.value++
+            GetRequestNoFn()
+        } else {
+            uni.showToast({
+                title: err.data.message,
+                icon: 'none'
+            })
+        }
+    } else {
+        uni.showToast({
+            title: err.data?.message || '获取预支付信息失败',
+            icon: 'none'
+        })
+    }
+}
+
+// 重新获取请求单号
+const GetRequestNoFn = () => {
+    GetRequestNo().then((res) => {
+        requestNo.value = res
+        confirmPay()
+    })
+}
+
+const payDetailShow = ref(false)
 
 const hintShow = ref(false)
 

@@ -4,7 +4,10 @@ import type { AddAddressParams as AddressParams } from "./user"
 const enum PaymentApiEnum{
     CreateOrder="/applet/order/createOrder",
     GetPayStatus="/applet/order/getOrderPayStatus",
-    GetRequestNo="/applet/order/getRequestNo"
+    GetRequestNo="/applet/order/getRequestNo",
+    ToCheckOut="/applet/order/toCheckOut",
+    WXPay="/applet/order/pay",
+    DeliveryPay="/applet/order/payWithCashOnDelivery"
 }
 
 interface cartItemVOList {
@@ -30,7 +33,7 @@ export async function CreateOrder(params:CreateOrderParams,requestNo:string){
             withToken:false,
             extendHeaders:{
                 "request-no":requestNo
-            }
+            },
         }
     })
 }
@@ -52,6 +55,50 @@ export async function GetPayStatus(params:GetPayStatusParams){
         url:`${PaymentApiEnum.GetPayStatus}?orderCode=${params.orderCode}`,
         requestConfig:{
             withToken:false
+        }
+    })
+}
+
+// 前往收银台 （订单id获取收银台数据）
+export async function ToCheckOut(params:GetPayStatusParams){
+    return JRequest.get({
+        url:`${PaymentApiEnum.ToCheckOut}?orderCode=${params.orderCode}`,
+        requestConfig:{
+            withToken:false,
+            extendResHeaders:['request-no']
+        }
+    })
+}
+
+import type { PayTypeEnum } from "@/pages/Pay/type"
+// 微信支付
+interface WXPayParams extends GetPayStatusParams{
+    payType:PayTypeEnum
+}
+export async function WXPay(params:WXPayParams,requestNo:string){
+    return JRequest.post({
+        url:PaymentApiEnum.WXPay,
+        params:{data:params} ,
+        requestConfig:{
+            withToken:false,
+            extendHeaders:{
+                "request-no":requestNo
+            },
+        },
+        
+    })
+}
+
+// 物流支付
+export async function DeliveryPay(params:GetPayStatusParams ,requestNo:string ){
+    return JRequest.put({
+        url:PaymentApiEnum.DeliveryPay,
+        params:{data:params.orderCode},
+        requestConfig:{
+            withToken:false,
+            extendHeaders:{
+                "request-no":requestNo
+            },
         }
     })
 }
