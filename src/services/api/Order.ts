@@ -208,7 +208,8 @@ export async function GetOrder(params:GetOrderParams){
     return JRequest.get({
         url:`${OrderApiEnum.GetOrder}?orderCode=${params.orderCode}`,
         requestConfig:{
-            withToken:false
+            withToken:false,
+            extendResHeaders:['request-no']
         }
     })
 }
@@ -298,7 +299,8 @@ export async function Pres(params:number){
     return JRequest.post<PresReturn>({
         url:`${OrderApiEnum.Pres}?presId=${params}`,
         requestConfig:{
-            withToken:false
+            withToken:false,
+            extendResHeaders:['request-no']
         }
     })
 }

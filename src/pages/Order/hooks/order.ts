@@ -205,9 +205,9 @@ export default function () {
         //支付方式。1=全款；2=支付订金
         payType: 0,
         //处方 ID
-        presId: 0,
+        presId: '',
         //幂等性 ID
-        requestNo:  '',
+        'request-no':  '',
         //快递公司编码
         shipCompanyCode:  '',
         //快递公司名称
