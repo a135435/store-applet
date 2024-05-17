@@ -145,7 +145,7 @@ watch(() => props.productId, (newVal) => {
 <style scoped lang="scss">
 .goods-sku-box {
 	font-size: 28rpx;
-	padding: 30rpx 20rpx 10rpx;
+	padding: 60rpx 20rpx 10rpx;
 	box-sizing: border-box;
 	position: relative;
 	height: 100%;

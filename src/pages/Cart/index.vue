@@ -13,8 +13,8 @@
 						<view class="cart-warp" @click="jumpToUrl('GoodsDetail', { id: item.productId,type:1 })">
 							<view class="goods-img">
                                 <MaskBanner :is-use-type-mask="true"
-								 :type="item.isPublish !== 1?'shelves':item.availStocks == 0?'stock':item.isPres == 1?'pres':null"
-								  v-if="item.isPublish !== 1 || item.availStocks == 0  || item.isPres == 1"></MaskBanner>
+								 :type="item.isPublish !== 1?'shelves':item.availStocks == 0?'stock':item.isSpecDeleted==1?'specDeleted':item.isPres == 1?'pres':null"
+								  v-if="item.isPublish !== 1 || item.availStocks == 0 || item.isSpecDeleted==1 || item.isPres == 1"></MaskBanner>
 								<image :src="item.path" mode="aspectFill"></image>
 							</view>
 							<view class="goods-info">
@@ -49,10 +49,7 @@
 				<view class="footer-text">已选{{ chooseSum }}件</view>
 				<view class="footer-text">合计</view>
 				<view class="footer-price">
-					<text class="price-icon">￥</text>
-					<text class="price-warp">
-						{{ sumPrice }}
-					</text>
+					<PriceContent :price="sumPrice" :is-cut="false" :is-auto-computed="false"/>
 				</view>
 				<van-button custom-style="padding:0 60rpx" round
 					color="var(--primary-color-gradient)" @click="handleClick">
@@ -63,7 +60,7 @@
 	</view>
 </template>
 <script lang="ts" setup>
-import { onShow } from "@dcloudio/uni-app"
+import { onShow,onLoad } from "@dcloudio/uni-app"
 import { ref } from 'vue'
 import PriceContent from "@/pages/Category/components/PriceContent.vue"
 import NumberBox from "@/pages/Category/components/NumberBox.vue"
@@ -76,6 +73,7 @@ import { storeToRefs } from "pinia";
 import { userInfoStore } from "@/stores/modules/user";
 import { useCartData } from "./hooks"
 import { useCommon } from "@/hooks";
+import { watch } from "vue"
 
 const { token } = storeToRefs(userInfoStore())
 const { jumpToUrl } = useCommon()
@@ -111,6 +109,9 @@ const handleCheck = (info: any) => {
 function handleReset() {
 	isAll.value = false
 }
+// watch(()=>token.value,()=>{
+//     reloadData()
+// })
 onShow(() => {
 	if (token.value) {
 		reloadData()
@@ -137,16 +138,15 @@ onShow(() => {
 			box-sizing: border-box;
 			border-radius: 30rpx;
 			background-color: #fff;
-			padding: 20rpx 0;
+			padding-top: 20rpx;
 	
 			.cart-item {
 				display: flex;
 				align-items: center;
 				margin-bottom: 20rpx;
-				height: 150rpx;
 	
 				.check-icon {
-					height: 100%;
+					height: 150rpx;
 					padding-left: 20rpx;
 					display: flex;
 					align-items: center;
@@ -154,14 +154,12 @@ onShow(() => {
 	
 				.cart-warp {
 					display: flex;
-					align-items: center;
 					margin-right: 20rpx;
 					flex: 1;
-					height: 100%;
 	
 					.goods-img {
 						position: relative;
-						height: 100%;
+						height: 150rpx;
 						width: 150rpx;
 						margin-right: 20rpx;
 						image {
@@ -172,10 +170,10 @@ onShow(() => {
 					}
 	
 					.goods-info {
-						padding-top: 20rpx;
+						box-sizing: border-box;
 						font-size: 28rpx;
 						flex: 1;
-						height: 100%;
+						height: 170rpx;
 						border-bottom: 3rpx solid #F8F8F8;
 						padding-bottom: 20rpx;
 						display: flex;
@@ -253,18 +251,7 @@ onShow(() => {
 
 			.footer-price {
 				display: flex;
-				align-items: center;
-				color: #FF4D00;
 				margin-right: 15rpx;
-
-				.price-icon {
-					padding-top: 8rpx;
-					margin-right: 6rpx;
-				}
-
-				.price-warp {
-					font-size: 32rpx;
-				}
 			}
 
 			button::after {

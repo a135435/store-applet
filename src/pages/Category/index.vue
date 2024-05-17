@@ -60,7 +60,6 @@ const { goodsList, loadGoodsData, goodsLoading, reloadGoodsData} = useGoodData({
 	modal
 })
 const { addCart,updateCart,delCart } = useCartOpt(goodsList)
-
 const show = ref<boolean>(false)
 const skuState = ref<any>({})
 //购买

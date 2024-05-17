@@ -31,7 +31,6 @@ const props = withDefaults(defineProps<{
 }>(), {
     goodsList: () => ([])
 })
-console.log(11111)
 const { jumpToUrl } = useCommon()
 </script>
 

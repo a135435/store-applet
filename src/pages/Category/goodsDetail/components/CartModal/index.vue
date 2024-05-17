@@ -16,8 +16,8 @@
 							<view class="cart-warp" >
 								<view class="goods-img">
 									<MaskBanner :is-use-type-mask="true"
-								 :type="item.isPublish !== 1?'shelves':item.availStocks == 0?'stock':item.isPres == 1?'pres':null"
-								  v-if="item.isPublish !== 1 || item.availStocks == 0  || item.isPres == 1"></MaskBanner>
+								 :type="item.isPublish !== 1?'shelves':item.availStocks == 0?'stock':item.isSpecDeleted==1?'specDeleted':item.isPres == 1?'pres':null"
+								  v-if="item.isPublish !== 1 || item.availStocks == 0 || item.isSpecDeleted==1 || item.isPres == 1"></MaskBanner>
 									<image :src="item.path" mode="aspectFill"></image>
 								</view>
 								<view class="goods-info">
@@ -159,26 +159,23 @@ watch(() => props.show, (val) => {
 					display: flex;
 					align-items: center;
 					margin-bottom: 20rpx;
-					height: 150rpx;
 
 					.check-icon {
-						height: 100%;
+						height: 150rpx;
 						padding-left: 20rpx;
 						display: flex;
 						align-items: center;
 					}
 
 					.cart-warp {
-						height: 100%;
 						display: flex;
-						align-items: center;
 						margin-right: 20rpx;
 						flex: 1;
 
 						.goods-img {
 							position: relative;
 							margin-right: 20rpx;
-							height: 100%;
+							height: 150rpx;
 							image {
 								width: 150rpx;
 								height: 100%;
@@ -187,31 +184,15 @@ watch(() => props.show, (val) => {
 						}
 
 						.goods-info {
+							height: 170rpx;
 							box-sizing: border-box;
 							font-size: 28rpx;
 							flex: 1;
 							border-bottom: 3rpx solid #F8F8F8;
 							padding-bottom: 20rpx;
 							display: flex;
-							height: 100%;
 							flex-direction: column;
 							justify-content: space-between;
-
-							// .info-sku {
-							// 	margin-top: 10rpx;
-							// 	display: flex;
-
-							// 	.sku-list {
-							// 		margin-right: 10rpx;
-
-							// 		.sku-item {
-							// 			color: #666666;
-							// 			font-size: 24rpx;
-							// 		}
-							// 	}
-
-							// 	.drop-icon {}
-							// }
 
 							.info-price {
 								display: flex;
