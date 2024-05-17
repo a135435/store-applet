@@ -96,9 +96,9 @@ const handleCustomerDrug = async(form,type,userId)=>{
           }
         }
         if(type == 'edit'){
-          param.data['birthday'] = form.birthday+' 00:00:00'
-          param.data['id'] = userId
-          await customerDrugUpdate(param)
+        //   param.data['birthday'] = form.birthday+' 00:00:00'
+        //   param.data['id'] = userId
+          await customerDrugUpdate({data:{...param.data,birthday:form.birthday+' 00:00:00',id:userId}})
         }else{
           await customerDrugAdd(param)
         }
