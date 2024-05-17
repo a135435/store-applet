@@ -22,7 +22,7 @@
             <van-row gutter="16">
               <view  v-if="OrderData.status == 1">
                 <view class="time-item">
-                  <van-count-down use-slot :time="3000 || OrderData.cancellationTime" @change="timeDataChange" @finish="timeFinish()">
+                  <van-count-down use-slot :time="OrderData.cancellationTime" @change="timeDataChange" @finish="timeFinish()">
                     <text v-if="timeData.days">{{ timeData.days }}天</text>
                     <text v-if="timeData.hours">{{ timeData.hours }}:</text>
                     <text>{{ timeData.minutes }}:</text>
@@ -488,6 +488,9 @@ const PostPayOrder = ()=>{
   PayOrder({data:OrderData.value.code},OrderData.value['request-no']).then(res=>{
     navigateTo({
       url:RouteName.Pay,
+      props:{
+        orderCode:res.orderCode
+      }
     })
     // paymentFn(res.response,res.orderCode)
   })
