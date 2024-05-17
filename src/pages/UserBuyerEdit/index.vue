@@ -70,19 +70,16 @@ const form = ref({
 const columns = ['本人','子女','父母','配偶','其他']
 const currentDate = ref(new Date().getTime())
 // 输入框校验
+const validationRules = {
+  idNo: /(^\d{15}$)|(^\d{18}$)|(^\d{17}(\d|X|x)$)/,
+  mobile: /^1[3456789]\d{9}$/,
+  name: /^[\u4E00-\u9FA5]{2,5}$/
+};
 const inputChange = (key: string | number, e: { detail: any; })=>{
   form.value[key] = e.detail?.value??e.detail
   // 校验各信息是否有无
-  if (key == 'idNo'){
-    // 验证身份证号码
-    const reg = /(^\d{15}$)|(^\d{18}$)|(^\d{17}(\d|X|x)$)/
-    errors.idNo = reg.test(form.value[key]);
-  }else if (key == 'mobile'){
-    const phoneReg = /^1[3456789]\d{9}$/
-    errors.mobile = phoneReg.test(form.value[key]);
-  }else if (key == 'name'){
-    const name = /^[\u4E00-\u9FA5]{2,5}$/
-    errors.name = name.test(form.value[key]);
+  if (validationRules[key]) {
+    errors[key] = validationRules[key].test(form.value[key]);
   }
 }
 // 错误信息
@@ -96,7 +93,7 @@ function handleRelationShow(){
   relationShow.value = true
 }
 const handleRelationFinish = (event) => {
-  form.value.relation = event.detail + 1
+  form.value.relation = event.detail.index + 1
   handleClose()
 }
 // 出生日期

@@ -23,7 +23,7 @@
 
 <script lang="ts" setup>
 import { ref } from 'vue'
-import { onLoad } from "@dcloudio/uni-app";
+import { onLoad,onShow } from "@dcloudio/uni-app";
 import FooterBtn from "../UserBuyerEdit/components/footerBtn.vue";
 import NotCustomerDrug from '@/static/images/drug/notCustomerDrug.png'
 import Delete from '@/static/images/user/delete.png'
@@ -32,6 +32,8 @@ import LoadLoading from "@/components/LoadLoading/index.vue"
 import { navigateTo } from '@/routes/utils/navigateUtils';
 import { RouteName } from "@/routes/enums/routeNameEnum";
 import { userCustomerListData } from './hook/userCustomerListData'
+import { storeToRefs } from "pinia";
+import { userInfoStore } from "@/stores/modules/user";
 
 const {
     getCustomerDrugList,
@@ -39,8 +41,9 @@ const {
     customerDrugUserSave,
     customerList,
     customerLoading,
+    isPageList,
 } = userCustomerListData()
-
+const { token } = storeToRefs(userInfoStore())
 const pageType = ref<string>('my')
 const handleSaveDrugUser = (item)=>{
     customerDrugUserSave(item,pageType.value)
@@ -60,6 +63,16 @@ function handleCustomerDrugUser(type,userId?){
 onLoad((e)=>{
     pageType.value = e.type ?? 'my'
     getCustomerDrugList()
+    if(!token.value){
+        isPageList.value = true
+    }
+})
+// 控制登录返回请求
+onShow(()=>{
+    if(isPageList.value && token.value){
+        isPageList.value = false
+        getCustomerDrugList()
+    }
 })
 </script>
 
