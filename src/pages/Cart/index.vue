@@ -13,8 +13,8 @@
 						<view class="cart-warp" @click="jumpToUrl('GoodsDetail', { id: item.productId,type:1 })">
 							<view class="goods-img">
                                 <MaskBanner :is-use-type-mask="true"
-								 :type="item.isPublish !== 1?'shelves':item.availStocks == 0?'stock':item.isPres == 1?'pres':null"
-								  v-if="item.isPublish !== 1 || item.availStocks == 0  || item.isPres == 1"></MaskBanner>
+								 :type="item.isPublish !== 1?'shelves':item.availStocks == 0?'stock':item.isSpecDeleted==1?'specDeleted':item.isPres == 1?'pres':null"
+								  v-if="item.isPublish !== 1 || item.availStocks == 0 || item.isSpecDeleted==1 || item.isPres == 1"></MaskBanner>
 								<image :src="item.path" mode="aspectFill"></image>
 							</view>
 							<view class="goods-info">
