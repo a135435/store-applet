@@ -80,7 +80,7 @@
                     </view>
                     <view class="freight">
                         <view class="freightTitle">运费</view>
-                        <view class="freightMoney">￥{{ selectedPayDeatil.shippingFee }}</view>
+                        <view class="freightMoney">￥{{ (selectedPayDeatil.shippingFee / 100).toFixed(2) }}</view>
                     </view>
                 </view>
 
@@ -110,7 +110,6 @@ import { RouteName } from '@/routes/enums/routeNameEnum';
 
 const orderCode = ref<string>('')
 onLoad((options) => {
-    console.log(options, '+++');
     orderCode.value = options.orderCode
     getCheckOut()
 })
@@ -122,7 +121,6 @@ const requestNo = ref<string>('')
 // 根据orderCode获取收银台信息
 const getCheckOut = () => {
     ToCheckOut({ orderCode: orderCode.value }).then((res) => {
-        console.log(res, '前往收银台接口');
 
         onlinePaymentDTO.value = res?.onlinePaymentDTO
         cashOnDeliveryDTO.value = res?.cashOnDeliveryDTO
@@ -179,7 +177,6 @@ const confirmPay = () => {
             payType: payType.value
         }
         WXPay(params, requestNo.value).then((res) => {
-            console.log(res, '微信支付接口');
             paymentFn(res.response, res.orderCode)
         }).catch(err => {
             isTwo409(err)
