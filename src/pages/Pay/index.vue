@@ -97,7 +97,7 @@
 </template>
 <script lang="ts" setup>
 import { reactive, ref } from 'vue'
-import { PayTypeEnum, type OrderPayTypeDTO } from './type'
+import { PayTypeEnum, type OrderPayTypeDTO , type AppletOrderItemDTO } from './type'
 import EarnestPay from '@/static/images/pay/EarnestPay.png'
 import OnlinePay from '@/static/images/pay/OnlinePay.png'
 import LogisticsPay from '@/static/images/pay/LogisticsPay.png'
@@ -116,16 +116,15 @@ onLoad((options) => {
 const onlinePaymentDTO = ref<OrderPayTypeDTO | null>(null)    // 在线支付
 const cashOnDeliveryDTO = ref<OrderPayTypeDTO | null>(null)   // 物流代收
 const downPaymentDTO = ref<OrderPayTypeDTO | null>(null)      // 支付定金
-const orderItemList = ref([])       // 订单商品列表
+const orderItemList = ref<AppletOrderItemDTO[]>([])       // 订单商品列表
 const requestNo = ref<string>('')
 // 根据orderCode获取收银台信息
 const getCheckOut = () => {
     ToCheckOut({ orderCode: orderCode.value }).then((res) => {
-
         onlinePaymentDTO.value = res?.onlinePaymentDTO
         cashOnDeliveryDTO.value = res?.cashOnDeliveryDTO
         downPaymentDTO.value = res?.downPaymentDTO
-        orderItemList.value = res.orderItemList
+        orderItemList.value = res?.onlinePaymentDTO.orderItemList
         requestNo.value = res['request-no']
         money.value = onlinePaymentDTO.value.money
     }).catch(err => {
@@ -149,12 +148,14 @@ const payTypeChange = (type: PayTypeEnum) => {
     switch (type) {
         case PayTypeEnum.OnlinePay:
             money.value = onlinePaymentDTO.value.money
+            orderItemList.value = onlinePaymentDTO.value.orderItemList
             break;
         case PayTypeEnum.LogisticsPay:
             money.value = cashOnDeliveryDTO.value.money;
             selectedPayDeatil.value.onlinePayPrice = cashOnDeliveryDTO.value.onlinePayment
             selectedPayDeatil.value.cashOnDeliveryPrice = cashOnDeliveryDTO.value.cashOnDelivery
             selectedPayDeatil.value.shippingFee = cashOnDeliveryDTO.value.shippingFee
+            orderItemList.value = cashOnDeliveryDTO.value.orderItemList
             hintShow.value = true;
             break;
         case PayTypeEnum.EarnestPay:
@@ -162,6 +163,7 @@ const payTypeChange = (type: PayTypeEnum) => {
             selectedPayDeatil.value.onlinePayPrice = downPaymentDTO.value.onlinePayment
             selectedPayDeatil.value.cashOnDeliveryPrice = downPaymentDTO.value.cashOnDelivery
             selectedPayDeatil.value.shippingFee = downPaymentDTO.value.shippingFee
+            orderItemList.value = downPaymentDTO.value.orderItemList
             hintShow.value = true;
             break;
     }
