@@ -136,7 +136,7 @@ $top:80rpx;
       top: 0;
       left: -8rpx;
       .red-icon{
-        background: #FF4D00 !important;
+        background: #4DA4FF !important;
       }
       .icon{
         width: 16rpx;
@@ -159,7 +159,7 @@ $top:80rpx;
       text-transform: none;
     }
     .red{
-      color:#FF4D00 !important;
+      color:#4DA4FF !important;
     }
     .subject_time{
       font-weight: 400;
