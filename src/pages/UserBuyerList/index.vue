@@ -5,8 +5,12 @@
                 <view class="item-con">
                     <text style="font-weight: bold;">{{ item.name }}</text>
                     <view class="item-icon">
-                        <van-image width="32rpx" height="32rpx" fit="contain" :src="Edit" style="margin-right: 16rpx;" @click.stop="handleCustomerDrugUser('edit',item.id)" />
-                        <van-image width="32rpx" height="32rpx" fit="contain" :src="Delete" @click.stop="handleCustomerDrugDelete(item.id)" />
+                        <view style="width: 32rpx;height:32rpx" @click.stop="handleCustomerDrugUser('edit',item.id)">
+                            <van-image width="32rpx" height="32rpx" fit="contain" :src="Edit" style="margin-right: 16rpx;" />
+                        </view>
+                        <view style="width: 32rpx;height:32rpx;margin-left: 16rpx;" @click.stop="handleCustomerDrugDelete(item.id)">
+                            <van-image width="32rpx" height="32rpx" fit="contain" :src="Delete" />
+                        </view>
                     </view>
                 </view>
                 <text style="font-size: 24rpx;">{{ item.gender }} {{ item.age+'岁' }}</text>
@@ -97,6 +101,10 @@ onShow(()=>{
             .item-con{
                 display: flex;
                 justify-content: space-between;
+                .item-icon{
+                    display: flex;
+
+                }
             }
         }
         .noData{

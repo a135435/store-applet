@@ -17,7 +17,6 @@ const getCustomerDrugList = async () => {
 		});
         const res = await customerDrugList();
         customerList.value = res
-        uni.hideLoading();
     } catch (e) {
         uni.showToast({
             title: `获取失败：${e}`,
@@ -25,6 +24,7 @@ const getCustomerDrugList = async () => {
             mask: true,
         });
     } finally {
+        uni.hideLoading();
         customerLoading.value = false;
     }
 };
@@ -41,7 +41,11 @@ const customerDrugUserDelete = async (id:string) => {
                         mask: true,
                     });
                     await customerDrugDelete(id);
-                    uni.hideLoading();
+                    uni.showToast({
+                        title: "删除成功！",
+                        icon: "none",
+                        mask: true,
+                    });
                     customerList.value = customerList.value.filter(customer => customer.id !== id);
                 } catch (e) {
                     uni.showToast({
@@ -50,23 +54,31 @@ const customerDrugUserDelete = async (id:string) => {
                         mask: true,
                     });
                 } finally {
+                    uni.hideLoading();
                     customerLoading.value = false;
                 }
-			} else if (res.cancel) {
-				console.log('用户点击取消');
 			}
 		}
 	});
 };
 // 详情
 const getCustomerDrugDetails = async(id:string)=>{
-    uni.showLoading({
-        title: "加载中...",
-        mask: true,
-    });
-    const res =  await customerDrugDetails(id)
-    uni.hideLoading();
-    return res
+    try {
+        uni.showLoading({
+            title: "加载中...",
+            mask: true,
+        });
+        const res =  await customerDrugDetails(id)
+        return res
+    } catch (e) {
+        uni.showToast({
+            title: `获取失败：${e}`,
+            icon: 'none',
+            mask: true
+        })
+    } finally {
+        uni.hideLoading(); 
+    }
 }
 // 新增 修改
 const handleCustomerDrug = async(form,type,userId)=>{
@@ -84,26 +96,27 @@ const handleCustomerDrug = async(form,type,userId)=>{
           }
         }
         if(type == 'edit'){
-          param.data['birthday'] = form.birthday+' 00:00:00'
-          param.data['id'] = userId
-          await customerDrugUpdate(param)
+        //   param.data['birthday'] = form.birthday+' 00:00:00'
+        //   param.data['id'] = userId
+          await customerDrugUpdate({data:{...param.data,birthday:form.birthday+' 00:00:00',id:userId}})
         }else{
           await customerDrugAdd(param)
         }
-        uni.hideLoading();
         uni.showToast({
             title: "保存成功！",
             icon: "none",
             mask: true,
         });
         navigateBack()
-        if(type == 'add') await getCustomerDrugList()
+        await getCustomerDrugList()
     } catch (e) {
         uni.showToast({
             title: `保存失败：${e}`,
             icon: 'none',
             mask: true
         })
+    } finally {
+        uni.hideLoading();
     }
 }
 //存储需要的用药人

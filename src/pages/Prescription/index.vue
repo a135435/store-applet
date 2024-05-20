@@ -150,8 +150,8 @@
           <view class="left">过往病史</view>
           <view class="right">
             <van-radio-group direction="horizontal" :value="String(form.isMedicalHi)" @change="radioChange('isMedicalHi',$event)">
-              <van-radio checked-color="#FF4D00" name="1">有</van-radio>
-              <van-radio checked-color="#FF4D00" name="0">无</van-radio>
+              <van-radio checked-color="#4DA4FF" name="1">有</van-radio>
+              <van-radio checked-color="#4DA4FF" name="0">无</van-radio>
             </van-radio-group>
           </view>
         </view>
@@ -159,8 +159,8 @@
           <view class="left">过敏史</view>
           <view class="right">
             <van-radio-group direction="horizontal" :value="String(form.allergyHi)" @change="radioChange('allergyHi',$event)">
-              <van-radio checked-color="#FF4D00" name="1">有</van-radio>
-              <van-radio checked-color="#FF4D00" name="0">无</van-radio>
+              <van-radio checked-color="#4DA4FF" name="1">有</van-radio>
+              <van-radio checked-color="#4DA4FF" name="0">无</van-radio>
             </van-radio-group>
           </view>
         </view>
@@ -168,8 +168,8 @@
           <view class="left">家族病史</view>
           <view class="right">
             <van-radio-group direction="horizontal" :value="String(form.isHomeMedicalHi)" @change="radioChange('isHomeMedicalHi',$event)">
-              <van-radio checked-color="#FF4D00" name="1">有</van-radio>
-              <van-radio checked-color="#FF4D00" name="0">无</van-radio>
+              <van-radio checked-color="#4DA4FF" name="1">有</van-radio>
+              <van-radio checked-color="#4DA4FF" name="0">无</van-radio>
             </van-radio-group>
           </view>
         </view>
@@ -177,8 +177,8 @@
           <view class="left">肝功能</view>
           <view class="right">
             <van-radio-group direction="horizontal" :value="String(form.isLiver)" @change="radioChange('isLiver',$event)">
-              <van-radio checked-color="#FF4D00" name="1">有</van-radio>
-              <van-radio checked-color="#FF4D00" name="0">无</van-radio>
+              <van-radio checked-color="#4DA4FF" name="1">有</van-radio>
+              <van-radio checked-color="#4DA4FF" name="0">无</van-radio>
             </van-radio-group>
           </view>
         </view>
@@ -186,8 +186,8 @@
           <view class="left">肾功能</view>
           <view class="right">
             <van-radio-group direction="horizontal" :value="String(form.isKidney)" @change="radioChange('isKidney',$event)">
-              <van-radio checked-color="#FF4D00" name="1">有</van-radio>
-              <van-radio checked-color="#FF4D00" name="0">无</van-radio>
+              <van-radio checked-color="#4DA4FF" name="1">有</van-radio>
+              <van-radio checked-color="#4DA4FF" name="0">无</van-radio>
             </van-radio-group>
           </view>
         </view>
@@ -208,7 +208,7 @@ import {RouteName} from "@/routes/enums/routeNameEnum";
 //   cartPreOrderAdd,
 // } from "@/services/api/product";
 import {userCustomerListData} from '@/pages/UserBuyerList/hook/userCustomerListData'
-const {customerList, getCustomerDrugList, getCustomerDrugDetails} =  userCustomerListData()
+const {customerList, getCustomerDrugList, getCustomerDrugDetails, customerUserDate} =  userCustomerListData()
 const { getRectSizeInfo, rectInfo } = userRectInfo()
 // 表单校验状态
 const form_static = ref(true)
@@ -371,6 +371,7 @@ const OptionClick = (card_index:any,index:any) =>{
   // }
 }
 function jumpTo() {
+  uni.setStorageSync('needRefresh', true);
   navigateTo({
     url:RouteName.UserBuyerList,
     props:{
@@ -483,7 +484,13 @@ onLoad(async (e) => {
   getRectSizeInfo()
   await wx.hideLoading()
 })
-
+onShow(() => {
+  if (customerDrugUser.value && customerUserDate.value){
+    // 合并对象
+    form.value = {...form.value, ...customerUserDate.value}
+    form.value.customerDrugUserId = customerList.value[0].id
+  }
+})
 </script>
 
 <style lang="scss" scoped>
