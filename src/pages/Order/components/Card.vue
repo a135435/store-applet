@@ -21,12 +21,8 @@
           <view class="card-right">
             <view class="card-text">
               <view class="item-title" style="margin-right: auto;display: flex">
-<!--                <text v-show="item.presId" class="ethicals">处方药</text>-->
-<!--                <view class="item-name" :style="{padding:card.isPres?'6rpx 10rpx':'6rpx 10rpx 6rpx 0'}">{{card.productName}}</view>-->
-                <view v-if="item.orderItemDTOList.length>1" class="item-name" :style="{padding:'6rpx 10rpx 6rpx 0'}">
-                  {{item.orderItemDTOList[0].productName}}  <text style="color: #FF6864;font-size: 16rpx">等{{ item.orderItemDTOList.length }}种商品</text>
-                </view>
-                <view v-else class="item-name" :style="{padding:'6rpx 10rpx 6rpx 0'}">
+                <text v-show="item.presId" class="ethicals">处方药</text>
+                <view  class="item-name" :style="{padding:'6rpx 10rpx 6rpx 0'}">
                   {{item.orderItemDTOList[0].productName}}
                 </view>
               </view>
@@ -36,7 +32,7 @@
             </view>
             <view class="card-text">
               <view class="item-desc" style="margin-right: auto">
-                <text>{{item.orderItemDTOList[0].specName}}</text>
+                <text v-if="item.orderItemDTOList.length>1" style="color: #FF6864;">等{{ item.orderItemDTOList.length }}种商品</text>
               </view>
               <view class="item-desc">
                 <text>X{{ item.orderItemDTOList[0].count }}</text>
@@ -76,7 +72,7 @@
                     <text>{{ timeData.seconds>10?timeData.seconds:'0'+timeData.seconds }}后订单自动取消</text>
                   </van-count-down>
                 </view>
-                <text :style="{float: item.cancellationTime?'right':''}" >订单金额￥{{item.money / 100}}</text>
+                <text :style="{float: item.cancellationTime?'':'right'}" >订单金额￥{{item.money / 100}}</text>
               </view>
 <!--              <text v-if="item.status == 1">待付款￥{{item.money / 100}}</text>-->
               <text v-else-if="item.status == 5">合计￥{{item.money / 100}}</text>
