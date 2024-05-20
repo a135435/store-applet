@@ -24,9 +24,9 @@
                 <view class="time-item">
                   <van-count-down use-slot :time="OrderData.cancellationTime" @change="timeDataChange" @finish="timeFinish()">
                     <text v-if="timeData.days">{{ timeData.days }}天</text>
-                    <text v-if="timeData.hours">{{ timeData.hours }}:</text>
-                    <text>{{ timeData.minutes }}:</text>
-                    <text>{{ timeData.seconds }}后订单自动取消</text>
+                    <text v-if="timeData.hours">{{ timeData.hours>10?timeData.hours:'0'+timeData.hours }}:</text>
+                    <text>{{ timeData.minutes>10?timeData.minutes:'0'+timeData.minutes}}:</text>
+                    <text>{{ timeData.seconds>10?timeData.seconds:'0'+timeData.seconds }}后订单自动取消</text>
                   </van-count-down>
                 </view>
               </view>
