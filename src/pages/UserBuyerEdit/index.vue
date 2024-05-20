@@ -73,10 +73,13 @@ const currentDate = ref(new Date().getTime())
 const validationRules = {
   idNo: /(^\d{15}$)|(^\d{18}$)|(^\d{17}(\d|X|x)$)/,
   mobile: /^1[3456789]\d{9}$/,
-  name: /^[\u4E00-\u9FA5]{2,5}$/
+  name: /^[\u4E00-\u9FA5a-zA-Z\d]{1,18}$/,
 };
 const inputChange = (key: string | number, e: { detail: any; })=>{
-  form.value[key] = e.detail?.value??e.detail
+  // form.value = {...form.value,[key]:e.detail.replace(/\s+/g, '')}
+  form.value[key] = e.detail
+  // 存在空格再次赋值清空格触发视图更新
+  if(e.detail.indexOf(' ') != -1) form.value[key] = e.detail.replace(/\s+/g, '')
   // 校验各信息是否有无
   if (validationRules[key]) {
     errors[key] = validationRules[key].test(form.value[key]);
