@@ -35,7 +35,7 @@
 						</view>
 					</view>
 					<view class="empty-box" v-else>
-						<van-empty description="购物车为空，快去挑选吧" :image='cartEmpty' />
+						<van-empty description="" :image='cartEmpty' />
 					</view>
 					<LoadLoading :show='loading' :status='loadStatus' />
 				</scroll-view>

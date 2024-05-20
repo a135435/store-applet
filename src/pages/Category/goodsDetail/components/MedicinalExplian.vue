@@ -1,7 +1,7 @@
 <template>
     <view class="medicinal-box">
         <view class="content-list">
-            <view class="content" v-for="(item, index) in tempList" :key="index">
+            <view class="content" v-for="(item, index) in list.slice(0, 3)" :key="index">
                 <view class="content-left">{{ item.label }}</view>
                 <view class="content-right text-ellipsis">{{ item.value }}</view>
             </view>
@@ -15,7 +15,7 @@
         <view class="popup-container">
             <view class="popup-header">说明书</view>
             <view class="popup-content">
-                <view class="content" v-for="(item, index) in list" :key="index">
+                <view class="content" v-for="(item, index) in list" :key="item.key">
                     <view class="content-left">{{ item.label }}</view>
                     <view class="content-right">
                         <view class="right-text" v-if="!item.isShowDropdown">
@@ -40,8 +40,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch } from "vue";
-import { isObject,isString } from "@/utils/isUtils";
+import { ref, computed, watch, onMounted } from "vue";
+import { isObject, isString } from "@/utils/isUtils";
+import { queryDosageForm } from "@/services/api/product";
+import { storeToRefs } from "pinia";
+import { userInfoStore } from "@/stores/modules/user";
+const { token } = storeToRefs(userInfoStore())
 const props = withDefaults(defineProps<{
     state: any
 }>(), {
@@ -59,6 +63,7 @@ const originMap = {
     1: "国产",
     2: "进口",
 }
+const dosageMap = ref<Record<number, string>>({})
 const list = ref<any[]>([
     {
         key: "name",
@@ -166,9 +171,6 @@ const list = ref<any[]>([
         value: "",
     },
 ])
-const tempList = computed(() => {
-    return list.value.slice(0, 3)
-})
 const onClose = () => {
     show.value = false
 }
@@ -178,20 +180,34 @@ const onOpen = () => {
 const handleDropdown = (item: any) => {
     item.isAll = !item.isAll
 }
-watch(() => props.state, () => {
+const getDosageData = async () => {
+    try {
+        const res = await queryDosageForm()
+        dosageMap.value = res
+    } catch (error) {
+        uni.showToast({
+            title: `获取失败：${error}`,
+            icon: 'none',
+            mask: true,
+        })
+    }
+}
+watch(() => [props.state, dosageMap], () => {
     if (isObject(props.state)) {
         list.value.forEach(item => {
             if (item.key === "origin") {
-                item.value = originMap[props.state[item.key]]
+                item.value = originMap[props.state[item.key]] || ''
             } else if (item.key === 'topical') {
-                item.value = topicalMap[props.state[item.key]]
+                item.value = topicalMap[props.state[item.key]] || ''
+            } else if (item.key === 'unitDose') {
+                item.value = dosageMap.value[props.state[item.key]] || ''
             } else {
-                item.value = props.state[item.key]
+                item.value = props.state[item.key] || ''
             }
-            if(isString(item.value) && item.value.length>50){
+            if (isString(item.value) && item.value.length > 50) {
                 item.isShowDropdown = true
                 item.isAll = false
-            }else{
+            } else {
                 item.isShowDropdown = false
                 item.isAll = true
             }
@@ -200,10 +216,19 @@ watch(() => props.state, () => {
 }, {
     deep: true,
 })
+watch(() => token.value, () => {
+    getDosageData()
+})
+onMounted(() => {
+    if (token.value) {
+        getDosageData()
+    }
+})
 </script>
 
 <style scoped lang="scss">
 .content {
+    width: 100%;
     margin-bottom: 20rpx;
     display: flex;
     font-size: 24rpx;
@@ -214,25 +239,12 @@ watch(() => props.state, () => {
         color: #666;
         margin-right: 20rpx;
     }
-
-    .content-right {
-
-        .opt-more_in,
-        .opt-more {
-            font-weight: bold
-        }
-
-        .opt-more {
-            color: var(--primary-color);
-        }
-
-        .opt-more_in {}
-    }
 }
 
 .medicinal-box {
     color: #666;
     font-size: 24rpx;
+    width: 100%;
 
     .content-list {}
 
@@ -243,11 +255,12 @@ watch(() => props.state, () => {
 }
 
 .popup-container {
+    width: 100%;
+    height: 100%;
     font-size: 28rpx;
     padding: 30rpx 20rpx 10rpx;
     box-sizing: border-box;
     position: relative;
-    height: 100%;
 
     .popup-header {
         font-size: 32rpx;
@@ -261,6 +274,22 @@ watch(() => props.state, () => {
     .popup-content {
         max-height: 75vh;
         overflow-y: scroll;
+
+        .content-right {
+            .right-text{
+                word-break: break-all;
+            }
+            .opt-more_in,
+            .opt-more {
+                font-weight: bold
+            }
+
+            .opt-more {
+                color: var(--primary-color);
+            }
+
+            .opt-more_in {}
+        }
     }
 }
 </style>
