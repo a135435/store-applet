@@ -47,7 +47,7 @@
 </template>
 
 <script lang="ts" setup>
-import { ref } from 'vue';
+import { ref,getCurrentInstance } from 'vue';
 import { onLoad } from "@dcloudio/uni-app";
 import FooterBtn from "./components/footerBtn.vue";
 import { timeTransform } from "@/utils/dateUtil";
@@ -59,6 +59,7 @@ const drugUserType = ref<string>('add')
 const relationShow = ref<boolean>(false)
 const birthdayShow = ref<boolean>(false)
 const form_static = ref<boolean>(true)
+const cusInstance = getCurrentInstance()
 // 表单信息
 const form = ref({
   idNo: '',         // 用药人身份证
@@ -76,10 +77,8 @@ const validationRules = {
   name: /^[\u4E00-\u9FA5a-zA-Z\d]{1,18}$/,
 };
 const inputChange = (key: string | number, e: { detail: any; })=>{
-  // form.value = {...form.value,[key]:e.detail.replace(/\s+/g, '')}
-  form.value[key] = e.detail
-  // 存在空格再次赋值清空格触发视图更新
-  if(e.detail.indexOf(' ') != -1) form.value[key] = e.detail.replace(/\s+/g, '')
+  form.value[key] = e.detail.replace(/\s+/g, '')
+  cusInstance.ctx.$forceUpdate()
   // 校验各信息是否有无
   if (validationRules[key]) {
     errors[key] = validationRules[key].test(form.value[key]);
