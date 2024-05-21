@@ -38,9 +38,6 @@ export function UserPayment () {
                     icon: 'error',
                     mask: true
                 })
-                setTimeout(() => {
-                    jumpToOrder(orderCode)
-                }, 500);
             }
         })
     }
@@ -78,7 +75,6 @@ export function UserPayment () {
 
     // 跳转订单页
     const jumpToOrder = (orderCode:string) => {
-        // uni.redirectTo({ url: '/pages/Order/Details/OrderDetails?orderCode='+orderCode })
         redirectTo({
 			url: RouteName.OrderDetail,
 			props: {
