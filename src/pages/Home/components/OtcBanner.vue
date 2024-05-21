@@ -10,10 +10,6 @@
                 <GoodsTitle :state="item"></GoodsTitle>
             </view>
             <view class="footer-box">
-                <!-- <view class="price">
-                    <text>￥</text>
-                    <text>{{ item.price?item.price / 100 :0 }}</text>
-                </view> -->
                 <PriceContent :price="item.price || 0" :is-auto-computed="false" />
             </view>
         </view>
