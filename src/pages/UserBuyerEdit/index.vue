@@ -10,7 +10,7 @@
               @input="inputChange('name',$event)"
               :error-message="(form_static && !form.name) || (errors.name && form.name)?'':'请输入正确的姓名'"
           ></van-field>
-          <van-field input-align="right" error-message-align="right" :value="columns[form.relation-1]" label="与你关系"  name="relation" placeholder="点击选择关系"
+          <van-field input-align="right" readonly error-message-align="right" :value="columns[form.relation-1]" label="与你关系"  name="relation" placeholder="点击选择关系"
               @click-input="handleRelationShow" 
               @click-icon="handleRelationShow"
           >
@@ -26,7 +26,7 @@
               @input="inputChange('mobile',$event)"
           >
           </van-field>
-          <van-field input-align="right" v-if="drugUserType == 'edit'"  :value="form.birthday" label="出生日期"  name="birthday"
+          <van-field input-align="right" readonly v-if="drugUserType == 'edit'"  :value="form.birthday" label="出生日期"  name="birthday"
               @click-input="handleBirthdayShow" 
               @click-icon="handleBirthdayShow"
           >
@@ -47,7 +47,7 @@
 </template>
 
 <script lang="ts" setup>
-import { ref } from 'vue';
+import { ref,getCurrentInstance } from 'vue';
 import { onLoad } from "@dcloudio/uni-app";
 import FooterBtn from "./components/footerBtn.vue";
 import { timeTransform } from "@/utils/dateUtil";
@@ -59,6 +59,7 @@ const drugUserType = ref<string>('add')
 const relationShow = ref<boolean>(false)
 const birthdayShow = ref<boolean>(false)
 const form_static = ref<boolean>(true)
+// const cusInstance = getCurrentInstance()
 // 表单信息
 const form = ref({
   idNo: '',         // 用药人身份证
@@ -73,10 +74,14 @@ const currentDate = ref(new Date().getTime())
 const validationRules = {
   idNo: /(^\d{15}$)|(^\d{18}$)|(^\d{17}(\d|X|x)$)/,
   mobile: /^1[3456789]\d{9}$/,
-  name: /^[\u4E00-\u9FA5]{2,5}$/
+  name: /^[\u4E00-\u9FA5a-zA-Z\d]{1,18}$/,
 };
 const inputChange = (key: string | number, e: { detail: any; })=>{
-  form.value[key] = e.detail?.value??e.detail
+  // form.value = {...form.value,[key]:e.detail.replace(/\s+/g, '')}
+  form.value[key] = e.detail
+  // cusInstance.ctx.$forceUpdate()
+  // 存在空格再次赋值清空格触发视图更新
+  if(e.detail.indexOf(' ') != -1) form.value[key] = e.detail.replace(/\s+/g, '')
   // 校验各信息是否有无
   if (validationRules[key]) {
     errors[key] = validationRules[key].test(form.value[key]);

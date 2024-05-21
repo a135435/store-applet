@@ -1,28 +1,30 @@
 <template>
 	<view class="cart-box">
-		<scroll-view :scroll-y="true"  class="cart-container" :refresher-enabled="true"
+		<scroll-view :scroll-y="true" class="cart-container" :refresher-enabled="true"
 			@refresherrestore="handleRefreshStore" :refresher-triggered="isOpenRefresh" :refresher-threshold="100"
 			@refresherrefresh="handleRefresh" @scrolltolower="handleLoad">
 			<view class="cart-list" v-if="cartList.length">
 				<van-swipe-cell :right-width="65" v-for="item in cartList" :key="item.id">
-					<view class="cart-item" :class="{shelve:item.availStocks == 0 || item.isPublish !== 1}">
+					<view class="cart-item" :class="{ shelve: item.availStocks == 0 || item.isPublish !== 1 }">
 						<view class="check-icon" @click="handleCheck(item)">
-							<CheckBox :value="item.isCheck" :disabled='item.disabled' checked-color='var(--primary-color)'>
+							<CheckBox :value="item.isCheck" :disabled='item.disabled'
+								checked-color='var(--primary-color)'>
 							</CheckBox>
 						</view>
-						<view class="cart-warp" @click="jumpToUrl('GoodsDetail', { id: item.productId,type:1 })">
+						<view class="cart-warp" @click="jumpToUrl('GoodsDetail', { id: item.productId, type: 1 })">
 							<view class="goods-img">
-                                <MaskBanner :is-use-type-mask="true"
-								 :type="item.isPublish !== 1?'shelves':item.availStocks == 0?'stock':item.isSpecDeleted==1?'specDeleted':item.isPres == 1?'pres':null"
-								  v-if="item.isPublish !== 1 || item.availStocks == 0 || item.isSpecDeleted==1 || item.isPres == 1"></MaskBanner>
+								<MaskBanner :is-use-type-mask="true"
+									:type="item.isPublish !== 1 ? 'shelves' : item.availStocks == 0 ? 'stock' : item.isSpecDeleted == 1 ? 'specDeleted' : item.isPres == 1 ? 'pres' : null"
+									v-if="item.isPublish !== 1 || item.availStocks == 0 || item.isSpecDeleted == 1 || item.isPres == 1">
+								</MaskBanner>
 								<image :src="item.path" mode="aspectFill"></image>
 							</view>
 							<view class="goods-info">
-								<GoodsTitle :state="item"  />
+								<GoodsTitle :state="item" />
 								<view class="info-price">
 									<PriceContent :price='item.price' :is-auto-computed="false">
 									</PriceContent>
-									<NumberBox :value="item.count" @onStep='handleStepChange($event, item)'
+									<NumberBox :value="item.count" :max-stock="item.availStocks" @onStep='handleStepChange($event, item)'
 										:maxSize='item.upper'></NumberBox>
 								</view>
 							</view>
@@ -35,8 +37,8 @@
 				</van-swipe-cell>
 			</view>
 			<view class="empty-box" v-else>
-				<van-empty description="购物车为空，快去挑选吧" :image='cartEmpty' />
-				<van-button v-if="!token" custom-style="padding:0 60rpx" round color="var(--primary-color-gradient)"
+				<van-empty description="" :image='cartEmpty' />
+				<van-button v-if="!token" custom-style="padding:0 60rpx" round type="primary"
 					@click="jumpToUrl('Login')">
 					登录查看加购商品
 				</van-button>
@@ -49,10 +51,9 @@
 				<view class="footer-text">已选{{ chooseSum }}件</view>
 				<view class="footer-text">合计</view>
 				<view class="footer-price">
-					<PriceContent :price="sumPrice" :is-cut="false" :is-auto-computed="false"/>
+					<PriceContent :price="sumPrice" :is-cut="false" :is-auto-computed="false" />
 				</view>
-				<van-button custom-style="padding:0 60rpx" round
-					color="var(--primary-color-gradient)" @click="handleClick">
+				<van-button custom-style="padding:0 60rpx" round type="primary" @click="handleClick">
 					{{ btnMap[btnStatus] }}
 				</van-button>
 			</view>
@@ -60,7 +61,7 @@
 	</view>
 </template>
 <script lang="ts" setup>
-import { onShow,onLoad } from "@dcloudio/uni-app"
+import { onShow, onLoad } from "@dcloudio/uni-app"
 import { ref } from 'vue'
 import PriceContent from "@/pages/Category/components/PriceContent.vue"
 import NumberBox from "@/pages/Category/components/NumberBox.vue"
@@ -79,7 +80,7 @@ const { token } = storeToRefs(userInfoStore())
 const { jumpToUrl } = useCommon()
 const { loading, getList, handleLoad, cartList, reloadData, isOpenRefresh, handleRefresh, handleRefreshStore,
 	loadStatus, computedSumPrice, handleDel, sumPrice, chooseSum,
-	 btnStatus, handleChangeStatus,btnMap,handleDelModal,handleStepChange,handleClick} = useCartData(handleReset)
+	btnStatus, handleChangeStatus, btnMap, handleDelModal, handleStepChange, handleClick } = useCartData(handleReset)
 const isAll = ref<boolean>(false)
 
 const handleClickAll = (val: boolean) => {
@@ -131,44 +132,46 @@ onShow(() => {
 	height: 100vh;
 	background-color: #F8F8F8;
 
-	.cart-container{
+	.cart-container {
 		height: 100%;
+
 		.cart-list {
 			// height: calc(100% - 70rpx);
 			box-sizing: border-box;
 			border-radius: 30rpx;
 			background-color: #fff;
 			padding-top: 20rpx;
-	
+
 			.cart-item {
 				display: flex;
 				align-items: center;
 				margin-bottom: 20rpx;
-	
+
 				.check-icon {
 					height: 150rpx;
 					padding-left: 20rpx;
 					display: flex;
 					align-items: center;
 				}
-	
+
 				.cart-warp {
 					display: flex;
 					margin-right: 20rpx;
 					flex: 1;
-	
+
 					.goods-img {
 						position: relative;
 						height: 150rpx;
 						width: 150rpx;
 						margin-right: 20rpx;
+
 						image {
 							height: 100%;
 							width: 100%;
 							border-radius: 8rpx;
 						}
 					}
-	
+
 					.goods-info {
 						box-sizing: border-box;
 						font-size: 28rpx;
@@ -179,30 +182,30 @@ onShow(() => {
 						display: flex;
 						flex-direction: column;
 						justify-content: space-between;
-	
+
 						.info-sku {
 							margin-top: 10rpx;
 							display: flex;
-	
+
 							.sku-list {
 								margin-right: 10rpx;
-	
+
 								.sku-item {
 									color: #666666;
 									font-size: 24rpx;
 								}
 							}
-	
+
 							.drop-icon {}
 						}
-	
+
 						.info-price {
 							display: flex;
 							align-items: center;
 							justify-content: space-between;
 							margin-top: 20rpx;
 						}
-	
+
 						.publish {
 							color: #666666;
 							font-size: 24rpx;
@@ -210,9 +213,9 @@ onShow(() => {
 						}
 					}
 				}
-	
+
 			}
-	
+
 		}
 	}
 
@@ -265,7 +268,8 @@ onShow(() => {
 		}
 	}
 }
-:deep(.van-empty){
+
+:deep(.van-empty) {
 	padding-bottom: 0;
 }
 </style>

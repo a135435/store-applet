@@ -21,12 +21,8 @@
           <view class="card-right">
             <view class="card-text">
               <view class="item-title" style="margin-right: auto;display: flex">
-<!--                <text v-show="item.presId" class="ethicals">处方药</text>-->
-<!--                <view class="item-name" :style="{padding:card.isPres?'6rpx 10rpx':'6rpx 10rpx 6rpx 0'}">{{card.productName}}</view>-->
-                <view v-if="item.orderItemDTOList.length>1" class="item-name" :style="{padding:'6rpx 10rpx 6rpx 0'}">
-                  {{item.orderItemDTOList[0].productName}}  <text style="color: #FF6864;font-size: 16rpx">等{{ item.orderItemDTOList.length }}种商品</text>
-                </view>
-                <view v-else class="item-name" :style="{padding:'6rpx 10rpx 6rpx 0'}">
+                <text v-show="item.presId" class="ethicals">处方药</text>
+                <view  class="item-name" :style="{padding:'6rpx 10rpx 6rpx 0'}">
                   {{item.orderItemDTOList[0].productName}}
                 </view>
               </view>
@@ -36,7 +32,7 @@
             </view>
             <view class="card-text">
               <view class="item-desc" style="margin-right: auto">
-                <text>{{item.orderItemDTOList[0].specName}}</text>
+                <text v-if="item.orderItemDTOList.length>1" style="color: #FF6864;">等{{ item.orderItemDTOList.length }}种商品</text>
               </view>
               <view class="item-desc">
                 <text>X{{ item.orderItemDTOList[0].count }}</text>
@@ -69,14 +65,14 @@
             <view :style="{float: 'right',width:item.status == 1?'100%':''}">
               <view  v-if="item.status == 1">
                 <view v-if="item.cancellationTime" class="time-item">
-                  <van-count-down use-slot :time="item.cancellationTime" @change="timeDataChange" @finish="timeFinish(item.code)">
+                  <van-count-down use-slot :time="item.cancellationTime*60000" @change="timeDataChange" @finish="timeFinish(item.code)">
                     <text v-if="timeData.days">{{ timeData.days }}天</text>
                     <text v-if="timeData.hours">{{ timeData.hours>10?timeData.hours:'0'+timeData.hours }}:</text>
                     <text>{{ timeData.minutes>10?timeData.minutes:'0'+timeData.minutes}}:</text>
                     <text>{{ timeData.seconds>10?timeData.seconds:'0'+timeData.seconds }}后订单自动取消</text>
                   </van-count-down>
                 </view>
-                <text :style="{float: item.cancellationTime?'right':''}" >订单金额￥{{item.money / 100}}</text>
+                <text :style="{float: item.cancellationTime?'':'right'}" >订单金额￥{{item.money / 100}}</text>
               </view>
 <!--              <text v-if="item.status == 1">待付款￥{{item.money / 100}}</text>-->
               <text v-else-if="item.status == 5">合计￥{{item.money / 100}}</text>
@@ -129,7 +125,7 @@ import TipModal from "@/pages/Order/components/Tip.vue";
 import {CancelOrder, ConfirmSign, DelOrder, GetOrder, GetRequestNo, PayOrder, TracesList} from "@/services/api/Order";
 import {UserPayment} from "@/pages/Order/hooks";
 import type { card_list } from "@/pages/Order/hooks/type";
-import { navigateTo } from '@/routes/utils/navigateUtils';
+import {navigateTo, redirectTo} from '@/routes/utils/navigateUtils';
 import {RouteName} from "@/routes/enums/routeNameEnum";
 const { paymentFn } = UserPayment()
 type AdverProps={
@@ -357,22 +353,28 @@ const changeList = (key:boolean,code:string) => {
 }
 // 付款
 const PostPayOrder = (code:string)=>{
-  uni.showLoading({
-    title: "交易进行中...",
-    mask: true,
-  });
-  props.GetRequestNoFn()
-  PayOrder({data:code},props.requestNo).then(res=>{
-    // paymentFn(res.response,res.orderCode)
-    navigateTo({
-      url: RouteName.Pay,
-      props: {
-        orderCode: res.orderCode
-      }
-    })
-  }).finally(()=>{
-    uni.hideLoading();
+  // uni.showLoading({
+  //   title: "交易进行中...",
+  //   mask: true,
+  // });
+  navigateTo({
+    url:RouteName.Pay,
+    props:{
+      orderCode:code
+    }
   })
+  // props.GetRequestNoFn()
+  // PayOrder({data:code},props.requestNo).then(res=>{
+  //   // paymentFn(res.response,res.orderCode)
+  //   navigateTo({
+  //     url: RouteName.Pay,
+  //     props: {
+  //       orderCode: res.orderCode
+  //     }
+  //   })
+  // }).finally(()=>{
+  //   uni.hideLoading();
+  // })
 }
 const showModelClick = (code:string) =>{
   GetOrder({orderCode: code}).then(res=>{

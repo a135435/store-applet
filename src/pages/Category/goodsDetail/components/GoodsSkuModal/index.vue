@@ -4,7 +4,13 @@
 		:safe-area-inset-bottom='safeBottom' lock-scroll>
 		<view class="goods-sku-box">
 			<view class="goods-content">
-				<image :src="tempRef.path || tempRef.firstImg" @click="handlePreViewImage" mode="aspectFill"></image>
+				<view class="goods-img">
+					<MaskBanner :is-use-type-mask="true"
+						:type="tempRef.isPublish !== 1 ? 'shelves' : availStocks == 0 ? 'stock' : tempRef.isPres == 1 ? 'pres' : null"
+						v-if="tempRef.isPublish !== 1 || availStocks == 0 || tempRef.isPres == 1"></MaskBanner>
+					<image :src="tempRef.path || tempRef.firstImg" @click="handlePreViewImage" mode="aspectFill">
+					</image>
+				</view>
 				<view class="content-detail">
 					<GoodsTitle :state="tempRef" />
 					<PriceContent :appletProductSpecDTOList='tempRef.appletProductSpecDTOList || []'
@@ -14,12 +20,12 @@
 			<view class="add-cart">
 				<view class="add-title">购物车数量</view>
 				<view class="add-opt">
-					<NumberBox :value="cartNum" @update:value='handleStepChange' :maxSize='cartMax' />
+					<NumberBox :value="cartNum" :max-stock="availStocks" @update:value='handleStepChange' :maxSize='cartMax' />
 				</view>
 			</view>
 			<view class="footer-box">
-				<van-button v-if="type === 'normal'" type="primary" custom-style='width: 100%;' round
-					@click="handleClick('cart')" :disabled="!cartNum">确定</van-button>
+				<van-button v-if="type === 'cart'" type="primary" custom-style='width: 100%;' round
+					@click="handleClick(modalType)" :disabled="!cartNum">确定</van-button>
 				<view class="store-btn" v-else>
 					<view class="btn-box">
 						<van-button type="default"
@@ -42,29 +48,31 @@ import { ref, reactive, toRef, computed, watch } from "vue"
 import GoodsTitle from "../GoodsTitle.vue"
 import NumberBox from "@/pages/Category/components/NumberBox.vue"
 import PriceContent from "@/pages/Category/components/PriceContent.vue"
+import MaskBanner from "@/components/MaskBanner/index.vue";
 import { goodsDetail } from "@/services/api/product"
 import { isObject } from "@/utils/isUtils";
 import useCart from "./hooks/useCart";
 import type { BtnType, OptionAdd } from "./hooks/useCart";
 interface Props {
-	//是否默认加载详情数据可控
-	isImmediate?: boolean;
+	isShowInitCartCount: boolean;
 	productId?: string;
 	show: boolean;
 	state: any;
 	safeBottom: boolean;
 	customStyle: string | Object | null;
 	isAutoComputedPrice: boolean;
-	type: "normal" | "shop"
+	type: BtnType,
+	modalType: BtnType,
 }
 const props = withDefaults(defineProps<Props>(), {
-	isImmediate: false,
+	isShowInitCartCount: false,
 	show: false,
 	safeBottom: true,
 	state: () => ({}),
 	customStyle: () => ({}),
 	isAutoComputedPrice: true,
-	type: 'normal',
+	type: 'cart',
+	modalType: 'cart'
 })
 const emits = defineEmits<{
 	(e: 'update:show', val: boolean): void;
@@ -72,7 +80,7 @@ const emits = defineEmits<{
 	(e: 'addCart', info: OptionAdd): void;
 }>()
 const tempRef = ref({ ...props.state })
-const { handleSave, cartNum,cartMax } = useCart(tempRef)
+const { handleSave, cartNum, cartMax,availStocks } = useCart(tempRef)
 const _show = computed({
 	get: () => props.show,
 	set: (val) => emits('update:show', val)
@@ -82,11 +90,13 @@ const handleClick = (type: BtnType) => {
 		case 'cart':
 			handleSave('cart', (info) => {
 				emits('addCart', info)
-	            onClose()
+				onClose()
 			})
 			break;
 		case 'shop':
-			handleSave('shop')
+			handleSave('shop', () => {
+				onClose()
+			})
 			break;
 		default:
 			break;
@@ -130,15 +140,17 @@ watch(() => props.state, (newVal) => {
 	}
 }, {
 	deep: true,
-	immediate: true
 })
 
 watch(() => props.productId, (newVal) => {
 	if (newVal) {
 		getDetail()
 	}
-}, {
-	immediate: props.isImmediate,
+})
+watch(() => props.show, (newVal) => {
+	if (newVal && props.isShowInitCartCount) {
+		cartNum.value = 1
+	}
 })
 </script>
 
@@ -157,12 +169,15 @@ watch(() => props.productId, (newVal) => {
 		align-items: center;
 		height: 150rpx;
 
-		image {
-			width: 150rpx;
-			height: 100%;
-			min-width: 150rpx;
+		.goods-img{
+			position: relative;
 			margin-right: 20rpx;
-			border-radius: 8rpx;
+			image {
+				width: 150rpx;
+				height: 150rpx;
+				min-width: 150rpx;
+				border-radius: 8rpx;
+			}
 		}
 
 		.content-detail {
