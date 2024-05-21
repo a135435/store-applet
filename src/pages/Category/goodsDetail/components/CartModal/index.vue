@@ -27,7 +27,7 @@
 											<PriceContent :price='item.price' :is-auto-computed="false"></PriceContent>
 											<view class="del" @click="handleDel({ productId: item.productId, specId: item.specId })">删除</view>
 										</view>
-										<NumberBox :value="item.count" @onStep='handleStepChange($event, item)'
+										<NumberBox :value="item.count" :max-stock="item.availStocks" @onStep='handleStepChange($event, item)'
 											:maxSize='item.upper'></NumberBox>
 									</view>
 								</view>

@@ -20,7 +20,7 @@
 			<view class="add-cart">
 				<view class="add-title">购物车数量</view>
 				<view class="add-opt">
-					<NumberBox :value="cartNum" @update:value='handleStepChange' :maxSize='cartMax' />
+					<NumberBox :value="cartNum" :max-stock="availStocks" @update:value='handleStepChange' :maxSize='cartMax' />
 				</view>
 			</view>
 			<view class="footer-box">
