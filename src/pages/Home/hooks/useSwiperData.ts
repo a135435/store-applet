@@ -5,9 +5,12 @@ import { navigateTo } from "@/routes/utils/navigateUtils";
 export default function () {
     const swiperData = ref<any[]>([])
     const getSwiperData = async () => {
-        try { 
-           const res = await swiperList()
-           swiperData.value = res
+        try {
+            const params = {
+                CurrentPosition: 0
+            }
+            const res = await swiperList(params)
+            swiperData.value = res
         } catch (error) {
             // uni.showToast({
             //     title: `获取失败：${error}`,
@@ -17,13 +20,13 @@ export default function () {
             console.log(`获取失败：${error}`)
         }
     }
-    const handleSwiperClick = (item:any) => {
-        if(item.redirect == 0){
+    const handleSwiperClick = (item: any) => {
+        if (item.redirect == 0) {
             return
         }
         navigateTo({
-            url:RouteName.GoodsDetail,
-            props:{id:item.productId}
+            url: RouteName.GoodsDetail,
+            props: { id: item.productId }
         })
     }
     return {

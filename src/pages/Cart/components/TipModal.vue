@@ -2,8 +2,8 @@
     <van-dialog use-slot  title="温馨提示" :show="_show" :show-confirm-button="false"  :show-cancel-button="false" 
         @close="onClose" >
         <view class="content">
-            <view class="tip">因政策要求，处方药和OTC药须分开下单，请重新勾选</view>
-            <van-button type="primary" round @click="handleClick" custom-style="width: 100%;">我知道了</van-button>
+            <view class="tip">{{ text }}</view>
+            <van-button type="primary" round @click="handleClick" custom-style="width: 100%;">{{ btnText }}</van-button>
         </view>
     </van-dialog>
 </template>
@@ -12,9 +12,13 @@
 import { computed,ref } from "vue";
 interface Props {
     show: boolean;
+    text:string;
+    btnText:string;
 }
 const props = withDefaults(defineProps<Props>(),{
-    show:false
+    show:false,
+    text:'',
+    btnText:'我知道了'
 })
 const emits = defineEmits<{
     (e:"update:show",val:boolean):void;
