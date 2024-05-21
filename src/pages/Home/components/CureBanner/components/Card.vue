@@ -14,17 +14,26 @@
                 <view class="price">
                     ￥{{ (cardInfo.dailyCost?cardInfo.dailyCost / 100:0).toFixed(2) }}元/日
                 </view>
-                <view class="sale">已售{{ cardInfo.soldQty || 0 }}</view>
+                <view class="sale">已售{{ saleCount }}</view>
             </view>
         </view>
 </template>
 
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref,computed } from "vue";
 import MaskBanner from "@/components/MaskBanner/index.vue";
 import { useCommon } from "@/hooks";
+import { isNumber,isNullOrUnDef } from "@/utils/isUtils";
 const { jumpToUrl } = useCommon()
 const props = withDefaults(defineProps<{ cardInfo: any }>(), { cardInfo: () => ({}) });
+const formatterPrice = (price:any):number=>{
+  return isNullOrUnDef(price)?0:isNumber(price)?price:Number(price)
+}
+const saleCount = computed<number>(() => {
+    const initSaled = formatterPrice(props.cardInfo.initSaled)
+    const soldQty = formatterPrice(props.cardInfo.soldQty)
+    return initSaled + soldQty
+})
 </script>
 
 <style scoped lang="scss">
@@ -74,6 +83,7 @@ const props = withDefaults(defineProps<{ cardInfo: any }>(), { cardInfo: () => (
             }
 
             .sale {
+                word-break: break-all;
                 color: #999;
             }
         }

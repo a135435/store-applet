@@ -14,7 +14,7 @@
 					<van-button type="primary" size="small" round>购买</van-button>
 				</view>
 				<NumberBox :value="isNullOrUnDef(cardInfo.purchaseCount) ? 0 : cardInfo.purchaseCount"
-					:max-size="cardInfo.upper || 99" :min-size="0" @onStep="handleCartUpdate" v-else></NumberBox>
+					:max-size="cardInfo.upper || 99" :min-size="0" :max-stock="cardInfo.availStocks" @onStep="handleCartUpdate" v-else></NumberBox>
 			</view>
 		</view>
 	</view>
@@ -53,15 +53,6 @@ const handleClick = () => {
 }
 
 const handleCartUpdate = (val: number, count: number) => {
-	if (count > props.cardInfo.availStocks) {
-		uni.showToast({
-			title: "库存不足!",
-			mask: true,
-			icon: "none"
-		})
-		return
-	}
-	
 	if (count > 0) {
 		emits('updateCart', {
 			productId: props.cardInfo.id,

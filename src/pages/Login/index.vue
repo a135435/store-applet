@@ -1,34 +1,18 @@
 <template>
 	<view class='base-page'>
 		<view>
-			<van-image
- 				round
- 				width="160rpx"
- 				height="160rpx"
- 				:src="defaultAvatarSrc"
-			/>
+			<van-image round width="160rpx" height="160rpx" :src="defaultAvatarSrc" />
 		</view>
 		<view class="title-wrapper">
 			<p class="title">申请获取以下权限</p>
 			<p class="sub-title">获得你的公开信息（头像、昵称等)</p>
 		</view>
 		<view class="btn-wrapper">
-			<van-button 
-				type="primary"
-				open-type="getPhoneNumber"
-				round 
-				block  
-				@getphonenumber="loginHandler"					
-			>
+			<van-button type="primary" open-type="getPhoneNumber" round block @getphonenumber="loginHandler">
 				微信授权登录
 			</van-button>
 			<view style="margin-top: 24rpx;">
-				<van-button 
-					color="#F8F8F8"
-					round 
-					block  
-					@click="quitLogin"					
-				>
+				<van-button color="#F8F8F8" round block @click="quitLogin">
 					<text style="color:#666666">
 						暂不登录
 					</text>
@@ -39,85 +23,102 @@
 </template>
 
 <script setup lang="ts">
+import { ref } from 'vue';
 import { accountLogin } from '@/services/api/account';
 import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
 import { onShow } from '@dcloudio/uni-app';
-import defaultAvatarSrc from  "@/static/images/prescription/defaultAvatar.jpg"
+import defaultAvatarSrc from "@/static/images/prescription/defaultAvatar.jpg"
 import { getLoginCode } from '@/utils/wxSdkUtils/account';
 import { RouteName } from '@/routes/enums/routeNameEnum';
 import { navigateBack, navigateTo, switchTab } from '@/routes/utils/navigateUtils';
 import { userLogin } from '@/utils/accountUtils';
 const userStore = useUserInfoStoreWithoutSetup();
-	let _loginCode = null
-	onShow(async()=>{
-		if(userStore.token){
-			switchTab({
-				url:RouteName.Cate
-			})
+let _loginCode = null
+onShow(async () => {
+	if (userStore.token) {
+		switchTab({
+			url: RouteName.Cate
+		})
+	}
+	else {
+		try {
+			_loginCode = await getLoginCode()
 		}
-		else{
-			try{
-				_loginCode = await getLoginCode()
-			}
-			catch(e){
-				_loginCode = null
-			}
+		catch (e) {
+			_loginCode = null
 		}
-	})
-	
-	async function loginHandler(e){
-		const phoneCode = e.detail.code || ''
-		try{
-			await userLogin(_loginCode,phoneCode)
-			navigateBack({
-				fail:()=>{
-					switchTab({
-						url:RouteName.Cate
+	}
+})
+
+async function loginHandler(e) {
+	const phoneCode = e.detail.code || ''
+	try {
+		uni.showLoading({
+			title: '登录中...',
+			mask: true,
+		})
+		await userLogin(_loginCode, phoneCode)
+		uni.hideLoading()
+		uni.showToast({
+			title: '登录成功!',
+			icon: "none",
+			mask: true,
+			complete: () => {
+				setTimeout(()=>{
+					navigateBack({
+						fail: () => {
+							switchTab({
+								url: RouteName.Cate
+							})
+						}
 					})
-				}
-			})
-		}
-		catch(e){
-			uni.showToast({
-        		title: e,
-        		icon: "none",
-    		});
-		}
+				},1000)
+			}
+		});
+	} catch (e) {
+		uni.hideLoading()
+		uni.showToast({
+			title: e,
+			icon: "none",
+		});
 	}
-	function quitLogin(){
-		navigateBack()
-	}
-	
+}
+function quitLogin() {
+	navigateBack()
+}
+
 </script>
 
 <style lang='scss'>
-.base-page{
+.base-page {
 	width: 100vw;
 	height: 100vh;
 	box-sizing: border-box;
-	padding:64rpx 80rpx;
+	padding: 64rpx 80rpx;
 	text-align: center;
-	.title-wrapper{
+
+	.title-wrapper {
 		width: 100%;
 		margin-top: 64rpx;
-		.title{
+
+		.title {
 			color: #333333;
 			line-height: 40rpx;
 			font-weight: 400;
 			font-size: 32rpx;
 			margin-bottom: 24rpx;
 		}
-		.sub-title{
+
+		.sub-title {
 			color: #666666;
 			line-height: 40rpx;
 			font-size: 28rpx;
-			
+
 		}
 	}
-	
-	.btn-wrapper{
+
+	.btn-wrapper {
 		margin-top: 112rpx;
 	}
 }
-	
 </style>
