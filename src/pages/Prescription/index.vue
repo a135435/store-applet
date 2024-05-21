@@ -25,9 +25,9 @@
           <view slot="label" class="label">
             <text class="requiredIcon">*</text> 与您关系
           </view>
-          <view slot="right-icon"><van-icon name="arrow" @click="onClickshow1"/></view>
+          <view slot="right-icon"><van-icon name="arrow" @click="onClickshow(true)"/></view>
           <view slot="input" class="phoneInput">
-            <input type="text" :value="form.relationName" disabled placeholder="本人" @click="onClickshow1">
+            <input type="text" :value="form.relationName" disabled placeholder="本人" @click="onClickshow(true)">
           </view>
         </van-field>
         <van-field  :border="false"  :value="form.idNo"
@@ -60,9 +60,9 @@
           <view slot="label" class="label">
             <text class="requiredIcon">*</text> 疾病史
           </view>
-          <view slot="right-icon"><van-icon name="arrow" @click="onClickshow2"/></view>
+          <view slot="right-icon"><van-icon name="arrow" @click="onClickshow(false)"/></view>
           <view slot="input" class="phoneInput">
-            <input type="text" :value="form.MedicalHi" disabled @click="onClickshow2">
+            <input type="text" :value="form.MedicalHi" disabled @click="onClickshow(false)">
           </view>
         </van-field>
         <view class="field">
@@ -134,7 +134,7 @@
       <view class="prescription-bottom-msg">
         <van-checkbox v-bind:value="form.msg_active" @change="onChange" icon-size="28rpx">
           确认已在线下就诊，使用过所购买药品且无过敏或不良反应，当前病情稳定，我已阅读并同意
-          <text style="color: #FF6864">《互联网诊疗风险告知及知情同意书》</text>
+          <text style="color: #FF6864" @click="toAgreement">《互联网诊疗风险告知及知情同意书》</text>
         </van-checkbox>
       </view>
       <view class="prescription-button">
@@ -208,6 +208,7 @@ import {RouteName} from "@/routes/enums/routeNameEnum";
 //   cartPreOrderAdd,
 // } from "@/services/api/product";
 import {userCustomerListData} from '@/pages/UserBuyerList/hook/userCustomerListData'
+import { getURLPrefix } from "@/utils/urlUtils"
 const {customerList, getCustomerDrugList, getCustomerDrugDetails, customerUserDate} =  userCustomerListData()
 const { getRectSizeInfo, rectInfo } = userRectInfo()
 // 表单校验状态
@@ -310,11 +311,22 @@ const errors = {
 const onChange = () => {
   form.value.msg_active = !form.value.msg_active
 }
-const onClickshow1 = () => {
-  show1.value = true
+const toAgreement = () => {
+  navigateTo({
+    url: RouteName.Webview,
+    props: {
+      src: getURLPrefix() + '/sto-resources/pdfs/Consent.pdf',
+      title:'知情同意书'
+    }
+  })
 }
-const onClickshow2 = () => {
-  show2.value = true
+const onClickshow = (e) => {
+  if (e){
+    show1.value = true
+  }else {
+    show2.value = true
+  }
+
 }
 const ageStr = computed(() => {
   return `${form.value.gender} ${form.value.age}`
@@ -709,10 +721,17 @@ $top:90rpx;
   }
   .box{
     display: flex;
+    flex-wrap: wrap;
     .button{
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 600rpx;
+      flex: 0 0 auto;
       font-size: 24rpx;
       padding: 14rpx 24rpx;
       line-height: 32rpx;
+      margin-bottom: 16rpx;
       margin-right: 16rpx;
       background: #F8F8F8;
       color: #333333;
