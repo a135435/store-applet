@@ -69,7 +69,7 @@
                 <view class="payDetailBox">
                     <view class="goodsDetail">
                         <view class="goodsDetailItem" v-for="(item, index) in orderItemList" :key="index">
-                            <view class="GoodsTitle"><text>商品{{ orderItemList.length > 0 ? index + 1 : '' }}:</text> {{
+                            <view class="GoodsTitle"><text>商品{{ orderItemList.length > 1 ? index + 1 : '' }}:</text> {{
                                 item.productName }}</view>
                             <view class="GoodsInfo">
                                 <view class="GoodsInfoTitle">{{ item.isDownPayment == 1 ? '预支付定金' : '全款支付(不支持预支付定金)' }}
