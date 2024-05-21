@@ -13,7 +13,7 @@
         </view>
 		<view class="content-box">
 			<view class="sidebar" :style="sideBarStyle">
-				<SideBar v-model:value="modal.activeKey" v-model:name="modal.cateName"></SideBar>
+				<SideBar :value="modal.cateId" @update:value="handleSideClick" v-model:name="modal.cateName"></SideBar>
 			</view>
 			<view class="content-detail">
 				<view class="detail-title">{{ modal.cateName }}</view>
@@ -47,15 +47,14 @@ import { userInfoStore } from "@/stores/modules/user";
 import { storeToRefs } from "pinia";
 const { token } = storeToRefs(userInfoStore())
 const initParams = {
-	keyword: '',
-	activeKey: '',
+	type:1,
+	cateId: '',
 	cateName: '全部'
 }
 const modal = ref({ ...initParams })
 const { jumpToUrl,customStyle,handleBack,rectInfo } = useCommon()
 const { goodsBarStyle, sideBarStyle } = useRecipeHint()
 const { goodsList, loadGoodsData, goodsLoading, reloadGoodsData} = useGoodData({
-	type:1,
 	isUseToken:true,
 	modal
 })
@@ -70,15 +69,17 @@ const chooseSku = (id: string) => {
 	show.value = true
 }
 
-watch(() => modal.value.activeKey, () => {
-	reloadGoodsData()
-})
+const handleSideClick = (cateId:string)=>{
+  modal.value.cateId = cateId
+  reloadGoodsData()
+}
+
 watch(()=>token.value,()=>{
 	reloadGoodsData()
 })
 onLoad(({id,name}) => {
 	if(id){
-        modal.value.activeKey = id
+        modal.value.cateId = id
 		modal.value.cateName = name
 	}
 })

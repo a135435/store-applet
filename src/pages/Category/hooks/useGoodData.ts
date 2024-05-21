@@ -10,12 +10,11 @@ interface PageVo {
   total: number;
 }
 interface GoodsProps {
-  type: 1 | 2;
   isUseToken: boolean;
   modal?: Ref<any>;
 }
 export default function (props:GoodsProps) {
-  const { type, isUseToken, modal } = props;
+  const { isUseToken, modal } = props;
   const { token } = storeToRefs(userInfoStore())
   const pageVo = reactive<PageVo>({
     current: 1,
@@ -29,18 +28,14 @@ export default function (props:GoodsProps) {
       goodsLoading.value = true;
       const params:any = {
         data: {
-          type,
+          type:modal.value.type,
+          cateId: modal.value.cateId,
         },
         pageVO: {
           current: pageVo.current,
           size: pageVo.size,
         },
       };
-      if(modal){
-        if(modal.value.activeKey){
-          params.data.cateId = modal.value.activeKey
-        }
-      }
       const api = isUseToken && token.value ? queryGoodslistAndLogin : queryGoodsList;
       const { records, total } = await api(params);
       goodsList.value = [...goodsList.value, ...records];

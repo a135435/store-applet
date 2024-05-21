@@ -83,7 +83,7 @@
 					<button open-type="contact" @contact="contactUs"></button>
 				</view>
 				<view class="cart" @click="handleShowModal('cart')" v-if="curType === '1'">
-					<view class="cart-tag">{{ tempCartNum }}</view>
+					<view class="cart-tag" v-if="tempCartNum">{{ tempCartNum }}</view>
 					<image class="cart-image" src="../../../static/images/common/cart.png" mode="aspectFill">
 					</image>
 					<view class="cart-text">购物车</view>

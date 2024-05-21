@@ -54,22 +54,24 @@ import ServerBanner from "./components/ServerBanner.vue";
 import CureBanner from "./components/CureBanner/index.vue";
 import OtcBanner from "./components/OtcBanner.vue";
 import LoadLoading from "@/components/LoadLoading/index.vue"
-import { useSwiperData,useCureData } from "./hooks";
+import { useSwiperData,useSearchData,useCureData } from "./hooks";
 import { useCommon } from "@/hooks";
-import { useGoodData } from "@/pages/Category/hooks";
 import goodsEmpty from "@/static/images/category/empty.png";
 import customerIcon from "@/static/images/home/customer.png";
 import searchIcon from "@/static/images/home/search.png";
 import { systemStore } from "@/stores/modules/system";
 import { storeToRefs } from "pinia";
 const { isLimit } = storeToRefs(systemStore())
+//otc modal
+const initParams = {
+    type:1,
+    isPres:1
+}
+const otcModal = ref({...initParams})
 const { customStyle, jumpToUrl, rectInfo, contactUs } = useCommon()
 const { swiperData, getSwiperData, handleSwiperClick } = useSwiperData()
 const { cureData, getCureData,loading } = useCureData()
-const { loadGoodsData,reloadGoodsData,goodsLoading,goodsList } = useGoodData({
-    type:1,
-    isUseToken:false
-})
+const { loadGoodsData,reloadGoodsData,goodsLoading,goodsList } = useSearchData(otcModal)
 onLoad(() => {
     //获取轮播图
     getSwiperData()
