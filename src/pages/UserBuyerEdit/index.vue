@@ -10,7 +10,7 @@
               @input="inputChange('name',$event)"
               :error-message="(form_static && !form.name) || (errors.name && form.name)?'':'请输入正确的姓名'"
           ></van-field>
-          <van-field input-align="right" error-message-align="right" :value="columns[form.relation-1]" label="与你关系"  name="relation" placeholder="点击选择关系"
+          <van-field input-align="right" readonly error-message-align="right" :value="columns[form.relation-1]" label="与你关系"  name="relation" placeholder="点击选择关系"
               @click-input="handleRelationShow" 
               @click-icon="handleRelationShow"
           >
@@ -26,7 +26,7 @@
               @input="inputChange('mobile',$event)"
           >
           </van-field>
-          <van-field input-align="right" v-if="drugUserType == 'edit'"  :value="form.birthday" label="出生日期"  name="birthday"
+          <van-field input-align="right" readonly v-if="drugUserType == 'edit'"  :value="form.birthday" label="出生日期"  name="birthday"
               @click-input="handleBirthdayShow" 
               @click-icon="handleBirthdayShow"
           >
