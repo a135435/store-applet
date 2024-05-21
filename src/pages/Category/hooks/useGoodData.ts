@@ -12,6 +12,7 @@ interface PageVo {
 interface GoodsProps {
   isUseToken: boolean;
   modal?: Ref<any>;
+  spliceNum:number;
 }
 export default function (props:GoodsProps) {
   const { isUseToken, modal } = props;
