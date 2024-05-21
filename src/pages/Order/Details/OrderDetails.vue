@@ -22,7 +22,7 @@
             <van-row gutter="16">
               <view  v-if="OrderData.status == 1">
                 <view v-if="OrderData.cancellationTime" class="time-item">
-                  <van-count-down use-slot :time="OrderData.cancellationTime" @change="timeDataChange" @finish="timeFinish()">
+                  <van-count-down use-slot :time="OrderData.cancellationTime*60000" @change="timeDataChange" @finish="timeFinish()">
                     <text v-if="timeData.days">{{ timeData.days }}天</text>
                     <text v-if="timeData.hours">{{ timeData.hours>10?timeData.hours:'0'+timeData.hours }}:</text>
                     <text>{{ timeData.minutes>10?timeData.minutes:'0'+timeData.minutes}}:</text>
@@ -517,7 +517,7 @@ const PostConfirmSign = ()=>{
     })
   }).catch (e=>{
     uni.showToast({
-      title: `收货出差：${e}`,
+      title: `确认收货失败：${e}`,
       mask: true,
       icon: "none",
     });

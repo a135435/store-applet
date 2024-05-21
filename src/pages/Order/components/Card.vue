@@ -65,7 +65,7 @@
             <view :style="{float: 'right',width:item.status == 1?'100%':''}">
               <view  v-if="item.status == 1">
                 <view v-if="item.cancellationTime" class="time-item">
-                  <van-count-down use-slot :time="item.cancellationTime" @change="timeDataChange" @finish="timeFinish(item.code)">
+                  <van-count-down use-slot :time="item.cancellationTime*60000" @change="timeDataChange" @finish="timeFinish(item.code)">
                     <text v-if="timeData.days">{{ timeData.days }}天</text>
                     <text v-if="timeData.hours">{{ timeData.hours>10?timeData.hours:'0'+timeData.hours }}:</text>
                     <text>{{ timeData.minutes>10?timeData.minutes:'0'+timeData.minutes}}:</text>
@@ -125,7 +125,7 @@ import TipModal from "@/pages/Order/components/Tip.vue";
 import {CancelOrder, ConfirmSign, DelOrder, GetOrder, GetRequestNo, PayOrder, TracesList} from "@/services/api/Order";
 import {UserPayment} from "@/pages/Order/hooks";
 import type { card_list } from "@/pages/Order/hooks/type";
-import { navigateTo } from '@/routes/utils/navigateUtils';
+import {navigateTo, redirectTo} from '@/routes/utils/navigateUtils';
 import {RouteName} from "@/routes/enums/routeNameEnum";
 const { paymentFn } = UserPayment()
 type AdverProps={
@@ -353,22 +353,28 @@ const changeList = (key:boolean,code:string) => {
 }
 // 付款
 const PostPayOrder = (code:string)=>{
-  uni.showLoading({
-    title: "交易进行中...",
-    mask: true,
-  });
-  props.GetRequestNoFn()
-  PayOrder({data:code},props.requestNo).then(res=>{
-    // paymentFn(res.response,res.orderCode)
-    navigateTo({
-      url: RouteName.Pay,
-      props: {
-        orderCode: res.orderCode
-      }
-    })
-  }).finally(()=>{
-    uni.hideLoading();
+  // uni.showLoading({
+  //   title: "交易进行中...",
+  //   mask: true,
+  // });
+  navigateTo({
+    url:RouteName.Pay,
+    props:{
+      orderCode:code
+    }
   })
+  // props.GetRequestNoFn()
+  // PayOrder({data:code},props.requestNo).then(res=>{
+  //   // paymentFn(res.response,res.orderCode)
+  //   navigateTo({
+  //     url: RouteName.Pay,
+  //     props: {
+  //       orderCode: res.orderCode
+  //     }
+  //   })
+  // }).finally(()=>{
+  //   uni.hideLoading();
+  // })
 }
 const showModelClick = (code:string) =>{
   GetOrder({orderCode: code}).then(res=>{
