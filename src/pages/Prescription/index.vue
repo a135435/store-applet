@@ -208,7 +208,7 @@ import {RouteName} from "@/routes/enums/routeNameEnum";
 //   cartPreOrderAdd,
 // } from "@/services/api/product";
 import {userCustomerListData} from '@/pages/UserBuyerList/hook/userCustomerListData'
-import { getBasicPlatformPrefix } from "@/utils/urlUtils"
+import { getURLPrefix } from "@/utils/urlUtils"
 const {customerList, getCustomerDrugList, getCustomerDrugDetails, customerUserDate} =  userCustomerListData()
 const { getRectSizeInfo, rectInfo } = userRectInfo()
 // 表单校验状态
@@ -315,7 +315,7 @@ const toAgreement = () => {
   navigateTo({
     url: RouteName.Webview,
     props: {
-      src: getBasicPlatformPrefix() + '/sto-resources/pdfs/Consent.pdf',
+      src: getURLPrefix() + '/sto-resources/pdfs/Consent.pdf',
       title:'知情同意书'
     }
   })
