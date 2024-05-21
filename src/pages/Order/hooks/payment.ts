@@ -1,6 +1,8 @@
 import { ref , reactive } from "vue" 
 import { GetPayStatus } from "@/services/api/payment"
 import { isNUllString } from "@/utils/isUtils"
+import { navigateTo, redirectTo } from '@/routes/utils/navigateUtils';
+import { RouteName } from '@/routes/enums/routeNameEnum';
 export function UserPayment () {
     interface ResponseObject {
         appId?: null | string;
@@ -76,7 +78,13 @@ export function UserPayment () {
 
     // 跳转订单页
     const jumpToOrder = (orderCode:string) => {
-        uni.redirectTo({ url: '/pages/Order/Details/OrderDetails?orderCode='+orderCode })
+        // uni.redirectTo({ url: '/pages/Order/Details/OrderDetails?orderCode='+orderCode })
+        redirectTo({
+			url: RouteName.OrderDetail,
+			props: {
+				orderCode
+			}
+		})
     }
 
     return {
