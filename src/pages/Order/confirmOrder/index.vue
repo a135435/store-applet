@@ -26,11 +26,11 @@
 				</view>
 				<view class="goodsItemInfo">
 					<view class="goodsName">{{ item.productName }}</view>
-					<view class="priceAndNum" >
-						<view class="goodsPrice" >
+					<view class="priceAndNum">
+						<view class="goodsPrice">
 							<text class="totalMoneyIconS">￥</text>
-							<text class="priceNumber">{{ item.price / 100 }}</text>
-							
+							<text class="priceNumber">{{ (item.price / 100).toFixed(2) }}</text>
+
 						</view>
 						<view class="goodsNumber"><van-icon name="cross" />{{ item.count }}</view>
 					</view>
@@ -50,25 +50,24 @@
 				<view class="priceItem">
 					<view class="priceItemTitle cGray">商品金额</view>
 					<view class="priceItemMoney"><text class="totalMoneyIconS">￥</text><text
-							class="moneyNumber">34.60</text></view>
+							class="moneyNumber">{{ (goodsAmount / 100).toFixed(2) }}</text></view>
 				</view>
 				<view class="priceItem">
 					<view class="priceItemTitle cGray">快递费用</view>
 					<view class="priceItemMoney"><text class="totalMoneyIconS">￥</text><text
-							class="moneyNumber">0.00</text></view>
+							class="moneyNumber">{{ (shippingFee / 100).toFixed(2) }}</text></view>
 				</view>
 			</view>
 			<view class="totalPrice cGray">
 				合计：<view class="priceItemMoney">
-					<text class="totalMoneyIconS">￥</text><text class="moneyNumber">0.00</text>
+					<text class="totalMoneyIconS">￥</text><text class="moneyNumber">{{ (money / 100).toFixed(2) }}</text>
 				</view>
 			</view>
 		</view>
 		<view class="footer">
 			<view class="footerLeft">
 				<text class="totalText">需付款</text>
-				<view class="totalMoney"><text class="totalMoneyIcon">￥</text> <text class="moneyNumber">{{ money / 100
-						}}</text></view>
+				<view class="totalMoney"><text class="totalMoneyIcon">￥</text> <text class="moneyNumber">{{ (money / 100).toFixed(2) }}</text></view>
 			</view>
 			<view class="payBtn">
 				<van-button type="primary" round block @click="payFn">提交订单</van-button>
@@ -106,12 +105,12 @@ onLoad((e) => {
 	}
 	goodsData.value = params.cartItemDTOList
 	money.value = params.money
+	goodsAmount.value = params.goodsAmount
+	shippingFee.value = params.shippingFee
 	requestNo.value = params.requestNo
 	presId.value = !!params.presId && params.presId
 	GetPresctiptDetailFn()
 	uni.$on('getAddress', (data) => {
-		console.log(data);
-
 		const addressInfo = data
 		delete addressInfo.createTime
 		delete addressInfo.updateTime
@@ -148,7 +147,9 @@ const defaultAddress = reactive({
 // 商品数据
 const isShowrecipeInfo = ref<boolean>(true)
 const goodsData = ref<any>([])		// 商品数据
-const money = ref<number>(0)		// 总金额
+const money = ref<number>(0)		// 订单总金额
+const goodsAmount = ref<number>(0)		// 商品总金额
+const shippingFee = ref<number>(0)		// 运费
 const requestNo = ref<string>('')		// 请求单号
 const isDefaultAddress = ref<boolean>(false)
 const presId = ref<string>('')		// 处方id
@@ -177,19 +178,16 @@ const payFn = () => {
 		payType: 1,
 		...(presId.value ? { presId: presId.value } : {})
 	}
+	uni.showLoading({mask:true})
 	// 创建订单
 	CreateOrder(createOrderData, requestNo.value).then((res) => {
-		console.log(res, '成功');
-		// 如果没有返回支付信息，直接跳转到订单详情
-		if (isUnDef(res.response) || isEmpty(res.response)) {
-			redirectTo({
-				url: RouteName.OrderDetail,
-				props: {
-					orderCode: res.orderCode
-				}
-			})
-			return
-		}
+		// 跳转到收银台页面	
+		redirectTo({
+			url: RouteName.Pay,
+			props: {
+				orderCode: res
+			}
+		})
 		// 支付
 		// paymentFn(res.response, res.orderCode)
 	}).catch((err) => {
@@ -206,10 +204,12 @@ const payFn = () => {
 			}
 		} else {
 			uni.showToast({
-				title: err,
+				title: err.data?.message || '创建订单失败',
 				icon: 'none'
 			})
 		}
+	}).finally(() => {
+		uni.hideLoading()
 	})
 }
 
@@ -368,24 +368,27 @@ page {
 					color: #000;
 					font-weight: 500;
 				}
-				.priceAndNum{
+
+				.priceAndNum {
 					display: flex;
 					justify-content: space-between;
 				}
 
 				.goodsPrice {
 					color: var(--primary-color);
+
 					.priceNumber {
 						font-size: 36rpx;
 					}
 				}
+
 				.goodsNumber {
-				font-size: 32rpx;
-				color: #666666;
-			}
+					font-size: 32rpx;
+					color: #666666;
+				}
 			}
 
-			
+
 		}
 
 		// 除去最后一个都加上border

@@ -292,8 +292,8 @@ const Del = (code:string)=>{
     title: "删除订单中...",
     mask: true,
   });
+  props.GetRequestNoFn()
   DelOrder(code,props.requestNo).then(res=>{
-    props.GetRequestNoFn()
     changeList(true,code)
     showTip.value = false
   }).catch(err=>{
@@ -312,8 +312,8 @@ const PostConfirmSign = (code:string)=>{
     title: "确认收货中...",
     mask: true,
   });
+  props.GetRequestNoFn()
   ConfirmSign(code,props.requestNo).then(res=>{
-    props.GetRequestNoFn()
     changeList(false,code)
     showTip.value = false
   }).catch(err=>{
@@ -332,9 +332,9 @@ const PostCancelOrder = (code:string)=>{
     title: "交易取消中...",
     mask: true,
   });
+  props.GetRequestNoFn()
   CancelOrder({data:code},props.requestNo).then(res=>{
     changeList(false,code)
-    props.GetRequestNoFn()
     showTip.value = false
   }).catch(err=>{
     uni.showToast({
@@ -361,6 +361,7 @@ const PostPayOrder = (code:string)=>{
     title: "交易进行中...",
     mask: true,
   });
+  props.GetRequestNoFn()
   PayOrder({data:code},props.requestNo).then(res=>{
     // paymentFn(res.response,res.orderCode)
     navigateTo({
