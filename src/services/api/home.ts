@@ -6,7 +6,7 @@ interface SwiperListParams{
     CurrentPosition:number
 }
 export async function swiperList(params:SwiperListParams){
-    return JRequest.post({
+    return JRequest.get({
         url: `${HomeApiEnum.swiperList}?CurrentPosition=${params.CurrentPosition}`,
         requestConfig:{
 			withToken:true
