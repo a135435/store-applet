@@ -13,7 +13,8 @@ export default function () {
   const initSaled = computed<number>(() => {
     const skuList: any[] = tempGoodsInfo.value?.appletProductSpecDTOList || [];
     return skuList.reduce((pre, item) => {
-      pre += item.initSaled;
+      const salePrice =item.initSaled + item.soldQty
+      pre += salePrice;
       return pre;
     }, 0)
   });

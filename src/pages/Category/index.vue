@@ -13,7 +13,7 @@
         </view>
 		<view class="content-box">
 			<view class="sidebar" :style="sideBarStyle">
-				<SideBar v-model:value="modal.cateId" v-model:name="modal.cateName"></SideBar>
+				<SideBar :value="modal.cateId" @update:value="handleSideClick" v-model:name="modal.cateName"></SideBar>
 			</view>
 			<view class="content-detail">
 				<view class="detail-title">{{ modal.cateName }}</view>
@@ -69,9 +69,11 @@ const chooseSku = (id: string) => {
 	show.value = true
 }
 
-watch(() => modal.value.cateId, () => {
-	reloadGoodsData()
-})
+const handleSideClick = (cateId:string)=>{
+  modal.value.cateId = cateId
+  reloadGoodsData()
+}
+
 watch(()=>token.value,()=>{
 	reloadGoodsData()
 })
