@@ -371,10 +371,20 @@ export default function () {
                 case 2:
                     current = "支付全款"
                     break
+                case 3:
+                    current = "线下支付"
+                    break
             }
             return current;
         }
     })
+    // 获取倒计时
+    function Order_Time(val,time){
+        let now = new Date().getTime();
+        let date = new Date(val).getTime();
+        date = date + time*60000
+        return (date-now)>0?date-now:0;
+    }
     return {
         order_List,
         order_static,
@@ -390,6 +400,7 @@ export default function () {
         Order_Data,
         Order_Data_orderItemDTOList,
         Order_payType,
-        Order_payStatus
+        Order_payStatus,
+        Order_Time
     }
 }
