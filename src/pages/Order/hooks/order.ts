@@ -371,6 +371,9 @@ export default function () {
                 case 2:
                     current = "支付全款"
                     break
+                case 3:
+                    current = "线下支付"
+                    break
             }
             return current;
         }
