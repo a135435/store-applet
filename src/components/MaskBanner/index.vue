@@ -1,5 +1,5 @@
 <template>
-    <view class="mask" :style="customStyle">
+    <view class="mask" :style="_customStyle">
         <template v-if="isUseTypeMask">
             <view class="pres-mask" v-if="type === 'pres'">
                 <view>{{ typeMap['pres'] }}</view>
@@ -18,13 +18,14 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref,type StyleValue } from "vue";
 import { computed } from "vue";
 type MaskType = 'stock' | 'pres' | 'shelves' | 'stockPlain' | 'specDeleted'
-const props = withDefaults(defineProps<{ isFixed: boolean, isUseTypeMask: boolean, type: MaskType }>(), {
+const props = withDefaults(defineProps<{ isFixed: boolean, isUseTypeMask: boolean, type: MaskType,customStyle:StyleValue }>(), {
     isFixed: true,
     isUseTypeMask: false,
     type: null,
+    customStyle:()=>({})
 })
 const typeMap: Record<MaskType, string> = {
     'pres': '处方药',
@@ -37,17 +38,17 @@ const normalTypeKeys = ref<string[]>(['stock', 'shelves', 'specDeleted'])
 const isNormalType = computed(() => {
     return normalTypeKeys.value.includes(props.type)
 })
-const customStyle = computed(() => {
-    let styles = {};
+const _customStyle = computed(() => {
+    let styles:StyleValue = {};
     if (props.isFixed) {
         styles = {
             position: 'absolute',
             left: 0,
             top: 0,
-            zIndex: 1
+            zIndex: 1,
         }
     }
-    return styles
+    return [styles,props.customStyle]
 })
 </script>
 

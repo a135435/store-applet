@@ -11,12 +11,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, watch, onMounted } from "vue"
+import { ref, reactive, watch, onMounted,type StyleValue } from "vue"
 import { useCateData } from "@/pages/Category/hooks";
 interface Props {
 	value: string | null;
 	name: string | null;
-	customStyle: any;
+	customStyle: StyleValue;
 }
 const { cateList,getCateList } = useCateData({
 	type:1,
