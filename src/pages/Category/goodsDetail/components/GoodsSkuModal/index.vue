@@ -172,11 +172,13 @@ watch(() => props.show, (newVal) => {
 		.goods-img{
 			position: relative;
 			margin-right: 20rpx;
+			box-sizing: border-box;
+			width: 150rpx;
+			height: 150rpx;
 			image {
-				width: 150rpx;
-				height: 150rpx;
-				min-width: 150rpx;
-				border-radius: 8rpx;
+				width: 100%;
+				height: 100%;
+				border-radius: 20rpx;
 			}
 		}
 

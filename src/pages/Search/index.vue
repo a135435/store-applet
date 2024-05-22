@@ -1,5 +1,5 @@
 <template>
-    <van-search v-model="value" maxlength="60" placeholder="请输入商品名称等关键字" @search="onSearch"/>
+    <van-search v-model="value" autofocus="true" maxlength="60" placeholder="请输入商品名称等关键字" @search="onSearch"/>
     <view class="list">
       <scroll-view v-if="presProductList.length" :scroll-y="true" class="card-list"
       @scrolltolower="handleLoad"
@@ -17,11 +17,11 @@
                     <MaskBanner :is-use-type-mask="true"
 								 :type="item.availStocks == 0?'stockPlain':item.isPublish !== 1?'shelves':item.isPres == 1?'pres':null"
 								  v-if="item.availStocks == 0 || item.isPublish !== 1 || item.isPres == 1"></MaskBanner>
-                    <van-image  width="150rpx" height="150rpx" radius="15rpx" :src=item.firstImg></van-image>
+                    <image mode="aspectFill" :src=item.firstImg></image>
                 </view>
                 <view class="goods-name">
                     <text class="title" v-if="item.type != curType">[{{item.frontName }}]{{item.name }}{{ item.specName }}</text>
-                    <text class="title" v-if="item.type == curType">{{item.name }}</text>
+                    <text class="title" v-if="item.type == curType">{{item.frontName }}</text>
                     <view class="spec">
                         <text class="price"  v-if="item.type != curType">￥{{priceSufix(item?.price)}}</text>
                         <text class="therapyPrice"  v-if="item.type == curType">￥{{priceSufix(item?.dailyCost)}}元/日</text>
@@ -174,6 +174,13 @@ function handleLoad(){
         margin-top: 22rpx;
     .goods-img{
         position: relative;
+        width: 150rpx;
+        height: 150rpx;
+        image {
+            height: 100%;
+            width: 100%;
+            border-radius:20rpx;
+        }
         .type{
                 position: absolute;
                 left: 0;

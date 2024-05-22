@@ -5,11 +5,13 @@
 </template>
 
 <script setup lang="ts">
+import type { StyleValue } from "vue";
 const props = withDefaults(defineProps<{
    active:boolean;
-   customStyle?:string;
+   customStyle?:StyleValue;
 }>(),{
    active:false,
+   customStyle:''
 })
 </script>
 
