@@ -140,6 +140,15 @@ function handleClose(){
 onLoad(async (e) => {
   drugUserId.value = e.id ?? ''
   drugUserType.value = e.type ?? 'add'
+  if(e.type == 'edit') {
+    uni.setNavigationBarTitle({
+        title: '编辑用药人'
+    })
+  }else {
+    uni.setNavigationBarTitle({
+        title: '新增用药人'
+    })
+  }
   // 查询
   if(drugUserId.value && drugUserType.value == 'edit'){
     const res =  await getCustomerDrugDetails(drugUserId.value)
