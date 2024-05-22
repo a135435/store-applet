@@ -123,7 +123,7 @@ export default function (resetFn?: () => void) {
         return {
           ...item,
           isCheck: false,
-          disabled: item.isPublish !== 1,
+          disabled: item.isPublish !== 1 || item.availStocks == 0 || item.isSpecDeleted == 1,
         };
       });
       cartList.value = [...cartList.value, ...records];

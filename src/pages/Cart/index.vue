@@ -13,8 +13,8 @@
 						<view class="cart-warp" @click="jumpToUrl('GoodsDetail', { id: item.productId,type:1 })">
 							<view class="goods-img">
                                 <MaskBanner :is-use-type-mask="true"
-								 :type="item.isPublish !== 1?'shelves':item.availStocks == 0?'stock':item.isPres == 1?'pres':null"
-								  v-if="item.isPublish !== 1 || item.availStocks == 0  || item.isPres == 1"></MaskBanner>
+								 :type="item.isPublish !== 1?'shelves':item.availStocks == 0?'stock':item.isSpecDeleted==1?'specDeleted':item.isPres == 1?'pres':null"
+								  v-if="item.isPublish !== 1 || item.availStocks == 0 || item.isSpecDeleted==1 || item.isPres == 1"></MaskBanner>
 								<image :src="item.path" mode="aspectFill"></image>
 							</view>
 							<view class="goods-info">
@@ -109,10 +109,10 @@ const handleCheck = (info: any) => {
 function handleReset() {
 	isAll.value = false
 }
-watch(()=>token.value,()=>{
-    reloadData()
-})
-onLoad(() => {
+// watch(()=>token.value,()=>{
+//     reloadData()
+// })
+onShow(() => {
 	if (token.value) {
 		reloadData()
 	}
@@ -138,16 +138,15 @@ onLoad(() => {
 			box-sizing: border-box;
 			border-radius: 30rpx;
 			background-color: #fff;
-			padding: 20rpx 0;
+			padding-top: 20rpx;
 	
 			.cart-item {
 				display: flex;
 				align-items: center;
 				margin-bottom: 20rpx;
-				height: 150rpx;
 	
 				.check-icon {
-					height: 100%;
+					height: 150rpx;
 					padding-left: 20rpx;
 					display: flex;
 					align-items: center;
@@ -155,14 +154,12 @@ onLoad(() => {
 	
 				.cart-warp {
 					display: flex;
-					align-items: center;
 					margin-right: 20rpx;
 					flex: 1;
-					height: 100%;
 	
 					.goods-img {
 						position: relative;
-						height: 100%;
+						height: 150rpx;
 						width: 150rpx;
 						margin-right: 20rpx;
 						image {
@@ -173,10 +170,10 @@ onLoad(() => {
 					}
 	
 					.goods-info {
-						padding-top: 20rpx;
+						box-sizing: border-box;
 						font-size: 28rpx;
 						flex: 1;
-						height: 100%;
+						height: 170rpx;
 						border-bottom: 3rpx solid #F8F8F8;
 						padding-bottom: 20rpx;
 						display: flex;

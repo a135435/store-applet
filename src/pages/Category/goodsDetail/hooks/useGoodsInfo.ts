@@ -24,13 +24,13 @@ export default function () {
     }, 0);
   })
   //日均周期
-  const dailyCost = computed<number>(() => {
+  const dailyCost = computed<string>(() => {
     const skuList: any[] = tempGoodsInfo.value?.appletProductSpecDTOList || [];
     const price = skuList.reduce((pre, item) => {
       pre += item.dailyCost;
       return pre;
     }, 0);
-    return price/100
+    return (price/100).toFixed(2);
   })
   const productInsertsDTO = computed(()=>{
     const info = tempGoodsInfo.value?.productInsertsDTO || {};
@@ -67,7 +67,7 @@ export default function () {
       uni.showLoading({ title: "加载中", mask: true });
       const res = await goodsDetail(detailId.value);
       uni.hideLoading();
-      tempGoodsInfo.value = res;
+      tempGoodsInfo.value = res || {};
     } catch (e) {
       uni.hideLoading();
       uni.showToast({
