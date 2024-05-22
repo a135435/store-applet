@@ -85,7 +85,7 @@
                 </view>
 
                 <view class="button">
-                    <van-button type="primary" @click="confirmPay" round block>我知道了</van-button>
+                    <van-button type="primary" @click="payDetailShow = false" round block>确认</van-button>
                 </view>
             </view>
         </van-popup>
