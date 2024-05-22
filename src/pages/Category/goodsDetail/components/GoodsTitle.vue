@@ -1,16 +1,16 @@
 <template>
-	<div class="content-header" :style="customStyle">
+	<view class="content-header" :style="customStyle">
 		<text v-if="state.type == 1">[{{ state.frontName }}]{{ state.name }}{{ specName }}</text>
 		<text v-else-if="state.type == 2">{{ state.frontName }}</text>
 		<text v-else>{{ state.productName }}{{ state.specName }}</text>
-	</div>
+	</view>
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed,type StyleValue } from "vue";
 const props = withDefaults(defineProps<{
 	state: any,
-	customStyle: string | Object | null,
+	customStyle: StyleValue,
 }>(), {
 	state: () => ({}),
 	customStyle: () => ({})

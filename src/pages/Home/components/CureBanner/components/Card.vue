@@ -20,14 +20,14 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from "vue";
+import { ref, computed,type StyleValue } from "vue";
 import MaskBanner from "@/components/MaskBanner/index.vue";
 import { useCommon } from "@/hooks";
 import GoodsTitle from "@/pages/Category/goodsDetail/components/GoodsTitle.vue";
 import { isNumber, isNullOrUnDef } from "@/utils/isUtils";
 const { jumpToUrl } = useCommon()
-const props = withDefaults(defineProps<{ cardInfo: any, customStyle: string }>(),
-    { cardInfo: () => ({}), customStyle: '' }
+const props = withDefaults(defineProps<{ cardInfo: any, customStyle: StyleValue }>(),
+    { cardInfo: () => ({}), customStyle: () => ({}) }
 );
 const formatterPrice = (price: any): number => {
     return isNullOrUnDef(price) ? 0 : isNumber(price) ? price : Number(price)

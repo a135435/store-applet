@@ -62,7 +62,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref,computed, watch } from "vue"
+import { ref,computed, watch,type StyleValue } from "vue"
 import GoodsTitle from "../GoodsTitle.vue"
 import MaskBanner from "@/components/MaskBanner/index.vue";
 import CheckBox from "@/pages/Cart/components/CheckBox.vue"
@@ -75,7 +75,7 @@ import { useCommon } from "@/hooks";
 interface Props {
 	show: boolean;
 	safeBottom: boolean;
-	customStyle: string | Object | null;
+	customStyle: StyleValue;
 }
 const { loading, handleLoad, cartList, reloadData,handleStepChange,
 	loadStatus, computedSumPrice, sumPrice, btnStatus, handleChangeStatus,
