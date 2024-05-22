@@ -24,8 +24,8 @@
                     <text class="title" v-if="item.type == curType">{{item.name }}</text>
                     <view class="spec">
                         <text class="price"  v-if="item.type != curType">￥{{priceSufix(item?.price)}}</text>
-                        <text class="therapyPrice"  v-if="item.type == curType">￥{{priceSufix(item?.price)}}元/日</text>
-                        <text class="soldQty">已售{{item?.soldQty || 0}}</text>
+                        <text class="therapyPrice"  v-if="item.type == curType">￥{{priceSufix(item?.dailyCost)}}元/日</text>
+                        <text class="soldQty">已售{{qtySufix(item.soldQty,item.initSaled)}}</text>
                     </view>
                 </view>
             </view>
@@ -77,6 +77,17 @@ const priceSufix = computed(()=>{
    }
      
 })
+const qtySufix = computed(()=>{
+    return (val,init)=>{
+        if(val || init){
+            return val + init;
+        }else{
+            return '0'
+        }
+        
+   }
+})
+
 
 async function onRefresh(){
     coursePageVO.current = 1

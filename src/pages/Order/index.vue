@@ -32,7 +32,7 @@ const load = ref<boolean>(false)
 // 订单分页
 const active = ref<number>(null)
 // 订单列表
-const {order_List} = order()
+const {order_List, Order_Time} = order()
 const orderList = ref(order_List)
 // 订单列表参数
 const pageVO = reactive({
@@ -108,6 +108,9 @@ async function GetOrderList(s:boolean){
         size:pageVO.size,
       }
     }).then( res => {
+      res.records.forEach(e=>{
+        e.cancellationTime = Order_Time(e.createTime,e.cancellationTime)
+      })
       const _order_list = orderList.value
       orderList.value = [
         ..._order_list,...res.records

@@ -56,14 +56,24 @@ const viewPres = (id)=>{
 
 const placeOrder = async(id) => {
     //下单
-    const res = await Pres(id);
-    const orderInfo = encodeURIComponent(JSON.stringify(res));
-    navigateTo({
-        url:RouteName.OrderConfirm,
-        props:{
-            orderInfo:orderInfo
-        }
-    })
+    try{
+        const res = await Pres(id);
+        const orderInfo = encodeURIComponent(JSON.stringify(res));
+        navigateTo({
+            // url:`/pages/Order/confirmOrder/index?orderInfo=${orderInfo}`
+            url:RouteName.OrderConfirm,
+            props:{
+                orderInfo:orderInfo
+            }
+        })
+    }
+    catch (e) {
+        await uni.showToast({
+        title: `处方单确认失败：${e}`,
+        icon: "error",
+        mask: true
+        });
+  }
 }
 </script>
 <style scoped lang="scss" >

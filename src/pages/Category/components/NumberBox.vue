@@ -14,6 +14,8 @@
 		maxSize : number;
 		minSize : number;
 		step:number;
+		maxStock:number;
+		isUseStockTip:boolean;
 	}
 	type StepType = 'add' | 'decrease'
 	const props = withDefaults(defineProps<Props>(), {
@@ -21,6 +23,8 @@
 		maxSize: 99,
 		minSize: 1,
 		step: 1,
+		maxStock:1,
+		isUseStockTip:true,
 	})
 	const emits = defineEmits<{
 		(e : 'update:value', value : number) : void;
@@ -30,11 +34,15 @@
 		let tempVal = props.value
 		switch (type) {
 			case 'add':
-				if (tempVal < props.maxSize) {
-					tempVal+=props.step
-		           emits('onStep',props.step,tempVal)
-				} else {
-					tempVal = props.maxSize
+			    if (props.isUseStockTip && tempVal >= props.maxStock) {
+					uni.showToast({
+						title: `库存不足`,
+						icon: 'none',
+						mask: true
+					})
+					return
+				}
+				if (tempVal >= props.maxSize) {
 					uni.showToast({
 						title: `不能超出购买上限！`,
 						icon: 'none',
@@ -42,6 +50,8 @@
 					})
 					return
 				}
+				tempVal+=props.step
+				emits('onStep',props.step,tempVal)
 				break;
 			case 'decrease':
 				if (tempVal <= props.minSize) {
@@ -50,7 +60,6 @@
 						icon: 'none',
 						mask: true
 					})
-					tempVal = props.minSize
 					return
 				}
 				tempVal-=props.step

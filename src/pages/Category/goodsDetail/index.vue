@@ -59,7 +59,7 @@
 					</BannerContainer>
 				</template>
 				<template v-else>
-					<BannerContainer custom-style="margin-bottom:20rpx;" :is-show-line="false" title="药品说明书">
+					<BannerContainer v-if="tempGoodsInfo.isPres !== 1" custom-style="margin-bottom:20rpx;" :is-show-line="false" title="药品说明书">
 						<MedicinalExplian :state="productInsertsDTO"></MedicinalExplian>
 					</BannerContainer>
 					<BannerContainer title="详情" :is-show-line="false">
@@ -83,7 +83,7 @@
 					<button open-type="contact" @contact="contactUs"></button>
 				</view>
 				<view class="cart" @click="handleShowModal('cart')" v-if="curType === '1'">
-					<view class="cart-tag">{{ tempCartNum }}</view>
+					<view class="cart-tag" v-if="tempCartNum">{{ tempCartNum }}</view>
 					<image class="cart-image" src="../../../static/images/common/cart.png" mode="aspectFill">
 					</image>
 					<view class="cart-text">购物车</view>
@@ -93,8 +93,8 @@
 				<view class="btn-store" v-if="curType === '1'">
 					<van-button type="default"
 						custom-style='margin-right: 20rpx;color:var(--primary-color);background:#ecf5ff;' round
-						@click="handleShowModal('jionCart')" :disabled="false">加入购物车</van-button>
-					<van-button type="primary" round @click="handleSave('shop')"
+						@click="handleShowModal('jionCart','cart')" :disabled="false">加入购物车</van-button>
+					<van-button type="primary" round @click="handleShowModal('jionCart','shop')"
 						:disabled="tempGoodsInfo.isPublish != 1">{{ btnMap[`${tempGoodsInfo.isPres == 1?'drug':'save'}`] }}</van-button>
 				</view>
 				<view class="btn-cure" v-else>
@@ -102,20 +102,15 @@
 						:disabled="false">提交需求</van-button>
 				</view>
 			</view>
-			<!-- <view v-else style="display: flex;flex:1;justify-content: flex-end;">
-				<van-button type="primary" round block @click="jumpToUrl('Login')">
-					请先登录
-				</van-button>
-			</view> -->
 		</view>
 	</view>
-	<GoodsSkuModal v-model:show="showSku" @refresh='handleRefresh' :state='tempGoodsInfo' />
+	<GoodsSkuModal v-model:show="showSku" @refresh='handleRefresh' :is-show-init-cart-count="true" :modalType='modalType' :state='tempGoodsInfo' />
 	<CartModal v-model:show="showCartModal" @refresh='handleRefresh'></CartModal>
 </template>
 
 <script setup lang="ts">
 import { onLoad, onShareAppMessage } from "@dcloudio/uni-app";
-import { ref, computed, reactive } from "vue"
+import { ref, computed, reactive,watch } from "vue"
 import NavBar from "./components/NavBar.vue"
 import GoodsSkuModal from "./components/GoodsSkuModal/index.vue"
 import CartModal from "./components/CartModal/index.vue"
@@ -127,6 +122,7 @@ import MedicinalExplian from "./components/MedicinalExplian.vue";
 import TagBtn from "@/components/TagBtn/index.vue";
 import ProductList from "./components/ProductList.vue";
 import { userInfoStore } from "@/stores/modules/user";
+import type { BtnType} from "./components/GoodsSkuModal/hooks/useCart";
 import useCart from "./components/GoodsSkuModal/hooks/useCart";
 import { useGoodsInfo, useCartInfo, useCureInfo } from "./hooks"
 import { useCommon } from "@/hooks";
@@ -136,7 +132,7 @@ import "@/static/css/quill.snow.css"
 import { storeToRefs } from "pinia";
 const { jumpToUrl, rectInfo, handleBack, contactUs } = useCommon()
 const { token, info: userInfo } = storeToRefs(userInfoStore())
-const { tempGoodsInfo, initSaled, dailyCost, cycleDay, showSku, detailId, productInsertsDTO, getDetail } = useGoodsInfo()
+const { tempGoodsInfo, initSaled, dailyCost, cycleDay, showSku, detailId, productInsertsDTO, getDetail,modalType } = useGoodsInfo()
 const { getCartCount, tempCartNum, showCartModal,btnMap } = useCartInfo()
 const { tagList } = useCureInfo(tempGoodsInfo)
 const { handleSave } = useCart(tempGoodsInfo)
@@ -162,7 +158,7 @@ const handlePreViewImage = (current: number) => {
 		current
 	})
 }
-const handleShowModal = (type: 'cart' | 'jionCart') => {
+const handleShowModal = (type: 'cart' | 'jionCart',btnType?:BtnType) => {
 	if (!token.value) {
 		jumpToUrl('Login')
 		return
@@ -172,6 +168,7 @@ const handleShowModal = (type: 'cart' | 'jionCart') => {
 			showCartModal.value = true
 			break;
 		case 'jionCart':
+		    modalType.value = btnType
 			showSku.value = true
 			break;
 		default:
@@ -183,6 +180,9 @@ const handleRefresh = () => {
 		getCartCount()
 	}
 }
+watch(()=>token.value,()=>{
+	getCartCount()
+})
 onLoad((options: { id: string, type: Detailtype }) => {
 	detailId.value = options.id
 	curType.value = options.type || '1'

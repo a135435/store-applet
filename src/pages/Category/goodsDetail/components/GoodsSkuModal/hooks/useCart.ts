@@ -119,7 +119,7 @@ export default function (goodsInfo: Ref<any>) {
 		return res;
 	};
 	//立即购买添加购物车
-	const handleCartPreOrderAdd = async () => {
+	const handleCartPreOrderAdd = async (callback?:()=>void) => {
 		try {
 			uni.showLoading({ title: "", mask: true });
 			const params: CartAddParams = {
@@ -152,6 +152,7 @@ export default function (goodsInfo: Ref<any>) {
 				orderInfo = notPresRes;
 			}
 			uni.hideLoading();
+			callback && callback()
 			navigateTo({
 				url: baseUrl,
 				props: {
@@ -190,7 +191,7 @@ export default function (goodsInfo: Ref<any>) {
 			})
 			return
 		}
-		if (cartNum.value > availStocks.value) {
+		if (!availStocks.value || cartNum.value > availStocks.value) {
 			uni.showToast({
 				title: "库存不足!",
 				mask: true,
@@ -211,7 +212,7 @@ export default function (goodsInfo: Ref<any>) {
 					})
 					return
 				}
-				handleCartPreOrderAdd()
+				handleCartPreOrderAdd(callback)
 				break;
 			default:
 				break;
@@ -223,5 +224,6 @@ export default function (goodsInfo: Ref<any>) {
 		handleSave,
 		cartNum,
 		cartMax,
+		availStocks,
 	}
 }

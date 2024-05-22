@@ -17,7 +17,7 @@ export default function () {
 	const getCartCount = async () => {
 		try {
 			const res = await cartCountCartNumber();
-			tempCartNum.value = res;
+			tempCartNum.value = Number(res);
 		} catch (e) {
 			uni.showToast({
 				title: `获取失败：${e}`,

@@ -27,7 +27,7 @@
 											<PriceContent :price='item.price' :is-auto-computed="false"></PriceContent>
 											<view class="del" @click="handleDel({ productId: item.productId, specId: item.specId })">删除</view>
 										</view>
-										<NumberBox :value="item.count" @onStep='handleStepChange($event, item)'
+										<NumberBox :value="item.count" :max-stock="item.availStocks" @onStep='handleStepChange($event, item)'
 											:maxSize='item.upper'></NumberBox>
 									</view>
 								</view>
@@ -35,7 +35,7 @@
 						</view>
 					</view>
 					<view class="empty-box" v-else>
-						<van-empty description="购物车为空，快去挑选吧" :image='cartEmpty' />
+						<van-empty description="" :image='cartEmpty' />
 					</view>
 					<LoadLoading :show='loading' :status='loadStatus' />
 				</scroll-view>
