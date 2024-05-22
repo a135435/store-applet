@@ -197,7 +197,7 @@
 </template>
 <script setup lang="ts">
 import {computed, reactive, ref,toRefs} from "vue"
-import {userRectInfo} from '../User/hooks/index'
+import userRectInfo from '@/hooks/useRectInfo'
 import Header from "@/pages/Prescription/components/Header.vue";
 import Step from "@/pages/Prescription/components/Step.vue";
 import {onLoad, onShow} from "@dcloudio/uni-app";

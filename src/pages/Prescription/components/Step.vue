@@ -43,7 +43,7 @@
   </view>
 </template>
 <script setup lang="ts">
-import { userRectInfo } from "../../User/hooks/index"
+import userRectInfo from '@/hooks/useRectInfo'
 import {onLoad} from "@dcloudio/uni-app";
 import {computed} from "vue";
 const { getRectSizeInfo, rectInfo } = userRectInfo()
