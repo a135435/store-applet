@@ -61,7 +61,7 @@ export const User:RoutesMap = {
     [RouteName.UserBuyerEdit]:{
         "path": "pages/UserBuyerEdit/index",
         "style": {
-            "navigationBarTitleText": "用药人编辑",
+            "navigationBarTitleText": "",
             "enablePullDownRefresh": false,
             "navigationBarBackgroundColor": "#fff"
         }

@@ -5,7 +5,7 @@
         <image mode="aspectFill" :src="item.imgPath"></image>
         <view class="content">
           <view class="content-name text-ellipsis">{{ item.name }}</view>
-          <view class="content-desc">{{ item.dosage }}</view>
+          <view class="content-desc text-ellipsis">{{ item.dosage }}</view>
         </view>
       </view>
     </view>
@@ -40,7 +40,8 @@ const customStyle = computed(()=>{
   }
 })
 const handleOpen = () => {
-  curStatus.value = !curStatus.value
+  const flag  = !curStatus.value
+  curStatus.value = flag
 }
 const getViewH = async (selector:string): Promise<number> => {
   return new Promise<number>((resolve, reject) => {

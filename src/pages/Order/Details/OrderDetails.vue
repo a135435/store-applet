@@ -22,7 +22,7 @@
             <van-row gutter="16">
               <view  v-if="OrderData.status == 1">
                 <view v-if="OrderData.cancellationTime" class="time-item">
-                  <van-count-down use-slot :time="Order_Time(OrderData.createTime,OrderData.cancellationTime)" @change="timeDataChange" @finish="timeFinish()">
+                  <van-count-down use-slot :time="OrderData.cancellationTime" @change="timeDataChange" @finish="timeFinish()">
                     <text v-if="timeData.days">{{ timeData.days }}天</text>
                     <text v-if="timeData.hours">{{ timeData.hours>10?timeData.hours:'0'+timeData.hours }}:</text>
                     <text>{{ timeData.minutes>10?timeData.minutes:'0'+timeData.minutes}}:</text>
@@ -138,7 +138,7 @@
             <view class="commodity-name">商品总额</view>
           </van-col>
           <van-col span="17">
-            <view class="commodity-desc pay">￥{{ OrderData.goodsAmount / 100 || '0.00'}}</view>
+            <view class="commodity-desc pay">￥{{ (OrderData.goodsAmount / 100).toFixed(2) || '0.00'}}</view>
           </van-col>
         </van-row>
         <van-row>
@@ -146,7 +146,7 @@
             <view class="commodity-name">邮费</view>
           </van-col>
           <van-col span="17">
-            <view class="commodity-desc pay">￥{{ OrderData.shippingFee / 100 || '0.00'}}</view>
+            <view class="commodity-desc pay">￥{{ (OrderData.shippingFee / 100).toFixed(2) || '0.00'}}</view>
           </van-col>
         </van-row>
         <van-row>
@@ -154,7 +154,7 @@
             <view class="commodity-name">订单总金额</view>
           </van-col>
           <van-col span="17">
-            <view class="commodity-desc pay">￥{{OrderData.money / 100 || '0.00'}}</view>
+            <view class="commodity-desc pay">￥{{(OrderData.money / 100).toFixed(2) || '0.00'}}</view>
           </van-col>
         </van-row>
         <van-row>
@@ -170,7 +170,7 @@
             <view class="commodity-name">在线支付金额</view>
           </van-col>
           <van-col span="17">
-            <view class="commodity-desc pay">￥{{OrderData.onlinePayment / 100 || '0.00'}}</view>
+            <view class="commodity-desc pay">￥{{(OrderData.onlinePayment / 100).toFixed(2) || '0.00'}}</view>
           </van-col>
         </van-row>
         <van-row v-if="OrderData.payType == 2 || OrderData.payType == 3">
@@ -178,7 +178,7 @@
             <view class="commodity-name">物流代收金额</view>
           </van-col>
           <van-col span="17">
-            <view class="commodity-desc pay">￥{{OrderData.cashOnDelivery / 100 || '0.00'}}</view>
+            <view class="commodity-desc pay">￥{{(OrderData.cashOnDelivery / 100).toFixed(2) || '0.00'}}</view>
           </van-col>
         </van-row>
         <van-row>
@@ -377,7 +377,14 @@ const timeDataChange = (e) => {
   timeData.value = e.detail
 }
 const timeFinish = () => {
-  GetOrderParticulars(id.value)
+  CancelOrder({data:OrderData.value.code},OrderData.value['request-no']).then(res=>{
+    redirectTo({
+      url:RouteName.OrderDetail,
+      props:{
+        orderCode:id.value
+      }
+    })
+  })
 }
 // 获取订单详情
 const GetOrderParticulars = (id:string)=>{
@@ -387,6 +394,7 @@ const GetOrderParticulars = (id:string)=>{
   });
   GetOrder({orderCode: id}).then(res=>{
     OrderData.value= {OrderData,...res}
+    OrderData.value.cancellationTime = Order_Time(OrderData.value.createTime,OrderData.value.cancellationTime)
     if(OrderData.value.status === 3){
       showLogistics.value = true
       let data = {

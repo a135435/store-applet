@@ -4,7 +4,7 @@
 			<MaskBanner :is-use-type-mask="true"
 				:type="cardInfo.availStocks == 0 ? 'stock' : cardInfo.isPres == 1 ? 'pres' : null"
 				v-if="cardInfo.availStocks == 0 || cardInfo.isPres == 1"></MaskBanner>
-			<van-image fit="cover" width="100%" height="100%" :src="cardInfo.firstImg" :lazy-load="true" />
+			<van-image fit="cover" :lazy-load="true" width="100%" height="100%" :src="cardInfo.firstImg" />
 		</view>
 		<view class="card-content">
 			<GoodsTitle :state="cardInfo" />

@@ -8,6 +8,12 @@ export interface card_list {
     createTime:string;
     cancellationTime?:number;
     completeType:number;
+    timeData:{
+        days:0,
+        hours:0,
+        minutes:0,
+        seconds:0
+    }
 }
 interface AppletOrderItemDTO{
     count?: number | null;

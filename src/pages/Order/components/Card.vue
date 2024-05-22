@@ -65,14 +65,14 @@
             <view :style="{float: 'right',width:item.status == 1?'100%':''}">
               <view  v-if="item.status == 1">
                 <view v-if="item.cancellationTime" class="time-item">
-                  <van-count-down use-slot :time="Order_Time(item.createTime,item.cancellationTime)" @change="timeDataChange" @finish="timeFinish(item.code)">
-                    <text v-if="timeData.days">{{ timeData.days }}天</text>
-                    <text v-if="timeData.hours">{{ timeData.hours>10?timeData.hours:'0'+timeData.hours }}:</text>
-                    <text>{{ timeData.minutes>10?timeData.minutes:'0'+timeData.minutes}}:</text>
-                    <text>{{ timeData.seconds>10?timeData.seconds:'0'+timeData.seconds }}后订单自动取消</text>
+                  <van-count-down use-slot :ref="`countDown${index}`" :time="item.cancellationTime" @change="timeDataChange(index,$event)" @finish="timeFinish(item.code)">
+                    <text v-if="item.timeData.days">{{ item.timeData.days }}天</text>
+                    <text v-if="item.timeData.hours">{{ item.timeData.hours>=10?item.timeData.hours:'0'+item.timeData.hours }}:</text>
+                    <text>{{ item.timeData.minutes>=10?item.timeData.minutes:'0'+item.timeData.minutes}}:</text>
+                    <text>{{ item.timeData.seconds>=10?item.timeData.seconds:'0'+item.timeData.seconds }}后订单自动取消</text>
                   </van-count-down>
                 </view>
-                <text :style="{float: item.cancellationTime?'right':''}" >订单金额￥{{item.money / 100}}</text>
+                <text style="float:right" >订单金额￥{{item.money / 100}}</text>
               </view>
 <!--              <text v-if="item.status == 1">待付款￥{{item.money / 100}}</text>-->
               <text v-else-if="item.status == 5">合计￥{{item.money / 100}}</text>
@@ -144,17 +144,21 @@ const props = withDefaults(defineProps<AdverProps>(),{
   active:null,
   GetRequestNoFn:function () {}
 })
-const timeData = ref<any>({
-  days:0,
-  hours:0,
-  minutes:0,
-  seconds:0
-})
-const timeDataChange = (e) => {
-  timeData.value = e.detail
+// const timeData = ref<any>({
+//   days:0,
+//   hours:0,
+//   minutes:0,
+//   seconds:0
+// })
+const timeDataChange = (index,e) => {
+  props.card_list[index].timeData = e.detail
 }
-var timeFinish = (code:string) => {
-  changeList(false,code)
+const timeFinish = (code:string) => {
+  props.GetRequestNoFn()
+  CancelOrder({data:code},props.requestNo).then(res=>{
+    changeList(false,code)
+    showTip.value = false
+  })
 }
 //提示弹窗
 const showTip = ref<boolean>(false)

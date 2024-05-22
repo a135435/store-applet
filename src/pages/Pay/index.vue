@@ -78,7 +78,7 @@
                             </view>
                         </view>
                     </view>
-                    <view class="freight">
+                    <view class="freight" v-if = selectedPayDeatil.shippingFee >
                         <view class="freightTitle">运费</view>
                         <view class="freightMoney">￥{{ (selectedPayDeatil.shippingFee / 100).toFixed(2) }}</view>
                     </view>
@@ -91,7 +91,7 @@
         </van-popup>
 
         <view class="footer">
-            <van-button type="primary" @click="confirmPay" round block>确认</van-button>
+            <van-button type="primary" @click="notarize" round block>确认</van-button>
         </view>
     </view>
 </template>
@@ -156,7 +156,6 @@ const payTypeChange = (type: PayTypeEnum) => {
             selectedPayDeatil.value.cashOnDeliveryPrice = cashOnDeliveryDTO.value.cashOnDelivery
             selectedPayDeatil.value.shippingFee = cashOnDeliveryDTO.value.shippingFee
             orderItemList.value = cashOnDeliveryDTO.value.orderItemList
-            hintShow.value = true;
             break;
         case PayTypeEnum.EarnestPay:
             money.value = downPaymentDTO.value.money;
@@ -164,7 +163,6 @@ const payTypeChange = (type: PayTypeEnum) => {
             selectedPayDeatil.value.cashOnDeliveryPrice = downPaymentDTO.value.cashOnDelivery
             selectedPayDeatil.value.shippingFee = downPaymentDTO.value.shippingFee
             orderItemList.value = downPaymentDTO.value.orderItemList
-            hintShow.value = true;
             break;
     }
 }
@@ -179,6 +177,7 @@ const confirmPay = () => {
             payType: payType.value
         }
         WXPay(params, requestNo.value).then((res) => {
+            reuseNum.value = 0
             paymentFn(res.response, res.orderCode)
         }).catch(err => {
             isTwo409(err)
@@ -199,9 +198,19 @@ const confirmPay = () => {
         })
     }
 }
+// 确认按钮
+const notarize = () => {
+    if (payType.value !== PayTypeEnum.OnlinePay) {
+        hintShow.value = true
+        return
+    }
+    confirmPay()
+}
 
 // 
 const isTwo409 = (err) => {
+    console.log(err,'错误信息');
+    
     // 重复两次就提示错误
     if (err.data?.code === "409") {
         if (reuseNum.value < 1) {
@@ -212,6 +221,7 @@ const isTwo409 = (err) => {
                 title: err.data.message,
                 icon: 'none'
             })
+            reuseNum.value = 0
         }
     } else {
         uni.showToast({
@@ -338,6 +348,10 @@ const hintShow = ref(false)
                 .goodsDetailItem {
                     padding: 32rpx 0rpx;
                     border-bottom: 1rpx solid #EEEEEE;
+                    // 除去最后一个都加上边框
+                    &:last-child {
+                        border-bottom: none;
+                    }
 
                     .GoodsTitle {
                         font-size: 28rpx;
@@ -372,6 +386,7 @@ const hintShow = ref(false)
             display: flex;
             justify-content: space-between;
             padding: 32rpx 0rpx;
+            border-top: 1rpx solid #EEEEEE;
 
             .freightTitle {
                 font-size: 28rpx;

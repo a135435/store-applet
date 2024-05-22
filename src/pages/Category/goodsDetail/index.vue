@@ -9,7 +9,7 @@
 				indicator-active-color='var(--primary-color)' :autoplay="false" :interval="3000">
 				<swiper-item v-for="(item, index) in (tempGoodsInfo.appletProductImgDTOList || [])" :key="item.id">
 					<view class="swiper-item" @click="handlePreViewImage(index)">
-						<image :src="item.path" mode="aspectFill"></image>
+						<image :src="item.path" mode="aspectFit"></image>
 					</view>
 				</swiper-item>
 			</swiper>

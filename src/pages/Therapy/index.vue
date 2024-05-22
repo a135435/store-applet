@@ -14,8 +14,7 @@
         </view>
         <scroll-view class="card-container isIPhoneXRegexBottom" :scroll-y="true" @scrolltolower="loadGoodsData">
             <view class="card-list">
-                <view class="card-item" @click="jumpToUrl('Therapy', { id: item.id })" v-for="item in goodsList"
-                    :key="item.id">
+                <view class="card-item" v-for="item in goodsList" :key="item.id">
                     <CureCard :cardInfo="item" />
                 </view>
             </view>
