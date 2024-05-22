@@ -6,7 +6,7 @@
             </view>
             <view class="cate-warp">
                 <view class="cate-item" @click="handleClick(item)" v-for="item in cateList" :key="item.id">
-                    <TagBtn :active="modal.activeKey === item.id">
+                    <TagBtn :active="modal.cateId === item.id">
                         {{ item.name }}
                     </TagBtn>
                 </view>
@@ -35,7 +35,8 @@ import LoadLoading from "@/components/LoadLoading/index.vue";
 import { useCateData, useGoodData } from "@/pages/Category/hooks";
 import { useCommon } from "@/hooks";
 const initParams = {
-    activeKey: ""
+    cateId: "",
+    type:2,
 }
 const modal = ref({ ...initParams })
 const { jumpToUrl } = useCommon()
@@ -44,13 +45,12 @@ const { cateList, getCateList } = useCateData({
     isAll:true
 })
 const { goodsList, loadGoodsData, reloadGoodsData, goodsLoading } = useGoodData({
-    type:2,
     isUseToken:true,
     modal
 })
 
 const handleClick = (item: any) => {
-    modal.value.activeKey = item.id
+    modal.value.cateId = item.id
     reloadGoodsData()
 }
 onLoad(() => {
