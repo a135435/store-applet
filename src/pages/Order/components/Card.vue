@@ -153,8 +153,12 @@ const timeData = ref<any>({
 const timeDataChange = (e) => {
   timeData.value = e.detail
 }
-var timeFinish = (code:string) => {
-  changeList(false,code)
+const timeFinish = (code:string) => {
+  props.GetRequestNoFn()
+  CancelOrder({data:code},props.requestNo).then(res=>{
+    changeList(false,code)
+    showTip.value = false
+  })
 }
 //提示弹窗
 const showTip = ref<boolean>(false)
