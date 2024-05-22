@@ -8,7 +8,7 @@
                 <van-image fit="contain" width="100%" height="350rpx" :src="cardInfo.firstImg" :lazy-load="true" />
             </view>
             <view class="content-box">
-                {{ cardInfo.name }}
+                <GoodsTitle :state="cardInfo"></GoodsTitle>
             </view>
             <view class="footer-box">
                 <view class="price">
@@ -23,6 +23,7 @@
 import { ref,computed } from "vue";
 import MaskBanner from "@/components/MaskBanner/index.vue";
 import { useCommon } from "@/hooks";
+import GoodsTitle from "@/pages/Category/goodsDetail/components/GoodsTitle.vue";
 import { isNumber,isNullOrUnDef } from "@/utils/isUtils";
 const { jumpToUrl } = useCommon()
 const props = withDefaults(defineProps<{ cardInfo: any }>(), { cardInfo: () => ({}) });
