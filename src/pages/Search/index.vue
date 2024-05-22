@@ -179,7 +179,7 @@ function handleLoad(){
         image {
             height: 100%;
             width: 100%;
-            border-radius: 8rpx;
+            border-radius:20rpx;
         }
         .type{
                 position: absolute;
