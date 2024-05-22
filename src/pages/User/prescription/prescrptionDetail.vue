@@ -153,7 +153,7 @@
                     <view class="goods-name">
                         <view class="title">{{item.name }}</view>
                         <view class="spec">
-                            <text>{{item.dosage}}</text>
+                            {{item.dosage}}
                             <!-- <text> x {{ item.rpCount }}</text> -->
                         </view>
                     </view>
@@ -446,7 +446,7 @@ const placeOrder = async(id) => {
         }
     }
     .goods-name{
-        // flex: 1;
+        width: 80%;
         margin-left: 10rpx;
         .title{
             // width: 100%;
@@ -460,9 +460,11 @@ const placeOrder = async(id) => {
         }
         .spec{
             width: 100%;
-            display: flex;
-            justify-content: space-between;
-            margin-top: 10rpx;
+            // display: flex;
+            // justify-content: space-between;
+            margin-top: 10rpx;  
+            overflow: hidden;  
+            text-overflow: ellipsis;
     }
     
     }
