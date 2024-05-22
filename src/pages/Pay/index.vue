@@ -177,8 +177,8 @@ const confirmPay = () => {
             payType: payType.value
         }
         WXPay(params, requestNo.value).then((res) => {
-            paymentFn(res.response, res.orderCode)
             reuseNum.value = 0
+            paymentFn(res.response, res.orderCode)
         }).catch(err => {
             isTwo409(err)
         }).finally(()=>{
