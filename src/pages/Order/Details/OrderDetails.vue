@@ -227,7 +227,7 @@
           </van-col>
         </van-row>
         <van-row v-if="OrderData.payTime">
-          <van-col span="5">
+          <van-col span="6">
             <view class="commodity-name">下单时间</view>
           </van-col>
           <van-col span="18">
@@ -235,7 +235,7 @@
           </van-col>
         </van-row>
         <van-row v-if="OrderData.shipTime">
-          <van-col span="5">
+          <van-col span="6">
             <view class="commodity-name">发货时间</view>
           </van-col>
           <van-col span="18">
