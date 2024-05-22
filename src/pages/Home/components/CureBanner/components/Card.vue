@@ -1,34 +1,36 @@
 <template>
-    <view class="card-warp" @click="jumpToUrl('GoodsDetail', { id: cardInfo.id, type: cardInfo.type })">
-            <view class="header-box">
-                <view class="type" v-if="cardInfo.cateName">
-                    {{ cardInfo.cateName }}
-                </view>
-                <MaskBanner v-if="cardInfo.availStocks == 0" :is-use-type-mask="true" type="stock"></MaskBanner>
-                <van-image fit="contain" width="100%" height="350rpx" :src="cardInfo.firstImg" :lazy-load="true" />
+    <view class="card-warp" :style="customStyle" @click="jumpToUrl('GoodsDetail', { id: cardInfo.id, type: cardInfo.type })">
+        <view class="header-box">
+            <view class="type" v-if="cardInfo.cateName">
+                {{ cardInfo.cateName }}
             </view>
-            <view class="content-box">
-                <GoodsTitle :state="cardInfo"></GoodsTitle>
-            </view>
-            <view class="footer-box">
-                <view class="price">
-                    ￥{{ (cardInfo.dailyCost?cardInfo.dailyCost / 100:0).toFixed(2) }}元/日
-                </view>
-                <view class="sale">已售{{ saleCount }}</view>
-            </view>
+            <MaskBanner v-if="cardInfo.availStocks == 0" :is-use-type-mask="true" type="stock"></MaskBanner>
+            <van-image fit="contain" width="100%" height="350rpx" :src="cardInfo.firstImg" :lazy-load="true" />
         </view>
+        <view class="content-box">
+            <GoodsTitle :state="cardInfo"></GoodsTitle>
+        </view>
+        <view class="footer-box">
+            <view class="price">
+                ￥{{ (cardInfo.dailyCost ? cardInfo.dailyCost / 100 : 0).toFixed(2) }}元/日
+            </view>
+            <view class="sale">已售{{ saleCount }}</view>
+        </view>
+    </view>
 </template>
 
 <script setup lang="ts">
-import { ref,computed } from "vue";
+import { ref, computed } from "vue";
 import MaskBanner from "@/components/MaskBanner/index.vue";
 import { useCommon } from "@/hooks";
 import GoodsTitle from "@/pages/Category/goodsDetail/components/GoodsTitle.vue";
-import { isNumber,isNullOrUnDef } from "@/utils/isUtils";
+import { isNumber, isNullOrUnDef } from "@/utils/isUtils";
 const { jumpToUrl } = useCommon()
-const props = withDefaults(defineProps<{ cardInfo: any }>(), { cardInfo: () => ({}) });
-const formatterPrice = (price:any):number=>{
-  return isNullOrUnDef(price)?0:isNumber(price)?price:Number(price)
+const props = withDefaults(defineProps<{ cardInfo: any, customStyle: string }>(),
+    { cardInfo: () => ({}), customStyle: '' }
+);
+const formatterPrice = (price: any): number => {
+    return isNullOrUnDef(price) ? 0 : isNumber(price) ? price : Number(price)
 }
 const saleCount = computed<number>(() => {
     const initSaled = formatterPrice(props.cardInfo.initSaled)
@@ -38,58 +40,60 @@ const saleCount = computed<number>(() => {
 </script>
 
 <style scoped lang="scss">
-    .card-warp {
-        box-sizing: border-box;
-        width: 100%;
+.card-warp {
+    box-sizing: border-box;
+    width: 100%;
 
-        .header-box {
-            position: relative;
-            .type{
-                position: absolute;
-                left: 0;
-                top: 0;
-                border-top-left-radius: 20rpx;
-                border-bottom-right-radius: 20rpx;
-                padding: 15rpx;
-                color: #fff;
-                background-color:var(--error-color);
-                font-size: 24rpx;
-                z-index: 1;
-            }
-        }
+    .header-box {
+        position: relative;
 
-        .content-box {
-            margin: 15rpx 0;
-            display: -webkit-box;
-            -webkit-box-orient: vertical;
-            -webkit-line-clamp: 2;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            font-size: 28rpx;
-            font-weight: bold;
-        }
-
-        .footer-box {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
+        .type {
+            position: absolute;
+            left: 0;
+            top: 0;
+            border-top-left-radius: 20rpx;
+            border-bottom-right-radius: 20rpx;
+            padding: 15rpx;
+            color: #fff;
+            background-color: var(--error-color);
             font-size: 24rpx;
-
-            .price {
-                color: #fff;
-                background-color: var(--primary-color);
-                border-radius: 40rpx;
-                padding: 8rpx 15rpx;
-                margin-right: 10rpx;
-            }
-
-            .sale {
-                word-break: break-all;
-                color: #999;
-            }
-        }
-        &:nth-last-child(-n+2) {
-            margin-bottom: 0;
+            z-index: 1;
         }
     }
+
+    .content-box {
+        margin: 15rpx 0;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        font-size: 28rpx;
+        font-weight: bold;
+    }
+
+    .footer-box {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 24rpx;
+
+        .price {
+            color: #fff;
+            background-color: var(--primary-color);
+            border-radius: 40rpx;
+            padding: 8rpx 15rpx;
+            margin-right: 10rpx;
+        }
+
+        .sale {
+            word-break: break-all;
+            color: #999;
+        }
+    }
+
+    &:nth-last-child(-n+2) {
+        margin-bottom: 0;
+    }
+}
 </style>
