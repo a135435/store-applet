@@ -85,7 +85,7 @@
                 </view>
 
                 <view class="button">
-                    <van-button type="primary" @click="confirmPay" round block>我知道了</van-button>
+                    <van-button type="primary" @click="payDetailShow = false" round block>确认</van-button>
                 </view>
             </view>
         </van-popup>
@@ -177,8 +177,8 @@ const confirmPay = () => {
             payType: payType.value
         }
         WXPay(params, requestNo.value).then((res) => {
-            paymentFn(res.response, res.orderCode)
             reuseNum.value = 0
+            paymentFn(res.response, res.orderCode)
         }).catch(err => {
             isTwo409(err)
         }).finally(()=>{

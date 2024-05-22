@@ -47,6 +47,9 @@ const customerDrugUserDelete = async (id:string) => {
                         mask: true,
                     });
                     customerList.value = customerList.value.filter(customer => customer.id !== id);
+                    if(!customerList.value.length){
+                        customerUserDate.value = {}
+                    }
                 } catch (e) {
                     uni.showToast({
                         title: `删除失败：${e}`,
@@ -113,7 +116,8 @@ const handleCustomerDrug = async(form,type,userId)=>{
         uni.showToast({
             title: `保存失败：${e}`,
             icon: 'none',
-            mask: true
+            mask: true,
+            duration: 2500
         })
     } finally {
         uni.hideLoading();
