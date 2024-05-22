@@ -16,7 +16,7 @@
                    </view>
                     <MaskBanner :is-use-type-mask="true"
 								 :type="item.availStocks == 0?'stockPlain':item.isPublish !== 1?'shelves':item.isPres == 1?'pres':null"
-								  v-if="item.availStocks == 0 || item.isPublish !== 1 || item.isPres == 1"></MaskBanner>
+								  v-if="(item.availStocks == 0 || item.isPublish !== 1 || item.isPres == 1) && item.type!=2"></MaskBanner>
                     <image mode="aspectFill" :src=item.firstImg></image>
                 </view>
                 <view class="goods-name">
