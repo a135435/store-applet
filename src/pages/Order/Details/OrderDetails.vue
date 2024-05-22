@@ -22,7 +22,7 @@
             <van-row gutter="16">
               <view  v-if="OrderData.status == 1">
                 <view v-if="OrderData.cancellationTime" class="time-item">
-                  <van-count-down use-slot :time="OrderData.cancellationTime*60000" @change="timeDataChange" @finish="timeFinish()">
+                  <van-count-down use-slot :time="OrderData.cancellationTime" @change="timeDataChange" @finish="timeFinish()">
                     <text v-if="timeData.days">{{ timeData.days }}天</text>
                     <text v-if="timeData.hours">{{ timeData.hours>10?timeData.hours:'0'+timeData.hours }}:</text>
                     <text>{{ timeData.minutes>10?timeData.minutes:'0'+timeData.minutes}}:</text>
@@ -292,7 +292,7 @@ import {RouteName} from "@/routes/enums/routeNameEnum";
 const { getRectSizeInfo, rectInfo } = userRectInfo()
 const { paymentFn } = UserPayment()
 const id = ref<string>('')
-const {order_static,order_completeType,Order_Data,Order_payType,Order_payStatus} = order()
+const {order_static,order_completeType,Order_Data,Order_payType,Order_payStatus,Order_Time} = order()
 const OrderData = ref(Order_Data);
 const list = {
   id:'',
@@ -387,6 +387,7 @@ const GetOrderParticulars = (id:string)=>{
   });
   GetOrder({orderCode: id}).then(res=>{
     OrderData.value= {OrderData,...res}
+    OrderData.value.cancellationTime = Order_Time(OrderData.value.createTime,OrderData.value.cancellationTime)
     if(OrderData.value.status === 3){
       showLogistics.value = true
       let data = {
