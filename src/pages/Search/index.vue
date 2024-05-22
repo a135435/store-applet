@@ -17,7 +17,7 @@
                     <MaskBanner :is-use-type-mask="true"
 								 :type="item.availStocks == 0?'stockPlain':item.isPublish !== 1?'shelves':item.isPres == 1?'pres':null"
 								  v-if="item.availStocks == 0 || item.isPublish !== 1 || item.isPres == 1"></MaskBanner>
-                    <van-image  width="150rpx" height="150rpx" radius="15rpx" :src=item.firstImg></van-image>
+                    <image mode="aspectFill" :src=item.firstImg></image>
                 </view>
                 <view class="goods-name">
                     <text class="title" v-if="item.type != curType">[{{item.frontName }}]{{item.name }}{{ item.specName }}</text>
@@ -174,6 +174,13 @@ function handleLoad(){
         margin-top: 22rpx;
     .goods-img{
         position: relative;
+        width: 150rpx;
+        height: 150rpx;
+        image {
+            height: 100%;
+            width: 100%;
+            border-radius: 8rpx;
+        }
         .type{
                 position: absolute;
                 left: 0;
