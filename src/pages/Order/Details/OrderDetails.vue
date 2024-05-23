@@ -210,7 +210,7 @@
             <view class="commodity-desc">{{ OrderData.customerAddressDTO.mobile }}</view>
           </van-col>
         </van-row>
-        <van-row v-if="OrderData.status==1">
+        <van-row v-if="OrderData.createTime">
           <van-col span="6">
             <view class="commodity-name">创建时间</view>
           </van-col>
@@ -228,7 +228,7 @@
         </van-row>
         <van-row v-if="OrderData.payTime">
           <van-col span="6">
-            <view class="commodity-name">下单时间</view>
+            <view class="commodity-name">支付时间</view>
           </van-col>
           <van-col span="18">
             <view class="commodity-desc">{{OrderData.payTime}}</view>
