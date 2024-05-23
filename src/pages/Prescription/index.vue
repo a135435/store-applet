@@ -197,16 +197,13 @@
 </template>
 <script setup lang="ts">
 import {computed, reactive, ref,toRefs} from "vue"
-import {userRectInfo} from '../User/hooks/index'
+import userRectInfo from '@/hooks/useRectInfo'
 import Header from "@/pages/Prescription/components/Header.vue";
 import Step from "@/pages/Prescription/components/Step.vue";
 import {onLoad, onShow} from "@dcloudio/uni-app";
 import { PrescriptionAdd} from "@/services/api/prescription"
 import {navigateTo, redirectTo} from '@/routes/utils/navigateUtils';
 import {RouteName} from "@/routes/enums/routeNameEnum";
-// import {
-//   cartPreOrderAdd,
-// } from "@/services/api/product";
 import {userCustomerListData} from '@/pages/UserBuyerList/hook/userCustomerListData'
 import { getURLPrefix } from "@/utils/urlUtils"
 const {customerList, getCustomerDrugList, getCustomerDrugDetails, customerUserDate} =  userCustomerListData()
@@ -215,8 +212,7 @@ const { getRectSizeInfo, rectInfo } = userRectInfo()
 const form_static = ref(true)
 // 是否拥有用药人信息
 const customerDrugUser =ref<boolean>(false)
-// 表单信息
-const form = ref({
+const people = {
   productType:1, // 1=药品;2=疗法
   customerDrugUserId:null,
   gender:"",
@@ -237,6 +233,10 @@ const form = ref({
   MedicalHi:'过往病史:无、过敏史:无、家族病史:无、肝功能:无、肾功能:无、',
   active:1,
   msg_active:false
+}
+// 表单信息
+const form = ref({
+  ...people
 })
 const cartList = ref([
   {
@@ -455,6 +455,7 @@ async function Add(){
       title: `处方新增失败：${e}`,
       mask: true,
       icon: "none",
+      duration:2000
     });
   }
   finally {
@@ -474,9 +475,9 @@ onLoad(async (e) => {
   if (form.value.productType == 1){
     // 获取商品列表
     let list = JSON.parse(decodeURIComponent(e.orderInfo))
-    list.forEach((e: { productPresOptionList: { [x: string]: boolean; }[]; })=>{
-      e.productPresOptionList[0]['check'] = true
-    })
+    // list.forEach((e: { productPresOptionList: { [x: string]: boolean; }[]; })=>{
+    //   e.productPresOptionList[0]['check'] = true
+    // })
     cartList.value = list
     form.value.cartItemIdList = list.map((e: { id: number; })=>e.id)
   }else {
@@ -497,10 +498,14 @@ onLoad(async (e) => {
   await wx.hideLoading()
 })
 onShow(() => {
-  if (customerDrugUser.value && customerUserDate.value){
+  if (customerDrugUser.value && Object.keys(customerUserDate.value).length != 0){
     // 合并对象
     form.value = {...form.value, ...customerUserDate.value}
     form.value.customerDrugUserId = customerList.value[0].id
+  }else if(customerDrugUser.value && Object.keys(customerUserDate.value).length == 0){
+    form.value = {...people}
+    customerDrugUser.value = false
+    form.value.customerDrugUserId = null
   }
 })
 </script>
