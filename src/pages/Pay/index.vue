@@ -126,7 +126,7 @@ const getCheckOut = () => {
         downPaymentDTO.value = res?.downPaymentDTO
         orderItemList.value = res?.onlinePaymentDTO.orderItemList
         requestNo.value = res['request-no']
-        money.value = onlinePaymentDTO.value.money
+        money.value = onlinePaymentDTO.value.onlinePayment
     }).catch(err => {
         uni.showToast({
             title: err.data?.message || '获取订单信息失败',
@@ -147,18 +147,18 @@ const payTypeChange = (type: PayTypeEnum) => {
     payType.value = type
     switch (type) {
         case PayTypeEnum.OnlinePay:
-            money.value = onlinePaymentDTO.value.money
+            money.value = onlinePaymentDTO.value.onlinePayment
             orderItemList.value = onlinePaymentDTO.value.orderItemList
             break;
         case PayTypeEnum.LogisticsPay:
-            money.value = cashOnDeliveryDTO.value.money;
+            money.value = cashOnDeliveryDTO.value.onlinePayment;
             selectedPayDeatil.value.onlinePayPrice = cashOnDeliveryDTO.value.onlinePayment
             selectedPayDeatil.value.cashOnDeliveryPrice = cashOnDeliveryDTO.value.cashOnDelivery
             selectedPayDeatil.value.shippingFee = cashOnDeliveryDTO.value.shippingFee
             orderItemList.value = cashOnDeliveryDTO.value.orderItemList
             break;
         case PayTypeEnum.EarnestPay:
-            money.value = downPaymentDTO.value.money;
+            money.value = downPaymentDTO.value.onlinePayment;
             selectedPayDeatil.value.onlinePayPrice = downPaymentDTO.value.onlinePayment
             selectedPayDeatil.value.cashOnDeliveryPrice = downPaymentDTO.value.cashOnDelivery
             selectedPayDeatil.value.shippingFee = downPaymentDTO.value.shippingFee
