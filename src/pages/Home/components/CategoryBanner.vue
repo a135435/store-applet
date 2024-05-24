@@ -116,7 +116,8 @@ onMounted(() => {
         .card-item {
             box-sizing: border-box;
             padding: 20rpx;
-            width: calc(100% / 2.1);
+            // width: calc(100% / 2.1);
+            width: 320rpx;
             display: flex;
             justify-content: space-between;
             align-items: center;

@@ -18,7 +18,7 @@
                 <swiper-item v-for="(item, index) in swiperData" :key="item.id">
                     <view class="swiper-item" @click="handleSwiperClick(item)">
                         <!-- <image :src="item.imgPath" mode="aspectFill"></image> -->
-                        <van-image fit="cover" width="100%" height="300rpx" :src="item.imgPath" :lazy-load="true" />
+                        <van-image fit="contain" width="100%" height="240rpx" :src="item.imgPath" :lazy-load="true" />
                     </view>
                 </swiper-item>
             </swiper>
@@ -150,7 +150,7 @@ $banner-radius: 20rpx;
 
         .warp-swiper {
             width: 100%;
-            height: 300rpx;
+            height: 240rpx;
 
             .swiper-item {
                 width: 100%;

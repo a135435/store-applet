@@ -117,7 +117,8 @@ const handleNav = (key: ServerKeys) => {
         position: relative;
         box-sizing: border-box;
         padding: 20rpx;
-        width: calc(100% / 2.1);
+        // width: calc(100% / 2.1);
+        width: 320rpx;
         display: flex;
         justify-content: space-between;
         align-items: center;
@@ -151,10 +152,6 @@ const handleNav = (key: ServerKeys) => {
         image {
             width: 120rpx;
         }
-
-        // &:nth-child(odd) {
-        //     margin-right: 20rpx;
-        // }
         &:nth-child(1),
         &:nth-child(2) {
             margin-bottom: 20rpx;
