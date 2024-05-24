@@ -1,14 +1,12 @@
 <template>
     <view class="card-list">
-        <view class="card-item" v-for="item in cureData" :key="item.id">
-            <Card :cardInfo="item" />
-        </view>
+        <CureCard :cardInfo="item" :custom-style="{width:'320rpx',marginBottom:'20rpx'}" v-for="item in cureData" :key="item.id" />
     </view>
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted } from "vue";
-import Card from "./components/Card.vue";
+import CureCard from "./components/Card.vue";
 const props = withDefaults(defineProps<{
     cureData:any[]
 }>(), {
@@ -23,10 +21,5 @@ const props = withDefaults(defineProps<{
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
-
-    .card-item {
-        width: calc(100% / 2.1);
-        margin-bottom: 20rpx;
-    }
 }
 </style>
