@@ -57,9 +57,9 @@ export async function customerDrugDetails(id:string){
 }
 
 // 用药人列表
-export async function customerDrugList(){
+export async function customerDrugList(id:string){
 	return JRequest.post({
 		url:DrugUserApiEnum.customerDrugList,
-		params:{data:{}}
+		params:{data:{id}}
 	})
 }

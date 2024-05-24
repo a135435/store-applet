@@ -7,6 +7,7 @@ const customerList = ref<Array<any>>([])
 const customerLoading = ref<boolean>(true)
 const isPageList = ref<boolean>(false)
 const customerUserDate = ref({})
+const groupId = ref<string|null>(null)
 // 列表
 const getCustomerDrugList = async () => {
     try {
@@ -15,7 +16,7 @@ const getCustomerDrugList = async () => {
 			title: "加载中...",
 			mask: true,
 		});
-        const res = await customerDrugList();
+        const res = await customerDrugList(groupId.value??'');
         customerList.value = res
     } catch (e) {
         uni.showToast({
@@ -140,6 +141,7 @@ export function userCustomerListData(){
         customerList,
         customerLoading,
         customerUserDate,
-        isPageList
+        isPageList,
+        groupId
     };
 }

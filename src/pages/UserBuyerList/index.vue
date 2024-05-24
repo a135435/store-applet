@@ -46,6 +46,7 @@ const {
     customerList,
     customerLoading,
     isPageList,
+    groupId
 } = userCustomerListData()
 const { token } = storeToRefs(userInfoStore())
 const pageType = ref<string>('my')
@@ -66,6 +67,7 @@ function handleCustomerDrugUser(type,userId?){
 }
 onLoad((e)=>{
     pageType.value = e.type ?? 'my'
+    if(e.groupId) groupId.value = e.groupId ?? ''
     getCustomerDrugList()
     if(!token.value){
         isPageList.value = true
