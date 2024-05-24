@@ -28,7 +28,10 @@ export const prodConfig:PagesConfig = {
 		routesMap[RouteName.UserBuyerList],
 		routesMap[RouteName.Pay],
 		routesMap[RouteName.UserBuyerEdit],
-		routesMap[RouteName.Webview]
+		routesMap[RouteName.Webview],
+		routesMap[RouteName.OrderAgent],
+		routesMap[RouteName.OrderSupplementary],
+		routesMap[RouteName.OrderAgentResult]
 	],
 	"globalStyle": {
 		"navigationBarTextStyle": "black",

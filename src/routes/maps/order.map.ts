@@ -33,4 +33,28 @@ export const Order:RoutesMap = {
             "navigationBarBackgroundColor": "#fff"
         }
     },
+    [RouteName.OrderAgent]:{
+        "path": "pages/OrderAgent/index",
+        "style": {
+            "navigationBarTitleText": "代下单",
+            "enablePullDownRefresh": false,
+            "navigationBarBackgroundColor": "#fff"
+        }
+    },
+    [RouteName.OrderSupplementary]:{
+        "path": "pages/OrderSupplementary/index",
+        "style": {
+            "navigationBarTitleText": "补充订单信息",
+            "enablePullDownRefresh": false,
+            "navigationBarBackgroundColor": "#fff"
+        }
+    },
+    [RouteName.OrderAgentResult]:{
+        "path": "pages/OrderAgentResult/index",
+        "style": {
+            "navigationBarTitleText": "",
+            "enablePullDownRefresh": false,
+            "navigationBarBackgroundColor": "#fff"
+        }
+    },
 }
