@@ -441,6 +441,7 @@ async function Add(){
     await PrescriptionAdd({
       data:form.value
     }).then(res=>{
+      uni.hideLoading();
       let id = res.id
       redirectTo({
         url:RouteName.PrescriptionForm,
@@ -451,15 +452,13 @@ async function Add(){
     })
   }
   catch(e){
+    uni.hideLoading();
     await  uni.showToast({
       title: `处方新增失败：${e}`,
       mask: true,
       icon: "none",
       duration:2000
     });
-  }
-  finally {
-    uni.hideLoading();
   }
 }
 const customStyle = computed(() => {
