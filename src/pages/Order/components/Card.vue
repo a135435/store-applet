@@ -21,8 +21,8 @@
           <view class="card-right">
             <view class="card-text">
               <view class="item-title" style="margin-right: auto;display: flex">
-                <text v-show="item.presId" class="ethicals">处方药</text>
-                <view  class="item-name" :style="{padding:'6rpx 10rpx 6rpx 0'}">
+                <view class="item-name">
+                  <text v-show="item.presId" class="ethicals">处方药</text>
                   {{item.orderItemDTOList[0].productName}}
                 </view>
               </view>
@@ -437,7 +437,7 @@ const showModelClick = (code:string) =>{
   word-break: break-all;
   font-weight: bold;
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
