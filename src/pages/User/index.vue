@@ -191,7 +191,13 @@ const serviceItems: ItemInfo[] = [
         name: "设置",
         url: RouteName.UserSettings,
         count: 0
-    }
+    },
+    {
+        img: "../../static/images/user/orderAgent.png",
+        name: "代下单",
+        url: RouteName.OrderAgent,
+        count: 0
+    },
 ]
 
 const jumpTo = (url:RouteName | 'toast',props:Record<string,string|number>): void => {

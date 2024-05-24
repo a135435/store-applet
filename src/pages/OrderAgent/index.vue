@@ -1,3 +1,104 @@
 <template>
-    <view>代下单</view>
+    <view class="order-agent">
+        <BannerContainer :isShowTitle="false">
+            <view class="order-banner">
+                <image :src="order_null" mode="aspectFit"></image>
+                <view class="banner-btn">
+                    <text>+</text>
+                    <text>创建订单</text>
+                </view>
+            </view>
+        </BannerContainer>
+        <view class="footer-box">
+            <view class="btn" :style="{backgroundImage:item.bgColor}" @click="jumpToUrl(item.key)" v-for="(item, index) in btnList" :key="item.key">
+                <view class="btn-label">{{ item.label }}</view>
+                <image :src="item.icon" mode="aspectFit" class="btn-icon"></image>
+            </view>
+        </view>
+    </view>
 </template>
+
+<script setup lang="ts">
+import { ref } from "vue";
+import BannerContainer from "@/pages/Home/components/BannerContainer.vue";
+import presIcon from "@/static/images/user/orderAgent/pres.png";
+import historyIcon from "@/static/images/user/orderAgent/history.png";
+import order_null from "@/static/images/order/order_null.png";
+import { useCommon } from "@/hooks";
+interface BtnItem {
+    label: string,
+    icon: string,
+    key: 'Order'|'PrescriptionList',
+    bgColor:string,
+}
+const { jumpToUrl } = useCommon()
+const btnList = ref<BtnItem[]>([
+    {
+        key:'Order',
+        label: "下单记录",
+        icon: historyIcon,
+        bgColor:"linear-gradient(to right,#FFF4EF 0%, #FFDCD6 100%)",
+    },
+    {
+        key:'PrescriptionList',
+        label: "处方药",
+        icon: presIcon,
+        bgColor:"linear-gradient(to right,#EDF6FF 0%, #CDE5FF 100%)",
+    }
+])
+</script>
+
+<style scoped lang="scss">
+.order-agent {
+    width: 100vw;
+    height: 100vh;
+    box-sizing: border-box;
+    padding: 20rpx;
+    background-color: #f5f5f5;
+
+    .order-banner {
+        border-radius: 20rpx;
+        border: 2rpx dashed var(--primary-color);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+
+        image {
+            width: 400rpx;
+            height: 400rpx;
+        }
+
+        .banner-btn {
+            text-align: center;
+            color: var(--primary-color);
+            font-size: 28rpx;
+            margin-bottom: 30rpx;
+        }
+    }
+
+    .footer-box {
+        margin-top: 20rpx;
+        width: 100%;
+        display: flex;
+        justify-content: space-between;
+
+        .btn {
+            font-weight: bold;
+            color: #666;
+            font-size: 32rpx;
+            padding: 32rpx;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-radius: 20rpx;
+            width: 40%;
+
+            image {
+                width: 96rpx;
+                height: 96rpx;
+            }
+        }
+    }
+}
+</style>
