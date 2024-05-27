@@ -62,6 +62,7 @@ const Ok = () => {
     color: #666666;
     padding: 20rpx;
     .tip{
+        text-align: center;
         font-size: 28rpx;
         margin: 0 20rpx 50rpx;
     }
