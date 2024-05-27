@@ -13,7 +13,8 @@ interface CustomerDrugAddParams {
 		name:string,
 		mobile:string,
 		idNo:string,
-		relation:number
+		relation:number,
+		customerId?:string | null
 	}
 }
 // 新增
@@ -55,11 +56,15 @@ export async function customerDrugDetails(id:string){
 		url:`${DrugUserApiEnum.customerDrugDetails}?id=${id}`,
 	})
 }
-
+interface CustomerDrugListParams {
+    data:{
+		customerId?:string|null,
+	}
+}
 // 用药人列表
-export async function customerDrugList(id:string){
+export async function customerDrugList(params:CustomerDrugListParams){
 	return JRequest.post({
 		url:DrugUserApiEnum.customerDrugList,
-		params:{data:{id}}
+		params
 	})
 }

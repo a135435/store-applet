@@ -6,8 +6,8 @@ import { navigateBack } from '@/routes/utils/navigateUtils';
 const customerList = ref<Array<any>>([])
 const customerLoading = ref<boolean>(true)
 const isPageList = ref<boolean>(false)
+const customerId = ref<string|null>(null)
 const customerUserDate = ref({})
-const groupId = ref<string|null>(null)
 // 列表
 const getCustomerDrugList = async () => {
     try {
@@ -16,7 +16,9 @@ const getCustomerDrugList = async () => {
 			title: "加载中...",
 			mask: true,
 		});
-        const res = await customerDrugList(groupId.value??'');
+        const param = {data:{}}
+        if(customerId.value) param.data['customerId'] = customerId.value
+        const res = await customerDrugList(param);
         customerList.value = res
     } catch (e) {
         uni.showToast({
@@ -102,6 +104,7 @@ const handleCustomerDrug = async(form,type,userId)=>{
         if(type == 'edit'){
         //   param.data['birthday'] = form.birthday+' 00:00:00'
         //   param.data['id'] = userId
+        if(customerId.value) param.data['customerId'] = customerId.value
           await customerDrugUpdate({data:{...param.data,birthday:form.birthday+' 00:00:00',id:userId}})
         }else{
           await customerDrugAdd(param)
@@ -142,6 +145,6 @@ export function userCustomerListData(){
         customerLoading,
         customerUserDate,
         isPageList,
-        groupId
+        customerId
     };
 }
