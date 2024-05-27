@@ -259,7 +259,7 @@
         <preMessage v-else-if="PresShow" :datailData = datailData></preMessage>
       </view>
     </view>
-    <view class="details-operation" :style="btnStyle">
+    <view class="details-operation" v-if="1" :style="btnStyle">
       <view v-if="OrderData.status === 3" class="details-button">
         <van-button round type="primary" @click="buttonClick('请确认是否收到该货物')">确认收货</van-button>
       </view>
@@ -268,13 +268,13 @@
           <van-button round type="default" @click="buttonClick('请确认是否取消该交易')">取消订单</van-button>
         </view>
         <view class="right-button">
-          <van-button round type="primary" @click="PostPayOrder">去支付</van-button>
+          <van-button round type="primary" @click="buttonClick(null)">去支付</van-button>
         </view>
       </view>
     </view>
     <logistics v-model:show="showModal" :steps="step"/>
     <van-dialog id="van-dialog" />
-    <TipModal v-model:show="showTip" :desc="desc" type="1" @onOk="OkClick(OrderData.status)"/>
+    <TipModal v-model:show="showTip" :desc="desc" type="1" @onOk="OkClick(OrderData.status,btn_status)"/>
   </view>
 </template>
 <script setup lang="ts">
@@ -359,6 +359,8 @@ const time = ref<any>()
 const showTip = ref<boolean>(false)
 //弹窗内容
 const desc = ref<string>('')
+//按钮
+const btn_status = ref<boolean>(true)
 //物流信息
 const step = ref({
   list:[],
@@ -453,15 +455,30 @@ const GetTracesList = (data:any) => {
 }
 // 按钮组事件
 const buttonClick = (s:string) => {
-  desc.value = s
-  showTip.value = true
+  btn_status.value = true
+  if (!s){
+    if (1){
+      desc.value = '支付前，请你先确认订单中的商品是否是你所要购买的产品。如果是处方药，还请你一并确认用药人已在线下就诊过，使用过所购买的药品且无过敏及不良反应。'
+      btn_status.value = false
+      showTip.value = true
+    }else {
+      PostPayOrder()
+    }
+  }else {
+    desc.value = s
+    showTip.value = true
+  }
 }
 // 弹窗点击事件
-const OkClick = (e:number) => {
+const OkClick = (e:number,btn:boolean) => {
   console.log(e)
   switch (e) {
     case 1:
-      PostCancelOrder()
+      if (btn){
+        PostCancelOrder()
+      }else {
+        PostPayOrder()
+      }
       break
     case 3:
       PostConfirmSign()

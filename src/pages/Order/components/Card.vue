@@ -4,6 +4,7 @@
       <view class="item-top">
         <view style="display: flex;justify-content: space-between;  ">
           <view class="item-num" style="margin-right: auto">
+            <text  class="ethicals">代下单</text>
             <text style="margin-right: 8rpx;">订单编号:{{item.code}}</text>
             <van-image style="margin: 0; padding: 0;height: auto;" fit="fill" width="20rpx" height="20rpx" src="../../../static/images/order/复制.png" @click="copy(item.code)"/>
           </view>
@@ -22,7 +23,7 @@
             <view class="card-text">
               <view class="item-title" style="margin-right: auto;display: flex">
                 <view class="item-name">
-                  <text v-show="item.presId" class="ethicals">处方药</text>
+<!--                  <text v-show="item.presId" class="ethicals">处方药</text>-->
                   {{item.orderItemDTOList[0].productName}}
                 </view>
               </view>
@@ -115,7 +116,7 @@
       </view>
     </view>
   </view>
-  <TipModal v-model:show="showTip" :desc="desc" type="1" @onOk="OkClick(card_static)"/>
+  <TipModal v-model:show="showTip" :desc="desc" :btn_2="btn_2" type="1" @onOk="OkClick(card_static,btn_status)"/>
   <logistics v-model:show="showModal" :steps="step"/>
 </template>
 <script setup lang="ts">
@@ -128,6 +129,7 @@ import type { card_list } from "@/pages/Order/hooks/type";
 import {navigateTo, redirectTo} from '@/routes/utils/navigateUtils';
 import {RouteName} from "@/routes/enums/routeNameEnum";
 import {order} from '../hooks/index'
+import {onUnload} from "@dcloudio/uni-app";
 const { paymentFn } = UserPayment()
 const { Order_Time } = order()
 type AdverProps={
@@ -166,6 +168,10 @@ const showTip = ref<boolean>(false)
 const OrderCode = ref<string>('')
 //弹窗内容
 const desc = ref<string>('')
+//确认按钮内容
+const btn_2 = ref<string>('确认')
+//按钮
+const btn_status = ref<boolean>(true)
 //记录当前订单的状态
 const card_static = ref<number>(0)
 //根据订单状态显示不同的按钮
@@ -204,7 +210,8 @@ const card_static_list=[
 const desc_list=[
     '请确认是否删除该订单',
     '请确认是否收到该货物',
-    '请确认是否取消该交易'
+    '请确认是否取消该交易',
+    '支付前，请你先确认订单中的商品是否是你所要购买的产品。如果是处方药，还请你一并确认用药人已在线下就诊过，使用过所购买的药品且无过敏及不良反应。'
 ]
 // 物流弹窗
 const showModal = ref<boolean>(false)
@@ -239,7 +246,14 @@ const copy = (e:string) => {
 //提示弹窗
 const showDialog = (code:string,num:number) => {
   showTip.value = true
+  btn_status.value = true
   desc.value = desc_list[num]
+  if (num == 3){
+    btn_2.value = '确认无误'
+    btn_status.value = false
+  }else {
+    btn_2.value = '确认'
+  }
   OrderCode.value = code
 }
 //按钮组点击事件
@@ -250,11 +264,15 @@ const buttonClick = (btn:boolean,s:number,code:string,completeType:number) => {
     switch (s) {
       case 1:
         // 付款
-        PostPayOrder(code)
+        if (1){
+          showDialog(code,3)
+        } else {
+          PostPayOrder(code)
+        }
         break
       case 3:
         if (completeType == 5){
-          OkClick(3)
+          OkClick(3,true)
         }else {
           showDialog(code,1)
         }
@@ -275,10 +293,14 @@ const buttonClick = (btn:boolean,s:number,code:string,completeType:number) => {
     }
   }
 }
-const OkClick = (e:number) => {
+const OkClick = (e:number,btn_status:boolean) => {
   switch (e) {
     case 1:
-      PostCancelOrder(OrderCode.value)
+      if (btn_status) {
+        PostCancelOrder(OrderCode.value)
+      }else {
+        PostPayOrder(OrderCode.value)
+      }
       break
     case 3:
       PostConfirmSign(OrderCode.value)
@@ -404,6 +426,10 @@ const showModelClick = (code:string) =>{
     })
   })
 }
+onUnload( ()=>{
+  // 页面卸载时清除定时器
+  showTip.value = false
+})
 </script>
 <style scoped lang="scss">
 .item-background{
@@ -510,10 +536,12 @@ const showModelClick = (code:string) =>{
   margin-right: 10rpx;
 }
 .ethicals{
-  background-color: #1677FF;
+  //background-color: #1677FF;
+  background-color: #FFBC47;
   color: #FFFFFF;
-  font-size: 16rpx;
-  padding: 6rpx 10rpx;
+  margin: 0 8rpx 6rpx 0;
+  font-size: 18rpx;
+  padding: 4rpx 10rpx;
   border-radius:4rpx
 }
 </style>
