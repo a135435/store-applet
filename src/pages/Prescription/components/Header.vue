@@ -21,7 +21,7 @@
 title:标题
 scr:跳转链接
  */
-import { userRectInfo } from "../../User/hooks/index"
+import userRectInfo from '@/hooks/useRectInfo'
 import {onLoad} from "@dcloudio/uni-app";
 import {computed} from "vue";
 import { navigateBack } from '@/routes/utils/navigateUtils';

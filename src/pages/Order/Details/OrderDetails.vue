@@ -210,7 +210,7 @@
             <view class="commodity-desc">{{ OrderData.customerAddressDTO.mobile }}</view>
           </van-col>
         </van-row>
-        <van-row v-if="OrderData.status==1">
+        <van-row v-if="OrderData.createTime">
           <van-col span="6">
             <view class="commodity-name">创建时间</view>
           </van-col>
@@ -227,15 +227,15 @@
           </van-col>
         </van-row>
         <van-row v-if="OrderData.payTime">
-          <van-col span="5">
-            <view class="commodity-name">下单时间</view>
+          <van-col span="6">
+            <view class="commodity-name">支付时间</view>
           </van-col>
           <van-col span="18">
             <view class="commodity-desc">{{OrderData.payTime}}</view>
           </van-col>
         </van-row>
         <van-row v-if="OrderData.shipTime">
-          <van-col span="5">
+          <van-col span="6">
             <view class="commodity-name">发货时间</view>
           </van-col>
           <van-col span="18">
@@ -286,11 +286,10 @@ import {computed, ref} from "vue"
 import {onLoad, onShow, onUnload} from "@dcloudio/uni-app";
 import {type GetDetailSumResponse, GetPresctiptDetail} from '@/services/api/prescription';
 import TipModal from "@/pages/Order/components/Tip.vue";
-import { userRectInfo } from "../../User/hooks/index"
+import userRectInfo from "@/hooks/useRectInfo"
 import {navigateBack, navigateTo, redirectTo} from '@/routes/utils/navigateUtils';
 import {RouteName} from "@/routes/enums/routeNameEnum";
 const { getRectSizeInfo, rectInfo } = userRectInfo()
-const { paymentFn } = UserPayment()
 const id = ref<string>('')
 const {order_static,order_completeType,Order_Data,Order_payType,Order_payStatus,Order_Time} = order()
 const OrderData = ref(Order_Data);
