@@ -22,7 +22,7 @@ interface Props {
     title: string;
     //展示内容
     desc: string;
-    //是否单按钮
+    //是否双按钮
     type: boolean;
     //按钮内容
     btn_1: string;
