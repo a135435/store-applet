@@ -42,6 +42,7 @@ export default function () {
       OrderConfirm: RouteName.OrderConfirm,
       Order:RouteName.Order,
       PrescriptionList:RouteName.PrescriptionList,
+      OrderSupplementary:RouteName.OrderSupplementary,
     };
     navigateTo({
       url: urlMap[type],

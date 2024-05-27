@@ -1,7 +1,7 @@
 <template>
     <view class="order-agent">
         <BannerContainer :isShowTitle="false">
-            <view class="order-banner">
+            <view class="order-banner" @click="jumpToUrl('OrderSupplementary')">
                 <image :src="order_null" mode="aspectFit"></image>
                 <view class="banner-btn">
                     <text>+</text>
@@ -20,7 +20,7 @@
 
 <script setup lang="ts">
 import { ref } from "vue";
-import BannerContainer from "@/pages/Home/components/BannerContainer.vue";
+import BannerContainer from "@/components/BannerContainer/index.vue";
 import presIcon from "@/static/images/user/orderAgent/pres.png";
 import historyIcon from "@/static/images/user/orderAgent/history.png";
 import order_null from "@/static/images/order/order_null.png";
