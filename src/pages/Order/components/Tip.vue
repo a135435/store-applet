@@ -22,8 +22,8 @@ interface Props {
     title: string;
     //展示内容
     desc: string;
-    //按钮类型
-    type: number;
+    //是否单按钮
+    type: boolean;
     //按钮内容
     btn_1: string;
     btn_2: string;
@@ -32,7 +32,7 @@ const props = withDefaults(defineProps<Props>(),{
     show:false,
     title:'温馨提示',
     desc:'',
-    type:0,
+    type:true,
     btn_1: '取消',
     btn_2: '确定',
 })

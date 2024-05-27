@@ -116,7 +116,7 @@
       </view>
     </view>
   </view>
-  <TipModal v-model:show="showTip" :desc="desc" :btn_2="btn_2" type="1" @onOk="OkClick(card_static,btn_status)"/>
+  <TipModal v-model:show="showTip" :desc="desc" :btn_2="btn_2" @onOk="OkClick(card_static,btn_status)"/>
   <logistics v-model:show="showModal" :steps="step"/>
 </template>
 <script setup lang="ts">

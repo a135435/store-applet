@@ -274,7 +274,7 @@
     </view>
     <logistics v-model:show="showModal" :steps="step"/>
     <van-dialog id="van-dialog" />
-    <TipModal v-model:show="showTip" :desc="desc" type="1" @onOk="OkClick(OrderData.status,btn_status)"/>
+    <TipModal v-model:show="showTip" :desc="desc" @onOk="OkClick(OrderData.status,btn_status)"/>
   </view>
 </template>
 <script setup lang="ts">
