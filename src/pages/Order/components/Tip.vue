@@ -3,8 +3,8 @@
         @close="onClose" >
         <view class="content">
             <view class="tip">{{ props.desc }}</view>
-            <van-button v-if="!props.type" type="default" round @click="handleClick" custom-style="width: 100%;"
-                    color='linear-gradient(to right, #FF8A00 35%, #FF4D00 100%)'>{{ props.btn_2 }}</van-button>
+            <van-button v-if="!props.type" type="primary" round @click="handleClick" custom-style="width: 100%;"
+                    >{{ props.btn_2 }}</van-button>
             <van-button v-if="props.type" type="default" round @click="handleClick"
                         custom-style="width: 40%;background-color: #F8F8F8;margin:0 10% 0 5%"
                         >{{ props.btn_1 }}</van-button>
