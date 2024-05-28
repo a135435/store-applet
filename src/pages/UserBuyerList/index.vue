@@ -67,7 +67,7 @@ function handleCustomerDrugUser(type,userId?){
 }
 onLoad((e)=>{
     pageType.value = e.type ?? 'my'
-    if(e.customerId) customerId.value = e.customerId ?? ''
+    customerId.value = e.customerId ?? ''
     getCustomerDrugList()
     if(!token.value){
         isPageList.value = true
