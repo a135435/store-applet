@@ -1,9 +1,10 @@
-import { ref , reactive } from "vue" 
-import { GetPayStatus } from "@/services/api/payment"
+import { ref, reactive } from "vue"
+import { GetPayStatus, QueryOrderPayment } from "@/services/api/payment"
 import { isNUllString } from "@/utils/isUtils"
 import { navigateTo, redirectTo } from '@/routes/utils/navigateUtils';
 import { RouteName } from '@/routes/enums/routeNameEnum';
-export function UserPayment () {
+
+export function UserPayment() {
     interface ResponseObject {
         appId?: null | string;
         nonceStr?: null | string;
@@ -18,9 +19,9 @@ export function UserPayment () {
      * @param orderCode 订单编号
      * @description 调起微信支付
      */
-    const paymentFn = (response:ResponseObject,orderCode:string):void => {
+    const paymentFn = (response: ResponseObject, orderCode: string, payType): void => {
         uni.requestPayment({
-            provider:'wxpay',
+            provider: 'wxpay',
             orderInfo: '',
             timeStamp: response.timeStamp,
             nonceStr: response.nonceStr,
@@ -28,16 +29,21 @@ export function UserPayment () {
             signType: response.signType,
             paySign: response.paySign,
             success(res) {
-                console.log(res,'支付success回调');
-                getPayStatusFn(orderCode)
+                getPayStatusFn(orderCode, payType)
             },
-            fail(res) { 
-                console.log(res,'支付fail回调');
-                uni.showToast({
-                    title: '支付失败',
-                    icon: 'error',
-                    mask: true
-                })
+            fail(res) {
+                wx.getSystemInfo({
+                    success: (res) => {
+                        // 判断是不是移动设备
+                        if (res.platform !== 'android' && res.platform !== 'ios') { getPayStatusFn(orderCode, payType) } else {
+                            uni.showToast({
+                                title: '支付失败',
+                                icon: 'error',
+                                mask: true
+                            })
+                        }
+                    }
+                });
             }
         })
     }
@@ -46,41 +52,68 @@ export function UserPayment () {
      * @param orderCode 订单编号
      * @description 获取支付状态
      */
-    const getPayStatusFn = async (orderCode:string):Promise<void> => {
+    const getPayStatusFn = async (orderCode: string, payType): Promise<void> => {
         uni.showLoading({
             title: '支付结果查询中...',
             mask: true
         })
-        const timer = setInterval(async () => {
-            GetPayStatus({orderCode}).then(res => {
-                console.log(res,'支付状态查询');
+        var num = 0
+        getStatus()
+        function getStatus() {
+            GetPayStatus({ orderCode }).then(res => {
+                console.log(res, '支付状态查询');
                 if (!isNUllString(res.state)) {
-                    clearInterval(timer)
                     uni.hideLoading()
                     uni.showToast({
                         title: res.stateDesc,
                         icon: 'none',
                     })
-                    setTimeout(()=>{
+                    setTimeout(() => {
                         jumpToOrder(orderCode)
-                    },500)
+                    }, 500)
+                } else {
+                    throw new Error('未获取到支付状态')
                 }
             }).catch(err => {
-                console.log(err,'支付状态查询失败');
-                clearInterval(timer)
-                jumpToOrder(orderCode)
+                num += 1
+                if (num < 5) {
+                    setTimeout(() => {
+                        getStatus()
+                    }, 1000)
+                } else {
+                    getQueryOrderPayment(orderCode, payType)
+                }
+
             })
-        },1000)
+        }
+    }
+
+    // 主动获取支付状态
+    const getQueryOrderPayment = (orderCode: string, payType) => {
+        const params = {
+            orderCode,
+            payType
+        }
+        QueryOrderPayment(params).then(res => {
+
+        }).catch(err => {
+
+        }).finally(() => {
+            uni.hideLoading()
+            setTimeout(() => {
+                jumpToOrder(orderCode)
+            }, 500)
+        })
     }
 
     // 跳转订单页
-    const jumpToOrder = (orderCode:string) => {
+    const jumpToOrder = (orderCode: string) => {
         redirectTo({
-			url: RouteName.OrderDetail,
-			props: {
-				orderCode
-			}
-		})
+            url: RouteName.OrderDetail,
+            props: {
+                orderCode
+            }
+        })
     }
 
     return {

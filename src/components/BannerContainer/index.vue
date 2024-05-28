@@ -9,13 +9,14 @@
 </template>
 
 <script setup lang="ts">
+import type {StyleValue} from "vue";
 const props = withDefaults(defineProps<{
     title:string;
     lineColor:string;
     bgColor:string;
     isShowTitle:boolean;
     isShowLine:boolean;
-    customStyle?:string;
+    customStyle?:StyleValue;
 }>(),{
     title:"标题",
     lineColor:"#4DA4FF",

@@ -50,7 +50,7 @@
 import { ref } from "vue";
 import { onLoad } from "@dcloudio/uni-app";
 import CategoryBanner from "./components/CategoryBanner.vue";
-import BannerContainer from "./components/BannerContainer.vue";
+import BannerContainer from "@/components/BannerContainer/index.vue";
 import ServerBanner from "./components/ServerBanner.vue";
 import CureBanner from "./components/CureBanner/index.vue";
 import OtcBanner from "./components/OtcBanner.vue";

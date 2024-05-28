@@ -11,7 +11,12 @@ type JunmpType =
   | "Prescription"
   | "Cart"
   | "UserVerify"
-  | "OrderConfirm";
+  | "OrderConfirm"
+  | "OrderAgent"
+  | "OrderSupplementary"
+  | "OrderAgentResult"
+  | "Order"
+  | "PrescriptionList"
 export default function () {
   const { rectInfo } = useRectInfo();
   const customStyle = computed(() => {
@@ -35,6 +40,9 @@ export default function () {
       Cart: RouteName.Cart,
       UserVerify: RouteName.UserVerify,
       OrderConfirm: RouteName.OrderConfirm,
+      Order:RouteName.Order,
+      PrescriptionList:RouteName.PrescriptionList,
+      OrderSupplementary:RouteName.OrderSupplementary,
     };
     navigateTo({
       url: urlMap[type],
