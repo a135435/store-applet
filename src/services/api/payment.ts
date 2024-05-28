@@ -7,7 +7,8 @@ const enum PaymentApiEnum{
     GetRequestNo="/applet/order/getRequestNo",
     ToCheckOut="/applet/order/toCheckOut",
     WXPay="/applet/order/pay",
-    DeliveryPay="/applet/order/payWithCashOnDelivery"
+    DeliveryPay="/applet/order/payWithCashOnDelivery",
+    QueryOrderPayment="/applet/order/queryOrderPayment"
 }
 
 interface cartItemVOList {
@@ -53,6 +54,17 @@ interface GetPayStatusParams{
 export async function GetPayStatus(params:GetPayStatusParams){
     return JRequest.get({
         url:`${PaymentApiEnum.GetPayStatus}?orderCode=${params.orderCode}`,
+        requestConfig:{
+            withToken:false
+        }
+    })
+}
+
+// 主动查询微信支付
+export async function QueryOrderPayment(params:GetPayStatusParams){
+    return JRequest.post({
+        url:PaymentApiEnum.QueryOrderPayment,
+        params:{data:params},
         requestConfig:{
             withToken:false
         }

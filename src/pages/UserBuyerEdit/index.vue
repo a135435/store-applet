@@ -129,7 +129,7 @@ async function handleSubmit() {
     });
     return
   }
- await handleCustomerDrug(form.value,drugUserType.value,drugUserId.value)
+  handleCustomerDrug(form.value,drugUserType.value,drugUserId.value)
 }
 // 关闭
 function handleClose(){
