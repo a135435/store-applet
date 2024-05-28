@@ -1,14 +1,16 @@
 <template>
-    <view class="card-warp" :style="customStyle" @click="jumpToUrl('GoodsDetail', { id: cardInfo.id, type: cardInfo.type })">
+    <view class="card-warp" :style="customStyle"
+        @click="jumpToUrl('GoodsDetail', { id: cardInfo.id, type: cardInfo.type })">
         <view class="header-box">
             <view class="type" v-if="cardInfo.cateName">
                 {{ cardInfo.cateName }}
             </view>
             <MaskBanner v-if="cardInfo.availStocks == 0" :is-use-type-mask="true" type="stock"></MaskBanner>
-            <van-image fit="contain" width="100%" height="320rpx" :src="cardInfo.firstImg" :lazy-load="true" />
+            <van-image fit="contain" :width="isNumber(imgWidth) ? `${imgWidth}rpx` : imgWidth"
+                :height="isNumber(imgHeight) ? `${imgHeight}rpx` : imgHeight" :src="cardInfo.firstImg" :lazy-load="true" />
         </view>
         <view class="content-box">
-            <GoodsTitle :state="cardInfo"></GoodsTitle>
+            <GoodsTitle :state="cardInfo" :custom-style="{fontSize:'28rpx'}"></GoodsTitle>
         </view>
         <view class="footer-box">
             <view class="price">
@@ -20,14 +22,15 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed,type StyleValue } from "vue";
+import { ref, computed, type StyleValue } from "vue";
 import MaskBanner from "@/components/MaskBanner/index.vue";
 import { useCommon } from "@/hooks";
 import GoodsTitle from "@/pages/Category/goodsDetail/components/GoodsTitle.vue";
 import { isNumber, isNullOrUnDef } from "@/utils/isUtils";
+type Props = { cardInfo: any, customStyle: StyleValue, imgHeight: string | number, imgWidth: string | number }
 const { jumpToUrl } = useCommon()
-const props = withDefaults(defineProps<{ cardInfo: any, customStyle: StyleValue }>(),
-    { cardInfo: () => ({}), customStyle: () => ({}) }
+const props = withDefaults(defineProps<Props>(),
+    { cardInfo: () => ({}), customStyle: () => ({}), imgWidth: '320rpx', imgHeight: '320rpx' }
 );
 const formatterPrice = (price: any): number => {
     return isNullOrUnDef(price) ? 0 : isNumber(price) ? price : Number(price)
@@ -62,7 +65,7 @@ const saleCount = computed<number>(() => {
     }
 
     .content-box {
-        margin: 15rpx 0;
+        padding: 12rpx 0 16rpx 0;
         display: -webkit-box;
         -webkit-box-orient: vertical;
         -webkit-line-clamp: 2;
@@ -76,7 +79,7 @@ const saleCount = computed<number>(() => {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        font-size: 24rpx;
+        font-size: 20rpx;
 
         .price {
             color: #fff;

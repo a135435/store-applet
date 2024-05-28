@@ -24,8 +24,8 @@ const props = withDefaults(defineProps<{
 .tag-btn{
     color: #999;
     font-size: 24rpx;
-    padding: 5rpx 20rpx;
-    border-radius: 40rpx;
+    padding: 6rpx 16rpx;
+    border-radius: 80rpx;
     border: 2rpx solid #EEEEEE;
 }
 </style>

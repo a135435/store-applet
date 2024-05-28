@@ -29,21 +29,21 @@ const props = withDefaults(defineProps<{
 <style scoped lang="scss">
 .banner-container{
     width: 100%;
-    padding: 15rpx;
+    padding: 16rpx;
     box-sizing: border-box;
-    border-radius: 20rpx;
+    border-radius: 16rpx;
     .header{
         display: flex;
         align-items: center;
-        margin: 10rpx 0 30rpx 0;
+        margin: 18rpx 0 24rpx 0;
         .header-line{
             width: 6rpx;
-            height: 30rpx;
+            height: 32rpx;
             border-radius: 20rpx;
             margin-right: 10rpx;
         }
         .header-title{
-            font-size: 30rpx;
+            font-size: 32rpx;
             font-weight: 600;
         }
     }

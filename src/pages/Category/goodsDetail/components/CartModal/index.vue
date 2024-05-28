@@ -21,10 +21,10 @@
 									<image :src="item.path" mode="aspectFill"></image>
 								</view>
 								<view class="goods-info">
-									<GoodsTitle :state="item" :isAutoComputed="false"/>
+									<GoodsTitle :state="item" :isAutoComputed="false" :custom-style="{fontSize:'26rpx'}"/>
 									<view class="info-price">
 										<view class="price-warp">
-											<PriceContent :price='item.price' :is-auto-computed="false"></PriceContent>
+											<PriceContent :price='item.price' :price-font-size="36" :is-auto-computed="false"></PriceContent>
 											<view class="del" @click="handleDel({ productId: item.productId, specId: item.specId })">删除</view>
 										</view>
 										<NumberBox :value="item.count" :max-stock="item.availStocks" @onStep='handleStepChange($event, item)'
@@ -203,7 +203,7 @@ watch(() => props.show, (val) => {
 									display: flex;
 									align-items: center;
 									.del {
-										margin-left: 10rpx;
+										margin-left: 8rpx;
 										color: #999;
 										font-size: 24rpx;
 									}
