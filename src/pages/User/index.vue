@@ -3,7 +3,7 @@
         <view class="header" :style="customStyle" @click="loginFn">
             <view class="haeder-avatar">
                 <!-- <image src="https://img.yzcdn.cn/vant/cat.jpeg" mode="scaleToFill" /> -->
-                <van-image round width="120rpx" height="120rpx" :src="userInfo.img ? userInfo.img : defaultAvatar "  >
+                <van-image round width="120rpx" height="120rpx" :src="userInfo.img ? userInfo.img : defaultAvatar">
                     <van-loading slot="loading" type="spinner" size="20" vertical />
                 </van-image>
             </view>
@@ -17,18 +17,19 @@
             <view class="recipeHintBox" v-if="recipeHint">
                 <view class="recipeHint">
                     <view class="hintTitle">您有处方待使用</view>
-                    <view class="hintBtn" @click="toPreDetail" >去使用</view>
+                    <view class="hintBtn" @click="toPreDetail">去使用</view>
                 </view>
             </view>
             <view class="order" :class="recipeHint ? 'mt5' : 'mt2'">
                 <view class="order-top">
                     <view class="order-title">我的订单</view>
-                    <view class="order-all" @click="jumpTo(RouteName.Order,{active:0})">全部订单</view>
+                    <view class="order-all" @click="jumpTo(RouteName.Order, { active: 0 })">全部订单</view>
                     <view class="right-icon"><van-icon name="arrow" /></view>
                 </view>
 
                 <view class="order-content">
-                    <view class="order-item" v-for="(item, index) in orderItems" :key="index" @click="jumpTo(item.url,item.props)">
+                    <view class="order-item" v-for="(item, index) in orderItems" :key="index"
+                        @click="jumpTo(item.url, item.props)">
                         <view class="item-img">
                             <image :src="item.img" mode="scaleToFill" />
                             <view class="van-badge" v-if="item.count">{{ item.count }}</view>
@@ -44,24 +45,26 @@
                 <view class="service-title">我的服务</view>
             </view>
             <view class="service-content">
-                <view class="service-item" v-for=" (item, index) in serviceItems " :key="index" @click="jumpTo(item.url,item.props)">
-                    <view class="item-icon">
-                        <image :src="item.img" mode="scaleToFill" />
-                        <view class="van-badge" v-if="item.count">{{ item.count }}</view>
+                <template v-for=" (item, index) in serviceItems " :key="index">
+                    <view class="service-item" v-if="!(item.isShow == false)" @click="jumpTo(item.url, item.props)">
+                        <view class="item-icon">
+                            <image :src="item.img" mode="scaleToFill" />
+                            <view class="van-badge" v-if="item.count">{{ item.count }}</view>
+                        </view>
+                        <view class="item-info">{{ item.name }}</view>
                     </view>
-                    <view class="item-info">{{ item.name }}</view>
-                </view>
+                </template>
             </view>
         </view>
     </view>
 </template>
 
-<script lang="ts" setup >
+<script lang="ts" setup>
 import { ref, reactive, computed } from 'vue'
 import { userRectInfo } from './hooks/index'
 import { onLoad, onShow } from "@dcloudio/uni-app";
 import type { ItemInfo } from "./types"
-import { getUserInfo , getPres } from "@/services/api/user";
+import { getUserInfo, getPres } from "@/services/api/user";
 import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
 import defaultAvatar from '@/static/images/user/defaultAvatar.jpg';
 import { navigateTo } from '@/routes/utils/navigateUtils';
@@ -73,7 +76,7 @@ const { getRectSizeInfo, rectInfo } = userRectInfo()
 const userInfo = reactive({
     nickname: '',
     id: '',
-    img: ''
+    img: '',
 })
 
 onLoad(async () => {
@@ -85,10 +88,12 @@ onShow(() => {
     if (userStore.token) {
         getUserInfoFn();
         getPresFn()
-    }else{
+    } else {
         userInfo.nickname = '点此登录'
     }
 })
+
+
 
 // 获取个人信息
 const getUserInfoFn = () => {
@@ -124,9 +129,9 @@ const getPresFn = () => {
 // 去处方详情
 const toPreDetail = () => {
     navigateTo({
-        url:RouteName.PrescriptionDetail,
-        props:{
-            id:preId.value
+        url: RouteName.PrescriptionDetail,
+        props: {
+            id: preId.value
         }
     })
 }
@@ -136,21 +141,21 @@ const orderItems: ItemInfo[] = [
         img: "../../static/images/user/waitPay.png",
         name: "待付款",
         url: RouteName.Order,
-        props:{active:1},
+        props: { active: 1 },
         count: 0
     },
     {
         img: "../../static/images/user/waitConsign.png",
         name: "待发货",
         url: RouteName.Order,
-        props:{active:2},
+        props: { active: 2 },
         count: 0
     },
     {
         img: "../../static/images/user/waitGather.png",
         name: "待收货",
         url: RouteName.Order,
-        props:{active:3},
+        props: { active: 3 },
         count: 0
     }
 ]
@@ -193,16 +198,17 @@ const serviceItems: ItemInfo[] = [
         count: 0
     },
     {
-        img: "../../static/images/user/orderAgent.png",
+        img: "../../static/images/user/behalfOrder.png",
         name: "代下单",
         url: RouteName.OrderAgent,
-        count: 0
-    },
+        count: 0,
+        isShow: userStore.info.type == 2
+    }
 ]
 
-const jumpTo = (url:RouteName | 'toast',props:Record<string,string|number>): void => {
+const jumpTo = (url: RouteName | 'toast', props: Record<string, string | number>): void => {
     if (url !== 'toast') {
-        navigateTo({url,props})
+        navigateTo({ url, props })
     } else {
         uni.showToast({
             title: '开发中...',
@@ -221,7 +227,7 @@ const loginFn = () => {
 }
 </script>
 
-<style scoped lang="scss" >
+<style scoped lang="scss">
 .user {
     padding: 40rpx;
     box-sizing: border-box;
@@ -244,7 +250,7 @@ const loginFn = () => {
 
         .header-info {
             display: flex;
-            width: calc( 100% - 120rpx - 40rpx ) !important;
+            width: calc(100% - 120rpx - 40rpx) !important;
             flex-direction: column;
             justify-content: center;
 
@@ -429,8 +435,11 @@ const loginFn = () => {
         }
     }
 
-}</style>
-<style lang="scss" >page {
+}
+</style>
+<style lang="scss">
+page {
     // 背景渐变
     background: linear-gradient(180deg, #D3E6FF 0%, #DCF7FF 25%, #F8F8F8 50%, #F8F8F8 100%);
-}</style>
+}
+</style>

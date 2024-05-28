@@ -10,7 +10,7 @@
                 <view class="goods-name">
                     <view class="title preText-ellipsis">{{ item.productName }}</view>
                     <view class="spec">
-                        <text>{{ item.specName }}</text>
+                        <!-- <text>{{ item.specName }}</text> -->
                         <text> x {{ item.rpCount }}</text>
                     </view>
                 </view>
@@ -110,7 +110,7 @@ const placeOrder = async(id) => {
         .spec{
             width: 100%;
             display: flex;
-            justify-content: space-between;
+            justify-content: flex-end;
             margin-top: 10rpx;
     }
     
