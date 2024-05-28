@@ -216,7 +216,7 @@ onLoad((options: { id: string, type: Detailtype }) => {
 
 	.goods-content {
 		.content-swiper {
-			height: 50vh;
+			height:750rpx;
 
 			.swiper-item {
 				width: 100%;
