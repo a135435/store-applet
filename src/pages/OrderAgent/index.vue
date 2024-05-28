@@ -20,11 +20,15 @@
 
 <script setup lang="ts">
 import { ref } from "vue";
+import { onLoad } from "@dcloudio/uni-app";
 import BannerContainer from "@/components/BannerContainer/index.vue";
 import presIcon from "@/static/images/user/orderAgent/pres.png";
 import historyIcon from "@/static/images/user/orderAgent/history.png";
 import order_null from "@/static/images/order/order_null.png";
 import { useCommon } from "@/hooks";
+import { userInfoStore } from "@/stores/modules/user";
+import { storeToRefs } from "pinia";
+const { info:userInfo,_token } = storeToRefs(userInfoStore())
 interface BtnItem {
     label: string,
     icon: string,
@@ -46,6 +50,12 @@ const btnList = ref<BtnItem[]>([
         bgColor:"linear-gradient(to right,#EDF6FF 0%, #CDE5FF 100%)",
     }
 ])
+onLoad((options)=>{
+    console.log(userInfo.value)
+  if(!_token.value){
+    jumpToUrl('Login')
+  }
+})
 </script>
 
 <style scoped lang="scss">
