@@ -97,7 +97,7 @@
                     {{ tipContext }}
                 </view>
                 <view class="dialog-button">
-                    <van-button type="primary" @click="dialogAffirm" round block >我知道了</van-button>
+                    <van-button type="primary" @click="dialogAffirm" round block>我知道了</van-button>
                 </view>
             </view>
         </van-dialog>
@@ -202,7 +202,7 @@ const confirmPay = () => {
             }
         });
     } else {
-    uni.showLoading({ mask: true })
+        uni.showLoading({ mask: true })
         DeliveryPay({ orderCode: orderCode.value }, requestNo.value).then(res => {
             redirectTo({
                 url: RouteName.OrderDetail,
@@ -218,25 +218,25 @@ const confirmPay = () => {
     }
 }
 
-const dialogAffirm = ()=>{
+const dialogAffirm = () => {
     tipShow.value = false
     wxPayFn()
 }
 
-const wxPayFn = ()=>{
+const wxPayFn = () => {
     uni.showLoading({ mask: true })
     const params = {
-            orderCode: orderCode.value,
-            payType: payType.value
-        }
-        WXPay(params, requestNo.value).then((res) => {
-            reuseNum.value = 0
-            paymentFn(res.response, res.orderCode, params.payType)
-        }).catch(err => {
-            isTwo409(err)
-        }).finally(() => {
-            uni.hideLoading()
-        })
+        orderCode: orderCode.value,
+        payType: payType.value
+    }
+    WXPay(params, requestNo.value).then((res) => {
+        reuseNum.value = 0
+        paymentFn(res.response, res.orderCode, params.payType)
+    }).catch(err => {
+        isTwo409(err)
+    }).finally(() => {
+        uni.hideLoading()
+    })
 }
 
 // 确认按钮
@@ -336,7 +336,7 @@ const hintShow = ref(false)
             }
 
             .van-cell__label {
-                font-size: 20rpx;
+                font-size: 24rpx !important;
             }
 
             .van-icon--image {
@@ -344,6 +344,7 @@ const hintShow = ref(false)
                 height: 40rpx;
 
             }
+
         }
     }
 
@@ -492,16 +493,19 @@ const hintShow = ref(false)
     /* 边框颜色 */
     border: 1px solid #8d8d8d;
 }
-.dialog-contanier{
-    padding: 20rpx;
-    .context{
-        font-size: 27rpx;
+
+.dialog-contanier {
+    padding: 16rpx 32rpx 48rpx 32rpx;
+
+    .context {
+        font-size: 28rpx;
         line-height: 44rpx;
         color: #666666;
-        margin-bottom: 20rpx;
+        margin-bottom: 32rpx;
         text-align: center;
     }
-    .dialog-button{
+
+    .dialog-button {
         ::v-deep button {
             width: 100%;
         }

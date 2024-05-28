@@ -16,7 +16,7 @@ const getCustomerDrugList = async () => {
 			mask: true,
 		});
         const res = await customerDrugList();
-        customerList.value = res
+        customerList.value = [...res]
         uni.hideLoading();
     } catch (e) {
         uni.hideLoading();
