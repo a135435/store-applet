@@ -15,7 +15,10 @@ export interface UserInfoInterface{
   gender: string,
   isAuth: boolean,
   id:string,
-  type:UserType
+  /**当前登录用户的type，默认为会员 */
+  type:UserType,
+  /**群管id */
+  mgrId?:string
 }
 
 interface UserInfoState{
