@@ -2,7 +2,7 @@
 	<view class="goods-box">
 		<view class="header-bar"
 			:style="{ 'padding-top': `${rectInfo.mTSize}px`, 'height': `${rectInfo.rectbtnHeight}px` }">
-			<NavBar title='商品详情' @backEv='handleBack'></NavBar>
+			<NavBar title='商品详情' @backEv="handleBack('Home')"></NavBar>
 		</view>
 		<view class="goods-content">
 			<swiper class="content-swiper" circular indicator-color='#fff' :indicator-dots="true"
