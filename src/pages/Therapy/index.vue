@@ -15,7 +15,7 @@
         <scroll-view class="card-container isIPhoneXRegexBottom" :scroll-y="true" @scrolltolower="loadGoodsData">
             <view class="card-list">
                 <view class="card-item" v-for="item in goodsList" :key="item.id">
-                    <CureCard :cardInfo="item" />
+                    <CureCard :custom-style="{width:'320rpx',margin:'15rpx'}" :cardInfo="item" />
                 </view>
             </view>
             <LoadLoading :show='goodsLoading' />
@@ -60,7 +60,12 @@ onLoad(() => {
 
 <style scoped lang="scss">
 .cure-box {
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
     .header-box {
+        width: 100%;
         background-color: #fff;
         padding: 20rpx;
 
@@ -82,8 +87,9 @@ onLoad(() => {
     }
 
     .card-container {
-        height: calc(100vh - 270rpx);
-        width: 100%;
+        background-color: #f8f8f8;
+        flex: 1;
+        overflow-y: scroll;
 
         .card-list {
             padding: 20rpx;
@@ -92,10 +98,10 @@ onLoad(() => {
             display: flex;
             flex-wrap: wrap;
             justify-content: space-between;
-
-            .card-item {
-                width: calc(100% / 2.1);
+            .card-item{
                 margin-bottom: 20rpx;
+                background-color: #fff;
+                border-radius: 20rpx;
             }
         }
     }
