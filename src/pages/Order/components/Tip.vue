@@ -60,7 +60,7 @@ const Ok = () => {
 <style scoped lang="scss">
 .content{
     color: #666666;
-    padding: 20rpx;
+    padding: 20rpx 20rpx 48rpx 20rpx;
     .tip{
         font-size: 28rpx;
         margin: 0 20rpx 50rpx;
