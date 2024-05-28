@@ -38,7 +38,7 @@
                 <view style="width: 100%">
                   <text v-if="step_status[item.state] && index<=2" class="subject_static" :class="{'red':index==0}">{{ step_status[item.state] }}</text>
                   <text class="subject_time">
-                    {{item.updateTime}}
+                    {{item.acceptTime}}
                   </text>
                 </view>
                 <view class="desc_message">
