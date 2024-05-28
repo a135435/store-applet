@@ -78,7 +78,7 @@
                             </view>
                         </view>
                     </view>
-                    <view class="freight" v-if = selectedPayDeatil.shippingFee >
+                    <view class="freight" v-if=selectedPayDeatil.shippingFee>
                         <view class="freightTitle">运费</view>
                         <view class="freightMoney">￥{{ (selectedPayDeatil.shippingFee / 100).toFixed(2) }}</view>
                     </view>
@@ -90,6 +90,19 @@
             </view>
         </van-popup>
 
+        <van-dialog title="提示" :message="tipContext" messageAlign="left" :showConfirmButton="false" use-slot
+            :show="tipShow">
+            <view class="dialog-contanier">
+                <view class="context">
+                    {{ tipContext }}
+                </view>
+                <view class="dialog-button">
+                    <van-button type="primary" @click="dialogAffirm" round block >我知道了</van-button>
+                </view>
+            </view>
+        </van-dialog>
+        <!-- <TipModal v-model:show="tipShow" :desc="tipContext" :type="false" ></TipModal> -->
+
         <view class="footer">
             <van-button type="primary" @click="notarize" round block>确认</van-button>
         </view>
@@ -97,7 +110,7 @@
 </template>
 <script lang="ts" setup>
 import { reactive, ref } from 'vue'
-import { PayTypeEnum, type OrderPayTypeDTO , type AppletOrderItemDTO } from './type'
+import { PayTypeEnum, type OrderPayTypeDTO, type AppletOrderItemDTO } from './type'
 import EarnestPay from '@/static/images/pay/EarnestPay.png'
 import OnlinePay from '@/static/images/pay/OnlinePay.png'
 import LogisticsPay from '@/static/images/pay/LogisticsPay.png'
@@ -107,6 +120,8 @@ import { UserPayment } from "@/pages/Order/hooks/index";
 const { paymentFn } = UserPayment()
 import { navigateTo, redirectTo } from '@/routes/utils/navigateUtils';
 import { RouteName } from '@/routes/enums/routeNameEnum';
+import TipModal from "@/pages/Order/components/Tip.vue";
+
 
 const orderCode = ref<string>('')
 onLoad((options) => {
@@ -167,37 +182,63 @@ const payTypeChange = (type: PayTypeEnum) => {
     }
 }
 const reuseNum = ref<number>(0)
+const tipContext = '检测到您当前支付环境为"非移动设备",将使用手机微信扫码支付,请不要关闭二维码弹窗,支付完成后需在手机点击"完成"按钮,否则将造成支付状态异常。'
+const tipShow = ref(false)
 // 确认支付
+
 const confirmPay = () => {
-    uni.showLoading({mask:true})
+    hintShow.value = false;
     // 如果当前不是物流代收选项，调用微信支付接口
     if (payType.value != PayTypeEnum.LogisticsPay) {
-        const params = {
+        // 如果是pc端
+        wx.getSystemInfo({
+            success: (res) => {
+                // 判断是不是移动设备
+                if (res.platform !== 'android' && res.platform !== 'ios') {
+                    tipShow.value = true;
+                } else {
+                    wxPayFn()
+                }
+            }
+        });
+    } else {
+    uni.showLoading({ mask: true })
+        DeliveryPay({ orderCode: orderCode.value }, requestNo.value).then(res => {
+            redirectTo({
+                url: RouteName.OrderDetail,
+                props: {
+                    orderCode: orderCode.value
+                }
+            })
+        }).catch(err => {
+            isTwo409(err)
+        }).finally(() => {
+            uni.hideLoading()
+        })
+    }
+}
+
+const dialogAffirm = ()=>{
+    tipShow.value = false
+    wxPayFn()
+}
+
+const wxPayFn = ()=>{
+    uni.showLoading({ mask: true })
+    const params = {
             orderCode: orderCode.value,
             payType: payType.value
         }
         WXPay(params, requestNo.value).then((res) => {
             reuseNum.value = 0
-            paymentFn(res.response, res.orderCode)
+            paymentFn(res.response, res.orderCode, params.payType)
         }).catch(err => {
             isTwo409(err)
-        }).finally(()=>{
+        }).finally(() => {
             uni.hideLoading()
         })
-    } else {
-        DeliveryPay({ orderCode: orderCode.value }, requestNo.value).then(res => {redirectTo({
-			url: RouteName.OrderDetail,
-			props: {
-				orderCode: orderCode.value
-			}
-		})
-        }).catch(err => {
-            isTwo409(err)
-        }).finally(()=>{
-            uni.hideLoading()
-        })
-    }
 }
+
 // 确认按钮
 const notarize = () => {
     if (payType.value !== PayTypeEnum.OnlinePay) {
@@ -209,8 +250,8 @@ const notarize = () => {
 
 // 
 const isTwo409 = (err) => {
-    console.log(err,'错误信息');
-    
+    console.log(err, '错误信息');
+
     // 重复两次就提示错误
     if (err.data?.code === "409") {
         if (reuseNum.value < 1) {
@@ -348,6 +389,7 @@ const hintShow = ref(false)
                 .goodsDetailItem {
                     padding: 32rpx 0rpx;
                     border-bottom: 1rpx solid #EEEEEE;
+
                     // 除去最后一个都加上边框
                     &:last-child {
                         border-bottom: none;
@@ -449,5 +491,20 @@ const hintShow = ref(false)
     background-color: #ffffff !important;
     /* 边框颜色 */
     border: 1px solid #8d8d8d;
+}
+.dialog-contanier{
+    padding: 20rpx;
+    .context{
+        font-size: 27rpx;
+        line-height: 44rpx;
+        color: #666666;
+        margin-bottom: 20rpx;
+        text-align: center;
+    }
+    .dialog-button{
+        ::v-deep button {
+            width: 100%;
+        }
+    }
 }
 </style>
