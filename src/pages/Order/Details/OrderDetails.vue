@@ -417,9 +417,11 @@ const GetOrderParticulars = (id:string)=>{
       icon: "error",
       mask: true
     });
-    setTimeout(function () {
-      navigateBack()
-    },3000)
+    if(err != '令牌无效'){
+      setTimeout(function () {
+        navigateBack()
+      },3000)
+    }
   }).finally(()=>{
     uni.hideLoading();
   })
@@ -516,15 +518,6 @@ const PostPayOrder = ()=>{
       orderCode:OrderData.value.code
     }
   })
-  // PayOrder({data:OrderData.value.code},OrderData.value['request-no']).then(res=>{
-  //   navigateTo({
-  //     url:RouteName.Pay,
-  //     props:{
-  //       orderCode:res.orderCode
-  //     }
-  //   })
-    // paymentFn(res.response,res.orderCode)
-  // })
 }
 // 确认收货
 const PostConfirmSign = ()=>{
@@ -572,7 +565,15 @@ const siteStr = (e:any) =>{
 }
 // 返回订单列表
 const jumpBack = () => {
-  navigateBack()
+  let pages = getCurrentPages();
+  if(pages[pages.length - 2]){
+    //如果有上一页，就返回上一页
+    navigateBack()
+  }else{
+    uni.switchTab({
+      url: '../../User/index'
+    })
+  }
 }
 onLoad(async (e) => {
   await wx.showLoading({
@@ -584,7 +585,6 @@ onLoad(async (e) => {
   getRectSizeInfo()
   id.value = e.orderCode
   GetOrderParticulars(e.orderCode)
-  console.log(customStyle.value)
 })
 onUnload( ()=>{
   // 页面卸载时清除定时器
