@@ -14,7 +14,7 @@
                         <view class="card-title">{{ item.name }}</view>
                         <view class="card-desc">{{ item.subName }}</view>
                     </view>
-                    <image :src="item.icon" mode="widthFix"></image>
+                    <image :src="item.icon" mode="aspectFit"></image>
                 </view>
                 <image class="bg-img" :src="item.bgUrl" mode="aspectFit"></image>
             </view>
@@ -118,13 +118,12 @@ onMounted(() => {
         .card-item {
             position: relative;
             box-sizing: border-box;
-            // width: calc(100% / 2.1);
-            width: 320rpx;
-            height: 160rpx;
+            width: 324rpx;
+            height: 144rpx;
             
             .card-warp{
                 display: flex;
-                padding: 20rpx;
+                padding: 12rpx 36rpx;
                 justify-content: space-between;
                 align-items: center;
                 width: 100%;
@@ -143,13 +142,13 @@ onMounted(() => {
                         left: 0rpx;
                         top: 30rpx;
                         border-radius: 40rpx;
-                        width: 30rpx;
-                        height: 13rpx;
+                        width: 32rpx;
+                        height: 10rpx;
                     }
     
                     .card-title {
-                        margin-bottom: 20rpx;
-                        font-size: 30rpx;
+                        margin-bottom: 4rpx;
+                        font-size: 28rpx;
                         font-weight: bold;
                     }
     
@@ -160,7 +159,7 @@ onMounted(() => {
                 }
     
                 image {
-                    width: 120rpx;
+                    width: 128rpx;
                 }
             }
             .bg-img{

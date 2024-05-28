@@ -28,7 +28,7 @@
 				</scroll-view>
 			</view>
 		</view>
-		<GoodsSkuModal v-model:show="show" :is-auto-computed-price="false" :is-show-init-cart-count="true" @add-cart="addCart" :state='skuState' type="shop" :safeBottom='false' />
+		<GoodsSkuModal v-model:show="show" :safeBottom="true" :is-auto-computed-price="false" :is-show-init-cart-count="true" @add-cart="addCart" :state='skuState' type="shop" />
 	</view>
 </template>
 

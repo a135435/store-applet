@@ -10,14 +10,14 @@
 
 <script setup lang="ts">
 import { ref, watch, computed } from "vue";
-import BannerContainer from "@/pages/Home/components/BannerContainer.vue";
+import BannerContainer from "@/components/BannerContainer/index.vue";
 import { isObject } from "@/utils/isUtils";
 const props = withDefaults(defineProps<{
     state: any
 }>(), {
     state: () => ({})
 })
-const excludeKeys = ["remark"]
+const excludeKeys = []
 const list = ref([
     {
         key: "uses",

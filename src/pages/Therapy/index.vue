@@ -67,18 +67,20 @@ onLoad(() => {
     .header-box {
         width: 100%;
         background-color: #fff;
-        padding: 20rpx;
+        padding: 16rpx 24rpx 0;
+        box-sizing: border-box;
 
         .search-warp {
             width: 100%;
         }
 
         .cate-warp {
-            margin-top: 20rpx;
+            padding: 16rpx;
             width: 100%;
             display: flex;
             overflow: auto;
             white-space: nowrap;
+            box-sizing: border-box;
 
             .cate-item {
                 margin-right: 20rpx;

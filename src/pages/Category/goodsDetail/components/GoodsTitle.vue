@@ -35,17 +35,6 @@ const specName = computed(() => {
 	-webkit-line-clamp: 2;
 	-webkit-box-orient: vertical;
 	overflow: hidden;
-
-	.content-tag {
-		font-weight: normal;
-		font-size: 20rpx;
-		color: #fff;
-		background-color: #1677FF;
-		border-radius: 6rpx;
-		margin-right: 8rpx;
-		padding: 0 10rpx;
-		min-height: 32rpx;
-		display: inline-block;
-	}
+	font-size: 32rpx;
 }
 </style>

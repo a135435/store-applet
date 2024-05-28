@@ -13,7 +13,7 @@
       {{ curStatus ? '查看更多' : '收起' }}
     </view>
     <view class="tip">
-      <image :src="tipIcon" mode="aspectFill"></image>
+      <image :src="tipIcon" mode="aspectFit"></image>
       <text>本产品由国药股份有限公司广州旗舰店配送，7个工作日内发货</text>
     </view>
   </view>
@@ -89,10 +89,10 @@ watch(() => props.list, () => {
 
       image {
         min-width: 100rpx;
-        width: 100rpx;
-        height: 100rpx;
+        width: 96rpx;
+        height: 96rpx;
         border-radius: 20rpx;
-        margin-right: 20rpx;
+        margin-right: 16rpx;
       }
 
       .content {
@@ -103,25 +103,28 @@ watch(() => props.list, () => {
         .content-name {
           color: #000;
           font-weight: bold;
-          margin-bottom: 20rpx;
+          margin-bottom: 8rpx;
           font-size: 26rpx;
         }
 
-        .content-desc {}
+        .content-desc {
+          font-size: 24rpx;
+        }
       }
     }
   }
 
   .opt-btn {
-    padding: 20rpx 0;
+    padding: 22rpx 0;
     text-align: center;
+    font-size: 24rpx;
   }
 
   .tip {
     image {
       display: inline-block;
-      width: 30rpx;
-      height: 30rpx;
+      width: 28rpx;
+      height: 28rpx;
       transform: translate(0, 5rpx);
     }
 
