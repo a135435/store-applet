@@ -11,13 +11,15 @@ page {
 
     --success-color:#00B42A;
     --success-color-fill-color:#E5F7E9;
-
+    --button-default-height: 40px;
     --button-primary-background-color: var(--primary-color-gradient);
     --button-primary-border-color: var(--primary-color-gradient);
     --sidebar-selected-border-color: var(--primary-color-gradient);
 
     --step-size: 16rpx;
     --step-circle-size:var(--step-size);
+
+    --overlay-background-color: rgba(0,0,0,.4);
 }
 
 .van-cell--required:before{
