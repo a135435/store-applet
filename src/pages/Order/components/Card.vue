@@ -6,7 +6,7 @@
           <view class="item-num" style="margin-right: auto">
             <text  class="ethicals">代下单</text>
             <text style="margin-right: 8rpx;">订单编号:{{item.code}}</text>
-            <van-image style="margin: 0; padding: 0;height: auto;" fit="fill" width="20rpx" height="20rpx" src="../../../static/images/order/复制.png" @click="copy(item.code)"/>
+            <van-image style="margin: 0; padding: 0;height: auto;" fit="fill" width="28rpx" height="28rpx" src="../../../static/images/order/复制.png" @click="copy(item.code)"/>
           </view>
           <view class="item-num" style="color:#4DA4FF">
             <text>{{ card_static_list[item.status].value }}</text>
@@ -81,7 +81,7 @@
             </view>
           </view>
           <view class="item-btn">
-            <view style="float: right;margin-top: 20rpx">
+            <view style="float: right;margin-top: 24rpx">
               <van-button
                   v-show="card_static_list[item.status].operation_left"
                   size="small"
@@ -439,13 +439,14 @@ onUnload( ()=>{
 }
 .item{
   padding: 24rpx;
-  margin: 8rpx 24rpx 8rpx 24rpx;
+  margin: 16rpx 24rpx 16rpx 24rpx;
   border-radius: 16rpx;
   background-color: #FFFFFF;
 }
 .item-top{
   font-size: 26rpx;
   font-weight: 600;
+  padding-bottom: 16rpx;
 }
 .item-num{
   font-weight: bold;
