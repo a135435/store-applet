@@ -94,7 +94,7 @@ const handleClickAll = (val: boolean) => {
 	computedSumPrice()
 }
 const handleCheck = (info: any) => {
-	if (info.isPublish != 1) {
+	if (info.disabled) {
 		return
 	}
 	cartList.value.forEach(item => {
