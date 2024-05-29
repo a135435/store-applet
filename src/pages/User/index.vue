@@ -202,7 +202,8 @@ const serviceItems: ItemInfo[] = [
         name: "代下单",
         url: RouteName.OrderAgent,
         count: 0,
-        isShow: userStore.info.type == 2
+        isShow:true,
+        // isShow: userStore.info.type == 2
     }
 ]
 

@@ -83,6 +83,7 @@ const handleMemberRefresh = (info: MemberInfo) => {
     modal.value.memeberId = info.id
 }
 const handleCourseRefresh = (info: CourseInfo) => {
+    console.log(info)
     if(info.id){
         modal.value.courseName = info.name
     }else{
@@ -149,7 +150,7 @@ const onChange = (e) => {
     width: 100vw;
     height: 100vh;
     box-sizing: border-box;
-    padding: 20rpx;
+    padding: 24rpx;
     background-color: #f5f5f5;
     font-size: 28rpx;
 

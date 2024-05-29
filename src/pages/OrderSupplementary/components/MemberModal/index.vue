@@ -1,5 +1,5 @@
 <template>
-	<van-popup round :show="_show" position="bottom" :style="customStyle" @close="onClose"
+	<van-popup round :show="_show" position="bottom" :style="customStyle" closeable close-icon="close" @close="onClose"
 		:safe-area-inset-bottom='safeBottom' lock-scroll>
 		<view class="popup-container">
 			<view class="popup-header">选择会员</view>
@@ -13,7 +13,7 @@
 						<view class="cart-item" @click="handleClick(item)" v-for="item in memberList" :key="item.id">
 							<image :src="item.img" mode="aspectFit"></image>
 							<view class="item-right">
-								<view class="title text-ellipsis">{{ item.nickName }}</view>
+								<view class="title text-ellipsis">{{ item.nickname }}</view>
 								<view class="desc">
 									<view class="desc-text" v-if="item.name">{{ item.name }}</view>
 									<view class="desc-text">id：{{ item.id }}</view>
@@ -32,7 +32,7 @@
 import { ref, watch, computed, onMounted, type StyleValue } from "vue";
 import LoadLoading from "@/components/LoadLoading/index.vue";
 import useMemberData from "./hooks/useMemberData";
-import { _debounce } from "@/utils/math";
+import { _debounce } from "@/utils/commonUtils";
 interface Props {
 	show: boolean;
 	safeBottom: boolean;
@@ -77,13 +77,15 @@ const onCancel = () => {
 	reloadData()
 }
 const handleClick = (item: any) => {
-	modal.value.nickName = item.nickName
+	modal.value.nickName = item.nickname
 	modal.value.id = item.id
 	onClose()
 }
 watch(()=>props.show,(val)=>{
 	if(val){
-		// reloadData()
+		showAction.value = true
+		modal.value = { ...initParams }
+		reloadData()
 	}
 })
 </script>
@@ -91,7 +93,7 @@ watch(()=>props.show,(val)=>{
 <style scoped lang="scss">
 .popup-container {
 	font-size: 28rpx;
-	padding: 30rpx 20rpx 10rpx;
+	padding: 30rpx 24rpx 10rpx;
 	box-sizing: border-box;
 	position: relative;
 	height: 100%;
@@ -108,7 +110,7 @@ watch(()=>props.show,(val)=>{
 
 	.search-box {
 		width: 100%;
-		padding: 20rpx 0;
+		padding: 24rpx 0;
 	}
 
 	.popup-content {
@@ -126,9 +128,9 @@ watch(()=>props.show,(val)=>{
 					margin-bottom: 20rpx;
 
 					image {
-						width: 90rpx;
-						height: 90rpx;
-						min-width: 90rpx;
+						width: 80rpx;
+						height: 80rpx;
+						min-width: 80rpx;
 						border-radius: 50%;
 						margin-right: 20rpx;
 					}
