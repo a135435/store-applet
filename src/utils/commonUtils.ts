@@ -13,7 +13,7 @@ export const saleComputedSum = (sale: number): string => {
   const spaceNum = 3;
   const countAmass = [10, 100, 1000];
   const upperArr = [];
-  if (sale < minSize) {
+  if (sale <= minSize) {
     return minSize + UNIT;
   }
   if (sale >= maxSize) {
