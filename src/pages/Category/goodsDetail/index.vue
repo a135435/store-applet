@@ -25,7 +25,7 @@
 								</template>
 							</view>
 							<view class="sold">
-								已售{{ initSaled }}件
+								已售{{ initSaled }}
 							</view>
 						</view>
 						<view class="banner-desc">

@@ -13,7 +13,7 @@
             </view>
         </view>
         <scroll-view class="content-warp" scroll-y  @scrolltolower="loadGoodsData">
-            <swiper v-if="swiperData.length" class="warp-swiper" :autoplay="false" circular :indicator-dots="true" indicator-active-color='#fff'
+            <swiper v-if="swiperData.length" class="warp-swiper" :autoplay="true" circular :indicator-dots="true" indicator-active-color='#fff'
                 :interval="3000">
                 <swiper-item v-for="(item, index) in swiperData" :key="item.id">
                     <view class="swiper-item" @click="handleSwiperClick(item)">

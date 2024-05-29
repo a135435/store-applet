@@ -1,5 +1,6 @@
 import { ref, computed } from "vue";
 import { useRectInfo } from "@/hooks";
+import { isString } from "@/utils/isUtils";
 import {
   navigateBack,
   navigateTo,
@@ -54,11 +55,14 @@ export default function () {
     console.log("客服信息", e);
   };
 
-  const handleBack = async (reNav: JunmpType) => {
+  const handleBack = async (reNav?:any) => {
     try {
       await navigateBack();
     } catch (error) {
       console.log(error);
+      if(!reNav || !isString(reNav)){
+        return  
+      }
       reLaunch({ url: urlMap[reNav] });
     }
   };
