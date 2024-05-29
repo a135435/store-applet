@@ -5,16 +5,16 @@
 			<view class="popup-header">选择课程</view>
 			<view class="search-box">
 				<van-search :value="modal.title" shape="round" :clearable="false" @focus="showAction = true"
-					placeholder="请输入课程名称" :show-action="showAction" @change="onChange" @cancel="onCancel" />
+					placeholder="请输入课程名称" :show-action="showAction" @search="onSearch" @cancel="onCancel" />
 			</view>
 			<view class="popup-content">
 				<scroll-view :scroll-y="true" class="cart-container" @scrolltolower="handleLoad">
 					<view class="cart-list">
 						<view class="cart-item" @click="handleClick(item)" v-for="item in courseList" :key="item.courseId">
-							<image :src="item.img" mode="aspectFill"></image>
+							<image :src="item.cdnImg" mode="aspectFill"></image>
 							<view class="item-right">
 								<view class="title">{{ item.title }}</view>
-								<view class="tag">{{ item.cateName }}</view>
+								<view class="tag" v-if="item.cateName">{{ item.cateName }}</view>
 							</view>
 						</view>
 					</view>
@@ -68,10 +68,10 @@ const onClose = () => {
 		id: modal.value.id,
 	});
 };
-const onChange = _debounce((e) => {
+const onSearch = (e) => {
 	modal.value.title = (e.detail as string).trim();
 	reloadData();
-}, 300);
+}
 const onCancel = () => {
 	modal.value.title = "";
 	showAction.value = false;
@@ -86,7 +86,7 @@ watch(
 	() => props.show,
 	(val) => {
 		if (val) {
-			showAction.value = true
+			showAction.value = false
 			modal.value = { ...initParams }
 			reloadData()
 		}
@@ -135,7 +135,7 @@ watch(
 						height: 112rpx;
 						min-width: 150rpx;
 						border-radius: 20rpx;
-						margin-right: 20rpx;
+						margin-right: 16rpx;
 					}
 				}
 
