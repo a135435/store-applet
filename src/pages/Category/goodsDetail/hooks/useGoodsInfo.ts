@@ -1,6 +1,7 @@
 import { ref, watch, computed } from "vue";
 import { goodsDetail } from "@/services/api/product";
 import type { BtnType} from "../components/GoodsSkuModal/hooks/useCart";
+import { saleComputedSum } from "@/utils/commonUtils";
 export default function () {
   const detailId = ref<string>(null);
   //商品数据
@@ -10,13 +11,14 @@ export default function () {
   const showSku = ref<boolean>(false);
   const modalType = ref<BtnType>('cart');
   //已售数量
-  const initSaled = computed<number>(() => {
+  const initSaled = computed<string>(() => {
     const skuList: any[] = tempGoodsInfo.value?.appletProductSpecDTOList || [];
-    return skuList.reduce((pre, item) => {
+    const sumPrice = skuList.reduce((pre, item) => {
       const salePrice =item.initSaled + item.soldQty
       pre += salePrice;
       return pre;
     }, 0)
+    return saleComputedSum(sumPrice)
   });
   //用药周期
   const cycleDay = computed<number>(() => {

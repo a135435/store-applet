@@ -1,9 +1,15 @@
 import { ref, computed } from "vue";
 import { useRectInfo } from "@/hooks";
-import { navigateBack, navigateTo } from "@/routes/utils/navigateUtils";
+import { isString } from "@/utils/isUtils";
+import {
+  navigateBack,
+  navigateTo,
+  reLaunch,
+} from "@/routes/utils/navigateUtils";
 import { RouteName } from "@/routes/enums/routeNameEnum";
 type JunmpType =
   | "Cate"
+  | "Home"
   | "Therapy"
   | "GoodsDetail"
   | "Login"
@@ -13,6 +19,18 @@ type JunmpType =
   | "UserVerify"
   | "OrderConfirm";
 export default function () {
+  const urlMap = {
+    Search: RouteName.Search,
+    Therapy: RouteName.Therapy,
+    GoodsDetail: RouteName.GoodsDetail,
+    Login: RouteName.Login,
+    Cate: RouteName.Cate,
+    Prescription: RouteName.Prescription,
+    Cart: RouteName.Cart,
+    UserVerify: RouteName.UserVerify,
+    OrderConfirm: RouteName.OrderConfirm,
+    Home: RouteName.Home,
+  };
   const { rectInfo } = useRectInfo();
   const customStyle = computed(() => {
     return {
@@ -25,17 +43,6 @@ export default function () {
     };
   });
   const jumpToUrl = (type: JunmpType, info: any = {}) => {
-    const urlMap = {
-      Search: RouteName.Search,
-      Therapy: RouteName.Therapy,
-      GoodsDetail: RouteName.GoodsDetail,
-      Login: RouteName.Login,
-      Cate: RouteName.Cate,
-      Prescription: RouteName.Prescription,
-      Cart: RouteName.Cart,
-      UserVerify: RouteName.UserVerify,
-      OrderConfirm: RouteName.OrderConfirm,
-    };
     navigateTo({
       url: urlMap[type],
       props: {
@@ -45,11 +52,19 @@ export default function () {
   };
 
   const contactUs = (e) => {
-    console.log('客服信息',e)
-  }
+    console.log("客服信息", e);
+  };
 
-  const handleBack = () => {
-    navigateBack();
+  const handleBack = async (reNav?:any) => {
+    try {
+      await navigateBack();
+    } catch (error) {
+      console.log(error);
+      if(!reNav || !isString(reNav)){
+        return  
+      }
+      reLaunch({ url: urlMap[reNav] });
+    }
   };
   return {
     customStyle,

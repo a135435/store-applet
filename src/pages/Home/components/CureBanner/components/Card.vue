@@ -27,6 +27,7 @@ import MaskBanner from "@/components/MaskBanner/index.vue";
 import { useCommon } from "@/hooks";
 import GoodsTitle from "@/pages/Category/goodsDetail/components/GoodsTitle.vue";
 import { isNumber, isNullOrUnDef } from "@/utils/isUtils";
+import { saleComputedSum } from "@/utils/commonUtils";
 type Props = { cardInfo: any, customStyle: StyleValue, imgHeight: string | number, imgWidth: string | number }
 const { jumpToUrl } = useCommon()
 const props = withDefaults(defineProps<Props>(),
@@ -35,10 +36,10 @@ const props = withDefaults(defineProps<Props>(),
 const formatterPrice = (price: any): number => {
     return isNullOrUnDef(price) ? 0 : isNumber(price) ? price : Number(price)
 }
-const saleCount = computed<number>(() => {
+const saleCount = computed<string>(() => {
     const initSaled = formatterPrice(props.cardInfo.initSaled)
     const soldQty = formatterPrice(props.cardInfo.soldQty)
-    return initSaled + soldQty
+    return saleComputedSum(initSaled + soldQty) 
 })
 </script>
 
