@@ -98,7 +98,7 @@ const onClose = () => {
 	emits('refresh')
 }
 const handleCheck = (info: any) => {
-	if (info.isPublish != 1 || info.isDeleted == 1) {
+	if (info.disabled) {
 		return
 	}
 	cartList.value.forEach(item => {
