@@ -49,6 +49,8 @@ import { queryGoodslistSearch } from "@/services/api/product";
 import MaskBanner from "@/components/MaskBanner/index.vue";
 import { useCommon } from "@/hooks";
 import goodsEmpty from "@/static/images/category/empty.png";
+import { saleComputedSum } from "@/utils/commonUtils";
+import { isNumber, isNullOrUnDef } from "@/utils/isUtils";
 
 const { jumpToUrl } = useCommon()
 
@@ -66,6 +68,9 @@ const coursePageVO = {
 }
 const loading = ref(false)
 const emptyRef = ref(false)
+const formatterPrice = (price: any): number => {
+    return isNullOrUnDef(price) ? 0 : isNumber(price) ? price : Number(price)
+}
 const priceSufix = computed(()=>{
     return (val)=>{
         if(val){
@@ -74,20 +79,15 @@ const priceSufix = computed(()=>{
             return '--'
         }
         
-   }
-     
+   } 
 })
 const qtySufix = computed(()=>{
     return (val,init)=>{
-        if(val || init){
-            return val + init;
-        }else{
-            return '0'
-        }
-        
+        const initSaled = formatterPrice(init)
+        const soldQty = formatterPrice(val)
+        return saleComputedSum(initSaled + soldQty)    
    }
 })
-
 
 async function onRefresh(){
     coursePageVO.current = 1
