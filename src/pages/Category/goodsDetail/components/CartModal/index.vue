@@ -5,7 +5,7 @@
 		<view class="popup-container">
 			<view class="popup-header">购物车</view>
 			<view class="clear-btn" @click="handleClearCart">清空购物车</view>
-            <div class="popup-content">
+            <view class="popup-content">
 				<scroll-view :scroll-y="true" class="cart-container" @scrolltolower="handleLoad">
 					<view class="cart-list" v-if="cartList.length">
 						<view class="cart-item" v-for="item in cartList" :key="item.id" :class="{ shelve: item.availStocks == 0 || item.isPublish !== 1 }">
@@ -56,7 +56,7 @@
 						</van-button>
 					</view>
 				</view>
-			</div>
+			</view>
 		</view>
 	</van-popup> 
 </template>
