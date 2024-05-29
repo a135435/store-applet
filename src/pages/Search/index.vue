@@ -16,7 +16,7 @@
                    </view>
                     <MaskBanner :is-use-type-mask="true"
 								 :type="item.availStocks == 0?'stockPlain':item.isPublish !== 1?'shelves':item.isPres == 1?'pres':null"
-								  v-if="(item.availStocks == 0 || item.isPublish !== 1 || item.isPres == 1) && item.type!=2"></MaskBanner>
+								  v-if="(item.availStocks == 0 || item.isPublish !== 1 || item.isPres == 1) && item.type!=2" :customStyle="{'fontSize':'19rpx'}"></MaskBanner>
                     <image mode="aspectFill" :src=item.firstImg></image>
                 </view>
                 <view class="goods-name">
@@ -174,8 +174,8 @@ function handleLoad(){
         margin-top: 22rpx;
     .goods-img{
         position: relative;
-        width: 150rpx;
-        height: 150rpx;
+        width: 125rpx;
+        height: 125rpx;
         image {
             height: 100%;
             width: 100%;
@@ -187,10 +187,10 @@ function handleLoad(){
                 top: 0;
                 border-top-left-radius: 10rpx;
                 border-bottom-right-radius: 10rpx;
-                padding: 12rpx;
+                padding: 2rpx 8rpx;
                 color: #fff;
                 background-color:var(--error-color);
-                font-size: 22rpx;
+                font-size: 18rpx;
                 z-index: 1;
             }
     }
@@ -207,6 +207,7 @@ function handleLoad(){
             text-overflow: ellipsis;
             position: absolute;
             top: 0;
+            font-size: 28rpx;
             
         }
         .spec{

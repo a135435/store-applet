@@ -19,15 +19,16 @@ const getCustomerDrugList = async () => {
         const param = {data:{}}
         if(customerId.value) param.data['customerId'] = customerId.value
         const res = await customerDrugList(param);
-        customerList.value = res
+        customerList.value = [...res]
+        uni.hideLoading();
     } catch (e) {
+        uni.hideLoading();
         uni.showToast({
             title: `获取失败：${e}`,
             icon: "none",
             mask: true,
         });
     } finally {
-        uni.hideLoading();
         customerLoading.value = false;
     }
 };
@@ -44,6 +45,7 @@ const customerDrugUserDelete = async (id:string) => {
                         mask: true,
                     });
                     await customerDrugDelete(id);
+                    uni.hideLoading();
                     uni.showToast({
                         title: "删除成功！",
                         icon: "none",
@@ -54,13 +56,13 @@ const customerDrugUserDelete = async (id:string) => {
                         customerUserDate.value = {}
                     }
                 } catch (e) {
+                    uni.hideLoading();
                     uni.showToast({
                         title: `删除失败：${e}`,
                         icon: "none",
                         mask: true,
                     });
                 } finally {
-                    uni.hideLoading();
                     customerLoading.value = false;
                 }
 			}
@@ -75,15 +77,15 @@ const getCustomerDrugDetails = async(id:string)=>{
             mask: true,
         });
         const res =  await customerDrugDetails(id)
+        uni.hideLoading(); 
         return res
     } catch (e) {
+        uni.hideLoading(); 
         uni.showToast({
             title: `获取失败：${e}`,
             icon: 'none',
             mask: true
         })
-    } finally {
-        uni.hideLoading(); 
     }
 }
 // 新增 修改
@@ -107,6 +109,7 @@ const handleCustomerDrug = async(form,type,userId)=>{
           if(customerId.value) param.data['customerId'] = customerId.value
           await customerDrugAdd(param)
         }
+        uni.hideLoading();
         uni.showToast({
             title: "保存成功！",
             icon: "none",
@@ -115,14 +118,12 @@ const handleCustomerDrug = async(form,type,userId)=>{
         navigateBack()
         await getCustomerDrugList()
     } catch (e) {
+        uni.hideLoading();
         uni.showToast({
             title: `保存失败：${e}`,
             icon: 'none',
             mask: true,
-            duration: 2500
         })
-    } finally {
-        uni.hideLoading();
     }
 }
 //存储需要的用药人

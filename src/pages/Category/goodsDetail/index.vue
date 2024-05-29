@@ -116,7 +116,7 @@ import GoodsSkuModal from "./components/GoodsSkuModal/index.vue"
 import CartModal from "./components/CartModal/index.vue"
 import GoodsTitle from "./components/GoodsTitle.vue"
 import PriceContent from "@/pages/Category/components/PriceContent.vue"
-import BannerContainer from "@/pages/Home/components/BannerContainer.vue";
+import BannerContainer from "@/components/BannerContainer/index.vue";
 import TherapyDrug from "./components/TherapyDrug.vue";
 import MedicinalExplian from "./components/MedicinalExplian.vue";
 import TagBtn from "@/components/TagBtn/index.vue";

@@ -7,14 +7,16 @@
             </view>
         </view>
         <view class="card-list" v-if="isShowCard">
-            <view class="card-item" @click="jumpToUrl(item.key)" :style="{ 'background-image': `url(${item.bgUrl})` }"
-                v-for="(item, index) in catePannelData" :key="item.key">
-                <view class="card-left">
-                    <view class="card-line" :style="{ backgroundColor: item.color }"></view>
-                    <view class="card-title">{{ item.name }}</view>
-                    <view class="card-desc">{{ item.subName }}</view>
+            <view class="card-item" @click="jumpToUrl(item.key)"  v-for="(item, index) in catePannelData" :key="item.key">
+                <view class="card-warp">
+                    <view class="card-left">
+                        <view class="card-line" :style="{ backgroundColor: item.color }"></view>
+                        <view class="card-title">{{ item.name }}</view>
+                        <view class="card-desc">{{ item.subName }}</view>
+                    </view>
+                    <image :src="item.icon" mode="widthFix"></image>
                 </view>
-                <image :src="item.icon" mode="widthFix"></image>
+                <image class="bg-img" :src="item.bgUrl" mode="aspectFit"></image>
             </view>
         </view>
     </view>
@@ -114,43 +116,59 @@ onMounted(() => {
         justify-content: space-between;
 
         .card-item {
+            position: relative;
             box-sizing: border-box;
-            padding: 20rpx;
             // width: calc(100% / 2.1);
             width: 320rpx;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            background-repeat: no-repeat;
-            background-size: 100% 100%;
-
-            .card-left {
-                position: relative;
-                margin-right: 10rpx;
-
-                .card-line {
-                    position: absolute;
-                    left: 0rpx;
-                    top: 30rpx;
-                    border-radius: 40rpx;
-                    width: 30rpx;
-                    height: 13rpx;
+            height: 160rpx;
+            
+            .card-warp{
+                display: flex;
+                padding: 20rpx;
+                justify-content: space-between;
+                align-items: center;
+                width: 100%;
+                height: 100%;
+                position: absolute;
+                box-sizing: border-box;
+                left: 0;
+                top: 0;
+                z-index: 1;
+                .card-left {
+                    margin-right: 10rpx;
+                    position: relative;
+    
+                    .card-line {
+                        position: absolute;
+                        left: 0rpx;
+                        top: 30rpx;
+                        border-radius: 40rpx;
+                        width: 30rpx;
+                        height: 13rpx;
+                    }
+    
+                    .card-title {
+                        margin-bottom: 20rpx;
+                        font-size: 30rpx;
+                        font-weight: bold;
+                    }
+    
+                    .card-desc {
+                        color: #999;
+                        font-size: 24rpx;
+                    }
                 }
-
-                .card-title {
-                    margin-bottom: 20rpx;
-                    font-size: 30rpx;
-                    font-weight: bold;
-                }
-
-                .card-desc {
-                    color: #999;
-                    font-size: 24rpx;
+    
+                image {
+                    width: 120rpx;
                 }
             }
-
-            image {
-                width: 120rpx;
+            .bg-img{
+                width: 100%;
+                height: 100%;
+                position: absolute;
+                left: 0;
+                top: 0;
             }
         }
     }
