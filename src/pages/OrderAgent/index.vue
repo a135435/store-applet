@@ -10,7 +10,7 @@
             </view>
         </BannerContainer>
         <view class="footer-box">
-            <view class="btn" :style="{backgroundImage:item.bgColor}" @click="jumpToUrl(item.key)" v-for="(item, index) in btnList" :key="item.key">
+            <view class="btn" :style="{backgroundImage:item.bgColor}" @click="jumpToUrl(item.key,{placeOrder:1})" v-for="(item, index) in btnList" :key="item.key">
                 <view class="btn-label">{{ item.label }}</view>
                 <image :src="item.icon" mode="aspectFit" class="btn-icon"></image>
             </view>
@@ -51,7 +51,6 @@ const btnList = ref<BtnItem[]>([
     }
 ])
 onLoad((options)=>{
-    console.log(userInfo.value)
   if(!_token.value){
     jumpToUrl('Login')
   }
