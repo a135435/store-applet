@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onLaunch, onShow, onHide } from "@dcloudio/uni-app";
 import { getStateInfo } from "./services/api/account";
+import { bindGroupManager } from "./services/api/placeOrder";
 import { getDisplayStatue } from "./services/api/system";
 import { getLoginCode } from "./utils/wxSdkUtils/account";
 import { navigateTo } from "./routes/utils/navigateUtils";
@@ -15,7 +16,7 @@ onLaunch(async() => {
   bootstrap()
   try{
     await checkState()
-    await checkMallLink()
+    // await checkMallLink()
   }
   catch(e){
     console.log('launch check error',e);
@@ -28,7 +29,7 @@ onShow(async() => {
     try{
       bootstrap()
       await checkState()
-      await checkMallLink()
+      // await checkMallLink()
     }
     catch(e){
       console.log('show check error',e);
@@ -72,57 +73,61 @@ async function jumpToGoodsDetailByState(state:string){
 }
 async function checkState() {
   let _state:string
+  let _type = null
   const options = wx.getLaunchOptionsSync()
   if(options.scene == 1167){
     const _extraData = options.referrerInfo.extraData || {}
     const extraData = isObject(_extraData)?_extraData:JSON.parse(_extraData)
-    _state = extraData.state
+    _state = extraData.state ?? extraData.mallLink
+    _type = extraData.mallLink
   }
   else{
     _state = options.query.scene
-  }
+  } 
   if(_state){
     try{
-      await jumpToGoodsDetailByState(_state)
+      if(_type){
+        await jumpToMallLink(_state)
+      }else{
+        await jumpToGoodsDetailByState(_state)
+      }
     }
     catch(e){
       console.log('get state error:',e);
     }
   }
 }
-async function checkMallLink() {
-  let mallLink:string
-  const options = wx.getLaunchOptionsSync()
-  if(options.scene == 1167){
-    const _extraData = options.referrerInfo.extraData || {}
-    const extraData = isObject(_extraData)?_extraData:JSON.parse(_extraData)
-    mallLink = extraData.state ?? extraData.mallLink
-  }
-  else{
-    mallLink = options.query.scene
-  }
-  if(!mallLink){
-    try{
-      await jumpToUser('b95649cdbe0c4dab8b3ec4a35af18cf4')
-    }
-    catch(e){
-      console.log('get state error:',e);
-    }
-  }
-}
-async function jumpToUser(mallLink:string) {
+// async function checkMallLink() {
+//   let mallLink:string
+//   const options = wx.getLaunchOptionsSync()
+//   if(options.scene == 1167){
+//     const _extraData = options.referrerInfo.extraData || {}
+//     const extraData = isObject(_extraData)?_extraData:JSON.parse(_extraData)
+//     mallLink = extraData.mallLink
+//   }
+//   else{
+//     mallLink = options.query.scene
+//   }
+//   if(mallLink){
+//     try{
+//       await jumpToMallLink(mallLink)
+//     }
+//     catch(e){
+//       console.log('get state error:',e);
+//     }
+//   }
+// }
+async function jumpToMallLink(mallLink:string) {
   try{
-    return
-    // console.log(JSON.stringify({key:mallLink}));
-    // await bindGroupManager(JSON.stringify({key:mallLink}))
-    // const _loginCode = await getLoginCode()
-    //   try {
-    //     await userLogin(_loginCode)
-    //   }
-    //   catch (e) {
-    //     console.log('login error:', e);
-    //   }
-    // navigateTo({url:RouteName.User})
+    await bindGroupManager(mallLink)
+    const _loginCode = await getLoginCode()
+      try {
+        await userLogin(_loginCode)
+        navigateTo({url:RouteName.OrderAgent})
+      }
+      catch (e) {
+        console.log('login error:', e);
+      }
     return
   }
   catch(e){

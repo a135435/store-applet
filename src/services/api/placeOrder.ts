@@ -14,10 +14,9 @@ const enum PlaceOrderApi{
 }
 
 //绑定群管
-export async function bindGroupManager(params){
-    return JRequest.post({
-        url: PlaceOrderApi.bindGroupManager,
-        params
+export async function bindGroupManager(key){
+    return JRequest.get({
+        url: `${PlaceOrderApi.bindGroupManager}?key=${key}`,
     });
 }
 
