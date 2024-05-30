@@ -71,7 +71,7 @@ const agreementMap = [
         title: '隐私政策'
     }
 ]
-const toAgreement = (src: agreementEnum, title: string) => {
+const toAgreement = (src:string, title: string) => {
     navigateTo({
         url: RouteName.Webview,
         props: {

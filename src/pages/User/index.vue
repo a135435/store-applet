@@ -391,7 +391,7 @@ const loginFn = () => {
                 }
 
                 .item-info {
-                    font-size: 20rpx;
+                    font-size: 24rpx;
                     margin-top: 10rpx;
                 }
             }
