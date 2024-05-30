@@ -49,12 +49,6 @@ const list = ref([
         value: "",
         isShow: true,
     },
-    {
-        key: "remark",
-        label: "备注",
-        value: "",
-        isShow: true,
-    },
 ])
 watch(() => props.state, (newVal) => {
     if (isObject(newVal)) {

@@ -46,7 +46,7 @@
 				</BannerContainer>
 				<template v-if="curType === '2'">
 					<BannerContainer custom-style="margin-bottom:20rpx;" title="产品列表">
-						<ProductList :list="tempGoodsInfo.therapyDrugItemDTOSList || []"></ProductList>
+						<ProductList :remark="productRemark" :list="tempGoodsInfo.therapyDrugItemDTOSList || []"></ProductList>
 					</BannerContainer>
 					<TherapyDrug :state="tempGoodsInfo.therapyDrugDetailDTO || {}"></TherapyDrug>
 					<BannerContainer title="套餐描述" v-if="tempGoodsInfo.desc">
@@ -129,7 +129,7 @@ import "@/static/css/quill.snow.css"
 import { storeToRefs } from "pinia";
 const { jumpToUrl, rectInfo, handleBack, contactUs } = useCommon()
 const { token, info: userInfo } = storeToRefs(userInfoStore())
-const { tempGoodsInfo, initSaled, dailyCost, cycleDay, showSku, detailId, productInsertsDTO, getDetail,modalType } = useGoodsInfo()
+const { tempGoodsInfo, initSaled, dailyCost, cycleDay, showSku, detailId, productInsertsDTO, getDetail,modalType,productRemark, } = useGoodsInfo()
 const { getCartCount, tempCartNum, showCartModal,btnMap } = useCartInfo()
 const { tagList } = useCureInfo(tempGoodsInfo)
 const { handleSave } = useCart(tempGoodsInfo)

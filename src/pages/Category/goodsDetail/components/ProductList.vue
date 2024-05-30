@@ -12,9 +12,9 @@
     <view class="opt-btn" @click="handleOpen" v-if="list.length > _count">
       {{ curStatus ? '查看更多' : '收起' }}
     </view>
-    <view class="tip">
+    <view class="tip" v-if="remark">
       <image :src="tipIcon" mode="aspectFit"></image>
-      <text>本产品由国药股份有限公司广州旗舰店配送，7个工作日内发货</text>
+      <text>{{ remark }}</text>
     </view>
   </view>
 </template>
@@ -23,9 +23,11 @@
 import { ref, onMounted, getCurrentInstance, watch, nextTick,computed } from "vue";
 import tipIcon from "@/static/images/common/tip.png";
 const props = withDefaults(defineProps<{
-  list: any[]
+  list: any[],
+  remark: string,
 }>(), {
-  list: () => ([])
+  list: () => ([]),
+  remark:''
 })
 const instance = getCurrentInstance()
 const query = uni.createSelectorQuery().in(instance)
