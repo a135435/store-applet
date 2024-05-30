@@ -1,0 +1,100 @@
+import {JRequest} from "@/services/index"
+import type { PageVOType } from "@/pages/User/prescription/types";
+
+const enum PlaceOrderApi{
+    bindGroupManager = '/applet/placeOrder/bindGroupManager',
+    pageSearchSgGmMember = '/applet/placeOrder/pageSearchSgGmMember',
+    pageSearchSgGmCourse = '/applet/placeOrder/pageSearchSgGmCourse',
+    pagePurchaseAgentPres = '/applet/placeOrder/pres/pagePurchaseAgentPres',
+    nonPresConfirmOrder = '/applet/placeOrder/order/confirmOrder/nonPres',
+    presConfirmOrder = '/applet/placeOrder/order/confirmOrder/pres',
+    createOrder = '/applet/placeOrder/order/createOrder',
+    orderByStatus = '/applet/placeOrder/order/queryOrderByStatus',
+    orderDetail = '/applet/placeOrder/order/getOrderDetail',
+}
+
+//绑定群管
+export async function bindGroupManager(params){
+    return JRequest.post({
+        url: PlaceOrderApi.bindGroupManager,
+        params
+    });
+}
+
+//获取群管名下会员
+export async function queryPageSearchSgGmMember(params){
+    return JRequest.post({
+        url: PlaceOrderApi.pageSearchSgGmMember,
+        params
+    });
+}
+
+//获取群管关联课程
+export async function queryPageSearchSgGmCourse(params){
+    return JRequest.post({
+        url: PlaceOrderApi.pageSearchSgGmCourse,
+        params
+    });
+}
+
+//处方单列表
+export async function queryPagePurchaseAgentPres(params){
+    return JRequest.post({
+        url: PlaceOrderApi.pagePurchaseAgentPres,
+        params
+    });
+}
+
+//非处方药订单确认（header返回request-no）
+export async function placeNonPresConfirmOrder(params){
+    return JRequest.post({
+        url: PlaceOrderApi.nonPresConfirmOrder,
+        params,
+        requestConfig:{
+            extendResHeaders:['request-no']
+        }
+    });
+}
+
+//处方药订单确认（header返回request-no）
+export async function placePresConfirmOrder(params){
+    return JRequest.post({
+        url: PlaceOrderApi.presConfirmOrder,
+        params,
+        requestConfig:{
+            extendResHeaders:['request-no']
+        }
+    });
+}
+
+//创建订单（需要request-no校验幂等性）
+export async function placeCreateOrder(params,requestNo:string){
+    return JRequest.post({
+        url: PlaceOrderApi.createOrder,
+        params,
+        requestConfig:{
+            extendHeaders:{
+                "request-no":requestNo
+            },
+        }
+    });
+}
+
+//下单记录
+export async function placeOrderByStatus(params){
+    return JRequest.post({
+        url: PlaceOrderApi.orderByStatus,
+        params
+    });
+}
+
+//获取订单详情（header返回request-no）
+export async function placeOrderDetail(params){
+    return JRequest.post({
+        url: PlaceOrderApi.orderDetail,
+        params,
+        requestConfig:{
+            extendResHeaders:['request-no']
+        }
+    });
+}

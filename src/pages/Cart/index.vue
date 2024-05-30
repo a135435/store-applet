@@ -80,7 +80,7 @@ const { token } = storeToRefs(userInfoStore())
 const { jumpToUrl } = useCommon()
 const { loading, getList, handleLoad, cartList, reloadData, isOpenRefresh, handleRefresh, handleRefreshStore,
 	loadStatus, computedSumPrice, handleDel, sumPrice, chooseSum,
-	btnStatus, handleChangeStatus, btnMap, handleDelModal, handleStepChange, handleClick } = useCartData(handleReset)
+	btnStatus, handleChangeStatus, btnMap, handleDelModal, handleStepChange, handleClick } = useCartData({resetFn:handleReset})
 const isAll = ref<boolean>(false)
 
 const handleClickAll = (val: boolean) => {
