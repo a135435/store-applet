@@ -1,5 +1,6 @@
 <template>
-    <view class="card-warp" :style="customStyle" @click="jumpToUrl('GoodsDetail', { id: cardInfo.id, type: cardInfo.type })">
+    <view class="card-warp" :style="customStyle"
+        @click="jumpToUrl('GoodsDetail', { id: cardInfo.id, type: cardInfo.type, placeOrder })">
         <view class="header-box">
             <view class="type" v-if="cardInfo.cateName">
                 {{ cardInfo.cateName }}
@@ -20,13 +21,13 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed,type StyleValue } from "vue";
+import { ref, computed, type StyleValue } from "vue";
 import MaskBanner from "@/components/MaskBanner/index.vue";
 import { useCommon } from "@/hooks";
 import GoodsTitle from "@/pages/Category/goodsDetail/components/GoodsTitle.vue";
 import { isNumber, isNullOrUnDef } from "@/utils/isUtils";
 const { jumpToUrl } = useCommon()
-const props = withDefaults(defineProps<{ cardInfo: any, customStyle: StyleValue }>(),
+const props = withDefaults(defineProps<{ cardInfo: any, customStyle: StyleValue, placeOrder: string }>(),
     { cardInfo: () => ({}), customStyle: () => ({}) }
 );
 const formatterPrice = (price: any): number => {

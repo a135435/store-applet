@@ -13,6 +13,14 @@ const enum PlaceOrderApi{
     orderDetail = '/applet/placeOrder/order/getOrderDetail',
 }
 
+//绑定群管
+export async function bindGroupManager(params){
+    return JRequest.post({
+        url: PlaceOrderApi.bindGroupManager,
+        params
+    });
+}
+
 //获取群管名下会员
 export async function queryPageSearchSgGmMember(params){
     return JRequest.post({

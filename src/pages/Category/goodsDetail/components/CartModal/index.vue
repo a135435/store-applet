@@ -76,15 +76,18 @@ interface Props {
 	show: boolean;
 	safeBottom: boolean;
 	customStyle: StyleValue;
+	placeOrder:any;
 }
-const { loading, handleLoad, cartList, reloadData,handleStepChange,
-	loadStatus, computedSumPrice, sumPrice, btnStatus, handleChangeStatus,
-	 btnMap, handleClick, handleDelModal,handleClearCart,handleDel } = useCartData()
 const props = withDefaults(defineProps<Props>(), {
 	show: false,
 	safeBottom: true,
 	customStyle: () => ({}),
+	placeOrder:null
 })
+const _placeOrder = computed(() => props.placeOrder)
+const { loading, handleLoad, cartList, reloadData,handleStepChange,
+	loadStatus, computedSumPrice, sumPrice, btnStatus, handleChangeStatus,
+	 btnMap, handleClick, handleDelModal,handleClearCart,handleDel } = useCartData({placeOrder:_placeOrder})
 const emits = defineEmits<{
 	(e: 'update:show', val: boolean): void;
 	(e: 'refresh'): void;

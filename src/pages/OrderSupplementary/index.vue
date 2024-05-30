@@ -106,16 +106,15 @@ const handleSave = () => {
     if (!handleCheck()) {
         return
     }
-    const params = {
-        memberId: modal.value.memeberId,
-        courseId: modal.value.courseId,
+    const routeProps = {
+        placeOrder:1
     }
     switch (modal.value.goodsType) {
         case '1':
-            jumpToUrl('Cate',params)
+            jumpToUrl('Cate',routeProps)
             break;
         case '2':
-            jumpToUrl('Therapy',params)
+            jumpToUrl('Therapy',routeProps)
             break;
         default:
             break;

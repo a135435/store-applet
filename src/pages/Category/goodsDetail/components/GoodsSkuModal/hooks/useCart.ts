@@ -7,6 +7,7 @@ import { RouteName } from "@/routes/enums/routeNameEnum";
 import { navigateTo } from "@/routes/utils/navigateUtils";
 import { userInfoStore } from "@/stores/modules/user";
 import { useCommon } from "@/hooks";
+import { placeNonPresConfirmOrder } from "@/services/api/placeOrder";
 import {
 	cartAdd,
 	cartPreOrderAdd,
@@ -21,7 +22,7 @@ export interface OptionAdd { productId: string, specId: string, isPres: 0 | 1, c
 
 export type BtnType = 'cart' | 'shop'
 
-export default function (goodsInfo: Ref<any>) {
+export default function (goodsInfo: Ref<any>,placeOrder:Ref<any>) {
 	const { token, info: userInfo } = storeToRefs(userInfoStore())
 	const { jumpToUrl } = useCommon()
 	const cartNum = ref<number>(1);
@@ -95,7 +96,8 @@ export default function (goodsInfo: Ref<any>) {
 				money: info.money,
 			},
 		};
-		const res = await NonPres(params);
+		const api = placeOrder.value == '1'?placeNonPresConfirmOrder:NonPres
+		const res = await api(params);
 		return res;
 	};
 	//统计价格
@@ -152,13 +154,29 @@ export default function (goodsInfo: Ref<any>) {
 				orderInfo = notPresRes;
 			}
 			uni.hideLoading();
+			const routeProps = {
+				orderInfo: encodeURIComponent(JSON.stringify(orderInfo)),
+				type:goodsInfo.value.type,
+				placeOrder:placeOrder.value
+			}
+			if (res.isPres === 1 && placeOrder.value!='1' && !userInfo.value.isAuth) {
+				uni.showToast({
+					title: '您的个人信息还没有认证！',
+					mask: true,
+					icon: 'none'
+				})
+				setTimeout(() => {
+					jumpToUrl('UserVerify',{
+						orderInfo:routeProps.orderInfo,
+						type:routeProps.type,
+					})
+				},1500)
+				return
+			}
 			callback && callback()
 			navigateTo({
 				url: baseUrl,
-				props: {
-					orderInfo: encodeURIComponent(JSON.stringify(orderInfo)),
-					type:goodsInfo.value.type
-				},
+				props:routeProps,
 			});
 		} catch (error) {
 			uni.hideLoading();
@@ -204,14 +222,6 @@ export default function (goodsInfo: Ref<any>) {
 				addCart(callback)
 				break;
 			case 'shop':
-				if (goodsInfo.value.isPres === 1 && !userInfo.value.isAuth) {
-					uni.showToast({
-						title: '您的个人信息还没有认证！',
-						mask: true,
-						icon: 'none'
-					})
-					return
-				}
 				handleCartPreOrderAdd(callback)
 				break;
 			default:

@@ -104,8 +104,8 @@
 			</view>
 		</view>
 	</view>
-	<GoodsSkuModal v-model:show="showSku" @refresh='handleRefresh' :is-show-init-cart-count="true" :modalType='modalType' :state='tempGoodsInfo' />
-	<CartModal v-model:show="showCartModal" @refresh='handleRefresh'></CartModal>
+	<GoodsSkuModal v-model:show="showSku" :place-order="placeOrder" @refresh='handleRefresh' :is-show-init-cart-count="true" :modalType='modalType' :state='tempGoodsInfo' />
+	<CartModal v-model:show="showCartModal" :placeOrder='placeOrder' @refresh='handleRefresh'></CartModal>
 </template>
 
 <script setup lang="ts">
@@ -130,12 +130,14 @@ import "@/static/css/quill.bubble.css"
 import "@/static/css/quill.core.css"
 import "@/static/css/quill.snow.css"
 import { storeToRefs } from "pinia";
+//代下单
+const placeOrder = ref<string>(null)
 const { jumpToUrl, rectInfo, handleBack, contactUs } = useCommon()
 const { token, info: userInfo } = storeToRefs(userInfoStore())
 const { tempGoodsInfo, initSaled, dailyCost, cycleDay, showSku, detailId, productInsertsDTO, getDetail,modalType } = useGoodsInfo()
 const { getCartCount, tempCartNum, showCartModal,btnMap } = useCartInfo()
 const { tagList } = useCureInfo(tempGoodsInfo)
-const { handleSave } = useCart(tempGoodsInfo)
+const { handleSave } = useCart(tempGoodsInfo,placeOrder)
 //2疗法 1药品
 type Detailtype = '1' | '2'
 const curType = ref<Detailtype>('1')
@@ -183,9 +185,10 @@ const handleRefresh = () => {
 watch(()=>token.value,()=>{
 	getCartCount()
 })
-onLoad((options: { id: string, type: Detailtype }) => {
+onLoad((options: { id: string, type: Detailtype,placeOrder:string }) => {
 	detailId.value = options.id
 	curType.value = options.type || '1'
+	placeOrder.value = options.placeOrder
 	getDetail()
 	if (token.value) {
 		getCartCount()
