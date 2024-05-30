@@ -92,9 +92,6 @@ onShow(() => {
         userInfo.nickname = '点此登录'
     }
 })
-
-
-
 // 获取个人信息
 const getUserInfoFn = () => {
     getUserInfo().then((res) => {
@@ -403,7 +400,7 @@ const loginFn = () => {
                 }
 
                 .item-info {
-                    font-size: 20rpx;
+                    font-size: 24rpx;
                     margin-top: 10rpx;
                 }
             }
