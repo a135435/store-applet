@@ -7,6 +7,7 @@ import {
   cartCountPrice,
   cartAllDel,
 } from "@/services/api/product";
+import { placeNonPresConfirmOrder } from "@/services/api/placeOrder";
 import { PrescriptionToEdit } from "@/services/api/prescription";
 import { NonPres } from "@/services/api/Order";
 import { userInfoStore } from "@/stores/modules/user";
@@ -21,7 +22,12 @@ interface DataSku {
   specId: string;
 }
 type CartStatus = "shelves" | "pres" | "stock";
-export default function (resetFn?: () => void) {
+interface Props {
+  resetFn?: () => void;
+  placeOrder?:Ref<any>;
+}
+export default function (props:Props) {
+  const { resetFn,placeOrder } = props;
   const pageVo = reactive({
     current: 1,
     size: 20,
@@ -239,7 +245,7 @@ export default function (resetFn?: () => void) {
     }
   };
   const reloadData = () => {
-    resetFn && resetFn();
+    resetFn&&resetFn();
     cartList.value = [];
     pageVo.current = 1;
     pageVo.total = 0;
@@ -277,14 +283,16 @@ export default function (resetFn?: () => void) {
           money: Number((sumPrice.value * 100).toFixed(2)),
         },
       };
-      const res = await NonPres(params);
+      const api = placeOrder?.value == 1 ?placeNonPresConfirmOrder:NonPres
+      const res = await api(params);
       uni.hideLoading();
       const orderInfo = encodeURIComponent(JSON.stringify(res));
       navigateTo({
         url: RouteName.OrderConfirm,
         props: {
           orderInfo,
-          type:1
+          type:1,
+          placeOrder:placeOrder?.value,
         },
       });
     } catch (error) {
@@ -314,7 +322,7 @@ export default function (resetFn?: () => void) {
       const res = await PrescriptionToEdit(params);
       const orderInfo = encodeURIComponent(JSON.stringify(res));
       uni.hideLoading();
-      if (!userInfo.value.isAuth) {
+      if (placeOrder?.value !=1 && !userInfo.value.isAuth) {
         uni.showToast({
           title: "您的个人信息还没有认证！",
           mask: true,
@@ -336,6 +344,7 @@ export default function (resetFn?: () => void) {
           props: {
             orderInfo,
             type:1,
+            placeOrder:placeOrder?.value,
           },
         });
       }

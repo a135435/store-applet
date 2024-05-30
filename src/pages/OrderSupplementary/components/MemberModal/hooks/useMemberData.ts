@@ -1,66 +1,12 @@
 import { ref, reactive,type Ref } from "vue";
+import { queryPageSearchSgGmMember } from "@/services/api/placeOrder";
 export default function (modal: Ref<any>) {
   const pageVo = reactive({
     current: 1,
-    size: 20,
+    size: 30,
     total: 0,
   });
-  const memberList = ref<any[]>([
-    {
-      id: 1,
-      name: "张三",
-      nickName:"刘梓妍",
-      img:"https://img0.baidu.com/it/u=671112370,873229032&fm=253&app=120&size=w931&n=0&f=JPEG&fmt=auto?sec=1716915600&t=b32334ee170397264e143e4b068c1876",
-    },
-    {
-      id: 2,
-      name: "张三asdasdasdasdasdasdsadddddddddddddddddddddd",
-      nickName:"刘梓妍asdasdasdasdasdasdasdasdasdasdasdasdasdas",
-      img:"https://img0.baidu.com/it/u=671112370,873229032&fm=253&app=120&size=w931&n=0&f=JPEG&fmt=auto?sec=1716915600&t=b32334ee170397264e143e4b068c1876",
-    },
-    {
-      id: 3,
-      name: "张三",
-      nickName:"刘梓妍asdasdasdasdasdasdasdasdasdasdasdasdasdas",
-      img:"https://img0.baidu.com/it/u=671112370,873229032&fm=253&app=120&size=w931&n=0&f=JPEG&fmt=auto?sec=1716915600&t=b32334ee170397264e143e4b068c1876",
-    },
-    {
-      id: 4,
-      name: "张三",
-      nickName:"刘梓妍",
-      img:"https://img0.baidu.com/it/u=671112370,873229032&fm=253&app=120&size=w931&n=0&f=JPEG&fmt=auto?sec=1716915600&t=b32334ee170397264e143e4b068c1876",
-    },
-    {
-      id: 5,
-      name: "张三",
-      nickName:"刘梓妍asdasdasdasdasdasdasdasdasdasdasdasdasdas",
-      img:"https://img0.baidu.com/it/u=671112370,873229032&fm=253&app=120&size=w931&n=0&f=JPEG&fmt=auto?sec=1716915600&t=b32334ee170397264e143e4b068c1876",
-    },
-    {
-      id: 6,
-      name: "张三",
-      nickName:"刘梓妍",
-      img:"https://img0.baidu.com/it/u=671112370,873229032&fm=253&app=120&size=w931&n=0&f=JPEG&fmt=auto?sec=1716915600&t=b32334ee170397264e143e4b068c1876",
-    },
-    {
-      id: 7,
-      name: "张三",
-      nickName:"刘梓妍",
-      img:"https://img0.baidu.com/it/u=671112370,873229032&fm=253&app=120&size=w931&n=0&f=JPEG&fmt=auto?sec=1716915600&t=b32334ee170397264e143e4b068c1876",
-    },
-    {
-      id: 8,
-      name: "张三",
-      nickName:"刘梓妍",
-      img:"https://img0.baidu.com/it/u=671112370,873229032&fm=253&app=120&size=w931&n=0&f=JPEG&fmt=auto?sec=1716915600&t=b32334ee170397264e143e4b068c1876",
-    },
-    {
-      id: 9,
-      name: "张三",
-      nickName:"刘梓妍",
-      img:"https://img0.baidu.com/it/u=671112370,873229032&fm=253&app=120&size=w931&n=0&f=JPEG&fmt=auto?sec=1716915600&t=b32334ee170397264e143e4b068c1876",
-    },
-  ]);
+  const memberList = ref<any[]>([]);
   const loading = ref<boolean>(false);
   const loadStatus = ref<"loading" | "noData">("loading");
   //获取列表
@@ -69,22 +15,17 @@ export default function (modal: Ref<any>) {
       loadStatus.value = "loading";
       loading.value = true;
       const params = {
-        data: {},
+        data: {
+          keyword:modal.value.keyword,
+        },
         pageVO: {
           current: pageVo.current,
           size: pageVo.size,
         },
       };
-      //   let { records, total } = await cartPage(params);
-      //   records = records.map((item) => {
-      //     return {
-      //       ...item,
-      //       isCheck: false,
-      //       disabled: item.isPublish !== 1 || item.availStocks == 0 || item.isSpecDeleted == 1,
-      //     };
-      //   });
-      //   memberList.value = [...memberList.value, ...records];
-      //   pageVo.total = Number(total);
+        let { records, total } = await queryPageSearchSgGmMember(params);
+        memberList.value = [...memberList.value, ...records];
+        pageVo.total = Number(total);
     } catch (e) {
       uni.showToast({
         title: `获取失败：${e}`,

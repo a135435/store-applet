@@ -44,7 +44,7 @@ import MemberModal, { type MemberInfo } from "./components/MemberModal/index.vue
 import CourseModal, { type CourseInfo } from "./components/CourseModal/index.vue";
 import radioNormal from "@/static/images/user/orderAgent/radioNormal.png";
 import radioActive from "@/static/images/user/orderAgent/radioActive.png";
-import {useCommon} from '@/hooks'
+import { useCommon } from '@/hooks'
 type TypeCard = 'member' | 'course' | 'goods'
 const { jumpToUrl } = useCommon()
 const initParams = {
@@ -75,49 +75,63 @@ const handleClick = (type: TypeCard) => {
     }
 }
 const handleMemberRefresh = (info: MemberInfo) => {
-    if(info.id){
+    if (info.id) {
         modal.value.memberName = info.nickName
-    }else{
+    } else {
         modal.value.memberName = '请选择'
     }
     modal.value.memeberId = info.id
 }
 const handleCourseRefresh = (info: CourseInfo) => {
-    if(info.id){
+    console.log(info)
+    if (info.id) {
         modal.value.courseName = info.name
-    }else{
+    } else {
         modal.value.courseName = '请选择'
     }
     modal.value.courseId = info.id
 }
-const handleCheck = ()=>{
-    if(!modal.value.memeberId){
+const handleCheck = () => {
+    if (!modal.value.memeberId) {
         uni.showToast({
             title: '请选择下单会员',
             icon: 'none',
-            mask:true,
+            mask: true,
         })
         return false
     }
     return true
 }
 const handleSave = () => {
-    if(!handleCheck()){
+    if (!handleCheck()) {
         return
     }
-    try {
-       uni.showLoading()
-       setTimeout(() => {
-         uni.hideLoading()
-       }, 1000);        
-    } catch (error) {
-        uni.hideLoading()
-        uni.showToast({
-            title: `保存失败：${error}`,
-            icon: 'none',
-            mask:true,
-        })
+    const routeProps = {
+        placeOrder:1
     }
+    switch (modal.value.goodsType) {
+        case '1':
+            jumpToUrl('Cate',routeProps)
+            break;
+        case '2':
+            jumpToUrl('Therapy',routeProps)
+            break;
+        default:
+            break;
+    }
+    // try {
+    //    uni.showLoading()
+    //    setTimeout(() => {
+    //      uni.hideLoading()
+    //    }, 1000);        
+    // } catch (error) {
+    //     uni.hideLoading()
+    //     uni.showToast({
+    //         title: `保存失败：${error}`,
+    //         icon: 'none',
+    //         mask:true,
+    //     })
+    // }
 }
 const onChange = (e) => {
     modal.value.goodsType = e.detail
@@ -126,7 +140,7 @@ const onChange = (e) => {
 
 <style scoped lang="scss">
 :deep .van-search {
-	padding: 0 !important;
+    padding: 0 !important;
 }
 
 :deep(.van-radio__icon-wrap) {
@@ -149,7 +163,7 @@ const onChange = (e) => {
     width: 100vw;
     height: 100vh;
     box-sizing: border-box;
-    padding: 20rpx;
+    padding: 24rpx;
     background-color: #f5f5f5;
     font-size: 28rpx;
 
@@ -181,6 +195,7 @@ const onChange = (e) => {
         width: 100vw;
         padding: 20rpx 20rpx 30rpx;
         box-sizing: border-box;
+        background-color: #fff;
     }
 }
 </style>
