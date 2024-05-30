@@ -63,6 +63,7 @@ interface Props {
 	isAutoComputedPrice: boolean;
 	type: BtnType,
 	modalType: BtnType,
+	placeOrder:string | null,
 }
 const props = withDefaults(defineProps<Props>(), {
 	isShowInitCartCount: false,
@@ -74,13 +75,14 @@ const props = withDefaults(defineProps<Props>(), {
 	type: 'cart',
 	modalType: 'cart'
 })
+const _placeOrder = computed(()=>props.placeOrder)
 const emits = defineEmits<{
 	(e: 'update:show', val: boolean): void;
 	(e: 'refresh'): void;
 	(e: 'addCart', info: OptionAdd): void;
 }>()
 const tempRef = ref({ ...props.state })
-const { handleSave, cartNum, cartMax,availStocks } = useCart(tempRef)
+const { handleSave, cartNum, cartMax,availStocks } = useCart(tempRef,_placeOrder)
 const _show = computed({
 	get: () => props.show,
 	set: (val) => emits('update:show', val)
