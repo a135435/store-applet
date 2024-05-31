@@ -11,6 +11,15 @@ const enum PlaceOrderApi{
     createOrder = '/applet/placeOrder/order/createOrder',
     orderByStatus = '/applet/placeOrder/order/queryOrderByStatus',
     orderDetail = '/applet/placeOrder/order/getOrderDetail',
+    confirmCustomer = '/applet/placeOrder/confirmCustomer',
+}
+
+//确定选定会员
+export async function confirmCustomer(params){
+    return JRequest.post({
+        url: PlaceOrderApi.confirmCustomer,
+        params
+    });
 }
 
 //绑定群管

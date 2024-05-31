@@ -44,6 +44,7 @@ import MemberModal, { type MemberInfo } from "./components/MemberModal/index.vue
 import CourseModal, { type CourseInfo } from "./components/CourseModal/index.vue";
 import radioNormal from "@/static/images/user/orderAgent/radioNormal.png";
 import radioActive from "@/static/images/user/orderAgent/radioActive.png";
+import { confirmCustomer } from "@/services/api/placeOrder";
 import { useCommon } from '@/hooks'
 type TypeCard = 'member' | 'course' | 'goods'
 const { jumpToUrl } = useCommon()
@@ -102,36 +103,38 @@ const handleCheck = () => {
     }
     return true
 }
-const handleSave = () => {
+const handleSave = async () => {
     if (!handleCheck()) {
         return
     }
-    const routeProps = {
-        placeOrder:1
+    try {
+        const params = {
+            data: {
+    
+            }
+        }
+        uni.showLoading()
+        await confirmCustomer(params)
+        uni.hideLoading()
+        uni.showToast({
+            title: "保存成功",
+            complete: () => {
+                setTimeout(() => {
+                    const urlKey = modal.value.goodsType === '1' ? 'Cate' : 'Therapy'
+                    jumpToUrl(urlKey, {
+                        placeOrder: 1
+                    })
+                }, 1200)
+            }
+        })
+    } catch (error) {
+        uni.hideLoading()
+        uni.showToast({
+            title: `保存失败：${error}`,
+            icon: 'none',
+            mask: true,
+        })
     }
-    switch (modal.value.goodsType) {
-        case '1':
-            jumpToUrl('Cate',routeProps)
-            break;
-        case '2':
-            jumpToUrl('Therapy',routeProps)
-            break;
-        default:
-            break;
-    }
-    // try {
-    //    uni.showLoading()
-    //    setTimeout(() => {
-    //      uni.hideLoading()
-    //    }, 1000);        
-    // } catch (error) {
-    //     uni.hideLoading()
-    //     uni.showToast({
-    //         title: `保存失败：${error}`,
-    //         icon: 'none',
-    //         mask:true,
-    //     })
-    // }
 }
 const onChange = (e) => {
     modal.value.goodsType = e.detail
