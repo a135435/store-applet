@@ -1,4 +1,5 @@
 import { ref, reactive, computed } from "vue";
+import { isNullOrUnDef } from "@/utils/isUtils";
 import type { Ref } from "vue";
 import {
   cartPage,
@@ -120,6 +121,9 @@ export default function (resetFn?: () => void) {
       };
       let { records, total } = await cartPage(params);
       records = records.map((item) => {
+        if(isNullOrUnDef(item.availStocks)){
+          item.availStocks = 0;
+        }
         return {
           ...item,
           isCheck: false,

@@ -82,8 +82,8 @@
 		.sub-btn {
 			font-weight: bold;
 			font-size: 40rpx;
-			width: 50rpx;
-			height: 50rpx;
+			width: 48rpx;
+			height: 48rpx;
 			display: flex;
 			align-items: center;
 			justify-content: center;
@@ -98,7 +98,8 @@
 		}
 
 		.content {
-			margin: 0 20rpx;
+			margin: 0 24rpx;
+			font-size: 28rpx;
 		}
 
 		.sub-btn {

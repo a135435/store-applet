@@ -17,7 +17,7 @@ const props = withDefaults(defineProps<{
 }>(), {
     state: () => ({})
 })
-const excludeKeys = ["remark"]
+const excludeKeys = []
 const list = ref([
     {
         key: "uses",
@@ -46,12 +46,6 @@ const list = ref([
     {
         key: "combination",
         label: "方解/配搭优势",
-        value: "",
-        isShow: true,
-    },
-    {
-        key: "remark",
-        label: "备注",
         value: "",
         isShow: true,
     },
