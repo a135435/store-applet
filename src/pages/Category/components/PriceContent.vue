@@ -1,7 +1,7 @@
 <template>
 	<view class="shop-price">
 		<text class="price-icon">￥</text>
-		<text class="price-warp" v-if="isAutoComputed">
+		<text class="price-warp" :style="{'font-size':isNumber(priceFontSize)?`${priceFontSize}rpx`:priceFontSize}" v-if="isAutoComputed">
 			<template v-if="priceInfo.max>0">
 				{{`${priceInfo.min.toFixed(remainder)}~${priceInfo.max.toFixed(remainder)}`}}
 			</template>
@@ -9,7 +9,7 @@
 				{{ priceInfo.min.toFixed(remainder)}}
 			</template>
 		</text>
-		<text class="price-warp" v-else>
+		<text class="price-warp" :style="{'font-size':isNumber(priceFontSize)?`${priceFontSize}rpx`:priceFontSize}" v-else>
 			{{_price.toFixed(remainder)}}
 		</text>
 	</view>
@@ -28,12 +28,14 @@ import { computed } from "vue"
 		isAutoComputed?:boolean,
 		isCut:boolean,
 		remainder:number,
+		priceFontSize:number | string,
 	}>(), {
 		appletProductSpecDTOList: () => ([]),
 		price:0,
 		isAutoComputed:true,
 		isCut:true,
 		remainder:2,
+		priceFontSize:40,
 	})
 	const priceInfo = computed<Info>(() => {
 		const priceList : number[] = props.appletProductSpecDTOList?.map(item => item.price) || []
@@ -78,7 +80,7 @@ import { computed } from "vue"
 
 		.price-warp {
 			word-break: break-all;
-			font-size: 32rpx;
+			font-size: 40rpx;
 			font-weight: bold;
 		}
 	}

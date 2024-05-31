@@ -6,7 +6,7 @@
                     <view class="card-title" :style="{ color: item.nameColor }">{{ item.name }}</view>
                     <view class="card-desc" :style="{ color: item.subNameColor }">{{ item.subName }}</view>
                 </view>
-                <image :src="item.icon" mode="widthFix"></image>
+                <image :src="item.icon" mode="aspectFit"></image>
             </view>
             <image class="bg-img" :src="item.bgUrl" mode="aspectFit"></image>
             <button v-if="item.key === 'consult'" open-type="contact" @contact="contactUs"></button>
@@ -117,13 +117,12 @@ const handleNav = (key: ServerKeys) => {
 
     .card-item {
         position: relative;
-        // width: calc(100% / 2.1);
-        width: 320rpx;
+        width: 324rpx;
         height: 160rpx;
 
         .card-warp {
             display: flex;
-            padding: 20rpx;
+            padding:18rpx 24rpx;
             justify-content: space-between;
             align-items: center;
             width: 100%;
@@ -139,8 +138,7 @@ const handleNav = (key: ServerKeys) => {
                 margin-right: 10rpx;
 
                 .card-title {
-                    margin-bottom: 20rpx;
-                    font-size: 30rpx;
+                    font-size: 28rpx;
                     font-weight: bold;
                 }
 
@@ -152,6 +150,7 @@ const handleNav = (key: ServerKeys) => {
 
             image {
                 width: 120rpx;
+                height: 148rpx;
             }
         }
 
