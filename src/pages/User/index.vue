@@ -44,13 +44,15 @@
                 <view class="service-title">我的服务</view>
             </view>
             <view class="service-content">
-                <view class="service-item" v-for=" (item, index) in serviceItems " :key="index" @click="jumpTo(item.url,item.props)">
-                    <view class="item-icon">
-                        <image :src="item.img" mode="scaleToFill" />
-                        <view class="van-badge" v-if="item.count">{{ item.count }}</view>
+                <template v-for="(item, index) in serviceItems" :key="index">
+                    <view class="service-item" v-if="item.isShow" @click="jumpTo(item.url,item.props)">
+                        <view class="item-icon">
+                            <image :src="item.img" mode="scaleToFill" />
+                            <view class="van-badge" v-if="item.count">{{ item.count }}</view>
+                        </view>
+                        <view class="item-info">{{ item.name }}</view>
                     </view>
-                    <view class="item-info">{{ item.name }}</view>
-                </view>
+                </template>
             </view>
         </view>
     </view>
@@ -66,6 +68,8 @@ import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
 import defaultAvatar from '@/static/images/user/defaultAvatar.jpg';
 import { navigateTo } from '@/routes/utils/navigateUtils';
 import { RouteName } from '@/routes/enums/routeNameEnum';
+import { systemStore } from "@/stores/modules/system";
+const { isLimit } = systemStore()
 
 const userStore = useUserInfoStoreWithoutSetup();
 
@@ -160,37 +164,43 @@ const serviceItems: ItemInfo[] = [
         img: "../../static/images/user/shippingAddress.png",
         name: "收货地址",
         url: RouteName.UserAddress,
-        count: 0
+        count: 0,
+        isShow:true,
     },
     {
         img: "../../static/images/user/myRecipe.png",
         name: "我的处方",
         url: RouteName.PrescriptionList,
-        count: 0
+        count: 0,
+        isShow:isLimit,
     },
     {
         img: "../../static/images/user/drugTaker.png",
         name: "用药人",
         url: RouteName.UserBuyerList,
-        count: 0
+        count: 0,
+        isShow:isLimit,
     },
     {
         img: "../../static/images/user/coupon.png",
         name: "优惠券",
         url: 'toast',
-        count: 0
+        count: 0,
+        isShow:true,
     },
     {
         img: "../../static/images/user/points.png",
         name: "积分",
         url: 'toast',
-        count: 0
+        count: 0,
+        isShow:true,
     },
     {
         img: "../../static/images/user/setting.png",
         name: "设置",
         url: RouteName.UserSettings,
-        count: 0
+        count: 0,
+        isShow:true,
     }
 ]
 

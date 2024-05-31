@@ -5,7 +5,8 @@ export interface ItemInfo{
     name: string;
     count: number;
     img: string;
-    props?:Record<string,string|number>
+    props?:Record<string,string|number>;
+    isShow?:boolean;
 }
  
 export const enum agreementEnum {
