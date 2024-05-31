@@ -4,8 +4,9 @@ import { customerDrugDetails,customerDrugList } from '@/services/api/drugUser'
 import { navigateBack } from '@/routes/utils/navigateUtils';
 
 const customerList = ref<Array<any>>([])
-const customerLoading = ref<boolean>(true)
+const customerLoading = ref<boolean>(false)
 const isPageList = ref<boolean>(false)
+const customerId = ref<string|null>(null)
 const customerUserDate = ref({})
 // 列表
 const getCustomerDrugList = async () => {
@@ -15,7 +16,9 @@ const getCustomerDrugList = async () => {
 			title: "加载中...",
 			mask: true,
 		});
-        const res = await customerDrugList();
+        const param = {data:{}}
+        if(customerId.value) param.data['customerId'] = customerId.value
+        const res = await customerDrugList(param);
         customerList.value = [...res]
         uni.hideLoading();
     } catch (e) {
@@ -101,10 +104,9 @@ const handleCustomerDrug = async(form,type,userId)=>{
           }
         }
         if(type == 'edit'){
-        //   param.data['birthday'] = form.birthday+' 00:00:00'
-        //   param.data['id'] = userId
           await customerDrugUpdate({data:{...param.data,birthday:form.birthday+' 00:00:00',id:userId}})
         }else{
+          if(customerId.value) param.data['customerId'] = customerId.value
           await customerDrugAdd(param)
         }
         uni.hideLoading();
@@ -141,6 +143,7 @@ export function userCustomerListData(){
         customerList,
         customerLoading,
         customerUserDate,
-        isPageList
+        isPageList,
+        customerId
     };
 }
