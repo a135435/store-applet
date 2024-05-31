@@ -18,7 +18,8 @@
             <LoadLoading :show='customerLoading'/>
             <viwe class="noData" v-if="!customerLoading && !customerList.length ">
                 <van-image width="520rpx" fit="contain" height="520rpx" :src="NotCustomerDrug"/>
-                <van-button class="addBtn" @click.stop="handleCustomerDrugUser('add')" round block color="var(--primary-color-gradient)">新增用药人</van-button>
+                <van-button v-if="token" class="addBtn" @click.stop="handleCustomerDrugUser('add')" round block color="var(--primary-color-gradient)">新增用药人</van-button>
+                <van-button v-else class="addBtn" @click.stop="jumpToUrl('Login')" round block color="var(--primary-color-gradient)">登录查看用药人</van-button>
             </viwe>
         </scroll-view>
         <FooterBtn v-if="customerList.length" :title="'新增用药人'" :handle-submit="() => handleCustomerDrugUser('add')"></FooterBtn>
@@ -38,6 +39,7 @@ import { RouteName } from "@/routes/enums/routeNameEnum";
 import { userCustomerListData } from './hook/userCustomerListData'
 import { storeToRefs } from "pinia";
 import { userInfoStore } from "@/stores/modules/user";
+import { useCommon } from "@/hooks";
 
 const {
     getCustomerDrugList,
@@ -48,6 +50,7 @@ const {
     isPageList,
     customerId
 } = userCustomerListData()
+const { jumpToUrl } = useCommon()
 const { token } = storeToRefs(userInfoStore())
 const pageType = ref<string>('my')
 const handleSaveDrugUser = (item)=>{
@@ -68,9 +71,10 @@ function handleCustomerDrugUser(type,userId?){
 onLoad((e)=>{
     pageType.value = e.type ?? 'my'
     customerId.value = e.customerId ?? ''
-    getCustomerDrugList()
     if(!token.value){
         isPageList.value = true
+    }else{
+        getCustomerDrugList()
     }
 })
 // 控制登录返回请求

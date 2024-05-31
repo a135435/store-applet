@@ -4,7 +4,7 @@ import { customerDrugDetails,customerDrugList } from '@/services/api/drugUser'
 import { navigateBack } from '@/routes/utils/navigateUtils';
 
 const customerList = ref<Array<any>>([])
-const customerLoading = ref<boolean>(true)
+const customerLoading = ref<boolean>(false)
 const isPageList = ref<boolean>(false)
 const customerId = ref<string|null>(null)
 const customerUserDate = ref({})
