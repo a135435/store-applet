@@ -28,11 +28,12 @@ import { useCommon } from "@/hooks";
 import GoodsTitle from "@/pages/Category/goodsDetail/components/GoodsTitle.vue";
 import { isNumber, isNullOrUnDef } from "@/utils/isUtils";
 import { saleComputedSum } from "@/utils/commonUtils";
-type Props = { cardInfo: any, customStyle: StyleValue, imgHeight: string | number, imgWidth: string | number }
+type Props = { cardInfo: any, customStyle: StyleValue, imgHeight: string | number, imgWidth: string | number,placeOrder?:string, }
 const { jumpToUrl } = useCommon()
-const props = withDefaults(defineProps<{ cardInfo: any, customStyle: StyleValue, placeOrder?: string }>(),
-    { cardInfo: () => ({}), customStyle: () => ({}) }
+const props = withDefaults(defineProps<Props>(),
+    { cardInfo: () => ({}), customStyle: () => ({}), imgWidth: '320rpx', imgHeight: '320rpx',placeOrder:'', }
 );
+
 const formatterPrice = (price: any): number => {
     return isNullOrUnDef(price) ? 0 : isNumber(price) ? price : Number(price)
 }
