@@ -34,8 +34,11 @@
 		<view class="emptyBox" v-if="addressArr.length === 0 && !loading " >
 			<image :src="emptyAddress" alt=""/>
 			<view class="emptyNotice" >添加地址，开始购物吧！</view>
+			<view class="toLogin" >
+				<van-button @click="toLogin" v-if="!userStore.token" type="primary" round block >登录添加新地址</van-button>
+			</view>
 		</view>
-		<view class="footerBtn" >
+		<view class="footerBtn" v-if="userStore.token" >
 			<van-button @click="addAddress(AddressTypeEnum.add)" round type="primary">添加新地址</van-button>
 		</view>	
 	</view>
@@ -53,12 +56,14 @@ import { RouteName } from '@/routes/enums/routeNameEnum';
 const userStore = useUserInfoStoreWithoutSetup();
 
 onShow(() => {
-	addressArr.value = []
-	page.current = 1
-	page.total = 0
-	// 获取地址列表
-	getAddressListFn( page.current , page.size)
-	radio.value = 0
+	if (userStore.token) {
+		addressArr.value = []
+		page.current = 1
+		page.total = 0
+		// 获取地址列表
+		getAddressListFn( page.current , page.size)
+		radio.value = 0
+	}
 
 })
 const typePath = ref(null)
@@ -75,6 +80,12 @@ onReachBottom(() => {
 		getAddressListFn( page.current , page.size)
 	}
 })
+// 跳转登录页
+const toLogin = ()=>{
+    navigateTo({
+        url:RouteName.Login
+    })
+}
 
 const radio = ref(1)
 
@@ -306,6 +317,10 @@ const editAddress = (info={}) => {
 			font-size: 28rpx;
 			color: #666666;
 			margin-top: 20rpx;
+		}
+		.toLogin{
+			margin-top: 48rpx;
+			width: 448rpx;
 		}
 	
 	}
