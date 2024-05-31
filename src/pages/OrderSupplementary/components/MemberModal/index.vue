@@ -4,8 +4,8 @@
 		<view class="popup-container">
 			<view class="popup-header">选择会员</view>
 			<view class="search-box">
-				<van-search :value="modal.keyword" shape="round" :clearable="false" @focus="showAction = true" placeholder="请输入会员昵称/姓名/ID" :show-action="showAction" @search="onSearch"
-					@cancel="onCancel" />
+				<van-search :value="modal.keyword" shape="round" :clearable="false" @focus="showAction = true"
+					placeholder="请输入会员昵称/姓名/ID" :show-action="showAction" @search="onSearch" @cancel="onCancel" />
 			</view>
 			<view class="popup-content">
 				<scroll-view :scroll-y="true" class="cart-container" @scrolltolower="handleLoad">
@@ -38,7 +38,17 @@ interface Props {
 	safeBottom: boolean;
 	customStyle: StyleValue;
 }
-export interface MemberInfo { nickName: string, id: number }
+export interface MemberInfo {
+	nickname: string,
+	id: string,
+	name: string,
+	unionId: string,
+	img: string,
+}
+interface Params {
+	keyword: string;
+	info:MemberInfo
+}
 const props = withDefaults(defineProps<Props>(), {
 	show: false,
 	safeBottom: true,
@@ -46,26 +56,28 @@ const props = withDefaults(defineProps<Props>(), {
 })
 const emits = defineEmits<{
 	(e: 'update:show', val: boolean): void;
-	(e: 'refresh', val:MemberInfo ): void;
+	(e: 'refresh', val: MemberInfo): void;
 }>()
 const _show = computed({
 	get: () => props.show,
 	set: (val) => emits('update:show', val)
 })
-const initParams = {
+const initParams:Params = {
 	keyword: "",
-	nickName: "",
-	id: null,
+	info: {
+		id:"",
+		name:"",
+		nickname:"",
+		unionId:"",
+		img:""
+	},
 }
 const modal = ref({ ...initParams })
 const { loadStatus, loading, handleLoad, reloadData, memberList } = useMemberData(modal)
 const showAction = ref<boolean>(false)
 const onClose = () => {
 	_show.value = false
-	emits('refresh', {
-		nickName: modal.value.nickName,
-		id: modal.value.id
-	})
+	emits('refresh', modal.value.info)
 }
 const onSearch = (e) => {
 	modal.value.keyword = (e.detail as string).trim()
@@ -76,13 +88,16 @@ const onCancel = () => {
 	showAction.value = false
 	reloadData()
 }
-const handleClick = (item: any) => {
-	modal.value.nickName = item.nickname
-	modal.value.id = item.id
-	onClose()
+const handleClick = (item: MemberInfo) => {
+	modal.value.info.id = item.id
+	modal.value.info.name = item.name
+	modal.value.info.nickname = item.nickname
+	modal.value.info.unionId = item.unionId
+	modal.value.info.img = item.img
+	showAction.value = true
 }
-watch(()=>props.show,(val)=>{
-	if(val){
+watch(() => props.show, (val) => {
+	if (val) {
 		showAction.value = false
 		modal.value = { ...initParams }
 		reloadData()

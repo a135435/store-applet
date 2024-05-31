@@ -46,13 +46,31 @@ import radioNormal from "@/static/images/user/orderAgent/radioNormal.png";
 import radioActive from "@/static/images/user/orderAgent/radioActive.png";
 import { confirmCustomer } from "@/services/api/placeOrder";
 import { useCommon } from '@/hooks'
+interface Params {
+    memberName:string;
+    memberInfo:MemberInfo;
+    courseName:string;
+    courseInfo:CourseInfo;
+    goodsType:'1'|'2';
+}
 type TypeCard = 'member' | 'course' | 'goods'
 const { jumpToUrl } = useCommon()
-const initParams = {
+const initParams:Params = {
     memberName: '请选择',
-    memeberId: null,
+    memberInfo: {
+		id:"",
+		name:"",
+		nickname:"",
+		unionId:"",
+		img:""
+	},
     courseName: '请选择',
-    courseId: null,
+    courseInfo: {
+        title:'',
+        groupMgrId:'',
+        groupMgrName:'',
+        courseId:''
+    },
     goodsType: '1'
 }
 const modal = ref({ ...initParams })
@@ -76,24 +94,25 @@ const handleClick = (type: TypeCard) => {
     }
 }
 const handleMemberRefresh = (info: MemberInfo) => {
+    console.log(info,'会员');
     if (info.id) {
-        modal.value.memberName = info.nickName
+        modal.value.memberInfo = info
+        modal.value.memberName = info.nickname
     } else {
         modal.value.memberName = '请选择'
     }
-    modal.value.memeberId = info.id
 }
 const handleCourseRefresh = (info: CourseInfo) => {
-    console.log(info)
-    if (info.id) {
-        modal.value.courseName = info.name
+    console.log(info,'课程')
+    if (info.courseId) {
+        modal.value.courseInfo = info
+        modal.value.courseName = info.title
     } else {
         modal.value.courseName = '请选择'
     }
-    modal.value.courseId = info.id
 }
 const handleCheck = () => {
-    if (!modal.value.memeberId) {
+    if (!modal.value.memberInfo.id) {
         uni.showToast({
             title: '请选择下单会员',
             icon: 'none',
@@ -110,7 +129,12 @@ const handleSave = async () => {
     try {
         const params = {
             data: {
-    
+                sgMemberEntityVO:{
+                    ...modal.value.memberInfo
+                },
+                sgCourseEntityVO:{
+                    ...modal.value.courseInfo
+                }
             }
         }
         uni.showLoading()
