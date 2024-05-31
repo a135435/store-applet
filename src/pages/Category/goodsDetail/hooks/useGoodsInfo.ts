@@ -37,6 +37,9 @@ export default function () {
     }, 0);
     return (price/100).toFixed(2);
   })
+  const productRemark = computed<string>(() => {
+    return (tempGoodsInfo.value.therapyDrugDetailDTO || {}).remark || "";
+  })
   const productInsertsDTO = computed(()=>{
     const info = tempGoodsInfo.value?.productInsertsDTO || {};
     if(tempGoodsInfo.value){
@@ -93,5 +96,6 @@ export default function () {
     productInsertsDTO,
     getDetail,
     modalType,
+    productRemark,
   };
 }
