@@ -1,6 +1,6 @@
 <template>
   <view class="box">
-    <van-tabs swipeable sticky :active="active" color="#4DA4FF" title-active-color="#4DA4FF" title-inactive-color="#666666" line-height="4rpx" @change="onChange">
+    <van-tabs v-if="token" swipeable sticky :active="active" color="#4DA4FF" title-active-color="#4DA4FF" title-inactive-color="#666666" line-height="4rpx" @change="onChange">
       <van-tab title="全部" name="0">
         <Card v-if="active == null" :GetRequestNoFn="GetRequestNoFn" :active="active" :card_list="orderList" :requestNo="requestNo"></Card>
         <van-empty v-show="showEmpty" image="../../../static/images/order/order_null.png" description="空空如也，偷闲下一单吧"/>
@@ -18,14 +18,27 @@
         <van-empty v-show="showEmpty" image="../../../static/images/order/order_null.png" description="空空如也，偷闲下一单吧"/>
       </van-tab>
     </van-tabs>
+    <view class="empty-box" v-else>
+      <van-empty image="../../../static/images/order/order_null.png" description="空空如也，偷闲下一单吧"/>
+      <van-button custom-style="padding:0 60rpx" round type="primary"
+                  @click="jumpToUrl('Login')">
+        登录查看订单
+      </van-button>
+    </view>
   </view>
 </template>
 <script setup lang="ts">
 import Card from "@/pages/Order/components/Card.vue";
 import {reactive, ref} from "vue";
 import {GetRequestNo, OrderList} from '@/services/api/Order';
+import {placeOrderByStatus} from '@/services/api/placeOrder';
+import { userInfoStore } from "@/stores/modules/user";
 import {order} from './hooks'
 import {onLoad, onReachBottom, onPullDownRefresh, onShow} from "@dcloudio/uni-app";
+import {storeToRefs} from "pinia";
+import {useCommon} from "@/hooks";
+const { token } = storeToRefs(userInfoStore())
+const { jumpToUrl } = useCommon()
 const isNextPageFinishedRef = ref<boolean>(false)
 const showEmpty = ref<boolean>(false)
 const load = ref<boolean>(false)
@@ -33,6 +46,8 @@ const load = ref<boolean>(false)
 const active = ref<number>(null)
 // 订单列表
 const {order_List, Order_Time} = order()
+// 是否代下单 1:是,
+const placeOrder = ref<number>(null)
 const orderList = ref(order_List)
 // 订单列表参数
 const pageVO = reactive({
@@ -50,7 +65,7 @@ function onChange(e:any){
 }
 onLoad((e) => {
   active.value = Number(e.active)?Number(e.active):null
-  GetRequestNoFn()
+  placeOrder.value = e.placeOrder
 })
 //触底查询下一页
 onReachBottom(() => {
@@ -81,11 +96,13 @@ onShow(()=>{
   setTimeout(function () {
     wx.hideLoading()
   }, 500)
-  if (!active.value){
-    onRefresh()
-  }
-  else if (load.value){
-    onRefresh()
+  if (token.value){
+    if (!active.value){
+      onRefresh()
+    }
+    else if (load.value){
+      onRefresh()
+    }
   }
   load.value = true
 })
@@ -99,33 +116,63 @@ async function GetOrderList(s:boolean){
       title: '加载中...',
       duration: 5000
     });
-    await OrderList({
-      data: {
-        status:active.value
-      },
-      pageVO:{
-        current:pageVO.current,
-        size:pageVO.size,
-      }
-    }).then( res => {
-      res.records.forEach(e=>{
-        e.cancellationTime = Order_Time(e.createTime,e.cancellationTime)
-        e.timeData = {
-          days:0,
-          hours:0,
-          minutes:0,
-          seconds:0
+    if (placeOrder.value){
+      await placeOrderByStatus({
+        data: {
+          status:active.value
+        },
+        pageVO:{
+          current:pageVO.current,
+          size:pageVO.size,
         }
+      }).then( res => {
+        res.records.forEach(e=>{
+          e.cancellationTime = Order_Time(e.createTime,e.cancellationTime)
+          e.timeData = {
+            days:0,
+            hours:0,
+            minutes:0,
+            seconds:0
+          }
+        })
+        const _order_list = orderList.value
+        orderList.value = [
+          ..._order_list,...res.records
+        ]
+        showEmpty.value = !orderList.value.length
+        pageVO.current = Number(res.current)
+        pageVO.total = Number(res.total)
+        uni.hideLoading();
       })
-      const _order_list = orderList.value
-      orderList.value = [
-        ..._order_list,...res.records
-      ]
-      showEmpty.value = !orderList.value.length
-      pageVO.current = Number(res.current)
-      pageVO.total = Number(res.total)
-      uni.hideLoading();
-    })
+    }else {
+      await OrderList({
+        data: {
+          status:active.value
+        },
+        pageVO:{
+          current:pageVO.current,
+          size:pageVO.size,
+        }
+      }).then( res => {
+        res.records.forEach(e=>{
+          e.cancellationTime = Order_Time(e.createTime,e.cancellationTime)
+          e.timeData = {
+            days:0,
+            hours:0,
+            minutes:0,
+            seconds:0
+          }
+        })
+        const _order_list = orderList.value
+        orderList.value = [
+          ..._order_list,...res.records
+        ]
+        showEmpty.value = !orderList.value.length
+        pageVO.current = Number(res.current)
+        pageVO.total = Number(res.total)
+        uni.hideLoading();
+      })
+    }
   }
   catch(e){
     console.log(e);
@@ -154,6 +201,13 @@ function handleLoad(){
 .box{
   width: 100%;
   height: 100%;
+  //min-width: 100vw;
+  min-height: 100vh;
   background-color: #F8F8F8;
+}
+.empty-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 </style>
