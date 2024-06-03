@@ -180,7 +180,7 @@ const getPres = (id) => {
 }
 onLoad(async (e) => {
   id.value = e.id
-  placeOrder.value = e.placeOrder
+  placeOrder.value = e.placeOrderKey
   getPres(e.id)
   //获取头部信息
   getRectSizeInfo()
