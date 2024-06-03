@@ -7,7 +7,7 @@
       @refresherrefresh="onRefresh"
       >
         <view class="pres-wrapper" v-for="item in infoData">
-            <prescriptionCard :info="item"/>
+          <prescriptionCard :placeOrderKey="placeOrderKey" :info="item"/>
         </view>
     </scroll-view> 
     <view class="empty" v-else>
@@ -26,7 +26,8 @@
 import { ref, reactive ,computed, onMounted } from 'vue'
 import prescriptionCard from "../components/prescriptionCard.vue"
 import { MyPrescript } from '@/services/api/prescription';
-import { onShow } from '@dcloudio/uni-app';
+import { queryPagePurchaseAgentPres } from '@/services/api/placeOrder';
+import { onShow,onLoad } from '@dcloudio/uni-app';
 import EmptyPres from "@/static/images/prescription/emptyPres.png";
 import NoInter from "@/static/images/prescription/noInter.png";
 import { storeToRefs } from "pinia";
@@ -39,11 +40,15 @@ const isNotnet = ref(false)
 const infoData = ref([])
 const emptyRef = ref(false)
 const triggered = ref(false)
+const placeOrderKey = ref(null)
 const coursePageVO = {
     current:1,
     size:20,
     total:1
 }
+onLoad((e) => {
+  placeOrderKey.value = e.placeOrder
+})
 const loading = ref(false)
 // onMounted(()=>{
 //   onRefresh()
@@ -67,12 +72,19 @@ async function myPrescriptList(){
     loading.value = true
     isNotnet.value = false
 		try{
-			const resp = await MyPrescript({
+			let resp;
+      if(placeOrderKey.value == 1){
+        resp = await queryPagePurchaseAgentPres({
+              pageVO: coursePageVO,
+			  })
+      }else{
+        resp = await MyPrescript({
               data:{
                 // customerId:
               },
               pageVO: coursePageVO,
-			})
+			  })
+      }
       if(resp){
         const _tempList = infoData.value
         infoData.value = [
@@ -91,6 +103,11 @@ async function myPrescriptList(){
 			console.log(e);
       isNotnet.value = true
       loading.value = false
+      await uni.showToast({
+        title: `${e}`,
+        icon: "error",
+        mask: true
+    });
 		}
 		
 	}
