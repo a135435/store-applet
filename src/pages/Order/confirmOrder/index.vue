@@ -83,7 +83,7 @@ import addressIcon from '@/static/images/user/addressIcon.png';
 import { AddressTypeEnum } from "@/enum/userTypeEnum";
 import { isEmpty, isUnDef } from "@/utils/isUtils";
 import { CreateOrder, GetRequestNo } from "@/services/api/payment";
-import { placeCreateOrder } from "@/services/api/placeOrder"
+import { placeCreateOrder  } from "@/services/api/placeOrder"
 import preMessage from "@/pages/Order/components/preMessage.vue"
 import { UserPayment } from "../hooks/index";
 import { GetPresctiptDetail } from '@/services/api/prescription';
@@ -96,7 +96,7 @@ onLoad((e) => {
 	console.log(e);
 	
 	const params = JSON.parse(decodeURIComponent(e.orderInfo))
-	const type = e.type
+	placeOrder.value = e.placeOrder
 	console.log(params, 'params');
 
 
@@ -157,6 +157,7 @@ const requestNo = ref<string>('')		// 请求单号
 const isDefaultAddress = ref<boolean>(false)
 const presId = ref<string>('')		// 处方id
 const reuseNum = ref<number>(0) 	// 重复请求次数
+const placeOrder = ref<string | null >(null)   // 是否代下单
 const datailData = ref<any>({})
 // 获取处方单详情
 const GetPresctiptDetailFn = () => {
@@ -181,39 +182,15 @@ const payFn = () => {
 		payType: 1,
 		...(presId.value ? { presId: presId.value } : {})
 	}
+	reuseNum.value = 0
 	uni.showLoading({mask:true})
-	// 创建订单
-	CreateOrder(createOrderData, requestNo.value).then((res) => {
-		// 跳转到收银台页面	
-		redirectTo({
-			url: RouteName.Pay,
-			props: {
-				orderCode: res
-			}
-		})
-		// 支付
-		// paymentFn(res.response, res.orderCode)
-	}).catch((err) => {
-		// 重复两次就提示错误
-		if (err.data?.code === "409") {
-			if (reuseNum.value < 1) {
-				reuseNum.value++
-				GetRequestNoFn()
-			} else {
-				uni.showToast({
-					title: err.data.message,
-					icon: 'none'
-				})
-			}
-		} else {
-			uni.showToast({
-				title: err.data?.message || '创建订单失败',
-				icon: 'none'
-			})
-		}
-	}).finally(() => {
-		uni.hideLoading()
-	})
+	// 判断是否是代下单
+	if (placeOrder.value == '1') {
+		createPlaceOrder(createOrderData)
+	}else{
+		memberCreateOrder(createOrderData)
+	}
+	
 }
 
 // 会员创建订单
@@ -229,23 +206,7 @@ const memberCreateOrder =(createOrderData  )=>{
 		// 支付
 		// paymentFn(res.response, res.orderCode)
 	}).catch((err) => {
-		// 重复两次就提示错误
-		if (err.data?.code === "409") {
-			if (reuseNum.value < 1) {
-				reuseNum.value++
-				GetRequestNoFn()
-			} else {
-				uni.showToast({
-					title: err.data.message,
-					icon: 'none'
-				})
-			}
-		} else {
-			uni.showToast({
-				title: err.data?.message || '创建订单失败',
-				icon: 'none'
-			})
-		}
+		isTwo409(err)
 	}).finally(() => {
 		uni.hideLoading()
 	})
@@ -254,8 +215,40 @@ const memberCreateOrder =(createOrderData  )=>{
 const createPlaceOrder=(createOrderData)=>{
 	placeCreateOrder(createOrderData, requestNo.value).then(res=>{
 		console.log('跳转到分享页面页面',res);
-		
+		redirectTo({
+			url: RouteName.OrderAgentResult,
+			props: {
+				orderCode: res
+			}
+		})
+	}).catch(err=>{
+		isTwo409(err)
+	}).finally(() => {
+		uni.hideLoading()
 	})
+}
+// 重复两次才报错
+const isTwo409 = (err) => {
+    console.log(err, '错误信息');
+
+    // 重复两次就提示错误
+    if (err.data?.code === "409") {
+        if (reuseNum.value < 1) {
+            reuseNum.value++
+            GetRequestNoFn()
+        } else {
+            uni.showToast({
+                title: err.data.message,
+                icon: 'none'
+            })
+            reuseNum.value = 0
+        }
+    } else {
+        uni.showToast({
+            title: err.data?.message || '获取预支付信息失败',
+            icon: 'none'
+        })
+    }
 }
 
 // 重新获取请求单号
