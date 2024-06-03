@@ -106,6 +106,7 @@
 <script setup lang="ts">
 import Header from "@/pages/Prescription/components/Header.vue";
 import Step from "@/pages/Prescription/components/Step.vue";
+import {placePresConfirmOrder} from '@/services/api/placeOrder';
 import {Pres} from "@/services/api/Order";
 import {computed, ref} from "vue"
 import {userRectInfo} from '../User/hooks/index'
@@ -122,6 +123,8 @@ const customStyle = computed(() => {
   }
 })
 const id = ref<number>(0)
+// 是否代下单 1:是,
+const placeOrder = ref<number>(null)
 const name = ref<string>('')
 const platform = ref<string>('')
 const images = ref<string>('')
@@ -137,7 +140,12 @@ const viewPres = ()=>{
 }
 const PostPres = async() => {
   try{
-    const res = await Pres(id.value);
+    let res = null
+    if(placeOrder.value){
+      res = await placePresConfirmOrder(id.value);
+    }else {
+      res= await Pres(id.value);
+    }
     const orderInfo = encodeURIComponent(JSON.stringify(res));
     await navigateTo({
       url: RouteName.OrderConfirm,
@@ -172,6 +180,7 @@ const getPres = (id) => {
 }
 onLoad(async (e) => {
   id.value = e.id
+  placeOrder.value = e.placeOrder
   getPres(e.id)
   //获取头部信息
   getRectSizeInfo()
