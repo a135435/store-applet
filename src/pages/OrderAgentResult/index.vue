@@ -27,8 +27,8 @@ import useShare from './hooks/useShare';
 let onShareAppMessage
 onLoad(()=>{
      useShare({
-        title:"hhhhhh",
-        orderCode:'1795038209052729345'
+        title:"你是这个世界上最棒的人！",
+        orderCode:'1793161136612454401'
     })
 })
 const backTo = ()=>{

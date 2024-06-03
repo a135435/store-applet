@@ -83,6 +83,7 @@ import addressIcon from '@/static/images/user/addressIcon.png';
 import { AddressTypeEnum } from "@/enum/userTypeEnum";
 import { isEmpty, isUnDef } from "@/utils/isUtils";
 import { CreateOrder, GetRequestNo } from "@/services/api/payment";
+import { placeCreateOrder } from "@/services/api/placeOrder"
 import preMessage from "@/pages/Order/components/preMessage.vue"
 import { UserPayment } from "../hooks/index";
 import { GetPresctiptDetail } from '@/services/api/prescription';
@@ -92,6 +93,8 @@ import { RouteName } from '@/routes/enums/routeNameEnum';
 const { paymentFn } = UserPayment()
 
 onLoad((e) => {
+	console.log(e);
+	
 	const params = JSON.parse(decodeURIComponent(e.orderInfo))
 	const type = e.type
 	console.log(params, 'params');
@@ -210,6 +213,48 @@ const payFn = () => {
 		}
 	}).finally(() => {
 		uni.hideLoading()
+	})
+}
+
+// 会员创建订单
+const memberCreateOrder =(createOrderData  )=>{
+	CreateOrder(createOrderData, requestNo.value).then((res) => {
+		// 跳转到收银台页面	
+		redirectTo({
+			url: RouteName.Pay,
+			props: {
+				orderCode: res
+			}
+		})
+		// 支付
+		// paymentFn(res.response, res.orderCode)
+	}).catch((err) => {
+		// 重复两次就提示错误
+		if (err.data?.code === "409") {
+			if (reuseNum.value < 1) {
+				reuseNum.value++
+				GetRequestNoFn()
+			} else {
+				uni.showToast({
+					title: err.data.message,
+					icon: 'none'
+				})
+			}
+		} else {
+			uni.showToast({
+				title: err.data?.message || '创建订单失败',
+				icon: 'none'
+			})
+		}
+	}).finally(() => {
+		uni.hideLoading()
+	})
+}
+// 代下单创建订单
+const createPlaceOrder=(createOrderData)=>{
+	placeCreateOrder(createOrderData, requestNo.value).then(res=>{
+		console.log('跳转到分享页面页面',res);
+		
 	})
 }
 
