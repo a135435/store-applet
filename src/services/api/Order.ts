@@ -38,10 +38,6 @@ export interface PayOrderParams {
     // 订单编号
     data:string
 }
-export interface ConfirmSignParams {
-    // 订单编号
-    data:string
-}
 
 export interface GetOrderParams {
     orderCode:string// 订单编号
@@ -204,13 +200,19 @@ export async function OrderList(params:OrderListParams){
     })
 }
 // 获取订单详情
-export async function GetOrder(params:GetOrderParams){
+export async function GetOrder(params:GetOrderParams,token:string){
+    let requestConfig = {
+        withToken:false,
+        extendResHeaders:['request-no'],
+    }
+    if (token){
+        requestConfig['extendHeaders']={
+            "X-TOKEN": token
+        };
+    }
     return JRequest.get({
         url:`${OrderApiEnum.GetOrder}?orderCode=${params.orderCode}`,
-        requestConfig:{
-            withToken:false,
-            extendResHeaders:['request-no']
-        }
+        requestConfig
     })
 }
 // 取消订单

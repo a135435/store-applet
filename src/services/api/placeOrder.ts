@@ -12,6 +12,7 @@ const enum PlaceOrderApi{
     orderByStatus = '/applet/placeOrder/order/queryOrderByStatus',
     orderDetail = '/applet/placeOrder/order/getOrderDetail',
     confirmCustomer = '/applet/placeOrder/confirmCustomer',
+    redirectToOrderDetail = "/applet/redirectToOrderDetail",
 }
 
 //确定选定会员
@@ -97,12 +98,29 @@ export async function placeOrderByStatus(params){
 }
 
 //获取订单详情（header返回request-no）
-export async function placeOrderDetail(params){
+export async function placeOrderDetail(params,token:string){
+
+    let requestConfig = {
+        extendResHeaders:['request-no'],
+    }
+    if (token){
+        requestConfig['extendHeaders']={
+            "X-TOKEN": token
+        };
+    }
     return JRequest.post({
         url: PlaceOrderApi.orderDetail,
         params,
-        requestConfig:{
-            extendResHeaders:['request-no']
-        }
+        requestConfig
     });
+}
+
+// 代下单-从订单分享链接跳转至小程序订单详情
+export async function redirectToOrderDetail(key:string){
+    return JRequest.get<{ orderCode:string,token:string }>({
+        url:`${PlaceOrderApi.redirectToOrderDetail}?key=${key}`,
+        requestConfig:{
+            withToken:false
+        }
+    })
 }
