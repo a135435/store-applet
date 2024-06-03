@@ -23,7 +23,7 @@
                 </swiper-item>
             </swiper>
             <BannerContainer custom-style="margin-top: 16rpx;" :is-show-title="false">
-                <CategoryBanner :isShowCard="isLimit" />
+                <CategoryBanner :isShowCard="true" />
             </BannerContainer>
             <BannerContainer v-if="isLimit" custom-style="margin-top: 16rpx;" title="健康服务">
                 <ServerBanner />

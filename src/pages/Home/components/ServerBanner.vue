@@ -18,15 +18,16 @@
 import { ref, onMounted } from 'vue';
 import consult from "@/static/images/home/consult.png";
 import selfTest from "@/static/images/home/selfTest.png";
-import perferentail from "@/static/images/home/perferentail.png";
-import integral from "@/static/images/home/integral.png";
 import Group_consult from "@/static/images/home/Group_consult.png";
 import Group_test from "@/static/images/home/Group_test.png";
-import Group_prefer from "@/static/images/home/Group_prefer.png";
-import Group_integral from "@/static/images/home/Group_integral.png";
+import cureIcon from "@/static/images/home/cure.png";
+import Group_cure from "@/static/images/home/Group_cure.png";
+import Group_store from "@/static/images/home/Group_store.png";
+import storeIcon from "@/static/images/home/store.png";
 import { useCommon } from "@/hooks";
-type Color = "#3582F6" | "#34CA8F" | "#F85158" | "#3582F7" | "#FFAA56";
-export type ServerKeys = "consult" | "selfTest" | "perferentail" | "integral";
+console.log(Group_store);
+type Color = "#3582F6" | "#34CA8F" | "#F85158" | "#9695FF" | '#3582F7';
+export type ServerKeys = "consult" | "selfTest" | "Therapy" | "Cate";
 interface Server {
     key: ServerKeys;
     name: string;
@@ -36,7 +37,7 @@ interface Server {
     nameColor: Color;
     subNameColor: Color;
 }
-const { contactUs } = useCommon()
+const { contactUs, jumpToUrl } = useCommon()
 const serverData = ref<Server[]>([
     {
         key: "consult",
@@ -57,22 +58,22 @@ const serverData = ref<Server[]>([
         subNameColor: '#34CA8F',
     },
     {
-        key: "perferentail",
-        name: "领取优惠",
-        subName: "在这买真省钱",
-        icon: perferentail,
-        bgUrl: Group_prefer,
-        nameColor: "#F85158",
-        subNameColor: '#F85158',
+        key: 'Therapy',
+        name: "健康疗法",
+        subName: "养生抗衰",
+        icon: cureIcon,
+        bgUrl: Group_cure,
+        nameColor: '#9695FF',
+        subNameColor: '#9695FF',
     },
     {
-        key: "integral",
-        name: "积分换购",
-        subName: "不花钱免费拿",
-        icon: integral,
-        bgUrl: Group_integral,
-        nameColor: "#FFAA56",
-        subNameColor: '#FFAA56',
+        key: 'Cate',
+        name: "健康商城",
+        subName: "好物不贵",
+        icon: storeIcon,
+        bgUrl: Group_store,
+        nameColor: "#F85158",
+        subNameColor: '#F85158',
     },
 ])
 const handleNav = (key: ServerKeys) => {
@@ -80,19 +81,11 @@ const handleNav = (key: ServerKeys) => {
         case 'consult':
             console.log('用药咨询')
             break;
-        case 'integral':
-            uni.showToast({
-                title: "开发中...",
-                icon: 'none',
-                mask: true
-            })
+        case 'Therapy':
+            jumpToUrl(key)
             break;
-        case 'perferentail':
-            uni.showToast({
-                title: "开发中...",
-                icon: 'none',
-                mask: true
-            })
+        case 'Cate':
+            jumpToUrl(key)
             break;
         case 'selfTest':
             uni.showToast({
@@ -122,7 +115,7 @@ const handleNav = (key: ServerKeys) => {
 
         .card-warp {
             display: flex;
-            padding:18rpx 24rpx;
+            padding: 18rpx 24rpx;
             justify-content: space-between;
             align-items: center;
             width: 100%;
