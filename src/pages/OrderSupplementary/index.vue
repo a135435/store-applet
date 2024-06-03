@@ -44,14 +44,33 @@ import MemberModal, { type MemberInfo } from "./components/MemberModal/index.vue
 import CourseModal, { type CourseInfo } from "./components/CourseModal/index.vue";
 import radioNormal from "@/static/images/user/orderAgent/radioNormal.png";
 import radioActive from "@/static/images/user/orderAgent/radioActive.png";
+import { confirmCustomer } from "@/services/api/placeOrder";
 import { useCommon } from '@/hooks'
+interface Params {
+    memberName:string;
+    memberInfo:MemberInfo;
+    courseName:string;
+    courseInfo:CourseInfo;
+    goodsType:'1'|'2';
+}
 type TypeCard = 'member' | 'course' | 'goods'
 const { jumpToUrl } = useCommon()
-const initParams = {
+const initParams:Params = {
     memberName: '请选择',
-    memeberId: null,
+    memberInfo: {
+		id:"",
+		name:"",
+		nickname:"",
+		unionId:"",
+		img:""
+	},
     courseName: '请选择',
-    courseId: null,
+    courseInfo: {
+        title:'',
+        groupMgrId:'',
+        groupMgrName:'',
+        courseId:''
+    },
     goodsType: '1'
 }
 const modal = ref({ ...initParams })
@@ -76,23 +95,22 @@ const handleClick = (type: TypeCard) => {
 }
 const handleMemberRefresh = (info: MemberInfo) => {
     if (info.id) {
-        modal.value.memberName = info.nickName
+        modal.value.memberInfo = info
+        modal.value.memberName = info.nickname
     } else {
         modal.value.memberName = '请选择'
     }
-    modal.value.memeberId = info.id
 }
 const handleCourseRefresh = (info: CourseInfo) => {
-    console.log(info)
-    if (info.id) {
-        modal.value.courseName = info.name
+    if (info.courseId) {
+        modal.value.courseInfo = info
+        modal.value.courseName = info.title
     } else {
         modal.value.courseName = '请选择'
     }
-    modal.value.courseId = info.id
 }
 const handleCheck = () => {
-    if (!modal.value.memeberId) {
+    if (!modal.value.memberInfo.id) {
         uni.showToast({
             title: '请选择下单会员',
             icon: 'none',
@@ -102,36 +120,45 @@ const handleCheck = () => {
     }
     return true
 }
-const handleSave = () => {
+const handleSave = async () => {
     if (!handleCheck()) {
         return
     }
-    const routeProps = {
-        placeOrder:1
+    try {
+        const params = {
+            data: {
+                sgMemberEntityVO:{
+                    ...modal.value.memberInfo
+                },
+                sgCourseEntityVO:{
+                    ...modal.value.courseInfo
+                }
+            }
+        }
+        uni.showLoading()
+        await confirmCustomer(params)
+        uni.hideLoading()
+        uni.showToast({
+            title: "保存成功",
+            icon:'none',
+            mask:true,
+            complete: () => {
+                setTimeout(() => {
+                    const urlKey = modal.value.goodsType === '1' ? 'Cate' : 'Therapy'
+                    jumpToUrl(urlKey, {
+                        placeOrder: 1
+                    })
+                }, 1200)
+            }
+        })
+    } catch (error) {
+        uni.hideLoading()
+        uni.showToast({
+            title: `保存失败：${error}`,
+            icon: 'none',
+            mask: true,
+        })
     }
-    switch (modal.value.goodsType) {
-        case '1':
-            jumpToUrl('Cate',routeProps)
-            break;
-        case '2':
-            jumpToUrl('Therapy',routeProps)
-            break;
-        default:
-            break;
-    }
-    // try {
-    //    uni.showLoading()
-    //    setTimeout(() => {
-    //      uni.hideLoading()
-    //    }, 1000);        
-    // } catch (error) {
-    //     uni.hideLoading()
-    //     uni.showToast({
-    //         title: `保存失败：${error}`,
-    //         icon: 'none',
-    //         mask:true,
-    //     })
-    // }
 }
 const onChange = (e) => {
     modal.value.goodsType = e.detail

@@ -280,9 +280,10 @@
 <script setup lang="ts">
 import logistics from "@/pages/Order/components/Logistics.vue";
 import preMessage from "@/pages/Order/components/preMessage.vue"
-import {order,UserPayment} from '../hooks'
-import {CancelOrder, ConfirmSign, GetOrder, PayOrder, TracesList} from '@/services/api/Order'
+import {order} from '../hooks'
+import {CancelOrder, ConfirmSign, GetOrder, TracesList} from '@/services/api/Order'
 import {computed, ref} from "vue"
+import {placeOrderDetail} from '@/services/api/placeOrder'
 import {onLoad, onShow, onUnload} from "@dcloudio/uni-app";
 import {type GetDetailSumResponse, GetPresctiptDetail} from '@/services/api/prescription';
 import TipModal from "@/pages/Order/components/Tip.vue";
@@ -353,6 +354,8 @@ const btnStyle = computed(() => {
     paddingBottom: `${rectInfo.value.mBSize}px`,
   }
 })
+// 是否代下单 1:是,
+const placeOrder = ref<number>(null)
 // 定时器
 const time = ref<any>()
 //提示弹窗
@@ -393,36 +396,73 @@ const GetOrderParticulars = (id:string)=>{
     title: "加载中...",
     mask: true,
   });
-  GetOrder({orderCode: id}).then(res=>{
-    OrderData.value= {OrderData,...res}
-    OrderData.value.cancellationTime = Order_Time(OrderData.value.createTime,OrderData.value.cancellationTime)
-    if(OrderData.value.status === 3){
-      showLogistics.value = true
-      let data = {
-        orderCode:id,
-        trackingNo:OrderData.value.trackingNo,
-        shipCompanyCode:OrderData.value.shipCompanyCode,
-      }
-      GetTracesList(data)
-      time.value = setInterval(async ()=>{
+  if (placeOrder.value){
+    placeOrderDetail({orderCode: id}).then(res=>{
+      OrderData.value= {OrderData,...res}
+      OrderData.value.cancellationTime = Order_Time(OrderData.value.createTime,OrderData.value.cancellationTime)
+      if(OrderData.value.status === 3){
+        showLogistics.value = true
+        let data = {
+          orderCode:id,
+          trackingNo:OrderData.value.trackingNo,
+          shipCompanyCode:OrderData.value.shipCompanyCode,
+        }
         GetTracesList(data)
-      },3000)
-    }
-    if (OrderData.value.presId){
-      getDetail()
-    }
-  }).catch(err=>{
-    uni.showToast({
-      title: `获取详情失败：${err}`,
-      icon: "error",
-      mask: true
-    });
-    setTimeout(function () {
-      navigateBack()
-    },3000)
-  }).finally(()=>{
-    uni.hideLoading();
-  })
+        time.value = setInterval(async ()=>{
+          GetTracesList(data)
+        },3000)
+      }
+      if (OrderData.value.presId){
+        getDetail()
+      }
+    }).catch(err=>{
+      uni.showToast({
+        title: `获取详情失败：${err}`,
+        icon: "error",
+        mask: true
+      });
+      if(err != '令牌无效'){
+        setTimeout(function () {
+          navigateBack()
+        },3000)
+      }
+    }).finally(()=>{
+      uni.hideLoading();
+    })
+  }else {
+    GetOrder({orderCode: id}).then(res=>{
+      OrderData.value= {OrderData,...res}
+      OrderData.value.cancellationTime = Order_Time(OrderData.value.createTime,OrderData.value.cancellationTime)
+      if(OrderData.value.status === 3){
+        showLogistics.value = true
+        let data = {
+          orderCode:id,
+          trackingNo:OrderData.value.trackingNo,
+          shipCompanyCode:OrderData.value.shipCompanyCode,
+        }
+        GetTracesList(data)
+        time.value = setInterval(async ()=>{
+          GetTracesList(data)
+        },3000)
+      }
+      if (OrderData.value.presId){
+        getDetail()
+      }
+    }).catch(err=>{
+      uni.showToast({
+        title: `获取详情失败：${err}`,
+        icon: "error",
+        mask: true
+      });
+      if(err != '令牌无效'){
+        setTimeout(function () {
+          navigateBack()
+        },3000)
+      }
+    }).finally(()=>{
+      uni.hideLoading();
+    })
+  }
   async function getDetail(){
     try {
       datailData.value = await GetPresctiptDetail(OrderData.value.presId)
@@ -516,15 +556,6 @@ const PostPayOrder = ()=>{
       orderCode:OrderData.value.code
     }
   })
-  // PayOrder({data:OrderData.value.code},OrderData.value['request-no']).then(res=>{
-  //   navigateTo({
-  //     url:RouteName.Pay,
-  //     props:{
-  //       orderCode:res.orderCode
-  //     }
-  //   })
-    // paymentFn(res.response,res.orderCode)
-  // })
 }
 // 确认收货
 const PostConfirmSign = ()=>{
@@ -572,7 +603,15 @@ const siteStr = (e:any) =>{
 }
 // 返回订单列表
 const jumpBack = () => {
-  navigateBack()
+  let pages = getCurrentPages();
+  if(pages[pages.length - 2]){
+    //如果有上一页，就返回上一页
+    navigateBack()
+  }else{
+    uni.switchTab({
+      url: '../../User/index'
+    })
+  }
 }
 onLoad(async (e) => {
   await wx.showLoading({
@@ -582,9 +621,9 @@ onLoad(async (e) => {
     wx.hideLoading()
   }, 2000)
   getRectSizeInfo()
+  placeOrder.value = e.placeOrder
   id.value = e.orderCode
   GetOrderParticulars(e.orderCode)
-  console.log(customStyle.value)
 })
 onUnload( ()=>{
   // 页面卸载时清除定时器

@@ -3,8 +3,8 @@
         <view class="userInfo">
             <view class="userInfo-title">个人信息</view>
             <van-cell-group :border="false">
-                <van-cell title="我的头像" center is-link>
-                    <button open-type="chooseAvatar" @chooseavatar="updateAvtar">
+                <van-cell title="我的头像" center>
+                    <button :open-type="userStore.token?'chooseAvatar':''" @chooseavatar="updateAvtar">
                         <view>
                             <van-image round width="60rpx" height="60rpx"
                                 :src="userInfo.img ? userInfo.img : defaultAvatar"></van-image>
@@ -13,7 +13,7 @@
                 </van-cell>
 
                 <van-cell title="我的昵称">
-                    <input type="nickname" v-model="form.nickname" placeholder="点击设置昵称" @change="inputFn"
+                    <input type="nickname" :disabled="!userStore.token" v-model="form.nickname" :placeholder="userStore.token?'点击设置昵称':'请先登录'" @change="inputFn"
                         maxlength="15">
                 </van-cell>
                 <van-cell title="手机号码" :value="userInfo.mobile"></van-cell>
@@ -43,7 +43,8 @@
         </view> -->
         <!-- 底部按钮 -->
         <view class="footerBtn">
-            <buttonGroup title="保存" @cancel="onCancel" @confirm="editUserInfoFn" />
+            <buttonGroup v-if="userStore.token" title="保存" @cancel="onCancel" @confirm="editUserInfoFn" />
+            <van-button v-else @click="toLogin" type="primary" round block >登录查看个人信息</van-button>
         </view>
     </view>
 </template>
@@ -58,7 +59,7 @@ import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
 import { uploadImg } from '@/services/api/upload';
 import { navigateTo, navigateBack } from '@/routes/utils/navigateUtils';
 import { RouteName } from '@/routes/enums/routeNameEnum';
-import { agreementEnum } from '../types'
+import { agreementEnum } from '../types';
 const userStore = useUserInfoStoreWithoutSetup();
 
 const agreementMap = [
@@ -71,7 +72,7 @@ const agreementMap = [
         title: '隐私政策'
     }
 ]
-const toAgreement = (src: agreementEnum, title: string) => {
+const toAgreement = (src:string, title: string) => {
     navigateTo({
         url: RouteName.Webview,
         props: {
@@ -99,7 +100,10 @@ const userInfo = reactive({
 })
 
 onShow(async () => {
-    getUserInfoFn()
+    if (userStore.token) {
+        getUserInfoFn()
+    }
+    
 })
 const form = reactive({
     nickname: '',
@@ -157,8 +161,15 @@ const editUserInfoFn = async () => {
 
 // 跳转到认证页面
 const toVerify = () => {
+    if (!userStore.token) return
     navigateTo({
         url: RouteName.UserVerify
+    })
+}
+// 跳转登录页
+const toLogin = ()=>{
+    navigateTo({
+        url:RouteName.Login
     })
 }
 // 取消回调

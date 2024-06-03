@@ -1,6 +1,6 @@
 <template>
     <view class="card-wrapper">
-        <prescriptTag :status="props.info.status" :perId="props.info.id"/>
+        <prescriptTag :status="props.info.status" :perId="props.info.id" :placeOrderKey="props.placeOrderKey"/>
        <view class="goods">
             <view class="goods-info" v-if="props.info.presProductList!=null" v-for="item in props.info.presProductList">
                 <view class="goods-img">
@@ -39,17 +39,22 @@ import prescriptTag from "../components/prescriptTag.vue"
 import { Pres } from "@/services/api/Order";
 import { RouteName } from '@/routes/enums/routeNameEnum';
 import { navigateTo } from '@/routes/utils/navigateUtils';
+import { placePresConfirmOrder } from '@/services/api/placeOrder';
+
 interface Props {
     info : any;
+    placeOrderKey:any
 }
 const props = withDefaults(defineProps<Props>(), {
-    info: () => ({})
+    info: () => ({}),
+    placeOrderKey:null
 })
 const viewPres = (id)=>{
     navigateTo({
         url: RouteName.PrescriptionDetail,
         props:{
-            id:id
+            id:id,
+            placeOrderKey:props.placeOrderKey
         }
     })
 }
@@ -57,7 +62,12 @@ const viewPres = (id)=>{
 const placeOrder = async(id) => {
     //下单
     try{
-        const res = await Pres(id);
+        let res;
+        if(props.placeOrderKey == 1){
+            res = await placePresConfirmOrder(id);
+        }else{
+            res = await Pres(id);
+        }
         const orderInfo = encodeURIComponent(JSON.stringify(res));
         navigateTo({
             // url:`/pages/Order/confirmOrder/index?orderInfo=${orderInfo}`

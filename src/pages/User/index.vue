@@ -69,9 +69,12 @@ import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
 import defaultAvatar from '@/static/images/user/defaultAvatar.jpg';
 import { navigateTo } from '@/routes/utils/navigateUtils';
 import { RouteName } from '@/routes/enums/routeNameEnum';
+import { UserType } from "@/enum/userTypeEnum";
+import { storeToRefs } from "pinia";
+import { watch } from 'vue';
 
 const userStore = useUserInfoStoreWithoutSetup();
-
+const {info:_userInfo} = storeToRefs(userStore)
 const { getRectSizeInfo, rectInfo } = userRectInfo()
 const userInfo = reactive({
     nickname: '',
@@ -92,9 +95,6 @@ onShow(() => {
         userInfo.nickname = '点此登录'
     }
 })
-
-
-
 // 获取个人信息
 const getUserInfoFn = () => {
     getUserInfo().then((res) => {
@@ -160,7 +160,7 @@ const orderItems: ItemInfo[] = [
     }
 ]
 
-const serviceItems: ItemInfo[] = [
+const serviceItems = ref<ItemInfo[]>([
     {
         img: "../../static/images/user/shippingAddress.png",
         name: "收货地址",
@@ -171,41 +171,45 @@ const serviceItems: ItemInfo[] = [
         img: "../../static/images/user/myRecipe.png",
         name: "我的处方",
         url: RouteName.PrescriptionList,
-        count: 0
+        count: 0,
+        isShow:true
     },
     {
         img: "../../static/images/user/drugTaker.png",
         name: "用药人",
         url: RouteName.UserBuyerList,
-        count: 0
+        count: 0,
+        isShow:true
     },
     {
         img: "../../static/images/user/coupon.png",
         name: "优惠券",
         url: 'toast',
-        count: 0
+        count: 0,
+        isShow:true
     },
     {
         img: "../../static/images/user/points.png",
         name: "积分",
         url: 'toast',
-        count: 0
+        count: 0,
+        isShow:true
     },
     {
         img: "../../static/images/user/setting.png",
         name: "设置",
         url: RouteName.UserSettings,
-        count: 0
+        count: 0,
+        isShow:true
     },
     {
         img: "../../static/images/user/behalfOrder.png",
         name: "代下单",
         url: RouteName.OrderAgent,
         count: 0,
-        isShow:true,
-        // isShow: userStore.info.type == 2
+        isShow:_userInfo.value.type == UserType.GroupMgr
     }
-]
+])
 
 const jumpTo = (url: RouteName | 'toast', props: Record<string, string | number>): void => {
     if (url !== 'toast') {
@@ -226,6 +230,13 @@ const loginFn = () => {
         })
     }
 }
+watch(()=>_userInfo.value.type,()=>{
+    serviceItems.value.forEach((item)=>{
+        if(item.name == '代下单'){
+            item.isShow = _userInfo.value.type == UserType.GroupMgr
+        }
+    })
+})
 </script>
 
 <style scoped lang="scss">
@@ -404,7 +415,7 @@ const loginFn = () => {
                 }
 
                 .item-info {
-                    font-size: 20rpx;
+                    font-size: 24rpx;
                     margin-top: 10rpx;
                 }
             }

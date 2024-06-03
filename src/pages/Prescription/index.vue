@@ -487,7 +487,10 @@ onLoad(async (e) => {
     if (customerList.value.length >= 1) {
       let res = await getCustomerDrugDetails(customerList.value[0].id)
       // 合并对象
-      form.value = {...form.value, ...res}
+      let keys = Object.keys(form.value)
+      keys.forEach(e=>{
+        form.value[e] = res[e]?res[e]:form.value[e]
+      })
       form.value.customerDrugUserId = customerList.value[0].id
       customerDrugUser.value = true
     }
@@ -499,7 +502,10 @@ onLoad(async (e) => {
 onShow(() => {
   if (customerDrugUser.value && Object.keys(customerUserDate.value).length != 0){
     // 合并对象
-    form.value = {...form.value, ...customerUserDate.value}
+    let keys = Object.keys(form.value)
+    keys.forEach(e=>{
+      form.value[e] = customerUserDate.value[e]?customerUserDate.value[e]:form.value[e]
+    })
     form.value.customerDrugUserId = customerList.value[0].id
   }else if(customerDrugUser.value && Object.keys(customerUserDate.value).length == 0){
     form.value = {...people}

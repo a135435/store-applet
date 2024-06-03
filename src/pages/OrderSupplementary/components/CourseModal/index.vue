@@ -30,14 +30,17 @@ import { ref, watch, computed, onMounted, type StyleValue } from "vue";
 import LoadLoading from "@/components/LoadLoading/index.vue";
 import useCourseData from "./hooks/useCourseData";
 import { _debounce } from "@/utils/commonUtils";
+import type { MemberInfo } from "../MemberModal/index.vue";
 interface Props {
 	show: boolean;
 	safeBottom: boolean;
 	customStyle: StyleValue;
 }
 export interface CourseInfo {
-	name: string;
-	id: number;
+	title: string;
+	groupMgrId:string;
+	groupMgrName:string;
+	courseId:string;
 }
 const props = withDefaults(defineProps<Props>(), {
 	show: false,
@@ -52,10 +55,14 @@ const _show = computed({
 	get: () => props.show,
 	set: (val) => emits("update:show", val),
 });
-const initParams = {
+const initParams:{title:string,info:CourseInfo} = {
 	title: "",
-	name: "",
-	id: null,
+	info:{
+		courseId:'',
+		title:'',
+		groupMgrId:'',
+		groupMgrName:''
+	}
 };
 const modal = ref({ ...initParams });
 const { loadStatus, loading, handleLoad, reloadData, courseList } =
@@ -63,10 +70,7 @@ const { loadStatus, loading, handleLoad, reloadData, courseList } =
 const showAction = ref<boolean>(false);
 const onClose = () => {
 	_show.value = false;
-	emits("refresh", {
-		name: modal.value.name,
-		id: modal.value.id,
-	});
+	emits("refresh", modal.value.info);
 };
 const onSearch = (e) => {
 	modal.value.title = (e.detail as string).trim();
@@ -77,9 +81,11 @@ const onCancel = () => {
 	showAction.value = false;
 	reloadData();
 };
-const handleClick = (item:any) => {
-	modal.value.name = item.title;
-	modal.value.id = item.courseId;
+const handleClick = (item:CourseInfo) => {
+	modal.value.info.courseId = item.courseId
+	modal.value.info.groupMgrId = item.groupMgrId
+	modal.value.info.groupMgrName = item.groupMgrName
+	modal.value.info.title = item.title
 	onClose();
 };
 watch(

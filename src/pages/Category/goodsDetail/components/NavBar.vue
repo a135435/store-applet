@@ -1,7 +1,7 @@
 <template>
 	<view class="nav-bar"  :style="{backgroundColor:bgColor}">
 		<view class="left-box" @click="emits('backEv')">
-			<van-icon :color='leftIconColor' name="arrow-left" />
+			<van-icon size="40rpx" :color='leftIconColor' name="arrow-left" />
 			<slot name="left"></slot>
 		</view>
 		<view class="center-box">
