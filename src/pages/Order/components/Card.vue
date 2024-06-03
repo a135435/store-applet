@@ -385,6 +385,8 @@ const PostPayOrder = (code:string)=>{
   //   title: "交易进行中...",
   //   mask: true,
   // });
+  showTip.value = false
+  console.log(showTip.value)
   navigateTo({
     url:RouteName.Pay,
     props:{
@@ -426,10 +428,6 @@ const showModelClick = (code:string) =>{
     })
   })
 }
-onUnload( ()=>{
-  // 页面卸载时清除定时器
-  showTip.value = false
-})
 </script>
 <style scoped lang="scss">
 .item-background{

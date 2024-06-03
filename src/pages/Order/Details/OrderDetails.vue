@@ -259,7 +259,7 @@
         <preMessage v-else-if="PresShow" :datailData = datailData></preMessage>
       </view>
     </view>
-    <view class="details-operation" v-if="1" :style="btnStyle">
+    <view class="details-operation" v-if="shareOrder" :style="btnStyle">
       <view v-if="OrderData.status === 3" class="details-button">
         <van-button round type="primary" @click="buttonClick('请确认是否收到该货物')">确认收货</van-button>
       </view>
@@ -432,7 +432,7 @@ const GetOrderParticulars = (id:string,token?:string)=>{
       uni.hideLoading();
     })
   }else {
-    GetOrder({orderCode: id},token).then(res=>{
+    GetOrder({orderCode: id}).then(res=>{
       OrderData.value= {OrderData,...res}
       OrderData.value.cancellationTime = Order_Time(OrderData.value.createTime,OrderData.value.cancellationTime)
       if(OrderData.value.status === 3){
@@ -625,8 +625,7 @@ onLoad(async (e) => {
   getRectSizeInfo()
   shareOrder.value = e.shareOrder
   id.value = e.orderCode
-  console.log(key.value)
-  key.value = e.key?? ''
+  key.value = e.key?? '1797569275520364546'
   if (key.value){
     redirectToOrderDetail(key.value).then(res=>{
       GetOrderParticulars(res.orderCode,res.token)
