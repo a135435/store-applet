@@ -35,6 +35,9 @@ export default function () {
     UserVerify: RouteName.UserVerify,
     OrderConfirm: RouteName.OrderConfirm,
     Home: RouteName.Home,
+    OrderSupplementary:RouteName.OrderSupplementary,
+    PrescriptionList:RouteName.PrescriptionList,
+    Order:RouteName.Order,
   };
   const { rectInfo } = useRectInfo();
   const customStyle = computed(() => {
