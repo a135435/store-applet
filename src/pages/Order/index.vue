@@ -2,19 +2,19 @@
   <view class="box">
     <van-tabs v-if="token" swipeable sticky :active="active" color="#4DA4FF" title-active-color="#4DA4FF" title-inactive-color="#666666" line-height="4rpx" @change="onChange">
       <van-tab title="全部" name="0">
-        <Card v-if="active == null" :GetRequestNoFn="GetRequestNoFn" :active="active" :card_list="orderList" :requestNo="requestNo"></Card>
+        <Card v-if="active == null" :active="active" :placeOrder="placeOrder" :card_list="orderList"></Card>
         <van-empty v-show="showEmpty" image="../../../static/images/order/order_null.png" description="空空如也，偷闲下一单吧"/>
       </van-tab>
       <van-tab title="待付款">
-        <Card v-if="active == '1'" :GetRequestNoFn="GetRequestNoFn" :active="active" :card_list="orderList" :requestNo="requestNo"></Card>
+        <Card v-if="active == '1'" :active="active" :placeOrder="placeOrder" :card_list="orderList"></Card>
         <van-empty v-show="showEmpty" image="../../../static/images/order/order_null.png" description="空空如也，偷闲下一单吧"/>
       </van-tab>
       <van-tab title="待发货">
-        <Card v-if="active == '2'" :GetRequestNoFn="GetRequestNoFn" :card_list="orderList" :requestNo="requestNo"></Card>
+        <Card v-if="active == '2'" :placeOrder="placeOrder" :card_list="orderList"></Card>
         <van-empty v-show="showEmpty" image="../../../static/images/order/order_null.png" description="空空如也，偷闲下一单吧"/>
       </van-tab>
       <van-tab title="待收货">
-        <Card v-if="active == '3'" :GetRequestNoFn="GetRequestNoFn" :card_list="orderList" :requestNo="requestNo"></Card>
+        <Card v-if="active == '3'" :placeOrder="placeOrder" :card_list="orderList"></Card>
         <van-empty v-show="showEmpty" image="../../../static/images/order/order_null.png" description="空空如也，偷闲下一单吧"/>
       </van-tab>
     </van-tabs>
@@ -37,6 +37,7 @@ import {order} from './hooks'
 import {onLoad, onReachBottom, onPullDownRefresh, onShow} from "@dcloudio/uni-app";
 import {storeToRefs} from "pinia";
 import {useCommon} from "@/hooks";
+import useShare from "@/pages/OrderAgentResult/hooks/useShare";
 const { token } = storeToRefs(userInfoStore())
 const { jumpToUrl } = useCommon()
 const isNextPageFinishedRef = ref<boolean>(false)
@@ -47,7 +48,7 @@ const active = ref<number>(null)
 // 订单列表
 const {order_List, Order_Time} = order()
 // 是否代下单 1:是,
-const shareOrder = ref<number>(0)
+const placeOrder = ref<string>('0')
 const orderList = ref(order_List)
 // 订单列表参数
 const pageVO = reactive({
@@ -63,9 +64,13 @@ function onChange(e:any){
   active.value = e.detail.index?e.detail.index:null
   onRefresh()
 }
+let onShareAppMessage
 onLoad((e) => {
   active.value = Number(e.active)?Number(e.active):null
-  shareOrder.value = e.shareOrder??0
+  placeOrder.value = e.placeOrder??'0'
+  useShare({
+    title:"请您查看订单详情并付款"
+  })
 })
 //触底查询下一页
 onReachBottom(() => {
@@ -76,12 +81,6 @@ onReachBottom(() => {
 onPullDownRefresh(async () => {
   await GetOrderList(false)
 })
-// 重新获取请求单号
-const GetRequestNoFn = () => {
-  GetRequestNo().then((res) => {
-    requestNo.value = res
-  })
-}
 async function onRefresh(){
   pageVO.current = 1
   pageVO.total = 0
@@ -116,7 +115,7 @@ async function GetOrderList(s:boolean){
       title: '加载中...',
       duration: 5000
     });
-    if (shareOrder.value){
+    if (placeOrder.value != '0'){
       await placeOrderByStatus({
         data: {
           status:active.value

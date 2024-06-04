@@ -81,7 +81,24 @@
             </view>
           </view>
           <view class="item-btn">
-            <view style="float: right;margin-top: 24rpx">
+            <view v-if="props.placeOrder == '1'" style="float: right;margin-top: 24rpx">
+              <van-button
+                  v-show="item.status==1"
+                  size="small"
+                  open-type="share"
+                  :dataset="{ordercode:item.code}"
+                  custom-style="margin-left: 16rpx;padding: 4rpx 24rpx;
+                          background-color: #ECF5FF;
+                          height:48rpx;
+                          font-size:24rpx;
+                          line-height:40rpx;
+                          color: #4DA4FF;
+                          border: none;
+                          font-weight:400;
+                          border-radius: 1998rpx;"
+              >分享给客户</van-button>
+            </view>
+            <view v-else style="float: right;margin-top: 24rpx">
               <van-button
                   v-show="card_static_list[item.status].operation_left"
                   size="small"
@@ -121,43 +138,30 @@
 </template>
 <script setup lang="ts">
 import logistics from "@/pages/Order/components/Logistics.vue";
-import {reactive, ref} from "vue";
+import {ref} from "vue";
 import TipModal from "@/pages/Order/components/Tip.vue";
-import {CancelOrder, ConfirmSign, DelOrder, GetOrder, GetRequestNo, PayOrder, TracesList} from "@/services/api/Order";
-import {UserPayment} from "@/pages/Order/hooks";
+import {CancelOrder, ConfirmSign, DelOrder, GetOrder, GetRequestNo, TracesList} from "@/services/api/Order";
 import type { card_list } from "@/pages/Order/hooks/type";
-import {navigateTo, redirectTo} from '@/routes/utils/navigateUtils';
+import {navigateTo} from '@/routes/utils/navigateUtils';
 import {RouteName} from "@/routes/enums/routeNameEnum";
-import {order} from '../hooks/index'
-import {onUnload} from "@dcloudio/uni-app";
-const { paymentFn } = UserPayment()
-const { Order_Time } = order()
 type AdverProps={
   card_list:card_list[],
   active:any,
-  requestNo:string,
-  GetRequestNoFn?: () => void,
+  placeOrder:string,
 }
 const props = withDefaults(defineProps<AdverProps>(),{
   card_list: () => {
     return []
   },
-  requestNo:'',
+  placeOrder:'0',
   active:null,
-  GetRequestNoFn:function () {}
 })
-// const timeData = ref<any>({
-//   days:0,
-//   hours:0,
-//   minutes:0,
-//   seconds:0
-// })
 const timeDataChange = (index,e) => {
   props.card_list[index].timeData = e.detail
 }
 const timeFinish = (code:string) => {
-  props.GetRequestNoFn()
-  CancelOrder({data:code},props.requestNo).then(res=>{
+  GetRequestNoFn()
+  CancelOrder({data:code},requestNo.value).then(res=>{
     changeList(false,code)
     showTip.value = false
   })
@@ -174,6 +178,8 @@ const btn_2 = ref<string>('确认')
 const btn_status = ref<boolean>(true)
 //记录当前订单的状态
 const card_static = ref<number>(0)
+//幂等性ID
+const requestNo = ref<string>('')
 //根据订单状态显示不同的按钮
 const card_static_list=[
   {
@@ -226,7 +232,8 @@ const jumpToDetails = (item:string) => {
   navigateTo({
     url:RouteName.OrderDetail,
     props:{
-      orderCode:item
+      orderCode:item,
+      shareOrder:props.placeOrder
     }
   })
 }
@@ -259,6 +266,7 @@ const showDialog = (code:string,num:number) => {
 //按钮组点击事件
 const buttonClick = (btn:boolean,s:number,code:string,completeType:number) => {
   // btn 按钮状态 付款收货true 取消删除false
+  GetRequestNoFn()
   card_static.value = s
   if (btn){
     switch (s) {
@@ -294,6 +302,7 @@ const buttonClick = (btn:boolean,s:number,code:string,completeType:number) => {
   }
 }
 const OkClick = (e:number,btn_status:boolean) => {
+  GetRequestNoFn()
   switch (e) {
     case 1:
       if (btn_status) {
@@ -316,8 +325,7 @@ const Del = (code:string)=>{
     title: "删除订单中...",
     mask: true,
   });
-  props.GetRequestNoFn()
-  DelOrder(code,props.requestNo).then(res=>{
+  DelOrder(code,requestNo.value).then(res=>{
     changeList(true,code)
     showTip.value = false
   }).catch(err=>{
@@ -336,8 +344,7 @@ const PostConfirmSign = (code:string)=>{
     title: "确认收货中...",
     mask: true,
   });
-  props.GetRequestNoFn()
-  ConfirmSign(code,props.requestNo).then(res=>{
+  ConfirmSign(code,requestNo.value).then(res=>{
     changeList(false,code)
     showTip.value = false
   }).catch(err=>{
@@ -356,8 +363,7 @@ const PostCancelOrder = (code:string)=>{
     title: "交易取消中...",
     mask: true,
   });
-  props.GetRequestNoFn()
-  CancelOrder({data:code},props.requestNo).then(res=>{
+  CancelOrder({data:code},requestNo.value).then(res=>{
     changeList(false,code)
     showTip.value = false
   }).catch(err=>{
@@ -381,30 +387,19 @@ const changeList = (key:boolean,code:string) => {
 }
 // 付款
 const PostPayOrder = (code:string)=>{
-  // uni.showLoading({
-  //   title: "交易进行中...",
-  //   mask: true,
-  // });
   showTip.value = false
-  console.log(showTip.value)
   navigateTo({
     url:RouteName.Pay,
     props:{
       orderCode:code
     }
   })
-  // props.GetRequestNoFn()
-  // PayOrder({data:code},props.requestNo).then(res=>{
-  //   // paymentFn(res.response,res.orderCode)
-  //   navigateTo({
-  //     url: RouteName.Pay,
-  //     props: {
-  //       orderCode: res.orderCode
-  //     }
-  //   })
-  // }).finally(()=>{
-  //   uni.hideLoading();
-  // })
+}
+// 获取幂等性ID
+const GetRequestNoFn = () => {
+  GetRequestNo().then((res) => {
+    requestNo.value = res
+  })
 }
 const showModelClick = (code:string) =>{
   GetOrder({orderCode: code}).then(res=>{
