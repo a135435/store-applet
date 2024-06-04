@@ -81,7 +81,24 @@
             </view>
           </view>
           <view class="item-btn">
-            <view style="float: right;margin-top: 24rpx">
+            <view v-if="props.placeOrder == '1'" style="float: right;margin-top: 24rpx">
+<!--              <sharebtn :order-code="item.code"></sharebtn>-->
+              <van-button
+                  size="small"
+                  open-type="share"
+                  @click="shareClick(item.orderItemDTOList[0].productName,item.code)"
+                  custom-style="margin-left: 16rpx;padding: 4rpx 24rpx;
+                          background-color: #ECF5FF;
+                          height:48rpx;
+                          font-size:24rpx;
+                          line-height:40rpx;
+                          color: #4DA4FF;
+                          border: none;
+                          font-weight:400;
+                          border-radius: 1998rpx;"
+              >分享给客户</van-button>
+            </view>
+            <view v-else style="float: right;margin-top: 24rpx">
               <van-button
                   v-show="card_static_list[item.status].operation_left"
                   size="small"
@@ -129,12 +146,13 @@ import type { card_list } from "@/pages/Order/hooks/type";
 import {navigateTo, redirectTo} from '@/routes/utils/navigateUtils';
 import {RouteName} from "@/routes/enums/routeNameEnum";
 import {order} from '../hooks/index'
-import {onUnload} from "@dcloudio/uni-app";
+import Sharebtn from "@/pages/Order/components/Sharebtn.vue";
 const { paymentFn } = UserPayment()
 const { Order_Time } = order()
 type AdverProps={
   card_list:card_list[],
   active:any,
+  placeOrder:string,
   requestNo:string,
   GetRequestNoFn?: () => void,
 }
@@ -142,6 +160,7 @@ const props = withDefaults(defineProps<AdverProps>(),{
   card_list: () => {
     return []
   },
+  placeOrder:'0',
   requestNo:'',
   active:null,
   GetRequestNoFn:function () {}
