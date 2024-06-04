@@ -45,12 +45,12 @@
 </template>  
 
 <script lang="ts" setup >
-import { ref, reactive, computed } from 'vue'
-import { getAddressList , deleteAddress , defaultAddress } from '@/services/api/user'
+import { ref, reactive, computed } from 'vue';
+import { getAddressList , deleteAddress , defaultAddress } from '@/services/api/user';
 import { onShow , onReachBottom , onLoad } from "@dcloudio/uni-app";
 import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
-import { AddressTypeEnum } from '@/enum/userTypeEnum'
-import emptyAddress from "@/static/images/user/emptyAddress.png"
+import { AddressTypeEnum } from '@/enum/userTypeEnum';
+import emptyAddress from "@/static/images/user/emptyAddress.png";
 import { navigateTo , navigateBack } from '@/routes/utils/navigateUtils';
 import { RouteName } from '@/routes/enums/routeNameEnum';
 const userStore = useUserInfoStoreWithoutSetup();
@@ -139,6 +139,8 @@ const deleteAddressFn = (id:string) => {
 	deleteAddress(data).then(res => {
 		// 删除成功后重新获取数据
 		addressArr.value = []
+		page.current = 1
+		page.total = 0
 		getAddressListFn( page.current , page.size)
 	}).catch(err => {
 		console.log(err);

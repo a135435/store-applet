@@ -94,7 +94,6 @@ const handleClick = (type: TypeCard) => {
     }
 }
 const handleMemberRefresh = (info: MemberInfo) => {
-    console.log(info,'会员');
     if (info.id) {
         modal.value.memberInfo = info
         modal.value.memberName = info.nickname
@@ -103,7 +102,6 @@ const handleMemberRefresh = (info: MemberInfo) => {
     }
 }
 const handleCourseRefresh = (info: CourseInfo) => {
-    console.log(info,'课程')
     if (info.courseId) {
         modal.value.courseInfo = info
         modal.value.courseName = info.title
@@ -142,6 +140,8 @@ const handleSave = async () => {
         uni.hideLoading()
         uni.showToast({
             title: "保存成功",
+            icon:'none',
+            mask:true,
             complete: () => {
                 setTimeout(() => {
                     const urlKey = modal.value.goodsType === '1' ? 'Cate' : 'Therapy'
