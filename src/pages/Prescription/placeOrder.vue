@@ -124,7 +124,7 @@ const customStyle = computed(() => {
 })
 const id = ref<number>(0)
 // 是否代下单 1:是,
-const placeOrder = ref<number>(null)
+const placeOrderKey = ref<number>(0)
 const name = ref<string>('')
 const platform = ref<string>('')
 const images = ref<string>('')
@@ -134,14 +134,15 @@ const viewPres = ()=>{
   navigateTo({
     url: RouteName.PrescriptionDetail,
     props:{
-      id:id.value
+      id:id.value,
+      placeOrderKey:placeOrderKey.value
     }
   })
 }
 const PostPres = async() => {
   try{
     let res = null
-    if(placeOrder.value){
+    if(placeOrderKey.value){
       res = await placePresConfirmOrder(id.value);
     }else {
       res= await Pres(id.value);
@@ -180,7 +181,7 @@ const getPres = (id) => {
 }
 onLoad(async (e) => {
   id.value = e.id
-  placeOrder.value = e.placeOrderKey
+  placeOrderKey.value = e.placeOrderKey??0
   getPres(e.id)
   //获取头部信息
   getRectSizeInfo()
