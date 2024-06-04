@@ -29,7 +29,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, computed, onMounted, type StyleValue } from "vue";
+import { ref, watch, computed, onMounted,toRaw, type StyleValue } from "vue";
 import LoadLoading from "@/components/LoadLoading/index.vue";
 import useMemberData from "./hooks/useMemberData";
 import { _debounce } from "@/utils/commonUtils";
@@ -77,7 +77,7 @@ const { loadStatus, loading, handleLoad, reloadData, memberList } = useMemberDat
 const showAction = ref<boolean>(false)
 const onClose = () => {
 	_show.value = false
-	emits('refresh', modal.value.info)
+	emits('refresh',toRaw(modal.value.info))
 }
 const onSearch = (e) => {
 	modal.value.keyword = (e.detail as string).trim()
@@ -94,7 +94,7 @@ const handleClick = (item: MemberInfo) => {
 	modal.value.info.nickname = item.nickname
 	modal.value.info.unionId = item.unionId
 	modal.value.info.img = item.img
-	showAction.value = true
+	onClose()
 }
 watch(() => props.show, (val) => {
 	if (val) {

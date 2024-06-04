@@ -7,15 +7,18 @@
       @refresherrefresh="onRefresh"
       >
         <view class="pres-wrapper" v-for="item in infoData">
-            <prescriptionCard :info="item"/>
+          <prescriptionCard :placeOrderKey="placeOrderKey" :info="item"/>
         </view>
     </scroll-view> 
     <view class="empty" v-else>
       <view  v-if="loading" >
         <van-loading size="18px">加载中...</van-loading>
       </view>
-      <van-empty v-if="emptyRef && !loading" :image="EmptyPres" image-size="100" description="暂无处方，按需开方哦"/>
-      <van-empty v-if="isNotnet" :image="NoInter" image-size="100" description="断网了，检查后刷新"/>
+      <van-empty v-if="emptyRef && !loading || !token" :image="EmptyPres"  description="暂无处方，按需开方哦"/>
+      <van-button v-if="!token" custom-style="padding:0 60rpx" round type="primary" @click="jumpToUrl('Login')">
+           登录查看处方
+      </van-button>
+      <van-empty v-if="isNotnet" :image="NoInter" description="请求失败，检查后刷新"/>
     </view>
   </view>
 </template>
@@ -23,19 +26,29 @@
 import { ref, reactive ,computed, onMounted } from 'vue'
 import prescriptionCard from "../components/prescriptionCard.vue"
 import { MyPrescript } from '@/services/api/prescription';
-import { onShow } from '@dcloudio/uni-app';
+import { queryPagePurchaseAgentPres } from '@/services/api/placeOrder';
+import { onShow,onLoad } from '@dcloudio/uni-app';
 import EmptyPres from "@/static/images/prescription/emptyPres.png";
 import NoInter from "@/static/images/prescription/noInter.png";
+import { storeToRefs } from "pinia";
+import { userInfoStore } from "@/stores/modules/user";
+import { useCommon } from "@/hooks";
+const { token } = storeToRefs(userInfoStore())
+const { jumpToUrl } = useCommon()
 const isNextPageFinishedRef = ref(false)
 const isNotnet = ref(false)
 const infoData = ref([])
 const emptyRef = ref(false)
 const triggered = ref(false)
+const placeOrderKey = ref(null)
 const coursePageVO = {
     current:1,
     size:20,
     total:1
 }
+onLoad((e) => {
+  placeOrderKey.value = e.placeOrder
+})
 const loading = ref(false)
 // onMounted(()=>{
 //   onRefresh()
@@ -45,7 +58,11 @@ async function onRefresh(){
     coursePageVO.total = 1
     infoData.value = []
     isNextPageFinishedRef.value = false
-    await myPrescriptList()
+    if(token.value){
+      await myPrescriptList()
+    }else{
+    }
+    
 }
 onShow(()=>{
    onRefresh()
@@ -55,12 +72,19 @@ async function myPrescriptList(){
     loading.value = true
     isNotnet.value = false
 		try{
-			const resp = await MyPrescript({
+			let resp;
+      if(placeOrderKey.value == 1){
+        resp = await queryPagePurchaseAgentPres({
+              pageVO: coursePageVO,
+			  })
+      }else{
+        resp = await MyPrescript({
               data:{
                 // customerId:
               },
               pageVO: coursePageVO,
-			})
+			  })
+      }
       if(resp){
         const _tempList = infoData.value
         infoData.value = [
@@ -79,6 +103,11 @@ async function myPrescriptList(){
 			console.log(e);
       isNotnet.value = true
       loading.value = false
+      await uni.showToast({
+        title: `${e}`,
+        icon: "error",
+        mask: true
+    });
 		}
 		
 	}
@@ -105,8 +134,9 @@ async function myPrescriptList(){
       width: 100%;
       height: 100%;
       display: flex;
-      justify-content: center;
+      flex-direction: column;
       align-items: center;
+      justify-content: center;
 }
 }
   .pres-wrapper{

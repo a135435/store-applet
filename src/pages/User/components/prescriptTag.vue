@@ -16,10 +16,12 @@ import { navigateTo } from '@/routes/utils/navigateUtils';
 interface Props {
     status : number; //处方状态
     perId : string; //处方ID
+    placeOrderKey: number; //是否是代下单
 }
 const props = withDefaults(defineProps<Props>(), {
     status: 0,
-    perId: ''
+    perId: '',
+    placeOrderKey: null
 })
 const statusText = computed(() => {
     let text = ''
@@ -52,7 +54,8 @@ const jumpNotes=(id)=>{
     navigateTo({
         url:url,
         props:{
-            id:id
+            id:id,
+            placeOrderKey:props.placeOrderKey
         }
     })
 }

@@ -6,8 +6,8 @@
 export function timeTransform(time: string, perch: string = "-") {
   const date = new Date(time);
   const year = date.getFullYear();
-  let month = date.getMonth() + 1;
-  let day = date.getDate();
+  let month:any = date.getMonth() + 1;
+  let day:any = date.getDate();
   if (month < 10) month = "0" + month;
   if (day < 10) day = "0" + day;
   return year + perch + month + perch + day;
