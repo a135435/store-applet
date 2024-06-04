@@ -21,18 +21,18 @@
 <script lang="ts" setup>
 import addOrderSuccess from "@/static/images/order/addOrderSuccess.png"
 import {  onLoad } from "@dcloudio/uni-app";
-import { redirectTo } from '@/routes/utils/navigateUtils';
+import {  reLaunch } from '@/routes/utils/navigateUtils';
 import { RouteName } from '@/routes/enums/routeNameEnum';
 import useShare from './hooks/useShare';
 let onShareAppMessage
-onLoad(()=>{
+onLoad((e)=>{
      useShare({
-        title:"hhhhhh",
-        orderCode:'1795038209052729345'
+        title:"请您查看订单详情并付款",
+        orderCode:e.orderCode
     })
 })
 const backTo = ()=>{
-    redirectTo({url:RouteName.OrderAgent})
+    reLaunch({url:RouteName.OrderAgent})
 }
 </script>
 

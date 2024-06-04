@@ -47,7 +47,7 @@ const active = ref<number>(null)
 // 订单列表
 const {order_List, Order_Time} = order()
 // 是否代下单 1:是,
-const placeOrder = ref<number>(null)
+const shareOrder = ref<number>(0)
 const orderList = ref(order_List)
 // 订单列表参数
 const pageVO = reactive({
@@ -65,7 +65,7 @@ function onChange(e:any){
 }
 onLoad((e) => {
   active.value = Number(e.active)?Number(e.active):null
-  placeOrder.value = e.placeOrder
+  shareOrder.value = e.shareOrder??0
 })
 //触底查询下一页
 onReachBottom(() => {
@@ -116,7 +116,7 @@ async function GetOrderList(s:boolean){
       title: '加载中...',
       duration: 5000
     });
-    if (placeOrder.value){
+    if (shareOrder.value){
       await placeOrderByStatus({
         data: {
           status:active.value
