@@ -109,7 +109,7 @@ export async function placeOrderDetail(params,token:string){
             "X-TOKEN": token
         };
     }
-    return JRequest.post({
+    return JRequest.get({
         url: PlaceOrderApi.orderDetail,
         params,
         requestConfig
