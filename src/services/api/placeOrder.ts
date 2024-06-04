@@ -5,7 +5,7 @@ const enum PlaceOrderApi{
     bindGroupManager = '/applet/placeOrder/bindGroupManager',
     pageSearchSgGmMember = '/applet/placeOrder/pageSearchSgGmMember',
     pageSearchSgGmCourse = '/applet/placeOrder/pageSearchSgGmCourse',
-    pagePurchaseAgentPres = '/applet/placeOrder/pres/pagePurchaseAgentPres',
+    pagePurchaseAgentPres = '/applet/placeOrder/pres/page',
     nonPresConfirmOrder = '/applet/placeOrder/order/confirmOrder/nonPres',
     presConfirmOrder = '/applet/placeOrder/order/confirmOrder/pres',
     createOrder = '/applet/placeOrder/order/createOrder',
