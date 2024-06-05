@@ -1,10 +1,18 @@
 <template>
   <view class="item-background">
     <view class="item" v-for="(item,index) in props.card_list" :key="index">
+      <view v-if="placeOrder=='1'" class="item-top" style="padding-bottom: unset;margin-bottom: 4rpx">
+        <view style="display: flex;justify-content: space-between; ">
+          <view class="name" style="margin-right: auto">
+            <text style="padding-right: 8rpx;border-right: 2rpx solid #EEEEEE;">会员昵称:{{item.customerName}}</text>
+            <text style="padding-left: 8rpx;border-left: 2rpx solid #EEEEEE;">姓名:{{item.customerNickname}}</text>
+          </view>
+        </view>
+      </view>
       <view class="item-top">
         <view style="display: flex;justify-content: space-between;  ">
           <view class="item-num" style="margin-right: auto">
-            <text  class="ethicals">代下单</text>
+            <text v-if="placeOrder!='1' && item.fromType == '3'" class="ethicals">代下单</text>
             <text style="margin-right: 8rpx;">订单编号:{{item.code}}</text>
             <van-image style="margin: 0; padding: 0;height: auto;" fit="fill" width="28rpx" height="28rpx" src="../../../static/images/order/复制.png" @click="copy(item.code)"/>
           </view>
@@ -440,6 +448,12 @@ const showModelClick = (code:string) =>{
   font-size: 26rpx;
   font-weight: 600;
   padding-bottom: 16rpx;
+  .name{
+    font-weight: 400;
+    font-size: 24rpx;
+    color: #666666;
+    line-height: 28rpx;
+  }
 }
 .item-num{
   font-weight: bold;

@@ -23,10 +23,10 @@
               <view  v-if="OrderData.status == 1">
                 <view v-if="OrderData.cancellationTime" class="time-item">
                   <van-count-down use-slot :time="OrderData.cancellationTime" @change="timeDataChange" @finish="timeFinish()">
-                    <text v-if="timeData.days">{{ timeData.days }}天</text>
-                    <text v-if="timeData.hours">{{ timeData.hours>10?timeData.hours:'0'+timeData.hours }}:</text>
-                    <text>{{ timeData.minutes>10?timeData.minutes:'0'+timeData.minutes}}:</text>
-                    <text>{{ timeData.seconds>10?timeData.seconds:'0'+timeData.seconds }}后订单自动取消</text>
+                    <text v-if="OrderData.timeData.days">{{ OrderData.timeData.days }}天</text>
+                    <text v-if="OrderData.timeData.hours">{{ OrderData.timeData.hours>10?OrderData.timeData.hours:'0'+OrderData.timeData.hours }}:</text>
+                    <text>{{ OrderData.timeData.minutes>10?OrderData.timeData.minutes:'0'+OrderData.timeData.minutes}}:</text>
+                    <text>{{ OrderData.timeData.seconds>10?OrderData.timeData.seconds:'0'+OrderData.timeData.seconds }}后订单自动取消</text>
                   </van-count-down>
                 </view>
               </view>
@@ -372,15 +372,8 @@ const step = ref({
   trackingNo:'',
   shipCompanyName:''
 })
-// 倒计时
-const timeData = ref<any>({
-  days:0,
-  hours:0,
-  minutes:0,
-  seconds:0
-})
 const timeDataChange = (e) => {
-  timeData.value = e.detail
+  OrderData.value.timeData = e.detail
 }
 const timeFinish = () => {
   CancelOrder({data:OrderData.value.code},OrderData.value['request-no']).then(res=>{
@@ -401,7 +394,15 @@ const GetOrderParticulars = (id:string,token?:string)=>{
   if (shareOrder.value == '1'){
     placeOrderDetail({orderCode: id},token).then(res=>{
       OrderData.value= {OrderData,...res}
-      OrderData.value.cancellationTime = Order_Time(OrderData.value.createTime,OrderData.value.cancellationTime)
+      if (OrderData.value.status == 1){
+        OrderData.value.cancellationTime = Order_Time(OrderData.value.createTime,OrderData.value.cancellationTime)
+        OrderData.value.timeData = {
+          days:0,
+          hours:0,
+          minutes:0,
+          seconds:0
+        }
+      }
       if(OrderData.value.status === 3){
         showLogistics.value = true
         let data = {
