@@ -36,13 +36,13 @@ import defaultAvatarSrc from "@/static/images/prescription/defaultAvatar.jpg"
 import { getLoginCode } from '@/utils/wxSdkUtils/account';
 import { RouteName } from '@/routes/enums/routeNameEnum';
 import { navigateBack, navigateTo, switchTab } from '@/routes/utils/navigateUtils';
-import { getUserPhone, userLogin } from '@/utils/accountUtils';
 import { clearAllStorage } from '@/utils/cache/storage';
+import { accountLogin, getUserPhoneByCode } from '@/services/api/account';
 
 const userStore = useUserInfoStoreWithoutSetup();
 const isNeedGetPhoneRef = ref(false)
 const isLoadingRef = ref(true)
-let _token = null
+let userInfo = null
 let isErrorRef = ref(false)
 onShow(async () => {
 	if (userStore.token) {
@@ -55,8 +55,8 @@ onShow(async () => {
 		try {
 			isLoadingRef.value = true
 			const _loginCode = await getLoginCode()
-			_token = await userLogin(_loginCode)
-			if(userStore.userInfo.mobile){
+			userInfo = await accountLogin({code:_loginCode})
+			if(userInfo.mobile){
 				isNeedGetPhoneRef.value = false
 			}
 			else{
@@ -84,9 +84,14 @@ async function getPhoneHandler(e) {
 			title: '登录中...',
 			mask: true,
 		})
-		await getUserPhone(phoneCode)
+		userStore.setToken(userInfo.token)
+		let mobile = await getUserPhoneByCode(phoneCode)
+		if(mobile){
+			userInfo.mobile = mobile
+		}
 		loginSuccess()
 	} catch (e) {
+		userStore.setToken(null)
 		uni.hideLoading()
 		uni.showToast({
 			title: e,
@@ -96,14 +101,15 @@ async function getPhoneHandler(e) {
 }
 
 function loginSuccess(){
-	userStore.setToken(_token)
+	userStore.setUserInfo(userInfo)
+	userStore.setToken(userInfo.token)
 	uni.hideLoading()
 	uni.showToast({
 		title: '登录成功!',
 		icon: "none",
 		mask: true,
 		complete: () => {
-			_token = null
+			userInfo = null
 			setTimeout(()=>{
 				navigateBack({
 					fail: () => {
@@ -120,7 +126,7 @@ function loginSuccess(){
 function quitLogin() {
 	clearAllStorage();
 	userStore.$reset()
-	_token = null
+	userInfo = null
 	isErrorRef.value = false
 	navigateBack({
 		fail: () => {
