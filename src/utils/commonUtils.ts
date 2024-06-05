@@ -11,7 +11,7 @@ export function _debounce<T extends (...args: any[]) => any>(
     }, delay);
   } as T;
 }
-import { isString, isNullOrUnDef } from "@/utils/isUtils";
+import { isString, isNullOrUnDef, isArray } from "@/utils/isUtils";
 //销量显示
 export const saleComputedSum = (sale: number): string => {
   if (isNullOrUnDef(sale)) {
@@ -44,3 +44,15 @@ export const saleComputedSum = (sale: number): string => {
     return upper + UNIT;
   }
 };
+export function duplicateNewCopy(data:object|[]){
+  if(typeof data !== 'object' || data === null){
+      return data
+  }
+  const result = isArray(data) ? [] : {}
+  for(let key in data){
+      if(data.hasOwnProperty(key)){
+          result[key] = duplicateNewCopy(data[key])
+      }
+  }
+  return result
+}
