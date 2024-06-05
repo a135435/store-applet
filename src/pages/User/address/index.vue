@@ -48,7 +48,7 @@
 <script lang="ts" setup >
 import { ref, reactive, computed } from 'vue';
 import { getAddressList , deleteAddress , defaultAddress  } from '@/services/api/user';
-import { getPlaceOrderAddressList , deletePlaceOrderAddress , defaultPlaceOrderAddress  } from '@/services/api/placeOrder';
+import { getPlaceOrderAddressList , deletePlaceOrderAddress  } from '@/services/api/placeOrder';
 import { onShow , onReachBottom , onLoad } from "@dcloudio/uni-app";
 import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
 import { AddressTypeEnum } from '@/enum/userTypeEnum';
@@ -133,8 +133,7 @@ const onChange = (e) => {
 		id:id,
 		isDefault:1
 	}
-	const defaultAddressApi = placeOrder.value == '1' ? defaultPlaceOrderAddress : defaultAddress
-	defaultAddressApi(data).then(res => {
+	defaultAddress(data).then(res => {
 		radio.value = id
 	}).catch(err => {
 		console.log(err);
