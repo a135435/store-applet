@@ -1,3 +1,4 @@
+import { UserType } from "@/enum/userTypeEnum"
 import {JRequest} from "@/services/index"
 
 //签名发送
@@ -12,9 +13,22 @@ const enum AccountApiEnum{
 interface AccountLoginParams{
 	code:string,
 }
+
+export interface LoginResp{
+	idNo: string,
+	mobile: string,
+	nickname: string,
+	token: string,
+	name:string,
+	gender:string,
+	type: UserType
+}
+
+
+
 export async function accountLogin(params:AccountLoginParams){
 	let _url = `${AccountApiEnum.login}?code=${params.code}`
-	return JRequest.post({
+	return JRequest.post<LoginResp>({
 		url:_url,
 		requestConfig:{
 			withToken:true
@@ -22,14 +36,8 @@ export async function accountLogin(params:AccountLoginParams){
 	})
 }
 export async function getUserPhoneByCode(phoneCode:string){
-	return JRequest.post({
-		url:AccountApiEnum.getPhone,
-		params:{
-			phoneCode
-		},
-		requestConfig:{
-			withToken:true
-		}
+	return JRequest.post<string>({
+		url:`${AccountApiEnum.getPhone}?phoneCode=${phoneCode}`,
 	})
 }
 export async function getStateInfo(state:string){
