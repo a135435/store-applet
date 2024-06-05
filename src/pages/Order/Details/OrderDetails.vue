@@ -3,10 +3,10 @@
     <van-nav-bar :customStyle="customStyle"
     >
       <view slot="title">
-        <text style="font-size:32rpx;font-weight: 400;line-height: 102rpx;color: #000000">订单详情</text>
+        <text style="font-size:32rpx;font-weight: 400;color: #000000">订单详情</text>
       </view>
       <view slot="left" @click="jumpBack">
-        <van-icon name="arrow-left" custom-style="width:18rpx;height:34rpx;color: #000000"/>
+        <van-icon name="arrow-left" size="40rpx" custom-style="color: #000000"/>
       </view>
     </van-nav-bar>
     <view class="details-subject">
