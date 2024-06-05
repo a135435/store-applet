@@ -435,7 +435,15 @@ const GetOrderParticulars = (id:string,token?:string)=>{
   }else {
     GetOrder({orderCode: id}).then(res=>{
       OrderData.value= {OrderData,...res}
-      OrderData.value.cancellationTime = Order_Time(OrderData.value.createTime,OrderData.value.cancellationTime)
+      if (OrderData.value.status == 1){
+        OrderData.value.cancellationTime = Order_Time(OrderData.value.createTime,OrderData.value.cancellationTime)
+        OrderData.value.timeData = {
+          days:0,
+          hours:0,
+          minutes:0,
+          seconds:0
+        }
+      }
       if(OrderData.value.status === 3){
         showLogistics.value = true
         let data = {
@@ -620,6 +628,7 @@ onLoad(async (e) => {
   await wx.showLoading({
     title: '加载中',
   })
+  console.log(e)
   setTimeout(function () {
     wx.hideLoading()
   }, 2000)
