@@ -12,6 +12,9 @@ const enum PlaceOrderApi{
     orderByStatus = '/applet/placeOrder/order/queryOrderByStatus',
     orderDetail = '/applet/placeOrder/order/getOrderDetail',
     confirmCustomer = '/applet/placeOrder/confirmCustomer',
+    shareOrder = '/applet/placeOrder/order/shareOrderByGm',
+    redirectToOrderDetail = "/applet/redirectToOrderDetail",
+    presAdd = "/applet/placeOrder/pres/add",
 }
 
 //确定选定会员
@@ -79,7 +82,7 @@ export async function placePresConfirmOrder(params){
 export async function placeCreateOrder(params,requestNo:string){
     return JRequest.post({
         url: PlaceOrderApi.createOrder,
-        params,
+        params:{data:params},
         requestConfig:{
             extendHeaders:{
                 "request-no":requestNo
@@ -97,12 +100,45 @@ export async function placeOrderByStatus(params){
 }
 
 //获取订单详情（header返回request-no）
-export async function placeOrderDetail(params){
-    return JRequest.post({
+export async function placeOrderDetail(params,token:string){
+
+    let requestConfig = {
+        extendResHeaders:['request-no'],
+    }
+    if (token){
+        requestConfig['extendHeaders']={
+            "X-TOKEN": token
+        };
+    }
+    return JRequest.get({
         url: PlaceOrderApi.orderDetail,
         params,
+        requestConfig
+    });
+}
+
+// 代下单-从订单分享链接跳转至小程序订单详情
+export async function redirectToOrderDetail(key:string){
+    return JRequest.get<{ orderCode:string,token:string }>({
+        url:`${PlaceOrderApi.redirectToOrderDetail}?key=${key}`,
         requestConfig:{
-            extendResHeaders:['request-no']
+            withToken:false
         }
+    })
+}
+
+// 代下单-从订单分享链接跳转至小程序订单详情
+export async function shareOrder(params) {
+    return JRequest.get({
+        url:`${PlaceOrderApi.shareOrder}?orderCode=${params}`,
+
+    })
+}
+
+//代下单-新增处方
+export async function presAdd(params){
+    return JRequest.post({
+        url: PlaceOrderApi.presAdd,
+        params
     });
 }
