@@ -60,6 +60,7 @@ import { uploadImg } from '@/services/api/upload';
 import { navigateTo, navigateBack } from '@/routes/utils/navigateUtils';
 import { RouteName } from '@/routes/enums/routeNameEnum';
 import { agreementEnum } from '../types';
+import { previewDocumentByUrl } from '@/utils/fileUtils';
 const userStore = useUserInfoStoreWithoutSetup();
 
 const agreementMap = [
@@ -72,14 +73,23 @@ const agreementMap = [
         title: '隐私政策'
     }
 ]
-const toAgreement = (src:string, title: string) => {
-    navigateTo({
-        url: RouteName.Webview,
-        props: {
-            src,
-            title
-        }
-    })
+const toAgreement = async (src:string, title: string) => {
+    try{
+        await previewDocumentByUrl(src)
+    }
+    catch(e){
+        uni.showToast({
+            title: `打开文档异常:${e}`,
+            icon: 'none',
+        })
+    }
+    // navigateTo({
+    //     url: RouteName.Webview,
+    //     props: {
+    //         src,
+    //         title
+    //     }
+    // })
 }
 
 // 消息设置
