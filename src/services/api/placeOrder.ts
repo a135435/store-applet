@@ -5,7 +5,7 @@ const enum PlaceOrderApi{
     bindGroupManager = '/applet/placeOrder/bindGroupManager',
     pageSearchSgGmMember = '/applet/placeOrder/pageSearchSgGmMember',
     pageSearchSgGmCourse = '/applet/placeOrder/pageSearchSgGmCourse',
-    pagePurchaseAgentPres = '/applet/placeOrder/pres/pagePurchaseAgentPres',
+    pagePurchaseAgentPres = '/applet/placeOrder/pres/page',
     nonPresConfirmOrder = '/applet/placeOrder/order/confirmOrder/nonPres',
     presConfirmOrder = '/applet/placeOrder/order/confirmOrder/pres',
     createOrder = '/applet/placeOrder/order/createOrder',
@@ -14,6 +14,7 @@ const enum PlaceOrderApi{
     confirmCustomer = '/applet/placeOrder/confirmCustomer',
     shareOrder = '/applet/placeOrder/order/shareOrderByGm',
     redirectToOrderDetail = "/applet/redirectToOrderDetail",
+    presAdd = "/applet/placeOrder/pres/add",
 }
 
 //确定选定会员
@@ -132,4 +133,12 @@ export async function shareOrder(params) {
         url:`${PlaceOrderApi.shareOrder}?orderCode=${params}`,
 
     })
+}
+
+//代下单-新增处方
+export async function presAdd(params){
+    return JRequest.post({
+        url: PlaceOrderApi.presAdd,
+        params
+    });
 }
