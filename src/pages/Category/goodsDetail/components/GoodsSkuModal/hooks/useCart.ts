@@ -7,6 +7,7 @@ import { RouteName } from "@/routes/enums/routeNameEnum";
 import { navigateTo } from "@/routes/utils/navigateUtils";
 import { userInfoStore } from "@/stores/modules/user";
 import { useCommon } from "@/hooks";
+import { placeNonPresConfirmOrder } from "@/services/api/placeOrder";
 import {
 	cartAdd,
 	cartPreOrderAdd,
@@ -17,46 +18,55 @@ interface DataSku {
 	count: number;
 	specId: string;
 }
-export interface OptionAdd { productId: string, specId: string, isPres: 0 | 1, count: number };
+export interface OptionAdd {
+	productId: string;
+	specId: string;
+	isPres: 0 | 1;
+	count: number;
+}
 
-export type BtnType = 'cart' | 'shop'
+export type BtnType = "cart" | "shop";
 
-export default function (goodsInfo: Ref<any>) {
+export default function (goodsInfo: Ref<any>,placeOrder:Ref<any>) {
 	const { token, info: userInfo } = storeToRefs(userInfoStore())
 	const { jumpToUrl } = useCommon()
 	const cartNum = ref<number>(1);
-	const curStatus = ref<BtnType>('cart')
-	const normalMaxSize = ref<number>(99)
+	const curStatus = ref<BtnType>("cart");
+	const normalMaxSize = ref<number>(99);
 	const curSku = computed(() => {
-		let result = ''
+		let result = "";
 		if (goodsInfo.value.appletProductSpecDTOList) {
-			result = goodsInfo.value.appletProductSpecDTOList.length  ? goodsInfo.value.appletProductSpecDTOList[0]?.id : ''
+			result = goodsInfo.value.appletProductSpecDTOList.length
+				? goodsInfo.value.appletProductSpecDTOList[0]?.id
+				: "";
 		} else {
-			result = goodsInfo.value.specId
+			result = goodsInfo.value.specId;
 		}
-		return result
-	})
+		return result;
+	});
 	//可用库存
 	const availStocks = computed<number>(() => {
-		const skuList: any[] = goodsInfo.value?.appletProductSpecDTOList  || [];
-		if(!goodsInfo.value.appletProductSpecDTOList){
-            return goodsInfo.value.availStocks || 0
+		const skuList: any[] = goodsInfo.value?.appletProductSpecDTOList || [];
+		if (!goodsInfo.value.appletProductSpecDTOList) {
+			return goodsInfo.value.availStocks || 0;
 		}
 		return skuList.reduce((pre, item) => {
 			pre += item.availStocks;
 			return pre;
-		}, 0)
+		}, 0);
 	});
 	//加入购物车上限
 	const cartMax = computed<any>(() => {
-	    let result = normalMaxSize
+		let result = normalMaxSize;
 		if (goodsInfo.value.appletProductSpecDTOList) {
-			result = goodsInfo.value.appletProductSpecDTOList.length ? goodsInfo.value.appletProductSpecDTOList[0]?.upper : normalMaxSize
+			result = goodsInfo.value.appletProductSpecDTOList.length
+				? goodsInfo.value.appletProductSpecDTOList[0]?.upper
+				: normalMaxSize;
 		} else {
-			result = goodsInfo.value.upper
+			result = goodsInfo.value.upper;
 		}
-		return result
-	})
+		return result;
+	});
 	const addCart = async (callback: (info?: OptionAdd) => void) => {
 		try {
 			uni.showLoading({
@@ -76,7 +86,7 @@ export default function (goodsInfo: Ref<any>) {
 				icon: "none",
 				mask: true,
 			});
-			callback && callback(params)
+			callback && callback(params);
 		} catch (e) {
 			uni.hideLoading();
 			uni.showToast({
@@ -95,7 +105,8 @@ export default function (goodsInfo: Ref<any>) {
 				money: info.money,
 			},
 		};
-		const res = await NonPres(params);
+		const api = placeOrder.value == '1'?placeNonPresConfirmOrder:NonPres
+		const res = await api(params);
 		return res;
 	};
 	//统计价格
@@ -119,7 +130,7 @@ export default function (goodsInfo: Ref<any>) {
 		return res;
 	};
 	//立即购买添加购物车
-	const handleCartPreOrderAdd = async (callback?:()=>void) => {
+	const handleCartPreOrderAdd = async (callback?: () => void) => {
 		try {
 			uni.showLoading({ title: "", mask: true });
 			const params: CartAddParams = {
@@ -152,13 +163,29 @@ export default function (goodsInfo: Ref<any>) {
 				orderInfo = notPresRes;
 			}
 			uni.hideLoading();
+			const routeProps = {
+				orderInfo: encodeURIComponent(JSON.stringify(orderInfo)),
+				type:goodsInfo.value.type,
+				placeOrder:placeOrder.value
+			}
+			if (res.isPres === 1 && placeOrder.value!='1' && !userInfo.value.isAuth) {
+				uni.showToast({
+					title: '您的个人信息还没有认证！',
+					mask: true,
+					icon: 'none'
+				})
+				setTimeout(() => {
+					jumpToUrl('UserVerify',{
+						orderInfo:routeProps.orderInfo,
+						type:routeProps.type,
+					})
+				},1500)
+				return
+			}
 			callback && callback()
 			navigateTo({
 				url: baseUrl,
-				props: {
-					orderInfo: encodeURIComponent(JSON.stringify(orderInfo)),
-					type:goodsInfo.value.type
-				},
+				props:routeProps,
 			});
 		} catch (error) {
 			uni.hideLoading();
@@ -169,55 +196,48 @@ export default function (goodsInfo: Ref<any>) {
 			});
 		}
 	};
-	const handleSave = (type: BtnType,callback?: (info?: OptionAdd) => void) =>{
+	const handleSave = (type: BtnType, callback?: (info?: OptionAdd) => void) => {
 		if (!token.value) {
-			jumpToUrl('Login')
-			return
+			jumpToUrl("Login");
+			return;
 		}
-		curStatus.value = type
-		if(!curSku.value){
+		curStatus.value = type;
+		if (!curSku.value) {
 			uni.showToast({
-				title: '规格不存在！',
+				title: "规格不存在！",
 				mask: true,
-				icon: "none"
-			})
-			return 
+				icon: "none",
+			});
+			return;
 		}
 		if (goodsInfo.value.price <= 0) {
 			uni.showToast({
-				title: `商品价格为0，无法${curStatus.value === 'cart' ? '加入购物车' : '下单或开处方'}！`,
+				title: `商品价格为0，无法${curStatus.value === "cart" ? "加入购物车" : "下单或开处方"
+					}！`,
 				mask: true,
-				icon: "none"
-			})
-			return
+				icon: "none",
+			});
+			return;
 		}
 		if (!availStocks.value || cartNum.value > availStocks.value) {
 			uni.showToast({
 				title: "库存不足!",
 				mask: true,
-				icon: "none"
-			})
-			return
+				icon: "none",
+			});
+			return;
 		}
 		switch (curStatus.value) {
-			case 'cart':
-				addCart(callback)
+			case "cart":
+				addCart(callback);
 				break;
 			case 'shop':
-				if (goodsInfo.value.isPres === 1 && !userInfo.value.isAuth) {
-					uni.showToast({
-						title: '您的个人信息还没有认证！',
-						mask: true,
-						icon: 'none'
-					})
-					return
-				}
 				handleCartPreOrderAdd(callback)
 				break;
 			default:
 				break;
 		}
-	}
+	};
 	return {
 		addCart,
 		handleCartPreOrderAdd,
@@ -225,5 +245,5 @@ export default function (goodsInfo: Ref<any>) {
 		cartNum,
 		cartMax,
 		availStocks,
-	}
+	};
 }

@@ -7,9 +7,9 @@
 			<van-image fit="cover" :lazy-load="true" width="100%" height="100%" :src="cardInfo.firstImg" />
 		</view>
 		<view class="card-content">
-			<GoodsTitle :state="cardInfo" />
+			<GoodsTitle :state="cardInfo" :custom-style="{fontSize:'26rpx'}" />
 			<view class="content-opt">
-				<PriceContent :price="cardInfo.price" :is-auto-computed="false" />
+				<PriceContent :price="cardInfo.price" :is-auto-computed="false" :price-font-size="36"/>
 				<view @click.stop="handleClick" v-if="!cardInfo.purchaseCount">
 					<van-button type="primary" size="small" round>购买</van-button>
 				</view>
@@ -72,7 +72,7 @@ const handleCartUpdate = (val: number, count: number) => {
 .card-box {
 	width: 100%;
 	display: flex;
-	margin-bottom: 20rpx;
+	margin-bottom: 24rpx;
 	box-sizing: border-box;
 
 	.image {
@@ -80,13 +80,12 @@ const handleCartUpdate = (val: number, count: number) => {
 		width: 150rpx;
 		height: 150rpx;
 		border-radius: 15rpx;
-		margin-right: 10rpx;
+		margin-right: 16rpx;
 	}
 
 	.card-content {
 		flex: 1;
-		height: 170rpx;
-		// padding-right: 10rpx;
+		height: 150rpx;
 		padding-bottom: 20rpx;
 		border-bottom: 2rpx solid #F8F8F8;
 		box-sizing: border-box;
@@ -96,16 +95,8 @@ const handleCartUpdate = (val: number, count: number) => {
 		flex-direction: column;
 		justify-content: space-between;
 
-		.content-sub-title {
-			font-size: 24rpx;
-			color: #666666;
-			margin: 10rpx 0 25rpx 0;
-			overflow: hidden;
-			text-overflow: ellipsis;
-			white-space: nowrap;
-		}
-
 		.content-opt {
+            margin-top: 8rpx;
 			display: flex;
 			justify-content: space-between;
 			align-items: center;

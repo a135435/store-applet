@@ -1,20 +1,20 @@
 <template>
-	<van-popup round :show="_show" position="bottom" :style="customStyle" @close="onClose"
+	<van-popup round :show="_show" position="bottom" :style="customStyle" closeable close-icon="close" @close="onClose"
 		:safe-area-inset-bottom="safeBottom" lock-scroll>
 		<view class="popup-container">
 			<view class="popup-header">选择课程</view>
 			<view class="search-box">
-				<van-search :value="modal.keyword" shape="round" :clearable="false" @focus="showAction = true"
-					placeholder="请输入课程名称" :show-action="showAction" @change="onChange" @cancel="onCancel" />
+				<van-search :value="modal.title" shape="round" :clearable="false" @focus="showAction = true"
+					placeholder="请输入课程名称" :show-action="showAction" @search="onSearch" @cancel="onCancel" />
 			</view>
 			<view class="popup-content">
 				<scroll-view :scroll-y="true" class="cart-container" @scrolltolower="handleLoad">
 					<view class="cart-list">
-						<view class="cart-item" @click="handleClick(item)" v-for="item in courseList" :key="item.id">
-							<image :src="item.img" mode="aspectFill"></image>
+						<view class="cart-item" @click="handleClick(item)" v-for="item in courseList" :key="item.courseId">
+							<image :src="item.cdnImg" mode="aspectFill"></image>
 							<view class="item-right">
-								<view class="title">{{ item.name }}</view>
-								<view class="tag">{{ item.category }}</view>
+								<view class="title">{{ item.title }}</view>
+								<view class="tag" v-if="item.cateName">{{ item.cateName }}</view>
 							</view>
 						</view>
 					</view>
@@ -29,15 +29,18 @@
 import { ref, watch, computed, onMounted, type StyleValue } from "vue";
 import LoadLoading from "@/components/LoadLoading/index.vue";
 import useCourseData from "./hooks/useCourseData";
-import { _debounce } from "@/utils/math";
+import { _debounce } from "@/utils/commonUtils";
+import type { MemberInfo } from "../MemberModal/index.vue";
 interface Props {
 	show: boolean;
 	safeBottom: boolean;
 	customStyle: StyleValue;
 }
 export interface CourseInfo {
-	name: string;
-	id: number;
+	title: string;
+	groupMgrId:string;
+	groupMgrName:string;
+	courseId:string;
 }
 const props = withDefaults(defineProps<Props>(), {
 	show: false,
@@ -52,10 +55,14 @@ const _show = computed({
 	get: () => props.show,
 	set: (val) => emits("update:show", val),
 });
-const initParams = {
-	keyword: "",
-	name: "",
-	id: null,
+const initParams:{title:string,info:CourseInfo} = {
+	title: "",
+	info:{
+		courseId:'',
+		title:'',
+		groupMgrId:'',
+		groupMgrName:''
+	}
 };
 const modal = ref({ ...initParams });
 const { loadStatus, loading, handleLoad, reloadData, courseList } =
@@ -63,30 +70,31 @@ const { loadStatus, loading, handleLoad, reloadData, courseList } =
 const showAction = ref<boolean>(false);
 const onClose = () => {
 	_show.value = false;
-	emits("refresh", {
-		name: modal.value.name,
-		id: modal.value.id,
-	});
+	emits("refresh", {...modal.value.info});
 };
-const onChange = _debounce((e) => {
-	modal.value.keyword = (e.detail as string).trim();
+const onSearch = (e) => {
+	modal.value.title = (e.detail as string).trim();
 	reloadData();
-}, 300);
+}
 const onCancel = () => {
-	modal.value.keyword = "";
+	modal.value.title = "";
 	showAction.value = false;
 	reloadData();
 };
-const handleClick = (item: CourseInfo) => {
-	modal.value.name = item.name;
-	modal.value.id = item.id;
+const handleClick = (item:CourseInfo) => {
+	modal.value.info.courseId = item.courseId
+	modal.value.info.groupMgrId = item.groupMgrId
+	modal.value.info.groupMgrName = item.groupMgrName
+	modal.value.info.title = item.title
 	onClose();
 };
 watch(
 	() => props.show,
 	(val) => {
 		if (val) {
-			// reloadData()
+			showAction.value = false
+			modal.value = { ...initParams }
+			reloadData()
 		}
 	}
 );
@@ -95,7 +103,7 @@ watch(
 <style scoped lang="scss">
 .popup-container {
 	font-size: 28rpx;
-	padding: 30rpx 20rpx 10rpx;
+	padding: 30rpx 24rpx 10rpx;
 	box-sizing: border-box;
 	position: relative;
 	height: 100%;
@@ -107,12 +115,12 @@ watch(
 		width: 100%;
 		justify-content: center;
 		align-items: center;
-		margin-bottom: 20rpx;
+		margin-bottom: 8rpx;
 	}
 
 	.search-box {
 		width: 100%;
-		padding: 20rpx 0;
+		padding: 24rpx 0;
 	}
 
 	.popup-content {
@@ -129,11 +137,11 @@ watch(
 					margin-bottom: 20rpx;
 
 					image {
-						width: 160rpx;
-						height: 120rpx;
-						min-width: 160rpx;
+						width: 150rpx;
+						height: 112rpx;
+						min-width: 150rpx;
 						border-radius: 20rpx;
-						margin-right: 20rpx;
+						margin-right: 16rpx;
 					}
 				}
 

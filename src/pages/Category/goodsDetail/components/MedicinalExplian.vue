@@ -15,25 +15,27 @@
         <view class="popup-container">
             <view class="popup-header">说明书</view>
             <view class="popup-content">
-                <view class="content" v-for="(item, index) in list" :key="item.key">
-                    <view class="content-left">{{ item.label }}</view>
-                    <view class="content-right">
-                        <view class="right-text" v-if="!item.isShowDropdown">
-                            {{ item.value }}
-                        </view>
-                        <view class="right-text" v-else>
-                            {{ !item.isAll ? item.value.slice(0, 50) : item.value }}
-                        </view>
-                        <template v-if="item.isShowDropdown">
-                            <view class="opt-more" v-if="!item.isAll" @click="handleDropdown(item)">
-                                展开全文
+                <template  v-for="(item, index) in list" :key="item.key">
+                    <view class="content" v-if="!isNullOrUnDef(item.value)">
+                        <view class="content-left">{{ item.label }}</view>
+                        <view class="content-right">
+                            <view class="right-text" v-if="!item.isShowDropdown">
+                                {{ item.value }}
                             </view>
-                            <view class="opt-more_in" v-else @click="handleDropdown(item)">
-                                收起
+                            <view class="right-text" v-else>
+                                {{ !item.isAll ? item.value.slice(0, 50) : item.value }}
                             </view>
-                        </template>
+                            <template v-if="item.isShowDropdown">
+                                <view class="opt-more" v-if="!item.isAll" @click="handleDropdown(item)">
+                                    展开全文
+                                </view>
+                                <view class="opt-more_in" v-else @click="handleDropdown(item)">
+                                    收起
+                                </view>
+                            </template>
+                        </view>
                     </view>
-                </view>
+                </template>
             </view>
         </view>
     </van-popup>
@@ -41,7 +43,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from "vue";
-import { isObject, isString } from "@/utils/isUtils";
+import { isObject, isString,isNullOrUnDef } from "@/utils/isUtils";
 import { queryDosageForm } from "@/services/api/product";
 import { storeToRefs } from "pinia";
 import { userInfoStore } from "@/stores/modules/user";
@@ -196,13 +198,13 @@ watch(() => [props.state, dosageMap], () => {
     if (isObject(props.state)) {
         list.value.forEach(item => {
             if (item.key === "origin") {
-                item.value = originMap[props.state[item.key]] || ''
+                item.value = originMap[props.state[item.key]]
             } else if (item.key === 'topical') {
-                item.value = topicalMap[props.state[item.key]] || ''
+                item.value = topicalMap[props.state[item.key]]
             } else if (item.key === 'unitDose') {
-                item.value = dosageMap.value[props.state[item.key]] || ''
+                item.value = dosageMap.value[props.state[item.key]]
             } else {
-                item.value = props.state[item.key] || ''
+                item.value = props.state[item.key]
             }
             if (isString(item.value) && item.value.length > 50) {
                 item.isShowDropdown = true
@@ -229,12 +231,12 @@ onMounted(() => {
 <style scoped lang="scss">
 .content {
     width: 100%;
-    margin-bottom: 20rpx;
+    margin-bottom: 16rpx;
     display: flex;
-    font-size: 24rpx;
+    font-size: 28rpx;
 
     .content-left {
-        min-width: 150rpx;
+        min-width: 140rpx;
         text-align: left;
         color: #666;
         margin-right: 20rpx;
@@ -258,7 +260,7 @@ onMounted(() => {
     width: 100%;
     height: 100%;
     font-size: 28rpx;
-    padding: 30rpx 20rpx 10rpx;
+    padding: 20rpx 24rpx 10rpx;
     box-sizing: border-box;
     position: relative;
 

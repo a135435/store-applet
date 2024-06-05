@@ -2,7 +2,7 @@
 	<view class="goods-box">
 		<view class="header-bar"
 			:style="{ 'padding-top': `${rectInfo.mTSize}px`, 'height': `${rectInfo.rectbtnHeight}px` }">
-			<NavBar title='商品详情' @backEv='handleBack'></NavBar>
+			<NavBar title='商品详情' @backEv="handleBack('Home')"></NavBar>
 		</view>
 		<view class="goods-content">
 			<swiper class="content-swiper" circular indicator-color='#fff' :indicator-dots="true"
@@ -18,17 +18,14 @@
 					<view class="content-banner">
 						<view class="banner-header">
 							<view class="banner-price">
-								<PriceContent
-									:appletProductSpecDTOList='tempGoodsInfo.appletProductSpecDTOList || []' />
+								<PriceContent :appletProductSpecDTOList='tempGoodsInfo.appletProductSpecDTOList || []' />
 								<template v-if="curType == '2'">
-									<van-button type="primary" custom-style='margin-right:20rpx;' color='#4be092'
-										size='mini'>{{ dailyCost }}元/日</van-button>
-									<van-button type="danger" color="#ff6864" size='mini'>用药周期{{ cycleDay
-										}}天</van-button>
+									<view class="price-tag" style="background-color:#4BE092">{{ dailyCost }}元/日</view>
+									<view class="price-tag" style="background-color:#ff6864">用药周期{{ cycleDay}}天</view>
 								</template>
 							</view>
 							<view class="sold">
-								已售{{ initSaled }}件
+								已售{{ initSaled }}
 							</view>
 						</view>
 						<view class="banner-desc">
@@ -49,10 +46,10 @@
 				</BannerContainer>
 				<template v-if="curType === '2'">
 					<BannerContainer custom-style="margin-bottom:20rpx;" title="产品列表">
-						<ProductList :list="tempGoodsInfo.therapyDrugItemDTOSList || []"></ProductList>
+						<ProductList :remark="productRemark" :list="tempGoodsInfo.therapyDrugItemDTOSList || []"></ProductList>
 					</BannerContainer>
 					<TherapyDrug :state="tempGoodsInfo.therapyDrugDetailDTO || {}"></TherapyDrug>
-					<BannerContainer title="套餐描述">
+					<BannerContainer title="套餐描述" v-if="tempGoodsInfo.desc">
 						<view class="info-rich">
 							<mp-html :content="tempGoodsInfo.desc" class="ql-editor" />
 						</view>
@@ -62,7 +59,7 @@
 					<BannerContainer v-if="tempGoodsInfo.isPres !== 1" custom-style="margin-bottom:20rpx;" :is-show-line="false" title="药品说明书">
 						<MedicinalExplian :state="productInsertsDTO"></MedicinalExplian>
 					</BannerContainer>
-					<BannerContainer title="详情" :is-show-line="false">
+					<BannerContainer title="详情" :is-show-line="false" v-if="tempGoodsInfo.desc">
 						<view class="info-rich">
 							<mp-html :content="tempGoodsInfo.desc" class="ql-editor" />
 						</view>
@@ -104,8 +101,8 @@
 			</view>
 		</view>
 	</view>
-	<GoodsSkuModal v-model:show="showSku" @refresh='handleRefresh' :is-show-init-cart-count="true" :modalType='modalType' :state='tempGoodsInfo' />
-	<CartModal v-model:show="showCartModal" @refresh='handleRefresh'></CartModal>
+	<GoodsSkuModal v-model:show="showSku" :place-order="placeOrder" @refresh='handleRefresh' :is-show-init-cart-count="true" :modalType='modalType' :state='tempGoodsInfo' />
+	<CartModal v-model:show="showCartModal" :placeOrder='placeOrder' @refresh='handleRefresh'></CartModal>
 </template>
 
 <script setup lang="ts">
@@ -130,12 +127,14 @@ import "@/static/css/quill.bubble.css"
 import "@/static/css/quill.core.css"
 import "@/static/css/quill.snow.css"
 import { storeToRefs } from "pinia";
+//代下单
+const placeOrder = ref<string>(null)
 const { jumpToUrl, rectInfo, handleBack, contactUs } = useCommon()
 const { token, info: userInfo } = storeToRefs(userInfoStore())
-const { tempGoodsInfo, initSaled, dailyCost, cycleDay, showSku, detailId, productInsertsDTO, getDetail,modalType } = useGoodsInfo()
+const { tempGoodsInfo, initSaled, dailyCost, cycleDay, showSku, detailId, productInsertsDTO, getDetail,modalType,productRemark, } = useGoodsInfo()
 const { getCartCount, tempCartNum, showCartModal,btnMap } = useCartInfo()
 const { tagList } = useCureInfo(tempGoodsInfo)
-const { handleSave } = useCart(tempGoodsInfo)
+const { handleSave } = useCart(tempGoodsInfo,placeOrder)
 //2疗法 1药品
 type Detailtype = '1' | '2'
 const curType = ref<Detailtype>('1')
@@ -183,9 +182,10 @@ const handleRefresh = () => {
 watch(()=>token.value,()=>{
 	getCartCount()
 })
-onLoad((options: { id: string, type: Detailtype }) => {
+onLoad((options: { id: string, type: Detailtype,placeOrder:string }) => {
 	detailId.value = options.id
 	curType.value = options.type || '1'
+	placeOrder.value = options.placeOrder
 	getDetail()
 	if (token.value) {
 		getCartCount()
@@ -246,6 +246,13 @@ onLoad((options: { id: string, type: Detailtype }) => {
 					.banner-price {
 						display: flex;
 						align-items: center;
+						.price-tag{
+							color: #fff;
+							padding:4rpx 10rpx;
+							border-radius: 4rpx;
+							font-size: 20rpx;
+							margin-right: 8rpx;
+						}
 					}
 
 					.sold {
@@ -333,7 +340,7 @@ onLoad((options: { id: string, type: Detailtype }) => {
 		align-items: center;
 		justify-content: space-between;
 		width: 100vw;
-		padding: 20rpx 20rpx 30rpx;
+		padding: 16rpx 24rpx;
 		box-sizing: border-box;
 		background-color: #fff;
 		border-top: 2rpx solid #FFEDE5;
@@ -375,13 +382,14 @@ onLoad((options: { id: string, type: Detailtype }) => {
 				position: relative;
 
 				.share-text {
+					color: #666666;
 					margin-top: 5rpx;
-					font-size: 24rpx;
+					font-size: 20rpx;
 				}
 
 				image {
-					width: 60rpx;
-					height: 60rpx;
+					width: 48rpx;
+					height: 48rpx;
 				}
 
 				button {
@@ -397,7 +405,7 @@ onLoad((options: { id: string, type: Detailtype }) => {
 
 			.cart,
 			.share {
-				margin-right: 15rpx;
+				margin-right: 16rpx;
 				display: flex;
 				flex-direction: column;
 				align-items: center;

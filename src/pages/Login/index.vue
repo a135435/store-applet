@@ -1,80 +1,91 @@
 <template>
 	<view class='base-page'>
-		<view>
-			<van-image round width="160rpx" height="160rpx" :src="defaultAvatarSrc" />
-		</view>
-		<view class="title-wrapper">
-			<p class="title">申请获取以下权限</p>
-			<p class="sub-title">获得你的公开信息（头像、昵称等)</p>
-		</view>
-		<view class="btn-wrapper">
-			<van-button type="primary" open-type="getPhoneNumber" round block @getphonenumber="loginHandler">
-				微信授权登录
-			</van-button>
-			<view style="margin-top: 24rpx;">
-				<van-button color="#F8F8F8" round block @click="quitLogin">
-					<text style="color:#666666">
-						暂不登录
-					</text>
-				</van-button>
+		<van-loading v-if='isLoadingRef' type="spinner" style="position: absolute;top:50%;left: 50%;transform: translate(-50%,-50%);"/>
+		<template v-else>
+			<view>
+				<van-image round width="160rpx" height="160rpx" :src="defaultAvatarSrc" />
 			</view>
-		</view>
+			<view class="title-wrapper">
+				<p class="title">申请获取以下权限</p>
+				<p class="sub-title">获得你的公开信息（头像、昵称等)</p>
+			</view>
+			<view class="btn-wrapper">
+				<van-button v-if='isNeedGetPhoneRef' :disabled='isErrorRef' type="primary" open-type="getPhoneNumber" round block @getphonenumber="getPhoneHandler">
+					微信授权登录
+				</van-button>
+				<van-button v-else :disabled='isErrorRef' type="primary" round block @click="loginSuccess">
+					微信授权登录
+				</van-button>
+				<view style="margin-top: 24rpx;">
+					<van-button color="#F8F8F8" round block @click="quitLogin">
+						<text style="color:#666666">
+							暂不登录
+						</text>
+					</van-button>
+				</view>
+			</view>
+		</template>
 	</view>
 </template>
 
 <script setup lang="ts">
 import { ref } from 'vue';
-import { accountLogin } from '@/services/api/account';
 import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
 import { onShow } from '@dcloudio/uni-app';
 import defaultAvatarSrc from "@/static/images/prescription/defaultAvatar.jpg"
 import { getLoginCode } from '@/utils/wxSdkUtils/account';
 import { RouteName } from '@/routes/enums/routeNameEnum';
 import { navigateBack, navigateTo, switchTab } from '@/routes/utils/navigateUtils';
-import { userLogin } from '@/utils/accountUtils';
+import { getUserPhone, userLogin } from '@/utils/accountUtils';
+import { clearAllStorage } from '@/utils/cache/storage';
+
 const userStore = useUserInfoStoreWithoutSetup();
-let _loginCode = null
+const isNeedGetPhoneRef = ref(false)
+const isLoadingRef = ref(true)
+let _token = null
+let isErrorRef = ref(false)
 onShow(async () => {
 	if (userStore.token) {
+		isLoadingRef.value = false
 		switchTab({
 			url: RouteName.Cate
 		})
 	}
 	else {
 		try {
-			_loginCode = await getLoginCode()
+			isLoadingRef.value = true
+			const _loginCode = await getLoginCode()
+			_token = await userLogin(_loginCode)
+			if(userStore.userInfo.mobile){
+				isNeedGetPhoneRef.value = false
+			}
+			else{
+				isNeedGetPhoneRef.value = true
+			}
+			isErrorRef.value = false
 		}
 		catch (e) {
-			_loginCode = null
+			isErrorRef.value = true
+			uni.showToast({
+				title: `${e}，请刷新后重试`,
+				icon: "none",
+			});
+		}
+		finally{
+			isLoadingRef.value = false
 		}
 	}
 })
 
-async function loginHandler(e) {
+async function getPhoneHandler(e) {
 	const phoneCode = e.detail.code || ''
 	try {
 		uni.showLoading({
 			title: '登录中...',
 			mask: true,
 		})
-		await userLogin(_loginCode, phoneCode)
-		uni.hideLoading()
-		uni.showToast({
-			title: '登录成功!',
-			icon: "none",
-			mask: true,
-			complete: () => {
-				setTimeout(()=>{
-					navigateBack({
-						fail: () => {
-							switchTab({
-								url: RouteName.Cate
-							})
-						}
-					})
-				},1000)
-			}
-		});
+		await getUserPhone(phoneCode)
+		loginSuccess()
 	} catch (e) {
 		uni.hideLoading()
 		uni.showToast({
@@ -83,8 +94,41 @@ async function loginHandler(e) {
 		});
 	}
 }
+
+function loginSuccess(){
+	userStore.setToken(_token)
+	uni.hideLoading()
+	uni.showToast({
+		title: '登录成功!',
+		icon: "none",
+		mask: true,
+		complete: () => {
+			_token = null
+			setTimeout(()=>{
+				navigateBack({
+					fail: () => {
+						switchTab({
+							url: RouteName.Cate
+						})
+					}
+				})
+			},1000)
+		}
+	});
+}
+
 function quitLogin() {
-	navigateBack()
+	clearAllStorage();
+	userStore.$reset()
+	_token = null
+	isErrorRef.value = false
+	navigateBack({
+		fail: () => {
+			switchTab({
+				url: RouteName.Cate
+			})
+		}
+	})
 }
 
 </script>

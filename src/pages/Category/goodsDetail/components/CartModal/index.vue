@@ -5,7 +5,7 @@
 		<view class="popup-container">
 			<view class="popup-header">购物车</view>
 			<view class="clear-btn" @click="handleClearCart">清空购物车</view>
-            <div class="popup-content">
+            <view class="popup-content">
 				<scroll-view :scroll-y="true" class="cart-container" @scrolltolower="handleLoad">
 					<view class="cart-list" v-if="cartList.length">
 						<view class="cart-item" v-for="item in cartList" :key="item.id" :class="{ shelve: item.availStocks == 0 || item.isPublish !== 1 }">
@@ -21,10 +21,10 @@
 									<image :src="item.path" mode="aspectFill"></image>
 								</view>
 								<view class="goods-info">
-									<GoodsTitle :state="item" :isAutoComputed="false"/>
+									<GoodsTitle :state="item" :isAutoComputed="false" :custom-style="{fontSize:'26rpx'}"/>
 									<view class="info-price">
 										<view class="price-warp">
-											<PriceContent :price='item.price' :is-auto-computed="false"></PriceContent>
+											<PriceContent :price='item.price' :price-font-size="36" :is-auto-computed="false"></PriceContent>
 											<view class="del" @click="handleDel({ productId: item.productId, specId: item.specId })">删除</view>
 										</view>
 										<NumberBox :value="item.count" :max-stock="item.availStocks" @onStep='handleStepChange($event, item)'
@@ -56,7 +56,7 @@
 						</van-button>
 					</view>
 				</view>
-			</div>
+			</view>
 		</view>
 	</van-popup> 
 </template>
@@ -76,15 +76,18 @@ interface Props {
 	show: boolean;
 	safeBottom: boolean;
 	customStyle: StyleValue;
+	placeOrder:any;
 }
-const { loading, handleLoad, cartList, reloadData,handleStepChange,
-	loadStatus, computedSumPrice, sumPrice, btnStatus, handleChangeStatus,
-	 btnMap, handleClick, handleDelModal,handleClearCart,handleDel } = useCartData()
 const props = withDefaults(defineProps<Props>(), {
 	show: false,
 	safeBottom: true,
 	customStyle: () => ({}),
+	placeOrder:null
 })
+const _placeOrder = computed(() => props.placeOrder)
+const { loading, handleLoad, cartList, reloadData,handleStepChange,
+	loadStatus, computedSumPrice, sumPrice, btnStatus, handleChangeStatus,
+	 btnMap, handleClick, handleDelModal,handleClearCart,handleDel } = useCartData({placeOrder:_placeOrder})
 const emits = defineEmits<{
 	(e: 'update:show', val: boolean): void;
 	(e: 'refresh'): void;
@@ -98,7 +101,7 @@ const onClose = () => {
 	emits('refresh')
 }
 const handleCheck = (info: any) => {
-	if (info.isPublish != 1 || info.isDeleted == 1) {
+	if (info.disabled) {
 		return
 	}
 	cartList.value.forEach(item => {
@@ -203,7 +206,7 @@ watch(() => props.show, (val) => {
 									display: flex;
 									align-items: center;
 									.del {
-										margin-left: 10rpx;
+										margin-left: 8rpx;
 										color: #999;
 										font-size: 24rpx;
 									}

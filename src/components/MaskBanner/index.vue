@@ -34,7 +34,7 @@ const typeMap: Record<MaskType, string> = {
     'stockPlain': '无库存',
     'specDeleted': '规格已删除'
 }
-const normalTypeKeys = ref<string[]>(['stock', 'shelves', 'specDeleted'])
+const normalTypeKeys = ref<string[]>(['stockPlain', 'shelves', 'specDeleted'])
 const isNormalType = computed(() => {
     return normalTypeKeys.value.includes(props.type)
 })

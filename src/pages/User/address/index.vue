@@ -1,6 +1,6 @@
 <template>
 	<view class="address">
-		<van-radio-group :value="radio" >
+		<van-radio-group :value="radio"  >
 			<view class="addressItem" v-for="(item, index) in addressArr" :key="index">
 				<view class="itemInfo" @click="addAddress(AddressTypeEnum.edit,item)" >
 					<view class="infoUser">
@@ -15,12 +15,13 @@
 					<view class="infoDetail">{{ item.province + item.cityName + item.area + item.town + item.address  }}</view>
 				</view>
 				<view class="itemOperate">
-					<view class="defaultAddress"  @click="onChange" :data-name=item.id >
+					<view :style=" placeOrder != '1' ? '': 'display:none;'" class="defaultAddress"  @click="onChange" :data-name=item.id >
 						<van-radio use-icon-slot :value="radio"   >
 							<view :class="item.id == radio ? 'radioIconCheck' : 'radioIcon'" slot="icon"></view>
 						</van-radio>
 						<text>默认地址</text>
 					</view>
+					<view></view>
 					<view class="deleteIcon" @click="deleteAddressFn(item.id)" >
 						<image src="@/static/images/user/delete.png" mode="scaleToFill" />
 						<text>删除</text>
@@ -34,38 +35,45 @@
 		<view class="emptyBox" v-if="addressArr.length === 0 && !loading " >
 			<image :src="emptyAddress" alt=""/>
 			<view class="emptyNotice" >添加地址，开始购物吧！</view>
+			<view class="toLogin" >
+				<van-button @click="toLogin" v-if="!userStore.token" type="primary" round block >登录添加新地址</van-button>
+			</view>
 		</view>
-		<view class="footerBtn" >
+		<view class="footerBtn" v-if="userStore.token" >
 			<van-button @click="addAddress(AddressTypeEnum.add)" round type="primary">添加新地址</van-button>
 		</view>	
 	</view>
 </template>  
 
 <script lang="ts" setup >
-import { ref, reactive, computed } from 'vue'
-import { getAddressList , deleteAddress , defaultAddress } from '@/services/api/user'
+import { ref, reactive, computed } from 'vue';
+import { getAddressList , deleteAddress , defaultAddress  } from '@/services/api/user';
+import { getPlaceOrderAddressList , deletePlaceOrderAddress  } from '@/services/api/placeOrder';
 import { onShow , onReachBottom , onLoad } from "@dcloudio/uni-app";
 import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
-import { AddressTypeEnum } from '@/enum/userTypeEnum'
-import emptyAddress from "@/static/images/user/emptyAddress.png"
+import { AddressTypeEnum } from '@/enum/userTypeEnum';
+import emptyAddress from "@/static/images/user/emptyAddress.png";
 import { navigateTo , navigateBack } from '@/routes/utils/navigateUtils';
 import { RouteName } from '@/routes/enums/routeNameEnum';
 const userStore = useUserInfoStoreWithoutSetup();
 
 onShow(() => {
-	addressArr.value = []
-	page.current = 1
-	page.total = 0
-	// 获取地址列表
-	getAddressListFn( page.current , page.size)
-	radio.value = 0
+	if (userStore.token) {
+		addressArr.value = []
+		page.current = 1
+		page.total = 0
+		// 获取地址列表
+		getAddressListFn( page.current , page.size)
+		radio.value = 0
+	}
 
 })
 const typePath = ref(null)
-
+const placeOrder = ref(null)
 onLoad((e) => {
 	// 获取地址列表
 	typePath.value = e.type
+	placeOrder.value = e.placeOrder
 })
 
 // 触底加载
@@ -75,6 +83,12 @@ onReachBottom(() => {
 		getAddressListFn( page.current , page.size)
 	}
 })
+// 跳转登录页
+const toLogin = ()=>{
+    navigateTo({
+        url:RouteName.Login
+    })
+}
 
 const radio = ref(1)
 
@@ -96,9 +110,14 @@ const getAddressListFn = ( current:number , size:number ):void => {
 		pageVO:{
 			current:current,
 			size:size
+		},
+		data:{
+			customerId:''
 		}
 	}
-	getAddressList(params).then(res => {
+	const getAddressListApi = placeOrder.value == '1' ? getPlaceOrderAddressList : getAddressList
+
+	getAddressListApi(params).then(res => {
 		addressArr.value.push( ...res.records )
 		page.total = res.total
 		// 获取地址中默认地址的id
@@ -125,9 +144,12 @@ const deleteAddressFn = (id:string) => {
 	const data = {
 		id:id,
 	}
-	deleteAddress(data).then(res => {
+	const deleteAddressApi = placeOrder.value == '1' ? deletePlaceOrderAddress : deleteAddress
+	deleteAddressApi(data).then(res => {
 		// 删除成功后重新获取数据
 		addressArr.value = []
+		page.current = 1
+		page.total = 0
 		getAddressListFn( page.current , page.size)
 	}).catch(err => {
 		console.log(err);
@@ -144,7 +166,8 @@ const addAddress = (type:string,info={}) => {
 		url:RouteName.UserAddressEdit,
 		props:{
 			type,
-			data:JSON.stringify(info)
+			data:JSON.stringify(info),
+			placeOrder:placeOrder.value
 		}
 	})
 }
@@ -154,7 +177,8 @@ const editAddress = (info={}) => {
 		url:RouteName.UserAddressEdit,
 		props:{
 			type:AddressTypeEnum.edit,
-			data:JSON.stringify(info)
+			data:JSON.stringify(info),
+			placeOrder:placeOrder.value
 		}
 	})
 }
@@ -272,6 +296,15 @@ const editAddress = (info={}) => {
 					/* 边框颜色 */
 					border: 1px solid #8d8d8d;
 				}
+				.disabledRadio{
+					width: 30rpx;
+					height: 30rpx;
+					background-color: #EBEDF0 !important;
+					border: 1px solid #8d8d8d;
+					border-radius: 50%;
+					// 不允许点击
+					pointer-events: none;
+				}
 
 			}
 
@@ -306,6 +339,10 @@ const editAddress = (info={}) => {
 			font-size: 28rpx;
 			color: #666666;
 			margin-top: 20rpx;
+		}
+		.toLogin{
+			margin-top: 48rpx;
+			width: 448rpx;
 		}
 	
 	}

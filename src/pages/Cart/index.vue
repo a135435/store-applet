@@ -20,9 +20,9 @@
 								<image :src="item.path" mode="aspectFill"></image>
 							</view>
 							<view class="goods-info">
-								<GoodsTitle :state="item" />
+								<GoodsTitle :state="item" :custom-style="{fontSize:'26rpx'}" />
 								<view class="info-price">
-									<PriceContent :price='item.price' :is-auto-computed="false">
+									<PriceContent :price='item.price' :price-font-size="36" :is-auto-computed="false">
 									</PriceContent>
 									<NumberBox :value="item.count" :max-stock="item.availStocks" @onStep='handleStepChange($event, item)'
 										:maxSize='item.upper'></NumberBox>
@@ -80,7 +80,7 @@ const { token } = storeToRefs(userInfoStore())
 const { jumpToUrl } = useCommon()
 const { loading, getList, handleLoad, cartList, reloadData, isOpenRefresh, handleRefresh, handleRefreshStore,
 	loadStatus, computedSumPrice, handleDel, sumPrice, chooseSum,
-	btnStatus, handleChangeStatus, btnMap, handleDelModal, handleStepChange, handleClick } = useCartData(handleReset)
+	btnStatus, handleChangeStatus, btnMap, handleDelModal, handleStepChange, handleClick } = useCartData({resetFn:handleReset})
 const isAll = ref<boolean>(false)
 
 const handleClickAll = (val: boolean) => {
@@ -94,7 +94,7 @@ const handleClickAll = (val: boolean) => {
 	computedSumPrice()
 }
 const handleCheck = (info: any) => {
-	if (info.isPublish != 1) {
+	if (info.disabled) {
 		return
 	}
 	cartList.value.forEach(item => {
@@ -121,6 +121,10 @@ onShow(() => {
 
 </script>
 <style lang="scss" scoped>
+:deep(.van-empty__image){
+	width: 520rpx;
+	height: 520rpx;
+}
 .shelve {
 	filter: opacity(50%);
 }

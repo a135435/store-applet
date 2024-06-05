@@ -1,0 +1,212 @@
+import {JRequest} from "@/services/index"
+import type { PageVOType } from "@/pages/User/prescription/types";
+
+const enum PlaceOrderApi{
+    bindGroupManager = '/applet/placeOrder/bindGroupManager',
+    pageSearchSgGmMember = '/applet/placeOrder/pageSearchSgGmMember',
+    pageSearchSgGmCourse = '/applet/placeOrder/pageSearchSgGmCourse',
+    pagePurchaseAgentPres = '/applet/placeOrder/pres/page',
+    nonPresConfirmOrder = '/applet/placeOrder/order/confirmOrder/nonPres',
+    presConfirmOrder = '/applet/placeOrder/order/confirmOrder/pres',
+    createOrder = '/applet/placeOrder/order/createOrder',
+    orderByStatus = '/applet/placeOrder/order/queryOrderByStatus',
+    orderDetail = '/applet/placeOrder/order/getOrderDetail',
+    confirmCustomer = '/applet/placeOrder/confirmCustomer',
+    shareOrder = '/applet/placeOrder/order/shareOrderByGm',
+    redirectToOrderDetail = "/applet/redirectToOrderDetail",
+    presAdd = "/applet/placeOrder/pres/add",
+}
+
+//确定选定会员
+export async function confirmCustomer(params){
+    return JRequest.post({
+        url: PlaceOrderApi.confirmCustomer,
+        params
+    });
+}
+
+//绑定群管
+export async function bindGroupManager(key){
+    return JRequest.get({
+        url: `${PlaceOrderApi.bindGroupManager}?key=${key}`,
+    });
+}
+
+//获取群管名下会员
+export async function queryPageSearchSgGmMember(params){
+    return JRequest.post({
+        url: PlaceOrderApi.pageSearchSgGmMember,
+        params
+    });
+}
+
+//获取群管关联课程
+export async function queryPageSearchSgGmCourse(params){
+    return JRequest.post({
+        url: PlaceOrderApi.pageSearchSgGmCourse,
+        params
+    });
+}
+
+//处方单列表
+export async function queryPagePurchaseAgentPres(params){
+    return JRequest.post({
+        url: PlaceOrderApi.pagePurchaseAgentPres,
+        params
+    });
+}
+
+//非处方药订单确认（header返回request-no）
+export async function placeNonPresConfirmOrder(params){
+    return JRequest.post({
+        url: PlaceOrderApi.nonPresConfirmOrder,
+        params,
+        requestConfig:{
+            extendResHeaders:['request-no']
+        }
+    });
+}
+
+//处方药订单确认（header返回request-no）
+export async function placePresConfirmOrder(params){
+    return JRequest.post({
+        url: PlaceOrderApi.presConfirmOrder,
+        params,
+        requestConfig:{
+            extendResHeaders:['request-no']
+        }
+    });
+}
+
+//创建订单（需要request-no校验幂等性）
+export async function placeCreateOrder(params,requestNo:string){
+    return JRequest.post({
+        url: PlaceOrderApi.createOrder,
+        params:{data:params},
+        requestConfig:{
+            extendHeaders:{
+                "request-no":requestNo
+            },
+        }
+    });
+}
+
+//下单记录
+export async function placeOrderByStatus(params){
+    return JRequest.post({
+        url: PlaceOrderApi.orderByStatus,
+        params
+    });
+}
+
+//获取订单详情（header返回request-no）
+export async function placeOrderDetail(params,token:string){
+
+    let requestConfig = {
+        extendResHeaders:['request-no'],
+    }
+    if (token){
+        requestConfig['extendHeaders']={
+            "X-TOKEN": token
+        };
+    }
+    return JRequest.get({
+        url: PlaceOrderApi.orderDetail,
+        params,
+        requestConfig
+    });
+}
+
+// 代下单-从订单分享链接跳转至小程序订单详情
+export async function redirectToOrderDetail(key:string){
+    return JRequest.get<{ orderCode:string,token:string }>({
+        url:`${PlaceOrderApi.redirectToOrderDetail}?key=${key}`,
+        requestConfig:{
+            withToken:false
+        }
+    })
+}
+
+// 代下单-从订单分享链接跳转至小程序订单详情
+export async function shareOrder(params) {
+    return JRequest.get({
+        url:`${PlaceOrderApi.shareOrder}?orderCode=${params}`,
+
+    })
+}
+
+//代下单-新增处方
+export async function presAdd(params){
+    return JRequest.post({
+        url: PlaceOrderApi.presAdd,
+        params
+    });
+}
+const enum PlaceOrderAddress{
+    getAddressList="/applet/placeOrder/address/page",              //获取地址列表
+    addAddress="/applet/placeOrder/address/add",                   //新增地址
+    editAddress="/applet/placeOrder/address/update",               //编辑地址
+    deleteAddress="/apple/placeOrder/address/remove",             //删除地址
+    defaultAddress="/applet/placeOrder/address/updateIsDefault",   //设置默认地址
+}
+// 获取地址信息
+export async function getPlaceOrderAddressList(params){
+    return JRequest.post({
+        url:PlaceOrderAddress.getAddressList,
+        params,
+        requestConfig:{
+            withToken:false
+        }
+    })
+}
+import type { AddAddressParams } from "@/services/api/user"
+// 新增地址
+export async function addPlaceOrderAddress(params:AddAddressParams){
+    return JRequest.post({
+        url:PlaceOrderAddress.addAddress,
+        params:{data:params},
+        requestConfig:{
+            withToken:false
+        }
+    })
+}
+
+// 编辑地址
+export async function editPlaceOrderAddress(params:AddAddressParams){
+    return JRequest.put({
+        url:PlaceOrderAddress.editAddress,
+        params:{data:params},
+        requestConfig:{
+            withToken:false
+        }
+    })
+}
+
+// 删除地址
+interface DeleteAddressParams{
+    id:number | string,
+}
+export async function deletePlaceOrderAddress(params:DeleteAddressParams){
+    return JRequest.post({
+        url:PlaceOrderAddress.deleteAddress,
+        params:{data:params},
+        requestConfig:{
+            withToken:false
+        }
+    })
+}
+
+// 设置默认地址
+interface DefaultAddressParams{
+    id:number | string,
+    isDefault:number
+}
+export async function defaultPlaceOrderAddress(params:DefaultAddressParams){
+    return JRequest.put({
+        url:PlaceOrderAddress.defaultAddress,
+        params:{data:params},
+        requestConfig:{
+            withToken:false
+        }
+    })
+}

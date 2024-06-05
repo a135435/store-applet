@@ -1,0 +1,58 @@
+/** 防抖 */
+export function _debounce<T extends (...args: any[]) => any>(
+  func: T,
+  delay: number
+): T {
+  let timeoutId: ReturnType<typeof setTimeout>;
+  return function (this: any, ...args: Parameters<T>) {
+    clearTimeout(timeoutId);
+    timeoutId = setTimeout(() => {
+      func.apply(this, args);
+    }, delay);
+  } as T;
+}
+import { isString, isNullOrUnDef, isArray } from "@/utils/isUtils";
+//销量显示
+export const saleComputedSum = (sale: number): string => {
+  if (isNullOrUnDef(sale)) {
+    throw new Error("It can't be empty");
+  }
+  if (isString(sale)) {
+    sale = Number(sale);
+  }
+  const UNIT = "+";
+  const maxSize = 10000;
+  const minSize = 10;
+  const spaceNum = 3;
+  const countAmass = [10, 100, 1000];
+  const upperArr = [];
+  if (sale <= minSize) {
+    return minSize + UNIT;
+  }
+  if (sale >= maxSize) {
+    return maxSize + UNIT;
+  }
+  if (sale > minSize && sale < maxSize) {
+    for (let i = 0; i < spaceNum; i++) {
+      for (let index = 1; index < minSize; index++) {
+        upperArr.push(index*countAmass[i]);
+      }
+    }
+    const diffNums = upperArr.map((num) => sale - num).filter(num=>num>=0)
+    const minDiff = Math.min(...diffNums);
+    const upper = upperArr.find((num) => sale - num === minDiff) || sale;
+    return upper + UNIT;
+  }
+};
+export function duplicateNewCopy(data:object|[]){
+  if(typeof data !== 'object' || data === null){
+      return data
+  }
+  const result = isArray(data) ? [] : {}
+  for(let key in data){
+      if(data.hasOwnProperty(key)){
+          result[key] = duplicateNewCopy(data[key])
+      }
+  }
+  return result
+}

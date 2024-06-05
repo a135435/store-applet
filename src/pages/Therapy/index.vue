@@ -15,7 +15,7 @@
         <scroll-view class="card-container isIPhoneXRegexBottom" :scroll-y="true" @scrolltolower="loadGoodsData">
             <view class="card-list">
                 <view class="card-item" v-for="item in goodsList" :key="item.id">
-                    <CureCard :custom-style="{width:'320rpx',margin:'15rpx'}" :cardInfo="item" />
+                    <CureCard :placeOrder="modal.placeOrder" :custom-style="{width:'320rpx',margin:'15rpx'}" :cardInfo="item" />
                 </view>
             </view>
             <LoadLoading :show='goodsLoading' />
@@ -36,6 +36,7 @@ import { useCommon } from "@/hooks";
 const initParams = {
     cateId: "",
     type:2,
+    placeOrder:null,
 }
 const modal = ref({ ...initParams })
 const { jumpToUrl } = useCommon()
@@ -52,7 +53,8 @@ const handleClick = (item: any) => {
     modal.value.cateId = item.id
     reloadGoodsData()
 }
-onLoad(() => {
+onLoad((options) => {
+    modal.value.placeOrder = options.placeOrder
     getCateList()
     reloadGoodsData()
 })
@@ -67,18 +69,20 @@ onLoad(() => {
     .header-box {
         width: 100%;
         background-color: #fff;
-        padding: 20rpx;
+        padding: 16rpx 24rpx 0;
+        box-sizing: border-box;
 
         .search-warp {
             width: 100%;
         }
 
         .cate-warp {
-            margin-top: 20rpx;
+            padding: 16rpx;
             width: 100%;
             display: flex;
             overflow: auto;
             white-space: nowrap;
+            box-sizing: border-box;
 
             .cate-item {
                 margin-right: 20rpx;

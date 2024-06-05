@@ -17,18 +17,18 @@
                 :interval="3000">
                 <swiper-item v-for="(item, index) in swiperData" :key="item.id">
                     <view class="swiper-item" @click="handleSwiperClick(item)">
-                        <!-- <image :src="item.imgPath" mode="aspectFill"></image> -->
-                        <van-image fit="contain" width="100%" height="240rpx" :src="item.imgPath" :lazy-load="true" />
+                        <image :src="item.imgPath" mode="aspectFill"></image>
+                        <!-- <van-image fit="contain" width="100%" height="240rpx" :src="item.imgPath" :lazy-load="true" /> -->
                     </view>
                 </swiper-item>
             </swiper>
-            <BannerContainer custom-style="margin-top: 20rpx;" :is-show-title="false">
+            <BannerContainer custom-style="margin-top: 16rpx;" :is-show-title="false">
                 <CategoryBanner :isShowCard="isLimit" />
             </BannerContainer>
-            <BannerContainer v-if="isLimit" custom-style="margin-top: 20rpx;" title="健康服务">
+            <BannerContainer v-if="isLimit" custom-style="margin-top: 16rpx;" title="健康服务">
                 <ServerBanner />
             </BannerContainer>
-            <BannerContainer v-if="isLimit" custom-style="margin-top: 20rpx;" title="健康疗法">
+            <BannerContainer v-if="isLimit" custom-style="margin-top: 16rpx;" title="健康疗法">
                 <CureBanner :cureData="cureData" />
                 <van-empty description="暂无疗法" :image="goodsEmpty" v-if="!cureData.length" />
                 <LoadLoading :show='loading' />
@@ -37,7 +37,7 @@
                 <text>查看更多疗法</text>
                 <van-icon name="arrow" size="40rpx" color="#C9CDD4" />
             </view>
-            <BannerContainer custom-style="margin-top: 20rpx;" :is-show-title="false">
+            <BannerContainer custom-style="margin-top: 16rpx;" :is-show-title="false">
                 <OtcBanner :goodsList="goodsList" />
                 <van-empty description="暂无商品" :image="goodsEmpty" v-if="!goodsList.length" />
             </BannerContainer>
@@ -84,8 +84,11 @@ onLoad(() => {
 </script>
 
 <style scoped lang="scss">
-$banner-radius: 20rpx;
+$banner-radius: 16rpx;
 
+:deep(.van-image__img) {
+    border-radius: $banner-radius;
+}
 .home-container {
     height: 100vh;
     width: 100vw;
@@ -157,31 +160,26 @@ $banner-radius: 20rpx;
                 height: 100%;
 
                 image {
-                    border-radius: $banner-radius;
+                    border-radius: 8px;
                     width: 100%;
                     height: 100%;
                 }
             }
-
         }
 
         .wrap-cure-btn {
-            margin-top: 20rpx;
+            margin-top: 16rpx;
             border-radius: $banner-radius;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 20rpx;
+            padding: 16rpx 32rpx;
             background-color: #fff;
 
             text {
-                font-size: 30rpx;
+                font-size: 32rpx;
             }
         }
     }
-}
-
-:deep(.van-image__img) {
-    border-radius: $banner-radius;
 }
 </style>

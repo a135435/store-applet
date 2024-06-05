@@ -69,6 +69,7 @@ const customStyle = computed(() => {
   }
 })
 const id = ref<string>('')
+const placeOrderKey = ref<string>('')
 const preshow = ref<boolean>(false)
 const time = ref<any>(null)
 const userImages = ref<string>('')
@@ -88,7 +89,8 @@ const GetPrescriptionGetRecord = (e:number) => {
       navigateTo({
         url: RouteName.PrescriptionPlaceOrder,
         props:{
-          id:encodeURIComponent(e)
+          id:encodeURIComponent(e),
+          placeOrderKey:placeOrderKey.value
         }
       })
     }else if(res.status == 9){
@@ -99,6 +101,7 @@ const GetPrescriptionGetRecord = (e:number) => {
 }
 onLoad(async (e) => {
   id.value = e.id
+  placeOrderKey.value = e.placeOrderKey
   GetPrescriptionGetRecord(e.id)
   time.value =  setInterval(function () {
     GetPrescriptionGetRecord(e.id)

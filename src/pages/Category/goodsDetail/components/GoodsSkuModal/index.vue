@@ -13,12 +13,12 @@
 				</view>
 				<view class="content-detail">
 					<GoodsTitle :state="tempRef" />
-					<PriceContent :appletProductSpecDTOList='tempRef.appletProductSpecDTOList || []'
+					<PriceContent  :appletProductSpecDTOList='tempRef.appletProductSpecDTOList || []'
 						:is-auto-computed="isAutoComputedPrice" :price="tempRef.price || 0" />
 				</view>
 			</view>
 			<view class="add-cart">
-				<view class="add-title">购物车数量</view>
+				<view class="add-title">数量</view>
 				<view class="add-opt">
 					<NumberBox :value="cartNum" :max-stock="availStocks" @update:value='handleStepChange' :maxSize='cartMax' />
 				</view>
@@ -63,6 +63,7 @@ interface Props {
 	isAutoComputedPrice: boolean;
 	type: BtnType,
 	modalType: BtnType,
+	placeOrder:string | null,
 }
 const props = withDefaults(defineProps<Props>(), {
 	isShowInitCartCount: false,
@@ -74,13 +75,14 @@ const props = withDefaults(defineProps<Props>(), {
 	type: 'cart',
 	modalType: 'cart'
 })
+const _placeOrder = computed(()=>props.placeOrder)
 const emits = defineEmits<{
 	(e: 'update:show', val: boolean): void;
 	(e: 'refresh'): void;
 	(e: 'addCart', info: OptionAdd): void;
 }>()
 const tempRef = ref({ ...props.state })
-const { handleSave, cartNum, cartMax,availStocks } = useCart(tempRef)
+const { handleSave, cartNum, cartMax,availStocks } = useCart(tempRef,_placeOrder)
 const _show = computed({
 	get: () => props.show,
 	set: (val) => emits('update:show', val)
@@ -157,7 +159,7 @@ watch(() => props.show, (newVal) => {
 <style scoped lang="scss">
 .goods-sku-box {
 	font-size: 28rpx;
-	padding: 60rpx 20rpx 10rpx;
+	padding: 60rpx 24rpx 24rpx;
 	box-sizing: border-box;
 	position: relative;
 	height: 100%;
@@ -167,23 +169,21 @@ watch(() => props.show, (newVal) => {
 		margin-top: 30rpx;
 		display: flex;
 		align-items: center;
-		height: 150rpx;
 
 		.goods-img{
 			position: relative;
 			margin-right: 20rpx;
 			box-sizing: border-box;
-			width: 150rpx;
-			height: 150rpx;
 			image {
-				width: 100%;
-				height: 100%;
+				width: 160rpx;
+				height: 160rpx;
+				min-width: 160rpx;
 				border-radius: 20rpx;
 			}
 		}
 
 		.content-detail {
-			height: 100%;
+			height: 160rpx;
 			display: flex;
 			flex-direction: column;
 			justify-content: space-between;
@@ -203,17 +203,16 @@ watch(() => props.show, (newVal) => {
 	}
 
 	.footer-box {
-		margin-top: 100rpx;
+		margin-top: 76rpx;
 		width: 100%;
 		box-sizing: border-box;
-		padding: 0 20rpx 20rpx;
 
 		.store-btn {
 			display: flex;
 			justify-content: space-between;
 
 			.btn-box {
-				width: 48%;
+				width: 340rpx;
 			}
 		}
 	}

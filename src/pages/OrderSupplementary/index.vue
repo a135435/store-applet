@@ -44,14 +44,33 @@ import MemberModal, { type MemberInfo } from "./components/MemberModal/index.vue
 import CourseModal, { type CourseInfo } from "./components/CourseModal/index.vue";
 import radioNormal from "@/static/images/user/orderAgent/radioNormal.png";
 import radioActive from "@/static/images/user/orderAgent/radioActive.png";
-import {useCommon} from '@/hooks'
+import { confirmCustomer } from "@/services/api/placeOrder";
+import { useCommon } from '@/hooks'
+interface Params {
+    memberName:string;
+    memberInfo:MemberInfo;
+    courseName:string;
+    courseInfo:CourseInfo;
+    goodsType:'1'|'2';
+}
 type TypeCard = 'member' | 'course' | 'goods'
 const { jumpToUrl } = useCommon()
-const initParams = {
+const initParams:Params = {
     memberName: '请选择',
-    memeberId: null,
+    memberInfo: {
+		id:"",
+		name:"",
+		nickname:"",
+		unionId:"",
+		img:""
+	},
     courseName: '请选择',
-    courseId: null,
+    courseInfo: {
+        title:'',
+        groupMgrId:'',
+        groupMgrName:'',
+        courseId:''
+    },
     goodsType: '1'
 }
 const modal = ref({ ...initParams })
@@ -75,47 +94,71 @@ const handleClick = (type: TypeCard) => {
     }
 }
 const handleMemberRefresh = (info: MemberInfo) => {
-    if(info.id){
-        modal.value.memberName = info.nickName
-    }else{
+    if (info.id) {
+        modal.value.memberInfo = info
+        modal.value.memberName = info.nickname
+    } else {
         modal.value.memberName = '请选择'
+        modal.value.memberInfo = {...initParams.memberInfo}
     }
-    modal.value.memeberId = info.id
 }
 const handleCourseRefresh = (info: CourseInfo) => {
-    if(info.id){
-        modal.value.courseName = info.name
-    }else{
+    if (info.courseId) {
+        modal.value.courseInfo = info
+        modal.value.courseName = info.title
+    } else {
         modal.value.courseName = '请选择'
+        modal.value.courseInfo = {...initParams.courseInfo}
     }
-    modal.value.courseId = info.id
 }
-const handleCheck = ()=>{
-    if(!modal.value.memeberId){
+const handleCheck = () => {
+    if (!modal.value.memberInfo.id) {
         uni.showToast({
             title: '请选择下单会员',
             icon: 'none',
-            mask:true,
+            mask: true,
         })
         return false
     }
     return true
 }
-const handleSave = () => {
-    if(!handleCheck()){
+const handleSave = async () => {
+    if (!handleCheck()) {
         return
     }
     try {
-       uni.showLoading()
-       setTimeout(() => {
-         uni.hideLoading()
-       }, 1000);        
+        const params = {
+            data: {
+                sgMemberEntityVO:{
+                    ...modal.value.memberInfo
+                },
+                sgCourseEntityVO:{
+                    ...modal.value.courseInfo
+                }
+            }
+        }
+        uni.showLoading()
+        await confirmCustomer(params)
+        uni.hideLoading()
+        uni.showToast({
+            title: "保存成功",
+            icon:'none',
+            mask:true,
+            complete: () => {
+                setTimeout(() => {
+                    const urlKey = modal.value.goodsType === '1' ? 'Cate' : 'Therapy'
+                    jumpToUrl(urlKey, {
+                        placeOrder: 1
+                    })
+                }, 1200)
+            }
+        })
     } catch (error) {
         uni.hideLoading()
         uni.showToast({
             title: `保存失败：${error}`,
             icon: 'none',
-            mask:true,
+            mask: true,
         })
     }
 }
@@ -126,7 +169,7 @@ const onChange = (e) => {
 
 <style scoped lang="scss">
 :deep .van-search {
-	padding: 0 !important;
+    padding: 0 !important;
 }
 
 :deep(.van-radio__icon-wrap) {
@@ -149,7 +192,7 @@ const onChange = (e) => {
     width: 100vw;
     height: 100vh;
     box-sizing: border-box;
-    padding: 20rpx;
+    padding: 24rpx;
     background-color: #f5f5f5;
     font-size: 28rpx;
 
@@ -181,6 +224,7 @@ const onChange = (e) => {
         width: 100vw;
         padding: 20rpx 20rpx 30rpx;
         box-sizing: border-box;
+        background-color: #fff;
     }
 }
 </style>

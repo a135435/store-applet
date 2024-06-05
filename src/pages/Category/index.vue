@@ -18,7 +18,7 @@
 			<view class="content-detail">
 				<view class="detail-title">{{ modal.cateName }}</view>
 				<scroll-view class="card-list" :style="goodsBarStyle" scroll-y @scrolltolower="loadGoodsData">
-					<view class="card-item" v-for="item in goodsList" @click="jumpToUrl('GoodsDetail',{id:item.id,type:1})"
+					<view class="card-item" v-for="item in goodsList" @click="jumpToUrl('GoodsDetail',{id:item.id,type:1,placeOrder:modal.placeOrder})"
 						:key="item.id">
 						<Card :cardInfo='item' @chooseSku='chooseSku' @updateCart="updateCart"
 							@delCart="delCart"></Card>
@@ -28,7 +28,7 @@
 				</scroll-view>
 			</view>
 		</view>
-		<GoodsSkuModal v-model:show="show" :is-auto-computed-price="false" :is-show-init-cart-count="true" @add-cart="addCart" :state='skuState' type="shop" :safeBottom='false' />
+		<GoodsSkuModal v-model:show="show" :place-order="modal.placeOrder" :is-auto-computed-price="false" :is-show-init-cart-count="true" @add-cart="addCart" :state='skuState' type="shop" :safeBottom='false' />
 	</view>
 </template>
 
@@ -49,7 +49,8 @@ const { token } = storeToRefs(userInfoStore())
 const initParams = {
 	type:1,
 	cateId: '',
-	cateName: '全部'
+	cateName: '全部',
+	placeOrder:null,
 }
 const modal = ref({ ...initParams })
 const { jumpToUrl,customStyle,handleBack,rectInfo } = useCommon()
@@ -76,11 +77,12 @@ const handleSideClick = (cateId:string)=>{
 watch(()=>token.value,()=>{
 	reloadGoodsData()
 })
-onLoad(({id,name}) => {
+onLoad(({id,name,placeOrder}) => {
 	if(id){
         modal.value.cateId = id
 		modal.value.cateName = name
 	}
+	modal.value.placeOrder = placeOrder
 })
 onShow(() => {
 	reloadGoodsData()

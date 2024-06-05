@@ -10,7 +10,7 @@
             </view>
         </BannerContainer>
         <view class="footer-box">
-            <view class="btn" :style="{backgroundImage:item.bgColor}" @click="jumpToUrl(item.key)" v-for="(item, index) in btnList" :key="item.key">
+            <view class="btn" :style="{backgroundImage:item.bgColor}" @click="jumpToUrl(item.key,{placeOrder:1})" v-for="(item, index) in btnList" :key="item.key">
                 <view class="btn-label">{{ item.label }}</view>
                 <image :src="item.icon" mode="aspectFit" class="btn-icon"></image>
             </view>
@@ -51,7 +51,6 @@ const btnList = ref<BtnItem[]>([
     }
 ])
 onLoad((options)=>{
-    console.log(userInfo.value)
   if(!_token.value){
     jumpToUrl('Login')
   }
@@ -75,8 +74,8 @@ onLoad((options)=>{
         justify-content: center;
 
         image {
-            width: 400rpx;
-            height: 400rpx;
+            width: 520rpx;
+            height: 520rpx;
         }
 
         .banner-btn {
@@ -88,7 +87,7 @@ onLoad((options)=>{
     }
 
     .footer-box {
-        margin-top: 20rpx;
+        margin-top: 16rpx;
         width: 100%;
         display: flex;
         justify-content: space-between;
@@ -97,12 +96,12 @@ onLoad((options)=>{
             font-weight: bold;
             color: #666;
             font-size: 32rpx;
-            padding: 32rpx;
+            padding: 24rpx 40rpx;
             display: flex;
             align-items: center;
             justify-content: space-between;
             border-radius: 20rpx;
-            width: 40%;
+            width: 343rpx;
 
             image {
                 width: 96rpx;
