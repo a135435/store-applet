@@ -77,7 +77,7 @@ const { loadStatus, loading, handleLoad, reloadData, memberList } = useMemberDat
 const showAction = ref<boolean>(false)
 const onClose = () => {
 	_show.value = false
-	emits('refresh',toRaw(modal.value.info))
+	emits('refresh',{...modal.value.info})
 }
 const onSearch = (e) => {
 	modal.value.keyword = (e.detail as string).trim()

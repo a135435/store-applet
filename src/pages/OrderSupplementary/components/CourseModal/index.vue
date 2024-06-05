@@ -70,7 +70,7 @@ const { loadStatus, loading, handleLoad, reloadData, courseList } =
 const showAction = ref<boolean>(false);
 const onClose = () => {
 	_show.value = false;
-	emits("refresh", modal.value.info);
+	emits("refresh", {...modal.value.info});
 };
 const onSearch = (e) => {
 	modal.value.title = (e.detail as string).trim();

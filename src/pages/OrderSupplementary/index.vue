@@ -99,6 +99,7 @@ const handleMemberRefresh = (info: MemberInfo) => {
         modal.value.memberName = info.nickname
     } else {
         modal.value.memberName = '请选择'
+        modal.value.memberInfo = {...initParams.memberInfo}
     }
 }
 const handleCourseRefresh = (info: CourseInfo) => {
@@ -107,6 +108,7 @@ const handleCourseRefresh = (info: CourseInfo) => {
         modal.value.courseName = info.title
     } else {
         modal.value.courseName = '请选择'
+        modal.value.courseInfo = {...initParams.courseInfo}
     }
 }
 const handleCheck = () => {
