@@ -1,6 +1,6 @@
 <template>
 	<view class="address">
-		<van-radio-group :value="radio" >
+		<van-radio-group :value="radio"  >
 			<view class="addressItem" v-for="(item, index) in addressArr" :key="index">
 				<view class="itemInfo" @click="addAddress(AddressTypeEnum.edit,item)" >
 					<view class="infoUser">
@@ -15,12 +15,13 @@
 					<view class="infoDetail">{{ item.province + item.cityName + item.area + item.town + item.address  }}</view>
 				</view>
 				<view class="itemOperate">
-					<view class="defaultAddress"  @click="onChange" :data-name=item.id >
+					<view :style=" placeOrder != '1' ? '': 'display:none;'" class="defaultAddress"  @click="onChange" :data-name=item.id >
 						<van-radio use-icon-slot :value="radio"   >
 							<view :class="item.id == radio ? 'radioIconCheck' : 'radioIcon'" slot="icon"></view>
 						</van-radio>
 						<text>默认地址</text>
 					</view>
+					<view></view>
 					<view class="deleteIcon" @click="deleteAddressFn(item.id)" >
 						<image src="@/static/images/user/delete.png" mode="scaleToFill" />
 						<text>删除</text>
@@ -46,7 +47,8 @@
 
 <script lang="ts" setup >
 import { ref, reactive, computed } from 'vue';
-import { getAddressList , deleteAddress , defaultAddress } from '@/services/api/user';
+import { getAddressList , deleteAddress , defaultAddress  } from '@/services/api/user';
+import { getPlaceOrderAddressList , deletePlaceOrderAddress , defaultPlaceOrderAddress  } from '@/services/api/placeOrder';
 import { onShow , onReachBottom , onLoad } from "@dcloudio/uni-app";
 import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
 import { AddressTypeEnum } from '@/enum/userTypeEnum';
@@ -67,10 +69,11 @@ onShow(() => {
 
 })
 const typePath = ref(null)
-
+const placeOrder = ref(null)
 onLoad((e) => {
 	// 获取地址列表
 	typePath.value = e.type
+	placeOrder.value = e.placeOrder
 })
 
 // 触底加载
@@ -107,9 +110,14 @@ const getAddressListFn = ( current:number , size:number ):void => {
 		pageVO:{
 			current:current,
 			size:size
+		},
+		data:{
+			customerId:''
 		}
 	}
-	getAddressList(params).then(res => {
+	const getAddressListApi = placeOrder.value == '1' ? getPlaceOrderAddressList : getAddressList
+
+	getAddressListApi(params).then(res => {
 		addressArr.value.push( ...res.records )
 		page.total = res.total
 		// 获取地址中默认地址的id
@@ -125,7 +133,8 @@ const onChange = (e) => {
 		id:id,
 		isDefault:1
 	}
-	defaultAddress(data).then(res => {
+	const defaultAddressApi = placeOrder.value == '1' ? defaultPlaceOrderAddress : defaultAddress
+	defaultAddressApi(data).then(res => {
 		radio.value = id
 	}).catch(err => {
 		console.log(err);
@@ -136,7 +145,8 @@ const deleteAddressFn = (id:string) => {
 	const data = {
 		id:id,
 	}
-	deleteAddress(data).then(res => {
+	const deleteAddressApi = placeOrder.value == '1' ? deletePlaceOrderAddress : deleteAddress
+	deleteAddressApi(data).then(res => {
 		// 删除成功后重新获取数据
 		addressArr.value = []
 		page.current = 1
@@ -157,7 +167,8 @@ const addAddress = (type:string,info={}) => {
 		url:RouteName.UserAddressEdit,
 		props:{
 			type,
-			data:JSON.stringify(info)
+			data:JSON.stringify(info),
+			placeOrder:placeOrder.value
 		}
 	})
 }
@@ -167,7 +178,8 @@ const editAddress = (info={}) => {
 		url:RouteName.UserAddressEdit,
 		props:{
 			type:AddressTypeEnum.edit,
-			data:JSON.stringify(info)
+			data:JSON.stringify(info),
+			placeOrder:placeOrder.value
 		}
 	})
 }
@@ -284,6 +296,15 @@ const editAddress = (info={}) => {
 					background-color: #ffffff !important;
 					/* 边框颜色 */
 					border: 1px solid #8d8d8d;
+				}
+				.disabledRadio{
+					width: 30rpx;
+					height: 30rpx;
+					background-color: #EBEDF0 !important;
+					border: 1px solid #8d8d8d;
+					border-radius: 50%;
+					// 不允许点击
+					pointer-events: none;
 				}
 
 			}
