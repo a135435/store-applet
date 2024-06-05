@@ -38,10 +38,6 @@ export interface PayOrderParams {
     // 订单编号
     data:string
 }
-export interface ConfirmSignParams {
-    // 订单编号
-    data:string
-}
 
 export interface GetOrderParams {
     orderCode:string// 订单编号
@@ -209,7 +205,7 @@ export async function GetOrder(params:GetOrderParams){
         url:`${OrderApiEnum.GetOrder}?orderCode=${params.orderCode}`,
         requestConfig:{
             withToken:false,
-            extendResHeaders:['request-no']
+            extendResHeaders:['request-no'],
         }
     })
 }

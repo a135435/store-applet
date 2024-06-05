@@ -1,7 +1,7 @@
 <template>
     <view class="detail-warpper" v-if="showItem">
         <view class="topItem">
-            <prescriptTag :status="datailData.status" :perId="datailData.id"/>
+            <prescriptTag :status="datailData.status" :perId="datailData.id" :placeOrderKey="placeOrderKey"/>
         <view class="info">
             <view class="info-title">处方信息</view>
             <view v-if="datailData.status==9?true:false" class="cancelled font-size">
@@ -177,6 +177,7 @@
 import prescriptTag from "../components/prescriptTag.vue"
 import { onLoad } from "@dcloudio/uni-app";
 import { GetPresctiptDetail,DeletePrescript,type GetDetailSumResponse } from '@/services/api/prescription';
+import { placePresConfirmOrder } from '@/services/api/placeOrder';
 import { Pres } from "@/services/api/Order";
 import { RouteName } from '@/routes/enums/routeNameEnum';
 import { navigateTo , navigateBack } from '@/routes/utils/navigateUtils';
@@ -219,8 +220,10 @@ const list = {
 }
 const showItem = ref(false)
 const datailData = ref<GetDetailSumResponse>({...list})
+const placeOrderKey = ref(null)
 onLoad((e) => {
     prescriptionId.value = e.id
+    placeOrderKey.value = e.placeOrderKey
 })
 onMounted(()=>{
     wx.showLoading({
@@ -352,7 +355,12 @@ const showImage =(img) =>{
 const placeOrder = async(id) => {
     //下单
     try{
-        const res = await Pres(id);
+        let res;
+        if(placeOrderKey.value == 1){
+            res = await placePresConfirmOrder(id);
+        }else{
+            res = await Pres(id);
+        }
         const orderInfo = encodeURIComponent(JSON.stringify(res));
         navigateTo({
             // url:`/pages/Order/confirmOrder/index?orderInfo=${orderInfo}`

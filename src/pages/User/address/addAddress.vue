@@ -22,7 +22,7 @@
                 title-width="150rpx" :value="form.address" type="textarea" :autosize="{ minHeight: 82 }" placeholder="输入地址"
                 :error-message="errors.address">
             </van-field>
-            <view class="defaultSet">
+            <view class="defaultSet" v-if="placeOrder != '1'" >
                 <view>设为默认地址</view>
                 <van-switch :checked="form.isDefault === 1" @change="defaultSetFn" size="24px" active-color="#4DA4FF" />
             </view>
@@ -77,11 +77,14 @@ import { onLoad, onShow } from '@dcloudio/uni-app';
 import { AddressTypeEnum } from '@/enum/userTypeEnum'
 import { isEmpty } from '@/utils/isUtils'
 import { addAddress, editAddress, addressData } from '@/services/api/user';
+import { addPlaceOrderAddress , editPlaceOrderAddress } from '@/services/api/placeOrder';
 import { userClassPinyin } from '../hooks';
 import { navigateBack } from '@/routes/utils/navigateUtils';
 const type = ref('')    // 新增or编辑
+const placeOrder = ref(null) // 是否代下单
 onLoad((e) => {
     type.value = e.type
+    placeOrder.value = e.placeOrder
     if (e.type == AddressTypeEnum.edit) {
         uni.setNavigationBarTitle({
             title: '编辑收货地址'
@@ -314,7 +317,9 @@ const confirm = () => {
         return
     }
     if (type.value != AddressTypeEnum.edit) {
-        addAddress(form).then((res) => {
+        const addAddressApi = placeOrder.value == '1' ? addPlaceOrderAddress : addAddress
+        const data = Object.assign({customerId:''}, form)
+        addAddressApi(data).then((res) => {
             if (type.value == AddressTypeEnum.orderAdd) {
                 uni.$emit('getAddress', res)
                 navigateBack()
@@ -323,16 +328,17 @@ const confirm = () => {
             }
         }).catch((err) => {
             uni.showToast({
-                title: err,
+                title: err.data.message,
                 icon: 'none',
             })
         })
     } else {
-        editAddress(form).then((res) => {
+        const editAddressApi = placeOrder.value == '1' ? editPlaceOrderAddress : editAddress
+        editAddressApi(form).then((res) => {
             navigateBack()
         }).catch((err) => {
             uni.showToast({
-                title: err,
+                title: err.data.message,
                 icon: 'none',
             })
         })

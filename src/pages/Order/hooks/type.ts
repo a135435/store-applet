@@ -5,6 +5,9 @@ export interface card_list {
     orderItemDTOList: AppletOrderItemDTO[];
     presId: number;
     status: number;
+    customerName:string;
+    customerNickname:string;
+    fromType:string;
     createTime:string;
     cancellationTime?:number;
     completeType:number;

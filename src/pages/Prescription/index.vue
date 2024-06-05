@@ -206,6 +206,7 @@ import {navigateTo, redirectTo} from '@/routes/utils/navigateUtils';
 import {RouteName} from "@/routes/enums/routeNameEnum";
 import {userCustomerListData} from '@/pages/UserBuyerList/hook/userCustomerListData'
 import { getURLPrefix } from "@/utils/urlUtils"
+import {presAdd} from "@/services/api/placeOrder";
 const {customerList, getCustomerDrugList, getCustomerDrugDetails, customerUserDate} =  userCustomerListData()
 const { getRectSizeInfo, rectInfo } = userRectInfo()
 // 表单校验状态
@@ -299,7 +300,7 @@ const columns = ref<any>([
     '配偶',
     '其他'
 ])
-
+const placeOrder = ref<string>('')
 const show1 = ref<boolean>(false)
 const show2 = ref<boolean>(false)
 // 错误信息
@@ -438,18 +439,34 @@ async function Add(){
     mask: true,
   });
   try{
-    await PrescriptionAdd({
-      data:form.value
-    }).then(res=>{
-      uni.hideLoading();
-      let id = res.id
-      redirectTo({
-        url:RouteName.PrescriptionForm,
-        props:{
-          id:encodeURIComponent(id)
-        }
+    if (placeOrder.value == '1'){
+      await presAdd({
+        data:form.value
+      }).then(res=>{
+        uni.hideLoading();
+        let id = res.id
+        redirectTo({
+          url:RouteName.PrescriptionForm,
+          props:{
+            id:encodeURIComponent(id),
+            placeOrderKey:'1'
+          }
+        })
       })
-    })
+    }else {
+      await PrescriptionAdd({
+        data:form.value
+      }).then(res=>{
+        uni.hideLoading();
+        let id = res.id
+        redirectTo({
+          url:RouteName.PrescriptionForm,
+          props:{
+            id:encodeURIComponent(id)
+          }
+        })
+      })
+    }
   }
   catch(e){
     uni.hideLoading();
@@ -470,6 +487,7 @@ onLoad(async (e) => {
   await wx.showLoading({
     title: '加载中',
   })
+  placeOrder.value = e.placeOrder
   form.value.productType = e.type
   if (form.value.productType == 1){
     // 获取商品列表

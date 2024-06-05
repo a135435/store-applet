@@ -83,6 +83,7 @@ import addressIcon from '@/static/images/user/addressIcon.png';
 import { AddressTypeEnum } from "@/enum/userTypeEnum";
 import { isEmpty, isUnDef } from "@/utils/isUtils";
 import { CreateOrder, GetRequestNo } from "@/services/api/payment";
+import { placeCreateOrder  } from "@/services/api/placeOrder"
 import preMessage from "@/pages/Order/components/preMessage.vue"
 import { UserPayment } from "../hooks/index";
 import { GetPresctiptDetail } from '@/services/api/prescription';
@@ -93,10 +94,7 @@ const { paymentFn } = UserPayment()
 
 onLoad((e) => {
 	const params = JSON.parse(decodeURIComponent(e.orderInfo))
-	const type = e.type
-	console.log(params, 'params');
-
-
+	placeOrder.value = e.placeOrder
 	if (!!params.customerAddressDTO) {
 		Object.assign(defaultAddress, params.customerAddressDTO)
 		isDefaultAddress.value = true
@@ -154,6 +152,7 @@ const requestNo = ref<string>('')		// 请求单号
 const isDefaultAddress = ref<boolean>(false)
 const presId = ref<string>('')		// 处方id
 const reuseNum = ref<number>(0) 	// 重复请求次数
+const placeOrder = ref<string | null >(null)   // 是否代下单
 const datailData = ref<any>({})
 // 获取处方单详情
 const GetPresctiptDetailFn = () => {
@@ -178,8 +177,19 @@ const payFn = () => {
 		payType: 1,
 		...(presId.value ? { presId: presId.value } : {})
 	}
+	reuseNum.value = 0
 	uni.showLoading({mask:true})
-	// 创建订单
+	// 判断是否是代下单
+	if (placeOrder.value == '1') {
+		createPlaceOrder(createOrderData)
+	}else{
+		memberCreateOrder(createOrderData)
+	}
+	
+}
+
+// 会员创建订单
+const memberCreateOrder =(createOrderData  )=>{
 	CreateOrder(createOrderData, requestNo.value).then((res) => {
 		// 跳转到收银台页面	
 		redirectTo({
@@ -191,26 +201,47 @@ const payFn = () => {
 		// 支付
 		// paymentFn(res.response, res.orderCode)
 	}).catch((err) => {
-		// 重复两次就提示错误
-		if (err.data?.code === "409") {
-			if (reuseNum.value < 1) {
-				reuseNum.value++
-				GetRequestNoFn()
-			} else {
-				uni.showToast({
-					title: err.data.message,
-					icon: 'none'
-				})
-			}
-		} else {
-			uni.showToast({
-				title: err.data?.message || '创建订单失败',
-				icon: 'none'
-			})
-		}
+		isTwo409(err)
 	}).finally(() => {
 		uni.hideLoading()
 	})
+}
+// 代下单创建订单
+const createPlaceOrder=(createOrderData)=>{
+	placeCreateOrder(createOrderData, requestNo.value).then(res=>{
+		redirectTo({
+			url: RouteName.OrderAgentResult,
+			props: {
+				orderCode: res
+			}
+		})
+	}).catch(err=>{
+		isTwo409(err)
+	}).finally(() => {
+		uni.hideLoading()
+	})
+}
+// 重复两次才报错
+const isTwo409 = (err) => {
+
+    // 重复两次就提示错误
+    if (err.data?.code === "409") {
+        if (reuseNum.value < 1) {
+            reuseNum.value++
+            GetRequestNoFn()
+        } else {
+            uni.showToast({
+                title: err.data.message,
+                icon: 'none'
+            })
+            reuseNum.value = 0
+        }
+    } else {
+        uni.showToast({
+            title: err.data?.message || '获取预支付信息失败',
+            icon: 'none'
+        })
+    }
 }
 
 // 重新获取请求单号
@@ -226,7 +257,8 @@ const toAddAddressList = () => {
 	navigateTo({
 		url: RouteName.UserAddress,
 		props: {
-			type: AddressTypeEnum.orderAdd
+			type: AddressTypeEnum.orderAdd,
+			placeOrder:placeOrder.value
 		}
 	})
 }
@@ -245,13 +277,13 @@ page {
 	box-sizing: border-box;
 
 	.addAddress {
-		height: 140rpx;
 		border-radius: 16rpx;
 		background-color: #fff;
 		margin-bottom: 20rpx;
 		padding: 24rpx;
 
 		.addAddressBorder {
+			height: 120rpx;
 			// 虚线
 			border-radius: 10rpx;
 			border: 1rpx dashed var(--primary-color);
@@ -259,7 +291,6 @@ page {
 			justify-content: center;
 			align-items: center;
 			width: 100%;
-			height: 100%;
 			color: var(--primary-color);
 		}
 
@@ -301,6 +332,7 @@ page {
 				}
 
 				.areaInfo {
+					word-break: break-all;
 					font-size: 26rpx;
 					color: #666666;
 					margin-top: 10rpx;
@@ -347,7 +379,7 @@ page {
 			.goodsImg {
 				width: 128rpx;
 				height: 128rpx;
-
+				flex-shrink: 0;
 				image {
 					width: 100%;
 					height: 100%;
@@ -356,7 +388,6 @@ page {
 
 			.goodsItemInfo {
 				height: 128rpx;
-				border: 1xps solid black;
 				flex: 1;
 				display: flex;
 				flex-direction: column;
@@ -367,6 +398,13 @@ page {
 					font-size: 26rpx;
 					color: #000;
 					font-weight: 500;
+					word-break: break-all;
+					// 文本最多两行溢出显示省略号
+					display: -webkit-box;
+					-webkit-line-clamp: 2;
+					-webkit-box-orient: vertical;
+					overflow: hidden;
+					
 				}
 
 				.priceAndNum {

@@ -23,10 +23,10 @@
               <view  v-if="OrderData.status == 1">
                 <view v-if="OrderData.cancellationTime" class="time-item">
                   <van-count-down use-slot :time="OrderData.cancellationTime" @change="timeDataChange" @finish="timeFinish()">
-                    <text v-if="timeData.days">{{ timeData.days }}天</text>
-                    <text v-if="timeData.hours">{{ timeData.hours>10?timeData.hours:'0'+timeData.hours }}:</text>
-                    <text>{{ timeData.minutes>10?timeData.minutes:'0'+timeData.minutes}}:</text>
-                    <text>{{ timeData.seconds>10?timeData.seconds:'0'+timeData.seconds }}后订单自动取消</text>
+                    <text v-if="OrderData.timeData.days">{{ OrderData.timeData.days }}天</text>
+                    <text v-if="OrderData.timeData.hours">{{ OrderData.timeData.hours>10?OrderData.timeData.hours:'0'+OrderData.timeData.hours }}:</text>
+                    <text>{{ OrderData.timeData.minutes>10?OrderData.timeData.minutes:'0'+OrderData.timeData.minutes}}:</text>
+                    <text>{{ OrderData.timeData.seconds>10?OrderData.timeData.seconds:'0'+OrderData.timeData.seconds }}后订单自动取消</text>
                   </van-count-down>
                 </view>
               </view>
@@ -259,7 +259,7 @@
         <preMessage v-else-if="PresShow" :datailData = datailData></preMessage>
       </view>
     </view>
-    <view class="details-operation" v-if="1" :style="btnStyle">
+    <view class="details-operation" v-if="shareOrder!='1'" :style="btnStyle">
       <view v-if="OrderData.status === 3" class="details-button">
         <van-button round type="primary" @click="buttonClick('请确认是否收到该货物')">确认收货</van-button>
       </view>
@@ -283,7 +283,7 @@ import preMessage from "@/pages/Order/components/preMessage.vue"
 import {order} from '../hooks'
 import {CancelOrder, ConfirmSign, GetOrder, TracesList} from '@/services/api/Order'
 import {computed, ref} from "vue"
-import {placeOrderDetail} from '@/services/api/placeOrder'
+import {placeOrderDetail, redirectToOrderDetail} from '@/services/api/placeOrder'
 import {onLoad, onShow, onUnload} from "@dcloudio/uni-app";
 import {type GetDetailSumResponse, GetPresctiptDetail} from '@/services/api/prescription';
 import TipModal from "@/pages/Order/components/Tip.vue";
@@ -355,13 +355,15 @@ const btnStyle = computed(() => {
   }
 })
 // 是否代下单 1:是,
-const placeOrder = ref<number>(null)
+const shareOrder = ref<string>('0')
 // 定时器
 const time = ref<any>()
 //提示弹窗
 const showTip = ref<boolean>(false)
 //弹窗内容
 const desc = ref<string>('')
+//代下单链接跳转key值
+const key = ref<string>('')
 //按钮
 const btn_status = ref<boolean>(true)
 //物流信息
@@ -370,15 +372,8 @@ const step = ref({
   trackingNo:'',
   shipCompanyName:''
 })
-// 倒计时
-const timeData = ref<any>({
-  days:0,
-  hours:0,
-  minutes:0,
-  seconds:0
-})
 const timeDataChange = (e) => {
-  timeData.value = e.detail
+  OrderData.value.timeData = e.detail
 }
 const timeFinish = () => {
   CancelOrder({data:OrderData.value.code},OrderData.value['request-no']).then(res=>{
@@ -391,15 +386,23 @@ const timeFinish = () => {
   })
 }
 // 获取订单详情
-const GetOrderParticulars = (id:string)=>{
+const GetOrderParticulars = (id:string,token?:string)=>{
   uni.showLoading({
     title: "加载中...",
     mask: true,
   });
-  if (placeOrder.value){
-    placeOrderDetail({orderCode: id}).then(res=>{
+  if (shareOrder.value == '1'){
+    placeOrderDetail({orderCode: id},token).then(res=>{
       OrderData.value= {OrderData,...res}
-      OrderData.value.cancellationTime = Order_Time(OrderData.value.createTime,OrderData.value.cancellationTime)
+      if (OrderData.value.status == 1){
+        OrderData.value.cancellationTime = Order_Time(OrderData.value.createTime,OrderData.value.cancellationTime)
+        OrderData.value.timeData = {
+          days:0,
+          hours:0,
+          minutes:0,
+          seconds:0
+        }
+      }
       if(OrderData.value.status === 3){
         showLogistics.value = true
         let data = {
@@ -621,9 +624,22 @@ onLoad(async (e) => {
     wx.hideLoading()
   }, 2000)
   getRectSizeInfo()
-  placeOrder.value = e.placeOrder
+  shareOrder.value = e.shareOrder
   id.value = e.orderCode
-  GetOrderParticulars(e.orderCode)
+  key.value = e.key
+  if (key.value){
+    redirectToOrderDetail(key.value).then(res=>{
+      GetOrderParticulars(res.orderCode,res.token)
+    }).catch(e=>{
+      uni.showToast({
+        title: `获取订单信息失败：${e}`,
+        mask: true,
+        icon: "none",
+      });
+    })
+  }else{
+    GetOrderParticulars(e.orderCode)
+  }
 })
 onUnload( ()=>{
   // 页面卸载时清除定时器

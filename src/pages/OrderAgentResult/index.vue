@@ -8,7 +8,7 @@
             <view class="textHint">请将订单分享给客户，客户点击分享的订单即可打开订单详情页，点击【去支付】按钮完成支付。</view>
         </view>
         <view class="btnGroup">
-            <van-button type="primary" round block open-type="share">
+            <van-button type="primary" round block open-type="share" :dataset="{orderCode}" >
                 将订单发送给客户
             </van-button>
             <van-button  round block  custom-style="background:#ECF5FF;color:#4DA4FF;margin-top:24rpx;border:none;" @click="backTo" >
@@ -20,19 +20,21 @@
 
 <script lang="ts" setup>
 import addOrderSuccess from "@/static/images/order/addOrderSuccess.png"
-import {  onLoad } from "@dcloudio/uni-app";
-import { redirectTo } from '@/routes/utils/navigateUtils';
+import { onLoad } from "@dcloudio/uni-app";
+import { ref } from "vue"
+import { reLaunch } from '@/routes/utils/navigateUtils';
 import { RouteName } from '@/routes/enums/routeNameEnum';
 import useShare from './hooks/useShare';
 let onShareAppMessage
-onLoad(()=>{
+const orderCode = ref(null)
+onLoad((e)=>{
+    orderCode.value = e.orderCode
      useShare({
-        title:"hhhhhh",
-        orderCode:'1795038209052729345'
+        title:"请您查看订单详情并付款"
     })
 })
 const backTo = ()=>{
-    redirectTo({url:RouteName.OrderAgent})
+    reLaunch({url:RouteName.OrderAgent})
 }
 </script>
 
