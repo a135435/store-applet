@@ -126,12 +126,14 @@ async function GetOrderList(s:boolean){
         }
       }).then( res => {
         res.records.forEach(e=>{
-          e.cancellationTime = Order_Time(e.createTime,e.cancellationTime)
-          e.timeData = {
-            days:0,
-            hours:0,
-            minutes:0,
-            seconds:0
+          if (e.status == 1){
+            e.cancellationTime = Order_Time(e.createTime,e.cancellationTime)
+            e.timeData = {
+              days:0,
+              hours:0,
+              minutes:0,
+              seconds:0
+            }
           }
         })
         const _order_list = orderList.value

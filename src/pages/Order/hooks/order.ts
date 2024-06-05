@@ -158,6 +158,8 @@ export default function () {
     }]
     // 订单详情
     const Order_Data = {
+        // 客户昵称
+        customerNickname:'',
         // 在线支付金额
         onlinePayment:0,
         // 物流代收金额
@@ -168,6 +170,12 @@ export default function () {
         shippingFee:0,
         //取消订单时长（分）
         cancellationTime: 0,
+        timeData:{
+            days:0,
+            hours:0,
+            minutes:0,
+            seconds:0
+        },
         //收货地址 ID
         addrId: 0,
         //取消时间
