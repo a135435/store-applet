@@ -9,268 +9,273 @@
         <van-icon name="arrow-left" size="40rpx" custom-style="color: #000000"/>
       </view>
     </van-nav-bar>
-    <view class="details-subject">
-      <view>
-        <van-row>
-          <van-col span="4">
-            <van-image class="center" width="76rpx" height="76rpx" :src="order_completeType[OrderData.completeType].images || order_static[OrderData.status].images || ''" />
-          </van-col>
-          <van-col span="18">
-            <van-row gutter="16">
-              <text class="status-title">{{ order_completeType[OrderData.completeType].name || order_static[OrderData.status].name }}</text>
-            </van-row>
-            <van-row gutter="16">
-              <view  v-if="OrderData.status == 1">
-                <view v-if="OrderData.cancellationTime" class="time-item">
-                  <van-count-down use-slot :time="OrderData.cancellationTime" @change="timeDataChange" @finish="timeFinish()">
-                    <text v-if="OrderData.timeData.days">{{ OrderData.timeData.days }}天</text>
-                    <text v-if="OrderData.timeData.hours">{{ OrderData.timeData.hours>10?OrderData.timeData.hours:'0'+OrderData.timeData.hours }}:</text>
-                    <text>{{ OrderData.timeData.minutes>10?OrderData.timeData.minutes:'0'+OrderData.timeData.minutes}}:</text>
-                    <text>{{ OrderData.timeData.seconds>10?OrderData.timeData.seconds:'0'+OrderData.timeData.seconds }}后订单自动取消</text>
-                  </van-count-down>
+    <view v-if="union">
+      <view class="details-subject">
+        <view>
+          <van-row>
+            <van-col span="4">
+              <van-image class="center" width="76rpx" height="76rpx" :src="order_completeType[OrderData.completeType].images || order_static[OrderData.status].images || ''" />
+            </van-col>
+            <van-col span="18">
+              <van-row gutter="16">
+                <text class="status-title">{{ order_completeType[OrderData.completeType].name || order_static[OrderData.status].name }}</text>
+              </van-row>
+              <van-row gutter="16">
+                <view  v-if="OrderData.status == 1">
+                  <view v-if="OrderData.cancellationTime" class="time-item">
+                    <van-count-down use-slot :time="OrderData.cancellationTime" @change="timeDataChange" @finish="timeFinish()">
+                      <text v-if="OrderData.timeData.days">{{ OrderData.timeData.days }}天</text>
+                      <text v-if="OrderData.timeData.hours">{{ OrderData.timeData.hours>10?OrderData.timeData.hours:'0'+OrderData.timeData.hours }}:</text>
+                      <text>{{ OrderData.timeData.minutes>10?OrderData.timeData.minutes:'0'+OrderData.timeData.minutes}}:</text>
+                      <text>{{ OrderData.timeData.seconds>10?OrderData.timeData.seconds:'0'+OrderData.timeData.seconds }}后订单自动取消</text>
+                    </van-count-down>
+                  </view>
+                </view>
+                <text v-else class="status-desc">
+                  {{order_completeType[OrderData.completeType].desc || order_static[OrderData.status].desc }}
+                </text>
+              </van-row>
+            </van-col>
+          </van-row>
+        </view>
+        <view class="details-site">
+          <van-row gutter="20">
+            <van-col span="3">
+              <view>
+                <van-image width="64rpx" fit="contain" height="64rpx" src="../../../static/images/order/Slice.png"/>
+              </view>
+            </van-col>
+            <van-col span="20">
+              <van-row gutter="16">
+                <text class="site-people">{{ OrderData.customerAddressDTO.name }}</text>
+                <text class="site-people" style="margin-left: 10rpx">{{ OrderData.customerAddressDTO.mobile }}</text>
+              </van-row>
+              <van-row gutter="16">
+                <view class="site-desc">
+                  {{siteStr(OrderData.customerAddressDTO)}}
+                </view>
+              </van-row>
+            </van-col>
+          </van-row>
+        </view>
+        <view v-if="showLogistics" class="logistics-message">
+          <van-row gutter="10">
+            <van-col span="12">
+              <view class="logistics-title">物流信息</view>
+            </van-col>
+            <van-col span="12">
+              <view class="logistics-right" style="float: right" @click="showModelClick(1)">
+                详细信息
+                <!--              <van-image width="28rpx" fit="contain" height="28rpx" src="../../../static/images/order/下拉@2x.png" />-->
+                <van-icon name="arrow" />
+              </view>
+            </van-col>
+          </van-row>
+          <van-row>
+            <van-col style="width: 10%">
+              <view class="center" style="height: 40rpx">
+                <view class="red-icon">
                 </view>
               </view>
-              <text v-else class="status-desc">
-                {{order_completeType[OrderData.completeType].desc || order_static[OrderData.status].desc }}
-              </text>
-            </van-row>
-          </van-col>
-        </van-row>
-      </view>
-      <view class="details-site">
-        <van-row gutter="20">
-          <van-col span="3">
-            <view>
-              <van-image width="64rpx" fit="contain" height="64rpx" src="../../../static/images/order/Slice.png"/>
-            </view>
-          </van-col>
-          <van-col span="20">
-            <van-row gutter="16">
-              <text class="site-people">{{ OrderData.customerAddressDTO.name }}</text>
-              <text class="site-people" style="margin-left: 10rpx">{{ OrderData.customerAddressDTO.mobile }}</text>
-            </van-row>
-            <van-row gutter="16">
-              <view class="site-desc">
-                {{siteStr(OrderData.customerAddressDTO)}}
+            </van-col>
+            <van-col style="width: 90%">
+              <view style="height: 40rpx;">
+                <text class="logistics-status" style="color:#FF4D00">{{ step_status[OrderData.shipTracesDTO?.state || 0] }}</text>
+                <text class="logistics-time" style="margin-left: 10rpx">{{ OrderData.shipTracesDTO?.acceptTime || ''}}</text>
               </view>
-            </van-row>
-          </van-col>
-        </van-row>
-      </view>
-      <view v-if="showLogistics" class="logistics-message">
-        <van-row gutter="10">
-          <van-col span="12">
-            <view class="logistics-title">物流信息</view>
-          </van-col>
-          <van-col span="12">
-            <view class="logistics-right" style="float: right" @click="showModelClick(1)">
-              详细信息
-<!--              <van-image width="28rpx" fit="contain" height="28rpx" src="../../../static/images/order/下拉@2x.png" />-->
-              <van-icon name="arrow" />
-            </view>
-          </van-col>
-        </van-row>
-        <van-row>
-          <van-col style="width: 10%">
-            <view class="center" style="height: 40rpx">
-              <view class="red-icon">
-              </view>
-            </view>
-          </van-col>
-          <van-col style="width: 90%">
-            <view style="height: 40rpx;">
-              <text class="logistics-status" style="color:#FF4D00">{{ step_status[OrderData.shipTracesDTO?.state || 0] }}</text>
-              <text class="logistics-time" style="margin-left: 10rpx">{{ OrderData.shipTracesDTO?.acceptTime || ''}}</text>
-            </view>
-          </van-col>
-        </van-row>
-        <van-row>
+            </van-col>
+          </van-row>
+          <van-row>
             <view class="logistics-desc" style="margin-left: 32rpx;">
               {{OrderData.shipTracesDTO?.acceptStation || ''}}
-<!--              <text style="color: #FF4D00">1582314123413</text>-->
+              <!--              <text style="color: #FF4D00">1582314123413</text>-->
             </view>
-        </van-row>
-      </view>
-      <view class="details-message">
-        <van-row gutter="">
-          <van-col span="8">
-            <view class="details-title" style="margin-bottom: 20rpx">商品信息</view>
-          </van-col>
-        </van-row>
-        <van-row v-for="(item,index) in OrderData.orderItemDTOList" :key="index">
-          <van-col span="5">
-            <van-image radius="16rpx" width="112rpx" fit="contain" height="112rpx" :src="item.productImgPath" />
-          </van-col>
-          <van-col span="19" >
-            <van-row>
-              <van-col span="18">
-<!--                <text v-show="item.isPres" class="ethicals">处方药</text>-->
-                <text class="details-top-r no-break">{{item.productName}}</text>
-              </van-col>
-              <van-col span="6" style="float: right">
-                <text class="details-top-l">￥{{ item.price / 100 }}</text>
-              </van-col>
-            </van-row>
-            <van-row>
-<!--              <van-col span="18">-->
-<!--                <text class="details-desc no-break">{{item.specName}}</text>-->
-<!--              </van-col>-->
-              <van-col span="6" style="float: right">
-                <text class="details-desc">X{{item.count}}</text>
-              </van-col>
-            </van-row>
-          </van-col>
-        </van-row>
-        <van-row>
-          <van-col span="24">
-            <view v-if="OrderData.status == 1" class="details-price" style="float: right">待付款￥{{OrderData.money / 100}}</view>
-            <view v-else-if="OrderData.status == 5" class="details-price" style="float: right">合计￥{{OrderData.money / 100}}</view>
-            <view v-else class="details-price" style="float: right;">实付款￥{{OrderData.money / 100}}</view>
-          </van-col>
-        </van-row>
-      </view>
-      <view class="commodity-message">
-        <van-row>
-          <view class="commodity-title">支付信息</view>
-        </van-row>
-        <van-row style="margin: 10rpx 0;">
-          <van-col span="7">
-            <view class="commodity-name">商品总额</view>
-          </van-col>
-          <van-col span="17">
-            <view class="commodity-desc pay">￥{{ (OrderData.goodsAmount / 100).toFixed(2) || '0.00'}}</view>
-          </van-col>
-        </van-row>
-        <van-row>
-          <van-col span="7">
-            <view class="commodity-name">邮费</view>
-          </van-col>
-          <van-col span="17">
-            <view class="commodity-desc pay">￥{{ (OrderData.shippingFee / 100).toFixed(2) || '0.00'}}</view>
-          </van-col>
-        </van-row>
-        <van-row>
-          <van-col span="7">
-            <view class="commodity-name">订单总金额</view>
-          </van-col>
-          <van-col span="17">
-            <view class="commodity-desc pay">￥{{(OrderData.money / 100).toFixed(2) || '0.00'}}</view>
-          </van-col>
-        </van-row>
-        <van-row>
-          <van-col span="7">
-            <view class="commodity-name">支付方式</view>
-          </van-col>
-          <van-col span="17">
-            <view class="commodity-desc pay">{{Order_payType(OrderData.payType)}}</view>
-          </van-col>
-        </van-row>
-        <van-row>
-          <van-col span="7">
-            <view class="commodity-name">在线支付金额</view>
-          </van-col>
-          <van-col span="17">
-            <view class="commodity-desc pay">￥{{(OrderData.onlinePayment / 100).toFixed(2) || '0.00'}}</view>
-          </van-col>
-        </van-row>
-        <van-row v-if="OrderData.payType == 2 || OrderData.payType == 3">
-          <van-col span="7">
-            <view class="commodity-name">物流代收金额</view>
-          </van-col>
-          <van-col span="17">
-            <view class="commodity-desc pay">￥{{(OrderData.cashOnDelivery / 100).toFixed(2) || '0.00'}}</view>
-          </van-col>
-        </van-row>
-        <van-row>
-          <van-col span="7">
-            <view class="commodity-name">支付状态</view>
-          </van-col>
-          <van-col span="17">
-            <view class="commodity-desc pay">{{Order_payStatus(OrderData.payStatus)}}</view>
-          </van-col>
-        </van-row>
-      </view>
-      <view class="commodity-message">
-        <van-row>
-          <view class="commodity-title">订单信息</view>
-        </van-row>
-        <van-row style="margin: 10rpx 0;">
-          <van-col span="6">
-            <view class="commodity-name">订单编号</view>
-          </van-col>
-          <van-col span="18">
-            <view class="commodity-desc">{{ OrderData.code }}</view>
-          </van-col>
-        </van-row>
-        <van-row>
-          <van-col span="6">
-            <view class="commodity-name">手机号码</view>
-          </van-col>
-          <van-col span="18">
-            <view class="commodity-desc">{{ OrderData.customerAddressDTO.mobile }}</view>
-          </van-col>
-        </van-row>
-        <van-row v-if="OrderData.createTime">
-          <van-col span="6">
-            <view class="commodity-name">创建时间</view>
-          </van-col>
-          <van-col span="18">
-            <view class="commodity-desc">{{OrderData.createTime}}</view>
-          </van-col>
-        </van-row>
-        <van-row v-if="OrderData.cancelTime">
-          <van-col span="6">
-            <view class="commodity-name">取消时间</view>
-          </van-col>
-          <van-col span="18">
-            <view class="commodity-desc">{{OrderData.cancelTime}}</view>
-          </van-col>
-        </van-row>
-        <van-row v-if="OrderData.payTime">
-          <van-col span="6">
-            <view class="commodity-name">支付时间</view>
-          </van-col>
-          <van-col span="18">
-            <view class="commodity-desc">{{OrderData.payTime}}</view>
-          </van-col>
-        </van-row>
-        <van-row v-if="OrderData.shipTime">
-          <van-col span="6">
-            <view class="commodity-name">发货时间</view>
-          </van-col>
-          <van-col span="18">
-            <view class="commodity-desc">{{OrderData.shipTime}}</view>
-          </van-col>
-        </van-row>
-        <van-row v-if="OrderData.completeTime">
-          <van-col span="6">
-            <view class="commodity-name">签收时间</view>
-          </van-col>
-          <van-col span="18">
-            <view class="commodity-desc">{{OrderData.completeTime}}</view>
-          </van-col>
-        </van-row>
-      </view>
-      <view v-if="OrderData.presId" class="prescription-message">
-        <view v-if="!PresShow" class="closeRecipeInfo" @click="showModelClick(0)">
-          展开处方单信息
-          <van-image width="28rpx" fit="contain" height="28rpx" src="../../../static/images/order/下拉@2x.png" />
+          </van-row>
         </view>
-        <preMessage v-else-if="PresShow" :datailData = datailData></preMessage>
+        <view class="details-message">
+          <van-row gutter="">
+            <van-col span="8">
+              <view class="details-title" style="margin-bottom: 20rpx">商品信息</view>
+            </van-col>
+          </van-row>
+          <van-row v-for="(item,index) in OrderData.orderItemDTOList" :key="index">
+            <van-col span="5">
+              <van-image radius="16rpx" width="112rpx" fit="contain" height="112rpx" :src="item.productImgPath" />
+            </van-col>
+            <van-col span="19" >
+              <van-row>
+                <van-col span="18">
+                  <!--                <text v-show="item.isPres" class="ethicals">处方药</text>-->
+                  <text class="details-top-r no-break">{{item.productName}}</text>
+                </van-col>
+                <van-col span="6" style="float: right">
+                  <text class="details-top-l">￥{{ item.price / 100 }}</text>
+                </van-col>
+              </van-row>
+              <van-row>
+                <!--              <van-col span="18">-->
+                <!--                <text class="details-desc no-break">{{item.specName}}</text>-->
+                <!--              </van-col>-->
+                <van-col span="6" style="float: right">
+                  <text class="details-desc">X{{item.count}}</text>
+                </van-col>
+              </van-row>
+            </van-col>
+          </van-row>
+          <van-row>
+            <van-col span="24">
+              <view v-if="OrderData.status == 1" class="details-price" style="float: right">待付款￥{{OrderData.money / 100}}</view>
+              <view v-else-if="OrderData.status == 5" class="details-price" style="float: right">合计￥{{OrderData.money / 100}}</view>
+              <view v-else class="details-price" style="float: right;">实付款￥{{OrderData.money / 100}}</view>
+            </van-col>
+          </van-row>
+        </view>
+        <view class="commodity-message">
+          <van-row>
+            <view class="commodity-title">支付信息</view>
+          </van-row>
+          <van-row style="margin: 10rpx 0;">
+            <van-col span="7">
+              <view class="commodity-name">商品总额</view>
+            </van-col>
+            <van-col span="17">
+              <view class="commodity-desc pay">￥{{ (OrderData.goodsAmount / 100).toFixed(2) || '0.00'}}</view>
+            </van-col>
+          </van-row>
+          <van-row>
+            <van-col span="7">
+              <view class="commodity-name">邮费</view>
+            </van-col>
+            <van-col span="17">
+              <view class="commodity-desc pay">￥{{ (OrderData.shippingFee / 100).toFixed(2) || '0.00'}}</view>
+            </van-col>
+          </van-row>
+          <van-row>
+            <van-col span="7">
+              <view class="commodity-name">订单总金额</view>
+            </van-col>
+            <van-col span="17">
+              <view class="commodity-desc pay">￥{{(OrderData.money / 100).toFixed(2) || '0.00'}}</view>
+            </van-col>
+          </van-row>
+          <van-row>
+            <van-col span="7">
+              <view class="commodity-name">支付方式</view>
+            </van-col>
+            <van-col span="17">
+              <view class="commodity-desc pay">{{Order_payType(OrderData.payType)}}</view>
+            </van-col>
+          </van-row>
+          <van-row>
+            <van-col span="7">
+              <view class="commodity-name">在线支付金额</view>
+            </van-col>
+            <van-col span="17">
+              <view class="commodity-desc pay">￥{{(OrderData.onlinePayment / 100).toFixed(2) || '0.00'}}</view>
+            </van-col>
+          </van-row>
+          <van-row v-if="OrderData.payType == 2 || OrderData.payType == 3">
+            <van-col span="7">
+              <view class="commodity-name">物流代收金额</view>
+            </van-col>
+            <van-col span="17">
+              <view class="commodity-desc pay">￥{{(OrderData.cashOnDelivery / 100).toFixed(2) || '0.00'}}</view>
+            </van-col>
+          </van-row>
+          <van-row>
+            <van-col span="7">
+              <view class="commodity-name">支付状态</view>
+            </van-col>
+            <van-col span="17">
+              <view class="commodity-desc pay">{{Order_payStatus(OrderData.payStatus)}}</view>
+            </van-col>
+          </van-row>
+        </view>
+        <view class="commodity-message">
+          <van-row>
+            <view class="commodity-title">订单信息</view>
+          </van-row>
+          <van-row style="margin: 10rpx 0;">
+            <van-col span="6">
+              <view class="commodity-name">订单编号</view>
+            </van-col>
+            <van-col span="18">
+              <view class="commodity-desc">{{ OrderData.code }}</view>
+            </van-col>
+          </van-row>
+          <van-row>
+            <van-col span="6">
+              <view class="commodity-name">手机号码</view>
+            </van-col>
+            <van-col span="18">
+              <view class="commodity-desc">{{ OrderData.customerAddressDTO.mobile }}</view>
+            </van-col>
+          </van-row>
+          <van-row v-if="OrderData.createTime">
+            <van-col span="6">
+              <view class="commodity-name">创建时间</view>
+            </van-col>
+            <van-col span="18">
+              <view class="commodity-desc">{{OrderData.createTime}}</view>
+            </van-col>
+          </van-row>
+          <van-row v-if="OrderData.cancelTime">
+            <van-col span="6">
+              <view class="commodity-name">取消时间</view>
+            </van-col>
+            <van-col span="18">
+              <view class="commodity-desc">{{OrderData.cancelTime}}</view>
+            </van-col>
+          </van-row>
+          <van-row v-if="OrderData.payTime">
+            <van-col span="6">
+              <view class="commodity-name">支付时间</view>
+            </van-col>
+            <van-col span="18">
+              <view class="commodity-desc">{{OrderData.payTime}}</view>
+            </van-col>
+          </van-row>
+          <van-row v-if="OrderData.shipTime">
+            <van-col span="6">
+              <view class="commodity-name">发货时间</view>
+            </van-col>
+            <van-col span="18">
+              <view class="commodity-desc">{{OrderData.shipTime}}</view>
+            </van-col>
+          </van-row>
+          <van-row v-if="OrderData.completeTime">
+            <van-col span="6">
+              <view class="commodity-name">签收时间</view>
+            </van-col>
+            <van-col span="18">
+              <view class="commodity-desc">{{OrderData.completeTime}}</view>
+            </van-col>
+          </van-row>
+        </view>
+        <view v-if="OrderData.presId" class="prescription-message">
+          <view v-if="!PresShow" class="closeRecipeInfo" @click="showModelClick(0)">
+            展开处方单信息
+            <van-image width="28rpx" fit="contain" height="28rpx" src="../../../static/images/order/下拉@2x.png" />
+          </view>
+          <preMessage v-else-if="PresShow" :datailData = datailData></preMessage>
+        </view>
+      </view>
+      <view class="details-operation" v-if="placeOrder!='1'" :style="btnStyle">
+        <view v-if="OrderData.status === 3" class="details-button">
+          <van-button round type="primary" @click="buttonClick('请确认是否收到该货物')">确认收货</van-button>
+        </view>
+        <view v-else-if="OrderData.status === 1" class="details-button1">
+          <view class="left-button">
+            <van-button round type="default" @click="buttonClick('请确认是否取消该交易')">取消订单</van-button>
+          </view>
+          <view class="right-button">
+            <van-button round type="primary" @click="buttonClick(null)">去支付</van-button>
+          </view>
+        </view>
       </view>
     </view>
-    <view class="details-operation" v-if="placeOrder!='1'" :style="btnStyle">
-      <view v-if="OrderData.status === 3" class="details-button">
-        <van-button round type="primary" @click="buttonClick('请确认是否收到该货物')">确认收货</van-button>
-      </view>
-      <view v-else-if="OrderData.status === 1" class="details-button1">
-        <view class="left-button">
-          <van-button round type="default" @click="buttonClick('请确认是否取消该交易')">取消订单</van-button>
-        </view>
-        <view class="right-button">
-          <van-button round type="primary" @click="buttonClick(null)">去支付</van-button>
-        </view>
-      </view>
+    <view v-else class="empty-box" >
+      <van-empty style="margin: auto;" image="../../../static/images/order/暂无权限.png" description="暂无查看权限"/>
     </view>
     <logistics v-model:show="showModal" :steps="step"/>
     <van-dialog id="van-dialog" />
@@ -366,6 +371,8 @@ const desc = ref<string>('')
 const shareOrder = ref<string>('')
 //按钮
 const btn_status = ref<boolean>(true)
+//权限
+const union = ref<boolean>(true)
 //物流信息
 const step = ref({
   list:[],
@@ -637,15 +644,23 @@ onLoad(async (e) => {
   shareOrder.value = e.shareOrder
   id.value = e.orderCode
   if (shareOrder.value){
-    placeOrder.value = '1'
     redirectToOrderDetail(shareOrder.value).then(res=>{
       GetOrderParticulars(res.orderCode,res.token)
     }).catch(e=>{
-      uni.showToast({
-        title: `获取订单信息失败：${e}`,
-        mask: true,
-        icon: "none",
-      });
+      if (e == "分享订单的对象和当前用户不一致"){
+        uni.showToast({
+          title: `当前用户暂无权限查看该订单：${e}`,
+          mask: true,
+          icon: "none",
+        });
+        union.value = false
+      }else {
+        uni.showToast({
+          title: `获取订单信息失败：${e}`,
+          mask: true,
+          icon: "none",
+        });
+      }
     })
   }else{
     GetOrderParticulars(e.orderCode)
@@ -894,5 +909,11 @@ $top:166rpx;
       }
     }
   }
+}
+.empty-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100vh;
 }
 </style>

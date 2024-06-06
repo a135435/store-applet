@@ -111,8 +111,7 @@ export async function placeOrderDetail(params,token:string){
         };
     }
     return JRequest.get({
-        url: PlaceOrderApi.orderDetail,
-        params,
+        url: `${PlaceOrderApi.orderDetail}?orderCode=${params.orderCode}`,
         requestConfig
     });
 }
