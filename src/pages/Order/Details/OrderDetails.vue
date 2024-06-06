@@ -649,7 +649,7 @@ onLoad(async (e) => {
     }).catch(e=>{
       if (e == "分享订单的对象和当前用户不一致"){
         uni.showToast({
-          title: `当前用户暂无权限查看该订单：${e}`,
+          title: `当前用户暂无权限查看该订单！`,
           mask: true,
           icon: "none",
         });
