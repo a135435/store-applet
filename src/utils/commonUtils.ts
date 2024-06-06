@@ -1,3 +1,4 @@
+import { isString, isNullOrUnDef, isArray } from "@/utils/isUtils";
 /** 防抖 */
 export function _debounce<T extends (...args: any[]) => any>(
   func: T,
@@ -11,7 +12,6 @@ export function _debounce<T extends (...args: any[]) => any>(
     }, delay);
   } as T;
 }
-import { isString, isNullOrUnDef, isArray } from "@/utils/isUtils";
 //销量显示
 export const saleComputedSum = (sale: number): string => {
   if (isNullOrUnDef(sale)) {

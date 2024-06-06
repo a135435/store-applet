@@ -45,8 +45,8 @@
                 <view class="service-title">我的服务</view>
             </view>
             <view class="service-content">
-                <template v-for=" (item, index) in serviceItems " :key="index">
-                    <view class="service-item" v-if="!(item.isShow == false)" @click="jumpTo(item.url, item.props)">
+                <template v-for="(item, index) in serviceItems" :key="index">
+                    <view class="service-item" v-if="item.isShow" @click="jumpTo(item.url,item.props)">
                         <view class="item-icon">
                             <image :src="item.img" mode="scaleToFill" />
                             <view class="van-badge" v-if="item.count">{{ item.count }}</view>
@@ -72,6 +72,8 @@ import { RouteName } from '@/routes/enums/routeNameEnum';
 import { UserType } from "@/enum/userTypeEnum";
 import { storeToRefs } from "pinia";
 import { watch } from 'vue';
+import { systemStore } from "@/stores/modules/system";
+const { isLimit } = systemStore()
 
 const userStore = useUserInfoStoreWithoutSetup();
 const {info:_userInfo} = storeToRefs(userStore)
@@ -165,21 +167,22 @@ const serviceItems = ref<ItemInfo[]>([
         img: "../../static/images/user/shippingAddress.png",
         name: "收货地址",
         url: RouteName.UserAddress,
-        count: 0
+        count: 0,
+        isShow:true,
     },
     {
         img: "../../static/images/user/myRecipe.png",
         name: "我的处方",
         url: RouteName.PrescriptionList,
         count: 0,
-        isShow:true
+        isShow:isLimit,
     },
     {
         img: "../../static/images/user/drugTaker.png",
         name: "用药人",
         url: RouteName.UserBuyerList,
         count: 0,
-        isShow:true
+        isShow:isLimit,
     },
     {
         img: "../../static/images/user/coupon.png",

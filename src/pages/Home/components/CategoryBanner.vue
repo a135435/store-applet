@@ -1,13 +1,15 @@
 <template>
     <view class="cate-banner">
         <view class="cate-list">
-            <view class="cate-item" v-for="item in cateList" :key="item.id" @click="jumpToUrl('Cate', {id: item.id,name: item.name})">
+            <view class="cate-item" v-for="item in cateList" :key="item.id"
+                @click="jumpToUrl('Cate', { id: item.id, name: item.name })">
                 <image :src="item.iconPath" mode="aspectFill"></image>
                 <view class="cate-name text-ellipsis">{{ item.name }}</view>
             </view>
         </view>
         <view class="card-list" v-if="isShowCard">
-            <view class="card-item" @click="jumpToUrl(item.key)"  v-for="(item, index) in catePannelData" :key="item.key">
+            <view class="card-item" @click="handleNav(item.key)" v-for="(item, index) in catePannelData"
+                :key="item.key">
                 <view class="card-warp">
                     <view class="card-left">
                         <view class="card-line" :style="{ backgroundColor: item.color }"></view>
@@ -24,27 +26,27 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from "vue";
-import cureIcon from "@/static/images/home/cure.png";
-import storeIcon from "@/static/images/home/store.png";
-import Group_cure from "@/static/images/home/Group_cure.png";
-import Group_store from "@/static/images/home/Group_store.png";
+import Group_prefer from "@/static/images/home/Group_prefer.png";
+import Group_integral from "@/static/images/home/Group_integral.png";
+import perferentail from "@/static/images/home/perferentail.png";
+import integral from "@/static/images/home/integral.png";
 import { useCommon } from "@/hooks";
 import { useCateData } from "@/pages/Category/hooks";
 const { jumpToUrl } = useCommon()
 const { cateList, getCateList } = useCateData({
-        type:1,
-        isAll:false,
-        spliceNum:8,
-        isFilterShow:true
+    type: 1,
+    isAll: false,
+    spliceNum: 8,
+    isFilterShow: true
 })
-type PannelKeys = "Therapy" | "Cate";
+type PannelKeys = "perferentail" | "integral";
 interface Pannel {
     key: PannelKeys;
     name: string;
     subName: string;
     icon: string;
     bgUrl: string;
-    color: 'rgba(52, 202, 143, 0.7)' | 'rgba(252, 154, 59, 0.7)';
+    color: 'rgba(248, 81, 88, 0.7)' | 'rgba(252, 154, 59, 0.7)';
 }
 const props = withDefaults(
     defineProps<{
@@ -56,22 +58,40 @@ const props = withDefaults(
 );
 const catePannelData = ref<Pannel[]>([
     {
-        key: 'Therapy',
-        name: "健康疗法",
-        subName: "养生抗衰",
-        icon: cureIcon,
-        bgUrl: Group_cure,
-        color: 'rgba(52, 202, 143, 0.7)'
+        key: 'perferentail',
+        name: "领取优惠",
+        subName: "在这买真省钱",
+        icon: perferentail,
+        bgUrl: Group_prefer,
+        color: 'rgba(248, 81, 88, 0.7)'
     },
     {
-        key: 'Cate',
-        name: "健康商城",
+        key: 'integral',
+        name: "积分换购",
         subName: "好物不贵",
-        icon: storeIcon,
-        bgUrl: Group_store,
+        icon: integral,
+        bgUrl: Group_integral,
         color: 'rgba(252, 154, 59, 0.7)'
     },
 ]);
+const handleNav = (key: PannelKeys) => {
+    switch (key) {
+        case 'integral':
+            uni.showToast({
+                title: "开发中...",
+                icon: "none"
+            })
+            break;
+        case 'perferentail':
+            uni.showToast({
+                title: "开发中...",
+                icon: "none"
+            })
+            break;
+        default:
+            break;
+    }
+};
 onMounted(() => {
     getCateList()
 })
@@ -120,10 +140,10 @@ onMounted(() => {
             box-sizing: border-box;
             width: 324rpx;
             height: 144rpx;
-            
-            .card-warp{
+
+            .card-warp {
                 display: flex;
-                padding: 12rpx 36rpx;
+                padding: 12rpx 24rpx;
                 justify-content: space-between;
                 align-items: center;
                 width: 100%;
@@ -133,10 +153,11 @@ onMounted(() => {
                 left: 0;
                 top: 0;
                 z-index: 1;
+
                 .card-left {
                     margin-right: 10rpx;
                     position: relative;
-    
+
                     .card-line {
                         position: absolute;
                         left: 0rpx;
@@ -145,24 +166,26 @@ onMounted(() => {
                         width: 32rpx;
                         height: 10rpx;
                     }
-    
+
                     .card-title {
                         margin-bottom: 4rpx;
                         font-size: 28rpx;
                         font-weight: bold;
                     }
-    
+
                     .card-desc {
                         color: #999;
                         font-size: 24rpx;
                     }
                 }
-    
+
                 image {
-                    width: 128rpx;
+                    width: 120rpx;
+                    height: 120rpx;
                 }
             }
-            .bg-img{
+
+            .bg-img {
                 width: 100%;
                 height: 100%;
                 position: absolute;
