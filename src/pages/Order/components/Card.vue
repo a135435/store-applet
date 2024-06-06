@@ -94,7 +94,7 @@
                   v-show="item.status==1"
                   size="small"
                   open-type="share"
-                  :dataset="{ordercode:item.code}"
+                  :dataset="{orderCode:item.code}"
                   custom-style="margin-left: 16rpx;padding: 4rpx 24rpx;
                           background-color: #ECF5FF;
                           height:48rpx;
@@ -241,7 +241,7 @@ const jumpToDetails = (item:string) => {
     url:RouteName.OrderDetail,
     props:{
       orderCode:item,
-      shareOrder:props.placeOrder
+      placeOrder:props.placeOrder
     }
   })
 }
@@ -310,7 +310,6 @@ const buttonClick = (btn:boolean,s:number,code:string,completeType:number) => {
   }
 }
 const OkClick = (e:number,btn_status:boolean) => {
-  GetRequestNoFn()
   switch (e) {
     case 1:
       if (btn_status) {
@@ -334,7 +333,15 @@ const Del = (code:string)=>{
     mask: true,
   });
   DelOrder(code,requestNo.value).then(res=>{
-    changeList(true,code)
+    if (res){
+      changeList(true,code)
+    }else {
+      uni.showToast({
+        title: `删除失败：${res}`,
+        icon: "error",
+        mask: true
+      });
+    }
     showTip.value = false
   }).catch(err=>{
     uni.showToast({

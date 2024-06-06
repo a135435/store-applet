@@ -259,7 +259,7 @@
         <preMessage v-else-if="PresShow" :datailData = datailData></preMessage>
       </view>
     </view>
-    <view class="details-operation" v-if="shareOrder!='1'" :style="btnStyle">
+    <view class="details-operation" v-if="placeOrder!='1'" :style="btnStyle">
       <view v-if="OrderData.status === 3" class="details-button">
         <van-button round type="primary" @click="buttonClick('请确认是否收到该货物')">确认收货</van-button>
       </view>
@@ -355,7 +355,7 @@ const btnStyle = computed(() => {
   }
 })
 // 是否代下单 1:是,
-const shareOrder = ref<string>('0')
+const placeOrder = ref<string>('0')
 // 定时器
 const time = ref<any>()
 //提示弹窗
@@ -363,7 +363,7 @@ const showTip = ref<boolean>(false)
 //弹窗内容
 const desc = ref<string>('')
 //代下单链接跳转key值
-const key = ref<string>('')
+const shareOrder = ref<string>('')
 //按钮
 const btn_status = ref<boolean>(true)
 //物流信息
@@ -391,7 +391,7 @@ const GetOrderParticulars = (id:string,token?:string)=>{
     title: "加载中...",
     mask: true,
   });
-  if (shareOrder.value == '1'){
+  if (placeOrder.value == '1'){
     placeOrderDetail({orderCode: id},token).then(res=>{
       OrderData.value= {OrderData,...res}
       if (OrderData.value.status == 1){
@@ -435,7 +435,15 @@ const GetOrderParticulars = (id:string,token?:string)=>{
   }else {
     GetOrder({orderCode: id}).then(res=>{
       OrderData.value= {OrderData,...res}
-      OrderData.value.cancellationTime = Order_Time(OrderData.value.createTime,OrderData.value.cancellationTime)
+      if (OrderData.value.status == 1){
+        OrderData.value.cancellationTime = Order_Time(OrderData.value.createTime,OrderData.value.cancellationTime)
+        OrderData.value.timeData = {
+          days:0,
+          hours:0,
+          minutes:0,
+          seconds:0
+        }
+      }
       if(OrderData.value.status === 3){
         showLogistics.value = true
         let data = {
@@ -620,15 +628,17 @@ onLoad(async (e) => {
   await wx.showLoading({
     title: '加载中',
   })
+  console.log(e)
   setTimeout(function () {
     wx.hideLoading()
   }, 2000)
   getRectSizeInfo()
+  placeOrder.value = e.placeOrder
   shareOrder.value = e.shareOrder
   id.value = e.orderCode
-  key.value = e.key
-  if (key.value){
-    redirectToOrderDetail(key.value).then(res=>{
+  if (shareOrder.value){
+    placeOrder.value = '1'
+    redirectToOrderDetail(shareOrder.value).then(res=>{
       GetOrderParticulars(res.orderCode,res.token)
     }).catch(e=>{
       uni.showToast({
