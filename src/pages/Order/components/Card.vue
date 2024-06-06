@@ -333,7 +333,15 @@ const Del = (code:string)=>{
     mask: true,
   });
   DelOrder(code,requestNo.value).then(res=>{
-    changeList(true,code)
+    if (res){
+      changeList(true,code)
+    }else {
+      uni.showToast({
+        title: `删除失败：${res}`,
+        icon: "error",
+        mask: true
+      });
+    }
     showTip.value = false
   }).catch(err=>{
     uni.showToast({
