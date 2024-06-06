@@ -184,6 +184,7 @@ async function GetOrderList(s:boolean){
 function handleLoad(){
   let currentSize = pageVO.current * pageVO.size
   let shouldIncrement = currentSize < pageVO.total;
+  console.log(shouldIncrement)
   if(shouldIncrement){
     pageVO.current++
     GetOrderList(false)
