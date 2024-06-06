@@ -48,11 +48,11 @@ const {
     customerList,
     customerLoading,
     isPageList,
-    customerId
+    customerType
 } = userCustomerListData()
 const { jumpToUrl } = useCommon()
 const { token } = storeToRefs(userInfoStore())
-const pageType = ref<string>('my')
+const pageType = ref<string>('my') // my = 我的页面
 const handleSaveDrugUser = (item)=>{
     customerDrugUserSave(item,pageType.value)
 }
@@ -70,7 +70,7 @@ function handleCustomerDrugUser(type,userId?){
 }
 onLoad((e)=>{
     pageType.value = e.type ?? 'my'
-    customerId.value = e.customerId ?? ''
+    customerType.value = e.customerType ?? 'customer'
     if(!token.value){
         isPageList.value = true
     }else{

@@ -7,6 +7,10 @@ const enum DrugUserApiEnum{
 	customerDrugDelete = '/applet/customerDrugUser/delete',
 	customerDrugDetails = "/applet/customerDrugUser/get",
 	customerDrugList = '/applet/customerDrugUser/list',
+
+	// 代下单
+	orderCustomerDrugList = '/applet/placeOrder/customerDrugUser/list',
+	orderCustomerDrugAdd = '/applet/placeOrder/customerDrugUser/add',
 }
 interface CustomerDrugAddParams {
     data:{
@@ -14,13 +18,20 @@ interface CustomerDrugAddParams {
 		mobile:string,
 		idNo:string,
 		relation:number,
-		customerId?:string | null
+		// customerId?:string | null
 	}
 }
 // 新增
 export async function customerDrugAdd(params:CustomerDrugAddParams){
 	return JRequest.post({
 		url:DrugUserApiEnum.customerDrugAdd,
+		params
+	})
+}
+// 代下单新增
+export async function orderCustomerDrugAdd(params:CustomerDrugAddParams){
+	return JRequest.post({
+		url:DrugUserApiEnum.orderCustomerDrugAdd,
 		params
 	})
 }
@@ -58,13 +69,20 @@ export async function customerDrugDetails(id:string){
 }
 interface CustomerDrugListParams {
     data:{
-		customerId?:string|null,
+		// customerId?:string|null,
 	}
 }
 // 用药人列表
 export async function customerDrugList(params:CustomerDrugListParams){
 	return JRequest.post({
 		url:DrugUserApiEnum.customerDrugList,
+		params
+	})
+}
+// 代下单用药人列表
+export async function orderCustomerDrugList(params:CustomerDrugListParams){
+	return JRequest.post({
+		url:DrugUserApiEnum.orderCustomerDrugList,
 		params
 	})
 }

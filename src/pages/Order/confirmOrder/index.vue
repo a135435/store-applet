@@ -93,13 +93,8 @@ import { RouteName } from '@/routes/enums/routeNameEnum';
 const { paymentFn } = UserPayment()
 
 onLoad((e) => {
-	console.log(e);
-	
 	const params = JSON.parse(decodeURIComponent(e.orderInfo))
 	placeOrder.value = e.placeOrder
-	console.log(params, 'params');
-
-
 	if (!!params.customerAddressDTO) {
 		Object.assign(defaultAddress, params.customerAddressDTO)
 		isDefaultAddress.value = true
@@ -214,7 +209,6 @@ const memberCreateOrder =(createOrderData  )=>{
 // 代下单创建订单
 const createPlaceOrder=(createOrderData)=>{
 	placeCreateOrder(createOrderData, requestNo.value).then(res=>{
-		console.log('跳转到分享页面页面',res);
 		redirectTo({
 			url: RouteName.OrderAgentResult,
 			props: {
@@ -229,7 +223,6 @@ const createPlaceOrder=(createOrderData)=>{
 }
 // 重复两次才报错
 const isTwo409 = (err) => {
-    console.log(err, '错误信息');
 
     // 重复两次就提示错误
     if (err.data?.code === "409") {
@@ -264,7 +257,8 @@ const toAddAddressList = () => {
 	navigateTo({
 		url: RouteName.UserAddress,
 		props: {
-			type: AddressTypeEnum.orderAdd
+			type: AddressTypeEnum.orderAdd,
+			placeOrder:placeOrder.value
 		}
 	})
 }
@@ -283,13 +277,13 @@ page {
 	box-sizing: border-box;
 
 	.addAddress {
-		height: 140rpx;
 		border-radius: 16rpx;
 		background-color: #fff;
 		margin-bottom: 20rpx;
 		padding: 24rpx;
 
 		.addAddressBorder {
+			height: 120rpx;
 			// 虚线
 			border-radius: 10rpx;
 			border: 1rpx dashed var(--primary-color);
@@ -297,7 +291,6 @@ page {
 			justify-content: center;
 			align-items: center;
 			width: 100%;
-			height: 100%;
 			color: var(--primary-color);
 		}
 
@@ -339,6 +332,7 @@ page {
 				}
 
 				.areaInfo {
+					word-break: break-all;
 					font-size: 26rpx;
 					color: #666666;
 					margin-top: 10rpx;
@@ -385,7 +379,7 @@ page {
 			.goodsImg {
 				width: 128rpx;
 				height: 128rpx;
-
+				flex-shrink: 0;
 				image {
 					width: 100%;
 					height: 100%;
@@ -394,7 +388,6 @@ page {
 
 			.goodsItemInfo {
 				height: 128rpx;
-				border: 1xps solid black;
 				flex: 1;
 				display: flex;
 				flex-direction: column;
@@ -405,6 +398,13 @@ page {
 					font-size: 26rpx;
 					color: #000;
 					font-weight: 500;
+					word-break: break-all;
+					// 文本最多两行溢出显示省略号
+					display: -webkit-box;
+					-webkit-line-clamp: 2;
+					-webkit-box-orient: vertical;
+					overflow: hidden;
+					
 				}
 
 				.priceAndNum {

@@ -1,16 +1,14 @@
 import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user";
-import { accountLogin } from "@/services/api/account";
+import { accountLogin, getUserPhoneByCode } from "@/services/api/account";
 import { clearAllStorage } from "./cache/storage";
 import { navigateTo } from "@/routes/utils/navigateUtils";
 import { RouteName } from "@/routes/enums/routeNameEnum";
+import { duplicateNewCopy } from "./commonUtils";
 
 
-export async function userLogin(loginCode:string,phoneCode?:string){
+export async function userLogin(loginCode:string):Promise<string>{
     try{
-        const resp = await accountLogin({
-            code:loginCode,
-            phoneCode
-        })
+        const resp = await accountLogin({code:loginCode})
         const userStore = useUserInfoStoreWithoutSetup();
         const { gender , nickName , mobile , name , idNo , token } = resp
         if(token){
@@ -22,8 +20,7 @@ export async function userLogin(loginCode:string,phoneCode?:string){
                 idNo
             }
             userStore.setUserInfo(userInfo)
-            userStore.setToken(token)
-            return true
+            return token
         }
         else{
             throw new Error('no token return')
@@ -33,6 +30,23 @@ export async function userLogin(loginCode:string,phoneCode?:string){
         throw new Error(`${e}`)
     }
 }
+
+export async function getUserPhone(phoneCode:string){
+    try{
+        const userStore = useUserInfoStoreWithoutSetup();
+        const mobile =  await getUserPhoneByCode(phoneCode)
+        if(mobile){
+            const _prevUserinfo =  duplicateNewCopy(userStore.userInfo)
+            userStore.setUserInfo({
+                ..._prevUserinfo,
+                mobile
+            })
+        }
+    }
+    catch(e){
+        throw new Error(`${e}`)
+    }
+} 
 
 
 

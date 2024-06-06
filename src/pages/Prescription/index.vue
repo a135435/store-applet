@@ -207,6 +207,7 @@ import {RouteName} from "@/routes/enums/routeNameEnum";
 import {userCustomerListData} from '@/pages/UserBuyerList/hook/userCustomerListData'
 import { getURLPrefix } from "@/utils/urlUtils"
 import {presAdd} from "@/services/api/placeOrder";
+import { previewDocumentByUrl } from "@/utils/fileUtils";
 const {customerList, getCustomerDrugList, getCustomerDrugDetails, customerUserDate} =  userCustomerListData()
 const { getRectSizeInfo, rectInfo } = userRectInfo()
 // 表单校验状态
@@ -312,14 +313,23 @@ const errors = {
 const onChange = () => {
   form.value.msg_active = !form.value.msg_active
 }
-const toAgreement = () => {
-  navigateTo({
-    url: RouteName.Webview,
-    props: {
-      src: getURLPrefix() + '/sto-resources/pdfs/Consent.pdf',
-      title:'知情同意书'
-    }
-  })
+const toAgreement = async () => {
+  try {
+    await previewDocumentByUrl(getURLPrefix() + '/sto-resources/pdfs/Consent.pdf')
+  }
+  catch (e) {
+    uni.showToast({
+      title: `打开文档异常:${e}`,
+      icon: 'none',
+    })
+  }
+  // navigateTo({
+  //   url: RouteName.Webview,
+  //   props: {
+  //     src: getURLPrefix() + '/sto-resources/pdfs/Consent.pdf',
+  //     title:'知情同意书'
+  //   }
+  // })
 }
 const onClickshow = (e) => {
   if (e){

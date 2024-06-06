@@ -1,12 +1,12 @@
 import { ref } from "vue";
-import { customerDrugAdd,customerDrugUpdate,customerDrugDelete } from '@/services/api/drugUser'
-import { customerDrugDetails,customerDrugList } from '@/services/api/drugUser'
+import { customerDrugAdd,orderCustomerDrugAdd,customerDrugUpdate,customerDrugDelete } from '@/services/api/drugUser'
+import { customerDrugDetails,customerDrugList,orderCustomerDrugList } from '@/services/api/drugUser'
 import { navigateBack } from '@/routes/utils/navigateUtils';
 
 const customerList = ref<Array<any>>([])
 const customerLoading = ref<boolean>(false)
 const isPageList = ref<boolean>(false)
-const customerId = ref<string|null>(null)
+const customerType = ref<string>('customer') //区分用药人与代下单用药人 customer:用药人 
 const customerUserDate = ref({})
 // 列表
 const getCustomerDrugList = async () => {
@@ -16,9 +16,12 @@ const getCustomerDrugList = async () => {
 			title: "加载中...",
 			mask: true,
 		});
-        const param = {data:{}}
-        if(customerId.value) param.data['customerId'] = customerId.value
-        const res = await customerDrugList(param);
+        let res;
+        if(customerType.value != 'customer'){
+            res = await orderCustomerDrugList({data:{}});
+        }else{
+            res = await customerDrugList({data:{}});
+        }
         customerList.value = [...res]
         uni.hideLoading();
     } catch (e) {
@@ -104,10 +107,13 @@ const handleCustomerDrug = async(form,type,userId)=>{
           }
         }
         if(type == 'edit'){
-          await customerDrugUpdate({data:{...param.data,birthday:form.birthday+' 00:00:00',id:userId}})
+            await customerDrugUpdate({data:{...param.data,birthday:form.birthday+' 00:00:00',id:userId}})
         }else{
-          if(customerId.value) param.data['customerId'] = customerId.value
-          await customerDrugAdd(param)
+            if(customerType.value != 'customer'){
+               await orderCustomerDrugAdd(param);
+            }else{
+               await customerDrugAdd(param);
+            }
         }
         uni.hideLoading();
         uni.showToast({
@@ -144,6 +150,6 @@ export function userCustomerListData(){
         customerLoading,
         customerUserDate,
         isPageList,
-        customerId
+        customerType
     };
 }

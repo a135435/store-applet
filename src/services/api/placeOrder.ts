@@ -5,7 +5,7 @@ const enum PlaceOrderApi{
     bindGroupManager = '/applet/placeOrder/bindGroupManager',
     pageSearchSgGmMember = '/applet/placeOrder/pageSearchSgGmMember',
     pageSearchSgGmCourse = '/applet/placeOrder/pageSearchSgGmCourse',
-    pagePurchaseAgentPres = '/applet/placeOrder/pres/pagePurchaseAgentPres',
+    pagePurchaseAgentPres = '/applet/placeOrder/pres/page',
     nonPresConfirmOrder = '/applet/placeOrder/order/confirmOrder/nonPres',
     presConfirmOrder = '/applet/placeOrder/order/confirmOrder/pres',
     createOrder = '/applet/placeOrder/order/createOrder',
@@ -141,4 +141,72 @@ export async function presAdd(params){
         url: PlaceOrderApi.presAdd,
         params
     });
+}
+const enum PlaceOrderAddress{
+    getAddressList="/applet/placeOrder/address/page",              //获取地址列表
+    addAddress="/applet/placeOrder/address/add",                   //新增地址
+    editAddress="/applet/placeOrder/address/update",               //编辑地址
+    deleteAddress="/apple/placeOrder/address/remove",             //删除地址
+    defaultAddress="/applet/placeOrder/address/updateIsDefault",   //设置默认地址
+}
+// 获取地址信息
+export async function getPlaceOrderAddressList(params){
+    return JRequest.post({
+        url:PlaceOrderAddress.getAddressList,
+        params,
+        requestConfig:{
+            withToken:false
+        }
+    })
+}
+import type { AddAddressParams } from "@/services/api/user"
+// 新增地址
+export async function addPlaceOrderAddress(params:AddAddressParams){
+    return JRequest.post({
+        url:PlaceOrderAddress.addAddress,
+        params:{data:params},
+        requestConfig:{
+            withToken:false
+        }
+    })
+}
+
+// 编辑地址
+export async function editPlaceOrderAddress(params:AddAddressParams){
+    return JRequest.put({
+        url:PlaceOrderAddress.editAddress,
+        params:{data:params},
+        requestConfig:{
+            withToken:false
+        }
+    })
+}
+
+// 删除地址
+interface DeleteAddressParams{
+    id:number | string,
+}
+export async function deletePlaceOrderAddress(params:DeleteAddressParams){
+    return JRequest.post({
+        url:PlaceOrderAddress.deleteAddress,
+        params:{data:params},
+        requestConfig:{
+            withToken:false
+        }
+    })
+}
+
+// 设置默认地址
+interface DefaultAddressParams{
+    id:number | string,
+    isDefault:number
+}
+export async function defaultPlaceOrderAddress(params:DefaultAddressParams){
+    return JRequest.put({
+        url:PlaceOrderAddress.defaultAddress,
+        params:{data:params},
+        requestConfig:{
+            withToken:false
+        }
+    })
 }

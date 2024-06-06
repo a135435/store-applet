@@ -1,25 +1,43 @@
+import { UserType } from "@/enum/userTypeEnum"
 import {JRequest} from "@/services/index"
 
 //签名发送
 const enum AccountApiEnum{
 	login="/applet/login",
-	getStateInfo = '/applet/redirect'
+	getStateInfo = '/applet/redirect',
+	getPhone = '/applet/getAppletPhone'
 }
 
 
 
 interface AccountLoginParams{
 	code:string,
-	phoneCode?:string
 }
+
+export interface LoginResp{
+	idNo: string,
+	mobile: string,
+	nickname: string,
+	token: string,
+	name:string,
+	gender:string,
+	type: UserType
+}
+
+
+
 export async function accountLogin(params:AccountLoginParams){
 	let _url = `${AccountApiEnum.login}?code=${params.code}`
-	if(params.phoneCode) _url = _url + `&phoneCode=${params.phoneCode}`
-	return JRequest.post({
+	return JRequest.post<LoginResp>({
 		url:_url,
 		requestConfig:{
 			withToken:true
 		}
+	})
+}
+export async function getUserPhoneByCode(phoneCode:string){
+	return JRequest.post<string>({
+		url:`${AccountApiEnum.getPhone}?phoneCode=${phoneCode}`,
 	})
 }
 export async function getStateInfo(state:string){
