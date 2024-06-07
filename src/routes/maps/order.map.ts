@@ -27,14 +27,14 @@ export const Order:RoutesMap = {
     [RouteName.RefundDetails]:{
         "path": "pages/Order/Details/RefundDetails",
         "style": {
-            "navigationBarTitleText": "退款信息",
+            "navigationBarTitleText": "申请退款",
             "enablePullDownRefresh": false,
         }
     },
     [RouteName.AfterSaleDetail]:{
         "path": "pages/Order/Details/AfterSaleDetail",
         "style": {
-            "navigationBarTitleText": "申请售后",
+            "navigationBarTitleText": "售后详情",
             "enablePullDownRefresh": false,
         }
     },

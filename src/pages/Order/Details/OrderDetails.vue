@@ -274,10 +274,10 @@
         </view>
         <view v-else-if="OrderData.status === 2" class="details-button2">
           <view class="left-button">
-            <van-button round type="primary" @click="jumpToUrl('RefundDetails')">申请退款</van-button>
+            <van-button round type="primary" @click="jumpClick('RefundDetails',OrderData)">申请退款</van-button>
           </view>
           <view class="right-button">
-            <van-button round type="primary" @click="jumpToUrl('CancelDetail')">取消订单</van-button>
+            <van-button round type="primary" @click="jumpClick('CancelDetail',OrderData)">取消订单</van-button>
           </view>
         </view>
         <view v-else-if="OrderData.status === 1" class="details-button1">
@@ -317,7 +317,7 @@ import {userInfoStore} from "@/stores/modules/user";
 const { jumpToUrl } = useCommon()
 const { getRectSizeInfo, rectInfo } = userRectInfo()
 const id = ref<string>('')
-const {order_static,order_completeType,Order_Data,Order_payType,Order_payStatus,Order_Time} = order()
+const {order_static,order_completeType,Order_Data,Order_payType,Order_payStatus,Order_Time,jumpClick} = order()
 const OrderData = ref(Order_Data);
 const list = {
   id:'',

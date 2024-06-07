@@ -6,7 +6,7 @@
           <van-cell-group :border="false">
             <van-field :border="false" :value="form.causeName" input-align="right">
               <view slot="label" class="label">
-                <text class="requiredIcon">*</text>取消原因
+                取消原因
               </view>
               <view slot="right-icon"><van-icon name="arrow" @click="show=true"/></view>
               <view slot="input" style="width: 100%">
@@ -63,9 +63,14 @@
 <script setup lang="ts">
 import {detail} from "@/pages/Order/hooks";
 import {ref} from "vue";
+import {onLoad} from "@dcloudio/uni-app";
 const {cause,CancelFrom} = detail()
+// 表单信息
 const form = ref<any>(CancelFrom)
+// 原因列表状态
 const show = ref<boolean>(false)
+// 订单编号
+const code = ref<string>('')
 const onFinish = (item,index) => {
   show.value = false
   form.value.causeName = item
@@ -99,6 +104,10 @@ const save = () => {
     return
   }
 }
+onLoad(e=>{
+  let data = JSON.parse(decodeURIComponent(e.data))
+  code.value = data.code
+})
 </script>
 
 <style scoped lang="scss">

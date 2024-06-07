@@ -1,5 +1,6 @@
 import {computed, ref} from 'vue'
-
+import {useCommon} from "@/hooks";
+const { jumpToUrl } = useCommon()
 export default function () {
     // 订单状态数据列表
     const order_static = [
@@ -394,6 +395,30 @@ export default function () {
         date = date + time*60000
         return (date-now)>0?date-now:0;
     }
+    // 跳转去操作的详情页面
+    function jumpClick(name,data){
+        let json = {}
+        switch (name) {
+            case 'RefundDetails':
+                json = {
+                    code:data.code,
+                    status:data.status,
+                    payType:data.payType,
+                    money:data.money,
+                    payedMoney:data.payedMoney,
+                    cashOnDelivery:data.cashOnDelivery,
+                    onlinePayment:data.onlinePayment,
+                    mobile:data.customerAddressDTO.mobile
+                }
+                jumpToUrl('RefundDetails',{data:encodeURIComponent(JSON.stringify(json))})
+                break
+            case 'CancelDetail':
+                json={
+                    code:data.code,
+                }
+                jumpToUrl('CancelDetail',{data:encodeURIComponent(JSON.stringify(json))})
+        }
+    }
     return {
         order_List,
         order_static,
@@ -410,6 +435,7 @@ export default function () {
         Order_Data_orderItemDTOList,
         Order_payType,
         Order_payStatus,
-        Order_Time
+        Order_Time,
+        jumpClick
     }
 }

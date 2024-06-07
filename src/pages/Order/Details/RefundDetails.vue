@@ -1,11 +1,301 @@
-<script setup lang="ts">
-
-</script>
-
 <template>
-
+  <view class="pres-wrapper">
+    <view class="preMessage" >
+      <view class="info">
+        <view>
+          <view class="title">
+            <text>
+              售后类型
+            </text>
+          </view>
+          <van-radio-group >
+            <van-cell-group :border="false">
+              <van-cell title="仅退款" center label="没收到货或与商家协商不用退货" clickable data-name="1">
+                <van-radio slot="right-icon" name="1" />
+              </van-cell>
+              <van-cell v-if="order.status == '3' || order.status == '4'" title="退货退款退款" center label="没收到货或与商家协商不用退货" clickable data-name="2">
+                <van-radio slot="right-icon" name="2" />
+              </van-cell>
+<!--              <van-cell title="仅取消订单" center label="没发货或与商家协商不用退货" clickable data-name="3">-->
+<!--                <van-radio slot="right-icon" name="3" />-->
+<!--              </van-cell>-->
+            </van-cell-group>
+          </van-radio-group>
+          <!--          <van-image v-if="form.datailData.presFile" @click="showImage(datailData.presFile)" width="170rpx" height="220rpx" :src='props.datailData.presFile'></van-image>-->
+        </view>
+      </view>
+      <view class="info">
+        <van-cell title="退款金额" center :value="'￥'+112.05" :label="金额不可修改" clickable data-name="2">
+        </van-cell>
+      </view>
+      <view class="info">
+        <van-cell-group :border="false">
+          <van-field
+              :border="false"
+              :value="order.mobile"
+              @input="inputChange('phone',$event)"
+              :error-message="errors?'请输入正确的手机号码':''"
+              error-message-align="right"
+              label="联系电话"
+              input-align="right"
+              placeholder="请填写"
+          />
+        </van-cell-group>
+      </view>
+      <view class="info">
+        <view>
+          <van-cell-group :border="false">
+            <van-field :border="false" :value="form.causeName" input-align="right">
+              <view slot="label" class="label">
+                退款原因
+              </view>
+              <view slot="right-icon"><van-icon name="arrow" @click="show=true"/></view>
+              <view slot="input" style="width: 100%">
+                <input type="text" :value="form.causeName" disabled placeholder="请选择" @click="show=true">
+              </view>
+            </van-field>
+            <van-field
+                :border="false"
+                type="textarea"
+                :value="form.specificReason"
+                @input="inputChange('specificReason',$event)"
+                :maxlength="200"
+                :autosize="true"
+                title-width="7.4em"
+                label="请描述具体原因"
+                placeholder="请输入"
+            />
+          </van-cell-group>
+          <!--          <van-image v-if="form.datailData.presFile" @click="showImage(datailData.presFile)" width="170rpx" height="220rpx" :src='props.datailData.presFile'></van-image>-->
+        </view>
+      </view>
+      <view class="info">
+        <view class="title">
+          <text>
+            上传图片（{{ fileList.length }}/9）
+          </text>
+        </view>
+        <van-cell-group :border="false">
+          <van-uploader file-list="{{ fileList }}" />
+        </van-cell-group>
+      </view>
+      <view class="info">
+        <view class="title">
+          <text>
+            上传图片（{{ fileList.length }}/9）
+          </text>
+        </view>
+        <van-cell-group :border="false">
+          <van-uploader file-list="{{ fileList }}" />
+        </van-cell-group>
+      </view>
+      <view class="info">
+        <view class="title">
+          <text>
+            上传图片（{{ fileList.length }}/9）
+          </text>
+        </view>
+        <van-cell-group :border="false">
+          <van-uploader file-list="{{ fileList }}" />
+        </van-cell-group>
+      </view>
+      <view class="info">
+        <view class="title">
+          <text>
+            上传图片（{{ fileList.length }}/9）
+          </text>
+        </view>
+        <van-cell-group :border="false">
+          <van-uploader v-bind:file-list="fileList" v-bind:after-read="afterRead"/>
+        </van-cell-group>
+      </view>
+    </view>
+    <view class="buttonGroup">
+      <view class="btnRight">
+        <van-button @click="save()"
+                    round type="primary">提交</van-button>
+      </view>
+    </view>
+  </view>
+  <van-action-sheet :show="show" title="退款原因" :zIndex="999" @close="show=false">
+    <view class="medical_history_box">
+      <view v-for="(item,index) in cause" :key="index" class="box">
+        <text @click="onFinish(item,index)">{{item}}</text>
+        <van-divider/>
+      </view>
+    </view>
+  </van-action-sheet>
 </template>
 
-<style scoped lang="scss">
+<script setup lang="ts">
+import {detail} from "@/pages/Order/hooks";
+import {ref} from "vue";
+import {onLoad} from "@dcloudio/uni-app";
 
+const {cause,CancelFrom,refundObj} = detail()
+// 表单信息
+const form = ref<any>(CancelFrom)
+// 原因列表状态
+const show = ref<boolean>(false)
+// 退款信息
+const order = ref<any>(refundObj)
+const onFinish = (item,index) => {
+  show.value = false
+  form.value.causeName = item
+  form.value.cause = index + 1
+}
+const fileList = ref<any>([
+  {
+    url: 'https://img.yzcdn.cn/vant/leaf.jpg',
+    name: '图片1',
+  },
+  // Uploader 根据文件后缀来判断是否为图片文件
+  // 如果图片 URL 中不包含类型信息，可以添加 isImage 标记来声明
+  {
+    url: 'http://iph.href.lu/60x60?text=default',
+    name: '图片2',
+    isImage: true,
+    deletable: true,
+  },
+])
+const errors = ref<boolean>(false)
+// 输入框校验
+const inputChange = (key: string | number, e: { detail: any; })=>{
+  form.value[key] = e.detail?.value??e.detail
+  // 校验各信息是否有无
+  if (key == 'phone'){
+    const phoneReg = /^1[3456789]\d{9}$/
+    errors.value = !phoneReg.test(form.value[key]);
+  }
+}
+const afterRead = (event) => {
+  const { file } = event.detail;
+  // 当设置 mutiple 为 true 时, file 为数组格式，否则为对象格式
+  wx.uploadFile({
+    url: 'https://example.weixin.qq.com/upload', // 仅为示例，非真实的接口地址
+    filePath: file.url,
+    name: 'file',
+    formData: { user: 'test' },
+    success(res) {
+      // 上传完成需要更新 fileList
+      fileList.value.push(res);
+    },
+  });
+}
+const save = () => {
+  console.log(form.value)
+  if (!form.value.cause){
+    uni.showToast({
+      title: "请选择取消原因!",
+      mask: true,
+      icon: "none",
+    });
+    return;
+  }else if (!form.value.phone){
+    uni.showToast({
+      title: "请填写联系电话!",
+      mask: true,
+      icon: "none",
+    });
+    return
+  }
+}
+onLoad(e=>{
+  order.value = JSON.parse(decodeURIComponent(e.data))
+})
+</script>
+
+<style scoped lang="scss">
+.pres-wrapper{
+  width: 100vw;
+  height: 100vh;
+  z-index: -999;
+  background-color: #F8F8F8;
+  .preMessage{
+    // 背景色透明
+    background: transparent;
+    position: fixed;
+    overflow: auto;
+    height: calc(100% - 120rpx);
+    width: calc(100% - 40rpx);;
+    padding: 20rpx 20rpx 120rpx 20rpx;
+    .info{
+      padding: 20rpx ;
+      border-radius: 20rpx;
+      background-color: white;
+      margin:20rpx 0;
+      .label {
+        line-height: 80rpx;
+        .requiredIcon {
+          color: #FF4D00;
+        }
+      }
+      ::v-deep .van-cell__value{
+        color: black;
+        margin: auto;
+      }
+      ::v-deep .van-cell__title{
+        color: black !important;
+      }
+      ::v-deep .van-cell{
+        padding-left: 0 !important;
+        font-size: 28rpx !important;
+      }
+      .info-title{
+        font-weight: bold;
+        font-size: 32rpx;
+        color: #333333;
+        line-height: 40rpx;
+      }
+      .cancelled{
+        background-color: #FFEDEC;
+        color: #EB5350;
+      }
+      .pending{
+        background-color: #FFEEE4;
+        color: #FF4D00;
+      }
+      .font-size{
+        padding: 20rpx;
+        margin-top: 20rpx;
+        border-radius: 10rpx;
+        font-weight: 600;
+        font-size: 30rpx;
+      }
+    }
+  }
+  .buttonGroup{
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100vw;
+    display: flex;
+    background: #fff;
+    padding: 10rpx 20rpx 20rpx 20rpx;
+    box-sizing: border-box;
+    z-index: 2;
+    font-size: 28rpx;
+    .btnRight{
+      width: 80%;
+      margin-left: 10%;
+      ::v-deep button {
+        width: 100%;
+        color: #fff !important;
+      }
+    }
+  }
+}
+.medical_history_box{
+  width: 90%;
+  padding: 0 5%;
+  height: 50vh;
+  overflow: auto;
+  .box{
+    width: 100%;
+    height: 48rpx;
+    margin: 48rpx 0;
+    text-align: center;
+    color: #333333 ;
+  }
+}
 </style>
