@@ -17,9 +17,10 @@ export default function () {
 
     // 取消订单提交表单
     const CancelFrom = {
-        cause:'',
+        cause:0,
         causeName:'',
         specificReason:'',
+        phone:''
     }
 
     return {

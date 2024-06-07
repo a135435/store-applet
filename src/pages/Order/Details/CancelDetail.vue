@@ -4,23 +4,25 @@
       <view class="info">
         <view>
           <van-cell-group :border="false">
-            <van-field :border="false" :value="form.relationName">
+            <van-field :border="false" :value="form.causeName" input-align="right">
               <view slot="label" class="label">
                 <text class="requiredIcon">*</text>取消原因
               </view>
               <view slot="right-icon"><van-icon name="arrow" @click="show=true"/></view>
-              <view slot="input" class="phoneInput">
-                <input type="text" :value="form.relationName" disabled placeholder="请选择" @click="show=true">
+              <view slot="input" style="width: 100%">
+                <input type="text" :value="form.causeName" disabled placeholder="请选择" @click="show=true">
               </view>
             </van-field>
             <van-field
                 :border="false"
                 type="textarea"
-                :value="form.doctorName"
+                :value="form.specificReason"
+                @input="inputChange('specificReason',$event)"
                 :maxlength="200"
                 :autosize="true"
-                label="请描述原因"
-                placeholder="请描述具体原因"
+                title-width="7.4em"
+                label="请描述具体原因"
+                placeholder="请输入"
             />
           </van-cell-group>
 <!--          <van-image v-if="form.datailData.presFile" @click="showImage(datailData.presFile)" width="170rpx" height="220rpx" :src='props.datailData.presFile'></van-image>-->
@@ -31,8 +33,12 @@
           <van-field
               :border="false"
               :value="form.phone"
+              @input="inputChange('phone',$event)"
+              :error-message="errors?'请输入正确的手机号码':''"
+              error-message-align="right"
               label="联系电话"
-              disabled
+              input-align="right"
+              placeholder="请填写"
           />
         </van-cell-group>
       </view>
@@ -62,17 +68,36 @@ const form = ref<any>(CancelFrom)
 const show = ref<boolean>(false)
 const onFinish = (item,index) => {
   show.value = false
-  form.value.relationName = item
-  form.value.relation = index + 1
+  form.value.causeName = item
+  form.value.cause = index + 1
 }
-const showImage =(img:string) =>{
-  uni.previewImage({
-    urls: [img],
-    current: 0
-  })
+const errors = ref<boolean>(false)
+// 输入框校验
+const inputChange = (key: string | number, e: { detail: any; })=>{
+  form.value[key] = e.detail?.value??e.detail
+  // 校验各信息是否有无
+  if (key == 'phone'){
+    const phoneReg = /^1[3456789]\d{9}$/
+    errors.value = !phoneReg.test(form.value[key]);
+  }
 }
 const save = () => {
   console.log(form.value)
+  if (!form.value.cause){
+    uni.showToast({
+      title: "请选择取消原因!",
+      mask: true,
+      icon: "none",
+    });
+    return;
+  }else if (!form.value.phone){
+    uni.showToast({
+      title: "请填写联系电话!",
+      mask: true,
+      icon: "none",
+    });
+    return
+  }
 }
 </script>
 
