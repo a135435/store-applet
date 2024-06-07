@@ -18,6 +18,9 @@ type JunmpType =
   | "Cart"
   | "UserVerify"
   | "OrderConfirm"
+  | "CancelDetail"
+  | "RefundDetails"
+  | "AfterSaleDetail"
   | "OrderAgent"
   | "OrderSupplementary"
   | "OrderAgentResult"
@@ -34,6 +37,9 @@ export default function () {
     Cart: RouteName.Cart,
     UserVerify: RouteName.UserVerify,
     OrderConfirm: RouteName.OrderConfirm,
+    CancelDetail: RouteName.CancelDetail,
+    RefundDetails: RouteName.RefundDetails,
+    AfterSaleDetail: RouteName.AfterSaleDetail,
     Home: RouteName.Home,
     OrderSupplementary:RouteName.OrderSupplementary,
     PrescriptionList:RouteName.PrescriptionList,

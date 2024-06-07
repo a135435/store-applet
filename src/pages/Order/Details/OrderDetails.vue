@@ -272,6 +272,14 @@
         <view v-if="OrderData.status === 3" class="details-button">
           <van-button round type="primary" @click="buttonClick('请确认是否收到该货物')">确认收货</van-button>
         </view>
+        <view v-else-if="OrderData.status === 2" class="details-button2">
+          <view class="left-button">
+            <van-button round type="primary" @click="jumpToUrl('RefundDetails')">申请退款</van-button>
+          </view>
+          <view class="right-button">
+            <van-button round type="primary" @click="jumpToUrl('CancelDetail')">取消订单</van-button>
+          </view>
+        </view>
         <view v-else-if="OrderData.status === 1" class="details-button1">
           <view class="left-button">
             <van-button round type="default" @click="buttonClick('请确认是否取消该交易')">取消订单</van-button>
@@ -683,7 +691,6 @@ onLoad(e => {
   id.value = e.orderCode
 })
 onShow(e=>{
-  console.log(token.value)
   if (token.value){
     OrderInit()
   }
@@ -903,6 +910,32 @@ $top:166rpx;
         width: 100%;
         height: 80rpx;
         color: #fff !important;
+      }
+    }
+    .details-button2{
+      display: grid;
+      grid-template-columns: 6fr 6fr;
+      background: #fff;
+      padding: 16rpx 24rpx;
+      box-sizing: border-box;
+      .left-button{
+        ::v-deep button{
+          width: 94%;
+          margin-left: 3%;
+          height: 80rpx;
+          font-size: 28rpx;
+          color: #fff !important;
+          border-width: 0;
+        }
+      }
+      .right-button{
+        ::v-deep button{
+          width: 94%;
+          margin-left: 3%;
+          height: 80rpx;
+          font-size: 28rpx;
+          color: #fff !important;
+        }
       }
     }
     .details-button1 {
