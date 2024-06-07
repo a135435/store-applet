@@ -514,6 +514,7 @@ onLoad(async (e) => {
   await getCustomerDrugList().then(async e => {
     if (customerList.value.length >= 1) {
       let res = await getCustomerDrugDetails(customerList.value[0].id)
+      customerUserDate.value = res
       // 合并对象
       let keys = Object.keys(form.value)
       keys.forEach(e=>{
