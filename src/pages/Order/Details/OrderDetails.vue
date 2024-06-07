@@ -9,7 +9,15 @@
         <van-icon name="arrow-left" size="40rpx" custom-style="color: #000000"/>
       </view>
     </van-nav-bar>
-    <view v-if="union">
+    <view v-if="!token" class="empty-box">
+      <van-empty style="margin: auto;" image="../../../static/images/order/暂无权限.png" description="登录后查看">
+        <van-button custom-style="padding:0 60rpx" round type="primary"
+                    @click="jumpToUrl('Login')">
+          登录查看订单
+        </van-button>
+      </van-empty>
+    </view>
+    <view v-else-if="union">
       <view class="details-subject">
         <view>
           <van-row>
@@ -295,6 +303,10 @@ import TipModal from "@/pages/Order/components/Tip.vue";
 import userRectInfo from "@/hooks/useRectInfo"
 import {navigateBack, navigateTo, redirectTo} from '@/routes/utils/navigateUtils';
 import {RouteName} from "@/routes/enums/routeNameEnum";
+import {useCommon} from "@/hooks";
+import {storeToRefs} from "pinia";
+import {userInfoStore} from "@/stores/modules/user";
+const { jumpToUrl } = useCommon()
 const { getRectSizeInfo, rectInfo } = userRectInfo()
 const id = ref<string>('')
 const {order_static,order_completeType,Order_Data,Order_payType,Order_payStatus,Order_Time} = order()
@@ -373,6 +385,8 @@ const shareOrder = ref<string>('')
 const btn_status = ref<boolean>(true)
 //权限
 const union = ref<boolean>(true)
+//token
+const { token } = storeToRefs(userInfoStore())
 //物流信息
 const step = ref({
   list:[],
@@ -631,20 +645,10 @@ const jumpBack = () => {
     })
   }
 }
-onLoad(async (e) => {
-  await wx.showLoading({
-    title: '加载中',
-  })
-  console.log(e)
-  setTimeout(function () {
-    wx.hideLoading()
-  }, 2000)
-  getRectSizeInfo()
-  placeOrder.value = e.placeOrder
-  shareOrder.value = e.shareOrder
-  id.value = e.orderCode
+function OrderInit() {
   if (shareOrder.value){
     redirectToOrderDetail(shareOrder.value).then(res=>{
+      id.value = res.orderCode
       GetOrderParticulars(res.orderCode,res.token)
     }).catch(e=>{
       if (e == "分享订单的对象和当前用户不一致"){
@@ -663,7 +667,25 @@ onLoad(async (e) => {
       }
     })
   }else{
-    GetOrderParticulars(e.orderCode)
+    GetOrderParticulars(id.value)
+  }
+}
+onLoad(e => {
+  wx.showLoading({
+    title: '加载中',
+  })
+  setTimeout(function () {
+    wx.hideLoading()
+  }, 2000)
+  getRectSizeInfo()
+  placeOrder.value = e.placeOrder
+  shareOrder.value = e.shareOrder
+  id.value = e.orderCode
+})
+onShow(e=>{
+  console.log(token.value)
+  if (token.value){
+    OrderInit()
   }
 })
 onUnload( ()=>{
