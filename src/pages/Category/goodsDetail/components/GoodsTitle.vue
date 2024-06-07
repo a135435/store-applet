@@ -1,13 +1,14 @@
 <template>
 	<view class="content-header" :style="customStyle">
-		<text v-if="state.type == 1">[{{ state.frontName }}]{{ state.name }}{{ specName }}</text>
-		<text v-else-if="state.type == 2">{{ state.frontName }}</text>
-		<text v-else>{{ state.productName }}{{ state.specName }}</text>
+		<text v-if="state.type == GoodsType.OTC_DRUG">[{{ state.frontName }}]{{ state.name }}{{ specName }}</text>
+		<text v-else-if="state.type == GoodsType.THERAPY">{{ state.frontName }}</text>
+		<text v-else>{{ state.productName }}</text>
 	</view>
 </template>
 
 <script setup lang="ts">
 import { computed,type StyleValue } from "vue";
+import { GoodsType } from "@/enum/goodsTypeEnum";
 const props = withDefaults(defineProps<{
 	state: any,
 	customStyle: StyleValue,

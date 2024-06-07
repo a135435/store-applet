@@ -1,5 +1,6 @@
-import { ref, watch, computed } from "vue";
+import { ref, watch, computed,type StyleValue } from "vue";
 import { goodsDetail } from "@/services/api/product";
+import { filterSkuMin } from "@/utils/commonUtils";
 import type { BtnType} from "../components/GoodsSkuModal/hooks/useCart";
 import { saleComputedSum } from "@/utils/commonUtils";
 export default function () {
@@ -10,6 +11,7 @@ export default function () {
   const curSku = ref<string>(null);
   const showSku = ref<boolean>(false);
   const modalType = ref<BtnType>('cart');
+  const _btnType = ref<BtnType>('cart');
   //已售数量
   const initSaled = computed<string>(() => {
     const skuList: any[] = tempGoodsInfo.value?.appletProductSpecDTOList || [];
@@ -64,10 +66,6 @@ export default function () {
   // });
   //规则选择
   const changeSku = (id: string) => {
-    if (id === curSku.value) {
-      curSku.value = "";
-      return;
-    }
     curSku.value = id;
   };
   const getDetail = async () => {
@@ -76,6 +74,11 @@ export default function () {
       const res = await goodsDetail(detailId.value);
       uni.hideLoading();
       tempGoodsInfo.value = res || {};
+      //获取最低价格的sku
+      if (tempGoodsInfo.value.appletProductSpecDTOList) {
+        const skuList: any[] = tempGoodsInfo.value?.appletProductSpecDTOList || [];
+        curSku.value = filterSkuMin(skuList).id
+      }
     } catch (e) {
       uni.hideLoading();
       uni.showToast({
@@ -84,6 +87,13 @@ export default function () {
       });
     }
   };
+  const customStyleTag = computed<StyleValue>(() => {
+    return {
+      backgroundColor: '#F8F8F8',
+      borderColor: '#F8F8F8',
+      color: '#000',
+    }
+  })
   return {
     tempGoodsInfo,
     initSaled,
@@ -97,5 +107,7 @@ export default function () {
     getDetail,
     modalType,
     productRemark,
+    _btnType,
+    customStyleTag,
   };
 }

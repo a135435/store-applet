@@ -21,6 +21,7 @@
 							</view>
 							<view class="goods-info">
 								<GoodsTitle :state="item" :custom-style="{fontSize:'26rpx'}" />
+								<view class="sku-name">{{ item.specName }}</view>
 								<view class="info-price">
 									<PriceContent :price='item.price' :price-font-size="36" :is-auto-computed="false">
 									</PriceContent>
@@ -203,11 +204,15 @@ onShow(() => {
 							.drop-icon {}
 						}
 
+						.sku-name{
+							color: #999999;
+							font-size: 24rpx
+						}
+
 						.info-price {
 							display: flex;
 							align-items: center;
 							justify-content: space-between;
-							margin-top: 20rpx;
 						}
 
 						.publish {

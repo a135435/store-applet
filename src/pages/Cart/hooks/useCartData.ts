@@ -1,5 +1,6 @@
 import { ref, reactive, computed } from "vue";
 import { isNullOrUnDef } from "@/utils/isUtils";
+import { GoodsType } from "@/enum/goodsTypeEnum";
 import type { Ref } from "vue";
 import {
   cartPage,
@@ -64,14 +65,25 @@ export default function (props:Props) {
       btnStatus.value = "save";
     }
   };
+  //校验处方药和非处方药
   const handleCheckStatus = (): boolean => {
     //存在处方药
     const isPres = checkList.value.some((item) => item.isPres === 1);
     //存在非处方药
     const noPres = checkList.value.some((item) => item.isPres !== 1);
+    //存在普通商品
+    const isGoods = checkList.value.some((item) => item.type == GoodsType.COMMON_GOODS);
+    if (isPres && isGoods && btnStatus.value === "save") {
+      uni.showToast({
+        title: "因政策要求，处方药和普通商品须分开下单",
+        icon: "none",
+        mask: true,
+      });
+      return false;
+    }
     if (isPres && noPres && btnStatus.value === "save") {
       uni.showToast({
-        title: "因政策要求，处方药和OTC药须分开下单",
+        title: "因政策要求，处方药和非处方药商品须分开下单",
         icon: "none",
         mask: true,
       });

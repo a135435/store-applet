@@ -18,10 +18,11 @@
 					<view class="content-banner">
 						<view class="banner-header">
 							<view class="banner-price">
-								<PriceContent :appletProductSpecDTOList='tempGoodsInfo.appletProductSpecDTOList || []' />
-								<template v-if="curType == '2'">
+								<PriceContent
+									:appletProductSpecDTOList='tempGoodsInfo.appletProductSpecDTOList || []' />
+								<template v-if="curType == GoodsType.THERAPY">
 									<view class="price-tag" style="background-color:#4BE092">{{ dailyCost }}元/日</view>
-									<view class="price-tag" style="background-color:#ff6864">用药周期{{ cycleDay}}天</view>
+									<view class="price-tag" style="background-color:#ff6864">用药周期{{ cycleDay }}天</view>
 								</template>
 							</view>
 							<view class="sold">
@@ -31,22 +32,45 @@
 						<view class="banner-desc">
 							<GoodsTitle :customStyle="{ 'fontSize': '28rpx' }" :state="tempGoodsInfo" />
 						</view>
-						<view class="banner-durp" v-if="curType === '1' && tempGoodsInfo.isPres == 1">
+						<view class="banner-durp" v-if="curType == GoodsType.OTC_DRUG && tempGoodsInfo.isPres == 1">
 							<van-button type="primary" custom-style='margin-right:20rpx;' color='#4be092'
 								size='mini'>处方药</van-button>
 							<text>处方药须凭处方在药师指导下购买和使用</text>
 						</view>
-						<view class="tag-list" v-if="curType === '2'">
+						<view class="tag-list" v-if="curType == GoodsType.THERAPY">
 							<TagBtn :active="true" custom-style="margin:0 20rpx 20rpx 0;" v-for="item in tagList"
 								:key="item.id">
 								{{ item.name }}
 							</TagBtn>
 						</view>
+						<view class="tag-list">
+							<view v-for="(item, index) in expressTagList" :key="item.id" @click="showExpressTip = true">
+								<TagBtn :active="true" custom-style="margin:0 20rpx 20rpx 0;border-radius:8rpx;">
+									{{ item.name }}
+								</TagBtn>
+							</view>
+						</view>
 					</view>
 				</BannerContainer>
-				<template v-if="curType === '2'">
+				<BannerContainer custom-style="margin-bottom:20rpx;" title="规格选择" v-if="curType == GoodsType.COMMON_GOODS">
+					<view class="banner-sku">
+						<view class="sku-list">
+							<view class="sku-item" v-for="item in (tempGoodsInfo.appletProductSpecDTOList || [])"
+								:key="item.id" @click='changeSku(item.id)'>
+								<TagBtn :active='item.id === curSku' :custom-style="customStyleTag" >
+									{{ item.name }}
+								</TagBtn>
+							</view>
+						</view>
+						<view class="sku-right" @click="handleShowModal('sku')">
+							<van-icon name="arrow" />
+						</view>
+					</view>
+				</BannerContainer>
+				<template v-if="curType == GoodsType.THERAPY">
 					<BannerContainer custom-style="margin-bottom:20rpx;" title="产品列表">
-						<ProductList :remark="productRemark" :list="tempGoodsInfo.therapyDrugItemDTOSList || []"></ProductList>
+						<ProductList :remark="productRemark" :list="tempGoodsInfo.therapyDrugItemDTOSList || []">
+						</ProductList>
 					</BannerContainer>
 					<TherapyDrug :state="tempGoodsInfo.therapyDrugDetailDTO || {}"></TherapyDrug>
 					<BannerContainer title="套餐描述" v-if="tempGoodsInfo.desc">
@@ -56,7 +80,8 @@
 					</BannerContainer>
 				</template>
 				<template v-else>
-					<BannerContainer v-if="tempGoodsInfo.isPres !== 1" custom-style="margin-bottom:20rpx;" :is-show-line="false" title="药品说明书">
+					<BannerContainer v-if="tempGoodsInfo.isPres !== 1" custom-style="margin-bottom:20rpx;"
+						:is-show-line="false" title="药品说明书">
 						<MedicinalExplian :state="productInsertsDTO"></MedicinalExplian>
 					</BannerContainer>
 					<BannerContainer title="详情" :is-show-line="false" v-if="tempGoodsInfo.desc">
@@ -90,9 +115,10 @@
 				<view class="btn-store" v-if="curType === '1'">
 					<van-button type="default"
 						custom-style='margin-right: 20rpx;color:var(--primary-color);background:#ecf5ff;' round
-						@click="handleShowModal('jionCart','cart')" :disabled="false">加入购物车</van-button>
-					<van-button type="primary" round @click="handleShowModal('jionCart','shop')"
-						:disabled="tempGoodsInfo.isPublish != 1">{{ btnMap[`${tempGoodsInfo.isPres == 1?'drug':'save'}`] }}</van-button>
+						@click="handleShowModal('jionCart', 'cart')" :disabled="false">加入购物车</van-button>
+					<van-button type="primary" round @click="handleShowModal('jionCart', 'shop')"
+						:disabled="tempGoodsInfo.isPublish != 1">{{ btnMap[`${tempGoodsInfo.isPres == 1 ? 'drug' : 'save'}`]
+						}}</van-button>
 				</view>
 				<view class="btn-cure" v-else>
 					<van-button type="primary" round @click="handleSave('shop')" custom-style='width:100%;'
@@ -101,26 +127,30 @@
 			</view>
 		</view>
 	</view>
-	<GoodsSkuModal v-model:show="showSku" :place-order="placeOrder" @refresh='handleRefresh' :is-show-init-cart-count="true" :modalType='modalType' :state='tempGoodsInfo' />
+	<ExpressTipModal v-model:show="showExpressTip" />
+	<GoodsSkuModal v-model:show="showSku" :place-order="placeOrder" @refresh='handleRefresh'
+		:is-show-init-cart-count="true" :modalType='modalType' :type="_btnType" :state='tempGoodsInfo' />
 	<CartModal v-model:show="showCartModal" :placeOrder='placeOrder' @refresh='handleRefresh'></CartModal>
 </template>
 
 <script setup lang="ts">
 import { onLoad, onShareAppMessage } from "@dcloudio/uni-app";
-import { ref, computed, reactive,watch } from "vue"
+import { ref, computed, reactive, watch } from "vue"
 import NavBar from "./components/NavBar.vue"
 import GoodsSkuModal from "./components/GoodsSkuModal/index.vue"
 import CartModal from "./components/CartModal/index.vue"
 import GoodsTitle from "./components/GoodsTitle.vue"
 import PriceContent from "@/pages/Category/components/PriceContent.vue"
 import BannerContainer from "@/components/BannerContainer/index.vue";
+import ExpressTipModal from "./components/ExpressTipModal.vue";
 import TherapyDrug from "./components/TherapyDrug.vue";
 import MedicinalExplian from "./components/MedicinalExplian.vue";
 import TagBtn from "@/components/TagBtn/index.vue";
 import ProductList from "./components/ProductList.vue";
 import { userInfoStore } from "@/stores/modules/user";
-import type { BtnType} from "./components/GoodsSkuModal/hooks/useCart";
+import type { BtnType } from "./components/GoodsSkuModal/hooks/useCart";
 import useCart from "./components/GoodsSkuModal/hooks/useCart";
+import { GoodsType } from "@/enum/goodsTypeEnum";
 import { useGoodsInfo, useCartInfo, useCureInfo } from "./hooks"
 import { useCommon } from "@/hooks";
 import "@/static/css/quill.bubble.css"
@@ -131,17 +161,15 @@ import { storeToRefs } from "pinia";
 const placeOrder = ref<string>(null)
 const { jumpToUrl, rectInfo, handleBack, contactUs } = useCommon()
 const { token, info: userInfo } = storeToRefs(userInfoStore())
-const { tempGoodsInfo, initSaled, dailyCost, cycleDay, showSku, detailId, productInsertsDTO, getDetail,modalType,productRemark, } = useGoodsInfo()
-const { getCartCount, tempCartNum, showCartModal,btnMap } = useCartInfo()
-const { tagList } = useCureInfo(tempGoodsInfo)
-const { handleSave } = useCart(tempGoodsInfo,placeOrder)
-//2疗法 1药品
-type Detailtype = '1' | '2'
-const curType = ref<Detailtype>('1')
+const { tempGoodsInfo, initSaled, dailyCost, cycleDay, showSku,changeSku,curSku, detailId, productInsertsDTO,customStyleTag, getDetail, modalType, productRemark, _btnType } = useGoodsInfo()
+const { getCartCount, tempCartNum, showCartModal, btnMap } = useCartInfo()
+const { tagList, expressTagList, showExpressTip } = useCureInfo(tempGoodsInfo)
+const { handleSave } = useCart(tempGoodsInfo, placeOrder)
+const curType = ref<string | number>('1')
 //分享
 onShareAppMessage((res) => {
 	const title = tempGoodsInfo.value.type == 1 ? `[${tempGoodsInfo.value.frontName}]${tempGoodsInfo.value.name}${tempGoodsInfo.value.appletProductSpecDTOList ?
-			tempGoodsInfo.value.appletProductSpecDTOList[0].name : ''}` : tempGoodsInfo.value.name
+		tempGoodsInfo.value.appletProductSpecDTOList[0].name : ''}` : tempGoodsInfo.value.name
 	return {
 		title,
 		desc: '',
@@ -157,7 +185,7 @@ const handlePreViewImage = (current: number) => {
 		current
 	})
 }
-const handleShowModal = (type: 'cart' | 'jionCart',btnType?:BtnType) => {
+const handleShowModal = (type: 'cart' | 'jionCart' | 'sku', btnType?: BtnType) => {
 	if (!token.value) {
 		jumpToUrl('Login')
 		return
@@ -167,8 +195,13 @@ const handleShowModal = (type: 'cart' | 'jionCart',btnType?:BtnType) => {
 			showCartModal.value = true
 			break;
 		case 'jionCart':
-		    modalType.value = btnType
+			modalType.value = btnType
 			showSku.value = true
+			break;
+		case 'sku':
+			modalType.value = btnType
+			showSku.value = true
+			_btnType.value = 'shop'
 			break;
 		default:
 			break;
@@ -179,10 +212,10 @@ const handleRefresh = () => {
 		getCartCount()
 	}
 }
-watch(()=>token.value,()=>{
+watch(() => token.value, () => {
 	getCartCount()
 })
-onLoad((options: { id: string, type: Detailtype,placeOrder:string }) => {
+onLoad((options: { id: string, type: string, placeOrder: string }) => {
 	detailId.value = options.id
 	curType.value = options.type || '1'
 	placeOrder.value = options.placeOrder
@@ -216,7 +249,7 @@ onLoad((options: { id: string, type: Detailtype,placeOrder:string }) => {
 
 	.goods-content {
 		.content-swiper {
-			height:750rpx;
+			height: 750rpx;
 
 			.swiper-item {
 				width: 100%;
@@ -232,6 +265,27 @@ onLoad((options: { id: string, type: Detailtype,placeOrder:string }) => {
 		.content-container {
 			padding: 20rpx;
 
+			.banner-sku {
+				margin-top: 20rpx;
+				display: flex;
+				align-items: center;
+
+				.sku-list {
+					flex: 1;
+					overflow: auto;
+					display: flex;
+					align-items: center;
+
+					.sku-item {
+						margin-right: 20rpx;
+					}
+				}
+
+				.sku-right {
+					padding-left: 20rpx;
+				}
+			}
+
 			.content-banner {
 				width: 100%;
 				box-sizing: border-box;
@@ -246,9 +300,10 @@ onLoad((options: { id: string, type: Detailtype,placeOrder:string }) => {
 					.banner-price {
 						display: flex;
 						align-items: center;
-						.price-tag{
+
+						.price-tag {
 							color: #fff;
-							padding:4rpx 10rpx;
+							padding: 4rpx 10rpx;
 							border-radius: 4rpx;
 							font-size: 20rpx;
 							margin-right: 8rpx;
@@ -272,6 +327,7 @@ onLoad((options: { id: string, type: Detailtype,placeOrder:string }) => {
 					align-items: center;
 					color: #666;
 					font-size: 24rpx;
+					margin-bottom: 20rpx;
 				}
 
 				.banner-sku {

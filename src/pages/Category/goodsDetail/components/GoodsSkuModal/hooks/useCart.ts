@@ -1,4 +1,4 @@
-import { ref, computed } from "vue";
+import { ref, computed,watch } from "vue";
 import type { Ref } from "vue";
 import { storeToRefs } from "pinia";
 import type { CartAddParams } from "@/services/api/product";
@@ -6,6 +6,7 @@ import { PrescriptionToEdit } from "@/services/api/prescription";
 import { RouteName } from "@/routes/enums/routeNameEnum";
 import { navigateTo } from "@/routes/utils/navigateUtils";
 import { userInfoStore } from "@/stores/modules/user";
+import { filterSkuMin } from "@/utils/commonUtils";
 import { useCommon } from "@/hooks";
 import { placeNonPresConfirmOrder } from "@/services/api/placeOrder";
 import {
@@ -33,27 +34,15 @@ export default function (goodsInfo: Ref<any>,placeOrder:Ref<any>) {
 	const cartNum = ref<number>(1);
 	const curStatus = ref<BtnType>("cart");
 	const normalMaxSize = ref<number>(99);
-	const curSku = computed(() => {
-		let result = "";
-		if (goodsInfo.value.appletProductSpecDTOList) {
-			result = goodsInfo.value.appletProductSpecDTOList.length
-				? goodsInfo.value.appletProductSpecDTOList[0]?.id
-				: "";
-		} else {
-			result = goodsInfo.value.specId;
-		}
-		return result;
-	});
-	//可用库存
+	const curSku = ref<string>('')
+	//当前规格的可用库存
 	const availStocks = computed<number>(() => {
 		const skuList: any[] = goodsInfo.value?.appletProductSpecDTOList || [];
+		const stock = skuList.find((item) => item.id == curSku.value)?.availStocks || 0;
 		if (!goodsInfo.value.appletProductSpecDTOList) {
 			return goodsInfo.value.availStocks || 0;
 		}
-		return skuList.reduce((pre, item) => {
-			pre += item.availStocks;
-			return pre;
-		}, 0);
+		return stock
 	});
 	//加入购物车上限
 	const cartMax = computed<any>(() => {
@@ -238,10 +227,27 @@ export default function (goodsInfo: Ref<any>,placeOrder:Ref<any>) {
 				break;
 		}
 	};
+	//初始化sku数据
+	watch(()=>goodsInfo.value,()=>{
+		let result = "";
+		if(curSku.value){
+			return
+		}
+		if (goodsInfo.value.appletProductSpecDTOList) {
+			const skuList: any[] = goodsInfo.value?.appletProductSpecDTOList || [];
+	        result = filterSkuMin(skuList).id
+		} else {
+			result = goodsInfo.value.specId;
+			}
+		curSku.value = result;
+	},{
+		deep:true
+	})
 	return {
 		addCart,
 		handleCartPreOrderAdd,
 		handleSave,
+		curSku,
 		cartNum,
 		cartMax,
 		availStocks,

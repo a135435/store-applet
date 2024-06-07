@@ -8,19 +8,28 @@
 					<MaskBanner :is-use-type-mask="true"
 						:type="tempRef.isPublish !== 1 ? 'shelves' : availStocks == 0 ? 'stock' : tempRef.isPres == 1 ? 'pres' : null"
 						v-if="tempRef.isPublish !== 1 || availStocks == 0 || tempRef.isPres == 1"></MaskBanner>
-					<image :src="tempRef.path || tempRef.firstImg" @click="handlePreViewImage" mode="aspectFill">
+					<image :src="tempRef.path || tempRef.firstImg" @click="handlePreViewImage(0)" mode="aspectFill">
 					</image>
 				</view>
 				<view class="content-detail">
 					<GoodsTitle :state="tempRef" />
-					<PriceContent  :appletProductSpecDTOList='tempRef.appletProductSpecDTOList || []'
+					<PriceContent :appletProductSpecDTOList='tempRef.appletProductSpecDTOList || []'
 						:is-auto-computed="isAutoComputedPrice" :price="tempRef.price || 0" />
+				</view>
+			</view>
+			<view class="sku-list" v-if="tempRef.appletProductSpecDTOList">
+				<view class="tag-item" @click='handleSkuClick(item)'
+					v-for="item in (tempRef.appletProductSpecDTOList || [])" :key="item.id">
+					<TagBtn :active='item.id === curSku' :custom-style="customStyleTag">
+						{{ item.name }}
+					</TagBtn>
 				</view>
 			</view>
 			<view class="add-cart">
 				<view class="add-title">数量</view>
 				<view class="add-opt">
-					<NumberBox :value="cartNum" :max-stock="availStocks" @update:value='handleStepChange' :maxSize='cartMax' />
+					<NumberBox :value="cartNum" :max-stock="availStocks" @update:value='handleStepChange'
+						:maxSize='cartMax' />
 				</view>
 			</view>
 			<view class="footer-box">
@@ -30,12 +39,12 @@
 					<view class="btn-box">
 						<van-button type="default"
 							custom-style='width:100%;margin-right: 20rpx;color:var(--primary-color);background:#ecf5ff;'
-							round @click="handleClick('cart')" :disabled="!cartNum">加入购物车</van-button>
+							round @click="handleClick('cart')" :disabled="!cartNum || !curSku">加入购物车</van-button>
 					</view>
 					<!-- otc直接下单 处方药开放 -->
 					<view class="btn-box">
 						<van-button type="primary" custom-style='width:100%;' round @click="handleClick('shop')"
-							:disabled="!cartNum">{{ tempRef.isPres == 1 ? '开方购买' : "去下单" }}</van-button>
+							:disabled="!cartNum || !curSku">{{ tempRef.isPres == 1 ? '开方购买' : "去下单" }}</van-button>
 					</view>
 				</view>
 			</view>
@@ -49,10 +58,12 @@ import GoodsTitle from "../GoodsTitle.vue"
 import NumberBox from "@/pages/Category/components/NumberBox.vue"
 import PriceContent from "@/pages/Category/components/PriceContent.vue"
 import MaskBanner from "@/components/MaskBanner/index.vue";
+import TagBtn from "@/components/TagBtn/index.vue";
 import { goodsDetail } from "@/services/api/product"
 import { isObject } from "@/utils/isUtils";
 import useCart from "./hooks/useCart";
 import type { BtnType, OptionAdd } from "./hooks/useCart";
+import type { StyleValue } from "vue";
 interface Props {
 	isShowInitCartCount: boolean;
 	productId?: string;
@@ -63,7 +74,8 @@ interface Props {
 	isAutoComputedPrice: boolean;
 	type: BtnType,
 	modalType: BtnType,
-	placeOrder:string | null,
+	placeOrder: string | null,
+	skuId: string | null
 }
 const props = withDefaults(defineProps<Props>(), {
 	isShowInitCartCount: false,
@@ -73,19 +85,29 @@ const props = withDefaults(defineProps<Props>(), {
 	customStyle: () => ({}),
 	isAutoComputedPrice: true,
 	type: 'cart',
-	modalType: 'cart'
+	modalType: 'cart',
+	skuId: null,
 })
-const _placeOrder = computed(()=>props.placeOrder)
+const _placeOrder = computed(() => props.placeOrder)
 const emits = defineEmits<{
 	(e: 'update:show', val: boolean): void;
 	(e: 'refresh'): void;
 	(e: 'addCart', info: OptionAdd): void;
+	(e: 'update:skuId', val: string): void;
 }>()
 const tempRef = ref({ ...props.state })
-const { handleSave, cartNum, cartMax,availStocks } = useCart(tempRef,_placeOrder)
+const { handleSave, cartNum, cartMax, availStocks, curSku } = useCart(tempRef, _placeOrder)
 const _show = computed({
 	get: () => props.show,
 	set: (val) => emits('update:show', val)
+})
+const customStyleTag = computed<StyleValue>(() => {
+	return {
+		backgroundColor: '#F8F8F8',
+		borderRadius: '8rpx',
+		borderColor: '#F8F8F8',
+		color: '#000',
+	}
 })
 const handleClick = (type: BtnType) => {
 	switch (type) {
@@ -108,14 +130,17 @@ const onClose = () => {
 	_show.value = false
 	emits('refresh')
 }
-const handlePreViewImage = () => {
+const handlePreViewImage = (index: number = 0) => {
 	uni.previewImage({
 		urls: [tempRef.value.path || tempRef.value.firstImg],
-		current: 0
+		current: index
 	})
 }
 const handleStepChange = (val: number) => {
 	cartNum.value = val
+}
+const handleSkuClick = (val: any) => {
+	curSku.value = val.id
 }
 const getDetail = async () => {
 	try {
@@ -154,6 +179,11 @@ watch(() => props.show, (newVal) => {
 		cartNum.value = 1
 	}
 })
+watch(() => props.skuId, (newVal) => {
+	if (newVal) {
+		curSku.value = newVal
+	}
+})
 </script>
 
 <style scoped lang="scss">
@@ -170,10 +200,11 @@ watch(() => props.show, (newVal) => {
 		display: flex;
 		align-items: center;
 
-		.goods-img{
+		.goods-img {
 			position: relative;
 			margin-right: 20rpx;
 			box-sizing: border-box;
+
 			image {
 				width: 160rpx;
 				height: 160rpx;
@@ -189,6 +220,19 @@ watch(() => props.show, (newVal) => {
 			justify-content: space-between;
 		}
 	}
+
+	.sku-list {
+		margin-top: 20rpx;
+		display: flex;
+		flex-wrap: wrap;
+		max-height: 300rpx;
+		overflow: auto;
+
+		.tag-item {
+			margin: 0 20rpx 20rpx 0;
+		}
+	}
+
 
 
 	.add-cart {
