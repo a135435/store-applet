@@ -143,7 +143,7 @@ const PostPres = async() => {
   try{
     let res = null
     if(placeOrderKey.value == '1'){
-      res = await placePresConfirmOrder(id.value);
+      res = await placePresConfirmOrder({presId:id.value});
     }else {
       res= await Pres(id.value);
     }
