@@ -80,23 +80,35 @@ onShow(async () => {
 async function getPhoneHandler(e) {
 	const phoneCode = e.detail.code || ''
 	try {
-		uni.showLoading({
-			title: '登录中...',
-			mask: true,
-		})
-		userStore.setToken(userInfo.token)
-		let mobile = await getUserPhoneByCode(phoneCode)
-		if(mobile){
-			userInfo.mobile = mobile
+		if(phoneCode){
+			uni.showLoading({
+				title: '登录中...',
+				mask: true,
+			})
+			userStore.setToken(userInfo.token)
+			let mobile = await getUserPhoneByCode(phoneCode)
+			if(mobile){
+				userInfo.mobile = mobile
+			}
+			// loginSuccess()
 		}
-		loginSuccess()
-	} catch (e) {
+		else{
+			uni.showToast({
+				title: '获取手机号暂不可用，请联系相关人员',
+				icon: "none",
+			});
+		}
+	} 
+	catch (e) {
 		userStore.setToken(null)
 		uni.hideLoading()
 		uni.showToast({
 			title: e,
 			icon: "none",
 		});
+	}
+	finally{
+		loginSuccess()
 	}
 }
 
