@@ -151,7 +151,8 @@ const PostPres = async() => {
     await navigateTo({
       url: RouteName.OrderConfirm,
       props:{
-        orderInfo:orderInfo
+        orderInfo:orderInfo,
+        placeOrder:placeOrderKey.value
       }
     })
   }
