@@ -12,6 +12,7 @@
 		<text class="price-warp" :style="{'font-size':isNumber(priceFontSize)?`${priceFontSize}rpx`:priceFontSize}" v-else>
 			{{_price.toFixed(remainder)}}
 		</text>
+		<text class="price-suffix" v-if="isSuffix">{{suffix}}</text>
 	</view>
 </template>
 
@@ -29,6 +30,8 @@ import { computed } from "vue"
 		isCut:boolean,
 		remainder:number,
 		priceFontSize:number | string,
+		suffix:string,
+		isSuffix:boolean,
 	}>(), {
 		appletProductSpecDTOList: () => ([]),
 		price:0,
@@ -36,6 +39,8 @@ import { computed } from "vue"
 		isCut:true,
 		remainder:2,
 		priceFontSize:40,
+		suffix:'起',
+		isSuffix:false,
 	})
 	const priceInfo = computed<Info>(() => {
 		const priceList : number[] = props.appletProductSpecDTOList?.map(item => item.price) || []
@@ -82,6 +87,11 @@ import { computed } from "vue"
 			word-break: break-all;
 			font-size: 40rpx;
 			font-weight: bold;
+		}
+		.price-suffix{
+			padding-top: 4rpx;
+			color: #000;
+			font-size: 24rpx;
 		}
 	}
 </style>
