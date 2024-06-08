@@ -8,8 +8,8 @@
               售后类型
             </text>
           </view>
-          <van-radio-group >
-            <van-cell-group :value="form.cause" @change="radioChange('cause',$event)" :border="false">
+          <van-radio-group :value="form.sale" @change="radioChange('sale',$event)">
+            <van-cell-group :border="false">
               <van-cell title="仅退款" center label="没收到货或与商家协商不用退货" clickable data-name="1">
                 <van-radio slot="right-icon" name="1" />
               </van-cell>
@@ -200,6 +200,7 @@ onLoad(e=>{
   order.value = JSON.parse(decodeURIComponent(e.data))
   order.value.mobile = info.value.mobile
   console.log(info.value)
+  form.value.phone = order.value.mobile
   form.value.refundAmount = refund_Status(form.value.cause,order.value)
 })
 </script>
