@@ -1,5 +1,5 @@
 <template>
-	<view class="shop-price">
+	<view class="shop-price" :style="customStyle">
 		<text class="price-icon">￥</text>
 		<text class="price-warp" :style="{'font-size':isNumber(priceFontSize)?`${priceFontSize}rpx`:priceFontSize}" v-if="isAutoComputed">
 			<template v-if="priceInfo.max>0">
@@ -18,12 +18,13 @@
 
 <script setup lang="ts">
  import { isNumber } from "@/utils/isUtils";
-import { computed } from "vue"
+import { computed,type StyleValue } from "vue"
 	interface Info {
 		max : number;
 		min : number;
 	}
 	const props = withDefaults(defineProps<{
+		customStyle?:StyleValue,
 		appletProductSpecDTOList : any[],
 		price?:number,
 		isAutoComputed?:boolean,
@@ -33,6 +34,7 @@ import { computed } from "vue"
 		suffix:string,
 		isSuffix:boolean,
 	}>(), {
+		customStyle:'',
 		appletProductSpecDTOList: () => ([]),
 		price:0,
 		isAutoComputed:true,
@@ -71,6 +73,7 @@ import { computed } from "vue"
 		align-items: center;
 		color: var(--primary-color);
 		margin-right: 20rpx;
+		font-size: 24rpx;
 
 		.price-icon,
 		.price-warp {
@@ -79,7 +82,6 @@ import { computed } from "vue"
 
 		.price-icon {
 			padding-top: 4rpx;
-			font-size: 24rpx;
 		}
 
 
@@ -91,7 +93,6 @@ import { computed } from "vue"
 		.price-suffix{
 			padding-top: 4rpx;
 			color: #000;
-			font-size: 24rpx;
 		}
 	}
 </style>
