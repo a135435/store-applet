@@ -280,6 +280,11 @@
             <van-button round type="primary" @click="buttonClick('请确认是否收到该货物')">确认收货</van-button>
           </view>
         </view>
+        <view v-else-if="OrderData.status === 4" class="details-button">
+          <view>
+            <van-button round type="primary" @click="jumpClick('RefundDetails',OrderData)">申请退款</van-button>
+          </view>
+        </view>
         <view v-else-if="OrderData.status === 2" class="details-button1" style="grid-template-columns: 6fr 6fr;">
           <view class="left-button">
             <van-button round type="primary" @click="jumpClick('RefundDetails',OrderData)">申请退款</van-button>
@@ -313,7 +318,7 @@ import {order} from '../hooks'
 import {CancelOrder, ConfirmSign, GetOrder, TracesList} from '@/services/api/Order'
 import {computed, ref} from "vue"
 import {placeOrderDetail, redirectToOrderDetail} from '@/services/api/placeOrder'
-import {onLoad, onShow, onUnload} from "@dcloudio/uni-app";
+import {onHide, onLoad, onShow, onUnload} from "@dcloudio/uni-app";
 import {type GetDetailSumResponse, GetPresctiptDetail} from '@/services/api/prescription';
 import TipModal from "@/pages/Order/components/Tip.vue";
 import userRectInfo from "@/hooks/useRectInfo"
@@ -706,6 +711,10 @@ onShow(e=>{
     OrderInit()
   }
   Load.value = false
+})
+onHide( ()=>{
+  // 页面卸载时清除定时器
+  clearInterval(time.value)
 })
 onUnload( ()=>{
   // 页面卸载时清除定时器

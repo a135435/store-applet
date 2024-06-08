@@ -94,7 +94,7 @@ export default function () {
         causeName:'',
         specificReason:'',
         phone:'',
-        sale:'1',
+        sale:'',
         refundAmount:0
     }
 

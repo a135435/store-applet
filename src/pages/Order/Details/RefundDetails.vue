@@ -87,8 +87,9 @@
             上传图片（{{ fileList.length }}/9）
           </text>
         </view>
+<!--        <van-uploader accept="media" :file-list="fileList" />-->
         <van-cell-group :border="false">
-          <van-uploader v-bind:file-list="fileList" v-bind:after-read="afterRead"/>
+          <van-uploader accept="media" :file-list="fileList" @after-read="afterRead" @delete="imgDel"/>
         </van-cell-group>
       </view>
     </view>
@@ -99,7 +100,13 @@
       </view>
     </view>
   </view>
-  <van-action-sheet :show="show" title="退款原因" :zIndex="999" @close="show=false">
+  <van-action-sheet :show="showList.imgSheet" :zIndex="999"
+                    @close="showList.imgSheet=false" cancel-text="取消"
+                    :root-portal="true"
+                    @select="delImg"
+                    :actions="[{name:'删除图片'}]"
+  />
+  <van-action-sheet :show="showList.cause" title="退款原因" :zIndex="999" @close="showList.cause=false">
     <view class="medical_history_box">
       <view v-for="(item,index) in cause" :key="index" class="box">
         <text @click="onFinish(item,index)">{{item}}</text>
@@ -119,8 +126,23 @@ const { info } = storeToRefs(userInfoStore())
 const {cause,CancelFrom,refundObj,money_str,refund_Status} = detail()
 // 表单信息
 const form = ref<any>(CancelFrom)
-// 原因列表状态
-const show = ref<boolean>(false)
+// 弹窗状态
+const showList = ref<any>({
+  cause:false,
+  imgSheet:false
+})
+const fileList = ref<any>([
+  {
+    url: 'https://img.yzcdn.cn/vant/leaf.jpg',
+    name: '图片1',
+  },
+  {
+    url: 'http://iph.href.lu/60x60?text=default',
+    name: '图片2',
+  },
+])
+// 记录删除的图片下标
+const imgIndex = ref<number>(0)
 // 退款信息
 const order = ref<any>(refundObj)
 // 错误信息
@@ -128,25 +150,16 @@ const errors = ref({
   refundAmount:false,
   mobile:false,
 })
+const delImg = () => {
+  fileList.value.splice(imgIndex.value, 1)
+  console.log(fileList.value)
+  showList.value.imgSheet = false
+}
 const onFinish = (item,index) => {
-  show.value = false
+  showList.value.cause = false
   form.value.causeName = item
   form.value.cause = index + 1
 }
-const fileList = ref<any>([
-  {
-    url: 'https://img.yzcdn.cn/vant/leaf.jpg',
-    name: '图片1',
-  },
-  // Uploader 根据文件后缀来判断是否为图片文件
-  // 如果图片 URL 中不包含类型信息，可以添加 isImage 标记来声明
-  {
-    url: 'http://iph.href.lu/60x60?text=default',
-    name: '图片2',
-    isImage: true,
-    deletable: true,
-  },
-])
 const radioChange = (key: string | number, e: { detail: any; }) => {
   form.value[key] = e.detail
   form.value.refundAmount = refund_Status(form.value.cause,order.value)
@@ -163,8 +176,13 @@ const inputChange = (key: string | number, e: { detail: any; })=>{
     errors.value.refundAmount = !refundAmountReg.test(form.value.refundAmount);
   }
 }
+const imgDel = (event) => {
+  imgIndex.value = event.detail.index
+  showList.value.imgSheet = true
+}
 const afterRead = (event) => {
   const { file } = event.detail;
+  console.log(1111)
   // 当设置 mutiple 为 true 时, file 为数组格式，否则为对象格式
   wx.uploadFile({
     url: 'https://example.weixin.qq.com/upload', // 仅为示例，非真实的接口地址
