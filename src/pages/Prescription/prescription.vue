@@ -86,7 +86,7 @@ const GetPrescriptionGetRecord = (e:number) => {
   PrescriptionGetRecord(e).then(res=>{
     if (res.status == 1){
       clearInterval(time.value)
-      navigateTo({
+      redirectTo({
         url: RouteName.PrescriptionPlaceOrder,
         props:{
           id:encodeURIComponent(e),
