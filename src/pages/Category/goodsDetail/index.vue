@@ -18,8 +18,7 @@
 					<view class="content-banner">
 						<view class="banner-header">
 							<view class="banner-price">
-								<PriceContent
-									:appletProductSpecDTOList='tempGoodsInfo.appletProductSpecDTOList || []' />
+								<PriceContent :is-auto-computed="false" :price="curGoodsInfo.price" />
 								<template v-if="curType == GoodsType.THERAPY">
 									<view class="price-tag" style="background-color:#4BE092">{{ dailyCost }}元/日</view>
 									<view class="price-tag" style="background-color:#ff6864">用药周期{{ cycleDay }}天</view>
@@ -44,20 +43,23 @@
 							</TagBtn>
 						</view>
 						<view class="tag-list">
-							<view v-for="(item, index) in expressTagList" :key="item.id" @click="showExpressTip = true">
-								<TagBtn :active="true" custom-style="margin:0 20rpx 20rpx 0;border-radius:8rpx;">
-									{{ item.name }}
-								</TagBtn>
-							</view>
+							<template v-for="(item, index) in expressTagList" :key="item.id">
+								<view  @click="showExpressTip = true" v-if="item.isShow" >
+									<TagBtn :active="true" custom-style="margin:0 20rpx 20rpx 0;border-radius:8rpx;">
+										{{ item.name }}
+									</TagBtn>
+								</view>
+							</template>
 						</view>
 					</view>
 				</BannerContainer>
-				<BannerContainer custom-style="margin-bottom:20rpx;" title="规格选择" v-if="curType == GoodsType.COMMON_GOODS">
+				<BannerContainer custom-style="margin-bottom:20rpx;" title="规格选择"
+					v-if="tempGoodsInfo.type == GoodsType.COMMON_GOODS">
 					<view class="banner-sku">
 						<view class="sku-list">
-							<view class="sku-item" v-for="item in (tempGoodsInfo.appletProductSpecDTOList || [])"
-								:key="item.id" @click='changeSku(item.id)'>
-								<TagBtn :active='item.id === curSku' :custom-style="customStyleTag" >
+							<view class="sku-item" :class="{shelve:item.disabled}" v-for="item in skuList"
+								:key="item.id" @click='changeSku(item)'>
+								<TagBtn :active='item.id == curSku' :custom-style="customStyleTag">
 									{{ item.name }}
 								</TagBtn>
 							</view>
@@ -80,7 +82,7 @@
 					</BannerContainer>
 				</template>
 				<template v-else>
-					<BannerContainer v-if="tempGoodsInfo.isPres !== 1" custom-style="margin-bottom:20rpx;"
+					<BannerContainer v-if="curType == GoodsType.OTC_DRUG" custom-style="margin-bottom:20rpx;"
 						:is-show-line="false" title="药品说明书">
 						<MedicinalExplian :state="productInsertsDTO"></MedicinalExplian>
 					</BannerContainer>
@@ -104,7 +106,7 @@
 					<view class="share-text">咨询</view>
 					<button open-type="contact" @contact="contactUs"></button>
 				</view>
-				<view class="cart" @click="handleShowModal('cart')" v-if="curType === '1'">
+				<view class="cart" @click="handleShowModal('cart')" v-if="curType == GoodsType.OTC_DRUG || curType == GoodsType.COMMON_GOODS">
 					<view class="cart-tag" v-if="tempCartNum">{{ tempCartNum }}</view>
 					<image class="cart-image" src="../../../static/images/common/cart.png" mode="aspectFill">
 					</image>
@@ -112,12 +114,13 @@
 				</view>
 			</view>
 			<view class="footer-right">
-				<view class="btn-store" v-if="curType === '1'">
+				<view class="btn-store" v-if="curType == GoodsType.OTC_DRUG || curType == GoodsType.COMMON_GOODS ">
 					<van-button type="default"
 						custom-style='margin-right: 20rpx;color:var(--primary-color);background:#ecf5ff;' round
 						@click="handleShowModal('jionCart', 'cart')" :disabled="false">加入购物车</van-button>
 					<van-button type="primary" round @click="handleShowModal('jionCart', 'shop')"
-						:disabled="tempGoodsInfo.isPublish != 1">{{ btnMap[`${tempGoodsInfo.isPres == 1 ? 'drug' : 'save'}`]
+						:disabled="tempGoodsInfo.isPublish != 1">{{ btnMap[`${tempGoodsInfo.isPres == 1 ? 'drug' :
+				'save'}`]
 						}}</van-button>
 				</view>
 				<view class="btn-cure" v-else>
@@ -128,7 +131,7 @@
 		</view>
 	</view>
 	<ExpressTipModal v-model:show="showExpressTip" />
-	<GoodsSkuModal v-model:show="showSku" :place-order="placeOrder" @refresh='handleRefresh'
+	<GoodsSkuModal v-model:show="showSku" v-model:sku-id="curSku" place-order="placeOrder" @refresh='handleRefresh'
 		:is-show-init-cart-count="true" :modalType='modalType' :type="_btnType" :state='tempGoodsInfo' />
 	<CartModal v-model:show="showCartModal" :placeOrder='placeOrder' @refresh='handleRefresh'></CartModal>
 </template>
@@ -160,22 +163,29 @@ import { storeToRefs } from "pinia";
 //代下单
 const placeOrder = ref<string>(null)
 const { jumpToUrl, rectInfo, handleBack, contactUs } = useCommon()
-const { token, info: userInfo } = storeToRefs(userInfoStore())
-const { tempGoodsInfo, initSaled, dailyCost, cycleDay, showSku,changeSku,curSku, detailId, productInsertsDTO,customStyleTag, getDetail, modalType, productRemark, _btnType } = useGoodsInfo()
+const { token } = storeToRefs(userInfoStore())
+const { tempGoodsInfo, initSaled, dailyCost, cycleDay, showSku, detailId, productInsertsDTO, customStyleTag, getDetail, modalType, productRemark, _btnType } = useGoodsInfo()
 const { getCartCount, tempCartNum, showCartModal, btnMap } = useCartInfo()
-const { tagList, expressTagList, showExpressTip } = useCureInfo(tempGoodsInfo)
-const { handleSave } = useCart(tempGoodsInfo, placeOrder)
+const { handleSave, curSku, curGoodsInfo,skuList } = useCart(tempGoodsInfo, placeOrder)
+const { tagList, expressTagList, showExpressTip } = useCureInfo(tempGoodsInfo,curGoodsInfo)
 const curType = ref<string | number>('1')
 //分享
 onShareAppMessage((res) => {
-	const title = tempGoodsInfo.value.type == 1 ? `[${tempGoodsInfo.value.frontName}]${tempGoodsInfo.value.name}${tempGoodsInfo.value.appletProductSpecDTOList ?
-		tempGoodsInfo.value.appletProductSpecDTOList[0].name : ''}` : tempGoodsInfo.value.name
+	const title = tempGoodsInfo.value.type == GoodsType.OTC_DRUG ? `[${tempGoodsInfo.value.frontName}]${tempGoodsInfo.value.name}${curGoodsInfo.value.name}` : tempGoodsInfo.value.name
 	return {
 		title,
 		desc: '',
 		imageUrl: tempGoodsInfo.value.path
 	}
 })
+
+//规则选择
+const changeSku = (item:any) => {
+	if(item.disabled){
+		return
+	}
+	curSku.value = item.id;
+};
 
 const handlePreViewImage = (current: number) => {
 	const urls = tempGoodsInfo.value.appletProductImgDTOList ? tempGoodsInfo.value.appletProductImgDTOList.map(item => item.path) : []
@@ -231,6 +241,10 @@ onLoad((options: { id: string, type: string, placeOrder: string }) => {
 	width: 40rpx;
 	height: 10rpx;
 	border-radius: 4rpx;
+}
+
+.shelve {
+	filter: opacity(50%);
 }
 
 .goods-box {

@@ -15,13 +15,13 @@
 							<view class="goods-img">
 								<MaskBanner :is-use-type-mask="true"
 									:type="item.isPublish !== 1 ? 'shelves' : item.availStocks == 0 ? 'stock' : item.isSpecDeleted == 1 ? 'specDeleted' : item.isPres == 1 ? 'pres' : null"
-									v-if="item.isPublish !== 1 || item.availStocks == 0 || item.isSpecDeleted == 1 || item.isPres == 1">
+									v-if="item.disabled || item.isPres == 1">
 								</MaskBanner>
 								<image :src="item.path" mode="aspectFill"></image>
 							</view>
 							<view class="goods-info">
-								<GoodsTitle :state="item" :custom-style="{fontSize:'26rpx'}" />
-								<view class="sku-name">{{ item.specName }}</view>
+								<GoodsTitle :title="item.productName" :state="item" :is-auto-computed-title="false" :custom-style="{fontSize:'26rpx'}" />
+								<view class="sku-name" v-if="item.type == GoodsType.COMMON_GOODS" >{{ item.specName }}</view>
 								<view class="info-price">
 									<PriceContent :price='item.price' :price-font-size="36" :is-auto-computed="false">
 									</PriceContent>
@@ -75,7 +75,7 @@ import { storeToRefs } from "pinia";
 import { userInfoStore } from "@/stores/modules/user";
 import { useCartData } from "./hooks"
 import { useCommon } from "@/hooks";
-import { watch } from "vue"
+import { GoodsType } from "@/enum/goodsTypeEnum"
 
 const { token } = storeToRefs(userInfoStore())
 const { jumpToUrl } = useCommon()
@@ -181,12 +181,13 @@ onShow(() => {
 						box-sizing: border-box;
 						font-size: 28rpx;
 						flex: 1;
-						height: 170rpx;
+						min-height: 170rpx;
 						border-bottom: 3rpx solid #F8F8F8;
 						padding-bottom: 20rpx;
 						display: flex;
 						flex-direction: column;
 						justify-content: space-between;
+						flex-wrap: wrap;
 
 						.info-sku {
 							margin-top: 10rpx;

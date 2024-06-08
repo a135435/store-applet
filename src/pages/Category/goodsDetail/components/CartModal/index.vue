@@ -19,14 +19,16 @@
 								<view class="goods-img">
 									<MaskBanner :is-use-type-mask="true"
 										:type="item.isPublish !== 1 ? 'shelves' : item.availStocks == 0 ? 'stock' : item.isSpecDeleted == 1 ? 'specDeleted' : item.isPres == 1 ? 'pres' : null"
-										v-if="item.isPublish !== 1 || item.availStocks == 0 || item.isSpecDeleted == 1 || item.isPres == 1">
+										v-if="item.disabled || item.isPres == 1">
 									</MaskBanner>
 									<image :src="item.path" mode="aspectFill"></image>
 								</view>
 								<view class="goods-info">
-									<GoodsTitle :state="item" :isAutoComputed="false"
+									<GoodsTitle :title="item.productName" :state="item"
+										:is-auto-computed-title="false"
 										:custom-style="{ fontSize: '26rpx' }" />
-									<view class="sku-name">{{ item.specName }}</view>
+									<view class="sku-name" v-if="item.type == GoodsType.COMMON_GOODS">{{ item.specName
+										}}</view>
 									<view class="info-price">
 										<view class="price-warp">
 											<PriceContent :price='item.price' :price-font-size="36"
@@ -53,7 +55,7 @@
 						<view class="footer-price">
 							<text class="price-icon">￥</text>
 							<text class="price-warp">
-								{{ sumPrice }}
+								{{ sumPrice.toFixed(2) }}
 							</text>
 						</view>
 					</view>
@@ -80,6 +82,7 @@ import cartEmpty from '@/static/images/cart/empty.png'
 import LoadLoading from "@/components/LoadLoading/index.vue";
 import useCartData from "@/pages/Cart/hooks/useCartData";
 import { useCommon } from "@/hooks";
+import { GoodsType } from "@/enum/goodsTypeEnum";
 interface Props {
 	show: boolean;
 	safeBottom: boolean;
@@ -198,7 +201,7 @@ watch(() => props.show, (val) => {
 
 
 						.goods-info {
-							height: 170rpx;
+							min-height: 170rpx;
 							box-sizing: border-box;
 							font-size: 28rpx;
 							flex: 1;
@@ -217,6 +220,7 @@ watch(() => props.show, (val) => {
 								display: flex;
 								align-items: center;
 								justify-content: space-between;
+								flex-wrap: wrap;
 
 								.price-warp {
 									display: flex;

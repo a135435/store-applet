@@ -62,9 +62,6 @@ export const filterSkuMin = (list:any[])=>{
   if(!isArray(list)){
     throw new Error("It must be an array");
   }
-  if(!list.length){
-    throw new Error("It can't be empty");
-  }
   if(list.length == 1){
     return list[0]
   }

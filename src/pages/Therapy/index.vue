@@ -41,8 +41,8 @@ const initParams = {
 const modal = ref({ ...initParams })
 const { jumpToUrl } = useCommon()
 const { cateList, getCateList } = useCateData({
-    type:2,
-    isAll:true
+    isAll:true,
+    modal
 })
 const { goodsList, loadGoodsData, reloadGoodsData, goodsLoading } = useGoodData({
     isUseToken:true,

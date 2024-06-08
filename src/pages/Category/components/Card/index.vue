@@ -2,31 +2,43 @@
 	<view class="card-box">
 		<view class="image">
 			<MaskBanner :is-use-type-mask="true"
-				:type="cardInfo.availStocks == 0 ? 'stock' : cardInfo.isPres == 1 ? 'pres' : null"
-				v-if="cardInfo.availStocks == 0 || cardInfo.isPres == 1"></MaskBanner>
+				:type="totalStock == 0 ? 'stock' : cardInfo.isPres == 1 ? 'pres' : null"
+				v-if="totalStock == 0 || cardInfo.isPres == 1">
+			</MaskBanner>
 			<van-image fit="cover" :lazy-load="true" width="100%" height="100%" :src="cardInfo.firstImg" />
 		</view>
 		<view class="card-content">
-			<GoodsTitle :state="cardInfo" :custom-style="{fontSize:'26rpx'}" />
+			<GoodsTitle :state="cardInfo" :custom-style="{ fontSize: '26rpx' }" />
 			<view class="content-opt">
-				<PriceContent :price="cardInfo.price" :is-auto-computed="false" :price-font-size="36"/>
-				<view @click.stop="handleClick" v-if="!cardInfo.purchaseCount">
-					<van-button type="primary" size="small" round>购买</van-button>
-				</view>
-				<NumberBox :value="isNullOrUnDef(cardInfo.purchaseCount) ? 0 : cardInfo.purchaseCount"
-					:max-size="cardInfo.upper || 99" :min-size="0" :max-stock="cardInfo.availStocks" @onStep="handleCartUpdate" v-else></NumberBox>
+				<PriceContent :price="minSkuInfo.price" :is-auto-computed="false" :price-font-size="36" />
+				<template v-if="cardInfo.type == GoodsType.COMMON_GOODS">
+					<view @click.stop="handleClick">
+						<van-button type="primary" size="small" round>购买</van-button>
+					</view>
+				</template>
+				<template v-else>
+					<view @click.stop="handleClick" v-if="!cardInfo.purchaseCount">
+						<van-button type="primary" size="small" round>购买</van-button>
+					</view>
+					<NumberBox :value="isNullOrUnDef(cardInfo.purchaseCount) ? 0 : cardInfo.purchaseCount"
+						:max-size="minSkuInfo.upper" :min-size="0" :max-stock="minSkuInfo.availStocks"
+						@onStep="handleCartUpdate" v-else></NumberBox>
+				</template>
 			</view>
 		</view>
 	</view>
 </template>
 
 <script setup lang="ts">
+import { computed, watch, ref } from "vue";
 import GoodsTitle from "../../goodsDetail/components/GoodsTitle.vue"
 import NumberBox from "../NumberBox.vue"
 import PriceContent from "../PriceContent.vue"
 import { userInfoStore } from "@/stores/modules/user";
 import MaskBanner from "@/components/MaskBanner/index.vue";
 import { isNullOrUnDef } from "@/utils/isUtils";
+import { GoodsType } from "@/enum/goodsTypeEnum";
+import { filterSkuMin } from "@/utils/commonUtils";
 import { storeToRefs } from "pinia";
 import { useCommon } from "@/hooks";
 interface Props {
@@ -44,6 +56,29 @@ const emits = defineEmits<{
 	(e: 'updateCart', val: OptionUpdate): void;
 	(e: 'delCart', val: OptionDel): void;
 }>()
+const normalMaxSize = ref<number>(99);
+const skuList = computed<any[]>(() => {
+	return props.cardInfo?.appletProductSpecDTOList || []
+});
+
+//最小规格数据
+const minSkuInfo = computed(() => {
+	const info = filterSkuMin(skuList.value)
+	return {
+		...info,
+		price: info.price || 0,
+		upper: info.upper || normalMaxSize.value,
+		availStocks: info.availStocks || 0
+	}
+})
+
+//获取总库存数量
+const totalStock = computed(() => {
+	return skuList.value.reduce((pre, cur) => {
+		return pre + (cur.availStocks || 0);
+	}, 0);
+})
+
 const handleClick = () => {
 	if (!token.value) {
 		jumpToUrl('Login')
@@ -51,18 +86,17 @@ const handleClick = () => {
 	}
 	emits('chooseSku', props.cardInfo.id)
 }
-
 const handleCartUpdate = (val: number, count: number) => {
 	if (count > 0) {
 		emits('updateCart', {
 			productId: props.cardInfo.id,
-			specId: props.cardInfo.specId,
+			specId: minSkuInfo.value?.id,
 			number: val,
 		})
 	} else {
 		emits('delCart', {
 			productId: props.cardInfo.id,
-			specId: props.cardInfo.specId,
+			specId: minSkuInfo.value?.id,
 		})
 	}
 }
@@ -96,7 +130,7 @@ const handleCartUpdate = (val: number, count: number) => {
 		justify-content: space-between;
 
 		.content-opt {
-            margin-top: 8rpx;
+			margin-top: 8rpx;
 			display: flex;
 			justify-content: space-between;
 			align-items: center;

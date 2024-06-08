@@ -1,8 +1,7 @@
 <template>
     <view class="cate-banner">
         <view class="cate-list">
-            <view class="cate-item" v-for="item in cateList" :key="item.id"
-                @click="jumpToUrl('Cate', { id: item.id, name: item.name })">
+            <view class="cate-item" v-for="item in cateList" :key="item.id" @click="handleJump(item)">
                 <image :src="item.iconPath" mode="aspectFill"></image>
                 <view class="cate-name text-ellipsis">{{ item.name }}</view>
             </view>
@@ -33,13 +32,6 @@ import integral from "@/static/images/home/integral.png";
 import { useCommon } from "@/hooks";
 import { useCateData } from "@/pages/Category/hooks";
 const { jumpToUrl } = useCommon()
-const { cateList, getCateList } = useCateData({
-    type: 1,
-    isAll: false,
-    spliceNum: 8,
-    isFilterShow: true
-})
-type PannelKeys = "perferentail" | "integral";
 interface Pannel {
     key: PannelKeys;
     name: string;
@@ -48,6 +40,17 @@ interface Pannel {
     bgUrl: string;
     color: 'rgba(248, 81, 88, 0.7)' | 'rgba(252, 154, 59, 0.7)';
 }
+const initParams = {
+	type:null
+}
+const modal = ref({...initParams})
+const { cateList, getCateList } = useCateData({
+    isAll: false,
+    spliceNum: 8,
+    isFilterShow: true,
+    modal
+})
+type PannelKeys = "perferentail" | "integral";
 const props = withDefaults(
     defineProps<{
         isShowCard: boolean;
@@ -92,6 +95,14 @@ const handleNav = (key: PannelKeys) => {
             break;
     }
 };
+const handleJump = (info: any) => {
+    const urlMap: Record<GoodsNamesType, 'Cate' | 'Therapy'> = {
+        1: 'Cate',
+        2: 'Therapy',
+        3: 'Cate',
+    }
+    jumpToUrl(urlMap[info.type], { id: info.id, name: info.name, type: info.type })
+}
 onMounted(() => {
     getCateList()
 })

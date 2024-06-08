@@ -1,42 +1,45 @@
 <template>
 	<view class="category-box">
 		<view class="header-search-box" :style="customStyle">
-            <view class="search-box" :style="{ height: `${rectInfo.rectbtnHeight}px` }">
+			<view class="search-box" :style="{ height: `${rectInfo.rectbtnHeight}px` }">
 				<view class="back" @click="handleBack">
 					<van-icon name="arrow-left" />
 				</view>
-                <view class="search-input" @click="jumpToUrl('Search')">
-                    <image class="customer-icon" :src="searchIcon" mode="aspectFit"></image>
-                    <input type="text" readonly  placeholder="商品名称" />
-                </view>
-            </view>
-        </view>
+				<view class="search-input" @click="jumpToUrl('Search')">
+					<image class="customer-icon" :src="searchIcon" mode="aspectFit"></image>
+					<input type="text" readonly placeholder="商品名称" />
+				</view>
+			</view>
+		</view>
 		<view class="content-box">
 			<view class="sidebar" :style="sideBarStyle">
-				<SideBar :value="modal.cateId" @update:value="handleSideClick" v-model:name="modal.cateName"></SideBar>
+				<SideBar :value="modal.cateId" :type="modal.type" @update:value="handleSideClick"
+					v-model:name="modal.cateName"></SideBar>
 			</view>
 			<view class="content-detail">
 				<view class="detail-title">{{ modal.cateName }}</view>
 				<scroll-view class="card-list" :style="goodsBarStyle" scroll-y @scrolltolower="loadGoodsData">
-					<view class="card-item" v-for="item in goodsList" @click="jumpToUrl('GoodsDetail',{id:item.id,type:1,placeOrder:modal.placeOrder})"
+					<view class="card-item" v-for="item in goodsList"
+						@click="jumpToUrl('GoodsDetail', { id: item.id, type: 1, placeOrder: modal.placeOrder })"
 						:key="item.id">
-						<Card :cardInfo='item' @chooseSku='chooseSku' @updateCart="updateCart"
-							@delCart="delCart"></Card>
+						<Card :cardInfo='item' @chooseSku='chooseSku' @updateCart="updateCart" @delCart="delCart">
+						</Card>
 					</view>
 					<LoadLoading :show='goodsLoading' />
 					<van-empty description="暂无商品" :image="goodsEmpty" v-if="!goodsLoading && !goodsList.length" />
 				</scroll-view>
 			</view>
 		</view>
-		<GoodsSkuModal v-model:show="show" :place-order="modal.placeOrder" :is-auto-computed-price="false" :is-show-init-cart-count="true" @add-cart="addCart" :state='skuState' type="shop" :safeBottom='false' />
+		<GoodsSkuModal v-model:show="show" :place-order="modal.placeOrder" :is-auto-computed-price="false"
+			:is-show-init-cart-count="true" @add-cart="addCart" :state="skuState" type="shop" :safeBottom='false' />
 	</view>
 </template>
 
 <script lang="ts" setup>
-import { onShow,onLoad } from "@dcloudio/uni-app";
+import { onShow, onLoad } from "@dcloudio/uni-app";
 import { ref, watch, computed, onMounted } from "vue"
-import { useGoodData, useRecipeHint,useCartOpt } from "./hooks"
-import {useCommon} from "@/hooks";
+import { useGoodData, useRecipeHint, useCartOpt } from "./hooks"
+import { useCommon } from "@/hooks";
 import SideBar from "./components/SideBar.vue";
 import Card from "./components/Card/index.vue";
 import LoadLoading from "@/components/LoadLoading/index.vue"
@@ -46,42 +49,50 @@ import searchIcon from "@/static/images/home/search.png";
 import { userInfoStore } from "@/stores/modules/user";
 import { storeToRefs } from "pinia";
 const { token } = storeToRefs(userInfoStore())
-const initParams = {
-	type:1,
+const initParams: any = {
+	type: null,
 	cateId: '',
 	cateName: '全部',
-	placeOrder:null,
+	placeOrder: null,
 }
-const modal = ref({ ...initParams })
-const { jumpToUrl,customStyle,handleBack,rectInfo } = useCommon()
+const modal = ref<{
+	type: GoodsNamesType,
+	cateId: string,
+	cateName: string,
+	placeOrder: any,
+}>({ ...initParams })
+const { jumpToUrl, customStyle, handleBack, rectInfo } = useCommon()
 const { goodsBarStyle, sideBarStyle } = useRecipeHint()
-const { goodsList, loadGoodsData, goodsLoading, reloadGoodsData} = useGoodData({
-	isUseToken:true,
+const { goodsList, loadGoodsData, goodsLoading, reloadGoodsData } = useGoodData({
+	isUseToken: true,
 	modal
 })
-const { addCart,updateCart,delCart } = useCartOpt(goodsList)
+const { addCart, updateCart, delCart } = useCartOpt(goodsList)
+const productId = ref<string>(null)
 const show = ref<boolean>(false)
 const skuState = ref<any>({})
 //购买
 const chooseSku = (id: string) => {
+	// productId.value = id
 	//获取当前商品
 	const info = goodsList.value.find(item => item.id === id) || {}
 	skuState.value = JSON.parse(JSON.stringify(info))
 	show.value = true
 }
 
-const handleSideClick = (cateId:string)=>{
-  modal.value.cateId = cateId
-  reloadGoodsData()
+const handleSideClick = (cateId: string) => {
+	modal.value.cateId = cateId
+	reloadGoodsData()
 }
-watch(()=>token.value,()=>{
+watch(() => token.value, () => {
 	reloadGoodsData()
 })
-onLoad(({id,name,placeOrder}) => {
-	if(id){
-        modal.value.cateId = id
+onLoad(({ id, name, placeOrder, type }) => {
+	if (id) {
+		modal.value.cateId = id
 		modal.value.cateName = name
 	}
+	modal.value.type = type
 	modal.value.placeOrder = placeOrder
 })
 onShow(() => {
@@ -97,33 +108,33 @@ onShow(() => {
 	box-sizing: border-box;
 
 	.header-search-box {
-        width: 100vw;
-        box-sizing: border-box;
+		width: 100vw;
+		box-sizing: border-box;
 
-        .search-box {
-            width: 100%;
-            display: flex;
-            align-items: center;
+		.search-box {
+			width: 100%;
+			display: flex;
+			align-items: center;
 
-            .search-input {
-                flex: 1;
+			.search-input {
+				flex: 1;
 				margin-left: 10rpx;
-                height: 100%;
-                border-radius: 45rpx;
-                box-sizing: border-box;
-                display: flex;
-                align-items: center;
-                padding: 20rpx;
-                background-color: #F8F8F8;
+				height: 100%;
+				border-radius: 45rpx;
+				box-sizing: border-box;
+				display: flex;
+				align-items: center;
+				padding: 20rpx;
+				background-color: #F8F8F8;
 
-                image {
-                    width: 30rpx;
-                    height: 30rpx;
-                    margin-right: 10rpx;
-                }
-            }
-        }
-    }
+				image {
+					width: 30rpx;
+					height: 30rpx;
+					margin-right: 10rpx;
+				}
+			}
+		}
+	}
 
 	.recipeHint-box {
 		padding: 20rpx 20rpx 10rpx;

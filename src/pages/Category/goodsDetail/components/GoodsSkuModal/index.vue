@@ -6,20 +6,21 @@
 			<view class="goods-content">
 				<view class="goods-img">
 					<MaskBanner :is-use-type-mask="true"
-						:type="tempRef.isPublish !== 1 ? 'shelves' : availStocks == 0 ? 'stock' : tempRef.isPres == 1 ? 'pres' : null"
-						v-if="tempRef.isPublish !== 1 || availStocks == 0 || tempRef.isPres == 1"></MaskBanner>
+						:type="tempRef.isPublish !== 1 ? 'shelves' : curGoodsInfo.availStocks == 0 ? 'stock' : curGoodsInfo.isDeleted == 1 ? 'specDeleted' : tempRef.isPres == 1 ? 'pres' : null"
+						v-if="tempRef.isPublish !== 1 || curGoodsInfo.disabled || tempRef.isPres == 1">
+					</MaskBanner>
 					<image :src="tempRef.path || tempRef.firstImg" @click="handlePreViewImage(0)" mode="aspectFill">
 					</image>
 				</view>
 				<view class="content-detail">
 					<GoodsTitle :state="tempRef" />
-					<PriceContent :appletProductSpecDTOList='tempRef.appletProductSpecDTOList || []'
-						:is-auto-computed="isAutoComputedPrice" :price="tempRef.price || 0" />
+					<PriceContent :appletProductSpecDTOList='skuList' :is-auto-computed="isAutoComputedPrice"
+						:price="curGoodsInfo.price" />
 				</view>
 			</view>
-			<view class="sku-list" v-if="tempRef.appletProductSpecDTOList">
-				<view class="tag-item" @click='handleSkuClick(item)'
-					v-for="item in (tempRef.appletProductSpecDTOList || [])" :key="item.id">
+			<view class="sku-list" v-if="tempRef.type == GoodsType.COMMON_GOODS">
+				<view class="tag-item" :class="{ shelve: item.disabled }" @click='handleSkuClick(item)'
+					v-for="item in skuList" :key="item.id">
 					<TagBtn :active='item.id === curSku' :custom-style="customStyleTag">
 						{{ item.name }}
 					</TagBtn>
@@ -28,8 +29,8 @@
 			<view class="add-cart">
 				<view class="add-title">数量</view>
 				<view class="add-opt">
-					<NumberBox :value="cartNum" :max-stock="availStocks" @update:value='handleStepChange'
-						:maxSize='cartMax' />
+					<NumberBox :value="cartNum" :max-stock="curGoodsInfo.availStocks" @update:value='handleStepChange'
+						:maxSize='curGoodsInfo.upper' />
 				</view>
 			</view>
 			<view class="footer-box">
@@ -64,6 +65,7 @@ import { isObject } from "@/utils/isUtils";
 import useCart from "./hooks/useCart";
 import type { BtnType, OptionAdd } from "./hooks/useCart";
 import type { StyleValue } from "vue";
+import { GoodsType } from "@/enum/goodsTypeEnum";
 interface Props {
 	isShowInitCartCount: boolean;
 	productId?: string;
@@ -72,7 +74,9 @@ interface Props {
 	safeBottom: boolean;
 	customStyle: string | Object | null;
 	isAutoComputedPrice: boolean;
+	//底部按钮类型
 	type: BtnType,
+	//提交类型
 	modalType: BtnType,
 	placeOrder: string | null,
 	skuId: string | null
@@ -83,7 +87,7 @@ const props = withDefaults(defineProps<Props>(), {
 	safeBottom: true,
 	state: () => ({}),
 	customStyle: () => ({}),
-	isAutoComputedPrice: true,
+	isAutoComputedPrice: false,
 	type: 'cart',
 	modalType: 'cart',
 	skuId: null,
@@ -96,7 +100,7 @@ const emits = defineEmits<{
 	(e: 'update:skuId', val: string): void;
 }>()
 const tempRef = ref({ ...props.state })
-const { handleSave, cartNum, cartMax, availStocks, curSku } = useCart(tempRef, _placeOrder)
+const { handleSave, cartNum, curSku, curGoodsInfo, skuList } = useCart(tempRef, _placeOrder)
 const _show = computed({
 	get: () => props.show,
 	set: (val) => emits('update:show', val)
@@ -140,7 +144,12 @@ const handleStepChange = (val: number) => {
 	cartNum.value = val
 }
 const handleSkuClick = (val: any) => {
+	if (val.disabled) {
+		return
+	}
 	curSku.value = val.id
+	cartNum.value = 1
+	emits('update:skuId', curSku.value)
 }
 const getDetail = async () => {
 	try {
@@ -175,8 +184,10 @@ watch(() => props.productId, (newVal) => {
 	}
 })
 watch(() => props.show, (newVal) => {
-	if (newVal && props.isShowInitCartCount) {
-		cartNum.value = 1
+	if (newVal) {
+		if (props.isShowInitCartCount) {
+			cartNum.value = 1
+		}
 	}
 })
 watch(() => props.skuId, (newVal) => {
@@ -187,6 +198,10 @@ watch(() => props.skuId, (newVal) => {
 </script>
 
 <style scoped lang="scss">
+.shelve {
+	filter: opacity(50%);
+}
+
 .goods-sku-box {
 	font-size: 28rpx;
 	padding: 60rpx 24rpx 24rpx;
@@ -204,10 +219,12 @@ watch(() => props.skuId, (newVal) => {
 			position: relative;
 			margin-right: 20rpx;
 			box-sizing: border-box;
+			width: 160rpx;
+			height: 160rpx;
 
 			image {
-				width: 160rpx;
-				height: 160rpx;
+				width: 100%;
+				height: 100%;
 				min-width: 160rpx;
 				border-radius: 20rpx;
 			}

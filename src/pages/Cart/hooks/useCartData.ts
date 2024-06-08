@@ -71,16 +71,6 @@ export default function (props:Props) {
     const isPres = checkList.value.some((item) => item.isPres === 1);
     //存在非处方药
     const noPres = checkList.value.some((item) => item.isPres !== 1);
-    //存在普通商品
-    const isGoods = checkList.value.some((item) => item.type == GoodsType.COMMON_GOODS);
-    if (isPres && isGoods && btnStatus.value === "save") {
-      uni.showToast({
-        title: "因政策要求，处方药和普通商品须分开下单",
-        icon: "none",
-        mask: true,
-      });
-      return false;
-    }
     if (isPres && noPres && btnStatus.value === "save") {
       uni.showToast({
         title: "因政策要求，处方药和非处方药商品须分开下单",

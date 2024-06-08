@@ -12,10 +12,18 @@ export default function () {
   const showSku = ref<boolean>(false);
   const modalType = ref<BtnType>('cart');
   const _btnType = ref<BtnType>('cart');
+  const skuList = computed<any[]>(() => {
+    let list = tempGoodsInfo.value?.appletProductSpecDTOList || []
+    return list.map((item) => {
+      return {
+        ...item,
+        disabled:!item.availStocks||item.isDeleted == 1
+      }
+    });
+  });
   //已售数量
   const initSaled = computed<string>(() => {
-    const skuList: any[] = tempGoodsInfo.value?.appletProductSpecDTOList || [];
-    const sumPrice = skuList.reduce((pre, item) => {
+    const sumPrice = skuList.value.reduce((pre, item) => {
       const salePrice =item.initSaled + item.soldQty
       pre += salePrice;
       return pre;
@@ -24,16 +32,14 @@ export default function () {
   });
   //用药周期
   const cycleDay = computed<number>(() => {
-    const skuList: any[] = tempGoodsInfo.value?.appletProductSpecDTOList || [];
-    return skuList.reduce((pre, item) => {
+    return skuList.value.reduce((pre, item) => {
       pre += item.cycle;
       return pre;
     }, 0);
   })
   //日均周期
   const dailyCost = computed<string>(() => {
-    const skuList: any[] = tempGoodsInfo.value?.appletProductSpecDTOList || [];
-    const price = skuList.reduce((pre, item) => {
+    const price = skuList.value.reduce((pre, item) => {
       pre += item.dailyCost;
       return pre;
     }, 0);
@@ -51,23 +57,6 @@ export default function () {
     }
     return info;
   })
-  // const goodsPrice = computed<number>(() => {
-  //   let result = 0;
-  //   if (curSku.value) {
-  //     const info =
-  //       tempGoodsInfo.value?.appletProductSpecDTOList?.find(
-  //         (item) => item.id == curSku.value
-  //       ) || {};
-  //     result = info.price / 100;
-  //   } else {
-  //     result = 0;
-  //   }
-  //   return result;
-  // });
-  //规则选择
-  const changeSku = (id: string) => {
-    curSku.value = id;
-  };
   const getDetail = async () => {
     try {
       uni.showLoading({ title: "加载中", mask: true });
@@ -75,10 +64,7 @@ export default function () {
       uni.hideLoading();
       tempGoodsInfo.value = res || {};
       //获取最低价格的sku
-      if (tempGoodsInfo.value.appletProductSpecDTOList) {
-        const skuList: any[] = tempGoodsInfo.value?.appletProductSpecDTOList || [];
-        curSku.value = filterSkuMin(skuList).id
-      }
+      curSku.value = filterSkuMin(skuList.value).id
     } catch (e) {
       uni.hideLoading();
       uni.showToast({
@@ -99,8 +85,6 @@ export default function () {
     initSaled,
     cycleDay,
     dailyCost,
-    changeSku,
-    curSku,
     showSku,
     detailId,
     productInsertsDTO,
