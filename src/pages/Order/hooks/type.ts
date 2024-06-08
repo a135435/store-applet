@@ -7,7 +7,7 @@ export interface card_list {
     status: number;
     customerName:string;
     customerNickname:string;
-    fromType:string;
+    fromType:number;
     createTime:string;
     cancellationTime?:number;
     completeType:number;
