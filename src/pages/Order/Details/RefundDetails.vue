@@ -9,7 +9,7 @@
             </text>
           </view>
           <van-radio-group >
-            <van-cell-group :border="false">
+            <van-cell-group :value="form.cause" @change="radioChange('cause',$event)" :border="false">
               <van-cell title="仅退款" center label="没收到货或与商家协商不用退货" clickable data-name="1">
                 <van-radio slot="right-icon" name="1" />
               </van-cell>
@@ -21,11 +21,22 @@
 <!--              </van-cell>-->
             </van-cell-group>
           </van-radio-group>
-          <!--          <van-image v-if="form.datailData.presFile" @click="showImage(datailData.presFile)" width="170rpx" height="220rpx" :src='props.datailData.presFile'></van-image>-->
         </view>
       </view>
       <view class="info">
-        <van-cell title="退款金额" center :value="'￥'+112.05" :label="金额不可修改" clickable data-name="2">
+        <van-cell title="退款金额" center :label="order.status == 2?'金额不可修改':''" clickable data-name="2">
+          <van-field
+              :border="false"
+              type="number"
+              precision="2"
+              custom-style="padding-right: 0 !important;"
+              :value="order.status == 2?money_str(form.refundAmount):form.refundAmount"
+              @input="inputChange('refundAmount',$event)"
+              error-message-align="right"
+              input-align="right"
+              :readonly="order.status == 2"
+              placeholder="请填写退款金额"
+          />
         </van-cell>
       </view>
       <view class="info">
@@ -76,36 +87,6 @@
           </text>
         </view>
         <van-cell-group :border="false">
-          <van-uploader file-list="{{ fileList }}" />
-        </van-cell-group>
-      </view>
-      <view class="info">
-        <view class="title">
-          <text>
-            上传图片（{{ fileList.length }}/9）
-          </text>
-        </view>
-        <van-cell-group :border="false">
-          <van-uploader file-list="{{ fileList }}" />
-        </van-cell-group>
-      </view>
-      <view class="info">
-        <view class="title">
-          <text>
-            上传图片（{{ fileList.length }}/9）
-          </text>
-        </view>
-        <van-cell-group :border="false">
-          <van-uploader file-list="{{ fileList }}" />
-        </van-cell-group>
-      </view>
-      <view class="info">
-        <view class="title">
-          <text>
-            上传图片（{{ fileList.length }}/9）
-          </text>
-        </view>
-        <van-cell-group :border="false">
           <van-uploader v-bind:file-list="fileList" v-bind:after-read="afterRead"/>
         </van-cell-group>
       </view>
@@ -132,7 +113,7 @@ import {detail} from "@/pages/Order/hooks";
 import {ref} from "vue";
 import {onLoad} from "@dcloudio/uni-app";
 
-const {cause,CancelFrom,refundObj} = detail()
+const {cause,CancelFrom,refundObj,money_str,refund_Status} = detail()
 // 表单信息
 const form = ref<any>(CancelFrom)
 // 原因列表状态
@@ -159,6 +140,10 @@ const fileList = ref<any>([
   },
 ])
 const errors = ref<boolean>(false)
+const radioChange = (key: string | number, e: { detail: any; }) => {
+  form.value[key] = e.detail
+  form.value.refundAmount = refund_Status(form.value.cause,order.value)
+}
 // 输入框校验
 const inputChange = (key: string | number, e: { detail: any; })=>{
   form.value[key] = e.detail?.value??e.detail
@@ -200,8 +185,13 @@ const save = () => {
     return
   }
 }
+
 onLoad(e=>{
   order.value = JSON.parse(decodeURIComponent(e.data))
+  form.value.refundAmount = refund_Status(form.value.cause,order.value)
+  console.log(order.value)
+  console.log(form.value.refundAmount)
+  console.log(form.value)
 })
 </script>
 

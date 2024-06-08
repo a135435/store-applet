@@ -269,10 +269,18 @@
         </view>
       </view>
       <view class="details-operation" v-if="placeOrder!='1'" :style="btnStyle">
-        <view v-if="OrderData.status === 3" class="details-button">
-          <van-button round type="primary" @click="buttonClick('请确认是否收到该货物')">确认收货</van-button>
+        <view v-if="OrderData.status === 3" class="details-button1" style="grid-template-columns: 1fr 1fr 1fr;">
+          <view class="right-button">
+            <van-button round type="primary" @click="jumpClick('CancelDetail',OrderData)">取消订单</van-button>
+          </view>
+          <view class="left-button">
+            <van-button round type="primary" @click="jumpClick('RefundDetails',OrderData)">申请退款</van-button>
+          </view>
+          <view class="left-button">
+            <van-button round type="primary" @click="buttonClick('请确认是否收到该货物')">确认收货</van-button>
+          </view>
         </view>
-        <view v-else-if="OrderData.status === 2" class="details-button2">
+        <view v-else-if="OrderData.status === 2" class="details-button1" style="grid-template-columns: 6fr 6fr;">
           <view class="left-button">
             <van-button round type="primary" @click="jumpClick('RefundDetails',OrderData)">申请退款</van-button>
           </view>
@@ -379,6 +387,8 @@ const btnStyle = computed(() => {
     paddingBottom: `${rectInfo.value.mBSize}px`,
   }
 })
+// 是否第一次进入页面 1:是,
+const Load = ref<boolean>(true)
 // 是否代下单 1:是,
 const placeOrder = ref<string>('0')
 // 定时器
@@ -689,11 +699,13 @@ onLoad(e => {
   placeOrder.value = e.placeOrder
   shareOrder.value = e.shareOrder
   id.value = e.orderCode
+  OrderInit()
 })
 onShow(e=>{
-  if (token.value){
+  if (token.value && !Load.value){
     OrderInit()
   }
+  Load.value = false
 })
 onUnload( ()=>{
   // 页面卸载时清除定时器
@@ -912,32 +924,6 @@ $top:166rpx;
         color: #fff !important;
       }
     }
-    .details-button2{
-      display: grid;
-      grid-template-columns: 6fr 6fr;
-      background: #fff;
-      padding: 16rpx 24rpx;
-      box-sizing: border-box;
-      .left-button{
-        ::v-deep button{
-          width: 94%;
-          margin-left: 3%;
-          height: 80rpx;
-          font-size: 28rpx;
-          color: #fff !important;
-          border-width: 0;
-        }
-      }
-      .right-button{
-        ::v-deep button{
-          width: 94%;
-          margin-left: 3%;
-          height: 80rpx;
-          font-size: 28rpx;
-          color: #fff !important;
-        }
-      }
-    }
     .details-button1 {
       display: grid;
       grid-template-columns: 3fr 8fr;
@@ -947,6 +933,7 @@ $top:166rpx;
       .left-button{
         ::v-deep button{
           width: 94%;
+          margin-left: 3%;
           height: 80rpx;
           font-size: 28rpx;
           background-color: #F8F8F8;
@@ -957,6 +944,7 @@ $top:166rpx;
       .right-button{
         ::v-deep button{
           width: 94%;
+          margin-left: 3%;
           height: 80rpx;
           font-size: 28rpx;
           color: #fff !important;

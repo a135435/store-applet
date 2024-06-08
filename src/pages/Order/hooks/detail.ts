@@ -19,8 +19,8 @@ export default function () {
 
     const refundObj = {
         code:'',
-        status:null,
-        payType:'',
+        status:1,
+        payType:1,
         money:0,
         payedMoney:0,
         cashOnDelivery:0,
@@ -29,16 +29,42 @@ export default function () {
     }
 
     // 退款金额
-    const refund_Status = computed(() => {
-        return(val,data)=>{
-            switch (val) {
-                case '1':
-                    return data
-                case '2':
-                    return '物流代收金额'
-                case '3':
-                    return '在线支付金额'
+    const refund_Status = ((val,data) => {
+        // val 退款方式
+        switch (data.payType) {
+                // 在线支付
+                case 1:
+                    return (data.onlinePayment/100).toFixed(2)
+                // 物流代收
+                case 2:
+                    return (data.cashOnDelivery/100).toFixed(2)
+                // 支付定金
+                case 3:
+                    switch (data.status) {
+                        // 代发货
+                        case 2:
+                            return (data.onlinePayment/100).toFixed(2)
+                        // 待收货
+                        case 3:
+                            // 仅退款
+                            if (val == '1'){
+                                return (data.onlinePayment/100).toFixed(2)
+                            }else if(val == '2'){
+                                return (data.money/100).toFixed(2)
+                            }else {
+                                return 0.00
+                            }
+                        // 已完成
+                        case 4:
+                            return (data.money/100).toFixed(2)
+                    }
             }
+    })
+
+    // 金额拼接
+    const money_str = computed(()=>{
+        return (val)=>{
+            return '￥' + val
         }
     })
     // 退款原因状态
@@ -64,15 +90,18 @@ export default function () {
     // })
     // 取消订单提交表单
     const CancelFrom = {
-        cause:0,
+        cause:'1',
         causeName:'',
         specificReason:'',
-        phone:''
+        phone:'',
+        refundAmount:0
     }
 
     return {
         cause,
         CancelFrom,
-        refundObj
+        refundObj,
+        refund_Status,
+        money_str
     }
 }

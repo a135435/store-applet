@@ -269,6 +269,7 @@ const buttonClick = (btn:boolean,s:number,code:string,completeType:number) => {
         break
       case 3:
         if (completeType == 5){
+          OrderCode.value = code
           OkClick(3,true)
         }else {
           showDialog(code,1)
@@ -338,6 +339,7 @@ const Del = (code:string)=>{
 }
 // 确认收货订单
 const PostConfirmSign = (code:string)=>{
+  console.log(code)
   uni.showLoading({
     title: "确认收货中...",
     mask: true,
