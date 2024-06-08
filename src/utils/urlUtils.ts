@@ -31,7 +31,7 @@ function getURLPrefix(url?: string) {
   return `${PROFIX}`;
 }
 
-
+/**获取oss前缀 */
 function getOssUrlPrefix(){
   const isTest = isTestEnv();
   const isProd = isProdEnv();
@@ -51,6 +51,7 @@ function getOssUrlPrefix(){
   }
 }
 
+/**获取store-api前缀 */
 function getApiUrlPrefix(){
   const isTest = isTestEnv();
   const isProd = isProdEnv();
@@ -69,6 +70,7 @@ function getApiUrlPrefix(){
   }
 }
 
+/**获取图片前缀 */
 function getImgUrlPrefix(){
   const isTest = isTestEnv();
   const isProd = isProdEnv();
@@ -87,16 +89,34 @@ function getImgUrlPrefix(){
   }
 }
 
-
+/**获取basic-api前缀 */
 function getBasicPlatformPrefix(){
   const isProd = isProdEnv();
   const PROFIX = isProd ? `${import.meta.env.VITE_PROD_BASIC_BASE_URL}` : import.meta.env.VITE_DEV_BASIC_BASE_URL;
   return PROFIX
 }
 
+/**获取basic-api完整地址 */
 function basicPlatformUrl(url:string){
     const PROFIX = getBasicPlatformPrefix()
     return `${PROFIX}${url}`;
 }
-export { parseUrlParams, getURLPrefix,getOssUrlPrefix,getApiUrlPrefix,getImgUrlPrefix,basicPlatformUrl,getBasicPlatformPrefix };
+
+/**获取pc商城前缀 */
+function getStorePCPrefix(){
+  const urlSplit = `${import.meta.env.VITE_PROD_STORE_BASE_URL}`.split('.')
+  urlSplit[0] = urlSplit[0].replace('-api','')
+  return urlSplit.join('.')
+}
+
+export { 
+  parseUrlParams, 
+  getURLPrefix,
+  getOssUrlPrefix,
+  getApiUrlPrefix,
+  getImgUrlPrefix,
+  basicPlatformUrl,
+  getBasicPlatformPrefix,
+  getStorePCPrefix 
+};
 
