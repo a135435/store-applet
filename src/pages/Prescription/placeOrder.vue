@@ -114,7 +114,7 @@ import {onLoad} from "@dcloudio/uni-app";
 import {PrescriptionGetRecord} from "@/services/api/prescription";
 import {createCacheStorage} from "@/utils/cache/storage";
 import {CacheConfig} from "@/utils/cache/config";
-import { navigateTo } from '@/routes/utils/navigateUtils';
+import {navigateTo, redirectTo} from '@/routes/utils/navigateUtils';
 import {RouteName} from "@/routes/enums/routeNameEnum";
 const { getRectSizeInfo, rectInfo } = userRectInfo()
 const customStyle = computed(() => {
@@ -148,7 +148,7 @@ const PostPres = async() => {
       res= await Pres(id.value);
     }
     const orderInfo = encodeURIComponent(JSON.stringify(res));
-    await navigateTo({
+    await redirectTo({
       url: RouteName.OrderConfirm,
       props:{
         orderInfo:orderInfo,
