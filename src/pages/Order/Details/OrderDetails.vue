@@ -273,10 +273,10 @@
           <view class="right-button">
             <van-button round type="primary" @click="jumpClick('CancelDetail',OrderData)">取消订单</van-button>
           </view>
-          <view class="left-button">
+          <view class="right-button">
             <van-button round type="primary" @click="jumpClick('RefundDetails',OrderData)">申请退款</van-button>
           </view>
-          <view class="left-button">
+          <view class="right-button">
             <van-button round type="primary" @click="buttonClick('请确认是否收到该货物')">确认收货</van-button>
           </view>
         </view>

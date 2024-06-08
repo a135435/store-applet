@@ -27,11 +27,12 @@
         <van-cell title="退款金额" center :label="order.status == 2?'金额不可修改':''" clickable data-name="2">
           <van-field
               :border="false"
-              type="number"
+              :type="'number'"
               precision="2"
               custom-style="padding-right: 0 !important;"
               :value="order.status == 2?money_str(form.refundAmount):form.refundAmount"
               @input="inputChange('refundAmount',$event)"
+              :error-message="!errors.refundAmount?'':'请输入正确的退款金额'"
               error-message-align="right"
               input-align="right"
               :readonly="order.status == 2"
@@ -45,7 +46,7 @@
               :border="false"
               :value="order.mobile"
               @input="inputChange('phone',$event)"
-              :error-message="errors?'请输入正确的手机号码':''"
+              :error-message="!errors.mobile?'':'请输入正确的手机号码'"
               error-message-align="right"
               label="联系电话"
               input-align="right"
@@ -112,7 +113,9 @@
 import {detail} from "@/pages/Order/hooks";
 import {ref} from "vue";
 import {onLoad} from "@dcloudio/uni-app";
-
+import {storeToRefs} from "pinia";
+import {userInfoStore} from "@/stores/modules/user";
+const { info } = storeToRefs(userInfoStore())
 const {cause,CancelFrom,refundObj,money_str,refund_Status} = detail()
 // 表单信息
 const form = ref<any>(CancelFrom)
@@ -120,6 +123,11 @@ const form = ref<any>(CancelFrom)
 const show = ref<boolean>(false)
 // 退款信息
 const order = ref<any>(refundObj)
+// 错误信息
+const errors = ref({
+  refundAmount:false,
+  mobile:false,
+})
 const onFinish = (item,index) => {
   show.value = false
   form.value.causeName = item
@@ -139,7 +147,6 @@ const fileList = ref<any>([
     deletable: true,
   },
 ])
-const errors = ref<boolean>(false)
 const radioChange = (key: string | number, e: { detail: any; }) => {
   form.value[key] = e.detail
   form.value.refundAmount = refund_Status(form.value.cause,order.value)
@@ -150,7 +157,10 @@ const inputChange = (key: string | number, e: { detail: any; })=>{
   // 校验各信息是否有无
   if (key == 'phone'){
     const phoneReg = /^1[3456789]\d{9}$/
-    errors.value = !phoneReg.test(form.value[key]);
+    errors.value.mobile = !phoneReg.test(form.value[key]);
+  }else if (key == 'refundAmount'){
+    let refundAmountReg = /^[0-9]+(.[0-9]{1,2})?$/
+    errors.value.refundAmount = !refundAmountReg.test(form.value.refundAmount);
   }
 }
 const afterRead = (event) => {
@@ -188,10 +198,9 @@ const save = () => {
 
 onLoad(e=>{
   order.value = JSON.parse(decodeURIComponent(e.data))
+  order.value.mobile = info.value.mobile
+  console.log(info.value)
   form.value.refundAmount = refund_Status(form.value.cause,order.value)
-  console.log(order.value)
-  console.log(form.value.refundAmount)
-  console.log(form.value)
 })
 </script>
 

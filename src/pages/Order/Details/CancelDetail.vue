@@ -64,6 +64,9 @@
 import {detail} from "@/pages/Order/hooks";
 import {ref} from "vue";
 import {onLoad} from "@dcloudio/uni-app";
+import {storeToRefs} from "pinia";
+import {userInfoStore} from "@/stores/modules/user";
+const { info } = storeToRefs(userInfoStore())
 const {cause,CancelFrom} = detail()
 // 表单信息
 const form = ref<any>(CancelFrom)
@@ -107,6 +110,7 @@ const save = () => {
 onLoad(e=>{
   let data = JSON.parse(decodeURIComponent(e.data))
   code.value = data.code
+  form.value.phone = info.value.mobile
 })
 </script>
 
