@@ -261,7 +261,7 @@ const buttonClick = (btn:boolean,s:number,code:string,completeType:number,fromTy
     switch (s) {
       case 1:
         // 付款
-        if (fromType == 1){
+        if (fromType == 3){
           showDialog(code,3)
         } else {
           PostPayOrder(code)
