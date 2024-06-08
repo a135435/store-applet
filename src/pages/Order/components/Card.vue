@@ -91,7 +91,7 @@
               <van-button
                   v-show="card_static_list[item.status].operation_left"
                   size="small"
-                  @click="buttonClick(false,item.status,item.code,null)"
+                  @click="buttonClick(false,item.status,item.code,null,item.fromType)"
                   custom-style="padding: 4rpx 24rpx;
                           background-color: #F8F8F8;
                           height:48rpx;
@@ -105,7 +105,7 @@
               <van-button
                   v-show="card_static_list[item.status].operation_right"
                   size="small"
-                  @click="buttonClick(true,item.status,item.code,item.completeType)"
+                  @click="buttonClick(true,item.status,item.code,item.completeType,item.fromType)"
                   custom-style="margin-left: 16rpx;padding: 4rpx 24rpx;
                           background-color: #ECF5FF;
                           height:48rpx;
@@ -254,14 +254,14 @@ const showDialog = (code:string,num:number) => {
   OrderCode.value = code
 }
 //按钮组点击事件
-const buttonClick = (btn:boolean,s:number,code:string,completeType:number) => {
+const buttonClick = (btn:boolean,s:number,code:string,completeType:number,fromType:number) => {
   // btn 按钮状态 付款收货true 取消删除false
   card_static.value = s
   if (btn){
     switch (s) {
       case 1:
         // 付款
-        if (1){
+        if (fromType == 1){
           showDialog(code,3)
         } else {
           PostPayOrder(code)

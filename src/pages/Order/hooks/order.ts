@@ -272,6 +272,12 @@ export default function () {
             background_image: 'linear-gradient(to bottom, #FFDCE0, #F8F8F8);',
             images:"../../../static/images/order/交易取消.png"
         },
+        {
+            name:"",
+            desc:"",
+            background_image: "",
+            images:""
+        },
     ]
     const setRelation = computed(() => {
         let relation = ''

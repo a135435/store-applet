@@ -918,6 +918,7 @@ $top:166rpx;
       width: 100%;
       box-sizing: border-box;
       padding:20rpx;
+      background: #fff;
       ::v-deep button{
         width: 100%;
         height: 80rpx;
