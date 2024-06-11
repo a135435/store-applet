@@ -123,7 +123,7 @@ async function jumpToMallLink(mallLink:string) {
     const _loginCode = await getLoginCode()
       try {
         await userLogin(_loginCode)
-        navigateTo({url:RouteName.OrderAgent})
+        // navigateTo({url:RouteName.OrderAgent})
       }
       catch (e) {
         console.log('login error:', e);
