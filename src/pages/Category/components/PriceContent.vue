@@ -1,7 +1,7 @@
 <template>
 	<view class="shop-price" :style="customStyle">
 		<text class="price-icon">￥</text>
-		<text class="price-warp" :style="{'font-size':isNumber(priceFontSize)?`${priceFontSize}rpx`:priceFontSize}" v-if="isAutoComputed">
+		<text class="price-warp" :style="priceStyle" v-if="isAutoComputed">
 			<template v-if="priceInfo.max>0">
 				{{`${priceInfo.min.toFixed(remainder)}~${priceInfo.max.toFixed(remainder)}`}}
 			</template>
@@ -9,7 +9,7 @@
 				{{ priceInfo.min.toFixed(remainder)}}
 			</template>
 		</text>
-		<text class="price-warp" :style="{'font-size':isNumber(priceFontSize)?`${priceFontSize}rpx`:priceFontSize}" v-else>
+		<text class="price-warp" :style="priceStyle" v-else>
 			{{_price.toFixed(remainder)}}
 		</text>
 		<text class="price-suffix" v-if="isSuffix">{{suffix}}</text>
@@ -25,12 +25,19 @@ import { computed,type StyleValue } from "vue"
 	}
 	const props = withDefaults(defineProps<{
 		customStyle?:StyleValue,
+		//规格列表
 		appletProductSpecDTOList : any[],
+		//自定义价格
 		price?:number,
+		//是否自动计算价格 多规格显示最小~最大的价格区间
 		isAutoComputed?:boolean,
+		//是否分转为元
 		isCut:boolean,
+		//保留小数点
 		remainder:number,
 		priceFontSize:number | string,
+		customPriceStyle?:StyleValue,
+		//价格后缀
 		suffix:string,
 		isSuffix:boolean,
 	}>(), {
@@ -64,6 +71,14 @@ import { computed,type StyleValue } from "vue"
 	})
 	const _price = computed<number>(() => {
 	    return props.isCut? props.price/100:props.price
+	})
+	const priceStyle = computed<StyleValue>(() => {
+		return [
+			{
+				fontSize: isNumber(props.priceFontSize) ? `${props.priceFontSize}rpx` : props.priceFontSize,
+			},
+			props.customPriceStyle,
+		]
 	})
 </script>
 
