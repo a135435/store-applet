@@ -13,8 +13,8 @@
 		</view>
 		<view class="content-box">
 			<view class="sidebar" :style="sideBarStyle">
-				<SideBar :value="modal.cateId" :type="modal.type" @update:value="handleSideClick"
-					v-model:name="modal.cateName"></SideBar>
+				<SideBar :value="modal.cateId" :type="modal.type" @onChange="handleSideClick" 
+					:name="modal.cateName"></SideBar>
 			</view>
 			<view class="content-detail">
 				<view class="detail-title">{{ modal.cateName }}</view>
@@ -40,7 +40,7 @@ import { onShow, onLoad } from "@dcloudio/uni-app";
 import { ref, watch, computed, onMounted } from "vue"
 import { useGoodData, useRecipeHint, useCartOpt } from "./hooks"
 import { useCommon } from "@/hooks";
-import SideBar from "./components/SideBar.vue";
+import SideBar,{type SideInfo} from "./components/SideBar.vue";
 import Card from "./components/Card/index.vue";
 import LoadLoading from "@/components/LoadLoading/index.vue"
 import GoodsSkuModal from "./goodsDetail/components/GoodsSkuModal/index.vue"
@@ -68,22 +68,28 @@ const { goodsList, loadGoodsData, goodsLoading, reloadGoodsData } = useGoodData(
 	modal
 })
 const { addCart, updateCart, delCart } = useCartOpt(goodsList)
-const productId = ref<string>(null)
 const show = ref<boolean>(false)
 const skuState = ref<any>({})
 //购买
 const chooseSku = (id: string) => {
-	// productId.value = id
 	//获取当前商品
 	const info = goodsList.value.find(item => item.id === id) || {}
 	skuState.value = JSON.parse(JSON.stringify(info))
 	show.value = true
 }
 
-const handleSideClick = (cateId: string) => {
-	modal.value.cateId = cateId
-	reloadGoodsData()
-}
+const handleSideClick = (info:SideInfo) => {
+	if(goodsLoading.value){
+        uni.showToast({
+            title:'数据正在加载中，请勿重复点击',
+            mask:true,
+            icon:'none'
+        })
+        return
+    }
+	modal.value.cateId = info.id
+	modal.value.cateName = info.name
+	reloadGoodsData()}
 watch(() => token.value, () => {
 	reloadGoodsData()
 })

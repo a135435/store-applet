@@ -1,25 +1,35 @@
 import { ref, computed, type StyleValue } from "vue";
 import { useRectInfo } from "@/hooks";
+import { homeHeaderInfo } from "@/services/api/home";
+interface HeaderInfo {
+  imgPath: string;
+  isEnableImg: 0 | 1;
+  name: string;
+  isEnableName: 0 | 1;
+  slogan: string;
+  [propsName: string]: any;
+}
 export default function () {
   const { rectInfo } = useRectInfo();
-  const headerInfo = ref({
-    logo: "https://img1.baidu.com/it/u=1212710060,1182899515&fm=253&app=138&size=w931&n=0&f=JPEG&fmt=auto?sec=1717779600&t=ae2aa2125adc06c93c1326ae16379866",
-    title:
-      "正济堂店正济堂店正济堂店正济堂店正济堂店正济堂店正济堂店正济堂店正ddddd济堂店正济堂店正济堂店",
-    desc: "三十年老店，中国各地千万用户健康的第一选择三十年老店，中国各地千万用户健康的第一选择三十年老店，中国各地千万用户健康的第一选择三十年老店，中国各地千万用户健康的第一选择",
+  const headerInfo = ref<HeaderInfo>({
+    imgPath: "",
+    isEnableImg: 0,
+    name: "",
+    isEnableName: 0,
+    slogan: "",
   });
   const customStyleTitle = computed<StyleValue>(() => {
     return {
-      textAlign: headerInfo.value.desc ? "left" : "center",
-      height: headerInfo.value.desc ? "auto" : "100%",
-      justifyContent: headerInfo.value.desc ? "flex-start" : "center",
-      paddingLeft: headerInfo.value.desc ? "0" : "65rpx",
+      // textAlign: headerInfo.value.slogan ? "left" : "center",
+      height: headerInfo.value.slogan ? "auto" : "100%",
+      justifyContent: headerInfo.value.slogan ? "flex-start" : "center",
+      paddingLeft: headerInfo.value.slogan ? "0" : "65rpx",
     };
   });
   const customStyleHeader = computed<StyleValue>(() => {
     return {
-      alignItems: headerInfo.value.desc ? "flex-start" : "center",
-      justifyContent: headerInfo.value.desc ? "flex-start" : "center",
+      alignItems: headerInfo.value.slogan ? "flex-start" : "center",
+      justifyContent: headerInfo.value.slogan ? "flex-start" : "center",
     };
   });
   const customStyleContent = computed<StyleValue>(() => {
@@ -33,8 +43,10 @@ export default function () {
       }px`,
     };
   });
-  const getHeaderInfo = () => {
+  const getHeaderInfo = async () => {
     try {
+      const res = await homeHeaderInfo();
+      headerInfo.value = res;
     } catch (error) {
       console.log(error);
     }

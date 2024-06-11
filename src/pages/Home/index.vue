@@ -1,14 +1,17 @@
 <template>
     <view class="home-container">
-        <view class="header-store-box" :style="[customStyle,customStyleHeader,{ height: `${rectInfo.rectbtnHeight}px` }]">
-            <image class="store-logo" :src="headerInfo.logo"></image>
+        <view class="header-store-box"
+            :style="[customStyle, customStyleHeader, { height: `${rectInfo.rectbtnHeight}px` }]">
+            <image v-if="headerInfo.isEnableImg == 1 && headerInfo.imgPath" class="store-logo" :src="headerInfo.imgPath">
+            </image>
             <view class="store-content" :style="customStyleContent">
-                <view class="store-title" :style="customStyleTitle" >
-                  <text>{{ headerInfo.title }}</text>
+                <view class="store-title" v-if="headerInfo.isEnableName == 1 && headerInfo.name"
+                    :style="customStyleTitle">
+                    <text>{{ headerInfo.name }}</text>
                 </view>
-                <view class="store-desc" v-if="headerInfo.desc">
+                <view class="store-desc" v-if="headerInfo.slogan">
                     <image class="customer-icon" :src="storeIcon" mode="aspectFit"></image>
-                    <view class="desc-text text-ellipsis">{{ headerInfo.desc }}</view>
+                    <view class="desc-text text-ellipsis">{{ headerInfo.slogan }}</view>
                 </view>
             </view>
         </view>
@@ -83,8 +86,10 @@ const { customStyle, jumpToUrl, rectInfo, contactUs } = useCommon()
 const { swiperData, getSwiperData, handleSwiperClick } = useSwiperData()
 const { cureData, getCureData, loading, cureTotal } = useCureData()
 const { loadGoodsData, reloadGoodsData, goodsLoading, goodsList } = useSearchData(otcModal)
-const { getHeaderInfo,customStyleTitle,headerInfo,customStyleHeader,customStyleContent } = useHomeData()
+const { getHeaderInfo, customStyleTitle, headerInfo, customStyleHeader, customStyleContent } = useHomeData()
 onLoad(() => {
+    //获取logo信息
+    getHeaderInfo()
     //获取轮播图
     getSwiperData()
     //获取疗法数据
@@ -130,7 +135,8 @@ $banner-radius: 16rpx;
                 font-weight: bold;
                 font-size: 28rpx;
                 margin-right: 2rpx;
-                text{
+
+                text {
                     overflow: hidden;
                     text-overflow: ellipsis;
                     white-space: nowrap;

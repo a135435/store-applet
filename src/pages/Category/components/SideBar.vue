@@ -19,6 +19,10 @@ interface Props {
 	customStyle: StyleValue;
 	type: GoodsNamesType;
 }
+export interface SideInfo {
+	id: string;
+	name: string;
+}
 const props = withDefaults(defineProps<Props>(), {
 	value: '',
 	name: '',
@@ -37,10 +41,15 @@ const { cateList, getCateList } = useCateData({
 const emits = defineEmits<{
 	(e: 'update:value', value: string | number): void;
 	(e: 'update:name', value: string | number): void;
+	(e: 'onChange', value:SideInfo ): void;
 }>()
-const handleClick = (info: any) => {
+const handleClick = (info: SideInfo) => {
 	emits('update:value', info.id)
 	emits('update:name', info.name)
+	emits('onChange',{
+		id:info.id,
+		name:info.name
+	})
 }
 watch(()=>props.type,(newVal)=>{
 	modal.value.type = newVal
