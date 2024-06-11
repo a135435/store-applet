@@ -164,14 +164,13 @@ import { storeToRefs } from "pinia";
 const placeOrder = ref<string>(null)
 const { jumpToUrl, rectInfo, handleBack, contactUs } = useCommon()
 const { token } = storeToRefs(userInfoStore())
-const { tempGoodsInfo, initSaled, dailyCost, cycleDay, showSku, detailId, productInsertsDTO, customStyleTag, getDetail, modalType, productRemark, _btnType } = useGoodsInfo()
+const { tempGoodsInfo, initSaled, dailyCost, cycleDay, showSku, detailId, productInsertsDTO, customStyleTag, getDetail, modalType, productRemark, _btnType,curType } = useGoodsInfo()
 const { getCartCount, tempCartNum, showCartModal, btnMap } = useCartInfo()
 const { handleSave, curSku, curGoodsInfo,skuList } = useCart(tempGoodsInfo, placeOrder)
 const { tagList, expressTagList, showExpressTip } = useCureInfo(tempGoodsInfo,curGoodsInfo)
-const curType = ref<string | number>('1')
 //分享
 onShareAppMessage((res) => {
-	const title = tempGoodsInfo.value.type == GoodsType.OTC_DRUG ? `[${tempGoodsInfo.value.frontName}]${tempGoodsInfo.value.name}${curGoodsInfo.value.name}` : tempGoodsInfo.value.name
+	const title = tempGoodsInfo.value.type == GoodsType.OTC_DRUG ? `[${tempGoodsInfo.value.frontName}]${tempGoodsInfo.value.name}${curGoodsInfo.value.name}` : tempGoodsInfo.value.frontName
 	return {
 		title,
 		desc: '',
@@ -227,8 +226,8 @@ watch(() => token.value, () => {
 })
 onLoad((options: { id: string, type: string, placeOrder: string }) => {
 	detailId.value = options.id
-	curType.value = options.type || '1'
 	placeOrder.value = options.placeOrder
+	// curType.value = options.type || '1'
 	getDetail()
 	if (token.value) {
 		getCartCount()

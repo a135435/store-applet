@@ -7,6 +7,7 @@ export default function () {
   const detailId = ref<string>(null);
   //商品数据
   const tempGoodsInfo = ref<any>({});
+  const curType = ref<GoodsNamesType>(null)
   //当前规格
   const curSku = ref<string>(null);
   const showSku = ref<boolean>(false);
@@ -63,6 +64,7 @@ export default function () {
       const res = await goodsDetail(detailId.value);
       uni.hideLoading();
       tempGoodsInfo.value = res || {};
+      curType.value = tempGoodsInfo.value.type
       //获取最低价格的sku
       curSku.value = filterSkuMin(skuList.value).id
     } catch (e) {
@@ -93,5 +95,6 @@ export default function () {
     productRemark,
     _btnType,
     customStyleTag,
+    curType,
   };
 }

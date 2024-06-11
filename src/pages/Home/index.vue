@@ -1,11 +1,15 @@
 <template>
     <view class="home-container">
-        <view class="header-store-box"
-            :style="[customStyle, customStyleHeader, { height: `${rectInfo.rectbtnHeight}px` }]">
-            <image v-if="headerInfo.isEnableImg == 1 && headerInfo.imgPath" class="store-logo" :src="headerInfo.imgPath">
+        <view class="header-store-box" :style="[
+            customStyle,
+            customStyleHeader,
+            { height: `${rectInfo.rectbtnHeight}px` },
+        ]">
+            <image v-if="headerInfo.isEnableImg == 0 && headerInfo.imgPath" class="store-logo"
+                :src="headerInfo.imgPath">
             </image>
             <view class="store-content" :style="customStyleContent">
-                <view class="store-title" v-if="headerInfo.isEnableName == 1 && headerInfo.name"
+                <view class="store-title" v-if="headerInfo.isEnableName == 0 && headerInfo.name"
                     :style="customStyleTitle">
                     <text>{{ headerInfo.name }}</text>
                 </view>
@@ -15,7 +19,7 @@
                 </view>
             </view>
         </view>
-        <scroll-view class="content-warp" scroll-y @scrolltolower="loadGoodsData">
+        <scroll-view class="content-warp" :style="customContentStyle" scroll-y @scrolltolower="loadGoodsData">
             <view class="search-box" :style="{ height: `${rectInfo.rectbtnHeight}px` }">
                 <view class="share">
                     <image class="customer-icon" :src="customerIcon" mode="aspectFit"></image>
@@ -27,7 +31,7 @@
                 </view>
             </view>
             <swiper v-if="swiperData.length" class="warp-swiper" :autoplay="true" circular :indicator-dots="true"
-                indicator-active-color='#fff' :interval="3000">
+                indicator-active-color="#fff" :interval="3000">
                 <swiper-item v-for="(item, index) in swiperData" :key="item.id">
                     <view class="swiper-item" @click="handleSwiperClick(item)">
                         <image :src="item.imgPath" mode="aspectFill"></image>
@@ -43,7 +47,7 @@
             <BannerContainer v-if="isLimit" custom-style="margin-top: 16rpx;" title="健康疗法">
                 <CureBanner :cureData="cureData" />
                 <van-empty description="暂无疗法" :image="goodsEmpty" v-if="!cureData.length" />
-                <LoadLoading :show='loading' />
+                <LoadLoading :show="loading" />
             </BannerContainer>
             <view class="wrap-cure-btn" @click="jumpToUrl('Therapy')" v-if="isLimit && cureTotal > 10">
                 <text>查看更多疗法</text>
@@ -53,7 +57,7 @@
                 <OtcBanner :goodsList="goodsList" />
                 <van-empty description="暂无商品" :image="goodsEmpty" v-if="!goodsList.length" />
             </BannerContainer>
-            <LoadLoading :show='goodsLoading' />
+            <LoadLoading :show="goodsLoading" />
         </scroll-view>
     </view>
 </template>
@@ -66,8 +70,13 @@ import BannerContainer from "@/components/BannerContainer/index.vue";
 import ServerBanner from "./components/ServerBanner.vue";
 import CureBanner from "./components/CureBanner/index.vue";
 import OtcBanner from "./components/OtcBanner.vue";
-import LoadLoading from "@/components/LoadLoading/index.vue"
-import { useSwiperData, useSearchData, useCureData, useHomeData } from "./hooks";
+import LoadLoading from "@/components/LoadLoading/index.vue";
+import {
+    useSwiperData,
+    useSearchData,
+    useCureData,
+    useHomeData,
+} from "./hooks";
 import { useCommon } from "@/hooks";
 import goodsEmpty from "@/static/images/category/empty.png";
 import customerIcon from "@/static/images/home/customer.png";
@@ -75,28 +84,36 @@ import storeIcon from "@/static/images/common/store.png";
 import searchIcon from "@/static/images/home/search.png";
 import { systemStore } from "@/stores/modules/system";
 import { storeToRefs } from "pinia";
-const { isLimit } = storeToRefs(systemStore())
+const { isLimit } = storeToRefs(systemStore());
 //otc modal
 const initParams = {
     type: 1,
-    isPres: 0
-}
-const otcModal = ref({ ...initParams })
-const { customStyle, jumpToUrl, rectInfo, contactUs } = useCommon()
-const { swiperData, getSwiperData, handleSwiperClick } = useSwiperData()
-const { cureData, getCureData, loading, cureTotal } = useCureData()
-const { loadGoodsData, reloadGoodsData, goodsLoading, goodsList } = useSearchData(otcModal)
-const { getHeaderInfo, customStyleTitle, headerInfo, customStyleHeader, customStyleContent } = useHomeData()
+    isPres: 0,
+};
+const otcModal = ref({ ...initParams });
+const { customStyle, jumpToUrl, rectInfo, contactUs } = useCommon();
+const { swiperData, getSwiperData, handleSwiperClick } = useSwiperData();
+const { cureData, getCureData, loading, cureTotal } = useCureData();
+const { loadGoodsData, reloadGoodsData, goodsLoading, goodsList } =
+    useSearchData(otcModal);
+const {
+    getHeaderInfo,
+    customStyleTitle,
+    headerInfo,
+    customStyleHeader,
+    customStyleContent,
+    customContentStyle,
+} = useHomeData();
 onLoad(() => {
     //获取logo信息
-    getHeaderInfo()
+    getHeaderInfo();
     //获取轮播图
-    getSwiperData()
+    getSwiperData();
     //获取疗法数据
-    getCureData()
+    getCureData();
     //获取药品数据
-    reloadGoodsData()
-})
+    reloadGoodsData();
+});
 </script>
 
 <style scoped lang="scss">
@@ -163,7 +180,6 @@ $banner-radius: 16rpx;
 
 
     .content-warp {
-        padding: 20rpx;
         box-sizing: border-box;
         flex: 1;
         overflow-y: scroll;
@@ -174,12 +190,15 @@ $banner-radius: 16rpx;
             display: flex;
             align-items: center;
             margin-bottom: 16rpx;
+            position: relative;
+            box-sizing: border-box;
 
             .share {
                 position: relative;
-                margin-right: 20rpx;
+                margin-right: 10rpx;
 
                 .customer-icon {
+                    min-width: 50rpx;
                     width: 50rpx;
                     height: 50rpx;
                 }
@@ -213,34 +232,35 @@ $banner-radius: 16rpx;
             }
         }
 
-        .warp-swiper {
-            width: 100%;
-            height: 240rpx;
+    }
 
-            .swiper-item {
+    .warp-swiper {
+        width: 100%;
+        height: 240rpx;
+
+        .swiper-item {
+            width: 100%;
+            height: 100%;
+
+            image {
+                border-radius: 8px;
                 width: 100%;
                 height: 100%;
-
-                image {
-                    border-radius: 8px;
-                    width: 100%;
-                    height: 100%;
-                }
             }
         }
+    }
 
-        .wrap-cure-btn {
-            margin-top: 16rpx;
-            border-radius: $banner-radius;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 16rpx 32rpx;
-            background-color: #fff;
+    .wrap-cure-btn {
+        margin-top: 16rpx;
+        border-radius: $banner-radius;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16rpx 32rpx;
+        background-color: #fff;
 
-            text {
-                font-size: 32rpx;
-            }
+        text {
+            font-size: 32rpx;
         }
     }
 }

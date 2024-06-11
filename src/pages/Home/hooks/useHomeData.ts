@@ -20,7 +20,6 @@ export default function () {
   });
   const customStyleTitle = computed<StyleValue>(() => {
     return {
-      // textAlign: headerInfo.value.slogan ? "left" : "center",
       height: headerInfo.value.slogan ? "auto" : "100%",
       justifyContent: headerInfo.value.slogan ? "flex-start" : "center",
       paddingLeft: headerInfo.value.slogan ? "0" : "65rpx",
@@ -43,6 +42,11 @@ export default function () {
       }px`,
     };
   });
+  const customContentStyle = computed<StyleValue>(() => {
+    return {
+      padding:`34rpx ${rectInfo.value.mLSize}px`
+    };
+  })
   const getHeaderInfo = async () => {
     try {
       const res = await homeHeaderInfo();
@@ -57,5 +61,6 @@ export default function () {
     customStyleTitle,
     customStyleHeader,
     customStyleContent,
+    customContentStyle,
   };
 }
