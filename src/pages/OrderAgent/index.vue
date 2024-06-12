@@ -1,15 +1,18 @@
 <template>
     <view class="order-agent">
         <BannerContainer :isShowTitle="false">
-            <view class="order-banner" @click="jumpToUrl('OrderSupplementary')">
+            <view class="order-banner" @click="handleNav">
                 <image :src="order_null" mode="aspectFit"></image>
-                <view class="banner-btn">
+                <view class="banner-btn" v-if="_token">
                     <text>+</text>
                     <text>创建订单</text>
                 </view>
+                <view class="banner-btn" v-else>
+                    登陆创建订单
+                </view>
             </view>
         </BannerContainer>
-        <view class="footer-box">
+        <view class="footer-box" v-if="_token">
             <view class="btn" :style="{backgroundImage:item.bgColor}" @click="jumpToUrl(item.key,{placeOrder:1})" v-for="(item, index) in btnList" :key="item.key">
                 <view class="btn-label">{{ item.label }}</view>
                 <image :src="item.icon" mode="aspectFit" class="btn-icon"></image>
@@ -19,7 +22,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref, watch } from "vue";
 import { onLoad } from "@dcloudio/uni-app";
 import BannerContainer from "@/components/BannerContainer/index.vue";
 import presIcon from "@/static/images/user/orderAgent/pres.png";
@@ -50,11 +53,13 @@ const btnList = ref<BtnItem[]>([
         bgColor:"linear-gradient(to right,#EDF6FF 0%, #CDE5FF 100%)",
     }
 ])
-onLoad((options)=>{
-  if(!_token.value){
-    jumpToUrl('Login')
-  }
-})
+const handleNav = ()=>{
+    if(_token.value){
+        jumpToUrl('OrderSupplementary')
+    }else{
+        jumpToUrl('Login')
+    }
+}
 </script>
 
 <style scoped lang="scss">

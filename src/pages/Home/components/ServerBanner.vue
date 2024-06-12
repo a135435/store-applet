@@ -25,7 +25,6 @@ import Group_cure from "@/static/images/home/Group_cure.png";
 import Group_store from "@/static/images/home/Group_store.png";
 import storeIcon from "@/static/images/home/store.png";
 import { useCommon } from "@/hooks";
-console.log(Group_store);
 type Color = "#3582F6" | "#34CA8F" | "#F85158" | "#9695FF" | '#3582F7';
 export type ServerKeys = "consult" | "selfTest" | "Therapy" | "Cate";
 interface Server {
