@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onLaunch, onShow, onHide } from "@dcloudio/uni-app";
-import { getStateInfo } from "./services/api/account";
+import { accountLogin, getStateInfo } from "./services/api/account";
 import { bindGroupManager } from "./services/api/placeOrder";
 import { getDisplayStatue } from "./services/api/system";
 import { getLoginCode } from "./utils/wxSdkUtils/account";
@@ -9,7 +9,9 @@ import { RouteName } from "./routes/enums/routeNameEnum";
 import { userLogin } from "./utils/accountUtils";
 import { isObject } from "./utils/isUtils";
 import { useSystemStoreWithoutSetup } from "./stores/modules/system";
+import { useUserInfoStoreWithoutSetup } from "./stores/modules/user";
 let isAlreadyLaunch = false
+const userStore = useUserInfoStoreWithoutSetup();
 const systemStore = useSystemStoreWithoutSetup()
 onLaunch(async() => {
   console.log("App Launch");
@@ -52,6 +54,9 @@ async function jumpToGoodsDetailByState(state:string){
         const _loginCode = await getLoginCode()
         try {
           await userLogin(_loginCode)
+          const userInfo = await accountLogin({code:_loginCode})
+          userStore.setUserInfo(userInfo)
+	        userStore.setToken(userInfo.token)
         }
         catch (e) {
           console.log('login error:', e);
@@ -122,7 +127,9 @@ async function jumpToMallLink(mallLink:string) {
     await bindGroupManager(mallLink)
     const _loginCode = await getLoginCode()
       try {
-        await userLogin(_loginCode)
+        const userInfo = await accountLogin({code:_loginCode})
+        userStore.setUserInfo(userInfo)
+	      userStore.setToken(userInfo.token)
         // navigateTo({url:RouteName.OrderAgent})
       }
       catch (e) {
