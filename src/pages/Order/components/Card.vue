@@ -4,8 +4,8 @@
       <view v-if="placeOrder=='1'" class="item-top" style="padding-bottom: unset;margin-bottom: 4rpx">
         <view style="display: flex;justify-content: space-between; ">
           <view class="name" style="margin-right: auto">
-            <text style="padding-right: 8rpx;border-right: 2rpx solid #EEEEEE;">会员昵称:{{item.customerName}}</text>
-            <text style="padding-left: 8rpx;border-left: 2rpx solid #EEEEEE;">姓名:{{item.customerNickname}}</text>
+            <text style="padding-right: 8rpx;border-right: 2rpx solid #EEEEEE;">会员昵称:{{item.customerNickname}}</text>
+            <text style="padding-left: 8rpx;border-left: 2rpx solid #EEEEEE;">姓名:{{item.customerName}}</text>
           </view>
         </view>
       </view>
