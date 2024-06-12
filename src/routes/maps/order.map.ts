@@ -24,6 +24,13 @@ export const Order:RoutesMap = {
             "enablePullDownRefresh": false,
         }
     },
+    [RouteName.LogisticsDetail]:{
+        "path": "pages/Order/Details/LogisticsDetail",
+        "style": {
+            "navigationBarTitleText": "物流信息",
+            "enablePullDownRefresh": false,
+        }
+    },
     [RouteName.RefundDetails]:{
         "path": "pages/Order/Details/RefundDetails",
         "style": {

@@ -423,6 +423,13 @@ export default function () {
                     code:data.code,
                 }
                 jumpToUrl('CancelDetail',{data:encodeURIComponent(JSON.stringify(json))})
+                break
+            case 'LogisticsDetail':
+                json={
+                    code:data.code,
+                }
+                jumpToUrl('LogisticsDetail',{data:encodeURIComponent(JSON.stringify(json))})
+                break
         }
     }
     return {

@@ -1,5 +1,5 @@
 <template>
-  <view class="details-box" :style="{backgroundImage: 'linear-gradient(to bottom, #FFC4C4, #F8F8F8);',}">
+  <view class="details-box" :style="{background: 'linear-gradient(to bottom, #FFC4C4 0%, #F8F8F8 80%);',}">
     <van-nav-bar :customStyle="customStyle"
     >
       <view slot="title">
@@ -29,11 +29,27 @@
             </van-col>
           </van-row>
         </view>
+        <view class="commodity-message">
+          <van-row>
+            <view class="commodity-title">{{afterSaleStatic[afterSale.state].causeStr}}</view>
+          </van-row>
+          <van-row>
+            <view class="commodity-desc" style="padding: 0;margin: 0">商家已收到你退回的货物，正在办理退款中。</view>
+          </van-row>
+          <van-row>
+            <view style="font-weight: 400;
+                  font-size: 24rpx;
+                  color: #999999;
+                  line-height: 28rpx;">
+              2024-12-02 15:02:04
+            </view>
+          </van-row>
+        </view>
         <view v-if="afterSale.state==5" class="commodity-message">
           <van-row>
             <view class="commodity-title">退货物流</view>
           </van-row>
-          <van-row style="margin: 10rpx 0;">
+          <van-row>
             <van-col span="6">
               <view class="commodity-name">物流公司</view>
             </van-col>
@@ -41,7 +57,7 @@
               <view class="commodity-desc">{{ afterSale.shipCompanyName }}</view>
             </van-col>
           </van-row>
-          <van-row style="margin: 10rpx 0;">
+          <van-row>
             <van-col span="6">
               <view class="commodity-name">物流单号</view>
             </van-col>
@@ -54,7 +70,7 @@
           <van-row>
             <view class="commodity-title">商家退货信息</view>
           </van-row>
-          <van-row style="margin: 10rpx 0;">
+          <van-row>
             <van-col span="6">
               <view class="commodity-name">收件人</view>
             </van-col>
@@ -62,32 +78,45 @@
               <view class="commodity-desc">{{ afterSale.code??'' }}</view>
             </van-col>
           </van-row>
-          <van-row style="margin: 10rpx 0;">
+          <van-row>
             <van-col span="6">
-              <view class="commodity-name">收件人</view>
+              <view class="commodity-name">联系电话</view>
             </van-col>
             <van-col span="18">
               <view class="commodity-desc">{{ afterSale.code??'' }}</view>
             </van-col>
           </van-row>
-          <van-row style="margin: 10rpx 0;">
+          <van-row>
             <van-col span="6">
-              <view class="commodity-name">收件人</view>
+              <view class="commodity-name">收货地址</view>
             </van-col>
             <van-col span="18">
               <view class="commodity-desc">{{ afterSale.code??'' }}</view>
             </van-col>
           </van-row>
-          <van-row gutter="16">
-            <view  v-if="afterSale.state == 4">
-              <view v-if="afterSale.cancellationTime" class="time-item">
-                <van-count-down use-slot :time="afterSale.cancellationTime" @change="timeDataChange" @finish="timeFinish()">
+          <van-row>
+            <van-button
+                round @click="jumpClick('LogisticsDetail',afterSale)"
+                custom-style="
+                        height:48rpx;
+                        font-size:24rpx;
+                        line-height:40rpx;
+                        float:right
+                "
+                type="primary"
+            >填写物流单号</van-button>
+            <view v-if="afterSale.cancellationTime" class="time-item"
+                  style="float:right;margin: 0;padding: 0 8rpx 0 0;">
+              <van-count-down use-slot
+                  :time="afterSale.cancellationTime"
+                  @change="timeDataChange"
+                  @finish="timeFinish()">
+                  <text>倒计时:</text>
                   <text v-if="afterSale.timeData.days">{{ afterSale.timeData.days }}天</text>
                   <text v-if="afterSale.timeData.hours">{{ afterSale.timeData.hours>10?afterSale.timeData.hours:'0'+afterSale.timeData.hours }}:</text>
                   <text>{{ afterSale.timeData.minutes>10?afterSale.timeData.minutes:'0'+afterSale.timeData.minutes}}:</text>
-                  <text>{{ afterSale.timeData.seconds>10?afterSale.timeData.seconds:'0'+afterSale.timeData.seconds }}后订单自动取消</text>
-                </van-count-down>
-              </view>
+                  <text>{{ afterSale.timeData.seconds>10?afterSale.timeData.seconds:'0'+afterSale.timeData.seconds }}</text>
+              </van-count-down>
             </view>
           </van-row>
         </view>
@@ -218,6 +247,7 @@ import {storeToRefs} from "pinia";
 import {detail} from "@/pages/Order/hooks";
 import {userInfoStore} from "@/stores/modules/user";
 const {afterSaleStatic,AfterSaleRecordDTO,typeStr,reasonStr} = detail()
+const {Order_Time,jumpClick} = order()
 const { jumpToUrl } = useCommon()
 const { getRectSizeInfo, rectInfo } = userRectInfo()
 const id = ref<string>('')
@@ -650,17 +680,6 @@ $top:166rpx;
       color: #333333;
       line-height: 76rpx;
     }
-    .time-item {
-      display: inline-flex;
-      margin-right: 8rpx;
-      line-height: 40rpx;
-      text{
-        font-weight: 500;
-        font-size: 24rpx;
-        color: #333333;
-        line-height: 40rpx;
-      }
-    }
     .status-desc{
       font-weight: 400;
       font-size: 24rpx;
@@ -790,8 +809,19 @@ $top:166rpx;
       padding: 16rpx 24rpx;
       margin: 20rpx 24rpx;
       view{
-        margin: 10rpx 0;
+        margin: 4rpx 0;
         padding: 12rpx 0;
+      }
+      .time-item {
+        display: inline-flex;
+        margin-right: 8rpx;
+        line-height: 40rpx;
+        text{
+          font-weight: 400;
+          font-size: 20rpx;
+          color: #FF6864;
+          line-height: 40rpx;
+        }
       }
       .pay{
         float: right;
@@ -809,7 +839,7 @@ $top:166rpx;
         line-height: 40rpx;
       }
       .commodity-desc{
-        margin-left: 4rpx;
+        //margin-left: 4rpx;
         font-weight: 400;
         font-size: 28rpx;
         color: #333333;

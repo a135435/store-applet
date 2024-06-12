@@ -11,6 +11,7 @@ export const prodConfig:PagesConfig = {
         routesMap[RouteName.Order],
         routesMap[RouteName.OrderDetail],
 		routesMap[RouteName.CancelDetail],
+		routesMap[RouteName.LogisticsDetail],
 		routesMap[RouteName.RefundDetails],
 		routesMap[RouteName.AfterSaleDetail],
         routesMap[RouteName.Prescription],

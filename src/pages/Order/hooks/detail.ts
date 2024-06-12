@@ -100,7 +100,7 @@ export default function () {
         "orderCode": "",
         "shipStatus": 0,
         "type": 0,
-        "state": 1,
+        "state": 3,
         "reason": 0,
         "reasonDescription": "",
         "rejectionReasonDescription": "",
@@ -114,7 +114,7 @@ export default function () {
         "createBy": 0,
         "updateBy": 0,
         //取消订单时长（分）
-        'cancellationTime': 0,
+        'cancellationTime': 7200,
         'timeData':{
             'days':0,
             'hours':0,
@@ -132,40 +132,52 @@ export default function () {
     const afterSaleStatic = [
         {
             name:'',
-            imgUrl: ''
+            imgUrl: '',
+            causeStr:''
         },{
             name:'待商家受理',
             imgUrl:'../../../static/images/order/待商家受理.png',
+            causeStr:''
         },{
-            name:'客户撤回申请',
+            name:'售后申请已取消',
             imgUrl:'../../../static/images/order/售后申请已取消.png',
+            causeStr:'取消原因'
         },{
             name:'商家拒绝退款',
             imgUrl:'../../../static/images/order/商家拒绝退款.png',
+            causeStr:'拒绝原因'
         },{
             name:'待客户退货',
             imgUrl:'../../../static/images/order/售后申请已通过.png',
+            causeStr:''
         },{
             name:'待商家收货',
             imgUrl:'../../../static/images/order/待商家收货.png',
+            causeStr:''
         },{
             name:'退货退款关闭',
             imgUrl:'../../../static/images/order/退货退款关闭.png',
+            causeStr:'关闭原因'
         },{
             name:'退款中',
             imgUrl:'../../../static/images/order/退款中.png',
+            causeStr:'退货退款状态'
         },{
             name:'待打款',
             imgUrl:'../../../static/images/order/退款中.png',
+            causeStr:''
         },{
             name:'退款完成',
             imgUrl:'../../../static/images/order/退款完成.png',
+            causeStr:'退款方式'
         },{
             name:'商家同意取消订单',
             imgUrl:'../../../static/images/order/商家同意取消订单.png',
+            causeStr:''
         },{
             name:'商家拒绝取消订单',
             imgUrl:'../../../static/images/order/商家拒绝取消订单.png',
+            causeStr:'拒绝原因'
         },
     ]
     // 售后类型。1=仅退款；2=退货退款；3=仅取消订单

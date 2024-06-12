@@ -25,6 +25,8 @@ export const enum RouteName{
     OrderDetail = 'jw-store-mp-order-detail',
     /** 取消订单 */
     CancelDetail = 'jw-store-mp-cancel-detail',
+    /** 取消订单 */
+    LogisticsDetail = 'jw-store-mp-logistics-detail',
     /** 申请退款 */
     RefundDetails = 'jw-store-mp-refund-detail',
     /** 售后详情 */
