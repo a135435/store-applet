@@ -269,27 +269,27 @@
         </view>
       </view>
       <view class="details-operation" v-if="placeOrder!='1'" :style="btnStyle">
-        <view v-if="OrderData.status === 3" class="details-button1" style="grid-template-columns: 1fr 1fr 1fr;">
-          <view class="right-button">
-            <van-button round type="primary" @click="jumpClick('CancelDetail',OrderData)">取消订单</van-button>
+        <view v-if="OrderData.status === 3" class="details-button1" style="grid-template-columns: 2fr 2fr 3fr;">
+          <view class="left-button">
+            <van-button round type="default" @click="jumpClick('RefundDetails',OrderData)">申请退款</van-button>
           </view>
-          <view class="right-button">
-            <van-button round type="primary" @click="jumpClick('RefundDetails',OrderData)">申请退款</van-button>
+          <view class="left-button">
+            <van-button round type="default" @click="jumpClick('CancelDetail',OrderData)">取消订单</van-button>
           </view>
           <view class="right-button">
             <van-button round type="primary" @click="buttonClick('请确认是否收到该货物')">确认收货</van-button>
           </view>
         </view>
-        <view v-else-if="OrderData.status === 4" class="details-button">
-          <view>
-            <van-button round type="primary" @click="jumpClick('RefundDetails',OrderData)">申请退款</van-button>
+        <view v-else-if="OrderData.status === 4" class="details-button1" style="grid-template-columns: 1fr 1fr 1fr;">
+          <view class="left-button" style="grid-column: 3">
+            <van-button round type="default" @click="jumpClick('RefundDetails',OrderData)">申请退款</van-button>
           </view>
         </view>
-        <view v-else-if="OrderData.status === 2" class="details-button1" style="grid-template-columns: 6fr 6fr;">
-          <view class="left-button">
-            <van-button round type="primary" @click="jumpClick('RefundDetails',OrderData)">申请退款</van-button>
+        <view v-else-if="OrderData.status === 2" class="details-button1" style="grid-template-columns: 1fr 1fr 1fr;">
+          <view class="left-button" style="grid-column: 2">
+            <van-button round type="default" @click="jumpClick('RefundDetails',OrderData)">申请退款</van-button>
           </view>
-          <view class="right-button">
+          <view class="right-button" style="grid-column: 3">
             <van-button round type="primary" @click="jumpClick('CancelDetail',OrderData)">取消订单</van-button>
           </view>
         </view>
@@ -927,7 +927,6 @@ $top:166rpx;
       width: 100%;
       box-sizing: border-box;
       padding:20rpx;
-      background: #fff;
       ::v-deep button{
         width: 100%;
         height: 80rpx;
@@ -946,9 +945,8 @@ $top:166rpx;
           margin-left: 3%;
           height: 80rpx;
           font-size: 28rpx;
-          background-color: #F8F8F8;
-          color: #333333 !important;
-          border-width: 0;
+          background-color: #ECF5FF;
+          color: #4DA4FF !important;
         }
       }
       .right-button{
@@ -968,5 +966,8 @@ $top:166rpx;
   flex-direction: column;
   align-items: center;
   height: 100vh;
+}
+::v-deep .van-hairline--bottom:after{
+  border-bottom-width: 0;
 }
 </style>

@@ -61,35 +61,35 @@
               <view slot="label" class="label">
                 退款原因
               </view>
-              <view slot="right-icon"><van-icon name="arrow" @click="show=true"/></view>
+              <view slot="right-icon"><van-icon name="arrow" @click="showList.cause=true"/></view>
               <view slot="input" style="width: 100%">
-                <input type="text" :value="form.causeName" disabled placeholder="请选择" @click="show=true">
+                <input type="text" :value="form.causeName" disabled placeholder="请选择" @click="showList.cause=true">
               </view>
             </van-field>
+<!--            custom-style="background-color: #F8F8F8;padding:20rpx"-->
             <van-field
                 :border="false"
                 type="textarea"
                 :value="form.specificReason"
                 @input="inputChange('specificReason',$event)"
                 :maxlength="200"
-                :autosize="true"
-                title-width="7.4em"
-                label="请描述具体原因"
-                placeholder="请输入"
+                :autosize="{minHeight: 50}"
+                :show-word-limit="true"
+                placeholder="请描述具体原因"
             />
           </van-cell-group>
           <!--          <van-image v-if="form.datailData.presFile" @click="showImage(datailData.presFile)" width="170rpx" height="220rpx" :src='props.datailData.presFile'></van-image>-->
         </view>
       </view>
       <view class="info">
-        <view class="title">
+        <view class="title" style="padding-bottom: 12rpx">
           <text>
             上传图片（{{ fileList.length }}/9）
           </text>
         </view>
 <!--        <van-uploader accept="media" :file-list="fileList" />-->
         <van-cell-group :border="false">
-          <van-uploader accept="media" :file-list="fileList" @after-read="afterRead" @delete="imgDel"/>
+          <van-uploader accept="media" ref="img" :file-list="fileList" @after-read="afterRead" @delete="imgDel"/>
         </van-cell-group>
       </view>
     </view>
@@ -102,6 +102,7 @@
   </view>
   <van-action-sheet :show="showList.imgSheet" :zIndex="999"
                     @close="showList.imgSheet=false" cancel-text="取消"
+                    @cancel="showList.imgSheet=false"
                     :root-portal="true"
                     @select="delImg"
                     :actions="[{name:'删除图片'}]"
@@ -150,9 +151,12 @@ const errors = ref({
   refundAmount:false,
   mobile:false,
 })
+const img = ref()
 const delImg = () => {
+  console.log(img.value)
   fileList.value.splice(imgIndex.value, 1)
-  console.log(fileList.value)
+  img.value.data.lists.splice(imgIndex.value, 1)
+  img.value.setData({lists:img.value.data.lists})
   showList.value.imgSheet = false
 }
 const onFinish = (item,index) => {
@@ -182,7 +186,16 @@ const imgDel = (event) => {
 }
 const afterRead = (event) => {
   const { file } = event.detail;
-  console.log(1111)
+  console.log(file)
+  fileList.value.push({url:file.url});
+  img.value.data.lists.push({
+    url:file.url,
+    isImage: true,
+    isVideo: false,
+    deletable: true
+  })
+  img.value.setData({lists:img.value.data.lists})
+  console.log(img.value)
   // 当设置 mutiple 为 true 时, file 为数组格式，否则为对象格式
   wx.uploadFile({
     url: 'https://example.weixin.qq.com/upload', // 仅为示例，非真实的接口地址
@@ -302,6 +315,10 @@ onLoad(e=>{
       }
     }
   }
+}
+::v-deep .field-index--van-field__body--textarea{
+  background-color: #F8F8F8;
+  padding:20rpx
 }
 .medical_history_box{
   width: 90%;

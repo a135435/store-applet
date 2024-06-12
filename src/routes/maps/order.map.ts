@@ -34,8 +34,9 @@ export const Order:RoutesMap = {
     [RouteName.AfterSaleDetail]:{
         "path": "pages/Order/Details/AfterSaleDetail",
         "style": {
-            "navigationBarTitleText": "售后详情",
+            "navigationBarTitleText": "",
             "enablePullDownRefresh": false,
+            "navigationStyle": "custom"
         }
     },
     [RouteName.OrderConfirm]:{

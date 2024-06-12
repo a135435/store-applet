@@ -19,10 +19,9 @@
                 :value="form.specificReason"
                 @input="inputChange('specificReason',$event)"
                 :maxlength="200"
-                :autosize="true"
-                title-width="7.4em"
-                label="请描述具体原因"
-                placeholder="请输入"
+                :autosize="{minHeight: 50}"
+                :show-word-limit="true"
+                placeholder="请描述具体原因"
             />
           </van-cell-group>
 <!--          <van-image v-if="form.datailData.presFile" @click="showImage(datailData.presFile)" width="170rpx" height="220rpx" :src='props.datailData.presFile'></van-image>-->
@@ -202,5 +201,9 @@ onLoad(e=>{
     text-align: center;
     color: #333333 ;
   }
+}
+::v-deep .field-index--van-field__body--textarea{
+  background-color: #F8F8F8;
+  padding:20rpx
 }
 </style>

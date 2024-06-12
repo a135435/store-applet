@@ -21,7 +21,6 @@
           </view>
         </view>
       </view>
-<!--      v-if="item.orderItemDTOList.length<=3"-->
       <view @click="jumpToDetails(item.code)">
         <view class="card">
           <view class="card-left">
@@ -31,7 +30,6 @@
             <view class="card-text">
               <view class="item-title" style="margin-right: auto;display: flex">
                 <view class="item-name">
-<!--                  <text v-show="item.presId" class="ethicals">处方药</text>-->
                   {{item.orderItemDTOList[0].productName}}
                 </view>
               </view>
@@ -219,13 +217,24 @@ const step = ref({
 })
 // 前往订单详情
 const jumpToDetails = (item:string) => {
-  navigateTo({
-    url:RouteName.OrderDetail,
-    props:{
-      orderCode:item,
-      placeOrder:props.placeOrder
-    }
-  })
+  console.log(props.active)
+  if (props.active == 4){
+    navigateTo({
+      url:RouteName.AfterSaleDetail,
+      props:{
+        orderCode:item,
+        placeOrder:props.placeOrder
+      }
+    })
+  }else {
+    navigateTo({
+      url:RouteName.OrderDetail,
+      props:{
+        orderCode:item,
+        placeOrder:props.placeOrder
+      }
+    })
+  }
 }
 // 复制订单号
 const copy = (e:string) => {
