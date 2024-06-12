@@ -38,8 +38,6 @@ interface Props {
 }
 export interface CourseInfo {
 	title: string;
-	groupMgrId:string;
-	groupMgrName:string;
 	courseId:string;
 }
 const props = withDefaults(defineProps<Props>(), {
@@ -60,8 +58,6 @@ const initParams:{title:string,info:CourseInfo} = {
 	info:{
 		courseId:'',
 		title:'',
-		groupMgrId:'',
-		groupMgrName:''
 	}
 };
 const modal = ref({ ...initParams });
@@ -83,8 +79,6 @@ const onCancel = () => {
 };
 const handleClick = (item:CourseInfo) => {
 	modal.value.info.courseId = item.courseId
-	modal.value.info.groupMgrId = item.groupMgrId
-	modal.value.info.groupMgrName = item.groupMgrName
 	modal.value.info.title = item.title
 	onClose();
 };

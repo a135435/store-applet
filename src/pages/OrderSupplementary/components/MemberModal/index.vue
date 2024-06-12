@@ -44,6 +44,10 @@ export interface MemberInfo {
 	name: string,
 	unionId: string,
 	img: string,
+	groupMgrId:string,
+	groupMgrName:string,
+	dealerId:string,
+	dealerName:string,
 }
 interface Params {
 	keyword: string;
@@ -69,7 +73,11 @@ const initParams:Params = {
 		name:"",
 		nickname:"",
 		unionId:"",
-		img:""
+		img:"",
+		groupMgrId:"",
+		groupMgrName:"",
+		dealerId:"",
+		dealerName:"",
 	},
 }
 const modal = ref({ ...initParams })
@@ -89,11 +97,7 @@ const onCancel = () => {
 	reloadData()
 }
 const handleClick = (item: MemberInfo) => {
-	modal.value.info.id = item.id
-	modal.value.info.name = item.name
-	modal.value.info.nickname = item.nickname
-	modal.value.info.unionId = item.unionId
-	modal.value.info.img = item.img
+	modal.value.info = {...item}
 	onClose()
 }
 watch(() => props.show, (val) => {
