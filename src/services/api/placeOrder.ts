@@ -1,5 +1,4 @@
 import {JRequest} from "@/services/index"
-import type { PageVOType } from "@/pages/User/prescription/types";
 
 const enum PlaceOrderApi{
     bindGroupManager = '/applet/placeOrder/bindGroupManager',

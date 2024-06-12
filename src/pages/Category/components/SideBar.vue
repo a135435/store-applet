@@ -11,32 +11,48 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, watch, onMounted,type StyleValue } from "vue"
+import { ref, reactive, watch, onMounted, type StyleValue } from "vue"
 import { useCateData } from "@/pages/Category/hooks";
 interface Props {
 	value: string | null;
 	name: string | null;
 	customStyle: StyleValue;
+	type: GoodsNamesType;
 }
-const { cateList,getCateList } = useCateData({
-	type:1,
-	isAll:true
-})
+export interface SideInfo {
+	id: string;
+	name: string;
+}
 const props = withDefaults(defineProps<Props>(), {
 	value: '',
 	name: '',
-	customStyle: () => ({})
+	customStyle: () => ({}),
+	type: null
+})
+const initParams = {
+	type:props.type
+}
+const modal = ref({...initParams})
+const { cateList, getCateList } = useCateData({
+	isAll: true,
+	modal
 })
 
 const emits = defineEmits<{
 	(e: 'update:value', value: string | number): void;
 	(e: 'update:name', value: string | number): void;
+	(e: 'onChange', value:SideInfo ): void;
 }>()
-const handleClick = (info: any) => {
+const handleClick = (info: SideInfo) => {
 	emits('update:value', info.id)
 	emits('update:name', info.name)
+	emits('onChange',{
+		id:info.id,
+		name:info.name
+	})
 }
-onMounted(() => {
+watch(()=>props.type,(newVal)=>{
+	modal.value.type = newVal
 	getCateList()
 })
 </script>
@@ -58,7 +74,7 @@ onMounted(() => {
 			min-width: 6rpx;
 			height: 50rpx;
 			border-radius: 20rpx;
-			background-color:var(--primary-color);
+			background-color: var(--primary-color);
 		}
 
 		.side-item {

@@ -56,3 +56,16 @@ export function duplicateNewCopy(data:object|[]){
   }
   return result
 }
+
+//过滤最低价格数据
+export const filterSkuMin = (list:any[])=>{
+  if(!isArray(list)){
+    throw new Error("It must be an array");
+  }
+  if(list.length == 1){
+    return list[0]
+  }
+  return list.find((item)=>{
+    return item.price === Math.min(...list.map((item)=>item.price))
+  }) || {}
+}

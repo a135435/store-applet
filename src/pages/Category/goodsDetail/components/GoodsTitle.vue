@@ -1,19 +1,29 @@
 <template>
 	<view class="content-header" :style="customStyle">
-		<text v-if="state.type == 1">[{{ state.frontName }}]{{ state.name }}{{ specName }}</text>
-		<text v-else-if="state.type == 2">{{ state.frontName }}</text>
-		<text v-else>{{ state.productName }}{{ state.specName }}</text>
+		<template v-if="isAutoComputedTitle">
+			<text v-if="state.type == GoodsType.OTC_DRUG">[{{ state.frontName }}]{{ state.name }}{{ specName }}</text>
+			<text v-else-if="state.type == GoodsType.THERAPY || state.type == GoodsType.COMMON_GOODS">{{ state.frontName
+				}}</text>
+		</template>
+		<template v-else>
+			<text>{{ title }}</text>
+		</template>
 	</view>
 </template>
 
 <script setup lang="ts">
-import { computed,type StyleValue } from "vue";
+import { computed, type StyleValue } from "vue";
+import { GoodsType } from "@/enum/goodsTypeEnum";
 const props = withDefaults(defineProps<{
 	state: any,
 	customStyle: StyleValue,
+	title: string,
+	isAutoComputedTitle: boolean,
 }>(), {
 	state: () => ({}),
-	customStyle: () => ({})
+	customStyle: () => ({}),
+	title: '',
+	isAutoComputedTitle:true
 })
 const specName = computed(() => {
 	let result = ''
