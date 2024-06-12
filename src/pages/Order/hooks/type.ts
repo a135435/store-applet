@@ -28,6 +28,7 @@ interface AppletOrderItemDTO{
     productId?: number | null;
     productImgPath?: null | string;
     productName?: null | string;
+    productFrontName?: null | string;
     specId?: number | null;
     specName?: null | string;
     updateTime?: null | string;

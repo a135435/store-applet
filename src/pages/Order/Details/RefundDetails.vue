@@ -24,7 +24,7 @@
         </view>
       </view>
       <view class="info">
-        <van-cell title="退款金额" center :label="order.status == 2?'金额不可修改':''" clickable data-name="2">
+        <van-cell-group title="退款金额" center :label="order.status == 2?'金额不可修改':''" clickable data-name="2">
           <van-field
               :border="false"
               precision="2"
@@ -37,7 +37,7 @@
               :readonly="order.status == 2"
               placeholder="请填写退款金额"
           />
-        </van-cell>
+        </van-cell-group>
       </view>
       <view class="info">
         <van-cell-group :border="false">

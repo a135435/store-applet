@@ -139,6 +139,8 @@ export default function () {
         productImgPath: '',
         // 商品名称
         productName: '',
+        // 通用名称
+        productFrontName:'',
         // 规格 ID
         specId: 0,
         // 规格名称
@@ -327,6 +329,12 @@ export default function () {
             return val == 0 ?'':',肾功能';
         }
     })
+    // 商品名称拼接
+    const productStr = computed(() => {
+        return(item)=>{
+            return item.productFrontName?`[${item.productFrontName}]${item.productName}${item.specName}`:item.productName
+        }
+    })
     const splitFun = computed(() => {
         return(val:string)=>{
             return val.replace(/^,+/, '');
@@ -448,6 +456,7 @@ export default function () {
         Order_Data_orderItemDTOList,
         Order_payType,
         Order_payStatus,
+        productStr,
         Order_Time,
         jumpClick
     }

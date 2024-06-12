@@ -29,23 +29,23 @@
             </van-col>
           </van-row>
         </view>
-        <view class="commodity-message">
+        <view v-if="afterSaleSwitch('afterSaleCause',afterSale.state)" class="commodity-message">
           <van-row>
             <view class="commodity-title">{{afterSaleStatic[afterSale.state].causeStr}}</view>
           </van-row>
           <van-row>
-            <view class="commodity-desc" style="padding: 0;margin: 0">商家已收到你退回的货物，正在办理退款中。</view>
+            <view class="commodity-desc" style="padding: 0;margin: 0">{{afterSaleStatic[afterSale.state].causeTitle}}</view>
           </van-row>
           <van-row>
             <view style="font-weight: 400;
                   font-size: 24rpx;
                   color: #999999;
                   line-height: 28rpx;">
-              2024-12-02 15:02:04
+              {{ afterSale.updateTime }}
             </view>
           </van-row>
         </view>
-        <view v-if="afterSale.state==5" class="commodity-message">
+        <view v-if="afterSaleSwitch('afterSaleReturnLogistics',afterSale.state)" class="commodity-message">
           <van-row>
             <view class="commodity-title">退货物流</view>
           </van-row>
@@ -66,7 +66,7 @@
             </van-col>
           </van-row>
         </view>
-        <view class="commodity-message">
+        <view v-if="afterSaleSwitch('afterSaleReturnInformation',afterSale.state)" class="commodity-message">
           <van-row>
             <view class="commodity-title">商家退货信息</view>
           </van-row>
@@ -187,7 +187,7 @@
               <view class="commodity-name">相关图片</view>
             </van-col>
             <van-col span="17">
-              <van-uploader custom-style="width:30%"  accept="media" :file-list="fileList" :deletable="false" :disabled="true" :show-upload="false"/>
+              <van-uploader style="float:right"  accept="media" :file-list="fileList" :deletable="false" :disabled="true" :show-upload="false"/>
             </van-col>
           </van-row>
           <van-row style="margin: 10rpx 0;">
@@ -219,7 +219,8 @@
       <view class="details-operation" v-if="placeOrder!='1'" :style="btnStyle">
         <view class="details-button1" style="grid-template-columns: 1fr 1fr 1fr;">
           <view class="left-button" style="grid-column: 3">
-            <van-button round type="default" @click="buttonClick('请确认是否删除售后单')">删除</van-button>
+            <van-button v-if="afterSaleSwitch('afterSaleCancel',afterSale.state)" round type="default" @click="buttonClick('请确认是否撤消售后单申请')">撤消申请</van-button>
+            <van-button v-else-if="afterSaleSwitch('afterSaleDel',afterSale.state)" round type="default" @click="buttonClick('请确认是否删除售后单')">删除</van-button>
           </view>
         </view>
       </view>
@@ -229,7 +230,7 @@
     </view>
     <logistics v-model:show="showModal" :steps="step"/>
     <van-dialog id="van-dialog" />
-    <TipModal v-model:show="showTip" :desc="desc" @onOk="OkClick(afterSale.state,btn_status)"/>
+    <TipModal v-model:show="showTip" :desc="desc" @onOk="OkClick()"/>
   </view>
 </template>
 <script setup lang="ts">
@@ -246,7 +247,7 @@ import {useCommon} from "@/hooks";
 import {storeToRefs} from "pinia";
 import {detail} from "@/pages/Order/hooks";
 import {userInfoStore} from "@/stores/modules/user";
-const {afterSaleStatic,AfterSaleRecordDTO,typeStr,reasonStr} = detail()
+const {afterSaleStatic,AfterSaleRecordDTO,typeStr,reasonStr,afterSaleSwitch} = detail()
 const {Order_Time,jumpClick} = order()
 const { jumpToUrl } = useCommon()
 const { getRectSizeInfo, rectInfo } = userRectInfo()
@@ -285,35 +286,7 @@ const fileList = ref<any>([
   {
     url: 'https://img.yzcdn.cn/vant/leaf.jpg',
     name: '图片2',
-  },
-  {
-    url: 'https://img.yzcdn.cn/vant/leaf.jpg',
-    name: '图片2',
-  },
-  {
-    url: 'https://img.yzcdn.cn/vant/leaf.jpg',
-    name: '图片2',
-  },
-  {
-    url: 'https://img.yzcdn.cn/vant/leaf.jpg',
-    name: '图片2',
-  },
-  {
-    url: 'https://img.yzcdn.cn/vant/leaf.jpg',
-    name: '图片2',
-  },
-  {
-    url: 'https://img.yzcdn.cn/vant/leaf.jpg',
-    name: '图片2',
-  },
-  {
-    url: 'https://img.yzcdn.cn/vant/leaf.jpg',
-    name: '图片2',
-  },
-  {
-    url: 'https://img.yzcdn.cn/vant/leaf.jpg',
-    name: '图片2',
-  },
+  }
 ])
 // 是否第一次进入页面 1:是,
 const Load = ref<boolean>(true)
@@ -327,8 +300,6 @@ const showTip = ref<boolean>(false)
 const desc = ref<string>('')
 //代下单链接跳转key值
 const shareOrder = ref<string>('')
-//按钮
-const btn_status = ref<boolean>(true)
 //权限
 const union = ref<boolean>(true)
 //token
@@ -461,13 +432,16 @@ const timeFinish = () => {
 // }
 // 按钮组事件
 const buttonClick = (s:string) => {
-  btn_status.value = true
   desc.value = s
   showTip.value = true
 }
 // 弹窗点击事件
-const OkClick = (e:number,btn:boolean) => {
-  console.log(e)
+const OkClick = () => {
+  if (afterSaleSwitch('afterSaleCancel',afterSale.value.state)){
+    console.log('撤消申请')
+  }else {
+    console.log('删除申请')
+  }
 }
 // 取消订单
 const PostCancelOrder = ()=>{

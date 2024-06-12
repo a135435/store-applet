@@ -133,51 +133,63 @@ export default function () {
         {
             name:'',
             imgUrl: '',
-            causeStr:''
+            causeStr:'',
+            causeTitle:''
         },{
             name:'待商家受理',
             imgUrl:'../../../static/images/order/待商家受理.png',
-            causeStr:''
+            causeStr:'',
+            causeTitle:''
         },{
             name:'售后申请已取消',
             imgUrl:'../../../static/images/order/售后申请已取消.png',
-            causeStr:'取消原因'
+            causeStr:'取消原因',
+            causeTitle:'你主动撤回售后申请，交易将正常进行。'
         },{
             name:'商家拒绝退款',
             imgUrl:'../../../static/images/order/商家拒绝退款.png',
-            causeStr:'拒绝原因'
+            causeStr:'拒绝原因',
+            causeTitle:'经过沟通，客户选择不退款，继续购买。'
         },{
             name:'待客户退货',
             imgUrl:'../../../static/images/order/售后申请已通过.png',
-            causeStr:''
+            causeStr:'',
+            causeTitle:''
         },{
             name:'待商家收货',
             imgUrl:'../../../static/images/order/待商家收货.png',
-            causeStr:''
+            causeStr:'',
+            causeTitle:''
         },{
             name:'退货退款关闭',
             imgUrl:'../../../static/images/order/退货退款关闭.png',
-            causeStr:'关闭原因'
+            causeStr:'关闭原因',
+            causeTitle:'因您超时未退货，售后申请已被系统取消。'
         },{
             name:'退款中',
             imgUrl:'../../../static/images/order/退款中.png',
-            causeStr:'退货退款状态'
+            causeStr:'退货退款状态',
+            causeTitle:'商家已收到你退回的货物，正在办理退款中。'
         },{
-            name:'待打款',
+            name:'退款中',
             imgUrl:'../../../static/images/order/退款中.png',
-            causeStr:''
+            causeStr:'退货退款状态',
+            causeTitle:'商家已收到你退回的货物，正在办理退款中。'
         },{
             name:'退款完成',
             imgUrl:'../../../static/images/order/退款完成.png',
-            causeStr:'退款方式'
+            causeStr:'退款方式',
+            causeTitle:'线上退款，退款金额原路返回支付账户。'
         },{
             name:'商家同意取消订单',
             imgUrl:'../../../static/images/order/商家同意取消订单.png',
-            causeStr:''
+            causeStr:'',
+            causeTitle:''
         },{
             name:'商家拒绝取消订单',
             imgUrl:'../../../static/images/order/商家拒绝取消订单.png',
-            causeStr:'拒绝原因'
+            causeStr:'拒绝原因',
+            causeTitle:'经过沟通，客户选择不退款，继续购买。'
         },
     ]
     // 售后类型。1=仅退款；2=退货退款；3=仅取消订单
@@ -213,7 +225,18 @@ export default function () {
         onlinePayment:0,
         mobile:''
     }
-
+    // 根据售后状态来控制组件显示
+    const afterSaleDisplay = {
+        afterSaleCancel:[1,4],
+        afterSaleDel:[2,3,6,9,10,11],
+        afterSaleCause:[2,3,6,7,8,9,11],
+        afterSaleReturnInformation:[4,5,6],
+        afterSaleReturnLogistics:[5],
+    }
+    // 判断是否存在当前列表
+    const afterSaleSwitch = (str, state) => {
+        return afterSaleDisplay[str].includes(state)
+    }
     // 退款金额
     const refund_Status = ((val,data) => {
         // val 退款方式
@@ -293,6 +316,8 @@ export default function () {
         refund_Status,
         money_str,
         typeStr,
-        reasonStr
+        reasonStr,
+        afterSaleDisplay,
+        afterSaleSwitch
     }
 }
