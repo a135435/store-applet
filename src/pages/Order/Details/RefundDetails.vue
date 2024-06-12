@@ -27,7 +27,6 @@
         <van-cell title="退款金额" center :label="order.status == 2?'金额不可修改':''" clickable data-name="2">
           <van-field
               :border="false"
-              :type="'number'"
               precision="2"
               custom-style="padding-right: 0 !important;"
               :value="order.status == 2?money_str(form.refundAmount):form.refundAmount"

@@ -121,9 +121,9 @@
                 </van-col>
               </van-row>
               <van-row>
-                <!--              <van-col span="18">-->
-                <!--                <text class="details-desc no-break">{{item.specName}}</text>-->
-                <!--              </van-col>-->
+                <van-col span="18">
+                  <text class="details-desc no-break">{{item.specName}}</text>
+                </van-col>
                 <van-col span="6" style="float: right">
                   <text class="details-desc">X{{item.count}}</text>
                 </van-col>
