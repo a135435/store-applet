@@ -53,7 +53,7 @@ async function jumpToGoodsDetailByState(state:string){
       if (hasMobile) {
         const _loginCode = await getLoginCode()
         try {
-          await userLogin(_loginCode)
+          // await userLogin(_loginCode)
           const userInfo = await accountLogin({code:_loginCode})
           userStore.setUserInfo(userInfo)
 	        userStore.setToken(userInfo.token)
