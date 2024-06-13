@@ -135,7 +135,7 @@
               <van-row>
                 <van-col span="18">
                   <!--                <text v-show="item.isPres" class="ethicals">处方药</text>-->
-                  <text class="details-top-r no-break">{{item.productName}}</text>
+                  <text class="details-top-r no-break">{{productStr(item)}}</text>
                 </van-col>
                 <van-col span="6" style="float: right">
                   <text class="details-top-l">￥{{ item.price / 100 }}</text>
@@ -248,7 +248,7 @@ import {storeToRefs} from "pinia";
 import {detail} from "@/pages/Order/hooks";
 import {userInfoStore} from "@/stores/modules/user";
 const {afterSaleStatic,AfterSaleRecordDTO,typeStr,reasonStr} = detail()
-const {Order_Time,jumpClick} = order()
+const {Order_Time, productStr, jumpClick} = order()
 const { jumpToUrl } = useCommon()
 const { getRectSizeInfo, rectInfo } = userRectInfo()
 const id = ref<string>('')

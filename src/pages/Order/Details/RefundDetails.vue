@@ -122,7 +122,7 @@ import {detail} from "@/pages/Order/hooks";
 import {ref} from "vue";
 import {onLoad} from "@dcloudio/uni-app";
 import { uploadImg } from '@/services/api/upload';
-import {AddAfterSale,getMyMobile} from '@/services/api/Order'
+import {getMyMobile, RefundAfterSale} from '@/services/api/Order'
 const {cause,CancelFrom,refundObj,money_str,refund_Status} = detail()
 // 表单信息
 const form = ref<any>(CancelFrom)
@@ -222,7 +222,7 @@ const save = () => {
     });
     return
   }
-  AddAfterSale({
+  RefundAfterSale({
     ...form.value,
     type:Number(form.value.type),
     reason:Number(form.value.reason),

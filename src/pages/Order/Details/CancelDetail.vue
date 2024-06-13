@@ -65,7 +65,7 @@ import {ref} from "vue";
 import {onLoad} from "@dcloudio/uni-app";
 import {storeToRefs} from "pinia";
 import {userInfoStore} from "@/stores/modules/user";
-import {AddAfterSale, getMyMobile} from "@/services/api/Order";
+import {CancelAfterSale, getMyMobile} from "@/services/api/Order";
 const { info } = storeToRefs(userInfoStore())
 const {cause,CancelFrom} = detail()
 // 表单信息
@@ -106,9 +106,9 @@ const save = () => {
     });
     return
   }
-  AddAfterSale({
+  CancelAfterSale({
     ...form.value,
-    type:Number(form.value.type),
+    type:3,
     reason:Number(form.value.reason),
     refundAmount:Number(form.value.refundAmount) * 100
   }).then(e=>{
