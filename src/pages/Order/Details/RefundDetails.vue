@@ -8,15 +8,15 @@
               售后类型
             </text>
           </view>
-          <van-radio-group :value="form.sale" @change="radioChange('sale',$event)">
+          <van-radio-group :value="form.type" @change="radioChange('sale',$event)">
             <van-cell-group :border="false">
-              <van-cell title="仅退款" center label="没收到货或与商家协商不用退货" clickable data-name="1">
+              <van-cell title="仅退款" center label="没收到货或与商家协商不用退货" data-name="1">
                 <van-radio slot="right-icon" name="1" />
               </van-cell>
-              <van-cell v-if="order.status == '3' || order.status == '4'" title="退货退款退款" center label="没收到货或与商家协商不用退货" clickable data-name="2">
+              <van-cell v-if="order.status == '3' || order.status == '4'" title="退货退款" center label="没收到货或与商家协商不用退货" data-name="2">
                 <van-radio slot="right-icon" name="2" />
               </van-cell>
-<!--              <van-cell title="仅取消订单" center label="没发货或与商家协商不用退货" clickable data-name="3">-->
+<!--              <van-cell title="仅取消订单" center label="没发货或与商家协商不用退货" data-name="3">-->
 <!--                <van-radio slot="right-icon" name="3" />-->
 <!--              </van-cell>-->
             </van-cell-group>
@@ -24,10 +24,11 @@
         </view>
       </view>
       <view class="info">
-        <van-cell-group title="退款金额" center :label="order.status == 2?'金额不可修改':''" clickable data-name="2">
+        <van-cell title="退款金额" center :label="order.status == 2?'金额不可修改':`如退货，最多可退 ￥${order.money / 100}`" data-name="2">
           <van-field
               :border="false"
               precision="2"
+              type="number"
               custom-style="padding-right: 0 !important;"
               :value="order.status == 2?money_str(form.refundAmount):form.refundAmount"
               @input="inputChange('refundAmount',$event)"
@@ -37,13 +38,13 @@
               :readonly="order.status == 2"
               placeholder="请填写退款金额"
           />
-        </van-cell-group>
+        </van-cell>
       </view>
       <view class="info">
         <van-cell-group :border="false">
           <van-field
               :border="false"
-              :value="order.mobile"
+              :value="form.phone"
               @input="inputChange('phone',$event)"
               :error-message="!errors.mobile?'':'请输入正确的手机号码'"
               error-message-align="right"
@@ -60,17 +61,17 @@
               <view slot="label" class="label">
                 退款原因
               </view>
-              <view slot="right-icon"><van-icon name="arrow" @click="showList.cause=true"/></view>
+              <view slot="right-icon"><van-icon name="arrow" @click="showList.reason=true"/></view>
               <view slot="input" style="width: 100%">
-                <input type="text" :value="form.causeName" disabled placeholder="请选择" @click="showList.cause=true">
+                <input type="text" :value="form.causeName" disabled placeholder="请选择" @click="showList.reason=true">
               </view>
             </van-field>
 <!--            custom-style="background-color: #F8F8F8;padding:20rpx"-->
             <van-field
                 :border="false"
                 type="textarea"
-                :value="form.specificReason"
-                @input="inputChange('specificReason',$event)"
+                :value="form.rejectionReasonDescription"
+                @input="inputChange('rejectionReasonDescription',$event)"
                 :maxlength="200"
                 :autosize="{minHeight: 50}"
                 :show-word-limit="true"
@@ -83,12 +84,12 @@
       <view class="info">
         <view class="title" style="padding-bottom: 12rpx">
           <text>
-            上传图片（{{ fileList.length }}/9）
+            上传图片（{{ form.afterSaleImgVOList.length }}/9）
           </text>
         </view>
 <!--        <van-uploader accept="media" :file-list="fileList" />-->
         <van-cell-group :border="false">
-          <van-uploader accept="media" ref="img" :file-list="fileList" @after-read="afterRead" @delete="imgDel"/>
+          <van-uploader accept="media" ref="img" max-count="9" :file-list="form.afterSaleImgVOList" @after-read="afterRead" @delete="imgDel"/>
         </van-cell-group>
       </view>
     </view>
@@ -106,7 +107,7 @@
                     @select="delImg"
                     :actions="[{name:'删除图片'}]"
   />
-  <van-action-sheet :show="showList.cause" title="退款原因" :zIndex="999" @close="showList.cause=false">
+  <van-action-sheet :show="showList.reason" title="退款原因" :zIndex="999" @close="showList.reason=false">
     <view class="medical_history_box">
       <view v-for="(item,index) in cause" :key="index" class="box">
         <text @click="onFinish(item,index)">{{item}}</text>
@@ -120,27 +121,16 @@
 import {detail} from "@/pages/Order/hooks";
 import {ref} from "vue";
 import {onLoad} from "@dcloudio/uni-app";
-import {storeToRefs} from "pinia";
-import {userInfoStore} from "@/stores/modules/user";
-const { info } = storeToRefs(userInfoStore())
+import { uploadImg } from '@/services/api/upload';
+import {AddAfterSale,getMyMobile} from '@/services/api/Order'
 const {cause,CancelFrom,refundObj,money_str,refund_Status} = detail()
 // 表单信息
 const form = ref<any>(CancelFrom)
 // 弹窗状态
 const showList = ref<any>({
-  cause:false,
+  reason:false,
   imgSheet:false
 })
-const fileList = ref<any>([
-  {
-    url: 'https://img.yzcdn.cn/vant/leaf.jpg',
-    name: '图片1',
-  },
-  {
-    url: 'http://iph.href.lu/60x60?text=default',
-    name: '图片2',
-  },
-])
 // 记录删除的图片下标
 const imgIndex = ref<number>(0)
 // 退款信息
@@ -152,20 +142,22 @@ const errors = ref({
 })
 const img = ref()
 const delImg = () => {
-  console.log(img.value)
-  fileList.value.splice(imgIndex.value, 1)
+  form.value.afterSaleImgVOList.splice(imgIndex.value, 1)
   img.value.data.lists.splice(imgIndex.value, 1)
   img.value.setData({lists:img.value.data.lists})
   showList.value.imgSheet = false
 }
 const onFinish = (item,index) => {
-  showList.value.cause = false
+  showList.value.reason = false
   form.value.causeName = item
-  form.value.cause = index + 1
+  form.value.reason = index + 1
+  if (form.value.reason == 12){
+    form.value.reason = 0
+  }
 }
 const radioChange = (key: string | number, e: { detail: any; }) => {
   form.value[key] = e.detail
-  form.value.refundAmount = refund_Status(form.value.cause,order.value)
+  form.value.refundAmount = refund_Status(form.value.reason,order.value)
 }
 // 输入框校验
 const inputChange = (key: string | number, e: { detail: any; })=>{
@@ -183,10 +175,15 @@ const imgDel = (event) => {
   imgIndex.value = event.detail.index
   showList.value.imgSheet = true
 }
-const afterRead = (event) => {
+const afterRead = async (event) => {
   const { file } = event.detail;
-  console.log(file)
-  fileList.value.push({url:file.url});
+  const src = await uploadImg({
+    filePath: file.url
+  }) as string
+  form.value.afterSaleImgVOList.push({
+    img:'',
+    path:src
+  })
   img.value.data.lists.push({
     url:file.url,
     isImage: true,
@@ -194,44 +191,59 @@ const afterRead = (event) => {
     deletable: true
   })
   img.value.setData({lists:img.value.data.lists})
-  console.log(img.value)
-  // 当设置 mutiple 为 true 时, file 为数组格式，否则为对象格式
-  wx.uploadFile({
-    url: 'https://example.weixin.qq.com/upload', // 仅为示例，非真实的接口地址
-    filePath: file.url,
-    name: 'file',
-    formData: { user: 'test' },
-    success(res) {
-      // 上传完成需要更新 fileList
-      fileList.value.push(res);
-    },
-  });
 }
 const save = () => {
-  console.log(form.value)
-  if (!form.value.cause){
+  if (form.value.reason == null){
     uni.showToast({
-      title: "请选择取消原因!",
+      title: "请选择退款原因!",
       mask: true,
       icon: "none",
     });
     return;
-  }else if (!form.value.phone){
+  }else if (!form.value.phone || errors.value.mobile){
     uni.showToast({
-      title: "请填写联系电话!",
+      title: "请填写正确的手机号码!",
+      mask: true,
+      icon: "none",
+    });
+    return
+  }else if (!form.value.refundAmount || errors.value.mobile){
+    uni.showToast({
+      title: "请填写正确的退款金额!",
+      mask: true,
+      icon: "none",
+    });
+    return
+  }else if (form.value.refundAmount > order.value.money){
+    uni.showToast({
+      title: "退款金额不能大于订单总金额!",
       mask: true,
       icon: "none",
     });
     return
   }
+  AddAfterSale({
+    ...form.value,
+    type:Number(form.value.type),
+    reason:Number(form.value.reason),
+    refundAmount:Number(form.value.refundAmount) * 100
+  }).then(e=>{
+    console.log(e)
+  }).catch(err=>{
+    uni.showToast({
+      title: `退款申请失败：${err}`,
+      icon: "error",
+      mask: true
+    });
+  })
 }
 
 onLoad(e=>{
   order.value = JSON.parse(decodeURIComponent(e.data))
-  order.value.mobile = info.value.mobile
-  console.log(info.value)
-  form.value.phone = order.value.mobile
-  form.value.refundAmount = refund_Status(form.value.cause,order.value)
+  getMyMobile().then(e=>{
+    form.value.phone = e
+  })
+  form.value.refundAmount = refund_Status(form.value.reason,order.value)
 })
 </script>
 
@@ -331,5 +343,18 @@ onLoad(e=>{
     text-align: center;
     color: #333333 ;
   }
+}
+::v-deep .uploader-index--van-uploader__preview{
+  width: 144rpx !important;
+  height: 144rpx !important;
+}
+::v-deep .uploader-index--van-uploader__file{
+  width: 144rpx !important;
+  height: 144rpx !important;
+}
+::v-deep .uploader-index--van-uploader__preview-image{
+  border-radius: 16rpx;
+  width: 144rpx !important;
+  height: 144rpx !important;
 }
 </style>

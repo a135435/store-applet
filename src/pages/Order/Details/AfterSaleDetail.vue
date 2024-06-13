@@ -29,7 +29,7 @@
             </van-col>
           </van-row>
         </view>
-        <view v-if="afterSaleSwitch('afterSaleCause',afterSale.state)" class="commodity-message">
+        <view v-if="afterSaleStatic[afterSale.state].Cause" class="commodity-message">
           <van-row>
             <view class="commodity-title">{{afterSaleStatic[afterSale.state].causeStr}}</view>
           </van-row>
@@ -45,7 +45,7 @@
             </view>
           </van-row>
         </view>
-        <view v-if="afterSaleSwitch('afterSaleReturnLogistics',afterSale.state)" class="commodity-message">
+        <view v-if="afterSaleStatic[afterSale.state].ReturnLogistics" class="commodity-message">
           <van-row>
             <view class="commodity-title">退货物流</view>
           </van-row>
@@ -66,7 +66,7 @@
             </van-col>
           </van-row>
         </view>
-        <view v-if="afterSaleSwitch('afterSaleReturnInformation',afterSale.state)" class="commodity-message">
+        <view v-if="afterSaleStatic[afterSale.state].ReturnInformation" class="commodity-message">
           <van-row>
             <view class="commodity-title">商家退货信息</view>
           </van-row>
@@ -219,8 +219,8 @@
       <view class="details-operation" v-if="placeOrder!='1'" :style="btnStyle">
         <view class="details-button1" style="grid-template-columns: 1fr 1fr 1fr;">
           <view class="left-button" style="grid-column: 3">
-            <van-button v-if="afterSaleSwitch('afterSaleCancel',afterSale.state)" round type="default" @click="buttonClick('请确认是否撤消售后单申请')">撤消申请</van-button>
-            <van-button v-else-if="afterSaleSwitch('afterSaleDel',afterSale.state)" round type="default" @click="buttonClick('请确认是否删除售后单')">删除</van-button>
+            <van-button v-if="afterSaleStatic[afterSale.state].Cancel" round type="default" @click="buttonClick('请确认是否撤消售后单申请')">撤消申请</van-button>
+            <van-button v-else-if="afterSaleStatic[afterSale.state].Del" round type="default" @click="buttonClick('请确认是否删除售后单')">删除</van-button>
           </view>
         </view>
       </view>
@@ -247,7 +247,7 @@ import {useCommon} from "@/hooks";
 import {storeToRefs} from "pinia";
 import {detail} from "@/pages/Order/hooks";
 import {userInfoStore} from "@/stores/modules/user";
-const {afterSaleStatic,AfterSaleRecordDTO,typeStr,reasonStr,afterSaleSwitch} = detail()
+const {afterSaleStatic,AfterSaleRecordDTO,typeStr,reasonStr} = detail()
 const {Order_Time,jumpClick} = order()
 const { jumpToUrl } = useCommon()
 const { getRectSizeInfo, rectInfo } = userRectInfo()
@@ -437,7 +437,7 @@ const buttonClick = (s:string) => {
 }
 // 弹窗点击事件
 const OkClick = () => {
-  if (afterSaleSwitch('afterSaleCancel',afterSale.value.state)){
+  if (afterSaleStatic[afterSale.value.state].Cancel){
     console.log('撤消申请')
   }else {
     console.log('删除申请')

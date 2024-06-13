@@ -1,6 +1,6 @@
-import {JRequest} from "@/services/index"
+import {JRequest} from "@/services"
 
-//签名发送
+//订单相关
 const enum OrderApiEnum{
     OrderList="/applet/order/queryOrderByStatus",
     GetOrder="/applet/order/getOrderDetail",
@@ -15,6 +15,11 @@ const enum OrderApiEnum{
     DelOrder="/applet/order/deleteOrder"
 }
 
+// 售后相关
+const enum AfterSaleApiEnum{
+    addAfterSale="/applet/afterSaleRecord/add", // 申请售后
+    getMyMobile="/applet/customerEntity/getMyMobile", // 获取手机号
+}
 
 export interface OrderListParams {
     data:{
@@ -315,7 +320,26 @@ export async function GetRequestNo(){
 
 
 
+// 申请售后
+export async function AddAfterSale(params){
+    return JRequest.put<number>({
+        url:AfterSaleApiEnum.addAfterSale,
+        params,
+        requestConfig:{
+            withToken:false
+        }
+    })
+}
 
+// 申请售后
+export async function getMyMobile(){
+    return JRequest.get<string>({
+        url:AfterSaleApiEnum.getMyMobile,
+        requestConfig:{
+            withToken:false
+        }
+    })
+}
 
 
 

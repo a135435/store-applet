@@ -16,8 +16,8 @@
             <van-field
                 :border="false"
                 type="textarea"
-                :value="form.specificReason"
-                @input="inputChange('specificReason',$event)"
+                :value="form.rejectionReasonDescription"
+                @input="inputChange('rejectionReasonDescription',$event)"
                 :maxlength="200"
                 :autosize="{minHeight: 50}"
                 :show-word-limit="true"
@@ -65,6 +65,7 @@ import {ref} from "vue";
 import {onLoad} from "@dcloudio/uni-app";
 import {storeToRefs} from "pinia";
 import {userInfoStore} from "@/stores/modules/user";
+import {AddAfterSale, getMyMobile} from "@/services/api/Order";
 const { info } = storeToRefs(userInfoStore())
 const {cause,CancelFrom} = detail()
 // 表单信息
@@ -76,7 +77,7 @@ const code = ref<string>('')
 const onFinish = (item,index) => {
   show.value = false
   form.value.causeName = item
-  form.value.cause = index + 1
+  form.value.reason = index + 1
 }
 const errors = ref<boolean>(false)
 // 输入框校验
@@ -90,26 +91,41 @@ const inputChange = (key: string | number, e: { detail: any; })=>{
 }
 const save = () => {
   console.log(form.value)
-  if (!form.value.cause){
+  if (!form.value.reason == null){
     uni.showToast({
       title: "请选择取消原因!",
       mask: true,
       icon: "none",
     });
     return;
-  }else if (!form.value.phone){
+  }else if (!form.value.phone || errors){
     uni.showToast({
-      title: "请填写联系电话!",
+      title: "请填写正确的手机号码!",
       mask: true,
       icon: "none",
     });
     return
   }
+  AddAfterSale({
+    ...form.value,
+    type:Number(form.value.type),
+    reason:Number(form.value.reason),
+    refundAmount:Number(form.value.refundAmount) * 100
+  }).then(e=>{
+    console.log(e)
+  }).catch(err=>{
+    uni.showToast({
+      title: `退款申请失败：${err}`,
+      icon: "error",
+      mask: true
+    });
+  })
 }
 onLoad(e=>{
-  let data = JSON.parse(decodeURIComponent(e.data))
-  code.value = data.code
-  form.value.phone = info.value.mobile
+  code.value = JSON.parse(decodeURIComponent(e.data)).code
+  getMyMobile().then(e=>{
+    form.value.phone = e
+  })
 })
 </script>
 
