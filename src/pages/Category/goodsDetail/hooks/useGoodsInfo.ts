@@ -7,12 +7,14 @@ export default function () {
   const detailId = ref<string>(null);
   //商品数据
   const tempGoodsInfo = ref<any>({});
-  const curType = ref<GoodsNamesType>(null)
   //当前规格
   const curSku = ref<string>(null);
   const showSku = ref<boolean>(false);
   const modalType = ref<BtnType>('cart');
   const _btnType = ref<BtnType>('cart');
+  const curType = computed<GoodsNamesType>(()=>{
+    return tempGoodsInfo.value.type || null
+  })
   const skuList = computed<any[]>(() => {
     let list = tempGoodsInfo.value?.appletProductSpecDTOList || []
     return list.map((item) => {
@@ -64,7 +66,6 @@ export default function () {
       const res = await goodsDetail(detailId.value);
       uni.hideLoading();
       tempGoodsInfo.value = res || {};
-      curType.value = tempGoodsInfo.value.type
       //获取最低价格的sku
       curSku.value = filterSkuMin(skuList.value).id
     } catch (e) {

@@ -14,23 +14,28 @@
 <script setup lang="ts">
 import { computed, type StyleValue } from "vue";
 import { GoodsType } from "@/enum/goodsTypeEnum";
+import { filterSkuMin } from "@/utils/commonUtils";
 const props = withDefaults(defineProps<{
 	state: any,
 	customStyle: StyleValue,
 	title: string,
 	isAutoComputedTitle: boolean,
+	//自定义规格名称字段
+	customlSkuField:string,
 }>(), {
 	state: () => ({}),
 	customStyle: () => ({}),
 	title: '',
-	isAutoComputedTitle:true
+	isAutoComputedTitle:true,
+	customlSkuField:'specName'
 })
 const specName = computed(() => {
 	let result = ''
 	if (props.state.appletProductSpecDTOList) {
-		result = props.state.appletProductSpecDTOList[0].name || ''
+		//获取最小价格的规格
+		result = filterSkuMin(props.state.appletProductSpecDTOList)?.name || ''
 	} else {
-		result = props.state.specName || ''
+		result = props.state[props.customlSkuField] || ''
 	}
 	return result
 })

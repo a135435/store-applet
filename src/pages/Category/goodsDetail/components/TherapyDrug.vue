@@ -59,7 +59,7 @@ watch(() => props.state, (newVal) => {
             }
         })
     }
-}, { deep: true })
+}, { deep: true,immediate:true })
 </script>
 
 <style scoped lang="scss">

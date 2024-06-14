@@ -35,7 +35,6 @@ interface Props {
     cancelButtonColor: string;
     beforeClose?: (action: string) => boolean | Promise<boolean>;
 }
-console.log(useAttrs());
 const props = withDefaults(defineProps<Props>(), {
     show: false,
     message: '',
