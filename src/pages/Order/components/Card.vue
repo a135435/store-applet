@@ -151,7 +151,7 @@ const timeDataChange = (index,e) => {
 const timeFinish = (code:string) => {
   GetRequestNo().then((requestNo) => {
     CancelOrder({data:code},requestNo).then(res=>{
-      changeList(false,code)
+      changeList(false,code,5)
       showTip.value = false
     })
   })
@@ -316,7 +316,7 @@ const Del = (code:string)=>{
   GetRequestNo().then((requestNo) => {
     DelOrder(code,requestNo).then(res=>{
       if (res){
-        changeList(true,code)
+        changeList(true,code,5)
       }else {
         uni.showToast({
           title: `删除失败：${res}`,
@@ -344,7 +344,7 @@ const PostConfirmSign = (code:string)=>{
   });
   GetRequestNo().then((requestNo) => {
     ConfirmSign(code,requestNo).then(res=>{
-      changeList(false,code)
+      changeList(false,code,4)
       showTip.value = false
     }).catch(err=>{
       uni.showToast({
@@ -365,7 +365,7 @@ const PostCancelOrder = (code:string)=>{
   });
   GetRequestNo().then((requestNo) => {
     CancelOrder({data:code},requestNo).then(res=>{
-      changeList(false,code)
+      changeList(false,code,5)
       showTip.value = false
     }).catch(err=>{
       uni.showToast({
@@ -379,12 +379,12 @@ const PostCancelOrder = (code:string)=>{
   })
 }
 // 更新列表
-const changeList = (key:boolean,code:string) => {
+const changeList = (key:boolean,code:string,status:number) => {
   let index = props.card_list.findIndex((e: { code: string; })=>e.code == code)
   if (props.active || key){
     props.card_list.splice(index, 1)
   }else {
-    props.card_list[index].status = 5
+    props.card_list[index].status = status
   }
 }
 // 付款

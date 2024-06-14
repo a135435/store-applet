@@ -3,19 +3,19 @@
     <van-tabs v-if="token" swipeable sticky :active="active" color="#4DA4FF" title-active-color="#4DA4FF" title-inactive-color="#666666" line-height="4rpx" @change="onChange">
       <van-tab title="全部" name="0">
         <Card v-if="active == null" :active="active" :placeOrder="placeOrder" :card_list="orderList"></Card>
-        <van-empty v-show="showEmpty" image="../../../static/images/order/order_null.png" description="空空如也，偷闲下一单吧"/>
+        <van-empty v-show="!orderList.length" image="../../../static/images/order/order_null.png" description="空空如也，偷闲下一单吧"/>
       </van-tab>
       <van-tab title="待付款">
         <Card v-if="active == '1'" :active="active" :placeOrder="placeOrder" :card_list="orderList"></Card>
-        <van-empty v-show="showEmpty" image="../../../static/images/order/order_null.png" description="空空如也，偷闲下一单吧"/>
+        <van-empty v-show="!orderList.length" image="../../../static/images/order/order_null.png" description="空空如也，偷闲下一单吧"/>
       </van-tab>
       <van-tab title="待发货">
-        <Card v-if="active == '2'" :placeOrder="placeOrder" :card_list="orderList"></Card>
-        <van-empty v-show="showEmpty" image="../../../static/images/order/order_null.png" description="空空如也，偷闲下一单吧"/>
+        <Card v-if="active == '2'" active="active" :placeOrder="placeOrder" :card_list="orderList"></Card>
+        <van-empty v-show="!orderList.length" image="../../../static/images/order/order_null.png" description="空空如也，偷闲下一单吧"/>
       </van-tab>
       <van-tab title="待收货">
-        <Card v-if="active == '3'" :placeOrder="placeOrder" :card_list="orderList"></Card>
-        <van-empty v-show="showEmpty" image="../../../static/images/order/order_null.png" description="空空如也，偷闲下一单吧"/>
+        <Card v-if="active == '3'" active="active" :placeOrder="placeOrder" :card_list="orderList"></Card>
+        <van-empty v-show="!orderList.length" image="../../../static/images/order/order_null.png" description="空空如也，偷闲下一单吧"/>
       </van-tab>
     </van-tabs>
     <view class="empty-box" v-else>
@@ -41,7 +41,6 @@ import useShare from "@/pages/OrderAgentResult/hooks/useShare";
 const { token } = storeToRefs(userInfoStore())
 const { jumpToUrl } = useCommon()
 const isNextPageFinishedRef = ref<boolean>(false)
-const showEmpty = ref<boolean>(false)
 const load = ref<boolean>(false)
 // 订单分页
 const active = ref<number>(null)
@@ -140,7 +139,6 @@ async function GetOrderList(s:boolean){
         orderList.value = [
           ..._order_list,...res.records
         ]
-        showEmpty.value = !orderList.value.length
         pageVO.current = Number(res.current)
         pageVO.total = Number(res.total)
         uni.hideLoading();
@@ -170,7 +168,6 @@ async function GetOrderList(s:boolean){
         orderList.value = [
           ..._order_list,...res.records
         ]
-        showEmpty.value = !orderList.value.length
         pageVO.current = Number(res.current)
         pageVO.total = Number(res.total)
         uni.hideLoading();
