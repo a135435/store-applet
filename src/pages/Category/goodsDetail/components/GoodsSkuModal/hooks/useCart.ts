@@ -34,7 +34,7 @@ export default function (goodsInfo: Ref<any>, placeOrder: Ref<any>) {
   const { jumpToUrl } = useCommon();
   const cartNum = ref<number>(1);
   const curStatus = ref<BtnType>("cart");
-  const normalMaxSize = ref<number>(99);
+  const normalMaxSize = ref<number>(1);
   const curSku = ref<string>("");
   const skuList = computed<any[]>(() => {
     let list = goodsInfo.value?.appletProductSpecDTOList || [];
@@ -201,9 +201,17 @@ export default function (goodsInfo: Ref<any>, placeOrder: Ref<any>) {
       });
       return;
     }
-    if (goodsInfo.value.price <= 0) {
+    if (curGoodsInfo.value.isDeleted == 1) {
       uni.showToast({
-        title: `商品价格为0，无法${
+        title: "规格已删除！",
+        mask: true,
+        icon: "none",
+      });
+      return;
+    }
+    if (curGoodsInfo.value.price <= 0) {
+      uni.showToast({
+        title: `商品价格低于0，无法${
           curStatus.value === "cart" ? "加入购物车" : "下单或开处方"
         }！`,
         mask: true,
@@ -236,9 +244,9 @@ export default function (goodsInfo: Ref<any>, placeOrder: Ref<any>) {
 
   const setMinSkuData = () => {
     const info = filterSkuMin(skuList.value);
-    if (info.disabled) {
-      return;
-    }
+	if(info.type == GoodsType.COMMON_GOODS && info.disabled){
+		return
+	}
     curSku.value = info.id;
   };
 
@@ -246,7 +254,7 @@ export default function (goodsInfo: Ref<any>, placeOrder: Ref<any>) {
   watch(
     () => goodsInfo.value,
     () => {
-	  curSku.value = ''
+      curSku.value = "";
       setMinSkuData();
     },
     {
@@ -261,6 +269,6 @@ export default function (goodsInfo: Ref<any>, placeOrder: Ref<any>) {
     cartNum,
     curGoodsInfo,
     skuList,
-	setMinSkuData,
+    setMinSkuData,
   };
 }

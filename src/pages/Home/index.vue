@@ -69,7 +69,7 @@ import CategoryBanner from "./components/CategoryBanner.vue";
 import BannerContainer from "@/components/BannerContainer/index.vue";
 import ServerBanner from "./components/ServerBanner.vue";
 import CureBanner from "./components/CureBanner/index.vue";
-import OtcBanner from "./components/OtcBanner.vue";
+import OtcBanner from "./components/OtcBanner/index.vue";
 import LoadLoading from "@/components/LoadLoading/index.vue";
 import {
     useSwiperData,
