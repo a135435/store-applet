@@ -330,11 +330,14 @@ export default function () {
         }
     })
     // 商品名称拼接
-    const productStr = computed(() => {
-        return(item)=>{
-            return item.productFrontName?`[${item.productFrontName}]${item.productName}${item.specName}`:item.productName
+    const productStr = (item) => {
+        switch (item.type) {
+            case 1:
+                return item.productFrontName?`[${item.productFrontName}]${item.productName}${item.specName}`:item.productName
+            case 2:
+                return item.productFrontName?item.productFrontName:item.productName
         }
-    })
+    }
     const splitFun = computed(() => {
         return(val:string)=>{
             return val.replace(/^,+/, '');

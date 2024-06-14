@@ -219,7 +219,6 @@ const step = ref({
 })
 // 前往订单详情
 const jumpToDetails = (item:string) => {
-  console.log(props.active)
   if (props.active == 4){
     navigateTo({
       url:RouteName.AfterSaleDetail,
