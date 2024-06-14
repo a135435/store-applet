@@ -432,9 +432,6 @@ const GetOrderParticulars = (id:string,token?:string)=>{
           shipCompanyCode:OrderData.value.shipCompanyCode,
         }
         GetTracesList(data)
-        time.value = setInterval(async ()=>{
-          GetTracesList(data)
-        },3000)
       }
       if (OrderData.value.presId){
         getDetail()
@@ -473,9 +470,6 @@ const GetOrderParticulars = (id:string,token?:string)=>{
           shipCompanyCode:OrderData.value.shipCompanyCode,
         }
         GetTracesList(data)
-        time.value = setInterval(async ()=>{
-          GetTracesList(data)
-        },3000)
       }
       if (OrderData.value.presId){
         getDetail()
@@ -522,7 +516,6 @@ const GetTracesList = (data:any) => {
       icon: "none",
       mask: true
     });
-    clearInterval(time.value)
   })
 }
 // 按钮组事件
@@ -687,10 +680,6 @@ onShow(e=>{
   if (token.value){
     OrderInit()
   }
-})
-onUnload( ()=>{
-  // 页面卸载时清除定时器
-  clearInterval(time.value)
 })
 </script>
 
