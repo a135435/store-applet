@@ -23,6 +23,14 @@ export const enum RouteName{
     Order = 'jw-store-mp-order',
     /** 订单详情 */
     OrderDetail = 'jw-store-mp-order-detail',
+    /** 取消订单 */
+    CancelDetail = 'jw-store-mp-cancel-detail',
+    /** 取消订单 */
+    LogisticsDetail = 'jw-store-mp-logistics-detail',
+    /** 申请退款 */
+    RefundDetails = 'jw-store-mp-refund-detail',
+    /** 售后详情 */
+    AfterSaleDetail = 'jw-store-mp-after-sale-detail',
     /** 订单确认 */
     OrderConfirm='jw-store-mp-order-confirm',
     /** 支付页面 */

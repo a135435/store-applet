@@ -7,7 +7,7 @@ export interface card_list {
     status: number;
     customerName:string;
     customerNickname:string;
-    fromType:string;
+    fromType:number;
     createTime:string;
     cancellationTime?:number;
     completeType:number;
@@ -28,6 +28,7 @@ interface AppletOrderItemDTO{
     productId?: number | null;
     productImgPath?: null | string;
     productName?: null | string;
+    productFrontName?: null | string;
     specId?: number | null;
     specName?: null | string;
     updateTime?: null | string;

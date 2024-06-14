@@ -208,7 +208,7 @@ import {userCustomerListData} from '@/pages/UserBuyerList/hook/userCustomerListD
 import { getURLPrefix } from "@/utils/urlUtils"
 import {presAdd} from "@/services/api/placeOrder";
 import { previewDocumentByUrl } from "@/utils/fileUtils";
-const {customerList, getCustomerDrugList, getCustomerDrugDetails, customerUserDate} =  userCustomerListData()
+const {customerList, getCustomerDrugList, getCustomerDrugDetails, customerUserDate,customerType} =  userCustomerListData()
 const { getRectSizeInfo, rectInfo } = userRectInfo()
 // 表单校验状态
 const form_static = ref(true)
@@ -398,7 +398,8 @@ function jumpTo() {
   navigateTo({
     url:RouteName.UserBuyerList,
     props:{
-      type:'prescription'
+      type:'prescription',
+      customerType:placeOrder.value == '1'?'1':'customer'
     }
   })
 }
@@ -511,9 +512,11 @@ onLoad(async (e) => {
     let data = JSON.parse(decodeURIComponent(e.orderInfo))[0]
     form.value.cartItemIdList.push(data.id)
   }
+  customerType.value = placeOrder.value == '1'?'1':'customer'
   await getCustomerDrugList().then(async e => {
     if (customerList.value.length >= 1) {
       let res = await getCustomerDrugDetails(customerList.value[0].id)
+      customerUserDate.value = res
       // 合并对象
       let keys = Object.keys(form.value)
       keys.forEach(e=>{

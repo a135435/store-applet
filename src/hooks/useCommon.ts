@@ -18,11 +18,15 @@ type JunmpType =
   | "Cart"
   | "UserVerify"
   | "OrderConfirm"
+  | "CancelDetail"
+  | "RefundDetails"
+  | "AfterSaleDetail"
   | "OrderAgent"
   | "OrderSupplementary"
   | "OrderAgentResult"
   | "Order"
   | "PrescriptionList"
+  | "LogisticsDetail"
 export default function () {
   const urlMap = {
     Search: RouteName.Search,
@@ -34,10 +38,14 @@ export default function () {
     Cart: RouteName.Cart,
     UserVerify: RouteName.UserVerify,
     OrderConfirm: RouteName.OrderConfirm,
+    CancelDetail: RouteName.CancelDetail,
+    RefundDetails: RouteName.RefundDetails,
+    AfterSaleDetail: RouteName.AfterSaleDetail,
     Home: RouteName.Home,
     OrderSupplementary:RouteName.OrderSupplementary,
     PrescriptionList:RouteName.PrescriptionList,
     Order:RouteName.Order,
+    LogisticsDetail:RouteName.LogisticsDetail
   };
   const { rectInfo } = useRectInfo();
   const customStyle = computed(() => {

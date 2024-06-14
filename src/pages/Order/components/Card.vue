@@ -4,8 +4,8 @@
       <view v-if="placeOrder=='1'" class="item-top" style="padding-bottom: unset;margin-bottom: 4rpx">
         <view style="display: flex;justify-content: space-between; ">
           <view class="name" style="margin-right: auto">
-            <text style="padding-right: 8rpx;border-right: 2rpx solid #EEEEEE;">会员昵称:{{item.customerName}}</text>
-            <text style="padding-left: 8rpx;border-left: 2rpx solid #EEEEEE;">姓名:{{item.customerNickname}}</text>
+            <text style="padding-right: 8rpx;border-right: 2rpx solid #EEEEEE;">会员昵称:{{item.customerNickname}}</text>
+            <text style="padding-left: 8rpx;border-left: 2rpx solid #EEEEEE;">姓名:{{item.customerName}}</text>
           </view>
         </view>
       </view>
@@ -21,7 +21,6 @@
           </view>
         </view>
       </view>
-<!--      v-if="item.orderItemDTOList.length<=3"-->
       <view @click="jumpToDetails(item.code)">
         <view class="card">
           <view class="card-left">
@@ -31,8 +30,7 @@
             <view class="card-text">
               <view class="item-title" style="margin-right: auto;display: flex">
                 <view class="item-name">
-<!--                  <text v-show="item.presId" class="ethicals">处方药</text>-->
-                  {{item.orderItemDTOList[0].productName}}
+                  {{productStr(item.orderItemDTOList[0])}}
                 </view>
               </view>
               <view class="item-title">
@@ -50,24 +48,6 @@
           </view>
         </view>
       </view>
-<!--      <view v-else>-->
-<!--        <van-cell border=false custom-style="padding: 10rpx 0">-->
-<!--          <template slot="title" class="card-list-image">-->
-<!--            <van-image v-if="item.orderItemDTOList[0]" style="margin: 0 8rpx" width="112rpx" height="112rpx" :src="item.orderItemDTOList[0].productImgPath" />-->
-<!--            <van-image v-if="item.orderItemDTOList[1]" style="margin: 0 8rpx" width="112rpx" height="112rpx" :src="item.orderItemDTOList[1].productImgPath" />-->
-<!--            <van-image v-if="item.orderItemDTOList[2]" style="margin: 0 8rpx" width="112rpx" height="112rpx" :src="item.orderItemDTOList[2].productImgPath" />-->
-<!--            <van-image v-if="item.orderItemDTOList[3]" style="margin: 0 8rpx" width="112rpx" height="112rpx" :src="item.orderItemDTOList[3].productImgPath" />-->
-<!--          </template>-->
-<!--          <template slot="right-icon" @click.stop="jumpToDetails(item.code)">-->
-<!--            <view class="card-list-right">-->
-<!--              <view>-->
-<!--                {{ '共' + item.orderItemDTOList.length + '件' }}-->
-<!--              </view>-->
-<!--              <van-icon name="arrow" />-->
-<!--            </view>-->
-<!--          </template>-->
-<!--        </van-cell>-->
-<!--      </view>-->
       <view class="item-bottom">
         <view style="display: flex;flex-direction: column;">
           <view class="item-price" >
@@ -83,7 +63,6 @@
                 </view>
                 <text style="float:right" >订单金额￥{{item.money / 100}}</text>
               </view>
-<!--              <text v-if="item.status == 1">待付款￥{{item.money / 100}}</text>-->
               <text v-else-if="item.status == 5">合计￥{{item.money / 100}}</text>
               <text v-else>实付款￥{{item.money / 100}}</text>
             </view>
@@ -110,7 +89,7 @@
               <van-button
                   v-show="card_static_list[item.status].operation_left"
                   size="small"
-                  @click="buttonClick(false,item.status,item.code,null)"
+                  @click="buttonClick(false,item.status,item.code,null,item.fromType)"
                   custom-style="padding: 4rpx 24rpx;
                           background-color: #F8F8F8;
                           height:48rpx;
@@ -124,7 +103,7 @@
               <van-button
                   v-show="card_static_list[item.status].operation_right"
                   size="small"
-                  @click="buttonClick(true,item.status,item.code,item.completeType)"
+                  @click="buttonClick(true,item.status,item.code,item.completeType,item.fromType)"
                   custom-style="margin-left: 16rpx;padding: 4rpx 24rpx;
                           background-color: #ECF5FF;
                           height:48rpx;
@@ -152,6 +131,8 @@ import {CancelOrder, ConfirmSign, DelOrder, GetOrder, GetRequestNo, TracesList} 
 import type { card_list } from "@/pages/Order/hooks/type";
 import {navigateTo} from '@/routes/utils/navigateUtils';
 import {RouteName} from "@/routes/enums/routeNameEnum";
+import {order} from "@/pages/Order/hooks";
+const {productStr} = order()
 type AdverProps={
   card_list:card_list[],
   active:any,
@@ -168,10 +149,11 @@ const timeDataChange = (index,e) => {
   props.card_list[index].timeData = e.detail
 }
 const timeFinish = (code:string) => {
-  GetRequestNoFn()
-  CancelOrder({data:code},requestNo.value).then(res=>{
-    changeList(false,code)
-    showTip.value = false
+  GetRequestNo().then((requestNo) => {
+    CancelOrder({data:code},requestNo).then(res=>{
+      changeList(false,code)
+      showTip.value = false
+    })
   })
 }
 //提示弹窗
@@ -237,13 +219,24 @@ const step = ref({
 })
 // 前往订单详情
 const jumpToDetails = (item:string) => {
-  navigateTo({
-    url:RouteName.OrderDetail,
-    props:{
-      orderCode:item,
-      placeOrder:props.placeOrder
-    }
-  })
+  console.log(props.active)
+  if (props.active == 4){
+    navigateTo({
+      url:RouteName.AfterSaleDetail,
+      props:{
+        orderCode:item,
+        placeOrder:props.placeOrder
+      }
+    })
+  }else {
+    navigateTo({
+      url:RouteName.OrderDetail,
+      props:{
+        orderCode:item,
+        placeOrder:props.placeOrder
+      }
+    })
+  }
 }
 // 复制订单号
 const copy = (e:string) => {
@@ -272,15 +265,14 @@ const showDialog = (code:string,num:number) => {
   OrderCode.value = code
 }
 //按钮组点击事件
-const buttonClick = (btn:boolean,s:number,code:string,completeType:number) => {
+const buttonClick = (btn:boolean,s:number,code:string,completeType:number,fromType:number) => {
   // btn 按钮状态 付款收货true 取消删除false
-  GetRequestNoFn()
   card_static.value = s
   if (btn){
     switch (s) {
       case 1:
         // 付款
-        if (1){
+        if (fromType == 3){
           showDialog(code,3)
         } else {
           PostPayOrder(code)
@@ -288,6 +280,7 @@ const buttonClick = (btn:boolean,s:number,code:string,completeType:number) => {
         break
       case 3:
         if (completeType == 5){
+          OrderCode.value = code
           OkClick(3,true)
         }else {
           showDialog(code,1)
@@ -332,44 +325,49 @@ const Del = (code:string)=>{
     title: "删除订单中...",
     mask: true,
   });
-  DelOrder(code,requestNo.value).then(res=>{
-    if (res){
-      changeList(true,code)
-    }else {
+  GetRequestNo().then((requestNo) => {
+    DelOrder(code,requestNo).then(res=>{
+      if (res){
+        changeList(true,code)
+      }else {
+        uni.showToast({
+          title: `删除失败：${res}`,
+          icon: "error",
+          mask: true
+        });
+      }
+      showTip.value = false
+    }).catch(err=>{
       uni.showToast({
-        title: `删除失败：${res}`,
+        title: `删除失败：${err}`,
         icon: "error",
         mask: true
       });
-    }
-    showTip.value = false
-  }).catch(err=>{
-    uni.showToast({
-      title: `删除失败：${err}`,
-      icon: "error",
-      mask: true
-    });
-  }).finally(()=>{
-    uni.hideLoading();
+    }).finally(()=>{
+      uni.hideLoading();
+    })
   })
 }
 // 确认收货订单
 const PostConfirmSign = (code:string)=>{
+  console.log(code)
   uni.showLoading({
     title: "确认收货中...",
     mask: true,
   });
-  ConfirmSign(code,requestNo.value).then(res=>{
-    changeList(false,code)
-    showTip.value = false
-  }).catch(err=>{
-    uni.showToast({
-      title: `收货失败：${err}`,
-      icon: "error",
-      mask: true
-    });
-  }).finally(()=>{
-    uni.hideLoading();
+  GetRequestNo().then((requestNo) => {
+    ConfirmSign(code,requestNo).then(res=>{
+      changeList(false,code)
+      showTip.value = false
+    }).catch(err=>{
+      uni.showToast({
+        title: `收货失败：${err}`,
+        icon: "error",
+        mask: true
+      });
+    }).finally(()=>{
+      uni.hideLoading();
+    })
   })
 }
 // 取消交易
@@ -378,17 +376,19 @@ const PostCancelOrder = (code:string)=>{
     title: "交易取消中...",
     mask: true,
   });
-  CancelOrder({data:code},requestNo.value).then(res=>{
-    changeList(false,code)
-    showTip.value = false
-  }).catch(err=>{
-    uni.showToast({
-      title: `交易取消失败：${err}`,
-      icon: "error",
-      mask: true
-    });
-  }).finally(()=>{
-    uni.hideLoading();
+  GetRequestNo().then((requestNo) => {
+    CancelOrder({data:code},requestNo).then(res=>{
+      changeList(false,code)
+      showTip.value = false
+    }).catch(err=>{
+      uni.showToast({
+        title: `交易取消失败：${err}`,
+        icon: "error",
+        mask: true
+      });
+    }).finally(()=>{
+      uni.hideLoading();
+    })
   })
 }
 // 更新列表
@@ -408,12 +408,6 @@ const PostPayOrder = (code:string)=>{
     props:{
       orderCode:code
     }
-  })
-}
-// 获取幂等性ID
-const GetRequestNoFn = () => {
-  GetRequestNo().then((res) => {
-    requestNo.value = res
   })
 }
 const showModelClick = (code:string) =>{
