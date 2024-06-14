@@ -318,33 +318,6 @@ export default function () {
             }
     })
 
-    // 金额拼接
-    const money_str = computed(()=>{
-        return (val)=>{
-            return '￥' + val
-        }
-    })
-    // 退款原因状态
-    // const refund_Status = computed(() => {
-    //     let current = true
-    //     let status_list1 = ['1',]
-    //     let status_list2 = []
-    //     let status_list3 = []
-    //     return(val,item)=>{
-    //         switch (val) {
-    //             case '1':
-    //                 current = status_list1.includes(item)
-    //                 break
-    //             case '2':
-    //                 current = status_list2.includes(item)
-    //                 break
-    //             case '3':
-    //                 current = status_list3.includes(item)
-    //                 break
-    //         }
-    //         return current;
-    //     }
-    // })
     // 取消订单提交表单
     const CancelFrom = {
         type:'1',
@@ -364,7 +337,6 @@ export default function () {
         afterSaleStatic,
         AfterSaleRecordDTO,
         refund_Status,
-        money_str,
         typeStr,
         reasonStr,
     }

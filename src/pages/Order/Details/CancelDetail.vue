@@ -66,6 +66,8 @@ import {onLoad} from "@dcloudio/uni-app";
 import {storeToRefs} from "pinia";
 import {userInfoStore} from "@/stores/modules/user";
 import {CancelAfterSale, getMyMobile} from "@/services/api/Order";
+import {navigateTo} from "@/routes/utils/navigateUtils";
+import {RouteName} from "@/routes/enums/routeNameEnum";
 const { info } = storeToRefs(userInfoStore())
 const {cause,CancelFrom} = detail()
 // 表单信息
@@ -98,7 +100,7 @@ const save = () => {
       icon: "none",
     });
     return;
-  }else if (!form.value.phone || errors){
+  }else if (!form.value.phone || errors.value){
     uni.showToast({
       title: "请填写正确的手机号码!",
       mask: true,
@@ -112,7 +114,18 @@ const save = () => {
     reason:Number(form.value.reason),
     refundAmount:Number(form.value.refundAmount) * 100
   }).then(e=>{
-    console.log(e)
+    wx.requestSubscribeMessage({
+      tmplIds:['x65Y1JxYf9wXkY-wiwBBjjCZIhtAd7El0jkZlmc1xWE']
+    }).then(e=>{
+      console.log(e)
+    })
+    navigateTo({
+      url:RouteName.AfterSaleDetail,
+      props:{
+        orderCode:e,
+        // placeOrder:props.placeOrder
+      }
+    })
   }).catch(err=>{
     uni.showToast({
       title: `退款申请失败：${err}`,
