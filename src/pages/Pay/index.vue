@@ -69,8 +69,7 @@
                 <view class="payDetailBox">
                     <view class="goodsDetail">
                         <view class="goodsDetailItem" v-for="(item, index) in orderItemList" :key="index">
-                            <view class="GoodsTitle"><text>商品{{ orderItemList.length > 1 ? index + 1 : '' }}:</text> {{
-                                item.productName }}</view>
+                            <view class="GoodsTitle"><text>商品{{ orderItemList.length > 1 ? index + 1 : '' }}:</text> {{ productStr(item)}}</view>
                             <view class="GoodsInfo">
                                 <view class="GoodsInfoTitle">{{ item.isDownPayment == 1 ? '预支付定金' : '全款支付(不支持预支付定金)' }}
                                 </view>
@@ -121,7 +120,23 @@ const { paymentFn } = UserPayment()
 import { navigateTo, redirectTo } from '@/routes/utils/navigateUtils';
 import { RouteName } from '@/routes/enums/routeNameEnum';
 import TipModal from "@/pages/Order/components/Tip.vue";
+import { GoodsType } from "@/enum/goodsTypeEnum";
 
+
+// 商品名称拼接
+const productStr =(item)=>{
+	let ansName = ''
+	if( !item.productFrontName){
+		ansName = item.productName
+	}else{
+		if(item.type === GoodsType.OTC_DRUG ){
+			ansName = `[${item.productFrontName}]${item.productName}${item.specName}`
+		}else{
+			ansName = item.productFrontName
+		}
+	}
+	return ansName
+}
 
 const orderCode = ref<string>('')
 onLoad((options) => {
