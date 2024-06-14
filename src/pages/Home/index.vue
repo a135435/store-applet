@@ -27,7 +27,7 @@
                 </view>
                 <view class="search-input" @click="jumpToUrl('Search')">
                     <image class="customer-icon" :src="searchIcon" mode="aspectFit"></image>
-                    <input type="text" readonly placeholder="商品名称" />
+                    <view class="input-warp">商品名称</view>
                 </view>
             </view>
             <swiper v-if="swiperData.length" class="warp-swiper" :autoplay="true" circular :indicator-dots="true"
@@ -228,6 +228,11 @@ $banner-radius: 16rpx;
                     width: 30rpx;
                     height: 30rpx;
                     margin-right: 10rpx;
+                }
+                .input-warp{
+                    color: #999;
+                    font-size: 28rpx;
+                    flex: 1;
                 }
             }
         }
