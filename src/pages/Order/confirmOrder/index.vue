@@ -25,7 +25,8 @@
 					<image :src="item.path" mode="aspectFill" />
 				</view>
 				<view class="goodsItemInfo">
-					<view class="goodsName">{{ item.productName }}</view>
+					<view class="goodsName">{{ productStr(item) }}</view>
+					<view class="goodsSku" v-if="item.type == 3" >{{ item.specName }}</view>
 					<view class="priceAndNum">
 						<view class="goodsPrice">
 							<text class="totalMoneyIconS">￥</text>
@@ -89,6 +90,8 @@ import { UserPayment } from "../hooks/index";
 import { GetPresctiptDetail } from '@/services/api/prescription';
 import { navigateTo, redirectTo } from '@/routes/utils/navigateUtils';
 import { RouteName } from '@/routes/enums/routeNameEnum';
+import { GoodsType } from "@/enum/goodsTypeEnum";
+
 
 const { paymentFn } = UserPayment()
 
@@ -116,7 +119,20 @@ onLoad((e) => {
 		isDefaultAddress.value = true
 	})
 })
-
+// 商品名称拼接
+const productStr =(item)=>{
+	let ansName = ''
+	if( !item.productFrontName){
+		ansName = item.productName
+	}else{
+		if(item.type == GoodsType.OTC_DRUG ){
+			ansName = `[${item.productFrontName}]${item.productName}${item.specName}`
+		}else{
+			ansName = item.productFrontName
+		}
+	}
+	return ansName
+}
 // 计算商品总数
 // const goodsTotalFn = () => {
 // 	return goodsData.value.reduce((total, item) => {
@@ -405,6 +421,10 @@ page {
 					-webkit-box-orient: vertical;
 					overflow: hidden;
 					
+				}
+				.goodsSku{
+					font-size: 24rpx;
+					color: #999999;
 				}
 
 				.priceAndNum {
