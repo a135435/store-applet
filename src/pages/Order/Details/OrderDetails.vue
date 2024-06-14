@@ -455,9 +455,6 @@ const GetOrderParticulars = (id:string,token?:string)=>{
           shipCompanyCode:OrderData.value.shipCompanyCode,
         }
         GetTracesList(data)
-        time.value = setInterval(async ()=>{
-          GetTracesList(data)
-        },3000)
       }
       if (OrderData.value.presId){
         getDetail()
@@ -496,9 +493,6 @@ const GetOrderParticulars = (id:string,token?:string)=>{
           shipCompanyCode:OrderData.value.shipCompanyCode,
         }
         GetTracesList(data)
-        time.value = setInterval(async ()=>{
-          GetTracesList(data)
-        },3000)
       }
       if (OrderData.value.presId){
         getDetail()
@@ -711,14 +705,6 @@ onShow(e=>{
     OrderInit()
   }
   Load.value = false
-})
-onHide( ()=>{
-  // 页面卸载时清除定时器
-  clearInterval(time.value)
-})
-onUnload( ()=>{
-  // 页面卸载时清除定时器
-  clearInterval(time.value)
 })
 </script>
 

@@ -29,8 +29,9 @@
               :border="false"
               precision="2"
               type="number"
+              class="moneyStr"
               custom-style="padding-right: 0 !important;"
-              :value="order.status == 2?money_str(form.refundAmount):form.refundAmount"
+              :value="form.refundAmount"
               @input="inputChange('refundAmount',$event)"
               :error-message="!errors.refundAmount?'':'请输入正确的退款金额'"
               error-message-align="right"
@@ -123,7 +124,9 @@ import {ref} from "vue";
 import {onLoad} from "@dcloudio/uni-app";
 import { uploadImg } from '@/services/api/upload';
 import {getMyMobile, RefundAfterSale} from '@/services/api/Order'
-const {cause,CancelFrom,refundObj,money_str,refund_Status} = detail()
+import {navigateTo} from "@/routes/utils/navigateUtils";
+import {RouteName} from "@/routes/enums/routeNameEnum";
+const {cause,CancelFrom,refundObj,refund_Status} = detail()
 // 表单信息
 const form = ref<any>(CancelFrom)
 // 弹窗状态
@@ -161,14 +164,16 @@ const radioChange = (key: string | number, e: { detail: any; }) => {
 }
 // 输入框校验
 const inputChange = (key: string | number, e: { detail: any; })=>{
-  form.value[key] = e.detail?.value??e.detail
   // 校验各信息是否有无
   if (key == 'phone'){
+    form.value[key] = e.detail?.value??e.detail
     const phoneReg = /^1[3456789]\d{9}$/
     errors.value.mobile = !phoneReg.test(form.value[key]);
   }else if (key == 'refundAmount'){
+    let str = e.detail?.value??e.detail.replace('￥','')
+    form.value[key] = '￥' + str
     let refundAmountReg = /^[0-9]+(.[0-9]{1,2})?$/
-    errors.value.refundAmount = !refundAmountReg.test(form.value.refundAmount);
+    errors.value.refundAmount = !refundAmountReg.test(str);
   }
 }
 const imgDel = (event) => {
@@ -228,7 +233,27 @@ const save = () => {
     reason:Number(form.value.reason),
     refundAmount:Number(form.value.refundAmount) * 100
   }).then(e=>{
-    console.log(e)
+    let mesList = [
+      '4BXpmlCFtFUjRsrf8WusZchVCfts9lwT7MZUQCdpQSc',
+      'dWZ_ScWygMDvL-JOIzorfxX51orlkjaOPK5-sqvdV5E'
+    ]
+    if (Number(form.value.type) == 1){
+      mesList.push('LD-sLam4phdP7STZI5znl8g82yv7xvHHTxepZFJKXEc')
+    }else {
+      mesList.push('x65Y1JxYf9wXkY-wiwBBjjCZIhtAd7El0jkZlmc1xWE')
+    }
+    wx.requestSubscribeMessage({
+      tmplIds:mesList
+    }).then(e=>{
+      console.log(e)
+    })
+    navigateTo({
+      url:RouteName.AfterSaleDetail,
+      props:{
+        orderCode:e,
+        // placeOrder:props.placeOrder
+      }
+    })
   }).catch(err=>{
     uni.showToast({
       title: `退款申请失败：${err}`,
@@ -243,7 +268,7 @@ onLoad(e=>{
   getMyMobile().then(e=>{
     form.value.phone = e
   })
-  form.value.refundAmount = refund_Status(form.value.reason,order.value)
+  form.value.refundAmount = '￥' + refund_Status(form.value.reason,order.value)
 })
 </script>
 
@@ -342,6 +367,11 @@ onLoad(e=>{
     margin: 48rpx 0;
     text-align: center;
     color: #333333 ;
+  }
+}
+.moneyStr{
+  ::v-deep input{
+    color: #4DA4FF !important;
   }
 }
 ::v-deep .uploader-index--van-uploader__preview{
