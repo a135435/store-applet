@@ -336,6 +336,8 @@ export default function () {
                 return item.productFrontName?`[${item.productFrontName}]${item.productName}${item.specName}`:item.productName
             case 2:
                 return item.productFrontName?item.productFrontName:item.productName
+            default:
+                return item.productName
         }
     }
     const splitFun = computed(() => {

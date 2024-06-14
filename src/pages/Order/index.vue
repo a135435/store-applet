@@ -18,7 +18,7 @@
         <van-empty v-show="showEmpty" image="../../../static/images/order/order_null.png" description="空空如也，偷闲下一单吧"/>
       </van-tab>
       <van-tab title="退款/售后">
-        <Card v-if="active == '4'" :active="active" :placeOrder="placeOrder" :card_list="orderList"></Card>
+        <Card v-if="active == '4'" :active="active" :placeOrder="placeOrder" :title="'售后单号'" :card_list="orderList"></Card>
         <van-empty v-show="showEmpty" image="../../../static/images/order/order_null.png" description="空空如也，偷闲下一单吧"/>
       </van-tab>
     </van-tabs>
