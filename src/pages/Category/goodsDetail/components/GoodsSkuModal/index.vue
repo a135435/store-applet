@@ -18,7 +18,7 @@
 				</view>
 			</view>
 			<view class="sku-list" v-if="tempRef.type == GoodsType.COMMON_GOODS">
-				<view class="tag-item" :class="{ shelve: item.disabled }" @click='handleSkuClick(item)'
+				<view class="tag-item" @click='handleSkuClick(item)'
 					v-for="item in skuList" :key="item.id">
 					<TagBtn :active='item.id === curSku' :custom-style="customStyleTag">
 						{{ item.name }}
@@ -99,7 +99,7 @@ const emits = defineEmits<{
 	(e: 'update:skuId', val: string): void;
 }>()
 const tempRef = ref({ ...props.state })
-const { handleSave, cartNum, curSku, curGoodsInfo, skuList } = useCart(tempRef, _placeOrder)
+const { handleSave, cartNum, curSku, curGoodsInfo, skuList } = useCart({goodsInfo:tempRef,placeOrder:_placeOrder})
 const _show = computed({
 	get: () => props.show,
 	set: (val) => emits('update:show', val)
@@ -143,9 +143,9 @@ const handleStepChange = (val: number) => {
 	cartNum.value = val
 }
 const handleSkuClick = (val: any) => {
-	if (val.disabled) {
-		return
-	}
+	// if (val.disabled) {
+	// 	return
+	// }
 	curSku.value = val.id
 	cartNum.value = 1
 	emits('update:skuId', curSku.value)
