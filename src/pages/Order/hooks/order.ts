@@ -326,17 +326,6 @@ export default function () {
             return val == 0 ?'':',肾功能';
         }
     })
-    // 商品名称拼接
-    const productStr = (item) => {
-        switch (item.type) {
-            case 1:
-                return item.productFrontName?`[${item.productFrontName}]${item.productName}${item.specName}`:item.productName
-            case 2:
-                return item.productFrontName?item.productFrontName:item.productName
-            default:
-                return item.productName
-        }
-    }
     const splitFun = computed(() => {
         return(val:string)=>{
             return val.replace(/^,+/, '');
@@ -427,7 +416,6 @@ export default function () {
         Order_Data_orderItemDTOList,
         Order_payType,
         Order_payStatus,
-        Order_Time,
-        productStr
+        Order_Time
     }
 }
