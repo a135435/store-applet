@@ -14,8 +14,7 @@
 				</view>
 				<view class="content-detail">
 					<GoodsTitle :state="tempRef" />
-					<PriceContent :appletProductSpecDTOList='skuList' :is-auto-computed="isAutoComputedPrice"
-						:price="curGoodsInfo.price" />
+					<PriceContent :appletProductSpecDTOList='skuList' :is-auto-computed="isAutoComputedPrice" :sku-info="curGoodsInfo" />
 				</view>
 			</view>
 			<view class="sku-list" v-if="tempRef.type == GoodsType.COMMON_GOODS">

@@ -1,8 +1,7 @@
 <template>
 	<slot v-if="isUseSlot">
-		<!-- 默认显示规格的元/日 -->
 		<view class="cure-price" :style="customSlotDefaultStyle">
-			￥{{ curGoodsInfo.dailyCost.toFixed(remainder) }}元/日
+			￥{{ dailyCost.toFixed(remainder) }}元/日
 		</view>
 	</slot>
 	<view class="shop-price" :style="customStyle" v-else>
@@ -16,7 +15,7 @@
 			</template>
 		</text>
 		<text class="price-warp" :style="priceStyle" v-else>
-			{{ _price.toFixed(remainder) }}
+			{{  _price.toFixed(remainder) }}
 		</text>
 		<text class="price-suffix" v-if="isSuffix">{{ suffix }}</text>
 	</view>
@@ -25,18 +24,19 @@
 <script setup lang="ts">
 import { isNumber } from "@/utils/isUtils";
 import { computed, type StyleValue } from "vue"
-import { filterSkuMin } from "@/utils/commonUtils";
 interface Info {
 	max: number;
 	min: number;
 }
 const props = withDefaults(defineProps<{
-	//是否使用价格插槽
+	//规格信息
+	skuInfo?:any;
+	//是否使用价格插槽 默认显示最小规格的元/日
 	isUseSlot?: boolean;
 	//自定义插槽默认值的样式
 	customSlotDefaultStyle?: StyleValue;
 	customStyle?: StyleValue,
-	//规格列表
+	//规格列表 用于自动计算价格
 	appletProductSpecDTOList: any[],
 	//自定义价格
 	price?: number,
@@ -53,12 +53,13 @@ const props = withDefaults(defineProps<{
 	suffix: string,
 	isSuffix: boolean,
 }>(), {
+	skuInfo:()=>({}),
 	customStyle: '',
 	customSlotDefaultStyle:'',
 	customPriceStyle:'',
 	appletProductSpecDTOList: () => ([]),
 	price: 0,
-	isAutoComputed: true,
+	isAutoComputed: false,
 	isCut: true,
 	remainder: 2,
 	priceFontSize: 40,
@@ -66,17 +67,6 @@ const props = withDefaults(defineProps<{
 	isSuffix: false,
 	usePriceSlot: false,
 })
-const curGoodsInfo = computed(() => {
-	const skuList = props.appletProductSpecDTOList || [];
-	const minSkuInfo = filterSkuMin(skuList);
-	return {
-		...minSkuInfo,
-		dailyCost: props.isCut ? minSkuInfo.dailyCost / 100 : 0,
-		availStocks: minSkuInfo?.availStocks || 0,
-		price: minSkuInfo?.price || 0,
-		upper: minSkuInfo?.upper || 1,
-	};
-});
 const priceInfo = computed<Info>(() => {
 	const priceList: number[] = props.appletProductSpecDTOList?.map(item => item.price) || []
 	const result = {
@@ -96,7 +86,12 @@ const priceInfo = computed<Info>(() => {
 	return result
 })
 const _price = computed<number>(() => {
-	return props.isCut ? props.price / 100 : props.price
+	let price = props.skuInfo.price || props.price
+	return props.isCut ? price / 100 : price
+})
+const dailyCost = computed<number>(() => {
+	let price = props.skuInfo.dailyCost || props.price
+	return props.isCut ? price / 100 : price
 })
 
 const priceStyle = computed<StyleValue>(() => {

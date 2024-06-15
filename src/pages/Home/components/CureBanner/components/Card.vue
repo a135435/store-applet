@@ -14,7 +14,7 @@
             <GoodsTitle :state="cardInfo" :custom-style="{ fontSize: '28rpx' }"></GoodsTitle>
         </view>
         <view class="footer-box">
-            <PriceContent :appletProductSpecDTOList="cardInfo?.appletProductSpecDTOList" :is-use-slot="true"></PriceContent>
+            <PriceContent :sku-info="curGoodsInfo" :is-use-slot="true"></PriceContent>
             <view class="sale">已售{{ saleCount }}</view>
         </view>
     </view>

@@ -24,9 +24,8 @@
                     <text class="title" v-if="item.type == GoodsType.THERAPY || item.type == GoodsType.COMMON_GOODS">{{item.frontName }}</text> -->
 			        <GoodsTitle :state="item" :custom-style="{ fontSize: '28rpx' }" />
                     <view class="spec">
-
                         <!-- <text class="therapyPrice"  v-if="item.type == GoodsType.THERAPY">￥{{priceSufix(item?.appletProductSpecDTOList[0].dailyCost)}}元/日</text> -->
-				        <PriceContent :appletProductSpecDTOList="item.appletProductSpecDTOList" :priceFontSize="31"  :is-suffix="item.type == GoodsType.COMMON_GOODS" :is-use-slot="item.type == GoodsType.THERAPY" :is-auto-computed="false" :customSlotDefaultStyle="{'fontSize':'25rpx'}"/>
+				        <PriceContent  :priceFontSize="31" :sku-info="minSkuInfo" :is-suffix="item.type == GoodsType.COMMON_GOODS" :is-use-slot="item.type == GoodsType.THERAPY"  :customSlotDefaultStyle="{'fontSize':'25rpx'}"/>
                         <text class="soldQty">已售{{qtySufix(item.soldQty,item.initSaled)}}</text>
                     </view>
                 </view>
@@ -87,7 +86,7 @@ const priceSufix = computed(()=>{
         
    } 
 })
-const normalMaxSize = ref<number>(99);
+const normalMaxSize = ref<number>(1);
 const skuList = computed<any[]>(() => {
     let info;
     presProductList.value.forEach((obj) => {  

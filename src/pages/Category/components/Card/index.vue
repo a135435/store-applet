@@ -10,9 +10,8 @@
 		<view class="card-content">
 			<GoodsTitle :state="cardInfo" :custom-style="{ fontSize: '26rpx' }" />
 			<view class="content-opt">
-				<PriceContent :price="minSkuInfo.price" :is-suffix="cardInfo.type == GoodsType.COMMON_GOODS
-					&& (cardInfo.appletProductSpecDTOList && cardInfo.appletProductSpecDTOList.length > 1)" :is-auto-computed="false"
-					:price-font-size="36" />
+				<PriceContent :sku-info="minSkuInfo" :is-suffix="cardInfo.type == GoodsType.COMMON_GOODS
+					&& (cardInfo.appletProductSpecDTOList && cardInfo.appletProductSpecDTOList.length > 1)" :price-font-size="36" />
 				<template v-if="cardInfo.type == GoodsType.COMMON_GOODS">
 					<view @click.stop="handleClick">
 						<van-button type="primary" size="small" round>购买</van-button>

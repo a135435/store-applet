@@ -18,7 +18,7 @@
 					<view class="content-banner">
 						<view class="banner-header">
 							<view class="banner-price">
-								<PriceContent :is-auto-computed="false" :price="curGoodsInfo.price" />
+								<PriceContent :sku-info="curGoodsInfo" />
 								<template v-if="curType == GoodsType.THERAPY">
 									<view class="price-tag" style="background-color:#4BE092">{{ dailyCost }}元/日</view>
 									<view class="price-tag" style="background-color:#ff6864">用药周期{{ cycleDay }}天</view>
