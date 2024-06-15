@@ -20,13 +20,13 @@
                     <image mode="aspectFill" :src=item.firstImg></image>
                 </view>
                 <view class="goods-name">
-                    <text class="title" v-if="item.type == GoodsType.OTC_DRUG">[{{item.frontName }}]{{item.name }}{{ item.specName }}</text>
-                    <text class="title" v-if="item.type == GoodsType.THERAPY || item.type == GoodsType.COMMON_GOODS">{{item.frontName }}</text>
+                    <!-- <text class="title" v-if="item.type == GoodsType.OTC_DRUG">[{{item.frontName }}]{{item.name }}{{ item.specName }}</text>
+                    <text class="title" v-if="item.type == GoodsType.THERAPY || item.type == GoodsType.COMMON_GOODS">{{item.frontName }}</text> -->
+			        <GoodsTitle :state="item" :custom-style="{ fontSize: '28rpx' }" />
                     <view class="spec">
-				        <PriceContent   v-if="item.type == GoodsType.OTC_DRUG" :priceFontSize="31" :price="item?.price" :is-suffix="false" :is-auto-computed="false" />
-                        <!-- <text class="price"  v-if="item.type == GoodsType.OTC_DRUG">￥{{priceSufix(item?.price)}}</text> -->
-                        <text class="therapyPrice"  v-if="item.type == GoodsType.THERAPY">￥{{priceSufix(item?.dailyCost)}}元/日</text>
-				        <PriceContent  v-if="item.type == GoodsType.COMMON_GOODS" :priceFontSize="31" :price="minSkuInfo.price" :is-suffix="item.type == GoodsType.COMMON_GOODS" :is-auto-computed="false" />
+
+                        <!-- <text class="therapyPrice"  v-if="item.type == GoodsType.THERAPY">￥{{priceSufix(item?.appletProductSpecDTOList[0].dailyCost)}}元/日</text> -->
+				        <PriceContent :appletProductSpecDTOList="item.appletProductSpecDTOList" :priceFontSize="31"  :is-suffix="item.type == GoodsType.COMMON_GOODS" :is-use-slot="item.type == GoodsType.THERAPY" :is-auto-computed="false" :customSlotDefaultStyle="{'fontSize':'25rpx'}"/>
                         <text class="soldQty">已售{{qtySufix(item.soldQty,item.initSaled)}}</text>
                     </view>
                 </view>
@@ -56,9 +56,9 @@ import { isNumber, isNullOrUnDef } from "@/utils/isUtils";
 import PriceContent from "@/pages/Category/components/PriceContent.vue"
 import { GoodsType } from "@/enum/goodsTypeEnum";
 import { filterSkuMin } from "@/utils/commonUtils";
+import GoodsTitle from "@/pages/Category/goodsDetail/components/GoodsTitle.vue"
 
 const { jumpToUrl } = useCommon()
-
 //2疗法 1药品
 // type Detailtype = '1' | '2'
 // const curType = ref<Detailtype>('2')
