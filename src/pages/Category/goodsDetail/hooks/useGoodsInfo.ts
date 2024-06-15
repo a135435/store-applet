@@ -2,7 +2,7 @@ import { ref, watch, computed,type StyleValue } from "vue";
 import { goodsDetail } from "@/services/api/product";
 import { filterSkuMin } from "@/utils/commonUtils";
 import type { BtnType} from "../components/GoodsSkuModal/hooks/useCart";
-import { saleComputedSum } from "@/utils/commonUtils";
+import { saleComputedSum,genSaleCount } from "@/utils/commonUtils";
 export default function () {
   const detailId = ref<string>(null);
   //商品数据
@@ -26,12 +26,8 @@ export default function () {
   });
   //已售数量
   const initSaled = computed<string>(() => {
-    const sumPrice = skuList.value.reduce((pre, item) => {
-      const salePrice =item.initSaled + item.soldQty
-      pre += salePrice;
-      return pre;
-    }, 0)
-    return saleComputedSum(sumPrice)
+    const sumCount = genSaleCount(skuList.value);
+    return saleComputedSum(sumCount)
   });
   //用药周期
   const cycleDay = computed<number>(() => {

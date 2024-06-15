@@ -27,7 +27,7 @@ import { useCommon } from "@/hooks";
 import GoodsTitle from "@/pages/Category/goodsDetail/components/GoodsTitle.vue";
 import PriceContent from "@/pages/Category/components/PriceContent.vue";
 import { isNumber, isNullOrUnDef } from "@/utils/isUtils";
-import { saleComputedSum, filterSkuMin } from "@/utils/commonUtils";
+import { saleComputedSum, filterSkuMin,genSaleCount } from "@/utils/commonUtils";
 type Props = { cardInfo: any, customStyle: StyleValue, imgHeight: string | number, imgWidth: string | number, placeOrder?: string, }
 const { jumpToUrl } = useCommon()
 const props = withDefaults(defineProps<Props>(),
@@ -38,9 +38,8 @@ const formatterPrice = (price: any): number => {
     return isNullOrUnDef(price) ? 0 : isNumber(price) ? price : Number(price)
 }
 const saleCount = computed<string>(() => {
-    const initSaled = formatterPrice(props.cardInfo.initSaled)
-    const soldQty = formatterPrice(props.cardInfo.soldQty)
-    return saleComputedSum(initSaled + soldQty)
+    const sumCount = genSaleCount(props.cardInfo?.appletProductSpecDTOList || [])
+    return saleComputedSum(sumCount)
 })
 const curGoodsInfo = computed(() => {
     const skuList = props.cardInfo?.appletProductSpecDTOList || [];
