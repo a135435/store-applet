@@ -420,12 +420,11 @@ onLoad((options: { id: string, type: string,skuId:string, placeOrder: string }) 
 
 		.footer-left {
 			display: flex;
-			align-items: center;
 
 			.cart {
 				.cart-image {
-					width: 60rpx;
-					height: 60rpx;
+					width: 48rpx;
+					height: 48rpx;
 				}
 
 				.cart-tag {
@@ -447,7 +446,7 @@ onLoad((options: { id: string, type: string,skuId:string, placeOrder: string }) 
 
 				.cart-text {
 					color: #666666;
-					font-size: 24rpx;
+					font-size: 20rpx;
 				}
 			}
 
@@ -456,7 +455,6 @@ onLoad((options: { id: string, type: string,skuId:string, placeOrder: string }) 
 
 				.share-text {
 					color: #666666;
-					margin-top: 5rpx;
 					font-size: 20rpx;
 				}
 
