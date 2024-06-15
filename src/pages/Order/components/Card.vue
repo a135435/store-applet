@@ -32,7 +32,7 @@
               <view class="item-title" style="margin-right: auto;display: flex">
                 <view class="item-name">
 <!--                  <text v-show="item.presId" class="ethicals">处方药</text>-->
-                  {{item.orderItemDTOList[0].productName}}
+                  {{productStr(item.orderItemDTOList[0])}}
                 </view>
               </view>
               <view class="item-title">
@@ -133,6 +133,8 @@ import {CancelOrder, ConfirmSign, DelOrder, GetOrder, GetRequestNo, TracesList} 
 import type { card_list } from "@/pages/Order/hooks/type";
 import {navigateTo} from '@/routes/utils/navigateUtils';
 import {RouteName} from "@/routes/enums/routeNameEnum";
+import {order} from "@/pages/Order/hooks";
+const {productStr} = order()
 type AdverProps={
   card_list:card_list[],
   active:any,
