@@ -14,9 +14,7 @@
             <GoodsTitle :state="cardInfo" :custom-style="{ fontSize: '28rpx' }"></GoodsTitle>
         </view>
         <view class="footer-box">
-            <view class="price">
-                ￥{{ (curGoodsInfo.dailyCost ? curGoodsInfo.dailyCost / 100 : 0).toFixed(2) }}元/日
-            </view>
+            <PriceContent :sku-info="curGoodsInfo" :is-use-slot="true"></PriceContent>
             <view class="sale">已售{{ saleCount }}</view>
         </view>
     </view>
@@ -27,6 +25,7 @@ import { ref, computed, type StyleValue } from "vue";
 import MaskBanner from "@/components/MaskBanner/index.vue";
 import { useCommon } from "@/hooks";
 import GoodsTitle from "@/pages/Category/goodsDetail/components/GoodsTitle.vue";
+import PriceContent from "@/pages/Category/components/PriceContent.vue";
 import { isNumber, isNullOrUnDef } from "@/utils/isUtils";
 import { saleComputedSum, filterSkuMin } from "@/utils/commonUtils";
 type Props = { cardInfo: any, customStyle: StyleValue, imgHeight: string | number, imgWidth: string | number, placeOrder?: string, }
@@ -93,15 +92,6 @@ const curGoodsInfo = computed(() => {
         justify-content: space-between;
         align-items: center;
         font-size: 20rpx;
-
-        .price {
-            color: #fff;
-            background-color: var(--primary-color);
-            border-radius: 40rpx;
-            padding: 8rpx 15rpx;
-            margin-right: 10rpx;
-        }
-
         .sale {
             word-break: break-all;
             color: #999;
