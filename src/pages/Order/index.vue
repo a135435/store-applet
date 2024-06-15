@@ -18,8 +18,8 @@
         <van-empty v-show="!orderList.length" image="../../../static/images/order/order_null.png" description="空空如也，偷闲下一单吧"/>
       </van-tab>
       <van-tab title="退款/售后">
-        <Card v-if="active == '4'" :active="active" :placeOrder="placeOrder" :title="'售后单号'" :card_list="orderList"></Card>
-        <van-empty v-show="!orderList.length" image="../../../static/images/order/order_null.png" description="空空如也，偷闲下一单吧"/>
+        <AfterSaleCard v-if="active == '4'" :active="active" :placeOrder="placeOrder" :title="'售后单号'" :afterSale_list="afterSaleList"></AfterSaleCard>
+        <van-empty v-show="!afterSaleList.length" image="../../../static/images/order/order_null.png" description="空空如也，偷闲下一单吧"/>
       </van-tab>
     </van-tabs>
     <view class="empty-box" v-else>
@@ -34,14 +34,15 @@
 <script setup lang="ts">
 import Card from "@/pages/Order/components/Card.vue";
 import {reactive, ref} from "vue";
-import {GetRequestNo, OrderList} from '@/services/api/Order';
+import {getMyList, GetRequestNo, OrderList} from '@/services/api/Order';
 import {placeOrderByStatus} from '@/services/api/placeOrder';
 import { userInfoStore } from "@/stores/modules/user";
-import {order} from './hooks'
+import {order,detail} from './hooks'
 import {onLoad, onReachBottom, onPullDownRefresh, onShow} from "@dcloudio/uni-app";
 import {storeToRefs} from "pinia";
 import {useCommon} from "@/hooks";
 import useShare from "@/pages/OrderAgentResult/hooks/useShare";
+import AfterSaleCard from "@/pages/Order/components/AfterSaleCard.vue";
 const { token } = storeToRefs(userInfoStore())
 const { jumpToUrl } = useCommon()
 const isNextPageFinishedRef = ref<boolean>(false)
@@ -50,9 +51,11 @@ const load = ref<boolean>(false)
 const active = ref<number>(null)
 // 订单列表
 const {order_List, Order_Time} = order()
+const {afterSale_List} = detail()
 // 是否代下单 1:是,
 const placeOrder = ref<string>('0')
 const orderList = ref(order_List)
+const afterSaleList = ref(afterSale_List)
 // 订单列表参数
 const pageVO = reactive({
   // 当前页
@@ -111,6 +114,7 @@ onShow(()=>{
 async function GetOrderList(s:boolean){
   if (s){
     orderList.value = []
+    afterSaleList.value = []
   }
   try{
     // 加载提示
@@ -118,8 +122,11 @@ async function GetOrderList(s:boolean){
       title: '加载中...',
       duration: 5000
     });
-    if (placeOrder.value != '0'){
-      await placeOrderByStatus({
+    let api
+    if (String(active.value) == '4'){
+      api = getMyList
+      console.log(api)
+      await api({
         data: {
           status:active.value
         },
@@ -128,27 +135,32 @@ async function GetOrderList(s:boolean){
           size:pageVO.size,
         }
       }).then( res => {
-        res.records.forEach(e=>{
-          if (e.status == 1){
-            e.cancellationTime = Order_Time(e.createTime,e.cancellationTime)
-            e.timeData = {
-              days:0,
-              hours:0,
-              minutes:0,
-              seconds:0
-            }
-          }
-        })
-        const _order_list = orderList.value
-        orderList.value = [
-          ..._order_list,...res.records
+        // res.records.forEach(e=>{
+        //   if (e.status == 1){
+        //     e.cancellationTime = Order_Time(e.createTime,e.cancellationTime)
+        //     e.timeData = {
+        //       days:0,
+        //       hours:0,
+        //       minutes:0,
+        //       seconds:0
+        //     }
+        //   }
+        // })
+        const _afterSale_list = afterSaleList.value
+        afterSaleList.value = [
+          ..._afterSale_list,...res.records
         ]
         pageVO.current = Number(res.current)
         pageVO.total = Number(res.total)
         uni.hideLoading();
       })
-    }else {
-      await OrderList({
+    } else {
+      if (placeOrder.value != '0'){
+        api = placeOrderByStatus
+      }else {
+        api = OrderList
+      }
+      await api({
         data: {
           status:active.value
         },
@@ -179,7 +191,11 @@ async function GetOrderList(s:boolean){
     }
   }
   catch(e){
-    console.log(e);
+    await uni.showToast({
+      title: `查询订单列表失败${e}`,
+      icon: 'none',
+      duration: 3000
+    })
   }
 }
 function handleLoad(){
