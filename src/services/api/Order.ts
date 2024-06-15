@@ -20,6 +20,7 @@ const enum AfterSaleApiEnum{
     RefundAfterSale="/applet/afterSaleRecord/refund", // 申请退款
     CancelAfterSale="/applet/afterSaleRecord/cancel", // 申请取消订单
     getMyMobile="/applet/customerEntity/getMyMobile", // 获取手机号
+    getMyList="/applet/afterSaleRecord/getMyList", // 查询我的售后列表
 }
 
 export interface OrderListParams {
@@ -347,6 +348,17 @@ export async function CancelAfterSale(params){
 export async function getMyMobile(){
     return JRequest.get<string>({
         url:AfterSaleApiEnum.getMyMobile,
+        requestConfig:{
+            withToken:false
+        }
+    })
+}
+
+// 查询我的售后列表
+export async function getMyList(params){
+    return JRequest.get<any>({
+        url:AfterSaleApiEnum.getMyList,
+        params,
         requestConfig:{
             withToken:false
         }
