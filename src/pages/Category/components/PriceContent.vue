@@ -145,5 +145,6 @@ const priceStyle = computed<StyleValue>(() => {
 	border-radius: 40rpx;
 	padding: 8rpx 15rpx;
 	margin-right: 10rpx;
+	font-size: 20rpx;
 }
 </style>
