@@ -22,7 +22,7 @@ export default function () {
     return {
       height: headerInfo.value.slogan ? "auto" : "100%",
       justifyContent: headerInfo.value.slogan ? "flex-start" : "center",
-      paddingLeft: headerInfo.value.slogan ? "0" : "65rpx",
+      paddingLeft: headerInfo.value.slogan ? "0" : `${rectInfo.value.rectbtnWidth+rectInfo.value.mLSize}px`,
     };
   });
   const customStyleHeader = computed<StyleValue>(() => {
