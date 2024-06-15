@@ -8,31 +8,9 @@
       @refresherrefresh="onRefresh"
       >
       <view class="pres-wrapper" v-for="item in presProductList" @click="jumpToUrl('GoodsDetail', { id: item.id, type: item.type })">
-        <view class="goodsList">
-            <view class="goods-info">
-                <view class="goods-img">
-                    <view class="type" v-if="item.type == GoodsType.THERAPY">
-                     {{ item.type == GoodsType.THERAPY?'疗法':'' }}
-                   </view>
-                    <MaskBanner :is-use-type-mask="true"
-								 :type="item.availStocks == 0?'stockPlain':item.isPublish !== 1?'shelves':item.isPres == 1?'pres':null"
-								  v-if="(item.availStocks == 0 || item.isPublish !== 1 || item.isPres == 1) && item.type!=2" :customStyle="{'fontSize':'19rpx'}"></MaskBanner>
-                    <image mode="aspectFill" :src=item.firstImg></image>
-                </view>
-                <view class="goods-name">
-                    <!-- <text class="title" v-if="item.type == GoodsType.OTC_DRUG">[{{item.frontName }}]{{item.name }}{{ item.specName }}</text>
-                    <text class="title" v-if="item.type == GoodsType.THERAPY || item.type == GoodsType.COMMON_GOODS">{{item.frontName }}</text> -->
-			        <GoodsTitle :state="item" :custom-style="{ fontSize: '28rpx' }" />
-                    <view class="spec">
-                        <!-- <text class="therapyPrice"  v-if="item.type == GoodsType.THERAPY">￥{{priceSufix(item?.appletProductSpecDTOList[0].dailyCost)}}元/日</text> -->
-				        <PriceContent  :priceFontSize="31" :sku-info="minSkuInfo" :is-suffix="item.type == GoodsType.COMMON_GOODS" :is-use-slot="item.type == GoodsType.THERAPY"  :customSlotDefaultStyle="{'fontSize':'25rpx'}"/>
-                        <text class="soldQty">已售{{qtySufix(item.soldQty,item.initSaled)}}</text>
-                    </view>
-                </view>
-            </view>
+        <Card :cardInfo="item"/>
         </view>
-        </view>
-
+        <!--  -->
     </scroll-view> 
     <view class="empty" v-else>
       <view  v-if="loading" >
@@ -47,16 +25,9 @@
 <script lang="ts" setup>
 import { computed, ref, } from 'vue'
 import { queryGoodslistSearch } from "@/services/api/product";
-import MaskBanner from "@/components/MaskBanner/index.vue";
 import { useCommon } from "@/hooks";
 import goodsEmpty from "@/static/images/category/empty.png";
-import { saleComputedSum } from "@/utils/commonUtils";
-import { isNumber, isNullOrUnDef } from "@/utils/isUtils";
-import PriceContent from "@/pages/Category/components/PriceContent.vue"
-import { GoodsType } from "@/enum/goodsTypeEnum";
-import { filterSkuMin } from "@/utils/commonUtils";
-import GoodsTitle from "@/pages/Category/goodsDetail/components/GoodsTitle.vue"
-
+import Card  from "./components/card.vue";
 const { jumpToUrl } = useCommon()
 //2疗法 1药品
 // type Detailtype = '1' | '2'
@@ -73,45 +44,6 @@ const coursePageVO = {
 }
 const loading = ref(false)
 const emptyRef = ref(false)
-const formatterPrice = (price: any): number => {
-    return isNullOrUnDef(price) ? 0 : isNumber(price) ? price : Number(price)
-}
-const priceSufix = computed(()=>{
-    return (val)=>{
-        if(val){
-            return (val / 100).toFixed(2);
-        }else{
-            return '--'
-        }
-        
-   } 
-})
-const normalMaxSize = ref<number>(1);
-const skuList = computed<any[]>(() => {
-    let info;
-    presProductList.value.forEach((obj) => {  
-        info = obj
-    });
-    return info?.appletProductSpecDTOList || []
-  });
-//最小规格数据
-const minSkuInfo = computed(() => {
-	const info = filterSkuMin(skuList.value)
-	return {
-		...info,
-		price: info.price || 0,
-		upper: info.upper || normalMaxSize.value,
-		availStocks: info.availStocks || 0
-	}
-})
-const qtySufix = computed(()=>{
-    return (val,init)=>{
-        const initSaled = formatterPrice(init)
-        const soldQty = formatterPrice(val)
-        return saleComputedSum(initSaled + soldQty)    
-   }
-})
-
 async function onRefresh(){
     coursePageVO.current = 1
     coursePageVO.total = 1
@@ -188,77 +120,6 @@ function handleLoad(){
     padding: 20rpx 20rpx 0rpx 20rpx;
     box-sizing: border-box;
   }
-.goodsList{
-    margin-top: 30rpx;
-}
-.goods-info{
-        display: flex;
-        font-size: 30rpx;
-        margin-top: 22rpx;
-    .goods-img{
-        position: relative;
-        width: 125rpx;
-        height: 125rpx;
-        image {
-            height: 100%;
-            width: 100%;
-            border-radius:20rpx;
-        }
-        .type{
-                position: absolute;
-                left: 0;
-                top: 0;
-                border-top-left-radius: 10rpx;
-                border-bottom-right-radius: 10rpx;
-                padding: 2rpx 8rpx;
-                color: #fff;
-                background-color:var(--error-color);
-                font-size: 18rpx;
-                z-index: 1;
-            }
-    }
-    .goods-name{
-        flex: 1;
-        margin-left: 10rpx;
-        position: relative;
-        .title{
-            font-weight: bold;
-            display: -webkit-box;  
-            -webkit-line-clamp: 2;  
-            -webkit-box-orient: vertical;  
-            overflow: hidden;  
-            text-overflow: ellipsis;
-            position: absolute;
-            top: 0;
-            font-size: 28rpx;
-            
-        }
-        .spec{
-            width: 100%;
-            display: flex;
-            justify-content: space-between;
-            margin-top: 10rpx;
-            position: absolute;
-            bottom: 0;
-        }
-        .price{
-            color: var(--primary-color);
-            font-size: 28rpx;
-        }
-        .therapyPrice{
-            background-color: var(--primary-color);
-            color: #fff;
-            padding: 10rpx;
-            border-radius:50rpx ;
-            font-size: 25rpx;
-        }
-        .soldQty{
-            font-size: 24rpx;
-            color: #999999;
-        }
-    
-    }
-}
 
 .empty{
       width: 100%;
