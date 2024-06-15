@@ -139,9 +139,9 @@ const toPreDetail = () => {
     })
 }
 const orderCount = reactive({
-    waitPay: 1,
-    waitConsign: 299,
-    waitGather: 23,
+    waitPay: 0,
+    waitConsign: 0,
+    waitGather: 0,
     afterSale: 0
 })
 
