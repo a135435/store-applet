@@ -11,7 +11,7 @@
             <GoodsTitle :state="cardInfo" :custom-style="{ fontSize: '28rpx' }"></GoodsTitle>
         </view>
         <view class="footer-box">
-            <PriceContent :price="curGoodsInfo.price || 0" :price-font-size="32" :is-auto-computed="false" />
+            <PriceContent :sku-info="curGoodsInfo" :price-font-size="32" />
         </view>
     </view>
 </template>

@@ -11,7 +11,7 @@
 								checked-color='var(--primary-color)'>
 							</CheckBox>
 						</view>
-						<view class="cart-warp" @click="jumpToUrl('GoodsDetail', { id: item.productId, type: 1 })">
+						<view class="cart-warp" @click="jumpToUrl('GoodsDetail', { id: item.productId,skuId:item.specId })">
 							<view class="goods-img">
 								<MaskBanner :is-use-type-mask="true"
 									:type="item.isPublish !== 1 ? 'shelves' : item.availStocks == 0 ? 'stock' : item.isSpecDeleted == 1 ? 'specDeleted' : item.isPres == 1 ? 'pres' : null"
@@ -23,7 +23,7 @@
 								<GoodsTitle :title="item.productName" :state="item" :is-auto-computed-title="false" :custom-style="{fontSize:'26rpx'}" />
 								<view class="sku-name" v-if="item.type == GoodsType.COMMON_GOODS" >{{ item.specName }}</view>
 								<view class="info-price">
-									<PriceContent :price='item.price' :price-font-size="36" :is-auto-computed="false">
+									<PriceContent :price='item.price' :price-font-size="36">
 									</PriceContent>
 									<NumberBox :value="item.count" :max-stock="item.availStocks" @onStep='handleStepChange($event, item)'
 										:maxSize='item.upper'></NumberBox>

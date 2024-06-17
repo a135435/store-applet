@@ -31,8 +31,7 @@
 										}}</view>
 									<view class="info-price">
 										<view class="price-warp">
-											<PriceContent :price='item.price' :price-font-size="36"
-												:is-auto-computed="false"></PriceContent>
+											<PriceContent :price='item.price' :price-font-size="36"></PriceContent>
 											<view class="del"
 												@click="handleDel({ productId: item.productId, specId: item.specId })">
 												删除</view>
