@@ -64,7 +64,7 @@ import { ref, reactive, computed } from 'vue'
 import { userRectInfo } from './hooks/index'
 import { onLoad, onShow } from "@dcloudio/uni-app";
 import type { ItemInfo } from "./types"
-import { getUserInfo, getPres } from "@/services/api/user";
+import { getUserInfo, getPres , getCountMyOrders } from "@/services/api/user";
 import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
 import defaultAvatar from '@/static/images/user/defaultAvatar.jpg';
 import { navigateTo } from '@/routes/utils/navigateUtils';
@@ -93,7 +93,8 @@ onLoad(async () => {
 onShow(() => {
     if (userStore.token) {
         getUserInfoFn();
-        getPresFn()
+        getPresFn();
+        getOrderCount();
     } else {
         userInfo.nickname = '点此登录'
     }
@@ -105,9 +106,12 @@ const getUserInfoFn = () => {
         userInfo.id = res.id
         userInfo.img = res.img
         userStore.setUserInfo(res)
-
     }).catch((err) => {
-        console.log(err);
+        const errText = err.data?.message || '获取个人信息失败'
+        uni.showToast({
+            title: errText,
+            icon: 'none'
+        })
     })
 }
 
@@ -139,11 +143,23 @@ const toPreDetail = () => {
     })
 }
 const orderCount = reactive({
-    waitPay: 0,
-    waitConsign: 0,
-    waitGather: 0,
+    pendingPaymentCount: 0,
+    toBeShippedCount: 0,
+    toBeReceivedCount: 0,
     afterSale: 0
 })
+// 获取我的订单数量
+const getOrderCount = () => {
+    getCountMyOrders().then((res) => {
+        Object.assign(orderCount,res)
+    }).catch((err) => {
+        const errText = err.data?.message || '获取订单数量失败'
+        uni.showToast({
+            title: errText,
+            icon: 'none'
+        })
+    })
+}
 
 const orderItems = computed((): ItemInfo[]=>[
     {
@@ -151,21 +167,21 @@ const orderItems = computed((): ItemInfo[]=>[
         name: "待付款",
         url: RouteName.Order,
         props: { active: 1 },
-        count: orderCount.waitPay
+        count: orderCount.pendingPaymentCount
     },
     {
         img: "../../static/images/user/waitConsign.png",
         name: "待发货",
         url: RouteName.Order,
         props: { active: 2 },
-        count: orderCount.waitConsign
+        count: orderCount.toBeShippedCount
     },
     {
         img: "../../static/images/user/waitGather.png",
         name: "待收货",
         url: RouteName.Order,
         props: { active: 3 },
-        count: orderCount.waitGather
+        count: orderCount.toBeReceivedCount
     },
     {
         img: "../../static/images/user/afterSale.png",
