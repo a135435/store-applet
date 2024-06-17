@@ -56,7 +56,7 @@ export default function ({goodsInfo,isInitSku,placeOrder}:Props) {
       ...info,
       availStocks: info?.availStocks || 0,
       price: info?.price || 0,
-      upper: info?.upper || normalMaxSize.value,
+      upper: info?.upper || 0,
     };
   });
   const addCart = async (callback: (info?: OptionAdd) => void) => {
@@ -230,6 +230,17 @@ export default function ({goodsInfo,isInitSku,placeOrder}:Props) {
     ) {
       uni.showToast({
         title: "库存不足!",
+        mask: true,
+        icon: "none",
+      });
+      return;
+    }
+    if (
+      !curGoodsInfo.value.upper ||
+      cartNum.value > curGoodsInfo.value.upper
+    ) {
+      uni.showToast({
+        title: "不能超过最大购买上限!",
         mask: true,
         icon: "none",
       });
