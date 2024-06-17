@@ -233,33 +233,6 @@ $banner-radius: 16rpx;
                     color: #999;
                     font-size: 28rpx;
                     flex: 1;
-<<<<<<< HEAD
-                }
-            }
-        }
-    }
-
-    .content-warp {
-        padding: 20rpx;
-        box-sizing: border-box;
-        flex: 1;
-        overflow-y: scroll;
-        box-sizing: border-box;
-
-        .warp-swiper {
-            width: 100%;
-            height: 240rpx;
-
-            .swiper-item {
-                width: 100%;
-                height: 100%;
-
-                image {
-                    border-radius: 8px;
-                    width: 100%;
-                    height: 100%;
-=======
->>>>>>> origin/feat-普通商品类型
                 }
             }
         }
