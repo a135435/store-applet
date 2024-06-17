@@ -34,9 +34,6 @@ const props = withDefaults(defineProps<Props>(),
     { cardInfo: () => ({}), customStyle: () => ({}), imgWidth: '320rpx', imgHeight: '320rpx', placeOrder: '', }
 );
 
-const formatterPrice = (price: any): number => {
-    return isNullOrUnDef(price) ? 0 : isNumber(price) ? price : Number(price)
-}
 const saleCount = computed<string>(() => {
     const sumCount = genSaleCount(props.cardInfo?.appletProductSpecDTOList || [])
     return saleComputedSum(sumCount)

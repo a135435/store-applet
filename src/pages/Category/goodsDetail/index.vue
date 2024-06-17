@@ -20,8 +20,13 @@
 							<view class="banner-price">
 								<PriceContent :sku-info="curGoodsInfo" />
 								<template v-if="curType == GoodsType.THERAPY">
-									<view class="price-tag" style="background-color:#4BE092">{{ dailyCost }}元/日</view>
-									<view class="price-tag" style="background-color:#ff6864">用药周期{{ cycleDay }}天</view>
+									<view class="price-tag" style="background-color:#4BE092">{{
+										isNumber(curGoodsInfo.dailyCost) ? (curGoodsInfo.dailyCost / 100).toFixed(2) :
+										0}}元/日</view>
+									<view class="price-tag" style="background-color:#ff6864">用药周期{{
+										curGoodsInfo.cycle || 0
+									}}天
+									</view>
 								</template>
 							</view>
 							<view class="sold">
@@ -44,7 +49,7 @@
 						</view>
 						<view class="tag-list">
 							<template v-for="(item, index) in expressTagList" :key="item.id">
-								<view  @click="showExpressTip = true" v-if="item.isShow" >
+								<view @click="showExpressTip = true" v-if="item.isShow">
 									<TagBtn :active="true" custom-style="margin:0 20rpx 20rpx 0;border-radius:8rpx;">
 										{{ item.name }}
 									</TagBtn>
@@ -57,8 +62,7 @@
 					v-if="tempGoodsInfo.type == GoodsType.COMMON_GOODS">
 					<view class="banner-sku">
 						<view class="sku-list">
-							<view class="sku-item" v-for="item in skuList"
-								:key="item.id" @click='changeSku(item)'>
+							<view class="sku-item" v-for="item in skuList" :key="item.id" @click='changeSku(item)'>
 								<TagBtn :active='item.id == curSku' :custom-style="customStyleTag">
 									{{ item.name }}
 								</TagBtn>
@@ -106,7 +110,8 @@
 					<view class="share-text">咨询</view>
 					<button open-type="contact" @contact="contactUs"></button>
 				</view>
-				<view class="cart" @click="handleShowModal('cart')" v-if="curType == GoodsType.OTC_DRUG || curType == GoodsType.COMMON_GOODS">
+				<view class="cart" @click="handleShowModal('cart')"
+					v-if="curType == GoodsType.OTC_DRUG || curType == GoodsType.COMMON_GOODS">
 					<view class="cart-tag" v-if="tempCartNum">{{ tempCartNum }}</view>
 					<image class="cart-image" src="../../../static/images/common/cart.png" mode="aspectFill">
 					</image>
@@ -114,14 +119,14 @@
 				</view>
 			</view>
 			<view class="footer-right">
-				<view class="btn-store" v-if="curType == GoodsType.OTC_DRUG || curType == GoodsType.COMMON_GOODS ">
+				<view class="btn-store" v-if="curType == GoodsType.OTC_DRUG || curType == GoodsType.COMMON_GOODS">
 					<van-button type="default"
 						custom-style='margin-right: 20rpx;color:var(--primary-color);background:#ecf5ff;' round
 						@click="handleShowModal('jionCart', 'cart')" :disabled="false">加入购物车</van-button>
-					<van-button type="primary" round @click="handleShowModal('jionCart', 'shop')"
-						:disabled="false">{{ btnMap[`${tempGoodsInfo.isPres == 1 ? 'drug' :
-				'save'}`]
-						}}</van-button>
+					<van-button type="primary" round @click="handleShowModal('jionCart', 'shop')" :disabled="false">{{
+						btnMap[`${tempGoodsInfo.isPres == 1 ? 'drug' :
+							'save'}`]
+					}}</van-button>
 				</view>
 				<view class="btn-cure" v-else>
 					<van-button type="primary" round @click="handleSave('shop')" custom-style='width:100%;'
@@ -154,6 +159,7 @@ import { userInfoStore } from "@/stores/modules/user";
 import type { BtnType } from "./components/GoodsSkuModal/hooks/useCart";
 import useCart from "./components/GoodsSkuModal/hooks/useCart";
 import { GoodsType } from "@/enum/goodsTypeEnum";
+import { isNumber } from "@/utils/isUtils";
 import { useGoodsInfo, useCartInfo, useCureInfo } from "./hooks"
 import { useCommon } from "@/hooks";
 import "@/static/css/quill.bubble.css"
@@ -165,10 +171,10 @@ const placeOrder = ref<string>(null)
 const isInitSku = ref<boolean>(false)
 const { jumpToUrl, rectInfo, handleBack, contactUs } = useCommon()
 const { token } = storeToRefs(userInfoStore())
-const { tempGoodsInfo, initSaled, dailyCost, cycleDay, showSku, detailId, productInsertsDTO, customStyleTag, getDetail, modalType, productRemark, _btnType,curType } = useGoodsInfo()
+const { tempGoodsInfo, initSaled, showSku, detailId, productInsertsDTO, customStyleTag, getDetail, modalType, productRemark, _btnType, curType } = useGoodsInfo()
 const { getCartCount, tempCartNum, showCartModal, btnMap } = useCartInfo()
-const { handleSave, curSku, curGoodsInfo,skuList } = useCart({goodsInfo:tempGoodsInfo,placeOrder,isInitSku})
-const { tagList, expressTagList, showExpressTip } = useCureInfo(tempGoodsInfo,curGoodsInfo)
+const { handleSave, curSku, curGoodsInfo, skuList } = useCart({ goodsInfo: tempGoodsInfo, placeOrder, isInitSku })
+const { tagList, expressTagList, showExpressTip } = useCureInfo(tempGoodsInfo, curGoodsInfo)
 //分享
 onShareAppMessage((res) => {
 	const title = tempGoodsInfo.value.type == GoodsType.OTC_DRUG ? `[${tempGoodsInfo.value.frontName}]${tempGoodsInfo.value.name}${curGoodsInfo.value.name}` : tempGoodsInfo.value.frontName
@@ -180,7 +186,7 @@ onShareAppMessage((res) => {
 })
 
 //规则选择
-const changeSku = (item:any) => {
+const changeSku = (item: any) => {
 	// if(item.disabled){
 	// 	return
 	// }
@@ -225,10 +231,10 @@ const handleRefresh = () => {
 watch(() => token.value, () => {
 	getCartCount()
 })
-onLoad((options: { id: string, type: string,skuId:string, placeOrder: string }) => {
+onLoad((options: { id: string, type: string, skuId: string, placeOrder: string }) => {
 	detailId.value = options.id
 	placeOrder.value = options.placeOrder
-	if(options.skuId){
+	if (options.skuId) {
 		isInitSku.value = true
 		curSku.value = options.skuId
 	}

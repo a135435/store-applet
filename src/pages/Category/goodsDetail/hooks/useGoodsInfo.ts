@@ -1,49 +1,23 @@
 import { ref, watch, computed,type StyleValue } from "vue";
 import { goodsDetail } from "@/services/api/product";
-import { filterSkuMin } from "@/utils/commonUtils";
 import type { BtnType} from "../components/GoodsSkuModal/hooks/useCart";
 import { saleComputedSum,genSaleCount } from "@/utils/commonUtils";
 export default function () {
   const detailId = ref<string>(null);
   //商品数据
   const tempGoodsInfo = ref<any>({});
-  //当前规格
-  const curSku = ref<string>(null);
   const showSku = ref<boolean>(false);
   const modalType = ref<BtnType>('cart');
   const _btnType = ref<BtnType>('cart');
   const curType = computed<GoodsNamesType>(()=>{
     return tempGoodsInfo.value.type || null
   })
-  const skuList = computed<any[]>(() => {
-    let list = tempGoodsInfo.value?.appletProductSpecDTOList || []
-    return list.map((item) => {
-      return {
-        ...item,
-        disabled:!item.availStocks||item.isDeleted == 1
-      }
-    });
-  });
   //已售数量
   const initSaled = computed<string>(() => {
-    const sumCount = genSaleCount(skuList.value);
+    const list = tempGoodsInfo.value?.appletProductSpecDTOList || []
+    const sumCount = genSaleCount(list);
     return saleComputedSum(sumCount)
   });
-  //用药周期
-  const cycleDay = computed<number>(() => {
-    return skuList.value.reduce((pre, item) => {
-      pre += item.cycle;
-      return pre;
-    }, 0);
-  })
-  //日均周期
-  const dailyCost = computed<string>(() => {
-    const price = skuList.value.reduce((pre, item) => {
-      pre += item.dailyCost;
-      return pre;
-    }, 0);
-    return (price/100).toFixed(2);
-  })
   const productRemark = computed<string>(() => {
     return (tempGoodsInfo.value.therapyDrugDetailDTO || {}).remark || "";
   })
@@ -62,8 +36,6 @@ export default function () {
       const res = await goodsDetail(detailId.value);
       uni.hideLoading();
       tempGoodsInfo.value = res || {};
-      //获取最低价格的sku
-      curSku.value = filterSkuMin(skuList.value).id
     } catch (e) {
       uni.hideLoading();
       uni.showToast({
@@ -82,8 +54,6 @@ export default function () {
   return {
     tempGoodsInfo,
     initSaled,
-    cycleDay,
-    dailyCost,
     showSku,
     detailId,
     productInsertsDTO,
