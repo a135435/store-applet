@@ -150,7 +150,8 @@ const handleSave = async () => {
                 setTimeout(() => {
                     const urlKey = modal.value.goodsType === '1' ? 'Cate' : 'Therapy'
                     jumpToUrl(urlKey, {
-                        placeOrder: 1
+                        placeOrder: 1,
+                        type:modal.value.goodsType
                     })
                 }, 1200)
             }

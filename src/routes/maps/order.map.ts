@@ -17,6 +17,35 @@ export const Order:RoutesMap = {
             "navigationStyle": "custom"
         }
     },
+    [RouteName.CancelDetail]:{
+        "path": "pages/Order/Details/CancelDetail",
+        "style": {
+            "navigationBarTitleText": "取消订单",
+            "enablePullDownRefresh": false,
+        }
+    },
+    [RouteName.LogisticsDetail]:{
+        "path": "pages/Order/Details/LogisticsDetail",
+        "style": {
+            "navigationBarTitleText": "物流信息",
+            "enablePullDownRefresh": false,
+        }
+    },
+    [RouteName.RefundDetails]:{
+        "path": "pages/Order/Details/RefundDetails",
+        "style": {
+            "navigationBarTitleText": "申请退款",
+            "enablePullDownRefresh": false,
+        }
+    },
+    [RouteName.AfterSaleDetail]:{
+        "path": "pages/Order/Details/AfterSaleDetail",
+        "style": {
+            "navigationBarTitleText": "",
+            "enablePullDownRefresh": false,
+            "navigationStyle": "custom"
+        }
+    },
     [RouteName.OrderConfirm]:{
         "path": "pages/Order/confirmOrder/index",
         "style": {

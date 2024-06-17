@@ -1,6 +1,25 @@
 <template>
     <view class="home-container">
-        <view class="header-search-box" :style="customStyle">
+        <view class="header-store-box" :style="[
+            customStyle,
+            customStyleHeader,
+            { height: `${rectInfo.rectbtnHeight}px` },
+        ]">
+            <image v-if="headerInfo.isEnableImg == 0 && headerInfo.imgPath" class="store-logo"
+                :src="headerInfo.imgPath">
+            </image>
+            <view class="store-content" :style="customStyleContent">
+                <view class="store-title" v-if="headerInfo.isEnableName == 0 && headerInfo.name"
+                    :style="customStyleTitle">
+                    <text>{{ headerInfo.name }}</text>
+                </view>
+                <view class="store-desc" v-if="headerInfo.slogan">
+                    <image class="customer-icon" :src="storeIcon" mode="aspectFit"></image>
+                    <view class="desc-text text-ellipsis">{{ headerInfo.slogan }}</view>
+                </view>
+            </view>
+        </view>
+        <scroll-view class="content-warp" :style="customContentStyle" scroll-y @scrolltolower="loadGoodsData">
             <view class="search-box" :style="{ height: `${rectInfo.rectbtnHeight}px` }">
                 <view class="share">
                     <image class="customer-icon" :src="customerIcon" mode="aspectFit"></image>
@@ -11,14 +30,11 @@
                     <view class="input-warp">商品名称</view>
                 </view>
             </view>
-        </view>
-        <scroll-view class="content-warp" scroll-y  @scrolltolower="loadGoodsData">
-            <swiper v-if="swiperData.length" class="warp-swiper" :autoplay="true" circular :indicator-dots="true" indicator-active-color='#fff'
-                :interval="3000">
+            <swiper v-if="swiperData.length" class="warp-swiper" :autoplay="true" circular :indicator-dots="true"
+                indicator-active-color="#fff" :interval="3000">
                 <swiper-item v-for="(item, index) in swiperData" :key="item.id">
                     <view class="swiper-item" @click="handleSwiperClick(item)">
                         <image :src="item.imgPath" mode="aspectFill"></image>
-                        <!-- <van-image fit="contain" width="100%" height="240rpx" :src="item.imgPath" :lazy-load="true" /> -->
                     </view>
                 </swiper-item>
             </swiper>
@@ -31,7 +47,7 @@
             <BannerContainer v-if="isLimit" custom-style="margin-top: 16rpx;" title="健康疗法">
                 <CureBanner :cureData="cureData" />
                 <van-empty description="暂无疗法" :image="goodsEmpty" v-if="!cureData.length" />
-                <LoadLoading :show='loading' />
+                <LoadLoading :show="loading" />
             </BannerContainer>
             <view class="wrap-cure-btn" @click="jumpToUrl('Therapy')" v-if="isLimit && cureTotal > 10">
                 <text>查看更多疗法</text>
@@ -41,7 +57,7 @@
                 <OtcBanner :goodsList="goodsList" />
                 <van-empty description="暂无商品" :image="goodsEmpty" v-if="!goodsList.length" />
             </BannerContainer>
-            <LoadLoading :show='goodsLoading' />
+            <LoadLoading :show="goodsLoading" />
         </scroll-view>
     </view>
 </template>
@@ -53,34 +69,51 @@ import CategoryBanner from "./components/CategoryBanner.vue";
 import BannerContainer from "@/components/BannerContainer/index.vue";
 import ServerBanner from "./components/ServerBanner.vue";
 import CureBanner from "./components/CureBanner/index.vue";
-import OtcBanner from "./components/OtcBanner.vue";
-import LoadLoading from "@/components/LoadLoading/index.vue"
-import { useSwiperData,useSearchData,useCureData } from "./hooks";
+import OtcBanner from "./components/OtcBanner/index.vue";
+import LoadLoading from "@/components/LoadLoading/index.vue";
+import {
+    useSwiperData,
+    useSearchData,
+    useCureData,
+    useHomeData,
+} from "./hooks";
 import { useCommon } from "@/hooks";
 import goodsEmpty from "@/static/images/category/empty.png";
 import customerIcon from "@/static/images/home/customer.png";
+import storeIcon from "@/static/images/common/store.png";
 import searchIcon from "@/static/images/home/search.png";
 import { systemStore } from "@/stores/modules/system";
 import { storeToRefs } from "pinia";
-const { isLimit } = storeToRefs(systemStore())
+const { isLimit } = storeToRefs(systemStore());
 //otc modal
 const initParams = {
-    type:1,
-    isPres:0
-}
-const otcModal = ref({...initParams})
-const { customStyle, jumpToUrl, rectInfo, contactUs } = useCommon()
-const { swiperData, getSwiperData, handleSwiperClick } = useSwiperData()
-const { cureData, getCureData,loading,cureTotal } = useCureData()
-const { loadGoodsData,reloadGoodsData,goodsLoading,goodsList } = useSearchData(otcModal)
+    type: 1,
+    isPres: 0,
+};
+const otcModal = ref({ ...initParams });
+const { customStyle, jumpToUrl, rectInfo, contactUs } = useCommon();
+const { swiperData, getSwiperData, handleSwiperClick } = useSwiperData();
+const { cureData, getCureData, loading, cureTotal } = useCureData();
+const { loadGoodsData, reloadGoodsData, goodsLoading, goodsList } =
+    useSearchData(otcModal);
+const {
+    getHeaderInfo,
+    customStyleTitle,
+    headerInfo,
+    customStyleHeader,
+    customStyleContent,
+    customContentStyle,
+} = useHomeData();
 onLoad(() => {
+    //获取logo信息
+    getHeaderInfo();
     //获取轮播图
-    getSwiperData()
+    getSwiperData();
     //获取疗法数据
-    getCureData()
+    getCureData();
     //获取药品数据
-    reloadGoodsData()
-})
+    reloadGoodsData();
+});
 </script>
 
 <style scoped lang="scss">
@@ -89,6 +122,7 @@ $banner-radius: 16rpx;
 :deep(.van-image__img) {
     border-radius: $banner-radius;
 }
+
 .home-container {
     height: 100vh;
     width: 100vw;
@@ -97,19 +131,74 @@ $banner-radius: 16rpx;
     flex-direction: column;
     background-image: linear-gradient(180deg, #4bb0ff 20%, #F8F8F8 80%);
 
-    .header-search-box {
-        width: 100vw;
+    .header-store-box {
+        display: flex;
+
+        .store-logo {
+            width: 48rpx;
+            height: 48rpx;
+            min-width: 48rpx;
+            margin-right: 8rpx;
+            border-radius: 16rpx;
+        }
+
+        .store-content {
+            color: #fff;
+            flex: 1;
+
+            .store-title {
+                display: flex;
+                align-items: center;
+                font-weight: bold;
+                font-size: 28rpx;
+                margin-right: 2rpx;
+
+                text {
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                    white-space: nowrap;
+                }
+            }
+
+            .store-desc {
+                display: flex;
+                align-items: center;
+
+                image {
+                    margin-right: 2rpx;
+                    width: 28rpx;
+                    height: 28rpx;
+                }
+
+                .desc-text {
+                    flex: 1;
+                    font-size: 20rpx;
+                }
+            }
+        }
+    }
+
+
+    .content-warp {
+        box-sizing: border-box;
+        flex: 1;
+        overflow-y: scroll;
         box-sizing: border-box;
 
         .search-box {
             width: 100%;
             display: flex;
             align-items: center;
+            margin-bottom: 16rpx;
+            position: relative;
+            box-sizing: border-box;
 
             .share {
                 position: relative;
-                margin-right: 20rpx;
+                margin-right: 10rpx;
+
                 .customer-icon {
+                    min-width: 50rpx;
                     width: 50rpx;
                     height: 50rpx;
                 }
@@ -144,6 +233,7 @@ $banner-radius: 16rpx;
                     color: #999;
                     font-size: 28rpx;
                     flex: 1;
+<<<<<<< HEAD
                 }
             }
         }
@@ -168,22 +258,41 @@ $banner-radius: 16rpx;
                     border-radius: 8px;
                     width: 100%;
                     height: 100%;
+=======
+>>>>>>> origin/feat-普通商品类型
                 }
             }
         }
 
-        .wrap-cure-btn {
-            margin-top: 16rpx;
-            border-radius: $banner-radius;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 16rpx 32rpx;
-            background-color: #fff;
+    }
 
-            text {
-                font-size: 32rpx;
+    .warp-swiper {
+        width: 100%;
+        height: 240rpx;
+
+        .swiper-item {
+            width: 100%;
+            height: 100%;
+
+            image {
+                border-radius: 8px;
+                width: 100%;
+                height: 100%;
             }
+        }
+    }
+
+    .wrap-cure-btn {
+        margin-top: 16rpx;
+        border-radius: $banner-radius;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16rpx 32rpx;
+        background-color: #fff;
+
+        text {
+            font-size: 32rpx;
         }
     }
 }

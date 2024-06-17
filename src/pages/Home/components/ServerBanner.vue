@@ -84,7 +84,7 @@ const handleNav = (key: ServerKeys) => {
             jumpToUrl(key)
             break;
         case 'Cate':
-            jumpToUrl(key)
+            jumpToUrl(key,{type:1})
             break;
         case 'selfTest':
             uni.showToast({

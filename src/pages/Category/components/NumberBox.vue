@@ -20,7 +20,7 @@
 	type StepType = 'add' | 'decrease'
 	const props = withDefaults(defineProps<Props>(), {
 		value: 1,
-		maxSize: 99,
+		maxSize: 1,
 		minSize: 1,
 		step: 1,
 		maxStock:1,

@@ -1,26 +1,41 @@
 <template>
 	<view class="content-header" :style="customStyle">
-		<text v-if="state.type == 1">[{{ state.frontName }}]{{ state.name }}{{ specName }}</text>
-		<text v-else-if="state.type == 2">{{ state.frontName }}</text>
-		<text v-else>{{ state.productName }}{{ state.specName }}</text>
+		<template v-if="isAutoComputedTitle">
+			<text v-if="state.type == GoodsType.OTC_DRUG">[{{ state.frontName }}]{{ state.name }}{{ specName }}</text>
+			<text v-else-if="state.type == GoodsType.THERAPY || state.type == GoodsType.COMMON_GOODS">{{ state.frontName
+				}}</text>
+		</template>
+		<template v-else>
+			<text>{{ title }}</text>
+		</template>
 	</view>
 </template>
 
 <script setup lang="ts">
-import { computed,type StyleValue } from "vue";
+import { computed, type StyleValue } from "vue";
+import { GoodsType } from "@/enum/goodsTypeEnum";
+import { filterSkuMin } from "@/utils/commonUtils";
 const props = withDefaults(defineProps<{
 	state: any,
 	customStyle: StyleValue,
+	title: string,
+	isAutoComputedTitle: boolean,
+	//自定义规格名称字段
+	customlSkuField:string,
 }>(), {
 	state: () => ({}),
-	customStyle: () => ({})
+	customStyle: () => ({}),
+	title: '',
+	isAutoComputedTitle:true,
+	customlSkuField:'specName'
 })
 const specName = computed(() => {
 	let result = ''
 	if (props.state.appletProductSpecDTOList) {
-		result = props.state.appletProductSpecDTOList[0].name || ''
+		//获取最小价格的规格
+		result = filterSkuMin(props.state.appletProductSpecDTOList)?.name || ''
 	} else {
-		result = props.state.specName || ''
+		result = props.state[props.customlSkuField] || ''
 	}
 	return result
 })

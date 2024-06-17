@@ -1,5 +1,6 @@
 import {computed, ref} from 'vue'
-
+import {useCommon} from "@/hooks";
+const { jumpToUrl } = useCommon()
 export default function () {
     // 订单状态数据列表
     const order_static = [
@@ -138,6 +139,8 @@ export default function () {
         productImgPath: '',
         // 商品名称
         productName: '',
+        // 通用名称
+        productFrontName:'',
         // 规格 ID
         specId: 0,
         // 规格名称
@@ -326,6 +329,17 @@ export default function () {
             return val == 0 ?'':',肾功能';
         }
     })
+    // 商品名称拼接
+    const productStr = (item) => {
+        switch (item.type) {
+            case 1:
+                return item.productFrontName?`[${item.productFrontName}]${item.productName}${item.specName}`:item.productName
+            case 2:
+                return item.productFrontName?item.productFrontName:item.productName
+            default:
+                return item.productName
+        }
+    }
     const splitFun = computed(() => {
         return(val:string)=>{
             return val.replace(/^,+/, '');
@@ -400,6 +414,37 @@ export default function () {
         date = date + time*60000
         return (date-now)>0?date-now:0;
     }
+    // 跳转去操作的详情页面
+    function jumpClick(name,data){
+        let json = {}
+        switch (name) {
+            case 'RefundDetails':
+                json = {
+                    code:data.code,
+                    status:data.status,
+                    payType:data.payType,
+                    money:data.money,
+                    payedMoney:data.payedMoney,
+                    cashOnDelivery:data.cashOnDelivery,
+                    onlinePayment:data.onlinePayment,
+                    mobile:data.customerAddressDTO.mobile
+                }
+                jumpToUrl('RefundDetails',{data:encodeURIComponent(JSON.stringify(json))})
+                break
+            case 'CancelDetail':
+                json={
+                    code:data.code,
+                }
+                jumpToUrl('CancelDetail',{data:encodeURIComponent(JSON.stringify(json))})
+                break
+            case 'LogisticsDetail':
+                json={
+                    code:data.code,
+                }
+                jumpToUrl('LogisticsDetail',{data:encodeURIComponent(JSON.stringify(json))})
+                break
+        }
+    }
     return {
         order_List,
         order_static,
@@ -416,6 +461,8 @@ export default function () {
         Order_Data_orderItemDTOList,
         Order_payType,
         Order_payStatus,
-        Order_Time
+        productStr,
+        Order_Time,
+        jumpClick
     }
 }

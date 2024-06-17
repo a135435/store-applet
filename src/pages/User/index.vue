@@ -73,6 +73,7 @@ import { UserType } from "@/enum/userTypeEnum";
 import { storeToRefs } from "pinia";
 import { watch } from 'vue';
 import { systemStore } from "@/stores/modules/system";
+import { order } from '../Order/hooks';
 const { isLimit } = systemStore()
 
 const userStore = useUserInfoStoreWithoutSetup();
@@ -137,30 +138,43 @@ const toPreDetail = () => {
         }
     })
 }
+const orderCount = reactive({
+    waitPay: 0,
+    waitConsign: 0,
+    waitGather: 0,
+    afterSale: 0
+})
 
-const orderItems: ItemInfo[] = [
+const orderItems = computed((): ItemInfo[]=>[
     {
         img: "../../static/images/user/waitPay.png",
         name: "待付款",
         url: RouteName.Order,
         props: { active: 1 },
-        count: 0
+        count: orderCount.waitPay
     },
     {
         img: "../../static/images/user/waitConsign.png",
         name: "待发货",
         url: RouteName.Order,
         props: { active: 2 },
-        count: 0
+        count: orderCount.waitConsign
     },
     {
         img: "../../static/images/user/waitGather.png",
         name: "待收货",
         url: RouteName.Order,
         props: { active: 3 },
-        count: 0
+        count: orderCount.waitGather
+    },
+    {
+        img: "../../static/images/user/afterSale.png",
+        name: "退款/售后",
+        url: RouteName.Order,
+        props: { active: 4 },
+        count: orderCount.afterSale
     }
-]
+])
 
 const serviceItems = ref<ItemInfo[]>([
     {
@@ -370,7 +384,7 @@ watch(()=>_userInfo.value.type,()=>{
                     }
 
                     .item-info {
-                        font-size: 20rpx;
+                        font-size: 24rpx;
                     }
                 }
             }
@@ -438,7 +452,7 @@ watch(()=>_userInfo.value.type,()=>{
                 position: absolute;
                 top: -10rpx;
                 right: -10rpx;
-                width: 28rpx;
+                min-width: 28rpx;
                 height: 28rpx;
                 background: red;
                 color: #ffffff;

@@ -41,8 +41,8 @@ const initParams = {
 const modal = ref({ ...initParams })
 const { jumpToUrl } = useCommon()
 const { cateList, getCateList } = useCateData({
-    type:2,
-    isAll:true
+    isAll:true,
+    modal
 })
 const { goodsList, loadGoodsData, reloadGoodsData, goodsLoading } = useGoodData({
     isUseToken:true,
@@ -50,6 +50,14 @@ const { goodsList, loadGoodsData, reloadGoodsData, goodsLoading } = useGoodData(
 })
 
 const handleClick = (item: any) => {
+    if(goodsLoading.value){
+        uni.showToast({
+            title:'数据正在加载中，请勿重复点击',
+            mask:true,
+            icon:'none'
+        })
+        return
+    }
     modal.value.cateId = item.id
     reloadGoodsData()
 }

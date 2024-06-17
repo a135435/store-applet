@@ -1,8 +1,8 @@
 import { ref } from "vue";
 import { swiperList } from "@/services/api/home";
-import { RouteName } from "@/routes/enums/routeNameEnum";
-import { navigateTo } from "@/routes/utils/navigateUtils";
+import { useCommon } from "@/hooks";
 export default function () {
+    const { jumpToUrl } = useCommon()
     const swiperData = ref<any[]>([])
     const getSwiperData = async () => {
         try {
@@ -24,9 +24,8 @@ export default function () {
         if (item.redirect == 0) {
             return
         }
-        navigateTo({
-            url: RouteName.GoodsDetail,
-            props: { id: item.productId }
+        jumpToUrl('GoodsDetail',{
+            id: item.productId 
         })
     }
     return {

@@ -21,7 +21,6 @@
           </view>
         </view>
       </view>
-<!--      v-if="item.orderItemDTOList.length<=3"-->
       <view @click="jumpToDetails(item.code)">
         <view class="card">
           <view class="card-left">
@@ -31,8 +30,7 @@
             <view class="card-text">
               <view class="item-title" style="margin-right: auto;display: flex">
                 <view class="item-name">
-<!--                  <text v-show="item.presId" class="ethicals">处方药</text>-->
-                  {{item.orderItemDTOList[0].productName}}
+                  {{productStr(item.orderItemDTOList[0])}}
                 </view>
               </view>
               <view class="item-title">
@@ -133,6 +131,8 @@ import {CancelOrder, ConfirmSign, DelOrder, GetOrder, GetRequestNo, TracesList} 
 import type { card_list } from "@/pages/Order/hooks/type";
 import {navigateTo} from '@/routes/utils/navigateUtils';
 import {RouteName} from "@/routes/enums/routeNameEnum";
+import {order} from "@/pages/Order/hooks";
+const {productStr} = order()
 type AdverProps={
   card_list:card_list[],
   active:any,
@@ -219,13 +219,23 @@ const step = ref({
 })
 // 前往订单详情
 const jumpToDetails = (item:string) => {
-  navigateTo({
-    url:RouteName.OrderDetail,
-    props:{
-      orderCode:item,
-      placeOrder:props.placeOrder
-    }
-  })
+  if (props.active == 4){
+    navigateTo({
+      url:RouteName.AfterSaleDetail,
+      props:{
+        orderCode:item,
+        placeOrder:props.placeOrder
+      }
+    })
+  }else {
+    navigateTo({
+      url:RouteName.OrderDetail,
+      props:{
+        orderCode:item,
+        placeOrder:props.placeOrder
+      }
+    })
+  }
 }
 // 复制订单号
 const copy = (e:string) => {
@@ -269,6 +279,7 @@ const buttonClick = (btn:boolean,s:number,code:string,completeType:number,fromTy
         break
       case 3:
         if (completeType == 5){
+          OrderCode.value = code
           OkClick(3,true)
         }else {
           showDialog(code,1)
@@ -338,6 +349,7 @@ const Del = (code:string)=>{
 }
 // 确认收货订单
 const PostConfirmSign = (code:string)=>{
+  console.log(code)
   uni.showLoading({
     title: "确认收货中...",
     mask: true,
