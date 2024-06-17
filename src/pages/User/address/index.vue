@@ -146,13 +146,20 @@ const deleteAddressFn = (id:string) => {
 	}
 	const deleteAddressApi = placeOrder.value == '1' ? deletePlaceOrderAddress : deleteAddress
 	deleteAddressApi(data).then(res => {
-		// 删除成功后重新获取数据
+		if(res){
+			// 删除成功后重新获取数据
 		addressArr.value = []
 		page.current = 1
 		page.total = 0
 		getAddressListFn( page.current , page.size)
+		}else{
+			throw('删除失败')
+		}
 	}).catch(err => {
-		console.log(err);
+		uni.showToast({
+			title:err,
+			icon: 'none',
+		})
 	})
 }
 

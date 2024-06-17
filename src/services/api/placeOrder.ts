@@ -69,8 +69,7 @@ export async function placeNonPresConfirmOrder(params){
 //处方药订单确认（header返回request-no）
 export async function placePresConfirmOrder(params){
     return JRequest.post({
-        url: PlaceOrderApi.presConfirmOrder,
-        params,
+        url:`${PlaceOrderApi.presConfirmOrder}?presId=${params}`,
         requestConfig:{
             extendResHeaders:['request-no']
         }

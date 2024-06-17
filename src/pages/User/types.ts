@@ -1,5 +1,5 @@
 import type { RouteName } from '@/routes/enums/routeNameEnum';
-import { getURLPrefix } from "@/utils/urlUtils"
+import { getStorePCPrefix, getURLPrefix } from "@/utils/urlUtils"
 
 export interface ItemInfo{
     url: RouteName | 'toast' ;
@@ -11,6 +11,6 @@ export interface ItemInfo{
 }
  
 export const  agreementEnum = {
-    getUserAgreement:`${getURLPrefix()}/sto-resources/pdfs/UserAgreement.pdf`,
-    getPrivacyPolicy:`${getURLPrefix()}/sto-resources/pdfs/PrivacyPolicy.pdf`
+    getUserAgreement:`${getStorePCPrefix()}/sto-resources/pdfs/UserAgreement.pdf`,
+    getPrivacyPolicy:`${getStorePCPrefix()}/sto-resources/pdfs/PrivacyPolicy.pdf`
 }

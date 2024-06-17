@@ -62,13 +62,15 @@ const initParams:Params = {
 		name:"",
 		nickname:"",
 		unionId:"",
-		img:""
+		img:"",
+		groupMgrId:"",
+		groupMgrName:"",
+		dealerId:"",
+		dealerName:"",
 	},
     courseName: '请选择',
     courseInfo: {
         title:'',
-        groupMgrId:'',
-        groupMgrName:'',
         courseId:''
     },
     goodsType: '1'

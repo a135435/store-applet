@@ -50,6 +50,7 @@ import {ref} from "vue";
 import {onLoad} from "@dcloudio/uni-app";
 import {storeToRefs} from "pinia";
 import {userInfoStore} from "@/stores/modules/user";
+import {doAction, getMyMobile} from "@/services/api/Order";
 const { info } = storeToRefs(userInfoStore())
 const {cause,CancelFrom} = detail()
 // 表单信息
@@ -90,11 +91,24 @@ const save = () => {
     });
     return
   }
+  doAction({
+    recordNo:code.value,
+    action:'SUBMIT_SHIPPING_INF0',
+  }).then(e=>{
+    console.log(e)
+  }).catch(err=>{
+    uni.showToast({
+      title: `物流信息提交失败：${err}`,
+      icon: "error",
+      mask: true
+    });
+  })
 }
 onLoad(e=>{
-  let data = JSON.parse(decodeURIComponent(e.data))
-  code.value = data.code
-  form.value.phone = info.value.mobile
+  code.value = JSON.parse(decodeURIComponent(e.data)).code
+  getMyMobile().then(e=>{
+    form.value.phone = e
+  })
 })
 </script>
 

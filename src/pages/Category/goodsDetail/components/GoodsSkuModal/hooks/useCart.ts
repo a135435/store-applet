@@ -26,10 +26,15 @@ export interface OptionAdd {
   isPres: 0 | 1;
   count: number;
 }
+interface Props {
+  goodsInfo: Ref<any>;
+  placeOrder: Ref<any>;
+  isInitSku?: Ref<boolean>;
+}
 
 export type BtnType = "cart" | "shop";
 
-export default function (goodsInfo: Ref<any>, placeOrder: Ref<any>) {
+export default function ({goodsInfo,isInitSku,placeOrder}:Props) {
   const { token, info: userInfo } = storeToRefs(userInfoStore());
   const { jumpToUrl } = useCommon();
   const cartNum = ref<number>(1);
@@ -243,10 +248,15 @@ export default function (goodsInfo: Ref<any>, placeOrder: Ref<any>) {
   };
 
   const setMinSkuData = () => {
+    // let list = skuList.value
+    //多规格过滤禁用的规格
+    // if (goodsInfo.value.type == GoodsType.COMMON_GOODS) {
+    //   list = list.filter((item) => !item.disabled);
+    // }
     const info = filterSkuMin(skuList.value);
-	if(info.type == GoodsType.COMMON_GOODS && info.disabled){
-		return
-	}
+    // if(goodsInfo.value.type == GoodsType.COMMON_GOODS&&info.disabled){
+    //   return
+    // }
     curSku.value = info.id;
   };
 
@@ -254,6 +264,9 @@ export default function (goodsInfo: Ref<any>, placeOrder: Ref<any>) {
   watch(
     () => goodsInfo.value,
     () => {
+      if(isInitSku?.value){
+        return
+      }
       curSku.value = "";
       setMinSkuData();
     },

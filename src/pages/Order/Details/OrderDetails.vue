@@ -270,10 +270,10 @@
       </view>
       <view class="details-operation" v-if="placeOrder!='1'" :style="btnStyle">
         <view v-if="OrderData.status === 3" class="details-button1" style="grid-template-columns: 2fr 2fr 3fr;">
-          <view class="left-button">
+          <view v-show="afterSaleStatic" class="left-button">
             <van-button round type="default" @click="jumpClick('RefundDetails',OrderData)">申请退款</van-button>
           </view>
-          <view class="left-button">
+          <view v-show="afterSaleStatic" class="left-button">
             <van-button round type="default" @click="jumpClick('CancelDetail',OrderData)">取消订单</van-button>
           </view>
           <view class="right-button">
@@ -281,15 +281,15 @@
           </view>
         </view>
         <view v-else-if="OrderData.status === 4" class="details-button1" style="grid-template-columns: 1fr 1fr 1fr;">
-          <view class="left-button" style="grid-column: 3">
+          <view v-show="afterSaleStatic" class="left-button" style="grid-column: 3">
             <van-button round type="default" @click="jumpClick('RefundDetails',OrderData)">申请退款</van-button>
           </view>
         </view>
         <view v-else-if="OrderData.status === 2" class="details-button1" style="grid-template-columns: 1fr 1fr 1fr;">
-          <view class="left-button" style="grid-column: 2">
+          <view v-show="afterSaleStatic" class="left-button" style="grid-column: 2">
             <van-button round type="default" @click="jumpClick('RefundDetails',OrderData)">申请退款</van-button>
           </view>
-          <view class="right-button" style="grid-column: 3">
+          <view v-show="afterSaleStatic" class="right-button" style="grid-column: 3">
             <van-button round type="primary" @click="jumpClick('CancelDetail',OrderData)">取消订单</van-button>
           </view>
         </view>
@@ -378,6 +378,9 @@ const step_status = [
   '转寄',
   '清关'
 ]
+const afterSaleStatic = computed(() => {
+  return [0,2,3,6,10,11].includes(OrderData.value.afterSaleState)
+})
 const customStyle = computed(() => {
   return `
   background-color: transparent;
@@ -539,7 +542,6 @@ const GetTracesList = (data:any) => {
       icon: "none",
       mask: true
     });
-    clearInterval(time.value)
   })
 }
 // 按钮组事件
@@ -913,6 +915,7 @@ $top:166rpx;
       width: 100%;
       box-sizing: border-box;
       padding:20rpx;
+      background: #fff;
       ::v-deep button{
         width: 100%;
         height: 80rpx;

@@ -229,6 +229,9 @@ export default function () {
         shipTracesDTO: Order_Data_shipTracesDTO,
         //订单状态。1=待支付；2=待发货；3=待收货；4=已完成；5=订单取消
         status: 0,
+        //售后状态。0=非售后状态；1=待商家受理；2=客户撤回申请；3=商家拒绝退款；4=待客户退货；5=待商家收货；6=退货退款关闭；
+        // 7=退款中；8=待打款；9=退款完成；10=商家同意取消订单；11=商家拒绝取消订单
+        afterSaleState:0,
         //社群课程 ID
         thirdCourseId: 0,
         //社群课程名称
@@ -331,13 +334,14 @@ export default function () {
     })
     // 商品名称拼接
     const productStr = (item) => {
-        switch (item.type) {
-            case 1:
-                return item.productFrontName?`[${item.productFrontName}]${item.productName}${item.specName}`:item.productName
-            case 2:
-                return item.productFrontName?item.productFrontName:item.productName
-            default:
-                return item.productName
+        if( !item.productFrontName){
+            return  item.productName
+        }else{
+            if(item.type == 1 ){
+                return `[${item.productFrontName}]${item.productName}${item.specName}`
+            }else{
+                return item.productFrontName
+            }
         }
     }
     const splitFun = computed(() => {

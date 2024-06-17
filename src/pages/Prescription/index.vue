@@ -205,7 +205,7 @@ import { PrescriptionAdd} from "@/services/api/prescription"
 import {navigateTo, redirectTo} from '@/routes/utils/navigateUtils';
 import {RouteName} from "@/routes/enums/routeNameEnum";
 import {userCustomerListData} from '@/pages/UserBuyerList/hook/userCustomerListData'
-import { getURLPrefix } from "@/utils/urlUtils"
+import { getStorePCPrefix, getURLPrefix } from "@/utils/urlUtils"
 import {presAdd} from "@/services/api/placeOrder";
 import { previewDocumentByUrl } from "@/utils/fileUtils";
 const {customerList, getCustomerDrugList, getCustomerDrugDetails, customerUserDate,customerType} =  userCustomerListData()
@@ -315,7 +315,7 @@ const onChange = () => {
 }
 const toAgreement = async () => {
   try {
-    await previewDocumentByUrl(getURLPrefix() + '/sto-resources/pdfs/Consent.pdf')
+    await previewDocumentByUrl(getStorePCPrefix() + '/sto-resources/pdfs/Consent.pdf')
   }
   catch (e) {
     uni.showToast({
