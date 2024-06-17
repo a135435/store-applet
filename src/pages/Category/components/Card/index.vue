@@ -56,7 +56,7 @@ const emits = defineEmits<{
 	(e: 'updateCart', val: OptionUpdate): void;
 	(e: 'delCart', val: OptionDel): void;
 }>()
-const normalMaxSize = ref<number>(99);
+const normalMaxSize = ref<number>(1);
 const skuList = computed<any[]>(() => {
 	return props.cardInfo?.appletProductSpecDTOList || []
 });

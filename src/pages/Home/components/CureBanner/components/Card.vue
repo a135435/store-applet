@@ -5,16 +5,17 @@
             <view class="type" v-if="cardInfo.cateName">
                 {{ cardInfo.cateName }}
             </view>
-            <MaskBanner v-if="cardInfo.availStocks == 0" :is-use-type-mask="true" type="stock"></MaskBanner>
+            <MaskBanner v-if="curGoodsInfo.availStocks == 0" :is-use-type-mask="true" type="stock"></MaskBanner>
             <van-image fit="contain" :width="isNumber(imgWidth) ? `${imgWidth}rpx` : imgWidth"
-                :height="isNumber(imgHeight) ? `${imgHeight}rpx` : imgHeight" :src="cardInfo.firstImg" :lazy-load="true" />
+                :height="isNumber(imgHeight) ? `${imgHeight}rpx` : imgHeight" :src="cardInfo.firstImg"
+                :lazy-load="true" />
         </view>
         <view class="content-box">
-            <GoodsTitle :state="cardInfo" :custom-style="{fontSize:'28rpx'}"></GoodsTitle>
+            <GoodsTitle :state="cardInfo" :custom-style="{ fontSize: '28rpx' }"></GoodsTitle>
         </view>
         <view class="footer-box">
             <view class="price">
-                ￥{{ (cardInfo.dailyCost ? cardInfo.dailyCost / 100 : 0).toFixed(2) }}元/日
+                ￥{{ (curGoodsInfo.dailyCost ? curGoodsInfo.dailyCost / 100 : 0).toFixed(2) }}元/日
             </view>
             <view class="sale">已售{{ saleCount }}</view>
         </view>
@@ -27,11 +28,11 @@ import MaskBanner from "@/components/MaskBanner/index.vue";
 import { useCommon } from "@/hooks";
 import GoodsTitle from "@/pages/Category/goodsDetail/components/GoodsTitle.vue";
 import { isNumber, isNullOrUnDef } from "@/utils/isUtils";
-import { saleComputedSum } from "@/utils/commonUtils";
-type Props = { cardInfo: any, customStyle: StyleValue, imgHeight: string | number, imgWidth: string | number,placeOrder?:string, }
+import { saleComputedSum, filterSkuMin } from "@/utils/commonUtils";
+type Props = { cardInfo: any, customStyle: StyleValue, imgHeight: string | number, imgWidth: string | number, placeOrder?: string, }
 const { jumpToUrl } = useCommon()
 const props = withDefaults(defineProps<Props>(),
-    { cardInfo: () => ({}), customStyle: () => ({}), imgWidth: '320rpx', imgHeight: '320rpx',placeOrder:'', }
+    { cardInfo: () => ({}), customStyle: () => ({}), imgWidth: '320rpx', imgHeight: '320rpx', placeOrder: '', }
 );
 
 const formatterPrice = (price: any): number => {
@@ -40,8 +41,18 @@ const formatterPrice = (price: any): number => {
 const saleCount = computed<string>(() => {
     const initSaled = formatterPrice(props.cardInfo.initSaled)
     const soldQty = formatterPrice(props.cardInfo.soldQty)
-    return saleComputedSum(initSaled + soldQty) 
+    return saleComputedSum(initSaled + soldQty)
 })
+const curGoodsInfo = computed(() => {
+    const skuList = props.cardInfo?.appletProductSpecDTOList || [];
+    const minSkuInfo = filterSkuMin(skuList);
+    return {
+        ...minSkuInfo,
+        availStocks: minSkuInfo?.availStocks || 0,
+        price: minSkuInfo?.price || 0,
+        upper: minSkuInfo?.upper || 1,
+    };
+});
 </script>
 
 <style scoped lang="scss">
