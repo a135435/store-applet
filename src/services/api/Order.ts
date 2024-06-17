@@ -21,6 +21,9 @@ const enum AfterSaleApiEnum{
     CancelAfterSale="/applet/afterSaleRecord/cancel", // 申请取消订单
     getMyMobile="/applet/customerEntity/getMyMobile", // 获取手机号
     getMyList="/applet/afterSaleRecord/getMyList", // 查询我的售后列表
+    getMyRecord="/applet/afterSaleRecord/getMyRecord", // 查询我的售后记录
+    doAction="/applet/afterSaleRecord/doAction", // 执行售后动作
+    AfterDelete="/applet/afterSaleRecord/delete", //删除售后记录
 }
 
 export interface OrderListParams {
@@ -365,6 +368,36 @@ export async function getMyList(params){
     })
 }
 
+// 查询我的售后记录
+export async function getMyRecord(params){
+    return JRequest.get<any>({
+        url:`${AfterSaleApiEnum.getMyRecord}?recordNo=${params}`,
+        requestConfig:{
+            withToken:false
+        }
+    })
+}
+
+// 执行售后动作
+export async function doAction(params){
+    return JRequest.post<any>({
+        url:AfterSaleApiEnum.doAction,
+        params,
+        requestConfig:{
+            withToken:false
+        }
+    })
+}
+
+// 删除售后记录
+export async function AfterDelete(params){
+    return JRequest.delete<any>({
+        url:`${AfterSaleApiEnum.AfterDelete}?recordNo=${params}`,
+        requestConfig:{
+            withToken:false
+        }
+    })
+}
 
 
 

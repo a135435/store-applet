@@ -72,87 +72,6 @@ export default function () {
         updateBy: 0,
         updateTime: '',
     }]
-    // 客户下单地址
-    const Order_Data_customerAddressDTO = {
-        //详细地址
-        address:  '',
-        //区县名
-        area:  '',
-        //区县 ID
-        areaId:  0,
-        //城市 ID
-        cityId:  0,
-        //城市名
-        cityName:  '',
-        //国家名
-        company:  '',
-        //国家 ID
-        companyId:  0,
-        //创建者
-        createBy:  0,
-        //创建时间
-        createTime:  '',
-        //客户 ID
-        customerId:  0,
-        //主键
-        id:  0,
-        //是否默认地址
-        isDefault:  0,
-        //是否快照
-        isSnapshot:  0,
-        //联系电话
-        mobile:  '',
-        //收件人姓名
-        name:  '',
-        //省份名
-        province:  '',
-        //省份 ID
-        provinceId:  0,
-        //镇街道名
-        town:  '',
-        //镇街道ID
-        townId:  0,
-        //更新人
-        updateBy:  0,
-        //更新时间
-        updateTime:  '',
-    }
-    //售后详情
-    const AfterSaleRecordDTO = {
-        "id": 0,
-        "createTime": "",
-        "updateTime": "",
-        "recordNo": 0,
-        "orderId": 0,
-        "orderCode": "",
-        "shipStatus": 0,
-        "type": 0,
-        "state": 3,
-        "reason": 0,
-        "reasonDescription": "",
-        "rejectionReasonDescription": "",
-        "refundAmount": 0,
-        "actualRefundAmount": 0,
-        "phone": "",
-        "shipCompanyName": "",
-        "shipCompanyCode": "",
-        "trackingNo": "",
-        "addressId": 0,
-        "createBy": 0,
-        "updateBy": 0,
-        //取消订单时长（分）
-        'cancellationTime': 7200,
-        'timeData':{
-            'days':0,
-            'hours':0,
-            'minutes':0,
-            'seconds':0
-        },
-        //客户下单地址
-        customerAddressDTO: Order_Data_customerAddressDTO,
-        //订单项
-        orderItemDTOList: Order_Data_orderItemDTOList,
-    }
     // 售后状态。0=非售后状态；1=待商家受理；2=客户撤回申请；3=商家拒绝退款；4=待客户退货；5=待商家收货；6=退货退款关闭；
     // 7=退款中；8=待打款；9=退款完成；10=商家同意取消订单；11=商家拒绝取消订单
     // 页面展示对象
@@ -386,7 +305,6 @@ export default function () {
         CancelFrom,
         refundObj,
         afterSaleStatic,
-        AfterSaleRecordDTO,
         refund_Status,
         typeStr,
         reasonStr,
