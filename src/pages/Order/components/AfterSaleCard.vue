@@ -12,7 +12,7 @@
           </view>
         </view>
       </view>
-      <view @click="jumpToDetails(item.orderCode)">
+      <view @click="jumpToDetails(item.recordNo)">
         <view class="card">
           <view class="card-left">
             <van-image width="112rpx" fit="contain" height="112rpx" radius="16rpx" :src="item.orderItemDTOList[0].productImgPath" />
@@ -75,12 +75,11 @@ const props = withDefaults(defineProps<AdverProps>(),{
 })
 
 // 前往订单详情
-const jumpToDetails = (item:string) => {
+const jumpToDetails = (item:number) => {
   navigateTo({
     url:RouteName.AfterSaleDetail,
     props:{
       orderCode:item,
-      placeOrder:props.placeOrder
     }
   })
 }

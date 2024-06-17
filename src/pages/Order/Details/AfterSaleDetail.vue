@@ -75,7 +75,7 @@
               <view class="commodity-name">收件人</view>
             </van-col>
             <van-col span="18">
-              <view class="commodity-desc">{{ afterSale.code??'' }}</view>
+              <view class="commodity-desc">{{ afterSale.customerAddressDTO.name}}</view>
             </van-col>
           </van-row>
           <van-row>
@@ -83,7 +83,7 @@
               <view class="commodity-name">联系电话</view>
             </van-col>
             <van-col span="18">
-              <view class="commodity-desc">{{ afterSale.code??'' }}</view>
+              <view class="commodity-desc">{{ afterSale.customerAddressDTO.mobile }}</view>
             </van-col>
           </van-row>
           <van-row>
@@ -91,7 +91,7 @@
               <view class="commodity-name">收货地址</view>
             </van-col>
             <van-col span="18">
-              <view class="commodity-desc">{{ afterSale.code??'' }}</view>
+              <view class="commodity-desc">{{ siteStr(afterSale.customerAddressDTO) }}</view>
             </van-col>
           </van-row>
           <van-row>
@@ -216,7 +216,7 @@
           </van-row>
         </view>
       </view>
-      <view class="details-operation" v-if="placeOrder!='1'" :style="btnStyle">
+      <view class="details-operation" :style="btnStyle">
         <view class="details-button1" style="grid-template-columns: 1fr 1fr 1fr;">
           <view class="left-button" style="grid-column: 3">
             <van-button v-if="afterSaleStatic[afterSale.state].Cancel" round type="default" @click="buttonClick('请确认是否撤消售后单申请')">撤消申请</van-button>
@@ -228,15 +228,13 @@
     <view v-else class="empty-box" >
       <van-empty style="margin: auto;" image="../../../static/images/order/暂无权限.png" description="暂无查看权限"/>
     </view>
-    <logistics v-model:show="showModal" :steps="step"/>
     <van-dialog id="van-dialog" />
     <TipModal v-model:show="showTip" :desc="desc" @onOk="OkClick()"/>
   </view>
 </template>
 <script setup lang="ts">
-import logistics from "@/pages/Order/components/Logistics.vue";
 import {order} from '../hooks'
-import {CancelOrder, ConfirmSign, GetOrder, TracesList} from '@/services/api/Order'
+import {AfterDelete, CancelOrder, ConfirmSign, doAction, getMyRecord, GetOrder, TracesList} from '@/services/api/Order'
 import {computed, ref} from "vue"
 import {onHide, onLoad, onShow, onUnload} from "@dcloudio/uni-app";
 import TipModal from "@/pages/Order/components/Tip.vue";
@@ -246,24 +244,14 @@ import {RouteName} from "@/routes/enums/routeNameEnum";
 import {useCommon} from "@/hooks";
 import {storeToRefs} from "pinia";
 import {detail} from "@/pages/Order/hooks";
+import type {afterSaleObj} from "@/pages/Order/hooks/type";
 import {userInfoStore} from "@/stores/modules/user";
-const {afterSaleStatic,AfterSaleRecordDTO,typeStr,reasonStr} = detail()
+const {afterSaleStatic,typeStr,reasonStr} = detail()
 const {Order_Time, productStr, jumpClick} = order()
 const { jumpToUrl } = useCommon()
 const { getRectSizeInfo, rectInfo } = userRectInfo()
 const id = ref<string>('')
-const afterSale = ref(AfterSaleRecordDTO);
-const showModal = ref<boolean>(false)
-const PresShow = ref<boolean>(false)
-const step_status = [
-  '暂无轨迹信息',
-  '已揽收',
-  '在途中',
-  '签收',
-  '问题件',
-  '转寄',
-  '清关'
-]
+const afterSale = ref<afterSaleObj>();
 const customStyle = computed(() => {
   return `
   background-color: transparent;
@@ -290,16 +278,12 @@ const fileList = ref<any>([
 ])
 // 是否第一次进入页面 1:是,
 const Load = ref<boolean>(true)
-// 是否代下单 1:是,
-const placeOrder = ref<string>('0')
 // 定时器
 const time = ref<any>()
 //提示弹窗
 const showTip = ref<boolean>(false)
 //弹窗内容
 const desc = ref<string>('')
-//代下单链接跳转key值
-const shareOrder = ref<string>('')
 //权限
 const union = ref<boolean>(true)
 //token
@@ -310,6 +294,9 @@ const step = ref({
   trackingNo:'',
   shipCompanyName:''
 })
+const siteStr = (e:any) =>{
+  return e.province + ' ' + e.cityName + ' ' + e.area + ' ' + e.town + ' ' + e.address
+}
 const timeDataChange = (e) => {
   afterSale.value.timeData = e.detail
 }
@@ -323,114 +310,7 @@ const timeFinish = () => {
     })
   })
 }
-// 获取订单详情
-// const GetOrderParticulars = (id:string,token?:string)=>{
-//   uni.showLoading({
-//     title: "加载中...",
-//     mask: true,
-//   });
-//   if (placeOrder.value == '1'){
-//     placeOrderDetail({orderCode: id},token).then(res=>{
-//       afterSale.value= {afterSale,...res}
-//       if (afterSale.value.status == 1){
-//         afterSale.value.cancellationTime = Order_Time(afterSale.value.createTime,afterSale.value.cancellationTime)
-//         afterSale.value.timeData = {
-//           days:0,
-//           hours:0,
-//           minutes:0,
-//           seconds:0
-//         }
-//       }
-//       if(afterSale.value.status === 3){
-//         showLogistics.value = true
-//         let data = {
-//           orderCode:id,
-//           trackingNo:afterSale.value.trackingNo,
-//           shipCompanyCode:afterSale.value.shipCompanyCode,
-//         }
-//         GetTracesList(data)
-//         time.value = setInterval(async ()=>{
-//           GetTracesList(data)
-//         },3000)
-//       }
-//       if (afterSale.value.presId){
-//         getDetail()
-//       }
-//     }).catch(err=>{
-//       uni.showToast({
-//         title: `获取详情失败：${err}`,
-//         icon: "error",
-//         mask: true
-//       });
-//       if(err != '令牌无效'){
-//         setTimeout(function () {
-//           navigateBack()
-//         },3000)
-//       }
-//     }).finally(()=>{
-//       uni.hideLoading();
-//     })
-//   }else {
-//     GetOrder({orderCode: id}).then(res=>{
-//       afterSale.value= {afterSale,...res}
-//       if (afterSale.value.status == 1){
-//         afterSale.value.cancellationTime = Order_Time(afterSale.value.createTime,afterSale.value.cancellationTime)
-//         afterSale.value.timeData = {
-//           days:0,
-//           hours:0,
-//           minutes:0,
-//           seconds:0
-//         }
-//       }
-//       if(afterSale.value.status === 3){
-//         showLogistics.value = true
-//         let data = {
-//           orderCode:id,
-//           trackingNo:afterSale.value.trackingNo,
-//           shipCompanyCode:afterSale.value.shipCompanyCode,
-//         }
-//         GetTracesList(data)
-//         time.value = setInterval(async ()=>{
-//           GetTracesList(data)
-//         },3000)
-//       }
-//       if (afterSale.value.presId){
-//         getDetail()
-//       }
-//     }).catch(err=>{
-//       uni.showToast({
-//         title: `获取详情失败：${err}`,
-//         icon: "error",
-//         mask: true
-//       });
-//       if(err != '令牌无效'){
-//         setTimeout(function () {
-//           navigateBack()
-//         },3000)
-//       }
-//     }).finally(()=>{
-//       uni.hideLoading();
-//     })
-//   }
-// }
-// const GetTracesList = (data:any) => {
-//   TracesList({
-//     data
-//   }).then(res=>{
-//     step.value.list = res
-//     step.value.trackingNo = afterSale.value.trackingNo
-//     step.value.shipCompanyName = afterSale.value.shipCompanyName
-//     afterSale.value.shipTracesDTO = res[0]
-//   }).catch(err=>{
-//     uni.showToast({
-//       title: `物流查询失败：${err}`,
-//       icon: "none",
-//       mask: true
-//     });
-//     clearInterval(time.value)
-//   })
-// }
-// 按钮组事件
+
 const buttonClick = (s:string) => {
   desc.value = s
   showTip.value = true
@@ -438,57 +318,31 @@ const buttonClick = (s:string) => {
 // 弹窗点击事件
 const OkClick = () => {
   if (afterSaleStatic[afterSale.value.state].Cancel){
-    console.log('撤消申请')
-  }else {
-    console.log('删除申请')
-  }
-}
-// 取消订单
-const PostCancelOrder = ()=>{
-  uni.showLoading({
-    title: "正在取消订单...",
-    mask: true,
-  });
-  CancelOrder({data:afterSale.value.code},afterSale.value['request-no']).then(res=>{
-    redirectTo({
-      url:RouteName.OrderDetail,
-      props:{
-        orderCode:id.value
-      }
-    })
-  }).catch (e=>{
-    uni.showToast({
-      title: `取消失败：${e}`,
-      mask: true,
-      icon: "none",
-    });
-  }).finally(()=>{
-    uni.hideLoading();
-  })
-}
-
-
-
-// 物流详情弹窗
-const showModelClick = (num:number) =>{
-  if (num){
-    if (step.value?.list.length<1){
+    doAction({
+      recordNo:id.value,
+      action:'WITHDRAW_APPLICATION',
+    }).then(e=>{
+      console.log(e)
+    }).catch(err=>{
       uni.showToast({
-        title: `暂无物流信息`,
-        mask: true,
-        icon: "none",
+        title: `撤消申请失败：${err}`,
+        icon: "error",
+        mask: true
       });
-    }else {
-      showModal.value = true
-    }
+    })
   }else {
-    PresShow.value = true
+    AfterDelete(id.value).then(e=>{
+      console.log(e)
+    }).catch(err=>{
+      uni.showToast({
+        title: `删除售后订单失败：${err}`,
+        icon: "error",
+        mask: true
+      });
+    })
   }
 }
-// 收货地址拼接
-const siteStr = (e:any) =>{
-  return e.province + ' ' + e.cityName + ' ' + e.area + ' ' + e.town + ' ' + e.address
-}
+
 // 返回订单列表
 const jumpBack = () => {
   let pages = getCurrentPages();
@@ -502,103 +356,10 @@ const jumpBack = () => {
   }
 }
 function OrderInit() {
-  let res = {
-    "id": "1800405199161143298",
-    "createTime": "2024-06-11 13:50:24",
-    "updateTime": "2024-06-11 13:55:24",
-    "code": "1800405197518417921",
-    "payType": 1,
-    "customerId": "1772431294001852418",
-    "customerName": "曹定旺",
-    "addrId": "1800405199085383681",
-    "money": 1,
-    "goodsAmount": 1,
-    "payedMoney": 0,
-    "onlinePayment": 0,
-    "cashOnDelivery": 0,
-    "shippingFee": 0,
-    "status": 5,
-    "isDeleted": 0,
-    "payStatus": 0,
-    "completeType": 0,
-    "fromType": 1,
-    "thirdGroupMgrId": "1796448641783828481",
-    "thirdGroupMgrName": "Yolo",
-    "thirdCourseId": "1796734487347597316",
-    "thirdCourseName": "测试1分钟视频",
-    "cancelTime": "2024-06-11 13:55:24",
-    "createBy": "1772431294001852418",
-    "customerAddressDTO": {
-      "id": "1800405199085383681",
-      "createTime": "2024-06-11 13:50:24",
-      "updateTime": "2024-06-11 13:50:24",
-      "name": "六六六",
-      "mobile": "198****7352",
-      "company": "",
-      "provinceId": "440000",
-      "province": "广东省",
-      "cityId": "440100",
-      "cityName": "广州市",
-      "areaId": "440111",
-      "area": "白云区",
-      "townId": "440111",
-      "town": "白云湖街道",
-      "address": "青蛙仔细擦撒打发手动阀手动阀支持v日期华盛顿法国中部v有人通用",
-      "customerId": "1772431294001852418",
-      "isDefault": 0,
-      "isSnapshot": 1,
-      "createBy": "1772431294001852418"
-    },
-    "orderItemDTOList": [
-      {
-        "id": "1800405199433904130",
-        "createTime": "2024-06-11 13:50:24",
-        "updateTime": "2024-06-11 13:50:24",
-        "orderId": "1800405199161143298",
-        "productId": "1798902633865687042",
-        "productImgPath": "https://sg-test-oss.jiuwei.cloud/store/image/20240607/d4e2477e5911ba961230e8cd140d1651.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=minio%2F20240611%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20240611T084530Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=c45225606462f7036992203977a9672886a6194c8a89187238e5480a74251186",
-        "productName": "[复方锌布颗粒剂]感冒发烧10*6",
-        "specId": "1798902633891377154",
-        "specName": "10*6",
-        "type": 1,
-        "upper": 2,
-        "isPres": 0,
-        "price": 1,
-        "count": 1,
-        "payType": 0,
-        "downPayment": 1000,
-        "onlinePayment": 0,
-        "cashOnDelivery": 0,
-        "isCashOnDelivery": 0,
-        "isDownPayment": 1,
-        "version": "1799322149485162497"
-      }
-    ]
-  }
-  afterSale.value= {...afterSale.value,...res}
-  // if (shareOrder.value){
-  //   redirectToOrderDetail(shareOrder.value).then(res=>{
-  //     id.value = res.orderCode
-  //     GetOrderParticulars(res.orderCode,res.token)
-  //   }).catch(e=>{
-  //     if (e == "分享订单的对象和当前用户不一致"){
-  //       uni.showToast({
-  //         title: `当前用户暂无权限查看该订单！`,
-  //         mask: true,
-  //         icon: "none",
-  //       });
-  //       union.value = false
-  //     }else {
-  //       uni.showToast({
-  //         title: `获取订单信息失败：${e}`,
-  //         mask: true,
-  //         icon: "none",
-  //       });
-  //     }
-  //   })
-  // }else{
-  //   GetOrderParticulars(id.value)
-  // }
+  getMyRecord(id.value).then(e=>{
+    afterSale.value= e
+    fileList.value = afterSale.value.afterSaleImgDTOList.map((item)=>{return {url:item.path,name:item.img}})
+  })
 }
 onLoad(e => {
   wx.showLoading({
@@ -608,8 +369,6 @@ onLoad(e => {
     wx.hideLoading()
   }, 2000)
   getRectSizeInfo()
-  placeOrder.value = e.placeOrder
-  shareOrder.value = e.shareOrder
   id.value = e.orderCode
   OrderInit()
 })
@@ -618,14 +377,6 @@ onShow(e=>{
     OrderInit()
   }
   Load.value = false
-})
-onHide( ()=>{
-  // 页面卸载时清除定时器
-  clearInterval(time.value)
-})
-onUnload( ()=>{
-  // 页面卸载时清除定时器
-  clearInterval(time.value)
 })
 </script>
 
