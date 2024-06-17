@@ -22,7 +22,7 @@
                                     :is-suffix="props.cardInfo.type == GoodsType.COMMON_GOODS"
                                     :is-use-slot="props.cardInfo.type == GoodsType.THERAPY"
                                     :customSlotDefaultStyle="{ 'fontSize': '25rpx' }" />
-                    <text class="soldQty">已售{{ qtySufix(props.cardInfo.soldQty, props.cardInfo.initSaled) }}</text>
+                    <text class="soldQty">已售{{ qtySufix }}</text>
                 </view>
             </view>
         </view>
@@ -35,26 +35,24 @@ import MaskBanner from "@/components/MaskBanner/index.vue";
 import GoodsTitle from "@/pages/Category/goodsDetail/components/GoodsTitle.vue";
 import { GoodsType } from "@/enum/goodsTypeEnum";
 import { filterSkuMin } from "@/utils/commonUtils";
-import { saleComputedSum } from "@/utils/commonUtils";
+import { saleComputedSum,genSaleCount } from "@/utils/commonUtils";
 import { isNumber, isNullOrUnDef } from "@/utils/isUtils";
 import PriceContent from "@/pages/Category/components/PriceContent.vue"
 
+
 type Props = { cardInfo: any }
 const props = withDefaults(defineProps<Props>(),
-    { cardInfo: () => ({}) }
+    { cardInfo: null }
 );
 const skuList = computed<any[]>(() => {
-    return props.cardInfo?.appletProductSpecDTOList || []
+    return  props.cardInfo && props.cardInfo?.appletProductSpecDTOList || [];
 });
 const formatterPrice = (price: any): number => {
     return isNullOrUnDef(price) ? 0 : isNumber(price) ? price : Number(price)
 }
 const qtySufix = computed(() => {
-    return (val, init) => {
-        const initSaled = formatterPrice(init)
-        const soldQty = formatterPrice(val)
-        return saleComputedSum(initSaled + soldQty)
-    }
+    const sumCount = genSaleCount(skuList.value)
+    return saleComputedSum(sumCount)
 })
 const normalMaxSize = ref<number>(1);
 //最小规格数据
