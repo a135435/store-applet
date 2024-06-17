@@ -10,25 +10,16 @@
         <van-empty v-show="!orderList.length" image="../../../static/images/order/order_null.png" description="空空如也，偷闲下一单吧"/>
       </van-tab>
       <van-tab title="待发货">
-<<<<<<< HEAD
-        <Card v-if="active == '2'" active="active" :placeOrder="placeOrder" :card_list="orderList"></Card>
-        <van-empty v-show="!orderList.length" image="../../../static/images/order/order_null.png" description="空空如也，偷闲下一单吧"/>
-      </van-tab>
-      <van-tab title="待收货">
-        <Card v-if="active == '3'" active="active" :placeOrder="placeOrder" :card_list="orderList"></Card>
-        <van-empty v-show="!orderList.length" image="../../../static/images/order/order_null.png" description="空空如也，偷闲下一单吧"/>
-=======
         <Card v-if="active == '2'" :placeOrder="placeOrder" :card_list="orderList"></Card>
         <van-empty v-show="!orderList.length" image="../../../static/images/order/order_null.png" description="空空如也，偷闲下一单吧"/>
       </van-tab>
       <van-tab title="待收货">
-        <Card v-if="active == '3'" :placeOrder="placeOrder" :card_list="orderList"></Card>
+        <Card v-if="active == '3'" :active="active" :placeOrder="placeOrder" :card_list="orderList"></Card>
         <van-empty v-show="!orderList.length" image="../../../static/images/order/order_null.png" description="空空如也，偷闲下一单吧"/>
       </van-tab>
       <van-tab title="退款/售后">
         <AfterSaleCard v-if="active == '4'" :active="active" :placeOrder="placeOrder" :title="'售后单号'" :afterSale_list="afterSaleList"></AfterSaleCard>
         <van-empty v-show="!afterSaleList.length" image="../../../static/images/order/order_null.png" description="空空如也，偷闲下一单吧"/>
->>>>>>> origin/feat-普通商品类型
       </van-tab>
     </van-tabs>
     <view class="empty-box" v-else>

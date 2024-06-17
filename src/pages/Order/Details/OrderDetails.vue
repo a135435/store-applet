@@ -697,14 +697,6 @@ onLoad(e => {
   placeOrder.value = e.placeOrder
   shareOrder.value = e.shareOrder
   id.value = e.orderCode
-<<<<<<< HEAD
-})
-onShow(e=>{
-  console.log(token.value)
-  if (token.value){
-    OrderInit()
-  }
-=======
   OrderInit()
 })
 onShow(e=>{
@@ -712,7 +704,6 @@ onShow(e=>{
     OrderInit()
   }
   Load.value = false
->>>>>>> origin/feat-普通商品类型
 })
 </script>
 

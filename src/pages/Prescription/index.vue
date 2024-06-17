@@ -514,21 +514,6 @@ onLoad(async (e) => {
   }
   customerType.value = placeOrder.value == '1'?'1':'customer'
   await getCustomerDrugList().then(async e => {
-<<<<<<< HEAD
-      if (customerList.value.length >= 1) {
-        let res = await getCustomerDrugDetails(customerList.value[0].id)
-        customerUserDate.value = res
-        // 合并对象
-        let keys = Object.keys(form.value)
-        keys.forEach(e=>{
-          form.value[e] = res[e]?res[e]:form.value[e]
-        })
-        form.value.customerDrugUserId = customerList.value[0].id
-        customerDrugUser.value = true
-      }
-    })
-
-=======
     if (customerList.value.length >= 1) {
       let res = await getCustomerDrugDetails(customerList.value[0].id)
       customerUserDate.value = res
@@ -541,7 +526,6 @@ onLoad(async (e) => {
       customerDrugUser.value = true
     }
   })
->>>>>>> origin/feat-普通商品类型
   //获取头部信息
   getRectSizeInfo()
   await wx.hideLoading()
