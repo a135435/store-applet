@@ -240,7 +240,7 @@ export default function ({goodsInfo,isInitSku,placeOrder}:Props) {
       cartNum.value > curGoodsInfo.value.upper
     ) {
       uni.showToast({
-        title: "不能超过最大购买上限!",
+        title: `购买上限为${curGoodsInfo.value.upper}，不能超过购买上限！`,
         mask: true,
         icon: "none",
       });
