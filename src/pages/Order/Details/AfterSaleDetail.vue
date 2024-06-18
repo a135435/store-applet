@@ -319,10 +319,17 @@ const buttonClick = (s:string) => {
 const OkClick = () => {
   if (afterSaleStatic[afterSale.value.state].Cancel){
     doAction({
-      recordNo:id.value,
-      action:'WITHDRAW_APPLICATION',
+      data: {
+        recordNo: id.value,
+        action: 20,
+      }
     }).then(e=>{
-      console.log(e)
+      redirectTo({
+        url:RouteName.AfterSaleDetail,
+        props:{
+          orderCode:id.value
+        }
+      })
     }).catch(err=>{
       uni.showToast({
         title: `撤消申请失败：${err}`,
@@ -356,9 +363,26 @@ const jumpBack = () => {
   }
 }
 function OrderInit() {
+  uni.showLoading({
+    title: "加载中...",
+    mask: true,
+  });
   getMyRecord(id.value).then(e=>{
     afterSale.value= e
     fileList.value = afterSale.value.afterSaleImgDTOList.map((item)=>{return {url:item.path,name:item.img}})
+  }).catch(err=>{
+    uni.showToast({
+      title: `获取详情失败：${err}`,
+      icon: "error",
+      mask: true
+    });
+    if(err != '令牌无效'){
+      setTimeout(function () {
+        navigateBack()
+      },3000)
+    }
+  }).finally(()=>{
+    uni.hideLoading();
   })
 }
 onLoad(e => {

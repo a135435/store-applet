@@ -244,6 +244,8 @@ export default function () {
         trackingNo:  '',
         //修改时间
         updateTime:  '',
+        // 退款时间
+        refundApplyDeadline: ''
     }
     // 物流状态数据列表
     const order_completeType = [
@@ -418,6 +420,14 @@ export default function () {
         date = date + time*60000
         return (date-now)>0?date-now:0;
     }
+
+    function ComparisonTime(time) {
+        let now = new Date().getTime();
+        time = time.replaceAll('-', '/')
+        let date = new Date(time).getTime();
+        return date>now;
+    }
+
     // 跳转去操作的详情页面
     function jumpClick(name,data){
         let json = {}
@@ -467,6 +477,7 @@ export default function () {
         Order_payStatus,
         productStr,
         Order_Time,
-        jumpClick
+        jumpClick,
+        ComparisonTime
     }
 }

@@ -359,7 +359,7 @@ export async function getMyMobile(){
 
 // 查询我的售后列表
 export async function getMyList(params){
-    return JRequest.get<any>({
+    return JRequest.post<any>({
         url:AfterSaleApiEnum.getMyList,
         params,
         requestConfig:{

@@ -276,12 +276,12 @@
           <view v-show="afterSaleStatic" class="left-button">
             <van-button round type="default" @click="jumpClick('CancelDetail',OrderData)">取消订单</van-button>
           </view>
-          <view class="right-button">
+          <view class="right-button" style="grid-column: 3">
             <van-button round type="primary" @click="buttonClick('请确认是否收到该货物')">确认收货</van-button>
           </view>
         </view>
         <view v-else-if="OrderData.status === 4" class="details-button1" style="grid-template-columns: 1fr 1fr 1fr;">
-          <view v-show="afterSaleStatic" class="left-button" style="grid-column: 3">
+          <view v-show="afterSaleStatic && ComparisonTime(OrderData.refundApplyDeadline)" class="left-button" style="grid-column: 3">
             <van-button round type="default" @click="jumpClick('RefundDetails',OrderData)">申请退款</van-button>
           </view>
         </view>
@@ -330,7 +330,7 @@ import {userInfoStore} from "@/stores/modules/user";
 const { jumpToUrl } = useCommon()
 const { getRectSizeInfo, rectInfo } = userRectInfo()
 const id = ref<string>('')
-const {order_static,order_completeType,Order_Data,Order_payType,Order_payStatus,Order_Time,jumpClick,productStr} = order()
+const {order_static,order_completeType,Order_Data,Order_payType,Order_payStatus,Order_Time,jumpClick,productStr,ComparisonTime} = order()
 const OrderData = ref(Order_Data);
 const list = {
   id:'',
@@ -440,7 +440,7 @@ const GetOrderParticulars = (id:string,token?:string)=>{
   });
   if (placeOrder.value == '1'){
     placeOrderDetail({orderCode: id},token).then(res=>{
-      OrderData.value= {OrderData,...res}
+      OrderData.value= res
       if (OrderData.value.status == 1){
         OrderData.value.cancellationTime = Order_Time(OrderData.value.createTime,OrderData.value.cancellationTime)
         OrderData.value.timeData = {
@@ -478,7 +478,7 @@ const GetOrderParticulars = (id:string,token?:string)=>{
     })
   }else {
     GetOrder({orderCode: id}).then(res=>{
-      OrderData.value= {OrderData,...res}
+      OrderData.value= res
       if (OrderData.value.status == 1){
         OrderData.value.cancellationTime = Order_Time(OrderData.value.createTime,OrderData.value.cancellationTime)
         OrderData.value.timeData = {
