@@ -11,6 +11,10 @@ import { isObject } from "./utils/isUtils";
 import { useSystemStoreWithoutSetup } from "./stores/modules/system";
 import { useUserInfoStoreWithoutSetup } from "./stores/modules/user";
 let isAlreadyLaunch = false
+const checkTimeInfo = {
+  timestamp:void 0,
+  isUse:false,
+}
 const userStore = useUserInfoStoreWithoutSetup();
 const systemStore = useSystemStoreWithoutSetup()
 onLaunch(async() => {
@@ -80,9 +84,15 @@ async function checkState() {
   let _state:string
   let _type = null
   const options = wx.getLaunchOptionsSync()
+  const _extraData = options.referrerInfo.extraData || {}
+  const extraData = isObject(_extraData)?_extraData:JSON.parse(_extraData)
+  //记录时间戳
+  if(extraData.timestamp == checkTimeInfo.timestamp){
+    console.log('check time info is already use');
+    return
+  }
+  checkTimeInfo.timestamp = extraData.timestamp
   if(options.scene == 1167){
-    const _extraData = options.referrerInfo.extraData || {}
-    const extraData = isObject(_extraData)?_extraData:JSON.parse(_extraData)
     _state = extraData.state ?? extraData.mallLink
     _type = extraData.mallLink
   }
