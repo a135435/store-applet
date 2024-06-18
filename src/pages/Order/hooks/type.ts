@@ -51,7 +51,8 @@ export interface afterSale_list {
         hours:0,
         minutes:0,
         seconds:0
-    }
+    },
+    refundApplyDeadline?: null | string;
 }
 
 export interface afterSaleObj{

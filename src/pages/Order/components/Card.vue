@@ -40,7 +40,6 @@
             <view class="card-text">
               <view class="item-desc" style="margin-right: auto">
                 <text>{{item.orderItemDTOList[0].specName}}</text>
-<!--                <text v-if="item.orderItemDTOList.length>1" style="color: #FF6864;">等{{ item.orderItemDTOList.length }}种商品</text>-->
               </view>
               <view class="item-desc">
                 <text>X{{ item.orderItemDTOList[0].count }}</text>

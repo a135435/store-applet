@@ -8,7 +8,7 @@
               售后类型
             </text>
           </view>
-          <van-radio-group :value="form.type" @change="radioChange('sale',$event)">
+          <van-radio-group :value="form.type" @change="radioChange('type',$event)">
             <van-cell-group :border="false">
               <van-cell title="仅退款" center label="没收到货或与商家协商不用退货" data-name="1">
                 <van-radio slot="right-icon" name="1" />
@@ -124,7 +124,7 @@ import {ref} from "vue";
 import {onLoad} from "@dcloudio/uni-app";
 import { uploadImg } from '@/services/api/upload';
 import {getMyMobile, RefundAfterSale} from '@/services/api/Order'
-import {navigateTo} from "@/routes/utils/navigateUtils";
+import {navigateTo, redirectTo} from "@/routes/utils/navigateUtils";
 import {RouteName} from "@/routes/enums/routeNameEnum";
 const {cause,CancelFrom,refundObj,refund_Status} = detail()
 // 表单信息
@@ -159,8 +159,9 @@ const onFinish = (item,index) => {
   }
 }
 const radioChange = (key: string | number, e: { detail: any; }) => {
+  console.log(e.detail)
   form.value[key] = e.detail
-  form.value.refundAmount = refund_Status(form.value.reason,order.value)
+  form.value.refundAmount = '￥' + refund_Status(form.value.reason,order.value)
 }
 // 输入框校验
 const inputChange = (key: string | number, e: { detail: any; })=>{
@@ -174,6 +175,8 @@ const inputChange = (key: string | number, e: { detail: any; })=>{
     form.value[key] = '￥' + str
     let refundAmountReg = /^[0-9]+(.[0-9]{1,2})?$/
     errors.value.refundAmount = !refundAmountReg.test(str);
+  }else {
+    form.value[key] = e.detail?.value??e.detail
   }
 }
 const imgDel = (event) => {
@@ -205,21 +208,21 @@ const save = () => {
       icon: "none",
     });
     return;
-  }else if (!form.value.phone || errors.value.mobile){
+  }else if (form.value.phone == '' || errors.value.mobile){
     uni.showToast({
       title: "请填写正确的手机号码!",
       mask: true,
       icon: "none",
     });
     return
-  }else if (!form.value.refundAmount || errors.value.mobile){
+  }else if (form.value.refundAmount.replace('￥','')== ''  || errors.value.refundAmount){
     uni.showToast({
       title: "请填写正确的退款金额!",
       mask: true,
       icon: "none",
     });
     return
-  }else if (form.value.refundAmount > order.value.money){
+  }else if (Number(form.value.refundAmount.replace('￥','')) * 100 > order.value.money){
     uni.showToast({
       title: "退款金额不能大于订单总金额!",
       mask: true,
@@ -227,11 +230,23 @@ const save = () => {
     });
     return
   }
+  console.log({
+    data: {
+      ...form.value,
+      orderCode: order.value.code,
+      type: Number(form.value.type),
+      reason: Number(form.value.reason),
+      refundAmount: Number(form.value.refundAmount.replace('￥', '')) * 100
+    }
+  })
   RefundAfterSale({
-    ...form.value,
-    type:Number(form.value.type),
-    reason:Number(form.value.reason),
-    refundAmount:Number(form.value.refundAmount) * 100
+    data: {
+      ...form.value,
+      orderCode: order.value.code,
+      type: Number(form.value.type),
+      reason: Number(form.value.reason),
+      refundAmount: Number(form.value.refundAmount.replace('￥', '')) * 100
+    }
   }).then(e=>{
     let mesList = [
       '4BXpmlCFtFUjRsrf8WusZchVCfts9lwT7MZUQCdpQSc',
@@ -247,11 +262,10 @@ const save = () => {
     }).then(e=>{
       console.log(e)
     })
-    navigateTo({
+    redirectTo({
       url:RouteName.AfterSaleDetail,
       props:{
         orderCode:e,
-        // placeOrder:props.placeOrder
       }
     })
   }).catch(err=>{

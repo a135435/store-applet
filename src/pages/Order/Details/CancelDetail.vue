@@ -66,7 +66,7 @@ import {onLoad} from "@dcloudio/uni-app";
 import {storeToRefs} from "pinia";
 import {userInfoStore} from "@/stores/modules/user";
 import {CancelAfterSale, getMyMobile} from "@/services/api/Order";
-import {navigateTo} from "@/routes/utils/navigateUtils";
+import {navigateTo, redirectTo} from "@/routes/utils/navigateUtils";
 import {RouteName} from "@/routes/enums/routeNameEnum";
 const { info } = storeToRefs(userInfoStore())
 const {cause,CancelFrom} = detail()
@@ -119,7 +119,7 @@ const save = () => {
     }).then(e=>{
       console.log(e)
     })
-    navigateTo({
+    redirectTo({
       url:RouteName.AfterSaleDetail,
       props:{
         orderCode:e,

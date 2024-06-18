@@ -293,7 +293,6 @@ export default function () {
         type:'1',
         orderCode:'',
         reason:null,
-        reasonDescription:'',
         rejectionReasonDescription:'',
         phone:'',
         refundAmount:0,
