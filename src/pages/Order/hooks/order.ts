@@ -1,5 +1,6 @@
 import {computed, ref} from 'vue'
-
+import {useCommon} from "@/hooks";
+const { jumpToUrl } = useCommon()
 export default function () {
     // 订单状态数据列表
     const order_static = [
@@ -138,6 +139,8 @@ export default function () {
         productImgPath: '',
         // 商品名称
         productName: '',
+        // 通用名称
+        productFrontName:'',
         // 规格 ID
         specId: 0,
         // 规格名称
@@ -226,6 +229,9 @@ export default function () {
         shipTracesDTO: Order_Data_shipTracesDTO,
         //订单状态。1=待支付；2=待发货；3=待收货；4=已完成；5=订单取消
         status: 0,
+        //售后状态。0=非售后状态；1=待商家受理；2=客户撤回申请；3=商家拒绝退款；4=待客户退货；5=待商家收货；6=退货退款关闭；
+        // 7=退款中；8=待打款；9=退款完成；10=商家同意取消订单；11=商家拒绝取消订单
+        afterSaleState:0,
         //社群课程 ID
         thirdCourseId: 0,
         //社群课程名称
@@ -326,6 +332,18 @@ export default function () {
             return val == 0 ?'':',肾功能';
         }
     })
+    // 商品名称拼接
+    const productStr = (item) => {
+        if( !item.productFrontName){
+            return  item.productName
+        }else{
+            if(item.type == 1 ){
+                return `[${item.productFrontName}]${item.productName}${item.specName}`
+            }else{
+                return item.productFrontName
+            }
+        }
+    }
     const splitFun = computed(() => {
         return(val:string)=>{
             return val.replace(/^,+/, '');
@@ -400,6 +418,37 @@ export default function () {
         date = date + time*60000
         return (date-now)>0?date-now:0;
     }
+    // 跳转去操作的详情页面
+    function jumpClick(name,data){
+        let json = {}
+        switch (name) {
+            case 'RefundDetails':
+                json = {
+                    code:data.code,
+                    status:data.status,
+                    payType:data.payType,
+                    money:data.money,
+                    payedMoney:data.payedMoney,
+                    cashOnDelivery:data.cashOnDelivery,
+                    onlinePayment:data.onlinePayment,
+                    mobile:data.customerAddressDTO.mobile
+                }
+                jumpToUrl('RefundDetails',{data:encodeURIComponent(JSON.stringify(json))})
+                break
+            case 'CancelDetail':
+                json={
+                    code:data.code,
+                }
+                jumpToUrl('CancelDetail',{data:encodeURIComponent(JSON.stringify(json))})
+                break
+            case 'LogisticsDetail':
+                json={
+                    code:data.code,
+                }
+                jumpToUrl('LogisticsDetail',{data:encodeURIComponent(JSON.stringify(json))})
+                break
+        }
+    }
     return {
         order_List,
         order_static,
@@ -416,6 +465,8 @@ export default function () {
         Order_Data_orderItemDTOList,
         Order_payType,
         Order_payStatus,
-        Order_Time
+        productStr,
+        Order_Time,
+        jumpClick
     }
 }

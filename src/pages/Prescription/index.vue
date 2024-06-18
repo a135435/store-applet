@@ -514,19 +514,18 @@ onLoad(async (e) => {
   }
   customerType.value = placeOrder.value == '1'?'1':'customer'
   await getCustomerDrugList().then(async e => {
-      if (customerList.value.length >= 1) {
-        let res = await getCustomerDrugDetails(customerList.value[0].id)
-        customerUserDate.value = res
-        // 合并对象
-        let keys = Object.keys(form.value)
-        keys.forEach(e=>{
-          form.value[e] = res[e]?res[e]:form.value[e]
-        })
-        form.value.customerDrugUserId = customerList.value[0].id
-        customerDrugUser.value = true
-      }
-    })
-
+    if (customerList.value.length >= 1) {
+      let res = await getCustomerDrugDetails(customerList.value[0].id)
+      customerUserDate.value = res
+      // 合并对象
+      let keys = Object.keys(form.value)
+      keys.forEach(e=>{
+        form.value[e] = res[e]?res[e]:form.value[e]
+      })
+      form.value.customerDrugUserId = customerList.value[0].id
+      customerDrugUser.value = true
+    }
+  })
   //获取头部信息
   getRectSizeInfo()
   await wx.hideLoading()

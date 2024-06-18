@@ -8,30 +8,9 @@
       @refresherrefresh="onRefresh"
       >
       <view class="pres-wrapper" v-for="item in presProductList" @click="jumpToUrl('GoodsDetail', { id: item.id, type: item.type })">
-        <view class="goodsList">
-            <view class="goods-info">
-                <view class="goods-img">
-                    <view class="type" v-if="item.type == curType">
-                     {{ item.type == curType?'疗法':'' }}
-                   </view>
-                    <MaskBanner :is-use-type-mask="true"
-								 :type="item.availStocks == 0?'stockPlain':item.isPublish !== 1?'shelves':item.isPres == 1?'pres':null"
-								  v-if="(item.availStocks == 0 || item.isPublish !== 1 || item.isPres == 1) && item.type!=2" :customStyle="{'fontSize':'19rpx'}"></MaskBanner>
-                    <image mode="aspectFill" :src=item.firstImg></image>
-                </view>
-                <view class="goods-name">
-                    <text class="title" v-if="item.type != curType">[{{item.frontName }}]{{item.name }}{{ item.specName }}</text>
-                    <text class="title" v-if="item.type == curType">{{item.frontName }}</text>
-                    <view class="spec">
-                        <text class="price"  v-if="item.type != curType">￥{{priceSufix(item?.price)}}</text>
-                        <text class="therapyPrice"  v-if="item.type == curType">￥{{priceSufix(item?.dailyCost)}}元/日</text>
-                        <text class="soldQty">已售{{qtySufix(item.soldQty,item.initSaled)}}</text>
-                    </view>
-                </view>
-            </view>
+        <Card :cardInfo="item"/>
         </view>
-        </view>
-
+        <!--  -->
     </scroll-view> 
     <view class="empty" v-else>
       <view  v-if="loading" >
@@ -46,17 +25,14 @@
 <script lang="ts" setup>
 import { computed, ref, } from 'vue'
 import { queryGoodslistSearch } from "@/services/api/product";
-import MaskBanner from "@/components/MaskBanner/index.vue";
 import { useCommon } from "@/hooks";
 import goodsEmpty from "@/static/images/category/empty.png";
-import { saleComputedSum } from "@/utils/commonUtils";
-import { isNumber, isNullOrUnDef } from "@/utils/isUtils";
-
+import Card  from "./components/card.vue";
 const { jumpToUrl } = useCommon()
-
 //2疗法 1药品
-type Detailtype = '1' | '2'
-const curType = ref<Detailtype>('2')
+// type Detailtype = '1' | '2'
+// const curType = ref<Detailtype>('2')
+
 const value = ref('')
 const presProductList = ref([])
 const isNextPageFinishedRef = ref(false)
@@ -68,27 +44,6 @@ const coursePageVO = {
 }
 const loading = ref(false)
 const emptyRef = ref(false)
-const formatterPrice = (price: any): number => {
-    return isNullOrUnDef(price) ? 0 : isNumber(price) ? price : Number(price)
-}
-const priceSufix = computed(()=>{
-    return (val)=>{
-        if(val){
-            return (val / 100).toFixed(2);
-        }else{
-            return '--'
-        }
-        
-   } 
-})
-const qtySufix = computed(()=>{
-    return (val,init)=>{
-        const initSaled = formatterPrice(init)
-        const soldQty = formatterPrice(val)
-        return saleComputedSum(initSaled + soldQty)    
-   }
-})
-
 async function onRefresh(){
     coursePageVO.current = 1
     coursePageVO.total = 1
@@ -165,76 +120,6 @@ function handleLoad(){
     padding: 20rpx 20rpx 0rpx 20rpx;
     box-sizing: border-box;
   }
-.goodsList{
-    margin-top: 30rpx;
-}
-.goods-info{
-        display: flex;
-        font-size: 30rpx;
-        margin-top: 22rpx;
-    .goods-img{
-        position: relative;
-        width: 125rpx;
-        height: 125rpx;
-        image {
-            height: 100%;
-            width: 100%;
-            border-radius:20rpx;
-        }
-        .type{
-                position: absolute;
-                left: 0;
-                top: 0;
-                border-top-left-radius: 10rpx;
-                border-bottom-right-radius: 10rpx;
-                padding: 2rpx 8rpx;
-                color: #fff;
-                background-color:var(--error-color);
-                font-size: 18rpx;
-                z-index: 1;
-            }
-    }
-    .goods-name{
-        flex: 1;
-        margin-left: 10rpx;
-        position: relative;
-        .title{
-            font-weight: bold;
-            display: -webkit-box;  
-            -webkit-line-clamp: 2;  
-            -webkit-box-orient: vertical;  
-            overflow: hidden;  
-            text-overflow: ellipsis;
-            position: absolute;
-            top: 0;
-            font-size: 28rpx;
-            
-        }
-        .spec{
-            width: 100%;
-            display: flex;
-            justify-content: space-between;
-            margin-top: 10rpx;
-            position: absolute;
-            bottom: 0;
-        }
-        .price{
-            color: var(--primary-color);
-        }
-        .therapyPrice{
-            background-color: var(--primary-color);
-            color: #fff;
-            padding: 10rpx;
-            border-radius:50rpx ;
-            font-size: 24rpx;
-        }
-        .soldQty{
-            font-size: 24rpx;
-            color: #999999;
-        }
-    
-    }
-}
 
 .empty{
       width: 100%;

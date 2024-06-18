@@ -1,6 +1,6 @@
-import {JRequest} from "@/services/index"
+import {JRequest} from "@/services"
 
-//签名发送
+//订单相关
 const enum OrderApiEnum{
     OrderList="/applet/order/queryOrderByStatus",
     GetOrder="/applet/order/getOrderDetail",
@@ -15,6 +15,16 @@ const enum OrderApiEnum{
     DelOrder="/applet/order/deleteOrder"
 }
 
+// 售后相关
+const enum AfterSaleApiEnum{
+    RefundAfterSale="/applet/afterSaleRecord/refund", // 申请退款
+    CancelAfterSale="/applet/afterSaleRecord/cancel", // 申请取消订单
+    getMyMobile="/applet/customerEntity/getMyMobile", // 获取手机号
+    getMyList="/applet/afterSaleRecord/getMyList", // 查询我的售后列表
+    getMyRecord="/applet/afterSaleRecord/getMyRecord", // 查询我的售后记录
+    doAction="/applet/afterSaleRecord/doAction", // 执行售后动作
+    AfterDelete="/applet/afterSaleRecord/delete", //删除售后记录
+}
 
 export interface OrderListParams {
     data:{
@@ -315,8 +325,79 @@ export async function GetRequestNo(){
 
 
 
+// 申请退款
+export async function RefundAfterSale(params){
+    return JRequest.put<number>({
+        url:AfterSaleApiEnum.RefundAfterSale,
+        params,
+        requestConfig:{
+            withToken:false
+        }
+    })
+}
 
+// 申请取消订单
+export async function CancelAfterSale(params){
+    return JRequest.put<number>({
+        url:AfterSaleApiEnum.CancelAfterSale,
+        params,
+        requestConfig:{
+            withToken:false
+        }
+    })
+}
 
+// 申请售后
+export async function getMyMobile(){
+    return JRequest.get<string>({
+        url:AfterSaleApiEnum.getMyMobile,
+        requestConfig:{
+            withToken:false
+        }
+    })
+}
+
+// 查询我的售后列表
+export async function getMyList(params){
+    return JRequest.get<any>({
+        url:AfterSaleApiEnum.getMyList,
+        params,
+        requestConfig:{
+            withToken:false
+        }
+    })
+}
+
+// 查询我的售后记录
+export async function getMyRecord(params){
+    return JRequest.get<any>({
+        url:`${AfterSaleApiEnum.getMyRecord}?recordNo=${params}`,
+        requestConfig:{
+            withToken:false
+        }
+    })
+}
+
+// 执行售后动作
+export async function doAction(params){
+    return JRequest.post<any>({
+        url:AfterSaleApiEnum.doAction,
+        params,
+        requestConfig:{
+            withToken:false
+        }
+    })
+}
+
+// 删除售后记录
+export async function AfterDelete(params){
+    return JRequest.delete<any>({
+        url:`${AfterSaleApiEnum.AfterDelete}?recordNo=${params}`,
+        requestConfig:{
+            withToken:false
+        }
+    })
+}
 
 
 

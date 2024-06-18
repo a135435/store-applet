@@ -3,34 +3,35 @@ import type { Ref } from "vue";
 import { categoryList } from "@/services/api/product";
 import { isNullOrUnDef } from "@/utils/isUtils";
 interface CateProps {
-    type: 1 | 2;
-    isAll?: boolean;
-    spliceNum?: number;
-    isFilterShow?:boolean;
+  isAll?: boolean;
+  spliceNum?: number;
+  isFilterShow?: boolean;
+  modal:Ref<any>
 }
-export default function (props:CateProps) {
+export default function (props: CateProps) {
+  const { modal,isAll,isFilterShow,spliceNum } = props
   const cateList = ref<any[]>([]);
   const getCateList = async () => {
     try {
-      const params:any = {
+      const params: any = {
         data: {
-          type:props.type,
+          type:modal.value.type,
         },
       };
       let res = await categoryList(params);
-      if(props.isFilterShow){
-        res = res.filter((item:any) => item.isShow!=0)
+      if (isFilterShow) {
+        res = res.filter((item: any) => item.isShow != 0);
       }
-      if(props.spliceNum){
-        cateList.value = res.splice(0,props.spliceNum)
-      }else{
-        cateList.value = res
+      if (spliceNum) {
+        cateList.value = res.splice(0, spliceNum);
+      } else {
+        cateList.value = res;
       }
-      if(props.isAll){
+      if (isAll) {
         cateList.value.unshift({
-            id: '',
-            name: '全部',
-        })
+          id: "",
+          name: "全部",
+        });
       }
     } catch (e) {
       uni.showToast({

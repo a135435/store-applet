@@ -114,16 +114,16 @@
               <van-row>
                 <van-col span="18">
                   <!--                <text v-show="item.isPres" class="ethicals">处方药</text>-->
-                  <text class="details-top-r no-break">{{item.productName}}</text>
+                  <text class="details-top-r no-break">{{ productStr(item) }}</text>
                 </van-col>
                 <van-col span="6" style="float: right">
                   <text class="details-top-l">￥{{ item.price / 100 }}</text>
                 </van-col>
               </van-row>
               <van-row>
-                <!--              <van-col span="18">-->
-                <!--                <text class="details-desc no-break">{{item.specName}}</text>-->
-                <!--              </van-col>-->
+                <van-col span="18">
+                  <text class="details-desc no-break">{{item.specName}}</text>
+                </van-col>
                 <van-col span="6" style="float: right">
                   <text class="details-desc">X{{item.count}}</text>
                 </van-col>
@@ -269,8 +269,29 @@
         </view>
       </view>
       <view class="details-operation" v-if="placeOrder!='1'" :style="btnStyle">
-        <view v-if="OrderData.status === 3" class="details-button">
-          <van-button round type="primary" @click="buttonClick('请确认是否收到该货物')">确认收货</van-button>
+        <view v-if="OrderData.status === 3" class="details-button1" style="grid-template-columns: 2fr 2fr 3fr;">
+          <view v-show="afterSaleStatic" class="left-button">
+            <van-button round type="default" @click="jumpClick('RefundDetails',OrderData)">申请退款</van-button>
+          </view>
+          <view v-show="afterSaleStatic" class="left-button">
+            <van-button round type="default" @click="jumpClick('CancelDetail',OrderData)">取消订单</van-button>
+          </view>
+          <view class="right-button">
+            <van-button round type="primary" @click="buttonClick('请确认是否收到该货物')">确认收货</van-button>
+          </view>
+        </view>
+        <view v-else-if="OrderData.status === 4" class="details-button1" style="grid-template-columns: 1fr 1fr 1fr;">
+          <view v-show="afterSaleStatic" class="left-button" style="grid-column: 3">
+            <van-button round type="default" @click="jumpClick('RefundDetails',OrderData)">申请退款</van-button>
+          </view>
+        </view>
+        <view v-else-if="OrderData.status === 2" class="details-button1" style="grid-template-columns: 1fr 1fr 1fr;">
+          <view v-show="afterSaleStatic" class="left-button" style="grid-column: 2">
+            <van-button round type="default" @click="jumpClick('RefundDetails',OrderData)">申请退款</van-button>
+          </view>
+          <view v-show="afterSaleStatic" class="right-button" style="grid-column: 3">
+            <van-button round type="primary" @click="jumpClick('CancelDetail',OrderData)">取消订单</van-button>
+          </view>
         </view>
         <view v-else-if="OrderData.status === 1" class="details-button1">
           <view class="left-button">
@@ -297,7 +318,7 @@ import {order} from '../hooks'
 import {CancelOrder, ConfirmSign, GetOrder, TracesList} from '@/services/api/Order'
 import {computed, ref} from "vue"
 import {placeOrderDetail, redirectToOrderDetail} from '@/services/api/placeOrder'
-import {onLoad, onShow, onUnload} from "@dcloudio/uni-app";
+import {onHide, onLoad, onShow, onUnload} from "@dcloudio/uni-app";
 import {type GetDetailSumResponse, GetPresctiptDetail} from '@/services/api/prescription';
 import TipModal from "@/pages/Order/components/Tip.vue";
 import userRectInfo from "@/hooks/useRectInfo"
@@ -309,7 +330,7 @@ import {userInfoStore} from "@/stores/modules/user";
 const { jumpToUrl } = useCommon()
 const { getRectSizeInfo, rectInfo } = userRectInfo()
 const id = ref<string>('')
-const {order_static,order_completeType,Order_Data,Order_payType,Order_payStatus,Order_Time} = order()
+const {order_static,order_completeType,Order_Data,Order_payType,Order_payStatus,Order_Time,jumpClick,productStr} = order()
 const OrderData = ref(Order_Data);
 const list = {
   id:'',
@@ -357,6 +378,9 @@ const step_status = [
   '转寄',
   '清关'
 ]
+const afterSaleStatic = computed(() => {
+  return [0,2,3,6,10,11].includes(OrderData.value.afterSaleState)
+})
 const customStyle = computed(() => {
   return `
   background-color: transparent;
@@ -371,6 +395,8 @@ const btnStyle = computed(() => {
     paddingBottom: `${rectInfo.value.mBSize}px`,
   }
 })
+// 是否第一次进入页面 1:是,
+const Load = ref<boolean>(true)
 // 是否代下单 1:是,
 const placeOrder = ref<string>('0')
 // 定时器
@@ -432,9 +458,6 @@ const GetOrderParticulars = (id:string,token?:string)=>{
           shipCompanyCode:OrderData.value.shipCompanyCode,
         }
         GetTracesList(data)
-        time.value = setInterval(async ()=>{
-          GetTracesList(data)
-        },3000)
       }
       if (OrderData.value.presId){
         getDetail()
@@ -473,9 +496,6 @@ const GetOrderParticulars = (id:string,token?:string)=>{
           shipCompanyCode:OrderData.value.shipCompanyCode,
         }
         GetTracesList(data)
-        time.value = setInterval(async ()=>{
-          GetTracesList(data)
-        },3000)
       }
       if (OrderData.value.presId){
         getDetail()
@@ -522,7 +542,6 @@ const GetTracesList = (data:any) => {
       icon: "none",
       mask: true
     });
-    clearInterval(time.value)
   })
 }
 // 按钮组事件
@@ -681,16 +700,13 @@ onLoad(e => {
   placeOrder.value = e.placeOrder
   shareOrder.value = e.shareOrder
   id.value = e.orderCode
+  OrderInit()
 })
 onShow(e=>{
-  console.log(token.value)
-  if (token.value){
+  if (token.value && !Load.value){
     OrderInit()
   }
-})
-onUnload( ()=>{
-  // 页面卸载时清除定时器
-  clearInterval(time.value)
+  Load.value = false
 })
 </script>
 
@@ -915,16 +931,17 @@ $top:166rpx;
       .left-button{
         ::v-deep button{
           width: 94%;
+          margin-left: 3%;
           height: 80rpx;
           font-size: 28rpx;
-          background-color: #F8F8F8;
-          color: #333333 !important;
-          border-width: 0;
+          background-color: #ECF5FF;
+          color: #4DA4FF !important;
         }
       }
       .right-button{
         ::v-deep button{
           width: 94%;
+          margin-left: 3%;
           height: 80rpx;
           font-size: 28rpx;
           color: #fff !important;
@@ -938,5 +955,8 @@ $top:166rpx;
   flex-direction: column;
   align-items: center;
   height: 100vh;
+}
+::v-deep .van-hairline--bottom:after{
+  border-bottom-width: 0;
 }
 </style>

@@ -217,6 +217,7 @@ watch(() => [props.state, dosageMap], () => {
     }
 }, {
     deep: true,
+    immediate:true
 })
 watch(() => token.value, () => {
     getDosageData()

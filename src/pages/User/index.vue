@@ -64,7 +64,7 @@ import { ref, reactive, computed } from 'vue'
 import { userRectInfo } from './hooks/index'
 import { onLoad, onShow } from "@dcloudio/uni-app";
 import type { ItemInfo } from "./types"
-import { getUserInfo, getPres } from "@/services/api/user";
+import { getUserInfo, getPres , getCountMyOrders } from "@/services/api/user";
 import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
 import defaultAvatar from '@/static/images/user/defaultAvatar.jpg';
 import { navigateTo } from '@/routes/utils/navigateUtils';
@@ -73,6 +73,7 @@ import { UserType } from "@/enum/userTypeEnum";
 import { storeToRefs } from "pinia";
 import { watch } from 'vue';
 import { systemStore } from "@/stores/modules/system";
+import { order } from '../Order/hooks';
 const { isLimit } = systemStore()
 
 const userStore = useUserInfoStoreWithoutSetup();
@@ -92,7 +93,8 @@ onLoad(async () => {
 onShow(() => {
     if (userStore.token) {
         getUserInfoFn();
-        getPresFn()
+        getPresFn();
+        getOrderCount();
     } else {
         userInfo.nickname = '点此登录'
     }
@@ -104,9 +106,12 @@ const getUserInfoFn = () => {
         userInfo.id = res.id
         userInfo.img = res.img
         userStore.setUserInfo(res)
-
     }).catch((err) => {
-        console.log(err);
+        const errText = err.data?.message || '获取个人信息失败'
+        uni.showToast({
+            title: errText,
+            icon: 'none'
+        })
     })
 }
 
@@ -137,30 +142,55 @@ const toPreDetail = () => {
         }
     })
 }
+const orderCount = reactive({
+    pendingPaymentCount: 0,
+    toBeShippedCount: 0,
+    toBeReceivedCount: 0,
+    afterSale: 0
+})
+// 获取我的订单数量
+const getOrderCount = () => {
+    getCountMyOrders().then((res) => {
+        Object.assign(orderCount,res)
+    }).catch((err) => {
+        const errText = err.data?.message || '获取订单数量失败'
+        uni.showToast({
+            title: errText,
+            icon: 'none'
+        })
+    })
+}
 
-const orderItems: ItemInfo[] = [
+const orderItems = computed((): ItemInfo[]=>[
     {
         img: "../../static/images/user/waitPay.png",
         name: "待付款",
         url: RouteName.Order,
         props: { active: 1 },
-        count: 0
+        count: orderCount.pendingPaymentCount
     },
     {
         img: "../../static/images/user/waitConsign.png",
         name: "待发货",
         url: RouteName.Order,
         props: { active: 2 },
-        count: 0
+        count: orderCount.toBeShippedCount
     },
     {
         img: "../../static/images/user/waitGather.png",
         name: "待收货",
         url: RouteName.Order,
         props: { active: 3 },
-        count: 0
+        count: orderCount.toBeReceivedCount
+    },
+    {
+        img: "../../static/images/user/afterSale.png",
+        name: "退款/售后",
+        url: RouteName.Order,
+        props: { active: 4 },
+        count: orderCount.afterSale
     }
-]
+])
 
 const serviceItems = ref<ItemInfo[]>([
     {
@@ -370,7 +400,7 @@ watch(()=>_userInfo.value.type,()=>{
                     }
 
                     .item-info {
-                        font-size: 20rpx;
+                        font-size: 24rpx;
                     }
                 }
             }
@@ -438,7 +468,7 @@ watch(()=>_userInfo.value.type,()=>{
                 position: absolute;
                 top: -10rpx;
                 right: -10rpx;
-                width: 28rpx;
+                min-width: 28rpx;
                 height: 28rpx;
                 background: red;
                 color: #ffffff;
