@@ -1,5 +1,5 @@
 <template>
-	<view class='base-page' :style="{backgroundImage: `url(${LoginBackground})`}">
+	<view class='base-page' :style="{backgroundImage: `url(${LoginBackground})`}" @click="showList.msgShow = false">
 		<van-loading v-if='isLoadingRef' type="spinner" style="position: absolute;top:50%;left: 50%;transform: translate(-50%,-50%);"/>
 		<template v-else>
       <van-nav-bar :customStyle="customStyle"
@@ -15,10 +15,6 @@
 				<van-image round width="160rpx" height="160rpx" :src="defaultAvatarSrc" />
         <view style="margin-top: 16rpx">燕鸥通信</view>
 			</view>
-<!--			<view class="title-wrapper">-->
-<!--				<p class="title">申请获取以下权限</p>-->
-<!--				<p class="sub-title">获得你的公开信息（头像、昵称等)</p>-->
-<!--			</view>-->
 			<view class="btn-wrapper">
 				<van-button v-if="msg_active" :disabled='isErrorRef' type="primary" open-type="getPhoneNumber" round block @getphonenumber="getPhoneHandler">
 					手机号码快捷登录
@@ -34,7 +30,7 @@
             <text style="color: #FF6864" @click="toAgreement('/sto-resources/pdfs/PrivacyPolicy.pdf')">《隐私政策》</text>
           </van-checkbox>
         </view>
-        <view class="message-box">
+        <view v-if="showList.msgShow" class="message-box">
           <view class="triangle"></view>
           <view class="message-content">
             请先勾选，同意后再登录
@@ -55,8 +51,8 @@
           <van-button type="default" round @click="showList.useShow = false"
                       custom-style="width: 40%;background-color: #F8F8F8;margin:0 10% 0 5%"
           >取消</van-button>
-          <van-button type="primary" round @click="msg_active=true" @getphonenumber="getPhoneHandler" open-type=getPhoneNumber custom-style="width: 40%; margin-right:5%"
-          >确定</van-button>
+          <van-button type="primary" round @getphonenumber="getPhoneHandler" open-type=getPhoneNumber custom-style="width: 40%; margin-right:5%"
+          >确认同意</van-button>
         </view>
       </van-dialog>
       <van-dialog use-slot :show="showList.tipShow"
@@ -99,7 +95,8 @@ const isLoadingRef = ref(true)
 const msg_active = ref(false)
 const showList = ref({
   useShow:false,
-  tipShow:false
+  tipShow:false,
+  msgShow:true
 })
 let userInfo = null
 let isErrorRef = ref(false)
@@ -124,12 +121,6 @@ onShow(async () => {
 			isLoadingRef.value = true
 			const _loginCode = await getLoginCode()
 			userInfo = await accountLogin({code:_loginCode})
-			if(userInfo.mobile){
-				isNeedGetPhoneRef.value = false
-			}
-			else{
-				isNeedGetPhoneRef.value = true
-			}
 			isErrorRef.value = false
 		}
 		catch (e) {
@@ -148,6 +139,7 @@ onShow(async () => {
 async function getPhoneHandler(e) {
   showList.value.useShow = false
 	const phoneCode = e.detail.code || ''
+  const msg = e.detail.errMsg
 	try {
 		if(phoneCode){
 			uni.showLoading({
@@ -159,14 +151,11 @@ async function getPhoneHandler(e) {
 			if(mobile){
 				userInfo.mobile = mobile
 			}
-			// loginSuccess()
+			loginSuccess()
 		}
-		else{
-			uni.showToast({
-				title: '获取手机号暂不可用，请联系相关人员',
-				icon: "none",
-			});
-		}
+		else if (msg != 'getPhoneNumber:fail user deny'){
+        showList.value.tipShow = true
+    }
 	}
 	catch (e) {
 		userStore.setToken(null)
@@ -175,9 +164,6 @@ async function getPhoneHandler(e) {
 			title: e,
 			icon: "none",
 		});
-	}
-	finally{
-		loginSuccess()
 	}
 }
 
@@ -266,7 +252,7 @@ const toAgreement = async (url:string) => {
   color: #666666;
   padding: 20rpx 20rpx 48rpx 20rpx;
   .tip{
-    text-align: center;
+    text-align: left;
     font-size: 28rpx;
     margin: 0 20rpx 50rpx;
   }
