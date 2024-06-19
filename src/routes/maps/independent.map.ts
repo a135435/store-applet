@@ -5,8 +5,9 @@ export const Independent:RoutesMap = {
     [RouteName.Login]:{
         "path": "pages/Login/index",
         "style": {
-            "navigationBarTitleText": "用户登录",
-            "enablePullDownRefresh": false
+            "navigationBarTitleText": "",
+            "enablePullDownRefresh": false,
+            "navigationStyle": "custom"
         }
     },	
     [RouteName.Search]:{
