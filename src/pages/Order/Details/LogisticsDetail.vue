@@ -4,26 +4,26 @@
       <view class="info">
         <view>
           <van-cell-group :border="false">
-            <van-field :border="false" :value="form.causeName" input-align="right">
+            <van-field :border="false" :value="form.shipCompanyName" input-align="right">
               <view slot="label" class="label">
-                取消原因
+                物流公司
               </view>
               <view slot="right-icon"><van-icon name="arrow" @click="show=true"/></view>
               <view slot="input" style="width: 100%">
-                <input type="text" :value="form.causeName" disabled placeholder="请选择" @click="show=true">
+                <input type="text" :value="form.shipCompanyName" disabled placeholder="请选择" @click="show=true">
               </view>
             </van-field>
+            <van-divider/>
             <van-field
                 :border="false"
-                :value="form.mobile"
-                @input="inputChange('phone',$event)"
+                :value="form.trackingNo"
+                @input="inputChange('trackingNo',$event)"
                 error-message-align="right"
                 label="物流单号"
                 input-align="right"
                 placeholder="请填写物流单号"
             />
           </van-cell-group>
-          <!--          <van-image v-if="form.datailData.presFile" @click="showImage(datailData.presFile)" width="170rpx" height="220rpx" :src='props.datailData.presFile'></van-image>-->
         </view>
       </view>
     </view>
@@ -36,8 +36,10 @@
   </view>
   <van-action-sheet :show="show" title="物流公司" :zIndex="999" @close="show=false">
     <view class="medical_history_box">
-      <view v-for="(item,index) in cause" :key="index" class="box">
-        <text @click="onFinish(item,index)">{{item}}</text>
+      <view v-for="(item,index) in Company.map(e=>{
+        return e.name
+      })" :key="index" class="box">
+        <text @click="onFinish(index)">{{item}}</text>
         <van-divider/>
       </view>
     </view>
@@ -50,52 +52,56 @@ import {ref} from "vue";
 import {onLoad} from "@dcloudio/uni-app";
 import {storeToRefs} from "pinia";
 import {userInfoStore} from "@/stores/modules/user";
-import {doAction, getMyMobile} from "@/services/api/Order";
+import {doAction, GetCompany, getMyMobile} from "@/services/api/Order";
+import {redirectTo} from "@/routes/utils/navigateUtils";
+import {RouteName} from "@/routes/enums/routeNameEnum";
 const { info } = storeToRefs(userInfoStore())
-const {cause,CancelFrom} = detail()
+const Company = ref([])
 // 表单信息
-const form = ref<any>(CancelFrom)
+const form = ref<any>({
+  recordNo:null,
+  action:23,
+  shipCompanyCode:'',
+  shipCompanyName:'',
+  trackingNo:''
+})
 // 原因列表状态
 const show = ref<boolean>(false)
-// 订单编号
-const code = ref<string>('')
-const onFinish = (item,index) => {
+const onFinish = (index) => {
   show.value = false
-  form.value.causeName = item
-  form.value.cause = index + 1
+  form.value.shipCompanyName = Company.value[index].name
+  form.value.shipCompanyCode = Company.value[index].code
 }
 const errors = ref<boolean>(false)
 // 输入框校验
 const inputChange = (key: string | number, e: { detail: any; })=>{
   form.value[key] = e.detail?.value??e.detail
   // 校验各信息是否有无
-  if (key == 'phone'){
-    const phoneReg = /^1[3456789]\d{9}$/
-    errors.value = !phoneReg.test(form.value[key]);
-  }
 }
 const save = () => {
   console.log(form.value)
-  if (!form.value.cause){
+  if (!form.value.shipCompanyCode){
     uni.showToast({
-      title: "请选择取消原因!",
+      title: "请选择物流公司!",
       mask: true,
       icon: "none",
     });
     return;
-  }else if (!form.value.phone){
+  }else if (!form.value.trackingNo){
     uni.showToast({
-      title: "请填写联系电话!",
+      title: "请填写物流单号!",
       mask: true,
       icon: "none",
     });
     return
   }
-  doAction({
-    recordNo:code.value,
-    action:'SUBMIT_SHIPPING_INF0',
-  }).then(e=>{
-    console.log(e)
+  doAction(form.value).then(e=>{
+    redirectTo({
+      url:RouteName.AfterSaleDetail,
+      props:{
+        orderCode:form.value.recordNo,
+      }
+    })
   }).catch(err=>{
     uni.showToast({
       title: `物流信息提交失败：${err}`,
@@ -105,9 +111,21 @@ const save = () => {
   })
 }
 onLoad(e=>{
-  code.value = JSON.parse(decodeURIComponent(e.data)).code
-  getMyMobile().then(e=>{
-    form.value.phone = e
+  form.value.recordNo = JSON.parse(decodeURIComponent(e.data)).recordNo
+  GetCompany({
+    pageVO:{
+      current: 1,
+      size: 100
+    }
+  }).then(e=>{
+    console.log(e)
+    Company.value = e.records
+  }).catch(err=>{
+    uni.showToast({
+      title: `获取物流公司失败：${err}`,
+      icon: "error",
+      mask: true
+    });
   })
 })
 </script>

@@ -422,6 +422,9 @@ export default function () {
     }
 
     function ComparisonTime(time) {
+        if (!time){
+            return true
+        }
         let now = new Date().getTime();
         time = time.replaceAll('-', '/')
         let date = new Date(time).getTime();
@@ -453,7 +456,7 @@ export default function () {
                 break
             case 'LogisticsDetail':
                 json={
-                    code:data.code,
+                    recordNo:data.recordNo,
                 }
                 jumpToUrl('LogisticsDetail',{data:encodeURIComponent(JSON.stringify(json))})
                 break

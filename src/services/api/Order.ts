@@ -24,6 +24,7 @@ const enum AfterSaleApiEnum{
     getMyRecord="/applet/afterSaleRecord/getMyRecord", // 查询我的售后记录
     doAction="/applet/afterSaleRecord/doAction", // 执行售后动作
     AfterDelete="/applet/afterSaleRecord/delete", //删除售后记录
+    GetCompany="/shipCompany/page", //快递公司分页查询列表
 }
 
 export interface OrderListParams {
@@ -399,6 +400,15 @@ export async function AfterDelete(params){
     })
 }
 
-
+// 删除售后记录
+export async function GetCompany(params){
+    return JRequest.post<any>({
+        url:AfterSaleApiEnum.GetCompany,
+        params,
+        requestConfig:{
+            withToken:false
+        }
+    })
+}
 
 

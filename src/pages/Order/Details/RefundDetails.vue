@@ -160,7 +160,6 @@ const onFinish = (item,index) => {
   }
 }
 const radioChange = (key: string | number, e: { detail: any; }) => {
-  console.log(e.detail)
   form.value[key] = e.detail
   form.value.refundAmount = '￥' + refund_Status(form.value.reason,order.value)
 }
@@ -230,15 +229,6 @@ const save = () => {
     });
     return
   }
-  console.log({
-    data: {
-      ...form.value,
-      orderCode: order.value.code,
-      type: Number(form.value.type),
-      reason: Number(form.value.reason),
-      refundAmount: Number(form.value.refundAmount.replace('￥', '')) * 100
-    }
-  })
   RefundAfterSale({
     data: {
       ...form.value,

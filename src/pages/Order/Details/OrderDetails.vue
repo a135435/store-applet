@@ -280,16 +280,16 @@
             <van-button round type="primary" @click="buttonClick('请确认是否收到该货物')">确认收货</van-button>
           </view>
         </view>
-        <view v-else-if="OrderData.status === 4" class="details-button1" style="grid-template-columns: 1fr 1fr 1fr;">
-          <view v-show="afterSaleStatic && ComparisonTime(OrderData.refundApplyDeadline)" class="left-button" style="grid-column: 3">
+        <view v-else-if="OrderData.status === 4 && afterSaleStatic && ComparisonTime(OrderData.refundApplyDeadline)" class="details-button1" style="grid-template-columns: 1fr 1fr 1fr;">
+          <view class="left-button" style="grid-column: 3">
             <van-button round type="default" @click="jumpClick('RefundDetails',OrderData)">申请退款</van-button>
           </view>
         </view>
-        <view v-else-if="OrderData.status === 2" class="details-button1" style="grid-template-columns: 1fr 1fr 1fr;">
-          <view v-show="afterSaleStatic" class="left-button" style="grid-column: 2">
+        <view v-else-if="OrderData.status === 2 && afterSaleStatic" class="details-button1" style="grid-template-columns: 1fr 1fr 1fr;">
+          <view class="left-button" style="grid-column: 2">
             <van-button round type="default" @click="jumpClick('RefundDetails',OrderData)">申请退款</van-button>
           </view>
-          <view v-show="afterSaleStatic" class="right-button" style="grid-column: 3">
+          <view class="right-button" style="grid-column: 3">
             <van-button round type="primary" @click="jumpClick('CancelDetail',OrderData)">取消订单</van-button>
           </view>
         </view>
