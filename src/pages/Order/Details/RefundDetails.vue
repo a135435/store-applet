@@ -28,11 +28,12 @@
           <van-field
               :border="false"
               precision="2"
-              type="number"
+              type="digit"
               class="moneyStr"
               custom-style="padding-right: 0 !important;"
               :value="form.refundAmount"
               @input="inputChange('refundAmount',$event)"
+              @blur="form.refundAmount='￥'+(form.refundAmount.replace('￥','')?form.refundAmount.replace('￥',''):'0.00')"
               :error-message="!errors.refundAmount?'':'请输入正确的退款金额'"
               error-message-align="right"
               input-align="right"
@@ -171,10 +172,9 @@ const inputChange = (key: string | number, e: { detail: any; })=>{
     const phoneReg = /^1[3456789]\d{9}$/
     errors.value.mobile = !phoneReg.test(form.value[key]);
   }else if (key == 'refundAmount'){
-    let str = e.detail?.value??e.detail.replace('￥','')
-    form.value[key] = '￥' + str
+    form.value[key] = e.detail?.value??e.detail.replace('￥','')
     let refundAmountReg = /^[0-9]+(.[0-9]{1,2})?$/
-    errors.value.refundAmount = !refundAmountReg.test(str);
+    errors.value.refundAmount = !refundAmountReg.test(form.value[key]);
   }else {
     form.value[key] = e.detail?.value??e.detail
   }
