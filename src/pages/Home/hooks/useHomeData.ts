@@ -44,7 +44,7 @@ export default function () {
   });
   const customContentStyle = computed<StyleValue>(() => {
     return {
-      padding:`34rpx ${rectInfo.value.mLSize}px`
+      padding:`20rpx ${rectInfo.value.mLSize}px`
     };
   })
   const getHeaderInfo = async () => {
