@@ -94,7 +94,7 @@
               <view class="commodity-desc">{{ siteStr(afterSale.customerAddressDTO) }}</view>
             </van-col>
           </van-row>
-          <van-row>
+          <van-row v-if="afterSale.state == 4">
             <van-button
                 round @click="jumpClick('LogisticsDetail',afterSale)"
                 custom-style="
@@ -295,7 +295,7 @@ const step = ref({
   shipCompanyName:''
 })
 const siteStr = (e:any) =>{
-  return e.province + ' ' + e.cityName + ' ' + e.area + ' ' + e.town + ' ' + e.address
+  return e.province + ' ' + e.cityName + ' ' + e.area + ' ' + e.address
 }
 const timeDataChange = (e) => {
   afterSale.value.timeData = e.detail
@@ -381,7 +381,8 @@ function OrderInit() {
     mask: true,
   });
   getMyRecord(id.value).then(e=>{
-    afterSale.value= e
+    afterSale.value= {...afterSale.value,...e}
+    afterSale.value.cancellationTime = Order_Time(afterSale.value.returnsDeadline)
     fileList.value = afterSale.value.afterSaleImgDTOList.map((item)=>{return {url:item.path,name:item.img}})
   }).catch(err=>{
     uni.showToast({

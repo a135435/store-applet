@@ -68,6 +68,8 @@ import {userInfoStore} from "@/stores/modules/user";
 import {CancelAfterSale, getMyMobile} from "@/services/api/Order";
 import {navigateTo, redirectTo} from "@/routes/utils/navigateUtils";
 import {RouteName} from "@/routes/enums/routeNameEnum";
+import {useSubscribeMessage} from "@/hooks";
+const {subscribeMessage} = useSubscribeMessage()
 const { info } = storeToRefs(userInfoStore())
 const {cause,CancelFrom} = detail()
 // 表单信息
@@ -116,11 +118,7 @@ const save = () => {
       refundAmount: Number(form.value.refundAmount) * 100
     }
   }).then(e=>{
-    wx.requestSubscribeMessage({
-      tmplIds:['x65Y1JxYf9wXkY-wiwBBjjCZIhtAd7El0jkZlmc1xWE']
-    }).then(e=>{
-      console.log(e)
-    })
+    subscribeMessage(['x65Y1JxYf9wXkY-wiwBBjjCZIhtAd7El0jkZlmc1xWE'])
     redirectTo({
       url:RouteName.AfterSaleDetail,
       props:{

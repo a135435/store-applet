@@ -76,6 +76,7 @@ export interface afterSaleObj{
     recordNo?: number | null;
     refundAmount?: number | null;
     rejectionReasonDescription?: null | string;
+    returnsDeadline?: null | string;
     shipCompanyCode?: null | string;
     shipCompanyName?: null | string;
     shipStatus?: number | null;

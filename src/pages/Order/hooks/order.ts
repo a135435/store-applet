@@ -413,11 +413,13 @@ export default function () {
         return current;
     }
     // 获取倒计时
-    function Order_Time(val,time){
+    function Order_Time(val,time?){
         let now = new Date().getTime();
         val = val.replaceAll('-', '/')
         let date = new Date(val).getTime();
-        date = date + time*60000
+        if (time){
+          date = date + time*60000
+        }
         return (date-now)>0?date-now:0;
     }
 
