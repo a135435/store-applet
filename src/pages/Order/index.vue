@@ -125,7 +125,6 @@ async function GetOrderList(s:boolean){
     let api
     if (String(active.value) == '4'){
       api = getMyList
-      console.log(api)
       await api({
         data: {
           status:active.value
@@ -135,17 +134,6 @@ async function GetOrderList(s:boolean){
           size:pageVO.size,
         }
       }).then( res => {
-        // res.records.forEach(e=>{
-        //   if (e.status == 1){
-        //     e.cancellationTime = Order_Time(e.createTime,e.cancellationTime)
-        //     e.timeData = {
-        //       days:0,
-        //       hours:0,
-        //       minutes:0,
-        //       seconds:0
-        //     }
-        //   }
-        // })
         const _afterSale_list = afterSaleList.value
         afterSaleList.value = [
           ..._afterSale_list,...res.records

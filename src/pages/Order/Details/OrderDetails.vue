@@ -270,27 +270,27 @@
       </view>
       <view class="details-operation" v-if="placeOrder!='1'" :style="btnStyle">
         <view v-if="OrderData.status === 3" class="details-button1" style="grid-template-columns: 2fr 2fr 3fr;">
-          <view v-show="afterSaleStatic" class="left-button">
+          <view v-show="afterSaleStatic(21)" class="left-button" :style="{gridColumn: afterSaleStatic(22)?'':2}">
             <van-button round type="default" @click="jumpClick('RefundDetails',OrderData)">申请退款</van-button>
           </view>
-          <view v-show="afterSaleStatic" class="left-button">
+          <view v-show="afterSaleStatic(22)" class="left-button">
             <van-button round type="default" @click="jumpClick('CancelDetail',OrderData)">取消订单</van-button>
           </view>
           <view class="right-button" style="grid-column: 3">
             <van-button round type="primary" @click="buttonClick('请确认是否收到该货物')">确认收货</van-button>
           </view>
         </view>
-        <view v-else-if="OrderData.status === 4 && afterSaleStatic && ComparisonTime(OrderData.refundApplyDeadline)" class="details-button1" style="grid-template-columns: 1fr 1fr 1fr;">
+        <view v-else-if="OrderData.status === 4 &&  afterSaleStatic(21) && ComparisonTime(OrderData.refundApplyDeadline)" class="details-button1" style="grid-template-columns: 1fr 1fr 1fr;">
           <view class="left-button" style="grid-column: 3">
             <van-button round type="default" @click="jumpClick('RefundDetails',OrderData)">申请退款</van-button>
           </view>
         </view>
-        <view v-else-if="OrderData.status === 2 && afterSaleStatic" class="details-button1" style="grid-template-columns: 1fr 1fr 1fr;">
-          <view class="left-button" style="grid-column: 2">
+        <view v-else-if="OrderData.status === 2" class="details-button1" style="grid-template-columns: 1fr 1fr 1fr;">
+          <view v-show="afterSaleStatic(21) && afterSaleStatic(22)" class="left-button" style="grid-column: 2">
             <van-button round type="default" @click="jumpClick('RefundDetails',OrderData)">申请退款</van-button>
           </view>
-          <view class="right-button" style="grid-column: 3">
-            <van-button round type="primary" @click="jumpClick('CancelDetail',OrderData)">取消订单</van-button>
+          <view v-show="afterSaleStatic(22) || afterSaleStatic(21)" class="right-button" style="grid-column: 3">
+            <van-button round type="primary" @click="afterSaleStatic(22)?jumpClick('CancelDetail',OrderData):jumpClick('RefundDetails',OrderData)">{{ afterSaleStatic(22)?'取消订单':'申请退款' }}</van-button>
           </view>
         </view>
         <view v-else-if="OrderData.status === 1" class="details-button1">
@@ -378,9 +378,10 @@ const step_status = [
   '转寄',
   '清关'
 ]
-const afterSaleStatic = computed(() => {
-  return [0,2,3,6,10,11].includes(OrderData.value.afterSaleState)
-})
+const afterSaleStatic = (val) => {
+  let list = OrderData.value.action
+  return list?list.includes(val):false
+}
 const customStyle = computed(() => {
   return `
   background-color: transparent;
@@ -614,22 +615,33 @@ const PostConfirmSign = ()=>{
     title: "正在确认收货...",
     mask: true,
   });
-  ConfirmSign(OrderData.value.code,OrderData.value['request-no']).then(res=>{
-    redirectTo({
-      url:RouteName.OrderDetail,
-      props:{
-        orderCode:id.value
-      }
-    })
-  }).catch (e=>{
-    uni.showToast({
-      title: `确认收货失败：${e}`,
-      mask: true,
-      icon: "none",
-    });
-  }).finally(()=>{
-    uni.hideLoading();
+  wx.openSetting({
+    withSubscriptions:true,
+    success (res) {
+      console.log(res)
+      console.log(res.authSetting)
+      // res.authSetting = {
+      //   "scope.userInfo": true,
+      //   "scope.userLocation": true
+      // }
+    }
   })
+  // ConfirmSign(OrderData.value.code,OrderData.value['request-no']).then(res=>{
+  //   redirectTo({
+  //     url:RouteName.OrderDetail,
+  //     props:{
+  //       orderCode:id.value
+  //     }
+  //   })
+  // }).catch (e=>{
+  //   uni.showToast({
+  //     title: `确认收货失败：${e}`,
+  //     mask: true,
+  //     icon: "none",
+  //   });
+  // }).finally(()=>{
+  //   uni.hideLoading();
+  // })
 }
 
 // 物流详情弹窗

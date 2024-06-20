@@ -232,6 +232,8 @@ export default function () {
         //售后状态。0=非售后状态；1=待商家受理；2=客户撤回申请；3=商家拒绝退款；4=待客户退货；5=待商家收货；6=退货退款关闭；
         // 7=退款中；8=待打款；9=退款完成；10=商家同意取消订单；11=商家拒绝取消订单
         afterSaleState:0,
+        // 可执行操作集合
+        action:[],
         //社群课程 ID
         thirdCourseId: 0,
         //社群课程名称
@@ -392,32 +394,32 @@ export default function () {
         }
     })
     //支付方式
-    const Order_payStatus = computed(() => {
+    const Order_payStatus = (val) => {
         let current = ''
-        return(val)=>{
-            switch (val) {
-                case 0:
-                    current = "未支付"
-                    break
-                case 1:
-                    current = "支付定金"
-                    break
-                case 2:
-                    current = "支付全款"
-                    break
-                case 3:
-                    current = "线下支付"
-                    break
-            }
-            return current;
+        switch (val) {
+            case 0:
+                current = "未支付"
+                break
+            case 1:
+                current = "已支付定金"
+                break
+            case 2:
+                current = "已支付全款"
+                break
+            case 3:
+                current = "待物流收款"
+                break
         }
-    })
+        return current;
+    }
     // 获取倒计时
-    function Order_Time(val,time){
+    function Order_Time(val,time?){
         let now = new Date().getTime();
         val = val.replaceAll('-', '/')
         let date = new Date(val).getTime();
-        date = date + time*60000
+        if (time){
+          date = date + time*60000
+        }
         return (date-now)>0?date-now:0;
     }
 

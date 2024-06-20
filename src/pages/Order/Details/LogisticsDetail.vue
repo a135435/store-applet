@@ -95,7 +95,7 @@ const save = () => {
     });
     return
   }
-  doAction(form.value).then(e=>{
+  doAction({data:form.value}).then(e=>{
     redirectTo({
       url:RouteName.AfterSaleDetail,
       props:{

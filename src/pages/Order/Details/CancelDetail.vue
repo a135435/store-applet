@@ -68,6 +68,8 @@ import {userInfoStore} from "@/stores/modules/user";
 import {CancelAfterSale, getMyMobile} from "@/services/api/Order";
 import {navigateTo, redirectTo} from "@/routes/utils/navigateUtils";
 import {RouteName} from "@/routes/enums/routeNameEnum";
+import {useSubscribeMessage} from "@/hooks";
+const {subscribeMessage} = useSubscribeMessage()
 const { info } = storeToRefs(userInfoStore())
 const {cause,CancelFrom} = detail()
 // 表单信息
@@ -92,7 +94,6 @@ const inputChange = (key: string | number, e: { detail: any; })=>{
   }
 }
 const save = () => {
-  console.log(form.value)
   if (!form.value.reason == null){
     uni.showToast({
       title: "请选择取消原因!",
@@ -109,16 +110,15 @@ const save = () => {
     return
   }
   CancelAfterSale({
-    ...form.value,
-    type:3,
-    reason:Number(form.value.reason),
-    refundAmount:Number(form.value.refundAmount) * 100
+    data: {
+      ...form.value,
+      orderCode: code.value,
+      type: 3,
+      reason: Number(form.value.reason),
+      refundAmount: Number(form.value.refundAmount) * 100
+    }
   }).then(e=>{
-    wx.requestSubscribeMessage({
-      tmplIds:['x65Y1JxYf9wXkY-wiwBBjjCZIhtAd7El0jkZlmc1xWE']
-    }).then(e=>{
-      console.log(e)
-    })
+    subscribeMessage(['x65Y1JxYf9wXkY-wiwBBjjCZIhtAd7El0jkZlmc1xWE'])
     redirectTo({
       url:RouteName.AfterSaleDetail,
       props:{

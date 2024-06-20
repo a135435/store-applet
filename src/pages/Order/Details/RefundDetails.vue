@@ -72,8 +72,8 @@
             <van-field
                 :border="false"
                 type="textarea"
-                :value="form.rejectionReasonDescription"
-                @input="inputChange('rejectionReasonDescription',$event)"
+                :value="form.reasonDescription"
+                @input="inputChange('reasonDescription',$event)"
                 :maxlength="200"
                 :autosize="{minHeight: 50}"
                 :show-word-limit="true"
@@ -127,6 +127,8 @@ import { uploadImg } from '@/services/api/upload';
 import {getMyMobile, RefundAfterSale} from '@/services/api/Order'
 import {navigateTo, redirectTo} from "@/routes/utils/navigateUtils";
 import {RouteName} from "@/routes/enums/routeNameEnum";
+import {useSubscribeMessage} from "@/hooks";
+const {subscribeMessage} = useSubscribeMessage()
 const {cause,CancelFrom,refundObj,refund_Status} = detail()
 // 表单信息
 const form = ref<any>(CancelFrom)
@@ -247,11 +249,7 @@ const save = () => {
     }else {
       mesList.push('x65Y1JxYf9wXkY-wiwBBjjCZIhtAd7El0jkZlmc1xWE')
     }
-    wx.requestSubscribeMessage({
-      tmplIds:mesList
-    }).then(e=>{
-      console.log(e)
-    })
+    subscribeMessage(mesList)
     redirectTo({
       url:RouteName.AfterSaleDetail,
       props:{

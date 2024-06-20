@@ -76,6 +76,7 @@ export interface afterSaleObj{
     recordNo?: number | null;
     refundAmount?: number | null;
     rejectionReasonDescription?: null | string;
+    returnsDeadline?: null | string;
     shipCompanyCode?: null | string;
     shipCompanyName?: null | string;
     shipStatus?: number | null;
@@ -86,10 +87,10 @@ export interface afterSaleObj{
     updateTime?: null | string;
     cancellationTime?:number;
     timeData?:{
-        days:0,
-        hours:0,
-        minutes:0,
-        seconds:0
+        days:number,
+        hours:number,
+        minutes:number,
+        seconds:number
     }
 }
 
