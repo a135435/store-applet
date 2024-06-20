@@ -118,7 +118,6 @@ onLoad(e=>{
       size: 100
     }
   }).then(e=>{
-    console.log(e)
     Company.value = e.records
   }).catch(err=>{
     uni.showToast({

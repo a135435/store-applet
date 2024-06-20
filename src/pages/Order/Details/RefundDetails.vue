@@ -163,7 +163,7 @@ const onFinish = (item,index) => {
 }
 const radioChange = (key: string | number, e: { detail: any; }) => {
   form.value[key] = e.detail
-  form.value.refundAmount = '￥' + refund_Status(form.value.reason,order.value)
+  form.value.refundAmount = '￥' + refund_Status(form.value.type,order.value)
 }
 // 输入框校验
 const inputChange = (key: string | number, e: { detail: any; })=>{
@@ -270,7 +270,7 @@ onLoad(e=>{
   getMyMobile().then(e=>{
     form.value.phone = e
   })
-  form.value.refundAmount = '￥' + refund_Status(form.value.reason,order.value)
+  form.value.refundAmount = '￥' + refund_Status(form.value.type,order.value)
 })
 </script>
 

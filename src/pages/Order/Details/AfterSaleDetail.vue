@@ -351,7 +351,7 @@ const OkClick = () => {
   }else {
     AfterDelete(id.value).then(e=>{
       if (e){
-        jumpToUrl('Order',{ active: 4 })
+        navigateBack()
       }
     }).catch(err=>{
       uni.showToast({
@@ -381,8 +381,16 @@ function OrderInit() {
     mask: true,
   });
   getMyRecord(id.value).then(e=>{
-    afterSale.value= {...afterSale.value,...e}
-    afterSale.value.cancellationTime = Order_Time(afterSale.value.returnsDeadline)
+    afterSale.value= e
+    if (afterSale.value.state == 4 && afterSale.value.returnsDeadline){
+      afterSale.value.cancellationTime = Order_Time(afterSale.value.returnsDeadline)
+      afterSale.value.timeData = {
+        days:0,
+        hours:0,
+        minutes:0,
+        seconds:0
+      }
+    }
     fileList.value = afterSale.value.afterSaleImgDTOList.map((item)=>{return {url:item.path,name:item.img}})
   }).catch(err=>{
     uni.showToast({

@@ -369,12 +369,13 @@ export default function () {
             }
     })
 
-    // 取消订单提交表单
+    // 售后订单提交表单
     const CancelFrom = {
         type:'1',
         orderCode:'',
         reason:null,
         reasonDescription:'',
+        recordNo:'',
         phone:'',
         refundAmount:0,
         afterSaleImgVOList:[]
