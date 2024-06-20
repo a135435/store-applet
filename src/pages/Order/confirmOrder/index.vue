@@ -91,7 +91,8 @@ import { GetPresctiptDetail } from '@/services/api/prescription';
 import { navigateTo, redirectTo } from '@/routes/utils/navigateUtils';
 import { RouteName } from '@/routes/enums/routeNameEnum';
 import { GoodsType } from "@/enum/goodsTypeEnum";
-
+import {useSubscribeMessage} from "@/hooks";
+const {subscribeMessage} = useSubscribeMessage()
 
 const { paymentFn } = UserPayment()
 
@@ -179,6 +180,7 @@ const GetPresctiptDetailFn = () => {
 }
 
 const payFn = () => {
+
 	if (!isDefaultAddress.value) {
 		uni.showToast({
 			title: '请设置收货地址',
@@ -207,12 +209,14 @@ const payFn = () => {
 // 会员创建订单
 const memberCreateOrder =(createOrderData  )=>{
 	CreateOrder(createOrderData, requestNo.value).then((res) => {
-		// 跳转到收银台页面	
-		redirectTo({
-			url: RouteName.Pay,
-			props: {
-				orderCode: res
-			}
+		subscribeMessage(['Ofj-eNY4WZO2gqtiq-_zcgwr5kVC-go7GiZBLEkOuPk']).finally(()=>{
+			// 跳转到收银台页面	
+			redirectTo({
+				url: RouteName.Pay,
+				props: {
+					orderCode: res
+				}
+			})
 		})
 		// 支付
 		// paymentFn(res.response, res.orderCode)
