@@ -12,8 +12,8 @@
         </view>
       </van-nav-bar>
 			<view class="loginImg">
-				<van-image round width="160rpx" height="160rpx" :src="defaultAvatarSrc" />
-        <view style="margin-top: 16rpx">燕鸥通信</view>
+				<van-image round width="160rpx" height="160rpx" :src="Home.imgPath" />
+        <view style="margin-top: 16rpx">{{ Home.name }}</view>
 			</view>
 			<view class="btn-wrapper">
 				<van-button v-if="msg_active" :disabled='isErrorRef' type="primary" open-type="getPhoneNumber" round block @getphonenumber="getPhoneHandler">
@@ -78,7 +78,6 @@
 import {computed, ref} from 'vue';
 import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
 import { onShow } from '@dcloudio/uni-app';
-import defaultAvatarSrc from "@/static/images/prescription/defaultAvatar.jpg"
 import LoginBackground from "@/static/images/user/LoginBackground.png"
 import { getLoginCode } from '@/utils/wxSdkUtils/account';
 import { RouteName } from '@/routes/enums/routeNameEnum';
@@ -88,6 +87,7 @@ import { accountLogin, getUserPhoneByCode } from '@/services/api/account';
 import userRectInfo from "@/hooks/useRectInfo";
 import {previewDocumentByUrl} from "@/utils/fileUtils";
 import {getStorePCPrefix} from "@/utils/urlUtils";
+import { homeHeaderInfo } from "@/services/api/home";
 const { getRectSizeInfo, rectInfo } = userRectInfo()
 const userStore = useUserInfoStoreWithoutSetup();
 const isNeedGetPhoneRef = ref(false)
@@ -97,6 +97,10 @@ const showList = ref({
   useShow:false,
   tipShow:false,
   msgShow:true
+})
+const Home = ref({
+  name:'',
+  imgPath:''
 })
 let userInfo = null
 let isErrorRef = ref(false)
@@ -110,6 +114,15 @@ const customStyle = computed(() => {
   top: -20rpx`
 })
 onShow(async () => {
+  homeHeaderInfo().then(res=>{
+    Home.value.name = res.name
+    Home.value.imgPath = res.imgPath
+  }).catch(err=>{
+    uni.showToast({
+      title: `获取首页Logo失败:${err}`,
+      icon: "none",
+    });
+  })
 	if (userStore.token) {
 		isLoadingRef.value = false
 		await switchTab({
