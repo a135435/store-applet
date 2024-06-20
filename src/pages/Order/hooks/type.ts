@@ -86,10 +86,10 @@ export interface afterSaleObj{
     updateTime?: null | string;
     cancellationTime?:number;
     timeData?:{
-        days:0,
-        hours:0,
-        minutes:0,
-        seconds:0
+        days:number,
+        hours:number,
+        minutes:number,
+        seconds:number
     }
 }
 

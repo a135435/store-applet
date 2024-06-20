@@ -72,8 +72,8 @@
             <van-field
                 :border="false"
                 type="textarea"
-                :value="form.rejectionReasonDescription"
-                @input="inputChange('rejectionReasonDescription',$event)"
+                :value="form.reasonDescription"
+                @input="inputChange('reasonDescription',$event)"
                 :maxlength="200"
                 :autosize="{minHeight: 50}"
                 :show-word-limit="true"

@@ -203,7 +203,7 @@
               <view class="commodity-name">售后订单</view>
             </van-col>
             <van-col span="17">
-              <view class="commodity-desc pay">{{afterSale.orderCode}}</view>
+              <view class="commodity-desc pay">{{afterSale.recordNo}}</view>
             </van-col>
           </van-row>
           <van-row style="margin: 10rpx 0;">
@@ -246,12 +246,12 @@ import {storeToRefs} from "pinia";
 import {detail} from "@/pages/Order/hooks";
 import type {afterSaleObj} from "@/pages/Order/hooks/type";
 import {userInfoStore} from "@/stores/modules/user";
-const {afterSaleStatic,typeStr,reasonStr} = detail()
+const {afterSaleStatic,typeStr,reasonStr,AfterSaleRecordDTO} = detail()
 const {Order_Time, productStr, jumpClick} = order()
 const { jumpToUrl } = useCommon()
 const { getRectSizeInfo, rectInfo } = userRectInfo()
 const id = ref<string>('')
-const afterSale = ref<afterSaleObj>();
+const afterSale = ref<afterSaleObj>(AfterSaleRecordDTO);
 const customStyle = computed(() => {
   return `
   background-color: transparent;
@@ -301,13 +301,24 @@ const timeDataChange = (e) => {
   afterSale.value.timeData = e.detail
 }
 const timeFinish = () => {
-  CancelOrder({data:afterSale.value.code},afterSale.value['request-no']).then(res=>{
+  doAction({
+    data: {
+      recordNo: id.value,
+      action: 24,
+    }
+  }).then(e=>{
     redirectTo({
-      url:RouteName.OrderDetail,
+      url:RouteName.AfterSaleDetail,
       props:{
         orderCode:id.value
       }
     })
+  }).catch(err=>{
+    uni.showToast({
+      title: `退货退款关闭失败：${err}`,
+      icon: "error",
+      mask: true
+    });
   })
 }
 
@@ -339,7 +350,9 @@ const OkClick = () => {
     })
   }else {
     AfterDelete(id.value).then(e=>{
-      console.log(e)
+      if (e){
+        jumpToUrl('Order',{ active: 4 })
+      }
     }).catch(err=>{
       uni.showToast({
         title: `删除售后订单失败：${err}`,
