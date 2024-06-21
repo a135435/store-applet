@@ -66,7 +66,7 @@
             </van-col>
           </van-row>
         </view>
-        <view v-if="afterSaleStatic[afterSale.state].ReturnInformation" class="commodity-message">
+        <view v-if="afterSaleStatic[afterSale.state].ReturnInformation && afterSale.type==2" class="commodity-message">
           <van-row>
             <view class="commodity-title">商家退货信息</view>
           </van-row>
