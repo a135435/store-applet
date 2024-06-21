@@ -216,7 +216,7 @@
           </van-row>
         </view>
       </view>
-      <view class="details-operation" :style="btnStyle">
+      <view class="details-operation">
         <view class="details-button1" style="grid-template-columns: 1fr 1fr 1fr;">
           <view class="left-button" style="grid-column: 3">
             <van-button v-if="afterSaleStatic[afterSale.state].Cancel" round type="default" @click="buttonClick('请确认是否撤消售后单申请')">撤消申请</van-button>
@@ -234,7 +234,7 @@
 </template>
 <script setup lang="ts">
 import {order} from '../hooks'
-import {AfterDelete, CancelOrder, ConfirmSign, doAction, getMyRecord, GetOrder, TracesList} from '@/services/api/Order'
+import {AfterDelete, doAction, getMyRecord} from '@/services/api/Order'
 import {computed, ref} from "vue"
 import {onHide, onLoad, onShow, onUnload} from "@dcloudio/uni-app";
 import TipModal from "@/pages/Order/components/Tip.vue";
@@ -260,11 +260,6 @@ const customStyle = computed(() => {
   width: 100vw;
   padding-top: ${rectInfo.value.mTSize}px;
   top: -20rpx`
-})
-const btnStyle = computed(() => {
-  return {
-    paddingBottom: `${rectInfo.value.mBSize}px`,
-  }
 })
 const fileList = ref<any>([
   {

@@ -268,7 +268,7 @@
           <preMessage v-else-if="PresShow" :datailData = datailData></preMessage>
         </view>
       </view>
-      <view class="details-operation" v-if="placeOrder!='1'" :style="btnStyle">
+      <view class="details-operation" v-if="placeOrder!='1'" >
         <view v-if="OrderData.status === 3" class="details-button1" style="grid-template-columns: 2fr 2fr 3fr;">
           <view v-show="afterSaleStatic(21)" class="left-button" :style="{gridColumn: afterSaleStatic(22)?'':2}">
             <van-button round type="default" @click="jumpClick('RefundDetails',OrderData)">申请退款</van-button>
@@ -615,33 +615,22 @@ const PostConfirmSign = ()=>{
     title: "正在确认收货...",
     mask: true,
   });
-  wx.openSetting({
-    withSubscriptions:true,
-    success (res) {
-      console.log(res)
-      console.log(res.authSetting)
-      // res.authSetting = {
-      //   "scope.userInfo": true,
-      //   "scope.userLocation": true
-      // }
-    }
+  ConfirmSign(OrderData.value.code,OrderData.value['request-no']).then(res=>{
+    redirectTo({
+      url:RouteName.OrderDetail,
+      props:{
+        orderCode:id.value
+      }
+    })
+  }).catch (e=>{
+    uni.showToast({
+      title: `确认收货失败：${e}`,
+      mask: true,
+      icon: "none",
+    });
+  }).finally(()=>{
+    uni.hideLoading();
   })
-  // ConfirmSign(OrderData.value.code,OrderData.value['request-no']).then(res=>{
-  //   redirectTo({
-  //     url:RouteName.OrderDetail,
-  //     props:{
-  //       orderCode:id.value
-  //     }
-  //   })
-  // }).catch (e=>{
-  //   uni.showToast({
-  //     title: `确认收货失败：${e}`,
-  //     mask: true,
-  //     icon: "none",
-  //   });
-  // }).finally(()=>{
-  //   uni.hideLoading();
-  // })
 }
 
 // 物流详情弹窗
