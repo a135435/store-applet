@@ -34,7 +34,7 @@
             <view class="commodity-title">{{afterSaleStatic[afterSale.state].causeStr}}</view>
           </van-row>
           <van-row>
-            <view class="commodity-desc" style="padding: 0;margin: 0">{{afterSaleStatic[afterSale.state].causeTitle}}</view>
+            <view class="commodity-desc" style="padding: 0;margin: 0">{{afterSale.rejectionReasonDescription?afterSale.rejectionReasonDescription:afterSaleStatic[afterSale.state].causeTitle}}</view>
           </van-row>
           <van-row>
             <view style="font-weight: 400;
