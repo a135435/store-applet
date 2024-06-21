@@ -88,6 +88,7 @@ export default function () {
             Cause:false,
             ReturnInformation:false,
             ReturnLogistics:false,
+            CauseType:null
         },{
             name:'待商家受理',
             imgUrl:'../../../static/images/order/待商家受理.png',
@@ -100,6 +101,7 @@ export default function () {
             Cause:false,
             ReturnInformation:false,
             ReturnLogistics:false,
+            CauseType:null
         },{
             name:'售后申请已取消',
             imgUrl:'../../../static/images/order/售后申请已取消.png',
@@ -112,6 +114,7 @@ export default function () {
             Cause:true,
             ReturnInformation:false,
             ReturnLogistics:false,
+            CauseType:null
         },{
             name:'商家拒绝退款',
             imgUrl:'../../../static/images/order/商家拒绝退款.png',
@@ -124,6 +127,7 @@ export default function () {
             Cause:true,
             ReturnInformation:false,
             ReturnLogistics:false,
+            CauseType:null
         },{
             name:'待客户退货',
             imgUrl:'../../../static/images/order/售后申请已通过.png',
@@ -136,6 +140,7 @@ export default function () {
             Cause:false,
             ReturnInformation:true,
             ReturnLogistics:false,
+            CauseType:null
         },{
             name:'待商家收货',
             imgUrl:'../../../static/images/order/待商家收货.png',
@@ -148,6 +153,7 @@ export default function () {
             Cause:false,
             ReturnInformation:true,
             ReturnLogistics:true,
+            CauseType:null
         },{
             name:'退货退款关闭',
             imgUrl:'../../../static/images/order/退货退款关闭.png',
@@ -160,6 +166,7 @@ export default function () {
             Cause:true,
             ReturnInformation:true,
             ReturnLogistics:false,
+            CauseType:null
         },{
             name:'退款中',
             imgUrl:'../../../static/images/order/退款中.png',
@@ -172,6 +179,7 @@ export default function () {
             Cause:true,
             ReturnInformation:false,
             ReturnLogistics:false,
+            CauseType:2
         },{
             name:'退款中',
             imgUrl:'../../../static/images/order/退款中.png',
@@ -184,6 +192,7 @@ export default function () {
             Cause:true,
             ReturnInformation:false,
             ReturnLogistics:false,
+            CauseType:2
         },{
             name:'退款完成',
             imgUrl:'../../../static/images/order/退款完成.png',
@@ -196,6 +205,7 @@ export default function () {
             Cause:true,
             ReturnInformation:false,
             ReturnLogistics:false,
+            CauseType:null
         },{
             name:'商家同意取消订单',
             imgUrl:'../../../static/images/order/商家同意取消订单.png',
@@ -208,6 +218,7 @@ export default function () {
             Cause:false,
             ReturnInformation:false,
             ReturnLogistics:false,
+            CauseType:null
         },{
             name:'商家拒绝取消订单',
             imgUrl:'../../../static/images/order/商家拒绝取消订单.png',
@@ -220,6 +231,7 @@ export default function () {
             Cause:true,
             ReturnInformation:false,
             ReturnLogistics:false,
+            CauseType:null
         },
     ]
     // 客户下单地址

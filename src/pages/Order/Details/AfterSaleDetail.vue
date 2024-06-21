@@ -29,7 +29,7 @@
             </van-col>
           </van-row>
         </view>
-        <view v-if="afterSaleStatic[afterSale.state].Cause" class="commodity-message">
+        <view v-if="afterSaleStatic[afterSale.state].Cause  && (afterSaleStatic[afterSale.state].CauseType?afterSale.type == afterSaleStatic[afterSale.state].CauseType:true)" class="commodity-message">
           <van-row>
             <view class="commodity-title">{{afterSaleStatic[afterSale.state].causeStr}}</view>
           </van-row>
@@ -66,7 +66,7 @@
             </van-col>
           </van-row>
         </view>
-        <view v-if="afterSaleStatic[afterSale.state].ReturnInformation && afterSale.type==2" class="commodity-message">
+        <view v-if="afterSaleStatic[afterSale.state].ReturnInformation" class="commodity-message">
           <van-row>
             <view class="commodity-title">商家退货信息</view>
           </van-row>

@@ -5,7 +5,7 @@
         <view style="display: flex;justify-content: space-between;  ">
           <view class="item-num" style="margin-right: auto">
             <text style="margin-right: 8rpx;">售后订单:{{item.recordNo}}</text>
-            <van-image style="margin: 0; padding: 0;height: auto;" fit="fill" width="28rpx" height="28rpx" src="../../../static/images/order/复制.png" @click="copy(item.orderCode)"/>
+            <van-image style="margin: 0; padding: 0;height: auto;" fit="fill" width="28rpx" height="28rpx" src="../../../static/images/order/复制.png" @click="copy(item.recordNo)"/>
           </view>
           <view class="item-num" style="color:#4DA4FF">
             <text>{{ afterSaleStatic[item.state].state }}</text>
@@ -89,7 +89,7 @@ const jumpToDetails = (item:number) => {
   })
 }
 // 复制订单号
-const copy = (e:string) => {
+const copy = (e) => {
   uni.setClipboardData({
     data: e,
     success: function(res) {
