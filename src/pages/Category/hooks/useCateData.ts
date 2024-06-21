@@ -20,13 +20,14 @@ export default function (props: CateProps) {
       };
       let res = await categoryList(params);
       if (isFilterShow) {
-        res = res.filter((item: any) => item.isShow != 0);
+        res = res.filter((item: any) => item.isShow == 1);
       }
       if (spliceNum) {
         cateList.value = res.splice(0, spliceNum);
       } else {
         cateList.value = res;
       }
+      console.log(cateList.value);
       if (isAll) {
         cateList.value.unshift({
           id: "",
