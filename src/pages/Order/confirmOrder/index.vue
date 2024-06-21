@@ -92,6 +92,7 @@ import { navigateTo, redirectTo } from '@/routes/utils/navigateUtils';
 import { RouteName } from '@/routes/enums/routeNameEnum';
 import { GoodsType } from "@/enum/goodsTypeEnum";
 import {useSubscribeMessage} from "@/hooks";
+import { systemConfigEnum } from "@/enum/systemConfigEnum"
 const {subscribeMessage} = useSubscribeMessage()
 
 const { paymentFn } = UserPayment()
@@ -209,7 +210,7 @@ const payFn = () => {
 // 会员创建订单
 const memberCreateOrder =(createOrderData  )=>{
 	CreateOrder(createOrderData, requestNo.value).then((res) => {
-		subscribeMessage(['Ofj-eNY4WZO2gqtiq-_zcgwr5kVC-go7GiZBLEkOuPk']).finally(()=>{
+		subscribeMessage([systemConfigEnum.orderShipping]).finally(()=>{
 			// 跳转到收银台页面	
 			redirectTo({
 				url: RouteName.Pay,
