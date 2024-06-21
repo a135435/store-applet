@@ -242,7 +242,8 @@ const toAgreement = async (url:string) => {
   .loginImg{
     position: fixed;
     top: 354rpx;
-    left: calc(50vw - 80rpx);
+    margin: 0 auto;
+    width: 100vw;
   }
   .title-wrapper{
     text-align: left;
