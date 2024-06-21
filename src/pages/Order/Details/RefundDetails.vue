@@ -91,7 +91,7 @@
         </view>
 <!--        <van-uploader accept="media" :file-list="fileList" />-->
         <van-cell-group :border="false">
-          <van-uploader accept="media" ref="img" max-count="9" :file-list="form.afterSaleImgVOList" @after-read="afterRead" @delete="imgDel"/>
+          <van-uploader accept="image" ref="img" max-count="9" :file-list="form.afterSaleImgVOList" @after-read="afterRead" @delete="imgDel"/>
         </van-cell-group>
       </view>
     </view>
