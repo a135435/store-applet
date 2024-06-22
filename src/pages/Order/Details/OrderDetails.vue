@@ -315,7 +315,7 @@
 import logistics from "@/pages/Order/components/Logistics.vue";
 import preMessage from "@/pages/Order/components/preMessage.vue"
 import {order} from '../hooks'
-import {CancelOrder, ConfirmSign, GetOrder, TracesList} from '@/services/api/Order'
+import {CancelOrder, ConfirmSign, GetOrder, GetRequestNo, TracesList} from '@/services/api/Order'
 import {computed, ref} from "vue"
 import {placeOrderDetail, redirectToOrderDetail} from '@/services/api/placeOrder'
 import {onHide, onLoad, onShow, onUnload} from "@dcloudio/uni-app";
@@ -424,12 +424,14 @@ const timeDataChange = (e) => {
   OrderData.value.timeData = e.detail
 }
 const timeFinish = () => {
-  CancelOrder({data:OrderData.value.code},OrderData.value['request-no']).then(res=>{
-    redirectTo({
-      url:RouteName.OrderDetail,
-      props:{
-        orderCode:id.value
-      }
+  GetRequestNo().then((requestNo) => {
+    CancelOrder({data:OrderData.value.code},requestNo).then(res=>{
+      redirectTo({
+        url:RouteName.OrderDetail,
+        props:{
+          orderCode:id.value
+        }
+      })
     })
   })
 }
@@ -549,13 +551,7 @@ const GetTracesList = (data:any) => {
 const buttonClick = (s:string) => {
   btn_status.value = true
   if (!s){
-    if (1){
-      desc.value = '支付前，请你先确认订单中的商品是否是你所要购买的产品。如果是处方药，还请你一并确认用药人已在线下就诊过，使用过所购买的药品且无过敏及不良反应。'
-      btn_status.value = false
-      showTip.value = true
-    }else {
-      PostPayOrder()
-    }
+    PostPayOrder()
   }else {
     desc.value = s
     showTip.value = true
@@ -563,7 +559,6 @@ const buttonClick = (s:string) => {
 }
 // 弹窗点击事件
 const OkClick = (e:number,btn:boolean) => {
-  console.log(e)
   switch (e) {
     case 1:
       if (btn){
@@ -583,21 +578,23 @@ const PostCancelOrder = ()=>{
     title: "正在取消订单...",
     mask: true,
   });
-  CancelOrder({data:OrderData.value.code},OrderData.value['request-no']).then(res=>{
-    redirectTo({
-      url:RouteName.OrderDetail,
-      props:{
-        orderCode:id.value
-      }
+  GetRequestNo().then((requestNo) => {
+    CancelOrder({data:OrderData.value.code},requestNo).then(res=>{
+      redirectTo({
+        url:RouteName.OrderDetail,
+        props:{
+          orderCode:id.value
+        }
+      })
+    }).catch (e=>{
+      uni.showToast({
+        title: `取消失败：${e}`,
+        mask: true,
+        icon: "none",
+      });
+    }).finally(()=>{
+      uni.hideLoading();
     })
-  }).catch (e=>{
-    uni.showToast({
-      title: `取消失败：${e}`,
-      mask: true,
-      icon: "none",
-    });
-  }).finally(()=>{
-    uni.hideLoading();
   })
 }
 // 支付订单
@@ -615,24 +612,25 @@ const PostConfirmSign = ()=>{
     title: "正在确认收货...",
     mask: true,
   });
-  ConfirmSign(OrderData.value.code,OrderData.value['request-no']).then(res=>{
-    redirectTo({
-      url:RouteName.OrderDetail,
-      props:{
-        orderCode:id.value
-      }
+  GetRequestNo().then((requestNo) => {
+    ConfirmSign(OrderData.value.code,requestNo).then(res=>{
+      redirectTo({
+        url:RouteName.OrderDetail,
+        props:{
+          orderCode:id.value
+        }
+      })
+    }).catch (e=>{
+      uni.showToast({
+        title: `确认收货失败：${e}`,
+        mask: true,
+        icon: "none",
+      });
+    }).finally(()=>{
+      uni.hideLoading();
     })
-  }).catch (e=>{
-    uni.showToast({
-      title: `确认收货失败：${e}`,
-      mask: true,
-      icon: "none",
-    });
-  }).finally(()=>{
-    uni.hideLoading();
   })
 }
-
 // 物流详情弹窗
 const showModelClick = (num:number) =>{
   if (num){
