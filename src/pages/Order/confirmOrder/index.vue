@@ -110,7 +110,7 @@ onLoad((e) => {
 	money.value = params.money
 	goodsAmount.value = params.goodsAmount
 	shippingFee.value = params.shippingFee
-	requestNo.value = params.requestNo
+	requestNo.value = params['request-no']
 	presId.value = !!params.presId && params.presId
 	GetPresctiptDetailFn()
 	uni.$on('getAddress', (data) => {

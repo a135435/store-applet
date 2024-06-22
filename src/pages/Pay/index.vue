@@ -199,6 +199,7 @@ const payTypeChange = (type: PayTypeEnum) => {
 const reuseNum = ref<number>(0)
 const tipContext = '检测到您当前支付环境为"非移动设备",将使用手机微信扫码支付,请不要关闭二维码弹窗,支付完成后需在手机点击"完成"按钮,否则将造成支付状态异常。'
 const tipShow = ref(false)
+const tipShowNum = ref<number>(0)
 // 确认支付
 
 const confirmPay = () => {
@@ -210,10 +211,20 @@ const confirmPay = () => {
             success: (res) => {
                 // 判断是不是移动设备
                 if (res.platform !== 'android' && res.platform !== 'ios') {
-                    tipShow.value = true;
+                    // 每次打开页面只弹出一次即可
+                    if (tipShowNum.value<1) {
+                        tipShow.value = true;
+                        tipShowNum.value++
+                    }else{
+                        wxPayFn()
+                    }
                 } else {
                     wxPayFn()
                 }
+            },
+            fail:(err)=>{
+                wxPayFn()
+                
             }
         });
     } else {

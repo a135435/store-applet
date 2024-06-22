@@ -32,7 +32,7 @@
                         @click="jumpTo(item.url, item.props)">
                         <view class="item-img">
                             <image :src="item.img" mode="scaleToFill" />
-                            <view class="van-badge" v-if="item.count">{{ item.count }}</view>
+                            <view class="van-badge" v-if="item.count != 0">{{ item.count }}</view>
                         </view>
                         <view class="item-info">{{ item.name }}</view>
                     </view>
