@@ -174,7 +174,7 @@
               <view class="commodity-desc pay">{{reasonStr[afterSale.reason]}}</view>
             </van-col>
           </van-row>
-          <van-row style="margin: 10rpx 0;">
+          <van-row v-if="afterSale.reasonDescription" style="margin: 10rpx 0;">
             <van-col span="7">
               <view class="commodity-name">具体描述</view>
             </van-col>
@@ -182,7 +182,7 @@
               <view class="commodity-desc pay">{{afterSale.reasonDescription}}</view>
             </van-col>
           </van-row>
-          <van-row style="margin: 10rpx 0;">
+          <van-row v-if="fileList.length<1" style="margin: 10rpx 0;">
             <van-col span="7">
               <view class="commodity-name">相关图片</view>
             </van-col>
