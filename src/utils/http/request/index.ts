@@ -1,110 +1,120 @@
-import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user"
-import { logoutHandler } from "@/utils/accountUtils"
-import { isObject,isArray,isNullOrUnDef } from "@/utils/isUtils"
-import { getBasicPlatformPrefix } from "@/utils/urlUtils"
+import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user";
+import { logoutHandler } from "@/utils/accountUtils";
+import { isObject, isArray, isNullOrUnDef } from "@/utils/isUtils";
+import { getBasicPlatformPrefix } from "@/utils/urlUtils";
 import type { RequestConfig } from "./type";
-
-
-export class Request{
-    
-	constructor(options) {
-		if(!Request.instance){
-			Request.instance = this
-			this.options = {...options}
-			this.loadInterceptors()
-		}
-		return Request.instance
-	}
-	loadInterceptors(){
-		uni.addInterceptor('request',{
-			invoke:(args)=>{
-                try{
-                    const userStore = useUserInfoStoreWithoutSetup();
-                    const _token = userStore.token;
-					const basicPrefix = getBasicPlatformPrefix()
-                    if(!args.requestConfig.withToken){
-                        args.header[import.meta.env.VITE_TOKEN_NAME] = _token;
+//重写响应的key
+const tranfromKeyMap = {
+  "request-no": "request-No",
+};
+const tranfromKeys = Reflect.ownKeys(tranfromKeyMap);
+export class Request {
+  constructor(options) {
+    if (!Request.instance) {
+      Request.instance = this;
+      this.options = { ...options };
+      this.loadInterceptors();
+    }
+    return Request.instance;
+  }
+  loadInterceptors() {
+    uni.addInterceptor("request", {
+      invoke: (args) => {
+        try {
+          const userStore = useUserInfoStoreWithoutSetup();
+          const _token = userStore.token;
+          const basicPrefix = getBasicPlatformPrefix();
+          if (!args.requestConfig.withToken) {
+            args.header[import.meta.env.VITE_TOKEN_NAME] = _token;
+          }
+          if (isObject(args.requestConfig.extendHeaders)) {
+            args.header = {
+              ...args.header,
+              ...args.requestConfig.extendHeaders,
+            };
+          }
+          if (!args.url.includes(basicPrefix)) {
+            args.url = `${this.options.baseUrl}${args.url}`;
+          }
+        } catch (e) {
+          console.log(e);
+        }
+      },
+    });
+  }
+  request<T = any>(
+    type = "GET",
+    url = "",
+    data = {},
+    options = {},
+    requestConfig: RequestConfig = {}
+  ) {
+    return new Promise<T>((resolve, reject) => {
+      uni.request({
+        url,
+        data,
+        header: {},
+        requestConfig,
+        method: type,
+        ...Object.assign(this.options, options),
+        success: (res) => {
+          const { statusCode, header } = res;
+          if (statusCode != 200) reject(res);
+          else {
+            const realResponse = res.data;
+            if (isObject(realResponse.data)) {
+              if (isArray(requestConfig.extendResHeaders)) {
+                requestConfig.extendResHeaders.forEach((key) => {
+                  if (
+                    tranfromKeys.includes(key) &&
+                    header[tranfromKeyMap[key]]
+                  ) {
+                    realResponse.data[key] = header[tranfromKeyMap[key]];
+                  } else {
+                    if (!isNullOrUnDef(header[key])) {
+                      realResponse.data[key] = header[key];
                     }
-					if(isObject(args.requestConfig.extendHeaders)){
-						args.header = {
-							...args.header,
-							...args.requestConfig.extendHeaders
-						}
-					}
-					if(!args.url.includes(basicPrefix)){
-						args.url = `${this.options.baseUrl}${args.url}`
-					}
-                   
+                  }
+                });
+              }
+            }
+            switch (realResponse.code) {
+              case "200":
+                resolve(realResponse.data);
+                break;
+              case "1001":
+                logoutHandler();
+                reject(realResponse.message || realResponse.data);
+                break;
+              case "2002":
+                if (realResponse.message.indexOf("令牌过期") != -1) {
+                  logoutHandler();
+                  reject(realResponse.message || realResponse.data);
+                } else {
+                  reject(realResponse.message || realResponse.data);
                 }
-                catch(e){
-                    console.log(e);
-                }
-                
-			},
-		})
-	}
-	request<T=any>(type='GET',url='',data={},options={},requestConfig:RequestConfig = {}){
-		return new Promise<T>((resolve,reject)=>{
-			uni.request({
-				url,
-				data,
-                header:{},
-                requestConfig,
-				method:type,
-				...Object.assign(this.options,options),
-				success:(res)=>{
-					const {statusCode,header} = res
-					if(statusCode != 200) reject(res)
-					else {
-                        const realResponse = res.data;
-						if(isObject(realResponse.data)){
-							if(isArray(requestConfig.extendResHeaders)){
-								requestConfig.extendResHeaders.forEach(key=>{
-									if(!isNullOrUnDef(header[key])){
-										realResponse.data[key] = header[key]
-									}
-								})
-							}
-						}
-                        switch (realResponse.code) {
-                          	case "200":
-                          	  	resolve(realResponse.data)
-								break;
-							case '1001':
-								logoutHandler()
-								reject(realResponse.message || realResponse.data);
-								break;
-							case '2002':
-								if(realResponse.message.indexOf('令牌过期')!=-1){
-									logoutHandler()
-									reject(realResponse.message || realResponse.data);
-								}
-								else{
-									reject(realResponse.message || realResponse.data)
-								}
-								break;
-                          	default:
-                          	  reject(realResponse.message || realResponse.data);
-                        }
-                        
-                    }
-				},
-				fail:(err)=>{
-					reject(err)
-				}																		
-			})	
-		})
-	}
-	get<T=any>({url='',params={},option={},requestConfig={}}){
-		return this.request<T>('GET',url,params,option,requestConfig)
-	}
-	post<T=any>({url='',params={},option={},requestConfig={}}){
-		return this.request<T>('POST',url,params,option,requestConfig)
-	}
-	put<T=any>({url='',params={},option={},requestConfig={}}){
-		return this.request<T>('PUT',url,params,option,requestConfig)
-	}
-    delete<T=any>({url='',params={},option={},requestConfig={}}){
-		return this.request<T>('DELETE',url,params,option,requestConfig)
-	}
+                break;
+              default:
+                reject(realResponse.message || realResponse.data);
+            }
+          }
+        },
+        fail: (err) => {
+          reject(err);
+        },
+      });
+    });
+  }
+  get<T = any>({ url = "", params = {}, option = {}, requestConfig = {} }) {
+    return this.request<T>("GET", url, params, option, requestConfig);
+  }
+  post<T = any>({ url = "", params = {}, option = {}, requestConfig = {} }) {
+    return this.request<T>("POST", url, params, option, requestConfig);
+  }
+  put<T = any>({ url = "", params = {}, option = {}, requestConfig = {} }) {
+    return this.request<T>("PUT", url, params, option, requestConfig);
+  }
+  delete<T = any>({ url = "", params = {}, option = {}, requestConfig = {} }) {
+    return this.request<T>("DELETE", url, params, option, requestConfig);
+  }
 }
