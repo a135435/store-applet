@@ -51,7 +51,7 @@
           <van-button type="default" round @click="showList.useShow = false"
                       custom-style="width: 40%;background-color: #F8F8F8;margin:0 10% 0 5%"
           >取消</van-button>
-          <van-button type="primary" round @getphonenumber="getPhoneHandler" open-type=getPhoneNumber custom-style="width: 40%; margin-right:5%"
+          <van-button type="primary" round @click="msg_active=true" @getphonenumber="getPhoneHandler" open-type=getPhoneNumber custom-style="width: 40%; margin-right:5%"
           >确认同意</van-button>
         </view>
       </van-dialog>
