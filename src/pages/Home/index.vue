@@ -87,7 +87,7 @@ import { storeToRefs } from "pinia";
 const { isLimit } = storeToRefs(systemStore());
 //otc modal
 const initParams = {
-    type: 1,
+    // type: 1,
     isPres: 0,
 };
 const otcModal = ref({ ...initParams });

@@ -27,7 +27,6 @@ export default function (props: CateProps) {
       } else {
         cateList.value = res;
       }
-      console.log(cateList.value);
       if (isAll) {
         cateList.value.unshift({
           id: "",
