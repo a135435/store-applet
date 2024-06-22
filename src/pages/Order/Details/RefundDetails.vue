@@ -123,11 +123,13 @@
 import {detail} from "@/pages/Order/hooks";
 import {ref} from "vue";
 import {onLoad} from "@dcloudio/uni-app";
-import { uploadImg } from '@/services/api/upload';
+import {uploadImg} from '@/services/api/upload';
 import {getMyMobile, RefundAfterSale} from '@/services/api/Order'
-import {navigateTo, redirectTo} from "@/routes/utils/navigateUtils";
+import {redirectTo} from "@/routes/utils/navigateUtils";
 import {RouteName} from "@/routes/enums/routeNameEnum";
 import {useSubscribeMessage} from "@/hooks";
+import {systemConfigEnum} from "@/enum/systemConfigEnum";
+
 const {subscribeMessage} = useSubscribeMessage()
 const {cause,CancelFrom,refundObj,refund_Status} = detail()
 // 表单信息
@@ -241,13 +243,13 @@ const save = () => {
     }
   }).then(e=>{
     let mesList = [
-      '4BXpmlCFtFUjRsrf8WusZchVCfts9lwT7MZUQCdpQSc',
-      'dWZ_ScWygMDvL-JOIzorfxX51orlkjaOPK5-sqvdV5E'
+      systemConfigEnum.refundSuccessful,
+      systemConfigEnum.refundFailure
     ]
     if (Number(form.value.type) == 1){
-      mesList.push('LD-sLam4phdP7STZI5znl8g82yv7xvHHTxepZFJKXEc')
+      mesList.push(systemConfigEnum.orderReturn)
     }else {
-      mesList.push('x65Y1JxYf9wXkY-wiwBBjjCZIhtAd7El0jkZlmc1xWE')
+      mesList.push(systemConfigEnum.afterSales)
     }
     subscribeMessage(mesList)
     redirectTo({

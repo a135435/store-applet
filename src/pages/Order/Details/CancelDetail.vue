@@ -69,6 +69,7 @@ import {CancelAfterSale, getMyMobile} from "@/services/api/Order";
 import {navigateTo, redirectTo} from "@/routes/utils/navigateUtils";
 import {RouteName} from "@/routes/enums/routeNameEnum";
 import {useSubscribeMessage} from "@/hooks";
+import {systemConfigEnum} from "@/enum/systemConfigEnum";
 const {subscribeMessage} = useSubscribeMessage()
 const { info } = storeToRefs(userInfoStore())
 const {cause,CancelFrom} = detail()
@@ -118,7 +119,7 @@ const save = () => {
       refundAmount: Number(form.value.refundAmount) * 100
     }
   }).then(e=>{
-    subscribeMessage(['x65Y1JxYf9wXkY-wiwBBjjCZIhtAd7El0jkZlmc1xWE'])
+    subscribeMessage([systemConfigEnum.afterSales])
     redirectTo({
       url:RouteName.AfterSaleDetail,
       props:{
