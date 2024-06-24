@@ -209,6 +209,7 @@ interface AppletOrderItemDTO{
     count?: number | null;
     createTime?: null | string;
     id?: number | null;
+    type: number | null;
     isPres?: number | null;
     orderId?: number | null;
     price?: number | null;
