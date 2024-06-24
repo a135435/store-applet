@@ -29,7 +29,7 @@
               </view>
             </view>
             <view class="card-text">
-              <view v-show="item.orderItemDTOList[0].type == 1" class="item-desc" style="margin-right: auto">
+              <view v-show="item.orderItemDTOList[0].type == 3" class="item-desc" style="margin-right: auto">
                 <text>{{item.orderItemDTOList[0].specName}}</text>
               </view>
               <view class="item-desc">

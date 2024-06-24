@@ -182,7 +182,7 @@
               <view class="commodity-desc pay">{{afterSale.reasonDescription}}</view>
             </van-col>
           </van-row>
-          <van-row v-if="fileList.length<1" style="margin: 10rpx 0;">
+          <van-row v-show="fileList.length>=1" style="margin: 10rpx 0;">
             <van-col span="7">
               <view class="commodity-name">相关图片</view>
             </van-col>
@@ -556,6 +556,7 @@ $top:166rpx;
         line-height: 33rpx;
       }
       ::v-deep .uploader-index--van-uploader__preview{
+        margin: 16rpx 16rpx 16rpx 0;
         width: 112rpx !important;
         height: 112rpx !important;
       }
