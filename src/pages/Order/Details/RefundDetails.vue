@@ -91,7 +91,7 @@
         </view>
 <!--        <van-uploader accept="media" :file-list="fileList" />-->
         <van-cell-group :border="false">
-          <van-uploader accept="image" ref="img" max-count="9" :file-list="form.afterSaleImgVOList" @after-read="afterRead" @delete="imgDel"/>
+          <van-uploader accept="image" ref="img" :max-count="9" :file-list="form.afterSaleImgVOList" @after-read="afterRead" @delete="imgDel"/>
         </van-cell-group>
       </view>
     </view>
@@ -153,6 +153,9 @@ const delImg = () => {
   form.value.afterSaleImgVOList.splice(imgIndex.value, 1)
   img.value.data.lists.splice(imgIndex.value, 1)
   img.value.setData({lists:img.value.data.lists})
+  if (img.value.data.lists.length<9){
+    img.value.setData({showUpload:true})
+  }
   showList.value.imgSheet = false
 }
 const onFinish = (item,index) => {
@@ -202,6 +205,9 @@ const afterRead = async (event) => {
     deletable: true
   })
   img.value.setData({lists:img.value.data.lists})
+  if (img.value.data.lists.length>=9){
+    img.value.setData({showUpload:false})
+  }
 }
 const save = () => {
   if (form.value.reason == null){

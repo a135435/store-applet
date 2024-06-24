@@ -48,7 +48,7 @@
         <view style="display: flex;flex-direction: column;">
           <view class="item-price" >
             <view style="float: right;">
-              <text>{{typeStr[item.type]}}{{item.refundAmount?item.refundAmount / 100:''}}</text>
+              <text>{{typeStr[item.type]}}{{item.refundAmount?'￥'+ item.refundAmount / 100:''}}</text>
             </view>
           </view>
         </view>
