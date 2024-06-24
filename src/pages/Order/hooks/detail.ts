@@ -129,7 +129,7 @@ export default function () {
             ReturnLogistics:false,
             CauseType:null
         },{
-            name:'待客户退货',
+            name:'售后申请已通过',
             imgUrl:'../../../static/images/order/售后申请已通过.png',
             causeStr:'',
             causeTitle:'',

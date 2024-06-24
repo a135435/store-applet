@@ -20,6 +20,7 @@
                 @input="inputChange('trackingNo',$event)"
                 error-message-align="right"
                 label="物流单号"
+                :maxlength="30"
                 input-align="right"
                 placeholder="请填写物流单号"
             />

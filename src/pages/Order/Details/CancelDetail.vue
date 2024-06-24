@@ -95,7 +95,7 @@ const inputChange = (key: string | number, e: { detail: any; })=>{
   }
 }
 const save = () => {
-  if (!form.value.reason == null){
+  if (form.value.reason == null){
     uni.showToast({
       title: "请选择取消原因!",
       mask: true,

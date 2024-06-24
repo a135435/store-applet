@@ -34,7 +34,7 @@
             <view class="commodity-title">{{afterSaleStatic[afterSale.state].causeStr}}</view>
           </van-row>
           <van-row>
-            <view class="commodity-desc" style="padding: 0;margin: 0">{{afterSale.rejectionReasonDescription?afterSale.rejectionReasonDescription:afterSaleStatic[afterSale.state].causeTitle}}</view>
+            <view class="commodity-desc no-break" style="padding: 0;margin: 0">{{afterSale.rejectionReasonDescription?afterSale.rejectionReasonDescription:afterSaleStatic[afterSale.state].causeTitle}}</view>
           </van-row>
           <van-row>
             <view style="font-weight: 400;
@@ -91,7 +91,7 @@
               <view class="commodity-name">收货地址</view>
             </van-col>
             <van-col span="18">
-              <view class="commodity-desc">{{ siteStr(afterSale.customerAddressDTO) }}</view>
+              <view class="commodity-desc no-break">{{ siteStr(afterSale.customerAddressDTO) }}</view>
             </van-col>
           </van-row>
           <van-row v-if="afterSale.state == 4">
@@ -129,12 +129,10 @@
           <van-row v-for="(item,index) in afterSale.orderItemDTOList" :key="index">
             <van-col span="5">
               <van-uploader  accept="media" :file-list="[{url:item.productImgPath}]" :deletable="false" :disabled="true" :show-upload="false"/>
-<!--              <van-image radius="16rpx" width="112rpx" fit="contain" height="112rpx" :src="item.productImgPath" />-->
             </van-col>
             <van-col span="19" >
               <van-row>
                 <van-col span="18">
-                  <!--                <text v-show="item.isPres" class="ethicals">处方药</text>-->
                   <text class="details-top-r no-break">{{productStr(item)}}</text>
                 </van-col>
                 <van-col span="6" style="float: right">
@@ -142,9 +140,6 @@
                 </van-col>
               </van-row>
               <van-row>
-                <!--              <van-col span="18">-->
-                <!--                <text class="details-desc no-break">{{item.specName}}</text>-->
-                <!--              </van-col>-->
                 <van-col span="6" style="float: right">
                   <text class="details-desc">X{{item.count}}</text>
                 </van-col>
@@ -171,7 +166,7 @@
               <view class="commodity-name">申请原因</view>
             </van-col>
             <van-col span="17">
-              <view class="commodity-desc pay">{{reasonStr[afterSale.reason]}}</view>
+              <view class="commodity-desc pay no-break">{{reasonStr[afterSale.reason]}}</view>
             </van-col>
           </van-row>
           <van-row v-if="afterSale.reasonDescription" style="margin: 10rpx 0;">
@@ -179,7 +174,7 @@
               <view class="commodity-name">具体描述</view>
             </van-col>
             <van-col span="17">
-              <view class="commodity-desc pay">{{afterSale.reasonDescription}}</view>
+              <view class="commodity-desc pay no-break">{{afterSale.reasonDescription}}</view>
             </van-col>
           </van-row>
           <van-row v-show="fileList.length>=1" style="margin: 10rpx 0;">
@@ -680,7 +675,6 @@ $top:166rpx;
   align-items: center;
   height: 100vh;
 }
-
 ::v-deep .van-hairline--bottom:after{
   border-bottom-width: 0;
 }
