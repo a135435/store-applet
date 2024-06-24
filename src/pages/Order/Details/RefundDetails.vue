@@ -253,9 +253,9 @@ const save = () => {
       systemConfigEnum.refundFailure
     ]
     if (Number(form.value.type) == 1){
-      mesList.push(systemConfigEnum.orderReturn)
-    }else {
       mesList.push(systemConfigEnum.afterSales)
+    }else {
+      mesList.push(systemConfigEnum.orderReturn)
     }
     subscribeMessage(mesList)
     redirectTo({
