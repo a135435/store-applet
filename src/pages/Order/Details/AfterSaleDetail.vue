@@ -33,8 +33,14 @@
           <van-row>
             <view class="commodity-title">{{afterSaleStatic[afterSale.state].causeStr}}</view>
           </van-row>
-          <van-row>
-            <view class="commodity-desc no-break" style="padding: 0;margin: 0">{{afterSale.rejectionReasonDescription?afterSale.rejectionReasonDescription:afterSaleStatic[afterSale.state].causeTitle}}</view>
+          <van-row v-if="afterSale.rejectionReasonDescription">
+            <view class="commodity-desc no-break" style="padding: 0;margin: 0">{{afterSale.rejectionReasonDescription}}</view>
+          </van-row>
+          <van-row v-else-if="afterSale.state==9 && afterSale.refundType==2">
+            <view class="commodity-desc no-break" style="padding: 0;margin: 0">线下退款</view>
+          </van-row>
+          <van-row v-else>
+            <view class="commodity-desc no-break" style="padding: 0;margin: 0">{{afterSaleStatic[afterSale.state].causeTitle}}</view>
           </van-row>
           <van-row>
             <view style="font-weight: 400;
