@@ -1,9 +1,9 @@
 <template>
 	<view class="goods-box">
-		<view class="header-bar"
+		<!-- <view class="header-bar"
 			:style="{ 'padding-top': `${rectInfo.mTSize}px`, 'height': `${rectInfo.rectbtnHeight}px` }">
 			<NavBar title='商品详情' @backEv="handleBack('Home')"></NavBar>
-		</view>
+		</view> -->
 		<view class="goods-content">
 			<swiper class="content-swiper" circular indicator-color='#fff' :indicator-dots="true"
 				indicator-active-color='var(--primary-color)' :autoplay="false" :interval="3000">

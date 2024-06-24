@@ -22,7 +22,7 @@ export const Cate:RoutesMap = {
         "style": {
             "navigationBarTitleText": "商品详情",
             "enablePullDownRefresh": false,
-            "navigationStyle": "custom"
+            // "navigationStyle": "custom"
         }
     },
 }
