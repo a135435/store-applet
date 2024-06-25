@@ -1,5 +1,5 @@
 <template>
-	<view class='base-page' :style="{backgroundImage: `url(${LoginBackground})`}" @click="showList.msgShow = false">
+	<view class='base-page' :style="{backgroundImage: 'url(../../static/images/user/LoginBackground.png)'}" @click="showList.msgShow = false">
 		<van-loading v-if='isLoadingRef' type="spinner" style="position: absolute;top:50%;left: 50%;transform: translate(-50%,-50%);"/>
 		<template v-else>
       <van-nav-bar :customStyle="customStyle"
@@ -78,7 +78,6 @@
 import {computed, ref} from 'vue';
 import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
 import { onShow } from '@dcloudio/uni-app';
-import LoginBackground from "@/static/images/user/LoginBackground.png"
 import { getLoginCode } from '@/utils/wxSdkUtils/account';
 import { RouteName } from '@/routes/enums/routeNameEnum';
 import { navigateBack, navigateTo, switchTab } from '@/routes/utils/navigateUtils';
