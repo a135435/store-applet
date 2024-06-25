@@ -73,7 +73,7 @@ const props = withDefaults(defineProps<AdverProps>(),{
   padding: 0 5vw;
   height: 120rpx;
   grid-template-columns: 1fr 1fr 1fr 1fr 1fr;
-  overflow: auto;
+  overflow: hidden !important;
   z-index: 200;
   .schedule-box{
     width: 20%;
