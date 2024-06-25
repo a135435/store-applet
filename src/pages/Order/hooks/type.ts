@@ -81,6 +81,7 @@ export interface afterSaleObj{
     shipCompanyName?: null | string;
     shipStatus?: number | null;
     state?: number | null;
+    refundType?: number | null;
     trackingNo?: null | string;
     type?: number | null;
     updateBy?: number | null;
