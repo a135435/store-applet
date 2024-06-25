@@ -11,13 +11,13 @@
       </view>
       <view class="item-top">
         <view style="display: flex;justify-content: space-between;  ">
-          <view class="item-num" style="margin-right: auto">
-            <text v-if="placeOrder!='1' && item.fromType == '3'" class="ethicals">代下单</text>
-            <text style="margin-right: 8rpx;">订单编号:{{item.code}}</text>
+          <view class="item-num" style="margin-right: auto;display: flex;">
+            <view v-if="placeOrder!='1' && item.fromType == '3'" class="ethicals">代下单</view>
+            <view style="margin-right: 8rpx;">订单编号:{{item.code}}</view>
             <van-image style="margin: 0; padding: 0;height: auto;" fit="fill" width="28rpx" height="28rpx" src="../../../static/images/order/复制.png" @click="copy(item.code)"/>
           </view>
-          <view class="item-num" style="color:#4DA4FF">
-            <text>{{ card_static_list[item.status].value }}</text>
+          <view class="item-num" style="color:#4DA4FF;font-weight: 400">
+            <view>{{ card_static_list[item.status].value }}</view>
           </view>
         </view>
       </view>
@@ -41,7 +41,7 @@
               <view v-show="item.orderItemDTOList[0].type == 3" class="item-desc" style="margin-right: auto">
                 <text>{{item.orderItemDTOList[0].specName}}</text>
               </view>
-              <view class="item-desc">
+              <view class="item-desc" style="margin-left: auto">
                 <text>X{{ item.orderItemDTOList[0].count }}</text>
               </view>
             </view>
@@ -452,7 +452,6 @@ const showModelClick = (code:string) =>{
 .item-top{
   font-size: 26rpx;
   font-weight: 600;
-  padding-bottom: 16rpx;
   .name{
     font-weight: 400;
     font-size: 24rpx;
@@ -461,20 +460,20 @@ const showModelClick = (code:string) =>{
   }
 }
 .item-num{
-  font-weight: bold;
+  font-weight: 500;
   font-size: 24rpx;
   color: #333333;
   line-height: 28rpx;
 }
 .item-title{
   font-size: 24rpx;
-  font-weight: bold;
+  font-weight: 500;
   line-height: 28rpx;
   color: #333333;
 }
 .item-name{
   word-break: break-all;
-  font-weight: bold;
+  font-weight: 500;
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
@@ -488,7 +487,7 @@ const showModelClick = (code:string) =>{
 }
 .item-price{
   font-size: 28rpx;
-  font-weight: bold;
+  font-weight: 500;
   color: #333333;
   line-height: 33rpx;
   .time-item {
