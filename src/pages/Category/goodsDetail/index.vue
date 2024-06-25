@@ -86,7 +86,7 @@
 					</BannerContainer>
 				</template>
 				<template v-else>
-					<BannerContainer v-if="curType == GoodsType.OTC_DRUG" custom-style="margin-bottom:20rpx;"
+					<BannerContainer v-if="curType == GoodsType.OTC_DRUG&&tempGoodsInfo.isPres == 0" custom-style="margin-bottom:20rpx;"
 						:is-show-line="false" title="药品说明书">
 						<MedicinalExplian :state="productInsertsDTO"></MedicinalExplian>
 					</BannerContainer>
