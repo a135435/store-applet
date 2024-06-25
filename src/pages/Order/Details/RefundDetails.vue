@@ -91,7 +91,7 @@
         </view>
 <!--        <van-uploader accept="media" :file-list="fileList" />-->
         <van-cell-group :border="false">
-          <van-uploader accept="image" ref="img" :max-count="9" :file-list="form.afterSaleImgVOList" @after-read="afterRead" @delete="imgDel"/>
+          <van-uploader accept="image" ref="img" :max-count="9" :file-list="form.afterSaleImgVOList" :multiple="true" @after-read="afterRead" @delete="imgDel"/>
         </van-cell-group>
       </view>
     </view>
@@ -191,20 +191,22 @@ const imgDel = (event) => {
 }
 const afterRead = async (event) => {
   const { file } = event.detail;
-  const src = await uploadImg({
-    filePath: file.url
-  }) as string
-  form.value.afterSaleImgVOList.push({
-    img:'',
-    path:src
-  })
-  img.value.data.lists.push({
-    url:file.url,
-    isImage: true,
-    isVideo: false,
-    deletable: true
-  })
-  img.value.setData({lists:img.value.data.lists})
+  for (const e of file) {
+    const src = await uploadImg({
+      filePath: e.url
+    }) as string
+    form.value.afterSaleImgVOList.push({
+      img:'',
+      path:src
+    })
+    img.value.data.lists.push({
+      url:e.url,
+      isImage: true,
+      isVideo: false,
+      deletable: true
+    })
+    img.value.setData({lists:img.value.data.lists})
+  }
   if (img.value.data.lists.length>=9){
     img.value.setData({showUpload:false})
   }
@@ -248,16 +250,17 @@ const save = () => {
       refundAmount: Number(form.value.refundAmount.replace('￥', '')) * 100
     }
   }).then(e=>{
-    let mesList = [
-      systemConfigEnum.refundSuccessful,
-      systemConfigEnum.refundFailure
-    ]
-    if (Number(form.value.type) == 1){
-      mesList.push(systemConfigEnum.afterSales)
-    }else {
-      mesList.push(systemConfigEnum.orderReturn)
-    }
-    subscribeMessage(mesList)
+    // 消息订阅注释
+    // let mesList = [
+    //   systemConfigEnum.refundSuccessful,
+    //   systemConfigEnum.refundFailure
+    // ]
+    // if (Number(form.value.type) == 1){
+    //   mesList.push(systemConfigEnum.afterSales)
+    // }else {
+    //   mesList.push(systemConfigEnum.orderReturn)
+    // }
+    // subscribeMessage(mesList)
     redirectTo({
       url:RouteName.AfterSaleDetail,
       props:{

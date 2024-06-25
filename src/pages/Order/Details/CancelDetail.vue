@@ -119,7 +119,8 @@ const save = () => {
       refundAmount: Number(form.value.refundAmount) * 100
     }
   }).then(e=>{
-    subscribeMessage([systemConfigEnum.afterSales])
+    // 消息订阅注释
+    // subscribeMessage([systemConfigEnum.afterSales])
     redirectTo({
       url:RouteName.AfterSaleDetail,
       props:{
