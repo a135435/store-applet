@@ -160,24 +160,24 @@ export default function ({goodsInfo,isInitSku,placeOrder}:Props) {
         type: goodsInfo.value.type,
         placeOrder: placeOrder.value,
       };
-      if (
-        res.isPres === 1 &&
-        placeOrder.value != "1" &&
-        !userInfo.value.isAuth
-      ) {
-        uni.showToast({
-          title: "您的个人信息还没有认证！",
-          mask: true,
-          icon: "none",
-        });
-        setTimeout(() => {
-          jumpToUrl("UserVerify", {
-            orderInfo: routeProps.orderInfo,
-            type: routeProps.type,
-          });
-        }, 1500);
-        return;
-      }
+      // if (
+      //   res.isPres === 1 &&
+      //   placeOrder.value != "1" &&
+      //   !userInfo.value.isAuth
+      // ) {
+      //   uni.showToast({
+      //     title: "您的个人信息还没有认证！",
+      //     mask: true,
+      //     icon: "none",
+      //   });
+      //   setTimeout(() => {
+      //     jumpToUrl("UserVerify", {
+      //       orderInfo: routeProps.orderInfo,
+      //       type: routeProps.type,
+      //     });
+      //   }, 1500);
+      //   return;
+      // }
       callback && callback();
       navigateTo({
         url: baseUrl,

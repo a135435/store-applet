@@ -328,32 +328,31 @@ export default function (props:Props) {
       const res = await PrescriptionToEdit(params);
       const orderInfo = encodeURIComponent(JSON.stringify(res));
       uni.hideLoading();
-      if (placeOrder?.value !=1 && !userInfo.value.isAuth) {
-        uni.showToast({
-          title: "您的个人信息还没有认证！",
-          mask: true,
-          icon: "none",
-        });
-        setTimeout(() => {
-          navigateTo({
-            url: RouteName.UserVerify,
-            props: {
-              orderInfo,
-              type:1,
-            },
-          });
-        }, 1500);
-        return;
-      } else {
-        navigateTo({
-          url: RouteName.Prescription,
-          props: {
-            orderInfo,
-            type:1,
-            placeOrder:placeOrder?.value,
-          },
-        });
-      }
+      // if (placeOrder?.value !=1 && !userInfo.value.isAuth) {
+      //   uni.showToast({
+      //     title: "您的个人信息还没有认证！",
+      //     mask: true,
+      //     icon: "none",
+      //   });
+      //   setTimeout(() => {
+      //     navigateTo({
+      //       url: RouteName.UserVerify,
+      //       props: {
+      //         orderInfo,
+      //         type:1,
+      //       },
+      //     });
+      //   }, 1500);
+      //   return;
+      // }
+      navigateTo({
+        url: RouteName.Prescription,
+        props: {
+          orderInfo,
+          type:1,
+          placeOrder:placeOrder?.value,
+        },
+      });
     } catch (error) {
       uni.hideLoading();
       uni.showToast({
