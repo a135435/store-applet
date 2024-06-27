@@ -11,13 +11,14 @@ interface HeaderInfo {
 }
 export default function () {
   const { rectInfo } = useRectInfo();
-  const headerInfo = ref<HeaderInfo>({
+  const initParams = {
     imgPath: "",
     isEnableImg: 0,
     name: "",
     isEnableName: 0,
     slogan: "",
-  });
+  }
+  const headerInfo = ref({...initParams});
   const customStyleTitle = computed<StyleValue>(() => {
     return {
       height: headerInfo.value.slogan ? "auto" : "100%",
@@ -50,7 +51,7 @@ export default function () {
   const getHeaderInfo = async () => {
     try {
       const res = await homeHeaderInfo();
-      headerInfo.value = res;
+      headerInfo.value = res || {...initParams};
     } catch (error) {
       console.log(error);
     }
