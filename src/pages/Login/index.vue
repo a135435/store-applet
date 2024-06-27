@@ -1,5 +1,5 @@
 <template>
-	<view class='base-page' :style="{backgroundImage: 'url(../../static/images/user/LoginBackground.png)'}" @click="showList.msgShow = false">
+	<view class='base-page' :style="{'background-image': `url(${LoginBackground})`}" @click="showList.msgShow = false">
 		<van-loading v-if='isLoadingRef' type="spinner" style="position: absolute;top:50%;left: 50%;transform: translate(-50%,-50%);"/>
 		<template v-else>
       <van-nav-bar :customStyle="customStyle"
@@ -12,8 +12,8 @@
         </view>
       </van-nav-bar>
 			<view class="loginImg">
-				<van-image round width="160rpx" height="160rpx" :src="Home.imgPath" />
-        <view style="margin-top: 16rpx">{{ Home.name }}</view>
+				<van-image v-if="Home.imgPath" round width="160rpx" height="160rpx" :src="Home.imgPath" />
+        <view v-if="Home.name" style="margin-top: 16rpx">{{ Home.name }}</view>
 			</view>
 			<view class="btn-wrapper">
 				<van-button v-if="msg_active" :disabled='isErrorRef' type="primary" open-type="getPhoneNumber" round block @getphonenumber="getPhoneHandler">
@@ -77,6 +77,7 @@
 <script setup lang="ts">
 import {computed, ref} from 'vue';
 import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
+import LoginBackground from "@/static/images/user/LoginBackground.png"
 import { onShow } from '@dcloudio/uni-app';
 import { getLoginCode } from '@/utils/wxSdkUtils/account';
 import { RouteName } from '@/routes/enums/routeNameEnum';
