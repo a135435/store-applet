@@ -35,7 +35,8 @@ export const prodConfig:PagesConfig = {
 		routesMap[RouteName.Webview],
 		routesMap[RouteName.OrderAgent],
 		routesMap[RouteName.OrderSupplementary],
-		routesMap[RouteName.OrderAgentResult]
+		routesMap[RouteName.OrderAgentResult],
+		routesMap[RouteName.IntegralHome]
 	],
 	"globalStyle": {
 		"navigationBarTextStyle": "black",
@@ -94,6 +95,12 @@ export const prodConfig:PagesConfig = {
 			{
 				"pagePath": routesMap[RouteName.Home].path,
 				"text": "首页",
+				"iconPath":"static/images/tabbar/cate.png",
+				"selectedIconPath":"static/images/tabbar/cate-selected.png"
+			},
+			{
+				"pagePath": routesMap[RouteName.IntegralHome].path,
+				"text": "积分商城",
 				"iconPath":"static/images/tabbar/cate.png",
 				"selectedIconPath":"static/images/tabbar/cate-selected.png"
 			},
