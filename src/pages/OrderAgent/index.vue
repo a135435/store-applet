@@ -1,5 +1,25 @@
 <template>
     <view class="order-agent">
+        <BannerContainer :isShowTitle="false" custom-style="margin-bottom: 16rpx;">
+            <view class="group-warp">
+                <view class="group-header">
+                    <view class="header-left">群管id：{{ groupInfo.id }}</view>
+                    <view class="header-right" @click="showGroupModal = true">
+                        <view class="btn-text">切换</view>
+                        <van-icon name="arrow" />
+                    </view>
+                </view>
+                <view class="group-footer">
+                    <view class="footer-info">
+                        公众号名称：{{ groupInfo.webapp }}
+                    </view>
+                    <view class="footer-line"></view>
+                    <view class="footer-info">
+                        上级经销商：{{ groupInfo.dealer }}
+                    </view>
+                </view>
+            </view>
+        </BannerContainer>
         <BannerContainer :isShowTitle="false">
             <view class="order-banner" @click="handleNav">
                 <image :src="order_null" mode="aspectFit"></image>
@@ -13,11 +33,13 @@
             </view>
         </BannerContainer>
         <view class="footer-box" v-if="_token">
-            <view class="btn" :style="{backgroundImage:item.bgColor}" @click="jumpToUrl(item.key,{placeOrder:1})" v-for="(item, index) in btnList" :key="item.key">
+            <view class="btn" :style="{ backgroundImage: item.bgColor }" @click="jumpToUrl(item.key, { placeOrder: 1 })"
+                v-for="(item, index) in btnList" :key="item.key">
                 <view class="btn-label">{{ item.label }}</view>
                 <image :src="item.icon" mode="aspectFit" class="btn-icon"></image>
             </view>
         </view>
+        <GroupModal @refresh="getGroupInfo" :selectKey="groupInfo.id" v-model:show="showGroupModal"></GroupModal>
     </view>
 </template>
 
@@ -30,33 +52,51 @@ import historyIcon from "@/static/images/user/orderAgent/history.png";
 import order_null from "@/static/images/order/order_null.png";
 import { useCommon } from "@/hooks";
 import { userInfoStore } from "@/stores/modules/user";
+import GroupModal from "./components/GroupModal/index.vue";
+import type { GroupInfo } from "./components/GroupModal/index.vue";
 import { storeToRefs } from "pinia";
-const { info:userInfo,_token } = storeToRefs(userInfoStore())
+const { info: userInfo, _token } = storeToRefs(userInfoStore())
 interface BtnItem {
     label: string,
     icon: string,
-    key: 'Order'|'PrescriptionList',
-    bgColor:string,
+    key: 'Order' | 'PrescriptionList',
+    bgColor: string,
 }
 const { jumpToUrl } = useCommon()
 const btnList = ref<BtnItem[]>([
     {
-        key:'Order',
+        key: 'Order',
         label: "下单记录",
         icon: historyIcon,
-        bgColor:"linear-gradient(to right,#FFF4EF 0%, #FFDCD6 100%)",
+        bgColor: "linear-gradient(to right,#FFF4EF 0%, #FFDCD6 100%)",
     },
     {
-        key:'PrescriptionList',
+        key: 'PrescriptionList',
         label: "处方药",
         icon: presIcon,
-        bgColor:"linear-gradient(to right,#EDF6FF 0%, #CDE5FF 100%)",
+        bgColor: "linear-gradient(to right,#EDF6FF 0%, #CDE5FF 100%)",
     }
 ])
-const handleNav = ()=>{
-    if(_token.value){
+const initGroupParams = {
+    id: "",
+    webapp: '',
+    dealer: '',
+    name: '',
+}
+const groupInfo = ref<GroupInfo>({ ...initGroupParams })
+const showGroupModal = ref<boolean>(false)
+const getGroupInfo = (info: GroupInfo) => {
+    console.log(info);
+    if (info?.id) {
+        groupInfo.value = { ...info }
+        return
+    }
+    groupInfo.value = { ...initGroupParams }
+}
+const handleNav = () => {
+    if (_token.value) {
         jumpToUrl('OrderSupplementary')
-    }else{
+    } else {
         jumpToUrl('Login')
     }
 }
@@ -69,6 +109,45 @@ const handleNav = ()=>{
     box-sizing: border-box;
     padding: 20rpx;
     background-color: #f5f5f5;
+
+    .group-warp {
+        .group-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8rpx;
+            color: #333333;
+            justify-content: space-between;
+            font-size: 28rpx;
+
+            .header-right {
+                display: flex;
+                align-items: center;
+
+                .btn-text {
+                    color: #999999;
+                }
+            }
+        }
+
+        .group-footer {
+            font-size: 24rpx;
+            color: #666666;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+
+            .footer-info {
+                word-break: break-all;
+            }
+
+            .footer-line {
+                width: 2rpx;
+                height: 8rpx;
+                background-color: #EEEEEE;
+                margin: 0 4rpx;
+            }
+        }
+    }
 
     .order-banner {
         border-radius: 20rpx;
