@@ -86,7 +86,8 @@ export const prodConfig:PagesConfig = {
 			"van-steps": "/wxcomponents/vant/steps/index",
 			"van-nav-bar": "/wxcomponents/vant/nav-bar/index",
 			"van-datetime-picker": "/wxcomponents/vant/datetime-picker/index",
-			"van-count-down":"/wxcomponents/vant/count-down/index"
+			"van-count-down":"/wxcomponents/vant/count-down/index",
+			"van-progress":"/wxcomponents/vant/progress/index"
 		}
 	},
 	"tabBar": {
@@ -101,8 +102,8 @@ export const prodConfig:PagesConfig = {
 			{
 				"pagePath": routesMap[RouteName.IntegralHome].path,
 				"text": "积分商城",
-				"iconPath":"static/images/tabbar/cate.png",
-				"selectedIconPath":"static/images/tabbar/cate-selected.png"
+				"iconPath":"static/images/tabbar/integralHome.png",
+				"selectedIconPath":"static/images/tabbar/integralHome-selected.png"
 			},
 			{
 				"pagePath": routesMap[RouteName.Cart].path,
