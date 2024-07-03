@@ -2,8 +2,7 @@
 	<view class="content-header" :style="customStyle">
 		<template v-if="isAutoComputedTitle">
 			<text v-if="state.type == GoodsType.OTC_DRUG">[{{ state.frontName }}]{{ state.name }}{{ specName }}</text>
-			<text v-else-if="state.type == GoodsType.THERAPY || state.type == GoodsType.COMMON_GOODS">{{ state.frontName
-				}}</text>
+			<text v-else>{{ state.frontName }}</text>
 		</template>
 		<template v-else>
 			<text>{{ title }}</text>

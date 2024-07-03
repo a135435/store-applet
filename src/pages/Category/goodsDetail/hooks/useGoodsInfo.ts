@@ -2,6 +2,7 @@ import { ref, watch, computed,type StyleValue } from "vue";
 import { goodsDetail } from "@/services/api/product";
 import type { BtnType} from "../components/GoodsSkuModal/hooks/useCart";
 import { saleComputedSum,genSaleCount } from "@/utils/commonUtils";
+import { GoodsType } from "@/enum/goodsTypeEnum";
 export default function () {
   const detailId = ref<string>(null);
   //商品数据
@@ -10,13 +11,14 @@ export default function () {
   const modalType = ref<BtnType>('cart');
   const _btnType = ref<BtnType>('cart');
   const curType = computed<GoodsNamesType>(()=>{
-    return tempGoodsInfo.value.type || null
+    return  tempGoodsInfo.value.type || null
   })
   //已售数量
   const initSaled = computed<string>(() => {
+    const _text = tempGoodsInfo.value?.type == GoodsType.INTEGRAL_GOODS?'已兑换':'已售'
     const list = tempGoodsInfo.value?.appletProductSpecDTOList || []
     const sumCount = genSaleCount(list);
-    return saleComputedSum(sumCount)
+    return _text + saleComputedSum(sumCount)
   });
   const productRemark = computed<string>(() => {
     return (tempGoodsInfo.value.therapyDrugDetailDTO || {}).remark || "";

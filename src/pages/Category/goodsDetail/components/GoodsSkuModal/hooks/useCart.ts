@@ -32,14 +32,14 @@ interface Props {
   isInitSku?: Ref<boolean>;
 }
 
-export type BtnType = "cart" | "shop";
+export type BtnType = "cart" | "shop" | 'integral';
 
 export default function ({goodsInfo,isInitSku,placeOrder}:Props) {
   const { token, info: userInfo } = storeToRefs(userInfoStore());
   const { jumpToUrl } = useCommon();
   const cartNum = ref<number>(1);
   const curStatus = ref<BtnType>("cart");
-  const normalMaxSize = ref<number>(1);
+  const normalMaxSize = ref<number>(0);
   const curSku = ref<string>("");
   const skuList = computed<any[]>(() => {
     let list = goodsInfo.value?.appletProductSpecDTOList || [];

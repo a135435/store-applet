@@ -4,6 +4,7 @@
 			:style="{ 'padding-top': `${rectInfo.mTSize}px`, 'height': `${rectInfo.rectbtnHeight}px` }">
 			<NavBar title='商品详情' @backEv="handleBack('Home')"></NavBar>
 		</view> -->
+		<SuspendGloblue :times="15" ></SuspendGloblue>
 		<view class="goods-content">
 			<swiper class="content-swiper" circular indicator-color='#fff' :indicator-dots="true"
 				indicator-active-color='var(--primary-color)' :autoplay="false" :interval="3000">
@@ -18,11 +19,12 @@
 					<view class="content-banner">
 						<view class="banner-header">
 							<view class="banner-price">
+								<!-- <IntegralContent></IntegralContent> -->
 								<PriceContent :sku-info="curGoodsInfo" />
 								<template v-if="curType == GoodsType.THERAPY">
 									<view class="price-tag" style="background-color:#4BE092">{{
 										isNumber(curGoodsInfo.dailyCost) ? (curGoodsInfo.dailyCost / 100).toFixed(2) :
-										0}}元/日</view>
+											0 }}元/日</view>
 									<view class="price-tag" style="background-color:#ff6864">用药周期{{
 										curGoodsInfo.cycle || 0
 									}}天
@@ -30,7 +32,7 @@
 								</template>
 							</view>
 							<view class="sold">
-								已售{{ initSaled }}
+								{{ initSaled }}
 							</view>
 						</view>
 						<view class="banner-desc">
@@ -55,11 +57,14 @@
 									</TagBtn>
 								</view>
 							</template>
+							<TagBtn :active="true" type="warning" custom-style="margin:0 20rpx 20rpx 0;border-radius:8rpx;">
+								可获得200积分
+							</TagBtn>
 						</view>
 					</view>
 				</BannerContainer>
 				<BannerContainer custom-style="margin-bottom:20rpx;" title="规格选择"
-					v-if="tempGoodsInfo.type == GoodsType.COMMON_GOODS">
+					v-if="curType == GoodsType.COMMON_GOODS || curType == GoodsType.INTEGRAL_GOODS">
 					<view class="banner-sku">
 						<view class="sku-list">
 							<view class="sku-item" v-for="item in skuList" :key="item.id" @click='changeSku(item)'>
@@ -86,8 +91,8 @@
 					</BannerContainer>
 				</template>
 				<template v-else>
-					<BannerContainer v-if="curType == GoodsType.OTC_DRUG&&tempGoodsInfo.isPres == 0" custom-style="margin-bottom:20rpx;"
-						:is-show-line="false" title="药品说明书">
+					<BannerContainer v-if="curType == GoodsType.OTC_DRUG && tempGoodsInfo.isPres == 0"
+						custom-style="margin-bottom:20rpx;" :is-show-line="false" title="药品说明书">
 						<MedicinalExplian :state="productInsertsDTO"></MedicinalExplian>
 					</BannerContainer>
 					<BannerContainer title="详情" :is-show-line="false" v-if="tempGoodsInfo.desc">
@@ -99,7 +104,7 @@
 			</view>
 		</view>
 		<view class="footer-box isIPhoneXRegexBottom">
-			<view class="footer-left">
+			<view class="footer-left" v-if="curType != GoodsType.INTEGRAL_GOODS">
 				<view class="share">
 					<image src="../../../static/images/common/share.png" mode="aspectFill"></image>
 					<view class="share-text">分享</view>
@@ -124,19 +129,22 @@
 						custom-style='margin-right: 20rpx;color:var(--primary-color);background:#ecf5ff;' round
 						@click="handleShowModal('jionCart', 'cart')" :disabled="false">加入购物车</van-button>
 					<van-button type="primary" round @click="handleShowModal('jionCart', 'shop')" :disabled="false">{{
-						btnMap[`${tempGoodsInfo.isPres == 1 ? 'drug' :
-							'save'}`]
+						btnMap[`${tempGoodsInfo.isPres == 1 ? 'drug' : 'save'}`]
 					}}</van-button>
 				</view>
-				<view class="btn-cure" v-else>
+				<view class="btn-cure" v-if="curType == GoodsType.THERAPY">
 					<van-button type="primary" round @click="handleSave('shop')" custom-style='width:100%;'
 						:disabled="false">提交需求</van-button>
+				</view>
+				<view class="btn-cure" v-if="curType == GoodsType.INTEGRAL_GOODS">
+					<van-button type="primary" round @click="handleShowModal('integral', 'shop')"
+						custom-style='width:100%;' :disabled="false">立即兑换</van-button>
 				</view>
 			</view>
 		</view>
 	</view>
 	<ExpressTipModal v-model:show="showExpressTip" />
-	<GoodsSkuModal v-model:show="showSku" v-model:sku-id="curSku" place-order="placeOrder" @refresh='handleRefresh'
+	<GoodsSkuModal v-model:show="showSku" v-model:sku-id="curSku" :place-order="placeOrder" @refresh='handleRefresh'
 		:is-show-init-cart-count="true" :modalType='modalType' :type="_btnType" :state='tempGoodsInfo' />
 	<CartModal v-model:show="showCartModal" :placeOrder='placeOrder' @refresh='handleRefresh'></CartModal>
 </template>
@@ -144,11 +152,14 @@
 <script setup lang="ts">
 import { onLoad, onShareAppMessage } from "@dcloudio/uni-app";
 import { ref, computed, reactive, watch } from "vue"
-import NavBar from "./components/NavBar.vue"
+// import NavBar from "./components/NavBar.vue"
+import type { GoodsDetailModalType } from "./types";
+import SuspendGloblue from "./components/SuspendGloblue.vue";
 import GoodsSkuModal from "./components/GoodsSkuModal/index.vue"
 import CartModal from "./components/CartModal/index.vue"
 import GoodsTitle from "./components/GoodsTitle.vue"
 import PriceContent from "@/pages/Category/components/PriceContent.vue"
+import IntegralContent from "@/pages/Category/components/IntegralContent.vue"
 import BannerContainer from "@/components/BannerContainer/index.vue";
 import ExpressTipModal from "./components/ExpressTipModal.vue";
 import TherapyDrug from "./components/TherapyDrug.vue";
@@ -201,23 +212,35 @@ const handlePreViewImage = (current: number) => {
 		current
 	})
 }
-const handleShowModal = (type: 'cart' | 'jionCart' | 'sku', btnType?: BtnType) => {
+const handleShowModal = (type: GoodsDetailModalType, _modalType?: BtnType) => {
 	if (!token.value) {
 		jumpToUrl('Login')
 		return
 	}
 	switch (type) {
+		//购物车
 		case 'cart':
 			showCartModal.value = true
 			break;
+		//加入购物车
 		case 'jionCart':
-			modalType.value = btnType
+			modalType.value = _modalType
 			showSku.value = true
+			_btnType.value = 'cart'
 			break;
+		//选规格
 		case 'sku':
-			modalType.value = btnType
 			showSku.value = true
+			if(curType.value == GoodsType.INTEGRAL_GOODS){
+				_btnType.value = 'integral'
+				return
+			}
 			_btnType.value = 'shop'
+			break;
+		//积分兑换
+		case 'integral':
+			showSku.value = true
+			_btnType.value = 'integral'
 			break;
 		default:
 			break;

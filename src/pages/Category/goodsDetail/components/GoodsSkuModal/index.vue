@@ -14,6 +14,7 @@
 				</view>
 				<view class="content-detail">
 					<GoodsTitle :state="tempRef" />
+					<!-- <IntegralContent></IntegralContent> -->
 					<PriceContent :appletProductSpecDTOList='skuList' :is-auto-computed="isAutoComputedPrice" :sku-info="curGoodsInfo" />
 				</view>
 			</view>
@@ -35,7 +36,7 @@
 			<view class="footer-box">
 				<van-button v-if="type === 'cart'" type="primary" custom-style='width: 100%;' round
 					@click="handleClick(modalType)" :disabled="!cartNum">确定</van-button>
-				<view class="store-btn" v-else>
+				<view class="store-btn" v-if="type === 'shop'">
 					<view class="btn-box">
 						<van-button type="default"
 							custom-style='width:100%;margin-right: 20rpx;color:var(--primary-color);background:#ecf5ff;'
@@ -47,6 +48,8 @@
 							:disabled="!cartNum || !curSku">{{ tempRef.isPres == 1 ? '开方购买' : "去下单" }}</van-button>
 					</view>
 				</view>
+				<van-button v-if="type === 'integral'" type="primary" custom-style='width: 100%;' round
+					@click="handleClick('shop')" :disabled="!cartNum">立即兑换</van-button>
 			</view>
 		</view>
 	</van-popup>
@@ -57,6 +60,7 @@ import { ref, reactive, toRef, computed, watch } from "vue"
 import GoodsTitle from "../GoodsTitle.vue"
 import NumberBox from "@/pages/Category/components/NumberBox.vue"
 import PriceContent from "@/pages/Category/components/PriceContent.vue"
+import IntegralContent from "@/pages/Category/components/IntegralContent.vue"
 import MaskBanner from "@/components/MaskBanner/index.vue";
 import TagBtn from "@/components/TagBtn/index.vue";
 import { goodsDetail } from "@/services/api/product"

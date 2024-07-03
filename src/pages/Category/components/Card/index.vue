@@ -10,20 +10,28 @@
 		<view class="card-content">
 			<GoodsTitle :state="cardInfo" :custom-style="{ fontSize: '26rpx' }" />
 			<view class="content-opt">
+				<!-- <IntegralContent :price-font-size="36"></IntegralContent> -->
 				<PriceContent :sku-info="minSkuInfo" :is-suffix="cardInfo.type == GoodsType.COMMON_GOODS
 					&& (cardInfo.appletProductSpecDTOList && cardInfo.appletProductSpecDTOList.length > 1)" :price-font-size="36" />
-				<template v-if="cardInfo.type == GoodsType.COMMON_GOODS">
+				<template v-if="cardInfo.type == GoodsType.INTEGRAL_GOODS">
 					<view @click.stop="handleClick">
-						<van-button type="primary" size="small" round>购买</van-button>
+						<van-button type="primary" size="small" round>兑换</van-button>
 					</view>
 				</template>
 				<template v-else>
-					<view @click.stop="handleClick" v-if="!cardInfo.purchaseCount">
-						<van-button type="primary" size="small" round>购买</van-button>
-					</view>
-					<NumberBox :value="isNullOrUnDef(cardInfo.purchaseCount) ? 0 : cardInfo.purchaseCount"
-						:max-size="minSkuInfo.upper" :min-size="0" :max-stock="minSkuInfo.availStocks"
-						@onStep="handleCartUpdate" v-else></NumberBox>
+					<template v-if="cardInfo.type == GoodsType.COMMON_GOODS">
+						<view @click.stop="handleClick">
+							<van-button type="primary" size="small" round>购买</van-button>
+						</view>
+					</template>
+					<template v-else>
+						<view @click.stop="handleClick" v-if="!cardInfo.purchaseCount">
+							<van-button type="primary" size="small" round>购买</van-button>
+						</view>
+						<NumberBox :value="isNullOrUnDef(cardInfo.purchaseCount) ? 0 : cardInfo.purchaseCount"
+							:max-size="minSkuInfo.upper" :min-size="0" :max-stock="minSkuInfo.availStocks"
+							@onStep="handleCartUpdate" v-else></NumberBox>
+					</template>
 				</template>
 			</view>
 		</view>
@@ -33,6 +41,7 @@
 <script setup lang="ts">
 import { computed, watch, ref } from "vue";
 import GoodsTitle from "../../goodsDetail/components/GoodsTitle.vue"
+import IntegralContent from "../IntegralContent.vue"
 import NumberBox from "../NumberBox.vue"
 import PriceContent from "../PriceContent.vue"
 import { userInfoStore } from "@/stores/modules/user";
@@ -57,7 +66,7 @@ const emits = defineEmits<{
 	(e: 'updateCart', val: OptionUpdate): void;
 	(e: 'delCart', val: OptionDel): void;
 }>()
-const normalMaxSize = ref<number>(1);
+const normalMaxSize = ref<number>(0);
 const skuList = computed<any[]>(() => {
 	return props.cardInfo?.appletProductSpecDTOList || []
 });
@@ -81,10 +90,10 @@ const totalStock = computed(() => {
 })
 
 const handleClick = () => {
-	if (!token.value) {
-		jumpToUrl('Login')
-		return
-	}
+	// if (!token.value) {
+	// 	jumpToUrl('Login')
+	// 	return
+	// }
 	emits('chooseSku', props.cardInfo.id)
 }
 const handleCartUpdate = (val: number, count: number) => {
@@ -120,7 +129,7 @@ const handleCartUpdate = (val: number, count: number) => {
 
 	.card-content {
 		flex: 1;
-		height: 150rpx;
+		// min-height: 150rpx;
 		padding-bottom: 20rpx;
 		border-bottom: 2rpx solid #F8F8F8;
 		box-sizing: border-box;

@@ -10,7 +10,7 @@
                     v-if="(totalStock == 0 || props.cardInfo.isPublish !== 1 || props.cardInfo.isPres == 1) && props.cardInfo.type != 2"
                     :customStyle="{ 'fontSize': '19rpx' }">
                 </MaskBanner>
-                <image mode="aspectFill" :src=props.cardInfo.firstImg></image>
+                <image mode="aspectFill" :src="props.cardInfo.firstImg"></image>
             </view>
             <view class="goods-name">
                 <!-- <text class="title" v-if="item.type == GoodsType.OTC_DRUG">[{{item.frontName }}]{{item.name }}{{ item.specName }}</text>
@@ -22,7 +22,7 @@
                                     :is-suffix="props.cardInfo.type == GoodsType.COMMON_GOODS"
                                     :is-use-slot="props.cardInfo.type == GoodsType.THERAPY"
                                     :customSlotDefaultStyle="{ 'fontSize': '25rpx' }" />
-                    <text class="soldQty">已售{{ qtySufix }}</text>
+                    <text class="soldQty">{{ qtySufix }}</text>
                 </view>
             </view>
         </view>
@@ -42,7 +42,7 @@ import PriceContent from "@/pages/Category/components/PriceContent.vue"
 
 type Props = { cardInfo: any }
 const props = withDefaults(defineProps<Props>(),
-    { cardInfo: null }
+    { cardInfo: ()=>({}) }
 );
 const skuList = computed<any[]>(() => {
     return  props.cardInfo && props.cardInfo?.appletProductSpecDTOList || [];
@@ -51,10 +51,11 @@ const formatterPrice = (price: any): number => {
     return isNullOrUnDef(price) ? 0 : isNumber(price) ? price : Number(price)
 }
 const qtySufix = computed(() => {
+    const _text = props.cardInfo.type == GoodsType.INTEGRAL_GOODS?'已兑换':'已售'
     const sumCount = genSaleCount(skuList.value)
-    return saleComputedSum(sumCount)
+    return _text + saleComputedSum(sumCount)
 })
-const normalMaxSize = ref<number>(1);
+const normalMaxSize = ref<number>(0);
 //最小规格数据
 const minSkuInfo = computed(() => {
     const info = filterSkuMin(skuList.value)

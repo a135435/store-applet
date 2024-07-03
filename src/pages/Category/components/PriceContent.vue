@@ -111,6 +111,7 @@ const priceStyle = computed<StyleValue>(() => {
 	color: var(--primary-color);
 	margin-right: 20rpx;
 	font-size: 24rpx;
+	flex-wrap: wrap;
 
 	.price-icon,
 	.price-warp {

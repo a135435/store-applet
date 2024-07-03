@@ -20,7 +20,7 @@
 				<view class="detail-title">{{ modal.cateName }}</view>
 				<scroll-view class="card-list" :style="goodsBarStyle" scroll-y @scrolltolower="loadGoodsData">
 					<view class="card-item" v-for="item in goodsList"
-						@click="jumpToUrl('GoodsDetail', { id: item.id, type: 1, placeOrder: modal.placeOrder })"
+						@click="jumpToUrl('GoodsDetail', { id: item.id, placeOrder: modal.placeOrder })"
 						:key="item.id">
 						<Card :cardInfo='item' @chooseSku='chooseSku' @updateCart="updateCart" @delCart="delCart">
 						</Card>
@@ -31,7 +31,7 @@
 			</view>
 		</view>
 		<GoodsSkuModal v-model:show="show" :place-order="modal.placeOrder" :is-auto-computed-price="false"
-			:is-show-init-cart-count="true" @add-cart="addCart" :state="skuState" type="shop" :safeBottom='false' />
+			:is-show-init-cart-count="true" @add-cart="addCart" :state="skuState" :type="modalBtnType" :safeBottom='false' />
 	</view>
 </template>
 
@@ -48,6 +48,8 @@ import goodsEmpty from "@/static/images/category/empty.png";
 import searchIcon from "@/static/images/home/search.png";
 import { userInfoStore } from "@/stores/modules/user";
 import { storeToRefs } from "pinia";
+import { GoodsType } from "@/enum/goodsTypeEnum";
+type BtnType = "cart" | "shop" | 'integral';
 const { token } = storeToRefs(userInfoStore())
 const initParams: any = {
 	type: null,
@@ -70,11 +72,17 @@ const { goodsList, loadGoodsData, goodsLoading, reloadGoodsData } = useGoodData(
 const { addCart, updateCart, delCart } = useCartOpt(goodsList)
 const show = ref<boolean>(false)
 const skuState = ref<any>({})
+const modalBtnType = ref<BtnType>('shop')
 //购买
 const chooseSku = (id: string) => {
 	//获取当前商品
 	const info = goodsList.value.find(item => item.id === id) || {}
 	skuState.value = JSON.parse(JSON.stringify(info))
+	if(skuState.value?.type == GoodsType.INTEGRAL_GOODS){
+		modalBtnType.value = 'integral'
+	}else{
+		modalBtnType.value = 'shop'
+	}
 	show.value = true
 }
 
