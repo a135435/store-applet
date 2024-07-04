@@ -14,7 +14,6 @@
 				</view>
 				<view class="content-detail">
 					<GoodsTitle :state="tempRef" />
-					<!-- <IntegralContent></IntegralContent> -->
 					<PriceContent :appletProductSpecDTOList='skuList' :is-auto-computed="isAutoComputedPrice" :sku-info="curGoodsInfo" />
 				</view>
 			</view>
@@ -48,8 +47,6 @@
 							:disabled="!cartNum || !curSku">{{ tempRef.isPres == 1 ? '开方购买' : "去下单" }}</van-button>
 					</view>
 				</view>
-				<van-button v-if="type === 'integral'" type="primary" custom-style='width: 100%;' round
-					@click="handleClick('shop')" :disabled="!cartNum">立即兑换</van-button>
 			</view>
 		</view>
 	</van-popup>
@@ -60,7 +57,6 @@ import { ref, reactive, toRef, computed, watch } from "vue"
 import GoodsTitle from "../GoodsTitle.vue"
 import NumberBox from "@/pages/Category/components/NumberBox.vue"
 import PriceContent from "@/pages/Category/components/PriceContent.vue"
-import IntegralContent from "@/pages/Category/components/IntegralContent.vue"
 import MaskBanner from "@/components/MaskBanner/index.vue";
 import TagBtn from "@/components/TagBtn/index.vue";
 import { goodsDetail } from "@/services/api/product"
@@ -68,7 +64,7 @@ import { isObject } from "@/utils/isUtils";
 import useCart from "./hooks/useCart";
 import type { BtnType, OptionAdd } from "./hooks/useCart";
 import type { StyleValue } from "vue";
-import { GoodsType } from "@/enum/goodsTypeEnum";
+import { GoodsType, } from "@/enum/goodsTypeEnum";
 interface Props {
 	isShowInitCartCount: boolean;
 	productId?: string;
@@ -82,7 +78,7 @@ interface Props {
 	//提交类型
 	modalType: BtnType,
 	placeOrder: string | null,
-	skuId: string | null
+	skuId: string | null,
 }
 const props = withDefaults(defineProps<Props>(), {
 	isShowInitCartCount: false,
