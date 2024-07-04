@@ -1,36 +1,40 @@
 import { ref } from "vue";
 import { swiperList } from "@/services/api/home";
 import { useCommon } from "@/hooks";
+type Position = 0 | 1;
+interface Params {
+  CurrentPosition: Position;
+}
 export default function () {
-    const { jumpToUrl } = useCommon()
-    const swiperData = ref<any[]>([])
-    const getSwiperData = async () => {
-        try {
-            const params = {
-                CurrentPosition: 0
-            }
-            const res = await swiperList(params)
-            swiperData.value = res
-        } catch (error) {
-            // uni.showToast({
-            //     title: `获取失败：${error}`,
-            //     icon: "none",
-            //     mask:true
-            // })
-            console.log(`获取失败：${error}`)
-        }
+  const { jumpToUrl } = useCommon();
+  const swiperData = ref<any[]>([]);
+  const getSwiperData = async (position: Position) => {
+    try {
+      const params: Params = {
+        CurrentPosition: position,
+      };
+      const res = await swiperList(params);
+      swiperData.value = res;
+    } catch (error) {
+      // uni.showToast({
+      //     title: `获取失败：${error}`,
+      //     icon: "none",
+      //     mask:true
+      // })
+      console.log(`获取失败：${error}`);
     }
-    const handleSwiperClick = (item: any) => {
-        if (item.redirect == 0) {
-            return
-        }
-        jumpToUrl('GoodsDetail',{
-            id: item.productId 
-        })
+  };
+  const handleSwiperClick = (item: any) => {
+    if (item.redirect == 0) {
+      return;
     }
-    return {
-        swiperData,
-        getSwiperData,
-        handleSwiperClick,
-    }
+    jumpToUrl("GoodsDetail", {
+      id: item.productId,
+    });
+  };
+  return {
+    swiperData,
+    getSwiperData,
+    handleSwiperClick,
+  };
 }
