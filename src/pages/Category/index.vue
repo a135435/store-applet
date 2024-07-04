@@ -13,16 +13,14 @@
 		</view>
 		<view class="content-box">
 			<view class="sidebar" :style="sideBarStyle">
-				<SideBar :value="modal.cateId" :type="modal.type" @onChange="handleSideClick" 
-					:name="modal.cateName"></SideBar>
+				<SideBar :value="modal.cateId" :type="modal.type" @onChange="handleSideClick" :name="modal.cateName">
+				</SideBar>
 			</view>
 			<view class="content-detail">
 				<view class="detail-title">{{ modal.cateName }}</view>
 				<scroll-view class="card-list" :style="goodsBarStyle" scroll-y @scrolltolower="loadGoodsData">
-					<view class="card-item" v-for="item in goodsList"
-						@click="jumpToUrl('GoodsDetail', { id: item.id, placeOrder: modal.placeOrder })"
-						:key="item.id">
-						<Card :cardInfo='item' @chooseSku='chooseSku' @updateCart="updateCart" @delCart="delCart">
+					<view class="card-item" v-for="item in goodsList" @click="jumpDetail(item)" :key="item.id">
+						<Card :cardInfo='item' :exist-integral="modal.isIntegral" @chooseSku='chooseSku' @updateCart="updateCart" @delCart="delCart">
 						</Card>
 					</view>
 					<LoadLoading :show='goodsLoading' />
@@ -31,7 +29,10 @@
 			</view>
 		</view>
 		<GoodsSkuModal v-model:show="show" :place-order="modal.placeOrder" :is-auto-computed-price="false"
-			:is-show-init-cart-count="true" @add-cart="addCart" :state="skuState" :type="modalBtnType" :safeBottom='false' />
+			:is-show-init-cart-count="true" @add-cart="addCart" :state="skuState" :type="modalBtnType"
+			:safeBottom='false' />
+		<IntegralModal v-model:show="showIntegralModal" :place-order="modal.placeOrder" :is-auto-computed-price="false"
+			:state="skuState" :safeBottom='false' />
 	</view>
 </template>
 
@@ -40,28 +41,31 @@ import { onShow, onLoad } from "@dcloudio/uni-app";
 import { ref, watch, computed, onMounted } from "vue"
 import { useGoodData, useRecipeHint, useCartOpt } from "./hooks"
 import { useCommon } from "@/hooks";
-import SideBar,{type SideInfo} from "./components/SideBar.vue";
+import SideBar, { type SideInfo } from "./components/SideBar.vue";
 import Card from "./components/Card/index.vue";
 import LoadLoading from "@/components/LoadLoading/index.vue"
 import GoodsSkuModal from "./goodsDetail/components/GoodsSkuModal/index.vue"
+import IntegralModal from "./goodsDetail/components/IntegralModal/index.vue"
 import goodsEmpty from "@/static/images/category/empty.png";
 import searchIcon from "@/static/images/home/search.png";
 import { userInfoStore } from "@/stores/modules/user";
 import { storeToRefs } from "pinia";
-import { GoodsType } from "@/enum/goodsTypeEnum";
-type BtnType = "cart" | "shop" | 'integral';
+import { GoodsExistIntegralEnum, GoodsType } from "@/enum/goodsTypeEnum";
+type BtnType = "cart" | "shop";
 const { token } = storeToRefs(userInfoStore())
 const initParams: any = {
 	type: null,
 	cateId: '',
 	cateName: '全部',
 	placeOrder: null,
+	isIntegral: 0,
 }
 const modal = ref<{
 	type: GoodsNamesType,
 	cateId: string,
 	cateName: string,
 	placeOrder: any,
+	isIntegral: GoodsExistIntegralType
 }>({ ...initParams })
 const { jumpToUrl, customStyle, handleBack, rectInfo } = useCommon()
 const { goodsBarStyle, sideBarStyle } = useRecipeHint()
@@ -70,6 +74,8 @@ const { goodsList, loadGoodsData, goodsLoading, reloadGoodsData } = useGoodData(
 	modal
 })
 const { addCart, updateCart, delCart } = useCartOpt(goodsList)
+//积分
+const showIntegralModal = ref<boolean>(false)
 const show = ref<boolean>(false)
 const skuState = ref<any>({})
 const modalBtnType = ref<BtnType>('shop')
@@ -78,33 +84,45 @@ const chooseSku = (id: string) => {
 	//获取当前商品
 	const info = goodsList.value.find(item => item.id === id) || {}
 	skuState.value = JSON.parse(JSON.stringify(info))
-	if(skuState.value?.type == GoodsType.INTEGRAL_GOODS){
-		modalBtnType.value = 'integral'
-	}else{
-		modalBtnType.value = 'shop'
+	if (modal.value.isIntegral == GoodsExistIntegralEnum.Exist) {
+		skuState.value.integral = info.integral
+		return
 	}
+	modalBtnType.value = 'shop'
 	show.value = true
 }
+const jumpDetail = (info: any) => {
+	const props = {
+		id: info.id,
+		placeOrder: modal.value.placeOrder,
+		isIntegral: modal.value.isIntegral
+	}
+	jumpToUrl('GoodsDetail', props)
+}
 
-const handleSideClick = (info:SideInfo) => {
-	if(goodsLoading.value){
-        uni.showToast({
-            title:'数据正在加载中，请勿重复点击',
-            mask:true,
-            icon:'none'
-        })
-        return
-    }
+const handleSideClick = (info: SideInfo) => {
+	if (goodsLoading.value) {
+		uni.showToast({
+			title: '数据正在加载中，请勿重复点击',
+			mask: true,
+			icon: 'none'
+		})
+		return
+	}
 	modal.value.cateId = info.id
 	modal.value.cateName = info.name
-	reloadGoodsData()}
+	reloadGoodsData()
+}
 watch(() => token.value, () => {
 	reloadGoodsData()
 })
-onLoad(({ id, name, placeOrder, type }) => {
+onLoad(({ id, name, placeOrder, type, isIntegral }) => {
 	if (id) {
 		modal.value.cateId = id
 		modal.value.cateName = name
+	}
+	if (isIntegral) {
+		modal.value.isIntegral = isIntegral
 	}
 	modal.value.type = type
 	modal.value.placeOrder = placeOrder
@@ -146,11 +164,12 @@ onShow(() => {
 					height: 30rpx;
 					margin-right: 10rpx;
 				}
-				.input-warp{
-                    color: #999;
-                    font-size: 28rpx;
-                    flex: 1;
-                }
+
+				.input-warp {
+					color: #999;
+					font-size: 28rpx;
+					flex: 1;
+				}
 			}
 		}
 	}

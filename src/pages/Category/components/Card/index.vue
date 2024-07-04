@@ -10,10 +10,11 @@
 		<view class="card-content">
 			<GoodsTitle :state="cardInfo" :custom-style="{ fontSize: '26rpx' }" />
 			<view class="content-opt">
-				<!-- <IntegralContent :price-font-size="36"></IntegralContent> -->
-				<PriceContent :sku-info="minSkuInfo" :is-suffix="cardInfo.type == GoodsType.COMMON_GOODS
+				<IntegralContent :price-font-size="36" v-if="existIntegral == GoodsExistIntegralEnum.Exist">
+				</IntegralContent>
+				<PriceContent v-else :sku-info="minSkuInfo" :is-suffix="cardInfo.type == GoodsType.COMMON_GOODS
 					&& (cardInfo.appletProductSpecDTOList && cardInfo.appletProductSpecDTOList.length > 1)" :price-font-size="36" />
-				<template v-if="cardInfo.type == GoodsType.INTEGRAL_GOODS">
+				<template v-if="existIntegral == GoodsExistIntegralEnum.Exist">
 					<view @click.stop="handleClick">
 						<van-button type="primary" size="small" round>兑换</van-button>
 					</view>
@@ -47,19 +48,21 @@ import PriceContent from "../PriceContent.vue"
 import { userInfoStore } from "@/stores/modules/user";
 import MaskBanner from "@/components/MaskBanner/index.vue";
 import { isNullOrUnDef } from "@/utils/isUtils";
-import { GoodsType } from "@/enum/goodsTypeEnum";
+import { GoodsType, GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
 import { filterSkuMin } from "@/utils/commonUtils";
 import { storeToRefs } from "pinia";
 import { useCommon } from "@/hooks";
 interface Props {
 	cardInfo: any;
+	existIntegral: GoodsExistIntegralType;
 }
 interface OptionUpdate { productId: string, specId: string, number: number };
 interface OptionDel { productId: string, specId: string };
 const { token } = storeToRefs(userInfoStore())
 const { jumpToUrl } = useCommon()
 const props = withDefaults(defineProps<Props>(), {
-	cardInfo: () => ({})
+	cardInfo: () => ({}),
+	existIntegral: 0
 })
 const emits = defineEmits<{
 	(e: 'chooseSku', id: string): void;
@@ -68,7 +71,13 @@ const emits = defineEmits<{
 }>()
 const normalMaxSize = ref<number>(0);
 const skuList = computed<any[]>(() => {
-	return props.cardInfo?.appletProductSpecDTOList || []
+	let list = []
+	if (props.existIntegral == GoodsExistIntegralEnum.Exist) {
+		list = props.cardInfo?.appletPointSpecDTOList || []
+	} else {
+		list = props.cardInfo?.appletProductSpecDTOList || []
+	}
+	return list
 });
 
 //最小规格数据
@@ -90,10 +99,10 @@ const totalStock = computed(() => {
 })
 
 const handleClick = () => {
-	// if (!token.value) {
-	// 	jumpToUrl('Login')
-	// 	return
-	// }
+	if (!token.value) {
+		jumpToUrl('Login')
+		return
+	}
 	emits('chooseSku', props.cardInfo.id)
 }
 const handleCartUpdate = (val: number, count: number) => {

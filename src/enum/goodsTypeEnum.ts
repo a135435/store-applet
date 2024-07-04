@@ -5,6 +5,11 @@ export const enum GoodsType{
     THERAPY,
     //普通商品
     COMMON_GOODS,
-    //积分商品
-    INTEGRAL_GOODS,
+}
+
+export const enum GoodsExistIntegralEnum{
+    /**不存在积分商品 */
+    NotExist,
+    /**存在积分商品 */
+    Exist,
 }

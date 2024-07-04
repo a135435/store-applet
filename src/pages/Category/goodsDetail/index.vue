@@ -4,7 +4,7 @@
 			:style="{ 'padding-top': `${rectInfo.mTSize}px`, 'height': `${rectInfo.rectbtnHeight}px` }">
 			<NavBar title='商品详情' @backEv="handleBack('Home')"></NavBar>
 		</view> -->
-		<SuspendGloblue :times="15" ></SuspendGloblue>
+		<SuspendGloblue :times="15" v-if="existIntegral == GoodsExistIntegralEnum.NotExist"></SuspendGloblue>
 		<view class="goods-content">
 			<swiper class="content-swiper" circular indicator-color='#fff' :indicator-dots="true"
 				indicator-active-color='var(--primary-color)' :autoplay="false" :interval="3000">
@@ -19,8 +19,8 @@
 					<view class="content-banner">
 						<view class="banner-header">
 							<view class="banner-price">
-								<!-- <IntegralContent></IntegralContent> -->
-								<PriceContent :sku-info="curGoodsInfo" />
+								<IntegralContent v-if="existIntegral == GoodsExistIntegralEnum.Exist"></IntegralContent>
+								<PriceContent :sku-info="curGoodsInfo" v-else />
 								<template v-if="curType == GoodsType.THERAPY">
 									<view class="price-tag" style="background-color:#4BE092">{{
 										isNumber(curGoodsInfo.dailyCost) ? (curGoodsInfo.dailyCost / 100).toFixed(2) :
@@ -57,14 +57,15 @@
 									</TagBtn>
 								</view>
 							</template>
-							<TagBtn :active="true" type="warning" custom-style="margin:0 20rpx 20rpx 0;border-radius:8rpx;">
+							<TagBtn :active="true" type="warning"
+								custom-style="margin:0 20rpx 20rpx 0;border-radius:8rpx;">
 								可获得200积分
 							</TagBtn>
 						</view>
 					</view>
 				</BannerContainer>
 				<BannerContainer custom-style="margin-bottom:20rpx;" title="规格选择"
-					v-if="curType == GoodsType.COMMON_GOODS || curType == GoodsType.INTEGRAL_GOODS">
+					v-if="existIntegral == GoodsExistIntegralEnum.Exist || curType == GoodsType.COMMON_GOODS">
 					<view class="banner-sku">
 						<view class="sku-list">
 							<view class="sku-item" v-for="item in skuList" :key="item.id" @click='changeSku(item)'>
@@ -73,7 +74,7 @@
 								</TagBtn>
 							</view>
 						</view>
-						<view class="sku-right" @click="handleShowModal('sku')">
+						<view class="sku-right" v-if="existIntegral == GoodsExistIntegralEnum.NotExist" @click="handleShowModal('sku')">
 							<van-icon name="arrow" />
 						</view>
 					</view>
@@ -104,7 +105,7 @@
 			</view>
 		</view>
 		<view class="footer-box isIPhoneXRegexBottom">
-			<view class="footer-left" v-if="curType != GoodsType.INTEGRAL_GOODS">
+			<view class="footer-left" v-if="existIntegral == GoodsExistIntegralEnum.NotExist">
 				<view class="share">
 					<image src="../../../static/images/common/share.png" mode="aspectFill"></image>
 					<view class="share-text">分享</view>
@@ -124,40 +125,49 @@
 				</view>
 			</view>
 			<view class="footer-right">
-				<view class="btn-store" v-if="curType == GoodsType.OTC_DRUG || curType == GoodsType.COMMON_GOODS">
-					<van-button type="default"
-						custom-style='margin-right: 20rpx;color:var(--primary-color);background:#ecf5ff;' round
-						@click="handleShowModal('jionCart', 'cart')" :disabled="false">加入购物车</van-button>
-					<van-button type="primary" round @click="handleShowModal('jionCart', 'shop')" :disabled="false">{{
-						btnMap[`${tempGoodsInfo.isPres == 1 ? 'drug' : 'save'}`]
-					}}</van-button>
-				</view>
-				<view class="btn-cure" v-if="curType == GoodsType.THERAPY">
-					<van-button type="primary" round @click="handleSave('shop')" custom-style='width:100%;'
-						:disabled="false">提交需求</van-button>
-				</view>
-				<view class="btn-cure" v-if="curType == GoodsType.INTEGRAL_GOODS">
+				<view class="btn-cure" v-if="existIntegral == GoodsExistIntegralEnum.Exist">
 					<van-button type="primary" round @click="handleShowModal('integral', 'shop')"
 						custom-style='width:100%;' :disabled="false">立即兑换</van-button>
 				</view>
+				<template v-else>
+					<view class="btn-store" v-if="curType == GoodsType.OTC_DRUG || curType == GoodsType.COMMON_GOODS">
+						<van-button type="default"
+							custom-style='margin-right: 20rpx;color:var(--primary-color);background:#ecf5ff;' round
+							@click="handleShowModal('jionCart', 'cart')" :disabled="false">加入购物车</van-button>
+						<van-button type="primary" round @click="handleShowModal('jionCart', 'shop')"
+							:disabled="false">{{
+								btnMap[`${tempGoodsInfo.isPres == 1 ? 'drug' : 'save'}`]
+							}}</van-button>
+					</view>
+					<view class="btn-cure" v-if="curType == GoodsType.THERAPY">
+						<van-button type="primary" round @click="handleSave('shop')" custom-style='width:100%;'
+							:disabled="false">提交需求</van-button>
+					</view>
+				</template>
 			</view>
 		</view>
 	</view>
+	<!-- 物流 -->
 	<ExpressTipModal v-model:show="showExpressTip" />
+	<!-- 商品规格 -->
 	<GoodsSkuModal v-model:show="showSku" v-model:sku-id="curSku" :place-order="placeOrder" @refresh='handleRefresh'
 		:is-show-init-cart-count="true" :modalType='modalType' :type="_btnType" :state='tempGoodsInfo' />
+	<!-- 购物车 -->
 	<CartModal v-model:show="showCartModal" :placeOrder='placeOrder' @refresh='handleRefresh'></CartModal>
+	<!-- 积分商品规格 -->
+	<IntegralModal v-model:show="showIntegralModal" v-model:sku-id="curSku" :place-order="placeOrder"
+		:state='tempGoodsInfo'></IntegralModal>
 </template>
 
 <script setup lang="ts">
 import { onLoad, onShareAppMessage } from "@dcloudio/uni-app";
 import { ref, computed, reactive, watch } from "vue"
-// import NavBar from "./components/NavBar.vue"
 import type { GoodsDetailModalType } from "./types";
 import SuspendGloblue from "./components/SuspendGloblue.vue";
 import GoodsSkuModal from "./components/GoodsSkuModal/index.vue"
 import CartModal from "./components/CartModal/index.vue"
 import GoodsTitle from "./components/GoodsTitle.vue"
+import IntegralModal from "./components/IntegralModal/index.vue";
 import PriceContent from "@/pages/Category/components/PriceContent.vue"
 import IntegralContent from "@/pages/Category/components/IntegralContent.vue"
 import BannerContainer from "@/components/BannerContainer/index.vue";
@@ -169,7 +179,7 @@ import ProductList from "./components/ProductList.vue";
 import { userInfoStore } from "@/stores/modules/user";
 import type { BtnType } from "./components/GoodsSkuModal/hooks/useCart";
 import useCart from "./components/GoodsSkuModal/hooks/useCart";
-import { GoodsType } from "@/enum/goodsTypeEnum";
+import { GoodsType, GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
 import { isNumber } from "@/utils/isUtils";
 import { useGoodsInfo, useCartInfo, useCureInfo } from "./hooks"
 import { useCommon } from "@/hooks";
@@ -177,12 +187,13 @@ import "@/static/css/quill.bubble.css"
 import "@/static/css/quill.core.css"
 import "@/static/css/quill.snow.css"
 import { storeToRefs } from "pinia";
+interface Options { id: string, type: string, isIntegral: GoodsExistIntegralType, skuId: string, placeOrder: string }
 //代下单
 const placeOrder = ref<string>(null)
 const isInitSku = ref<boolean>(false)
 const { jumpToUrl, rectInfo, handleBack, contactUs } = useCommon()
 const { token } = storeToRefs(userInfoStore())
-const { tempGoodsInfo, initSaled, showSku, detailId, productInsertsDTO, customStyleTag, getDetail, modalType, productRemark, _btnType, curType } = useGoodsInfo()
+const { tempGoodsInfo, initSaled, showSku, detailId, productInsertsDTO, existIntegral, customStyleTag, getDetail, modalType, productRemark, _btnType, curType, showIntegralModal } = useGoodsInfo()
 const { getCartCount, tempCartNum, showCartModal, btnMap } = useCartInfo()
 const { handleSave, curSku, curGoodsInfo, skuList } = useCart({ goodsInfo: tempGoodsInfo, placeOrder, isInitSku })
 const { tagList, expressTagList, showExpressTip } = useCureInfo(tempGoodsInfo, curGoodsInfo)
@@ -230,17 +241,16 @@ const handleShowModal = (type: GoodsDetailModalType, _modalType?: BtnType) => {
 			break;
 		//选规格
 		case 'sku':
-			showSku.value = true
-			if(curType.value == GoodsType.INTEGRAL_GOODS){
-				_btnType.value = 'integral'
+			if (existIntegral.value == GoodsExistIntegralEnum.Exist) {
+				showIntegralModal.value = true
 				return
 			}
+			showSku.value = true
 			_btnType.value = 'shop'
 			break;
 		//积分兑换
 		case 'integral':
-			showSku.value = true
-			_btnType.value = 'integral'
+			showIntegralModal.value = true
 			break;
 		default:
 			break;
@@ -254,9 +264,12 @@ const handleRefresh = () => {
 watch(() => token.value, () => {
 	getCartCount()
 })
-onLoad((options: { id: string, type: string, skuId: string, placeOrder: string }) => {
+onLoad((options: Options) => {
 	detailId.value = options.id
 	placeOrder.value = options.placeOrder
+	if (options.isIntegral) {
+		existIntegral.value = options.isIntegral
+	}
 	if (options.skuId) {
 		isInitSku.value = true
 		curSku.value = options.skuId

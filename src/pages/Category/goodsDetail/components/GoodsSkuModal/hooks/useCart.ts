@@ -32,7 +32,7 @@ interface Props {
   isInitSku?: Ref<boolean>;
 }
 
-export type BtnType = "cart" | "shop" | 'integral';
+export type BtnType = "cart" | "shop";
 
 export default function ({goodsInfo,isInitSku,placeOrder}:Props) {
   const { token, info: userInfo } = storeToRefs(userInfoStore());
