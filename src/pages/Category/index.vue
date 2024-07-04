@@ -20,7 +20,7 @@
 				<view class="detail-title">{{ modal.cateName }}</view>
 				<scroll-view class="card-list" :style="goodsBarStyle" scroll-y @scrolltolower="loadGoodsData">
 					<view class="card-item" v-for="item in goodsList" @click="jumpDetail(item)" :key="item.id">
-						<Card :cardInfo='item' @chooseSku='chooseSku' @updateCart="updateCart" @delCart="delCart">
+						<Card :cardInfo='item' :exist-integral="modal.isIntegral" @chooseSku='chooseSku' @updateCart="updateCart" @delCart="delCart">
 						</Card>
 					</view>
 					<LoadLoading :show='goodsLoading' />
