@@ -1,5 +1,6 @@
 <template>
-  <view class="home cancel-scrollbar"  > 
+  <view class="home cancel-scrollbar"  >
+
     <image
         class="homeBg"
         :src="integralHomeBG"
@@ -18,9 +19,13 @@
         <view class="balance" >
             <view class="balanceTitle" >积分余额</view>
             <view class="balanceNum" >20</view>
-            <view class="balanceChannel" >
+            <view class="balanceChannel" @click="channelPopupShow = true" >
                 当前渠道：商城<image class="customer-icon" :src="switchover" mode="aspectFit"></image>
             </view>
+            <!-- 渠道选择popup -->
+        <van-popup :show="channelPopupShow" round position="bottom"  @close="closeChannelPopup" :z-index="999" >
+            <van-picker :columns="columns" @confirm="channelConfirm" @cancel="closeChannelPopup" show-toolbar="true" />
+            </van-popup>
         </view>
         <view class="rectangle" >
             <view class="rectangleItem" >积分规则</view>
@@ -35,47 +40,7 @@
     </view>
     <view class="mainContainer" >
         <view class="levelTitle" >会员等级</view>
-        <view class="levelSwiperContainer" > 
-            <swiper
-            :current="currentRef"
-            class="level-swiper"
-            previous-margin="48rpx"
-            next-margin="48rpx"
-            @change="levelSwiperData"
-            >
-            <swiper-item class="level-swiper-item" :class="{ 'is-active': currentRef == 0 }">
-                <view class="level-view"  @click.stop>
-                    <image class="level-view-Bg" :src="vipLevelBG1" mode="scaleToFill"/>
-                    <view class="level-view-title colorBronze" >已达成</view>
-                    <view class="level-propgress" >
-                        <view class="propgress-title colorBronze" >您已达成此等级。</view>
-                        <van-progress :percentage="50" stroke-width="8" :show-pivot="false" color="linear-gradient( 90deg, #72D5EC 0%, #89ECF2 100%)" />
-                    </view>
-                </view>
-            </swiper-item>
-            <swiper-item class="level-swiper-item" :class="{ 'is-active': currentRef == 1 }">
-                <view class="level-view" @click.stop>
-                    <image class="level-view-Bg" :src="vipLevelBG2" mode="scaleToFill"/>
-                    <view class="level-view-title colorSilver" >当前等级</view>
-                    <view class="level-propgress" >
-                        <view class="propgress-title colorSilver" >您已达成此等级。</view>
-                        <van-progress :percentage="50" stroke-width="8" :show-pivot="false" color="linear-gradient( 90deg, #93A5E2 0%, #89BEEA 68%)" />
-                    </view>
-                </view>
-            </swiper-item>
-            <swiper-item class="level-swiper-item" :class="{ 'is-active': currentRef == 2 }">
-                <view class="level-view" @click.stop>
-                    <image class="level-view-Bg" :src="vipLevelBG3" mode="scaleToFill"/>
-                    <view class="level-view-title colorGold" >当前等级</view>
-                    <view class="level-propgress" >
-                        <view class="propgress-title colorGold" >需达成上一等级解锁。</view>
-                        <van-progress :percentage="50" stroke-width="8" :show-pivot="false" color="linear-gradient( 90deg, #FFE285 0%, #FFAF7E 100%)" />
-                    </view>
-                </view>
-            </swiper-item>
-
-            </swiper>
-        </view>
+        <level-swiper/>
         <view class="mainContainerContent px-24" >
             <!-- 分类 -->
             <BannerContainer custom-style="margin: 16rpx 0rpx;" :is-show-title="false" >
@@ -89,8 +54,8 @@
                 </view>
             </BannerContainer>
             <!-- 轮播 -->
-            <view v-if="swiperData.length > 0" >
-                <slideshow :swiperData="swiperData" ></slideshow>
+            <view>
+                <slideshow />
             </view>
             <!-- 赚积分 -->
             <BannerContainer custom-style="margin-top: 16rpx" :isShowLine="false" title="签到赚积分" >
@@ -150,10 +115,15 @@
             <BannerContainer custom-style="margin-top: 16rpx" :isShowLine="false" title="我能兑" >
                 <goods-card :goodsData="[1,2]" class="goodsCard" ></goods-card>
             </BannerContainer>
+            <!-- 范围筛选 -->
+            <BannerContainer custom-style="margin: 16rpx 0rpx;" :is-show-title="false" >
+                <filter-goods/>
+            </BannerContainer>
         </view>
     </view>
     
 </view>
+
 </template>
 
 <script setup lang="ts">
@@ -163,9 +133,7 @@ const { customStyle, jumpToUrl, rectInfo, contactUs } = useCommon();
 import searchIcon from "@/static/images/home/search.png";
 import switchover from "@/static/images/integralHome/switchover.png"
 import tip from "@/static/images/common/tip.png";
-import vipLevelBG1 from "@/static/images/integralHome/vipLevelBG1.png"
-import vipLevelBG2 from "@/static/images/integralHome/vipLevelBG2.png"
-import vipLevelBG3 from "@/static/images/integralHome/vipLevelBG3.png"
+
 import integralHomeBG from "@/static/images/integralHome/integralHomeBG.png"
 import integralImg from "@/static/images/integralHome/integral.png"
 import coinIcon from "@/static/images/integralHome/coinIcon.png"
@@ -175,25 +143,8 @@ import lookGoods from "@/static/images/integralHome/lookGoods.png"
 import BannerContainer from "@/components/BannerContainer/index.vue";
 import slideshow from "./components/slideshow.vue"
 import goodsCard from "./components/goodsCard.vue"
-
-const currentRef = ref(1)
-const levelSwiperData = (event)=>{
-    const {current: current, source: source} = event.detail
-    console.log(current,source);
-    currentRef.value = current
-}
-
-const swiperData = [
-    {
-        imgPath:vipLevelBG1
-    },
-    {
-        imgPath:vipLevelBG2
-    },
-    {
-        imgPath:vipLevelBG3
-    }
-]
+import levelSwiper from "./components/levelSwiper.vue"
+import filterGoods from "./components/filterGoods.vue"
 
 const signInData = ref([
     {
@@ -249,13 +200,24 @@ const classify =[
     }
 ]
 
+const channelPopupShow = ref(false)
+const closeChannelPopup = ()=>{
+    channelPopupShow.value = false
+}
+const channelConfirm = (event)=>{
+    console.log(event,'选中的渠道');
+    
+}
+const columns = ref([
+    '商城'
+])
+
 </script>
 <style scoped lang="scss">
 .home{
     --warning-background-color-gradient:linear-gradient( 270deg, #FFA317 0%, #FFC13A 50%, #FFE05C 100%);
     --button-warning-background-color:var(--warning-background-color-gradient);
     --button-warning-border-color:var(--warning-background-color-gradient);
-    height: 100%;
     .homeBg{
         width: 100%;
         height: 70%;
@@ -365,60 +327,7 @@ const classify =[
         font-size: 32rpx;
         font-weight: bold;
     }
-    .levelSwiperContainer{
-        .level-swiper{
-            height: 380rpx;
-            .level-swiper-item{
-                box-sizing: border-box;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                .level-view{
-                    position: relative;
-                    width: 95%;
-                    height: 80%;
-                    transition:  width 0.5s ease, height 0.5s ease;
-                    // border: 1px solid red;
-                    .level-view-Bg{
-                        width: 100%;
-                        height: 100%;
-                        position: absolute;
-                        top: 0px ;
-                        left: 0px;
-                        z-index: -1;
-                    }
-                    .level-view-title{
-                        font-size: 25rpx;
-                        position: absolute;
-                        top: 33%;
-                        left: 32rpx;
-                    }
-                    .level-propgress{
-                        width: 90%;
-                        position: absolute;
-                        bottom: 12%;
-                        left: 32rpx;
-                        .propgress-title{
-                            font-size: 22rpx;
-                            margin: 20rpx 0rpx;
-                            display: flex;
-                            align-items: center;
-                            .customer-icon{
-                                width: 20rpx;
-                                height: 20rpx;
-                            }
-                        }
-                    }
-                }
-               
-            }
-            .is-active>.level-view{
-                width: 100%;
-                height: 100%;
-            }
-        }
-        
-    }
+   
     .mainContainerContent{
         .classifyContainer{
             display: flex;
@@ -556,15 +465,7 @@ const classify =[
 .px-24{
     padding: 0rpx 24rpx;
 }
-.colorBronze{
-    color: #5AB5C5;
-}
-.colorSilver{
-    color: #7785B1;
-}
-.colorGold{
-    color: #EEA61D;
-}
+
 .colorRed{
     color: #FF6864;
 }
@@ -577,8 +478,6 @@ const classify =[
 </style>
 <style>
 page{
-    /* background-color:#FCFAE5 ; */
     height: 100%;
-    /* background: url("@/static/images/integralHome/integralHomeBG.png"); */
 }
 </style>

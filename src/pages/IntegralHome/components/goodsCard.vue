@@ -1,11 +1,13 @@
 <template>
   <view class="goodsContainer" >
     <view class="goodsItem" >
-      <image
-        src="../../../static//images/category/cartBg.png"
-        mode="scaleToFill"
-      />
-      <view class="goodsName" >清沐纯子抽纸大包纸巾家用清沐纯子抽纸</view>
+      <view>
+        <image
+          src="../../../static//images/category/cartBg.png"
+          mode="scaleToFill"
+        />
+        <view class="goodsName" >清沐纯子抽纸大包纸巾家用清沐纯子抽纸</view>
+      </view>
       <view class="goodsInfo" >
         <view class="goodsNum" >
           <view class="goodsPrice" > <text class="priceNum" >2000</text>积分 </view>
@@ -16,11 +18,13 @@
       </view>
     </view>
     <view class="goodsItem" >
-      <image
-        src="../../../static//images/category/empty.png"
-        mode="scaleToFill"
-      />
-      <view class="goodsName" >清沐纯子抽纸大包纸巾家用清沐纯子抽纸</view>
+      <view>
+        <image
+          src="../../../static//images/category/empty.png"
+          mode="scaleToFill"
+        />
+        <view class="goodsName" >清沐纯子抽纸大包纸巾家用清沐纯子抽纸</view>
+      </view>
       <view class="goodsInfo" >
         <view class="goodsNum" >
           <view class="goodsPrice" > <text class="priceNum" >2000</text>积分 </view>
@@ -63,6 +67,7 @@ const props = defineProps<{
   .goodsItem{
     // border: 1px solid red;
     display: flex;
+    justify-content: space-between;
     flex-direction: column;
     gap: 12rpx;
     image{

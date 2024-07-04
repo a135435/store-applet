@@ -1,5 +1,5 @@
 <template>
-  <swiper class="warp-swiper" :autoplay="true" circular :indicator-dots="true" indicator-active-color="#fff"
+  <swiper class="warp-swiper" v-if="swiperData.length > 0" :autoplay="true" circular :indicator-dots="true" indicator-active-color="#fff"
     :interval="3000">
     <swiper-item v-for="(item, index) in swiperData" :key="item.id">
       <view class="swiper-item" @click="handleSwiperClick(item)">
@@ -11,14 +11,14 @@
 
 <script setup lang="ts">
 import { ref, reactive, toRefs, onMounted } from 'vue'
-const props = defineProps<{
-  swiperData:any[]
-}>()
+import useSwiperData  from "@/pages/Home/hooks/useSwiperData"
+import { onLoad } from '@dcloudio/uni-app';
+const { swiperData, getSwiperData, handleSwiperClick } = useSwiperData();
+import { SwiperPositionEnum } from "@/enum/userTypeEnum";
 
-const handleSwiperClick = (item)=>{
-  console.log(item);
-  
-}
+onLoad(()=>{
+  getSwiperData(SwiperPositionEnum.Integral)
+})
 </script>
 <style scoped lang="scss">
 .warp-swiper {
