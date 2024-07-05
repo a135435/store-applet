@@ -1,6 +1,6 @@
 <template>
   <view class="suspend-card">
-    <image :src="watchSuspendIcon" mode="aspectFit"></image>
+    <image :src="watchSuspendIcon" mode="aspectFill"></image>
     <view class="card-content">
       <view class="content-title">{{ computedSeconds }}</view>
       <view class="content-desc">观看{{ times }}s后获得奖励</view>
@@ -43,7 +43,6 @@ watch(() => props.times, (newVal) => {
   }, 1000);
 })
 onUnmounted(() => {
-  console.log('卸载');
   clearInterval(timer.value)
 })
 </script>

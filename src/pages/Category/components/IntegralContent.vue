@@ -1,14 +1,12 @@
 <template>
     <view class="intagral-warp">
-        <view class="warp-content">
-            <text class="content-num" :style="priceStyle">{{ props.skuInfo.exchangePoints }}</text>
-            <text class="content-text">积分</text>
-        </view>
-        <view class="warp-icon" v-if="_price>0">+</view>
-        <view class="warp-price" v-if="_price>0">
+        <text class="content-num" :style="priceStyle">{{ props.skuInfo.exchangePoints || 0 }}</text>
+        <text class="content-text">积分</text>
+        <template v-if="_price>0" >
+            <text class="warp-icon">+</text>
             <text class="price-icon">￥</text>
             <text class="price-num" :style="priceStyle">{{ _price.toFixed(props.remainder) }}</text>
-        </view>
+        </template>
     </view>
 </template>
 
@@ -36,7 +34,6 @@ const props = withDefaults(defineProps<Props>(), {
 })
 const _price = computed<number>(() => {
 	let price = props.skuInfo?.exchangePrice || 0
-    console.log(props.skuInfo,'====sku====');
 	return props.isCut ? price / 100 : price
 })
 const priceStyle = computed<StyleValue>(() => {
@@ -51,9 +48,6 @@ const priceStyle = computed<StyleValue>(() => {
 
 <style scoped lang="scss">
 .intagral-warp {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
     color: var(--primary-color);
     margin-right: 20rpx;
     font-size: 24rpx;
@@ -66,13 +60,6 @@ const priceStyle = computed<StyleValue>(() => {
     .warp-icon,
     .content-text {
         padding-top: 4rpx;
-    }
-
-    .warp-content {}
-
-    .warp-icon {}
-
-    .warp-price {
     }
     .price-num,.content-num {
         word-break: break-all;

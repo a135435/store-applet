@@ -10,7 +10,7 @@
 		<view class="card-content">
 			<GoodsTitle :state="cardInfo" :custom-style="{ fontSize: '26rpx' }" />
 			<view class="content-opt">
-				<IntegralContent :price-font-size="36" :skuInfo="minSkuInfo" v-if="existIntegral == GoodsExistIntegralEnum.Exist">
+				<IntegralContent :numFontSize="36" :skuInfo="minSkuInfo" v-if="existIntegral == GoodsExistIntegralEnum.Exist">
 				</IntegralContent>
 				<PriceContent v-else :sku-info="minSkuInfo" :is-suffix="cardInfo.type == GoodsType.COMMON_GOODS
 					&& (cardInfo.appletProductSpecDTOList && cardInfo.appletProductSpecDTOList.length > 1)" :price-font-size="36" />
@@ -108,7 +108,7 @@ const handleClick = () => {
 		jumpToUrl('Login')
 		return
 	}
-	emits('chooseSku', props.cardInfo.id)
+	emits('chooseSku', props.cardInfo.id || props.cardInfo.productId)
 }
 const handleCartUpdate = (val: number, count: number) => {
 	if (count > 0) {

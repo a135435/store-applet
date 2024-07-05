@@ -5,8 +5,8 @@
 				<view class="back" @click="handleBack">
 					<van-icon name="arrow-left" />
 				</view>
-				<view class="search-input" @click="jumpToUrl('Search', { isIntegral: existIntegral })">
-					<image class="customer-icon" :src="searchIcon" mode="aspectFit"></image>
+				<view class="search-input" @click="jumpToUrl('Search', { isIntegral: existIntegral,placeOrder:modal.placeOrder })">
+					<image class="customer-icon" :src="searchIcon" mode="aspectFill"></image>
 					<view class="input-warp">商品名称</view>
 				</view>
 			</view>
@@ -84,7 +84,7 @@ const modalBtnType = ref<BtnType>('shop')
 //购买
 const chooseSku = (id: string) => {
 	//获取当前商品
-	const info = goodsList.value.find(item => item.id === id) || {}
+	const info = goodsList.value.find(item => (item.id || item.productId) === id) || {}
 	skuState.value = JSON.parse(JSON.stringify(info))
 	if (existIntegral.value == GoodsExistIntegralEnum.Exist) {
 		showIntegralModal.value = true

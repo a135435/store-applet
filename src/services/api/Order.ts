@@ -12,7 +12,7 @@ const enum OrderApiEnum{
     NonPres="/applet/order/confirmOrder/nonPres",
     Pres="/applet/order/confirmOrder/pres",
     GetRequestNo="/applet/order/getRequestNo",
-    DelOrder="/applet/order/deleteOrder"
+    DelOrder="/applet/order/deleteOrder",
 }
 
 // 售后相关
