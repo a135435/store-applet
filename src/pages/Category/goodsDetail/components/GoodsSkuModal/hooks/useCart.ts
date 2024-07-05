@@ -6,8 +6,8 @@ import { PrescriptionToEdit } from "@/services/api/prescription";
 import { RouteName } from "@/routes/enums/routeNameEnum";
 import { navigateTo } from "@/routes/utils/navigateUtils";
 import { userInfoStore } from "@/stores/modules/user";
-import { filterSkuMin } from "@/utils/commonUtils";
-import { GoodsType } from "@/enum/goodsTypeEnum";
+import { filterSkuMin,filterSkuMinIntegral } from "@/utils/commonUtils";
+import { GoodsType,GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
 import { useCommon } from "@/hooks";
 import { placeNonPresConfirmOrder } from "@/services/api/placeOrder";
 import {
@@ -30,11 +30,12 @@ interface Props {
   goodsInfo: Ref<any>;
   placeOrder: Ref<any>;
   isInitSku?: Ref<boolean>;
+  existIntegral?: Ref<GoodsExistIntegralType>;
 }
 
 export type BtnType = "cart" | "shop";
 
-export default function ({goodsInfo,isInitSku,placeOrder}:Props) {
+export default function ({goodsInfo,isInitSku,placeOrder,existIntegral}:Props) {
   const { token, info: userInfo } = storeToRefs(userInfoStore());
   const { jumpToUrl } = useCommon();
   const cartNum = ref<number>(1);
@@ -42,7 +43,12 @@ export default function ({goodsInfo,isInitSku,placeOrder}:Props) {
   const normalMaxSize = ref<number>(0);
   const curSku = ref<string>("");
   const skuList = computed<any[]>(() => {
-    let list = goodsInfo.value?.appletProductSpecDTOList || [];
+    let list = []
+    if(existIntegral.value == GoodsExistIntegralEnum.Exist){
+      list = goodsInfo.value?.appletPointSpecDTOS || [];
+    }else{
+      list = goodsInfo.value?.appletProductSpecDTOList || [];
+    }
     return list.map((item) => {
       return {
         ...item,
@@ -56,6 +62,7 @@ export default function ({goodsInfo,isInitSku,placeOrder}:Props) {
       ...info,
       availStocks: info?.availStocks || 0,
       price: info?.price || 0,
+      exchangePrice:info?.exchangePrice || 0,
       upper: info?.upper || 0,
     };
   });
@@ -259,12 +266,16 @@ export default function ({goodsInfo,isInitSku,placeOrder}:Props) {
   };
 
   const setMinSkuData = () => {
-    // let list = skuList.value
     //多规格过滤禁用的规格
     // if (goodsInfo.value.type == GoodsType.COMMON_GOODS) {
     //   list = list.filter((item) => !item.disabled);
     // }
-    const info = filterSkuMin(skuList.value);
+    let info:any = {}
+    if(existIntegral.value == GoodsExistIntegralEnum.Exist){
+      info = filterSkuMinIntegral(skuList.value)
+    }else{
+      info = filterSkuMin(skuList.value);
+    }
     // if(goodsInfo.value.type == GoodsType.COMMON_GOODS&&info.disabled){
     //   return
     // }

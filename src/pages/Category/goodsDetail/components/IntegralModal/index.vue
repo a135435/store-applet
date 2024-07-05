@@ -9,19 +9,19 @@
 						:type="curGoodsInfo.availStocks == 0 ? 'stock' : curGoodsInfo.isDeleted == 1 ? 'specDeleted' : null"
 						v-if="curGoodsInfo.disabled">
 					</MaskBanner>
-					<image :src="tempRef.firstImg" @click="handlePreViewImage(0)" mode="aspectFill">
+					<image :src="tempRef.path || tempRef.firstImg" @click="handlePreViewImage(0)" mode="aspectFill">
 					</image>
 				</view>
 				<view class="content-detail">
 					<GoodsTitle :state="tempRef" />
-				    <IntegralContent></IntegralContent>
+				    <IntegralContent :sku-info="curGoodsInfo"></IntegralContent>
 				</view>
 			</view>
 			<view class="sku-list">
 				<view class="tag-item" @click='handleSkuClick(item)'
 					v-for="item in skuList" :key="item.specId">
-					<TagBtn :active='item.specId === curSku' :custom-style="customStyleTag">
-						{{ item.specName }}
+					<TagBtn :active='item.id === curSku' :custom-style="customStyleTag">
+						{{ item.name || item.specName }}
 					</TagBtn>
 				</view>
 			</view>
@@ -90,7 +90,7 @@ const onClose = () => {
 }
 const handlePreViewImage = (index: number = 0) => {
 	uni.previewImage({
-		urls: [tempRef.value.firstImg],
+		urls: [tempRef.value.path || tempRef.value.firstImg],
 		current: index
 	})
 }

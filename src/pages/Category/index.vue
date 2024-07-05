@@ -20,7 +20,7 @@
 				<view class="detail-title">{{ modal.cateName }}</view>
 				<scroll-view class="card-list" :style="goodsBarStyle" scroll-y @scrolltolower="loadGoodsData">
 					<view class="card-item" v-for="item in goodsList" @click="jumpDetail(item)" :key="item.id">
-						<Card :cardInfo='item' :exist-integral="modal.isIntegral" @chooseSku='chooseSku' @updateCart="updateCart" @delCart="delCart">
+						<Card :cardInfo='item' :exist-integral="existIntegral" @chooseSku='chooseSku' @updateCart="updateCart" @delCart="delCart">
 						</Card>
 					</view>
 					<LoadLoading :show='goodsLoading' />
@@ -65,13 +65,14 @@ const modal = ref<{
 	cateId: string,
 	cateName: string,
 	placeOrder: any,
-	isIntegral: GoodsExistIntegralType
 }>({ ...initParams })
+const existIntegral = ref<GoodsExistIntegralType>(0)
 const { jumpToUrl, customStyle, handleBack, rectInfo } = useCommon()
 const { goodsBarStyle, sideBarStyle } = useRecipeHint()
 const { goodsList, loadGoodsData, goodsLoading, reloadGoodsData } = useGoodData({
 	isUseToken: true,
-	modal
+	modal,
+	existIntegral,
 })
 const { addCart, updateCart, delCart } = useCartOpt(goodsList)
 //积分
@@ -84,8 +85,8 @@ const chooseSku = (id: string) => {
 	//获取当前商品
 	const info = goodsList.value.find(item => item.id === id) || {}
 	skuState.value = JSON.parse(JSON.stringify(info))
-	if (modal.value.isIntegral == GoodsExistIntegralEnum.Exist) {
-		skuState.value.integral = info.integral
+	if (existIntegral.value == GoodsExistIntegralEnum.Exist) {
+		showIntegralModal.value = true
 		return
 	}
 	modalBtnType.value = 'shop'
@@ -93,9 +94,9 @@ const chooseSku = (id: string) => {
 }
 const jumpDetail = (info: any) => {
 	const props = {
-		id: info.id,
+		id: info.id || info.productId,
 		placeOrder: modal.value.placeOrder,
-		isIntegral: modal.value.isIntegral
+		isIntegral: existIntegral.value
 	}
 	jumpToUrl('GoodsDetail', props)
 }
@@ -121,11 +122,13 @@ onLoad(({ id, name, placeOrder, type, isIntegral }) => {
 		modal.value.cateId = id
 		modal.value.cateName = name
 	}
+	modal.value.placeOrder = placeOrder
 	if (isIntegral) {
-		modal.value.isIntegral = isIntegral
+		existIntegral.value = isIntegral
+		modal.value.type = 4
+		return
 	}
 	modal.value.type = type
-	modal.value.placeOrder = placeOrder
 })
 onShow(() => {
 	reloadGoodsData()

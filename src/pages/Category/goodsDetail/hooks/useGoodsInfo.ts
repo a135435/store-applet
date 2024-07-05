@@ -1,5 +1,5 @@
 import { ref, watch, computed, type StyleValue } from "vue";
-import { goodsDetail } from "@/services/api/product";
+import { goodsDetail, pointProductDetail } from "@/services/api/product";
 import type { BtnType } from "../components/GoodsSkuModal/hooks/useCart";
 import { saleComputedSum, genSaleCount } from "@/utils/commonUtils";
 import { GoodsType, GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
@@ -25,12 +25,22 @@ export default function () {
     let list = [];
     //区分积分商品规格列表
     if (existIntegral.value == GoodsExistIntegralEnum.Exist) {
-      list = tempGoodsInfo.value?.appletPointSpecDTOList || [];
+      list = tempGoodsInfo.value?.appletPointSpecDTOS || [];
     } else {
       list = tempGoodsInfo.value?.appletProductSpecDTOList || [];
     }
     const sumCount = genSaleCount(list);
     return _text + saleComputedSum(sumCount);
+  });
+  //轮播图
+  const productImgDTOList = computed<any[]>(() => {
+    let list = [];
+    if (existIntegral.value == GoodsExistIntegralEnum.Exist) {
+      list = tempGoodsInfo.value?.productImgDTOList || [];
+    } else {
+      list = tempGoodsInfo.value?.appletProductImgDTOList || [];
+    }
+    return list;
   });
   const productRemark = computed<string>(() => {
     return (tempGoodsInfo.value.therapyDrugDetailDTO || {}).remark || "";
@@ -49,7 +59,7 @@ export default function () {
       uni.showLoading({ title: "加载中", mask: true });
       const api =
         existIntegral.value == GoodsExistIntegralEnum.Exist
-          ? goodsDetail
+          ? pointProductDetail
           : goodsDetail;
       const res = await api(detailId.value);
       uni.hideLoading();
@@ -62,6 +72,11 @@ export default function () {
       });
     }
   };
+  const containerStyle = computed<StyleValue>(() => {
+    return {
+      // transform: 'translate(0, -16rpx)',
+    };
+  })
   const customStyleTag = computed<StyleValue>(() => {
     return {
       backgroundColor: "#F8F8F8",
@@ -83,5 +98,7 @@ export default function () {
     curType,
     existIntegral,
     showIntegralModal,
+    productImgDTOList,
+    containerStyle,
   };
 }

@@ -10,7 +10,7 @@
 		<view class="card-content">
 			<GoodsTitle :state="cardInfo" :custom-style="{ fontSize: '26rpx' }" />
 			<view class="content-opt">
-				<IntegralContent :price-font-size="36" v-if="existIntegral == GoodsExistIntegralEnum.Exist">
+				<IntegralContent :price-font-size="36" :skuInfo="minSkuInfo" v-if="existIntegral == GoodsExistIntegralEnum.Exist">
 				</IntegralContent>
 				<PriceContent v-else :sku-info="minSkuInfo" :is-suffix="cardInfo.type == GoodsType.COMMON_GOODS
 					&& (cardInfo.appletProductSpecDTOList && cardInfo.appletProductSpecDTOList.length > 1)" :price-font-size="36" />
@@ -49,7 +49,7 @@ import { userInfoStore } from "@/stores/modules/user";
 import MaskBanner from "@/components/MaskBanner/index.vue";
 import { isNullOrUnDef } from "@/utils/isUtils";
 import { GoodsType, GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
-import { filterSkuMin } from "@/utils/commonUtils";
+import { filterSkuMin,filterSkuMinIntegral } from "@/utils/commonUtils";
 import { storeToRefs } from "pinia";
 import { useCommon } from "@/hooks";
 interface Props {
@@ -73,7 +73,7 @@ const normalMaxSize = ref<number>(0);
 const skuList = computed<any[]>(() => {
 	let list = []
 	if (props.existIntegral == GoodsExistIntegralEnum.Exist) {
-		list = props.cardInfo?.appletPointSpecDTOList || []
+		list = props.cardInfo?.appletPointSpecDTOS || []
 	} else {
 		list = props.cardInfo?.appletProductSpecDTOList || []
 	}
@@ -82,15 +82,21 @@ const skuList = computed<any[]>(() => {
 
 //最小规格数据
 const minSkuInfo = computed(() => {
-	const info = filterSkuMin(skuList.value)
+	let info:any = {}
+	if (props.existIntegral == GoodsExistIntegralEnum.Exist) {
+		info = filterSkuMinIntegral(skuList.value)
+		console.log(info,'Exist');
+	} else {
+		info = filterSkuMin(skuList.value)
+	}
 	return {
 		...info,
 		price: info.price || 0,
+		exchangePrice:info?.exchangePrice || 0,
 		upper: info.upper || normalMaxSize.value,
 		availStocks: info.availStocks || 0
 	}
 })
-
 //获取总库存数量
 const totalStock = computed(() => {
 	return skuList.value.reduce((pre, cur) => {
