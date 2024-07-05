@@ -44,7 +44,7 @@ export default function ({goodsInfo,isInitSku,placeOrder,existIntegral}:Props) {
   const curSku = ref<string>("");
   const skuList = computed<any[]>(() => {
     let list = []
-    if(existIntegral.value == GoodsExistIntegralEnum.Exist){
+    if(existIntegral?.value == GoodsExistIntegralEnum.Exist){
       list = goodsInfo.value?.appletPointSpecDTOS || [];
     }else{
       list = goodsInfo.value?.appletProductSpecDTOList || [];
@@ -271,7 +271,7 @@ export default function ({goodsInfo,isInitSku,placeOrder,existIntegral}:Props) {
     //   list = list.filter((item) => !item.disabled);
     // }
     let info:any = {}
-    if(existIntegral.value == GoodsExistIntegralEnum.Exist){
+    if(existIntegral?.value == GoodsExistIntegralEnum.Exist){
       info = filterSkuMinIntegral(skuList.value)
     }else{
       info = filterSkuMin(skuList.value);
