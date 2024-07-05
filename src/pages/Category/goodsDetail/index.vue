@@ -305,9 +305,7 @@ watch(() => token.value, () => {
 onLoad((options: Options) => {
 	detailId.value = options.id
 	placeOrder.value = options.placeOrder
-	if (options.isIntegral) {
-		existIntegral.value = options.isIntegral
-	}
+	existIntegral.value = options.isIntegral || 0
 	if (options.skuId) {
 		isInitSku.value = true
 		curSku.value = options.skuId

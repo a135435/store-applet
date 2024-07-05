@@ -39,7 +39,7 @@ import GoodsTitle from "../GoodsTitle.vue"
 import IntegralContent from "@/pages/Category/components/IntegralContent.vue"
 import MaskBanner from "@/components/MaskBanner/index.vue";
 import TagBtn from "@/components/TagBtn/index.vue";
-import { goodsDetail } from "@/services/api/product"
+import { pointProductDetail } from "@/services/api/product"
 import { isObject } from "@/utils/isUtils";
 import {useIntegral} from "./hooks";
 import type { StyleValue } from "vue";
@@ -95,7 +95,7 @@ const handlePreViewImage = (index: number = 0) => {
 	})
 }
 const handleSkuClick = (val: any) => {
-	curSku.value = val.specId
+	curSku.value = val.id
 	emits('update:skuId', curSku.value)
 }
 const getDetail = async () => {
@@ -104,7 +104,7 @@ const getDetail = async () => {
 			title: "加载中...",
 			mask: true
 		})
-		const res = await goodsDetail(props.productId)
+		const res = await pointProductDetail(props.productId)
 		uni.hideLoading()
 		tempRef.value = res
 	} catch (e) {

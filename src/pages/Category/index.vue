@@ -5,7 +5,7 @@
 				<view class="back" @click="handleBack">
 					<van-icon name="arrow-left" />
 				</view>
-				<view class="search-input" @click="jumpToUrl('Search')">
+				<view class="search-input" @click="jumpToUrl('Search', { isIntegral: existIntegral })">
 					<image class="customer-icon" :src="searchIcon" mode="aspectFit"></image>
 					<view class="input-warp">商品名称</view>
 				</view>
@@ -20,7 +20,8 @@
 				<view class="detail-title">{{ modal.cateName }}</view>
 				<scroll-view class="card-list" :style="goodsBarStyle" scroll-y @scrolltolower="loadGoodsData">
 					<view class="card-item" v-for="item in goodsList" @click="jumpDetail(item)" :key="item.id">
-						<Card :cardInfo='item' :exist-integral="existIntegral" @chooseSku='chooseSku' @updateCart="updateCart" @delCart="delCart">
+						<Card :cardInfo='item' :exist-integral="existIntegral" @chooseSku='chooseSku'
+							@updateCart="updateCart" @delCart="delCart">
 						</Card>
 					</view>
 					<LoadLoading :show='goodsLoading' />
@@ -123,8 +124,8 @@ onLoad(({ id, name, placeOrder, type, isIntegral }) => {
 		modal.value.cateName = name
 	}
 	modal.value.placeOrder = placeOrder
-	if (isIntegral) {
-		existIntegral.value = isIntegral
+	existIntegral.value = isIntegral || 0
+	if (existIntegral.value == GoodsExistIntegralEnum.Exist) {
 		modal.value.type = 4
 		return
 	}

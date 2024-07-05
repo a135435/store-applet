@@ -85,7 +85,6 @@ const minSkuInfo = computed(() => {
 	let info:any = {}
 	if (props.existIntegral == GoodsExistIntegralEnum.Exist) {
 		info = filterSkuMinIntegral(skuList.value)
-		console.log(info,'Exist');
 	} else {
 		info = filterSkuMin(skuList.value)
 	}
