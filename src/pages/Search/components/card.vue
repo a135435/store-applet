@@ -6,8 +6,8 @@
                     {{ props.cardInfo.type == GoodsType.THERAPY ? '疗法' : '' }}
                 </view>
                 <MaskBanner :is-use-type-mask="true"
-                    :type="totalStock == 0 ? 'stockPlain' : props.cardInfo.isPublish !== 1 ? 'shelves' : props.cardInfo.isPres == 1 ? 'pres' : null"
-                    v-if="(totalStock == 0 || props.cardInfo.isPublish !== 1 || props.cardInfo.isPres == 1) && props.cardInfo.type != 2"
+                    :type="totalStock == 0 ? 'stockPlain' : props.cardInfo.isPublish == 0 ? 'shelves' : props.cardInfo.isPres == 1 ? 'pres' : null"
+                    v-if="(totalStock == 0 || props.cardInfo.isPublish == 0 || props.cardInfo.isPres == 1) && props.cardInfo.type != 2"
                     :customStyle="{ 'fontSize': '19rpx' }">
                 </MaskBanner>
                 <image mode="aspectFill" :src="props.cardInfo.firstImg"></image>
