@@ -411,4 +411,20 @@ export async function GetCompany(params){
     })
 }
 
+//积分商品
+const enum IntegralOrderApiEnum{
+    confirmOrder = '/applet/point/order/confirmOrder/point',
+}
+
+/**（积分商品）订单确认（header返回request-no） */
+export async function integralConfirmOrder(params){
+    return JRequest.post({
+        url:IntegralOrderApiEnum.confirmOrder,
+        params,
+        requestConfig:{
+            extendResHeaders:['request-no']
+        }
+    })
+}
+
 

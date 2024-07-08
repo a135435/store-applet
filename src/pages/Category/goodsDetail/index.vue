@@ -15,7 +15,7 @@
 				</swiper-item>
 			</swiper>
 			<view class="content-container">
-				<!-- <view class="activity-warp">
+				<view class="activity-warp">
 					<view class="warp-price">
 						<view class="price-content">
 							<view class="content-info">
@@ -47,20 +47,23 @@
 							</view>
 						</view>
 					</view>
-					<image class="activity-img" mode="aspectFix" src="../../../static/images/category/activity.png" ></image>
+					<image class="activity-img" mode="aspectFix" src="../../../static/images/category/activity.png">
+					</image>
 					<view class="warp-sold">{{ initSaled }}</view>
-				</view> -->
+				</view>
 				<view class="container-warp" :style="containerStyle">
 					<BannerContainer custom-style="margin-bottom:20rpx;" :is-show-title="false">
 						<view class="content-banner">
 							<view class="banner-header">
 								<view class="banner-price">
-									<IntegralContent :sku-info="curGoodsInfo" v-if="existIntegral == GoodsExistIntegralEnum.Exist"></IntegralContent>
+									<IntegralContent :sku-info="curGoodsInfo"
+										v-if="existIntegral == GoodsExistIntegralEnum.Exist"></IntegralContent>
 									<PriceContent :sku-info="curGoodsInfo" v-else />
 									<template v-if="curType == GoodsType.THERAPY">
 										<view class="price-tag" style="background-color:#4BE092">{{
-											isNumber(curGoodsInfo.dailyCost) ? (curGoodsInfo.dailyCost / 100).toFixed(2) :
-												0 }}元/日</view>
+											isNumber(curGoodsInfo.dailyCost) ? (curGoodsInfo.dailyCost / 100).toFixed(2)
+												:
+											0 }}元/日</view>
 										<view class="price-tag" style="background-color:#ff6864">用药周期{{
 											curGoodsInfo.cycle || 0
 										}}天
@@ -85,17 +88,18 @@
 									{{ item.name || item.specName }}
 								</TagBtn>
 							</view>
-							<view class="tag-list" v-if="existIntegral == GoodsExistIntegralEnum.NotExist" >
+							<view class="tag-list" v-if="existIntegral == GoodsExistIntegralEnum.NotExist">
 								<template v-for="(item, index) in expressTagList" :key="item.id">
 									<view @click="showExpressTip = true" v-if="item.isShow">
-										<TagBtn :active="true" custom-style="margin:0 20rpx 20rpx 0;border-radius:8rpx;">
+										<TagBtn :active="true"
+											custom-style="margin:0 20rpx 20rpx 0;border-radius:8rpx;">
 											{{ item.name }}
 										</TagBtn>
 									</view>
 								</template>
-								<TagBtn  :active="true" type="warning"
+								<TagBtn :active="true" type="warning"
 									custom-style="margin:0 20rpx 20rpx 0;border-radius:8rpx;">
-									可获得200积分
+									可获得{{ curGoodsInfo.points || 0 }}积分
 								</TagBtn>
 							</view>
 						</view>
@@ -141,32 +145,32 @@
 				</view>
 			</view>
 		</view>
-		<view class="footer-box isIPhoneXRegexBottom">
-			<view class="footer-left" v-if="existIntegral == GoodsExistIntegralEnum.NotExist">
-				<view class="share">
-					<image src="../../../static/images/common/share.png" mode="aspectFill"></image>
-					<view class="share-text">分享</view>
-					<button open-type="share"></button>
+		<view class="footer-box isIPhoneXRegexBottom" v-if="existIntegral == GoodsExistIntegralEnum.Exist">
+			<van-button type="primary" round @click="handleShowModal('integral', 'shop')" custom-style='width:100%;'
+				:disabled="false">立即兑换</van-button>
+		</view>
+		<template v-else>
+			<view class="footer-box isIPhoneXRegexBottom" v-if="storeQuality == StoreQualityEnum.public || isBindGroup">
+				<view class="footer-left">
+					<view class="share">
+						<image src="../../../static/images/common/share.png" mode="aspectFill"></image>
+						<view class="share-text">分享</view>
+						<button open-type="share"></button>
+					</view>
+					<view class="share">
+						<image src="../../../static/images/common/consult.png" mode="aspectFill"></image>
+						<view class="share-text">咨询</view>
+						<button open-type="contact" @contact="contactUs"></button>
+					</view>
+					<view class="cart" @click="handleShowModal('cart')"
+						v-if="curType == GoodsType.OTC_DRUG || curType == GoodsType.COMMON_GOODS">
+						<view class="cart-tag" v-if="tempCartNum">{{ tempCartNum }}</view>
+						<image class="cart-image" src="../../../static/images/common/cart.png" mode="aspectFill">
+						</image>
+						<view class="cart-text">购物车</view>
+					</view>
 				</view>
-				<view class="share">
-					<image src="../../../static/images/common/consult.png" mode="aspectFill"></image>
-					<view class="share-text">咨询</view>
-					<button open-type="contact" @contact="contactUs"></button>
-				</view>
-				<view class="cart" @click="handleShowModal('cart')"
-					v-if="curType == GoodsType.OTC_DRUG || curType == GoodsType.COMMON_GOODS">
-					<view class="cart-tag" v-if="tempCartNum">{{ tempCartNum }}</view>
-					<image class="cart-image" src="../../../static/images/common/cart.png" mode="aspectFill">
-					</image>
-					<view class="cart-text">购物车</view>
-				</view>
-			</view>
-			<view class="footer-right">
-				<view class="btn-cure" v-if="existIntegral == GoodsExistIntegralEnum.Exist">
-					<van-button type="primary" round @click="handleShowModal('integral', 'shop')"
-						custom-style='width:100%;' :disabled="false">立即兑换</van-button>
-				</view>
-				<template v-else>
+				<view class="footer-right">
 					<view class="btn-store" v-if="curType == GoodsType.OTC_DRUG || curType == GoodsType.COMMON_GOODS">
 						<van-button type="default"
 							custom-style='margin-right: 20rpx;color:var(--primary-color);background:#ecf5ff;' round
@@ -180,9 +184,12 @@
 						<van-button type="primary" round @click="handleSave('shop')" custom-style='width:100%;'
 							:disabled="false">提交需求</van-button>
 					</view>
-				</template>
+				</view>
 			</view>
-		</view>
+			<view class="footer-box isIPhoneXRegexBottom" v-else>
+				<van-button type="primary" open-type="share" round custom-style='width:100%;'>分享给好友</van-button>
+			</view>
+		</template>
 	</view>
 	<!-- 物流 -->
 	<ExpressTipModal v-model:show="showExpressTip" />
@@ -214,9 +221,11 @@ import MedicinalExplian from "./components/MedicinalExplian.vue";
 import TagBtn from "@/components/TagBtn/index.vue";
 import ProductList from "./components/ProductList.vue";
 import { userInfoStore } from "@/stores/modules/user";
+import { systemStore } from "@/stores/modules/system";
 import type { BtnType } from "./components/GoodsSkuModal/hooks/useCart";
 import useCart from "./components/GoodsSkuModal/hooks/useCart";
 import { GoodsType, GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
+import { StoreQualityEnum } from "@/enum/storeNamesEnum";
 import { isNumber } from "@/utils/isUtils";
 import { useGoodsInfo, useCartInfo, useCureInfo } from "./hooks"
 import { useCommon } from "@/hooks";
@@ -225,15 +234,13 @@ import "@/static/css/quill.core.css"
 import "@/static/css/quill.snow.css"
 import { storeToRefs } from "pinia";
 interface Options { id: string, type: string, isIntegral: GoodsExistIntegralType, skuId: string, placeOrder: string }
-//代下单
-const placeOrder = ref<string>(null)
-const isInitSku = ref<boolean>(false)
 const { jumpToUrl, rectInfo, handleBack, contactUs } = useCommon()
-const { token } = storeToRefs(userInfoStore())
-const { tempGoodsInfo, initSaled, showSku, detailId, productInsertsDTO, existIntegral,productImgDTOList, customStyleTag, getDetail,
-	 modalType, productRemark, _btnType, curType, showIntegralModal,containerStyle } = useGoodsInfo()
+const { token,isBindGroup } = storeToRefs(userInfoStore())
+const { storeQuality } = systemStore()
+const { tempGoodsInfo, initSaled, showSku, detailId, productInsertsDTO, existIntegral, productImgDTOList,isInitSku,placeOrder, customStyleTag, getDetail,
+	modalType, productRemark, _btnType, curType, showIntegralModal, containerStyle } = useGoodsInfo()
 const { getCartCount, tempCartNum, showCartModal, btnMap } = useCartInfo()
-const { handleSave, curSku, curGoodsInfo, skuList } = useCart({ goodsInfo: tempGoodsInfo, placeOrder, isInitSku,existIntegral })
+const { handleSave, curSku, curGoodsInfo, skuList } = useCart({ goodsInfo: tempGoodsInfo, placeOrder, isInitSku, existIntegral })
 const { tagList, expressTagList, showExpressTip } = useCureInfo(tempGoodsInfo, curGoodsInfo)
 //分享
 onShareAppMessage((res) => {
@@ -371,13 +378,17 @@ onLoad((options: Options) => {
 				padding: 16rpx;
 				color: #fff;
 				font-size: 24rpx;
+
 				.warp-price {
 					z-index: 1;
+
 					.price-content {
 						display: flex;
+
 						.content-info {
 							display: flex;
-                            margin-right: 8rpx;
+							margin-right: 8rpx;
+
 							.info-label {
 								padding-top: 28rpx;
 								font-size: 24rpx;
@@ -393,6 +404,7 @@ onLoad((options: Options) => {
 							position: relative;
 							display: flex;
 							align-items: center;
+
 							image {
 								width: 100%;
 								// height: 100%;
@@ -417,12 +429,12 @@ onLoad((options: Options) => {
 					}
 				}
 
-				.activity-img{
-                   width: 100%;
-				   height: 100%;
-				   position: absolute;
-				   left: 0;
-				   top: 0;
+				.activity-img {
+					width: 100%;
+					height: 100%;
+					position: absolute;
+					left: 0;
+					top: 0;
 				}
 
 				.warp-sold {
@@ -433,8 +445,8 @@ onLoad((options: Options) => {
 					white-space: nowrap;
 				}
 			}
-			.container-warp{
-			}
+
+			.container-warp {}
 
 			.banner-sku {
 				margin-top: 20rpx;

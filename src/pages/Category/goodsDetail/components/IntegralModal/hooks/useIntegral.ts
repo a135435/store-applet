@@ -3,7 +3,9 @@ import type { Ref } from "vue";
 import { storeToRefs } from "pinia";
 import { userInfoStore } from "@/stores/modules/user";
 import { filterSkuMinIntegral } from "@/utils/commonUtils";
+import { integralConfirmOrder } from "@/services/api/Order";
 import { useCommon } from "@/hooks";
+import { GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
 interface Props {
   goodsInfo: Ref<any>;
   placeOrder: Ref<any>;
@@ -35,6 +37,30 @@ export default function ({ goodsInfo, isInitSku, placeOrder }: Props) {
       upper: info?.upper || 0,
     };
   });
+  /**订单确定 */
+  const handleConfirmOrder = async () => {
+    try {
+      uni.showLoading({ title: "", mask: true });
+      const params = {
+        data: curSku.value,
+      };
+      const orderInfo = await integralConfirmOrder(params);
+      uni.hideLoading();
+      const routeProps = {
+        orderInfo: encodeURIComponent(JSON.stringify(orderInfo)),
+        placeOrder: placeOrder.value,
+        isIntegral: GoodsExistIntegralEnum.Exist
+      };
+      jumpToUrl('OrderConfirm', routeProps);
+    } catch (error) {
+      uni.hideLoading();
+      uni.showToast({
+        title: `${error}`,
+        icon: "none",
+        duration: 2000,
+      });
+    }
+  };
   const handleSave = () => {
     if (!token.value) {
       jumpToUrl("Login");
@@ -83,7 +109,7 @@ export default function ({ goodsInfo, isInitSku, placeOrder }: Props) {
       });
       return;
     }
-    console.log("立即兑换");
+    handleConfirmOrder()
   };
 
   const setMinSkuData = () => {

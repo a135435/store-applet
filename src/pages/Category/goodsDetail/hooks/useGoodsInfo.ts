@@ -10,6 +10,10 @@ export default function () {
   const showSku = ref<boolean>(false);
   const modalType = ref<BtnType>("cart");
   const _btnType = ref<BtnType>("cart");
+  //代下单
+  const placeOrder = ref<string>(null)
+  //是否初始化sku
+  const isInitSku = ref<boolean>(false)
   //积分商品
   const showIntegralModal = ref<boolean>(false);
   //是否是积分商品
@@ -74,7 +78,7 @@ export default function () {
   };
   const containerStyle = computed<StyleValue>(() => {
     return {
-      // transform: 'translate(0, -16rpx)',
+      transform: 'translate(0, -16rpx)',
     };
   })
   const customStyleTag = computed<StyleValue>(() => {
@@ -100,5 +104,7 @@ export default function () {
     showIntegralModal,
     productImgDTOList,
     containerStyle,
+    isInitSku,
+    placeOrder,
   };
 }
