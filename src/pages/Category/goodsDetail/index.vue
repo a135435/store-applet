@@ -145,7 +145,7 @@
 				</view>
 			</view>
 		</view>
-		<view class="footer-box isIPhoneXRegexBottom" v-if="existIntegral == GoodsExistIntegralEnum.Exist">
+		<view class="footer-box isIPhoneXRegexBottom" style="display: block;" v-if="existIntegral == GoodsExistIntegralEnum.Exist">
 			<van-button type="primary" round @click="handleShowModal('integral', 'shop')" custom-style='width:100%;'
 				:disabled="false">立即兑换</van-button>
 		</view>
@@ -186,7 +186,7 @@
 					</view>
 				</view>
 			</view>
-			<view class="footer-box isIPhoneXRegexBottom" v-else>
+			<view class="footer-box isIPhoneXRegexBottom" style="display: block;" v-else>
 				<van-button type="primary" open-type="share" round custom-style='width:100%;'>分享给好友</van-button>
 			</view>
 		</template>

@@ -57,7 +57,6 @@ export default function ({ goodsInfo, isInitSku, placeOrder }: Props) {
       uni.showToast({
         title: `${error}`,
         icon: "none",
-        duration: 2000,
       });
     }
   };

@@ -43,7 +43,7 @@ export default function (props: GoodsProps) {
         },
       };
       let api = isUseToken && token.value ? queryGoodslistAndLogin : queryGoodsList;
-      if (existIntegral.value == GoodsExistIntegralEnum.Exist) {
+      if (existIntegral?.value == GoodsExistIntegralEnum.Exist) {
         api = pointProductPage;
         params.data = {
           cateId: modal.value.cateId,
