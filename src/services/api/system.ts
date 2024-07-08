@@ -1,9 +1,11 @@
 import {JRequest} from "@/services/index"
-import { basicPlatformUrl } from "@/utils/urlUtils"
+import { basicPlatformUrl } from "@/utils/urlUtils";
+import type { SystemParamKeyEnum } from "@/enum/systemConfigEnum"
 //健康服务接口
 const enum SystemApiEnum{
 	getDisplayStatue="/systemConfig/getDisplayStatue",
-	getConfigMessage = "/systemConfig/findAppletSubscriptionMessageNotifications"
+	getConfigMessage = "/systemConfig/findAppletSubscriptionMessageNotifications",
+	getParamByKey = "/systemConfig/getParamByKey"
 }
 interface SystemConfigParams{
 	version:string
@@ -25,4 +27,14 @@ export async function getConfigMessage(params){
 			withToken:false
 		}
 	})
+}
+//查询系统参数
+export async function getParamByKey(params:SystemParamKeyEnum){
+	let _url = `${basicPlatformUrl(SystemApiEnum.getParamByKey)}?key=${params}`
+    return JRequest.get({
+        url:_url,
+        requestConfig:{
+            withToken:true
+        }
+    })
 }

@@ -45,7 +45,36 @@ import { ref, reactive, toRefs, onMounted } from 'vue'
 import vipLevelBG1 from "@/static/images/integralHome/vipLevelBG1.png"
 import vipLevelBG2 from "@/static/images/integralHome/vipLevelBG2.png"
 import vipLevelBG3 from "@/static/images/integralHome/vipLevelBG3.png"
+import { getCsLevel , getPointLevelList } from "@/services/api/integralStore"
+import { onLoad, onShow } from '@dcloudio/uni-app'
 const currentRef = ref(1)
+
+onLoad(()=>{
+    getPointLevelListFn()
+})
+
+onShow(()=>{
+    getLevelInfo()
+})
+
+const getLevelInfo = ()=> {
+    getCsLevel().then(res=>{
+        console.log(res,'会员等级信息success');
+    }).catch(err=>{
+        console.log(err,'会员等级信息错误');
+    })
+}
+
+const getPointLevelListFn = ()=> {
+    getPointLevelList().then(res=>{
+        console.log(res,'会员等级列表success');
+
+    }).catch(err=>{
+        console.log(err,'会员信息错误');
+        
+    })
+}
+
 
 const levelSwiperData = (event) => {
     const { current: current, source: source } = event.detail

@@ -5,3 +5,7 @@ export const enum systemConfigEnum {
     refundSuccessful="sto_refund_successful_notification",      // 退款成功
     refundFailure="sto_refund_failure_notification"             // 退款失败
 }
+
+export const enum SystemParamKeyEnum{
+    IntegralStore = "sto_point_enable"
+}

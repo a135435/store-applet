@@ -10,4 +10,12 @@ export const IntegralHome:RoutesMap = {
             "navigationStyle": "custom"
         }
     },
+    [RouteName.PointsRecord]:{
+        "path": "pages/IntegralHome/PointsRecord/index",
+        "style": {
+            "navigationBarTitleText": "积分明细",
+            "enablePullDownRefresh": false,
+            "navigationBarBackgroundColor": "#fff"
+        }
+    },
 }
