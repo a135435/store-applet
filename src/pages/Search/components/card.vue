@@ -20,7 +20,7 @@
                     <!-- <text class="therapyPrice"  v-if="item.type == GoodsType.THERAPY">￥{{priceSufix(item?.appletProductSpecDTOList[0].dailyCost)}}元/日</text> -->
                     <IntegralContent :custom-price-style="{ 'fontSize': '31rpx' }" :skuInfo="minSkuInfo" v-if="props.existIntegral == GoodsExistIntegralEnum.Exist"/>
                     <PriceContent v-else :priceFontSize="31" :sku-info="minSkuInfo"
-                                    :is-suffix="props.cardInfo.type == GoodsType.COMMON_GOODS"
+                                    :is-suffix="false"
                                     :is-use-slot="props.cardInfo.type == GoodsType.THERAPY"
                                     :customSlotDefaultStyle="{ 'fontSize': '25rpx' }" />
                     <text class="soldQty">{{ qtySufix }}</text>
