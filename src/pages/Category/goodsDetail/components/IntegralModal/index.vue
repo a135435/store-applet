@@ -27,7 +27,7 @@
 			</view>
 			<view class="footer-box">
 				<van-button type="primary" custom-style='width: 100%;' round
-					@click="handleSave" :disabled="!cartNum || !curSku">立即兑换</van-button>
+					@click="handleClick" :disabled="!cartNum || !curSku">立即兑换</van-button>
 			</view>
 		</view>
 	</van-popup>
@@ -69,7 +69,7 @@ const emits = defineEmits<{
 	(e: 'update:skuId', val: string): void;
 }>()
 const tempRef = ref({ ...props.state })
-const { curGoodsInfo, curSku, skuList, cartNum,handleSave } = useIntegral({
+const { curGoodsInfo, curSku, skuList, cartNum,handleConfirmOrder } = useIntegral({
 	goodsInfo:tempRef,
 	placeOrder:_placeOrder
 })
@@ -85,6 +85,11 @@ const customStyleTag = computed<StyleValue>(() => {
 		color: '#000',
 	}
 })
+const handleClick = ()=>{
+	handleConfirmOrder(()=>{
+		_show.value = false
+	})
+}
 const onClose = () => {
 	_show.value = false
 }

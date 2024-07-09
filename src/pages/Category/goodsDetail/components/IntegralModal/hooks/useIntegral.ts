@@ -37,8 +37,61 @@ export default function ({ goodsInfo, isInitSku, placeOrder }: Props) {
       upper: info?.upper || 0,
     };
   });
+  const handleSaveCheck = () => {
+    if (!curSku.value) {
+      uni.showToast({
+        title: "请选择规格！",
+        mask: true,
+        icon: "none",
+      });
+      return false;
+    }
+    if (curGoodsInfo.value.isDeleted == 1) {
+      uni.showToast({
+        title: "规格已删除！",
+        mask: true,
+        icon: "none",
+      });
+      return false;
+    }
+    if (
+      !curGoodsInfo.value.availStocks ||
+      cartNum.value > curGoodsInfo.value.availStocks
+    ) {
+      uni.showToast({
+        title: "库存不足!",
+        mask: true,
+        icon: "none",
+      });
+      return false;
+    }
+    if (!curGoodsInfo.value.exchangePoints) {
+      uni.showToast({
+        title: "积分不足!",
+        mask: true,
+        icon: "none",
+      });
+      return false;
+    }
+    if (!curGoodsInfo.value.upper || cartNum.value > curGoodsInfo.value.upper) {
+      uni.showToast({
+        title: `购买上限为${curGoodsInfo.value.upper}，不能超过购买上限！`,
+        mask: true,
+        icon: "none",
+      });
+      return false;
+    }
+    return true
+  };
   /**订单确定 */
-  const handleConfirmOrder = async () => {
+  const handleConfirmOrder = async (callback?: () => void) => {
+    if (!token.value) {
+      jumpToUrl("Login");
+      return;
+    }
+    if(!handleSaveCheck()){
+      return
+    }
     try {
       uni.showLoading({ title: "", mask: true });
       const params = {
@@ -51,6 +104,7 @@ export default function ({ goodsInfo, isInitSku, placeOrder }: Props) {
         placeOrder: placeOrder.value,
         isIntegral: GoodsExistIntegralEnum.Exist
       };
+      callback && callback();
       jumpToUrl('OrderConfirm', routeProps);
     } catch (error) {
       uni.hideLoading();
@@ -59,56 +113,6 @@ export default function ({ goodsInfo, isInitSku, placeOrder }: Props) {
         icon: "none",
       });
     }
-  };
-  const handleSave = () => {
-    if (!token.value) {
-      jumpToUrl("Login");
-      return;
-    }
-    if (!curSku.value) {
-      uni.showToast({
-        title: "请选择规格！",
-        mask: true,
-        icon: "none",
-      });
-      return;
-    }
-    if (curGoodsInfo.value.isDeleted == 1) {
-      uni.showToast({
-        title: "规格已删除！",
-        mask: true,
-        icon: "none",
-      });
-      return;
-    }
-    if (
-      !curGoodsInfo.value.availStocks ||
-      cartNum.value > curGoodsInfo.value.availStocks
-    ) {
-      uni.showToast({
-        title: "库存不足!",
-        mask: true,
-        icon: "none",
-      });
-      return;
-    }
-    if (!curGoodsInfo.value.exchangePoints) {
-      uni.showToast({
-        title: "积分不足!",
-        mask: true,
-        icon: "none",
-      });
-      return;
-    }
-    if (!curGoodsInfo.value.upper || cartNum.value > curGoodsInfo.value.upper) {
-      uni.showToast({
-        title: `购买上限为${curGoodsInfo.value.upper}，不能超过购买上限！`,
-        mask: true,
-        icon: "none",
-      });
-      return;
-    }
-    handleConfirmOrder()
   };
 
   const setMinSkuData = () => {
@@ -131,11 +135,11 @@ export default function ({ goodsInfo, isInitSku, placeOrder }: Props) {
     }
   );
   return {
-    handleSave,
     curSku,
     cartNum,
     curGoodsInfo,
     skuList,
     setMinSkuData,
+    handleConfirmOrder,
   };
 }

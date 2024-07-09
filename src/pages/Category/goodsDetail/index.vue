@@ -4,7 +4,7 @@
 			:style="{ 'padding-top': `${rectInfo.mTSize}px`, 'height': `${rectInfo.rectbtnHeight}px` }">
 			<NavBar title='商品详情' @backEv="handleBack('Home')"></NavBar>
 		</view> -->
-		<SuspendGloblue :times="15" v-if="existIntegral == GoodsExistIntegralEnum.NotExist"></SuspendGloblue>
+		<!-- <SuspendGloblue :times="15" v-if="existIntegral == GoodsExistIntegralEnum.NotExist"></SuspendGloblue> -->
 		<view class="goods-content">
 			<swiper class="content-swiper" circular indicator-color='#fff' :indicator-dots="true"
 				indicator-active-color='var(--primary-color)' :autoplay="false" :interval="3000">
@@ -97,9 +97,9 @@
 										</TagBtn>
 									</view>
 								</template>
-								<TagBtn :active="true" type="warning"
+								<TagBtn :active="true" type="warning" v-if="!isNullOrUnDef(curGoodsInfo.points)"
 									custom-style="margin:0 20rpx 20rpx 0;border-radius:8rpx;">
-									可获得{{ curGoodsInfo.points || 0 }}积分
+									可获得{{ curGoodsInfo.points }}积分
 								</TagBtn>
 							</view>
 						</view>
@@ -206,6 +206,7 @@
 <script setup lang="ts">
 import { onLoad, onShareAppMessage } from "@dcloudio/uni-app";
 import { ref, computed, reactive, watch } from "vue"
+import { isNullOrUnDef } from "@/utils/isUtils";
 import type { GoodsDetailModalType } from "./types";
 import SuspendGloblue from "./components/SuspendGloblue.vue";
 import GoodsSkuModal from "./components/GoodsSkuModal/index.vue"
