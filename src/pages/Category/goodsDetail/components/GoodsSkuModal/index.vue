@@ -14,12 +14,12 @@
 				</view>
 				<view class="content-detail">
 					<GoodsTitle :state="tempRef" />
-					<PriceContent :appletProductSpecDTOList='skuList' :is-auto-computed="isAutoComputedPrice" :sku-info="curGoodsInfo" />
+					<PriceContent :appletProductSpecDTOList='skuList' :is-auto-computed="isAutoComputedPrice"
+						price-key="minPrice" :sku-info="curGoodsInfo" />
 				</view>
 			</view>
 			<view class="sku-list" v-if="tempRef.type == GoodsType.COMMON_GOODS">
-				<view class="tag-item" @click='handleSkuClick(item)'
-					v-for="item in skuList" :key="item.id">
+				<view class="tag-item" @click='handleSkuClick(item)' v-for="item in skuList" :key="item.id">
 					<TagBtn :active='item.id === curSku' :custom-style="customStyleTag">
 						{{ item.name }}
 					</TagBtn>
@@ -99,7 +99,7 @@ const emits = defineEmits<{
 	(e: 'update:skuId', val: string): void;
 }>()
 const tempRef = ref({ ...props.state })
-const { handleSave, cartNum, curSku, curGoodsInfo, skuList } = useCart({goodsInfo:tempRef,placeOrder:_placeOrder})
+const { handleSave, cartNum, curSku, curGoodsInfo, skuList } = useCart({ goodsInfo: tempRef, placeOrder: _placeOrder })
 const _show = computed({
 	get: () => props.show,
 	set: (val) => emits('update:show', val)

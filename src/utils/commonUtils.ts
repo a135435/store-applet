@@ -12,7 +12,7 @@ export function _debounce<T extends (...args: any[]) => any>(
     }, delay);
   } as T;
 }
-//销量显示
+/**销量显示 */
 export const saleComputedSum = (sale: number): string => {
   if (isNullOrUnDef(sale)) {
     throw new Error("It can't be empty");
@@ -35,66 +35,87 @@ export const saleComputedSum = (sale: number): string => {
   if (sale > minSize && sale < maxSize) {
     for (let i = 0; i < spaceNum; i++) {
       for (let index = 1; index < minSize; index++) {
-        upperArr.push(index*countAmass[i]);
+        upperArr.push(index * countAmass[i]);
       }
     }
-    const diffNums = upperArr.map((num) => sale - num).filter(num=>num>=0)
+    const diffNums = upperArr
+      .map((num) => sale - num)
+      .filter((num) => num >= 0);
     const minDiff = Math.min(...diffNums);
     const upper = upperArr.find((num) => sale - num === minDiff) || sale;
     return upper + UNIT;
   }
 };
-export function duplicateNewCopy(data:object|[]){
-  if(typeof data !== 'object' || data === null){
-      return data
+export function duplicateNewCopy(data: object | []) {
+  if (typeof data !== "object" || data === null) {
+    return data;
   }
-  const result = isArray(data) ? [] : {}
-  for(let key in data){
-      if(data.hasOwnProperty(key)){
-          result[key] = duplicateNewCopy(data[key])
+  const result = isArray(data) ? [] : {};
+  for (let key in data) {
+    if (data.hasOwnProperty(key)) {
+      result[key] = duplicateNewCopy(data[key]);
+    }
+  }
+  return result;
+}
+
+/**过滤最低价格数据 */
+export const filterSkuMin = (list: any[]) => {
+  if (!isArray(list)) {
+    throw new Error("It must be an array");
+  }
+  if (list.length == 1) {
+    return list[0];
+  }
+  const minPrice = Math.min(...list.map((item) => item.price));
+  return list.find((item) => item.price === minPrice) || {};
+};
+
+/**过滤最低价格数据(对比活动价格) */
+export const contrastMinPriceSku = (list: any[]) => {
+  if (!isArray(list)) {
+    throw new Error("It must be an array");
+  }
+  const _list = JSON.parse(JSON.stringify(list));
+  _list.forEach((item) => {
+    if (isNullOrUnDef(item.minPrice)) {
+      item.minPrice = item.price;
+      if (
+        !isNullOrUnDef(item.activityPrice) &&
+        item.activityPrice < item.price
+      ) {
+        item.minPrice = item.activityPrice;
       }
-  }
-  return result
-}
+    }
+  });
+  const minPrice = Math.min(..._list.map((item) => item.minPrice));
+  return _list.find((item) => item.minPrice === minPrice) || {};
+};
 
-//过滤最低价格数据
-export const filterSkuMin = (list:any[])=>{
-  if(!isArray(list)){
+/**过滤最低积分数据 */
+export const filterSkuMinIntegral = (list: any[]) => {
+  if (!isArray(list)) {
     throw new Error("It must be an array");
   }
-  if(list.length == 1){
-    return list[0]
+  if (list.length == 1) {
+    return list[0];
   }
-  return list.find((item)=>{
-    return item.price === Math.min(...list.map((item)=>item.price))
-  }) || {}
-}
+  const minPoints = Math.min(...list.map((item) => item.exchangePoints));
+  return list.find((item) => item.exchangePoints === minPoints) || {};
+};
 
-//过滤最低积分数据
-export const filterSkuMinIntegral = (list:any[])=>{
-  if(!isArray(list)){
+/**已售或者已兑换数量 */
+export const genSaleCount = (list: any[]) => {
+  if (!isArray(list)) {
     throw new Error("It must be an array");
   }
-  if(list.length == 1){
-    return list[0]
-  }
-  return list.find((item)=>{
-    return item.exchangePoints === Math.min(...list.map((item)=>item.exchangePoints))
-  }) || {}
-}
-
-//计算已售数量
-export const genSaleCount = (list:any[])=>{
-  if(!isArray(list)){
-    throw new Error("It must be an array");
-  }
-  if(!list.length){
-    return 0
+  if (!list.length) {
+    return 0;
   }
   const sumCount = list.reduce((pre, item) => {
-    const salePrice =item.initSaled + item.soldQty
+    const salePrice = item.initSaled + item.soldQty;
     pre += salePrice;
     return pre;
-  }, 0)
-  return sumCount
-}
+  }, 0);
+  return sumCount;
+};

@@ -1,13 +1,14 @@
 import { ref, computed, watch, reactive } from "vue";
 import type { Ref } from "vue";
 import { storeToRefs } from "pinia";
+import { isNullOrUnDef } from "@/utils/isUtils";
 import type { CartAddParams } from "@/services/api/product";
 import { PrescriptionToEdit } from "@/services/api/prescription";
 import { RouteName } from "@/routes/enums/routeNameEnum";
 import { navigateTo } from "@/routes/utils/navigateUtils";
 import { userInfoStore } from "@/stores/modules/user";
-import { filterSkuMin,filterSkuMinIntegral } from "@/utils/commonUtils";
-import { GoodsType,GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
+import { contrastMinPriceSku, filterSkuMinIntegral } from "@/utils/commonUtils";
+import { GoodsType, GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
 import { useCommon } from "@/hooks";
 import { placeNonPresConfirmOrder } from "@/services/api/placeOrder";
 import {
@@ -35,19 +36,32 @@ interface Props {
 
 export type BtnType = "cart" | "shop";
 
-export default function ({goodsInfo,isInitSku,placeOrder,existIntegral}:Props) {
-  const { token, info: userInfo } = storeToRefs(userInfoStore());
+export default function ({
+  goodsInfo,
+  isInitSku,
+  placeOrder,
+  existIntegral,
+}: Props) {
+  const { token } = storeToRefs(userInfoStore());
   const { jumpToUrl } = useCommon();
   const cartNum = ref<number>(1);
   const curStatus = ref<BtnType>("cart");
-  const normalMaxSize = ref<number>(0);
   const curSku = ref<string>("");
   const skuList = computed<any[]>(() => {
-    let list = []
-    if(existIntegral?.value == GoodsExistIntegralEnum.Exist){
+    let list = [];
+    if (existIntegral?.value == GoodsExistIntegralEnum.Exist) {
       list = goodsInfo.value?.appletPointSpecDTOS || [];
-    }else{
+    } else {
       list = goodsInfo.value?.appletProductSpecDTOList || [];
+      list.forEach((item) => {
+        item.minPrice = item.price;
+        if (
+          !isNullOrUnDef(item.activityPrice) &&
+          item.activityPrice < item.price
+        ) {
+          item.minPrice = item.activityPrice;
+        }
+      });
     }
     return list.map((item) => {
       return {
@@ -62,9 +76,21 @@ export default function ({goodsInfo,isInitSku,placeOrder,existIntegral}:Props) {
       ...info,
       availStocks: info?.availStocks || 0,
       price: info?.price || 0,
-      exchangePrice:info?.exchangePrice || 0,
+      minPrice: info?.minPrice || 0,
+      exchangePrice: info?.exchangePrice || 0,
       upper: info?.upper || 0,
     };
+  });
+  //可省价格
+  const discountPrice = computed(() => {
+    const price = curGoodsInfo.value.price || 0;
+    const activePrice = curGoodsInfo.value.activePrice || 0;
+    const result = price - activePrice;
+    return (result / 100).toFixed(2);
+  });
+  //是否存在活动价格
+  const isExistActivePrice = computed(() => {
+    return !isNullOrUnDef(curGoodsInfo.value.activityPrice);
   });
   const addCart = async (callback: (info?: OptionAdd) => void) => {
     try {
@@ -242,10 +268,7 @@ export default function ({goodsInfo,isInitSku,placeOrder,existIntegral}:Props) {
       });
       return;
     }
-    if (
-      !curGoodsInfo.value.upper ||
-      cartNum.value > curGoodsInfo.value.upper
-    ) {
+    if (!curGoodsInfo.value.upper || cartNum.value > curGoodsInfo.value.upper) {
       uni.showToast({
         title: `购买上限为${curGoodsInfo.value.upper}，不能超过购买上限！`,
         mask: true,
@@ -270,11 +293,11 @@ export default function ({goodsInfo,isInitSku,placeOrder,existIntegral}:Props) {
     // if (goodsInfo.value.type == GoodsType.COMMON_GOODS) {
     //   list = list.filter((item) => !item.disabled);
     // }
-    let info:any = {}
-    if(existIntegral?.value == GoodsExistIntegralEnum.Exist){
-      info = filterSkuMinIntegral(skuList.value)
-    }else{
-      info = filterSkuMin(skuList.value);
+    let info: any = {};
+    if (existIntegral?.value == GoodsExistIntegralEnum.Exist) {
+      info = filterSkuMinIntegral(skuList.value);
+    } else {
+      info = contrastMinPriceSku(skuList.value);
     }
     // if(goodsInfo.value.type == GoodsType.COMMON_GOODS&&info.disabled){
     //   return
@@ -286,8 +309,8 @@ export default function ({goodsInfo,isInitSku,placeOrder,existIntegral}:Props) {
   watch(
     () => goodsInfo.value,
     () => {
-      if(isInitSku?.value){
-        return
+      if (isInitSku?.value) {
+        return;
       }
       curSku.value = "";
       setMinSkuData();
@@ -304,6 +327,8 @@ export default function ({goodsInfo,isInitSku,placeOrder,existIntegral}:Props) {
     cartNum,
     curGoodsInfo,
     skuList,
+    discountPrice,
+    isExistActivePrice,
     setMinSkuData,
   };
 }

@@ -1,8 +1,8 @@
 <template>
 	<!-- 自定义图标 -->
-	<van-popup round :show="_show" closeable close-icon="close" position="bottom" :style="customStyle" @close="onClose"
+	<van-popup round :show="_show" closeable close-icon="close" position="bottom"  @close="onClose"
 		:safe-area-inset-bottom='safeBottom' lock-scroll>
-		<view class="goods-sku-box">
+		<view class="goods-sku-box" :style="customStyle">
 			<view class="goods-content">
 				<view class="goods-img">
 					<MaskBanner :is-use-type-mask="true"
@@ -27,7 +27,7 @@
 			</view>
 			<view class="footer-box">
 				<van-button type="primary" custom-style='width: 100%;' round
-					@click="handleClick" :disabled="!cartNum || !curSku">立即兑换</van-button>
+					@click="handleClick" :disabled="!curSku">立即兑换</van-button>
 			</view>
 		</view>
 	</van-popup>
@@ -44,17 +44,21 @@ import { isObject } from "@/utils/isUtils";
 import {useIntegral} from "./hooks";
 import type { StyleValue } from "vue";
 interface Props {
-	isShowInitCartCount: boolean;
+	/**商品id，可通过id重新获取商品数据 */
 	productId?: string;
+	/**是否显示弹窗 */
 	show: boolean;
+	/**当前商品数据 */
 	state: any;
+	/**是否开启底部安全距离 */
 	safeBottom: boolean;
 	customStyle: string | Object | null;
+	/**是否是代下单 */
 	placeOrder: string | null,
+	/**规格id 默认选中最低积分规格*/
 	skuId: string | null,
 }
 const props = withDefaults(defineProps<Props>(), {
-	isShowInitCartCount: false,
 	productId:null,
 	show: false,
 	safeBottom: true,
@@ -69,7 +73,7 @@ const emits = defineEmits<{
 	(e: 'update:skuId', val: string): void;
 }>()
 const tempRef = ref({ ...props.state })
-const { curGoodsInfo, curSku, skuList, cartNum,handleConfirmOrder } = useIntegral({
+const { curGoodsInfo, curSku, skuList,handleConfirmOrder } = useIntegral({
 	goodsInfo:tempRef,
 	placeOrder:_placeOrder
 })
@@ -133,13 +137,6 @@ watch(() => props.state, (newVal) => {
 watch(() => props.productId, (newVal) => {
 	if (newVal) {
 		getDetail()
-	}
-})
-watch(() => props.show, (newVal) => {
-	if (newVal) {
-		if (props.isShowInitCartCount) {
-			cartNum.value = 1
-		}
 	}
 })
 watch(() => props.skuId, (newVal) => {

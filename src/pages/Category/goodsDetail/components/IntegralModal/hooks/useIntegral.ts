@@ -65,14 +65,6 @@ export default function ({ goodsInfo, isInitSku, placeOrder }: Props) {
       });
       return false;
     }
-    if (!curGoodsInfo.value.exchangePoints) {
-      uni.showToast({
-        title: "积分不足!",
-        mask: true,
-        icon: "none",
-      });
-      return false;
-    }
     if (!curGoodsInfo.value.upper || cartNum.value > curGoodsInfo.value.upper) {
       uni.showToast({
         title: `购买上限为${curGoodsInfo.value.upper}，不能超过购买上限！`,
