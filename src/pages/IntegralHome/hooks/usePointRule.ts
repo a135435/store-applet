@@ -63,7 +63,7 @@ export default function usePointRule() {
            const consumeRule = res.find(item=>item.id == 2);
            pointRuleData.value[0].isShow = returnRule.isShow
            pointRuleData.value[1].isShow = consumeRule.isShow
-           pointRuleData.value.push( ...res.filter(item=> item.id != 1 && item.id != 2 ) )
+           pointRuleData.value.push( ...res.filter(item=> item.id != 1 && item.id != 2 && item.isShow != false ) )
         }).catch(err => {
             console.log(err, '获取积分规则错误');
         })

@@ -26,12 +26,18 @@
 				</view>
 				<view class="goodsItemInfo">
 					<view class="goodsName">{{ productStr(item) }}</view>
-					<view class="goodsSku" v-if="item.type == 3" >{{ item.specName }}</view>
+					<view class="goodsSku" v-if="item.type == 3 || isIntegral">{{ item.specName }}</view>
 					<view class="priceAndNum">
-						<view class="goodsPrice">
+						<view class="goodsPrice-Integral goodsPrice" v-if="isIntegral">
+							<text class="integralNum">{{ item.exchangePoints }}<text class="integralText">积分</text>
+							</text>
+							<text class="addIcon" v-if="item.exchangePrice > 0">+</text>
+							<text class="priceNumber" v-if="item.exchangePrice > 0"> <text
+									class="totalMoneyIconM">￥</text>{{ (item.exchangePrice / 100).toFixed(2) }}</text>
+						</view>
+						<view class="goodsPrice" v-else>
 							<text class="totalMoneyIconS">￥</text>
 							<text class="priceNumber">{{ (item.price / 100).toFixed(2) }}</text>
-
 						</view>
 						<view class="goodsNumber"><van-icon name="cross" />{{ item.count }}</view>
 					</view>
@@ -50,25 +56,31 @@
 			<view class="priceBox">
 				<view class="priceItem">
 					<view class="priceItemTitle cGray">商品金额</view>
-					<view class="priceItemMoney"><text class="totalMoneyIconS">￥</text><text
-							class="moneyNumber">{{ (goodsAmount / 100).toFixed(2) }}</text></view>
+					<view class="priceItemMoney"><text class="totalMoneyIconS">￥</text><text class="moneyNumber">{{
+						(goodsAmount / 100).toFixed(2) }}</text></view>
+				</view>
+				<view class="priceItem" v-if="isIntegral">
+					<view class="priceItemTitle cGray">积分支付</view>
+					<view class="priceItemMoney"><text class="moneyNumber">{{ totalPoints }}积分</text></view>
 				</view>
 				<view class="priceItem">
 					<view class="priceItemTitle cGray">快递费用</view>
-					<view class="priceItemMoney"><text class="totalMoneyIconS">￥</text><text
-							class="moneyNumber">{{ (shippingFee / 100).toFixed(2) }}</text></view>
+					<view class="priceItemMoney"><text class="totalMoneyIconS">￥</text><text class="moneyNumber">{{
+						(shippingFee / 100).toFixed(2) }}</text></view>
 				</view>
 			</view>
 			<view class="totalPrice cGray">
 				合计：<view class="priceItemMoney">
-					<text class="totalMoneyIconS">￥</text><text class="moneyNumber">{{ (money / 100).toFixed(2) }}</text>
+					<text class="totalMoneyIconS">￥</text><text class="moneyNumber">{{ (money / 100).toFixed(2)
+						}}</text>
 				</view>
 			</view>
 		</view>
 		<view class="footer">
 			<view class="footerLeft">
 				<text class="totalText">需付款</text>
-				<view class="totalMoney"><text class="totalMoneyIcon">￥</text> <text class="moneyNumber">{{ (money / 100).toFixed(2) }}</text></view>
+				<view class="totalMoney"><text class="totalMoneyIcon">￥</text> <text class="moneyNumber">{{ (money /
+					100).toFixed(2) }}</text></view>
 			</view>
 			<view class="payBtn">
 				<van-button type="primary" round block @click="payFn">提交订单</van-button>
@@ -84,21 +96,24 @@ import addressIcon from '@/static/images/user/addressIcon.png';
 import { AddressTypeEnum } from "@/enum/userTypeEnum";
 import { isEmpty, isUnDef } from "@/utils/isUtils";
 import { CreateOrder, GetRequestNo } from "@/services/api/payment";
-import { placeCreateOrder  } from "@/services/api/placeOrder"
+import { placeCreateOrder } from "@/services/api/placeOrder"
 import preMessage from "@/pages/Order/components/preMessage.vue"
-import { UserPayment } from "../hooks/index";
 import { GetPresctiptDetail } from '@/services/api/prescription';
 import { navigateTo, redirectTo } from '@/routes/utils/navigateUtils';
 import { RouteName } from '@/routes/enums/routeNameEnum';
 import { GoodsType } from "@/enum/goodsTypeEnum";
-import {useSubscribeMessage} from "@/hooks";
+import { useSubscribeMessage } from "@/hooks";
 import { systemConfigEnum } from "@/enum/systemConfigEnum"
-const {subscribeMessage} = useSubscribeMessage()
+const { subscribeMessage } = useSubscribeMessage()
+import { IntegralCreateOrder } from "@/services/api/integralStore"
+import { GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum"
 
-const { paymentFn } = UserPayment()
 
 onLoad((e) => {
+	
 	const params = JSON.parse(decodeURIComponent(e.orderInfo))
+	console.log(params, 'params+++' ,e);
+
 	placeOrder.value = e.placeOrder
 	if (!!params.customerAddressDTO) {
 		Object.assign(defaultAddress, params.customerAddressDTO)
@@ -106,9 +121,11 @@ onLoad((e) => {
 	} else {
 		isDefaultAddress.value = false
 	}
+	isIntegral.value = e.isIntegral == '1'
 	goodsData.value = params.cartItemDTOList
 	money.value = params.money
 	goodsAmount.value = params.goodsAmount
+	totalPoints.value = params.totalPoints
 	shippingFee.value = params.shippingFee
 	requestNo.value = params['request-no']
 	presId.value = !!params.presId && params.presId
@@ -121,15 +138,16 @@ onLoad((e) => {
 		isDefaultAddress.value = true
 	})
 })
+
 // 商品名称拼接
-const productStr =(item)=>{
+const productStr = (item) => {
 	let ansName = ''
-	if( !item.productFrontName){
+	if (!item.productFrontName) {
 		ansName = item.productName
-	}else{
-		if(item.type == GoodsType.OTC_DRUG ){
+	} else {
+		if (item.type == GoodsType.OTC_DRUG) {
 			ansName = `[${item.productFrontName}]${item.productName}${item.specName}`
-		}else{
+		} else {
 			ansName = item.productFrontName
 		}
 	}
@@ -170,8 +188,10 @@ const requestNo = ref<string>('')		// 请求单号
 const isDefaultAddress = ref<boolean>(false)
 const presId = ref<string>('')		// 处方id
 const reuseNum = ref<number>(0) 	// 重复请求次数
-const placeOrder = ref<string | null >(null)   // 是否代下单
+const placeOrder = ref<string | null>(null)   // 是否代下单
 const datailData = ref<any>({})
+const isIntegral = ref<boolean>(false)		// 是否积分商品
+const totalPoints = ref<number>(0)
 // 获取处方单详情
 const GetPresctiptDetailFn = () => {
 	if (!presId.value) return
@@ -197,27 +217,34 @@ const payFn = () => {
 		...(presId.value ? { presId: presId.value } : {})
 	}
 	reuseNum.value = 0
-	uni.showLoading({mask:true})
+	uni.showLoading({ mask: true })
 	// 判断是否是代下单
 	if (placeOrder.value == '1') {
 		createPlaceOrder(createOrderData)
-	}else{
-		memberCreateOrder(createOrderData)
+	} else {
+		if (isIntegral.value) {
+			integralGoodsOrder({
+				pointSpecId: goodsData.value[0].pointSpecId,
+				customerAddressVO: defaultAddress,
+			})
+		} else {
+			memberCreateOrder(createOrderData)
+		}
 	}
-	
+
 }
 
 // 会员创建订单
-const memberCreateOrder =(createOrderData  )=>{
+const memberCreateOrder = (createOrderData) => {
 	CreateOrder(createOrderData, requestNo.value).then((res) => {
 		// subscribeMessage([systemConfigEnum.orderShipping]).finally(()=>{
-			// 跳转到收银台页面	
-			redirectTo({
-				url: RouteName.Pay,
-				props: {
-					orderCode: res
-				}
-			})
+		// 跳转到收银台页面	
+		redirectTo({
+			url: RouteName.Pay,
+			props: {
+				orderCode: res
+			}
+		})
 		// })
 		// 支付
 		// paymentFn(res.response, res.orderCode)
@@ -228,41 +255,60 @@ const memberCreateOrder =(createOrderData  )=>{
 	})
 }
 // 代下单创建订单
-const createPlaceOrder=(createOrderData)=>{
-	placeCreateOrder(createOrderData, requestNo.value).then(res=>{
+const createPlaceOrder = (createOrderData) => {
+	placeCreateOrder(createOrderData, requestNo.value).then(res => {
 		redirectTo({
 			url: RouteName.OrderAgentResult,
 			props: {
-				orderCode: res
+				orderCode: res,
 			}
 		})
-	}).catch(err=>{
+	}).catch(err => {
 		isTwo409(err)
 	}).finally(() => {
 		uni.hideLoading()
 	})
 }
+// 积分商品订单
+const integralGoodsOrder = (createOrderData) => {
+	IntegralCreateOrder(createOrderData, requestNo.value).then(res => {
+		redirectTo({
+			url: res.payType == 4 ? RouteName.OrderDetail : RouteName.Pay,
+			props: {
+				orderCode: res.code,
+				isIntegral: GoodsExistIntegralEnum.Exist
+			}
+		})
+	}).catch(err => {
+		isTwo409(err)
+	}).finally(() => {
+		uni.hideLoading()
+	})
+}
+
 // 重复两次才报错
 const isTwo409 = (err) => {
+	console.log(err, 'errInfo');
 
-    // 重复两次就提示错误
-    if (err.data?.code === "409") {
-        if (reuseNum.value < 1) {
-            reuseNum.value++
-            GetRequestNoFn()
-        } else {
-            uni.showToast({
-                title: err.data.message,
-                icon: 'none'
-            })
-            reuseNum.value = 0
-        }
-    } else {
-        uni.showToast({
-            title: err.data?.message || '获取预支付信息失败',
-            icon: 'none'
-        })
-    }
+	// 重复两次就提示错误
+	if (err.data?.code === "409") {
+		if (reuseNum.value < 1) {
+			reuseNum.value++
+			GetRequestNoFn()
+		} else {
+			uni.showToast({
+				title: err.data.message,
+				icon: 'none'
+			})
+			reuseNum.value = 0
+		}
+	} else {
+		const text = err || err.data?.message || '获取预支付信息失败'
+		uni.showToast({
+			title: text,
+			icon: 'none'
+		})
+	}
 }
 
 // 重新获取请求单号
@@ -279,7 +325,7 @@ const toAddAddressList = () => {
 		url: RouteName.UserAddress,
 		props: {
 			type: AddressTypeEnum.orderAdd,
-			placeOrder:placeOrder.value
+			placeOrder: placeOrder.value
 		}
 	})
 }
@@ -401,6 +447,7 @@ page {
 				width: 128rpx;
 				height: 128rpx;
 				flex-shrink: 0;
+
 				image {
 					width: 100%;
 					height: 100%;
@@ -425,9 +472,10 @@ page {
 					-webkit-line-clamp: 2;
 					-webkit-box-orient: vertical;
 					overflow: hidden;
-					
+
 				}
-				.goodsSku{
+
+				.goodsSku {
 					font-size: 24rpx;
 					color: #999999;
 				}
@@ -442,6 +490,16 @@ page {
 
 					.priceNumber {
 						font-size: 36rpx;
+					}
+				}
+
+				.goodsPrice-Integral {
+					.integralNum {
+						font-size: 36rpx;
+					}
+
+					.integralText {
+						font-size: 28rpx;
 					}
 				}
 
@@ -577,6 +635,11 @@ page {
 	.totalMoneyIconS {
 		color: var(--primary-color);
 		font-size: 20rpx;
+	}
+
+	.totalMoneyIconM {
+		color: var(--primary-color);
+		font-size: 28rpx;
 	}
 
 	// c-gray

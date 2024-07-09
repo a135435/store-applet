@@ -59,7 +59,7 @@ onShow(()=>{
 
 const getLevelInfo = ()=> {
     getCsLevel().then(res=>{
-        console.log(res,'会员等级信息success');
+        // console.log(res,'会员等级信息success');
     }).catch(err=>{
         console.log(err,'会员等级信息错误');
     })
@@ -67,7 +67,7 @@ const getLevelInfo = ()=> {
 
 const getPointLevelListFn = ()=> {
     getPointLevelList().then(res=>{
-        console.log(res,'会员等级列表success');
+        // console.log(res,'会员等级列表success');
 
     }).catch(err=>{
         console.log(err,'会员信息错误');

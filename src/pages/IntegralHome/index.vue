@@ -29,10 +29,9 @@
                     <view class="rectangleItem" @click="jumpToUrl('Order',{isIntegral:GoodsExistIntegralEnum.Exist})" >兑换记录</view>
                 </view>
             </view>
-
-            <view class="pastHint">
+            <view class="pastHint" v-if="!isEmpty(hintText)" >
                 <image class="customer-icon" :src="tip" mode="aspectFit"></image>
-                <view>您还有2500积分将在6月1日00:01过期，请尽快使用！ </view>
+                <view>{{ hintText }}</view>
             </view>
             <view class="mainContainer">
                 <view class="levelTitle">会员等级</view>
@@ -41,11 +40,11 @@
                     <!-- 分类 -->
                     <BannerContainer custom-style="margin: 16rpx 0rpx;" :is-show-title="false">
                         <view class="classifyContainer">
-                            <view class="classifyItem" v-for="(item, index) in classify" :key="index" @click="slideTo">
+                            <view class="classifyItem" v-for="(item, index) in categoryData" :key="index" @click="slideTo">
                                 <view class="item-icon">
-                                    <image :src="item.icon" mode="scaleToFill" />
+                                    <image :src="item.iconPath" mode="scaleToFill" />
                                 </view>
-                                <view class="item-info">{{ item.title }}</view>
+                                <view class="item-info">{{ item.name }}</view>
                             </view>
                         </view>
                     </BannerContainer>
@@ -103,7 +102,7 @@
                     
                     <!-- 我能兑 -->
                     <BannerContainer id="iCan" custom-style="margin-top: 16rpx" :isShowLine="false" title="我能兑" ref="selectedRef">
-                        <goods-card :goodsData="[1, 2]" class="goodsCard"></goods-card>
+                        <goods-card :goodsData="[]" class="goodsCard"></goods-card>
                     </BannerContainer>
                     <!-- 范围筛选 -->
                     <BannerContainer custom-style="margin: 16rpx 0rpx;" :is-show-title="false">
@@ -122,8 +121,8 @@
             <view class="dialog-contanier">
                 <view class="context">
                     <template v-for="(item,index) in pointRuleData" :key="item.id"  >
-                        <view v-if="item.isShow !== false" >
-                            <view class="ruleTitle" > <text>{{numberToChinese(index)}}、</text> {{ item.noCustom ? item.name : item.content }} </view>
+                        <view>
+                            <view class="ruleTitle" > <text>{{numberToChinese(index+1)}}、</text> {{ item.noCustom ? item.name : item.content }} </view>
                             <view v-if="item.noCustom" >
                                 <view v-for="(value, key) in item.content" class="ruleDesc" :key="key" >
                                     <text>{{key}}、</text>{{ value }}
@@ -150,7 +149,6 @@
 
 <script setup lang="ts">
 import { getParamByKey } from "@/services/api/system"
-import { findRemindExpirePoints , getAvailPoints } from "@/services/api/integralStore"
 import { ref } from "vue"
 import { useCommon } from "@/hooks";
 const { customStyle, jumpToUrl, rectInfo, contactUs } = useCommon();
@@ -158,7 +156,6 @@ import searchIcon from "@/static/images/home/search.png";
 import switchover from "@/static/images/integralHome/switchover.png"
 import tip from "@/static/images/common/tip.png";
 import integralHomeBG from "@/static/images/integralHome/integralHomeBG.png"
-import integralImg from "@/static/images/integralHome/integral.png"
 import integralStoreHide from "@/static/images/integralHome/integralStoreHide.png"
 import coinIcon from "@/static/images/integralHome/coinIcon.png"
 import achieveIcon from "@/static/images/integralHome/achieveIcon.png"
@@ -173,24 +170,15 @@ import {GoodsExistIntegralEnum} from "@/enum/goodsTypeEnum"
 import { onLoad } from "@dcloudio/uni-app";
 import { systemStore } from "@/stores/modules/system";
 const { isShowIntegralStore } = systemStore()
-import { useNumberToChinese , usePointRule } from "./hooks/index"
+import { useNumberToChinese , usePointRule , useIntegralInfo , useClassification } from "./hooks/index"
 const { numberToChinese } = useNumberToChinese()
 const { pointRuleData } = usePointRule()
 console.log(pointRuleData,'展示数据');
+import { isEmpty } from "@/utils/isUtils"
 
-onLoad(()=>{
-    getRemindExpirePoints()
-})
-// 获取积分过期提醒
-const getRemindExpirePoints = () =>{
-    findRemindExpirePoints().then(res=>{
-        console.log(res);
-        
-    }).catch(err=>{
-        console.log(err,'获取积分提醒错误');
+const {hintText} = useIntegralInfo()
+const { categoryData } = useClassification()
 
-    })
-}
 
 
 const signInData = ref([
@@ -219,33 +207,6 @@ const signInData = ref([
     }
 ])
 
-const classify = [
-    {
-        icon: integralImg,
-        title: '赚积分'
-    }, {
-        icon: integralImg,
-        title: '赚积分'
-    }, {
-        icon: integralImg,
-        title: '赚积分'
-    }, {
-        icon: integralImg,
-        title: '赚积分'
-    }, {
-        icon: integralImg,
-        title: '赚积分'
-    }, {
-        icon: integralImg,
-        title: '赚积分'
-    }, {
-        icon: integralImg,
-        title: '赚积分'
-    }, {
-        icon: integralImg,
-        title: '赚积分'
-    }
-]
 
 const channelPopupShow = ref(false)
 const closeChannelPopup = () => {
@@ -573,7 +534,8 @@ const dialogAffirm = ()=>{
     box-sizing: border-box;
     .context{
         padding: 10rpx 0rpx;
-        
+        max-height: 400rpx;
+    overflow-y: auto;
         .ruleTitle{
             font-size: 32rpx;
             font-weight: bold
