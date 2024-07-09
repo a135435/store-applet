@@ -13,8 +13,9 @@
 				<IntegralContent :numFontSize="36" :skuInfo="minSkuInfo"
 					v-if="existIntegral == GoodsExistIntegralEnum.Exist">
 				</IntegralContent>
-				<PriceContent v-else :sku-info="minSkuInfo" price-key="minPrice" :is-suffix="cardInfo.type == GoodsType.COMMON_GOODS
-					&& (cardInfo.appletProductSpecDTOList && cardInfo.appletProductSpecDTOList.length > 1)" :price-font-size="36" />
+				<PriceContent v-else :sku-info="minSkuInfo" price-key="minPrice" :price-font-size="36" />
+				<!-- <PriceContent v-else :sku-info="minSkuInfo" price-key="minPrice" :is-suffix="cardInfo.type == GoodsType.COMMON_GOODS
+					&& (cardInfo.appletProductSpecDTOList && cardInfo.appletProductSpecDTOList.length > 1)" :price-font-size="36" /> -->
 				<template v-if="existIntegral == GoodsExistIntegralEnum.Exist">
 					<view @click.stop="handleClick">
 						<van-button type="primary" size="small" round>兑换</van-button>
