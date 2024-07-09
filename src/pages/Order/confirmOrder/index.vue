@@ -112,7 +112,7 @@ import { GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum"
 onLoad((e) => {
 	
 	const params = JSON.parse(decodeURIComponent(e.orderInfo))
-	console.log(params, 'params+++' ,e);
+	// console.log(params, 'params+++' ,e);
 
 	placeOrder.value = e.placeOrder
 	if (!!params.customerAddressDTO) {
@@ -288,8 +288,6 @@ const integralGoodsOrder = (createOrderData) => {
 
 // 重复两次才报错
 const isTwo409 = (err) => {
-	console.log(err, 'errInfo');
-
 	// 重复两次就提示错误
 	if (err.data?.code === "409") {
 		if (reuseNum.value < 1) {

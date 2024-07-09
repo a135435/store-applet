@@ -173,7 +173,6 @@ const { isShowIntegralStore } = systemStore()
 import { useNumberToChinese , usePointRule , useIntegralInfo , useClassification } from "./hooks/index"
 const { numberToChinese } = useNumberToChinese()
 const { pointRuleData } = usePointRule()
-console.log(pointRuleData,'展示数据');
 import { isEmpty } from "@/utils/isUtils"
 
 const {hintText} = useIntegralInfo()

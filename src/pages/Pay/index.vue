@@ -178,8 +178,6 @@ const getCheckOut = () => {
         requestNo.value = res['request-no']
         money.value = isIntegral.value ? mixPointPaymentDTO.value.onlinePayment : onlinePaymentDTO.value.onlinePayment
     }).catch(err => {
-        console.log(err,'errrrrrrrrrrrrrrrrrr');
-        
         uni.showToast({
             title: err.data?.message || '获取订单信息失败',
             icon: 'none'
@@ -300,8 +298,6 @@ const notarize = () => {
 
 // 
 const isTwo409 = (err) => {
-    console.log(err, '错误信息');
-
     // 重复两次就提示错误
     if (err.data?.code === "409") {
         if (reuseNum.value < 1) {
