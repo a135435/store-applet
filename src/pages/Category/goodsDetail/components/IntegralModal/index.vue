@@ -9,19 +9,19 @@
 						:type="curGoodsInfo.availStocks == 0 ? 'stock' : curGoodsInfo.isDeleted == 1 ? 'specDeleted' : null"
 						v-if="curGoodsInfo.disabled">
 					</MaskBanner>
-					<image :src="tempRef.firstImg" @click="handlePreViewImage(0)" mode="aspectFill">
+					<image :src="tempRef.path || tempRef.firstImg" @click="handlePreViewImage(0)" mode="aspectFill">
 					</image>
 				</view>
 				<view class="content-detail">
 					<GoodsTitle :state="tempRef" />
-				    <IntegralContent></IntegralContent>
+				    <IntegralContent :sku-info="curGoodsInfo"></IntegralContent>
 				</view>
 			</view>
 			<view class="sku-list">
 				<view class="tag-item" @click='handleSkuClick(item)'
 					v-for="item in skuList" :key="item.specId">
-					<TagBtn :active='item.specId === curSku' :custom-style="customStyleTag">
-						{{ item.specName }}
+					<TagBtn :active='item.id === curSku' :custom-style="customStyleTag">
+						{{ item.name || item.specName }}
 					</TagBtn>
 				</view>
 			</view>
@@ -39,7 +39,7 @@ import GoodsTitle from "../GoodsTitle.vue"
 import IntegralContent from "@/pages/Category/components/IntegralContent.vue"
 import MaskBanner from "@/components/MaskBanner/index.vue";
 import TagBtn from "@/components/TagBtn/index.vue";
-import { goodsDetail } from "@/services/api/product"
+import { pointProductDetail } from "@/services/api/product"
 import { isObject } from "@/utils/isUtils";
 import {useIntegral} from "./hooks";
 import type { StyleValue } from "vue";
@@ -90,12 +90,12 @@ const onClose = () => {
 }
 const handlePreViewImage = (index: number = 0) => {
 	uni.previewImage({
-		urls: [tempRef.value.firstImg],
+		urls: [tempRef.value.path || tempRef.value.firstImg],
 		current: index
 	})
 }
 const handleSkuClick = (val: any) => {
-	curSku.value = val.specId
+	curSku.value = val.id
 	emits('update:skuId', curSku.value)
 }
 const getDetail = async () => {
@@ -104,7 +104,7 @@ const getDetail = async () => {
 			title: "加载中...",
 			mask: true
 		})
-		const res = await goodsDetail(props.productId)
+		const res = await pointProductDetail(props.productId)
 		uni.hideLoading()
 		tempRef.value = res
 	} catch (e) {

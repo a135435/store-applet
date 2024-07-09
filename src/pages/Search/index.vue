@@ -7,8 +7,8 @@
       refresher-triggered="{{triggered}}"
       @refresherrefresh="onRefresh"
       >
-      <view class="pres-wrapper" v-for="item in presProductList" @click="jumpToUrl('GoodsDetail', { id: item.id, type: item.type })">
-        <Card :cardInfo="item"/>
+      <view class="pres-wrapper" v-for="item in presProductList" @click="jumpToUrl('GoodsDetail', { id: item.id || item.productId,placeOrder:placeOrder,isIntegral: existIntegral })">
+        <Card :cardInfo="item" :existIntegral="existIntegral"/>
         </view>
         <!--  -->
     </scroll-view> 
@@ -23,16 +23,26 @@
     
 </template>
 <script lang="ts" setup>
-import { computed, ref, } from 'vue'
-import { queryGoodslistSearch } from "@/services/api/product";
+import {  ref, } from 'vue';
+import { onLoad } from "@dcloudio/uni-app";
+import { queryGoodslistSearch,pointProductSearch } from "@/services/api/product";
 import { useCommon } from "@/hooks";
 import goodsEmpty from "@/static/images/category/empty.png";
 import Card  from "./components/card.vue";
+import { GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
+
 const { jumpToUrl } = useCommon()
+const existIntegral = ref<GoodsExistIntegralType>(0)
+const placeOrder = ref(null)
 //2疗法 1药品
 // type Detailtype = '1' | '2'
 // const curType = ref<Detailtype>('2')
-
+onLoad(({ isIntegral , placeOrder }) => {
+if (isIntegral) {
+    existIntegral.value = isIntegral
+}
+placeOrder.value = placeOrder
+})
 const value = ref('')
 const presProductList = ref([])
 const isNextPageFinishedRef = ref(false)
@@ -52,13 +62,11 @@ async function onRefresh(){
     await getCureData(searchVal.value)
 }
 const getCureData = async (val) => {
-    console.log(val)
     emptyRef.value = false
     loading.value = true
     try {
         loading.value = true;
-        
-        const params = {
+        const params: any = {
             data: {
                 keyWord: val
             },
@@ -67,7 +75,16 @@ const getCureData = async (val) => {
                 size: coursePageVO.size,
             },
         };
-        const { records,current,size,total } = await queryGoodslistSearch(params);
+        let api;
+        if (existIntegral.value == GoodsExistIntegralEnum.Exist) {
+            params.data = {
+                frontName: val
+            }
+            api = pointProductSearch;
+        }else{
+            api = queryGoodslistSearch;
+        }
+        const { records,current,size,total } = await api(params);
         const _tempList = presProductList.value
         presProductList.value = [
               ..._tempList,...records

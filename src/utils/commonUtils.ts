@@ -70,6 +70,19 @@ export const filterSkuMin = (list:any[])=>{
   }) || {}
 }
 
+//过滤最低积分数据
+export const filterSkuMinIntegral = (list:any[])=>{
+  if(!isArray(list)){
+    throw new Error("It must be an array");
+  }
+  if(list.length == 1){
+    return list[0]
+  }
+  return list.find((item)=>{
+    return item.exchangePoints === Math.min(...list.map((item)=>item.exchangePoints))
+  }) || {}
+}
+
 //计算已售数量
 export const genSaleCount = (list:any[])=>{
   if(!isArray(list)){

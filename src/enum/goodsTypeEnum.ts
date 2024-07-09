@@ -1,9 +1,9 @@
 export const enum GoodsType{
-    //otc药品
+    /**otc药品 */
     OTC_DRUG = 1,
-    //疗法
+    /**疗法 */
     THERAPY,
-    //普通商品
+    /**普通商品 */
     COMMON_GOODS,
 }
 

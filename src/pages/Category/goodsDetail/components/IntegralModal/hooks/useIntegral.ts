@@ -2,8 +2,10 @@ import { ref, computed, watch, reactive } from "vue";
 import type { Ref } from "vue";
 import { storeToRefs } from "pinia";
 import { userInfoStore } from "@/stores/modules/user";
-import { filterSkuMin } from "@/utils/commonUtils";
+import { filterSkuMinIntegral } from "@/utils/commonUtils";
+import { integralConfirmOrder } from "@/services/api/Order";
 import { useCommon } from "@/hooks";
+import { GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
 interface Props {
   goodsInfo: Ref<any>;
   placeOrder: Ref<any>;
@@ -18,7 +20,7 @@ export default function ({ goodsInfo, isInitSku, placeOrder }: Props) {
   const cartNum = ref<number>(1);
   const curSku = ref<string>("");
   const skuList = computed<any[]>(() => {
-    let list = goodsInfo.value?.appletPointSpecDTOList || [];
+    let list = goodsInfo.value?.appletPointSpecDTOS || [];
     return list.map((item) => {
       return {
         ...item,
@@ -31,10 +33,33 @@ export default function ({ goodsInfo, isInitSku, placeOrder }: Props) {
     return {
       ...info,
       availStocks: info?.availStocks || 0,
-      price: info?.price || 0,
+      exchangePrice: info?.exchangePrice || 0,
       upper: info?.upper || 0,
     };
   });
+  /**订单确定 */
+  const handleConfirmOrder = async () => {
+    try {
+      uni.showLoading({ title: "", mask: true });
+      const params = {
+        data: curSku.value,
+      };
+      const orderInfo = await integralConfirmOrder(params);
+      uni.hideLoading();
+      const routeProps = {
+        orderInfo: encodeURIComponent(JSON.stringify(orderInfo)),
+        placeOrder: placeOrder.value,
+        isIntegral: GoodsExistIntegralEnum.Exist
+      };
+      jumpToUrl('OrderConfirm', routeProps);
+    } catch (error) {
+      uni.hideLoading();
+      uni.showToast({
+        title: `${error}`,
+        icon: "none",
+      });
+    }
+  };
   const handleSave = () => {
     if (!token.value) {
       jumpToUrl("Login");
@@ -83,12 +108,12 @@ export default function ({ goodsInfo, isInitSku, placeOrder }: Props) {
       });
       return;
     }
-    console.log("立即兑换");
+    handleConfirmOrder()
   };
 
   const setMinSkuData = () => {
-    const info = filterSkuMin(skuList.value);
-    curSku.value = info.specId;
+    const info = filterSkuMinIntegral(skuList.value);
+    curSku.value = info.id;
   };
 
   //初始化sku数据
