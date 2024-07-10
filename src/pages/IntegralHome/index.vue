@@ -1,60 +1,72 @@
     <template>
-    <scroll-view scroll-y style="height:100%" :scroll-into-view="targetId" scroll-with-animation v-if="isShowIntegralStore == true" >
-        <view class="home">
+        <Navigation navBackgroundColor="#FEF7D3" :showLeft="false" @arrowLeftHander="arrowLeftHander">
+            <template #center>积分商城</template>
+        </Navigation>
 
+        <scroll-view scroll-y class="homeContainer" :style="customStyle" :scroll-into-view="targetId"
+            scroll-with-animation v-if="isShowIntegralStore == true">
             <image class="homeBg" :src="integralHomeBG" mode="scaleToFill" />
-            <view class="integralHomeHeader" :style="[customStyle, { height: `${rectInfo.rectbtnHeight}px` },]">积分商城
-            </view>
+            <view class="home">
 
-            <view class="search-box px-24">
-                <view class="search-input" @click="jumpToUrl('Search',{isIntegral:GoodsExistIntegralEnum.Exist})">
-                    <image class="customer-icon" :src="searchIcon" mode="aspectFit"></image>
-                    <view class="input-warp">请输入商品名称等关键字</view>
-                </view>
-            </view>
+                <!-- <view class="integralHomeHeader" :style="[customStyle, { height: `${rectInfo.rectbtnHeight}px` },]">积分商城
+            </view> -->
 
-            <view class="integralBalance">
-                <view class="balance">
-                    <view class="balanceTitle">积分余额</view>
-                    <view class="balanceNum">20</view>
-                    <view class="balanceChannel" @click="channelPopupShow = true">
-                        当前渠道：商城<image class="customer-icon" :src="switchover" mode="aspectFit"></image>
+                <view class="search-box px-24">
+                    <view class="search-input" @click="jumpToUrl('Search', { isIntegral: GoodsExistIntegralEnum.Exist })">
+                        <image class="customer-icon" :src="searchIcon" mode="aspectFit"></image>
+                        <view class="input-warp">请输入商品名称等关键字</view>
                     </view>
-                    
+                </view>
 
-                </view>
-                <view class="rectangle">
-                    <view class="rectangleItem" @click="ruleShow = true" >积分规则</view>
-                    <view class="rectangleItem" @click="jumpToUrl('PointsRecord')" >积分明细</view>
-                    <view class="rectangleItem" @click="jumpToUrl('Order',{isIntegral:GoodsExistIntegralEnum.Exist})" >兑换记录</view>
-                </view>
-            </view>
-            <view class="pastHint" v-if="!isEmpty(hintText)" >
-                <image class="customer-icon" :src="tip" mode="aspectFit"></image>
-                <view>{{ hintText }}</view>
-            </view>
-            <view class="mainContainer">
-                <view class="levelTitle">会员等级</view>
-                <level-swiper />
-                <view class="mainContainerContent px-24">
-                    <!-- 分类 -->
-                    <BannerContainer custom-style="margin: 16rpx 0rpx;" :is-show-title="false">
-                        <view class="classifyContainer">
-                            <view class="classifyItem" v-for="(item, index) in categoryData" :key="index" @click="slideTo">
-                                <view class="item-icon">
-                                    <image :src="item.iconPath" mode="scaleToFill" />
-                                </view>
-                                <view class="item-info">{{ item.name }}</view>
-                            </view>
+                <view class="integralBalance">
+                    <view class="balance">
+                        <view class="balanceTitle">积分余额</view>
+                        <view class="balanceNum">{{ integralBalance }}</view>
+                        <view class="balanceChannel" @click="channelPopupShow = true"
+                            v-if="pointChannelData.length > 0">
+                            当前渠道：{{ channelName }}<image class="customer-icon" :src="switchover" mode="aspectFit">
+                            </image>
                         </view>
-                    </BannerContainer>
-                    <!-- 轮播 -->
-                    <view>
-                        <slideshow />
+
+
                     </view>
-                    
-                    <!-- 签到赚积分 -->
-                    <!-- <BannerContainer custom-style="margin-top: 16rpx" :isShowLine="false" title="签到赚积分">
+                    <view class="rectangle">
+                        <view class="rectangleItem" @click="ruleShow = true">积分规则</view>
+                        <view class="rectangleItem" @click="jumpToUrl('PointsRecord')">积分明细</view>
+                        <view class="rectangleItem"
+                            @click="jumpToUrl('Order', { isIntegral: GoodsExistIntegralEnum.Exist })">兑换记录
+                        </view>
+                    </view>
+                </view>
+                <view class="pastHint" v-if="!isEmpty(hintText) && !isNullOrUnDef(hintText)">
+                    <image class="customer-icon" :src="tip" mode="aspectFit"></image>
+                    <view>{{ hintText }}</view>
+                </view>
+                <view class="mainContainer">
+                    <view v-if="isLogin" >
+                        <view class="levelTitle">会员等级</view>
+                        <level-swiper />
+                    </view>
+                    <view class="mainContainerContent px-24">
+                        <!-- 分类 -->
+                        <BannerContainer custom-style="margin: 16rpx 0rpx;" :is-show-title="false">
+                            <view class="classifyContainer">
+                                <view class="classifyItem" v-for="(item, index) in categoryData" :key="index"
+                                    @click="slideTo(item.id)">
+                                    <view class="item-icon">
+                                        <image :src="item.iconPath" mode="scaleToFill" />
+                                    </view>
+                                    <view class="item-info">{{ item.name }}</view>
+                                </view>
+                            </view>
+                        </BannerContainer>
+                        <!-- 轮播 -->
+                        <view>
+                            <slideshow />
+                        </view>
+
+                        <!-- 签到赚积分 -->
+                        <!-- <BannerContainer custom-style="margin-top: 16rpx" :isShowLine="false" title="签到赚积分">
                         <view class="signInContainer">
                             <view class="signInFlex">
                                 <view v-for="(item, index) in signInData" class="signInItem" :key="index">
@@ -71,8 +83,8 @@
                             </view>
                         </view>
                     </BannerContainer> -->
-                    <!-- 任务中心 -->
-                    <!-- <BannerContainer custom-style="margin-top: 16rpx" :isShowLine="false" title="任务中心">
+                        <!-- 任务中心 -->
+                        <!-- <BannerContainer custom-style="margin-top: 16rpx" :isShowLine="false" title="任务中心">
                         <view class="taskContainer">
                             <view class="taskList">
                                 <view class="taskItem">
@@ -99,59 +111,80 @@
                             <view class="moreTask">更多任务敬请期待</view>
                         </view>
                     </BannerContainer> -->
-                    
-                    <!-- 我能兑 -->
-                    <BannerContainer id="iCan" custom-style="margin-top: 16rpx" :isShowLine="false" title="我能兑" ref="selectedRef">
-                        <goods-card :goodsData="[]" class="goodsCard"></goods-card>
-                    </BannerContainer>
-                    <!-- 范围筛选 -->
-                    <BannerContainer custom-style="margin: 16rpx 0rpx;" :is-show-title="false">
-                        <filter-goods />
-                    </BannerContainer>
-                </view>
-            </view>
 
-        </view>
-        <!-- 渠道选择 -->
-        <van-popup :show="channelPopupShow" round position="bottom" @close="closeChannelPopup">
-            <van-picker :columns="columns" @confirm="channelConfirm" @cancel="closeChannelPopup" show-toolbar="true" />
-        </van-popup>
-        <!-- 规则弹窗 -->
-        <van-dialog  messageAlign="left" :showConfirmButton="false" use-slot :show="ruleShow">
-            <view class="dialog-contanier">
-                <view class="context">
-                    <template v-for="(item,index) in pointRuleData" :key="item.id"  >
-                        <view>
-                            <view class="ruleTitle" > <text>{{numberToChinese(index+1)}}、</text> {{ item.noCustom ? item.name : item.content }} </view>
-                            <view v-if="item.noCustom" >
-                                <view v-for="(value, key) in item.content" class="ruleDesc" :key="key" >
-                                    <text>{{key}}、</text>{{ value }}
+
+                        <template v-for="item in categoryListGoods" :key="item.classifyId"   >
+                            <BannerContainer
+                                :id=" 'jump' + item.classifyId"
+                                custom-style="margin-top: 16rpx" 
+                                :isShowLine="false"
+                                v-if="item.goodsData.length > 0" 
+                                :title="item.title"
+                                :isShowMore="item.isHaveMore"
+                                :jumpPage="item.jumpPage"
+                                :jumpParams="{
+                                    id:item.classifyId,
+                                    name:item.title,
+                                    isIntegral:GoodsExistIntegralEnum.Exist,
+                                    channelId:channelId
+                                }"
+                            >
+                                <goods-card :goodsData="item.goodsData" class="goodsCard"></goods-card>
+                            </BannerContainer>
+                        </template>
+
+
+                        <!-- 我能兑 -->
+                        <!-- <BannerContainer id="iCan" custom-style="margin-top: 16rpx" :isShowLine="false" title="我能兑">
+                        <goods-card :goodsData="[]" class="goodsCard"></goods-card>
+                    </BannerContainer> -->
+                        <!-- 范围筛选 -->
+                        <BannerContainer custom-style="margin: 16rpx 0rpx;" id="fan" :is-show-title="false">
+                            <filter-goods />
+                        </BannerContainer>
+                    </view>
+                </view>
+
+            </view>
+            <!-- 渠道选择 -->
+            <van-popup :show="channelPopupShow" round position="bottom" @close="closeChannelPopup">
+                <van-picker value-key="channelName" :columns="pointChannelData" @confirm="channelConfirm"
+                    @cancel="closeChannelPopup" show-toolbar="true" />
+            </van-popup>
+            <!-- 规则弹窗 -->
+            <van-dialog messageAlign="left" :showConfirmButton="false" use-slot :show="ruleShow">
+                <view class="dialog-contanier">
+                    <view class="context">
+                        <template v-for="(item, index) in pointRuleData" :key="item.id">
+                            <view>
+                                <view class="ruleTitle"> <text>{{ numberToChinese(index + 1) }}、</text> {{ item.noCustom ?
+                                    item.name : item.content }} </view>
+                                <view v-if="item.noCustom">
+                                    <view v-for="(value, key) in item.content" class="ruleDesc" :key="key">
+                                        <text>{{ key }}、</text>{{ value }}
+                                    </view>
                                 </view>
                             </view>
-                        </view>
-                    </template>
+                        </template>
+                    </view>
+                    <view class="dialog-button">
+                        <van-button type="primary" @click="dialogAffirm" round block>我知道了</van-button>
+                    </view>
                 </view>
-                <view class="dialog-button">
-                    <van-button type="primary" @click="dialogAffirm" round block>我知道了</van-button>
-                </view>
-            </view>
-        </van-dialog>
-    </scroll-view>
-    <view v-else class="notOpen" >
-        <image
-            :src="integralStoreHide"
-            mode="scaleToFill"
-        />
-        <view class="desc" >商家暂未启用积分商城模块</view>
-    </view>
-    
-</template>
+            </van-dialog>
+        </scroll-view>
+        <view v-else class="notOpen">
+            <image :src="integralStoreHide" mode="scaleToFill" />
+            <view class="desc">商家暂未启用积分商城模块</view>
+        </view>
+
+    </template>
 
 <script setup lang="ts">
 import { getParamByKey } from "@/services/api/system"
-import { ref } from "vue"
+import { ref, computed , watch } from "vue"
 import { useCommon } from "@/hooks";
-const { customStyle, jumpToUrl, rectInfo, contactUs } = useCommon();
+const { jumpToUrl, contactUs } = useCommon();
 import searchIcon from "@/static/images/home/search.png";
 import switchover from "@/static/images/integralHome/switchover.png"
 import tip from "@/static/images/common/tip.png";
@@ -166,380 +199,394 @@ import slideshow from "./components/slideshow.vue"
 import goodsCard from "./components/goodsCard.vue"
 import levelSwiper from "./components/levelSwiper.vue"
 import filterGoods from "./components/filterGoods.vue"
-import {GoodsExistIntegralEnum} from "@/enum/goodsTypeEnum"
+import { GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum"
 import { onLoad } from "@dcloudio/uni-app";
 import { systemStore } from "@/stores/modules/system";
 const { isShowIntegralStore } = systemStore()
-import { useNumberToChinese , usePointRule , useIntegralInfo , useClassification } from "./hooks/index"
+import { useNumberToChinese, usePointRule, useIntegralInfo, useClassification } from "./hooks/index"
+
+import { isEmpty, isNullOrUnDef } from "@/utils/isUtils";
+import Navigation from "@/components/Navigation/index.vue"
 const { numberToChinese } = useNumberToChinese()
 const { pointRuleData } = usePointRule()
-import { isEmpty } from "@/utils/isUtils"
+const { hintText, pointChannelData, integralBalance , getBalance } = useIntegralInfo();
+const { categoryData, categoryListGoods , getExchangeGoods } = useClassification()
+import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
+const userStore = useUserInfoStoreWithoutSetup();
+watch(()=>integralBalance.value,(newV)=>{
+    getExchangeGoods(newV)
+})
 
-const {hintText} = useIntegralInfo()
-const { categoryData } = useClassification()
+import { useRectInfo } from "@/hooks"
+const { rectInfo } = useRectInfo()
 
-
-
-const signInData = ref([
-    {
-        text: '第一天',
-        num: 20,
-        isSigned: true
-    }, {
-        text: '第二天',
-        num: 20
-    }, {
-        text: '第三天',
-        num: 20
-    }, {
-        text: '第四天',
-        num: 20
-    }, {
-        text: '第五天',
-        num: 20
-    }, {
-        text: '第六天',
-        num: 20
-    }, {
-        text: '第七天',
-        num: 20
+const customStyle = computed(() => {
+    const { mBSize, rectbtnHeight, mTSize } = rectInfo.value
+    return {
+        paddingTop: `${mBSize + rectbtnHeight + mTSize}px`
     }
-])
+})
 
+const arrowLeftHander = () => {
+    console.log('点击返回');
+}
+
+const isLogin = computed(()=>{
+    return !isEmpty(userStore.token) && !isNullOrUnDef(userStore.token)
+})
 
 const channelPopupShow = ref(false)
 const closeChannelPopup = () => {
     channelPopupShow.value = false
 }
+const channelName = ref('商城')
+const channelId = ref('')
 const channelConfirm = (event) => {
-    console.log(event, '选中的渠道');
-
+    const checked = event.detail.value
+    channelName.value = checked.channelName;
+    channelId.value = checked.channelId;
+    channelPopupShow.value = false;
+    getBalance(checked.channelId)
 }
-const columns = ref([
-    '商城'
-])
 
 const targetId = ref('')
-const slideTo = () => {
+const slideTo = (id) => {
+    if (!isLogin.value) return jumpToUrl('Login')
+
     console.log('滚动');
-    targetId.value = 'iCan'
+    targetId.value = "jump" + id
     setTimeout(() => {
         targetId.value = ''
     }, 1000);
 }
 
 const ruleShow = ref(false)
-const dialogAffirm = ()=>{
+const dialogAffirm = () => {
     ruleShow.value = false
 }
 // 
 
 </script>
 <style scoped lang="scss">
-.notOpen{
+.notOpen {
     width: 100%;
     height: 100%;
     background: #F8F8F8;
     padding-top: 332rpx;
     box-sizing: border-box;
     text-align: center;
-    image{
+
+    image {
         width: 520rpx;
         height: 520rpx;
     }
-    .desc{
+
+    .desc {
         font-weight: 400;
         color: #666666;
         font-size: 28rpx;
     }
 }
-.home {
-    --warning-background-color-gradient: linear-gradient(270deg, #FFA317 0%, #FFC13A 50%, #FFE05C 100%);
-    --button-warning-background-color: var(--warning-background-color-gradient);
-    --button-warning-border-color: var(--warning-background-color-gradient);
+
+.homeContainer {
+    height: 100%;
+    padding-top: 84rpx;
+    box-sizing: border-box;
 
     .homeBg {
         width: 100%;
         height: 70%;
         position: absolute;
-        top: 0px;
+        top: -80px;
         left: 0px;
         z-index: -1;
     }
 
-    .integralHomeHeader {
-        width: 100%;
-        padding-left: 0rpx !important;
-        padding-right: 0rpx !important;
-        color: #000000;
-        text-align: center;
-        line-height: 32px;
-    }
+    .home {
+        --warning-background-color-gradient: linear-gradient(270deg, #FFA317 0%, #FFC13A 50%, #FFE05C 100%);
+        --button-warning-background-color: var(--warning-background-color-gradient);
+        --button-warning-border-color: var(--warning-background-color-gradient);
 
-    .search-box {
-        height: 64rpx;
-        width: 100%;
-        display: flex;
-        align-items: center;
-        margin: 20rpx 0rpx;
-        position: relative;
-        box-sizing: border-box;
 
-        .search-input {
-            flex: 1;
-            height: 100%;
-            border-radius: 45rpx;
-            box-sizing: border-box;
+
+        .integralHomeHeader {
+            width: 100%;
+            padding-left: 0rpx !important;
+            padding-right: 0rpx !important;
+            color: #000000;
+            text-align: center;
+            line-height: 32px;
+        }
+
+        .search-box {
+            height: 64rpx;
+            width: 100%;
             display: flex;
             align-items: center;
-            padding: 20rpx;
-            background: rgba(255, 255, 255, 0.8);
-
-
-            .input-warp {
-                color: #999;
-                font-size: 28rpx;
-                flex: 1;
-            }
-        }
-    }
-
-    .integralBalance {
-        margin-top: 48rpx;
-        height: 248rpx;
-        display: flex;
-        justify-content: space-between;
-
-        .balance {
-            padding: 20rpx 48rpx;
+            margin: 20rpx 0rpx;
+            position: relative;
             box-sizing: border-box;
 
-            .balanceTitle {
-                font-weight: bold;
-                font-size: 40rpx;
-                color: #333333;
-            }
-
-            .balanceNum {
-                font-weight: bold;
-                font-size: 112rpx;
-                height: 130rpx;
-                background: linear-gradient(to right, #FFE36B, #FFB341);
-                /* 颜色渐变 */
-                -webkit-background-clip: text;
-                color: transparent;
-            }
-
-            .balanceChannel {
-                color: #666666;
-                font-size: 20rpx;
-                font-weight: 400;
+            .search-input {
+                flex: 1;
+                height: 100%;
+                border-radius: 45rpx;
+                box-sizing: border-box;
                 display: flex;
                 align-items: center;
+                padding: 20rpx;
+                background: rgba(255, 255, 255, 0.8);
 
-                .customer-icon {
-                    width: 20rpx;
-                    height: 20rpx;
+
+                .input-warp {
+                    color: #999;
+                    font-size: 28rpx;
+                    flex: 1;
                 }
             }
         }
 
-        .rectangle {
+        .integralBalance {
+            margin-top: 48rpx;
+            height: 248rpx;
             display: flex;
-            flex-direction: column;
-            gap: 20rpx;
+            justify-content: space-between;
 
-            .rectangleItem {
-                border-radius: 24rpx 0rpx 0rpx 24rpx;
-                color: #FFFFFF;
-                font-size: 20rpx;
-                font-weight: 400;
-                width: 104rpx;
-                height: 48rpx;
-                line-height: 48rpx;
-                text-align: center;
-                background: linear-gradient(270deg, #F8A72D 0%, #FFE05C 100%);
-            }
-        }
-    }
-
-    .pastHint {
-        display: flex;
-        align-items: center;
-        color: #999999;
-        font-size: 24rpx;
-        margin: 40rpx 48rpx;
-    }
-
-    .mainContainer {
-        border-radius: 48rpx 48rpx 0rpx 0rpx;
-        background: linear-gradient(180deg, #ffffff 400rpx, #FCFAE5 600rpx, #FCFAE5 100%);
-
-        .levelTitle {
-            padding: 32rpx 56rpx 0rpx 56rpx;
-            font-size: 32rpx;
-            font-weight: bold;
-        }
-
-        .mainContainerContent {
-            .classifyContainer {
-                display: flex;
-                overflow-x: auto;
-                padding: 20rpx;
+            .balance {
+                padding: 20rpx 48rpx;
                 box-sizing: border-box;
 
-                .classifyItem {
-                    flex: 0 0 25%;
-                    /* 每个元素占据 25% 的宽度 */
+                .balanceTitle {
+                    font-weight: bold;
+                    font-size: 40rpx;
+                    color: #333333;
+                }
+
+                .balanceNum {
+                    font-weight: bold;
+                    font-size: 112rpx;
+                    height: 130rpx;
+                    background: linear-gradient(to right, #FFE36B, #FFB341);
+                    /* 颜色渐变 */
+                    -webkit-background-clip: text;
+                    color: transparent;
+                }
+
+                .balanceChannel {
+                    color: #666666;
+                    font-size: 20rpx;
+                    font-weight: 400;
                     display: flex;
-                    flex-direction: column;
                     align-items: center;
-                    justify-content: center;
-                    height: 132rpx;
 
-                    .item-icon {
-                        width: 96rpx;
-                        height: 96rpx;
-
-                        image {
-                            width: 100%;
-                            height: 100%;
-                        }
-                    }
-
-                    .item-info {
-                        font-weight: 400;
-                        color: #666666;
-                        font-size: 28rpx;
-                        margin-top: 10rpx;
+                    .customer-icon {
+                        width: 20rpx;
+                        height: 20rpx;
                     }
                 }
             }
 
-            // 签到赚积分模块
-            .signInContainer {
-                .signInFlex {
+            .rectangle {
+                display: flex;
+                flex-direction: column;
+                gap: 20rpx;
+
+                .rectangleItem {
+                    border-radius: 24rpx 0rpx 0rpx 24rpx;
+                    color: #FFFFFF;
+                    font-size: 20rpx;
+                    font-weight: 400;
+                    width: 104rpx;
+                    height: 48rpx;
+                    line-height: 48rpx;
+                    text-align: center;
+                    background: linear-gradient(270deg, #F8A72D 0%, #FFE05C 100%);
+                }
+            }
+        }
+
+        .pastHint {
+            display: flex;
+            align-items: center;
+            color: #999999;
+            font-size: 24rpx;
+            margin: 40rpx 48rpx;
+        }
+
+        .mainContainer {
+            border-radius: 48rpx 48rpx 0rpx 0rpx;
+            background: linear-gradient(180deg, #ffffff 400rpx, #FCFAE5 600rpx, #FCFAE5 100%);
+
+            .levelTitle {
+                padding: 32rpx 56rpx 0rpx 56rpx;
+                font-size: 32rpx;
+                font-weight: bold;
+            }
+
+            .mainContainerContent {
+                .classifyContainer {
                     display: flex;
                     overflow-x: auto;
-                    padding: 20rpx 0rpx;
+                    padding: 20rpx;
                     box-sizing: border-box;
 
-                    .signInItem {
-                        flex: 0 0 18%;
+                    .classifyItem {
+                        flex: 0 0 25%;
+                        /* 每个元素占据 25% 的宽度 */
                         display: flex;
                         flex-direction: column;
-                        justify-content: center;
                         align-items: center;
-                        gap: 12rpx;
+                        justify-content: center;
+                        height: 132rpx;
 
-                        .iconBox {
-                            background: #F8F6F4;
-                            border-radius: 16rpx;
-                            width: 88rpx;
-                            height: 100rpx;
-                            display: flex;
-                            flex-direction: column;
-                            justify-content: space-around;
-                            align-items: center;
+                        .item-icon {
+                            width: 96rpx;
+                            height: 96rpx;
 
                             image {
-                                width: 40rpx;
-                                height: 40rpx;
-                            }
-
-                            .signInNum {
-                                font-size: 24rpx;
-                                color: #666666;
+                                width: 100%;
+                                height: 100%;
                             }
                         }
 
-                        .signInText {
-                            color: #666666;
-                            font-size: 20rpx;
+                        .item-info {
                             font-weight: 400;
+                            color: #666666;
+                            font-size: 28rpx;
+                            margin-top: 10rpx;
                         }
                     }
                 }
 
-                .signInBtn {
-                    width: 100%;
-                    padding: 20rpx;
-                    box-sizing: border-box
-                }
-            }
-
-            // 任务中心
-            .taskContainer {
-                .taskList {
-                    .taskItem {
+                // 签到赚积分模块
+                .signInContainer {
+                    .signInFlex {
                         display: flex;
-                        justify-content: space-between;
-                        align-items: center;
-                        margin: 20rpx;
+                        overflow-x: auto;
+                        padding: 20rpx 0rpx;
+                        box-sizing: border-box;
 
-                        :deep(.van-button--round) {
-                            height: 52rpx;
-                            line-height: 52rpx;
-                        }
-
-                        .taskInfo {
+                        .signInItem {
+                            flex: 0 0 18%;
                             display: flex;
+                            flex-direction: column;
+                            justify-content: center;
+                            align-items: center;
+                            gap: 12rpx;
 
-                            image {
-                                width: 84rpx;
-                                height: 84rpx
-                            }
-
-                            .taskSynopsis {
-                                margin-left: 20rpx;
+                            .iconBox {
+                                background: #F8F6F4;
+                                border-radius: 16rpx;
+                                width: 88rpx;
+                                height: 100rpx;
                                 display: flex;
                                 flex-direction: column;
                                 justify-content: space-around;
+                                align-items: center;
 
-                                .taskTitle {
-                                    font-size: 28rpx;
-                                    color: #333333;
+                                image {
+                                    width: 40rpx;
+                                    height: 40rpx;
                                 }
 
-                                .taskWay {
-                                    color: #666666;
+                                .signInNum {
                                     font-size: 24rpx;
-                                    font-weight: 400;
+                                    color: #666666;
                                 }
                             }
-                        }
 
+                            .signInText {
+                                color: #666666;
+                                font-size: 20rpx;
+                                font-weight: 400;
+                            }
+                        }
+                    }
+
+                    .signInBtn {
+                        width: 100%;
+                        padding: 20rpx;
+                        box-sizing: border-box
                     }
                 }
 
-                .moreTask {
-                    border-top: 2rpx solid #EEEEEE;
-                    color: #999999;
-                    font-size: 24rpx;
-                    width: 85%;
-                    height: 64rpx;
-                    line-height: 64rpx;
-                    text-align: center;
-                    margin: 0px auto;
+                // 任务中心
+                .taskContainer {
+                    .taskList {
+                        .taskItem {
+                            display: flex;
+                            justify-content: space-between;
+                            align-items: center;
+                            margin: 20rpx;
+
+                            :deep(.van-button--round) {
+                                height: 52rpx;
+                                line-height: 52rpx;
+                            }
+
+                            .taskInfo {
+                                display: flex;
+
+                                image {
+                                    width: 84rpx;
+                                    height: 84rpx
+                                }
+
+                                .taskSynopsis {
+                                    margin-left: 20rpx;
+                                    display: flex;
+                                    flex-direction: column;
+                                    justify-content: space-around;
+
+                                    .taskTitle {
+                                        font-size: 28rpx;
+                                        color: #333333;
+                                    }
+
+                                    .taskWay {
+                                        color: #666666;
+                                        font-size: 24rpx;
+                                        font-weight: 400;
+                                    }
+                                }
+                            }
+
+                        }
+                    }
+
+                    .moreTask {
+                        border-top: 2rpx solid #EEEEEE;
+                        color: #999999;
+                        font-size: 24rpx;
+                        width: 85%;
+                        height: 64rpx;
+                        line-height: 64rpx;
+                        text-align: center;
+                        margin: 0px auto;
+                    }
                 }
             }
         }
-    }
 
+    }
 }
+
 // 规则弹窗
-.dialog-contanier{
+.dialog-contanier {
     padding: 38rpx;
     box-sizing: border-box;
-    .context{
+
+    .context {
         padding: 10rpx 0rpx;
         max-height: 400rpx;
-    overflow-y: auto;
-        .ruleTitle{
+        overflow-y: auto;
+
+        .ruleTitle {
             font-size: 32rpx;
             font-weight: bold
         }
-        .ruleDesc{
+
+        .ruleDesc {
             font-size: 28rpx;
         }
     }

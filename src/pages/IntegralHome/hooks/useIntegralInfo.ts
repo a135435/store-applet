@@ -11,6 +11,7 @@ export default function useIntegralInfo() {
     const hintText = ref('')
     // 获取积分过期提醒
     const getRemindExpirePoints = () => {
+        if (!userStore.token) return
         findRemindExpirePoints().then(res => {
             hintText.value = res
         }).catch(err => {
@@ -19,26 +20,42 @@ export default function useIntegralInfo() {
     }
     onShow(() => {
         getRemindExpirePoints()
-    })
-    onLoad(()=>{
         getPointChannelFn()
     })
 
-    const getBalance = ()=>{
+    const integralBalance = ref<number>(0)
+    const getBalance = (id?:string)=>{
+        if (!userStore.token) return
 
-    }
-    const getPointChannelFn = ()=>{
-        getPointChannel().then(res=>{
-            // console.log(res,'积分渠道');
-            
+        getAvailPoints({channelId:id}).then(res=>{
+            console.log(res,'积分余额');
+            integralBalance.value = res.points
         }).catch(err=>{
-            console.log(err,'获取积分渠道失败');
-            
+
+        })
+    }
+    // 获取积分渠道
+    const  pointChannelData = ref([])
+    const getPointChannelFn = ()=>{
+        if (!userStore.token) return
+        getPointChannel().then(res=>{
+            console.log(res,'积分渠道');
+            pointChannelData.value = res;
+            getBalance( res.length > 0 ? '0' : '' )
+        }).catch(err=>{
+            uni.showToast({
+                title: '获取积分渠道失败',
+                icon: 'none',
+                mask: true
+            })
         })
     }
     
     return {
-        hintText
+        hintText,
+        pointChannelData,
+        getBalance,
+        integralBalance
     }
 
 }

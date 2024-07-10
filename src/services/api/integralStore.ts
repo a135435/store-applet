@@ -42,9 +42,10 @@ export async function findRemindExpirePoints(){
     })
 }
 // 积分商城首页-积分余额展示
-export async function getAvailPoints(){
-    return JRequest.post({
+export async function getAvailPoints(params){
+    return JRequest.get({
         url:IntegralStoreHome.getAvailPoints,
+        params,
         requestConfig:{
             withToken:false
         }
@@ -71,7 +72,7 @@ export async function getPointChannel() {
 }
 
 const enum IntegralGoods{
-    getPointSift = "/pointSift/list",
+    getPointSift = "/applet/pointSift/list",
     getPointProduct = "/applet/pointProduct/page/search"
 }
 // 查询所有积分筛选

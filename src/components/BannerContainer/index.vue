@@ -5,7 +5,7 @@
                 <view class="header-line" v-if="isShowLine" :style="{ 'background-color': lineColor }"></view>
                 <view class="header-title">{{ title }}</view>
             </view>
-            <view class="header-more-container" v-if="isShowMore">
+            <view class="header-more-container" v-if="isShowMore" @click="jumpToUrl(jumpPage,jumpParams)" >
                 查看更多
                 <image class="rightIcon" :src="rightIcon" mode="scaleToFill" />
             </view>
@@ -17,6 +17,9 @@
 <script setup lang="ts">
 import type { StyleValue } from "vue";
 import rightIcon from "@/static/images/user/rightArrow.png"
+import { useCommon } from "@/hooks"
+import { JunmpType } from "@/hooks/useCommon"
+const { jumpToUrl } = useCommon()
 const props = withDefaults(defineProps<{
     title: string;
     lineColor: string;
@@ -24,7 +27,9 @@ const props = withDefaults(defineProps<{
     isShowTitle: boolean;
     isShowLine: boolean;
     customStyle?: StyleValue;
-    isShowMore?: boolean
+    isShowMore?: boolean;
+    jumpPage?:JunmpType,
+    jumpParams:any
 }>(), {
     title: "标题",
     lineColor: "#4DA4FF",
@@ -32,7 +37,13 @@ const props = withDefaults(defineProps<{
     isShowTitle: true,
     isShowLine: true,
     customStyle: "",
-    isShowMore: false
+    isShowMore: false,
+    jumpPage:'Cate',
+    jumpParams:{
+        id:'',
+        name:''
+    }
+
 })
 </script>
 
@@ -44,6 +55,8 @@ const props = withDefaults(defineProps<{
     border-radius: 16rpx;
 
     .header {
+        display: flex;
+        justify-content: space-between;
         .header-title-container {
             display: flex;
             align-items: center;

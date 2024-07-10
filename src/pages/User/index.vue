@@ -67,7 +67,7 @@ import type { ItemInfo } from "./types"
 import { getUserInfo, getPres , getCountMyOrders } from "@/services/api/user";
 import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
 import defaultAvatar from '@/static/images/user/defaultAvatar.jpg';
-import { navigateTo } from '@/routes/utils/navigateUtils';
+import { navigateTo , switchTab } from '@/routes/utils/navigateUtils';
 import { RouteName } from '@/routes/enums/routeNameEnum';
 import { UserType } from "@/enum/userTypeEnum";
 import { storeToRefs } from "pinia";
@@ -224,7 +224,7 @@ const serviceItems = ref<ItemInfo[]>([
     {
         img: "../../static/images/user/points.png",
         name: "积分",
-        url: 'toast',
+        url: RouteName.IntegralHome,
         count: 0,
         isShow:true
     },
@@ -246,6 +246,9 @@ const serviceItems = ref<ItemInfo[]>([
 
 const jumpTo = (url: RouteName | 'toast', props: Record<string, string | number>): void => {
     if (url !== 'toast') {
+        if (url == RouteName.IntegralHome) {
+            switchTab({ url })
+        }
         navigateTo({ url, props })
     } else {
         uni.showToast({
