@@ -2,7 +2,7 @@
 import { onLaunch, onShow, onHide } from "@dcloudio/uni-app";
 import { accountLogin, getStateInfo } from "./services/api/account";
 import { bindGroupManager } from "./services/api/placeOrder";
-import { getDisplayStatue } from "./services/api/system";
+import { getDisplayStatue , getParamByKey } from "./services/api/system";
 import { getLoginCode } from "./utils/wxSdkUtils/account";
 import { navigateTo } from "./routes/utils/navigateUtils";
 import { RouteName } from "./routes/enums/routeNameEnum";
@@ -10,6 +10,8 @@ import { userLogin } from "./utils/accountUtils";
 import { isObject } from "./utils/isUtils";
 import { useSystemStoreWithoutSetup } from "./stores/modules/system";
 import { useUserInfoStoreWithoutSetup } from "./stores/modules/user";
+import { SystemParamKeyEnum } from "@/enum/systemConfigEnum"
+
 let isAlreadyLaunch = false
 const checkTimeInfo = {
   timestamp:void 0,
@@ -153,12 +155,25 @@ async function jumpToMallLink(mallLink:string) {
   }
 }
 async function bootstrap() {
+  getDisplayStatueFn()
+  getParamByKeyFn()
+}
+// 是否限制显示健康板块内容
+async function getDisplayStatueFn() {
   try {
     const res = await getDisplayStatue({version:systemStore.version})
     systemStore.setLimit(res)
   } catch (error) {
     console.log('getDisplayStatue error:',error)
   }
+}
+// 是否开启积分商城
+function getParamByKeyFn (){
+  getParamByKey(SystemParamKeyEnum.IntegralStore).then(res=>{
+    systemStore.setIsShowIntegralStore(!!res.value)
+  }).catch(err=>{
+    console.log('getParamByKey error:',err)
+  })
 }
 
 

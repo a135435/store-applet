@@ -36,7 +36,8 @@ export const prodConfig:PagesConfig = {
 		routesMap[RouteName.OrderAgent],
 		routesMap[RouteName.OrderSupplementary],
 		routesMap[RouteName.OrderAgentResult],
-		routesMap[RouteName.IntegralHome]
+		routesMap[RouteName.IntegralHome],
+		routesMap[RouteName.PointsRecord],
 	],
 	"globalStyle": {
 		"navigationBarTextStyle": "black",

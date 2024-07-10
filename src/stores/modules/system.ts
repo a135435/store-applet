@@ -7,6 +7,8 @@ export interface SystemInterface{
     version:string,
     /** 是否限制显示健康板块内容 */
     isLimit:boolean,
+    /** 是否开启积分商城 */
+    isShowIntegralStore:boolean | string
     /**商城性质 */
     storeQuality:StoreQualityEnum.public,
 }
@@ -15,6 +17,7 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
       return {
         version:'1.0.3',
         isLimit: true,
+        isShowIntegralStore:true,
         storeQuality:StoreQualityEnum.public,
       };
     },
@@ -24,6 +27,9 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
       },
       setVersion(version: string) {
         this.version = version;
+      },
+      setIsShowIntegralStore(value:boolean){
+        this.isShowIntegralStore = value;
       },
       setStoreQuality(quality: number) {
         this.storeQuality = quality;

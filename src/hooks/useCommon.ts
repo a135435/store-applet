@@ -27,6 +27,7 @@ type JunmpType =
   | "Order"
   | "PrescriptionList"
   | "LogisticsDetail"
+  | "PointsRecord"
 export default function () {
   const urlMap = {
     Search: RouteName.Search,
@@ -45,7 +46,8 @@ export default function () {
     OrderSupplementary:RouteName.OrderSupplementary,
     PrescriptionList:RouteName.PrescriptionList,
     Order:RouteName.Order,
-    LogisticsDetail:RouteName.LogisticsDetail
+    LogisticsDetail:RouteName.LogisticsDetail,
+    PointsRecord:RouteName.PointsRecord
   };
   const { rectInfo } = useRectInfo();
   const customStyle = computed(() => {
