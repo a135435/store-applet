@@ -27,6 +27,7 @@ import Card from "@/pages/Category/components/Card/index.vue";
 import goodsEmpty from "@/static/images/category/empty.png";
 import searchIcon from "@/static/images/home/search.png";
 import { useGoodData } from "@/pages/Category/hooks";
+import useExchangeData from "./hooks/useExchangeData";
 import IntegralModal from "@/pages/Category/goodsDetail/components/IntegralModal/index.vue"
 const initParams: any = {
     placeOrder: null,
@@ -49,6 +50,7 @@ const { goodsList, loadGoodsData, goodsLoading, reloadGoodsData } = useGoodData(
     modal,
     existIntegral,
 })
+const { getPoints,points } = useExchangeData(modal)
 const showIntegralModal = ref<boolean>(false)
 const skuState = ref<any>({})
 const chooseSku = (id: string) => {
@@ -70,7 +72,10 @@ onLoad(({ channelId, placeOrder }) => {
     modal.value.placeOrder = placeOrder
 })
 onShow(() => {
-    reloadGoodsData()
+    getPoints(()=>{
+        modal.value.minPoints = points.value
+        reloadGoodsData()
+    })
 })
 </script>
 
