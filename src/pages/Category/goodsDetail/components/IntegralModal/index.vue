@@ -53,8 +53,6 @@ interface Props {
 	/**是否开启底部安全距离 */
 	safeBottom: boolean;
 	customStyle: string | Object | null;
-	/**是否是代下单 */
-	placeOrder: string | null,
 	/**规格id 默认选中最低积分规格*/
 	skuId: string | null,
 }
@@ -64,10 +62,8 @@ const props = withDefaults(defineProps<Props>(), {
 	safeBottom: true,
 	state: () => ({}),
 	customStyle: () => ({}),
-	placeOrder: null,
 	skuId: null,
 })
-const _placeOrder = computed(() => props.placeOrder)
 const emits = defineEmits<{
 	(e: 'update:show', val: boolean): void;
 	(e: 'update:skuId', val: string): void;
@@ -75,7 +71,6 @@ const emits = defineEmits<{
 const tempRef = ref({ ...props.state })
 const { curGoodsInfo, curSku, skuList,handleConfirmOrder } = useIntegral({
 	goodsInfo:tempRef,
-	placeOrder:_placeOrder
 })
 const _show = computed({
 	get: () => props.show,

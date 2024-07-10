@@ -202,8 +202,7 @@
 	<!-- 购物车 -->
 	<CartModal v-model:show="showCartModal" :placeOrder='placeOrder' @refresh='handleRefresh'></CartModal>
 	<!-- 积分商品规格 -->
-	<IntegralModal v-model:show="showIntegralModal" v-model:sku-id="curSku" :place-order="placeOrder"
-		:state='tempGoodsInfo'></IntegralModal>
+	<IntegralModal v-model:show="showIntegralModal" v-model:sku-id="curSku" :state='tempGoodsInfo'></IntegralModal>
 </template>
 
 <script setup lang="ts">

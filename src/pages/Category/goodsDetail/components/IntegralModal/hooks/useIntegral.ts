@@ -8,13 +8,12 @@ import { useCommon } from "@/hooks";
 import { GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
 interface Props {
   goodsInfo: Ref<any>;
-  placeOrder: Ref<any>;
   isInitSku?: Ref<boolean>;
 }
 
 export type BtnType = "cart" | "shop";
 
-export default function ({ goodsInfo, isInitSku, placeOrder }: Props) {
+export default function ({ goodsInfo, isInitSku }: Props) {
   const { token, info: userInfo } = storeToRefs(userInfoStore());
   const { jumpToUrl } = useCommon();
   const cartNum = ref<number>(1);
@@ -93,7 +92,6 @@ export default function ({ goodsInfo, isInitSku, placeOrder }: Props) {
       uni.hideLoading();
       const routeProps = {
         orderInfo: encodeURIComponent(JSON.stringify(orderInfo)),
-        placeOrder: placeOrder.value,
         isIntegral: GoodsExistIntegralEnum.Exist
       };
       callback && callback();

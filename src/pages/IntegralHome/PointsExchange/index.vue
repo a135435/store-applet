@@ -1,7 +1,7 @@
 <template>
     <view class="points-exchange isIPhoneXRegexBottom">
         <view class="search-input"
-            @click="jumpToUrl('Search', { isIntegral: existIntegral, placeOrder: modal.placeOrder })">
+            @click="jumpToUrl('Search', { isIntegral: existIntegral })">
             <image class="customer-icon" :src="searchIcon" mode="aspectFill"></image>
             <view class="input-warp">商品名称</view>
         </view>
@@ -13,8 +13,7 @@
             <LoadLoading :show='goodsLoading' />
             <van-empty description="暂无商品" :image="goodsEmpty" v-if="!goodsLoading && !goodsList.length" />
         </scroll-view>
-        <IntegralModal v-model:show="showIntegralModal" :place-order="modal.placeOrder" :state="skuState"
-            :safeBottom='true' />
+        <IntegralModal v-model:show="showIntegralModal" :state="skuState" :safeBottom='true' />
     </view>
 </template>
 
@@ -30,14 +29,12 @@ import { useGoodData } from "@/pages/Category/hooks";
 import useExchangeData from "./hooks/useExchangeData";
 import IntegralModal from "@/pages/Category/goodsDetail/components/IntegralModal/index.vue"
 const initParams: any = {
-    placeOrder: null,
     minPoints: 0,
     maxPoints: 0,
     channelId: null,
     type: 4,
 }
 const modal = ref<{
-    placeOrder: any,
     minPoints: number,
     maxPoints: number,
     channelId: string,
@@ -62,14 +59,12 @@ const chooseSku = (id: string) => {
 const jumpDetail = (info: any) => {
     const props = {
         id: info.id || info.productId,
-        placeOrder: modal.value.placeOrder,
         isIntegral: existIntegral.value
     }
     jumpToUrl('GoodsDetail', props)
 }
-onLoad(({ channelId, placeOrder }) => {
+onLoad(({ channelId }) => {
     modal.value.channelId = channelId
-    modal.value.placeOrder = placeOrder
 })
 onShow(() => {
     getPoints(()=>{
