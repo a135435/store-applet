@@ -42,12 +42,9 @@ export async function findRemindExpirePoints(){
     })
 }
 // 积分商城首页-积分余额展示
-export async function getAvailPoints(){
+export async function getAvailPoints(channelId:string){
     return JRequest.post({
-        url:IntegralStoreHome.getAvailPoints,
-        requestConfig:{
-            withToken:false
-        }
+        url:`${IntegralStoreHome.getAvailPoints}?channelId=${channelId}`,
     })
 }
 // 小程序积分明细

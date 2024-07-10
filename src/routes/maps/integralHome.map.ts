@@ -18,4 +18,12 @@ export const IntegralHome:RoutesMap = {
             "navigationBarBackgroundColor": "#fff"
         }
     },
+    [RouteName.PointsExchange]:{
+        "path": "pages/IntegralHome/PointsExchange/index",
+        "style": {
+            "navigationBarTitleText": "我能兑",
+            "enablePullDownRefresh": false,
+            "navigationBarBackgroundColor": "#fff"
+        }
+    },
 }

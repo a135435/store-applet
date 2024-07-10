@@ -58,7 +58,6 @@ const initParams: any = {
 	cateId: '',
 	cateName: '全部',
 	placeOrder: null,
-	isIntegral: 0,
 }
 const modal = ref<{
 	type: GoodsNamesType,

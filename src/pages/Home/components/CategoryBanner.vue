@@ -31,7 +31,7 @@ import perferentail from "@/static/images/home/perferentail.png";
 import integral from "@/static/images/home/integral.png";
 import { useCommon } from "@/hooks";
 import { useCateData } from "@/pages/Category/hooks";
-const { jumpToUrl } = useCommon()
+const { jumpToUrl,jumpSwitchUrl } = useCommon()
 interface Pannel {
     key: PannelKeys;
     name: string;
@@ -80,10 +80,7 @@ const catePannelData = ref<Pannel[]>([
 const handleNav = (key: PannelKeys) => {
     switch (key) {
         case 'integral':
-            uni.showToast({
-                title: "开发中...",
-                icon: "none"
-            })
+            jumpSwitchUrl('IntegralHome')
             break;
         case 'perferentail':
             uni.showToast({
@@ -100,6 +97,7 @@ const handleJump = (info: any) => {
         1: 'Cate',
         2: 'Therapy',
         3: 'Cate',
+        4: 'Cate',
     }
     jumpToUrl(urlMap[info.type], { id: info.id, name: info.name, type: info.type })
 }

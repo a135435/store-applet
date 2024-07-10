@@ -30,6 +30,7 @@
 							<view class="content-rectangle">
 								<image mode="heightFix" src="../../../static/images/category/rectangle.png"></image>
 								<view class="rectangle-price">
+									<text>可省</text>
 									<text>￥</text>
 									<text>{{ discountPrice }}</text>
 								</view>
@@ -71,7 +72,7 @@
 										</view>
 									</template>
 								</view>
-								<view class="sold">
+								<view class="sold" v-if="!isExistActivePrice">
 									{{ initSaled }}
 								</view>
 							</view>
@@ -207,7 +208,7 @@
 
 <script setup lang="ts">
 import { onLoad, onShareAppMessage } from "@dcloudio/uni-app";
-import { ref, computed, reactive, watch } from "vue"
+import { ref, computed, reactive, watch, type StyleValue } from "vue"
 import { isNullOrUnDef } from "@/utils/isUtils";
 import type { GoodsDetailModalType } from "./types";
 import SuspendGloblue from "./components/SuspendGloblue.vue";
@@ -241,10 +242,17 @@ const { jumpToUrl, rectInfo, handleBack, contactUs } = useCommon()
 const { token, isBindGroup } = storeToRefs(userInfoStore())
 const { storeQuality } = systemStore()
 const { tempGoodsInfo, initSaled, showSku, detailId, productInsertsDTO, existIntegral, productImgDTOList, isInitSku, placeOrder, customStyleTag, getDetail,
-	modalType, productRemark, _btnType, curType, showIntegralModal, containerStyle } = useGoodsInfo()
+	modalType, productRemark, _btnType, curType, showIntegralModal } = useGoodsInfo()
 const { getCartCount, tempCartNum, showCartModal, btnMap } = useCartInfo()
-const { handleSave, curSku, curGoodsInfo, skuList,discountPrice,isExistActivePrice } = useCart({ goodsInfo: tempGoodsInfo, placeOrder, isInitSku, existIntegral })
+const { handleSave, curSku, curGoodsInfo, skuList, discountPrice, isExistActivePrice, setMinSkuData } = useCart({ goodsInfo: tempGoodsInfo, placeOrder, existIntegral, isWatchGoodsInfo: false })
 const { tagList, expressTagList, showExpressTip } = useCureInfo(tempGoodsInfo, curGoodsInfo)
+const containerStyle = computed<StyleValue>(() => {
+	const result: StyleValue = {};
+	if (isExistActivePrice.value) {
+		result.transform = "translate(0, -16rpx)";
+	}
+	return result;
+});
 //规则选择
 const changeSku = (item: any) => {
 	// if(item.disabled){
@@ -316,10 +324,17 @@ onLoad((options: Options) => {
 	placeOrder.value = options.placeOrder
 	existIntegral.value = options.isIntegral || 0
 	if (options.skuId) {
-		isInitSku.value = true
+		isInitSku.value = false
 		curSku.value = options.skuId
 	}
-	getDetail()
+	getDetail(() => {
+		//初始化sku参数
+		if (!isInitSku.value) {
+			return
+		}
+		curSku.value = ''
+		setMinSkuData()
+	})
 	if (token.value && existIntegral.value == GoodsExistIntegralEnum.NotExist) {
 		getCartCount()
 	}

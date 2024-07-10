@@ -30,17 +30,17 @@ export interface OptionAdd {
 interface Props {
   goodsInfo: Ref<any>;
   placeOrder: Ref<any>;
-  isInitSku?: Ref<boolean>;
   existIntegral?: Ref<GoodsExistIntegralType>;
+  isWatchGoodsInfo?: boolean;
 }
 
 export type BtnType = "cart" | "shop";
 
 export default function ({
   goodsInfo,
-  isInitSku,
   placeOrder,
   existIntegral,
+  isWatchGoodsInfo,
 }: Props) {
   const { token } = storeToRefs(userInfoStore());
   const { jumpToUrl } = useCommon();
@@ -53,6 +53,10 @@ export default function ({
       list = goodsInfo.value?.appletPointSpecDTOS || [];
     } else {
       list = goodsInfo.value?.appletProductSpecDTOList || [];
+    }
+    list = JSON.parse(JSON.stringify(list));
+    //添加规格最小售价
+    if (!existIntegral?.value) {
       list.forEach((item) => {
         item.minPrice = item.price;
         if (
@@ -71,7 +75,7 @@ export default function ({
     });
   });
   const curGoodsInfo = computed(() => {
-    const info = skuList.value.find((item) => item.id == curSku.value) || {};
+    let info = skuList.value.find((item) => item.id == curSku.value) || {};
     return {
       ...info,
       availStocks: info?.availStocks || 0,
@@ -84,7 +88,7 @@ export default function ({
   //可省价格
   const discountPrice = computed(() => {
     const price = curGoodsInfo.value.price || 0;
-    const activePrice = curGoodsInfo.value.activePrice || 0;
+    const activePrice = curGoodsInfo.value.activityPrice || 0;
     const result = price - activePrice;
     return (result / 100).toFixed(2);
   });
@@ -309,7 +313,7 @@ export default function ({
   watch(
     () => goodsInfo.value,
     () => {
-      if (isInitSku?.value) {
+      if (!isWatchGoodsInfo) {
         return;
       }
       curSku.value = "";
