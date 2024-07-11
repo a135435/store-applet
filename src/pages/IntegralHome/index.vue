@@ -22,20 +22,19 @@
                 <view class="integralBalance">
                     <view class="balance">
                         <view class="balanceTitle">积分余额</view>
-                        <view class="balanceNum">{{ integralBalance }}</view>
+                        <view class="balanceNum" v-if="isLogin" >{{ integralBalance }}</view>
+                        <view v-else class="noLoginHint" @click="jumpToUrl('Login')" >登录查看</view>
                         <view class="balanceChannel" @click="channelPopupShow = true"
                             v-if="pointChannelData.length > 0">
                             当前渠道：{{ channelName }}<image class="customer-icon" :src="switchover" mode="aspectFit">
                             </image>
                         </view>
-
-
                     </view>
                     <view class="rectangle">
                         <view class="rectangleItem" @click="ruleShow = true">积分规则</view>
-                        <view class="rectangleItem" @click="jumpToUrl('PointsRecord')">积分明细</view>
+                        <view class="rectangleItem" @click="jumpToPage('PointsRecord')">积分明细</view>
                         <view class="rectangleItem"
-                            @click="jumpToUrl('Order', { isIntegral: GoodsExistIntegralEnum.Exist })">
+                            @click="jumpToPage('Order', { isIntegral: GoodsExistIntegralEnum.Exist })">
                             兑换记录
                         </view>
                     </view>
@@ -263,6 +262,10 @@ const slideTo = (id) => {
         targetId.value = ''
     }, 1000);
 }
+const jumpToPage =(url,params?)=>{
+    if (!isLogin.value) return jumpToUrl('Login');
+    jumpToUrl(url,params)
+}
 
 const ruleShow = ref(false)
 const dialogAffirm = () => {
@@ -374,6 +377,12 @@ const dialogAffirm = () => {
                     /* 颜色渐变 */
                     -webkit-background-clip: text;
                     color: transparent;
+                }
+                .noLoginHint{
+                    text-align: center;
+                    font-size: 28rpx;
+                    color: #666666;
+                    margin-top: 32rpx;
                 }
 
                 .balanceChannel {
@@ -582,9 +591,10 @@ const dialogAffirm = () => {
 
     .context {
         padding: 10rpx 0rpx;
+        box-sizing: border-box;
         max-height: 400rpx;
         overflow-y: auto;
-
+        margin-bottom: 20rpx;
         .ruleTitle {
             font-size: 32rpx;
             font-weight: bold
