@@ -9,11 +9,11 @@
         <view class="recordContainer">
             <view class="recordItem" v-for="item in recordData" :key="item.id">
                 <view class="recordInfo">
-                    <image :src="pointsRecordChakan" mode="scaleToFill"  v-if="active == 0"  />
+                    <image :src="getRecordImg(item.source)" mode="scaleToFill"  v-if="active == 1"  />
                     <view class="recordContent">
                         <view class="recordTitle">{{ getRecordName(item.source, item.sourceDetail) }}</view>
                         <view class="recordInfo">
-                            <text class="recordChannel" v-if="active == 0" > 渠道：{{ item.channel == 0 ? '商城':'社群' }} </text>
+                            <text class="recordChannel" v-if="active == 1" > 渠道：{{ item.channel == 0 ? '商城':'社群' }} </text>
                             <text class="recordTime">{{ item.createTime }}</text>
                         </view>
                     </view>
@@ -23,6 +23,7 @@
                 </view>
             </view>
         </view>
+        <LoadLoading :show='loading' />
     </view>
 </template>
 
@@ -31,6 +32,12 @@ import { ref, reactive, toRefs, onMounted, watch } from 'vue'
 import { getPointsRecord } from "@/services/api/integralStore"
 import { onLoad, onShow , onReachBottom } from '@dcloudio/uni-app';
 import pointsRecordChakan from "@/static/images/integralHome/pointsRecord-chakan.png"
+import pointsRecordLaifang from "@/static/images/integralHome/pointsRecord-laifang.png"
+import pointsRecordNotPay from "@/static/images/integralHome/pointsRecord-notPay.png"
+import pointsRecordQiandao from "@/static/images/integralHome/pointsRecord-qiandao.png"
+import pointsRecordShop from "@/static/images/integralHome/pointsRecord-shop.png"
+import LoadLoading from "@/components/LoadLoading/index.vue"
+
 const active = ref(1);
 onShow(() => {
     page.current = 1
@@ -51,8 +58,10 @@ const page = reactive({
     size: 20
 })
 const total = ref(0)
+const loading = ref<boolean>(false)
 
 const getPointsRecordFn = (io) => {
+    loading.value = true
     getPointsRecord({
         "data": {
             "io": io
@@ -65,6 +74,8 @@ const getPointsRecordFn = (io) => {
     }).catch(err => {
         console.log(err, '积分明细错误');
 
+    }).finally(()=>{
+        loading.value = false
     })
 }
 
@@ -83,7 +94,7 @@ const getRecordName = (type, detail) => {
             title = "积分到期未使用"
             break;
         case 1:
-            title = "积分购物支出" + detail
+            title = "积分购物支出:" + detail
             break;
         case 2:
             title = "购物返还奖励"
@@ -95,12 +106,39 @@ const getRecordName = (type, detail) => {
             title = "每日来访奖励"
             break;
         case 5:
-            title = "过期未使用"
+            title = "查看商品奖励"
             break;
         default:
             break;
     }
     return title
+}
+
+const getRecordImg = (type)=>{
+    let img = null;
+    switch (type) {
+        case 0:
+            img = null
+            break;
+        case 1:
+            img = null 
+            break;
+        case 2:
+            img = pointsRecordShop
+            break;
+        case 3:
+            img = pointsRecordQiandao
+            break;
+        case 4:
+            img = pointsRecordLaifang
+            break;
+        case 5:
+            img = pointsRecordChakan
+            break;
+        default:
+            break;
+    }
+    return img
 }
 </script>
 <style scoped lang="scss">

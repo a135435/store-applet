@@ -25,8 +25,7 @@ import LoadLoading from "@/components/LoadLoading/index.vue"
 import Card from "@/pages/Category/components/Card/index.vue";
 import goodsEmpty from "@/static/images/category/empty.png";
 import searchIcon from "@/static/images/home/search.png";
-import { useGoodData } from "@/pages/Category/hooks";
-import useExchangeData from "./hooks/useExchangeData";
+import { useExchangeData,useSearchData } from "./hooks";
 import IntegralModal from "@/pages/Category/goodsDetail/components/IntegralModal/index.vue"
 const initParams: any = {
     minPoints: 0,
@@ -42,23 +41,19 @@ const modal = ref<{
 }>({ ...initParams })
 const existIntegral = ref<GoodsExistIntegralType>(1)
 const { jumpToUrl } = useCommon()
-const { goodsList, loadGoodsData, goodsLoading, reloadGoodsData } = useGoodData({
-    isUseToken: false,
-    modal,
-    existIntegral,
-})
+const { goodsList, loadGoodsData, goodsLoading, reloadGoodsData } = useSearchData(modal)
 const { getPoints,points } = useExchangeData(modal)
 const showIntegralModal = ref<boolean>(false)
 const skuState = ref<any>({})
 const chooseSku = (id: string) => {
     //获取当前商品
-    const info = goodsList.value.find(item => (item.id || item.productId) === id) || {}
+    const info = goodsList.value.find(item => item.productId === id) || {}
     skuState.value = JSON.parse(JSON.stringify(info))
     showIntegralModal.value = true
 }
 const jumpDetail = (info: any) => {
     const props = {
-        id: info.id || info.productId,
+        id: info.productId,
         isIntegral: existIntegral.value
     }
     jumpToUrl('GoodsDetail', props)
@@ -68,7 +63,7 @@ onLoad(({ channelId }) => {
 })
 onShow(() => {
     getPoints(()=>{
-        modal.value.minPoints = points.value
+        modal.value.maxPoints = points.value
         reloadGoodsData()
     })
 })

@@ -23,7 +23,7 @@
 								<GoodsTitle :title="item.productName" :state="item" :is-auto-computed-title="false" :custom-style="{fontSize:'26rpx'}" />
 								<view class="sku-name" v-if="item.type == GoodsType.COMMON_GOODS" >{{ item.specName }}</view>
 								<view class="info-price">
-									<PriceContent :price='item.price' :price-font-size="36">
+									<PriceContent :sku-info="item" price-key="minPrice" :price-font-size="36">
 									</PriceContent>
 									<NumberBox :value="item.count" :max-stock="item.availStocks" @onStep='handleStepChange($event, item)'
 										:maxSize='item.upper'></NumberBox>
