@@ -41,7 +41,7 @@ export async function getParamByKey(params:SystemParamKeyEnum){
 }
 //获取全局配置
 export async function getGlobalConfigs(params:SystemConfigParams){
-	let _url = `${basicPlatformUrl(SystemApiEnum.getGlobalConfigs)}?currentVersion=${params.version}`
+	let _url = `${SystemApiEnum.getGlobalConfigs}?currentVersion=${params.version}`
     return JRequest.get({
         url:_url,
         requestConfig:{

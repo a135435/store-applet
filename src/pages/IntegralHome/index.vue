@@ -1,10 +1,11 @@
     <template>
-        <Navigation navBackgroundColor="#FEF7D3" :showLeft="false" @arrowLeftHander="arrowLeftHander">
+        {{ isShowIntegralStore }}
+        <Navigation :navBackgroundColor="isShowIntegralStore ? '#FEF7D3':'#F8F8F8'" :showLeft="false" @arrowLeftHander="arrowLeftHander">
             <template #center>积分商城</template>
         </Navigation>
 
         <scroll-view scroll-y class="homeContainer" :style="customStyle" :scroll-into-view="targetId"
-            scroll-with-animation v-if="isShowIntegralStore == true">
+            scroll-with-animation v-if="isShowIntegralStore">
             <image class="homeBg" :src="integralHomeBG" mode="scaleToFill" />
             <view class="home">
 
@@ -197,7 +198,9 @@ import filterGoods from "./components/filterGoods.vue"
 import { GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum"
 import { onLoad } from "@dcloudio/uni-app";
 import { systemStore } from "@/stores/modules/system";
-const { isShowIntegralStore } = systemStore()
+import { storeToRefs } from "pinia";
+const { isShowIntegralStore } = storeToRefs(systemStore());
+
 import { useNumberToChinese, usePointRule, useIntegralInfo, useClassification } from "./hooks/index"
 
 import { isEmpty, isNullOrUnDef } from "@/utils/isUtils";
@@ -597,11 +600,15 @@ const dialogAffirm = () => {
         margin-bottom: 20rpx;
         .ruleTitle {
             font-size: 32rpx;
-            font-weight: bold
+            font-weight: bold;
+            word-break: break-all;
+            word-wrap: break-word;
         }
 
         .ruleDesc {
             font-size: 28rpx;
+            word-break: break-all;
+            word-wrap: break-word;
         }
     }
 }
