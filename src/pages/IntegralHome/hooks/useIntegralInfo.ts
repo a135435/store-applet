@@ -27,7 +27,7 @@ export default function useIntegralInfo() {
     const getBalance = (id?:string)=>{
         if (!userStore.token) return
 
-        getAvailPoints({channelId:id}).then(res=>{
+        getAvailPoints(id).then(res=>{
             console.log(res,'积分余额');
             integralBalance.value = res.points
         }).catch(err=>{
