@@ -2,6 +2,27 @@ import {computed, ref} from 'vue'
 import {useCommon} from "@/hooks";
 const { jumpToUrl } = useCommon()
 export default function () {
+    // 按钮样式
+    const customBtn_right = `margin-left: 16rpx;padding: 4rpx 24rpx;
+    background-color: #ECF5FF;
+    height:48rpx;
+    font-size:24rpx;
+    line-height:40rpx;
+    color: #4DA4FF;
+    border: none;
+    font-weight:400;
+    border-radius: 1998rpx;`
+
+    const customBtn_left = `padding: 4rpx 24rpx;
+    background-color: #F8F8F8;
+    height:48rpx;
+    font-size:24rpx;
+    line-height:40rpx;
+    color: #333333 ;
+    border: none;
+    font-weight:400;
+    border-radius: 1998rpx;`
+
     // 订单状态数据列表
     const order_static = [
         {
@@ -145,6 +166,8 @@ export default function () {
         specId: 0,
         // 规格名称
         specName: '',
+        // 积分
+        exchangePoints: 0,
         // 修改时间
         updateTime: '',
         // 每次购买数量上限
@@ -165,6 +188,8 @@ export default function () {
         customerNickname:'',
         // 在线支付金额
         onlinePayment:0,
+        // 支付积分
+        totalPoints:0,
         // 物流代收金额
         cashOnDelivery:0,
         // 商品总额
@@ -373,45 +398,21 @@ export default function () {
 
     })
     //支付方式
-    const Order_payType = computed(() => {
-        let current = ''
-        return(val)=>{
-            switch (val) {
-                case 0:
-                    current = "未支付"
-                    break
-                case 1:
-                    current = "在线支付"
-                    break
-                case 2:
-                    current = "物流代收"
-                    break
-                case 3:
-                    current = "支付定金"
-                    break
-            }
-            return current;
-        }
-    })
-    //支付方式
-    const Order_payStatus = (val) => {
-        let current = ''
-        switch (val) {
-            case 0:
-                current = "未支付"
-                break
-            case 1:
-                current = "已支付定金"
-                break
-            case 2:
-                current = "已支付全款"
-                break
-            case 3:
-                current = "待物流收款"
-                break
-        }
-        return current;
-    }
+    const Order_payType = [
+        '未支付',
+        '在线支付',
+        '物流代收',
+        '支付定金',
+        '纯积分支付',
+        '积分+现金'
+    ]
+    //支付状态
+    const Order_payStatus = [
+        "未支付",
+        "已支付定金",
+        "已支付全款",
+        "待物流收款"
+    ]
     // 获取倒计时
     function Order_Time(val,time?){
         let now = new Date().getTime();
@@ -465,6 +466,8 @@ export default function () {
         }
     }
     return {
+        customBtn_right,
+        customBtn_left,
         order_List,
         order_static,
         order_completeType,

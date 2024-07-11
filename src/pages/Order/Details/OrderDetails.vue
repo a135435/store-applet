@@ -116,8 +116,9 @@
                   <!--                <text v-show="item.isPres" class="ethicals">处方药</text>-->
                   <text class="details-top-r no-break">{{ productStr(item) }}</text>
                 </van-col>
-                <van-col span="6" style="float: right">
-                  <text class="details-top-l">￥{{ item.price / 100 }}</text>
+                <van-col span="6" style="text-align: right;">
+                  <text v-if="isIntegral=='1'" class="details-top-l">{{(item.exchangePoints??0) + (item.price?'积分+￥' + item.price / 100:'积分')}}</text>
+                  <text v-else class="details-top-l">￥{{ item.price / 100 }}</text>
                 </van-col>
               </van-row>
               <van-row>
@@ -147,7 +148,7 @@
               <view class="commodity-name">商品总额</view>
             </van-col>
             <van-col span="17">
-              <view class="commodity-desc pay">￥{{ (OrderData.goodsAmount / 100).toFixed(2) || '0.00'}}</view>
+              <view class="commodity-desc pay">{{(OrderData.totalPoints??0) + (OrderData.onlinePayment?'积分+￥' + (OrderData.onlinePayment / 100).toFixed(2):'积分')}}</view>
             </van-col>
           </van-row>
           <van-row>
@@ -171,18 +172,26 @@
               <view class="commodity-name">支付方式</view>
             </van-col>
             <van-col span="17">
-              <view class="commodity-desc pay">{{Order_payType(OrderData.payType)}}</view>
+              <view class="commodity-desc pay">{{Order_payType[OrderData.payType]}}</view>
             </van-col>
           </van-row>
-          <van-row>
+          <van-row v-if="isIntegral=='1'">
             <van-col span="7">
-              <view class="commodity-name">在线支付金额</view>
+              <view class="commodity-name">支付积分</view>
+            </van-col>
+            <van-col span="17">
+              <view class="commodity-desc pay">{{OrderData.totalPoints}}</view>
+            </van-col>
+          </van-row>
+          <van-row v-if="OrderData.onlinePayment">
+            <van-col span="7">
+              <view class="commodity-name">{{isIntegral=='1'?'支付现金':'在线支付金额'}}</view>
             </van-col>
             <van-col span="17">
               <view class="commodity-desc pay">￥{{(OrderData.onlinePayment / 100).toFixed(2) || '0.00'}}</view>
             </van-col>
           </van-row>
-          <van-row v-if="OrderData.payType == 2 || OrderData.payType == 3">
+          <van-row v-if="(OrderData.payType == 2 || OrderData.payType == 3) && isIntegral!='1'">
             <van-col span="7">
               <view class="commodity-name">物流代收金额</view>
             </van-col>
@@ -195,7 +204,7 @@
               <view class="commodity-name">支付状态</view>
             </van-col>
             <van-col span="17">
-              <view class="commodity-desc pay">{{Order_payStatus(OrderData.payStatus)}}</view>
+              <view class="commodity-desc pay">{{Order_payStatus[OrderData.payStatus]}}</view>
             </van-col>
           </van-row>
         </view>
@@ -270,6 +279,13 @@
       </view>
       <view class="details-operation" v-if="placeOrder!='1'" >
         <view v-if="OrderData.status === 3" class="details-button1" style="grid-template-columns: 2fr 2fr 3fr;">
+          <view class="right-button" style="grid-column: 3">
+            <van-button round type="primary" @click="buttonClick('请确认是否收到该货物')">确认收货</van-button>
+          </view>
+        </view>
+      </view>
+      <view class="details-operation" v-else-if="placeOrder!='1'" >
+        <view v-if="OrderData.status === 3" class="details-button1" style="grid-template-columns: 2fr 2fr 3fr;">
           <view v-show="afterSaleStatic(21)" class="left-button" :style="{gridColumn: afterSaleStatic(22)?'':2}">
             <van-button round type="default" @click="jumpClick('RefundDetails',OrderData)">申请退款</van-button>
           </view>
@@ -315,7 +331,7 @@
 import logistics from "@/pages/Order/components/Logistics.vue";
 import preMessage from "@/pages/Order/components/preMessage.vue"
 import {order} from '../hooks'
-import {CancelOrder, ConfirmSign, GetOrder, GetRequestNo, TracesList} from '@/services/api/Order'
+import {CancelOrder, ConfirmSign, GetOrder, GetRequestNo, GetOrderDetail, TracesList} from '@/services/api/Order'
 import {computed, ref} from "vue"
 import {placeOrderDetail, redirectToOrderDetail} from '@/services/api/placeOrder'
 import {onHide, onLoad, onShow, onUnload} from "@dcloudio/uni-app";
@@ -400,6 +416,8 @@ const btnStyle = computed(() => {
 const Load = ref<boolean>(true)
 // 是否代下单 1:是,
 const placeOrder = ref<string>('0')
+// 是否积分订单 1:是,
+const isIntegral = ref<string>('0')
 // 定时器
 const time = ref<any>()
 //提示弹窗
@@ -441,83 +459,51 @@ const GetOrderParticulars = (id:string,token?:string)=>{
     title: "加载中...",
     mask: true,
   });
+  let api
   if (placeOrder.value == '1'){
-    placeOrderDetail({orderCode: id},token).then(res=>{
-      OrderData.value= res
-      if (OrderData.value.status == 1){
-        OrderData.value.cancellationTime = Order_Time(OrderData.value.createTime,OrderData.value.cancellationTime)
-        OrderData.value.timeData = {
-          days:0,
-          hours:0,
-          minutes:0,
-          seconds:0
-        }
-      }
-      if(OrderData.value.status === 3){
-        showLogistics.value = true
-        let data = {
-          orderCode:id,
-          trackingNo:OrderData.value.trackingNo,
-          shipCompanyCode:OrderData.value.shipCompanyCode,
-        }
-        GetTracesList(data)
-      }
-      if (OrderData.value.presId){
-        getDetail()
-      }
-    }).catch(err=>{
-      uni.showToast({
-        title: `获取详情失败：${err}`,
-        icon: "error",
-        mask: true
-      });
-      if(err != '令牌无效'){
-        setTimeout(function () {
-          navigateBack()
-        },3000)
-      }
-    }).finally(()=>{
-      uni.hideLoading();
-    })
+    api = placeOrderDetail
+  }else if (isIntegral.value == '1'){
+    api = GetOrderDetail
   }else {
-    GetOrder({orderCode: id}).then(res=>{
-      OrderData.value= res
-      if (OrderData.value.status == 1){
-        OrderData.value.cancellationTime = Order_Time(OrderData.value.createTime,OrderData.value.cancellationTime)
-        OrderData.value.timeData = {
-          days:0,
-          hours:0,
-          minutes:0,
-          seconds:0
-        }
-      }
-      if(OrderData.value.status === 3){
-        showLogistics.value = true
-        let data = {
-          orderCode:id,
-          trackingNo:OrderData.value.trackingNo,
-          shipCompanyCode:OrderData.value.shipCompanyCode,
-        }
-        GetTracesList(data)
-      }
-      if (OrderData.value.presId){
-        getDetail()
-      }
-    }).catch(err=>{
-      uni.showToast({
-        title: `获取详情失败：${err}`,
-        icon: "error",
-        mask: true
-      });
-      if(err != '令牌无效'){
-        setTimeout(function () {
-          navigateBack()
-        },3000)
-      }
-    }).finally(()=>{
-      uni.hideLoading();
-    })
+    api = GetOrder
   }
+  api({orderCode: id},placeOrder.value == '1'?token:null).then(res=>{
+    OrderData.value= res
+    if (OrderData.value.status == 1){
+      OrderData.value.cancellationTime = Order_Time(OrderData.value.createTime,OrderData.value.cancellationTime)
+      OrderData.value.timeData = {
+        days:0,
+        hours:0,
+        minutes:0,
+        seconds:0
+      }
+    }
+    if(OrderData.value.status === 3){
+      showLogistics.value = true
+      let data = {
+        orderCode:id,
+        trackingNo:OrderData.value.trackingNo,
+        shipCompanyCode:OrderData.value.shipCompanyCode,
+      }
+      GetTracesList(data)
+    }
+    if (OrderData.value.presId){
+      getDetail()
+    }
+  }).catch(err=>{
+    uni.showToast({
+      title: `获取详情失败：${err}`,
+      icon: "error",
+      mask: true
+    });
+    if(err != '令牌无效'){
+      setTimeout(function () {
+        navigateBack()
+      },3000)
+    }
+  }).finally(()=>{
+    uni.hideLoading();
+  })
   async function getDetail(){
     try {
       datailData.value = await GetPresctiptDetail(OrderData.value.presId)
@@ -696,7 +682,8 @@ onLoad(e => {
     wx.hideLoading()
   }, 2000)
   getRectSizeInfo()
-  placeOrder.value = e.placeOrder
+  placeOrder.value = e.placeOrder??'0'
+  isIntegral.value = e.isIntegral??'0'
   shareOrder.value = e.shareOrder
   id.value = e.orderCode
   OrderInit()

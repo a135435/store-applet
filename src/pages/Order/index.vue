@@ -2,23 +2,23 @@
   <view class="box">
     <van-tabs v-if="token" swipeable sticky :active="active" color="#4DA4FF" title-active-color="#4DA4FF" title-inactive-color="#666666" line-height="4rpx" @change="onChange">
       <van-tab title="全部" name="0">
-        <Card v-if="active == null" :active="active" :placeOrder="placeOrder" :card_list="orderList"></Card>
+        <Card v-if="active == null" :active="active" :placeOrder="placeOrder" :isIntegral="isIntegral" :card_list="orderList"></Card>
         <van-empty v-show="!orderList.length" image="../../../static/images/order/order_null.png" description="空空如也，偷闲下一单吧"/>
       </van-tab>
       <van-tab title="待付款">
-        <Card v-if="active == '1'" :active="active" :placeOrder="placeOrder" :card_list="orderList"></Card>
+        <Card v-if="active == '1'" :active="active" :placeOrder="placeOrder" :isIntegral="isIntegral" :card_list="orderList"></Card>
         <van-empty v-show="!orderList.length" image="../../../static/images/order/order_null.png" description="空空如也，偷闲下一单吧"/>
       </van-tab>
       <van-tab title="待发货">
-        <Card v-if="active == '2'" :placeOrder="placeOrder" :card_list="orderList"></Card>
+        <Card v-if="active == '2'" :placeOrder="placeOrder" :isIntegral="isIntegral" :card_list="orderList"></Card>
         <van-empty v-show="!orderList.length" image="../../../static/images/order/order_null.png" description="空空如也，偷闲下一单吧"/>
       </van-tab>
       <van-tab title="待收货">
-        <Card v-if="active == '3'" :active="active" :placeOrder="placeOrder" :card_list="orderList"></Card>
+        <Card v-if="active == '3'" :active="active" :placeOrder="placeOrder" :isIntegral="isIntegral" :card_list="orderList"></Card>
         <van-empty v-show="!orderList.length" image="../../../static/images/order/order_null.png" description="空空如也，偷闲下一单吧"/>
       </van-tab>
-      <van-tab title="退款/售后">
-        <AfterSaleCard v-if="active == '4'" :active="active" :placeOrder="placeOrder" :title="'售后单号'" :afterSale_list="afterSaleList"></AfterSaleCard>
+      <van-tab v-if="placeOrder != '1' && isIntegral != '1'" title="退款/售后">
+        <AfterSaleCard v-if="active == '4'" :active="active" :placeOrder="placeOrder" :isIntegral="isIntegral" :title="'售后单号'" :afterSale_list="afterSaleList"></AfterSaleCard>
         <van-empty v-show="!afterSaleList.length" image="../../../static/images/order/order_null.png" description="空空如也，偷闲下一单吧"/>
       </van-tab>
     </van-tabs>
@@ -34,7 +34,7 @@
 <script setup lang="ts">
 import Card from "@/pages/Order/components/Card.vue";
 import {reactive, ref} from "vue";
-import {getMyList, GetRequestNo, OrderList} from '@/services/api/Order';
+import {getMyList, GetRequestNo, OrderList, QueryOrderByStatus} from '@/services/api/Order';
 import {placeOrderByStatus} from '@/services/api/placeOrder';
 import { userInfoStore } from "@/stores/modules/user";
 import {order,detail} from './hooks'
@@ -54,6 +54,8 @@ const {order_List, Order_Time} = order()
 const {afterSale_List} = detail()
 // 是否代下单 1:是,
 const placeOrder = ref<string>('0')
+// 是否积分订单 1:是,
+const isIntegral = ref<string>('0')
 const orderList = ref(order_List)
 const afterSaleList = ref(afterSale_List)
 // 订单列表参数
@@ -74,6 +76,7 @@ let onShareAppMessage
 onLoad((e) => {
   active.value = Number(e.active)?Number(e.active):null
   placeOrder.value = e.placeOrder??'0'
+  isIntegral.value = e.isIntegral??'0'
   useShare({
     title:"请您查看订单详情并付款"
   })
@@ -143,8 +146,10 @@ async function GetOrderList(s:boolean){
         uni.hideLoading();
       })
     } else {
-      if (placeOrder.value != '0'){
+      if (placeOrder.value == '1'){
         api = placeOrderByStatus
+      }else if (isIntegral.value == '1'){
+        api = QueryOrderByStatus
       }else {
         api = OrderList
       }
@@ -158,7 +163,7 @@ async function GetOrderList(s:boolean){
         }
       }).then( res => {
         res.records.forEach(e=>{
-          if (e.status == 1){
+          if (e.status == 1 && e.cancellationTime){
             e.cancellationTime = Order_Time(e.createTime,e.cancellationTime)
             e.timeData = {
               days:0,
