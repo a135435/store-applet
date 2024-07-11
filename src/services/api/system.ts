@@ -5,7 +5,8 @@ import type { SystemParamKeyEnum } from "@/enum/systemConfigEnum"
 const enum SystemApiEnum{
 	getDisplayStatue="/systemConfig/getDisplayStatue",
 	getConfigMessage = "/systemConfig/findAppletSubscriptionMessageNotifications",
-	getParamByKey = "/systemConfig/getParamByKey"
+	getParamByKey = "/systemConfig/getParamByKey",
+	getGlobalConfigs = "/globalConfigs/getGlobalConfigs",
 }
 interface SystemConfigParams{
 	version:string
@@ -35,6 +36,16 @@ export async function getParamByKey(params:SystemParamKeyEnum){
         url:_url,
         requestConfig:{
             withToken:true
+        }
+    })
+}
+//获取全局配置
+export async function getGlobalConfigs(params:SystemConfigParams){
+	let _url = `${basicPlatformUrl(SystemApiEnum.getGlobalConfigs)}?currentVersion=${params.version}`
+    return JRequest.get({
+        url:_url,
+        requestConfig:{
+            withToken:false
         }
     })
 }
