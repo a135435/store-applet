@@ -8,6 +8,7 @@ import { useCommon } from "@/hooks";
 import { GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
 interface Props {
   goodsInfo: Ref<any>;
+  /**是否监听商品数据 */
   isWatchGoods?: boolean;
 }
 
