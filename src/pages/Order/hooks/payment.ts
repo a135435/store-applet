@@ -36,6 +36,8 @@ export function UserPayment() {
                 getPayStatusFn(orderCode, payType)
             },
             fail(res) {
+                console.log(res,'支付错误回调');
+                
                 wx.getSystemInfo({
                     success: (res) => {
                         // 判断是不是移动设备

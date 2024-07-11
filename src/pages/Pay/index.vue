@@ -21,7 +21,7 @@
                                 slot="icon"></view>
                         </van-radio>
                     </van-cell>
-                    <van-cell title="积分+现金" v-if="mixPointPaymentDTO" :icon="OnlinePay" clickable
+                    <van-cell title="在线支付" v-if="mixPointPaymentDTO" :icon="OnlinePay" clickable
                         @click="payTypeChange(PayTypeEnum.PointAndOnlinePay)">
                         <van-radio use-icon-slot :value="payType" #right-icon>
                             <view :class="PayTypeEnum.PointAndOnlinePay == payType ? 'radioIconCheck' : 'radioIcon'"
