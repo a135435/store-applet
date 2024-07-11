@@ -59,8 +59,7 @@
 								<view class="banner-price">
 									<IntegralContent :sku-info="curGoodsInfo"
 										v-if="existIntegral == GoodsExistIntegralEnum.Exist"></IntegralContent>
-									<PriceContent :sku-info="curGoodsInfo" price-key="minPrice"
-										v-else-if="!isExistActivePrice" />
+									<PriceContent :sku-info="curGoodsInfo" v-else-if="!isExistActivePrice" />
 									<template v-if="curType == GoodsType.THERAPY">
 										<view class="price-tag" style="background-color:#4BE092">{{
 											isNumber(curGoodsInfo.dailyCost) ? (curGoodsInfo.dailyCost / 100).toFixed(2)
@@ -240,10 +239,10 @@ interface Options { id: string, type: string, isIntegral: GoodsExistIntegralType
 const { jumpToUrl, rectInfo, handleBack, contactUs } = useCommon()
 const { token, isBindGroup } = storeToRefs(userInfoStore())
 const { storeQuality } = systemStore()
-const { tempGoodsInfo, initSaled, showSku, detailId, productInsertsDTO, existIntegral, productImgDTOList, isNotInitSku, placeOrder, customStyleTag, getDetail,
+const { tempGoodsInfo, initSaled, showSku, detailId, productInsertsDTO, existIntegral, productImgDTOList, isInitSku, placeOrder, customStyleTag, getDetail,
 	modalType, productRemark, _btnType, curType, showIntegralModal } = useGoodsInfo()
 const { getCartCount, tempCartNum, showCartModal, btnMap } = useCartInfo()
-const { handleSave, curSku, curGoodsInfo, skuList, discountPrice, isExistActivePrice } = useCart({ goodsInfo: tempGoodsInfo,isNotInitSku, placeOrder, existIntegral })
+const { handleSave, curSku, curGoodsInfo, skuList, discountPrice, isExistActivePrice, setMinSkuData } = useCart({ goodsInfo: tempGoodsInfo, isWatchGoods: false, placeOrder, existIntegral })
 const { tagList, expressTagList, showExpressTip } = useCureInfo(tempGoodsInfo, curGoodsInfo)
 const containerStyle = computed<StyleValue>(() => {
 	const result: StyleValue = {};
@@ -323,10 +322,16 @@ onLoad((options: Options) => {
 	placeOrder.value = options.placeOrder
 	existIntegral.value = options.isIntegral || 0
 	if (options.skuId) {
-		isNotInitSku.value = false
+		isInitSku.value = false
 		curSku.value = options.skuId
 	}
-	getDetail()
+	getDetail(() => {
+		if (!isInitSku.value) {
+			return
+		}
+		curSku.value = ''
+		setMinSkuData()
+	})
 	if (token.value && existIntegral.value == GoodsExistIntegralEnum.NotExist) {
 		getCartCount()
 	}

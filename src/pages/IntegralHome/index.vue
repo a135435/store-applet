@@ -12,7 +12,8 @@
             </view> -->
 
                 <view class="search-box px-24">
-                    <view class="search-input" @click="jumpToUrl('Search', { isIntegral: GoodsExistIntegralEnum.Exist })">
+                    <view class="search-input"
+                        @click="jumpToUrl('Search', { isIntegral: GoodsExistIntegralEnum.Exist })">
                         <image class="customer-icon" :src="searchIcon" mode="aspectFit"></image>
                         <view class="input-warp">请输入商品名称等关键字</view>
                     </view>
@@ -34,7 +35,8 @@
                         <view class="rectangleItem" @click="ruleShow = true">积分规则</view>
                         <view class="rectangleItem" @click="jumpToUrl('PointsRecord')">积分明细</view>
                         <view class="rectangleItem"
-                            @click="jumpToUrl('Order', { isIntegral: GoodsExistIntegralEnum.Exist })">兑换记录
+                            @click="jumpToUrl('Order', { isIntegral: GoodsExistIntegralEnum.Exist })">
+                            兑换记录
                         </view>
                     </view>
                 </view>
@@ -43,7 +45,7 @@
                     <view>{{ hintText }}</view>
                 </view>
                 <view class="mainContainer">
-                    <view v-if="isLogin" >
+                    <view v-if="isLogin">
                         <view class="levelTitle">会员等级</view>
                         <level-swiper />
                     </view>
@@ -113,22 +115,15 @@
                     </BannerContainer> -->
 
 
-                        <template v-for="item in categoryListGoods" :key="item.classifyId"   >
-                            <BannerContainer
-                                :id=" 'jump' + item.classifyId"
-                                custom-style="margin-top: 16rpx" 
-                                :isShowLine="false"
-                                v-if="item.goodsData.length > 0" 
-                                :title="item.title"
-                                :isShowMore="item.isHaveMore"
-                                :jumpPage="item.jumpPage"
-                                :jumpParams="{
-                                    id:item.classifyId,
-                                    name:item.title,
-                                    isIntegral:GoodsExistIntegralEnum.Exist,
-                                    channelId:channelId
-                                }"
-                            >
+                        <template v-for="item in categoryListGoods" :key="item.classifyId">
+                            <BannerContainer :id="'jump' + item.classifyId" custom-style="margin-top: 16rpx"
+                                :isShowLine="false" v-if="item.goodsData.length > 0" :title="item.title"
+                                :isShowMore="item.isHaveMore" :jumpPage="item.jumpPage" :jumpParams="{
+                                    id: item.classifyId,
+                                    name: item.title,
+                                    isIntegral: GoodsExistIntegralEnum.Exist,
+                                    channelId: channelId
+                                }">
                                 <goods-card :goodsData="item.goodsData" class="goodsCard"></goods-card>
                             </BannerContainer>
                         </template>
@@ -157,7 +152,8 @@
                     <view class="context">
                         <template v-for="(item, index) in pointRuleData" :key="item.id">
                             <view>
-                                <view class="ruleTitle"> <text>{{ numberToChinese(index + 1) }}、</text> {{ item.noCustom ?
+                                <view class="ruleTitle"> <text>{{ numberToChinese(index + 1) }}、</text> {{ item.noCustom
+                                    ?
                                     item.name : item.content }} </view>
                                 <view v-if="item.noCustom">
                                     <view v-for="(value, key) in item.content" class="ruleDesc" :key="key">
@@ -182,7 +178,7 @@
 
 <script setup lang="ts">
 import { getParamByKey } from "@/services/api/system"
-import { ref, computed , watch } from "vue"
+import { ref, computed, watch } from "vue"
 import { useCommon } from "@/hooks";
 const { jumpToUrl, contactUs } = useCommon();
 import searchIcon from "@/static/images/home/search.png";
@@ -209,11 +205,11 @@ import { isEmpty, isNullOrUnDef } from "@/utils/isUtils";
 import Navigation from "@/components/Navigation/index.vue"
 const { numberToChinese } = useNumberToChinese()
 const { pointRuleData } = usePointRule()
-const { hintText, pointChannelData, integralBalance , getBalance } = useIntegralInfo();
-const { categoryData, categoryListGoods , getExchangeGoods } = useClassification()
+const { hintText, pointChannelData, integralBalance, getBalance } = useIntegralInfo();
+const { categoryData, categoryListGoods, getExchangeGoods } = useClassification()
 import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
 const userStore = useUserInfoStoreWithoutSetup();
-watch(()=>integralBalance.value,(newV)=>{
+watch(() => integralBalance.value, (newV) => {
     getExchangeGoods(newV)
 })
 
@@ -231,7 +227,7 @@ const arrowLeftHander = () => {
     console.log('点击返回');
 }
 
-const isLogin = computed(()=>{
+const isLogin = computed(() => {
     return !isEmpty(userStore.token) && !isNullOrUnDef(userStore.token)
 })
 
@@ -252,6 +248,14 @@ const channelConfirm = (event) => {
 const targetId = ref('')
 const slideTo = (id) => {
     if (!isLogin.value) return jumpToUrl('Login')
+    const targetItem = categoryListGoods.value.find(item => item.classifyId == id)
+    if (targetItem.goodsData.length == 0) {
+        uni.showToast({
+            title: '当前暂无符合兑换商品',
+            icon: 'none'
+        })
+        return
+    }
 
     console.log('滚动');
     targetId.value = "jump" + id

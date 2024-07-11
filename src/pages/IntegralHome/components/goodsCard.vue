@@ -15,7 +15,7 @@
           <view class="goodsMoney" v-if="computedPrice(item.appletPointSpecDTOS, 'exchangePrice')"> +￥ <text
               class="priceNum">{{ (computedPrice(item.appletPointSpecDTOS, 'exchangePrice') / 100).toFixed(2) }}</text>
           </view>
-          <view class="convert">已兑换{{ genSaleCount(item.appletPointSpecDTOS) }}</view>
+          <view class="convert">已兑换{{ saleComputedSum(genSaleCount(item.appletPointSpecDTOS)) }}</view>
         </view>
         <view @click.stop >
         <van-button type="info" round @click="toExchange(item)">去兑换</van-button>
@@ -27,7 +27,7 @@
   </view>
   <van-empty description="暂无商品" :image='empty' v-if="goodsData.length==0" />
 
-  <IntegralModal v-model:show="showIntegralModal" :state='modal' :safeBottom="false" :productId="modal.productId">
+  <IntegralModal v-model:show="showIntegralModal" :state='modal' :safeBottom="false" >
   </IntegralModal>
 </template>
 
