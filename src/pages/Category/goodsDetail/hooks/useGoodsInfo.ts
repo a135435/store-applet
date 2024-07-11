@@ -13,8 +13,8 @@ export default function () {
   const _btnType = ref<BtnType>("cart");
   //代下单
   const placeOrder = ref<string>(null);
-  //是否初始化sku
-  const isInitSku = ref<boolean>(true);
+  //初始化sku
+  const isNotInitSku = ref<boolean>(true);
   //积分商品
   const showIntegralModal = ref<boolean>(false);
   //是否是积分商品
@@ -59,7 +59,7 @@ export default function () {
     }
     return info;
   });
-  const getDetail = async (callback: () => void) => {
+  const getDetail = async (callback?: () => void) => {
     try {
       uni.showLoading({ title: "加载中", mask: true });
       const api =
@@ -100,7 +100,7 @@ export default function () {
     existIntegral,
     showIntegralModal,
     productImgDTOList,
-    isInitSku,
+    isNotInitSku,
     placeOrder,
   };
 }

@@ -8,7 +8,7 @@ import {
   switchTab
 } from "@/routes/utils/navigateUtils";
 import { RouteName } from "@/routes/enums/routeNameEnum";
-type JunmpType =
+export type JunmpType =
   | "Cate"
   | "Home"
   | "Therapy"

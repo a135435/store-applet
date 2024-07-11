@@ -240,10 +240,10 @@ interface Options { id: string, type: string, isIntegral: GoodsExistIntegralType
 const { jumpToUrl, rectInfo, handleBack, contactUs } = useCommon()
 const { token, isBindGroup } = storeToRefs(userInfoStore())
 const { storeQuality } = systemStore()
-const { tempGoodsInfo, initSaled, showSku, detailId, productInsertsDTO, existIntegral, productImgDTOList, isInitSku, placeOrder, customStyleTag, getDetail,
+const { tempGoodsInfo, initSaled, showSku, detailId, productInsertsDTO, existIntegral, productImgDTOList, isNotInitSku, placeOrder, customStyleTag, getDetail,
 	modalType, productRemark, _btnType, curType, showIntegralModal } = useGoodsInfo()
 const { getCartCount, tempCartNum, showCartModal, btnMap } = useCartInfo()
-const { handleSave, curSku, curGoodsInfo, skuList, discountPrice, isExistActivePrice, setMinSkuData } = useCart({ goodsInfo: tempGoodsInfo, placeOrder, existIntegral, isWatchGoodsInfo: false })
+const { handleSave, curSku, curGoodsInfo, skuList, discountPrice, isExistActivePrice } = useCart({ goodsInfo: tempGoodsInfo,isNotInitSku, placeOrder, existIntegral })
 const { tagList, expressTagList, showExpressTip } = useCureInfo(tempGoodsInfo, curGoodsInfo)
 const containerStyle = computed<StyleValue>(() => {
 	const result: StyleValue = {};
@@ -323,17 +323,10 @@ onLoad((options: Options) => {
 	placeOrder.value = options.placeOrder
 	existIntegral.value = options.isIntegral || 0
 	if (options.skuId) {
-		isInitSku.value = false
+		isNotInitSku.value = false
 		curSku.value = options.skuId
 	}
-	getDetail(() => {
-		//初始化sku参数
-		if (!isInitSku.value) {
-			return
-		}
-		curSku.value = ''
-		setMinSkuData()
-	})
+	getDetail()
 	if (token.value && existIntegral.value == GoodsExistIntegralEnum.NotExist) {
 		getCartCount()
 	}

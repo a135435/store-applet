@@ -71,7 +71,7 @@ export async function getPointChannel() {
 }
 
 const enum IntegralGoods{
-    getPointSift = "/pointSift/list",
+    getPointSift = "/applet/pointSift/list",
     getPointProduct = "/applet/pointProduct/page/search"
 }
 // 查询所有积分筛选
