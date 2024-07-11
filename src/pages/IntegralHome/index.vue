@@ -1,5 +1,4 @@
     <template>
-        {{ isShowIntegralStore }}
         <Navigation :navBackgroundColor="isShowIntegralStore ? '#FEF7D3':'#F8F8F8'" :showLeft="false" @arrowLeftHander="arrowLeftHander">
             <template #center>积分商城</template>
         </Navigation>
