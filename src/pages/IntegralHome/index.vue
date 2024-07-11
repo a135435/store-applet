@@ -29,14 +29,12 @@
                             当前渠道：{{ channelName }}<image class="customer-icon" :src="switchover" mode="aspectFit">
                             </image>
                         </view>
-
-
                     </view>
                     <view class="rectangle">
                         <view class="rectangleItem" @click="ruleShow = true">积分规则</view>
-                        <view class="rectangleItem" @click="jumpToUrl('PointsRecord')">积分明细</view>
+                        <view class="rectangleItem" @click="jumpToPage('PointsRecord')">积分明细</view>
                         <view class="rectangleItem"
-                            @click="jumpToUrl('Order', { isIntegral: GoodsExistIntegralEnum.Exist })">
+                            @click="jumpToPage('Order', { isIntegral: GoodsExistIntegralEnum.Exist })">
                             兑换记录
                         </view>
                     </view>
@@ -263,6 +261,10 @@ const slideTo = (id) => {
     setTimeout(() => {
         targetId.value = ''
     }, 1000);
+}
+const jumpToPage =(url,params?)=>{
+    if (!isLogin.value) return jumpToUrl('Login');
+    jumpToUrl(url,params)
 }
 
 const ruleShow = ref(false)
@@ -589,9 +591,10 @@ const dialogAffirm = () => {
 
     .context {
         padding: 10rpx 0rpx;
+        box-sizing: border-box;
         max-height: 400rpx;
         overflow-y: auto;
-
+        margin-bottom: 20rpx;
         .ruleTitle {
             font-size: 32rpx;
             font-weight: bold
