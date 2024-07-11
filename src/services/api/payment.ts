@@ -84,7 +84,7 @@ export async function ToCheckOut(params:GetPayStatusParams){
 
 import type { PayTypeEnum } from "@/pages/Pay/type"
 // 微信支付
-interface WXPayParams extends GetPayStatusParams{
+export interface WXPayParams extends GetPayStatusParams{
     payType:PayTypeEnum
 }
 export async function WXPay(params:WXPayParams,requestNo:string){
