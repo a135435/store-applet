@@ -1,8 +1,13 @@
 import { ref, reactive, watch } from "vue";
 import type { Ref } from "vue";
-import { queryGoodslistAndLogin,queryGoodsList } from "@/services/api/product";
+import {
+  queryGoodslistAndLogin,
+  queryGoodsList,
+  pointProductPage,
+} from "@/services/api/product";
 import { isNullOrUnDef } from "@/utils/isUtils";
 import { userInfoStore } from "@/stores/modules/user";
+import { GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
 import { storeToRefs } from "pinia";
 interface PageVo {
   current: number;
@@ -10,12 +15,13 @@ interface PageVo {
   total: number;
 }
 interface GoodsProps {
+  existIntegral?: Ref<GoodsExistIntegralType>;
   isUseToken: boolean;
   modal?: Ref<any>;
 }
-export default function (props:GoodsProps) {
-  const { isUseToken, modal } = props;
-  const { token } = storeToRefs(userInfoStore())
+export default function (props: GoodsProps) {
+  const { existIntegral, isUseToken, modal } = props;
+  const { token } = storeToRefs(userInfoStore());
   const pageVo = reactive<PageVo>({
     current: 1,
     size: 30,
@@ -26,9 +32,9 @@ export default function (props:GoodsProps) {
   const getGoodsList = async () => {
     try {
       goodsLoading.value = true;
-      const params:any = {
+      const params: any = {
         data: {
-          type:modal.value.type,
+          type: modal.value.type,
           cateId: modal.value.cateId,
         },
         pageVO: {
@@ -36,7 +42,16 @@ export default function (props:GoodsProps) {
           size: pageVo.size,
         },
       };
-      const api = isUseToken && token.value ? queryGoodslistAndLogin : queryGoodsList;
+      let api = isUseToken && token.value ? queryGoodslistAndLogin : queryGoodsList;
+      if (existIntegral?.value == GoodsExistIntegralEnum.Exist) {
+        api = pointProductPage;
+        params.data = {
+          cateId: modal.value.cateId,
+          minPoints: modal.value.minPoints,
+          maxPoints: modal.value.maxPoints,
+          frontName: modal.value.frontName,
+        };
+      }
       const { records, total } = await api(params);
       goodsList.value = [...goodsList.value, ...records];
       pageVo.total = Number(total);

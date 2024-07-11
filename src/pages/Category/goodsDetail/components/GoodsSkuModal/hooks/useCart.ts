@@ -1,13 +1,14 @@
 import { ref, computed, watch, reactive } from "vue";
 import type { Ref } from "vue";
 import { storeToRefs } from "pinia";
+import { isNullOrUnDef } from "@/utils/isUtils";
 import type { CartAddParams } from "@/services/api/product";
 import { PrescriptionToEdit } from "@/services/api/prescription";
 import { RouteName } from "@/routes/enums/routeNameEnum";
 import { navigateTo } from "@/routes/utils/navigateUtils";
 import { userInfoStore } from "@/stores/modules/user";
-import { filterSkuMin } from "@/utils/commonUtils";
-import { GoodsType } from "@/enum/goodsTypeEnum";
+import { contrastMinPriceSku, filterSkuMinIntegral } from "@/utils/commonUtils";
+import { GoodsType, GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
 import { useCommon } from "@/hooks";
 import { placeNonPresConfirmOrder } from "@/services/api/placeOrder";
 import {
@@ -29,20 +30,43 @@ export interface OptionAdd {
 interface Props {
   goodsInfo: Ref<any>;
   placeOrder: Ref<any>;
-  isInitSku?: Ref<boolean>;
+  existIntegral?: Ref<GoodsExistIntegralType>;
+  isWatchGoodsInfo?: boolean;
 }
 
 export type BtnType = "cart" | "shop";
 
-export default function ({goodsInfo,isInitSku,placeOrder}:Props) {
-  const { token, info: userInfo } = storeToRefs(userInfoStore());
+export default function ({
+  goodsInfo,
+  placeOrder,
+  existIntegral,
+  isWatchGoodsInfo,
+}: Props) {
+  const { token } = storeToRefs(userInfoStore());
   const { jumpToUrl } = useCommon();
   const cartNum = ref<number>(1);
   const curStatus = ref<BtnType>("cart");
-  const normalMaxSize = ref<number>(1);
   const curSku = ref<string>("");
   const skuList = computed<any[]>(() => {
-    let list = goodsInfo.value?.appletProductSpecDTOList || [];
+    let list = [];
+    if (existIntegral?.value == GoodsExistIntegralEnum.Exist) {
+      list = goodsInfo.value?.appletPointSpecDTOS || [];
+    } else {
+      list = goodsInfo.value?.appletProductSpecDTOList || [];
+    }
+    list = JSON.parse(JSON.stringify(list));
+    //添加规格最小售价
+    if (!existIntegral?.value) {
+      list.forEach((item) => {
+        item.minPrice = item.price;
+        if (
+          !isNullOrUnDef(item.activityPrice) &&
+          item.activityPrice < item.price
+        ) {
+          item.minPrice = item.activityPrice;
+        }
+      });
+    }
     return list.map((item) => {
       return {
         ...item,
@@ -51,13 +75,26 @@ export default function ({goodsInfo,isInitSku,placeOrder}:Props) {
     });
   });
   const curGoodsInfo = computed(() => {
-    const info = skuList.value.find((item) => item.id == curSku.value) || {};
+    let info = skuList.value.find((item) => item.id == curSku.value) || {};
     return {
       ...info,
       availStocks: info?.availStocks || 0,
       price: info?.price || 0,
+      minPrice: info?.minPrice || 0,
+      exchangePrice: info?.exchangePrice || 0,
       upper: info?.upper || 0,
     };
+  });
+  //可省价格
+  const discountPrice = computed(() => {
+    const price = curGoodsInfo.value.price || 0;
+    const activePrice = curGoodsInfo.value.activityPrice || 0;
+    const result = price - activePrice;
+    return (result / 100).toFixed(2);
+  });
+  //是否存在活动价格
+  const isExistActivePrice = computed(() => {
+    return !isNullOrUnDef(curGoodsInfo.value.activityPrice);
   });
   const addCart = async (callback: (info?: OptionAdd) => void) => {
     try {
@@ -235,10 +272,7 @@ export default function ({goodsInfo,isInitSku,placeOrder}:Props) {
       });
       return;
     }
-    if (
-      !curGoodsInfo.value.upper ||
-      cartNum.value > curGoodsInfo.value.upper
-    ) {
+    if (!curGoodsInfo.value.upper || cartNum.value > curGoodsInfo.value.upper) {
       uni.showToast({
         title: `购买上限为${curGoodsInfo.value.upper}，不能超过购买上限！`,
         mask: true,
@@ -259,12 +293,16 @@ export default function ({goodsInfo,isInitSku,placeOrder}:Props) {
   };
 
   const setMinSkuData = () => {
-    // let list = skuList.value
     //多规格过滤禁用的规格
     // if (goodsInfo.value.type == GoodsType.COMMON_GOODS) {
     //   list = list.filter((item) => !item.disabled);
     // }
-    const info = filterSkuMin(skuList.value);
+    let info: any = {};
+    if (existIntegral?.value == GoodsExistIntegralEnum.Exist) {
+      info = filterSkuMinIntegral(skuList.value);
+    } else {
+      info = contrastMinPriceSku(skuList.value);
+    }
     // if(goodsInfo.value.type == GoodsType.COMMON_GOODS&&info.disabled){
     //   return
     // }
@@ -275,8 +313,8 @@ export default function ({goodsInfo,isInitSku,placeOrder}:Props) {
   watch(
     () => goodsInfo.value,
     () => {
-      if(isInitSku?.value){
-        return
+      if (!isWatchGoodsInfo) {
+        return;
       }
       curSku.value = "";
       setMinSkuData();
@@ -293,6 +331,8 @@ export default function ({goodsInfo,isInitSku,placeOrder}:Props) {
     cartNum,
     curGoodsInfo,
     skuList,
+    discountPrice,
+    isExistActivePrice,
     setMinSkuData,
   };
 }

@@ -1,7 +1,9 @@
 export const enum PayTypeEnum {
     OnlinePay=1,
     LogisticsPay,
-    EarnestPay
+    EarnestPay,
+    PointPay,
+    PointAndOnlinePay
 }
 export interface OrderPayTypeDTO {
     /**

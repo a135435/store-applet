@@ -14,12 +14,14 @@ import {Cate} from "./cate.map"
 import {Independent} from "./independent.map"
 import {Order} from "./order.map"
 import {Prescription} from "./prescription.map"
+import { IntegralHome } from "./integralHome.map"
 const MapsObject = {
   ...User,
   ...Cart,
   ...Cate,
   ...Independent,
   ...Order,
-  ...Prescription
+  ...Prescription,
+  ...IntegralHome
 }
 export const routesMap = MapsObject

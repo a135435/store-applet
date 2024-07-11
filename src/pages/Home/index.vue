@@ -71,6 +71,7 @@ import ServerBanner from "./components/ServerBanner.vue";
 import CureBanner from "./components/CureBanner/index.vue";
 import OtcBanner from "./components/OtcBanner/index.vue";
 import LoadLoading from "@/components/LoadLoading/index.vue";
+import { SwiperPositionEnum } from "@/enum/userTypeEnum";
 import {
     useSwiperData,
     useSearchData,
@@ -108,7 +109,7 @@ onLoad(() => {
     //获取logo信息
     getHeaderInfo();
     //获取轮播图
-    getSwiperData();
+    getSwiperData(SwiperPositionEnum.Home);
     //获取疗法数据
     getCureData();
     //获取药品数据

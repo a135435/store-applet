@@ -4,5 +4,5 @@ import useSubscribeMessage from "./useSubscribeMessage";
 export {
     useRectInfo,
     useCommon,
-    useSubscribeMessage
+    useSubscribeMessage,
 }
