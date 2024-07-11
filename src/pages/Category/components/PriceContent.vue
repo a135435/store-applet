@@ -52,6 +52,8 @@ const props = withDefaults(defineProps<{
 	//价格后缀
 	suffix: string,
 	isSuffix: boolean,
+	//自动计算获取的价格key
+	priceKey?:'price' | 'minPrice',
 }>(), {
 	skuInfo:()=>({}),
 	customStyle: '',
@@ -66,6 +68,7 @@ const props = withDefaults(defineProps<{
 	suffix: '起',
 	isSuffix: false,
 	usePriceSlot: false,
+	priceKey:'price'
 })
 const priceInfo = computed<Info>(() => {
 	const priceList: number[] = props.appletProductSpecDTOList?.map(item => item.price) || []
@@ -86,7 +89,7 @@ const priceInfo = computed<Info>(() => {
 	return result
 })
 const _price = computed<number>(() => {
-	let price = props.skuInfo.price || props.price
+	let price = props.skuInfo[props.priceKey] || props.price
 	return props.isCut ? price / 100 : price
 })
 const dailyCost = computed<number>(() => {
@@ -111,6 +114,7 @@ const priceStyle = computed<StyleValue>(() => {
 	color: var(--primary-color);
 	margin-right: 20rpx;
 	font-size: 24rpx;
+	flex-wrap: wrap;
 
 	.price-icon,
 	.price-warp {

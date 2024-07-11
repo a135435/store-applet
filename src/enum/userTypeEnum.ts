@@ -20,3 +20,10 @@ export const enum UserType{
     /** 群管 */
     GroupMgr=2
 }
+
+export const enum SwiperPositionEnum {
+    /** 小程序首页首屏 */
+    Home,
+    /** 积分商城首页 */
+    Integral
+}

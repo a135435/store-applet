@@ -22,7 +22,9 @@ import { ref,type StyleValue } from "vue";
 import { computed } from "vue";
 type MaskType = 'stock' | 'pres' | 'shelves' | 'stockPlain' | 'specDeleted'
 const props = withDefaults(defineProps<{ isFixed: boolean, isUseTypeMask: boolean, type: MaskType,customStyle:StyleValue }>(), {
+    /**是否使用定位 */
     isFixed: true,
+    /**是否使用类型遮罩 */
     isUseTypeMask: false,
     type: null,
     customStyle:()=>({})

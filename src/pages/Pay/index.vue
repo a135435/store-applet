@@ -21,6 +21,13 @@
                                 slot="icon"></view>
                         </van-radio>
                     </van-cell>
+                    <van-cell title="积分+现金" v-if="mixPointPaymentDTO" :icon="OnlinePay" clickable
+                        @click="payTypeChange(PayTypeEnum.PointAndOnlinePay)">
+                        <van-radio use-icon-slot :value="payType" #right-icon>
+                            <view :class="PayTypeEnum.PointAndOnlinePay == payType ? 'radioIconCheck' : 'radioIcon'"
+                                slot="icon"></view>
+                        </van-radio>
+                    </van-cell>
                     <van-cell title="物流代收" :icon="LogisticsPay" use-label-slot clickable v-if="cashOnDeliveryDTO"
                         @click="payTypeChange(PayTypeEnum.LogisticsPay)">
                         <van-radio use-icon-slot :value="payType" #right-icon>
@@ -114,6 +121,7 @@ import EarnestPay from '@/static/images/pay/EarnestPay.png'
 import OnlinePay from '@/static/images/pay/OnlinePay.png'
 import LogisticsPay from '@/static/images/pay/LogisticsPay.png'
 import { ToCheckOut, WXPay, DeliveryPay, GetRequestNo } from "@/services/api/payment"
+import { ToCheckOut as ToCheckOutIntegral , WXPay as WXPayIntegral } from "@/services/api/integralStore"
 import { onLoad } from "@dcloudio/uni-app";
 import { UserPayment } from "@/pages/Order/hooks/index";
 const { paymentFn } = UserPayment()
@@ -121,6 +129,8 @@ import { navigateTo, redirectTo } from '@/routes/utils/navigateUtils';
 import { RouteName } from '@/routes/enums/routeNameEnum';
 import TipModal from "@/pages/Order/components/Tip.vue";
 import { GoodsType } from "@/enum/goodsTypeEnum";
+import { GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum"
+
 
 
 // 商品名称拼接
@@ -139,24 +149,34 @@ const productStr =(item)=>{
 }
 
 const orderCode = ref<string>('')
+const isIntegral = ref<boolean>(false)
 onLoad((options) => {
     orderCode.value = options.orderCode
+    isIntegral.value = options.isIntegral == 1
+    if (options.isIntegral == 1) {
+        payType.value = PayTypeEnum.PointAndOnlinePay
+    }
     getCheckOut()
 })
 const onlinePaymentDTO = ref<OrderPayTypeDTO | null>(null)    // 在线支付
 const cashOnDeliveryDTO = ref<OrderPayTypeDTO | null>(null)   // 物流代收
 const downPaymentDTO = ref<OrderPayTypeDTO | null>(null)      // 支付定金
+const mixPointPaymentDTO = ref<OrderPayTypeDTO | null>(null)      // 支付定金
 const orderItemList = ref<AppletOrderItemDTO[]>([])       // 订单商品列表
 const requestNo = ref<string>('')
 // 根据orderCode获取收银台信息
 const getCheckOut = () => {
-    ToCheckOut({ orderCode: orderCode.value }).then((res) => {
+
+    const api = isIntegral.value ? ToCheckOutIntegral : ToCheckOut
+
+    api({ orderCode: orderCode.value }).then((res) => {
         onlinePaymentDTO.value = res?.onlinePaymentDTO
         cashOnDeliveryDTO.value = res?.cashOnDeliveryDTO
         downPaymentDTO.value = res?.downPaymentDTO
-        orderItemList.value = res?.onlinePaymentDTO.orderItemList
+        mixPointPaymentDTO.value = res?.mixPointPaymentDTO
+        orderItemList.value = isIntegral.value ? res?.mixPointPaymentDTO.orderItemList : res?.onlinePaymentDTO.orderItemList
         requestNo.value = res['request-no']
-        money.value = onlinePaymentDTO.value.onlinePayment
+        money.value = isIntegral.value ? mixPointPaymentDTO.value.onlinePayment : onlinePaymentDTO.value.onlinePayment
     }).catch(err => {
         uni.showToast({
             title: err.data?.message || '获取订单信息失败',
@@ -255,9 +275,11 @@ const wxPayFn = () => {
         orderCode: orderCode.value,
         payType: payType.value
     }
-    WXPay(params, requestNo.value).then((res) => {
+    const payApi = isIntegral.value ? WXPayIntegral : WXPay
+    const isIntegralRef = isIntegral.value ? GoodsExistIntegralEnum.Exist:GoodsExistIntegralEnum.NotExist
+    payApi(params, requestNo.value).then((res) => {
         reuseNum.value = 0
-        paymentFn(res.response, res.orderCode, params.payType)
+        paymentFn(res.response, res.orderCode, params.payType,isIntegralRef)
     }).catch(err => {
         isTwo409(err)
     }).finally(() => {
@@ -267,7 +289,7 @@ const wxPayFn = () => {
 
 // 确认按钮
 const notarize = () => {
-    if (payType.value !== PayTypeEnum.OnlinePay) {
+    if (payType.value !== PayTypeEnum.OnlinePay && payType.value !== PayTypeEnum.PointAndOnlinePay ) {
         hintShow.value = true
         return
     }
@@ -276,8 +298,6 @@ const notarize = () => {
 
 // 
 const isTwo409 = (err) => {
-    console.log(err, '错误信息');
-
     // 重复两次就提示错误
     if (err.data?.code === "409") {
         if (reuseNum.value < 1) {

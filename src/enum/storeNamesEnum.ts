@@ -2,3 +2,10 @@ export const enum StoreNamesEnum {
     userInfo = "USER_INFO",
     system='SYSTEM'
 }
+
+export const enum StoreQualityEnum {
+    /**公有性质 */
+    public,
+    /**私有性质 */
+    private,
+}

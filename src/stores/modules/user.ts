@@ -23,7 +23,8 @@ export interface UserInfoInterface{
 
 interface UserInfoState{
   userInfo:UserInfoInterface,
-  _token:string | null
+  _token:string | null,
+  isBindGroup:boolean,
 }
 
 export const userInfoStore = defineStore(StoreNamesEnum.userInfo, {
@@ -41,6 +42,7 @@ export const userInfoStore = defineStore(StoreNamesEnum.userInfo, {
         type:UserType.Member
       },
       _token: null,
+      isBindGroup:true,
     };
   },
   getters: {
@@ -85,7 +87,10 @@ export const userInfoStore = defineStore(StoreNamesEnum.userInfo, {
       this.userInfo = data;
       const userInfoStorage = createCacheStorage(CacheConfig.UserInfo);
       userInfoStorage.set(data);
-    }
+    },
+    setBindGroup(isBind: boolean) {
+      this.isBindGroup = isBind;
+    },
   },
 });
 

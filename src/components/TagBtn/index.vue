@@ -6,7 +6,7 @@
 
 <script setup lang="ts">
 import type { StyleValue } from "vue";
-type BtnType = 'primary' | 'success' | 'warning' | 'danger' | 'info' | 'text';
+type BtnType = 'primary' | 'success' | 'warning' | 'danger';
 const props = withDefaults(defineProps<{
    active:boolean;
    customStyle?:StyleValue;
@@ -23,6 +23,21 @@ const props = withDefaults(defineProps<{
     border-color: var(--primary-color) !important;
     background-color: #f5faff !important;
     color: var(--primary-color) !important;
+}
+.success-active {
+    border-color: var(--success-color) !important;
+    background-color: #f5faff !important;
+    color: var(--success-color) !important;
+}
+.warning-active {
+    border-color: #FF6864 !important;
+    background-color: #f5faff !important;
+    color: #FF6864 !important;
+}
+.danger-active {
+    border-color: var(--error-color) !important;
+    background-color: #f5faff !important;
+    color: var(--error-color) !important;
 }
 .tag-btn{
     color: #999;

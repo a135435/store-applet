@@ -14,12 +14,12 @@
 				</view>
 				<view class="content-detail">
 					<GoodsTitle :state="tempRef" />
-					<PriceContent :appletProductSpecDTOList='skuList' :is-auto-computed="isAutoComputedPrice" :sku-info="curGoodsInfo" />
+					<PriceContent :appletProductSpecDTOList='skuList' :is-auto-computed="isAutoComputedPrice"
+						price-key="minPrice" :sku-info="curGoodsInfo" />
 				</view>
 			</view>
 			<view class="sku-list" v-if="tempRef.type == GoodsType.COMMON_GOODS">
-				<view class="tag-item" @click='handleSkuClick(item)'
-					v-for="item in skuList" :key="item.id">
+				<view class="tag-item" @click='handleSkuClick(item)' v-for="item in skuList" :key="item.id">
 					<TagBtn :active='item.id === curSku' :custom-style="customStyleTag">
 						{{ item.name }}
 					</TagBtn>
@@ -35,7 +35,7 @@
 			<view class="footer-box">
 				<van-button v-if="type === 'cart'" type="primary" custom-style='width: 100%;' round
 					@click="handleClick(modalType)" :disabled="!cartNum">确定</van-button>
-				<view class="store-btn" v-else>
+				<view class="store-btn" v-if="type === 'shop'">
 					<view class="btn-box">
 						<van-button type="default"
 							custom-style='width:100%;margin-right: 20rpx;color:var(--primary-color);background:#ecf5ff;'
@@ -64,7 +64,7 @@ import { isObject } from "@/utils/isUtils";
 import useCart from "./hooks/useCart";
 import type { BtnType, OptionAdd } from "./hooks/useCart";
 import type { StyleValue } from "vue";
-import { GoodsType } from "@/enum/goodsTypeEnum";
+import { GoodsType, } from "@/enum/goodsTypeEnum";
 interface Props {
 	isShowInitCartCount: boolean;
 	productId?: string;
@@ -78,7 +78,7 @@ interface Props {
 	//提交类型
 	modalType: BtnType,
 	placeOrder: string | null,
-	skuId: string | null
+	skuId: string | null,
 }
 const props = withDefaults(defineProps<Props>(), {
 	isShowInitCartCount: false,
@@ -99,7 +99,7 @@ const emits = defineEmits<{
 	(e: 'update:skuId', val: string): void;
 }>()
 const tempRef = ref({ ...props.state })
-const { handleSave, cartNum, curSku, curGoodsInfo, skuList } = useCart({goodsInfo:tempRef,placeOrder:_placeOrder})
+const { handleSave, cartNum, curSku, curGoodsInfo, skuList } = useCart({ goodsInfo: tempRef, placeOrder: _placeOrder })
 const _show = computed({
 	get: () => props.show,
 	set: (val) => emits('update:show', val)

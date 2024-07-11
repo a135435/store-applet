@@ -12,7 +12,7 @@ const enum OrderApiEnum{
     NonPres="/applet/order/confirmOrder/nonPres",
     Pres="/applet/order/confirmOrder/pres",
     GetRequestNo="/applet/order/getRequestNo",
-    DelOrder="/applet/order/deleteOrder"
+    DelOrder="/applet/order/deleteOrder",
 }
 
 // 售后相关
@@ -407,6 +407,22 @@ export async function GetCompany(params){
         params,
         requestConfig:{
             withToken:false
+        }
+    })
+}
+
+//积分商品
+const enum IntegralOrderApiEnum{
+    confirmOrder = '/applet/point/order/confirmOrder/point',
+}
+
+/**（积分商品）订单确认（header返回request-no） */
+export async function integralConfirmOrder(params){
+    return JRequest.post({
+        url:IntegralOrderApiEnum.confirmOrder,
+        params,
+        requestConfig:{
+            extendResHeaders:['request-no']
         }
     })
 }

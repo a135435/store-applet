@@ -146,4 +146,32 @@ export async function cartCountCartNumber(){
 	})
 }
 
+//积分商品	
+const enum PointProductApiEnum{
+  get = '/applet/pointProduct/get',
+  page = '/applet/pointProduct/page/cache',
+  search = '/applet/pointProduct/page/search',
+}
 
+/**根据积分商品ID查询详情 */
+export async function pointProductDetail(pointProductId:string){
+	return JRequest.get({
+		url:`${PointProductApiEnum.get}?pointProductId=${pointProductId}`,	
+	})
+}
+
+/**分页查询积分商品(无搜索条件 商品走缓存) */
+export async function pointProductPage(params = {}){
+	return JRequest.post({
+		url:PointProductApiEnum.page,
+		params
+	})
+}
+
+/**分页查询积分商品(搜索 商品不走缓存) */
+export async function pointProductSearch(params = {}){
+	return JRequest.post({
+		url:PointProductApiEnum.search,
+		params
+	})
+}

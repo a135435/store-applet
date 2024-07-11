@@ -1,8 +1,10 @@
 import { ref, reactive } from "vue"
 import { GetPayStatus, QueryOrderPayment } from "@/services/api/payment"
+import { QueryOrderPayment as QueryOrderPaymentIntegral  } from "@/services/api/integralStore"
 import { isNUllString } from "@/utils/isUtils"
 import { navigateTo, redirectTo } from '@/routes/utils/navigateUtils';
 import { RouteName } from '@/routes/enums/routeNameEnum';
+import { GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum"
 
 export function UserPayment() {
     interface ResponseObject {
@@ -14,12 +16,14 @@ export function UserPayment() {
         timeStamp?: null | string;
         [property: string]: any;
     }
+    const isIntegralRef = ref<boolean>(false)
     /**
      * @param response 预支付参数
      * @param orderCode 订单编号
      * @description 调起微信支付
      */
-    const paymentFn = (response: ResponseObject, orderCode: string, payType): void => {
+    const paymentFn = (response: ResponseObject, orderCode: string, payType,isIntegral:GoodsExistIntegralEnum): void => {
+        isIntegralRef.value = isIntegral == GoodsExistIntegralEnum.Exist
         uni.requestPayment({
             provider: 'wxpay',
             orderInfo: '',
@@ -57,9 +61,10 @@ export function UserPayment() {
             title: '支付结果查询中...',
             mask: true
         })
-        var num = 0
+        var num = 0;
         getStatus()
         function getStatus() {
+            
             GetPayStatus({ orderCode }).then(res => {
                 console.log(res, '支付状态查询');
                 if (!isNUllString(res.state)) {
@@ -94,7 +99,9 @@ export function UserPayment() {
             orderCode,
             payType
         }
-        QueryOrderPayment(params).then(res => {
+        // const QueryOrderPaymentApi = is
+        const QueryOrderPaymentApi = isIntegralRef.value ? QueryOrderPaymentIntegral : QueryOrderPayment
+        QueryOrderPaymentApi(params).then(res => {
 
         }).catch(err => {
 

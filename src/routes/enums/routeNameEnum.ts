@@ -79,3 +79,10 @@ export const enum RouteName{
      /** 用药人信息编辑 */
      UserBuyerEdit = 'jw-store-mp-user-buyer-edit',
 }
+
+export const enum RouteName {
+    IntegralHome = 'jw-store-mp-integral-home',
+    PointsRecord = 'jw-store-mp-points-record',
+    /**我能兑 */
+    PointsExchange = 'jw-store-mp-points-exchange',
+}

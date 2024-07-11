@@ -48,7 +48,7 @@ export async function GetRequestNo(){
     })
 }
 // 获取支付状态
-interface GetPayStatusParams{
+export interface GetPayStatusParams{
     orderCode:string
 }
 export async function GetPayStatus(params:GetPayStatusParams){
