@@ -31,7 +31,7 @@ interface Props {
   goodsInfo: Ref<any>;
   placeOrder: Ref<any>;
   existIntegral?: Ref<GoodsExistIntegralType>;
-  isNotInitSku?: Ref<boolean>;
+  isWatchGoods?:boolean;
 }
 
 export type BtnType = "cart" | "shop";
@@ -40,7 +40,7 @@ export default function ({
   goodsInfo,
   placeOrder,
   existIntegral,
-  isNotInitSku,
+  isWatchGoods = true,
 }: Props) {
   const { token } = storeToRefs(userInfoStore());
   const { jumpToUrl } = useCommon();
@@ -314,7 +314,7 @@ export default function ({
     () => goodsInfo.value,
     () => {
       //初始化sku参数
-      if (isNotInitSku?.value) {
+      if (!isWatchGoods) {
         return;
       }
       curSku.value = "";

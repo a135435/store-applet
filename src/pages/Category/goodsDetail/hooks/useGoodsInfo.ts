@@ -14,7 +14,7 @@ export default function () {
   //代下单
   const placeOrder = ref<string>(null);
   //初始化sku
-  const isNotInitSku = ref<boolean>(true);
+  const isInitSku = ref<boolean>(true);
   //积分商品
   const showIntegralModal = ref<boolean>(false);
   //是否是积分商品
@@ -100,7 +100,7 @@ export default function () {
     existIntegral,
     showIntegralModal,
     productImgDTOList,
-    isNotInitSku,
+    isInitSku,
     placeOrder,
   };
 }
