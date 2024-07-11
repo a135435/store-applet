@@ -2,7 +2,7 @@
 import { onLaunch, onShow, onHide } from "@dcloudio/uni-app";
 import { accountLogin, getStateInfo } from "./services/api/account";
 import { bindGroupManager } from "./services/api/placeOrder";
-import { getDisplayStatue , getParamByKey } from "./services/api/system";
+import { getDisplayStatue , getParamByKey,getGlobalConfigs } from "./services/api/system";
 import { getLoginCode } from "./utils/wxSdkUtils/account";
 import { navigateTo } from "./routes/utils/navigateUtils";
 import { RouteName } from "./routes/enums/routeNameEnum";
@@ -155,28 +155,36 @@ async function jumpToMallLink(mallLink:string) {
   }
 }
 async function bootstrap() {
-  getDisplayStatueFn()
-  getParamByKeyFn()
+  getGlobalConfigsFn()
 }
-// 是否限制显示健康板块内容
-async function getDisplayStatueFn() {
+// // 是否限制显示健康板块内容
+// async function getDisplayStatueFn() {
+//   try {
+//     const res = await getDisplayStatue({version:systemStore.version})
+//     systemStore.setLimit(res)
+//   } catch (error) {
+//     console.log('getDisplayStatue error:',error)
+//   }
+// }
+// // 是否开启积分商城
+// function getParamByKeyFn (){
+//   getParamByKey(SystemParamKeyEnum.IntegralStore).then(res=>{
+//     systemStore.setIsShowIntegralStore(!!res.value)
+//   }).catch(err=>{
+//     console.log('getParamByKey error:',err)
+//   })
+// }
+
+/**获取系统全局配置 */
+async function getGlobalConfigsFn() {
   try {
-    const res = await getDisplayStatue({version:systemStore.version})
-    systemStore.setLimit(res)
+    const res = await getGlobalConfigs({version:systemStore.version})
+    systemStore.setLimit(res.isLimit)
+    systemStore.setIsShowIntegralStore(res.isShowIntegralstore)
   } catch (error) {
-    console.log('getDisplayStatue error:',error)
+    console.log('getGlobalConfigs error:',error)
   }
 }
-// 是否开启积分商城
-function getParamByKeyFn (){
-  getParamByKey(SystemParamKeyEnum.IntegralStore).then(res=>{
-    systemStore.setIsShowIntegralStore(!!res.value)
-  }).catch(err=>{
-    console.log('getParamByKey error:',err)
-  })
-}
-
-
 
 </script>
 <style lang="scss" >

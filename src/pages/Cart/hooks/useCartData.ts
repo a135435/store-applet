@@ -26,10 +26,10 @@ interface DataSku {
 type CartStatus = "shelves" | "pres" | "stock";
 interface Props {
   resetFn?: () => void;
-  placeOrder?:Ref<any>;
+  placeOrder?: Ref<any>;
 }
-export default function (props:Props) {
-  const { resetFn,placeOrder } = props;
+export default function (props: Props) {
+  const { resetFn, placeOrder } = props;
   const pageVo = reactive({
     current: 1,
     size: 20,
@@ -41,7 +41,7 @@ export default function (props:Props) {
   const loading = ref<boolean>(false);
   const loadStatus = ref<"loading" | "noData">("loading");
   const checkList = computed(() =>
-      cartList.value.filter((item) => item.isCheck)
+    cartList.value.filter((item) => item.isCheck)
   );
   const chooseSum = computed<number>(() => {
     return cartList.value.filter((item) => item.isCheck).length;
@@ -129,13 +129,23 @@ export default function (props:Props) {
       };
       let { records, total } = await cartPage(params);
       records = records.map((item) => {
-        if(isNullOrUnDef(item.availStocks)){
+        if (isNullOrUnDef(item.availStocks)) {
           item.availStocks = 0;
+        }
+        item.minPrice = item.price;
+        if (
+          !isNullOrUnDef(item.activityPrice) &&
+          item.activityPrice < item.price
+        ) {
+          item.minPrice = item.activityPrice;
         }
         return {
           ...item,
           isCheck: false,
-          disabled: item.isPublish !== 1 || item.availStocks == 0 || item.isSpecDeleted == 1,
+          disabled:
+            item.isPublish !== 1 ||
+            item.availStocks == 0 ||
+            item.isSpecDeleted == 1,
         };
       });
       cartList.value = [...cartList.value, ...records];
@@ -251,7 +261,7 @@ export default function (props:Props) {
     }
   };
   const reloadData = () => {
-    resetFn&&resetFn();
+    resetFn && resetFn();
     cartList.value = [];
     pageVo.current = 1;
     pageVo.total = 0;
@@ -289,7 +299,7 @@ export default function (props:Props) {
           money: Number((sumPrice.value * 100).toFixed(2)),
         },
       };
-      const api = placeOrder?.value == 1 ?placeNonPresConfirmOrder:NonPres
+      const api = placeOrder?.value == 1 ? placeNonPresConfirmOrder : NonPres;
       const res = await api(params);
       uni.hideLoading();
       const orderInfo = encodeURIComponent(JSON.stringify(res));
@@ -297,8 +307,8 @@ export default function (props:Props) {
         url: RouteName.OrderConfirm,
         props: {
           orderInfo,
-          type:1,
-          placeOrder:placeOrder?.value,
+          type: 1,
+          placeOrder: placeOrder?.value,
         },
       });
     } catch (error) {
@@ -349,8 +359,8 @@ export default function (props:Props) {
         url: RouteName.Prescription,
         props: {
           orderInfo,
-          type:1,
-          placeOrder:placeOrder?.value,
+          type: 1,
+          placeOrder: placeOrder?.value,
         },
       });
     } catch (error) {
