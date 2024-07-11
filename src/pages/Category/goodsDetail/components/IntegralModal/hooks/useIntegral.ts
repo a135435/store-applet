@@ -8,12 +8,13 @@ import { useCommon } from "@/hooks";
 import { GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
 interface Props {
   goodsInfo: Ref<any>;
-  isInitSku?: Ref<boolean>;
+  /**是否监听商品数据 */
+  isWatchGoods?: boolean;
 }
 
 export type BtnType = "cart" | "shop";
 
-export default function ({ goodsInfo, isInitSku }: Props) {
+export default function ({ goodsInfo, isWatchGoods = true }: Props) {
   const { token, info: userInfo } = storeToRefs(userInfoStore());
   const { jumpToUrl } = useCommon();
   const cartNum = ref<number>(1);
@@ -114,7 +115,7 @@ export default function ({ goodsInfo, isInitSku }: Props) {
   watch(
     () => goodsInfo.value,
     () => {
-      if (isInitSku?.value) {
+      if (!isWatchGoods) {
         return;
       }
       curSku.value = "";

@@ -68,7 +68,7 @@ onLoad(({ channelId }) => {
 })
 onShow(() => {
     getPoints(()=>{
-        modal.value.minPoints = points.value
+        modal.value.maxPoints = points.value
         reloadGoodsData()
     })
 })

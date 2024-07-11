@@ -13,7 +13,7 @@ export default function () {
   const _btnType = ref<BtnType>("cart");
   //代下单
   const placeOrder = ref<string>(null);
-  //是否初始化sku
+  //初始化sku
   const isInitSku = ref<boolean>(true);
   //积分商品
   const showIntegralModal = ref<boolean>(false);
@@ -59,7 +59,7 @@ export default function () {
     }
     return info;
   });
-  const getDetail = async (callback: () => void) => {
+  const getDetail = async (callback?: () => void) => {
     try {
       uni.showLoading({ title: "加载中", mask: true });
       const api =
