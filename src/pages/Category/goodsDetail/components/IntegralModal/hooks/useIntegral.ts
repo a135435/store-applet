@@ -73,6 +73,14 @@ export default function ({ goodsInfo, isWatchGoods = true }: Props) {
       });
       return false;
     }
+    if(!curGoodsInfo.value.exchangePoints){
+      uni.showToast({
+        title: "订单积分总额不能少于0!",
+        mask: true,
+        icon: "none"
+      })
+      return false
+    }
     return true
   };
   /**订单确定 */
@@ -115,6 +123,7 @@ export default function ({ goodsInfo, isWatchGoods = true }: Props) {
   watch(
     () => goodsInfo.value,
     () => {
+      console.log(isWatchGoods,'isWatchGoods');
       if (!isWatchGoods) {
         return;
       }

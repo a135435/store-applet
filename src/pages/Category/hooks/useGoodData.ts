@@ -44,6 +44,7 @@ export default function (props: GoodsProps) {
       };
       let api = isUseToken && token.value ? queryGoodslistAndLogin : queryGoodsList;
       if (existIntegral?.value == GoodsExistIntegralEnum.Exist) {
+        //缓存的接口
         api = pointProductPage;
         params.data = {
           cateId: modal.value.cateId,
