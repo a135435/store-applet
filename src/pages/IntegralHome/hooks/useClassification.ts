@@ -50,7 +50,7 @@ export default function useClassification(){
             isHaveMore:false,
             classifyId:'1',
             goodsData:[],
-            jumpPage:'Cate'
+            jumpPage:'PointsExchange'
         }
     ])
     // 根据列表获取分类商品

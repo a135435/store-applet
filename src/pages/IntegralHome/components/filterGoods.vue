@@ -38,6 +38,12 @@ const getPointSiftList = ()=>{
         
     }).catch(err=>{
         console.log(err,'获取筛选项失败');
+        const text = err.data.message || '获取筛选项失败' 
+        uni.showToast({
+            title: text,
+            icon: 'none',
+            mask: true
+        })
     })
 }
 
