@@ -27,7 +27,7 @@
   </view>
   <van-empty description="暂无商品" :image='empty' v-if="goodsData.length==0" />
 
-  <IntegralModal v-model:show="showIntegralModal" :state='modal' :safeBottom="false" :productId="modal.productId">
+  <IntegralModal v-model:show="showIntegralModal" :state='modal' :safeBottom="false" >
   </IntegralModal>
 </template>
 
