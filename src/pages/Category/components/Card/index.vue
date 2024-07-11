@@ -10,16 +10,18 @@
 		<view class="card-content">
 			<GoodsTitle :state="cardInfo" :custom-style="{ fontSize: '26rpx' }" />
 			<view class="content-opt">
-				<IntegralContent :numFontSize="36" :skuInfo="minSkuInfo" v-if="existIntegral == GoodsExistIntegralEnum.Exist">
+				<IntegralContent :numFontSize="36" :skuInfo="minSkuInfo"
+					v-if="existIntegral == GoodsExistIntegralEnum.Exist">
 				</IntegralContent>
-				<PriceContent v-else :sku-info="minSkuInfo" :is-suffix="cardInfo.type == GoodsType.COMMON_GOODS
-					&& (cardInfo.appletProductSpecDTOList && cardInfo.appletProductSpecDTOList.length > 1)" :price-font-size="36" />
+				<PriceContent v-else :sku-info="minSkuInfo" price-key="minPrice" :price-font-size="36" />
+				<!-- <PriceContent v-else :sku-info="minSkuInfo" price-key="minPrice" :is-suffix="cardInfo.type == GoodsType.COMMON_GOODS
+					&& (cardInfo.appletProductSpecDTOList && cardInfo.appletProductSpecDTOList.length > 1)" :price-font-size="36" /> -->
 				<template v-if="existIntegral == GoodsExistIntegralEnum.Exist">
 					<view @click.stop="handleClick">
 						<van-button type="primary" size="small" round>兑换</van-button>
 					</view>
 				</template>
-				<template v-else>
+				<template v-else-if="storeQuality == StoreQualityEnum.public || isBindGroup">
 					<template v-if="cardInfo.type == GoodsType.COMMON_GOODS">
 						<view @click.stop="handleClick">
 							<van-button type="primary" size="small" round>购买</van-button>
@@ -46,10 +48,12 @@ import IntegralContent from "../IntegralContent.vue"
 import NumberBox from "../NumberBox.vue"
 import PriceContent from "../PriceContent.vue"
 import { userInfoStore } from "@/stores/modules/user";
+import { systemStore } from "@/stores/modules/system";
 import MaskBanner from "@/components/MaskBanner/index.vue";
 import { isNullOrUnDef } from "@/utils/isUtils";
+import { StoreQualityEnum } from "@/enum/storeNamesEnum";
 import { GoodsType, GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
-import { filterSkuMin,filterSkuMinIntegral } from "@/utils/commonUtils";
+import { contrastMinPriceSku, filterSkuMinIntegral } from "@/utils/commonUtils";
 import { storeToRefs } from "pinia";
 import { useCommon } from "@/hooks";
 interface Props {
@@ -58,7 +62,8 @@ interface Props {
 }
 interface OptionUpdate { productId: string, specId: string, number: number };
 interface OptionDel { productId: string, specId: string };
-const { token } = storeToRefs(userInfoStore())
+const { token, isBindGroup } = storeToRefs(userInfoStore())
+const { storeQuality } = storeToRefs(systemStore())
 const { jumpToUrl } = useCommon()
 const props = withDefaults(defineProps<Props>(), {
 	cardInfo: () => ({}),
@@ -82,16 +87,17 @@ const skuList = computed<any[]>(() => {
 
 //最小规格数据
 const minSkuInfo = computed(() => {
-	let info:any = {}
+	let info: any = {}
 	if (props.existIntegral == GoodsExistIntegralEnum.Exist) {
 		info = filterSkuMinIntegral(skuList.value)
 	} else {
-		info = filterSkuMin(skuList.value)
+		info = contrastMinPriceSku(skuList.value)
 	}
 	return {
 		...info,
-		price: info.price || 0,
-		exchangePrice:info?.exchangePrice || 0,
+		price: info?.price || 0,
+		minPrice: info?.minPrice || 0,
+		exchangePrice: info?.exchangePrice || 0,
 		upper: info.upper || normalMaxSize.value,
 		availStocks: info.availStocks || 0
 	}

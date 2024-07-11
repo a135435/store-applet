@@ -31,9 +31,8 @@
 		</view>
 		<GoodsSkuModal v-model:show="show" :place-order="modal.placeOrder" :is-auto-computed-price="false"
 			:is-show-init-cart-count="true" @add-cart="addCart" :state="skuState" :type="modalBtnType"
-			:safeBottom='false' />
-		<IntegralModal v-model:show="showIntegralModal" :place-order="modal.placeOrder" :is-auto-computed-price="false"
-			:state="skuState" :safeBottom='false' />
+			:safeBottom='true' />
+		<IntegralModal v-model:show="showIntegralModal" :place-order="modal.placeOrder" :state="skuState" :safeBottom='true' />
 	</view>
 </template>
 
@@ -59,7 +58,6 @@ const initParams: any = {
 	cateId: '',
 	cateName: '全部',
 	placeOrder: null,
-	isIntegral: 0,
 }
 const modal = ref<{
 	type: GoodsNamesType,

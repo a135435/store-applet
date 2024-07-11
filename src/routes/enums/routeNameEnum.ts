@@ -82,5 +82,7 @@ export const enum RouteName{
 
 export const enum RouteName {
     IntegralHome = 'jw-store-mp-integral-home',
-    PointsRecord = 'jw-store-mp-points-record'
+    PointsRecord = 'jw-store-mp-points-record',
+    /**我能兑 */
+    PointsExchange = 'jw-store-mp-points-exchange',
 }

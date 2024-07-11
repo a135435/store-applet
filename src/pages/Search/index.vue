@@ -7,7 +7,7 @@
       refresher-triggered="{{triggered}}"
       @refresherrefresh="onRefresh"
       >
-      <view class="pres-wrapper" v-for="item in presProductList" @click="jumpToUrl('GoodsDetail', { id: item.id || item.productId,placeOrder:placeOrder,isIntegral: existIntegral })">
+      <view class="pres-wrapper" v-for="item in presProductList" @click="jumpToUrl('GoodsDetail', { id: item.id || item.productId,placeOrder:placeOrders,isIntegral: existIntegral })">
         <Card :cardInfo="item" :existIntegral="existIntegral"/>
         </view>
         <!--  -->
@@ -33,7 +33,7 @@ import { GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
 
 const { jumpToUrl } = useCommon()
 const existIntegral = ref<GoodsExistIntegralType>(0)
-const placeOrder = ref(null)
+const placeOrders = ref(null)
 //2疗法 1药品
 // type Detailtype = '1' | '2'
 // const curType = ref<Detailtype>('2')
@@ -41,7 +41,9 @@ onLoad(({ isIntegral , placeOrder }) => {
 if (isIntegral) {
     existIntegral.value = isIntegral
 }
-placeOrder.value = placeOrder
+if(placeOrder){
+    placeOrders.value = placeOrder
+}
 })
 const value = ref('')
 const presProductList = ref([])

@@ -5,6 +5,7 @@ import {
   navigateBack,
   navigateTo,
   reLaunch,
+  switchTab
 } from "@/routes/utils/navigateUtils";
 import { RouteName } from "@/routes/enums/routeNameEnum";
 export type JunmpType =
@@ -28,6 +29,12 @@ export type JunmpType =
   | "PrescriptionList"
   | "LogisticsDetail"
   | "PointsRecord"
+  | "PointsExchange"
+type JumpSwitchType = 
+  | "Home"
+  | "IntegralHome"
+  | "Cart"
+  | "User"
 export default function () {
   const urlMap = {
     Search: RouteName.Search,
@@ -47,8 +54,17 @@ export default function () {
     PrescriptionList:RouteName.PrescriptionList,
     Order:RouteName.Order,
     LogisticsDetail:RouteName.LogisticsDetail,
-    PointsRecord:RouteName.PointsRecord
+    PointsRecord:RouteName.PointsRecord,
+    PointsExchange:RouteName.PointsExchange,
+    IntegralHome: RouteName.IntegralHome,
+    User: RouteName.User,
   };
+  const urlSwitchMap = {
+    Home: RouteName.Home,
+    IntegralHome: RouteName.IntegralHome,
+    Cart: RouteName.Cart,
+    User: RouteName.User
+  }
   const { rectInfo } = useRectInfo();
   const customStyle = computed(() => {
     return {
@@ -73,6 +89,11 @@ export default function () {
     console.log("客服信息", e);
   };
 
+  const jumpSwitchUrl = (type: JumpSwitchType) => {
+    switchTab({
+      url: urlSwitchMap[type],
+    })
+  }
   const handleBack = async (reNav?:any) => {
     try {
       await navigateBack();
@@ -88,6 +109,7 @@ export default function () {
     customStyle,
     rectInfo,
     jumpToUrl,
+    jumpSwitchUrl,
     handleBack,
     contactUs,
   };

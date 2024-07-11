@@ -8,13 +8,12 @@ import { useCommon } from "@/hooks";
 import { GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
 interface Props {
   goodsInfo: Ref<any>;
-  placeOrder: Ref<any>;
   isInitSku?: Ref<boolean>;
 }
 
 export type BtnType = "cart" | "shop";
 
-export default function ({ goodsInfo, isInitSku, placeOrder }: Props) {
+export default function ({ goodsInfo, isInitSku }: Props) {
   const { token, info: userInfo } = storeToRefs(userInfoStore());
   const { jumpToUrl } = useCommon();
   const cartNum = ref<number>(1);
@@ -37,41 +36,14 @@ export default function ({ goodsInfo, isInitSku, placeOrder }: Props) {
       upper: info?.upper || 0,
     };
   });
-  /**订单确定 */
-  const handleConfirmOrder = async () => {
-    try {
-      uni.showLoading({ title: "", mask: true });
-      const params = {
-        data: curSku.value,
-      };
-      const orderInfo = await integralConfirmOrder(params);
-      uni.hideLoading();
-      const routeProps = {
-        orderInfo: encodeURIComponent(JSON.stringify(orderInfo)),
-        placeOrder: placeOrder.value,
-        isIntegral: GoodsExistIntegralEnum.Exist
-      };
-      jumpToUrl('OrderConfirm', routeProps);
-    } catch (error) {
-      uni.hideLoading();
-      uni.showToast({
-        title: `${error}`,
-        icon: "none",
-      });
-    }
-  };
-  const handleSave = () => {
-    if (!token.value) {
-      jumpToUrl("Login");
-      return;
-    }
+  const handleSaveCheck = () => {
     if (!curSku.value) {
       uni.showToast({
         title: "请选择规格！",
         mask: true,
         icon: "none",
       });
-      return;
+      return false;
     }
     if (curGoodsInfo.value.isDeleted == 1) {
       uni.showToast({
@@ -79,7 +51,7 @@ export default function ({ goodsInfo, isInitSku, placeOrder }: Props) {
         mask: true,
         icon: "none",
       });
-      return;
+      return false;
     }
     if (
       !curGoodsInfo.value.availStocks ||
@@ -90,15 +62,7 @@ export default function ({ goodsInfo, isInitSku, placeOrder }: Props) {
         mask: true,
         icon: "none",
       });
-      return;
-    }
-    if (!curGoodsInfo.value.exchangePoints) {
-      uni.showToast({
-        title: "积分不足!",
-        mask: true,
-        icon: "none",
-      });
-      return;
+      return false;
     }
     if (!curGoodsInfo.value.upper || cartNum.value > curGoodsInfo.value.upper) {
       uni.showToast({
@@ -106,9 +70,39 @@ export default function ({ goodsInfo, isInitSku, placeOrder }: Props) {
         mask: true,
         icon: "none",
       });
+      return false;
+    }
+    return true
+  };
+  /**订单确定 */
+  const handleConfirmOrder = async (callback?: () => void) => {
+    if (!token.value) {
+      jumpToUrl("Login");
       return;
     }
-    handleConfirmOrder()
+    if(!handleSaveCheck()){
+      return
+    }
+    try {
+      uni.showLoading({ title: "", mask: true });
+      const params = {
+        data: curSku.value,
+      };
+      const orderInfo = await integralConfirmOrder(params);
+      uni.hideLoading();
+      const routeProps = {
+        orderInfo: encodeURIComponent(JSON.stringify(orderInfo)),
+        isIntegral: GoodsExistIntegralEnum.Exist
+      };
+      callback && callback();
+      jumpToUrl('OrderConfirm', routeProps);
+    } catch (error) {
+      uni.hideLoading();
+      uni.showToast({
+        title: `${error}`,
+        icon: "none",
+      });
+    }
   };
 
   const setMinSkuData = () => {
@@ -131,11 +125,11 @@ export default function ({ goodsInfo, isInitSku, placeOrder }: Props) {
     }
   );
   return {
-    handleSave,
     curSku,
     cartNum,
     curGoodsInfo,
     skuList,
     setMinSkuData,
+    handleConfirmOrder,
   };
 }

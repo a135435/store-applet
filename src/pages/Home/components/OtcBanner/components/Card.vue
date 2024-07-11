@@ -21,7 +21,7 @@ import { computed, type StyleValue } from "vue";
 import MaskBanner from "@/components/MaskBanner/index.vue";
 import GoodsTitle from "@/pages/Category/goodsDetail/components/GoodsTitle.vue";
 import PriceContent from "@/pages/Category/components/PriceContent.vue";
-import { filterSkuMin } from "@/utils/commonUtils";
+import { filterSkuMin,contrastMinPriceSku } from "@/utils/commonUtils";
 import { isNumber } from "@/utils/isUtils";
 import { useCommon } from "@/hooks";
 type Props = { cardInfo: any, customStyle: StyleValue, imgHeight: string | number, imgWidth: string | number, placeOrder?: string, }
@@ -31,11 +31,11 @@ const props = withDefaults(defineProps<Props>(),
 );
 const curGoodsInfo = computed(() => {
     const skuList = props.cardInfo?.appletProductSpecDTOList || [];
-    const minSkuInfo = filterSkuMin(skuList);
+    const minSkuInfo = contrastMinPriceSku(skuList);
     return {
         ...minSkuInfo,
         availStocks: minSkuInfo?.availStocks || 0,
-        price: minSkuInfo?.price || 0,
+        price: minSkuInfo?.minPrice || 0,
         upper: minSkuInfo?.upper || 1,
     };
 });

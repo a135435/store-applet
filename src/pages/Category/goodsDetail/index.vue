@@ -4,7 +4,7 @@
 			:style="{ 'padding-top': `${rectInfo.mTSize}px`, 'height': `${rectInfo.rectbtnHeight}px` }">
 			<NavBar title='商品详情' @backEv="handleBack('Home')"></NavBar>
 		</view> -->
-		<SuspendGloblue :times="15" v-if="existIntegral == GoodsExistIntegralEnum.NotExist"></SuspendGloblue>
+		<!-- <SuspendGloblue :times="15" v-if="existIntegral == GoodsExistIntegralEnum.NotExist"></SuspendGloblue> -->
 		<view class="goods-content">
 			<swiper class="content-swiper" circular indicator-color='#fff' :indicator-dots="true"
 				indicator-active-color='var(--primary-color)' :autoplay="false" :interval="3000">
@@ -15,7 +15,7 @@
 				</swiper-item>
 			</swiper>
 			<view class="content-container">
-				<view class="activity-warp">
+				<view class="activity-warp" v-if="isExistActivePrice">
 					<view class="warp-price">
 						<view class="price-content">
 							<view class="content-info">
@@ -24,25 +24,26 @@
 									<text>￥</text>
 								</view>
 								<view class="info-price">
-									<text>23.50</text>
+									<text>{{ ((curGoodsInfo.activityPrice || 0) / 100).toFixed(2) }}</text>
 								</view>
 							</view>
 							<view class="content-rectangle">
 								<image mode="heightFix" src="../../../static/images/category/rectangle.png"></image>
 								<view class="rectangle-price">
+									<text>可省</text>
 									<text>￥</text>
-									<text>23.50</text>
+									<text>{{ discountPrice }}</text>
 								</view>
 							</view>
 						</view>
 						<view class="price-content">
 							<view class="content-info">
-								<view class="info-label">
+								<view class="info-label" style="padding-top: 8rpx;">
 									<text>日常价</text>
 									<text>￥</text>
 								</view>
-								<view class="info-price">
-									<text>23.50</text>
+								<view class="info-price" style="font-size: 32rpx;">
+									<text>{{ ((curGoodsInfo.price || 0) / 100).toFixed(2) }}</text>
 								</view>
 							</view>
 						</view>
@@ -58,19 +59,20 @@
 								<view class="banner-price">
 									<IntegralContent :sku-info="curGoodsInfo"
 										v-if="existIntegral == GoodsExistIntegralEnum.Exist"></IntegralContent>
-									<PriceContent :sku-info="curGoodsInfo" v-else />
+									<PriceContent :sku-info="curGoodsInfo" price-key="minPrice"
+										v-else-if="!isExistActivePrice" />
 									<template v-if="curType == GoodsType.THERAPY">
 										<view class="price-tag" style="background-color:#4BE092">{{
 											isNumber(curGoodsInfo.dailyCost) ? (curGoodsInfo.dailyCost / 100).toFixed(2)
 												:
-											0 }}元/日</view>
+												0 }}元/日</view>
 										<view class="price-tag" style="background-color:#ff6864">用药周期{{
 											curGoodsInfo.cycle || 0
 										}}天
 										</view>
 									</template>
 								</view>
-								<view class="sold">
+								<view class="sold" v-if="!isExistActivePrice">
 									{{ initSaled }}
 								</view>
 							</view>
@@ -97,9 +99,9 @@
 										</TagBtn>
 									</view>
 								</template>
-								<TagBtn :active="true" type="warning"
+								<TagBtn :active="true" type="warning" v-if="!isNullOrUnDef(curGoodsInfo.points)"
 									custom-style="margin:0 20rpx 20rpx 0;border-radius:8rpx;">
-									可获得{{ curGoodsInfo.points || 0 }}积分
+									可获得{{ curGoodsInfo.points }}积分
 								</TagBtn>
 							</view>
 						</view>
@@ -145,7 +147,8 @@
 				</view>
 			</view>
 		</view>
-		<view class="footer-box isIPhoneXRegexBottom" style="display: block;" v-if="existIntegral == GoodsExistIntegralEnum.Exist">
+		<view class="footer-box isIPhoneXRegexBottom" style="display: block;"
+			v-if="existIntegral == GoodsExistIntegralEnum.Exist">
 			<van-button type="primary" round @click="handleShowModal('integral', 'shop')" custom-style='width:100%;'
 				:disabled="false">立即兑换</van-button>
 		</view>
@@ -199,13 +202,13 @@
 	<!-- 购物车 -->
 	<CartModal v-model:show="showCartModal" :placeOrder='placeOrder' @refresh='handleRefresh'></CartModal>
 	<!-- 积分商品规格 -->
-	<IntegralModal v-model:show="showIntegralModal" v-model:sku-id="curSku" :place-order="placeOrder"
-		:state='tempGoodsInfo'></IntegralModal>
+	<IntegralModal v-model:show="showIntegralModal" v-model:sku-id="curSku" :state='tempGoodsInfo'></IntegralModal>
 </template>
 
 <script setup lang="ts">
 import { onLoad, onShareAppMessage } from "@dcloudio/uni-app";
-import { ref, computed, reactive, watch } from "vue"
+import { ref, computed, reactive, watch, type StyleValue } from "vue"
+import { isNullOrUnDef } from "@/utils/isUtils";
 import type { GoodsDetailModalType } from "./types";
 import SuspendGloblue from "./components/SuspendGloblue.vue";
 import GoodsSkuModal from "./components/GoodsSkuModal/index.vue"
@@ -235,23 +238,20 @@ import "@/static/css/quill.snow.css"
 import { storeToRefs } from "pinia";
 interface Options { id: string, type: string, isIntegral: GoodsExistIntegralType, skuId: string, placeOrder: string }
 const { jumpToUrl, rectInfo, handleBack, contactUs } = useCommon()
-const { token,isBindGroup } = storeToRefs(userInfoStore())
+const { token, isBindGroup } = storeToRefs(userInfoStore())
 const { storeQuality } = systemStore()
-const { tempGoodsInfo, initSaled, showSku, detailId, productInsertsDTO, existIntegral, productImgDTOList,isInitSku,placeOrder, customStyleTag, getDetail,
-	modalType, productRemark, _btnType, curType, showIntegralModal, containerStyle } = useGoodsInfo()
+const { tempGoodsInfo, initSaled, showSku, detailId, productInsertsDTO, existIntegral, productImgDTOList, isInitSku, placeOrder, customStyleTag, getDetail,
+	modalType, productRemark, _btnType, curType, showIntegralModal } = useGoodsInfo()
 const { getCartCount, tempCartNum, showCartModal, btnMap } = useCartInfo()
-const { handleSave, curSku, curGoodsInfo, skuList } = useCart({ goodsInfo: tempGoodsInfo, placeOrder, isInitSku, existIntegral })
+const { handleSave, curSku, curGoodsInfo, skuList, discountPrice, isExistActivePrice, setMinSkuData } = useCart({ goodsInfo: tempGoodsInfo, placeOrder, existIntegral, isWatchGoodsInfo: false })
 const { tagList, expressTagList, showExpressTip } = useCureInfo(tempGoodsInfo, curGoodsInfo)
-//分享
-onShareAppMessage((res) => {
-	const title = tempGoodsInfo.value.type == GoodsType.OTC_DRUG ? `[${tempGoodsInfo.value.frontName}]${tempGoodsInfo.value.name}${curGoodsInfo.value.name}` : tempGoodsInfo.value.frontName
-	return {
-		title,
-		desc: '',
-		imageUrl: tempGoodsInfo.value.path
+const containerStyle = computed<StyleValue>(() => {
+	const result: StyleValue = {};
+	if (isExistActivePrice.value) {
+		result.transform = "translate(0, -16rpx)";
 	}
-})
-
+	return result;
+});
 //规则选择
 const changeSku = (item: any) => {
 	// if(item.disabled){
@@ -306,6 +306,15 @@ const handleRefresh = () => {
 		getCartCount()
 	}
 }
+//分享
+onShareAppMessage((res) => {
+	const title = tempGoodsInfo.value.type == GoodsType.OTC_DRUG ? `[${tempGoodsInfo.value.frontName}]${tempGoodsInfo.value.name}${curGoodsInfo.value.name}` : tempGoodsInfo.value.frontName
+	return {
+		title,
+		desc: '',
+		imageUrl: tempGoodsInfo.value.path
+	}
+})
 watch(() => token.value, () => {
 	getCartCount()
 })
@@ -314,10 +323,17 @@ onLoad((options: Options) => {
 	placeOrder.value = options.placeOrder
 	existIntegral.value = options.isIntegral || 0
 	if (options.skuId) {
-		isInitSku.value = true
+		isInitSku.value = false
 		curSku.value = options.skuId
 	}
-	getDetail()
+	getDetail(() => {
+		//初始化sku参数
+		if (!isInitSku.value) {
+			return
+		}
+		curSku.value = ''
+		setMinSkuData()
+	})
 	if (token.value && existIntegral.value == GoodsExistIntegralEnum.NotExist) {
 		getCartCount()
 	}

@@ -21,6 +21,7 @@
                     <IntegralContent :custom-price-style="{ 'fontSize': '31rpx' }" :skuInfo="minSkuInfo" v-if="props.existIntegral == GoodsExistIntegralEnum.Exist"/>
                     <PriceContent v-else :priceFontSize="31" :sku-info="minSkuInfo"
                                     :is-suffix="false"
+                                    price-key="minPrice"
                                     :is-use-slot="props.cardInfo.type == GoodsType.THERAPY"
                                     :customSlotDefaultStyle="{ 'fontSize': '25rpx' }" />
                     <text class="soldQty">{{ qtySufix }}</text>
@@ -35,7 +36,7 @@ import { useCommon } from "@/hooks";
 import MaskBanner from "@/components/MaskBanner/index.vue";
 import GoodsTitle from "@/pages/Category/goodsDetail/components/GoodsTitle.vue";
 import { GoodsType,GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
-import { filterSkuMin,filterSkuMinIntegral } from "@/utils/commonUtils";
+import { contrastMinPriceSku,filterSkuMinIntegral } from "@/utils/commonUtils";
 import { saleComputedSum,genSaleCount } from "@/utils/commonUtils";
 import { isNumber, isNullOrUnDef } from "@/utils/isUtils";
 import PriceContent from "@/pages/Category/components/PriceContent.vue";
@@ -73,11 +74,13 @@ const minSkuInfo = computed(() => {
     if(props.existIntegral == GoodsExistIntegralEnum.Exist){
         info = filterSkuMinIntegral(skuList.value)
     }else{
-        info = filterSkuMin(skuList.value)
+        info = contrastMinPriceSku(skuList.value)
     }
     return {
         ...info,
         price: info.price || 0,
+        minPrice: info?.minPrice || 0,
+		exchangePrice: info?.exchangePrice || 0,
         upper: info.upper || normalMaxSize.value,
         availStocks: info.availStocks || 0
     }

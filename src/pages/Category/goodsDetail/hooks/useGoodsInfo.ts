@@ -3,6 +3,7 @@ import { goodsDetail, pointProductDetail } from "@/services/api/product";
 import type { BtnType } from "../components/GoodsSkuModal/hooks/useCart";
 import { saleComputedSum, genSaleCount } from "@/utils/commonUtils";
 import { GoodsType, GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
+import { isNullOrUnDef } from "@/utils/isUtils";
 export default function () {
   const detailId = ref<string>(null);
   //商品数据
@@ -11,9 +12,9 @@ export default function () {
   const modalType = ref<BtnType>("cart");
   const _btnType = ref<BtnType>("cart");
   //代下单
-  const placeOrder = ref<string>(null)
+  const placeOrder = ref<string>(null);
   //是否初始化sku
-  const isInitSku = ref<boolean>(false)
+  const isInitSku = ref<boolean>(true);
   //积分商品
   const showIntegralModal = ref<boolean>(false);
   //是否是积分商品
@@ -58,7 +59,7 @@ export default function () {
     }
     return info;
   });
-  const getDetail = async () => {
+  const getDetail = async (callback: () => void) => {
     try {
       uni.showLoading({ title: "加载中", mask: true });
       const api =
@@ -68,6 +69,7 @@ export default function () {
       const res = await api(detailId.value);
       uni.hideLoading();
       tempGoodsInfo.value = res || {};
+      callback && callback();
     } catch (e) {
       uni.hideLoading();
       uni.showToast({
@@ -76,11 +78,6 @@ export default function () {
       });
     }
   };
-  const containerStyle = computed<StyleValue>(() => {
-    return {
-      transform: 'translate(0, -16rpx)',
-    };
-  })
   const customStyleTag = computed<StyleValue>(() => {
     return {
       backgroundColor: "#F8F8F8",
@@ -103,7 +100,6 @@ export default function () {
     existIntegral,
     showIntegralModal,
     productImgDTOList,
-    containerStyle,
     isInitSku,
     placeOrder,
   };
