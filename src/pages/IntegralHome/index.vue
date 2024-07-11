@@ -22,7 +22,8 @@
                 <view class="integralBalance">
                     <view class="balance">
                         <view class="balanceTitle">积分余额</view>
-                        <view class="balanceNum">{{ integralBalance }}</view>
+                        <view class="balanceNum" v-if="isLogin" >{{ integralBalance }}</view>
+                        <view v-else class="noLoginHint" @click="jumpToUrl('Login')" >登录查看</view>
                         <view class="balanceChannel" @click="channelPopupShow = true"
                             v-if="pointChannelData.length > 0">
                             当前渠道：{{ channelName }}<image class="customer-icon" :src="switchover" mode="aspectFit">
@@ -374,6 +375,12 @@ const dialogAffirm = () => {
                     /* 颜色渐变 */
                     -webkit-background-clip: text;
                     color: transparent;
+                }
+                .noLoginHint{
+                    text-align: center;
+                    font-size: 28rpx;
+                    color: #666666;
+                    margin-top: 32rpx;
                 }
 
                 .balanceChannel {
