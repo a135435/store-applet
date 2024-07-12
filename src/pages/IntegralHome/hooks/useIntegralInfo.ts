@@ -7,7 +7,7 @@ import { onLoad, onShow } from "@dcloudio/uni-app";
 
 
 /**获取积分余额 渠道 过期提醒  */
-export default function useIntegralInfo() {
+export default function useIntegralInfo(isShow) {
     const hintText = ref('')
     // 获取积分过期提醒
     const getRemindExpirePoints = () => {
@@ -19,6 +19,7 @@ export default function useIntegralInfo() {
         })
     }
     onShow(() => {
+        if (!isShow.value) return
         getRemindExpirePoints()
         getPointChannelFn()
     })

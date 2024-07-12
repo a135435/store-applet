@@ -2,7 +2,7 @@ import { onLoad } from "@dcloudio/uni-app";
 import { ref } from "vue";
 import { getRule } from "@/services/api/integralStore"
 
-export default function usePointRule() {
+export default function usePointRule(isShow) {
 
     const pointRuleData = ref([
         // {
@@ -58,6 +58,7 @@ export default function usePointRule() {
 
     // 获取积分规则
     const getRuleFn = () => {
+        if (!isShow.value) return
         getRule().then(res => {
            const returnRule = res.find(item=>item.id == 1)
            const consumeRule = res.find(item=>item.id == 2);

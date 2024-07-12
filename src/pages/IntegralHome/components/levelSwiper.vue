@@ -1,22 +1,24 @@
 <template>
     <view class="levelSwiperContainer">
-        <swiper :current="currentRef" class="level-swiper" previous-margin="48rpx" next-margin="48rpx"
+        <swiper :current-item-id="currentRef" class="level-swiper" previous-margin="48rpx" next-margin="48rpx"
             @change="levelSwiperData">
-            <swiper-item class="level-swiper-item" :class="{ 'is-active': currentRef == 0 }">
-                <view class="level-view" @click.stop>
-                    <image class="level-view-Bg" :src="vipLevelBG1" mode="scaleToFill" />
-                    <view class="level-view-title colorBronze">已达成</view>
+            <swiper-item class="level-swiper-item" :class="{ 'is-active': currentRef == item.id }"
+                v-for="(item, index) in levels" :item-id="item.id" :key="item.id" >
+                <view class="level-view" @click.stop :style="{ color: item.color }">
+                    <image class="level-view-Bg" :src="item.bgImg" mode="scaleToFill" />
+                    <view class="level-view-type"> {{ item.type }} </view>
+                    <view class="level-view-title"> {{ item.title }} </view>
                     <view class="level-propgress">
-                        <view class="propgress-title colorBronze">您已达成此等级。</view>
-                        <van-progress :percentage="50" stroke-width="8" :show-pivot="false"
-                            color="linear-gradient( 90deg, #72D5EC 0%, #89ECF2 100%)" />
+                        <view class="propgress-title"> {{ item.needIntegral }} </view>
+                        <van-progress :percentage="item.progressNum" stroke-width="8" :show-pivot="false"
+                            :color="item.progressColor" />
                     </view>
                 </view>
             </swiper-item>
-            <swiper-item class="level-swiper-item" :class="{ 'is-active': currentRef == 1 }">
+            <!-- <swiper-item class="level-swiper-item" :class="{ 'is-active': currentRef == 1 }">
                 <view class="level-view" @click.stop>
                     <image class="level-view-Bg" :src="vipLevelBG2" mode="scaleToFill" />
-                    <view class="level-view-title colorSilver">当前等级</view>
+                    <view class="level-view-type colorSilver">当前等级</view>
                     <view class="level-propgress">
                         <view class="propgress-title colorSilver">您已达成此等级。</view>
                         <van-progress :percentage="50" stroke-width="8" :show-pivot="false"
@@ -27,58 +29,34 @@
             <swiper-item class="level-swiper-item" :class="{ 'is-active': currentRef == 2 }">
                 <view class="level-view" @click.stop>
                     <image class="level-view-Bg" :src="vipLevelBG3" mode="scaleToFill" />
-                    <view class="level-view-title colorGold">当前等级</view>
+                    <view class="level-view-type colorGold">当前等级</view>
                     <view class="level-propgress">
                         <view class="propgress-title colorGold">需达成上一等级解锁。</view>
                         <van-progress :percentage="50" stroke-width="8" :show-pivot="false"
                             color="linear-gradient( 90deg, #FFE285 0%, #FFAF7E 100%)" />
                     </view>
                 </view>
-            </swiper-item>
+            </swiper-item> -->
 
         </swiper>
     </view>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, toRefs, onMounted } from 'vue'
-import vipLevelBG1 from "@/static/images/integralHome/vipLevelBG1.png"
-import vipLevelBG2 from "@/static/images/integralHome/vipLevelBG2.png"
-import vipLevelBG3 from "@/static/images/integralHome/vipLevelBG3.png"
-import { getCsLevel , getPointLevelList } from "@/services/api/integralStore"
-import { onLoad, onShow } from '@dcloudio/uni-app'
-const currentRef = ref(1)
+import { ref, reactive, toRefs, onMounted, watch } from 'vue'
 
-onLoad(()=>{
-    getPointLevelListFn()
+
+const currentRef = ref()
+
+const props = defineProps<{ currentRef: number, levels: any[] }>()
+
+watch(() => props.currentRef, (newV) => {
+    currentRef.value = newV
 })
-
-onShow(()=>{
-    getLevelInfo()
-})
-
-const getLevelInfo = ()=> {
-    getCsLevel().then(res=>{
-        // console.log(res,'会员等级信息success');
-    }).catch(err=>{
-        console.log(err,'会员等级信息错误');
-    })
-}
-
-const getPointLevelListFn = ()=> {
-    getPointLevelList().then(res=>{
-        // console.log(res,'会员等级列表success');
-
-    }).catch(err=>{
-        console.log(err,'会员信息错误');
-        
-    })
-}
 
 
 const levelSwiperData = (event) => {
-    const { current: current, source: source } = event.detail
-    console.log(current, source);
+    const { currentItemId: current, source: source } = event.detail
     currentRef.value = current
 }
 
@@ -110,11 +88,21 @@ const levelSwiperData = (event) => {
                     z-index: -1;
                 }
 
-                .level-view-title {
+                .level-view-type {
                     font-size: 25rpx;
                     position: absolute;
                     top: 33%;
                     left: 32rpx;
+                }
+
+                .level-view-title {
+                    text-align: center;
+                    width: 100rpx;
+                    font-size: 22rpx;
+                    position: absolute;
+                    top: 15%;
+                    left: 15rpx;
+                    color: white;
                 }
 
                 .level-propgress {
