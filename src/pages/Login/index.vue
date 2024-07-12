@@ -167,11 +167,12 @@ async function getPhoneHandler(e) {
 			loginSuccess()
 		}
 		else if (msg != 'getPhoneNumber:fail user deny'){
-        showList.value.tipShow = true
+      showList.value.tipShow = true
     }
 	}
 	catch (e) {
 		userStore.setToken(null)
+    showList.value.tipShow = true
 		uni.hideLoading()
 		uni.showToast({
 			title: e,
