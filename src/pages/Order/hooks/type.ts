@@ -222,6 +222,7 @@ interface AppletOrderItemDTO{
     specName?: null | string;
     updateTime?: null | string;
     upper?: number | null;
+    exchangePoints?: number | null;
 }
 
 interface OrderItemDTO {

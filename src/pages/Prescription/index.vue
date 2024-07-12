@@ -141,7 +141,7 @@
         <van-button round type="primary" @click="Add" :disabled="!form.name || !form.idNo || !form.mobile">提交开药</van-button>
       </view>
     </view>
-    <van-popup :show="show1" round position="bottom" :zIndex="999" :close="onClose1">
+    <van-popup :show="show1" round position="bottom" :zIndex="999" @close="onClose1">
       <van-picker :columns="columns" @confirm="onFinish1" @cancel="onClose1" show-toolbar="true" title="请选择关系"/>
     </van-popup>
     <van-action-sheet :show="show2" title="疾病史" :zIndex="999" @close="onClose2">
@@ -323,13 +323,6 @@ const toAgreement = async () => {
       icon: 'none',
     })
   }
-  // navigateTo({
-  //   url: RouteName.Webview,
-  //   props: {
-  //     src: getURLPrefix() + '/sto-resources/pdfs/Consent.pdf',
-  //     title:'知情同意书'
-  //   }
-  // })
 }
 const onClickshow = (e) => {
   if (e){

@@ -19,7 +19,7 @@
             </van-cell>
             <van-cell title="购买商品" :is-link="false">
                 <van-radio-group :value="modal.goodsType" @change="onChange" direction="horizontal">
-                    <van-radio :name="key" use-icon-slot v-for="(value, key) in goodsTypeMap" :key="key">
+                    <van-radio label-class="radio-label" :name="key" use-icon-slot v-for="(value, key) in goodsTypeMap" :key="key">
                         {{ value }}
                         <template #icon>
                             <image class="radio-icon" :src="modal.goodsType == key ? radioActive : radioNormal" />
@@ -51,7 +51,7 @@ interface Params {
     memberInfo:MemberInfo;
     courseName:string;
     courseInfo:CourseInfo;
-    goodsType:'1'|'2';
+    goodsType:GoodsNamesType;
 }
 type TypeCard = 'member' | 'course' | 'goods'
 const { jumpToUrl } = useCommon()
@@ -73,15 +73,16 @@ const initParams:Params = {
         title:'',
         courseId:''
     },
-    goodsType: '1'
+    goodsType: 1
 }
 const modal = ref({ ...initParams })
 const showMember = ref<boolean>(false)
 const showCourse = ref<boolean>(false)
-const goodsTypeMap = ref<Record<'1' | '2', '药品' | '疗法'>>(
+const goodsTypeMap = ref<Record<GoodsNamesType, GoodsNames>>(
     {
         '1': '药品',
-        '2': '疗法'
+        '2': '疗法',
+        '3':'普通商品'
     }
 )
 const handleClick = (type: TypeCard) => {
@@ -148,7 +149,7 @@ const handleSave = async () => {
             mask:true,
             complete: () => {
                 setTimeout(() => {
-                    const urlKey = modal.value.goodsType === '1' ? 'Cate' : 'Therapy'
+                    const urlKey = modal.value.goodsType == 1 ? 'Cate' : 'Therapy'
                     jumpToUrl(urlKey, {
                         placeOrder: 1,
                         type:modal.value.goodsType
@@ -191,6 +192,9 @@ const onChange = (e) => {
     padding-right: 20rpx;
 }
 
+:deep(.van-radio__label){
+    padding-left: 6rpx;
+}
 .order-sup {
     width: 100vw;
     height: 100vh;
