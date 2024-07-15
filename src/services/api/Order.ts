@@ -27,6 +27,12 @@ const enum AfterSaleApiEnum{
     GetCompany="/shipCompany/page", //快递公司分页查询列表
 }
 
+// 积分相关
+const enum PointApiEnum{
+    QueryOrderByStatus="/applet/point/order/queryOrderByStatus", // 积分订单列表
+    PointConfirmSign="/applet/point/order/confirmSign", // 确认收货
+    GetOrderDetail="/applet/point/order/getOrderDetail", // 获取订单详情
+}
 export interface OrderListParams {
     data:{
         // 订单状态
@@ -400,7 +406,7 @@ export async function AfterDelete(params){
     })
 }
 
-// 删除售后记录
+// 快递公司分页查询列表
 export async function GetCompany(params){
     return JRequest.post<any>({
         url:AfterSaleApiEnum.GetCompany,
@@ -427,4 +433,35 @@ export async function integralConfirmOrder(params){
     })
 }
 
+export async function QueryOrderByStatus(params){
+    return JRequest.post<any>({
+        url:PointApiEnum.QueryOrderByStatus,
+        params,
+        requestConfig:{
+            withToken:false
+        }
+    })
+}
+
+export async function PointConfirmSign(params,requestNo){
+    return JRequest.put({
+        url:`${PointApiEnum.PointConfirmSign}?orderCode=${params}`,
+        requestConfig:{
+            withToken:false,
+            extendHeaders:{
+                "request-no":requestNo
+            }
+        }
+    })
+}
+
+export async function GetOrderDetail(params){
+    return JRequest.get({
+        url:`${PointApiEnum.GetOrderDetail}?orderCode=${params.orderCode}`,
+        requestConfig:{
+            withToken:false,
+            extendResHeaders:['request-no'],
+        }
+    })
+}
 

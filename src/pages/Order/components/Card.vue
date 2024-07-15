@@ -13,6 +13,7 @@
         <view style="display: flex;justify-content: space-between;  ">
           <view class="item-num" style="margin-right: auto;display: flex;">
             <view v-if="placeOrder!='1' && item.fromType == '3'" class="ethicals">代下单</view>
+            <view v-else-if="isIntegral == '1' && item.fromType == '4'" class="ethicals">积分兑换</view>
             <view style="margin-right: 8rpx;">订单编号:{{item.code}}</view>
             <van-image style="margin: 0; padding: 0;height: auto;" fit="fill" width="28rpx" height="28rpx" src="../../../static/images/order/复制.png" @click="copy(item.code)"/>
           </view>
@@ -33,12 +34,13 @@
                   {{productStr(item.orderItemDTOList[0])}}
                 </view>
               </view>
-              <view class="item-title">
-                <text>￥{{item.orderItemDTOList[0].price / 100}}</text>
+              <view class="item-title no-break" style="max-width: 30%">
+                <view v-if="isIntegral=='1'">{{(item.orderItemDTOList[0].exchangePoints??0) + (item.orderItemDTOList[0].price?'积分+￥' + item.orderItemDTOList[0].price / 100:'积分')}}</view>
+                <view v-else>￥{{item.orderItemDTOList[0].price / 100}}</view>
               </view>
             </view>
             <view class="card-text">
-              <view v-show="item.orderItemDTOList[0].type == 3" class="item-desc" style="margin-right: auto">
+              <view v-show="item.orderItemDTOList[0].type == 3 || isIntegral=='1'" class="item-desc" style="margin-right: auto">
                 <text>{{item.orderItemDTOList[0].specName}}</text>
               </view>
               <view class="item-desc" style="margin-left: auto">
@@ -56,8 +58,9 @@
       <view class="item-bottom">
         <view style="display: flex;flex-direction: column;">
           <view class="item-price" >
-            <view :style="{float: 'right',width:item.status == 1?'100%':''}">
-              <view  v-if="item.status == 1">
+            <view :style="{float: 'right',width:item.status == 1 && isIntegral!='1'?'100%':''}">
+              <text v-if="isIntegral=='1'">订单金额￥{{item.money / 100??'0.00'}}</text>
+              <view v-else-if="item.status == 1">
                 <view v-if="item.cancellationTime" class="time-item">
                   <van-count-down use-slot :ref="`countDown${index}`" :time="item.cancellationTime" @change="timeDataChange(index,$event)" @finish="timeFinish(item.code)">
                     <text v-if="item.timeData.days">{{ item.timeData.days }}天</text>
@@ -66,7 +69,7 @@
                     <text>{{ item.timeData.seconds>=10?item.timeData.seconds:'0'+item.timeData.seconds }}后订单自动取消</text>
                   </van-count-down>
                 </view>
-                <text style="float:right" >订单金额￥{{item.money / 100}}</text>
+                <text style="float:right;">订单金额￥{{item.money / 100}}</text>
               </view>
               <text v-else-if="item.status == 5">合计￥{{item.money / 100}}</text>
               <text v-else>实付款￥{{item.money / 100}}</text>
@@ -79,45 +82,37 @@
                   size="small"
                   open-type="share"
                   :dataset="{orderCode:item.code}"
-                  custom-style="margin-left: 16rpx;padding: 4rpx 24rpx;
-                          background-color: #ECF5FF;
-                          height:48rpx;
-                          font-size:24rpx;
-                          line-height:40rpx;
-                          color: #4DA4FF;
-                          border: none;
-                          font-weight:400;
-                          border-radius: 1998rpx;"
+                  :custom-style="customBtn_right"
               >分享给客户</van-button>
+            </view>
+            <view v-else-if="props.isIntegral == '1'" style="float: right;margin-top: 24rpx">
+              <view v-if="item.status == 3">
+                <van-button
+                    v-show="card_static_list[3].operation_left"
+                    size="small"
+                    @click="buttonClick(false,3,item.code,null,item.fromType)"
+                    :custom-style="customBtn_left"
+                >{{ card_static_list[3].operation_left}}</van-button>
+                <van-button
+                    v-show="card_static_list[3].operation_right"
+                    size="small"
+                    @click="buttonClick(true,3,item.code,item.completeType,item.fromType)"
+                    :custom-style="customBtn_right"
+                >{{ card_static_list[item.status].operation_right }}</van-button>
+              </view>
             </view>
             <view v-else style="float: right;margin-top: 24rpx">
               <van-button
                   v-show="card_static_list[item.status].operation_left"
                   size="small"
                   @click="buttonClick(false,item.status,item.code,null,item.fromType)"
-                  custom-style="padding: 4rpx 24rpx;
-                          background-color: #F8F8F8;
-                          height:48rpx;
-                          font-size:24rpx;
-                          line-height:40rpx;
-                          color: #333333 ;
-                          border: none;
-                          font-weight:400;
-                          border-radius: 1998rpx;"
+                  :custom-style="customBtn_left"
               >{{ card_static_list[item.status].operation_left}}</van-button>
               <van-button
                   v-show="card_static_list[item.status].operation_right"
                   size="small"
                   @click="buttonClick(true,item.status,item.code,item.completeType,item.fromType)"
-                  custom-style="margin-left: 16rpx;padding: 4rpx 24rpx;
-                          background-color: #ECF5FF;
-                          height:48rpx;
-                          font-size:24rpx;
-                          line-height:40rpx;
-                          color: #4DA4FF;
-                          border: none;
-                          font-weight:400;
-                          border-radius: 1998rpx;"
+                  :custom-style="customBtn_right"
               >{{ card_static_list[item.status].operation_right }}</van-button>
             </view>
           </view>
@@ -132,22 +127,32 @@
 import logistics from "@/pages/Order/components/Logistics.vue";
 import {ref} from "vue";
 import TipModal from "@/pages/Order/components/Tip.vue";
-import {CancelOrder, ConfirmSign, DelOrder, GetOrder, GetRequestNo, TracesList} from "@/services/api/Order";
+import {
+  CancelOrder,
+  ConfirmSign,
+  DelOrder,
+  GetOrder,
+  GetRequestNo,
+  PointConfirmSign,
+  TracesList
+} from "@/services/api/Order";
 import type { card_list } from "@/pages/Order/hooks/type";
 import {navigateTo} from '@/routes/utils/navigateUtils';
 import {RouteName} from "@/routes/enums/routeNameEnum";
 import {order} from "@/pages/Order/hooks";
-const {productStr} = order()
+const {productStr, customBtn_left, customBtn_right} = order()
 type AdverProps={
   card_list:card_list[],
   active:any,
   placeOrder:string,
+  isIntegral:string
 }
 const props = withDefaults(defineProps<AdverProps>(),{
   card_list: () => {
     return []
   },
   placeOrder:'0',
+  isIntegral: '0',
   active:null,
 })
 const timeDataChange = (index,e) => {
@@ -229,7 +234,6 @@ const jumpToDetails = (item:string) => {
       url:RouteName.AfterSaleDetail,
       props:{
         orderCode:item,
-        placeOrder:props.placeOrder
       }
     })
   }else {
@@ -237,7 +241,8 @@ const jumpToDetails = (item:string) => {
       url:RouteName.OrderDetail,
       props:{
         orderCode:item,
-        placeOrder:props.placeOrder
+        placeOrder:props.placeOrder,
+        isIntegral:props.isIntegral
       }
     })
   }
@@ -316,7 +321,11 @@ const OkClick = (e:number,btn_status:boolean) => {
       }
       break
     case 3:
-      PostConfirmSign(OrderCode.value)
+      if (props.isIntegral == '1'){
+        PostPointConfirmSign(OrderCode.value)
+      }else {
+        PostConfirmSign(OrderCode.value)
+      }
       break
     case 5:
       Del(OrderCode.value)
@@ -354,7 +363,6 @@ const Del = (code:string)=>{
 }
 // 确认收货订单
 const PostConfirmSign = (code:string)=>{
-  console.log(code)
   uni.showLoading({
     title: "确认收货中...",
     mask: true,
@@ -365,7 +373,29 @@ const PostConfirmSign = (code:string)=>{
       showTip.value = false
     }).catch(err=>{
       uni.showToast({
-        title: `收货失败：${err}`,
+        title: `确认收货失败：${err}`,
+        icon: "error",
+        mask: true
+      });
+    }).finally(()=>{
+      uni.hideLoading();
+    })
+  })
+}
+
+// 积分订单确认收货
+const PostPointConfirmSign = (code:string)=>{
+  uni.showLoading({
+    title: "确认收货中...",
+    mask: true,
+  });
+  GetRequestNo().then((requestNo) => {
+    PointConfirmSign(code,requestNo).then(res=>{
+      changeList(false,code,4)
+      showTip.value = false
+    }).catch(err=>{
+      uni.showToast({
+        title: `确认收货失败：${err}`,
         icon: "error",
         mask: true
       });
@@ -434,6 +464,12 @@ const showModelClick = (code:string) =>{
         icon: "none",
       });
     })
+  }).catch (e=>{
+    uni.showToast({
+      title: `获取物流序列号失败：${e}`,
+      mask: true,
+      icon: "none",
+    });
   })
 }
 </script>
