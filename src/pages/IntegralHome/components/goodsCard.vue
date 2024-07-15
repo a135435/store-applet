@@ -144,7 +144,7 @@ const isNoStock = (skuList) => {
       }
 
       .goodsBtn {
-        width: 120rpx;
+       width: 120rpx;
       }
 
       --info-color-gradient:#ECF5FF;

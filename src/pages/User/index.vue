@@ -12,6 +12,8 @@
                 <!-- <view class="info-id">{{ userInfo.id }}</view> -->
             </view>
         </view>
+        <userLevel :presentLevel="presentLevel" v-if="isUseLevel" />
+
         <!-- 我的订单 -->
         <view class="myOrder">
             <view class="recipeHintBox" v-if="recipeHint">
@@ -74,8 +76,10 @@ import { storeToRefs } from "pinia";
 import { watch } from 'vue';
 import { systemStore } from "@/stores/modules/system";
 import { order } from '../Order/hooks';
-const { isLimit } = systemStore()
-
+const { isLimit } = systemStore();
+import userLevel from "./components/userLevel.vue"
+import { useLevel } from "@/pages/IntegralHome/hooks"
+const { presentLevel , isUseLevel } = useLevel();
 const userStore = useUserInfoStoreWithoutSetup();
 const {info:_userInfo} = storeToRefs(userStore)
 const { getRectSizeInfo, rectInfo } = userRectInfo()

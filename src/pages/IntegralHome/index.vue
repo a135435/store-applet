@@ -44,7 +44,7 @@
                     <view>{{ hintText }}</view>
                 </view>
                 <view class="mainContainer">
-                    <view v-if="isLogin">
+                    <view v-if="isLogin && isUseLevel">
                         <view class="levelTitle">会员等级</view>
                         <level-swiper :currentRef="currentRef" :levels="levels" />
                     </view>
@@ -208,11 +208,7 @@ const { numberToChinese } = useNumberToChinese();
 const { pointRuleData } = usePointRule(getIsShowIntegralStore);
 const { hintText, pointChannelData, integralBalance, getBalance } = useIntegralInfo(getIsShowIntegralStore);
 const { categoryData, categoryListGoods, getExchangeGoods } = useClassification(getIsShowIntegralStore);
-const { currentRef , levels } = useLevel()
-console.log(getIsShowIntegralStore,isShowIntegralStore,'>>>>>>>>>>>>>>>');
-
-
-
+const { currentRef , levels , isUseLevel } = useLevel();
 
 import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
 const userStore = useUserInfoStoreWithoutSetup();
@@ -236,7 +232,6 @@ const arrowLeftHander = () => {
 
 const filterGoodsRef = ref(null)
 const scrolltolower = ()=>{
-    console.log('触底',filterGoodsRef);
     filterGoodsRef.value.scrolltolower()
 }
 
@@ -644,6 +639,7 @@ const dialogAffirm = () => {
         line-height: 56rpx;
         // padding: 0rpx 12rpx !important;
         white-space: nowrap;
+        width: 100% !important;
     }
 }
 </style>

@@ -29,7 +29,7 @@ export default function useIntegralInfo(isShow) {
         if (!userStore.token) return
 
         getAvailPoints(id).then(res=>{
-            console.log(res,'积分余额');
+            // console.log(res,'积分余额');
             integralBalance.value = res.points
         }).catch(err=>{
 
@@ -40,7 +40,6 @@ export default function useIntegralInfo(isShow) {
     const getPointChannelFn = ()=>{
         if (!userStore.token) return
         getPointChannel().then(res=>{
-            console.log(res,'积分渠道');
             pointChannelData.value = res;
             getBalance( res.length > 0 ? '0' : '' )
         }).catch(err=>{
