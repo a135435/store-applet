@@ -76,6 +76,9 @@
 				</view>
 			</view>
 		</view>
+		<view class="returnPoints" v-if="returnPoints > 0" >
+			订单完成后可获得{{ returnPoints }}积分
+		</view>
 		<view class="footer">
 			<view class="footerLeft">
 				<text class="totalText">需付款</text>
@@ -127,6 +130,7 @@ onLoad((e) => {
 	goodsAmount.value = params.goodsAmount
 	totalPoints.value = params.totalPoints
 	shippingFee.value = params.shippingFee
+	returnPoints.value = params?.returnPoints
 	requestNo.value = params['request-no']
 	presId.value = !!params.presId && params.presId
 	GetPresctiptDetailFn()
@@ -191,7 +195,8 @@ const reuseNum = ref<number>(0) 	// 重复请求次数
 const placeOrder = ref<string | null>(null)   // 是否代下单
 const datailData = ref<any>({})
 const isIntegral = ref<boolean>(false)		// 是否积分商品
-const totalPoints = ref<number>(0)
+const totalPoints = ref<number>(0)			// 总积分
+const returnPoints = ref<number>(0)			// 返还积分
 // 获取处方单详情
 const GetPresctiptDetailFn = () => {
 	if (!presId.value) return
@@ -225,7 +230,7 @@ const payFn = () => {
 		if (isIntegral.value) {
 			integralGoodsOrder({
 				pointSpecId: goodsData.value[0].pointSpecId,
-				customerAddressVO: defaultAddress,
+				...createOrderData
 			})
 		} else {
 			memberCreateOrder(createOrderData)
@@ -579,7 +584,13 @@ page {
 		}
 
 	}
-
+	.returnPoints{
+		background: #fff;
+		padding: 24rpx;
+		border-radius: 16rpx;
+		color: #666666;
+		font-size: 28rpx;
+	}
 	.footer {
 		position: fixed;
 		padding: 20rpx 20rpx 60rpx 20rpx;

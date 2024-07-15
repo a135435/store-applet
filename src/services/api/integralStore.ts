@@ -3,7 +3,6 @@ import { basicPlatformUrl } from "@/utils/urlUtils"
 
 const enum IntegralStoreHome{
     getRule = "/applet/pointRule/list",
-    getPointLevelList = "/pointLevel/list",
     getCsLevel = "/appletPointLevel/getCsLevel",
     findRemindExpirePoints = "/applet/pointRecord/findRemindExpirePoints",
     getAvailPoints = "/applet/pointRecord/getAvailPoints",
@@ -20,15 +19,10 @@ export async function getRule(){
         }
     })
 }
-// 查询会员等级列表
-export async function getPointLevelList(){
-    return JRequest.post({
-        url:IntegralStoreHome.getPointLevelList,
-    })
-}
+
 // 查询当前会员等级
 export async function getCsLevel(){
-    return JRequest.post({
+    return JRequest.get({
         url:IntegralStoreHome.getCsLevel,
     })
 }

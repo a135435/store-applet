@@ -8,7 +8,7 @@ export interface SystemInterface{
     /** 是否限制显示健康板块内容 */
     isLimit:boolean,
     /** 是否开启积分商城 */
-    isShowIntegralStore:boolean | string
+    isShowIntegralStore:boolean,
     /**商城性质 */
     storeQuality:StoreQualityEnum.public,
 }
@@ -35,6 +35,11 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
         this.storeQuality = quality;
       },
     },
+    getters:{
+      getIsShowIntegralStore:state=>{
+        return state.isShowIntegralStore
+      }
+    }
   });
   
   export function useSystemStoreWithoutSetup() {

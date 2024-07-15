@@ -1,10 +1,10 @@
     <template>
-        <Navigation :navBackgroundColor="isShowIntegralStore ? '#FEF7D3':'#F8F8F8'" :showLeft="false" @arrowLeftHander="arrowLeftHander">
+        <Navigation :navBackgroundColor="getIsShowIntegralStore ? '#FEF7D3':'#F8F8F8'" :showLeft="false" @arrowLeftHander="arrowLeftHander">
             <template #center>积分商城</template>
         </Navigation>
 
-        <scroll-view scroll-y class="homeContainer" :style="customStyle" :scroll-into-view="targetId"
-            scroll-with-animation v-if="isShowIntegralStore">
+        <scroll-view scroll-y class="homeContainer" :style="customStyle" :scroll-into-view="targetId" @scrolltolower="scrolltolower"
+            scroll-with-animation v-if="getIsShowIntegralStore">
             <image class="homeBg" :src="integralHomeBG" mode="scaleToFill" />
             <view class="home">
 
@@ -46,7 +46,7 @@
                 <view class="mainContainer">
                     <view v-if="isLogin">
                         <view class="levelTitle">会员等级</view>
-                        <level-swiper />
+                        <level-swiper :currentRef="currentRef" :levels="levels" />
                     </view>
                     <view class="mainContainerContent px-24">
                         <!-- 分类 -->
@@ -134,7 +134,7 @@
                     </BannerContainer> -->
                         <!-- 范围筛选 -->
                         <BannerContainer custom-style="margin: 16rpx 0rpx;" id="fan" :is-show-title="false">
-                            <filter-goods />
+                            <filter-goods class="goodsCard" ref="filterGoodsRef" />
                         </BannerContainer>
                     </view>
                 </view>
@@ -196,18 +196,24 @@ import levelSwiper from "./components/levelSwiper.vue"
 import filterGoods from "./components/filterGoods.vue"
 import { GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum"
 import { onLoad } from "@dcloudio/uni-app";
+
+
 import { systemStore } from "@/stores/modules/system";
 import { storeToRefs } from "pinia";
-const { isShowIntegralStore } = storeToRefs(systemStore());
-
-import { useNumberToChinese, usePointRule, useIntegralInfo, useClassification } from "./hooks/index"
-
+const { isShowIntegralStore , getIsShowIntegralStore } = storeToRefs(systemStore());
+import { useNumberToChinese, usePointRule, useIntegralInfo, useClassification , useLevel } from "./hooks/index"
 import { isEmpty, isNullOrUnDef } from "@/utils/isUtils";
 import Navigation from "@/components/Navigation/index.vue"
-const { numberToChinese } = useNumberToChinese()
-const { pointRuleData } = usePointRule()
-const { hintText, pointChannelData, integralBalance, getBalance } = useIntegralInfo();
-const { categoryData, categoryListGoods, getExchangeGoods } = useClassification()
+const { numberToChinese } = useNumberToChinese();
+const { pointRuleData } = usePointRule(getIsShowIntegralStore);
+const { hintText, pointChannelData, integralBalance, getBalance } = useIntegralInfo(getIsShowIntegralStore);
+const { categoryData, categoryListGoods, getExchangeGoods } = useClassification(getIsShowIntegralStore);
+const { currentRef , levels } = useLevel()
+console.log(getIsShowIntegralStore,isShowIntegralStore,'>>>>>>>>>>>>>>>');
+
+
+
+
 import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
 const userStore = useUserInfoStoreWithoutSetup();
 watch(() => integralBalance.value, (newV) => {
@@ -226,6 +232,12 @@ const customStyle = computed(() => {
 
 const arrowLeftHander = () => {
     console.log('点击返回');
+}
+
+const filterGoodsRef = ref(null)
+const scrolltolower = ()=>{
+    console.log('触底',filterGoodsRef);
+    filterGoodsRef.value.scrolltolower()
 }
 
 const isLogin = computed(() => {
@@ -630,6 +642,8 @@ const dialogAffirm = () => {
     :deep(.van-button--round) {
         height: 56rpx;
         line-height: 56rpx;
+        // padding: 0rpx 12rpx !important;
+        white-space: nowrap;
     }
 }
 </style>
