@@ -37,7 +37,7 @@
 						</view>
 						<view class="goodsPrice" v-else>
 							<text class="totalMoneyIconS">￥</text>
-							<text class="priceNumber">{{ (item.price / 100).toFixed(2) }}</text>
+							<text class="priceNumber">{{ getPriceOractivity(item) }}</text>
 						</view>
 						<view class="goodsNumber"><van-icon name="cross" />{{ item.count }}</view>
 					</view>
@@ -156,6 +156,10 @@ const productStr = (item) => {
 		}
 	}
 	return ansName
+}
+// 计算价格或活动价格
+const getPriceOractivity = (item)=>{
+	return item.priceType == 0 ? (item.price / 100).toFixed(2) : (item.activityPrice / 100).toFixed(2)
 }
 // 计算商品总数
 // const goodsTotalFn = () => {
