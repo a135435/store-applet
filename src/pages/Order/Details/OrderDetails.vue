@@ -148,7 +148,8 @@
               <view class="commodity-name">商品总额</view>
             </van-col>
             <van-col span="17">
-              <view class="commodity-desc pay">{{(OrderData.totalPoints??0) + (OrderData.onlinePayment?'积分+￥' + (OrderData.onlinePayment / 100).toFixed(2):'积分')}}</view>
+              <view v-if="isIntegral!=='1'" class="commodity-desc pay">￥{{ (OrderData.goodsAmount / 100).toFixed(2) || '0.00'}}</view>
+              <view v-else class="commodity-desc pay">{{(OrderData.totalPoints??0) + (OrderData.onlinePayment?'积分+￥' + (OrderData.onlinePayment / 100).toFixed(2):'积分')}}</view>
             </van-col>
           </van-row>
           <van-row>
