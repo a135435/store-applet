@@ -17,8 +17,6 @@ export default function useLevel(){
         getLevelInfo()
     })
 
-    const currentRef = ref(0)
-
     const LevelData = [
     
         {
@@ -71,17 +69,19 @@ export default function useLevel(){
     
         }
     ]
-    
-    const levels = ref([])
-    
+
+    const currentRef = ref(0);
+    const levels = ref([]);
+    const presentLevel = ref({});
+    const isUseLevel = ref(false) 
+
     const getLevelInfo = ()=> {
+        // currentRef.value = 0
         getCsLevel().then(res=>{
-            console.log(res,'会员等级信息success');
             const levelsInfo = res.levels;
             currentRef.value = res.id
             const currentIndex = res.levels.findIndex(item=>item.id == currentRef.value)
-            console.log(currentIndex,'选中的索引值');
-            
+            let levelsData = []
             levelsInfo.forEach((item,index)=>{
                 const progressData = {
                     type:'已达成',
@@ -93,22 +93,26 @@ export default function useLevel(){
                     progressData.needIntegral = "需达成上一等级解锁"
                     progressData.progressNum = 0
                 }else if (index == currentIndex) {
-                    
                     progressData.type= '当前等级'
                     progressData.needIntegral = res.nextPoints == -1 ? '您已达成此等级':`距离下一等级还需${res.nextPoints}积分`
                     progressData.progressNum = res.nextPoints == -1 ? 100 :  (levelsInfo[index+1].minPoints - res.nextPoints) / levelsInfo[index+1].minPoints * 100
                 }
-                levels.value.push(Object.assign(item,LevelData[index],progressData))
+                levelsData.push(Object.assign(item,LevelData[index],progressData));
+                isUseLevel.value = true
             })
-            console.log(levels);
+            levels.value = levelsData;
+            presentLevel.value = levelsData[currentIndex]
             
         }).catch(err=>{
             console.log(err,'会员等级信息错误');
+            isUseLevel.value = false
         })
     }
 
     return {
         levels,
-        currentRef
+        currentRef,
+        presentLevel,
+        isUseLevel
     }
 }

@@ -15,28 +15,6 @@
                     </view>
                 </view>
             </swiper-item>
-            <!-- <swiper-item class="level-swiper-item" :class="{ 'is-active': currentRef == 1 }">
-                <view class="level-view" @click.stop>
-                    <image class="level-view-Bg" :src="vipLevelBG2" mode="scaleToFill" />
-                    <view class="level-view-type colorSilver">当前等级</view>
-                    <view class="level-propgress">
-                        <view class="propgress-title colorSilver">您已达成此等级。</view>
-                        <van-progress :percentage="50" stroke-width="8" :show-pivot="false"
-                            color="linear-gradient( 90deg, #93A5E2 0%, #89BEEA 68%)" />
-                    </view>
-                </view>
-            </swiper-item>
-            <swiper-item class="level-swiper-item" :class="{ 'is-active': currentRef == 2 }">
-                <view class="level-view" @click.stop>
-                    <image class="level-view-Bg" :src="vipLevelBG3" mode="scaleToFill" />
-                    <view class="level-view-type colorGold">当前等级</view>
-                    <view class="level-propgress">
-                        <view class="propgress-title colorGold">需达成上一等级解锁。</view>
-                        <van-progress :percentage="50" stroke-width="8" :show-pivot="false"
-                            color="linear-gradient( 90deg, #FFE285 0%, #FFAF7E 100%)" />
-                    </view>
-                </view>
-            </swiper-item> -->
 
         </swiper>
     </view>
@@ -52,7 +30,7 @@ const props = defineProps<{ currentRef: number, levels: any[] }>()
 
 watch(() => props.currentRef, (newV) => {
     currentRef.value = newV
-})
+},{immediate:true})
 
 
 const levelSwiperData = (event) => {
