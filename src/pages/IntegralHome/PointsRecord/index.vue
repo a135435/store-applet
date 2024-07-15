@@ -6,7 +6,7 @@
                 <van-tab title="支出" :name="-1" ></van-tab>
             </van-tabs>
         </view>
-        <view class="recordContainer">
+        <view class="recordContainer" v-if="recordData.length>0" >
             <view class="recordItem" v-for="item in recordData" :key="item.id">
                 <view class="recordInfo">
                     <image :src="getRecordImg(item.source)" mode="scaleToFill"  v-if="active == 1"  />
@@ -23,6 +23,10 @@
                 </view>
             </view>
         </view>
+        <view v-else class="empty" >
+            <image :src="intergralEmpty" mode="scaleToFill" />
+            <view class="desc">积分明细为空</view>
+        </view>
         <LoadLoading :show='loading' />
     </view>
 </template>
@@ -37,6 +41,7 @@ import pointsRecordNotPay from "@/static/images/integralHome/pointsRecord-notPay
 import pointsRecordQiandao from "@/static/images/integralHome/pointsRecord-qiandao.png"
 import pointsRecordShop from "@/static/images/integralHome/pointsRecord-shop.png"
 import LoadLoading from "@/components/LoadLoading/index.vue"
+import intergralEmpty from "@/static/images/integralHome/intergralEmpty.png"
 
 const active = ref(1);
 onShow(() => {
@@ -68,7 +73,6 @@ const getPointsRecordFn = (io) => {
         },
         "pageVO": page
     }).then(res => {
-        console.log(res, 'res');
         recordData.value.push(...res.records)
         total.value = res.total
     }).catch(err => {
@@ -201,6 +205,22 @@ const getRecordImg = (type)=>{
                 color: #FF6864;
             }
         }
+    }
+}
+.empty {
+    padding-top: 48rpx;
+    box-sizing: border-box;
+    text-align: center;
+
+    image {
+        width: 520rpx;
+        height: 520rpx;
+    }
+
+    .desc {
+        font-weight: 400;
+        color: #666666;
+        font-size: 28rpx;
     }
 }
 </style>
