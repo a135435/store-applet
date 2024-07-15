@@ -52,6 +52,7 @@ export default function (props: GoodsProps) {
           maxPoints: modal.value.maxPoints,
           frontName: modal.value.frontName,
         };
+        params.pageVO.size = 10
       }
       const { records, total } = await api(params);
       goodsList.value = [...goodsList.value, ...records];
