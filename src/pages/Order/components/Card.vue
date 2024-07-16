@@ -34,8 +34,8 @@
                   {{productStr(item.orderItemDTOList[0])}}
                 </view>
               </view>
-              <view class="item-title no-break" style="max-width: 30%">
-                <view v-if="isIntegral=='1'">{{(item.orderItemDTOList[0].exchangePoints??0) + (item.orderItemDTOList[0].exchangePrice?'积分+￥' + item.orderItemDTOList[0].exchangePrice / 100:'积分')}}</view>
+              <view class="item-title">
+                <view v-if="isIntegral=='1'" style="white-space: nowrap;">{{(item.orderItemDTOList[0].exchangePoints??0) + (item.orderItemDTOList[0].exchangePrice?'积分+￥' + item.orderItemDTOList[0].exchangePrice / 100:'积分')}}</view>
                 <view v-else>￥{{item.orderItemDTOList[0].price / 100}}</view>
               </view>
             </view>

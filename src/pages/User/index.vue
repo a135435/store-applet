@@ -281,7 +281,7 @@ watch(()=>_userInfo.value.type,()=>{
 
 <style scoped lang="scss">
 .user {
-    height: 100%;
+    height: calc(100vh - env(safe-area-inset-bottom) - 100rpx);
     overflow-y: auto;
     padding: 40rpx;
     box-sizing: border-box;

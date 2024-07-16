@@ -38,7 +38,7 @@ import {getMyList, GetRequestNo, OrderList, QueryOrderByStatus} from '@/services
 import {placeOrderByStatus} from '@/services/api/placeOrder';
 import { userInfoStore } from "@/stores/modules/user";
 import {order,detail} from './hooks'
-import {onLoad, onReachBottom, onPullDownRefresh, onShow} from "@dcloudio/uni-app";
+import {onLoad, onReachBottom, onPullDownRefresh, onShow, onReady} from "@dcloudio/uni-app";
 import {storeToRefs} from "pinia";
 import {useCommon} from "@/hooks";
 import useShare from "@/pages/OrderAgentResult/hooks/useShare";
@@ -73,6 +73,11 @@ function onChange(e:any){
   onRefresh()
 }
 let onShareAppMessage
+onReady(() => {
+  if(isIntegral.value == '1'){
+    uni.setNavigationBarTitle({title:'兑换记录'})
+  }
+})
 onLoad((e) => {
   active.value = Number(e.active)?Number(e.active):null
   placeOrder.value = e.placeOrder??'0'

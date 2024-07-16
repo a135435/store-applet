@@ -93,6 +93,8 @@ async function checkState() {
     console.log('check time info is already use');
     return
   }
+  systemStore.setNavigationConfigList(null)
+  systemStore.setNavigationSelected(null)
   checkTimeInfo.timestamp = extraData.timestamp
   if(options.scene == 1167){
     _state = extraData.state ?? extraData.mallLink

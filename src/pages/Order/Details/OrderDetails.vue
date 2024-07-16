@@ -112,12 +112,12 @@
             </van-col>
             <van-col span="19" >
               <van-row>
-                <van-col span="18">
+                <van-col :span="isIntegral=='1'?14:18">
                   <!--                <text v-show="item.isPres" class="ethicals">处方药</text>-->
                   <text class="details-top-r no-break">{{ productStr(item) }}</text>
                 </van-col>
-                <van-col span="6" style="text-align: right;">
-                  <text v-if="isIntegral=='1'" class="details-top-l">{{(item.exchangePoints??0) + (item.price?'积分+￥' + item.price / 100:'积分')}}</text>
+                <van-col :span="isIntegral=='1'?10:6" style="text-align: right;">
+                  <text v-if="isIntegral=='1'" class="details-top-l" style="white-space: nowrap;">{{(item.exchangePoints??0) + (item.exchangePrice?'积分+￥' + item.exchangePrice / 100:'积分')}}</text>
                   <text v-else class="details-top-l">￥{{ item.price / 100 }}</text>
                 </van-col>
               </van-row>
@@ -278,7 +278,7 @@
           <preMessage v-else-if="PresShow" :datailData = datailData></preMessage>
         </view>
       </view>
-      <view class="details-operation" v-if="placeOrder!='1'" >
+      <view class="details-operation" v-if="isIntegral=='1'" >
         <view v-if="OrderData.status === 3" class="details-button1" style="grid-template-columns: 2fr 2fr 3fr;">
           <view class="right-button" style="grid-column: 3">
             <van-button round type="primary" @click="buttonClick('请确认是否收到该货物')">确认收货</van-button>
