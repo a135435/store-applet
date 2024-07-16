@@ -208,12 +208,14 @@ const { numberToChinese } = useNumberToChinese();
 const { pointRuleData } = usePointRule(getIsShowIntegralStore);
 const { hintText, pointChannelData, integralBalance, getBalance } = useIntegralInfo(getIsShowIntegralStore);
 const { categoryData, categoryListGoods, getExchangeGoods } = useClassification(getIsShowIntegralStore);
-const { currentRef , levels , isUseLevel } = useLevel();
+const { currentRef , levels , isUseLevel , getLevelInfo } = useLevel();
+console.log(levels,'levels');
+
 
 import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
 const userStore = useUserInfoStoreWithoutSetup();
 watch(() => integralBalance.value, (newV) => {
-    getExchangeGoods(newV)
+    getExchangeGoods(newV);
 })
 
 import { useRectInfo } from "@/hooks"
@@ -250,7 +252,8 @@ const channelConfirm = (event) => {
     channelName.value = checked.channelName;
     channelId.value = checked.channelId;
     channelPopupShow.value = false;
-    getBalance(checked.channelId)
+    getBalance(checked.channelId);
+    getLevelInfo()
 }
 
 const targetId = ref('')

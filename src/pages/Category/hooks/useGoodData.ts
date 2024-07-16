@@ -42,7 +42,8 @@ export default function (props: GoodsProps) {
           size: pageVo.size,
         },
       };
-      let api = isUseToken && token.value ? queryGoodslistAndLogin : queryGoodsList;
+      let api =
+        isUseToken && token.value ? queryGoodslistAndLogin : queryGoodsList;
       if (existIntegral?.value == GoodsExistIntegralEnum.Exist) {
         //缓存的接口
         api = pointProductPage;
@@ -52,7 +53,6 @@ export default function (props: GoodsProps) {
           maxPoints: modal.value.maxPoints,
           frontName: modal.value.frontName,
         };
-        params.pageVO.size = 10
       }
       const { records, total } = await api(params);
       goodsList.value = [...goodsList.value, ...records];
@@ -75,6 +75,9 @@ export default function (props: GoodsProps) {
     }
   };
   const reloadGoodsData = () => {
+    if (existIntegral?.value == GoodsExistIntegralEnum.Exist) {
+      pageVo.size = 10;
+    }
     goodsList.value = [];
     pageVo.current = 1;
     pageVo.total = 0;
