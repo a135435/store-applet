@@ -28,7 +28,7 @@ export default function useClassification(isShow){
     const getcategoryListFn = ()=>{
         if (!isShow.value) return
         categoryList({data:{type:4}}).then(res=>{
-            categoryData.value.push(...res)         
+            categoryData.value.push(...res || [] )         
             getcategoryListGoods(res)
         }).catch(err=>{
             console.log(err);

@@ -92,7 +92,7 @@ onReachBottom(()=>{
 })
 
 const getRecordName = (type, detail) => {
-    let title = ""
+    let title = "购物返还奖励"
     switch (type) {
         case 0:
             title = "积分到期未使用"
@@ -119,7 +119,7 @@ const getRecordName = (type, detail) => {
 }
 
 const getRecordImg = (type)=>{
-    let img = null;
+    let img = pointsRecordShop;
     switch (type) {
         case 0:
             img = null

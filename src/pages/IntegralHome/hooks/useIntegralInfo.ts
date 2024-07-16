@@ -1,6 +1,6 @@
 import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
 const userStore = useUserInfoStoreWithoutSetup();
-import { findRemindExpirePoints, getAvailPoints , getPointChannel } from "@/services/api/integralStore"
+import { findRemindExpirePoints, getAvailPoints, getPointChannel } from "@/services/api/integralStore"
 
 import { ref } from "vue"
 import { onLoad, onShow } from "@dcloudio/uni-app";
@@ -25,24 +25,24 @@ export default function useIntegralInfo(isShow) {
     })
 
     const integralBalance = ref<number>(0)
-    const getBalance = (id?:string)=>{
+    const getBalance = (id?: string) => {
         if (!userStore.token) return
 
-        getAvailPoints(id).then(res=>{
+        getAvailPoints(id).then(res => {
             // console.log(res,'积分余额');
             integralBalance.value = res.points
-        }).catch(err=>{
+        }).catch(err => {
 
         })
     }
     // 获取积分渠道
-    const  pointChannelData = ref([])
-    const getPointChannelFn = ()=>{
+    const pointChannelData = ref([])
+    const getPointChannelFn = () => {
         if (!userStore.token) return
-        getPointChannel().then(res=>{
+        getPointChannel().then(res => {
             pointChannelData.value = res;
-            getBalance( res.length > 0 ? '0' : '' )
-        }).catch(err=>{
+            getBalance(res.length > 0 ? channelId.value : '')
+        }).catch(err => {
             uni.showToast({
                 title: '获取积分渠道失败',
                 icon: 'none',
@@ -50,12 +50,32 @@ export default function useIntegralInfo(isShow) {
             })
         })
     }
-    
+
+    const channelPopupShow = ref(false)
+    const closeChannelPopup = () => {
+        channelPopupShow.value = false
+    }
+    const channelName = ref('商城')
+    const channelId = ref('0')
+    const channelConfirm = (event) => {
+        const checked = event.detail.value
+        channelName.value = checked.channelName;
+        channelId.value = checked.channelId;
+        channelPopupShow.value = false;
+        getBalance(checked.channelId);
+        // getLevelInfo()
+    }
+
     return {
-        hintText,
-        pointChannelData,
-        getBalance,
-        integralBalance
+        hintText,               // 过期提示
+        pointChannelData,       // 渠道
+        getBalance,             // 获取积分
+        integralBalance,        // 积分余额
+        channelPopupShow,       // 是否显示渠道选择
+        closeChannelPopup,      // 关闭渠道选择
+        channelConfirm,         // 渠道确认
+        channelId,              // 选中渠道id
+        channelName,            // 选中name
     }
 
 }
