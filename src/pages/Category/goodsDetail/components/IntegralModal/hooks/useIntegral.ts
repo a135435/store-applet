@@ -123,7 +123,6 @@ export default function ({ goodsInfo, isWatchGoods = true }: Props) {
   watch(
     () => goodsInfo.value,
     () => {
-      console.log(isWatchGoods,'isWatchGoods');
       if (!isWatchGoods) {
         return;
       }
