@@ -278,7 +278,7 @@
           <preMessage v-else-if="PresShow" :datailData = datailData></preMessage>
         </view>
       </view>
-      <view class="details-operation" v-if="placeOrder!='1'" >
+      <view class="details-operation" v-if="isIntegral=='1'" >
         <view v-if="OrderData.status === 3" class="details-button1" style="grid-template-columns: 2fr 2fr 3fr;">
           <view class="right-button" style="grid-column: 3">
             <van-button round type="primary" @click="buttonClick('请确认是否收到该货物')">确认收货</van-button>
