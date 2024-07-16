@@ -245,9 +245,13 @@ const { getCartCount, tempCartNum, showCartModal, btnMap } = useCartInfo()
 const { handleSave, curSku, curGoodsInfo, skuList, discountPrice, isExistActivePrice, setMinSkuData } = useCart({ goodsInfo: tempGoodsInfo, isWatchGoods: false, placeOrder, existIntegral })
 const { tagList, expressTagList, showExpressTip } = useCureInfo(tempGoodsInfo, curGoodsInfo)
 const containerStyle = computed<StyleValue>(() => {
-	const result: StyleValue = {};
+	let result: StyleValue = {};
 	if (isExistActivePrice.value) {
-		result.transform = "translate(0, -16rpx)";
+		// result.transform = "translate(0, -16rpx)";
+		result = {
+			marginTop: '-16rpx',
+			position: 'relative',
+		}
 	}
 	return result;
 });
