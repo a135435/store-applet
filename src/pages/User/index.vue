@@ -281,6 +281,8 @@ watch(()=>_userInfo.value.type,()=>{
 
 <style scoped lang="scss">
 .user {
+    height: 100%;
+    overflow-y: auto;
     padding: 40rpx;
     box-sizing: border-box;
 
@@ -491,6 +493,7 @@ watch(()=>_userInfo.value.type,()=>{
 </style>
 <style lang="scss">
 page {
+    height: 100%;
     // 背景渐变
     background: linear-gradient(180deg, #D3E6FF 0%, #DCF7FF 25%, #F8F8F8 50%, #F8F8F8 100%);
 }
