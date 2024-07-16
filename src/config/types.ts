@@ -22,6 +22,7 @@ export interface easycom{
     custom?:{},
 }
 export interface tabBar{
+    custom?: boolean,
     color?:string,
     selectedColor?:string,
     backgroundColor?:string,
