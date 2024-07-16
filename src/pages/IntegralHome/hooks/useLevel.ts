@@ -1,16 +1,16 @@
 import { getCsLevel  } from "@/services/api/integralStore"
 import { onLoad, onShow } from '@dcloudio/uni-app';
 import { ref , reactive } from "vue"
-import vipLevelBG1 from "@/static/images/integralHome/vipLevel/vipLevelBg1.png"
-import vipLevelBG2 from "@/static/images/integralHome/vipLevel/vipLevelBG2.png"
-import vipLevelBG3 from "@/static/images/integralHome/vipLevel/vipLevelBG3.png"
-import vipLevelBG4 from "@/static/images/integralHome/vipLevel/vipLevelBG4.png"
-import vipLevelBG5 from "@/static/images/integralHome/vipLevel/vipLevelBG5.png"
-import vipLevelBG6 from "@/static/images/integralHome/vipLevel/vipLevelBG6.png"
-import vipLevelBG7 from "@/static/images/integralHome/vipLevel/vipLevelBG7.png"
-import vipLevelBG8 from "@/static/images/integralHome/vipLevel/vipLevelBG8.png"
-import vipLevelBG9 from "@/static/images/integralHome/vipLevel/vipLevelBG9.png"
-import vipLevelBG10 from "@/static/images/integralHome/vipLevel/vipLevelBG10.png"
+import vipLevelBG1 from "@/static/images/integralHome/vipLevel/vipLVOne.png"
+import vipLevelBG2 from "@/static/images/integralHome/vipLevel/vipLVTwo.png"
+import vipLevelBG3 from "@/static/images/integralHome/vipLevel/vipLVThree.png"
+import vipLevelBG4 from "@/static/images/integralHome/vipLevel/vipLVFour.png"
+import vipLevelBG5 from "@/static/images/integralHome/vipLevel/vipLVFive.png"
+import vipLevelBG6 from "@/static/images/integralHome/vipLevel/vipLVSix.png"
+import vipLevelBG7 from "@/static/images/integralHome/vipLevel/vipLVSeven.png"
+import vipLevelBG8 from "@/static/images/integralHome/vipLevel/vipLVEight.png"
+import vipLevelBG9 from "@/static/images/integralHome/vipLevel/vipLVNine.png"
+import vipLevelBG10 from "@/static/images/integralHome/vipLevel/vipLVTen.png"
 
 export default function useLevel(){
     onShow(()=>{
@@ -98,11 +98,11 @@ export default function useLevel(){
                     progressData.progressNum = res.nextPoints == -1 ? 100 :  (levelsInfo[index+1].minPoints - res.nextPoints) / levelsInfo[index+1].minPoints * 100
                 }
                 levelsData.push(Object.assign(item,LevelData[index],progressData));
-                isUseLevel.value = true
+                
             })
             levels.value = levelsData;
             presentLevel.value = levelsData[currentIndex]
-            
+            isUseLevel.value = true
         }).catch(err=>{
             console.log(err,'会员等级信息错误');
             isUseLevel.value = false
@@ -113,6 +113,7 @@ export default function useLevel(){
         levels,
         currentRef,
         presentLevel,
-        isUseLevel
+        isUseLevel,
+        getLevelInfo
     }
 }

@@ -78,9 +78,10 @@ const levelSwiperData = (event) => {
                     width: 100rpx;
                     font-size: 22rpx;
                     position: absolute;
-                    top: 15%;
+                    top: 16%;
                     left: 15rpx;
-                    color: white;
+                    color: white;	
+                    white-space: nowrap;
                 }
 
                 .level-propgress {
