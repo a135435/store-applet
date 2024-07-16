@@ -71,12 +71,14 @@
 			</view>
 			<view class="totalPrice cGray">
 				合计：<view class="priceItemMoney">
-					<text class="totalMoneyIconS">￥</text><text class="moneyNumber">{{ (money / 100).toFixed(2)
-						}}</text>
-				</view>
+						<text class="integralNum" v-if="totalPoints > 0" >{{ totalPoints }}<text class="integralText">积分</text></text>
+						<text class="addIcon" v-if="totalPoints > 0 && money > 0">+</text>
+						<text class="totalMoneyIconS" v-if="money > 0" >￥</text>
+						<text class="moneyNumber" v-if="money > 0" >{{ (money / 100).toFixed(2) }}</text>
+					</view>
 			</view>
 		</view>
-		<view class="returnPoints" v-if="returnPoints > 0" >
+		<view class="returnPoints" v-if="returnPoints > 0">
 			订单完成后可获得{{ returnPoints }}积分
 		</view>
 		<view class="footer">
@@ -113,7 +115,7 @@ import { GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum"
 
 
 onLoad((e) => {
-	
+
 	const params = JSON.parse(decodeURIComponent(e.orderInfo))
 	// console.log(params, 'params+++' ,e);
 
@@ -158,7 +160,7 @@ const productStr = (item) => {
 	return ansName
 }
 // 计算价格或活动价格
-const getPriceOractivity = (item)=>{
+const getPriceOractivity = (item) => {
 	return item.priceType == 0 ? (item.price / 100).toFixed(2) : (item.activityPrice / 100).toFixed(2)
 }
 // 计算商品总数
@@ -562,9 +564,10 @@ page {
 				}
 
 				.priceItemMoney {
+					color: var(--primary-color);
+
 					.moneyNumber {
 						font-size: 28rpx;
-						color: var(--primary-color);
 					}
 				}
 			}
@@ -575,6 +578,9 @@ page {
 			justify-content: flex-end;
 			align-items: flex-end;
 			padding: 16rpx 0;
+			.priceItemMoney{
+				color: var(--primary-color);
+			}
 
 			.totalPriceTitle {
 				font-size: 28rpx;
@@ -588,13 +594,15 @@ page {
 		}
 
 	}
-	.returnPoints{
+
+	.returnPoints {
 		background: #fff;
 		padding: 24rpx;
 		border-radius: 16rpx;
 		color: #666666;
 		font-size: 28rpx;
 	}
+
 	.footer {
 		position: fixed;
 		padding: 20rpx 20rpx 60rpx 20rpx;
@@ -637,7 +645,13 @@ page {
 			margin-left: 20rpx;
 		}
 	}
+	.integralNum {
+		font-size: 36rpx;
+	}
 
+	.integralText {
+		font-size: 28rpx;
+	}
 	// ￥符号
 	.totalMoneyIcon {
 		color: var(--primary-color);
