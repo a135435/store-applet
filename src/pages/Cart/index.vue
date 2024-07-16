@@ -134,7 +134,7 @@ onShow(() => {
 	padding: 20rpx 20rpx 70rpx*2;
 	box-sizing: border-box;
 	width: 100vw;
-	height: 100vh;
+    height: calc(100vh - env(safe-area-inset-bottom) - 100rpx);
 	background-color: #F8F8F8;
 
 	.cart-container {

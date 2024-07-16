@@ -125,7 +125,7 @@ $banner-radius: 16rpx;
 }
 
 .home-container {
-    height: 100vh;
+    height: calc(100vh - env(safe-area-inset-bottom) - 100rpx);
     width: 100vw;
     box-sizing: border-box;
     display: flex;
