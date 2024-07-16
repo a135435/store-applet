@@ -13,9 +13,9 @@ import vipLevelBG9 from "@/static/images/integralHome/vipLevel/vipLVNine.png"
 import vipLevelBG10 from "@/static/images/integralHome/vipLevel/vipLVTen.png"
 
 export default function useLevel(){
-    onShow(()=>{
-        getLevelInfo()
-    })
+    // onShow(()=>{
+    //     getLevelInfo()
+    // })
 
     const LevelData = [
     

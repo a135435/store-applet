@@ -206,7 +206,7 @@ import { isEmpty, isNullOrUnDef } from "@/utils/isUtils";
 import Navigation from "@/components/Navigation/index.vue"
 const { numberToChinese } = useNumberToChinese();
 const { pointRuleData } = usePointRule(getIsShowIntegralStore);
-const { hintText, pointChannelData, integralBalance, getBalance } = useIntegralInfo(getIsShowIntegralStore);
+const { hintText, pointChannelData, integralBalance, getBalance , channelPopupShow , closeChannelPopup ,channelConfirm , channelId , channelName } = useIntegralInfo(getIsShowIntegralStore);
 const { categoryData, categoryListGoods, getExchangeGoods } = useClassification(getIsShowIntegralStore);
 const { currentRef , levels , isUseLevel , getLevelInfo } = useLevel();
 console.log(levels,'levels');
@@ -216,7 +216,8 @@ import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
 const userStore = useUserInfoStoreWithoutSetup();
 watch(() => integralBalance.value, (newV) => {
     getExchangeGoods(newV);
-})
+    getLevelInfo();
+},{immediate:true})
 
 import { useRectInfo } from "@/hooks"
 const { rectInfo } = useRectInfo()
@@ -241,20 +242,7 @@ const isLogin = computed(() => {
     return !isEmpty(userStore.token) && !isNullOrUnDef(userStore.token)
 })
 
-const channelPopupShow = ref(false)
-const closeChannelPopup = () => {
-    channelPopupShow.value = false
-}
-const channelName = ref('商城')
-const channelId = ref('')
-const channelConfirm = (event) => {
-    const checked = event.detail.value
-    channelName.value = checked.channelName;
-    channelId.value = checked.channelId;
-    channelPopupShow.value = false;
-    getBalance(checked.channelId);
-    getLevelInfo()
-}
+
 
 const targetId = ref('')
 const slideTo = (id) => {
@@ -308,7 +296,7 @@ const dialogAffirm = () => {
 }
 
 .homeContainer {
-    height: 100%;
+    height: calc(100% - env(safe-area-inset-bottom) - 100rpx);
     padding-top: 84rpx;
     box-sizing: border-box;
 
