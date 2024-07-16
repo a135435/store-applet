@@ -208,12 +208,15 @@ const { numberToChinese } = useNumberToChinese();
 const { pointRuleData } = usePointRule(getIsShowIntegralStore);
 const { hintText, pointChannelData, integralBalance, getBalance } = useIntegralInfo(getIsShowIntegralStore);
 const { categoryData, categoryListGoods, getExchangeGoods } = useClassification(getIsShowIntegralStore);
-const { currentRef , levels , isUseLevel } = useLevel();
+const { currentRef , levels , isUseLevel , getLevelInfo } = useLevel();
+console.log(levels,'levels');
+
 
 import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
 const userStore = useUserInfoStoreWithoutSetup();
 watch(() => integralBalance.value, (newV) => {
-    getExchangeGoods(newV)
+    getExchangeGoods(newV);
+    getLevelInfo()
 })
 
 import { useRectInfo } from "@/hooks"
