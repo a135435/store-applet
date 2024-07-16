@@ -93,6 +93,7 @@ export const prodConfig:PagesConfig = {
 		}
 	},
 	"tabBar": {
+		"custom": true,
 		"selectedColor":"#333333",
 		"list": [
 			{
