@@ -216,7 +216,6 @@ import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
 const userStore = useUserInfoStoreWithoutSetup();
 watch(() => integralBalance.value, (newV) => {
     getExchangeGoods(newV);
-    getLevelInfo()
 })
 
 import { useRectInfo } from "@/hooks"
@@ -253,7 +252,8 @@ const channelConfirm = (event) => {
     channelName.value = checked.channelName;
     channelId.value = checked.channelId;
     channelPopupShow.value = false;
-    getBalance(checked.channelId)
+    getBalance(checked.channelId);
+    getLevelInfo()
 }
 
 const targetId = ref('')
