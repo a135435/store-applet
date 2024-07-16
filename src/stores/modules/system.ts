@@ -11,6 +11,10 @@ export interface SystemInterface{
     isShowIntegralStore:boolean,
     /**商城性质 */
     storeQuality:StoreQualityEnum.public,
+    /** 导航配置 */ 
+    navigationConfigList:[],
+    /** 当前选中导航 */ 
+    navigationSelected:string,
 }
 export const systemStore = defineStore(StoreNamesEnum.system, {
     state: ():SystemInterface => {
@@ -34,6 +38,12 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
       setStoreQuality(quality: number) {
         this.storeQuality = quality;
       },
+      setNavigationConfigList(config){
+        this.navigationConfigList = config
+      },
+      setNavigationSelected(selected){
+        this.navigationSelected = selected
+      }
     },
     getters:{
       getIsShowIntegralStore:state=>{

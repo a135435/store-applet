@@ -32,4 +32,7 @@ page {
 .van-cell__title {
     margin-right: 0rpx !important;
 }
+.van-popup{
+    z-index:10000 !important;
+}
 
