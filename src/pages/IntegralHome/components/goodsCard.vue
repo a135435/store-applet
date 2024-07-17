@@ -24,12 +24,12 @@
         </view>
       </view>
     </view>
-
+    <IntegralModal v-model:show="showIntegralModal"  :state='modal' :safeBottom="true">
+    </IntegralModal>
   </view>
   <van-empty description="暂无商品" :image='empty' v-if="goodsData.length == 0" />
 
-  <IntegralModal v-model:show="showIntegralModal" :state='modal' :safeBottom="false">
-  </IntegralModal>
+  
 </template>
 
 <script setup lang="ts">

@@ -54,8 +54,8 @@
                             <view class="classifyContainer">
                                 <view class="classifyItem" v-for="(item, index) in categoryData" :key="index"
                                     @click="slideTo(item.id)">
-                                    <view class="item-icon">
-                                        <image :src="item.iconPath" mode="scaleToFill" />
+                                    <view >
+                                        <image :src="item.iconPath" class="item-icon" mode="scaleToFill" />
                                     </view>
                                     <view class="item-info">{{ item.name }}</view>
                                 </view>
@@ -217,7 +217,7 @@ const userStore = useUserInfoStoreWithoutSetup();
 watch(() => integralBalance.value, (newV) => {
     getExchangeGoods(newV);
     getLevelInfo();
-},{immediate:true})
+})
 
 import { useRectInfo } from "@/hooks"
 const { rectInfo } = useRectInfo()
@@ -386,6 +386,7 @@ const dialogAffirm = () => {
                 }
 
                 .balanceChannel {
+                    margin-top: 10rpx;
                     color: #666666;
                     font-size: 20rpx;
                     font-weight: 400;
@@ -453,13 +454,10 @@ const dialogAffirm = () => {
                         height: 132rpx;
 
                         .item-icon {
+                            border-radius: 50%;
                             width: 96rpx;
                             height: 96rpx;
 
-                            image {
-                                width: 100%;
-                                height: 100%;
-                            }
                         }
 
                         .item-info {
@@ -625,7 +623,7 @@ const dialogAffirm = () => {
 }
 
 .goodsCard {
-    :deep(.van-button--round) {
+    :deep(.van-button--info) {
         height: 56rpx;
         line-height: 56rpx;
         // padding: 0rpx 12rpx !important;

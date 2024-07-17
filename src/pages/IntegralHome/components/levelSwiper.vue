@@ -10,8 +10,8 @@
                     <view class="level-view-title"> {{ item.title }} </view>
                     <view class="level-propgress">
                         <view class="propgress-title"> {{ item.needIntegral }} </view>
-                        <van-progress :percentage="item.progressNum" stroke-width="8" :show-pivot="false"
-                            :color="item.progressColor" />
+                        <van-progress :percentage="item.progressNum" stroke-width="5" :show-pivot="false"
+                            :color="item.progressColor" track-color="#ffffff" />
                     </view>
                 </view>
             </swiper-item>
@@ -78,10 +78,11 @@ const levelSwiperData = (event) => {
                     width: 100rpx;
                     font-size: 22rpx;
                     position: absolute;
-                    top: 16%;
+                    top: 15.5%;
                     left: 15rpx;
                     color: white;	
                     white-space: nowrap;
+                    // border: 1px solid black;
                 }
 
                 .level-propgress {
