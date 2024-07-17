@@ -5,7 +5,7 @@ const systemStore = stores_modules_system.useSystemStoreWithoutSetup()
 Component({
   data: {
     selected: 0,
-    color: "#7A7E83",
+    color: "#666666",
     selectedColor: "#333",
     list: []
   },
@@ -27,7 +27,7 @@ Component({
       }
     }
   },
-  
+
   methods: {
     switchTab(e) {
       const data = e.currentTarget.dataset

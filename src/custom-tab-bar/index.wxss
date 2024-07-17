@@ -21,10 +21,10 @@
 }
 
 .tab-bar-item image {
-  width: 27px;
-  height: 27px;
+  width: 48rpx;
+  height: 48rpx;
 }
 
 .tab-bar-item view {
-  font-size: 10px;
+  font-size: 20rpx;
 }
