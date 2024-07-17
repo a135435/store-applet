@@ -82,7 +82,7 @@ const goodsTypeMap = ref<Record<GoodsNamesType, GoodsNames>>(
     {
         '1': '药品',
         '2': '疗法',
-        '3':'普通商品'
+        // '3':'普通商品'
     }
 )
 const handleClick = (type: TypeCard) => {
