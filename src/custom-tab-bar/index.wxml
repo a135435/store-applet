@@ -1,4 +1,4 @@
-<view class="tab-bar"  wx:if="{{false}}">
+<view class="tab-bar" hidden="{{isHiddenTabbar}}">
   <view 
     wx:for="{{list}}" 
     wx:key="{{item.pagePath}}" 
@@ -6,10 +6,7 @@
     data-path="{{item.pagePath}}" 
     bindtap="switchTab"
   >
- 
-    <image 
-      src="{{selected === item.pagePath ? item.selectedIconPath : item.iconPath}}"
-    ></image>
+    <image src="{{selected === item.pagePath ? item.selectedIconPath : item.iconPath}}"></image>
     <view style="color: {{selected === item.pagePath ? selectedColor : color}}">{{item.text}}</view>
   </view>
 </view>
