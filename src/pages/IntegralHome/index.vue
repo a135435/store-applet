@@ -209,7 +209,6 @@ const { pointRuleData } = usePointRule(getIsShowIntegralStore);
 const { hintText, pointChannelData, integralBalance, getBalance , channelPopupShow , closeChannelPopup ,channelConfirm , channelId , channelName } = useIntegralInfo(getIsShowIntegralStore);
 const { categoryData, categoryListGoods, getExchangeGoods } = useClassification(getIsShowIntegralStore);
 const { currentRef , levels , isUseLevel , getLevelInfo } = useLevel();
-console.log(levels,'levels');
 
 
 import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
@@ -256,7 +255,6 @@ const slideTo = (id) => {
         return
     }
 
-    console.log('滚动');
     targetId.value = "jump" + id
     setTimeout(() => {
         targetId.value = ''
