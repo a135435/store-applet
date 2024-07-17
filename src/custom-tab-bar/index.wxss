@@ -1,5 +1,5 @@
 .tab-bar {
-  position: absolute;
+  position: position;
   bottom: 0;
   left: 0;
   right: 0;
@@ -21,10 +21,10 @@
 }
 
 .tab-bar-item image {
-  width: 27px;
-  height: 27px;
+  width: 48rpx;
+  height: 48rpx;
 }
 
 .tab-bar-item view {
-  font-size: 10px;
+  font-size: 20rpx;
 }

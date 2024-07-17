@@ -1,7 +1,7 @@
 <template>
 	<!-- 自定义图标 -->
 	<van-popup round :show="_show" closeable close-icon="close" position="bottom"  @close="onClose"
-		:safe-area-inset-bottom='safeBottom' lock-scroll>
+		:safe-area-inset-bottom='safeBottom' lock-scroll @before-enter="hiddenTabbar(true)" @after-leave="hiddenTabbar(false)">
 		<view class="goods-sku-box" :style="customStyle">
 			<view class="goods-content">
 				<view class="goods-img">
@@ -34,7 +34,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, toRef, computed, watch } from "vue"
+import { ref, reactive, toRef, computed, watch, nextTick } from "vue"
 import GoodsTitle from "../GoodsTitle.vue"
 import IntegralContent from "@/pages/Category/components/IntegralContent.vue"
 import MaskBanner from "@/components/MaskBanner/index.vue";
@@ -139,6 +139,14 @@ watch(() => props.skuId, (newVal) => {
 		curSku.value = newVal
 	}
 })
+function hiddenTabbar(isHidden:boolean){
+	const pageInstance = getCurrentPages()[0]; 
+		pageInstance.getTabBar((tabBar)=>{
+        	tabBar.setData({
+        	    isHiddenTabbar:isHidden
+        	})
+    	})
+}
 </script>
 
 <style scoped lang="scss">
@@ -183,7 +191,7 @@ watch(() => props.skuId, (newVal) => {
 	}
 
 	.sku-list {
-		margin-top: 20rpx;
+		margin-top: 48rpx;
 		display: flex;
 		flex-wrap: wrap;
 		max-height: 300rpx;

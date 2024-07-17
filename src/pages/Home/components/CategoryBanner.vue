@@ -17,7 +17,7 @@
                     </view>
                     <image :src="item.icon" mode="aspectFit"></image>
                 </view>
-                <image class="bg-img" :src="item.bgUrl" mode="aspectFit"></image>
+                <image class="bg-img" :src="item.bgUrl" mode="aspectFill"></image>
             </view>
         </view>
     </view>
@@ -142,12 +142,13 @@ onMounted(() => {
     .card-list {
         margin-top: 30rpx;
         display: flex;
+        width: 100%;
         justify-content: space-between;
 
         .card-item {
             position: relative;
             box-sizing: border-box;
-            width: 324rpx;
+            width:calc(50% - 11rpx);
             height: 144rpx;
 
             .card-warp {

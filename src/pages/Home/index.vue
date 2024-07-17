@@ -64,7 +64,7 @@
 
 <script setup lang="ts">
 import { ref } from "vue";
-import { onLoad } from "@dcloudio/uni-app";
+import { onLoad, onShow } from "@dcloudio/uni-app";
 import CategoryBanner from "./components/CategoryBanner.vue";
 import BannerContainer from "@/components/BannerContainer/index.vue";
 import ServerBanner from "./components/ServerBanner.vue";
@@ -85,6 +85,8 @@ import storeIcon from "@/static/images/common/store.png";
 import searchIcon from "@/static/images/home/search.png";
 import { systemStore } from "@/stores/modules/system";
 import { storeToRefs } from "pinia";
+import { routesMap } from "@/routes/maps";
+import { RouteName } from "@/routes/enums/routeNameEnum";
 const { isLimit } = storeToRefs(systemStore());
 //otc modal
 const initParams = {
@@ -115,6 +117,16 @@ onLoad(() => {
     //获取药品数据
     reloadGoodsData();
 });
+
+onShow(()=>{
+    const pageInstance = getCurrentPages()[0]; 
+    pageInstance.getTabBar((tabBar)=>{
+        tabBar.setData({
+            selected:routesMap[RouteName.Home].path
+        })
+    })
+})
+
 </script>
 
 <style scoped lang="scss">

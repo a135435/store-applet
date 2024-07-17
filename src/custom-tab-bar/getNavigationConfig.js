@@ -23,25 +23,25 @@ const navigationPageEnum = {
 
 const navigationMap = {
   [navigationPageEnum[0]]:{
-    "pagePath": "/pages/Home/index",
+    "pagePath": "pages/Home/index",
     "text": "首页",
     "iconPath":"/static/images/tabbar/cate.png",
     "selectedIconPath":"/static/images/tabbar/cate-selected.png"
   },
   [navigationPageEnum[1]]:{
-    "pagePath": "/pages/IntegralHome/index",
+    "pagePath": "pages/IntegralHome/index",
     "text": "积分商城",
     "iconPath":"/static/images/tabbar/integralHome.png",
     "selectedIconPath":"/static/images/tabbar/integralHome-selected.png"
   },
   [navigationPageEnum[2]]:{
-    "pagePath": "/pages/Cart/index",
+    "pagePath": "pages/Cart/index",
     "text": "购物车",
     "iconPath":"/static/images/tabbar/cart.png",
     "selectedIconPath":"/static/images/tabbar/cart-selected.png"
   },
   [navigationPageEnum[3]]:{
-    "pagePath": "/pages/User/index",
+    "pagePath": "pages/User/index",
     "text": "我的",
     "iconPath":"/static/images/tabbar/home.png",
     "selectedIconPath":"/static/images/tabbar/home-selected.png"
@@ -58,16 +58,14 @@ const defaultNavigation = [
 
 
 async function loadNavigationConfig(){
-  let _tempList = []
-    let navigationList = []
+  let navigationList = []
   try{
-    
     const resp = await listNavigationConfig()
     if(!resp.length){
-      _tempList = defaultNavigation
+      navigationList = defaultNavigation
     }
     else{
-      _tempList = resp.map(item=>{
+      navigationList = resp.map(item=>{
         return {
           ...navigationMap[navigationPageEnum[item.pointPage]],
           text:item.name,
@@ -76,7 +74,6 @@ async function loadNavigationConfig(){
         }
       })
     }
-    navigationList = _tempList
   }
   catch(e){
     console.log(e);
