@@ -140,17 +140,20 @@ onShow(() => {
 }
 
 .cart-box {
-	padding: 20rpx 20rpx 70rpx*2;
 	box-sizing: border-box;
 	width: 100vw;
     height: calc(100vh - env(safe-area-inset-bottom) - 100rpx);
 	background-color: #F8F8F8;
-
+	display: flex;
+	flex-direction: column;
+	
 	.cart-container {
-		height: 100%;
+		padding: 20rpx;
+		box-sizing: border-box;
+		flex: 1;
+		overflow: auto;
 
 		.cart-list {
-			// height: calc(100% - 70rpx);
 			box-sizing: border-box;
 			border-radius: 30rpx;
 			background-color: #fff;
@@ -247,9 +250,6 @@ onShow(() => {
 	.footer-box {
 		background-color: #fff;
 		padding: 20rpx;
-		position: fixed;
-		left: 0;
-		bottom: 0;
 		display: flex;
 		align-items: center;
 		justify-content: space-between;

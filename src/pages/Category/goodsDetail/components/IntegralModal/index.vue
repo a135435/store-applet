@@ -183,7 +183,7 @@ watch(() => props.skuId, (newVal) => {
 	}
 
 	.sku-list {
-		margin-top: 20rpx;
+		margin-top: 48rpx;
 		display: flex;
 		flex-wrap: wrap;
 		max-height: 300rpx;

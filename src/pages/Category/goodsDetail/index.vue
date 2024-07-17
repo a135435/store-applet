@@ -146,13 +146,13 @@
 				</view>
 			</view>
 		</view>
-		<view class="footer-box isIPhoneXRegexBottom" style="display: block;"
+		<view class="footer-box" style="display: block;"
 			v-if="existIntegral == GoodsExistIntegralEnum.Exist">
 			<van-button type="primary" round @click="handleShowModal('integral', 'shop')" custom-style='width:100%;'
 				:disabled="false">立即兑换</van-button>
 		</view>
 		<template v-else>
-			<view class="footer-box isIPhoneXRegexBottom" v-if="storeQuality == StoreQualityEnum.public || isBindGroup">
+			<view class="footer-box" v-if="storeQuality == StoreQualityEnum.public || isBindGroup">
 				<view class="footer-left">
 					<view class="share">
 						<image src="../../../static/images/common/share.png" mode="aspectFill"></image>
@@ -188,7 +188,7 @@
 					</view>
 				</view>
 			</view>
-			<view class="footer-box isIPhoneXRegexBottom" style="display: block;" v-else>
+			<view class="footer-box" style="display: block;" v-else>
 				<van-button type="primary" open-type="share" round custom-style='width:100%;'>分享给好友</van-button>
 			</view>
 		</template>
@@ -598,6 +598,8 @@ onLoad((options: Options) => {
 		justify-content: space-between;
 		width: 100vw;
 		padding: 16rpx 24rpx;
+		padding-bottom: calc(16rpx + constant(safe-area-inset-bottom));
+	    padding-bottom: calc(16rpx + env(safe-area-inset-bottom));
 		box-sizing: border-box;
 		background-color: #fff;
 		border-top: 2rpx solid #FFEDE5;

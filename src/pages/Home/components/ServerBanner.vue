@@ -8,7 +8,7 @@
                 </view>
                 <image :src="item.icon" mode="aspectFit"></image>
             </view>
-            <image class="bg-img" :src="item.bgUrl" mode="aspectFit"></image>
+            <image class="bg-img" :src="item.bgUrl" mode="aspectFill"></image>
             <button v-if="item.key === 'consult'" open-type="contact" @contact="contactUs"></button>
         </view>
     </view>
@@ -109,7 +109,7 @@ const handleNav = (key: ServerKeys) => {
 
     .card-item {
         position: relative;
-        width: 324rpx;
+        width:calc(50% - 11rpx);
         height: 160rpx;
 
         .card-warp {

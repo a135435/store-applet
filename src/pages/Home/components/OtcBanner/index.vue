@@ -1,6 +1,8 @@
 <template>
     <view class="card-list">
-       <OtcCard v-for="(item) in goodsList" :key="item.id" :card-info="item" :custom-style="{ width: '320rpx', marginBottom:'20rpx'}"></OtcCard>
+        <view class="card-item" v-for="(item) in goodsList" :key="item.id">
+            <OtcCard  :card-info="item" img-width="100%" ></OtcCard>
+        </view>
     </view>
 </template>
 
@@ -20,5 +22,9 @@ const props = withDefaults(defineProps<{
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
+    .card-item{
+        margin-bottom: 20rpx;
+        width: calc(50% - 11rpx);
+    }
 }
 </style>
