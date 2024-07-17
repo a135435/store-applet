@@ -348,7 +348,9 @@ onLoad((options: Options) => {
 	height: 10rpx;
 	border-radius: 4rpx;
 }
-
+:deep .header-title-container{
+	margin-left: 0 !important;
+}
 .shelve {
 	filter: opacity(50%);
 }
