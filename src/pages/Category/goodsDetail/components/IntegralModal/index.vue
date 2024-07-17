@@ -139,6 +139,14 @@ watch(() => props.skuId, (newVal) => {
 		curSku.value = newVal
 	}
 })
+watch(() => props.show, (newVal) => {
+	const pageInstance = getCurrentPages()[0]; 
+	pageInstance.getTabBar((tabBar)=>{
+        tabBar.setData({
+            isHiddenTabbar:newVal
+        })
+    })
+},{immediate:true})
 </script>
 
 <style scoped lang="scss">
