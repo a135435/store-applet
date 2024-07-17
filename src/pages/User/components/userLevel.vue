@@ -5,7 +5,7 @@
         <view class="level-view-title"> {{ presentLevel.title }} </view>
         <view class="level-propgress">
             <view class="propgress-title"> {{ presentLevel.needIntegral }} </view>
-            <van-progress :percentage="presentLevel.progressNum" stroke-width="8" :show-pivot="false"
+            <van-progress :percentage="presentLevel.progressNum" stroke-width="5" track-color="#ffffff" :show-pivot="false"
                 :color="presentLevel.progressColor" />
         </view>
     </view>
@@ -45,7 +45,7 @@ const props = defineProps<{ presentLevel: any }>()
         width: 100rpx;
         font-size: 22rpx;
         position: absolute;
-        top: 15%;
+        top: 15.5%;
         left: 15rpx;
         color: white;
     }
