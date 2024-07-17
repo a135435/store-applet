@@ -77,7 +77,13 @@ const getPointsRecordFn = (io) => {
         recordData.value.push(...res.records)
         total.value = res.total
     }).catch(err => {
-        console.log(err, '积分明细错误');
+        const text = err || '获取积分明细错误';
+        
+        uni.showToast({
+            title: text,
+            icon: 'none',
+            mask: true
+        })
 
     }).finally(()=>{
         loading.value = false
