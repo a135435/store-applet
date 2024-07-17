@@ -7,6 +7,7 @@ Component({
     selected: 0,
     color: "#666666",
     selectedColor: "#333",
+    isHiddenTabbar:false,
     list: []
   },
   lifetimes:{
