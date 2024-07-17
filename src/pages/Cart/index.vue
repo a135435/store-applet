@@ -76,6 +76,8 @@ import { userInfoStore } from "@/stores/modules/user";
 import { useCartData } from "./hooks"
 import { useCommon } from "@/hooks";
 import { GoodsType } from "@/enum/goodsTypeEnum"
+import { routesMap } from "@/routes/maps"
+import { RouteName } from "@/routes/enums/routeNameEnum"
 
 const { token } = storeToRefs(userInfoStore())
 const { jumpToUrl } = useCommon()
@@ -118,7 +120,14 @@ onShow(() => {
 	if (token.value) {
 		reloadData()
 	}
+	const pageInstance = getCurrentPages()[0]; 
+    pageInstance.getTabBar((tabBar)=>{
+        tabBar.setData({
+            selected:routesMap[RouteName.Cart].path
+        })
+    })
 })
+
 
 </script>
 <style lang="scss" scoped>

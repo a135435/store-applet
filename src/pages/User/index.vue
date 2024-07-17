@@ -79,6 +79,7 @@ import { order } from '../Order/hooks';
 const { isLimit } = systemStore();
 import userLevel from "./components/userLevel.vue"
 import { useLevel } from "@/pages/IntegralHome/hooks"
+import { routesMap } from '@/routes/maps';
 const { presentLevel , isUseLevel } = useLevel();
 const userStore = useUserInfoStoreWithoutSetup();
 const {info:_userInfo} = storeToRefs(userStore)
@@ -102,6 +103,12 @@ onShow(() => {
     } else {
         userInfo.nickname = '点此登录'
     }
+    const pageInstance = getCurrentPages()[0]; 
+    pageInstance.getTabBar((tabBar)=>{
+        tabBar.setData({
+            selected:routesMap[RouteName.User].path
+        })
+    })
 })
 // 获取个人信息
 const getUserInfoFn = () => {

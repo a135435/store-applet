@@ -195,7 +195,7 @@ import goodsCard from "./components/goodsCard.vue"
 import levelSwiper from "./components/levelSwiper.vue"
 import filterGoods from "./components/filterGoods.vue"
 import { GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum"
-import { onLoad } from "@dcloudio/uni-app";
+import { onLoad, onShow } from "@dcloudio/uni-app";
 
 
 import { systemStore } from "@/stores/modules/system";
@@ -220,6 +220,8 @@ watch(() => integralBalance.value, (newV) => {
 },{immediate:true})
 
 import { useRectInfo } from "@/hooks"
+import { routesMap } from "@/routes/maps";
+import { RouteName } from "@/routes/enums/routeNameEnum";
 const { rectInfo } = useRectInfo()
 
 const customStyle = computed(() => {
@@ -271,6 +273,16 @@ const ruleShow = ref(false)
 const dialogAffirm = () => {
     ruleShow.value = false
 }
+
+onShow(()=>{
+    const pageInstance = getCurrentPages()[0]; 
+    pageInstance.getTabBar((tabBar)=>{
+        tabBar.setData({
+            selected:routesMap[RouteName.IntegralHome].path
+        })
+    })
+})
+
 // 
 
 </script>
