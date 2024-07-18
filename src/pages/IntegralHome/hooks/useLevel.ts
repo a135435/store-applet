@@ -11,6 +11,8 @@ import vipLevelBG7 from "@/static/images/integralHome/vipLevel/vipLVSeven.png"
 import vipLevelBG8 from "@/static/images/integralHome/vipLevel/vipLVEight.png"
 import vipLevelBG9 from "@/static/images/integralHome/vipLevel/vipLVNine.png"
 import vipLevelBG10 from "@/static/images/integralHome/vipLevel/vipLVTen.png"
+import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
+const userStore = useUserInfoStoreWithoutSetup();
 
 export default function useLevel(){
     onShow(()=>{
@@ -76,7 +78,8 @@ export default function useLevel(){
     const isUseLevel = ref(false) 
 
     const getLevelInfo = ()=> {
-        // currentRef.value = 0
+        if (!userStore.token) return
+        currentRef.value = 0
         getCsLevel().then(res=>{
             const levelsInfo = res.levels;
             currentRef.value = res.id
