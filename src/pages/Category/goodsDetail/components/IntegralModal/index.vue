@@ -146,9 +146,10 @@ watch(() => props.skuId, (newVal) => {
 	}
 })
 function hiddenTabbar(isHidden:boolean){
-	if(deviceInfo.platform.toLocaleLowerCase() == 'ios'){
-		setTabbarDisplay(!isHidden)
-	}
+	setTabbarDisplay(!isHidden)
+	// if(deviceInfo.platform.toLocaleLowerCase() == 'ios'){
+	// 	setTabbarDisplay(!isHidden)
+	// }
 }
 </script>
 
