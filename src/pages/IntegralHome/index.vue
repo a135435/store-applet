@@ -232,7 +232,7 @@ const customStyle = computed(() => {
     const { mBSize, rectbtnHeight, mTSize } = rectInfo.value
     return {
         paddingTop: `${mBSize + rectbtnHeight + mTSize}px`,
-        // height:isHiddenTabbar.value && '100vh !important'
+        height:isHiddenTabbar.value && '100vh !important'
     }
 })
 
