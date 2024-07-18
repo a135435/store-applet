@@ -34,7 +34,6 @@
 
 <script setup lang="ts">
 import { ref, reactive, toRefs, onMounted } from 'vue'
-import { onHide } from "@dcloudio/uni-app";
 import IntegralModal from "@/pages/Category/goodsDetail/components/IntegralModal/index.vue";
 import { saleComputedSum, genSaleCount } from "@/utils/commonUtils";
 import MaskBanner from "@/components/MaskBanner/index.vue";
@@ -76,11 +75,6 @@ const computedPrice = (list: any[], target: string, minKey: string = 'exchangePo
 const isNoStock = (skuList) => {
   return !skuList.some(item => item.availStocks > 0)
 }
-
-onHide(() => {
-  showIntegralModal.value = false
-})
-
 </script>
 <style scoped lang="scss">
 .goodsContainer {
