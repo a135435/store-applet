@@ -130,6 +130,7 @@ onShow(() => {
 
 </script>
 <style lang="scss" scoped>
+@import '@/components/Tabbar/style.scss';
 :deep(.van-empty__image){
 	width: 520rpx;
 	height: 520rpx;
@@ -141,7 +142,7 @@ onShow(() => {
 .cart-box {
 	box-sizing: border-box;
 	width: 100vw;
-    height: calc(100vh);
+    height: calc(100vh - $tabber-height);
 	background-color: #F8F8F8;
 	display: flex;
 	flex-direction: column;
