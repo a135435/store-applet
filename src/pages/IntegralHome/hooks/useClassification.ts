@@ -7,7 +7,6 @@ import { JunmpType } from "@/hooks/useCommon"
 import { ref } from "vue"
  
 export default function useClassification(isShow){
-    console.log(isShow,'isShow');
     
     onLoad(()=>{
         getcategoryListFn()
