@@ -172,7 +172,7 @@
             <image :src="integralStoreHide" mode="scaleToFill" />
             <view class="desc">商家暂未启用积分商城模块</view>
         </view>
-
+        <Tabbar />
     </template>
 
 <script setup lang="ts">
@@ -204,6 +204,11 @@ const { isShowIntegralStore , getIsShowIntegralStore } = storeToRefs(systemStore
 import { useNumberToChinese, usePointRule, useIntegralInfo, useClassification , useLevel } from "./hooks/index"
 import { isEmpty, isNullOrUnDef } from "@/utils/isUtils";
 import Navigation from "@/components/Navigation/index.vue"
+import Tabbar from "@/components/Tabbar/index.vue"
+import { useTabbar } from "@/components/Tabbar/hooks/useTabbar";
+
+const { setSelectedTabKey,setTabbarDisplay,isHiddenTabbar,navigationListRef } = useTabbar()
+
 const { numberToChinese } = useNumberToChinese();
 const { pointRuleData } = usePointRule(getIsShowIntegralStore);
 const { hintText, pointChannelData, integralBalance, getBalance , channelPopupShow , closeChannelPopup ,channelConfirm , channelId , channelName } = useIntegralInfo(getIsShowIntegralStore);
@@ -227,7 +232,8 @@ const { rectInfo } = useRectInfo()
 const customStyle = computed(() => {
     const { mBSize, rectbtnHeight, mTSize } = rectInfo.value
     return {
-        paddingTop: `${mBSize + rectbtnHeight + mTSize}px`
+        paddingTop: `${mBSize + rectbtnHeight + mTSize}px`,
+        height:isHiddenTabbar.value && '100vh !important'
     }
 })
 
@@ -275,18 +281,15 @@ const dialogAffirm = () => {
 }
 
 onShow(()=>{
-    const pageInstance = getCurrentPages()[0]; 
-    pageInstance.getTabBar((tabBar)=>{
-        tabBar.setData({
-            selected:routesMap[RouteName.IntegralHome].path
-        })
-    })
+    setSelectedTabKey(routesMap[RouteName.IntegralHome].path)
+    setTabbarDisplay(false)
 })
 
 // 
 
 </script>
 <style scoped lang="scss">
+@import '@/components/Tabbar/style.scss';
 .notOpen {
     width: 100%;
     height: 100%;
@@ -308,7 +311,7 @@ onShow(()=>{
 }
 
 .homeContainer {
-    height: calc(100% - env(safe-area-inset-bottom) - 100rpx);
+    height: calc(100% - $tabber-height);
     padding-top: 84rpx;
     box-sizing: border-box;
 
