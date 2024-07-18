@@ -349,7 +349,7 @@ onLoad((options: Options) => {
 	border-radius: 4rpx;
 }
 :deep .header-title-container{
-	margin-left: 0 !important;
+	margin: 4rpx 0 20rpx 0 !important;
 }
 .shelve {
 	filter: opacity(50%);
@@ -685,6 +685,9 @@ onLoad((options: Options) => {
 	}
 }
 
+:deep(.ql-editor) {
+	padding: 0 !important;
+}
 :deep(.ql-editor image) {
 	width: 100vw !important;
 	display: block;
