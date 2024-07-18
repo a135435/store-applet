@@ -5,7 +5,7 @@
   >
     <view v-for="item in navigationListRef" :key="item.pagePath" class="tab-bar-item" @click="() => switchTab(item.pagePath)">
       <image :src="selectedTabKeyRef === item.pagePath ? item.selectedIconPath : item.iconPath"></image>
-      <view :style="`color: ${selectedTabKeyRef === item.pagePath ? 'selectedColor' : 'color'}`">{{ item.text }}</view>
+      <view :style="`color: ${selectedTabKeyRef === item.pagePath ? selectedColor : color}`">{{ item.text }}</view>
     </view>
   </view>
 </template>
@@ -14,7 +14,8 @@
 import { onMounted } from 'vue';
 import { useTabbar } from './hooks/useTabbar';
 const { loadNavigationConfig,selectedTabKeyRef,navigationListRef,isHiddenTabbar } = useTabbar()
-
+const selectedColor = '#333'
+const color = '#999'
 function switchTab(url) {
   wx.switchTab({ url: `/${url}` })
 }
@@ -38,8 +39,10 @@ onMounted(()=>{
   flex-direction: row;
   pointer-events: auto;
   box-sizing: border-box;
+  padding-bottom: env(safe-area-inset-bottom);
   z-index: 10;
-  border-radius: 14px 14px 0px 0px;
+  // border-radius: 14px 14px 0px 0px;
+  // transition: height linear 0.2s;
   &.hidden{
     height:0px;
     display: none;

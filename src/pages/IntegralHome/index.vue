@@ -232,7 +232,7 @@ const customStyle = computed(() => {
     const { mBSize, rectbtnHeight, mTSize } = rectInfo.value
     return {
         paddingTop: `${mBSize + rectbtnHeight + mTSize}px`,
-        height:isHiddenTabbar.value && '100vh !important'
+        // height:isHiddenTabbar.value && '100vh !important'
     }
 })
 
@@ -292,8 +292,6 @@ onHide(()=>{
     setTabbarDisplay(true);
 })
 
-// 
-
 </script>
 <style scoped lang="scss">
 @import '@/components/Tabbar/style.scss';
@@ -318,7 +316,7 @@ onHide(()=>{
 }
 
 .homeContainer {
-    height: calc(100% - $tabber-height);
+    height: calc(100vh - $tabber-height);
     padding-top: 84rpx;
     box-sizing: border-box;
 

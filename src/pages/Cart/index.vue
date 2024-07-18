@@ -81,7 +81,7 @@ import { routesMap } from "@/routes/maps"
 import { RouteName } from "@/routes/enums/routeNameEnum"
 import Tabbar from "@/components/Tabbar/index.vue"
 import { useTabbar } from "@/components/Tabbar/hooks/useTabbar"
-const { setSelectedTabKey } = useTabbar()
+const { setSelectedTabKey,setTabbarDisplay } = useTabbar()
 
 const { token } = storeToRefs(userInfoStore())
 const { jumpToUrl } = useCommon()
@@ -125,11 +125,13 @@ onShow(() => {
 		reloadData()
 	}
 	setSelectedTabKey(routesMap[RouteName.Cart].path)
+	setTabbarDisplay(true)
 })
 
 
 </script>
 <style lang="scss" scoped>
+@import '@/components/Tabbar/style.scss';
 :deep(.van-empty__image){
 	width: 520rpx;
 	height: 520rpx;
@@ -141,7 +143,7 @@ onShow(() => {
 .cart-box {
 	box-sizing: border-box;
 	width: 100vw;
-    height: calc(100vh);
+    height: calc(100vh - $tabber-height);
 	background-color: #F8F8F8;
 	display: flex;
 	flex-direction: column;
