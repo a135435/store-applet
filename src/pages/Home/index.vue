@@ -59,6 +59,7 @@
             </BannerContainer>
             <LoadLoading :show="goodsLoading" />
         </scroll-view>
+        <Tabbar />
     </view>
 </template>
 
@@ -83,11 +84,15 @@ import goodsEmpty from "@/static/images/category/empty.png";
 import customerIcon from "@/static/images/home/customer.png";
 import storeIcon from "@/static/images/common/store.png";
 import searchIcon from "@/static/images/home/search.png";
+import Tabbar from "@/components/Tabbar/index.vue"
 import { systemStore } from "@/stores/modules/system";
 import { storeToRefs } from "pinia";
 import { routesMap } from "@/routes/maps";
 import { RouteName } from "@/routes/enums/routeNameEnum";
+import { useTabbar } from "@/components/Tabbar/hooks/useTabbar";
 const { isLimit } = storeToRefs(systemStore());
+const { setSelectedTabKey } = useTabbar()
+
 //otc modal
 const initParams = {
     // type: 1,
@@ -119,25 +124,27 @@ onLoad(() => {
 });
 
 onShow(()=>{
-    const pageInstance = getCurrentPages()[0]; 
-    pageInstance.getTabBar((tabBar)=>{
-        tabBar.setData({
-            selected:routesMap[RouteName.Home].path
-        })
-    })
+    setSelectedTabKey(routesMap[RouteName.Home].path)
+    // const pageInstance = getCurrentPages()[0]; 
+    // pageInstance.getTabBar((tabBar)=>{
+    //     tabBar.setData({
+    //         selected:routesMap[RouteName.Home].path
+    //     })
+    // })
 })
 
 </script>
 
 <style scoped lang="scss">
 $banner-radius: 16rpx;
+@import '@/components/Tabbar/style.scss';
 
 :deep(.van-image__img) {
     border-radius: $banner-radius;
 }
 
 .home-container {
-    height: calc(100vh - env(safe-area-inset-bottom) - 100rpx);
+    height: calc(100vh - $tabber-height);
     width: 100vw;
     box-sizing: border-box;
     display: flex;
