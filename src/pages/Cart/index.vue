@@ -81,7 +81,7 @@ import { routesMap } from "@/routes/maps"
 import { RouteName } from "@/routes/enums/routeNameEnum"
 import Tabbar from "@/components/Tabbar/index.vue"
 import { useTabbar } from "@/components/Tabbar/hooks/useTabbar"
-const { setSelectedTabKey } = useTabbar()
+const { setSelectedTabKey,setTabbarDisplay } = useTabbar()
 
 const { token } = storeToRefs(userInfoStore())
 const { jumpToUrl } = useCommon()
@@ -125,6 +125,7 @@ onShow(() => {
 		reloadData()
 	}
 	setSelectedTabKey(routesMap[RouteName.Cart].path)
+	setTabbarDisplay(true)
 })
 
 

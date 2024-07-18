@@ -91,7 +91,7 @@ import { routesMap } from "@/routes/maps";
 import { RouteName } from "@/routes/enums/routeNameEnum";
 import { useTabbar } from "@/components/Tabbar/hooks/useTabbar";
 const { isLimit } = storeToRefs(systemStore());
-const { setSelectedTabKey } = useTabbar()
+const { setSelectedTabKey,setTabbarDisplay } = useTabbar()
 
 //otc modal
 const initParams = {
@@ -125,6 +125,7 @@ onLoad(() => {
 
 onShow(()=>{
     setSelectedTabKey(routesMap[RouteName.Home].path)
+    setTabbarDisplay(true)
     // const pageInstance = getCurrentPages()[0]; 
     // pageInstance.getTabBar((tabBar)=>{
     //     tabBar.setData({

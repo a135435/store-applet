@@ -43,6 +43,8 @@ import { pointProductDetail } from "@/services/api/product"
 import { isObject } from "@/utils/isUtils";
 import {useIntegral} from "./hooks";
 import type { StyleValue } from "vue";
+import { useTabbar } from "@/components/Tabbar/hooks/useTabbar";
+
 interface Props {
 	/**商品id，可通过id重新获取商品数据 */
 	productId?: string;
@@ -56,6 +58,10 @@ interface Props {
 	/**规格id 默认选中最低积分规格*/
 	skuId: string | null,
 }
+
+const deviceInfo = wx.getDeviceInfo()
+
+const { setTabbarDisplay } = useTabbar()
 const props = withDefaults(defineProps<Props>(), {
 	productId:null,
 	show: false,

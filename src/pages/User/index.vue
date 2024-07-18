@@ -85,7 +85,7 @@ import { routesMap } from '@/routes/maps';
 import Tabbar from "@/components/Tabbar/index.vue"
 import { useTabbar } from "@/components/Tabbar/hooks/useTabbar";
 
-const { setSelectedTabKey } = useTabbar()
+const { setSelectedTabKey,setTabbarDisplay } = useTabbar()
 const { presentLevel , isUseLevel } = useLevel();
 const userStore = useUserInfoStoreWithoutSetup();
 const {info:_userInfo} = storeToRefs(userStore)
@@ -110,6 +110,7 @@ onShow(() => {
         userInfo.nickname = '点此登录'
     }
     setSelectedTabKey(routesMap[RouteName.User].path)
+    setTabbarDisplay(true)
     // const pageInstance = getCurrentPages()[0]; 
     // pageInstance.getTabBar((tabBar)=>{
     //     tabBar.setData({
