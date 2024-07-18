@@ -59,6 +59,7 @@
 				</van-button>
 			</view>
 		</view>
+		<Tabbar />
 	</view>
 </template>
 <script lang="ts" setup>
@@ -78,6 +79,9 @@ import { useCommon } from "@/hooks";
 import { GoodsType } from "@/enum/goodsTypeEnum"
 import { routesMap } from "@/routes/maps"
 import { RouteName } from "@/routes/enums/routeNameEnum"
+import Tabbar from "@/components/Tabbar/index.vue"
+import { useTabbar } from "@/components/Tabbar/hooks/useTabbar"
+const { setSelectedTabKey } = useTabbar()
 
 const { token } = storeToRefs(userInfoStore())
 const { jumpToUrl } = useCommon()
@@ -120,12 +124,7 @@ onShow(() => {
 	if (token.value) {
 		reloadData()
 	}
-	const pageInstance = getCurrentPages()[0]; 
-    pageInstance.getTabBar((tabBar)=>{
-        tabBar.setData({
-            selected:routesMap[RouteName.Cart].path
-        })
-    })
+	setSelectedTabKey(routesMap[RouteName.Cart].path)
 })
 
 
@@ -142,7 +141,7 @@ onShow(() => {
 .cart-box {
 	box-sizing: border-box;
 	width: 100vw;
-    height: calc(100vh - env(safe-area-inset-bottom) - 100rpx);
+    height: calc(100vh);
 	background-color: #F8F8F8;
 	display: flex;
 	flex-direction: column;

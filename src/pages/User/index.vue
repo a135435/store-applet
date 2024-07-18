@@ -58,6 +58,8 @@
                 </template>
             </view>
         </view>
+        <Tabbar />
+
     </view>
 </template>
 
@@ -80,6 +82,10 @@ const { isLimit } = systemStore();
 import userLevel from "./components/userLevel.vue"
 import { useLevel } from "@/pages/IntegralHome/hooks"
 import { routesMap } from '@/routes/maps';
+import Tabbar from "@/components/Tabbar/index.vue"
+import { useTabbar } from "@/components/Tabbar/hooks/useTabbar";
+
+const { setSelectedTabKey } = useTabbar()
 const { presentLevel , isUseLevel } = useLevel();
 const userStore = useUserInfoStoreWithoutSetup();
 const {info:_userInfo} = storeToRefs(userStore)
@@ -103,12 +109,13 @@ onShow(() => {
     } else {
         userInfo.nickname = '点此登录'
     }
-    const pageInstance = getCurrentPages()[0]; 
-    pageInstance.getTabBar((tabBar)=>{
-        tabBar.setData({
-            selected:routesMap[RouteName.User].path
-        })
-    })
+    setSelectedTabKey(routesMap[RouteName.User].path)
+    // const pageInstance = getCurrentPages()[0]; 
+    // pageInstance.getTabBar((tabBar)=>{
+    //     tabBar.setData({
+    //         selected:routesMap[RouteName.User].path
+    //     })
+    // })
 })
 // 获取个人信息
 const getUserInfoFn = () => {
@@ -287,8 +294,9 @@ watch(()=>_userInfo.value.type,()=>{
 </script>
 
 <style scoped lang="scss">
+@import '@/components/Tabbar/style.scss';
 .user {
-    height: calc(100vh - env(safe-area-inset-bottom) - 100rpx);
+    height: calc(100vh - $tabber-height);
     overflow-y: auto;
     padding: 40rpx;
     box-sizing: border-box;

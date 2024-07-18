@@ -1,4 +1,4 @@
-<view class="tab-bar" hidden="{{isHiddenTabbar}}">
+<!-- <view class="tab-bar" hidden="{{isHiddenTabbar}}">
   <view 
     wx:for="{{list}}" 
     wx:key="{{item.pagePath}}" 
@@ -9,4 +9,5 @@
     <image src="{{selected === item.pagePath ? item.selectedIconPath : item.iconPath}}"></image>
     <view style="color: {{selected === item.pagePath ? selectedColor : color}}">{{item.text}}</view>
   </view>
-</view>
+</view> -->
+<view> </view>
