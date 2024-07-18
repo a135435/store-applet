@@ -1,5 +1,5 @@
     <template>
-        <Navigation :navBackgroundColor="getIsShowIntegralStore ? '#FEF7D3':'#F8F8F8'" :showLeft="false" @arrowLeftHander="arrowLeftHander">
+        <Navigation :navBackgroundColor="getIsShowIntegralStore ? '#FEF7D3':'#F8F8F8'" :showLeft="showBackIcon" @arrowLeftHander="arrowLeftHander">
             <template #center>积分商城</template>
         </Navigation>
 
@@ -179,7 +179,7 @@
 import { getParamByKey } from "@/services/api/system"
 import { ref, computed, watch } from "vue"
 import { useCommon } from "@/hooks";
-const { jumpToUrl, contactUs } = useCommon();
+const { jumpToUrl, contactUs , jumpSwitchUrl } = useCommon();
 import searchIcon from "@/static/images/home/search.png";
 import switchover from "@/static/images/integralHome/switchover.png"
 import tip from "@/static/images/common/tip.png";
@@ -195,9 +195,7 @@ import goodsCard from "./components/goodsCard.vue"
 import levelSwiper from "./components/levelSwiper.vue"
 import filterGoods from "./components/filterGoods.vue"
 import { GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum"
-import { onLoad, onShow } from "@dcloudio/uni-app";
-
-
+import { onHide, onLoad, onShow } from "@dcloudio/uni-app";
 import { systemStore } from "@/stores/modules/system";
 import { storeToRefs } from "pinia";
 const { isShowIntegralStore , getIsShowIntegralStore } = storeToRefs(systemStore());
@@ -206,6 +204,8 @@ import { isEmpty, isNullOrUnDef } from "@/utils/isUtils";
 import Navigation from "@/components/Navigation/index.vue"
 import Tabbar from "@/components/Tabbar/index.vue"
 import { useTabbar } from "@/components/Tabbar/hooks/useTabbar";
+import { useSystemStoreWithoutSetup } from '@/stores/modules/system';
+const {navigationConfigList} = useSystemStoreWithoutSetup();
 
 const { setSelectedTabKey,setTabbarDisplay,isHiddenTabbar,navigationListRef } = useTabbar()
 
@@ -232,12 +232,13 @@ const customStyle = computed(() => {
     const { mBSize, rectbtnHeight, mTSize } = rectInfo.value
     return {
         paddingTop: `${mBSize + rectbtnHeight + mTSize}px`,
-        // height:isHiddenTabbar.value && '100vh !important'
+        height:isHiddenTabbar.value && '100vh !important'
     }
 })
 
 const arrowLeftHander = () => {
     console.log('点击返回');
+    jumpSwitchUrl('User')
 }
 
 const filterGoodsRef = ref(null)
@@ -278,8 +279,17 @@ const dialogAffirm = () => {
     ruleShow.value = false
 }
 
+const showBackIcon = ref<boolean>(false)
+
 onShow(()=>{
     setSelectedTabKey(routesMap[RouteName.IntegralHome].path)
+    const isTabbar = navigationConfigList.some(item=>item.pagePath == routesMap[RouteName.IntegralHome].path )
+    setTabbarDisplay(isTabbar);
+    showBackIcon.value = !isTabbar
+
+})
+onHide(()=>{
+    setTabbarDisplay(true);
 })
 
 </script>

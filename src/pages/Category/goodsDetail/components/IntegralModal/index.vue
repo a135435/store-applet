@@ -1,7 +1,7 @@
 <template>
 	<!-- 自定义图标 -->
 	<van-popup round :show="_show" closeable close-icon="close" position="bottom"  @close="onClose"
-		:safe-area-inset-bottom='safeBottom' lock-scroll>
+		:safe-area-inset-bottom='safeBottom' lock-scroll @before-enter="hiddenTabbar(true)" @leave="hiddenTabbar(false)">
 		<view class="goods-sku-box" :style="customStyle">
 			<view class="goods-content">
 				<view class="goods-img">
@@ -145,14 +145,11 @@ watch(() => props.skuId, (newVal) => {
 		curSku.value = newVal
 	}
 })
-// function hiddenTabbar(isHidden:boolean){
-// 	const pageInstance = getCurrentPages()[0]; 
-// 		pageInstance.getTabBar((tabBar)=>{
-//         	tabBar.setData({
-//         	    isHiddenTabbar:isHidden
-//         	})
-//     	})
-// }
+function hiddenTabbar(isHidden:boolean){
+	if(deviceInfo.platform.toLocaleLowerCase() == 'ios'){
+		setTabbarDisplay(!isHidden)
+	}
+}
 </script>
 
 <style scoped lang="scss">

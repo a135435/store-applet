@@ -12,7 +12,7 @@
                 <!-- <view class="info-id">{{ userInfo.id }}</view> -->
             </view>
         </view>
-        <userLevel :presentLevel="presentLevel" v-if="isUseLevel" />
+        <userLevel :presentLevel="presentLevel" v-if="isUseLevel"  />
 
         <!-- 我的订单 -->
         <view class="myOrder">
@@ -88,8 +88,8 @@ import { useTabbar } from "@/components/Tabbar/hooks/useTabbar";
 const { setSelectedTabKey,setTabbarDisplay } = useTabbar()
 const { presentLevel , isUseLevel } = useLevel();
 const userStore = useUserInfoStoreWithoutSetup();
-const {info:_userInfo} = storeToRefs(userStore)
-const { getRectSizeInfo, rectInfo } = userRectInfo()
+const {info:_userInfo ,token } = storeToRefs(userStore)
+const { getRectSizeInfo, rectInfo } = userRectInfo();
 const userInfo = reactive({
     nickname: '',
     id: '',
@@ -100,6 +100,7 @@ onLoad(async () => {
     //获取头部信息
     getRectSizeInfo()
 })
+
 
 onShow(() => {
     if (userStore.token) {
@@ -243,7 +244,7 @@ const serviceItems = ref<ItemInfo[]>([
     {
         img: "../../static/images/user/points.png",
         name: "积分",
-        url: RouteName.IntegralHome,
+        url:  RouteName.IntegralHome,
         count: 0,
         isShow:true
     },
@@ -267,6 +268,7 @@ const jumpTo = (url: RouteName | 'toast', props: Record<string, string | number>
     if (url !== 'toast') {
         if (url == RouteName.IntegralHome) {
             switchTab({ url })
+            return
         }
         navigateTo({ url, props })
     } else {
@@ -276,6 +278,8 @@ const jumpTo = (url: RouteName | 'toast', props: Record<string, string | number>
         })
     }
 }
+
+
 
 // 登录
 const loginFn = () => {
@@ -292,6 +296,11 @@ watch(()=>_userInfo.value.type,()=>{
         }
     })
 })
+
+watch(()=>token.value,(newV)=>{
+    const targer = serviceItems.value.find(item=>item.name === "积分" )
+    targer.url = newV ? RouteName.IntegralHome : RouteName.Login
+},{immediate:true})
 </script>
 
 <style scoped lang="scss">
