@@ -616,7 +616,7 @@ onHide(()=>{
         .ruleTitle {
             font-size: 32rpx;
             font-weight: bold;
-            word-break: break-all;
+            // word-break: break-all;
             word-wrap: break-word;
         }
 
