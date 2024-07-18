@@ -280,7 +280,6 @@ const dialogAffirm = () => {
 
 onShow(()=>{
     setSelectedTabKey(routesMap[RouteName.IntegralHome].path)
-    // setTabbarDisplay(false)
 })
 
 </script>
