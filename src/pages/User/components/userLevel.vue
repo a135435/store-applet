@@ -1,5 +1,5 @@
 <template>
-    <view class="level-view" :style="{ color: presentLevel.color }">
+    <view class="level-view" :style="{ color: presentLevel.color }" @click="toIntegral" >
         <image class="level-view-Bg" :src="presentLevel.bgImg" mode="scaleToFill" />
         <view class="level-view-type"> {{ presentLevel.type }} </view>
         <view class="level-view-title"> {{ presentLevel.title }} </view>
@@ -12,7 +12,23 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, toRefs, onMounted } from 'vue'
+import { ref, reactive, toRefs, onMounted } from 'vue';
+// import { useSystemStoreWithoutSetup } from '@/stores/modules/system';
+// const {navigationConfigList} = useSystemStoreWithoutSetup();
+import { navigateTo , switchTab } from '@/routes/utils/navigateUtils';
+import { RouteName } from '@/routes/enums/routeNameEnum';
+// import { routesMap } from '@/routes/maps';
+
+const toIntegral = ()=>{
+    // console.log(navigationConfigList,'当前tabbar');
+    // const isTabbar = navigationConfigList.some(item=>item.pagePath == routesMap[RouteName.IntegralHome].path )
+    // console.log(isTabbar);
+    // const jumpWay = isTabbar ? switchTab : navigateTo;
+    switchTab({
+        url:RouteName.IntegralHome,
+    })
+    
+}
 
 const props = defineProps<{ presentLevel: any }>()
 
