@@ -423,7 +423,8 @@ const PostPayOrder = (code:string)=>{
   navigateTo({
     url:RouteName.Pay,
     props:{
-      orderCode:code
+      orderCode:code,
+      isIntegral:props.isIntegral??'0'
     }
   })
 }

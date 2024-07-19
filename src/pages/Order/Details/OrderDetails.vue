@@ -582,7 +582,8 @@ const PostPayOrder = ()=>{
   redirectTo({
     url:RouteName.Pay,
     props:{
-      orderCode:OrderData.value.code
+      orderCode:OrderData.value.code,
+      isIntegral:isIntegral.value??'0'
     }
   })
 }
