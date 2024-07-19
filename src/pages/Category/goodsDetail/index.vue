@@ -146,13 +146,13 @@
 				</view>
 			</view>
 		</view>
-		<view class="footer-box isIPhoneXRegexBottom" style="display: block;"
+		<view class="footer-box" style="display: block;"
 			v-if="existIntegral == GoodsExistIntegralEnum.Exist">
 			<van-button type="primary" round @click="handleShowModal('integral', 'shop')" custom-style='width:100%;'
 				:disabled="false">立即兑换</van-button>
 		</view>
 		<template v-else>
-			<view class="footer-box isIPhoneXRegexBottom" v-if="storeQuality == StoreQualityEnum.public || isBindGroup">
+			<view class="footer-box" v-if="storeQuality == StoreQualityEnum.public || isBindGroup">
 				<view class="footer-left">
 					<view class="share">
 						<image src="../../../static/images/common/share.png" mode="aspectFill"></image>
@@ -188,7 +188,7 @@
 					</view>
 				</view>
 			</view>
-			<view class="footer-box isIPhoneXRegexBottom" style="display: block;" v-else>
+			<view class="footer-box" style="display: block;" v-else>
 				<van-button type="primary" open-type="share" round custom-style='width:100%;'>分享给好友</van-button>
 			</view>
 		</template>
@@ -245,9 +245,13 @@ const { getCartCount, tempCartNum, showCartModal, btnMap } = useCartInfo()
 const { handleSave, curSku, curGoodsInfo, skuList, discountPrice, isExistActivePrice, setMinSkuData } = useCart({ goodsInfo: tempGoodsInfo, isWatchGoods: false, placeOrder, existIntegral })
 const { tagList, expressTagList, showExpressTip } = useCureInfo(tempGoodsInfo, curGoodsInfo)
 const containerStyle = computed<StyleValue>(() => {
-	const result: StyleValue = {};
+	let result: StyleValue = {};
 	if (isExistActivePrice.value) {
-		result.transform = "translate(0, -16rpx)";
+		// result.transform = "translate(0, -16rpx)";
+		result = {
+			marginTop: '-16rpx',
+			position: 'relative',
+		}
 	}
 	return result;
 });
@@ -344,7 +348,9 @@ onLoad((options: Options) => {
 	height: 10rpx;
 	border-radius: 4rpx;
 }
-
+:deep .header-title-container{
+	margin: 4rpx 0 20rpx 0 !important;
+}
 .shelve {
 	filter: opacity(50%);
 }
@@ -594,6 +600,8 @@ onLoad((options: Options) => {
 		justify-content: space-between;
 		width: 100vw;
 		padding: 16rpx 24rpx;
+		padding-bottom: calc(16rpx + constant(safe-area-inset-bottom));
+	    padding-bottom: calc(16rpx + env(safe-area-inset-bottom));
 		box-sizing: border-box;
 		background-color: #fff;
 		border-top: 2rpx solid #FFEDE5;
@@ -677,6 +685,9 @@ onLoad((options: Options) => {
 	}
 }
 
+:deep(.ql-editor) {
+	padding: 0 !important;
+}
 :deep(.ql-editor image) {
 	width: 100vw !important;
 	display: block;

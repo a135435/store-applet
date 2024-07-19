@@ -59,12 +59,13 @@
             </BannerContainer>
             <LoadLoading :show="goodsLoading" />
         </scroll-view>
+        <Tabbar />
     </view>
 </template>
 
 <script setup lang="ts">
 import { ref } from "vue";
-import { onLoad } from "@dcloudio/uni-app";
+import { onLoad, onShow } from "@dcloudio/uni-app";
 import CategoryBanner from "./components/CategoryBanner.vue";
 import BannerContainer from "@/components/BannerContainer/index.vue";
 import ServerBanner from "./components/ServerBanner.vue";
@@ -83,9 +84,15 @@ import goodsEmpty from "@/static/images/category/empty.png";
 import customerIcon from "@/static/images/home/customer.png";
 import storeIcon from "@/static/images/common/store.png";
 import searchIcon from "@/static/images/home/search.png";
+import Tabbar from "@/components/Tabbar/index.vue"
 import { systemStore } from "@/stores/modules/system";
 import { storeToRefs } from "pinia";
+import { routesMap } from "@/routes/maps";
+import { RouteName } from "@/routes/enums/routeNameEnum";
+import { useTabbar } from "@/components/Tabbar/hooks/useTabbar";
 const { isLimit } = storeToRefs(systemStore());
+const { setSelectedTabKey,setTabbarDisplay } = useTabbar()
+
 //otc modal
 const initParams = {
     // type: 1,
@@ -115,17 +122,30 @@ onLoad(() => {
     //获取药品数据
     reloadGoodsData();
 });
+
+onShow(()=>{
+    setSelectedTabKey(routesMap[RouteName.Home].path)
+    setTabbarDisplay(true)
+    // const pageInstance = getCurrentPages()[0]; 
+    // pageInstance.getTabBar((tabBar)=>{
+    //     tabBar.setData({
+    //         selected:routesMap[RouteName.Home].path
+    //     })
+    // })
+})
+
 </script>
 
 <style scoped lang="scss">
 $banner-radius: 16rpx;
+@import '@/components/Tabbar/style.scss';
 
 :deep(.van-image__img) {
     border-radius: $banner-radius;
 }
 
 .home-container {
-    height: 100vh;
+    height: calc(100vh - $tabber-height);
     width: 100vw;
     box-sizing: border-box;
     display: flex;

@@ -12,6 +12,8 @@
                 <!-- <view class="info-id">{{ userInfo.id }}</view> -->
             </view>
         </view>
+        <userLevel :presentLevel="presentLevel" v-if="isUseLevel"  />
+
         <!-- 我的订单 -->
         <view class="myOrder">
             <view class="recipeHintBox" v-if="recipeHint">
@@ -56,6 +58,8 @@
                 </template>
             </view>
         </view>
+        <Tabbar />
+
     </view>
 </template>
 
@@ -74,11 +78,18 @@ import { storeToRefs } from "pinia";
 import { watch } from 'vue';
 import { systemStore } from "@/stores/modules/system";
 import { order } from '../Order/hooks';
-const { isLimit } = systemStore()
+const { isLimit } = systemStore();
+import userLevel from "./components/userLevel.vue"
+import { useLevel } from "@/pages/IntegralHome/hooks"
+import { routesMap } from '@/routes/maps';
+import Tabbar from "@/components/Tabbar/index.vue"
+import { useTabbar } from "@/components/Tabbar/hooks/useTabbar";
 
+const { setSelectedTabKey,setTabbarDisplay } = useTabbar()
+const { presentLevel , isUseLevel } = useLevel();
 const userStore = useUserInfoStoreWithoutSetup();
-const {info:_userInfo} = storeToRefs(userStore)
-const { getRectSizeInfo, rectInfo } = userRectInfo()
+const {info:_userInfo ,token } = storeToRefs(userStore)
+const { getRectSizeInfo, rectInfo } = userRectInfo();
 const userInfo = reactive({
     nickname: '',
     id: '',
@@ -90,6 +101,7 @@ onLoad(async () => {
     getRectSizeInfo()
 })
 
+
 onShow(() => {
     if (userStore.token) {
         getUserInfoFn();
@@ -98,6 +110,14 @@ onShow(() => {
     } else {
         userInfo.nickname = '点此登录'
     }
+    setSelectedTabKey(routesMap[RouteName.User].path)
+    setTabbarDisplay(true)
+    // const pageInstance = getCurrentPages()[0]; 
+    // pageInstance.getTabBar((tabBar)=>{
+    //     tabBar.setData({
+    //         selected:routesMap[RouteName.User].path
+    //     })
+    // })
 })
 // 获取个人信息
 const getUserInfoFn = () => {
@@ -224,7 +244,7 @@ const serviceItems = ref<ItemInfo[]>([
     {
         img: "../../static/images/user/points.png",
         name: "积分",
-        url: RouteName.IntegralHome,
+        url:  RouteName.IntegralHome,
         count: 0,
         isShow:true
     },
@@ -248,6 +268,7 @@ const jumpTo = (url: RouteName | 'toast', props: Record<string, string | number>
     if (url !== 'toast') {
         if (url == RouteName.IntegralHome) {
             switchTab({ url })
+            return
         }
         navigateTo({ url, props })
     } else {
@@ -257,6 +278,8 @@ const jumpTo = (url: RouteName | 'toast', props: Record<string, string | number>
         })
     }
 }
+
+
 
 // 登录
 const loginFn = () => {
@@ -273,10 +296,18 @@ watch(()=>_userInfo.value.type,()=>{
         }
     })
 })
+
+watch(()=>token.value,(newV)=>{
+    const targer = serviceItems.value.find(item=>item.name === "积分" )
+    targer.url = newV ? RouteName.IntegralHome : RouteName.Login
+},{immediate:true})
 </script>
 
 <style scoped lang="scss">
+@import '@/components/Tabbar/style.scss';
 .user {
+    height: calc(100vh - $tabber-height);
+    overflow-y: auto;
     padding: 40rpx;
     box-sizing: border-box;
 
@@ -487,6 +518,7 @@ watch(()=>_userInfo.value.type,()=>{
 </style>
 <style lang="scss">
 page {
+    height: 100%;
     // 背景渐变
     background: linear-gradient(180deg, #D3E6FF 0%, #DCF7FF 25%, #F8F8F8 50%, #F8F8F8 100%);
 }

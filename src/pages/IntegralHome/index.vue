@@ -1,10 +1,10 @@
     <template>
-        <Navigation :navBackgroundColor="isShowIntegralStore ? '#FEF7D3':'#F8F8F8'" :showLeft="false" @arrowLeftHander="arrowLeftHander">
+        <Navigation :navBackgroundColor="getIsShowIntegralStore ? '#FEF7D3':'#F8F8F8'" :showLeft="showBackIcon" @arrowLeftHander="arrowLeftHander">
             <template #center>积分商城</template>
         </Navigation>
 
-        <scroll-view scroll-y class="homeContainer" :style="customStyle" :scroll-into-view="targetId"
-            scroll-with-animation v-if="isShowIntegralStore">
+        <scroll-view scroll-y class="homeContainer" :style="customStyle" :scroll-into-view="targetId" @scrolltolower="scrolltolower"
+            scroll-with-animation v-if="getIsShowIntegralStore">
             <image class="homeBg" :src="integralHomeBG" mode="scaleToFill" />
             <view class="home">
 
@@ -44,9 +44,9 @@
                     <view>{{ hintText }}</view>
                 </view>
                 <view class="mainContainer">
-                    <view v-if="isLogin">
+                    <view v-if="isLogin && isUseLevel">
                         <view class="levelTitle">会员等级</view>
-                        <level-swiper />
+                        <level-swiper :currentRef="currentRef" :levels="levels" />
                     </view>
                     <view class="mainContainerContent px-24">
                         <!-- 分类 -->
@@ -54,8 +54,8 @@
                             <view class="classifyContainer">
                                 <view class="classifyItem" v-for="(item, index) in categoryData" :key="index"
                                     @click="slideTo(item.id)">
-                                    <view class="item-icon">
-                                        <image :src="item.iconPath" mode="scaleToFill" />
+                                    <view >
+                                        <image :src="item.iconPath" class="item-icon" mode="scaleToFill" />
                                     </view>
                                     <view class="item-info">{{ item.name }}</view>
                                 </view>
@@ -134,7 +134,7 @@
                     </BannerContainer> -->
                         <!-- 范围筛选 -->
                         <BannerContainer custom-style="margin: 16rpx 0rpx;" id="fan" :is-show-title="false">
-                            <filter-goods />
+                            <filter-goods class="goodsCard" ref="filterGoodsRef" />
                         </BannerContainer>
                     </view>
                 </view>
@@ -172,14 +172,14 @@
             <image :src="integralStoreHide" mode="scaleToFill" />
             <view class="desc">商家暂未启用积分商城模块</view>
         </view>
-
+        <Tabbar />
     </template>
 
 <script setup lang="ts">
 import { getParamByKey } from "@/services/api/system"
 import { ref, computed, watch } from "vue"
 import { useCommon } from "@/hooks";
-const { jumpToUrl, contactUs } = useCommon();
+const { jumpToUrl, contactUs , jumpSwitchUrl } = useCommon();
 import searchIcon from "@/static/images/home/search.png";
 import switchover from "@/static/images/integralHome/switchover.png"
 import tip from "@/static/images/common/tip.png";
@@ -195,56 +195,62 @@ import goodsCard from "./components/goodsCard.vue"
 import levelSwiper from "./components/levelSwiper.vue"
 import filterGoods from "./components/filterGoods.vue"
 import { GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum"
-import { onLoad } from "@dcloudio/uni-app";
+import { onHide, onLoad, onShow } from "@dcloudio/uni-app";
 import { systemStore } from "@/stores/modules/system";
 import { storeToRefs } from "pinia";
-const { isShowIntegralStore } = storeToRefs(systemStore());
-
-import { useNumberToChinese, usePointRule, useIntegralInfo, useClassification } from "./hooks/index"
-
+const { isShowIntegralStore , getIsShowIntegralStore } = storeToRefs(systemStore());
+import { useNumberToChinese, usePointRule, useIntegralInfo, useClassification , useLevel } from "./hooks/index"
 import { isEmpty, isNullOrUnDef } from "@/utils/isUtils";
 import Navigation from "@/components/Navigation/index.vue"
-const { numberToChinese } = useNumberToChinese()
-const { pointRuleData } = usePointRule()
-const { hintText, pointChannelData, integralBalance, getBalance } = useIntegralInfo();
-const { categoryData, categoryListGoods, getExchangeGoods } = useClassification()
+import Tabbar from "@/components/Tabbar/index.vue"
+import { useTabbar } from "@/components/Tabbar/hooks/useTabbar";
+import { useSystemStoreWithoutSetup } from '@/stores/modules/system';
+const {navigationConfigList} = useSystemStoreWithoutSetup();
+
+const { setSelectedTabKey,setTabbarDisplay,isHiddenTabbar,navigationListRef } = useTabbar()
+
+const { numberToChinese } = useNumberToChinese();
+const { pointRuleData } = usePointRule(getIsShowIntegralStore);
+const { hintText, pointChannelData, integralBalance, getBalance , channelPopupShow , closeChannelPopup ,channelConfirm , channelId , channelName } = useIntegralInfo(getIsShowIntegralStore);
+const { categoryData, categoryListGoods, getExchangeGoods } = useClassification(getIsShowIntegralStore);
+const { currentRef , levels , isUseLevel , getLevelInfo } = useLevel();
+
+
 import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
 const userStore = useUserInfoStoreWithoutSetup();
 watch(() => integralBalance.value, (newV) => {
-    getExchangeGoods(newV)
+    getExchangeGoods(newV);
+    getLevelInfo();
 })
 
 import { useRectInfo } from "@/hooks"
+import { routesMap } from "@/routes/maps";
+import { RouteName } from "@/routes/enums/routeNameEnum";
 const { rectInfo } = useRectInfo()
 
 const customStyle = computed(() => {
     const { mBSize, rectbtnHeight, mTSize } = rectInfo.value
     return {
-        paddingTop: `${mBSize + rectbtnHeight + mTSize}px`
+        paddingTop: `${mBSize + rectbtnHeight + mTSize}px`,
+        height:isHiddenTabbar.value && '100vh !important'
     }
 })
 
 const arrowLeftHander = () => {
     console.log('点击返回');
+    jumpSwitchUrl('User')
+}
+
+const filterGoodsRef = ref(null)
+const scrolltolower = ()=>{
+    filterGoodsRef.value.scrolltolower()
 }
 
 const isLogin = computed(() => {
     return !isEmpty(userStore.token) && !isNullOrUnDef(userStore.token)
 })
 
-const channelPopupShow = ref(false)
-const closeChannelPopup = () => {
-    channelPopupShow.value = false
-}
-const channelName = ref('商城')
-const channelId = ref('')
-const channelConfirm = (event) => {
-    const checked = event.detail.value
-    channelName.value = checked.channelName;
-    channelId.value = checked.channelId;
-    channelPopupShow.value = false;
-    getBalance(checked.channelId)
-}
+
 
 const targetId = ref('')
 const slideTo = (id) => {
@@ -258,7 +264,6 @@ const slideTo = (id) => {
         return
     }
 
-    console.log('滚动');
     targetId.value = "jump" + id
     setTimeout(() => {
         targetId.value = ''
@@ -273,10 +278,23 @@ const ruleShow = ref(false)
 const dialogAffirm = () => {
     ruleShow.value = false
 }
-// 
+
+const showBackIcon = ref<boolean>(false)
+
+onShow(()=>{
+    setSelectedTabKey(routesMap[RouteName.IntegralHome].path)
+    const isTabbar = navigationConfigList.some(item=>item.pagePath == routesMap[RouteName.IntegralHome].path )
+    setTabbarDisplay(isTabbar);
+    showBackIcon.value = !isTabbar
+
+})
+onHide(()=>{
+    setTabbarDisplay(true);
+})
 
 </script>
 <style scoped lang="scss">
+@import '@/components/Tabbar/style.scss';
 .notOpen {
     width: 100%;
     height: 100%;
@@ -298,7 +316,7 @@ const dialogAffirm = () => {
 }
 
 .homeContainer {
-    height: 100%;
+    height: calc(100vh - $tabber-height);
     padding-top: 84rpx;
     box-sizing: border-box;
 
@@ -388,6 +406,7 @@ const dialogAffirm = () => {
                 }
 
                 .balanceChannel {
+                    margin-top: 10rpx;
                     color: #666666;
                     font-size: 20rpx;
                     font-weight: 400;
@@ -455,13 +474,10 @@ const dialogAffirm = () => {
                         height: 132rpx;
 
                         .item-icon {
+                            border-radius: 50%;
                             width: 96rpx;
                             height: 96rpx;
 
-                            image {
-                                width: 100%;
-                                height: 100%;
-                            }
                         }
 
                         .item-info {
@@ -600,7 +616,7 @@ const dialogAffirm = () => {
         .ruleTitle {
             font-size: 32rpx;
             font-weight: bold;
-            word-break: break-all;
+            // word-break: break-all;
             word-wrap: break-word;
         }
 
@@ -627,9 +643,12 @@ const dialogAffirm = () => {
 }
 
 .goodsCard {
-    :deep(.van-button--round) {
+    :deep(.van-button--info) {
         height: 56rpx;
         line-height: 56rpx;
+        // padding: 0rpx 12rpx !important;
+        white-space: nowrap;
+        width: 100% !important;
     }
 }
 </style>

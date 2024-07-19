@@ -6,7 +6,7 @@
                 <van-tab title="支出" :name="-1" ></van-tab>
             </van-tabs>
         </view>
-        <view class="recordContainer">
+        <view class="recordContainer" v-if="recordData.length>0" >
             <view class="recordItem" v-for="item in recordData" :key="item.id">
                 <view class="recordInfo">
                     <image :src="getRecordImg(item.source)" mode="scaleToFill"  v-if="active == 1"  />
@@ -23,6 +23,10 @@
                 </view>
             </view>
         </view>
+        <view v-else class="empty" >
+            <image :src="intergralEmpty" mode="scaleToFill" />
+            <view class="desc">积分明细为空</view>
+        </view>
         <LoadLoading :show='loading' />
     </view>
 </template>
@@ -35,8 +39,10 @@ import pointsRecordChakan from "@/static/images/integralHome/pointsRecord-chakan
 import pointsRecordLaifang from "@/static/images/integralHome/pointsRecord-laifang.png"
 import pointsRecordNotPay from "@/static/images/integralHome/pointsRecord-notPay.png"
 import pointsRecordQiandao from "@/static/images/integralHome/pointsRecord-qiandao.png"
+import pointsRecordSocial from "@/static/images/integralHome/pointsRecord-social.png"
 import pointsRecordShop from "@/static/images/integralHome/pointsRecord-shop.png"
 import LoadLoading from "@/components/LoadLoading/index.vue"
+import intergralEmpty from "@/static/images/integralHome/intergralEmpty.png"
 
 const active = ref(1);
 onShow(() => {
@@ -68,11 +74,16 @@ const getPointsRecordFn = (io) => {
         },
         "pageVO": page
     }).then(res => {
-        console.log(res, 'res');
         recordData.value.push(...res.records)
         total.value = res.total
     }).catch(err => {
-        console.log(err, '积分明细错误');
+        const text = err || '获取积分明细错误';
+        
+        uni.showToast({
+            title: text,
+            icon: 'none',
+            mask: true
+        })
 
     }).finally(()=>{
         loading.value = false
@@ -88,7 +99,7 @@ onReachBottom(()=>{
 })
 
 const getRecordName = (type, detail) => {
-    let title = ""
+    let title = "购物返还奖励"
     switch (type) {
         case 0:
             title = "积分到期未使用"
@@ -108,6 +119,9 @@ const getRecordName = (type, detail) => {
         case 5:
             title = "查看商品奖励"
             break;
+        case 6:
+            title = detail
+            break;
         default:
             break;
     }
@@ -115,7 +129,7 @@ const getRecordName = (type, detail) => {
 }
 
 const getRecordImg = (type)=>{
-    let img = null;
+    let img = pointsRecordShop;
     switch (type) {
         case 0:
             img = null
@@ -134,6 +148,9 @@ const getRecordImg = (type)=>{
             break;
         case 5:
             img = pointsRecordChakan
+            break;
+        case 6:
+            img = pointsRecordSocial
             break;
         default:
             break;
@@ -201,6 +218,22 @@ const getRecordImg = (type)=>{
                 color: #FF6864;
             }
         }
+    }
+}
+.empty {
+    padding-top: 48rpx;
+    box-sizing: border-box;
+    text-align: center;
+
+    image {
+        width: 520rpx;
+        height: 520rpx;
+    }
+
+    .desc {
+        font-weight: 400;
+        color: #666666;
+        font-size: 28rpx;
     }
 }
 </style>

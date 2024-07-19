@@ -37,7 +37,7 @@
 						</view>
 						<view class="goodsPrice" v-else>
 							<text class="totalMoneyIconS">￥</text>
-							<text class="priceNumber">{{ (item.price / 100).toFixed(2) }}</text>
+							<text class="priceNumber">{{ getPriceOractivity(item) }}</text>
 						</view>
 						<view class="goodsNumber"><van-icon name="cross" />{{ item.count }}</view>
 					</view>
@@ -71,10 +71,15 @@
 			</view>
 			<view class="totalPrice cGray">
 				合计：<view class="priceItemMoney">
-					<text class="totalMoneyIconS">￥</text><text class="moneyNumber">{{ (money / 100).toFixed(2)
-						}}</text>
-				</view>
+						<text class="integralNum" v-if="totalPoints > 0" >{{ totalPoints }}<text class="integralText">积分</text></text>
+						<text class="addIcon" v-if="totalPoints > 0 && money > 0">+</text>
+						<text class="totalMoneyIconS" v-if="money > 0" >￥</text>
+						<text class="moneyNumber" v-if="money > 0" >{{ (money / 100).toFixed(2) }}</text>
+					</view>
 			</view>
+		</view>
+		<view class="returnPoints" v-if="returnPoints > 0">
+			订单完成后可获得{{ returnPoints }}积分
 		</view>
 		<view class="footer">
 			<view class="footerLeft">
@@ -110,7 +115,7 @@ import { GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum"
 
 
 onLoad((e) => {
-	
+
 	const params = JSON.parse(decodeURIComponent(e.orderInfo))
 	// console.log(params, 'params+++' ,e);
 
@@ -127,6 +132,7 @@ onLoad((e) => {
 	goodsAmount.value = params.goodsAmount
 	totalPoints.value = params.totalPoints
 	shippingFee.value = params.shippingFee
+	returnPoints.value = params?.returnPoints
 	requestNo.value = params['request-no']
 	presId.value = !!params.presId && params.presId
 	GetPresctiptDetailFn()
@@ -152,6 +158,10 @@ const productStr = (item) => {
 		}
 	}
 	return ansName
+}
+// 计算价格或活动价格
+const getPriceOractivity = (item) => {
+	return item.priceType == 0 ? (item.price / 100).toFixed(2) : (item.activityPrice / 100).toFixed(2)
 }
 // 计算商品总数
 // const goodsTotalFn = () => {
@@ -191,7 +201,8 @@ const reuseNum = ref<number>(0) 	// 重复请求次数
 const placeOrder = ref<string | null>(null)   // 是否代下单
 const datailData = ref<any>({})
 const isIntegral = ref<boolean>(false)		// 是否积分商品
-const totalPoints = ref<number>(0)
+const totalPoints = ref<number>(0)			// 总积分
+const returnPoints = ref<number>(0)			// 返还积分
 // 获取处方单详情
 const GetPresctiptDetailFn = () => {
 	if (!presId.value) return
@@ -225,7 +236,7 @@ const payFn = () => {
 		if (isIntegral.value) {
 			integralGoodsOrder({
 				pointSpecId: goodsData.value[0].pointSpecId,
-				customerAddressVO: defaultAddress,
+				...createOrderData
 			})
 		} else {
 			memberCreateOrder(createOrderData)
@@ -553,9 +564,10 @@ page {
 				}
 
 				.priceItemMoney {
+					color: var(--primary-color);
+
 					.moneyNumber {
 						font-size: 28rpx;
-						color: var(--primary-color);
 					}
 				}
 			}
@@ -566,6 +578,9 @@ page {
 			justify-content: flex-end;
 			align-items: flex-end;
 			padding: 16rpx 0;
+			.priceItemMoney{
+				color: var(--primary-color);
+			}
 
 			.totalPriceTitle {
 				font-size: 28rpx;
@@ -578,6 +593,14 @@ page {
 
 		}
 
+	}
+
+	.returnPoints {
+		background: #fff;
+		padding: 24rpx;
+		border-radius: 16rpx;
+		color: #666666;
+		font-size: 28rpx;
 	}
 
 	.footer {
@@ -622,7 +645,13 @@ page {
 			margin-left: 20rpx;
 		}
 	}
+	.integralNum {
+		font-size: 36rpx;
+	}
 
+	.integralText {
+		font-size: 28rpx;
+	}
 	// ￥符号
 	.totalMoneyIcon {
 		color: var(--primary-color);

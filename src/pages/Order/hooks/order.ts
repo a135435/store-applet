@@ -168,6 +168,7 @@ export default function () {
         specName: '',
         // 积分
         exchangePoints: 0,
+        exchangePrice:0,
         // 修改时间
         updateTime: '',
         // 每次购买数量上限

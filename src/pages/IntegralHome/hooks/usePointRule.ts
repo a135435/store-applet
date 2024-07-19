@@ -2,7 +2,7 @@ import { onLoad } from "@dcloudio/uni-app";
 import { ref } from "vue";
 import { getRule } from "@/services/api/integralStore"
 
-export default function usePointRule() {
+export default function usePointRule(isShow) {
 
     const pointRuleData = ref([
         // {
@@ -32,7 +32,7 @@ export default function usePointRule() {
             name: '购买商品返还积分规则',
             content: {
                 1: '当商品配置可返还积分时，购买才可获得积分。',
-                2: '当商品超过退款申请时长限制后，才能获得积分。',
+                2: '当商品状态变更为已完成时，才能获得积分。',
                 3: '获得积分数等于购买时展示可获得积分数。'
             },
             condition: '商品管理中有上架商品配置可返还积分。',
@@ -58,6 +58,7 @@ export default function usePointRule() {
 
     // 获取积分规则
     const getRuleFn = () => {
+        if (!isShow.value) return
         getRule().then(res => {
            const returnRule = res.find(item=>item.id == 1)
            const consumeRule = res.find(item=>item.id == 2);

@@ -1,0 +1,106 @@
+import { RouteName } from "@/routes/enums/routeNameEnum"
+import { routesMap } from "@/routes/maps"
+import { listNavigationConfig } from "@/services/api/navigation"
+import { useSystemStoreWithoutSetup } from "@/stores/modules/system"
+import { ref } from "vue"
+
+const navigationPageEnum = {
+    /**商城首页 */
+    0: 'home',
+    /**积分首页 */
+    1: 'IntegralHome',
+    /**购物车 */
+    2: 'Cart',
+    /**个人中心 */
+    3: "User"
+}
+
+const navigationMap = {
+    [navigationPageEnum[0]]: {
+        "pagePath": routesMap[RouteName.Home].path,
+        "text": "首页",
+        "iconPath": "/static/images/tabbar/cate.png",
+        "selectedIconPath": "/static/images/tabbar/cate-selected.png"
+    },
+    [navigationPageEnum[1]]: {
+        "pagePath": routesMap[RouteName.IntegralHome].path,
+        "text": "积分商城",
+        "iconPath": "/static/images/tabbar/integralHome.png",
+        "selectedIconPath": "/static/images/tabbar/integralHome-selected.png"
+    },
+    [navigationPageEnum[2]]: {
+        "pagePath": routesMap[RouteName.Cart].path,
+        "text": "购物车",
+        "iconPath": "/static/images/tabbar/cart.png",
+        "selectedIconPath": "/static/images/tabbar/cart-selected.png"
+    },
+    [navigationPageEnum[3]]: {
+        "pagePath": routesMap[RouteName.User].path,
+        "text": "我的",
+        "iconPath": "/static/images/tabbar/home.png",
+        "selectedIconPath": "/static/images/tabbar/home-selected.png"
+    }
+}
+
+const defaultNavigation = [
+    navigationMap[navigationPageEnum[0]],
+    // navigationMap[navigationPageEnum[1]],
+    navigationMap[navigationPageEnum[2]],
+    navigationMap[navigationPageEnum[3]]
+]
+
+const selectedTabKeyRef = ref(routesMap[RouteName.Home].path)
+const navigationListRef = ref([])
+const isHiddenTabbar = ref(false)
+
+export function useTabbar() {
+    const systemStore = useSystemStoreWithoutSetup()
+    async function loadNavigationConfig() {
+        if (!navigationListRef.value.length) {
+            let navigationList = []
+            try {
+                const resp = await listNavigationConfig()
+                if (!resp.length) {
+                    navigationList = defaultNavigation
+                }
+                else {
+                    navigationList = resp.map(item => {
+                        return {
+                            ...navigationMap[navigationPageEnum[item.pointPage]],
+                            text: item.name,
+                            selectedIconPath: item.iconCheckedPath,
+                            iconPath: item.iconUncheckedPath
+                        }
+                    })
+                }
+            }
+            catch (e) {
+                console.log(e);
+                navigationList = defaultNavigation
+            }
+            try {
+                systemStore.setNavigationConfigList(navigationList)
+                navigationListRef.value = navigationList
+                if (navigationListRef.value[0].pagePath !== 'pages/Home/index') {
+                    wx.switchTab({ url: `${navigationListRef.value[0].pagePath}` })
+                }
+            } catch (e) {
+                console.log(e);
+            }
+        }
+    }
+    function setSelectedTabKey(key:string){
+        selectedTabKeyRef.value = key
+    }
+    function setTabbarDisplay(status:boolean){
+        isHiddenTabbar.value = !status
+    }
+    return {
+        loadNavigationConfig,
+        selectedTabKeyRef,
+        navigationListRef,
+        setSelectedTabKey,
+        isHiddenTabbar,
+        setTabbarDisplay
+    }
+}

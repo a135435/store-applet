@@ -86,6 +86,7 @@ export default function ({ goodsInfo, isWatchGoods = true }: Props) {
   /**订单确定 */
   const handleConfirmOrder = async (callback?: () => void) => {
     if (!token.value) {
+      callback && callback();
       jumpToUrl("Login");
       return;
     }
@@ -123,7 +124,6 @@ export default function ({ goodsInfo, isWatchGoods = true }: Props) {
   watch(
     () => goodsInfo.value,
     () => {
-      console.log(isWatchGoods,'isWatchGoods');
       if (!isWatchGoods) {
         return;
       }

@@ -8,9 +8,11 @@ export interface SystemInterface{
     /** 是否限制显示健康板块内容 */
     isLimit:boolean,
     /** 是否开启积分商城 */
-    isShowIntegralStore:boolean | string
+    isShowIntegralStore:boolean,
     /**商城性质 */
     storeQuality:StoreQualityEnum.public,
+    /** 导航配置 */ 
+    navigationConfigList:[],
 }
 export const systemStore = defineStore(StoreNamesEnum.system, {
     state: ():SystemInterface => {
@@ -34,7 +36,15 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
       setStoreQuality(quality: number) {
         this.storeQuality = quality;
       },
+      setNavigationConfigList(config){
+        this.navigationConfigList = config
+      },
     },
+    getters:{
+      getIsShowIntegralStore:state=>{
+        return state.isShowIntegralStore
+      }
+    }
   });
   
   export function useSystemStoreWithoutSetup() {

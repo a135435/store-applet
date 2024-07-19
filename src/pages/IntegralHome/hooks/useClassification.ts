@@ -6,7 +6,8 @@ import { JunmpType } from "@/hooks/useCommon"
 
 import { ref } from "vue"
  
-export default function useClassification(){
+export default function useClassification(isShow){
+    
     onLoad(()=>{
         getcategoryListFn()
     })
@@ -24,9 +25,9 @@ export default function useClassification(){
     ])
     // 获取积分分类列表
     const getcategoryListFn = ()=>{
+        if (!isShow.value) return
         categoryList({data:{type:4}}).then(res=>{
-            console.log(res ,'分类列表');   
-            categoryData.value.push(...res)         
+            categoryData.value.push(...res || [] )         
             getcategoryListGoods(res)
         }).catch(err=>{
             console.log(err);
@@ -37,7 +38,7 @@ export default function useClassification(){
             })
         })
     }
-    const pageVO= {current: 1, size: 4}
+    const pageVO= {current: 1, size: 10}
     const categoryListGoods = ref<{
         title:string,
         isHaveMore:boolean,
@@ -71,9 +72,8 @@ export default function useClassification(){
             }
             try {
                 const res = await pointProductPage({ data:{cateId:categoryList[i].id} , pageVO})
-                console.log(res);
                 categoryGoodsItem.goodsData = res.records
-                categoryGoodsItem.isHaveMore = res.total > 4;
+                categoryGoodsItem.isHaveMore = res.total > 10;
                 categoryListGoods.value.push(categoryGoodsItem)
             } catch (error) {
                 uni.showToast({
@@ -89,7 +89,7 @@ export default function useClassification(){
     const getExchangeGoods = (meIntegral)=>{
         pointProductSearch({ data:{minPoints:0,maxPoints:meIntegral} , pageVO}).then(res=>{
             categoryListGoods.value[0].goodsData = res.records;
-            categoryListGoods.value[0].isHaveMore = res.total > 4;
+            categoryListGoods.value[0].isHaveMore = res.total > 10;
             
         }).catch(err=>{
             uni.showToast({

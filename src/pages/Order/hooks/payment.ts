@@ -120,7 +120,8 @@ export function UserPayment() {
         redirectTo({
             url: RouteName.OrderDetail,
             props: {
-                orderCode
+                orderCode,
+                isIntegral:isIntegralRef ? GoodsExistIntegralEnum.Exist : GoodsExistIntegralEnum.NotExist
             }
         })
     }

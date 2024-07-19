@@ -59,6 +59,7 @@
 				</van-button>
 			</view>
 		</view>
+		<Tabbar />
 	</view>
 </template>
 <script lang="ts" setup>
@@ -76,6 +77,11 @@ import { userInfoStore } from "@/stores/modules/user";
 import { useCartData } from "./hooks"
 import { useCommon } from "@/hooks";
 import { GoodsType } from "@/enum/goodsTypeEnum"
+import { routesMap } from "@/routes/maps"
+import { RouteName } from "@/routes/enums/routeNameEnum"
+import Tabbar from "@/components/Tabbar/index.vue"
+import { useTabbar } from "@/components/Tabbar/hooks/useTabbar"
+const { setSelectedTabKey,setTabbarDisplay } = useTabbar()
 
 const { token } = storeToRefs(userInfoStore())
 const { jumpToUrl } = useCommon()
@@ -118,10 +124,14 @@ onShow(() => {
 	if (token.value) {
 		reloadData()
 	}
+	setSelectedTabKey(routesMap[RouteName.Cart].path)
+	setTabbarDisplay(true)
 })
+
 
 </script>
 <style lang="scss" scoped>
+@import '@/components/Tabbar/style.scss';
 :deep(.van-empty__image){
 	width: 520rpx;
 	height: 520rpx;
@@ -131,17 +141,20 @@ onShow(() => {
 }
 
 .cart-box {
-	padding: 20rpx 20rpx 70rpx*2;
 	box-sizing: border-box;
 	width: 100vw;
-	height: 100vh;
+    height: calc(100vh - $tabber-height);
 	background-color: #F8F8F8;
-
+	display: flex;
+	flex-direction: column;
+	
 	.cart-container {
-		height: 100%;
+		padding: 20rpx;
+		box-sizing: border-box;
+		flex: 1;
+		overflow: auto;
 
 		.cart-list {
-			// height: calc(100% - 70rpx);
 			box-sizing: border-box;
 			border-radius: 30rpx;
 			background-color: #fff;
@@ -238,9 +251,6 @@ onShow(() => {
 	.footer-box {
 		background-color: #fff;
 		padding: 20rpx;
-		position: fixed;
-		left: 0;
-		bottom: 0;
 		display: flex;
 		align-items: center;
 		justify-content: space-between;

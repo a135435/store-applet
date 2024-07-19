@@ -1,6 +1,6 @@
 <template>
     <view class="order-agent">
-        <BannerContainer :isShowTitle="false" custom-style="margin-bottom: 16rpx;">
+        <!-- <BannerContainer :isShowTitle="false" custom-style="margin-bottom: 16rpx;">
             <view class="group-warp">
                 <view class="group-header">
                     <view class="header-left">群管id：{{ groupInfo.id }}</view>
@@ -19,7 +19,7 @@
                     </view>
                 </view>
             </view>
-        </BannerContainer>
+        </BannerContainer> -->
         <BannerContainer :isShowTitle="false">
             <view class="order-banner" @click="handleNav">
                 <image :src="order_null" mode="aspectFit"></image>
