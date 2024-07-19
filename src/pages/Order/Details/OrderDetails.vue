@@ -278,7 +278,7 @@
           <preMessage v-else-if="PresShow" :datailData = datailData></preMessage>
         </view>
       </view>
-      <view class="details-operation" v-if="isIntegral=='1'" >
+      <view class="details-operation" v-if="placeOrder!='1'" >
         <view v-if="OrderData.status === 3" class="details-button1" style="grid-template-columns: 2fr 2fr 3fr;">
           <view v-show="afterSaleStatic(21) && isIntegral!='1'" class="left-button" :style="{gridColumn: afterSaleStatic(22)?'':2}">
             <van-button round type="default" @click="jumpClick('RefundDetails',OrderData)">申请退款</van-button>
