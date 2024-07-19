@@ -19,6 +19,7 @@ const checkTimeInfo = {
 }
 const userStore = useUserInfoStoreWithoutSetup();
 const systemStore = useSystemStoreWithoutSetup()
+
 onLaunch(async() => {
   console.log("App Launch");
   bootstrap()
@@ -31,6 +32,7 @@ onLaunch(async() => {
   }
   isAlreadyLaunch = true
 });
+
 onShow(async() => {
   console.log("App Show");
   if(isAlreadyLaunch){
@@ -45,6 +47,7 @@ onShow(async() => {
   }
   
 });
+
 onHide(() => {
   console.log("App Hide");
 });
@@ -59,7 +62,6 @@ async function jumpToGoodsDetailByState(state:string){
       if (hasMobile) {
         const _loginCode = await getLoginCode()
         try {
-          // await userLogin(_loginCode)
           const userInfo = await accountLogin({code:_loginCode})
           userStore.setUserInfo(userInfo)
 	        userStore.setToken(userInfo.token)
@@ -82,6 +84,7 @@ async function jumpToGoodsDetailByState(state:string){
     return
   }
 }
+
 async function checkState() {
   let _state:string
   let _type = null
@@ -96,8 +99,13 @@ async function checkState() {
   systemStore.setNavigationConfigList([])
   checkTimeInfo.timestamp = extraData.timestamp
   if(options.scene == 1167){
-    _state = extraData.state ?? extraData.mallLink
-    _type = extraData.mallLink
+    if(extraData.wxEntityId){
+      userStore.setDefaultChannelId(extraData.wxEntityId)
+    }
+    else{
+      _state = extraData.state ?? extraData.mallLink
+      _type = extraData.mallLink
+    }
   }
   else{
     _state = options.query.scene

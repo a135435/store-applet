@@ -2,13 +2,14 @@ import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
 const userStore = useUserInfoStoreWithoutSetup();
 import { findRemindExpirePoints, getAvailPoints, getPointChannel } from "@/services/api/integralStore"
 
-import { ref } from "vue"
+import { ref, watch } from "vue"
 import { onLoad, onShow } from "@dcloudio/uni-app";
 
 
 /**获取积分余额 渠道 过期提醒  */
 export default function useIntegralInfo(isShow) {
     const hintText = ref('')
+    let isInit = false
     // 获取积分过期提醒
     const getRemindExpirePoints = () => {
         if (!userStore.token) return
@@ -41,7 +42,7 @@ export default function useIntegralInfo(isShow) {
         if (!userStore.token) return
         getPointChannel().then(res => {
             pointChannelData.value = res;
-            getBalance(res.length > 0 ? channelId.value : '')
+            // getBalance(res.length > 0 ? channelId.value : '')
         }).catch(err => {
             uni.showToast({
                 title: '获取积分渠道失败',
@@ -65,6 +66,28 @@ export default function useIntegralInfo(isShow) {
         getBalance(checked.channelId);
         // getLevelInfo()
     }
+
+    watch(pointChannelData,(newVal)=>{
+        if(newVal.length){
+            if(userStore.defaultChannelId && !isInit){
+                const target = newVal.find(item=>item.channelId == userStore.defaultChannelId)
+                if(target){
+                    isInit = true
+                    channelId.value = userStore.defaultChannelId
+                    channelName.value = target.channelName;
+                }
+                else{
+                    channelName.value = '0'
+                }
+            }
+            getBalance(channelId.value);
+           
+        }
+        else{
+            getBalance('')
+        }
+    })
+
 
     return {
         hintText,               // 过期提示

@@ -25,6 +25,7 @@ interface UserInfoState{
   userInfo:UserInfoInterface,
   _token:string | null,
   isBindGroup:boolean,
+  defaultChannelId:string
 }
 
 export const userInfoStore = defineStore(StoreNamesEnum.userInfo, {
@@ -43,6 +44,8 @@ export const userInfoStore = defineStore(StoreNamesEnum.userInfo, {
       },
       _token: null,
       isBindGroup:true,
+      /**默认公众号EntityId */
+      defaultChannelId:''
     };
   },
   getters: {
@@ -91,6 +94,9 @@ export const userInfoStore = defineStore(StoreNamesEnum.userInfo, {
     setBindGroup(isBind: boolean) {
       this.isBindGroup = isBind;
     },
+    setDefaultChannelId(channelId:string){
+      this.defaultChannelId = channelId
+    }
   },
 });
 
