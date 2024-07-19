@@ -85,22 +85,6 @@
                   :custom-style="customBtn_right"
               >分享给客户</van-button>
             </view>
-            <view v-else-if="props.isIntegral == '1'" style="float: right;margin-top: 24rpx">
-              <view v-if="item.status == 3">
-                <van-button
-                    v-show="card_static_list[3].operation_left"
-                    size="small"
-                    @click="buttonClick(false,3,item.code,null,item.fromType)"
-                    :custom-style="customBtn_left"
-                >{{ card_static_list[3].operation_left}}</van-button>
-                <van-button
-                    v-show="card_static_list[3].operation_right"
-                    size="small"
-                    @click="buttonClick(true,3,item.code,item.completeType,item.fromType)"
-                    :custom-style="customBtn_right"
-                >{{ card_static_list[item.status].operation_right }}</van-button>
-              </view>
-            </view>
             <view v-else style="float: right;margin-top: 24rpx">
               <van-button
                   v-show="card_static_list[item.status].operation_left"

@@ -279,14 +279,7 @@
       </view>
       <view class="details-operation" v-if="placeOrder!='1'" >
         <view v-if="OrderData.status === 3" class="details-button1" style="grid-template-columns: 2fr 2fr 3fr;">
-          <view class="right-button" style="grid-column: 3">
-            <van-button round type="primary" @click="buttonClick('请确认是否收到该货物')">确认收货</van-button>
-          </view>
-        </view>
-      </view>
-      <view class="details-operation" v-else-if="placeOrder!='1'" >
-        <view v-if="OrderData.status === 3" class="details-button1" style="grid-template-columns: 2fr 2fr 3fr;">
-          <view v-show="afterSaleStatic(21)" class="left-button" :style="{gridColumn: afterSaleStatic(22)?'':2}">
+          <view v-show="afterSaleStatic(21) && isIntegral!='1'" class="left-button" :style="{gridColumn: afterSaleStatic(22)?'':2}">
             <van-button round type="default" @click="jumpClick('RefundDetails',OrderData)">申请退款</van-button>
           </view>
           <view v-show="afterSaleStatic(22)" class="left-button">
@@ -296,17 +289,17 @@
             <van-button round type="primary" @click="buttonClick('请确认是否收到该货物')">确认收货</van-button>
           </view>
         </view>
-        <view v-else-if="OrderData.status === 4 &&  afterSaleStatic(21) && ComparisonTime(OrderData.refundApplyDeadline)" class="details-button1" style="grid-template-columns: 1fr 1fr 1fr;">
+        <view v-else-if="OrderData.status === 4 &&  afterSaleStatic(21) && ComparisonTime(OrderData.refundApplyDeadline)  && isIntegral!='1'" class="details-button1" style="grid-template-columns: 1fr 1fr 1fr;">
           <view class="left-button" style="grid-column: 3">
             <van-button round type="default" @click="jumpClick('RefundDetails',OrderData)">申请退款</van-button>
           </view>
         </view>
         <view v-else-if="OrderData.status === 2" class="details-button1" style="grid-template-columns: 1fr 1fr 1fr;">
-          <view v-show="afterSaleStatic(21) && afterSaleStatic(22)" class="left-button" style="grid-column: 2">
+          <view v-show="afterSaleStatic(21) && afterSaleStatic(22)  && isIntegral!='1'" class="left-button" style="grid-column: 2">
             <van-button round type="default" @click="jumpClick('RefundDetails',OrderData)">申请退款</van-button>
           </view>
-          <view v-show="afterSaleStatic(22) || afterSaleStatic(21)" class="right-button" style="grid-column: 3">
-            <van-button round type="primary" @click="afterSaleStatic(22)?jumpClick('CancelDetail',OrderData):jumpClick('RefundDetails',OrderData)">{{ afterSaleStatic(22)?'取消订单':'申请退款' }}</van-button>
+          <view v-show="afterSaleStatic(22) || (afterSaleStatic(21) && isIntegral!='1')" class="right-button" style="grid-column: 3">
+            <van-button round type="primary" @click="afterSaleStatic(21) && isIntegral!='1'?jumpClick('RefundDetails',OrderData):jumpClick('CancelDetail',OrderData)">{{ afterSaleStatic(21) && isIntegral!='1'?'申请退款':'取消订单' }}</van-button>
           </view>
         </view>
         <view v-else-if="OrderData.status === 1" class="details-button1">
