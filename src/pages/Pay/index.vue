@@ -311,9 +311,12 @@ const isTwo409 = (err) => {
             reuseNum.value = 0
         }
     } else {
+		const text = err || err.data?.message || '获取预支付信息失败'
+
         uni.showToast({
-            title: err.data?.message || '获取预支付信息失败',
-            icon: 'none'
+            title: text,
+            icon: 'none',
+            mask:true
         })
     }
 }
