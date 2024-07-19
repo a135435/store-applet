@@ -58,9 +58,8 @@
       <view class="item-bottom">
         <view style="display: flex;flex-direction: column;">
           <view class="item-price" >
-            <view :style="{float: 'right',width:item.status == 1 && isIntegral!='1'?'100%':''}">
-              <text v-if="isIntegral=='1'">订单金额￥{{item.money / 100??'0.00'}}</text>
-              <view v-else-if="item.status == 1">
+            <view :style="{float: 'right',width:item.status == 1?'100%':''}">
+              <view v-if="item.status == 1">
                 <view v-if="item.cancellationTime" class="time-item">
                   <van-count-down use-slot :ref="`countDown${index}`" :time="item.cancellationTime" @change="timeDataChange(index,$event)" @finish="timeFinish(item.code)">
                     <text v-if="item.timeData.days">{{ item.timeData.days }}天</text>
@@ -69,7 +68,7 @@
                     <text>{{ item.timeData.seconds>=10?item.timeData.seconds:'0'+item.timeData.seconds }}后订单自动取消</text>
                   </van-count-down>
                 </view>
-                <text style="float:right;">订单金额￥{{item.money / 100}}</text>
+                <text style="float:right;">订单金额￥{{item.money / 100??'0.00'}}</text>
               </view>
               <text v-else-if="item.status == 5">合计￥{{item.money / 100}}</text>
               <text v-else>实付款￥{{item.money / 100}}</text>
