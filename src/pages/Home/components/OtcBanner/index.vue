@@ -1,7 +1,7 @@
 <template>
     <view class="card-list">
         <view class="card-item" v-for="(item) in goodsList" :key="item.id">
-            <OtcCard  :card-info="item" img-width="100%" ></OtcCard>
+            <OtcCard  :card-info="item" :imgWidth="335" :imgHeight="335" ></OtcCard>
         </view>
     </view>
 </template>

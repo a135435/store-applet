@@ -1,7 +1,7 @@
 <template>
     <view class="card-list">
         <view class="card-item" v-for="item in cureData" :key="item.id">
-            <CureCard :cardInfo="item" imgWidth="100%"  />
+            <CureCard :cardInfo="item" :imgWidth="335" :imgHeight="335" />
         </view>
     </view>
 </template>
