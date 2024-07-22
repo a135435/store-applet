@@ -449,7 +449,6 @@ page {
 		.goodsItem {
 			display: flex;
 			justify-content: space-between;
-			align-items: center;
 			padding: 20rpx 0;
 
 			.goodsImg {
@@ -464,7 +463,7 @@ page {
 			}
 
 			.goodsItemInfo {
-				height: 128rpx;
+				min-height: 128rpx !important;
 				flex: 1;
 				display: flex;
 				flex-direction: column;
@@ -492,6 +491,7 @@ page {
 				.priceAndNum {
 					display: flex;
 					justify-content: space-between;
+					margin-top: 12rpx;
 				}
 
 				.goodsPrice {

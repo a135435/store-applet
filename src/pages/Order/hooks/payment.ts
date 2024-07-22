@@ -121,7 +121,7 @@ export function UserPayment() {
             url: RouteName.OrderDetail,
             props: {
                 orderCode,
-                isIntegral:isIntegralRef ? GoodsExistIntegralEnum.Exist : GoodsExistIntegralEnum.NotExist
+                isIntegral:isIntegralRef.value ? GoodsExistIntegralEnum.Exist : GoodsExistIntegralEnum.NotExist
             }
         })
     }
