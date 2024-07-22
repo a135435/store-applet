@@ -3,7 +3,7 @@
         <view class="header-store-box" :style="[
             customStyle,
             customStyleHeader,
-            { height: `${rectInfo.rectbtnHeight}px` },
+            { minHeight: `${rectInfo.rectbtnHeight}px` },
         ]">
             <image v-if="headerInfo.isEnableImg == 0 && headerInfo.imgPath" class="store-logo"
                 :src="headerInfo.imgPath">

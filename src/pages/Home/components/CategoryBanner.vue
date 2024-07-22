@@ -148,7 +148,8 @@ onMounted(() => {
         .card-item {
             position: relative;
             box-sizing: border-box;
-            width:calc(50% - 11rpx);
+            // width:calc(50% - 11rpx);
+            width: 336rpx;
             height: 144rpx;
 
             .card-warp {

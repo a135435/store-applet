@@ -109,7 +109,8 @@ const handleNav = (key: ServerKeys) => {
 
     .card-item {
         position: relative;
-        width:calc(50% - 11rpx);
+        // width:calc(50% - 11rpx);
+        width: 336rpx;
         height: 160rpx;
 
         .card-warp {
