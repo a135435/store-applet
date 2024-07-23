@@ -1,10 +1,13 @@
 import { ref, reactive } from "vue"
 import { GetPayStatus, QueryOrderPayment } from "@/services/api/payment"
-import { QueryOrderPayment as QueryOrderPaymentIntegral  } from "@/services/api/integralStore"
+import { QueryOrderPayment as QueryOrderPaymentIntegral } from "@/services/api/integralStore"
 import { isNUllString } from "@/utils/isUtils"
 import { navigateTo, redirectTo } from '@/routes/utils/navigateUtils';
 import { RouteName } from '@/routes/enums/routeNameEnum';
-import { GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum"
+import { GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
+import { PayTypeEnum } from '@/pages/Pay/type'
+const isIntegralRef = ref<boolean>(false);  // 是否积分支付
+const payTypeRef = ref<PayTypeEnum>(PayTypeEnum.OnlinePay);    // 支付方式
 
 export function UserPayment() {
     interface ResponseObject {
@@ -16,13 +19,15 @@ export function UserPayment() {
         timeStamp?: null | string;
         [property: string]: any;
     }
-    const isIntegralRef = ref<boolean>(false)
+
+
     /**
      * @param response 预支付参数
      * @param orderCode 订单编号
      * @description 调起微信支付
      */
-    const paymentFn = (response: ResponseObject, orderCode: string, payType,isIntegral:GoodsExistIntegralEnum): void => {
+    const paymentFn = (response: ResponseObject, orderCode: string, payType:PayTypeEnum, isIntegral: GoodsExistIntegralEnum): void => {
+        payTypeRef.value = payType
         isIntegralRef.value = isIntegral == GoodsExistIntegralEnum.Exist
         uni.requestPayment({
             provider: 'wxpay',
@@ -33,15 +38,15 @@ export function UserPayment() {
             signType: response.signType,
             paySign: response.paySign,
             success(res) {
-                getPayStatusFn(orderCode, payType)
+                getPayStatusFn(orderCode)
             },
             fail(res) {
-                console.log(res,'支付错误回调');
-                
+                console.log(res, '支付错误回调');
+
                 wx.getSystemInfo({
                     success: (res) => {
                         // 判断是不是移动设备
-                        if (res.platform !== 'android' && res.platform !== 'ios') { getPayStatusFn(orderCode, payType) } else {
+                        if (res.platform !== 'android' && res.platform !== 'ios') { getPayStatusFn(orderCode) } else {
                             uni.showToast({
                                 title: '支付失败',
                                 icon: 'error',
@@ -55,10 +60,24 @@ export function UserPayment() {
     }
 
     /**
+     * @param token 跳转富友小程序所需要token
+     * @description 打开富友小程序支付
+     */
+    const fuiouPayFn = (token,payType:PayTypeEnum, isIntegral: GoodsExistIntegralEnum) => {
+        payTypeRef.value = payType;
+        isIntegralRef.value = isIntegral == GoodsExistIntegralEnum.Exist
+        uni.openEmbeddedMiniProgram({
+            appId: 'wxe2ae77d4cbb8abf0', 
+            path: `/pages/qrPay/qrPay?t=${token}`,
+            envVersion: 'release', // 打开环境
+        })
+    }
+
+    /**
      * @param orderCode 订单编号
      * @description 获取支付状态
      */
-    const getPayStatusFn = async (orderCode: string, payType): Promise<void> => {
+    const getPayStatusFn = async (orderCode: string): Promise<void> => {
         uni.showLoading({
             title: '支付结果查询中...',
             mask: true
@@ -66,7 +85,7 @@ export function UserPayment() {
         var num = 0;
         getStatus()
         function getStatus() {
-            
+
             GetPayStatus({ orderCode }).then(res => {
                 console.log(res, '支付状态查询');
                 if (!isNUllString(res.state)) {
@@ -88,7 +107,7 @@ export function UserPayment() {
                         getStatus()
                     }, 1000)
                 } else {
-                    getQueryOrderPayment(orderCode, payType)
+                    getQueryOrderPayment(orderCode)
                 }
 
             })
@@ -96,12 +115,11 @@ export function UserPayment() {
     }
 
     // 主动获取支付状态
-    const getQueryOrderPayment = (orderCode: string, payType) => {
+    const getQueryOrderPayment = (orderCode: string) => {
         const params = {
             orderCode,
-            payType
+            payType:payTypeRef.value
         }
-        // const QueryOrderPaymentApi = is
         const QueryOrderPaymentApi = isIntegralRef.value ? QueryOrderPaymentIntegral : QueryOrderPayment
         QueryOrderPaymentApi(params).then(res => {
 
@@ -121,13 +139,15 @@ export function UserPayment() {
             url: RouteName.OrderDetail,
             props: {
                 orderCode,
-                isIntegral:isIntegralRef.value ? GoodsExistIntegralEnum.Exist : GoodsExistIntegralEnum.NotExist
+                isIntegral: isIntegralRef.value ? GoodsExistIntegralEnum.Exist : GoodsExistIntegralEnum.NotExist
             }
         })
     }
 
     return {
-        paymentFn
+        paymentFn,
+        fuiouPayFn,
+        getPayStatusFn
     }
 }
 

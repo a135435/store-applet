@@ -9,3 +9,9 @@ export const enum StoreQualityEnum {
     /**私有性质 */
     private,
 }
+
+export const enum StorePayMode {
+    notPay,
+    weChatPay,
+    fuiouPay
+}
