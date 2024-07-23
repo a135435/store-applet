@@ -51,7 +51,6 @@ export interface MemberInfo {
 }
 interface Params {
 	keyword: string;
-	info:MemberInfo
 }
 const props = withDefaults(defineProps<Props>(), {
 	show: false,
@@ -68,24 +67,12 @@ const _show = computed({
 })
 const initParams:Params = {
 	keyword: "",
-	info: {
-		id:"",
-		name:"",
-		nickname:"",
-		unionId:"",
-		img:"",
-		groupMgrId:"",
-		groupMgrName:"",
-		dealerId:"",
-		dealerName:"",
-	},
 }
-const modal = ref({ ...initParams })
+const modal = ref({...initParams})
 const { loadStatus, loading, handleLoad, reloadData, memberList } = useMemberData(modal)
 const showAction = ref<boolean>(false)
 const onClose = () => {
 	_show.value = false
-	emits('refresh',{...modal.value.info})
 }
 const onSearch = (e) => {
 	modal.value.keyword = (e.detail as string).trim()
@@ -97,13 +84,13 @@ const onCancel = () => {
 	reloadData()
 }
 const handleClick = (item: MemberInfo) => {
-	modal.value.info = {...item}
-	onClose()
+	emits('refresh', {...item})
+	_show.value = false
 }
 watch(() => props.show, (val) => {
 	if (val) {
 		showAction.value = false
-		modal.value = { ...initParams }
+		modal.value = {...initParams}
 		reloadData()
 	}
 })
