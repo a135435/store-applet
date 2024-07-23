@@ -5,20 +5,23 @@ import { bindGroupManager } from "./services/api/placeOrder";
 import { getDisplayStatue , getParamByKey,getGlobalConfigs } from "./services/api/system";
 import { getLoginCode } from "./utils/wxSdkUtils/account";
 import { navigateTo } from "./routes/utils/navigateUtils";
+import { routesMap } from "@/routes/maps";
 import { RouteName } from "./routes/enums/routeNameEnum";
 import { userLogin } from "./utils/accountUtils";
 import { isObject } from "./utils/isUtils";
 import { useSystemStoreWithoutSetup } from "./stores/modules/system";
 import { useUserInfoStoreWithoutSetup } from "./stores/modules/user";
 import { SystemParamKeyEnum } from "@/enum/systemConfigEnum"
-
+import { StoreNamesEnum,StoreQualityEnum , StorePayMode } from "@/enum/storeNamesEnum";
+import {UserPayment} from "@/pages/Order/hooks/payment"
+const { getPayStatusFn } = UserPayment()
 let isAlreadyLaunch = false
 const checkTimeInfo = {
   timestamp:void 0,
   isUse:false,
 }
 const userStore = useUserInfoStoreWithoutSetup();
-const systemStore = useSystemStoreWithoutSetup()
+const systemStore = useSystemStoreWithoutSetup();
 
 onLaunch(async() => {
   console.log("App Launch");
@@ -33,7 +36,13 @@ onLaunch(async() => {
   isAlreadyLaunch = true
 });
 
-onShow(async() => {
+onShow(async(options) => {
+  const payUrl = routesMap[RouteName.Pay].path
+  if (options.path == payUrl && systemStore.payMode == StorePayMode.fuiouPay ) {
+    if (options.referrerInfo?.extraData?.code != "cancel" ) {
+      getPayStatusFn(options.query.orderCode)
+    }
+  }
   console.log("App Show");
   if(isAlreadyLaunch){
     try{
@@ -190,6 +199,7 @@ async function getGlobalConfigsFn() {
     const res = await getGlobalConfigs({version:systemStore.version})
     systemStore.setLimit(res.isLimit)
     systemStore.setIsShowIntegralStore(res.isShowIntegralstore)
+    systemStore.setPayMode(res.payMode)
   } catch (error) {
     console.log('getGlobalConfigs error:',error)
   }

@@ -1,6 +1,6 @@
 import { defineStore } from "pinia";
 import { stores } from "@/stores";
-import { StoreNamesEnum,StoreQualityEnum } from "@/enum/storeNamesEnum";
+import { StoreNamesEnum,StoreQualityEnum , StorePayMode } from "@/enum/storeNamesEnum";
 
 export interface SystemInterface{
     /** 版本 */
@@ -12,7 +12,9 @@ export interface SystemInterface{
     /**商城性质 */
     storeQuality:StoreQualityEnum.public,
     /** 导航配置 */ 
-    navigationConfigList:[],
+    navigationConfigList?:[],
+    /** 支付方式  */
+    payMode:StorePayMode
 }
 export const systemStore = defineStore(StoreNamesEnum.system, {
     state: ():SystemInterface => {
@@ -21,6 +23,7 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
         isLimit: true,
         isShowIntegralStore:true,
         storeQuality:StoreQualityEnum.public,
+        payMode:StorePayMode.weChatPay,
       };
     },
     actions: {
@@ -39,6 +42,9 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
       setNavigationConfigList(config){
         this.navigationConfigList = config
       },
+      setPayMode(type){
+        this.payMode = type
+      }
     },
     getters:{
       getIsShowIntegralStore:state=>{

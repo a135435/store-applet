@@ -124,13 +124,15 @@ import { ToCheckOut, WXPay, DeliveryPay, GetRequestNo } from "@/services/api/pay
 import { ToCheckOut as ToCheckOutIntegral , WXPay as WXPayIntegral } from "@/services/api/integralStore"
 import { onLoad } from "@dcloudio/uni-app";
 import { UserPayment } from "@/pages/Order/hooks/index";
-const { paymentFn } = UserPayment()
+const { paymentFn , fuiouPayFn } = UserPayment()
 import { navigateTo, redirectTo } from '@/routes/utils/navigateUtils';
 import { RouteName } from '@/routes/enums/routeNameEnum';
 import TipModal from "@/pages/Order/components/Tip.vue";
 import { GoodsType } from "@/enum/goodsTypeEnum";
 import { GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum"
-
+import { systemStore } from "@/stores/modules/system";
+import { storeToRefs } from "pinia";
+const { payMode } = storeToRefs(systemStore());
 
 
 // 商品名称拼接
@@ -279,7 +281,11 @@ const wxPayFn = () => {
     const isIntegralRef = isIntegral.value ? GoodsExistIntegralEnum.Exist:GoodsExistIntegralEnum.NotExist
     payApi(params, requestNo.value).then((res) => {
         reuseNum.value = 0
-        paymentFn(res.response, res.orderCode, params.payType,isIntegralRef)
+        if(payMode.value == 2){
+            fuiouPayFn(res.orderInfo,params.payType,isIntegralRef)
+        }else{
+            paymentFn(res.response, res.orderCode, params.payType,isIntegralRef)
+        }
     }).catch(err => {
         isTwo409(err)
     }).finally(() => {
