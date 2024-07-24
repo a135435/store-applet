@@ -46,12 +46,14 @@ import radioNormal from "@/static/images/user/orderAgent/radioNormal.png";
 import radioActive from "@/static/images/user/orderAgent/radioActive.png";
 import { confirmCustomer } from "@/services/api/placeOrder";
 import { useCommon } from '@/hooks'
+type GoodsTypes = 1 | 2 | 3
+type GoodsNames = '药品' | '疗法' | '普通商品'
 interface Params {
     memberName:string;
     memberInfo:MemberInfo;
     courseName:string;
     courseInfo:CourseInfo;
-    goodsType:GoodsNamesType;
+    goodsType:GoodsTypes;
 }
 type TypeCard = 'member' | 'course' | 'goods'
 const { jumpToUrl } = useCommon()
@@ -78,11 +80,11 @@ const initParams:Params = {
 const modal = ref({ ...initParams })
 const showMember = ref<boolean>(false)
 const showCourse = ref<boolean>(false)
-const goodsTypeMap = ref<Record<GoodsNamesType, GoodsNames>>(
+const goodsTypeMap = ref<Record<GoodsTypes, GoodsNames>>(
     {
         '1': '药品',
         '2': '疗法',
-        // '3':'普通商品'
+        '3':'普通商品'
     }
 )
 const handleClick = (type: TypeCard) => {
@@ -149,7 +151,7 @@ const handleSave = async () => {
             mask:true,
             complete: () => {
                 setTimeout(() => {
-                    const urlKey = modal.value.goodsType == 1 ? 'Cate' : 'Therapy'
+                    const urlKey = modal.value.goodsType !== 2 ? 'Cate' : 'Therapy'
                     jumpToUrl(urlKey, {
                         placeOrder: 1,
                         type:modal.value.goodsType

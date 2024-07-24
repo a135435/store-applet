@@ -1,7 +1,7 @@
 <template>
     <view class="card-list">
         <view class="card-item" v-for="item in cureData" :key="item.id">
-            <CureCard :cardInfo="item" imgWidth="100%"  />
+            <CureCard :cardInfo="item" :imgWidth="336" :imgHeight="336" />
         </view>
     </view>
 </template>
@@ -24,7 +24,8 @@ const props = withDefaults(defineProps<{
     flex-wrap: wrap;
     justify-content: space-between;
     .card-item {
-        width: calc(50% - 11rpx);
+        // width: calc(50% - 11rpx);
+        width: 336rpx;
         margin-bottom: 20rpx;
     }
 }

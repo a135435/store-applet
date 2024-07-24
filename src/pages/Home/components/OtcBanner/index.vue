@@ -1,7 +1,7 @@
 <template>
     <view class="card-list">
         <view class="card-item" v-for="(item) in goodsList" :key="item.id">
-            <OtcCard  :card-info="item" img-width="100%" ></OtcCard>
+            <OtcCard  :card-info="item" :imgWidth="336" :imgHeight="336" ></OtcCard>
         </view>
     </view>
 </template>
@@ -24,7 +24,8 @@ const props = withDefaults(defineProps<{
     justify-content: space-between;
     .card-item{
         margin-bottom: 20rpx;
-        width: calc(50% - 11rpx);
+        // width: calc(50% - 11rpx);
+        width: 336rpx;
     }
 }
 </style>

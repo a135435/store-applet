@@ -53,20 +53,15 @@ const _show = computed({
 	get: () => props.show,
 	set: (val) => emits("update:show", val),
 });
-const initParams:{title:string,info:CourseInfo} = {
+const initParams:{title:string} = {
 	title: "",
-	info:{
-		courseId:'',
-		title:'',
-	}
 };
-const modal = ref({ ...initParams });
+const modal = ref({ ...initParams});
 const { loadStatus, loading, handleLoad, reloadData, courseList } =
 	useCourseData(modal);
 const showAction = ref<boolean>(false);
 const onClose = () => {
 	_show.value = false;
-	emits("refresh", {...modal.value.info});
 };
 const onSearch = (e) => {
 	modal.value.title = (e.detail as string).trim();
@@ -78,16 +73,15 @@ const onCancel = () => {
 	reloadData();
 };
 const handleClick = (item:CourseInfo) => {
-	modal.value.info.courseId = item.courseId
-	modal.value.info.title = item.title
-	onClose();
+	emits("refresh", {...item});
+	_show.value = false;
 };
 watch(
 	() => props.show,
 	(val) => {
 		if (val) {
 			showAction.value = false
-			modal.value = { ...initParams }
+			modal.value =  {...initParams}
 			reloadData()
 		}
 	}
