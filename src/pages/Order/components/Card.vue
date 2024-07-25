@@ -22,7 +22,7 @@
           </view>
         </view>
       </view>
-      <view @click="jumpToDetails(item.code)">
+      <view @click="jumpToDetails(item.code,item.orderItemDTOList[0].type)">
         <view class="card">
           <view class="card-left">
             <van-image width="112rpx" fit="contain" height="112rpx" radius="16rpx" :src="item.orderItemDTOList[0].productImgPath" />
@@ -35,7 +35,7 @@
                 </view>
               </view>
               <view class="item-title">
-                <view v-if="isIntegral=='1'" style="white-space: nowrap;">{{(item.orderItemDTOList[0].exchangePoints??0) + (item.orderItemDTOList[0].exchangePrice?'积分+￥' + item.orderItemDTOList[0].exchangePrice / 100:'积分')}}</view>
+                <view v-if="isIntegral=='1' || item.orderItemDTOList[0].type == 3" style="white-space: nowrap;">{{(item.orderItemDTOList[0].exchangePoints??0) + (item.orderItemDTOList[0].exchangePrice?'积分+￥' + item.orderItemDTOList[0].exchangePrice / 100:'积分')}}</view>
                 <view v-else>￥{{item.orderItemDTOList[0].price / 100}}</view>
               </view>
             </view>
@@ -211,7 +211,7 @@ const step = ref({
   shipCompanyName:''
 })
 // 前往订单详情
-const jumpToDetails = (item:string) => {
+const jumpToDetails = (item:string,type:number) => {
   if (props.active == 4){
     navigateTo({
       url:RouteName.AfterSaleDetail,
@@ -225,7 +225,7 @@ const jumpToDetails = (item:string) => {
       props:{
         orderCode:item,
         placeOrder:props.placeOrder,
-        isIntegral:props.isIntegral
+        isIntegral:type==3?'1':props.isIntegral
       }
     })
   }

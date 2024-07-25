@@ -209,7 +209,7 @@ import { onLoad, onShareAppMessage } from "@dcloudio/uni-app";
 import { ref, computed, reactive, watch, type StyleValue } from "vue"
 import { isNullOrUnDef } from "@/utils/isUtils";
 import type { GoodsDetailModalType } from "./types";
-import SuspendGloblue from "./components/SuspendGloblue.vue";
+// import SuspendGloblue from "./components/SuspendGloblue.vue";
 import GoodsSkuModal from "./components/GoodsSkuModal/index.vue"
 import CartModal from "./components/CartModal/index.vue"
 import GoodsTitle from "./components/GoodsTitle.vue"
