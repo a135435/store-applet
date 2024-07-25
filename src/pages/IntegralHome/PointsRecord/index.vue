@@ -192,6 +192,10 @@ const getRecordImg = (type)=>{
                     .recordTitle {
                         font-size: 28rpx;
                         color: #333333;
+                        display: -webkit-box;
+                        -webkit-line-clamp: 2;
+                        -webkit-box-orient: vertical;
+                        overflow: hidden;
                     }
 
                     .recordInfo {
@@ -216,6 +220,8 @@ const getRecordImg = (type)=>{
             .pointsNumSubtract{
                 font-size: 28rpx;
                 color: #FF6864;
+                word-break: keep-all;
+                display: flex;
             }
         }
     }
