@@ -181,7 +181,7 @@ const getCheckOut = () => {
         money.value = isIntegral.value ? mixPointPaymentDTO.value.onlinePayment : onlinePaymentDTO.value.onlinePayment
     }).catch(err => {
         uni.showToast({
-            title: err.data?.message || '获取订单信息失败',
+            title: err || '获取订单信息失败',
             icon: 'none'
         })
     })
