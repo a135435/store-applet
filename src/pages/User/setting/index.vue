@@ -17,7 +17,7 @@
                         maxlength="15">
                 </van-cell>
                 <van-cell title="手机号码" :value="userInfo.mobile"></van-cell>
-                <view v-if="userInfo.isAuth">
+                <!-- <view v-if="userInfo.isAuth">
                     <van-cell title="身份证号码" :value="userInfo.idNo"></van-cell>
                     <van-cell title="真实姓名" :value="userInfo.name"></van-cell>
                     <van-cell title="性别" :value="userInfo.gender"></van-cell>
@@ -27,7 +27,7 @@
                         <view slot="right-icon" @click="toVerify" style="color: #1677FF;">去认证<van-icon name="arrow" />
                         </view>
                     </van-cell>
-                </view>
+                </view> -->
                 <van-cell v-for="(item, index) in agreementMap" :title="item.title" is-link
                     @click="toAgreement(item.src, item.title)" :key="index"></van-cell>
             </van-cell-group>
@@ -170,12 +170,12 @@ const editUserInfoFn = async () => {
 }
 
 // 跳转到认证页面
-const toVerify = () => {
-    if (!userStore.token) return
-    navigateTo({
-        url: RouteName.UserVerify
-    })
-}
+// const toVerify = () => {
+//     if (!userStore.token) return
+//     navigateTo({
+//         url: RouteName.UserVerify
+//     })
+// }
 // 跳转登录页
 const toLogin = ()=>{
     navigateTo({
