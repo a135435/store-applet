@@ -15,3 +15,7 @@ export const enum StorePayMode {
     weChatPay,
     fuiouPay
 }
+export const enum StoreFyPayMode{
+    currentApp = 1,
+    fyApp = 2
+}

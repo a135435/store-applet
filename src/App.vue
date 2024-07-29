@@ -200,6 +200,7 @@ async function getGlobalConfigsFn() {
     systemStore.setLimit(res.isLimit)
     systemStore.setIsShowIntegralStore(res.isShowIntegralstore)
     systemStore.setPayMode(res.payMode)
+    systemStore.setFyPayMode(res.fyPayMode)
   } catch (error) {
     console.log('getGlobalConfigs error:',error)
   }
