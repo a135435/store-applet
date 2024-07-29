@@ -132,7 +132,7 @@ import { GoodsType } from "@/enum/goodsTypeEnum";
 import { GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum"
 import { systemStore } from "@/stores/modules/system";
 import { storeToRefs } from "pinia";
-const { payMode } = storeToRefs(systemStore());
+const { payMode , fyPayMode } = storeToRefs(systemStore());
 
 
 // 商品名称拼接
@@ -281,7 +281,7 @@ const wxPayFn = () => {
     const isIntegralRef = isIntegral.value ? GoodsExistIntegralEnum.Exist:GoodsExistIntegralEnum.NotExist
     payApi(params, requestNo.value).then((res) => {
         reuseNum.value = 0
-        if(payMode.value == 2){
+        if(payMode.value == 2 && fyPayMode.value == 2 ){
             fuiouPayFn(res.orderInfo,params.payType,isIntegralRef)
         }else{
             paymentFn(res.response, res.orderCode, params.payType,isIntegralRef)

@@ -6,7 +6,7 @@ const enum SystemApiEnum{
 	getDisplayStatue="/systemConfig/getDisplayStatue",
 	getConfigMessage = "/systemConfig/findAppletSubscriptionMessageNotifications",
 	getParamByKey = "/systemConfig/getParamByKey",
-	getGlobalConfigs = "/globalConfigs/getGlobalConfigs",
+	getGlobalConfigs = "/globalConfigs/applet/getGlobalConfigs",
 }
 interface SystemConfigParams{
 	version:string
