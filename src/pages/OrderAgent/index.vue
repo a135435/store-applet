@@ -33,11 +33,13 @@
             </view>
         </BannerContainer>
         <view class="footer-box" v-if="_token">
-            <view class="btn" :style="{ backgroundImage: item.bgColor }" @click="jumpToUrl(item.key, { placeOrder: 1 })"
-                v-for="(item, index) in btnList" :key="item.key">
-                <view class="btn-label">{{ item.label }}</view>
-                <image :src="item.icon" mode="aspectFit" class="btn-icon"></image>
-            </view>
+            <template v-for="(item, index) in btnList" :key="item.key">
+                <view v-if="item.isShow" class="btn" :style="{ backgroundImage: item.bgColor }" 
+                    @click="jumpToUrl(item.key, { placeOrder: 1 })">
+                    <view class="btn-label">{{ item.label }}</view>
+                    <image :src="item.icon" mode="aspectFit" class="btn-icon"></image>
+                </view>
+            </template>
         </view>
         <GroupModal @refresh="getGroupInfo" :selectKey="groupInfo.id" v-model:show="showGroupModal"></GroupModal>
     </view>
@@ -55,25 +57,31 @@ import { userInfoStore } from "@/stores/modules/user";
 import GroupModal from "./components/GroupModal/index.vue";
 import type { GroupInfo } from "./components/GroupModal/index.vue";
 import { storeToRefs } from "pinia";
-const { info: userInfo, _token } = storeToRefs(userInfoStore())
+import { systemStore } from "@/stores/modules/system";
+import { StoreTypeEnum } from "@/enum/storeNamesEnum";
 interface BtnItem {
     label: string,
     icon: string,
     key: 'Order' | 'PrescriptionList',
     bgColor: string,
+    isShow: boolean,
 }
+const { info: userInfo, _token } = storeToRefs(userInfoStore())
+const { storeType } = storeToRefs(systemStore())
 const { jumpToUrl } = useCommon()
 const btnList = ref<BtnItem[]>([
     {
         key: 'Order',
         label: "下单记录",
         icon: historyIcon,
+        isShow: true,
         bgColor: "linear-gradient(to right,#FFF4EF 0%, #FFDCD6 100%)",
     },
     {
         key: 'PrescriptionList',
         label: "处方药",
         icon: presIcon,
+        isShow: storeType.value == StoreTypeEnum.medicine,
         bgColor: "linear-gradient(to right,#EDF6FF 0%, #CDE5FF 100%)",
     }
 ])
@@ -86,7 +94,6 @@ const initGroupParams = {
 const groupInfo = ref<GroupInfo>({ ...initGroupParams })
 const showGroupModal = ref<boolean>(false)
 const getGroupInfo = (info: GroupInfo) => {
-    console.log(info);
     if (info?.id) {
         groupInfo.value = { ...info }
         return
@@ -100,6 +107,17 @@ const handleNav = () => {
         jumpToUrl('Login')
     }
 }
+watch(() => storeType.value, (val) => {
+    btnList.value.forEach(item => {
+        if (item.key == 'PrescriptionList') {
+            if (val == StoreTypeEnum.medicine) {
+                item.isShow = true
+            } else {
+                item.isShow = false
+            }
+        }
+    })
+})
 </script>
 
 <style scoped lang="scss">
@@ -175,6 +193,7 @@ const handleNav = () => {
         width: 100%;
         display: flex;
         justify-content: space-between;
+        gap: 16rpx;
 
         .btn {
             font-weight: bold;
@@ -185,7 +204,8 @@ const handleNav = () => {
             align-items: center;
             justify-content: space-between;
             border-radius: 20rpx;
-            width: 343rpx;
+            //width: 343rpx;
+            flex: 1;
 
             image {
                 width: 96rpx;

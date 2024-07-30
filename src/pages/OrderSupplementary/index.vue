@@ -19,7 +19,8 @@
             </van-cell>
             <van-cell title="购买商品" :is-link="false">
                 <van-radio-group :value="modal.goodsType" @change="onChange" direction="horizontal">
-                    <van-radio label-class="radio-label" :name="key" use-icon-slot v-for="(value, key) in goodsTypeMap" :key="key">
+                    <van-radio label-class="radio-label" :name="key" use-icon-slot v-for="(value, key) in goodsTypeMap"
+                        :key="key">
                         {{ value }}
                         <template #icon>
                             <image class="radio-icon" :src="modal.goodsType == key ? radioActive : radioNormal" />
@@ -38,7 +39,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref, watch } from "vue";
 import BannerContainer from "@/components/BannerContainer/index.vue";
 import MemberModal, { type MemberInfo } from "./components/MemberModal/index.vue";
 import CourseModal, { type CourseInfo } from "./components/CourseModal/index.vue";
@@ -46,47 +47,56 @@ import radioNormal from "@/static/images/user/orderAgent/radioNormal.png";
 import radioActive from "@/static/images/user/orderAgent/radioActive.png";
 import { confirmCustomer } from "@/services/api/placeOrder";
 import { useCommon } from '@/hooks'
+import { storeToRefs } from "pinia";
+import { systemStore } from "@/stores/modules/system";
+import { StoreTypeEnum } from "@/enum/storeNamesEnum";
 type GoodsTypes = 1 | 2 | 3
 type GoodsNames = '药品' | '疗法' | '普通商品'
 interface Params {
-    memberName:string;
-    memberInfo:MemberInfo;
-    courseName:string;
-    courseInfo:CourseInfo;
-    goodsType:GoodsTypes;
+    memberName: string;
+    memberInfo: MemberInfo;
+    courseName: string;
+    courseInfo: CourseInfo;
+    goodsType: GoodsTypes;
 }
 type TypeCard = 'member' | 'course' | 'goods'
+type StoreType = 'common' | 'medicine'
+const { storeType } = storeToRefs(systemStore()) 
 const { jumpToUrl } = useCommon()
-const initParams:Params = {
+const initParams: Params = {
     memberName: '请选择',
     memberInfo: {
-		id:"",
-		name:"",
-		nickname:"",
-		unionId:"",
-		img:"",
-		groupMgrId:"",
-		groupMgrName:"",
-		dealerId:"",
-		dealerName:"",
-	},
+        id: "",
+        name: "",
+        nickname: "",
+        unionId: "",
+        img: "",
+        groupMgrId: "",
+        groupMgrName: "",
+        dealerId: "",
+        dealerName: "",
+    },
     courseName: '请选择',
     courseInfo: {
-        title:'',
-        courseId:''
+        title: '',
+        courseId: ''
     },
-    goodsType: 1
+    goodsType: null
 }
 const modal = ref({ ...initParams })
 const showMember = ref<boolean>(false)
 const showCourse = ref<boolean>(false)
-const goodsTypeMap = ref<Record<GoodsTypes, GoodsNames>>(
-    {
+//医药商城
+const typeMap: Record<StoreType, Record<number, GoodsNames>> = {
+    'common': {
+        '3': '普通商品'
+    },
+    'medicine': {
         '1': '药品',
         '2': '疗法',
-        '3':'普通商品'
     }
-)
+}
+const goodsTypeMap = ref<Record<number, GoodsNames>>({})
 const handleClick = (type: TypeCard) => {
     switch (type) {
         case 'course':
@@ -104,7 +114,7 @@ const handleMemberRefresh = (info: MemberInfo) => {
         modal.value.memberName = info.nickname
     } else {
         modal.value.memberName = '请选择'
-        modal.value.memberInfo = {...initParams.memberInfo}
+        modal.value.memberInfo = { ...initParams.memberInfo }
     }
 }
 const handleCourseRefresh = (info: CourseInfo) => {
@@ -113,7 +123,7 @@ const handleCourseRefresh = (info: CourseInfo) => {
         modal.value.courseName = info.title
     } else {
         modal.value.courseName = '请选择'
-        modal.value.courseInfo = {...initParams.courseInfo}
+        modal.value.courseInfo = { ...initParams.courseInfo }
     }
 }
 const handleCheck = () => {
@@ -134,10 +144,10 @@ const handleSave = async () => {
     try {
         const params = {
             data: {
-                sgMemberEntityVO:{
+                sgMemberEntityVO: {
                     ...modal.value.memberInfo
                 },
-                sgCourseEntityVO:{
+                sgCourseEntityVO: {
                     ...modal.value.courseInfo
                 }
             }
@@ -147,14 +157,14 @@ const handleSave = async () => {
         uni.hideLoading()
         uni.showToast({
             title: "保存成功",
-            icon:'none',
-            mask:true,
+            icon: 'none',
+            mask: true,
             complete: () => {
                 setTimeout(() => {
                     const urlKey = modal.value.goodsType !== 2 ? 'Cate' : 'Therapy'
                     jumpToUrl(urlKey, {
                         placeOrder: 1,
-                        type:modal.value.goodsType
+                        type: modal.value.goodsType
                     })
                 }, 1200)
             }
@@ -171,6 +181,17 @@ const handleSave = async () => {
 const onChange = (e) => {
     modal.value.goodsType = e.detail
 }
+watch(()=>storeType.value,(val)=>{
+  if(val == StoreTypeEnum.medicine){
+    goodsTypeMap.value = {...typeMap.medicine}
+    modal.value.goodsType = 1
+    return
+  }
+  goodsTypeMap.value = {...typeMap.common}
+  modal.value.goodsType = 3
+},{
+  immediate: true
+})
 </script>
 
 <style scoped lang="scss">
@@ -194,9 +215,10 @@ const onChange = (e) => {
     padding-right: 20rpx;
 }
 
-:deep(.van-radio__label){
+:deep(.van-radio__label) {
     padding-left: 6rpx;
 }
+
 .order-sup {
     width: 100vw;
     height: 100vh;

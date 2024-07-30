@@ -78,7 +78,6 @@ import { storeToRefs } from "pinia";
 import { watch } from 'vue';
 import { systemStore } from "@/stores/modules/system";
 import { order } from '../Order/hooks';
-const { isLimit } = systemStore();
 import userLevel from "./components/userLevel.vue"
 import { useLevel } from "@/pages/IntegralHome/hooks"
 import { routesMap } from '@/routes/maps';
@@ -89,6 +88,7 @@ const { setSelectedTabKey,setTabbarDisplay } = useTabbar()
 const { presentLevel , isUseLevel } = useLevel();
 const userStore = useUserInfoStoreWithoutSetup();
 const {info:_userInfo ,token } = storeToRefs(userStore)
+const { getStoreType } = storeToRefs(systemStore()) ;
 const { getRectSizeInfo, rectInfo } = userRectInfo();
 const userInfo = reactive({
     nickname: '',
@@ -225,14 +225,14 @@ const serviceItems = ref<ItemInfo[]>([
         name: "我的处方",
         url: RouteName.PrescriptionList,
         count: 0,
-        isShow:isLimit,
+        isShow:getStoreType.value,
     },
     {
         img: "../../static/images/user/drugTaker.png",
         name: "用药人",
         url: RouteName.UserBuyerList,
         count: 0,
-        isShow:isLimit,
+        isShow:getStoreType.value,
     },
     {
         img: "../../static/images/user/coupon.png",
@@ -293,6 +293,14 @@ watch(()=>_userInfo.value.type,()=>{
     serviceItems.value.forEach((item)=>{
         if(item.name == '代下单'){
             item.isShow = _userInfo.value.type == UserType.GroupMgr
+        }
+    })
+})
+
+watch(()=>getStoreType.value,(val)=>{
+    serviceItems.value.forEach((item)=>{
+        if(item.name == '我的处方' || item.name == '用药人'){
+            item.isShow = val
         }
     })
 })
