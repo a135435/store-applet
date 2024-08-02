@@ -46,7 +46,7 @@
             </BannerContainer>
             <BannerContainer v-if="getStoreType&&cureData.length" custom-style="margin-top: 16rpx;" title="健康疗法">
                 <CureBanner :cureData="cureData" />
-                <van-empty description="暂无疗法" v-if="cureData.length" :image="goodsEmpty" />
+                <van-empty description="暂无疗法" v-if="!cureData.length" :image="goodsEmpty" />
                 <LoadLoading :show="loading" />
             </BannerContainer>
             <view class="wrap-cure-btn" @click="jumpToUrl('Therapy')" v-if="getStoreType && cureTotal > 10">

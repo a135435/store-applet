@@ -23,7 +23,7 @@ export const enum StoreFyPayMode{
 /**商城类型 */
 export const enum StoreTypeEnum{
     /**普通商城 */
-    common,
+    common = 1,
     /**医药商城 */
     medicine
 }
