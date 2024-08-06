@@ -13,7 +13,7 @@
         <view style="display: flex;justify-content: space-between;  ">
           <view class="item-num" style="margin-right: auto;display: flex;">
             <view v-if="placeOrder!='1' && item.fromType == '3'" class="ethicals">代下单</view>
-            <view v-else-if="isIntegral == '1'" class="ethicals">积分兑换</view>
+            <view v-else-if="isIntegral == '1' || item.type == '3'" class="ethicals">积分兑换</view>
             <view style="margin-right: 8rpx;">订单编号:{{item.code}}</view>
             <van-image style="margin: 0; padding: 0;height: auto;" fit="fill" width="28rpx" height="28rpx" src="../../../static/images/order/复制.png" @click="copy(item.code)"/>
           </view>
@@ -22,7 +22,7 @@
           </view>
         </view>
       </view>
-      <view @click="jumpToDetails(item.code,item.orderItemDTOList[0].type)">
+      <view @click="jumpToDetails(item.code,item.type)">
         <view class="card">
           <view class="card-left">
             <van-image width="112rpx" fit="contain" height="112rpx" radius="16rpx" :src="item.orderItemDTOList[0].productImgPath" />
@@ -35,12 +35,12 @@
                 </view>
               </view>
               <view class="item-title">
-                <view v-if="isIntegral=='1' || item.orderItemDTOList[0].type == 3" style="white-space: nowrap;">{{(item.orderItemDTOList[0].exchangePoints??0) + (item.orderItemDTOList[0].exchangePrice?'积分+￥' + item.orderItemDTOList[0].exchangePrice / 100:'积分')}}</view>
+                <view v-if="isIntegral=='1' || item.type == 3" style="white-space: nowrap;">{{(item.orderItemDTOList[0].exchangePoints??0) + (item.orderItemDTOList[0].exchangePrice?'积分+￥' + item.orderItemDTOList[0].exchangePrice / 100:'积分')}}</view>
                 <view v-else>￥{{item.orderItemDTOList[0].price / 100}}</view>
               </view>
             </view>
             <view class="card-text">
-              <view v-show="item.orderItemDTOList[0].type == 3 || isIntegral=='1'" class="item-desc" style="margin-right: auto">
+              <view v-show="item.type == 3 || isIntegral=='1'" class="item-desc" style="margin-right: auto">
                 <text>{{item.orderItemDTOList[0].specName}}</text>
               </view>
               <view class="item-desc" style="margin-left: auto">

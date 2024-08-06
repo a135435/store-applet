@@ -2,6 +2,7 @@ export interface card_list {
     code: string;
     id: number;
     money: number;
+    type: number | null;
     orderItemDTOList: AppletOrderItemDTO[];
     presId: number;
     status: number;
