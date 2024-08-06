@@ -6,8 +6,8 @@ const enum SystemApiEnum{
 	getDisplayStatue="/systemConfig/getDisplayStatue",
 	getConfigMessage = "/systemConfig/findAppletSubscriptionMessageNotifications",
 	getParamByKey = "/systemConfig/getParamByKey",
-	addWxMsgHistory = "/applet/wxMsgHistory/add",
 	getGlobalConfigs = "/applet/globalConfigs/getGlobalConfigs",
+	addWxMsgHistory = "/applet/wxMsgHistory/add"
 }
 interface SystemConfigParams{
 	version:string
