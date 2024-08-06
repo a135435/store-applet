@@ -120,7 +120,7 @@ const save = () => {
     }
   }).then(e=>{
     // 消息订阅注释
-    // subscribeMessage([systemConfigEnum.afterSales])
+    subscribeMessage([{type:systemConfigEnum.afterSales,boundId:e}])
     redirectTo({
       url:RouteName.AfterSaleDetail,
       props:{
