@@ -248,7 +248,7 @@ const payFn = () => {
 // 会员创建订单
 const memberCreateOrder = (createOrderData) => {
 	CreateOrder(createOrderData, requestNo.value).then((res) => {
-		// subscribeMessage([systemConfigEnum.orderShipping]).finally(()=>{
+		subscribeMessage([{type:systemConfigEnum.orderShipping,boundId:res}]).finally(()=>{
 		// 跳转到收银台页面	
 		redirectTo({
 			url: RouteName.Pay,
@@ -256,7 +256,7 @@ const memberCreateOrder = (createOrderData) => {
 				orderCode: res
 			}
 		})
-		// })
+		})
 		// 支付
 		// paymentFn(res.response, res.orderCode)
 	}).catch((err) => {

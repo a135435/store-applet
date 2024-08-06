@@ -251,16 +251,27 @@ const save = () => {
     }
   }).then(e=>{
     // 消息订阅注释
-    // let mesList = [
-    //   systemConfigEnum.refundSuccessful,
-    //   systemConfigEnum.refundFailure
-    // ]
-    // if (Number(form.value.type) == 1){
-    //   mesList.push(systemConfigEnum.afterSales)
-    // }else {
-    //   mesList.push(systemConfigEnum.orderReturn)
-    // }
-    // subscribeMessage(mesList)
+    let mesList = [
+      {
+        type:systemConfigEnum.refundSuccessful,
+        boundId:e
+      },{
+        type:systemConfigEnum.refundFailure,
+        boundId:e
+      }
+    ]
+    if (Number(form.value.type) == 1){
+      mesList.push({
+        type:systemConfigEnum.afterSales,
+        boundId:e
+      })
+    }else {
+      mesList.push({
+        type:systemConfigEnum.orderReturn,
+        boundId:e
+      })
+    }
+    subscribeMessage(mesList)
     redirectTo({
       url:RouteName.AfterSaleDetail,
       props:{

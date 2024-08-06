@@ -7,6 +7,7 @@ const enum SystemApiEnum{
 	getConfigMessage = "/systemConfig/findAppletSubscriptionMessageNotifications",
 	getParamByKey = "/systemConfig/getParamByKey",
 	getGlobalConfigs = "/globalConfigs/applet/getGlobalConfigs",
+	addWxMsgHistory = "/applet/wxMsgHistory/add"
 }
 interface SystemConfigParams{
 	version:string
@@ -24,6 +25,16 @@ export async function getConfigMessage(params){
 	return JRequest.post({
 		url:`${basicPlatformUrl(SystemApiEnum.getConfigMessage)}`,
 		params:params,
+		requestConfig:{
+			withToken:false
+		}
+	})
+}
+// 添加订阅记录
+export async function addWxMsgHistory(params) {
+	return JRequest.post({
+		url:SystemApiEnum.addWxMsgHistory,
+		params:{data:params},
 		requestConfig:{
 			withToken:false
 		}
