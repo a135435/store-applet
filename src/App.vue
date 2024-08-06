@@ -100,7 +100,6 @@ async function checkState() {
   const options = wx.getLaunchOptionsSync()
   const _extraData = options.referrerInfo.extraData || {}
   const extraData = isObject(_extraData)?_extraData:JSON.parse(_extraData)
-  console.log(extraData,'extraData');
   //记录时间戳
   if(extraData.timestamp == checkTimeInfo.timestamp){
     console.log('check time info is already use');
@@ -120,7 +119,6 @@ async function checkState() {
   else{
     _state = options.query.scene
   } 
-  console.log(_state,_type,'=======');
   if(_state){
     try{
       if(_type){
