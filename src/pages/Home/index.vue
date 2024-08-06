@@ -41,15 +41,15 @@
             <BannerContainer custom-style="margin-top: 16rpx;" :is-show-title="false">
                 <CategoryBanner :isShowCard="true" />
             </BannerContainer>
-            <BannerContainer v-if="isLimit" custom-style="margin-top: 16rpx;" title="健康服务">
+            <BannerContainer v-if="getStoreType" custom-style="margin-top: 16rpx;" title="健康服务">
                 <ServerBanner />
             </BannerContainer>
-            <BannerContainer v-if="isLimit" custom-style="margin-top: 16rpx;" title="健康疗法">
+            <BannerContainer v-if="getStoreType&&cureData.length" custom-style="margin-top: 16rpx;" title="健康疗法">
                 <CureBanner :cureData="cureData" />
-                <van-empty description="暂无疗法" :image="goodsEmpty" v-if="!cureData.length" />
+                <van-empty description="暂无疗法" v-if="!cureData.length" :image="goodsEmpty" />
                 <LoadLoading :show="loading" />
             </BannerContainer>
-            <view class="wrap-cure-btn" @click="jumpToUrl('Therapy')" v-if="isLimit && cureTotal > 10">
+            <view class="wrap-cure-btn" @click="jumpToUrl('Therapy')" v-if="getStoreType && cureTotal > 10">
                 <text>查看更多疗法</text>
                 <van-icon name="arrow" size="40rpx" color="#C9CDD4" />
             </view>
@@ -90,7 +90,7 @@ import { storeToRefs } from "pinia";
 import { routesMap } from "@/routes/maps";
 import { RouteName } from "@/routes/enums/routeNameEnum";
 import { useTabbar } from "@/components/Tabbar/hooks/useTabbar";
-const { isLimit } = storeToRefs(systemStore());
+const { getStoreType } = storeToRefs(systemStore());
 const { setSelectedTabKey,setTabbarDisplay } = useTabbar()
 
 //otc modal

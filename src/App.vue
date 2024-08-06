@@ -201,6 +201,7 @@ async function getGlobalConfigsFn() {
     systemStore.setIsShowIntegralStore(res.isShowIntegralstore)
     systemStore.setPayMode(res.payMode)
     systemStore.setFyPayMode(res.fyPayMode)
+    systemStore.setStoreType(res.marketplaceType)
   } catch (error) {
     console.log('getGlobalConfigs error:',error)
   }
