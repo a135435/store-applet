@@ -23,7 +23,7 @@ const checkTimeInfo = {
 const userStore = useUserInfoStoreWithoutSetup();
 const systemStore = useSystemStoreWithoutSetup();
 
-onLaunch(async() => {
+onLaunch(async(options) => {
   console.log("App Launch");
   bootstrap()
   try{
@@ -97,16 +97,16 @@ async function jumpToGoodsDetailByState(state:string){
 async function checkState() {
   let _state:string
   let _type = null
-  const options = wx.getLaunchOptionsSync()
+  const options = uni.getEnterOptionsSync()
+  console.log(options,'options');
   const _extraData = options.referrerInfo.extraData || {}
   const extraData = isObject(_extraData)?_extraData:JSON.parse(_extraData)
-  console.log(extraData,'extraData');
   //记录时间戳
   if(extraData.timestamp == checkTimeInfo.timestamp){
     console.log('check time info is already use');
     return
   }
-  systemStore.setNavigationConfigList([])
+  // systemStore.setNavigationConfigList([])
   checkTimeInfo.timestamp = extraData.timestamp
   if(options.scene == 1167){
     if(extraData.wxEntityId){
@@ -120,7 +120,6 @@ async function checkState() {
   else{
     _state = options.query.scene
   } 
-  console.log(_state,_type,'=======');
   if(_state){
     try{
       if(_type){
@@ -155,7 +154,6 @@ async function checkState() {
 //   }
 // }
 async function jumpToMallLink(mallLink:string) {
-  console.log('jumpToMallLink');
   try{
     await bindGroupManager(mallLink)
     const _loginCode = await getLoginCode()
