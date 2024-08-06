@@ -3,7 +3,7 @@ import { basicPlatformUrl } from "@/utils/urlUtils"
 
 const enum IntegralStoreHome{
     getRule = "/applet/pointRule/list",
-    getCsLevel = "/appletPointLevel/getCsLevel",
+    getCsLevel = "/applet/PointLevel/getCsLevel",
     findRemindExpirePoints = "/applet/pointRecord/findRemindExpirePoints",
     getAvailPoints = "/applet/pointRecord/getAvailPoints",
     getPointsRecord = "/applet/pointRecord/pointsRecord",
