@@ -10,7 +10,7 @@ export const enum SystemParamKeyEnum{
     IntegralStore = "sto_point_enable"
 }
 
-export const enum systemPDFKeyEnum{
+export const enum SystemPDFKeyEnum{
     Agreement = "sto_user_agreement",
     Policy = "sto_privacy_policy",
     Consent = "sto_informed_consent"

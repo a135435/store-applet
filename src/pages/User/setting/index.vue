@@ -29,7 +29,7 @@
                     </van-cell>
                 </view> -->
                 <van-cell v-for="(item, index) in agreementMap" :title="item.title" is-link
-                    @click="toAgreement(item.src, item.title)" :key="index"></van-cell>
+                    @click="toAgreement(item.key, item.title)" :key="index"></van-cell>
             </van-cell-group>
         </view>
         <!-- 消息设置 #TODO暂时注释不要删除 -->
@@ -59,37 +59,43 @@ import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
 import { uploadImg } from '@/services/api/upload';
 import { navigateTo, navigateBack } from '@/routes/utils/navigateUtils';
 import { RouteName } from '@/routes/enums/routeNameEnum';
-import { agreementEnum } from '../types';
 import { previewDocumentByUrl } from '@/utils/fileUtils';
+import { getStorePCPrefix, getOssUrlPrefix } from "@/utils/urlUtils";
+import { SystemPDFKeyEnum } from "@/enum/systemConfigEnum";
+import { getParamByKey } from "@/services/api/system"
+
+
 const userStore = useUserInfoStoreWithoutSetup();
 
-const agreementMap = [
+const agreementMap = computed(()=>[
     {
-        src: agreementEnum.getUserAgreement,
+        key: SystemPDFKeyEnum.Agreement,
         title: '用户协议'
     },
     {
-        src: agreementEnum.getPrivacyPolicy,
+        key: SystemPDFKeyEnum.Policy,
         title: '隐私政策'
     }
-]
-const toAgreement = async (src:string, title: string) => {
-    try{
-        await previewDocumentByUrl(src)
-    }
-    catch(e){
+])
+const toAgreement = async (key:SystemPDFKeyEnum, title: string) => {
+
+    getParamByKey(key).then(async res=> {
+        const srcEndWith = res.value
+        if (!srcEndWith) throw ('暂无内容');
+        const src = `https://${getOssUrlPrefix()}/store/${JSON.parse(srcEndWith).url}`
+        try{
+            await previewDocumentByUrl(src)
+        }catch(e){
+            throw e
+        }
+    }).catch(e=>{
+        const text = e.errMsg || e;
         uni.showToast({
-            title: `打开文档异常:${e}`,
+            title: text,
             icon: 'none',
         })
-    }
-    // navigateTo({
-    //     url: RouteName.Webview,
-    //     props: {
-    //         src,
-    //         title
-    //     }
-    // })
+    })
+
 }
 
 // 消息设置

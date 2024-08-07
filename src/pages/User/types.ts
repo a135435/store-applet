@@ -9,8 +9,3 @@ export interface ItemInfo{
     props?:Record<string,string|number>;
     isShow?:boolean;
 }
- 
-export const  agreementEnum = {
-    getUserAgreement:`${getStorePCPrefix()}/sto-resources/pdfs/UserAgreement.pdf`,
-    getPrivacyPolicy:`${getStorePCPrefix()}/sto-resources/pdfs/PrivacyPolicy.pdf`
-}

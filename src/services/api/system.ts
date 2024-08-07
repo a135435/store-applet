@@ -1,6 +1,6 @@
 import {JRequest} from "@/services/index"
 import { basicPlatformUrl } from "@/utils/urlUtils";
-import type { SystemParamKeyEnum } from "@/enum/systemConfigEnum"
+import type { SystemParamKeyEnum , SystemPDFKeyEnum } from "@/enum/systemConfigEnum"
 //健康服务接口
 const enum SystemApiEnum{
 	getDisplayStatue="/systemConfig/getDisplayStatue",
@@ -41,7 +41,7 @@ export async function addWxMsgHistory(params) {
 	})
 }
 //查询系统参数
-export async function getParamByKey(params:SystemParamKeyEnum){
+export async function getParamByKey(params:SystemParamKeyEnum|SystemPDFKeyEnum){
 	let _url = `${basicPlatformUrl(SystemApiEnum.getParamByKey)}?key=${params}`
     return JRequest.get({
         url:_url,
