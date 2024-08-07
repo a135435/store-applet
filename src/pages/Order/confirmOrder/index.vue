@@ -283,13 +283,16 @@ const createPlaceOrder = (createOrderData) => {
 // 积分商品订单
 const integralGoodsOrder = (createOrderData) => {
 	IntegralCreateOrder(createOrderData, requestNo.value).then(res => {
-		redirectTo({
-			url: res.payType == 4 ? RouteName.OrderDetail : RouteName.Pay,
-			props: {
-				orderCode: res.code,
-				isIntegral: GoodsExistIntegralEnum.Exist
-			}
+		subscribeMessage([{type:systemConfigEnum.orderShipping,boundId:res.code}]).finally(()=>{
+			redirectTo({
+				url: res.payType == 4 ? RouteName.OrderDetail : RouteName.Pay,
+				props: {
+					orderCode: res.code,
+					isIntegral: GoodsExistIntegralEnum.Exist
+				}
+			})
 		})
+		
 	}).catch(err => {
 		isTwo409(err)
 	}).finally(() => {
