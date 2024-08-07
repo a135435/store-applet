@@ -98,7 +98,7 @@ async function checkState() {
   let _state:string
   let _type = null
   const options = uni.getEnterOptionsSync()
-  console.log(options,'options');
+  // console.log(options,'options');
   const _extraData = options.referrerInfo.extraData || {}
   const extraData = isObject(_extraData)?_extraData:JSON.parse(_extraData)
   //记录时间戳
