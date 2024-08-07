@@ -205,7 +205,8 @@ import { PrescriptionAdd} from "@/services/api/prescription"
 import {navigateTo, redirectTo} from '@/routes/utils/navigateUtils';
 import {RouteName} from "@/routes/enums/routeNameEnum";
 import {userCustomerListData} from '@/pages/UserBuyerList/hook/userCustomerListData'
-import { getStorePCPrefix, getURLPrefix } from "@/utils/urlUtils"
+import {getOssUrlPrefix, getStorePCPrefix, getURLPrefix} from "@/utils/urlUtils"
+import { SystemPDFKeyEnum } from "@/enum/systemConfigEnum";
 import {presAdd} from "@/services/api/placeOrder";
 import { previewDocumentByUrl } from "@/utils/fileUtils";
 const {customerList, getCustomerDrugList, getCustomerDrugDetails, customerUserDate,customerType} =  userCustomerListData()
@@ -315,7 +316,7 @@ const onChange = () => {
 }
 const toAgreement = async () => {
   try {
-    await previewDocumentByUrl(getStorePCPrefix() + '/sto-resources/pdfs/Consent.pdf')
+    await previewDocumentByUrl(`https://${getOssUrlPrefix()}/store/${JSON.parse(SystemPDFKeyEnum.Consent).url}`)
   }
   catch (e) {
     uni.showToast({
