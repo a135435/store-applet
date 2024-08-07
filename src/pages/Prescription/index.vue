@@ -321,11 +321,13 @@ const toAgreement = async () => {
     if (!srcEndWith) throw ('暂无内容');
     const src = `https://${getOssUrlPrefix()}/store/${JSON.parse(srcEndWith).url}`
     try{
+      console.log(src)
       await previewDocumentByUrl(src)
     }catch(e){
       throw e
     }
   }).catch(e=>{
+    console.log(e)
     const text = e.errMsg || e;
     uni.showToast({
       title: text,
