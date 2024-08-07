@@ -7,7 +7,8 @@ const enum SystemApiEnum{
 	getConfigMessage = "/systemConfig/findAppletSubscriptionMessageNotifications",
 	getParamByKey = "/systemConfig/getParamByKey",
 	getGlobalConfigs = "/applet/globalConfigs/getGlobalConfigs",
-	addWxMsgHistory = "/applet/wxMsgHistory/add"
+	addWxMsgHistory = "/applet/wxMsgHistory/add",
+	getAgreementConfigs = "/applet/globalConfigs/getAgreementConfigs"
 }
 interface SystemConfigParams{
 	version:string
@@ -59,4 +60,15 @@ export async function getGlobalConfigs(params:SystemConfigParams){
             withToken:false
         }
     })
+}
+
+//获取配置文件路径
+export async function getAgreementConfigs(){
+	let _url = SystemApiEnum.getAgreementConfigs
+	return JRequest.get({
+		url:_url,
+		requestConfig:{
+			withToken:false
+		}
+	})
 }

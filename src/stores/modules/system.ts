@@ -19,6 +19,12 @@ export interface SystemInterface{
     fyPayMode:StoreFyPayMode,
     /** 商城类型 */
     storeType:number,
+    /** 用户服务协议  */
+    userAgreement:string,
+    /** 隐私政策*/
+    privacyPolicy:string,
+    /** 互联网诊疗风险告知及知情同意书 */
+    informedConsent:string,
 }
 export const systemStore = defineStore(StoreNamesEnum.system, {
     state: ():SystemInterface => {
@@ -30,6 +36,9 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
         payMode:StorePayMode.weChatPay,
         fyPayMode:StoreFyPayMode.currentApp,
         storeType:StoreTypeEnum.medicine,
+        userAgreement:'',
+        privacyPolicy:'',
+        informedConsent:'',
       };
     },
     actions: {
@@ -56,6 +65,28 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
       },
       setStoreType(type){
         this.storeType = type
+      },
+      setuserAgreement(type){
+        let url = ''
+        if (type){
+            url = JSON.parse(type).url
+        }
+        this.userAgreement = url
+      },
+      setprivacyPolicy(type){
+        let url = ''
+        if (type){
+            url = JSON.parse(type).url
+        }
+        this.privacyPolicy = url
+      },
+      setinformedConsent(type){
+        let url = ''
+        if (type){
+            console.log(type)
+            url = JSON.parse(type).url
+        }
+        this.informedConsent = url
       }
     },
     getters:{

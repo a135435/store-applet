@@ -2,7 +2,7 @@
 import { onLaunch, onShow, onHide } from "@dcloudio/uni-app";
 import { accountLogin, getStateInfo } from "./services/api/account";
 import { bindGroupManager } from "./services/api/placeOrder";
-import { getDisplayStatue , getParamByKey,getGlobalConfigs } from "./services/api/system";
+import { getDisplayStatue , getParamByKey,getGlobalConfigs, getAgreementConfigs } from "./services/api/system";
 import { getLoginCode } from "./utils/wxSdkUtils/account";
 import { navigateTo } from "./routes/utils/navigateUtils";
 import { routesMap } from "@/routes/maps";
@@ -175,6 +175,7 @@ async function jumpToMallLink(mallLink:string) {
 }
 async function bootstrap() {
   getGlobalConfigsFn()
+  getAgreementConfigsFn()
 }
 // // 是否限制显示健康板块内容
 // async function getDisplayStatueFn() {
@@ -205,6 +206,17 @@ async function getGlobalConfigsFn() {
     systemStore.setStoreType(res.marketplaceType)
   } catch (error) {
     console.log('getGlobalConfigs error:',error)
+  }
+}
+
+async function getAgreementConfigsFn() {
+  try {
+    const res = await getAgreementConfigs()
+    systemStore.setuserAgreement(res.userAgreement)
+    systemStore.setprivacyPolicy(res.privacyPolicy)
+    systemStore.setinformedConsent(res.informedConsent)
+  } catch (error) {
+    console.log('getAgreementConfigs error:',error)
   }
 }
 
