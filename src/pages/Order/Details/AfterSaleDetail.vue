@@ -201,7 +201,7 @@
           </van-row>
           <van-row style="margin: 10rpx 0;">
             <van-col span="7">
-              <view class="commodity-name">售后订单</view>
+              <view class="commodity-name">售后单号</view>
             </van-col>
             <van-col span="17">
               <view class="commodity-desc pay">{{afterSale.recordNo}}</view>
