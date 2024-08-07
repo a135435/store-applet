@@ -205,12 +205,9 @@ import { PrescriptionAdd} from "@/services/api/prescription"
 import {navigateTo, redirectTo} from '@/routes/utils/navigateUtils';
 import {RouteName} from "@/routes/enums/routeNameEnum";
 import {userCustomerListData} from '@/pages/UserBuyerList/hook/userCustomerListData'
-import {getOssUrlPrefix, getStorePCPrefix, getURLPrefix} from "@/utils/urlUtils"
+import { getStorePCPrefix, getURLPrefix } from "@/utils/urlUtils"
 import {presAdd} from "@/services/api/placeOrder";
 import { previewDocumentByUrl } from "@/utils/fileUtils";
-import { systemStore } from "@/stores/modules/system";
-import {storeToRefs} from "pinia";
-const { informedConsent } = storeToRefs(systemStore())
 const {customerList, getCustomerDrugList, getCustomerDrugDetails, customerUserDate,customerType} =  userCustomerListData()
 const { getRectSizeInfo, rectInfo } = userRectInfo()
 // 表单校验状态
@@ -318,7 +315,7 @@ const onChange = () => {
 }
 const toAgreement = async () => {
   try {
-    await previewDocumentByUrl(`${getStorePCPrefix()}/${informedConsent.value}` )
+    await previewDocumentByUrl(getStorePCPrefix() + '/sto-resources/pdfs/Consent.pdf')
   }
   catch (e) {
     uni.showToast({
