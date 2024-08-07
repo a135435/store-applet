@@ -7,7 +7,7 @@
         <view slot="title">
           <text style="font-size:32rpx;font-weight: 400;color: #000000">用户登录</text>
         </view>
-        <view slot="left" @click="navigateBack">
+        <view slot="left" @click="_navigateBack">
           <van-icon name="arrow-left" size="40rpx" custom-style="color: #000000"/>
         </view>
       </van-nav-bar>
@@ -113,6 +113,17 @@ const customStyle = computed(() => {
   padding-top: ${rectInfo.value.mTSize}px;
   top: -20rpx`
 })
+
+function _navigateBack(){
+  navigateBack({
+			fail: () => {
+				switchTab({
+					url: RouteName.Home
+				})
+			}
+		})
+}
+
 onShow(async () => {
   homeHeaderInfo().then(res=>{
     Home.value.name = res.name
@@ -125,9 +136,10 @@ onShow(async () => {
   })
 	if (userStore.token) {
 		isLoadingRef.value = false
-		await switchTab({
-      url: RouteName.Cate
-    })
+		// await switchTab({
+    //   url: RouteName.Home
+    // })
+    _navigateBack()
 	}
 	else {
 		try {
@@ -193,13 +205,7 @@ function loginSuccess(){
 		complete: () => {
 			userInfo = null
 			setTimeout(()=>{
-				navigateBack({
-					fail: () => {
-						switchTab({
-							url: RouteName.Cate
-						})
-					}
-				})
+				_navigateBack()
 			},1000)
 		}
 	});
@@ -210,13 +216,7 @@ function quitLogin() {
 	userStore.$reset()
 	userInfo = null
 	isErrorRef.value = false
-	navigateBack({
-		fail: () => {
-			switchTab({
-				url: RouteName.Cate
-			})
-		}
-	})
+  _navigateBack()
 }
 const toAgreement = async (url:string) => {
   try {
