@@ -209,6 +209,7 @@ import {getOssUrlPrefix, getStorePCPrefix, getURLPrefix} from "@/utils/urlUtils"
 import { SystemPDFKeyEnum } from "@/enum/systemConfigEnum";
 import {presAdd} from "@/services/api/placeOrder";
 import { previewDocumentByUrl } from "@/utils/fileUtils";
+import {getParamByKey} from "@/services/api/system";
 const {customerList, getCustomerDrugList, getCustomerDrugDetails, customerUserDate,customerType} =  userCustomerListData()
 const { getRectSizeInfo, rectInfo } = userRectInfo()
 // 表单校验状态
@@ -315,15 +316,22 @@ const onChange = () => {
   form.value.msg_active = !form.value.msg_active
 }
 const toAgreement = async () => {
-  try {
-    await previewDocumentByUrl(`https://${getOssUrlPrefix()}/store/${JSON.parse(SystemPDFKeyEnum.Consent).url}`)
-  }
-  catch (e) {
+  getParamByKey(SystemPDFKeyEnum.Consent).then(async res=> {
+    const srcEndWith = res.value
+    if (!srcEndWith) throw ('暂无内容');
+    const src = `https://${getOssUrlPrefix()}/store/${JSON.parse(srcEndWith).url}`
+    try{
+      await previewDocumentByUrl(src)
+    }catch(e){
+      throw e
+    }
+  }).catch(e=>{
+    const text = e.errMsg || e;
     uni.showToast({
-      title: `打开文档异常:${e}`,
+      title: text,
       icon: 'none',
     })
-  }
+  })
 }
 const onClickshow = (e) => {
   if (e){
