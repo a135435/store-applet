@@ -62,7 +62,7 @@ import { RouteName } from '@/routes/enums/routeNameEnum';
 import { previewDocumentByUrl } from '@/utils/fileUtils';
 import { getStorePCPrefix, getOssUrlPrefix } from "@/utils/urlUtils";
 import { SystemPDFKeyEnum } from "@/enum/systemConfigEnum";
-import { getParamByKey } from "@/services/api/system"
+import { getAgreementByKey } from "@/services/api/system"
 
 
 const userStore = useUserInfoStoreWithoutSetup();
@@ -79,16 +79,17 @@ const agreementMap = computed(()=>[
 ])
 const toAgreement = async (key:SystemPDFKeyEnum, title: string) => {
 
-    getParamByKey(key).then(async res=> {
+    getAgreementByKey(key).then(async res=> {
         const srcEndWith = res.value
         if (!srcEndWith) throw ('暂无内容');
-        const src = `https://${getOssUrlPrefix()}/store/${JSON.parse(srcEndWith).url}`
         try{
-            await previewDocumentByUrl(src)
+            await previewDocumentByUrl(JSON.parse(srcEndWith).url)
         }catch(e){
             throw e
         }
     }).catch(e=>{
+        console.log(e,'err');
+        
         const text = e.errMsg || e;
         uni.showToast({
             title: text,
