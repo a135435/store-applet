@@ -209,7 +209,7 @@ import {getOssUrlPrefix, getStorePCPrefix, getURLPrefix} from "@/utils/urlUtils"
 import { SystemPDFKeyEnum } from "@/enum/systemConfigEnum";
 import {presAdd} from "@/services/api/placeOrder";
 import { previewDocumentByUrl } from "@/utils/fileUtils";
-import {getParamByKey} from "@/services/api/system";
+import {getAgreementByKey, getParamByKey} from "@/services/api/system";
 const {customerList, getCustomerDrugList, getCustomerDrugDetails, customerUserDate,customerType} =  userCustomerListData()
 const { getRectSizeInfo, rectInfo } = userRectInfo()
 // 表单校验状态
@@ -316,18 +316,16 @@ const onChange = () => {
   form.value.msg_active = !form.value.msg_active
 }
 const toAgreement = async () => {
-  getParamByKey(SystemPDFKeyEnum.Consent).then(async res=> {
+  getAgreementByKey(SystemPDFKeyEnum.Consent).then(async res=> {
     const srcEndWith = res.value
     if (!srcEndWith) throw ('暂无内容');
-    const src = `https://${getOssUrlPrefix()}/store/${JSON.parse(srcEndWith).url}`
     try{
-      console.log(src)
-      await previewDocumentByUrl(src)
+      await previewDocumentByUrl(JSON.parse(srcEndWith).url)
     }catch(e){
       throw e
     }
   }).catch(e=>{
-    console.log(e)
+    console.log(e,'err');
     const text = e.errMsg || e;
     uni.showToast({
       title: text,
