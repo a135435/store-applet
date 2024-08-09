@@ -94,6 +94,7 @@ const typeMap: Record<StoreType, Record<number, GoodsNames>> = {
     'medicine': {
         '1': '药品',
         '2': '疗法',
+        '3': '普通商品'
     }
 }
 const goodsTypeMap = ref<Record<number, GoodsNames>>({})

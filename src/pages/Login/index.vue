@@ -7,7 +7,7 @@
         <view slot="title">
           <text style="font-size:32rpx;font-weight: 400;color: #000000">用户登录</text>
         </view>
-        <view slot="left" @click="navigateBack">
+        <view slot="left" @click="_navigateBack">
           <van-icon name="arrow-left" size="40rpx" custom-style="color: #000000"/>
         </view>
       </van-nav-bar>
@@ -25,9 +25,9 @@
         <view class="title-wrapper">
           <van-checkbox v-bind:value="msg_active" @change="msg_active = !msg_active" icon-size="28rpx">
             我已阅读、理解并同意
-            <text style="color: #FF6864" @click="toAgreement('/sto-resources/pdfs/UserAgreement.pdf')">《用户服务协议》</text>
+            <text style="color: #FF6864" @click="toAgreement(SystemPDFKeyEnum.Agreement)">《用户服务协议》</text>
             和
-            <text style="color: #FF6864" @click="toAgreement('/sto-resources/pdfs/PrivacyPolicy.pdf')">《隐私政策》</text>
+            <text style="color: #FF6864" @click="toAgreement(SystemPDFKeyEnum.Policy)">《隐私政策》</text>
           </van-checkbox>
         </view>
         <view v-if="showList.msgShow" class="message-box">
@@ -44,9 +44,9 @@
         <view class="content">
           <view class="tip">
             请阅读、理解并同意
-            <text style="color: #FF6864" @click="toAgreement('/sto-resources/pdfs/UserAgreement.pdf')">《用户服务协议》</text>
+            <text style="color: #FF6864" @click="toAgreement(SystemPDFKeyEnum.Agreement)">《用户服务协议》</text>
             和
-            <text style="color: #FF6864" @click="toAgreement('/sto-resources/pdfs/PrivacyPolicy.pdf')">《隐私政策》</text>
+            <text style="color: #FF6864" @click="toAgreement(SystemPDFKeyEnum.Policy)">《隐私政策》</text>
           </view>
           <van-button type="default" round @click="showList.useShow = false"
                       custom-style="width: 40%;background-color: #F8F8F8;margin:0 10% 0 5%"
@@ -86,8 +86,10 @@ import { clearAllStorage } from '@/utils/cache/storage';
 import { accountLogin, getUserPhoneByCode } from '@/services/api/account';
 import userRectInfo from "@/hooks/useRectInfo";
 import {previewDocumentByUrl} from "@/utils/fileUtils";
-import {getStorePCPrefix} from "@/utils/urlUtils";
+import {getOssUrlPrefix, getStorePCPrefix} from "@/utils/urlUtils";
 import { homeHeaderInfo } from "@/services/api/home";
+import {getParamByKey} from "@/services/api/system";
+import {SystemPDFKeyEnum} from "@/enum/systemConfigEnum";
 const { getRectSizeInfo, rectInfo } = userRectInfo()
 const userStore = useUserInfoStoreWithoutSetup();
 const isNeedGetPhoneRef = ref(false)
@@ -113,6 +115,17 @@ const customStyle = computed(() => {
   padding-top: ${rectInfo.value.mTSize}px;
   top: -20rpx`
 })
+
+function _navigateBack(){
+  navigateBack({
+			fail: () => {
+				switchTab({
+					url: RouteName.Home
+				})
+			}
+		})
+}
+
 onShow(async () => {
   homeHeaderInfo().then(res=>{
     Home.value.name = res.name
@@ -125,9 +138,10 @@ onShow(async () => {
   })
 	if (userStore.token) {
 		isLoadingRef.value = false
-		await switchTab({
-      url: RouteName.Cate
-    })
+		// await switchTab({
+    //   url: RouteName.Home
+    // })
+    _navigateBack()
 	}
 	else {
 		try {
@@ -193,13 +207,7 @@ function loginSuccess(){
 		complete: () => {
 			userInfo = null
 			setTimeout(()=>{
-				navigateBack({
-					fail: () => {
-						switchTab({
-							url: RouteName.Cate
-						})
-					}
-				})
+				_navigateBack()
 			},1000)
 		}
 	});
@@ -210,24 +218,25 @@ function quitLogin() {
 	userStore.$reset()
 	userInfo = null
 	isErrorRef.value = false
-	navigateBack({
-		fail: () => {
-			switchTab({
-				url: RouteName.Cate
-			})
-		}
-	})
+  _navigateBack()
 }
-const toAgreement = async (url:string) => {
-  try {
-    await previewDocumentByUrl(getStorePCPrefix() + url)
-  }
-  catch (e) {
-    await uni.showToast({
-      title: `打开文档异常:${e}`,
+const toAgreement = async (key) => {
+  getParamByKey(key).then(async res=> {
+    const srcEndWith = res.value
+    if (!srcEndWith) throw ('暂无内容');
+    const src = `https://${getOssUrlPrefix()}/store/${JSON.parse(srcEndWith).url}`
+    try{
+      await previewDocumentByUrl(src)
+    }catch(e){
+      throw e
+    }
+  }).catch(e=>{
+    const text = e.errMsg || e;
+    uni.showToast({
+      title: text,
       icon: 'none',
     })
-  }
+  })
 }
 </script>
 
