@@ -32,7 +32,7 @@ exports.coverFileContentByPath = (filePath, content) => {
 };
 
 /**
- * @description 筛选文件工具函数
+ * @description 筛选图片工具函数
  * @param {string} sourceDir - 源文件夹路径
  * @param {string} targetDir - 目标文件夹路径
  * @param {string} outputFilePath - 输出文件路径
@@ -48,6 +48,7 @@ exports.filterLargeImages = (
   return new Promise((resolve, reject) => {
     try {
       let largeImageSrcList = [];
+      let pendingOperations = 0;
 
       // 创建目标文件夹
       if (!fs.existsSync(targetDir)) {
@@ -62,6 +63,7 @@ exports.filterLargeImages = (
 
       // 获取目录下所有文件并筛选大图
       const processFiles = (dir) => {
+        pendingOperations++;
         fs.readdir(dir, (err, files) => {
           if (err) {
             reject(`无法读取目录: ${err}`);
@@ -71,6 +73,7 @@ exports.filterLargeImages = (
           files.forEach((file) => {
             const filePath = path.join(dir, file);
 
+            pendingOperations++;
             fs.stat(filePath, (err, stats) => {
               if (err) {
                 console.error(`无法获取文件信息: ${err}`);
@@ -97,35 +100,42 @@ exports.filterLargeImages = (
                   }
 
                   // 复制文件到目标文件夹
+                  pendingOperations++;
                   fs.copyFile(filePath, targetPath, (err) => {
                     if (err) {
                       console.error(`无法复制文件: ${err}`);
                     } else {
                       // 规范化路径，存储相对于 sourceDir 的路径
-                      const normalizedPath = `/${relativePath.replace(/\\/g, "/")}`;
-
-                      console.log(`文件 ${normalizedPath} 已复制到 ${targetPath.replace(/\\/g, "/")}`);
+                      const normalizedPath = `/${filePath.replace(/\\/g, "/")}`;
 
                       // 保存相对路径到数组
-                      largeImageSrcList.push(normalizedPath);
+                      largeImageSrcList.push(normalizedPath.replace("/src", ""));
                     }
+                    pendingOperations--;
+                    checkCompletion();
                   });
                 }
               }
+              pendingOperations--;
+              checkCompletion();
             });
           });
+          pendingOperations--;
+          checkCompletion();
         });
+      };
+
+      const checkCompletion = () => {
+        if (pendingOperations === 0) {
+          fs.writeFileSync(outputFilePath, `exports.largeImageSrcList = ${JSON.stringify(largeImageSrcList, null, 2)};\n`, "utf8");
+          resolve(true);
+        }
       };
 
       processFiles(sourceDir);
 
-      // 完成操作后，写入输出文件
-      process.on('exit', () => {
-        fs.writeFileSync(outputFilePath, `exports.largeImageSrcList = ${JSON.stringify(largeImageSrcList, null, 2)};\n`, "utf8");
-        resolve(true);
-      });
-
     } catch (err) {
+      console.log(`操作失败: ${err}`);
       reject(`操作失败: ${err}`);
     }
   });

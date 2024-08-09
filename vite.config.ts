@@ -6,7 +6,7 @@ import { largeImageSrcList } from "./scripts/preBuild/largeImageSrcList";
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [
-    transformImageImports(largeImageSrcList),
+    transformImageImports(largeImageSrcList, 'https://img.aminer.cn'),
     uni(),
   ],
 });

@@ -33,7 +33,7 @@ exports.build = async(isDev)=>{
         const {prodConfig} = require("./preBuild/src/config/pagesConfig.js")
         await coverFileContentByPath(`${Mp_Project_Directory}/pages.json`,JSON.stringify(prodConfig))
 
-        await filterLargeImages(`${Mp_Project_Directory}/static/images`, `./large_images/images`, `${Prebuild_Directory}/largeImageSrcList.js`, 10);
+        await filterLargeImages(`${Mp_Project_Directory}/static/images`, `./large_images/images`, `${Prebuild_Directory}/largeImageSrcList.js`, 30);
 
         await execPromise(isDev?'npx uni -p mp-weixin':'npx uni build -p mp-weixin')
     }
