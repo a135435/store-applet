@@ -8,5 +8,7 @@ export default defineConfig({
   plugins: [
     transformImageImports(largeImageSrcList, 'https://img.aminer.cn'),
     uni(),
+    //
+    
   ],
 });

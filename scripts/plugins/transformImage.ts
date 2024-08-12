@@ -75,5 +75,16 @@ function replaceImports(code: string, largeImageSrcList: Array<string>, prefix: 
     return match;
   });
 
+  // 第四种情况: 匹配对象或数组中的图片路径 (包括 "@/static" 和 "../../static")
+  const objectArrayImageRegex = /['"](@?\/?(\.?\.\/)*static\/.+?\.(png|jpe?g|gif|bmp|webp))['"]/g;
+  code = code.replace(objectArrayImageRegex, (match, imgPath) => {
+    const normalizedMatch = imgPath.match(/\/static\/.*?\.(png|jpe?g|gif|bmp|webp)/);
+    const normalizedPath = normalizedMatch ? normalizedMatch[0] : null;
+    if (normalizedPath && largeImageSrcList.includes(normalizedPath)) {
+      return match.replace(imgPath, `${prefix}${normalizedPath}`);
+    }
+    return match;
+  });
+
   return code;
 }
