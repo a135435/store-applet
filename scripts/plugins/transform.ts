@@ -7,7 +7,7 @@ import type { Plugin } from "vite";
  * @param largeImageSrcList 大图列表
  * @param prefix 前缀
  */
-export function transformImageImports(
+export function transformImageUrl(
   largeImageSrcList: Array<string>,
   prefix: string
 ): Plugin {

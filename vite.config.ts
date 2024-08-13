@@ -1,14 +1,17 @@
 import { defineConfig } from "vite";
 import uni from "@dcloudio/vite-plugin-uni";
-import { transformImageImports } from "./scripts/plugins/transformImage";
+import { transformImageUrl } from "./scripts/plugins/transform";
+import { delFileByPath } from "./scripts/plugins/delFileByPath";
 import { largeImageSrcList } from "./scripts/preBuild/largeImageSrcList";
+
+const HTTPURLPREFIX = "https://img.cn";
 
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [
-    transformImageImports(largeImageSrcList, 'https://img.aminer.cn'),
+    transformImageUrl(largeImageSrcList, HTTPURLPREFIX),
     uni(),
-    //
-    
+    // 根据路径删除文件
+    delFileByPath(largeImageSrcList),
   ],
 });
