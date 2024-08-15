@@ -10,6 +10,8 @@ export const enum RouteName{
 export const enum RouteName{
     /** 登录 */
     Login = 'jw-store-mp-login',
+    /** 登录 */
+    jtLogin = 'jw-store-mp-jt-login',
     /** 首页 */
     Home = 'jw-store-mp-home',
     /** 搜索 */

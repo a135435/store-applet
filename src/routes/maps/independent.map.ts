@@ -9,7 +9,15 @@ export const Independent:RoutesMap = {
             "enablePullDownRefresh": false,
             "navigationStyle": "custom"
         }
-    },	
+    },
+    [RouteName.jtLogin]:{
+        "path": "pages/Login/components/jtLogin",
+        "style": {
+            "navigationBarTitleText": "",
+            "enablePullDownRefresh": false,
+            "navigationStyle": "custom"
+        }
+    },
     [RouteName.Search]:{
         "path": "pages/Search/index",
         "style": {

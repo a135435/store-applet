@@ -4,6 +4,7 @@ import {JRequest} from "@/services/index"
 //签名发送
 const enum AccountApiEnum{
 	login="/applet/login",
+	jtlogin="/applet/jtlogin",
 	getStateInfo = '/applet/redirect',
 	getPhone = '/applet/getAppletPhone'
 }
@@ -12,6 +13,11 @@ const enum AccountApiEnum{
 
 interface AccountLoginParams{
 	code:string,
+}
+
+interface AccountjtLoginParams{
+	code:string,
+	orderCode:string
 }
 
 export interface LoginResp{
@@ -28,6 +34,15 @@ export interface LoginResp{
 
 export async function accountLogin(params:AccountLoginParams){
 	let _url = `${AccountApiEnum.login}?code=${params.code}`
+	return JRequest.post<LoginResp>({
+		url:_url,
+		requestConfig:{
+			withToken:true
+		}
+	})
+}
+export async function accountjtLogin(params:AccountjtLoginParams){
+	let _url = `${AccountApiEnum.jtlogin}?code=${params.code}&orderCode=${params.orderCode}`
 	return JRequest.post<LoginResp>({
 		url:_url,
 		requestConfig:{

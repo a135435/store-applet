@@ -4,6 +4,7 @@ import type { PagesConfig } from "./types";
 
 export const prodConfig:PagesConfig = {
 	"pages": [
+		routesMap[RouteName.jtLogin],
 		routesMap[RouteName.Home],
 		routesMap[RouteName.Search],
         routesMap[RouteName.Cate],
