@@ -4,7 +4,7 @@ import { transformImageUrl } from "./scripts/plugins/transform";
 import { delFileByPath } from "./scripts/plugins/delFileByPath";
 import { largeImageSrcList } from "./scripts/preBuild/largeImageSrcList";
 
-const HTTPURLPREFIX = "https://img.cn";
+const HTTPURLPREFIX = "https://store-uat.jiuwei.cloud";
 
 // https://vitejs.dev/config/
 export default defineConfig({
