@@ -35,31 +35,31 @@ export default function () {
             name:"待付款",
             desc:"你的订单未付款，请及时付款",
             background_image: 'linear-gradient(to bottom, #D3E6FF, #F8F8F8);',
-            images:"../../../static/images/order/待付款.png"
+            images:"../../../static/images/order/obligation.png"
         },
         {
             name:"待发货",
             desc:"你的订单正在安排发货",
             background_image: 'linear-gradient(to bottom, #D3E6FF, #F8F8F8);',
-            images:"../../../static/images/order/发货.png"
+            images:"../../../static/images/order/shipments.png"
         },
         {
             name:"已发货",
             desc:"你的商品正在快马加鞭",
             background_image: 'linear-gradient(to bottom, #D3E6FF, #F8F8F8);',
-            images:"../../../static/images/order/发货.png"
+            images:"../../../static/images/order/shipments.png"
         },
         {
             name:"交易成功",
             desc:"你的交易已完成",
             background_image: 'linear-gradient(to bottom, #D3E6FF, #F8F8F8);',
-            images:"../../../static/images/order/交易成功.png"
+            images:"../../../static/images/order/trade_successfully.png"
         },
         {
             name:"交易取消",
             desc:"您的订单已取消交易",
             background_image: 'linear-gradient(to bottom, #FFDCE0, #F8F8F8);',
-            images:"../../../static/images/order/交易取消.png"
+            images:"../../../static/images/order/Deal_cancelled.png"
         }
     ]
     // 订单物流轨迹
@@ -293,19 +293,19 @@ export default function () {
             name:"交易失败",
             desc:"您的商品已拒收",
             background_image: 'linear-gradient(to bottom, #FFDCE0, #F8F8F8);',
-            images:"../../../static/images/order/交易取消.png"
+            images:"../../../static/images/order/Deal_cancelled.png"
         },
         {
             name:"交易失败",
             desc:"您的商品已丢失",
             background_image: 'linear-gradient(to bottom, #FFDCE0, #F8F8F8);',
-            images:"../../../static/images/order/交易取消.png"
+            images:"../../../static/images/order/Deal_cancelled.png"
         },
         {
             name:"交易失败",
             desc:"您的商品已退回",
             background_image: 'linear-gradient(to bottom, #FFDCE0, #F8F8F8);',
-            images:"../../../static/images/order/交易取消.png"
+            images:"../../../static/images/order/Deal_cancelled.png"
         },
         {
             name:"",

@@ -15,7 +15,7 @@
             <view v-if="placeOrder!='1' && item.fromType == '3'" class="ethicals">代下单</view>
             <view v-else-if="isIntegral == '1' || item.type == '3'" class="ethicals">积分兑换</view>
             <view style="margin-right: 8rpx;">订单编号:{{item.code}}</view>
-            <van-image style="margin: 0; padding: 0;height: auto;" fit="fill" width="28rpx" height="28rpx" src="../../../static/images/order/复制.png" @click="copy(item.code)"/>
+            <van-image style="margin: 0; padding: 0;height: auto;" fit="fill" width="28rpx" height="28rpx" src="../../../static/images/order/copy.png" @click="copy(item.code)"/>
           </view>
           <view class="item-num" style="color:#4DA4FF;font-weight: 400">
             <view>{{ card_static_list[item.status].value }}</view>

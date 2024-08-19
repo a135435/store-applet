@@ -10,7 +10,7 @@
       </view>
     </van-nav-bar>
     <view v-if="!token" class="empty-box">
-      <van-empty style="margin: auto;" image="../../../static/images/order/暂无权限.png" description="登录后查看">
+      <van-empty style="margin: auto;" image="../../../static/images/order/access_denied.png" description="登录后查看">
         <van-button custom-style="padding:0 60rpx" round type="primary"
                     @click="jumpToUrl('Login')">
           登录查看订单
@@ -74,7 +74,7 @@
             <van-col span="12">
               <view class="logistics-right" style="float: right" @click="showModelClick(1)">
                 详细信息
-                <!--              <van-image width="28rpx" fit="contain" height="28rpx" src="../../../static/images/order/下拉@2x.png" />-->
+                <!--              <van-image width="28rpx" fit="contain" height="28rpx" src="../../../static/images/order/pull_down.png" />-->
                 <van-icon name="arrow" />
               </view>
             </van-col>
@@ -273,7 +273,7 @@
         <view v-if="OrderData.presId" class="prescription-message">
           <view v-if="!PresShow" class="closeRecipeInfo" @click="showModelClick(0)">
             展开处方单信息
-            <van-image width="28rpx" fit="contain" height="28rpx" src="../../../static/images/order/下拉@2x.png" />
+            <van-image width="28rpx" fit="contain" height="28rpx" src="../../../static/images/order/pull_down.png" />
           </view>
           <preMessage v-else-if="PresShow" :datailData = datailData></preMessage>
         </view>
@@ -314,7 +314,7 @@
       </view>
     </view>
     <view v-else class="empty-box" >
-      <van-empty style="margin: auto;" image="../../../static/images/order/暂无权限.png" description="暂无查看权限"/>
+      <van-empty style="margin: auto;" image="../../../static/images/order/access_denied.png" description="暂无查看权限"/>
     </view>
     <logistics v-model:show="showModal" :steps="step"/>
     <van-dialog id="van-dialog" />

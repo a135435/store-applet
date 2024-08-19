@@ -35,7 +35,7 @@
               height="80rpx"
               style="padding: 16rpx"
               fit="contain"
-              :src="userImages || '../../../static/images/prescription/defaultAvatar.jpg'"
+              :src="userImages || '../../../static/images/prescription/defaultAvatar.png'"
           />
         </view>
       </view>
@@ -47,7 +47,7 @@
               height="80rpx"
               style="padding: 16rpx"
               fit="contain"
-              :src="images || '../../../static/images/prescription/医生.png'"
+              :src="images || '../../../static/images/prescription/doctor.png'"
           />
         </view>
         <view class="chat">
@@ -62,7 +62,7 @@
               height="80rpx"
               style="padding: 16rpx"
               fit="contain"
-              :src="images || '../../../static/images/prescription/医生.png'"
+              :src="images || '../../../static/images/prescription/doctor.png'"
           />
         </view>
         <view class="chat">
@@ -77,7 +77,7 @@
               height="80rpx"
               style="padding: 16rpx"
               fit="contain"
-              :src="images || '../../../static/images/prescription/医生.png'"
+              :src="images || '../../../static/images/prescription/doctor.png'"
           />
         </view>
         <view class="chat-button-box">
