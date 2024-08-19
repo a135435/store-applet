@@ -4,7 +4,7 @@ import {JRequest} from "@/services/index"
 //签名发送
 const enum AccountApiEnum{
 	login="/applet/login",
-	jtlogin="/applet/jtlogin",
+	jtlogin="/applet/jtLogin",
 	getStateInfo = '/applet/redirect',
 	getPhone = '/applet/getAppletPhone'
 }

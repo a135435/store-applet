@@ -583,7 +583,8 @@ const PostPayOrder = ()=>{
     url:RouteName.Pay,
     props:{
       orderCode:OrderData.value.code,
-      isIntegral:isIntegral.value??'0'
+      isIntegral:isIntegral.value??'0',
+      fromType:OrderData.value.fromType
     }
   })
 }

@@ -38,7 +38,7 @@ const customStyle = computed(() => {
   padding-top: ${rectInfo.value.mTSize}px;
   top: -20rpx`
 })
-const isLoadingRef = ref(false)
+const isLoadingRef = ref(true)
 const orderCode = ref('')
 let userInfo = null
 function _navigateBack(){
@@ -71,14 +71,16 @@ function loginSuccess(){
   isLoadingRef.value = false
   userStore.setUserInfo(userInfo)
   userStore.setToken(userInfo.token)
-  setTimeout(()=>{
-    redirectTo({
-      url: RouteName.OrderDetail,
-      props: {
-        orderCode:orderCode.value,
-      }
-    })
-  },1000)
+  if (userInfo['jtOrderCode']){
+    setTimeout(()=>{
+      redirectTo({
+        url: RouteName.OrderDetail,
+        props: {
+          orderCode:orderCode.value,
+        }
+      })
+    },1000)
+  }
 }
 
 </script>

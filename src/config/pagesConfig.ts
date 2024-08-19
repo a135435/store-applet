@@ -4,7 +4,6 @@ import type { PagesConfig } from "./types";
 
 export const prodConfig:PagesConfig = {
 	"pages": [
-		routesMap[RouteName.jtLogin],
 		routesMap[RouteName.Home],
 		routesMap[RouteName.Search],
         routesMap[RouteName.Cate],
@@ -39,7 +38,8 @@ export const prodConfig:PagesConfig = {
 		routesMap[RouteName.OrderAgentResult],
 		routesMap[RouteName.IntegralHome],
 		routesMap[RouteName.PointsRecord],
-		routesMap[RouteName.PointsExchange]
+		routesMap[RouteName.PointsExchange],
+		routesMap[RouteName.jtLogin]
 	],
 	"globalStyle": {
 		"navigationBarTextStyle": "black",

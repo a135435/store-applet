@@ -153,6 +153,8 @@ const timeFinish = (code:string) => {
 const showTip = ref<boolean>(false)
 //记录操作的code以传入弹窗事件
 const OrderCode = ref<string>('')
+//记录操作的fromType以传入弹窗事件
+const FromType = ref<number>()
 //弹窗内容
 const desc = ref<string>('')
 //确认按钮内容
@@ -259,6 +261,8 @@ const showDialog = (code:string,num:number) => {
 //按钮组点击事件
 const buttonClick = (btn:boolean,s:number,code:string,completeType:number,fromType:number) => {
   // btn 按钮状态 付款收货true 取消删除false
+  OrderCode.value = code
+  FromType.value = fromType
   card_static.value = s
   if (btn){
     switch (s) {
@@ -272,7 +276,6 @@ const buttonClick = (btn:boolean,s:number,code:string,completeType:number,fromTy
         break
       case 3:
         if (completeType == 5){
-          OrderCode.value = code
           OkClick(3,true)
         }else {
           showDialog(code,1)
@@ -424,7 +427,8 @@ const PostPayOrder = (code:string)=>{
     url:RouteName.Pay,
     props:{
       orderCode:code,
-      isIntegral:props.isIntegral??'0'
+      isIntegral:props.isIntegral??'0',
+      fromType:FromType.value
     }
   })
 }
