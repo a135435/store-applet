@@ -127,7 +127,17 @@ exports.filterLargeImages = (
 
       const checkCompletion = () => {
         if (pendingOperations === 0) {
-          fs.writeFileSync(outputFilePath, `exports.largeImageSrcList = ${JSON.stringify(largeImageSrcList, null, 2)};\n`, "utf8");
+          // 清空 outputFilePath 文件内容
+          fs.writeFileSync(outputFilePath, '', 'utf8');
+          
+          // 写入新的内容
+          fs.writeFileSync(
+            outputFilePath,
+            `exports.largeImageSrcList = ${JSON.stringify(largeImageSrcList, null, 2)};\n`,
+            'utf8'
+          );
+          
+          // 处理完成，resolve Promise
           resolve(true);
         }
       };

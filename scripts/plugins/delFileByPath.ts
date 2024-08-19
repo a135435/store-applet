@@ -18,10 +18,30 @@ export function delFileByPath(paths: string[]): Plugin {
           if (fs.existsSync(filePath)) {
             fs.rmSync(filePath, { force: true });
           }
+          
+          // 获取文件所在的目录
+          const dirPath = path.dirname(filePath);
+          deleteEmptyDirs(dirPath);
         });
       } catch (error) {
         console.error("删除文件失败: ", error);
       }
     },
   };
+}
+
+/**
+ * @description 删除空文件夹
+ * @param dirPath 目录路径
+ */
+function deleteEmptyDirs(dirPath) {
+  if (fs.existsSync(dirPath)) {
+    const files = fs.readdirSync(dirPath);
+    // 如果目录为空，删除它
+    if (files.length === 0) {
+      fs.rmdirSync(dirPath);
+      // 递归检查并删除上级空目录
+      deleteEmptyDirs(path.dirname(dirPath));
+    }
+  }
 }
