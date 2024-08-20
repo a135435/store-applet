@@ -10,7 +10,7 @@
                 @click="payDetailShow = true"
                 v-if="PayTypeEnum.EarnestPay == payType 
                 && 
-                OrderFromType.T9Ecm == fromType"
+                OrderFromType.T9Ecm != fromType"
             >
                 【查看详情】
             </view>
