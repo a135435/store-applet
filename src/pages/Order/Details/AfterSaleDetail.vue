@@ -10,7 +10,7 @@
       </view>
     </van-nav-bar>
     <view v-if="!token" class="empty-box">
-      <van-empty style="margin: auto;" image="../../../static/images/order/暂无权限.png" description="登录后查看">
+      <van-empty style="margin: auto;" image="../../../static/images/order/access_denied.png" description="登录后查看">
         <van-button custom-style="padding:0 60rpx" round type="primary"
                     @click="jumpToUrl('Login')">
           登录查看订单
@@ -227,7 +227,7 @@
       </view>
     </view>
     <view v-else class="empty-box" >
-      <van-empty style="margin: auto;" image="../../../static/images/order/暂无权限.png" description="暂无查看权限"/>
+      <van-empty style="margin: auto;" image="../../../static/images/order/access_denied.png" description="暂无查看权限"/>
     </view>
     <van-dialog id="van-dialog" />
     <TipModal v-model:show="showTip" :desc="desc" @onOk="OkClick()"/>

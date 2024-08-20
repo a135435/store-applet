@@ -23,3 +23,4 @@ dist
 .hbuilderx
 scripts/preBuild
 src/pages.json
+large_images

@@ -91,7 +91,7 @@ export default function () {
             CauseType:null
         },{
             name:'待商家受理',
-            imgUrl:'../../../static/images/order/待商家受理.png',
+            imgUrl:'../../../static/images/order/accepted_by_ merchants.png',
             causeStr:'',
             causeTitle:'',
             state:'待商家受理',
@@ -104,7 +104,7 @@ export default function () {
             CauseType:null
         },{
             name:'售后申请已取消',
-            imgUrl:'../../../static/images/order/售后申请已取消.png',
+            imgUrl:'../../../static/images/order/After_sale_application_cancellation.png',
             causeStr:'取消原因',
             causeTitle:'你主动撤回售后申请，交易将正常进行。',
             state:'客户撤回申请',
@@ -117,7 +117,7 @@ export default function () {
             CauseType:null
         },{
             name:'商家拒绝退款',
-            imgUrl:'../../../static/images/order/商家拒绝退款.png',
+            imgUrl:'../../../static/images/order/Merchant_refuses_refund.png',
             causeStr:'拒绝原因',
             causeTitle:'经过沟通，客户选择不退款，继续购买。',
             state:'商家拒绝退款',
@@ -130,7 +130,7 @@ export default function () {
             CauseType:null
         },{
             name:'售后申请已通过',
-            imgUrl:'../../../static/images/order/售后申请已通过.png',
+            imgUrl:'../../../static/images/order/After_sale_application_approved.png',
             causeStr:'',
             causeTitle:'',
             state:'待客户退货',
@@ -143,7 +143,7 @@ export default function () {
             CauseType:null
         },{
             name:'待商家收货',
-            imgUrl:'../../../static/images/order/待商家收货.png',
+            imgUrl:'../../../static/images/order/accepted_by_ merchants.png',
             causeStr:'',
             causeTitle:'',
             state:'待商家收货',
@@ -156,7 +156,7 @@ export default function () {
             CauseType:null
         },{
             name:'退货退款关闭',
-            imgUrl:'../../../static/images/order/退货退款关闭.png',
+            imgUrl:'../../../static/images/order/Return_refund_close.png',
             causeStr:'关闭原因',
             causeTitle:'因您超时未退货，售后申请已被系统取消。',
             state:'退货退款关闭',
@@ -169,7 +169,7 @@ export default function () {
             CauseType:null
         },{
             name:'退款中',
-            imgUrl:'../../../static/images/order/退款中.png',
+            imgUrl:'../../../static/images/order/Under_refund.png',
             causeStr:'退货退款状态',
             causeTitle:'商家已收到你退回的货物，正在办理退款中。',
             state:'退款中',
@@ -182,7 +182,7 @@ export default function () {
             CauseType:2
         },{
             name:'退款中',
-            imgUrl:'../../../static/images/order/退款中.png',
+            imgUrl:'../../../static/images/order/Under_refund.png',
             causeStr:'退货退款状态',
             causeTitle:'商家已收到你退回的货物，正在办理退款中。',
             state:'待打款',
@@ -195,7 +195,7 @@ export default function () {
             CauseType:2
         },{
             name:'退款完成',
-            imgUrl:'../../../static/images/order/退款完成.png',
+            imgUrl:'../../../static/images/order/Refund_completed.png',
             causeStr:'退款方式',
             causeTitle:'线上退款，退款金额原路返回支付账户。',
             state:'退款完成',
@@ -208,7 +208,7 @@ export default function () {
             CauseType:null
         },{
             name:'商家同意取消订单',
-            imgUrl:'../../../static/images/order/商家同意取消订单.png',
+            imgUrl:'../../../static/images/order/Merchant_agrees_to_cancel.png',
             causeStr:'',
             causeTitle:'',
             state:'商家同意取消订单',
@@ -221,7 +221,7 @@ export default function () {
             CauseType:null
         },{
             name:'商家拒绝取消订单',
-            imgUrl:'../../../static/images/order/商家拒绝取消订单.png',
+            imgUrl:'../../../static/images/order/Merchant_refuses_to_cancel.png',
             causeStr:'拒绝原因',
             causeTitle:'经过沟通，客户选择不退款，继续购买。',
             state:'商家拒绝取消订单',

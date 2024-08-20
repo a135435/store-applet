@@ -5,7 +5,7 @@
         <view style="display: flex;justify-content: space-between;  ">
           <view class="item-num" style="margin-right: auto;display: flex;">
             <view style="margin-right: 8rpx;">售后订单:{{item.recordNo}}</view>
-            <van-image style="margin: 0; padding: 0;height: auto;" fit="fill" width="28rpx" height="28rpx" src="../../../static/images/order/复制.png" @click="copy(item.recordNo)"/>
+            <van-image style="margin: 0; padding: 0;height: auto;" fit="fill" width="28rpx" height="28rpx" src="../../../static/images/order/copy.png" @click="copy(item.recordNo)"/>
           </view>
           <view class="item-num" style="color:#4DA4FF;font-weight: 400">
             <view>{{ afterSaleStatic[item.state].state }}</view>
