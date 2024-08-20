@@ -6,7 +6,13 @@
             </view>
             <view class="hearderText">需付款</view>
             <!-- 支付方式是支付定金时 -->
-            <view class="viewDetails" @click="payDetailShow = true" v-if="PayTypeEnum.EarnestPay == payType">【查看详情】
+            <view class="viewDetails" 
+                @click="payDetailShow = true"
+                v-if="PayTypeEnum.EarnestPay == payType 
+                && 
+                OrderFromType.T9Ecm == fromType"
+            >
+                【查看详情】
             </view>
         </view>
 
@@ -76,7 +82,8 @@
                 <view class="payDetailBox">
                     <view class="goodsDetail">
                         <view class="goodsDetailItem" v-for="(item, index) in orderItemList" :key="index">
-                            <view class="GoodsTitle"><text>商品{{ orderItemList.length > 1 ? index + 1 : '' }}:</text> {{ productStr(item)}}</view>
+                            <view class="GoodsTitle"><text>商品{{ orderItemList.length > 1 ? index + 1 : '' }}:</text> {{
+                                productStr(item)}}</view>
                             <view class="GoodsInfo">
                                 <view class="GoodsInfoTitle">{{ item.isDownPayment == 1 ? '预支付定金' : '全款支付(不支持预支付定金)' }}
                                 </view>
@@ -121,10 +128,10 @@ import EarnestPay from '@/static/images/pay/EarnestPay.png'
 import OnlinePay from '@/static/images/pay/OnlinePay.png'
 import LogisticsPay from '@/static/images/pay/LogisticsPay.png'
 import { ToCheckOut, WXPay, DeliveryPay, GetRequestNo } from "@/services/api/payment"
-import { ToCheckOut as ToCheckOutIntegral , WXPay as WXPayIntegral } from "@/services/api/integralStore"
+import { ToCheckOut as ToCheckOutIntegral, WXPay as WXPayIntegral } from "@/services/api/integralStore"
 import { onLoad } from "@dcloudio/uni-app";
 import { UserPayment } from "@/pages/Order/hooks/index";
-const { paymentFn , fuiouPayFn } = UserPayment()
+const { paymentFn, fuiouPayFn } = UserPayment()
 import { navigateTo, redirectTo } from '@/routes/utils/navigateUtils';
 import { RouteName } from '@/routes/enums/routeNameEnum';
 import TipModal from "@/pages/Order/components/Tip.vue";
@@ -132,29 +139,31 @@ import { GoodsType } from "@/enum/goodsTypeEnum";
 import { GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum"
 import { systemStore } from "@/stores/modules/system";
 import { storeToRefs } from "pinia";
-const { payMode , fyPayMode } = storeToRefs(systemStore());
-
+const { payMode, fyPayMode } = storeToRefs(systemStore());
+import { OrderFromType } from "@/enum/goodsTypeEnum"
 
 // 商品名称拼接
-const productStr =(item)=>{
-	let ansName = ''
-	if( !item.productFrontName){
-		ansName = item.productName
-	}else{
-		if(item.type === GoodsType.OTC_DRUG ){
-			ansName = `[${item.productFrontName}]${item.productName}${item.specName}`
-		}else{
-			ansName = item.productFrontName
-		}
-	}
-	return ansName
+const productStr = (item) => {
+    let ansName = ''
+    if (!item.productFrontName) {
+        ansName = item.productName
+    } else {
+        if (item.type === GoodsType.OTC_DRUG) {
+            ansName = `[${item.productFrontName}]${item.productName}${item.specName}`
+        } else {
+            ansName = item.productFrontName
+        }
+    }
+    return ansName
 }
 
 const orderCode = ref<string>('')
-const isIntegral = ref<boolean>(false)
+const isIntegral = ref<boolean>(false);
+const fromType = ref(0)
 onLoad((options) => {
     orderCode.value = options.orderCode
     isIntegral.value = options.isIntegral == 1
+    fromType.value = options.fromType
     if (options.isIntegral == 1) {
         payType.value = PayTypeEnum.PointAndOnlinePay
     }
@@ -234,19 +243,19 @@ const confirmPay = () => {
                 // 判断是不是移动设备
                 if (res.platform !== 'android' && res.platform !== 'ios') {
                     // 每次打开页面只弹出一次即可
-                    if (tipShowNum.value<1) {
+                    if (tipShowNum.value < 1) {
                         tipShow.value = true;
                         tipShowNum.value++
-                    }else{
+                    } else {
                         wxPayFn()
                     }
                 } else {
                     wxPayFn()
                 }
             },
-            fail:(err)=>{
+            fail: (err) => {
                 wxPayFn()
-                
+
             }
         });
     } else {
@@ -278,13 +287,13 @@ const wxPayFn = () => {
         payType: payType.value
     }
     const payApi = isIntegral.value ? WXPayIntegral : WXPay
-    const isIntegralRef = isIntegral.value ? GoodsExistIntegralEnum.Exist:GoodsExistIntegralEnum.NotExist
+    const isIntegralRef = isIntegral.value ? GoodsExistIntegralEnum.Exist : GoodsExistIntegralEnum.NotExist
     payApi(params, requestNo.value).then((res) => {
         reuseNum.value = 0
-        if(payMode.value == 2 && fyPayMode.value == 2 ){
-            fuiouPayFn(res.orderInfo,params.payType,isIntegralRef)
-        }else{
-            paymentFn(res.response, res.orderCode, params.payType,isIntegralRef)
+        if (payMode.value == 2 && fyPayMode.value == 2) {
+            fuiouPayFn(res.orderInfo, params.payType, isIntegralRef)
+        } else {
+            paymentFn(res.response, res.orderCode, params.payType, isIntegralRef)
         }
     }).catch(err => {
         isTwo409(err)
@@ -295,7 +304,7 @@ const wxPayFn = () => {
 
 // 确认按钮
 const notarize = () => {
-    if (payType.value !== PayTypeEnum.OnlinePay && payType.value !== PayTypeEnum.PointAndOnlinePay ) {
+    if (payType.value !== PayTypeEnum.OnlinePay && payType.value !== PayTypeEnum.PointAndOnlinePay) {
         hintShow.value = true
         return
     }
@@ -317,12 +326,12 @@ const isTwo409 = (err) => {
             reuseNum.value = 0
         }
     } else {
-		const text = err || err.data?.message || '获取预支付信息失败'
+        const text = err || err.data?.message || '获取预支付信息失败'
 
         uni.showToast({
             title: text,
             icon: 'none',
-            mask:true
+            mask: true
         })
     }
 }

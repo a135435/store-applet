@@ -13,3 +13,14 @@ export const enum GoodsExistIntegralEnum{
     /**存在积分商品 */
     Exist,
 }
+
+export const enum OrderFromType {
+    /**群管分享 */
+    GmShare = 1,
+    /**自然流量 */
+    NaturalFlow,
+    /**群管代下单 */
+    GmPlaceOrder,
+    /**T9系统订单 */
+    T9Ecm
+}
