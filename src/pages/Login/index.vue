@@ -2,8 +2,7 @@
 	<view class='base-page' :style="{'background-image': `url(${LoginBackground})`}" @click="showList.msgShow = false">
 		<van-loading v-if='isLoadingRef' type="spinner" style="position: absolute;top:50%;left: 50%;transform: translate(-50%,-50%);"/>
 		<template v-else>
-      <van-nav-bar :customStyle="customStyle"
-      >
+      <van-nav-bar :customStyle="customStyle">
         <view slot="title">
           <text style="font-size:32rpx;font-weight: 400;color: #000000">用户登录</text>
         </view>
@@ -16,11 +15,31 @@
         <view v-if="Home.name" style="margin-top: 16rpx">{{ Home.name }}</view>
 			</view>
 			<view class="btn-wrapper">
-				<van-button v-if="msg_active" :disabled='isErrorRef' type="primary" open-type="getPhoneNumber" round block @getphonenumber="getPhoneHandler">
-					手机号码快捷登录
-				</van-button>
+        <template v-if="msg_active">
+          <van-button  
+            v-if='isNeedGetPhoneRef'
+            :disabled='isErrorRef' 
+            type="primary" 
+            open-type="getPhoneNumber" 
+            round 
+            block 
+            @getphonenumber="getPhoneHandler"
+          >
+					  手机号码快捷登录
+				  </van-button>
+          <van-button  
+            v-else
+            :disabled='isErrorRef' 
+            type="primary" 
+            round 
+            block 
+            @click="loginSuccess"
+          >
+            微信授权登录
+				  </van-button>
+        </template>
         <van-button v-else :disabled='isErrorRef' type="primary" round block @click="showList.useShow = true">
-          手机号码快捷登录
+          {{ isNeedGetPhoneRef?'手机号码快捷登录':'微信授权登录' }}
         </van-button>
         <view class="title-wrapper">
           <van-checkbox v-bind:value="msg_active" @change="msg_active = !msg_active" icon-size="28rpx">
@@ -37,10 +56,14 @@
           </view>
         </view>
 			</view>
-      <van-dialog use-slot :show="showList.useShow"
-                  title="温馨提示"
-                  :show-confirm-button="false"  :show-cancel-button="false"
-                  @close="showList.useShow = false" >
+      <van-dialog 
+        use-slot 
+        :show="showList.useShow"
+        title="温馨提示"
+        :show-confirm-button="false"  
+        :show-cancel-button="false"
+        @close="showList.useShow = false" 
+      >
         <view class="content">
           <view class="tip">
             请阅读、理解并同意
@@ -48,26 +71,63 @@
             和
             <text style="color: #FF6864" @click="toAgreement(SystemPDFKeyEnum.Policy)">《隐私政策》</text>
           </view>
-          <van-button type="default" round @click="showList.useShow = false"
-                      custom-style="width: 40%;background-color: #F8F8F8;margin:0 10% 0 5%"
-          >取消</van-button>
-          <van-button type="primary" round @click="msg_active=true" @getphonenumber="getPhoneHandler" open-type=getPhoneNumber custom-style="width: 40%; margin-right:5%"
-          >确认同意</van-button>
+          <van-button 
+            type="default" 
+            round 
+            @click="showList.useShow = false"
+            custom-style="width: 40%;background-color: #F8F8F8;margin:0 10% 0 5%"
+          >
+            取消
+          </van-button>
+          <van-button 
+           v-if='isNeedGetPhoneRef'
+            type="primary" 
+            round 
+            @click="msg_active=true" 
+            @getphonenumber="getPhoneHandler" 
+            open-type=getPhoneNumber 
+            custom-style="width: 40%; margin-right:5%"
+          >
+            确认同意
+          </van-button>
+          <van-button  
+            v-else
+            type="primary" 
+            round 
+            custom-style="width: 40%; margin-right:5%"
+            @click="()=>{msg_active=true;loginSuccess()}"
+          >
+          确认同意
+				  </van-button>
         </view>
       </van-dialog>
-      <van-dialog use-slot :show="showList.tipShow"
-                  title="温馨提示"
-                  :show-confirm-button="false"  :show-cancel-button="false"
-                  @close="showList.tipShow = false" >
+      <van-dialog 
+        use-slot 
+        :show="showList.tipShow"
+        title="温馨提示"
+        :show-confirm-button="false"  :show-cancel-button="false"
+        @close="showList.tipShow = false" 
+      >
         <view class="content">
           <view class="tip">
             暂时无法获取手机号快捷登录，将为您使用微信账户信息登录，你可以正常购物下单。
           </view>
-          <van-button type="default" round @click="showList.tipShow = false"
-                      custom-style="width: 40%;background-color: #F8F8F8;margin:0 10% 0 5%"
-          >取消</van-button>
-          <van-button type="primary" round @click="loginSuccess" custom-style="width: 40%; margin-right:5%"
-          >确定</van-button>
+          <van-button 
+            type="default" 
+            round 
+            @click="showList.tipShow = false"
+            custom-style="width: 40%;background-color: #F8F8F8;margin:0 10% 0 5%"
+          >
+            取消
+          </van-button>
+          <van-button 
+            type="primary" 
+            round 
+            @click="loginSuccess" 
+            custom-style="width: 40%; margin-right:5%"
+          >
+            确定
+          </van-button>
         </view>
       </van-dialog>
 		</template>
@@ -147,6 +207,12 @@ onShow(async () => {
 			isLoadingRef.value = true
 			const _loginCode = await getLoginCode()
 			userInfo = await accountLogin({code:_loginCode})
+      if(userInfo.mobile){
+				isNeedGetPhoneRef.value = false
+			}
+			else{
+				isNeedGetPhoneRef.value = true
+			}
 			isErrorRef.value = false
 		}
 		catch (e) {

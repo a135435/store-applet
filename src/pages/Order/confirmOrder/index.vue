@@ -249,6 +249,7 @@ const payFn = () => {
 const memberCreateOrder = (createOrderData) => {
 	CreateOrder(createOrderData, requestNo.value).then((res) => {
 		subscribeMessage([{type:systemConfigEnum.orderShipping,boundId:res}]).finally(()=>{
+		uni.hideLoading()
 		// 跳转到收银台页面	
 		redirectTo({
 			url: RouteName.Pay,
@@ -261,13 +262,12 @@ const memberCreateOrder = (createOrderData) => {
 		// paymentFn(res.response, res.orderCode)
 	}).catch((err) => {
 		isTwo409(err)
-	}).finally(() => {
-		uni.hideLoading()
 	})
 }
 // 代下单创建订单
 const createPlaceOrder = (createOrderData) => {
 	placeCreateOrder(createOrderData, requestNo.value).then(res => {
+		uni.hideLoading()
 		redirectTo({
 			url: RouteName.OrderAgentResult,
 			props: {
@@ -276,14 +276,13 @@ const createPlaceOrder = (createOrderData) => {
 		})
 	}).catch(err => {
 		isTwo409(err)
-	}).finally(() => {
-		uni.hideLoading()
 	})
 }
 // 积分商品订单
 const integralGoodsOrder = (createOrderData) => {
 	IntegralCreateOrder(createOrderData, requestNo.value).then(res => {
 		subscribeMessage([{type:systemConfigEnum.orderShipping,boundId:res.code}]).finally(()=>{
+			uni.hideLoading()
 			redirectTo({
 				url: res.payType == 4 ? RouteName.OrderDetail : RouteName.Pay,
 				props: {
@@ -295,8 +294,6 @@ const integralGoodsOrder = (createOrderData) => {
 		
 	}).catch(err => {
 		isTwo409(err)
-	}).finally(() => {
-		uni.hideLoading()
 	})
 }
 
