@@ -4,7 +4,8 @@ import type { SystemParamKeyEnum , SystemPDFKeyEnum } from "@/enum/systemConfigE
 //健康服务接口
 const enum SystemApiEnum{
 	getDisplayStatue="/systemConfig/getDisplayStatue",
-	getConfigMessage = "/systemConfig/findAppletSubscriptionMessageNotifications",
+	// getConfigMessage = "/systemConfig/findAppletSubscriptionMessageNotifications",
+	getConfigMessage = "/applet/globalConfigs/findAppletSubscriptionMessageNotifications",
 	getParamByKey = "/systemConfig/getParamByKey",
 	getGlobalConfigs = "/applet/globalConfigs/getGlobalConfigs",
 	addWxMsgHistory = "/applet/wxMsgHistory/add",
@@ -24,7 +25,7 @@ export async function getDisplayStatue(params:SystemConfigParams){
 }
 export async function getConfigMessage(params){
 	return JRequest.post({
-		url:`${basicPlatformUrl(SystemApiEnum.getConfigMessage)}`,
+		url:SystemApiEnum.getConfigMessage,
 		params:params,
 		requestConfig:{
 			withToken:false
