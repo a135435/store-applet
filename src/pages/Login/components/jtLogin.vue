@@ -18,7 +18,7 @@
 </template>
 
 <script setup lang="ts">
-import LoginBackground from "@/static/images/order/暂无权限.png"
+import LoginBackground from "@/static/images/order/access_denied.png"
 import {onLoad, onShow} from '@dcloudio/uni-app';
 import {computed, ref} from "vue";
 import userRectInfo from "@/hooks/useRectInfo";
