@@ -39,9 +39,11 @@
                         </view>
                     </view>
                 </view>
-                <view class="pastHint" v-if="!isEmpty(hintText) && !isNullOrUnDef(hintText)">
-                    <image class="customer-icon" :src="tip" mode="aspectFit"></image>
-                    <view>{{ hintText }}</view>
+                <view class="pastHintBox" >
+                    <view class="pastHint" v-if="!isEmpty(hintText) && !isNullOrUnDef(hintText)" >
+                        <image class="customer-icon" :src="tip" mode="aspectFit"></image>
+                        <view>{{ hintText }}</view>
+                    </view>
                 </view>
                 <view class="mainContainer">
                     <view v-if="isLogin && isUseLevel">
@@ -438,14 +440,19 @@ onHide(()=>{
                 }
             }
         }
-
-        .pastHint {
+        .pastHintBox{
+            height: 72rpx;
             display: flex;
             align-items: center;
-            color: #999999;
-            font-size: 24rpx;
-            margin: 40rpx 48rpx;
+            .pastHint {
+                display: flex;
+                align-items: center;
+                color: #999999;
+                font-size: 24rpx;
+                margin: 0rpx 48rpx;
+            }
         }
+        
 
         .mainContainer {
             border-radius: 48rpx 48rpx 0rpx 0rpx;

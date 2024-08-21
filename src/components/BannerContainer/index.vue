@@ -71,7 +71,7 @@ const props = withDefaults(defineProps<{
 
             .header-title {
                 font-size: 32rpx;
-                font-weight: 600;
+                font-weight: bold;
             }
         }
 
