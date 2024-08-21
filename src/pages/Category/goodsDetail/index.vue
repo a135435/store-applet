@@ -79,8 +79,7 @@
 								<GoodsTitle :customStyle="{ 'fontSize': '28rpx' }" :state="tempGoodsInfo" />
 							</view>
 							<view class="banner-durp" v-if="curType == GoodsType.OTC_DRUG && tempGoodsInfo.isPres == 1">
-								<van-button type="primary" custom-style='margin-right:20rpx;' color='#4be092'
-									size='mini'>处方药</van-button>
+								<view class="price-tag" style="background-color:#4BE092">处方药</view>
 								<text>处方药须凭处方在药师指导下购买和使用</text>
 							</view>
 							<view class="tag-list" v-if="curType == GoodsType.THERAPY">
@@ -93,13 +92,13 @@
 								<template v-for="(item, index) in expressTagList" :key="item.id">
 									<view @click="showExpressTip = true" v-if="item.isShow">
 										<TagBtn :active="true"
-											custom-style="margin:0 20rpx 20rpx 0;border-radius:8rpx;">
+											custom-style="margin:0 20rpx 20rpx 0;border-radius:8rpx;background-color: transparent !important;">
 											{{ item.name }}
 										</TagBtn>
 									</view>
 								</template>
 								<TagBtn :active="true" type="warning" v-if="!isNullOrUnDef(curGoodsInfo.points)"
-									custom-style="margin:0 20rpx 20rpx 0;border-radius:8rpx;">
+									custom-style="margin:0 20rpx 20rpx 0;border-radius:8rpx;background-color: transparent !important;">
 									可获得{{ curGoodsInfo.points }}积分
 								</TagBtn>
 							</view>
@@ -146,8 +145,7 @@
 				</view>
 			</view>
 		</view>
-		<view class="footer-box" style="display: block;"
-			v-if="existIntegral == GoodsExistIntegralEnum.Exist">
+		<view class="footer-box" style="display: block;" v-if="existIntegral == GoodsExistIntegralEnum.Exist">
 			<van-button type="primary" round @click="handleShowModal('integral', 'shop')" custom-style='width:100%;'
 				:disabled="false">立即兑换</van-button>
 		</view>
@@ -174,13 +172,16 @@
 				</view>
 				<view class="footer-right">
 					<view class="btn-store" v-if="curType == GoodsType.OTC_DRUG || curType == GoodsType.COMMON_GOODS">
-						<van-button type="default"
-							custom-style='margin-right: 20rpx;color:var(--primary-color);background:#ecf5ff;' round
-							@click="handleShowModal('jionCart', 'cart')" :disabled="false">加入购物车</van-button>
-						<van-button type="primary" round @click="handleShowModal('jionCart', 'shop')"
-							:disabled="false">{{
-								btnMap[`${tempGoodsInfo.isPres == 1 ? 'drug' : 'save'}`]
-							}}</van-button>
+						<view class="store-btn">
+							<van-button type="default"
+								custom-style='color:var(--primary-color);background:#ecf5ff;width:100%;' round
+								@click="handleShowModal('jionCart', 'cart')" :disabled="false">加入购物车</van-button>
+						</view>
+						<view class="store-btn">
+							<van-button type="primary" custom-style='width:100%;' round @click="handleShowModal('jionCart', 'shop')" :disabled="false">{{
+									btnMap[`${tempGoodsInfo.isPres == 1 ? 'drug' : 'save'}`]
+								}}</van-button>
+						</view>
 					</view>
 					<view class="btn-cure" v-if="curType == GoodsType.THERAPY">
 						<van-button type="primary" round @click="handleSave('shop')" custom-style='width:100%;'
@@ -348,9 +349,11 @@ onLoad((options: Options) => {
 	height: 10rpx;
 	border-radius: 4rpx;
 }
-:deep .header-title-container{
+
+:deep .header-title-container {
 	margin: 4rpx 0 20rpx 0 !important;
 }
+
 .shelve {
 	filter: opacity(50%);
 }
@@ -493,6 +496,14 @@ onLoad((options: Options) => {
 				width: 100%;
 				box-sizing: border-box;
 
+				.price-tag {
+					color: #fff;
+					padding: 4rpx 10rpx;
+					border-radius: 4rpx;
+					font-size: 16rpx;
+					margin-right: 8rpx;
+				}
+
 				.banner-header {
 					margin-bottom: 20rpx;
 					display: flex;
@@ -504,13 +515,6 @@ onLoad((options: Options) => {
 						display: flex;
 						align-items: center;
 
-						.price-tag {
-							color: #fff;
-							padding: 4rpx 10rpx;
-							border-radius: 4rpx;
-							font-size: 20rpx;
-							margin-right: 8rpx;
-						}
 					}
 
 					.sold {
@@ -601,7 +605,7 @@ onLoad((options: Options) => {
 		width: 100vw;
 		padding: 16rpx 24rpx;
 		padding-bottom: calc(16rpx + constant(safe-area-inset-bottom));
-	    padding-bottom: calc(16rpx + env(safe-area-inset-bottom));
+		padding-bottom: calc(16rpx + env(safe-area-inset-bottom));
 		box-sizing: border-box;
 		background-color: #fff;
 		border-top: 2rpx solid #FFEDE5;
@@ -678,8 +682,16 @@ onLoad((options: Options) => {
 			justify-content: flex-end;
 			flex: 1;
 
-			.btn-cure {
+			.btn-cure{
 				width: 100%;
+			}
+			.btn-store {
+				width: 100%;
+				display: flex;
+				gap: 16rpx;
+				.store-btn{
+					flex: 1;
+				}
 			}
 		}
 	}
@@ -688,6 +700,7 @@ onLoad((options: Options) => {
 :deep(.ql-editor) {
 	padding: 0 !important;
 }
+
 :deep(.ql-editor image) {
 	width: 100vw !important;
 	display: block;
