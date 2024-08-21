@@ -540,9 +540,9 @@ $top:166rpx;
       }
       .details-top-l{
         font-weight: bold;
-        font-size: 20rpx;
+        font-size: 24rpx;
         color: #333333;
-        line-height: 23rpx;
+        line-height: 28rpx;
       }
       .details-desc{
         font-weight: 400;
@@ -654,22 +654,13 @@ $top:166rpx;
       padding: 16rpx 24rpx;
       box-sizing: border-box;
       .left-button{
+        text-align: center;
         ::v-deep button{
-          width: 94%;
-          margin-left: 3%;
+          width: 180rpx;
           height: 80rpx;
           font-size: 28rpx;
           background-color: #ECF5FF;
           color: #4DA4FF !important;
-        }
-      }
-      .right-button{
-        ::v-deep button{
-          width: 94%;
-          margin-left: 3%;
-          height: 80rpx;
-          font-size: 28rpx;
-          color: #fff !important;
         }
       }
     }

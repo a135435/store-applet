@@ -821,9 +821,9 @@ $top:166rpx;
       }
       .details-top-l{
         font-weight: bold;
-        font-size: 20rpx;
+        font-size: 24rpx;
         color: #333333;
-        line-height: 23rpx;
+        line-height: 28rpx;
       }
       .details-desc{
         font-weight: 400;
