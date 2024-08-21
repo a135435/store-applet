@@ -142,10 +142,20 @@ function handleLoad(){
 
 .empty{
       width: 100%;
-      height: 100%;
+    //   height: 100%;
       display: flex;
       justify-content: center;
       align-items: center;
+      :deep(.van-empty) {
+        padding-bottom: 0;
+      }
+      :deep(.van-empty__image){
+        width: 520rpx;
+        height: 480rpx;
+      }
+      :deep(.van-empty__description){
+        margin-top: 0px;
+      }
 }
 }
 </style>
