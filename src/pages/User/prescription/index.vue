@@ -132,11 +132,18 @@ async function myPrescriptList(){
 }
 .empty{
       width: 100%;
-      height: 100%;
+      // height: 100%;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
+      :deep(.van-empty) {
+        padding-bottom: 0;
+      }
+      :deep(.van-empty__image){
+        width: 520rpx;
+        height: 480rpx;
+      }
 }
 }
   .pres-wrapper{
