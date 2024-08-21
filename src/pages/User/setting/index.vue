@@ -85,7 +85,7 @@ const toAgreement = async (key:SystemPDFKeyEnum, title: string) => {
         try{
             await previewDocumentByUrl(JSON.parse(srcEndWith).url)
         }catch(e){
-            throw e
+            throw e || '暂无内容'
         }
     }).catch(e=>{
         console.log(e,'err');

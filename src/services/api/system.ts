@@ -9,7 +9,7 @@ const enum SystemApiEnum{
 	getParamByKey = "/systemConfig/getParamByKey",
 	getGlobalConfigs = "/applet/globalConfigs/getGlobalConfigs",
 	addWxMsgHistory = "/applet/wxMsgHistory/add",
-	getAgreementByKey = "/applet/globalConfigs/getParamByKey"
+	getAgreementByKey = "/applet/globalConfigs/getAgreement"
 }
 interface SystemConfigParams{
 	version:string
