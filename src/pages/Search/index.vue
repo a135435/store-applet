@@ -1,5 +1,5 @@
 <template>
-    <van-search v-model="value" autofocus="true" maxlength="60" placeholder="请输入商品名称等关键字" @search="onSearch"/>
+    <van-search v-model="value" shape="round" autofocus="true" maxlength="60" placeholder="请输入商品名称等关键字" @search="onSearch"/>
     <view class="list">
       <scroll-view v-if="presProductList.length" :scroll-y="true" class="card-list"
       @scrolltolower="handleLoad"
