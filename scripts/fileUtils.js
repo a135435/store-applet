@@ -1,5 +1,6 @@
 const fs = require("fs");
 const path = require("path");
+const sharp = require("sharp");
 
 exports.cleanupByDirectory = (directory) => {
   return new Promise((resolve, reject) => {
@@ -32,18 +33,70 @@ exports.coverFileContentByPath = (filePath, content) => {
 };
 
 /**
+ * @description 压缩图片以减小文件大小（支持PNG、JPG、JPEG）
+ * @param {string} sourcePath - 源图片路径
+ * @param {string} targetPath - 目标图片路径
+ * @returns {Promise<void>}
+ */
+const compressImage = (sourcePath, targetPath) => {
+  return new Promise((resolve, reject) => {
+    const ext = path.extname(sourcePath).toLowerCase();
+
+    let compressionOptions;
+
+    // 根据文件扩展名设置不同的压缩选项
+    if (ext === ".jpg" || ext === ".jpeg") {
+      compressionOptions = sharp(sourcePath).jpeg({ quality: 80 });
+    } else if (ext === ".png") {
+      compressionOptions = sharp(sourcePath).png({ compressionLevel: 9, quality: 80 });
+    } else {
+      return reject(`不支持的文件格式: ${ext}`);
+    }
+
+    // 执行压缩并保存文件
+    compressionOptions.toFile(targetPath, (err, info) => {
+      if (err) {
+        reject(`无法压缩文件: ${err}`);
+      } else {
+        resolve(info);
+      }
+    });
+  });
+};
+
+/**
+ * @description 复制图片到目标路径
+ * @param {string} sourcePath - 源图片路径
+ * @param {string} targetPath - 目标图片路径
+ * @returns {Promise<void>}
+ */
+const copyImage = (sourcePath, targetPath) => {
+  return new Promise((resolve, reject) => {
+    fs.copyFile(sourcePath, targetPath, (err) => {
+      if (err) {
+        reject(`无法复制文件: ${err}`);
+      } else {
+        resolve();
+      }
+    });
+  });
+};
+
+/**
  * @description 筛选图片工具函数
  * @param {string} sourceDir - 源文件夹路径
  * @param {string} targetDir - 目标文件夹路径
  * @param {string} outputFilePath - 输出文件路径
  * @param {number} sizeLimitKB - 文件大小限制（以KB为单位）
+ * @param {number} compressSizeLimitKB - 文件压缩大小限制（以KB为单位）
  * @returns {Promise<void>}
  */
 exports.filterLargeImages = (
   sourceDir,
   targetDir,
   outputFilePath,
-  sizeLimitKB
+  sizeLimitKB,
+  compressSizeLimitKB
 ) => {
   return new Promise((resolve, reject) => {
     try {
@@ -99,21 +152,44 @@ exports.filterLargeImages = (
                     fs.mkdirSync(targetDirPath, { recursive: true });
                   }
 
-                  // 复制文件到目标文件夹
+                  // 压缩并复制文件到目标文件夹
                   pendingOperations++;
-                  fs.copyFile(filePath, targetPath, (err) => {
-                    if (err) {
-                      console.error(`无法复制文件: ${err}`);
-                    } else {
+                  // 判断是否需要压缩
+                  if (stats.size > compressSizeLimitKB * 1024) {
+                    console.log("Compressing image: " , filePath);
+                    compressImage(filePath, targetPath).then(() => {
                       // 规范化路径，存储相对于 sourceDir 的路径
                       const normalizedPath = `/${filePath.replace(/\\/g, "/")}`;
-
+  
                       // 保存相对路径到数组
                       largeImageSrcList.push(normalizedPath.replace("/src", ""));
-                    }
-                    pendingOperations--;
-                    checkCompletion();
-                  });
+  
+                      pendingOperations--;
+                      checkCompletion();
+                    }).catch((err) => {
+                      console.log(`压缩文件失败: ${err}`);
+                      pendingOperations--;
+                      checkCompletion();
+                    });
+                  } else {
+                    console.log("CopyImage image: " , filePath);
+                    copyImage(filePath, targetPath)
+                      .then(() => {
+                        // 规范化路径，存储相对于 sourceDir 的路径
+                        const normalizedPath = `/${filePath.replace(/\\/g, "/")}`;
+    
+                        // 保存相对路径到数组
+                        largeImageSrcList.push(normalizedPath.replace("/src", ""));
+
+                        pendingOperations--;
+                        checkCompletion();
+                      })
+                      .catch((err) => {
+                        console.error(`复制文件失败: ${err}`);
+                        pendingOperations--;
+                        checkCompletion();
+                      });
+                  }
                 }
               }
               pendingOperations--;
