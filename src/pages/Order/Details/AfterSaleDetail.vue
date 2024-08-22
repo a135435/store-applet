@@ -290,8 +290,25 @@ const step = ref({
   trackingNo:'',
   shipCompanyName:''
 })
+// 收货地址拼接
 const siteStr = (e:any) =>{
-  return e.province + ' ' + e.cityName + ' ' + e.area + ' ' + e.address
+  let str = ''
+  if (e.province){
+    str = e.province
+  }
+  if (e.cityName){
+    str += ' ' + e.cityName
+  }
+  if (e.area){
+    str += ' ' + e.area
+  }
+  if (e.town){
+    str += ' ' + e.town
+  }
+  if (e.address){
+    str += ' ' + e.address
+  }
+  return str
 }
 const timeDataChange = (e) => {
   afterSale.value.timeData = e.detail
