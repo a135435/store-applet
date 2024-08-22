@@ -142,7 +142,7 @@ const handleNav = (key: ServerKeys) => {
             }
 
             image {
-                width: 120rpx;
+                width: 130rpx;
                 height: 148rpx;
             }
         }
