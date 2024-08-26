@@ -36,9 +36,9 @@
 				<van-button v-if="type === 'cart'" type="primary" custom-style='width: 100%;' round
 					@click="handleClick(modalType)" :disabled="!cartNum">确定</van-button>
 				<view class="store-btn" v-if="type === 'shop'">
-					<view class="btn-box">
+					<view class="btn-box" v-if="tempRef.isVirtual != 1">
 						<van-button type="default"
-							custom-style='width:100%;margin-right: 20rpx;color:var(--primary-color);background:#ecf5ff;'
+							custom-style='width:100%;color:var(--primary-color);background:#ecf5ff;'
 							round @click="handleClick('cart')" :disabled="!cartNum || !curSku">加入购物车</van-button>
 					</view>
 					<!-- otc直接下单 处方药开放 -->
@@ -268,11 +268,12 @@ watch(() => props.skuId, (newVal) => {
 		box-sizing: border-box;
 
 		.store-btn {
+			gap: 20rpx;
 			display: flex;
 			justify-content: space-between;
 
 			.btn-box {
-				width: 340rpx;
+				flex: 1;
 			}
 		}
 	}

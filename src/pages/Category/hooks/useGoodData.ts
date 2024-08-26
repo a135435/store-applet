@@ -55,7 +55,11 @@ export default function (props: GoodsProps) {
         };
       }
       const { records, total } = await api(params);
-      goodsList.value = [...goodsList.value, ...records];
+      if(pageVo.current == 1){
+        goodsList.value = records;
+      }else{
+        goodsList.value.push(...records);
+      }
       pageVo.total = Number(total);
     } catch (e) {
       uni.showToast({

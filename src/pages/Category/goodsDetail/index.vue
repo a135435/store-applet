@@ -152,7 +152,7 @@
 		<template v-else>
 			<view class="footer-box" v-if="storeQuality == StoreQualityEnum.public || isBindGroup">
 				<view class="footer-left">
-					<view class="share">
+					<view class="share" >
 						<image src="../../../static/images/common/share.png" mode="aspectFill"></image>
 						<view class="share-text">分享</view>
 						<button open-type="share"></button>
@@ -163,7 +163,7 @@
 						<button open-type="contact" @contact="contactUs"></button>
 					</view>
 					<view class="cart" @click="handleShowModal('cart')"
-						v-if="curType == GoodsType.OTC_DRUG || curType == GoodsType.COMMON_GOODS">
+						v-if="(curType == GoodsType.OTC_DRUG || curType == GoodsType.COMMON_GOODS)&&tempGoodsInfo.isVirtual != 1">
 						<view class="cart-tag" v-if="tempCartNum">{{ tempCartNum }}</view>
 						<image class="cart-image" src="../../../static/images/common/cart.png" mode="aspectFill">
 						</image>
@@ -172,7 +172,7 @@
 				</view>
 				<view class="footer-right">
 					<view class="btn-store" v-if="curType == GoodsType.OTC_DRUG || curType == GoodsType.COMMON_GOODS">
-						<view class="store-btn">
+						<view class="store-btn" v-if="tempGoodsInfo.isVirtual != 1">
 							<van-button type="default"
 								custom-style='color:var(--primary-color);background:#ecf5ff;width:100%;' round
 								@click="handleShowModal('jionCart', 'cart')" :disabled="false">加入购物车</van-button>
