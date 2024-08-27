@@ -59,7 +59,8 @@ export const Order:RoutesMap = {
         "style": {
             "navigationBarTitleText": "收银台",
             "enablePullDownRefresh": false,
-            "navigationBarBackgroundColor": "#fff"
+            "navigationBarBackgroundColor": "#fff",
+            "navigationStyle": "custom"
         }
     },
     [RouteName.OrderAgent]:{

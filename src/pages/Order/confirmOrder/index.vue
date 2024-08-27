@@ -1,6 +1,45 @@
 <template>
 	<view class="confirmOrder">
-		<view class="addAddress">
+		<div class="shopperInfo" v-if="goodsData[0]?.isVirtual == 1" >
+			<div class="title">请完善订单信息</div>
+			<van-cell-group :border="false">
+				<van-field :value="defaultAddress.name" :border="false" placeholder="请填写联系人姓名" input-align="right"
+					error-message-align="right" :error-message="(form_static && !defaultAddress.name) || (errors.name && defaultAddress.name)
+						? ''
+						: '请输入正确的联系人姓名'
+						" @input="inputChange('name', $event)">
+					<template #label>
+						<span>
+							联系人<span class="requiredIcon">*</span>
+						</span>
+					</template>
+				</van-field>
+				<van-field :value="defaultAddress.mobile" :border="false" placeholder="请填写联系人手机号码" input-align="right"
+					error-message-align="right" :error-message="(form_static && !defaultAddress.mobile) || (errors.mobile && defaultAddress.mobile)
+						? ''
+						: '请输入正确的手机号码'
+						" @input="inputChange('mobile', $event)">
+					<template #label>
+						<span>
+							手机号<span class="requiredIcon">*</span>
+						</span>
+					</template>
+				</van-field>
+				<van-field :value="defaultAddress.csWxNickname" :border="false" placeholder="请填写联系人微信昵称" input-align="right"
+					error-message-align="right" :error-message="(form_static && !defaultAddress.csWxNickname) || (errors.csWxNickname && defaultAddress.csWxNickname)
+						? ''
+						: '请输入正确的微信昵称'
+						" @input="inputChange('csWxNickname', $event)">
+					<template #label>
+						<span>
+							微信昵称<span class="requiredIcon">*</span>
+						</span>
+					</template>
+				</van-field>
+
+			</van-cell-group>
+		</div>
+		<view class="addAddress" v-else >
 			<view v-if="!isDefaultAddress" class="addAddressBorder" @click="toAddAddressList"><van-icon
 					name="plus" />&nbsp;&nbsp;添加收货地址</view>
 			<view v-if="isDefaultAddress" class="defaultAddress" @click="toAddAddressList">
@@ -33,7 +72,8 @@
 							</text>
 							<text class="addIcon" v-if="item.exchangePrice > 0">+</text>
 							<text class="priceNumber" v-if="item.exchangePrice > 0"> <text
-									class="totalMoneyIconM">￥</text>{{ (item.exchangePrice / 100).toFixed(2) }}</text>
+									class="totalMoneyIconM">￥</text>{{
+										(item.exchangePrice / 100).toFixed(2) }}</text>
 						</view>
 						<view class="goodsPrice" v-else>
 							<text class="totalMoneyIconS">￥</text>
@@ -71,11 +111,12 @@
 			</view>
 			<view class="totalPrice cGray">
 				合计：<view class="priceItemMoney">
-						<text class="integralNum" v-if="totalPoints > 0" >{{ totalPoints }}<text class="integralText">积分</text></text>
-						<text class="addIcon" v-if="totalPoints > 0 && money > 0">+</text>
-						<text class="totalMoneyIconS" v-if="money > 0" >￥</text>
-						<text class="moneyNumber" v-if="money > 0" >{{ (money / 100).toFixed(2) }}</text>
-					</view>
+					<text class="integralNum" v-if="totalPoints > 0">{{ totalPoints }}<text
+							class="integralText">积分</text></text>
+					<text class="addIcon" v-if="totalPoints > 0 && money > 0">+</text>
+					<text class="totalMoneyIconS" v-if="money > 0">￥</text>
+					<text class="moneyNumber" v-if="money > 0">{{ (money / 100).toFixed(2) }}</text>
+				</view>
 			</view>
 		</view>
 		<view class="returnPoints" v-if="returnPoints > 0">
@@ -111,21 +152,45 @@ import { useSubscribeMessage } from "@/hooks";
 import { systemConfigEnum } from "@/enum/systemConfigEnum"
 const { subscribeMessage } = useSubscribeMessage()
 import { IntegralCreateOrder } from "@/services/api/integralStore"
-import { GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum"
-
+import { GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
+const form_static = ref<boolean>(true);
+// 输入框校验
+const validationRules = {
+	mobile: /^1[3456789]\d{9}$/,
+	name: /^[\u4E00-\u9FA5a-zA-Z\d]{1,18}$/,
+};
+const inputChange = (key: string | number, e: { detail: any }) => {
+	defaultAddress[key] = e.detail;
+	// 存在空格再次赋值清空格触发视图更新
+	if (e.detail.indexOf(" ") != -1)
+		defaultAddress[key] = e.detail.replace(/\s+/g, "");
+	// 校验各信息是否有无
+	if (validationRules[key]) {
+		errors[key] = validationRules[key].test(defaultAddress[key]);
+	}
+};
+// 错误信息
+const errors = {
+	name: true,
+	mobile: true,
+	csWxNickname: true
+};
 
 onLoad((e) => {
 
 	const params = JSON.parse(decodeURIComponent(e.orderInfo))
-	// console.log(params, 'params+++' ,e);
+	console.log(params, 'params+++' ,e);
 
-	placeOrder.value = e.placeOrder
+	placeOrder.value = e.placeOrder;
+	
 	if (!!params.customerAddressDTO) {
 		Object.assign(defaultAddress, params.customerAddressDTO)
 		isDefaultAddress.value = true
 	} else {
 		isDefaultAddress.value = false
 	}
+	console.log(defaultAddress,'defaultAddress');
+	
 	isIntegral.value = e.isIntegral == '1'
 	goodsData.value = params.cartItemDTOList
 	money.value = params.money
@@ -144,6 +209,7 @@ onLoad((e) => {
 		isDefaultAddress.value = true
 	})
 })
+
 
 // 商品名称拼接
 const productStr = (item) => {
@@ -186,7 +252,9 @@ const defaultAddress = reactive({
 	"town": "",
 	"address": "",
 	"isDefault": 1,
-	"id": ""
+	"id": "",
+	"csWxNickname":'',
+	"type":0				// 1:虚拟订单 2:非虚拟订单
 })
 // 商品数据
 const isShowrecipeInfo = ref<boolean>(true)
@@ -211,14 +279,23 @@ const GetPresctiptDetailFn = () => {
 	})
 }
 
-const payFn = () => {
-
-	if (!isDefaultAddress.value) {
-		uni.showToast({
-			title: '请设置收货地址',
-			icon: 'none'
-		})
-		return
+const payFn = async () => {
+	
+	if (goodsData.value[0]?.isVirtual == 1) {
+		if (!defaultAddress.name || !defaultAddress.csWxNickname || !defaultAddress.mobile) {
+			form_static.value = false;
+			await uni.showToast({ title: `请完善订单信息`, mask: true, icon: "none", });
+			return;
+		}
+		if (!errors.csWxNickname || !errors.mobile || !errors.name) {
+			await uni.showToast({ title: `请输入正确的基本信息`, mask: true, icon: "none", });
+			return;
+		}
+	}else{
+		if (!isDefaultAddress.value) {
+			uni.showToast({ title: '请设置收货地址', icon: 'none' })
+			return
+		}
 	}
 	const createOrderData = {
 		cartItemVOList: goodsData.value,
@@ -248,21 +325,24 @@ const payFn = () => {
 // 会员创建订单
 const memberCreateOrder = (createOrderData) => {
 	CreateOrder(createOrderData, requestNo.value).then((res) => {
-		subscribeMessage([{type:systemConfigEnum.orderShipping,boundId:res}]).finally(()=>{
-		uni.hideLoading()
-		// 跳转到收银台页面	
-		redirectTo({
-			url: RouteName.Pay,
-			props: {
-				orderCode: res
-			}
-		})
+		if (goodsData.value[0]?.isVirtual == 1) {
+			redirectTo({
+				url: RouteName.Pay,
+				props: {orderCode: res}
+			})
+			return
+		}
+		subscribeMessage([{ type: systemConfigEnum.orderShipping, boundId: res }]).finally(() => {
+			uni.hideLoading()
+			// 跳转到收银台页面	
+			redirectTo({
+				url: RouteName.Pay,
+				props: {orderCode: res}
+			})
 		})
 		// 支付
 		// paymentFn(res.response, res.orderCode)
-	}).catch((err) => {
-		isTwo409(err)
-	})
+	}).catch((err) => {isTwo409(err)})
 }
 // 代下单创建订单
 const createPlaceOrder = (createOrderData) => {
@@ -270,9 +350,7 @@ const createPlaceOrder = (createOrderData) => {
 		uni.hideLoading()
 		redirectTo({
 			url: RouteName.OrderAgentResult,
-			props: {
-				orderCode: res,
-			}
+			props: { orderCode: res, }
 		})
 	}).catch(err => {
 		isTwo409(err)
@@ -281,7 +359,7 @@ const createPlaceOrder = (createOrderData) => {
 // 积分商品订单
 const integralGoodsOrder = (createOrderData) => {
 	IntegralCreateOrder(createOrderData, requestNo.value).then(res => {
-		subscribeMessage([{type:systemConfigEnum.orderShipping,boundId:res.code}]).finally(()=>{
+		subscribeMessage([{ type: systemConfigEnum.orderShipping, boundId: res.code }]).finally(() => {
 			uni.hideLoading()
 			redirectTo({
 				url: res.payType == 4 ? RouteName.OrderDetail : RouteName.Pay,
@@ -291,7 +369,7 @@ const integralGoodsOrder = (createOrderData) => {
 				}
 			})
 		})
-		
+
 	}).catch(err => {
 		isTwo409(err)
 	})
@@ -305,18 +383,12 @@ const isTwo409 = (err) => {
 			reuseNum.value++
 			GetRequestNoFn()
 		} else {
-			uni.showToast({
-				title: err.data.message,
-				icon: 'none'
-			})
+			uni.showToast({title: err.data.message,icon: 'none'})
 			reuseNum.value = 0
 		}
 	} else {
 		const text = err || err.data?.message || '获取预支付信息失败'
-		uni.showToast({
-			title: text,
-			icon: 'none'
-		})
+		uni.showToast({title: text,icon: 'none'})
 	}
 }
 
@@ -352,11 +424,34 @@ page {
 	padding-bottom: 140rpx;
 	box-sizing: border-box;
 
-	.addAddress {
-		border-radius: 16rpx;
+	@mixin boxGeneral() {
+		border-radius: 8px;
 		background-color: #fff;
-		margin-bottom: 20rpx;
-		padding: 24rpx;
+		margin-bottom: 10px;
+		box-sizing: border-box;
+		padding: 12px;
+
+		.title {
+			font-size: 16px;
+			font-weight: 600;
+			margin-bottom: 10px;
+		}
+	}
+
+	.shopperInfo {
+		@include boxGeneral();
+
+		:deep(.van-cell) {
+			padding: 10px 0px;
+		}
+
+		.requiredIcon {
+			color: red;
+		}
+	}
+
+	.addAddress {
+		@include boxGeneral();
 
 		.addAddressBorder {
 			height: 120rpx;
@@ -434,10 +529,7 @@ page {
 	}
 
 	.goodsInfo {
-		background: #fff;
-		padding: 24rpx;
-		border-radius: 16rpx;
-		box-sizing: border-box;
+		@include boxGeneral();
 		margin-bottom: 20rpx;
 
 		.goodsInfoTitle {
@@ -578,7 +670,8 @@ page {
 			justify-content: flex-end;
 			align-items: flex-end;
 			padding: 16rpx 0;
-			.priceItemMoney{
+
+			.priceItemMoney {
 				color: var(--primary-color);
 			}
 
@@ -645,6 +738,7 @@ page {
 			margin-left: 20rpx;
 		}
 	}
+
 	.integralNum {
 		font-size: 36rpx;
 	}
@@ -652,6 +746,7 @@ page {
 	.integralText {
 		font-size: 28rpx;
 	}
+
 	// ￥符号
 	.totalMoneyIcon {
 		color: var(--primary-color);

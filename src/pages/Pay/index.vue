@@ -1,4 +1,7 @@
 <template>
+    <Navigation navBackgroundColor="#FFFFFF" :showLeft="showBackIcon" @arrowLeftHander="arrowLeftHander">
+            <template #center class="navTitle" >收银台</template>
+        </Navigation>
     <view class="cashierDesk">
         <view class="hearder">
             <view class="hearderNum">
@@ -132,7 +135,7 @@ import { ToCheckOut as ToCheckOutIntegral, WXPay as WXPayIntegral } from "@/serv
 import { onLoad } from "@dcloudio/uni-app";
 import { UserPayment } from "@/pages/Order/hooks/index";
 const { paymentFn, fuiouPayFn } = UserPayment()
-import { navigateTo, redirectTo } from '@/routes/utils/navigateUtils';
+import { navigateTo, redirectTo , navigateBack } from '@/routes/utils/navigateUtils';
 import { RouteName } from '@/routes/enums/routeNameEnum';
 import TipModal from "@/pages/Order/components/Tip.vue";
 import { GoodsType } from "@/enum/goodsTypeEnum";
@@ -140,7 +143,9 @@ import { GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum"
 import { systemStore } from "@/stores/modules/system";
 import { storeToRefs } from "pinia";
 const { payMode, fyPayMode } = storeToRefs(systemStore());
-import { OrderFromType } from "@/enum/goodsTypeEnum"
+import { OrderFromType } from "@/enum/goodsTypeEnum";
+import Navigation from "@/components/Navigation/index.vue"
+
 
 // 商品名称拼接
 const productStr = (item) => {
@@ -155,6 +160,11 @@ const productStr = (item) => {
         }
     }
     return ansName
+}
+
+const showBackIcon = ref(true)
+const arrowLeftHander = ()=>{
+    navigateBack()
 }
 
 const orderCode = ref<string>('')
@@ -351,7 +361,11 @@ const hintShow = ref(false)
 </script>
 
 <style lang="scss" scoped>
+:deep(.navTitle){
+    font-size: 26rpx !important;
+}
 .cashierDesk {
+    margin-top: 200rpx;
     width: 100%;
     height: 100%;
     background-color: #FFFFFF;
