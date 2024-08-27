@@ -5,6 +5,8 @@ const Prebuild_Directory = './scripts/preBuild';
 const Mp_Project_Directory = './src';
 /** 过滤图片大小 kb */
 const IMAGESIZE = 20;
+/** 压缩图片大小 kb */
+const COMPRESSSIZEKB = 100;
 
 function execPromise(command){
     return new Promise((resolve,reject)=>{
@@ -36,7 +38,7 @@ exports.build = async(isDev)=>{
         const {prodConfig} = require("./preBuild/src/config/pagesConfig.js")
         await coverFileContentByPath(`${Mp_Project_Directory}/pages.json`,JSON.stringify(prodConfig))
 
-        await filterLargeImages(`${Mp_Project_Directory}/static/images`, `./large_images/images`, `${Prebuild_Directory}/largeImageSrcList.js`, IMAGESIZE);
+        await filterLargeImages(`${Mp_Project_Directory}/static/images`, `./large_images/images`, `${Prebuild_Directory}/largeImageSrcList.js`, IMAGESIZE, COMPRESSSIZEKB);
 
         await execPromise(isDev?'npx uni -p mp-weixin':'npx uni build -p mp-weixin')
     }

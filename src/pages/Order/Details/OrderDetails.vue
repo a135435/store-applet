@@ -631,7 +631,23 @@ const showModelClick = (num:number) =>{
 }
 // 收货地址拼接
 const siteStr = (e:any) =>{
-  return e.province + ' ' + e.cityName + ' ' + e.area + ' ' + e.town + ' ' + e.address
+  let str = ''
+  if (e.province){
+    str = e.province
+  }
+  if (e.cityName){
+    str += ' ' + e.cityName
+  }
+  if (e.area){
+    str += ' ' + e.area
+  }
+  if (e.town){
+    str += ' ' + e.town
+  }
+  if (e.address){
+    str += ' ' + e.address
+  }
+  return str
 }
 // 返回订单列表
 const jumpBack = () => {
@@ -821,9 +837,9 @@ $top:166rpx;
       }
       .details-top-l{
         font-weight: bold;
-        font-size: 20rpx;
+        font-size: 24rpx;
         color: #333333;
-        line-height: 23rpx;
+        line-height: 28rpx;
       }
       .details-desc{
         font-weight: 400;

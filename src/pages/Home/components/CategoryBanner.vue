@@ -121,7 +121,7 @@ onMounted(() => {
             display: flex;
             flex-direction: column;
             align-items: center;
-            margin-bottom: 20rpx;
+            margin-bottom: 22rpx;
 
             image {
                 border-radius: 20rpx;
@@ -140,7 +140,7 @@ onMounted(() => {
     }
 
     .card-list {
-        margin-top: 30rpx;
+        // margin-top: 30rpx;
         display: flex;
         width: 100%;
         justify-content: space-between;

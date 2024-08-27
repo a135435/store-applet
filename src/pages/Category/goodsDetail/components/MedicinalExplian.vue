@@ -10,10 +10,13 @@
             查看更多
         </view>
     </view>
-    <van-popup round :show="show" closeable close-icon="close" position="bottom" @close="onClose"
+    <van-popup round :show="show" position="bottom" @close="onClose"
         :safe-area-inset-bottom='true' lock-scroll>
         <view class="popup-container">
             <view class="popup-header">说明书</view>
+            <view class="close-icon" @click="onClose">
+                <van-icon name="close" color="#999999" size="18px"/>
+            </view>
             <view class="popup-content">
                 <template  v-for="(item, index) in list" :key="item.key">
                     <view class="content" v-if="!isNullOrUnDef(item.value)">
@@ -271,7 +274,15 @@ onMounted(() => {
         width: 100%;
         justify-content: center;
         align-items: center;
-        margin-bottom: 20rpx;
+        margin-bottom: 24rpx;
+        padding-bottom: 20rpx;
+    }
+    .close-icon{
+        width: min-content;
+        position: absolute;
+        top: 24rpx;
+        right: 24rpx;
+        cursor: pointer;
     }
 
     .popup-content {
@@ -280,6 +291,7 @@ onMounted(() => {
 
         .content-right {
             .right-text{
+                color: #333333;
                 word-break: break-all;
             }
             .opt-more_in,

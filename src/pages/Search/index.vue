@@ -1,5 +1,5 @@
 <template>
-    <van-search v-model="value" autofocus="true" maxlength="60" placeholder="请输入商品名称等关键字" @search="onSearch"/>
+    <van-search v-model="value" shape="round" autofocus="true" maxlength="60" placeholder="请输入商品名称等关键字" @search="onSearch"/>
     <view class="list">
       <scroll-view v-if="presProductList.length" :scroll-y="true" class="card-list"
       @scrolltolower="handleLoad"
@@ -142,10 +142,20 @@ function handleLoad(){
 
 .empty{
       width: 100%;
-      height: 100%;
+    //   height: 100%;
       display: flex;
       justify-content: center;
       align-items: center;
+      :deep(.van-empty) {
+        padding-bottom: 0;
+      }
+      :deep(.van-empty__image){
+        width: 520rpx;
+        height: 480rpx;
+      }
+      :deep(.van-empty__description){
+        margin-top: 0px;
+      }
 }
 }
 </style>

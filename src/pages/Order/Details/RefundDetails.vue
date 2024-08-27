@@ -1,7 +1,7 @@
 <template>
   <view class="pres-wrapper">
     <view class="preMessage" >
-      <view class="info">
+      <view class="info" style="margin-top: 0">
         <view>
           <view class="title">
             <text>
@@ -56,7 +56,7 @@
           />
         </van-cell-group>
       </view>
-      <view class="info">
+      <view class="info info-select">
         <view>
           <van-cell-group :border="false">
             <van-field :border="false" :value="form.causeName" input-align="right">
@@ -311,10 +311,10 @@ onLoad(e=>{
     width: calc(100% - 40rpx);;
     padding: 20rpx 20rpx 120rpx 20rpx;
     .info{
-      padding: 20rpx ;
-      border-radius: 20rpx;
+      padding: 24rpx ;
+      border-radius: 24rpx;
       background-color: white;
-      margin:20rpx 0;
+      margin:24rpx 0;
       .label {
         line-height: 80rpx;
         .requiredIcon {
@@ -352,6 +352,11 @@ onLoad(e=>{
         border-radius: 10rpx;
         font-weight: 600;
         font-size: 30rpx;
+      }
+    }
+    .info-select{
+      ::v-deep .van-cell{
+        padding: 0 !important;
       }
     }
   }

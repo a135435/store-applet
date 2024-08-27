@@ -38,6 +38,14 @@ export default function ({ goodsInfo, isWatchGoods = true }: Props) {
     };
   });
   const handleSaveCheck = () => {
+    if(goodsInfo.value?.isPublish !=1){
+      uni.showToast({
+        title: "商品已下架！",
+        mask: true,
+        icon: "none",
+      });
+      return;
+    }
     if (!curSku.value) {
       uni.showToast({
         title: "请选择规格！",
