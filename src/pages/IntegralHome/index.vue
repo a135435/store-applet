@@ -377,7 +377,6 @@ onHide(()=>{
 
         .integralBalance {
             margin-top: 48rpx;
-            height: 248rpx;
             display: flex;
             justify-content: space-between;
 
@@ -441,7 +440,7 @@ onHide(()=>{
             }
         }
         .pastHintBox{
-            height: 72rpx;
+            height: 62rpx;
             display: flex;
             align-items: center;
             .pastHint {
