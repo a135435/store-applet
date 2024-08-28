@@ -9,16 +9,12 @@
             </view>
             <view class="hearderText">需付款</view>
             <!-- 支付方式是支付定金时 -->
-            <view class="viewDetails" 
-                @click="payDetailShow = true"
-                v-if="PayTypeEnum.EarnestPay == payType 
-                && 
-                OrderFromType.T9Ecm != fromType"
-            >
+            <view class="viewDetails" @click="payDetailShow = true" v-if="PayTypeEnum.EarnestPay == payType
+                &&
+                OrderFromType.T9Ecm != fromType">
                 【查看详情】
             </view>
         </view>
-
         <view class="payStyle">
             <view class="payStyleTitle">支付方式</view>
             <view class="payStyleContent">
@@ -86,7 +82,7 @@
                     <view class="goodsDetail">
                         <view class="goodsDetailItem" v-for="(item, index) in orderItemList" :key="index">
                             <view class="GoodsTitle"><text>商品{{ orderItemList.length > 1 ? index + 1 : '' }}:</text> {{
-                                productStr(item)}}</view>
+                                productStr(item) }}</view>
                             <view class="GoodsInfo">
                                 <view class="GoodsInfoTitle">{{ item.isDownPayment == 1 ? '预支付定金' : '全款支付(不支持预支付定金)' }}
                                 </view>
@@ -168,8 +164,8 @@ const arrowLeftHander = ()=>{
 }
 
 const orderCode = ref<string>('')
-const isIntegral = ref<boolean>(false);
-const fromType = ref(0)
+const isIntegral = ref<boolean>(false);     // 是否积分兑换订单
+const fromType = ref(0);        // 订单来源
 onLoad((options) => {
     orderCode.value = options.orderCode
     isIntegral.value = options.isIntegral == 1
@@ -195,10 +191,29 @@ const getCheckOut = () => {
         cashOnDeliveryDTO.value = res?.cashOnDeliveryDTO
         downPaymentDTO.value = res?.downPaymentDTO
         mixPointPaymentDTO.value = res?.mixPointPaymentDTO
-        orderItemList.value = isIntegral.value ? res?.mixPointPaymentDTO.orderItemList : res?.onlinePaymentDTO.orderItemList
+        // orderItemList.value = isIntegral.value ? res?.mixPointPaymentDTO.orderItemList : res?.onlinePaymentDTO.orderItemList
+        if (isIntegral.value) {
+            orderItemList.value = res?.mixPointPaymentDTO.orderItemList
+            money.value = mixPointPaymentDTO.value.onlinePayment
+        } else {
+            orderItemList.value = onlinePaymentDTO.value 
+            ? onlinePaymentDTO.value.orderItemList
+            : cashOnDeliveryDTO.value 
+            ? cashOnDeliveryDTO.value.orderItemList 
+            : downPaymentDTO.value.orderItemList;
+            money.value = onlinePaymentDTO.value 
+            ? onlinePaymentDTO.value.onlinePayment
+            : cashOnDeliveryDTO.value 
+            ? cashOnDeliveryDTO.value.onlinePayment 
+            : downPaymentDTO.value.onlinePayment;
+        }
         requestNo.value = res['request-no']
-        money.value = isIntegral.value ? mixPointPaymentDTO.value.onlinePayment : onlinePaymentDTO.value.onlinePayment
+        // money.value = isIntegral.value ? mixPointPaymentDTO.value.onlinePayment : onlinePaymentDTO.value.onlinePayment;
+        console.log(res, 'res', onlinePaymentDTO.value);
+        payType.value = onlinePaymentDTO.value ? PayTypeEnum.OnlinePay : cashOnDeliveryDTO.value ? PayTypeEnum.LogisticsPay : PayTypeEnum.EarnestPay
     }).catch(err => {
+        console.log(err);
+
         uni.showToast({
             title: err || '获取订单信息失败',
             icon: 'none'
