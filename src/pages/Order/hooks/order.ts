@@ -139,6 +139,8 @@ export default function () {
         updateBy:  0,
         //更新时间
         updateTime:  '',
+        // 微信昵称
+        csWxNickname: '',
     }
     // 订单项
     const Order_Data_orderItemDTOList = [{
@@ -185,6 +187,8 @@ export default function () {
     }]
     // 订单详情
     const Order_Data = {
+        // 订单类型
+        type:1,
         // 客户昵称
         customerNickname:'',
         // 在线支付金额

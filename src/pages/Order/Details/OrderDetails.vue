@@ -221,12 +221,28 @@
               <view class="commodity-desc">{{ OrderData.code }}</view>
             </van-col>
           </van-row>
-          <van-row>
+          <van-row v-if="OrderData.type==4 && OrderData.customerAddressDTO.name">
+            <van-col span="6">
+              <view class="commodity-name">联系人</view>
+            </van-col>
+            <van-col span="18">
+              <view class="commodity-desc">{{ OrderData.customerAddressDTO.name}}</view>
+            </van-col>
+          </van-row>
+          <van-row v-if="OrderData.customerAddressDTO.mobile">
             <van-col span="6">
               <view class="commodity-name">手机号码</view>
             </van-col>
             <van-col span="18">
               <view class="commodity-desc">{{ OrderData.customerAddressDTO.mobile }}</view>
+            </van-col>
+          </van-row>
+          <van-row v-if="OrderData.type==4 && OrderData.customerAddressDTO.csWxNickname">
+            <van-col span="6">
+              <view class="commodity-name">微信昵称</view>
+            </van-col>
+            <van-col span="18">
+              <view class="commodity-desc">{{ OrderData.customerAddressDTO.csWxNickname }}</view>
             </van-col>
           </van-row>
           <van-row v-if="OrderData.createTime">
