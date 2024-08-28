@@ -137,7 +137,7 @@ export default function ({
             count: info.count,
             type:goodsInfo.value.type,
             version:curGoodsInfo.value.version,
-            isVirtual:goodsInfo.value.isVirtual,
+            isVirtual:goodsInfo.value.isVirtual || 0,
           }
         ],
         payType: 1,
@@ -168,7 +168,7 @@ export default function ({
             count: info.count,
             type:goodsInfo.value.type,
             version:curGoodsInfo.value.version,
-            isVirtual:goodsInfo.value.isVirtual,
+            isVirtual:goodsInfo.value.isVirtual || 0,
           }
         ],
         payType: 1,
