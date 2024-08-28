@@ -129,7 +129,17 @@ export default function ({
   const notPresOrder = async (info: any) => {
     const params = {
       data: {
-        cartItemVOList: [{ id: info.id }],
+        cartItemVOList: [
+          { 
+            id: info.id,
+            productId: info.productId,
+            specId: info.specId,
+            count: info.count,
+            type:goodsInfo.value.type,
+            version:curGoodsInfo.value.version,
+            isVirtual:goodsInfo.value.isVirtual,
+          }
+        ],
         payType: 1,
         money: info.money,
       },
@@ -150,7 +160,17 @@ export default function ({
   const presOrderToEdit = async (info: any) => {
     const params = {
       data: {
-        cartItemVOList: [{ id: info.id }],
+        cartItemVOList: [
+          { 
+            id: info.id,
+            productId: info.productId,
+            specId: info.specId,
+            count: info.count,
+            type:goodsInfo.value.type,
+            version:curGoodsInfo.value.version,
+            isVirtual:goodsInfo.value.isVirtual,
+          }
+        ],
         payType: 1,
         money: info.money,
       },
