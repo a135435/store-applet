@@ -203,7 +203,7 @@ const getCheckOut = () => {
     const api = isIntegral.value ? ToCheckOutIntegral : ToCheckOut
 
     api({ orderCode: orderCode.value }).then((res) => {
-        if (res.errMsg.includes("已支付")) {
+        if (res.errMsg && res.errMsg.includes("已支付")) {
             uni.showToast({
                 title: res.errMsg,
                 icon:'none',
