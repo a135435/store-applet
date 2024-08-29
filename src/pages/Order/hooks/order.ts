@@ -187,6 +187,8 @@ export default function () {
     }]
     // 订单详情
     const Order_Data = {
+        //订单的商品属性。1=实物商品；2=虚拟商品
+        attribute:1,
         // 订单类型
         type:1,
         // 客户昵称
@@ -446,6 +448,7 @@ export default function () {
             case 'RefundDetails':
                 json = {
                     code:data.code,
+                    attribute:data.attribute,
                     status:data.status,
                     payType:data.payType,
                     money:data.money,

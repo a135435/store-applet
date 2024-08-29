@@ -46,7 +46,7 @@
             </van-col>
           </van-row>
         </view>
-        <view v-if="OrderData.type!=4" class="details-site">
+        <view v-if="OrderData.attribute!=2" class="details-site">
           <van-row gutter="20">
             <van-col span="3">
               <view>
@@ -152,7 +152,7 @@
               <view v-else class="commodity-desc pay">{{(OrderData.totalPoints??0) + (OrderData.onlinePayment?'积分+￥' + (OrderData.onlinePayment / 100).toFixed(2):'积分')}}</view>
             </van-col>
           </van-row>
-          <van-row v-if="OrderData.type!=4">
+          <van-row v-if="OrderData.attribute!=2">
             <van-col span="7">
               <view class="commodity-name">邮费</view>
             </van-col>
@@ -221,7 +221,7 @@
               <view class="commodity-desc">{{ OrderData.code }}</view>
             </van-col>
           </van-row>
-          <van-row v-if="OrderData.type==4 && OrderData.customerAddressDTO.name">
+          <van-row v-if="OrderData.attribute == 2 && OrderData.customerAddressDTO.name">
             <van-col span="6">
               <view class="commodity-name">联系人</view>
             </van-col>
@@ -229,7 +229,7 @@
               <view class="commodity-desc">{{ OrderData.customerAddressDTO.name}}</view>
             </van-col>
           </van-row>
-          <van-row v-if="OrderData.type==4 && OrderData.customerAddressDTO.mobile">
+          <van-row v-if="OrderData.attribute == 2 && OrderData.customerAddressDTO.mobile">
             <van-col span="6">
               <view class="commodity-name">手机号码</view>
             </van-col>
@@ -237,7 +237,7 @@
               <view class="commodity-desc">{{ OrderData.customerAddressDTO.mobile }}</view>
             </van-col>
           </van-row>
-          <van-row v-if="OrderData.type==4 && OrderData.customerAddressDTO.csWxNickname">
+          <van-row v-if="OrderData.attribute == 2 && OrderData.customerAddressDTO.csWxNickname">
             <van-col span="6">
               <view class="commodity-name">微信昵称</view>
             </van-col>
@@ -261,7 +261,7 @@
               <view class="commodity-desc">{{OrderData.cancelTime}}</view>
             </van-col>
           </van-row>
-          <van-row v-if="OrderData.payTime && OrderData.type!= 4">
+          <van-row v-if="OrderData.payTime && OrderData.attribute != 2">
             <van-col span="6">
               <view class="commodity-name">支付时间</view>
             </van-col>
@@ -269,7 +269,7 @@
               <view class="commodity-desc">{{OrderData.payTime}}</view>
             </van-col>
           </van-row>
-          <van-row v-if="OrderData.shipTime && OrderData.type!= 4">
+          <van-row v-if="OrderData.shipTime && OrderData.attribute != 2">
             <van-col span="6">
               <view class="commodity-name">发货时间</view>
             </van-col>
@@ -277,7 +277,7 @@
               <view class="commodity-desc">{{OrderData.shipTime}}</view>
             </van-col>
           </van-row>
-          <van-row v-if="OrderData.completeTime && OrderData.type!= 4">
+          <van-row v-if="OrderData.completeTime && OrderData.attribute != 2">
             <van-col span="6">
               <view class="commodity-name">签收时间</view>
             </van-col>
@@ -488,7 +488,7 @@ const GetOrderParticulars = (id:string,token?:string)=>{
         seconds:0
       }
     }
-    if(OrderData.value.status === 3 && OrderData.value.type != 4){
+    if(OrderData.value.status === 3 && OrderData.value.attribute != 2){
       showLogistics.value = true
       let data = {
         orderCode:id,

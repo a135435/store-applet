@@ -343,6 +343,7 @@ export default function () {
         status:1,
         payType:1,
         money:0,
+        attribute:1,
         payedMoney:0,
         cashOnDelivery:0,
         onlinePayment:0,
