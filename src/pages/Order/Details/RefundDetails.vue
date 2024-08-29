@@ -13,7 +13,7 @@
               <van-cell title="仅退款" center label="没收到货或与商家协商不用退货" data-name="1">
                 <van-radio slot="right-icon" name="1" />
               </van-cell>
-              <van-cell v-if="(order.status == '3' || order.status == '4') && order.type!=4" title="退货退款" center label="没收到货或与商家协商不用退货" data-name="2">
+              <van-cell v-if="(order.status == '3' || order.status == '4') && order.type!=4" title="退货退款" center label="已收到货，需要退货给商家才能退款" data-name="2">
                 <van-radio slot="right-icon" name="2" />
               </van-cell>
 <!--              <van-cell title="仅取消订单" center label="没发货或与商家协商不用退货" data-name="3">-->
