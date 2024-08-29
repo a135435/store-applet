@@ -140,7 +140,7 @@ export function UserPayment() {
     const showBackDialog = ref<boolean>(false)
     // 跳转订单页
     const jumpToOrder = (orderCode: string ,origin?:NowOrderType ) => {
-        if (origin.includes(NowOrderType.StoreOrder)) {
+        if (origin.includes(NowOrderType.LiveStreamOrder)) {
             showBackDialog.value = true;
             return
         }
