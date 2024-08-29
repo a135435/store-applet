@@ -27,3 +27,10 @@ export const enum StoreTypeEnum{
     /**医药商城 */
     medicine
 }
+/**当前订单类型 */
+export const enum NowOrderType{
+    /**其他订单 */
+    StoreOrder = 'store',
+    /**直播间订单 */
+    LiveStreamOrder = 'sg',
+}

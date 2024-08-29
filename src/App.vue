@@ -39,7 +39,7 @@ onLaunch(async(options) => {
 onShow(async(options) => {
   const payUrl = routesMap[RouteName.Pay].path
   if (options.path == payUrl && systemStore.payMode == StorePayMode.fuiouPay ) {
-    if (options.referrerInfo?.extraData?.code != "cancel" ) {
+    if (options.referrerInfo?.extraData?.code != "cancel" && options.referrerInfo?.extraData?.isLiveStream != 1 ) {
       getPayStatusFn(options.query.orderCode)
     }
   }

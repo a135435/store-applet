@@ -5,10 +5,11 @@ import { isNUllString } from "@/utils/isUtils"
 import { navigateTo, redirectTo } from '@/routes/utils/navigateUtils';
 import { RouteName } from '@/routes/enums/routeNameEnum';
 import { GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
+import { NowOrderType } from "@/enum/storeNamesEnum"
 import { PayTypeEnum } from '@/pages/Pay/type'
 const isIntegralRef = ref<boolean>(false);  // 是否积分支付
 const payTypeRef = ref<PayTypeEnum>(PayTypeEnum.OnlinePay);    // 支付方式
-
+const originRef = ref<NowOrderType>(NowOrderType.StoreOrder);
 export function UserPayment() {
     interface ResponseObject {
         appId?: null | string;
@@ -77,7 +78,8 @@ export function UserPayment() {
      * @param orderCode 订单编号
      * @description 获取支付状态
      */
-    const getPayStatusFn = async (orderCode: string): Promise<void> => {
+    const getPayStatusFn = async (orderCode: string  ): Promise<void> => {
+        
         uni.showLoading({
             title: '支付结果查询中...',
             mask: true
@@ -88,6 +90,7 @@ export function UserPayment() {
 
             GetPayStatus({ orderCode }).then(res => {
                 console.log(res, '支付状态查询');
+                originRef.value = res.origin
                 if (!isNUllString(res.state)) {
                     uni.hideLoading()
                     uni.showToast({
@@ -95,7 +98,7 @@ export function UserPayment() {
                         icon: 'none',
                     })
                     setTimeout(() => {
-                        jumpToOrder(orderCode)
+                        jumpToOrder(orderCode,res.origin)
                     }, 500)
                 } else {
                     throw new Error('未获取到支付状态')
@@ -122,19 +125,25 @@ export function UserPayment() {
         }
         const QueryOrderPaymentApi = isIntegralRef.value ? QueryOrderPaymentIntegral : QueryOrderPayment
         QueryOrderPaymentApi(params).then(res => {
-
-        }).catch(err => {
-
-        }).finally(() => {
             uni.hideLoading()
             setTimeout(() => {
-                jumpToOrder(orderCode)
+                jumpToOrder(orderCode,res.origin)
+            }, 500)
+        }).catch(err => {
+            uni.hideLoading()
+            setTimeout(() => {
+                jumpToOrder(orderCode,originRef.value)
             }, 500)
         })
     }
 
+    const showBackDialog = ref<boolean>(false)
     // 跳转订单页
-    const jumpToOrder = (orderCode: string) => {
+    const jumpToOrder = (orderCode: string ,origin?:NowOrderType ) => {
+        if (origin.includes(NowOrderType.StoreOrder)) {
+            showBackDialog.value = true;
+            return
+        }
        
         redirectTo({
             url: RouteName.OrderDetail,
@@ -148,7 +157,8 @@ export function UserPayment() {
     return {
         paymentFn,
         fuiouPayFn,
-        getPayStatusFn
+        getPayStatusFn,
+        showBackDialog
     }
 }
 

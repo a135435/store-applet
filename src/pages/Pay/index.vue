@@ -1,5 +1,5 @@
 <template>
-    <Navigation navBackgroundColor="#FFFFFF" :showLeft="showBackIcon" @arrowLeftHander="arrowLeftHander">
+    <Navigation navBackgroundColor="#FFFFFF" :showLeft="!isLiveStream" @arrowLeftHander="arrowLeftHander">
             <template #center class="navTitle" >收银台</template>
         </Navigation>
     <view class="cashierDesk">
@@ -109,7 +109,7 @@
                     {{ tipContext }}
                 </view>
                 <view class="dialog-button">
-                    <van-button type="primary" @click="dialogAffirm" round block>我知道了</van-button>
+                    <van-button type="primary" @click="dialogAffirm" round block>{{dialogBtnText}}</van-button>
                 </view>
             </view>
         </van-dialog>
@@ -121,16 +121,16 @@
     </view>
 </template>
 <script lang="ts" setup>
-import { reactive, ref } from 'vue'
+import { reactive, ref, watch } from 'vue'
 import { PayTypeEnum, type OrderPayTypeDTO, type AppletOrderItemDTO } from './type'
 import EarnestPay from '@/static/images/pay/EarnestPay.png'
 import OnlinePay from '@/static/images/pay/OnlinePay.png'
 import LogisticsPay from '@/static/images/pay/LogisticsPay.png'
-import { ToCheckOut, WXPay, DeliveryPay, GetRequestNo } from "@/services/api/payment"
+import { ToCheckOut, WXPay, DeliveryPay, GetRequestNo  } from "@/services/api/payment"
 import { ToCheckOut as ToCheckOutIntegral, WXPay as WXPayIntegral } from "@/services/api/integralStore"
 import { onLoad } from "@dcloudio/uni-app";
 import { UserPayment } from "@/pages/Order/hooks/index";
-const { paymentFn, fuiouPayFn } = UserPayment()
+const { paymentFn, fuiouPayFn , showBackDialog } = UserPayment()
 import { navigateTo, redirectTo , navigateBack } from '@/routes/utils/navigateUtils';
 import { RouteName } from '@/routes/enums/routeNameEnum';
 import TipModal from "@/pages/Order/components/Tip.vue";
@@ -140,8 +140,10 @@ import { systemStore } from "@/stores/modules/system";
 import { storeToRefs } from "pinia";
 const { payMode, fyPayMode } = storeToRefs(systemStore());
 import { OrderFromType } from "@/enum/goodsTypeEnum";
-import Navigation from "@/components/Navigation/index.vue"
-
+import { NowOrderType } from "@/enum/storeNamesEnum"
+import Navigation from "@/components/Navigation/index.vue";
+import useLogin from "./hooks/useLogin"
+const { login } = useLogin()
 
 // 商品名称拼接
 const productStr = (item) => {
@@ -163,17 +165,28 @@ const arrowLeftHander = ()=>{
     navigateBack()
 }
 
-const orderCode = ref<string>('')
-const isIntegral = ref<boolean>(false);     // 是否积分兑换订单
-const fromType = ref(0);        // 订单来源
+const orderCode = ref<string>('')           // 订单编号
+const isIntegral = ref<boolean>(false);     // 是否积分商品
+const fromType = ref(0);
+const isLiveStream = ref(false);            // 是否直播间商品 
 onLoad((options) => {
-    orderCode.value = options.orderCode
-    isIntegral.value = options.isIntegral == 1
+    console.log(options,'options');
+    
+    orderCode.value = options.orderCode;
+    isIntegral.value = options.isIntegral == 1;
     fromType.value = options.fromType
     if (options.isIntegral == 1) {
         payType.value = PayTypeEnum.PointAndOnlinePay
     }
-    getCheckOut()
+    if (options.isLiveStream == 1) {
+        isLiveStream.value = true;
+        login().then(()=>{
+            getCheckOut()
+        })
+    }else{
+        getCheckOut()
+    }
+    
 })
 const onlinePaymentDTO = ref<OrderPayTypeDTO | null>(null)    // 在线支付
 const cashOnDeliveryDTO = ref<OrderPayTypeDTO | null>(null)   // 物流代收
@@ -183,10 +196,30 @@ const orderItemList = ref<AppletOrderItemDTO[]>([])       // 订单商品列表
 const requestNo = ref<string>('')
 // 根据orderCode获取收银台信息
 const getCheckOut = () => {
-
+    uni.showLoading({
+        title: '加载中',
+        mask: true
+    })
     const api = isIntegral.value ? ToCheckOutIntegral : ToCheckOut
 
     api({ orderCode: orderCode.value }).then((res) => {
+        if (res.errMsg.includes("已支付")) {
+            uni.showToast({
+                title: res.errMsg,
+                icon:'none',
+                mask: true,
+                duration:1500
+            })
+            setTimeout(()=>{
+                redirectTo({
+                    url: RouteName.OrderDetail,
+                    props: {
+                        orderCode:orderCode.value,
+                        isIntegral: isIntegral.value ? GoodsExistIntegralEnum.Exist : GoodsExistIntegralEnum.NotExist
+                    }
+                })
+            },1500)
+        }
         onlinePaymentDTO.value = res?.onlinePaymentDTO
         cashOnDeliveryDTO.value = res?.cashOnDeliveryDTO
         downPaymentDTO.value = res?.downPaymentDTO
@@ -218,6 +251,8 @@ const getCheckOut = () => {
             title: err || '获取订单信息失败',
             icon: 'none'
         })
+    }).finally(()=>{
+        uni.hideLoading()
     })
 }
 
@@ -253,9 +288,19 @@ const payTypeChange = (type: PayTypeEnum) => {
     }
 }
 const reuseNum = ref<number>(0)
-const tipContext = '检测到您当前支付环境为"非移动设备",将使用手机微信扫码支付,请不要关闭二维码弹窗,支付完成后需在手机点击"完成"按钮,否则将造成支付状态异常。'
+const tipContext = ref('检测到您当前支付环境为"非移动设备",将使用手机微信扫码支付,请不要关闭二维码弹窗,支付完成后需在手机点击"完成"按钮,否则将造成支付状态异常。');
+const dialogBtnText = ref('我知道了')
 const tipShow = ref(false)
 const tipShowNum = ref<number>(0)
+
+watch(()=>showBackDialog.value,(newV)=>{
+    console.log(newV,'newVWatch');
+    if (newV) {
+        tipContext.value = '支付完成,返回直播间';
+        dialogBtnText.value = '返回直播间';
+        tipShow.value = true;
+    }
+})
 // 确认支付
 
 const confirmPay = () => {
@@ -301,15 +346,29 @@ const confirmPay = () => {
 }
 
 const dialogAffirm = () => {
-    tipShow.value = false
-    wxPayFn()
+    tipShow.value = false;
+    console.log(isLiveStream.value,'isLiveStream.value');
+    
+    if (isLiveStream.value && showBackDialog.value ) {
+        wx.exitMiniProgram({
+            success:(res)=>{
+                console.log('关闭成功',res);
+            },
+            fail:(err)=>{
+                console.log('关闭失败',err);
+            }
+        })
+    }else{
+        wxPayFn()
+    }
 }
 
 const wxPayFn = () => {
     uni.showLoading({ mask: true })
     const params = {
         orderCode: orderCode.value,
-        payType: payType.value
+        payType: payType.value,
+        origin:isLiveStream.value ? NowOrderType.LiveStreamOrder : NowOrderType.StoreOrder
     }
     const payApi = isIntegral.value ? WXPayIntegral : WXPay
     const isIntegralRef = isIntegral.value ? GoodsExistIntegralEnum.Exist : GoodsExistIntegralEnum.NotExist

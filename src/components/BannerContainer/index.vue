@@ -19,7 +19,7 @@ import type { StyleValue } from "vue";
 import rightIcon from "@/static/images/user/rightArrow.png"
 import { useCommon } from "@/hooks"
 import { JunmpType } from "@/hooks/useCommon"
-const { jumpToUrl } = useCommon()
+const { jumpToUrl } = useCommon();
 const props = withDefaults(defineProps<{
     title: string;
     lineColor: string;
