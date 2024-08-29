@@ -446,6 +446,7 @@ export default function () {
             case 'RefundDetails':
                 json = {
                     code:data.code,
+                    type:data.type,
                     status:data.status,
                     payType:data.payType,
                     money:data.money,
