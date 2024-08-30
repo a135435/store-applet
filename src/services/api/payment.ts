@@ -49,7 +49,8 @@ export async function GetRequestNo(){
 }
 // 获取支付状态
 export interface GetPayStatusParams{
-    orderCode:string
+    orderCode:string,
+    origin?:string
 }
 export async function GetPayStatus(params:GetPayStatusParams){
     return JRequest.get({
@@ -105,7 +106,7 @@ export async function WXPay(params:WXPayParams,requestNo:string){
 export async function DeliveryPay(params:GetPayStatusParams ,requestNo:string ){
     return JRequest.put({
         url:PaymentApiEnum.DeliveryPay,
-        params:{data:params.orderCode},
+        params:{data:params},
         requestConfig:{
             withToken:false,
             extendHeaders:{

@@ -330,7 +330,7 @@ const confirmPay = () => {
         });
     } else {
         uni.showLoading({ mask: true })
-        DeliveryPay({ orderCode: orderCode.value }, requestNo.value).then(res => {
+        DeliveryPay({ orderCode: orderCode.value,origin:isLiveStream.value ? NowOrderType.LiveStreamOrder : NowOrderType.StoreOrder }, requestNo.value).then(res => {
             redirectTo({
                 url: RouteName.OrderDetail,
                 props: {
