@@ -103,7 +103,7 @@
 					<view class="priceItemTitle cGray">积分支付</view>
 					<view class="priceItemMoney"><text class="moneyNumber">{{ totalPoints }}积分</text></view>
 				</view>
-				<view class="priceItem">
+				<view class="priceItem" v-if="!(goodsData[0]?.isVirtual == 1)" >
 					<view class="priceItemTitle cGray">快递费用</view>
 					<view class="priceItemMoney"><text class="totalMoneyIconS">￥</text><text class="moneyNumber">{{
 						(shippingFee / 100).toFixed(2) }}</text></view>

@@ -144,7 +144,6 @@ export function UserPayment() {
             showBackDialog.value = true;
             return
         }
-       
         redirectTo({
             url: RouteName.OrderDetail,
             props: {
@@ -153,7 +152,6 @@ export function UserPayment() {
             }
         })
     }
-
     return {
         paymentFn,
         fuiouPayFn,
