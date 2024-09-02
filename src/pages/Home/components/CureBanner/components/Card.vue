@@ -1,7 +1,7 @@
 <template>
     <view class="card-warp" :style="customStyle"
         @click="jumpToUrl('GoodsDetail', { id: cardInfo.id, type: cardInfo.type, placeOrder })">
-        <view class="header-box">
+        <view class="header-box" :style="imgBoxStyle">
             <view class="type" v-if="cardInfo.cateName">
                 {{ cardInfo.cateName }}
             </view>
@@ -34,6 +34,12 @@ const props = withDefaults(defineProps<Props>(),
     { cardInfo: () => ({}), customStyle: () => ({}), imgWidth: '320rpx', imgHeight: '320rpx', placeOrder: '', }
 );
 
+const imgBoxStyle = computed(() => {
+    return {
+        width: isNumber(props.imgWidth) ? `${props.imgWidth}rpx` : props.imgWidth,
+        height: isNumber(props.imgHeight) ? `${props.imgHeight}rpx` : props.imgHeight,
+    };
+});
 const saleCount = computed<string>(() => {
     const sumCount = genSaleCount(props.cardInfo?.appletProductSpecDTOList || [])
     return saleComputedSum(sumCount)

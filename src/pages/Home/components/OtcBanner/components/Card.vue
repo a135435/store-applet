@@ -1,7 +1,7 @@
 <template>
     <view class="card-item" :style="customStyle"
         @click="jumpToUrl('GoodsDetail', { id: cardInfo.id, type: cardInfo.type, placeOrder })">
-        <view class="header-box">
+        <view class="header-box" :style="imgBoxStyle">
             <MaskBanner v-if="curGoodsInfo.availStocks == 0" :is-use-type-mask="true" type="stock"></MaskBanner>
             <van-image fit="contain" :width="isNumber(imgWidth) ? `${imgWidth}rpx` : imgWidth"
                 :height="isNumber(imgHeight) ? `${imgHeight}rpx` : imgHeight" :src="cardInfo.firstImg"
@@ -29,6 +29,12 @@ const { jumpToUrl } = useCommon()
 const props = withDefaults(defineProps<Props>(),
     { cardInfo: () => ({}), customStyle: () => ({}), imgWidth: '320rpx', imgHeight: '320rpx', placeOrder: '', }
 );
+const imgBoxStyle = computed(() => {
+    return {
+        width: isNumber(props.imgWidth) ? `${props.imgWidth}rpx` : props.imgWidth,
+        height: isNumber(props.imgHeight) ? `${props.imgHeight}rpx` : props.imgHeight,
+    };
+});
 const curGoodsInfo = computed(() => {
     const skuList = props.cardInfo?.appletProductSpecDTOList || [];
     const minSkuInfo = contrastMinPriceSku(skuList);
