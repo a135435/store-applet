@@ -29,7 +29,16 @@
 					error-message-align="right" :error-message="(form_static && !defaultAddress.csWxNickname) || (errors.csWxNickname && defaultAddress.csWxNickname)
 						? ''
 						: '请输入正确的微信昵称'
-						" @input="inputChange('csWxNickname', $event)">
+						" >
+						<div slot="input" class="inputSlot" >
+							<input
+								v-model="defaultAddress.csWxNickname"
+								type="nickname"
+								placeholder="请填写联系人微信昵称"
+								@change="inputChange('csWxNickname', $event)"
+								:maxlength="16"
+							/>
+						</div>
 					<template #label>
 						<span>
 							微信昵称<span class="requiredIcon">*</span>
@@ -160,10 +169,14 @@ const validationRules = {
 	name: /^[\u4E00-\u9FA5a-zA-Z\d]{1,18}$/,
 };
 const inputChange = (key: string | number, e: { detail: any }) => {
-	defaultAddress[key] = e.detail;
-	// 存在空格再次赋值清空格触发视图更新
-	if (e.detail.indexOf(" ") != -1)
-		defaultAddress[key] = e.detail.replace(/\s+/g, "");
+	if (key=='csWxNickname') {
+		defaultAddress[key] = e.detail.value;
+	}else{
+		defaultAddress[key] = e.detail;
+		// 存在空格再次赋值清空格触发视图更新
+		if (e.detail.indexOf(" ") != -1) defaultAddress[key] = e.detail.replace(/\s+/g, "");
+	}
+	
 	// 校验各信息是否有无
 	if (validationRules[key]) {
 		errors[key] = validationRules[key].test(defaultAddress[key]);
@@ -179,8 +192,7 @@ const errors = {
 onLoad((e) => {
 
 	const params = JSON.parse(decodeURIComponent(e.orderInfo))
-	console.log(params, 'params+++' ,e);
-
+	// console.log(params, 'params+++' ,e);
 	placeOrder.value = e.placeOrder;
 	
 	if (!!params.customerAddressDTO) {
@@ -189,7 +201,6 @@ onLoad((e) => {
 	} else {
 		isDefaultAddress.value = false
 	}
-	console.log(defaultAddress,'defaultAddress');
 	
 	isIntegral.value = e.isIntegral == '1'
 	goodsData.value = params.cartItemDTOList
@@ -440,7 +451,9 @@ page {
 
 	.shopperInfo {
 		@include boxGeneral();
-
+		.inputSlot{
+			width: 100%;
+		}
 		:deep(.van-cell) {
 			padding: 10px 0px;
 		}
@@ -768,5 +781,7 @@ page {
 	.cGray {
 		color: #666666;
 	}
+	
 }
+
 </style>
