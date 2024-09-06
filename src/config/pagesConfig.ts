@@ -43,7 +43,7 @@ export const prodConfig:PagesConfig = {
 	],
 	"globalStyle": {
 		"navigationBarTextStyle": "black",
-		"navigationBarTitleText": "微医馆",
+		"navigationBarTitleText": "商城",
 		"navigationBarBackgroundColor": "#F8F8F8",
 		"backgroundColor": "#F8F8F8",
 		"usingComponents": {
