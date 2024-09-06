@@ -5,10 +5,10 @@
                 <view class="item-con">
                     <text style="font-weight: bold;">{{ item.name }}</text>
                     <view class="item-icon">
-                        <view style="width: 32rpx;height:32rpx" @click.stop="handleCustomerDrugUser('edit',item.id)">
+                        <view class="icon-edit" @click.stop="handleCustomerDrugUser('edit',item.id)">
                             <van-image width="32rpx" height="32rpx" fit="contain" :src="Edit" style="margin-right: 16rpx;" />
                         </view>
-                        <view style="width: 32rpx;height:32rpx;margin-left: 16rpx;" @click.stop="handleCustomerDrugDelete(item.id)">
+                        <view class="icon-delete" @click.stop="handleCustomerDrugDelete(item.id)">
                             <van-image width="32rpx" height="32rpx" fit="contain" :src="Delete" />
                         </view>
                     </view>
@@ -17,7 +17,10 @@
             </view>
             <LoadLoading :show='customerLoading'/>
             <viwe class="noData" v-if="!customerLoading && !customerList.length ">
-                <van-image width="520rpx" fit="contain" height="520rpx" :src="NotCustomerDrug"/>
+                <viwe class="noData-drug">
+                    <van-image width="400rpx" fit="contain" height="400rpx" :src="NotCustomerDrug"/>
+                    <text class="noData-tit">暂无用药人信息</text>
+                </viwe>
                 <van-button v-if="token" class="addBtn" @click.stop="handleCustomerDrugUser('add')" round block color="var(--primary-color-gradient)">新增用药人</van-button>
                 <van-button v-else class="addBtn" @click.stop="jumpToUrl('Login')" round block color="var(--primary-color-gradient)">登录查看用药人</van-button>
             </viwe>
@@ -109,21 +112,33 @@ onShow(()=>{
                 justify-content: space-between;
                 .item-icon{
                     display: flex;
-
+                    .icon-edit,.icon-delete{
+                        width: 32rpx;
+                        height:32rpx
+                    }
+                    .icon-delete{
+                        margin-left:16rpx;
+                    }
                 }
             }
         }
-        .noData{
+        .noData,.noData-drug{
             display: flex;
             flex-direction: column;
             align-items: center;
-            padding-top: 138rpx;
+        }
+        .noData{
+            padding-top: 192rpx;
+        }
+        .noData-tit{
+            font-size: 28rpx;
+            color: #666666;
         }
     }
     .addBtn{
         width: 448rpx;
         height: 80rpx;
-        margin-top: 48rpx;
+        margin-top: 400rpx;
     }
 }
 </style>
