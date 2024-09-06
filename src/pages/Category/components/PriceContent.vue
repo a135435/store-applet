@@ -111,7 +111,7 @@ const priceStyle = computed<StyleValue>(() => {
 .shop-price {
 	display: flex;
 	align-items: center;
-	color: var(--primary-color);
+	color: var(--error-color);
 	margin-right: 20rpx;
 	font-size: 24rpx;
 	flex-wrap: wrap;
@@ -140,7 +140,7 @@ const priceStyle = computed<StyleValue>(() => {
 
 .cure-price {
 	color: #fff;
-	background-color: var(--primary-color);
+	background-color: var(--error-color);
 	border-radius: 40rpx;
 	padding: 8rpx 15rpx;
 	margin-right: 10rpx;

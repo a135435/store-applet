@@ -31,7 +31,10 @@ import perferentail from "@/static/images/home/perferentail.png";
 import integral from "@/static/images/home/integral.png";
 import { useCommon } from "@/hooks";
 import { useCateData } from "@/pages/Category/hooks";
-const { jumpToUrl,jumpSwitchUrl } = useCommon()
+import { storeToRefs } from "pinia";
+import { userInfoStore } from "@/stores/modules/user";
+const { jumpToUrl, jumpSwitchUrl } = useCommon()
+const { token } = storeToRefs(userInfoStore())
 interface Pannel {
     key: PannelKeys;
     name: string;
@@ -41,9 +44,9 @@ interface Pannel {
     color: 'rgba(248, 81, 88, 0.7)' | 'rgba(252, 154, 59, 0.7)';
 }
 const initParams = {
-	type:null
+    type: null
 }
-const modal = ref({...initParams})
+const modal = ref({ ...initParams })
 const { cateList, getCateList } = useCateData({
     isAll: false,
     spliceNum: 8,
@@ -61,20 +64,20 @@ const props = withDefaults(
 );
 const catePannelData = ref<Pannel[]>([
     {
-        key: 'perferentail',
-        name: "领取优惠",
-        subName: "在这买真省钱",
-        icon: perferentail,
-        bgUrl: Group_prefer,
-        color: 'rgba(248, 81, 88, 0.7)'
-    },
-    {
         key: 'integral',
         name: "积分换购",
         subName: "好物不贵",
         icon: integral,
         bgUrl: Group_integral,
         color: 'rgba(252, 154, 59, 0.7)'
+    },
+    {
+        key: 'perferentail',
+        name: "我的订单",
+        subName: "在这买真省钱",
+        icon: perferentail,
+        bgUrl: Group_prefer,
+        color: 'rgba(248, 81, 88, 0.7)'
     },
 ]);
 const handleNav = (key: PannelKeys) => {
@@ -83,10 +86,15 @@ const handleNav = (key: PannelKeys) => {
             jumpSwitchUrl('IntegralHome')
             break;
         case 'perferentail':
-            uni.showToast({
-                title: "开发中...",
-                icon: "none"
-            })
+            // uni.showToast({
+            //     title: "开发中...",
+            //     icon: "none"
+            // })
+            if (!token.value) {
+                jumpToUrl('Login')
+                return
+            }
+            jumpToUrl('Order')
             break;
         default:
             break;
@@ -99,7 +107,8 @@ const handleJump = (info: any) => {
         3: 'Cate',
         4: 'Cate',
     }
-    jumpToUrl(urlMap[info.type], { id: info.id, name: info.name, type: info.type })
+    const cateInfo = { parentId: info.parentId, id: info.id, type: info.type }
+    jumpToUrl(urlMap[info.type],cateInfo)
 }
 onMounted(() => {
     getCateList()

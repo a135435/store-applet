@@ -42,9 +42,15 @@
                 <CategoryBanner :isShowCard="true" />
             </BannerContainer>
             <BannerContainer v-if="getStoreType" custom-style="margin-top: 16rpx;" title="健康服务">
+                <template #icon>
+                    <image :src="serviceLogo" mode="aspectFit" style="width: 48rpx; height: 48rpx"></image>
+                </template>
                 <ServerBanner />
             </BannerContainer>
             <BannerContainer v-if="getStoreType&&cureData.length" custom-style="margin-top: 16rpx;" title="健康疗法">
+                <template #icon>
+                    <image :src="cureLogo" mode="aspectFit" style="width: 48rpx; height: 48rpx"></image>
+                </template>
                 <CureBanner :cureData="cureData" />
                 <van-empty description="暂无疗法" v-if="!cureData.length" :image="goodsEmpty" />
                 <LoadLoading :show="loading" />
@@ -53,10 +59,12 @@
                 <text>查看更多疗法</text>
                 <van-icon name="arrow" size="40rpx" color="#C9CDD4" />
             </view>
-            <BannerContainer custom-style="margin-top: 16rpx;" :is-show-title="false">
+            <view class="goods-box">
                 <OtcBanner :goodsList="goodsList" />
                 <van-empty description="暂无商品" :image="goodsEmpty" v-if="!goodsList.length" />
-            </BannerContainer>
+            </view>
+            <!-- <BannerContainer custom-style="margin-top: 16rpx;" :is-show-title="false">
+            </BannerContainer> -->
             <LoadLoading :show="goodsLoading" />
         </scroll-view>
         <Tabbar />
@@ -84,6 +92,8 @@ import goodsEmpty from "@/static/images/category/empty.png";
 import customerIcon from "@/static/images/home/customer.png";
 import storeIcon from "@/static/images/common/store.png";
 import searchIcon from "@/static/images/home/search.png";
+import cureLogo from "@/static/images/home/cureLogo.png";
+import serviceLogo from "@/static/images/home/serviceLogo.png";
 import Tabbar from "@/components/Tabbar/index.vue"
 import { systemStore } from "@/stores/modules/system";
 import { storeToRefs } from "pinia";
@@ -257,7 +267,9 @@ $banner-radius: 16rpx;
                 }
             }
         }
-
+        .goods-box{
+            margin-top: 16rpx;
+        }
     }
 
     .warp-swiper {

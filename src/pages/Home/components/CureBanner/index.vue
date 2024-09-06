@@ -26,7 +26,7 @@ const props = withDefaults(defineProps<{
     .card-item {
         // width: calc(50% - 11rpx);
         width: 336rpx;
-        margin-bottom: 20rpx;
+        margin-bottom: 18rpx;
     }
 }
 </style>

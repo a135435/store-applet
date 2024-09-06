@@ -52,66 +52,70 @@
 					</image>
 					<view class="warp-sold">{{ initSaled }}</view>
 				</view>
-				<view class="container-warp" :style="containerStyle">
-					<BannerContainer custom-style="margin-bottom:20rpx;" :is-show-title="false">
-						<view class="content-banner">
-							<view class="banner-header">
-								<view class="banner-price">
-									<IntegralContent :sku-info="curGoodsInfo"
-										v-if="existIntegral == GoodsExistIntegralEnum.Exist"></IntegralContent>
-									<PriceContent :sku-info="curGoodsInfo" v-else-if="!isExistActivePrice" />
-									<template v-if="curType == GoodsType.THERAPY">
-										<view class="price-tag" style="background-color:#4BE092">{{
-											isNumber(curGoodsInfo.dailyCost) ? (curGoodsInfo.dailyCost / 100).toFixed(2)
-												:
-												0 }}元/日</view>
-										<view class="price-tag" style="background-color:#ff6864">用药周期{{
-											curGoodsInfo.cycle || 0
-										}}天
-										</view>
-									</template>
+				<view class="content-banner">
+					<view class="banner-header">
+						<view class="banner-price">
+							<IntegralContent :sku-info="curGoodsInfo"
+								v-if="existIntegral == GoodsExistIntegralEnum.Exist"></IntegralContent>
+							<PriceContent :sku-info="curGoodsInfo" v-else-if="!isExistActivePrice" />
+							<template v-if="curType == GoodsType.THERAPY">
+								<view class="price-tag" style="background-color:#4BE092">{{
+									isNumber(curGoodsInfo.dailyCost) ? (curGoodsInfo.dailyCost / 100).toFixed(2)
+										:
+										0 }}元/日</view>
+								<view class="price-tag" style="background-color:#ff6864">用药周期{{
+									curGoodsInfo.cycle || 0
+								}}天
 								</view>
-								<view class="sold" v-if="!isExistActivePrice">
-									{{ initSaled }}
-								</view>
-							</view>
-							<view class="banner-desc">
-								<GoodsTitle :customStyle="{ 'fontSize': '28rpx' }" :state="tempGoodsInfo" />
-							</view>
-							<view class="banner-durp" v-if="curType == GoodsType.OTC_DRUG && tempGoodsInfo.isPres == 1">
-								<view class="price-tag" style="background-color:#4BE092">处方药</view>
-								<text>处方药须凭处方在药师指导下购买和使用</text>
-							</view>
-							<view class="tag-list" v-if="curType == GoodsType.THERAPY">
-								<TagBtn :active="true" custom-style="margin:0 20rpx 20rpx 0;" v-for="item in tagList"
-									:key="item.id">
-									{{ item.name || item.specName }}
-								</TagBtn>
-							</view>
-							<view class="tag-list" v-if="existIntegral == GoodsExistIntegralEnum.NotExist">
-								<template v-for="(item, index) in expressTagList" :key="item.id">
-									<view @click="showExpressTip = true" v-if="item.isShow">
-										<TagBtn :active="true"
-											custom-style="margin:0 20rpx 20rpx 0;border-radius:8rpx;background-color: transparent !important;">
-											{{ item.name }}
-										</TagBtn>
-									</view>
-								</template>
-								<TagBtn :active="true" type="warning" v-if="!isNullOrUnDef(curGoodsInfo.points)"
-									custom-style="margin:0 20rpx 20rpx 0;border-radius:8rpx;background-color: transparent !important;">
-									可获得{{ curGoodsInfo.points }}积分
-								</TagBtn>
-							</view>
+							</template>
 						</view>
-					</BannerContainer>
-					<BannerContainer custom-style="margin-bottom:20rpx;" title="规格选择"
+						<view class="sold" v-if="!isExistActivePrice">
+							{{ initSaled }}
+						</view>
+					</view>
+					<view class="banner-desc">
+						<GoodsTitle :customStyle="{ 'fontSize': '28rpx' }" :state="tempGoodsInfo" />
+					</view>
+					<view class="banner-durp" v-if="curType == GoodsType.OTC_DRUG && tempGoodsInfo.isPres == 1">
+						<view class="price-tag" style="background-color:#4BE092">处方药</view>
+						<text>处方药须凭处方在药师指导下购买和使用</text>
+					</view>
+					<view class="tag-list" v-if="curType == GoodsType.THERAPY">
+						<TagBtn :active="true" custom-style="margin:0 20rpx 20rpx 0;" v-for="item in tagList"
+							:key="item.id">
+							{{ item.name || item.specName }}
+						</TagBtn>
+					</view>
+					<view class="tag-list" v-if="existIntegral == GoodsExistIntegralEnum.NotExist">
+						<template v-for="(item, index) in expressTagList" :key="item.id">
+							<view @click="showExpressTip = true" v-if="item.isShow">
+								<TagBtn :active="true"
+									custom-style="margin:0 20rpx 20rpx 0;border-radius:8rpx;background-color: transparent !important;">
+									{{ item.name }}
+								</TagBtn>
+							</view>
+						</template>
+						<TagBtn :active="true" type="warning" v-if="!isNullOrUnDef(curGoodsInfo.points)"
+							custom-style="margin:0 20rpx 20rpx 0;border-radius:8rpx;background-color: transparent !important;">
+							可获得{{ curGoodsInfo.points }}积分
+						</TagBtn>
+					</view>
+				</view>
+				<view class="content-warp">
+					<BannerContainer custom-style="margin-bottom:20rpx;" :is-show-title="false" 
 						v-if="existIntegral == GoodsExistIntegralEnum.Exist || curType == GoodsType.COMMON_GOODS">
 						<view class="banner-sku">
-							<view class="sku-list">
+							<!-- <view class="sku-list">
 								<view class="sku-item" v-for="item in skuList" :key="item.id" @click='changeSku(item)'>
 									<TagBtn :active='item.id == curSku' :custom-style="customStyleTag">
 										{{ item.name || item.specName }}
 									</TagBtn>
+								</view>
+							</view> -->
+							<view class="sku-left">
+								<view class="label">规格</view>
+								<view class="content">
+									已选：{{ curGoodsInfo.name }}
 								</view>
 							</view>
 							<view class="sku-right" @click="handleShowModal('sku')">
@@ -174,7 +178,7 @@
 					<view class="btn-store" v-if="curType == GoodsType.OTC_DRUG || curType == GoodsType.COMMON_GOODS">
 						<view class="store-btn" v-if="tempGoodsInfo.isVirtual != 1">
 							<van-button type="default"
-								custom-style='color:var(--primary-color);background:#ecf5ff;width:100%;' round
+								custom-style='color:#fff;background:#FFCD02;width:100%;' round
 								@click="handleShowModal('jionCart', 'cart')" :disabled="false">加入购物车</van-button>
 						</view>
 						<view class="store-btn">
@@ -371,25 +375,114 @@ onLoad((options: Options) => {
 		top: 0;
 		width: 100vw;
 	}
-
+	
 	.goods-content {
 		.content-swiper {
 			height: 750rpx;
-
+			
 			.swiper-item {
 				width: 100%;
 				height: 100%;
-
+				
 				image {
 					width: 100%;
 					height: 100%;
 				}
 			}
 		}
-
+		
 		.content-container {
-			padding: 20rpx;
-
+			margin-top: -16rpx;
+			position: relative;
+			.content-banner {
+				width: 100%;
+				padding: 24rpx 24rpx 0 24rpx;
+				background: linear-gradient( 180deg, #FFFFFF 41%, rgba(255,255,255,0) 100%);
+				box-sizing: border-box;
+				border-top-left-radius: 24rpx;
+				border-top-right-radius: 24rpx;
+				margin-bottom: 40rpx;
+				
+				.price-tag {
+					color: #fff;
+					padding: 4rpx 10rpx;
+					border-radius: 4rpx;
+					font-size: 16rpx;
+					margin-right: 8rpx;
+				}
+		
+				.banner-header {
+					margin-bottom: 20rpx;
+					display: flex;
+					align-items: center;
+					justify-content: space-between;
+					font-size: 24rpx;
+		
+					.banner-price {
+						display: flex;
+						align-items: center;
+		
+					}
+		
+					.sold {
+						max-width: 400rpx;
+						color: #666666;
+					}
+				}
+		
+				.banner-desc {
+					display: flex;
+					align-items: center;
+					margin-bottom: 20rpx
+				}
+		
+				.banner-durp {
+					display: flex;
+					align-items: center;
+					color: #666;
+					font-size: 24rpx;
+					margin-bottom: 20rpx;
+				}
+		
+				.banner-sku {
+					margin: 20rpx 0;
+					display: flex;
+					align-items: center;
+		
+					.sku-title {
+						font-size: 24rpx;
+						color: #666666;
+					}
+		
+					.line {
+						margin: 0 20rpx;
+						width: 5rpx;
+						height: 30rpx;
+						background-color: #EEEEEE;
+					}
+		
+					.sku-list {
+						flex: 1;
+						// width: calc(100% - 20rpx - 45rpx);
+						overflow: auto;
+						display: flex;
+						align-items: center;
+		
+						.sku-item {
+							margin-right: 20rpx;
+						}
+					}
+		
+					.sku-right {
+						padding-left: 20rpx;
+					}
+				}
+		
+				.tag-list {
+					display: flex;
+					flex-wrap: wrap;
+				}
+			}
 			.activity-warp {
 				width: 100%;
 				position: relative;
@@ -401,39 +494,39 @@ onLoad((options: Options) => {
 				padding: 16rpx;
 				color: #fff;
 				font-size: 24rpx;
-
+	
 				.warp-price {
 					z-index: 1;
-
+	
 					.price-content {
 						display: flex;
-
+	
 						.content-info {
 							display: flex;
 							margin-right: 8rpx;
-
+	
 							.info-label {
 								padding-top: 28rpx;
 								font-size: 24rpx;
 							}
-
+	
 							.info-price {
 								font-size: 52rpx;
 							}
 						}
-
+	
 						.content-rectangle {
 							box-sizing: border-box;
 							position: relative;
 							display: flex;
 							align-items: center;
-
+	
 							image {
 								width: 100%;
 								// height: 100%;
 								height: 48rpx;
 							}
-
+	
 							.rectangle-price {
 								z-index: 1;
 								position: absolute;
@@ -451,7 +544,7 @@ onLoad((options: Options) => {
 						}
 					}
 				}
-
+	
 				.activity-img {
 					width: 100%;
 					height: 100%;
@@ -459,7 +552,7 @@ onLoad((options: Options) => {
 					left: 0;
 					top: 0;
 				}
-
+	
 				.warp-sold {
 					color: #fff;
 					font-size: 28rpx;
@@ -469,129 +562,66 @@ onLoad((options: Options) => {
 				}
 			}
 
-			.container-warp {}
+			.content-warp{
+				padding: 20rpx;
 
-			.banner-sku {
-				margin-top: 20rpx;
-				display: flex;
-				align-items: center;
-
-				.sku-list {
-					flex: 1;
-					overflow: auto;
-					display: flex;
-					align-items: center;
-
-					.sku-item {
-						margin-right: 20rpx;
-					}
-				}
-
-				.sku-right {
-					padding-left: 20rpx;
-				}
-			}
-
-			.content-banner {
-				width: 100%;
-				box-sizing: border-box;
-
-				.price-tag {
-					color: #fff;
-					padding: 4rpx 10rpx;
-					border-radius: 4rpx;
-					font-size: 16rpx;
-					margin-right: 8rpx;
-				}
-
-				.banner-header {
-					margin-bottom: 20rpx;
+				.banner-sku {
+					margin-top: 20rpx;
 					display: flex;
 					align-items: center;
 					justify-content: space-between;
-					font-size: 24rpx;
-
-					.banner-price {
-						display: flex;
-						align-items: center;
-
-					}
-
-					.sold {
-						max-width: 400rpx;
-						color: #666666;
-					}
-				}
-
-				.banner-desc {
-					display: flex;
-					align-items: center;
-					margin-bottom: 20rpx
-				}
-
-				.banner-durp {
-					display: flex;
-					align-items: center;
-					color: #666;
-					font-size: 24rpx;
-					margin-bottom: 20rpx;
-				}
-
-				.banner-sku {
-					margin: 20rpx 0;
-					display: flex;
-					align-items: center;
-
-					.sku-title {
-						font-size: 24rpx;
-						color: #666666;
-					}
-
-					.line {
-						margin: 0 20rpx;
-						width: 5rpx;
-						height: 30rpx;
-						background-color: #EEEEEE;
-					}
-
+	
 					.sku-list {
 						flex: 1;
-						// width: calc(100% - 20rpx - 45rpx);
 						overflow: auto;
 						display: flex;
 						align-items: center;
-
+	
 						.sku-item {
 							margin-right: 20rpx;
 						}
 					}
-
+					.sku-left{
+						flex: 1;
+						display: flex;
+						align-items: center;
+						font-size: 28rpx;
+						overflow: hidden;
+					   .label{
+						  color: #666666;
+						  margin-right: 28rpx;
+					   }
+					   .content{
+						  flex: 1;
+						  white-space: nowrap;
+						  overflow: hidden;
+						  text-overflow: ellipsis;
+					   }	 
+					}
+	
 					.sku-right {
 						padding-left: 20rpx;
 					}
 				}
-
-				.tag-list {
-					display: flex;
-					flex-wrap: wrap;
-				}
-			}
-
-			.info-rich {
-
-				.rich-tip {
-					font-size: 24rpx;
-				}
-
-				.rich-content {
-					width: 100%;
-					margin-top: 20rpx;
-
-					image {
+	
+	
+				.info-rich {
+	
+					.rich-tip {
+						font-size: 24rpx;
+					}
+	
+					.rich-content {
 						width: 100%;
+						margin-top: 20rpx;
+	
+						image {
+							width: 100%;
+						}
 					}
 				}
 			}
+
 		}
 	}
 

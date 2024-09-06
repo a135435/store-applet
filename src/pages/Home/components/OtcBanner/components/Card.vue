@@ -7,12 +7,14 @@
                 :height="isNumber(imgHeight) ? `${imgHeight}rpx` : imgHeight" :src="cardInfo.firstImg"
                 :lazy-load="true" />
         </view>
-        <view class="content-box">
-            <GoodsTitle :state="cardInfo" :custom-style="{ fontSize: '28rpx' }"></GoodsTitle>
-        </view>
-        <view class="footer-box">
-            <PriceContent :sku-info="curGoodsInfo" :price-font-size="32" />
-        </view>
+        <div class="card-footer">
+            <view class="content-box">
+                <GoodsTitle :state="cardInfo" :custom-style="{ fontSize: '28rpx' }"></GoodsTitle>
+            </view>
+            <view class="footer-box">
+                <PriceContent :sku-info="curGoodsInfo" :price-font-size="32" />
+            </view>
+        </div>
     </view>
 </template>
 
@@ -55,32 +57,36 @@ const curGoodsInfo = computed(() => {
         position: relative;
     }
 
-    .content-box {
-        margin: 20rpx 0;
-        display: -webkit-box;
-        -webkit-box-orient: vertical;
-        -webkit-line-clamp: 2;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        font-size: 28rpx;
-        font-weight: bold;
-    }
-
-    .footer-box {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        font-size: 24rpx;
-
-        .price {
-            font-size: 24rpx;
+    
+    .card-footer{
+        padding: 16rpx 16rpx 24rpx 16rpx;
+        box-sizing: border-box;
+        .content-box {
+            margin-bottom: 16rpx;
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 2;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-size: 28rpx;
             font-weight: bold;
-            color: var(--primary-color);
-
-            text {
-                &:nth-child(2) {
-                    font-size: 30rpx;
-                    font-weight: bold;
+        }
+        .footer-box {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 24rpx;
+    
+            .price {
+                font-size: 24rpx;
+                font-weight: bold;
+                color: var(--error-color);
+    
+                text {
+                    &:nth-child(2) {
+                        font-size: 30rpx;
+                        font-weight: bold;
+                    }
                 }
             }
         }

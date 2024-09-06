@@ -45,5 +45,6 @@ const props = withDefaults(defineProps<{
     padding: 6rpx 16rpx;
     border-radius: 80rpx;
     border: 2rpx solid #EEEEEE;
+    white-space: nowrap;
 }
 </style>

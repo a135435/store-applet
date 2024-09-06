@@ -25,7 +25,7 @@
 								<view class="info-price">
 									<PriceContent :sku-info="item" price-key="minPrice" :price-font-size="36">
 									</PriceContent>
-									<NumberBox :value="item.count" :max-stock="item.availStocks" @onStep='handleStepChange($event, item)'
+									<NumberBox :value="item.count" :disabled-input="true" :max-stock="item.availStocks" @onStep='handleStepChange($event, item)'
 										:maxSize='item.upper'></NumberBox>
 								</view>
 							</view>
@@ -47,13 +47,16 @@
 			<LoadLoading :show='!!(loading && token)' :status='loadStatus' />
 		</scroll-view>
 		<view class="footer-box" v-if="token">
-			<CheckBox :value="isAll" @update:value='handleClickAll' checked-color='var(--primary-color)'>全选</CheckBox>
-			<view class="footer-right">
-				<view class="footer-text">已选{{ chooseSum }}件</view>
+			<!-- <CheckBox :value="isAll" @update:value='handleClickAll' checked-color='var(--primary-color)'>全选</CheckBox> -->
+			<view class="footer-left">
+				<image :src="cartLogo" mode="aspectFit"></image>
+				<!-- <view class="footer-text">已选{{ chooseSum }}件</view> -->
 				<view class="footer-text">合计</view>
 				<view class="footer-price">
 					<PriceContent :price="sumPrice" :is-cut="false" :is-auto-computed="false" />
 				</view>
+			</view>
+			<view class="footer-right">
 				<van-button custom-style="padding:0 60rpx" round type="primary" @click="handleClick">
 					{{ btnMap[btnStatus] }}
 				</van-button>
@@ -72,6 +75,7 @@ import MaskBanner from "@/components/MaskBanner/index.vue";
 import CheckBox from "./components/CheckBox.vue"
 import LoadLoading from "@/components/LoadLoading/index.vue"
 import cartEmpty from '@/static/images/cart/empty.png'
+import cartLogo from "@/static/images/cart/logo.png";
 import { storeToRefs } from "pinia";
 import { userInfoStore } from "@/stores/modules/user";
 import { useCartData } from "./hooks"
@@ -249,14 +253,23 @@ onShow(() => {
 	}
 
 	.footer-box {
-		background-color: #fff;
-		padding: 20rpx;
+		width: 100vw;
+		padding: 48rpx;
+		border-radius: 66rpx;
 		display: flex;
 		align-items: center;
-		justify-content: space-between;
-		width: 100vw;
 		box-sizing: border-box;
-
+		
+		.footer-left{
+			background-color: #fff;
+			flex: 1;
+			padding: 24rpx 15rpx 24rpx 48rpx;
+		}
+		image{
+			margin-right: 24rpx;
+			width: 64rpx;
+			height: 64rpx;
+		}
 		.footer-right {
 			display: flex;
 			font-size: 24rpx;
@@ -266,15 +279,16 @@ onShow(() => {
 			.footer-text {
 				color: #666666;
 				padding-top: 8rpx;
+				font-size: 32rpx;
 
-				&:nth-child(1) {
-					margin-right: 15rpx;
-				}
+				// &:nth-child(1) {
+				// 	margin-right: 15rpx;
+				// }
 			}
 
 			.footer-price {
 				display: flex;
-				margin-right: 15rpx;
+				// margin-right: 15rpx;
 			}
 
 			button::after {

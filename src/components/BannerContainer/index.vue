@@ -2,7 +2,11 @@
     <view class="banner-container" :style="[{ 'background-color': bgColor }, customStyle]">
         <view class="header" v-if="isShowTitle">
             <view class="header-title-container">
-                <view class="header-line" v-if="isShowLine" :style="{ 'background-color': lineColor }"></view>
+                <div class="header-left" v-if="isShowLine">
+                    <slot name="icon">
+                        <view class="header-line" :style="{ 'background-color': lineColor }"></view>
+                    </slot>
+                </div>
                 <view class="header-title">{{ title }}</view>
             </view>
             <view class="header-more-container" v-if="isShowMore" @click="jumpToUrl(jumpPage,jumpParams)" >
@@ -60,13 +64,17 @@ const props = withDefaults(defineProps<{
         .header-title-container {
             display: flex;
             align-items: center;
-            margin: 18rpx 0 24rpx 16rpx;
+            margin: 16rpx 0 24rpx 16rpx;
 
-            .header-line {
-                width: 6rpx;
-                height: 32rpx;
-                border-radius: 20rpx;
+            .header-left{
+                display: flex;
+                align-items: center;
                 margin-right: 10rpx;
+                .header-line {
+                    width: 6rpx;
+                    height: 32rpx;
+                    border-radius: 20rpx;
+                }
             }
 
             .header-title {
