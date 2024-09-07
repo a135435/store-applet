@@ -1,24 +1,29 @@
 <template>
     <view class="medicinal-box">
+        <view class="header-box">
+            <view class="header-title">
+                说明书
+            </view>
+            <view class="header-btn" @click="onOpen">
+                <view class="text">查看详情</view>
+                <van-icon name="arrow" size="24rpx" />
+            </view>
+        </view>
         <view class="content-list">
-            <view class="content" v-for="(item, index) in list.slice(0, 3)" :key="index">
+            <view class="content content-warp" v-for="(item, index) in list.slice(0, 2)" :key="index">
                 <view class="content-left">{{ item.label }}</view>
                 <view class="content-right text-ellipsis">{{ item.value }}</view>
             </view>
         </view>
-        <view class="opt-btn" @click="onOpen">
-            查看更多
-        </view>
     </view>
-    <van-popup round :show="show" position="bottom" @close="onClose"
-        :safe-area-inset-bottom='true' lock-scroll>
+    <van-popup round :show="show" position="bottom" @close="onClose" :safe-area-inset-bottom='true' lock-scroll>
         <view class="popup-container">
             <view class="popup-header">说明书</view>
             <view class="close-icon" @click="onClose">
-                <van-icon name="close" color="#999999" size="18px"/>
+                <van-icon name="close" color="#999999" size="18px" />
             </view>
             <view class="popup-content">
-                <template  v-for="(item, index) in list" :key="item.key">
+                <template v-for="(item, index) in list" :key="item.key">
                     <view class="content" v-if="!isNullOrUnDef(item.value)">
                         <view class="content-left">{{ item.label }}</view>
                         <view class="content-right">
@@ -46,7 +51,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from "vue";
-import { isObject, isString,isNullOrUnDef } from "@/utils/isUtils";
+import { isObject, isString, isNullOrUnDef } from "@/utils/isUtils";
 import { queryDosageForm } from "@/services/api/product";
 import { storeToRefs } from "pinia";
 import { userInfoStore } from "@/stores/modules/user";
@@ -220,7 +225,7 @@ watch(() => [props.state, dosageMap], () => {
     }
 }, {
     deep: true,
-    immediate:true
+    immediate: true
 })
 watch(() => token.value, () => {
     getDosageData()
@@ -252,11 +257,42 @@ onMounted(() => {
     font-size: 24rpx;
     width: 100%;
 
-    .content-list {}
+    .header-box {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom:16rpx;
 
-    .opt-btn {
-        padding: 20rpx 0;
-        text-align: center;
+        .header-title {
+            color: #333333;
+            font-weight: bold;
+            font-size: 28rpx;
+        }
+
+        .header-btn {
+            display: flex;
+            align-items: center;
+
+            .text {
+                color: #666666;
+                font-size: 24rpx;
+                margin-right: 8rpx;
+            }
+        }
+    }
+
+    .content-list {
+        background-color: #f8f8f8;
+        border-radius: 16rpx;
+        padding: 8rpx 16rpx;
+        box-sizing: border-box;
+        .content-warp{
+            border-bottom: 2rpx solid #EEEEEE;
+            padding: 24rpx 0;
+            &:last-child{
+               border-bottom: none;
+            }
+        }
     }
 }
 
@@ -277,7 +313,8 @@ onMounted(() => {
         margin-bottom: 24rpx;
         padding-bottom: 20rpx;
     }
-    .close-icon{
+
+    .close-icon {
         width: min-content;
         position: absolute;
         top: 24rpx;
@@ -290,10 +327,11 @@ onMounted(() => {
         overflow-y: scroll;
 
         .content-right {
-            .right-text{
+            .right-text {
                 color: #333333;
                 word-break: break-all;
             }
+
             .opt-more_in,
             .opt-more {
                 font-weight: bold

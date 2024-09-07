@@ -38,7 +38,7 @@
 				</van-swipe-cell>
 			</view>
 			<view class="empty-box" v-else>
-				<van-empty description="" :image='cartEmpty' />
+				<van-empty description="购物车为空，快去挑选吧~" :image='cartEmpty' />
 				<van-button v-if="!token" custom-style="padding:0 60rpx" round type="primary"
 					@click="jumpToUrl('Login')">
 					登录查看加购商品
@@ -56,10 +56,8 @@
 					<PriceContent :price="sumPrice" :is-cut="false" :is-auto-computed="false" />
 				</view>
 			</view>
-			<view class="footer-right">
-				<van-button custom-style="padding:0 60rpx" round type="primary" @click="handleClick">
-					{{ btnMap[btnStatus] }}
-				</van-button>
+			<view class="footer-right"  @click="handleClick">
+				{{ btnMap[btnStatus] }}
 			</view>
 		</view>
 		<Tabbar />
@@ -263,6 +261,8 @@ onShow(() => {
 		.footer-left{
 			background-color: #fff;
 			flex: 1;
+			display: flex;
+			align-items: center;
 			padding: 24rpx 15rpx 24rpx 48rpx;
 		}
 		image{
@@ -275,6 +275,9 @@ onShow(() => {
 			font-size: 24rpx;
 			display: flex;
 			align-items: center;
+			justify-content: center;
+			background-color: var(--error-color);
+			color: #fff;
 
 			.footer-text {
 				color: #666666;

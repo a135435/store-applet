@@ -18,7 +18,7 @@ interface GoodsProps {
   existIntegral?: Ref<GoodsExistIntegralType>;
   isUseToken: boolean;
   modal?: Ref<any>;
-  isShowLoading:boolean;
+  isShowLoading?:boolean;
 }
 export default function (props: GoodsProps) {
   const { existIntegral, isUseToken, modal,isShowLoading } = props;

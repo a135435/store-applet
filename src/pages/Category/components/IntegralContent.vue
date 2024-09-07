@@ -48,7 +48,7 @@ const priceStyle = computed<StyleValue>(() => {
 
 <style scoped lang="scss">
 .intagral-warp {
-    color: var(--primary-color);
+    color: var(--error-color);
     margin-right: 20rpx;
     font-size: 24rpx;
 

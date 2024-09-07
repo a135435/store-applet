@@ -3,10 +3,8 @@
     <view class="product-list" :style="customStyle">
       <view class="product-item"  v-for="item in list" :key="item.id">
         <image mode="aspectFill" :src="item.imgPath"></image>
-        <view class="content">
-          <view class="content-name text-ellipsis">{{ item.name }}</view>
-          <view class="content-desc text-ellipsis">{{ item.dosage }}</view>
-        </view>
+        <view class="content-name">{{ item.name }}</view>
+        <view class="content-desc">{{ item.dosage }}</view>
       </view>
     </view>
     <view class="opt-btn" @click="handleOpen" v-if="list.length > _count">
@@ -34,7 +32,7 @@ const query = uni.createSelectorQuery().in(instance)
 const curStatus = ref<boolean>(true);
 const productViewH = ref<number>(0);
 const ProductDropH = ref<number>(0);
-const _count = ref<number>(3);
+const _count = ref<number>(1);
 const customStyle = computed(()=>{
   const statusH = !curStatus.value ? `${productViewH.value}px` : `${ProductDropH.value}px`
   return {
@@ -81,39 +79,52 @@ watch(() => props.list, () => {
 .product-box {
   color: #666;
   font-size: 24rpx;
+  border-radius: 16rpx;
+  padding: 16rpx 24rpx;
+  background: #F8F8F8;
 
   .product-list {
+    width: 100%;
     overflow: hidden;
     transition: all 0.3s;
+    display: flex;
+    flex-wrap: wrap;
 
     .product-item {
-      display: flex;
+      width:32%;
       padding-bottom: 10rpx;
-
+      border-right: 2rpx solid #EEEEEE;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 20rpx;
+      &:nth-child(3n+3){
+        border-right:none;
+      }
       image {
         min-width: 100rpx;
-        width: 96rpx;
-        height: 96rpx;
-        border-radius: 20rpx;
-        margin-right: 16rpx;
+        width: 80rpx;
+        height: 80rpx;
+        border-radius: 8rpx;
       }
 
-      .content {
-        border-bottom: 2rpx solid #EEEEEE;
-        padding-bottom: 30rpx;
-        width: calc(100% - 120rpx);
-
-        .content-name {
-          color: #000;
-          font-weight: bold;
-          margin-bottom: 8rpx;
-          font-size: 26rpx;
-        }
-
-        .content-desc {
-          font-size: 24rpx;
-        }
+      .content-desc,.content-name {
+        text-align: center;
+        font-size: 20rpx;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
+      .content-name {
+        color: #333333;
+        font-weight: bold;
+        margin-bottom: 8rpx;
+        font-size: 24rpx;
+        margin: 8rpx 0;
+      }
+
     }
   }
 
@@ -129,6 +140,7 @@ watch(() => props.list, () => {
       width: 28rpx;
       height: 28rpx;
       transform: translate(0, 5rpx);
+      margin-right: 4rpx;
     }
 
     text {

@@ -86,6 +86,7 @@ export default function (props: CateProps) {
   };
   function initCateInfo() {
     getCateList(() => {
+      console.log(tempCateInfo);
       const info =
         cateList.value.find((item) => item.id === tempCateInfo.patentId) || {};
       tempCateInfo.parentName = info.name;
@@ -103,6 +104,7 @@ export default function (props: CateProps) {
       } else {
         curChildrenCate.value = [];
       }
+      console.log(curChildrenCate.value,'curChildrenCate');
       //添加参数id
       modal.value.cateId = tempCateInfo.childId;
       callback && callback();

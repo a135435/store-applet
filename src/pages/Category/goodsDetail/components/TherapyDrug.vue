@@ -1,24 +1,40 @@
 <template>
-    <template v-for="item in list" :key="item.key">
-        <BannerContainer custom-style="margin-bottom:20rpx;" v-if="item.isShow" :title="item.label">
-            <view class="banner-t">
-                {{ item.value }}
+    <view class="therapy-box">
+        <template v-for="item in list" :key="item.key">
+            <view class="therapy-item" v-if="item.isShow">
+                <view class="lebel">{{ item.label }}</view>
+                <view class="content" v-if="item.key === 'productList'">
+                    <ProductList :list="productList" :remark="remark"/>
+                </view>
+                <view class="content" v-else>
+                    {{ item.value }}
+                </view>
             </view>
-        </BannerContainer>
-    </template>
+        </template>
+    </view>
 </template>
 
 <script setup lang="ts">
 import { ref, watch, computed } from "vue";
-import BannerContainer from "@/components/BannerContainer/index.vue";
+import ProductList from "./ProductList.vue";
 import { isObject } from "@/utils/isUtils";
 const props = withDefaults(defineProps<{
-    state: any
+    state: any,
+    remark:string,
+    productList?: any[]
 }>(), {
-    state: () => ({})
+    state: () => ({}),
+    productList: () => ([]),
+    remark:''
 })
-const excludeKeys = []
+const excludeKeys = ['productList']
 const list = ref([
+    {
+        key: "productList",
+        label: "产品列表",
+        value: "",
+        isShow: true,
+    },
     {
         key: "uses",
         label: "功能主治",
@@ -27,7 +43,7 @@ const list = ref([
     },
     {
         key: "dosage",
-        label: "服用/使用方式",
+        label: "服用方式",
         value: "",
         isShow: true,
     },
@@ -45,7 +61,7 @@ const list = ref([
     },
     {
         key: "combination",
-        label: "方解/配搭优势",
+        label: "配搭优势",
         value: "",
         isShow: true,
     },
@@ -59,12 +75,29 @@ watch(() => props.state, (newVal) => {
             }
         })
     }
-}, { deep: true,immediate:true })
+}, { deep: true, immediate: true })
 </script>
 
 <style scoped lang="scss">
-.banner-t {
+.therapy-box{
     font-size: 24rpx;
     color: #666;
+    .therapy-item{
+        display: flex;
+        margin-bottom: 32rpx;
+        .lebel{
+            margin-right: 32rpx;
+            width: 48rpx;
+            line-height: 40rpx;
+            font-weight: 400;
+        }
+        .content{
+            flex: 1;
+            word-break: break-all;
+            font-size: 28rpx;
+            color: #333333;
+            line-height: 44rpx;
+        }
+    }
 }
 </style>

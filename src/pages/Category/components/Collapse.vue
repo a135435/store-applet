@@ -22,7 +22,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, getCurrentInstance, computed, nextTick, watch, reactive } from "vue";
+import { ref, getCurrentInstance, computed, nextTick, watch, reactive,StyleValue } from "vue";
 interface Props {
     title: string;
     list: any[];
@@ -44,10 +44,11 @@ const ProductDropH = ref<number>(0);
 const row = ref<number>(1);
 const column = ref<number>(3);
 const isShow = ref(false);
-const customStyle = computed(() => {
+const customStyle = computed<StyleValue>(() => {
     const statusH = isShow.value ? `${productViewH.value}px` : `${ProductDropH.value}px`
     return {
-        height: props.list.length > row.value && productViewH.value ? statusH : 'auto'
+        height: props.list.length > row.value && productViewH.value ? statusH : 'auto',
+        'max-height':`${productViewH.value}px`
     }
 })
 const handleCollapse = () => {
@@ -80,7 +81,7 @@ watch(() => props.list, () => {
     nextTick(async () => {
         try {
             const childH = await getViewH('.collapse-content .content-item')
-            productViewH.value = childH * Math.ceil(props.list.length / column.value) + 16
+            productViewH.value = childH * Math.ceil(props.list.length / column.value) + 20
             ProductDropH.value = childH * row.value
         } catch (error) {
             console.log(error)
