@@ -4,7 +4,7 @@
 			<van-icon name="minus" size="24rpx" />
 		</view>
 		<view class="content">
-			<input type="text" :readonly="disabledInput" :value="tempValue" @input="handleInput" @blur="handleBlur">
+			<input type="text" :disabled="disabledInput" v-model="tempValue" @input="handleInput" @blur="handleBlur">
 		</view>
 		<view class="sub-btn" @click.stop="handleChange('add')">
 			<van-icon name="plus" size="24rpx" />
@@ -13,7 +13,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, getCurrentInstance, watch,nextTick } from "vue";
+import { ref, getCurrentInstance, watch, nextTick } from "vue";
 interface Props {
 	value: number;
 	maxSize?: number;
@@ -22,6 +22,8 @@ interface Props {
 	maxStock?: number;
 	isUseStockTip?: boolean;
 	disabledInput?: boolean;
+	disabledAdd?: boolean;
+	disabledDecrease?: boolean;
 }
 type StepType = 'add' | 'decrease'
 const props = withDefaults(defineProps<Props>(), {
@@ -37,12 +39,12 @@ const emits = defineEmits<{
 	(e: 'update:value', value: number): void;
 	(e: 'onStep', value: number, count: number): void;
 }>()
-const instance = getCurrentInstance()
 const tempValue = ref<number | string>(props.value)
 const handleChange = (type: StepType) => {
 	let tempVal = Number(tempValue.value)
 	switch (type) {
 		case 'add':
+			if (props.disabledAdd) return
 			if (props.isUseStockTip && tempVal >= props.maxStock) {
 				uni.showToast({
 					title: `库存不足`,
@@ -63,6 +65,7 @@ const handleChange = (type: StepType) => {
 			emits('onStep', props.step, tempVal)
 			break;
 		case 'decrease':
+			if (props.disabledDecrease) return
 			if (tempVal <= props.minSize) {
 				uni.showToast({
 					title: `低于最低购买件数！`,
@@ -81,15 +84,16 @@ const handleChange = (type: StepType) => {
 	emits('update:value', tempVal)
 }
 const handleInput = async (e: Event) => {
-	const target = e.target as HTMLInputElement
-	const val = target.value.replace(/[^\d]/ig, '')
-	tempValue.value = val
-	instance.proxy.$forceUpdate()
+	nextTick(() => {
+		const target = e.target as HTMLInputElement
+		const val = target.value.replace(/[^\d]/ig, '')
+		tempValue.value = val
+	})
 }
 const handleBlur = () => {
 	let val = Number(tempValue.value)
-	if (props.isUseStockTip && val >= props.maxStock) {
-		val = props.maxStock || props.minSize
+	if (props.isUseStockTip && val > props.maxStock) {
+		val = Math.min(props.maxSize, props.maxStock) || props.minSize
 		tempValue.value = val
 		return emits('update:value', val)
 	}
@@ -139,7 +143,8 @@ watch(() => props.value, (val) => {
 		input {
 			border: none;
 			text-align: center;
-			width: 30px;
+			width: 70rpx;
+			margin: 0 10rpx;
 		}
 	}
 

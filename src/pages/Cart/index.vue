@@ -25,7 +25,7 @@
 								<view class="info-price">
 									<PriceContent :sku-info="item" price-key="minPrice" :price-font-size="36">
 									</PriceContent>
-									<NumberBox :value="item.count" :disabled-input="true" :max-stock="item.availStocks" @onStep='handleStepChange($event, item)'
+									<NumberBox :value="item.count" :disabled-input="true" :disabled-add="item.disabled" :disabled-decrease="item.disabled" :max-stock="item.availStocks" @onStep='handleStepChange($event, item)'
 										:maxSize='item.upper'></NumberBox>
 								</view>
 							</view>
@@ -48,17 +48,19 @@
 		</scroll-view>
 		<view class="footer-box" v-if="token">
 			<!-- <CheckBox :value="isAll" @update:value='handleClickAll' checked-color='var(--primary-color)'>全选</CheckBox> -->
-			<view class="footer-left">
-				<image :src="cartLogo" mode="aspectFit"></image>
-				<!-- <view class="footer-text">已选{{ chooseSum }}件</view> -->
-				<view class="footer-text">合计</view>
-				<view class="footer-price">
-					<PriceContent :price="sumPrice" :is-cut="false" :is-auto-computed="false" />
+			<div class="footer-content">
+				<view class="footer-left">
+					<image :src="cartLogo" mode="aspectFit"></image>
+					<!-- <view class="footer-text">已选{{ chooseSum }}件</view> -->
+					<view class="footer-text">合计</view>
+					<view class="footer-price">
+						<PriceContent :price="sumPrice" :is-cut="false" :is-auto-computed="false" />
+					</view>
 				</view>
-			</view>
-			<view class="footer-right"  @click="handleClick">
-				{{ btnMap[btnStatus] }}
-			</view>
+				<view class="footer-right"  @click="handleClick">
+					{{ btnMap[btnStatus] }}
+				</view>
+			</div>
 		</view>
 		<Tabbar />
 	</view>
@@ -253,55 +255,62 @@ onShow(() => {
 	.footer-box {
 		width: 100vw;
 		padding: 48rpx;
-		border-radius: 66rpx;
-		display: flex;
-		align-items: center;
 		box-sizing: border-box;
 		
-		.footer-left{
+		.footer-content{
+			display: flex;
+			align-items: center;
 			background-color: #fff;
-			flex: 1;
-			display: flex;
-			align-items: center;
-			padding: 24rpx 15rpx 24rpx 48rpx;
-		}
-		image{
-			margin-right: 24rpx;
-			width: 64rpx;
-			height: 64rpx;
-		}
-		.footer-right {
-			display: flex;
-			font-size: 24rpx;
-			display: flex;
-			align-items: center;
-			justify-content: center;
-			background-color: var(--error-color);
-			color: #fff;
-
-			.footer-text {
-				color: #666666;
-				padding-top: 8rpx;
-				font-size: 32rpx;
-
-				// &:nth-child(1) {
-				// 	margin-right: 15rpx;
-				// }
-			}
-
-			.footer-price {
+			border-radius: 66rpx;
+			overflow: hidden;
+			.footer-left{
+				flex: 1;
 				display: flex;
-				// margin-right: 15rpx;
+				align-items: center;
+				padding: 24rpx 15rpx 24rpx 48rpx;
 			}
-
-			button::after {
-				border: none;
+			image{
+				margin-right: 24rpx;
+				width: 64rpx;
+				height: 64rpx;
 			}
-		}
-
-		.login-tip {
-			font-weight: bold;
-			font-size: 28rpx;
+			.footer-right {
+				display: flex;
+				font-size: 32rpx;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				background-color: var(--error-color);
+				color: #fff;
+				width: 192rpx;
+				height: 112rpx;
+				font-weight: 500;
+	
+				.footer-text {
+					color: #666666;
+					padding-top: 8rpx;
+					font-size: 32rpx;
+	
+					// &:nth-child(1) {
+					// 	margin-right: 15rpx;
+					// }
+				}
+	
+				.footer-price {
+					display: flex;
+					color:  var(--error-color);
+					// margin-right: 15rpx;
+				}
+	
+				button::after {
+					border: none;
+				}
+			}
+	
+			.login-tip {
+				font-weight: bold;
+				font-size: 28rpx;
+			}
 		}
 	}
 }

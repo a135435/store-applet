@@ -48,7 +48,6 @@ const customStyle = computed<StyleValue>(() => {
     const statusH = isShow.value ? `${productViewH.value}px` : `${ProductDropH.value}px`
     return {
         height: props.list.length > row.value && productViewH.value ? statusH : 'auto',
-        'max-height':`${productViewH.value}px`
     }
 })
 const handleCollapse = () => {
@@ -80,8 +79,9 @@ watch(() => props.list, () => {
     }
     nextTick(async () => {
         try {
+            const rows = Math.ceil(props.list.length / column.value)
             const childH = await getViewH('.collapse-content .content-item')
-            productViewH.value = childH * Math.ceil(props.list.length / column.value) + 20
+            productViewH.value = childH * rows  + (10*rows)
             ProductDropH.value = childH * row.value
         } catch (error) {
             console.log(error)
@@ -132,8 +132,8 @@ watch(() => props.list, () => {
     .collapse-content {
         display: grid;
         margin-top: 32rpx;
-        grid-template-columns: repeat(3, 30%);
-        gap: 20rpx;
+        grid-template-columns: repeat(3, 32%);
+        gap: 10rpx;
         box-sizing: border-box;
         overflow: hidden;
         transition: all 0.3s;

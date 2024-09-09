@@ -17,6 +17,7 @@ export default function () {
     name: "",
     isEnableName: 0,
     slogan: "",
+    homeImgPath:''
   }
   const headerInfo = ref({...initParams});
   const customStyleTitle = computed<StyleValue>(() => {
@@ -48,6 +49,30 @@ export default function () {
       padding:`20rpx ${rectInfo.value.mLSize}px`
     };
   })
+  const customHeaderBgStyle = computed<StyleValue>(() => {
+    const result:StyleValue = {
+      'background-size':'100% auto',
+      'background-repeat':'no-repeat'
+    }
+    if(headerInfo.value.homeImgPath){
+      result['backgroundImage'] = `url(${headerInfo.value.homeImgPath})`
+    }else{
+      result['backgroundColor'] = '#4bb0ff'
+    }
+    return result
+  })
+  const customContentBgStyle = computed<StyleValue>(() => {
+    const result:StyleValue = {
+      'backgroundImage':'linear-gradient(180deg, #4bb0ff 10%, #F8F8F8 90%)',
+      'background-size':'100% auto',
+      'background-repeat':'no-repeat'
+    }
+    if(headerInfo.value.homeImgPath){
+      result['backgroundImage'] = `url(${headerInfo.value.homeImgPath})`
+      result['backgroundPosition'] = `0 -${rectInfo.value.rectbtnHeight+rectInfo.value.mBSize+rectInfo.value.mTSize+1}px`
+    }
+    return result
+  })
   const getHeaderInfo = async () => {
     try {
       const res = await homeHeaderInfo();
@@ -63,5 +88,7 @@ export default function () {
     customStyleHeader,
     customStyleContent,
     customContentStyle,
+    customHeaderBgStyle,
+    customContentBgStyle,
   };
 }

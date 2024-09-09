@@ -1,11 +1,10 @@
 <template>
-    <view class="tag-btn" :class="{ [`${props.type}-active`]: active }" :style="_customStyle">
+    <view class="tag-btn" :class="{ [`${props.type}-active`]: active }" :style="customStyle">
         <slot></slot>
     </view>
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
 import type { StyleValue } from "vue";
 type BtnType = "primary" | "success" | "warning" | "danger";
 const props = withDefaults(
@@ -19,17 +18,9 @@ const props = withDefaults(
         active: false,
         customStyle: "",
         type: "primary",
-        isUseBorder: true,
+        isUseBorder: false,
     }
 );
-const _customStyle = computed(() => {
-    return [
-        props.customStyle,
-        {
-            borderColor: props.isUseBorder ? props.active ? `var(--${props.type}-color) !important` : '#eeeeee !important' : "transparent !important",
-        },
-    ];
-});
 </script>
 
 <style scoped lang="scss">
@@ -64,5 +55,6 @@ const _customStyle = computed(() => {
     border-radius: 80rpx;
     border: 2rpx solid #eeeeee;
     white-space: nowrap;
+    // background-color: #F8F8F8;
 }
 </style>

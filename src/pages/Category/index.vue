@@ -17,8 +17,8 @@
 				</SideBar>
 			</view>
 			<view class="content-detail">
-				<Collapse :title="tempCateInfo.parentName" :cate-id="tempCateInfo.childId" @update:cate-id="handleChildClick" :list="curChildrenCate"></Collapse>
 				<scroll-view class="card-list" scroll-y @scrolltolower="loadGoodsData">
+					<Collapse :title="tempCateInfo.parentName" :cate-id="tempCateInfo.childId" @update:cate-id="handleChildClick" :list="curChildrenCate"></Collapse>
 					<view class="card-item" v-for="item in goodsList" @click="jumpDetail(item)" :key="item.id">
 						<Card :cardInfo='item' :exist-integral="existIntegral" @chooseSku='chooseSku'
 							@updateCart="updateCart" @delCart="delCart">
@@ -109,17 +109,15 @@ watch(() => token.value, () => {
 	reloadGoodsData()
 })
 onLoad(({ id, parentId, placeOrder, type, isIntegral }) => {
-	if (id) {
-		tempCateInfo.patentId = parentId
-		tempCateInfo.childId = id
-	}
+	tempCateInfo.patentId = parentId
+	tempCateInfo.childId = id
 	modal.value.placeOrder = placeOrder
 	existIntegral.value = isIntegral || 0
 	if (existIntegral.value == GoodsExistIntegralEnum.Exist) {
 		modal.value.type = 4
-		return
+	}else{
+		modal.value.type = type
 	}
-	modal.value.type = type
 	initCateInfo()
 })
 onShow(() => {

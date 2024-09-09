@@ -5,13 +5,13 @@
                 <van-search readonly shape="round" placeholder="搜索" />
             </view>
             <view class="tabs">
-                <van-tabs :active="modal.cateId" @click="handleParentClick($event.detail?.name)" color="var(--primary-color)">
+                <van-tabs :active="tempCateInfo.patentId" @click="handleParentClick($event.detail?.name)" color="var(--primary-color)">
                     <van-tab :title="item.name" :name="item.id" v-for="item in cateList" :key="item.id"></van-tab>
                 </van-tabs>
             </view>
             <view class="cate-warp" v-if="curChildrenCate.length>1">
                 <view class="cate-item" @click="handleChildClick(item.id)" v-for="item in curChildrenCate" :key="item.id">
-                    <TagBtn :active="tempCateInfo.childId === item.id" :isUseBorder="tempCateInfo.childId !== item.id">
+                    <TagBtn :active="tempCateInfo.childId === item.id" :custom-style="{borderColor:tempCateInfo.childId === item.id?'transparent !important':'#eeeeee'}">
                         {{ item.name }}
                     </TagBtn>
                 </view>

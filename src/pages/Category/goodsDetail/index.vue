@@ -98,7 +98,7 @@
 						</view>
 					</view>
 				</view>
-				<view class="content-banner">
+				<view class="content-banner" v-else>
 					<view class="banner-header">
 						<view class="banner-price">
 							<IntegralContent :sku-info="curGoodsInfo"
@@ -162,7 +162,7 @@
 							<view class="sku-left">
 								<view class="label">规格</view>
 								<view class="content">
-									已选：{{ curGoodsInfo.name }}
+									已选：{{ curGoodsInfo.name || curGoodsInfo.specName }}
 								</view>
 							</view>
 							<view class="sku-right" @click="handleShowModal('sku')">
@@ -408,6 +408,10 @@ onLoad((options: Options) => {
 	height: 10rpx;
 	border-radius: 4rpx;
 }
+:deep .wx-swiper-dots{
+	padding-bottom: 42rpx;
+}
+
 
 :deep .header-title-container {
 	margin: 4rpx 0 20rpx 0 !important;
@@ -448,7 +452,7 @@ onLoad((options: Options) => {
 		}
 
 		.content-container {
-			margin-top: -14rpx;
+			margin-top: -24rpx;
 			position: relative;
 
 			.content-banner {

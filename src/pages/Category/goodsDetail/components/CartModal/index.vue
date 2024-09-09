@@ -37,7 +37,7 @@
 												@click="handleDel({ productId: item.productId, specId: item.specId })">
 												删除</view>
 										</view>
-										<NumberBox :value="item.count" :max-stock="item.availStocks"
+										<NumberBox :value="item.count" :disabled-add="item.disabled" :disabled-decrease="item.disabled" :disabled-input="true" :max-stock="item.availStocks"
 											@onStep='handleStepChange($event, item)' :maxSize='item.upper'></NumberBox>
 									</view>
 								</view>
