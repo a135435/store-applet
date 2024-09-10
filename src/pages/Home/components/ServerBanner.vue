@@ -39,7 +39,7 @@ interface Server {
     nameColor: Color;
     subNameColor: Color;
 }
-const { contactUs, jumpToUrl } = useCommon()
+const { contactUs, jumpToUrl,jumpSwitchUrl } = useCommon()
 const serverData = ref<Server[]>([
     {
         key: "consult",
@@ -84,7 +84,7 @@ const handleNav = (key: ServerKeys) => {
             console.log('用药咨询')
             break;
         case 'Therapy':
-            jumpToUrl(key)
+            jumpSwitchUrl(key)
             break;
         case 'Cate':
             jumpToUrl(key,{type:1})

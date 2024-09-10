@@ -12,7 +12,13 @@ const navigationPageEnum = {
     /**购物车 */
     2: 'Cart',
     /**个人中心 */
-    3: "User"
+    3: "User",
+    /**药品分类列表 */
+    4:'MedicineCate',
+    /**疗法分类列表 */
+    5:'TherapyCate',
+    /**普通商品分类列表 */
+    6:'GoodsCate'
 }
 
 const navigationMap = {
@@ -39,7 +45,25 @@ const navigationMap = {
         "text": "我的",
         "iconPath": "/static/images/tabbar/home.png",
         "selectedIconPath": "/static/images/tabbar/home-selected.png"
-    }
+    },
+    [navigationPageEnum[4]]: {
+        "pagePath": routesMap[RouteName.Cate].path,
+        "text": "分类",
+        "iconPath": "/static/images/tabbar/home.png",
+        "selectedIconPath": "/static/images/tabbar/home-selected.png"
+    },
+    [navigationPageEnum[5]]: {
+        "pagePath": routesMap[RouteName.Therapy].path,
+        "text": "分类",
+        "iconPath": "/static/images/tabbar/home.png",
+        "selectedIconPath": "/static/images/tabbar/home-selected.png"
+    },
+    [navigationPageEnum[6]]: {
+        "pagePath": routesMap[RouteName.Cate].path,
+        "text": "分类",
+        "iconPath": "/static/images/tabbar/home.png",
+        "selectedIconPath": "/static/images/tabbar/home-selected.png"
+    },
 }
 
 const defaultNavigation = [
@@ -82,6 +106,7 @@ export function useTabbar() {
                 systemStore.setNavigationConfigList(navigationList)
                 navigationListRef.value = navigationList
                 if (navigationListRef.value[0].pagePath !== 'pages/Home/index') {
+                    debugger
                     wx.switchTab({ url: `${navigationListRef.value[0].pagePath}` })
                 }
             } catch (e) {

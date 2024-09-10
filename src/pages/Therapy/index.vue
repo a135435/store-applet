@@ -27,17 +27,25 @@
             <van-empty description="暂无疗法" :image="goodsEmpty" v-if="!goodsLoading && !goodsList.length" />
         </scroll-view>
     </view>
+    <Tabbar />
 </template>
 
 <script setup lang="ts">
 import { ref,watch } from "vue";
-import { onShow, onLoad } from "@dcloudio/uni-app";
+import { onShow, onLoad, onHide } from "@dcloudio/uni-app";
 import CureCard from "@/pages/Home/components/CureBanner/components/Card.vue";
 import TagBtn from "@/components/TagBtn/index.vue";
 import goodsEmpty from "@/static/images/category/empty.png";
 import LoadLoading from "@/components/LoadLoading/index.vue";
 import { useCateData, useGoodData } from "@/pages/Category/hooks";
 import { useCommon } from "@/hooks";
+import Tabbar from "@/components/Tabbar/index.vue"
+import { useTabbar } from "@/components/Tabbar/hooks/useTabbar";
+import { routesMap } from "@/routes/maps";
+import { RouteName } from "@/routes/enums/routeNameEnum";
+import { useSystemStoreWithoutSetup } from "@/stores/modules/system";
+const { setSelectedTabKey,setTabbarDisplay,isHiddenTabbar,navigationListRef } = useTabbar()
+const {navigationConfigList} = useSystemStoreWithoutSetup();
 const initParams = {
     cateId: "",
     type:2,
@@ -62,6 +70,14 @@ onLoad((options) => {
     tempCateInfo.childId = id
     modal.value.placeOrder = placeOrder
     initCateInfo()
+})
+onShow(()=>{
+    setSelectedTabKey(routesMap[RouteName.Therapy].path)
+    const isTabbar = navigationConfigList.some(item=>item.pagePath == routesMap[RouteName.IntegralHome].path )
+    setTabbarDisplay(isTabbar);
+})
+onHide(()=>{
+    setTabbarDisplay(true);
 })
 </script>
 
