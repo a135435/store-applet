@@ -247,6 +247,7 @@ import {storeToRefs} from "pinia";
 import {detail} from "@/pages/Order/hooks";
 import type {afterSaleObj} from "@/pages/Order/hooks/type";
 import {userInfoStore} from "@/stores/modules/user";
+import {CustomerOperation} from "@/pages/Order/hooks/showConfigEum";
 const {afterSaleStatic,typeStr,reasonStr,AfterSaleRecordDTO} = detail()
 const {Order_Time, productStr, jumpClick} = order()
 const { jumpToUrl } = useCommon()
@@ -317,7 +318,7 @@ const timeFinish = () => {
   doAction({
     data: {
       recordNo: id.value,
-      action: 24,
+      action: CustomerOperation.RETURN_TIMEOUT,
     }
   }).then(e=>{
     redirectTo({
@@ -345,7 +346,7 @@ const OkClick = () => {
     doAction({
       data: {
         recordNo: id.value,
-        action: 20,
+        action: CustomerOperation.WITHDRAW_APPLICATION,
       }
     }).then(e=>{
       redirectTo({
@@ -395,6 +396,7 @@ function OrderInit() {
   });
   getMyRecord(id.value).then(e=>{
     afterSale.value= e
+    // 4=待客户退货
     if (afterSale.value.state == 4 && afterSale.value.returnsDeadline){
       afterSale.value.cancellationTime = Order_Time(afterSale.value.returnsDeadline)
       afterSale.value.timeData = {

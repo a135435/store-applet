@@ -18,7 +18,7 @@
             <van-image style="margin: 0; padding: 0;height: auto;" fit="fill" width="28rpx" height="28rpx" src="../../../static/images/order/copy.png" @click="copy(item.code)"/>
           </view>
           <view class="item-num" style="color:#4DA4FF;font-weight: 400">
-            <view>{{ card_static_list[item.status].value }}</view>
+            <view>{{ Card_static_list[item.status].value }}</view>
           </view>
         </view>
       </view>
@@ -58,8 +58,8 @@
       <view class="item-bottom">
         <view style="display: flex;flex-direction: column;">
           <view class="item-price" >
-            <view :style="{float: 'right',width:item.status == 1?'100%':''}">
-              <view v-if="item.status == 1">
+            <view :style="{float: 'right',width:item.status == OrderStatusEnum.Unpaid?'100%':''}">
+              <view v-if="item.status == OrderStatusEnum.Unpaid">
                 <view v-if="item.cancellationTime" class="time-item">
                   <van-count-down use-slot :ref="`countDown${index}`" :time="item.cancellationTime" @change="timeDataChange(index,$event)" @finish="timeFinish(item.code)">
                     <text v-if="item.timeData.days">{{ item.timeData.days }}天</text>
@@ -70,14 +70,14 @@
                 </view>
                 <text style="float:right;">订单金额￥{{item.money / 100??'0.00'}}</text>
               </view>
-              <text v-else-if="item.status == 5">合计￥{{item.money / 100}}</text>
+              <text v-else-if="item.status == OrderStatusEnum.Cancel">合计￥{{item.money / 100}}</text>
               <text v-else>实付款￥{{item.money / 100}}</text>
             </view>
           </view>
           <view class="item-btn">
             <view v-if="props.placeOrder == '1'" style="float: right;margin-top: 24rpx">
               <van-button
-                  v-show="item.status==1"
+                  v-show="item.status == OrderStatusEnum.Unpaid"
                   size="small"
                   open-type="share"
                   :dataset="{orderCode:item.code}"
@@ -86,17 +86,17 @@
             </view>
             <view v-else style="float: right;margin-top: 24rpx">
               <van-button
-                  v-show="card_static_list[item.status].operation_left"
+                  v-show="Card_static_list[item.status].operation_left"
                   size="small"
                   @click="buttonClick(false,item.status,item.code,null,item.fromType)"
                   :custom-style="customBtn_left"
-              >{{ card_static_list[item.status].operation_left}}</van-button>
+              >{{ Card_static_list[item.status].operation_left}}</van-button>
               <van-button
-                  v-show="card_static_list[item.status].operation_right"
+                  v-show="Card_static_list[item.status].operation_right"
                   size="small"
                   @click="buttonClick(true,item.status,item.code,item.completeType,item.fromType)"
                   :custom-style="customBtn_right"
-              >{{ card_static_list[item.status].operation_right }}</van-button>
+              >{{ Card_static_list[item.status].operation_right }}</van-button>
             </view>
           </view>
         </view>
@@ -117,13 +117,20 @@ import {
   GetOrder,
   GetRequestNo,
   PointConfirmSign,
-  TracesList
+  TracesList,
 } from "@/services/api/Order";
 import type { card_list } from "@/pages/Order/hooks/type";
 import {navigateTo} from '@/routes/utils/navigateUtils';
 import {RouteName} from "@/routes/enums/routeNameEnum";
 import {order} from "@/pages/Order/hooks";
-const {productStr, customBtn_left, customBtn_right} = order()
+import {OrderStatusEnum, OrderTypeEnum} from "@/pages/Order/hooks/showConfigEum";
+import {OrderFromType} from "@/enum/goodsTypeEnum";
+const {
+  productStr,
+  customBtn_left,
+  customBtn_right,
+  Card_static_list,
+  Desc_list,} = order()
 type AdverProps={
   card_list:card_list[],
   active:any,
@@ -165,45 +172,6 @@ const btn_status = ref<boolean>(true)
 const card_static = ref<number>(0)
 //幂等性ID
 const requestNo = ref<string>('')
-//根据订单状态显示不同的按钮
-const card_static_list=[
-  {
-    value: "",
-    operation_left: "",
-    operation_right: "",
-  },
-  {
-    value: "待付款",
-    operation_left: "取消交易",
-    operation_right: "付款",
-  },
-  {
-    value:"待发货",
-    operation_left:"",
-    operation_right:""
-  },
-  {
-    value:"待收货",
-    operation_left:"查看物流",
-    operation_right:"确认收货"
-  },
-  {
-    value:"已完成",
-    operation_left:"",
-    operation_right:""
-  },{
-    value:"交易取消",
-    operation_left:"删除订单",
-    operation_right:""
-  }
-]
-//根据订单状态给予不同的提示内容
-const desc_list=[
-    '请确认是否删除该订单',
-    '请确认是否收到该货物',
-    '请确认是否取消该交易',
-    '支付前，请你先确认订单中的商品是否是你所要购买的产品。如果是处方药，还请你一并确认用药人已在线下就诊过，使用过所购买的药品且无过敏及不良反应。'
-]
 // 物流弹窗
 const showModal = ref<boolean>(false)
 // 物流弹窗信息
@@ -227,7 +195,7 @@ const jumpToDetails = (item:string,type:number) => {
       props:{
         orderCode:item,
         placeOrder:props.placeOrder,
-        isIntegral:type==3?'1':props.isIntegral
+        isIntegral:type==OrderTypeEnum.POINTS?'1':props.isIntegral
       }
     })
   }
@@ -249,8 +217,8 @@ const copy = (e:string) => {
 const showDialog = (code:string,num:number) => {
   showTip.value = true
   btn_status.value = true
-  desc.value = desc_list[num]
-  if (num == 3){
+  desc.value = Desc_list[num]
+  if (num == OrderFromType.GmPlaceOrder){
     btn_2.value = '确认无误'
     btn_status.value = false
   }else {
@@ -266,15 +234,15 @@ const buttonClick = (btn:boolean,s:number,code:string,completeType:number,fromTy
   card_static.value = s
   if (btn){
     switch (s) {
-      case 1:
+      case OrderStatusEnum.Unpaid:
         // 付款
-        if (fromType == 3){
+        if (OrderFromType.GmPlaceOrder == 3){
           showDialog(code,3)
         } else {
           PostPayOrder(code)
         }
         break
-      case 3:
+      case OrderStatusEnum.WaitForReceiving:
         if (completeType == 5){
           OkClick(3,true)
         }else {
@@ -284,14 +252,14 @@ const buttonClick = (btn:boolean,s:number,code:string,completeType:number,fromTy
     }
   } else {
     switch (s) {
-      case 1:
+      case OrderStatusEnum.Unpaid:
         showDialog(code,2)
         break
-      case 3:
+      case OrderStatusEnum.WaitForReceiving:
         // 查看物流
         showModelClick(code)
         break
-      case 5:
+      case OrderStatusEnum.Cancel:
         showDialog(code,0)
         break
     }
@@ -299,21 +267,21 @@ const buttonClick = (btn:boolean,s:number,code:string,completeType:number,fromTy
 }
 const OkClick = (e:number,btn_status:boolean) => {
   switch (e) {
-    case 1:
+    case OrderStatusEnum.Unpaid:
       if (btn_status) {
         PostCancelOrder(OrderCode.value)
       }else {
         PostPayOrder(OrderCode.value)
       }
       break
-    case 3:
+    case OrderStatusEnum.WaitForReceiving:
       if (props.isIntegral == '1'){
         PostPointConfirmSign(OrderCode.value)
       }else {
         PostConfirmSign(OrderCode.value)
       }
       break
-    case 5:
+    case OrderStatusEnum.Cancel:
       Del(OrderCode.value)
       break
   }
