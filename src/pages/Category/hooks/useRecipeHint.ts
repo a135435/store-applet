@@ -22,7 +22,7 @@ export default function () {
   };
   const sideBarStyle = computed(() => {
     return {
-      height:!recipeHintId.value?'calc(100vh * 0.88)':'calc(100vh * 0.88 - 122rpx)'
+      height:!recipeHintId.value?'calc(100vh * 0.9 - env(safe-area-inset-bottom))':'calc(100vh * 0.9 - 122rpx)'
       // height: !recipeHintId.value ? "100vh" : "calc(100vh - 122rpx)",
     };
   });

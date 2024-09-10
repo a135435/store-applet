@@ -25,6 +25,9 @@ import Group_cure from "@/static/images/home/Group_cure.png";
 import Group_store from "@/static/images/home/Group_store.png";
 import storeIcon from "@/static/images/home/store.png";
 import { useCommon } from "@/hooks";
+import { storeToRefs } from "pinia";
+import { userInfoStore } from "@/stores/modules/user";
+const { token } = storeToRefs(userInfoStore())
 type Color = "#3582F6" | "#34CA8F" | "#F85158" | "#9695FF" | '#3582F7';
 export type ServerKeys = "consult" | "selfTest" | "Therapy" | "Cate";
 interface Server {
@@ -49,8 +52,8 @@ const serverData = ref<Server[]>([
     },
     {
         key: "selfTest",
-        name: "健康自测",
-        subName: "测评问卷易答",
+        name: "我的处方",
+        subName: "快速提交订单",
         icon: selfTest,
         bgUrl: Group_test,
         nameColor: "#34CA8F",
@@ -87,11 +90,16 @@ const handleNav = (key: ServerKeys) => {
             jumpToUrl(key,{type:1})
             break;
         case 'selfTest':
-            uni.showToast({
-                title: "开发中...",
-                icon: 'none',
-                mask: true
-            })
+            // uni.showToast({
+            //     title: "开发中...",
+            //     icon: 'none',
+            //     mask: true
+            // })
+            if(!token.value) {
+                jumpToUrl('Login')
+                return
+            }
+            jumpToUrl('PrescriptionList')
             break;
         default:
             break;

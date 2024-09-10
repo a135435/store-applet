@@ -1,9 +1,8 @@
 <template>
 	<scroll-view class="sidebar-box" :scroll-y="true" :style="customStyle">
-		<view class="side-item" scroll-y @click="handleClick(item)" v-for="item in cateList" :key="item.id"
-			:style="{ backgroundColor: props.value === item.id ? '#fff' : '' }">
+		<view class="side-item" :class="{active: props.value === item.id}" @click="handleClick(item)" v-for="item in list" :key="item.id">
 			<view class="side-line" v-if="props.value === item.id"></view>
-			<view class="side-item">
+			<view class="side-value">
 				<text>{{ item.name }}</text>
 			</view>
 		</view>
@@ -12,52 +11,29 @@
 
 <script setup lang="ts">
 import { ref, reactive, watch, onMounted, type StyleValue } from "vue"
-import { useCateData } from "@/pages/Category/hooks";
 interface Props {
 	value: string | null;
-	name: string | null;
 	customStyle: StyleValue;
-	type: GoodsNamesType;
-}
-export interface SideInfo {
-	id: string;
-	name: string;
+	list:any[];
 }
 const props = withDefaults(defineProps<Props>(), {
 	value: '',
-	name: '',
 	customStyle: () => ({}),
-	type: null
+	list:()=>([])
 })
-const initParams = {
-	type:props.type
-}
-const modal = ref({...initParams})
-const { cateList, getCateList } = useCateData({
-	isAll: true,
-	modal
-})
-
 const emits = defineEmits<{
-	(e: 'update:value', value: string | number): void;
-	(e: 'update:name', value: string | number): void;
-	(e: 'onChange', value:SideInfo ): void;
+	(e: 'update:value', value: string): void;
 }>()
-const handleClick = (info: SideInfo) => {
+const handleClick = (info: any) => {
 	emits('update:value', info.id)
-	emits('update:name', info.name)
-	emits('onChange',{
-		id:info.id,
-		name:info.name
-	})
 }
-watch(()=>props.type,(newVal)=>{
-	modal.value.type = newVal
-	getCateList()
-})
 </script>
 
 <style lang="scss" scoped>
+.active {
+	background-color: #fff !important;
+	color: var(--primary-color) !important;
+}
 .sidebar-box {
 	height: 100%;
 	width: 150rpx;
@@ -73,20 +49,18 @@ watch(()=>props.type,(newVal)=>{
 			width: 6rpx;
 			min-width: 6rpx;
 			height: 50rpx;
-			border-radius: 20rpx;
+			border-top-right-radius: 20rpx;
+			border-bottom-right-radius: 20rpx;
 			background-color: var(--primary-color);
 		}
 
-		.side-item {
+		.side-value {
 			font-size: 26rpx;
 			padding: 10rpx;
-			width: 100%;
-
-			text {
-				text-overflow: ellipsis;
-				overflow: hidden;
-				white-space: nowrap;
-			}
+			max-width: 100%;
+			text-overflow: ellipsis;
+			overflow: hidden;
+			white-space: nowrap;
 		}
 	}
 }

@@ -72,7 +72,7 @@ const curGoodsInfo = computed(() => {
             border-bottom-right-radius: 20rpx;
             padding: 8rpx 16rpx;
             color: #fff;
-            background-color: var(--error-color);
+            background-color: var(--primary-color);
             font-size: 24rpx;
             z-index: 1;
         }

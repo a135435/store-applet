@@ -18,9 +18,10 @@ interface GoodsProps {
   existIntegral?: Ref<GoodsExistIntegralType>;
   isUseToken: boolean;
   modal?: Ref<any>;
+  isShowLoading?:boolean;
 }
 export default function (props: GoodsProps) {
-  const { existIntegral, isUseToken, modal } = props;
+  const { existIntegral, isUseToken, modal,isShowLoading } = props;
   const { token } = storeToRefs(userInfoStore());
   const pageVo = reactive<PageVo>({
     current: 1,
@@ -31,6 +32,12 @@ export default function (props: GoodsProps) {
   const goodsList = ref<any[]>([]);
   const getGoodsList = async () => {
     try {
+      if (isShowLoading) {
+        uni.showLoading({
+          title: "加载中",
+          mask: true,
+        });
+      }
       goodsLoading.value = true;
       const params: any = {
         data: {
@@ -55,6 +62,10 @@ export default function (props: GoodsProps) {
         };
       }
       const { records, total } = await api(params);
+      goodsLoading.value = false;
+      if (isShowLoading) {
+        uni.hideLoading();
+      }
       if(pageVo.current == 1){
         goodsList.value = records;
       }else{
@@ -62,13 +73,15 @@ export default function (props: GoodsProps) {
       }
       pageVo.total = Number(total);
     } catch (e) {
+      goodsLoading.value = false;
+      if (isShowLoading) {
+        uni.hideLoading();
+      }
       uni.showToast({
         title: `获取失败：${e}`,
         icon: "none",
         mask: true,
       });
-    } finally {
-      goodsLoading.value = false;
     }
   };
 

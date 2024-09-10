@@ -4,9 +4,14 @@
             <view class="search-warp" @click="jumpToUrl('Search')">
                 <van-search readonly shape="round" placeholder="搜索" />
             </view>
-            <view class="cate-warp">
-                <view class="cate-item" @click="handleClick(item)" v-for="item in cateList" :key="item.id">
-                    <TagBtn :active="modal.cateId === item.id">
+            <view class="tabs">
+                <van-tabs :active="tempCateInfo.patentId" @click="handleParentClick($event.detail?.name)" color="var(--primary-color)">
+                    <van-tab :title="item.name" :name="item.id" v-for="item in cateList" :key="item.id"></van-tab>
+                </van-tabs>
+            </view>
+            <view class="cate-warp" v-if="curChildrenCate.length>1">
+                <view class="cate-item" @click="handleChildClick(item.id)" v-for="item in curChildrenCate" :key="item.id">
+                    <TagBtn :active="tempCateInfo.childId === item.id" :custom-style="{borderColor:tempCateInfo.childId === item.id?'transparent !important':'#eeeeee'}">
                         {{ item.name }}
                     </TagBtn>
                 </view>
@@ -18,7 +23,7 @@
                     <CureCard :placeOrder="modal.placeOrder" :custom-style="{width:'320rpx',margin:'15rpx'}" :cardInfo="item" />
                 </view>
             </view>
-            <LoadLoading :show='goodsLoading' />
+            <!-- <LoadLoading :show='goodsLoading' /> -->
             <van-empty description="暂无疗法" :image="goodsEmpty" v-if="!goodsLoading && !goodsList.length" />
         </scroll-view>
     </view>
@@ -40,35 +45,33 @@ const initParams = {
 }
 const modal = ref({ ...initParams })
 const { jumpToUrl } = useCommon()
-const { cateList, getCateList } = useCateData({
-    isAll:true,
-    modal
-})
 const { goodsList, loadGoodsData, reloadGoodsData, goodsLoading } = useGoodData({
     isUseToken:true,
-    modal
+    modal,
+    isShowLoading:true
+})
+const { cateList,curChildrenCate, getCateList,handleChildClick,handleParentClick,tempCateInfo,initCateInfo } = useCateData({
+    isAll:true,
+    modal,
+    callback:reloadGoodsData,
 })
 
-const handleClick = (item: any) => {
-    if(goodsLoading.value){
-        uni.showToast({
-            title:'数据正在加载中，请勿重复点击',
-            mask:true,
-            icon:'none'
-        })
-        return
-    }
-    modal.value.cateId = item.id
-    reloadGoodsData()
-}
 onLoad((options) => {
-    modal.value.placeOrder = options.placeOrder
-    getCateList()
-    reloadGoodsData()
+    const { parentId,id,placeOrder } = options
+    tempCateInfo.patentId = parentId
+    tempCateInfo.childId = id
+    modal.value.placeOrder = placeOrder
+    initCateInfo()
 })
 </script>
 
 <style scoped lang="scss">
+:deep(.van-tabs__line){
+    height: 8rpx;
+    border-radius: 0;
+    border-top-left-radius: 20rpx;
+    border-top-right-radius: 20rpx;
+}
 .cure-box {
     width: 100vw;
     height: 100vh;
@@ -80,12 +83,16 @@ onLoad((options) => {
         padding: 16rpx 24rpx 0;
         box-sizing: border-box;
 
+        .tabs{
+            width: 100%;
+            margin-bottom: 16rpx;
+        }
         .search-warp {
             width: 100%;
         }
 
         .cate-warp {
-            padding: 16rpx;
+            padding: 0 16rpx 16rpx 16rpx;
             width: 100%;
             display: flex;
             overflow: auto;

@@ -4,6 +4,7 @@
             customStyle,
             customStyleHeader,
             { minHeight: `${rectInfo.rectbtnHeight}px` },
+            customHeaderBgStyle,
         ]">
             <image v-if="headerInfo.isEnableImg == 0 && headerInfo.imgPath" class="store-logo"
                 :src="headerInfo.imgPath">
@@ -19,45 +20,55 @@
                 </view>
             </view>
         </view>
-        <scroll-view class="content-warp" :style="customContentStyle" scroll-y @scrolltolower="loadGoodsData">
-            <view class="search-box" :style="{ height: `${rectInfo.rectbtnHeight}px` }">
-                <view class="share">
-                    <image class="customer-icon" :src="customerIcon" mode="aspectFit"></image>
-                    <button open-type="contact" @contact="contactUs"></button>
-                </view>
-                <view class="search-input" @click="jumpToUrl('Search')">
-                    <image class="customer-icon" :src="searchIcon" mode="aspectFit"></image>
-                    <view class="input-warp">商品名称</view>
-                </view>
-            </view>
-            <swiper v-if="swiperData.length" class="warp-swiper" :autoplay="true" circular :indicator-dots="true"
-                indicator-active-color="#fff" :interval="3000">
-                <swiper-item v-for="(item, index) in swiperData" :key="item.id">
-                    <view class="swiper-item" @click="handleSwiperClick(item)">
-                        <image :src="item.imgPath" mode="aspectFill"></image>
+        <scroll-view class="content-warp" scroll-y @scrolltolower="loadGoodsData">
+            <view class="bg-box" :style="[customContentBgStyle,customContentStyle]">
+                <view class="search-box" :style="{ height: `${rectInfo.rectbtnHeight}px` }">
+                    <view class="share">
+                        <image class="customer-icon" :src="customerIcon" mode="aspectFit"></image>
+                        <button open-type="contact" @contact="contactUs"></button>
                     </view>
-                </swiper-item>
-            </swiper>
-            <BannerContainer custom-style="margin-top: 16rpx;" :is-show-title="false">
-                <CategoryBanner :isShowCard="true" />
-            </BannerContainer>
-            <BannerContainer v-if="getStoreType" custom-style="margin-top: 16rpx;" title="健康服务">
-                <ServerBanner />
-            </BannerContainer>
-            <BannerContainer v-if="getStoreType&&cureData.length" custom-style="margin-top: 16rpx;" title="健康疗法">
-                <CureBanner :cureData="cureData" />
-                <van-empty description="暂无疗法" v-if="!cureData.length" :image="goodsEmpty" />
-                <LoadLoading :show="loading" />
-            </BannerContainer>
-            <view class="wrap-cure-btn" @click="jumpToUrl('Therapy')" v-if="getStoreType && cureTotal > 10">
-                <text>查看更多疗法</text>
-                <van-icon name="arrow" size="40rpx" color="#C9CDD4" />
+                    <view class="search-input" @click="jumpToUrl('Search')">
+                        <image class="customer-icon" :src="searchIcon" mode="aspectFit"></image>
+                        <view class="input-warp">商品名称</view>
+                    </view>
+                </view>
+                <swiper v-if="swiperData.length" class="warp-swiper" :autoplay="true" circular :indicator-dots="true"
+                    indicator-active-color="#fff" :interval="3000">
+                    <swiper-item v-for="(item, index) in swiperData" :key="item.id">
+                        <view class="swiper-item" @click="handleSwiperClick(item)">
+                            <image :src="item.imgPath" mode="aspectFill"></image>
+                        </view>
+                    </swiper-item>
+                </swiper>
+                <BannerContainer custom-style="margin-top: 16rpx;" :is-show-title="false">
+                    <CategoryBanner :isShowCard="true" />
+                </BannerContainer>
+                <BannerContainer v-if="getStoreType" custom-style="margin-top: 16rpx;" title="健康服务">
+                    <template #icon>
+                        <image :src="serviceLogo" mode="aspectFit" style="width: 48rpx; height: 48rpx"></image>
+                    </template>
+                    <ServerBanner />
+                </BannerContainer>
+                <BannerContainer v-if="getStoreType&&cureData.length" custom-style="margin-top: 16rpx;" title="健康疗法">
+                    <template #icon>
+                        <image :src="cureLogo" mode="aspectFit" style="width: 48rpx; height: 48rpx"></image>
+                    </template>
+                    <CureBanner :cureData="cureData" />
+                    <van-empty description="暂无疗法" v-if="!cureData.length" :image="goodsEmpty" />
+                    <LoadLoading :show="loading" />
+                </BannerContainer>
+                <view class="wrap-cure-btn" @click="jumpToUrl('Therapy')" v-if="getStoreType && cureTotal > 10">
+                    <text>查看更多疗法</text>
+                    <van-icon name="arrow" size="40rpx" color="#C9CDD4" />
+                </view>
+                <view class="goods-box">
+                    <OtcBanner :goodsList="goodsList" />
+                    <van-empty description="暂无商品" :image="goodsEmpty" v-if="!goodsList.length" />
+                </view>
+                <!-- <BannerContainer custom-style="margin-top: 16rpx;" :is-show-title="false">
+                </BannerContainer> -->
+                <LoadLoading :show="goodsLoading" />
             </view>
-            <BannerContainer custom-style="margin-top: 16rpx;" :is-show-title="false">
-                <OtcBanner :goodsList="goodsList" />
-                <van-empty description="暂无商品" :image="goodsEmpty" v-if="!goodsList.length" />
-            </BannerContainer>
-            <LoadLoading :show="goodsLoading" />
         </scroll-view>
         <Tabbar />
     </view>
@@ -84,6 +95,8 @@ import goodsEmpty from "@/static/images/category/empty.png";
 import customerIcon from "@/static/images/home/customer.png";
 import storeIcon from "@/static/images/common/store.png";
 import searchIcon from "@/static/images/home/search.png";
+import cureLogo from "@/static/images/home/cureLogo.png";
+import serviceLogo from "@/static/images/home/serviceLogo.png";
 import Tabbar from "@/components/Tabbar/index.vue"
 import { systemStore } from "@/stores/modules/system";
 import { storeToRefs } from "pinia";
@@ -111,6 +124,8 @@ const {
     customStyleHeader,
     customStyleContent,
     customContentStyle,
+    customHeaderBgStyle,
+    customContentBgStyle,
 } = useHomeData();
 onLoad(() => {
     //获取logo信息
@@ -150,11 +165,10 @@ $banner-radius: 16rpx;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
-    background-image: linear-gradient(180deg, #4bb0ff 20%, #F8F8F8 80%);
-
+    background-color: #f8f8f8;
+    
     .header-store-box {
         display: flex;
-
         .store-logo {
             width: 48rpx;
             height: 48rpx;
@@ -205,59 +219,62 @@ $banner-radius: 16rpx;
         flex: 1;
         overflow-y: scroll;
         box-sizing: border-box;
-
-        .search-box {
-            width: 100%;
-            display: flex;
-            align-items: center;
-            margin-bottom: 16rpx;
-            position: relative;
-            box-sizing: border-box;
-
-            .share {
-                position: relative;
-                margin-right: 10rpx;
-
-                .customer-icon {
-                    min-width: 50rpx;
-                    width: 50rpx;
-                    height: 50rpx;
-                }
-
-                button {
-                    width: 100%;
-                    height: 100%;
-                    position: absolute;
-                    left: 0;
-                    bottom: 0;
-                    z-index: 1;
-                    opacity: 0;
-                }
-            }
-
-            .search-input {
-                flex: 1;
-                height: 100%;
-                border-radius: 45rpx;
-                box-sizing: border-box;
+        .bg-box{
+            .search-box {
+                width: 100%;
                 display: flex;
                 align-items: center;
-                padding: 20rpx;
-                background-color: #fff;
-
-                image {
-                    width: 30rpx;
-                    height: 30rpx;
+                margin-bottom: 16rpx;
+                position: relative;
+                box-sizing: border-box;
+    
+                .share {
+                    position: relative;
                     margin-right: 10rpx;
+    
+                    .customer-icon {
+                        min-width: 50rpx;
+                        width: 50rpx;
+                        height: 50rpx;
+                    }
+    
+                    button {
+                        width: 100%;
+                        height: 100%;
+                        position: absolute;
+                        left: 0;
+                        bottom: 0;
+                        z-index: 1;
+                        opacity: 0;
+                    }
                 }
-                .input-warp{
-                    color: #999;
-                    font-size: 28rpx;
+    
+                .search-input {
                     flex: 1;
+                    height: 100%;
+                    border-radius: 45rpx;
+                    box-sizing: border-box;
+                    display: flex;
+                    align-items: center;
+                    padding: 20rpx;
+                    background-color: #fff;
+    
+                    image {
+                        width: 30rpx;
+                        height: 30rpx;
+                        margin-right: 10rpx;
+                    }
+                    .input-warp{
+                        color: #999;
+                        font-size: 28rpx;
+                        flex: 1;
+                    }
                 }
             }
+            .goods-box{
+                margin-top: 16rpx;
+            }
         }
-
     }
 
     .warp-swiper {

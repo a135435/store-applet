@@ -20,7 +20,7 @@
 			</view>
 			<view class="sku-list" v-if="tempRef.type == GoodsType.COMMON_GOODS">
 				<view class="tag-item" @click='handleSkuClick(item)' v-for="item in skuList" :key="item.id">
-					<TagBtn :active='item.id === curSku' :custom-style="customStyleTag">
+					<TagBtn :active='item.id === curSku' type="warning" :custom-style="[customStyleTag]">
 						{{ item.name }}
 					</TagBtn>
 				</view>
@@ -38,7 +38,7 @@
 				<view class="store-btn" v-if="type === 'shop'">
 					<view class="btn-box" v-if="tempRef.isVirtual != 1">
 						<van-button type="default"
-							custom-style='width:100%;color:var(--primary-color);background:#ecf5ff;'
+							custom-style='color:#fff;background:#FFCD02;width:100%;'
 							round @click="handleClick('cart')" :disabled="!cartNum || !curSku">加入购物车</van-button>
 					</view>
 					<!-- otc直接下单 处方药开放 -->
@@ -108,7 +108,7 @@ const customStyleTag = computed<StyleValue>(() => {
 	return {
 		backgroundColor: '#F8F8F8',
 		borderRadius: '8rpx',
-		borderColor: '#F8F8F8',
+		borderColor: 'transparent',
 		color: '#000',
 	}
 })
