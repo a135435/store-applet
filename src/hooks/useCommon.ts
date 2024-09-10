@@ -11,7 +11,6 @@ import { RouteName } from "@/routes/enums/routeNameEnum";
 export type JunmpType =
   | "Cate"
   | "Home"
-  | "Therapy"
   | "GoodsDetail"
   | "Login"
   | "Search"
@@ -35,10 +34,10 @@ type JumpSwitchType =
   | "IntegralHome"
   | "Cart"
   | "User"
+  | "Therapy"
 export default function () {
   const urlMap = {
     Search: RouteName.Search,
-    Therapy: RouteName.Therapy,
     GoodsDetail: RouteName.GoodsDetail,
     Login: RouteName.Login,
     Cate: RouteName.Cate,
@@ -63,7 +62,8 @@ export default function () {
     Home: RouteName.Home,
     IntegralHome: RouteName.IntegralHome,
     Cart: RouteName.Cart,
-    User: RouteName.User
+    User: RouteName.User,
+    Therapy: RouteName.Therapy,
   }
   const { rectInfo } = useRectInfo();
   const customStyle = computed(() => {

@@ -1,10 +1,10 @@
 <template>
 	<view class="confirmOrder">
-		<div class="shopperInfo" v-if="goodsData[0]?.isVirtual == 1" >
+		<div class="shopperInfo" v-if="goodsData[0]?.isVirtual == 1">
 			<div class="title">请完善订单信息</div>
 			<van-cell-group :border="false">
-				<van-field :value="defaultAddress.name" :border="false" placeholder="请填写联系人姓名" input-align="right" :maxlength="5"
-					error-message-align="right" :error-message="(form_static && !defaultAddress.name) || (errors.name && defaultAddress.name)
+				<van-field :value="defaultAddress.name" :border="false" placeholder="请填写联系人姓名" input-align="right"
+					:maxlength="5" error-message-align="right" :error-message="(form_static && !defaultAddress.name) || (errors.name && defaultAddress.name)
 						? ''
 						: '请输入正确的联系人姓名'
 						" @input="inputChange('name', $event)">
@@ -14,8 +14,8 @@
 						</span>
 					</template>
 				</van-field>
-				<van-field :value="defaultAddress.mobile" :border="false" placeholder="请填写联系人手机号码" input-align="right" :maxlength="11"
-					error-message-align="right" :error-message="(form_static && !defaultAddress.mobile) || (errors.mobile && defaultAddress.mobile)
+				<van-field :value="defaultAddress.mobile" :border="false" placeholder="请填写联系人手机号码" input-align="right"
+					:maxlength="11" error-message-align="right" :error-message="(form_static && !defaultAddress.mobile) || (errors.mobile && defaultAddress.mobile)
 						? ''
 						: '请输入正确的手机号码'
 						" @input="inputChange('mobile', $event)">
@@ -25,11 +25,15 @@
 						</span>
 					</template>
 				</van-field>
-				<van-field :value="defaultAddress.csWxNickname" :border="false" placeholder="请填写联系人微信昵称" input-align="right" :maxlength="16"
-					error-message-align="right" :error-message="(form_static && !defaultAddress.csWxNickname) || (errors.csWxNickname && defaultAddress.csWxNickname)
+				<van-field :value="defaultAddress.csWxNickname" :border="false" placeholder="请填写联系人微信昵称"
+					input-align="right" :maxlength="16" error-message-align="right" :error-message="(form_static && !defaultAddress.csWxNickname) || (errors.csWxNickname && defaultAddress.csWxNickname)
 						? ''
 						: '请输入正确的微信昵称'
-						" @input="inputChange('csWxNickname', $event)">
+						">
+					<div slot="input" class="inputSlot">
+						<input v-model="defaultAddress.csWxNickname" type="nickname" placeholder="请填写联系人微信昵称"
+							@change="inputChange('csWxNickname', $event)" :maxlength="16" />
+					</div>
 					<template #label>
 						<span>
 							微信昵称<span class="requiredIcon">*</span>
@@ -39,7 +43,7 @@
 
 			</van-cell-group>
 		</div>
-		<view class="addAddress" v-else >
+		<view class="addAddress" v-else>
 			<view v-if="!isDefaultAddress" class="addAddressBorder" @click="toAddAddressList"><van-icon
 					name="plus" />&nbsp;&nbsp;添加收货地址</view>
 			<view v-if="isDefaultAddress" class="defaultAddress" @click="toAddAddressList">
@@ -103,7 +107,7 @@
 					<view class="priceItemTitle cGray">积分支付</view>
 					<view class="priceItemMoney"><text class="moneyNumber">{{ totalPoints }}积分</text></view>
 				</view>
-				<view class="priceItem" v-if="!(goodsData[0]?.isVirtual == 1)" >
+				<view class="priceItem" v-if="!(goodsData[0]?.isVirtual == 1)">
 					<view class="priceItemTitle cGray">快递费用</view>
 					<view class="priceItemMoney"><text class="totalMoneyIconS">￥</text><text class="moneyNumber">{{
 						(shippingFee / 100).toFixed(2) }}</text></view>
@@ -160,10 +164,14 @@ const validationRules = {
 	name: /^[\u4E00-\u9FA5a-zA-Z\d]{1,18}$/,
 };
 const inputChange = (key: string | number, e: { detail: any }) => {
-	defaultAddress[key] = e.detail;
-	// 存在空格再次赋值清空格触发视图更新
-	if (e.detail.indexOf(" ") != -1)
-		defaultAddress[key] = e.detail.replace(/\s+/g, "");
+	if (key == 'csWxNickname') {
+		defaultAddress[key] = e.detail.value;
+	} else {
+		defaultAddress[key] = e.detail;
+		// 存在空格再次赋值清空格触发视图更新
+		if (e.detail.indexOf(" ") != -1) defaultAddress[key] = e.detail.replace(/\s+/g, "");
+	}
+
 	// 校验各信息是否有无
 	if (validationRules[key]) {
 		errors[key] = validationRules[key].test(defaultAddress[key]);
@@ -179,18 +187,16 @@ const errors = {
 onLoad((e) => {
 
 	const params = JSON.parse(decodeURIComponent(e.orderInfo))
-	console.log(params, 'params+++' ,e);
-
+	// console.log(params, 'params+++' ,e);
 	placeOrder.value = e.placeOrder;
-	
+
 	if (!!params.customerAddressDTO) {
 		Object.assign(defaultAddress, params.customerAddressDTO)
 		isDefaultAddress.value = true
 	} else {
 		isDefaultAddress.value = false
 	}
-	console.log(defaultAddress,'defaultAddress');
-	
+
 	isIntegral.value = e.isIntegral == '1'
 	goodsData.value = params.cartItemDTOList
 	money.value = params.money
@@ -253,8 +259,8 @@ const defaultAddress = reactive({
 	"address": "",
 	"isDefault": 1,
 	"id": "",
-	"csWxNickname":'',
-	"type":0				// 1:虚拟订单 2:非虚拟订单
+	"csWxNickname": '',
+	"type": 0				// 1:虚拟订单 2:非虚拟订单
 })
 // 商品数据
 const isShowrecipeInfo = ref<boolean>(true)
@@ -280,7 +286,7 @@ const GetPresctiptDetailFn = () => {
 }
 
 const payFn = async () => {
-	
+
 	if (goodsData.value[0]?.isVirtual == 1) {
 		if (!defaultAddress.name || !defaultAddress.csWxNickname || !defaultAddress.mobile) {
 			form_static.value = false;
@@ -291,7 +297,7 @@ const payFn = async () => {
 			await uni.showToast({ title: `请输入正确的基本信息`, mask: true, icon: "none", });
 			return;
 		}
-	}else{
+	} else {
 		if (!isDefaultAddress.value) {
 			uni.showToast({ title: '请设置收货地址', icon: 'none' })
 			return
@@ -328,7 +334,7 @@ const memberCreateOrder = (createOrderData) => {
 		if (goodsData.value[0]?.isVirtual == 1) {
 			redirectTo({
 				url: RouteName.Pay,
-				props: {orderCode: res}
+				props: { orderCode: res }
 			})
 			return
 		}
@@ -337,12 +343,12 @@ const memberCreateOrder = (createOrderData) => {
 			// 跳转到收银台页面	
 			redirectTo({
 				url: RouteName.Pay,
-				props: {orderCode: res}
+				props: { orderCode: res }
 			})
 		})
 		// 支付
 		// paymentFn(res.response, res.orderCode)
-	}).catch((err) => {isTwo409(err)})
+	}).catch((err) => { isTwo409(err) })
 }
 // 代下单创建订单
 const createPlaceOrder = (createOrderData) => {
@@ -383,12 +389,12 @@ const isTwo409 = (err) => {
 			reuseNum.value++
 			GetRequestNoFn()
 		} else {
-			uni.showToast({title: err.data.message,icon: 'none'})
+			uni.showToast({ title: err.data.message, icon: 'none' })
 			reuseNum.value = 0
 		}
 	} else {
 		const text = err || err.data?.message || '获取预支付信息失败'
-		uni.showToast({title: text,icon: 'none'})
+		uni.showToast({ title: text, icon: 'none' })
 	}
 }
 
@@ -402,13 +408,24 @@ const GetRequestNoFn = () => {
 
 // 跳转到地址列表页面
 const toAddAddressList = () => {
-	navigateTo({
-		url: RouteName.UserAddress,
-		props: {
-			type: AddressTypeEnum.orderAdd,
-			placeOrder: placeOrder.value
-		}
-	})
+	if (isDefaultAddress.value) {
+		navigateTo({
+			url: RouteName.UserAddress,
+			props: {
+				type: AddressTypeEnum.orderAdd,
+				placeOrder: placeOrder.value
+			}
+		})
+	} else {
+		navigateTo({
+			url: RouteName.UserAddressEdit,
+			props: {
+				type: AddressTypeEnum.orderAdd,
+				placeOrder: placeOrder.value
+			}
+		})
+	}
+
 }
 
 </script>
@@ -440,6 +457,10 @@ page {
 
 	.shopperInfo {
 		@include boxGeneral();
+
+		.inputSlot {
+			width: 100%;
+		}
 
 		:deep(.van-cell) {
 			padding: 10px 0px;
@@ -768,5 +789,6 @@ page {
 	.cGray {
 		color: #666666;
 	}
+
 }
 </style>

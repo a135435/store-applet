@@ -320,6 +320,45 @@ export default function () {
             images:""
         },
     ]
+    //根据订单状态显示不同的按钮
+    const Card_static_list=[
+        {
+            value: "",
+            operation_left: "",
+            operation_right: "",
+        },
+        {
+            value: "待付款",
+            operation_left: "取消交易",
+            operation_right: "付款",
+        },
+        {
+            value:"待发货",
+            operation_left:"",
+            operation_right:""
+        },
+        {
+            value:"待收货",
+            operation_left:"查看物流",
+            operation_right:"确认收货"
+        },
+        {
+            value:"已完成",
+            operation_left:"",
+            operation_right:""
+        },{
+            value:"交易取消",
+            operation_left:"删除订单",
+            operation_right:""
+        }
+    ]
+    //根据订单状态给予不同的提示内容
+    const Desc_list=[
+        '请确认是否删除该订单',
+        '请确认是否收到该货物',
+        '请确认是否取消该交易',
+        '支付前，请你先确认订单中的商品是否是你所要购买的产品。如果是处方药，还请你一并确认用药人已在线下就诊过，使用过所购买的药品且无过敏及不良反应。'
+    ]
     const setRelation = computed(() => {
         let relation = ''
         return(val:number)=>{
@@ -491,6 +530,8 @@ export default function () {
         Order_Data_orderItemDTOList,
         Order_payType,
         Order_payStatus,
+        Card_static_list,
+        Desc_list,
         productStr,
         Order_Time,
         jumpClick,

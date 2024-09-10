@@ -43,7 +43,7 @@ export const prodConfig:PagesConfig = {
 	],
 	"globalStyle": {
 		"navigationBarTextStyle": "black",
-		"navigationBarTitleText": "微医馆",
+		"navigationBarTitleText": "商城",
 		"navigationBarBackgroundColor": "#F8F8F8",
 		"backgroundColor": "#F8F8F8",
 		"usingComponents": {
@@ -118,6 +118,18 @@ export const prodConfig:PagesConfig = {
 			{
 				"pagePath": routesMap[RouteName.User].path,
 				"text": "我的",
+				"iconPath":"static/images/tabbar/home.png",
+				"selectedIconPath":"static/images/tabbar/home-selected.png"
+			},
+			{
+				"pagePath": routesMap[RouteName.Therapy].path,
+				"text": "分类",
+				"iconPath":"static/images/tabbar/home.png",
+				"selectedIconPath":"static/images/tabbar/home-selected.png"
+			},
+			{
+				"pagePath": routesMap[RouteName.Cate].path,
+				"text": "分类",
 				"iconPath":"static/images/tabbar/home.png",
 				"selectedIconPath":"static/images/tabbar/home-selected.png"
 			}

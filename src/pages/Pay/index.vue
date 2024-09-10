@@ -26,14 +26,14 @@
                                 slot="icon"></view>
                         </van-radio>
                     </van-cell>
-                    <van-cell title="在线支付" v-if="mixPointPaymentDTO" :icon="OnlinePay" clickable
+                    <van-cell title="在线支付" v-if="mixPointPaymentDTO && !isLiveStream" :icon="OnlinePay" clickable
                         @click="payTypeChange(PayTypeEnum.PointAndOnlinePay)">
                         <van-radio use-icon-slot :value="payType" #right-icon>
                             <view :class="PayTypeEnum.PointAndOnlinePay == payType ? 'radioIconCheck' : 'radioIcon'"
                                 slot="icon"></view>
                         </van-radio>
                     </van-cell>
-                    <van-cell title="物流代收" :icon="LogisticsPay" use-label-slot clickable v-if="cashOnDeliveryDTO"
+                    <van-cell title="物流代收" :icon="LogisticsPay" use-label-slot clickable v-if="cashOnDeliveryDTO && !isLiveStream"
                         @click="payTypeChange(PayTypeEnum.LogisticsPay)">
                         <van-radio use-icon-slot :value="payType" #right-icon>
                             <view :class="PayTypeEnum.LogisticsPay == payType ? 'radioIconCheck' : 'radioIcon'"
@@ -44,7 +44,7 @@
                             </view>
                         </template>
                     </van-cell>
-                    <van-cell title="支付定金" :icon="EarnestPay" use-label-slot clickable v-if="downPaymentDTO"
+                    <van-cell title="支付定金" :icon="EarnestPay" use-label-slot clickable v-if="downPaymentDTO && !isLiveStream"
                         @click="payTypeChange(PayTypeEnum.EarnestPay)">
                         <van-radio use-icon-slot :value="payType" #right-icon>
                             <view :class="PayTypeEnum.EarnestPay == payType ? 'radioIconCheck' : 'radioIcon'"
@@ -347,7 +347,6 @@ const confirmPay = () => {
 
 const dialogAffirm = () => {
     tipShow.value = false;
-    console.log(isLiveStream.value,'isLiveStream.value');
     
     if (isLiveStream.value && showBackDialog.value ) {
         wx.exitMiniProgram({
@@ -374,6 +373,7 @@ const wxPayFn = () => {
     const isIntegralRef = isIntegral.value ? GoodsExistIntegralEnum.Exist : GoodsExistIntegralEnum.NotExist
     payApi(params, requestNo.value).then((res) => {
         reuseNum.value = 0
+        // 后台配置 富友支付 并且 支付方式是半屏支付时打开第三方小程序
         if (payMode.value == 2 && fyPayMode.value == 2) {
             fuiouPayFn(res.orderInfo, params.payType, isIntegralRef)
         } else {

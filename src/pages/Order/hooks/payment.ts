@@ -68,7 +68,7 @@ export function UserPayment() {
         payTypeRef.value = payType;
         isIntegralRef.value = isIntegral == GoodsExistIntegralEnum.Exist
         uni.openEmbeddedMiniProgram({
-            appId: 'wxe2ae77d4cbb8abf0', 
+            appId: 'wx9b0a695fd30597a3', 
             path: `/pages/qrPay/qrPay?t=${token}`,
             envVersion: 'release', // 打开环境
         })
