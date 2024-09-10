@@ -39,7 +39,7 @@ interface Server {
     nameColor: Color;
     subNameColor: Color;
 }
-const { contactUs, jumpToUrl,jumpSwitchUrl } = useCommon()
+const { contactUs, jumpToUrl,jumpLaunchUrl } = useCommon()
 const serverData = ref<Server[]>([
     {
         key: "consult",
@@ -84,10 +84,10 @@ const handleNav = (key: ServerKeys) => {
             console.log('用药咨询')
             break;
         case 'Therapy':
-            jumpSwitchUrl(key)
+            jumpLaunchUrl(key,{backUrl:'Home'})
             break;
         case 'Cate':
-            jumpToUrl(key,{type:1})
+            jumpLaunchUrl(key,{type:1,backUrl:'Home'})
             break;
         case 'selfTest':
             // uni.showToast({

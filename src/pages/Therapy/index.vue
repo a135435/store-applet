@@ -1,5 +1,8 @@
 <template>
-    <view class="cure-box">
+     <Navigation :showLeft="isHiddenTabbar" @arrowLeftHander="handleBack(backPath)">
+        <template #center>健康疗法</template>
+    </Navigation>
+    <view class="cure-box" :style="customStyle">
         <view class="header-box">
             <view class="search-warp" @click="jumpToUrl('Search')">
                 <van-search readonly shape="round" placeholder="搜索" />
@@ -17,7 +20,7 @@
                 </view>
             </view>
         </view>
-        <scroll-view class="card-container isIPhoneXRegexBottom" :scroll-y="true" @scrolltolower="loadGoodsData">
+        <scroll-view class="card-container" :scroll-y="true" @scrolltolower="loadGoodsData">
             <view class="card-list">
                 <view class="card-item" v-for="item in goodsList" :key="item.id">
                     <CureCard :placeOrder="modal.placeOrder" :custom-style="{width:'320rpx',margin:'15rpx'}" :cardInfo="item" />
@@ -31,14 +34,15 @@
 </template>
 
 <script setup lang="ts">
-import { ref,watch } from "vue";
+import { ref,watch,computed,type StyleValue } from "vue";
 import { onShow, onLoad, onHide } from "@dcloudio/uni-app";
 import CureCard from "@/pages/Home/components/CureBanner/components/Card.vue";
 import TagBtn from "@/components/TagBtn/index.vue";
 import goodsEmpty from "@/static/images/category/empty.png";
 import LoadLoading from "@/components/LoadLoading/index.vue";
 import { useCateData, useGoodData } from "@/pages/Category/hooks";
-import { useCommon } from "@/hooks";
+import Navigation from "@/components/Navigation/index.vue";
+import useCommon,{ type JunmpType } from "@/hooks/useCommon";
 import Tabbar from "@/components/Tabbar/index.vue"
 import { useTabbar } from "@/components/Tabbar/hooks/useTabbar";
 import { routesMap } from "@/routes/maps";
@@ -51,8 +55,9 @@ const initParams = {
     type:2,
     placeOrder:null,
 }
+const { jumpToUrl,handleBack } = useCommon()
 const modal = ref({ ...initParams })
-const { jumpToUrl } = useCommon()
+const backPath = ref<JunmpType>(null)
 const { goodsList, loadGoodsData, reloadGoodsData, goodsLoading } = useGoodData({
     isUseToken:true,
     modal,
@@ -63,17 +68,25 @@ const { cateList,curChildrenCate, getCateList,handleChildClick,handleParentClick
     modal,
     callback:reloadGoodsData,
 })
-
+const customStyle = computed<StyleValue>(()=>{
+    return {
+        height:`calc(100vh - 84px - ${!isHiddenTabbar.value?'(100rpx + env(safe-area-inset-bottom))':'env(safe-area-inset-bottom)'})`
+    }
+})
 onLoad((options) => {
-    const { parentId,id,placeOrder } = options
+    const { parentId,id,placeOrder,backUrl } = options
     tempCateInfo.patentId = parentId
     tempCateInfo.childId = id
     modal.value.placeOrder = placeOrder
+    backPath.value = backUrl
     initCateInfo()
 })
 onShow(()=>{
+    if(isHiddenTabbar.value){
+       return 
+    }
     setSelectedTabKey(routesMap[RouteName.Therapy].path)
-    const isTabbar = navigationConfigList.some(item=>item.pagePath == routesMap[RouteName.IntegralHome].path )
+    const isTabbar = navigationConfigList.some((item:any)=>item.pagePath == routesMap[RouteName.Therapy].path )
     setTabbarDisplay(isTabbar);
 })
 onHide(()=>{
@@ -82,6 +95,7 @@ onHide(()=>{
 </script>
 
 <style scoped lang="scss">
+@import '@/components/Tabbar/style.scss';
 :deep(.van-tabs__line){
     height: 8rpx;
     border-radius: 0;
@@ -89,10 +103,12 @@ onHide(()=>{
     border-top-right-radius: 20rpx;
 }
 .cure-box {
+    padding-top: 84px;
     width: 100vw;
     height: 100vh;
     display: flex;
     flex-direction: column;
+    height: calc(100vh - $tabber-height);
     .header-box {
         width: 100%;
         background-color: #fff;

@@ -28,7 +28,7 @@ export function redirectTo(params:NavigateDefaultParams){
 export function reLaunch(params:NavigateDefaultParams){
     return uni.reLaunch({
         ...params,
-        url:getPageUrlByRouteName(params.url)
+        url:urlChangedByProps(params)
     })
 }
 export function switchTab(params:Omit<NavigateDefaultParams,'props'>){

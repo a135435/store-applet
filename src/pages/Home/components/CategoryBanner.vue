@@ -33,7 +33,7 @@ import { useCommon } from "@/hooks";
 import { useCateData } from "@/pages/Category/hooks";
 import { storeToRefs } from "pinia";
 import { userInfoStore } from "@/stores/modules/user";
-const { jumpToUrl, jumpSwitchUrl } = useCommon()
+const { jumpToUrl,jumpLaunchUrl, jumpSwitchUrl } = useCommon()
 const { token } = storeToRefs(userInfoStore())
 interface Pannel {
     key: PannelKeys;
@@ -86,10 +86,6 @@ const handleNav = (key: PannelKeys) => {
             jumpSwitchUrl('IntegralHome')
             break;
         case 'perferentail':
-            // uni.showToast({
-            //     title: "开发中...",
-            //     icon: "none"
-            // })
             if (!token.value) {
                 jumpToUrl('Login')
                 return
@@ -107,8 +103,8 @@ const handleJump = (info: any) => {
         3: 'Cate',
         4: 'Cate',
     }
-    const cateInfo = { parentId: info.parentId, id: info.id, type: info.type }
-    jumpToUrl(urlMap[info.type],cateInfo)
+    const cateInfo = { parentId: info.parentId, id: info.id, type: info.type,backUrl:'Home' }
+    jumpLaunchUrl(urlMap[info.type],cateInfo)
 }
 onMounted(() => {
     getCateList()

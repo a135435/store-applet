@@ -57,7 +57,7 @@
                     <van-empty description="暂无疗法" v-if="!cureData.length" :image="goodsEmpty" />
                     <LoadLoading :show="loading" />
                 </BannerContainer>
-                <view class="wrap-cure-btn" @click="jumpToUrl('Therapy')" v-if="getStoreType && cureTotal > 10">
+                <view class="wrap-cure-btn" @click="jumpLaunchUrl('Therapy')" v-if="getStoreType && cureTotal > 10">
                     <text>查看更多疗法</text>
                     <van-icon name="arrow" size="40rpx" color="#C9CDD4" />
                 </view>
@@ -112,7 +112,7 @@ const initParams = {
     isPres: 0,
 };
 const otcModal = ref({ ...initParams });
-const { customStyle, jumpToUrl, rectInfo, contactUs } = useCommon();
+const { customStyle, jumpLaunchUrl,jumpToUrl, rectInfo, contactUs } = useCommon();
 const { swiperData, getSwiperData, handleSwiperClick } = useSwiperData();
 const { cureData, getCureData, loading, cureTotal } = useCureData();
 const { loadGoodsData, reloadGoodsData, goodsLoading, goodsList } =

@@ -9,7 +9,7 @@
                 </div>
                 <view class="header-title">{{ title }}</view>
             </view>
-            <view class="header-more-container" v-if="isShowMore" @click="jumpToUrl(jumpPage, jumpParams)">
+            <view class="header-more-container" v-if="isShowMore" @click="handleMore">
                 查看更多
                 <image class="rightIcon" :src="rightIcon" mode="scaleToFill" />
             </view>
@@ -23,8 +23,6 @@ import { computed } from "vue";
 import type { StyleValue } from "vue";
 import rightIcon from "@/static/images/user/rightArrow.png"
 import { useCommon } from "@/hooks"
-import { JunmpType } from "@/hooks/useCommon"
-const { jumpToUrl } = useCommon();
 const props = withDefaults(defineProps<{
     title: string;
     lineColor: string;
@@ -33,8 +31,6 @@ const props = withDefaults(defineProps<{
     isShowLine: boolean;
     customStyle?: StyleValue;
     isShowMore?: boolean;
-    jumpPage?: JunmpType,
-    jumpParams: any,
     isShowHeaderBorder?: boolean;
 }>(), {
     title: "标题",
@@ -44,17 +40,15 @@ const props = withDefaults(defineProps<{
     isShowLine: true,
     customStyle: "",
     isShowMore: false,
-    jumpPage: 'Cate',
-    jumpParams: {
-        id: '',
-        name: ''
-    },
     isShowHeaderBorder: false,
 })
+const emits = defineEmits<{
+    (e: "clickMore"): void;
+}>()
 const _customStyle = computed<StyleValue>(() => {
     return [
         {
-            'background-color': props.bgColor
+            'background': props.bgColor
         },
         props.customStyle
     ]
@@ -64,6 +58,9 @@ const _customHeaderStyle = computed<StyleValue>(() => {
         'border-bottom': props.isShowHeaderBorder ? '2rpx solid #EEEEEE' : 'none',
     }
 })
+const handleMore = () => {
+    emits("clickMore")
+}
 </script>
 
 <style scoped lang="scss">

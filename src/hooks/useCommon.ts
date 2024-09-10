@@ -8,14 +8,12 @@ import {
   switchTab
 } from "@/routes/utils/navigateUtils";
 import { RouteName } from "@/routes/enums/routeNameEnum";
+import {useTabbar} from "@/components/Tabbar/hooks/useTabbar";
 export type JunmpType =
-  | "Cate"
-  | "Home"
   | "GoodsDetail"
   | "Login"
   | "Search"
   | "Prescription"
-  | "Cart"
   | "UserVerify"
   | "OrderConfirm"
   | "CancelDetail"
@@ -29,12 +27,13 @@ export type JunmpType =
   | "LogisticsDetail"
   | "PointsRecord"
   | "PointsExchange"
-type JumpSwitchType = 
+export type JumpSwitchType = 
   | "Home"
   | "IntegralHome"
   | "Cart"
   | "User"
   | "Therapy"
+  | "Cate"
 export default function () {
   const urlMap = {
     Search: RouteName.Search,
@@ -64,7 +63,9 @@ export default function () {
     Cart: RouteName.Cart,
     User: RouteName.User,
     Therapy: RouteName.Therapy,
+    Cate: RouteName.Cate,
   }
+  const { setTabbarDisplay } = useTabbar()
   const { rectInfo } = useRectInfo();
   const customStyle = computed(() => {
     return {
@@ -94,6 +95,25 @@ export default function () {
       url: urlSwitchMap[type],
     })
   }
+  /**
+   * 
+   * @param type 跳转类型
+   * @param info 参数
+   * @param isDisplayTab 是否隐藏tabbar
+   */
+  const jumpLaunchUrl = (type: JumpSwitchType | JunmpType, info: any = {},isDisplayTab:boolean = false) => {
+    const newPathMap = {
+      ...urlMap,
+      ...urlSwitchMap,
+    }
+    setTabbarDisplay(isDisplayTab)
+    reLaunch({
+      url: newPathMap[type],
+      props: {
+        ...info,
+      },
+    });
+  }
   const handleBack = async (reNav?:any) => {
     try {
       await navigateBack();
@@ -112,5 +132,6 @@ export default function () {
     jumpSwitchUrl,
     handleBack,
     contactUs,
+    jumpLaunchUrl,
   };
 }

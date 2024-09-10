@@ -1,9 +1,6 @@
 <template>
-  <view 
-    v-show="!isHiddenTabbar" 
-    :class="['tab-bar',{hidden:isHiddenTabbar}]"
-  >
-    <view v-for="item in navigationListRef" :key="item.pagePath" class="tab-bar-item" @click="() => switchTab(item.pagePath)">
+  <view v-show="!isHiddenTabbar" :class="['tab-bar', { hidden: isHiddenTabbar }]">
+    <view v-for="item in navigationListRef" :key="item.pagePath" class="tab-bar-item" @click="() => switchTab(item)">
       <image :src="selectedTabKeyRef === item.pagePath ? item.selectedIconPath : item.iconPath"></image>
       <view :style="`color: ${selectedTabKeyRef === item.pagePath ? selectedColor : color}`">{{ item.text }}</view>
     </view>
@@ -13,14 +10,41 @@
 <script setup lang="ts">
 import { onMounted } from 'vue';
 import { useTabbar } from './hooks/useTabbar';
-const { loadNavigationConfig,selectedTabKeyRef,navigationListRef,isHiddenTabbar } = useTabbar()
+import useCommon, { type JumpSwitchType } from "@/hooks/useCommon";
+import { GoodsType } from "@/enum/goodsTypeEnum";
+const { jumpLaunchUrl, jumpSwitchUrl } = useCommon()
+const { loadNavigationConfig, selectedTabKeyRef, navigationListRef, isHiddenTabbar,setTabbarDisplay } = useTabbar()
 const selectedColor = '#333'
 const color = '#999'
-function switchTab(url) {
-  wx.switchTab({ url: `/${url}` })
+const navCateTypeMap: Record<number, { key: JumpSwitchType, type: GoodsType }> = {
+  4: {
+    key: 'Cate',
+    type: GoodsType.OTC_DRUG
+  },
+  5: {
+    key: 'Therapy',
+    type: GoodsType.THERAPY
+  },
+  6: {
+    key: 'Cate',
+    type: GoodsType.COMMON_GOODS
+  }
+}
+function switchTab(item) {
+  const { pagePath, pointPage } = item
+  setTabbarDisplay(false)
+  const cateKeys = Reflect.ownKeys(navCateTypeMap)
+  const curCatePage = navCateTypeMap[String(pointPage)]
+  if (cateKeys.includes(String(pointPage))) {
+    jumpLaunchUrl(curCatePage.key, {
+      type: curCatePage.type
+    },false)
+  } else {
+    wx.switchTab({ url: `/${pagePath}` })
+  }
 }
 
-onMounted(()=>{
+onMounted(() => {
   loadNavigationConfig()
 })
 
@@ -28,6 +52,7 @@ onMounted(()=>{
 
 <style scoped lang="scss">
 @import '@/components/Tabbar/style.scss';
+
 .tab-bar {
   position: fixed;
   bottom: 0;
@@ -41,10 +66,11 @@ onMounted(()=>{
   box-sizing: border-box;
   padding-bottom: env(safe-area-inset-bottom);
   z-index: 10;
+
   // border-radius: 14px 14px 0px 0px;
   // transition: height linear 0.2s;
-  &.hidden{
-    height:0px;
+  &.hidden {
+    height: 0px;
     display: none;
   }
 }

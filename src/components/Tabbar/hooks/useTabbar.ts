@@ -48,19 +48,19 @@ const navigationMap = {
     },
     [navigationPageEnum[4]]: {
         "pagePath": routesMap[RouteName.Cate].path,
-        "text": "分类",
+        "text": "健康商城",
         "iconPath": "/static/images/tabbar/home.png",
         "selectedIconPath": "/static/images/tabbar/home-selected.png"
     },
     [navigationPageEnum[5]]: {
         "pagePath": routesMap[RouteName.Therapy].path,
-        "text": "分类",
+        "text": "健康疗法",
         "iconPath": "/static/images/tabbar/home.png",
         "selectedIconPath": "/static/images/tabbar/home-selected.png"
     },
     [navigationPageEnum[6]]: {
         "pagePath": routesMap[RouteName.Cate].path,
-        "text": "分类",
+        "text": "健康商城",
         "iconPath": "/static/images/tabbar/home.png",
         "selectedIconPath": "/static/images/tabbar/home-selected.png"
     },
@@ -93,7 +93,8 @@ export function useTabbar() {
                             ...navigationMap[navigationPageEnum[item.pointPage]],
                             text: item.name,
                             selectedIconPath: item.iconCheckedPath,
-                            iconPath: item.iconUncheckedPath
+                            iconPath: item.iconUncheckedPath,
+                            pointPage: item.pointPage
                         }
                     })
                 }

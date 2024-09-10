@@ -123,15 +123,15 @@ export const prodConfig:PagesConfig = {
 			},
 			{
 				"pagePath": routesMap[RouteName.Therapy].path,
-				"text": "分类",
+				"text": "健康疗法",
 				"iconPath":"static/images/tabbar/home.png",
 				"selectedIconPath":"static/images/tabbar/home-selected.png"
 			},
 			{
 				"pagePath": routesMap[RouteName.Cate].path,
-				"text": "分类",
+				"text": "健康商城",
 				"iconPath":"static/images/tabbar/home.png",
-				"selectedIconPath":"static/images/tabbar/home-selected.png"
+				"selectedIconPath":"static/images/tabbar/home-selected.png",
 			}
 		]
 	}

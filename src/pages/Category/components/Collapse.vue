@@ -7,7 +7,7 @@
                 </slot>
             </view>
             <view class="header-right" v-if="list.length > 3" @click="handleCollapse">
-                <view class="right-text">展开分类</view>
+                <view class="right-text">{{ `${!isShow?'展开':'收起'}分类` }}</view>
                 <van-icon :name="isShow ? 'arrow-up' : 'arrow-down'" size="24rpx" />
             </view>
         </view>
