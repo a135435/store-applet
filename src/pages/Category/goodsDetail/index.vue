@@ -162,7 +162,7 @@
 							<view class="sku-left">
 								<view class="label">规格</view>
 								<view class="content">
-									已选：{{ curGoodsInfo.name || curGoodsInfo.specName }}
+									已选：{{ curGoodsInfo.name || curGoodsInfo.specName}}
 								</view>
 							</view>
 							<view class="sku-right" @click="handleShowModal('sku')">
@@ -191,7 +191,7 @@
 							<image :src="detailLogo" mode="aspectFit" style="width: 48rpx; height: 48rpx"></image>
 						</template>
 						<!-- 药品说明书 -->
-						<view class="midicinal-warp" v-if="curType == GoodsType.OTC_DRUG && tempGoodsInfo.isPres == 0">
+						<view class="midicinal-container"  v-if="curType == GoodsType.OTC_DRUG && tempGoodsInfo.isPres == 0">
 							<MedicinalExplian :state="productInsertsDTO"></MedicinalExplian>
 						</view>
 						<view class="info-rich" v-if="tempGoodsInfo.desc">
@@ -463,8 +463,8 @@ onLoad((options: Options) => {
 				border-top-left-radius: 24rpx;
 				border-top-right-radius: 24rpx;
 
-				.midicinal-warp {
-					margin-top: 14rpx;
+				.midicinal-container {
+					margin-top: 24rpx;
 				}
 
 				.price-tag {
@@ -690,7 +690,6 @@ onLoad((options: Options) => {
 
 
 				.info-rich {
-
 					.rich-tip {
 						font-size: 24rpx;
 					}

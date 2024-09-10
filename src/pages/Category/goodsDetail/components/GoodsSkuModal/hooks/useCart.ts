@@ -300,7 +300,7 @@ export default function ({
       });
       return;
     }
-    if (!curGoodsInfo.value.upper || cartNum.value > curGoodsInfo.value.upper) {
+    if (cartNum.value > curGoodsInfo.value.upper) {
       uni.showToast({
         title: `购买上限为${curGoodsInfo.value.upper}，不能超过购买上限！`,
         mask: true,
