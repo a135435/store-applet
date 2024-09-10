@@ -29,7 +29,7 @@
                 <text class="status-title">{{ order_completeType[OrderData.completeType].name || order_static[OrderData.status].name }}</text>
               </van-row>
               <van-row gutter="16">
-                <view  v-if="OrderData.status == 1">
+                <view  v-if="OrderData.status == OrderStatusEnum.Unpaid">
                   <view v-if="OrderData.cancellationTime" class="time-item">
                     <van-count-down use-slot :time="OrderData.cancellationTime" @change="timeDataChange" @finish="timeFinish()">
                       <text v-if="OrderData.timeData.days">{{ OrderData.timeData.days }}天</text>
@@ -133,8 +133,8 @@
           </van-row>
           <van-row>
             <van-col span="24">
-              <view v-if="OrderData.status == 1" class="details-price" style="float: right">待付款￥{{OrderData.money / 100}}</view>
-              <view v-else-if="OrderData.status == 5" class="details-price" style="float: right">合计￥{{OrderData.money / 100}}</view>
+              <view v-if="OrderData.status == OrderStatusEnum.Unpaid" class="details-price" style="float: right">待付款￥{{OrderData.money / 100}}</view>
+              <view v-else-if="OrderData.status == OrderStatusEnum.Cancel" class="details-price" style="float: right">合计￥{{OrderData.money / 100}}</view>
               <view v-else class="details-price" style="float: right;">实付款￥{{OrderData.money / 100}}</view>
             </van-col>
           </van-row>
@@ -192,7 +192,7 @@
               <view class="commodity-desc pay">￥{{(OrderData.onlinePayment / 100).toFixed(2) || '0.00'}}</view>
             </van-col>
           </van-row>
-          <van-row v-if="(OrderData.payType == 2 || OrderData.payType == 3) && isIntegral!='1'">
+          <van-row v-if="(OrderData.payType == OrderPayTypeEnum.LogisticsCollection || OrderData.payType == OrderPayTypeEnum.PayTheDeposit) && isIntegral!='1'">
             <van-col span="7">
               <view class="commodity-name">物流代收金额</view>
             </van-col>
@@ -295,31 +295,31 @@
         </view>
       </view>
       <view class="details-operation" v-if="placeOrder!='1'" >
-        <view v-if="OrderData.status === 3" class="details-button1" style="grid-template-columns: 2fr 2fr 3fr;">
-          <view v-show="afterSaleStatic(21) && isIntegral!='1'" class="left-button" :style="{gridColumn: afterSaleStatic(22)?'':2}">
+        <view v-if="OrderData.status === OrderStatusEnum.WaitForReceiving" class="details-button1" style="grid-template-columns: 2fr 2fr 3fr;">
+          <view v-show="afterSaleStatic(CustomerOperation.APPLY_FOR_REFUND) && isIntegral!='1'" class="left-button" :style="{gridColumn: afterSaleStatic(CustomerOperation.APPLY_FOR_CANCELLATION)?'':2}">
             <van-button round type="default" @click="jumpClick('RefundDetails',OrderData)">申请退款</van-button>
           </view>
-          <view v-show="afterSaleStatic(22)" class="left-button">
+          <view v-show="afterSaleStatic(CustomerOperation.APPLY_FOR_CANCELLATION)" class="left-button">
             <van-button round type="default" @click="jumpClick('CancelDetail',OrderData)">取消订单</van-button>
           </view>
           <view class="right-button" style="grid-column: 3">
             <van-button round type="primary" @click="buttonClick('请确认是否收到该货物')">确认收货</van-button>
           </view>
         </view>
-        <view v-else-if="OrderData.status === 4 &&  afterSaleStatic(21) && ComparisonTime(OrderData.refundApplyDeadline)  && isIntegral!='1'" class="details-button1" style="grid-template-columns: 1fr 1fr 1fr;">
+        <view v-else-if="OrderData.status === OrderStatusEnum.Finished &&  afterSaleStatic(CustomerOperation.APPLY_FOR_REFUND) && ComparisonTime(OrderData.refundApplyDeadline)  && isIntegral!='1'" class="details-button1" style="grid-template-columns: 1fr 1fr 1fr;">
           <view class="left-button" style="grid-column: 3">
             <van-button round type="default" @click="jumpClick('RefundDetails',OrderData)">申请退款</van-button>
           </view>
         </view>
-        <view v-else-if="OrderData.status === 2" class="details-button1" style="grid-template-columns: 1fr 1fr 1fr;">
-          <view v-show="afterSaleStatic(21) && afterSaleStatic(22)  && isIntegral!='1'" class="left-button" style="grid-column: 2">
+        <view v-else-if="OrderData.status === OrderStatusEnum.WaitDeliver" class="details-button1" style="grid-template-columns: 1fr 1fr 1fr;">
+          <view v-show="afterSaleStatic(CustomerOperation.APPLY_FOR_REFUND) && afterSaleStatic(CustomerOperation.APPLY_FOR_CANCELLATION)  && isIntegral!='1'" class="left-button" style="grid-column: 2">
             <van-button round type="default" @click="jumpClick('RefundDetails',OrderData)">申请退款</van-button>
           </view>
-          <view v-show="afterSaleStatic(22) || (afterSaleStatic(21) && isIntegral!='1')" class="right-button" style="grid-column: 3">
-            <van-button round type="primary" @click="afterSaleStatic(21) && isIntegral!='1'?jumpClick('RefundDetails',OrderData):jumpClick('CancelDetail',OrderData)">{{ afterSaleStatic(21) && isIntegral!='1'?'申请退款':'取消订单' }}</van-button>
+          <view v-show="afterSaleStatic(CustomerOperation.APPLY_FOR_CANCELLATION) || (afterSaleStatic(CustomerOperation.APPLY_FOR_REFUND) && isIntegral!='1')" class="right-button" style="grid-column: 3">
+            <van-button round type="primary" @click="afterSaleStatic(CustomerOperation.APPLY_FOR_REFUND) && isIntegral!='1'?jumpClick('RefundDetails',OrderData):jumpClick('CancelDetail',OrderData)">{{ afterSaleStatic(CustomerOperation.APPLY_FOR_REFUND) && isIntegral!='1'?'申请退款':'取消订单' }}</van-button>
           </view>
         </view>
-        <view v-else-if="OrderData.status === 1" class="details-button1">
+        <view v-else-if="OrderData.status === OrderStatusEnum.Unpaid" class="details-button1">
           <view class="left-button">
             <van-button round type="default" @click="buttonClick('请确认是否取消该交易')">取消订单</van-button>
           </view>
@@ -341,10 +341,11 @@
 import logistics from "@/pages/Order/components/Logistics.vue";
 import preMessage from "@/pages/Order/components/preMessage.vue"
 import {order} from '../hooks'
+import {CustomerOperation, OrderPayTypeEnum, OrderStatusEnum} from '../hooks/showConfigEum'
 import {CancelOrder, ConfirmSign, GetOrder, GetRequestNo, GetOrderDetail, TracesList} from '@/services/api/Order'
 import {computed, ref} from "vue"
 import {placeOrderDetail, redirectToOrderDetail} from '@/services/api/placeOrder'
-import {onHide, onLoad, onShow, onUnload} from "@dcloudio/uni-app";
+import { onLoad, onShow} from "@dcloudio/uni-app";
 import {type GetDetailSumResponse, GetPresctiptDetail} from '@/services/api/prescription';
 import TipModal from "@/pages/Order/components/Tip.vue";
 import userRectInfo from "@/hooks/useRectInfo"
@@ -479,7 +480,7 @@ const GetOrderParticulars = (id:string,token?:string)=>{
   }
   api({orderCode: id},placeOrder.value == '1'?token:null).then(res=>{
     OrderData.value= res
-    if (OrderData.value.status == 1){
+    if (OrderData.value.status == OrderStatusEnum.Unpaid){
       OrderData.value.cancellationTime = Order_Time(OrderData.value.createTime,OrderData.value.cancellationTime)
       OrderData.value.timeData = {
         days:0,
@@ -488,7 +489,7 @@ const GetOrderParticulars = (id:string,token?:string)=>{
         seconds:0
       }
     }
-    if(OrderData.value.status === 3 && OrderData.value.attribute != 2){
+    if(OrderData.value.status === OrderStatusEnum.WaitForReceiving && OrderData.value.attribute != 2){
       showLogistics.value = true
       let data = {
         orderCode:id,
@@ -527,6 +528,7 @@ const GetOrderParticulars = (id:string,token?:string)=>{
     }
   }
 }
+// 查询物流轨迹
 const GetTracesList = (data:any) => {
   TracesList({
     data

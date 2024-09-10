@@ -43,6 +43,7 @@ import {storeToRefs} from "pinia";
 import {useCommon} from "@/hooks";
 import useShare from "@/pages/OrderAgentResult/hooks/useShare";
 import AfterSaleCard from "@/pages/Order/components/AfterSaleCard.vue";
+import {OrderStatusEnum} from "@/pages/Order/hooks/showConfigEum";
 const { token } = storeToRefs(userInfoStore())
 const { jumpToUrl } = useCommon()
 const isNextPageFinishedRef = ref<boolean>(false)
@@ -168,7 +169,7 @@ async function GetOrderList(s:boolean){
         }
       }).then( res => {
         res.records.forEach(e=>{
-          if (e.status == 1 && e.cancellationTime){
+          if (e.status == OrderStatusEnum.Unpaid && e.cancellationTime){
             e.cancellationTime = Order_Time(e.createTime,e.cancellationTime)
             e.timeData = {
               days:0,

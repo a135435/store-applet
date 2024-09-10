@@ -111,6 +111,7 @@ const save = () => {
     return
   }
   CancelAfterSale({
+    // 3=仅取消订单
     data: {
       ...form.value,
       orderCode: code.value,
