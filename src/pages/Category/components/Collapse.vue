@@ -54,6 +54,7 @@ const handleCollapse = () => {
     isShow.value = !isShow.value;
 };
 const handleClick = (id: string) => {
+    isShow.value = false
     emits('update:cateId', id)
 }
 const getViewH = async (selector: string): Promise<number> => {

@@ -32,13 +32,12 @@ const navCateTypeMap: Record<number, { key: JumpSwitchType, type: GoodsType }> =
 }
 function switchTab(item) {
   const { pagePath, pointPage } = item
-  setTabbarDisplay(false)
   const cateKeys = Reflect.ownKeys(navCateTypeMap)
   const curCatePage = navCateTypeMap[String(pointPage)]
   if (cateKeys.includes(String(pointPage))) {
     jumpLaunchUrl(curCatePage.key, {
       type: curCatePage.type
-    },false)
+    },true)
   } else {
     wx.switchTab({ url: `/${pagePath}` })
   }
