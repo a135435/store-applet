@@ -18,6 +18,12 @@ page {
     --button-primary-border-color: var(--primary-color-gradient);
     --sidebar-selected-border-color: var(--primary-color-gradient);
 
+    --button-warning-background-color: var(--error-color-gradient);
+    --button-warning-border-color: var(--error-color-gradient);
+
+    --button-danger-background-color: var(--error-color);
+    --button-danger-border-color: var(--error-color);
+
     --step-size: 16rpx;
     --step-circle-size:var(--step-size);
 

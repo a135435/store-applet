@@ -202,7 +202,7 @@
 			</view>
 		</view>
 		<view class="footer-box" style="display: block;" v-if="existIntegral == GoodsExistIntegralEnum.Exist">
-			<van-button type="primary" round @click="handleShowModal('integral', 'shop')" custom-style='width:100%;'
+			<van-button type="error" round @click="handleShowModal('integral', 'shop')" custom-style='width:100%;'
 				:disabled="false">立即兑换</van-button>
 		</view>
 		<template v-else>
@@ -233,14 +233,14 @@
 								@click="handleShowModal('jionCart', 'cart')" :disabled="false">加入购物车</van-button>
 						</view>
 						<view class="store-btn">
-							<van-button type="primary" custom-style='width:100%;' round
+							<van-button type="danger" custom-style='width:100%;' round
 								@click="handleShowModal('jionCart', 'shop')" :disabled="false">{{
 									btnMap[`${tempGoodsInfo.isPres == 1 ? 'drug' : 'save'}`]
 								}}</van-button>
 						</view>
 					</view>
 					<view class="btn-cure" v-if="curType == GoodsType.THERAPY">
-						<van-button type="primary" round @click="handleSave('shop')" custom-style='width:100%;'
+						<van-button type="warning" round @click="handleSave('shop')" custom-style='width:100%;'
 							:disabled="false">提交需求</van-button>
 					</view>
 				</view>

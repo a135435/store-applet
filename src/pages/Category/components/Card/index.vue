@@ -18,18 +18,18 @@
 					&& (cardInfo.appletProductSpecDTOList && cardInfo.appletProductSpecDTOList.length > 1)" :price-font-size="36" /> -->
 				<template v-if="existIntegral == GoodsExistIntegralEnum.Exist">
 					<view @click.stop="handleClick">
-						<van-button type="primary" size="small" round>兑换</van-button>
+						<van-button type="danger" size="small" round>兑换</van-button>
 					</view>
 				</template>
 				<template v-else-if="storeQuality == StoreQualityEnum.public || isBindGroup">
 					<template v-if="cardInfo.type == GoodsType.COMMON_GOODS">
 						<view @click.stop="handleClick">
-							<van-button type="primary" size="small" round>购买</van-button>
+							<van-button type="danger" size="small" round>购买</van-button>
 						</view>
 					</template>
 					<template v-else>
 						<view @click.stop="handleClick" v-if="!cardInfo.purchaseCount">
-							<van-button type="primary" size="small" round>购买</van-button>
+							<van-button type="danger" size="small" round>购买</van-button>
 						</view>
 						<NumberBox :value="isNullOrUnDef(cardInfo.purchaseCount) ? 0 : cardInfo.purchaseCount"
 							:max-size="minSkuInfo.upper" :min-size="0" :max-stock="minSkuInfo.availStocks"

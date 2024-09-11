@@ -26,7 +26,7 @@
 				</view>
 			</view>
 			<view class="footer-box">
-				<van-button type="primary" custom-style='width: 100%;' round
+				<van-button type="warning" custom-style='width: 100%;' round
 					@click="handleClick" :disabled="!curSku">立即兑换</van-button>
 			</view>
 		</view>

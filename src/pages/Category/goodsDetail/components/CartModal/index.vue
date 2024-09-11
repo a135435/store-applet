@@ -60,8 +60,7 @@
 						</view>
 					</view>
 					<view class="footer-btn">
-						<van-button custom-style="padding:0 60rpx;width:100%;" round
-							color="var(--primary-color-gradient)" @click="handleClick">
+						<van-button custom-style="padding:0 60rpx;width:100%;" round type="warning" @click="handleClick">
 							{{ btnMap[btnStatus] }}
 						</van-button>
 					</view>

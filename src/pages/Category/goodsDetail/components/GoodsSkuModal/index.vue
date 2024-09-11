@@ -33,7 +33,7 @@
 				</view>
 			</view>
 			<view class="footer-box">
-				<van-button v-if="type === 'cart'" type="primary" custom-style='width: 100%;' round
+				<van-button v-if="type === 'cart'" type="warning" custom-style='width: 100%;' round
 					@click="handleClick(modalType)" :disabled="!cartNum">确定</van-button>
 				<view class="store-btn" v-if="type === 'shop'">
 					<view class="btn-box" v-if="tempRef.isVirtual != 1">
@@ -43,7 +43,7 @@
 					</view>
 					<!-- otc直接下单 处方药开放 -->
 					<view class="btn-box">
-						<van-button type="primary" custom-style='width:100%;' round @click="handleClick('shop')"
+						<van-button type="warning" custom-style='width:100%;' round @click="handleClick('shop')"
 							:disabled="!cartNum || !curSku">{{ tempRef.isPres == 1 ? '开方购买' : "去下单" }}</van-button>
 					</view>
 				</view>
