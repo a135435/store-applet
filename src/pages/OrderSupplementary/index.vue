@@ -62,7 +62,7 @@ interface Params {
 type TypeCard = 'member' | 'course' | 'goods'
 type StoreType = 'common' | 'medicine'
 const { storeType } = storeToRefs(systemStore()) 
-const { jumpToUrl } = useCommon()
+const { jumpLaunchUrl } = useCommon()
 const initParams: Params = {
     memberName: '请选择',
     memberInfo: {
@@ -75,6 +75,7 @@ const initParams: Params = {
         groupMgrName: "",
         dealerId: "",
         dealerName: "",
+        appid: "",
     },
     courseName: '请选择',
     courseInfo: {
@@ -163,7 +164,7 @@ const handleSave = async () => {
             complete: () => {
                 setTimeout(() => {
                     const urlKey = modal.value.goodsType !== 2 ? 'Cate' : 'Therapy'
-                    jumpToUrl(urlKey, {
+                    jumpLaunchUrl(urlKey, {
                         placeOrder: 1,
                         type: modal.value.goodsType
                     })
