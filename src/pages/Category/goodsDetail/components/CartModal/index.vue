@@ -278,7 +278,7 @@ watch(() => props.show, (val) => {
 				.footer-price {
 					display: flex;
 					align-items: center;
-					color: var(--primary-color);
+					color: var(--error-color);
 					margin-right: 15rpx;
 
 					.price-icon {
