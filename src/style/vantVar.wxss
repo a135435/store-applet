@@ -1,9 +1,10 @@
 page {
     --primary-color:#4DA4FF;
-    --primary-color-gradient: linear-gradient( 90deg, #FF782F 0%, #FF3B2F 100%);
+    --primary-color-gradient: linear-gradient( 90deg, #4E96FF 0%, #4ED5FF 100%);
     --primary-color-fill-color:#f5faff;    
 
     --error-color: #FF3B2F;
+    --error-color-gradient: linear-gradient( 90deg, #FF782F 0%, #FF3B2F 100%);
     --error-color-fill-color:#FFEDED;
 
     --warming-color:#FF4D00;
