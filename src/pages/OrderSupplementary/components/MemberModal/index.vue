@@ -48,7 +48,7 @@ export interface MemberInfo {
 	groupMgrName:string,
 	dealerId:string,
 	dealerName:string,
-	appid:string,
+	wxAppld:string,
 }
 interface Params {
 	keyword: string;

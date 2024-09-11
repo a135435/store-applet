@@ -75,7 +75,7 @@ const initParams: Params = {
         groupMgrName: "",
         dealerId: "",
         dealerName: "",
-        appid: "",
+        wxAppld: "",
     },
     courseName: '请选择',
     courseInfo: {
