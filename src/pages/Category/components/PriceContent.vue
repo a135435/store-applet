@@ -1,7 +1,7 @@
 <template>
 	<slot v-if="isUseSlot">
 		<view class="cure-price" :style="customSlotDefaultStyle">
-			￥{{ dailyCost.toFixed(remainder) }}元/日
+			￥<text>{{ dailyCost.toFixed(remainder) }}</text>元/日
 		</view>
 	</slot>
 	<view class="shop-price" :style="customStyle" v-else>
@@ -108,6 +108,7 @@ const priceStyle = computed<StyleValue>(() => {
 </script>
 
 <style lang="scss" scoped>
+@import '@/static/css/fonts.scss';
 .shop-price {
 	display: flex;
 	align-items: center;
@@ -118,6 +119,7 @@ const priceStyle = computed<StyleValue>(() => {
 
 	.price-icon,
 	.price-warp {
+		font-family: "DINPro";
 		display: inline-block;
 	}
 
@@ -144,6 +146,9 @@ const priceStyle = computed<StyleValue>(() => {
 	border-radius: 40rpx;
 	padding: 8rpx 15rpx;
 	margin-right: 10rpx;
-	font-size: 20rpx;
+	font-size: 24rpx;
+	text{
+		font-family: "DINPro";
+	}
 }
 </style>

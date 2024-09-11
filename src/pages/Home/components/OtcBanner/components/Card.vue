@@ -13,6 +13,7 @@
             </view>
             <view class="footer-box">
                 <PriceContent :sku-info="curGoodsInfo" :price-font-size="32" />
+                <view class="sale">已售<text>{{ saleCount }}</text></view>
             </view>
         </div>
     </view>
@@ -23,7 +24,7 @@ import { computed, type StyleValue } from "vue";
 import MaskBanner from "@/components/MaskBanner/index.vue";
 import GoodsTitle from "@/pages/Category/goodsDetail/components/GoodsTitle.vue";
 import PriceContent from "@/pages/Category/components/PriceContent.vue";
-import { filterSkuMin,contrastMinPriceSku } from "@/utils/commonUtils";
+import { saleComputedSum, genSaleCount, contrastMinPriceSku } from "@/utils/commonUtils";
 import { isNumber } from "@/utils/isUtils";
 import { useCommon } from "@/hooks";
 type Props = { cardInfo: any, customStyle: StyleValue, imgHeight: string | number, imgWidth: string | number, placeOrder?: string, }
@@ -47,6 +48,10 @@ const curGoodsInfo = computed(() => {
         upper: minSkuInfo?.upper || 1,
     };
 });
+const saleCount = computed<string>(() => {
+    const sumCount = genSaleCount(props.cardInfo?.appletProductSpecDTOList || [])
+    return saleComputedSum(sumCount)
+})
 </script>
 <style scoped lang="scss">
 .card-item {
@@ -57,10 +62,11 @@ const curGoodsInfo = computed(() => {
         position: relative;
     }
 
-    
-    .card-footer{
+
+    .card-footer {
         padding: 16rpx 16rpx 24rpx 16rpx;
         box-sizing: border-box;
+
         .content-box {
             margin-bottom: 16rpx;
             display: -webkit-box;
@@ -71,29 +77,22 @@ const curGoodsInfo = computed(() => {
             font-size: 28rpx;
             font-weight: bold;
         }
+
         .footer-box {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            font-size: 24rpx;
-    
-            .price {
-                font-size: 24rpx;
-                font-weight: bold;
-                color: var(--error-color);
-    
+            font-size: 20rpx;
+
+            .sale {
+                word-break: break-all;
+                color: #999;
+
                 text {
-                    &:nth-child(2) {
-                        font-size: 30rpx;
-                        font-weight: bold;
-                    }
+                    font-family: "DINPro";
                 }
             }
         }
-    }
-
-    &:nth-last-child(-n+2) {
-        margin-bottom: 0;
     }
 }
 </style>
