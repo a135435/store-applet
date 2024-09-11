@@ -1,0 +1,9 @@
+$font-url: 'https://store-test.jiuwei.cloud';
+@font-face {
+    font-family: "yousheziti";
+    src: url("#{$font-url}/fonts/YouSheBiaoTiHei-2.ttf");
+}
+@font-face {
+    font-family: "DINPro";
+    src: url("#{$font-url}/fonts/DINPro.ttf");
+}
