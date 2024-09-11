@@ -87,7 +87,7 @@
 									</TagBtn>
 								</view>
 							</template>
-							<TagBtn :active="true" type="warning" v-if="!isNullOrUnDef(curGoodsInfo.points)"
+							<TagBtn :active="true" type="danger" v-if="!isNullOrUnDef(curGoodsInfo.points)"
 								custom-style="margin:0 20rpx 20rpx 0;border-radius:8rpx;background-color: transparent !important;">
 								可获得{{ curGoodsInfo.points }}积分
 							</TagBtn>
@@ -142,7 +142,7 @@
 								</TagBtn>
 							</view>
 						</template>
-						<TagBtn :active="true" type="warning" v-if="!isNullOrUnDef(curGoodsInfo.points)"
+						<TagBtn :active="true" type="danger" v-if="!isNullOrUnDef(curGoodsInfo.points)"
 							custom-style="margin:0 20rpx 20rpx 0;border-radius:8rpx;background-color: transparent !important;">
 							可获得{{ curGoodsInfo.points }}积分
 						</TagBtn>

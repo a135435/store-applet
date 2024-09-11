@@ -25,7 +25,7 @@
 								<view class="info-price">
 									<PriceContent :sku-info="item" price-key="minPrice" :price-font-size="36">
 									</PriceContent>
-									<NumberBox :value="item.count" :disabled-input="true" :disabled-add="item.disabled" :disabled-decrease="item.disabled" :max-stock="item.availStocks" @onStep='handleStepChange($event, item)'
+									<NumberBox :value="item.count" theme="primary" :disabled-add="item.disabled" :disabled-decrease="item.disabled" :max-stock="item.availStocks" @onStep='handleStepChange($event, item)'
 										:maxSize='item.upper'></NumberBox>
 								</view>
 							</view>

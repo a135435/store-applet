@@ -20,7 +20,7 @@
 			<view class="sku-list">
 				<view class="tag-item" @click='handleSkuClick(item)'
 					v-for="item in skuList" :key="item.specId">
-					<TagBtn :active='item.id === curSku' type="warning" :custom-style="customStyleTag">
+					<TagBtn :active='item.id === curSku' type="danger" :custom-style="customStyleTag">
 						{{ item.name || item.specName }}
 					</TagBtn>
 				</view>

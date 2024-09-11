@@ -3,10 +3,10 @@
 		<view class="pre-btn" @click.stop="handleChange('decrease')">
 			<van-icon name="minus" size="24rpx" />
 		</view>
-		<view class="content">
+		<view class="content" @click.stop="()=>{}">
 			<input type="text" :disabled="disabledInput" v-model="tempValue" @input="handleInput" @blur="handleBlur">
 		</view>
-		<view class="sub-btn" @click.stop="handleChange('add')">
+		<view class="sub-btn" :class="{[props.theme]:true}" @click.stop="handleChange('add')">
 			<van-icon name="plus" size="24rpx" />
 		</view>
 	</view>
@@ -24,6 +24,7 @@ interface Props {
 	disabledInput?: boolean;
 	disabledAdd?: boolean;
 	disabledDecrease?: boolean;
+	theme:'primary'|'danger'|'success'
 }
 type StepType = 'add' | 'decrease'
 const props = withDefaults(defineProps<Props>(), {
@@ -33,7 +34,8 @@ const props = withDefaults(defineProps<Props>(), {
 	step: 1,
 	maxStock: 1,
 	isUseStockTip: true,
-	disabledInput: false,
+	disabledInput: true,
+	theme:'danger'
 })
 const emits = defineEmits<{
 	(e: 'update:value', value: number): void;
@@ -114,6 +116,17 @@ watch(() => props.value, (val) => {
 </script>
 
 <style scoped lang="scss">
+.primary {
+    background-color: var(--primary-color) !important;
+}
+
+.success {
+    background-color: var(--success-color) !important;
+}
+
+.danger {
+    background-color: var(--error-color) !important;
+}
 .number-box {
 	display: flex;
 	align-items: center;

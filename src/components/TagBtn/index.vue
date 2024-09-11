@@ -6,7 +6,7 @@
 
 <script setup lang="ts">
 import type { StyleValue } from "vue";
-type BtnType = "primary" | "success" | "warning" | "danger";
+type BtnType = "primary" | "success" | "danger";
 const props = withDefaults(
     defineProps<{
         active: boolean;
@@ -36,11 +36,6 @@ const props = withDefaults(
     color: var(--success-color) !important;
 }
 
-.warning-active {
-    border-color: #ff6864 !important;
-    background-color: #f5faff !important;
-    color: #ff6864 !important;
-}
 
 .danger-active {
     border-color: var(--error-color) !important;

@@ -12,7 +12,7 @@
 							:class="{ shelve: item.availStocks == 0 || item.isPublish !== 1 }">
 							<view class="check-icon" @click="handleCheck(item)">
 								<CheckBox :value="item.isCheck" :disabled='item.disabled'
-									checked-color='var(--primary-color)'>
+									checked-color='var(--error-color)'>
 								</CheckBox>
 							</view>
 							<view class="cart-warp">
@@ -37,7 +37,7 @@
 												@click="handleDel({ productId: item.productId, specId: item.specId })">
 												删除</view>
 										</view>
-										<NumberBox :value="item.count" :disabled-add="item.disabled" :disabled-decrease="item.disabled" :disabled-input="true" :max-stock="item.availStocks"
+										<NumberBox :value="item.count" :disabled-add="item.disabled" :disabled-decrease="item.disabled" :max-stock="item.availStocks"
 											@onStep='handleStepChange($event, item)' :maxSize='item.upper'></NumberBox>
 									</view>
 								</view>

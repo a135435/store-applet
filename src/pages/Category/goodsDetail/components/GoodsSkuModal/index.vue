@@ -20,7 +20,7 @@
 			</view>
 			<view class="sku-list" v-if="tempRef.type == GoodsType.COMMON_GOODS">
 				<view class="tag-item" @click='handleSkuClick(item)' v-for="item in skuList" :key="item.id">
-					<TagBtn :active='item.id === curSku' type="warning" :custom-style="[customStyleTag]">
+					<TagBtn :active='item.id === curSku' type="danger" :custom-style="[customStyleTag]">
 						{{ item.name }}
 					</TagBtn>
 				</view>
@@ -28,7 +28,7 @@
 			<view class="add-cart">
 				<view class="add-title">数量</view>
 				<view class="add-opt">
-					<NumberBox :value="cartNum" :max-stock="curGoodsInfo.availStocks" @update:value='handleStepChange'
+					<NumberBox :value="cartNum" :disabled-input="false" :max-stock="curGoodsInfo.availStocks" @update:value='handleStepChange'
 						:maxSize='curGoodsInfo.upper' />
 				</view>
 			</view>
