@@ -11,6 +11,9 @@
                 <view class="info-name">{{ userInfo.nickname ? userInfo.nickname : '未设置昵称' }}</view>
                 <!-- <view class="info-id">{{ userInfo.id }}</view> -->
             </view>
+            <view class="header-contact" >
+                <button open-type="contact" > <image :src="contact" mode="scaleToFill" /> 客服</button>
+            </view>
         </view>
         <userLevel :presentLevel="presentLevel" v-if="isUseLevel"  />
 
@@ -83,6 +86,7 @@ import { useLevel } from "@/pages/IntegralHome/hooks"
 import { routesMap } from '@/routes/maps';
 import Tabbar from "@/components/Tabbar/index.vue"
 import { useTabbar } from "@/components/Tabbar/hooks/useTabbar";
+import contact from "@/static/images/user/contact.png"
 
 const { setSelectedTabKey,setTabbarDisplay } = useTabbar()
 const { presentLevel , isUseLevel } = useLevel();
@@ -316,19 +320,19 @@ watch(()=>token.value,(newV)=>{
 .user {
     height: calc(100vh - $tabber-height);
     overflow-y: auto;
-    padding: 40rpx;
+    padding: 24rpx;
     box-sizing: border-box;
 
     .header {
         display: flex;
-
+        align-items: center;
         .haeder-avatar {
             width: 120rpx !important;
             height: 120rpx;
             border-radius: 50%;
             overflow: hidden;
             margin-right: 40rpx;
-
+            
             image {
                 width: 100%;
                 height: 100%;
@@ -336,19 +340,41 @@ watch(()=>token.value,(newV)=>{
         }
 
         .header-info {
-            display: flex;
-            width: calc(100% - 120rpx - 40rpx) !important;
-            flex-direction: column;
-            justify-content: center;
+            width: calc(100% - 120rpx - 40rpx - 120rpx ) !important;
 
             .info-name {
                 font-size: 32rpx;
                 font-weight: bold;
             }
+        }
+        .header-contact{
+            width: 120rpx;
+            position: relative;
+            right: -24rpx;
 
-            .info-id {
-                font-size: 28rpx;
-                color: #999;
+            :deep(button){
+                height: 48rpx;
+                line-height: 50rpx;
+                outline: none;
+                background: transparent;
+                margin: 0;
+                padding: 0;
+                padding-left: 14rpx;
+                box-sizing: border-box;
+                font-size: 24rpx;
+                background: #FFFFFF;
+                display: flex;
+                align-items:center ;
+                color: #666666;
+                border-radius: 48rpx 0rpx 0rpx 48rpx;
+                &::after{
+                    border: none;
+                }
+            }
+            image{
+                width: 32rpx;
+                height: 32rpx;
+                margin-right: 10rpx;
             }
         }
     }
@@ -450,7 +476,7 @@ watch(()=>token.value,(newV)=>{
     }
 
     .myService {
-        margin-top: 40rpx;
+        margin-top: 16rpx;
         background: #fff;
         border-radius: 20rpx;
 
@@ -528,6 +554,6 @@ watch(()=>token.value,(newV)=>{
 page {
     height: 100%;
     // 背景渐变
-    background: linear-gradient(180deg, #D3E6FF 0%, #DCF7FF 25%, #F8F8F8 50%, #F8F8F8 100%);
+    background: linear-gradient(180deg, #FFEDE9 0%, #FFECD7 25%, #F3F3F3 50%, #F3F3F3 100%);
 }
 </style>

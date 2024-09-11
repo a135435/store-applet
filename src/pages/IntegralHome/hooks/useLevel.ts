@@ -104,7 +104,7 @@ export default function useLevel(){
                 
             })
             levels.value = levelsData;
-            presentLevel.value = levelsData[currentIndex]
+            presentLevel.value = {...levelsData[currentIndex],index:currentIndex}
             isUseLevel.value = true
         }).catch(err=>{
             console.log(err,'会员等级信息错误');

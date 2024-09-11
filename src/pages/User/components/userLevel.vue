@@ -1,86 +1,91 @@
 <template>
-    <view class="level-view" :style="{ color: presentLevel.color }" @click="toIntegral" >
-        <image class="level-view-Bg" :src="presentLevel.bgImg" mode="scaleToFill" />
-        <view class="level-view-type"> {{ presentLevel.type }} </view>
-        <view class="level-view-title"> {{ presentLevel.title }} </view>
-        <view class="level-propgress">
-            <view class="propgress-title"> {{ presentLevel.needIntegral }} </view>
-            <van-progress :percentage="presentLevel.progressNum" stroke-width="5" track-color="#ffffff" :show-pivot="false"
-                :color="presentLevel.progressColor" />
+    <view class="level-view" @click="toIntegral" style="background:url(../../../static/images/user/VIPBG.png) no-repeat;background-size: 100% 100%; "  >
+        <image
+        class="logo"
+            :src="vipLogo"
+            mode="scaleToFill"
+        />
+        <view class="LVInfo" >
+            <view class="LVTitle" >{{presentLevel.title}}</view>
+            <view class="LVNeedNext" >{{presentLevel.needIntegral}}</view>
         </view>
+        <view class="rightBtn" ><view class="text" :data-content="'LV'+presentLevel.sort+'.0'" >LV{{presentLevel.sort}}.0</view></view>
     </view>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, toRefs, onMounted } from 'vue';
-// import { useSystemStoreWithoutSetup } from '@/stores/modules/system';
-// const {navigationConfigList} = useSystemStoreWithoutSetup();
 import { navigateTo , switchTab } from '@/routes/utils/navigateUtils';
 import { RouteName } from '@/routes/enums/routeNameEnum';
-// import { routesMap } from '@/routes/maps';
+import vipLogo from "@/static/images/user/vipLogo.png"
+
+
 
 const toIntegral = ()=>{
-    // console.log(navigationConfigList,'当前tabbar');
-    // const isTabbar = navigationConfigList.some(item=>item.pagePath == routesMap[RouteName.IntegralHome].path )
-    // console.log(isTabbar);
-    // const jumpWay = isTabbar ? switchTab : navigateTo;
     switchTab({
         url:RouteName.IntegralHome,
     })
-    
 }
 
 const props = defineProps<{ presentLevel: any }>()
+console.log(props.presentLevel,'presentLevel');
+
 
 </script>
 <style scoped lang="scss">
+@import '@/static/css/fonts.scss';
+
 .level-view {
     position: relative;
     width: 100%;
-    height: 380rpx;
-    margin-top: -30rpx;
-    // border: 1px solid red;
-    .level-view-Bg {
-        width: 100%;
-        height: 100%;
-        position: absolute;
-        top: 0px;
-        left: 0px;
-        z-index: -1;
+    height: 100rpx;
+    margin-top: 32rpx ;
+    display: flex;
+    align-items: center;
+    padding: 0rpx 40rpx;
+    box-sizing: border-box;
+    justify-content: space-between;
+    gap: 10rpx;
+    .logo{
+        width: 40rpx;
+        height: 40rpx;
     }
-
-    .level-view-type {
-        font-size: 25rpx;
-        position: absolute;
-        top: 33%;
-        left: 32rpx;
-    }
-
-    .level-view-title {
-        text-align: center;
-        width: 100rpx;
-        font-size: 22rpx;
-        position: absolute;
-        top: 15.5%;
-        left: 15rpx;
+    .LVInfo{
+        flex: 1;
+        width: 80%;
         color: white;
+        .LVTitle{
+            font-family:"yousheziti" ;
+        }
+        .LVNeedNext{
+            font-size: 16rpx;
+            letter-spacing: 3rpx;
+        }
     }
-
-    .level-propgress {
-        width: 90%;
-        position: absolute;
-        bottom: 12%;
-        left: 32rpx;
-
-        .propgress-title {
-            font-size: 22rpx;
-            margin: 20rpx 0rpx;
-            display: flex;
-            align-items: center;
-
-            .customer-icon {
-                width: 20rpx;
-                height: 20rpx;
+    .rightBtn{
+        padding: 10rpx 36rpx;
+        font-size: 32rpx;
+        text-align: center;
+        box-sizing: border-box;
+        font-family: "yousheziti";
+        background:linear-gradient(90deg, #FFFFFF, #FFBA7D) ;
+        height: 48rpx;
+        border-radius: 48rpx;
+        border:#FFD2B5 ;
+        .text{
+            background: white;
+            -webkit-background-clip: text;
+            line-height: 28rpx;
+            color: transparent;
+            position: relative;
+            &::after {
+                content: attr(data-content);
+                background: linear-gradient(to right, #FF532F, #FF9E2F);
+                -webkit-background-clip: text;
+                text-align: center !important;
+                -webkit-text-stroke: 0;
+                position: absolute;
+                top: 0;
+                left: 0;
             }
         }
     }

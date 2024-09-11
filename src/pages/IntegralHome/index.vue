@@ -117,7 +117,7 @@
 
 
                         <template v-for="item in categoryListGoods" :key="item.classifyId">
-                            <BannerContainer :id="'jump' + item.classifyId" custom-style="margin-top: 16rpx"
+                            <BannerContainer :id="'jump' + item.classifyId" :bgColor="modelBgColor" custom-style="margin-top: 8rpx"
                                 :isShowLine="false" v-if="item.goodsData.length > 0" :title="item.title"
                                 :isShowMore="item.isHaveMore" :jumpPage="item.jumpPage" :jumpParams="{
                                     id: item.classifyId,
@@ -125,7 +125,7 @@
                                     isIntegral: GoodsExistIntegralEnum.Exist,
                                     channelId: channelId
                                 }">
-                                <goods-card :goodsData="item.goodsData" class="goodsCard"></goods-card>
+                                <waterfallFlow :goodsList="item.goodsData" class="goodsCard"></waterfallFlow>
                             </BannerContainer>
                         </template>
 
@@ -135,7 +135,7 @@
                         <goods-card :goodsData="[]" class="goodsCard"></goods-card>
                     </BannerContainer> -->
                         <!-- 范围筛选 -->
-                        <BannerContainer custom-style="margin: 16rpx 0rpx;" id="fan" :is-show-title="false">
+                        <BannerContainer custom-style="margin: 8rpx 0rpx;" bgColor="linear-gradient(180deg, #FFF 110rpx, #F3F3F3 110rpx)" id="fan" :is-show-title="false">
                             <filter-goods class="goodsCard" ref="filterGoodsRef" />
                         </BannerContainer>
                     </view>
@@ -193,7 +193,8 @@ import everyday from "@/static/images/integralHome/everyday.png"
 import lookGoods from "@/static/images/integralHome/lookGoods.png"
 import BannerContainer from "@/components/BannerContainer/index.vue";
 import slideshow from "./components/slideshow.vue"
-import goodsCard from "./components/goodsCard.vue"
+// import goodsCard from "./components/goodsCard.vue";
+import waterfallFlow from "./components/waterfallFlow/index.vue"
 import levelSwiper from "./components/levelSwiper.vue"
 import filterGoods from "./components/filterGoods.vue"
 import { GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum"
@@ -217,6 +218,7 @@ const { hintText, pointChannelData, integralBalance, getBalance , channelPopupSh
 const { categoryData, categoryListGoods, getExchangeGoods } = useClassification(getIsShowIntegralStore);
 const { currentRef , levels , isUseLevel , getLevelInfo } = useLevel();
 
+const modelBgColor = ref("linear-gradient(180deg, #FFE0BD 0rpx, #FFFFFF 100rpx ,rgba(0,0,0,0) 300rpx)")
 
 import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
 const userStore = useUserInfoStoreWithoutSetup();
@@ -455,7 +457,7 @@ onHide(()=>{
 
         .mainContainer {
             border-radius: 48rpx 48rpx 0rpx 0rpx;
-            background: linear-gradient(180deg, #ffffff 400rpx, #FCFAE5 600rpx, #FCFAE5 100%);
+            background: linear-gradient(180deg, #ffffff 400rpx, #F3F3F3 600rpx, #F3F3F3 100%);
 
             .levelTitle {
                 padding: 32rpx 56rpx 0rpx 56rpx;

@@ -3,7 +3,7 @@
         <view class="userInfo">
             <view class="userInfo-title">个人信息</view>
             <van-cell-group :border="false">
-                <van-cell title="我的头像" center>
+                <van-cell title="我的头像" center is-link :clickable="false">
                     <button :open-type="userStore.token?'chooseAvatar':''" @chooseavatar="updateAvtar">
                         <view>
                             <van-image round width="60rpx" height="60rpx"
@@ -28,7 +28,7 @@
                         </view>
                     </van-cell>
                 </view> -->
-                <van-cell v-for="(item, index) in agreementMap" :title="item.title" is-link
+                <van-cell v-for="(item, index) in agreementMap" :title="item.title" is-link border
                     @click="toAgreement(item.key, item.title)" :key="index"></van-cell>
             </van-cell-group>
         </view>

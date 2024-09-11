@@ -82,6 +82,7 @@ const isNoStock = (skuList) => {
   grid-template-columns: repeat(2, 1fr);
   /* 每行两个元素 */
   gap: 20rpx;
+  
 
   .goodsItem {
     // border: 1px solid red;
@@ -89,6 +90,7 @@ const isNoStock = (skuList) => {
     justify-content: space-between;
     flex-direction: column;
     gap: 12rpx;
+    background: #FFFFFF ;
 
     .goodsImage {
       position: relative;

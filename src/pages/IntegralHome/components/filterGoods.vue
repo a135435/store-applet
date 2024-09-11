@@ -4,7 +4,8 @@
         <van-tab v-for="(item, index) in filterItems" :key="item.id" :title="item.siftName"></van-tab>
     </van-tabs>
     <view class="goods-card">
-        <goods-card :goodsData="goodsData" />
+        <!-- <goods-card :goodsData="goodsData" /> -->
+         <waterfallFlow :goodsList="goodsData" />
     </view>
     <LoadLoading :show='loading' />
 
@@ -12,7 +13,8 @@
 
 <script setup lang="ts">
 import { ref, reactive, toRefs, onMounted } from 'vue';
-import goodsCard from "./goodsCard.vue"
+// import goodsCard from "./goodsCard.vue";
+import waterfallFlow from "./waterfallFlow/index.vue"
 import { onLoad } from '@dcloudio/uni-app';
 import { getPointSift, getPointProduct } from "@/services/api/integralStore";
 import LoadLoading from "@/components/LoadLoading/index.vue"

@@ -1,7 +1,7 @@
 <template>
 	<view class="confirmOrder">
-		<div class="shopperInfo" v-if="goodsData[0]?.isVirtual == 1">
-			<div class="title">请完善订单信息</div>
+		<view class="shopperInfo" v-if="goodsData[0]?.isVirtual == 1">
+			<view class="title">请完善订单信息</view>
 			<van-cell-group :border="false">
 				<van-field :value="defaultAddress.name" :border="false" placeholder="请填写联系人姓名" input-align="right"
 					:maxlength="5" error-message-align="right" :error-message="(form_static && !defaultAddress.name) || (errors.name && defaultAddress.name)
@@ -30,10 +30,10 @@
 						? ''
 						: '请输入正确的微信昵称'
 						">
-					<div slot="input" class="inputSlot">
+					<view slot="input" class="inputSlot">
 						<input v-model="defaultAddress.csWxNickname" type="nickname" placeholder="请填写联系人微信昵称"
 							@change="inputChange('csWxNickname', $event)" :maxlength="16" />
-					</div>
+					</view>
 					<template #label>
 						<span>
 							微信昵称<span class="requiredIcon">*</span>
@@ -42,7 +42,7 @@
 				</van-field>
 
 			</van-cell-group>
-		</div>
+		</view>
 		<view class="addAddress" v-else>
 			<view v-if="!isDefaultAddress" class="addAddressBorder" @click="toAddAddressList"><van-icon
 					name="plus" />&nbsp;&nbsp;添加收货地址</view>
@@ -157,6 +157,7 @@ import { systemConfigEnum } from "@/enum/systemConfigEnum"
 const { subscribeMessage } = useSubscribeMessage()
 import { IntegralCreateOrder } from "@/services/api/integralStore"
 import { GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
+import cartLogo from "@/static/images/cart/logo.png";
 const form_static = ref<boolean>(true);
 // 输入框校验
 const validationRules = {
