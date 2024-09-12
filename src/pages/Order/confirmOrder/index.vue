@@ -699,6 +699,7 @@ page {
 		width: calc( 100% - 48rpx );
 		padding: 24rpx;
     	box-sizing: border-box;
+		z-index: 999;
 		.footer-content {
 			display: flex;
 			align-items: center;
