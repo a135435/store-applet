@@ -151,13 +151,13 @@
 				<view class="content-warp">
 					<BannerContainer custom-style="margin-bottom:20rpx;" :is-show-title="false"
 						v-if="existIntegral == GoodsExistIntegralEnum.Exist || curType == GoodsType.COMMON_GOODS">
-						<view class="banner-sku">
+						<view class="banner-sku" @click="handleShowModal('sku')">
 							<!-- <view class="sku-list">
 								<view class="sku-item" v-for="item in skuList" :key="item.id" @click='changeSku(item)'>
 									<TagBtn :active='item.id == curSku' :custom-style="customStyleTag">
 										{{ item.name || item.specName }}
 									</TagBtn>
-								</view>
+								</view>Z
 							</view> -->
 							<view class="sku-left">
 								<view class="label">规格</view>
@@ -165,7 +165,7 @@
 									已选：{{ curGoodsInfo.name || curGoodsInfo.specName}}
 								</view>
 							</view>
-							<view class="sku-right" @click="handleShowModal('sku')">
+							<view class="sku-right">
 								<van-icon name="arrow" />
 							</view>
 						</view>
@@ -209,14 +209,14 @@
 			<view class="footer-box" v-if="storeQuality == StoreQualityEnum.public || isBindGroup">
 				<view class="footer-left">
 					<view class="share">
-						<image src="../../../static/images/common/share.png" mode="aspectFill"></image>
-						<view class="share-text">分享</view>
-						<button open-type="share"></button>
-					</view>
-					<view class="share">
 						<image src="../../../static/images/common/consult.png" mode="aspectFill"></image>
 						<view class="share-text">咨询</view>
 						<button open-type="contact" @contact="contactUs"></button>
+					</view>
+					<view class="share">
+						<image src="../../../static/images/common/share.png" mode="aspectFill"></image>
+						<view class="share-text">分享</view>
+						<button open-type="share"></button>
 					</view>
 					<view class="cart" @click="handleShowModal('cart')"
 						v-if="(curType == GoodsType.OTC_DRUG || curType == GoodsType.COMMON_GOODS) && tempGoodsInfo.isVirtual != 1">
@@ -750,7 +750,7 @@ onLoad((options: Options) => {
 				}
 
 				.cart-text {
-					color: #666666;
+					color: #191919;
 					font-size: 20rpx;
 				}
 			}
@@ -759,7 +759,7 @@ onLoad((options: Options) => {
 				position: relative;
 
 				.share-text {
-					color: #666666;
+					color: #191919;
 					font-size: 20rpx;
 				}
 
