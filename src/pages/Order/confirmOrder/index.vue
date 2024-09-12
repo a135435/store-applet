@@ -71,18 +71,8 @@
 					<view class="goodsName">{{ productStr(item) }}</view>
 					<view class="goodsSku" v-if="item.type == 3 || isIntegral">{{ item.specName }}</view>
 					<view class="priceAndNum">
-						<view class="goodsPrice-Integral goodsPrice" v-if="isIntegral">
-							<text class="integralNum">{{ item.exchangePoints }}<text class="integralText">积分</text>
-							</text>
-							<text class="addIcon" v-if="item.exchangePrice > 0">+</text>
-							<text class="priceNumber" v-if="item.exchangePrice > 0"> <text
-									class="totalMoneyIconM">￥</text>{{
-										(item.exchangePrice / 100).toFixed(2) }}</text>
-						</view>
-						<view class="goodsPrice" v-else>
-							<text class="totalMoneyIconS">￥</text>
-							<text class="priceNumber">{{ getPriceOractivity(item) }}</text>
-						</view>
+						<integralPrice :integral="item.exchangePoints" :money="item.exchangePrice" v-if="isIntegral" />
+						<price :price="getPriceOractivity(item)" large-size="36rpx" small-size="24rpx" v-else />
 						<view class="goodsNumber"><van-icon name="cross" />{{ item.count }}</view>
 					</view>
 				</view>
@@ -100,42 +90,43 @@
 			<view class="priceBox">
 				<view class="priceItem">
 					<view class="priceItemTitle cGray">商品金额</view>
-					<view class="priceItemMoney"><text class="totalMoneyIconS">￥</text><text class="moneyNumber">{{
-						(goodsAmount / 100).toFixed(2) }}</text></view>
+					<price :price="goodsAmount" large-size="28rpx" small-size="20rpx" />
 				</view>
 				<view class="priceItem" v-if="isIntegral">
 					<view class="priceItemTitle cGray">积分支付</view>
-					<view class="priceItemMoney"><text class="moneyNumber">{{ totalPoints }}积分</text></view>
+					<integralPrice :integral="totalPoints" />
+
 				</view>
 				<view class="priceItem" v-if="!(goodsData[0]?.isVirtual == 1)">
-					<view class="priceItemTitle cGray">快递费用</view>
-					<view class="priceItemMoney"><text class="totalMoneyIconS">￥</text><text class="moneyNumber">{{
-						(shippingFee / 100).toFixed(2) }}</text></view>
+					<view class="priceItemTitle cGray">邮费</view>
+					<price :price="shippingFee" large-size="28rpx" small-size="20rpx" />
 				</view>
 			</view>
 			<view class="totalPrice cGray">
-				合计：<view class="priceItemMoney">
-					<text class="integralNum" v-if="totalPoints > 0">{{ totalPoints }}<text
-							class="integralText">积分</text></text>
-					<text class="addIcon" v-if="totalPoints > 0 && money > 0">+</text>
-					<text class="totalMoneyIconS" v-if="money > 0">￥</text>
-					<text class="moneyNumber" v-if="money > 0">{{ (money / 100).toFixed(2) }}</text>
-				</view>
+				合计：
+				<integralPrice :integral="totalPoints" large-size="36rpx" small-size="24rpx" :money="money" />
+
 			</view>
 		</view>
 		<view class="returnPoints" v-if="returnPoints > 0">
-			订单完成后可获得{{ returnPoints }}积分
+			<image class="coins" :src="coins" mode="scaleToFill" />
+			<text>订单完成后可获得<text class="number">{{ returnPoints }}</text>积分</text>
 		</view>
 		<view class="footer">
-			<view class="footerLeft">
-				<text class="totalText">需付款</text>
-				<view class="totalMoney"><text class="totalMoneyIcon">￥</text> <text class="moneyNumber">{{ (money /
-					100).toFixed(2) }}</text></view>
-			</view>
-			<view class="payBtn">
-				<van-button type="primary" round block @click="payFn">提交订单</van-button>
+				<view class="footer-content">
+				<view class="footer-left">
+					<image :src="cartLogo" mode="aspectFit"></image>
+					<view class="footer-text"> 需付款 </view>
+					<view class="footer-price">
+						<price :price="money" large-size="40rpx" small-size="24rpx" />
+					</view>
+				</view>
+				<view class="footer-right" @click="payFn">
+					提交订单
+				</view>
 			</view>
 		</view>
+
 	</view>
 </template>
 
@@ -157,7 +148,10 @@ import { systemConfigEnum } from "@/enum/systemConfigEnum"
 const { subscribeMessage } = useSubscribeMessage()
 import { IntegralCreateOrder } from "@/services/api/integralStore"
 import { GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
+import coins from "@/static/images/order/confirmOrder/coins.png"
 import cartLogo from "@/static/images/cart/logo.png";
+import integralPrice from "@/components/PriceModal/integralPrice.vue"
+import price from "@/components/PriceModal/price.vue"
 const form_static = ref<boolean>(true);
 // 输入框校验
 const validationRules = {
@@ -234,14 +228,8 @@ const productStr = (item) => {
 }
 // 计算价格或活动价格
 const getPriceOractivity = (item) => {
-	return item.priceType == 0 ? (item.price / 100).toFixed(2) : (item.activityPrice / 100).toFixed(2)
+	return item.priceType == 0 ? item.price : item.activityPrice;
 }
-// 计算商品总数
-// const goodsTotalFn = () => {
-// 	return goodsData.value.reduce((total, item) => {
-// 		return total + item.count
-// 	}, 0)
-// }
 
 // 默认地址
 const defaultAddress = reactive({
@@ -437,6 +425,8 @@ page {
 }
 </style>
 <style lang="scss">
+@import '@/static/css/fonts.scss';
+
 .confirmOrder {
 	padding: 24rpx;
 	padding-bottom: 140rpx;
@@ -608,24 +598,6 @@ page {
 					margin-top: 12rpx;
 				}
 
-				.goodsPrice {
-					color: var(--primary-color);
-
-					.priceNumber {
-						font-size: 36rpx;
-					}
-				}
-
-				.goodsPrice-Integral {
-					.integralNum {
-						font-size: 36rpx;
-					}
-
-					.integralText {
-						font-size: 28rpx;
-					}
-				}
-
 				.goodsNumber {
 					font-size: 32rpx;
 					color: #666666;
@@ -677,13 +649,6 @@ page {
 					font-size: 28rpx;
 				}
 
-				.priceItemMoney {
-					color: var(--primary-color);
-
-					.moneyNumber {
-						font-size: 28rpx;
-					}
-				}
 			}
 		}
 
@@ -692,10 +657,6 @@ page {
 			justify-content: flex-end;
 			align-items: flex-end;
 			padding: 16rpx 0;
-
-			.priceItemMoney {
-				color: var(--primary-color);
-			}
 
 			.totalPriceTitle {
 				font-size: 28rpx;
@@ -711,74 +672,90 @@ page {
 	}
 
 	.returnPoints {
+		display: flex;
+		align-items: center;
 		background: #fff;
 		padding: 24rpx;
 		border-radius: 16rpx;
 		color: #666666;
 		font-size: 28rpx;
+
+		.coins {
+			width: 32rpx;
+			height: 32rpx;
+		}
+
+		.number {
+			font-family: "DINPro";
+			color: var(--error-color);
+			font-weight: bold;
+		}
 	}
 
+	// 底部样式
 	.footer {
 		position: fixed;
-		padding: 20rpx 20rpx 60rpx 20rpx;
-		box-sizing: border-box;
-		left: 0;
-		bottom: 0;
-		width: 100%;
-		height: 140rpx;
-		background: #fff;
-		z-index: 999;
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-
-		.footerLeft {
+		bottom: 50rpx;
+		width: calc( 100% - 48rpx );
+		padding: 24rpx;
+    	box-sizing: border-box;
+		.footer-content {
 			display: flex;
 			align-items: center;
-		}
+			background-color: #fff;
+			border-radius: 66rpx;
+			overflow: hidden;
+			box-shadow: 0rpx 6rpx 28rpx 0rpx rgba(172, 172, 172, 0.4);
 
-		.totalText {
-			margin-left: 20rpx;
-			height: 30rpx;
-			font-size: 26rpx;
-			color: #666666;
-		}
 
-		.totalMoney {
+			.footer-left {
+				flex: 1;
+				display: flex;
+				align-items: center;
+				padding: 24rpx 15rpx 24rpx 48rpx;
+			}
 
-			.moneyNumber {
-				color: var(--primary-color);
+			image {
+				margin-right: 24rpx;
+				width: 64rpx;
+				height: 64rpx;
+			}
+
+			.footer-right {
+				display: flex;
+				font-size: 32rpx;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				background-color: var(--error-color);
+				color: #fff;
+				width: 192rpx;
+				height: 112rpx;
 				font-weight: 500;
-				font-size: 52rpx;
+
+				.footer-text {
+					color: #666666;
+					padding-top: 8rpx;
+					font-size: 32rpx;
+
+				}
+
+				.footer-price {
+					display: flex;
+					color: var(--error-color);
+					// margin-right: 15rpx;
+				}
+
+				button::after {
+					border: none;
+				}
+			}
+
+			.login-tip {
+				font-weight: bold;
+				font-size: 28rpx;
 			}
 		}
-
-		.payBtn {
-			// 占满flex剩余空间
-			flex: 1;
-			height: 80rpx;
-			margin-left: 20rpx;
-		}
-	}
-
-	.integralNum {
-		font-size: 36rpx;
-	}
-
-	.integralText {
-		font-size: 28rpx;
-	}
-
-	// ￥符号
-	.totalMoneyIcon {
-		color: var(--primary-color);
-		font-size: 24rpx;
-	}
-
-	// ￥符号小
-	.totalMoneyIconS {
-		color: var(--primary-color);
-		font-size: 20rpx;
 	}
 
 	.totalMoneyIconM {

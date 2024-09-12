@@ -34,7 +34,7 @@ import { saleComputedSum, genSaleCount } from "@/utils/commonUtils";
 import MaskBanner from "@/components/MaskBanner/index.vue";
 import empty from "@/static/images/category/empty.png"
 import { GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
-import integralPrice from "./integralPrice.vue"
+import integralPrice from "@/components/PriceModal/integralPrice.vue"
 import { useCommon } from "@/hooks";
 const { jumpToUrl } = useCommon();
 const props = defineProps<{
@@ -102,6 +102,8 @@ const isNoStock = (skuList) => {
         padding: 16rpx;
         box-sizing: border-box;
         .goodsName {
+            box-sizing: border-box;
+            margin-bottom: 16rpx;
             font-weight: bold;
             color: #333333;
             font-size: 28rpx;

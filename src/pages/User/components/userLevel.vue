@@ -1,5 +1,5 @@
 <template>
-    <view class="level-view" @click="toIntegral" style="background:url(../../../static/images/user/VIPBG.png) no-repeat;background-size: 100% 100%; "  >
+    <view class="level-view" @click="toIntegral" :style="{background:`url(${vipBg})` ,backgroundSize: '100% 100%' }"  >
         <image
         class="logo"
             :src="vipLogo"
@@ -17,8 +17,7 @@
 import { navigateTo , switchTab } from '@/routes/utils/navigateUtils';
 import { RouteName } from '@/routes/enums/routeNameEnum';
 import vipLogo from "@/static/images/user/vipLogo.png"
-
-
+import vipBg from "@/static/images/user/VIPBG.png"
 
 const toIntegral = ()=>{
     switchTab({
@@ -44,6 +43,7 @@ console.log(props.presentLevel,'presentLevel');
     padding: 0rpx 40rpx;
     box-sizing: border-box;
     justify-content: space-between;
+    background-repeat: no-repeat;
     gap: 10rpx;
     .logo{
         width: 40rpx;

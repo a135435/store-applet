@@ -115,7 +115,6 @@
                         </view>
                     </BannerContainer> -->
 
-
                         <template v-for="item in categoryListGoods" :key="item.classifyId">
                             <BannerContainer :id="'jump' + item.classifyId" :bgColor="modelBgColor" custom-style="margin-top: 8rpx"
                                 :isShowLine="false" v-if="item.goodsData.length > 0" :title="item.title"
@@ -124,11 +123,10 @@
                                     name: item.title,
                                     isIntegral: GoodsExistIntegralEnum.Exist,
                                     channelId: channelId
-                                }">
+                                }" @clickMore="clickMoreFn(item)" >
                                 <waterfallFlow :goodsList="item.goodsData" class="goodsCard"></waterfallFlow>
                             </BannerContainer>
                         </template>
-
 
                         <!-- 我能兑 -->
                         <!-- <BannerContainer id="iCan" custom-style="margin-top: 16rpx" :isShowLine="false" title="我能兑">
@@ -181,7 +179,7 @@
 import { getParamByKey } from "@/services/api/system"
 import { ref, computed, watch } from "vue"
 import { useCommon } from "@/hooks";
-const { jumpToUrl, contactUs , jumpSwitchUrl } = useCommon();
+const { jumpToUrl, contactUs , jumpSwitchUrl , jumpLaunchUrl } = useCommon();
 import searchIcon from "@/static/images/home/search.png";
 import switchover from "@/static/images/integralHome/switchover.png"
 import tip from "@/static/images/common/tip.png";
@@ -217,6 +215,7 @@ const { pointRuleData } = usePointRule(getIsShowIntegralStore);
 const { hintText, pointChannelData, integralBalance, getBalance , channelPopupShow , closeChannelPopup ,channelConfirm , channelId , channelName } = useIntegralInfo(getIsShowIntegralStore);
 const { categoryData, categoryListGoods, getExchangeGoods } = useClassification(getIsShowIntegralStore);
 const { currentRef , levels , isUseLevel , getLevelInfo } = useLevel();
+
 
 const modelBgColor = ref("linear-gradient(180deg, #FFE0BD 0rpx, #FFFFFF 100rpx ,rgba(0,0,0,0) 300rpx)")
 
@@ -254,6 +253,16 @@ const isLogin = computed(() => {
     return !isEmpty(userStore.token) && !isNullOrUnDef(userStore.token)
 })
 
+const clickMoreFn = (item)=>{
+    const jump = item.jumpPage == "Cate" ? jumpLaunchUrl : jumpToUrl ;
+    
+    jump(item.jumpPage,{
+        id: item.classifyId,
+        name: item.title,
+        isIntegral: GoodsExistIntegralEnum.Exist,
+        channelId: channelId.value
+    })
+}
 
 
 const targetId = ref('')
