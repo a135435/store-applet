@@ -9,7 +9,7 @@ import {
 } from "@/routes/utils/navigateUtils";
 import { RouteName } from "@/routes/enums/routeNameEnum";
 import {useTabbar} from "@/components/Tabbar/hooks/useTabbar";
-export type JunmpType =
+export type JumpType =
   | "GoodsDetail"
   | "Login"
   | "Search"
@@ -77,7 +77,7 @@ export default function () {
       }px`,
     };
   });
-  const jumpToUrl = (type: JunmpType, info: any = {}) => {
+  const jumpToUrl = (type: JumpType, info: any = {}) => {
     navigateTo({
       url: urlMap[type],
       props: {
@@ -101,7 +101,7 @@ export default function () {
    * @param info 参数
    * @param isDisplayTab 是否隐藏tabbar
    */
-  const jumpLaunchUrl = (type: JumpSwitchType | JunmpType, info: any = {},isDisplayTab:boolean = false) => {
+  const jumpLaunchUrl = (type: JumpSwitchType | JumpType, info: any = {},isDisplayTab:boolean = false) => {
     const newPathMap = {
       ...urlMap,
       ...urlSwitchMap,

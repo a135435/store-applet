@@ -2,7 +2,7 @@ import { pointProductPage , categoryList , pointProductSearch } from "@/services
 import { onLoad } from "@dcloudio/uni-app";
 import integralImg from "@/static/images/integralHome/integral.png"
 import canConvert from "@/static/images/integralHome/canConvert.png"
-import { JunmpType } from "@/hooks/useCommon"
+import { JumpType } from "@/hooks/useCommon"
 
 import { ref } from "vue"
  
@@ -44,7 +44,7 @@ export default function useClassification(isShow){
         isHaveMore:boolean,
         classifyId:string,
         goodsData:any[],
-        jumpPage:JunmpType
+        jumpPage:JumpType
     }[]>([
         {
             title:'我能兑',
@@ -62,7 +62,7 @@ export default function useClassification(isShow){
                 isHaveMore:boolean,
                 classifyId:string,
                 goodsData:any[],
-                jumpPage:JunmpType
+                jumpPage:JumpType
             } = {
                 title:categoryList[i].name,
                 isHaveMore:false,

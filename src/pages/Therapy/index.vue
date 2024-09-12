@@ -42,7 +42,7 @@ import goodsEmpty from "@/static/images/category/empty.png";
 import LoadLoading from "@/components/LoadLoading/index.vue";
 import { useCateData, useGoodData } from "@/pages/Category/hooks";
 import Navigation from "@/components/Navigation/index.vue";
-import useCommon,{ type JunmpType } from "@/hooks/useCommon";
+import useCommon,{ type JumpType } from "@/hooks/useCommon";
 import Tabbar from "@/components/Tabbar/index.vue"
 import { useTabbar } from "@/components/Tabbar/hooks/useTabbar";
 import { routesMap } from "@/routes/maps";
@@ -57,7 +57,7 @@ const initParams = {
 }
 const { jumpToUrl,handleBack } = useCommon()
 const modal = ref({ ...initParams })
-const backPath = ref<JunmpType>(null)
+const backPath = ref<JumpType>(null)
 const { goodsList, loadGoodsData, reloadGoodsData, goodsLoading } = useGoodData({
     isUseToken:true,
     modal,

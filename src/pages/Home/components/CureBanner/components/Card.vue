@@ -15,7 +15,7 @@
         </view>
         <view class="footer-box">
             <PriceContent :sku-info="curGoodsInfo" :is-use-slot="true"></PriceContent>
-            <view class="sale">已售{{ saleCount }}</view>
+            <view class="sale">已售<text>{{ saleCount }}</text></view>
         </view>
     </view>
 </template>
@@ -57,6 +57,7 @@ const curGoodsInfo = computed(() => {
 </script>
 
 <style scoped lang="scss">
+@import '@/static/css/fonts.scss';
 .card-warp {
     box-sizing: border-box;
     width: 100%;
@@ -97,11 +98,10 @@ const curGoodsInfo = computed(() => {
         .sale {
             word-break: break-all;
             color: #999;
+            text{
+                font-family: "DINPro";
+            }
         }
-    }
-
-    &:nth-last-child(-n+2) {
-        margin-bottom: 0;
     }
 }
 </style>
