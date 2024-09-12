@@ -43,7 +43,8 @@
         </view> -->
         <!-- 底部按钮 -->
         <view class="footerBtn">
-            <buttonGroup v-if="userStore.token" title="保存" @cancel="onCancel" @confirm="editUserInfoFn" />
+            <!-- <buttonGroup v-if="userStore.token" title="保存" @cancel="onCancel" @confirm="editUserInfoFn" /> -->
+            <van-button v-if="userStore.token" @click="editUserInfoFn" type="primary" round block >保存</van-button>
             <van-button v-else @click="toLogin" type="primary" round block >登录查看个人信息</van-button>
         </view>
     </view>

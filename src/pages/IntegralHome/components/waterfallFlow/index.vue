@@ -4,10 +4,14 @@
             <goods-card  :goodsData="item"  ></goods-card>
         </view>
     </view>
+    <van-empty description="暂无商品" :image='empty' v-if="goodsList.length == 0" />
+
 </template>
 
 <script setup lang="ts">
 import goodsCard from "./components/card.vue";
+import empty from "@/static/images/category/empty.png"
+
 const props = withDefaults(defineProps<{
     goodsList: any[]
 }>(), {
