@@ -116,7 +116,7 @@
                     </BannerContainer> -->
 
                         <template v-for="item in categoryListGoods" :key="item.classifyId">
-                            <BannerContainer :id="'jump' + item.classifyId" :bgColor="modelBgColor" custom-style="margin-top: 8rpx"
+                            <BannerContainer :id="'jump' + item.classifyId" :bgColor="modelBgColor" custom-style="margin-top: 16rpx"
                                 :isShowLine="false" v-if="item.goodsData.length > 0" :title="item.title"
                                 :isShowMore="item.isHaveMore" :jumpPage="item.jumpPage" :jumpParams="{
                                     id: item.classifyId,
