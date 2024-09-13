@@ -133,7 +133,7 @@
                         <goods-card :goodsData="[]" class="goodsCard"></goods-card>
                     </BannerContainer> -->
                         <!-- 范围筛选 -->
-                        <BannerContainer custom-style="margin: 8rpx 0rpx;" bgColor="linear-gradient(180deg, #FFF 110rpx, #F3F3F3 110rpx)" id="fan" :is-show-title="false">
+                        <BannerContainer custom-style="margin: 8rpx 0rpx;" :bgColor="modelBgColor" id="fan" :is-show-title="false">
                             <filter-goods class="goodsCard" ref="filterGoodsRef" />
                         </BannerContainer>
                     </view>
@@ -666,6 +666,9 @@ onHide(()=>{
         // padding: 0rpx 12rpx !important;
         white-space: nowrap;
         width: 100% !important;
+    }
+    :deep(.van-tabs__scroll){
+        background: transparent;
     }
 }
 </style>
