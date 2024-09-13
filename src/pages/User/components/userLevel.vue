@@ -70,10 +70,11 @@ console.log(props.presentLevel,'presentLevel');
         background:linear-gradient(90deg, #FFFFFF, #FFBA7D) ;
         height: 48rpx;
         border-radius: 48rpx;
-        border:#FFD2B5 ;
+        border:#FFD2B5 1px solid ;
         .text{
             background: white;
             -webkit-background-clip: text;
+            -webkit-text-stroke: 1rpx white;
             line-height: 28rpx;
             color: transparent;
             position: relative;
