@@ -40,7 +40,7 @@
               </view>
             </view>
             <view class="card-text">
-              <view v-show="item.type == 3 || isIntegral=='1'" class="item-desc" style="margin-right: auto">
+              <view v-show="item.orderItemDTOList[0].type == orderItemType.Common || isIntegral=='1'" class="item-desc" style="margin-right: auto">
                 <text>{{item.orderItemDTOList[0].specName}}</text>
               </view>
               <view class="item-desc" style="margin-left: auto">
@@ -123,7 +123,7 @@ import type { card_list } from "@/pages/Order/hooks/type";
 import {navigateTo} from '@/routes/utils/navigateUtils';
 import {RouteName} from "@/routes/enums/routeNameEnum";
 import {order} from "@/pages/Order/hooks";
-import {OrderStatusEnum, OrderTypeEnum} from "@/pages/Order/hooks/showConfigEum";
+import {orderItemType, OrderStatusEnum, OrderTypeEnum} from "@/pages/Order/hooks/showConfigEum";
 import {OrderFromType} from "@/enum/goodsTypeEnum";
 const {
   productStr,
