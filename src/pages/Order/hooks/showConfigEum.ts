@@ -47,3 +47,12 @@ export const enum CustomerOperation{
     /**客户退货超时 */
     RETURN_TIMEOUT = 24,
 }
+
+export const enum orderItemType{
+    /**药品 */
+    Drug = 1,
+    /**疗法 */
+    Therapy = 2,
+    /**普通商品 */
+    Common = 3,
+}
