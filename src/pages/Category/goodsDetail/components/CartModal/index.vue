@@ -53,10 +53,8 @@
 					<view class="footer-right">
 						<view class="footer-text">合计</view>
 						<view class="footer-price">
-							<text class="price-icon">￥</text>
-							<text class="price-warp">
-								{{ sumPrice.toFixed(2) }}
-							</text>
+							<PriceContent :price="sumPrice" :is-cut="false" :price-font-size="32">
+							</PriceContent>
 						</view>
 					</view>
 					<view class="footer-btn">

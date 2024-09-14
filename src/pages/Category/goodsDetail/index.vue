@@ -23,11 +23,14 @@
 								<view class="content-info">
 									<view class="info-label">
 										<text>活动价</text>
-										<text>￥</text>
+										<!-- <text>￥</text> -->
 									</view>
-									<view class="info-price">
+									<!-- <view class="info-price">
 										<text>{{ ((curGoodsInfo.activityPrice || 0) / 100).toFixed(2) }}</text>
-									</view>
+									</view> -->
+									<PriceContent :price="curGoodsInfo.activityPrice || 0"
+										custom-style="color: #fff;font-weight:500;" :price-pre-font-size="32"
+										:price-font-size="52" />
 								</view>
 								<view class="content-rectangle" :style="{ 'background-image': `url(${rectangleBg})` }">
 									<!-- <image mode="heightFix" src="../../../static/images/category/rectangle.png"></image> -->
@@ -40,13 +43,16 @@
 							</view>
 							<view class="price-content">
 								<view class="content-info">
-									<view class="info-label" style="padding-top: 8rpx;">
+									<view class="info-label">
 										<text>日常价</text>
-										<text>￥</text>
+										<!-- <text>￥</text> -->
 									</view>
-									<view class="info-price" style="font-size: 32rpx;">
+									<PriceContent :price="curGoodsInfo.price || 0"
+										custom-style="color: #fff;font-weight:500;" :price-pre-font-size="20"
+										:price-font-size="32" />
+									<!-- <view class="info-price" style="font-size: 32rpx;">
 										<text>{{ ((curGoodsInfo.price || 0) / 100).toFixed(2) }}</text>
-									</view>
+									</view> -->
 								</view>
 							</view>
 						</view>
@@ -55,44 +61,39 @@
 						<view class="warp-sold">{{ initSaled }}</view>
 					</view>
 					<view class="content-banner footer-warp">
-						<view class="banner-header">
-							<view class="banner-price">
-								<template v-if="curType == GoodsType.THERAPY">
-									<view class="price-tag" style="background-color:#4BE092">{{
-										isNumber(curGoodsInfo.dailyCost) ? (curGoodsInfo.dailyCost / 100).toFixed(2)
-											:
-											0 }}元/日</view>
-									<view class="price-tag" style="background-color:#ff6864">用药周期{{
-										curGoodsInfo.cycle || 0
-									}}天
-									</view>
-								</template>
+						<!-- <view class="banner-header" v-if="curType == GoodsType.THERAPY">
+							<view class="price-tag" style="background-color:#4BE092">{{
+								isNumber(curGoodsInfo.dailyCost) ? (curGoodsInfo.dailyCost / 100).toFixed(2)
+									:
+									0 }}元/日</view>
+							<view class="price-tag" style="background-color:#ff6864">用药周期{{
+								curGoodsInfo.cycle || 0
+							}}天
 							</view>
-						</view>
-						<view class="banner-desc">
+						</view> -->
+						<view class="banner-desc" style="margin-bottom: 16rpx;">
 							<GoodsTitle :customStyle="{ 'fontSize': '28rpx' }" :state="tempGoodsInfo" />
 						</view>
 						<view class="tag-list" v-if="curType == GoodsType.THERAPY">
-							<TagBtn :active="true" custom-style="margin:0 20rpx 20rpx 0;" v-for="item in tagList"
+							<TagBtn :active="true" :custom-style="customStyleTag" v-for="item in tagList"
 								:key="item.id">
 								{{ item.name || item.specName }}
 							</TagBtn>
 						</view>
-						<view class="tag-list" v-if="existIntegral == GoodsExistIntegralEnum.NotExist">
+						<view class="tag-list" style="margin-bottom: 12rpx;" v-if="existIntegral == GoodsExistIntegralEnum.NotExist">
 							<template v-for="(item, index) in expressTagList" :key="item.id">
 								<view @click="showExpressTip = true" v-if="item.isShow">
-									<TagBtn :active="true"
-										custom-style="margin:0 20rpx 20rpx 0;border-radius:8rpx;background-color: transparent !important;">
+									<TagBtn :active="true" :custom-style="customTagStyle">
 										{{ item.name }}
 									</TagBtn>
 								</view>
 							</template>
 							<TagBtn :active="true" type="danger" v-if="!isNullOrUnDef(curGoodsInfo.points)"
-								custom-style="margin:0 20rpx 20rpx 0;border-radius:8rpx;background-color: transparent !important;">
+								:custom-style="customTagStyle">
 								可获得{{ curGoodsInfo.points }}积分
 							</TagBtn>
 						</view>
-						<view class="banner-durp" v-if="curType == GoodsType.OTC_DRUG && tempGoodsInfo.isPres == 1">
+						<view class="banner-durp" style="margin-bottom: 0;" v-if="curType == GoodsType.OTC_DRUG && tempGoodsInfo.isPres == 1">
 							<view class="price-tag" style="background-color:#4BE092">处方药</view>
 							<text>处方药须凭处方在药师指导下购买和使用</text>
 						</view>
@@ -104,21 +105,17 @@
 							<IntegralContent :sku-info="curGoodsInfo"
 								v-if="existIntegral == GoodsExistIntegralEnum.Exist">
 							</IntegralContent>
-							<PriceContent :sku-info="curGoodsInfo" v-else-if="!isExistActivePrice" />
-							<template v-if="curType == GoodsType.THERAPY">
-								<view class="price-tag" style="background-color:#4BE092">{{
-									isNumber(curGoodsInfo.dailyCost) ? (curGoodsInfo.dailyCost / 100).toFixed(2)
-										:
-										0 }}元/日</view>
-								<view class="price-tag" style="background-color:#ff6864">用药周期{{
-									curGoodsInfo.cycle || 0
-								}}天
-								</view>
-							</template>
+							<PriceContent :sku-info="curGoodsInfo" v-else-if="!isExistActivePrice"
+								:price-pre-font-size="32" :price-font-size="52" />
 						</view>
 						<view class="sold" v-if="!isExistActivePrice">
 							{{ initSaled }}
 						</view>
+					</view>
+					<view class="tag-list" v-if="curType == GoodsType.THERAPY">
+						<TagBtn :active="true" :custom-style="customTagStyle" v-for="item in tagList" :key="item.id">
+							{{ item.name || item.specName }}
+						</TagBtn>
 					</view>
 					<view class="banner-desc">
 						<GoodsTitle :customStyle="{ 'fontSize': '28rpx' }" :state="tempGoodsInfo" />
@@ -127,23 +124,26 @@
 						<view class="price-tag" style="background-color:#4BE092">处方药</view>
 						<text>处方药须凭处方在药师指导下购买和使用</text>
 					</view>
-					<view class="tag-list" v-if="curType == GoodsType.THERAPY">
-						<TagBtn :active="true" custom-style="margin:0 20rpx 20rpx 0;" v-for="item in tagList"
-							:key="item.id">
-							{{ item.name || item.specName }}
-						</TagBtn>
+					<view class="banner-durp" v-if="curType == GoodsType.THERAPY">
+						<view class="price-tag" style="background-color:#4BE092">{{
+							isNumber(curGoodsInfo.dailyCost) ? (curGoodsInfo.dailyCost / 100).toFixed(2)
+								:
+								0 }}元/日</view>
+						<view class="price-tag" style="background-color:#ff6864">用药周期{{
+							curGoodsInfo.cycle || 0
+						}}天
+						</view>
 					</view>
 					<view class="tag-list" v-if="existIntegral == GoodsExistIntegralEnum.NotExist">
 						<template v-for="(item, index) in expressTagList" :key="item.id">
 							<view @click="showExpressTip = true" v-if="item.isShow">
-								<TagBtn :active="true"
-									custom-style="margin:0 20rpx 20rpx 0;border-radius:8rpx;background-color: transparent !important;">
+								<TagBtn :active="true" :custom-style="customTagStyle">
 									{{ item.name }}
 								</TagBtn>
 							</view>
 						</template>
 						<TagBtn :active="true" type="danger" v-if="!isNullOrUnDef(curGoodsInfo.points)"
-							custom-style="margin:0 20rpx 20rpx 0;border-radius:8rpx;background-color: transparent !important;">
+							:custom-style="customTagStyle">
 							可获得{{ curGoodsInfo.points }}积分
 						</TagBtn>
 					</view>
@@ -157,12 +157,12 @@
 									<TagBtn :active='item.id == curSku' :custom-style="customStyleTag">
 										{{ item.name || item.specName }}
 									</TagBtn>
-								</view>Z
+								</view>
 							</view> -->
 							<view class="sku-left">
 								<view class="label">规格</view>
 								<view class="content">
-									已选：{{ curGoodsInfo.name || curGoodsInfo.specName}}
+									已选：{{ curGoodsInfo.name || curGoodsInfo.specName }}
 								</view>
 							</view>
 							<view class="sku-right">
@@ -191,7 +191,8 @@
 							<image :src="detailLogo" mode="aspectFit" style="width: 48rpx; height: 48rpx"></image>
 						</template>
 						<!-- 药品说明书 -->
-						<view class="midicinal-container"  v-if="curType == GoodsType.OTC_DRUG && tempGoodsInfo.isPres == 0">
+						<view class="midicinal-container"
+							v-if="curType == GoodsType.OTC_DRUG && tempGoodsInfo.isPres == 0">
 							<MedicinalExplian :state="productInsertsDTO"></MedicinalExplian>
 						</view>
 						<view class="info-rich" v-if="tempGoodsInfo.desc">
@@ -202,7 +203,7 @@
 			</view>
 		</view>
 		<view class="footer-box" style="display: block;" v-if="existIntegral == GoodsExistIntegralEnum.Exist">
-			<van-button type="error" round @click="handleShowModal('integral', 'shop')" custom-style='width:100%;'
+			<van-button type="warning" round @click="handleShowModal('integral', 'shop')" custom-style='width:100%;'
 				:disabled="false">立即兑换</van-button>
 		</view>
 		<template v-else>
@@ -229,7 +230,7 @@
 				<view class="footer-right">
 					<view class="btn-store" v-if="curType == GoodsType.OTC_DRUG || curType == GoodsType.COMMON_GOODS">
 						<view class="store-btn" v-if="tempGoodsInfo.isVirtual != 1">
-							<van-button type="default" custom-style='color:#fff;background:#FFCD02;width:100%;' round
+							<van-button custom-style='color:#fff;background:#FFCD02;width:100%;' round
 								@click="handleShowModal('jionCart', 'cart')" :disabled="false">加入购物车</van-button>
 						</view>
 						<view class="store-btn">
@@ -303,7 +304,7 @@ const { tempGoodsInfo, initSaled, showSku, detailId, productInsertsDTO, existInt
 	modalType, productRemark, _btnType, curType, showIntegralModal } = useGoodsInfo()
 const { getCartCount, tempCartNum, showCartModal, btnMap } = useCartInfo()
 const { handleSave, curSku, curGoodsInfo, skuList, discountPrice, isExistActivePrice, setMinSkuData } = useCart({ goodsInfo: tempGoodsInfo, isWatchGoods: false, placeOrder, existIntegral })
-const { tagList, expressTagList, showExpressTip } = useCureInfo(tempGoodsInfo, curGoodsInfo)
+const { tagList, expressTagList, showExpressTip, customTagStyle } = useCureInfo(tempGoodsInfo, curGoodsInfo)
 const containerStyle = computed<StyleValue>(() => {
 	let result: StyleValue = {};
 	if (isExistActivePrice.value) {
@@ -408,7 +409,8 @@ onLoad((options: Options) => {
 	height: 10rpx;
 	border-radius: 4rpx;
 }
-:deep .wx-swiper-dots{
+
+:deep .wx-swiper-dots {
 	padding-bottom: 42rpx;
 }
 
@@ -572,10 +574,11 @@ onLoad((options: Options) => {
 
 							.content-info {
 								display: flex;
+								align-items: baseline;
 								margin-right: 8rpx;
 
 								.info-label {
-									padding-top: 28rpx;
+									// padding-top: 28rpx;
 									font-size: 24rpx;
 								}
 

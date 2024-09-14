@@ -5,19 +5,20 @@
 		</view>
 	</slot>
 	<view class="shop-price" :style="customStyle" v-else>
-		<text class="price-icon">￥</text>
-		<text class="price-warp" :style="priceStyle" v-if="isAutoComputed">
+		<view class="price-icon" :style="pricePreStyle">￥</view>
+		<view class="price-warp" :style="priceStyle" v-if="isAutoComputed">
 			<template v-if="priceInfo.max > 0">
 				{{ `${priceInfo.min.toFixed(remainder)}~${priceInfo.max.toFixed(remainder)}` }}
 			</template>
 			<template v-else>
 				{{ priceInfo.min.toFixed(remainder) }}
 			</template>
-		</text>
-		<text class="price-warp" :style="priceStyle" v-else>
-			{{  _price.toFixed(remainder) }}
-		</text>
-		<text class="price-suffix" v-if="isSuffix">{{ suffix }}</text>
+		</view>
+		<view class="price-warp" :style="priceStyle" v-else>
+			{{  priceStr }}
+		</view>
+		<view class="price-icon" :style="pricePreStyle">{{ remainderStr }}</view>
+		<view class="price-suffix" v-if="isSuffix">{{ suffix }}</view>
 	</view>
 </template>
 
@@ -49,6 +50,8 @@ const props = withDefaults(defineProps<{
 	//价格字体大小
 	priceFontSize: number | string,
 	customPriceStyle?: StyleValue,
+	pricePreFontSize?: number | string,
+	customPrePriceStyle?: StyleValue,
 	//价格后缀
 	suffix: string,
 	isSuffix: boolean,
@@ -67,6 +70,8 @@ const props = withDefaults(defineProps<{
 	priceFontSize: 40,
 	suffix: '起',
 	isSuffix: false,
+	pricePreFontSize:24,
+	customPrePriceStyle:'',
 	usePriceSlot: false,
 	priceKey:'price'
 })
@@ -90,7 +95,24 @@ const priceInfo = computed<Info>(() => {
 })
 const _price = computed<number>(() => {
 	let price = props.skuInfo[props.priceKey] || props.price
-	return props.isCut ? price / 100 : price
+	let result = props.isCut ? price / 100 : price
+	return result.toFixed(props.remainder)
+})
+const priceStr = computed(() => {
+	const str = _price.value.toString()
+	const index = str.indexOf('.')
+	if (index > -1) {
+		return str.substring(0, index)
+	}
+	return str
+})
+const remainderStr = computed(() => {
+	const str = _price.value.toString()
+	const index = str.indexOf('.')
+	if (index > -1) {
+		return '.'+str.substring(index + 1)
+	}
+	return ''
 })
 const dailyCost = computed<number>(() => {
 	let price = props.skuInfo.dailyCost || props.price
@@ -105,37 +127,39 @@ const priceStyle = computed<StyleValue>(() => {
 		props.customPriceStyle,
 	]
 })
+const pricePreStyle = computed<StyleValue>(() => {
+	return [
+		{
+			fontSize: isNumber(props.pricePreFontSize) ? `${props.pricePreFontSize}rpx` : props.pricePreFontSize,
+		},
+		props.customPrePriceStyle,
+	]
+})
 </script>
 
 <style lang="scss" scoped>
 @import '@/static/css/fonts.scss';
 .shop-price {
 	display: flex;
-	align-items: center;
+	align-items: baseline;
 	color: var(--error-color);
 	margin-right: 20rpx;
 	font-size: 24rpx;
 	flex-wrap: wrap;
+	font-family: "DINPro";
+	font-weight: bold;
 
 	.price-icon,
 	.price-warp {
-		font-family: "DINPro";
 		display: inline-block;
 	}
-
-	.price-icon {
-		padding-top: 4rpx;
-	}
-
 
 	.price-warp {
 		word-break: break-all;
 		font-size: 40rpx;
-		font-weight: bold;
 	}
 
 	.price-suffix {
-		padding-top: 4rpx;
 		color: #000;
 	}
 }
@@ -144,9 +168,9 @@ const priceStyle = computed<StyleValue>(() => {
 	color: #fff;
 	background-color: var(--error-color);
 	border-radius: 40rpx;
-	padding: 8rpx 15rpx;
 	margin-right: 10rpx;
 	font-size: 24rpx;
+	padding: 4rpx 19rpx;
 	text{
 		font-family: "DINPro";
 	}
