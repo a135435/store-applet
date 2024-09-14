@@ -64,7 +64,7 @@
                             </view>
                         </BannerContainer>
                         <!-- 轮播 -->
-                        <view>
+                        <view class="swiper" >
                             <slideshow />
                         </view>
 
@@ -116,7 +116,7 @@
                     </BannerContainer> -->
 
                         <template v-for="item in categoryListGoods" :key="item.classifyId">
-                            <BannerContainer :id="'jump' + item.classifyId" :bgColor="modelBgColor" custom-style="margin-top: 16rpx"
+                            <BannerContainer :id="'jump' + item.classifyId" :bgColor="modelBgColor"
                                 :isShowLine="false" v-if="item.goodsData.length > 0" :title="item.title"
                                 :isShowMore="item.isHaveMore" :jumpPage="item.jumpPage" :jumpParams="{
                                     id: item.classifyId,
@@ -475,6 +475,9 @@ onHide(()=>{
             }
 
             .mainContainerContent {
+                .swiper{
+                    margin-bottom: 16rpx;
+                }
                 .classifyContainer {
                     display: flex;
                     overflow-x: auto;
