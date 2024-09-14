@@ -9,10 +9,10 @@
         </view>
         <div class="card-footer">
             <view class="content-box">
-                <GoodsTitle :state="cardInfo" :custom-style="{ fontSize: '28rpx' }"></GoodsTitle>
+                <GoodsTitle :state="cardInfo" :custom-style="{ fontSize: '28rpx',fontWeight:'normal' }"></GoodsTitle>
             </view>
             <view class="footer-box">
-                <PriceContent :sku-info="curGoodsInfo" :price-font-size="32" />
+                <PriceContent :sku-info="curGoodsInfo" />
                 <view class="sale">已售<text>{{ saleCount }}</text></view>
             </view>
         </div>

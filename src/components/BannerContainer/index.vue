@@ -66,7 +66,7 @@ const handleMore = () => {
 <style scoped lang="scss">
 .banner-container {
     width: 100%;
-    padding: 16rpx;
+    padding: 24rpx 16rpx;
     box-sizing: border-box;
     border-radius: 24rpx;
 

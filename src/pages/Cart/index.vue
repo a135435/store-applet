@@ -54,7 +54,7 @@
 					<!-- <view class="footer-text">已选{{ chooseSum }}件</view> -->
 					<view class="footer-text">合计</view>
 					<view class="footer-price">
-						<PriceContent :price="sumPrice" :is-cut="false" :is-auto-computed="false" />
+						<PriceContent :price="sumPrice" :is-cut="false" />
 					</view>
 				</view>
 				<view class="footer-right"  @click="handleClick">

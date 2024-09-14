@@ -289,6 +289,7 @@ onMounted(() => {
         .content-warp{
             border-bottom: 2rpx solid #EEEEEE;
             padding: 24rpx 0;
+            margin: 0;
             &:last-child{
                border-bottom: none;
             }

@@ -41,16 +41,18 @@ const handleClick = (info: any) => {
 
 	.side-item {
 		box-sizing: border-box;
-		padding: 10rpx 5rpx;
+		padding: 30rpx 5rpx;
 		display: flex;
 		align-items: center;
+		border-top-right-radius: 16rpx;
+		border-bottom-right-radius: 16rpx;
 
 		.side-line {
 			width: 6rpx;
 			min-width: 6rpx;
-			height: 50rpx;
-			border-top-right-radius: 20rpx;
-			border-bottom-right-radius: 20rpx;
+			height: 40rpx;
+			border-top-right-radius: 16rpx;
+			border-bottom-right-radius: 16rpx;
 			background-color: var(--primary-color);
 		}
 
