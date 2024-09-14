@@ -23,7 +23,7 @@
           </van-radio-group>
         </view>
       </view>
-      <view class="info">
+      <view class="info info-select">
         <van-cell title="退款金额" center :label="order.status == 2?'金额不可修改':`如退货，最多可退 ￥${order.money / 100}`" data-name="2">
           <van-field
               :border="false"
@@ -42,7 +42,7 @@
           />
         </van-cell>
       </view>
-      <view class="info">
+      <view class="info info-select">
         <van-cell-group :border="false">
           <van-field
               :border="false"
@@ -56,7 +56,7 @@
           />
         </van-cell-group>
       </view>
-      <view class="info info-select">
+      <view class="info info-lable">
         <view>
           <van-cell-group :border="false">
             <van-field :border="false" :value="form.causeName" input-align="right">
@@ -316,7 +316,6 @@ onLoad(e=>{
       background-color: white;
       margin:24rpx 0;
       .label {
-        line-height: 80rpx;
         .requiredIcon {
           color: #FF4D00;
         }
@@ -357,6 +356,12 @@ onLoad(e=>{
     .info-select{
       ::v-deep .van-cell{
         padding: 0 !important;
+      }
+    }
+    .info-lable{
+      ::v-deep .van-cell{
+        padding: 0 !important;
+        margin-bottom: 10px;
       }
     }
   }
