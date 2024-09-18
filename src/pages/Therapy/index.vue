@@ -8,7 +8,7 @@
                 <van-search readonly shape="round" placeholder="搜索" />
             </view>
             <view class="tabs">
-                <van-tabs :active="tempCateInfo.patentId" @click="handleParentClick($event.detail?.name)" color="var(--primary-color)">
+                <van-tabs :ellipsis="false" :active="tempCateInfo.patentId" @click="handleParentClick($event.detail?.name)" color="var(--primary-color)">
                     <van-tab :title="item.name" :name="item.id" v-for="item in cateList" :key="item.id"></van-tab>
                 </van-tabs>
             </view>
