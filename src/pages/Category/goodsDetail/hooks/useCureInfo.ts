@@ -11,7 +11,7 @@ export default function (goodsInfo: Ref<any>, curSkuInfo: Ref<any>) {
     const customTagStyle = computed<StyleValue>(() => {
         return {
             padding:'4rpx 8rpx',
-            margin:'0 8rpx 8rpx 0',
+            // margin:'0 8rpx 8rpx 0',
             'border-radius':'8rpx',
             'background-color': 'transparent !important',
             fontSize:'16rpx'
