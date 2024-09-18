@@ -32,6 +32,7 @@ interface Props {
   placeOrder: Ref<any>;
   existIntegral?: Ref<GoodsExistIntegralType>;
   isWatchGoods?:boolean;
+  isUseCustomToast?:boolean;
 }
 
 export type BtnType = "cart" | "shop";
@@ -41,9 +42,14 @@ export default function ({
   placeOrder,
   existIntegral,
   isWatchGoods = true,
+  isUseCustomToast = false
 }: Props) {
   const { token } = storeToRefs(userInfoStore());
   const { jumpToUrl } = useCommon();
+  const messageRef = ref({
+    msg:'',
+    show:false,
+  })
   const cartNum = ref<number>(1);
   const curStatus = ref<BtnType>("cart");
   const curSku = ref<string>("");
@@ -242,11 +248,16 @@ export default function ({
       });
     } catch (error) {
       uni.hideLoading();
-      uni.showToast({
-        title: `${error}`,
-        icon: "none",
-        duration: 2000,
-      });
+      if(isUseCustomToast){
+        messageRef.value.msg = error;
+        messageRef.value.show = true;
+      }else{
+        uni.showToast({
+          title: `${error}`,
+          icon: "none",
+          duration: 2000,
+        });
+      }
     }
   };
   const handleSave = (type: BtnType, callback?: (info?: OptionAdd) => void) => {
@@ -363,5 +374,6 @@ export default function ({
     discountPrice,
     isExistActivePrice,
     setMinSkuData,
+    messageRef,
   };
 }

@@ -90,7 +90,7 @@ export const prodConfig:PagesConfig = {
 			"van-nav-bar": "/wxcomponents/vant/nav-bar/index",
 			"van-datetime-picker": "/wxcomponents/vant/datetime-picker/index",
 			"van-count-down":"/wxcomponents/vant/count-down/index",
-			"van-progress":"/wxcomponents/vant/progress/index"
+			"van-progress":"/wxcomponents/vant/progress/index",
 		}
 	},
 	"tabBar": {

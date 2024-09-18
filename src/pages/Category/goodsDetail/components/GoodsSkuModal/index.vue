@@ -50,11 +50,13 @@
 			</view>
 		</view>
 	</van-popup>
+	<ToastBanner v-model:show="messageRef.show" :message="messageRef.msg"></ToastBanner>
 </template>
 
 <script setup lang="ts">
 import { ref, reactive, toRef, computed, watch } from "vue"
 import GoodsTitle from "../GoodsTitle.vue"
+import ToastBanner from "@/components/ToastBanner/index.vue";
 import NumberBox from "@/pages/Category/components/NumberBox.vue"
 import PriceContent from "@/pages/Category/components/PriceContent.vue"
 import MaskBanner from "@/components/MaskBanner/index.vue";
@@ -64,7 +66,7 @@ import { isObject } from "@/utils/isUtils";
 import useCart from "./hooks/useCart";
 import type { BtnType, OptionAdd } from "./hooks/useCart";
 import type { StyleValue } from "vue";
-import { GoodsType, } from "@/enum/goodsTypeEnum";
+import { GoodsType } from "@/enum/goodsTypeEnum";
 interface Props {
 	isShowInitCartCount: boolean;
 	productId?: string;
@@ -99,7 +101,7 @@ const emits = defineEmits<{
 	(e: 'update:skuId', val: string): void;
 }>()
 const tempRef = ref({ ...props.state })
-const { handleSave, cartNum, curSku, curGoodsInfo, skuList } = useCart({ goodsInfo: tempRef, placeOrder: _placeOrder })
+const { handleSave, cartNum, curSku, curGoodsInfo, skuList,messageRef } = useCart({ goodsInfo: tempRef, placeOrder: _placeOrder,isUseCustomToast:true })
 const _show = computed({
 	get: () => props.show,
 	set: (val) => emits('update:show', val)
