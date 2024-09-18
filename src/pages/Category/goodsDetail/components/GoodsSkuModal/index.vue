@@ -50,13 +50,13 @@
 			</view>
 		</view>
 	</van-popup>
-	<ToastBannner v-model:show="messageRef.show" :message="messageRef.msg"></ToastBannner>
+	<ToastBanner v-model:show="messageRef.show" :message="messageRef.msg"></ToastBanner>
 </template>
 
 <script setup lang="ts">
 import { ref, reactive, toRef, computed, watch } from "vue"
 import GoodsTitle from "../GoodsTitle.vue"
-import ToastBannner from "@/components/ToastBannner/index.vue";
+import ToastBanner from "@/components/ToastBanner/index.vue";
 import NumberBox from "@/pages/Category/components/NumberBox.vue"
 import PriceContent from "@/pages/Category/components/PriceContent.vue"
 import MaskBanner from "@/components/MaskBanner/index.vue";
