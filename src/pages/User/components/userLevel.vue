@@ -9,7 +9,7 @@
             <view class="LVTitle" >{{presentLevel.title}}</view>
             <view class="LVNeedNext" >{{presentLevel.needIntegral}}</view>
         </view>
-        <view class="rightBtn" ><view class="text" :data-content="'LV'+presentLevel.sort+'.0'" >LV{{presentLevel.sort}}.0</view></view>
+        <view class="rightBtn" ><view class="text" :data-content="'LV'+presentLevel.sort" >LV{{presentLevel.sort}}</view></view>
     </view>
 </template>
 
@@ -26,9 +26,6 @@ const toIntegral = ()=>{
 }
 
 const props = defineProps<{ presentLevel: any }>()
-console.log(props.presentLevel,'presentLevel');
-
-
 </script>
 <style scoped lang="scss">
 @import '@/static/css/fonts.scss';
