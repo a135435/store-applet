@@ -80,7 +80,7 @@
 								{{ item.name || item.specName }}
 							</TagBtn>
 						</view>
-						<view class="tag-list" style="margin-bottom: 12rpx;" v-if="existIntegral == GoodsExistIntegralEnum.NotExist">
+						<view class="tag-list" v-if="existIntegral == GoodsExistIntegralEnum.NotExist">
 							<template v-for="(item, index) in expressTagList" :key="item.id">
 								<view @click="showExpressTip = true" v-if="item.isShow">
 									<TagBtn :active="true" :custom-style="customTagStyle">
@@ -93,7 +93,8 @@
 								可获得{{ curGoodsInfo.points }}积分
 							</TagBtn>
 						</view>
-						<view class="banner-durp" style="margin-bottom: 0;" v-if="curType == GoodsType.OTC_DRUG && tempGoodsInfo.isPres == 1">
+						<view class="banner-durp" style="margin-bottom: 0;"
+							v-if="curType == GoodsType.OTC_DRUG && tempGoodsInfo.isPres == 1">
 							<view class="price-tag" style="background-color:#4BE092">处方药</view>
 							<text>处方药须凭处方在药师指导下购买和使用</text>
 						</view>
@@ -423,7 +424,6 @@ onLoad((options: Options) => {
 	filter: opacity(50%);
 }
 
-
 .goods-box {
 	background-color: #f8f8f8;
 	width: 100vw;
@@ -464,10 +464,6 @@ onLoad((options: Options) => {
 				box-sizing: border-box;
 				border-top-left-radius: 24rpx;
 				border-top-right-radius: 24rpx;
-
-				.midicinal-container {
-					margin-top: 24rpx;
-				}
 
 				.price-tag {
 					color: #fff;
@@ -547,6 +543,8 @@ onLoad((options: Options) => {
 				.tag-list {
 					display: flex;
 					flex-wrap: wrap;
+					gap: 8rpx;
+					margin-bottom: 12rpx;
 				}
 			}
 
@@ -649,6 +647,9 @@ onLoad((options: Options) => {
 
 			.content-warp {
 				padding: 20rpx;
+				.midicinal-container {
+					margin: 24rpx 0;
+				}
 
 				.banner-sku {
 					display: flex;
