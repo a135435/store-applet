@@ -170,7 +170,7 @@
                 round type="primary">下单购买</van-button></view>
         </view>
     </view>
-   
+    <ToastBanner v-model:show="messageRef.show" :message="messageRef.msg"></ToastBanner>
 </template>
 <script lang="ts" setup>
  import { ref, computed,onMounted } from 'vue'
@@ -181,7 +181,11 @@ import { placePresConfirmOrder } from '@/services/api/placeOrder';
 import { Pres } from "@/services/api/Order";
 import { RouteName } from '@/routes/enums/routeNameEnum';
 import { navigateTo , navigateBack } from '@/routes/utils/navigateUtils';
-
+ import ToastBanner from "@/components/ToastBanner/index.vue";
+ const messageRef = ref({
+   msg:'',
+   show:false,
+ })
 const prescriptionId = ref('')
 const list = {
     id:'',
@@ -353,31 +357,27 @@ const showImage =(img) =>{
 	})
 }
 const placeOrder = async(id) => {
-    //下单
-    try{
-        let res;
-        if(placeOrderKey.value == 1){
-            res = await placePresConfirmOrder(id);
-        }else{
-            res = await Pres(id);
-        }
-        const orderInfo = encodeURIComponent(JSON.stringify(res));
-        navigateTo({
-            // url:`/pages/Order/confirmOrder/index?orderInfo=${orderInfo}`
-            url:RouteName.OrderConfirm,
-            props:{
-                orderInfo:orderInfo
-            }
-        })
-    }
-    catch (e) {
-        await uni.showToast({
-        title: `处方单确认失败：${e}`,
-        icon: "error",
-        mask: true
-        });
+  //下单
+  try{
+      let res;
+      if(placeOrderKey.value == 1){
+          res = await placePresConfirmOrder(id);
+      }else{
+          res = await Pres(id);
+      }
+      const orderInfo = encodeURIComponent(JSON.stringify(res));
+      navigateTo({
+          // url:`/pages/Order/confirmOrder/index?orderInfo=${orderInfo}`
+          url:RouteName.OrderConfirm,
+          props:{
+              orderInfo:orderInfo
+          }
+      })
   }
-    
+  catch (e) {
+    messageRef.value.msg = `处方单确认失败：${e}`
+    messageRef.value.show = true
+  }
 }
 </script>
 <style scoped lang="scss" >
