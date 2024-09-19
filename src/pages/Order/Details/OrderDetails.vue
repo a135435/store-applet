@@ -335,6 +335,7 @@
     <logistics v-model:show="showModal" :steps="step"/>
     <van-dialog id="van-dialog" />
     <TipModal v-model:show="showTip" :desc="desc" @onOk="OkClick(OrderData.status,btn_status)"/>
+    <ToastBanner v-model:show="messageRef.show" :message="messageRef.msg"></ToastBanner>
   </view>
 </template>
 <script setup lang="ts">
@@ -354,11 +355,16 @@ import {RouteName} from "@/routes/enums/routeNameEnum";
 import {useCommon} from "@/hooks";
 import {storeToRefs} from "pinia";
 import {userInfoStore} from "@/stores/modules/user";
+import ToastBanner from "@/components/ToastBanner/index.vue";
 const { jumpToUrl } = useCommon()
 const { getRectSizeInfo, rectInfo } = userRectInfo()
 const id = ref<string>('')
 const {order_static,order_completeType,Order_Data,Order_payType,Order_payStatus,Order_Time,jumpClick,productStr,ComparisonTime} = order()
 const OrderData = ref(Order_Data);
+const messageRef = ref({
+  msg:'',
+  show:false,
+})
 const list = {
   id:'',
   platform:'',
@@ -502,11 +508,8 @@ const GetOrderParticulars = (id:string,token?:string)=>{
       getDetail()
     }
   }).catch(err=>{
-    uni.showToast({
-      title: `获取详情失败：${err}`,
-      icon: "error",
-      mask: true
-    });
+    messageRef.value.msg = `获取详情失败：${err}`
+    messageRef.value.show = true
     if(err != '令牌无效'){
       setTimeout(function () {
         navigateBack()
@@ -520,11 +523,8 @@ const GetOrderParticulars = (id:string,token?:string)=>{
       datailData.value = await GetPresctiptDetail(OrderData.value.presId)
     }
     catch(e){
-      await uni.showToast({
-        title: `获取处方详情失败：${e}`,
-        icon: "error",
-        mask: true
-      });
+      messageRef.value.msg = `获取处方详情失败：${e}`
+      messageRef.value.show = true
     }
   }
 }
@@ -538,11 +538,8 @@ const GetTracesList = (data:any) => {
     step.value.shipCompanyName = OrderData.value.shipCompanyName
     OrderData.value.shipTracesDTO = res[0]
   }).catch(err=>{
-    uni.showToast({
-      title: `物流查询失败：${err}`,
-      icon: "none",
-      mask: true
-    });
+    messageRef.value.msg = `物流查询失败：${err}`
+    messageRef.value.show = true
   })
 }
 // 按钮组事件
@@ -585,11 +582,8 @@ const PostCancelOrder = ()=>{
         }
       })
     }).catch (e=>{
-      uni.showToast({
-        title: `取消失败：${e}`,
-        mask: true,
-        icon: "none",
-      });
+      messageRef.value.msg = `取消失败：${e}`
+      messageRef.value.show = true
     }).finally(()=>{
       uni.hideLoading();
     })
@@ -621,11 +615,8 @@ const PostConfirmSign = ()=>{
         }
       })
     }).catch (e=>{
-      uni.showToast({
-        title: `确认收货失败：${e}`,
-        mask: true,
-        icon: "none",
-      });
+      messageRef.value.msg = `确认收货失败：${e}`
+      messageRef.value.show = true
     }).finally(()=>{
       uni.hideLoading();
     })
@@ -693,11 +684,8 @@ function OrderInit() {
         });
         union.value = false
       }else {
-        uni.showToast({
-          title: `获取订单信息失败：${e}`,
-          mask: true,
-          icon: "none",
-        });
+        messageRef.value.msg = `获取订单信息失败：${e}`
+        messageRef.value.show = true
       }
     })
   }else{

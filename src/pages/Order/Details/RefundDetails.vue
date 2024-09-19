@@ -117,6 +117,7 @@
       </view>
     </view>
   </van-action-sheet>
+  <ToastBanner v-model:show="messageRef.show" :message="messageRef.msg"></ToastBanner>
 </template>
 
 <script setup lang="ts">
@@ -129,7 +130,11 @@ import {redirectTo} from "@/routes/utils/navigateUtils";
 import {RouteName} from "@/routes/enums/routeNameEnum";
 import {useSubscribeMessage} from "@/hooks";
 import {systemConfigEnum} from "@/enum/systemConfigEnum";
-
+import ToastBanner from "@/components/ToastBanner/index.vue";
+const messageRef = ref({
+  msg:'',
+  show:false,
+})
 const {subscribeMessage} = useSubscribeMessage()
 const {cause,CancelFrom,refundObj,refund_Status} = detail()
 // 表单信息
@@ -279,11 +284,8 @@ const save = () => {
       }
     })
   }).catch(err=>{
-    uni.showToast({
-      title: `退款申请失败：${err}`,
-      icon: "error",
-      mask: true
-    });
+    messageRef.value.msg = `退款申请失败：${err}`
+    messageRef.value.show = true
   })
 }
 

@@ -45,6 +45,7 @@
       </view>
     </view>
   </van-action-sheet>
+  <ToastBanner v-model:show="messageRef.show" :message="messageRef.msg"></ToastBanner>
 </template>
 
 <script setup lang="ts">
@@ -56,8 +57,13 @@ import {userInfoStore} from "@/stores/modules/user";
 import {doAction, GetCompany, getMyMobile} from "@/services/api/Order";
 import {redirectTo} from "@/routes/utils/navigateUtils";
 import {RouteName} from "@/routes/enums/routeNameEnum";
+import ToastBanner from "@/components/ToastBanner/index.vue";
 const { info } = storeToRefs(userInfoStore())
 const Company = ref([])
+const messageRef = ref({
+  msg:'',
+  show:false,
+})
 // 表单信息
 const form = ref<any>({
   recordNo:null,
@@ -104,11 +110,8 @@ const save = () => {
       }
     })
   }).catch(err=>{
-    uni.showToast({
-      title: `物流信息提交失败：${err}`,
-      icon: "error",
-      mask: true
-    });
+    messageRef.value.msg = `物流信息提交失败：${err}`
+    messageRef.value.show = true
   })
 }
 onLoad(e=>{
@@ -121,11 +124,8 @@ onLoad(e=>{
   }).then(e=>{
     Company.value = e.records
   }).catch(err=>{
-    uni.showToast({
-      title: `获取物流公司失败：${err}`,
-      icon: "error",
-      mask: true
-    });
+    messageRef.value.msg = `获取物流公司失败：${err}`
+    messageRef.value.show = true
   })
 })
 </script>

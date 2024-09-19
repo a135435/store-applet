@@ -101,6 +101,7 @@
       </view>
     </view>
   </view>
+  <ToastBanner v-model:show="messageRef.show" :message="messageRef.msg"></ToastBanner>
 </template>
 
 <script setup lang="ts">
@@ -116,6 +117,11 @@ import {createCacheStorage} from "@/utils/cache/storage";
 import {CacheConfig} from "@/utils/cache/config";
 import {navigateTo, redirectTo} from '@/routes/utils/navigateUtils';
 import {RouteName} from "@/routes/enums/routeNameEnum";
+import ToastBanner from "@/components/ToastBanner/index.vue";
+const messageRef = ref({
+  msg:'',
+  show:false,
+})
 const { getRectSizeInfo, rectInfo } = userRectInfo()
 const customStyle = computed(() => {
   return {
@@ -157,11 +163,8 @@ const PostPres = async() => {
     })
   }
   catch (e) {
-    await uni.showToast({
-      title: `处方单确认失败：${e}`,
-      icon: "error",
-      mask: true
-    });
+    messageRef.value.msg = `处方单确认失败：${e}`
+    messageRef.value.show = true
   }
 }
 
@@ -171,11 +174,8 @@ const getPres = (id) => {
     platform.value = res.platform
     images.value = res.doctorImg
   }).catch (e=>{
-    uni.showToast({
-      title: `获取医生信息失败：${e}`,
-      mask: true,
-      icon: "none",
-    });
+    messageRef.value.msg = `获取医生信息失败：${e}`
+    messageRef.value.show = true
   })
   const userInfoStorage = createCacheStorage(CacheConfig.UserInfo);
   userImages.value = userInfoStorage.get().img;

@@ -105,6 +105,7 @@
   </view>
   <TipModal v-model:show="showTip" :desc="desc" :btn_2="btn_2" @onOk="OkClick(card_static,btn_status)"/>
   <logistics v-model:show="showModal" :steps="step"/>
+  <ToastBanner v-model:show="messageRef.show" :message="messageRef.msg"></ToastBanner>
 </template>
 <script setup lang="ts">
 import logistics from "@/pages/Order/components/Logistics.vue";
@@ -125,6 +126,11 @@ import {RouteName} from "@/routes/enums/routeNameEnum";
 import {order} from "@/pages/Order/hooks";
 import {orderItemType, OrderStatusEnum, OrderTypeEnum} from "@/pages/Order/hooks/showConfigEum";
 import {OrderFromType} from "@/enum/goodsTypeEnum";
+import ToastBanner from "@/components/ToastBanner/index.vue";
+const messageRef = ref({
+  msg:'',
+  show:false,
+})
 const {
   productStr,
   customBtn_left,
@@ -297,19 +303,13 @@ const Del = (code:string)=>{
       if (res){
         changeList(true,code,5)
       }else {
-        uni.showToast({
-          title: `删除失败：${res}`,
-          icon: "error",
-          mask: true
-        });
+        messageRef.value.msg = `删除失败：${res}`
+        messageRef.value.show = true
       }
       showTip.value = false
     }).catch(err=>{
-      uni.showToast({
-        title: `删除失败：${err}`,
-        icon: "error",
-        mask: true
-      });
+      messageRef.value.msg = `删除失败：${err}`
+      messageRef.value.show = true
     }).finally(()=>{
       uni.hideLoading();
     })
@@ -326,11 +326,8 @@ const PostConfirmSign = (code:string)=>{
       changeList(false,code,4)
       showTip.value = false
     }).catch(err=>{
-      uni.showToast({
-        title: `确认收货失败：${err}`,
-        icon: "error",
-        mask: true
-      });
+      messageRef.value.msg = `确认收货失败：${err}`
+      messageRef.value.show = true
     }).finally(()=>{
       uni.hideLoading();
     })
@@ -348,11 +345,8 @@ const PostPointConfirmSign = (code:string)=>{
       changeList(false,code,4)
       showTip.value = false
     }).catch(err=>{
-      uni.showToast({
-        title: `确认收货失败：${err}`,
-        icon: "error",
-        mask: true
-      });
+      messageRef.value.msg = `确认收货失败：${err}`
+      messageRef.value.show = true
     }).finally(()=>{
       uni.hideLoading();
     })
@@ -369,11 +363,8 @@ const PostCancelOrder = (code:string)=>{
       changeList(false,code,5)
       showTip.value = false
     }).catch(err=>{
-      uni.showToast({
-        title: `交易取消失败：${err}`,
-        icon: "error",
-        mask: true
-      });
+      messageRef.value.msg = `交易取消失败：${err}`
+      messageRef.value.show = true
     }).finally(()=>{
       uni.hideLoading();
     })
@@ -414,18 +405,12 @@ const showModelClick = (code:string) =>{
       step.value.shipCompanyName = res.shipCompanyName
       showModal.value = true
     }).catch (e=>{
-      uni.showToast({
-        title: `物流查询失败：${e}`,
-        mask: true,
-        icon: "none",
-      });
+      messageRef.value.msg = `物流查询失败：${e}`
+      messageRef.value.show = true
     })
   }).catch (e=>{
-    uni.showToast({
-      title: `获取物流序列号失败：${e}`,
-      mask: true,
-      icon: "none",
-    });
+    messageRef.value.msg = `获取物流序列号失败：${e}`
+    messageRef.value.show = true
   })
 }
 </script>

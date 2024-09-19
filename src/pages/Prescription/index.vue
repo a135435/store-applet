@@ -194,22 +194,28 @@
       </view>
     </van-action-sheet>
   </view>
+  <ToastBanner v-model:show="messageRef.show" :message="messageRef.msg"></ToastBanner>
 </template>
 <script setup lang="ts">
-import {computed, reactive, ref,toRefs} from "vue"
+import {computed, ref} from "vue"
 import userRectInfo from '@/hooks/useRectInfo'
 import Header from "@/pages/Prescription/components/Header.vue";
 import Step from "@/pages/Prescription/components/Step.vue";
 import {onLoad, onShow} from "@dcloudio/uni-app";
-import { PrescriptionAdd} from "@/services/api/prescription"
+import {PrescriptionAdd} from "@/services/api/prescription"
 import {navigateTo, redirectTo} from '@/routes/utils/navigateUtils';
 import {RouteName} from "@/routes/enums/routeNameEnum";
 import {userCustomerListData} from '@/pages/UserBuyerList/hook/userCustomerListData'
-import {getOssUrlPrefix, getStorePCPrefix, getURLPrefix} from "@/utils/urlUtils"
-import { SystemPDFKeyEnum } from "@/enum/systemConfigEnum";
+import {SystemPDFKeyEnum} from "@/enum/systemConfigEnum";
 import {presAdd} from "@/services/api/placeOrder";
-import { previewDocumentByUrl } from "@/utils/fileUtils";
-import {getAgreementByKey, getParamByKey} from "@/services/api/system";
+import {previewDocumentByUrl} from "@/utils/fileUtils";
+import {getAgreementByKey} from "@/services/api/system";
+import ToastBanner from "@/components/ToastBanner/index.vue";
+
+const messageRef = ref({
+  msg:'',
+  show:false,
+})
 const {customerList, getCustomerDrugList, getCustomerDrugDetails, customerUserDate,customerType} =  userCustomerListData()
 const { getRectSizeInfo, rectInfo } = userRectInfo()
 // 表单校验状态
@@ -325,12 +331,8 @@ const toAgreement = async () => {
       throw e
     }
   }).catch(e=>{
-    console.log(e,'err');
-    const text = e.errMsg || e;
-    uni.showToast({
-      title: text,
-      icon: 'none',
-    })
+    messageRef.value.msg = e.errMsg || e
+    messageRef.value.show = true
   })
 }
 const onClickshow = (e) => {
@@ -483,12 +485,8 @@ async function Add(){
   }
   catch(e){
     uni.hideLoading();
-    await  uni.showToast({
-      title: `处方新增失败：${e}`,
-      mask: true,
-      icon: "none",
-      duration:2000
-    });
+    messageRef.value.msg = `处方新增失败：${e}`
+    messageRef.value.show = true
   }
 }
 const customStyle = computed(() => {

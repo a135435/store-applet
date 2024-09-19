@@ -231,6 +231,7 @@
     </view>
     <van-dialog id="van-dialog" />
     <TipModal v-model:show="showTip" :desc="desc" @onOk="OkClick()"/>
+    <ToastBanner v-model:show="messageRef.show" :message="messageRef.msg"></ToastBanner>
   </view>
 </template>
 <script setup lang="ts">
@@ -248,11 +249,16 @@ import {detail} from "@/pages/Order/hooks";
 import type {afterSaleObj} from "@/pages/Order/hooks/type";
 import {userInfoStore} from "@/stores/modules/user";
 import {CustomerOperation} from "@/pages/Order/hooks/showConfigEum";
+import ToastBanner from "@/components/ToastBanner/index.vue";
 const {afterSaleStatic,typeStr,reasonStr,AfterSaleRecordDTO} = detail()
 const {Order_Time, productStr, jumpClick} = order()
 const { jumpToUrl } = useCommon()
 const { getRectSizeInfo, rectInfo } = userRectInfo()
 const id = ref<string>('')
+const messageRef = ref({
+  msg:'',
+  show:false,
+})
 const afterSale = ref<afterSaleObj>(AfterSaleRecordDTO);
 const customStyle = computed(() => {
   return `
@@ -328,11 +334,8 @@ const timeFinish = () => {
       }
     })
   }).catch(err=>{
-    uni.showToast({
-      title: `退货退款关闭失败：${err}`,
-      icon: "error",
-      mask: true
-    });
+    messageRef.value.msg = `退货退款关闭失败：${err}`
+    messageRef.value.show = true
   })
 }
 
@@ -356,11 +359,8 @@ const OkClick = () => {
         }
       })
     }).catch(err=>{
-      uni.showToast({
-        title: `撤消申请失败：${err}`,
-        icon: "error",
-        mask: true
-      });
+      messageRef.value.msg = `撤消申请失败：${err}`
+      messageRef.value.show = true
     })
   }else {
     AfterDelete(id.value).then(e=>{
@@ -368,11 +368,8 @@ const OkClick = () => {
         navigateBack()
       }
     }).catch(err=>{
-      uni.showToast({
-        title: `删除售后订单失败：${err}`,
-        icon: "error",
-        mask: true
-      });
+      messageRef.value.msg = `删除售后订单失败：${err}`
+      messageRef.value.show = true
     })
   }
 }
@@ -408,11 +405,8 @@ function OrderInit() {
     }
     fileList.value = afterSale.value.afterSaleImgDTOList.map((item)=>{return {url:item.path,name:item.img}})
   }).catch(err=>{
-    uni.showToast({
-      title: `获取详情失败：${err}`,
-      icon: "error",
-      mask: true
-    });
+    messageRef.value.msg = `获取详情失败：${err}`
+    messageRef.value.show = true
     if(err != '令牌无效'){
       setTimeout(function () {
         navigateBack()
