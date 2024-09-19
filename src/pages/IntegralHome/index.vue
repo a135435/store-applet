@@ -343,9 +343,9 @@ onHide(()=>{
     }
 
     .home {
-        --warning-background-color-gradient: linear-gradient(270deg, #FFA317 0%, #FFC13A 50%, #FFE05C 100%);
-        --button-warning-background-color: var(--warning-background-color-gradient);
-        --button-warning-border-color: var(--warning-background-color-gradient);
+        // --warning-background-color-gradient: linear-gradient(270deg, #FFA317 0%, #FFC13A 50%, #FFE05C 100%);
+        // --button-warning-background-color: var(--warning-background-color-gradient);
+        // --button-warning-border-color: var(--warning-background-color-gradient);
 
 
 
