@@ -1,11 +1,9 @@
 <template>
     <view class="card-item" :style="customStyle"
         @click="jumpToUrl('GoodsDetail', { id: cardInfo.id, type: cardInfo.type, placeOrder })">
-        <view class="header-box" :style="imgBoxStyle">
-            <MaskBanner v-if="curGoodsInfo.availStocks == 0" :is-use-type-mask="true" type="stock"></MaskBanner>
-            <van-image fit="contain" :width="isNumber(imgWidth) ? `${imgWidth}rpx` : imgWidth"
-                :height="isNumber(imgHeight) ? `${imgHeight}rpx` : imgHeight" :src="cardInfo.firstImg"
-                :lazy-load="true" />
+        <view class="header-box">
+            <MaskBanner :customStyle="{borderRadius:0}" v-if="curGoodsInfo.availStocks == 0" :is-use-type-mask="true" type="stock"></MaskBanner>
+            <image :src="cardInfo.firstImg" mode="widthFix" :lazy-load="true"></image>
         </view>
         <div class="card-footer">
             <view class="content-box">
@@ -25,19 +23,12 @@ import MaskBanner from "@/components/MaskBanner/index.vue";
 import GoodsTitle from "@/pages/Category/goodsDetail/components/GoodsTitle.vue";
 import PriceContent from "@/pages/Category/components/PriceContent.vue";
 import { saleComputedSum, genSaleCount, contrastMinPriceSku } from "@/utils/commonUtils";
-import { isNumber } from "@/utils/isUtils";
 import { useCommon } from "@/hooks";
-type Props = { cardInfo: any, customStyle: StyleValue, imgHeight: string | number, imgWidth: string | number, placeOrder?: string, }
+type Props = { cardInfo: any, customStyle: StyleValue, placeOrder?: string, }
 const { jumpToUrl } = useCommon()
 const props = withDefaults(defineProps<Props>(),
-    { cardInfo: () => ({}), customStyle: () => ({}), imgWidth: '320rpx', imgHeight: '320rpx', placeOrder: '', }
+    { cardInfo: () => ({}), customStyle: () => ({}), placeOrder: '', }
 );
-const imgBoxStyle = computed(() => {
-    return {
-        width: isNumber(props.imgWidth) ? `${props.imgWidth}rpx` : props.imgWidth,
-        height: isNumber(props.imgHeight) ? `${props.imgHeight}rpx` : props.imgHeight,
-    };
-});
 const curGoodsInfo = computed(() => {
     const skuList = props.cardInfo?.appletProductSpecDTOList || [];
     const minSkuInfo = contrastMinPriceSku(skuList);
@@ -60,6 +51,12 @@ const saleCount = computed<string>(() => {
 
     .header-box {
         position: relative;
+        display: flex;
+        width: 100%;
+        image{
+            width: 100%;
+            min-height: 200rpx;
+        }
     }
 
 
