@@ -57,7 +57,7 @@
                     <van-empty description="暂无疗法" v-if="!cureData.length" :image="goodsEmpty" />
                     <LoadLoading :show="loading" />
                 </BannerContainer>
-                <view class="wrap-cure-btn" @click="jumpLaunchUrl('Therapy')" v-if="getStoreType && cureTotal > 10">
+                <view class="wrap-cure-btn" @click="jumpLaunchUrl('Therapy',{backUrl:'Home'})" v-if="getStoreType && cureTotal > 10">
                     <text>查看更多疗法</text>
                     <van-icon name="arrow" size="40rpx" color="#C9CDD4" />
                 </view>
