@@ -9,7 +9,7 @@
 			<swiper class="content-swiper" circular indicator-color='#fff' :indicator-dots="true"
 				indicator-active-color='var(--primary-color)' :autoplay="false" :interval="3000">
 				<swiper-item v-for="(item, index) in productImgDTOList" :key="item.id">
-					<view class="swiper-item" @click="handlePreViewImage(index)">
+					<view class="swiper-item" @click="handlePreview(index)">
 						<image :src="item.path" mode="aspectFit"></image>
 					</view>
 				</swiper-item>
@@ -261,6 +261,8 @@
 	<CartModal v-model:show="showCartModal" :placeOrder='placeOrder' @refresh='handleRefresh'></CartModal>
 	<!-- 积分商品规格 -->
 	<IntegralModal v-model:show="showIntegralModal" v-model:sku-id="curSku" :state='tempGoodsInfo'></IntegralModal>
+	<!-- 图片视频预览 -->
+	<MediaPreview v-model:show="showPreview" :previewList="previewList" :current="previewIndex" />
 </template>
 
 <script setup lang="ts">
@@ -269,6 +271,7 @@ import { ref, computed, reactive, watch, type StyleValue } from "vue"
 import { isNullOrUnDef } from "@/utils/isUtils";
 import type { GoodsDetailModalType } from "./types";
 // import SuspendGloblue from "./components/SuspendGloblue.vue";
+import MediaPreview from "@/components/MediaPreview/index.vue";
 import activityBg from "@/static/images/category/activity.png";
 import rectangleBg from "@/static/images/category/rectangle.png";
 import GoodsSkuModal from "./components/GoodsSkuModal/index.vue"
@@ -283,7 +286,6 @@ import TherapyDrug from "./components/TherapyDrug.vue";
 import MedicinalExplian from "./components/MedicinalExplian.vue";
 import detailLogo from "@/static/images/home/detailLogo.png";
 import TagBtn from "@/components/TagBtn/index.vue";
-import ProductList from "./components/ProductList.vue";
 import { userInfoStore } from "@/stores/modules/user";
 import { systemStore } from "@/stores/modules/system";
 import type { BtnType } from "./components/GoodsSkuModal/hooks/useCart";
@@ -291,7 +293,7 @@ import useCart from "./components/GoodsSkuModal/hooks/useCart";
 import { GoodsType, GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
 import { StoreQualityEnum } from "@/enum/storeNamesEnum";
 import { isNumber } from "@/utils/isUtils";
-import { useGoodsInfo, useCartInfo, useCureInfo } from "./hooks"
+import { useGoodsInfo, useCartInfo, useCureInfo, usePreview } from "./hooks"
 import { useCommon } from "@/hooks";
 import "@/static/css/quill.bubble.css"
 import "@/static/css/quill.core.css"
@@ -306,6 +308,7 @@ const { tempGoodsInfo, initSaled, showSku, detailId, productInsertsDTO, existInt
 const { getCartCount, tempCartNum, showCartModal, btnMap } = useCartInfo()
 const { handleSave, curSku, curGoodsInfo, skuList, discountPrice, isExistActivePrice, setMinSkuData } = useCart({ goodsInfo: tempGoodsInfo, isWatchGoods: false, placeOrder, existIntegral })
 const { tagList, expressTagList, showExpressTip, customTagStyle } = useCureInfo(tempGoodsInfo, curGoodsInfo)
+const { showPreview, handlePreViewMedia, previewIndex, previewList } = usePreview()
 const containerStyle = computed<StyleValue>(() => {
 	let result: StyleValue = {};
 	if (isExistActivePrice.value) {
@@ -325,14 +328,27 @@ const changeSku = (item: any) => {
 	curSku.value = item.id;
 };
 
-const handlePreViewImage = (current: number) => {
-	const urls = productImgDTOList.value.map(item => item.path)
-	uni.previewImage({
-		urls,
-		indicator: 'number',
-		current
+const handlePreview = (index: number) => {
+	const imgList = productImgDTOList.value.map((item: any) => {
+		return {
+			url: item.path,
+			type: 'image'
+		}
 	})
+	const videoList = [
+		{
+			type: 'video',
+			url: 'https://sg-test-oss.jiuwei.cloud/sgs/video/20240918/5bb241c4953bb28ccd41174cd7123231.mp4?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=minio%2F20240924%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20240924T072114Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=6a411dbb8eb77072217d576a963fb0e2706a42a359569bae6e429a83f3c934f0',
+		},
+		{
+			type: 'video',
+			url: 'https://sg-test-oss.jiuwei.cloud/sgs/video/20240918/f1bbb0268207c3519fb0df48cb816622.mp4?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=minio%2F20240924%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20240924T072114Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=626f4680e1fa4006e6b3c91b29b27eb918573ebe98afd946499ea7c3dda38ae2',
+		},
+	]
+	const urls:any[] = [...imgList, ...videoList]
+	handlePreViewMedia(urls, index)
 }
+
 const handleShowModal = (type: GoodsDetailModalType, _modalType?: BtnType) => {
 	if (!token.value) {
 		jumpToUrl('Login')
@@ -647,6 +663,7 @@ onLoad((options: Options) => {
 
 			.content-warp {
 				padding: 20rpx;
+
 				.midicinal-container {
 					margin: 24rpx 0;
 				}
