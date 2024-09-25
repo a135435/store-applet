@@ -3,7 +3,7 @@
         @click="jumpToUrl('GoodsDetail', { id: goodsData.productId, isIntegral: GoodsExistIntegralEnum.Exist })">
         <view>
             <view class="goodsImage">
-                <image :src="goodsData.firstImg" mode="aspectFit" />
+                <image :src="goodsData.firstImg" lazy-load mode="widthFix" @load="emits('imgLoad',goodsData)" @error="emits('imgLoad',goodsData)" />
                 <MaskBanner type="stock" isUseTypeMask v-if="isNoStock(goodsData.appletPointSpecDTOS)"></MaskBanner>
             </view>
         </view>
@@ -48,6 +48,10 @@ const toExchange = (item) => {
     showIntegralModal.value = true
 }
 
+const emits = defineEmits<{
+    "imgLoad":[any]
+}>()
+
 /**
  * @description 取出list中minKey最小的项的target值
  * @param list 数组
@@ -81,11 +85,12 @@ const isNoStock = (skuList) => {
     flex-direction: column;
     gap: 12rpx;
     background: #FFFFFF;
+    border-radius: 16rpx;
 
     .goodsImage {
         position: relative;
         // width: 320rpx;
-        height: 320rpx;
+        // height: 320rpx;
         border-radius: 16rpx;
         overflow: hidden;
 

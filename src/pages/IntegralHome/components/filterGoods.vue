@@ -51,7 +51,7 @@ const getPointSiftList = () => {
 }
 
 
-const pageVO = reactive({ current: 1, size: 20 })
+const pageVO = reactive({ current: 1, size: 10 })
 const total = ref(0)
 const getPointProductFn = (index: number) => {
     let params = {}
@@ -84,7 +84,7 @@ const tabsChange = (e) => {
 }
 // 触底加载
 const scrolltolower = ()=>{
-    if (goodsData.value.length >= total.value) return
+    if (goodsData.value.length >= total.value  ) return
     pageVO.current++
     getPointProductFn(active.value)
 }
