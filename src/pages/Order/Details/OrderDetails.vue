@@ -487,7 +487,7 @@ const GetOrderParticulars = (id:string,token?:string)=>{
   api({orderCode: id},placeOrder.value == '1'?token:null).then(res=>{
     OrderData.value= res
     if (OrderData.value.status == OrderStatusEnum.Unpaid){
-      OrderData.value.cancellationTime = Order_Time(OrderData.value.createTime,OrderData.value.cancellationTime)
+      OrderData.value.cancellationTime = Order_Time(OrderData.value.createTime,OrderData.value.cancellationDeadline)
       OrderData.value.timeData = {
         days:0,
         hours:0,

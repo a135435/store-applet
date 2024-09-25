@@ -169,8 +169,8 @@ async function GetOrderList(s:boolean){
         }
       }).then( res => {
         res.records.forEach(e=>{
-          if (e.status == OrderStatusEnum.Unpaid && e.cancellationTime){
-            e.cancellationTime = Order_Time(e.createTime,e.cancellationTime)
+          if (e.status == OrderStatusEnum.Unpaid && e.cancellationDeadline){
+            e.cancellationTime = Order_Time(e.createTime,e.cancellationDeadline)
             e.timeData = {
               days:0,
               hours:0,
