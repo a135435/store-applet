@@ -7,7 +7,7 @@
     <text class="smallText" v-if="numericPrice > 0 && integral > 0">+</text>
     <text v-if="numericPrice > 0">
       <text class="largeText numFace">{{ integerPart }}</text>
-      <text>.</text>
+      <text class="smallText">.</text>
       <text class="smallText numFace">{{ decimalPart }}元</text>
     </text>
   </view>

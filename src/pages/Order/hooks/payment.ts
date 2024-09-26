@@ -41,21 +41,23 @@ export function UserPayment() {
             success(res) {
                 getPayStatusFn(orderCode)
             },
-            fail(res) {
-                console.log(res, '支付错误回调');
+            fail(err) {
+                console.log(err, '支付错误回调');
 
-                wx.getSystemInfo({
-                    success: (res) => {
-                        // 判断是不是移动设备
-                        if (res.platform !== 'android' && res.platform !== 'ios') { getPayStatusFn(orderCode) } else {
-                            uni.showToast({
-                                title: '支付失败',
-                                icon: 'error',
-                                mask: true
-                            })
-                        }
+                try {
+                    const res = wx.getDeviceInfo();
+                    // 判断是不是移动设备
+                    if (res.platform !== 'android' && res.platform !== 'ios') { getPayStatusFn(orderCode) } else {
+                        uni.showToast({
+                            title: '支付失败',
+                            icon: 'error',
+                            mask: true
+                        })
                     }
-                });
+                } catch (error) {
+                    getPayStatusFn(orderCode)
+                }
+                
             }
         })
     }

@@ -14,7 +14,7 @@
 </template>
 
 <script lang="ts" setup >
-import { userRectInfo } from '../hooks';
+import userRectInfo from "@/hooks/useRectInfo"
 import { computed, defineProps } from 'vue'
 const { getRectSizeInfo, rectInfo } = userRectInfo()
 getRectSizeInfo()

@@ -20,6 +20,7 @@
 import { ref, reactive, watch, computed, getCurrentInstance, onMounted } from 'vue';
 import empty from "@/static/images/category/empty.png";
 import goodsCard from "./components/card.vue";
+import { _debounce } from "@/utils/commonUtils"
 
 interface GoodsItem {
   [key: string]: any; // 定义键值对
@@ -84,12 +85,14 @@ for (let i = 1; i <= data.column; i++) {
 const getMin = (a: ColumnHeight[], s: keyof ColumnHeight): ColumnHeight => {
   let m = a[0][s];
   let mo = a[0];
+  
   for (let i = a.length - 1; i >= 0; i--) {
     if (a[i][s] < m) {
       m = a[i][s];
       mo = a[i];
     }
   }
+  
   return mo;
 };
 
@@ -114,6 +117,7 @@ async function initValue(i: number): Promise<void> {
   if (i >= data.list.length) return;
 
   const minHeightRes = await getMinColumnHeight();
+  
   const targetId = data.list[i].productId;
   const isInRight = data.column_1_values.some((item: GoodsItem) => item.productId === targetId);
   const isInLeft = data.column_2_values.some((item: GoodsItem) => item.productId === targetId);
@@ -123,20 +127,24 @@ async function initValue(i: number): Promise<void> {
   data[`column_${minHeightRes.column}_values`].push({ ...data.list[i], index: i });
 }
 
+const debounceInitValue=(i)=>{
+  return _debounce(initValue,100)(i)
+}
+
 onMounted(() => {
-  initValue(0);
+  debounceInitValue(0);
 });
 
 // 图片加载完成
 function imgLoad(item: GoodsItem) {
   const i = item.index!;
-  initValue(i + 1);
+  debounceInitValue(i + 1);
 }
 
 // 图片加载失败
 function imgError(item: GoodsItem) {
   const i = item.index!;
-  initValue(i + 1);
+  debounceInitValue(i + 1);
   item[data.imageKey] = null;
 }
 
@@ -151,7 +159,7 @@ watch(() => [...props_data.value], (newValue, oldValue) => {
     }
   }
   if (oldLength > 0) {
-    initValue(oldLength);
+    debounceInitValue(oldLength);
   }
 });
 </script>

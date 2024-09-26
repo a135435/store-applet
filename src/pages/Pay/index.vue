@@ -307,27 +307,25 @@ const confirmPay = () => {
     hintShow.value = false;
     // 如果当前不是物流代收选项，调用微信支付接口
     if (payType.value != PayTypeEnum.LogisticsPay) {
-        // 如果是pc端
-        wx.getSystemInfo({
-            success: (res) => {
-                // 判断是不是移动设备
-                if (res.platform !== 'android' && res.platform !== 'ios') {
-                    // 每次打开页面只弹出一次即可
-                    if (tipShowNum.value < 1) {
-                        tipShow.value = true;
-                        tipShowNum.value++
-                    } else {
-                        wxPayFn()
-                    }
+        try {
+            const res = wx.getDeviceInfo();
+            // 判断是不是移动设备
+            if (res.platform !== 'android' && res.platform !== 'ios') {
+                // 每次打开页面只弹出一次即可
+                if (tipShowNum.value < 1) {
+                    tipShow.value = true;
+                    tipShowNum.value++
                 } else {
                     wxPayFn()
                 }
-            },
-            fail: (err) => {
+            } else {
                 wxPayFn()
-
             }
-        });
+        } catch (error) {
+            wxPayFn()
+        }
+        
+
     } else {
         uni.showLoading({ mask: true })
         DeliveryPay({ orderCode: orderCode.value,origin:isLiveStream.value ? NowOrderType.LiveStreamOrder : NowOrderType.StoreOrder }, requestNo.value).then(res => {

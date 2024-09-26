@@ -51,7 +51,7 @@ const getPointSiftList = () => {
 }
 
 
-const pageVO = reactive({ current: 1, size: 10 })
+const pageVO = reactive({ current: 1, size: 20 })
 const total = ref(0)
 const getPointProductFn = (index: number) => {
     let params = {}

@@ -2,8 +2,8 @@
     <view class="goodsContainer"
         @click="jumpToUrl('GoodsDetail', { id: goodsData.productId, isIntegral: GoodsExistIntegralEnum.Exist })">
         <view>
-            <view class="goodsImage">
-                <image :src="goodsData.firstImg" lazy-load mode="widthFix" @load="emits('imgLoad',goodsData)" @error="emits('imgLoad',goodsData)" />
+            <view class="goodsImage" :class="isErrImg ? 'errImg':''">
+                <image :src="goodsData.firstImg" lazy-load mode="widthFix" @load="emits('imgLoad',goodsData)" @error="loadErrImg" />
                 <MaskBanner type="stock" isUseTypeMask v-if="isNoStock(goodsData.appletPointSpecDTOS)"></MaskBanner>
             </view>
         </view>
@@ -39,7 +39,8 @@ import { useCommon } from "@/hooks";
 const { jumpToUrl } = useCommon();
 const props = defineProps<{
     goodsData: any
-}>()
+}>();
+
 
 const modal = reactive({ productId: '' })
 const showIntegralModal = ref(false)
@@ -51,6 +52,12 @@ const toExchange = (item) => {
 const emits = defineEmits<{
     "imgLoad":[any]
 }>()
+
+const isErrImg = ref<boolean>(false);
+const loadErrImg = ()=>{
+    isErrImg.value = true
+    emits('imgLoad',props.goodsData)
+}
 
 /**
  * @description 取出list中minKey最小的项的target值
@@ -90,7 +97,7 @@ const isNoStock = (skuList) => {
     .goodsImage {
         position: relative;
         // width: 320rpx;
-        // height: 320rpx;
+        // min-height: 200rpx;
         border-radius: 16rpx;
         overflow: hidden;
 
@@ -99,7 +106,9 @@ const isNoStock = (skuList) => {
             height: 100%
         }
     }
-
+    .errImg{
+        min-height: 320rpx;
+    }
 
 
 

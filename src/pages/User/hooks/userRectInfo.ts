@@ -35,10 +35,6 @@ export default function () {
 				rectInfo.value.rectbtnWidth = btnWidth
 				rectInfo.value.winWidth = screenWidth
 				rectInfo.value.rectbtnHeight = btnHeight
-				// console.log(res)
-				// console.log(btnTop, 'btnTop')
-				// console.log(btnHeight)
-				// console.log(rectInfo.value)
 			},
 			fail: (err) => {
 				console.log(err)
