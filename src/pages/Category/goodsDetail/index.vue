@@ -14,7 +14,7 @@
 						<image :src="item.path" @click="handlePreview(index, item.type)" mode="aspectFit"
 							v-if="item.type == MediaTypeEnum.Image"></image>
 						<GoodsVideo ref='goodsVideoRef' :src="item.path" v-if="item.type == MediaTypeEnum.Video"
-							@click-mask="handlePreview(index, item.type)" :poster="tempGoodsInfo.path"></GoodsVideo>
+							@click-mask="handlePreview(index, item.type)" :poster="firstImg"></GoodsVideo>
 					</view>
 				</swiper-item>
 			</swiper>
@@ -312,7 +312,7 @@ const { jumpToUrl, rectInfo, handleBack, contactUs } = useCommon()
 const { token, isBindGroup } = storeToRefs(userInfoStore())
 const { storeQuality } = systemStore()
 const { tempGoodsInfo, initSaled, showSku, detailId, productInsertsDTO, existIntegral, productImgDTOList, isInitSku, placeOrder, customStyleTag, getDetail,
-	modalType, productRemark, _btnType, curType, showIntegralModal } = useGoodsInfo()
+	modalType, productRemark, _btnType, curType, showIntegralModal,firstImg } = useGoodsInfo()
 const { getCartCount, tempCartNum, showCartModal, btnMap } = useCartInfo()
 const { handleSave, curSku, curGoodsInfo, skuList, discountPrice, isExistActivePrice, setMinSkuData } = useCart({ goodsInfo: tempGoodsInfo, isWatchGoods: false, placeOrder, existIntegral })
 const { tagList, expressTagList, showExpressTip, customTagStyle } = useCureInfo(tempGoodsInfo, curGoodsInfo)
