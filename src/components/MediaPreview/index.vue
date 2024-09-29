@@ -79,7 +79,6 @@ const onChange = (e) => {
     const item = props.previewList[index]
     swiperReactive.currentIndex = index
     swiperReactive.type = item.type
-    console.log(curVideoIndex.value);
     if (isNullOrUnDef(curVideoIndex.value)) {
         pauseAllVideo()
     }

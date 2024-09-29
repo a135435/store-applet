@@ -235,7 +235,7 @@
 				<view class="footer-right">
 					<view class="btn-store" v-if="curType == GoodsType.OTC_DRUG || curType == GoodsType.COMMON_GOODS">
 						<view class="store-btn" v-if="tempGoodsInfo.isVirtual != 1">
-							<van-button custom-style='color:#fff;background:#FFCD02;width:100%;' round
+							<van-button type="primary" custom-style='color:#fff;background:#FFCD02;width:100%;' round
 								@click="handleShowModal('jionCart', 'cart')" :disabled="false">加入购物车</van-button>
 						</view>
 						<view class="store-btn">
