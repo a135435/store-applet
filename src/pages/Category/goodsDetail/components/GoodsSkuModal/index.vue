@@ -37,7 +37,7 @@
 					@click="handleClick(modalType)" :disabled="!cartNum">确定</van-button>
 				<view class="store-btn" v-if="type === 'shop'">
 					<view class="btn-box" v-if="tempRef.isVirtual != 1">
-						<van-button type="default"
+						<van-button type="primary"
 							custom-style='color:#fff;background:#FFCD02;width:100%;'
 							round @click="handleClick('cart')" :disabled="!cartNum || !curSku">加入购物车</van-button>
 					</view>
