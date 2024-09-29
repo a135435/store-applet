@@ -21,13 +21,14 @@ const props = withDefaults(defineProps<{
     width: 100%;
     column-count:2;
     column-gap:14rpx;
+    break-inside:avoid;
     .card-item{
         overflow: hidden;
         box-sizing: border-box;
         border-radius: 16rpx;
         background-color: #fff;
-        break-inside:avoid;
         margin-bottom:10px;
+        break-inside:avoid;
     }
 }
 </style>
