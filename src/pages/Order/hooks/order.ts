@@ -467,7 +467,6 @@ export default function () {
         let date = new Date(val).getTime();
         let now = new Date().getTime();
         let cancel = null
-        debugger
         if (cancelTime){
             cancelTime = cancelTime.replaceAll('-', '/')
             cancel = new Date(cancelTime).getTime();

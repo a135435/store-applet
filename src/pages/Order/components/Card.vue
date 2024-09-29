@@ -242,7 +242,7 @@ const buttonClick = (btn:boolean,s:number,code:string,completeType:number,fromTy
     switch (s) {
       case OrderStatusEnum.Unpaid:
         // 付款
-        if (OrderFromType.GmPlaceOrder == 3){
+        if (fromType === OrderFromType.GmPlaceOrder){
           showDialog(code,3)
         } else {
           PostPayOrder(code)
