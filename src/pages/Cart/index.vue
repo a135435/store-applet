@@ -153,7 +153,7 @@ onShow(() => {
 	flex-direction: column;
 	
 	.cart-container {
-		padding: 20rpx 20rpx 48rpx;
+		padding: 20rpx;
 		box-sizing: border-box;
 		flex: 1;
 		overflow: auto;
