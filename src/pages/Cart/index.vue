@@ -13,7 +13,7 @@
 						</view>
 						<view class="cart-warp" @click="jumpToUrl('GoodsDetail', { id: item.productId,skuId:item.specId })">
 							<view class="goods-img">
-								<MaskBanner :is-use-type-mask="true"
+								<MaskBanner :is-use-type-mask="true" :custom-style="{borderRadius:'8rpx'}"
 									:type="item.isPublish !== 1 ? 'shelves' : item.availStocks == 0 ? 'stock' : item.isSpecDeleted == 1 ? 'specDeleted' : item.isPres == 1 ? 'pres' : null"
 									v-if="item.disabled || item.isPres == 1">
 								</MaskBanner>

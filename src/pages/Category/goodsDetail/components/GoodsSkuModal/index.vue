@@ -5,7 +5,7 @@
 		<view class="goods-sku-box">
 			<view class="goods-content">
 				<view class="goods-img">
-					<MaskBanner :is-use-type-mask="true"
+					<MaskBanner :is-use-type-mask="true" :custom-style="{borderRadius: '8rpx'}"
 						:type="tempRef.isPublish !== 1 ? 'shelves' : curGoodsInfo.availStocks == 0 ? 'stock' : curGoodsInfo.isDeleted == 1 ? 'specDeleted' : tempRef.isPres == 1 ? 'pres' : null"
 						v-if="tempRef.isPublish !== 1 || curGoodsInfo.disabled || tempRef.isPres == 1">
 					</MaskBanner>
