@@ -153,7 +153,7 @@ onShow(() => {
 	flex-direction: column;
 	
 	.cart-container {
-		padding: 20rpx;
+		padding: 20rpx 20rpx 48rpx;
 		box-sizing: border-box;
 		flex: 1;
 		overflow: auto;
@@ -254,7 +254,7 @@ onShow(() => {
 
 	.footer-box {
 		width: 100vw;
-		padding: 48rpx;
+		padding: 0 48rpx 48rpx;
 		box-sizing: border-box;
 		
 		.footer-content{
