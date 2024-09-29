@@ -227,7 +227,7 @@ watch(() => props.skuId, (newVal) => {
 				width: 100%;
 				height: 100%;
 				min-width: 160rpx;
-				border-radius: 20rpx;
+				border-radius: 8rpx;
 			}
 		}
 
