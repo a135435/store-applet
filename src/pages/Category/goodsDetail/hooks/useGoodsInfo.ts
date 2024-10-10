@@ -37,7 +37,7 @@ export default function () {
     const sumCount = genSaleCount(list);
     return _text + saleComputedSum(sumCount);
   });
-  //轮播图
+  //轮播图（视频和图片）
   const productImgDTOList = computed<any[]>(() => {
     let list = [];
     if (existIntegral.value == GoodsExistIntegralEnum.Exist) {
@@ -50,6 +50,10 @@ export default function () {
   const productRemark = computed<string>(() => {
     return (tempGoodsInfo.value.therapyDrugDetailDTO || {}).remark || "";
   });
+  //首图
+  const firstImg = computed<string>(() => {
+    return tempGoodsInfo.value.path || tempGoodsInfo.value.firstImg
+  })
   const productInsertsDTO = computed(() => {
     const info = tempGoodsInfo.value?.productInsertsDTO || {};
     if (tempGoodsInfo.value) {
@@ -102,5 +106,6 @@ export default function () {
     productImgDTOList,
     isInitSku,
     placeOrder,
+    firstImg
   };
 }

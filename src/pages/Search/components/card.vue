@@ -111,7 +111,7 @@ const totalStock = computed(() => {
         image {
             height: 100%;
             width: 100%;
-            border-radius: 20rpx;
+            border-radius: 16rpx;
         }
 
         .type {
