@@ -283,7 +283,11 @@ export default function () {
         //修改时间
         updateTime:  '',
         // 退款时间
-        refundApplyDeadline: ''
+        refundApplyDeadline: '',
+        // 支付单号
+        wxPayNo: '',
+        // 发货信息是否推送微信
+        isShippingInfoPushWx: false
     }
     // 物流状态数据列表
     const order_completeType = [

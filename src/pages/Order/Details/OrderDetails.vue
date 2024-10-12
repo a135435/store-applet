@@ -563,7 +563,11 @@ const OkClick = (e:number,btn:boolean) => {
       }
       break
     case 3:
-      PostConfirmSign()
+      if (OrderData.value.isShippingInfoPushWx){
+        openBusinessFn(OrderData.value.wxPayNo)
+      }else {
+        PostConfirmSign()
+      }
       break
   }
 }
@@ -692,6 +696,49 @@ function OrderInit() {
     GetOrderParticulars(id.value)
   }
 }
+
+const openBusinessFn = (wxPayNo: string): void => {
+  //拉起确认收货组件
+  if (wx.openBusinessView) {
+    wx.openBusinessView({
+      businessType: 'weappOrderConfirm',
+      extraData: {
+        transaction_id: wxPayNo
+      },
+      success: e => {
+        if (e.extraData.status === 'success') {
+          redirectTo({
+            url:RouteName.OrderDetail,
+            props:{
+              orderCode:id.value
+            }
+          })
+        } else if (e.extraData.status === 'fail') {
+          // 用户确认收货失败
+          console.log('下单opedId和确认收货人的要一致')
+        } else if (e.extraData.status === 'cancel') {
+          // 用户取消
+          console.log('需要确定用户状态为待发货')
+        }
+      },
+      fail: e => {
+        console.log("e2", e)
+      },
+      complete: e => {
+        console.log("e3", e)
+        console.log("无论是否成功都会执行")
+      }
+    });
+  } else {
+    //引导用户升级微信版本
+    uni.showToast({
+      title: "请升级微信版本",
+      duration: 3000,
+      icon: "none",
+    });
+  }
+}
+
 onLoad(e => {
   wx.showLoading({
     title: '加载中',

@@ -123,7 +123,7 @@ import {
 import type { card_list } from "@/pages/Order/hooks/type";
 import {navigateTo} from '@/routes/utils/navigateUtils';
 import {RouteName} from "@/routes/enums/routeNameEnum";
-import {order,OrderFn} from "@/pages/Order/hooks";
+import {order} from "@/pages/Order/hooks";
 import {orderItemType, OrderStatusEnum, OrderTypeEnum} from "@/pages/Order/hooks/showConfigEum";
 import {OrderFromType} from "@/enum/goodsTypeEnum";
 import ToastBanner from "@/components/ToastBanner/index.vue";
@@ -131,7 +131,6 @@ const messageRef = ref({
   msg:'',
   show:false,
 })
-const {openBusinessFn} = OrderFn()
 const {
   productStr,
   customBtn_left,
@@ -399,6 +398,44 @@ const PostPayOrder = (code:string)=>{
     }
   })
 }
+
+const openBusinessFn = (wxPayNo: string): void => {
+  //拉起确认收货组件
+  if (wx.openBusinessView) {
+    wx.openBusinessView({
+      businessType: 'weappOrderConfirm',
+      extraData: {
+        transaction_id: wxPayNo
+      },
+      success: e => {
+        if (e.extraData.status === 'success') {
+          changeList(false,OrderCode.value,4)
+        } else if (e.extraData.status === 'fail') {
+          // 用户确认收货失败
+          console.log('下单opedId和确认收货人的要一致')
+        } else if (e.extraData.status === 'cancel') {
+          // 用户取消
+          console.log('需要确定用户状态为待发货')
+        }
+      },
+      fail: e => {
+        console.log("e2", e)
+      },
+      complete: e => {
+        console.log("e3", e)
+        console.log("无论是否成功都会执行")
+      }
+    });
+  } else {
+    //引导用户升级微信版本
+    uni.showToast({
+      title: "请升级微信版本",
+      duration: 3000,
+      icon: "none",
+    });
+  }
+}
+
 const showModelClick = (code:string) =>{
   GetOrder({orderCode: code}).then(res=>{
     TracesList({
