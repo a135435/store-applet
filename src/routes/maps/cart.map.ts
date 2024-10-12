@@ -3,10 +3,11 @@ import type {RoutesMap} from "@/routes/types";
 
 export const Cart:RoutesMap = {
     [RouteName.Cart]:{
-        "path": "pages/Cart/index",
+        "path": "pages/Video/index",
         "style": {
-            "navigationBarTitleText": "购物车",
-            "enablePullDownRefresh": false
+            "navigationBarTitleText": '',
+            "enablePullDownRefresh": false,
+            "navigationStyle": 'custom',
         }
     },
 }
