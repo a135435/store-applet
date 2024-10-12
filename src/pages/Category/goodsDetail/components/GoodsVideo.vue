@@ -17,9 +17,11 @@ import { getUUID } from "@/utils/commonUtils";
 const props = withDefaults(defineProps<{
     src: string,
     poster: string,
+    autoplay?: boolean
 }>(), {
     src: '',
     poster:'',
+    autoplay:false
 })
 const emits = defineEmits<{
     (event: 'clickMask',currentTime: number): void
@@ -52,6 +54,7 @@ const timeupdateChange = (e) => {
 const loadedmetadata = (e) => {
     mediaReactive.duration = e.detail.duration
     mediaReactive.currentTime = e.detail.currentTime || 0
+    props.autoplay && play()
 }
 const ended = (e) => {
     init()
