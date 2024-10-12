@@ -88,13 +88,13 @@
               <van-button
                   v-show="Card_static_list[item.status].operation_left"
                   size="small"
-                  @click="buttonClick(false,item.status,item.code,null,item.fromType)"
+                  @click="buttonClick(false,item,null)"
                   :custom-style="customBtn_left"
               >{{ Card_static_list[item.status].operation_left}}</van-button>
               <van-button
                   v-show="Card_static_list[item.status].operation_right"
                   size="small"
-                  @click="buttonClick(true,item.status,item.code,item.completeType,item.fromType)"
+                  @click="buttonClick(true,item,item.completeType)"
                   :custom-style="customBtn_right"
               >{{ Card_static_list[item.status].operation_right }}</van-button>
             </view>
@@ -123,7 +123,7 @@ import {
 import type { card_list } from "@/pages/Order/hooks/type";
 import {navigateTo} from '@/routes/utils/navigateUtils';
 import {RouteName} from "@/routes/enums/routeNameEnum";
-import {order} from "@/pages/Order/hooks";
+import {order,OrderFn} from "@/pages/Order/hooks";
 import {orderItemType, OrderStatusEnum, OrderTypeEnum} from "@/pages/Order/hooks/showConfigEum";
 import {OrderFromType} from "@/enum/goodsTypeEnum";
 import ToastBanner from "@/components/ToastBanner/index.vue";
@@ -131,6 +131,7 @@ const messageRef = ref({
   msg:'',
   show:false,
 })
+const {openBusinessFn} = OrderFn()
 const {
   productStr,
   customBtn_left,
@@ -172,6 +173,8 @@ const FromType = ref<number>()
 const desc = ref<string>('')
 //确认按钮内容
 const btn_2 = ref<string>('确认')
+//支付单号
+const wxPayNo = ref<string>('')
 //按钮
 const btn_status = ref<boolean>(true)
 //记录当前订单的状态
@@ -233,40 +236,45 @@ const showDialog = (code:string,num:number) => {
   OrderCode.value = code
 }
 //按钮组点击事件
-const buttonClick = (btn:boolean,s:number,code:string,completeType:number,fromType:number) => {
+const buttonClick = (btn:boolean,obj: card_list,completeType:number) => {
   // btn 按钮状态 付款收货true 取消删除false
-  OrderCode.value = code
-  FromType.value = fromType
-  card_static.value = s
+  OrderCode.value = obj.code
+  FromType.value = obj.fromType
+  card_static.value = obj.status
+  FromType.value = obj.fromType
+  card_static.value = obj.status
+  wxPayNo.value = obj.wxPayNo
   if (btn){
-    switch (s) {
+    switch (card_static.value) {
       case OrderStatusEnum.Unpaid:
         // 付款
         if (OrderFromType.GmPlaceOrder == 3){
-          showDialog(code,3)
+          showDialog(OrderCode.value,3)
         } else {
-          PostPayOrder(code)
+          PostPayOrder(OrderCode.value)
         }
         break
       case OrderStatusEnum.WaitForReceiving:
-        if (completeType == 5){
+        if (obj.isShippingInfoPushWx){
+          openBusinessFn(obj.wxPayNo)
+        }else if (completeType == 5){
           OkClick(3,true)
         }else {
-          showDialog(code,1)
+          showDialog(OrderCode.value,1)
         }
         break
     }
   } else {
-    switch (s) {
+    switch (card_static.value) {
       case OrderStatusEnum.Unpaid:
-        showDialog(code,2)
+        showDialog(OrderCode.value,2)
         break
       case OrderStatusEnum.WaitForReceiving:
         // 查看物流
-        showModelClick(code)
+        showModelClick(OrderCode.value)
         break
       case OrderStatusEnum.Cancel:
-        showDialog(code,0)
+        showDialog(OrderCode.value,0)
         break
     }
   }

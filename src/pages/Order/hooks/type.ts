@@ -11,6 +11,8 @@ export interface card_list {
     fromType:number;
     createTime:string;
     cancellationTime?:number;
+    wxPayNo?:string;
+    isShippingInfoPushWx:boolean;
     completeType:number;
     timeData:{
         days:0,

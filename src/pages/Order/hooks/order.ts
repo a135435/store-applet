@@ -181,6 +181,8 @@ export default function () {
         code: "", // 订单编号
         id: 0, // 订单ID
         money: 0, // 总价格单位(分)
+        wxPayNo: '', // 支付单号
+        isShippingInfoPushWx: false, // 发货信息是否推送微信
         orderItemDTOList: Order_Data_orderItemDTOList, // 订单项集合
         presId: 0, // 处方ID，如果该值存在并不为空，则说明是处方药
         status: 0, // 订单状态，订单状态。1=待支付；2=待发货；3=待收货；4=已完成；5=已取消
