@@ -1,10 +1,10 @@
 <template>
 	<van-popup round :show="_show" position="bottom" :custom-style="props.customStyle">
 		<view class="popup-tit">
-			<text>视频ID:{{ "xxxxxxxxxx" }}</text>
+			<text>视频ID:{{ props.videoId ?? '-' }}</text>
 			<van-image @click="onClose" round width="40rpx" height="40rpx"  fit="contain" :src="CloseIcon"/>
 		</view>
-		<scroll-view :scroll-y="true" class="popup-scroll" @scrolltolower="handleLoad">
+		<scroll-view :scroll-y="true" :style="scrollStyle()" class="popup-scroll" @scrolltolower="handleLoad">
 			<view class="popup-container">
 				<view class="popup-content" v-for="(item,index) in comm" :key="item.id">
 					<view class="con-img">
@@ -15,23 +15,22 @@
 						<text class="msg-comment">{{ item.con }}</text>
 						<view class="msg-bottom">
 							<view class="announce">
-								<text>{{ item.time }}</text>
+								<text>{{commentTimeTransition(item.time) }}</text>
 								<text class="delete" @click="deleteCon">删除</text>
 							</view>
-							<view class="upvote" @click="debounceInitValue(index,item.isUpovte)">
+							<view class="upvote" @click="debounceInitUpvote(index,item.isUpovte)">
 								<van-image round width="32rpx" height="32rpx" fit="contain" :src="item.isUpovte == 1 ? Upvote:NoUpvote"/>
-								<text style="margin-left: 8rpx">{{ item.upovteNum }}-{{  item.isUpovte }}</text>
+								<text style="margin-left: 8rpx">{{ item.upovteNum }}</text>
 							</view>
 						</view>
 					</view>
 				</view>	
-				<LoadLoading :show="isLoadLoading" />
+				<LoadLoading :show="isLoadLoading" :status="loadStatus" />
 			</view>
 		</scroll-view>
-		<!-- <view class="search-box">
-			<van-search :value="modal.title" shape="round" :clearable="false" @focus="showAction = true"
-				placeholder="我也来说两句" :show-action="showAction" @search="onSearch" @cancel="onCancel" />
-		</view> -->
+		<view>
+			<CommentSend v-model:showEmoji="isEmoji"></CommentSend>
+		</view>
 	</van-popup>
 </template>
 
@@ -43,29 +42,29 @@ import Upvote from "@/static/images/videoComment/upvote.png"
 import NoUpvote from "@/static/images/videoComment/noUpvote.png"
 import LoadLoading from "@/components/LoadLoading/index.vue"
 import { _debounce } from "@/utils/commonUtils"
+import CommentSend from "./commentSend.vue"
+import { useVideoComment } from "./hook/useVideoComment"
 interface Props {
 	show: boolean;
-	safeBottom: boolean;
 	customStyle: StyleValue;
+	videoId:string
 }
-export interface CourseInfo {
-	title: string;
-	courseId:string;
-}
+// export interface CourseInfo {
+// }
 const props = withDefaults(defineProps<Props>(), {
 	show: true,
-	safeBottom: true,
 	customStyle: "height:50%;"
 });
+const { commentTimeTransition } = useVideoComment()
 const emits = defineEmits<{
 	(e: "update:show", val: boolean): void;
-	(e: "refresh", val: CourseInfo): void;
 }>();
 const _show = computed({
 	get: () => props.show,
 	set: (val) => emits("update:show", val),
 });
-const isLoadLoading = ref(false)
+const isEmoji = ref<boolean>(false)
+const isLoadLoading = ref<boolean>(false)
 const loadStatus = ref<"loading" | "noData">("loading");
 const comm = ref([
 	{
@@ -79,7 +78,7 @@ const comm = ref([
 	{
 		name:'高级牛',
 		con:"高级牛的发表，我相信大家都知道的讲的这两句是什么",
-		time:"2024-10-11 11:00:00",
+		time:"2024-10-12 12:00:00",
 		id:'02',
 		isUpovte:1,
 		upovteNum:1234
@@ -87,7 +86,7 @@ const comm = ref([
 	{
 		name:'吗喽大神',
 		con:"吗喽大神的发表，两字真言猛干",
-		time:"2024-10-11 11:00:00",
+		time:"2024-10-12 11:00:00",
 		id:'03',
 		isUpovte:1,
 		upovteNum:1234
@@ -95,24 +94,56 @@ const comm = ref([
 	{
 		name:'吗喽1号',
 		con:"吗喽1号的发表，吗喽大神是真的强",
-		time:"2024-10-11 11:00:00",
+		time:"2024-10-12 10:00:00",
 		id:'04',
 		isUpovte:0,
 		upovteNum:1234
 	},
 	{
-		name:'我不是吗喽',
-		con:"我不是吗喽的发表，我是吗喽救世主",
-		time:"2024-10-11 11:00:00",
+		name:'普通牛马哥',
+		con:"普通牛马哥的发表，努力成为牛马之王",
+		time:"2024-10-12 09:00:00",
 		id:'05',
+		isUpovte:0,
+		upovteNum:1234
+	},
+	{
+		name:'吗喽妹妹',
+		con:"吗喽妹妹的发表，吗喽妹妹在努力的加油的了",
+		time:"2024-10-12 14:40:00",
+		id:'06',
+		isUpovte:0,
+		upovteNum:1234
+	},
+	{
+		name:'我不是吗喽1',
+		con:"我不是吗喽的发表，我是吗喽救世主2",
+		time:"2024-10-12 14:30:00",
+		id:'07',
+		isUpovte:0,
+		upovteNum:1234
+	},
+	{
+		name:'我不是吗喽2',
+		con:"我不是吗喽的发表，我是吗喽救世主1",
+		time:"2024-10-12 14:54:00",
+		id:'08',
 		isUpovte:0,
 		upovteNum:1234
 	}
 ])
-const showAction = ref<boolean>(false);
  //加载分页
+let num = 1
 const handleLoad = () => {
-   
+	console.log(num);
+	num++
+   if(num > 3){
+		loadStatus.value = "noData"
+		isLoadLoading.value = true
+   }else{
+	   isLoadLoading.value = true
+	   setTimeout(()=>{isLoadLoading.value = false},3000)
+   }
 };
 const onClose = () => {
 	_show.value = false;
@@ -120,23 +151,29 @@ const onClose = () => {
 const deleteCon = ()=>{
 	isLoadLoading.value = !isLoadLoading.value
 }
-const debounceInitValue = (index,state)=>{
-  return _debounce(handlUpvote,2000)(index,state)
-}
+// 评论点赞
 function handlUpvote(index,state){
 	console.log('点赞',index,state);
 	comm.value[index].isUpovte = state == 1?0:1
 }
-const onSearch = (e) => {
-	// modal.value.title = (e.detail as string).trim();
-}
-const onCancel = () => {
-	// modal.value.title = "";
-};
+//防止多次触发点赞
+const debounceInitUpvote = _debounce(handlUpvote,500)
+
 const handleClick = (item:CourseInfo) => {
 	emits("refresh", {...item});
 	_show.value = false;
 };
+const scrollStyle = ()=>{
+  const scrollStyle = {
+    boxSizing: 'border-box',
+	height: 'calc(100% - 48rpx - 54rpx - 82rpx',
+  }
+  if(isEmoji.value){
+    scrollStyle.height += ' - 300rpx'
+  }
+  scrollStyle.height += ')'
+  return scrollStyle
+}
 watch(
 	() => props.show,
 	(val) => {
@@ -148,10 +185,6 @@ watch(
 </script>
 
 <style scoped lang="scss">
-.popup-scroll{
-	height: calc(100% - 48rpx - 54rpx - 82rpx);
-	box-sizing: border-box;
-}
 .popup-tit,.popup-container{
 	font-size: 24rpx;
 	padding: 16rpx 24rpx;
