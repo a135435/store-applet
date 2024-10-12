@@ -703,7 +703,7 @@ onLoad(e => {
   placeOrder.value = e.placeOrder??'0'
   isIntegral.value = e.isIntegral??'0'
   shareOrder.value = e.shareOrder
-  id.value = e.orderCode
+  id.value = e.merchant_trade_no?e.merchant_trade_no:e.orderCode
   OrderInit()
 })
 onShow(e=>{
