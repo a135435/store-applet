@@ -1,7 +1,7 @@
 <template>
 	<view class="card-box">
 		<view class="image">
-			<MaskBanner :is-use-type-mask="true"
+			<MaskBanner :is-use-type-mask="true" :custom-style="{borderRadius: '8rpx'}"
 				:type="totalStock == 0 ? 'stock' : cardInfo.isPres == 1 ? 'pres' : null"
 				v-if="totalStock == 0 || cardInfo.isPres == 1">
 			</MaskBanner>
@@ -143,7 +143,6 @@ const handleCartUpdate = (val: number, count: number) => {
 		position: relative;
 		width: 150rpx;
 		height: 150rpx;
-		border-radius: 15rpx;
 		margin-right: 16rpx;
 	}
 

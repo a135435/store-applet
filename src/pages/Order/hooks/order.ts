@@ -207,6 +207,8 @@ export default function () {
         shippingFee:0,
         //取消订单时长（分）
         cancellationTime: 0,
+        // 取消截至时间
+        cancellationDeadline : null,
         timeData:{
             days:0,
             hours:0,
@@ -462,12 +464,15 @@ export default function () {
         "待物流收款"
     ]
     // 获取倒计时
-    function Order_Time(val,time?){
-        let now = new Date().getTime();
+    function Order_Time(val,cancelTime?){
         val = val.replaceAll('-', '/')
         let date = new Date(val).getTime();
-        if (time){
-          date = date + time*60000
+        let now = new Date().getTime();
+        let cancel = null
+        if (cancelTime){
+            cancelTime = cancelTime.replaceAll('-', '/')
+            cancel = new Date(cancelTime).getTime();
+            return (cancel-now)>0?cancel-now:0;
         }
         return (date-now)>0?date-now:0;
     }

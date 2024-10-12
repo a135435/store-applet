@@ -84,7 +84,7 @@ const tabsChange = (e) => {
 }
 // 触底加载
 const scrolltolower = ()=>{
-    if (goodsData.value.length >= total.value) return
+    if (goodsData.value.length >= total.value  ) return
     pageVO.current++
     getPointProductFn(active.value)
 }

@@ -1,7 +1,7 @@
 <template>
     <view class="card-list">
         <view class="card-item" v-for="(item) in goodsList" :key="item.id">
-            <OtcCard  :card-info="item" imgWidth="100%" :imgHeight="344" ></OtcCard>
+            <OtcCard  :card-info="item"></OtcCard>
         </view>
     </view>
 </template>
@@ -19,24 +19,16 @@ const props = withDefaults(defineProps<{
 .card-list {
     box-sizing: border-box;
     width: 100%;
-    // display: grid;
-    // flex-wrap: wrap;
-    // align-items:start;
-    // gap: 14rpx;
-    // grid-template-columns:repeat(auto-fit, 49%);
-    // justify-content: space-between;
     column-count:2;
     column-gap:14rpx;
+    break-inside:avoid;
     .card-item{
         overflow: hidden;
         box-sizing: border-box;
         border-radius: 16rpx;
         background-color: #fff;
-        // margin-bottom: 16rpx;
-        // width: 50%;
-        // width: 344rpx;
-        break-inside:avoid;
         margin-bottom:10px;
+        break-inside:avoid;
     }
 }
 </style>

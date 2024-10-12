@@ -68,7 +68,7 @@
 
 <script lang="ts" setup>
 import { ref, reactive, computed } from 'vue'
-import { userRectInfo } from './hooks/index'
+import userRectInfo from "@/hooks/useRectInfo"
 import { onLoad, onShow } from "@dcloudio/uni-app";
 import type { ItemInfo } from "./types"
 import { getUserInfo, getPres , getCountMyOrders } from "@/services/api/user";

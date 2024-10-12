@@ -56,7 +56,7 @@ const _customStyle = computed(() => {
 
 <style scoped lang="scss">
 .mask {
-    border-radius: 20rpx;
+    border-radius: 16rpx;
     width: 100%;
     height: 100%;
     color: #fff;

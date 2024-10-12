@@ -6,11 +6,15 @@
 		</view> -->
 		<!-- <SuspendGloblue :times="15" v-if="existIntegral == GoodsExistIntegralEnum.NotExist"></SuspendGloblue> -->
 		<view class="goods-content">
-			<swiper class="content-swiper" circular indicator-color='#fff' :indicator-dots="true"
-				indicator-active-color='var(--primary-color)' :autoplay="false" :interval="3000">
+			<swiper class="content-swiper" indicator-color='#fff' :current="curSwiperStatus.currentIndex"
+				@change="handleSwiperChange" :indicator-dots="true" indicator-active-color='var(--primary-color)'
+				:autoplay="false" :interval="3000">
 				<swiper-item v-for="(item, index) in productImgDTOList" :key="item.id">
-					<view class="swiper-item" @click="handlePreViewImage(index)">
-						<image :src="item.path" mode="aspectFit"></image>
+					<view class="swiper-item">
+						<image :src="item.path" @click="handlePreview(index, item.type)" mode="aspectFit"
+							v-if="item.type == MediaTypeEnum.Image"></image>
+						<GoodsVideo ref='goodsVideoRef' :src="item.path" v-if="item.type == MediaTypeEnum.Video"
+							@click-mask="handlePreview(index, item.type)" :poster="firstImg"></GoodsVideo>
 					</view>
 				</swiper-item>
 			</swiper>
@@ -231,7 +235,7 @@
 				<view class="footer-right">
 					<view class="btn-store" v-if="curType == GoodsType.OTC_DRUG || curType == GoodsType.COMMON_GOODS">
 						<view class="store-btn" v-if="tempGoodsInfo.isVirtual != 1">
-							<van-button custom-style='color:#fff;background:#FFCD02;width:100%;' round
+							<van-button type="primary" custom-style='color:#fff;background:#FFCD02;width:100%;' round
 								@click="handleShowModal('jionCart', 'cart')" :disabled="false">加入购物车</van-button>
 						</view>
 						<view class="store-btn">
@@ -261,6 +265,10 @@
 	<CartModal v-model:show="showCartModal" :placeOrder='placeOrder' @refresh='handleRefresh'></CartModal>
 	<!-- 积分商品规格 -->
 	<IntegralModal v-model:show="showIntegralModal" v-model:sku-id="curSku" :state='tempGoodsInfo'></IntegralModal>
+	<!-- 图片视频预览 -->
+	<MediaPreview v-model:show="showPreview" :previewList="previewList" v-model:type="curSwiperStatus.type"
+		:videoPlayStatus="videoPlayStatus" v-model:currentIndex="curSwiperStatus.currentIndex"
+		@closePreview="closePreview" />
 </template>
 
 <script setup lang="ts">
@@ -269,6 +277,7 @@ import { ref, computed, reactive, watch, type StyleValue } from "vue"
 import { isNullOrUnDef } from "@/utils/isUtils";
 import type { GoodsDetailModalType } from "./types";
 // import SuspendGloblue from "./components/SuspendGloblue.vue";
+import MediaPreview from "@/components/MediaPreview/index.vue";
 import activityBg from "@/static/images/category/activity.png";
 import rectangleBg from "@/static/images/category/rectangle.png";
 import GoodsSkuModal from "./components/GoodsSkuModal/index.vue"
@@ -281,17 +290,18 @@ import BannerContainer from "@/components/BannerContainer/index.vue";
 import ExpressTipModal from "./components/ExpressTipModal.vue";
 import TherapyDrug from "./components/TherapyDrug.vue";
 import MedicinalExplian from "./components/MedicinalExplian.vue";
+import GoodsVideo from "./components/GoodsVideo.vue";
 import detailLogo from "@/static/images/home/detailLogo.png";
 import TagBtn from "@/components/TagBtn/index.vue";
-import ProductList from "./components/ProductList.vue";
 import { userInfoStore } from "@/stores/modules/user";
 import { systemStore } from "@/stores/modules/system";
 import type { BtnType } from "./components/GoodsSkuModal/hooks/useCart";
 import useCart from "./components/GoodsSkuModal/hooks/useCart";
 import { GoodsType, GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
+import { MediaTypeEnum } from "@/enum/mediaTypeEnum";
 import { StoreQualityEnum } from "@/enum/storeNamesEnum";
 import { isNumber } from "@/utils/isUtils";
-import { useGoodsInfo, useCartInfo, useCureInfo } from "./hooks"
+import { useGoodsInfo, useCartInfo, useCureInfo, usePreview } from "./hooks"
 import { useCommon } from "@/hooks";
 import "@/static/css/quill.bubble.css"
 import "@/static/css/quill.core.css"
@@ -302,37 +312,12 @@ const { jumpToUrl, rectInfo, handleBack, contactUs } = useCommon()
 const { token, isBindGroup } = storeToRefs(userInfoStore())
 const { storeQuality } = systemStore()
 const { tempGoodsInfo, initSaled, showSku, detailId, productInsertsDTO, existIntegral, productImgDTOList, isInitSku, placeOrder, customStyleTag, getDetail,
-	modalType, productRemark, _btnType, curType, showIntegralModal } = useGoodsInfo()
+	modalType, productRemark, _btnType, curType, showIntegralModal,firstImg } = useGoodsInfo()
 const { getCartCount, tempCartNum, showCartModal, btnMap } = useCartInfo()
 const { handleSave, curSku, curGoodsInfo, skuList, discountPrice, isExistActivePrice, setMinSkuData } = useCart({ goodsInfo: tempGoodsInfo, isWatchGoods: false, placeOrder, existIntegral })
 const { tagList, expressTagList, showExpressTip, customTagStyle } = useCureInfo(tempGoodsInfo, curGoodsInfo)
-const containerStyle = computed<StyleValue>(() => {
-	let result: StyleValue = {};
-	if (isExistActivePrice.value) {
-		// result.transform = "translate(0, -16rpx)";
-		result = {
-			marginTop: '-16rpx',
-			position: 'relative',
-		}
-	}
-	return result;
-});
-//规则选择
-const changeSku = (item: any) => {
-	// if(item.disabled){
-	// 	return
-	// }
-	curSku.value = item.id;
-};
+const { showPreview, handleSwiperChange,handlePreview,goodsVideoRef, previewList, curSwiperStatus, videoPlayStatus,closePreview } = usePreview(productImgDTOList)
 
-const handlePreViewImage = (current: number) => {
-	const urls = productImgDTOList.value.map(item => item.path)
-	uni.previewImage({
-		urls,
-		indicator: 'number',
-		current
-	})
-}
 const handleShowModal = (type: GoodsDetailModalType, _modalType?: BtnType) => {
 	if (!token.value) {
 		jumpToUrl('Login')
@@ -647,6 +632,7 @@ onLoad((options: Options) => {
 
 			.content-warp {
 				padding: 20rpx;
+
 				.midicinal-container {
 					margin: 24rpx 0;
 				}

@@ -5,7 +5,7 @@
 		<view class="goods-sku-box">
 			<view class="goods-content">
 				<view class="goods-img">
-					<MaskBanner :is-use-type-mask="true"
+					<MaskBanner :is-use-type-mask="true" :custom-style="{borderRadius: '8rpx'}"
 						:type="tempRef.isPublish !== 1 ? 'shelves' : curGoodsInfo.availStocks == 0 ? 'stock' : curGoodsInfo.isDeleted == 1 ? 'specDeleted' : tempRef.isPres == 1 ? 'pres' : null"
 						v-if="tempRef.isPublish !== 1 || curGoodsInfo.disabled || tempRef.isPres == 1">
 					</MaskBanner>
@@ -37,7 +37,7 @@
 					@click="handleClick(modalType)" :disabled="!cartNum">确定</van-button>
 				<view class="store-btn" v-if="type === 'shop'">
 					<view class="btn-box" v-if="tempRef.isVirtual != 1">
-						<van-button type="default"
+						<van-button type="primary"
 							custom-style='color:#fff;background:#FFCD02;width:100%;'
 							round @click="handleClick('cart')" :disabled="!cartNum || !curSku">加入购物车</van-button>
 					</view>
@@ -227,7 +227,7 @@ watch(() => props.skuId, (newVal) => {
 				width: 100%;
 				height: 100%;
 				min-width: 160rpx;
-				border-radius: 20rpx;
+				border-radius: 8rpx;
 			}
 		}
 
