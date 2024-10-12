@@ -17,7 +17,6 @@
         line-width="40rpx"
         :style="{
           '--tabs-top': `${rectInfo.top}px`,
-          '--tabs-margin-top': `-${rectInfo.statusBarHeight}px`,
         }"
       >
         <van-tab title="推荐" name="recommend">
@@ -166,7 +165,11 @@ onShow(() => {
   top: var(--tabs-top);
 }
 :deep(.van-tabs__content) {
-  margin-top: var(--tabs-margin-top);
+  width: 100vw;
+  height: 100vh;
+  position: absolute;
+  top: 0;
+  left: 0;
 }
 .video-play-wrapper {
   width: 100%;
