@@ -93,7 +93,6 @@
               <image :src="share" class="toolbar-image" />
               <button
                 open-type="share"
-                @click.stop="handleShare(item.id)"
               ></button>
             </view>
             <!-- 数量 -->
@@ -246,10 +245,10 @@ function handleStar(id: string) {
   }
 }
 
-/** 分享 */
-function handleShare(id: string) {
+/** 更新分享 */
+function updateShare() {
   console.log("当前State", state);
-  const currentVideoInfo = state.displaySwiperList.find((video) => video.id === id);
+  const currentVideoInfo = state.displaySwiperList[state.current];
 
   if (currentVideoInfo) {
     const title = currentVideoInfo.desc
@@ -275,6 +274,7 @@ function onBuy() {
  */
 const onPlay = (e: Event) => {
   console.log("onPlay");
+  updateShare();
   setBoolLoading(false);
   setBoolPlaying(true);
   emits("play", e);
