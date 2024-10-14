@@ -545,9 +545,11 @@ const GetTracesList = (data:any) => {
 // 按钮组事件
 const buttonClick = (s:string) => {
   btn_status.value = true
-  if (!s){
+  if(!s){
     PostPayOrder()
-  }else {
+  }else if (s == '请确认是否收到该货物' && OrderData.value.isShippingInfoPushWx){
+    openBusinessFn(OrderData.value.wxPayNo)
+  } else {
     desc.value = s
     showTip.value = true
   }
@@ -563,11 +565,7 @@ const OkClick = (e:number,btn:boolean) => {
       }
       break
     case 3:
-      if (OrderData.value.isShippingInfoPushWx){
-        openBusinessFn(OrderData.value.wxPayNo)
-      }else {
-        PostConfirmSign()
-      }
+      PostConfirmSign()
       break
   }
 }
@@ -707,26 +705,22 @@ const openBusinessFn = (wxPayNo: string): void => {
       },
       success: e => {
         if (e.extraData.status === 'success') {
-          redirectTo({
-            url:RouteName.OrderDetail,
-            props:{
-              orderCode:id.value
-            }
-          })
+          PostConfirmSign()
         } else if (e.extraData.status === 'fail') {
           // 用户确认收货失败
-          console.log('下单opedId和确认收货人的要一致')
+          uni.showToast({
+            title: "确认收货人的是否一致",
+            duration: 3000,
+            icon: "none",
+          });
         } else if (e.extraData.status === 'cancel') {
           // 用户取消
           console.log('需要确定用户状态为待发货')
         }
       },
       fail: e => {
-        console.log("e2", e)
       },
       complete: e => {
-        console.log("e3", e)
-        console.log("无论是否成功都会执行")
       }
     });
   } else {
