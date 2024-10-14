@@ -400,6 +400,7 @@ const PostPayOrder = (code:string)=>{
 }
 
 const openBusinessFn = (wxPayNo: string): void => {
+  uni.showLoading({ mask: true })
   //拉起确认收货组件
   if (wx.openBusinessView) {
     wx.openBusinessView({
@@ -409,7 +410,7 @@ const openBusinessFn = (wxPayNo: string): void => {
       },
       success: e => {
         if (e.extraData.status === 'success') {
-          changeList(false,OrderCode.value,4)
+          OkClick(3,true)
         } else if (e.extraData.status === 'fail') {
           // 用户确认收货失败
           console.log('下单opedId和确认收货人的要一致')

@@ -696,6 +696,7 @@ function OrderInit() {
 }
 
 const openBusinessFn = (wxPayNo: string): void => {
+  uni.showLoading({ mask: true })
   //拉起确认收货组件
   if (wx.openBusinessView) {
     wx.openBusinessView({
