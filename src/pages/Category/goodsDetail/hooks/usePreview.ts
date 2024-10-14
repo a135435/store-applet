@@ -31,6 +31,9 @@ export default function usePreview(productImgDTOList: Ref<any[]>) {
       });
     }
   };
+  const playVideo = (index: number) => {
+    goodsVideoRef.value && goodsVideoRef.value[index].play();
+  }
   const handlePreview = (index: number, type: MediaType) => {
     if (type == MediaTypeEnum.Video) {
       //获取视频当前时间
@@ -75,7 +78,6 @@ export default function usePreview(productImgDTOList: Ref<any[]>) {
           i++;
         }
       });
-      console.log(videoIndexMap.value);
     },
     {
       deep: true,
@@ -87,6 +89,7 @@ export default function usePreview(productImgDTOList: Ref<any[]>) {
     curSwiperStatus,
     videoPlayStatus,
     goodsVideoRef,
+    playVideo,
     handlePreViewMedia,
     handleSwiperChange,
     handlePreview,
