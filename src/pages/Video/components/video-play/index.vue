@@ -11,7 +11,14 @@
       v-for="(item, index) in state.displaySwiperList"
       :key="item.id"
     >
-      <view class="swiper-item" @click="handleClick">
+      <view
+        class="swiper-item"
+        :data-id="item.id"
+        @click="handleClick"
+        @touchstart="handleTouchStart"
+        @touchmove="handleTouchMove"
+        @touchend="handleTouchEnd"
+      >
         <video
           v-if="index === 0 || !state.isFirstLoad"
           :id="`video${index}`"
@@ -34,7 +41,12 @@
         <!-- 视频加载中 -->
         <VideoLoading :loading="isLoading" />
         <!-- 右侧toolbar -->
-        <view class="right-toolbar">
+        <view
+          class="right-toolbar"
+          :class="{
+            'swiper-item-active': isSlideUpAndDown && item.id == currentTouchId,
+          }"
+        >
           <!-- 头像 -->
           <view class="avatar-ctn mb-40rpx">
             <image :src="defaultAvatar" class="avatar" />
@@ -85,14 +97,52 @@
           </view>
         </view>
         <!-- 底侧视频信息与商品链接 -->
-         
+        <view
+          class="video-footer"
+          :class="{
+            'swiper-item-active': isSlideUpAndDown && item.id == currentTouchId,
+          }"
+        >
+          <!-- 商品信息 -->
+          <view class="video-product" @click.stop="">
+            <image
+              src="https://ts1.cn.mm.bing.net/th/id/R-C.9140b64c5a462d4da122d075ce8a03b4?rik=qDXxQAlGSyVLwg&riu=http%3a%2f%2fwww.genyidesign.com%2fuploads%2fallimg%2f220605%2f1-220605221449.jpg&ehk=cjx13rFvRpkIpuZp6Q%2bun%2ftTgW0Qyhy2iiRsdXExJn8%3d&risl=&pid=ImgRaw&r=0"
+              mode="aspectFill"
+              class="video-product-img"
+            />
+            <view class="video-product-desc">
+              <!-- 商品名 -->
+              <text class="video-product-title">{{
+                `【步长制药】999三九感冒灵颗粒感冒灵冲剂感冒药9袋三九感冒灵颗粒感冒灵冲剂感冒药9袋`
+              }}</text>
+              <!-- 价格 -->
+              <view class="video-product-price">
+                <Price :productSku="{ price: 1230 }" />
+                <!-- 购买 -->
+                <van-button
+                  type="danger"
+                  size="small"
+                  custom-style="width: 112rpx;height: 40rpx;background: #ff3b2f;border-radius: 8rpx;"
+                  @click.stop="onBuy"
+                  >购买</van-button
+                >
+              </view>
+            </view>
+          </view>
+          <!-- 作者 -->
+          <view class="video-author">@视频一号</view>
+          <!-- 视频文案 -->
+          <view class="video-desc"
+            >文案内容文案内容文案内容文案内容文案内容文案内容内容文案内容内容文案内文案内容文案内容文案内容文案内容文案内容文案内容内容文案内容内容文案内</view
+          >
+        </view>
       </view>
     </swiper-item>
   </swiper>
 </template>
 
 <script lang="ts" setup>
-import { getCurrentInstance, watch, onMounted, onUnmounted } from "vue";
+import { ref, getCurrentInstance, watch, onMounted, onUnmounted } from "vue";
 import { useVideoState } from "../../hooks";
 import { useBoolean } from "@/hooks/common";
 /** 静态资源 */
@@ -108,6 +158,7 @@ import share from "@/static/svg/share.svg";
 /** 相关组件 */
 import VideoPause from "../video-pause.vue";
 import VideoLoading from "../video-loading.vue";
+import Price from "../price.vue";
 
 interface IvideoItem {
   src: string; //视频链接
@@ -130,7 +181,7 @@ const state = useVideoState();
 const props = withDefaults(defineProps<Iprops>(), {
   videoList: () => [],
   loop: true,
-  controls: true,
+  controls: false,
   autoplay: true,
   autoChange: true,
   loadMoreOffsetCount: 2,
@@ -146,6 +197,11 @@ const emits = defineEmits<{
   (e: "click", value: Event): void;
   (e: "ended"): void;
 }>();
+
+/** 触摸开始时的Y坐标 */
+const startY = ref(0);
+const currentTouchId = ref(null);
+const { bool: isSlideUpAndDown, setBool: setBoolSlideUpAndDown } = useBoolean();
 
 /** 当前视频状态 */
 const { bool: isPlaying, setBool: setBoolPlaying } = useBoolean();
@@ -175,9 +231,7 @@ function handleLove(id: string) {
 }
 
 /** 点击评论 */
-function handleComment(id: string) {
-  
-}
+function handleComment(id: string) {}
 
 /** 点赞 */
 function handleStar(id: string) {
@@ -188,7 +242,11 @@ function handleStar(id: string) {
 }
 
 /** 分享 */
-function handleShare(id: string) {
+function handleShare(id: string) {}
+
+/** 点击购买 */
+function onBuy() {
+  console.log("onBuy");
 }
 
 /**
@@ -201,11 +259,39 @@ const onPlay = (e: Event) => {
   emits("play", e);
 };
 
+/** 手指触摸动作开始 */
+const handleTouchStart = (event) => {
+  console.log("handleTouchStart", event);
+  startY.value = event.touches[0].clientY;
+  currentTouchId.value = event.currentTarget.dataset?.id;
+};
+
+/** 手指触摸后移动 */
+const handleTouchMove = (event) => {
+  const currentY = event.touches[0].clientY;
+  const distance = currentY - startY.value;
+
+  // 在这里执行滑动过程中的事件
+  if (distance > 0) {
+    // console.log("正在向下滑动", distance);
+    setBoolSlideUpAndDown(true);
+  } else {
+    // console.log("正在向上滑动", distance);
+    setBoolSlideUpAndDown(true);
+  }
+};
+
+/** 手指触摸动作结束 */
+function handleTouchEnd(event) {
+  startY.value = 0;
+  setBoolSlideUpAndDown(false);
+}
+
 /**
  * @description swiper滑动时候
  */
 function swiperChange(event) {
-  console.log("swiperChange");
+  console.log("swiperChange", event);
 
   const { current } = event.detail;
   state.isFirstLoad = false;
@@ -268,6 +354,28 @@ function handleClick(e: Event) {
     setBoolPlaying(true);
   }
   emits("click", e);
+}
+
+/** 
+ * @description 暂停当前视频 
+ */
+function pauseVideo() {
+  // 当前视频实例
+  const currentVideo = state.videoContexts[state.displayIndex];
+
+  currentVideo.pause();
+  setBoolPlaying(false);
+}
+
+/**
+ * @description 播放当前视频
+ */
+ function playVideo() {
+  // 当前视频实例
+  const currentVideo = state.videoContexts[state.displayIndex];
+
+  currentVideo.play();
+  setBoolPlaying(true);
 }
 
 const initVideoContexts = () => {
@@ -351,6 +459,11 @@ watch(
     immediate: true,
   }
 );
+
+defineExpose({
+  pauseVideo,
+  playVideo
+});
 </script>
 
 <style lang="scss" scoped>
@@ -417,6 +530,73 @@ watch(
       }
     }
   }
+  .video-footer {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    margin-bottom: 32rpx;
+    margin-left: 24rpx;
+    margin-right: 200rpx;
+    z-index: 10;
+    .video-product {
+      width: 416rpx;
+      height: 144rpx;
+      box-sizing: border-box;
+      padding: 8rpx;
+      background: #ffffff;
+      border-radius: 16rpx;
+      margin-bottom: 16rpx;
+      display: flex;
+      .video-product-img {
+        width: 128rpx;
+        height: 128rpx;
+        border-radius: 8rpx;
+      }
+      .video-product-desc {
+        flex: 1;
+        margin-left: 8rpx;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        .video-product-title {
+          width: 100%;
+          font-weight: 400;
+          font-size: 20rpx;
+          color: #333333;
+          word-break: break-all;
+          display: -webkit-box;
+          -webkit-line-clamp: 2;
+          -webkit-box-orient: vertical;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        .video-product-price {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+        }
+      }
+    }
+    .video-author {
+      font-weight: 500;
+      font-size: 32rpx;
+      color: #ffffff;
+      margin-bottom: 8rpx;
+    }
+    .video-desc {
+      width: 100%;
+      font-weight: 400;
+      font-size: 28rpx;
+      color: #ffffff;
+      word-break: break-all;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
 }
 .video-player {
   width: 100%;
@@ -439,7 +619,7 @@ watch(
   .toolbar-count {
     font-weight: 500;
     font-size: 20rpx;
-    color: #FFFFFF;
+    color: #ffffff;
   }
 }
 .mb-40rpx {
@@ -450,5 +630,9 @@ watch(
 }
 .mt-4rpx {
   margin-top: 4rpx;
+}
+.swiper-item-active {
+  opacity: 0.4;
+  transition: opacity 0.2s;
 }
 </style>
