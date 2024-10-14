@@ -89,8 +89,12 @@
           </view>
           <!-- 分享 -->
           <view class="toolbar-ctn mb-24rpx">
-            <view class="toolbar-icon" @click.stop="handleShare(item.id)">
+            <view class="toolbar-icon">
               <image :src="share" class="toolbar-image" />
+              <button
+                open-type="share"
+                @click.stop="handleShare(item.id)"
+              ></button>
             </view>
             <!-- 数量 -->
             <view class="toolbar-count mt-4rpx">632</view>
@@ -196,6 +200,7 @@ const emits = defineEmits<{
   (e: "controlstoggle", value: any): void;
   (e: "click", value: Event): void;
   (e: "ended"): void;
+  (e: "shareInfo", value: { title: string; imageUrl: string }): void;
 }>();
 
 /** 触摸开始时的Y坐标 */
@@ -242,7 +247,23 @@ function handleStar(id: string) {
 }
 
 /** 分享 */
-function handleShare(id: string) {}
+function handleShare(id: string) {
+  console.log("当前State", state);
+  const currentVideoInfo = state.displaySwiperList.find((video) => video.id === id);
+
+  if (currentVideoInfo) {
+    const title = currentVideoInfo.desc
+      ? currentVideoInfo.desc.length > 32
+        ? currentVideoInfo.desc.slice(0, 32) + "..."
+        : currentVideoInfo.desc
+      : "无视频描述";
+
+    emits("shareInfo", {
+      title: title,
+      imageUrl: currentVideoInfo.imgSrc,
+    });
+  }
+}
 
 /** 点击购买 */
 function onBuy() {
@@ -356,8 +377,8 @@ function handleClick(e: Event) {
   emits("click", e);
 }
 
-/** 
- * @description 暂停当前视频 
+/**
+ * @description 暂停当前视频
  */
 function pauseVideo() {
   // 当前视频实例
@@ -370,7 +391,7 @@ function pauseVideo() {
 /**
  * @description 播放当前视频
  */
- function playVideo() {
+function playVideo() {
   // 当前视频实例
   const currentVideo = state.videoContexts[state.displayIndex];
 
@@ -462,7 +483,7 @@ watch(
 
 defineExpose({
   pauseVideo,
-  playVideo
+  playVideo,
 });
 </script>
 
@@ -611,9 +632,19 @@ defineExpose({
   .toolbar-icon {
     width: 64rpx;
     height: 64rpx;
+    position: relative;
     .toolbar-image {
       width: 64rpx;
       height: 64rpx;
+    }
+    button {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      z-index: 1;
     }
   }
   .toolbar-count {
