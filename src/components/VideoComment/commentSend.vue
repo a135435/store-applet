@@ -1,22 +1,22 @@
 <template>
     <view>
 		<view class="send-box">
-			<van-field :value="commentVal" v-if="inputType" :custom-style="customStyle" @change="onChange"
+			<van-field :value="commentVal" :maxlength="128" v-if="inputType" :custom-style="customStyle" @change="onChange"
 				style="flex:1"  type="textarea" :autosize=" { minHeight: 10 }" :auto-focus="isAutofocus" :cursor="commentVal.length"  placeholder="我也来说两句" :border="false"
 				@blur="handleInput(false)"
 			/>
-			<van-field :value="commentVal" v-else :custom-style="customStyle" 
-				style="flex:1"  type="text" placeholder="我也来说两句" :border="false"
+			<van-field :value="commentVal" :disabled="isInput" v-else :custom-style="customStyle" 
+				style="flex:1"  type="text" :placeholder="isInput ? '暂时关闭评论':'我也来说两句'" :border="false"
 				@focus="handleInput(true)"
 			/>
 			<view class="enter">
 				<view class="enter-item">
 					<van-image @click="handleEmoji" round width="48rpx" height="48rpx" class="expression" fit="contain" :src="Expression"/>
-					<view class="send" bind:tap="onClick">发送</view>
+					<view class="send" @click="handleSend(commentVal)">发送</view>
 				</view>
 			</view>
 		</view>
-		<view class="emoji" v-if="props.showEmoji">
+		<view :class="['emoji', props.showEmoji ? 'slide-up' : 'slide-down']">
 			<view v-for="(item,index) in emojiList" :key="index" class="emoji-item" @click="clickEmoji(item)">
 				<text>{{item}}</text>
 				<!-- <van-image @click="" round width="48rpx" height="48rpx" class="expression" fit="contain" :src="Expression"/> -->
@@ -29,12 +29,15 @@
 import { ref, computed } from "vue";
 import Expression from "@/static/images/videoComment/expression.png"
 const props = withDefaults(defineProps<{
-    showEmoji: boolean;
+    showEmoji: boolean,
+	isInput:boolean,
 }>(), {
 	showEmoji: false,
+	isInput:false
 });
 const emits = defineEmits<{
 	(e: "update:showEmoji", val: boolean): void;
+	(e: "send", val: boolean): void;
 }>();
 const customStyle = "background:#F3F3F3;border-radius: 36rpx;padding: 4px 12px;"
 const commentVal = ref<string>('')
@@ -49,7 +52,7 @@ const emojiList = [
 	"😧","😨","😰","😥","😢","😭","😱","😖","😣","😞","😓","😩","😫",
 	"😤","😡","😠","🤬","😀"
 ]
-const onSearch = (e) => {
+const onSearch = (e) => { 
 	commentVal.value = (e.detail as string).trim();
 }
 const onCancel = () => {
@@ -64,13 +67,20 @@ const onChange = (e) => {
 	commentVal.value = e.detail
 }
 const handleEmoji = ()=>{
-	emits("update:showEmoji", !props.showEmoji)
+	if(!props.isInput) emits("update:showEmoji", !props.showEmoji)
 }
 const clickEmoji = (val) => {
 	commentVal.value += val;
 	emits("update:showEmoji", false)
 	
 };
+const handleSend = (value)=>{
+	emits("send",value)
+	setTimeout(()=>{
+		commentVal.value = ""
+		isAutofocus.value = false
+	},500)
+}
 </script>
 
 <style scoped lang="scss">
@@ -108,6 +118,7 @@ const clickEmoji = (val) => {
 	display: flex;
     flex-wrap: wrap;
 	overflow-y: auto;
+	animation-duration: 0.3s;
 	.emoji-item{
 		margin-bottom: 10rpx;
 		width: 10%;
@@ -115,5 +126,37 @@ const clickEmoji = (val) => {
 		display: flex; 
 		height: 48rpx;
 	}
+}
+@keyframes slideUp {
+  from {
+    transform: translateY(100%);
+    opacity: 0;
+	height: 0rpx;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+	height: 300rpx;
+  }
+}
+// @keyframes slideDown {
+//   from {
+//     transform: translateY(0);
+//     opacity: 1;
+	
+//   }
+//   to {
+//     transform: translateY(100%);
+//     opacity: 0;
+	
+//   }
+// }
+.slide-up {
+  animation-name: slideUp;
+}
+
+.slide-down {
+//   animation-name: slideDown;
+  display: none !important;
 }
 </style>

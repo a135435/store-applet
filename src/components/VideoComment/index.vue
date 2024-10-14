@@ -1,10 +1,10 @@
 <template>
-	<van-popup round :show="_show" position="bottom" :custom-style="props.customStyle">
+	<van-popup round :show="_show" position="bottom" :custom-style="props.customStyle" @click-overlay="onClose">
 		<view class="popup-tit">
 			<text>视频ID:{{ props.videoId ?? '-' }}</text>
 			<van-image @click="onClose" round width="40rpx" height="40rpx"  fit="contain" :src="CloseIcon"/>
 		</view>
-		<scroll-view :scroll-y="true" :style="scrollStyle()" class="popup-scroll" @scrolltolower="handleLoad">
+		<scroll-view :scroll-y="true" :class="['popup-scroll',isEmoji?'comment-h-300rpx':'comment-h']" @scrolltolower="handleLoad" v-if="comm.length" >
 			<view class="popup-container">
 				<view class="popup-content" v-for="(item,index) in comm" :key="item.id">
 					<view class="con-img">
@@ -25,11 +25,14 @@
 						</view>
 					</view>
 				</view>	
-				<LoadLoading :show="isLoadLoading" :status="loadStatus" />
+				<LoadLoading :show="isLoading" :status="loadStatus" />
 			</view>
 		</scroll-view>
+		<view v-else :class="['noComment',isEmoji?'comment-h-300rpx':'comment-h']">
+			暂无评论
+		</view>
 		<view>
-			<CommentSend v-model:showEmoji="isEmoji"></CommentSend>
+			<CommentSend v-model:showEmoji="isEmoji" @send="handleSend"></CommentSend>
 		</view>
 	</van-popup>
 </template>
@@ -44,6 +47,7 @@ import LoadLoading from "@/components/LoadLoading/index.vue"
 import { _debounce } from "@/utils/commonUtils"
 import CommentSend from "./commentSend.vue"
 import { useVideoComment } from "./hook/useVideoComment"
+import dayjs from "dayjs";
 interface Props {
 	show: boolean;
 	customStyle: StyleValue;
@@ -64,7 +68,7 @@ const _show = computed({
 	set: (val) => emits("update:show", val),
 });
 const isEmoji = ref<boolean>(false)
-const isLoadLoading = ref<boolean>(false)
+const isLoading = ref<boolean>(false)
 const loadStatus = ref<"loading" | "noData">("loading");
 const comm = ref([
 	{
@@ -139,41 +143,83 @@ const handleLoad = () => {
 	num++
    if(num > 3){
 		loadStatus.value = "noData"
-		isLoadLoading.value = true
+		isLoading.value = true
    }else{
-	   isLoadLoading.value = true
-	   setTimeout(()=>{isLoadLoading.value = false},3000)
+	   isLoading.value = true
+	   setTimeout(()=>{isLoading.value = false},3000)
    }
+//    if (pageVo.current * pageVo.size < pageVo.total && !isLoading.value) {
+//       pageVo.current++;
+//       getList();
+//     }
 };
 const onClose = () => {
-	_show.value = false;
+	_show.value = false
+	isEmoji.value = false
 };
 const deleteCon = ()=>{
-	isLoadLoading.value = !isLoadLoading.value
+	uni.showModal({
+		title: '提示',
+		content: '确定删除该该评论吗？',
+		success: async function (res) {
+			if (res.confirm) {
+				try {
+					// uni.showLoading({
+                    //     title: "删除中...",
+                    //     mask: true,
+                    // });
+					// uni.hideLoading();
+                    uni.showToast({
+                        title: "删除成功！",
+                        icon: "none",
+                        mask: true,
+                    });
+                } catch (e) {
+                    uni.hideLoading();
+                    uni.showToast({
+                        title: `删除失败：${e}`,
+                        icon: "none",
+                        mask: true,
+                    });
+                } finally {
+
+                }
+			}
+		}
+	});
+	isLoading.value = !isLoading.value
+}
+//评论
+let numId = 100
+const handleSend = (value)=>{
+	if(!value){
+		uni.showToast({
+        title: "请输入评论!",
+        mask: true,
+        icon: "none",
+      });
+	  return
+	}
+	numId++
+	const params = {
+		name:'高级牛1',
+		con:value,
+		time:dayjs().format('YYYY-MM-DD HH:mm:ss'),
+		id:numId.toString(),
+		isUpovte:0,
+		upovteNum:2323,
+	}
+	console.log(params,dayjs().format('YYYY-MM-DD HH:mm:ss'));
+	comm.value.unshift(params)
 }
 // 评论点赞
-function handlUpvote(index,state){
+function handleUpvote(index,state){
 	console.log('点赞',index,state);
 	comm.value[index].isUpovte = state == 1?0:1
 }
 //防止多次触发点赞
-const debounceInitUpvote = _debounce(handlUpvote,500)
+const debounceInitUpvote = _debounce(handleUpvote,200)
 
-const handleClick = (item:CourseInfo) => {
-	emits("refresh", {...item});
-	_show.value = false;
-};
-const scrollStyle = ()=>{
-  const scrollStyle = {
-    boxSizing: 'border-box',
-	height: 'calc(100% - 48rpx - 54rpx - 82rpx',
-  }
-  if(isEmoji.value){
-    scrollStyle.height += ' - 300rpx'
-  }
-  scrollStyle.height += ')'
-  return scrollStyle
-}
 watch(
 	() => props.show,
 	(val) => {
@@ -195,39 +241,55 @@ watch(
     justify-content: space-between;
     align-items: center;
 }
-.popup-container{
-	height: calc(100%);
+.popup-scroll{
 	box-sizing: border-box;
-	.popup-content{
-		display: flex;
-		width: 100%;
-		margin-bottom: 12px;
-		.con-img{
-			margin-right: 16rpx;
-		}
-		.con-msg{
+	.popup-container{
+		height: calc(100%);
+		box-sizing: border-box;
+		.popup-content{
 			display: flex;
-			flex-direction: column;
 			width: 100%;
-			.msg-comment{
-				color: #333333;
-				font-size: 28rpx;
-				margin: 8rpx 0;
+			margin-bottom: 12px;
+			.con-img{
+				margin-right: 16rpx;
 			}
-			.msg-bottom{
+			.con-msg{
 				display: flex;
-				justify-content: space-between;
-				align-items: center;
-				.upvote,.announce{
+				flex-direction: column;
+				width: 100%;
+				.msg-comment{
+					color: #333333;
+					font-size: 28rpx;
+					margin: 8rpx 0;
+				}
+				.msg-bottom{
 					display: flex;
+					justify-content: space-between;
 					align-items: center;
-					.delete{
-						color: #666666;
-						margin-left: 32rpx;
+					.upvote,.announce{
+						display: flex;
+						align-items: center;
+						.delete{
+							color: #666666;
+							margin-left: 32rpx;
+						}
 					}
 				}
 			}
 		}
 	}
+}
+.noComment{
+	box-sizing: border-box;
+	text-align: center;
+    padding-top: 60rpx;
+    color: #999999;
+    font-size: 28rpx;
+}
+.comment-h-300rpx{
+	height:calc(100% - 48rpx - 54rpx - 82rpx - 300rpx);
+}
+.comment-h{
+	height:calc(100% - 48rpx - 54rpx - 82rpx);
 }
 </style>

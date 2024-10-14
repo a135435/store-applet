@@ -1,5 +1,18 @@
+import { ref,reactive } from "vue";
 import dayjs from "dayjs";
 
+type commentPageVOType =  {
+	current: number,
+  size: number,
+  total: number,
+}
+const commentPageVO = reactive<commentPageVOType>(
+  {
+    current: 1,
+    size: 30,
+    total: 0,
+  }
+)
 /**
  * 格式化时间展示
  * @param {string} timeStr 时间字符串，格式为"YYYY-MM-DD HH:mm:ss"
@@ -7,8 +20,8 @@ import dayjs from "dayjs";
  */
 function commentTimeTransition(timeStr) {
   const now = dayjs(); // 当前时间
-  const targetTime = dayjs(timeStr, 'YYYY-MM-DD HH:mm:ss'); // 传入的时间
-  const diffInMinutes = now.diff(targetTime, 'minute'); // 时间差（分钟）
+  const targetTime = dayjs(timeStr, 'YYYY-MM-DD HH:mm:ss');
+  const diffInMinutes = now.diff(targetTime, 'minute'); 
 
   if (diffInMinutes < 5) {
     return '刚刚';
@@ -22,6 +35,11 @@ function commentTimeTransition(timeStr) {
       return targetTime.format('YYYY/MM/DD');
     }
   }
+}
+function reset() {
+  commentPageVO.current = 1
+  commentPageVO.size = 20
+  commentPageVO.total = 0  
 }
 
 export function useVideoComment(){
