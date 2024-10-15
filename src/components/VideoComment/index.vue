@@ -1,39 +1,45 @@
 <template>
-	<van-popup round :show="_show" position="bottom" :custom-style="props.customStyle" @click-overlay="onClose">
-		<view class="popup-tit">
-			<text>视频ID:{{ props.videoId ?? '-' }}</text>
-			<van-image @click="onClose" round width="40rpx" height="40rpx"  fit="contain" :src="CloseIcon"/>
-		</view>
-		<scroll-view :scroll-y="true" :class="['popup-scroll',isEmoji?'comment-h-300rpx':'comment-h']" @scrolltolower="handleLoad" v-if="comm.length" >
-			<view class="popup-container">
-				<view class="popup-content" v-for="(item,index) in comm" :key="item.id">
-					<view class="con-img">
-						<van-image round width="64rpx" height="64rpx" style="border-radius:32rpx" fit="contain" :src="DefaultAvatar"/>
-					</view>
-					<view class="con-msg">
-						<text>{{ item.name }}</text>
-						<text class="msg-comment">{{ item.con }}</text>
-						<view class="msg-bottom">
-							<view class="announce">
-								<text>{{commentTimeTransition(item.time) }}</text>
-								<text class="delete" @click="deleteCon">删除</text>
-							</view>
-							<view class="upvote" @click="debounceInitUpvote(index,item.isUpovte)">
-								<van-image round width="32rpx" height="32rpx" fit="contain" :src="item.isUpovte == 1 ? Upvote:NoUpvote"/>
-								<text style="margin-left: 8rpx">{{ item.upovteNum }}</text>
+	<van-popup round :show="_show" position="bottom" :safe-area-inset-bottom='true' :custom-style="customStyle"
+		@click-overlay="onClose">
+		<div class="popup-wapper">
+			<view class="popup-tit">
+				<text>视频ID:{{ props.videoId ?? '-' }}</text>
+				<van-image @click="onClose" round width="40rpx" height="40rpx" fit="contain" :src="CloseIcon" />
+			</view>
+			<!-- :class="['popup-scroll', isEmoji ? 'comment-h-300rpx' : 'comment-h']" -->
+			<scroll-view :scroll-y="true" class="popup-scroll"	@scrolltolower="handleLoad">
+				<view class="popup-container" v-if="comm.length">
+					<view class="popup-content" v-for="(item, index) in comm" :key="item.id">
+						<view class="con-img">
+							<van-image round width="64rpx" height="64rpx" style="border-radius:32rpx" fit="contain"
+								:src="DefaultAvatar" />
+						</view>
+						<view class="con-msg">
+							<text>{{ item.name }}</text>
+							<text class="msg-comment">{{ item.con }}</text>
+							<view class="msg-bottom">
+								<view class="announce">
+									<text>{{ commentTimeTransition(item.time) }}</text>
+									<text class="delete" @click="deleteCon">删除</text>
+								</view>
+								<view class="upvote" @click="debounceInitUpvote(index, item.isUpovte)">
+									<van-image round width="32rpx" height="32rpx" fit="contain"
+										:src="item.isUpovte == 1 ? Upvote : NoUpvote" />
+									<text style="margin-left: 8rpx">{{ item.upovteNum }}</text>
+								</view>
 							</view>
 						</view>
 					</view>
-				</view>	
-				<LoadLoading :show="isLoading" :status="loadStatus" />
+					<LoadLoading :show="isLoading" :status="loadStatus" />
+				</view>
+				<view v-else :class="['noComment', isEmoji ? 'comment-h-300rpx' : 'comment-h']">
+					暂无评论
+				</view>
+			</scroll-view>
+			<view>
+				<CommentSend v-model:showEmoji="isEmoji" @send="handleSend"></CommentSend>
 			</view>
-		</scroll-view>
-		<view v-else :class="['noComment',isEmoji?'comment-h-300rpx':'comment-h']">
-			暂无评论
-		</view>
-		<view>
-			<CommentSend v-model:showEmoji="isEmoji" @send="handleSend"></CommentSend>
-		</view>
+		</div>
 	</van-popup>
 </template>
 
@@ -51,13 +57,13 @@ import dayjs from "dayjs";
 interface Props {
 	show: boolean;
 	customStyle: StyleValue;
-	videoId:string
+	videoId: string
 }
 // export interface CourseInfo {
 // }
 const props = withDefaults(defineProps<Props>(), {
 	show: true,
-	customStyle: "height:50%;"
+	customStyle: null
 });
 const { commentTimeTransition } = useVideoComment()
 const emits = defineEmits<{
@@ -72,92 +78,92 @@ const isLoading = ref<boolean>(false)
 const loadStatus = ref<"loading" | "noData">("loading");
 const comm = ref([
 	{
-		name:'学习不打烊',
-		con:"我说了两句，我再说两句，就两句，我相信大家都知道的讲的这两句是什么，所以我就说两句",
-		time:"2024-10-11 11:00:00",
-		id:'01',
-		isUpovte:0,
-		upovteNum:1234
+		name: '学习不打烊',
+		con: "我说了两句，我再说两句，就两句，我相信大家都知道的讲的这两句是什么，所以我就说两句",
+		time: "2024-10-11 11:00:00",
+		id: '01',
+		isUpovte: 0,
+		upovteNum: 1234
 	},
 	{
-		name:'高级牛',
-		con:"高级牛的发表，我相信大家都知道的讲的这两句是什么",
-		time:"2024-10-12 12:00:00",
-		id:'02',
-		isUpovte:1,
-		upovteNum:1234
+		name: '高级牛',
+		con: "高级牛的发表，我相信大家都知道的讲的这两句是什么",
+		time: "2024-10-12 12:00:00",
+		id: '02',
+		isUpovte: 1,
+		upovteNum: 1234
 	},
 	{
-		name:'吗喽大神',
-		con:"吗喽大神的发表，两字真言猛干",
-		time:"2024-10-12 11:00:00",
-		id:'03',
-		isUpovte:1,
-		upovteNum:1234
+		name: '吗喽大神',
+		con: "吗喽大神的发表，两字真言猛干",
+		time: "2024-10-12 11:00:00",
+		id: '03',
+		isUpovte: 1,
+		upovteNum: 1234
 	},
 	{
-		name:'吗喽1号',
-		con:"吗喽1号的发表，吗喽大神是真的强",
-		time:"2024-10-12 10:00:00",
-		id:'04',
-		isUpovte:0,
-		upovteNum:1234
+		name: '吗喽1号',
+		con: "吗喽1号的发表，吗喽大神是真的强",
+		time: "2024-10-12 10:00:00",
+		id: '04',
+		isUpovte: 0,
+		upovteNum: 1234
 	},
 	{
-		name:'普通牛马哥',
-		con:"普通牛马哥的发表，努力成为牛马之王",
-		time:"2024-10-12 09:00:00",
-		id:'05',
-		isUpovte:0,
-		upovteNum:1234
+		name: '普通牛马哥',
+		con: "普通牛马哥的发表，努力成为牛马之王",
+		time: "2024-10-12 09:00:00",
+		id: '05',
+		isUpovte: 0,
+		upovteNum: 1234
 	},
 	{
-		name:'吗喽妹妹',
-		con:"吗喽妹妹的发表，吗喽妹妹在努力的加油的了",
-		time:"2024-10-12 14:40:00",
-		id:'06',
-		isUpovte:0,
-		upovteNum:1234
+		name: '吗喽妹妹',
+		con: "吗喽妹妹的发表，吗喽妹妹在努力的加油的了",
+		time: "2024-10-12 14:40:00",
+		id: '06',
+		isUpovte: 0,
+		upovteNum: 1234
 	},
 	{
-		name:'我不是吗喽1',
-		con:"我不是吗喽的发表，我是吗喽救世主2",
-		time:"2024-10-12 14:30:00",
-		id:'07',
-		isUpovte:0,
-		upovteNum:1234
+		name: '我不是吗喽1',
+		con: "我不是吗喽的发表，我是吗喽救世主2",
+		time: "2024-10-12 14:30:00",
+		id: '07',
+		isUpovte: 0,
+		upovteNum: 1234
 	},
 	{
-		name:'我不是吗喽2',
-		con:"我不是吗喽的发表，我是吗喽救世主1",
-		time:"2024-10-12 14:54:00",
-		id:'08',
-		isUpovte:0,
-		upovteNum:1234
+		name: '我不是吗喽2',
+		con: "我不是吗喽的发表，我是吗喽救世主1",
+		time: "2024-10-12 14:54:00",
+		id: '08',
+		isUpovte: 0,
+		upovteNum: 1234
 	}
 ])
- //加载分页
+//加载分页
 let num = 1
 const handleLoad = () => {
 	console.log(num);
 	num++
-   if(num > 3){
+	if (num > 3) {
 		loadStatus.value = "noData"
 		isLoading.value = true
-   }else{
-	   isLoading.value = true
-	   setTimeout(()=>{isLoading.value = false},3000)
-   }
-//    if (pageVo.current * pageVo.size < pageVo.total && !isLoading.value) {
-//       pageVo.current++;
-//       getList();
-//     }
+	} else {
+		isLoading.value = true
+		setTimeout(() => { isLoading.value = false }, 3000)
+	}
+	//    if (pageVo.current * pageVo.size < pageVo.total && !isLoading.value) {
+	//       pageVo.current++;
+	//       getList();
+	//     }
 };
 const onClose = () => {
 	_show.value = false
 	isEmoji.value = false
 };
-const deleteCon = ()=>{
+const deleteCon = () => {
 	uni.showModal({
 		title: '提示',
 		content: '确定删除该该评论吗？',
@@ -165,25 +171,25 @@ const deleteCon = ()=>{
 			if (res.confirm) {
 				try {
 					// uni.showLoading({
-                    //     title: "删除中...",
-                    //     mask: true,
-                    // });
+					//     title: "删除中...",
+					//     mask: true,
+					// });
 					// uni.hideLoading();
-                    uni.showToast({
-                        title: "删除成功！",
-                        icon: "none",
-                        mask: true,
-                    });
-                } catch (e) {
-                    uni.hideLoading();
-                    uni.showToast({
-                        title: `删除失败：${e}`,
-                        icon: "none",
-                        mask: true,
-                    });
-                } finally {
+					uni.showToast({
+						title: "删除成功！",
+						icon: "none",
+						mask: true,
+					});
+				} catch (e) {
+					uni.hideLoading();
+					uni.showToast({
+						title: `删除失败：${e}`,
+						icon: "none",
+						mask: true,
+					});
+				} finally {
 
-                }
+				}
 			}
 		}
 	});
@@ -191,105 +197,123 @@ const deleteCon = ()=>{
 }
 //评论
 let numId = 100
-const handleSend = (value)=>{
-	if(!value){
+const handleSend = (value) => {
+	if (!value) {
 		uni.showToast({
-        title: "请输入评论!",
-        mask: true,
-        icon: "none",
-      });
-	  return
+			title: "请输入评论!",
+			mask: true,
+			icon: "none",
+		});
+		return
 	}
 	numId++
 	const params = {
-		name:'高级牛1',
-		con:value,
-		time:dayjs().format('YYYY-MM-DD HH:mm:ss'),
-		id:numId.toString(),
-		isUpovte:0,
-		upovteNum:2323,
+		name: '高级牛1',
+		con: value,
+		time: dayjs().format('YYYY-MM-DD HH:mm:ss'),
+		id: numId.toString(),
+		isUpovte: 0,
+		upovteNum: 2323,
 	}
-	console.log(params,dayjs().format('YYYY-MM-DD HH:mm:ss'));
+	console.log(params, dayjs().format('YYYY-MM-DD HH:mm:ss'));
 	comm.value.unshift(params)
 }
 // 评论点赞
-function handleUpvote(index,state){
-	console.log('点赞',index,state);
-	comm.value[index].isUpovte = state == 1?0:1
+function handleUpvote(index, state) {
+	console.log('点赞', index, state);
+	comm.value[index].isUpovte = state == 1 ? 0 : 1
 }
 //防止多次触发点赞
-const debounceInitUpvote = _debounce(handleUpvote,200)
+const debounceInitUpvote = _debounce(handleUpvote, 200)
 
 watch(
 	() => props.show,
 	(val) => {
 		if (val) {
-			
+
 		}
 	}
 );
 </script>
 
 <style scoped lang="scss">
-.popup-tit,.popup-container{
+.popup-tit,
+.popup-container {
 	font-size: 24rpx;
 	padding: 16rpx 24rpx;
 	color: #999999;
 }
-.popup-tit{
+
+.popup-tit {
 	display: flex;
-    justify-content: space-between;
-    align-items: center;
+	justify-content: space-between;
+	align-items: center;
 }
-.popup-scroll{
-	box-sizing: border-box;
-	.popup-container{
-		height: calc(100%);
+
+.popup-wapper {
+	.popup-scroll {
+		max-height: 40vh;
 		box-sizing: border-box;
-		.popup-content{
-			display: flex;
-			width: 100%;
-			margin-bottom: 12px;
-			.con-img{
-				margin-right: 16rpx;
-			}
-			.con-msg{
+
+		.popup-container {
+			// height: calc(100%);
+			box-sizing: border-box;
+
+			.popup-content {
 				display: flex;
-				flex-direction: column;
 				width: 100%;
-				.msg-comment{
-					color: #333333;
-					font-size: 28rpx;
-					margin: 8rpx 0;
+				margin-bottom: 12px;
+
+				.con-img {
+					margin-right: 16rpx;
 				}
-				.msg-bottom{
+
+				.con-msg {
 					display: flex;
-					justify-content: space-between;
-					align-items: center;
-					.upvote,.announce{
+					flex-direction: column;
+					width: 100%;
+
+					.msg-comment {
+						color: #333333;
+						font-size: 28rpx;
+						margin: 8rpx 0;
+					}
+
+					.msg-bottom {
 						display: flex;
+						justify-content: space-between;
 						align-items: center;
-						.delete{
-							color: #666666;
-							margin-left: 32rpx;
+
+						.upvote,
+						.announce {
+							display: flex;
+							align-items: center;
+
+							.delete {
+								color: #666666;
+								margin-left: 32rpx;
+							}
 						}
 					}
 				}
 			}
 		}
 	}
-}
-.noComment{
-	box-sizing: border-box;
-	text-align: center;
-    padding-top: 60rpx;
-    color: #999999;
-    font-size: 28rpx;
-}
-.comment-h-300rpx{
-	height:calc(100% - 48rpx - 54rpx - 82rpx - 300rpx);
-}
-.comment-h{
-	height:calc(100% - 48rpx - 54rpx - 82rpx);
+
+	.noComment {
+		box-sizing: border-box;
+		text-align: center;
+		padding-top: 60rpx;
+		color: #999999;
+		font-size: 28rpx;
+	}
+
+	.comment-h-300rpx {
+		height: calc(100% - 48rpx - 54rpx - 82rpx - 300rpx);
+	}
+
+	.comment-h {
+		height: calc(100% - 48rpx - 54rpx - 82rpx);
+	}
 }
 </style>
