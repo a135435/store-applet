@@ -57,13 +57,12 @@
 						<PriceContent :price="sumPrice" :is-cut="false" />
 					</view>
 				</view>
-				<view class="footer-right"  @click="iscomment = true">
+				<view class="footer-right"  @click="handleClick">
 					{{ btnMap[btnStatus] }}
 				</view>
 			</div>
 		</view>
 		<Tabbar />
-		<VideoComment :video-id="'123123'" v-model:show="iscomment"></VideoComment>
 	</view>
 </template>
 <script lang="ts" setup>
@@ -73,7 +72,6 @@ import PriceContent from "@/pages/Category/components/PriceContent.vue"
 import NumberBox from "@/pages/Category/components/NumberBox.vue"
 import GoodsTitle from "@/pages/Category/goodsDetail/components/GoodsTitle.vue"
 import MaskBanner from "@/components/MaskBanner/index.vue";
-import VideoComment from "@/components/VideoComment/index.vue";
 import CheckBox from "./components/CheckBox.vue"
 import LoadLoading from "@/components/LoadLoading/index.vue"
 import cartEmpty from '@/static/images/cart/empty.png'
@@ -95,7 +93,6 @@ const { loading, getList, handleLoad, cartList, reloadData, isOpenRefresh, handl
 	loadStatus, computedSumPrice, handleDel, sumPrice, chooseSum,
 	btnStatus, handleChangeStatus, btnMap, handleDelModal, handleStepChange, handleClick } = useCartData({resetFn:handleReset})
 const isAll = ref<boolean>(false)
-const iscomment = ref<boolean>(true)
 
 const handleClickAll = (val: boolean) => {
 	cartList.value.forEach(item => {
