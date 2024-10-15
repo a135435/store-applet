@@ -11,10 +11,11 @@ import { computed } from "vue";
 import recommend from "@/static/svg/no-recommend.svg";
 import follow from "@/static/svg/no-follow.svg";
 import collection from "@/static/svg/no-collection.svg";
+import remove from "@/static/svg/remove.svg";
 
 /** props */
 const props = withDefaults(defineProps<{
-  type: "recommend" | "follow" | "collection";
+  type: "recommend" | "follow" | "collection" | "remove";
 }>(), {
   type: "recommend"
 });
@@ -24,6 +25,7 @@ const typeMap = {
   recommend: { image: recommend, title: "暂无视频" },
   follow: { image: follow, title: "暂无关注" },
   collection: { image: collection, title: "暂无收藏" },
+  remove: { image: remove, title: "该作品已下架" },
 };
 
 /** 计算属性 */

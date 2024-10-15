@@ -12,6 +12,7 @@
       :key="item.id"
     >
       <view
+        v-if="!item?.isRemove"
         class="swiper-item"
         :data-id="item.id"
         @click="handleClick"
@@ -89,7 +90,7 @@
           </view>
           <!-- 分享 -->
           <view class="toolbar-ctn mb-24rpx">
-            <view class="toolbar-icon">
+            <view class="toolbar-icon" @click.stop="">
               <image :src="share" class="toolbar-image" />
               <button
                 open-type="share"
@@ -135,10 +136,12 @@
           <!-- 作者 -->
           <view class="video-author">@视频一号</view>
           <!-- 视频文案 -->
-          <view class="video-desc"
-            >文案内容文案内容文案内容文案内容文案内容文案内容内容文案内容内容文案内文案内容文案内容文案内容文案内容文案内容文案内容内容文案内容内容文案内</view
-          >
+          <view class="video-desc">{{ item.desc }}</view>
         </view>
+      </view>
+      <!-- 作品下架 -->
+      <view v-else class="swiper-item">
+       <empty type="remove" />
       </view>
     </swiper-item>
   </swiper>
@@ -162,6 +165,7 @@ import share from "@/static/svg/share.svg";
 import VideoPause from "../video-pause.vue";
 import VideoLoading from "../video-loading.vue";
 import Price from "../price.vue";
+import empty from "../empty.vue";
 
 interface IvideoItem {
   src: string; //视频链接
@@ -169,12 +173,12 @@ interface IvideoItem {
   id: string;
 }
 interface Iprops {
-  videoList: Array<IvideoItem>;
-  loop?: boolean; //是否循环播放一个视频
-  controls?: boolean;
-  autoplay?: boolean;
-  autoChange?: boolean; //是否自动滚动播放
-  loadMoreOffsetCount?: number; //滚动加载阈值（即播放到剩余多少个之后触发加载更多
+  videoList: Array<IvideoItem>; // 视频列表数组
+	loop?: boolean; // 是否循环播放视频
+	controls?: boolean; // 是否显示视频控制按钮
+	autoplay?: boolean; // 是否自动播放视频
+	autoChange?: boolean; // 是否自动滚动播放下一个视频
+	loadMoreOffsetCount?: number; // 滚动加载的阈值，播放到剩余多少个视频时触发加载更多
 }
 
 /** 状态管理 */
@@ -186,7 +190,7 @@ const props = withDefaults(defineProps<Iprops>(), {
   loop: true,
   controls: false,
   autoplay: true,
-  autoChange: true,
+  autoChange: false,
   loadMoreOffsetCount: 2,
 });
 
@@ -199,7 +203,7 @@ const emits = defineEmits<{
   (e: "controlstoggle", value: any): void;
   (e: "click", value: Event): void;
   (e: "ended"): void;
-  (e: "shareInfo", value: { title: string; imageUrl: string }): void;
+  (e: "shareInfo", value: { title: string; imageUrl: string, videoId: string }): void;
 }>();
 
 /** 触摸开始时的Y坐标 */
@@ -248,7 +252,7 @@ function handleStar(id: string) {
 /** 更新分享 */
 function updateShare() {
   console.log("当前State", state);
-  const currentVideoInfo = state.displaySwiperList[state.current];
+  const currentVideoInfo = state.displaySwiperList[state.displayIndex];
 
   if (currentVideoInfo) {
     const title = currentVideoInfo.desc
@@ -260,6 +264,7 @@ function updateShare() {
     emits("shareInfo", {
       title: title,
       imageUrl: currentVideoInfo.imgSrc,
+      videoId: currentVideoInfo.id,
     });
   }
 }
@@ -313,11 +318,14 @@ function handleTouchEnd(event) {
  */
 function swiperChange(event) {
   console.log("swiperChange", event);
-
   const { current } = event.detail;
   state.isFirstLoad = false;
   const originListLength = state.originList.length; // 源数据长度
-  // 向后滚动
+  
+  console.log("state.originIndex", state.originIndex);
+  console.log("current", current);
+  
+  // 向后滚动的逻辑
   if (state.displayIndex - current == 2 || state.displayIndex - current == -1) {
     state.originIndex =
       state.originIndex + 1 == originListLength ? 0 : state.originIndex + 1;
@@ -327,10 +335,7 @@ function swiperChange(event) {
     initSwiperData(state.originIndex);
   }
   // 如果两者的差为-2或者1则是向前滑动
-  else if (
-    state.displayIndex - current == -2 ||
-    state.displayIndex - current == 1
-  ) {
+  else if (state.displayIndex - current == -2 || state.displayIndex - current == 1) {
     state.originIndex =
       state.originIndex - 1 == -1
         ? originListLength - 1
@@ -344,10 +349,18 @@ function swiperChange(event) {
 }
 
 /**
- * @description 当播放到末尾时触发 ended 事件
+ * @description 视频播放结束后的处理逻辑，自动切换下一个视频
  */
 function ended() {
   setBoolPlaying(false);
+  // 如果自动切换属性为true，则切换到下一个视频
+  if (props.autoChange) {
+		if (state.displayIndex < 2) {
+			state.current = state.displayIndex + 1;
+		} else {
+			state.current = 0;
+		}
+	}
   emits("ended");
 }
 
@@ -399,6 +412,7 @@ function playVideo() {
   setBoolPlaying(true);
 }
 
+/** 初始化视频上下文，创建多个视频实例用于控制播放 */
 const initVideoContexts = () => {
   state.videoContexts = [
     uni.createVideoContext("video0", getCurrentInstance()),
@@ -408,12 +422,14 @@ const initVideoContexts = () => {
 };
 
 /**
- * 初始一个显示的swiper数据
+ * @description 初始一个显示的swiper数据
  * @originIndex  从源数据的哪个开始显示默认0，如从其他页面跳转进来，要显示第n个，这个参数就是他的下标
  */
 function initSwiperData(originIndex = state.originIndex) {
   const originListLength = state.originList.length; // 源数据长度
   const displayList = [];
+
+  // 设置当前显示的视频以及前后视频的索引，形成循环
   displayList[state.displayIndex] = state.originList[originIndex];
   displayList[state.displayIndex - 1 == -1 ? 2 : state.displayIndex - 1] =
     state.originList[
@@ -423,6 +439,7 @@ function initSwiperData(originIndex = state.originIndex) {
     state.originList[originIndex + 1 == originListLength ? 0 : originIndex + 1];
   state.displaySwiperList = displayList;
 
+  // 确保oid在源数据长度范围内，防止越界
   if (state.oid >= state.originList.length) {
     state.oid = 0;
   }
@@ -437,12 +454,14 @@ function initSwiperData(originIndex = state.originIndex) {
       state.videoContexts[state.displayIndex].play();
     }
   }, 600);
-  // 数据改变
+
+  // 触发change事件，通知数据变更
   emits("change", {
     index: originIndex,
     detail: state.originList[originIndex],
   });
-  // 加载更多
+
+  // 当滑动到倒数几个视频时，触发加载更多
   var pCount = state.originList.length - props.loadMoreOffsetCount;
   if (originIndex == pCount) {
     emits("loadMore");
