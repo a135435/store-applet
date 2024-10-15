@@ -47,8 +47,12 @@
         </van-tab>
         <van-tab title="收藏" name="collection">
           <view class="tab-content">
-            <view v-if="state.collectionList.length" class="collection-wrapper" :style="{ paddingTop: `${rectInfo.bottom + 35}px`}">
-              <posters :list="state.collectionList" />
+            <view 
+              v-if="state.collectionList.length" 
+              class="collection-wrapper" 
+              :style="{ paddingTop: `${rectInfo.bottom + 35}px`, height: `calc(100% - ${rectInfo.bottom + 35}px)` }"
+            >
+              <posters :list="state.collectionList" @click="handleClickCollectionImg" />
             </view>
             <empty v-else type="collection" />
           </view>
@@ -313,6 +317,18 @@ const state = reactive({
       id: "5",
       imgSrc: "https://n.sinaimg.cn/sinakd20117/160/w1024h1536/20220923/eee6-fd097e6b4fb144fe17e8115519200bd0.jpg"
     },
+    {
+      id: "6",
+      imgSrc: "https://n.sinaimg.cn/sinakd20117/160/w1024h1536/20220923/eee6-fd097e6b4fb144fe17e8115519200bd0.jpg"
+    },
+    {
+      id: "7",
+      imgSrc: "https://n.sinaimg.cn/sinakd20117/160/w1024h1536/20220923/eee6-fd097e6b4fb144fe17e8115519200bd0.jpg"
+    },
+    {
+      id: "8",
+      imgSrc: "https://n.sinaimg.cn/sinakd20117/160/w1024h1536/20220923/eee6-fd097e6b4fb144fe17e8115519200bd0.jpg"
+    },
   ]
 });
 
@@ -335,6 +351,17 @@ function onChange(e) {
   }
 }
 
+/** 点击收藏首帧图 */
+function handleClickCollectionImg(id: string) {
+  console.log("点击收藏首帧图", id);
+  // 跳转到收藏详情页
+  navigateTo({
+    url: RouteName.CollectionVideoDetail,
+    props: { id }
+  })
+}
+
+/** 分享信息 */
 const shareInfo = ref({ 
   title: '', 
   imageUrl: '',

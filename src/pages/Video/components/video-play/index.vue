@@ -46,6 +46,8 @@
           class="right-toolbar"
           :class="{
             'swiper-item-active': isSlideUpAndDown && item.id == currentTouchId,
+            'default-right-toolbar' : props.type === 'video',
+            'full-screen' : props.type === 'live',
           }"
         >
           <!-- 头像 -->
@@ -89,7 +91,7 @@
             <view class="toolbar-count mt-4rpx">4962</view>
           </view>
           <!-- 分享 -->
-          <view class="toolbar-ctn mb-24rpx">
+          <view class="toolbar-ctn" :class="{ 'mb-24rpx': props.type === 'video' }">
             <view class="toolbar-icon" @click.stop="">
               <image :src="share" class="toolbar-image" />
               <button
@@ -105,6 +107,8 @@
           class="video-footer"
           :class="{
             'swiper-item-active': isSlideUpAndDown && item.id == currentTouchId,
+            'default-footer' : props.type === 'video',
+            'full-screen' : props.type === 'live',
           }"
         >
           <!-- 商品信息 -->
@@ -179,6 +183,7 @@ interface Iprops {
 	autoplay?: boolean; // 是否自动播放视频
 	autoChange?: boolean; // 是否自动滚动播放下一个视频
 	loadMoreOffsetCount?: number; // 滚动加载的阈值，播放到剩余多少个视频时触发加载更多
+  type: "video" | "live"; // 视频类型
 }
 
 /** 状态管理 */
@@ -192,6 +197,7 @@ const props = withDefaults(defineProps<Iprops>(), {
   autoplay: true,
   autoChange: false,
   loadMoreOffsetCount: 2,
+  type: "video",
 });
 
 /** emits */
@@ -521,7 +527,7 @@ defineExpose({
     bottom: 0;
     z-index: 10;
     margin-right: 32rpx;
-    margin-bottom: 64rpx;
+    // margin-bottom: 64rpx;
     .avatar-ctn {
       position: relative;
       .avatar {
@@ -575,7 +581,7 @@ defineExpose({
     bottom: 0;
     left: 0;
     right: 0;
-    margin-bottom: 32rpx;
+    // margin-bottom: 32rpx;
     margin-left: 24rpx;
     margin-right: 200rpx;
     z-index: 10;
@@ -684,5 +690,14 @@ defineExpose({
 .swiper-item-active {
   opacity: 0.4;
   transition: opacity 0.2s;
+}
+.default-footer {
+  margin-bottom: 32rpx;
+}
+.default-right-toolbar {
+  margin-bottom: 64rpx;
+}
+.full-screen {
+  margin-bottom: calc(114rpx + env(safe-area-inset-bottom));
 }
 </style>

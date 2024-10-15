@@ -10,4 +10,12 @@ export const Cart:RoutesMap = {
             "navigationStyle": 'custom',
         }
     },
+    [RouteName.CollectionVideoDetail]:{
+        "path": "pages/Video/collection-details/index",
+        "style": {
+            "navigationBarTitleText": "",
+            "enablePullDownRefresh": false,
+            "navigationStyle": "custom"
+        }
+    },
 }
