@@ -1,14 +1,15 @@
 <template>
     <view>
 		<view class="send-box">
-			<van-field :value="commentVal" :maxlength="128" v-if="inputType" :custom-style="customStyle" @change="onChange"
-				style="flex:1"  type="textarea" :autosize=" { minHeight: 10 }" :auto-focus="isAutofocus" :cursor="commentVal.length"  placeholder="我也来说两句" :border="false"
+			<van-field :value="commentVal" :maxlength="128" :custom-style="customStyle" @change="onChange"
+				style="flex:1"  type="textarea" :autosize=" { minHeight: 12,maxHeight:inputType?100:12 }" :cursor="commentVal.length"  :placeholder="isInput ? '暂时关闭评论':'我也来说两句'" :border="false"
 				@blur="handleInput(false)"
-			/>
-			<van-field :value="commentVal" :disabled="isInput" v-else :custom-style="customStyle" 
-				style="flex:1"  type="text" :placeholder="isInput ? '暂时关闭评论':'我也来说两句'" :border="false"
 				@focus="handleInput(true)"
 			/>
+			<!-- <van-field :value="commentVal" :disabled="isInput" v-else :custom-style="customStyle" 
+				style="flex:1"  type="text" :placeholder="isInput ? '暂时关闭评论':'我也来说两句'" :border="false"
+				@focus="handleInput(true)"
+			/> -->
 			<view class="enter">
 				<view class="enter-item">
 					<van-image @click="handleEmoji" round width="48rpx" height="48rpx" class="expression" fit="contain" :src="Expression"/>
@@ -50,7 +51,7 @@ const emojiList = [
 	"😌","😔","😪","🤤","😴","😷","🤒","🤕","🤢","🤮","🤧","😵","🤯",
 	"🤠","😎","🤓","🧐","😕","😟","🙁","☹","😮","😯","😲","😳","😦",
 	"😧","😨","😰","😥","😢","😭","😱","😖","😣","😞","😓","😩","😫",
-	"😤","😡","😠","🤬","😀"
+	"😤","😡","😠","🤬"
 ]
 const onSearch = (e) => { 
 	commentVal.value = (e.detail as string).trim();
@@ -61,7 +62,7 @@ const onCancel = () => {
 const handleInput = (value) => {
 	if(value)emits("update:showEmoji", false)
 	inputType.value = value
-	isAutofocus.value = value
+	// isAutofocus.value = value
 }
 const onChange = (e) => {
 	commentVal.value = e.detail
