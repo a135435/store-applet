@@ -27,6 +27,7 @@
               :videoList="state.recommendVideoList"
               :autoplay="activeName === 'recommend'"
               @shareInfo="updateShareInfo"
+              @loadMore="loadMore"
             />
             <!-- 视频为空 -->
             <empty v-else />
@@ -381,6 +382,11 @@ onShareAppMessage((e) => {
 	}
 	return shareobj;
 });
+
+/** 加载更多 */
+function loadMore() {
+  console.log("loadMore");
+}
 
 /** 页面加载回调 */
 onLoad((options: {
