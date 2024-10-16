@@ -356,15 +356,6 @@ function swiperChange(event) {
   console.log("state.originIndex", state.originIndex);
   console.log("current", current);
 
-  // 恢复视频进度条
-  const currentVideoId = state.displaySwiperList[current].id;
-  // 当前视频实例
-  const currentVideo = state.videoContexts[current];
-  // 获取保存的播放进度
-  const lastPlayTime = videoProgressMap.value[currentVideoId] || 0;
-  // 恢复视频播放进度
-  currentVideo.seek(lastPlayTime);
-  
   // 向后滚动的逻辑
   if (state.displayIndex - current == 2 || state.displayIndex - current == -1) {
     state.originIndex =
@@ -415,8 +406,8 @@ function onDrag(e) {
  */
 function timeupdate(e, id: string) {
   // console.log("播放进度变化时触发",e);
-  // 记录当前视频的播放进度
-  videoProgressMap.value[id] = e.target.currentTime;
+  const currentTime = e.target.currentTime;
+  videoProgressMap.value[id] = currentTime;
 
   // 限制保存的视频进度最多为四个
   const keys = Object.keys(videoProgressMap.value);
@@ -546,9 +537,17 @@ function initSwiperData(originIndex = state.originIndex) {
   setTimeout(() => {
     // 当前视频
     if (props.autoplay) {
-      state.videoContexts[state.displayIndex].play();
+      // 当前视频实例
+      const currentVideo = state.videoContexts[state.displayIndex];
+      // 恢复视频进度条
+      const currentVideoId = state.originList[originIndex].id;
+      // 获取保存的播放进度
+      const lastPlayTime = videoProgressMap.value[currentVideoId] || 0;
+      // 恢复视频播放进度
+      currentVideo.seek(lastPlayTime);
+      currentVideo.play();
     }
-  }, 600);
+  }, 300);
 
   // 触发change事件，通知数据变更
   emits("change", {
