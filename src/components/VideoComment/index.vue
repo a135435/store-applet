@@ -13,12 +13,15 @@
 							<van-image round width="64rpx" height="64rpx" style="border-radius:32rpx" fit="contain" :src="DefaultAvatar" />
 						</view>
 						<view class="con-msg">
-							<text>{{ item.name }}</text>
+							<view class="issuemsg">
+								<text class="name">{{ item.name }}</text>
+								<text v-if="item.id =='01'" class="author">作者</text>
+							</view>
 							<text class="msg-comment">{{ item.con }}</text>
 							<view class="msg-bottom">
 								<view class="announce">
 									<text>{{ commentTimeTransition(item.time) }}</text>
-									<text class="delete" @click="deleteCon">删除</text>
+									<text v-if="item.id =='02'" class="delete" @click="deleteCon">删除</text>
 								</view>
 								<view class="upvote" @click="debounceInitUpvote(index, item.isUpovte)">
 									<van-image round width="32rpx" height="32rpx" fit="contain"
@@ -34,7 +37,7 @@
 					暂无评论
 				</view>
 			</scroll-view>
-			<view class="comment">
+			<view>
 				<CommentSend v-model:showEmoji="isEmoji" @send="handleSend"></CommentSend>
 			</view>
 		</view>
@@ -100,7 +103,7 @@ const comm = ref([
 		upovteNum: 1234
 	},
 	{
-		name: '吗喽1号',
+		name: '吗喽1号超级超级超级超级超级超级超级超级超级吗喽1号',
 		con: "吗喽1号的发表，吗喽大神是真的强",
 		time: "2024-10-12 10:00:00",
 		id: '04',
@@ -246,12 +249,11 @@ watch(
 		padding: 16rpx 24rpx;
 	}
 	.popup-scroll {
-		max-height: 40vh;
+		max-height:38vh;
 		box-sizing: border-box;
 		.popup-container {
 			padding: 16rpx 24rpx;
 			box-sizing: border-box;
-			padding-bottom: 54rpx;
 			.popup-content {
 				display: flex;
 				width: 100%;
@@ -265,7 +267,29 @@ watch(
 					display: flex;
 					flex-direction: column;
 					width: 100%;
-
+					.issuemsg{
+						display: flex;
+						align-items: center;
+						.name{
+							white-space: nowrap;
+							text-overflow: ellipsis;
+							overflow: hidden;
+							max-width: 78%;
+						}
+						.author{
+							display: inline-block;
+							background: #FF4D4D;
+							border-radius: 4rpx;
+							margin-left: 8rpx;
+							padding: 0 8rpx;
+							width: 48rpx;
+							line-height:24rpx; 
+							height: 24rpx;
+							font-size: 16rpx;
+							color: #FFFFFF;
+							text-align: center
+						}
+					}
 					.msg-comment {
 						color: #333333;
 						font-size: 28rpx;
@@ -283,7 +307,7 @@ watch(
 							align-items: center;
 
 							.delete {
-								color: #666666;
+								color: #ff6c63;
 								margin-left: 32rpx;
 							}
 						}
@@ -300,13 +324,13 @@ watch(
 		color: #999999;
 		font-size: 28rpx;
 	}
-	.comment{
-		position: fixed;
-		left: 0;
-		bottom: 0;
-		z-index: 101;
-		width: 100%;
-		background: #ffffff;
-	}
+	// .comment{
+	// 	position: fixed;
+	// 	left: 0;
+	// 	bottom: 0;
+	// 	z-index: 101;
+	// 	width: 100%;
+	// 	background: #ffffff;
+	// }
 }
 </style>

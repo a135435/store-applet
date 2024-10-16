@@ -4,7 +4,7 @@
 			<div class="input-box">
 				<van-field :value="commentVal" v-if="inputType" :maxlength="128" :custom-style="customStyle"
 					@change="onChange" style="flex:1" type="textarea" :autosize="{ maxHeight: 100 }" :auto-focus="true"
-					:cursor="commentVal.length" :placeholder="ploText" :border="false"
+					:cursor="commentVal.length" :placeholder="ploText" :border="false" :show-confirm-bar="false"
 					@blur="handleInput(false)" @focus="handleInput(true)" />
 				<view class="input-mask" :style="{color: !commentVal ? '#999999' : '#666666'}" @click="inputType = true" v-else>
 					{{ commentVal || ploText }}
@@ -34,7 +34,7 @@ const props = withDefaults(defineProps<{
 	isInput: boolean,
 }>(), {
 	showEmoji: false,
-	isInput: false
+	isInput: false,
 });
 const emits = defineEmits<{
 	(e: "update:showEmoji", val: boolean): void;
@@ -137,14 +137,11 @@ const handleSend = (value) => {
 }
 
 .emoji {
-	height: 300rpx;
-	padding:0 24rpx 24rpx;
 	box-sizing: border-box;
 	display: flex;
 	flex-wrap: wrap;
 	overflow-y: auto;
 	animation-duration: 0.3s;
-
 	.emoji-item {
 		margin-bottom: 10rpx;
 		width: 10%;
@@ -167,12 +164,31 @@ const handleSend = (value) => {
 		height: 300rpx;
 	}
 }
+@keyframes slideDown {
+	from {
+		transform: translateY(100%);
+		opacity: 1;
+		height: 300rpx;
+	}
 
+	to {
+		transform: translateY(0);
+		opacity: 0;
+		height: 0rpx;
+		visibility: hidden; /* 设置为隐藏 */
+	}
+}
 .slide-up {
 	animation-name: slideUp;
+	height: 300rpx;
+	padding:0 22rpx 22rpx;
 }
 
 .slide-down {
-	display: none !important;
+	animation-name: slideDown;
+	opacity: 0;
+    visibility: hidden;
+	height: 0rpx;
+	padding:0rpx;
 }
 </style>
