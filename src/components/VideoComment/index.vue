@@ -1,18 +1,16 @@
 <template>
 	<van-popup round :show="_show" position="bottom" :safe-area-inset-bottom='true' :custom-style="customStyle"
 		@click-overlay="onClose">
-		<div class="popup-wapper">
+		<view class="popup-wapper">
 			<view class="popup-tit">
 				<text>视频ID:{{ props.videoId ?? '-' }}</text>
 				<van-image @click="onClose" round width="40rpx" height="40rpx" fit="contain" :src="CloseIcon" />
 			</view>
-			<!-- :class="['popup-scroll', isEmoji ? 'comment-h-300rpx' : 'comment-h']" -->
 			<scroll-view :scroll-y="true" class="popup-scroll"	@scrolltolower="handleLoad">
 				<view class="popup-container" v-if="comm.length">
 					<view class="popup-content" v-for="(item, index) in comm" :key="item.id">
 						<view class="con-img">
-							<van-image round width="64rpx" height="64rpx" style="border-radius:32rpx" fit="contain"
-								:src="DefaultAvatar" />
+							<van-image round width="64rpx" height="64rpx" style="border-radius:32rpx" fit="contain" :src="DefaultAvatar" />
 						</view>
 						<view class="con-msg">
 							<text>{{ item.name }}</text>
@@ -36,10 +34,10 @@
 					暂无评论
 				</view>
 			</scroll-view>
-			<view>
+			<view class="comment">
 				<CommentSend v-model:showEmoji="isEmoji" @send="handleSend"></CommentSend>
 			</view>
-		</div>
+		</view>
 	</van-popup>
 </template>
 
@@ -145,14 +143,15 @@ const comm = ref([
 //加载分页
 let num = 1
 const handleLoad = () => {
-	console.log(num);
-	num++
-	if (num > 3) {
-		loadStatus.value = "noData"
-		isLoading.value = true
-	} else {
-		isLoading.value = true
-		setTimeout(() => { isLoading.value = false }, 3000)
+	if(!isLoading.value){
+		num++
+		if (num > 3) {
+			loadStatus.value = "noData"
+			isLoading.value = true
+		} else {
+			isLoading.value = true
+			setTimeout(() => { isLoading.value = false }, 3000)
+		}
 	}
 	//    if (pageVo.current * pageVo.size < pageVo.total && !isLoading.value) {
 	//       pageVo.current++;
@@ -237,28 +236,22 @@ watch(
 </script>
 
 <style scoped lang="scss">
-.popup-tit,
-.popup-container {
-	font-size: 24rpx;
-	padding: 16rpx 24rpx;
-	color: #999999;
-}
-
-.popup-tit {
-	display: flex;
-	justify-content: space-between;
-	align-items: center;
-}
-
 .popup-wapper {
+	font-size: 24rpx;
+	color: #999999;
+	.popup-tit {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		padding: 16rpx 24rpx;
+	}
 	.popup-scroll {
 		max-height: 40vh;
 		box-sizing: border-box;
-
 		.popup-container {
-			// height: calc(100%);
+			padding: 16rpx 24rpx;
 			box-sizing: border-box;
-
+			padding-bottom: 54rpx;
 			.popup-content {
 				display: flex;
 				width: 100%;
@@ -307,13 +300,13 @@ watch(
 		color: #999999;
 		font-size: 28rpx;
 	}
-
-	.comment-h-300rpx {
-		height: calc(100% - 48rpx - 54rpx - 82rpx - 300rpx);
-	}
-
-	.comment-h {
-		height: calc(100% - 48rpx - 54rpx - 82rpx);
+	.comment{
+		position: fixed;
+		left: 0;
+		bottom: 0;
+		z-index: 101;
+		width: 100%;
+		background: #ffffff;
 	}
 }
 </style>

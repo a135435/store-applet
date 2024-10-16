@@ -1,20 +1,11 @@
 <template>
 	<view>
 		<view class="send-box">
-			<!-- <van-field :value="commentVal" :maxlength="128" :custom-style="customStyle" @change="onChange"
-				style="flex:1"  type="textarea" :autosize=" { minHeight: 12,maxHeight:inputType?100:12 }" :cursor="commentVal.length"  :placeholder="isInput ? '暂时关闭评论':'我也来说两句'" :border="false"
-				@blur="handleInput(false)"
-				@focus="handleInput(true)"
-			/> -->
-			<!-- <van-field :value="commentVal" :disabled="isInput" v-else :custom-style="customStyle" 
-				style="flex:1"  type="text" :placeholder="isInput ? '暂时关闭评论':'我也来说两句'" :border="false"
-				@focus="handleInput(true)"
-			/> -->
 			<div class="input-box">
 				<van-field :value="commentVal" v-if="inputType" :maxlength="128" :custom-style="customStyle"
 					@change="onChange" style="flex:1" type="textarea" :autosize="{ maxHeight: 100 }" :auto-focus="true"
-					:cursor="commentVal.length" :placeholder="isInput ? '暂时关闭评论' : '我也来说两句'" :border="false"
-					@blur="handleInput(false)" />
+					:cursor="commentVal.length" :placeholder="ploText" :border="false"
+					@blur="handleInput(false)" @focus="handleInput(true)" />
 				<view class="input-mask" :style="{color: !commentVal ? '#999999' : '#666666'}" @click="inputType = true" v-else>
 					{{ commentVal || ploText }}
 				</view>
@@ -30,7 +21,6 @@
 		<view :class="['emoji', props.showEmoji ? 'slide-up' : 'slide-down']">
 			<view v-for="(item, index) in emojiList" :key="index" class="emoji-item" @click="clickEmoji(item)">
 				<text>{{ item }}</text>
-				<!-- <van-image @click="" round width="48rpx" height="48rpx" class="expression" fit="contain" :src="Expression"/> -->
 			</view>
 		</view>
 	</view>
@@ -50,10 +40,9 @@ const emits = defineEmits<{
 	(e: "update:showEmoji", val: boolean): void;
 	(e: "send", val: boolean): void;
 }>();
-const customStyle = "background:#F3F3F3;border-radius: 36rpx;padding: 4px 12px;"
+const customStyle = "background:#F3F3F3;border-radius: 36rpx;padding: 8rpx 24rpx;"
 const commentVal = ref<string>('')
 const inputType = ref<boolean>(false);
-const isAutofocus = ref<boolean>(false);
 const emojiList = [
 	"😃", "😄", "😁", "😆", "😅", "🤣", "😂", "🙂", "🙃", "😉", "😊", "😇", "😍",
 	"🤩", "😘", "😗", "☺", "😚", "😙", "😋", "😛", "😜", "🤪", "😝", "🤑", "🤗",
@@ -66,33 +55,30 @@ const emojiList = [
 const ploText = computed(() => {
 	return props.isInput ? '暂时关闭评论' : '我也来说两句'
 })
-const onSearch = (e) => {
-	commentVal.value = (e.detail as string).trim();
-}
-const onCancel = () => {
-	// commentVal.value = "";
-};
+
 const handleInput = (value) => {
 	if (value) emits("update:showEmoji", false)
 	inputType.value = value
-	// isAutofocus.value = value
 }
+
 const onChange = (e) => {
 	commentVal.value = e.detail
 }
+
 const handleEmoji = () => {
 	if (!props.isInput) emits("update:showEmoji", !props.showEmoji)
 }
+
 const clickEmoji = (val) => {
 	commentVal.value += val;
 	emits("update:showEmoji", false)
 
 };
+
 const handleSend = (value) => {
 	emits("send", value)
 	setTimeout(() => {
 		commentVal.value = ""
-		isAutofocus.value = false
 	}, 500)
 }
 </script>
@@ -111,8 +97,8 @@ const handleSend = (value) => {
 		.input-mask {
 			width: 100%;
 			background: #F3F3F3;
-			border-radius: 18px;
-			padding:16rpx 24rpx;
+			border-radius: 36rpx;
+			padding:11rpx 24rpx 18rpx;
 			white-space: nowrap;
 			text-overflow: ellipsis;
 			overflow: hidden;
@@ -129,7 +115,7 @@ const handleSend = (value) => {
 		.enter-item {
 			display: flex;
 			align-items: center;
-
+			height: 66prx;
 			.expression {
 				display: flex;
 				margin-left: 16rpx;
@@ -152,7 +138,7 @@ const handleSend = (value) => {
 
 .emoji {
 	height: 300rpx;
-	padding: 24rpx;
+	padding:0 24rpx 24rpx;
 	box-sizing: border-box;
 	display: flex;
 	flex-wrap: wrap;
@@ -162,9 +148,9 @@ const handleSend = (value) => {
 	.emoji-item {
 		margin-bottom: 10rpx;
 		width: 10%;
+		font-size: 36rpx;
 		justify-content: center;
 		display: flex;
-		height: 48rpx;
 	}
 }
 
@@ -182,24 +168,11 @@ const handleSend = (value) => {
 	}
 }
 
-// @keyframes slideDown {
-//   from {
-//     transform: translateY(0);
-//     opacity: 1;
-
-//   }
-//   to {
-//     transform: translateY(100%);
-//     opacity: 0;
-
-//   }
-// }
 .slide-up {
 	animation-name: slideUp;
 }
 
 .slide-down {
-	//   animation-name: slideDown;
 	display: none !important;
 }
 </style>
