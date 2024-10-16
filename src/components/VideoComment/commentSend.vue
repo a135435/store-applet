@@ -57,7 +57,7 @@ const ploText = computed(() => {
 })
 
 const handleInput = (value) => {
-	if (value) emits("update:showEmoji", false)
+	if(value) emits("update:showEmoji", false)
 	inputType.value = value
 }
 
@@ -141,6 +141,8 @@ const handleSend = (value) => {
 	display: flex;
 	flex-wrap: wrap;
 	overflow-y: auto;
+	height: 300rpx;
+	padding:0 24rpx 24rpx;
 	animation-duration: 0.3s;
 	.emoji-item {
 		margin-bottom: 10rpx;
@@ -164,31 +166,26 @@ const handleSend = (value) => {
 		height: 300rpx;
 	}
 }
-@keyframes slideDown {
-	from {
-		transform: translateY(100%);
-		opacity: 1;
-		height: 300rpx;
-	}
+// @keyframes slideDown {
+// 	from {
+// 		transform: translateY(100%);
+// 		opacity: 1;
+// 		height: 300rpx;
+// 	}
 
-	to {
-		transform: translateY(0);
-		opacity: 0;
-		height: 0rpx;
-		visibility: hidden; /* 设置为隐藏 */
-	}
-}
+// 	to {
+// 		transform: translateY(0);
+// 		opacity: 0;
+// 		height: 0rpx;
+// 		visibility: hidden; /* 设置为隐藏 */
+// 	}
+// }
 .slide-up {
 	animation-name: slideUp;
-	height: 300rpx;
-	padding:0 22rpx 22rpx;
 }
 
 .slide-down {
-	animation-name: slideDown;
-	opacity: 0;
-    visibility: hidden;
-	height: 0rpx;
-	padding:0rpx;
+	// animation-name: slideDown;
+	display: none !important;
 }
 </style>
