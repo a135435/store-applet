@@ -30,9 +30,10 @@
           :enable-progress-gesture="false"
           :show-play-btn="false"
           :show-center-play-btn="false"
+          @timeupdate="(e) => timeupdate(e, item.id)"
           @ended="ended"
           @controlstoggle="controlstoggle"
-          @play="onPlay"
+          @play="(e) => onPlay(e, item.id)"
           @error="emits('error')"
           class="video-player"
           :src="item.src"
@@ -142,6 +143,24 @@
           <!-- 视频文案 -->
           <view class="video-desc">{{ item.desc }}</view>
         </view>
+        <!-- 自定义视频进度条 -->
+        <view
+          v-if="item.id === state.currentPlayingId"
+          class="video-slideBox" 
+          :class="{
+           'slideBox-default': props.type === 'video',
+           'slideBox-live': props.type === 'live'
+          }"
+          @click.stop=""
+          >
+          <van-slider 
+            :value="state.value" 
+            bar-height="8rpx" 
+            active-color="#ffffff"
+            @change="onChange"
+            @drag="onDrag"
+          />
+        </view>
       </view>
       <!-- 作品下架 -->
       <view v-else class="swiper-item">
@@ -211,6 +230,9 @@ const emits = defineEmits<{
   (e: "ended"): void;
   (e: "shareInfo", value: { title: string; imageUrl: string, videoId: string }): void;
 }>();
+
+/** 记录每个视频的播放进度(最多保存4个视频的播放进度) */
+const videoProgressMap = ref<Record<string, number>>({});
 
 /** 触摸开始时的Y坐标 */
 const startY = ref(0);
@@ -283,8 +305,11 @@ function onBuy() {
 /**
  * @description 当开始/继续播放时触发play事件
  */
-const onPlay = (e: Event) => {
-  console.log("onPlay");
+const onPlay = (e: Event, id: string) => {
+  console.log("onPlay", e);
+  state.isPlayend = false;
+  // 存储当前播放视频的ID
+  state.currentPlayingId = id; 
   updateShare();
   setBoolLoading(false);
   setBoolPlaying(true);
@@ -330,6 +355,15 @@ function swiperChange(event) {
   
   console.log("state.originIndex", state.originIndex);
   console.log("current", current);
+
+  // 恢复视频进度条
+  const currentVideoId = state.displaySwiperList[current].id;
+  // 当前视频实例
+  const currentVideo = state.videoContexts[current];
+  // 获取保存的播放进度
+  const lastPlayTime = videoProgressMap.value[currentVideoId] || 0;
+  // 恢复视频播放进度
+  currentVideo.seek(lastPlayTime);
   
   // 向后滚动的逻辑
   if (state.displayIndex - current == 2 || state.displayIndex - current == -1) {
@@ -355,9 +389,64 @@ function swiperChange(event) {
 }
 
 /**
+ * @description 进度值改变后触发
+ */
+function onChange(e) {
+  console.log("进度值改变后触发",e);
+  state.isSliderIng = false;
+  const progress = e.detail; // 进度值
+  const t = (progress / 100) * state.currentVideoDuration;
+
+  // 当前视频实例
+  const currentVideo = state.videoContexts[state.displayIndex];
+  currentVideo.seek(t);
+}
+
+/**
+ * @description 
+ */
+function onDrag(e) {
+  console.log("拖拽中",e);
+  state.isSliderIng = true;
+}
+
+/**
+ * @description 播放进度变化时触发
+ */
+function timeupdate(e, id: string) {
+  // console.log("播放进度变化时触发",e);
+  // 记录当前视频的播放进度
+  videoProgressMap.value[id] = e.target.currentTime;
+
+  // 限制保存的视频进度最多为四个
+  const keys = Object.keys(videoProgressMap.value);
+  if (keys.length > 4) {
+    // 移除最早保存的视频进度
+    delete videoProgressMap.value[keys[0]];
+  }
+
+  // 设置滑块位置
+  if (!state.isPlayend && !state.isSliderIng) {
+    // 确保 e.target.duration > 0
+    if (e.target.duration > 0) {
+      state.value = (e.target.currentTime / e.target.duration) * 100;
+    }
+  }
+  // 获取当前播放时间
+  state.nowPlayTime = e.target.currentTime;
+  // 视频总时长
+  state.currentVideoDuration = e.target.duration;
+}
+
+/**
  * @description 视频播放结束后的处理逻辑，自动切换下一个视频
  */
 function ended() {
+  state.isPlayend = true;
+  // 重置进度条
+  state.value = 0;
+
+  // 设置播放结束状态
   setBoolPlaying(false);
   // 如果自动切换属性为true，则切换到下一个视频
   if (props.autoChange) {
@@ -526,6 +615,7 @@ defineExpose({
     right: 0;
     bottom: 0;
     z-index: 10;
+    transition: opacity 0.2s;
     margin-right: 32rpx;
     // margin-bottom: 64rpx;
     .avatar-ctn {
@@ -585,6 +675,7 @@ defineExpose({
     margin-left: 24rpx;
     margin-right: 200rpx;
     z-index: 10;
+    transition: opacity 0.2s;
     .video-product {
       width: 416rpx;
       height: 144rpx;
@@ -678,6 +769,27 @@ defineExpose({
     color: #ffffff;
   }
 }
+.video-slideBox {
+  width: 100vw;
+  height: 24rpx;
+  position: absolute;
+  left: 0;
+  padding: 0 16rpx;
+  padding-top: 12rpx;
+  box-sizing: border-box;
+  .slideBox-button {
+    width: 8rpx;
+    height: 8rpx;
+    border-radius: 50%;
+    background: #ffffff;
+  }
+}
+.slideBox-default {
+  bottom: 5rpx;
+}
+.slideBox-live {
+  bottom: calc(90rpx + env(safe-area-inset-bottom));
+}
 .mb-40rpx {
   margin-bottom: 40rpx;
 }
@@ -689,7 +801,6 @@ defineExpose({
 }
 .swiper-item-active {
   opacity: 0.4;
-  transition: opacity 0.2s;
 }
 .default-footer {
   margin-bottom: 32rpx;

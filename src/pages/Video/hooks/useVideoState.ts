@@ -15,5 +15,11 @@ export default function useVideoState() {
 		toggleShow: true, // 显示面板
 		videoContexts: [] as any,
 		isFirstLoad: true,
+		currentPlayingId: null, // 当前播放的视频id
+		currentVideoDuration: 0, // 当前视频总播放时长
+		nowPlayTime: 0, // 当前播放时间
+		value: 0, // 当前滑块的值
+		isPlayend: false, // 是否播放结束
+		isSliderIng: false, // 滑块是否正在拖动
     });
 }

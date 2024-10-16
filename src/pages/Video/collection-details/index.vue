@@ -1,5 +1,10 @@
 <template>
-  <DefaultLayouts>
+  <DefaultLayouts 
+    :themeVars="{
+      sliderButtonWidth: '12rpx',
+      sliderButtonHeight: '12rpx',
+      sliderInactiveBackgroundColor: '#343434',
+    }">
     <!-- 返回 -->
     <view class="nav-bar-wrapper" :style="{ height: `${rectInfo.height}px`, top: `${rectInfo.top}px`, paddingLeft: '34rpx' }">
       <view class="nav-bar" @click="goBack">

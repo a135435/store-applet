@@ -6,6 +6,9 @@
       tabTextColor: '#fff',
       tabActiveTextColor: '#fff',
       tabFontSize: '32rpx',
+      sliderButtonWidth: '12rpx',
+      sliderButtonHeight: '12rpx',
+      sliderInactiveBackgroundColor: '#343434',
     }"
   >
     <view class="video-play-wrapper">
