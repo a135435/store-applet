@@ -21,5 +21,6 @@ export default function useVideoState() {
 		value: 0, // 当前滑块的值
 		isPlayend: false, // 是否播放结束
 		isSliderIng: false, // 滑块是否正在拖动
+		initialTime: 0, // 初始化时间
     });
 }

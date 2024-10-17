@@ -36,6 +36,7 @@
             @controlstoggle="controlstoggle"
             @play="(e) => onPlay(e, item.id)"
             @error="emits('error')"
+            :initial-time="state.initialTime"
             class="video-player"
             :src="item.src"
           ></video>
@@ -251,7 +252,7 @@ const emits = defineEmits<{
 }>();
 
 /** 记录每个视频的播放进度(最多保存4个视频的播放进度) */
-// const videoProgressMap = ref<Record<string, number>>({});
+const videoProgressMap = ref<Record<string, number>>({});
 
 /** 触摸开始时的Y坐标 */
 const startY = ref(0);
@@ -419,7 +420,13 @@ function timeupdate(e, id: string) {
   const duration = e.detail.duration;
 
   // 保存当前时间
-  // videoProgressMap.value[id] = currentTime;
+  videoProgressMap.value[id] = currentTime;
+  // 限制保存的视频进度最多为四个
+  const keys = Object.keys(videoProgressMap.value);
+  if (keys.length > 4) {
+    // 移除最早保存的视频进度
+    delete videoProgressMap.value[keys[0]];
+  }
 
   // 更新滑块进度
   if (!state.isPlayend && !state.isSliderIng && duration > 0) {
@@ -555,6 +562,10 @@ function initSwiperData(originIndex = state.originIndex) {
   setTimeout(() => {
     // 当前视频
     if (props.autoplay) {
+      // 初始化播放时间
+      const id = state.originList[state.originIndex].id;
+      const t = videoProgressMap.value[id] ?? 0;
+      state.initialTime = t;
       state.videoContexts[state.displayIndex].play();
     }
   }, 300);
