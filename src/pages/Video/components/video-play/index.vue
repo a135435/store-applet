@@ -1,7 +1,7 @@
 <template>
   <swiper
     class="video-swiper"
-    circular
+    :circular="isCircular"
     @change="swiperChange"
     :current="state.current"
     :vertical="true"
@@ -172,7 +172,7 @@
 </template>
 
 <script lang="ts" setup>
-import { ref, getCurrentInstance, watch, onMounted, onUnmounted } from "vue";
+import { ref, getCurrentInstance, watch, onMounted, onUnmounted, computed } from "vue";
 import { useVideoState } from "../../hooks";
 import { useBoolean } from "@/hooks/common";
 /** 静态资源 */
@@ -246,6 +246,9 @@ const { bool: isPlaying, setBool: setBoolPlaying } = useBoolean();
 /** 视频是否加载中 */
 const { bool: isLoading, setBool: setBoolLoading } = useBoolean(true);
 
+/** 轮播图是否采用衔接 */
+const isCircular = computed(() => state.originIndex !== 0);
+
 /** 点击关注 */
 const { bool: follow, setBool: setBoolFollow } = useBoolean();
 function handleAttention(id: string) {
@@ -317,10 +320,8 @@ const handleTouchMove = (event) => {
 
   // 在这里执行滑动过程中的事件
   if (distance > 0) {
-    // console.log("正在向下滑动", distance);
     setBoolSlideUpAndDown(true);
   } else {
-    // console.log("正在向上滑动", distance);
     setBoolSlideUpAndDown(true);
   }
 };
