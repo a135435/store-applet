@@ -1,178 +1,193 @@
 <template>
-  <swiper
-    class="video-swiper"
-    :circular="isCircular"
-    @change="swiperChange"
-    :current="state.current"
-    :vertical="true"
-    duration="800"
-  >
-    <swiper-item
-      v-for="(item, index) in state.displaySwiperList"
-      :key="item.id"
+  <view class="video-wrapper">
+    <swiper
+      class="video-swiper"
+      :circular="isCircular"
+      @change="swiperChange"
+      :current="state.current"
+      :vertical="true"
+      duration="800"
     >
-      <view
-        v-if="!item?.isRemove"
-        class="swiper-item"
-        :data-id="item.id"
-        @click="handleClick"
-        @touchstart="handleTouchStart"
-        @touchmove="handleTouchMove"
-        @touchend="handleTouchEnd"
+      <swiper-item
+        v-for="(item, index) in state.displaySwiperList"
+        :key="item.id"
       >
-        <video
-          v-if="index === 0 || !state.isFirstLoad"
-          :id="`video${index}`"
-          :controls="controls"
-          :show-fullscreen-btn="false"
-          :autoplay="false"
-          :loop="loop"
-          :enable-progress-gesture="false"
-          :show-play-btn="false"
-          :show-center-play-btn="false"
-          @timeupdate="(e) => timeupdate(e, item.id)"
-          @ended="ended"
-          @controlstoggle="controlstoggle"
-          @play="(e) => onPlay(e, item.id)"
-          @error="emits('error')"
-          class="video-player"
-          :src="item.src"
-        ></video>
-        <!-- 暂停遮罩 -->
-        <VideoPause :show="!isPlaying" />
-        <!-- 视频加载中 -->
-        <VideoLoading :loading="isLoading" />
-        <!-- 右侧toolbar -->
         <view
-          class="right-toolbar"
-          :class="{
-            'swiper-item-active': isSlideUpAndDown && item.id == currentTouchId,
-            'default-right-toolbar' : props.type === 'video',
-            'full-screen' : props.type === 'live',
-          }"
+          v-if="!item?.isRemove"
+          class="swiper-item"
+          :data-id="item.id"
+          @click="handleClick"
+          @touchstart="handleTouchStart"
+          @touchmove="handleTouchMove"
+          @touchend="handleTouchEnd"
         >
-          <!-- 头像 -->
-          <view class="avatar-ctn mb-40rpx">
-            <image :src="defaultAvatar" class="avatar" />
-            <!-- 关注 -->
-            <view
-              v-if="!item.isAttention"
-              class="options"
-              :class="{ 'options-active': !item.isAttention && follow }"
-              @click.stop="handleAttention(item.id)"
-            >
-              <image :src="addLight" class="follow follow-no" />
-              <image :src="okRed" class="follow follow-yes" />
-            </view>
-          </view>
-          <!-- 喜欢 -->
-          <view class="toolbar-ctn mb-24rpx">
-            <view class="toolbar-icon" @click.stop="handleLove(item.id)">
-              <image v-if="!item.isLoved" :src="love" class="toolbar-image" />
-              <image v-else :src="loved" class="toolbar-image" />
-            </view>
-            <!-- 数量 -->
-            <view class="toolbar-count">1.2万</view>
-          </view>
-          <!-- 评论 -->
-          <view class="toolbar-ctn mb-24rpx">
-            <view class="toolbar-icon" @click.stop="handleComment(item.id)">
-              <image :src="comment" class="toolbar-image" />
-            </view>
-            <!-- 数量 -->
-            <view class="toolbar-count mt-4rpx">320</view>
-          </view>
-          <!-- 点赞 -->
-          <view class="toolbar-ctn mb-24rpx">
-            <view class="toolbar-icon" @click.stop="handleStar(item.id)">
-              <image v-if="!item.isCollect" :src="star" class="toolbar-image" />
-              <image v-else :src="stared" class="toolbar-image" />
-            </view>
-            <!-- 数量 -->
-            <view class="toolbar-count mt-4rpx">4962</view>
-          </view>
-          <!-- 分享 -->
-          <view class="toolbar-ctn" :class="{ 'mb-24rpx': props.type === 'video' }">
-            <view class="toolbar-icon" @click.stop="">
-              <image :src="share" class="toolbar-image" />
-              <button
-                open-type="share"
-              ></button>
-            </view>
-            <!-- 数量 -->
-            <view class="toolbar-count mt-4rpx">632</view>
-          </view>
-        </view>
-        <!-- 底侧视频信息与商品链接 -->
-        <view
-          class="video-footer"
-          :class="{
-            'swiper-item-active': isSlideUpAndDown && item.id == currentTouchId,
-            'default-footer' : props.type === 'video',
-            'full-screen' : props.type === 'live',
-          }"
-        >
-          <!-- 商品信息 -->
-          <view class="video-product" @click.stop="">
-            <image
-              src="https://ts1.cn.mm.bing.net/th/id/R-C.9140b64c5a462d4da122d075ce8a03b4?rik=qDXxQAlGSyVLwg&riu=http%3a%2f%2fwww.genyidesign.com%2fuploads%2fallimg%2f220605%2f1-220605221449.jpg&ehk=cjx13rFvRpkIpuZp6Q%2bun%2ftTgW0Qyhy2iiRsdXExJn8%3d&risl=&pid=ImgRaw&r=0"
-              mode="aspectFill"
-              class="video-product-img"
-            />
-            <view class="video-product-desc">
-              <!-- 商品名 -->
-              <text class="video-product-title">{{
-                `【步长制药】999三九感冒灵颗粒感冒灵冲剂感冒药9袋三九感冒灵颗粒感冒灵冲剂感冒药9袋`
-              }}</text>
-              <!-- 价格 -->
-              <view class="video-product-price">
-                <Price :productSku="{ price: 1230 }" />
-                <!-- 购买 -->
-                <van-button
-                  type="danger"
-                  size="small"
-                  custom-style="width: 112rpx;height: 40rpx;background: #ff3b2f;border-radius: 8rpx;"
-                  @click.stop="onBuy"
-                  >购买</van-button
-                >
+          <video
+            v-if="index === 0 || !state.isFirstLoad"
+            :id="`video${index}`"
+            :controls="controls"
+            :show-fullscreen-btn="false"
+            :autoplay="false"
+            :loop="loop"
+            :enable-progress-gesture="false"
+            :show-play-btn="false"
+            :show-center-play-btn="false"
+            @timeupdate="(e) => timeupdate(e, item.id)"
+            @ended="ended"
+            @controlstoggle="controlstoggle"
+            @play="(e) => onPlay(e, item.id)"
+            @error="emits('error')"
+            class="video-player"
+            :src="item.src"
+          ></video>
+          <!-- 暂停遮罩 -->
+          <VideoPause :show="!isPlaying" />
+          <!-- 视频加载中 -->
+          <VideoLoading :loading="isLoading" />
+          <!-- 右侧toolbar -->
+          <view
+            class="right-toolbar"
+            :class="{
+              'swiper-item-active':
+                isSlideUpAndDown && item.id == currentTouchId,
+              'default-right-toolbar': props.type === 'video',
+              'full-screen': props.type === 'live',
+            }"
+          >
+            <!-- 头像 -->
+            <view class="avatar-ctn mb-40rpx">
+              <image :src="defaultAvatar" class="avatar" />
+              <!-- 关注 -->
+              <view
+                v-if="!item.isAttention"
+                class="options"
+                :class="{ 'options-active': !item.isAttention && follow }"
+                @click.stop="handleAttention(item.id)"
+              >
+                <image :src="addLight" class="follow follow-no" />
+                <image :src="okRed" class="follow follow-yes" />
               </view>
             </view>
+            <!-- 喜欢 -->
+            <view class="toolbar-ctn mb-24rpx">
+              <view class="toolbar-icon" @click.stop="handleLove(item.id)">
+                <image v-if="!item.isLoved" :src="love" class="toolbar-image" />
+                <image v-else :src="loved" class="toolbar-image" />
+              </view>
+              <!-- 数量 -->
+              <view class="toolbar-count">1.2万</view>
+            </view>
+            <!-- 评论 -->
+            <view class="toolbar-ctn mb-24rpx">
+              <view class="toolbar-icon" @click.stop="handleComment(item.id)">
+                <image :src="comment" class="toolbar-image" />
+              </view>
+              <!-- 数量 -->
+              <view class="toolbar-count mt-4rpx">320</view>
+            </view>
+            <!-- 点赞 -->
+            <view class="toolbar-ctn mb-24rpx">
+              <view class="toolbar-icon" @click.stop="handleStar(item.id)">
+                <image
+                  v-if="!item.isCollect"
+                  :src="star"
+                  class="toolbar-image"
+                />
+                <image v-else :src="stared" class="toolbar-image" />
+              </view>
+              <!-- 数量 -->
+              <view class="toolbar-count mt-4rpx">4962</view>
+            </view>
+            <!-- 分享 -->
+            <view
+              class="toolbar-ctn"
+              :class="{ 'mb-24rpx': props.type === 'video' }"
+            >
+              <view class="toolbar-icon" @click.stop="">
+                <image :src="share" class="toolbar-image" />
+                <button open-type="share"></button>
+              </view>
+              <!-- 数量 -->
+              <view class="toolbar-count mt-4rpx">632</view>
+            </view>
           </view>
-          <!-- 作者 -->
-          <view class="video-author">@视频一号</view>
-          <!-- 视频文案 -->
-          <view class="video-desc">{{ item.desc }}</view>
-        </view>
-        <!-- 自定义视频进度条 -->
-        <view
-          v-if="item.id === state.currentPlayingId"
-          class="video-slideBox" 
-          :class="{
-           'slideBox-default': props.type === 'video',
-           'slideBox-live': props.type === 'live'
-          }"
-          @click.stop=""
-          @touchmove.stop=""
+          <!-- 底侧视频信息与商品链接 -->
+          <view
+            class="video-footer"
+            :class="{
+              'swiper-item-active':
+                isSlideUpAndDown && item.id == currentTouchId,
+              'default-footer': props.type === 'video',
+              'full-screen': props.type === 'live',
+            }"
           >
-          <van-slider 
-            :value="state.value" 
-            bar-height="8rpx" 
-            active-color="#ffffff"
-            @change="onChange"
-            @drag="onDrag"
-          />
+            <!-- 商品信息 -->
+            <view class="video-product" @click.stop="">
+              <image
+                src="https://ts1.cn.mm.bing.net/th/id/R-C.9140b64c5a462d4da122d075ce8a03b4?rik=qDXxQAlGSyVLwg&riu=http%3a%2f%2fwww.genyidesign.com%2fuploads%2fallimg%2f220605%2f1-220605221449.jpg&ehk=cjx13rFvRpkIpuZp6Q%2bun%2ftTgW0Qyhy2iiRsdXExJn8%3d&risl=&pid=ImgRaw&r=0"
+                mode="aspectFill"
+                class="video-product-img"
+              />
+              <view class="video-product-desc">
+                <!-- 商品名 -->
+                <text class="video-product-title">{{
+                  `【步长制药】999三九感冒灵颗粒感冒灵冲剂感冒药9袋三九感冒灵颗粒感冒灵冲剂感冒药9袋`
+                }}</text>
+                <!-- 价格 -->
+                <view class="video-product-price">
+                  <Price :productSku="{ price: 1230 }" />
+                  <!-- 购买 -->
+                  <van-button
+                    type="danger"
+                    size="small"
+                    custom-style="width: 112rpx;height: 40rpx;background: #ff3b2f;border-radius: 8rpx;"
+                    @click.stop="onBuy"
+                    >购买</van-button
+                  >
+                </view>
+              </view>
+            </view>
+            <!-- 作者 -->
+            <view class="video-author">@视频一号</view>
+            <!-- 视频文案 -->
+            <view class="video-desc">{{ item.desc }}</view>
+          </view>
         </view>
-      </view>
-      <!-- 作品下架 -->
-      <view v-else class="swiper-item">
-       <empty type="remove" />
-      </view>
-    </swiper-item>
-  </swiper>
+        <!-- 作品下架 -->
+        <view v-else class="swiper-item">
+          <empty type="remove" />
+        </view>
+      </swiper-item>
+    </swiper>
+    <!-- 自定义视频进度条 -->
+    <view
+      class="video-slideBox"
+      :class="{
+        'slideBox-default': props.type === 'video',
+        'slideBox-live': props.type === 'live',
+      }"
+      @click.stop=""
+      @touchmove.stop=""
+    >
+      <van-slider
+        :value="state.value"
+        bar-height="8rpx"
+        active-color="#ffffff"
+        @change="onChange"
+        @drag="onDrag"
+      />
+    </view>
+  </view>
 </template>
 
 <script lang="ts" setup>
-import { ref, getCurrentInstance, watch, onMounted, onUnmounted, computed } from "vue";
+import {
+  ref,
+  getCurrentInstance,
+  watch,
+  onMounted,
+  onUnmounted,
+  computed,
+} from "vue";
 import { useVideoState } from "../../hooks";
 import { useBoolean } from "@/hooks/common";
 /** 静态资源 */
@@ -198,11 +213,11 @@ interface IvideoItem {
 }
 interface Iprops {
   videoList: Array<IvideoItem>; // 视频列表数组
-	loop?: boolean; // 是否循环播放视频
-	controls?: boolean; // 是否显示视频控制按钮
-	autoplay?: boolean; // 是否自动播放视频
-	autoChange?: boolean; // 是否自动滚动播放下一个视频
-	loadMoreOffsetCount?: number; // 滚动加载的阈值，播放到剩余多少个视频时触发加载更多
+  loop?: boolean; // 是否循环播放视频
+  controls?: boolean; // 是否显示视频控制按钮
+  autoplay?: boolean; // 是否自动播放视频
+  autoChange?: boolean; // 是否自动滚动播放下一个视频
+  loadMoreOffsetCount?: number; // 滚动加载的阈值，播放到剩余多少个视频时触发加载更多
   type: "video" | "live"; // 视频类型
 }
 
@@ -229,7 +244,10 @@ const emits = defineEmits<{
   (e: "controlstoggle", value: any): void;
   (e: "click", value: Event): void;
   (e: "ended"): void;
-  (e: "shareInfo", value: { title: string; imageUrl: string, videoId: string }): void;
+  (
+    e: "shareInfo",
+    value: { title: string; imageUrl: string; videoId: string }
+  ): void;
 }>();
 
 /** 记录每个视频的播放进度(最多保存4个视频的播放进度) */
@@ -340,7 +358,7 @@ function swiperChange(event) {
   const { current } = event.detail;
   state.isFirstLoad = false;
   const originListLength = state.originList.length; // 源数据长度
-  
+
   // console.log("state.originIndex", state.originIndex);
   // console.log("current", current);
 
@@ -354,7 +372,10 @@ function swiperChange(event) {
     initSwiperData(state.originIndex);
   }
   // 如果两者的差为-2或者1则是向前滑动
-  else if (state.displayIndex - current == -2 || state.displayIndex - current == 1) {
+  else if (
+    state.displayIndex - current == -2 ||
+    state.displayIndex - current == 1
+  ) {
     state.originIndex =
       state.originIndex - 1 == -1
         ? originListLength - 1
@@ -371,7 +392,7 @@ function swiperChange(event) {
  * @description 进度值改变后触发
  */
 function onChange(e) {
-  console.log("进度值改变后触发",e);
+  console.log("进度值改变后触发", e);
   state.isSliderIng = false;
   const progress = e.detail; // 进度值
   const t = (progress / 100) * state.currentVideoDuration;
@@ -382,18 +403,18 @@ function onChange(e) {
 }
 
 /**
- * @description 
+ * @description
  */
 function onDrag(e) {
-  console.log("拖拽中",e);
+  console.log("拖拽中", e);
   state.isSliderIng = true;
 }
 
 /**
  * @description 播放进度变化时触发
  */
- function timeupdate(e, id: string) {
-  console.log("播放进度变化时触发",e);
+function timeupdate(e, id: string) {
+  console.log("播放进度变化时触发", e);
   const currentTime = e.detail.currentTime;
   const duration = e.detail.duration;
 
@@ -408,19 +429,18 @@ function onDrag(e) {
   state.currentVideoDuration = duration;
 }
 
-
 /**
  * @description 当开始/继续播放时触发play事件
  */
- const onPlay = (e: Event, id: string) => {
-  console.log("当开始/继续播放时触发play事件",e);
+const onPlay = (e: Event, id: string) => {
+  console.log("当开始/继续播放时触发play事件", e);
   state.isPlayend = false; // 重置播放结束状态
   state.currentPlayingId = id;
   setBoolLoading(false);
   setBoolPlaying(true);
 
   // 更新当前视频的分享信息，确保分享时是正确的视频
-  updateShare();  
+  updateShare();
 
   emits("play", e);
 };
@@ -428,10 +448,11 @@ function onDrag(e) {
 /**
  * @description 视频播放结束后的处理逻辑，自动切换下一个视频
  */
- function ended() {
+function ended() {
   // 重置进度条为0
   state.value = 0;
-  if (!props.loop) {  // 只有在非loop时才重置
+  if (!props.loop) {
+    // 只有在非loop时才重置
     state.isPlayend = true;
     state.value = 0;
     setBoolPlaying(false);
@@ -590,6 +611,13 @@ defineExpose({
 </script>
 
 <style lang="scss" scoped>
+.video-wrapper {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  box-sizing: border-box;
+  overflow: hidden;
+}
 .video-swiper {
   width: 100%;
   height: 100%;
@@ -605,6 +633,7 @@ defineExpose({
     z-index: 10;
     transition: opacity 0.2s;
     margin-right: 32rpx;
+    box-sizing: border-box;
     // margin-bottom: 64rpx;
     .avatar-ctn {
       position: relative;
@@ -659,6 +688,7 @@ defineExpose({
     bottom: 0;
     left: 0;
     right: 0;
+    box-sizing: border-box;
     // margin-bottom: 32rpx;
     margin-left: 24rpx;
     margin-right: 200rpx;
@@ -763,14 +793,9 @@ defineExpose({
   position: absolute;
   left: 0;
   padding: 0 16rpx;
-  padding-top: 12rpx;
+  padding-top: 16rpx;
   box-sizing: border-box;
-  .slideBox-button {
-    width: 8rpx;
-    height: 8rpx;
-    border-radius: 50%;
-    background: #ffffff;
-  }
+  z-index: 1;
 }
 .slideBox-default {
   bottom: 5rpx;

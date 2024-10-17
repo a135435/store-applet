@@ -44,6 +44,7 @@
               :videoList="state.followVideoList"
               :autoplay="activeName === 'follow'"
               @shareInfo="updateShareInfo"
+              @loadMore="loadMore"
             />
             <!-- 视频为空 -->
             <empty v-else type="follow" />
@@ -84,6 +85,43 @@ import TabbarLayouts from "@/layouts/tabbar.vue";
 import VideoPlay from "./components/video-play/index.vue";
 import empty from "./components/empty.vue";
 import posters from "./components/posters.vue";
+
+/**
+ *
+ * @param length `uuid` 长度
+ * @param radix `uuid` 基数
+ * @returns `uuid`
+ */
+ const uuid = (length = 16, radix = 62) => {
+  // 定义可用的字符集，即 0-9, A-Z, a-z
+  const availableChars = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'.split('')
+  // 定义存储随机字符串的数组
+  const arr = []
+  // 获取加密对象，兼容 IE11
+  const cryptoObj = uni.getSystemInfoSync().platform === 'web' ? window.crypto : null
+  let i = 0
+
+  // 循环 length 次，生成随机字符，并添加到数组中
+  for (i = 0; i < length; i++) {
+    // 生成一个随机数
+    const randomValues = new Uint32Array(1)
+
+    if (cryptoObj) {
+      cryptoObj.getRandomValues(randomValues)
+    } else {
+      // Fallback for environments without crypto support
+      randomValues[0] = Math.floor(Math.random() * 0xffffffff)
+    }
+
+    // 根据随机数生成对应的字符，并添加到数组中
+    const index = randomValues[0] % radix
+
+    arr.push(availableChars[index])
+  }
+
+  // 将数组中的字符连接起来，返回最终的字符串
+  return arr.join('')
+}
 
 /** 用户状态 */
 const { token } = storeToRefs(userInfoStore())
@@ -333,6 +371,38 @@ const state = reactive({
       id: "8",
       imgSrc: "https://n.sinaimg.cn/sinakd20117/160/w1024h1536/20220923/eee6-fd097e6b4fb144fe17e8115519200bd0.jpg"
     },
+  ],
+  pushList: [
+    {
+      src: "http://vfx.mtime.cn/Video/2021/07/10/mp4/210710122716702150.mp4",
+      imgSrc: "https://img.shetu66.com/2022/11/20/1668955869611281.jpg",
+      desc: '1大量的外部样式类供开发者使用，具体的样式类名称可查阅对应组件的“外部样式类”部分',
+      id: uuid(),
+      title: "亲近大自然",
+      isAttention: false,
+      isLoved: true,
+      isCollect: true,
+    },
+    {
+      src: "http://vfx.mtime.cn/Video/2021/07/10/mp4/210710095541348171.mp4",
+      imgSrc: "https://img.shetu66.com/2022/11/20/1668955869611281.jpg",
+      desc: '1大量的外部样式类供开发者使用，具体的样式类名称可查阅对应组件的“外部样式类”部分',
+      id: uuid(),
+      title: "亲近大自然",
+      isAttention: false,
+      isLoved: true,
+      isCollect: true,
+    },
+    {
+      src: "http://vfx.mtime.cn/Video/2021/07/10/mp4/210710094507540173.mp4",
+      imgSrc: "https://img.shetu66.com/2022/11/20/1668955869611281.jpg",
+      desc: '1大量的外部样式类供开发者使用，具体的样式类名称可查阅对应组件的“外部样式类”部分',
+      id: uuid(),
+      title: "亲近大自然",
+      isAttention: false,
+      isLoved: true,
+      isCollect: true,
+    },
   ]
 });
 
@@ -389,6 +459,7 @@ onShareAppMessage((e) => {
 /** 加载更多 */
 function loadMore() {
   console.log("loadMore");
+  state.followVideoList.push(...state.pushList);
 }
 
 /** 页面加载回调 */
