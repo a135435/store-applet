@@ -412,13 +412,11 @@ function onDrag(e) {
  * @description 当开始/继续播放时触发play事件
  */
  const onPlay = (e: Event, id: string) => {
+  console.log("当开始/继续播放时触发play事件",e);
   state.isPlayend = false; // 重置播放结束状态
   state.currentPlayingId = id;
   setBoolLoading(false);
   setBoolPlaying(true);
-
-  // 在播放开始时重置进度条为0，避免loop播放后进度条不更新的问题
-  state.value = 0;
 
   // 更新当前视频的分享信息，确保分享时是正确的视频
   updateShare();  
@@ -430,6 +428,8 @@ function onDrag(e) {
  * @description 视频播放结束后的处理逻辑，自动切换下一个视频
  */
  function ended() {
+  // 重置进度条为0
+  state.value = 0;
   if (!props.loop) {  // 只有在非loop时才重置
     state.isPlayend = true;
     state.value = 0;
