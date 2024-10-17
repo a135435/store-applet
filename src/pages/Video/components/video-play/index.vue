@@ -152,6 +152,7 @@
            'slideBox-live': props.type === 'live'
           }"
           @click.stop=""
+          @touchmove.stop=""
           >
           <van-slider 
             :value="state.value" 
@@ -232,7 +233,7 @@ const emits = defineEmits<{
 }>();
 
 /** 记录每个视频的播放进度(最多保存4个视频的播放进度) */
-const videoProgressMap = ref<Record<string, number>>({});
+// const videoProgressMap = ref<Record<string, number>>({});
 
 /** 触摸开始时的Y坐标 */
 const startY = ref(0);
@@ -302,20 +303,6 @@ function onBuy() {
   console.log("onBuy");
 }
 
-/**
- * @description 当开始/继续播放时触发play事件
- */
-const onPlay = (e: Event, id: string) => {
-  console.log("onPlay", e);
-  state.isPlayend = false;
-  // 存储当前播放视频的ID
-  state.currentPlayingId = id; 
-  updateShare();
-  setBoolLoading(false);
-  setBoolPlaying(true);
-  emits("play", e);
-};
-
 /** 手指触摸动作开始 */
 const handleTouchStart = (event) => {
   console.log("handleTouchStart", event);
@@ -348,13 +335,13 @@ function handleTouchEnd(event) {
  * @description swiper滑动时候
  */
 function swiperChange(event) {
-  console.log("swiperChange", event);
+  // console.log("swiperChange", event);
   const { current } = event.detail;
   state.isFirstLoad = false;
   const originListLength = state.originList.length; // 源数据长度
   
-  console.log("state.originIndex", state.originIndex);
-  console.log("current", current);
+  // console.log("state.originIndex", state.originIndex);
+  // console.log("current", current);
 
   // 向后滚动的逻辑
   if (state.displayIndex - current == 2 || state.displayIndex - current == -1) {
@@ -404,49 +391,58 @@ function onDrag(e) {
 /**
  * @description 播放进度变化时触发
  */
-function timeupdate(e, id: string) {
-  // console.log("播放进度变化时触发",e);
-  const currentTime = e.target.currentTime;
-  videoProgressMap.value[id] = currentTime;
+ function timeupdate(e, id: string) {
+  console.log("播放进度变化时触发",e);
+  const currentTime = e.detail.currentTime;
+  const duration = e.detail.duration;
 
-  // 限制保存的视频进度最多为四个
-  const keys = Object.keys(videoProgressMap.value);
-  if (keys.length > 4) {
-    // 移除最早保存的视频进度
-    delete videoProgressMap.value[keys[0]];
-  }
+  // 保存当前时间
+  // videoProgressMap.value[id] = currentTime;
 
-  // 设置滑块位置
-  if (!state.isPlayend && !state.isSliderIng) {
-    // 确保 e.target.duration > 0
-    if (e.target.duration > 0) {
-      state.value = (e.target.currentTime / e.target.duration) * 100;
-    }
+  // 更新滑块进度
+  if (!state.isPlayend && !state.isSliderIng && duration > 0) {
+    state.value = (currentTime / duration) * 100;
   }
-  // 获取当前播放时间
-  state.nowPlayTime = e.target.currentTime;
-  // 视频总时长
-  state.currentVideoDuration = e.target.duration;
+  state.nowPlayTime = currentTime;
+  state.currentVideoDuration = duration;
 }
+
+
+/**
+ * @description 当开始/继续播放时触发play事件
+ */
+ const onPlay = (e: Event, id: string) => {
+  state.isPlayend = false; // 重置播放结束状态
+  state.currentPlayingId = id;
+  setBoolLoading(false);
+  setBoolPlaying(true);
+
+  // 在播放开始时重置进度条为0，避免loop播放后进度条不更新的问题
+  state.value = 0;
+
+  // 更新当前视频的分享信息，确保分享时是正确的视频
+  updateShare();  
+
+  emits("play", e);
+};
 
 /**
  * @description 视频播放结束后的处理逻辑，自动切换下一个视频
  */
-function ended() {
-  state.isPlayend = true;
-  // 重置进度条
-  state.value = 0;
+ function ended() {
+  if (!props.loop) {  // 只有在非loop时才重置
+    state.isPlayend = true;
+    state.value = 0;
+    setBoolPlaying(false);
 
-  // 设置播放结束状态
-  setBoolPlaying(false);
-  // 如果自动切换属性为true，则切换到下一个视频
-  if (props.autoChange) {
-		if (state.displayIndex < 2) {
-			state.current = state.displayIndex + 1;
-		} else {
-			state.current = 0;
-		}
-	}
+    if (props.autoChange) {
+      if (state.displayIndex < 2) {
+        state.current = state.displayIndex + 1;
+      } else {
+        state.current = 0;
+      }
+    }
+  }
   emits("ended");
 }
 
@@ -537,15 +533,7 @@ function initSwiperData(originIndex = state.originIndex) {
   setTimeout(() => {
     // 当前视频
     if (props.autoplay) {
-      // 当前视频实例
-      const currentVideo = state.videoContexts[state.displayIndex];
-      // 恢复视频进度条
-      const currentVideoId = state.originList[originIndex].id;
-      // 获取保存的播放进度
-      const lastPlayTime = videoProgressMap.value[currentVideoId] || 0;
-      // 恢复视频播放进度
-      currentVideo.seek(lastPlayTime);
-      currentVideo.play();
+      state.videoContexts[state.displayIndex].play();
     }
   }, 300);
 
