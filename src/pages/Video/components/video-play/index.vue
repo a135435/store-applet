@@ -426,9 +426,7 @@ function timeupdate(e) {
   }
   // 设置当前时间
   state.nowPlayTime = currentTime;
-  if (state.currentVideoDuration === 0 && duration > 0) {
-    state.currentVideoDuration = duration;
-  }
+  state.currentVideoDuration = duration;
 }
 
 /**
