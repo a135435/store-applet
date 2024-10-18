@@ -179,6 +179,9 @@ onShareAppMessage((e) => {
 </script>
 
 <style lang="scss" scoped>
+:deep(.van-slider) {
+  border-radius: 0;
+}
 .nav-bar-wrapper {
   position: fixed;
   left: 0;
@@ -194,6 +197,7 @@ onShareAppMessage((e) => {
 .video-wrapper {
   width: 100vw;
   height: 100vh;
+  // height: calc(100vh - env(safe-area-inset-bottom));
   background-color: #000;
 }
 </style>

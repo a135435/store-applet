@@ -25,16 +25,19 @@
             v-if="index === 0 || !state.isFirstLoad"
             :id="`video${index}`"
             :controls="controls"
+            :object-fit="item.objectFit"
+            :duration="item.duration"
             :show-fullscreen-btn="false"
             :autoplay="false"
             :loop="loop"
             :enable-progress-gesture="false"
             :show-play-btn="false"
             :show-center-play-btn="false"
-            @timeupdate="(e) => timeupdate(e, item.id)"
+            @timeupdate="timeupdate"
             @ended="ended"
             @controlstoggle="controlstoggle"
-            @play="(e) => onPlay(e, item.id)"
+            @play="onPlay"
+            @loadedmetadata="loadVideoData($event, item)"
             @error="emits('error')"
             class="video-player"
             :src="item.src"
@@ -210,6 +213,8 @@ interface IvideoItem {
   src: string; //视频链接
   title: string;
   id: string;
+  objectFit?: string; // 视频填充方式 contain：包含，fill：填充，cover：覆盖
+  duration?: number; // 视频时长  
 }
 interface Iprops {
   videoList: Array<IvideoItem>; // 视频列表数组
@@ -410,7 +415,7 @@ function onDrag(e) {
 /**
  * @description 播放进度变化时触发
  */
-function timeupdate(e, id: string) {
+function timeupdate(e) {
   console.log("播放进度变化时触发", e);
   const currentTime = e.detail.currentTime;
   const duration = e.detail.duration;
@@ -419,17 +424,42 @@ function timeupdate(e, id: string) {
   if (!state.isPlayend && !state.isSliderIng && duration > 0) {
     state.value = (currentTime / duration) * 100;
   }
+  // 设置当前时间
   state.nowPlayTime = currentTime;
-  state.currentVideoDuration = duration;
+  if (state.currentVideoDuration === 0 && duration > 0) {
+    state.currentVideoDuration = duration;
+  }
+}
+
+/**
+ * 视频源数据加载时触发
+ * @param $event
+ * @param item
+ */
+const loadVideoData = ($event: any, item: IvideoItem) => {
+  console.log("视频源数据加载时触发", $event, item);
+  // 记录视频时长
+  item.duration = $event.detail.duration;
+  // 如果存在过不修改
+  if (item.objectFit) {
+    return;
+  }
+  // 自动计算设置视频平铺模式,
+  if ($event.detail.width < $event.detail.height) {
+    // 竖屏全覆盖平铺
+    item.objectFit = "cover";
+  } else {
+    // 横屏，居中
+    item.objectFit = "contain";
+  }
 }
 
 /**
  * @description 当开始/继续播放时触发play事件
  */
-const onPlay = (e: Event, id: string) => {
+const onPlay = (e: Event) => {
   console.log("当开始/继续播放时触发play事件", e);
   state.isPlayend = false; // 重置播放结束状态
-  state.currentPlayingId = id;
   setBoolLoading(false);
   setBoolPlaying(true);
 
@@ -475,9 +505,16 @@ function controlstoggle(e: any) {
  */
 function handleClick(e: Event) {
   state.toggleShow = !state.toggleShow;
+  togglePlay();
+  emits("click", e);
+}
+
+/**
+ * @description 视频播放切换
+ */
+function togglePlay() {
   // 当前视频实例
   const currentVideo = state.videoContexts[state.displayIndex];
-
   if (isPlaying.value) {
     currentVideo?.pause();
     setBoolPlaying(false);
@@ -485,30 +522,33 @@ function handleClick(e: Event) {
     currentVideo?.play();
     setBoolPlaying(true);
   }
-  emits("click", e);
 }
 
 /**
- * @description 暂停当前视频
+ * @description 视频播放
  */
-function pauseVideo() {
-  // 当前视频实例
+function play() {
   const currentVideo = state.videoContexts[state.displayIndex];
+  currentVideo?.play();
+  setBoolPlaying(true);
+}
 
+/**
+ * @description 视频暂停
+ */
+function pause() {
+  const currentVideo = state.videoContexts[state.displayIndex];
   currentVideo?.pause();
   setBoolPlaying(false);
 }
 
 /**
- * @description 播放当前视频
+ * @description 播放进度改变
  */
-function playVideo() {
-  // 当前视频实例
+const playSeeked = (value: number) => {
   const currentVideo = state.videoContexts[state.displayIndex];
-
-  currentVideo?.play();
-  setBoolPlaying(true);
-}
+  currentVideo?.seek(value);
+};
 
 /** 初始化视频上下文，创建多个视频实例用于控制播放 */
 const initVideoContexts = () => {
@@ -599,8 +639,10 @@ watch(
 );
 
 defineExpose({
-  pauseVideo,
-  playVideo,
+  togglePlay,
+  playSeeked,
+  pause,
+  play
 });
 </script>
 
@@ -786,13 +828,13 @@ defineExpose({
   height: 24rpx;
   position: absolute;
   left: 0;
-  padding: 0 8rpx;
+  // padding: 0 8rpx;
   padding-top: 16rpx;
   box-sizing: border-box;
   z-index: 1;
 }
 .slideBox-default {
-  bottom: 5rpx;
+  bottom: 2rpx;
 }
 .slideBox-live {
   bottom: calc(90rpx + env(safe-area-inset-bottom));
