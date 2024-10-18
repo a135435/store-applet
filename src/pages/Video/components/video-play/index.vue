@@ -834,7 +834,7 @@ defineExpose({
   z-index: 1;
 }
 .slideBox-default {
-  bottom: 2rpx;
+  bottom: 0;
 }
 .slideBox-live {
   bottom: calc(90rpx + env(safe-area-inset-bottom));
