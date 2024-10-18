@@ -13,6 +13,7 @@
   >
     <view class="video-play-wrapper">
       <van-tabs
+        lazy-render
         :active="activeName"
         @change="onChange"
         swipeable

@@ -36,7 +36,6 @@
             @controlstoggle="controlstoggle"
             @play="(e) => onPlay(e, item.id)"
             @error="emits('error')"
-            :initial-time="state.initialTime"
             class="video-player"
             :src="item.src"
           ></video>
@@ -251,9 +250,6 @@ const emits = defineEmits<{
   ): void;
 }>();
 
-/** 记录每个视频的播放进度(最多保存4个视频的播放进度) */
-const videoProgressMap = ref<Record<string, number>>({});
-
 /** 触摸开始时的Y坐标 */
 const startY = ref(0);
 const currentTouchId = ref(null);
@@ -400,7 +396,7 @@ function onChange(e) {
 
   // 当前视频实例
   const currentVideo = state.videoContexts[state.displayIndex];
-  currentVideo.seek(t);
+  currentVideo?.seek(t);
 }
 
 /**
@@ -418,15 +414,6 @@ function timeupdate(e, id: string) {
   console.log("播放进度变化时触发", e);
   const currentTime = e.detail.currentTime;
   const duration = e.detail.duration;
-
-  // 保存当前时间
-  videoProgressMap.value[id] = currentTime;
-  // 限制保存的视频进度最多为四个
-  const keys = Object.keys(videoProgressMap.value);
-  if (keys.length > 4) {
-    // 移除最早保存的视频进度
-    delete videoProgressMap.value[keys[0]];
-  }
 
   // 更新滑块进度
   if (!state.isPlayend && !state.isSliderIng && duration > 0) {
@@ -492,10 +479,10 @@ function handleClick(e: Event) {
   const currentVideo = state.videoContexts[state.displayIndex];
 
   if (isPlaying.value) {
-    currentVideo.pause();
+    currentVideo?.pause();
     setBoolPlaying(false);
   } else {
-    currentVideo.play();
+    currentVideo?.play();
     setBoolPlaying(true);
   }
   emits("click", e);
@@ -508,7 +495,7 @@ function pauseVideo() {
   // 当前视频实例
   const currentVideo = state.videoContexts[state.displayIndex];
 
-  currentVideo.pause();
+  currentVideo?.pause();
   setBoolPlaying(false);
 }
 
@@ -519,7 +506,7 @@ function playVideo() {
   // 当前视频实例
   const currentVideo = state.videoContexts[state.displayIndex];
 
-  currentVideo.play();
+  currentVideo?.play();
   setBoolPlaying(true);
 }
 
@@ -562,11 +549,7 @@ function initSwiperData(originIndex = state.originIndex) {
   setTimeout(() => {
     // 当前视频
     if (props.autoplay) {
-      // 初始化播放时间
-      const id = state.originList[state.originIndex].id;
-      const t = videoProgressMap.value[id] ?? 0;
-      state.initialTime = t;
-      state.videoContexts[state.displayIndex].play();
+      state.videoContexts[state.displayIndex]?.play();
     }
   }, 300);
 
@@ -803,7 +786,7 @@ defineExpose({
   height: 24rpx;
   position: absolute;
   left: 0;
-  padding: 0 16rpx;
+  padding: 0 8rpx;
   padding-top: 16rpx;
   box-sizing: border-box;
   z-index: 1;
