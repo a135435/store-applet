@@ -1,18 +1,157 @@
 import { ref,reactive } from "vue";
 import dayjs from "dayjs";
-
+import { videoCommentPage,videoCommentAdd,videoCommentDelete,videoCommentLike} from "@/services/api/videoComment"
+import { getUserInfo } from "@/services/api/user";
 type commentPageVOType =  {
 	current: number,
   size: number,
-  total: number,
 }
 const commentPageVO = reactive<commentPageVOType>(
   {
     current: 1,
-    size: 30,
-    total: 0,
+    size: 20,
   }
 )
+const commentTotal = ref<number>(0)
+const isLoadingRef = ref<boolean>(false)
+const loadStatusRef = ref<"loading" | "noData">("loading");
+const commentList = ref<any>([])
+const userIdRef = ref<any>(null)
+const commentVal = ref<string>('')
+/**获取视频评论
+ * @param {string} videoId 视频ID
+ */
+async function getVideoCommentPage(videoId) {
+  try {
+    loadStatusRef.value = "loading";
+    isLoadingRef.value = true
+    const params = {
+      data:{
+        videoId
+      },
+      pageVO:commentPageVO
+    }
+    const {current,size,total,records} =  await videoCommentPage(params)
+    commentPageVO.current = Number(current)
+    commentPageVO.size = Number(size)
+    commentTotal.value = Number(total) 
+    if(commentPageVO.current == 1){
+      commentList.value = records
+    }else{
+      commentList.value.push(...records)
+    }
+  } catch (e) {
+      uni.showToast({
+          title: `获取评论失败：${e}`,
+          icon: "none",
+          mask: true,
+      });
+  } finally {
+      isLoadingRef.value = false
+      if (commentPageVO.current * commentPageVO.size >= commentTotal.value) {
+        isLoadingRef.value = true;
+        loadStatusRef.value = "noData";
+        return;
+      }
+      loadStatusRef.value = "loading";
+  }
+}
+/**发布视频评论
+ * @param {string} videoId 视频ID
+ * @param {string} comment 评论内容
+ * @param {0|1} isAuthor   是否作者
+ */
+async function AddvideoComment(videoId,comment,isAuthor) {
+  uni.showLoading({
+      title: "发布中...",
+      mask: true,
+  });
+  try {
+    const params = {
+      data:{
+        videoId,comment,isAuthor
+      }
+    }
+    await videoCommentAdd(params)
+    uni.hideLoading();
+    commentVal.value = ''
+    uni.showToast({
+      title: `评论成功`,
+      icon: "none",
+      mask: true,
+    });
+    await getVideoCommentPage(videoId)
+  } catch (e) {
+      uni.hideLoading();
+      uni.showToast({
+          title: `发布评论失败：${e}`,
+          icon: "none",
+          mask: true,
+      });
+  }
+}
+/**删除视频评论
+ * @param {string} videoId 视频ID
+ * @param {string} id 评论ID
+ */
+async function deleteVideoComment(videoId,id) {
+  try {
+    await videoCommentDelete(videoId,id)
+    const index =  commentList.value.findIndex(item => item.id === id);
+    if(index != -1){
+      commentList.value.splice(index, 1);
+    }
+    uni.showToast({
+      title: `删除成功`,
+      icon: "none",
+      mask: true,
+  });
+  } catch (e) {
+      uni.showToast({
+          title: `删除评论失败：${e}`,
+          icon: "none",
+          mask: true,
+      });
+  }
+}
+/**评论点赞
+ * @param {string} likeAction 点赞动作：0=取消点赞，1=点赞
+ * @param {string} videoId 视频ID
+ * @param {string} commentId 评论ID
+ */
+async function likeVideoComment(likeAction,videoId,commentId) {
+  try {
+    await videoCommentLike(likeAction,videoId,commentId )
+    const index =  commentList.value.findIndex(item => item.id === commentId);
+    if(index != -1){
+      commentList.value[index].isLike =likeAction == 1 ? true : false
+      commentList.value[index].likesCount = likeAction == 1 ? commentList.value[index].likesCount + 1 : commentList.value[index].likesCount - 1
+    }
+    uni.showToast({
+      title: `${likeAction == 1?'点赞':'取消点赞'}成功`,
+      icon: "none",
+      mask: true,
+    });
+  } catch (e) {
+      uni.showToast({
+          title: `操作失败：${e}`,
+          icon: "none",
+          mask: true,
+      });
+  }
+}
+// 获取个人信息
+const getUserInfoFn = () => {
+  getUserInfo().then((res) => {
+      userIdRef.value = res.id
+  }).catch((err) => {
+      const errText = err.data?.message || '获取个人信息失败'
+      uni.showToast({
+          title: errText,
+          icon: 'none'
+      })
+  })
+}
 /**
  * 格式化时间展示
  * @param {string} timeStr 时间字符串，格式为"YYYY-MM-DD HH:mm:ss"
@@ -36,14 +175,26 @@ function commentTimeTransition(timeStr) {
     }
   }
 }
-function reset() {
+function resetPage() {
   commentPageVO.current = 1
   commentPageVO.size = 20
-  commentPageVO.total = 0  
+  commentTotal.value = 0  
+  commentList.value = []
 }
 
 export function useVideoComment(){
     return {
-      commentTimeTransition
+      commentTimeTransition,
+      getVideoCommentPage,
+      isLoadingRef,
+      loadStatusRef,
+      commentList,
+      commentTotal,
+      commentPageVO,
+      AddvideoComment,
+      deleteVideoComment,
+      resetPage,
+      likeVideoComment,
+      userIdRef,getUserInfoFn,commentVal
     }
 }

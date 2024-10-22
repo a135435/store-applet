@@ -6,7 +6,7 @@
 					@change="onChange" style="flex:1" type="textarea" :autosize="{ maxHeight: 100 }" :auto-focus="true"
 					:cursor="commentVal.length" :placeholder="ploText" :border="false" :show-confirm-bar="false"
 					@blur="handleInput(false)" @focus="handleInput(true)" />
-				<view class="input-mask" :style="{color: !commentVal ? '#999999' : '#666666'}" @click="inputType = true" v-else>
+				<view class="input-mask" :style="{color: !commentVal ? '#999999' : '#666666'}" @click="handleMask" v-else>
 					{{ commentVal || ploText }}
 				</view>
 			</div>
@@ -29,6 +29,8 @@
 <script setup lang="ts">
 import { ref, computed } from "vue";
 import Expression from "@/static/images/videoComment/expression.png"
+import { useVideoComment } from "./hook/useVideoComment"
+const { commentVal } = useVideoComment()
 const props = withDefaults(defineProps<{
 	showEmoji: boolean,
 	isInput: boolean,
@@ -41,7 +43,6 @@ const emits = defineEmits<{
 	(e: "send", val: boolean): void;
 }>();
 const customStyle = "background:#F3F3F3;border-radius: 36rpx;padding: 8rpx 24rpx;"
-const commentVal = ref<string>('')
 const inputType = ref<boolean>(false);
 const emojiList = [
 	"😃", "😄", "😁", "😆", "😅", "🤣", "😂", "🙂", "🙃", "😉", "😊", "😇", "😍",
@@ -61,6 +62,11 @@ const handleInput = (value) => {
 	inputType.value = value
 }
 
+const handleMask = ()=>{
+	emits("update:showEmoji", false)
+	setTimeout(()=>{inputType.value = true},200)
+}
+
 const onChange = (e) => {
 	commentVal.value = e.detail
 }
@@ -77,9 +83,6 @@ const clickEmoji = (val) => {
 
 const handleSend = (value) => {
 	emits("send", value)
-	setTimeout(() => {
-		commentVal.value = ""
-	}, 500)
 }
 </script>
 
@@ -142,12 +145,13 @@ const handleSend = (value) => {
 	flex-wrap: wrap;
 	overflow-y: auto;
 	height: 300rpx;
+	opacity: 1;
 	padding:0 24rpx 24rpx;
 	animation-duration: 0.3s;
 	.emoji-item {
 		margin-bottom: 10rpx;
 		width: 10%;
-		font-size: 36rpx;
+		font-size: 38rpx;
 		justify-content: center;
 		display: flex;
 	}
@@ -156,36 +160,32 @@ const handleSend = (value) => {
 @keyframes slideUp {
 	from {
 		transform: translateY(100%);
-		opacity: 0;
 		height: 0rpx;
 	}
 
 	to {
 		transform: translateY(0);
-		opacity: 1;
 		height: 300rpx;
 	}
 }
-// @keyframes slideDown {
-// 	from {
-// 		transform: translateY(100%);
-// 		opacity: 1;
-// 		height: 300rpx;
-// 	}
+@keyframes slideDown {
+	from {
+		transform: translateY(100%);
+		height: 300rpx;
+	}
 
-// 	to {
-// 		transform: translateY(0);
-// 		opacity: 0;
-// 		height: 0rpx;
-// 		visibility: hidden; /* 设置为隐藏 */
-// 	}
-// }
+	to {
+		transform: translateY(0);
+		height: 0rpx;
+	}
+}
 .slide-up {
 	animation-name: slideUp;
 }
 
 .slide-down {
-	// animation-name: slideDown;
-	display: none !important;
+	animation-name: slideDown;
+	height: 0rpx;
+	visibility: hidden;
 }
 </style>

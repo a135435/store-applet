@@ -3,49 +3,53 @@
 		@click-overlay="onClose">
 		<view class="popup-wapper">
 			<view class="popup-tit">
-				<text>视频ID:{{ props.videoId ?? '-' }}</text>
+				<text>视频ID:{{ props.videoId ?? '-' }} -{{ userIdRef }}</text>
 				<van-image @click="onClose" round width="40rpx" height="40rpx" fit="contain" :src="CloseIcon" />
 			</view>
 			<scroll-view :scroll-y="true" class="popup-scroll"	@scrolltolower="handleLoad">
-				<view class="popup-container" v-if="comm.length">
-					<view class="popup-content" v-for="(item, index) in comm" :key="item.id">
-						<view class="con-img">
-							<van-image round width="64rpx" height="64rpx" style="border-radius:32rpx" fit="contain" :src="DefaultAvatar" />
-						</view>
-						<view class="con-msg">
-							<view class="issuemsg">
-								<text class="name">{{ item.name }}</text>
-								<text v-if="item.id =='01'" class="author">作者</text>
+				<view class="popup-container" v-if="commentList.length">
+					<view class="popup-content" v-for="(item, index) in commentList" :key="item.id">
+						<block v-if="
+							item.auditState == auditStateEnum.AuditPass || 
+							item.auditState == auditStateEnum.SkipPass ||
+							item.userId == userIdRef
+						 ">
+							<view class="con-img">
+								<van-image round width="64rpx" height="64rpx" style="border-radius:32rpx" fit="contain" :src="item.img||DefaultAvatar" />
 							</view>
-							<text class="msg-comment">{{ item.con }}</text>
-							<view class="msg-bottom">
-								<view class="announce">
-									<text>{{ commentTimeTransition(item.time) }}</text>
-									<text v-if="item.id =='02'" class="delete" @click="deleteCon">删除</text>
+							<view class="con-msg">
+								<view class="issuemsg">
+									<text class="name">{{ item.nickname }}</text>
+									<text v-if="item.isAuthor == 1" class="author">作者</text>
 								</view>
-								<view class="upvote" @click="debounceInitUpvote(index, item.isUpovte)">
-									<van-image round width="32rpx" height="32rpx" fit="contain"
-										:src="item.isUpovte == 1 ? Upvote : NoUpvote" />
-									<text style="margin-left: 8rpx">{{ item.upovteNum }}</text>
+								<text class="msg-comment">{{ item.comment }}</text>
+								<view class="msg-bottom">
+									<view class="announce">
+										<text>{{ commentTimeTransition(item.createTime) }}</text>
+										<text v-if="item.isAuthor == 1 && item.isDeleted == 1" class="delete" @click="deleteCon(item)">删除</text>
+									</view>
+									<view class="upvote" @click="debounceInitUpvote(item)">
+										<van-image round width="32rpx" height="32rpx" fit="contain"
+											:src="item.isLike ? Upvote : NoUpvote" />
+										<text style="margin-left: 8rpx">{{ item.likesCount }}</text>
+									</view>
 								</view>
 							</view>
-						</view>
+						</block>
 					</view>
-					<LoadLoading :show="isLoading" :status="loadStatus" />
+					<LoadLoading v-if="commentList.length && loadStatusRef=='noData'" :show="isLoadingRef" :status="loadStatusRef" />
 				</view>
-				<view v-else :class="['noComment', isEmoji ? 'comment-h-300rpx' : 'comment-h']">
+				<view v-else class="noComment" >
 					暂无评论
 				</view>
 			</scroll-view>
-			<view>
-				<CommentSend v-model:showEmoji="isEmoji" @send="handleSend"></CommentSend>
-			</view>
+			<CommentSend v-model:showEmoji="isEmoji" @send="handleSend"></CommentSend>
 		</view>
 	</van-popup>
 </template>
 
 <script setup lang="ts">
-import { ref, watch, computed, onMounted, type StyleValue } from "vue";
+import { ref, watch, computed, type StyleValue } from "vue";
 import DefaultAvatar from "@/static/images/prescription/defaultAvatar.png"
 import CloseIcon from "@/static/images/videoComment/close.png"
 import Upvote from "@/static/images/videoComment/upvote.png"
@@ -54,11 +58,15 @@ import LoadLoading from "@/components/LoadLoading/index.vue"
 import { _debounce } from "@/utils/commonUtils"
 import CommentSend from "./commentSend.vue"
 import { useVideoComment } from "./hook/useVideoComment"
-import dayjs from "dayjs";
+import { auditStateEnum } from "@/enum/videoCommentEnum"
+// import { userInfoStore } from "@/stores/modules/user";
+// import { storeToRefs } from "pinia";
+// const { userInfo } = storeToRefs(userInfoStore());
 interface Props {
 	show: boolean;
 	customStyle: StyleValue;
-	videoId: string
+	videoId: string,
+	publisherId:string
 }
 // export interface CourseInfo {
 // }
@@ -66,7 +74,21 @@ const props = withDefaults(defineProps<Props>(), {
 	show: true,
 	customStyle: null
 });
-const { commentTimeTransition } = useVideoComment()
+const { 
+	commentTimeTransition,
+	AddvideoComment,
+	deleteVideoComment, 
+	getVideoCommentPage,
+	commentTotal,
+	commentPageVO,
+	isLoadingRef,
+	loadStatusRef,
+	commentList,
+	resetPage,
+	getUserInfoFn,
+	userIdRef,
+	likeVideoComment,
+} = useVideoComment()
 const emits = defineEmits<{
 	(e: "update:show", val: boolean): void;
 }>();
@@ -75,130 +97,29 @@ const _show = computed({
 	set: (val) => emits("update:show", val),
 });
 const isEmoji = ref<boolean>(false)
-const isLoading = ref<boolean>(false)
-const loadStatus = ref<"loading" | "noData">("loading");
-const comm = ref([
-	{
-		name: '学习不打烊',
-		con: "我说了两句，我再说两句，就两句，我相信大家都知道的讲的这两句是什么，所以我就说两句",
-		time: "2024-10-11 11:00:00",
-		id: '01',
-		isUpovte: 0,
-		upovteNum: 1234
-	},
-	{
-		name: '高级牛',
-		con: "高级牛的发表，我相信大家都知道的讲的这两句是什么",
-		time: "2024-10-12 12:00:00",
-		id: '02',
-		isUpovte: 1,
-		upovteNum: 1234
-	},
-	{
-		name: '吗喽大神',
-		con: "吗喽大神的发表，两字真言猛干",
-		time: "2024-10-12 11:00:00",
-		id: '03',
-		isUpovte: 1,
-		upovteNum: 1234
-	},
-	{
-		name: '吗喽1号超级超级超级超级超级超级超级超级超级吗喽1号',
-		con: "吗喽1号的发表，吗喽大神是真的强",
-		time: "2024-10-12 10:00:00",
-		id: '04',
-		isUpovte: 0,
-		upovteNum: 1234
-	},
-	{
-		name: '普通牛马哥',
-		con: "普通牛马哥的发表，努力成为牛马之王",
-		time: "2024-10-12 09:00:00",
-		id: '05',
-		isUpovte: 0,
-		upovteNum: 1234
-	},
-	{
-		name: '吗喽妹妹',
-		con: "吗喽妹妹的发表，吗喽妹妹在努力的加油的了",
-		time: "2024-10-12 14:40:00",
-		id: '06',
-		isUpovte: 0,
-		upovteNum: 1234
-	},
-	{
-		name: '我不是吗喽1',
-		con: "我不是吗喽的发表，我是吗喽救世主2",
-		time: "2024-10-12 14:30:00",
-		id: '07',
-		isUpovte: 0,
-		upovteNum: 1234
-	},
-	{
-		name: '我不是吗喽2',
-		con: "我不是吗喽的发表，我是吗喽救世主1",
-		time: "2024-10-12 14:54:00",
-		id: '08',
-		isUpovte: 0,
-		upovteNum: 1234
-	}
-])
-//加载分页
-let num = 1
+//加载评论分页
 const handleLoad = () => {
-	if(!isLoading.value){
-		num++
-		if (num > 3) {
-			loadStatus.value = "noData"
-			isLoading.value = true
-		} else {
-			isLoading.value = true
-			setTimeout(() => { isLoading.value = false }, 3000)
-		}
+	if (commentPageVO.current * commentPageVO.size < commentTotal.value && !isLoadingRef.value) {
+		commentPageVO.current++;
+	   getVideoCommentPage(123);
 	}
-	//    if (pageVo.current * pageVo.size < pageVo.total && !isLoading.value) {
-	//       pageVo.current++;
-	//       getList();
-	//     }
 };
 const onClose = () => {
 	_show.value = false
 	isEmoji.value = false
 };
-const deleteCon = () => {
+const deleteCon = (item) => {
 	uni.showModal({
 		title: '提示',
 		content: '确定删除该该评论吗？',
 		success: async function (res) {
 			if (res.confirm) {
-				try {
-					// uni.showLoading({
-					//     title: "删除中...",
-					//     mask: true,
-					// });
-					// uni.hideLoading();
-					uni.showToast({
-						title: "删除成功！",
-						icon: "none",
-						mask: true,
-					});
-				} catch (e) {
-					uni.hideLoading();
-					uni.showToast({
-						title: `删除失败：${e}`,
-						icon: "none",
-						mask: true,
-					});
-				} finally {
-
-				}
+				deleteVideoComment(item.videoId,item.userId)
 			}
 		}
-	});
-	isLoading.value = !isLoading.value
+	})
 }
 //评论
-let numId = 100
 const handleSend = (value) => {
 	if (!value) {
 		uni.showToast({
@@ -208,34 +129,33 @@ const handleSend = (value) => {
 		});
 		return
 	}
-	numId++
-	const params = {
-		name: '高级牛1',
-		con: value,
-		time: dayjs().format('YYYY-MM-DD HH:mm:ss'),
-		id: numId.toString(),
-		isUpovte: 0,
-		upovteNum: 2323,
-	}
-	console.log(params, dayjs().format('YYYY-MM-DD HH:mm:ss'));
-	comm.value.unshift(params)
+	AddvideoComment(props.videoId,value,props.publisherId == userIdRef.value?1:0)
 }
 // 评论点赞
-function handleUpvote(index, state) {
-	console.log('点赞', index, state);
-	comm.value[index].isUpovte = state == 1 ? 0 : 1
+async function handleUpvote(item) {
+	likeVideoComment(item.isLike?0:1,item.videoId,item.id)
 }
 //防止多次触发点赞
 const debounceInitUpvote = _debounce(handleUpvote, 200)
 
+// watch(
+// 	() => props.videoId,(newVal) => {
+// 		if (newVal) {
+// 			resetPage()
+// 		}
+// 	}
+// )
 watch(
-	() => props.show,
-	(val) => {
-		if (val) {
-
+	() => props.show,(newVal) => {
+		if (newVal && props.videoId) {
+			if(!userIdRef.value){
+				getUserInfoFn()
+			}
+			resetPage()
+			getVideoCommentPage(props.videoId)
 		}
-	}
-);
+	},{immediate:true}
+)
 </script>
 
 <style scoped lang="scss">
@@ -249,7 +169,7 @@ watch(
 		padding: 16rpx 24rpx;
 	}
 	.popup-scroll {
-		max-height:38vh;
+		height:38vh;
 		box-sizing: border-box;
 		.popup-container {
 			padding: 16rpx 24rpx;
@@ -323,6 +243,7 @@ watch(
 		padding-top: 60rpx;
 		color: #999999;
 		font-size: 28rpx;
+		// max-height:38vh;
 	}
 	// .comment{
 	// 	position: fixed;
