@@ -6,6 +6,6 @@ export function formatNumber(num: number): string {
     return num.toString(); // 小于 10000 时，直接返回数字
   } else {
     const result = (num / 10000).toFixed(1); // 将数字转换为 w 单位，保留小数点后一位
-    return `${result}w`;
+    return `${result}万`;
   }
 }

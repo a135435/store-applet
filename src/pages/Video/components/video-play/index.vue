@@ -40,12 +40,10 @@
             @loadedmetadata="loadVideoData($event, item)"
             @error="emits('error')"
             class="video-player"
-            :src="item.src"
+            :src="item.path"
           ></video>
           <!-- 暂停遮罩 -->
           <VideoPause :show="!isPlaying" />
-          <!-- 视频加载中 -->
-          <VideoLoading :loading="isLoading" />
           <!-- 右侧toolbar -->
           <view
             class="right-toolbar"
@@ -56,62 +54,7 @@
               'full-screen': props.type === 'live',
             }"
           >
-            <!-- 头像 -->
-            <view class="avatar-ctn mb-40rpx">
-              <image :src="defaultAvatar" class="avatar" />
-              <!-- 关注 -->
-              <view
-                v-if="!item.isAttention"
-                class="options"
-                :class="{ 'options-active': !item.isAttention && follow }"
-                @click.stop="handleAttention(item.id)"
-              >
-                <image :src="addLight" class="follow follow-no" />
-                <image :src="okRed" class="follow follow-yes" />
-              </view>
-            </view>
-            <!-- 喜欢 -->
-            <view class="toolbar-ctn mb-24rpx">
-              <view class="toolbar-icon" @click.stop="handleLove(item.id)">
-                <image v-if="!item.isLoved" :src="love" class="toolbar-image" />
-                <image v-else :src="loved" class="toolbar-image" />
-              </view>
-              <!-- 数量 -->
-              <view class="toolbar-count">1.2万</view>
-            </view>
-            <!-- 评论 -->
-            <view class="toolbar-ctn mb-24rpx">
-              <view class="toolbar-icon" @click.stop="handleComment(item.id)">
-                <image :src="comment" class="toolbar-image" />
-              </view>
-              <!-- 数量 -->
-              <view class="toolbar-count mt-4rpx">320</view>
-            </view>
-            <!-- 点赞 -->
-            <view class="toolbar-ctn mb-24rpx">
-              <view class="toolbar-icon" @click.stop="handleStar(item.id)">
-                <image
-                  v-if="!item.isCollect"
-                  :src="star"
-                  class="toolbar-image"
-                />
-                <image v-else :src="stared" class="toolbar-image" />
-              </view>
-              <!-- 数量 -->
-              <view class="toolbar-count mt-4rpx">4962</view>
-            </view>
-            <!-- 分享 -->
-            <view
-              class="toolbar-ctn"
-              :class="{ 'mb-24rpx': props.type === 'video' }"
-            >
-              <view class="toolbar-icon" @click.stop="">
-                <image :src="share" class="toolbar-image" />
-                <button open-type="share"></button>
-              </view>
-              <!-- 数量 -->
-              <view class="toolbar-count mt-4rpx">632</view>
-            </view>
+            <slot name="right-toolbar" :item="item"></slot>
           </view>
           <!-- 底侧视频信息与商品链接 -->
           <view
@@ -123,36 +66,7 @@
               'full-screen': props.type === 'live',
             }"
           >
-            <!-- 商品信息 -->
-            <view class="video-product" @click.stop="">
-              <image
-                src="https://ts1.cn.mm.bing.net/th/id/R-C.9140b64c5a462d4da122d075ce8a03b4?rik=qDXxQAlGSyVLwg&riu=http%3a%2f%2fwww.genyidesign.com%2fuploads%2fallimg%2f220605%2f1-220605221449.jpg&ehk=cjx13rFvRpkIpuZp6Q%2bun%2ftTgW0Qyhy2iiRsdXExJn8%3d&risl=&pid=ImgRaw&r=0"
-                mode="aspectFill"
-                class="video-product-img"
-              />
-              <view class="video-product-desc">
-                <!-- 商品名 -->
-                <text class="video-product-title">{{
-                  `【步长制药】999三九感冒灵颗粒感冒灵冲剂感冒药9袋三九感冒灵颗粒感冒灵冲剂感冒药9袋`
-                }}</text>
-                <!-- 价格 -->
-                <view class="video-product-price">
-                  <Price :productSku="{ price: 1230 }" />
-                  <!-- 购买 -->
-                  <van-button
-                    type="danger"
-                    size="small"
-                    custom-style="width: 112rpx;height: 40rpx;background: #ff3b2f;border-radius: 8rpx;"
-                    @click.stop="onBuy"
-                    >购买</van-button
-                  >
-                </view>
-              </view>
-            </view>
-            <!-- 作者 -->
-            <view class="video-author">@视频一号</view>
-            <!-- 视频文案 -->
-            <view class="video-desc">{{ item.desc }}</view>
+            <slot name="video-footer" :item="item"></slot>
           </view>
         </view>
         <!-- 作品下架 -->
@@ -193,26 +107,17 @@ import {
 } from "vue";
 import { useVideoState } from "../../hooks";
 import { useBoolean } from "@/hooks/common";
-/** 静态资源 */
-import defaultAvatar from "@/static/images/user/defaultAvatar.jpg";
-import okRed from "@/static/images/video/ok-red.png";
-import addLight from "@/static/svg/add-light.svg";
-import love from "@/static/svg/love.svg";
-import loved from "@/static/svg/loved.svg";
-import comment from "@/static/svg/comment.svg";
-import star from "@/static/svg/star.svg";
-import stared from "@/static/svg/stared.svg";
-import share from "@/static/svg/share.svg";
 /** 相关组件 */
 import VideoPause from "../video-pause.vue";
-import VideoLoading from "../video-loading.vue";
 import Price from "../price.vue";
 import empty from "../empty.vue";
 
 interface IvideoItem {
-  src: string; //视频链接
-  title: string;
+  path: string; //视频链接
+  description: string; // 视频描述
+  customerName: string; // 作者
   id: string;
+
   objectFit?: string; // 视频填充方式 contain：包含，fill：填充，cover：覆盖
   duration?: number; // 视频时长  
 }
@@ -263,72 +168,32 @@ const { bool: isSlideUpAndDown, setBool: setBoolSlideUpAndDown } = useBoolean();
 /** 当前视频状态 */
 const { bool: isPlaying, setBool: setBoolPlaying } = useBoolean();
 
-/** 视频是否加载中 */
-const { bool: isLoading, setBool: setBoolLoading } = useBoolean(true);
-
 /** 轮播图是否采用衔接 */
 const isCircular = computed(() => state.originIndex !== 0);
 
-/** 点击关注 */
-const { bool: follow, setBool: setBoolFollow } = useBoolean();
-function handleAttention(id: string) {
-  setBoolFollow(true);
-  setTimeout(() => {
-    const video = state.displaySwiperList.find((video) => video.id === id);
-    if (video) {
-      video.isAttention = true;
-      setBoolFollow(false);
-    }
-  }, 1000);
-}
-
-/** 点击爱心 */
-function handleLove(id: string) {
-  const video = state.displaySwiperList.find((video) => video.id === id);
-  if (video) {
-    video.isLoved = !video.isLoved;
-  }
-}
-
-/** 点击评论 */
-function handleComment(id: string) {}
-
-/** 点赞 */
-function handleStar(id: string) {
-  const video = state.displaySwiperList.find((video) => video.id === id);
-  if (video) {
-    video.isCollect = !video.isCollect;
-  }
-}
-
 /** 更新分享 */
 function updateShare() {
-  console.log("当前State", state);
+  // console.log("当前State", state);
   const currentVideoInfo = state.displaySwiperList[state.displayIndex];
 
   if (currentVideoInfo) {
-    const title = currentVideoInfo.desc
-      ? currentVideoInfo.desc.length > 32
-        ? currentVideoInfo.desc.slice(0, 32) + "..."
-        : currentVideoInfo.desc
+    const title = currentVideoInfo.description
+      ? currentVideoInfo.description.length > 32
+        ? currentVideoInfo.description.slice(0, 32) + "..."
+        : currentVideoInfo.description
       : "无视频描述";
 
     emits("shareInfo", {
       title: title,
-      imageUrl: currentVideoInfo.imgSrc,
+      imageUrl: currentVideoInfo.coverImagePath,
       videoId: currentVideoInfo.id,
     });
   }
 }
 
-/** 点击购买 */
-function onBuy() {
-  console.log("onBuy");
-}
-
 /** 手指触摸动作开始 */
 const handleTouchStart = (event) => {
-  console.log("handleTouchStart", event);
+  // console.log("handleTouchStart", event);
   startY.value = event.touches[0].clientY;
   currentTouchId.value = event.currentTarget.dataset?.id;
 };
@@ -394,7 +259,7 @@ function swiperChange(event) {
  * @description 进度值改变后触发
  */
 function onChange(e) {
-  console.log("进度值改变后触发", e);
+  // console.log("进度值改变后触发", e);
   state.isSliderIng = false;
   const progress = e.detail; // 进度值
   const t = (progress / 100) * state.currentVideoDuration;
@@ -408,7 +273,7 @@ function onChange(e) {
  * @description
  */
 function onDrag(e) {
-  console.log("拖拽中", e);
+  // console.log("拖拽中", e);
   state.isSliderIng = true;
 }
 
@@ -416,7 +281,7 @@ function onDrag(e) {
  * @description 播放进度变化时触发
  */
 function timeupdate(e) {
-  console.log("播放进度变化时触发", e);
+  // console.log("播放进度变化时触发", e);
   const currentTime = e.detail.currentTime;
   const duration = e.detail.duration;
 
@@ -435,7 +300,7 @@ function timeupdate(e) {
  * @param item
  */
 const loadVideoData = ($event: any, item: IvideoItem) => {
-  console.log("视频源数据加载时触发", $event, item);
+  // console.log("视频源数据加载时触发", $event, item);
   // 记录视频时长
   item.duration = $event.detail.duration;
   // 如果存在过不修改
@@ -456,9 +321,8 @@ const loadVideoData = ($event: any, item: IvideoItem) => {
  * @description 当开始/继续播放时触发play事件
  */
 const onPlay = (e: Event) => {
-  console.log("当开始/继续播放时触发play事件", e);
+  // console.log("当开始/继续播放时触发play事件", e);
   state.isPlayend = false; // 重置播放结束状态
-  setBoolLoading(false);
   setBoolPlaying(true);
 
   // 更新当前视频的分享信息，确保分享时是正确的视频
@@ -669,53 +533,6 @@ defineExpose({
     margin-right: 32rpx;
     box-sizing: border-box;
     // margin-bottom: 64rpx;
-    .avatar-ctn {
-      position: relative;
-      .avatar {
-        width: 72rpx;
-        height: 72rpx;
-        border: 4rpx solid #4da4ff;
-        border-radius: 50%;
-      }
-      .options {
-        position: absolute;
-        border-radius: 50%;
-        margin: auto;
-        left: 0;
-        right: 0;
-        bottom: -10rpx;
-        width: 32rpx;
-        height: 32rpx;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        transition: all 1s;
-        .follow {
-          position: absolute;
-          width: 32rpx;
-          height: 32rpx;
-          transition: all 1s;
-        }
-        .follow-yes {
-          width: 26rpx;
-          height: 26rpx;
-          opacity: 0;
-          transform: rotate(-180deg);
-        }
-      }
-      .options-active {
-        background-color: #fff;
-        .follow-no {
-          opacity: 0;
-          transform: rotate(180deg);
-        }
-
-        .follow-yes {
-          opacity: 1;
-          transform: rotate(0deg);
-        }
-      }
-    }
   }
   .video-footer {
     position: absolute;
@@ -728,98 +545,12 @@ defineExpose({
     margin-right: 200rpx;
     z-index: 10;
     transition: opacity 0.2s;
-    .video-product {
-      width: 416rpx;
-      height: 144rpx;
-      box-sizing: border-box;
-      padding: 8rpx;
-      background: #ffffff;
-      border-radius: 16rpx;
-      margin-bottom: 16rpx;
-      display: flex;
-      .video-product-img {
-        width: 128rpx;
-        height: 128rpx;
-        border-radius: 8rpx;
-      }
-      .video-product-desc {
-        flex: 1;
-        margin-left: 8rpx;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        .video-product-title {
-          width: 100%;
-          font-weight: 400;
-          font-size: 20rpx;
-          color: #333333;
-          word-break: break-all;
-          display: -webkit-box;
-          -webkit-line-clamp: 2;
-          -webkit-box-orient: vertical;
-          overflow: hidden;
-          text-overflow: ellipsis;
-        }
-        .video-product-price {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-        }
-      }
-    }
-    .video-author {
-      font-weight: 500;
-      font-size: 32rpx;
-      color: #ffffff;
-      margin-bottom: 8rpx;
-    }
-    .video-desc {
-      width: 100%;
-      font-weight: 400;
-      font-size: 28rpx;
-      color: #ffffff;
-      word-break: break-all;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
   }
 }
 .video-player {
   width: 100%;
   height: 100%;
   transition: height 0.3s;
-}
-.toolbar-ctn {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  .toolbar-icon {
-    width: 64rpx;
-    height: 64rpx;
-    position: relative;
-    .toolbar-image {
-      width: 64rpx;
-      height: 64rpx;
-    }
-    button {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      opacity: 0;
-      z-index: 1;
-    }
-  }
-  .toolbar-count {
-    font-weight: 500;
-    font-size: 20rpx;
-    color: #ffffff;
-  }
 }
 .video-slideBox {
   width: 100vw;
@@ -836,12 +567,6 @@ defineExpose({
 }
 .slideBox-live {
   bottom: calc(90rpx + env(safe-area-inset-bottom));
-}
-.mb-40rpx {
-  margin-bottom: 40rpx;
-}
-.mb-24rpx {
-  margin-bottom: 24rpx;
 }
 .mt-4rpx {
   margin-top: 4rpx;

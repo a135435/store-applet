@@ -32,9 +32,129 @@
               :autoplay="activeName === 'recommend'"
               @shareInfo="updateShareInfo"
               @loadMore="loadMore"
-            />
+            >
+              <template #right-toolbar="{ item }">
+                <!-- 头像 -->
+                <view class="avatar-ctn mb-40rpx">
+                  <image
+                    :src="item?.customerImg ? item?.customerImg : defaultAvatar"
+                    class="avatar"
+                  />
+                  <!-- 关注 -->
+                  <view
+                    v-if="!item?.isFollowed"
+                    class="options"
+                    :class="{ 'options-active': !item?.isFollowed && follow }"
+                    @click.stop="handleAttention(item.id)"
+                  >
+                    <image :src="addLight" class="follow follow-no" />
+                    <image :src="okRed" class="follow follow-yes" />
+                  </view>
+                </view>
+                <!-- 点赞 -->
+                <view class="toolbar-ctn mb-24rpx">
+                  <view
+                    class="toolbar-icon"
+                    @click.stop="handleLiked(item)"
+                  >
+                    <image
+                      v-if="!item?.isLiked"
+                      :src="love"
+                      class="toolbar-image"
+                    />
+                    <image v-else :src="loved" class="toolbar-image" />
+                  </view>
+                  <!-- 点赞数量 -->
+                  <view class="toolbar-count">
+                    {{ item?.likesCount ? formatNumber(item?.likesCount) : `点赞` }}
+                  </view>
+                </view>
+                <!-- 评论 -->
+                <view class="toolbar-ctn mb-24rpx">
+                  <view
+                    class="toolbar-icon"
+                    @click.stop="handleComment(item)"
+                  >
+                    <image :src="comment" class="toolbar-image" />
+                  </view>
+                  <!-- 评论数量 -->
+                  <view class="toolbar-count mt-4rpx">
+                    {{ item?.commentsCount ? formatNumber(item?.commentsCount) : `评论` }}
+                  </view>
+                </view>
+                <!-- 收藏 -->
+                <view class="toolbar-ctn mb-24rpx">
+                  <view
+                    class="toolbar-icon"
+                    @click.stop="handleStar(item)"
+                  >
+                    <image
+                      v-if="!item.isFavorite"
+                      :src="star"
+                      class="toolbar-image"
+                    />
+                    <image v-else :src="stared" class="toolbar-image" />
+                  </view>
+                  <!-- 收藏数量 -->
+                  <view class="toolbar-count mt-4rpx">
+                    {{ item?.favoritesCount ? formatNumber(item?.favoritesCount) : `收藏` }}
+                  </view>
+                </view>
+                <!-- 分享 -->
+                <view class="toolbar-ctn mb-24rpx">
+                  <view class="toolbar-icon" @click.stop="">
+                    <image :src="share" class="toolbar-image" />
+                    <button open-type="share"></button>
+                  </view>
+                  <!-- 分享数量 -->
+                  <view class="toolbar-count mt-4rpx">
+                    {{ item?.sharesCount ? formatNumber(item?.sharesCount) : `转发` }}
+                  </view>
+                </view>
+              </template>
+              <template #video-footer="{ item }">
+                <!-- 商品信息 -->
+                <view
+                  v-if="item?.productVideoDTO"
+                  class="video-product"
+                  @click.stop=""
+                >
+                  <image
+                    src="https://ts1.cn.mm.bing.net/th/id/R-C.9140b64c5a462d4da122d075ce8a03b4?rik=qDXxQAlGSyVLwg&riu=http%3a%2f%2fwww.genyidesign.com%2fuploads%2fallimg%2f220605%2f1-220605221449.jpg&ehk=cjx13rFvRpkIpuZp6Q%2bun%2ftTgW0Qyhy2iiRsdXExJn8%3d&risl=&pid=ImgRaw&r=0"
+                    mode="aspectFill"
+                    class="video-product-img"
+                  />
+                  <view class="video-product-desc">
+                    <!-- 商品名 -->
+                    <text class="video-product-title">{{
+                      `【${item?.productVideoDTO?.specName}】${item?.productVideoDTO?.frontName}`
+                    }}</text>
+                    <!-- 价格 -->
+                    <view class="video-product-price">
+                      <Price
+                        :productSku="{ price: item?.productVideoDTO?.price }"
+                      />
+                      <!-- 购买 -->
+                      <van-button
+                        type="danger"
+                        size="small"
+                        custom-style="width: 112rpx;height: 40rpx;background: #ff3b2f;border-radius: 8rpx;"
+                        @click.stop="onBuy"
+                        >购买</van-button
+                      >
+                    </view>
+                  </view>
+                </view>
+                <!-- 作者 -->
+                <view class="video-author">{{ `@${item?.customerName}` }}</view>
+                <!-- 视频文案 -->
+                <view class="video-desc">{{ item?.description }}</view>
+              </template>
+            </VideoPlay>
             <!-- 视频为空 -->
             <empty v-else />
+            <!-- 视频加载中 -->
+            <VideoLoading :loading="isLoading" />
           </view>
         </van-tab>
         <van-tab title="关注" name="follow">
@@ -46,19 +166,143 @@
               :autoplay="activeName === 'follow'"
               @shareInfo="updateShareInfo"
               @loadMore="loadMore"
-            />
+            >
+              <template #right-toolbar="{ item }">
+                <!-- 头像 -->
+                <view class="avatar-ctn mb-40rpx">
+                  <image
+                    :src="item?.customerImg ? item?.customerImg : defaultAvatar"
+                    class="avatar"
+                  />
+                  <!-- 关注 -->
+                  <view
+                    v-if="!item?.isFollowed"
+                    class="options"
+                    :class="{ 'options-active': !item?.isFollowed && follow }"
+                    @click.stop="handleAttention(item)"
+                  >
+                    <image :src="addLight" class="follow follow-no" />
+                    <image :src="okRed" class="follow follow-yes" />
+                  </view>
+                </view>
+                <!-- 点赞 -->
+                <view class="toolbar-ctn mb-24rpx">
+                  <view
+                    class="toolbar-icon"
+                    @click.stop="handleLiked(item)"
+                  >
+                    <image
+                      v-if="!item?.isLiked"
+                      :src="love"
+                      class="toolbar-image"
+                    />
+                    <image v-else :src="loved" class="toolbar-image" />
+                  </view>
+                  <!-- 点赞数量 -->
+                  <view class="toolbar-count">{{
+                    item?.likeCount ? formatNumber(item?.likeCount) : `点赞`
+                  }}</view>
+                </view>
+                <!-- 评论 -->
+                <view class="toolbar-ctn mb-24rpx">
+                  <view
+                    class="toolbar-icon"
+                    @click.stop="handleComment(item)"
+                  >
+                    <image :src="comment" class="toolbar-image" />
+                  </view>
+                  <!-- 评论数量 -->
+                  <view class="toolbar-count mt-4rpx">
+                    {{ item?.commentsCount ? formatNumber(item?.commentsCount) : `评论` }}
+                  </view>
+                </view>
+                <!-- 收藏 -->
+                <view class="toolbar-ctn mb-24rpx">
+                  <view
+                    class="toolbar-icon"
+                    @click.stop="handleStar(item)"
+                  >
+                    <image
+                      v-if="!item.isFavorite"
+                      :src="star"
+                      class="toolbar-image"
+                    />
+                    <image v-else :src="stared" class="toolbar-image" />
+                  </view>
+                  <!-- 收藏数量 -->
+                  <view class="toolbar-count mt-4rpx">
+                    {{ item?.favoritesCount ? formatNumber(item?.favoritesCount) : `收藏` }}
+                  </view>
+                </view>
+                <!-- 分享 -->
+                <view class="toolbar-ctn mb-24rpx">
+                  <view class="toolbar-icon" @click.stop="">
+                    <image :src="share" class="toolbar-image" />
+                    <button open-type="share"></button>
+                  </view>
+                  <!-- 分享数量 -->
+                  <view class="toolbar-count mt-4rpx">
+                    {{ item?.sharesCount ? formatNumber(item?.sharesCount) : `转发` }}
+                  </view>
+                </view>
+              </template>
+              <template #video-footer="{ item }">
+                <!-- 商品信息 -->
+                <view
+                  v-if="item?.productVideoDTO"
+                  class="video-product"
+                  @click.stop=""
+                >
+                  <image
+                    src="https://ts1.cn.mm.bing.net/th/id/R-C.9140b64c5a462d4da122d075ce8a03b4?rik=qDXxQAlGSyVLwg&riu=http%3a%2f%2fwww.genyidesign.com%2fuploads%2fallimg%2f220605%2f1-220605221449.jpg&ehk=cjx13rFvRpkIpuZp6Q%2bun%2ftTgW0Qyhy2iiRsdXExJn8%3d&risl=&pid=ImgRaw&r=0"
+                    mode="aspectFill"
+                    class="video-product-img"
+                  />
+                  <view class="video-product-desc">
+                    <!-- 商品名 -->
+                    <text class="video-product-title">{{
+                      `【${item?.productVideoDTO?.specName}】${item?.productVideoDTO?.frontName}`
+                    }}</text>
+                    <!-- 价格 -->
+                    <view class="video-product-price">
+                      <Price
+                        :productSku="{ price: item?.productVideoDTO?.price }"
+                      />
+                      <!-- 购买 -->
+                      <van-button
+                        type="danger"
+                        size="small"
+                        custom-style="width: 112rpx;height: 40rpx;background: #ff3b2f;border-radius: 8rpx;"
+                        @click.stop="onBuy"
+                        >购买</van-button
+                      >
+                    </view>
+                  </view>
+                </view>
+                <!-- 作者 -->
+                <view class="video-author">{{ `@${item?.customerName}` }}</view>
+                <!-- 视频文案 -->
+                <view class="video-desc">{{ item?.description }}</view>
+              </template>
+            </VideoPlay>
             <!-- 视频为空 -->
             <empty v-else type="follow" />
           </view>
         </van-tab>
         <van-tab title="收藏" name="collection">
           <view class="tab-content">
-            <view 
-              v-if="state.collectionList.length" 
-              class="collection-wrapper" 
-              :style="{ paddingTop: `${rectInfo.bottom + 35}px`, height: `calc(100% - ${rectInfo.bottom + 35}px)` }"
+            <view
+              v-if="state.collectionList.length"
+              class="collection-wrapper"
+              :style="{
+                paddingTop: `${rectInfo.bottom + 35}px`,
+                height: `calc(100% - ${rectInfo.bottom + 35}px)`,
+              }"
             >
-              <posters :list="state.collectionList" @click="handleClickCollectionImg" />
+              <posters
+                :list="state.collectionList"
+                @click="handleClickCollectionImg"
+              />
             </view>
             <empty v-else type="collection" />
           </view>
@@ -81,293 +325,43 @@ import { useTabbar } from "@/components/Tabbar/hooks/useTabbar";
 import { useRectInfo } from "@/hooks/common";
 import { userInfoStore } from "@/stores/modules/user";
 import { navigateTo } from "@/routes/utils/navigateUtils";
+import { useBoolean } from "@/hooks/common";
+import { formatNumber } from "./utils";
+import { getOpenId, getRecommendVideo, updateActions } from "@/services/api";
+/** 静态资源 */
+import defaultAvatar from "@/static/images/user/defaultAvatar.jpg";
+import okRed from "@/static/images/video/ok-red.png";
+import addLight from "@/static/svg/add-light.svg";
+import love from "@/static/svg/love.svg";
+import loved from "@/static/svg/loved.svg";
+import comment from "@/static/svg/comment.svg";
+import star from "@/static/svg/star.svg";
+import stared from "@/static/svg/stared.svg";
+import share from "@/static/svg/share.svg";
 /** 相关组件 */
 import TabbarLayouts from "@/layouts/tabbar.vue";
 import VideoPlay from "./components/video-play/index.vue";
 import empty from "./components/empty.vue";
 import posters from "./components/posters.vue";
+import VideoLoading from "./components/video-loading.vue";
 
 /** 用户状态 */
-const { token } = storeToRefs(userInfoStore())
+const { token, openId } = storeToRefs(userInfoStore());
+const userStore = userInfoStore();
 /** tabbar */
 const { setSelectedTabKey, setTabbarDisplay } = useTabbar();
 const { rectInfo } = useRectInfo();
 const recommendVideoPlayRef = ref<InstanceType<typeof VideoPlay> | null>(null);
 const followVideoPlayRef = ref<InstanceType<typeof VideoPlay> | null>(null);
 
+/** 视频是否加载中 */
+const { bool: isLoading, setBool: setBoolLoading } = useBoolean();
+
 /** 视频数据 */
 const state = reactive({
-  recommendVideoList: [
-    {
-      src: "https://sf1-cdn-tos.huoshanstatic.com/obj/media-fe/xgplayer_doc_video/mp4/xgplayer-demo-360p.mp4",
-      imgSrc: "https://img-baofun.zhhainiao.com/pcwallpaper_ugc_mobile/preview_jpg/9db132806cd6c8d3221ffab0927c1e2e.jpg",
-      desc: '1uniapp小程序中onShareAppMessage实现带参数的分享及全局分享（根据不同页面返回不同的转发信息）',
-      id: "2",
-      title: "亲近大自然",
-      isAttention: false,
-      isLoved: true,
-      isCollect: true,
-      isRemove: true,
-    },
-    {
-      src: "https://stream7.iqilu.com/10339/upload_transcode/202002/09/20200209105011F0zPoYzHry.mp4",
-      imgSrc: "https://img-baofun.zhhainiao.com/pcwallpaper_ugc_mobile/preview_jpg/9db132806cd6c8d3221ffab0927c1e2e.jpg",
-      desc: '2uniapp小程序中onShareAppMessage实现带参数的分享及全局分享（根据不同页面返回不同的转发信息）',
-      id: "3",
-      title: "亲近大自然",
-      isAttention: true,
-      isLoved: false,
-      isCollect: false,
-    },
-    {
-      src: "https://stream7.iqilu.com/10339/upload_transcode/202002/09/20200209104902N3v5Vpxuvb.mp4",
-      imgSrc: "https://img-baofun.zhhainiao.com/pcwallpaper_ugc_mobile/preview_jpg/9db132806cd6c8d3221ffab0927c1e2e.jpg",
-      desc: '3uniapp小程序中onShareAppMessage实现带参数的分享及全局分享（根据不同页面返回不同的转发信息）',
-      id: "4",
-      title: "亲近大自然",
-      isAttention: false,
-      isLoved: false,
-      isCollect: true,
-    },
-    {
-      src: "https://media.w3.org/2010/05/sintel/trailer.mp4",
-      imgSrc: "https://img-baofun.zhhainiao.com/pcwallpaper_ugc_mobile/preview_jpg/9db132806cd6c8d3221ffab0927c1e2e.jpg",
-      desc: '4uniapp小程序中onShareAppMessage实现带参数的分享及全局分享（根据不同页面返回不同的转发信息）',
-      id: "5",
-      title: "亲近大自然",
-      isAttention: false,
-      isLoved: false,
-      isCollect: true,
-    },
-    {
-      src: "https://www.douyin.com/aweme/v1/play/?video_id=v0200fg10000cqd77sfog65gatpq9nm0",
-      imgSrc: "https://img-baofun.zhhainiao.com/pcwallpaper_ugc_mobile/preview_jpg/9db132806cd6c8d3221ffab0927c1e2e.jpg",
-      desc: 'uniapp小程序中onShareAppMessage实现带参数的分享及全局分享（根据不同页面返回不同的转发信息）',
-      id: "6",
-      title: "亲近大自然",
-      isAttention: false,
-      isLoved: true,
-      isCollect: true,
-    },
-    {
-      src: "http://www.w3school.com.cn/example/html5/mov_bbb.mp4",
-      imgSrc: "https://img-baofun.zhhainiao.com/pcwallpaper_ugc_mobile/preview_jpg/9db132806cd6c8d3221ffab0927c1e2e.jpg",
-      desc: 'uniapp小程序中onShareAppMessage实现带参数的分享及全局分享（根据不同页面返回不同的转发信息）',
-      id: "7",
-      title: "亲近大自然",
-      isAttention: false,
-      isLoved: false,
-      isCollect: true,
-    },
-    {
-      src: "https://sg-test-oss.jiuwei.cloud/sgs/video/20240925/98740a39fa874bfa4944b9c1a426a30f.mp4",
-      imgSrc: "https://img-baofun.zhhainiao.com/pcwallpaper_ugc_mobile/preview_jpg/9db132806cd6c8d3221ffab0927c1e2e.jpg",
-      desc: 'uniapp小程序中onShareAppMessage实现带参数的分享及全局分享（根据不同页面返回不同的转发信息）',
-      id: "8",
-      title: "亲近大自然",
-      isAttention: false,
-      isLoved: true,
-      isCollect: true,
-    },
-    {
-      src: "https://sg-test-oss.jiuwei.cloud/sgs/video/20241011/e1a07160996fb760a0103f7afabd6331.mp4",
-      imgSrc: "https://img-baofun.zhhainiao.com/pcwallpaper_ugc_mobile/preview_jpg/9db132806cd6c8d3221ffab0927c1e2e.jpg",
-      desc: 'uniapp小程序中onShareAppMessage实现带参数的分享及全局分享（根据不同页面返回不同的转发信息）',
-      id: "9",
-      title: "亲近大自然",
-      isAttention: false,
-      isLoved: false,
-      isCollect: true,
-    },
-    {
-      src: "https://sg-test-oss.jiuwei.cloud/sgs/video/20241011/eed8e0fe38fa73070a8979dba4fda172.mp4",
-      imgSrc: "https://img-baofun.zhhainiao.com/pcwallpaper_ugc_mobile/preview_jpg/9db132806cd6c8d3221ffab0927c1e2e.jpg",
-      desc: 'uniapp小程序中onShareAppMessage实现带参数的分享及全局分享（根据不同页面返回不同的转发信息）',
-      id: "10",
-      title: "亲近大自然",
-      isAttention: false,
-      isLoved: true,
-      isCollect: true,
-    },
-    {
-      src: "https://sg-test-oss.jiuwei.cloud/sgs/video/20241011/2b13d9854eee999e5f17998479634c9c.mp4",
-      imgSrc: "https://img-baofun.zhhainiao.com/pcwallpaper_ugc_mobile/preview_jpg/9db132806cd6c8d3221ffab0927c1e2e.jpg",
-      desc: 'uniapp小程序中onShareAppMessage实现带参数的分享及全局分享（根据不同页面返回不同的转发信息）',
-      id: "11",
-      title: "亲近大自然",
-      isAttention: false,
-      isLoved: true,
-      isCollect: true,
-    },
-  ],
-  followVideoList: [
-    {
-      src: "https://www.douyin.com/aweme/v1/play/?video_id=v0200fg10000cqd77sfog65gatpq9nm0",
-      imgSrc: "https://img.shetu66.com/2022/11/20/1668955869611281.jpg",
-      desc: '1Vant Weapp 开放了大量的外部样式类供开发者使用，具体的样式类名称可查阅对应组件的“外部样式类”部分',
-      id: "2",
-      title: "亲近大自然",
-      isAttention: false,
-      isLoved: true,
-      isCollect: true,
-    },
-    {
-      src: "https://stream7.iqilu.com/10339/upload_transcode/202002/09/20200209105011F0zPoYzHry.mp4",
-      imgSrc: "https://pic.616pic.com/ys_bnew_img/00/46/77/NyFGoAHYVJ.jpg",
-      desc: '2uniapp小程序中onShareAppMessage实现带参数的分享及全局分享（根据不同页面返回不同的转发信息）',
-      id: "3",
-      title: "亲近大自然",
-      isAttention: true,
-      isLoved: false,
-      isCollect: false,
-    },
-    {
-      src: "https://stream7.iqilu.com/10339/upload_transcode/202002/09/20200209104902N3v5Vpxuvb.mp4",
-      imgSrc: "https://www.keaitupian.cn/cjpic/frombd/1/253/4171318188/940402462.jpg",
-      desc: '3uniapp小程序中onShareAppMessage实现带参数的分享及全局分享（根据不同页面返回不同的转发信息）',
-      id: "4",
-      title: "亲近大自然",
-      isAttention: false,
-      isLoved: false,
-      isCollect: true,
-    },
-    {
-      src: "https://media.w3.org/2010/05/sintel/trailer.mp4",
-      imgSrc: "https://img-baofun.zhhainiao.com/pcwallpaper_ugc_mobile/preview_jpg/9db132806cd6c8d3221ffab0927c1e2e.jpg",
-      desc: '4uniapp小程序中onShareAppMessage实现带参数的分享及全局分享（根据不同页面返回不同的转发信息）',
-      id: "5",
-      title: "亲近大自然",
-      isAttention: false,
-      isLoved: false,
-      isCollect: true,
-    },
-    {
-      src: "https://sf1-cdn-tos.huoshanstatic.com/obj/media-fe/xgplayer_doc_video/mp4/xgplayer-demo-360p.mp4",
-      imgSrc: "https://img-baofun.zhhainiao.com/pcwallpaper_ugc_mobile/preview_jpg/9db132806cd6c8d3221ffab0927c1e2e.jpg",
-      desc: '5uniapp小程序中onShareAppMessage实现带参数的分享及全局分享（根据不同页面返回不同的转发信息）',
-      id: "6",
-      title: "亲近大自然",
-      isAttention: false,
-      isLoved: true,
-      isCollect: true,
-    },
-    {
-      src: "http://www.w3school.com.cn/example/html5/mov_bbb.mp4",
-      imgSrc: "https://img-baofun.zhhainiao.com/pcwallpaper_ugc_mobile/preview_jpg/9db132806cd6c8d3221ffab0927c1e2e.jpg",
-      desc: '6uniapp小程序中onShareAppMessage实现带参数的分享及全局分享（根据不同页面返回不同的转发信息）',
-      id: "7",
-      title: "亲近大自然",
-      isAttention: false,
-      isLoved: false,
-      isCollect: true,
-    },
-    {
-      src: "https://sg-test-oss.jiuwei.cloud/sgs/video/20240925/98740a39fa874bfa4944b9c1a426a30f.mp4",
-      imgSrc: "https://img-baofun.zhhainiao.com/pcwallpaper_ugc_mobile/preview_jpg/9db132806cd6c8d3221ffab0927c1e2e.jpg",
-      desc: '7uniapp小程序中onShareAppMessage实现带参数的分享及全局分享（根据不同页面返回不同的转发信息）',
-      id: "8",
-      title: "亲近大自然",
-      isAttention: false,
-      isLoved: true,
-      isCollect: true,
-    },
-    {
-      src: "https://sg-test-oss.jiuwei.cloud/sgs/video/20241011/e1a07160996fb760a0103f7afabd6331.mp4",
-      imgSrc: "https://img-baofun.zhhainiao.com/pcwallpaper_ugc_mobile/preview_jpg/9db132806cd6c8d3221ffab0927c1e2e.jpg",
-      desc: '8uniapp小程序中onShareAppMessage实现带参数的分享及全局分享（根据不同页面返回不同的转发信息）',
-      id: "9",
-      title: "亲近大自然",
-      isAttention: false,
-      isLoved: false,
-      isCollect: true,
-    },
-    {
-      src: "https://sg-test-oss.jiuwei.cloud/sgs/video/20241011/eed8e0fe38fa73070a8979dba4fda172.mp4",
-      imgSrc: "https://img-baofun.zhhainiao.com/pcwallpaper_ugc_mobile/preview_jpg/9db132806cd6c8d3221ffab0927c1e2e.jpg",
-      desc: '9uniapp小程序中onShareAppMessage实现带参数的分享及全局分享（根据不同页面返回不同的转发信息）',
-      id: "10",
-      title: "亲近大自然",
-      isAttention: false,
-      isLoved: true,
-      isCollect: true,
-    },
-    {
-      src: "https://sg-test-oss.jiuwei.cloud/sgs/video/20241011/2b13d9854eee999e5f17998479634c9c.mp4",
-      imgSrc: "https://img-baofun.zhhainiao.com/pcwallpaper_ugc_mobile/preview_jpg/9db132806cd6c8d3221ffab0927c1e2e.jpg",
-      desc: '10uniapp小程序中onShareAppMessage实现带参数的分享及全局分享（根据不同页面返回不同的转发信息）',
-      id: "11",
-      title: "亲近大自然",
-      isAttention: false,
-      isLoved: true,
-      isCollect: true,
-    },
-  ],
-  collectionList: [
-    {
-      id: "1",
-      imgSrc: "https://img-baofun.zhhainiao.com/pcwallpaper_ugc_mobile/preview_jpg/9db132806cd6c8d3221ffab0927c1e2e.jpg"
-    },
-    {
-      id: "2",
-      imgSrc: "https://bpic.588ku.com/element_pic/22/12/22/4ff6777f7a618b757db8c7e44101e8f8.jpg"
-    },
-    {
-      id: "3",
-      imgSrc: "https://c-ssl.duitang.com/uploads/blog/202011/20/20201120203024_8bbe8.jpg"
-    },
-    {
-      id: "4",
-      imgSrc: "https://img.shetu66.com/2023/07/20/1689823997739696.png"
-    },
-    {
-      id: "5",
-      imgSrc: "https://n.sinaimg.cn/sinakd20117/160/w1024h1536/20220923/eee6-fd097e6b4fb144fe17e8115519200bd0.jpg"
-    },
-    {
-      id: "6",
-      imgSrc: "https://n.sinaimg.cn/sinakd20117/160/w1024h1536/20220923/eee6-fd097e6b4fb144fe17e8115519200bd0.jpg"
-    },
-    {
-      id: "7",
-      imgSrc: "https://n.sinaimg.cn/sinakd20117/160/w1024h1536/20220923/eee6-fd097e6b4fb144fe17e8115519200bd0.jpg"
-    },
-    {
-      id: "8",
-      imgSrc: "https://n.sinaimg.cn/sinakd20117/160/w1024h1536/20220923/eee6-fd097e6b4fb144fe17e8115519200bd0.jpg"
-    },
-  ],
-  pushList: [
-    {
-      src: "http://vfx.mtime.cn/Video/2021/07/10/mp4/210710122716702150.mp4",
-      imgSrc: "https://img.shetu66.com/2022/11/20/1668955869611281.jpg",
-      desc: '1大量的外部样式类供开发者使用，具体的样式类名称可查阅对应组件的“外部样式类”部分',
-      id: '12332213',
-      title: "亲近大自然",
-      isAttention: false,
-      isLoved: true,
-      isCollect: true,
-    },
-    {
-      src: "http://vfx.mtime.cn/Video/2021/07/10/mp4/210710095541348171.mp4",
-      imgSrc: "https://img.shetu66.com/2022/11/20/1668955869611281.jpg",
-      desc: '1大量的外部样式类供开发者使用，具体的样式类名称可查阅对应组件的“外部样式类”部分',
-      id: '1293213',
-      title: "亲近大自然",
-      isAttention: false,
-      isLoved: true,
-      isCollect: true,
-    },
-    {
-      src: "http://vfx.mtime.cn/Video/2021/07/10/mp4/210710094507540173.mp4",
-      imgSrc: "https://img.shetu66.com/2022/11/20/1668955869611281.jpg",
-      desc: '1大量的外部样式类供开发者使用，具体的样式类名称可查阅对应组件的“外部样式类”部分',
-      id: '4124221',
-      title: "亲近大自然",
-      isAttention: false,
-      isLoved: true,
-      isCollect: true,
-    },
-  ]
+  recommendVideoList: [],
+  followVideoList: [],
+  collectionList: [],
 });
 
 /** tab状态 */
@@ -376,7 +370,7 @@ const activeName = ref<"recommend" | "follow" | "collection">("recommend");
 /** tab切换 */
 function onChange(e) {
   activeName.value = e.detail.name;
-  shareInfo.value = { title: '', imageUrl: '', videoId: null };
+  shareInfo.value = { title: "", imageUrl: "", videoId: null };
   if (activeName.value === "recommend") {
     followVideoPlayRef.value?.pause();
     recommendVideoPlayRef.value?.play();
@@ -395,53 +389,249 @@ function handleClickCollectionImg(id: string) {
   // 跳转到收藏详情页
   navigateTo({
     url: RouteName.CollectionVideoDetail,
-    props: { id }
-  })
+    props: { id },
+  });
 }
 
 /** 分享信息 */
-const shareInfo = ref({ 
-  title: '', 
-  imageUrl: '',
-  videoId: null
- });
+const shareInfo = ref({
+  title: "",
+  imageUrl: "",
+  videoId: null,
+});
 /** 更新分享信息 */
 const updateShareInfo = (info) => {
   console.log("updateShareInfo", info);
   shareInfo.value = info;
 };
 /** 设置页面的分享信息 */
-onShareAppMessage((e) => {
-	let shareobj = {
-		title: shareInfo.value?.title,
+onShareAppMessage((res) => {
+  return {
+    title: shareInfo.value?.title,
     path: `pages/Video/index?id=${shareInfo.value?.videoId}`,
-		imageUrl: shareInfo.value?.imageUrl,
-	}
-	return shareobj;
+    imageUrl: shareInfo.value?.imageUrl,
+    success: () => {
+      console.log("分享成功");
+      onShare(shareInfo.value?.videoId);
+    },
+    fail: () => {},
+  };
 });
 
 /** 加载更多 */
 function loadMore() {
   console.log("loadMore");
-  state.followVideoList.push(...state.pushList);
+  // state.followVideoList.push(...state.pushList);
 }
 
-/** 页面加载回调 */
-onLoad((options: {
-  id: string; // 视频id
-}) => {
-  console.log("options", options);
-  // 判断是否为分享进入
-  if (options.id) {
+/** 点击关注 */
+const { bool: follow, setBool: setBoolFollow } = useBoolean();
+function handleAttention(id: string) {
+  setBoolFollow(true);
+  setTimeout(() => {
+    const video = state.recommendVideoList.find((video) => video.id === id);
+    if (video) {
+      video.isFollowed = true;
+      setBoolFollow(false);
+    }
+  }, 1000);
+}
+
+/** 点赞 */
+async function handleLiked(item) {
+  let originalIsLiked;
+  try {
     // 判断是否登录
     if (!token.value) {
       navigateTo({
-        url: RouteName.Login
+        url: RouteName.Login,
       });
       return;
     }
+
+    const { id, isLiked } = item;
+    originalIsLiked = isLiked; // 记录初始的 isLiked 值
+
+    // 先在本地立即更新状态
+    const video = state.recommendVideoList.find((video) => video.id === id);
+    if (video) {
+      video.isLiked = isLiked === 1 ? 0 : 1;
+      video.likesCount = isLiked === 1 ? video.likesCount - 1 : video.likesCount + 1;
+    }
+
+    // 发起异步请求
+    const res = await updateActions({
+      openId: openId.value,
+      videoId: id,
+      isLiked: isLiked === 1 ? 0 : 1,
+    });
+
+    if (!res) {
+      // 如果请求失败，还原状态
+      if (video) {
+        video.isLiked = originalIsLiked;
+        video.likesCount = originalIsLiked === 1 ? video.likesCount + 1 : video.likesCount - 1;
+      }
+    }
+  } catch (error) {
+    console.log("点赞视频失败", error);
+
+    // 请求失败时还原状态
+    const video = state.recommendVideoList.find((video) => video.id === item.id);
+    if (video) {
+      video.isLiked = originalIsLiked;
+      video.likesCount = originalIsLiked === 1 ? video.likesCount + 1 : video.likesCount - 1;
+    }
+
+    uni.showToast({
+      title: "点赞视频失败",
+      icon: "none",
+      mask: true,
+    });
   }
-});
+}
+
+/** 点击评论 */
+function handleComment(item) {}
+
+/** 收藏 */
+async function handleStar(item) {
+  let originalIsFavorite;
+  try {
+    // 判断是否登录
+    if (!token.value) {
+      navigateTo({
+        url: RouteName.Login,
+      });
+      return;
+    }
+
+    const { id, isFavorite } = item;
+    originalIsFavorite = isFavorite;
+
+    // 先在本地立即更新状态
+    const video = state.recommendVideoList.find((video) => video.id === id);
+    if (video) {
+      video.isFavorite = isFavorite === 1 ? 0 : 1;
+      video.favoritesCount = isFavorite === 1 ? video.favoritesCount - 1 : video.favoritesCount + 1;
+    }
+
+    // 发起异步请求
+    const res = await updateActions({
+      openId: openId.value,
+      videoId: id,
+      isFavorite: isFavorite === 1 ? 0 : 1,
+    });
+
+    if (!res) {
+      // 如果请求失败，还原状态
+      if (video) {
+        video.isFavorite = originalIsFavorite;
+        video.favoritesCount = originalIsFavorite === 1 ? video.favoritesCount + 1 : video.favoritesCount - 1;
+      }
+    }
+  } catch (error) {
+    console.log("收藏视频失败", error);
+
+    // 请求失败时还原状态
+    const video = state.recommendVideoList.find((video) => video.id === item.id);
+    if (video) {
+      video.isFavorite = originalIsFavorite;
+      video.favoritesCount = originalIsFavorite === 1 ? video.favoritesCount + 1 : video.favoritesCount - 1;
+    }
+
+    uni.showToast({
+      title: "收藏视频失败",
+      icon: "none",
+      mask: true,
+    });
+  }
+}
+
+/** 点击分享 */
+async function onShare(id: string) {
+  try {
+    // 本地立即更新分享计数
+    const video = state.recommendVideoList.find((video) => video.id === id);
+    if (video) {
+      video.sharesCount++; // 先增加分享计数
+    }
+
+    // 发起异步请求
+    const res = await updateActions({
+      openId: openId.value,
+      videoId: id,
+      forward: 1,
+    });
+
+    if (!res) {
+      // 如果请求失败，还原分享计数
+      if (video) {
+        video.sharesCount--; // 还原分享计数
+      }
+    }
+  } catch (error) {
+    // 请求失败时还原分享计数
+    const video = state.recommendVideoList.find((video) => video.id === id);
+    if (video) {
+      video.sharesCount--; // 还原分享计数
+    }
+
+    uni.showToast({
+      title: "转发失败",
+      icon: "none",
+      mask: true,
+    });
+  }
+}
+
+/** 点击购买 */
+function onBuy() {
+  console.log("onBuy");
+}
+
+/**
+ * @description 获取视频列表
+ */
+async function getVideoList() {
+  try {
+    console.log("getVideoList");
+    setBoolLoading(true);
+    const res = await getRecommendVideo({
+      openId: openId.value,
+    });
+    setBoolLoading(false);
+    if (res) {
+      state.recommendVideoList = res;
+    }
+  } catch (error) {
+    uni.showToast({
+      title: "获取推荐页视频失败",
+      icon: "none",
+      mask: true,
+    });
+    setBoolLoading(false);
+  }
+}
+
+/** 页面加载回调 */
+onLoad(
+  async (options: {
+    id: string; // 视频id
+  }) => {
+    console.log("options", options);
+    if (!openId.value) {
+      // 获取openid
+      const openid = await getOpenId();
+      userStore.setOpenId(openid);
+    }
+    // 判断是否为分享进入
+    if (options.id) {
+    }
+    // 获取视频列表
+    if (openId.value) await getVideoList();
+  }
+);
 
 /** 页面显示 */
 onShow(() => {
@@ -452,12 +642,15 @@ onShow(() => {
 
 <style lang="scss" scoped>
 @import "@/components/Tabbar/style.scss";
+
 :deep(.van-tab--active) {
   font-size: 44rpx;
 }
+
 :deep(.van-sticky) {
   top: var(--tabs-top);
 }
+
 :deep(.van-tabs__content) {
   width: 100vw;
   height: 100vh;
@@ -465,19 +658,161 @@ onShow(() => {
   top: 0;
   left: 0;
 }
+
 :deep(.van-slider) {
   border-radius: 0;
 }
+
 .video-play-wrapper {
   width: 100%;
   height: 100%;
   box-sizing: border-box;
 }
+
 .tab-content {
   width: 100%;
   // height: 100vh;
   height: calc(100vh - $tabber-height);
   box-sizing: border-box;
   background-color: #000000;
+}
+.avatar-ctn {
+  position: relative;
+  .avatar {
+    width: 72rpx;
+    height: 72rpx;
+    border: 4rpx solid #4da4ff;
+    border-radius: 50%;
+  }
+  .options {
+    position: absolute;
+    border-radius: 50%;
+    margin: auto;
+    left: 0;
+    right: 0;
+    bottom: -10rpx;
+    width: 32rpx;
+    height: 32rpx;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    transition: all 1s;
+    .follow {
+      position: absolute;
+      width: 32rpx;
+      height: 32rpx;
+      transition: all 1s;
+    }
+    .follow-yes {
+      width: 26rpx;
+      height: 26rpx;
+      opacity: 0;
+      transform: rotate(-180deg);
+    }
+  }
+  .options-active {
+    background-color: #fff;
+    .follow-no {
+      opacity: 0;
+      transform: rotate(180deg);
+    }
+
+    .follow-yes {
+      opacity: 1;
+      transform: rotate(0deg);
+    }
+  }
+}
+.toolbar-ctn {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  .toolbar-icon {
+    width: 64rpx;
+    height: 64rpx;
+    position: relative;
+    .toolbar-image {
+      width: 64rpx;
+      height: 64rpx;
+    }
+    button {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      z-index: 1;
+    }
+  }
+  .toolbar-count {
+    font-weight: 500;
+    font-size: 20rpx;
+    color: #ffffff;
+  }
+}
+.mb-24rpx {
+  margin-bottom: 24rpx;
+}
+.mb-40rpx {
+  margin-bottom: 40rpx;
+}
+.video-product {
+  width: 416rpx;
+  height: 144rpx;
+  box-sizing: border-box;
+  padding: 8rpx;
+  background: #ffffff;
+  border-radius: 16rpx;
+  margin-bottom: 16rpx;
+  display: flex;
+  .video-product-img {
+    width: 128rpx;
+    height: 128rpx;
+    border-radius: 8rpx;
+  }
+  .video-product-desc {
+    flex: 1;
+    margin-left: 8rpx;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    .video-product-title {
+      width: 100%;
+      font-weight: 400;
+      font-size: 20rpx;
+      color: #333333;
+      word-break: break-all;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .video-product-price {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+  }
+}
+.video-author {
+  font-weight: 500;
+  font-size: 32rpx;
+  color: #ffffff;
+  margin-bottom: 8rpx;
+}
+.video-desc {
+  width: 100%;
+  font-weight: 400;
+  font-size: 28rpx;
+  color: #ffffff;
+  word-break: break-all;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 </style>
