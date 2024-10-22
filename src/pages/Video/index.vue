@@ -31,7 +31,7 @@
               :videoList="state.recommendVideoList"
               :autoplay="activeName === 'recommend'"
               @shareInfo="updateShareInfo"
-              @loadMore="loadMore"
+              @loadMore="loadMoreRecommendVideo"
             >
               <template #right-toolbar="{ item }">
                 <!-- 头像 -->
@@ -55,7 +55,7 @@
                 <view class="toolbar-ctn mb-24rpx">
                   <view
                     class="toolbar-icon"
-                    @click.stop="handleLiked(item)"
+                    @click.stop="handleLiked(item, state.recommendVideoList)"
                   >
                     <image
                       v-if="!item?.isLiked"
@@ -86,7 +86,7 @@
                 <view class="toolbar-ctn mb-24rpx">
                   <view
                     class="toolbar-icon"
-                    @click.stop="handleStar(item)"
+                    @click.stop="handleStar(item, state.recommendVideoList)"
                   >
                     <image
                       v-if="!item.isFavorite"
@@ -165,7 +165,7 @@
               :videoList="state.followVideoList"
               :autoplay="activeName === 'follow'"
               @shareInfo="updateShareInfo"
-              @loadMore="loadMore"
+              @loadMore="loadMoreFollowVideo"
             >
               <template #right-toolbar="{ item }">
                 <!-- 头像 -->
@@ -189,7 +189,7 @@
                 <view class="toolbar-ctn mb-24rpx">
                   <view
                     class="toolbar-icon"
-                    @click.stop="handleLiked(item)"
+                    @click.stop="handleLiked(item, state.followVideoList)"
                   >
                     <image
                       v-if="!item?.isLiked"
@@ -199,9 +199,9 @@
                     <image v-else :src="loved" class="toolbar-image" />
                   </view>
                   <!-- 点赞数量 -->
-                  <view class="toolbar-count">{{
-                    item?.likeCount ? formatNumber(item?.likeCount) : `点赞`
-                  }}</view>
+                  <view class="toolbar-count">
+                    {{ item?.likeCount ? formatNumber(item?.likeCount) : `点赞` }}
+                  </view>
                 </view>
                 <!-- 评论 -->
                 <view class="toolbar-ctn mb-24rpx">
@@ -220,7 +220,7 @@
                 <view class="toolbar-ctn mb-24rpx">
                   <view
                     class="toolbar-icon"
-                    @click.stop="handleStar(item)"
+                    @click.stop="handleStar(item, state.followVideoList)"
                   >
                     <image
                       v-if="!item.isFavorite"
@@ -287,6 +287,8 @@
             </VideoPlay>
             <!-- 视频为空 -->
             <empty v-else type="follow" />
+            <!-- 视频加载中 -->
+            <VideoLoading :loading="isFollowLoading" />
           </view>
         </van-tab>
         <van-tab title="收藏" name="collection">
@@ -326,8 +328,9 @@ import { useRectInfo } from "@/hooks/common";
 import { userInfoStore } from "@/stores/modules/user";
 import { navigateTo } from "@/routes/utils/navigateUtils";
 import { useBoolean } from "@/hooks/common";
+import { isArray } from "@/utils/isUtils";
 import { formatNumber } from "./utils";
-import { getOpenId, getRecommendVideo, updateActions } from "@/services/api";
+import { getOpenId, getRecommendVideo, updateActions, getFollowVideo } from "@/services/api";
 /** 静态资源 */
 import defaultAvatar from "@/static/images/user/defaultAvatar.jpg";
 import okRed from "@/static/images/video/ok-red.png";
@@ -354,9 +357,6 @@ const { rectInfo } = useRectInfo();
 const recommendVideoPlayRef = ref<InstanceType<typeof VideoPlay> | null>(null);
 const followVideoPlayRef = ref<InstanceType<typeof VideoPlay> | null>(null);
 
-/** 视频是否加载中 */
-const { bool: isLoading, setBool: setBoolLoading } = useBoolean();
-
 /** 视频数据 */
 const state = reactive({
   recommendVideoList: [],
@@ -368,7 +368,7 @@ const state = reactive({
 const activeName = ref<"recommend" | "follow" | "collection">("recommend");
 
 /** tab切换 */
-function onChange(e) {
+async function onChange(e) {
   activeName.value = e.detail.name;
   shareInfo.value = { title: "", imageUrl: "", videoId: null };
   if (activeName.value === "recommend") {
@@ -376,6 +376,11 @@ function onChange(e) {
     recommendVideoPlayRef.value?.play();
   } else if (activeName.value === "follow") {
     recommendVideoPlayRef.value?.pause();
+    // 请求关注页视频列表
+    if (state.followVideoList.length === 0) {
+      setFollowLoading(true);
+      await getFollowVideoList();
+    }
     followVideoPlayRef.value?.play();
   } else if (activeName.value === "collection") {
     recommendVideoPlayRef.value?.pause();
@@ -418,8 +423,14 @@ onShareAppMessage((res) => {
   };
 });
 
-/** 加载更多 */
-function loadMore() {
+/** 加载更多t */
+async function loadMoreRecommendVideo() {
+  console.log("loadMore");
+  await getRecommendVideoList();
+}
+
+/** 加载更多t */
+function loadMoreFollowVideo() {
   console.log("loadMore");
   // state.followVideoList.push(...state.pushList);
 }
@@ -438,7 +449,7 @@ function handleAttention(id: string) {
 }
 
 /** 点赞 */
-async function handleLiked(item) {
+async function handleLiked(item, videoList: Array<any>) {
   let originalIsLiked;
   try {
     // 判断是否登录
@@ -453,7 +464,7 @@ async function handleLiked(item) {
     originalIsLiked = isLiked; // 记录初始的 isLiked 值
 
     // 先在本地立即更新状态
-    const video = state.recommendVideoList.find((video) => video.id === id);
+    const video = videoList.find((video) => video.id === id);
     if (video) {
       video.isLiked = isLiked === 1 ? 0 : 1;
       video.likesCount = isLiked === 1 ? video.likesCount - 1 : video.likesCount + 1;
@@ -477,7 +488,7 @@ async function handleLiked(item) {
     console.log("点赞视频失败", error);
 
     // 请求失败时还原状态
-    const video = state.recommendVideoList.find((video) => video.id === item.id);
+    const video = videoList.find((video) => video.id === item.id);
     if (video) {
       video.isLiked = originalIsLiked;
       video.likesCount = originalIsLiked === 1 ? video.likesCount + 1 : video.likesCount - 1;
@@ -495,7 +506,7 @@ async function handleLiked(item) {
 function handleComment(item) {}
 
 /** 收藏 */
-async function handleStar(item) {
+async function handleStar(item, videoList: Array<any>) {
   let originalIsFavorite;
   try {
     // 判断是否登录
@@ -510,7 +521,7 @@ async function handleStar(item) {
     originalIsFavorite = isFavorite;
 
     // 先在本地立即更新状态
-    const video = state.recommendVideoList.find((video) => video.id === id);
+    const video = videoList.find((video) => video.id === id);
     if (video) {
       video.isFavorite = isFavorite === 1 ? 0 : 1;
       video.favoritesCount = isFavorite === 1 ? video.favoritesCount - 1 : video.favoritesCount + 1;
@@ -534,7 +545,7 @@ async function handleStar(item) {
     console.log("收藏视频失败", error);
 
     // 请求失败时还原状态
-    const video = state.recommendVideoList.find((video) => video.id === item.id);
+    const video = videoList.find((video) => video.id === item.id);
     if (video) {
       video.isFavorite = originalIsFavorite;
       video.favoritesCount = originalIsFavorite === 1 ? video.favoritesCount + 1 : video.favoritesCount - 1;
@@ -590,19 +601,34 @@ function onBuy() {
   console.log("onBuy");
 }
 
+/** 视频是否加载中 */
+const { bool: isLoading, setBool: setBoolLoading } = useBoolean();
 /**
- * @description 获取视频列表
+ * @description 获取推荐视频列表
  */
-async function getVideoList() {
+async function getRecommendVideoList() {
   try {
-    console.log("getVideoList");
-    setBoolLoading(true);
+    // 获取openid
+    if (!openId.value) {
+      const openid = await getOpenId();
+      userStore.setOpenId(openid);
+    }
     const res = await getRecommendVideo({
       openId: openId.value,
     });
     setBoolLoading(false);
-    if (res) {
-      state.recommendVideoList = res;
+    if (isArray(res)) {
+      // 计算合并后的视频列表长度
+      const newLength = state.recommendVideoList.length + res.length;
+      
+      // 如果超过100，移除前面的项目
+      if (newLength > 100) {
+        const excessLength = newLength - 100;
+        state.recommendVideoList.splice(0, excessLength);
+      }
+
+      // 推入新的推荐视频
+      state.recommendVideoList.push(...res);
     }
   } catch (error) {
     uni.showToast({
@@ -614,27 +640,70 @@ async function getVideoList() {
   }
 }
 
+/** 视频是否加载中 */
+const { bool: isFollowLoading, setBool: setFollowLoading } = useBoolean();
+/**
+ * @description 获取关注页视频列表
+ */
+async function getFollowVideoList() {
+  try {
+    // 判断是否登录
+    if (!token.value) {
+      navigateTo({
+        url: RouteName.Login,
+      });
+      return;
+    }
+    // 获取openid
+    if (!openId.value) {
+      const openid = await getOpenId();
+      userStore.setOpenId(openid);
+    }
+    const res = await getFollowVideo({
+      openId: openId.value,
+    });
+    setFollowLoading(false);
+    if (isArray(res)) {
+      // 计算合并后的视频列表长度
+      const newLength = state.followVideoList.length + res.length;
+      
+      // 如果超过100，移除前面的项目
+      if (newLength > 100) {
+        const excessLength = newLength - 100;
+        state.followVideoList.splice(0, excessLength);
+      }
+
+      // 推入新的推荐视频
+      state.followVideoList.push(...res);
+    }
+  } catch (error) {
+    uni.showToast({
+      title: "获取关注页视频失败",
+      icon: "none",
+      mask: true,
+    });
+    setFollowLoading(false);
+  }
+}
+
 /** 页面加载回调 */
 onLoad(
   async (options: {
     id: string; // 视频id
   }) => {
     console.log("options", options);
-    if (!openId.value) {
-      // 获取openid
-      const openid = await getOpenId();
-      userStore.setOpenId(openid);
-    }
     // 判断是否为分享进入
     if (options.id) {
     }
-    // 获取视频列表
-    if (openId.value) await getVideoList();
+    // 获取推荐页视频列表
+    setBoolLoading(true);
+    await getRecommendVideoList();
   }
 );
 
 /** 页面显示 */
 onShow(() => {
+  console.log("onShow8");
   setSelectedTabKey(routesMap[RouteName.Cart].path);
   setTabbarDisplay(true);
 });

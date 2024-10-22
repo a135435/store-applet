@@ -5,7 +5,8 @@ const enum storeVideoApi {
   recommend = "/applet/video/page/recommend",
   userActions = "/applet/video/add/userActions",
   favorite = "/applet/video/page/favorite",
-  addFollow = "/customerFollower/addFollow"
+  addFollow = "/customerFollower/addFollow",
+  follow = "/applet/video/page/follow"
 }
 
 /**
@@ -17,6 +18,15 @@ export async function getRecommendVideo(_params) {
     requestConfig: {
       withToken: true,
     },
+  });
+}
+
+/**
+ * @description 获取关注页视频
+ */
+export async function getFollowVideo(_params) {
+  return JRequest.post({
+    url: storeVideoApi.follow + `?openId=${_params.openId}`,
   });
 }
 
