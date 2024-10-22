@@ -304,6 +304,7 @@
               <posters
                 :list="state.collectionList"
                 @click="handleClickCollectionImg"
+                @loadMore="handleCollectionLoadMore"
               />
             </view>
             <empty v-else type="collection" />
@@ -430,16 +431,24 @@ onShareAppMessage((res) => {
   };
 });
 
-/** 加载更多t */
+/** 加载更多推荐 */
 async function loadMoreRecommendVideo() {
   console.log("loadMoreRecommendVideo");
   await getRecommendVideoList();
 }
 
-/** 加载更多t */
+/** 加载更多关注 */
 async function loadMoreFollowVideo() {
   console.log("loadMoreFollowVideo");
   await getFollowVideoList();
+}
+
+/** 加载更多收藏 */
+async function handleCollectionLoadMore() {
+  if (pageVO.current * pageVO.size < pageVO.total) {
+    pageVO.current++;
+    await getCollectionVideoList();
+  }
 }
 
 /** 点击关注 */
@@ -719,8 +728,9 @@ async function getFollowVideoList() {
     setFollowLoading(false);
   }
 }
+
 /** 收藏页分页 */
-const pageVo = reactive<{
+const pageVO = reactive<{
   current: number;
   size: number;
   total: number;
@@ -750,16 +760,16 @@ async function getCollectionVideoList() {
     }
     const _params = {
       data: {
-        pageVo: {
-          current: pageVo.current,
-          size: pageVo.size,
-        },
         openId: openId.value,
-      }
+      },
+      pageVO: {
+        current: pageVO.current,
+        size: pageVO.size,
+      },
     };
     const { records: res, total} = await getFavoriteVideo(_params);
     setCollectionLoading(false);
-    pageVo.total = Number(total);
+    pageVO.total = Number(total);
     if (isArray(res)) {
       state.collectionList.push(...res);
     }
