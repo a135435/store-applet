@@ -1,5 +1,5 @@
 <template>
-  <scroll-view scroll-y enhanced :show-scrollbar="false" class="posters">
+  <scroll-view scroll-y enhanced :show-scrollbar="false" @scrolltolower="emits('loadMore')" class="posters">
     <view
       v-for="(row, rowIndex) in posterRows"
       :key="rowIndex"
@@ -31,6 +31,7 @@ const props = defineProps<{
 /** emits */
 const emits = defineEmits<{
   (e: "click", id: string): void;
+  (e: "loadMore"): void;
 }>();
 
 /** 将list转换为二维数组，每行包含3个项目 */

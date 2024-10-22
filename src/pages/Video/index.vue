@@ -45,7 +45,7 @@
                     v-if="!item?.isFollowed"
                     class="options"
                     :class="{ 'options-active': !item?.isFollowed && follow }"
-                    @click.stop="handleAttention(item.id)"
+                    @click.stop="handleAttention(item, state.recommendVideoList)"
                   >
                     <image :src="addLight" class="follow follow-no" />
                     <image :src="okRed" class="follow follow-yes" />
@@ -179,7 +179,7 @@
                     v-if="!item?.isFollowed"
                     class="options"
                     :class="{ 'options-active': !item?.isFollowed && follow }"
-                    @click.stop="handleAttention(item)"
+                    @click.stop="handleAttention(item, state.followVideoList)"
                   >
                     <image :src="addLight" class="follow follow-no" />
                     <image :src="okRed" class="follow follow-yes" />
@@ -200,7 +200,7 @@
                   </view>
                   <!-- 点赞数量 -->
                   <view class="toolbar-count">
-                    {{ item?.likeCount ? formatNumber(item?.likeCount) : `点赞` }}
+                    {{ item?.likesCount ? formatNumber(item?.likesCount) : `点赞` }}
                   </view>
                 </view>
                 <!-- 评论 -->
@@ -307,6 +307,8 @@
               />
             </view>
             <empty v-else type="collection" />
+            <!-- 视频加载中 -->
+            <VideoLoading :loading="isCollectionLoading" />
           </view>
         </van-tab>
         <template #nav-right>
@@ -330,7 +332,7 @@ import { navigateTo } from "@/routes/utils/navigateUtils";
 import { useBoolean } from "@/hooks/common";
 import { isArray } from "@/utils/isUtils";
 import { formatNumber } from "./utils";
-import { getOpenId, getRecommendVideo, updateActions, getFollowVideo } from "@/services/api";
+import { getOpenId, getRecommendVideo, updateActions, getFollowVideo, addFollow, getFavoriteVideo } from "@/services/api";
 /** 静态资源 */
 import defaultAvatar from "@/static/images/user/defaultAvatar.jpg";
 import okRed from "@/static/images/video/ok-red.png";
@@ -385,6 +387,11 @@ async function onChange(e) {
   } else if (activeName.value === "collection") {
     recommendVideoPlayRef.value?.pause();
     followVideoPlayRef.value?.pause();
+    // 请求收藏页视频列表
+    if (state.collectionList.length === 0) {
+      setCollectionLoading(true);
+      await getCollectionVideoList();
+    }
   }
 }
 
@@ -425,27 +432,54 @@ onShareAppMessage((res) => {
 
 /** 加载更多t */
 async function loadMoreRecommendVideo() {
-  console.log("loadMore");
+  console.log("loadMoreRecommendVideo");
   await getRecommendVideoList();
 }
 
 /** 加载更多t */
-function loadMoreFollowVideo() {
-  console.log("loadMore");
-  // state.followVideoList.push(...state.pushList);
+async function loadMoreFollowVideo() {
+  console.log("loadMoreFollowVideo");
+  await getFollowVideoList();
 }
 
 /** 点击关注 */
 const { bool: follow, setBool: setBoolFollow } = useBoolean();
-function handleAttention(id: string) {
-  setBoolFollow(true);
-  setTimeout(() => {
-    const video = state.recommendVideoList.find((video) => video.id === id);
+function handleAttention(item, videoList: Array<any>) {
+  try {
+    // 判断是否登录
+    if (!token.value) {
+      navigateTo({
+        url: RouteName.Login,
+      });
+      return;
+    }
+    setBoolFollow(true);
+    setTimeout(async () => {
+      const { id } = item;
+      const video = videoList.find((video) => video.id === id);
+      if (video) {
+        video.isFollowed = true;
+        setBoolFollow(false);
+
+        // 关注
+        await addFollow({
+          data: item?.publisherId
+        });
+      }
+    }, 1000);
+  } catch (error) {
+    console.log("关注", error);
+    const video = videoList.find((video) => video.id === item?.id);
     if (video) {
-      video.isFollowed = true;
+      video.isFollowed = false;
       setBoolFollow(false);
     }
-  }, 1000);
+    uni.showToast({
+      title: "关注失败",
+      icon: "none",
+      mask: true,
+    });
+  }
 }
 
 /** 点赞 */
@@ -640,7 +674,7 @@ async function getRecommendVideoList() {
   }
 }
 
-/** 视频是否加载中 */
+/** 关注视频是否加载中 */
 const { bool: isFollowLoading, setBool: setFollowLoading } = useBoolean();
 /**
  * @description 获取关注页视频列表
@@ -673,7 +707,7 @@ async function getFollowVideoList() {
         state.followVideoList.splice(0, excessLength);
       }
 
-      // 推入新的推荐视频
+      // 推入新的关注视频
       state.followVideoList.push(...res);
     }
   } catch (error) {
@@ -683,6 +717,44 @@ async function getFollowVideoList() {
       mask: true,
     });
     setFollowLoading(false);
+  }
+}
+
+/** 收藏页视频是否加载中 */
+const { bool: isCollectionLoading, setBool: setCollectionLoading } = useBoolean();
+/**
+ * @description 获取收藏页视频列表
+ */
+async function getCollectionVideoList() {
+  try {
+    // 判断是否登录
+    if (!token.value) {
+      navigateTo({
+        url: RouteName.Login,
+      });
+      return;
+    }
+    // 获取openid
+    if (!openId.value) {
+      const openid = await getOpenId();
+      userStore.setOpenId(openid);
+    }
+
+    const res = await getFavoriteVideo({
+      openId: openId.value,
+    });
+    setCollectionLoading(false);
+
+    if (isArray(res)) {
+      state.collectionList.push(...res);
+    }
+  } catch (error) {
+    uni.showToast({
+      title: "获取收藏页视频失败",
+      icon: "none",
+      mask: true,
+    });
+    setCollectionLoading(false);
   }
 }
 
@@ -702,8 +774,13 @@ onLoad(
 );
 
 /** 页面显示 */
-onShow(() => {
-  console.log("onShow8");
+onShow(async () => {
+  if (state.followVideoList.length === 0 && activeName.value === "follow") {
+    await getFollowVideoList();
+  }
+  if (state.collectionList.length === 0 && activeName.value === "collection") {
+    await getCollectionVideoList();
+  }
   setSelectedTabKey(routesMap[RouteName.Cart].path);
   setTabbarDisplay(true);
 });

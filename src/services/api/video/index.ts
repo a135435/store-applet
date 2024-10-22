@@ -6,7 +6,7 @@ const enum storeVideoApi {
   userActions = "/applet/video/add/userActions",
   favorite = "/applet/video/page/favorite",
   addFollow = "/customerFollower/addFollow",
-  follow = "/applet/video/page/follow"
+  follow = "/applet/video/page/follow",
 }
 
 /**
@@ -31,6 +31,15 @@ export async function getFollowVideo(_params) {
 }
 
 /**
+ * @description 获取收藏页视频
+ */
+export async function getFavoriteVideo(_params) {
+  return JRequest.post({
+    url: storeVideoApi.favorite + `?openId=${_params.openId}`,
+  });
+}
+
+/**
  * @description 视频用户行为
  */
 export async function updateActions(_params) {
@@ -40,16 +49,6 @@ export async function updateActions(_params) {
         data: _params,
       },
     })
-}
-
-/**
- * @description 小程序视频收藏列表
- */
-export async function getFavoriteVideo(_params) {
-  return JRequest.post({
-    url: storeVideoApi.favorite,
-    params: _params,
-  });
 }
 
 /**
