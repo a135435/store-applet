@@ -56,21 +56,26 @@ export async function videoCommentAdd(params:videoCommentAddType){
 	})
 }
 /** 视频评论删除 */
-export async function videoCommentDelete(id:string,videoId:string){
+export async function videoCommentDelete(videoId:string,id:string){
 	return JRequest.delete({
-		url:VideoCommentEnum.videoCommentDelete,
-		params:{
-            id,videoId
-        }
+		url:`${VideoCommentEnum.videoCommentDelete}?id=${id}&&videoId=${videoId}`,
 	})
 }
 
+export interface videoCommentLikeType {
+    data:{
+        /** 点赞 */
+        likeAction:0|1 | number
+        /** 视频ID */
+        videoId:string
+        /** 评论ID */
+        commentId:string
+    },
+}
 /** 视频评论点赞 */
-export async function videoCommentLike(likeAction:0|1,videoId:string,commentId:string){
-	return JRequest.delete({
+export async function videoCommentLike(params:videoCommentLikeType){
+	return JRequest.post({
 		url:VideoCommentEnum.videoCommentLike,
-		params:{
-            likeAction,videoId,commentId
-        }
+		params,
 	})
 }

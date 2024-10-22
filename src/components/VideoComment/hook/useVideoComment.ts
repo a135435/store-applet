@@ -1,6 +1,6 @@
 import { ref,reactive } from "vue";
 import dayjs from "dayjs";
-import { videoCommentPage,videoCommentAdd,videoCommentDelete,videoCommentLike} from "@/services/api/videoComment"
+import { videoCommentPage,videoCommentAdd,videoCommentDelete,videoCommentLike,type videoCommentLikeType} from "@/services/api/videoComment"
 import { getUserInfo } from "@/services/api/user";
 type commentPageVOType =  {
 	current: number,
@@ -38,7 +38,12 @@ async function getVideoCommentPage(videoId) {
     if(commentPageVO.current == 1){
       commentList.value = records
     }else{
-      commentList.value.push(...records)
+      for (const item of records) {
+        const exists = commentList.value.some(existingItem => existingItem.id === item.id);
+        if (!exists) {
+          commentList.value.push(item);
+        }
+      }
     }
   } catch (e) {
       uni.showToast({
@@ -72,7 +77,7 @@ async function AddvideoComment(videoId,comment,isAuthor) {
         videoId,comment,isAuthor
       }
     }
-    await videoCommentAdd(params)
+    const res = await videoCommentAdd(params)
     uni.hideLoading();
     commentVal.value = ''
     uni.showToast({
@@ -80,7 +85,7 @@ async function AddvideoComment(videoId,comment,isAuthor) {
       icon: "none",
       mask: true,
     });
-    await getVideoCommentPage(videoId)
+    commentList.value.push(res.records)
   } catch (e) {
       uni.hideLoading();
       uni.showToast({
@@ -90,6 +95,7 @@ async function AddvideoComment(videoId,comment,isAuthor) {
       });
   }
 }
+
 /**删除视频评论
  * @param {string} videoId 视频ID
  * @param {string} id 评论ID
@@ -119,16 +125,16 @@ async function deleteVideoComment(videoId,id) {
  * @param {string} videoId 视频ID
  * @param {string} commentId 评论ID
  */
-async function likeVideoComment(likeAction,videoId,commentId) {
+async function likeVideoComment(params:videoCommentLikeType) {
   try {
-    await videoCommentLike(likeAction,videoId,commentId )
-    const index =  commentList.value.findIndex(item => item.id === commentId);
+    await videoCommentLike(params)
+    const index =  commentList.value.findIndex(item => item.id === params.data.commentId);
     if(index != -1){
-      commentList.value[index].isLike =likeAction == 1 ? true : false
-      commentList.value[index].likesCount = likeAction == 1 ? commentList.value[index].likesCount + 1 : commentList.value[index].likesCount - 1
+      commentList.value[index].isLike =params.data.likeAction == 1 ? true : false
+      commentList.value[index].likesCount = params.data.likeAction == 1 ? commentList.value[index].likesCount + 1 : commentList.value[index].likesCount - 1
     }
     uni.showToast({
-      title: `${likeAction == 1?'点赞':'取消点赞'}成功`,
+      title: `${params.data.likeAction == 1?'点赞':'取消点赞'}成功`,
       icon: "none",
       mask: true,
     });

@@ -26,7 +26,7 @@
 								<view class="msg-bottom">
 									<view class="announce">
 										<text>{{ commentTimeTransition(item.createTime) }}</text>
-										<text v-if="item.isAuthor == 1 && item.isDeleted == 1" class="delete" @click="deleteCon(item)">删除</text>
+										<text v-if="item.userId == userIdRef && item.isDeleted == 0" class="delete" @click="deleteCon(item)">删除</text>
 									</view>
 									<view class="upvote" @click="debounceInitUpvote(item)">
 										<van-image round width="32rpx" height="32rpx" fit="contain"
@@ -41,6 +41,7 @@
 				</view>
 				<view v-else class="noComment" >
 					暂无评论
+					<LoadLoading :show="isLoadingRef" :status="loadStatusRef" />
 				</view>
 			</scroll-view>
 			<CommentSend v-model:showEmoji="isEmoji" @send="handleSend"></CommentSend>
@@ -50,6 +51,7 @@
 
 <script setup lang="ts">
 import { ref, watch, computed, type StyleValue } from "vue";
+import { onLoad,onShow } from "@dcloudio/uni-app";
 import DefaultAvatar from "@/static/images/prescription/defaultAvatar.png"
 import CloseIcon from "@/static/images/videoComment/close.png"
 import Upvote from "@/static/images/videoComment/upvote.png"
@@ -59,9 +61,9 @@ import { _debounce } from "@/utils/commonUtils"
 import CommentSend from "./commentSend.vue"
 import { useVideoComment } from "./hook/useVideoComment"
 import { auditStateEnum } from "@/enum/videoCommentEnum"
-// import { userInfoStore } from "@/stores/modules/user";
-// import { storeToRefs } from "pinia";
-// const { userInfo } = storeToRefs(userInfoStore());
+import { userInfoStore } from "@/stores/modules/user";
+import { storeToRefs } from "pinia";
+const { userInfo,token } = storeToRefs(userInfoStore());
 interface Props {
 	show: boolean;
 	customStyle: StyleValue;
@@ -97,11 +99,12 @@ const _show = computed({
 	set: (val) => emits("update:show", val),
 });
 const isEmoji = ref<boolean>(false)
+const isPageList = ref<boolean>(false)
 //加载评论分页
 const handleLoad = () => {
 	if (commentPageVO.current * commentPageVO.size < commentTotal.value && !isLoadingRef.value) {
 		commentPageVO.current++;
-	   getVideoCommentPage(123);
+	   getVideoCommentPage(props.videoId);
 	}
 };
 const onClose = () => {
@@ -114,7 +117,7 @@ const deleteCon = (item) => {
 		content: '确定删除该该评论吗？',
 		success: async function (res) {
 			if (res.confirm) {
-				deleteVideoComment(item.videoId,item.userId)
+				deleteVideoComment(item.videoId,item.id)
 			}
 		}
 	})
@@ -133,18 +136,30 @@ const handleSend = (value) => {
 }
 // 评论点赞
 async function handleUpvote(item) {
-	likeVideoComment(item.isLike?0:1,item.videoId,item.id)
+	const params = {
+		data:{
+			likeAction:item.isLike? 0:1,
+			videoId:item.videoId,
+			commentId:item.id,
+		}
+	} 
+	likeVideoComment(params)
 }
 //防止多次触发点赞
 const debounceInitUpvote = _debounce(handleUpvote, 200)
 
-// watch(
-// 	() => props.videoId,(newVal) => {
-// 		if (newVal) {
-// 			resetPage()
-// 		}
-// 	}
-// )
+onLoad((e)=>{
+    if(!token.value){
+        isPageList.value = true
+    }
+})
+// 控制登录返回请求
+onShow(()=>{
+    if(isPageList.value && token.value && !userIdRef.value){
+        isPageList.value = false
+        getUserInfoFn()
+    }
+})
 watch(
 	() => props.show,(newVal) => {
 		if (newVal && props.videoId) {
@@ -154,7 +169,7 @@ watch(
 			resetPage()
 			getVideoCommentPage(props.videoId)
 		}
-	},{immediate:true}
+	}
 )
 </script>
 
