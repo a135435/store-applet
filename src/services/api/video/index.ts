@@ -35,7 +35,8 @@ export async function getFollowVideo(_params) {
  */
 export async function getFavoriteVideo(_params) {
   return JRequest.post({
-    url: storeVideoApi.favorite + `?openId=${_params.openId}`,
+    url: storeVideoApi.favorite,
+    params: _params,
   });
 }
 

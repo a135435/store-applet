@@ -7,7 +7,7 @@
     >
       <view v-for="item in row" :key="item.id" class="poster-item" @click="emits('click', item?.id)">
         <image
-          :src="item.imgSrc"
+          :src="item.coverImagePath"
           lazy-load
           mode="aspectFill"
           class="poster-img"
@@ -24,7 +24,7 @@ import { computed } from "vue";
 const props = defineProps<{
   list: Array<{
     id: string;
-    imgSrc: string;
+    coverImagePath: string;
   }>;
 }>();
 

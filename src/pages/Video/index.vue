@@ -413,7 +413,7 @@ const shareInfo = ref({
 });
 /** 更新分享信息 */
 const updateShareInfo = (info) => {
-  console.log("updateShareInfo", info);
+  // console.log("updateShareInfo", info);
   shareInfo.value = info;
 };
 /** 设置页面的分享信息 */
@@ -719,7 +719,16 @@ async function getFollowVideoList() {
     setFollowLoading(false);
   }
 }
-
+/** 收藏页分页 */
+const pageVo = reactive<{
+  current: number;
+  size: number;
+  total: number;
+}>({
+  current: 1,
+  size: 30,
+  total: 0,
+});
 /** 收藏页视频是否加载中 */
 const { bool: isCollectionLoading, setBool: setCollectionLoading } = useBoolean();
 /**
@@ -739,12 +748,18 @@ async function getCollectionVideoList() {
       const openid = await getOpenId();
       userStore.setOpenId(openid);
     }
-
-    const res = await getFavoriteVideo({
-      openId: openId.value,
-    });
+    const _params = {
+      data: {
+        pageVo: {
+          current: pageVo.current,
+          size: pageVo.size,
+        },
+        openId: openId.value,
+      }
+    };
+    const { records: res, total} = await getFavoriteVideo(_params);
     setCollectionLoading(false);
-
+    pageVo.total = Number(total);
     if (isArray(res)) {
       state.collectionList.push(...res);
     }
