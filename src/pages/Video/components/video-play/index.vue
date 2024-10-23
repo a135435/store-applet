@@ -501,7 +501,7 @@ watch(
     if (props.videoList?.length) {
       state.originList = props.videoList;
       if (state.isFirstLoad || !state.videoContexts?.length) {
-        initSwiperData();
+        if(props.type !== 'live') initSwiperData();
         initVideoContexts();
       }
     }

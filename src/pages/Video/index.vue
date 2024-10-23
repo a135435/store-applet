@@ -32,6 +32,7 @@
               :autoplay="activeName === 'recommend'"
               @shareInfo="updateShareInfo"
               @loadMore="loadMoreRecommendVideo"
+              @change="handleChange"
             >
               <template #right-toolbar="{ item }">
                 <!-- 头像 -->
@@ -166,6 +167,7 @@
               :autoplay="activeName === 'follow'"
               @shareInfo="updateShareInfo"
               @loadMore="loadMoreFollowVideo"
+              @change="handleChange"
             >
               <template #right-toolbar="{ item }">
                 <!-- 头像 -->
@@ -635,6 +637,21 @@ async function onShare(item, videoList: Array<any>) {
       icon: "none",
       mask: true,
     });
+  }
+}
+
+/** 观看记录 */
+async function handleChange({ detail }) {
+  // console.log("handleChange", detail);
+  try {
+    const { id } = detail;
+    await updateActions({
+      openId: openId.value,
+      videoId: id,
+      isView: 1,
+    });
+  } catch (error) {
+    console.log("handleChange error", error);
   }
 }
 
