@@ -254,7 +254,7 @@
                   @click.stop="onProductDetail(item.productVideoDTO)"
                 >
                   <image
-                    src="https://ts1.cn.mm.bing.net/th/id/R-C.9140b64c5a462d4da122d075ce8a03b4?rik=qDXxQAlGSyVLwg&riu=http%3a%2f%2fwww.genyidesign.com%2fuploads%2fallimg%2f220605%2f1-220605221449.jpg&ehk=cjx13rFvRpkIpuZp6Q%2bun%2ftTgW0Qyhy2iiRsdXExJn8%3d&risl=&pid=ImgRaw&r=0"
+                    :src="item.productVideoDTO.firstImg"
                     mode="aspectFill"
                     class="video-product-img"
                   />
