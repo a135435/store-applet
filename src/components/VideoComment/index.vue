@@ -90,6 +90,7 @@ const {
 	getUserInfoFn,
 	userIdRef,
 	likeVideoComment,
+	getCommentConfigsFn
 } = useVideoComment()
 const emits = defineEmits<{
 	(e: "update:show", val: boolean): void;
@@ -155,9 +156,9 @@ onLoad((e)=>{
 })
 // 控制登录返回请求
 onShow(()=>{
-    if(isPageList.value && token.value && !userIdRef.value){
+    if(isPageList.value && token.value){
         isPageList.value = false
-        getUserInfoFn()
+		getCommentConfigsFn()
     }
 })
 watch(

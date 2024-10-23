@@ -7,6 +7,7 @@ const enum VideoCommentEnum{
     videoCommentAdd = "/applet/videoComment/add",
     videoCommentDelete = "/applet/videoComment/delete",
     videoCommentLike = "/applet/videoCommentLike/like",
+    getCommentConfigs = "/applet/globalConfigs/getCommentConfigs",
     
 }
 
@@ -77,5 +78,12 @@ export async function videoCommentLike(params:videoCommentLikeType){
 	return JRequest.post({
 		url:VideoCommentEnum.videoCommentLike,
 		params,
+	})
+}
+
+/** 获取用户评论配置 */
+export async function getCommentConfigs(){
+	return JRequest.get({
+		url:VideoCommentEnum.getCommentConfigs,
 	})
 }

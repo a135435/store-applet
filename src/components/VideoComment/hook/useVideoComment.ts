@@ -1,6 +1,6 @@
 import { ref,reactive } from "vue";
 import dayjs from "dayjs";
-import { videoCommentPage,videoCommentAdd,videoCommentDelete,videoCommentLike,type videoCommentLikeType} from "@/services/api/videoComment"
+import { videoCommentPage,videoCommentAdd,videoCommentDelete,videoCommentLike,getCommentConfigs,type videoCommentLikeType} from "@/services/api/videoComment"
 import { getUserInfo } from "@/services/api/user";
 type commentPageVOType =  {
 	current: number,
@@ -10,6 +10,12 @@ const commentPageVO = reactive<commentPageVOType>(
   {
     current: 1,
     size: 20,
+  }
+)
+const commentConfigReactive = reactive<{isButtonLimit:boolean,isCommentLimit:boolean}>(
+  {
+    isButtonLimit: false,
+    isCommentLimit: false,
   }
 )
 const commentTotal = ref<number>(0)
@@ -85,7 +91,9 @@ async function AddvideoComment(videoId,comment,isAuthor) {
       icon: "none",
       mask: true,
     });
-    commentList.value.push(res.records)
+    console.log(res,123);
+    
+    commentList.value.push(res)
   } catch (e) {
       uni.hideLoading();
       uni.showToast({
@@ -101,18 +109,24 @@ async function AddvideoComment(videoId,comment,isAuthor) {
  * @param {string} id 评论ID
  */
 async function deleteVideoComment(videoId,id) {
+  uni.showLoading({
+      title: "删除中...",
+      mask: true,
+  });
   try {
     await videoCommentDelete(videoId,id)
     const index =  commentList.value.findIndex(item => item.id === id);
     if(index != -1){
       commentList.value.splice(index, 1);
     }
+    uni.hideLoading();
     uni.showToast({
       title: `删除成功`,
       icon: "none",
       mask: true,
   });
   } catch (e) {
+      uni.hideLoading();
       uni.showToast({
           title: `删除评论失败：${e}`,
           icon: "none",
@@ -146,12 +160,25 @@ async function likeVideoComment(params:videoCommentLikeType) {
       });
   }
 }
-// 获取个人信息
+/**获取个人信息 */
 const getUserInfoFn = () => {
   getUserInfo().then((res) => {
       userIdRef.value = res.id
   }).catch((err) => {
       const errText = err.data?.message || '获取个人信息失败'
+      uni.showToast({
+          title: errText,
+          icon: 'none'
+      })
+  })
+}
+/**获取评论配置 */
+const getCommentConfigsFn = () => {
+  getCommentConfigs().then((res) => {
+    commentConfigReactive.isButtonLimit = res.isButtonLimit
+    commentConfigReactive.isCommentLimit = res.isCommentLimit
+  }).catch((err) => {
+      const errText = err.data?.message || '获取配置失败'
       uni.showToast({
           title: errText,
           icon: 'none'
@@ -201,6 +228,6 @@ export function useVideoComment(){
       deleteVideoComment,
       resetPage,
       likeVideoComment,
-      userIdRef,getUserInfoFn,commentVal
+      userIdRef,getUserInfoFn,commentVal,commentConfigReactive,getCommentConfigsFn
     }
 }
