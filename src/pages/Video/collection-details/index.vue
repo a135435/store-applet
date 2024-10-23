@@ -22,7 +22,9 @@
     <!-- 视频 -->
     <view class="video-wrapper">
       <VideoPlay
+        v-if="state.collectionVideoList"
         ref="collectionVideoPlayRef"
+        autoplay
         type="live"
         :videoList="state.collectionVideoList"
         @shareInfo="updateShareInfo"
@@ -150,12 +152,14 @@
 import { ref, reactive, onMounted } from "vue";
 import { storeToRefs } from "pinia";
 import { RouteName } from "@/routes/enums/routeNameEnum";
-import { onShow, onLoad, onShareAppMessage } from "@dcloudio/uni-app";
+import { onLoad, onShareAppMessage } from "@dcloudio/uni-app";
 import { useRectInfo } from "@/hooks/common";
 import { navigateTo, navigateBack } from "@/routes/utils/navigateUtils";
 import { formatNumber } from "../utils";
 import { useBoolean } from "@/hooks/common";
 import { userInfoStore } from "@/stores/modules/user";
+import { createCacheStorage } from "@/utils/cache/storage";
+import { CacheConfig } from "@/utils/cache/config";
 import { updateActions, addFollow } from "@/services/api";
 /** 静态资源 */
 import defaultAvatar from "@/static/images/user/defaultAvatar.jpg";
@@ -170,15 +174,20 @@ import share from "@/static/svg/share.svg";
 /** 相关组件 */
 import DefaultLayouts from "@/layouts/default.vue";
 import VideoPlay from "../components/video-play/index.vue";
+import Price from "../components/price.vue";
 
+const storage = createCacheStorage(CacheConfig.Collection);
 const { rectInfo } = useRectInfo();
 /** 用户状态 */
 const { token, openId } = storeToRefs(userInfoStore());
-const userStore = userInfoStore();
+const collectionVideoPlayRef = ref<InstanceType<typeof VideoPlay> | null>(null);
+const currentVideoId = ref<string | null>(null);
 
 /** 视频数据 */
 const state = reactive({
-  collectionVideoList: [],
+  collectionVideoList: [
+    ...storage.get()
+  ],
 });
 
 /** 返回 */
@@ -399,6 +408,27 @@ async function onShare(id: string) {
 function onBuy() {
   console.log("onBuy");
 }
+
+/** 播放第几个 */
+const playIndex = (index: number) => {
+  collectionVideoPlayRef.value?.goToVideo(index);
+};
+
+/** 页面加载回调 */
+onLoad(
+  async (options: {
+    id: string; // 视频id
+  }) => {
+    currentVideoId.value = options.id;
+  }
+);
+
+onMounted(() => {
+  const index = state.collectionVideoList.findIndex(video => video.id === currentVideoId.value);
+  if (index !== -1) {
+    playIndex(index);
+  }
+})
 </script>
 
 <style lang="scss" scoped>

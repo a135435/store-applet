@@ -333,6 +333,8 @@ import { navigateTo } from "@/routes/utils/navigateUtils";
 import { useBoolean } from "@/hooks/common";
 import { isArray } from "@/utils/isUtils";
 import { formatNumber } from "./utils";
+import { createCacheStorage } from "@/utils/cache/storage";
+import { CacheConfig } from "@/utils/cache/config";
 import { getOpenId, getRecommendVideo, updateActions, getFollowVideo, addFollow, getFavoriteVideo } from "@/services/api";
 /** 静态资源 */
 import defaultAvatar from "@/static/images/user/defaultAvatar.jpg";
@@ -350,7 +352,9 @@ import VideoPlay from "./components/video-play/index.vue";
 import empty from "./components/empty.vue";
 import posters from "./components/posters.vue";
 import VideoLoading from "./components/video-loading.vue";
+import Price from "./components/price.vue";
 
+const storage = createCacheStorage(CacheConfig.Collection);
 /** 用户状态 */
 const { token, openId } = storeToRefs(userInfoStore());
 const userStore = userInfoStore();
@@ -772,6 +776,7 @@ async function getCollectionVideoList() {
     pageVO.total = Number(total);
     if (isArray(res)) {
       state.collectionList.push(...res);
+      storage.set(state.collectionList);
     }
   } catch (error) {
     uni.showToast({

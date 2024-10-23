@@ -109,7 +109,6 @@ import { useVideoState } from "../../hooks";
 import { useBoolean } from "@/hooks/common";
 /** 相关组件 */
 import VideoPause from "../video-pause.vue";
-import Price from "../price.vue";
 import empty from "../empty.vue";
 
 interface IvideoItem {
@@ -468,6 +467,16 @@ function initSwiperData(originIndex = state.originIndex) {
   }
 }
 
+/**
+ * @description 切换视频
+ */
+ function goToVideo(index) {
+  state.originIndex = index;
+  state.displayIndex = 0;
+  state.isFirstLoad = false;
+  initSwiperData(index);
+}
+
 let loadTimer: any = null;
 
 // 在组件挂载时，延迟加载所有视频，优化首屏性能
@@ -501,10 +510,12 @@ watch(
 );
 
 defineExpose({
+  initSwiperData,
   togglePlay,
   playSeeked,
   pause,
-  play
+  play,
+  goToVideo
 });
 </script>
 
