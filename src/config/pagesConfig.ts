@@ -39,7 +39,8 @@ export const prodConfig:PagesConfig = {
 		routesMap[RouteName.IntegralHome],
 		routesMap[RouteName.PointsRecord],
 		routesMap[RouteName.PointsExchange],
-		routesMap[RouteName.jtLogin]
+		routesMap[RouteName.jtLogin],
+		routesMap[RouteName.CollectionVideoDetail]
 	],
 	"globalStyle": {
 		"navigationBarTextStyle": "black",
@@ -91,6 +92,7 @@ export const prodConfig:PagesConfig = {
 			"van-datetime-picker": "/wxcomponents/vant/datetime-picker/index",
 			"van-count-down":"/wxcomponents/vant/count-down/index",
 			"van-progress":"/wxcomponents/vant/progress/index",
+			"van-config-provider":"/wxcomponents/vant/config-provider/index",
 		}
 	},
 	"tabBar": {

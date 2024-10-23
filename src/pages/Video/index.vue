@@ -1,0 +1,989 @@
+<template>
+  <TabbarLayouts
+    :themeVars="{
+      tabsLineHeight: '80rpx',
+      tabsNavBackgroundColor: 'transparent',
+      tabTextColor: '#fff',
+      tabActiveTextColor: '#fff',
+      tabFontSize: '32rpx',
+      sliderButtonWidth: '12rpx',
+      sliderButtonHeight: '12rpx',
+      sliderInactiveBackgroundColor: '#343434',
+    }"
+  >
+    <view class="video-play-wrapper">
+      <van-tabs
+        lazy-render
+        :active="activeName"
+        @change="onChange"
+        swipeable
+        color="#fff"
+        line-width="40rpx"
+        :style="{
+          '--tabs-top': `${rectInfo.top}px`,
+        }"
+      >
+        <van-tab title="推荐" name="recommend">
+          <view class="tab-content">
+            <VideoPlay
+              v-if="state.recommendVideoList.length"
+              ref="recommendVideoPlayRef"
+              :videoList="state.recommendVideoList"
+              :autoplay="activeName === 'recommend'"
+              @shareInfo="updateShareInfo"
+              @loadMore="loadMoreRecommendVideo"
+            >
+              <template #right-toolbar="{ item }">
+                <!-- 头像 -->
+                <view class="avatar-ctn mb-40rpx">
+                  <image
+                    :src="item?.customerImg ? item?.customerImg : defaultAvatar"
+                    class="avatar"
+                  />
+                  <!-- 关注 -->
+                  <view
+                    v-if="!item?.isFollowed"
+                    class="options"
+                    :class="{ 'options-active': !item?.isFollowed && follow }"
+                    @click.stop="handleAttention(item, state.recommendVideoList)"
+                  >
+                    <image :src="addLight" class="follow follow-no" />
+                    <image :src="okRed" class="follow follow-yes" />
+                  </view>
+                </view>
+                <!-- 点赞 -->
+                <view class="toolbar-ctn mb-24rpx">
+                  <view
+                    class="toolbar-icon"
+                    @click.stop="handleLiked(item, state.recommendVideoList)"
+                  >
+                    <image
+                      v-if="!item?.isLiked"
+                      :src="love"
+                      class="toolbar-image"
+                    />
+                    <image v-else :src="loved" class="toolbar-image" />
+                  </view>
+                  <!-- 点赞数量 -->
+                  <view class="toolbar-count">
+                    {{ item?.likesCount ? formatNumber(item?.likesCount) : `点赞` }}
+                  </view>
+                </view>
+                <!-- 评论 -->
+                <view class="toolbar-ctn mb-24rpx">
+                  <view
+                    class="toolbar-icon"
+                    @click.stop="handleComment(item)"
+                  >
+                    <image :src="comment" class="toolbar-image" />
+                  </view>
+                  <!-- 评论数量 -->
+                  <view class="toolbar-count mt-4rpx">
+                    {{ item?.commentsCount ? formatNumber(item?.commentsCount) : `评论` }}
+                  </view>
+                </view>
+                <!-- 收藏 -->
+                <view class="toolbar-ctn mb-24rpx">
+                  <view
+                    class="toolbar-icon"
+                    @click.stop="handleStar(item, state.recommendVideoList)"
+                  >
+                    <image
+                      v-if="!item.isFavorite"
+                      :src="star"
+                      class="toolbar-image"
+                    />
+                    <image v-else :src="stared" class="toolbar-image" />
+                  </view>
+                  <!-- 收藏数量 -->
+                  <view class="toolbar-count mt-4rpx">
+                    {{ item?.favoritesCount ? formatNumber(item?.favoritesCount) : `收藏` }}
+                  </view>
+                </view>
+                <!-- 分享 -->
+                <view class="toolbar-ctn mb-24rpx">
+                  <view class="toolbar-icon" @click.stop="">
+                    <image :src="share" class="toolbar-image" />
+                    <button open-type="share"></button>
+                  </view>
+                  <!-- 分享数量 -->
+                  <view class="toolbar-count mt-4rpx">
+                    {{ item?.sharesCount ? formatNumber(item?.sharesCount) : `转发` }}
+                  </view>
+                </view>
+              </template>
+              <template #video-footer="{ item }">
+                <!-- 商品信息 -->
+                <view
+                  v-if="item?.productVideoDTO"
+                  class="video-product"
+                  @click.stop=""
+                >
+                  <image
+                    src="https://ts1.cn.mm.bing.net/th/id/R-C.9140b64c5a462d4da122d075ce8a03b4?rik=qDXxQAlGSyVLwg&riu=http%3a%2f%2fwww.genyidesign.com%2fuploads%2fallimg%2f220605%2f1-220605221449.jpg&ehk=cjx13rFvRpkIpuZp6Q%2bun%2ftTgW0Qyhy2iiRsdXExJn8%3d&risl=&pid=ImgRaw&r=0"
+                    mode="aspectFill"
+                    class="video-product-img"
+                  />
+                  <view class="video-product-desc">
+                    <!-- 商品名 -->
+                    <text class="video-product-title">{{
+                      `【${item?.productVideoDTO?.specName}】${item?.productVideoDTO?.frontName}`
+                    }}</text>
+                    <!-- 价格 -->
+                    <view class="video-product-price">
+                      <Price
+                        :productSku="{ price: item?.productVideoDTO?.price }"
+                      />
+                      <!-- 购买 -->
+                      <van-button
+                        type="danger"
+                        size="small"
+                        custom-style="width: 112rpx;height: 40rpx;background: #ff3b2f;border-radius: 8rpx;"
+                        @click.stop="onBuy"
+                        >购买</van-button
+                      >
+                    </view>
+                  </view>
+                </view>
+                <!-- 作者 -->
+                <view class="video-author">{{ `@${item?.customerName}` }}</view>
+                <!-- 视频文案 -->
+                <view class="video-desc">{{ item?.description }}</view>
+              </template>
+            </VideoPlay>
+            <!-- 视频为空 -->
+            <empty v-else />
+            <!-- 视频加载中 -->
+            <VideoLoading :loading="isLoading" />
+          </view>
+        </van-tab>
+        <van-tab title="关注" name="follow">
+          <view class="tab-content">
+            <VideoPlay
+              v-if="state.followVideoList.length"
+              ref="followVideoPlayRef"
+              :videoList="state.followVideoList"
+              :autoplay="activeName === 'follow'"
+              @shareInfo="updateShareInfo"
+              @loadMore="loadMoreFollowVideo"
+            >
+              <template #right-toolbar="{ item }">
+                <!-- 头像 -->
+                <view class="avatar-ctn mb-40rpx">
+                  <image
+                    :src="item?.customerImg ? item?.customerImg : defaultAvatar"
+                    class="avatar"
+                  />
+                  <!-- 关注 -->
+                  <view
+                    v-if="!item?.isFollowed"
+                    class="options"
+                    :class="{ 'options-active': !item?.isFollowed && follow }"
+                    @click.stop="handleAttention(item, state.followVideoList)"
+                  >
+                    <image :src="addLight" class="follow follow-no" />
+                    <image :src="okRed" class="follow follow-yes" />
+                  </view>
+                </view>
+                <!-- 点赞 -->
+                <view class="toolbar-ctn mb-24rpx">
+                  <view
+                    class="toolbar-icon"
+                    @click.stop="handleLiked(item, state.followVideoList)"
+                  >
+                    <image
+                      v-if="!item?.isLiked"
+                      :src="love"
+                      class="toolbar-image"
+                    />
+                    <image v-else :src="loved" class="toolbar-image" />
+                  </view>
+                  <!-- 点赞数量 -->
+                  <view class="toolbar-count">
+                    {{ item?.likesCount ? formatNumber(item?.likesCount) : `点赞` }}
+                  </view>
+                </view>
+                <!-- 评论 -->
+                <view class="toolbar-ctn mb-24rpx">
+                  <view
+                    class="toolbar-icon"
+                    @click.stop="handleComment(item)"
+                  >
+                    <image :src="comment" class="toolbar-image" />
+                  </view>
+                  <!-- 评论数量 -->
+                  <view class="toolbar-count mt-4rpx">
+                    {{ item?.commentsCount ? formatNumber(item?.commentsCount) : `评论` }}
+                  </view>
+                </view>
+                <!-- 收藏 -->
+                <view class="toolbar-ctn mb-24rpx">
+                  <view
+                    class="toolbar-icon"
+                    @click.stop="handleStar(item, state.followVideoList)"
+                  >
+                    <image
+                      v-if="!item.isFavorite"
+                      :src="star"
+                      class="toolbar-image"
+                    />
+                    <image v-else :src="stared" class="toolbar-image" />
+                  </view>
+                  <!-- 收藏数量 -->
+                  <view class="toolbar-count mt-4rpx">
+                    {{ item?.favoritesCount ? formatNumber(item?.favoritesCount) : `收藏` }}
+                  </view>
+                </view>
+                <!-- 分享 -->
+                <view class="toolbar-ctn mb-24rpx">
+                  <view class="toolbar-icon" @click.stop="">
+                    <image :src="share" class="toolbar-image" />
+                    <button open-type="share"></button>
+                  </view>
+                  <!-- 分享数量 -->
+                  <view class="toolbar-count mt-4rpx">
+                    {{ item?.sharesCount ? formatNumber(item?.sharesCount) : `转发` }}
+                  </view>
+                </view>
+              </template>
+              <template #video-footer="{ item }">
+                <!-- 商品信息 -->
+                <view
+                  v-if="item?.productVideoDTO"
+                  class="video-product"
+                  @click.stop=""
+                >
+                  <image
+                    src="https://ts1.cn.mm.bing.net/th/id/R-C.9140b64c5a462d4da122d075ce8a03b4?rik=qDXxQAlGSyVLwg&riu=http%3a%2f%2fwww.genyidesign.com%2fuploads%2fallimg%2f220605%2f1-220605221449.jpg&ehk=cjx13rFvRpkIpuZp6Q%2bun%2ftTgW0Qyhy2iiRsdXExJn8%3d&risl=&pid=ImgRaw&r=0"
+                    mode="aspectFill"
+                    class="video-product-img"
+                  />
+                  <view class="video-product-desc">
+                    <!-- 商品名 -->
+                    <text class="video-product-title">{{
+                      `【${item?.productVideoDTO?.specName}】${item?.productVideoDTO?.frontName}`
+                    }}</text>
+                    <!-- 价格 -->
+                    <view class="video-product-price">
+                      <Price
+                        :productSku="{ price: item?.productVideoDTO?.price }"
+                      />
+                      <!-- 购买 -->
+                      <van-button
+                        type="danger"
+                        size="small"
+                        custom-style="width: 112rpx;height: 40rpx;background: #ff3b2f;border-radius: 8rpx;"
+                        @click.stop="onBuy"
+                        >购买</van-button
+                      >
+                    </view>
+                  </view>
+                </view>
+                <!-- 作者 -->
+                <view class="video-author">{{ `@${item?.customerName}` }}</view>
+                <!-- 视频文案 -->
+                <view class="video-desc">{{ item?.description }}</view>
+              </template>
+            </VideoPlay>
+            <!-- 视频为空 -->
+            <empty v-else type="follow" />
+            <!-- 视频加载中 -->
+            <VideoLoading :loading="isFollowLoading" />
+          </view>
+        </van-tab>
+        <van-tab title="收藏" name="collection">
+          <view class="tab-content">
+            <view
+              v-if="state.collectionList.length"
+              class="collection-wrapper"
+              :style="{
+                paddingTop: `${rectInfo.bottom + 35}px`,
+                height: `calc(100% - ${rectInfo.bottom + 35}px)`,
+              }"
+            >
+              <posters
+                :list="state.collectionList"
+                @click="handleClickCollectionImg"
+                @loadMore="handleCollectionLoadMore"
+              />
+            </view>
+            <empty v-else type="collection" />
+            <!-- 视频加载中 -->
+            <VideoLoading :loading="isCollectionLoading" />
+          </view>
+        </van-tab>
+        <template #nav-right>
+          <view style="width: 200px"></view>
+        </template>
+      </van-tabs>
+    </view>
+  </TabbarLayouts>
+</template>
+
+<script lang="ts" setup>
+import { ref, reactive } from "vue";
+import { storeToRefs } from "pinia";
+import { onShow, onLoad, onShareAppMessage } from "@dcloudio/uni-app";
+import { routesMap } from "@/routes/maps";
+import { RouteName } from "@/routes/enums/routeNameEnum";
+import { useTabbar } from "@/components/Tabbar/hooks/useTabbar";
+import { useRectInfo } from "@/hooks/common";
+import { userInfoStore } from "@/stores/modules/user";
+import { navigateTo } from "@/routes/utils/navigateUtils";
+import { useBoolean } from "@/hooks/common";
+import { isArray } from "@/utils/isUtils";
+import { formatNumber } from "./utils";
+import { getOpenId, getRecommendVideo, updateActions, getFollowVideo, addFollow, getFavoriteVideo } from "@/services/api";
+/** 静态资源 */
+import defaultAvatar from "@/static/images/user/defaultAvatar.jpg";
+import okRed from "@/static/images/video/ok-red.png";
+import addLight from "@/static/svg/add-light.svg";
+import love from "@/static/svg/love.svg";
+import loved from "@/static/svg/loved.svg";
+import comment from "@/static/svg/comment.svg";
+import star from "@/static/svg/star.svg";
+import stared from "@/static/svg/stared.svg";
+import share from "@/static/svg/share.svg";
+/** 相关组件 */
+import TabbarLayouts from "@/layouts/tabbar.vue";
+import VideoPlay from "./components/video-play/index.vue";
+import empty from "./components/empty.vue";
+import posters from "./components/posters.vue";
+import VideoLoading from "./components/video-loading.vue";
+
+/** 用户状态 */
+const { token, openId } = storeToRefs(userInfoStore());
+const userStore = userInfoStore();
+/** tabbar */
+const { setSelectedTabKey, setTabbarDisplay } = useTabbar();
+const { rectInfo } = useRectInfo();
+const recommendVideoPlayRef = ref<InstanceType<typeof VideoPlay> | null>(null);
+const followVideoPlayRef = ref<InstanceType<typeof VideoPlay> | null>(null);
+
+/** 视频数据 */
+const state = reactive({
+  recommendVideoList: [],
+  followVideoList: [],
+  collectionList: [],
+});
+
+/** tab状态 */
+const activeName = ref<"recommend" | "follow" | "collection">("recommend");
+
+/** tab切换 */
+async function onChange(e) {
+  activeName.value = e.detail.name;
+  shareInfo.value = { title: "", imageUrl: "", videoId: null };
+  if (activeName.value === "recommend") {
+    followVideoPlayRef.value?.pause();
+    recommendVideoPlayRef.value?.play();
+  } else if (activeName.value === "follow") {
+    recommendVideoPlayRef.value?.pause();
+    // 请求关注页视频列表
+    if (state.followVideoList.length === 0) {
+      setFollowLoading(true);
+      await getFollowVideoList();
+    }
+    followVideoPlayRef.value?.play();
+  } else if (activeName.value === "collection") {
+    recommendVideoPlayRef.value?.pause();
+    followVideoPlayRef.value?.pause();
+    // 请求收藏页视频列表
+    if (state.collectionList.length === 0) {
+      setCollectionLoading(true);
+      await getCollectionVideoList();
+    }
+  }
+}
+
+/** 点击收藏首帧图 */
+function handleClickCollectionImg(id: string) {
+  console.log("点击收藏首帧图", id);
+  // 跳转到收藏详情页
+  navigateTo({
+    url: RouteName.CollectionVideoDetail,
+    props: { id },
+  });
+}
+
+/** 分享信息 */
+const shareInfo = ref({
+  title: "",
+  imageUrl: "",
+  videoId: null,
+});
+/** 更新分享信息 */
+const updateShareInfo = (info) => {
+  // console.log("updateShareInfo", info);
+  shareInfo.value = info;
+};
+/** 设置页面的分享信息 */
+onShareAppMessage((res) => {
+  return {
+    title: shareInfo.value?.title,
+    path: `pages/Video/index?id=${shareInfo.value?.videoId}`,
+    imageUrl: shareInfo.value?.imageUrl,
+    success: () => {
+      console.log("分享成功");
+      onShare(shareInfo.value?.videoId);
+    },
+    fail: () => {},
+  };
+});
+
+/** 加载更多推荐 */
+async function loadMoreRecommendVideo() {
+  console.log("loadMoreRecommendVideo");
+  await getRecommendVideoList();
+}
+
+/** 加载更多关注 */
+async function loadMoreFollowVideo() {
+  console.log("loadMoreFollowVideo");
+  await getFollowVideoList();
+}
+
+/** 加载更多收藏 */
+async function handleCollectionLoadMore() {
+  if (pageVO.current * pageVO.size < pageVO.total) {
+    pageVO.current++;
+    await getCollectionVideoList();
+  }
+}
+
+/** 点击关注 */
+const { bool: follow, setBool: setBoolFollow } = useBoolean();
+function handleAttention(item, videoList: Array<any>) {
+  try {
+    // 判断是否登录
+    if (!token.value) {
+      navigateTo({
+        url: RouteName.Login,
+      });
+      return;
+    }
+    setBoolFollow(true);
+    setTimeout(async () => {
+      const { id } = item;
+      const video = videoList.find((video) => video.id === id);
+      if (video) {
+        video.isFollowed = true;
+        setBoolFollow(false);
+
+        // 关注
+        await addFollow({
+          data: item?.publisherId
+        });
+      }
+    }, 1000);
+  } catch (error) {
+    console.log("关注", error);
+    const video = videoList.find((video) => video.id === item?.id);
+    if (video) {
+      video.isFollowed = false;
+      setBoolFollow(false);
+    }
+    uni.showToast({
+      title: "关注失败",
+      icon: "none",
+      mask: true,
+    });
+  }
+}
+
+/** 点赞 */
+async function handleLiked(item, videoList: Array<any>) {
+  let originalIsLiked;
+  try {
+    // 判断是否登录
+    if (!token.value) {
+      navigateTo({
+        url: RouteName.Login,
+      });
+      return;
+    }
+
+    const { id, isLiked } = item;
+    originalIsLiked = isLiked; // 记录初始的 isLiked 值
+
+    // 先在本地立即更新状态
+    const video = videoList.find((video) => video.id === id);
+    if (video) {
+      video.isLiked = isLiked === 1 ? 0 : 1;
+      video.likesCount = isLiked === 1 ? video.likesCount - 1 : video.likesCount + 1;
+    }
+
+    // 发起异步请求
+    const res = await updateActions({
+      openId: openId.value,
+      videoId: id,
+      isLiked: isLiked === 1 ? 0 : 1,
+    });
+
+    if (!res) {
+      // 如果请求失败，还原状态
+      if (video) {
+        video.isLiked = originalIsLiked;
+        video.likesCount = originalIsLiked === 1 ? video.likesCount + 1 : video.likesCount - 1;
+      }
+    }
+  } catch (error) {
+    console.log("点赞视频失败", error);
+
+    // 请求失败时还原状态
+    const video = videoList.find((video) => video.id === item.id);
+    if (video) {
+      video.isLiked = originalIsLiked;
+      video.likesCount = originalIsLiked === 1 ? video.likesCount + 1 : video.likesCount - 1;
+    }
+
+    uni.showToast({
+      title: "点赞视频失败",
+      icon: "none",
+      mask: true,
+    });
+  }
+}
+
+/** 点击评论 */
+function handleComment(item) {}
+
+/** 收藏 */
+async function handleStar(item, videoList: Array<any>) {
+  let originalIsFavorite;
+  try {
+    // 判断是否登录
+    if (!token.value) {
+      navigateTo({
+        url: RouteName.Login,
+      });
+      return;
+    }
+
+    const { id, isFavorite } = item;
+    originalIsFavorite = isFavorite;
+
+    // 先在本地立即更新状态
+    const video = videoList.find((video) => video.id === id);
+    if (video) {
+      video.isFavorite = isFavorite === 1 ? 0 : 1;
+      video.favoritesCount = isFavorite === 1 ? video.favoritesCount - 1 : video.favoritesCount + 1;
+    }
+
+    // 发起异步请求
+    const res = await updateActions({
+      openId: openId.value,
+      videoId: id,
+      isFavorite: isFavorite === 1 ? 0 : 1,
+    });
+
+    if (!res) {
+      // 如果请求失败，还原状态
+      if (video) {
+        video.isFavorite = originalIsFavorite;
+        video.favoritesCount = originalIsFavorite === 1 ? video.favoritesCount + 1 : video.favoritesCount - 1;
+      }
+    }
+  } catch (error) {
+    console.log("收藏视频失败", error);
+
+    // 请求失败时还原状态
+    const video = videoList.find((video) => video.id === item.id);
+    if (video) {
+      video.isFavorite = originalIsFavorite;
+      video.favoritesCount = originalIsFavorite === 1 ? video.favoritesCount + 1 : video.favoritesCount - 1;
+    }
+
+    uni.showToast({
+      title: "收藏视频失败",
+      icon: "none",
+      mask: true,
+    });
+  }
+}
+
+/** 点击分享 */
+async function onShare(id: string) {
+  try {
+    // 本地立即更新分享计数
+    const video = state.recommendVideoList.find((video) => video.id === id);
+    if (video) {
+      video.sharesCount++; // 先增加分享计数
+    }
+
+    // 发起异步请求
+    const res = await updateActions({
+      openId: openId.value,
+      videoId: id,
+      forward: 1,
+    });
+
+    if (!res) {
+      // 如果请求失败，还原分享计数
+      if (video) {
+        video.sharesCount--; // 还原分享计数
+      }
+    }
+  } catch (error) {
+    // 请求失败时还原分享计数
+    const video = state.recommendVideoList.find((video) => video.id === id);
+    if (video) {
+      video.sharesCount--; // 还原分享计数
+    }
+
+    uni.showToast({
+      title: "转发失败",
+      icon: "none",
+      mask: true,
+    });
+  }
+}
+
+/** 点击购买 */
+function onBuy() {
+  console.log("onBuy");
+}
+
+/** 视频是否加载中 */
+const { bool: isLoading, setBool: setBoolLoading } = useBoolean();
+/**
+ * @description 获取推荐视频列表
+ */
+async function getRecommendVideoList() {
+  try {
+    // 获取openid
+    if (!openId.value) {
+      const openid = await getOpenId();
+      userStore.setOpenId(openid);
+    }
+    const res = await getRecommendVideo({
+      openId: openId.value,
+    });
+    setBoolLoading(false);
+    if (isArray(res)) {
+      // 计算合并后的视频列表长度
+      const newLength = state.recommendVideoList.length + res.length;
+      
+      // 如果超过100，移除前面的项目
+      if (newLength > 100) {
+        const excessLength = newLength - 100;
+        state.recommendVideoList.splice(0, excessLength);
+      }
+
+      // 推入新的推荐视频
+      state.recommendVideoList.push(...res);
+    }
+  } catch (error) {
+    uni.showToast({
+      title: "获取推荐页视频失败",
+      icon: "none",
+      mask: true,
+    });
+    setBoolLoading(false);
+  }
+}
+
+/** 关注视频是否加载中 */
+const { bool: isFollowLoading, setBool: setFollowLoading } = useBoolean();
+/**
+ * @description 获取关注页视频列表
+ */
+async function getFollowVideoList() {
+  try {
+    // 判断是否登录
+    if (!token.value) {
+      navigateTo({
+        url: RouteName.Login,
+      });
+      return;
+    }
+    // 获取openid
+    if (!openId.value) {
+      const openid = await getOpenId();
+      userStore.setOpenId(openid);
+    }
+    const res = await getFollowVideo({
+      openId: openId.value,
+    });
+    setFollowLoading(false);
+    if (isArray(res)) {
+      // 计算合并后的视频列表长度
+      const newLength = state.followVideoList.length + res.length;
+      
+      // 如果超过100，移除前面的项目
+      if (newLength > 100) {
+        const excessLength = newLength - 100;
+        state.followVideoList.splice(0, excessLength);
+      }
+
+      // 推入新的关注视频
+      state.followVideoList.push(...res);
+    }
+  } catch (error) {
+    uni.showToast({
+      title: "获取关注页视频失败",
+      icon: "none",
+      mask: true,
+    });
+    setFollowLoading(false);
+  }
+}
+
+/** 收藏页分页 */
+const pageVO = reactive<{
+  current: number;
+  size: number;
+  total: number;
+}>({
+  current: 1,
+  size: 30,
+  total: 0,
+});
+/** 收藏页视频是否加载中 */
+const { bool: isCollectionLoading, setBool: setCollectionLoading } = useBoolean();
+/**
+ * @description 获取收藏页视频列表
+ */
+async function getCollectionVideoList() {
+  try {
+    // 判断是否登录
+    if (!token.value) {
+      navigateTo({
+        url: RouteName.Login,
+      });
+      return;
+    }
+    // 获取openid
+    if (!openId.value) {
+      const openid = await getOpenId();
+      userStore.setOpenId(openid);
+    }
+    const _params = {
+      data: {
+        openId: openId.value,
+      },
+      pageVO: {
+        current: pageVO.current,
+        size: pageVO.size,
+      },
+    };
+    const { records: res, total} = await getFavoriteVideo(_params);
+    setCollectionLoading(false);
+    pageVO.total = Number(total);
+    if (isArray(res)) {
+      state.collectionList.push(...res);
+    }
+  } catch (error) {
+    uni.showToast({
+      title: "获取收藏页视频失败",
+      icon: "none",
+      mask: true,
+    });
+    setCollectionLoading(false);
+  }
+}
+
+/** 页面加载回调 */
+onLoad(
+  async (options: {
+    id: string; // 视频id
+  }) => {
+    console.log("options", options);
+    // 判断是否为分享进入
+    if (options.id) {
+    }
+    // 获取推荐页视频列表
+    setBoolLoading(true);
+    await getRecommendVideoList();
+  }
+);
+
+/** 页面显示 */
+onShow(async () => {
+  if (state.followVideoList.length === 0 && activeName.value === "follow") {
+    await getFollowVideoList();
+  }
+  if (state.collectionList.length === 0 && activeName.value === "collection") {
+    await getCollectionVideoList();
+  }
+  setSelectedTabKey(routesMap[RouteName.Cart].path);
+  setTabbarDisplay(true);
+});
+</script>
+
+<style lang="scss" scoped>
+@import "@/components/Tabbar/style.scss";
+
+:deep(.van-tab--active) {
+  font-size: 44rpx;
+}
+
+:deep(.van-sticky) {
+  top: var(--tabs-top);
+}
+
+:deep(.van-tabs__content) {
+  width: 100vw;
+  height: 100vh;
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+:deep(.van-slider) {
+  border-radius: 0;
+}
+
+.video-play-wrapper {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.tab-content {
+  width: 100%;
+  // height: 100vh;
+  height: calc(100vh - $tabber-height);
+  box-sizing: border-box;
+  background-color: #000000;
+}
+.avatar-ctn {
+  position: relative;
+  .avatar {
+    width: 72rpx;
+    height: 72rpx;
+    border: 4rpx solid #4da4ff;
+    border-radius: 50%;
+  }
+  .options {
+    position: absolute;
+    border-radius: 50%;
+    margin: auto;
+    left: 0;
+    right: 0;
+    bottom: -10rpx;
+    width: 32rpx;
+    height: 32rpx;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    transition: all 1s;
+    .follow {
+      position: absolute;
+      width: 32rpx;
+      height: 32rpx;
+      transition: all 1s;
+    }
+    .follow-yes {
+      width: 26rpx;
+      height: 26rpx;
+      opacity: 0;
+      transform: rotate(-180deg);
+    }
+  }
+  .options-active {
+    background-color: #fff;
+    .follow-no {
+      opacity: 0;
+      transform: rotate(180deg);
+    }
+
+    .follow-yes {
+      opacity: 1;
+      transform: rotate(0deg);
+    }
+  }
+}
+.toolbar-ctn {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  .toolbar-icon {
+    width: 64rpx;
+    height: 64rpx;
+    position: relative;
+    .toolbar-image {
+      width: 64rpx;
+      height: 64rpx;
+    }
+    button {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      z-index: 1;
+    }
+  }
+  .toolbar-count {
+    font-weight: 500;
+    font-size: 20rpx;
+    color: #ffffff;
+  }
+}
+.mb-24rpx {
+  margin-bottom: 24rpx;
+}
+.mb-40rpx {
+  margin-bottom: 40rpx;
+}
+.video-product {
+  width: 416rpx;
+  height: 144rpx;
+  box-sizing: border-box;
+  padding: 8rpx;
+  background: #ffffff;
+  border-radius: 16rpx;
+  margin-bottom: 16rpx;
+  display: flex;
+  .video-product-img {
+    width: 128rpx;
+    height: 128rpx;
+    border-radius: 8rpx;
+  }
+  .video-product-desc {
+    flex: 1;
+    margin-left: 8rpx;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    .video-product-title {
+      width: 100%;
+      font-weight: 400;
+      font-size: 20rpx;
+      color: #333333;
+      word-break: break-all;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .video-product-price {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+  }
+}
+.video-author {
+  font-weight: 500;
+  font-size: 32rpx;
+  color: #ffffff;
+  margin-bottom: 8rpx;
+}
+.video-desc {
+  width: 100%;
+  font-weight: 400;
+  font-size: 28rpx;
+  color: #ffffff;
+  word-break: break-all;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+</style>
