@@ -70,7 +70,7 @@
                   </view>
                 </view>
                 <!-- 评论 -->
-                <view class="toolbar-ctn mb-24rpx">
+                <view class="toolbar-ctn mb-24rpx" v-if="commentConfigReactive.isButtonLimit">
                   <view
                     class="toolbar-icon"
                     @click.stop="handleComment(item)"
@@ -117,7 +117,7 @@
                 <view
                   v-if="item?.productVideoDTO"
                   class="video-product"
-                  @click.stop=""
+                  @click.stop="onProductDetail(item.productVideoDTO)"
                 >
                   <image
                     src="https://ts1.cn.mm.bing.net/th/id/R-C.9140b64c5a462d4da122d075ce8a03b4?rik=qDXxQAlGSyVLwg&riu=http%3a%2f%2fwww.genyidesign.com%2fuploads%2fallimg%2f220605%2f1-220605221449.jpg&ehk=cjx13rFvRpkIpuZp6Q%2bun%2ftTgW0Qyhy2iiRsdXExJn8%3d&risl=&pid=ImgRaw&r=0"
@@ -139,7 +139,7 @@
                         type="danger"
                         size="small"
                         custom-style="width: 112rpx;height: 40rpx;background: #ff3b2f;border-radius: 8rpx;"
-                        @click.stop="onBuy"
+                        @click.stop="onBuy(item.productVideoDTO)"
                         >购买</van-button
                       >
                     </view>
@@ -204,7 +204,7 @@
                   </view>
                 </view>
                 <!-- 评论 -->
-                <view class="toolbar-ctn mb-24rpx">
+                <view class="toolbar-ctn mb-24rpx" v-if="commentConfigReactive.isButtonLimit">
                   <view
                     class="toolbar-icon"
                     @click.stop="handleComment(item)"
@@ -251,7 +251,7 @@
                 <view
                   v-if="item?.productVideoDTO"
                   class="video-product"
-                  @click.stop=""
+                  @click.stop="onProductDetail(item.productVideoDTO)"
                 >
                   <image
                     src="https://ts1.cn.mm.bing.net/th/id/R-C.9140b64c5a462d4da122d075ce8a03b4?rik=qDXxQAlGSyVLwg&riu=http%3a%2f%2fwww.genyidesign.com%2fuploads%2fallimg%2f220605%2f1-220605221449.jpg&ehk=cjx13rFvRpkIpuZp6Q%2bun%2ftTgW0Qyhy2iiRsdXExJn8%3d&risl=&pid=ImgRaw&r=0"
@@ -273,7 +273,7 @@
                         type="danger"
                         size="small"
                         custom-style="width: 112rpx;height: 40rpx;background: #ff3b2f;border-radius: 8rpx;"
-                        @click.stop="onBuy"
+                        @click.stop="onBuy(item.productVideoDTO)"
                         >购买</van-button
                       >
                     </view>
@@ -317,6 +317,7 @@
         </template>
       </van-tabs>
     </view>
+    <VideoComment v-model:show="commentShow" :video-msg="commentItem"></VideoComment>
   </TabbarLayouts>
 </template>
 
@@ -350,10 +351,16 @@ import VideoPlay from "./components/video-play/index.vue";
 import empty from "./components/empty.vue";
 import posters from "./components/posters.vue";
 import VideoLoading from "./components/video-loading.vue";
+import VideoComment from "@/components/VideoComment/index.vue"
 
+/** 相关hook */
+import useCommon from "@/hooks/useCommon";
+import { useVideoComment } from "@/components/VideoComment/hook/useVideoComment"
+const { jumpToUrl } = useCommon()
 /** 用户状态 */
 const { token, openId } = storeToRefs(userInfoStore());
 const userStore = userInfoStore();
+const { getCommentConfigsFn,commentConfigReactive } = useVideoComment()
 /** tabbar */
 const { setSelectedTabKey, setTabbarDisplay } = useTabbar();
 const { rectInfo } = useRectInfo();
@@ -544,10 +551,25 @@ async function handleLiked(item, videoList: Array<any>) {
     });
   }
 }
+const commentShow = ref<boolean>(false)
+const isPageList = ref<boolean>(false)
+const commentItem = ref({
+  videoId:'',
+  publisherId:'',
+  customerName:'',
+  customerImg:'',
+  description:'',
+})
 
 /** 点击评论 */
-function handleComment(item) {}
-
+function handleComment(item) {
+  commentItem.value.videoId=item.id,
+  commentItem.value.publisherId=item.publisherId,
+  commentItem.value.customerName=item.customerName,
+  commentItem.value.customerImg=item.customerImg,
+  commentItem.value.description=item.description ?? '',
+  commentShow.value = true
+}
 /** 收藏 */
 async function handleStar(item, videoList: Array<any>) {
   let originalIsFavorite;
@@ -639,8 +661,17 @@ async function onShare(id: string) {
   }
 }
 
+/** 跳转详情 */
+function onProductDetail(data){
+  const props = {
+		id:data.id,
+		placeOrder: 0,
+		isIntegral: 0
+	}
+	jumpToUrl('GoodsDetail', props)
+}
 /** 点击购买 */
-function onBuy() {
+function onBuy(data) {
   console.log("onBuy");
 }
 
@@ -800,6 +831,7 @@ onLoad(
 
 /** 页面显示 */
 onShow(async () => {
+  getCommentConfigsFn()
   if (state.followVideoList.length === 0 && activeName.value === "follow") {
     await getFollowVideoList();
   }

@@ -3,45 +3,58 @@
 		@click-overlay="onClose">
 		<view class="popup-wapper">
 			<view class="popup-tit">
-				<text>视频ID:{{ props.videoId ?? '-' }} -{{ userIdRef }}</text>
+				<text>视频ID:{{ props.videoMsg.videoId ?? '-' }}</text>
 				<van-image @click="onClose" round width="40rpx" height="40rpx" fit="contain" :src="CloseIcon" />
 			</view>
 			<scroll-view :scroll-y="true" class="popup-scroll"	@scrolltolower="handleLoad">
-				<view class="popup-container" v-if="commentList.length">
-					<view class="popup-content" v-for="(item, index) in commentList" :key="item.id">
-						<block v-if="
-							item.auditState == auditStateEnum.AuditPass || 
-							item.auditState == auditStateEnum.SkipPass ||
-							item.userId == userIdRef
-						 ">
-							<view class="con-img">
-								<van-image round width="64rpx" height="64rpx" style="border-radius:32rpx" fit="contain" :src="item.img||DefaultAvatar" />
+				<view class="popup-container">
+					<view class="popup-content" v-if="props.videoMsg.description">
+						<view class="con-img">
+							<van-image round width="64rpx" height="64rpx" style="border-radius:32rpx" fit="contain" :src="props.videoMsg.customerImg ||DefaultAvatar" />
+						</view>
+						<view class="con-msg">
+							<view class="issuemsg">
+								<text class="name">{{ props.videoMsg.customerName}}</text>
+								<text class="author">作者</text>
 							</view>
-							<view class="con-msg">
-								<view class="issuemsg">
-									<text class="name">{{ item.nickname }}</text>
-									<text v-if="item.isAuthor == 1" class="author">作者</text>
-								</view>
-								<text class="msg-comment">{{ item.comment }}</text>
-								<view class="msg-bottom">
-									<view class="announce">
-										<text>{{ commentTimeTransition(item.createTime) }}</text>
-										<text v-if="item.userId == userIdRef && item.isDeleted == 0" class="delete" @click="deleteCon(item)">删除</text>
-									</view>
-									<view class="upvote" @click="debounceInitUpvote(item)">
-										<van-image round width="32rpx" height="32rpx" fit="contain"
-											:src="item.isLike ? Upvote : NoUpvote" />
-										<text style="margin-left: 8rpx">{{ item.likesCount }}</text>
-									</view>
-								</view>
-							</view>
-						</block>
+							<text class="msg-comment">{{ props.videoMsg.description }}</text>
+						</view>
 					</view>
-					<LoadLoading v-if="commentList.length && loadStatusRef=='noData'" :show="isLoadingRef" :status="loadStatusRef" />
-				</view>
-				<view v-else class="noComment" >
-					暂无评论
-					<LoadLoading :show="isLoadingRef" :status="loadStatusRef" />
+					<block v-if="commentList.length">
+						<view class="popup-content" v-for="(item, index) in commentList" :key="item.id">
+							<block v-if="
+								item.auditState == auditStateEnum.AuditPass || 
+								item.auditState == auditStateEnum.SkipPass ||
+								item.userId == userIdRef
+							">
+								<view class="con-img">
+									<van-image round width="64rpx" height="64rpx" style="border-radius:32rpx" fit="contain" :src="item.img||DefaultAvatar" />
+								</view>
+								<view class="con-msg">
+									<view class="issuemsg">
+										<text class="name">{{ item.nickname }}</text>
+										<text v-if="item.isAuthor == 1" class="author">作者</text>
+									</view>
+									<text class="msg-comment">{{ item.comment }}</text>
+									<view class="msg-bottom">
+										<view class="announce">
+											<text>{{ commentTimeTransition(item.createTime) }}</text>
+											<text v-if="item.userId == userIdRef && item.isDeleted == 0" class="delete" @click="deleteCon(item)">删除</text>
+										</view>
+										<view class="upvote" @click="debounceInitUpvote(item)">
+											<van-image round width="32rpx" height="32rpx" fit="contain"
+												:src="item.isLike ? Upvote : NoUpvote" />
+											<text style="margin-left: 8rpx">{{ item.likesCount }}</text>
+										</view>
+									</view>
+								</view>
+							</block>
+						</view>
+					</block>
+					<view v-else class="noComment" >
+						暂无评论
+					</view>
+					<LoadLoading v-if="commentList.length || (!commentList.length && loadStatusRef!='noData')" :show="isLoadingRef" :status="loadStatusRef" />
 				</view>
 			</scroll-view>
 			<CommentSend v-model:showEmoji="isEmoji" @send="handleSend"></CommentSend>
@@ -64,11 +77,22 @@ import { auditStateEnum } from "@/enum/videoCommentEnum"
 import { userInfoStore } from "@/stores/modules/user";
 import { storeToRefs } from "pinia";
 const { userInfo,token } = storeToRefs(userInfoStore());
+type videoMsgType = {
+	/**视频id */
+	videoId: string,
+	/**发布者id */
+	publisherId:string,
+	/**发布者昵称 */
+	customerName:string,
+	/**发布者头像 */
+	customerImg:string,
+	/**视频描述 */
+	description:string,
+}
 interface Props {
 	show: boolean;
 	customStyle: StyleValue;
-	videoId: string,
-	publisherId:string
+	videoMsg:videoMsgType;
 }
 // export interface CourseInfo {
 // }
@@ -105,7 +129,7 @@ const isPageList = ref<boolean>(false)
 const handleLoad = () => {
 	if (commentPageVO.current * commentPageVO.size < commentTotal.value && !isLoadingRef.value) {
 		commentPageVO.current++;
-	   getVideoCommentPage(props.videoId);
+	   getVideoCommentPage(props.videoMsg.videoId);
 	}
 };
 const onClose = () => {
@@ -133,7 +157,7 @@ const handleSend = (value) => {
 		});
 		return
 	}
-	AddvideoComment(props.videoId,value,props.publisherId == userIdRef.value?1:0)
+	AddvideoComment(props.videoMsg.videoId,value,props.videoMsg.publisherId == userIdRef.value?1:0)
 }
 // 评论点赞
 async function handleUpvote(item) {
@@ -149,26 +173,14 @@ async function handleUpvote(item) {
 //防止多次触发点赞
 const debounceInitUpvote = _debounce(handleUpvote, 200)
 
-onLoad((e)=>{
-    if(!token.value){
-        isPageList.value = true
-    }
-})
-// 控制登录返回请求
-onShow(()=>{
-    if(isPageList.value && token.value){
-        isPageList.value = false
-		getCommentConfigsFn()
-    }
-})
 watch(
 	() => props.show,(newVal) => {
-		if (newVal && props.videoId) {
+		if (newVal && props.videoMsg.videoId) {
 			if(!userIdRef.value){
 				getUserInfoFn()
 			}
 			resetPage()
-			getVideoCommentPage(props.videoId)
+			getVideoCommentPage(props.videoMsg.videoId)
 		}
 	}
 )

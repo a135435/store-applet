@@ -5,6 +5,7 @@
 				<van-field :value="commentVal" v-if="inputType" :maxlength="128" :custom-style="customStyle"
 					@change="onChange" style="flex:1" type="textarea" :autosize="{ maxHeight: 100 }" :auto-focus="true"
 					:cursor="commentVal.length" :placeholder="ploText" :border="false" :show-confirm-bar="false"
+					:disabled="commentConfigReactive.isCommentLimit"
 					@blur="handleInput(false)" @focus="handleInput(true)" />
 				<view class="input-mask" :style="{color: !commentVal ? '#999999' : '#666666'}" @click="handleMask" v-else>
 					{{ commentVal || ploText }}
@@ -30,13 +31,11 @@
 import { ref, computed } from "vue";
 import Expression from "@/static/images/videoComment/expression.png"
 import { useVideoComment } from "./hook/useVideoComment"
-const { commentVal } = useVideoComment()
+const { commentVal,commentConfigReactive } = useVideoComment()
 const props = withDefaults(defineProps<{
 	showEmoji: boolean,
-	isInput: boolean,
 }>(), {
 	showEmoji: false,
-	isInput: false,
 });
 const emits = defineEmits<{
 	(e: "update:showEmoji", val: boolean): void;
@@ -54,7 +53,7 @@ const emojiList = [
 	"😤", "😡", "😠", "🤬"
 ]
 const ploText = computed(() => {
-	return props.isInput ? '暂时关闭评论' : '我也来说两句'
+	return commentConfigReactive.isCommentLimit ? '暂时关闭评论' : '我也来说两句'
 })
 
 const handleInput = (value) => {
@@ -63,6 +62,7 @@ const handleInput = (value) => {
 }
 
 const handleMask = ()=>{
+	if(commentConfigReactive.isCommentLimit) return
 	emits("update:showEmoji", false)
 	setTimeout(()=>{inputType.value = true},200)
 }
@@ -72,17 +72,17 @@ const onChange = (e) => {
 }
 
 const handleEmoji = () => {
-	if (!props.isInput) emits("update:showEmoji", !props.showEmoji)
+	if (!commentConfigReactive.isCommentLimit) emits("update:showEmoji", !props.showEmoji)
 }
 
 const clickEmoji = (val) => {
-	commentVal.value += val;
+	if (!commentConfigReactive.isCommentLimit) commentVal.value += val;
 	emits("update:showEmoji", false)
 
 };
 
 const handleSend = (value) => {
-	emits("send", value)
+	if (!commentConfigReactive.isCommentLimit) emits("send", value)
 }
 </script>
 
