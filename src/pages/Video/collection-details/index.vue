@@ -97,7 +97,7 @@
           </view>
           <!-- 分享 -->
           <view class="toolbar-ctn mb-24rpx">
-            <view class="toolbar-icon" @click.stop="">
+            <view class="toolbar-icon" @click.stop="onShare(item, state.collectionVideoList)">
               <image :src="share" class="toolbar-image" />
               <button open-type="share"></button>
             </view>
@@ -115,7 +115,7 @@
             @click.stop=""
           >
             <image
-              src="https://ts1.cn.mm.bing.net/th/id/R-C.9140b64c5a462d4da122d075ce8a03b4?rik=qDXxQAlGSyVLwg&riu=http%3a%2f%2fwww.genyidesign.com%2fuploads%2fallimg%2f220605%2f1-220605221449.jpg&ehk=cjx13rFvRpkIpuZp6Q%2bun%2ftTgW0Qyhy2iiRsdXExJn8%3d&risl=&pid=ImgRaw&r=0"
+              :src="item?.productVideoDTO?.firstImg"
               mode="aspectFill"
               class="video-product-img"
             />
@@ -368,10 +368,10 @@ async function handleStar(item, videoList: Array<any>) {
 }
 
 /** 点击分享 */
-async function onShare(id: string) {
+async function onShare(item, videoList: Array<any>) {
   try {
     // 本地立即更新分享计数
-    const video = state.collectionVideoList.find((video) => video.id === id);
+    const video = videoList.find((video) => video.id === item?.id);
     if (video) {
       video.sharesCount++; // 先增加分享计数
     }
@@ -379,7 +379,7 @@ async function onShare(id: string) {
     // 发起异步请求
     const res = await updateActions({
       openId: openId.value,
-      videoId: id,
+      videoId: item?.id,
       forward: 1,
     });
 
@@ -391,7 +391,7 @@ async function onShare(id: string) {
     }
   } catch (error) {
     // 请求失败时还原分享计数
-    const video = state.collectionVideoList.find((video) => video.id === id);
+    const video = videoList.find((video) => video.id === item?.id);
     if (video) {
       video.sharesCount--; // 还原分享计数
     }

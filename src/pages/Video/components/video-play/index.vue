@@ -2,7 +2,7 @@
   <view class="video-wrapper">
     <swiper
       class="video-swiper"
-      :circular="isCircular"
+      :circular="props.type === 'video' ? isCircular : true"
       @change="swiperChange"
       :current="state.current"
       :vertical="true"
@@ -471,10 +471,12 @@ function initSwiperData(originIndex = state.originIndex) {
  * @description 切换视频
  */
  function goToVideo(index) {
-  state.originIndex = index;
-  state.displayIndex = 0;
-  state.isFirstLoad = false;
-  initSwiperData(index);
+  setTimeout(() => {
+    state.originIndex = index;
+    state.displayIndex = 0;
+    state.isFirstLoad = false;
+    initSwiperData(index);
+  }, 500);
 }
 
 let loadTimer: any = null;
