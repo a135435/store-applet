@@ -129,7 +129,7 @@
                   <view class="video-product-desc">
                     <!-- 商品名 -->
                     <text class="video-product-title">{{
-                      `【${item?.productVideoDTO?.specName}】${item?.productVideoDTO?.frontName}`
+                      `【${item?.productVideoDTO?.specName}】${item?.productVideoDTO?.frontName}${item?.productVideoDTO?.price}`
                     }}</text>
                     <!-- 价格 -->
                     <view class="video-product-price">
@@ -141,7 +141,7 @@
                         type="danger"
                         size="small"
                         custom-style="width: 112rpx;height: 40rpx;background: #ff3b2f;border-radius: 8rpx;"
-                        @click.stop="onBuy(item.productVideoDTO)"
+                        @click.stop="goodsBuy(item.productVideoDTO)"
                         >购买</van-button
                       >
                     </view>
@@ -276,7 +276,7 @@
                         type="danger"
                         size="small"
                         custom-style="width: 112rpx;height: 40rpx;background: #ff3b2f;border-radius: 8rpx;"
-                        @click.stop="onBuy(item.productVideoDTO)"
+                        @click.stop="goodsBuy(item.productVideoDTO)"
                         >购买</van-button
                       >
                     </view>
@@ -357,13 +357,15 @@ import empty from "./components/empty.vue";
 import posters from "./components/posters.vue";
 import VideoLoading from "./components/video-loading.vue";
 import VideoComment from "@/components/VideoComment/index.vue"
+import Price from "./components/price.vue";
 
 /** 相关hook */
 import useCommon from "@/hooks/useCommon";
 import { useVideoComment } from "@/components/VideoComment/hook/useVideoComment"
-import Price from "./components/price.vue";
-const { jumpToUrl } = useCommon()
+import { useVideoBuy } from "./hooks/useVideoState"
 
+const { jumpToUrl } = useCommon()
+const { goodsBuy } = useVideoBuy()
 const storage = createCacheStorage(CacheConfig.Collection);
 /** 用户状态 */
 const { token, openId } = storeToRefs(userInfoStore());
@@ -552,7 +554,6 @@ async function handleLiked(item, videoList: Array<any>) {
   }
 }
 const commentShow = ref<boolean>(false)
-const isPageList = ref<boolean>(false)
 const commentItem = ref({
   videoId:'',
   publisherId:'',
@@ -694,9 +695,9 @@ async function handleChange({ detail }) {
 }
 
 /** 点击购买 */
-function onBuy(data) {
-  console.log("onBuy");
-}
+// function onBuy(data) {
+//   console.log("onBuy");
+// }
 
 /** 视频是否加载中 */
 const { bool: isLoading, setBool: setBoolLoading } = useBoolean();

@@ -64,7 +64,7 @@
             </view>
           </view>
           <!-- 评论 -->
-          <view class="toolbar-ctn mb-24rpx">
+          <view class="toolbar-ctn mb-24rpx" v-if="commentConfigReactive.isButtonLimit">
             <view class="toolbar-icon" @click.stop="handleComment(item)">
               <image :src="comment" class="toolbar-image" />
             </view>
@@ -114,7 +114,7 @@
           <view
             v-if="item?.productVideoDTO"
             class="video-product"
-            @click.stop=""
+            @click.stop="onProductDetail(item.productVideoDTO)"
           >
             <image
               :src="item?.productVideoDTO?.firstImg"
@@ -134,7 +134,7 @@
                   type="danger"
                   size="small"
                   custom-style="width: 112rpx;height: 40rpx;background: #ff3b2f;border-radius: 8rpx;"
-                  @click.stop="onBuy"
+                  @click.stop="goodsBuy(item?.productVideoDTO)"
                   >购买</van-button
                 >
               </view>
@@ -147,6 +147,7 @@
         </template>
       </VideoPlay>
     </view>
+    <VideoComment v-model:show="commentShow" :video-msg="commentItem"></VideoComment>
   </DefaultLayouts>
 </template>
 
@@ -177,7 +178,14 @@ import share from "@/static/svg/share.svg";
 import DefaultLayouts from "@/layouts/default.vue";
 import VideoPlay from "../components/video-play/index.vue";
 import Price from "../components/price.vue";
+import VideoComment from "@/components/VideoComment/index.vue"
 
+import useCommon from "@/hooks/useCommon";
+import { useVideoComment } from "@/components/VideoComment/hook/useVideoComment"
+const { commentConfigReactive } = useVideoComment()
+import { useVideoBuy } from "../hooks/useVideoState"
+const { jumpToUrl } = useCommon()
+const { goodsBuy } = useVideoBuy()
 const storage = createCacheStorage(CacheConfig.Collection);
 const { rectInfo } = useRectInfo();
 /** 用户状态 */
@@ -311,10 +319,34 @@ async function handleLiked(item, videoList: Array<any>) {
     });
   }
 }
+const commentShow = ref<boolean>(false)
+const commentItem = ref({
+  videoId:'',
+  publisherId:'',
+  customerName:'',
+  customerImg:'',
+  description:'',
+})
 
 /** 点击评论 */
-function handleComment(item) {}
+function handleComment(item) {
+  commentItem.value.videoId=item.id,
+  commentItem.value.publisherId=item.publisherId,
+  commentItem.value.customerName=item.customerName,
+  commentItem.value.customerImg=item.customerImg,
+  commentItem.value.description=item.description ?? '',
+  commentShow.value = true
+}
 
+/** 商品详情 */
+function onProductDetail(data){
+  const props = {
+		id:data.id,
+		placeOrder: 0,
+		isIntegral: 0
+	}
+	jumpToUrl('GoodsDetail', props)
+}
 /** 收藏 */
 async function handleStar(item, videoList: Array<any>) {
   let originalIsFavorite;
