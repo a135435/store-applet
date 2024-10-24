@@ -40,6 +40,7 @@ export const prodConfig:PagesConfig = {
 		routesMap[RouteName.PointsRecord],
 		routesMap[RouteName.PointsExchange],
 		routesMap[RouteName.jtLogin],
+		routesMap[RouteName.Video],
 		routesMap[RouteName.CollectionVideoDetail]
 	],
 	"globalStyle": {
