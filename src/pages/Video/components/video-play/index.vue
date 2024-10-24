@@ -14,6 +14,7 @@
       >
         <view
           v-if="!item?.isRemove"
+          :data-id="item.id"
           class="swiper-item"
           @click="handleClick"
           @touchstart="handleTouchStart"
@@ -85,11 +86,10 @@
       @touchmove.stop=""
     >
       <van-slider
-        :value="state.value"
-        bar-height="8rpx"
+        disabled
+        :value="state.progress"
+        bar-height="6rpx"
         active-color="#ffffff"
-        @change="onChange"
-        @drag="onDrag"
       />
     </view>
   </view>
@@ -256,24 +256,23 @@ function swiperChange(event) {
 /**
  * @description 进度值改变后触发
  */
-function onChange(e) {
-  // console.log("进度值改变后触发", e);
-  state.isSliderIng = false;
-  const progress = e.detail; // 进度值
-  const t = (progress / 100) * state.currentVideoDuration;
+// function onChange(e) {
+//   state.isSliderIng = false;
+//   const progress = e.detail; // 进度值
+//   const t = (progress / 100) * state.currentVideoDuration;
 
-  // 当前视频实例
-  const currentVideo = state.videoContexts[state.displayIndex];
-  currentVideo?.seek(t);
-}
+//   // 当前视频实例
+//   const currentVideo = state.videoContexts[state.displayIndex];
+//   currentVideo?.seek(t);
+// }
 
 /**
- * @description
+ * @description 进度值拖拽中触发
  */
-function onDrag(e) {
-  // console.log("拖拽中", e);
-  state.isSliderIng = true;
-}
+// function onDrag(e) {
+//   // console.log("拖拽中", e);
+//   state.isSliderIng = true;
+// }
 
 /**
  * @description 播放进度变化时触发
@@ -285,7 +284,7 @@ function timeupdate(e) {
 
   // 更新滑块进度
   if (!state.isPlayend && !state.isSliderIng && duration > 0) {
-    state.value = (currentTime / duration) * 100;
+    state.progress  = (currentTime / duration) * 100;
   }
   // 设置当前时间
   state.nowPlayTime = currentTime;
@@ -333,12 +332,12 @@ const onPlay = (e: Event) => {
  * @description 视频播放结束后的处理逻辑，自动切换下一个视频
  */
 function ended() {
-  // 重置进度条为0
-  state.value = 0;
+  // 播放结束
+  state.progress  = 100;
   if (!props.loop) {
     // 只有在非loop时才重置
     state.isPlayend = true;
-    state.value = 0;
+    state.progress  = 0;
     setBoolPlaying(false);
 
     if (props.autoChange) {
@@ -442,7 +441,7 @@ function initSwiperData(originIndex = state.originIndex) {
     displayList[state.displayIndex + 1 == 3 ? 0 : state.displayIndex + 1] =
       state.originList[originIndex + 1 == originListLength ? 0 : originIndex + 1];
   }
-  
+
   state.displaySwiperList = displayList;
 
   // 确保oid在源数据长度范围内，防止越界

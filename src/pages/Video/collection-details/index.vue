@@ -4,6 +4,7 @@
       sliderButtonWidth: '12rpx',
       sliderButtonHeight: '12rpx',
       sliderInactiveBackgroundColor: '#343434',
+      sliderDisabledOpacity: '1',
     }"
   >
     <!-- 返回 -->
