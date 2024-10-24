@@ -252,7 +252,7 @@ const save = () => {
       orderCode: order.value.code,
       type: Number(form.value.type),
       reason: Number(form.value.reason),
-      refundAmount: Number(form.value.refundAmount.replace('￥', '')) * 100
+      refundAmount: Number(((form.value.refundAmount.replace('￥', '')) * 100).toFixed(2))
     }
   }).then(e=>{
     // 消息订阅注释
