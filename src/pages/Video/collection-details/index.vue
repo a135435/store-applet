@@ -130,13 +130,7 @@
               <view class="video-product-price">
                 <Price :productSku="{ price: item?.productVideoDTO?.price }" />
                 <!-- 购买 -->
-                <van-button
-                  type="danger"
-                  size="small"
-                  custom-style="width: 112rpx;height: 40rpx;background: #ff3b2f;border-radius: 8rpx;"
-                  @click.stop="goodsBuy(item?.productVideoDTO)"
-                  >购买</van-button
-                >
+                <text class="buy" @click.stop="goodsBuy(item.productVideoDTO)">购买</text>
               </view>
             </view>
           </view>
@@ -620,6 +614,17 @@ onMounted(() => {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      .video-buy{
+        display: inline-block;
+        color: #ffffff;
+        width: 112rpx;
+        height: 40rpx;
+        line-height: 36rpx;
+        border-radius: 8rpx;
+        font-size: 20rpx;
+        background: #FF3B2f;
+        text-align: center;
+      }
     }
   }
 }
