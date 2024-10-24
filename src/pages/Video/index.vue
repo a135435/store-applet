@@ -337,7 +337,7 @@ import { isArray } from "@/utils/isUtils";
 import { formatNumber } from "./utils";
 import { createCacheStorage } from "@/utils/cache/storage";
 import { CacheConfig } from "@/utils/cache/config";
-import { getOpenId, getRecommendVideo, updateActions, getFollowVideo, addFollow, getFavoriteVideo } from "@/services/api";
+import { getOpenId, getRecommendVideo, updateActions, getFollowVideo, addFollow, getFavoriteVideo, getVideoDetails, updateActionsNoLogin } from "@/services/api";
 /** 静态资源 */
 import defaultAvatar from "@/static/images/user/defaultAvatar.jpg";
 import okRed from "@/static/images/video/ok-red.png";
@@ -386,19 +386,16 @@ async function onChange(e) {
   } else if (activeName.value === "follow") {
     recommendVideoPlayRef.value?.pause();
     // 请求关注页视频列表
-    if (state.followVideoList.length === 0) {
-      setFollowLoading(true);
-      await getFollowVideoList();
-    }
+    setFollowLoading(true);
+    await getFollowVideoList();
     followVideoPlayRef.value?.play();
   } else if (activeName.value === "collection") {
     recommendVideoPlayRef.value?.pause();
     followVideoPlayRef.value?.pause();
     // 请求收藏页视频列表
-    if (state.collectionList.length === 0) {
-      setCollectionLoading(true);
-      await getCollectionVideoList();
-    }
+    pageVO.current = 1;
+    setCollectionLoading(true);
+    await getCollectionVideoList();
   }
 }
 
@@ -645,11 +642,19 @@ async function handleChange({ detail }) {
   // console.log("handleChange", detail);
   try {
     const { id } = detail;
-    await updateActions({
-      openId: openId.value,
-      videoId: id,
-      isView: 1,
-    });
+    if (!token.value) {
+      await updateActionsNoLogin({
+        openId: openId.value,
+        videoId: id,
+        isView: 1,
+      });
+    } else {
+      await updateActions({
+        openId: openId.value,
+        videoId: id,
+        isView: 1,
+      });
+    }
   } catch (error) {
     console.log("handleChange error", error);
   }
@@ -786,10 +791,14 @@ async function getCollectionVideoList() {
     const { records: res, total} = await getFavoriteVideo(_params);
     setCollectionLoading(false);
     pageVO.total = Number(total);
-    if (isArray(res)) {
+    // 如果是第一页，直接覆盖 collectionList
+    if (pageVO.current === 1  && isArray(res)) {
+      state.collectionList = [...res];
+    } else if (isArray(res)) {
       state.collectionList.push(...res);
-      storage.set(state.collectionList);
     }
+
+    storage.set(state.collectionList);
   } catch (error) {
     uni.showToast({
       title: "获取收藏页视频失败",
@@ -800,6 +809,27 @@ async function getCollectionVideoList() {
   }
 }
 
+/**
+ * @description 获取视频详情
+ */
+async function getVideoDetailById(id: string) {
+  try {
+    // 获取openid
+    if (!openId.value) {
+      const openid = await getOpenId();
+      userStore.setOpenId(openid);
+    }
+    const _params = {
+      openId: openId.value,
+      videoId: id,
+    }
+    const res = await getVideoDetails(_params);
+    console.log("视频详情", res);
+  } catch (error) {
+    console.log("获取视频详情失败", error);
+  }
+}
+
 /** 页面加载回调 */
 onLoad(
   async (options: {
@@ -807,7 +837,8 @@ onLoad(
   }) => {
     console.log("options", options);
     // 判断是否为分享进入
-    if (options.id) {
+    if (!options.id) {
+      await getVideoDetailById('1847219151996276738');
     }
     // 获取推荐页视频列表
     setBoolLoading(true);
@@ -817,10 +848,12 @@ onLoad(
 
 /** 页面显示 */
 onShow(async () => {
+  console.log("页面显示");
   if (state.followVideoList.length === 0 && activeName.value === "follow") {
     await getFollowVideoList();
   }
-  if (state.collectionList.length === 0 && activeName.value === "collection") {
+  if (activeName.value === "collection") {
+    pageVO.current = 1;
     await getCollectionVideoList();
   }
   setSelectedTabKey(routesMap[RouteName.Cart].path);

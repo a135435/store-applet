@@ -7,6 +7,17 @@ const enum storeVideoApi {
   favorite = "/applet/video/page/favorite",
   addFollow = "/customerFollower/addFollow",
   follow = "/applet/video/page/follow",
+  getVideoDetails = "/applet/video/getVideoDetails",
+  forNoLogin = "/applet/video/add/userActions/forNoLogin"
+}
+
+/**
+ * @description 获取视频详情
+ */
+export async function getVideoDetails(_params) {
+  return JRequest.get({
+    url: storeVideoApi.getVideoDetails + `?openId=${_params.openId}&videoId=${_params.videoId}`,
+  })
 }
 
 /**
@@ -49,6 +60,21 @@ export async function updateActions(_params) {
       params: {
         data: _params,
       },
+    })
+}
+
+/**
+ * @description 视频用户行为
+ */
+export async function updateActionsNoLogin(_params) {
+    return JRequest.post({
+      url: storeVideoApi.forNoLogin,
+      params: {
+        data: _params,
+      },
+      requestConfig: {
+        withToken: true,
+      }
     })
 }
 

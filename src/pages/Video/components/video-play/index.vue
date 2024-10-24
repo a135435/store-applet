@@ -10,12 +10,11 @@
     >
       <swiper-item
         v-for="(item, index) in state.displaySwiperList"
-        :key="item.id"
+        :key="index"
       >
         <view
           v-if="!item?.isRemove"
           class="swiper-item"
-          :data-id="item.id"
           @click="handleClick"
           @touchstart="handleTouchStart"
           @touchmove="handleTouchMove"
