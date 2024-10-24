@@ -4,6 +4,7 @@
       sliderButtonWidth: '12rpx',
       sliderButtonHeight: '12rpx',
       sliderInactiveBackgroundColor: '#343434',
+      sliderDisabledOpacity: '1',
     }"
   >
     <!-- 返回 -->
@@ -22,10 +23,13 @@
     <!-- 视频 -->
     <view class="video-wrapper">
       <VideoPlay
+        v-if="state.collectionVideoList"
         ref="collectionVideoPlayRef"
+        autoplay
         type="live"
         :videoList="state.collectionVideoList"
         @shareInfo="updateShareInfo"
+        @change="handleChange"
       >
         <template #right-toolbar="{ item }">
           <!-- 头像 -->
@@ -95,7 +99,7 @@
           </view>
           <!-- 分享 -->
           <view class="toolbar-ctn mb-24rpx">
-            <view class="toolbar-icon" @click.stop="">
+            <view class="toolbar-icon" @click.stop="onShare(item, state.collectionVideoList)">
               <image :src="share" class="toolbar-image" />
               <button open-type="share"></button>
             </view>
@@ -113,7 +117,7 @@
             @click.stop=""
           >
             <image
-              src="https://ts1.cn.mm.bing.net/th/id/R-C.9140b64c5a462d4da122d075ce8a03b4?rik=qDXxQAlGSyVLwg&riu=http%3a%2f%2fwww.genyidesign.com%2fuploads%2fallimg%2f220605%2f1-220605221449.jpg&ehk=cjx13rFvRpkIpuZp6Q%2bun%2ftTgW0Qyhy2iiRsdXExJn8%3d&risl=&pid=ImgRaw&r=0"
+              :src="item?.productVideoDTO?.firstImg"
               mode="aspectFill"
               class="video-product-img"
             />
@@ -150,12 +154,14 @@
 import { ref, reactive, onMounted } from "vue";
 import { storeToRefs } from "pinia";
 import { RouteName } from "@/routes/enums/routeNameEnum";
-import { onShow, onLoad, onShareAppMessage } from "@dcloudio/uni-app";
+import { onLoad, onShareAppMessage } from "@dcloudio/uni-app";
 import { useRectInfo } from "@/hooks/common";
 import { navigateTo, navigateBack } from "@/routes/utils/navigateUtils";
 import { formatNumber } from "../utils";
 import { useBoolean } from "@/hooks/common";
 import { userInfoStore } from "@/stores/modules/user";
+import { createCacheStorage } from "@/utils/cache/storage";
+import { CacheConfig } from "@/utils/cache/config";
 import { updateActions, addFollow } from "@/services/api";
 /** 静态资源 */
 import defaultAvatar from "@/static/images/user/defaultAvatar.jpg";
@@ -170,15 +176,20 @@ import share from "@/static/svg/share.svg";
 /** 相关组件 */
 import DefaultLayouts from "@/layouts/default.vue";
 import VideoPlay from "../components/video-play/index.vue";
+import Price from "../components/price.vue";
 
+const storage = createCacheStorage(CacheConfig.Collection);
 const { rectInfo } = useRectInfo();
 /** 用户状态 */
 const { token, openId } = storeToRefs(userInfoStore());
-const userStore = userInfoStore();
+const collectionVideoPlayRef = ref<InstanceType<typeof VideoPlay> | null>(null);
+const currentVideoId = ref<string | null>(null);
 
 /** 视频数据 */
 const state = reactive({
-  collectionVideoList: [],
+  collectionVideoList: [
+    ...storage.get()
+  ],
 });
 
 /** 返回 */
@@ -359,10 +370,10 @@ async function handleStar(item, videoList: Array<any>) {
 }
 
 /** 点击分享 */
-async function onShare(id: string) {
+async function onShare(item, videoList: Array<any>) {
   try {
     // 本地立即更新分享计数
-    const video = state.collectionVideoList.find((video) => video.id === id);
+    const video = videoList.find((video) => video.id === item?.id);
     if (video) {
       video.sharesCount++; // 先增加分享计数
     }
@@ -370,7 +381,7 @@ async function onShare(id: string) {
     // 发起异步请求
     const res = await updateActions({
       openId: openId.value,
-      videoId: id,
+      videoId: item?.id,
       forward: 1,
     });
 
@@ -382,7 +393,7 @@ async function onShare(id: string) {
     }
   } catch (error) {
     // 请求失败时还原分享计数
-    const video = state.collectionVideoList.find((video) => video.id === id);
+    const video = videoList.find((video) => video.id === item?.id);
     if (video) {
       video.sharesCount--; // 还原分享计数
     }
@@ -395,10 +406,46 @@ async function onShare(id: string) {
   }
 }
 
+/** 观看记录 */
+async function handleChange({ detail }) {
+  // console.log("handleChange", detail);
+  try {
+    const { id } = detail;
+    await updateActions({
+      openId: openId.value,
+      videoId: id,
+      isView: 1,
+    });
+  } catch (error) {
+    console.log("handleChange error", error);
+  }
+}
+
 /** 点击购买 */
 function onBuy() {
   console.log("onBuy");
 }
+
+/** 播放第几个 */
+const playIndex = (index: number) => {
+  collectionVideoPlayRef.value?.goToVideo(index);
+};
+
+/** 页面加载回调 */
+onLoad(
+  async (options: {
+    id: string; // 视频id
+  }) => {
+    currentVideoId.value = options.id;
+  }
+);
+
+onMounted(() => {
+  const index = state.collectionVideoList.findIndex(video => video.id === currentVideoId.value);
+  if (index !== -1) {
+    playIndex(index);
+  }
+})
 </script>
 
 <style lang="scss" scoped>

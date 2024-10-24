@@ -9,6 +9,7 @@
       sliderButtonWidth: '12rpx',
       sliderButtonHeight: '12rpx',
       sliderInactiveBackgroundColor: '#343434',
+      sliderDisabledOpacity: '1',
     }"
   >
     <view class="video-play-wrapper">
@@ -32,6 +33,7 @@
               :autoplay="activeName === 'recommend'"
               @shareInfo="updateShareInfo"
               @loadMore="loadMoreRecommendVideo"
+              @change="handleChange"
             >
               <template #right-toolbar="{ item }">
                 <!-- 头像 -->
@@ -102,7 +104,7 @@
                 </view>
                 <!-- 分享 -->
                 <view class="toolbar-ctn mb-24rpx">
-                  <view class="toolbar-icon" @click.stop="">
+                  <view class="toolbar-icon" @click.stop="onShare(item, state.recommendVideoList)">
                     <image :src="share" class="toolbar-image" />
                     <button open-type="share"></button>
                   </view>
@@ -120,7 +122,7 @@
                   @click.stop="onProductDetail(item.productVideoDTO)"
                 >
                   <image
-                    src="https://ts1.cn.mm.bing.net/th/id/R-C.9140b64c5a462d4da122d075ce8a03b4?rik=qDXxQAlGSyVLwg&riu=http%3a%2f%2fwww.genyidesign.com%2fuploads%2fallimg%2f220605%2f1-220605221449.jpg&ehk=cjx13rFvRpkIpuZp6Q%2bun%2ftTgW0Qyhy2iiRsdXExJn8%3d&risl=&pid=ImgRaw&r=0"
+                    :src="item?.productVideoDTO?.firstImg"
                     mode="aspectFill"
                     class="video-product-img"
                   />
@@ -166,6 +168,7 @@
               :autoplay="activeName === 'follow'"
               @shareInfo="updateShareInfo"
               @loadMore="loadMoreFollowVideo"
+              @change="handleChange"
             >
               <template #right-toolbar="{ item }">
                 <!-- 头像 -->
@@ -236,7 +239,7 @@
                 </view>
                 <!-- 分享 -->
                 <view class="toolbar-ctn mb-24rpx">
-                  <view class="toolbar-icon" @click.stop="">
+                  <view class="toolbar-icon" @click.stop="onShare(item, state.followVideoList)">
                     <image :src="share" class="toolbar-image" />
                     <button open-type="share"></button>
                   </view>
@@ -254,7 +257,7 @@
                   @click.stop="onProductDetail(item.productVideoDTO)"
                 >
                   <image
-                    :src="item.productVideoDTO.firstImg"
+                    :src="item?.productVideoDTO?.firstImg"
                     mode="aspectFill"
                     class="video-product-img"
                   />
@@ -332,9 +335,11 @@ import { useRectInfo } from "@/hooks/common";
 import { userInfoStore } from "@/stores/modules/user";
 import { navigateTo } from "@/routes/utils/navigateUtils";
 import { useBoolean } from "@/hooks/common";
-import { isArray } from "@/utils/isUtils";
+import { isArray, isObject } from "@/utils/isUtils";
 import { formatNumber } from "./utils";
-import { getOpenId, getRecommendVideo, updateActions, getFollowVideo, addFollow, getFavoriteVideo } from "@/services/api";
+import { createCacheStorage } from "@/utils/cache/storage";
+import { CacheConfig } from "@/utils/cache/config";
+import { getOpenId, getRecommendVideo, updateActions, getFollowVideo, addFollow, getFavoriteVideo, getVideoDetails, updateActionsNoLogin } from "@/services/api";
 /** 静态资源 */
 import defaultAvatar from "@/static/images/user/defaultAvatar.jpg";
 import okRed from "@/static/images/video/ok-red.png";
@@ -356,7 +361,10 @@ import VideoComment from "@/components/VideoComment/index.vue"
 /** 相关hook */
 import useCommon from "@/hooks/useCommon";
 import { useVideoComment } from "@/components/VideoComment/hook/useVideoComment"
+import Price from "./components/price.vue";
 const { jumpToUrl } = useCommon()
+
+const storage = createCacheStorage(CacheConfig.Collection);
 /** 用户状态 */
 const { token, openId } = storeToRefs(userInfoStore());
 const userStore = userInfoStore();
@@ -387,19 +395,16 @@ async function onChange(e) {
   } else if (activeName.value === "follow") {
     recommendVideoPlayRef.value?.pause();
     // 请求关注页视频列表
-    if (state.followVideoList.length === 0) {
-      setFollowLoading(true);
-      await getFollowVideoList();
-    }
+    setFollowLoading(true);
+    await getFollowVideoList();
     followVideoPlayRef.value?.play();
   } else if (activeName.value === "collection") {
     recommendVideoPlayRef.value?.pause();
     followVideoPlayRef.value?.pause();
     // 请求收藏页视频列表
-    if (state.collectionList.length === 0) {
-      setCollectionLoading(true);
-      await getCollectionVideoList();
-    }
+    pageVO.current = 1;
+    setCollectionLoading(true);
+    await getCollectionVideoList();
   }
 }
 
@@ -430,11 +435,6 @@ onShareAppMessage((res) => {
     title: shareInfo.value?.title,
     path: `pages/Video/index?id=${shareInfo.value?.videoId}`,
     imageUrl: shareInfo.value?.imageUrl,
-    success: () => {
-      console.log("分享成功");
-      onShare(shareInfo.value?.videoId);
-    },
-    fail: () => {},
   };
 });
 
@@ -625,10 +625,10 @@ async function handleStar(item, videoList: Array<any>) {
 }
 
 /** 点击分享 */
-async function onShare(id: string) {
+async function onShare(item, videoList: Array<any>) {
   try {
     // 本地立即更新分享计数
-    const video = state.recommendVideoList.find((video) => video.id === id);
+    const video = videoList.find((video) => video.id === item?.id);
     if (video) {
       video.sharesCount++; // 先增加分享计数
     }
@@ -636,7 +636,7 @@ async function onShare(id: string) {
     // 发起异步请求
     const res = await updateActions({
       openId: openId.value,
-      videoId: id,
+      videoId: item?.id,
       forward: 1,
     });
 
@@ -648,7 +648,7 @@ async function onShare(id: string) {
     }
   } catch (error) {
     // 请求失败时还原分享计数
-    const video = state.recommendVideoList.find((video) => video.id === id);
+    const video = videoList.find((video) => video.id === item?.id);
     if (video) {
       video.sharesCount--; // 还原分享计数
     }
@@ -670,6 +670,29 @@ function onProductDetail(data){
 	}
 	jumpToUrl('GoodsDetail', props)
 }
+/** 观看记录 */
+async function handleChange({ detail }) {
+  // console.log("handleChange", detail);
+  try {
+    const { id } = detail;
+    if (!token.value) {
+      await updateActionsNoLogin({
+        openId: openId.value,
+        videoId: id,
+        isView: 1,
+      });
+    } else {
+      await updateActions({
+        openId: openId.value,
+        videoId: id,
+        isView: 1,
+      });
+    }
+  } catch (error) {
+    console.log("handleChange error", error);
+  }
+}
+
 /** 点击购买 */
 function onBuy(data) {
   console.log("onBuy");
@@ -680,7 +703,7 @@ const { bool: isLoading, setBool: setBoolLoading } = useBoolean();
 /**
  * @description 获取推荐视频列表
  */
-async function getRecommendVideoList() {
+async function getRecommendVideoList(addVideoData = {}) {
   try {
     // 获取openid
     if (!openId.value) {
@@ -702,6 +725,9 @@ async function getRecommendVideoList() {
       }
 
       // 推入新的推荐视频
+      if (Object.keys(addVideoData).length !== 0 && addVideoData.constructor === Object) {
+        res.unshift(addVideoData);
+      }
       state.recommendVideoList.push(...res);
     }
   } catch (error) {
@@ -801,9 +827,14 @@ async function getCollectionVideoList() {
     const { records: res, total} = await getFavoriteVideo(_params);
     setCollectionLoading(false);
     pageVO.total = Number(total);
-    if (isArray(res)) {
+    // 如果是第一页，直接覆盖 collectionList
+    if (pageVO.current === 1  && isArray(res)) {
+      state.collectionList = [...res];
+    } else if (isArray(res)) {
       state.collectionList.push(...res);
     }
+
+    storage.set(state.collectionList);
   } catch (error) {
     uni.showToast({
       title: "获取收藏页视频失败",
@@ -814,18 +845,43 @@ async function getCollectionVideoList() {
   }
 }
 
+/**
+ * @description 获取视频详情
+ */
+async function getVideoDetailById(id: string) {
+  try {
+    // 获取openid
+    if (!openId.value) {
+      const openid = await getOpenId();
+      userStore.setOpenId(openid);
+    }
+    const _params = {
+      openId: openId.value,
+      videoId: id,
+    }
+    const res = await getVideoDetails(_params);
+    return res;
+  } catch (error) {
+    console.log("获取视频详情失败", error);
+  }
+}
+
 /** 页面加载回调 */
 onLoad(
   async (options: {
     id: string; // 视频id
   }) => {
-    console.log("options", options);
+    setBoolLoading(true);
     // 判断是否为分享进入
+    let addVideoData = {};
     if (options.id) {
+      const data = await getVideoDetailById(options.id);
+      if (isObject(data)) {
+        addVideoData = data;
+      }
     }
     // 获取推荐页视频列表
-    setBoolLoading(true);
-    await getRecommendVideoList();
+    await getRecommendVideoList(addVideoData);
   }
 );
 
@@ -835,7 +891,9 @@ onShow(async () => {
   if (state.followVideoList.length === 0 && activeName.value === "follow") {
     await getFollowVideoList();
   }
-  if (state.collectionList.length === 0 && activeName.value === "collection") {
+  if (activeName.value === "collection") {
+    setCollectionLoading(true);
+    pageVO.current = 1;
     await getCollectionVideoList();
   }
   setSelectedTabKey(routesMap[RouteName.Cart].path);

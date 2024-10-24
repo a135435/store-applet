@@ -2,7 +2,7 @@
   <view class="video-wrapper">
     <swiper
       class="video-swiper"
-      :circular="isCircular"
+      :circular="props.type === 'video' ? isCircular : true"
       @change="swiperChange"
       :current="state.current"
       :vertical="true"
@@ -10,12 +10,12 @@
     >
       <swiper-item
         v-for="(item, index) in state.displaySwiperList"
-        :key="item.id"
+        :key="index"
       >
         <view
           v-if="!item?.isRemove"
-          class="swiper-item"
           :data-id="item.id"
+          class="swiper-item"
           @click="handleClick"
           @touchstart="handleTouchStart"
           @touchmove="handleTouchMove"
@@ -86,11 +86,10 @@
       @touchmove.stop=""
     >
       <van-slider
-        :value="state.value"
-        bar-height="8rpx"
+        disabled
+        :value="state.progress"
+        bar-height="6rpx"
         active-color="#ffffff"
-        @change="onChange"
-        @drag="onDrag"
       />
     </view>
   </view>
@@ -109,7 +108,6 @@ import { useVideoState } from "../../hooks";
 import { useBoolean } from "@/hooks/common";
 /** 相关组件 */
 import VideoPause from "../video-pause.vue";
-import Price from "../price.vue";
 import empty from "../empty.vue";
 
 interface IvideoItem {
@@ -258,24 +256,23 @@ function swiperChange(event) {
 /**
  * @description 进度值改变后触发
  */
-function onChange(e) {
-  // console.log("进度值改变后触发", e);
-  state.isSliderIng = false;
-  const progress = e.detail; // 进度值
-  const t = (progress / 100) * state.currentVideoDuration;
+// function onChange(e) {
+//   state.isSliderIng = false;
+//   const progress = e.detail; // 进度值
+//   const t = (progress / 100) * state.currentVideoDuration;
 
-  // 当前视频实例
-  const currentVideo = state.videoContexts[state.displayIndex];
-  currentVideo?.seek(t);
-}
+//   // 当前视频实例
+//   const currentVideo = state.videoContexts[state.displayIndex];
+//   currentVideo?.seek(t);
+// }
 
 /**
- * @description
+ * @description 进度值拖拽中触发
  */
-function onDrag(e) {
-  // console.log("拖拽中", e);
-  state.isSliderIng = true;
-}
+// function onDrag(e) {
+//   // console.log("拖拽中", e);
+//   state.isSliderIng = true;
+// }
 
 /**
  * @description 播放进度变化时触发
@@ -287,7 +284,7 @@ function timeupdate(e) {
 
   // 更新滑块进度
   if (!state.isPlayend && !state.isSliderIng && duration > 0) {
-    state.value = (currentTime / duration) * 100;
+    state.progress  = (currentTime / duration) * 100;
   }
   // 设置当前时间
   state.nowPlayTime = currentTime;
@@ -335,12 +332,12 @@ const onPlay = (e: Event) => {
  * @description 视频播放结束后的处理逻辑，自动切换下一个视频
  */
 function ended() {
-  // 重置进度条为0
-  state.value = 0;
+  // 播放结束
+  state.progress  = 100;
   if (!props.loop) {
     // 只有在非loop时才重置
     state.isPlayend = true;
-    state.value = 0;
+    state.progress  = 0;
     setBoolPlaying(false);
 
     if (props.autoChange) {
@@ -429,14 +426,22 @@ function initSwiperData(originIndex = state.originIndex) {
   const originListLength = state.originList.length; // 源数据长度
   const displayList = [];
 
-  // 设置当前显示的视频以及前后视频的索引，形成循环
-  displayList[state.displayIndex] = state.originList[originIndex];
-  displayList[state.displayIndex - 1 == -1 ? 2 : state.displayIndex - 1] =
-    state.originList[
-      originIndex - 1 == -1 ? originListLength - 1 : originIndex - 1
-    ];
-  displayList[state.displayIndex + 1 == 3 ? 0 : state.displayIndex + 1] =
-    state.originList[originIndex + 1 == originListLength ? 0 : originIndex + 1];
+  // 根据视频列表长度设置显示数量
+  if (originListLength === 1) {
+    displayList[state.displayIndex] = state.originList[originIndex];
+  } else if (originListLength === 2) {
+    displayList[state.displayIndex] = state.originList[originIndex];
+    displayList[state.displayIndex - 1 == -1 ? 1 : state.displayIndex - 1] =
+      state.originList[originIndex - 1 == -1 ? originListLength - 1 : originIndex - 1];
+  } else {
+    // 正常的三视频循环逻辑
+    displayList[state.displayIndex] = state.originList[originIndex];
+    displayList[state.displayIndex - 1 == -1 ? 2 : state.displayIndex - 1] =
+      state.originList[originIndex - 1 == -1 ? originListLength - 1 : originIndex - 1];
+    displayList[state.displayIndex + 1 == 3 ? 0 : state.displayIndex + 1] =
+      state.originList[originIndex + 1 == originListLength ? 0 : originIndex + 1];
+  }
+
   state.displaySwiperList = displayList;
 
   // 确保oid在源数据长度范围内，防止越界
@@ -468,6 +473,18 @@ function initSwiperData(originIndex = state.originIndex) {
   }
 }
 
+/**
+ * @description 切换视频
+ */
+ function goToVideo(index) {
+  setTimeout(() => {
+    state.originIndex = index;
+    state.displayIndex = 0;
+    state.isFirstLoad = false;
+    initSwiperData(index);
+  }, 500);
+}
+
 let loadTimer: any = null;
 
 // 在组件挂载时，延迟加载所有视频，优化首屏性能
@@ -490,7 +507,7 @@ watch(
     if (props.videoList?.length) {
       state.originList = props.videoList;
       if (state.isFirstLoad || !state.videoContexts?.length) {
-        initSwiperData();
+        if(props.type !== 'live') initSwiperData();
         initVideoContexts();
       }
     }
@@ -501,10 +518,12 @@ watch(
 );
 
 defineExpose({
+  initSwiperData,
   togglePlay,
   playSeeked,
   pause,
-  play
+  play,
+  goToVideo
 });
 </script>
 
