@@ -333,7 +333,7 @@ import { useRectInfo } from "@/hooks/common";
 import { userInfoStore } from "@/stores/modules/user";
 import { navigateTo } from "@/routes/utils/navigateUtils";
 import { useBoolean } from "@/hooks/common";
-import { isArray } from "@/utils/isUtils";
+import { isArray, isObject } from "@/utils/isUtils";
 import { formatNumber } from "./utils";
 import { createCacheStorage } from "@/utils/cache/storage";
 import { CacheConfig } from "@/utils/cache/config";
@@ -670,7 +670,7 @@ const { bool: isLoading, setBool: setBoolLoading } = useBoolean();
 /**
  * @description 获取推荐视频列表
  */
-async function getRecommendVideoList() {
+async function getRecommendVideoList(addVideoData = {}) {
   try {
     // 获取openid
     if (!openId.value) {
@@ -692,6 +692,9 @@ async function getRecommendVideoList() {
       }
 
       // 推入新的推荐视频
+      if (Object.keys(addVideoData).length !== 0 && addVideoData.constructor === Object) {
+        res.unshift(addVideoData);
+      }
       state.recommendVideoList.push(...res);
     }
   } catch (error) {
@@ -824,7 +827,7 @@ async function getVideoDetailById(id: string) {
       videoId: id,
     }
     const res = await getVideoDetails(_params);
-    console.log("视频详情", res);
+    return res;
   } catch (error) {
     console.log("获取视频详情失败", error);
   }
@@ -835,24 +838,27 @@ onLoad(
   async (options: {
     id: string; // 视频id
   }) => {
-    console.log("options", options);
+    setBoolLoading(true);
     // 判断是否为分享进入
-    if (!options.id) {
-      await getVideoDetailById('1847219151996276738');
+    let addVideoData = {};
+    if (options.id) {
+      const data = await getVideoDetailById(options.id);
+      if (isObject(data)) {
+        addVideoData = data;
+      }
     }
     // 获取推荐页视频列表
-    setBoolLoading(true);
-    await getRecommendVideoList();
+    await getRecommendVideoList(addVideoData);
   }
 );
 
 /** 页面显示 */
 onShow(async () => {
-  console.log("页面显示");
   if (state.followVideoList.length === 0 && activeName.value === "follow") {
     await getFollowVideoList();
   }
   if (activeName.value === "collection") {
+    setCollectionLoading(true);
     pageVO.current = 1;
     await getCollectionVideoList();
   }

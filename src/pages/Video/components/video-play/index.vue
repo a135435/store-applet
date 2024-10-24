@@ -427,14 +427,22 @@ function initSwiperData(originIndex = state.originIndex) {
   const originListLength = state.originList.length; // 源数据长度
   const displayList = [];
 
-  // 设置当前显示的视频以及前后视频的索引，形成循环
-  displayList[state.displayIndex] = state.originList[originIndex];
-  displayList[state.displayIndex - 1 == -1 ? 2 : state.displayIndex - 1] =
-    state.originList[
-      originIndex - 1 == -1 ? originListLength - 1 : originIndex - 1
-    ];
-  displayList[state.displayIndex + 1 == 3 ? 0 : state.displayIndex + 1] =
-    state.originList[originIndex + 1 == originListLength ? 0 : originIndex + 1];
+  // 根据视频列表长度设置显示数量
+  if (originListLength === 1) {
+    displayList[state.displayIndex] = state.originList[originIndex];
+  } else if (originListLength === 2) {
+    displayList[state.displayIndex] = state.originList[originIndex];
+    displayList[state.displayIndex - 1 == -1 ? 1 : state.displayIndex - 1] =
+      state.originList[originIndex - 1 == -1 ? originListLength - 1 : originIndex - 1];
+  } else {
+    // 正常的三视频循环逻辑
+    displayList[state.displayIndex] = state.originList[originIndex];
+    displayList[state.displayIndex - 1 == -1 ? 2 : state.displayIndex - 1] =
+      state.originList[originIndex - 1 == -1 ? originListLength - 1 : originIndex - 1];
+    displayList[state.displayIndex + 1 == 3 ? 0 : state.displayIndex + 1] =
+      state.originList[originIndex + 1 == originListLength ? 0 : originIndex + 1];
+  }
+  
   state.displaySwiperList = displayList;
 
   // 确保oid在源数据长度范围内，防止越界
