@@ -426,7 +426,7 @@ const shareInfo = ref({
 });
 /** 更新分享信息 */
 const updateShareInfo = (info) => {
-  // console.log("updateShareInfo", info);
+  console.log("updateShareInfo", info);
   shareInfo.value = info;
 };
 /** 设置页面的分享信息 */
@@ -632,13 +632,23 @@ async function onShare(item, videoList: Array<any>) {
     if (video) {
       video.sharesCount++; // 先增加分享计数
     }
-
-    // 发起异步请求
-    const res = await updateActions({
-      openId: openId.value,
-      videoId: item?.id,
-      forward: 1,
-    });
+    // 判断是否登录
+    let res = null;
+    if (!token.value) {
+      // 未登录
+      res = await updateActionsNoLogin({
+        openId: openId.value,
+        videoId: item?.id,
+        forward: 1,
+      });
+    }else {
+      // 发起异步请求
+      res = await updateActions({
+        openId: openId.value,
+        videoId: item?.id,
+        forward: 1,
+      });
+    }
 
     if (!res) {
       // 如果请求失败，还原分享计数
@@ -670,6 +680,7 @@ function onProductDetail(data){
 	}
 	jumpToUrl('GoodsDetail', props)
 }
+
 /** 观看记录 */
 async function handleChange({ detail }) {
   // console.log("handleChange", detail);
@@ -871,13 +882,19 @@ onLoad(
   async (options: {
     id: string; // 视频id
   }) => {
+    console.log("页面加载", options);
     setBoolLoading(true);
     // 判断是否为分享进入
     let addVideoData = {};
     if (options.id) {
       const data = await getVideoDetailById(options.id);
+      console.log("获取视频详情", data);
       if (isObject(data)) {
         addVideoData = data;
+      } else {
+        addVideoData = {
+          isRemove: true,
+        };
       }
     }
     // 获取推荐页视频列表

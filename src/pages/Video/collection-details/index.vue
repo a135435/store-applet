@@ -162,7 +162,7 @@ import { useBoolean } from "@/hooks/common";
 import { userInfoStore } from "@/stores/modules/user";
 import { createCacheStorage } from "@/utils/cache/storage";
 import { CacheConfig } from "@/utils/cache/config";
-import { updateActions, addFollow } from "@/services/api";
+import { updateActions, addFollow, updateActionsNoLogin } from "@/services/api";
 /** 静态资源 */
 import defaultAvatar from "@/static/images/user/defaultAvatar.jpg";
 import okRed from "@/static/images/video/ok-red.png";
@@ -377,13 +377,23 @@ async function onShare(item, videoList: Array<any>) {
     if (video) {
       video.sharesCount++; // 先增加分享计数
     }
-
-    // 发起异步请求
-    const res = await updateActions({
-      openId: openId.value,
-      videoId: item?.id,
-      forward: 1,
-    });
+    // 判断是否登录
+    let res = null;
+    if (!token.value) {
+      // 未登录
+      res = await updateActionsNoLogin({
+        openId: openId.value,
+        videoId: item?.id,
+        forward: 1,
+      });
+    }else {
+      // 发起异步请求
+      res = await updateActions({
+        openId: openId.value,
+        videoId: item?.id,
+        forward: 1,
+      });
+    }
 
     if (!res) {
       // 如果请求失败，还原分享计数
@@ -411,11 +421,19 @@ async function handleChange({ detail }) {
   // console.log("handleChange", detail);
   try {
     const { id } = detail;
-    await updateActions({
-      openId: openId.value,
-      videoId: id,
-      isView: 1,
-    });
+    if (!token.value) {
+      await updateActionsNoLogin({
+        openId: openId.value,
+        videoId: id,
+        isView: 1,
+      });
+    } else {
+      await updateActions({
+        openId: openId.value,
+        videoId: id,
+        isView: 1,
+      });
+    }
   } catch (error) {
     console.log("handleChange error", error);
   }

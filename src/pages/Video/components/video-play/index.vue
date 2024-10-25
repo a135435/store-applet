@@ -6,7 +6,7 @@
       @change="swiperChange"
       :current="state.current"
       :vertical="true"
-      duration="800"
+      duration="300"
     >
       <swiper-item
         v-for="(item, index) in state.displaySwiperList"
@@ -77,6 +77,7 @@
     </swiper>
     <!-- 自定义视频进度条 -->
     <view
+      v-if="!isRemove"
       class="video-slideBox"
       :class="{
         'slideBox-default': props.type === 'video',
@@ -164,10 +165,16 @@ const currentTouchId = ref(null);
 const { bool: isSlideUpAndDown, setBool: setBoolSlideUpAndDown } = useBoolean();
 
 /** 当前视频状态 */
-const { bool: isPlaying, setBool: setBoolPlaying } = useBoolean();
+const { bool: isPlaying, setBool: setBoolPlaying } = useBoolean(true);
 
 /** 轮播图是否采用衔接 */
 const isCircular = computed(() => state.originIndex !== 0);
+
+/** 是否下架 */
+const isRemove = computed(() => {
+  const currentVideoInfo = state.displaySwiperList[state.displayIndex];
+  return currentVideoInfo?.isRemove;
+});
 
 /** 更新分享 */
 function updateShare() {
