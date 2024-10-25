@@ -137,13 +137,7 @@
                         :productSku="{ price: item?.productVideoDTO?.price }"
                       />
                       <!-- 购买 -->
-                      <van-button
-                        type="danger"
-                        size="small"
-                        custom-style="width: 112rpx;height: 40rpx;background: #ff3b2f;border-radius: 8rpx;"
-                        @click.stop="onBuy(item.productVideoDTO)"
-                        >购买</van-button
-                      >
+                      <text class="video-buy" @click.stop="goodsBuy(item.productVideoDTO)">购买</text>
                     </view>
                   </view>
                 </view>
@@ -272,13 +266,7 @@
                         :productSku="{ price: item?.productVideoDTO?.price }"
                       />
                       <!-- 购买 -->
-                      <van-button
-                        type="danger"
-                        size="small"
-                        custom-style="width: 112rpx;height: 40rpx;background: #ff3b2f;border-radius: 8rpx;"
-                        @click.stop="onBuy(item.productVideoDTO)"
-                        >购买</van-button
-                      >
+                      <text class="video-buy" @click.stop="goodsBuy(item.productVideoDTO)">购买</text>
                     </view>
                   </view>
                 </view>
@@ -357,13 +345,15 @@ import empty from "./components/empty.vue";
 import posters from "./components/posters.vue";
 import VideoLoading from "./components/video-loading.vue";
 import VideoComment from "@/components/VideoComment/index.vue"
+import Price from "./components/price.vue";
 
 /** 相关hook */
 import useCommon from "@/hooks/useCommon";
 import { useVideoComment } from "@/components/VideoComment/hook/useVideoComment"
-import Price from "./components/price.vue";
-const { jumpToUrl } = useCommon()
+import { useVideoBuy } from "./hooks/useVideoState"
 
+const { jumpToUrl } = useCommon()
+const { goodsBuy } = useVideoBuy()
 const storage = createCacheStorage(CacheConfig.Collection);
 /** 用户状态 */
 const { token, openId } = storeToRefs(userInfoStore());
@@ -552,7 +542,6 @@ async function handleLiked(item, videoList: Array<any>) {
   }
 }
 const commentShow = ref<boolean>(false)
-const isPageList = ref<boolean>(false)
 const commentItem = ref({
   videoId:'',
   publisherId:'',
@@ -706,9 +695,9 @@ async function handleChange({ detail }) {
 }
 
 /** 点击购买 */
-function onBuy(data) {
-  console.log("onBuy");
-}
+// function onBuy(data) {
+//   console.log("onBuy");
+// }
 
 /** 视频是否加载中 */
 const { bool: isLoading, setBool: setBoolLoading } = useBoolean();
@@ -1073,6 +1062,17 @@ onShow(async () => {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      .video-buy{
+        display: inline-block;
+        color: #ffffff;
+        width: 112rpx;
+        height: 40rpx;
+        line-height: 36rpx;
+        border-radius: 8rpx;
+        font-size: 20rpx;
+        background: #FF3B2f;
+        text-align: center;
+      }
     }
   }
 }

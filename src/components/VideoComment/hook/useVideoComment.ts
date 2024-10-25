@@ -1,7 +1,16 @@
 import { ref,reactive } from "vue";
 import dayjs from "dayjs";
-import { videoCommentPage,videoCommentAdd,videoCommentDelete,videoCommentLike,getCommentConfigs,type videoCommentLikeType} from "@/services/api/videoComment"
+import { videoCommentPage,
+         videoCommentPageNologin,
+         videoCommentAdd,
+         videoCommentDelete,
+         videoCommentLike,
+         getCommentConfigs,
+         getCommentConfigsNoLogin,
+         type videoCommentLikeType} from "@/services/api/videoComment"
 import { getUserInfo } from "@/services/api/user";
+import { userInfoStore } from "@/stores/modules/user";
+import { storeToRefs } from "pinia";
 type commentPageVOType =  {
 	current: number,
   size: number,
@@ -24,6 +33,7 @@ const loadStatusRef = ref<"loading" | "noData">("loading");
 const commentList = ref<any>([])
 const userIdRef = ref<any>(null)
 const commentVal = ref<string>('')
+const { token } = storeToRefs(userInfoStore());
 /**获取视频评论
  * @param {string} videoId 视频ID
  */
@@ -37,7 +47,13 @@ async function getVideoCommentPage(videoId) {
       },
       pageVO:commentPageVO
     }
-    const {current,size,total,records} =  await videoCommentPage(params)
+    let res;
+    if(!token.value){
+      res = await videoCommentPageNologin(params)
+    }else{
+      res = await videoCommentPage(params)
+    }
+    const {current,size,total,records} =  res
     commentPageVO.current = Number(current)
     commentPageVO.size = Number(size)
     commentTotal.value = Number(total) 
@@ -173,17 +189,23 @@ const getUserInfoFn = () => {
   })
 }
 /**获取评论配置 */
-const getCommentConfigsFn = () => {
-  getCommentConfigs().then((res) => {
+const getCommentConfigsFn = async() => {
+  try {
+    let res;
+    if(!token.value){
+      res = await getCommentConfigsNoLogin()
+    }else{
+      res = await getCommentConfigs()
+    }
     commentConfigReactive.isButtonLimit = res.isButtonLimit
-    commentConfigReactive.isCommentLimit = res.isCommentLimit
-  }).catch((err) => {
-      const errText = err.data?.message || '获取配置失败'
-      uni.showToast({
-          title: errText,
-          icon: 'none'
-      })
-  })
+    commentConfigReactive.isCommentLimit = res.isCommentLimit ?? false
+  } catch (err) {
+    const errText = err.data?.message || '获取配置失败'
+    uni.showToast({
+        title: errText,
+        icon: 'none'
+    })
+  }
 }
 /**
  * 格式化时间展示

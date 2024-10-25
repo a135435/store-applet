@@ -74,9 +74,6 @@ import { _debounce } from "@/utils/commonUtils"
 import CommentSend from "./commentSend.vue"
 import { useVideoComment } from "./hook/useVideoComment"
 import { auditStateEnum } from "@/enum/videoCommentEnum"
-import { userInfoStore } from "@/stores/modules/user";
-import { storeToRefs } from "pinia";
-const { userInfo,token } = storeToRefs(userInfoStore());
 type videoMsgType = {
 	/**视频id */
 	videoId: string,
@@ -114,7 +111,6 @@ const {
 	getUserInfoFn,
 	userIdRef,
 	likeVideoComment,
-	getCommentConfigsFn
 } = useVideoComment()
 const emits = defineEmits<{
 	(e: "update:show", val: boolean): void;
@@ -124,7 +120,6 @@ const _show = computed({
 	set: (val) => emits("update:show", val),
 });
 const isEmoji = ref<boolean>(false)
-const isPageList = ref<boolean>(false)
 //加载评论分页
 const handleLoad = () => {
 	if (commentPageVO.current * commentPageVO.size < commentTotal.value && !isLoadingRef.value) {
@@ -148,7 +143,7 @@ const deleteCon = (item) => {
 	})
 }
 //评论
-const handleSend = (value) => {
+const handleSend = async(value) => {
 	if (!value) {
 		uni.showToast({
 			title: "请输入评论!",
@@ -156,6 +151,9 @@ const handleSend = (value) => {
 			icon: "none",
 		});
 		return
+	}
+	if(!userIdRef.value){
+	  await	getUserInfoFn()
 	}
 	AddvideoComment(props.videoMsg.videoId,value,props.videoMsg.publisherId == userIdRef.value?1:0)
 }
@@ -176,9 +174,6 @@ const debounceInitUpvote = _debounce(handleUpvote, 200)
 watch(
 	() => props.show,(newVal) => {
 		if (newVal && props.videoMsg.videoId) {
-			if(!userIdRef.value){
-				getUserInfoFn()
-			}
 			resetPage()
 			getVideoCommentPage(props.videoMsg.videoId)
 		}
