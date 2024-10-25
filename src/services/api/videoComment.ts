@@ -4,11 +4,13 @@ import type { visitDataTypeEnum,auditStateEnum } from "@/enum/videoCommentEnum"
 /** 视频评论 */
 const enum VideoCommentEnum{
     videoCommentPage = "/applet/videoComment/page",
+    videoCommentPageNologin = "/applet/videoComment/page/noLogin",
     videoCommentAdd = "/applet/videoComment/add",
     videoCommentDelete = "/applet/videoComment/delete",
     videoCommentLike = "/applet/videoCommentLike/like",
     getCommentConfigs = "/applet/globalConfigs/getCommentConfigs",
-    
+    getCommentConfigsNoLogin = "/applet/globalConfigs/getCommentConfigs/noLogin",
+
 }
 
 interface videoCommentPageType {
@@ -34,6 +36,13 @@ interface videoCommentPageType {
 export async function videoCommentPage(params:videoCommentPageType){
 	return JRequest.post({
 		url:VideoCommentEnum.videoCommentPage,
+		params
+	})
+}
+/** 视频评论分页未登录 */
+export async function videoCommentPageNologin(params:videoCommentPageType){
+	return JRequest.post({
+		url:VideoCommentEnum.videoCommentPageNologin,
 		params
 	})
 }
@@ -85,5 +94,11 @@ export async function videoCommentLike(params:videoCommentLikeType){
 export async function getCommentConfigs(){
 	return JRequest.get({
 		url:VideoCommentEnum.getCommentConfigs,
+	})
+}
+/** 获取用户评论配置未登录 */
+export async function getCommentConfigsNoLogin(){
+	return JRequest.get({
+		url:VideoCommentEnum.getCommentConfigsNoLogin,
 	})
 }
