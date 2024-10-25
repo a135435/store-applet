@@ -15,6 +15,7 @@ import {Independent} from "./independent.map"
 import {Order} from "./order.map"
 import {Prescription} from "./prescription.map"
 import { IntegralHome } from "./integralHome.map"
+import { Video } from "./video.map"
 const MapsObject = {
   ...User,
   ...Cart,
@@ -22,6 +23,7 @@ const MapsObject = {
   ...Independent,
   ...Order,
   ...Prescription,
-  ...IntegralHome
+  ...IntegralHome,
+  ...Video
 }
 export const routesMap = MapsObject
