@@ -545,7 +545,7 @@ async function handleLiked(item, videoList: Array<any>) {
     }
 
     uni.showToast({
-      title: "点赞视频失败",
+      title: error,
       icon: "none",
       mask: true,
     });
@@ -570,6 +570,7 @@ function handleComment(item) {
   commentItem.value.description=item.description ?? '',
   commentShow.value = true
 }
+
 /** 收藏 */
 async function handleStar(item, videoList: Array<any>) {
   let originalIsFavorite;
@@ -617,7 +618,7 @@ async function handleStar(item, videoList: Array<any>) {
     }
 
     uni.showToast({
-      title: "收藏视频失败",
+      title: error,
       icon: "none",
       mask: true,
     });
