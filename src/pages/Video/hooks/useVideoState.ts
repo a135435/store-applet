@@ -35,8 +35,6 @@ const { token } = storeToRefs(userInfoStore());
  * @description 视频商品下单
  */
 const notPresOrder = async (info: any,goodsInfo:any) => {
-	console.log(222);
-	
   const params = {
     data: {
       cartItemVOList: [
