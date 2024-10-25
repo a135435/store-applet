@@ -121,11 +121,14 @@
                   class="video-product"
                   @click.stop="onProductDetail(item.productVideoDTO)"
                 >
-                  <image
-                    :src="item?.productVideoDTO?.firstImg"
-                    mode="aspectFill"
-                    class="video-product-img"
-                  />
+                  <view class="video-product-item">
+                    <image
+                      :src="item?.productVideoDTO?.firstImg"
+                      mode="aspectFill"
+                      class="video-product-img"
+                    />
+                    <view class="inventory" v-if="item.productVideoDTO.availStocks <= 0">无库存</view>
+                  </view>
                   <view class="video-product-desc">
                     <!-- 商品名 -->
                     <text class="video-product-title">{{
@@ -250,11 +253,14 @@
                   class="video-product"
                   @click.stop="onProductDetail(item.productVideoDTO)"
                 >
-                  <image
-                    :src="item?.productVideoDTO?.firstImg"
-                    mode="aspectFill"
-                    class="video-product-img"
-                  />
+                  <view class="video-product-item">
+                    <image
+                      :src="item?.productVideoDTO?.firstImg"
+                      mode="aspectFill"
+                      class="video-product-img"
+                    />
+                    <view class="inventory" v-if="item.productVideoDTO.availStocks <= 0">无库存</view>
+                  </view>
                   <view class="video-product-desc">
                     <!-- 商品名 -->
                     <text class="video-product-title">{{
@@ -1017,10 +1023,31 @@ onShow(async () => {
   border-radius: 16rpx;
   margin-bottom: 16rpx;
   display: flex;
-  .video-product-img {
+  .video-product-item{
     width: 128rpx;
     height: 128rpx;
+    position: relative;
     border-radius: 8rpx;
+    .video-product-img {
+      width: 100%;
+      height: 100%;
+      border-radius: 8rpx;
+    }
+    .inventory{
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      margin-top: -50rpx;
+      margin-left: -50rpx;
+      width: 100rpx;
+      height: 100rpx;
+      border-radius: 50rpx;
+      line-height: 100rpx;
+      text-align: center;
+      font-size: 22rpx;
+      color: #ffffff;
+      background: #FF6866;
+    }
   }
   .video-product-desc {
     flex: 1;
