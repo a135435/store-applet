@@ -1,5 +1,5 @@
 <template>
-	<van-popup round :show="_show" position="bottom" :safe-area-inset-bottom='true' :custom-style="customStyle"
+	<van-popup round :show="_show" position="bottom" :safe-area-inset-bottom='!inputType' :custom-style="customStyle"
 		@click-overlay="onClose">
 		<view class="popup-wapper">
 			<view class="popup-tit">
@@ -104,6 +104,7 @@ const {
 	getVideoCommentPage,
 	commentTotal,
 	commentPageVO,
+	inputType,
 	isLoadingRef,
 	loadStatusRef,
 	commentList,
@@ -128,8 +129,9 @@ const handleLoad = () => {
 	}
 };
 const onClose = () => {
+	if(isEmoji.value) return isEmoji.value = false
+	if(inputType.value) return
 	_show.value = false
-	isEmoji.value = false
 };
 const deleteCon = (item) => {
 	uni.showModal({
@@ -192,7 +194,7 @@ watch(
 		padding: 16rpx 24rpx;
 	}
 	.popup-scroll {
-		height:38vh;
+		height:35vh;
 		box-sizing: border-box;
 		.popup-container {
 			padding: 16rpx 24rpx;
