@@ -18,7 +18,9 @@ const navigationPageEnum = {
     /**疗法分类列表 */
     5:'TherapyCate',
     /**普通商品分类列表 */
-    6:'GoodsCate'
+    6:'GoodsCate',
+    /**普通商品分类列表 */
+    7:'Video'
 }
 
 const navigationMap = {
@@ -61,6 +63,12 @@ const navigationMap = {
     [navigationPageEnum[6]]: {
         "pagePath": routesMap[RouteName.Cate].path,
         "text": "健康商城",
+        "iconPath": "/static/images/tabbar/home.png",
+        "selectedIconPath": "/static/images/tabbar/home-selected.png"
+    },
+    [navigationPageEnum[7]]: {
+        "pagePath": routesMap[RouteName.Video].path,
+        "text": "视频",
         "iconPath": "/static/images/tabbar/home.png",
         "selectedIconPath": "/static/images/tabbar/home-selected.png"
     },
