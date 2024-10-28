@@ -133,7 +133,7 @@
               <view class="video-product-price">
                 <Price :productSku="{ price: item?.productVideoDTO?.price }" />
                 <!-- 购买 -->
-                <text class="buy" @click.stop="goodsBuy(item.productVideoDTO)">购买</text>
+                <text class="video-buy" @click.stop="goodsBuy(item.productVideoDTO)">购买</text>
               </view>
             </view>
           </view>
