@@ -237,24 +237,31 @@ function handleAttention(item, videoList: Array<any>) {
     setBoolFollow(true);
     setTimeout(async () => {
       const { id } = item;
-      const video = videoList.find((video) => video.id === id);
-      if (video) {
-        video.isFollowed = true;
-        setBoolFollow(false);
 
-        // 关注
-        await addFollow({
-          data: item?.publisherId
-        });
-      }
+      // 更新所有具有相同 id 的视频项
+      videoList.forEach((video) => {
+        if (video.id === id) {
+          video.isFollowed = true;
+        }
+      });
+      setBoolFollow(false);
+
+      // 关注
+      await addFollow({
+        data: item?.publisherId,
+      });
     }, 1000);
   } catch (error) {
-    console.log("关注", error);
-    const video = videoList.find((video) => video.id === item?.id);
-    if (video) {
-      video.isFollowed = false;
-      setBoolFollow(false);
-    }
+    console.log("关注失败", error);
+
+    // 请求失败时还原状态
+    videoList.forEach((video) => {
+      if (video.id === item?.id) {
+        video.isFollowed = false;
+      }
+    });
+    setBoolFollow(false);
+
     uni.showToast({
       title: "关注失败",
       icon: "none",
@@ -279,11 +286,12 @@ async function handleLiked(item, videoList: Array<any>) {
     originalIsLiked = isLiked; // 记录初始的 isLiked 值
 
     // 先在本地立即更新状态
-    const video = videoList.find((video) => video.id === id);
-    if (video) {
-      video.isLiked = isLiked === 1 ? 0 : 1;
-      video.likesCount = isLiked === 1 ? video.likesCount - 1 : video.likesCount + 1;
-    }
+    videoList.forEach((video) => {
+      if (video.id === id) {
+        video.isLiked = isLiked === 1 ? 0 : 1;
+        video.likesCount = isLiked === 1 ? video.likesCount - 1 : video.likesCount + 1;
+      }
+    });
 
     // 发起异步请求
     const res = await updateActions({
@@ -294,23 +302,26 @@ async function handleLiked(item, videoList: Array<any>) {
 
     if (!res) {
       // 如果请求失败，还原状态
-      if (video) {
-        video.isLiked = originalIsLiked;
-        video.likesCount = originalIsLiked === 1 ? video.likesCount + 1 : video.likesCount - 1;
-      }
+      videoList.forEach((video) => {
+        if (video.id === id) {
+          video.isLiked = originalIsLiked;
+          video.likesCount = originalIsLiked === 1 ? video.likesCount + 1 : video.likesCount - 1;
+        }
+      });
     }
   } catch (error) {
     console.log("点赞视频失败", error);
 
     // 请求失败时还原状态
-    const video = videoList.find((video) => video.id === item.id);
-    if (video) {
-      video.isLiked = originalIsLiked;
-      video.likesCount = originalIsLiked === 1 ? video.likesCount + 1 : video.likesCount - 1;
-    }
+    videoList.forEach((video) => {
+      if (video.id === item.id) {
+        video.isLiked = originalIsLiked;
+        video.likesCount = originalIsLiked === 1 ? video.likesCount + 1 : video.likesCount - 1;
+      }
+    });
 
     uni.showToast({
-      title: "点赞视频失败",
+      title: error,
       icon: "none",
       mask: true,
     });
@@ -346,6 +357,7 @@ function onProductDetail(data){
 	}
 	jumpToUrl('GoodsDetail', props)
 }
+
 /** 收藏 */
 async function handleStar(item, videoList: Array<any>) {
   let originalIsFavorite;
@@ -362,11 +374,12 @@ async function handleStar(item, videoList: Array<any>) {
     originalIsFavorite = isFavorite;
 
     // 先在本地立即更新状态
-    const video = videoList.find((video) => video.id === id);
-    if (video) {
-      video.isFavorite = isFavorite === 1 ? 0 : 1;
-      video.favoritesCount = isFavorite === 1 ? video.favoritesCount - 1 : video.favoritesCount + 1;
-    }
+    videoList.forEach((video) => {
+      if (video.id === id) {
+        video.isFavorite = isFavorite === 1 ? 0 : 1;
+        video.favoritesCount = isFavorite === 1 ? video.favoritesCount - 1 : video.favoritesCount + 1;
+      }
+    });
 
     // 发起异步请求
     const res = await updateActions({
@@ -377,23 +390,26 @@ async function handleStar(item, videoList: Array<any>) {
 
     if (!res) {
       // 如果请求失败，还原状态
-      if (video) {
-        video.isFavorite = originalIsFavorite;
-        video.favoritesCount = originalIsFavorite === 1 ? video.favoritesCount + 1 : video.favoritesCount - 1;
-      }
+      videoList.forEach((video) => {
+        if (video.id === id) {
+          video.isFavorite = originalIsFavorite;
+          video.favoritesCount = originalIsFavorite === 1 ? video.favoritesCount + 1 : video.favoritesCount - 1;
+        }
+      });
     }
   } catch (error) {
     console.log("收藏视频失败", error);
 
     // 请求失败时还原状态
-    const video = videoList.find((video) => video.id === item.id);
-    if (video) {
-      video.isFavorite = originalIsFavorite;
-      video.favoritesCount = originalIsFavorite === 1 ? video.favoritesCount + 1 : video.favoritesCount - 1;
-    }
+    videoList.forEach((video) => {
+      if (video.id === item.id) {
+        video.isFavorite = originalIsFavorite;
+        video.favoritesCount = originalIsFavorite === 1 ? video.favoritesCount + 1 : video.favoritesCount - 1;
+      }
+    });
 
     uni.showToast({
-      title: "收藏视频失败",
+      title: error,
       icon: "none",
       mask: true,
     });
@@ -404,10 +420,12 @@ async function handleStar(item, videoList: Array<any>) {
 async function onShare(item, videoList: Array<any>) {
   try {
     // 本地立即更新分享计数
-    const video = videoList.find((video) => video.id === item?.id);
-    if (video) {
-      video.sharesCount++; // 先增加分享计数
-    }
+    videoList.forEach((video) => {
+      if (video.id === item?.id) {
+        video.sharesCount++; // 先增加分享计数
+      }
+    });
+
     // 判断是否登录
     let res = null;
     if (!token.value) {
@@ -417,7 +435,7 @@ async function onShare(item, videoList: Array<any>) {
         videoId: item?.id,
         forward: 1,
       });
-    }else {
+    } else {
       // 发起异步请求
       res = await updateActions({
         openId: openId.value,
@@ -428,16 +446,21 @@ async function onShare(item, videoList: Array<any>) {
 
     if (!res) {
       // 如果请求失败，还原分享计数
-      if (video) {
-        video.sharesCount--; // 还原分享计数
-      }
+      videoList.forEach((video) => {
+        if (video.id === item?.id) {
+          video.sharesCount--; // 还原分享计数
+        }
+      });
     }
   } catch (error) {
+    console.log("转发失败", error);
+
     // 请求失败时还原分享计数
-    const video = videoList.find((video) => video.id === item?.id);
-    if (video) {
-      video.sharesCount--; // 还原分享计数
-    }
+    videoList.forEach((video) => {
+      if (video.id === item?.id) {
+        video.sharesCount--; // 还原分享计数
+      }
+    });
 
     uni.showToast({
       title: "转发失败",
@@ -446,6 +469,7 @@ async function onShare(item, videoList: Array<any>) {
     });
   }
 }
+
 
 /** 观看记录 */
 async function handleChange({ detail }) {
