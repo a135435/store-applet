@@ -47,7 +47,7 @@
                     v-if="!item?.isFollowed"
                     class="options"
                     :class="{ 'options-active': !item?.isFollowed && follow }"
-                    @click.stop="handleAttention(item, state.recommendVideoList)"
+                    @click.stop="throttleAttention(item, state.recommendVideoList)"
                   >
                     <image :src="addLight" class="follow follow-no" />
                     <image :src="okRed" class="follow follow-yes" />
@@ -57,7 +57,7 @@
                 <view class="toolbar-ctn mb-24rpx">
                   <view
                     class="toolbar-icon"
-                    @click.stop="handleLiked(item, state.recommendVideoList)"
+                    @click.stop="throttleLiked(item, state.recommendVideoList)"
                   >
                     <image
                       v-if="!item?.isLiked"
@@ -88,7 +88,7 @@
                 <view class="toolbar-ctn mb-24rpx">
                   <view
                     class="toolbar-icon"
-                    @click.stop="handleStar(item, state.recommendVideoList)"
+                    @click.stop="throttleStar(item, state.recommendVideoList)"
                   >
                     <image
                       v-if="!item.isFavorite"
@@ -104,7 +104,7 @@
                 </view>
                 <!-- 分享 -->
                 <view class="toolbar-ctn mb-24rpx">
-                  <view class="toolbar-icon" @click.stop="onShare(item, state.recommendVideoList)">
+                  <view class="toolbar-icon" @click.stop="throttleShare(item, state.recommendVideoList)">
                     <image :src="share" class="toolbar-image" />
                     <button open-type="share"></button>
                   </view>
@@ -179,7 +179,7 @@
                     v-if="!item?.isFollowed"
                     class="options"
                     :class="{ 'options-active': !item?.isFollowed && follow }"
-                    @click.stop="handleAttention(item, state.followVideoList)"
+                    @click.stop="throttleAttention(item, state.followVideoList)"
                   >
                     <image :src="addLight" class="follow follow-no" />
                     <image :src="okRed" class="follow follow-yes" />
@@ -189,7 +189,7 @@
                 <view class="toolbar-ctn mb-24rpx">
                   <view
                     class="toolbar-icon"
-                    @click.stop="handleLiked(item, state.followVideoList)"
+                    @click.stop="throttleLiked(item, state.followVideoList)"
                   >
                     <image
                       v-if="!item?.isLiked"
@@ -220,7 +220,7 @@
                 <view class="toolbar-ctn mb-24rpx">
                   <view
                     class="toolbar-icon"
-                    @click.stop="handleStar(item, state.followVideoList)"
+                    @click.stop="throttleStar(item, state.followVideoList)"
                   >
                     <image
                       v-if="!item.isFavorite"
@@ -236,7 +236,7 @@
                 </view>
                 <!-- 分享 -->
                 <view class="toolbar-ctn mb-24rpx">
-                  <view class="toolbar-icon" @click.stop="onShare(item, state.followVideoList)">
+                  <view class="toolbar-icon" @click.stop="throttleShare(item, state.followVideoList)">
                     <image :src="share" class="toolbar-image" />
                     <button open-type="share"></button>
                   </view>
@@ -330,7 +330,7 @@ import { userInfoStore } from "@/stores/modules/user";
 import { navigateTo } from "@/routes/utils/navigateUtils";
 import { useBoolean } from "@/hooks/common";
 import { isArray, isObject } from "@/utils/isUtils";
-import { formatNumber } from "./utils";
+import { formatNumber, throttle } from "./utils";
 import { createCacheStorage } from "@/utils/cache/storage";
 import { CacheConfig } from "@/utils/cache/config";
 import { getOpenId, getRecommendVideo, updateActions, getFollowVideo, addFollow, getFavoriteVideo, getVideoDetails, updateActionsNoLogin } from "@/services/api";
@@ -456,6 +456,7 @@ async function handleCollectionLoadMore() {
 
 /** 点击关注 */
 const { bool: follow, setBool: setBoolFollow } = useBoolean();
+const throttleAttention = throttle(handleAttention, 1000);
 function handleAttention(item, videoList: Array<any>) {
   try {
     // 判断是否登录
@@ -495,6 +496,7 @@ function handleAttention(item, videoList: Array<any>) {
 }
 
 /** 点赞 */
+const throttleLiked = throttle(handleLiked, 1000);
 async function handleLiked(item, videoList: Array<any>) {
   let originalIsLiked;
   try {
@@ -547,6 +549,8 @@ async function handleLiked(item, videoList: Array<any>) {
     });
   }
 }
+
+/** 评论 */
 const commentShow = ref<boolean>(false)
 const commentItem = ref({
   videoId:'',
@@ -567,6 +571,7 @@ function handleComment(item) {
 }
 
 /** 收藏 */
+const throttleStar = throttle(handleStar, 1000);
 async function handleStar(item, videoList: Array<any>) {
   let originalIsFavorite;
   try {
@@ -621,6 +626,7 @@ async function handleStar(item, videoList: Array<any>) {
 }
 
 /** 点击分享 */
+const throttleShare = throttle(onShare, 1000);
 async function onShare(item, videoList: Array<any>) {
   try {
     // 本地立即更新分享计数

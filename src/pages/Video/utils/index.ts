@@ -9,3 +9,23 @@ export function formatNumber(num: number): string {
     return `${result}万`;
   }
 }
+
+/**
+ * @description 节流函数
+ * @param fn 要执行的函数
+ * @param delay 延迟时间（毫秒）
+ * @returns 节流后的函数
+ */
+export function throttle<T extends (...args: any[]) => any>(
+  fn: T,
+  delay: number
+): (this: ThisParameterType<T>, ...args: Parameters<T>) => void {
+  let lastTime = 0;
+  return function (this: ThisParameterType<T>, ...args: Parameters<T>) {
+    const now = Date.now();
+    if (now - lastTime >= delay) {
+      lastTime = now;
+      fn.apply(this, args);
+    }
+  };
+}

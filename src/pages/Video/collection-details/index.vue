@@ -43,7 +43,7 @@
               v-if="!item?.isFollowed"
               class="options"
               :class="{ 'options-active': !item?.isFollowed && follow }"
-              @click.stop="handleAttention(item, state.collectionVideoList)"
+              @click.stop="throttleAttention(item, state.collectionVideoList)"
             >
               <image :src="addLight" class="follow follow-no" />
               <image :src="okRed" class="follow follow-yes" />
@@ -53,7 +53,7 @@
           <view class="toolbar-ctn mb-24rpx">
             <view
               class="toolbar-icon"
-              @click.stop="handleLiked(item, state.collectionVideoList)"
+              @click.stop="throttleLiked(item, state.collectionVideoList)"
             >
               <image v-if="!item?.isLiked" :src="love" class="toolbar-image" />
               <image v-else :src="loved" class="toolbar-image" />
@@ -79,7 +79,7 @@
           <view class="toolbar-ctn mb-24rpx">
             <view
               class="toolbar-icon"
-              @click.stop="handleStar(item, state.collectionVideoList)"
+              @click.stop="throttleStar(item, state.collectionVideoList)"
             >
               <image
                 v-if="!item.isFavorite"
@@ -99,7 +99,7 @@
           </view>
           <!-- 分享 -->
           <view class="toolbar-ctn mb-24rpx">
-            <view class="toolbar-icon" @click.stop="onShare(item, state.collectionVideoList)">
+            <view class="toolbar-icon" @click.stop="throttleShare(item, state.collectionVideoList)">
               <image :src="share" class="toolbar-image" />
               <button open-type="share"></button>
             </view>
@@ -155,7 +155,7 @@ import { RouteName } from "@/routes/enums/routeNameEnum";
 import { onLoad, onShareAppMessage } from "@dcloudio/uni-app";
 import { useRectInfo } from "@/hooks/common";
 import { navigateTo, navigateBack } from "@/routes/utils/navigateUtils";
-import { formatNumber } from "../utils";
+import { formatNumber, throttle } from "../utils";
 import { useBoolean } from "@/hooks/common";
 import { userInfoStore } from "@/stores/modules/user";
 import { createCacheStorage } from "@/utils/cache/storage";
@@ -225,6 +225,7 @@ onShareAppMessage((e) => {
 
 /** 点击关注 */
 const { bool: follow, setBool: setBoolFollow } = useBoolean();
+const throttleAttention = throttle(handleAttention, 1000);
 function handleAttention(item, videoList: Array<any>) {
   try {
     // 判断是否登录
@@ -264,6 +265,7 @@ function handleAttention(item, videoList: Array<any>) {
 }
 
 /** 点赞 */
+const throttleLiked = throttle(handleLiked, 1000);
 async function handleLiked(item, videoList: Array<any>) {
   let originalIsLiked;
   try {
@@ -316,6 +318,8 @@ async function handleLiked(item, videoList: Array<any>) {
     });
   }
 }
+
+/** 评论 */
 const commentShow = ref<boolean>(false)
 const commentItem = ref({
   videoId:'',
@@ -344,7 +348,9 @@ function onProductDetail(data){
 	}
 	jumpToUrl('GoodsDetail', props)
 }
+
 /** 收藏 */
+const throttleStar = throttle(handleStar, 1000);
 async function handleStar(item, videoList: Array<any>) {
   let originalIsFavorite;
   try {
@@ -399,6 +405,7 @@ async function handleStar(item, videoList: Array<any>) {
 }
 
 /** 点击分享 */
+const throttleShare = throttle(onShare, 1000);
 async function onShare(item, videoList: Array<any>) {
   try {
     // 本地立即更新分享计数
