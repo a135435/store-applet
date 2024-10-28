@@ -31,7 +31,7 @@
 import { ref, computed } from "vue";
 import Expression from "@/static/images/videoComment/expression.png"
 import { useVideoComment } from "./hook/useVideoComment"
-const { commentVal,commentConfigReactive } = useVideoComment()
+const { commentVal,commentConfigReactive,inputType } = useVideoComment()
 const props = withDefaults(defineProps<{
 	showEmoji: boolean,
 }>(), {
@@ -42,7 +42,6 @@ const emits = defineEmits<{
 	(e: "send", val: boolean): void;
 }>();
 const customStyle = "background:#F3F3F3;border-radius: 36rpx;padding: 8rpx 24rpx;"
-const inputType = ref<boolean>(false);
 const emojiList = [
 	"😃", "😄", "😁", "😆", "😅", "🤣", "😂", "🙂", "🙃", "😉", "😊", "😇", "😍",
 	"🤩", "😘", "😗", "☺", "😚", "😙", "😋", "😛", "😜", "🤪", "😝", "🤑", "🤗",
@@ -64,7 +63,7 @@ const handleInput = (value) => {
 const handleMask = ()=>{
 	if(commentConfigReactive.isCommentLimit) return
 	emits("update:showEmoji", false)
-	setTimeout(()=>{inputType.value = true},200)
+	setTimeout(()=>{inputType.value = true},100)
 }
 
 const onChange = (e) => {

@@ -33,6 +33,7 @@ const loadStatusRef = ref<"loading" | "noData">("loading");
 const commentList = ref<any>([])
 const userIdRef = ref<any>(null)
 const commentVal = ref<string>('')
+const inputType = ref<boolean>(false)
 const { token } = storeToRefs(userInfoStore());
 /**获取视频评论
  * @param {string} videoId 视频ID
@@ -242,6 +243,7 @@ export function useVideoComment(){
       commentTimeTransition,
       getVideoCommentPage,
       isLoadingRef,
+      inputType,
       loadStatusRef,
       commentList,
       commentTotal,
