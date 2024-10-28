@@ -40,7 +40,7 @@ export const prodConfig:PagesConfig = {
 		routesMap[RouteName.PointsRecord],
 		routesMap[RouteName.PointsExchange],
 		routesMap[RouteName.jtLogin],
-		// routesMap[RouteName.Video],
+		routesMap[RouteName.Video],
 		routesMap[RouteName.CollectionVideoDetail]
 	],
 	"globalStyle": {
@@ -133,6 +133,12 @@ export const prodConfig:PagesConfig = {
 			{
 				"pagePath": routesMap[RouteName.Cate].path,
 				"text": "健康商城",
+				"iconPath":"static/images/tabbar/home.png",
+				"selectedIconPath":"static/images/tabbar/home-selected.png",
+			},
+			{
+				"pagePath": routesMap[RouteName.Video].path,
+				"text": "视频",
 				"iconPath":"static/images/tabbar/home.png",
 				"selectedIconPath":"static/images/tabbar/home-selected.png",
 			}

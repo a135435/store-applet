@@ -34,6 +34,7 @@ export type JumpSwitchType =
   | "User"
   | "Therapy"
   | "Cate"
+  | "Video"
 export default function () {
   const urlMap = {
     Search: RouteName.Search,
@@ -56,6 +57,7 @@ export default function () {
     PointsExchange:RouteName.PointsExchange,
     IntegralHome: RouteName.IntegralHome,
     User: RouteName.User,
+    Video: RouteName.Video
   };
   const urlSwitchMap = {
     Home: RouteName.Home,
@@ -64,6 +66,7 @@ export default function () {
     User: RouteName.User,
     Therapy: RouteName.Therapy,
     Cate: RouteName.Cate,
+    Video: RouteName.Video
   }
   const { setTabbarDisplay } = useTabbar()
   const { rectInfo } = useRectInfo();
