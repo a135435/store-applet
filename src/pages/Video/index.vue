@@ -392,6 +392,7 @@ async function onChange(e) {
     recommendVideoPlayRef.value?.pause();
     // 请求关注页视频列表
     setFollowLoading(true);
+    state.followVideoList = [];
     await getFollowVideoList();
     followVideoPlayRef.value?.play();
   } else if (activeName.value === "collection") {
