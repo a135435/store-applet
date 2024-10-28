@@ -226,6 +226,8 @@ function handleTouchEnd(event) {
  * @description swiper滑动时候
  */
 function swiperChange(event) {
+  state.progress = 0;
+  
   // console.log("swiperChange", event);
   const { current } = event.detail;
   state.isFirstLoad = false;
