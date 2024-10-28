@@ -9,4 +9,12 @@ export const Cart:RoutesMap = {
             "enablePullDownRefresh": false
         }
     },
+    [RouteName.GoodsDetail]:{
+        "path": "pages/Category/goodsDetail/index",
+        "style": {
+            "navigationBarTitleText": "商品详情",
+            "enablePullDownRefresh": false,
+            "navigationStyle": "custom"
+        }
+    },
 }

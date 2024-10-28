@@ -25,7 +25,8 @@ interface UserInfoState{
   userInfo:UserInfoInterface,
   _token:string | null,
   isBindGroup:boolean,
-  defaultChannelId:string
+  defaultChannelId:string,
+  _openId: string | null,
 }
 
 export const userInfoStore = defineStore(StoreNamesEnum.userInfo, {
@@ -45,7 +46,9 @@ export const userInfoStore = defineStore(StoreNamesEnum.userInfo, {
       _token: null,
       isBindGroup:true,
       /**默认公众号EntityId */
-      defaultChannelId:''
+      defaultChannelId:'',
+      /** openId(后端加密后) */
+      _openId: null
     };
   },
   getters: {
@@ -60,6 +63,18 @@ export const userInfoStore = defineStore(StoreNamesEnum.userInfo, {
         }
       }
       return state._token;
+    },
+    openId: state => {
+      if (!state._openId) {
+        try {
+          const authStorage = createCacheStorage(CacheConfig.OpenId);
+          const _openIdCache = authStorage.get();
+          state._openId = _openIdCache;
+        } catch (e) {
+          console.error(e);
+        }
+      }
+      return state._openId;
     },
     info: (state):UserInfoInterface => {
       if (!state.userInfo.id) {
@@ -81,6 +96,11 @@ export const userInfoStore = defineStore(StoreNamesEnum.userInfo, {
       this._token = token;
       const authStorage = createCacheStorage(CacheConfig.Token);
       authStorage.set(token);
+    },
+    setOpenId(openId: string) {
+      this._openId = openId;
+      const authStorage = createCacheStorage(CacheConfig.OpenId);
+      authStorage.set(openId);
     },
     setUserInfo(info: any) {
       const data = {

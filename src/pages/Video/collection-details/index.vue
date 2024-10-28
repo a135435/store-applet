@@ -1,0 +1,698 @@
+<template>
+  <DefaultLayouts
+    :themeVars="{
+      sliderButtonWidth: '12rpx',
+      sliderButtonHeight: '12rpx',
+      sliderInactiveBackgroundColor: '#343434',
+      sliderDisabledOpacity: '1',
+    }"
+  >
+    <!-- 返回 -->
+    <view
+      class="nav-bar-wrapper"
+      :style="{
+        height: `${rectInfo.height}px`,
+        top: `${rectInfo.top}px`,
+        paddingLeft: '34rpx',
+      }"
+    >
+      <view class="nav-bar" @click="goBack">
+        <van-icon name="arrow-left" />
+      </view>
+    </view>
+    <!-- 视频 -->
+    <view class="video-wrapper">
+      <VideoPlay
+        v-if="state.collectionVideoList"
+        ref="collectionVideoPlayRef"
+        autoplay
+        type="live"
+        :videoList="state.collectionVideoList"
+        @shareInfo="updateShareInfo"
+        @change="handleChange"
+      >
+        <template #right-toolbar="{ item }">
+          <!-- 头像 -->
+          <view class="avatar-ctn mb-40rpx">
+            <image
+              :src="item?.customerImg ? item?.customerImg : defaultAvatar"
+              class="avatar"
+            />
+            <!-- 关注 -->
+            <view
+              v-if="!item?.isFollowed"
+              class="options"
+              :class="{ 'options-active': !item?.isFollowed && follow }"
+              @click.stop="throttleAttention(item, state.collectionVideoList)"
+            >
+              <image :src="addLight" class="follow follow-no" />
+              <image :src="okRed" class="follow follow-yes" />
+            </view>
+          </view>
+          <!-- 点赞 -->
+          <view class="toolbar-ctn mb-24rpx">
+            <view
+              class="toolbar-icon"
+              @click.stop="throttleLiked(item, state.collectionVideoList)"
+            >
+              <image v-if="!item?.isLiked" :src="love" class="toolbar-image" />
+              <image v-else :src="loved" class="toolbar-image" />
+            </view>
+            <!-- 点赞数量 -->
+            <view class="toolbar-count">
+              {{ item?.likesCount ? formatNumber(item?.likesCount) : `点赞` }}
+            </view>
+          </view>
+          <!-- 评论 -->
+          <view class="toolbar-ctn mb-24rpx" v-if="commentConfigReactive.isButtonLimit">
+            <view class="toolbar-icon" @click.stop="handleComment(item)">
+              <image :src="comment" class="toolbar-image" />
+            </view>
+            <!-- 评论数量 -->
+            <view class="toolbar-count mt-4rpx">
+              {{
+                item?.commentsCount ? formatNumber(item?.commentsCount) : `评论`
+              }}
+            </view>
+          </view>
+          <!-- 收藏 -->
+          <view class="toolbar-ctn mb-24rpx">
+            <view
+              class="toolbar-icon"
+              @click.stop="throttleStar(item, state.collectionVideoList)"
+            >
+              <image
+                v-if="!item.isFavorite"
+                :src="star"
+                class="toolbar-image"
+              />
+              <image v-else :src="stared" class="toolbar-image" />
+            </view>
+            <!-- 收藏数量 -->
+            <view class="toolbar-count mt-4rpx">
+              {{
+                item?.favoritesCount
+                  ? formatNumber(item?.favoritesCount)
+                  : `收藏`
+              }}
+            </view>
+          </view>
+          <!-- 分享 -->
+          <view class="toolbar-ctn mb-24rpx">
+            <view class="toolbar-icon" @click.stop="throttleShare(item, state.collectionVideoList)">
+              <image :src="share" class="toolbar-image" />
+              <button open-type="share"></button>
+            </view>
+            <!-- 分享数量 -->
+            <view class="toolbar-count mt-4rpx">
+              {{ item?.sharesCount ? formatNumber(item?.sharesCount) : `转发` }}
+            </view>
+          </view>
+        </template>
+        <template #video-footer="{ item }">
+          <!-- 商品信息 -->
+          <view
+            v-if="item?.productVideoDTO"
+            class="video-product"
+            @click.stop="onProductDetail(item.productVideoDTO)"
+          >
+            <view class="video-product-item">
+              <image
+                :src="item?.productVideoDTO?.firstImg"
+                mode="aspectFill"
+                class="video-product-img"
+              />
+              <view class="inventory" v-if="item.productVideoDTO.availStocks <= 0">无库存</view>
+            </view>
+            <view class="video-product-desc">
+              <!-- 商品名 -->
+              <text class="video-product-title">{{
+                `【${item?.productVideoDTO?.specName}】${item?.productVideoDTO?.frontName}`
+              }}</text>
+              <!-- 价格 -->
+              <view class="video-product-price">
+                <Price :productSku="{ price: item?.productVideoDTO?.price }" />
+                <!-- 购买 -->
+                <text class="buy" @click.stop="goodsBuy(item.productVideoDTO)">购买</text>
+              </view>
+            </view>
+          </view>
+          <!-- 作者 -->
+          <view class="video-author">{{ `@${item?.customerName}` }}</view>
+          <!-- 视频文案 -->
+          <view class="video-desc">{{ item?.description }}</view>
+        </template>
+      </VideoPlay>
+    </view>
+    <VideoComment v-model:show="commentShow" :video-msg="commentItem"></VideoComment>
+  </DefaultLayouts>
+</template>
+
+<script lang="ts" setup>
+import { ref, reactive, onMounted } from "vue";
+import { storeToRefs } from "pinia";
+import { RouteName } from "@/routes/enums/routeNameEnum";
+import { onLoad, onShareAppMessage } from "@dcloudio/uni-app";
+import { useRectInfo } from "@/hooks/common";
+import { navigateTo, navigateBack } from "@/routes/utils/navigateUtils";
+import { formatNumber, throttle } from "../utils";
+import { useBoolean } from "@/hooks/common";
+import { userInfoStore } from "@/stores/modules/user";
+import { createCacheStorage } from "@/utils/cache/storage";
+import { CacheConfig } from "@/utils/cache/config";
+import { updateActions, addFollow, updateActionsNoLogin } from "@/services/api";
+/** 静态资源 */
+import defaultAvatar from "@/static/images/user/defaultAvatar.jpg";
+import okRed from "@/static/images/video/ok-red.png";
+import addLight from "@/static/svg/add-light.svg";
+import love from "@/static/svg/love.svg";
+import loved from "@/static/svg/loved.svg";
+import comment from "@/static/svg/comment.svg";
+import star from "@/static/svg/star.svg";
+import stared from "@/static/svg/stared.svg";
+import share from "@/static/svg/share.svg";
+/** 相关组件 */
+import DefaultLayouts from "@/layouts/default.vue";
+import VideoPlay from "../components/video-play/index.vue";
+import Price from "../components/price.vue";
+import VideoComment from "@/components/VideoComment/index.vue"
+
+import useCommon from "@/hooks/useCommon";
+import { useVideoComment } from "@/components/VideoComment/hook/useVideoComment"
+const { commentConfigReactive } = useVideoComment()
+import { useVideoBuy } from "../hooks/useVideoState"
+const { jumpToUrl } = useCommon()
+const { goodsBuy } = useVideoBuy()
+const storage = createCacheStorage(CacheConfig.Collection);
+const { rectInfo } = useRectInfo();
+/** 用户状态 */
+const { token, openId } = storeToRefs(userInfoStore());
+const collectionVideoPlayRef = ref<InstanceType<typeof VideoPlay> | null>(null);
+const currentVideoId = ref<string | null>(null);
+
+/** 视频数据 */
+const state = reactive({
+  collectionVideoList: [
+    ...storage.get()
+  ],
+});
+
+/** 返回 */
+function goBack() {
+  navigateBack();
+}
+
+/** 分享信息 */
+const shareInfo = ref({
+  title: "",
+  imageUrl: "",
+  videoId: null,
+});
+/** 更新分享信息 */
+const updateShareInfo = (info) => {
+  console.log("updateShareInfo", info);
+  shareInfo.value = info;
+};
+/** 设置页面的分享信息 */
+onShareAppMessage((e) => {
+  let shareobj = {
+    title: shareInfo.value?.title,
+    path: `pages/Video/index?id=${shareInfo.value?.videoId}`,
+    imageUrl: shareInfo.value?.imageUrl,
+  };
+  return shareobj;
+});
+
+/** 点击关注 */
+const { bool: follow, setBool: setBoolFollow } = useBoolean();
+const throttleAttention = throttle(handleAttention, 1000);
+function handleAttention(item, videoList: Array<any>) {
+  try {
+    // 判断是否登录
+    if (!token.value) {
+      navigateTo({
+        url: RouteName.Login,
+      });
+      return;
+    }
+    setBoolFollow(true);
+    setTimeout(async () => {
+      const { id } = item;
+      const video = videoList.find((video) => video.id === id);
+      if (video) {
+        video.isFollowed = true;
+        setBoolFollow(false);
+
+        // 关注
+        await addFollow({
+          data: item?.publisherId
+        });
+      }
+    }, 1000);
+  } catch (error) {
+    console.log("关注", error);
+    const video = videoList.find((video) => video.id === item?.id);
+    if (video) {
+      video.isFollowed = false;
+      setBoolFollow(false);
+    }
+    uni.showToast({
+      title: "关注失败",
+      icon: "none",
+      mask: true,
+    });
+  }
+}
+
+/** 点赞 */
+const throttleLiked = throttle(handleLiked, 1000);
+async function handleLiked(item, videoList: Array<any>) {
+  let originalIsLiked;
+  try {
+    // 判断是否登录
+    if (!token.value) {
+      navigateTo({
+        url: RouteName.Login,
+      });
+      return;
+    }
+
+    const { id, isLiked } = item;
+    originalIsLiked = isLiked; // 记录初始的 isLiked 值
+
+    // 先在本地立即更新状态
+    const video = videoList.find((video) => video.id === id);
+    if (video) {
+      video.isLiked = isLiked === 1 ? 0 : 1;
+      video.likesCount = isLiked === 1 ? video.likesCount - 1 : video.likesCount + 1;
+    }
+
+    // 发起异步请求
+    const res = await updateActions({
+      openId: openId.value,
+      videoId: id,
+      isLiked: isLiked === 1 ? 0 : 1,
+    });
+
+    if (!res) {
+      // 如果请求失败，还原状态
+      if (video) {
+        video.isLiked = originalIsLiked;
+        video.likesCount = originalIsLiked === 1 ? video.likesCount + 1 : video.likesCount - 1;
+      }
+    }
+  } catch (error) {
+    console.log("点赞视频失败", error);
+
+    // 请求失败时还原状态
+    const video = videoList.find((video) => video.id === item.id);
+    if (video) {
+      video.isLiked = originalIsLiked;
+      video.likesCount = originalIsLiked === 1 ? video.likesCount + 1 : video.likesCount - 1;
+    }
+
+    uni.showToast({
+      title: "点赞视频失败",
+      icon: "none",
+      mask: true,
+    });
+  }
+}
+
+/** 评论 */
+const commentShow = ref<boolean>(false)
+const commentItem = ref({
+  videoId:'',
+  publisherId:'',
+  customerName:'',
+  customerImg:'',
+  description:'',
+})
+
+/** 点击评论 */
+function handleComment(item) {
+  commentItem.value.videoId=item.id,
+  commentItem.value.publisherId=item.publisherId,
+  commentItem.value.customerName=item.customerName,
+  commentItem.value.customerImg=item.customerImg,
+  commentItem.value.description=item.description ?? '',
+  commentShow.value = true
+}
+
+/** 商品详情 */
+function onProductDetail(data){
+  const props = {
+		id:data.id,
+		placeOrder: 0,
+		isIntegral: 0
+	}
+	jumpToUrl('GoodsDetail', props)
+}
+
+/** 收藏 */
+const throttleStar = throttle(handleStar, 1000);
+async function handleStar(item, videoList: Array<any>) {
+  let originalIsFavorite;
+  try {
+    // 判断是否登录
+    if (!token.value) {
+      navigateTo({
+        url: RouteName.Login,
+      });
+      return;
+    }
+
+    const { id, isFavorite } = item;
+    originalIsFavorite = isFavorite;
+
+    // 先在本地立即更新状态
+    const video = videoList.find((video) => video.id === id);
+    if (video) {
+      video.isFavorite = isFavorite === 1 ? 0 : 1;
+      video.favoritesCount = isFavorite === 1 ? video.favoritesCount - 1 : video.favoritesCount + 1;
+    }
+
+    // 发起异步请求
+    const res = await updateActions({
+      openId: openId.value,
+      videoId: id,
+      isFavorite: isFavorite === 1 ? 0 : 1,
+    });
+
+    if (!res) {
+      // 如果请求失败，还原状态
+      if (video) {
+        video.isFavorite = originalIsFavorite;
+        video.favoritesCount = originalIsFavorite === 1 ? video.favoritesCount + 1 : video.favoritesCount - 1;
+      }
+    }
+  } catch (error) {
+    console.log("收藏视频失败", error);
+
+    // 请求失败时还原状态
+    const video = videoList.find((video) => video.id === item.id);
+    if (video) {
+      video.isFavorite = originalIsFavorite;
+      video.favoritesCount = originalIsFavorite === 1 ? video.favoritesCount + 1 : video.favoritesCount - 1;
+    }
+
+    uni.showToast({
+      title: "收藏视频失败",
+      icon: "none",
+      mask: true,
+    });
+  }
+}
+
+/** 点击分享 */
+const throttleShare = throttle(onShare, 1000);
+async function onShare(item, videoList: Array<any>) {
+  try {
+    // 本地立即更新分享计数
+    const video = videoList.find((video) => video.id === item?.id);
+    if (video) {
+      video.sharesCount++; // 先增加分享计数
+    }
+    // 判断是否登录
+    let res = null;
+    if (!token.value) {
+      // 未登录
+      res = await updateActionsNoLogin({
+        openId: openId.value,
+        videoId: item?.id,
+        forward: 1,
+      });
+    }else {
+      // 发起异步请求
+      res = await updateActions({
+        openId: openId.value,
+        videoId: item?.id,
+        forward: 1,
+      });
+    }
+
+    if (!res) {
+      // 如果请求失败，还原分享计数
+      if (video) {
+        video.sharesCount--; // 还原分享计数
+      }
+    }
+  } catch (error) {
+    // 请求失败时还原分享计数
+    const video = videoList.find((video) => video.id === item?.id);
+    if (video) {
+      video.sharesCount--; // 还原分享计数
+    }
+
+    uni.showToast({
+      title: "转发失败",
+      icon: "none",
+      mask: true,
+    });
+  }
+}
+
+/** 观看记录 */
+async function handleChange({ detail }) {
+  // console.log("handleChange", detail);
+  try {
+    const { id } = detail;
+    if (!token.value) {
+      await updateActionsNoLogin({
+        openId: openId.value,
+        videoId: id,
+        isView: 1,
+      });
+    } else {
+      await updateActions({
+        openId: openId.value,
+        videoId: id,
+        isView: 1,
+      });
+    }
+  } catch (error) {
+    console.log("handleChange error", error);
+  }
+}
+
+/** 点击购买 */
+function onBuy() {
+  console.log("onBuy");
+}
+
+/** 播放第几个 */
+const playIndex = (index: number) => {
+  collectionVideoPlayRef.value?.goToVideo(index);
+};
+
+/** 页面加载回调 */
+onLoad(
+  async (options: {
+    id: string; // 视频id
+  }) => {
+    currentVideoId.value = options.id;
+  }
+);
+
+onMounted(() => {
+  const index = state.collectionVideoList.findIndex(video => video.id === currentVideoId.value);
+  if (index !== -1) {
+    playIndex(index);
+  }
+})
+</script>
+
+<style lang="scss" scoped>
+:deep(.van-slider) {
+  border-radius: 0;
+}
+.nav-bar-wrapper {
+  position: fixed;
+  left: 0;
+  width: 100vw;
+  z-index: 999;
+  .nav-bar {
+    width: 18rpx;
+    height: 34rpx;
+    color: rgba(255, 255, 255, 0.9);
+    font-size: 42rpx;
+  }
+}
+.video-wrapper {
+  width: 100vw;
+  height: 100vh;
+  // height: calc(100vh - env(safe-area-inset-bottom));
+  background-color: #000;
+}
+.avatar-ctn {
+  position: relative;
+  .avatar {
+    width: 72rpx;
+    height: 72rpx;
+    border: 4rpx solid #4da4ff;
+    border-radius: 50%;
+  }
+  .options {
+    position: absolute;
+    border-radius: 50%;
+    margin: auto;
+    left: 0;
+    right: 0;
+    bottom: -10rpx;
+    width: 32rpx;
+    height: 32rpx;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    transition: all 1s;
+    .follow {
+      position: absolute;
+      width: 32rpx;
+      height: 32rpx;
+      transition: all 1s;
+    }
+    .follow-yes {
+      width: 26rpx;
+      height: 26rpx;
+      opacity: 0;
+      transform: rotate(-180deg);
+    }
+  }
+  .options-active {
+    background-color: #fff;
+    .follow-no {
+      opacity: 0;
+      transform: rotate(180deg);
+    }
+
+    .follow-yes {
+      opacity: 1;
+      transform: rotate(0deg);
+    }
+  }
+}
+.toolbar-ctn {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  .toolbar-icon {
+    width: 64rpx;
+    height: 64rpx;
+    position: relative;
+    .toolbar-image {
+      width: 64rpx;
+      height: 64rpx;
+    }
+    button {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      z-index: 1;
+    }
+  }
+  .toolbar-count {
+    font-weight: 500;
+    font-size: 20rpx;
+    color: #ffffff;
+  }
+}
+.mb-24rpx {
+  margin-bottom: 24rpx;
+}
+.mb-40rpx {
+  margin-bottom: 40rpx;
+}
+.video-product {
+  width: 416rpx;
+  height: 144rpx;
+  box-sizing: border-box;
+  padding: 8rpx;
+  background: #ffffff;
+  border-radius: 16rpx;
+  margin-bottom: 16rpx;
+  display: flex;
+  .video-product-item{
+    width: 128rpx;
+    height: 128rpx;
+    position: relative;
+    border-radius: 8rpx;
+    .video-product-img {
+      width: 100%;
+      height: 100%;
+      border-radius: 8rpx;
+    }
+    .inventory{
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      margin-top: -50rpx;
+      margin-left: -50rpx;
+      width: 100rpx;
+      height: 100rpx;
+      border-radius: 50rpx;
+      line-height: 100rpx;
+      text-align: center;
+      font-size: 22rpx;
+      color: #ffffff;
+      background: #FF6866;
+    }
+  }
+  .video-product-desc {
+    flex: 1;
+    margin-left: 8rpx;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    .video-product-title {
+      width: 100%;
+      font-weight: 400;
+      font-size: 20rpx;
+      color: #333333;
+      word-break: break-all;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .video-product-price {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      .video-buy{
+        display: inline-block;
+        color: #ffffff;
+        width: 112rpx;
+        height: 40rpx;
+        line-height: 36rpx;
+        border-radius: 8rpx;
+        font-size: 20rpx;
+        background: #FF3B2f;
+        text-align: center;
+      }
+    }
+  }
+}
+.video-author {
+  font-weight: 500;
+  font-size: 32rpx;
+  color: #ffffff;
+  margin-bottom: 8rpx;
+}
+.video-desc {
+  width: 100%;
+  font-weight: 400;
+  font-size: 28rpx;
+  color: #ffffff;
+  word-break: break-all;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+</style>

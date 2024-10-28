@@ -39,7 +39,9 @@ export const prodConfig:PagesConfig = {
 		routesMap[RouteName.IntegralHome],
 		routesMap[RouteName.PointsRecord],
 		routesMap[RouteName.PointsExchange],
-		routesMap[RouteName.jtLogin]
+		routesMap[RouteName.jtLogin],
+		routesMap[RouteName.Video],
+		routesMap[RouteName.CollectionVideoDetail]
 	],
 	"globalStyle": {
 		"navigationBarTextStyle": "black",
@@ -91,6 +93,7 @@ export const prodConfig:PagesConfig = {
 			"van-datetime-picker": "/wxcomponents/vant/datetime-picker/index",
 			"van-count-down":"/wxcomponents/vant/count-down/index",
 			"van-progress":"/wxcomponents/vant/progress/index",
+			"van-config-provider":"/wxcomponents/vant/config-provider/index",
 		}
 	},
 	"tabBar": {
@@ -130,6 +133,12 @@ export const prodConfig:PagesConfig = {
 			{
 				"pagePath": routesMap[RouteName.Cate].path,
 				"text": "健康商城",
+				"iconPath":"static/images/tabbar/home.png",
+				"selectedIconPath":"static/images/tabbar/home-selected.png",
+			},
+			{
+				"pagePath": routesMap[RouteName.Video].path,
+				"text": "视频",
 				"iconPath":"static/images/tabbar/home.png",
 				"selectedIconPath":"static/images/tabbar/home-selected.png",
 			}

@@ -1,0 +1,255 @@
+import { ref,reactive } from "vue";
+import dayjs from "dayjs";
+import { videoCommentPage,
+         videoCommentPageNologin,
+         videoCommentAdd,
+         videoCommentDelete,
+         videoCommentLike,
+         getCommentConfigs,
+         getCommentConfigsNoLogin,
+         type videoCommentLikeType} from "@/services/api/videoComment"
+import { getUserInfo } from "@/services/api/user";
+import { userInfoStore } from "@/stores/modules/user";
+import { storeToRefs } from "pinia";
+type commentPageVOType =  {
+	current: number,
+  size: number,
+}
+const commentPageVO = reactive<commentPageVOType>(
+  {
+    current: 1,
+    size: 20,
+  }
+)
+const commentConfigReactive = reactive<{isButtonLimit:boolean,isCommentLimit:boolean}>(
+  {
+    isButtonLimit: false,
+    isCommentLimit: false,
+  }
+)
+const commentTotal = ref<number>(0)
+const isLoadingRef = ref<boolean>(false)
+const loadStatusRef = ref<"loading" | "noData">("loading");
+const commentList = ref<any>([])
+const userIdRef = ref<any>(null)
+const commentVal = ref<string>('')
+const { token } = storeToRefs(userInfoStore());
+/**获取视频评论
+ * @param {string} videoId 视频ID
+ */
+async function getVideoCommentPage(videoId) {
+  try {
+    loadStatusRef.value = "loading";
+    isLoadingRef.value = true
+    const params = {
+      data:{
+        videoId
+      },
+      pageVO:commentPageVO
+    }
+    let res;
+    if(!token.value){
+      res = await videoCommentPageNologin(params)
+    }else{
+      res = await videoCommentPage(params)
+    }
+    const {current,size,total,records} =  res
+    commentPageVO.current = Number(current)
+    commentPageVO.size = Number(size)
+    commentTotal.value = Number(total) 
+    if(commentPageVO.current == 1){
+      commentList.value = records
+    }else{
+      for (const item of records) {
+        const exists = commentList.value.some(existingItem => existingItem.id === item.id);
+        if (!exists) {
+          commentList.value.push(item);
+        }
+      }
+    }
+  } catch (e) {
+      uni.showToast({
+          title: `获取评论失败：${e}`,
+          icon: "none",
+          mask: true,
+      });
+  } finally {
+      isLoadingRef.value = false
+      if (commentPageVO.current * commentPageVO.size >= commentTotal.value) {
+        isLoadingRef.value = true;
+        loadStatusRef.value = "noData";
+        return;
+      }
+      loadStatusRef.value = "loading";
+  }
+}
+/**发布视频评论
+ * @param {string} videoId 视频ID
+ * @param {string} comment 评论内容
+ * @param {0|1} isAuthor   是否作者
+ */
+async function AddvideoComment(videoId,comment,isAuthor) {
+  uni.showLoading({
+      title: "发布中...",
+      mask: true,
+  });
+  try {
+    const params = {
+      data:{
+        videoId,comment,isAuthor
+      }
+    }
+    const res = await videoCommentAdd(params)
+    uni.hideLoading();
+    commentVal.value = ''
+    uni.showToast({
+      title: `评论成功`,
+      icon: "none",
+      mask: true,
+    });
+    console.log(res,123);
+    
+    commentList.value.push(res)
+  } catch (e) {
+      uni.hideLoading();
+      uni.showToast({
+          title: `发布评论失败：${e}`,
+          icon: "none",
+          mask: true,
+      });
+  }
+}
+
+/**删除视频评论
+ * @param {string} videoId 视频ID
+ * @param {string} id 评论ID
+ */
+async function deleteVideoComment(videoId,id) {
+  uni.showLoading({
+      title: "删除中...",
+      mask: true,
+  });
+  try {
+    await videoCommentDelete(videoId,id)
+    const index =  commentList.value.findIndex(item => item.id === id);
+    if(index != -1){
+      commentList.value.splice(index, 1);
+    }
+    uni.hideLoading();
+    uni.showToast({
+      title: `删除成功`,
+      icon: "none",
+      mask: true,
+  });
+  } catch (e) {
+      uni.hideLoading();
+      uni.showToast({
+          title: `删除评论失败：${e}`,
+          icon: "none",
+          mask: true,
+      });
+  }
+}
+/**评论点赞
+ * @param {string} likeAction 点赞动作：0=取消点赞，1=点赞
+ * @param {string} videoId 视频ID
+ * @param {string} commentId 评论ID
+ */
+async function likeVideoComment(params:videoCommentLikeType) {
+  try {
+    await videoCommentLike(params)
+    const index =  commentList.value.findIndex(item => item.id === params.data.commentId);
+    if(index != -1){
+      commentList.value[index].isLike =params.data.likeAction == 1 ? true : false
+      commentList.value[index].likesCount = params.data.likeAction == 1 ? commentList.value[index].likesCount + 1 : commentList.value[index].likesCount - 1
+    }
+    uni.showToast({
+      title: `${params.data.likeAction == 1?'点赞':'取消点赞'}成功`,
+      icon: "none",
+      mask: true,
+    });
+  } catch (e) {
+      uni.showToast({
+          title: `操作失败：${e}`,
+          icon: "none",
+          mask: true,
+      });
+  }
+}
+/**获取个人信息 */
+const getUserInfoFn = () => {
+  getUserInfo().then((res) => {
+      userIdRef.value = res.id
+  }).catch((err) => {
+      const errText = err.data?.message || '获取个人信息失败'
+      uni.showToast({
+          title: errText,
+          icon: 'none'
+      })
+  })
+}
+/**获取评论配置 */
+const getCommentConfigsFn = async() => {
+  try {
+    let res;
+    if(!token.value){
+      res = await getCommentConfigsNoLogin()
+    }else{
+      res = await getCommentConfigs()
+    }
+    commentConfigReactive.isButtonLimit = res.isButtonLimit
+    commentConfigReactive.isCommentLimit = res.isCommentLimit ?? false
+  } catch (err) {
+    const errText = err.data?.message || '获取配置失败'
+    uni.showToast({
+        title: errText,
+        icon: 'none'
+    })
+  }
+}
+/**
+ * 格式化时间展示
+ * @param {string} timeStr 时间字符串，格式为"YYYY-MM-DD HH:mm:ss"
+ * @returns {string} 格式化后的时间展示
+ */
+function commentTimeTransition(timeStr) {
+  const now = dayjs(); // 当前时间
+  const targetTime = dayjs(timeStr, 'YYYY-MM-DD HH:mm:ss');
+  const diffInMinutes = now.diff(targetTime, 'minute'); 
+
+  if (diffInMinutes < 5) {
+    return '刚刚';
+  } else if (diffInMinutes < 60) {
+    return `${diffInMinutes}分钟前`;
+  } else {
+    const diffInHours = now.diff(targetTime, 'hour');
+    if (diffInHours < 24) {
+      return `${diffInHours}小时前`;
+    } else {
+      return targetTime.format('YYYY/MM/DD');
+    }
+  }
+}
+function resetPage() {
+  commentPageVO.current = 1
+  commentPageVO.size = 20
+  commentTotal.value = 0  
+  commentList.value = []
+}
+
+export function useVideoComment(){
+    return {
+      commentTimeTransition,
+      getVideoCommentPage,
+      isLoadingRef,
+      loadStatusRef,
+      commentList,
+      commentTotal,
+      commentPageVO,
+      AddvideoComment,
+      deleteVideoComment,
+      resetPage,
+      likeVideoComment,
+      userIdRef,getUserInfoFn,commentVal,commentConfigReactive,getCommentConfigsFn
+    }
+}

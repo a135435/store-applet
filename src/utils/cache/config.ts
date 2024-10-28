@@ -6,8 +6,14 @@ export const CacheConfig: Record<string, CacheParams> = {
   Token: {
     key: CacheKeysEnum.token,
   },
+  OpenId: {
+    key: CacheKeysEnum.openId,
+  },
   UserInfo: {
     key: CacheKeysEnum.userInfo,
     expire: 60 * 60 * 24 * 7,
   },
+  Collection: {
+    key: CacheKeysEnum.collection,
+  }
 };

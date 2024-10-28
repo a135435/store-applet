@@ -61,6 +61,11 @@ export const enum RouteName{
 export const enum RouteName{
     /** 购物车 */
     Cart = 'jw-store-mp-cart',
+
+    /** 商城视频 */
+    Video = 'jw-store-mp-video',
+    /** 收藏页视频详情 */
+    CollectionVideoDetail = 'jw-store-mp-collection-video-detail',
 }
 
 export const enum RouteName{
