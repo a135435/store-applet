@@ -1,5 +1,5 @@
 <template>
-	<van-popup round :show="_show" position="bottom" :safe-area-inset-bottom='!inputType' :custom-style="customStyle"
+	<van-popup round :show="_show" position="bottom" :safe-area-inset-bottom='true' :custom-style="customStyle"
 		@click-overlay="onClose">
 		<view class="popup-wapper">
 			<view class="popup-tit">
@@ -52,7 +52,7 @@
 						</view>
 					</block>
 					<view v-else class="noComment" >
-						暂无评论
+						{{loadStatusRef == 'noData'?'暂无评论':''}}
 					</view>
 					<LoadLoading v-if="commentList.length || (!commentList.length && loadStatusRef!='noData')" :show="isLoadingRef" :status="loadStatusRef" />
 				</view>

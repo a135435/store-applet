@@ -67,7 +67,7 @@ const handleMask = ()=>{
 }
 
 const onChange = (e) => {
-	commentVal.value = e.detail
+	commentVal.value = (e.detail as string).trim()
 }
 
 const handleEmoji = () => {
@@ -81,7 +81,15 @@ const clickEmoji = (val) => {
 };
 
 const handleSend = (value) => {
-	if (!commentConfigReactive.isCommentLimit) emits("send", value)
+	if (!commentConfigReactive.isCommentLimit){
+		emits("send", value)
+	}else{
+		uni.showToast({
+          title: `已暂时关闭评论`,
+          icon: "none",
+          mask: true,
+      })
+	}
 }
 </script>
 
@@ -90,17 +98,18 @@ const handleSend = (value) => {
 	padding: 20rpx 24rpx;
 	display: flex;
 	align-items: center;
-
+	height: 80rpx;
+	padding-bottom: 0rpx;
 	.input-box {
 		flex: 1;
 		display: flex;
 		overflow: hidden;
-
 		.input-mask {
+			min-height: 38prx;
 			width: 100%;
 			background: #F3F3F3;
 			border-radius: 36rpx;
-			padding:11rpx 24rpx 18rpx;
+			padding:12rpx 24rpx 16rpx;
 			white-space: nowrap;
 			text-overflow: ellipsis;
 			overflow: hidden;
@@ -145,7 +154,6 @@ const handleSend = (value) => {
 	overflow-y: auto;
 	height: 300rpx;
 	opacity: 1;
-	padding:0 24rpx 24rpx;
 	animation-duration: 0.3s;
 	.emoji-item {
 		margin-bottom: 10rpx;
@@ -180,6 +188,7 @@ const handleSend = (value) => {
 }
 .slide-up {
 	animation-name: slideUp;
+	padding:12rpx 24rpx 24rpx;
 }
 
 .slide-down {
