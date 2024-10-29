@@ -236,11 +236,11 @@ function handleAttention(item, videoList: Array<any>) {
     }
     setBoolFollow(true);
     setTimeout(async () => {
-      const { id } = item;
+      const { publisherId } = item;
 
-      // 更新所有具有相同 id 的视频项
+      // 更新所有具有相同 publisherId 的视频项
       videoList.forEach((video) => {
-        if (video.id === id) {
+        if (video.publisherId == publisherId) {
           video.isFollowed = true;
         }
       });
@@ -248,7 +248,7 @@ function handleAttention(item, videoList: Array<any>) {
 
       // 关注
       await addFollow({
-        data: item?.publisherId,
+        data: publisherId,
       });
     }, 1000);
   } catch (error) {
@@ -256,14 +256,14 @@ function handleAttention(item, videoList: Array<any>) {
 
     // 请求失败时还原状态
     videoList.forEach((video) => {
-      if (video.id === item?.id) {
+      if (video.publisherId == item?.publisherId) {
         video.isFollowed = false;
       }
     });
     setBoolFollow(false);
 
     uni.showToast({
-      title: error,
+      title: error || "关注失败",
       icon: "none",
       mask: true,
     });
