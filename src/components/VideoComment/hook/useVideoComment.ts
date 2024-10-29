@@ -159,19 +159,20 @@ async function deleteVideoComment(videoId,id) {
  * @param {string} commentId 评论ID
  */
 async function likeVideoComment(params:videoCommentLikeType) {
+  /**优优先变化状态 */
+  const index =  commentList.value.findIndex(item => item.id === params.data.commentId);
+  if(index != -1){
+    commentList.value[index].isLike = params.data.likeAction == 1 ? true : false
+    commentList.value[index].likesCount = params.data.likeAction == 1 ? commentList.value[index].likesCount + 1 : commentList.value[index].likesCount - 1
+  }
   try {
     await videoCommentLike(params)
-    const index =  commentList.value.findIndex(item => item.id === params.data.commentId);
-    if(index != -1){
-      commentList.value[index].isLike =params.data.likeAction == 1 ? true : false
-      commentList.value[index].likesCount = params.data.likeAction == 1 ? commentList.value[index].likesCount + 1 : commentList.value[index].likesCount - 1
-    }
-    uni.showToast({
-      title: `${params.data.likeAction == 1?'点赞':'取消点赞'}成功`,
-      icon: "none",
-      mask: true,
-    });
   } catch (e) {
+      /**请求失败状态恢复 */
+      if(index != -1){
+        commentList.value[index].isLike = params.data.likeAction == 1 ? false : true
+        commentList.value[index].likesCount = params.data.likeAction == 1 ? commentList.value[index].likesCount - 1 : commentList.value[index].likesCount + 1
+      }
       uni.showToast({
           title: `操作失败：${e}`,
           icon: "none",
