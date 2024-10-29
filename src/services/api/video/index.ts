@@ -2,19 +2,22 @@ import { JRequest } from "@/services/index";
 
 /** 视频Api */
 const enum storeVideoApi {
-  recommend = "/applet/video/page/recommend",
+  recommendNoLogin = "/applet/video/page/recommend",
   userActions = "/applet/video/add/userActions",
   favorite = "/applet/video/page/favorite",
   addFollow = "/customerFollower/addFollow",
   follow = "/applet/video/page/follow",
   getVideoDetails = "/applet/video/getVideoDetails",
   forNoLogin = "/applet/video/add/userActions/noLogin",
+  recommend = "/applet/video/page/login/recommend"
 }
 
 /**
  * @description 获取视频详情
  */
 export async function getVideoDetails(_params) {
+  console.log("getVideoDetails", _params.videoId);
+  
   return JRequest.get({
     url: storeVideoApi.getVideoDetails + `?openId=${_params.openId}&videoId=${_params.videoId}`,
     requestConfig: {
@@ -24,11 +27,14 @@ export async function getVideoDetails(_params) {
 }
 
 /**
- * @description 获取推荐视频
+ * @description 获取推荐视频（未登录）
  */
-export async function getRecommendVideo(_params) {
+export async function getRecommendVideoNoLogin(_params) {
+  const url = storeVideoApi.recommendNoLogin + `?openId=${_params.openId}` + 
+              (_params.videoIds ? `&videoIds=${_params.videoIds}` : "");
+  
   return JRequest.post({
-    url: storeVideoApi.recommend + `?openId=${_params.openId}`,
+    url: url,
     requestConfig: {
       withToken: true,
     },
@@ -36,11 +42,26 @@ export async function getRecommendVideo(_params) {
 }
 
 /**
+ * @description 获取推荐视频（登录）
+ */
+export async function getRecommendVideo(_params) {
+  const url = storeVideoApi.recommend + `?openId=${_params.openId}` + 
+              (_params.videoIds ? `&videoIds=${_params.videoIds}` : "");
+  
+  return JRequest.post({
+    url: url,
+  });
+}
+
+/**
  * @description 获取关注页视频
  */
 export async function getFollowVideo(_params) {
+  const url = storeVideoApi.follow + `?openId=${_params.openId}` + 
+              (_params.videoIds ? `&videoIds=${_params.videoIds}` : "");
+  
   return JRequest.post({
-    url: storeVideoApi.follow + `?openId=${_params.openId}`,
+    url: url,
   });
 }
 

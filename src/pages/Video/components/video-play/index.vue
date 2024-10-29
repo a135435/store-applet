@@ -16,6 +16,7 @@
           v-if="!item?.isRemove"
           :data-id="item.id"
           class="swiper-item"
+          :style="{ height: props.isLoadMore ? `calc(100% - 80rpx)` : '100%' }"
           @click="handleClick"
           @touchstart="handleTouchStart"
           @touchmove="handleTouchMove"
@@ -73,6 +74,12 @@
         <view v-else class="swiper-item">
           <empty type="remove" />
         </view>
+        <!-- 加载更多 -->
+        <view v-if="props.isLoadMore" class="load-more-wrapper" @touchmove.stop="">
+          <view class="footer-more">
+            <LoadMoreLoading />
+          </view>
+        </view>
       </swiper-item>
     </swiper>
     <!-- 自定义视频进度条 -->
@@ -110,6 +117,7 @@ import { useBoolean } from "@/hooks/common";
 /** 相关组件 */
 import VideoPause from "../video-pause.vue";
 import empty from "../empty.vue";
+import LoadMoreLoading from "../loadMoreLoading.vue";
 
 interface IvideoItem {
   path: string; //视频链接
@@ -128,6 +136,7 @@ interface Iprops {
   autoChange?: boolean; // 是否自动滚动播放下一个视频
   loadMoreOffsetCount?: number; // 滚动加载的阈值，播放到剩余多少个视频时触发加载更多
   type: "video" | "live"; // 视频类型
+  isLoadMore?: boolean; // 是否加载更多
 }
 
 /** 状态管理 */
@@ -142,13 +151,14 @@ const props = withDefaults(defineProps<Iprops>(), {
   autoChange: false,
   loadMoreOffsetCount: 2,
   type: "video",
+  isLoadMore: false,
 });
 
 /** emits */
 const emits = defineEmits<{
   (e: "play", value: Event): void;
   (e: "error"): void;
-  (e: "loadMore"): void;
+  (e: "loadMore", value: { remainingVideoIds: string[] }): void;
   (e: "change", value: { index: number; detail: any }): void;
   (e: "controlstoggle", value: any): void;
   (e: "click", value: Event): void;
@@ -226,6 +236,8 @@ function handleTouchEnd(event) {
  * @description swiper滑动时候
  */
 function swiperChange(event) {
+  state.progress = 0;
+  
   // console.log("swiperChange", event);
   const { current } = event.detail;
   state.isFirstLoad = false;
@@ -476,7 +488,8 @@ function initSwiperData(originIndex = state.originIndex) {
   // 当滑动到倒数几个视频时，触发加载更多
   var pCount = state.originList.length - props.loadMoreOffsetCount;
   if (originIndex == pCount) {
-    emits("loadMore");
+    const remainingVideos = state.originList.slice(originIndex + 1).map(video => video.id);
+    emits("loadMore", { remainingVideoIds: remainingVideos });
   }
 }
 
@@ -548,7 +561,7 @@ defineExpose({
 }
 .swiper-item {
   width: 100%;
-  height: 100%;
+  // height: 100%;
   position: relative;
   .right-toolbar {
     position: absolute;
@@ -608,5 +621,21 @@ defineExpose({
 }
 .full-screen {
   margin-bottom: calc(114rpx + env(safe-area-inset-bottom));
+}
+.load-more-wrapper {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.01);
+  z-index: 999;
+  .footer-more {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 80rpx;
+  }
 }
 </style>

@@ -43,7 +43,7 @@
               v-if="!item?.isFollowed"
               class="options"
               :class="{ 'options-active': !item?.isFollowed && follow }"
-              @click.stop="throttleAttention(item, state.collectionVideoList)"
+              @click.stop="handleAttention(item, state.collectionVideoList)"
             >
               <image :src="addLight" class="follow follow-no" />
               <image :src="okRed" class="follow follow-yes" />
@@ -53,7 +53,7 @@
           <view class="toolbar-ctn mb-24rpx">
             <view
               class="toolbar-icon"
-              @click.stop="throttleLiked(item, state.collectionVideoList)"
+              @click.stop="handleLiked(item, state.collectionVideoList)"
             >
               <image v-if="!item?.isLiked" :src="love" class="toolbar-image" />
               <image v-else :src="loved" class="toolbar-image" />
@@ -79,7 +79,7 @@
           <view class="toolbar-ctn mb-24rpx">
             <view
               class="toolbar-icon"
-              @click.stop="throttleStar(item, state.collectionVideoList)"
+              @click.stop="handleStar(item, state.collectionVideoList)"
             >
               <image
                 v-if="!item.isFavorite"
@@ -99,7 +99,7 @@
           </view>
           <!-- 分享 -->
           <view class="toolbar-ctn mb-24rpx">
-            <view class="toolbar-icon" @click.stop="throttleShare(item, state.collectionVideoList)">
+            <view class="toolbar-icon" @click.stop="onShare(item, state.collectionVideoList)">
               <image :src="share" class="toolbar-image" />
               <button open-type="share"></button>
             </view>
@@ -126,14 +126,14 @@
             </view>
             <view class="video-product-desc">
               <!-- 商品名 -->
-              <text class="video-product-title">{{
-                `【${item?.productVideoDTO?.specName}】${item?.productVideoDTO?.frontName}`
-              }}</text>
+              <text class="video-product-title">
+                {{ `【${item?.productVideoDTO?.frontName}】${item?.productVideoDTO?.name} ${item?.productVideoDTO?.specName}` }}
+              </text>
               <!-- 价格 -->
               <view class="video-product-price">
                 <Price :productSku="{ price: item?.productVideoDTO?.price }" />
                 <!-- 购买 -->
-                <text class="buy" @click.stop="goodsBuy(item.productVideoDTO)">购买</text>
+                <text class="video-buy" @click.stop="goodsBuy(item.productVideoDTO)">购买</text>
               </view>
             </view>
           </view>
@@ -155,7 +155,7 @@ import { RouteName } from "@/routes/enums/routeNameEnum";
 import { onLoad, onShareAppMessage } from "@dcloudio/uni-app";
 import { useRectInfo } from "@/hooks/common";
 import { navigateTo, navigateBack } from "@/routes/utils/navigateUtils";
-import { formatNumber, throttle } from "../utils";
+import { formatNumber } from "../utils";
 import { useBoolean } from "@/hooks/common";
 import { userInfoStore } from "@/stores/modules/user";
 import { createCacheStorage } from "@/utils/cache/storage";
@@ -225,7 +225,6 @@ onShareAppMessage((e) => {
 
 /** 点击关注 */
 const { bool: follow, setBool: setBoolFollow } = useBoolean();
-const throttleAttention = throttle(handleAttention, 1000);
 function handleAttention(item, videoList: Array<any>) {
   try {
     // 判断是否登录
@@ -238,26 +237,33 @@ function handleAttention(item, videoList: Array<any>) {
     setBoolFollow(true);
     setTimeout(async () => {
       const { id } = item;
-      const video = videoList.find((video) => video.id === id);
-      if (video) {
-        video.isFollowed = true;
-        setBoolFollow(false);
 
-        // 关注
-        await addFollow({
-          data: item?.publisherId
-        });
-      }
+      // 更新所有具有相同 id 的视频项
+      videoList.forEach((video) => {
+        if (video.id === id) {
+          video.isFollowed = true;
+        }
+      });
+      setBoolFollow(false);
+
+      // 关注
+      await addFollow({
+        data: item?.publisherId,
+      });
     }, 1000);
   } catch (error) {
-    console.log("关注", error);
-    const video = videoList.find((video) => video.id === item?.id);
-    if (video) {
-      video.isFollowed = false;
-      setBoolFollow(false);
-    }
+    console.log("关注失败", error);
+
+    // 请求失败时还原状态
+    videoList.forEach((video) => {
+      if (video.id === item?.id) {
+        video.isFollowed = false;
+      }
+    });
+    setBoolFollow(false);
+
     uni.showToast({
-      title: "关注失败",
+      title: error,
       icon: "none",
       mask: true,
     });
@@ -265,7 +271,6 @@ function handleAttention(item, videoList: Array<any>) {
 }
 
 /** 点赞 */
-const throttleLiked = throttle(handleLiked, 1000);
 async function handleLiked(item, videoList: Array<any>) {
   let originalIsLiked;
   try {
@@ -281,11 +286,12 @@ async function handleLiked(item, videoList: Array<any>) {
     originalIsLiked = isLiked; // 记录初始的 isLiked 值
 
     // 先在本地立即更新状态
-    const video = videoList.find((video) => video.id === id);
-    if (video) {
-      video.isLiked = isLiked === 1 ? 0 : 1;
-      video.likesCount = isLiked === 1 ? video.likesCount - 1 : video.likesCount + 1;
-    }
+    videoList.forEach((video) => {
+      if (video.id === id) {
+        video.isLiked = isLiked === 1 ? 0 : 1;
+        video.likesCount = isLiked === 1 ? video.likesCount - 1 : video.likesCount + 1;
+      }
+    });
 
     // 发起异步请求
     const res = await updateActions({
@@ -296,23 +302,26 @@ async function handleLiked(item, videoList: Array<any>) {
 
     if (!res) {
       // 如果请求失败，还原状态
-      if (video) {
-        video.isLiked = originalIsLiked;
-        video.likesCount = originalIsLiked === 1 ? video.likesCount + 1 : video.likesCount - 1;
-      }
+      videoList.forEach((video) => {
+        if (video.id === id) {
+          video.isLiked = originalIsLiked;
+          video.likesCount = originalIsLiked === 1 ? video.likesCount + 1 : video.likesCount - 1;
+        }
+      });
     }
   } catch (error) {
     console.log("点赞视频失败", error);
 
     // 请求失败时还原状态
-    const video = videoList.find((video) => video.id === item.id);
-    if (video) {
-      video.isLiked = originalIsLiked;
-      video.likesCount = originalIsLiked === 1 ? video.likesCount + 1 : video.likesCount - 1;
-    }
+    videoList.forEach((video) => {
+      if (video.id === item.id) {
+        video.isLiked = originalIsLiked;
+        video.likesCount = originalIsLiked === 1 ? video.likesCount + 1 : video.likesCount - 1;
+      }
+    });
 
     uni.showToast({
-      title: "点赞视频失败",
+      title: error,
       icon: "none",
       mask: true,
     });
@@ -350,7 +359,6 @@ function onProductDetail(data){
 }
 
 /** 收藏 */
-const throttleStar = throttle(handleStar, 1000);
 async function handleStar(item, videoList: Array<any>) {
   let originalIsFavorite;
   try {
@@ -366,11 +374,12 @@ async function handleStar(item, videoList: Array<any>) {
     originalIsFavorite = isFavorite;
 
     // 先在本地立即更新状态
-    const video = videoList.find((video) => video.id === id);
-    if (video) {
-      video.isFavorite = isFavorite === 1 ? 0 : 1;
-      video.favoritesCount = isFavorite === 1 ? video.favoritesCount - 1 : video.favoritesCount + 1;
-    }
+    videoList.forEach((video) => {
+      if (video.id === id) {
+        video.isFavorite = isFavorite === 1 ? 0 : 1;
+        video.favoritesCount = isFavorite === 1 ? video.favoritesCount - 1 : video.favoritesCount + 1;
+      }
+    });
 
     // 发起异步请求
     const res = await updateActions({
@@ -381,23 +390,26 @@ async function handleStar(item, videoList: Array<any>) {
 
     if (!res) {
       // 如果请求失败，还原状态
-      if (video) {
-        video.isFavorite = originalIsFavorite;
-        video.favoritesCount = originalIsFavorite === 1 ? video.favoritesCount + 1 : video.favoritesCount - 1;
-      }
+      videoList.forEach((video) => {
+        if (video.id === id) {
+          video.isFavorite = originalIsFavorite;
+          video.favoritesCount = originalIsFavorite === 1 ? video.favoritesCount + 1 : video.favoritesCount - 1;
+        }
+      });
     }
   } catch (error) {
     console.log("收藏视频失败", error);
 
     // 请求失败时还原状态
-    const video = videoList.find((video) => video.id === item.id);
-    if (video) {
-      video.isFavorite = originalIsFavorite;
-      video.favoritesCount = originalIsFavorite === 1 ? video.favoritesCount + 1 : video.favoritesCount - 1;
-    }
+    videoList.forEach((video) => {
+      if (video.id === item.id) {
+        video.isFavorite = originalIsFavorite;
+        video.favoritesCount = originalIsFavorite === 1 ? video.favoritesCount + 1 : video.favoritesCount - 1;
+      }
+    });
 
     uni.showToast({
-      title: "收藏视频失败",
+      title: error,
       icon: "none",
       mask: true,
     });
@@ -405,14 +417,15 @@ async function handleStar(item, videoList: Array<any>) {
 }
 
 /** 点击分享 */
-const throttleShare = throttle(onShare, 1000);
 async function onShare(item, videoList: Array<any>) {
   try {
     // 本地立即更新分享计数
-    const video = videoList.find((video) => video.id === item?.id);
-    if (video) {
-      video.sharesCount++; // 先增加分享计数
-    }
+    videoList.forEach((video) => {
+      if (video.id === item?.id) {
+        video.sharesCount++; // 先增加分享计数
+      }
+    });
+
     // 判断是否登录
     let res = null;
     if (!token.value) {
@@ -422,7 +435,7 @@ async function onShare(item, videoList: Array<any>) {
         videoId: item?.id,
         forward: 1,
       });
-    }else {
+    } else {
       // 发起异步请求
       res = await updateActions({
         openId: openId.value,
@@ -433,16 +446,21 @@ async function onShare(item, videoList: Array<any>) {
 
     if (!res) {
       // 如果请求失败，还原分享计数
-      if (video) {
-        video.sharesCount--; // 还原分享计数
-      }
+      videoList.forEach((video) => {
+        if (video.id === item?.id) {
+          video.sharesCount--; // 还原分享计数
+        }
+      });
     }
   } catch (error) {
+    console.log("转发失败", error);
+
     // 请求失败时还原分享计数
-    const video = videoList.find((video) => video.id === item?.id);
-    if (video) {
-      video.sharesCount--; // 还原分享计数
-    }
+    videoList.forEach((video) => {
+      if (video.id === item?.id) {
+        video.sharesCount--; // 还原分享计数
+      }
+    });
 
     uni.showToast({
       title: "转发失败",
@@ -451,6 +469,7 @@ async function onShare(item, videoList: Array<any>) {
     });
   }
 }
+
 
 /** 观看记录 */
 async function handleChange({ detail }) {
