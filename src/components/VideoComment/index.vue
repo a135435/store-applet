@@ -52,7 +52,7 @@
 						</view>
 					</block>
 					<view v-else class="noComment" >
-						暂无评论
+						{{loadStatusRef == 'noData'?'暂无评论':''}}
 					</view>
 					<LoadLoading v-if="commentList.length || (!commentList.length && loadStatusRef!='noData')" :show="isLoadingRef" :status="loadStatusRef" />
 				</view>
