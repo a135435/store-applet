@@ -335,7 +335,17 @@ import { isArray, isObject } from "@/utils/isUtils";
 import { formatNumber } from "./utils";
 import { createCacheStorage } from "@/utils/cache/storage";
 import { CacheConfig } from "@/utils/cache/config";
-import { getOpenId, getRecommendVideo, updateActions, getFollowVideo, addFollow, getFavoriteVideo, getVideoDetails, updateActionsNoLogin } from "@/services/api";
+import { 
+  getOpenId, 
+  getRecommendVideo, 
+  getRecommendVideoNoLogin, 
+  updateActions, 
+  getFollowVideo, 
+  addFollow, 
+  getFavoriteVideo, 
+  getVideoDetails, 
+  updateActionsNoLogin 
+} from "@/services/api";
 /** 静态资源 */
 import defaultAvatar from "@/static/images/user/defaultAvatar.jpg";
 import okRed from "@/static/images/video/ok-red.png";
@@ -354,7 +364,6 @@ import posters from "./components/posters.vue";
 import VideoLoading from "./components/video-loading.vue";
 import VideoComment from "@/components/VideoComment/index.vue"
 import Price from "./components/price.vue";
-
 /** 相关hook */
 import useCommon from "@/hooks/useCommon";
 import { useVideoComment } from "@/components/VideoComment/hook/useVideoComment"
@@ -768,10 +777,18 @@ async function getRecommendVideoList(addVideoData = {}, videoIds?: string) {
       const openid = await getOpenId();
       userStore.setOpenId(openid);
     }
-    const res = await getRecommendVideo({
-      openId: openId.value,
-      videoIds: videoIds ? videoIds : "",
-    });
+    let res = null;
+    if (!token.value) {
+      res = await getRecommendVideoNoLogin({
+        openId: openId.value,
+        videoIds: videoIds ? videoIds : "",
+      });
+    } else {
+      res = await getRecommendVideo({
+        openId: openId.value,
+        videoIds: videoIds ? videoIds : "",
+      });
+    }
     setRecommendLoading(false);
     if (isArray(res)) {
       // 计算合并后的视频列表长度
