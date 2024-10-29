@@ -135,6 +135,12 @@ export const prodConfig:PagesConfig = {
 				"text": "健康商城",
 				"iconPath":"static/images/tabbar/home.png",
 				"selectedIconPath":"static/images/tabbar/home-selected.png",
+			},
+			{
+				"pagePath": routesMap[RouteName.Video].path,
+				"text": "视频",
+				"iconPath":"static/images/tabbar/home.png",
+				"selectedIconPath":"static/images/tabbar/home-selected.png",
 			}
 		]
 	}

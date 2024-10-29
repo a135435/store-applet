@@ -8,7 +8,7 @@ const enum storeVideoApi {
   addFollow = "/customerFollower/addFollow",
   follow = "/applet/video/page/follow",
   getVideoDetails = "/applet/video/getVideoDetails",
-  forNoLogin = "/applet/video/add/userActions/forNoLogin"
+  forNoLogin = "/applet/video/add/userActions/noLogin",
 }
 
 /**
@@ -17,6 +17,9 @@ const enum storeVideoApi {
 export async function getVideoDetails(_params) {
   return JRequest.get({
     url: storeVideoApi.getVideoDetails + `?openId=${_params.openId}&videoId=${_params.videoId}`,
+    requestConfig: {
+      withToken: true,
+    },
   })
 }
 
