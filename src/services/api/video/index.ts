@@ -16,7 +16,7 @@ const enum storeVideoApi {
  */
 export async function getVideoDetails(_params) {
   return JRequest.get({
-    url: storeVideoApi.getVideoDetails + `?openId=${_params.openId}&videoId=${_params.videoId}`,
+    url: storeVideoApi.getVideoDetails + `?openId=${_params.openId}&videoIds=${_params.videoIds}`,
     requestConfig: {
       withToken: true,
     },
@@ -28,7 +28,7 @@ export async function getVideoDetails(_params) {
  */
 export async function getRecommendVideo(_params) {
   return JRequest.post({
-    url: storeVideoApi.recommend + `?openId=${_params.openId}`,
+    url: storeVideoApi.recommend + `?openId=${_params.openId}&videoIds=${_params.videoIds}`,
     requestConfig: {
       withToken: true,
     },
@@ -40,7 +40,7 @@ export async function getRecommendVideo(_params) {
  */
 export async function getFollowVideo(_params) {
   return JRequest.post({
-    url: storeVideoApi.follow + `?openId=${_params.openId}`,
+    url: storeVideoApi.follow + `?openId=${_params.openId}&videoIds=${_params.videoIds}`,
   });
 }
 

@@ -126,9 +126,9 @@
             </view>
             <view class="video-product-desc">
               <!-- 商品名 -->
-              <text class="video-product-title">{{
-                `【${item?.productVideoDTO?.specName}】${item?.productVideoDTO?.frontName}`
-              }}</text>
+              <text class="video-product-title">
+                {{ `【${item?.productVideoDTO?.frontName}】${item?.productVideoDTO?.name} ${item?.productVideoDTO?.specName}` }}
+              </text>
               <!-- 价格 -->
               <view class="video-product-price">
                 <Price :productSku="{ price: item?.productVideoDTO?.price }" />

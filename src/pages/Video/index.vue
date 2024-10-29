@@ -34,6 +34,7 @@
               @shareInfo="updateShareInfo"
               @loadMore="loadMoreRecommendVideo"
               @change="handleChange"
+              :isLoadMore="isLoadMore"
             >
               <template #right-toolbar="{ item }">
                 <!-- 头像 -->
@@ -131,9 +132,9 @@
                   </view>
                   <view class="video-product-desc">
                     <!-- 商品名 -->
-                    <text class="video-product-title">{{
-                      `【${item?.productVideoDTO?.specName}】${item?.productVideoDTO?.frontName}`
-                    }}</text>
+                    <text class="video-product-title">
+                      {{ `【${item?.productVideoDTO?.frontName}】${item?.productVideoDTO?.name} ${item?.productVideoDTO?.specName}` }}
+                    </text>
                     <!-- 价格 -->
                     <view class="video-product-price">
                       <Price
@@ -166,6 +167,7 @@
               @shareInfo="updateShareInfo"
               @loadMore="loadMoreFollowVideo"
               @change="handleChange"
+              :isLoadMore="isLoadMore"
             >
               <template #right-toolbar="{ item }">
                 <!-- 头像 -->
@@ -263,9 +265,9 @@
                   </view>
                   <view class="video-product-desc">
                     <!-- 商品名 -->
-                    <text class="video-product-title">{{
-                      `【${item?.productVideoDTO?.specName}】${item?.productVideoDTO?.frontName}`
-                    }}</text>
+                    <text class="video-product-title">
+                      {{ `【${item?.productVideoDTO?.frontName}】${item?.productVideoDTO?.name} ${item?.productVideoDTO?.specName}` }}
+                    </text>
                     <!-- 价格 -->
                     <view class="video-product-price">
                       <Price
@@ -435,16 +437,23 @@ onShareAppMessage((res) => {
   };
 });
 
+/** 加载更多 */
+const { bool: isLoadMore, setTrue: setLoadMoreTrue, setFalse: setLoadMoreFalse } = useBoolean();
+
 /** 加载更多推荐 */
-async function loadMoreRecommendVideo() {
-  console.log("loadMoreRecommendVideo");
-  await getRecommendVideoList();
+async function loadMoreRecommendVideo(data: { remainingVideoIds: string[] }) {
+  const videoIds = data.remainingVideoIds.join(",");
+  setLoadMoreTrue();
+  await getRecommendVideoList({}, videoIds);
+  setLoadMoreFalse();
 }
 
 /** 加载更多关注 */
-async function loadMoreFollowVideo() {
-  console.log("loadMoreFollowVideo");
-  await getFollowVideoList();
+async function loadMoreFollowVideo(data: { remainingVideoIds: string[] }) {
+  const videoIds = data.remainingVideoIds.join(",");
+  setLoadMoreTrue();
+  await getFollowVideoList(videoIds);
+  setLoadMoreFalse();
 }
 
 /** 加载更多收藏 */
@@ -457,7 +466,7 @@ async function handleCollectionLoadMore() {
 
 /** 点击关注 */
 const { bool: follow, setBool: setBoolFollow } = useBoolean();
-function handleAttention(item, videoList: Array<any>) {
+async function handleAttention(item, videoList: Array<any>) {
   try {
     // 判断是否登录
     if (!token.value) {
@@ -466,6 +475,12 @@ function handleAttention(item, videoList: Array<any>) {
       });
       return;
     }
+    // 获取openid
+    if (!openId.value) {
+      const openid = await getOpenId();
+      userStore.setOpenId(openid);
+    }
+
     setBoolFollow(true);
     setTimeout(async () => {
       const { id } = item;
@@ -512,6 +527,12 @@ async function handleLiked(item, videoList: Array<any>) {
         url: RouteName.Login,
       });
       return;
+    }
+
+    // 获取openid
+    if (!openId.value) {
+      const openid = await getOpenId();
+      userStore.setOpenId(openid);
     }
 
     const { id, isLiked } = item;
@@ -591,6 +612,11 @@ async function handleStar(item, videoList: Array<any>) {
       });
       return;
     }
+    // 获取openid
+    if (!openId.value) {
+      const openid = await getOpenId();
+      userStore.setOpenId(openid);
+    }
 
     const { id, isFavorite } = item;
     originalIsFavorite = isFavorite;
@@ -641,6 +667,11 @@ async function handleStar(item, videoList: Array<any>) {
 /** 点击分享 */
 async function onShare(item, videoList: Array<any>) {
   try {
+    // 获取openid
+    if (!openId.value) {
+      const openid = await getOpenId();
+      userStore.setOpenId(openid);
+    }
     // 本地立即更新分享计数
     videoList.forEach((video) => {
       if (video.id === item?.id) {
@@ -725,17 +756,12 @@ async function handleChange({ detail }) {
   }
 }
 
-/** 点击购买 */
-// function onBuy(data) {
-//   console.log("onBuy");
-// }
-
 /** 视频是否加载中 */
-const { bool: isLoading, setBool: setBoolLoading } = useBoolean();
+const { bool: isLoading, setBool: setRecommendLoading } = useBoolean();
 /**
  * @description 获取推荐视频列表
  */
-async function getRecommendVideoList(addVideoData = {}) {
+async function getRecommendVideoList(addVideoData = {}, videoIds?: string) {
   try {
     // 获取openid
     if (!openId.value) {
@@ -744,8 +770,9 @@ async function getRecommendVideoList(addVideoData = {}) {
     }
     const res = await getRecommendVideo({
       openId: openId.value,
+      videoIds: videoIds ? videoIds : "",
     });
-    setBoolLoading(false);
+    setRecommendLoading(false);
     if (isArray(res)) {
       // 计算合并后的视频列表长度
       const newLength = state.recommendVideoList.length + res.length;
@@ -768,7 +795,7 @@ async function getRecommendVideoList(addVideoData = {}) {
       icon: "none",
       mask: true,
     });
-    setBoolLoading(false);
+    setRecommendLoading(false);
   }
 }
 
@@ -777,7 +804,7 @@ const { bool: isFollowLoading, setBool: setFollowLoading } = useBoolean();
 /**
  * @description 获取关注页视频列表
  */
-async function getFollowVideoList() {
+async function getFollowVideoList(videoIds?: string) {
   try {
     // 判断是否登录
     if (!token.value) {
@@ -793,6 +820,7 @@ async function getFollowVideoList() {
     }
     const res = await getFollowVideo({
       openId: openId.value,
+      videoIds: videoIds ? videoIds : "",
     });
     setFollowLoading(false);
     if (isArray(res)) {
@@ -904,7 +932,7 @@ onLoad(
     id: string; // 视频id
   }) => {
     console.log("页面加载", options);
-    setBoolLoading(true);
+    setRecommendLoading(true);
     // 判断是否为分享进入
     let addVideoData = {};
     if (options.id) {
