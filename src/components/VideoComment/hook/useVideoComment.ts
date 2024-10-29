@@ -108,7 +108,7 @@ async function AddvideoComment(videoId,comment,isAuthor) {
       icon: "none",
       mask: true,
     });
-    commentList.value.push(res)
+    commentList.value.unshift(res)
   } catch (err) {
       uni.hideLoading();
       uni.showToast({
