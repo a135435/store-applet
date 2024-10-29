@@ -1,5 +1,5 @@
 <template>
-	<van-popup round :show="_show" position="bottom" :safe-area-inset-bottom='!inputType' :custom-style="customStyle"
+	<van-popup round :show="_show" position="bottom" :safe-area-inset-bottom='true' :custom-style="customStyle"
 		@click-overlay="onClose">
 		<view class="popup-wapper">
 			<view class="popup-tit">

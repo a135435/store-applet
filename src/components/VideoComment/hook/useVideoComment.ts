@@ -108,16 +108,18 @@ async function AddvideoComment(videoId,comment,isAuthor) {
       icon: "none",
       mask: true,
     });
-    console.log(res,123);
-    
     commentList.value.push(res)
-  } catch (e) {
+  } catch (err) {
       uni.hideLoading();
       uni.showToast({
-          title: `发布评论失败：${e}`,
+          title: err.data?.message|| `发布评论失败：${err}`,
           icon: "none",
           mask: true,
       });
+      if(err.data?.code == '403'){
+        commentConfigReactive.isCommentLimit = true
+        commentVal.value = ''
+      }
   }
 }
 
