@@ -195,6 +195,12 @@ const onCancel = () => {
     navigateBack()
 }
 
+// 验证H5开放标签跳转功能
+onLoad((e)=>{
+    console.log(e,'onLoad验证H5开放标签跳转功能——路径参数');
+    console.log(e.token,'onLoad验证H5开放标签跳转功能——路径参数--e.token');
+})
+
 </script>
 
 <style lang="scss" scoped>
