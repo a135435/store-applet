@@ -792,15 +792,6 @@ async function getRecommendVideoList(addVideoData = {}, videoIds?: string) {
     }
     setRecommendLoading(false);
     if (isArray(res)) {
-      // 计算合并后的视频列表长度
-      const newLength = state.recommendVideoList.length + res.length;
-      
-      // 如果超过100，移除前面的项目
-      if (newLength > 100) {
-        const excessLength = newLength - 100;
-        state.recommendVideoList.splice(0, excessLength);
-      }
-
       // 推入新的推荐视频
       if (Object.keys(addVideoData).length !== 0 && addVideoData.constructor === Object) {
         res.unshift(addVideoData);
@@ -842,15 +833,6 @@ async function getFollowVideoList(videoIds?: string) {
     });
     setFollowLoading(false);
     if (isArray(res)) {
-      // 计算合并后的视频列表长度
-      const newLength = state.followVideoList.length + res.length;
-      
-      // 如果超过100，移除前面的项目
-      if (newLength > 100) {
-        const excessLength = newLength - 100;
-        state.followVideoList.splice(0, excessLength);
-      }
-
       // 推入新的关注视频
       state.followVideoList.push(...res);
     }
