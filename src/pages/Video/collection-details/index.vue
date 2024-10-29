@@ -263,7 +263,7 @@ function handleAttention(item, videoList: Array<any>) {
     setBoolFollow(false);
 
     uni.showToast({
-      title: "关注失败",
+      title: error,
       icon: "none",
       mask: true,
     });

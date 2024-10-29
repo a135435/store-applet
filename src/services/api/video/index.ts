@@ -16,8 +16,10 @@ const enum storeVideoApi {
  * @description 获取视频详情
  */
 export async function getVideoDetails(_params) {
+  console.log("getVideoDetails", _params.videoId);
+  
   return JRequest.get({
-    url: storeVideoApi.getVideoDetails + `?openId=${_params.openId}&videoIds=${_params.videoIds}`,
+    url: storeVideoApi.getVideoDetails + `?openId=${_params.openId}&videoId=${_params.videoId}`,
     requestConfig: {
       withToken: true,
     },
