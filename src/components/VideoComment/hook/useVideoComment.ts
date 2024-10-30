@@ -181,7 +181,7 @@ async function likeVideoComment(params:videoCommentLikeType) {
         commentList.value[index].likesCount = params.data.likeAction == 1 ? commentList.value[index].likesCount - 1 : commentList.value[index].likesCount + 1
       }
       uni.showToast({
-          title: `操作失败：${e}`,
+          title:e.data?.message || `操作失败：${e}`,
           icon: "none",
           mask: true,
       });
