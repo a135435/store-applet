@@ -188,18 +188,18 @@ async function likeVideoComment(params:videoCommentLikeType) {
   }
 }
 /**获取个人信息 */
-const getUserInfoFn = () => {
-  getUserInfo().then((res) => {
-      userIdRef.value = res.id
-  }).catch((err) => {
-      if(token.value){
-        const errText = err.data?.message || '获取个人信息失败'
-        uni.showToast({
-            title: errText,
-            icon: 'none'
-        })
-      }
-  })
+const getUserInfoFn = async() => {
+  if(!token.value) return
+  try {
+    const res =  await getUserInfo()
+    userIdRef.value = res.id
+  } catch (err) {
+      const errText = err.data?.message || '获取个人信息失败'
+      uni.showToast({
+          title: errText,
+          icon: 'none'
+      })
+  }
 }
 /**获取评论配置 */
 const getCommentConfigsFn = async() => {

@@ -157,7 +157,7 @@ const handleSend = async(value) => {
 	if(!userIdRef.value){
 	  await	getUserInfoFn()
 	}
-	AddvideoComment(props.videoMsg.videoId,value,props.videoMsg.publisherId == userIdRef.value?1:0)
+	await AddvideoComment(props.videoMsg.videoId,value,props.videoMsg.publisherId == userIdRef.value?1:0)
 }
 // 评论点赞
 async function handleUpvote(item) {
