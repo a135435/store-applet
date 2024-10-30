@@ -96,7 +96,7 @@
       <van-slider
         disabled
         :value="state.progress"
-        bar-height="6rpx"
+        bar-height="4rpx"
         active-color="#ffffff"
       />
     </view>

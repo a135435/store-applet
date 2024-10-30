@@ -1,8 +1,8 @@
 <template>
   <DefaultLayouts
     :themeVars="{
-      sliderButtonWidth: '12rpx',
-      sliderButtonHeight: '12rpx',
+      sliderButtonWidth: '8rpx',
+      sliderButtonHeight: '8rpx',
       sliderInactiveBackgroundColor: '#343434',
       sliderDisabledOpacity: '1',
     }"

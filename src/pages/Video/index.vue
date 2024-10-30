@@ -6,8 +6,8 @@
       tabTextColor: '#fff',
       tabActiveTextColor: '#fff',
       tabFontSize: '32rpx',
-      sliderButtonWidth: '12rpx',
-      sliderButtonHeight: '12rpx',
+      sliderButtonWidth: '8rpx',
+      sliderButtonHeight: '8rpx',
       sliderInactiveBackgroundColor: '#343434',
       sliderDisabledOpacity: '1',
     }"
