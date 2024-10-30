@@ -166,7 +166,7 @@ async function deleteVideoComment(videoId,id) {
  * @param {string} commentId 评论ID
  */
 async function likeVideoComment(params:videoCommentLikeType) {
-  /**优优先变化状态 */
+  /**变化状态ID */
   const index =  commentList.value.findIndex(item => item.id === params.data.commentId);
   if(index != -1){
     commentList.value[index].isLike = params.data.likeAction == 1 ? true : false
@@ -174,14 +174,14 @@ async function likeVideoComment(params:videoCommentLikeType) {
   }
   try {
     await videoCommentLike(params)
-  } catch (e) {
+  } catch (err) {
       /**请求失败状态恢复 */
       if(index != -1){
         commentList.value[index].isLike = params.data.likeAction == 1 ? false : true
         commentList.value[index].likesCount = params.data.likeAction == 1 ? commentList.value[index].likesCount - 1 : commentList.value[index].likesCount + 1
       }
       uni.showToast({
-          title:e.data?.message || `操作失败：${e}`,
+          title:err,
           icon: "none",
           mask: true,
       });

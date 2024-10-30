@@ -171,7 +171,7 @@ async function handleUpvote(item) {
 	likeVideoComment(params)
 }
 //防止多次触发点赞
-const debounceInitUpvote = _debounce(handleUpvote, 200)
+const debounceInitUpvote = _debounce(handleUpvote, 500)
 
 watch(
 	() => props.show,(newVal) => {
