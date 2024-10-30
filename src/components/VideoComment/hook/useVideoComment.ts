@@ -33,6 +33,7 @@ const loadStatusRef = ref<"loading" | "noData">("loading");
 const commentList = ref<any>([])
 const userIdRef = ref<any>(null)
 const commentVal = ref<string>('')
+const issueCoommentId = ref<string>('')
 const inputType = ref<boolean>(false)
 const { token } = storeToRefs(userInfoStore());
 /**获取视频评论
@@ -108,17 +109,23 @@ async function AddvideoComment(videoId,comment,isAuthor) {
       icon: "none",
       mask: true,
     });
-    commentList.value.push(res)
+    commentList.value.unshift(res)
+    issueCoommentId.value = 'comment'+res.id
+    setTimeout(()=>{
+      issueCoommentId.value = ''
+    },1000)
   } catch (err) {
       uni.hideLoading();
-      uni.showToast({
+      if(token.value){
+        uni.showToast({
           title: err.data?.message|| `发布评论失败：${err}`,
           icon: "none",
           mask: true,
-      });
-      if(err.data?.code == '403'){
-        commentConfigReactive.isCommentLimit = true
-        commentVal.value = ''
+        });
+        if(err.data?.code == '403'){
+          commentConfigReactive.isCommentLimit = true
+          commentVal.value = ''
+        }
       }
   }
 }
@@ -185,11 +192,13 @@ const getUserInfoFn = () => {
   getUserInfo().then((res) => {
       userIdRef.value = res.id
   }).catch((err) => {
-      const errText = err.data?.message || '获取个人信息失败'
-      uni.showToast({
-          title: errText,
-          icon: 'none'
-      })
+      if(token.value){
+        const errText = err.data?.message || '获取个人信息失败'
+        uni.showToast({
+            title: errText,
+            icon: 'none'
+        })
+      }
   })
 }
 /**获取评论配置 */
@@ -255,6 +264,6 @@ export function useVideoComment(){
       deleteVideoComment,
       resetPage,
       likeVideoComment,
-      userIdRef,getUserInfoFn,commentVal,commentConfigReactive,getCommentConfigsFn
+      userIdRef,getUserInfoFn,commentVal,commentConfigReactive,getCommentConfigsFn,issueCoommentId
     }
 }
