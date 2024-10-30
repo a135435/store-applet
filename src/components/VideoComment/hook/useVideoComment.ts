@@ -33,6 +33,8 @@ const loadStatusRef = ref<"loading" | "noData">("loading");
 const commentList = ref<any>([])
 const userIdRef = ref<any>(null)
 const commentVal = ref<string>('')
+const issueCoommentId = ref<string>('')
+const inputType = ref<boolean>(false)
 const { token } = storeToRefs(userInfoStore());
 /**获取视频评论
  * @param {string} videoId 视频ID
@@ -107,16 +109,24 @@ async function AddvideoComment(videoId,comment,isAuthor) {
       icon: "none",
       mask: true,
     });
-    console.log(res,123);
-    
-    commentList.value.push(res)
-  } catch (e) {
+    commentList.value.unshift(res)
+    issueCoommentId.value = 'comment'+res.id
+    setTimeout(()=>{
+      issueCoommentId.value = ''
+    },1000)
+  } catch (err) {
       uni.hideLoading();
-      uni.showToast({
-          title: `发布评论失败：${e}`,
+      if(token.value){
+        uni.showToast({
+          title: err.data?.message|| `发布评论失败：${err}`,
           icon: "none",
           mask: true,
-      });
+        });
+        if(err.data?.code == '403'){
+          commentConfigReactive.isCommentLimit = true
+          commentVal.value = ''
+        }
+      }
   }
 }
 
@@ -156,19 +166,20 @@ async function deleteVideoComment(videoId,id) {
  * @param {string} commentId 评论ID
  */
 async function likeVideoComment(params:videoCommentLikeType) {
+  /**优优先变化状态 */
+  const index =  commentList.value.findIndex(item => item.id === params.data.commentId);
+  if(index != -1){
+    commentList.value[index].isLike = params.data.likeAction == 1 ? true : false
+    commentList.value[index].likesCount = params.data.likeAction == 1 ? commentList.value[index].likesCount + 1 : commentList.value[index].likesCount - 1
+  }
   try {
     await videoCommentLike(params)
-    const index =  commentList.value.findIndex(item => item.id === params.data.commentId);
-    if(index != -1){
-      commentList.value[index].isLike =params.data.likeAction == 1 ? true : false
-      commentList.value[index].likesCount = params.data.likeAction == 1 ? commentList.value[index].likesCount + 1 : commentList.value[index].likesCount - 1
-    }
-    uni.showToast({
-      title: `${params.data.likeAction == 1?'点赞':'取消点赞'}成功`,
-      icon: "none",
-      mask: true,
-    });
   } catch (e) {
+      /**请求失败状态恢复 */
+      if(index != -1){
+        commentList.value[index].isLike = params.data.likeAction == 1 ? false : true
+        commentList.value[index].likesCount = params.data.likeAction == 1 ? commentList.value[index].likesCount - 1 : commentList.value[index].likesCount + 1
+      }
       uni.showToast({
           title: `操作失败：${e}`,
           icon: "none",
@@ -181,11 +192,13 @@ const getUserInfoFn = () => {
   getUserInfo().then((res) => {
       userIdRef.value = res.id
   }).catch((err) => {
-      const errText = err.data?.message || '获取个人信息失败'
-      uni.showToast({
-          title: errText,
-          icon: 'none'
-      })
+      if(token.value){
+        const errText = err.data?.message || '获取个人信息失败'
+        uni.showToast({
+            title: errText,
+            icon: 'none'
+        })
+      }
   })
 }
 /**获取评论配置 */
@@ -242,6 +255,7 @@ export function useVideoComment(){
       commentTimeTransition,
       getVideoCommentPage,
       isLoadingRef,
+      inputType,
       loadStatusRef,
       commentList,
       commentTotal,
@@ -250,6 +264,6 @@ export function useVideoComment(){
       deleteVideoComment,
       resetPage,
       likeVideoComment,
-      userIdRef,getUserInfoFn,commentVal,commentConfigReactive,getCommentConfigsFn
+      userIdRef,getUserInfoFn,commentVal,commentConfigReactive,getCommentConfigsFn,issueCoommentId
     }
 }

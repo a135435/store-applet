@@ -1,12 +1,12 @@
 <template>
-	<van-popup round :show="_show" position="bottom" :safe-area-inset-bottom='true' :custom-style="customStyle"
+	<van-popup round :show="_show" position="bottom" :safe-area-inset-bottom='true' :custom-style="customStyle" z-index="9999"
 		@click-overlay="onClose">
 		<view class="popup-wapper">
 			<view class="popup-tit">
 				<text>视频ID:{{ props.videoMsg.videoId ?? '-' }}</text>
 				<van-image @click="onClose" round width="40rpx" height="40rpx" fit="contain" :src="CloseIcon" />
 			</view>
-			<scroll-view :scroll-y="true" class="popup-scroll"	@scrolltolower="handleLoad">
+			<scroll-view :scroll-y="true" class="popup-scroll" 	:scroll-into-view="issueCoommentId"	@scrolltolower="handleLoad">
 				<view class="popup-container">
 					<view class="popup-content" v-if="props.videoMsg.description">
 						<view class="con-img">
@@ -21,7 +21,7 @@
 						</view>
 					</view>
 					<block v-if="commentList.length">
-						<view class="popup-content" v-for="(item, index) in commentList" :key="item.id">
+						<view class="popup-content" v-for="(item, index) in commentList" :id="'comment'+item.id" :key="item.id">
 							<block v-if="
 								item.auditState == auditStateEnum.AuditPass || 
 								item.auditState == auditStateEnum.SkipPass ||
@@ -52,7 +52,7 @@
 						</view>
 					</block>
 					<view v-else class="noComment" >
-						暂无评论
+						{{loadStatusRef == 'noData'?'暂无评论':''}}
 					</view>
 					<LoadLoading v-if="commentList.length || (!commentList.length && loadStatusRef!='noData')" :show="isLoadingRef" :status="loadStatusRef" />
 				</view>
@@ -64,7 +64,6 @@
 
 <script setup lang="ts">
 import { ref, watch, computed, type StyleValue } from "vue";
-import { onLoad,onShow } from "@dcloudio/uni-app";
 import DefaultAvatar from "@/static/images/prescription/defaultAvatar.png"
 import CloseIcon from "@/static/images/videoComment/close.png"
 import Upvote from "@/static/images/videoComment/upvote.png"
@@ -104,6 +103,7 @@ const {
 	getVideoCommentPage,
 	commentTotal,
 	commentPageVO,
+	inputType,
 	isLoadingRef,
 	loadStatusRef,
 	commentList,
@@ -111,6 +111,7 @@ const {
 	getUserInfoFn,
 	userIdRef,
 	likeVideoComment,
+	issueCoommentId
 } = useVideoComment()
 const emits = defineEmits<{
 	(e: "update:show", val: boolean): void;
@@ -128,8 +129,9 @@ const handleLoad = () => {
 	}
 };
 const onClose = () => {
+	if(isEmoji.value) return isEmoji.value = false
+	if(inputType.value) return
 	_show.value = false
-	isEmoji.value = false
 };
 const deleteCon = (item) => {
 	uni.showModal({
@@ -192,7 +194,7 @@ watch(
 		padding: 16rpx 24rpx;
 	}
 	.popup-scroll {
-		height:38vh;
+		height:35vh;
 		box-sizing: border-box;
 		.popup-container {
 			padding: 16rpx 24rpx;
