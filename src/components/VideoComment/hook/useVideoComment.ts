@@ -35,6 +35,7 @@ const userIdRef = ref<any>(null)
 const commentVal = ref<string>('')
 const issueCoommentId = ref<string>('')
 const inputType = ref<boolean>(false)
+const isLike = ref<boolean>(false)
 const { token } = storeToRefs(userInfoStore());
 /**获取视频评论
  * @param {string} videoId 视频ID
@@ -166,7 +167,9 @@ async function deleteVideoComment(videoId,id) {
  * @param {string} commentId 评论ID
  */
 async function likeVideoComment(params:videoCommentLikeType) {
-  /**优优先变化状态 */
+  if(isLike.value) return
+  isLike.value = true
+  /**变化状态ID */
   const index =  commentList.value.findIndex(item => item.id === params.data.commentId);
   if(index != -1){
     commentList.value[index].isLike = params.data.likeAction == 1 ? true : false
@@ -174,32 +177,34 @@ async function likeVideoComment(params:videoCommentLikeType) {
   }
   try {
     await videoCommentLike(params)
-  } catch (e) {
+  } catch (err) {
       /**请求失败状态恢复 */
       if(index != -1){
         commentList.value[index].isLike = params.data.likeAction == 1 ? false : true
         commentList.value[index].likesCount = params.data.likeAction == 1 ? commentList.value[index].likesCount - 1 : commentList.value[index].likesCount + 1
       }
       uni.showToast({
-          title: `操作失败：${e}`,
+          title:err,
           icon: "none",
           mask: true,
       });
+  }finally{
+    isLike.value = false
   }
 }
 /**获取个人信息 */
-const getUserInfoFn = () => {
-  getUserInfo().then((res) => {
-      userIdRef.value = res.id
-  }).catch((err) => {
-      if(token.value){
-        const errText = err.data?.message || '获取个人信息失败'
-        uni.showToast({
-            title: errText,
-            icon: 'none'
-        })
-      }
-  })
+const getUserInfoFn = async() => {
+  if(!token.value) return
+  try {
+    const res =  await getUserInfo()
+    userIdRef.value = res.id
+  } catch (err) {
+      const errText = err.data?.message || '获取个人信息失败'
+      uni.showToast({
+          title: errText,
+          icon: 'none'
+      })
+  }
 }
 /**获取评论配置 */
 const getCommentConfigsFn = async() => {
@@ -264,6 +269,12 @@ export function useVideoComment(){
       deleteVideoComment,
       resetPage,
       likeVideoComment,
-      userIdRef,getUserInfoFn,commentVal,commentConfigReactive,getCommentConfigsFn,issueCoommentId
+      userIdRef,
+      getUserInfoFn,
+      commentVal,
+      commentConfigReactive,
+      getCommentConfigsFn,
+      issueCoommentId,
+      token
     }
 }

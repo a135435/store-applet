@@ -45,7 +45,7 @@ const notPresOrder = async (info: any,goodsInfo:any) => {
           count: info.count,
           type:goodsInfo.type,
           version:goodsInfo.version,
-          isVirtual:0,
+          isVirtual:goodsInfo.isVirtual
         }
       ],
       payType: 1,
