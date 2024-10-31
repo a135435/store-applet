@@ -35,6 +35,7 @@ const userIdRef = ref<any>(null)
 const commentVal = ref<string>('')
 const issueCoommentId = ref<string>('')
 const inputType = ref<boolean>(false)
+const isLike = ref<boolean>(false)
 const { token } = storeToRefs(userInfoStore());
 /**获取视频评论
  * @param {string} videoId 视频ID
@@ -166,6 +167,8 @@ async function deleteVideoComment(videoId,id) {
  * @param {string} commentId 评论ID
  */
 async function likeVideoComment(params:videoCommentLikeType) {
+  if(isLike.value) return
+  isLike.value = true
   /**变化状态ID */
   const index =  commentList.value.findIndex(item => item.id === params.data.commentId);
   if(index != -1){
@@ -185,6 +188,8 @@ async function likeVideoComment(params:videoCommentLikeType) {
           icon: "none",
           mask: true,
       });
+  }finally{
+    isLike.value = false
   }
 }
 /**获取个人信息 */
@@ -264,6 +269,12 @@ export function useVideoComment(){
       deleteVideoComment,
       resetPage,
       likeVideoComment,
-      userIdRef,getUserInfoFn,commentVal,commentConfigReactive,getCommentConfigsFn,issueCoommentId
+      userIdRef,
+      getUserInfoFn,
+      commentVal,
+      commentConfigReactive,
+      getCommentConfigsFn,
+      issueCoommentId,
+      token
     }
 }
