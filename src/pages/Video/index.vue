@@ -981,7 +981,7 @@ onShow(async () => {
     pageVO.current = 1;
     await getCollectionVideoList();
   }
-  setSelectedTabKey(routesMap[RouteName.Cart].path);
+  setSelectedTabKey(routesMap[RouteName.Video].path);
   setTabbarDisplay(true);
 });
 </script>
