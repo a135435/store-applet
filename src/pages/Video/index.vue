@@ -950,6 +950,15 @@ onLoad(
   async (options: {
     id: string; // 视频id
   }) => {
+    // 设置导航栏颜色
+    wx.setNavigationBarColor({
+      frontColor: '#ffffff',
+      backgroundColor: '#ff0000',
+      animation: {
+        duration: 400,
+        timingFunc: 'easeIn'
+      }
+    });
     console.log("页面加载", options);
     setRecommendLoading(true);
     // 判断是否为分享进入
@@ -967,12 +976,12 @@ onLoad(
     }
     // 获取推荐页视频列表
     await getRecommendVideoList(addVideoData);
+    await getCommentConfigsFn(); // 获取评论配置
   }
 );
 
 /** 页面显示 */
 onShow(async () => {
-  getCommentConfigsFn()
   if (state.followVideoList.length === 0 && activeName.value === "follow") {
     await getFollowVideoList();
   }
