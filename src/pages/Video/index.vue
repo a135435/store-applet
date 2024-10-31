@@ -528,6 +528,7 @@ async function handleAttention(item, videoList: Array<any>) {
 }
 
 /** 点赞 */
+const { bool: boolLike, setBool: setBoolLike } = useBoolean();
 async function handleLiked(item, videoList: Array<any>) {
   let originalIsLiked;
   try {
@@ -544,6 +545,9 @@ async function handleLiked(item, videoList: Array<any>) {
       const openid = await getOpenId();
       userStore.setOpenId(openid);
     }
+
+    if (boolLike.value) return;
+    setBoolLike(true);
 
     const { id, isLiked } = item;
     originalIsLiked = isLiked; // 记录初始的 isLiked 值
@@ -572,6 +576,7 @@ async function handleLiked(item, videoList: Array<any>) {
         }
       });
     }
+    setBoolLike(false);
   } catch (error) {
     console.log("点赞视频失败", error);
 
@@ -582,6 +587,7 @@ async function handleLiked(item, videoList: Array<any>) {
         video.likesCount = originalIsLiked === 1 ? video.likesCount + 1 : video.likesCount - 1;
       }
     });
+    setBoolLike(false);
 
     uni.showToast({
       title: error,
@@ -612,6 +618,7 @@ function handleComment(item) {
 }
 
 /** 收藏 */
+const { bool: boolFavorite, setBool: setBoolFavorite } = useBoolean();
 async function handleStar(item, videoList: Array<any>) {
   let originalIsFavorite;
   try {
@@ -627,6 +634,9 @@ async function handleStar(item, videoList: Array<any>) {
       const openid = await getOpenId();
       userStore.setOpenId(openid);
     }
+
+    if (boolFavorite.value) return;
+    setBoolFavorite(true); // 防止重复点击
 
     const { id, isFavorite } = item;
     originalIsFavorite = isFavorite;
@@ -655,6 +665,7 @@ async function handleStar(item, videoList: Array<any>) {
         }
       });
     }
+    setBoolFavorite(false);
   } catch (error) {
     console.log("收藏视频失败", error);
 
@@ -665,6 +676,7 @@ async function handleStar(item, videoList: Array<any>) {
         video.favoritesCount = originalIsFavorite === 1 ? video.favoritesCount + 1 : video.favoritesCount - 1;
       }
     });
+    setBoolFavorite(false);
 
     uni.showToast({
       title: error,
@@ -675,6 +687,7 @@ async function handleStar(item, videoList: Array<any>) {
 }
 
 /** 点击分享 */
+const { bool: boolShare, setBool: setBoolShare } = useBoolean();
 async function onShare(item, videoList: Array<any>) {
   try {
     // 获取openid
@@ -682,6 +695,10 @@ async function onShare(item, videoList: Array<any>) {
       const openid = await getOpenId();
       userStore.setOpenId(openid);
     }
+
+    if (boolShare.value) return;
+    setBoolShare(true); // 防止重复点击
+
     // 本地立即更新分享计数
     videoList.forEach((video) => {
       if (video.id === item?.id) {
@@ -715,6 +732,7 @@ async function onShare(item, videoList: Array<any>) {
         }
       });
     }
+    setBoolShare(false);
   } catch (error) {
     console.log("转发失败", error);
 
@@ -724,6 +742,7 @@ async function onShare(item, videoList: Array<any>) {
         video.sharesCount--; // 还原分享计数
       }
     });
+    setBoolShare(false);
 
     uni.showToast({
       title: "转发失败",
