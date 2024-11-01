@@ -493,20 +493,28 @@ async function handleAttention(item, videoList: Array<any>) {
 
     setBoolFollow(true);
     setTimeout(async () => {
-      const { publisherId } = item;
+      try {
+        const { publisherId } = item;
 
-      // 更新所有具有相同 publisherId 的视频项
-      videoList.forEach((video) => {
-        if (video.publisherId == publisherId) {
-          video.isFollowed = true;
-        }
-      });
-      setBoolFollow(false);
-
-      // 关注
-      await addFollow({
-        data: publisherId,
-      });
+        // 更新所有具有相同 publisherId 的视频项
+        videoList.forEach((video) => {
+          if (video.publisherId == publisherId) {
+            video.isFollowed = true;
+          }
+        });
+        setBoolFollow(false);
+  
+        // 关注
+        await addFollow({
+          data: publisherId,
+        });
+      } catch (error) {
+        uni.showToast({
+          title: error,
+          icon: "none",
+          mask: true,
+        });
+      }
     }, 1000);
   } catch (error) {
     console.log("关注失败", error);
@@ -798,7 +806,9 @@ async function getRecommendVideoList(addVideoData = {}, videoIds?: string) {
       userStore.setOpenId(openid);
     }
     let res = null;
-    if (!token.value) {
+    const authStorage = createCacheStorage(CacheConfig.Token);
+    const _token = authStorage.get();
+    if (!_token) {
       res = await getRecommendVideoNoLogin({
         openId: openId.value,
         videoIds: videoIds ? videoIds : "",
