@@ -1,6 +1,6 @@
 <template>
   <view class="empty-wrapper">
-    <image :src="imageSrc" class="empty-img" />
+    <!-- <image :src="imageSrc" class="empty-img" /> -->
     <text class="title">{{ titleText }}</text>
   </view>
 </template>
