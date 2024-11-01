@@ -644,10 +644,10 @@ onMounted(() => {
   margin-bottom: 40rpx;
 }
 .video-product {
-  width: 416rpx;
-  height: 144rpx;
+  width: 496rpx;
+  height: 160rpx;
   box-sizing: border-box;
-  padding: 8rpx;
+  padding: 16rpx;
   background: #ffffff;
   border-radius: 16rpx;
   margin-bottom: 16rpx;
@@ -687,7 +687,7 @@ onMounted(() => {
     .video-product-title {
       width: 100%;
       font-weight: 400;
-      font-size: 20rpx;
+      font-size: 24rpx;
       color: #333333;
       word-break: break-all;
       display: -webkit-box;
@@ -704,10 +704,10 @@ onMounted(() => {
         display: inline-block;
         color: #ffffff;
         width: 112rpx;
-        height: 40rpx;
-        line-height: 36rpx;
+        height: 48rpx;
+        line-height: 48rpx;
         border-radius: 8rpx;
-        font-size: 20rpx;
+        font-size: 28rpx;
         background: #FF3B2f;
         text-align: center;
       }

@@ -25,7 +25,8 @@
 							<block v-if="
 								item.auditState == auditStateEnum.AuditPass || 
 								item.auditState == auditStateEnum.SkipPass ||
-								item.userId == userIdRef
+								item.userId == userIdRef ||
+								item.isAuthor == 1
 							">
 								<view class="con-img">
 									<van-image round width="64rpx" height="64rpx" style="border-radius:32rpx" fit="contain" :src="item.img||DefaultAvatar" />
@@ -73,6 +74,8 @@ import { _debounce } from "@/utils/commonUtils"
 import CommentSend from "./commentSend.vue"
 import { useVideoComment } from "./hook/useVideoComment"
 import { auditStateEnum } from "@/enum/videoCommentEnum"
+import { navigateTo } from "@/routes/utils/navigateUtils";
+import { RouteName } from "@/routes/enums/routeNameEnum";
 type videoMsgType = {
 	/**视频id */
 	videoId: string,
@@ -111,7 +114,8 @@ const {
 	getUserInfoFn,
 	userIdRef,
 	likeVideoComment,
-	issueCoommentId
+	issueCoommentId,
+	token
 } = useVideoComment()
 const emits = defineEmits<{
 	(e: "update:show", val: boolean): void;
@@ -134,6 +138,13 @@ const onClose = () => {
 	_show.value = false
 };
 const deleteCon = (item) => {
+	// 判断是否登录
+    if (!token.value) {
+      navigateTo({
+        url: RouteName.Login,
+      });
+      return;
+    }
 	uni.showModal({
 		title: '提示',
 		content: '确定删除该该评论吗？',
@@ -146,6 +157,13 @@ const deleteCon = (item) => {
 }
 //评论
 const handleSend = async(value) => {
+	// 判断是否登录
+    if (!token.value) {
+      navigateTo({
+        url: RouteName.Login,
+      });
+      return;
+    }
 	if (!value) {
 		uni.showToast({
 			title: "请输入评论!",
@@ -157,10 +175,17 @@ const handleSend = async(value) => {
 	if(!userIdRef.value){
 	  await	getUserInfoFn()
 	}
-	AddvideoComment(props.videoMsg.videoId,value,props.videoMsg.publisherId == userIdRef.value?1:0)
+	await AddvideoComment(props.videoMsg.videoId,value,props.videoMsg.publisherId == userIdRef.value?1:0)
 }
 // 评论点赞
 async function handleUpvote(item) {
+	// 判断是否登录
+    if (!token.value) {
+      navigateTo({
+        url: RouteName.Login,
+      });
+      return;
+    }
 	const params = {
 		data:{
 			likeAction:item.isLike? 0:1,
@@ -171,7 +196,7 @@ async function handleUpvote(item) {
 	likeVideoComment(params)
 }
 //防止多次触发点赞
-const debounceInitUpvote = _debounce(handleUpvote, 200)
+const debounceInitUpvote = _debounce(handleUpvote, 400)
 
 watch(
 	() => props.show,(newVal) => {
