@@ -144,7 +144,7 @@
         </template>
       </VideoPlay>
     </view>
-    <VideoComment v-model:show="commentShow" :video-msg="commentItem"></VideoComment>
+    <VideoComment v-model:show="commentShow" :video-msg="commentItem" @commentSuccess="handleCommentSuccess" @deleteCommentSuccess="handleDeleteCommentSuccess" />
   </DefaultLayouts>
 </template>
 
@@ -352,6 +352,24 @@ function handleComment(item) {
   commentItem.value.customerImg=item.customerImg,
   commentItem.value.description=item.description ?? '',
   commentShow.value = true
+}
+
+/** 评论成功回调 */
+function handleCommentSuccess(id: string) {
+  state.collectionVideoList.forEach((video) => {
+    if (video.id === id) {
+      video.commentsCount++;
+    }
+  });
+}
+
+/** 评论删除成功回调 */
+function handleDeleteCommentSuccess(id: string) {
+  state.collectionVideoList.forEach((video) => {
+    if (video.id === id) {
+      video.commentsCount--;
+    }
+  });
 }
 
 /** 商品详情 */

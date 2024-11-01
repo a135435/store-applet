@@ -316,7 +316,7 @@
         </template>
       </van-tabs>
     </view>
-    <VideoComment v-model:show="commentShow" :video-msg="commentItem"></VideoComment>
+    <VideoComment v-model:show="commentShow" :video-msg="commentItem" @commentSuccess="handleCommentSuccess" @deleteCommentSuccess="handleDeleteCommentSuccess" />
   </TabbarLayouts>
 </template>
 
@@ -623,6 +623,42 @@ function handleComment(item) {
   commentItem.value.customerImg=item.customerImg,
   commentItem.value.description=item.description ?? '',
   commentShow.value = true
+}
+
+/** 评论成功回调 */
+function handleCommentSuccess(id: string) {
+  if (activeName.value === "recommend") {
+    state.recommendVideoList.forEach((video) => {
+      if (video.id === id) {
+        video.commentsCount++;
+      }
+    });
+  }
+  if (activeName.value === "follow") {
+    state.followVideoList.forEach((video) => {
+      if (video.id === id) {
+        video.commentsCount++;
+      }
+    });
+  }
+}
+
+/** 评论删除成功回调 */
+function handleDeleteCommentSuccess(id: string) {
+  if (activeName.value === "recommend") {
+    state.recommendVideoList.forEach((video) => {
+      if (video.id === id) {
+        video.commentsCount--;
+      }
+    });
+  }
+  if (activeName.value === "follow") {
+    state.followVideoList.forEach((video) => {
+      if (video.id === id) {
+        video.commentsCount--;
+      }
+    });
+  }
 }
 
 /** 收藏 */
