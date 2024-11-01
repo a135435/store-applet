@@ -6,8 +6,8 @@
       tabTextColor: '#fff',
       tabActiveTextColor: '#fff',
       tabFontSize: '32rpx',
-      sliderButtonWidth: '12rpx',
-      sliderButtonHeight: '12rpx',
+      sliderButtonWidth: '8rpx',
+      sliderButtonHeight: '8rpx',
       sliderInactiveBackgroundColor: '#343434',
       sliderDisabledOpacity: '1',
     }"
@@ -34,6 +34,7 @@
               @shareInfo="updateShareInfo"
               @loadMore="loadMoreRecommendVideo"
               @change="handleChange"
+              :isLoadMore="isLoadMore"
             >
               <template #right-toolbar="{ item }">
                 <!-- 头像 -->
@@ -131,9 +132,9 @@
                   </view>
                   <view class="video-product-desc">
                     <!-- 商品名 -->
-                    <text class="video-product-title">{{
-                      `【${item?.productVideoDTO?.specName}】${item?.productVideoDTO?.frontName}`
-                    }}</text>
+                    <text class="video-product-title">
+                      {{ `【${item?.productVideoDTO?.frontName}】${item?.productVideoDTO?.name} ${item?.productVideoDTO?.specName}` }}
+                    </text>
                     <!-- 价格 -->
                     <view class="video-product-price">
                       <Price
@@ -166,6 +167,7 @@
               @shareInfo="updateShareInfo"
               @loadMore="loadMoreFollowVideo"
               @change="handleChange"
+              :isLoadMore="isLoadMore"
             >
               <template #right-toolbar="{ item }">
                 <!-- 头像 -->
@@ -263,9 +265,9 @@
                   </view>
                   <view class="video-product-desc">
                     <!-- 商品名 -->
-                    <text class="video-product-title">{{
-                      `【${item?.productVideoDTO?.specName}】${item?.productVideoDTO?.frontName}`
-                    }}</text>
+                    <text class="video-product-title">
+                      {{ `【${item?.productVideoDTO?.frontName}】${item?.productVideoDTO?.name} ${item?.productVideoDTO?.specName}` }}
+                    </text>
                     <!-- 价格 -->
                     <view class="video-product-price">
                       <Price
@@ -333,7 +335,17 @@ import { isArray, isObject } from "@/utils/isUtils";
 import { formatNumber } from "./utils";
 import { createCacheStorage } from "@/utils/cache/storage";
 import { CacheConfig } from "@/utils/cache/config";
-import { getOpenId, getRecommendVideo, updateActions, getFollowVideo, addFollow, getFavoriteVideo, getVideoDetails, updateActionsNoLogin } from "@/services/api";
+import { 
+  getOpenId, 
+  getRecommendVideo, 
+  getRecommendVideoNoLogin, 
+  updateActions, 
+  getFollowVideo, 
+  addFollow, 
+  getFavoriteVideo, 
+  getVideoDetails, 
+  updateActionsNoLogin 
+} from "@/services/api";
 /** 静态资源 */
 import defaultAvatar from "@/static/images/user/defaultAvatar.jpg";
 import okRed from "@/static/images/video/ok-red.png";
@@ -352,7 +364,6 @@ import posters from "./components/posters.vue";
 import VideoLoading from "./components/video-loading.vue";
 import VideoComment from "@/components/VideoComment/index.vue"
 import Price from "./components/price.vue";
-
 /** 相关hook */
 import useCommon from "@/hooks/useCommon";
 import { useVideoComment } from "@/components/VideoComment/hook/useVideoComment"
@@ -435,16 +446,23 @@ onShareAppMessage((res) => {
   };
 });
 
+/** 加载更多 */
+const { bool: isLoadMore, setTrue: setLoadMoreTrue, setFalse: setLoadMoreFalse } = useBoolean();
+
 /** 加载更多推荐 */
-async function loadMoreRecommendVideo() {
-  console.log("loadMoreRecommendVideo");
-  await getRecommendVideoList();
+async function loadMoreRecommendVideo(data: { remainingVideoIds: string[] }) {
+  const videoIds = data.remainingVideoIds.join(",");
+  setLoadMoreTrue();
+  await getRecommendVideoList({}, videoIds);
+  setLoadMoreFalse();
 }
 
 /** 加载更多关注 */
-async function loadMoreFollowVideo() {
-  console.log("loadMoreFollowVideo");
-  await getFollowVideoList();
+async function loadMoreFollowVideo(data: { remainingVideoIds: string[] }) {
+  const videoIds = data.remainingVideoIds.join(",");
+  setLoadMoreTrue();
+  await getFollowVideoList(videoIds);
+  setLoadMoreFalse();
 }
 
 /** 加载更多收藏 */
@@ -457,7 +475,7 @@ async function handleCollectionLoadMore() {
 
 /** 点击关注 */
 const { bool: follow, setBool: setBoolFollow } = useBoolean();
-function handleAttention(item, videoList: Array<any>) {
+async function handleAttention(item, videoList: Array<any>) {
   try {
     // 判断是否登录
     if (!token.value) {
@@ -466,13 +484,20 @@ function handleAttention(item, videoList: Array<any>) {
       });
       return;
     }
+
+    // 获取 openid
+    if (!openId.value) {
+      const openid = await getOpenId();
+      userStore.setOpenId(openid);
+    }
+
     setBoolFollow(true);
     setTimeout(async () => {
-      const { id } = item;
+      const { publisherId } = item;
 
-      // 更新所有具有相同 id 的视频项
+      // 更新所有具有相同 publisherId 的视频项
       videoList.forEach((video) => {
-        if (video.id === id) {
+        if (video.publisherId == publisherId) {
           video.isFollowed = true;
         }
       });
@@ -480,7 +505,7 @@ function handleAttention(item, videoList: Array<any>) {
 
       // 关注
       await addFollow({
-        data: item?.publisherId,
+        data: publisherId,
       });
     }, 1000);
   } catch (error) {
@@ -488,14 +513,14 @@ function handleAttention(item, videoList: Array<any>) {
 
     // 请求失败时还原状态
     videoList.forEach((video) => {
-      if (video.id === item?.id) {
+      if (video.publisherId == item?.publisherId) {
         video.isFollowed = false;
       }
     });
     setBoolFollow(false);
 
     uni.showToast({
-      title: "关注失败",
+      title: error || "关注失败",
       icon: "none",
       mask: true,
     });
@@ -503,6 +528,7 @@ function handleAttention(item, videoList: Array<any>) {
 }
 
 /** 点赞 */
+const { bool: boolLike, setBool: setBoolLike } = useBoolean();
 async function handleLiked(item, videoList: Array<any>) {
   let originalIsLiked;
   try {
@@ -513,6 +539,15 @@ async function handleLiked(item, videoList: Array<any>) {
       });
       return;
     }
+
+    // 获取openid
+    if (!openId.value) {
+      const openid = await getOpenId();
+      userStore.setOpenId(openid);
+    }
+
+    if (boolLike.value) return;
+    setBoolLike(true);
 
     const { id, isLiked } = item;
     originalIsLiked = isLiked; // 记录初始的 isLiked 值
@@ -541,6 +576,7 @@ async function handleLiked(item, videoList: Array<any>) {
         }
       });
     }
+    setBoolLike(false);
   } catch (error) {
     console.log("点赞视频失败", error);
 
@@ -551,6 +587,7 @@ async function handleLiked(item, videoList: Array<any>) {
         video.likesCount = originalIsLiked === 1 ? video.likesCount + 1 : video.likesCount - 1;
       }
     });
+    setBoolLike(false);
 
     uni.showToast({
       title: error,
@@ -581,6 +618,7 @@ function handleComment(item) {
 }
 
 /** 收藏 */
+const { bool: boolFavorite, setBool: setBoolFavorite } = useBoolean();
 async function handleStar(item, videoList: Array<any>) {
   let originalIsFavorite;
   try {
@@ -591,6 +629,14 @@ async function handleStar(item, videoList: Array<any>) {
       });
       return;
     }
+    // 获取openid
+    if (!openId.value) {
+      const openid = await getOpenId();
+      userStore.setOpenId(openid);
+    }
+
+    if (boolFavorite.value) return;
+    setBoolFavorite(true); // 防止重复点击
 
     const { id, isFavorite } = item;
     originalIsFavorite = isFavorite;
@@ -619,6 +665,7 @@ async function handleStar(item, videoList: Array<any>) {
         }
       });
     }
+    setBoolFavorite(false);
   } catch (error) {
     console.log("收藏视频失败", error);
 
@@ -629,6 +676,7 @@ async function handleStar(item, videoList: Array<any>) {
         video.favoritesCount = originalIsFavorite === 1 ? video.favoritesCount + 1 : video.favoritesCount - 1;
       }
     });
+    setBoolFavorite(false);
 
     uni.showToast({
       title: error,
@@ -639,8 +687,18 @@ async function handleStar(item, videoList: Array<any>) {
 }
 
 /** 点击分享 */
+const { bool: boolShare, setBool: setBoolShare } = useBoolean();
 async function onShare(item, videoList: Array<any>) {
   try {
+    // 获取openid
+    if (!openId.value) {
+      const openid = await getOpenId();
+      userStore.setOpenId(openid);
+    }
+
+    if (boolShare.value) return;
+    setBoolShare(true); // 防止重复点击
+
     // 本地立即更新分享计数
     videoList.forEach((video) => {
       if (video.id === item?.id) {
@@ -674,6 +732,7 @@ async function onShare(item, videoList: Array<any>) {
         }
       });
     }
+    setBoolShare(false);
   } catch (error) {
     console.log("转发失败", error);
 
@@ -683,6 +742,7 @@ async function onShare(item, videoList: Array<any>) {
         video.sharesCount--; // 还原分享计数
       }
     });
+    setBoolShare(false);
 
     uni.showToast({
       title: "转发失败",
@@ -725,37 +785,32 @@ async function handleChange({ detail }) {
   }
 }
 
-/** 点击购买 */
-// function onBuy(data) {
-//   console.log("onBuy");
-// }
-
 /** 视频是否加载中 */
-const { bool: isLoading, setBool: setBoolLoading } = useBoolean();
+const { bool: isLoading, setBool: setRecommendLoading } = useBoolean();
 /**
  * @description 获取推荐视频列表
  */
-async function getRecommendVideoList(addVideoData = {}) {
+async function getRecommendVideoList(addVideoData = {}, videoIds?: string) {
   try {
     // 获取openid
     if (!openId.value) {
       const openid = await getOpenId();
       userStore.setOpenId(openid);
     }
-    const res = await getRecommendVideo({
-      openId: openId.value,
-    });
-    setBoolLoading(false);
+    let res = null;
+    if (!token.value) {
+      res = await getRecommendVideoNoLogin({
+        openId: openId.value,
+        videoIds: videoIds ? videoIds : "",
+      });
+    } else {
+      res = await getRecommendVideo({
+        openId: openId.value,
+        videoIds: videoIds ? videoIds : "",
+      });
+    }
+    setRecommendLoading(false);
     if (isArray(res)) {
-      // 计算合并后的视频列表长度
-      const newLength = state.recommendVideoList.length + res.length;
-      
-      // 如果超过100，移除前面的项目
-      if (newLength > 100) {
-        const excessLength = newLength - 100;
-        state.recommendVideoList.splice(0, excessLength);
-      }
-
       // 推入新的推荐视频
       if (Object.keys(addVideoData).length !== 0 && addVideoData.constructor === Object) {
         res.unshift(addVideoData);
@@ -768,7 +823,7 @@ async function getRecommendVideoList(addVideoData = {}) {
       icon: "none",
       mask: true,
     });
-    setBoolLoading(false);
+    setRecommendLoading(false);
   }
 }
 
@@ -777,7 +832,7 @@ const { bool: isFollowLoading, setBool: setFollowLoading } = useBoolean();
 /**
  * @description 获取关注页视频列表
  */
-async function getFollowVideoList() {
+async function getFollowVideoList(videoIds?: string) {
   try {
     // 判断是否登录
     if (!token.value) {
@@ -793,18 +848,10 @@ async function getFollowVideoList() {
     }
     const res = await getFollowVideo({
       openId: openId.value,
+      videoIds: videoIds ? videoIds : "",
     });
     setFollowLoading(false);
     if (isArray(res)) {
-      // 计算合并后的视频列表长度
-      const newLength = state.followVideoList.length + res.length;
-      
-      // 如果超过100，移除前面的项目
-      if (newLength > 100) {
-        const excessLength = newLength - 100;
-        state.followVideoList.splice(0, excessLength);
-      }
-
       // 推入新的关注视频
       state.followVideoList.push(...res);
     }
@@ -903,8 +950,17 @@ onLoad(
   async (options: {
     id: string; // 视频id
   }) => {
+    // 设置导航栏颜色
+    wx.setNavigationBarColor({
+      frontColor: '#ffffff',
+      backgroundColor: '#ff0000',
+      animation: {
+        duration: 400,
+        timingFunc: 'easeIn'
+      }
+    });
     console.log("页面加载", options);
-    setBoolLoading(true);
+    setRecommendLoading(true);
     // 判断是否为分享进入
     let addVideoData = {};
     if (options.id) {
@@ -920,12 +976,12 @@ onLoad(
     }
     // 获取推荐页视频列表
     await getRecommendVideoList(addVideoData);
+    await getCommentConfigsFn(); // 获取评论配置
   }
 );
 
 /** 页面显示 */
 onShow(async () => {
-  getCommentConfigsFn()
   if (state.followVideoList.length === 0 && activeName.value === "follow") {
     await getFollowVideoList();
   }
@@ -934,7 +990,7 @@ onShow(async () => {
     pageVO.current = 1;
     await getCollectionVideoList();
   }
-  setSelectedTabKey(routesMap[RouteName.Cart].path);
+  setSelectedTabKey(routesMap[RouteName.Video].path);
   setTabbarDisplay(true);
 });
 </script>

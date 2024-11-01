@@ -1,8 +1,8 @@
 <template>
     <view class="levelSwiperContainer">
-        <swiper :current-item-id="currentRef" class="level-swiper" previous-margin="48rpx" next-margin="48rpx"
+        <swiper :current-item-id="currentValue" class="level-swiper" previous-margin="48rpx" next-margin="48rpx"
             @change="levelSwiperData">
-            <swiper-item class="level-swiper-item" :class="{ 'is-active': currentRef == item.id }"
+            <swiper-item class="level-swiper-item" :class="{ 'is-active': currentValue == item.id }"
                 v-for="(item, index) in levels" :item-id="item.id" :key="item.id" >
                 <view class="level-view" @click.stop :style="{ color: item.color }">
                     <image class="level-view-Bg" :src="item.bgImg" mode="scaleToFill" />
@@ -24,18 +24,20 @@
 import { ref, reactive, toRefs, onMounted, watch } from 'vue'
 
 
-const currentRef = ref()
+const currentValue = ref('')
 
-const props = defineProps<{ currentRef: number, levels: any[] }>()
+const props = withDefaults(defineProps<{ currentRef: string, levels: any[] }>(),{
+    currentRef:''
+})
 
 watch(() => props.currentRef, (newV) => {
-    currentRef.value = newV
-},{immediate:true})
+    currentValue.value = newV
+})
 
 
 const levelSwiperData = (event) => {
     const { currentItemId: current, source: source } = event.detail
-    currentRef.value = current
+    currentValue.value = current
 }
 
 </script>

@@ -13,7 +13,7 @@
 					<view class="swiper-item">
 						<image :src="item.path" @click="handlePreview(index, item.type)" mode="aspectFit"
 							v-if="item.type == MediaTypeEnum.Image"></image>
-						<GoodsVideo ref='goodsVideoRef' :src="item.path" v-if="item.type == MediaTypeEnum.Video"
+						<GoodsVideo ref='goodsVideoRef' :autoplay="true" :src="item.path" v-if="item.type == MediaTypeEnum.Video"
 							@click-mask="handlePreview(index, item.type)" :poster="firstImg"></GoodsVideo>
 					</view>
 				</swiper-item>
@@ -273,7 +273,7 @@
 
 <script setup lang="ts">
 import { onLoad, onShareAppMessage } from "@dcloudio/uni-app";
-import { ref, computed, reactive, watch, type StyleValue } from "vue"
+import { ref, computed, reactive, watch,nextTick, type StyleValue } from "vue"
 import { isNullOrUnDef } from "@/utils/isUtils";
 import type { GoodsDetailModalType } from "./types";
 // import SuspendGloblue from "./components/SuspendGloblue.vue";
@@ -316,7 +316,7 @@ const { tempGoodsInfo, initSaled, showSku, detailId, productInsertsDTO, existInt
 const { getCartCount, tempCartNum, showCartModal, btnMap } = useCartInfo()
 const { handleSave, curSku, curGoodsInfo, skuList, discountPrice, isExistActivePrice, setMinSkuData } = useCart({ goodsInfo: tempGoodsInfo, isWatchGoods: false, placeOrder, existIntegral })
 const { tagList, expressTagList, showExpressTip, customTagStyle } = useCureInfo(tempGoodsInfo, curGoodsInfo)
-const { showPreview, handleSwiperChange,handlePreview,goodsVideoRef, previewList, curSwiperStatus, videoPlayStatus,closePreview } = usePreview(productImgDTOList)
+const { showPreview, handleSwiperChange,handlePreview,playVideo,goodsVideoRef, previewList, curSwiperStatus, videoPlayStatus,closePreview } = usePreview(productImgDTOList)
 
 const handleShowModal = (type: GoodsDetailModalType, _modalType?: BtnType) => {
 	if (!token.value) {

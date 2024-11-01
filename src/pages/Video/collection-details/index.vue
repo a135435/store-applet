@@ -1,8 +1,8 @@
 <template>
   <DefaultLayouts
     :themeVars="{
-      sliderButtonWidth: '12rpx',
-      sliderButtonHeight: '12rpx',
+      sliderButtonWidth: '8rpx',
+      sliderButtonHeight: '8rpx',
       sliderInactiveBackgroundColor: '#343434',
       sliderDisabledOpacity: '1',
     }"
@@ -126,9 +126,9 @@
             </view>
             <view class="video-product-desc">
               <!-- 商品名 -->
-              <text class="video-product-title">{{
-                `【${item?.productVideoDTO?.specName}】${item?.productVideoDTO?.frontName}`
-              }}</text>
+              <text class="video-product-title">
+                {{ `【${item?.productVideoDTO?.frontName}】${item?.productVideoDTO?.name} ${item?.productVideoDTO?.specName}` }}
+              </text>
               <!-- 价格 -->
               <view class="video-product-price">
                 <Price :productSku="{ price: item?.productVideoDTO?.price }" />
@@ -236,11 +236,11 @@ function handleAttention(item, videoList: Array<any>) {
     }
     setBoolFollow(true);
     setTimeout(async () => {
-      const { id } = item;
+      const { publisherId } = item;
 
-      // 更新所有具有相同 id 的视频项
+      // 更新所有具有相同 publisherId 的视频项
       videoList.forEach((video) => {
-        if (video.id === id) {
+        if (video.publisherId == publisherId) {
           video.isFollowed = true;
         }
       });
@@ -248,7 +248,7 @@ function handleAttention(item, videoList: Array<any>) {
 
       // 关注
       await addFollow({
-        data: item?.publisherId,
+        data: publisherId,
       });
     }, 1000);
   } catch (error) {
@@ -256,14 +256,14 @@ function handleAttention(item, videoList: Array<any>) {
 
     // 请求失败时还原状态
     videoList.forEach((video) => {
-      if (video.id === item?.id) {
+      if (video.publisherId == item?.publisherId) {
         video.isFollowed = false;
       }
     });
     setBoolFollow(false);
 
     uni.showToast({
-      title: "关注失败",
+      title: error || "关注失败",
       icon: "none",
       mask: true,
     });
@@ -271,6 +271,7 @@ function handleAttention(item, videoList: Array<any>) {
 }
 
 /** 点赞 */
+const { bool: boolLike, setBool: setBoolLike } = useBoolean();
 async function handleLiked(item, videoList: Array<any>) {
   let originalIsLiked;
   try {
@@ -281,6 +282,9 @@ async function handleLiked(item, videoList: Array<any>) {
       });
       return;
     }
+
+    if (boolLike.value) return;
+    setBoolLike(true);
 
     const { id, isLiked } = item;
     originalIsLiked = isLiked; // 记录初始的 isLiked 值
@@ -309,6 +313,7 @@ async function handleLiked(item, videoList: Array<any>) {
         }
       });
     }
+    setBoolLike(false);
   } catch (error) {
     console.log("点赞视频失败", error);
 
@@ -319,6 +324,7 @@ async function handleLiked(item, videoList: Array<any>) {
         video.likesCount = originalIsLiked === 1 ? video.likesCount + 1 : video.likesCount - 1;
       }
     });
+    setBoolLike(false);
 
     uni.showToast({
       title: error,
@@ -359,6 +365,7 @@ function onProductDetail(data){
 }
 
 /** 收藏 */
+const { bool: boolFavorite, setBool: setBoolFavorite } = useBoolean();
 async function handleStar(item, videoList: Array<any>) {
   let originalIsFavorite;
   try {
@@ -369,6 +376,9 @@ async function handleStar(item, videoList: Array<any>) {
       });
       return;
     }
+
+    if (boolFavorite.value) return;
+    setBoolFavorite(true); // 防止重复点击
 
     const { id, isFavorite } = item;
     originalIsFavorite = isFavorite;
@@ -397,6 +407,7 @@ async function handleStar(item, videoList: Array<any>) {
         }
       });
     }
+    setBoolFavorite(false);
   } catch (error) {
     console.log("收藏视频失败", error);
 
@@ -407,6 +418,7 @@ async function handleStar(item, videoList: Array<any>) {
         video.favoritesCount = originalIsFavorite === 1 ? video.favoritesCount + 1 : video.favoritesCount - 1;
       }
     });
+    setBoolFavorite(false);
 
     uni.showToast({
       title: error,
@@ -417,8 +429,12 @@ async function handleStar(item, videoList: Array<any>) {
 }
 
 /** 点击分享 */
+const { bool: boolShare, setBool: setBoolShare } = useBoolean();
 async function onShare(item, videoList: Array<any>) {
   try {
+    if (boolShare.value) return;
+    setBoolShare(true); // 防止重复点击
+
     // 本地立即更新分享计数
     videoList.forEach((video) => {
       if (video.id === item?.id) {
@@ -452,6 +468,7 @@ async function onShare(item, videoList: Array<any>) {
         }
       });
     }
+    setBoolShare(false);
   } catch (error) {
     console.log("转发失败", error);
 
@@ -461,6 +478,7 @@ async function onShare(item, videoList: Array<any>) {
         video.sharesCount--; // 还原分享计数
       }
     });
+    setBoolShare(false);
 
     uni.showToast({
       title: "转发失败",
