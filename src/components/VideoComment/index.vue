@@ -119,6 +119,8 @@ const {
 } = useVideoComment()
 const emits = defineEmits<{
 	(e: "update:show", val: boolean): void;
+	(e: "commentSuccess", id: string): void;
+	(e: "deleteCommentSuccess", id: string): void;
 }>();
 const _show = computed({
 	get: () => props.show,
@@ -150,7 +152,13 @@ const deleteCon = (item) => {
 		content: '确定删除该该评论吗？',
 		success: async function (res) {
 			if (res.confirm) {
-				deleteVideoComment(item.videoId,item.id)
+				deleteVideoComment(
+					item.videoId,
+					item.id,
+					() => {
+						emits("deleteCommentSuccess", item.videoId)
+					}
+				)
 			}
 		}
 	})
@@ -175,7 +183,14 @@ const handleSend = async(value) => {
 	if(!userIdRef.value){
 	  await	getUserInfoFn()
 	}
-	await AddvideoComment(props.videoMsg.videoId,value,props.videoMsg.publisherId == userIdRef.value?1:0)
+	await AddvideoComment(
+		props.videoMsg.videoId,
+		value,
+		props.videoMsg.publisherId == userIdRef.value?1:0,
+		() => {
+			emits('commentSuccess', props.videoMsg.videoId)
+		}
+	)
 }
 // 评论点赞
 async function handleUpvote(item) {

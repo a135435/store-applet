@@ -91,7 +91,7 @@ async function getVideoCommentPage(videoId) {
  * @param {string} comment 评论内容
  * @param {0|1} isAuthor   是否作者
  */
-async function AddvideoComment(videoId,comment,isAuthor) {
+async function AddvideoComment(videoId,comment,isAuthor,callback?: () => void) {
   uni.showLoading({
       title: "发布中...",
       mask: true,
@@ -115,6 +115,11 @@ async function AddvideoComment(videoId,comment,isAuthor) {
     setTimeout(()=>{
       issueCoommentId.value = ''
     },1000)
+
+    // 评论成功回调
+    if (typeof callback === 'function') {
+      callback();
+    }
   } catch (err) {
       uni.hideLoading();
       if(token.value){
@@ -135,7 +140,7 @@ async function AddvideoComment(videoId,comment,isAuthor) {
  * @param {string} videoId 视频ID
  * @param {string} id 评论ID
  */
-async function deleteVideoComment(videoId,id) {
+async function deleteVideoComment(videoId,id, callback?: () => void) {
   uni.showLoading({
       title: "删除中...",
       mask: true,
@@ -151,7 +156,11 @@ async function deleteVideoComment(videoId,id) {
       title: `删除成功`,
       icon: "none",
       mask: true,
-  });
+    });
+    // 删除成功回调
+    if (typeof callback === 'function') {
+      callback();
+    }
   } catch (e) {
       uni.hideLoading();
       uni.showToast({
