@@ -381,6 +381,7 @@ const { setSelectedTabKey, setTabbarDisplay } = useTabbar();
 const { rectInfo } = useRectInfo();
 const recommendVideoPlayRef = ref<InstanceType<typeof VideoPlay> | null>(null);
 const followVideoPlayRef = ref<InstanceType<typeof VideoPlay> | null>(null);
+const addVideoData = ref({}); // 添加视频数据(分享)
 
 /** 视频数据 */
 const state = reactive({
@@ -1006,28 +1007,29 @@ onLoad(
       }
     });
     console.log("页面加载", options);
-    setRecommendLoading(true);
     // 判断是否为分享进入
-    let addVideoData = {};
     if (options.id) {
       const data = await getVideoDetailById(options.id);
       console.log("获取视频详情", data);
       if (isObject(data)) {
-        addVideoData = data;
+        addVideoData.value = data;
       } else {
-        addVideoData = {
+        addVideoData.value = {
           isRemove: true,
         };
       }
     }
-    // 获取推荐页视频列表
-    await getRecommendVideoList(addVideoData);
     await getCommentConfigsFn(); // 获取评论配置
   }
 );
 
 /** 页面显示 */
 onShow(async () => {
+  if (activeName.value === "recommend") {
+    setRecommendLoading(true);
+    // 获取推荐页视频列表
+    await getRecommendVideoList(addVideoData.value);
+  }
   if (state.followVideoList.length === 0 && activeName.value === "follow") {
     await getFollowVideoList();
   }
