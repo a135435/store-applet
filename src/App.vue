@@ -14,6 +14,7 @@ import { useUserInfoStoreWithoutSetup } from "./stores/modules/user";
 import { SystemParamKeyEnum } from "@/enum/systemConfigEnum"
 import { StoreNamesEnum,StoreQualityEnum , StorePayMode } from "@/enum/storeNamesEnum";
 import {UserPayment} from "@/pages/Order/hooks/payment"
+import { useRoute } from "./hooks/useRoute";
 const { getPayStatusFn } = UserPayment()
 let isAlreadyLaunch = false
 const checkTimeInfo = {
@@ -22,7 +23,7 @@ const checkTimeInfo = {
 }
 const userStore = useUserInfoStoreWithoutSetup();
 const systemStore = useSystemStoreWithoutSetup();
-
+const {init} = useRoute()
 onLaunch(async(options) => {
   console.log("App Launch");
   bootstrap()
@@ -37,6 +38,7 @@ onLaunch(async(options) => {
 });
 
 onShow(async(options) => {
+  init()
   console.log(options,'APPonShow-验证H5开放标签跳转功能-extra-data参数');
   
   const payUrl = routesMap[RouteName.Pay].path
