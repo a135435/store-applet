@@ -2,7 +2,7 @@ import { RouteName } from "@/routes/enums/routeNameEnum"
 import { routesMap } from "@/routes/maps"
 import { listNavigationConfig } from "@/services/api/navigation"
 import { useSystemStoreWithoutSetup } from "@/stores/modules/system"
-import { ref } from "vue"
+import { computed, ref } from "vue"
 
 const navigationPageEnum = {
     /**商城首页 */
@@ -129,12 +129,16 @@ export function useTabbar() {
     function setTabbarDisplay(status:boolean){
         isHiddenTabbar.value = !status
     }
+    const isCheckedVideo = computed(()=>{
+        return selectedTabKeyRef.value === navigationMap[navigationPageEnum[7]].pagePath
+    })
     return {
         loadNavigationConfig,
         selectedTabKeyRef,
         navigationListRef,
         setSelectedTabKey,
         isHiddenTabbar,
-        setTabbarDisplay
+        setTabbarDisplay,
+        isCheckedVideo
     }
 }
