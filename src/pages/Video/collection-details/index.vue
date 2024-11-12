@@ -545,6 +545,15 @@ onLoad(
   async (options: {
     id: string; // 视频id
   }) => {
+    // 设置导航栏颜色
+    wx.setNavigationBarColor({
+      frontColor: '#ffffff',
+      backgroundColor: '#ff0000',
+      animation: {
+        duration: 400,
+        timingFunc: 'easeIn'
+      }
+    });
     currentVideoId.value = options.id;
   }
 );
