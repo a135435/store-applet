@@ -6,7 +6,7 @@
 				<text>视频ID:{{ props.videoMsg.videoId ?? '-' }}</text>
 				<van-image @click="onClose" round width="40rpx" height="40rpx" fit="contain" :src="CloseIcon" />
 			</view>
-			<scroll-view :scroll-y="true" class="popup-scroll" 	:scroll-into-view="issueCoommentId"	@scrolltolower="handleLoad">
+			<scroll-view :scroll-y="true" class="popup-scroll" 	:scroll-into-view="isUserCommentId"	@scrolltolower="handleLoad">
 				<view class="popup-container">
 					<view class="popup-content" v-if="props.videoMsg.description">
 						<view class="con-img">
@@ -114,7 +114,7 @@ const {
 	getUserInfoFn,
 	userIdRef,
 	likeVideoComment,
-	issueCoommentId,
+	isUserCommentId,
 	token
 } = useVideoComment()
 const emits = defineEmits<{

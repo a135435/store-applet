@@ -33,7 +33,7 @@ const loadStatusRef = ref<"loading" | "noData">("loading");
 const commentList = ref<any>([])
 const userIdRef = ref<any>(null)
 const commentVal = ref<string>('')
-const issueCoommentId = ref<string>('')
+const isUserCommentId = ref<string>('')
 const inputType = ref<boolean>(false)
 const isLike = ref<boolean>(false)
 const { token } = storeToRefs(userInfoStore());
@@ -111,9 +111,9 @@ async function AddvideoComment(videoId,comment,isAuthor,callback?: () => void) {
       mask: true,
     });
     commentList.value.unshift(res)
-    issueCoommentId.value = 'comment'+res.id
+    isUserCommentId.value = 'comment'+res.id
     setTimeout(()=>{
-      issueCoommentId.value = ''
+      isUserCommentId.value = ''
     },1000)
 
     // 评论成功回调
@@ -224,7 +224,7 @@ const getCommentConfigsFn = async() => {
     }else{
       res = await getCommentConfigs()
     }
-    commentConfigReactive.isButtonLimit = res.isButtonLimit
+    commentConfigReactive.isButtonLimit = res.isButtonLimit ?? false
     commentConfigReactive.isCommentLimit = res.isCommentLimit ?? false
   } catch (err) {
     const errText = err.data?.message || '获取配置失败'
@@ -283,7 +283,7 @@ export function useVideoComment(){
       commentVal,
       commentConfigReactive,
       getCommentConfigsFn,
-      issueCoommentId,
+      isUserCommentId,
       token
     }
 }

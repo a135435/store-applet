@@ -1022,12 +1022,12 @@ onLoad(
     }
     // 获取推荐页视频列表
     await getRecommendVideoList(addVideoData);
-    await getCommentConfigsFn(); // 获取评论配置
   }
 );
 
 /** 页面显示 */
 onShow(async () => {
+  await getCommentConfigsFn(); // 获取评论配置
   if (state.followVideoList.length === 0 && activeName.value === "follow") {
     await getFollowVideoList();
   }
