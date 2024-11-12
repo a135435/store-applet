@@ -155,7 +155,11 @@ const getAddressData = (code:string,cateType:number) => {
     addressData({ code , cateType }).then((res) => {
         addressJson.value = userClassPinyin(res)
     }).catch((err) => {
-        console.log(err);
+        console.log(err,'err');
+        uni.showToast({
+            title: '获取地址级联数据失败',
+            icon: 'none'
+        })
         
     })
 }
