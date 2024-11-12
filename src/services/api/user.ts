@@ -91,7 +91,7 @@ const enum UserAddressApiEnum{
     editAddress="/applet/customerAddress/update",               //编辑地址
     deleteAddress="/applet/customerAddress/remove",             //删除地址
     defaultAddress="/applet/customerAddress/updateIsDefault",   //设置默认地址
-    addressData= "/addressEntity/listByCode"                    //获取地址数据  
+    addressData= "/basicAddress/listAddress"                    //获取地址数据  
 }
 
 // 获取地址信息
@@ -180,8 +180,12 @@ interface AddressDataParams{
     cateType:number
 }
 export async function addressData(params:AddressDataParams){
-    return JRequest.get({
-        url:`${basicPlatformUrl(UserAddressApiEnum.addressData)}?code=${params.code}&cateType=${params.cateType}`,
+    return JRequest.post({
+        url:`${UserAddressApiEnum.addressData}`,
+        params:{data:{
+            parentCode:params.code,
+            cateType:params.cateType
+        }},
         requestConfig:{
             withToken:false
         }
