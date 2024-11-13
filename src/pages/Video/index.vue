@@ -321,7 +321,7 @@
 </template>
 
 <script lang="ts" setup>
-import { ref, reactive } from "vue";
+import { ref, reactive, watch } from "vue";
 import { storeToRefs } from "pinia";
 import { onShow, onLoad, onShareAppMessage } from "@dcloudio/uni-app";
 import { routesMap } from "@/routes/maps";
@@ -335,6 +335,7 @@ import { isArray, isObject } from "@/utils/isUtils";
 import { formatNumber } from "./utils";
 import { createCacheStorage } from "@/utils/cache/storage";
 import { CacheConfig } from "@/utils/cache/config";
+import { useRoute } from "@/hooks/useRoute";
 import { 
   getOpenId, 
   getRecommendVideo, 
@@ -369,6 +370,7 @@ import useCommon from "@/hooks/useCommon";
 import { useVideoComment } from "@/components/VideoComment/hook/useVideoComment"
 import { useVideoBuy } from "./hooks/useVideoState"
 
+const { routeRef } = useRoute();
 const { jumpToUrl } = useCommon()
 const { goodsBuy } = useVideoBuy()
 const storage = createCacheStorage(CacheConfig.Collection);
@@ -1024,22 +1026,35 @@ onLoad(
 
 /** 页面显示 */
 onShow(async () => {
+  // console.log("页面显示");
+  setSelectedTabKey(routesMap[RouteName.Video].path);
+  setTabbarDisplay(true);
+
   await getCommentConfigsFn(); // 获取评论配置
   if (activeName.value === "recommend") {
     setRecommendLoading(true);
     // 获取推荐页视频列表
     await getRecommendVideoList(addVideoData.value);
   }
-  if (state.followVideoList.length === 0 && activeName.value === "follow") {
-    await getFollowVideoList();
+});
+
+/** 监听 */
+watch(routeRef, async (newVal, oldVal) => {
+  // console.log("监听路由变化", newVal, oldVal);
+  if (oldVal?.url !== null && oldVal?.url == routesMap[RouteName.Login].path) {
+    // 判断是否登录
+    if (!token.value) {
+      activeName.value = "recommend";
+    }
+    if (state.followVideoList.length === 0 && activeName.value === "follow") {
+      await getFollowVideoList();
+    }
+    if (activeName.value === "collection") {
+      setCollectionLoading(true);
+      pageVO.current = 1;
+      await getCollectionVideoList();
+    }
   }
-  if (activeName.value === "collection") {
-    setCollectionLoading(true);
-    pageVO.current = 1;
-    await getCollectionVideoList();
-  }
-  setSelectedTabKey(routesMap[RouteName.Video].path);
-  setTabbarDisplay(true);
 });
 </script>
 
