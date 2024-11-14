@@ -91,7 +91,7 @@ const enum UserAddressApiEnum{
     editAddress="/applet/customerAddress/update",               //编辑地址
     deleteAddress="/applet/customerAddress/remove",             //删除地址
     defaultAddress="/applet/customerAddress/updateIsDefault",   //设置默认地址
-    addressData= "/basicAddress/listAddress"                    //获取地址数据  
+    addressData= "/addressEntity/listByCode"                    //获取地址数据  
 }
 
 // 获取地址信息
