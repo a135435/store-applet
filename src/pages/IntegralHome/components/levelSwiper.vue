@@ -28,7 +28,7 @@ import { ref, reactive, toRefs, onMounted, watch } from 'vue'
 const props = withDefaults(defineProps<{ currentRef: string, levels: any[] }>(),{
     currentRef:''
 })
-const currentValue = ref(props.levels[0].id)
+const currentValue = ref(props.currentRef)
 
 watch(() => props.currentRef, (newV) => {
     currentValue.value = newV

@@ -406,7 +406,6 @@ const confirm = () => {
 
         .popup-content {
             padding-bottom: 140rpx;
-            overflow: auto;
 
             .popup-selectAddress {
                 .selectAddress-title {
