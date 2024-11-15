@@ -512,7 +512,7 @@ onMounted(() => {
   loadTimer = setTimeout(() => {
     state.isFirstLoad = false; // 标记不再是首次加载
     clearTimeout(loadTimer);
-  }, 3000); // 延迟3秒后加载
+  }, 5000); // 延迟5秒后加载
 });
 
 // 组件卸载时清除定时器

@@ -8,6 +8,11 @@ const tranfromKeyMap = {
   "request-no": "request-No",
 };
 const tranfromKeys = Reflect.ownKeys(tranfromKeyMap);
+/** 定义白名单接口 */
+const whiteList = [
+  '/applet/video/page/login/recommend',
+  '/applet/globalConfigs/getCommentConfigs'
+];
 export class Request {
   constructor(options) {
     if (!Request.instance) {
@@ -78,6 +83,7 @@ export class Request {
                 });
               }
             }
+            console.log('url', url);
             switch (realResponse.code) {
               case "200":
                 resolve(realResponse.data);
@@ -87,9 +93,18 @@ export class Request {
                 reject(realResponse.message || realResponse.data);
                 break;
               case "2002":
-                if (realResponse.message.indexOf("令牌过期") != -1) {
-                  logoutHandler();
-                  reject(realResponse.message || realResponse.data);
+                if (realResponse.message.includes("令牌过期")) {
+                  console.log("令牌过期");
+                  // 检查 URL 是否包含任何白名单子字符串
+                  if (whiteList.some(substring => url.includes(substring))) {
+                    console.log(`请求 ${url} 是白名单接口，跳过重定向`);
+                    logoutHandler(false);
+                    resolve(realResponse.data); // 返回数据，不重定向
+                  } else {
+                    // 非白名单接口，执行登出逻辑
+                    logoutHandler();
+                    reject(realResponse.message || realResponse.data);
+                  }
                 } else {
                   reject(realResponse.message || realResponse.data);
                 }
