@@ -50,15 +50,17 @@ export async function getUserPhone(phoneCode:string){
 
 
 
-export function logoutHandler(){
+export function logoutHandler(isRedirect = true){
     clearAllStorage()
     const userStore = useUserInfoStoreWithoutSetup()
     userStore.$reset();
-    uni.showToast({
-        title: `当前登录已失效`,
-        icon: "none",
-    });
-    navigateTo({
-        url: RouteName.Login,
-    });
+    if (isRedirect) {
+        uni.showToast({
+            title: `当前登录已失效`,
+            icon: "none",
+        });
+        navigateTo({
+            url: RouteName.Login,
+        }); 
+    }
 }

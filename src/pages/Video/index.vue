@@ -383,7 +383,6 @@ const { setSelectedTabKey, setTabbarDisplay } = useTabbar();
 const { rectInfo } = useRectInfo();
 const recommendVideoPlayRef = ref<InstanceType<typeof VideoPlay> | null>(null);
 const followVideoPlayRef = ref<InstanceType<typeof VideoPlay> | null>(null);
-const addVideoData = ref({}); // 添加视频数据(分享)
 
 /** 视频数据 */
 const state = reactive({
@@ -857,6 +856,10 @@ async function getRecommendVideoList(addVideoData = {}, videoIds?: string) {
         openId: openId.value,
         videoIds: videoIds ? videoIds : "",
       });
+      // token 过期
+      if (!res) {
+        getRecommendVideoList(addVideoData, videoIds);
+      }
     }
     setRecommendLoading(false);
     if (isArray(res)) {
@@ -994,6 +997,9 @@ async function getVideoDetailById(id: string) {
   }
 }
 
+/** 视频分享Id */
+const shareVideoId = ref(null);
+
 /** 页面加载回调 */
 onLoad(
   async (options: {
@@ -1009,33 +1015,32 @@ onLoad(
       }
     });
     console.log("页面加载", options);
-    // 判断是否为分享进入
+    if (activeName.value === "recommend") {
+    // 是否从分享进入
+    let addVideoData = {};
     if (options.id) {
       const data = await getVideoDetailById(options.id);
-      console.log("获取视频详情", data);
       if (isObject(data)) {
-        addVideoData.value = data;
+        addVideoData = { ...data };
       } else {
-        addVideoData.value = {
+        addVideoData = {
           isRemove: true,
         };
       }
     }
+    setRecommendLoading(true);
+    // 获取推荐页视频列表
+    await getRecommendVideoList(addVideoData);
+    // 获取评论配置
+    await getCommentConfigsFn();
+  }
   }
 );
 
 /** 页面显示 */
 onShow(async () => {
-  // console.log("页面显示");
   setSelectedTabKey(routesMap[RouteName.Video].path);
   setTabbarDisplay(true);
-
-  await getCommentConfigsFn(); // 获取评论配置
-  if (activeName.value === "recommend") {
-    setRecommendLoading(true);
-    // 获取推荐页视频列表
-    await getRecommendVideoList(addVideoData.value);
-  }
 });
 
 /** 监听 */
