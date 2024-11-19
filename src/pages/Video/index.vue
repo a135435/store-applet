@@ -45,7 +45,7 @@
                   />
                   <!-- 关注 -->
                   <view
-                    v-if="!item?.isFollowed"
+                    v-if="!item?.isFollowed && userInfo?.id !== item?.publisherId"
                     class="options"
                     :class="{ 'options-active': !item?.isFollowed && follow }"
                     @click.stop="handleAttention(item, state.recommendVideoList)"
@@ -375,7 +375,7 @@ const { jumpToUrl } = useCommon()
 const { goodsBuy } = useVideoBuy()
 const storage = createCacheStorage(CacheConfig.Collection);
 /** 用户状态 */
-const { token, openId } = storeToRefs(userInfoStore());
+const { token, openId, userInfo } = storeToRefs(userInfoStore());
 const userStore = userInfoStore();
 const { getCommentConfigsFn,commentConfigReactive } = useVideoComment()
 /** tabbar */
