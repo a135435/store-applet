@@ -104,7 +104,14 @@ import { routesMap } from "@/routes/maps";
 import { RouteName } from "@/routes/enums/routeNameEnum";
 import { useTabbar } from "@/components/Tabbar/hooks/useTabbar";
 const { getStoreType } = storeToRefs(systemStore());
-const { setSelectedTabKey,setTabbarDisplay } = useTabbar()
+const { setSelectedTabKey,setTabbarDisplay } = useTabbar();
+import { onShareAppMessage } from '@dcloudio/uni-app'
+
+onShareAppMessage(()=>{
+    return {
+        path: '/pages/Home/index',
+    }
+}) 
 
 //otc modal
 const initParams = {
