@@ -21,7 +21,7 @@
                 <van-radio slot="right-icon" name="1" />
               </van-cell>
               <van-cell 
-                v-if="(true || order.status == '3' || order.status == '4') && order.attribute!=2" 
+                v-if="(order.status == '3' || order.status == '4') && order.attribute!=2" 
                 title="退货退款" 
                 center 
                 label="已收到货，需要退货给商家才能退款" 
