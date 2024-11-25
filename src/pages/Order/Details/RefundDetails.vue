@@ -10,10 +10,25 @@
           </view>
           <van-radio-group :value="form.type" @change="radioChange('type',$event)">
             <van-cell-group :border="false">
-              <van-cell title="仅退款" center label="没收到货或与商家协商不用退货" data-name="1">
+              <van-cell 
+                title="仅退款" 
+                clickable  
+                center 
+                label="没收到货或与商家协商不用退货" 
+                data-name="1" 
+                @click="onRadioCellClick('type',$event)"
+              >
                 <van-radio slot="right-icon" name="1" />
               </van-cell>
-              <van-cell v-if="(order.status == '3' || order.status == '4') && order.attribute!=2" title="退货退款" center label="已收到货，需要退货给商家才能退款" data-name="2">
+              <van-cell 
+                v-if="(order.status == '3' || order.status == '4') && order.attribute!=2" 
+                title="退货退款" 
+                center 
+                label="已收到货，需要退货给商家才能退款" 
+                data-name="2" 
+                clickable 
+                @click="onRadioCellClick('type',$event)"
+              >
                 <van-radio slot="right-icon" name="2" />
               </van-cell>
 <!--              <van-cell title="仅取消订单" center label="没发货或与商家协商不用退货" data-name="3">-->
@@ -131,6 +146,7 @@ import {RouteName} from "@/routes/enums/routeNameEnum";
 import {useSubscribeMessage} from "@/hooks";
 import {systemConfigEnum} from "@/enum/systemConfigEnum";
 import ToastBanner from "@/components/ToastBanner/index.vue";
+import { isNullOrUnDef, isNullStringOrNullOrUnDef } from "@/utils/isUtils";
 const messageRef = ref({
   msg:'',
   show:false,
@@ -174,6 +190,14 @@ const onFinish = (item,index) => {
 const radioChange = (key: string | number, e: { detail: any; }) => {
   form.value[key] = e.detail
   form.value.refundAmount = '￥' + refund_Status(form.value.type,order.value)
+}
+
+const onRadioCellClick = (key: string | number, event:any) => {
+  const {name:radioVal} = event?.currentTarget?.dataset;
+  if(!isNullStringOrNullOrUnDef(radioVal)){
+    form.value[key] = radioVal
+    form.value.refundAmount = '￥' + refund_Status(form.value.type,order.value)
+  }
 }
 // 输入框校验
 const inputChange = (key: string | number, e: { detail: any; })=>{
