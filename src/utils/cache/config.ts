@@ -13,7 +13,7 @@ export const CacheConfig: Record<string, CacheParams> = {
     key: CacheKeysEnum.userInfo,
     expire: 60 * 60 * 24 * 7,
   },
-  Collection: {
-    key: CacheKeysEnum.collection,
+  Video: {
+    key: CacheKeysEnum.video,
   }
 };

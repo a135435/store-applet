@@ -66,6 +66,9 @@ export const enum RouteName{
     Video = 'jw-store-mp-video',
     /** 收藏页视频详情 */
     CollectionVideoDetail = 'jw-store-mp-collection-video-detail',
+
+    /** 视频我的主页*/
+    VideoMyPage = 'jw-store-mp-video-my-page',
 }
 
 export const enum RouteName{

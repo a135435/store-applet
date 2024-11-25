@@ -183,7 +183,7 @@ const { commentConfigReactive } = useVideoComment()
 import { useVideoBuy } from "../hooks/useVideoState"
 const { jumpToUrl } = useCommon()
 const { goodsBuy } = useVideoBuy()
-const storage = createCacheStorage(CacheConfig.Collection);
+const storage = createCacheStorage(CacheConfig.Video);
 const { rectInfo } = useRectInfo();
 /** 用户状态 */
 const { token, openId } = storeToRefs(userInfoStore());
@@ -199,6 +199,7 @@ const state = reactive({
 
 /** 返回 */
 function goBack() {
+  storage.remove()
   navigateBack();
 }
 

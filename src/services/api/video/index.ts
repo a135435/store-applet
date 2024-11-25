@@ -9,7 +9,8 @@ const enum storeVideoApi {
   follow = "/applet/video/page/follow",
   getVideoDetails = "/applet/video/getVideoDetails",
   forNoLogin = "/applet/video/add/userActions/noLogin",
-  recommend = "/applet/video/page/login/recommend"
+  recommend = "/applet/video/page/login/recommend",
+  userHomeVideo = "/applet/video/page/userHomeVideo"
 }
 
 /**
@@ -108,6 +109,16 @@ export async function updateActionsNoLogin(_params) {
 export async function addFollow(_params) {
   return JRequest.post({
     url: storeVideoApi.addFollow,
+    params: _params,
+  });
+}
+
+/**
+ * @description 用户主页视频列表(已发布的视频)
+ */
+export async function getUserHomeVideo(_params) {
+  return JRequest.post({
+    url: storeVideoApi.userHomeVideo,
     params: _params,
   });
 }

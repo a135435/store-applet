@@ -311,6 +311,9 @@
             <VideoLoading :loading="isCollectionLoading" />
           </view>
         </van-tab>
+        <van-tab title="我的" name="mine">
+          <view class="tab-content"></view>
+        </van-tab>
         <template #nav-right>
           <view style="width: 200px"></view>
         </template>
@@ -373,7 +376,7 @@ import { useVideoBuy } from "./hooks/useVideoState"
 const { routeRef } = useRoute();
 const { jumpToUrl } = useCommon()
 const { goodsBuy } = useVideoBuy()
-const storage = createCacheStorage(CacheConfig.Collection);
+const storage = createCacheStorage(CacheConfig.Video);
 /** 用户状态 */
 const { token, openId, userInfo } = storeToRefs(userInfoStore());
 const userStore = userInfoStore();
@@ -392,32 +395,54 @@ const state = reactive({
 });
 
 /** tab状态 */
-const activeName = ref<"recommend" | "follow" | "collection">("recommend");
+const activeName = ref<"recommend" | "follow" | "collection" | "mine">("recommend");
 
 /** tab切换 */
 async function onChange(e) {
+  // 设置当前激活的标签名称
   activeName.value = e.detail.name;
+
+  // 重置分享信息
   shareInfo.value = { title: "", imageUrl: "", videoId: null };
-  if (activeName.value === "recommend") {
-    followVideoPlayRef.value?.pause();
-    recommendVideoPlayRef.value?.play();
-  } else if (activeName.value === "follow") {
-    recommendVideoPlayRef.value?.pause();
-    // 请求关注页视频列表
-    setFollowLoading(true);
-    state.followVideoList = [];
-    await getFollowVideoList();
-    followVideoPlayRef.value?.play();
-  } else if (activeName.value === "collection") {
-    recommendVideoPlayRef.value?.pause();
-    followVideoPlayRef.value?.pause();
-    // 请求收藏页视频列表
-    pageVO.current = 1;
-    setCollectionLoading(true);
-    await getCollectionVideoList();
+
+  // 暂停所有视频播放
+  recommendVideoPlayRef.value?.pause();
+  followVideoPlayRef.value?.pause();
+
+  switch (activeName.value) {
+    case "recommend":
+      // 播放推荐视频
+      recommendVideoPlayRef.value?.play();
+      break;
+
+    case "follow":
+      // 加载关注视频列表并播放
+      setFollowLoading(true); // 设置加载状态
+      state.followVideoList = []; // 清空关注视频列表
+      await getFollowVideoList(); // 请求关注页视频列表
+      followVideoPlayRef.value?.play();
+      break;
+
+    case "collection":
+      // 加载收藏视频列表
+      pageVO.current = 1; // 重置分页
+      setCollectionLoading(true); // 设置加载状态
+      await getCollectionVideoList(); // 请求收藏页视频列表
+      break;
+
+    case "mine":
+      // 跳转到我的页面
+      navigateTo({
+        url: RouteName.VideoMyPage,
+        props: { },
+      });
+      break;
+
+    default:
+      // 默认情况：所有视频保持暂停
+      break;
   }
 }
-
 /** 点击收藏首帧图 */
 function handleClickCollectionImg(id: string) {
   console.log("点击收藏首帧图", id);
