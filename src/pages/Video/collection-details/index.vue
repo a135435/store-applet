@@ -139,7 +139,7 @@
             </view>
           </view>
           <!-- 作者 -->
-          <view class="video-author">{{ `@${item?.customerName}` }}</view>
+          <view class="video-author" @click.stop="handleMyVideo(item)">{{ `@${item?.customerName}` }}</view>
           <!-- 视频文案 -->
           <view class="video-desc">{{ item?.description }}</view>
         </template>
