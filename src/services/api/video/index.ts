@@ -10,7 +10,10 @@ const enum storeVideoApi {
   getVideoDetails = "/applet/video/getVideoDetails",
   forNoLogin = "/applet/video/add/userActions/noLogin",
   recommend = "/applet/video/page/login/recommend",
-  userHomeVideo = "/applet/video/page/userHomeVideo"
+  userHomeVideo = "/applet/video/page/userHomeVideo",
+  isFollow = "/customerFollower/isFollow",
+  deleteFollow = "/customerFollower/deleteFollow"
+
 }
 
 /**
@@ -114,11 +117,28 @@ export async function addFollow(_params) {
 }
 
 /**
+ * @description 取消关注用户
+ */
+export async function deleteFollow(id:string) {
+  return JRequest.delete({
+    url: `${storeVideoApi.deleteFollow}?id=${id}`,
+  });
+}
+
+/**
  * @description 用户主页视频列表(已发布的视频)
  */
 export async function getUserHomeVideo(_params) {
   return JRequest.post({
     url: storeVideoApi.userHomeVideo,
     params: _params,
+  });
+}
+/**
+ * @description 关注状态
+ */
+export async function isFollow(publisherId:string) {
+  return JRequest.get({
+    url: `${storeVideoApi.isFollow}?publisherId=${publisherId}`,
   });
 }

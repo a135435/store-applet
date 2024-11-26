@@ -18,12 +18,12 @@
       <!-- 作者信息 -->
       <view class="account-info" :style="{ paddingTop: `${rectInfo.bottom}px` }">
         <!-- 头像信息 -->
-        <image class="avatar" :src="defaultAvatar" mode="scaleToFill" />
+        <image class="avatar" :src="userMsg.customerImg?userMsg.customerImg:defaultAvatar" mode="scaleToFill" />
         <view class="info-wrapper">
-          <view class="name">作者名称</view>
-          <view class="follow-btn">
-            <image :src="addLight" class="follow-icon" />
-            <text>关注</text>
+          <view class="name">{{ userMsg.customerName }}</view>
+          <view class="follow-btn" @click="handleFollow" v-if="userIdRef != userMsg.customerId">
+            <image :src="addLight" class="follow-icon" v-if="!userMsg.isFollowed" />
+            <text>{{userMsg.isFollowed?'已关注':'关注'}}</text>
           </view>
         </view>
       </view>
@@ -32,14 +32,17 @@
         <!-- 标题 -->
         <view class="title">作品列表</view>
         <view class="accountt-video-wrapper">
-          <Posters v-if="myVideoList.length" 
+          <Posters v-if="myVideoList.length && !isLoading" 
               :list="myVideoList"
               @click="handleVideo"
               @loadMore="handleVideoLoadMore">
           </Posters>
-          <empty v-else type="recommend" />
+          <view v-if="!myVideoList.length && !isLoading" class="empty-wrapper">
+            <image :src="recommend" class="empty-img" />
+            <text class="title">暂无视频</text>
+          </view>
           <!-- 视频加载中 -->
-          <VideoLoading :loading="isCollectionLoading" />
+          <LoadMoreLoading :background="'linear-gradient( 180deg, rgba(240, 238, 238, 0.4) 0%, #ffffff 100%)'" v-if="isLoading" />
         </view>
        </view>
     </view>
@@ -47,33 +50,41 @@
 </template>
   
 <script lang="ts" setup>
-import { ref, reactive, onMounted } from "vue";
+import { ref, reactive } from "vue";
 import { storeToRefs } from "pinia";
 import { RouteName } from "@/routes/enums/routeNameEnum";
 import { onLoad, onShow } from "@dcloudio/uni-app";
 import { useRectInfo } from "@/hooks/common";
 import { navigateTo, navigateBack } from "@/routes/utils/navigateUtils";
-import { getUserHomeVideo } from "@/services/api";
-import { useBoolean } from "@/hooks/common";
-import { isArray, isObject } from "@/utils/isUtils";
+import { getUserHomeVideo,isFollow,addFollow,deleteFollow } from "@/services/api";
+import { isArray } from "@/utils/isUtils";
 /** 静态资源 */
 import accountBG from "@/static/images/video/accountBg.png";
 import defaultAvatar from "@/static/images/user/defaultAvatar.jpg";
 import addLight from "@/static/svg/add-light.svg";
+import recommend from "@/static/svg/no-recommend.svg";
 /** 相关组件 */
 import DefaultLayouts from "@/layouts/default.vue";
 import Posters from "../components/posters.vue";
-import VideoLoading from "../components/video-loading.vue";
+import LoadMoreLoading from "../components/loadMoreLoading.vue";
  /** 用户状态 */
 import { userInfoStore } from "@/stores/modules/user";
 import { createCacheStorage } from "@/utils/cache/storage";
 import { CacheConfig } from "@/utils/cache/config";
-const { token, openId, userInfo } = storeToRefs(userInfoStore());
-const userStore = userInfoStore(); 
+import { useVideoComment } from "@/components/VideoComment/hook/useVideoComment"
+const { token, userInfo } = storeToRefs(userInfoStore());
+const { userIdRef } = useVideoComment()
 const storage = createCacheStorage(CacheConfig.Video);
 const { rectInfo } = useRectInfo();
 const myVideoList = ref([])
-
+const isLoading = ref<boolean>(true)
+const initData = {
+  customerId:'',
+  customerName:'',
+  customerImg:'',
+  isFollowed:false,
+}
+const userMsg = ref({...initData})
 const pageVO = reactive<{
   current: number;
   size: number;
@@ -83,24 +94,23 @@ const pageVO = reactive<{
   size: 30,
   total: 0,
 });
-/** 点击首帧图 */
+/** 视频详情 */
 function handleVideo(id: string) {
-  console.log("点击视频", id);
-  // 跳转到收藏详情页
+  storage.set(myVideoList.value);
+  // 跳转到详情页
   navigateTo({
     url: RouteName.CollectionVideoDetail,
-    props: { id },
+    props: { id,isBackMy:'mine' },
   });
 }
-/** 收藏页视频是否加载中 */
-const { bool: isCollectionLoading, setBool: setCollectionLoading } = useBoolean();
 /**
- * @description 获取收藏页视频列表
+ * @description 获取主页视频列表
  */
 async function getUserHomeVideoList() {
   try {
+    isLoading.value = true
     // 判断是否登录
-    if (!token.value) {
+    if (!token.value && !userMsg.value.customerId) {
       navigateTo({
         url: RouteName.Login,
       });
@@ -108,7 +118,7 @@ async function getUserHomeVideoList() {
     }
     const _params = {
       data: {
-        customerId: openId.value,
+        customerId: userMsg.value.customerId,
       },
       pageVO: {
         current: pageVO.current,
@@ -116,7 +126,6 @@ async function getUserHomeVideoList() {
       },
     };
     const { records: res, total} = await getUserHomeVideo(_params);
-    setCollectionLoading(false);
     pageVO.total = Number(total);
     // 如果是第一页
     if (pageVO.current === 1  && isArray(res)) {
@@ -124,31 +133,107 @@ async function getUserHomeVideoList() {
     } else if (isArray(res)) {
       myVideoList.value.push(...res);
     }
-    storage.set(myVideoList.value);
+    // 更新
+    myVideoList.value.forEach((video) => {
+      if(userIdRef == userMsg.value.customerId){
+        video.isFollowed = true
+      }else{
+        video.isFollowed = userMsg.value.isFollowed;
+      }
+      
+    });
   } catch (error) {
     uni.showToast({
       title: "获取主页视频失败",
       icon: "none",
       mask: true,
     });
-    setCollectionLoading(false);
+  }finally{
+    isLoading.value = false
   }
 }
-/** 加载更多收藏 */
+/** 加载更多 */
 async function handleVideoLoadMore() {
   if (pageVO.current * pageVO.size < pageVO.total) {
     pageVO.current++;
     await getUserHomeVideoList();
   }
 }
-onLoad((e)=>{
-  console.log(e);
-  
-  getUserHomeVideoList()
+const isClickFollow = ref<boolean>(false)
+async function handleFollow() {
+  if(isClickFollow.value) return
+  isClickFollow.value = true
+	try {
+    // 判断是否登录
+    if(!token.value) {
+      navigateTo({
+        url: RouteName.Login,
+      });
+      return;
+    }
+    if(userMsg.value.isFollowed){
+      //取消关注
+      await deleteFollow(userMsg.value.customerId);
+      userMsg.value.isFollowed = false
+    }else{
+      // 关注
+      await addFollow({
+        data: userMsg.value.customerId,
+      });
+      userMsg.value.isFollowed = true
+    }
+    // 更新
+    myVideoList.value.forEach((video) => {
+      video.isFollowed = userMsg.value.isFollowed;
+    });
+    uni.showToast({
+      title: "操作成功",
+      icon: "none",
+      mask: true,
+    });
+  } catch (error) {
+    uni.showToast({
+      title: error,
+      icon: "none",
+      mask: true,
+    });
+  }finally{
+    isClickFollow.value = false
+  }
+}
+onLoad(async(e)=>{
+  userMsg.value.customerId = e.customerId ?? ""
+  userMsg.value.customerImg = e.customerImg ?? ""
+  userMsg.value.customerName = e.customerName ?? ""
+  userMsg.value.isFollowed = e.isFollowed == 1 ? true:false
+  await getUserHomeVideoList()
+})
+onShow(async()=>{
+  // 已登录时获取关注状态
+  if(userInfo.value.id){
+    try {
+      const res = await isFollow(userMsg.value.customerId)
+        userMsg.value.isFollowed = res
+        // 更新
+        myVideoList.value.forEach((video) => {
+          if(userIdRef == userMsg.value.customerId){
+            video.isFollowed = true
+          }else{
+            video.isFollowed = userMsg.value.isFollowed;
+          }
+        });
+      } catch (error) {
+        // uni.showToast({
+        //   title: "获取关注状态异常",
+        //   icon: "none",
+        //   mask: true,
+        // });
+      }
+  }
 })
 /** 返回 */
 function goBack() {
-  storage.remove()
+  userMsg.value = {...initData}
   navigateBack();
 }
 </script>
@@ -193,7 +278,6 @@ function goBack() {
     .info-wrapper {
       display: flex;
       flex-direction: column;
-      align-items: center;
       justify-content: center;
       .name {
         font-weight: 500;
@@ -237,6 +321,15 @@ function goBack() {
       width: 100%;
       height: calc(100vh - 488rpx - env(safe-area-inset-bottom));
       background-color: #fff;
+      .empty-wrapper{
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        .empty-img{
+          width: 280px;
+          height: 200px;
+        }
+      }
     }
   }
 }

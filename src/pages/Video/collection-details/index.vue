@@ -37,6 +37,7 @@
             <image
               :src="item?.customerImg ? item?.customerImg : defaultAvatar"
               class="avatar"
+              @click.stop="handleMyVideo(item)"
             />
             <!-- 关注 -->
             <view
@@ -189,6 +190,7 @@ const { rectInfo } = useRectInfo();
 const { token, openId } = storeToRefs(userInfoStore());
 const collectionVideoPlayRef = ref<InstanceType<typeof VideoPlay> | null>(null);
 const currentVideoId = ref<string | null>(null);
+const isMy = ref<boolean>(false);
 
 /** 视频数据 */
 const state = reactive({
@@ -199,10 +201,23 @@ const state = reactive({
 
 /** 返回 */
 function goBack() {
-  storage.remove()
   navigateBack();
+  storage.remove()
 }
-
+function handleMyVideo(item) {
+  if(isMy){
+    goBack()
+  }else{
+    const { customerImg,customerName,isFollowed,publisherId} = item
+    const props = {
+      customerName,
+      isFollowed:isFollowed?1:0,
+      customerId:publisherId,
+      customerImg,
+    }
+    jumpToUrl('VideoMyPage', props)
+  }
+}
 /** 分享信息 */
 const shareInfo = ref({
   title: "",
@@ -545,6 +560,7 @@ const playIndex = (index: number) => {
 onLoad(
   async (options: {
     id: string; // 视频id
+    isBackMy?: string; // 是否回退主页
   }) => {
     // 设置导航栏颜色
     wx.setNavigationBarColor({
@@ -556,6 +572,7 @@ onLoad(
       }
     });
     currentVideoId.value = options.id;
+    isMy.value = options.isBackMy == 'mine' ? true:false;
   }
 );
 

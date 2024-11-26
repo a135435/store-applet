@@ -17,6 +17,8 @@
         lazy-render
         :active="activeName"
         @change="onChange"
+        @before-change="onBeforeChange"
+        :use-before-change="true"
         swipeable
         color="#fff"
         line-width="40rpx"
@@ -42,6 +44,7 @@
                   <image
                     :src="item?.customerImg ? item?.customerImg : defaultAvatar"
                     class="avatar"
+                    @click.stop="goToMyVideo(item)"
                   />
                   <!-- 关注 -->
                   <view
@@ -175,6 +178,7 @@
                   <image
                     :src="item?.customerImg ? item?.customerImg : defaultAvatar"
                     class="avatar"
+                    @click.stop="goToMyVideo(item)"
                   />
                   <!-- 关注 -->
                   <view
@@ -372,7 +376,6 @@ import Price from "./components/price.vue";
 import useCommon from "@/hooks/useCommon";
 import { useVideoComment } from "@/components/VideoComment/hook/useVideoComment"
 import { useVideoBuy } from "./hooks/useVideoState"
-
 const { routeRef } = useRoute();
 const { jumpToUrl } = useCommon()
 const { goodsBuy } = useVideoBuy()
@@ -380,7 +383,7 @@ const storage = createCacheStorage(CacheConfig.Video);
 /** 用户状态 */
 const { token, openId, userInfo } = storeToRefs(userInfoStore());
 const userStore = userInfoStore();
-const { getCommentConfigsFn,commentConfigReactive } = useVideoComment()
+const { getCommentConfigsFn,commentConfigReactive,getUserInfoFn,mineInfoRef,goToMyVideo } = useVideoComment()
 /** tabbar */
 const { setSelectedTabKey, setTabbarDisplay } = useTabbar();
 const { rectInfo } = useRectInfo();
@@ -393,6 +396,31 @@ const state = reactive({
   followVideoList: [],
   collectionList: [],
 });
+const isUserLogin = ref<boolean>(false)
+// 阻止对应tab切换
+async function onBeforeChange(event) {
+  const { name } = event.detail;
+  if(name == "mine"){
+    console.log(userInfo.value,123);
+    // 判断是否登录
+    if (!token.value) {
+      isUserLogin.value = true
+      navigateTo({
+        url: RouteName.Login,
+      });
+      return;
+    }
+    if(!mineInfoRef.value.id){
+      await getUserInfoFn()
+    }
+    goToMyVideo({
+      customerName:mineInfoRef.value.nickname,
+      publisherId:mineInfoRef.value.id,
+      customerImg:mineInfoRef.value.img})
+    event.detail.callback(false)
+  }
+  event.detail.callback(true)
+}
 
 /** tab状态 */
 const activeName = ref<"recommend" | "follow" | "collection" | "mine">("recommend");
@@ -431,11 +459,7 @@ async function onChange(e) {
       break;
 
     case "mine":
-      // 跳转到我的页面
-      navigateTo({
-        url: RouteName.VideoMyPage,
-        props: { },
-      });
+      
       break;
 
     default:
@@ -446,6 +470,7 @@ async function onChange(e) {
 /** 点击收藏首帧图 */
 function handleClickCollectionImg(id: string) {
   console.log("点击收藏首帧图", id);
+  storage.set(state.collectionList);
   // 跳转到收藏详情页
   navigateTo({
     url: RouteName.CollectionVideoDetail,
@@ -989,8 +1014,6 @@ async function getCollectionVideoList() {
     } else if (isArray(res)) {
       state.collectionList.push(...res);
     }
-
-    storage.set(state.collectionList);
   } catch (error) {
     uni.showToast({
       title: "获取收藏页视频失败",
@@ -1066,6 +1089,14 @@ onLoad(
 onShow(async () => {
   setSelectedTabKey(routesMap[RouteName.Video].path);
   setTabbarDisplay(true);
+  // 登录返回跳转主页
+  if(userInfo.value.id && isUserLogin){
+    isUserLogin.value = false
+    goToMyVideo({
+      customerName:mineInfoRef.value.nickname,
+      publisherId:mineInfoRef.value.id,
+      customerImg:mineInfoRef.value.img})
+  }
 });
 
 /** 监听 */

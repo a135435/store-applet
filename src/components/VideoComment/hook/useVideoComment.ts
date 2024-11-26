@@ -11,6 +11,7 @@ import { videoCommentPage,
 import { getUserInfo } from "@/services/api/user";
 import { userInfoStore } from "@/stores/modules/user";
 import { storeToRefs } from "pinia";
+import useCommon from "@/hooks/useCommon";
 type commentPageVOType =  {
 	current: number,
   size: number,
@@ -32,11 +33,13 @@ const isLoadingRef = ref<boolean>(false)
 const loadStatusRef = ref<"loading" | "noData">("loading");
 const commentList = ref<any>([])
 const userIdRef = ref<any>(null)
+const mineInfoRef = ref<any>(null)
 const commentVal = ref<string>('')
 const isUserCommentId = ref<string>('')
 const inputType = ref<boolean>(false)
 const isLike = ref<boolean>(false)
 const { token } = storeToRefs(userInfoStore());
+const { jumpToUrl } = useCommon()
 /**获取视频评论
  * @param {string} videoId 视频ID
  */
@@ -207,6 +210,7 @@ const getUserInfoFn = async() => {
   try {
     const res =  await getUserInfo()
     userIdRef.value = res.id
+    mineInfoRef.value = res
   } catch (err) {
       const errText = err.data?.message || '获取个人信息失败'
       uni.showToast({
@@ -264,6 +268,20 @@ function resetPage() {
   commentList.value = []
 }
 
+//跳转视频主页
+function goToMyVideo(data) {
+  console.log(data);
+  
+  const { customerImg,customerName,isFollowed,publisherId} = data
+  const props = {
+    customerName,
+    isFollowed:isFollowed?1:0,
+    customerId:publisherId,
+    customerImg,
+  }
+	jumpToUrl('VideoMyPage', props)
+}
+
 export function useVideoComment(){
     return {
       commentTimeTransition,
@@ -284,6 +302,8 @@ export function useVideoComment(){
       commentConfigReactive,
       getCommentConfigsFn,
       isUserCommentId,
-      token
+      token,
+      goToMyVideo,
+      mineInfoRef
     }
 }

@@ -27,6 +27,7 @@ export type JumpType =
   | "LogisticsDetail"
   | "PointsRecord"
   | "PointsExchange"
+  | "VideoMyPage"
 export type JumpSwitchType = 
   | "Home"
   | "IntegralHome"
@@ -57,7 +58,8 @@ export default function () {
     PointsExchange:RouteName.PointsExchange,
     IntegralHome: RouteName.IntegralHome,
     User: RouteName.User,
-    Video: RouteName.Video
+    Video: RouteName.Video,
+    VideoMyPage: RouteName.VideoMyPage,
   };
   const urlSwitchMap = {
     Home: RouteName.Home,
