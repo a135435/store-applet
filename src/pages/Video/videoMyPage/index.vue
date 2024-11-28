@@ -219,7 +219,7 @@ onMounted(()=>{
 })
 onShow(async()=>{
   // 已登录时获取关注状态
-  if(userStore.userInfo.id){
+  if(token.value){
     try {
       const res = await isFollow(userMsg.value.customerId)
         userMsg.value.isFollowed = res

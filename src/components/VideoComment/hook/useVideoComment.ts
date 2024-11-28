@@ -12,6 +12,8 @@ import { getUserInfo } from "@/services/api/user";
 import { userInfoStore } from "@/stores/modules/user";
 import { storeToRefs } from "pinia";
 import useCommon from "@/hooks/useCommon";
+import { navigateTo } from "@/routes/utils/navigateUtils";
+import { RouteName } from "@/routes/enums/routeNameEnum";
 type commentPageVOType =  {
 	current: number,
   size: number,
@@ -284,7 +286,10 @@ function goToMyVideo(data) {
   propsParamRef.value.isFollowed = isFollowed
   propsParamRef.value.customerName = customerName
   propsParamRef.value.customerImg = customerImg
-	jumpToUrl('VideoMyPage')
+	// jumpToUrl('VideoMyPage')
+  navigateTo({
+    url: RouteName.VideoMyPage,
+  });
 }
 
 export function useVideoComment(){

@@ -31,7 +31,7 @@
 								<view class="con-img" 
 								@click="goToMyVideo({
 									customerName:item.nickname,
-									publisherId:item.id,
+									publisherId:item.userId,
 									customerImg:item.img,
 								})">
 									<van-image round width="64rpx" height="64rpx" style="border-radius:32rpx" fit="contain" :src="item.img||DefaultAvatar" />
