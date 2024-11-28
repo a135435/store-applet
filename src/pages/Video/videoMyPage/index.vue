@@ -222,7 +222,7 @@ onShow(async()=>{
   if(token.value){
     try {
       const res = await isFollow(userMsg.value.customerId)
-        userMsg.value.isFollowed = res
+        userMsg.value.isFollowed = res || false
         // 更新
         myVideoList.value.forEach((video) => {
           if(userIdRef.value == userMsg.value.customerId){
