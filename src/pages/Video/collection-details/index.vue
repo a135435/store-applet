@@ -159,8 +159,8 @@ import { navigateTo, navigateBack } from "@/routes/utils/navigateUtils";
 import { formatNumber } from "../utils";
 import { useBoolean } from "@/hooks/common";
 import { userInfoStore } from "@/stores/modules/user";
-import { createCacheStorage } from "@/utils/cache/storage";
-import { CacheConfig } from "@/utils/cache/config";
+// import { createCacheStorage } from "@/utils/cache/storage";
+// import { CacheConfig } from "@/utils/cache/config";
 import { updateActions, addFollow, updateActionsNoLogin } from "@/services/api";
 /** 静态资源 */
 import defaultAvatar from "@/static/images/user/defaultAvatar.jpg";
@@ -180,42 +180,45 @@ import VideoComment from "@/components/VideoComment/index.vue"
 
 import useCommon from "@/hooks/useCommon";
 import { useVideoComment } from "@/components/VideoComment/hook/useVideoComment"
-const { commentConfigReactive } = useVideoComment()
+const { commentConfigReactive,propsParamRef,goToMyVideo } = useVideoComment()
 import { useVideoBuy } from "../hooks/useVideoState"
+import { useVideoData } from "../hooks/useVideoState"
 const { jumpToUrl } = useCommon()
 const { goodsBuy } = useVideoBuy()
-const storage = createCacheStorage(CacheConfig.Video);
+const { state } = useVideoData()
+// const storage = createCacheStorage(CacheConfig.Video);
 const { rectInfo } = useRectInfo();
 /** 用户状态 */
 const { token, openId } = storeToRefs(userInfoStore());
 const collectionVideoPlayRef = ref<InstanceType<typeof VideoPlay> | null>(null);
 const currentVideoId = ref<string | null>(null);
-const isMy = ref<boolean>(false);
+const isMine = ref<boolean>(false);
 
 /** 视频数据 */
-const state = reactive({
-  collectionVideoList: [
-    ...storage.get()
-  ],
-});
+// const state = reactive({
+//   collectionVideoList: [
+//     ...videoDataListRef.value
+//   ],
+// });
 
 /** 返回 */
 function goBack() {
   navigateBack();
-  storage.remove()
+  // storage.remove()
+  state.collectionVideoList = []
 }
 function handleMyVideo(item) {
-  if(isMy){
+  if(isMine.value){
     goBack()
   }else{
     const { customerImg,customerName,isFollowed,publisherId} = item
     const props = {
       customerName,
-      isFollowed:isFollowed?1:0,
+      isFollowed:isFollowed,
       customerId:publisherId,
       customerImg,
     }
-    jumpToUrl('VideoMyPage', props)
+    goToMyVideo(props)
   }
 }
 /** 分享信息 */
@@ -260,6 +263,9 @@ function handleAttention(item, videoList: Array<any>) {
           video.isFollowed = true;
         }
       });
+      if(isMine.value){
+        propsParamRef.value.isFollowed = true
+      }
       setBoolFollow(false);
 
       // 关注
@@ -572,7 +578,7 @@ onLoad(
       }
     });
     currentVideoId.value = options.id;
-    isMy.value = options.isBackMy == 'mine' ? true:false;
+    isMine.value = options.isBackMy == 'mine' ? true:false;
   }
 );
 

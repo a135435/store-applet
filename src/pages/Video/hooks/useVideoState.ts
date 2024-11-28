@@ -1,4 +1,4 @@
-import { reactive } from "vue";
+import { ref, reactive } from "vue";
 import type { CartAddParams } from "@/services/api/product";
 import { cartPreOrderAdd } from "@/services/api/product";
 import { NonPres } from "@/services/api/Order";
@@ -104,6 +104,16 @@ async function goodsBuy(goodsInfo){
 export function useVideoBuy(){
 	return {
 		goodsBuy
+	}
+}
+/** 视频数据 */
+const state = reactive({
+  collectionVideoList: [],
+});
+// const videoDataListRef = ref([])
+export function useVideoData(){
+	return {
+		state
 	}
 }
 	

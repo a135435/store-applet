@@ -33,7 +33,11 @@ const isLoadingRef = ref<boolean>(false)
 const loadStatusRef = ref<"loading" | "noData">("loading");
 const commentList = ref<any>([])
 const userIdRef = ref<any>(null)
-const mineInfoRef = ref<any>(null)
+const mineInfoRef = ref<any>({
+  id:'',
+  nickname:'',
+  img:''
+})
 const commentVal = ref<string>('')
 const isUserCommentId = ref<string>('')
 const inputType = ref<boolean>(false)
@@ -267,19 +271,20 @@ function resetPage() {
   commentTotal.value = 0  
   commentList.value = []
 }
-
+const propsParamRef = ref({
+  customerName:'',
+  isFollowed:false,
+  customerId:"",
+  customerImg:'',
+})
 //跳转视频主页
 function goToMyVideo(data) {
-  console.log(data);
-  
   const { customerImg,customerName,isFollowed,publisherId} = data
-  const props = {
-    customerName,
-    isFollowed:isFollowed?1:0,
-    customerId:publisherId,
-    customerImg,
-  }
-	jumpToUrl('VideoMyPage', props)
+  propsParamRef.value.customerId = publisherId
+  propsParamRef.value.isFollowed = isFollowed
+  propsParamRef.value.customerName = customerName
+  propsParamRef.value.customerImg = customerImg
+	jumpToUrl('VideoMyPage')
 }
 
 export function useVideoComment(){
@@ -304,6 +309,7 @@ export function useVideoComment(){
       isUserCommentId,
       token,
       goToMyVideo,
-      mineInfoRef
+      mineInfoRef,
+      propsParamRef
     }
 }

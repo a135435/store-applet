@@ -149,7 +149,7 @@
                   </view>
                 </view>
                 <!-- 作者 -->
-                <view class="video-author">{{ `@${item?.customerName}` }}</view>
+                <view class="video-author" @click.stop="goToMyVideo(item)">{{ `@${item?.customerName}` }}</view>
                 <!-- 视频文案 -->
                 <view class="video-desc">{{ item?.description }}</view>
               </template>
@@ -283,7 +283,7 @@
                   </view>
                 </view>
                 <!-- 作者 -->
-                <view class="video-author">{{ `@${item?.customerName}` }}</view>
+                <view class="video-author" @click.stop="goToMyVideo(item)">{{ `@${item?.customerName}` }}</view>
                 <!-- 视频文案 -->
                 <view class="video-desc">{{ item?.description }}</view>
               </template>
@@ -376,6 +376,8 @@ import Price from "./components/price.vue";
 import useCommon from "@/hooks/useCommon";
 import { useVideoComment } from "@/components/VideoComment/hook/useVideoComment"
 import { useVideoBuy } from "./hooks/useVideoState"
+import { useVideoData } from "./hooks/useVideoState"
+const { state: stateReactive } = useVideoData()
 const { routeRef } = useRoute();
 const { jumpToUrl } = useCommon()
 const { goodsBuy } = useVideoBuy()
@@ -470,7 +472,8 @@ async function onChange(e) {
 /** 点击收藏首帧图 */
 function handleClickCollectionImg(id: string) {
   console.log("点击收藏首帧图", id);
-  storage.set(state.collectionList);
+  // storage.set(state.collectionList);
+  stateReactive.collectionVideoList = state.collectionList
   // 跳转到收藏详情页
   navigateTo({
     url: RouteName.CollectionVideoDetail,
@@ -1090,8 +1093,21 @@ onShow(async () => {
   setSelectedTabKey(routesMap[RouteName.Video].path);
   setTabbarDisplay(true);
   // 登录返回跳转主页
-  if(userInfo.value.id && isUserLogin){
+  if(!token.value) isUserLogin.value = false
+  if(isUserLogin.value){
     isUserLogin.value = false
+    if(!mineInfoRef.value.id){
+      try {
+        uni.showLoading({
+          title: "加载中...",
+          mask: true,
+        });
+        await getUserInfoFn()
+        uni.hideLoading();
+      } catch (error) {
+        uni.hideLoading();
+      }
+    }
     goToMyVideo({
       customerName:mineInfoRef.value.nickname,
       publisherId:mineInfoRef.value.id,
