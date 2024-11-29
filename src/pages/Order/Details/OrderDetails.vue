@@ -66,7 +66,7 @@
             </van-col>
           </van-row>
         </view>
-        <view v-if="showLogistics" class="logistics-message">
+        <view v-if="showLogistics && OrderData.shipTracesDTO" class="logistics-message">
           <van-row gutter="10">
             <van-col span="12">
               <view class="logistics-title">物流信息</view>
@@ -98,6 +98,28 @@
               {{OrderData.shipTracesDTO?.acceptStation || ''}}
               <!--              <text style="color: #FF4D00">1582314123413</text>-->
             </view>
+          </van-row>
+        </view>
+        <view v-else-if="showLogistics" class="commodity-message">
+          <van-row>
+            <view class="commodity-title">发货信息</view>
+          </van-row>
+          <van-row style="margin-top: 10rpx">
+            <van-col span="6">
+              <view class="commodity-name">快递公司</view>
+            </van-col>
+            <van-col span="18">
+              <view class="commodity-desc pay">{{ step.shipCompanyName }}</view>
+            </van-col>
+          </van-row>
+          <van-row style="margin: 10rpx 0;">
+            <van-col span="6">
+              <view class="commodity-name">快递单号</view>
+            </van-col>
+            <van-col span="18">
+              <view class="commodity-desc pay">{{ step.trackingNo }}<van-image style="margin: 0; padding: 0;height: auto;" fit="fill" width="28rpx" height="28rpx" src="../../../static/images/order/copy.png" @click="copy(step.trackingNo)"/>
+              </view>
+            </van-col>
           </van-row>
         </view>
         <view class="details-message">
@@ -143,7 +165,7 @@
           <van-row>
             <view class="commodity-title">支付信息</view>
           </van-row>
-          <van-row style="margin: 10rpx 0;">
+          <van-row style="margin-top: 10rpx">
             <van-col span="7">
               <view class="commodity-name">商品总额</view>
             </van-col>
@@ -213,12 +235,12 @@
           <van-row>
             <view class="commodity-title">订单信息</view>
           </van-row>
-          <van-row style="margin: 10rpx 0;">
+          <van-row style="margin-top: 10rpx">
             <van-col span="6">
               <view class="commodity-name">订单编号</view>
             </van-col>
             <van-col span="18">
-              <view class="commodity-desc">{{ OrderData.code }}</view>
+              <view class="commodity-desc pay">{{ OrderData.code }}</view>
             </van-col>
           </van-row>
           <van-row v-if="OrderData.attribute == 2 && OrderData.customerAddressDTO.name">
@@ -226,7 +248,7 @@
               <view class="commodity-name">联系人</view>
             </van-col>
             <van-col span="18">
-              <view class="commodity-desc">{{ OrderData.customerAddressDTO.name}}</view>
+              <view class="commodity-desc pay">{{ OrderData.customerAddressDTO.name}}</view>
             </van-col>
           </van-row>
           <van-row v-if="OrderData.attribute == 2 && OrderData.customerAddressDTO.mobile">
@@ -234,7 +256,7 @@
               <view class="commodity-name">手机号码</view>
             </van-col>
             <van-col span="18">
-              <view class="commodity-desc">{{ OrderData.customerAddressDTO.mobile }}</view>
+              <view class="commodity-desc pay">{{ OrderData.customerAddressDTO.mobile }}</view>
             </van-col>
           </van-row>
           <van-row v-if="OrderData.attribute == 2 && OrderData.customerAddressDTO.csWxNickname">
@@ -242,7 +264,7 @@
               <view class="commodity-name">微信昵称</view>
             </van-col>
             <van-col span="18">
-              <view class="commodity-desc">{{ OrderData.customerAddressDTO.csWxNickname }}</view>
+              <view class="commodity-desc pay">{{ OrderData.customerAddressDTO.csWxNickname }}</view>
             </van-col>
           </van-row>
           <van-row v-if="OrderData.createTime">
@@ -250,7 +272,7 @@
               <view class="commodity-name">创建时间</view>
             </van-col>
             <van-col span="18">
-              <view class="commodity-desc">{{OrderData.createTime}}</view>
+              <view class="commodity-desc pay">{{OrderData.createTime}}</view>
             </van-col>
           </van-row>
           <van-row v-if="OrderData.cancelTime">
@@ -258,7 +280,7 @@
               <view class="commodity-name">取消时间</view>
             </van-col>
             <van-col span="18">
-              <view class="commodity-desc">{{OrderData.cancelTime}}</view>
+              <view class="commodity-desc pay">{{OrderData.cancelTime}}</view>
             </van-col>
           </van-row>
           <van-row v-if="OrderData.payTime && OrderData.attribute != 2">
@@ -266,7 +288,7 @@
               <view class="commodity-name">支付时间</view>
             </van-col>
             <van-col span="18">
-              <view class="commodity-desc">{{OrderData.payTime}}</view>
+              <view class="commodity-desc pay">{{OrderData.payTime}}</view>
             </van-col>
           </van-row>
           <van-row v-if="OrderData.shipTime && OrderData.attribute != 2">
@@ -274,7 +296,7 @@
               <view class="commodity-name">发货时间</view>
             </van-col>
             <van-col span="18">
-              <view class="commodity-desc">{{OrderData.shipTime}}</view>
+              <view class="commodity-desc pay">{{OrderData.shipTime}}</view>
             </van-col>
           </van-row>
           <van-row v-if="OrderData.completeTime && OrderData.attribute != 2">
@@ -282,7 +304,7 @@
               <view class="commodity-name">签收时间</view>
             </van-col>
             <van-col span="18">
-              <view class="commodity-desc">{{OrderData.completeTime}}</view>
+              <view class="commodity-desc pay">{{OrderData.completeTime}}</view>
             </van-col>
           </van-row>
         </view>
@@ -530,16 +552,22 @@ const GetOrderParticulars = (id:string,token?:string)=>{
 }
 // 查询物流轨迹
 const GetTracesList = (data:any) => {
+  step.value.trackingNo = OrderData.value.trackingNo
+  step.value.shipCompanyName = OrderData.value.shipCompanyName
   TracesList({
     data
   }).then(res=>{
-    step.value.list = res
-    step.value.trackingNo = OrderData.value.trackingNo
-    step.value.shipCompanyName = OrderData.value.shipCompanyName
-    OrderData.value.shipTracesDTO = res[0]
+    if (res.length>1){
+      step.value.list = res
+      OrderData.value.shipTracesDTO = res[0]
+    }else{
+      OrderData.value.shipTracesDTO = null
+      // messageRef.value.show = true
+    }
   }).catch(err=>{
-    messageRef.value.msg = `物流查询失败：${err}`
-    messageRef.value.show = true
+    // messageRef.value.msg = `物流查询失败：${err}`
+    OrderData.value.shipTracesDTO = null
+    // messageRef.value.show = true
   })
 }
 // 按钮组事件
@@ -732,6 +760,20 @@ const openBusinessFn = (wxPayNo: string): void => {
       icon: "none",
     });
   }
+}
+
+// 复制订单号
+const copy = (e:string) => {
+  uni.setClipboardData({
+    data: e,
+    success: function(res) {
+      wx.showToast({
+        title: '复制成功',
+        icon: 'success',
+        duration: 2000
+      });
+    }
+  });
 }
 
 onLoad(e => {
