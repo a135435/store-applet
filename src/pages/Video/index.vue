@@ -1116,7 +1116,7 @@ onShow(async () => {
 
 /** 监听 */
 watch(routeRef, async (newVal, oldVal) => {
-  console.log("监听路由变化", newVal, oldVal);
+  // console.log("监听路由变化", newVal, oldVal);
   if (oldVal?.url !== null && oldVal?.url == routesMap[RouteName.Login].path) {
     // 判断是否登录
     if (!token.value) {
