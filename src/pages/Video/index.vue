@@ -470,7 +470,7 @@ async function onChange(e) {
 }
 /** 点击收藏首帧图 */
 function handleClickCollectionImg(id: string) {
-  console.log("点击收藏首帧图", id);
+  // console.log("点击收藏首帧图", id);
   // storage.set(state.collectionList);
   videoDetailsList.collectionVideoList = state.collectionList
   // 跳转到收藏详情页
@@ -488,7 +488,7 @@ const shareInfo = ref({
 });
 /** 更新分享信息 */
 const updateShareInfo = (info) => {
-  console.log("updateShareInfo", info);
+  // console.log("updateShareInfo", info);
   shareInfo.value = info;
 };
 /** 设置页面的分享信息 */
@@ -1064,7 +1064,7 @@ onLoad(
         timingFunc: 'easeIn'
       }
     });
-    console.log("页面加载", options);
+    // console.log("页面加载", options);
     if (activeName.value === "recommend") {
     // 是否从分享进入
     let addVideoData = {};
