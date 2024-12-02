@@ -285,7 +285,7 @@ const initProps = {
 const propsParamRef = ref({...initProps})
 //跳转视频主页
 function goToMyVideo(data) {
-  const { customerImg,customerName,isFollowed,publisherId} = data
+  const { customerImg,customerName,isFollowed='-',publisherId} = data
   propsParamRef.value[publisherId]= {customerImg,customerName,isFollowed,customerId:publisherId}
 	// jumpToUrl('VideoMyPage')
   navigateTo({

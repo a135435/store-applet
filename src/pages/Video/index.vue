@@ -1131,8 +1131,9 @@ watch(routeRef, async (newVal, oldVal) => {
       await getCollectionVideoList();
     }
   }
-  if (oldVal?.url !== null && oldVal?.url == routesMap[RouteName.CollectionVideoDetail].path) resetPropsParamRef()
   if (oldVal?.url !== null && oldVal?.url == routesMap[RouteName.VideoMyPage].path) {
+    // 重置二级跳转数据
+    resetPropsParamRef()
     if(activeName.value === "follow" && followVideoId.value?.length !== 0) {
       // 存在取消关注 刷新列表
       followVideoId.value = []
