@@ -71,20 +71,20 @@ import LoadMoreLoading from "../components/loadMoreLoading.vue";
 import { userInfoStore } from "@/stores/modules/user";
 import { useVideoComment } from "@/components/VideoComment/hook/useVideoComment"
 import { useVideoData } from "../hooks/useVideoState"
-const { state } = useVideoData()
+const { videoDetailsList,updateRecommendVideoList,updateFollowVideoId } = useVideoData()
 const { token, openId } = storeToRefs(userInfoStore());
 const userStore = userInfoStore();
-const { userIdRef,propsParamRef:userMsg } = useVideoComment()
+const { userIdRef,propsParamRef} = useVideoComment()
 const { rectInfo } = useRectInfo();
 const myVideoList = ref([])
 const isLoading = ref<boolean>(true)
-const initData = {
-  customerId:'',
-  customerName:'',
-  customerImg:'',
-  isFollowed:false,
-}
-// const userMsg = ref({...initData})
+// const initData = {
+//   customerId:'',
+//   customerName:'',
+//   customerImg:'',
+//   isFollowed:false,
+// }
+const userMsg = ref(null)
 const pageVO = reactive<{
   current: number;
   size: number;
@@ -96,7 +96,7 @@ const pageVO = reactive<{
 });
 /** 视频详情 */
 function handleVideo(id: string) {
-  state.collectionVideoList = myVideoList.value
+  videoDetailsList.collectionVideoList = myVideoList.value
   // 跳转到详情页
   navigateTo({
     url: RouteName.CollectionVideoDetail,
@@ -188,10 +188,12 @@ async function handleFollow() {
       });
       userMsg.value.isFollowed = true
     }
-    // 更新
+    // 更新主页视频列表状态
     myVideoList.value.forEach((video) => {
       video.isFollowed = userMsg.value.isFollowed;
     });
+    updateFollowVideoId(userMsg.value.customerId)
+    updateRecommendVideoList(userMsg.value.customerId,userMsg.value.isFollowed)
     uni.showToast({
       title: "操作成功",
       icon: "none",
@@ -212,12 +214,15 @@ onLoad(async(e)=>{
   // userMsg.value.customerImg = e.customerImg ?? ""
   // userMsg.value.customerName = e.customerName ?? ""
   // userMsg.value.isFollowed = e.isFollowed == 1 ? true:false
+  userMsg.value = e.customerId ? propsParamRef.value[e.customerId]:propsParamRef.value["0001"]
+  console.log(propsParamRef.value["0001"],22222,e.customerId);
+  
   await getUserHomeVideoList()
 })
 onMounted(()=>{
  
 })
-onShow(async()=>{
+onShow(async(e)=>{
   // 已登录时获取关注状态
   if(token.value){
     try {
@@ -242,7 +247,6 @@ onShow(async()=>{
 })
 /** 返回 */
 function goBack() {
-  userMsg.value = {...initData}
   navigateBack();
 }
 </script>

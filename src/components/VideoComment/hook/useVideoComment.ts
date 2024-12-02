@@ -273,23 +273,30 @@ function resetPage() {
   commentTotal.value = 0  
   commentList.value = []
 }
-const propsParamRef = ref({
-  customerName:'',
-  isFollowed:false,
-  customerId:"",
-  customerImg:'',
-})
+const initProps = {
+"0001":{
+    customerId : '',
+    isFollowed : false,
+    customerName : "-",
+    customerImg : "",
+  }
+}
+// 多个二级跳转参数
+const propsParamRef = ref({...initProps})
 //跳转视频主页
 function goToMyVideo(data) {
   const { customerImg,customerName,isFollowed,publisherId} = data
-  propsParamRef.value.customerId = publisherId
-  propsParamRef.value.isFollowed = isFollowed
-  propsParamRef.value.customerName = customerName
-  propsParamRef.value.customerImg = customerImg
+  propsParamRef.value[publisherId]= {customerImg,customerName,isFollowed,customerId:publisherId}
 	// jumpToUrl('VideoMyPage')
   navigateTo({
     url: RouteName.VideoMyPage,
+    props: {
+      customerId : publisherId,
+    },
   });
+}
+function resetPropsParamRef() {
+  propsParamRef.value = {...initProps}
 }
 
 export function useVideoComment(){
@@ -315,6 +322,7 @@ export function useVideoComment(){
       token,
       goToMyVideo,
       mineInfoRef,
-      propsParamRef
+      propsParamRef,
+      resetPropsParamRef
     }
 }

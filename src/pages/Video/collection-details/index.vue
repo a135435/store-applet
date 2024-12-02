@@ -41,7 +41,7 @@
             />
             <!-- 关注 -->
             <view
-              v-if="!item?.isFollowed"
+              v-if="!item?.isFollowed && info?.id !== item?.publisherId"
               class="options"
               :class="{ 'options-active': !item?.isFollowed && follow }"
               @click.stop="handleAttention(item, state.collectionVideoList)"
@@ -181,15 +181,14 @@ import VideoComment from "@/components/VideoComment/index.vue"
 import useCommon from "@/hooks/useCommon";
 import { useVideoComment } from "@/components/VideoComment/hook/useVideoComment"
 const { commentConfigReactive,propsParamRef,goToMyVideo } = useVideoComment()
-import { useVideoBuy } from "../hooks/useVideoState"
-import { useVideoData } from "../hooks/useVideoState"
+import { useVideoBuy,useVideoData } from "../hooks/useVideoState"
 const { jumpToUrl } = useCommon()
 const { goodsBuy } = useVideoBuy()
-const { state } = useVideoData()
+const { videoDetailsList:state,updateCollectionData,updateFollowVideoId,updateRecommendVideoList } = useVideoData()
 // const storage = createCacheStorage(CacheConfig.Video);
 const { rectInfo } = useRectInfo();
 /** 用户状态 */
-const { token, openId } = storeToRefs(userInfoStore());
+const { token, openId, info } = storeToRefs(userInfoStore());
 const collectionVideoPlayRef = ref<InstanceType<typeof VideoPlay> | null>(null);
 const currentVideoId = ref<string | null>(null);
 const isMine = ref<boolean>(false);
@@ -211,14 +210,7 @@ function handleMyVideo(item) {
   if(isMine.value){
     goBack()
   }else{
-    const { customerImg,customerName,isFollowed,publisherId} = item
-    const props = {
-      customerName,
-      isFollowed:isFollowed,
-      customerId:publisherId,
-      customerImg,
-    }
-    goToMyVideo(props)
+    goToMyVideo(item)
   }
 }
 /** 分享信息 */
@@ -264,7 +256,7 @@ function handleAttention(item, videoList: Array<any>) {
         }
       });
       if(isMine.value){
-        propsParamRef.value.isFollowed = true
+        propsParamRef.value[publisherId].isFollowed = true
       }
       setBoolFollow(false);
 
@@ -272,6 +264,8 @@ function handleAttention(item, videoList: Array<any>) {
       await addFollow({
         data: publisherId,
       });
+      updateFollowVideoId(publisherId)
+      updateRecommendVideoList(publisherId,true)
     }, 1000);
   } catch (error) {
     console.log("关注失败", error);
@@ -282,6 +276,7 @@ function handleAttention(item, videoList: Array<any>) {
         video.isFollowed = false;
       }
     });
+    updateFollowVideoId(item?.publisherId)
     setBoolFollow(false);
 
     uni.showToast({
@@ -447,6 +442,7 @@ async function handleStar(item, videoList: Array<any>) {
         }
       });
     }
+    updateCollectionData(item,!isFavorite)
     setBoolFavorite(false);
   } catch (error) {
     console.log("收藏视频失败", error);
