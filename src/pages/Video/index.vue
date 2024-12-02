@@ -48,7 +48,7 @@
                   />
                   <!-- 关注 -->
                   <view
-                    v-if="!item?.isFollowed && userInfo?.id !== item?.publisherId"
+                    v-if="!item?.isFollowed && info?.id !== item?.publisherId"
                     class="options"
                     :class="{ 'options-active': !item?.isFollowed && follow }"
                     @click.stop="handleAttention(item, state.recommendVideoList)"
@@ -377,33 +377,32 @@ import useCommon from "@/hooks/useCommon";
 import { useVideoComment } from "@/components/VideoComment/hook/useVideoComment"
 import { useVideoBuy } from "./hooks/useVideoState"
 import { useVideoData } from "./hooks/useVideoState"
-const { state: stateReactive } = useVideoData()
+const { videoDetailsList,followVideoId,state } = useVideoData()
 const { routeRef } = useRoute();
 const { jumpToUrl } = useCommon()
 const { goodsBuy } = useVideoBuy()
-const storage = createCacheStorage(CacheConfig.Video);
+// const storage = createCacheStorage(CacheConfig.Video);
 /** 用户状态 */
-const { token, openId, userInfo } = storeToRefs(userInfoStore());
+const { token, openId, info } = storeToRefs(userInfoStore());
 const userStore = userInfoStore();
-const { getCommentConfigsFn,commentConfigReactive,getUserInfoFn,mineInfoRef,goToMyVideo } = useVideoComment()
+const { getCommentConfigsFn,commentConfigReactive,getUserInfoFn,mineInfoRef,goToMyVideo,resetPropsParamRef } = useVideoComment()
 /** tabbar */
 const { setSelectedTabKey, setTabbarDisplay } = useTabbar();
 const { rectInfo } = useRectInfo();
 const recommendVideoPlayRef = ref<InstanceType<typeof VideoPlay> | null>(null);
 const followVideoPlayRef = ref<InstanceType<typeof VideoPlay> | null>(null);
 
-/** 视频数据 */
-const state = reactive({
-  recommendVideoList: [],
-  followVideoList: [],
-  collectionList: [],
-});
+// /** 视频数据 */
+// const state = reactive({
+//   recommendVideoList: [],
+//   followVideoList: [],
+//   collectionList: [],
+// });
 const isUserLogin = ref<boolean>(false)
 // 阻止对应tab切换
 async function onBeforeChange(event) {
   const { name } = event.detail;
   if(name == "mine"){
-    console.log(userInfo.value,123);
     // 判断是否登录
     if (!token.value) {
       isUserLogin.value = true
@@ -473,7 +472,7 @@ async function onChange(e) {
 function handleClickCollectionImg(id: string) {
   console.log("点击收藏首帧图", id);
   // storage.set(state.collectionList);
-  stateReactive.collectionVideoList = state.collectionList
+  videoDetailsList.collectionVideoList = state.collectionList
   // 跳转到收藏详情页
   navigateTo({
     url: RouteName.CollectionVideoDetail,
@@ -1117,7 +1116,7 @@ onShow(async () => {
 
 /** 监听 */
 watch(routeRef, async (newVal, oldVal) => {
-  // console.log("监听路由变化", newVal, oldVal);
+  console.log("监听路由变化", newVal, oldVal);
   if (oldVal?.url !== null && oldVal?.url == routesMap[RouteName.Login].path) {
     // 判断是否登录
     if (!token.value) {
@@ -1130,6 +1129,16 @@ watch(routeRef, async (newVal, oldVal) => {
       setCollectionLoading(true);
       pageVO.current = 1;
       await getCollectionVideoList();
+    }
+  }
+  if (oldVal?.url !== null && oldVal?.url == routesMap[RouteName.CollectionVideoDetail].path) resetPropsParamRef()
+  if (oldVal?.url !== null && oldVal?.url == routesMap[RouteName.VideoMyPage].path) {
+    if(activeName.value === "follow" && followVideoId.value?.length !== 0) {
+      // 存在取消关注 刷新列表
+      followVideoId.value = []
+      setFollowLoading(true); // 设置加载状态
+      state.followVideoList = []; // 清空关注视频列表
+      await getFollowVideoList();
     }
   }
 });
