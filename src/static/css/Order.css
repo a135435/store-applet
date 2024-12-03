@@ -49,6 +49,7 @@
 }
 /*不换行*/
 .no-break{
+    width: 100%;
     word-break: break-all;
     font-weight: bold;
     /*display: -webkit-box;*/
