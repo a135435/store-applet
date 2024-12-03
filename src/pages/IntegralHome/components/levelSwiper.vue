@@ -21,18 +21,21 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, toRefs, onMounted, watch } from 'vue'
+import { onShow } from '@dcloudio/uni-app';
+import { ref, reactive, toRefs, onMounted, watch, onActivated } from 'vue'
 
-
+onShow(() => {
+    currentValue.value = props.currentRef
+})
 
 const props = withDefaults(defineProps<{ currentRef: string, levels: any[] }>(),{
     currentRef:''
 })
 const currentValue = ref(props.currentRef)
 
-watch(() => props.currentRef, (newV) => {
-    currentValue.value = newV
-})
+// watch(() => props.currentRef, (newV) => {
+//     currentValue.value = newV
+// })
 
 
 const levelSwiperData = (event) => {

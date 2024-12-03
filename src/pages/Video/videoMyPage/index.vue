@@ -50,13 +50,13 @@
 </template>
   
 <script lang="ts" setup>
-import { ref, reactive } from "vue";
+import { ref, reactive,onMounted } from "vue";
 import { storeToRefs } from "pinia";
 import { RouteName } from "@/routes/enums/routeNameEnum";
-import { onLoad, onShow } from "@dcloudio/uni-app";
+import { onLoad, onShow  } from "@dcloudio/uni-app";
 import { useRectInfo } from "@/hooks/common";
 import { navigateTo, navigateBack } from "@/routes/utils/navigateUtils";
-import { getUserHomeVideo,isFollow,addFollow,deleteFollow } from "@/services/api";
+import { getUserHomeVideo,isFollow,addFollow,deleteFollow,getOpenId } from "@/services/api";
 import { isArray } from "@/utils/isUtils";
 /** 静态资源 */
 import accountBG from "@/static/images/video/accountBg.png";
@@ -69,22 +69,22 @@ import Posters from "../components/posters.vue";
 import LoadMoreLoading from "../components/loadMoreLoading.vue";
  /** 用户状态 */
 import { userInfoStore } from "@/stores/modules/user";
-import { createCacheStorage } from "@/utils/cache/storage";
-import { CacheConfig } from "@/utils/cache/config";
 import { useVideoComment } from "@/components/VideoComment/hook/useVideoComment"
-const { token, userInfo } = storeToRefs(userInfoStore());
-const { userIdRef } = useVideoComment()
-const storage = createCacheStorage(CacheConfig.Video);
+import { useVideoData } from "../hooks/useVideoState"
+const { videoDetailsList,updateRecommendVideoList,updateFollowVideoId } = useVideoData()
+const { token, openId } = storeToRefs(userInfoStore());
+const userStore = userInfoStore();
+const { userIdRef,propsParamRef,getUserInfoFn} = useVideoComment()
 const { rectInfo } = useRectInfo();
 const myVideoList = ref([])
 const isLoading = ref<boolean>(true)
-const initData = {
-  customerId:'',
-  customerName:'',
-  customerImg:'',
-  isFollowed:false,
-}
-const userMsg = ref({...initData})
+// const initData = {
+//   customerId:'',
+//   customerName:'',
+//   customerImg:'',
+//   isFollowed:false,
+// }
+const userMsg = ref(null)
 const pageVO = reactive<{
   current: number;
   size: number;
@@ -96,7 +96,7 @@ const pageVO = reactive<{
 });
 /** 视频详情 */
 function handleVideo(id: string) {
-  storage.set(myVideoList.value);
+  videoDetailsList.collectionVideoList = myVideoList.value
   // 跳转到详情页
   navigateTo({
     url: RouteName.CollectionVideoDetail,
@@ -116,9 +116,15 @@ async function getUserHomeVideoList() {
       });
       return;
     }
+    // 获取 openid
+    if (!openId.value) {
+      const openid = await getOpenId();
+      userStore.setOpenId(openid);
+    }
     const _params = {
       data: {
         customerId: userMsg.value.customerId,
+        openId: openId.value,
       },
       pageVO: {
         current: pageVO.current,
@@ -135,7 +141,7 @@ async function getUserHomeVideoList() {
     }
     // 更新
     myVideoList.value.forEach((video) => {
-      if(userIdRef == userMsg.value.customerId){
+      if(userIdRef.value == userMsg.value.customerId){
         video.isFollowed = true
       }else{
         video.isFollowed = userMsg.value.isFollowed;
@@ -182,10 +188,12 @@ async function handleFollow() {
       });
       userMsg.value.isFollowed = true
     }
-    // 更新
+    // 更新主页视频列表状态
     myVideoList.value.forEach((video) => {
       video.isFollowed = userMsg.value.isFollowed;
     });
+    updateFollowVideoId(userMsg.value.customerId)
+    updateRecommendVideoList(userMsg.value.customerId,userMsg.value.isFollowed)
     uni.showToast({
       title: "操作成功",
       icon: "none",
@@ -202,38 +210,48 @@ async function handleFollow() {
   }
 }
 onLoad(async(e)=>{
-  userMsg.value.customerId = e.customerId ?? ""
-  userMsg.value.customerImg = e.customerImg ?? ""
-  userMsg.value.customerName = e.customerName ?? ""
-  userMsg.value.isFollowed = e.isFollowed == 1 ? true:false
+  // userMsg.value.customerId = e.customerId ?? ""
+  // userMsg.value.customerImg = e.customerImg ?? ""
+  // userMsg.value.customerName = e.customerName ?? ""
+  // userMsg.value.isFollowed = e.isFollowed == 1 ? true:false
+  userMsg.value = e.customerId ? propsParamRef.value[e.customerId]:propsParamRef.value["0001"]
   await getUserHomeVideoList()
 })
-onShow(async()=>{
-  // 已登录时获取关注状态
-  if(userInfo.value.id){
-    try {
-      const res = await isFollow(userMsg.value.customerId)
-        userMsg.value.isFollowed = res
-        // 更新
-        myVideoList.value.forEach((video) => {
-          if(userIdRef == userMsg.value.customerId){
-            video.isFollowed = true
-          }else{
-            video.isFollowed = userMsg.value.isFollowed;
+onMounted(()=>{
+ 
+})
+onShow(async(e)=>{
+  //先判断是否需要查询状态
+  if(typeof propsParamRef.value[userMsg.value.customerId].isFollowed !== 'boolean'){
+    if(token.value){
+      try {
+        const res = await isFollow(userMsg.value.customerId)
+          userMsg.value.isFollowed = res || false
+          if(!userIdRef.value && typeof res !== 'boolean'){
+            await getUserInfoFn()
           }
-        });
-      } catch (error) {
-        // uni.showToast({
-        //   title: "获取关注状态异常",
-        //   icon: "none",
-        //   mask: true,
-        // });
-      }
+        } catch (error) {
+          // uni.showToast({
+          //   title: "获取关注状态异常",
+          //   icon: "none",
+          //   mask: true,
+          // });
+        }
+    }
+  }else{
+    userMsg.value.isFollowed = propsParamRef.value[userMsg.value.customerId].isFollowed
   }
+  // 更新
+  myVideoList.value.forEach((video) => {
+    if(userIdRef.value == userMsg.value.customerId){
+      video.isFollowed = true
+    }else{
+      video.isFollowed = userMsg.value.isFollowed;
+    }
+  });
 })
 /** 返回 */
 function goBack() {
-  userMsg.value = {...initData}
   navigateBack();
 }
 </script>

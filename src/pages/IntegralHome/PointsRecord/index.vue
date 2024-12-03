@@ -146,6 +146,12 @@ const getRecordName = (type, detail) => {
     case 9:
       title = "社群红包";
       break;
+    case 11:
+      title = detail;
+      break;
+    case 12:
+      title = detail;
+      break;
     default:
       break;
   }

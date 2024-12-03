@@ -1,4 +1,4 @@
-import { reactive } from "vue";
+import { ref, reactive } from "vue";
 import type { CartAddParams } from "@/services/api/product";
 import { cartPreOrderAdd } from "@/services/api/product";
 import { NonPres } from "@/services/api/Order";
@@ -104,6 +104,68 @@ async function goodsBuy(goodsInfo){
 export function useVideoBuy(){
 	return {
 		goodsBuy
+	}
+}
+/** 跳转详情，视频列表数据 */
+const videoDetailsList = reactive({
+  collectionVideoList: [],
+});
+/** 视频推荐/关注/收藏数据 */
+const state = reactive({
+	recommendVideoList: [],
+	followVideoList: [],
+	collectionList: [],
+});
+
+/** 更新推荐页关注状态
+ * @param publisherId 发布者Id
+ * @param isFollow 是否关注,
+ */
+function updateRecommendVideoList(publisherId,isFollow:boolean) {
+	state.recommendVideoList.forEach(item => {
+		if (item.publisherId === publisherId) {
+		  item.isFollowed = isFollow;
+		}
+	});
+}
+
+/** 存放取消关注ID */
+const followVideoId = ref([])
+
+/** 更新是否有取消关注数组
+ * @param publisherId 发布者Id
+ */
+function updateFollowVideoId(publisherId) {
+	const index = followVideoId.value.indexOf(publisherId); // 找到索引
+	if (index !== -1) {
+		followVideoId.value.splice(index, 1)
+	} 
+	else {
+		followVideoId.value.push(publisherId);
+	}
+}
+/** 更新收藏tab列表
+ * @param data 视频对象
+ * @param isCollect 是否收藏,
+ */
+function updateCollectionData(data,isCollect) {
+	const index = state.collectionList.findIndex(item => item.id === data.id);
+	if(index == -1 && isCollect){
+		state.collectionList.unshift(data);
+	}
+	if(index != -1 && !isCollect){
+		state.collectionList.splice(index, 1);
+	}
+}
+// const videoDataListRef = ref([])
+export function useVideoData(){
+	return {
+		videoDetailsList,
+		state,
+		followVideoId,
+		updateFollowVideoId,
+		updateCollectionData,
+		updateRecommendVideoList
 	}
 }
 	

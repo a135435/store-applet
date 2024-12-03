@@ -41,7 +41,7 @@
             />
             <!-- 关注 -->
             <view
-              v-if="!item?.isFollowed"
+              v-if="!item?.isFollowed && info?.id !== item?.publisherId"
               class="options"
               :class="{ 'options-active': !item?.isFollowed && follow }"
               @click.stop="handleAttention(item, state.collectionVideoList)"
@@ -159,8 +159,8 @@ import { navigateTo, navigateBack } from "@/routes/utils/navigateUtils";
 import { formatNumber } from "../utils";
 import { useBoolean } from "@/hooks/common";
 import { userInfoStore } from "@/stores/modules/user";
-import { createCacheStorage } from "@/utils/cache/storage";
-import { CacheConfig } from "@/utils/cache/config";
+// import { createCacheStorage } from "@/utils/cache/storage";
+// import { CacheConfig } from "@/utils/cache/config";
 import { updateActions, addFollow, updateActionsNoLogin } from "@/services/api";
 /** 静态资源 */
 import defaultAvatar from "@/static/images/user/defaultAvatar.jpg";
@@ -180,42 +180,37 @@ import VideoComment from "@/components/VideoComment/index.vue"
 
 import useCommon from "@/hooks/useCommon";
 import { useVideoComment } from "@/components/VideoComment/hook/useVideoComment"
-const { commentConfigReactive } = useVideoComment()
-import { useVideoBuy } from "../hooks/useVideoState"
+const { commentConfigReactive,propsParamRef,goToMyVideo } = useVideoComment()
+import { useVideoBuy,useVideoData } from "../hooks/useVideoState"
 const { jumpToUrl } = useCommon()
 const { goodsBuy } = useVideoBuy()
-const storage = createCacheStorage(CacheConfig.Video);
+const { videoDetailsList:state,updateCollectionData,updateFollowVideoId,updateRecommendVideoList } = useVideoData()
+// const storage = createCacheStorage(CacheConfig.Video);
 const { rectInfo } = useRectInfo();
 /** 用户状态 */
-const { token, openId } = storeToRefs(userInfoStore());
+const { token, openId, info } = storeToRefs(userInfoStore());
 const collectionVideoPlayRef = ref<InstanceType<typeof VideoPlay> | null>(null);
 const currentVideoId = ref<string | null>(null);
-const isMy = ref<boolean>(false);
+const isMine = ref<boolean>(false);
 
 /** 视频数据 */
-const state = reactive({
-  collectionVideoList: [
-    ...storage.get()
-  ],
-});
+// const state = reactive({
+//   collectionVideoList: [
+//     ...videoDataListRef.value
+//   ],
+// });
 
 /** 返回 */
 function goBack() {
   navigateBack();
-  storage.remove()
+  // storage.remove()
+  state.collectionVideoList = []
 }
 function handleMyVideo(item) {
-  if(isMy){
+  if(isMine.value){
     goBack()
   }else{
-    const { customerImg,customerName,isFollowed,publisherId} = item
-    const props = {
-      customerName,
-      isFollowed:isFollowed?1:0,
-      customerId:publisherId,
-      customerImg,
-    }
-    jumpToUrl('VideoMyPage', props)
+    goToMyVideo(item)
   }
 }
 /** 分享信息 */
@@ -260,12 +255,17 @@ function handleAttention(item, videoList: Array<any>) {
           video.isFollowed = true;
         }
       });
+      if(isMine.value){
+        propsParamRef.value[publisherId].isFollowed = true
+      }
       setBoolFollow(false);
 
       // 关注
       await addFollow({
         data: publisherId,
       });
+      updateFollowVideoId(publisherId)
+      updateRecommendVideoList(publisherId,true)
     }, 1000);
   } catch (error) {
     console.log("关注失败", error);
@@ -276,6 +276,7 @@ function handleAttention(item, videoList: Array<any>) {
         video.isFollowed = false;
       }
     });
+    updateFollowVideoId(item?.publisherId)
     setBoolFollow(false);
 
     uni.showToast({
@@ -441,6 +442,7 @@ async function handleStar(item, videoList: Array<any>) {
         }
       });
     }
+    updateCollectionData(item,!isFavorite)
     setBoolFavorite(false);
   } catch (error) {
     console.log("收藏视频失败", error);
@@ -572,7 +574,7 @@ onLoad(
       }
     });
     currentVideoId.value = options.id;
-    isMy.value = options.isBackMy == 'mine' ? true:false;
+    isMine.value = options.isBackMy == 'mine' ? true:false;
   }
 );
 

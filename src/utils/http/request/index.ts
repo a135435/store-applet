@@ -11,7 +11,8 @@ const tranfromKeys = Reflect.ownKeys(tranfromKeyMap);
 /** 定义白名单接口 */
 const whiteList = [
   '/applet/video/page/login/recommend',
-  '/applet/globalConfigs/getCommentConfigs'
+  '/applet/globalConfigs/getCommentConfigs',
+  '/customerFollower/isFollow'
 ];
 export class Request {
   constructor(options) {

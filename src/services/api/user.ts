@@ -180,12 +180,12 @@ interface AddressDataParams{
     cateType:number
 }
 export async function addressData(params:AddressDataParams){
-    return JRequest.post({
+    return JRequest.get({
         url:`${UserAddressApiEnum.addressData}`,
-        params:{data:{
+        params:{
             parentCode:params.code,
             cateType:params.cateType
-        }},
+        },
         requestConfig:{
             withToken:false
         }

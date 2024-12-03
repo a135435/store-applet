@@ -48,7 +48,7 @@
                   />
                   <!-- 关注 -->
                   <view
-                    v-if="!item?.isFollowed && userInfo?.id !== item?.publisherId"
+                    v-if="!item?.isFollowed && info?.id !== item?.publisherId"
                     class="options"
                     :class="{ 'options-active': !item?.isFollowed && follow }"
                     @click.stop="handleAttention(item, state.recommendVideoList)"
@@ -149,7 +149,7 @@
                   </view>
                 </view>
                 <!-- 作者 -->
-                <view class="video-author">{{ `@${item?.customerName}` }}</view>
+                <view class="video-author" @click.stop="goToMyVideo(item)">{{ `@${item?.customerName}` }}</view>
                 <!-- 视频文案 -->
                 <view class="video-desc">{{ item?.description }}</view>
               </template>
@@ -283,7 +283,7 @@
                   </view>
                 </view>
                 <!-- 作者 -->
-                <view class="video-author">{{ `@${item?.customerName}` }}</view>
+                <view class="video-author" @click.stop="goToMyVideo(item)">{{ `@${item?.customerName}` }}</view>
                 <!-- 视频文案 -->
                 <view class="video-desc">{{ item?.description }}</view>
               </template>
@@ -376,32 +376,33 @@ import Price from "./components/price.vue";
 import useCommon from "@/hooks/useCommon";
 import { useVideoComment } from "@/components/VideoComment/hook/useVideoComment"
 import { useVideoBuy } from "./hooks/useVideoState"
+import { useVideoData } from "./hooks/useVideoState"
+const { videoDetailsList,followVideoId,state } = useVideoData()
 const { routeRef } = useRoute();
 const { jumpToUrl } = useCommon()
 const { goodsBuy } = useVideoBuy()
-const storage = createCacheStorage(CacheConfig.Video);
+// const storage = createCacheStorage(CacheConfig.Video);
 /** 用户状态 */
-const { token, openId, userInfo } = storeToRefs(userInfoStore());
+const { token, openId, info } = storeToRefs(userInfoStore());
 const userStore = userInfoStore();
-const { getCommentConfigsFn,commentConfigReactive,getUserInfoFn,mineInfoRef,goToMyVideo } = useVideoComment()
+const { getCommentConfigsFn,commentConfigReactive,getUserInfoFn,mineInfoRef,goToMyVideo,resetPropsParamRef } = useVideoComment()
 /** tabbar */
 const { setSelectedTabKey, setTabbarDisplay } = useTabbar();
 const { rectInfo } = useRectInfo();
 const recommendVideoPlayRef = ref<InstanceType<typeof VideoPlay> | null>(null);
 const followVideoPlayRef = ref<InstanceType<typeof VideoPlay> | null>(null);
 
-/** 视频数据 */
-const state = reactive({
-  recommendVideoList: [],
-  followVideoList: [],
-  collectionList: [],
-});
+// /** 视频数据 */
+// const state = reactive({
+//   recommendVideoList: [],
+//   followVideoList: [],
+//   collectionList: [],
+// });
 const isUserLogin = ref<boolean>(false)
 // 阻止对应tab切换
 async function onBeforeChange(event) {
   const { name } = event.detail;
   if(name == "mine"){
-    console.log(userInfo.value,123);
     // 判断是否登录
     if (!token.value) {
       isUserLogin.value = true
@@ -469,8 +470,9 @@ async function onChange(e) {
 }
 /** 点击收藏首帧图 */
 function handleClickCollectionImg(id: string) {
-  console.log("点击收藏首帧图", id);
-  storage.set(state.collectionList);
+  // console.log("点击收藏首帧图", id);
+  // storage.set(state.collectionList);
+  videoDetailsList.collectionVideoList = state.collectionList
   // 跳转到收藏详情页
   navigateTo({
     url: RouteName.CollectionVideoDetail,
@@ -486,7 +488,7 @@ const shareInfo = ref({
 });
 /** 更新分享信息 */
 const updateShareInfo = (info) => {
-  console.log("updateShareInfo", info);
+  // console.log("updateShareInfo", info);
   shareInfo.value = info;
 };
 /** 设置页面的分享信息 */
@@ -1062,7 +1064,7 @@ onLoad(
         timingFunc: 'easeIn'
       }
     });
-    console.log("页面加载", options);
+    // console.log("页面加载", options);
     if (activeName.value === "recommend") {
     // 是否从分享进入
     let addVideoData = {};
@@ -1090,8 +1092,21 @@ onShow(async () => {
   setSelectedTabKey(routesMap[RouteName.Video].path);
   setTabbarDisplay(true);
   // 登录返回跳转主页
-  if(userInfo.value.id && isUserLogin){
+  if(!token.value) isUserLogin.value = false
+  if(isUserLogin.value){
     isUserLogin.value = false
+    if(!mineInfoRef.value.id){
+      try {
+        uni.showLoading({
+          title: "加载中...",
+          mask: true,
+        });
+        await getUserInfoFn()
+        uni.hideLoading();
+      } catch (error) {
+        uni.hideLoading();
+      }
+    }
     goToMyVideo({
       customerName:mineInfoRef.value.nickname,
       publisherId:mineInfoRef.value.id,
@@ -1114,6 +1129,17 @@ watch(routeRef, async (newVal, oldVal) => {
       setCollectionLoading(true);
       pageVO.current = 1;
       await getCollectionVideoList();
+    }
+  }
+  if (oldVal?.url !== null && oldVal?.url == routesMap[RouteName.VideoMyPage].path) {
+    // 重置二级跳转数据
+    resetPropsParamRef()
+    if(activeName.value === "follow" && followVideoId.value?.length !== 0) {
+      // 存在取消关注 刷新列表
+      followVideoId.value = []
+      setFollowLoading(true); // 设置加载状态
+      state.followVideoList = []; // 清空关注视频列表
+      await getFollowVideoList();
     }
   }
 });
