@@ -470,7 +470,7 @@ async function onChange(e) {
 }
 /** 点击收藏首帧图 */
 function handleClickCollectionImg(id: string) {
-  console.log("点击收藏首帧图", id);
+  // console.log("点击收藏首帧图", id);
   // storage.set(state.collectionList);
   videoDetailsList.collectionVideoList = state.collectionList
   // 跳转到收藏详情页
@@ -488,7 +488,7 @@ const shareInfo = ref({
 });
 /** 更新分享信息 */
 const updateShareInfo = (info) => {
-  console.log("updateShareInfo", info);
+  // console.log("updateShareInfo", info);
   shareInfo.value = info;
 };
 /** 设置页面的分享信息 */
@@ -1064,7 +1064,7 @@ onLoad(
         timingFunc: 'easeIn'
       }
     });
-    console.log("页面加载", options);
+    // console.log("页面加载", options);
     if (activeName.value === "recommend") {
     // 是否从分享进入
     let addVideoData = {};
@@ -1116,7 +1116,7 @@ onShow(async () => {
 
 /** 监听 */
 watch(routeRef, async (newVal, oldVal) => {
-  console.log("监听路由变化", newVal, oldVal);
+  // console.log("监听路由变化", newVal, oldVal);
   if (oldVal?.url !== null && oldVal?.url == routesMap[RouteName.Login].path) {
     // 判断是否登录
     if (!token.value) {
@@ -1131,8 +1131,9 @@ watch(routeRef, async (newVal, oldVal) => {
       await getCollectionVideoList();
     }
   }
-  if (oldVal?.url !== null && oldVal?.url == routesMap[RouteName.CollectionVideoDetail].path) resetPropsParamRef()
   if (oldVal?.url !== null && oldVal?.url == routesMap[RouteName.VideoMyPage].path) {
+    // 重置二级跳转数据
+    resetPropsParamRef()
     if(activeName.value === "follow" && followVideoId.value?.length !== 0) {
       // 存在取消关注 刷新列表
       followVideoId.value = []

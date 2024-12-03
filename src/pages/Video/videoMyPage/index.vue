@@ -74,7 +74,7 @@ import { useVideoData } from "../hooks/useVideoState"
 const { videoDetailsList,updateRecommendVideoList,updateFollowVideoId } = useVideoData()
 const { token, openId } = storeToRefs(userInfoStore());
 const userStore = userInfoStore();
-const { userIdRef,propsParamRef} = useVideoComment()
+const { userIdRef,propsParamRef,getUserInfoFn} = useVideoComment()
 const { rectInfo } = useRectInfo();
 const myVideoList = ref([])
 const isLoading = ref<boolean>(true)
@@ -215,35 +215,40 @@ onLoad(async(e)=>{
   // userMsg.value.customerName = e.customerName ?? ""
   // userMsg.value.isFollowed = e.isFollowed == 1 ? true:false
   userMsg.value = e.customerId ? propsParamRef.value[e.customerId]:propsParamRef.value["0001"]
-  console.log(propsParamRef.value["0001"],22222,e.customerId);
-  
   await getUserHomeVideoList()
 })
 onMounted(()=>{
  
 })
 onShow(async(e)=>{
-  // 已登录时获取关注状态
-  if(token.value){
-    try {
-      const res = await isFollow(userMsg.value.customerId)
-        userMsg.value.isFollowed = res || false
-        // 更新
-        myVideoList.value.forEach((video) => {
-          if(userIdRef.value == userMsg.value.customerId){
-            video.isFollowed = true
-          }else{
-            video.isFollowed = userMsg.value.isFollowed;
+  //先判断是否需要查询状态
+  if(typeof propsParamRef.value[userMsg.value.customerId].isFollowed !== 'boolean'){
+    if(token.value){
+      try {
+        const res = await isFollow(userMsg.value.customerId)
+          userMsg.value.isFollowed = res || false
+          if(!userIdRef.value && typeof res !== 'boolean'){
+            await getUserInfoFn()
           }
-        });
-      } catch (error) {
-        // uni.showToast({
-        //   title: "获取关注状态异常",
-        //   icon: "none",
-        //   mask: true,
-        // });
-      }
+        } catch (error) {
+          // uni.showToast({
+          //   title: "获取关注状态异常",
+          //   icon: "none",
+          //   mask: true,
+          // });
+        }
+    }
+  }else{
+    userMsg.value.isFollowed = propsParamRef.value[userMsg.value.customerId].isFollowed
   }
+  // 更新
+  myVideoList.value.forEach((video) => {
+    if(userIdRef.value == userMsg.value.customerId){
+      video.isFollowed = true
+    }else{
+      video.isFollowed = userMsg.value.isFollowed;
+    }
+  });
 })
 /** 返回 */
 function goBack() {
