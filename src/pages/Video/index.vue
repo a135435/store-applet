@@ -413,11 +413,12 @@ async function onBeforeChange(event) {
     }
     if(!mineInfoRef.value.id){
       await getUserInfoFn()
-    }
-    goToMyVideo({
+    }else{
+      goToMyVideo({
       customerName:mineInfoRef.value.nickname,
       publisherId:mineInfoRef.value.id,
       customerImg:mineInfoRef.value.img})
+    }
     event.detail.callback(false)
   }
   event.detail.callback(true)
