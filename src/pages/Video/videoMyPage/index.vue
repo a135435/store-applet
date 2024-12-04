@@ -21,7 +21,7 @@
         <image class="avatar" :src="userMsg.customerImg?userMsg.customerImg:defaultAvatar" mode="scaleToFill" />
         <view class="info-wrapper">
           <view class="name">{{ userMsg.customerName }}</view>
-          <view class="follow-btn" @click="handleFollow" v-if="userIdRef != userMsg.customerId">
+          <view class="follow-btn" @click="handleFollow" v-if="info.id != userMsg.customerId">
             <image :src="addLight" class="follow-icon" v-if="!userMsg.isFollowed" />
             <text>{{userMsg.isFollowed?'已关注':'关注'}}</text>
           </view>
@@ -72,9 +72,9 @@ import { userInfoStore } from "@/stores/modules/user";
 import { useVideoComment } from "@/components/VideoComment/hook/useVideoComment"
 import { useVideoData } from "../hooks/useVideoState"
 const { videoDetailsList,updateRecommendVideoList,updateFollowVideoId } = useVideoData()
-const { token, openId } = storeToRefs(userInfoStore());
+const { token, openId,info } = storeToRefs(userInfoStore());
 const userStore = userInfoStore();
-const { userIdRef,propsParamRef,getUserInfoFn} = useVideoComment()
+const { propsParamRef } = useVideoComment()
 const { rectInfo } = useRectInfo();
 const myVideoList = ref([])
 const isLoading = ref<boolean>(true)
@@ -141,12 +141,11 @@ async function getUserHomeVideoList() {
     }
     // 更新
     myVideoList.value.forEach((video) => {
-      if(userIdRef.value == userMsg.value.customerId){
+      if(info.value.id == userMsg.value.customerId){
         video.isFollowed = true
       }else{
         video.isFollowed = userMsg.value.isFollowed;
       }
-      
     });
   } catch (error) {
     uni.showToast({
@@ -222,28 +221,23 @@ onMounted(()=>{
 })
 onShow(async(e)=>{
   //先判断是否需要查询状态
-  if(typeof propsParamRef.value[userMsg.value.customerId].isFollowed !== 'boolean'){
-    if(token.value){
-      try {
-        const res = await isFollow(userMsg.value.customerId)
-          userMsg.value.isFollowed = res || false
-          if(!userIdRef.value && typeof res !== 'boolean'){
-            await getUserInfoFn()
-          }
-        } catch (error) {
-          // uni.showToast({
-          //   title: "获取关注状态异常",
-          //   icon: "none",
-          //   mask: true,
-          // });
-        }
-    }
+  if(token.value && typeof propsParamRef.value[userMsg.value.customerId].isFollowed !== 'boolean'){
+    try {
+      const res = await isFollow(userMsg.value.customerId)
+        userMsg.value.isFollowed = res || false
+      } catch (error) {
+        // uni.showToast({
+        //   title: "获取关注状态异常",
+        //   icon: "none",
+        //   mask: true,
+        // });
+      }
   }else{
     userMsg.value.isFollowed = propsParamRef.value[userMsg.value.customerId].isFollowed
   }
   // 更新
   myVideoList.value.forEach((video) => {
-    if(userIdRef.value == userMsg.value.customerId){
+    if(info.value.id == userMsg.value.customerId){
       video.isFollowed = true
     }else{
       video.isFollowed = userMsg.value.isFollowed;
