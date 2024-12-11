@@ -227,7 +227,8 @@ const getCheckOut = () => {
         // orderItemList.value = isIntegral.value ? res?.mixPointPaymentDTO.orderItemList : res?.onlinePaymentDTO.orderItemList
         if (isIntegral.value) {
             orderItemList.value = res?.mixPointPaymentDTO.orderItemList
-            money.value = mixPointPaymentDTO.value.onlinePayment
+            money.value = mixPointPaymentDTO.value.onlinePayment;
+            payType.value = PayTypeEnum.PointAndOnlinePay
         } else {
             orderItemList.value = onlinePaymentDTO.value 
             ? onlinePaymentDTO.value.orderItemList
@@ -239,11 +240,12 @@ const getCheckOut = () => {
             : cashOnDeliveryDTO.value 
             ? cashOnDeliveryDTO.value.onlinePayment 
             : downPaymentDTO.value.onlinePayment;
+            payType.value = onlinePaymentDTO.value ? PayTypeEnum.OnlinePay : cashOnDeliveryDTO.value ? PayTypeEnum.LogisticsPay : PayTypeEnum.EarnestPay
+
         }
         requestNo.value = res['request-no']
         // money.value = isIntegral.value ? mixPointPaymentDTO.value.onlinePayment : onlinePaymentDTO.value.onlinePayment;
         console.log(res, 'res', onlinePaymentDTO.value);
-        payType.value = onlinePaymentDTO.value ? PayTypeEnum.OnlinePay : cashOnDeliveryDTO.value ? PayTypeEnum.LogisticsPay : PayTypeEnum.EarnestPay
     }).catch(err => {
         console.log(err);
 

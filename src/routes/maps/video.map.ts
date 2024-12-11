@@ -18,4 +18,13 @@ export const Video:RoutesMap = {
             "navigationStyle": "custom"
         }
     },
+    [RouteName.VideoMyPage]:{
+        "path": "pages/Video/videoMyPage/index",
+        "style": {
+           "navigationBarTitleText": "",
+            "enablePullDownRefresh": false,
+            "navigationStyle": "custom"
+        }
+        
+    },
 }

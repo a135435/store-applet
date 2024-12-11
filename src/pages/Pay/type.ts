@@ -7,7 +7,7 @@ export const enum PayTypeEnum {
     EarnestPay,
     /**积分支付 */
     PointPay,
-    /**定金和积分支付 */
+    /**现金和积分支付 */
     PointAndOnlinePay
 }
 export interface OrderPayTypeDTO {

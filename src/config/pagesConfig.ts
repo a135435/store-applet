@@ -41,7 +41,8 @@ export const prodConfig:PagesConfig = {
 		routesMap[RouteName.PointsExchange],
 		routesMap[RouteName.jtLogin],
 		routesMap[RouteName.Video],
-		routesMap[RouteName.CollectionVideoDetail]
+		routesMap[RouteName.CollectionVideoDetail],
+		routesMap[RouteName.VideoMyPage]
 	],
 	"globalStyle": {
 		"navigationBarTextStyle": "black",

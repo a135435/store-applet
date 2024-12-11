@@ -9,7 +9,7 @@
 			<scroll-view :scroll-y="true" class="popup-scroll" 	:scroll-into-view="isUserCommentId"	@scrolltolower="handleLoad">
 				<view class="popup-container">
 					<view class="popup-content" v-if="props.videoMsg.description">
-						<view class="con-img">
+						<view class="con-img" @click="goToMyVideo(props.videoMsg)">
 							<van-image round width="64rpx" height="64rpx" style="border-radius:32rpx" fit="contain" :src="props.videoMsg.customerImg ||DefaultAvatar" />
 						</view>
 						<view class="con-msg">
@@ -28,7 +28,12 @@
 								item.userId == userIdRef ||
 								item.isAuthor == 1
 							">
-								<view class="con-img">
+								<view class="con-img" 
+								@click="goToMyVideo({
+									customerName:item.nickname,
+									publisherId:item.userId,
+									customerImg:item.img,
+								})">
 									<van-image round width="64rpx" height="64rpx" style="border-radius:32rpx" fit="contain" :src="item.img||DefaultAvatar" />
 								</view>
 								<view class="con-msg">
@@ -115,7 +120,8 @@ const {
 	userIdRef,
 	likeVideoComment,
 	isUserCommentId,
-	token
+	token,
+	goToMyVideo
 } = useVideoComment()
 const emits = defineEmits<{
 	(e: "update:show", val: boolean): void;

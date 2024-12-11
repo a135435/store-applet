@@ -11,6 +11,9 @@ import { videoCommentPage,
 import { getUserInfo } from "@/services/api/user";
 import { userInfoStore } from "@/stores/modules/user";
 import { storeToRefs } from "pinia";
+import useCommon from "@/hooks/useCommon";
+import { navigateTo } from "@/routes/utils/navigateUtils";
+import { RouteName } from "@/routes/enums/routeNameEnum";
 type commentPageVOType =  {
 	current: number,
   size: number,
@@ -32,11 +35,17 @@ const isLoadingRef = ref<boolean>(false)
 const loadStatusRef = ref<"loading" | "noData">("loading");
 const commentList = ref<any>([])
 const userIdRef = ref<any>(null)
+const mineInfoRef = ref<any>({
+  id:'',
+  nickname:'',
+  img:''
+})
 const commentVal = ref<string>('')
 const isUserCommentId = ref<string>('')
 const inputType = ref<boolean>(false)
 const isLike = ref<boolean>(false)
 const { token } = storeToRefs(userInfoStore());
+const { jumpToUrl } = useCommon()
 /**获取视频评论
  * @param {string} videoId 视频ID
  */
@@ -207,6 +216,7 @@ const getUserInfoFn = async() => {
   try {
     const res =  await getUserInfo()
     userIdRef.value = res.id
+    mineInfoRef.value = res
   } catch (err) {
       const errText = err.data?.message || '获取个人信息失败'
       uni.showToast({
@@ -263,6 +273,31 @@ function resetPage() {
   commentTotal.value = 0  
   commentList.value = []
 }
+const initProps = {
+"0001":{
+    customerId : '',
+    isFollowed : false,
+    customerName : "-",
+    customerImg : "",
+  }
+}
+// 多个二级跳转参数
+const propsParamRef = ref({...initProps})
+//跳转视频主页
+function goToMyVideo(data) {
+  const { customerImg,customerName,isFollowed='-',publisherId} = data
+  propsParamRef.value[publisherId]= {customerImg,customerName,isFollowed,customerId:publisherId}
+	// jumpToUrl('VideoMyPage')
+  navigateTo({
+    url: RouteName.VideoMyPage,
+    props: {
+      customerId : publisherId,
+    },
+  });
+}
+function resetPropsParamRef() {
+  propsParamRef.value = {...initProps}
+}
 
 export function useVideoComment(){
     return {
@@ -284,6 +319,10 @@ export function useVideoComment(){
       commentConfigReactive,
       getCommentConfigsFn,
       isUserCommentId,
-      token
+      token,
+      goToMyVideo,
+      mineInfoRef,
+      propsParamRef,
+      resetPropsParamRef
     }
 }

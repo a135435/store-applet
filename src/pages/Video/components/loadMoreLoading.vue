@@ -1,5 +1,5 @@
 <template>
-    <view class="loading-box">
+    <view class="loading-box" :style="{'background':props.background}">
       <view class="loading-wrap">
         <view class="dot dot-spin">
           <view class="dot-item"></view>
@@ -14,6 +14,11 @@
   </template>
   
   <script setup lang="ts" name="Loading">
+/** props */
+const props = withDefaults(defineProps<{background:string}>(), {
+  background:"linear-gradient( 180deg, rgba(0,0,0,0.4) 0%, #000000 100%)"
+});
+
   </script>
   
   <style scoped>
@@ -24,7 +29,7 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    background: linear-gradient( 180deg, rgba(0,0,0,0.4) 0%, #000000 100%);
+    /* background: linear-gradient( 180deg, rgba(0,0,0,0.4) 0%, #000000 100%); */
   }
   .loading-wrap {
     display: flex;

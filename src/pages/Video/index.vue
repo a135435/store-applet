@@ -17,6 +17,8 @@
         lazy-render
         :active="activeName"
         @change="onChange"
+        @before-change="onBeforeChange"
+        :use-before-change="true"
         swipeable
         color="#fff"
         line-width="40rpx"
@@ -42,10 +44,11 @@
                   <image
                     :src="item?.customerImg ? item?.customerImg : defaultAvatar"
                     class="avatar"
+                    @click.stop="goToMyVideo(item)"
                   />
                   <!-- 关注 -->
                   <view
-                    v-if="!item?.isFollowed && userInfo?.id !== item?.publisherId"
+                    v-if="!item?.isFollowed && info?.id !== item?.publisherId"
                     class="options"
                     :class="{ 'options-active': !item?.isFollowed && follow }"
                     @click.stop="handleAttention(item, state.recommendVideoList)"
@@ -146,7 +149,7 @@
                   </view>
                 </view>
                 <!-- 作者 -->
-                <view class="video-author">{{ `@${item?.customerName}` }}</view>
+                <view class="video-author" @click.stop="goToMyVideo(item)">{{ `@${item?.customerName}` }}</view>
                 <!-- 视频文案 -->
                 <view class="video-desc">{{ item?.description }}</view>
               </template>
@@ -175,6 +178,7 @@
                   <image
                     :src="item?.customerImg ? item?.customerImg : defaultAvatar"
                     class="avatar"
+                    @click.stop="goToMyVideo(item)"
                   />
                   <!-- 关注 -->
                   <view
@@ -279,7 +283,7 @@
                   </view>
                 </view>
                 <!-- 作者 -->
-                <view class="video-author">{{ `@${item?.customerName}` }}</view>
+                <view class="video-author" @click.stop="goToMyVideo(item)">{{ `@${item?.customerName}` }}</view>
                 <!-- 视频文案 -->
                 <view class="video-desc">{{ item?.description }}</view>
               </template>
@@ -310,6 +314,9 @@
             <!-- 视频加载中 -->
             <VideoLoading :loading="isCollectionLoading" />
           </view>
+        </van-tab>
+        <van-tab title="我的" name="mine">
+          <view class="tab-content"></view>
         </van-tab>
         <template #nav-right>
           <view style="width: 200px"></view>
@@ -369,58 +376,104 @@ import Price from "./components/price.vue";
 import useCommon from "@/hooks/useCommon";
 import { useVideoComment } from "@/components/VideoComment/hook/useVideoComment"
 import { useVideoBuy } from "./hooks/useVideoState"
-
+import { useVideoData } from "./hooks/useVideoState"
+const { videoDetailsList,followVideoId,state } = useVideoData()
 const { routeRef } = useRoute();
 const { jumpToUrl } = useCommon()
 const { goodsBuy } = useVideoBuy()
-const storage = createCacheStorage(CacheConfig.Collection);
+// const storage = createCacheStorage(CacheConfig.Video);
 /** 用户状态 */
-const { token, openId, userInfo } = storeToRefs(userInfoStore());
+const { token, openId, info } = storeToRefs(userInfoStore());
 const userStore = userInfoStore();
-const { getCommentConfigsFn,commentConfigReactive } = useVideoComment()
+const { getCommentConfigsFn,commentConfigReactive,getUserInfoFn,mineInfoRef,goToMyVideo,resetPropsParamRef } = useVideoComment()
 /** tabbar */
 const { setSelectedTabKey, setTabbarDisplay } = useTabbar();
 const { rectInfo } = useRectInfo();
 const recommendVideoPlayRef = ref<InstanceType<typeof VideoPlay> | null>(null);
 const followVideoPlayRef = ref<InstanceType<typeof VideoPlay> | null>(null);
 
-/** 视频数据 */
-const state = reactive({
-  recommendVideoList: [],
-  followVideoList: [],
-  collectionList: [],
-});
+// /** 视频数据 */
+// const state = reactive({
+//   recommendVideoList: [],
+//   followVideoList: [],
+//   collectionList: [],
+// });
+const isUserLogin = ref<boolean>(false)
+// 阻止对应tab切换
+async function onBeforeChange(event) {
+  const { name } = event.detail;
+  if(name == "mine"){
+    // 判断是否登录
+    if (!token.value) {
+      isUserLogin.value = true
+      navigateTo({
+        url: RouteName.Login,
+      });
+      return;
+    }
+    if(!mineInfoRef.value.id){
+      await getUserInfoFn()
+    }else{
+      goToMyVideo({
+      customerName:mineInfoRef.value.nickname,
+      publisherId:mineInfoRef.value.id,
+      customerImg:mineInfoRef.value.img})
+    }
+    event.detail.callback(false)
+  }
+  event.detail.callback(true)
+}
 
 /** tab状态 */
-const activeName = ref<"recommend" | "follow" | "collection">("recommend");
+const activeName = ref<"recommend" | "follow" | "collection" | "mine">("recommend");
 
 /** tab切换 */
 async function onChange(e) {
+  // 设置当前激活的标签名称
   activeName.value = e.detail.name;
+
+  // 重置分享信息
   shareInfo.value = { title: "", imageUrl: "", videoId: null };
-  if (activeName.value === "recommend") {
-    followVideoPlayRef.value?.pause();
-    recommendVideoPlayRef.value?.play();
-  } else if (activeName.value === "follow") {
-    recommendVideoPlayRef.value?.pause();
-    // 请求关注页视频列表
-    setFollowLoading(true);
-    state.followVideoList = [];
-    await getFollowVideoList();
-    followVideoPlayRef.value?.play();
-  } else if (activeName.value === "collection") {
-    recommendVideoPlayRef.value?.pause();
-    followVideoPlayRef.value?.pause();
-    // 请求收藏页视频列表
-    pageVO.current = 1;
-    setCollectionLoading(true);
-    await getCollectionVideoList();
+
+  // 暂停所有视频播放
+  recommendVideoPlayRef.value?.pause();
+  followVideoPlayRef.value?.pause();
+
+  switch (activeName.value) {
+    case "recommend":
+      // 播放推荐视频
+      recommendVideoPlayRef.value?.play();
+      break;
+
+    case "follow":
+      // 加载关注视频列表并播放
+      setFollowLoading(true); // 设置加载状态
+      state.followVideoList = []; // 清空关注视频列表
+      await getFollowVideoList(); // 请求关注页视频列表
+      followVideoPlayRef.value?.play();
+      break;
+
+    case "collection":
+      // 加载收藏视频列表
+      pageVO.current = 1; // 重置分页
+      setCollectionLoading(true); // 设置加载状态
+      await getCollectionVideoList(); // 请求收藏页视频列表
+      break;
+
+    case "mine":
+      
+      break;
+
+    default:
+      // 默认情况：所有视频保持暂停
+      break;
   }
 }
-
 /** 点击收藏首帧图 */
 function handleClickCollectionImg(id: string) {
-  console.log("点击收藏首帧图", id);
+  // console.log("点击收藏首帧图", id);
+  // storage.set(state.collectionList);
+  videoDetailsList.collectionVideoList = state.collectionList
   // 跳转到收藏详情页
   navigateTo({
     url: RouteName.CollectionVideoDetail,
@@ -436,7 +489,7 @@ const shareInfo = ref({
 });
 /** 更新分享信息 */
 const updateShareInfo = (info) => {
-  console.log("updateShareInfo", info);
+  // console.log("updateShareInfo", info);
   shareInfo.value = info;
 };
 /** 设置页面的分享信息 */
@@ -964,8 +1017,6 @@ async function getCollectionVideoList() {
     } else if (isArray(res)) {
       state.collectionList.push(...res);
     }
-
-    storage.set(state.collectionList);
   } catch (error) {
     uni.showToast({
       title: "获取收藏页视频失败",
@@ -1014,7 +1065,7 @@ onLoad(
         timingFunc: 'easeIn'
       }
     });
-    console.log("页面加载", options);
+    // console.log("页面加载", options);
     if (activeName.value === "recommend") {
     // 是否从分享进入
     let addVideoData = {};
@@ -1041,6 +1092,27 @@ onLoad(
 onShow(async () => {
   setSelectedTabKey(routesMap[RouteName.Video].path);
   setTabbarDisplay(true);
+  // 登录返回跳转主页
+  if(!token.value) isUserLogin.value = false
+  if(isUserLogin.value){
+    isUserLogin.value = false
+    if(!mineInfoRef.value.id){
+      try {
+        uni.showLoading({
+          title: "加载中...",
+          mask: true,
+        });
+        await getUserInfoFn()
+        uni.hideLoading();
+      } catch (error) {
+        uni.hideLoading();
+      }
+    }
+    goToMyVideo({
+      customerName:mineInfoRef.value.nickname,
+      publisherId:mineInfoRef.value.id,
+      customerImg:mineInfoRef.value.img})
+  }
 });
 
 /** 监听 */
@@ -1058,6 +1130,17 @@ watch(routeRef, async (newVal, oldVal) => {
       setCollectionLoading(true);
       pageVO.current = 1;
       await getCollectionVideoList();
+    }
+  }
+  if (oldVal?.url !== null && oldVal?.url == routesMap[RouteName.VideoMyPage].path) {
+    // 重置二级跳转数据
+    resetPropsParamRef()
+    if(activeName.value === "follow" && followVideoId.value?.length !== 0) {
+      // 存在取消关注 刷新列表
+      followVideoId.value = []
+      setFollowLoading(true); // 设置加载状态
+      state.followVideoList = []; // 清空关注视频列表
+      await getFollowVideoList();
     }
   }
 });
