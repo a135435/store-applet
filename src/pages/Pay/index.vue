@@ -252,7 +252,7 @@ const getCheckOut = () => {
             icon: 'none'
         })
     }).finally(()=>{
-        uni.hideLoading()
+        wx.hideLoading({noConflict:true})
     })
 }
 
@@ -338,7 +338,7 @@ const confirmPay = () => {
         }).catch(err => {
             isTwo409(err)
         }).finally(() => {
-            uni.hideLoading()
+            wx.hideLoading({noConflict:true})
         })
     }
 }
@@ -380,7 +380,7 @@ const wxPayFn = () => {
     }).catch(err => {
         isTwo409(err)
     }).finally(() => {
-        uni.hideLoading()
+        wx.hideLoading({noConflict:true})
     })
 }
 
