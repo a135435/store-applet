@@ -307,17 +307,18 @@ import "@/static/css/quill.bubble.css"
 import "@/static/css/quill.core.css"
 import "@/static/css/quill.snow.css"
 import { storeToRefs } from "pinia";
-interface Options { id: string, type: string, isIntegral: GoodsExistIntegralType, skuId: string, placeOrder: string }
+import {querySharingInfo} from "@/services/api/product";
+interface Options { id: string, type: string, isIntegral: GoodsExistIntegralType, skuId: string, placeOrder: string ,sharingInfo: string}
 const { jumpToUrl, rectInfo, handleBack, contactUs } = useCommon()
 const { token, isBindGroup } = storeToRefs(userInfoStore())
 const { storeQuality } = systemStore()
 const { tempGoodsInfo, initSaled, showSku, detailId, productInsertsDTO, existIntegral, productImgDTOList, isInitSku, placeOrder, customStyleTag, getDetail,
-	modalType, productRemark, _btnType, curType, showIntegralModal,firstImg } = useGoodsInfo()
+	modalType, productRemark, _btnType, curType, showIntegralModal,firstImg,setSharingInfo } = useGoodsInfo()
 const { getCartCount, tempCartNum, showCartModal, btnMap } = useCartInfo()
 const { handleSave, curSku, curGoodsInfo, skuList, discountPrice, isExistActivePrice, setMinSkuData } = useCart({ goodsInfo: tempGoodsInfo, isWatchGoods: false, placeOrder, existIntegral })
 const { tagList, expressTagList, showExpressTip, customTagStyle } = useCureInfo(tempGoodsInfo, curGoodsInfo)
 const { showPreview, handleSwiperChange,handlePreview,playVideo,goodsVideoRef, previewList, curSwiperStatus, videoPlayStatus,closePreview } = usePreview(productImgDTOList)
-
+const sharingInfo = ref(null)
 const handleShowModal = (type: GoodsDetailModalType, _modalType?: BtnType) => {
 	if (!token.value) {
 		jumpToUrl('Login')
@@ -358,11 +359,14 @@ const handleRefresh = () => {
 }
 //分享
 onShareAppMessage((res) => {
+  let pages = getCurrentPages();
+  let currentPage = pages[pages.length - 1];
 	const title = tempGoodsInfo.value.type == GoodsType.OTC_DRUG ? `[${tempGoodsInfo.value.frontName}]${tempGoodsInfo.value.name}${curGoodsInfo.value.name}` : tempGoodsInfo.value.frontName
-	return {
+  return {
 		title,
 		desc: '',
-		imageUrl: tempGoodsInfo.value.path
+		imageUrl: tempGoodsInfo.value.path,
+    path: currentPage.$page.fullPath + `&sharingInfo=${sharingInfo.value}`,
 	}
 })
 watch(() => token.value, () => {
@@ -376,13 +380,21 @@ onLoad((options: Options) => {
 		isInitSku.value = false
 		curSku.value = options.skuId
 	}
-	getDetail(() => {
-		if (!isInitSku.value) {
-			return
-		}
-		curSku.value = ''
-		setMinSkuData()
-	})
+	getDetail(async () => {
+    if (!isInitSku.value) {
+      return
+    }
+    setSharingInfo(options.sharingInfo || '')
+    curSku.value = ''
+    setMinSkuData()
+    if (token.value) {
+      try {
+        sharingInfo.value = await querySharingInfo();
+      } catch (e) {
+        console.log(e)
+      }
+    }
+  })
 	if (token.value && existIntegral.value == GoodsExistIntegralEnum.NotExist) {
 		getCartCount()
 	}

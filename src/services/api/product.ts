@@ -8,6 +8,7 @@ const enum ProductApiEnum{
 	pageLogin = '/applet/product/manage/pageLogin',
 	pageSearchProduct = '/applet/product/entity/pageSearchProduct',
 	dosageForm = "/product/manage/get/dosageForm",
+	getSharingInfo = "/applet/customerEntity/getSharingInfo", // 获取分享信息
 }
 
 export async function goodsDetail(id:string){
@@ -51,7 +52,11 @@ export async function queryDosageForm(params = {}){
 	})
 }
 
-
+export async function querySharingInfo(){
+	return JRequest.get({
+		url: ProductApiEnum.getSharingInfo,
+	})
+}
 
 //购物车
 const enum CartApiEnum{

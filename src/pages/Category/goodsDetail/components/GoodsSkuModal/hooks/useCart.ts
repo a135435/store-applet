@@ -221,6 +221,7 @@ export default function ({
       const routeProps = {
         orderInfo: encodeURIComponent(JSON.stringify(orderInfo)),
         type: goodsInfo.value.type,
+        sharingInfo: goodsInfo.value.sharingInfo,
         placeOrder: placeOrder.value,
       };
       // if (

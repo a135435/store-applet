@@ -194,6 +194,7 @@ onLoad((e) => {
 
 	isIntegral.value = e.isIntegral == '1'
 	goodsData.value = params.cartItemDTOList
+  sharingInfo.value = e.sharingInfo
 	money.value = params.money
 	goodsAmount.value = params.goodsAmount
 	totalPoints.value = params.totalPoints
@@ -256,6 +257,7 @@ const isShowrecipeInfo = ref<boolean>(true)
 const goodsData = ref<any>([])		// 商品数据
 const money = ref<number>(0)		// 订单总金额
 const goodsAmount = ref<number>(0)		// 商品总金额
+const sharingInfo = ref<string>('')		// 分享key
 const shippingFee = ref<number>(0)		// 运费
 const requestNo = ref<string>('')		// 请求单号
 const isDefaultAddress = ref<boolean>(false)
@@ -297,6 +299,7 @@ const payFn = async () => {
 		customerAddressVO: defaultAddress,
 		money: money.value,
 		payType: 1,
+    sharingInfo: sharingInfo.value,
 		...(presId.value ? { presId: presId.value } : {})
 	}
 	reuseNum.value = 0

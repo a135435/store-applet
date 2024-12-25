@@ -82,6 +82,9 @@ export default function () {
       });
     }
   };
+  const setSharingInfo = (str) => {
+    tempGoodsInfo.value.sharingInfo = str
+  }
   const customStyleTag = computed<StyleValue>(() => {
     return {
       backgroundColor: "#F8F8F8",
@@ -106,6 +109,7 @@ export default function () {
     productImgDTOList,
     isInitSku,
     placeOrder,
-    firstImg
+    firstImg,
+    setSharingInfo
   };
 }
