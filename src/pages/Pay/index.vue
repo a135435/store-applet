@@ -382,7 +382,7 @@ const wxPayFn = () => {
     }).catch(err => {
         isTwo409(err)
     }).finally(() => {
-        wx.hideLoading({noConflict:true})
+        // wx.hideLoading({noConflict:true})
     })
 }
 

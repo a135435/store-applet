@@ -39,11 +39,12 @@ export function UserPayment() {
             signType: response.signType,
             paySign: response.paySign,
             success(res) {
+                wx.hideLoading({noConflict:true});
                 getPayStatusFn(orderCode)
             },
             fail(err) {
                 console.log(err, '支付错误回调');
-
+                wx.hideLoading({noConflict:true});
                 try {
                     const res = wx.getDeviceInfo();
                     // 判断是不是移动设备
@@ -67,6 +68,7 @@ export function UserPayment() {
      * @description 打开富友小程序支付
      */
     const fuiouPayFn = (token,payType:PayTypeEnum, isIntegral: GoodsExistIntegralEnum) => {
+        wx.hideLoading({noConflict:true})
         payTypeRef.value = payType;
         isIntegralRef.value = isIntegral == GoodsExistIntegralEnum.Exist
         uni.openEmbeddedMiniProgram({
