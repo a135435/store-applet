@@ -240,14 +240,12 @@ const buttonClick = (btn:boolean,obj: card_list,completeType:number) => {
   OrderCode.value = obj.code
   FromType.value = obj.fromType
   card_static.value = obj.status
-  FromType.value = obj.fromType
-  card_static.value = obj.status
   wxPayNo.value = obj.wxPayNo
   if (btn){
     switch (card_static.value) {
       case OrderStatusEnum.Unpaid:
         // 付款
-        if (OrderFromType.GmPlaceOrder == 3){
+        if (OrderFromType.GmPlaceOrder == FromType.value){
           showDialog(OrderCode.value,3)
         } else {
           PostPayOrder(OrderCode.value)

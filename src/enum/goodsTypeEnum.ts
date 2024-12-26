@@ -15,12 +15,20 @@ export const enum GoodsExistIntegralEnum{
 }
 
 export const enum OrderFromType {
-    /**群管分享 */
-    GmShare = 1,
+    /**社群会员自主下单 */
+    MEMBER = 1,
     /**自然流量 */
-    NaturalFlow,
+    SEARCH,
     /**群管代下单 */
     GmPlaceOrder,
     /**T9系统订单 */
-    T9Ecm
+    T9Ecm,
+    /**群管自主下单 */
+    GM,
+    /**社群经销商自主下单 */
+    DEALER,
+    /**群管分享 */
+    GmShare,
+    /**社群经销商分享 */
+    NaturalFlow,
 }
