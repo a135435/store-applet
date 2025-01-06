@@ -1,7 +1,8 @@
 import { defineStore } from "pinia";
 import { stores } from "@/stores";
 import { StoreNamesEnum,StoreQualityEnum , StorePayMode , StoreFyPayMode,StoreTypeEnum , NowOrderType } from "@/enum/storeNamesEnum";
-
+import { createCacheStorage } from "@/utils/cache/storage";
+import { CacheConfig } from "@/utils/cache/config";
 export interface SystemInterface{
     /** 版本 */
     version:string,
@@ -20,7 +21,9 @@ export interface SystemInterface{
     /** 商城类型 */
     storeType:number,
     /**当前订单类型 */
-    nowOrderType:NowOrderType
+    nowOrderType:NowOrderType,
+    /** 邀请key  */
+    inviteKey:string
 }
 export const systemStore = defineStore(StoreNamesEnum.system, {
     state: ():SystemInterface => {
@@ -32,7 +35,8 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
         payMode:StorePayMode.weChatPay,
         fyPayMode:StoreFyPayMode.currentApp,
         storeType:StoreTypeEnum.medicine,
-        nowOrderType:NowOrderType.StoreOrder
+        nowOrderType:NowOrderType.StoreOrder,
+        inviteKey:''
       };
     },
     actions: {
@@ -62,6 +66,13 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
       },
       setNowOrderType(type){
         this.nowOrderType = type
+      },
+      setInviteKey(key:string){
+        console.log('存key了没',key);
+        
+        this.inviteKey = key;
+        const authStorage = createCacheStorage(CacheConfig.InviteKey);
+        authStorage.set(key);
       }
     },
     getters:{

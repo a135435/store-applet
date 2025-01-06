@@ -1,12 +1,13 @@
 <template>
     <view class="level-view" @click="toIntegral" :style="{background:`url(${vipBg})` ,backgroundSize: '100% 100%' }"  >
-        <image
+        <!-- <image
         class="logo"
             :src="vipLogo"
             mode="scaleToFill"
-        />
+        /> -->
         <view class="LVInfo" >
             <view class="LVTitle" >{{presentLevel.title}}</view>
+            <view class="line" ></view>
             <view class="LVNeedNext" >{{presentLevel.needIntegral}}</view>
         </view>
         <view class="rightBtn" ><view class="text" :data-content="'LV'+presentLevel.sort" >LV{{presentLevel.sort}}</view></view>
@@ -34,10 +35,10 @@ const props = defineProps<{ presentLevel: any }>()
     position: relative;
     width: 100%;
     height: 100rpx;
-    margin-top: 32rpx ;
+    // margin-top: 32rpx ;
     display: flex;
     align-items: center;
-    padding: 0rpx 40rpx;
+    padding: 0rpx 20rpx;
     box-sizing: border-box;
     justify-content: space-between;
     background-repeat: no-repeat;
@@ -48,14 +49,26 @@ const props = defineProps<{ presentLevel: any }>()
     }
     .LVInfo{
         flex: 1;
+        display: flex;
+        align-items: center;
         width: 80%;
         color: white;
+        gap: 16rpx;
         .LVTitle{
+            font-size: 40rpx;
             font-family:"yousheziti" ;
+            // 渐变
+            color: #E9CDB9 ;
         }
         .LVNeedNext{
             font-size: 16rpx;
             letter-spacing: 3rpx;
+            color: #DBC4AC;
+        }
+        .line{
+            height: 28rpx;
+            width: 2rpx;
+            background: linear-gradient( 270deg, rgba(255,255,255,0.3) 0%, #E9CDB9 50%, rgba(255,255,255,0.3) 100%);
         }
     }
     .rightBtn{
@@ -69,22 +82,22 @@ const props = defineProps<{ presentLevel: any }>()
         border-radius: 48rpx;
         border:#FFD2B5 1px solid ;
         .text{
-            background: white;
-            -webkit-background-clip: text;
-            -webkit-text-stroke: 1rpx white;
+            // background: white;
+            // -webkit-background-clip: text;
+            // -webkit-text-stroke: 1rpx white;
             line-height: 28rpx;
-            color: transparent;
-            position: relative;
-            &::after {
-                content: attr(data-content);
-                background: linear-gradient(to right, #FF532F, #FF9E2F);
-                -webkit-background-clip: text;
-                text-align: center !important;
-                -webkit-text-stroke: 0;
-                position: absolute;
-                top: 0;
-                left: 0;
-            }
+            color: #333333;
+            // position: relative;
+            // &::after {
+            //     content: attr(data-content);
+            //     background: linear-gradient(to right, #FF532F, #FF9E2F);
+            //     -webkit-background-clip: text;
+            //     text-align: center !important;
+            //     -webkit-text-stroke: 0;
+            //     position: absolute;
+            //     top: 0;
+            //     left: 0;
+            // }
         }
     }
 }

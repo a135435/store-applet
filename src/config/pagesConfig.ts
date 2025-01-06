@@ -42,7 +42,12 @@ export const prodConfig:PagesConfig = {
 		routesMap[RouteName.jtLogin],
 		routesMap[RouteName.Video],
 		routesMap[RouteName.CollectionVideoDetail],
-		routesMap[RouteName.VideoMyPage]
+		routesMap[RouteName.VideoMyPage],
+		routesMap[RouteName.Distribute],
+		routesMap[RouteName.DistributeCustomer],
+		routesMap[RouteName.DistributeOrder],
+		routesMap[RouteName.DistributeOrderDetail],
+		routesMap[RouteName.DistributeInvite],
 	],
 	"globalStyle": {
 		"navigationBarTextStyle": "black",

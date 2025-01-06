@@ -98,14 +98,17 @@ import searchIcon from "@/static/images/home/search.png";
 import cureLogo from "@/static/images/home/cureLogo.png";
 import serviceLogo from "@/static/images/home/serviceLogo.png";
 import Tabbar from "@/components/Tabbar/index.vue"
-import { systemStore } from "@/stores/modules/system";
+import { systemStore, useSystemStoreWithoutSetup } from "@/stores/modules/system";
 import { storeToRefs } from "pinia";
 import { routesMap } from "@/routes/maps";
 import { RouteName } from "@/routes/enums/routeNameEnum";
 import { useTabbar } from "@/components/Tabbar/hooks/useTabbar";
-const { getStoreType } = storeToRefs(systemStore());
+const _systemStore = useSystemStoreWithoutSetup();
+const { getStoreType  } = storeToRefs(systemStore());
+
 const { setSelectedTabKey,setTabbarDisplay } = useTabbar();
-import { onShareAppMessage } from '@dcloudio/uni-app'
+import { onShareAppMessage } from '@dcloudio/uni-app';
+import { isDef , isEmpty } from "@/utils/isUtils";
 
 onShareAppMessage(()=>{
     return {
@@ -134,7 +137,7 @@ const {
     customHeaderBgStyle,
     customContentBgStyle,
 } = useHomeData();
-onLoad(() => {
+onLoad((e) => {
     //获取logo信息
     getHeaderInfo();
     //获取轮播图
@@ -143,6 +146,9 @@ onLoad(() => {
     getCureData();
     //获取药品数据
     reloadGoodsData();
+    if (isDef(e.sharingInfo) && !isEmpty(e.sharingInfo) ) {
+        _systemStore.setInviteKey(e.sharingInfo);
+    }
 });
 
 onShow(()=>{

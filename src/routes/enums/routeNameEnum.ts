@@ -96,3 +96,16 @@ export const enum RouteName {
     /**我能兑 */
     PointsExchange = 'jw-store-mp-points-exchange',
 }
+
+export const enum RouteName {
+    /** 分销中心 */
+    Distribute = 'jw-store-mp-distribute',
+    /** 客户列表 */
+    DistributeCustomer = 'jw-store-mp-distribute-customer',
+    /** 分销订单 */
+    DistributeOrder = 'jw-store-mp-distribute-order',
+    /** 分销订单详情 */
+    DistributeOrderDetail = 'jw-store-mp-distribute-order-detail',
+    /** 分销邀请客户 */
+    DistributeInvite = 'jw-store-mp-distribute-invite',
+}

@@ -1,559 +1,634 @@
 <template>
-    <view class="user">
-        <view class="header" :style="customStyle" @click="loginFn">
-            <view class="haeder-avatar">
-                <!-- <image src="https://img.yzcdn.cn/vant/cat.jpeg" mode="scaleToFill" /> -->
-                <van-image round width="120rpx" height="120rpx" :src="userInfo.img ? userInfo.img : defaultAvatar">
-                    <van-loading slot="loading" type="spinner" size="20" vertical />
-                </van-image>
-            </view>
-            <view class="header-info">
-                <view class="info-name">{{ userInfo.nickname ? userInfo.nickname : '未设置昵称' }}</view>
-                <!-- <view class="info-id">{{ userInfo.id }}</view> -->
-            </view>
-            <view class="header-contact" >
-                <button open-type="contact" > <image :src="contact" mode="scaleToFill" /> 客服</button>
-            </view>
-        </view>
-        <userLevel :presentLevel="presentLevel" v-if="isUseLevel"  />
-
-        <!-- 我的订单 -->
-        <view class="myOrder">
-            <view class="recipeHintBox" v-if="recipeHint">
-                <view class="recipeHint">
-                    <view class="hintTitle">您有处方待使用</view>
-                    <view class="hintBtn" @click="toPreDetail">去使用</view>
-                </view>
-            </view>
-            <view class="order" :class="recipeHint ? 'mt5' : 'mt2'">
-                <view class="order-top">
-                    <view class="order-title">我的订单</view>
-                    <view class="order-all" @click="jumpTo(RouteName.Order, { active: 0 })">全部订单</view>
-                    <view class="right-icon"><van-icon name="arrow" /></view>
-                </view>
-
-                <view class="order-content">
-                    <view class="order-item" v-for="(item, index) in orderItems" :key="index"
-                        @click="jumpTo(item.url, item.props)">
-                        <view class="item-img">
-                            <image :src="item.img" mode="scaleToFill" />
-                            <view class="van-badge" v-if="item.count != 0">{{ item.count }}</view>
-                        </view>
-                        <view class="item-info">{{ item.name }}</view>
-                    </view>
-                </view>
-            </view>
-        </view>
-        <!-- 我的服务 -->
-        <view class="myService">
-            <view class="service-top">
-                <view class="service-title">我的服务</view>
-            </view>
-            <view class="service-content">
-                <template v-for="(item, index) in serviceItems" :key="index">
-                    <view class="service-item" v-if="item.isShow" @click="jumpTo(item.url,item.props)">
-                        <view class="item-icon">
-                            <image :src="item.img" mode="scaleToFill" />
-                            <view class="van-badge" v-if="item.count">{{ item.count }}</view>
-                        </view>
-                        <view class="item-info">{{ item.name }}</view>
-                    </view>
-                </template>
-            </view>
-        </view>
-        <Tabbar />
-
+  <view class="user">
+    <view class="header" :style="customStyle" @click="loginFn">
+      <view class="haeder-avatar">
+        <!-- <image src="https://img.yzcdn.cn/vant/cat.jpeg" mode="scaleToFill" /> -->
+        <van-image
+          round
+          width="120rpx"
+          height="120rpx"
+          :src="userInfo.img ? userInfo.img : defaultAvatar"
+        >
+          <van-loading slot="loading" type="spinner" size="20" vertical />
+        </van-image>
+      </view>
+      <view class="header-info">
+        <view class="info-name">{{
+          userInfo.nickname ? userInfo.nickname : "未设置昵称"
+        }}</view>
+        <!-- <view class="info-id">{{ userInfo.id }}</view> -->
+      </view>
+      <view class="header-contact">
+        <button open-type="contact">
+          <image :src="contact" mode="scaleToFill" /> 客服
+        </button>
+      </view>
     </view>
+    <view class="userLevel">
+      <userLevel :presentLevel="presentLevel" v-if="isUseLevel" />
+    </view>
+    <view class="container">
+      <!-- 我的订单 -->
+      <view class="myOrder">
+        <view class="order mt2">
+          <view class="order-top">
+            <view class="order-title">我的订单</view>
+            <view
+              class="order-all"
+              @click="jumpTo(RouteName.Order, { active: 0 })"
+              >全部</view
+            >
+            <view class="right-icon"><van-icon name="arrow" /></view>
+          </view>
+
+          <view class="order-content">
+            <view
+              class="order-item"
+              v-for="(item, index) in orderItems"
+              :key="index"
+              @click="jumpTo(item.url, item.props)"
+            >
+              <view class="item-img">
+                <image :src="item.img" mode="scaleToFill" />
+                <view class="van-badge" v-if="item.count != 0">{{
+                  item.count
+                }}</view>
+              </view>
+              <view class="item-info">{{ item.name }}</view>
+            </view>
+          </view>
+
+          <view class="recipeHintBox" v-if="recipeHint">
+            <view
+              class="recipeHint"
+              style="
+                background-image: url(../../static/images/user/recipeHintBG.png);
+              "
+            >
+                <van-image :src="recipeIcon" width="36rpx" height="36rpx" ></van-image>
+              <view class="hintTitle">您有处方待使用</view>
+              <view class="hintBtn" @click="toPreDetail">去使用</view>
+            </view>
+          </view>
+        </view>
+      </view>
+      <!-- 我的服务 -->
+      <view class="myService">
+        <view class="service-top">
+          <view class="service-title">我的服务</view>
+        </view>
+        <view class="service-content">
+          <template v-for="(item, index) in serviceItems" :key="index">
+            <view
+              class="service-item"
+              v-if="item.isShow"
+              @click="jumpTo(item.url, item.props)"
+            >
+              <view class="item-icon">
+                <image :src="item.img" mode="scaleToFill" />
+                <view class="van-badge" v-if="item.count">{{
+                  item.count
+                }}</view>
+              </view>
+              <view class="item-info">{{ item.name }}</view>
+            </view>
+          </template>
+        </view>
+      </view>
+    </view>
+
+    <Tabbar />
+  </view>
 </template>
 
 <script lang="ts" setup>
-import { ref, reactive, computed } from 'vue'
-import userRectInfo from "@/hooks/useRectInfo"
+import { ref, reactive, computed } from "vue";
+import userRectInfo from "@/hooks/useRectInfo";
 import { onLoad, onShow } from "@dcloudio/uni-app";
-import type { ItemInfo } from "./types"
-import { getUserInfo, getPres , getCountMyOrders } from "@/services/api/user";
-import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
-import defaultAvatar from '@/static/images/user/defaultAvatar.jpg';
-import { navigateTo , switchTab } from '@/routes/utils/navigateUtils';
-import { RouteName } from '@/routes/enums/routeNameEnum';
+import type { ItemInfo } from "./types";
+import { getUserInfo, getPres, getCountMyOrders } from "@/services/api/user";
+import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user";
+import defaultAvatar from "@/static/images/user/defaultAvatar.jpg";
+import { navigateTo, switchTab } from "@/routes/utils/navigateUtils";
+import { RouteName } from "@/routes/enums/routeNameEnum";
 import { UserType } from "@/enum/userTypeEnum";
 import { storeToRefs } from "pinia";
-import { watch } from 'vue';
+import { watch } from "vue";
 import { systemStore } from "@/stores/modules/system";
-import { order } from '../Order/hooks';
-import userLevel from "./components/userLevel.vue"
-import { useLevel } from "@/pages/IntegralHome/hooks"
-import { routesMap } from '@/routes/maps';
-import Tabbar from "@/components/Tabbar/index.vue"
+import { order } from "../Order/hooks";
+import userLevel from "./components/userLevel.vue";
+import { useLevel } from "@/pages/IntegralHome/hooks";
+import { routesMap } from "@/routes/maps";
+import Tabbar from "@/components/Tabbar/index.vue";
 import { useTabbar } from "@/components/Tabbar/hooks/useTabbar";
-import contact from "@/static/images/user/contact.png"
+import contact from "@/static/images/user/contact.png";
+import recipeIcon from "@/static/images/user/recipeIcon.png";
 
-const { setSelectedTabKey,setTabbarDisplay } = useTabbar()
-const { presentLevel , isUseLevel } = useLevel();
+const { setSelectedTabKey, setTabbarDisplay } = useTabbar();
+const { presentLevel, isUseLevel } = useLevel();
 const userStore = useUserInfoStoreWithoutSetup();
-const {info:_userInfo ,token } = storeToRefs(userStore)
-const { getStoreType } = storeToRefs(systemStore()) ;
+const { info: _userInfo, token } = storeToRefs(userStore);
+const { getStoreType } = storeToRefs(systemStore());
 const { getRectSizeInfo, rectInfo } = userRectInfo();
 const userInfo = reactive({
-    nickname: '',
-    id: '',
-    img: '',
-})
+  nickname: "",
+  id: "",
+  img: "",
+});
 
 onLoad(async () => {
-    //获取头部信息
-    getRectSizeInfo()
-})
-
+  //获取头部信息
+  getRectSizeInfo();
+});
 
 onShow(() => {
-    if (userStore.token) {
-        getUserInfoFn();
-        getPresFn();
-        getOrderCount();
-    } else {
-        userInfo.nickname = '点此登录'
-    }
-    setSelectedTabKey(routesMap[RouteName.User].path)
-    setTabbarDisplay(true)
-    // const pageInstance = getCurrentPages()[0]; 
-    // pageInstance.getTabBar((tabBar)=>{
-    //     tabBar.setData({
-    //         selected:routesMap[RouteName.User].path
-    //     })
-    // })
-})
+  if (userStore.token) {
+    getUserInfoFn();
+    getPresFn();
+    getOrderCount();
+  } else {
+    userInfo.nickname = "点此登录";
+  }
+  setSelectedTabKey(routesMap[RouteName.User].path);
+  setTabbarDisplay(true);
+  // const pageInstance = getCurrentPages()[0];
+  // pageInstance.getTabBar((tabBar)=>{
+  //     tabBar.setData({
+  //         selected:routesMap[RouteName.User].path
+  //     })
+  // })
+});
 // 获取个人信息
 const getUserInfoFn = () => {
-    getUserInfo().then((res) => {
-        userInfo.nickname = res.nickname
-        userInfo.id = res.id
-        userInfo.img = res.img
-        userStore.setUserInfo(res)
-    }).catch((err) => {
-        const errText = err.data?.message || '获取个人信息失败'
-        uni.showToast({
-            title: errText,
-            icon: 'none'
-        })
+  getUserInfo()
+    .then((res) => {
+      userInfo.nickname = res.nickname;
+      userInfo.id = res.id;
+      userInfo.img = res.img;
+      userStore.setUserInfo(res);
     })
-}
-
+    .catch((err) => {
+      const errText = err.data?.message || "获取个人信息失败";
+      uni.showToast({
+        title: errText,
+        icon: "none",
+      });
+    });
+};
 
 // 距离顶部距离
 const customStyle = computed(() => {
-    return {
-        marginTop: `${rectInfo.value.mTSize + rectInfo.value.rectbtnHeight}px`
-    }
-})
+  return {
+    marginTop: `${rectInfo.value.mTSize + rectInfo.value.rectbtnHeight}px`,
+  };
+});
 // 是否有处方
-const recipeHint = ref(false)
-const preId = ref('')
+const recipeHint = ref(false);
+const preId = ref("");
 const getPresFn = () => {
-    getPres().then((res) => {
-        preId.value = res?.id || '';
-        recipeHint.value = !!res?.id;
-    }).catch((err) => {
-        console.log(err);
+  getPres()
+    .then((res) => {
+      preId.value = res?.id || "";
+      recipeHint.value = !!res?.id;
     })
-}
+    .catch((err) => {
+      console.log(err);
+    });
+};
 // 去处方详情
 const toPreDetail = () => {
-    navigateTo({
-        url: RouteName.PrescriptionDetail,
-        props: {
-            id: preId.value
-        }
-    })
-}
+  navigateTo({
+    url: RouteName.PrescriptionDetail,
+    props: {
+      id: preId.value,
+    },
+  });
+};
 const orderCount = reactive({
-    pendingPaymentCount: 0,
-    toBeShippedCount: 0,
-    toBeReceivedCount: 0,
-    afterSale: 0
-})
+  pendingPaymentCount: 0,
+  toBeShippedCount: 0,
+  toBeReceivedCount: 0,
+  afterSale: 0,
+});
 // 获取我的订单数量
 const getOrderCount = () => {
-    getCountMyOrders().then((res) => {
-        Object.assign(orderCount,res)
-    }).catch((err) => {
-        const errText = err.data?.message || '获取订单数量失败'
-        uni.showToast({
-            title: errText,
-            icon: 'none'
-        })
+  getCountMyOrders()
+    .then((res) => {
+      Object.assign(orderCount, res);
     })
-}
+    .catch((err) => {
+      const errText = err.data?.message || "获取订单数量失败";
+      uni.showToast({
+        title: errText,
+        icon: "none",
+      });
+    });
+};
 
-const orderItems = computed((): ItemInfo[]=>[
-    {
-        img: "../../static/images/user/waitPay.png",
-        name: "待付款",
-        url: RouteName.Order,
-        props: { active: 1 },
-        count: orderCount.pendingPaymentCount
-    },
-    {
-        img: "../../static/images/user/waitConsign.png",
-        name: "待发货",
-        url: RouteName.Order,
-        props: { active: 2 },
-        count: orderCount.toBeShippedCount
-    },
-    {
-        img: "../../static/images/user/waitGather.png",
-        name: "待收货",
-        url: RouteName.Order,
-        props: { active: 3 },
-        count: orderCount.toBeReceivedCount
-    },
-    {
-        img: "../../static/images/user/afterSale.png",
-        name: "退款/售后",
-        url: RouteName.Order,
-        props: { active: 4 },
-        count: orderCount.afterSale
-    }
-])
+const orderItems = computed((): ItemInfo[] => [
+  {
+    img: "../../static/images/user/waitPay.png",
+    name: "待付款",
+    url: RouteName.Order,
+    props: { active: 1 },
+    count: orderCount.pendingPaymentCount,
+  },
+  {
+    img: "../../static/images/user/waitConsign.png",
+    name: "待发货",
+    url: RouteName.Order,
+    props: { active: 2 },
+    count: orderCount.toBeShippedCount,
+  },
+  {
+    img: "../../static/images/user/waitGather.png",
+    name: "待收货",
+    url: RouteName.Order,
+    props: { active: 3 },
+    count: orderCount.toBeReceivedCount,
+  },
+  {
+    img: "../../static/images/user/afterSale.png",
+    name: "退款/售后",
+    url: RouteName.Order,
+    props: { active: 4 },
+    count: orderCount.afterSale,
+  },
+]);
 
 const serviceItems = ref<ItemInfo[]>([
-    {
-        img: "../../static/images/user/shippingAddress.png",
-        name: "收货地址",
-        url: RouteName.UserAddress,
-        count: 0,
-        isShow:true,
-    },
-    {
-        img: "../../static/images/user/myRecipe.png",
-        name: "我的处方",
-        url: RouteName.PrescriptionList,
-        count: 0,
-        isShow:getStoreType.value,
-    },
-    {
-        img: "../../static/images/user/drugTaker.png",
-        name: "用药人",
-        url: RouteName.UserBuyerList,
-        count: 0,
-        isShow:getStoreType.value,
-    },
-    {
-        img: "../../static/images/user/coupon.png",
-        name: "优惠券",
-        url: 'toast',
-        count: 0,
-        isShow:true
-    },
-    {
-        img: "../../static/images/user/points.png",
-        name: "积分",
-        url:  RouteName.IntegralHome,
-        count: 0,
-        isShow:true
-    },
-    {
-        img: "../../static/images/user/setting.png",
-        name: "设置",
-        url: RouteName.UserSettings,
-        count: 0,
-        isShow:true
-    },
-    {
-        img: "../../static/images/user/behalfOrder.png",
-        name: "代下单",
-        url: RouteName.OrderAgent,
-        count: 0,
-        isShow:_userInfo.value.type == UserType.GroupMgr
+  {
+    img: "../../static/images/user/shippingAddress.png",
+    name: "收货地址",
+    url: RouteName.UserAddress,
+    count: 0,
+    isShow: true,
+  },
+  {
+    img: "../../static/images/user/myRecipe.png",
+    name: "我的处方",
+    url: RouteName.PrescriptionList,
+    count: 0,
+    isShow: getStoreType.value,
+  },
+  {
+    img: "../../static/images/user/drugTaker.png",
+    name: "用药人",
+    url: RouteName.UserBuyerList,
+    count: 0,
+    isShow: getStoreType.value,
+  },
+  {
+    img: "../../static/images/user/coupon.png",
+    name: "优惠券",
+    url: "toast",
+    count: 0,
+    isShow: false, // 于1.1.3版本隐藏优惠券
+  },
+  {
+    img: "../../static/images/user/points.png",
+    name: "积分",
+    url: RouteName.IntegralHome,
+    count: 0,
+    isShow: true,
+  },
+  {
+    img: "../../static/images/user/distribution.png",
+    name: "分销中心",
+    url: RouteName.Distribute,
+    count: 0,
+    isShow: true,
+  },
+  {
+    img: "../../static/images/user/setting.png",
+    name: "设置",
+    url: RouteName.UserSettings,
+    count: 0,
+    isShow: true,
+  },
+  {
+    img: "../../static/images/user/behalfOrder.png",
+    name: "代下单",
+    url: RouteName.OrderAgent,
+    count: 0,
+    isShow: _userInfo.value.type == UserType.GroupMgr,
+  },
+]);
+
+const jumpTo = (
+  url: RouteName | "toast",
+  props: Record<string, string | number>
+): void => {
+  if (url !== "toast") {
+    if (url == RouteName.IntegralHome) {
+      switchTab({ url });
+      return;
     }
-])
-
-const jumpTo = (url: RouteName | 'toast', props: Record<string, string | number>): void => {
-    if (url !== 'toast') {
-        if (url == RouteName.IntegralHome) {
-            switchTab({ url })
-            return
-        }
-        navigateTo({ url, props })
-    } else {
-        uni.showToast({
-            title: '开发中...',
-            icon: 'none'
-        })
-    }
-}
-
-
+    navigateTo({ url, props });
+  } else {
+    uni.showToast({
+      title: "开发中...",
+      icon: "none",
+    });
+  }
+};
 
 // 登录
 const loginFn = () => {
-    if (!userStore.token) {
-        navigateTo({
-            url: RouteName.Login
-        })
-    }
-}
-watch(()=>_userInfo.value.type,()=>{
-    serviceItems.value.forEach((item)=>{
-        if(item.name == '代下单'){
-            item.isShow = _userInfo.value.type == UserType.GroupMgr
-        }
-    })
-})
+  if (!userStore.token) {
+    navigateTo({
+      url: RouteName.Login,
+    });
+  }
+};
+watch(
+  () => _userInfo.value.type,
+  () => {
+    serviceItems.value.forEach((item) => {
+      if (item.name == "代下单") {
+        item.isShow = _userInfo.value.type == UserType.GroupMgr;
+      }
+    });
+  }
+);
 
-watch(()=>getStoreType.value,(val)=>{
-    serviceItems.value.forEach((item)=>{
-        if(item.name == '我的处方' || item.name == '用药人'){
-            item.isShow = val
-        }
-    })
-})
+watch(
+  () => getStoreType.value,
+  (val) => {
+    serviceItems.value.forEach((item) => {
+      if (item.name == "我的处方" || item.name == "用药人") {
+        item.isShow = val;
+      }
+    });
+  }
+);
 
-watch(()=>token.value,(newV)=>{
-    const targer = serviceItems.value.find(item=>item.name === "积分" )
-    targer.url = newV ? RouteName.IntegralHome : RouteName.Login
-},{immediate:true})
+watch(
+  () => token.value,
+  (newV) => {
+    const targer = serviceItems.value.find((item) => item.name === "积分");
+    targer.url = newV ? RouteName.IntegralHome : RouteName.Login;
+  },
+  { immediate: true }
+);
 </script>
 
 <style scoped lang="scss">
-@import '@/components/Tabbar/style.scss';
+@import "@/components/Tabbar/style.scss";
 .user {
-    height: calc(100vh - $tabber-height);
-    overflow-y: auto;
+  height: calc(100vh - $tabber-height);
+  overflow-y: auto;
+  // padding: 24rpx;
+  box-sizing: border-box;
+
+  .header {
+    padding: 24rpx;
+    display: flex;
+    align-items: center;
+    .haeder-avatar {
+      width: 120rpx !important;
+      height: 120rpx;
+      border-radius: 50%;
+      overflow: hidden;
+      margin-right: 40rpx;
+
+      image {
+        width: 100%;
+        height: 100%;
+      }
+    }
+
+    .header-info {
+      width: calc(100% - 120rpx - 40rpx - 120rpx) !important;
+
+      .info-name {
+        font-size: 32rpx;
+        font-weight: bold;
+      }
+    }
+    .header-contact {
+      width: 120rpx;
+      position: relative;
+      right: -24rpx;
+
+      :deep(button) {
+        height: 100rpx;
+        line-height: 50rpx;
+        outline: none;
+        background: transparent;
+        margin: 0;
+        padding: 0;
+        padding-left: 14rpx;
+        box-sizing: border-box;
+        font-size: 24rpx;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        color: #666666;
+        border-radius: 48rpx 0rpx 0rpx 48rpx;
+        &::after {
+          border: none;
+        }
+      }
+      image {
+        width: 48rpx;
+        height: 48rpx;
+      }
+    }
+  }
+  .userLevel {
+    padding: 0rpx 32rpx;
+  }
+  .container {
     padding: 24rpx;
     box-sizing: border-box;
+    background: linear-gradient(180deg, #ffffff 0%, #f8f8f8 30%, #f8f8f8 100%);
+    border-radius: 24rpx;
+  }
 
-    .header {
-        display: flex;
+  .myOrder {
+    .recipeHintBox {
+        padding: 24rpx ;
+
+      .recipeHint {
+        display: grid;
+        grid-template-columns: 50rpx 1fr 128rpx;
         align-items: center;
-        .haeder-avatar {
-            width: 120rpx !important;
-            height: 120rpx;
-            border-radius: 50%;
-            overflow: hidden;
-            margin-right: 40rpx;
-            
-            image {
-                width: 100%;
-                height: 100%;
-            }
+        background-size: 100% 100%;
+        background-repeat: no-repeat;
+        height: 96rpx;
+        // margin-top: 40rpx;
+        padding: 24rpx;
+        box-sizing: border-box;
+
+        .hintTitle {
+          font-size: 32rpx;
+          font-weight: bold;
+          color: #333333;
         }
 
-        .header-info {
-            width: calc(100% - 120rpx - 40rpx - 120rpx ) !important;
-
-            .info-name {
-                font-size: 32rpx;
-                font-weight: bold;
-            }
+        .hintBtn {
+          width: 128rpx;
+          height: 48rpx;
+          line-height: 48rpx;
+          background:var(--primary-color-gradient) ;
+          color: #FFFFFF;
+          border-radius: 12rpx;
+          text-align: center;
+          font-size: 24rpx;
         }
-        .header-contact{
-            width: 120rpx;
-            position: relative;
-            right: -24rpx;
-
-            :deep(button){
-                height: 48rpx;
-                line-height: 50rpx;
-                outline: none;
-                background: transparent;
-                margin: 0;
-                padding: 0;
-                padding-left: 14rpx;
-                box-sizing: border-box;
-                font-size: 24rpx;
-                background: #FFFFFF;
-                display: flex;
-                align-items:center ;
-                color: #666666;
-                border-radius: 48rpx 0rpx 0rpx 48rpx;
-                &::after{
-                    border: none;
-                }
-            }
-            image{
-                width: 32rpx;
-                height: 32rpx;
-                margin-right: 10rpx;
-            }
-        }
+      }
     }
 
-    .myOrder {
-        .recipeHintBox {
-            background: var(--primary-color-gradient);
-            border-radius: 20rpx 20rpx 0 0;
-            height: 140rpx;
+    .order {
+      background: #fff;
+      border-radius: 20rpx;
 
-            .recipeHint {
-                display: flex;
-                justify-content: space-between;
-                align-items: center;
-                padding: 20rpx;
-                margin-top: 40rpx;
+      &.mt5 {
+        margin-top: -50rpx;
+      }
 
-                .hintTitle {
-                    font-size: 32rpx;
-                    font-weight: bold;
-                    color: #FFFFFF;
-                }
+      &.mt2 {
+        margin-top: 20rpx;
+      }
 
-                .hintBtn {
-                    padding: 10rpx 20rpx;
-                    background-color: #fff;
-                    color: var(--primary-color);
-                    border-radius: 30rpx;
-                    font-size: 24rpx;
-                }
-            }
+      .order-top {
+        display: grid;
+        grid-template-columns: 9fr 1fr 0.5fr;
+        padding: 20rpx 20rpx;
+        border-bottom: 1px solid #f5f5f5;
+
+        .order-title {
+          font-size: 28rpx;
+          font-weight: bold;
         }
 
-        .order {
-            background: #fff;
-            border-radius: 20rpx;
-
-            &.mt5 {
-                margin-top: -50rpx;
-            }
-
-            &.mt2 {
-                margin-top: 20rpx;
-            }
-
-            .order-top {
-                display: grid;
-                grid-template-columns: 9fr 2.5fr 0.5fr;
-                padding: 20rpx 20rpx;
-                border-bottom: 1px solid #f5f5f5;
-
-                .order-title {
-                    font-size: 28rpx;
-                    font-weight: bold;
-                }
-
-                .order-all {
-                    font-size: 28rpx;
-                    color: #999;
-                }
-
-                .right-icon {
-                    font-size: 28rpx;
-                    color: #999;
-                }
-            }
-
-            .order-content {
-                margin-top: 20rpx;
-                padding: 20rpx;
-                box-sizing: border-box;
-                background-color: #fff;
-                border-radius: 20rpx;
-                display: flex;
-                justify-content: space-around;
-
-                .order-item {
-                    width: 116rpx;
-                    display: flex;
-                    flex-direction: column;
-                    align-items: center;
-
-                    .item-img {
-                        width: 60rpx;
-                        height: 60rpx;
-
-                        image {
-                            width: 100%;
-                            height: 100%;
-                        }
-                    }
-
-                    .item-info {
-                        font-size: 24rpx;
-                    }
-                }
-            }
+        .order-all {
+          font-size: 28rpx;
+          color: #999;
         }
-    }
 
-    .myService {
-        margin-top: 16rpx;
-        background: #fff;
+        .right-icon {
+          font-size: 28rpx;
+          color: #999;
+        }
+      }
+
+      .order-content {
+        margin-top: 20rpx;
+        padding: 20rpx;
+        box-sizing: border-box;
+        background-color: #fff;
         border-radius: 20rpx;
+        display: flex;
+        justify-content: space-around;
 
-        .service-top {
-            padding: 20rpx;
-            border-bottom: 1px solid #f5f5f5;
+        .order-item {
+          width: 116rpx;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
 
-            .service-title {
-                font-size: 28rpx;
-                font-weight: bold;
+          .item-img {
+            width: 60rpx;
+            height: 60rpx;
+
+            image {
+              width: 100%;
+              height: 100%;
             }
+          }
+
+          .item-info {
+            font-size: 24rpx;
+          }
         }
+      }
+    }
+  }
 
-        .service-content {
-            // grid布局行高132rpx 每行固定3个
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            padding: 20rpx;
-            box-sizing: border-box;
+  .myService {
+    margin-top: 16rpx;
+    background: #fff;
+    border-radius: 20rpx;
 
-            .service-item {
-                display: flex;
-                flex-direction: column;
-                align-items: center;
-                justify-content: center;
-                width: 100%;
-                height: 132rpx;
+    .service-top {
+      padding: 20rpx;
+      border-bottom: 1px solid #f5f5f5;
 
-                .item-icon {
-                    width: 48rpx;
-                    height: 48rpx;
-
-                    image {
-                        width: 100%;
-                        height: 100%;
-                    }
-                }
-
-                .item-info {
-                    font-size: 24rpx;
-                    margin-top: 10rpx;
-                }
-            }
-
-        }
+      .service-title {
+        font-size: 28rpx;
+        font-weight: bold;
+      }
     }
 
-    // 徽标
-    .myService,
-    .myOrder {
+    .service-content {
+      // grid布局行高132rpx 每行固定3个
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 20rpx;
+      box-sizing: border-box;
 
-        .item-img,
+      .service-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        height: 132rpx;
+
         .item-icon {
-            position: relative;
+          width: 64rpx;
+          height: 64rpx;
 
-            .van-badge {
-                position: absolute;
-                top: -10rpx;
-                right: -10rpx;
-                min-width: 28rpx;
-                height: 28rpx;
-                background: red;
-                color: #ffffff;
-                font-size: 20rpx;
-                text-align: center;
-                line-height: 30rpx;
-                border-radius: 50%;
-            }
+          image {
+            width: 100%;
+            height: 100%;
+          }
         }
-    }
 
+        .item-info {
+          font-size: 24rpx;
+          margin-top: 10rpx;
+        }
+      }
+    }
+  }
+
+  // 徽标
+  .myService,
+  .myOrder {
+    .item-img,
+    .item-icon {
+      position: relative;
+
+      .van-badge {
+        position: absolute;
+        top: -10rpx;
+        right: -10rpx;
+        min-width: 28rpx;
+        height: 28rpx;
+        background: red;
+        color: #ffffff;
+        font-size: 20rpx;
+        text-align: center;
+        line-height: 30rpx;
+        border-radius: 50%;
+      }
+    }
+  }
 }
 </style>
 <style lang="scss">
 page {
-    height: 100%;
-    // 背景渐变
-    background: linear-gradient(180deg, #FFEDE9 0%, #FFECD7 25%, #F3F3F3 50%, #F3F3F3 100%);
+  height: 100%;
+  // 背景渐变
+  background: linear-gradient(
+    180deg,
+    #ffede9 0%,
+    #ffecd7 25%,
+    #f8f8f8 50%,
+    #f8f8f8 100%
+  );
 }
 </style>
