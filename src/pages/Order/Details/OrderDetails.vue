@@ -378,6 +378,7 @@ import {useCommon} from "@/hooks";
 import {storeToRefs} from "pinia";
 import {userInfoStore} from "@/stores/modules/user";
 import ToastBanner from "@/components/ToastBanner/index.vue";
+import { onShareAppMessage } from '@dcloudio/uni-app'
 const { jumpToUrl } = useCommon()
 const { getRectSizeInfo, rectInfo } = userRectInfo()
 const id = ref<string>('')
@@ -775,7 +776,15 @@ const copy = (e:string) => {
     }
   });
 }
-
+/** 设置页面的分享信息 */
+onShareAppMessage(()=>{
+  let pages = getCurrentPages();
+  let currentPage = pages[pages.length - 1];
+  return {
+    title:'订单详情',
+    path: currentPage.$page.fullPath,
+  }
+})
 onLoad(e => {
   wx.showLoading({
     title: '加载中',
