@@ -8,16 +8,14 @@
       >
       <view
         >（{{
-          orderDetail.allocationStatus == DistributeOrderStatusEnum.WAITING_SETTLEMENT
-            ? "待结算"
-            : orderDetail.allocationStatus == DistributeOrderStatusEnum.SETTLED
-            ? "已结算"
-            : "已取消"
+          getDistributeOrderStatus
         }}）</view
       >
     </view>
     <view class="card">
-      <view class="card_title">订单状态：{{ getOrderStatus }}</view>
+      <van-skeleton title row="1" :loading="loading">
+        <view class="card_title">订单状态：{{ getOrderStatus }}</view>
+      </van-skeleton>
     </view>
     <view class="card">
       <view class="card_title">商品信息</view>
@@ -135,6 +133,7 @@ const getOrderDetailFn = (orderCode: string) => {
   getOrderDetail({ orderCode })
     .then((res) => {
       Object.assign(orderDetail, res);
+      loading.value = false;
     })
     .catch((err) => {
       uni.showToast({
@@ -142,9 +141,6 @@ const getOrderDetailFn = (orderCode: string) => {
         icon: "none",
       });
     })
-    .finally(() => {
-      loading.value = false;
-    });
 };
 
 const getOrderStatus = computed(()=>{
@@ -161,6 +157,19 @@ const getOrderStatus = computed(()=>{
       return "订单取消";
     default:
       return "未知状态";
+  }
+})
+
+const getDistributeOrderStatus = computed(()=>{
+  switch (orderDetail.allocationStatus) {
+    case DistributeOrderStatusEnum.WAITING_SETTLEMENT:
+      return "待结算";
+    case DistributeOrderStatusEnum.SETTLED:
+      return "已结算";
+    case DistributeOrderStatusEnum.CANCELED:
+      return "已取消";
+    default:
+      return "--";
   }
 })
 

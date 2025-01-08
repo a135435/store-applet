@@ -38,7 +38,7 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
         fyPayMode:StoreFyPayMode.currentApp,
         storeType:StoreTypeEnum.medicine,
         nowOrderType:NowOrderType.StoreOrder,
-        sharingInfoKey:'c0c1dae299a78664',
+        sharingInfoKey:'',
         inviteKey:''
       };
     },

@@ -3,7 +3,7 @@ import { stores } from "@/stores";
 import { StoreNamesEnum } from "@/enum/storeNamesEnum";
 import { createCacheStorage } from "@/utils/cache/storage";
 import { CacheConfig } from "@/utils/cache/config";
-import { UserType } from "@/enum/userTypeEnum";
+import { UserType , IsDistributor } from "@/enum/userTypeEnum";
 
 
 export interface UserInfoInterface{
@@ -18,7 +18,9 @@ export interface UserInfoInterface{
   /**当前登录用户的type，默认为会员 */
   type:UserType,
   /**群管id */
-  mgrId?:string
+  mgrId?:string,
+  /**是否是分销员 */
+  isDistributor:IsDistributor
 }
 
 interface UserInfoState{
@@ -41,7 +43,8 @@ export const userInfoStore = defineStore(StoreNamesEnum.userInfo, {
         gender: '',
         id: '',
         isAuth: false,
-        type:UserType.Member
+        type:UserType.Member,
+        isDistributor:IsDistributor.No
       },
       _token: null,
       isBindGroup:true,

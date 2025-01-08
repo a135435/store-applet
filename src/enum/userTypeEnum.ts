@@ -21,6 +21,13 @@ export const enum UserType{
     GroupMgr=2
 }
 
+export const enum IsDistributor{
+    /** 不是分销员 */
+    No=0,
+    /** 是分销员 */
+    Yes=1
+}
+
 export const enum SwiperPositionEnum {
     /** 小程序首页首屏 */
     Home,

@@ -111,7 +111,7 @@ import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user";
 import defaultAvatar from "@/static/images/user/defaultAvatar.jpg";
 import { navigateTo, switchTab } from "@/routes/utils/navigateUtils";
 import { RouteName } from "@/routes/enums/routeNameEnum";
-import { UserType } from "@/enum/userTypeEnum";
+import { UserType , IsDistributor } from "@/enum/userTypeEnum";
 import { storeToRefs } from "pinia";
 import { watch } from "vue";
 import { systemStore } from "@/stores/modules/system";
@@ -297,7 +297,7 @@ const serviceItems = ref<ItemInfo[]>([
     name: "分销中心",
     url: RouteName.Distribute,
     count: 0,
-    isShow: true,
+    isShow: _userInfo.value.isDistributor == IsDistributor.Yes,
   },
   {
     img: "../../static/images/user/setting.png",
