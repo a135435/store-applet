@@ -1,6 +1,6 @@
 <template>
     <view class="orderList" >
-        <orderCard v-for="item in 3" @click="jumpTo(item )" ></orderCard>
+        <orderCard  v-for="(item,index) in list" :key="item.id" @click.stop="jumpTo(item.code )" :orderInfo="item" ></orderCard>
     </view>
 </template>
 <script setup lang="ts">
@@ -12,10 +12,15 @@ const jumpTo = (code) => {
     navigateTo({
         url: RouteName.DistributeOrderDetail,
         props:{
-            code: code
+            orderCode: code
         }
     });
 }
+
+const props = defineProps<{
+    list: any[];
+}>();
+
 </script>
 <style lang="scss" >
     .orderList{

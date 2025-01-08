@@ -147,7 +147,7 @@ onLoad((e) => {
     //获取药品数据
     reloadGoodsData();
     if (isDef(e.sharingInfo) && !isEmpty(e.sharingInfo) ) {
-        _systemStore.setInviteKey(e.sharingInfo);
+        _systemStore.setSharingInfoKey(e.sharingInfo);
     }
 });
 

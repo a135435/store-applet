@@ -13,6 +13,7 @@ const enum AccountApiEnum{
 
 interface AccountLoginParams{
 	code:string,
+	sharingInfoKey?:string
 }
 
 interface AccountjtLoginParams{
@@ -33,9 +34,13 @@ export interface LoginResp{
 
 
 export async function accountLogin(params:AccountLoginParams){
-	let _url = `${AccountApiEnum.login}?code=${params.code}`
+	let _url = `${AccountApiEnum.login}`
 	return JRequest.post<LoginResp>({
 		url:_url,
+		params:{data:{
+			code:params.code,
+			...(params.sharingInfoKey ? {sharingInfoKey : params.sharingInfoKey} : {})
+		}},
 		requestConfig:{
 			withToken:true
 		}

@@ -149,6 +149,8 @@ import {previewDocumentByUrl} from "@/utils/fileUtils";
 import { homeHeaderInfo } from "@/services/api/home";
 import {getAgreementByKey} from "@/services/api/system";
 import {SystemPDFKeyEnum} from "@/enum/systemConfigEnum";
+import { useSystemStoreWithoutSetup } from "@/stores/modules/system";
+const systemStore = useSystemStoreWithoutSetup();
 const { getRectSizeInfo, rectInfo } = userRectInfo()
 const userStore = useUserInfoStoreWithoutSetup();
 const isNeedGetPhoneRef = ref(false)
@@ -205,8 +207,8 @@ onShow(async () => {
 	else {
 		try {
 			isLoadingRef.value = true
-			const _loginCode = await getLoginCode()
-			userInfo = await accountLogin({code:_loginCode})
+			const _loginCode = await getLoginCode();
+			userInfo = await accountLogin({code:_loginCode,sharingInfoKey:systemStore.sharingInfoKey})
       if(userInfo.mobile){
 				isNeedGetPhoneRef.value = false
 			}

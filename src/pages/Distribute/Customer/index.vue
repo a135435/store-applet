@@ -1,19 +1,66 @@
 <template>
-    <view class="customer_list" >
-        <view class="customer_card" v-for="item in 3" >
+    <view class="customer_list"  >
+        <view class="customer_card" v-for="(item,index) in customerList" :key="index" >
             <view class="customer_img">
-              <van-image :src="brokerageIcon" width="100%" height="100%" />
+              <van-image :src="item.img || defaultAvatar" width="100%" height="100%" />
             </view>
             <view class="customer_info">
-              <view class="customer_name">用户嘟嘟用户嘟嘟用户嘟嘟用户嘟嘟用户嘟嘟用户嘟嘟用户嘟嘟用户嘟嘟用户嘟嘟用户嘟嘟用户嘟嘟用户嘟嘟用户嘟嘟用户嘟嘟用户嘟嘟用户嘟嘟</view>
-              <view class="customer_phone">2022-13-12 14:25:03 加入</view>
+              <view class="customer_name">{{ item.nickname }}</view>
+              <view class="customer_phone">{{ item.createTime }} 加入</view>
             </view>
         </view>
+        <view style="margin-top: 10rpx;" class="flex-center" v-if="loading" >
+			<van-loading size="18px">加载中...</van-loading>
+		</view>
+    </view>
+    <view class="emptyBox" v-if="customerList.length === 0 && !loading " >
+        <image :src="customerEmpty" alt=""/>
+        <view class="emptyNotice" >暂无客户</view>
     </view>
 </template>
 <script setup lang="ts" >
-import brokerageIcon from "@/static/images/distribution/brokerage.png";
-
+import { onReachBottom, onShow , onPullDownRefresh } from "@dcloudio/uni-app";
+import customerEmpty from "@/static/images/distribution/customerEmpty.png";
+import defaultAvatar from "@/static/images/user/defaultAvatar.jpg";
+import { reactive, ref } from "vue";
+import { getCustomer , PageVO } from "@/services/api/distribute";
+const pageVO = reactive<PageVO>({
+    current: 1,
+    size: 10,
+});
+const total = ref(0);
+const loading = ref(false);
+const customerList = ref([]);
+const getCustomerList = () => {
+    loading.value = true;
+    getCustomer({pageVO}).then((res) => {
+        customerList.value.push(...res.records);
+        total.value = res.total;
+    }).catch((err) => {
+        uni.showToast({
+            title: `获取客户列表失败${err}`,
+            icon: 'none'
+        })
+    }).finally(() => {
+        loading.value = false;
+    })
+};
+onReachBottom(() => {
+    if (customerList.value.length >= total.value) return;
+    pageVO.current++;
+    getCustomerList();
+});
+onShow(() => {
+    refresh();
+});
+onPullDownRefresh(() => {
+    refresh();
+});
+const refresh = () => {
+    pageVO.current = 1;
+    customerList.value = [];
+    getCustomerList();
+}
 </script>
 <style scoped lang="scss" >
 .customer_list{
@@ -48,6 +95,21 @@ import brokerageIcon from "@/static/images/distribution/brokerage.png";
             color: #999999;
             margin-top: 4rpx;
         }
+    }
+}
+.emptyBox{
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    margin-top: 200rpx;
+    image{
+        width: 400rpx;
+        height: 400rpx;
+    }
+    .emptyNotice{
+        font-size: 28rpx;
+        color: #666666;
     }
 }
 </style>

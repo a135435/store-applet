@@ -22,8 +22,10 @@ export interface SystemInterface{
     storeType:number,
     /**当前订单类型 */
     nowOrderType:NowOrderType,
-    /** 邀请key  */
-    inviteKey:string
+    /** 被邀请key(点击分销员链接获取的)  */
+    sharingInfoKey:string
+    /** 当前用户邀请key */
+    inviteKey?:string
 }
 export const systemStore = defineStore(StoreNamesEnum.system, {
     state: ():SystemInterface => {
@@ -36,6 +38,7 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
         fyPayMode:StoreFyPayMode.currentApp,
         storeType:StoreTypeEnum.medicine,
         nowOrderType:NowOrderType.StoreOrder,
+        sharingInfoKey:'c0c1dae299a78664',
         inviteKey:''
       };
     },
@@ -67,12 +70,15 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
       setNowOrderType(type){
         this.nowOrderType = type
       },
-      setInviteKey(key:string){
+      setSharingInfoKey(key:string){
         console.log('存key了没',key);
         
-        this.inviteKey = key;
-        const authStorage = createCacheStorage(CacheConfig.InviteKey);
+        this.sharingInfoKey = key;
+        const authStorage = createCacheStorage(CacheConfig.sharingInfoKey);
         authStorage.set(key);
+      },
+      setInviteKey(key:string){
+        this.inviteKey = key;
       }
     },
     getters:{

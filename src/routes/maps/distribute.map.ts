@@ -15,7 +15,7 @@ export const Distribute:RoutesMap = {
         "path": "pages/Distribute/Customer/index",
         "style": {
             "navigationBarTitleText": "客户",
-            "enablePullDownRefresh": false,
+            "enablePullDownRefresh": true,
             "navigationBarBackgroundColor": "#fff"
         }
     },

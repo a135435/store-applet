@@ -336,9 +336,10 @@ import { RouteName } from "@/routes/enums/routeNameEnum";
 import { useTabbar } from "@/components/Tabbar/hooks/useTabbar";
 import { useRectInfo } from "@/hooks/common";
 import { userInfoStore } from "@/stores/modules/user";
+import { useSystemStoreWithoutSetup } from "@/stores/modules/system";
 import { navigateTo } from "@/routes/utils/navigateUtils";
 import { useBoolean } from "@/hooks/common";
-import { isArray, isObject } from "@/utils/isUtils";
+import { isArray, isObject , isDef , isEmpty } from "@/utils/isUtils";
 import { formatNumber } from "./utils";
 import { createCacheStorage } from "@/utils/cache/storage";
 import { CacheConfig } from "@/utils/cache/config";
@@ -354,6 +355,7 @@ import {
   getVideoDetails, 
   updateActionsNoLogin 
 } from "@/services/api";
+import {querySharingInfo} from "@/services/api/product";
 /** 静态资源 */
 import defaultAvatar from "@/static/images/user/defaultAvatar.jpg";
 import okRed from "@/static/images/video/ok-red.png";
@@ -385,6 +387,7 @@ const { goodsBuy } = useVideoBuy()
 /** 用户状态 */
 const { token, openId, info } = storeToRefs(userInfoStore());
 const userStore = userInfoStore();
+const systemStore = useSystemStoreWithoutSetup();
 const { getCommentConfigsFn,commentConfigReactive,getUserInfoFn,mineInfoRef,goToMyVideo,resetPropsParamRef } = useVideoComment()
 /** tabbar */
 const { setSelectedTabKey, setTabbarDisplay } = useTabbar();
@@ -496,7 +499,7 @@ const updateShareInfo = (info) => {
 onShareAppMessage((res) => {
   return {
     title: shareInfo.value?.title,
-    path: `pages/Video/index?id=${shareInfo.value?.videoId}`,
+    path: `pages/Video/index?id=${shareInfo.value?.videoId}&sharingInfo=${systemStore.inviteKey}`,
     imageUrl: shareInfo.value?.imageUrl,
   };
 });
@@ -1055,6 +1058,7 @@ const shareVideoId = ref(null);
 onLoad(
   async (options: {
     id: string; // 视频id
+    sharingInfo?:string;  // 分销员key
   }) => {
     // 设置导航栏颜色
     wx.setNavigationBarColor({
@@ -1078,6 +1082,9 @@ onLoad(
           isRemove: true,
         };
       }
+    }
+    if (isDef(options.sharingInfo) && !isEmpty(options.sharingInfo) ) {
+      systemStore.setSharingInfoKey(options.sharingInfo);
     }
     setRecommendLoading(true);
     // 获取推荐页视频列表
@@ -1113,7 +1120,20 @@ onShow(async () => {
       publisherId:mineInfoRef.value.id,
       customerImg:mineInfoRef.value.img})
   }
+  getInviteKey();
 });
+const getInviteKey = ()=>{
+    if (isEmpty(systemStore.inviteKey)) {
+        querySharingInfo().then((res)=>{
+            systemStore.setInviteKey(res);
+        }).catch((err)=>{
+            uni.showToast({
+                title: `获取分享key失败${err}`,
+                icon: 'none'
+            })
+        })
+    }
+}
 
 /** 监听 */
 watch(routeRef, async (newVal, oldVal) => {

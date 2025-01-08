@@ -4,17 +4,17 @@
       <view class="order_userInfo">
         <view class="info_item">
           <view class="gray">用户昵称：</view>
-          <view class="black userName">用户嘟嘟毒毒毒毒</view>
+          <view class="black userName">{{ orderInfo.customerName }}</view>
         </view>
         <view class="info_item">
           <view class="gray">订单编号：</view>
-          <view class="black">123456789987456321</view>
+          <view class="black">{{ orderInfo.code }}</view>
           <van-image
             fit="fill"
             width="28rpx"
             height="28rpx"
             :src="copyIcon"
-            @click.stop="copy('12')"
+            @tap.stop="copy(orderInfo.code)"
           />
         </view>
       </view>
@@ -25,29 +25,29 @@
         <view class="goods_item">
           <view class="goods_desc">
             <view class="goods_img">
-              <van-image :src="copyIcon" width="100%" height="100%" />
+              <van-image :src="orderInfo.orderItemDTOList[0].productImgPath" width="100%" height="100%" />
             </view>
             <view class="goods_info">
               <view class="goods_name black"
-                >李红医生藏红花草本沐足包舒肝解气李红医生藏红花李红医生藏红花草本沐足包舒肝解气李红医生藏红花李红医生藏红花草本沐足包舒肝解气李红医生藏红花</view
+                >{{ orderInfo.orderItemDTOList[0].productName }}</view
               >
-              <view class="goods_spec gray">1箱12小包</view>
+              <view class="goods_spec gray">{{ orderInfo.orderItemDTOList[0].specName }}</view>
             </view>
           </view>
           <view class="goods_price_number">
-              <price :price="11500" color="#333333" smallSize="20rpx" largeSize="24rpx" />
+              <price :price="orderInfo.orderItemDTOList[0].price" color="#333333" smallSize="20rpx" largeSize="24rpx" />
             <view class="goods_num">
               <van-icon
                 name="cross"
                 size="24rpx"
                 custom-style="color: #666666"
               />
-              {{ 1 }}
+              {{ orderInfo.orderItemDTOList[0].count }}
             </view>
           </view>
         </view>
       </view>
-      <view class="gray">等2种商品</view>
+      <view class="gray" v-if="orderInfo.orderItemDTOList.length > 1" >等{{ orderInfo.orderItemDTOList.length-1 }}种商品</view>
     </view>
     <van-divider />
     <view class="distribution_info">
@@ -59,7 +59,7 @@
           :src="brokerageIcon"
         />
         <view class="gray label">佣金：</view>
-        <view class="red">￥40.25</view>
+        <view class="red">￥{{ (orderInfo.allocationTotalAmount / 100)?.toFixed(2) }}</view>
       </view>
       <view class="info_item">
         <van-image
@@ -69,7 +69,7 @@
           :src="orderPriceIcon"
         />
         <view class="gray label">订单金额：</view>
-        <view class="red">￥40.25</view>
+        <view class="red">￥{{ (orderInfo.money / 100).toFixed(2) }}</view>
       </view>
       <view class="info_item">
         <van-image
@@ -79,7 +79,7 @@
           :src="orderTimeIcon"
         />
         <view class="gray label">订单时间：</view>
-        <view >2022-12-12 12:23:24</view>
+        <view >{{ orderInfo.createTime }}</view>
       </view>
     </view>
   </view>
@@ -91,8 +91,11 @@ import orderTimeIcon from "@/static/images/distribution/orderTime.png";
 import brokerageIcon from "@/static/images/distribution/brokerage.png";
 import orderPriceIcon from "@/static/images/distribution/orderPrice.png";
 import price from "@/components/PriceModal/price.vue";
-
 const emits = defineEmits(["click"]);
+
+const props = defineProps<{
+  orderInfo: any;
+}>();
 
 // 复制订单号
 const copy = (e: string) => {

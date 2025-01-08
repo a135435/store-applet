@@ -37,16 +37,28 @@
         <view class="amount-item">
           <view>
             <text class="amount-icon">￥</text>
-            <text class="amount-number">1263.00</text>
+            <text class="amount-number">{{ brokerageInfo.pendingSettlementAmount }}</text>
           </view>
-          <view class="amount-type">待结算</view>
+          <view class="amount-type">待结算
+            <view class="tooltip" @click="showTooltip = !showTooltip" >
+              <van-icon
+                :name="questionIcon"
+                size="24rpx"
+                custom-style="color: #666666"
+              />
+              <view class="tooltip-content" v-if="showTooltip" >
+                订单完成且过维权期后会扭转为已结算状态
+                <view class="tooltip-triangle"></view>
+              </view>
+            </view>  
+          </view>
         </view>
         <view class="amount-item">
           <view>
             <text class="amount-icon">￥</text>
-            <text class="amount-number">1263.00</text>
+            <text class="amount-number">{{ brokerageInfo.paidCommission }}</text>
           </view>
-          <view class="amount-type">待结算</view>
+          <view class="amount-type">已结算  </view>
         </view>
       </view>
     </view>
@@ -68,26 +80,25 @@
         </view>
       </view>
     </view>
-    <!-- <view>
-      <view @click="jumpTo(RouteName.DistributeCustomer)">客户</view>
-      <view @click="jumpTo(RouteName.DistributeOrder)">订单</view>
-      <view @click="jumpTo(RouteName.DistributeInvite)">邀请</view>
-    </view> -->
   </view>
 </template>
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, reactive, ref } from "vue";
 import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user";
 import defaultAvatar from "@/static/images/user/defaultAvatar.jpg";
 import clientIcon from "@/static/images/distribution/client.png";
 import inviteClientIcon from "@/static/images/distribution/inviteClient.png";
 import orderIcon from "@/static/images/distribution/order.png";
+import questionIcon from "@/static/images/distribution/question.png";
 const userStore = useUserInfoStoreWithoutSetup();
 import { navigateTo, switchTab } from "@/routes/utils/navigateUtils";
 import { RouteName } from "@/routes/enums/routeNameEnum";
+import { getBrokerage } from "@/services/api/distribute";
 import Navigation from "@/components/Navigation/index.vue";
 import { useRectInfo } from "@/hooks";
+import { onShow } from "@dcloudio/uni-app";
 const { rectInfo } = useRectInfo();
+const showTooltip = ref(false);
 
 const customStyle = computed(() => {
   const { mBSize, rectbtnHeight, mTSize } = rectInfo.value;
@@ -95,6 +106,28 @@ const customStyle = computed(() => {
     paddingTop: `${mBSize + rectbtnHeight + mTSize}px`,
   };
 });
+
+onShow(() => {
+  showTooltip.value = false;
+  getBrokerageFn();
+});
+
+const brokerageInfo = reactive({
+  pendingSettlementAmount: '--',
+  paidCommission:'--'
+})
+
+const getBrokerageFn = () => {
+  getBrokerage().then((res) => {
+    brokerageInfo.pendingSettlementAmount = res.pendingSettlementAmount.toFixed(2);
+    brokerageInfo.paidCommission = res.paidCommission.toFixed(2);
+  }).catch((err) => {
+    uni.showToast({
+      title: `获取佣金信息失败${err}`,
+      icon: "none",
+    });
+  })
+};
 
 const arrowLeftHander = () => {
   switchTab({
@@ -247,6 +280,36 @@ const handlerArr = ref([
         }
         .amount-type {
           font-size: 24rpx;
+          display: flex;
+          align-items: center;
+          .tooltip{
+            position: relative;
+            .tooltip-content{
+              padding: 16rpx;
+              box-sizing: border-box;
+              box-shadow: 0rpx 4rpx 8rpx 0rpx rgba(0, 0, 0, 0.1);
+              position: absolute;
+              width: 332rpx;
+              height: 96rpx;
+              background: #FFFFFF;
+              border-radius: 8rpx;
+              color: #666666;
+              line-height: 32rpx;
+              font-size: 20rpx;
+              top: 40rpx;
+              left: -25rpx;
+              .tooltip-triangle {
+                position: absolute;
+                border-width: 17rpx;
+                border-color:  transparent transparent #FFFFFF transparent;
+                border-style: solid;
+                width: 0px;
+                height: 0px;
+                top: -30rpx;
+                left: 25rpx;
+              }
+            }
+          }
         }
       }
     }

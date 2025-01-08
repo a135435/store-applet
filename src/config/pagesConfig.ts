@@ -100,6 +100,7 @@ export const prodConfig:PagesConfig = {
 			"van-count-down":"/wxcomponents/vant/count-down/index",
 			"van-progress":"/wxcomponents/vant/progress/index",
 			"van-config-provider":"/wxcomponents/vant/config-provider/index",
+			"van-skeleton": "/wxcomponents/vant/skeleton/index"
 		}
 	},
 	"tabBar": {

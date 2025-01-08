@@ -16,7 +16,7 @@ export const CacheConfig: Record<string, CacheParams> = {
   Video: {
     key: CacheKeysEnum.video,
   },
-  InviteKey: {
-    key: CacheKeysEnum.inviteKey,
+  sharingInfoKey: {
+    key: CacheKeysEnum.sharingInfoKey,
   }
 };

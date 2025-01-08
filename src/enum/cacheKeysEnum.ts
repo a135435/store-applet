@@ -3,5 +3,5 @@ export const enum CacheKeysEnum {
     token="jw-store-applet-token",
     openId="jw-store-applet-openId",
     video="jw-store-applet-video",
-    inviteKey="jw-store-applet-inviteKey",
+    sharingInfoKey="jw-store-applet-sharingInfoKey",
 }
