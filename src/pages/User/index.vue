@@ -95,8 +95,6 @@
           </template>
         </view>
       </view>
-      {{ _userInfo.type }}
-      {{ _userInfo.isDistributor }}
     </view>
 
     <Tabbar />
