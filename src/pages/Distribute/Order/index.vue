@@ -85,6 +85,8 @@ const tabsChange = (e) => {
 };
 
 onShow(() => {
+  pageVO.current = 1;
+  total.value = 0;
   orderType.value = DistributeOrderStatusParams.all;
   getOrderList({ orderStatus: orderType.value, isClear: true });
 });
@@ -98,6 +100,8 @@ onReachBottom(() => {
 
 const onBeforeChange = (event) => {
   const { callback, title, name } = event.detail;
+  pageVO.current = 1;
+  total.value = 0;
   getOrderList({ orderStatus: name, isClear: true }).then(() => {
     callback(true);
   });
