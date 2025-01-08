@@ -95,6 +95,8 @@
           </template>
         </view>
       </view>
+      {{ _userInfo.type }}
+      {{ _userInfo.isDistributor }}
     </view>
 
     <Tabbar />
@@ -256,7 +258,7 @@ const orderItems = computed((): ItemInfo[] => [
   },
 ]);
 
-const serviceItems = ref<ItemInfo[]>([
+const serviceItems = computed(()=>[
   {
     img: "../../static/images/user/shippingAddress.png",
     name: "收货地址",
@@ -313,7 +315,7 @@ const serviceItems = ref<ItemInfo[]>([
     count: 0,
     isShow: _userInfo.value.type == UserType.GroupMgr,
   },
-]);
+])
 
 const jumpTo = (
   url: RouteName | "toast",
