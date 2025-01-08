@@ -119,8 +119,6 @@ import { computed, reactive, ref } from "vue";
 import { DistributeOrderStatusEnum } from "../types";
 
 onLoad((e) => {
-  console.log(e, "onload");
-
   getOrderDetailFn(e.orderCode);
 });
 
