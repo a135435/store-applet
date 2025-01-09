@@ -61,9 +61,7 @@
           <view class="recipeHintBox" v-if="recipeHint">
             <view
               class="recipeHint"
-              style="
-                background-image: url(../../static/images/user/recipeHintBG.png);
-              "
+              :style="{background:`url(${recipeHintBG})`}"
             >
                 <van-image :src="recipeIcon" width="36rpx" height="36rpx" ></van-image>
               <view class="hintTitle">您有处方待使用</view>
@@ -123,6 +121,7 @@ import Tabbar from "@/components/Tabbar/index.vue";
 import { useTabbar } from "@/components/Tabbar/hooks/useTabbar";
 import contact from "@/static/images/user/contact.png";
 import recipeIcon from "@/static/images/user/recipeIcon.png";
+import recipeHintBG from "@/static/images/user/recipeHintBG.png";
 
 const { setSelectedTabKey, setTabbarDisplay } = useTabbar();
 const { presentLevel, isUseLevel } = useLevel();

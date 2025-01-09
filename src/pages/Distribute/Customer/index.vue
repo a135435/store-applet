@@ -43,6 +43,7 @@ const getCustomerList = () => {
         })
     }).finally(() => {
         loading.value = false;
+        uni.stopPullDownRefresh();
     })
 };
 onReachBottom(() => {
