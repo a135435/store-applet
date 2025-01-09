@@ -274,7 +274,7 @@
 <script setup lang="ts">
 import { onLoad, onShareAppMessage } from "@dcloudio/uni-app";
 import { ref, computed, reactive, watch,nextTick, type StyleValue } from "vue"
-import { isNullOrUnDef } from "@/utils/isUtils";
+import { isNullOrUnDef ,isDef , isEmpty  } from "@/utils/isUtils";
 import type { GoodsDetailModalType } from "./types";
 // import SuspendGloblue from "./components/SuspendGloblue.vue";
 import MediaPreview from "@/components/MediaPreview/index.vue";
@@ -294,7 +294,7 @@ import GoodsVideo from "./components/GoodsVideo.vue";
 import detailLogo from "@/static/images/home/detailLogo.png";
 import TagBtn from "@/components/TagBtn/index.vue";
 import { userInfoStore } from "@/stores/modules/user";
-import { systemStore } from "@/stores/modules/system";
+import { systemStore , useSystemStoreWithoutSetup } from "@/stores/modules/system";
 import type { BtnType } from "./components/GoodsSkuModal/hooks/useCart";
 import useCart from "./components/GoodsSkuModal/hooks/useCart";
 import { GoodsType, GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
@@ -311,7 +311,8 @@ import {querySharingInfo} from "@/services/api/product";
 interface Options { id: string, type: string, isIntegral: GoodsExistIntegralType, skuId: string, placeOrder: string ,sharingInfo: string}
 const { jumpToUrl, rectInfo, handleBack, contactUs } = useCommon()
 const { token, isBindGroup } = storeToRefs(userInfoStore())
-const { storeQuality } = systemStore()
+const { storeQuality } = systemStore();
+const _systemStore = useSystemStoreWithoutSetup();
 const { tempGoodsInfo, initSaled, showSku, detailId, productInsertsDTO, existIntegral, productImgDTOList, isInitSku, placeOrder, customStyleTag, getDetail,
 	modalType, productRemark, _btnType, curType, showIntegralModal,firstImg,setSharingInfo } = useGoodsInfo()
 const { getCartCount, tempCartNum, showCartModal, btnMap } = useCartInfo()
@@ -385,6 +386,9 @@ onLoad((options: Options) => {
       return
     }
     setSharingInfo(options.sharingInfo || '')
+	if (isDef(options.sharingInfo) && !isEmpty(options.sharingInfo) ) {
+		_systemStore.setSharingInfoKey(options.sharingInfo);
+    }
     curSku.value = ''
     setMinSkuData()
     if (token.value) {

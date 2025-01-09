@@ -99,13 +99,15 @@ import cureLogo from "@/static/images/home/cureLogo.png";
 import serviceLogo from "@/static/images/home/serviceLogo.png";
 import Tabbar from "@/components/Tabbar/index.vue"
 import { systemStore, useSystemStoreWithoutSetup } from "@/stores/modules/system";
+import { userInfoStore } from "@/stores/modules/user";
 import { storeToRefs } from "pinia";
 import { routesMap } from "@/routes/maps";
 import { RouteName } from "@/routes/enums/routeNameEnum";
 import { useTabbar } from "@/components/Tabbar/hooks/useTabbar";
 const _systemStore = useSystemStoreWithoutSetup();
+const { token } = storeToRefs(userInfoStore());
 const { getStoreType  } = storeToRefs(systemStore());
-
+import {querySharingInfo} from "@/services/api/product";
 const { setSelectedTabKey,setTabbarDisplay } = useTabbar();
 import { onShareAppMessage } from '@dcloudio/uni-app';
 import { isDef , isEmpty } from "@/utils/isUtils";
@@ -153,14 +155,29 @@ onLoad((e) => {
 
 onShow(()=>{
     setSelectedTabKey(routesMap[RouteName.Home].path)
-    setTabbarDisplay(true)
+    setTabbarDisplay(true);
+    getInviteKey()
     // const pageInstance = getCurrentPages()[0]; 
     // pageInstance.getTabBar((tabBar)=>{
     //     tabBar.setData({
     //         selected:routesMap[RouteName.Home].path
     //     })
     // })
-})
+});
+
+
+const getInviteKey = ()=>{
+    if (isEmpty(_systemStore.inviteKey) && token.value ) {
+        querySharingInfo().then((res)=>{
+            _systemStore.setInviteKey(res);
+        }).catch((err)=>{
+            uni.showToast({
+                title: `获取分享key失败${err}`,
+                icon: 'none'
+            })
+        })
+    }
+}
 
 </script>
 

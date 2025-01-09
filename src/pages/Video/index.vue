@@ -1123,7 +1123,7 @@ onShow(async () => {
   getInviteKey();
 });
 const getInviteKey = ()=>{
-    if (isEmpty(systemStore.inviteKey)) {
+    if (isEmpty(systemStore.inviteKey) && token.value ) {
         querySharingInfo().then((res)=>{
             systemStore.setInviteKey(res);
         }).catch((err)=>{

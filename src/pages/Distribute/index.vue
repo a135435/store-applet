@@ -4,10 +4,9 @@
   </Navigation>
   <view
     class="distribute"
-    style="
-      background-image: url(../../static/images/distribution/distributionBG.png);
-    "
-    :style="customStyle"
+    :style="{...customStyle,
+      backgroundImage:`url(${distributionBG})`
+    }"
   >
     <view class="header">
       <view class="haeder-avatar">
@@ -90,6 +89,7 @@ import clientIcon from "@/static/images/distribution/client.png";
 import inviteClientIcon from "@/static/images/distribution/inviteClient.png";
 import orderIcon from "@/static/images/distribution/order.png";
 import questionIcon from "@/static/images/distribution/question.png";
+import distributionBG from "@/static/images/distribution/distributionBG.png"
 const userStore = useUserInfoStoreWithoutSetup();
 import { navigateTo, switchTab } from "@/routes/utils/navigateUtils";
 import { RouteName } from "@/routes/enums/routeNameEnum";

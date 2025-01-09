@@ -31,13 +31,13 @@ export function getCustomer(params:{pageVO:PageVO}){
 
 export const enum DistributeOrderStatusParams{
     /** 全部 */
-    all = 0,
+    all = '',
     /** 待分配 */
-    wait = 1,
+    wait = 0,
     /** 已分配 */
-    allocated = 2,
+    allocated = 1,
     /** 已取消 */
-    canceled = 3,
+    canceled = 2,
 }
 
 export function getOrder(params:{pageVO:PageVO,data:{allocationStatus:DistributeOrderStatus}}){

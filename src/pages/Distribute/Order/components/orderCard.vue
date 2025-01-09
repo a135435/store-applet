@@ -91,6 +91,8 @@ import orderTimeIcon from "@/static/images/distribution/orderTime.png";
 import brokerageIcon from "@/static/images/distribution/brokerage.png";
 import orderPriceIcon from "@/static/images/distribution/orderPrice.png";
 import price from "@/components/PriceModal/price.vue";
+import { DistributeOrderStatusEnum } from "../../types";
+
 const emits = defineEmits(["click"]);
 
 const props = defineProps<{
@@ -99,11 +101,11 @@ const props = defineProps<{
 
 const getDistributeOrderStatus = computed(()=>{
   switch (props.orderInfo.allocationStatus) {
-    case props.orderInfo.WAITING_SETTLEMENT:
+    case DistributeOrderStatusEnum.WAITING_SETTLEMENT:
       return "待结算";
-    case props.orderInfo.SETTLED:
+    case DistributeOrderStatusEnum.SETTLED:
       return "已结算";
-    case props.orderInfo.CANCELED:
+    case DistributeOrderStatusEnum.CANCELED:
       return "已取消";
     default:
       return "--";
