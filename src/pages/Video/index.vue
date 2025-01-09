@@ -1124,6 +1124,7 @@ onShow(async () => {
 });
 const inviteKey = ref('')
 const getInviteKey = ()=>{
+  if (!token.value) return
     querySharingInfo().then((res)=>{
         inviteKey.value = res;
     }).catch((err)=>{

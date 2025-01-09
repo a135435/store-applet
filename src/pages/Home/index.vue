@@ -171,7 +171,8 @@ onShow(()=>{
 
 const inviteKey = ref('')
 const getInviteKey = ()=>{
-    querySharingInfo().then((res)=>{
+  if (!token.value) return
+  querySharingInfo().then((res)=>{
         inviteKey.value = res;
     }).catch((err)=>{
         uni.showToast({

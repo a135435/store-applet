@@ -30,8 +30,9 @@ import invite2 from "@/static/images/distribution/invite2.png";
 import distributeCover from "@/static/images/distribution/distributeCover.png";
 import { onShareAppMessage,onShow } from '@dcloudio/uni-app';
 import {querySharingInfo} from "@/services/api/product";
-import { useSystemStoreWithoutSetup } from "@/stores/modules/system";
-const systemStore = useSystemStoreWithoutSetup();
+import { userInfoStore } from "@/stores/modules/user";
+import { storeToRefs } from "pinia";
+const { token } = storeToRefs(userInfoStore());
 
 onShow(()=>{
     getInviteKey()
@@ -39,6 +40,7 @@ onShow(()=>{
 const loading = ref(false);
 const inviteKey = ref('')
 const getInviteKey = ()=>{
+  if (!token.value) return
     querySharingInfo().then((res)=>{
         inviteKey.value = res;
     }).catch((err)=>{
