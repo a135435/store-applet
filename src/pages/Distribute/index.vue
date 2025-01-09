@@ -119,8 +119,8 @@ const brokerageInfo = reactive({
 
 const getBrokerageFn = () => {
   getBrokerage().then((res) => {
-    brokerageInfo.pendingSettlementAmount = res.pendingSettlementAmount.toFixed(2);
-    brokerageInfo.paidCommission = res.paidCommission.toFixed(2);
+    brokerageInfo.pendingSettlementAmount = (res.pendingSettlementAmount / 100).toFixed(2);
+    brokerageInfo.paidCommission =( res.paidCommission / 100).toFixed(2);
   }).catch((err) => {
     uni.showToast({
       title: `获取佣金信息失败${err}`,

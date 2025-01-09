@@ -18,7 +18,7 @@
           />
         </view>
       </view>
-      <view class="blue order_type">待结算</view>
+      <view class="blue order_type">{{getDistributeOrderStatus}}</view>
     </view>
     <view class="order_goods">
       <view class="order_goods_list">
@@ -85,7 +85,7 @@
   </view>
 </template>
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref , computed } from "vue";
 import copyIcon from "@/static/images/order/copy.png";
 import orderTimeIcon from "@/static/images/distribution/orderTime.png";
 import brokerageIcon from "@/static/images/distribution/brokerage.png";
@@ -96,6 +96,19 @@ const emits = defineEmits(["click"]);
 const props = defineProps<{
   orderInfo: any;
 }>();
+
+const getDistributeOrderStatus = computed(()=>{
+  switch (props.orderInfo.allocationStatus) {
+    case props.orderInfo.WAITING_SETTLEMENT:
+      return "待结算";
+    case props.orderInfo.SETTLED:
+      return "已结算";
+    case props.orderInfo.CANCELED:
+      return "已取消";
+    default:
+      return "--";
+  }
+})
 
 // 复制订单号
 const copy = (e: string) => {
