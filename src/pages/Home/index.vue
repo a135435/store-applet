@@ -116,10 +116,11 @@ import { isDef , isEmpty } from "@/utils/isUtils";
 onShareAppMessage(()=>{
     return {
       title: '点击进入小程序',
-      path: `/pages/Home/index?sharingInfo=${_systemStore.inviteKey}`,
+      path: `/pages/Home/index?sharingInfo=${inviteKey.value}`,
       imageUrl:distributeCover
     }
 }) 
+
 
 //otc modal
 const initParams = {
@@ -168,18 +169,16 @@ onShow(()=>{
     // })
 });
 
-
+const inviteKey = ref('')
 const getInviteKey = ()=>{
-    if (isEmpty(_systemStore.inviteKey) && token.value ) {
-        querySharingInfo().then((res)=>{
-            _systemStore.setInviteKey(res);
-        }).catch((err)=>{
-            uni.showToast({
-                title: `获取分享key失败${err}`,
-                icon: 'none'
-            })
+    querySharingInfo().then((res)=>{
+        inviteKey.value = res;
+    }).catch((err)=>{
+        uni.showToast({
+            title: `获取分享key失败${err}`,
+            icon: 'none'
         })
-    }
+    })
 }
 
 </script>

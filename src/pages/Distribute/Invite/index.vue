@@ -29,7 +29,6 @@ import invite1 from "@/static/images/distribution/invite1.png";
 import invite2 from "@/static/images/distribution/invite2.png";
 import distributeCover from "@/static/images/distribution/distributeCover.png";
 import { onShareAppMessage,onShow } from '@dcloudio/uni-app';
-import { isDef , isEmpty } from "@/utils/isUtils";
 import {querySharingInfo} from "@/services/api/product";
 import { useSystemStoreWithoutSetup } from "@/stores/modules/system";
 const systemStore = useSystemStoreWithoutSetup();
@@ -38,25 +37,21 @@ onShow(()=>{
     getInviteKey()
 });
 const loading = ref(false);
+const inviteKey = ref('')
 const getInviteKey = ()=>{
-    if (isEmpty(systemStore.inviteKey)) {
-        loading.value = true;
-        querySharingInfo().then((res)=>{
-            systemStore.setInviteKey(res);
-        }).catch((err)=>{
-            uni.showToast({
-                title: `获取分享key失败${err}`,
-                icon: 'none'
-            })
-        }).finally(()=>{
-            loading.value = false;
+    querySharingInfo().then((res)=>{
+        inviteKey.value = res;
+    }).catch((err)=>{
+        uni.showToast({
+            title: `获取分享key失败${err}`,
+            icon: 'none'
         })
-    }
+    })
 }
 onShareAppMessage(() => {
     return {
       title: '点击进入小程序',
-      path: `/pages/Home/index?sharingInfo=${systemStore.inviteKey}`,
+      path: `/pages/Home/index?sharingInfo=${inviteKey.value}`,
       imageUrl:distributeCover
     }
 })

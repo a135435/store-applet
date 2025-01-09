@@ -499,7 +499,7 @@ const updateShareInfo = (info) => {
 onShareAppMessage((res) => {
   return {
     title: shareInfo.value?.title,
-    path: `pages/Video/index?id=${shareInfo.value?.videoId}&sharingInfo=${systemStore.inviteKey}`,
+    path: `pages/Video/index?id=${shareInfo.value?.videoId}&sharingInfo=${inviteKey.value}`,
     imageUrl: shareInfo.value?.imageUrl,
   };
 });
@@ -1122,17 +1122,16 @@ onShow(async () => {
   }
   getInviteKey();
 });
+const inviteKey = ref('')
 const getInviteKey = ()=>{
-    if (isEmpty(systemStore.inviteKey) && token.value ) {
-        querySharingInfo().then((res)=>{
-            systemStore.setInviteKey(res);
-        }).catch((err)=>{
-            uni.showToast({
-                title: `获取分享key失败${err}`,
-                icon: 'none'
-            })
+    querySharingInfo().then((res)=>{
+        inviteKey.value = res;
+    }).catch((err)=>{
+        uni.showToast({
+            title: `获取分享key失败${err}`,
+            icon: 'none'
         })
-    }
+    })
 }
 
 /** 监听 */

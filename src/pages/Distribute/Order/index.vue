@@ -1,6 +1,5 @@
 <template>
   <view class="orderContainer">
-    {{ orderType }}
     <van-tabs
       color="#4DA4FF"
       title-active-color="#4DA4FF"
@@ -18,9 +17,9 @@
         v-for="(item, index) in tabs"
         :key="index"
         :name="item.status"
-        :title="item.title + item.status"
+        :title="item.title"
       >
-        <!-- <orderList :list="orderListRef"></orderList> -->
+        <orderList :list="orderListRef"></orderList>
         <view class="emptyBox" v-if="orderListRef.length === 0 && !loading">
           <image :src="orderEmpty" alt="" />
           <view class="emptyNotice">暂无订单</view>
@@ -63,8 +62,6 @@ const loading = ref(false);
 const getOrderList = (
   params = { orderStatus: orderType.value, isClear: false }
 ) => {
-  console.log(orderType.value, "orderType.value", params.orderStatus);
-
   loading.value = true;
   uni.showLoading({
     title: `加载中...`,
@@ -77,7 +74,7 @@ const getOrderList = (
         allocationStatus:
           params.orderStatus != DistributeOrderStatusParams.all
             ? params.orderStatus
-            : ("" as DistributeOrderStatusParams),
+            : "" ,
       },
     })
       .then((res) => {

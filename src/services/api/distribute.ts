@@ -33,14 +33,14 @@ export const enum DistributeOrderStatusParams{
     /** 全部 */
     all = 'all',
     /** 待分配 */
-    wait = 0,
+    wait = '0',
     /** 已分配 */
-    allocated = 1,
+    allocated = '1',
     /** 已取消 */
-    canceled = 2,
+    canceled = '2',
 }
 
-export function getOrder(params:{pageVO:PageVO,data:{allocationStatus:DistributeOrderStatusParams}}){
+export function getOrder(params:{pageVO:PageVO,data:{allocationStatus:DistributeOrderStatusParams | "" }}){
     return JRequest.post({
         url:DistributeApiEnum.getOrder,
         params
