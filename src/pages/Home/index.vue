@@ -96,6 +96,7 @@ import customerIcon from "@/static/images/home/customer.png";
 import storeIcon from "@/static/images/common/store.png";
 import searchIcon from "@/static/images/home/search.png";
 import cureLogo from "@/static/images/home/cureLogo.png";
+import distributeCover from "@/static/images/distribution/distributeCover.png";
 import serviceLogo from "@/static/images/home/serviceLogo.png";
 import Tabbar from "@/components/Tabbar/index.vue"
 import { systemStore, useSystemStoreWithoutSetup } from "@/stores/modules/system";
@@ -114,7 +115,9 @@ import { isDef , isEmpty } from "@/utils/isUtils";
 
 onShareAppMessage(()=>{
     return {
-        path: '/pages/Home/index',
+      title: '点击进入小程序',
+      path: `/pages/Home/index?sharingInfo=${_systemStore.inviteKey}`,
+      imageUrl:distributeCover
     }
 }) 
 
