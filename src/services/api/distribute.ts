@@ -31,7 +31,7 @@ export function getCustomer(params:{pageVO:PageVO}){
 
 export const enum DistributeOrderStatusParams{
     /** 全部 */
-    all = '',
+    all = 'all',
     /** 待分配 */
     wait = 0,
     /** 已分配 */
@@ -40,7 +40,7 @@ export const enum DistributeOrderStatusParams{
     canceled = 2,
 }
 
-export function getOrder(params:{pageVO:PageVO,data:{allocationStatus:DistributeOrderStatus}}){
+export function getOrder(params:{pageVO:PageVO,data:{allocationStatus:DistributeOrderStatusParams}}){
     return JRequest.post({
         url:DistributeApiEnum.getOrder,
         params

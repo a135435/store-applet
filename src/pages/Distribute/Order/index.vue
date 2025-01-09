@@ -1,5 +1,6 @@
 <template>
   <view class="orderContainer">
+    {{ orderType }}
     <van-tabs
       color="#4DA4FF"
       title-active-color="#4DA4FF"
@@ -17,9 +18,9 @@
         v-for="(item, index) in tabs"
         :key="index"
         :name="item.status"
-        :title="item.title"
+        :title="item.title + item.status"
       >
-        <orderList :list="orderListRef"></orderList>
+        <!-- <orderList :list="orderListRef"></orderList> -->
         <view class="emptyBox" v-if="orderListRef.length === 0 && !loading">
           <image :src="orderEmpty" alt="" />
           <view class="emptyNotice">暂无订单</view>
@@ -30,7 +31,7 @@
 </template>
 <script setup lang="ts">
 import { reactive, ref } from "vue";
-import { onReachBottom, onShow } from "@dcloudio/uni-app";
+import { onReachBottom, onShow, onLoad } from "@dcloudio/uni-app";
 import orderList from "./components/orderList.vue";
 import orderEmpty from "@/static/images/distribution/orderEmpty.png";
 import {
@@ -39,7 +40,17 @@ import {
   DistributeOrderStatusParams,
 } from "@/services/api/distribute";
 
-const orderType = ref<DistributeOrderStatusParams>(DistributeOrderStatusParams.all);
+const vanTabs = ref(null);
+
+onLoad((e) => {
+  if (e.tabsType) {
+    orderType.value = e.tabsType;
+  }
+});
+
+const orderType = ref<DistributeOrderStatusParams>(
+  DistributeOrderStatusParams.all
+);
 
 const pageVO = reactive<PageVO>({
   current: 1,
@@ -52,13 +63,23 @@ const loading = ref(false);
 const getOrderList = (
   params = { orderStatus: orderType.value, isClear: false }
 ) => {
+  console.log(orderType.value, "orderType.value", params.orderStatus);
+
   loading.value = true;
   uni.showLoading({
     title: `加载中...`,
     mask: true,
   });
   return new Promise((resolve, reject) => {
-    getOrder({ pageVO, data: { allocationStatus: params.orderStatus } })
+    getOrder({
+      pageVO,
+      data: {
+        allocationStatus:
+          params.orderStatus != DistributeOrderStatusParams.all
+            ? params.orderStatus
+            : ("" as DistributeOrderStatusParams),
+      },
+    })
       .then((res) => {
         if (params.isClear) orderListRef.value = [];
         orderListRef.value.push(...res.records);
@@ -87,7 +108,7 @@ const tabsChange = (e) => {
 onShow(() => {
   pageVO.current = 1;
   total.value = 0;
-  orderType.value = DistributeOrderStatusParams.all;
+  // orderType.value = DistributeOrderStatusParams.all;
   getOrderList({ orderStatus: orderType.value, isClear: true });
 });
 

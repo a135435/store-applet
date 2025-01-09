@@ -33,13 +33,13 @@
       <view class="commissionAmount-title">推广佣金</view>
       <van-divider />
       <view class="commissionAmount-amount">
-        <view class="amount-item">
+        <view class="amount-item" @click="jumpTo(RouteName.DistributeOrder,{tabsType:DistributeOrderStatusParams.wait})" >
           <view>
             <text class="amount-icon">￥</text>
             <text class="amount-number">{{ brokerageInfo.pendingSettlementAmount }}</text>
           </view>
           <view class="amount-type">待结算
-            <view class="tooltip" @click="showTooltip = !showTooltip" >
+            <view class="tooltip" @click.stop="showTooltip = !showTooltip" >
               <van-icon
                 :name="questionIcon"
                 size="24rpx"
@@ -52,7 +52,7 @@
             </view>  
           </view>
         </view>
-        <view class="amount-item">
+        <view class="amount-item" @click="jumpTo(RouteName.DistributeOrder,{tabsType:DistributeOrderStatusParams.allocated})" >
           <view>
             <text class="amount-icon">￥</text>
             <text class="amount-number">{{ brokerageInfo.paidCommission }}</text>
@@ -93,7 +93,7 @@ import distributionBG from "@/static/images/distribution/distributionBG.png"
 const userStore = useUserInfoStoreWithoutSetup();
 import { navigateTo, switchTab } from "@/routes/utils/navigateUtils";
 import { RouteName } from "@/routes/enums/routeNameEnum";
-import { getBrokerage } from "@/services/api/distribute";
+import { getBrokerage , DistributeOrderStatusParams } from "@/services/api/distribute";
 import Navigation from "@/components/Navigation/index.vue";
 import { useRectInfo } from "@/hooks";
 import { onShow } from "@dcloudio/uni-app";
@@ -135,9 +135,10 @@ const arrowLeftHander = () => {
   });
 };
 
-const jumpTo = (url: RouteName) => {
+const jumpTo = (url: RouteName,props={}) => {
   navigateTo({
     url: url,
+    props
   });
 };
 const performanceData = ref([
