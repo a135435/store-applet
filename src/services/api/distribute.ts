@@ -70,7 +70,7 @@ export interface OrderDetailData {
     code: string;
     completeTime: string;
     createTime: string;
-    customerName: string;
+    customerNickname: string;
     id: string;
     money: number;
     orderItemDTOList: OrderItemDTOList[];

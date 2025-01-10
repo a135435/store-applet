@@ -4,7 +4,7 @@
       <view class="order_userInfo">
         <view class="info_item">
           <view class="gray">用户昵称：</view>
-          <view class="black userName">{{ orderInfo.customerName }}</view>
+          <view class="black userName">{{ orderInfo.customerNickname }}</view>
         </view>
         <view class="info_item">
           <view class="gray">订单编号：</view>
