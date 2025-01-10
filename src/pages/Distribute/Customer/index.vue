@@ -2,7 +2,7 @@
     <view class="customer_list"  >
         <view class="customer_card" v-for="(item,index) in customerList" :key="index" >
             <view class="customer_img">
-              <van-image :src="item.img || defaultAvatar" width="100%" height="100%" />
+              <van-image :src="item.img || defaultAvatar" round width="100%" height="100%" />
             </view>
             <view class="customer_info">
               <view class="customer_name">{{ item.nickname }}</view>
