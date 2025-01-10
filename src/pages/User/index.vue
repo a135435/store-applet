@@ -453,8 +453,8 @@ watch(
         display: grid;
         grid-template-columns: 50rpx 1fr 128rpx;
         align-items: center;
-        background-size: 100% 100%;
-        background-repeat: no-repeat;
+        background-size: 100% 100% !important;
+        background-repeat: no-repeat !important;
         height: 96rpx;
         // margin-top: 40rpx;
         padding: 24rpx;
