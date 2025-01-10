@@ -153,7 +153,7 @@
 import { ref, reactive, onMounted } from "vue";
 import { storeToRefs } from "pinia";
 import { RouteName } from "@/routes/enums/routeNameEnum";
-import { onLoad, onShareAppMessage } from "@dcloudio/uni-app";
+import { onLoad, onShareAppMessage, onShow } from "@dcloudio/uni-app";
 import { useRectInfo } from "@/hooks/common";
 import { navigateTo, navigateBack } from "@/routes/utils/navigateUtils";
 import { formatNumber } from "../utils";
@@ -162,6 +162,7 @@ import { userInfoStore } from "@/stores/modules/user";
 // import { createCacheStorage } from "@/utils/cache/storage";
 // import { CacheConfig } from "@/utils/cache/config";
 import { updateActions, addFollow, updateActionsNoLogin } from "@/services/api";
+import {querySharingInfo} from "@/services/api/product";
 /** 静态资源 */
 import defaultAvatar from "@/static/images/user/defaultAvatar.jpg";
 import okRed from "@/static/images/video/ok-red.png";
@@ -228,11 +229,27 @@ const updateShareInfo = (info) => {
 onShareAppMessage((e) => {
   let shareobj = {
     title: shareInfo.value?.title,
-    path: `pages/Video/index?id=${shareInfo.value?.videoId}`,
+    path: `pages/Video/index?id=${shareInfo.value?.videoId}&sharingInfo=${inviteKey.value}`,
     imageUrl: shareInfo.value?.imageUrl,
   };
   return shareobj;
 });
+
+onShow(()=>{
+  getInviteKey()
+})
+const inviteKey = ref('')
+const getInviteKey = ()=>{
+  if (!token.value) return
+    querySharingInfo().then((res)=>{
+        inviteKey.value = res;
+    }).catch((err)=>{
+        uni.showToast({
+            title: `获取分享key失败${err}`,
+            icon: 'none'
+        })
+    })
+}
 
 /** 点击关注 */
 const { bool: follow, setBool: setBoolFollow } = useBoolean();
