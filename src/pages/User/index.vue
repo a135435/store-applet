@@ -127,7 +127,7 @@ const { setSelectedTabKey, setTabbarDisplay } = useTabbar();
 const { presentLevel, isUseLevel } = useLevel();
 const userStore = useUserInfoStoreWithoutSetup();
 const { info: _userInfo, token } = storeToRefs(userStore);
-const { getStoreType } = storeToRefs(systemStore());
+const { getStoreType , isUsingDistribution } = storeToRefs(systemStore());
 const { getRectSizeInfo, rectInfo } = userRectInfo();
 const userInfo = reactive({
   nickname: "",
@@ -296,7 +296,7 @@ const serviceItems = computed(()=>[
     name: "分销中心",
     url: RouteName.Distribute,
     count: 0,
-    isShow: _userInfo.value.isDistributor == IsDistributor.Yes,
+    isShow: _userInfo.value.isDistributor == IsDistributor.Yes && isUsingDistribution.value ,
   },
   {
     img: "../../static/images/user/setting.png",

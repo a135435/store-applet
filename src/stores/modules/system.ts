@@ -22,6 +22,8 @@ export interface SystemInterface{
     storeType:number,
     /**当前订单类型 */
     nowOrderType:NowOrderType,
+    /** 是否开启分销功能 */
+    isUsingDistribution:boolean
     /** 被邀请key(点击分销员链接获取的)  */
     sharingInfoKey:string
     /** 当前用户邀请key */
@@ -38,6 +40,7 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
         fyPayMode:StoreFyPayMode.currentApp,
         storeType:StoreTypeEnum.medicine,
         nowOrderType:NowOrderType.StoreOrder,
+        isUsingDistribution:false,
         sharingInfoKey:'',
         inviteKey:''
       };
@@ -71,14 +74,15 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
         this.nowOrderType = type
       },
       setSharingInfoKey(key:string){
-        console.log('存key了没',key);
-        
         this.sharingInfoKey = key;
         const authStorage = createCacheStorage(CacheConfig.sharingInfoKey);
         authStorage.set(key);
       },
       setInviteKey(key:string){
         this.inviteKey = key;
+      },
+      setIsUsingDistribution(value:boolean){
+        this.isUsingDistribution = value
       }
     },
     getters:{
