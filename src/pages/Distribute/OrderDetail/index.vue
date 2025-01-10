@@ -79,7 +79,7 @@
           </view>
           <view class="info_item">
             <view class="gray label">客户昵称：</view>
-            <view class="black">{{ orderDetail.customerName }}</view>
+            <view class="black">{{ orderDetail.customerNickname }}</view>
           </view>
           <view class="info_item">
             <view class="gray label">订单编号：</view>
