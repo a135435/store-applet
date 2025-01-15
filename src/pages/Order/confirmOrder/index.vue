@@ -385,7 +385,7 @@ const isTwo409 = (err) => {
 			reuseNum.value = 0
 		}
 	} else {
-		const text = err || err.data?.message || '获取预支付信息失败'
+		const text = `获取预支付信息失败:${err}`
 		uni.showToast({ title: text, icon: 'none' })
 	}
 }

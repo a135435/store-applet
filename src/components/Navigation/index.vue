@@ -45,7 +45,7 @@ const customStyle = computed(() => {
     return {
         height: `${mBSize + rectbtnHeight + mTSize}px`,
         paddingTop: `${mTSize}px`,
-        backgroundColor:props.navBackgroundColor
+        background:props.navBackgroundColor
     }
 })
 
@@ -63,7 +63,10 @@ const customStyle = computed(() => {
     left: 0rpx;
     z-index: 99;
     width: 100%;
-
+    transition: background 0.5s ease-in-out;
+    background-color: #FFF9D9;
+    background-size:100% auto !important;
+    background-repeat:no-repeat !important;
     .nav {
         font-size: 30rpx;
         height: 100%;

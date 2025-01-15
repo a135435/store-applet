@@ -1,12 +1,12 @@
     <template>
-        <Navigation :navBackgroundColor="getIsShowIntegralStore ? '#FEF7D3':'#F8F8F8'" :showLeft="showBackIcon" @arrowLeftHander="arrowLeftHander">
+        <Navigation :navBackgroundColor="isTopLimit ? 'transparent' : '#FBF2D5'" :showLeft="showBackIcon" @arrowLeftHander="arrowLeftHander">
             <template #center>积分商城</template>
         </Navigation>
-
-        <scroll-view scroll-y class="homeContainer" :style="customStyle" :scroll-into-view="targetId" @scrolltolower="scrolltolower"
-            scroll-with-animation v-if="getIsShowIntegralStore">
-            <image class="homeBg" :src="integralHomeBG" mode="scaleToFill" />
-            <view class="home">
+        
+        <scroll-view scroll-y class="homeContainer" :style="{height:customStyle.height}" :scroll-into-view="targetId" @scrolltolower="scrolltolower"
+            scroll-with-animation v-if="getIsShowIntegralStore" @scroll="scrollChange" >
+            <!-- <image class="homeBg" :src="integralHomeBG" mode="scaleToFill" /> -->
+            <view class="home" :style="{background:`url(${integralHomeBG})`,paddingTop:customStyle.paddingTop}" >
 
                 <!-- <view class="integralHomeHeader" :style="[customStyle, { height: `${rectInfo.rectbtnHeight}px` },]">积分商城
             </view> -->
@@ -216,7 +216,6 @@ const { hintText, pointChannelData, integralBalance, getBalance , channelPopupSh
 const { categoryData, categoryListGoods, getExchangeGoods } = useClassification(getIsShowIntegralStore);
 const { currentRef , levels , isUseLevel , getLevelInfo } = useLevel();
 
-
 const modelBgColor = ref("linear-gradient(180deg, #FFE0BD 0rpx, #FFFFFF 100rpx ,rgba(0,0,0,0) 300rpx)")
 
 import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
@@ -240,13 +239,19 @@ const customStyle = computed(() => {
 })
 
 const arrowLeftHander = () => {
-    console.log('点击返回');
-    jumpSwitchUrl('User')
+    jumpSwitchUrl('User');
 }
 
 const filterGoodsRef = ref(null)
 const scrolltolower = ()=>{
     filterGoodsRef.value.scrolltolower()
+}
+
+const isTopLimit = ref(true)
+const scrollChange = (e)=>{
+    const { scrollTop } = e.detail
+    if (scrollTop > 0) isTopLimit.value = false;
+    else isTopLimit.value = true;
 }
 
 const isLogin = computed(() => {
@@ -260,7 +265,8 @@ const clickMoreFn = (item)=>{
         id: item.classifyId,
         name: item.title,
         isIntegral: GoodsExistIntegralEnum.Exist,
-        channelId: channelId.value
+        channelId: channelId.value,
+        backUrl:'IntegralHome'
     })
 }
 
@@ -330,7 +336,6 @@ onHide(()=>{
 
 .homeContainer {
     height: calc(100vh - $tabber-height);
-    padding-top: 84rpx;
     box-sizing: border-box;
 
     .homeBg {
@@ -346,7 +351,7 @@ onHide(()=>{
         // --warning-background-color-gradient: linear-gradient(270deg, #FFA317 0%, #FFC13A 50%, #FFE05C 100%);
         // --button-warning-background-color: var(--warning-background-color-gradient);
         // --button-warning-border-color: var(--warning-background-color-gradient);
-
+        background-size: 100vw !important;
 
 
         .integralHomeHeader {

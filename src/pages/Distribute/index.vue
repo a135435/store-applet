@@ -1,5 +1,5 @@
 <template>
-  <Navigation navBackgroundColor="" @arrowLeftHander="arrowLeftHander">
+  <Navigation navBackgroundColor="transparent" @arrowLeftHander="arrowLeftHander">
     <template #center>分销中心</template>
   </Navigation>
   <view
