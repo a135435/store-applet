@@ -2,6 +2,7 @@ import { RouteName } from "@/routes/enums/routeNameEnum"
 import { routesMap } from "@/routes/maps"
 import { listNavigationConfig } from "@/services/api/navigation"
 import { useSystemStoreWithoutSetup } from "@/stores/modules/system"
+import { useDistributionStoreWithoutSetup } from "@/stores/modules/distribution"
 import { computed, ref } from "vue"
 
 const navigationPageEnum = {
@@ -20,7 +21,9 @@ const navigationPageEnum = {
     /**普通商品分类列表 */
     6:'GoodsCate',
     /**普通商品分类列表 */
-    7:'Video'
+    7:'Video',
+    /**分销二维码场景下的商品页（分类页） */
+    8:'DistributionGoods'
 }
 
 const navigationMap = {
@@ -72,6 +75,12 @@ const navigationMap = {
         "iconPath": "/static/images/tabbar/home.png",
         "selectedIconPath": "/static/images/tabbar/home-selected.png"
     },
+    [navigationPageEnum[8]]: {
+        "pagePath": routesMap[RouteName.Cate].path,
+        "text": "商品",
+        "iconPath": "/static/images/tabbar/classification.png",
+        "selectedIconPath": "/static/images/tabbar/classification-selected.png"
+    }
 }
 
 const defaultNavigation = [
@@ -81,30 +90,44 @@ const defaultNavigation = [
     navigationMap[navigationPageEnum[3]]
 ]
 
+const distributionNavigation = [
+    navigationMap[navigationPageEnum[8]],
+    navigationMap[navigationPageEnum[2]],
+    navigationMap[navigationPageEnum[3]]
+]
+
 const selectedTabKeyRef = ref(routesMap[RouteName.Home].path)
 const navigationListRef = ref([])
 const isHiddenTabbar = ref(false)
 
 export function useTabbar() {
-    const systemStore = useSystemStoreWithoutSetup()
+    const systemStore = useSystemStoreWithoutSetup();
+    const distributionStore = useDistributionStoreWithoutSetup();
     async function loadNavigationConfig() {
+        console.log('tabbarK');
+        
         if (!navigationListRef.value.length) {
             let navigationList = []
+            
             try {
-                const resp = await listNavigationConfig()
-                if (!resp.length) {
-                    navigationList = defaultNavigation
-                }
-                else {
-                    navigationList = resp.map(item => {
-                        return {
-                            ...navigationMap[navigationPageEnum[item.pointPage]],
-                            text: item.name,
-                            selectedIconPath: item.iconCheckedPath,
-                            iconPath: item.iconUncheckedPath,
-                            pointPage: item.pointPage
-                        }
-                    })
+                if (distributionStore.isDistributionScene) {
+                    navigationList = distributionNavigation
+                }else{
+                    const resp = await listNavigationConfig()
+                    if (!resp.length) {
+                        navigationList = defaultNavigation
+                    }
+                    else {
+                        navigationList = resp.map(item => {
+                            return {
+                                ...navigationMap[navigationPageEnum[item.pointPage]],
+                                text: item.name,
+                                selectedIconPath: item.iconCheckedPath,
+                                iconPath: item.iconUncheckedPath,
+                                pointPage: item.pointPage
+                            }
+                        })
+                    }
                 }
             }
             catch (e) {
@@ -114,6 +137,7 @@ export function useTabbar() {
             try {
                 systemStore.setNavigationConfigList(navigationList)
                 navigationListRef.value = navigationList
+                
                 if (navigationListRef.value[0].pagePath !== 'pages/Home/index') {
                     debugger
                     wx.switchTab({ url: `${navigationListRef.value[0].pagePath}` })
@@ -131,7 +155,8 @@ export function useTabbar() {
     }
     const isCheckedVideo = computed(()=>{
         return selectedTabKeyRef.value === navigationMap[navigationPageEnum[7]].pagePath
-    })
+    });
+    
     return {
         loadNavigationConfig,
         selectedTabKeyRef,

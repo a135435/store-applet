@@ -42,7 +42,7 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
         nowOrderType:NowOrderType.StoreOrder,
         isUsingDistribution:false,
         sharingInfoKey:'',
-        inviteKey:''
+        inviteKey:'',
       };
     },
     actions: {

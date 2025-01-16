@@ -1,6 +1,7 @@
 export const enum StoreNamesEnum {
     userInfo = "USER_INFO",
-    system='SYSTEM'
+    system='SYSTEM',
+    Distribution='DISTRIBUTION'
 }
 
 export const enum StoreQualityEnum {
@@ -33,4 +34,12 @@ export const enum NowOrderType{
     StoreOrder = 'store',
     /**直播间订单 */
     LiveStreamOrder = 'sg',
+}
+
+/** 是否分销二维码进入场景 */
+export const enum DistributionScene{
+    /**是分销二维码进入 */
+    unDistribution='0',
+    /**非分销二维码进入 */
+    isDistribution='1'
 }

@@ -12,6 +12,32 @@
 				</view>
 			</view>
 		</view>
+		<view class="header-tabs-box" >
+			<van-tabs
+				color="#4DA4FF"
+				title-active-color="#4DA4FF"
+				title-inactive-color="#666666"
+				line-height="4rpx"
+				:active="tabsActive"
+				sticky
+				@change="tabsChange"
+				animated
+				use-before-change
+				@beforeChange="onBeforeChange"
+				swipeable
+			>
+				<van-tab
+					:name="GoodsType.COMMON_GOODS"
+					title="商品"
+				>
+				</van-tab>
+				<van-tab
+					:name="GoodsType.OTC_DRUG"
+					title="药品"
+				>
+				</van-tab>
+			</van-tabs>
+		</view>
 		<view class="content-box" :style="customBoxContentStyle">
 			<view class="sidebar">
 				<SideBar :value="tempCateInfo.patentId" @update:value="handleParentClick" :list="cateList">
@@ -105,7 +131,7 @@ const customBoxStyle = computed<StyleValue>(() => {
 const customBoxContentStyle = computed<StyleValue>(() => {
 	const headerH = rectInfo.value.rectbtnHeight+rectInfo.value.mBSize+rectInfo.value.mTSize
 	return {
-		height: `calc(100vh - ${headerH}px - ${!isHiddenTabbar.value ? '(100rpx + env(safe-area-inset-bottom))' : 'env(safe-area-inset-bottom)'})`
+		height: `calc(100vh - ${headerH}px - ${!isHiddenTabbar.value ? '(100rpx + env(safe-area-inset-bottom))' : 'env(safe-area-inset-bottom)'} - 94rpx)`
 	}
 })
 //购买
@@ -156,12 +182,28 @@ onShow(() => {
 		return
 	}
 	setSelectedTabKey(routesMap[RouteName.Cate].path)
+	console.log(navigationConfigList,'navigationConfigList');
+	
 	const isTabbar = navigationConfigList.some((item: any) => item.pagePath == routesMap[RouteName.Cate].path)
+	console.log("🚀 ~ onShow ~ isTabbar:", isTabbar)
+	
 	setTabbarDisplay(isTabbar);
 })
 onHide(() => {
 	setTabbarDisplay(true);
-})
+});
+
+const tabsActive = ref<GoodsType>(GoodsType.COMMON_GOODS);
+const tabsChange = (e)=>{
+	console.log("🚀 ~ tabsChange ~ tabsChange:")
+	modal.value.type = e.detail.name
+	initCateInfo()
+}
+const onBeforeChange = (event)=>{
+	console.log("🚀 ~ onBeforeChange ~ onBeforeChange:");
+	const { callback, title, name } = event.detail;
+	callback(true);
+}
 </script>
 
 <style scoped lang="scss">

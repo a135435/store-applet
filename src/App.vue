@@ -11,8 +11,9 @@ import { userLogin } from "./utils/accountUtils";
 import { isObject } from "./utils/isUtils";
 import { useSystemStoreWithoutSetup } from "./stores/modules/system";
 import { useUserInfoStoreWithoutSetup } from "./stores/modules/user";
+import { useDistributionStoreWithoutSetup } from "./stores/modules/distribution";
 import { SystemParamKeyEnum } from "@/enum/systemConfigEnum"
-import { StoreNamesEnum,StoreQualityEnum , StorePayMode } from "@/enum/storeNamesEnum";
+import { StoreNamesEnum,StoreQualityEnum , StorePayMode ,DistributionScene } from "@/enum/storeNamesEnum";
 import {UserPayment} from "@/pages/Order/hooks/payment"
 import { useRoute } from "./hooks/useRoute";
 const { getPayStatusFn } = UserPayment()
@@ -23,6 +24,7 @@ const checkTimeInfo = {
 }
 const userStore = useUserInfoStoreWithoutSetup();
 const systemStore = useSystemStoreWithoutSetup();
+const distributionStore = useDistributionStoreWithoutSetup();
 const {init} = useRoute()
 onLaunch(async(options) => {
   console.log("App Launch");
@@ -46,6 +48,10 @@ onShow(async(options) => {
     if (options.referrerInfo?.extraData?.code != "cancel" && options.referrerInfo?.extraData?.isLiveStream != 1 ) {
       getPayStatusFn(options.query.orderCode)
     }
+  }
+  if ( options.scene == 1011 && options.query.isDistributionScene == DistributionScene.isDistribution ) {
+    distributionStore.setDistributionScene(true);
+    distributionStore.setDistributorId(options.query.distributorId)
   }
   console.log("App Show");
   if(isAlreadyLaunch){

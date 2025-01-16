@@ -96,6 +96,8 @@ export default function () {
   };
 
   const jumpSwitchUrl = (type: JumpSwitchType) => {
+    console.log('jumpSwitchUrl');
+    
     switchTab({
       url: urlSwitchMap[type],
     })
@@ -107,6 +109,8 @@ export default function () {
    * @param isDisplayTab 是否隐藏tabbar
    */
   const jumpLaunchUrl = (type: JumpSwitchType | JumpType, info: any = {},isDisplayTab:boolean = false) => {
+    console.log('jumpLaunchUrl');
+    
     const newPathMap = {
       ...urlMap,
       ...urlSwitchMap,
