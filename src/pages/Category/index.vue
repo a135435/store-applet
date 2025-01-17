@@ -12,7 +12,7 @@
 				</view>
 			</view>
 		</view>
-		<view class="header-tabs-box" >
+		<view class="header-tabs-box" v-if="distributionStore.isDistributionScene" >
 			<van-tabs
 				color="#4DA4FF"
 				title-active-color="#4DA4FF"
@@ -87,6 +87,9 @@ import { routesMap } from "@/routes/maps";
 import { useSystemStoreWithoutSetup } from "@/stores/modules/system";
 import { RouteName } from "@/routes/enums/routeNameEnum";
 import { GoodsExistIntegralEnum, GoodsType } from "@/enum/goodsTypeEnum";
+import { useDistributionStoreWithoutSetup } from "@/stores/modules/distribution"
+
+const distributionStore = useDistributionStoreWithoutSetup();
 type BtnType = "cart" | "shop";
 const { token } = storeToRefs(userInfoStore())
 const { navigationConfigList } = useSystemStoreWithoutSetup();
@@ -131,7 +134,7 @@ const customBoxStyle = computed<StyleValue>(() => {
 const customBoxContentStyle = computed<StyleValue>(() => {
 	const headerH = rectInfo.value.rectbtnHeight+rectInfo.value.mBSize+rectInfo.value.mTSize
 	return {
-		height: `calc(100vh - ${headerH}px - ${!isHiddenTabbar.value ? '(100rpx + env(safe-area-inset-bottom))' : 'env(safe-area-inset-bottom)'} - 94rpx)`
+		height: `calc(100vh - ${headerH}px - ${!isHiddenTabbar.value ? '(100rpx + env(safe-area-inset-bottom))' : 'env(safe-area-inset-bottom)'} - ${distributionStore.isDistributionScene ? '80rpx' : '0rpx'})`
 	}
 })
 //购买
@@ -165,6 +168,8 @@ onLoad(({ id, parentId, placeOrder, type, isIntegral, backUrl }) => {
 	backPath.value = backUrl
 	if (existIntegral.value == GoodsExistIntegralEnum.Exist) {
 		modal.value.type = 4
+	}else if (distributionStore.isDistributionScene) {
+		modal.value.type = 3
 	} else {
 		modal.value.type = type
 	}
@@ -288,7 +293,7 @@ const onBeforeChange = (event)=>{
 			flex: 1;
 			background-color: #fff;
 			box-sizing: border-box;
-			padding: 24rpx;
+			padding: 24rpx 24rpx 0rpx 24rpx;
 			display: flex;
 			flex-direction: column;
 

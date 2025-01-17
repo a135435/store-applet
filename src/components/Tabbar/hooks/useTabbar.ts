@@ -75,6 +75,7 @@ const navigationMap = {
         "iconPath": "/static/images/tabbar/home.png",
         "selectedIconPath": "/static/images/tabbar/home-selected.png"
     },
+    /** 分销二维码进入场景下的首页（分类页） */
     [navigationPageEnum[8]]: {
         "pagePath": routesMap[RouteName.Cate].path,
         "text": "商品",
@@ -93,7 +94,7 @@ const defaultNavigation = [
 const distributionNavigation = [
     navigationMap[navigationPageEnum[8]],
     navigationMap[navigationPageEnum[2]],
-    navigationMap[navigationPageEnum[3]]
+    navigationMap[navigationPageEnum[3]],
 ]
 
 const selectedTabKeyRef = ref(routesMap[RouteName.Home].path)
@@ -104,8 +105,6 @@ export function useTabbar() {
     const systemStore = useSystemStoreWithoutSetup();
     const distributionStore = useDistributionStoreWithoutSetup();
     async function loadNavigationConfig() {
-        console.log('tabbarK');
-        
         if (!navigationListRef.value.length) {
             let navigationList = []
             
@@ -139,7 +138,7 @@ export function useTabbar() {
                 navigationListRef.value = navigationList
                 
                 if (navigationListRef.value[0].pagePath !== 'pages/Home/index') {
-                    debugger
+                    // debugger
                     wx.switchTab({ url: `${navigationListRef.value[0].pagePath}` })
                 }
             } catch (e) {

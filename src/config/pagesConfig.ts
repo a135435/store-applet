@@ -108,17 +108,18 @@ export const prodConfig:PagesConfig = {
 		"selectedColor":"#333333",
 		"list": [
 			{
-				"pagePath": routesMap[RouteName.Home].path,
-				"text": "首页",
-				"iconPath":"static/images/tabbar/cate.png",
-				"selectedIconPath":"static/images/tabbar/cate-selected.png"
-			},
-			{
 				"pagePath": routesMap[RouteName.IntegralHome].path,
 				"text": "积分商城",
 				"iconPath":"static/images/tabbar/integralHome.png",
 				"selectedIconPath":"static/images/tabbar/integralHome-selected.png"
 			},
+			{
+				"pagePath": routesMap[RouteName.Home].path,
+				"text": "首页",
+				"iconPath":"static/images/tabbar/cate.png",
+				"selectedIconPath":"static/images/tabbar/cate-selected.png"
+			},
+			
 			{
 				"pagePath": routesMap[RouteName.Cart].path,
 				"text": "购物车",

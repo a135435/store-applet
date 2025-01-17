@@ -8,7 +8,8 @@ import { navigateTo } from "./routes/utils/navigateUtils";
 import { routesMap } from "@/routes/maps";
 import { RouteName } from "./routes/enums/routeNameEnum";
 import { userLogin } from "./utils/accountUtils";
-import { isObject } from "./utils/isUtils";
+import { isObject,isString,isEmpty } from "./utils/isUtils";
+import { parseQueryString } from "./utils/urlUtils";
 import { useSystemStoreWithoutSetup } from "./stores/modules/system";
 import { useUserInfoStoreWithoutSetup } from "./stores/modules/user";
 import { useDistributionStoreWithoutSetup } from "./stores/modules/distribution";
@@ -49,9 +50,13 @@ onShow(async(options) => {
       getPayStatusFn(options.query.orderCode)
     }
   }
-  if ( options.scene == 1011 && options.query.isDistributionScene == DistributionScene.isDistribution ) {
-    distributionStore.setDistributionScene(true);
-    distributionStore.setDistributorId(options.query.distributorId)
+  // 扫描小程序码进入
+  if ( options.scene == 1047 && isString(options.query.scene) ) {
+    const query = parseQueryString(decodeURIComponent(options.query.scene)) 
+    if (query.a == DistributionScene.isDistribution) {
+      distributionStore.setDistributionScene(true);
+      distributionStore.setDistributorId(query.b)
+    }
   }
   console.log("App Show");
   if(isAlreadyLaunch){

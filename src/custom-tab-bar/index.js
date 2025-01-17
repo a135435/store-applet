@@ -17,7 +17,7 @@ Component({
           await getNavigationConfig.loadNavigationConfig()
         }
         if(systemStore.navigationConfigList[0].pagePath !== 'pages/Home/index'){
-          wx.switchTab({url:`/${systemStore.navigationConfigList[0].pagePath}`})
+          // wx.switchTab({url:`/${systemStore.navigationConfigList[0].pagePath}`})
         }
         this.setData({
           list:systemStore.navigationConfigList,

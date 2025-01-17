@@ -11,6 +11,8 @@ import { contrastMinPriceSku, filterSkuMinIntegral } from "@/utils/commonUtils";
 import { GoodsType, GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
 import { useCommon } from "@/hooks";
 import { placeNonPresConfirmOrder } from "@/services/api/placeOrder";
+import { useDistributionStoreWithoutSetup } from "@/stores/modules/distribution"
+
 import {
   cartAdd,
   cartPreOrderAdd,
@@ -44,6 +46,7 @@ export default function ({
   isWatchGoods = true,
   isUseCustomToast = false
 }: Props) {
+  const distributionStore = useDistributionStoreWithoutSetup();
   const { token } = storeToRefs(userInfoStore());
   const { jumpToUrl } = useCommon();
   const messageRef = ref({
@@ -113,6 +116,7 @@ export default function ({
         isPres: goodsInfo.value.isPres,
         count: cartNum.value,
         specId: curSku.value,
+        sourceId:distributionStore.distributorId || 0
       };
       await cartAdd(params);
       uni.hideLoading();

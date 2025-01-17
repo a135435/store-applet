@@ -109,6 +109,25 @@ function getStorePCPrefix(){
   return urlSplit.join('.')
 }
 
+/**
+ * 解析查询字符串为对象（保留值为字符串格式）
+ * @param queryString - 类似 "a=1&b=1874719936736362497" 的字符串
+ * @returns 转换后的对象，值始终为字符串
+ */
+function parseQueryString(queryString: string): Record<string, string> {
+  const result: Record<string, string> = {};
+
+  queryString.split("&").forEach((pair) => {
+    const [key, value] = pair.split("=");
+    if (key) {
+      result[key] = value ?? ""; // 如果值为空则赋为空字符串
+    }
+  });
+
+  return result;
+}
+
+
 export { 
   parseUrlParams, 
   getURLPrefix,
@@ -117,6 +136,7 @@ export {
   getImgUrlPrefix,
   basicPlatformUrl,
   getBasicPlatformPrefix,
-  getStorePCPrefix 
+  getStorePCPrefix,
+  parseQueryString
 };
 

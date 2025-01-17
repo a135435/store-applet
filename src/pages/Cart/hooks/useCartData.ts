@@ -1,6 +1,7 @@
 import { ref, reactive, computed } from "vue";
 import { isNullOrUnDef } from "@/utils/isUtils";
 import { GoodsType } from "@/enum/goodsTypeEnum";
+import { useDistributionStoreWithoutSetup } from "@/stores/modules/distribution"
 import type { Ref } from "vue";
 import {
   cartPage,
@@ -29,6 +30,7 @@ interface Props {
   placeOrder?: Ref<any>;
 }
 export default function (props: Props) {
+  const distributionStore = useDistributionStoreWithoutSetup();
   const { resetFn, placeOrder } = props;
   const pageVo = reactive({
     current: 1,
@@ -121,7 +123,9 @@ export default function (props: Props) {
       loadStatus.value = "loading";
       loading.value = true;
       const params = {
-        data: {},
+        data: {
+          sourceId:distributionStore.distributorId || 0
+        },
         pageVO: {
           current: pageVo.current,
           size: pageVo.size,

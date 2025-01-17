@@ -38,8 +38,8 @@ export const enum NowOrderType{
 
 /** 是否分销二维码进入场景 */
 export const enum DistributionScene{
-    /**是分销二维码进入 */
-    unDistribution='0',
     /**非分销二维码进入 */
+    unDistribution='0',
+    /**是分销二维码进入 */
     isDistribution='1'
 }
