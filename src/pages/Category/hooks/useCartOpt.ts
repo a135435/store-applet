@@ -2,7 +2,10 @@ import { ref } from "vue";
 import type { Ref } from "vue";
 import { isNullOrUnDef } from "@/utils/isUtils";
 import { cartDel, cartUpdateNumber, cartAdd } from "@/services/api/product";
+import { useDistributionStoreWithoutSetup } from "@/stores/modules/distribution"
+
 export default function (goodsList: Ref<any[]>) {
+    const distributionStore = useDistributionStoreWithoutSetup();
     const addCart = async (info: {
         productId: string;
         specId: string;
@@ -32,6 +35,7 @@ export default function (goodsList: Ref<any[]>) {
                 productId: info.productId,
                 specId: info.specId,
                 number: info.number,
+                sourceId:distributionStore.distributorId || 0
             };
             await cartUpdateNumber(params);
             uni.hideLoading()
@@ -60,7 +64,10 @@ export default function (goodsList: Ref<any[]>) {
                 title: "",
                 mask: true,
             });
-            await cartDel(info);
+            await cartDel({
+                ...info,
+                sourceId:distributionStore.distributorId || 0
+            });
             uni.hideLoading()
             goodsList.value.forEach((item) => {
                 if (item.id === info.productId) {

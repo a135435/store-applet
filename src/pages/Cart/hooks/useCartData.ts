@@ -181,7 +181,10 @@ export default function (props: Props) {
         title: "删除中...",
         mask: true,
       });
-      await cartDel(info);
+      await cartDel({
+        ...info,
+        sourceId:distributionStore.distributorId || 0
+      });
       uni.hideLoading();
       cartList.value = cartList.value.filter(
         (item) => item.specId !== info.specId
@@ -217,6 +220,7 @@ export default function (props: Props) {
         productId: info.id,
         number: info.count,
         specId: info.specId,
+        sourceId:distributionStore.distributorId || 0
       };
       const { count } = await cartUpdateNumber(params);
       uni.hideLoading();
@@ -387,7 +391,7 @@ export default function (props: Props) {
         title: "清空中...",
         mask: true,
       });
-      await cartAllDel();
+      await cartAllDel({sourceId:distributionStore.distributorId || 0});
       uni.hideLoading();
       uni.showToast({
         title: "操作成功！",

@@ -108,26 +108,28 @@ interface UpdateNumberParams {
 	productId:string;
 	number:number;
 	specId:string;
+	sourceId:string | number
 }
 export async function cartUpdateNumber(params:UpdateNumberParams){
 	return JRequest.put({
-		url:`${CartApiEnum.updateNumber}?productId=${params.productId}&&number=${params.number}&&specId=${params.specId}`,
+		url:`${CartApiEnum.updateNumber}?productId=${params.productId}&number=${params.number}&specId=${params.specId}&sourceId=${params.sourceId}`,
 	})
 }
 
 interface DelParams {
     productId:string;
 	specId:string;
+	sourceId:string | number
 }
 export async function cartDel(info:DelParams){
 	return JRequest.delete({
-		url:`${CartApiEnum.delete}?productId=${info.productId}&&specId=${info.specId}`,
+		url:`${CartApiEnum.delete}?productId=${info.productId}&&specId=${info.specId}&sourceId=${info.sourceId}`,
 	})
 }
 
-export async function cartAllDel(){
+export async function cartAllDel(info){
 	return JRequest.delete({
-		url:CartApiEnum.deleteAll,
+		url:`${CartApiEnum.deleteAll}&sourceId=${info.sourceId}`,
 	})
 }
 
@@ -145,9 +147,9 @@ export async function cartCountPrice(params = {}){
 	})
 }
 
-export async function cartCountCartNumber(){
+export async function cartCountCartNumber(info){
 	return JRequest.get({
-		url:CartApiEnum.countCartNumber,
+		url:`${CartApiEnum.countCartNumber}&sourceId=${info.sourceId}`,
 	})
 }
 
