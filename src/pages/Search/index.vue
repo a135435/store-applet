@@ -25,12 +25,14 @@
 <script lang="ts" setup>
 import {  ref, } from 'vue';
 import { onLoad } from "@dcloudio/uni-app";
-import { queryGoodslistSearch,pointProductSearch } from "@/services/api/product";
+import { queryGoodslistSearch,pointProductSearch,dbQueryGoodslistSearch } from "@/services/api/product";
 import { useCommon } from "@/hooks";
 import goodsEmpty from "@/static/images/category/empty.png";
 import Card  from "./components/card.vue";
 import { GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
+import { useDistributionStoreWithoutSetup } from "@/stores/modules/distribution"
 
+const distributionStore = useDistributionStoreWithoutSetup();
 const { jumpToUrl } = useCommon()
 const existIntegral = ref<GoodsExistIntegralType>(0)
 const placeOrders = ref(null)
@@ -70,7 +72,8 @@ const getCureData = async (val) => {
         loading.value = true;
         const params: any = {
             data: {
-                keyWord: val
+                keyWord: val,
+                ...(distributionStore.isDistributionScene ? {distributeId:distributionStore.distributorId} : {} )
             },
             pageVO: {
                 current: coursePageVO.current,
@@ -84,7 +87,7 @@ const getCureData = async (val) => {
             }
             api = pointProductSearch;
         }else{
-            api = queryGoodslistSearch;
+            api = distributionStore.isDistributionScene ? dbQueryGoodslistSearch : queryGoodslistSearch ;
         }
         const { records,current,size,total } = await api(params);
         const _tempList = presProductList.value

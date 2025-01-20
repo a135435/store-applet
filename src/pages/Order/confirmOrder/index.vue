@@ -151,7 +151,9 @@ import { GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
 import coins from "@/static/images/order/confirmOrder/coins.png"
 import cartLogo from "@/static/images/cart/logo.png";
 import integralPrice from "@/components/PriceModal/integralPrice.vue"
-import price from "@/components/PriceModal/price.vue"
+import price from "@/components/PriceModal/price.vue";
+import { useDistributionStoreWithoutSetup } from "@/stores/modules/distribution"
+const distributionStore = useDistributionStoreWithoutSetup();
 const form_static = ref<boolean>(true);
 // 输入框校验
 const validationRules = {
@@ -299,7 +301,7 @@ const payFn = async () => {
 		customerAddressVO: defaultAddress,
 		money: money.value,
 		payType: 1,
-    sharingInfo: sharingInfo.value,
+    	sharingInfo:distributionStore.isDistributionScene ? distributionStore.distributorId : sharingInfo.value,
 		...(presId.value ? { presId: presId.value } : {})
 	}
 	reuseNum.value = 0
@@ -314,7 +316,10 @@ const payFn = async () => {
 				...createOrderData
 			})
 		} else {
-			memberCreateOrder(createOrderData)
+			memberCreateOrder({
+				...createOrderData,
+				sharingType:distributionStore.isDistributionScene ? 2 : 1
+			})
 		}
 	}
 

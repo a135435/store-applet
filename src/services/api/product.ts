@@ -123,13 +123,13 @@ interface DelParams {
 }
 export async function cartDel(info:DelParams){
 	return JRequest.delete({
-		url:`${CartApiEnum.delete}?productId=${info.productId}&&specId=${info.specId}&sourceId=${info.sourceId}`,
+		url:`${CartApiEnum.delete}?productId=${info.productId}&specId=${info.specId}&sourceId=${info.sourceId}`,
 	})
 }
 
 export async function cartAllDel(info){
 	return JRequest.delete({
-		url:`${CartApiEnum.deleteAll}&sourceId=${info.sourceId}`,
+		url:`${CartApiEnum.deleteAll}?sourceId=${info.sourceId}`,
 	})
 }
 
@@ -149,7 +149,7 @@ export async function cartCountPrice(params = {}){
 
 export async function cartCountCartNumber(info){
 	return JRequest.get({
-		url:`${CartApiEnum.countCartNumber}&sourceId=${info.sourceId}`,
+		url:`${CartApiEnum.countCartNumber}?sourceId=${info.sourceId}`,
 	})
 }
 
@@ -179,6 +179,33 @@ export async function pointProductPage(params = {}){
 export async function pointProductSearch(params = {}){
 	return JRequest.post({
 		url:PointProductApiEnum.search,
+		params
+	})
+}
+
+/** 分销二维码场景分类页接口 */
+const enum DistributionProductApiEnum{
+	category = '/applet/distributor/get/cateList',
+	pageSearchProduct =	'/applet/distributor/pageSearch',
+	pageLogin = '/applet/distributor/pageLogin'
+}
+
+export async function dbCategoryList(params){
+	return JRequest.get({
+		url:`${DistributionProductApiEnum.category}?cateType=${params.data.type}&distributeId=${params.data.distributeId}`
+	})
+}
+
+export async function dbQueryGoodslistSearch(params = {}){
+	return JRequest.post({
+		url:DistributionProductApiEnum.pageSearchProduct,
+		params
+	})
+}
+
+export async function dbQueryGoodslistAndLogin(params = {}){
+	return JRequest.post({
+		url:DistributionProductApiEnum.pageLogin,
 		params
 	})
 }

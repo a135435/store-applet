@@ -187,11 +187,7 @@ onShow(() => {
 		return
 	}
 	setSelectedTabKey(routesMap[RouteName.Cate].path)
-	console.log(navigationConfigList,'navigationConfigList');
-	
 	const isTabbar = navigationConfigList.some((item: any) => item.pagePath == routesMap[RouteName.Cate].path)
-	console.log("🚀 ~ onShow ~ isTabbar:", isTabbar)
-	
 	setTabbarDisplay(isTabbar);
 })
 onHide(() => {
@@ -200,12 +196,12 @@ onHide(() => {
 
 const tabsActive = ref<GoodsType>(GoodsType.COMMON_GOODS);
 const tabsChange = (e)=>{
-	console.log("🚀 ~ tabsChange ~ tabsChange:")
+	tempCateInfo.patentId = ""
+	tempCateInfo.childId = ""
 	modal.value.type = e.detail.name
 	initCateInfo()
 }
 const onBeforeChange = (event)=>{
-	console.log("🚀 ~ onBeforeChange ~ onBeforeChange:");
 	const { callback, title, name } = event.detail;
 	callback(true);
 }

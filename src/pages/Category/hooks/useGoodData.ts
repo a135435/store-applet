@@ -4,10 +4,14 @@ import {
   queryGoodslistAndLogin,
   queryGoodsList,
   pointProductPage,
+  dbQueryGoodslistSearch,
+  dbQueryGoodslistAndLogin
 } from "@/services/api/product";
 import { isNullOrUnDef } from "@/utils/isUtils";
 import { userInfoStore } from "@/stores/modules/user";
 import { GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
+import { useDistributionStoreWithoutSetup } from "@/stores/modules/distribution"
+
 import { storeToRefs } from "pinia";
 interface PageVo {
   current: number;
@@ -21,6 +25,7 @@ interface GoodsProps {
   isShowLoading?:boolean;
 }
 export default function (props: GoodsProps) {
+  const distributionStore = useDistributionStoreWithoutSetup();
   const { existIntegral, isUseToken, modal,isShowLoading } = props;
   const { token } = storeToRefs(userInfoStore());
   const pageVo = reactive<PageVo>({
@@ -43,14 +48,19 @@ export default function (props: GoodsProps) {
         data: {
           type: modal.value.type,
           cateId: modal.value.cateId,
+          ...(distributionStore.isDistributionScene ? {distributeId:distributionStore.distributorId} : {} )
         },
         pageVO: {
           current: pageVo.current,
           size: pageVo.size,
         },
       };
+      
       let api =
         isUseToken && token.value ? queryGoodslistAndLogin : queryGoodsList;
+      if (distributionStore.isDistributionScene) {
+        api = isUseToken && token.value ? dbQueryGoodslistAndLogin : dbQueryGoodslistSearch;
+      }
       if (existIntegral?.value == GoodsExistIntegralEnum.Exist) {
         //缓存的接口
         api = pointProductPage;

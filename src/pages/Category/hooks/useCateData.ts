@@ -1,8 +1,10 @@
 import { ref, reactive, watch } from "vue";
 import type { Ref } from "vue";
 import allCateIcon from "@/static/images/category/allCate.png";
-import { categoryList } from "@/services/api/product";
+import { categoryList , dbCategoryList } from "@/services/api/product";
 import { isNullOrUnDef } from "@/utils/isUtils";
+import { useDistributionStoreWithoutSetup } from "@/stores/modules/distribution"
+
 interface CateProps {
   isAll?: boolean;
   spliceNum?: number;
@@ -17,6 +19,7 @@ interface ReactiveInfo {
   parentName: string;
 }
 export default function (props: CateProps) {
+  const distributionStore = useDistributionStoreWithoutSetup();
   const { modal, isAll, isFilterShow, spliceNum, callback, isShowLoading } =
     props;
   const cateList = ref<any[]>([]);
@@ -38,9 +41,11 @@ export default function (props: CateProps) {
       const params: any = {
         data: {
           type: modal.value.type,
+          ...(distributionStore.isDistributionScene ? {distributeId:distributionStore.distributorId} : {} )
         },
       };
-      let res = await categoryList(params);
+      let api = distributionStore.isDistributionScene ? dbCategoryList : categoryList;
+      let res = await api(params);
       if (isShowLoading) {
         uni.hideLoading();
       }
