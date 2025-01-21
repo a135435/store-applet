@@ -29,7 +29,7 @@
             </view>
             <view class="goods_info">
               <view class="goods_name black"
-                >{{ orderInfo.orderItemDTOList[0].productName }}</view
+                >{{ productStr(orderInfo.orderItemDTOList[0]) }}</view
               >
               <view class="goods_spec gray">{{ orderInfo.orderItemDTOList[0].specName }}</view>
             </view>
@@ -92,6 +92,7 @@ import brokerageIcon from "@/static/images/distribution/brokerage.png";
 import orderPriceIcon from "@/static/images/distribution/orderPrice.png";
 import price from "@/components/PriceModal/price.vue";
 import { DistributeOrderStatusEnum } from "../../types";
+import { GoodsType } from "@/enum/goodsTypeEnum";
 
 const emits = defineEmits(["click"]);
 
@@ -125,6 +126,21 @@ const copy = (e: string) => {
     },
   });
 };
+
+// 商品名称拼接
+const productStr = (item) => {
+	let ansName = ''
+	if (!item.productFrontName) {
+		ansName = item.productName
+	} else {
+		if (item.type == GoodsType.OTC_DRUG) {
+			ansName = `[${item.productFrontName}]${item.productName}${item.specName}`
+		} else {
+			ansName = item.productFrontName
+		}
+	}
+	return ansName
+}
 </script>
 <style lang="scss" scoped>
 @import "@/static/css/fonts.scss";

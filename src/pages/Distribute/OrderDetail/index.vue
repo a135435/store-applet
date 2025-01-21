@@ -25,6 +25,7 @@
             <view
               class="goods_item"
               v-for="(item, index) in orderDetail.orderItemDTOList"
+              :key="index"
             >
               <view class="goods_desc">
                 <view class="goods_img">
@@ -35,7 +36,7 @@
                   />
                 </view>
                 <view class="goods_info">
-                  <view class="goods_name black">{{ item.productName }}</view>
+                  <view class="goods_name black">{{ productStr(item) }}</view>
                   <view class="goods_spec gray">{{ item.specName }}</view>
                 </view>
               </view>
@@ -117,6 +118,7 @@ import { getOrderDetail, OrderDetailData } from "@/services/api/distribute";
 import { onLoad } from "@dcloudio/uni-app";
 import { computed, reactive, ref } from "vue";
 import { DistributeOrderStatusEnum } from "../types";
+import { GoodsType } from "@/enum/goodsTypeEnum";
 
 onLoad((e) => {
   getOrderDetailFn(e.orderCode);
@@ -170,6 +172,21 @@ const getDistributeOrderStatus = computed(()=>{
       return "--";
   }
 })
+
+// 商品名称拼接
+const productStr = (item) => {
+	let ansName = ''
+	if (!item.productFrontName) {
+		ansName = item.productName
+	} else {
+		if (item.type == GoodsType.OTC_DRUG) {
+			ansName = `[${item.productFrontName}]${item.productName}${item.specName}`
+		} else {
+			ansName = item.productFrontName
+		}
+	}
+	return ansName
+}
 
 </script>
 <style lang="scss" scoped>
