@@ -51,7 +51,7 @@ onShow(async(options) => {
     }
   }
   // 扫描小程序码进入
-  if ( options.scene == 1047 && isString(options.query.scene) ) {
+  if ( (options.scene == 1047 || options.scene == 1048) && isString(options.query.scene) ) {
     const query = parseQueryString(decodeURIComponent(options.query.scene)) 
     if (query.a == DistributionScene.isDistribution) {
       distributionStore.setDistributionScene(true);
