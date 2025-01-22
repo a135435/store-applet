@@ -18,7 +18,7 @@ import { StoreNamesEnum,StoreQualityEnum , StorePayMode ,DistributionScene } fro
 import {UserPayment} from "@/pages/Order/hooks/payment"
 import { useRoute } from "./hooks/useRoute";
 import { useTabbar } from "@/components/Tabbar/hooks/useTabbar";
-const {navigationListRef } = useTabbar()
+const {navigationListRef, loadNavigationConfig } = useTabbar()
 const { getPayStatusFn } = UserPayment()
 let isAlreadyLaunch = false
 const checkTimeInfo = {
@@ -45,7 +45,7 @@ onLaunch(async(options) => {
 onShow(async(options) => {
   init()
   console.log(options,'APPonShow-验证H5开放标签跳转功能-extra-data参数');
-  navigationListRef.value = []
+  
   const payUrl = routesMap[RouteName.Pay].path
   if (options.path == payUrl && systemStore.payMode == StorePayMode.fuiouPay ) {
     if (options.referrerInfo?.extraData?.code != "cancel" && options.referrerInfo?.extraData?.isLiveStream != 1 ) {
@@ -58,7 +58,9 @@ onShow(async(options) => {
     const query = parseQueryString(decodeURIComponent(options.query.scene)) 
     if (query.a == DistributionScene.isDistribution) {
       distributionStore.setDistributionScene(true);
-      distributionStore.setDistributorId(query.b)
+      distributionStore.setDistributorId(query.b);
+      navigationListRef.value = [];
+      loadNavigationConfig()
     }
   }
   console.log("App Show");
