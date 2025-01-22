@@ -17,6 +17,8 @@ import { SystemParamKeyEnum } from "@/enum/systemConfigEnum"
 import { StoreNamesEnum,StoreQualityEnum , StorePayMode ,DistributionScene } from "@/enum/storeNamesEnum";
 import {UserPayment} from "@/pages/Order/hooks/payment"
 import { useRoute } from "./hooks/useRoute";
+import { useTabbar } from "@/components/Tabbar/hooks/useTabbar";
+const {navigationListRef } = useTabbar()
 const { getPayStatusFn } = UserPayment()
 let isAlreadyLaunch = false
 const checkTimeInfo = {
@@ -43,7 +45,7 @@ onLaunch(async(options) => {
 onShow(async(options) => {
   init()
   console.log(options,'APPonShow-验证H5开放标签跳转功能-extra-data参数');
-  
+  navigationListRef.value = []
   const payUrl = routesMap[RouteName.Pay].path
   if (options.path == payUrl && systemStore.payMode == StorePayMode.fuiouPay ) {
     if (options.referrerInfo?.extraData?.code != "cancel" && options.referrerInfo?.extraData?.isLiveStream != 1 ) {
@@ -51,7 +53,8 @@ onShow(async(options) => {
     }
   }
   // 扫描小程序码进入
-  if ( (options.scene == 1047 || options.scene == 1048) && isString(options.query.scene) ) {
+  const codeScenes = [1047,1048,1049]
+  if ( codeScenes.includes(options.scene) && isString(options.query.scene) ) {
     const query = parseQueryString(decodeURIComponent(options.query.scene)) 
     if (query.a == DistributionScene.isDistribution) {
       distributionStore.setDistributionScene(true);

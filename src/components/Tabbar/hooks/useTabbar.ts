@@ -105,6 +105,8 @@ export function useTabbar() {
     const systemStore = useSystemStoreWithoutSetup();
     const distributionStore = useDistributionStoreWithoutSetup();
     async function loadNavigationConfig() {
+        console.log('loadNavigationConfig',navigationListRef.value);
+        
         if (!navigationListRef.value.length) {
             let navigationList = []
             
