@@ -150,7 +150,9 @@ import { homeHeaderInfo } from "@/services/api/home";
 import {getAgreementByKey} from "@/services/api/system";
 import {SystemPDFKeyEnum} from "@/enum/systemConfigEnum";
 import { useSystemStoreWithoutSetup } from "@/stores/modules/system";
+import { useDistributionStoreWithoutSetup } from "@/stores/modules/distribution";
 const systemStore = useSystemStoreWithoutSetup();
+const distributionStore = useDistributionStoreWithoutSetup();
 const { getRectSizeInfo, rectInfo } = userRectInfo()
 const userStore = useUserInfoStoreWithoutSetup();
 const isNeedGetPhoneRef = ref(false)
@@ -208,7 +210,11 @@ onShow(async () => {
 		try {
 			isLoadingRef.value = true
 			const _loginCode = await getLoginCode();
-			userInfo = await accountLogin({code:_loginCode,sharingInfoKey:systemStore.sharingInfoKey})
+			userInfo = await accountLogin({
+        code:_loginCode,
+        sharingInfoKey: distributionStore.isDistributionScene ? distributionStore.distributorId : systemStore.sharingInfoKey,
+        sharingType:distributionStore.isDistributionScene ? 2 : 1
+      })
       if(userInfo.mobile){
 				isNeedGetPhoneRef.value = false
 			}

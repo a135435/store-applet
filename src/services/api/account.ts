@@ -13,7 +13,8 @@ const enum AccountApiEnum{
 
 interface AccountLoginParams{
 	code:string,
-	sharingInfoKey?:string
+	sharingInfoKey?:string,
+	sharingType:number
 }
 
 interface AccountjtLoginParams{
@@ -39,7 +40,8 @@ export async function accountLogin(params:AccountLoginParams){
 		url:_url,
 		params:{data:{
 			code:params.code,
-			...(params.sharingInfoKey ? {sharingInfoKey : params.sharingInfoKey} : {})
+			...(params.sharingInfoKey ? {sharingInfoKey : params.sharingInfoKey} : {}),
+			sharingType:params.sharingType
 		}},
 		requestConfig:{
 			withToken:true
