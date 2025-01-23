@@ -212,7 +212,7 @@ onShow(async () => {
 			const _loginCode = await getLoginCode();
 			userInfo = await accountLogin({
         code:_loginCode,
-        sharingInfoKey: distributionStore.isDistributionScene ? distributionStore.distributorId : systemStore.sharingInfoKey,
+        sharingInfo: distributionStore.isDistributionScene ? distributionStore.distributorId : systemStore.sharingInfoKey,
         sharingType:distributionStore.isDistributionScene ? 2 : 1
       })
       if(userInfo.mobile){

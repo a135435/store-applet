@@ -476,7 +476,7 @@ async function Add(){
       await PrescriptionAdd({
         data:{
           ...form.value,
-          sharingInfoKey: distributionStore.isDistributionScene ? distributionStore.distributorId : systemStore.sharingInfoKey,
+          sharingInfo: distributionStore.isDistributionScene ? distributionStore.distributorId : systemStore.sharingInfoKey,
           sharingType:distributionStore.isDistributionScene ? 2 : 1
         }
       }).then(res=>{
