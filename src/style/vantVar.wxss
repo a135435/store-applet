@@ -8,7 +8,7 @@ page {
     --error-color-fill-color:#FFEDED;
 
     --warming-color:#FF4D00;
-    --warming-color-fill-color:#14100e;
+    --warming-color-fill-color:#FFEDE5;
 
     --success-color:#00B42A;
     --success-color-fill-color:#E5F7E9;

@@ -14,6 +14,7 @@ const enum PrescriptionApi{
 interface PrescriptParams{
     data:{
         customerId?:string,
+        status:number
     },
     pageVO:PageVOType
 }
@@ -170,12 +171,14 @@ export async function MyPrescript(params:PrescriptParams){
         params:{
             data:{
                 courseId:params.data.customerId,
+                status:params.data.status,
             },
             pageVO:params.pageVO
 
         }
     });
 }
+
 //处方详情
 export function GetPresctiptDetail(id:string){
     return JRequest.get({

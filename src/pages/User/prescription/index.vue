@@ -33,6 +33,7 @@ import NoInter from "@/static/images/prescription/noInter.png";
 import { storeToRefs } from "pinia";
 import { userInfoStore } from "@/stores/modules/user";
 import { useCommon } from "@/hooks";
+import { PreType } from "../types"
 const { token } = storeToRefs(userInfoStore())
 const { jumpToUrl } = useCommon()
 const isNextPageFinishedRef = ref(false)
@@ -40,14 +41,16 @@ const isNotnet = ref(false)
 const infoData = ref([])
 const emptyRef = ref(false)
 const triggered = ref(false)
-const placeOrderKey = ref(null)
+const placeOrderKey = ref(null);
+const preType = ref("")
 const coursePageVO = {
     current:1,
     size:20,
     total:1
 }
 onLoad((e) => {
-  placeOrderKey.value = e.placeOrder
+  placeOrderKey.value = e.placeOrder;
+  preType.value = e.preType
 })
 const loading = ref(false)
 // onMounted(()=>{
@@ -81,6 +84,7 @@ async function myPrescriptList(){
         resp = await MyPrescript({
               data:{
                 // customerId:
+                status:preType.value == PreType.HasOpen ? 1 : null
               },
               pageVO: coursePageVO,
 			  })

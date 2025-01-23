@@ -9,3 +9,10 @@ export interface ItemInfo{
     props?:Record<string,string|number>;
     isShow?:boolean;
 }
+
+export const enum PreType{
+    /** 已开方*/
+    HasOpen = 'hasOpen',
+    /** 未开方*/
+    NotOpen = 'notOpen',
+}

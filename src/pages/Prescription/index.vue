@@ -211,7 +211,11 @@ import {presAdd} from "@/services/api/placeOrder";
 import {previewDocumentByUrl} from "@/utils/fileUtils";
 import {getAgreementByKey} from "@/services/api/system";
 import ToastBanner from "@/components/ToastBanner/index.vue";
+import { useDistributionStoreWithoutSetup } from "@/stores/modules/distribution"
+import { useSystemStoreWithoutSetup } from "@/stores/modules/system";
 
+const systemStore = useSystemStoreWithoutSetup();
+const distributionStore = useDistributionStoreWithoutSetup();
 const messageRef = ref({
   msg:'',
   show:false,
@@ -470,7 +474,11 @@ async function Add(){
       })
     }else {
       await PrescriptionAdd({
-        data:form.value
+        data:{
+          ...form.value,
+          sharingInfoKey: distributionStore.isDistributionScene ? distributionStore.distributorId : systemStore.sharingInfoKey,
+          sharingType:distributionStore.isDistributionScene ? 2 : 1
+        }
       }).then(res=>{
         uni.hideLoading();
         let id = res.id

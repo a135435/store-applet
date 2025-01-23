@@ -65,7 +65,7 @@
             >
                 <van-image :src="recipeIcon" width="36rpx" height="36rpx" ></van-image>
               <view class="hintTitle">您有处方待使用</view>
-              <view class="hintBtn" @click="toPreDetail">去使用</view>
+              <view class="hintBtn" @click="toPreList">去使用</view>
             </view>
           </view>
         </view>
@@ -103,8 +103,8 @@
 import { ref, reactive, computed } from "vue";
 import userRectInfo from "@/hooks/useRectInfo";
 import { onLoad, onShow } from "@dcloudio/uni-app";
-import type { ItemInfo } from "./types";
-import { getUserInfo, getPres, getCountMyOrders } from "@/services/api/user";
+import  { type ItemInfo , PreType } from "./types";
+import { getUserInfo, getPres, getCountMyOrders, getCountPrescribed } from "@/services/api/user";
 import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user";
 import defaultAvatar from "@/static/images/user/defaultAvatar.jpg";
 import { navigateTo, switchTab } from "@/routes/utils/navigateUtils";
@@ -185,21 +185,26 @@ const customStyle = computed(() => {
 const recipeHint = ref(false);
 const preId = ref("");
 const getPresFn = () => {
-  getPres()
-    .then((res) => {
-      preId.value = res?.id || "";
-      recipeHint.value = !!res?.id;
-    })
-    .catch((err) => {
-      console.log(err);
-    });
+  getCountPrescribed().then(res=>{
+    recipeHint.value = res > 0
+  }).catch(err=>{
+    console.log(err)
+  })
+  // getPres()
+  //   .then((res) => {
+  //     preId.value = res?.id || "";
+  //     recipeHint.value = !!res?.id;
+  //   })
+  //   .catch((err) => {
+  //     console.log(err);
+  //   });
 };
-// 去处方详情
-const toPreDetail = () => {
+// 去处方列表
+const toPreList = () => {
   navigateTo({
-    url: RouteName.PrescriptionDetail,
+    url: RouteName.PrescriptionList,
     props: {
-      id: preId.value,
+      preType: PreType.HasOpen,
     },
   });
 };

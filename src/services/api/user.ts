@@ -7,7 +7,8 @@ const enum UserApiEnum{
     editUserInfo="/applet/customerEntity/editCsInfo",       //修改用户信息
     authentication="/applet/customerEntity/updateCsAuth",    //身份认证
     updateAvatar="/common/upload",                      //上传文件
-    getPres="/applet/pres/getPres",                     //获取待使用处方
+    getPres="/applet/pres/getPres",                     //获取待使用处方（于1.1.4版本更换）
+    countPrescribed="/applet/pres/countPrescribed",     //获取待使用处方数量
     getCountMyOrders = "/applet/order/countMyOrders"    //统计我的订单数量
 }
 
@@ -74,6 +75,17 @@ export async function getPres(){
         }
     })
 }
+
+// 统计待使用处方数量
+export async function getCountPrescribed(){
+    return JRequest.get({
+        url:UserApiEnum.countPrescribed,
+        requestConfig:{
+            withToken:false
+        }
+    })
+}
+
 // 统计我的订单数量
 export async function getCountMyOrders(){
     return JRequest.get({
