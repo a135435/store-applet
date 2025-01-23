@@ -68,7 +68,8 @@ export const Order:RoutesMap = {
         "style": {
             "navigationBarTitleText": "代下单",
             "enablePullDownRefresh": false,
-            "navigationBarBackgroundColor": "#fff"
+            "navigationBarBackgroundColor": "#fff",
+            "navigationStyle": "custom"
         }
     },
     [RouteName.OrderSupplementary]:{

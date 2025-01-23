@@ -166,7 +166,8 @@ const handleSave = async () => {
                     const urlKey = modal.value.goodsType !== 2 ? 'Cate' : 'Therapy'
                     jumpLaunchUrl(urlKey, {
                         placeOrder: 1,
-                        type: modal.value.goodsType
+                        type: modal.value.goodsType,
+                        backUrl:"OrderAgent"
                     })
                 }, 1200)
             }

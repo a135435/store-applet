@@ -2,7 +2,7 @@
 	<view class="category-box" :style="customBoxStyle">
 		<view class="header-search-box" :style="customStyle">
 			<view class="search-box" :style="{ height: `${rectInfo.rectbtnHeight}px` }">
-				<view class="back" v-if="isHiddenTabbar" @click="jumpSwitchUrl(backPath)">
+				<view class="back" v-if="isHiddenTabbar" @click="handleBack(backPath)">
 					<van-icon name="arrow-left" />
 				</view>
 				<view class="search-input"
@@ -70,7 +70,7 @@
 import { onShow, onLoad, onHide } from "@dcloudio/uni-app";
 import { ref, watch, computed, type StyleValue } from "vue"
 import { useGoodData, useCartOpt, useCateData } from "./hooks"
-import useCommon, { type JumpType , JumpSwitchType } from "@/hooks/useCommon";
+import useCommon, { type JumpType  } from "@/hooks/useCommon";
 import SideBar from "./components/SideBar.vue";
 import Card from "./components/Card/index.vue";
 import LoadLoading from "@/components/LoadLoading/index.vue"
@@ -105,7 +105,7 @@ const modal = ref<{
 	placeOrder: any,
 }>({ ...initParams })
 const existIntegral = ref<GoodsExistIntegralType>(0)
-const { jumpToUrl, customStyle, handleBack, rectInfo ,jumpSwitchUrl } = useCommon()
+const { jumpToUrl, customStyle, handleBack, rectInfo } = useCommon()
 const { goodsList, loadGoodsData, goodsLoading, reloadGoodsData } = useGoodData({
 	isUseToken: true,
 	modal,
@@ -119,7 +119,7 @@ const { cateList, getCateList, curChildrenCate, handleChildClick, handleParentCl
 	isShowLoading: true
 })
 const { addCart, updateCart, delCart } = useCartOpt(goodsList)
-const backPath = ref<JumpSwitchType>(null)
+const backPath = ref<JumpType>(null)
 //积分
 const showIntegralModal = ref<boolean>(false)
 const show = ref<boolean>(false)

@@ -51,6 +51,7 @@ export default function () {
     AfterSaleDetail: RouteName.AfterSaleDetail,
     Home: RouteName.Home,
     OrderSupplementary:RouteName.OrderSupplementary,
+    OrderAgent:RouteName.OrderAgent,
     PrescriptionList:RouteName.PrescriptionList,
     Order:RouteName.Order,
     LogisticsDetail:RouteName.LogisticsDetail,

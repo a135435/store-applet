@@ -1,5 +1,9 @@
 <template>
-    <view class="order-agent">
+    <Navigation @arrowLeftHander="arrowLeftHander" >
+        <template #center>代下单</template>
+    </Navigation>
+    <view class="order-agent" :style="customStyle">
+        
         <!-- <BannerContainer :isShowTitle="false" custom-style="margin-bottom: 16rpx;">
             <view class="group-warp">
                 <view class="group-header">
@@ -46,7 +50,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { ref, watch, computed } from "vue";
 import { onLoad } from "@dcloudio/uni-app";
 import BannerContainer from "@/components/BannerContainer/index.vue";
 import presIcon from "@/static/images/user/orderAgent/pres.png";
@@ -59,6 +63,18 @@ import type { GroupInfo } from "./components/GroupModal/index.vue";
 import { storeToRefs } from "pinia";
 import { systemStore } from "@/stores/modules/system";
 import { StoreTypeEnum } from "@/enum/storeNamesEnum";
+import Navigation from "@/components/Navigation/index.vue"
+import { useRectInfo } from "@/hooks"
+import { switchTab } from "@/routes/utils/navigateUtils";
+import { RouteName } from "@/routes/enums/routeNameEnum";
+
+const { rectInfo } = useRectInfo();
+const customStyle = computed(() => {
+    const { mBSize, rectbtnHeight, mTSize } = rectInfo.value
+    return {
+        paddingTop: `${mBSize + rectbtnHeight + mTSize}px`,
+    }
+})
 interface BtnItem {
     label: string,
     icon: string,
@@ -118,6 +134,12 @@ watch(() => storeType.value, (val) => {
         }
     })
 })
+
+const arrowLeftHander = () => {
+    switchTab({
+        url:RouteName.User
+    })
+}
 </script>
 
 <style scoped lang="scss">
@@ -126,6 +148,7 @@ watch(() => storeType.value, (val) => {
     height: 100vh;
     box-sizing: border-box;
     padding: 20rpx;
+    margin-top: 20rpx;
     background-color: #f5f5f5;
 
     .group-warp {
