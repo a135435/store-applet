@@ -365,7 +365,15 @@ import logistics from "@/pages/Order/components/Logistics.vue";
 import preMessage from "@/pages/Order/components/preMessage.vue"
 import {order} from '../hooks'
 import {CustomerOperation, OrderPayTypeEnum, OrderStatusEnum} from '../hooks/showConfigEum'
-import {CancelOrder, ConfirmSign, GetOrder, GetRequestNo, GetOrderDetail, TracesList} from '@/services/api/Order'
+import {
+  CancelOrder,
+  ConfirmSign,
+  GetOrder,
+  GetRequestNo,
+  GetOrderDetail,
+  TracesList,
+  GetOrderDetailFromWxConfirm
+} from '@/services/api/Order'
 import {computed, ref} from "vue"
 import {placeOrderDetail, redirectToOrderDetail} from '@/services/api/placeOrder'
 import { onLoad, onShow} from "@dcloudio/uni-app";
@@ -472,6 +480,13 @@ const btn_status = ref<boolean>(true)
 const union = ref<boolean>(true)
 //token
 const { token } = storeToRefs(userInfoStore())
+// 是否微信跳转
+const confirmSign = ref(false)
+const confirmData = ref({
+  transactionId:'',
+  merchantId:'',
+  merchantTradeNo:'',
+})
 //物流信息
 const step = ref({
   list:[],
@@ -541,15 +556,56 @@ const GetOrderParticulars = (id:string,token?:string)=>{
   }).finally(()=>{
     uni.hideLoading();
   })
-  async function getDetail(){
-    try {
-      datailData.value = await GetPresctiptDetail(OrderData.value.presId)
-    }
-    catch(e){
-      messageRef.value.msg = `获取处方详情失败：${e}`
-      messageRef.value.show = true
-    }
+}
+async function getDetail(){
+  try {
+    datailData.value = await GetPresctiptDetail(OrderData.value.presId)
   }
+  catch(e){
+    messageRef.value.msg = `获取处方详情失败：${e}`
+    messageRef.value.show = true
+  }
+}
+// 获取订单详情(微信跳转)
+const GetOrderConfirmDetails = () => {
+  uni.showLoading({
+    title: "加载中...",
+    mask: true,
+  });
+  GetOrderDetailFromWxConfirm(confirmData.value).then(res=>{
+    OrderData.value= res
+    if (OrderData.value.status == OrderStatusEnum.Unpaid){
+      OrderData.value.cancellationTime = Order_Time(OrderData.value.createTime,OrderData.value.cancellationDeadline)
+      OrderData.value.timeData = {
+        days:0,
+        hours:0,
+        minutes:0,
+        seconds:0
+      }
+    }
+    if(OrderData.value.status === OrderStatusEnum.WaitForReceiving && OrderData.value.attribute != 2){
+      showLogistics.value = true
+      let data = {
+        orderCode:id,
+        trackingNo:OrderData.value.trackingNo,
+        shipCompanyCode:OrderData.value.shipCompanyCode,
+      }
+      GetTracesList(data)
+    }
+    if (OrderData.value.presId){
+      getDetail()
+    }
+  }).catch(err=>{
+    messageRef.value.msg = `获取详情失败：${err}`
+    messageRef.value.show = true
+    if(err != '令牌无效'){
+      setTimeout(function () {
+        navigateBack()
+      },3000)
+    }
+  }).finally(()=>{
+    uni.hideLoading();
+  })
 }
 // 查询物流轨迹
 const GetTracesList = (data:any) => {
@@ -702,7 +758,9 @@ const jumpBack = () => {
   }
 }
 function OrderInit() {
-  if (shareOrder.value){
+  if (confirmSign.value){
+    GetOrderConfirmDetails()
+  }else if (shareOrder.value){
     redirectToOrderDetail(shareOrder.value).then(res=>{
       id.value = res.orderCode
       GetOrderParticulars(res.orderCode,res.token)
@@ -796,7 +854,14 @@ onLoad(e => {
   placeOrder.value = e.placeOrder??'0'
   isIntegral.value = e.isIntegral??'0'
   shareOrder.value = e.shareOrder
-  id.value = e.merchant_trade_no?e.merchant_trade_no:e.orderCode
+  confirmSign.value = e.confirmSign
+  if (confirmSign.value){
+    confirmData.value = {
+      transactionId:e.transactionId??'',
+      merchantId:e.merchantId??'',
+      merchantTradeNo:e.merchantTradeNo??'',
+    }
+  }
   OrderInit()
 })
 onShow(e=>{

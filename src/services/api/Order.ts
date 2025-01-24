@@ -16,6 +16,7 @@ const enum OrderApiEnum{
     Pres="/applet/order/confirmOrder/pres",
     GetRequestNo="/applet/order/getRequestNo",
     DelOrder="/applet/order/deleteOrder",
+    GetOrderDetailFromWxConfirm="/applet/order/getOrderDetailFromWxConfirm"
 }
 
 // 售后相关
@@ -61,6 +62,11 @@ export interface PayOrderParams {
 
 export interface GetOrderParams {
     orderCode:string// 订单编号
+}
+export interface OrderDetailFromWxConfirmParams {
+    transactionId:string// 微信支付单号
+    merchantId:string// 商户号
+    merchantTradeNo:string// 商户订单号
 }
 // 创建订单购物项列表
 interface cartItemVOList {
@@ -286,6 +292,16 @@ export async function DelOrder(params: string,requestNo:string){
             extendHeaders:{
                 "request-no":requestNo
             }
+        }
+    })
+}
+// 获取订单详情(微信跳转)
+export async function GetOrderDetailFromWxConfirm(params:OrderDetailFromWxConfirmParams){
+    return JRequest.get({
+        url:`${OrderApiEnum.GetOrderDetailFromWxConfirm}?transactionId=${params.transactionId}&merchantId=${params.merchantId}&merchantTradeNo=${params.merchantTradeNo}`,
+        requestConfig:{
+            withToken:false,
+            extendResHeaders:['request-no'],
         }
     })
 }
