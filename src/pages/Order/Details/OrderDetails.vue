@@ -170,7 +170,7 @@
               <view class="commodity-name">商品总额</view>
             </van-col>
             <van-col span="17">
-              <view v-if="isIntegral!=='1'" class="commodity-desc pay">￥{{ (OrderData.goodsAmount / 100).toFixed(2) || '0.00'}}</view>
+              <view v-if="isIntegral!=='1'" class="commodity-desc pay">￥{{((OrderData.goodsAmount || 0) / 100).toFixed(2)}}</view>
               <view v-else class="commodity-desc pay">{{(OrderData.totalPoints??0) + (OrderData.onlinePayment?'积分+￥' + (OrderData.onlinePayment / 100).toFixed(2):'积分')}}</view>
             </van-col>
           </van-row>
@@ -179,7 +179,7 @@
               <view class="commodity-name">邮费</view>
             </van-col>
             <van-col span="17">
-              <view class="commodity-desc pay">￥{{ (OrderData.shippingFee / 100).toFixed(2) || '0.00'}}</view>
+              <view class="commodity-desc pay">￥{{((OrderData.shippingFee || 0) / 100).toFixed(2)}}</view>
             </van-col>
           </van-row>
           <van-row>
@@ -187,7 +187,7 @@
               <view class="commodity-name">订单总金额</view>
             </van-col>
             <van-col span="17">
-              <view class="commodity-desc pay">￥{{(OrderData.money / 100).toFixed(2) || '0.00'}}</view>
+              <view class="commodity-desc pay">￥{{((OrderData.money || 0) / 100).toFixed(2)}}</view>
             </van-col>
           </van-row>
           <van-row>
@@ -211,7 +211,7 @@
               <view class="commodity-name">{{isIntegral=='1'?'支付现金':'在线支付金额'}}</view>
             </van-col>
             <van-col span="17">
-              <view class="commodity-desc pay">￥{{(OrderData.onlinePayment / 100).toFixed(2) || '0.00'}}</view>
+              <view class="commodity-desc pay">￥{{((OrderData.onlinePayment || 0) / 100).toFixed(2)}}</view>
             </van-col>
           </van-row>
           <van-row v-if="(OrderData.payType == OrderPayTypeEnum.LogisticsCollection || OrderData.payType == OrderPayTypeEnum.PayTheDeposit) && isIntegral!='1'">
@@ -219,7 +219,7 @@
               <view class="commodity-name">物流代收金额</view>
             </van-col>
             <van-col span="17">
-              <view class="commodity-desc pay">￥{{(OrderData.cashOnDelivery / 100).toFixed(2) || '0.00'}}</view>
+              <view class="commodity-desc pay">￥{{((OrderData.cashOnDelivery || 0) / 100).toFixed(2)}}</view>
             </van-col>
           </van-row>
           <van-row>

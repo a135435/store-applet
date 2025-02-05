@@ -68,10 +68,10 @@
                     <text>{{ item.timeData.seconds>=10?item.timeData.seconds:'0'+item.timeData.seconds }}后订单自动取消</text>
                   </van-count-down>
                 </view>
-                <text style="float:right;">订单金额￥{{item.money / 100??'0.00'}}</text>
+                <text style="float:right;">订单金额￥{{(item.money / 100).toFixed(2)}}</text>
               </view>
-              <text v-else-if="item.status == OrderStatusEnum.Cancel">合计￥{{item.money / 100}}</text>
-              <text v-else>实付款￥{{item.money / 100}}</text>
+              <text v-else-if="item.status == OrderStatusEnum.Cancel">合计￥{{(item.money / 100).toFixed(2)}}</text>
+              <text v-else>实付款￥{{(item.money / 100).toFixed(2)}}</text>
             </view>
           </view>
           <view class="item-btn">
