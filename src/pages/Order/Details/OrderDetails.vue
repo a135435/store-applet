@@ -855,6 +855,7 @@ onLoad(e => {
   isIntegral.value = e.isIntegral??'0'
   shareOrder.value = e.shareOrder
   confirmSign.value = e.confirmSign
+  id.value = e.orderCode
   if (confirmSign.value){
     confirmData.value = {
       transactionId:e.transactionId??'',
