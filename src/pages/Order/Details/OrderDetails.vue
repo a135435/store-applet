@@ -858,9 +858,9 @@ onLoad(e => {
   id.value = e.orderCode
   if (confirmSign.value){
     confirmData.value = {
-      transactionId:e.transactionId??'',
-      merchantId:e.merchantId??'',
-      merchantTradeNo:e.merchantTradeNo??'',
+      transactionId:e.transaction_id??'',
+      merchantId:e.merchant_id??'',
+      merchantTradeNo:e.merchant_trade_no??'',
     }
   }
   OrderInit()
