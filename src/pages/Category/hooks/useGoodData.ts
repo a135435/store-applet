@@ -9,7 +9,7 @@ import {
 } from "@/services/api/product";
 import { isNullOrUnDef } from "@/utils/isUtils";
 import { userInfoStore } from "@/stores/modules/user";
-import { GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
+import { GoodsExistIntegralEnum,GoodsSaleSceneEnum } from "@/enum/goodsTypeEnum";
 import { useDistributionStoreWithoutSetup } from "@/stores/modules/distribution"
 
 import { storeToRefs } from "pinia";
@@ -55,6 +55,9 @@ export default function (props: GoodsProps) {
           size: pageVo.size,
         },
       };
+      if(!modal.value.placeOrder){
+        params.data.sellingScenario = GoodsSaleSceneEnum.Mall
+      }
       
       let api =
         isUseToken && token.value ? queryGoodslistAndLogin : queryGoodsList;

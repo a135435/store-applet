@@ -1,6 +1,7 @@
 import { ref, reactive, watch } from "vue";
 import type { Ref } from "vue";
 import { queryGoodslistSearch } from "@/services/api/product";
+import { GoodsSaleSceneEnum } from "@/enum/goodsTypeEnum";
 interface PageVo {
   current: number;
   size: number;
@@ -23,6 +24,7 @@ export default function (modal:Ref<any>) {
           isPres:modal.value.isPres,
           // cateId:modal.value.cateId,
           keyWord:modal.value.keyWord,
+          sellingScenario:GoodsSaleSceneEnum.Mall
         },
         pageVO: {
           current: pageVo.current,

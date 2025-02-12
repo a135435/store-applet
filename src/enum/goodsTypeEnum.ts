@@ -32,3 +32,13 @@ export const enum OrderFromType {
     /**社群经销商分享 */
     NaturalFlow,
 }
+
+/**商品销售场景 */
+export const enum GoodsSaleSceneEnum {
+    /**通用 */
+    Common,
+    /**商城 */
+    Mall,
+    /**社群 */
+    Group,
+}
