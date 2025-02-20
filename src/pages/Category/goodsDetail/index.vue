@@ -319,7 +319,7 @@ const { getCartCount, tempCartNum, showCartModal, btnMap } = useCartInfo()
 const { handleSave, curSku, curGoodsInfo, skuList, discountPrice, isExistActivePrice, setMinSkuData } = useCart({ goodsInfo: tempGoodsInfo, isWatchGoods: false, placeOrder, existIntegral })
 const { tagList, expressTagList, showExpressTip, customTagStyle } = useCureInfo(tempGoodsInfo, curGoodsInfo)
 const { showPreview, handleSwiperChange,handlePreview,playVideo,goodsVideoRef, previewList, curSwiperStatus, videoPlayStatus,closePreview } = usePreview(productImgDTOList)
-const sharingInfo = ref(null)
+const sharingInfo = ref('')
 const handleShowModal = (type: GoodsDetailModalType, _modalType?: BtnType) => {
 	if (!token.value) {
 		jumpToUrl('Login')
