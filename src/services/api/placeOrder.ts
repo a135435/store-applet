@@ -207,3 +207,78 @@ export async function defaultPlaceOrderAddress(params:DefaultAddressParams){
         }
     })
 }
+
+import type { GetPayStatusParams , WXPayParams } from "@/services/api/payment"
+const enum PlaceOrderPay{
+    /** 前往收银台  */
+    placeOrderToCheckOut = "/applet/placeOrder/order/toCheckOut",
+    /** 支付  */
+    placeOrderPay = "/applet/placeOrder/order/pay",
+    /** 物流代收支付  */
+    placeOrderDeliveryPay = "/applet/placeOrder/order/payWithCashOnDelivery",
+    /** 获取支付状态（轮询）  */
+    placeOrderGetPayStatus = "/applet/placeOrder/order/getOrderPayStatus",
+    /** 查询订单支付 （主动查询） */
+    placeOrderQueryOrderPayment = "/applet/placeOrder/order/queryOrderPayment"
+}
+
+/** 代下单-前往收银台 */
+export async function placeOrderToCheckOut(params:GetPayStatusParams){
+    return JRequest.get({
+        url:`${PlaceOrderPay.placeOrderToCheckOut}?orderCode=${params.orderCode}`,
+        requestConfig:{
+            withToken:false,
+            extendResHeaders:['request-no']
+        }
+    })
+}
+
+// 代下单-支付
+export async function placeOrderPay(params:WXPayParams,requestNo:string){
+    return JRequest.post({
+        url:PlaceOrderPay.placeOrderPay,
+        params:{data:params} ,
+        requestConfig:{
+            withToken:false,
+            extendHeaders:{
+                "request-no":requestNo
+            },
+        },
+        
+    })
+}
+
+// 代下单-物流支付
+export async function placeOrderDeliveryPay(params:GetPayStatusParams ,requestNo:string){
+    return JRequest.put({
+        url:PlaceOrderPay.placeOrderDeliveryPay,
+        params:{data:params},
+        requestConfig:{
+            withToken:false,
+            extendHeaders:{
+                "request-no":requestNo
+            },
+        }
+    })
+}
+
+// 代下单-获取支付状态（轮询）
+export async function placeOrderGetPayStatus(params:GetPayStatusParams){
+    return JRequest.get({
+        url:`${PlaceOrderPay.placeOrderGetPayStatus}?orderCode=${params.orderCode}`,
+        requestConfig:{
+            withToken:false
+        }
+    })
+}
+
+// 代下单-查询订单支付 （主动查询）
+export async function placeOrderQueryOrderPayment(params:GetPayStatusParams){
+    return JRequest.post({
+        url:PlaceOrderPay.placeOrderQueryOrderPayment,
+        params:{data:params},
+        requestConfig:{
+            withToken:false
+        }
+    })
+}

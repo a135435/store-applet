@@ -11,6 +11,9 @@
             <van-button type="primary" round block open-type="share" :dataset="{orderCode}" >
                 将订单发送给客户
             </van-button>
+            <van-button  round block  custom-style="background:#ECF5FF;color:#4DA4FF;margin-top:24rpx;border:none;" @click="toPay" >
+                帮助客户付款
+            </van-button>
             <van-button  round block  custom-style="background:#ECF5FF;color:#4DA4FF;margin-top:24rpx;border:none;" @click="backTo" >
                 返回代下单首页
             </van-button>
@@ -22,7 +25,7 @@
 import addOrderSuccess from "@/static/images/order/addOrderSuccess.png"
 import { onLoad } from "@dcloudio/uni-app";
 import { ref } from "vue"
-import { reLaunch } from '@/routes/utils/navigateUtils';
+import { reLaunch,redirectTo,navigateTo } from '@/routes/utils/navigateUtils';
 import { RouteName } from '@/routes/enums/routeNameEnum';
 import useShare from './hooks/useShare';
 let onShareAppMessage
@@ -35,6 +38,12 @@ onLoad((e)=>{
 })
 const backTo = ()=>{
     reLaunch({url:RouteName.OrderAgent})
+}
+const toPay = ()=>{
+    navigateTo({
+        url: RouteName.Pay,
+        props: { orderCode: orderCode.value,placeOrder:1 }
+    })
 }
 </script>
 

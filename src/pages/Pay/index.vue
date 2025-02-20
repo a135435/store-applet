@@ -128,6 +128,7 @@ import OnlinePay from '@/static/images/pay/OnlinePay.png'
 import LogisticsPay from '@/static/images/pay/LogisticsPay.png'
 import { ToCheckOut, WXPay, DeliveryPay, GetRequestNo  } from "@/services/api/payment"
 import { ToCheckOut as ToCheckOutIntegral, WXPay as WXPayIntegral } from "@/services/api/integralStore"
+import { placeOrderToCheckOut, placeOrderPay, placeOrderDeliveryPay } from "@/services/api/placeOrder"
 import { onLoad } from "@dcloudio/uni-app";
 import { UserPayment } from "@/pages/Order/hooks/index";
 const { paymentFn, fuiouPayFn , showBackDialog } = UserPayment()
@@ -167,6 +168,7 @@ const arrowLeftHander = ()=>{
 
 const orderCode = ref<string>('')           // 订单编号
 const isIntegral = ref<boolean>(false);     // 是否积分商品
+const placeOrder = ref<boolean>(false);    // 是否代下单
 const fromType = ref(0);
 const isLiveStream = ref(false);            // 是否直播间商品 
 onLoad((options) => {
@@ -175,6 +177,7 @@ onLoad((options) => {
     orderCode.value = options.orderCode;
     isIntegral.value = options.isIntegral == 1;
     fromType.value = options.fromType
+    placeOrder.value = options.placeOrder == 1
     if (options.isIntegral == 1) {
         payType.value = PayTypeEnum.PointAndOnlinePay
     }
@@ -200,7 +203,7 @@ const getCheckOut = () => {
         title: '加载中',
         mask: true
     })
-    const api = isIntegral.value ? ToCheckOutIntegral : ToCheckOut
+    const api = isIntegral.value ? ToCheckOutIntegral : placeOrder.value ? placeOrderToCheckOut : ToCheckOut
 
     api({ orderCode: orderCode.value }).then((res) => {
         if (res.errMsg && res.errMsg.includes("已支付")) {
@@ -329,12 +332,14 @@ const confirmPay = () => {
         
 
     } else {
-        uni.showLoading({ mask: true })
-        DeliveryPay({ orderCode: orderCode.value,origin:isLiveStream.value ? NowOrderType.LiveStreamOrder : NowOrderType.StoreOrder }, requestNo.value).then(res => {
+        uni.showLoading({ mask: true });
+        const deliveryPayApi = placeOrder.value ? placeOrderDeliveryPay : DeliveryPay
+        deliveryPayApi({ orderCode: orderCode.value,origin:isLiveStream.value ? NowOrderType.LiveStreamOrder : NowOrderType.StoreOrder }, requestNo.value).then(res => {
             redirectTo({
                 url: RouteName.OrderDetail,
                 props: {
-                    orderCode: orderCode.value
+                    orderCode: orderCode.value,
+                    placeOrder: placeOrder.value ? 1 : 0
                 }
             })
         }).catch(err => {
@@ -369,15 +374,15 @@ const wxPayFn = () => {
         payType: payType.value,
         origin:isLiveStream.value ? NowOrderType.LiveStreamOrder : NowOrderType.StoreOrder
     }
-    const payApi = isIntegral.value ? WXPayIntegral : WXPay
+    const payApi = isIntegral.value ? WXPayIntegral : placeOrder.value ? placeOrderPay : WXPay
     const isIntegralRef = isIntegral.value ? GoodsExistIntegralEnum.Exist : GoodsExistIntegralEnum.NotExist
     payApi(params, requestNo.value).then((res) => {
         reuseNum.value = 0
         // 后台配置 富友支付 并且 支付方式是半屏支付时打开第三方小程序
         if (payMode.value == 2 && fyPayMode.value == 2) {
-            fuiouPayFn(res.orderInfo, params.payType, isIntegralRef)
+            fuiouPayFn(res.orderInfo, params.payType, isIntegralRef,placeOrder.value)
         } else {
-            paymentFn(res.response, res.orderCode, params.payType, isIntegralRef)
+            paymentFn(res.response, res.orderCode, params.payType, isIntegralRef,placeOrder.value)
         }
     }).catch(err => {
         isTwo409(err)

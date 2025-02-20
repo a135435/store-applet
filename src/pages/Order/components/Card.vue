@@ -79,6 +79,14 @@
               <van-button
                   v-show="item.status == OrderStatusEnum.Unpaid"
                   size="small"
+                  type="primary"
+                  round
+                  custom-style="height:44rpx;font-size:24rpx;padding:4rpx 24rpx;"
+                  @click="placeOrderPay(item.code)"
+              >帮客户付款</van-button>
+              <van-button
+                  v-show="item.status == OrderStatusEnum.Unpaid"
+                  size="small"
                   open-type="share"
                   :dataset="{orderCode:item.code}"
                   :custom-style="customBtn_right"
@@ -234,6 +242,18 @@ const showDialog = (code:string,num:number) => {
   }
   OrderCode.value = code
 }
+
+// 代下单付款
+const placeOrderPay = (code:string) => {
+  navigateTo({
+    url:RouteName.Pay,
+    props:{
+      orderCode:code,
+      placeOrder:1
+    }
+  })
+}
+
 //按钮组点击事件
 const buttonClick = (btn:boolean,obj: card_list,completeType:number) => {
   // btn 按钮状态 付款收货true 取消删除false

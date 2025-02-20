@@ -1,6 +1,7 @@
 import { ref, reactive } from "vue"
 import { GetPayStatus, QueryOrderPayment } from "@/services/api/payment"
 import { QueryOrderPayment as QueryOrderPaymentIntegral } from "@/services/api/integralStore"
+import { placeOrderGetPayStatus, placeOrderQueryOrderPayment } from "@/services/api/placeOrder"
 import { isNUllString } from "@/utils/isUtils"
 import { navigateTo, redirectTo } from '@/routes/utils/navigateUtils';
 import { RouteName } from '@/routes/enums/routeNameEnum';
@@ -10,6 +11,7 @@ import { PayTypeEnum } from '@/pages/Pay/type'
 const isIntegralRef = ref<boolean>(false);  // 是否积分支付
 const payTypeRef = ref<PayTypeEnum>(PayTypeEnum.OnlinePay);    // 支付方式
 const originRef = ref<NowOrderType>(NowOrderType.StoreOrder);
+const placeOrderRef = ref<boolean>(false);    // 是否代下单
 export function UserPayment() {
     interface ResponseObject {
         appId?: null | string;
@@ -27,9 +29,10 @@ export function UserPayment() {
      * @param orderCode 订单编号
      * @description 调起微信支付
      */
-    const paymentFn = (response: ResponseObject, orderCode: string, payType:PayTypeEnum, isIntegral: GoodsExistIntegralEnum): void => {
+    const paymentFn = (response: ResponseObject, orderCode: string, payType:PayTypeEnum, isIntegral: GoodsExistIntegralEnum,placeOrder:boolean): void => {
         payTypeRef.value = payType
         isIntegralRef.value = isIntegral == GoodsExistIntegralEnum.Exist
+        placeOrderRef.value = placeOrder
         uni.requestPayment({
             provider: 'wxpay',
             orderInfo: '',
@@ -67,10 +70,11 @@ export function UserPayment() {
      * @param token 跳转富友小程序所需要token
      * @description 打开富友小程序支付
      */
-    const fuiouPayFn = (token,payType:PayTypeEnum, isIntegral: GoodsExistIntegralEnum) => {
+    const fuiouPayFn = (token,payType:PayTypeEnum, isIntegral: GoodsExistIntegralEnum,placeOrder:boolean) => {
         wx.hideLoading({noConflict:true})
         payTypeRef.value = payType;
         isIntegralRef.value = isIntegral == GoodsExistIntegralEnum.Exist
+        placeOrderRef.value = placeOrder
         uni.openEmbeddedMiniProgram({
             appId: 'wx9b0a695fd30597a3', 
             path: `/pages/qrPay/qrPay?t=${token}`,
@@ -91,8 +95,8 @@ export function UserPayment() {
         var num = 0;
         getStatus()
         function getStatus() {
-
-            GetPayStatus({ orderCode }).then(res => {
+            const GetPayStatusApi = placeOrderRef.value ? placeOrderGetPayStatus : GetPayStatus
+            GetPayStatusApi({ orderCode }).then(res => {
                 console.log(res, '支付状态查询');
                 originRef.value = res.origin
                 if (!isNUllString(res.state)) {
@@ -127,7 +131,7 @@ export function UserPayment() {
             orderCode,
             payType:payTypeRef.value
         }
-        const QueryOrderPaymentApi = isIntegralRef.value ? QueryOrderPaymentIntegral : QueryOrderPayment
+        const QueryOrderPaymentApi = isIntegralRef.value ? QueryOrderPaymentIntegral : placeOrderRef.value ? placeOrderQueryOrderPayment : QueryOrderPayment
         QueryOrderPaymentApi(params).then(res => {
             uni.hideLoading()
             setTimeout(() => {
@@ -152,7 +156,8 @@ export function UserPayment() {
             url: RouteName.OrderDetail,
             props: {
                 orderCode,
-                isIntegral: isIntegralRef.value ? GoodsExistIntegralEnum.Exist : GoodsExistIntegralEnum.NotExist
+                isIntegral: isIntegralRef.value ? GoodsExistIntegralEnum.Exist : GoodsExistIntegralEnum.NotExist,
+                placeOrder: placeOrderRef.value ? 1 : 0
             }
         })
     }

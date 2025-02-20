@@ -348,6 +348,14 @@
           <view class="right-button">
             <van-button round type="primary" @click="buttonClick(null)">去支付</van-button>
           </view>
+          
+        </view>
+      </view>
+      <view v-else class="details-operation" >
+        <view class="details-button1" style="grid-template-columns: 1fr 1fr 1fr;" >
+          <view class="right-button" style="grid-column: 3">
+            <van-button round type="primary" @click="placeOrderPay()">帮客户付款</van-button>
+          </view>
         </view>
       </view>
     </view>
@@ -385,7 +393,8 @@ import {RouteName} from "@/routes/enums/routeNameEnum";
 import {useCommon} from "@/hooks";
 import {storeToRefs} from "pinia";
 import {userInfoStore} from "@/stores/modules/user";
-import ToastBanner from "@/components/ToastBanner/index.vue";
+import ToastBanner from "@/components/ToastBanner/index.vue";;
+import { routesMap } from '@/routes/maps';
 import { onShareAppMessage } from '@dcloudio/uni-app'
 const { jumpToUrl } = useCommon()
 const { getRectSizeInfo, rectInfo } = userRectInfo()
@@ -627,6 +636,18 @@ const GetTracesList = (data:any) => {
     // messageRef.value.show = true
   })
 }
+
+// 代下单付款
+const placeOrderPay = () => {
+  redirectTo({
+    url:RouteName.Pay,
+    props:{
+      orderCode:id.value,
+      placeOrder:1
+    }
+  })
+}
+
 // 按钮组事件
 const buttonClick = (s:string) => {
   btn_status.value = true
@@ -750,7 +771,11 @@ const jumpBack = () => {
   let pages = getCurrentPages();
   if(pages[pages.length - 2]){
     //如果有上一页，就返回上一页
-    navigateBack()
+    if(pages[pages.length - 2].route== routesMap[RouteName.OrderAgentResult].path ){
+      navigateBack({delta:2})
+    }else{
+      navigateBack()
+    }
   }else{
     uni.switchTab({
       url: '../../User/index'
