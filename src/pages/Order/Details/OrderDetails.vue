@@ -892,12 +892,7 @@ onLoad(e => {
   isIntegral.value = e.isIntegral || '0'
   shareOrder.value = e.shareOrder
   confirmSign.value = e.confirmSign
-  id.value = e.orderCode
-  uni.showToast({
-    title: confirmSign.value,
-    duration: 3000,
-    icon: "none",
-  });
+  id.value = e.merchant_trade_no?e.merchant_trade_no:e.orderCode
   if (confirmSign.value){
     uni.showToast({
       title: `transactionId:${e.transaction_id}merchantId:${e.merchant_id}merchantTradeNo:${e.merchant_trade_no}`,
