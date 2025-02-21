@@ -113,6 +113,7 @@
     <view class="buttonGroup">
       <view class="btnRight">
         <van-button @click="save()"
+                    :disabled="saveBtn"
                     round type="primary">提交</van-button>
       </view>
     </view>
@@ -164,6 +165,8 @@ const showList = ref<any>({
 const imgIndex = ref<number>(0)
 // 退款信息
 const order = ref<any>(refundObj)
+// 退款按钮
+const saveBtn = ref<any>(false)
 // 错误信息
 const errors = ref({
   refundAmount:false,
@@ -241,6 +244,7 @@ const afterRead = async (event) => {
   }
 }
 const save = () => {
+  saveBtn.value = true
   if (form.value.reason == null){
     uni.showToast({
       title: "请选择退款原因!",
@@ -310,6 +314,8 @@ const save = () => {
   }).catch(err=>{
     messageRef.value.msg = `退款申请失败：${err}`
     messageRef.value.show = true
+  }).finally(() => {
+    saveBtn.value = false
   })
 }
 

@@ -139,7 +139,7 @@
                   <text class="details-top-r no-break">{{ productStr(item) }}</text>
                 </van-col>
                 <van-col :span="isIntegral=='1'?10:6" style="text-align: right;">
-                  <text v-if="isIntegral=='1'" class="details-top-l" style="white-space: nowrap;">{{(item.exchangePoints??0) + (item.exchangePrice?'积分+￥' + item.exchangePrice / 100:'积分')}}</text>
+                  <text v-if="isIntegral=='1'" class="details-top-l" style="white-space: nowrap;">{{(item.exchangePoints || 0) + (item.exchangePrice?'积分+￥' + item.exchangePrice / 100:'积分')}}</text>
                   <text v-else class="details-top-l">￥{{ item.price / 100 }}</text>
                 </van-col>
               </van-row>
@@ -171,7 +171,7 @@
             </van-col>
             <van-col span="17">
               <view v-if="isIntegral!=='1'" class="commodity-desc pay">￥{{((OrderData.goodsAmount || 0) / 100).toFixed(2)}}</view>
-              <view v-else class="commodity-desc pay">{{(OrderData.totalPoints??0) + (OrderData.onlinePayment?'积分+￥' + (OrderData.onlinePayment / 100).toFixed(2):'积分')}}</view>
+              <view v-else class="commodity-desc pay">{{(OrderData.totalPoints || 0) + (OrderData.onlinePayment?'积分+￥' + (OrderData.onlinePayment / 100).toFixed(2):'积分')}}</view>
             </van-col>
           </van-row>
           <van-row v-if="OrderData.attribute!=2">
@@ -511,7 +511,11 @@ const timeFinish = () => {
       redirectTo({
         url:RouteName.OrderDetail,
         props:{
-          orderCode:id.value
+          orderCode:id.value,
+          placeOrder:placeOrder.value,
+          isIntegral:isIntegral.value,
+          shareOrder:shareOrder.value,
+          // confirmSign:confirmSign.value,
         }
       })
     })
@@ -686,7 +690,11 @@ const PostCancelOrder = ()=>{
       redirectTo({
         url:RouteName.OrderDetail,
         props:{
-          orderCode:id.value
+          orderCode:id.value,
+          placeOrder:placeOrder.value,
+          isIntegral:isIntegral.value,
+          shareOrder:shareOrder.value,
+          // confirmSign:confirmSign.value,
         }
       })
     }).catch (e=>{
@@ -703,7 +711,7 @@ const PostPayOrder = ()=>{
     url:RouteName.Pay,
     props:{
       orderCode:OrderData.value.code,
-      isIntegral:isIntegral.value??'0',
+      isIntegral:isIntegral.value||'0',
       fromType:OrderData.value.fromType
     }
   })
@@ -719,7 +727,11 @@ const PostConfirmSign = ()=>{
       redirectTo({
         url:RouteName.OrderDetail,
         props:{
-          orderCode:id.value
+          orderCode:id.value,
+          placeOrder:placeOrder.value,
+          isIntegral:isIntegral.value,
+          shareOrder:shareOrder.value,
+          // confirmSign:confirmSign.value,
         }
       })
     }).catch (e=>{
@@ -876,16 +888,26 @@ onLoad(e => {
     wx.hideLoading()
   }, 2000)
   getRectSizeInfo()
-  placeOrder.value = e.placeOrder??'0'
-  isIntegral.value = e.isIntegral??'0'
+  placeOrder.value = e.placeOrder || '0'
+  isIntegral.value = e.isIntegral || '0'
   shareOrder.value = e.shareOrder
   confirmSign.value = e.confirmSign
   id.value = e.orderCode
+  uni.showToast({
+    title: confirmSign.value,
+    duration: 3000,
+    icon: "none",
+  });
   if (confirmSign.value){
+    uni.showToast({
+      title: `transactionId:${e.transaction_id}merchantId:${e.merchant_id}merchantTradeNo:${e.merchant_trade_no}`,
+      duration: 3000,
+      icon: "none",
+    });
     confirmData.value = {
-      transactionId:e.transaction_id??'',
-      merchantId:e.merchant_id??'',
-      merchantTradeNo:e.merchant_trade_no??'',
+      transactionId:e.transaction_id ||'',
+      merchantId:e.merchant_id || '',
+      merchantTradeNo:e.merchant_trade_no ||'',
     }
   }
   OrderInit()
