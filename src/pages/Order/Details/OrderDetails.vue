@@ -351,7 +351,7 @@
           
         </view>
       </view>
-      <view v-else class="details-operation" >
+      <view v-else-if="OrderData.status == OrderStatusEnum.Unpaid" class="details-operation" >
         <view class="details-button1" style="grid-template-columns: 1fr 1fr 1fr;" >
           <view class="right-button" style="grid-column: 3">
             <van-button round type="primary" @click="placeOrderPay()">帮客户付款</van-button>
