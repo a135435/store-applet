@@ -609,7 +609,7 @@ const GetOrderConfirmDetails = () => {
       getDetail()
     }
   }).catch(err=>{
-    messageRef.value.msg = `获取详情失败：${err}`
+    messageRef.value.msg = `获取详情失败：transactionId:${confirmData.value.transactionId}merchantId:${confirmData.value.merchantId}merchantTradeNo:${confirmData.value.merchantTradeNo}`
     messageRef.value.show = true
     if(err != '令牌无效'){
       setTimeout(function () {
@@ -881,12 +881,6 @@ onShareAppMessage(()=>{
   }
 })
 onLoad(e => {
-  wx.showLoading({
-    title: '加载中',
-  })
-  setTimeout(function () {
-    wx.hideLoading()
-  }, 2000)
   getRectSizeInfo()
   placeOrder.value = e.placeOrder || '0'
   isIntegral.value = e.isIntegral || '0'
@@ -894,11 +888,6 @@ onLoad(e => {
   confirmSign.value = e.confirmSign
   id.value = e.merchant_trade_no?e.merchant_trade_no:e.orderCode
   if (confirmSign.value){
-    uni.showToast({
-      title: `transactionId:${e.transaction_id}merchantId:${e.merchant_id}merchantTradeNo:${e.merchant_trade_no}`,
-      duration: 3000,
-      icon: "none",
-    });
     confirmData.value = {
       transactionId:e.transaction_id ||'',
       merchantId:e.merchant_id || '',
