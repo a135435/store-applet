@@ -150,8 +150,6 @@ export default function ({
             isVirtual:goodsInfo.value.isVirtual || 0,
           }
         ],
-        payType: 1,
-        money: info.money,
       },
     };
     const api = placeOrder.value == "1" ? placeNonPresConfirmOrder : NonPres;
@@ -170,19 +168,9 @@ export default function ({
   const presOrderToEdit = async (info: any) => {
     const params = {
       data: {
-        cartItemVOList: [
-          { 
-            id: info.id,
-            productId: info.productId,
-            specId: info.specId,
-            count: info.count,
-            type:goodsInfo.value.type,
-            version:curGoodsInfo.value.version,
-            isVirtual:goodsInfo.value.isVirtual || 0,
-          }
-        ],
-        payType: 1,
-        money: info.money,
+        productId: info.productId,
+        specId: info.specId,
+        count: cartNum.value,
       },
     };
     const res = await PrescriptionToEdit(params);
@@ -192,33 +180,22 @@ export default function ({
   const handleCartPreOrderAdd = async (callback?: () => void) => {
     try {
       uni.showLoading({ title: "", mask: true });
-      const params: CartAddParams = {
+      const info: CartAddParams = {
         productId: goodsInfo.value.id,
         isPres: goodsInfo.value.isPres,
         count: cartNum.value,
         specId: curSku.value,
       };
-      const res = await cartPreOrderAdd(params);
       //添加成功进入购物车处方和非处方流程
-      //获取价格
-      const countPrice = await changeCartData([
-        { count: res.count, specId: res.specId },
-      ]);
       let orderInfo;
       let baseUrl = RouteName.OrderConfirm;
-      if (res.isPres === 1) {
-        const presRes = await presOrderToEdit({
-          ...res,
-          money: Number(countPrice),
-        });
+      if (info.isPres === 1) {
+        const presRes = await presOrderToEdit(info);
         orderInfo = presRes;
         baseUrl = RouteName.Prescription;
       } else {
         //进入结算流程
-        const notPresRes = await notPresOrder({
-          ...res,
-          money: Number(countPrice),
-        });
+        const notPresRes = await notPresOrder(info);
         orderInfo = notPresRes;
       }
       uni.hideLoading();
