@@ -29,6 +29,7 @@ import { queryGoodslistSearch,pointProductSearch,dbQueryGoodslistSearch } from "
 import { useCommon } from "@/hooks";
 import goodsEmpty from "@/static/images/category/empty.png";
 import Card  from "./components/card.vue";
+import { GoodsSaleSceneEnum } from "@/enum/goodsTypeEnum";
 import { GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
 import { useDistributionStoreWithoutSetup } from "@/stores/modules/distribution"
 
@@ -73,6 +74,7 @@ const getCureData = async (val) => {
         const params: any = {
             data: {
                 keyWord: val,
+                sellingScenario:GoodsSaleSceneEnum.Mall,
                 ...(distributionStore.isDistributionScene ? {distributeId:distributionStore.distributorId} : {} )
             },
             pageVO: {
