@@ -218,7 +218,8 @@ const getCheckOut = () => {
                     url: RouteName.OrderDetail,
                     props: {
                         orderCode:orderCode.value,
-                        isIntegral: isIntegral.value ? GoodsExistIntegralEnum.Exist : GoodsExistIntegralEnum.NotExist
+                        isIntegral: isIntegral.value ? GoodsExistIntegralEnum.Exist : GoodsExistIntegralEnum.NotExist,
+                        placeOrder:placeOrder.value ? 1 : 0
                     }
                 })
             },1500)
