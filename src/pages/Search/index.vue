@@ -23,7 +23,7 @@
     
 </template>
 <script lang="ts" setup>
-import {  ref, } from 'vue';
+import {  ref } from 'vue';
 import { onLoad } from "@dcloudio/uni-app";
 import { queryGoodslistSearch,pointProductSearch,dbQueryGoodslistSearch } from "@/services/api/product";
 import { useCommon } from "@/hooks";
