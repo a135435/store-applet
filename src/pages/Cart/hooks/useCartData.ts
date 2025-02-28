@@ -303,8 +303,6 @@ export default function (props: Props) {
       const params = {
         data: {
           cartItemVOList: checkList.value.map((item) => ({ id: item.id })),
-          payType: 1,
-          money: Number((sumPrice.value * 100).toFixed(2)),
         },
       };
       const api = placeOrder?.value == 1 ? placeNonPresConfirmOrder : NonPres;
@@ -339,8 +337,6 @@ export default function (props: Props) {
       const params = {
         data: {
           cartItemVOList: checkList.value.map((item) => ({ id: item.id })),
-          payType: 1,
-          money: Number((sumPrice.value * 100).toFixed(2)),
         },
       };
       const res = await PrescriptionToEdit(params);

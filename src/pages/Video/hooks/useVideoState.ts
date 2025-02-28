@@ -48,8 +48,6 @@ const notPresOrder = async (info: any,goodsInfo:any) => {
           isVirtual:goodsInfo.isVirtual
         }
       ],
-      payType: 1,
-      money: Number(goodsInfo.price),
     },
   };
   const res = await NonPres(params);
@@ -76,11 +74,10 @@ async function goodsBuy(goodsInfo){
 			count: 1,
 			specId: goodsInfo.specId,
 		}
-		const res = await cartPreOrderAdd(params);
 		let orderInfo;
 		let baseUrl = RouteName.OrderConfirm;
 		//进入结算流程
-		const notPresRes = await notPresOrder({...res},goodsInfo);
+		const notPresRes = await notPresOrder({...params},goodsInfo);
 		orderInfo = notPresRes;
 		uni.hideLoading();
 		const routeProps = {
