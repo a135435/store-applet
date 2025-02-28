@@ -518,7 +518,9 @@ onLoad(async (e) => {
     form.value.cartItemIdList = list.map((e: { id: number; })=>e.id)
   }else {
     let data = JSON.parse(decodeURIComponent(e.orderInfo))[0]
-    form.value.cartItemIdList.push(data.id)
+    if (data.id){
+      form.value.cartItemIdList.push(data.id)
+    }
   }
   customerType.value = placeOrder.value == '1'?'1':'customer'
   await getCustomerDrugList().then(async e => {
