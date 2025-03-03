@@ -518,6 +518,11 @@ onLoad(async (e) => {
     form.value.cartItemIdList = list.filter(e => e.id != null) .map((e: { id: number; })=>e.id)
   }else {
     let data = JSON.parse(decodeURIComponent(e.orderInfo))[0]
+    form.value.presProductList = [{
+      productId:data.productId,
+      specId:data.specId,
+      count:data.count
+    }]
     if (data.id){
       form.value.cartItemIdList.push(data.id)
     }
