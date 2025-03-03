@@ -515,7 +515,7 @@ onLoad(async (e) => {
     //   e.productPresOptionList[0]['check'] = true
     // })
     cartList.value = list
-    form.value.cartItemIdList = list.map((e: { id: number; })=>e.id)
+    form.value.cartItemIdList = list.filter(e => e.id != null) .map((e: { id: number; })=>e.id)
   }else {
     let data = JSON.parse(decodeURIComponent(e.orderInfo))[0]
     if (data.id){
