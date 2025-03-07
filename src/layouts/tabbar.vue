@@ -12,6 +12,13 @@
 import { computed } from 'vue'
 /** 相关组件 */
 import Tabbar from "@/components/Tabbar/index.vue";
+import {onShow} from '@dcloudio/uni-app'
+
+onShow(() => {
+  wx.hideTabBar({
+    complete: () => {}
+  })
+})
 
 /** props */
 const props = withDefaults(
