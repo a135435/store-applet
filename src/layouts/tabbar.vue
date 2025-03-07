@@ -9,18 +9,9 @@
 </template>
 
 <script lang="ts" setup>
-import { computed, onMounted } from 'vue'
+import { computed } from 'vue'
 /** 相关组件 */
 import Tabbar from "@/components/Tabbar/index.vue";
-
-onMounted(() => {
-  wx.hideTabBar({
-    complete: () => {
-      console.log('hideTabBarOnMounted');
-      
-    }
-  })
-})
 
 /** props */
 const props = withDefaults(
