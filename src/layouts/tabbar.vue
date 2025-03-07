@@ -9,14 +9,16 @@
 </template>
 
 <script lang="ts" setup>
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 /** 相关组件 */
 import Tabbar from "@/components/Tabbar/index.vue";
-import {onShow} from '@dcloudio/uni-app'
 
-onShow(() => {
+onMounted(() => {
   wx.hideTabBar({
-    complete: () => {}
+    complete: () => {
+      console.log('hideTabBarOnMounted');
+      
+    }
   })
 })
 

@@ -43,6 +43,9 @@ onLaunch(async(options) => {
 });
 
 onShow(async(options) => {
+  wx.showTabBar({
+    complete: () => {console.log('showTabBar')}
+  })
   init()
   console.log(options,'APPonShow-验证H5开放标签跳转功能-extra-data参数');
   
