@@ -35,7 +35,7 @@ export const User:RoutesMap = {
         }
     },
     [RouteName.UserAddress]:{
-        "path": "pages/User/address/index",
+        "path": "subPackages/User/address/index",
         "style": {
             "navigationBarTitleText": "收货地址",
             "enablePullDownRefresh": false,

@@ -1,7 +1,19 @@
 import { RouteName } from "@/routes/enums/routeNameEnum";
 import { routesMap } from "@/routes/maps";
-import type { PagesConfig } from "./types";
+import type { PagesConfig, Page } from "./types";
 
+function getPageUrlByRouteName(pageConfig:Page){
+	// 如果pageConfig.path 包含 subPackages 则将 subPackages/aa/bb/cc 替换为 bb/cc
+    if(pageConfig.path.includes('subPackages')){
+		return {
+			...pageConfig,
+			path: pageConfig.path.replace(/^subPackages\/[^\/]+\//, "")
+		}
+    }
+    else{
+        return pageConfig
+    }
+}
 export const prodConfig:PagesConfig = {
 	"pages": [
 		routesMap[RouteName.Home],
@@ -19,19 +31,19 @@ export const prodConfig:PagesConfig = {
         routesMap[RouteName.PrescriptionForm],
         routesMap[RouteName.GoodsDetail],
         routesMap[RouteName.Cart],
-        routesMap[RouteName.User],
-        routesMap[RouteName.UserSettings],
-        routesMap[RouteName.UserVerify],
-        routesMap[RouteName.UserVerifyResult],
-        routesMap[RouteName.UserAddress],
-        routesMap[RouteName.UserAddressEdit],
+
+		routesMap[RouteName.User],
+		routesMap[RouteName.UserBuyerList],
+		routesMap[RouteName.UserBuyerEdit],
+		routesMap[RouteName.UserSettings],
+		routesMap[RouteName.UserVerify],
+		routesMap[RouteName.UserVerifyResult],
+
         routesMap[RouteName.OrderConfirm],
         routesMap[RouteName.PrescriptionList],
         routesMap[RouteName.PrescriptionDetail],
 		routesMap[RouteName.Therapy],
-		routesMap[RouteName.UserBuyerList],
 		routesMap[RouteName.Pay],
-		routesMap[RouteName.UserBuyerEdit],
 		routesMap[RouteName.Webview],
 		routesMap[RouteName.OrderAgent],
 		routesMap[RouteName.OrderSupplementary],
@@ -48,6 +60,14 @@ export const prodConfig:PagesConfig = {
 		routesMap[RouteName.DistributeOrder],
 		routesMap[RouteName.DistributeOrderDetail],
 		routesMap[RouteName.DistributeInvite],
+	],
+	"subPackages": [
+		{
+			"root": "subPackages/User",
+			"pages": [
+				getPageUrlByRouteName(routesMap[RouteName.UserAddress]),
+			]
+		}
 	],
 	"globalStyle": {
 		"navigationBarTextStyle": "black",

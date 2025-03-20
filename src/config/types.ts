@@ -70,4 +70,9 @@ export interface PagesConfig{
     globalStyle?:globalStyle,
     easycom?:easycom
     tabBar?:tabBar,
+    subPackages?:subPackage[],
+}
+export interface subPackage{
+    root:string,
+    pages:Page[],
 }

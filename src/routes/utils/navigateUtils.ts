@@ -14,6 +14,8 @@ function urlChangedByProps({url,props}:NavigateDefaultParams){
 }
 
 export function navigateTo(params:NavigateToParams){
+    console.log(`${urlChangedByProps(params)}++++++++++++++++++++是否分包路径--params${params.url}`);
+    
     return uni.navigateTo({
         ...params,
         url:urlChangedByProps(params)

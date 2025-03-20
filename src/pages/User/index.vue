@@ -328,6 +328,9 @@ const jumpTo = (
       switchTab({ url });
       return;
     }
+    // uni.navigateTo({
+    //   url: '/subPackages/User/address/index',
+    // });
     navigateTo({ url, props });
   } else {
     uni.showToast({
