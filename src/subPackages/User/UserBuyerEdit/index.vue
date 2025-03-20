@@ -49,7 +49,7 @@ import { ref, getCurrentInstance } from "vue";
 import { onLoad } from "@dcloudio/uni-app";
 import FooterBtn from "./components/footerBtn.vue";
 import { timeTransform } from "@/utils/dateUtil";
-import { userCustomerListData } from "../UserBuyerList/hook/userCustomerListData";
+import { userCustomerListData } from "@/hooks/userCustomerListData";
 
 const { getCustomerDrugDetails, handleCustomerDrug } = userCustomerListData();
 const drugUserId = ref<string>("");

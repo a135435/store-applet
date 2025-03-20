@@ -72,7 +72,7 @@
 
 <script lang="ts" setup>
 import { ref, reactive, computed } from 'vue'
-import buttonGroup from "../components/buttonGroup.vue"
+import buttonGroup from "@/components/buttonGroup/index.vue"
 import { onLoad, onShow } from '@dcloudio/uni-app';
 import { AddressTypeEnum } from '@/enum/userTypeEnum'
 import { isEmpty } from '@/utils/isUtils'

@@ -3,14 +3,14 @@ import type {RoutesMap} from "@/routes/types";
 
 export const Order:RoutesMap = {
     [RouteName.Order]:{
-        "path": "pages/Order/index",
+        "path": "subPackages/Order/index",
         "style": {
             "navigationBarTitleText": "我的订单",
             "enablePullDownRefresh": false
         }
     },
     [RouteName.OrderDetail]:{
-        "path": "pages/Order/Details/OrderDetails",
+        "path": "subPackages/Order/Details/OrderDetails",
         "style": {
             "navigationBarTitleText": "",
             "enablePullDownRefresh": false,
@@ -18,28 +18,28 @@ export const Order:RoutesMap = {
         }
     },
     [RouteName.CancelDetail]:{
-        "path": "pages/Order/Details/CancelDetail",
+        "path": "subPackages/Order/Details/CancelDetail",
         "style": {
             "navigationBarTitleText": "取消订单",
             "enablePullDownRefresh": false,
         }
     },
     [RouteName.LogisticsDetail]:{
-        "path": "pages/Order/Details/LogisticsDetail",
+        "path": "subPackages/Order/Details/LogisticsDetail",
         "style": {
             "navigationBarTitleText": "物流信息",
             "enablePullDownRefresh": false,
         }
     },
     [RouteName.RefundDetails]:{
-        "path": "pages/Order/Details/RefundDetails",
+        "path": "subPackages/Order/Details/RefundDetails",
         "style": {
             "navigationBarTitleText": "申请退款",
             "enablePullDownRefresh": false,
         }
     },
     [RouteName.AfterSaleDetail]:{
-        "path": "pages/Order/Details/AfterSaleDetail",
+        "path": "subPackages/Order/Details/AfterSaleDetail",
         "style": {
             "navigationBarTitleText": "",
             "enablePullDownRefresh": false,
@@ -47,7 +47,7 @@ export const Order:RoutesMap = {
         }
     },
     [RouteName.OrderConfirm]:{
-        "path": "pages/Order/confirmOrder/index",
+        "path": "subPackages/Order/confirmOrder/index",
         "style": {
             "navigationBarTitleText": "确认订单",
             "enablePullDownRefresh": false,
@@ -64,7 +64,7 @@ export const Order:RoutesMap = {
         }
     },
     [RouteName.OrderAgent]:{
-        "path": "pages/OrderAgent/index",
+        "path": "subPackages/Order/OrderAgent/index",
         "style": {
             "navigationBarTitleText": "代下单",
             "enablePullDownRefresh": false,
@@ -73,7 +73,7 @@ export const Order:RoutesMap = {
         }
     },
     [RouteName.OrderSupplementary]:{
-        "path": "pages/OrderSupplementary/index",
+        "path": "subPackages/Order/OrderSupplementary/index",
         "style": {
             "navigationBarTitleText": "补充订单信息",
             "enablePullDownRefresh": false,
@@ -81,7 +81,7 @@ export const Order:RoutesMap = {
         }
     },
     [RouteName.OrderAgentResult]:{
-        "path": "pages/OrderAgentResult/index",
+        "path": "subPackages/Order/OrderAgentResult/index",
         "style": {
             "navigationBarTitleText": "",
             "enablePullDownRefresh": false,

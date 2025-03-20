@@ -19,7 +19,7 @@
 
 <script lang="ts" setup>
 import { ref, reactive } from 'vue'
-import buttonGroup from "../components/buttonGroup.vue"
+import buttonGroup from "@/components/buttonGroup/index.vue"
 import { authentication } from "@/services/api/user";
 import { onLoad, onShow } from "@dcloudio/uni-app";
 import { VerifyTypeEnum , PathEnum } from '@/enum/userTypeEnum';

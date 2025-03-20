@@ -3,7 +3,7 @@ import type {RoutesMap} from "@/routes/types";
 
 export const Distribute:RoutesMap = {
     [RouteName.Distribute]:{
-        "path": "pages/Distribute/index",
+        "path": "subPackages/User/Distribute/index",
         "style": {
             "navigationBarTitleText": "",
             "navigationStyle": "custom",
@@ -12,7 +12,7 @@ export const Distribute:RoutesMap = {
         }
     },
     [RouteName.DistributeCustomer]:{
-        "path": "pages/Distribute/Customer/index",
+        "path": "subPackages/User/Distribute/Customer/index",
         "style": {
             "navigationBarTitleText": "客户",
             "enablePullDownRefresh": true,
@@ -20,7 +20,7 @@ export const Distribute:RoutesMap = {
         }
     },
     [RouteName.DistributeOrder]:{
-        "path": "pages/Distribute/Order/index",
+        "path": "subPackages/User/Distribute/Order/index",
         "style": {
             "navigationBarTitleText": "订单",
             "enablePullDownRefresh": false,
@@ -28,7 +28,7 @@ export const Distribute:RoutesMap = {
         }
     },
     [RouteName.DistributeOrderDetail]:{
-        "path": "pages/Distribute/OrderDetail/index",
+        "path": "subPackages/User/Distribute/OrderDetail/index",
         "style": {
             "navigationBarTitleText": "订单详情",
             "enablePullDownRefresh": false,
@@ -36,7 +36,7 @@ export const Distribute:RoutesMap = {
         }
     },
     [RouteName.DistributeInvite]:{
-        "path": "pages/Distribute/Invite/index",
+        "path": "subPackages/User/Distribute/Invite/index",
         "style": {
             "navigationBarTitleText": "邀请",
             "enablePullDownRefresh": false,

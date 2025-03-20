@@ -130,11 +130,11 @@ import { ToCheckOut, WXPay, DeliveryPay, GetRequestNo  } from "@/services/api/pa
 import { ToCheckOut as ToCheckOutIntegral, WXPay as WXPayIntegral } from "@/services/api/integralStore"
 import { placeOrderToCheckOut, placeOrderPay, placeOrderDeliveryPay } from "@/services/api/placeOrder"
 import { onLoad } from "@dcloudio/uni-app";
-import { UserPayment } from "@/pages/Order/hooks/index";
+import { UserPayment } from "@/hooks/payment";
 const { paymentFn, fuiouPayFn , showBackDialog } = UserPayment()
 import { navigateTo, redirectTo , navigateBack } from '@/routes/utils/navigateUtils';
 import { RouteName } from '@/routes/enums/routeNameEnum';
-import TipModal from "@/pages/Order/components/Tip.vue";
+// import TipModal from "@/pages/Order/components/Tip.vue";
 import { GoodsType } from "@/enum/goodsTypeEnum";
 import { GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum"
 import { systemStore } from "@/stores/modules/system";

@@ -1,5 +1,5 @@
 import {JRequest} from "@/services/index"
-import type { PageVOType } from "@/pages/User/prescription/types";
+import type { PageVOType } from "@/subPackages/User/prescription/types";
 
 const enum PrescriptionApi{
     myPage="/applet/pres/page",

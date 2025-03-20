@@ -369,8 +369,8 @@
   </view>
 </template>
 <script setup lang="ts">
-import logistics from "@/pages/Order/components/Logistics.vue";
-import preMessage from "@/pages/Order/components/preMessage.vue"
+import logistics from "@/subPackages/Order/components/Logistics.vue";
+import preMessage from "@/subPackages/Order/components/preMessage.vue"
 import {order} from '../hooks'
 import {CustomerOperation, OrderPayTypeEnum, OrderStatusEnum} from '../hooks/showConfigEum'
 import {
@@ -386,7 +386,7 @@ import {computed, ref} from "vue"
 import {placeOrderDetail, redirectToOrderDetail} from '@/services/api/placeOrder'
 import { onLoad, onShow} from "@dcloudio/uni-app";
 import {type GetDetailSumResponse, GetPresctiptDetail} from '@/services/api/prescription';
-import TipModal from "@/pages/Order/components/Tip.vue";
+import TipModal from "@/subPackages/Order/components/Tip.vue";
 import userRectInfo from "@/hooks/useRectInfo"
 import {navigateBack, navigateTo, redirectTo} from '@/routes/utils/navigateUtils';
 import {RouteName} from "@/routes/enums/routeNameEnum";

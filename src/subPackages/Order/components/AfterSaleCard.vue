@@ -58,10 +58,10 @@
 </template>
 <script setup lang="ts">
 import {ref} from "vue";
-import type { afterSale_list } from "@/pages/Order/hooks/type";
+import type { afterSale_list } from "@/subPackages/Order/hooks/type";
 import {navigateTo} from '@/routes/utils/navigateUtils';
 import {RouteName} from "@/routes/enums/routeNameEnum";
-import {order,detail} from "@/pages/Order/hooks";
+import {order,detail} from "@/subPackages/Order/hooks";
 const {typeStr,afterSaleStatic} = detail()
 const {productStr} = order()
 type AdverProps={

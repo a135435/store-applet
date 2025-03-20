@@ -11,7 +11,7 @@ export const User:RoutesMap = {
         }
     },
     [RouteName.UserSettings]:{
-        "path": "pages/User/setting/index",
+        "path": "subPackages/User/setting/index",
         "style": {
             "navigationBarTitleText": "设置",
             "enablePullDownRefresh": false,
@@ -19,7 +19,7 @@ export const User:RoutesMap = {
         }
     },
     [RouteName.UserVerify]:{
-        "path": "pages/User/verify/index",
+        "path": "subPackages/User/verify/index",
         "style": {
             "navigationBarTitleText": "身份认证",
             "enablePullDownRefresh": false,
@@ -27,7 +27,7 @@ export const User:RoutesMap = {
         }
     },
     [RouteName.UserVerifyResult]:{
-        "path": "pages/User/verify/result",
+        "path": "subPackages/User/verify/result",
         "style": {
             "navigationBarTitleText": "身份认证",
             "enablePullDownRefresh": false,
@@ -43,7 +43,7 @@ export const User:RoutesMap = {
         }
     },
     [RouteName.UserAddressEdit]:{
-        "path": "pages/User/address/addAddress",
+        "path": "subPackages/User/address/addAddress",
         "style": {
             "navigationBarTitleText": "",
             "enablePullDownRefresh": false,
@@ -51,7 +51,7 @@ export const User:RoutesMap = {
         }
     },
     [RouteName.UserBuyerList]:{
-        "path": "pages/UserBuyerList/index",
+        "path": "subPackages/User/UserBuyerList/index",
         "style": {
             "navigationBarTitleText": "用药人列表",
             "enablePullDownRefresh": false,
@@ -59,7 +59,7 @@ export const User:RoutesMap = {
         }
     },
     [RouteName.UserBuyerEdit]:{
-        "path": "pages/UserBuyerEdit/index",
+        "path": "subPackages/User/UserBuyerEdit/index",
         "style": {
             "navigationBarTitleText": "",
             "enablePullDownRefresh": false,

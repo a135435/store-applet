@@ -39,7 +39,7 @@ import Edit from '@/static/images/user/edit.png'
 import LoadLoading from "@/components/LoadLoading/index.vue"
 import { navigateTo } from '@/routes/utils/navigateUtils';
 import { RouteName } from "@/routes/enums/routeNameEnum";
-import { userCustomerListData } from './hook/userCustomerListData'
+import { userCustomerListData } from '../../../hooks/userCustomerListData'
 import { storeToRefs } from "pinia";
 import { userInfoStore } from "@/stores/modules/user";
 import { useCommon } from "@/hooks";

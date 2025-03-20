@@ -239,16 +239,16 @@ import {order} from '../hooks'
 import {AfterDelete, doAction, getMyRecord} from '@/services/api/Order'
 import {computed, ref} from "vue"
 import {onHide, onLoad, onShow, onUnload} from "@dcloudio/uni-app";
-import TipModal from "@/pages/Order/components/Tip.vue";
+import TipModal from "@/subPackages/Order/components/Tip.vue";
 import userRectInfo from "@/hooks/useRectInfo"
 import {navigateBack, navigateTo, redirectTo} from '@/routes/utils/navigateUtils';
 import {RouteName} from "@/routes/enums/routeNameEnum";
 import {useCommon} from "@/hooks";
 import {storeToRefs} from "pinia";
-import {detail} from "@/pages/Order/hooks";
-import type {afterSaleObj} from "@/pages/Order/hooks/type";
+import {detail} from "@/subPackages/Order/hooks";
+import type {afterSaleObj} from "@/subPackages/Order/hooks/type";
 import {userInfoStore} from "@/stores/modules/user";
-import {CustomerOperation} from "@/pages/Order/hooks/showConfigEum";
+import {CustomerOperation} from "@/subPackages/Order/hooks/showConfigEum";
 import ToastBanner from "@/components/ToastBanner/index.vue";
 const {afterSaleStatic,typeStr,reasonStr,AfterSaleRecordDTO} = detail()
 const {Order_Time, productStr, jumpClick} = order()

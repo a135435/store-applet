@@ -138,7 +138,7 @@ import { AddressTypeEnum } from "@/enum/userTypeEnum";
 import { isEmpty, isUnDef } from "@/utils/isUtils";
 import { CreateOrder, GetRequestNo } from "@/services/api/payment";
 import { placeCreateOrder } from "@/services/api/placeOrder"
-import preMessage from "@/pages/Order/components/preMessage.vue"
+import preMessage from "@/subPackages/Order/components/preMessage.vue"
 import { GetPresctiptDetail } from '@/services/api/prescription';
 import { navigateTo, redirectTo } from '@/routes/utils/navigateUtils';
 import { RouteName } from '@/routes/enums/routeNameEnum';

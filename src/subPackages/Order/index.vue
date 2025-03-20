@@ -32,7 +32,7 @@
   </view>
 </template>
 <script setup lang="ts">
-import Card from "@/pages/Order/components/Card.vue";
+import Card from "@/subPackages/Order/components/Card.vue";
 import {reactive, ref} from "vue";
 import {getMyList, GetRequestNo, OrderList, QueryOrderByStatus} from '@/services/api/Order';
 import {placeOrderByStatus} from '@/services/api/placeOrder';
@@ -41,9 +41,9 @@ import {order,detail} from './hooks'
 import {onLoad, onReachBottom, onPullDownRefresh, onShow, onReady} from "@dcloudio/uni-app";
 import {storeToRefs} from "pinia";
 import {useCommon} from "@/hooks";
-import useShare from "@/pages/OrderAgentResult/hooks/useShare";
-import AfterSaleCard from "@/pages/Order/components/AfterSaleCard.vue";
-import {OrderStatusEnum} from "@/pages/Order/hooks/showConfigEum";
+import useShare from "@/subPackages/Order/OrderAgentResult/hooks/useShare";
+import AfterSaleCard from "@/subPackages/Order/components/AfterSaleCard.vue";
+import {OrderStatusEnum} from "@/subPackages/Order/hooks/showConfigEum";
 const { token } = storeToRefs(userInfoStore())
 const { jumpToUrl } = useCommon()
 const isNextPageFinishedRef = ref<boolean>(false)

@@ -27,7 +27,7 @@ export const Prescription:RoutesMap = {
         }
     },
     [RouteName.PrescriptionList]:{
-        "path": "pages/User/prescription/index",
+        "path": "subPackages/User/prescription/index",
         "style": {
             "navigationBarTitleText": "我的处方",
             "enablePullDownRefresh": true,
@@ -35,7 +35,7 @@ export const Prescription:RoutesMap = {
         }
     },
     [RouteName.PrescriptionDetail]:{
-        "path": "pages/User/prescription/prescrptionDetail",
+        "path": "subPackages/User/prescription/prescrptionDetail",
         "style": {
             "navigationBarTitleText": "处方详情",
             "enablePullDownRefresh": false,

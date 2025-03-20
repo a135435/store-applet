@@ -33,7 +33,7 @@ import NoInter from "@/static/images/prescription/noInter.png";
 import { storeToRefs } from "pinia";
 import { userInfoStore } from "@/stores/modules/user";
 import { useCommon } from "@/hooks";
-import { PreType } from "../types"
+import { PreType } from "../../../pages/User/types"
 const { token } = storeToRefs(userInfoStore())
 const { jumpToUrl } = useCommon()
 const isNextPageFinishedRef = ref(false)

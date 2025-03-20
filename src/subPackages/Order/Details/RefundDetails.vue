@@ -136,7 +136,7 @@
 </template>
 
 <script setup lang="ts">
-import {detail} from "@/pages/Order/hooks";
+import {detail} from "@/subPackages/Order/hooks";
 import {ref} from "vue";
 import {onLoad} from "@dcloudio/uni-app";
 import {uploadImg} from '@/services/api/upload';

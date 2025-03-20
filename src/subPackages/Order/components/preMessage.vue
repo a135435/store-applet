@@ -112,7 +112,7 @@
 </template>
 
 <script setup lang="ts">
-import {order} from "@/pages/Order/hooks";
+import {order} from "@/subPackages/Order/hooks";
 const {setMedicalHi,setAllergyHi,setHomeMedicalHi,setIsLiver,setIsKidney,splitFun,setCurrent,setRelation} = order()
 type AdverProps={
   datailData:any,

@@ -53,7 +53,7 @@
 <script lang="ts" setup>
 import { ref, reactive, computed } from 'vue'
 import { onLoad, onShow } from "@dcloudio/uni-app";
-import buttonGroup from "../components/buttonGroup.vue"
+// import buttonGroup from "../components/buttonGroup.vue"
 import { getUserInfo, editUserInfo } from '@/services/api/user'
 import defaultAvatar from '@/static/images/user/defaultAvatar.jpg'
 import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';

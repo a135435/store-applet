@@ -15,7 +15,7 @@ import { useUserInfoStoreWithoutSetup } from "./stores/modules/user";
 import { useDistributionStoreWithoutSetup } from "./stores/modules/distribution";
 import { SystemParamKeyEnum } from "@/enum/systemConfigEnum"
 import { StoreNamesEnum,StoreQualityEnum , StorePayMode ,DistributionScene } from "@/enum/storeNamesEnum";
-import {UserPayment} from "@/pages/Order/hooks/payment"
+import {UserPayment} from "@/hooks/payment"
 import { useRoute } from "./hooks/useRoute";
 import { useTabbar } from "@/components/Tabbar/hooks/useTabbar";
 const {navigationListRef, loadNavigationConfig } = useTabbar()

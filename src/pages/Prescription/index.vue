@@ -205,7 +205,7 @@ import {onLoad, onShow} from "@dcloudio/uni-app";
 import {PrescriptionAdd} from "@/services/api/prescription"
 import {navigateTo, redirectTo} from '@/routes/utils/navigateUtils';
 import {RouteName} from "@/routes/enums/routeNameEnum";
-import {userCustomerListData} from '@/pages/UserBuyerList/hook/userCustomerListData'
+import {userCustomerListData} from '@/hooks/userCustomerListData'
 import {SystemPDFKeyEnum} from "@/enum/systemConfigEnum";
 import {presAdd} from "@/services/api/placeOrder";
 import {previewDocumentByUrl} from "@/utils/fileUtils";

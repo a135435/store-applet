@@ -116,9 +116,9 @@
   <ToastBanner v-model:show="messageRef.show" :message="messageRef.msg"></ToastBanner>
 </template>
 <script setup lang="ts">
-import logistics from "@/pages/Order/components/Logistics.vue";
+import logistics from "@/subPackages/Order/components/Logistics.vue";
 import {ref} from "vue";
-import TipModal from "@/pages/Order/components/Tip.vue";
+import TipModal from "@/subPackages/Order/components/Tip.vue";
 import {
   CancelOrder,
   ConfirmSign,
@@ -128,11 +128,11 @@ import {
   PointConfirmSign,
   TracesList,
 } from "@/services/api/Order";
-import type { card_list } from "@/pages/Order/hooks/type";
+import type { card_list } from "@/subPackages/Order/hooks/type";
 import {navigateTo} from '@/routes/utils/navigateUtils';
 import {RouteName} from "@/routes/enums/routeNameEnum";
-import {order} from "@/pages/Order/hooks";
-import {orderItemType, OrderStatusEnum, OrderTypeEnum} from "@/pages/Order/hooks/showConfigEum";
+import {order} from "@/subPackages/Order/hooks";
+import {orderItemType, OrderStatusEnum, OrderTypeEnum} from "@/subPackages/Order/hooks/showConfigEum";
 import {OrderFromType} from "@/enum/goodsTypeEnum";
 import ToastBanner from "@/components/ToastBanner/index.vue";
 const messageRef = ref({

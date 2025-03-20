@@ -113,7 +113,7 @@ import { UserType , IsDistributor } from "@/enum/userTypeEnum";
 import { storeToRefs } from "pinia";
 import { watch } from "vue";
 import { systemStore } from "@/stores/modules/system";
-import { order } from "../Order/hooks";
+// import { order } from "../Order/hooks";
 import userLevel from "./components/userLevel.vue";
 import { useLevel } from "@/pages/IntegralHome/hooks";
 import { routesMap } from "@/routes/maps";

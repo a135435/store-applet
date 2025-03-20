@@ -2,17 +2,18 @@ import { RouteName } from "@/routes/enums/routeNameEnum";
 import { routesMap } from "@/routes/maps";
 import type { PagesConfig, Page } from "./types";
 
-function getPageUrlByRouteName(pageConfig:Page){
-	// 如果pageConfig.path 包含 subPackages 则将 subPackages/aa/bb/cc 替换为 bb/cc
-    if(pageConfig.path.includes('subPackages')){
-		return {
-			...pageConfig,
-			path: pageConfig.path.replace(/^subPackages\/[^\/]+\//, "")
+function getPageUrlByRouteName(pageConfigs:Page[]){
+	return pageConfigs.map(pageConfig=>{
+		if(pageConfig.path.includes('subPackages')){
+			return {
+				...pageConfig,
+				path: pageConfig.path.replace(/^subPackages\/[^\/]+\//, "")
+			}
 		}
-    }
-    else{
-        return pageConfig
-    }
+		else{
+			return pageConfig
+		}
+	})
 }
 export const prodConfig:PagesConfig = {
 	"pages": [
@@ -20,12 +21,12 @@ export const prodConfig:PagesConfig = {
 		routesMap[RouteName.Search],
         routesMap[RouteName.Cate],
         routesMap[RouteName.Login],
-        routesMap[RouteName.Order],
-        routesMap[RouteName.OrderDetail],
-		routesMap[RouteName.CancelDetail],
-		routesMap[RouteName.LogisticsDetail],
-		routesMap[RouteName.RefundDetails],
-		routesMap[RouteName.AfterSaleDetail],
+        // routesMap[RouteName.Order],
+        // routesMap[RouteName.OrderDetail],
+		// routesMap[RouteName.CancelDetail],
+		// routesMap[RouteName.LogisticsDetail],
+		// routesMap[RouteName.RefundDetails],
+		// routesMap[RouteName.AfterSaleDetail],
         routesMap[RouteName.Prescription],
         routesMap[RouteName.PrescriptionPlaceOrder],
         routesMap[RouteName.PrescriptionForm],
@@ -33,21 +34,14 @@ export const prodConfig:PagesConfig = {
         routesMap[RouteName.Cart],
 
 		routesMap[RouteName.User],
-		routesMap[RouteName.UserBuyerList],
-		routesMap[RouteName.UserBuyerEdit],
-		routesMap[RouteName.UserSettings],
-		routesMap[RouteName.UserVerify],
-		routesMap[RouteName.UserVerifyResult],
 
-        routesMap[RouteName.OrderConfirm],
-        routesMap[RouteName.PrescriptionList],
-        routesMap[RouteName.PrescriptionDetail],
+        // routesMap[RouteName.OrderConfirm],
 		routesMap[RouteName.Therapy],
 		routesMap[RouteName.Pay],
 		routesMap[RouteName.Webview],
-		routesMap[RouteName.OrderAgent],
-		routesMap[RouteName.OrderSupplementary],
-		routesMap[RouteName.OrderAgentResult],
+		// routesMap[RouteName.OrderAgent],
+		// routesMap[RouteName.OrderSupplementary],
+		// routesMap[RouteName.OrderAgentResult],
 		routesMap[RouteName.IntegralHome],
 		routesMap[RouteName.PointsRecord],
 		routesMap[RouteName.PointsExchange],
@@ -55,18 +49,42 @@ export const prodConfig:PagesConfig = {
 		routesMap[RouteName.Video],
 		routesMap[RouteName.CollectionVideoDetail],
 		routesMap[RouteName.VideoMyPage],
-		routesMap[RouteName.Distribute],
-		routesMap[RouteName.DistributeCustomer],
-		routesMap[RouteName.DistributeOrder],
-		routesMap[RouteName.DistributeOrderDetail],
-		routesMap[RouteName.DistributeInvite],
 	],
 	"subPackages": [
 		{
 			"root": "subPackages/User",
-			"pages": [
-				getPageUrlByRouteName(routesMap[RouteName.UserAddress]),
-			]
+			"pages": getPageUrlByRouteName([
+				routesMap[RouteName.UserAddress],
+				routesMap[RouteName.UserAddressEdit],
+				routesMap[RouteName.UserSettings],
+				routesMap[RouteName.UserVerify],
+				routesMap[RouteName.UserVerifyResult],
+				routesMap[RouteName.UserBuyerList],
+				routesMap[RouteName.UserBuyerEdit],
+				routesMap[RouteName.PrescriptionList],
+				routesMap[RouteName.PrescriptionDetail],
+				/* 分销页面 */
+				routesMap[RouteName.Distribute],
+				routesMap[RouteName.DistributeCustomer],
+				routesMap[RouteName.DistributeOrder],
+				routesMap[RouteName.DistributeOrderDetail],
+				routesMap[RouteName.DistributeInvite],
+			])
+		},{
+			"root": "subPackages/Order",
+			"pages": getPageUrlByRouteName([
+				routesMap[RouteName.Order],
+				routesMap[RouteName.OrderDetail],
+				routesMap[RouteName.CancelDetail],
+				routesMap[RouteName.LogisticsDetail],
+				routesMap[RouteName.RefundDetails],
+				routesMap[RouteName.AfterSaleDetail],
+				routesMap[RouteName.OrderConfirm],
+				/* 代下单 */
+				routesMap[RouteName.OrderAgent],
+				routesMap[RouteName.OrderSupplementary],
+				routesMap[RouteName.OrderAgentResult],
+			])
 		}
 	],
 	"globalStyle": {
