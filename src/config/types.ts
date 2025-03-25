@@ -75,4 +75,5 @@ export interface PagesConfig{
 export interface subPackage{
     root:string,
     pages:Page[],
+    independent?:boolean
 }

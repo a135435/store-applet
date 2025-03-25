@@ -2,7 +2,7 @@ import { RouteName } from "@/routes/enums/routeNameEnum";
 import { routesMap } from "@/routes/maps";
 import type { PagesConfig, Page } from "./types";
 
-function getPageUrlByRouteName(pageConfigs:Page[]){
+function getSubPackagesUrl(pageConfigs:Page[]){
 	return pageConfigs.map(pageConfig=>{
 		if(pageConfig.path.includes('subPackages')){
 			return {
@@ -53,7 +53,8 @@ export const prodConfig:PagesConfig = {
 	"subPackages": [
 		{
 			"root": "subPackages/User",
-			"pages": getPageUrlByRouteName([
+			/** 我的页面 */
+			"pages": getSubPackagesUrl([
 				routesMap[RouteName.UserAddress],
 				routesMap[RouteName.UserAddressEdit],
 				routesMap[RouteName.UserSettings],
@@ -63,16 +64,12 @@ export const prodConfig:PagesConfig = {
 				routesMap[RouteName.UserBuyerEdit],
 				routesMap[RouteName.PrescriptionList],
 				routesMap[RouteName.PrescriptionDetail],
-				/* 分销页面 */
-				routesMap[RouteName.Distribute],
-				routesMap[RouteName.DistributeCustomer],
-				routesMap[RouteName.DistributeOrder],
-				routesMap[RouteName.DistributeOrderDetail],
-				routesMap[RouteName.DistributeInvite],
 			])
-		},{
+		},
+		{
 			"root": "subPackages/Order",
-			"pages": getPageUrlByRouteName([
+			/** 订单相关 */
+			"pages": getSubPackagesUrl([
 				routesMap[RouteName.Order],
 				routesMap[RouteName.OrderDetail],
 				routesMap[RouteName.CancelDetail],
@@ -80,10 +77,27 @@ export const prodConfig:PagesConfig = {
 				routesMap[RouteName.RefundDetails],
 				routesMap[RouteName.AfterSaleDetail],
 				routesMap[RouteName.OrderConfirm],
-				/* 代下单 */
+			])
+		},
+		{
+			"root": "subPackages/PlaceOrder",
+			/** 代下单 */
+			"pages": getSubPackagesUrl([
 				routesMap[RouteName.OrderAgent],
 				routesMap[RouteName.OrderSupplementary],
 				routesMap[RouteName.OrderAgentResult],
+			]),
+			"independent":true
+		},
+		{
+			"root": "subPackages/Distribute",
+			/** 分销页面 */
+			"pages": getSubPackagesUrl([
+				routesMap[RouteName.Distribute],
+				routesMap[RouteName.DistributeCustomer],
+				routesMap[RouteName.DistributeOrder],
+				routesMap[RouteName.DistributeOrderDetail],
+				routesMap[RouteName.DistributeInvite],
 			])
 		}
 	],

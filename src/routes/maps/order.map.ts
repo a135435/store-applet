@@ -64,7 +64,7 @@ export const Order:RoutesMap = {
         }
     },
     [RouteName.OrderAgent]:{
-        "path": "subPackages/Order/OrderAgent/index",
+        "path": "subPackages/PlaceOrder/OrderAgent/index",
         "style": {
             "navigationBarTitleText": "代下单",
             "enablePullDownRefresh": false,
@@ -73,7 +73,7 @@ export const Order:RoutesMap = {
         }
     },
     [RouteName.OrderSupplementary]:{
-        "path": "subPackages/Order/OrderSupplementary/index",
+        "path": "subPackages/PlaceOrder/OrderSupplementary/index",
         "style": {
             "navigationBarTitleText": "补充订单信息",
             "enablePullDownRefresh": false,
@@ -81,7 +81,7 @@ export const Order:RoutesMap = {
         }
     },
     [RouteName.OrderAgentResult]:{
-        "path": "subPackages/Order/OrderAgentResult/index",
+        "path": "subPackages/PlaceOrder/OrderAgentResult/index",
         "style": {
             "navigationBarTitleText": "",
             "enablePullDownRefresh": false,
