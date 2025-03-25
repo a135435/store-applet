@@ -70,7 +70,7 @@ import { onShow, onLoad } from "@dcloudio/uni-app"
 import { ref } from 'vue'
 import PriceContent from "@/pages/Category/components/PriceContent.vue"
 import NumberBox from "@/pages/Category/components/NumberBox.vue"
-import GoodsTitle from "@/pages/Category/goodsDetail/components/GoodsTitle.vue"
+import GoodsTitle from "@/components/GoodsTitle.vue"
 import MaskBanner from "@/components/MaskBanner/index.vue";
 import CheckBox from "./components/CheckBox.vue"
 import LoadLoading from "@/components/LoadLoading/index.vue"

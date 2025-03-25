@@ -282,7 +282,7 @@ import activityBg from "@/static/images/category/activity.png";
 import rectangleBg from "@/static/images/category/rectangle.png";
 import GoodsSkuModal from "./components/GoodsSkuModal/index.vue"
 import CartModal from "./components/CartModal/index.vue"
-import GoodsTitle from "./components/GoodsTitle.vue"
+import GoodsTitle from "@/components/GoodsTitle.vue"
 import IntegralModal from "./components/IntegralModal/index.vue";
 import PriceContent from "@/pages/Category/components/PriceContent.vue"
 import IntegralContent from "@/pages/Category/components/IntegralContent.vue"

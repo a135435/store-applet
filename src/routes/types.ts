@@ -37,6 +37,7 @@ export interface PageStyle{
 export interface RoutePageConfig{
     path:string,
     style?:PageStyle,
-    needLogin?:boolean
+    needLogin?:boolean,
+    componentPlaceholder?:Record<string,string>
 }
 export type RoutesMap = Partial<Record<RouteName,RoutePageConfig>>

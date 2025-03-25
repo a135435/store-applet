@@ -30,7 +30,7 @@ export const prodConfig:PagesConfig = {
         // routesMap[RouteName.Prescription],
         // routesMap[RouteName.PrescriptionPlaceOrder],
         // routesMap[RouteName.PrescriptionForm],
-        routesMap[RouteName.GoodsDetail],
+        // routesMap[RouteName.GoodsDetail],
         routesMap[RouteName.Cart],
 
 		routesMap[RouteName.User],
@@ -108,8 +108,22 @@ export const prodConfig:PagesConfig = {
 				routesMap[RouteName.PrescriptionPlaceOrder],
 				routesMap[RouteName.PrescriptionForm],
 			])
+		},
+		{
+			"root": "subPackages/GoodsDetail",
+			/** 商品详情 */
+			"pages": getSubPackagesUrl([
+				routesMap[RouteName.GoodsDetail],
+			])
 		}
 	],
+	// "easycom": {
+	// 	"autoscan": true,
+	// 	"custom": {
+	// 		/** 匹配分包goodsDetail页面中的组件 */
+	// 		"^goods-title": "@/pages/Home/components/GoodsTitle.vue"
+	// 	}
+	// },
 	"globalStyle": {
 		"navigationBarTextStyle": "black",
 		"navigationBarTitleText": "商城",

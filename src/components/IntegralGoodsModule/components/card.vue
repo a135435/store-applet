@@ -29,7 +29,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, toRefs, onMounted } from 'vue'
-import IntegralModal from "@/pages/Category/goodsDetail/components/IntegralModal/index.vue";
+import IntegralModal from "@/subPackages/GoodsDetail/components/IntegralModal/index.vue";
 import { saleComputedSum, genSaleCount } from "@/utils/commonUtils";
 import MaskBanner from "@/components/MaskBanner/index.vue";
 import empty from "@/static/images/category/empty.png"

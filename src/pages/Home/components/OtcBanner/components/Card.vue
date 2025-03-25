@@ -20,7 +20,7 @@
 <script setup lang="ts">
 import { computed, type StyleValue } from "vue";
 import MaskBanner from "@/components/MaskBanner/index.vue";
-import GoodsTitle from "@/pages/Category/goodsDetail/components/GoodsTitle.vue";
+import GoodsTitle from "@/components/GoodsTitle.vue";
 import PriceContent from "@/pages/Category/components/PriceContent.vue";
 import { saleComputedSum, genSaleCount, contrastMinPriceSku } from "@/utils/commonUtils";
 import { useCommon } from "@/hooks";

@@ -29,7 +29,7 @@ export const Independent:RoutesMap = {
         "path": "pages/Home/index",
         "style": {
             "navigationBarTitleText": "",
-            "navigationStyle": "custom"
+            "navigationStyle": "custom",
         }
     },
     [RouteName.Webview]:{

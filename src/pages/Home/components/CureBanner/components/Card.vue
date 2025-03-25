@@ -24,7 +24,7 @@
 import { ref, computed, type StyleValue } from "vue";
 import MaskBanner from "@/components/MaskBanner/index.vue";
 import { useCommon } from "@/hooks";
-import GoodsTitle from "@/pages/Category/goodsDetail/components/GoodsTitle.vue";
+import GoodsTitle from "@/components/GoodsTitle.vue";
 import PriceContent from "@/pages/Category/components/PriceContent.vue";
 import { isNumber, isNullOrUnDef } from "@/utils/isUtils";
 import { saleComputedSum, filterSkuMin,genSaleCount } from "@/utils/commonUtils";

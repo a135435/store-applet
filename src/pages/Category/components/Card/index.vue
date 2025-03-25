@@ -43,7 +43,7 @@
 
 <script setup lang="ts">
 import { computed, watch, ref } from "vue";
-import GoodsTitle from "../../goodsDetail/components/GoodsTitle.vue"
+import GoodsTitle from "@/components/GoodsTitle.vue"
 import IntegralContent from "../IntegralContent.vue"
 import NumberBox from "../NumberBox.vue"
 import PriceContent from "../PriceContent.vue"

@@ -35,7 +35,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, toRef, computed, watch, nextTick } from "vue"
-import GoodsTitle from "../GoodsTitle.vue"
+import GoodsTitle from "@/components/GoodsTitle.vue"
 import IntegralContent from "@/pages/Category/components/IntegralContent.vue"
 import MaskBanner from "@/components/MaskBanner/index.vue";
 import TagBtn from "@/components/TagBtn/index.vue";

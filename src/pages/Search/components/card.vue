@@ -34,7 +34,7 @@
 import { ref, computed, type StyleValue } from "vue";
 import { useCommon } from "@/hooks";
 import MaskBanner from "@/components/MaskBanner/index.vue";
-import GoodsTitle from "@/pages/Category/goodsDetail/components/GoodsTitle.vue";
+import GoodsTitle from "@/components/GoodsTitle.vue";
 import { GoodsType,GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
 import { contrastMinPriceSku,filterSkuMinIntegral } from "@/utils/commonUtils";
 import { saleComputedSum,genSaleCount } from "@/utils/commonUtils";

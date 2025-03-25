@@ -70,7 +70,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch, type StyleValue } from "vue"
-import GoodsTitle from "../GoodsTitle.vue"
+import GoodsTitle from "@/components/GoodsTitle.vue"
 import MaskBanner from "@/components/MaskBanner/index.vue";
 import CheckBox from "@/pages/Cart/components/CheckBox.vue"
 import NumberBox from "@/pages/Category/components/NumberBox.vue"

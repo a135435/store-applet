@@ -19,7 +19,7 @@ export const Cate:RoutesMap = {
 		}
 	},	
     [RouteName.GoodsDetail]:{
-        "path": "pages/Category/goodsDetail/index",
+        "path": "subPackages/GoodsDetail/index",
         "style": {
             "navigationBarTitleText": "商品详情",
             "enablePullDownRefresh": false,

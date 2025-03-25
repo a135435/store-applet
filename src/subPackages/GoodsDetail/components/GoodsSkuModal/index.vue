@@ -55,7 +55,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, toRef, computed, watch } from "vue"
-import GoodsTitle from "../GoodsTitle.vue"
+import GoodsTitle from "@/components/GoodsTitle.vue"
 import ToastBanner from "@/components/ToastBanner/index.vue";
 import NumberBox from "@/pages/Category/components/NumberBox.vue"
 import PriceContent from "@/pages/Category/components/PriceContent.vue"
