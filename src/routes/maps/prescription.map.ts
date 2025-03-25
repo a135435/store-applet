@@ -3,7 +3,7 @@ import type {RoutesMap} from "@/routes/types";
 
 export const Prescription:RoutesMap = {
     [RouteName.Prescription]:{
-        "path": "pages/Prescription/index",
+        "path": "subPackages/Prescription/index",
         "style": {
             "navigationBarTitleText": "",
             "enablePullDownRefresh": false,
@@ -11,7 +11,7 @@ export const Prescription:RoutesMap = {
         }
     },
     [RouteName.PrescriptionPlaceOrder]:{
-        "path": "pages/Prescription/placeOrder",
+        "path": "subPackages/Prescription/placeOrder",
         "style": {
             "navigationBarTitleText": "",
             "enablePullDownRefresh": false,
@@ -19,7 +19,7 @@ export const Prescription:RoutesMap = {
         }
     },
     [RouteName.PrescriptionForm]:{
-        "path": "pages/Prescription/prescription",
+        "path": "subPackages/Prescription/prescription",
         "style": {
             "navigationBarTitleText": "",
             "enablePullDownRefresh": false,

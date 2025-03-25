@@ -52,10 +52,10 @@
 
 <script setup lang="ts">
 
-import Step from "@/pages/Prescription/components/Step.vue";
-import Header from "@/pages/Prescription/components/Header.vue";
+import Step from "@/subPackages/Prescription/components/Step.vue";
+import Header from "@/subPackages/Prescription/components/Header.vue";
 import {computed, ref} from "vue"
-import {userRectInfo} from '../User/hooks/index'
+import userRectInfo from '@/hooks/useRectInfo'
 import {onLoad, onUnload} from "@dcloudio/uni-app";
 import {PrescriptionGetRecord} from "@/services/api/prescription"
 import {createCacheStorage} from "@/utils/cache/storage";

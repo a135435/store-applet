@@ -27,9 +27,9 @@ export const prodConfig:PagesConfig = {
 		// routesMap[RouteName.LogisticsDetail],
 		// routesMap[RouteName.RefundDetails],
 		// routesMap[RouteName.AfterSaleDetail],
-        routesMap[RouteName.Prescription],
-        routesMap[RouteName.PrescriptionPlaceOrder],
-        routesMap[RouteName.PrescriptionForm],
+        // routesMap[RouteName.Prescription],
+        // routesMap[RouteName.PrescriptionPlaceOrder],
+        // routesMap[RouteName.PrescriptionForm],
         routesMap[RouteName.GoodsDetail],
         routesMap[RouteName.Cart],
 
@@ -98,6 +98,15 @@ export const prodConfig:PagesConfig = {
 				routesMap[RouteName.DistributeOrder],
 				routesMap[RouteName.DistributeOrderDetail],
 				routesMap[RouteName.DistributeInvite],
+			])
+		},
+		{
+			"root": "subPackages/Prescription",
+			/** 处方相关 */
+			"pages": getSubPackagesUrl([
+				routesMap[RouteName.Prescription],
+				routesMap[RouteName.PrescriptionPlaceOrder],
+				routesMap[RouteName.PrescriptionForm],
 			])
 		}
 	],

@@ -199,8 +199,8 @@
 <script setup lang="ts">
 import {computed, ref} from "vue"
 import userRectInfo from '@/hooks/useRectInfo'
-import Header from "@/pages/Prescription/components/Header.vue";
-import Step from "@/pages/Prescription/components/Step.vue";
+import Header from "@/subPackages/Prescription/components/Header.vue";
+import Step from "@/subPackages/Prescription/components/Step.vue";
 import {onLoad, onShow} from "@dcloudio/uni-app";
 import {PrescriptionAdd} from "@/services/api/prescription"
 import {navigateTo, redirectTo} from '@/routes/utils/navigateUtils';
