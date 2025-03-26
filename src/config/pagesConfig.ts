@@ -115,6 +115,16 @@ export const prodConfig:PagesConfig = {
 			"pages": getSubPackagesUrl([
 				routesMap[RouteName.GoodsDetail],
 			])
+		},
+		{
+			"root": "subPackages/S",
+			/** 社群业务相关 */
+			"pages": getSubPackagesUrl([
+				routesMap[RouteName.Demo],
+				routesMap[RouteName.SWebView],
+				routesMap[RouteName.Check],
+				// routesMap[RouteName.News],
+			])
 		}
 	],
 	// "easycom": {

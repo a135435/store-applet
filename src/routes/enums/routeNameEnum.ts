@@ -109,3 +109,14 @@ export const enum RouteName {
     /** 分销邀请客户 */
     DistributeInvite = 'jw-store-mp-distribute-invite',
 }
+
+export const enum RouteName{
+    /** 首页 */
+    SHome = 'jw-group-mp-home',
+    /** Exam */
+    Demo = 'jw-group-mp-demo',
+    SWebView = 'jw-group-mp-webview',
+    Check = 'jw-group-mp-check',
+    /** 资讯 */
+    News = 'jw-group-mp-news',
+}
