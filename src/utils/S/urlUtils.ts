@@ -126,7 +126,9 @@ function getSPlatformPrefix(){
 
 /**获取basic-api完整地址 */
 function sPlatformUrl(url:string){
-  const PROFIX = getSPlatformPrefix()
+  const PROFIX = getSPlatformPrefix();
+  console.log(PROFIX,'PROFIX');
+  
   return `${PROFIX}${url}`;
 }
 

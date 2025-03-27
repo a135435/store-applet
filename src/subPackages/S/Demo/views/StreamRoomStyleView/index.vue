@@ -164,8 +164,8 @@ import { useExamDetail} from "@/hooks/S/useExamDeatil"
 import type { ExamAnswerStatus } from "../../hooks/useExamAnswerStatus";
 import { MediaEventEnum } from "@/subPackages/S/components/JMedia/hooks/useMedia";
 import{ RoleTypeEnum } from "@/enum/S/role";
-import AnswerIconSrc from "@/assets/image/stream/answerIcon.png"
-import MoreIconSrc from "@/assets/image/stream/more.png"
+import AnswerIconSrc from "@/subPackages/S/assets/image/stream/answerIcon.png"
+import MoreIconSrc from "@/subPackages/S/assets/image/stream/more.png"
 
 import QuestionsPopup from "./components/QuestionsPopup/index.vue"
 import WXOfficalStatus from "./components/WXOfficalStatus/index.vue"

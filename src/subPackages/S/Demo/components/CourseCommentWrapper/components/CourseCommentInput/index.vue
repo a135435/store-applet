@@ -41,8 +41,8 @@ import { getSystemVarValueByList } from '@/services/api/S/system';
 import { computed } from 'vue';
 import { onMounted } from 'vue';
 import { ref,reactive,watch,nextTick } from 'vue';
-import CommentSendIconSrc from "@/assets/image/course/commentSend.png"
-import StreamCommentSendIconSrc from "@/assets/image/course/streamCommentSend.png"
+import CommentSendIconSrc from "@/subPackages/S/assets/image/course/commentSend.png"
+import StreamCommentSendIconSrc from "@/subPackages/S/assets/image/course/streamCommentSend.png"
 
 import { useMessages } from '@/hooks/S/useMessage';
 import { useExamDetail} from "@/hooks/S/useExamDeatil"

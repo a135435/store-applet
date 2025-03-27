@@ -22,7 +22,7 @@
 import { useUserStore } from '@/stores/S/user';
 import { useCourseVirtualNumber } from '@/subPackages/S/Demo/components/VirtualNumber/hooks/useCourseVirtualNumber';
 import { onBeforeUnmount, onMounted } from 'vue';
-import CountSrc from "@/assets/image/course/count.png"
+import CountSrc from "@/subPackages/S/assets/image/course/count.png"
 const userStore = useUserStore()
 const {
     startCalcCourseVirtualNumberTimer,

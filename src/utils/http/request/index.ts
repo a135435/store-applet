@@ -3,10 +3,15 @@ import { logoutHandler } from "@/utils/accountUtils";
 import { isObject, isArray, isNullOrUnDef } from "@/utils/isUtils";
 import { getBasicPlatformPrefix } from "@/utils/urlUtils";
 import type { RequestConfig } from "./type";
+import { getSPlatformPrefix } from "@/utils/S/urlUtils";
+import { useUserStoreWithoutSetup } from "@/stores/S/user";
+import { encryption } from "@/utils/S/crypto";
 //重写响应的key
 const tranfromKeyMap = {
   "request-no": "request-No",
 };
+const cryptoKey = '39fac687b17446f88de6f7cd395f47ca'
+const cryptoIV = "5ad1ff0d20074e65"
 const tranfromKeys = Reflect.ownKeys(tranfromKeyMap);
 /** 定义白名单接口 */
 const whiteList = [
@@ -28,10 +33,17 @@ export class Request {
       invoke: (args) => {
         try {
           const userStore = useUserInfoStoreWithoutSetup();
+          const sUserStore = useUserStoreWithoutSetup()
           const _token = userStore.token;
           const basicPrefix = getBasicPlatformPrefix();
+          const sPrefix = getSPlatformPrefix()
           if (!args.requestConfig.withToken) {
-            args.header[import.meta.env.VITE_TOKEN_NAME] = _token;
+            if(args.url.includes(sPrefix) ){
+              args.header[import.meta.env.VITE_TOKEN_NAME] = sUserStore.token;
+            }
+            else{
+              args.header[import.meta.env.VITE_TOKEN_NAME] = _token;
+            }
           }
           if (isObject(args.requestConfig.extendHeaders)) {
             args.header = {
@@ -39,7 +51,7 @@ export class Request {
               ...args.requestConfig.extendHeaders,
             };
           }
-          if (!args.url.includes(basicPrefix)) {
+          if (!args.url.includes(basicPrefix) &&!args.url.includes(sPrefix) ) {
             args.url = `${this.options.baseUrl}${args.url}`;
           }
         } catch (e) {
@@ -55,6 +67,24 @@ export class Request {
     options = {},
     requestConfig: RequestConfig = {}
   ) {
+    const sPrefix = getSPlatformPrefix()
+    if(url.includes(sPrefix)){
+      if((type == 'POST' || type == 'PUT')) {
+        if(!data){
+          data = {}
+        }
+        if(/(applet\/).*/.test(url)){
+          const _encConfig = encryption(
+            JSON.stringify(data),
+            cryptoKey,
+            cryptoIV
+          )
+          data = {"dataJson":_encConfig}
+        }
+      }
+    }
+   
+
     return new Promise<T>((resolve, reject) => {
       uni.request({
         url,
@@ -87,7 +117,12 @@ export class Request {
             console.log('url', url);
             switch (realResponse.code) {
               case "200":
-                resolve(realResponse.data);
+                if(requestConfig.isReturnRawResponse){
+                  resolve(realResponse)
+                }
+                else{
+                  resolve(realResponse.data);
+                }
                 break;
               case "1001":
                 logoutHandler();

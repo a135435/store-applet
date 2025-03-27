@@ -16,6 +16,7 @@ export interface RequestConfig {
   withToken?:boolean;
   extendHeaders?: Record<string, any>;
   extendResHeaders?:string[];
+  isReturnRawResponse?:boolean
 }
 
 export interface ResponseResult<T = any> {

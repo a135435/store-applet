@@ -81,10 +81,10 @@ import { nextTick, ref, watch } from "vue";
 import type{ CommentProps, CommentEmits} from "../../index.vue"
 import { CommentTypeEnum, CommentUserEnum,type GetCommentResponseItem } from "@/services/api/S/comments";
 import CourseCommentInput from "../CourseCommentInput/index.vue"
-import EmptyCourse from "@/assets/image/empty/no_comment.png"
-import DeleteIconSrc from "@/assets/image/stream/deleted.png"
+import EmptyCourse from "@/subPackages/S/assets/image/empty/no_comment.png"
+import DeleteIconSrc from "@/subPackages/S/assets/image/stream/deleted.png"
 import { useUserStore } from "@/stores/S/user";
-import AvatarImgSrc from "@/assets/image/system/account/defaultAvatar.jpg"
+import AvatarImgSrc from "@/subPackages/S/assets/image/system/account/defaultAvatar.jpg"
 import {changeWXAvatarUrl} from "@/utils/S/http/urlUtils"
 import { formatTimeToCommentDisplay } from "@/utils/S/dateUtils";
 import { RoleTypeEnum } from "@/enum/S/role";

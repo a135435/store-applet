@@ -26,7 +26,7 @@
     </div>
 </template>
 <script setup lang="ts">
-    import PopularitySrc from "@/assets/image/course/popularity.png"
+    import PopularitySrc from "@/subPackages/S/assets/image/course/popularity.png"
     import { onBeforeUnmount, onMounted } from "vue";
     import { useUserStore } from "@/stores/S/user";
 import { useCourseVirtualNumber } from "./hooks/useCourseVirtualNumber";

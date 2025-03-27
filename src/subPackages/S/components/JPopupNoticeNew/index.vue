@@ -160,15 +160,15 @@
 </template>
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import CloseIconSrc from "@/assets/image/popup/closeBtn.png";
-import PrimaryIdIconSrc from "@/assets/image/popup/newPopup/primary-id.png";
-import PrimaryHeaderBgSrc from "@/assets/image/popup/newPopup/primary-top.png";
-import WarmingIdIconSrc from "@/assets/image/popup/newPopup/warming-id.png";
-import WarmingHeaderBgSrc from "@/assets/image/popup/newPopup/warming-top.png";
-import PrimaryFooterBgSrc from "@/assets/image/popup/newPopup/primary-bottom.png";
-import WarmingFooterBgSrc from "@/assets/image/popup/newPopup/warming-bottom.png";
-import PrimaryMiddleBgSrc from "@/assets/image/popup/newPopup/primary-middle.png";
-import WarmingMiddleBgSrc from "@/assets/image/popup/newPopup/warming-middle.png";
+import CloseIconSrc from "@/subPackages/S/assets/image/popup/closeBtn.png";
+import PrimaryIdIconSrc from "@/subPackages/S/assets/image/popup/newPopup/primary-id.png";
+import PrimaryHeaderBgSrc from "@/subPackages/S/assets/image/popup/newPopup/primary-top.png";
+import WarmingIdIconSrc from "@/subPackages/S/assets/image/popup/newPopup/warming-id.png";
+import WarmingHeaderBgSrc from "@/subPackages/S/assets/image/popup/newPopup/warming-top.png";
+import PrimaryFooterBgSrc from "@/subPackages/S/assets/image/popup/newPopup/primary-bottom.png";
+import WarmingFooterBgSrc from "@/subPackages/S/assets/image/popup/newPopup/warming-bottom.png";
+import PrimaryMiddleBgSrc from "@/subPackages/S/assets/image/popup/newPopup/primary-middle.png";
+import WarmingMiddleBgSrc from "@/subPackages/S/assets/image/popup/newPopup/warming-middle.png";
 import { JPopupNoticeTypeEnum } from "./type";
 import dayjs from "dayjs";
 import { useUserStore } from "@/stores/S/user";
@@ -274,40 +274,40 @@ function openQRCodeModal(src: string) {
 }
 
 :deep(.avatar-bg) {
-  background-image: url("@/assets/image/popup/newPopup/avatar-bg.png") !important;
+  background-image: url("@/subPackages/S/assets/image/popup/newPopup/avatar-bg.png") !important;
 }
 
 :deep(.avatar-crown-bg) {
-  background-image: url("@/assets/image/popup/newPopup/avatar-crown-bg.png") !important;
+  background-image: url("@/subPackages/S/assets/image/popup/newPopup/avatar-crown-bg.png") !important;
 }
 :deep(.crown) {
-  background-image: url("@/assets/image/popup/newPopup/crown.png") !important;
+  background-image: url("@/subPackages/S/assets/image/popup/newPopup/crown.png") !important;
 }
 
 // :deep(.primary-footer-bg) {
 //   background-image: url("@/assets/image/popup/newPopup/primary-bottom.png") !important;
 // }
 :deep(.primary-id-bg) {
-  background-image: url("@/assets/image/popup/newPopup/primary-id.png") !important;
+  background-image: url("@/subPackages/S/assets/image/popup/newPopup/primary-id.png") !important;
 }
 :deep(.primary-middle-bg) {
-  background-image: url("@/assets/image/popup/newPopup/primary-middle.png") !important;
+  background-image: url("@/subPackages/S/assets/image/popup/newPopup/primary-middle.png") !important;
 }
 :deep(.primary-top-bg) {
-  background-image: url("@/assets/image/popup/newPopup/primary-top.png") !important;
+  background-image: url("@/subPackages/S/assets/image/popup/newPopup/primary-top.png") !important;
 }
 
 :deep(.warming-footer-bg) {
-  background-image: url("@/assets/image/popup/newPopup/warming-bottom.png") !important;
+  background-image: url("@/subPackages/S/assets/image/popup/newPopup/warming-bottom.png") !important;
 }
 :deep(.warming-id-bg) {
-  background-image: url("@/assets/image/popup/newPopup/warming-id.png") !important;
+  background-image: url("@/subPackages/S/assets/image/popup/newPopup/warming-id.png") !important;
 }
 :deep(.warming-middle-bg) {
-  background-image: url("@/assets/image/popup/newPopup/warming-middle.png") !important;
+  background-image: url("@/subPackages/S/assets/image/popup/newPopup/warming-middle.png") !important;
 }
 :deep(.warming-top-bg) {
-  background-image: url("@/assets/image/popup/newPopup/warming-top.png") !important;
+  background-image: url("@/subPackages/S/assets/image/popup/newPopup/warming-top.png") !important;
 }
 
 :deep(.close-btn) {

@@ -43,6 +43,8 @@ type AfterLoginProps = {
 };
 
 export async function afterLogin(resp) {
+  console.log(resp,'resp__________');
+  
   const { traceInstance } = useTrace()
   const userStore = useUserStoreWithoutSetup();
   const { token } = resp

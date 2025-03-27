@@ -6,7 +6,7 @@
     </view>
 </template>
 <script setup lang="ts">
-import AnnouncementSrc from "@/assets/image/player/announcement.png"
+import AnnouncementSrc from "@/subPackages/S/assets/image/player/announcement.png"
 import { useAnnouncement } from "./hooks/useAnnouncement";
 import { onMounted } from "vue";
 const { announcementRef, isShowAnnouncement, getAnnouncement,closeAnnouncement } = useAnnouncement()

@@ -18,7 +18,7 @@ export default function useShare(params: paramsType) {
                 shareOrder(orderCode).then(res => {
                     resolve({
                         title: params.title,
-                        path: `/pages/Order/Details/OrderDetails?shareOrder=${res}`,
+                        path: `/subPackages/Order/Details/OrderDetails?shareOrder=${res}`,
                         imageUrl: shareLogo,
                     })
                 }).catch(err => {

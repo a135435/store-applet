@@ -77,8 +77,8 @@
     </view>
 </template>
 <script setup lang="ts">
-import SelectedIconSrc from "@/assets/image/system/account/selected.png"
-import SelectedExamIconSrc from "@/assets/image/system/account/selectedExam.png"
+import SelectedIconSrc from "@/subPackages/S/assets/image/system/account/selected.png"
+import SelectedExamIconSrc from "@/subPackages/S/assets/image/system/account/selectedExam.png"
 import type { QuestionList } from "../../../../../hooks/S/useExamDeatil";
 import { computed, watch } from "vue";
 import { CourseQuestionsWrapperTypeEnum, type CourseQuestionsWrapperResultItem } from "./type";

@@ -70,13 +70,13 @@
 </template>
 <script setup lang="ts">
 import { computed } from 'vue';
-import BlockIconSrc from "@/assets/image/popup/block.png"
-import ConfirmIconSrc from "@/assets/image/popup/confirm.png"
-import NoAuthIconSrc from "@/assets/image/popup/noAuth.png"
-import ExpireIconSrc from "@/assets/image/popup/expire.png"
-import CloseIconSrc from "@/assets/image/popup/closeBtn.png"
-import SuccessIconSrc from "@/assets/image/popup/success.png"
-import LaughIconSrc from '@/assets/image/popup/laugh.png'
+import BlockIconSrc from "@/subPackages/S/assets/image/popup/block.png"
+import ConfirmIconSrc from "@/subPackages/S/assets/image/popup/confirm.png"
+import NoAuthIconSrc from "@/subPackages/S/assets/image/popup/noAuth.png"
+import ExpireIconSrc from "@/subPackages/S/assets/image/popup/expire.png"
+import CloseIconSrc from "@/subPackages/S/assets/image/popup/closeBtn.png"
+import SuccessIconSrc from "@/subPackages/S/assets/image/popup/success.png"
+import LaughIconSrc from '@/subPackages/S/assets/image/popup/laugh.png'
 import {JPopupNoticeTypeEnum} from "./type"
 import dayjs from 'dayjs';
 import { useUserStore } from '@/stores/S/user';
@@ -226,16 +226,16 @@ function closePopup(){
         background-size: 100% 100%;
     }
     :deep(.normalBg){
-        background-image: url("@/assets/image/popup/normalBg.png") !important;
+        background-image: url("@/subPackages/S/assets/image/popup/normalBg.png") !important;
     }
     :deep(.answerSuccessBg){
-        background-image: url("@/assets/image/popup/answerCorrectBg.png") !important;
+        background-image: url("@/subPackages/S/assets/image/popup/answerCorrectBg.png") !important;
     }
     :deep(.hbAlreadyGetBg){
-        background-image: url("@/assets/image/popup/hbAlreadyGetBg.png") !important;
+        background-image: url("@/subPackages/S/assets/image/popup/hbAlreadyGetBg.png") !important;
     }
     :deep(.answerErrorBg){
-        background-image: url("@/assets/image/popup/answerErrorBg.png") !important;
+        background-image: url("@/subPackages/S/assets/image/popup/answerErrorBg.png") !important;
     }
     :deep(.icon-wrapper){
         position: absolute;
