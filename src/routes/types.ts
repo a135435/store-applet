@@ -32,12 +32,12 @@ export interface PageStyle{
     pageOrientation?: 'auto ' | 'portrait ' | 'landscape ',
     mpWeixin?: {},
     usingComponents?: {},
+    componentPlaceholder?:Record<string,string>
 }
 
 export interface RoutePageConfig{
     path:string,
     style?:PageStyle,
     needLogin?:boolean,
-    componentPlaceholder?:Record<string,string>
 }
 export type RoutesMap = Partial<Record<RouteName,RoutePageConfig>>

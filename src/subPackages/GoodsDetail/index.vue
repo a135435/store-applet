@@ -280,7 +280,7 @@ import type { GoodsDetailModalType } from "./types";
 import MediaPreview from "@/components/MediaPreview/index.vue";
 import activityBg from "@/static/images/category/activity.png";
 import rectangleBg from "@/static/images/category/rectangle.png";
-import GoodsSkuModal from "@/components/GoodsSkuModal/index.vue"
+import GoodsSkuModal from "@/subPackages/GoodsDetail/components/GoodsSkuModal/index.vue"
 import CartModal from "./components/CartModal/index.vue"
 import GoodsTitle from "@/components/GoodsTitle.vue"
 import IntegralModal from "@/pages/IntegralHome/components/IntegralModal/index.vue";
@@ -295,8 +295,8 @@ import detailLogo from "@/static/images/home/detailLogo.png";
 import TagBtn from "@/components/TagBtn/index.vue";
 import { userInfoStore } from "@/stores/modules/user";
 import { systemStore , useSystemStoreWithoutSetup } from "@/stores/modules/system";
-import type { BtnType } from "@/components/GoodsSkuModal/hooks/useCart";
-import useCart from "@/components/GoodsSkuModal/hooks/useCart";
+import type { BtnType } from "@/subPackages/GoodsDetail/components/GoodsSkuModal/hooks/useCart";
+import useCart from "@/subPackages/GoodsDetail/components/GoodsSkuModal/hooks/useCart";
 import { GoodsType, GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
 import { MediaTypeEnum } from "@/enum/mediaTypeEnum";
 import { StoreQualityEnum } from "@/enum/storeNamesEnum";

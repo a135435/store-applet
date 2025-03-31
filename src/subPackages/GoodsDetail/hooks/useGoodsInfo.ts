@@ -1,6 +1,6 @@
 import { ref, watch, computed, type StyleValue } from "vue";
 import { goodsDetail, pointProductDetail } from "@/services/api/product";
-import type { BtnType } from "@/components/GoodsSkuModal/hooks/useCart";
+import type { BtnType } from "@/subPackages/GoodsDetail/components/GoodsSkuModal/hooks/useCart";
 import { saleComputedSum, genSaleCount } from "@/utils/commonUtils";
 import { GoodsType, GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
 import { isNullOrUnDef } from "@/utils/isUtils";
