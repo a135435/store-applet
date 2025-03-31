@@ -57,7 +57,11 @@
             "postcss" : true,
             "minified" : true
         },
-        "usingComponents" : true
+        "usingComponents" : true,
+        "componentPlaceholder": {
+            "goods-sku-modal":"view",
+            "integral-modal":"view"
+        }
     },
     "mp-alipay" : {
         "usingComponents" : true

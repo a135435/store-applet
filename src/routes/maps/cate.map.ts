@@ -8,9 +8,9 @@ export const Cate:RoutesMap = {
 			"navigationBarTitleText": "健康商城",
 			"enablePullDownRefresh": false,
 			"navigationStyle": "custom",
-			"componentPlaceholder": {
-				"goods-sku-modal":"view"
-			}
+			// "componentPlaceholder": {
+			// 	"goods-sku-modal":"view"
+			// }
 		}
 	},	
     [RouteName.Therapy]:{

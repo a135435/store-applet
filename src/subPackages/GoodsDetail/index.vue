@@ -283,7 +283,7 @@ import rectangleBg from "@/static/images/category/rectangle.png";
 import GoodsSkuModal from "@/subPackages/GoodsDetail/components/GoodsSkuModal/index.vue"
 import CartModal from "./components/CartModal/index.vue"
 import GoodsTitle from "@/components/GoodsTitle.vue"
-import IntegralModal from "@/pages/IntegralHome/components/IntegralModal/index.vue";
+import IntegralModal from "@/subPackages/GoodsDetail/components/IntegralModal/index.vue";
 import PriceContent from "@/pages/Category/components/PriceContent.vue"
 import IntegralContent from "@/pages/Category/components/IntegralContent.vue"
 import BannerContainer from "@/components/BannerContainer/index.vue";
