@@ -74,8 +74,8 @@ import useCommon, { type JumpType  } from "@/hooks/useCommon";
 import SideBar from "./components/SideBar.vue";
 import Card from "./components/Card/index.vue";
 import LoadLoading from "@/components/LoadLoading/index.vue"
-import GoodsSkuModal from "@/subPackages/GoodsDetail/components/GoodsSkuModal/index.vue"
-import IntegralModal from "@/subPackages/GoodsDetail/components/IntegralModal/index.vue"
+import GoodsSkuModal from "@/components/GoodsSkuModal/index.vue"
+import IntegralModal from "@/pages/IntegralHome/components/IntegralModal/index.vue"
 import Collapse from "./components/Collapse.vue";
 import goodsEmpty from "@/static/images/category/empty.png";
 import searchIcon from "@/static/images/home/search.png";

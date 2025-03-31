@@ -41,7 +41,7 @@ import {order,detail} from './hooks'
 import {onLoad, onReachBottom, onPullDownRefresh, onShow, onReady} from "@dcloudio/uni-app";
 import {storeToRefs} from "pinia";
 import {useCommon} from "@/hooks";
-import useShare from "@/subPackages/PlaceOrder/OrderAgentResult/hooks/useShare";
+import useShare from "@/hooks/useShare";
 import AfterSaleCard from "@/subPackages/Order/components/AfterSaleCard.vue";
 import {OrderStatusEnum} from "@/subPackages/Order/hooks/showConfigEum";
 const { token } = storeToRefs(userInfoStore())

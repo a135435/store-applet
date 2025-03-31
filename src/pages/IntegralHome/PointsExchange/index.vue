@@ -26,7 +26,7 @@ import Card from "@/pages/Category/components/Card/index.vue";
 import goodsEmpty from "@/static/images/category/empty.png";
 import searchIcon from "@/static/images/home/search.png";
 import { useExchangeData,useSearchData } from "./hooks";
-import IntegralModal from "@/subPackages/GoodsDetail/components/IntegralModal/index.vue"
+import IntegralModal from "@/pages/IntegralHome/components/IntegralModal/index.vue"
 const initParams: any = {
     minPoints: 0,
     maxPoints: 0,

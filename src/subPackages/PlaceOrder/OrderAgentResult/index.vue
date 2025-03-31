@@ -27,7 +27,7 @@ import { onLoad } from "@dcloudio/uni-app";
 import { ref } from "vue"
 import { reLaunch,redirectTo,navigateTo } from '@/routes/utils/navigateUtils';
 import { RouteName } from '@/routes/enums/routeNameEnum';
-import useShare from './hooks/useShare';
+import useShare from '@/hooks/useShare';
 let onShareAppMessage
 const orderCode = ref(null)
 onLoad((e)=>{

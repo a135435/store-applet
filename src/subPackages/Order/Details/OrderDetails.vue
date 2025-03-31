@@ -885,7 +885,7 @@ onLoad(e => {
   placeOrder.value = e.placeOrder || '0'
   isIntegral.value = e.isIntegral || '0'
   shareOrder.value = e.shareOrder
-  confirmSign.value = e.confirmSign
+  confirmSign.value = e.confirmSign === 'true'
   id.value = e.merchant_trade_no?e.merchant_trade_no:e.orderCode
   if (confirmSign.value){
     confirmData.value = {
