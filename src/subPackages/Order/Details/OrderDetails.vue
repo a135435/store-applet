@@ -388,7 +388,7 @@ import { onLoad, onShow} from "@dcloudio/uni-app";
 import {type GetDetailSumResponse, GetPresctiptDetail} from '@/services/api/prescription';
 import TipModal from "@/subPackages/Order/components/Tip.vue";
 import userRectInfo from "@/hooks/useRectInfo"
-import {navigateBack, navigateTo, redirectTo} from '@/routes/utils/navigateUtils';
+import {navigateBack, navigateTo, redirectTo,switchTab} from '@/routes/utils/navigateUtils';
 import {RouteName} from "@/routes/enums/routeNameEnum";
 import {useCommon} from "@/hooks";
 import {storeToRefs} from "pinia";
@@ -789,8 +789,8 @@ const jumpBack = () => {
       navigateBack()
     }
   }else{
-    uni.switchTab({
-      url: '../../User/index'
+    switchTab({
+      url: RouteName.User
     })
   }
 }
