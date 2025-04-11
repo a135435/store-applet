@@ -76,11 +76,10 @@
                     </view>
                     <template v-if='isAudioRef'>
                         <view class="audio-wave-wrapper" v-show="playStatusReactive.status=='play'">
-                            <van-image
+                            <image
                                 v-if="courseDetailReactive.img"
-                                width="100%"
-                                height="100%"
-                                fit="contain"
+                                mode="aspectFit"
+                                style="width: 100%;height: 100%;"
                                 :src="courseDetailReactive.img"
                             />
                             <view v-else class="audio-wave"></view>

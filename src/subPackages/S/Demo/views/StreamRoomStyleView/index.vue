@@ -64,7 +64,7 @@
                     }"
                 >
                     <CourseCommentWrapper 
-                        style="flex:1"
+                        style="flex:1;height:100%;"
                         :examRoomConfig="examRoomConfigReactive"
                         :courseDetail="courseDetailReactive"
                     >

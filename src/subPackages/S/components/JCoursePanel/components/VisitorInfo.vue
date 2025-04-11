@@ -78,6 +78,8 @@ onBeforeUnmount(()=>{
             min-width: 52px;
             height: 20px;
             border-radius: 43px;
+            padding: 0px 6px;
+            font-size: 12px;
             image{
                 width: 16px;
                 height: 16px;

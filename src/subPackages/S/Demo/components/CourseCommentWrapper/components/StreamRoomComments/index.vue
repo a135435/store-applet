@@ -1,5 +1,5 @@
 <template>
-    <view class="course-comments-wrapper">
+    <scroll-view class="course-comments-wrapper" scroll-y :scroll-top="scrollTopRef">
         <ul class="comment-item-wrapper" ref="commentWrapperRef">
             <li 
                 v-for="comment in props.commentList"
@@ -39,12 +39,12 @@
             </view>
             </li> 
         </ul>
-    </view>
+    </scroll-view>
     <van-action-sheet v-model:show="actionSheetShowRef" :actions="actions" @select="onSelect" cancel-text="取消"/>
    
 </template>
 <script setup lang="ts">
-import { ref } from "vue";
+import { getCurrentInstance, ref } from "vue";
 import type{ CommentProps, CommentEmits} from "../../index.vue"
 import { CommentTypeEnum, CommentUserEnum,type GetCommentResponseItem } from "@/services/api/S/comments";
 import { useUserStore } from "@/stores/S/user";
@@ -61,6 +61,7 @@ const props = defineProps()
 const emits = defineEmits()
 const commentWrapperRef = ref(null)
 const actionSheetShowRef = ref(false)
+const scrollTopRef = ref(0)
 let _tempCommentInfo:GetCommentResponseItem
 const actions = [
       { name: '删除当条评论',value:CommentTypeEnum.delete },
@@ -82,11 +83,31 @@ function optHandler(comment:GetCommentResponseItem){
 function cancelHandler(){
     _tempCommentInfo = undefined
 }
+
+
+
+const instance = getCurrentInstance();
 watch(()=>props.commentList,(newVal)=>{
     nextTick(()=>{
-        if(commentWrapperRef.value){
-            commentWrapperRef.value.scrollTop = commentWrapperRef.value.scrollHeight;
+        try{
+            const query = uni.createSelectorQuery().in(instance.proxy)
+            query.select('.comment-item-wrapper').boundingClientRect()
+            query.select('.course-comments-wrapper').boundingClientRect()
+            query.exec(results => {
+                const [commentItem, commentsWrapper] = results 
+                if (!commentItem || !commentsWrapper) {
+                    console.error('未能获取到元素尺寸')
+                    return
+                }
+                scrollTopRef.value = commentItem.height - commentsWrapper.height
+            })
         }
+        catch(e){
+
+        }
+        // if(commentWrapperRef.value){
+        //     commentWrapperRef.value.scrollTop = commentWrapperRef.value.scrollHeight;
+        // }
         
     })
 },{deep:true})
@@ -97,12 +118,13 @@ watch(()=>props.commentList,(newVal)=>{
     height: 100%;
     // width: 100%;
     flex:1;
-   
+    overflow-y: auto;
+    scrollbar-width: none;
     .comment-item-wrapper{
         width: 100%;
-        height: 100%;
-        overflow-y: auto;
-        scrollbar-width: none;
+        // height: 100%;
+        // overflow-y: auto;
+        // scrollbar-width: none;
         padding: 15px 0px;
         box-sizing: border-box;
         &::-webkit-scrollbar{

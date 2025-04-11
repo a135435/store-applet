@@ -810,6 +810,8 @@ watch(()=>courseDetailReactive.status,(newVal)=>{
     popupStatusReactive.content = ''
     popupStatusReactive.title = ''
     isCanShowExamDetailRef.value = false
+    newPopupReactive.show = false
+    popupStatusReactive.show = false
     switch(newVal){
         case CourseStatusEnum.FECountDown:
             popupStatusReactive.isCanClose = false

@@ -1,6 +1,14 @@
 <template>
-    <View style="height:100vh;width:100vw;display: flex;justify-content: center;align-items: center;">
-        <van-loading />
+    <View 
+        class="onboarding-wrapper"
+        :style="isShowCourseDetailRef?
+            {'background-image':`url(${userStore.officialState.courseDto.shareBaseImg})`} :
+            { 'background': `#fff`,}
+        ">
+        <van-loading v-if="!isShowCourseDetailRef" vertical>
+            正在加载中...
+        </van-loading>
+        <view v-else class='blur-wrapper'></view>
         <OpenLoginDialog></OpenLoginDialog>
     </View>
    
@@ -15,80 +23,18 @@ import { ref,onMounted, nextTick } from "vue";
 import { getWXUserInfo, isAllowDrainage } from "@/services/api/S";
 import { afterLogin } from "@/utils/S/accountUtils";
 import { useOpenLoginDialog } from "@/components/S/OpenLoginDialog/hooks/useOpenLoginDialog";
-import { onShow, onLoad } from "@dcloudio/uni-app";
+import { onShow } from "@dcloudio/uni-app";
 import OpenLoginDialog from "@/components/S/OpenLoginDialog/index.vue"
 
 import { randomSleep } from "@/utils/S/commonUtils";
 const userStore = useUserStoreWithoutSetup()
-const { changeOpenLoginDialogShow } = useOpenLoginDialog()
-
-// onShow(async()=>{
-//     const codeStorage = createCacheStorage(CacheConfig.Code)
-//     const code = codeStorage.get()
-//     const { changeOpenLoginDialogShow } = useOpenLoginDialog()
-//     if(code){
-//         try {
-//             const loginParams = {
-//                 type: 'wx',
-//                 appId: userStore.officialState.appId,
-//                 code: code,
-//                 stateType: 'course',
-//                 state: userStore.officialState.state
-//             }
-//             randomSleep(100,300)
-//             const resp = await getWXUserInfo(loginParams)
-//             afterLogin(resp)
-           
-//             let isAllowDrainageFlag = false
-//             try {
-//                 const resp = await isAllowDrainage()
-//                 isAllowDrainageFlag = resp === 'true' ? true : false
-//             }
-//             catch (e) {
-//                 isAllowDrainageFlag = false
-//             }
-//             if ((resp.dealerId && resp.groupMgrId && resp.groupMgrId !== '1000') || isAllowDrainageFlag) {
-//                 changeOpenLoginDialogShow(true)
-                
-//             }
-//             else{
-//                 codeStorage.remove()
-//                 changeOpenLoginDialogShow(false)
-//                 navigateTo({
-//                     url: RouteName.Home,
-//                 });
-//             }
-//         }
-//         catch(e){
-//             codeStorage.remove()
-//             uni.showToast({
-//                 title: `err:${e}`,
-//                 icon: "none",
-//             });
-//             console.log(e, "登录失败");
-//             changeOpenLoginDialogShow(false)
-//             navigateTo({
-//                 url: RouteName.Home,
-//             });
-//         }
-//     }
-//     else{
-//         navigateTo({
-//             url: RouteName.SWebView,
-//         });
-//     }
-// })
-
-
-onLoad(async(e)=>{
-    console.log(e,'e');
-    
-    if (e.type === 'appletLogin') {
-        changeOpenLoginDialogShow(true)
-        return
-    }
+const isShowCourseDetailRef = ref(false)
+onShow(async()=>{
+    isShowCourseDetailRef.value = false
     const codeStorage = createCacheStorage(CacheConfig.Code)
     const code = codeStorage.get()
+    const { changeOpenLoginDialogShow } = useOpenLoginDialog()
+    changeOpenLoginDialogShow(false)
     if(code){
         try {
             const loginParams = {
@@ -98,7 +44,7 @@ onLoad(async(e)=>{
                 stateType: 'course',
                 state: userStore.officialState.state
             }
-            randomSleep(100,300)
+            randomSleep(100,150)
             const resp = await getWXUserInfo(loginParams)
             afterLogin(resp)
            
@@ -111,8 +57,11 @@ onLoad(async(e)=>{
                 isAllowDrainageFlag = false
             }
             if ((resp.dealerId && resp.groupMgrId && resp.groupMgrId !== '1000') || isAllowDrainageFlag) {
-                changeOpenLoginDialogShow(true)
-                
+                isShowCourseDetailRef.value = true
+                // changeOpenLoginDialogShow(true)
+                navigateTo({
+                    url: RouteName.Demo,
+                });
             }
             else{
                 codeStorage.remove()
@@ -143,3 +92,28 @@ onLoad(async(e)=>{
 })
 
 </script>
+<style lang="less" scoped>
+    .onboarding-wrapper{
+        background-repeat: no-repeat;
+        background-position: center; 
+        background-size: contain; 
+        height: 100vh;
+        width:100vw;
+        display:flex;
+        justify-content:center;
+        align-items:center;
+    }
+    .blur-wrapper{
+        width:100%;
+        height:100%;
+        // padding-top: 24%;
+        background-color: rgba(153,153,153,0.7);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        box-sizing: border-box;
+        -webkit-backdrop-filter: blur(10px);
+        backdrop-filter: blur(10px);
+    }
+
+</style>

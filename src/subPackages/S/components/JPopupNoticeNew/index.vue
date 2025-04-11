@@ -145,7 +145,7 @@
             <view class="footer-info-item">
               <p class="label">识别码</p>
               <p class="content">
-                {{ hideString("ahfusadhbjfhasdjkfhkjads", 8) }}
+                {{ hideString(userStore.courseState || '', 8) }}
               </p>
             </view>
           </view>
@@ -256,10 +256,15 @@ function closePopup() {
 }
 
 function hideString(str: string, count: number) {
-  if (str.length <= count * 2) {
+  try{
+    if (str.length <= count * 2) {
     return str;
-  } else {
-    return `${str.substring(0, count)}****${str.substring(str.length - count)}`;
+    } else {
+      return `${str.substring(0, count)}****${str.substring(str.length - count)}`;
+    }
+  }
+  catch(e){
+    return '暂无'
   }
 }
 

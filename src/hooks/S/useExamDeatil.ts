@@ -207,7 +207,7 @@ const initConfigParams: ExamRoomConfig = {
     // userId:userStore.userInfo.id,
     userId: '',
     // roleType:userStore.userInfo.type,
-    roleType: 1,
+    roleType: RoleTypeEnum.Member,
     roomStyle: RoomStyleEnum.NotReady,
     displayCourseDetail: 0,
     commentMaxLength: 50,
@@ -305,6 +305,7 @@ export function useExamDetail() {
 
     async function getExamDetail(params: UseExamDetailParams) {
         try {
+            examRoomConfigReactive.roleType=userStore.userInfo.type
             isExamDetailLoadingRef.value = true;
             let isCanEnterCourseWhenExpired = true
             if (params.detailType == RoleTypeEnum.Admin || params.detailType == RoleTypeEnum.Dealer) {

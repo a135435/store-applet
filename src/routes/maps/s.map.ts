@@ -19,7 +19,7 @@ export const S:RoutesMap = {
     [RouteName.Check]:{
         "path": "subPackages/S/WebView/Check",
         "style": {
-            "navigationBarTitleText": "详情",
+            "navigationBarTitleText": "加载中",
             "enablePullDownRefresh": false,
         }
     },

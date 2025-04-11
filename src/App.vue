@@ -52,6 +52,8 @@ onLaunch(async(options) => {
 });
 
 onShow(async(options) => {
+  const {changeOpenLoginDialogShow} = useOpenLoginDialog()
+  changeOpenLoginDialogShow(false)
   wx.hideTabBar({})
   init()
   console.log(options,'APPonShow-验证H5开放标签跳转功能-extra-data参数');
@@ -120,6 +122,10 @@ const sgLogin = async(miniProgramState:string)=>{
     }
     else{
       try{
+        uni.showToast({
+          title: "正在处理中...",
+          icon: "none",
+        });
         const totalState = await convertActualState(miniProgramState)
         console.log(totalState,'totalState');
         
@@ -150,10 +156,7 @@ const sgLogin = async(miniProgramState:string)=>{
             if ((resp.dealerId && resp.groupMgrId && resp.groupMgrId !=='1000') || isAllowDrainageFlag) {
               // changeOpenLoginDialogShow(true)
               navigateTo({
-                url: RouteName.Check,
-                props:{
-                  type:'appletLogin',
-                }
+                url: RouteName.Demo,
               });
             }
           }
@@ -260,7 +263,7 @@ async function convertActualState(miniProgramState: string) {
     }
     catch(e){
       uni.showToast({
-        title: "转换实际state失败",
+        title: e || "转换实际state失败",
         icon: "none",
       });
       throw new Error('get official state error')
@@ -268,7 +271,7 @@ async function convertActualState(miniProgramState: string) {
   }
   catch(e){
     uni.showToast({
-        title: "get state error",
+      title: e || "get state error",
         icon: "none",
     });
     throw new Error('get state error')
