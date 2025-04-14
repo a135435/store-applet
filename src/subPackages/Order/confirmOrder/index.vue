@@ -78,7 +78,7 @@
 				</view>
 			</view>
 		</view>
-		<view class="recipeInfo" v-if="!!presId">
+		<view class="recipeInfo" v-if="!!presId && isUnOnlinePres != 1">
 			<view class="closeRecipeInfo" v-if="isShowrecipeInfo" @click="isShowrecipeInfo = false">
 				展开处方单信息<van-icon name="arrow-down" />
 			</view>
@@ -186,6 +186,7 @@ onLoad((e) => {
 	const params = JSON.parse(decodeURIComponent(e.orderInfo))
 	// console.log(params, 'params+++' ,e);
 	placeOrder.value = e.placeOrder;
+	isUnOnlinePres.value = e.isUnOnlinePres;
 
 	if (!!params.customerAddressDTO) {
 		Object.assign(defaultAddress, params.customerAddressDTO)
@@ -266,13 +267,14 @@ const isDefaultAddress = ref<boolean>(false)
 const presId = ref<string>('')		// 处方id
 const reuseNum = ref<number>(0) 	// 重复请求次数
 const placeOrder = ref<string | null>(null)   // 是否代下单
+const isUnOnlinePres = ref<number>(0)		// 是否在线开方
 const datailData = ref<any>({})
 const isIntegral = ref<boolean>(false)		// 是否积分商品
 const totalPoints = ref<number>(0)			// 总积分
 const returnPoints = ref<number>(0)			// 返还积分
 // 获取处方单详情
 const GetPresctiptDetailFn = () => {
-	if (!presId.value) return
+	if (!presId.value || isUnOnlinePres.value == 1) return
 	GetPresctiptDetail(presId.value).then((res) => {
 		datailData.value = res
 	})

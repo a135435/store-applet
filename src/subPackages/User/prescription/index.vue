@@ -84,7 +84,6 @@ async function myPrescriptList(){
         resp = await MyPrescript({
               data:{
                 // customerId:
-                status:preType.value == PreType.HasOpen ? 1 : null
               },
               pageVO: coursePageVO,
 			  })

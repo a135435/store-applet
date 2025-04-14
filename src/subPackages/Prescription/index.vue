@@ -194,6 +194,7 @@
       </view>
     </van-action-sheet>
   </view>
+  <TipDialog v-model:show="tipShow" @onConfirm="onConfirm"></TipDialog>
   <ToastBanner v-model:show="messageRef.show" :message="messageRef.msg"></ToastBanner>
 </template>
 <script setup lang="ts">
@@ -202,7 +203,7 @@ import userRectInfo from '@/hooks/useRectInfo'
 import Header from "@/subPackages/Prescription/components/Header.vue";
 import Step from "@/subPackages/Prescription/components/Step.vue";
 import {onLoad, onShow} from "@dcloudio/uni-app";
-import {PrescriptionAdd} from "@/services/api/prescription"
+import {PrescriptionAdd, getTherapyOnlinePrescriptionConfig} from "@/services/api/prescription"
 import {navigateTo, redirectTo} from '@/routes/utils/navigateUtils';
 import {RouteName} from "@/routes/enums/routeNameEnum";
 import {userCustomerListData} from '@/hooks/userCustomerListData'
@@ -213,6 +214,10 @@ import {getAgreementByKey} from "@/services/api/system";
 import ToastBanner from "@/components/ToastBanner/index.vue";
 import { useDistributionStoreWithoutSetup } from "@/stores/modules/distribution"
 import { useSystemStoreWithoutSetup } from "@/stores/modules/system";
+import TipDialog from "@/subPackages/Prescription/components/TipDialog.vue";
+import {placePresConfirmOrder} from '@/services/api/placeOrder';
+import {Pres} from "@/services/api/Order";
+
 
 const systemStore = useSystemStoreWithoutSetup();
 const distributionStore = useDistributionStoreWithoutSetup();
@@ -411,6 +416,8 @@ function jumpTo() {
     }
   })
 }
+
+const presId = ref<number>(null)
 // 提交信息并开方
 async function Add(){
   // 校验基本信息
@@ -461,9 +468,19 @@ async function Add(){
     if (placeOrder.value == '1'){
       await presAdd({
         data:form.value
-      }).then(res=>{
+      }).then(async res=>{
+        if (form.value.productType == 2){
+          /** 是否在线开方 */
+          const isOnline = await getTherapyOnlinePrescriptionConfig();
+          presId.value = res.id;
+          if (!isOnline) {
+            uni.hideLoading();
+            tipShow.value = true;
+            return
+          }
+        }
         uni.hideLoading();
-        let id = res.id
+        let id = res.id;
         redirectTo({
           url:RouteName.PrescriptionForm,
           props:{
@@ -479,7 +496,18 @@ async function Add(){
           sharingInfo: distributionStore.isDistributionScene ? distributionStore.distributorId : systemStore.sharingInfoKey,
           sharingType:distributionStore.isDistributionScene ? 2 : 1
         }
-      }).then(res=>{
+      }).then(async res=>{
+        if (form.value.productType == 2){
+          /** 是否在线开方 */
+          const isOnline = await getTherapyOnlinePrescriptionConfig();
+          presId.value = res.id;
+          if (!isOnline) {
+            uni.hideLoading();
+            tipShow.value = true;
+            return
+          }
+        }
+        
         uni.hideLoading();
         let id = res.id
         redirectTo({
@@ -559,6 +587,38 @@ onShow(() => {
     form.value.customerDrugUserId = null
   }
 })
+
+/** 提示弹窗 */
+const tipShow = ref<boolean>(false)
+
+const onConfirm = async() => {
+  uni.showLoading({
+    mask: true,
+  });
+  try{
+    let res = null
+    if(placeOrder.value == '1'){
+      res = await placePresConfirmOrder(presId.value);
+    }else {
+      res= await Pres(presId.value);
+    }
+    const orderInfo = encodeURIComponent(JSON.stringify(res));
+    await redirectTo({
+      url: RouteName.OrderConfirm,
+      props:{
+        orderInfo:orderInfo,
+        placeOrder:placeOrder.value,
+        isUnOnlinePres:1
+      }
+    })
+    uni.hideLoading();
+  }
+  catch (e) {
+    uni.hideLoading();
+    messageRef.value.msg = `处方单确认失败：${e}`
+    messageRef.value.show = true
+  }
+}
 </script>
 
 <style lang="scss" scoped>

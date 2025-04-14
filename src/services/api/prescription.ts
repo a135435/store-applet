@@ -14,7 +14,6 @@ const enum PrescriptionApi{
 interface PrescriptParams{
     data:{
         customerId?:string,
-        status:number
     },
     pageVO:PageVOType
 }
@@ -171,7 +170,6 @@ export async function MyPrescript(params:PrescriptParams){
         params:{
             data:{
                 courseId:params.data.customerId,
-                status:params.data.status,
             },
             pageVO:params.pageVO
 
@@ -232,5 +230,17 @@ export async function PrescriptionToEdit(params){
     return JRequest.post({
         url:PrescriptionApi.toEdit,
         params,
+    })
+}
+
+/** 处方配置Api */
+export const enum PrescriptionConfigApi{
+    /** 获取疗法下单是否在线开方配置 */
+    getTherapyOnlinePrescriptionConfig = "/applet/globalConfigs/getOnlinePresForTherapyConfigs",
+}
+
+export async function getTherapyOnlinePrescriptionConfig(){
+    return JRequest.get({
+        url:PrescriptionConfigApi.getTherapyOnlinePrescriptionConfig,
     })
 }
