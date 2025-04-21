@@ -215,8 +215,8 @@ import ToastBanner from "@/components/ToastBanner/index.vue";
 import { useDistributionStoreWithoutSetup } from "@/stores/modules/distribution"
 import { useSystemStoreWithoutSetup } from "@/stores/modules/system";
 import TipDialog from "@/subPackages/Prescription/components/TipDialog.vue";
-import {placePresConfirmOrder} from '@/services/api/placeOrder';
-import {Pres} from "@/services/api/Order";
+import {placeTherapyPresConfirmOrder} from '@/services/api/placeOrder';
+import {TherapyPres} from "@/services/api/Order";
 
 
 const systemStore = useSystemStoreWithoutSetup();
@@ -531,6 +531,8 @@ const customStyle = computed(() => {
   }
 })
 onLoad(async (e) => {
+  console.log(e,'e');
+  
   await wx.showLoading({
     title: '加载中',
   })
@@ -545,15 +547,15 @@ onLoad(async (e) => {
     cartList.value = list
     form.value.cartItemIdList = list.filter(e => e.id != null) .map((e: { id: number; })=>e.id)
   }else {
-    let data = JSON.parse(decodeURIComponent(e.orderInfo))[0]
+    let data = JSON.parse(decodeURIComponent(e.orderInfo))
     form.value.presProductList = [{
       productId:data.productId,
       specId:data.specId,
       count:data.count
     }]
-    if (data.id){
-      form.value.cartItemIdList.push(data.id)
-    }
+    // if (data.id){
+    //   form.value.cartItemIdList.push(data.id)
+    // }
   }
   customerType.value = placeOrder.value == '1'?'1':'customer'
   await getCustomerDrugList().then(async e => {
@@ -598,9 +600,9 @@ const onConfirm = async() => {
   try{
     let res = null
     if(placeOrder.value == '1'){
-      res = await placePresConfirmOrder(presId.value);
+      res = await placeTherapyPresConfirmOrder(presId.value);
     }else {
-      res= await Pres(presId.value);
+      res= await TherapyPres(presId.value);
     }
     const orderInfo = encodeURIComponent(JSON.stringify(res));
     await redirectTo({

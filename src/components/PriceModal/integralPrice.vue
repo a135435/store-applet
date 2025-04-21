@@ -17,7 +17,7 @@
 import { ref, reactive, toRefs, onMounted, computed } from 'vue'
 interface Props {
   integral: number,
-  money: number
+  money?: number
 }
 const props = withDefaults(defineProps<Props>(), {
   integral: 0,

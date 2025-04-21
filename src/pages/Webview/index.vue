@@ -1,5 +1,5 @@
 <template>
-    <webview :src="srcRef"></webview>
+    <web-view :src="srcRef"></web-view>
 </template>
 <script setup lang="ts">
 import { onLoad } from "@dcloudio/uni-app";

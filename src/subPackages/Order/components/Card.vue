@@ -1,6 +1,7 @@
 <template>
   <view class="item-background">
     <view class="item" v-for="(item,index) in props.card_list" :key="index">
+      <PrescriptionType  />
       <view v-if="placeOrder=='1'" class="item-top" style="padding-bottom: unset;margin-bottom: 4rpx">
         <view style="display: flex;justify-content: space-between; ">
           <view class="name" style="margin-right: auto">
@@ -135,6 +136,7 @@ import {order} from "@/subPackages/Order/hooks";
 import {orderItemType, OrderStatusEnum, OrderTypeEnum} from "@/subPackages/Order/hooks/showConfigEum";
 import {OrderFromType} from "@/enum/goodsTypeEnum";
 import ToastBanner from "@/components/ToastBanner/index.vue";
+import PrescriptionType from "@/subPackages/Order/components/prescriptionType.vue";
 const messageRef = ref({
   msg:'',
   show:false,

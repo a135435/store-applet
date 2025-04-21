@@ -10,9 +10,9 @@ import {
   cartCountPrice,
   cartAllDel,
 } from "@/services/api/product";
-import { placeNonPresConfirmOrder } from "@/services/api/placeOrder";
+import { placeNonPresConfirmOrder, placePresConfirmOrder } from "@/services/api/placeOrder";
 import { PrescriptionToEdit } from "@/services/api/prescription";
-import { NonPres } from "@/services/api/Order";
+import { NonPres, Pres } from "@/services/api/Order";
 import { userInfoStore } from "@/stores/modules/user";
 import { storeToRefs } from "pinia";
 import { RouteName } from "@/routes/enums/routeNameEnum";
@@ -95,16 +95,17 @@ export default function (props: Props) {
     if (!handleCheckStatus()) {
       return;
     }
-    switch (btnStatus.value) {
-      case "save":
-        notPresOrder();
-        break;
-      case "drug":
-        presOrderToEdit();
-        break;
-      default:
-        break;
-    }
+    notPresOrder();
+    // switch (btnStatus.value) {
+    //   case "save":
+    //     notPresOrder();
+    //     break;
+    //   case "drug":
+    //     presOrderToEdit();
+    //     break;
+    //   default:
+    //     break;
+    // }
   };
   const handleDelModal = (info) => {
     uni.showModal({
@@ -305,7 +306,9 @@ export default function (props: Props) {
           cartItemVOList: checkList.value.map((item) => ({ id: item.id })),
         },
       };
-      const api = placeOrder?.value == 1 ? placeNonPresConfirmOrder : NonPres;
+      const api = placeOrder?.value == 1 
+      ? btnStatus.value == "drug" ? placePresConfirmOrder : placeNonPresConfirmOrder 
+      : btnStatus.value == "drug" ? Pres : NonPres;
       const res = await api(params);
       uni.hideLoading();
       const orderInfo = encodeURIComponent(JSON.stringify(res));
@@ -315,6 +318,7 @@ export default function (props: Props) {
           orderInfo,
           type: 1,
           placeOrder: placeOrder?.value,
+          isPrescription: btnStatus.value == "drug" ? 1 : 0,
         },
       });
     } catch (error) {

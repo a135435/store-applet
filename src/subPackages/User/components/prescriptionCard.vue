@@ -36,10 +36,10 @@
 <script lang="ts" setup>
  import { ref, reactive, computed } from 'vue'
 import prescriptTag from "../components/prescriptTag.vue"
-import { Pres } from "@/services/api/Order";
+import { TherapyPres } from "@/services/api/Order";
 import { RouteName } from '@/routes/enums/routeNameEnum';
 import { navigateTo } from '@/routes/utils/navigateUtils';
-import { placePresConfirmOrder } from '@/services/api/placeOrder';
+import { placeTherapyPresConfirmOrder } from '@/services/api/placeOrder';
 
 interface Props {
     info : any;
@@ -64,9 +64,9 @@ const placeOrder = async(id) => {
     try{
         let res;
         if(props.placeOrderKey == 1){
-            res = await placePresConfirmOrder(id);
+            res = await placeTherapyPresConfirmOrder(id);
         }else{
-            res = await Pres(id);
+            res = await TherapyPres(id);
         }
         const orderInfo = encodeURIComponent(JSON.stringify(res));
         navigateTo({

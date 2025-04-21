@@ -5,8 +5,12 @@ const enum PlaceOrderApi{
     pageSearchSgGmMember = '/applet/placeOrder/pageSearchSgGmMember',
     pageSearchSgGmCourse = '/applet/placeOrder/pageSearchSgGmCourse',
     pagePurchaseAgentPres = '/applet/placeOrder/pres/page',
+    /** 普通商品、otc药品确认订单 */
     nonPresConfirmOrder = '/applet/placeOrder/order/confirmOrder/nonPres',
+    /** 处方药确认订单 */
     presConfirmOrder = '/applet/placeOrder/order/confirmOrder/pres',
+    /** 疗法确认订单 */
+    therapyPresConfirmOrder = '/applet/placeOrder/order/confirmOrder/therapy',
     createOrder = '/applet/placeOrder/order/createOrder',
     orderByStatus = '/applet/placeOrder/order/queryOrderByStatus',
     orderDetail = '/applet/placeOrder/order/getOrderDetail',
@@ -69,7 +73,18 @@ export async function placeNonPresConfirmOrder(params){
 //处方药订单确认（header返回request-no）
 export async function placePresConfirmOrder(params){
     return JRequest.post({
-        url:`${PlaceOrderApi.presConfirmOrder}?presId=${params}`,
+        url: PlaceOrderApi.presConfirmOrder,
+        params,
+        requestConfig:{
+            extendResHeaders:['request-no']
+        }
+    });
+}
+
+//疗法确认订单（header返回request-no）
+export async function placeTherapyPresConfirmOrder(params){
+    return JRequest.post({
+        url:`${PlaceOrderApi.therapyPresConfirmOrder}?presId=${params}`,
         requestConfig:{
             extendResHeaders:['request-no']
         }

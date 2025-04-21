@@ -1,5 +1,6 @@
 <template>
 	<view class="confirmOrder">
+		<prescriptionOrderSteps />
 		<view class="shopperInfo" v-if="goodsData[0]?.isVirtual == 1">
 			<view class="title">请完善订单信息</view>
 			<van-cell-group :border="false">
@@ -139,6 +140,7 @@ import { isEmpty, isUnDef } from "@/utils/isUtils";
 import { CreateOrder, GetRequestNo } from "@/services/api/payment";
 import { placeCreateOrder } from "@/services/api/placeOrder"
 import preMessage from "@/subPackages/Order/components/preMessage.vue"
+import prescriptionOrderSteps from "@/subPackages/Order/components/prescriptionOrderSteps.vue"
 import { GetPresctiptDetail } from '@/services/api/prescription';
 import { navigateTo, redirectTo } from '@/routes/utils/navigateUtils';
 import { RouteName } from '@/routes/enums/routeNameEnum';
@@ -155,6 +157,10 @@ import price from "@/components/PriceModal/price.vue";
 import { useDistributionStoreWithoutSetup } from "@/stores/modules/distribution"
 const distributionStore = useDistributionStoreWithoutSetup();
 const form_static = ref<boolean>(true);
+import { IsPrescription } from "../type";
+import useConfirmOrder from "../hooks/useConfirmOrder";
+const { toEditPrescription } = useConfirmOrder();
+
 // 输入框校验
 const validationRules = {
 	mobile: /^1[3456789]\d{9}$/,
@@ -184,9 +190,10 @@ const errors = {
 onLoad((e) => {
 
 	const params = JSON.parse(decodeURIComponent(e.orderInfo))
-	// console.log(params, 'params+++' ,e);
+	console.log(params, 'params+++' ,e);
 	placeOrder.value = e.placeOrder;
 	isUnOnlinePres.value = e.isUnOnlinePres;
+	isPrescription.value = e.isPrescription == IsPrescription.Prescription;
 
 	if (!!params.customerAddressDTO) {
 		Object.assign(defaultAddress, params.customerAddressDTO)
@@ -272,6 +279,7 @@ const datailData = ref<any>({})
 const isIntegral = ref<boolean>(false)		// 是否积分商品
 const totalPoints = ref<number>(0)			// 总积分
 const returnPoints = ref<number>(0)			// 返还积分
+const isPrescription = ref<boolean>(false)	// 是否处方单
 // 获取处方单详情
 const GetPresctiptDetailFn = () => {
 	if (!presId.value || isUnOnlinePres.value == 1) return
@@ -338,6 +346,10 @@ const memberCreateOrder = (createOrderData) => {
 			return
 		}
 		subscribeMessage([{ type: systemConfigEnum.orderShipping, boundId: res }]).finally(() => {
+			if (isPrescription.value) {
+				toEditPrescription(res)
+				return
+			}
 			uni.hideLoading()
 			// 跳转到收银台页面	
 			redirectTo({
@@ -352,6 +364,10 @@ const memberCreateOrder = (createOrderData) => {
 // 代下单创建订单
 const createPlaceOrder = (createOrderData) => {
 	placeCreateOrder(createOrderData, requestNo.value).then(res => {
+		if (isPrescription.value) {
+			toEditPrescription(res)
+			return
+		}
 		uni.hideLoading()
 		redirectTo({
 			url: RouteName.OrderAgentResult,

@@ -10,7 +10,7 @@ import { userInfoStore } from "@/stores/modules/user";
 import { contrastMinPriceSku, filterSkuMinIntegral } from "@/utils/commonUtils";
 import { GoodsType, GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
 import { useCommon } from "@/hooks";
-import { placeNonPresConfirmOrder } from "@/services/api/placeOrder";
+import { placeNonPresConfirmOrder, placePresConfirmOrder } from "@/services/api/placeOrder";
 import { useDistributionStoreWithoutSetup } from "@/stores/modules/distribution"
 
 import {
@@ -18,7 +18,7 @@ import {
   cartPreOrderAdd,
   cartCountPrice,
 } from "@/services/api/product";
-import { NonPres } from "@/services/api/Order";
+import { NonPres, Pres } from "@/services/api/Order";
 interface DataSku {
   count: number;
   specId: string;
@@ -152,7 +152,9 @@ export default function ({
         ],
       },
     };
-    const api = placeOrder.value == "1" ? placeNonPresConfirmOrder : NonPres;
+    const api = placeOrder.value == "1" 
+    ? info.isPres == 1 ? placePresConfirmOrder : placeNonPresConfirmOrder :
+    info.isPres == 1 ? Pres : NonPres;
     const res = await api(params);
     return res;
   };
@@ -189,9 +191,11 @@ export default function ({
       //添加成功进入购物车处方和非处方流程
       let orderInfo;
       let baseUrl = RouteName.OrderConfirm;
-      if (info.isPres === 1) {
-        const presRes = await presOrderToEdit(info);
-        orderInfo = presRes;
+      if (info.isPres === 1 && goodsInfo.value.type == GoodsType.THERAPY) {
+        console.log(info,'info');
+        
+        // const presRes = await presOrderToEdit(info);
+        orderInfo = info;
         baseUrl = RouteName.Prescription;
       } else {
         //进入结算流程
@@ -204,6 +208,7 @@ export default function ({
         type: goodsInfo.value.type,
         sharingInfo: goodsInfo.value.sharingInfo,
         placeOrder: placeOrder.value,
+        isPrescription: info.isPres,
       };
       // if (
       //   res.isPres === 1 &&
@@ -247,6 +252,8 @@ export default function ({
       jumpToUrl("Login");
       return;
     }
+    console.log(goodsInfo.value,'goodsInfo.value');
+    
     curStatus.value = type;
     if(goodsInfo.value?.isPublish !=1){
       uni.showToast({
