@@ -1,40 +1,103 @@
 import { PrescriptionToEditPres } from "@/services/api/prescription";
-import { redirectTo } from "@/routes/utils/navigateUtils";
+import { navigateTo, redirectTo } from "@/routes/utils/navigateUtils";
 import { RouteName } from "@/routes/enums/routeNameEnum";
-export default function useConfirmOrder(){
+import { isEmpty } from "@/utils/isUtils";
+// 开方订单信息
+interface OrderInfo {
+  orderCode: string;
+  placeOrder?: 0 | 1;
+  presId?: string;
+}
 
-    
-    
-    /** 处方药去开处方 */
-    const toEditPrescription = (orderCode: string) => {
-        PrescriptionToEditPres(orderCode).then(res => {
-            console.log(res);
-            if(res.isSelfDevSystem == 1){
-                redirectTo({
-                    url: RouteName.Prescription,
-                    props: {
-                        src: res.presLink
-                    }
-                })
-            }else{
-                redirectTo({
-                    url: RouteName.Prescription,
-                    props: {
-                        src: res.appletCartItemDTOS
-                    }
-                })
-            }
+export default function useConfirmOrder() {
+  /** 判断当前是不是在确认订单页面 */
+  const isConfirmOrder = () => {
+    const pages = getCurrentPages();
+    const currentPage = pages[pages.length - 1];
+    return currentPage.route === RouteName.OrderConfirm;
+  };
 
-        }).catch(err => {
-            uni.showToast({
-                title: `获取处方失败:${err}`,
-                icon: 'none'
-            })
-        }).finally(() => {
-            uni.hideLoading()
-        })
+  /** 查看处方 */
+  const toViewPrescription = (
+    presLink: string,
+    orderInfo: OrderInfo = { orderCode: "", placeOrder: 0, presId: "" }
+  ) => {
+    if (isEmpty(presLink)) {
+      toEditPrescription(orderInfo.orderCode, orderInfo.placeOrder);
+    } else if (presLink == "store") {
+      if (orderInfo.presId) {
+        navigateTo({
+          url: RouteName.PrescriptionForm,
+          props: {
+            id: orderInfo.presId,
+          },
+        });
+      } else {
+        toEditPrescription(orderInfo.orderCode, orderInfo.placeOrder);
+      }
+    } else {
+      redirectTo({
+        url: RouteName.Webview,
+        props: {
+          src: presLink,
+          title: "开处方",
+        },
+      });
     }
-    return {
-        toEditPrescription
-    }
+  };
+
+  /** 处方药去开处方 */
+  const toEditPrescription = (orderCode: string, placeOrder: 0 | 1 = 0) => {
+    const jumpTo = isConfirmOrder() ? redirectTo : navigateTo;
+    uni.showLoading({
+      mask: true,
+      title: "加载中...",
+    });
+    PrescriptionToEditPres(orderCode)
+      .then((res) => {
+        if (res.isSelfDevSystem == 1) {
+          jumpTo({
+            url: RouteName.Prescription,
+            props: {
+              orderInfo: encodeURIComponent(
+                JSON.stringify(res.appletCartItemDTOS)
+              ),
+              type: 1,
+              orderId: res.orderId,
+              placeOrder,
+            },
+          });
+        } else {
+          jumpTo({
+            url: RouteName.Webview,
+            props: {
+              src: res.presLink,
+              title: "开处方",
+            },
+          });
+        }
+        wx.hideLoading({ noConflict: true });
+      })
+      .catch((err) => {
+        wx.hideLoading({ noConflict: true });
+        uni.showToast({
+          title: `${err}`,
+          icon: "none",
+          mask: true,
+        });
+        if (isConfirmOrder()) {
+          redirectTo({
+            url: RouteName.OrderDetail,
+            props: {
+              orderCode,
+              placeOrder,
+            },
+          });
+        }
+      });
+  };
+  return {
+    toEditPrescription,
+    toViewPrescription,
+  };
 }

@@ -251,7 +251,8 @@ const people = {
   relationName:'',
   MedicalHi:'过往病史:无、过敏史:无、家族病史:无、肝功能:无、肾功能:无、',
   active:1,
-  msg_active:false
+  msg_active:false,
+  orderId:''
 }
 // 表单信息
 const form = ref({
@@ -541,11 +542,14 @@ onLoad(async (e) => {
   if (form.value.productType == 1){
     // 获取商品列表
     let list = JSON.parse(decodeURIComponent(e.orderInfo))
+    console.log(list,'list');
+    
     // list.forEach((e: { productPresOptionList: { [x: string]: boolean; }[]; })=>{
     //   e.productPresOptionList[0]['check'] = true
     // })
     cartList.value = list
     form.value.cartItemIdList = list.filter(e => e.id != null) .map((e: { id: number; })=>e.id)
+    form.value.orderId = e.orderId
   }else {
     let data = JSON.parse(decodeURIComponent(e.orderInfo))
     form.value.presProductList = [{

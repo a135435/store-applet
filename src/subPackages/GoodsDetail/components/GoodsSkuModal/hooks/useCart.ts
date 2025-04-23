@@ -192,8 +192,6 @@ export default function ({
       let orderInfo;
       let baseUrl = RouteName.OrderConfirm;
       if (info.isPres === 1 && goodsInfo.value.type == GoodsType.THERAPY) {
-        console.log(info,'info');
-        
         // const presRes = await presOrderToEdit(info);
         orderInfo = info;
         baseUrl = RouteName.Prescription;
@@ -252,7 +250,6 @@ export default function ({
       jumpToUrl("Login");
       return;
     }
-    console.log(goodsInfo.value,'goodsInfo.value');
     
     curStatus.value = type;
     if(goodsInfo.value?.isPublish !=1){

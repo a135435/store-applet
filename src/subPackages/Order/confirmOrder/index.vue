@@ -1,6 +1,6 @@
 <template>
 	<view class="confirmOrder">
-		<prescriptionOrderSteps />
+		<prescriptionOrderSteps v-if="isPrescription" />
 		<view class="shopperInfo" v-if="goodsData[0]?.isVirtual == 1">
 			<view class="title">请完善订单信息</view>
 			<van-cell-group :border="false">
@@ -190,7 +190,7 @@ const errors = {
 onLoad((e) => {
 
 	const params = JSON.parse(decodeURIComponent(e.orderInfo))
-	console.log(params, 'params+++' ,e);
+	// console.log(params, 'params+++' ,e);
 	placeOrder.value = e.placeOrder;
 	isUnOnlinePres.value = e.isUnOnlinePres;
 	isPrescription.value = e.isPrescription == IsPrescription.Prescription;
@@ -349,13 +349,14 @@ const memberCreateOrder = (createOrderData) => {
 			if (isPrescription.value) {
 				toEditPrescription(res)
 				return
+			}else{
+				uni.hideLoading()
+				// 跳转到收银台页面	
+				redirectTo({
+					url: RouteName.Pay,
+					props: { orderCode: res }
+				})
 			}
-			uni.hideLoading()
-			// 跳转到收银台页面	
-			redirectTo({
-				url: RouteName.Pay,
-				props: { orderCode: res }
-			})
 		})
 		// 支付
 		// paymentFn(res.response, res.orderCode)
@@ -367,12 +368,13 @@ const createPlaceOrder = (createOrderData) => {
 		if (isPrescription.value) {
 			toEditPrescription(res)
 			return
+		}else{
+			uni.hideLoading()
+			redirectTo({
+				url: RouteName.OrderAgentResult,
+				props: { orderCode: res, }
+			})
 		}
-		uni.hideLoading()
-		redirectTo({
-			url: RouteName.OrderAgentResult,
-			props: { orderCode: res, }
-		})
 	}).catch(err => {
 		isTwo409(err)
 	})

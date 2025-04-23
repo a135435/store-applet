@@ -236,9 +236,9 @@ export async function PrescriptionToEdit(params){
 }
 
 /** 处方药去开处方 */
-export async function PrescriptionToEditPres(orderId:string){
+export async function PrescriptionToEditPres(orderCode:string){
     return JRequest.post({
-        url:`${PrescriptionApi.toEditPres}?orderId=${orderId}`,
+        url:`${PrescriptionApi.toEditPres}?orderCode=${orderCode}`,
     })
 }
 

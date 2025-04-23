@@ -421,7 +421,6 @@ export default function (props: Props) {
   };
   //获取当前购物车的状态
   const getCartStatus = (item: any): CartStatus => {
-    console.log(item);
     if (item.availStocks == 0) {
       return "stock";
     }

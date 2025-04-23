@@ -1,23 +1,23 @@
 <template>
-    <view class="prescription-type-container" :class="infoMap[props.type].class">
-        {{ infoMap[props.type].name }}
+    <view class="prescription-type-container" :class="infoMap[status].class">
+        {{ infoMap[props.status].name }}
     </view>
 </template>
 <script setup lang="ts">
 import { computed } from 'vue'
-import { PrescriptionStatus } from '../type'
+import { PrescriptionStatus } from '@/enum/orderTypesEnum'
 const props = withDefaults(defineProps<{
-    type?: PrescriptionStatus
+    status?: PrescriptionStatus
 }>(), {
-    type: PrescriptionStatus.Wait
+    status: PrescriptionStatus.Pending
 })
 
 const infoMap = {
-    [PrescriptionStatus.Wait]: {
+    [PrescriptionStatus.Pending]: {
         name: '购买处方药，请问诊开方后再付款',
         class: 'prescription-type-wait'
     },
-    [PrescriptionStatus.Success]: {
+    [PrescriptionStatus.Issued]: {
         name: '医生已开方，请尽快付款',
         class: 'prescription-type-success'
     }
