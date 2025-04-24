@@ -215,8 +215,8 @@ import ToastBanner from "@/components/ToastBanner/index.vue";
 import { useDistributionStoreWithoutSetup } from "@/stores/modules/distribution"
 import { useSystemStoreWithoutSetup } from "@/stores/modules/system";
 import TipDialog from "@/subPackages/Prescription/components/TipDialog.vue";
-import {placePresConfirmOrder} from '@/services/api/placeOrder';
-import {Pres} from "@/services/api/Order";
+import {placeTherapyPresConfirmOrder} from '@/services/api/placeOrder';
+import {TherapyPres} from "@/services/api/Order";
 
 
 const systemStore = useSystemStoreWithoutSetup();
@@ -251,7 +251,8 @@ const people = {
   relationName:'',
   MedicalHi:'过往病史:无、过敏史:无、家族病史:无、肝功能:无、肾功能:无、',
   active:1,
-  msg_active:false
+  msg_active:false,
+  orderId:''
 }
 // 表单信息
 const form = ref({
@@ -531,6 +532,8 @@ const customStyle = computed(() => {
   }
 })
 onLoad(async (e) => {
+  console.log(e,'e');
+  
   await wx.showLoading({
     title: '加载中',
   })
@@ -539,21 +542,24 @@ onLoad(async (e) => {
   if (form.value.productType == 1){
     // 获取商品列表
     let list = JSON.parse(decodeURIComponent(e.orderInfo))
+    console.log(list,'list');
+    
     // list.forEach((e: { productPresOptionList: { [x: string]: boolean; }[]; })=>{
     //   e.productPresOptionList[0]['check'] = true
     // })
     cartList.value = list
     form.value.cartItemIdList = list.filter(e => e.id != null) .map((e: { id: number; })=>e.id)
+    form.value.orderId = e.orderId
   }else {
-    let data = JSON.parse(decodeURIComponent(e.orderInfo))[0]
+    let data = JSON.parse(decodeURIComponent(e.orderInfo))
     form.value.presProductList = [{
       productId:data.productId,
       specId:data.specId,
       count:data.count
     }]
-    if (data.id){
-      form.value.cartItemIdList.push(data.id)
-    }
+    // if (data.id){
+    //   form.value.cartItemIdList.push(data.id)
+    // }
   }
   customerType.value = placeOrder.value == '1'?'1':'customer'
   await getCustomerDrugList().then(async e => {
@@ -598,9 +604,9 @@ const onConfirm = async() => {
   try{
     let res = null
     if(placeOrder.value == '1'){
-      res = await placePresConfirmOrder(presId.value);
+      res = await placeTherapyPresConfirmOrder(presId.value);
     }else {
-      res= await Pres(presId.value);
+      res= await TherapyPres(presId.value);
     }
     const orderInfo = encodeURIComponent(JSON.stringify(res));
     await redirectTo({

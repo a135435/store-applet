@@ -9,6 +9,8 @@ const enum PrescriptionApi{
     check="/applet/pres/checkAndFindProductPresOptions",
     viewCecord='/applet/pres/getRecord',
     toEdit = '/applet/pres/toEdit',
+    /** 处方药去开处方 */
+    toEditPres = '/applet/pres/toEdit/pres'
 }
 
 interface PrescriptParams{
@@ -231,6 +233,13 @@ export async function PrescriptionToEdit(params){
     return JRequest.post({
         url:PrescriptionApi.toEdit,
         params,
+    })
+}
+
+/** 处方药去开处方 */
+export async function PrescriptionToEditPres(orderCode:string){
+    return JRequest.post({
+        url:`${PrescriptionApi.toEditPres}?orderCode=${orderCode}`,
     })
 }
 

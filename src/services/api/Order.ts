@@ -12,8 +12,12 @@ const enum OrderApiEnum{
     ConfirmSign="/applet/order/confirmSign",
     CreateOrder="/applet/order/createOrder",
     TracesList="/applet/order/traces/list",
+    /** 普通商品otc商品确认订单 */
     NonPres="/applet/order/confirmOrder/nonPres",
+    /** 处方药确认订单 */
     Pres="/applet/order/confirmOrder/pres",
+    /** 疗法确认订单 */
+    TherapyPres="/applet/order/confirmOrder/therapy",
     GetRequestNo="/applet/order/getRequestNo",
     DelOrder="/applet/order/deleteOrder",
     GetOrderDetailFromWxConfirm="/applet/order/getOrderDetailFromWxConfirm"
@@ -328,8 +332,19 @@ export async function NonPres(params:any){
 }
 // 处方药订单确认
 export async function Pres(params:number){
+    return JRequest.post<NonPresReturn>({
+        url:OrderApiEnum.Pres,
+        params,
+        requestConfig:{
+            withToken:false,
+            extendResHeaders:['request-no']
+        }
+    })
+}
+// 疗法确认订单
+export async function TherapyPres(params:number){
     return JRequest.post<PresReturn>({
-        url:`${OrderApiEnum.Pres}?presId=${params}`,
+        url:`${OrderApiEnum.TherapyPres}?presId=${params}`,
         requestConfig:{
             withToken:false,
             extendResHeaders:['request-no']

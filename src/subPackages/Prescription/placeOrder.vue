@@ -107,8 +107,8 @@
 <script setup lang="ts">
 import Header from "@/subPackages/Prescription/components/Header.vue";
 import Step from "@/subPackages/Prescription/components/Step.vue";
-import {placePresConfirmOrder} from '@/services/api/placeOrder';
-import {Pres} from "@/services/api/Order";
+import {placeTherapyPresConfirmOrder} from '@/services/api/placeOrder';
+import {TherapyPres} from "@/services/api/Order";
 import {computed, ref} from "vue"
 import userRectInfo from '@/hooks/useRectInfo'
 import {onLoad} from "@dcloudio/uni-app";
@@ -151,9 +151,9 @@ const PostPres = async() => {
   try{
     let res = null
     if(placeOrderKey.value == '1'){
-      res = await placePresConfirmOrder(id.value);
+      res = await placeTherapyPresConfirmOrder(id.value);
     }else {
-      res= await Pres(id.value);
+      res= await TherapyPres(id.value);
     }
     const orderInfo = encodeURIComponent(JSON.stringify(res));
     // await redirectTo({

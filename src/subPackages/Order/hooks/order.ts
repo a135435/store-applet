@@ -1,5 +1,6 @@
 import {computed, ref} from 'vue'
 import {useCommon} from "@/hooks";
+import { PrescriptionStatus } from "@/enum/orderTypesEnum";
 const { jumpToUrl } = useCommon()
 export default function () {
     // 按钮样式
@@ -287,7 +288,11 @@ export default function () {
         // 支付单号
         wxPayNo: '',
         // 发货信息是否推送微信
-        isShippingInfoPushWx: false
+        isShippingInfoPushWx: false,
+        // 处方单状态
+        presStatus: PrescriptionStatus.NonPrescription,
+        // 处方单链接 stores:自研系统
+        presLink: ''
     }
     // 物流状态数据列表
     const order_completeType = [

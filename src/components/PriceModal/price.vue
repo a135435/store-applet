@@ -11,7 +11,7 @@
 import { ref, reactive, toRefs, onMounted , computed} from 'vue'
 interface Props{
     price:number        // 价格（单位分）
-    color:string
+    color?:string
     largeSize:string
     smallSize:string
 }

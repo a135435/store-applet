@@ -177,8 +177,8 @@
 import prescriptTag from "../components/prescriptTag.vue"
 import { onLoad } from "@dcloudio/uni-app";
 import { GetPresctiptDetail,DeletePrescript,type GetDetailSumResponse } from '@/services/api/prescription';
-import { placePresConfirmOrder } from '@/services/api/placeOrder';
-import { Pres } from "@/services/api/Order";
+import { placeTherapyPresConfirmOrder } from '@/services/api/placeOrder';
+import { TherapyPres } from "@/services/api/Order";
 import { RouteName } from '@/routes/enums/routeNameEnum';
 import { navigateTo , navigateBack } from '@/routes/utils/navigateUtils';
  import ToastBanner from "@/components/ToastBanner/index.vue";
@@ -361,9 +361,9 @@ const placeOrder = async(id) => {
   try{
       let res;
       if(placeOrderKey.value == 1){
-          res = await placePresConfirmOrder(id);
+          res = await placeTherapyPresConfirmOrder(id);
       }else{
-          res = await Pres(id);
+          res = await TherapyPres(id);
       }
       const orderInfo = encodeURIComponent(JSON.stringify(res));
       if (datailData.value.orderJumpFlag === 1){

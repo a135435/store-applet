@@ -70,8 +70,7 @@ export const prodConfig:PagesConfig = {
 				routesMap[RouteName.OrderAgent],
 				routesMap[RouteName.OrderSupplementary],
 				routesMap[RouteName.OrderAgentResult],
-			]),
-			"independent":true
+			])
 		},
 		{
 			"root": "subPackages/Distribute",

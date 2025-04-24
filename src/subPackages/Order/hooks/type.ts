@@ -1,10 +1,11 @@
+import { PrescriptionStatus } from "@/enum/orderTypesEnum";
 export interface card_list {
     code: string;
     id: number;
     money: number;
     type: number | null;
     orderItemDTOList: AppletOrderItemDTO[];
-    presId: number;
+    presId: string;
     status: number;
     customerName:string;
     customerNickname:string;
@@ -14,6 +15,8 @@ export interface card_list {
     wxPayNo?:string;
     isShippingInfoPushWx:boolean;
     completeType:number;
+    presStatus:PrescriptionStatus;
+    presLink?:string;
     timeData:{
         days:0,
         hours:0,
