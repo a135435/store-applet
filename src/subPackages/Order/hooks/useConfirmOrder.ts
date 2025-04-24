@@ -31,6 +31,7 @@ export default function useConfirmOrder() {
           url: RouteName.PrescriptionForm,
           props: {
             id: orderInfo.presId,
+            placeOrderKey: orderInfo.placeOrder,
           },
         });
       } else {

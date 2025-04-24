@@ -350,12 +350,12 @@ const memberCreateOrder = (createOrderData) => {
 				toEditPrescription(res)
 				return
 			}else{
-				uni.hideLoading()
 				// 跳转到收银台页面	
 				redirectTo({
 					url: RouteName.Pay,
 					props: { orderCode: res }
 				})
+				uni.hideLoading()
 			}
 		})
 		// 支付
@@ -369,11 +369,11 @@ const createPlaceOrder = (createOrderData) => {
 			toEditPrescription(res)
 			return
 		}else{
-			uni.hideLoading()
 			redirectTo({
 				url: RouteName.OrderAgentResult,
 				props: { orderCode: res, }
 			})
+			uni.hideLoading()
 		}
 	}).catch(err => {
 		isTwo409(err)
@@ -383,7 +383,6 @@ const createPlaceOrder = (createOrderData) => {
 const integralGoodsOrder = (createOrderData) => {
 	IntegralCreateOrder(createOrderData, requestNo.value).then(res => {
 		subscribeMessage([{ type: systemConfigEnum.orderShipping, boundId: res.code }]).finally(() => {
-			uni.hideLoading()
 			redirectTo({
 				url: res.payType == 4 ? RouteName.OrderDetail : RouteName.Pay,
 				props: {
@@ -391,6 +390,7 @@ const integralGoodsOrder = (createOrderData) => {
 					isIntegral: GoodsExistIntegralEnum.Exist
 				}
 			})
+			uni.hideLoading()
 		})
 
 	}).catch(err => {
