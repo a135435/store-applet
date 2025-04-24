@@ -315,7 +315,7 @@ const payFn = async () => {
 		...(presId.value ? { presId: presId.value } : {})
 	}
 	reuseNum.value = 0
-	uni.showLoading({ mask: true })
+	uni.showLoading({ mask: true,title:'正在提交订单...' })
 	// 判断是否是代下单
 	if (placeOrder.value == '1') {
 		createPlaceOrder(createOrderData)

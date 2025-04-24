@@ -2,6 +2,7 @@ import { PrescriptionToEditPres } from "@/services/api/prescription";
 import { navigateTo, redirectTo } from "@/routes/utils/navigateUtils";
 import { RouteName } from "@/routes/enums/routeNameEnum";
 import { isEmpty } from "@/utils/isUtils";
+import { routesMap } from "@/routes/maps";
 // 开方订单信息
 interface OrderInfo {
   orderCode: string;
@@ -13,8 +14,8 @@ export default function useConfirmOrder() {
   /** 判断当前是不是在确认订单页面 */
   const isConfirmOrder = () => {
     const pages = getCurrentPages();
-    const currentPage = pages[pages.length - 1];
-    return currentPage.route === RouteName.OrderConfirm;
+    const currentPage = pages[pages.length - 1];    
+    return currentPage.route === routesMap[RouteName.OrderConfirm].path;
   };
 
   /** 查看处方 */
@@ -39,7 +40,7 @@ export default function useConfirmOrder() {
       redirectTo({
         url: RouteName.Webview,
         props: {
-          src: presLink,
+          src: encodeURIComponent(presLink),
           title: "开处方",
         },
       });
@@ -68,10 +69,11 @@ export default function useConfirmOrder() {
             },
           });
         } else {
+            
           jumpTo({
             url: RouteName.Webview,
             props: {
-              src: res.presLink,
+              src: encodeURIComponent(res.presLink),
               title: "开处方",
             },
           });
@@ -79,7 +81,6 @@ export default function useConfirmOrder() {
         wx.hideLoading({ noConflict: true });
       })
       .catch((err) => {
-        wx.hideLoading({ noConflict: true });
         uni.showToast({
           title: `${err}`,
           icon: "none",
@@ -94,6 +95,8 @@ export default function useConfirmOrder() {
             },
           });
         }
+        
+        wx.hideLoading({ noConflict: true });
       });
   };
   return {
