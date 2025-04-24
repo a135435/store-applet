@@ -73,7 +73,8 @@ const placeOrder = async(id) => {
             // url:`/pages/Order/confirmOrder/index?orderInfo=${orderInfo}`
             url:RouteName.OrderConfirm,
             props:{
-                orderInfo:orderInfo
+                orderInfo:orderInfo,
+                placeOrder:props.placeOrderKey
             }
         })
     }
