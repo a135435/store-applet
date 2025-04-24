@@ -80,6 +80,13 @@ export default function (props: Props) {
         mask: true,
       });
       return false;
+    }else if (isPres && btnStatus.value === "drug" && checkList.value.length >= 5){
+      uni.showToast({
+        title: "因政策要求，每次开方药品品种数不能超过5个",
+        icon: "none",
+        mask: true,
+      });
+      return false;
     }
     return true;
   };
