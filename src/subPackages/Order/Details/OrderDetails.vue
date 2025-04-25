@@ -47,7 +47,7 @@
             </van-col>
           </van-row>
         </view>
-        <view style="margin: 0rpx 24rpx;" v-if="OrderData.presStatus == PrescriptionStatus.Issued || OrderData.presStatus == PrescriptionStatus.Pending">
+        <view style="margin: 0rpx 24rpx;" v-if="isShowPrescriptionSteps(OrderData)">
           <prescriptionOrderSteps :status="OrderData.presStatus" />
         </view>
         <view v-if="OrderData.attribute!=2" class="details-site">
@@ -312,7 +312,7 @@
             </van-col>
           </van-row>
         </view>
-        <view v-if="OrderData.presId" class="prescription-message">
+        <view v-if="OrderData.presId && (OrderData.orderItemDTOList[0].type == 2 && OrderData.presStatus != PrescriptionStatus.NonPrescription)" class="prescription-message">
           <view v-if="!PresShow" class="closeRecipeInfo" @click="showModelClick(0)">
             展开处方单信息
             <van-image width="28rpx" fit="contain" height="28rpx" src="../../../static/images/order/pull_down.png" />
@@ -406,6 +406,8 @@ import prescriptionOrderSteps from "@/subPackages/Order/components/prescriptionO
 import { PrescriptionStatus } from "@/enum/orderTypesEnum";
 import  useConfirmOrder  from "@/subPackages/Order/hooks/useConfirmOrder";
 const { toViewPrescription } = useConfirmOrder()
+import { usePrescriptionOrderSteps } from "@/subPackages/Order/hooks/usePrescriptionOrderSteps";
+const { isShowPrescriptionSteps } = usePrescriptionOrderSteps()
 const { jumpToUrl } = useCommon()
 const { getRectSizeInfo, rectInfo } = userRectInfo()
 const id = ref<string>('')
@@ -448,6 +450,7 @@ const list = {
     }]
   }] //处方相关病症
 }
+
 const datailData = ref<GetDetailSumResponse>({...list})
 const showModal = ref<boolean>(false)
 const PresShow = ref<boolean>(false)
@@ -465,6 +468,7 @@ const afterSaleStatic = (val) => {
   let list = OrderData.value.action
   return list?list.includes(val):false
 }
+
 const customStyle = computed(() => {
   return `
   background-color: transparent;

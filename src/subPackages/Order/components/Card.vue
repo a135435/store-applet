@@ -1,7 +1,7 @@
 <template>
   <view class="item-background">
     <view class="item" v-for="(item,index) in props.card_list" :key="index">
-      <PrescriptionType v-if="item.presStatus == PrescriptionStatus.Pending || item.presStatus == PrescriptionStatus.Issued" :status="item.presStatus" />
+      <PrescriptionType v-if="isShowPrescriptionSteps(item)" :status="item.presStatus" />
       <view v-if="placeOrder=='1'" class="item-top" style="padding-bottom: unset;margin-bottom: 4rpx">
         <view style="display: flex;justify-content: space-between; ">
           <view class="name" style="margin-right: auto">
@@ -152,6 +152,8 @@ import PrescriptionType from "@/subPackages/Order/components/prescriptionType.vu
 import { PrescriptionStatus } from "@/enum/orderTypesEnum";
 import  useConfirmOrder  from "@/subPackages/Order/hooks/useConfirmOrder";
 const { toViewPrescription } = useConfirmOrder()
+import { usePrescriptionOrderSteps } from "@/subPackages/Order/hooks/usePrescriptionOrderSteps";
+const { isShowPrescriptionSteps } = usePrescriptionOrderSteps()
 const messageRef = ref({
   msg:'',
   show:false,
