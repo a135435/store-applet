@@ -84,7 +84,7 @@ const viewPres = ()=>{
 }
 const GetPrescriptionGetRecord = (e:number) => {
   PrescriptionGetRecord(e).then(res=>{
-    if (res.status == 1){
+    if (res.status == 1 || res.status == 2){
       clearInterval(time.value)
       redirectTo({
         url: RouteName.PrescriptionPlaceOrder,
