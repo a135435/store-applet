@@ -162,9 +162,9 @@
         </view>
         </view>
         <view class="buttonGroup">
-                <view :class="['btnLeft',datailData.status == 1?'leftWidth':'btnWidth']">
-                    <van-button color="#F8F8F8" round type="default" @click="onCancel(datailData.id)">删除</van-button>
-                </view>
+<!--                <view :class="['btnLeft',datailData.status == 1?'leftWidth':'btnWidth']">-->
+<!--                    <van-button color="#F8F8F8" round type="default" @click="onCancel(datailData.id)">删除</van-button>-->
+<!--                </view>-->
                 <view class="btnRight" v-if="datailData.status == 1?true:false">
                     <van-button @click="placeOrder(datailData.id)"
                 round type="primary">下单购买</van-button></view>
@@ -366,14 +366,33 @@ const placeOrder = async(id) => {
           res = await TherapyPres(id);
       }
       const orderInfo = encodeURIComponent(JSON.stringify(res));
-      navigateTo({
-          // url:`/pages/Order/confirmOrder/index?orderInfo=${orderInfo}`
-          url:RouteName.OrderConfirm,
-          props:{
-              orderInfo:orderInfo,
-              placeOrder:placeOrderKey.value
+      if (datailData.value.orderJumpFlag === 1){
+        // 跳转收银台
+        await navigateTo({
+          url: RouteName.Pay,
+          props: {
+            orderCode: datailData.value.orderCode,
+            placeOrder: placeOrderKey.value,
           }
-      })
+        })
+      }else if (datailData.value.orderJumpFlag === 0){
+        // 跳转订单确认
+        await navigateTo({
+          url: RouteName.OrderConfirm,
+          props: {
+            orderInfo: orderInfo
+          }
+        })
+      }else if (datailData.value.orderJumpFlag === 2){
+        // 订单详情页
+        await navigateTo({
+          url: RouteName.OrderDetail,
+          props: {
+            orderCode: datailData.value.orderCode,
+            placeOrder: placeOrderKey.value,
+          }
+        })
+      }
   }
   catch (e) {
     messageRef.value.msg = `处方单确认失败：${e}`
@@ -519,7 +538,7 @@ const placeOrder = async(id) => {
     }
     .btnRight {
         margin-left: 10rpx;
-        width: 70%;
+        width: 100%;
         ::v-deep button {
             width: 100%;
             color: #fff !important;

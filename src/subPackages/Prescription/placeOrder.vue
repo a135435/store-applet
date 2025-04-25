@@ -133,6 +133,8 @@ const id = ref<number>(0)
 const placeOrderKey = ref<string>('')
 const name = ref<string>('')
 const platform = ref<string>('')
+const orderCode = ref<string>('')
+const orderJumpFlag = ref<number>(0)
 const images = ref<string>('')
 const userImages = ref<string>('')
 // 跳转处方详情
@@ -154,13 +156,40 @@ const PostPres = async() => {
       res= await TherapyPres(id.value);
     }
     const orderInfo = encodeURIComponent(JSON.stringify(res));
-    await redirectTo({
-      url: RouteName.OrderConfirm,
-      props:{
-        orderInfo:orderInfo,
-        placeOrder:placeOrderKey.value
-      }
-    })
+    // await redirectTo({
+    //   url: RouteName.OrderConfirm,
+    //   props:{
+    //     orderInfo:orderInfo,
+    //     placeOrder:placeOrderKey.value
+    //   }
+    // })
+    if (orderJumpFlag.value === 1){
+      // 跳转收银台
+      await redirectTo({
+        url: RouteName.Pay,
+        props: {
+          orderCode: orderCode.value,
+          placeOrder: placeOrderKey.value,
+        }
+      })
+    }else if (orderJumpFlag.value === 0){
+      // 跳转订单确认
+      await redirectTo({
+        url: RouteName.OrderConfirm,
+        props: {
+          orderInfo: orderInfo
+        }
+      })
+    }else if (orderJumpFlag.value === 2){
+      // 订单详情页
+      await redirectTo({
+        url: RouteName.OrderDetail,
+        props: {
+          orderCode: orderCode.value,
+          placeOrder: placeOrderKey.value,
+        }
+      })
+    }
   }
   catch (e) {
     messageRef.value.msg = `处方单确认失败：${e}`
@@ -172,6 +201,8 @@ const getPres = (id) => {
   PrescriptionGetRecord(id).then(res=>{
     name.value = res.doctorName.slice(0,1) + '医生'
     platform.value = res.platform
+    orderCode.value = res.orderCode
+    orderJumpFlag.value = res.orderJumpFlag
     images.value = res.doctorImg
   }).catch (e=>{
     messageRef.value.msg = `获取医生信息失败：${e}`
