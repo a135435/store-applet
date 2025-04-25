@@ -366,7 +366,7 @@ const memberCreateOrder = (createOrderData) => {
 const createPlaceOrder = (createOrderData) => {
 	placeCreateOrder(createOrderData, requestNo.value).then(res => {
 		if (isPrescription.value) {
-			toEditPrescription(res)
+			toEditPrescription(res,1)
 			return
 		}else{
 			redirectTo({
