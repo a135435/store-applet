@@ -380,7 +380,8 @@ const placeOrder = async(id) => {
         await navigateTo({
           url: RouteName.OrderConfirm,
           props: {
-            orderInfo: orderInfo
+            orderInfo: orderInfo,
+            placeOrder:placeOrderKey.value
           }
         })
       }else if (datailData.value.orderJumpFlag === 2){

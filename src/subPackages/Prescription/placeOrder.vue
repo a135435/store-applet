@@ -177,7 +177,8 @@ const PostPres = async() => {
       await redirectTo({
         url: RouteName.OrderConfirm,
         props: {
-          orderInfo: orderInfo
+          orderInfo: orderInfo,
+          placeOrder:placeOrderKey.value
         }
       })
     }else if (orderJumpFlag.value === 2){

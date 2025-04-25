@@ -69,14 +69,42 @@ const placeOrder = async(id) => {
             res = await TherapyPres(id);
         }
         const orderInfo = encodeURIComponent(JSON.stringify(res));
-        navigateTo({
-            // url:`/pages/Order/confirmOrder/index?orderInfo=${orderInfo}`
-            url:RouteName.OrderConfirm,
-            props:{
-                orderInfo:orderInfo,
-                placeOrder:props.placeOrderKey
+        // navigateTo({
+        //     // url:`/pages/Order/confirmOrder/index?orderInfo=${orderInfo}`
+        //     url:RouteName.OrderConfirm,
+        //     props:{
+        //         orderInfo:orderInfo,
+        //         placeOrder:props.placeOrderKey
+        //     }
+        // })
+        if (props.info.orderJumpFlag === 1){
+          // 跳转收银台
+          await navigateTo({
+            url: RouteName.Pay,
+            props: {
+              orderCode: props.info.orderCode,
+              placeOrder: props.placeOrderKey
             }
-        })
+          })
+        }else if (props.info.orderJumpFlag === 0){
+          // 跳转订单确认
+          await navigateTo({
+            url: RouteName.OrderConfirm,
+            props: {
+              orderInfo: orderInfo,
+              placeOrder:props.placeOrderKey
+            }
+          })
+        }else if (props.info.orderJumpFlag === 2){
+          // 订单详情页
+          await navigateTo({
+            url: RouteName.OrderDetail,
+            props: {
+              orderCode: props.info.orderCode,
+              placeOrder: props.placeOrderKey
+            }
+          })
+        }
     }
     catch (e) {
         await uni.showToast({
