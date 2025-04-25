@@ -176,6 +176,8 @@ export default function () {
         updateTime: '',
         // 每次购买数量上限
         upper: 0,
+        // 商品类型 1=药品；2=疗法；3=普通商品
+        type: 0,
     }]
     //订单列表
     const order_List = [{
