@@ -10,7 +10,7 @@
             <view v-if="datailData.status==0?true:false" class="pending font-size">
                 医生确认信息后将为你开处方单，请稍等...
             </view>
-            <view v-if="datailData.status==1?true:false" class="lssued">
+            <view v-if="datailData.status==1 || datailData.status==2" class="lssued">
                     <van-cell-group :border="false">
                     <van-field
                         :border="false"
@@ -165,7 +165,7 @@
 <!--                <view :class="['btnLeft',datailData.status == 1?'leftWidth':'btnWidth']">-->
 <!--                    <van-button color="#F8F8F8" round type="default" @click="onCancel(datailData.id)">删除</van-button>-->
 <!--                </view>-->
-                <view class="btnRight" v-if="datailData.status == 1?true:false">
+                <view class="btnRight" v-if="datailData.status == 1 || datailData.status == 2">
                     <van-button @click="placeOrder(datailData.id)"
                 round type="primary">下单购买</van-button></view>
         </view>
