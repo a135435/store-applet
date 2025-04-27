@@ -150,29 +150,24 @@ const viewPres = ()=>{
 const PostPres = async() => {
   try{
     let res = null
+    let obj = null
     if(placeOrderKey.value == '1'){
       res = await placeTherapyPresConfirmOrder(id.value);
     }else {
       res= await TherapyPres(id.value);
     }
+    obj = await PrescriptionGetRecord(id.value)
     const orderInfo = encodeURIComponent(JSON.stringify(res));
-    // await redirectTo({
-    //   url: RouteName.OrderConfirm,
-    //   props:{
-    //     orderInfo:orderInfo,
-    //     placeOrder:placeOrderKey.value
-    //   }
-    // })
-    if (orderJumpFlag.value === 1){
+    if (obj.orderJumpFlag === 1){
       // 跳转收银台
       await redirectTo({
         url: RouteName.Pay,
         props: {
-          orderCode: orderCode.value,
+          orderCode: obj.orderCode,
           placeOrder: placeOrderKey.value,
         }
       })
-    }else if (orderJumpFlag.value === 0){
+    }else if (obj.orderJumpFlag === 0){
       // 跳转订单确认
       await redirectTo({
         url: RouteName.OrderConfirm,
@@ -181,12 +176,12 @@ const PostPres = async() => {
           placeOrder:placeOrderKey.value
         }
       })
-    }else if (orderJumpFlag.value === 2){
+    }else if (obj.orderJumpFlag === 2){
       // 订单详情页
       await redirectTo({
         url: RouteName.OrderDetail,
         props: {
-          orderCode: orderCode.value,
+          orderCode: obj.orderCode,
           placeOrder: placeOrderKey.value,
         }
       })
