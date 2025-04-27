@@ -312,7 +312,7 @@
             </van-col>
           </van-row>
         </view>
-        <view v-if="OrderData.presId && (OrderData.orderItemDTOList[0].type == 2 && OrderData.presStatus != PrescriptionStatus.NonPrescription)" class="prescription-message">
+        <view v-if="OrderData.presId && OrderData.attribute == OrderGoodsAttribute.Prescription" class="prescription-message">
           <view v-if="!PresShow" class="closeRecipeInfo" @click="showModelClick(0)">
             展开处方单信息
             <van-image width="28rpx" fit="contain" height="28rpx" src="../../../static/images/order/pull_down.png" />
@@ -350,7 +350,7 @@
             <van-button round type="default" @click="buttonClick('请确认是否取消该交易')">取消订单</van-button>
           </view>
           <view class="right-button" >
-            <van-button round type="primary" v-if="OrderData.presStatus == PrescriptionStatus.Pending"  @click="toViewPrescription(OrderData.presLink || '',{orderCode:OrderData.code,placeOrder:0,presId:OrderData.presId})" >去开处方</van-button>
+            <van-button round type="primary" v-if="OrderData.presStatus == PrescriptionStatus.Pending"  @click="toViewPrescription(OrderData.presLink || '',{orderCode:OrderData.code,placeOrder:0,presId:OrderData.presId})" >问诊开方</van-button>
             <van-button round type="primary" @click="buttonClick(null)" v-else>去支付</van-button>
           </view>
           
@@ -359,7 +359,7 @@
       <view v-else-if="OrderData.status == OrderStatusEnum.Unpaid" class="details-operation" >
         <view class="details-button1" style="grid-template-columns: 1fr 1fr 1fr;" >
           <view class="right-button" style="grid-column: 3">
-            <van-button round type="primary" v-if="OrderData.presStatus == PrescriptionStatus.Pending"  @click="toViewPrescription(OrderData.presLink || '',{orderCode:OrderData.code,placeOrder:1,presId:OrderData.presId})" >去开处方</van-button>
+            <van-button round type="primary" v-if="OrderData.presStatus == PrescriptionStatus.Pending"  @click="toViewPrescription(OrderData.presLink || '',{orderCode:OrderData.code,placeOrder:1,presId:OrderData.presId})" >问诊开方</van-button>
             <van-button round type="primary" v-else @click="placeOrderPay()">帮客户付款</van-button>
           </view>
         </view>
@@ -403,11 +403,11 @@ import ToastBanner from "@/components/ToastBanner/index.vue";;
 import { routesMap } from '@/routes/maps';
 import { onShareAppMessage } from '@dcloudio/uni-app'
 import prescriptionOrderSteps from "@/subPackages/Order/components/prescriptionOrderSteps.vue";
-import { PrescriptionStatus } from "@/enum/orderTypesEnum";
+import { PrescriptionStatus,OrderGoodsAttribute } from "@/enum/orderTypesEnum";
 import  useConfirmOrder  from "@/subPackages/Order/hooks/useConfirmOrder";
 const { toViewPrescription } = useConfirmOrder()
 import { usePrescriptionOrderSteps } from "@/subPackages/Order/hooks/usePrescriptionOrderSteps";
-const { isShowPrescriptionSteps } = usePrescriptionOrderSteps()
+const { isShowPrescriptionSteps } = usePrescriptionOrderSteps();
 const { jumpToUrl } = useCommon()
 const { getRectSizeInfo, rectInfo } = userRectInfo()
 const id = ref<string>('')
@@ -585,7 +585,7 @@ const GetOrderParticulars = (id:string,token?:string)=>{
   })
 }
 async function getDetail(){
-  if (OrderData.value.orderItemDTOList[0].type == 2 && OrderData.value.presStatus != PrescriptionStatus.NonPrescription) {
+  if (OrderData.value.attribute == OrderGoodsAttribute.Prescription) {
     try {
       datailData.value = await GetPresctiptDetail(OrderData.value.presId)
     }

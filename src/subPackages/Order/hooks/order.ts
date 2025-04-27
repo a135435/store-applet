@@ -344,7 +344,7 @@ export default function () {
         },
         {
             value: "待付款",
-            operation_left: "取消交易",
+            operation_left: "取消订单",
             operation_right: "付款",
         },
         {

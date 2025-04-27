@@ -111,7 +111,7 @@
                   size="small"
                   @click="toViewPrescription(item.presLink || '',{orderCode:item.code,placeOrder:placeOrder == '1' ? 1 : 0,presId:item.presId})"
                   :custom-style="customBtn_right"
-              >去开处方</van-button>
+              >问诊开方</van-button>
               <van-button
                   v-show="Card_static_list[item.status].operation_right && item.presStatus != PrescriptionStatus.Pending"
                   size="small"
