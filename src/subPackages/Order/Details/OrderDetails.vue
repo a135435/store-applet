@@ -585,13 +585,16 @@ const GetOrderParticulars = (id:string,token?:string)=>{
   })
 }
 async function getDetail(){
-  try {
-    datailData.value = await GetPresctiptDetail(OrderData.value.presId)
+  if (OrderData.value.orderItemDTOList[0].type == 2 && OrderData.value.presStatus != PrescriptionStatus.NonPrescription) {
+    try {
+      datailData.value = await GetPresctiptDetail(OrderData.value.presId)
+    }
+    catch(e){
+      messageRef.value.msg = `获取处方详情失败：${e}`
+      messageRef.value.show = true
+    }
   }
-  catch(e){
-    messageRef.value.msg = `获取处方详情失败：${e}`
-    messageRef.value.show = true
-  }
+  
 }
 // 获取订单详情(微信跳转)
 const GetOrderConfirmDetails = () => {
