@@ -312,7 +312,7 @@
             </van-col>
           </van-row>
         </view>
-        <view v-if="OrderData.presId && OrderData.attribute == OrderGoodsAttribute.Prescription" class="prescription-message">
+        <view v-if="OrderData.presId && OrderData.attribute == OrderGoodsAttribute.Therapy" class="prescription-message">
           <view v-if="!PresShow" class="closeRecipeInfo" @click="showModelClick(0)">
             展开处方单信息
             <van-image width="28rpx" fit="contain" height="28rpx" src="../../../static/images/order/pull_down.png" />
@@ -585,7 +585,7 @@ const GetOrderParticulars = (id:string,token?:string)=>{
   })
 }
 async function getDetail(){
-  if (OrderData.value.attribute == OrderGoodsAttribute.Prescription) {
+  if (OrderData.value.attribute == OrderGoodsAttribute.Therapy) {
     try {
       datailData.value = await GetPresctiptDetail(OrderData.value.presId)
     }
