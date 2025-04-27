@@ -60,7 +60,7 @@ export interface PrescriptionAddParams {
     [property: string]: any;
 }
 export interface PrescriptionGetRecordParams {
-    id:number
+    id:any
 }
 export interface PrescriptionAddData {
     /**
