@@ -88,15 +88,16 @@ export default function useConfirmOrder() {
           mask: true,
         });
         if (isConfirmOrder()) {
-          redirectTo({
-            url: RouteName.OrderDetail,
-            props: {
-              orderCode,
-              placeOrder,
-            },
-          });
+          setTimeout(() => {
+            redirectTo({
+                url: RouteName.OrderDetail,
+                props: {
+                    orderCode,
+                    placeOrder,
+                },
+            });
+          }, 1500);
         }
-        
         wx.hideLoading({ noConflict: true });
       });
   };
