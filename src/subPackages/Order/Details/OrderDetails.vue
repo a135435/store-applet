@@ -26,7 +26,11 @@
             </van-col>
             <van-col span="18">
               <van-row gutter="16">
-                <text class="status-title" @click="toViewPrescription(OrderData.presLink || '',{orderCode:OrderData.code,placeOrder:placeOrder == '1' ? 1 : 0,presId:OrderData.presId})" v-if="OrderData.presStatus == PrescriptionStatus.Pending">请补充处方信息 <van-icon name="arrow" /></text>
+                <text class="status-title" 
+                  v-if="OrderData.presStatus == PrescriptionStatus.Pending && OrderData.attribute == OrderGoodsAttribute.Prescription"
+                  @click="toViewPrescription(OrderData.presLink || '',{orderCode:OrderData.code,placeOrder:placeOrder == '1' ? 1 : 0,presId:OrderData.presId})" 
+                  >请补充处方信息 <van-icon name="arrow" />
+                </text>
                 <text class="status-title" v-else>{{ order_completeType[OrderData.completeType].name || order_static[OrderData.status].name }}</text>
               </van-row>
               <van-row gutter="16">
@@ -350,7 +354,11 @@
             <van-button round type="default" @click="buttonClick('请确认是否取消该交易')">取消订单</van-button>
           </view>
           <view class="right-button" >
-            <van-button round type="primary" v-if="OrderData.presStatus == PrescriptionStatus.Pending"  @click="toViewPrescription(OrderData.presLink || '',{orderCode:OrderData.code,placeOrder:0,presId:OrderData.presId})" >问诊开方</van-button>
+            <van-button round type="primary" 
+              v-if="OrderData.presStatus == PrescriptionStatus.Pending && OrderData.attribute == OrderGoodsAttribute.Prescription"  
+              @click="toViewPrescription(OrderData.presLink || '',{orderCode:OrderData.code,placeOrder:0,presId:OrderData.presId})" >
+              问诊开方
+            </van-button>
             <van-button round type="primary" @click="buttonClick(null)" v-else>去支付</van-button>
           </view>
           
@@ -359,7 +367,11 @@
       <view v-else-if="OrderData.status == OrderStatusEnum.Unpaid" class="details-operation" >
         <view class="details-button1" style="grid-template-columns: 1fr 1fr 1fr;" >
           <view class="right-button" style="grid-column: 3">
-            <van-button round type="primary" v-if="OrderData.presStatus == PrescriptionStatus.Pending"  @click="toViewPrescription(OrderData.presLink || '',{orderCode:OrderData.code,placeOrder:1,presId:OrderData.presId})" >问诊开方</van-button>
+            <van-button round type="primary" 
+              v-if="OrderData.presStatus == PrescriptionStatus.Pending && OrderData.attribute == OrderGoodsAttribute.Prescription"  
+              @click="toViewPrescription(OrderData.presLink || '',{orderCode:OrderData.code,placeOrder:1,presId:OrderData.presId})" >
+              问诊开方
+            </van-button>
             <van-button round type="primary" v-else @click="placeOrderPay()">帮客户付款</van-button>
           </view>
         </view>
