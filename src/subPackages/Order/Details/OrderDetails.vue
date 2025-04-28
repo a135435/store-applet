@@ -27,7 +27,7 @@
             <van-col span="18">
               <van-row gutter="16">
                 <text class="status-title" 
-                  v-if="OrderData.presStatus == PrescriptionStatus.Pending && OrderData.attribute == OrderGoodsAttribute.Prescription"
+                  v-if="OrderData.presStatus == PrescriptionStatus.Pending && OrderData.attribute == OrderGoodsAttribute.Prescription && OrderData.status == OrderStatusEnum.Unpaid"
                   @click="toViewPrescription(OrderData.presLink || '',{orderCode:OrderData.code,placeOrder:placeOrder == '1' ? 1 : 0,presId:OrderData.presId})" 
                   >请补充处方信息 <van-icon name="arrow" />
                 </text>

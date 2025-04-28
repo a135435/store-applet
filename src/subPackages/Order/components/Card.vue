@@ -98,7 +98,7 @@
               >分享给客户</van-button>
               <van-button
                   v-if="item.attribute == OrderGoodsAttribute.Prescription
-                  ? item.presStatus == PrescriptionStatus.Pending
+                  ? item.presStatus == PrescriptionStatus.Pending && item.status == OrderStatusEnum.Unpaid
                   : false"
                   size="small"
                   @click="toViewPrescription(item.presLink || '',{orderCode:item.code,placeOrder:1,presId:item.presId})"
@@ -113,7 +113,7 @@
                   :custom-style="customBtn_left"
               >{{ Card_static_list[item.status].operation_left}}</van-button>
               <van-button
-                  v-if="item.presStatus == PrescriptionStatus.Pending && item.attribute == OrderGoodsAttribute.Prescription"
+                  v-if="item.presStatus == PrescriptionStatus.Pending && item.attribute == OrderGoodsAttribute.Prescription && item.status == OrderStatusEnum.Unpaid"
                   size="small"
                   @click="toViewPrescription(item.presLink || '',{orderCode:item.code,placeOrder:0,presId:item.presId})"
                   :custom-style="customBtn_right"
