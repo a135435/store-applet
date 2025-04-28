@@ -1,4 +1,4 @@
-import { PrescriptionStatus } from "@/enum/orderTypesEnum";
+import { PrescriptionStatus,OrderGoodsAttribute } from "@/enum/orderTypesEnum";
 export interface card_list {
     code: string;
     id: number;
@@ -22,7 +22,8 @@ export interface card_list {
         hours:0,
         minutes:0,
         seconds:0
-    }
+    },
+    attribute:OrderGoodsAttribute
 }
 
 export interface afterSale_list {

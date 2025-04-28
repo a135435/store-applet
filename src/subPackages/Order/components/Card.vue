@@ -78,24 +78,30 @@
           <view class="item-btn">
             <view v-if="props.placeOrder == '1'" style="float: right;margin-top: 24rpx">
               <van-button
-                  v-show="item.status == OrderStatusEnum.Unpaid && item.presStatus != PrescriptionStatus.Pending "
-                  size="small"
-                  type="primary"
-                  round
-                  custom-style="height:44rpx;font-size:24rpx;padding:4rpx 24rpx;"
-                  @click="placeOrderPay(item.code)"
+                v-if="(item.attribute == OrderGoodsAttribute.Prescription
+                ? (item.presStatus != PrescriptionStatus.Pending && item.status == OrderStatusEnum.Unpaid)
+                : item.status == OrderStatusEnum.Unpaid)"
+                size="small"
+                type="primary"
+                round
+                custom-style="height:44rpx;font-size:24rpx;padding:4rpx 24rpx;"
+                @click="placeOrderPay(item.code)"
               >帮客户付款</van-button>
               <van-button
-                  v-show="item.status == OrderStatusEnum.Unpaid && item.presStatus != PrescriptionStatus.Pending"
+                  v-if="item.attribute == OrderGoodsAttribute.Prescription
+                  ? item.presStatus != PrescriptionStatus.Pending
+                  : true"
                   size="small"
                   open-type="share"
                   :dataset="{orderCode:item.code}"
                   :custom-style="customBtn_right"
               >分享给客户</van-button>
               <van-button
-                  v-if="item.presStatus == PrescriptionStatus.Pending"
+                  v-if="item.attribute == OrderGoodsAttribute.Prescription
+                  ? item.presStatus == PrescriptionStatus.Pending
+                  : false"
                   size="small"
-                  @click="toViewPrescription(item.presLink || '',{orderCode:item.code,placeOrder:placeOrder == '1' ? 1 : 0,presId:item.presId})"
+                  @click="toViewPrescription(item.presLink || '',{orderCode:item.code,placeOrder:1,presId:item.presId})"
                   :custom-style="customBtn_right"
               >问诊开方</van-button>
             </view>
@@ -107,13 +113,13 @@
                   :custom-style="customBtn_left"
               >{{ Card_static_list[item.status].operation_left}}</van-button>
               <van-button
-                  v-if="item.presStatus == PrescriptionStatus.Pending"
+                  v-if="item.presStatus == PrescriptionStatus.Pending && item.attribute == OrderGoodsAttribute.Prescription"
                   size="small"
-                  @click="toViewPrescription(item.presLink || '',{orderCode:item.code,placeOrder:placeOrder == '1' ? 1 : 0,presId:item.presId})"
+                  @click="toViewPrescription(item.presLink || '',{orderCode:item.code,placeOrder:0,presId:item.presId})"
                   :custom-style="customBtn_right"
               >问诊开方</van-button>
               <van-button
-                  v-show="Card_static_list[item.status].operation_right && item.presStatus != PrescriptionStatus.Pending"
+                  v-else-if="Card_static_list[item.status].operation_right"
                   size="small"
                   @click="buttonClick(true,item,item.completeType)"
                   :custom-style="customBtn_right"
@@ -149,7 +155,7 @@ import {orderItemType, OrderStatusEnum, OrderTypeEnum} from "@/subPackages/Order
 import {OrderFromType} from "@/enum/goodsTypeEnum";
 import ToastBanner from "@/components/ToastBanner/index.vue";
 import PrescriptionType from "@/subPackages/Order/components/prescriptionType.vue";
-import { PrescriptionStatus } from "@/enum/orderTypesEnum";
+import { PrescriptionStatus,OrderGoodsAttribute } from "@/enum/orderTypesEnum";
 import  useConfirmOrder  from "@/subPackages/Order/hooks/useConfirmOrder";
 const { toViewPrescription } = useConfirmOrder()
 import { usePrescriptionOrderSteps } from "@/subPackages/Order/hooks/usePrescriptionOrderSteps";
