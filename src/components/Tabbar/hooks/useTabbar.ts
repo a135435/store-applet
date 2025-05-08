@@ -23,7 +23,9 @@ const navigationPageEnum = {
     /**普通商品分类列表 */
     7:'Video',
     /**分销二维码场景下的商品页（分类页） */
-    8:'DistributionGoods'
+    8:'DistributionGoods',
+    /**问诊 */
+    9:'Inquiry'
 }
 
 const navigationMap = {
@@ -81,12 +83,19 @@ const navigationMap = {
         "text": "商品",
         "iconPath": "/static/images/tabbar/classification.png",
         "selectedIconPath": "/static/images/tabbar/classification-selected.png"
+    },
+    [navigationPageEnum[9]]: {
+        "pagePath": routesMap[RouteName.Inquiry].path,
+        "text": "问诊",
+        "iconPath": "/static/images/tabbar/inquiry.png",
+        "selectedIconPath": "/static/images/tabbar/inquiry-selected.png"
     }
 }
 
 const defaultNavigation = [
     navigationMap[navigationPageEnum[0]],
-    // navigationMap[navigationPageEnum[1]],
+    navigationMap[navigationPageEnum[9]],
+    navigationMap[navigationPageEnum[1]],
     navigationMap[navigationPageEnum[2]],
     navigationMap[navigationPageEnum[3]]
 ]
@@ -112,7 +121,8 @@ export function useTabbar() {
                 if (distributionStore.isDistributionScene) {
                     navigationList = distributionNavigation
                 }else{
-                    const resp = await listNavigationConfig()
+                    // const resp = await listNavigationConfig()
+                    const resp = []
                     if (!resp.length) {
                         navigationList = defaultNavigation
                     }

@@ -33,6 +33,7 @@ export const prodConfig:PagesConfig = {
 		routesMap[RouteName.Video],
 		routesMap[RouteName.CollectionVideoDetail],
 		routesMap[RouteName.VideoMyPage],
+		routesMap[RouteName.Inquiry],
 	],
 	"subPackages": [
 		{
@@ -217,6 +218,12 @@ export const prodConfig:PagesConfig = {
 				"text": "视频",
 				"iconPath":"static/images/tabbar/home.png",
 				"selectedIconPath":"static/images/tabbar/home-selected.png",
+			},
+			{
+				"pagePath": routesMap[RouteName.Inquiry].path,
+				"text": "问诊",
+				"iconPath":"static/images/tabbar/inquiry.png",
+				"selectedIconPath":"static/images/tabbar/inquiry-selected.png",
 			}
 		]
 	}

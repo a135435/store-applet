@@ -17,7 +17,9 @@ export const enum RouteName{
     /** 搜索 */
     Search = 'jw-store-mp-search',
     /** webview */
-    Webview = 'jw-store-mp-webview'
+    Webview = 'jw-store-mp-webview',
+    /** 问诊 */
+    Inquiry = 'jw-store-mp-inquiry',
 }
 
 export const enum RouteName{
