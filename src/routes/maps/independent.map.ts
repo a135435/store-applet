@@ -43,7 +43,8 @@ export const Independent:RoutesMap = {
         "path": "pages/Inquiry/index",
         "style": {
             "navigationBarTitleText": "问诊",
-            "enablePullDownRefresh": false
+            "enablePullDownRefresh": false,
+            "navigationStyle": "custom"
         }
     }
 }

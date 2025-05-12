@@ -52,6 +52,7 @@
     "@dcloudio/uni-mp-toutiao": "3.0.0-3081220230817001",
     "@dcloudio/uni-mp-weixin": "3.0.0-3081220230817001",
     "@dcloudio/uni-quickapp-webview": "3.0.0-3081220230817001",
+    "@tencentcloud/chat": "^3.5.4",
     "aegis-mp-sdk": "^1.39.1",
     "crypto-js": "^4.2.0",
     "dayjs": "^1.11.10",

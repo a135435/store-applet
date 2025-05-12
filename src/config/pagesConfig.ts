@@ -109,6 +109,15 @@ export const prodConfig:PagesConfig = {
 				routesMap[RouteName.Check],
 				// routesMap[RouteName.News],
 			])
+		},
+		{
+			"root": "subPackages/Inquiry",
+			/** 问诊相关 */
+			"pages": getSubPackagesUrl([
+				routesMap[RouteName.InquiryDoctorList],
+				routesMap[RouteName.InquiryDoctorSearch],
+				routesMap[RouteName.InquiryDoctorDetail],
+			])
 		}
 	],
 	// "easycom": {
@@ -169,7 +178,8 @@ export const prodConfig:PagesConfig = {
 			"van-count-down":"/wxcomponents/vant/count-down/index",
 			"van-progress":"/wxcomponents/vant/progress/index",
 			"van-config-provider":"/wxcomponents/vant/config-provider/index",
-			"van-skeleton": "/wxcomponents/vant/skeleton/index"
+			"van-skeleton": "/wxcomponents/vant/skeleton/index",
+			"van-sticky": "/wxcomponents/vant/sticky/index"
 		}
 	},
 	"tabBar": {

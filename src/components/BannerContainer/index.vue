@@ -25,10 +25,10 @@ import rightIcon from "@/static/images/user/rightArrow.png"
 import { useCommon } from "@/hooks"
 const props = withDefaults(defineProps<{
     title: string;
-    lineColor: string;
-    bgColor: string;
-    isShowTitle: boolean;
-    isShowLine: boolean;
+    lineColor?: string;
+    bgColor?: string;
+    isShowTitle?: boolean;
+    isShowLine?: boolean;
     customStyle?: StyleValue;
     isShowMore?: boolean;
     isShowHeaderBorder?: boolean;

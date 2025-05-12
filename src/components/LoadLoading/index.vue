@@ -13,8 +13,8 @@ interface StatusMap {
 }
 interface Props {
 	show: boolean;
-	status: 'loading' | 'noData',
-	statusMap: StatusMap,
+	status?: 'loading' | 'noData',
+	statusMap?: StatusMap,
 	customStyle?: StyleValue;
 }
 const props = withDefaults(defineProps<Props>(), {

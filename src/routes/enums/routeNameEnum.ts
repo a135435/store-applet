@@ -122,3 +122,13 @@ export const enum RouteName{
     /** 资讯 */
     News = 'jw-group-mp-news',
 }
+
+export const enum RouteName{
+    /** 医生列表 */
+    InquiryDoctorList = 'jw-group-mp-doctor-list',
+    /** 医生搜索 */
+    InquiryDoctorSearch = 'jw-group-mp-doctor-search',
+    /** 医生首页 */
+    InquiryDoctorDetail = 'jw-group-mp-doctor-detail',
+}
+
