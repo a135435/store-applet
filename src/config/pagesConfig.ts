@@ -117,6 +117,8 @@ export const prodConfig:PagesConfig = {
 				routesMap[RouteName.InquiryDoctorList],
 				routesMap[RouteName.InquiryDoctorSearch],
 				routesMap[RouteName.InquiryDoctorDetail],
+				routesMap[RouteName.InquirySymptomDescription],
+				routesMap[RouteName.InquiryPending],
 			])
 		}
 	],

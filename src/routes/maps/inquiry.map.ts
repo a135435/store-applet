@@ -25,5 +25,22 @@ export const Inquiry:RoutesMap = {
             "enablePullDownRefresh": false,
             "navigationStyle": "custom"
         }
+    },
+    [RouteName.InquirySymptomDescription]:{
+        "path": "subPackages/Inquiry/SymptomDescription/index",
+        "style": {
+            "navigationBarTitleText": "症状描述",
+            "enablePullDownRefresh": false,
+            "navigationBarBackgroundColor": "#fff"
+        }
+    },
+    [RouteName.InquiryPending]:{
+        "path": "subPackages/Inquiry/DiagnosePending/index",
+        "style": {
+            "navigationBarTitleText": "待接诊",
+            "enablePullDownRefresh": false,
+            "navigationBarBackgroundColor": "#fff"
+        }
     }
+    
 }

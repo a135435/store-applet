@@ -52,7 +52,6 @@
   <view class="doctor-search-content" :style="{paddingTop: `${tabBarHeight}rpx`}" >
     <view class="doctor-list" v-if="doctorList.length">
       <DoctorCard v-for="item in doctorList" :key="item.id" :item="item" />
-      <LoadLoading :show="doctorListInfo.loading" />
     </view>
     <view
       class="doctor-list-empty"
@@ -91,12 +90,13 @@ const tabBarHeight = computed(() => {
 });
 
 const departmentSatus = reactive({
-  firstActive: 0,
-  secondaryActive: 0,
+  firstActive: '0',
+  secondaryActive: '0',
 });
 
 const firstTabsChange = (e) => {
   departmentSatus.firstActive = e.detail.name;
+  departmentSatus.secondaryActive = 'all';
   setSecondaryDepartmentList(e.detail.name);
   pageVO.current = 1
   searchId.value = e.detail.name
@@ -113,10 +113,14 @@ const secondaryTabsChange = (e) => {
 
 /** 获取二级列表 */
 const setSecondaryDepartmentList = (id) => {
+  console.log(id);
+  
   const item = firstdepartmentList.value.find((item) => item.id == id);
+  console.log(item);
+  
   secondaryDepartmentList.value = [
     {
-      id: 1,
+      id: 'all',
       name: "全部",
     },
     ...(item.children || []),
@@ -125,6 +129,7 @@ const setSecondaryDepartmentList = (id) => {
 
 onLoad(() => {
   getDepartmentListFn();
+  getDoctorList();
 });
 
 /** 一级科室列表 */
@@ -142,7 +147,7 @@ const getDepartmentListFn = async () => {
     .then((res) => {
       firstdepartmentList.value = [
         {
-          id: 1,
+          id: 'all',
           name: "全部",
         },
         ...res,
@@ -158,7 +163,7 @@ const getDepartmentListFn = async () => {
     });
 };
 
-const searchId = ref(0);
+const searchId = ref('all');
 const pageVO = reactive({
   current: 1,
   size: 10,
@@ -176,25 +181,29 @@ const doctorListInfo = reactive<ListInfo>({
 
 /** 获取医生列表 */
 const getDoctorList = async () => {
-  doctorListInfo.loading = true
+  uni.showLoading({
+    title: "加载中...",
+    mask: true,
+  });
   const params = {
     pageVO,
     data:{
-      departmentId: searchId.value,
+      departmentId: searchId.value == 'all' ? '' : searchId.value,
     }
   };
   doctorListById(params)
     .then((res) => {
-      doctorList.value.push(...res)
+      doctorList.value.push(...res.records)
+      doctorListInfo.total = res.total
       uni.hideLoading();
+      console.log(doctorList.value,'医生列表');
+      
     })
     .catch((err) => {
       uni.showToast({
         title: `获取医生列表失败:${err}`,
         icon:"none"
       })
-    }).finally(()=>{
-      doctorListInfo.loading = false
     })
 }
 
@@ -205,63 +214,63 @@ const jumpToUrl = () => {
 };
 
 const doctorList = ref([
-  {
-    avatar:
-      "https://sg-test-oss.jiuwei.cloud/store/image/20240719/68bd35be328ef07ab69b58e7b1bb1df0.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=minio%2F20250512%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20250512T014801Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=6174b1ec29e9faa757eb69136bf550fa6c2959b2344fa886a053293e70c12964",
-    name: "张三",
-    department: "皮肤科",
-    id: 1,
-    score: 4.8,
-    title: "主任医师",
-    hospital: "北京协和医院",
-    specialize:
-      "擅长治疗皮肤过敏、湿疹、荨麻疹痤疮、银屑病、白癜风等皮肤疾病长治疗皮肤过敏、湿疹、荨麻疹、痤疮、银屑病、白癜风等皮肤疾病",
-  },
-  {
-    avatar:
-      "https://sg-test-oss.jiuwei.cloud/store/image/20240719/68bd35be328ef07ab69b58e7b1bb1df0.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=minio%2F20250512%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20250512T014801Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=6174b1ec29e9faa757eb69136bf550fa6c2959b2344fa886a053293e70c12964",
-    name: "张三",
-    department: "皮肤科",
-    id: 2,
-    score: 4.8,
-    title: "主任医师",
-    hospital: "北京协和医院",
-    specialize:
-      "擅长治疗皮肤过敏、湿疹、荨麻疹痤疮、银屑病、白癜风等皮肤疾病长治疗皮肤过敏、湿疹、荨麻疹、痤疮、银屑病、白癜风等皮肤疾病",
-  },{
-    avatar:
-      "https://sg-test-oss.jiuwei.cloud/store/image/20240719/68bd35be328ef07ab69b58e7b1bb1df0.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=minio%2F20250512%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20250512T014801Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=6174b1ec29e9faa757eb69136bf550fa6c2959b2344fa886a053293e70c12964",
-    name: "张三",
-    department: "皮肤科",
-    id: 2,
-    score: 4.8,
-    title: "主任医师",
-    hospital: "北京协和医院",
-    specialize:
-      "擅长治疗皮肤过敏、湿疹、荨麻疹痤疮、银屑病、白癜风等皮肤疾病长治疗皮肤过敏、湿疹、荨麻疹、痤疮、银屑病、白癜风等皮肤疾病",
-  },{
-    avatar:
-      "https://sg-test-oss.jiuwei.cloud/store/image/20240719/68bd35be328ef07ab69b58e7b1bb1df0.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=minio%2F20250512%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20250512T014801Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=6174b1ec29e9faa757eb69136bf550fa6c2959b2344fa886a053293e70c12964",
-    name: "张三",
-    department: "皮肤科",
-    id: 2,
-    score: 4.8,
-    title: "主任医师",
-    hospital: "北京协和医院",
-    specialize:
-      "擅长治疗皮肤过敏、湿疹、荨麻疹痤疮、银屑病、白癜风等皮肤疾病长治疗皮肤过敏、湿疹、荨麻疹、痤疮、银屑病、白癜风等皮肤疾病",
-  },{
-    avatar:
-      "https://sg-test-oss.jiuwei.cloud/store/image/20240719/68bd35be328ef07ab69b58e7b1bb1df0.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=minio%2F20250512%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20250512T014801Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=6174b1ec29e9faa757eb69136bf550fa6c2959b2344fa886a053293e70c12964",
-    name: "张三",
-    department: "皮肤科",
-    id: 2,
-    score: 4.8,
-    title: "主任医师",
-    hospital: "北京协和医院",
-    specialize:
-      "擅长治疗皮肤过敏、湿疹、荨麻疹痤疮、银屑病、白癜风等皮肤疾病长治疗皮肤过敏、湿疹、荨麻疹、痤疮、银屑病、白癜风等皮肤疾病",
-  },
+  // {
+  //   avatar:
+  //     "https://sg-test-oss.jiuwei.cloud/store/image/20240719/68bd35be328ef07ab69b58e7b1bb1df0.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=minio%2F20250512%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20250512T014801Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=6174b1ec29e9faa757eb69136bf550fa6c2959b2344fa886a053293e70c12964",
+  //   name: "张三",
+  //   department: "皮肤科",
+  //   id: 1,
+  //   score: 4.8,
+  //   title: "主任医师",
+  //   hospital: "北京协和医院",
+  //   specialize:
+  //     "擅长治疗皮肤过敏、湿疹、荨麻疹痤疮、银屑病、白癜风等皮肤疾病长治疗皮肤过敏、湿疹、荨麻疹、痤疮、银屑病、白癜风等皮肤疾病",
+  // },
+  // {
+  //   avatar:
+  //     "https://sg-test-oss.jiuwei.cloud/store/image/20240719/68bd35be328ef07ab69b58e7b1bb1df0.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=minio%2F20250512%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20250512T014801Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=6174b1ec29e9faa757eb69136bf550fa6c2959b2344fa886a053293e70c12964",
+  //   name: "张三",
+  //   department: "皮肤科",
+  //   id: 2,
+  //   score: 4.8,
+  //   title: "主任医师",
+  //   hospital: "北京协和医院",
+  //   specialize:
+  //     "擅长治疗皮肤过敏、湿疹、荨麻疹痤疮、银屑病、白癜风等皮肤疾病长治疗皮肤过敏、湿疹、荨麻疹、痤疮、银屑病、白癜风等皮肤疾病",
+  // },{
+  //   avatar:
+  //     "https://sg-test-oss.jiuwei.cloud/store/image/20240719/68bd35be328ef07ab69b58e7b1bb1df0.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=minio%2F20250512%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20250512T014801Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=6174b1ec29e9faa757eb69136bf550fa6c2959b2344fa886a053293e70c12964",
+  //   name: "张三",
+  //   department: "皮肤科",
+  //   id: 2,
+  //   score: 4.8,
+  //   title: "主任医师",
+  //   hospital: "北京协和医院",
+  //   specialize:
+  //     "擅长治疗皮肤过敏、湿疹、荨麻疹痤疮、银屑病、白癜风等皮肤疾病长治疗皮肤过敏、湿疹、荨麻疹、痤疮、银屑病、白癜风等皮肤疾病",
+  // },{
+  //   avatar:
+  //     "https://sg-test-oss.jiuwei.cloud/store/image/20240719/68bd35be328ef07ab69b58e7b1bb1df0.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=minio%2F20250512%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20250512T014801Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=6174b1ec29e9faa757eb69136bf550fa6c2959b2344fa886a053293e70c12964",
+  //   name: "张三",
+  //   department: "皮肤科",
+  //   id: 2,
+  //   score: 4.8,
+  //   title: "主任医师",
+  //   hospital: "北京协和医院",
+  //   specialize:
+  //     "擅长治疗皮肤过敏、湿疹、荨麻疹痤疮、银屑病、白癜风等皮肤疾病长治疗皮肤过敏、湿疹、荨麻疹、痤疮、银屑病、白癜风等皮肤疾病",
+  // },{
+  //   avatar:
+  //     "https://sg-test-oss.jiuwei.cloud/store/image/20240719/68bd35be328ef07ab69b58e7b1bb1df0.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=minio%2F20250512%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20250512T014801Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=6174b1ec29e9faa757eb69136bf550fa6c2959b2344fa886a053293e70c12964",
+  //   name: "张三",
+  //   department: "皮肤科",
+  //   id: 2,
+  //   score: 4.8,
+  //   title: "主任医师",
+  //   hospital: "北京协和医院",
+  //   specialize:
+  //     "擅长治疗皮肤过敏、湿疹、荨麻疹痤疮、银屑病、白癜风等皮肤疾病长治疗皮肤过敏、湿疹、荨麻疹、痤疮、银屑病、白癜风等皮肤疾病",
+  // },
 ]);
 </script>
 

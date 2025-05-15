@@ -130,5 +130,9 @@ export const enum RouteName{
     InquiryDoctorSearch = 'jw-group-mp-doctor-search',
     /** 医生首页 */
     InquiryDoctorDetail = 'jw-group-mp-doctor-detail',
+    /** 症状描述 */
+    InquirySymptomDescription = 'jw-group-mp-symptom-description',
+    /** 待接诊 */
+    InquiryPending = 'jw-group-mp-pending',
 }
 

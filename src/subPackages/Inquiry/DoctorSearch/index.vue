@@ -1,12 +1,13 @@
 <template>
     <van-sticky>
       <van-search
-        v-model="value"
+        v-model:value="searchKey"
         shape="round"
         autofocus="true"
         maxlength="60"
         placeholder="请输入医生姓名、医院/诊所名称"
         @search="onSearch"
+        @change="onChange"
       />
     </van-sticky>
   <view class="doctor-search-page">
@@ -21,41 +22,63 @@
 </template>
 
 <script setup lang="ts">
-import { onLoad } from "@dcloudio/uni-app";
+import { onLoad , onReachBottom } from "@dcloudio/uni-app";
 import doctorEmpty from "@/static/images/inquiry/doctorEmpty.png";
 import DoctorCard from "@/subPackages/Inquiry/components/doctorCard.vue";
-import { ref } from "vue";
-const value = ref("");
+import { doctorSearch } from "@/services/api/inquiry";
+import { ref , reactive } from "vue";
+const searchKey = ref("");
 const onSearch = (value: string) => {
   console.log(value);
+  pageVO.current = 1;
+  total.value = 0;
+  doctorList.value = [];
+  searchDoctor();
+};
+const onChange = (value: any) => {
+  console.log(value,'onChange');
+  searchKey.value = value.detail;
 };
 
-const doctorList = ref([
-  {
-    avatar:
-      "https://sg-test-oss.jiuwei.cloud/store/image/20240719/68bd35be328ef07ab69b58e7b1bb1df0.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=minio%2F20250512%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20250512T014801Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=6174b1ec29e9faa757eb69136bf550fa6c2959b2344fa886a053293e70c12964",
-    name: "张三",
-    department: "皮肤科",
-    id: 1,
-    score: 4.8,
-    title: "主任医师",
-    hospital: "北京协和医院",
-    specialize:
-      "擅长治疗皮肤过敏、湿疹、荨麻疹痤疮、银屑病、白癜风等皮肤疾病长治疗皮肤过敏、湿疹、荨麻疹、痤疮、银屑病、白癜风等皮肤疾病",
-  },
-  {
-    avatar:
-      "https://sg-test-oss.jiuwei.cloud/store/image/20240719/68bd35be328ef07ab69b58e7b1bb1df0.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=minio%2F20250512%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20250512T014801Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=6174b1ec29e9faa757eb69136bf550fa6c2959b2344fa886a053293e70c12964",
-    name: "张三",
-    department: "皮肤科",
-    id: 1,
-    score: 4.8,
-    title: "主任医师",
-    hospital: "北京协和医院",
-    specialize:
-      "擅长治疗皮肤过敏、湿疹、荨麻疹痤疮、银屑病、白癜风等皮肤疾病长治疗皮肤过敏、湿疹、荨麻疹、痤疮、银屑病、白癜风等皮肤疾病",
-  },
-]);
+/** 触底加载 */
+onReachBottom(()=>{
+  if (doctorList.value.length >= total.value) return ;
+  pageVO.current++
+  searchDoctor();
+})
+
+const pageVO = reactive({
+  current: 1,
+  size: 10
+})
+const total = ref(0);
+
+const searchDoctor = () => {
+  uni.showLoading({
+    title: '加载中...',
+    mask: true
+  })
+  const params = {
+    data:{
+      searchKey: searchKey.value,
+    },
+    pageVO
+  }
+  doctorSearch(params).then(res=>{
+    doctorList.value.push(...res.records)
+    console.log(res);
+    total.value = res.data.total
+    uni.hideLoading();
+  }).catch(err=>{
+    uni.showToast({
+      title: `查询失败：${err}`,
+      icon: 'none'
+    })
+  })
+}
+
+
+const doctorList = ref([]);
 </script>
 
 <style lang="scss" scoped>
