@@ -23,7 +23,9 @@ const navigationPageEnum = {
     /**普通商品分类列表 */
     7:'Video',
     /**分销二维码场景下的商品页（分类页） */
-    8:'DistributionGoods'
+    8:'DistributionGoods',
+
+    9:'Message'
 }
 
 const navigationMap = {
@@ -81,6 +83,12 @@ const navigationMap = {
         "text": "商品",
         "iconPath": "/static/images/tabbar/classification.png",
         "selectedIconPath": "/static/images/tabbar/classification-selected.png"
+    },
+    [navigationPageEnum[9]]: {
+        "pagePath": routesMap[RouteName.Message].path,
+        "text": "消息列表",
+        "iconPath": "/static/images/tabbar/message.png",
+        "selectedIconPath": "/static/images/tabbar/message-selected.png"
     }
 }
 

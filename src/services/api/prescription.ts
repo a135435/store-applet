@@ -10,7 +10,10 @@ const enum PrescriptionApi{
     viewCecord='/applet/pres/getRecord',
     toEdit = '/applet/pres/toEdit',
     /** 处方药去开处方 */
-    toEditPres = '/applet/pres/toEdit/pres'
+    toEditPres = '/applet/pres/toEdit/pres',
+    /** 获取处方单详情 */
+    getFormulary = '/applet/formulary/get',
+
 }
 
 interface PrescriptParams{
@@ -252,5 +255,15 @@ export const enum PrescriptionConfigApi{
 export async function getTherapyOnlinePrescriptionConfig(){
     return JRequest.get({
         url:PrescriptionConfigApi.getTherapyOnlinePrescriptionConfig,
+    })
+}
+
+// 查看开方记录
+export async function GetFormulary(id:string){
+    return JRequest.get({
+        url:`${PrescriptionApi.getFormulary}?id=${id}`,
+        requestConfig:{
+            withToken:false
+        },
     })
 }

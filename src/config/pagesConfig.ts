@@ -33,6 +33,7 @@ export const prodConfig:PagesConfig = {
 		routesMap[RouteName.Video],
 		routesMap[RouteName.CollectionVideoDetail],
 		routesMap[RouteName.VideoMyPage],
+		routesMap[RouteName.Message],
 	],
 	"subPackages": [
 		{
@@ -48,6 +49,8 @@ export const prodConfig:PagesConfig = {
 				routesMap[RouteName.UserBuyerEdit],
 				routesMap[RouteName.PrescriptionList],
 				routesMap[RouteName.PrescriptionDetail],
+				routesMap[RouteName.ListOfMedicalConsultations],
+				routesMap[RouteName.MedicalConsultationFormDetail],
 			])
 		},
 		{
@@ -90,6 +93,8 @@ export const prodConfig:PagesConfig = {
 				routesMap[RouteName.Prescription],
 				routesMap[RouteName.PrescriptionPlaceOrder],
 				routesMap[RouteName.PrescriptionForm],
+				routesMap[RouteName.ListOfPrescriptions],
+				routesMap[RouteName.PrescriptionFormDetail],
 			])
 		},
 		{
@@ -217,6 +222,12 @@ export const prodConfig:PagesConfig = {
 				"text": "视频",
 				"iconPath":"static/images/tabbar/home.png",
 				"selectedIconPath":"static/images/tabbar/home-selected.png",
+			},
+			{
+				"pagePath": routesMap[RouteName.Message].path,
+				"text": "消息",
+				"iconPath":"static/images/tabbar/message.png",
+				"selectedIconPath":"static/images/tabbar/message-selected.png",
 			}
 		]
 	}

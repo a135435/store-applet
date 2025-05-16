@@ -41,5 +41,21 @@ export const Prescription:RoutesMap = {
             "enablePullDownRefresh": false,
             "navigationBarBackgroundColor": "#fff"
         }
-    }
+    },
+    [RouteName.ListOfPrescriptions]:{
+        "path": "subPackages/Prescription/ListOfPrescriptions/index",
+        "style": {
+            "navigationBarTitleText": "处方单列表",
+            "enablePullDownRefresh": false,
+            "navigationBarBackgroundColor": "#fff"
+        }
+    },
+    [RouteName.PrescriptionFormDetail]:{
+        "path": "subPackages/Prescription/ListOfPrescriptions/components/prescriptionsDetail",
+        "style": {
+            "navigationBarTitleText": "处方单详情",
+            "enablePullDownRefresh": false,
+            "navigationBarBackgroundColor": "#fff"
+        }
+    },
 }

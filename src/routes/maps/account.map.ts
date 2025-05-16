@@ -66,4 +66,20 @@ export const User:RoutesMap = {
             "navigationBarBackgroundColor": "#fff"
         }
     },
+    [RouteName.ListOfMedicalConsultations]:{
+        "path": "subPackages/User/ListOfMedicalConsultations/index",
+        "style": {
+            "navigationBarTitleText": "问诊列表",
+            "enablePullDownRefresh": false,
+            "navigationBarBackgroundColor": "#fff"
+        }
+    },
+    [RouteName.MedicalConsultationFormDetail]:{
+        "path": "subPackages/User/ListOfMedicalConsultations/components/medicalConsultationsDetail",
+        "style": {
+            "navigationBarTitleText": "",
+            "enablePullDownRefresh": false,
+            "navigationStyle": "custom"
+        }
+    }
 }

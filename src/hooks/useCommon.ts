@@ -53,6 +53,11 @@ export default function () {
     OrderSupplementary:RouteName.OrderSupplementary,
     OrderAgent:RouteName.OrderAgent,
     PrescriptionList:RouteName.PrescriptionList,
+    ListOfMedicalConsultations:RouteName.ListOfMedicalConsultations,
+    ListOfPrescriptions:RouteName.ListOfPrescriptions,
+    PrescriptionFormDetail:RouteName.PrescriptionFormDetail,
+    MedicalConsultationFormDetail:RouteName.MedicalConsultationFormDetail,
+    Message:RouteName.Message,
     Order:RouteName.Order,
     LogisticsDetail:RouteName.LogisticsDetail,
     PointsRecord:RouteName.PointsRecord,
@@ -69,7 +74,8 @@ export default function () {
     User: RouteName.User,
     Therapy: RouteName.Therapy,
     Cate: RouteName.Cate,
-    Video: RouteName.Video
+    Video: RouteName.Video,
+    Message:RouteName.Message,
   }
   const { setTabbarDisplay } = useTabbar()
   const { rectInfo } = useRectInfo();

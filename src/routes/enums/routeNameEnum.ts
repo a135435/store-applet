@@ -56,6 +56,10 @@ export const enum RouteName{
     PrescriptionList='jw-store-mp-prescription-list',
     /** 处方详情 */
     PrescriptionDetail='jw-store-mp-prescription-detail',
+    /** 处方单列表 */
+    ListOfPrescriptions = 'jw-store-mp-list-of-prescriptions',
+    /** 处方单详情 */
+    PrescriptionFormDetail = 'jw-store-mp-list-of-prescriptions-form-detail',
 }
 
 export const enum RouteName{
@@ -86,8 +90,14 @@ export const enum RouteName{
     UserAddressEdit = 'jw-store-mp-user-address-edit',
     /** 用药人列表 */
     UserBuyerList = 'jw-store-mp-user-buyer-list',
-     /** 用药人信息编辑 */
-     UserBuyerEdit = 'jw-store-mp-user-buyer-edit',
+    /** 用药人信息编辑 */
+    UserBuyerEdit = 'jw-store-mp-user-buyer-edit',
+    /** 问诊列表 */
+    ListOfMedicalConsultations = 'jw-store-mp-list-of-medical-consultations',
+    /** 问诊详情 */
+    MedicalConsultationFormDetail = 'jw-store-mp-list-of-medical-consultations-form-detail',
+    /** 消息列表 */
+    Message = 'jw-store-mp-message',
 }
 
 export const enum RouteName {

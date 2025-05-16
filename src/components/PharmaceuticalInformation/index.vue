@@ -8,14 +8,14 @@
       <view class="medicine-message-top">
         <img :src="medicineIcon" alt="" class="medicine-icon">
         <view class="medicine-message-top-l">
-          <text class="medicine-name">{{ item.name}}</text>
+          <text class="medicine-name">{{ item.productName}}</text>
           <text class="medicine-specification">
-            {{item.specification}}
+            {{item.specName}}
           </text>
         </view>
         <view class="medicine-message-top-r">
           <text class="medicine-measurement">
-            X{{item.measurement}}
+            X{{item.count}}
           </text>
         </view>
       </view>
@@ -23,7 +23,11 @@
         <view v-if="index !== props.Pharmaceutical_information_list.length - 1" class="medicine-message-dashed-line">
         </view>
         <view class="medicine-dose-frequency" :style="{'margin-left': index !== props.Pharmaceutical_information_list.length - 1?'0':'40rpx'}">
-          {{ item.dose_frequency }}
+          {{ item.routeOfAdministration?routeOfAdministration_list[item.routeOfAdministration]:item.routeOfAdministrationOther }}
+          &nbsp;
+          {{ item.frequencyOfAdministration?frequencyOfAdministration_list[item.frequencyOfAdministration]:item.frequencyOfAdministrationOther }}
+          &nbsp;
+          每次{{item.dosage}} {{dosageUnits_list[item.dosage]}}
         </view>
       </view>
     </view>
@@ -32,10 +36,12 @@
 
 <script setup lang="ts">
 import { computed,ref } from "vue";
-import type {Pharmaceutical_information_list} from "./hook/type";
 import medicineIcon from "@/static/images/user/medicalConsultation/medicineIcon.png"
+import type {presRpListDTO} from "@/components/PharmaceuticalInformation/hook/type";
+import pharmaceuticalInformation from "@/components/PharmaceuticalInformation/hook/pharmaceuticalInformation";
+const {routeOfAdministration_list, frequencyOfAdministration_list,dosageUnits_list} = pharmaceuticalInformation()
 interface Props {
-  Pharmaceutical_information_list:Pharmaceutical_information_list[];
+  Pharmaceutical_information_list:presRpListDTO[];
 }
 const props = withDefaults(defineProps<Props>(),{
   Pharmaceutical_information_list: () => {
