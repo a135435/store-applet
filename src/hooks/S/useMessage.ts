@@ -69,7 +69,7 @@
 //       showNotify({
 //         teleport:'body',
 //         type:_message.type,
-//         Message:_message.content,
+//         message:_message.content,
 //         duration: _message.duration,
 //         onClose:() => {
 //           _message.onAfterLeave();
