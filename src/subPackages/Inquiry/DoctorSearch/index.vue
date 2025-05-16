@@ -8,6 +8,7 @@
         placeholder="请输入医生姓名、医院/诊所名称"
         @search="onSearch"
         @change="onChange"
+        auto-focus
       />
     </van-sticky>
   <view class="doctor-search-page">

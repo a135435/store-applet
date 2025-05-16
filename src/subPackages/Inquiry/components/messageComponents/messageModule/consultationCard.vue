@@ -7,11 +7,11 @@
     </view>
     <view class="consultation-card-body">
       <view class="consultation-card-body-item">
-        <view class="consultation-card-body-item-title">患者：</view>
+        <view class="consultation-card-body-item-title">患者:</view>
         <view class="consultation-card-body-item-content">朱颜（男 82岁）</view>
       </view>
       <view class="consultation-card-body-item">
-        <view class="consultation-card-body-item-title">主诉：</view>
+        <view class="consultation-card-body-item-title">主诉:</view>
         <view class="consultation-card-body-item-content">咳嗽，一周未有好转，没有用药有黄痰，没有其它不适咳嗽，一周未有好转，没有用药有黄痰，没有其它不适</view>
       </view>
     </view>

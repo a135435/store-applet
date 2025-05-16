@@ -41,6 +41,14 @@ export const Inquiry:RoutesMap = {
             "enablePullDownRefresh": false,
             "navigationBarBackgroundColor": "#fff"
         }
+    },
+    [RouteName.InquiryChat]:{
+        "path": "subPackages/Inquiry/InquiryChat/index",
+        "style": {
+            "navigationBarTitleText": "问诊聊天",
+            "enablePullDownRefresh": false,
+            "navigationBarBackgroundColor": "#fff"
+        }
     }
     
 }

@@ -1,13 +1,12 @@
 <template>
   <view class="department-recommend" v-if="departmentRecommendList.length > 0">
-    <template v-for="(item, index) in departmentRecommendList" :key="index">
+    <template v-for="(item, index) in departmentRecommendList" :key="item.id">
       <view
         class="service-item"
-        v-if="item.isShow"
         @click="jumpTo(item.url, item.props)"
       >
         <view class="item-icon">
-          <image :src="item.img" mode="scaleToFill" />
+          <van-image :src="item.img" height="64rpx" width="64rpx" mode="scaleToFill" />
           <view class="van-badge" v-if="item.count">{{ item.count }}</view>
         </view>
         <view class="item-info">{{ item.name }}</view>
@@ -20,41 +19,28 @@
 import { ref, computed } from "vue";
 import { RouteName } from "@/routes/enums/routeNameEnum";
 import departmentRecommendIcon from "@/static/images/inquiry/quickInquiry.png";
+import { departmentRecommend } from "@/services/api/inquiry";
+import { onLoad } from "@dcloudio/uni-app";
+
+/** 获取科室推荐 */
+const getDepartmentRecommend = () => {
+  departmentRecommend().then((res) => {
+    departmentRecommendList.value = res;
+  }).catch(err=>{
+    uni.showToast({
+      title: `获取科室推荐失败${err}`,
+        icon: "none",
+      });
+    });
+};
+
+onLoad(() => {
+  getDepartmentRecommend();
+});
 
 const jumpTo = (url: string, props: any) => {};
 
-const departmentRecommendList = computed(() => [
-  {
-    img: departmentRecommendIcon,
-    name: "收货地址",
-    url: RouteName.UserAddress,
-    count: 0,
-    isShow: true,
-  },
-
-  {
-    img: departmentRecommendIcon,
-    name: "优惠券",
-    url: "toast",
-    count: 0,
-    isShow: true, // 于1.1.3版本隐藏优惠券
-  },
-  {
-    img: departmentRecommendIcon,
-    name: "积分",
-    url: RouteName.IntegralHome,
-    count: 0,
-    isShow: true,
-  },
-
-  {
-    img: departmentRecommendIcon,
-    name: "设置",
-    url: RouteName.UserSettings,
-    count: 0,
-    isShow: true,
-  },
-]);
+const departmentRecommendList = ref([]);
 </script>
 
 <style lang="scss" scoped>

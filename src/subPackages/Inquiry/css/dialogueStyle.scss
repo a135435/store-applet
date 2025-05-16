@@ -55,7 +55,7 @@
 /** 卡片消息公共样式 */
 .msg-module-card {
   width: 100%;
-  background: linear-gradient(180deg, #deeeff 0%, #f0f7ff 20%, #ffffff 100%),
+  background: linear-gradient(180deg, #deeeff 0%, #ffffff 20%, #ffffff 100%),
     linear-gradient(88deg, rgba(255, 255, 255, 0) 0%, #ffffff 100%);
   box-shadow: inset 0rpx 2rpx 0rpx 0rpx #ffffff;
   border-radius: 16rpx 16rpx 16rpx 16rpx;
@@ -99,11 +99,13 @@
       font-size: 28rpx;
       margin-top: 24rpx;
       line-height: 44rpx;
+      gap: 16rpx;
       &-title {
         color: #666666;
         flex-shrink: 0;
       }
       &-content {
+        flex: 1;
         color: #333333;
         display: -webkit-box;
         -webkit-line-clamp: 2;

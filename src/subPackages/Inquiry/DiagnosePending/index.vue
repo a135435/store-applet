@@ -2,7 +2,6 @@
     <InquiryCountDown :time="1747224000000" :status="0" />
     <view class="inquiry-dialogue-content">
         <TimeStamp :time="1747224000000" />
-        <MessageContainer :flow="messageFlowEnum.in" />
         <MessageContainer :flow="messageFlowEnum.out" />
         <MessageContainer :flow="messageFlowEnum.system" />
     </view>

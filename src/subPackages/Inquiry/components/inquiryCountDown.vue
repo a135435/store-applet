@@ -89,9 +89,6 @@ onUnmounted(() => {
 </script>
 <style lang="scss" scoped>
 .inquiry-count-down {
-    
-    position: fixed;
-    top: 0;
     background-color: #fff;
     width: 100%;
     font-size: 24rpx;

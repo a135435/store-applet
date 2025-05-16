@@ -47,8 +47,7 @@
           class="doctor-card-consult-button"
           :class="{ 'doctor-card-consult-button-disabled': !isProvideService }"
           @click="handleConsult"
-          >咨询医生</view
-        >
+          >咨询医生</view>
       </view>
     </view>
   </view>

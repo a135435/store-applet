@@ -134,5 +134,7 @@ export const enum RouteName{
     InquirySymptomDescription = 'jw-group-mp-symptom-description',
     /** 待接诊 */
     InquiryPending = 'jw-group-mp-pending',
+    /** 问诊聊天 */
+    InquiryChat = 'jw-group-mp-inquiry-chat',
 }
 

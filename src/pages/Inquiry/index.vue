@@ -1,18 +1,18 @@
 <template>
     <view class="inquiry-page" :style="{backgroundImage: `url(${inquiryBg})`}">
         <InquiryHeader />
-        <scroll-view class="inquiry-page-content" scroll-y :style="scrollCustomStyle">
+        <scroll-view class="inquiry-page-content" scroll-y scroll-with-animation :style="scrollCustomStyle" :scroll-into-view="scrollIntoViewId">
             <view class="inquiry-page-content-box">
                 <!-- 搜索医生 -->
                 <DoctorSearch />
                 <!-- banner区 -->
-                <Banner />
+                <Banner @quickInquiry="handleQuickInquiry" />
                 <!-- 科室推荐 -->
                 <DepartmentRecommend />
                 <!-- 服务推荐 -->
                 <ServiceRecommend />
                 <!-- 医生推荐 -->
-                <DoctorRecommend />
+                <DoctorRecommend id="quickInquiry" />
                 <!-- 健康疗法 -->
                 <BannerContainer v-if="cureData.length" custom-style="margin-top: 16rpx;" title="健康疗法">
                     <template #icon>
@@ -33,7 +33,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed , type StyleValue } from "vue";
+import { computed , type StyleValue, ref } from "vue";
 import Tabbar from "@/components/Tabbar/index.vue"
 import { useTabbar } from "@/components/Tabbar/hooks/useTabbar";
 import { RouteName } from "@/routes/enums/routeNameEnum";
@@ -72,6 +72,15 @@ onLoad(()=>{
     /* 获取健康疗法数据 */
     getCureData();
 })
+
+const scrollIntoViewId = ref<string>('');
+/** 快速问诊 */
+const handleQuickInquiry = () => {
+    scrollIntoViewId.value = 'quickInquiry';
+    setTimeout(()=>{
+        scrollIntoViewId.value = '';
+    },1000)
+}
 
 const scrollCustomStyle = computed<StyleValue>(()=>{
     return {

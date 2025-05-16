@@ -22,9 +22,13 @@ import doctorSelectIcon from "@/static/images/inquiry/doctorSelect.png";
 import { RouteName } from "@/routes/enums/routeNameEnum";
 import { navigateTo } from "@/routes/utils/navigateUtils";
 
+const emits = defineEmits<{
+  (e: "quickInquiry"): void;
+}>();
+
 const jumpTo = (id: string) => {
   if(id === "quickInquiry"){
-    // emit
+    emits("quickInquiry");
   }else if(id === "doctorSelect"){
     navigateTo({
       url: RouteName.InquiryDoctorList,
