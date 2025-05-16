@@ -39,4 +39,12 @@ export const Independent:RoutesMap = {
             "enablePullDownRefresh": false
         }
     },
+    [RouteName.Inquiry]:{
+        "path": "pages/Inquiry/index",
+        "style": {
+            "navigationBarTitleText": "问诊",
+            "enablePullDownRefresh": false,
+            "navigationStyle": "custom"
+        }
+    }
 }

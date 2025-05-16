@@ -30,7 +30,9 @@ export const enum IsDistributor{
 
 export const enum SwiperPositionEnum {
     /** 小程序首页首屏 */
-    Home,
+    Home=1,
     /** 积分商城首页 */
-    Integral
+    Integral,
+    /** 问诊首页 */
+    Inquiry
 }

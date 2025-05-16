@@ -13,6 +13,8 @@ interface Rect {
 	rectbtnWidth : number;
 	//窗口大小
 	winWidth : number;
+	/** 窗口下方安全距离 */
+	safeAreaBottom : number;
 }
 export default function () {
 	const rectInfo = ref<Rect>({
@@ -21,13 +23,14 @@ export default function () {
 		mLSize: 0,
 		rectbtnWidth: 0,
 		rectbtnHeight:0,
-		winWidth: 0
+		winWidth: 0,
+		safeAreaBottom: 0
 	})
 	const getRectSizeInfo = () => {
 		uni.getSystemInfo({
 			success: (res) => {
 				const { top: btnTop, right: btnRight, width: btnWidth,height:btnHeight } = uni.getMenuButtonBoundingClientRect()
-				const { statusBarHeight, screenWidth } = res
+				const { statusBarHeight, screenWidth , safeArea, screenHeight } = res
 				const mLSize = screenWidth - btnRight
 				const mBSize = btnTop - statusBarHeight
 				rectInfo.value.mLSize = mLSize
@@ -36,6 +39,7 @@ export default function () {
 				rectInfo.value.rectbtnWidth = btnWidth
 				rectInfo.value.winWidth = screenWidth
 				rectInfo.value.rectbtnHeight = btnHeight
+				rectInfo.value.safeAreaBottom =  safeArea?.height > 0 ? screenHeight - safeArea?.height : 0
 			},
 			fail: (err) => {
 				console.log(err)

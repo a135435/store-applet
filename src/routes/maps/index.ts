@@ -19,6 +19,7 @@ import { Video } from "./video.map"
 import { Distribute } from "./distribute.map"
 import { S } from "./s.map"
 import { Message } from "./message.map"
+import { Inquiry } from "./inquiry.map"
 const MapsObject = {
   ...User,
   ...Cart,
@@ -31,5 +32,7 @@ const MapsObject = {
   ...Distribute,
   ...S,
   ...Message,
+  ...S,
+  ...Inquiry,
 }
 export const routesMap = MapsObject

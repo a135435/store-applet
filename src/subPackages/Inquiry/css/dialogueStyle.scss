@@ -1,0 +1,117 @@
+/* 对话页面样式 */
+.inquiry-dialogue-content {
+  padding: 24rpx;
+  box-sizing: border-box;
+}
+
+/* 消息容器样式 */
+.message-container {
+  display: flex;
+  flex-direction: column;
+  margin-top: 32rpx;
+}
+
+.message-in,
+.message-out {
+  display: flex;
+  gap: 16rpx;
+  /* 头像公共样式 */
+  &-avatar {
+    flex-shrink: 0;
+    width: 80rpx;
+    height: 80rpx;
+    border-radius: 50%;
+  }
+  &-content {
+    width: calc(100% - 160rpx - 32rpx);
+    /* 名称 */
+    &-name {
+      color: #666666;
+      font-size: 24rpx;
+    }
+  }
+}
+.message-out {
+  justify-content: flex-end;
+  &-content {
+    &-body {
+      display: flex;
+      justify-content: flex-end;
+    }
+  }
+}
+.message-in {
+  &-avatar {
+    margin-top: 16rpx;
+    border: 2rpx solid #fff;
+  }
+  &-content {
+    &-body {
+      margin-top: 8rpx;
+    }
+  }
+}
+
+/** 卡片消息公共样式 */
+.msg-module-card {
+  width: 100%;
+  background: linear-gradient(180deg, #deeeff 0%, #ffffff 20%, #ffffff 100%),
+    linear-gradient(88deg, rgba(255, 255, 255, 0) 0%, #ffffff 100%);
+  box-shadow: inset 0rpx 2rpx 0rpx 0rpx #ffffff;
+  border-radius: 16rpx 16rpx 16rpx 16rpx;
+  // border: 2rpx solid;
+  padding: 24rpx;
+  box-sizing: border-box;
+}
+
+.consultation-card,
+.prescription-card{
+  &-header {
+    display: flex;
+    align-items: center;
+    gap: 16rpx;
+    &-icon {
+      width: 48rpx;
+      height: 48rpx;
+    }
+    &-title {
+      font-size: 32rpx;
+      color: #333333;
+      font-weight: bold;
+    }
+    &-tag {
+      font-size: 20rpx;
+      color: #ffffff;
+      border-radius: 8rpx;
+      background: #1677ff;
+      padding: 4rpx 8rpx;
+    }
+    &-link {
+        color: #666666;
+        font-size: 28rpx;
+        display: flex;
+        align-items: center;
+    }
+  }
+  &-body {
+    &-item {
+      display: flex;
+      font-size: 28rpx;
+      margin-top: 24rpx;
+      line-height: 44rpx;
+      gap: 16rpx;
+      &-title {
+        color: #666666;
+        flex-shrink: 0;
+      }
+      &-content {
+        flex: 1;
+        color: #333333;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+    }
+  }
+}

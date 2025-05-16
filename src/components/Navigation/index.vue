@@ -23,9 +23,9 @@ import { ref, reactive, toRefs, onMounted, computed } from 'vue'
 import { useRectInfo } from "@/hooks"
 const { rectInfo } = useRectInfo();
 const props = withDefaults(defineProps<{
-    navBackgroundColor: string;     // 背景色
-    useLeft:boolean;                // 是否使用左侧插槽 默认不适用
-    showLeft:boolean;               // 是否显示左侧区域（包括插槽） 默认显示
+    navBackgroundColor?: string;     // 背景色
+    useLeft?:boolean;                // 是否使用左侧插槽 默认不适用
+    showLeft?:boolean;               // 是否显示左侧区域（包括插槽） 默认显示
 }>(), {
     navBackgroundColor: "#FFFFFF",
     useLeft:false,

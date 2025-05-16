@@ -17,7 +17,9 @@ export const enum RouteName{
     /** 搜索 */
     Search = 'jw-store-mp-search',
     /** webview */
-    Webview = 'jw-store-mp-webview'
+    Webview = 'jw-store-mp-webview',
+    /** 问诊 */
+    Inquiry = 'jw-store-mp-inquiry',
 }
 
 export const enum RouteName{
@@ -130,3 +132,19 @@ export const enum RouteName{
     /** 资讯 */
     News = 'jw-group-mp-news',
 }
+
+export const enum RouteName{
+    /** 医生列表 */
+    InquiryDoctorList = 'jw-group-mp-doctor-list',
+    /** 医生搜索 */
+    InquiryDoctorSearch = 'jw-group-mp-doctor-search',
+    /** 医生首页 */
+    InquiryDoctorDetail = 'jw-group-mp-doctor-detail',
+    /** 症状描述 */
+    InquirySymptomDescription = 'jw-group-mp-symptom-description',
+    /** 待接诊 */
+    InquiryPending = 'jw-group-mp-pending',
+    /** 问诊聊天 */
+    InquiryChat = 'jw-group-mp-inquiry-chat',
+}
+

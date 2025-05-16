@@ -1,0 +1,117 @@
+<template>
+    <view class="inquiry-page" :style="{backgroundImage: `url(${inquiryBg})`}">
+        <InquiryHeader />
+        <scroll-view class="inquiry-page-content" scroll-y scroll-with-animation :style="scrollCustomStyle" :scroll-into-view="scrollIntoViewId">
+            <view class="inquiry-page-content-box">
+                <!-- 搜索医生 -->
+                <DoctorSearch />
+                <!-- banner区 -->
+                <Banner @quickInquiry="handleQuickInquiry" />
+                <!-- 科室推荐 -->
+                <DepartmentRecommend />
+                <!-- 服务推荐 -->
+                <ServiceRecommend />
+                <!-- 医生推荐 -->
+                <DoctorRecommend id="quickInquiry" />
+                <!-- 健康疗法 -->
+                <BannerContainer v-if="cureData.length" custom-style="margin-top: 16rpx;" title="健康疗法">
+                    <template #icon>
+                        <image :src="cureLogo" mode="aspectFit" style="width: 48rpx; height: 48rpx"></image>
+                    </template>
+                    <CureBanner :cureData="cureData" :cardWidth="328"  />
+                    <van-empty description="暂无疗法" v-if="!cureData.length" :image="goodsEmpty" />
+                    <LoadLoading :show="loading" />
+                </BannerContainer>
+                <view class="wrap-cure-btn" @click="jumpLaunchUrl('Therapy',{backUrl:'Home'})" v-if="cureTotal > 10">
+                    <text>查看更多疗法</text>
+                    <van-icon name="arrow" size="40rpx" color="#C9CDD4" />
+                </view>
+            </view>
+        </scroll-view>
+        <Tabbar />
+    </view>
+</template>
+
+<script setup lang="ts">
+import { computed , type StyleValue, ref } from "vue";
+import Tabbar from "@/components/Tabbar/index.vue"
+import { useTabbar } from "@/components/Tabbar/hooks/useTabbar";
+import { RouteName } from "@/routes/enums/routeNameEnum";
+import { routesMap } from "@/routes/maps";
+import { onShow, onLoad } from "@dcloudio/uni-app";
+const { setTabbarDisplay, setSelectedTabKey } = useTabbar();
+
+import InquiryHeader from "./components/InquiryHeader.vue";
+import DoctorSearch from "./components/doctorSearch.vue";
+import Banner from "./components/banner.vue";
+import DepartmentRecommend from "./components/departmentRecommend.vue";
+import ServiceRecommend from "./components/serviceRecommend.vue";
+import DoctorRecommend from "./components/doctorRecommend.vue";
+import BannerContainer from "@/components/BannerContainer/index.vue";
+import CureBanner from "@/pages/Home/components/CureBanner/index.vue";
+import LoadLoading from "@/components/LoadLoading/index.vue";
+
+import inquiryBg from "@/static/images/inquiry/inquiryBg.png";
+import goodsEmpty from "@/static/images/category/empty.png";
+import cureLogo from "@/static/images/home/cureLogo.png";
+
+import { useRectInfo } from "@/hooks";
+const { getRectSizeInfo, rectInfo } = useRectInfo();
+import { useCureData } from "@/pages/Home/hooks";
+const { cureData, getCureData, loading, cureTotal } = useCureData();
+import { useCommon } from "@/hooks";
+const {  jumpLaunchUrl } = useCommon();
+
+onShow(()=>{
+    setSelectedTabKey(routesMap[RouteName.Inquiry].path)
+    setTabbarDisplay(true);
+})
+onLoad(()=>{
+    /* 获取设备页面信息 */
+    getRectSizeInfo();
+    /* 获取健康疗法数据 */
+    getCureData();
+})
+
+const scrollIntoViewId = ref<string>('');
+/** 快速问诊 */
+const handleQuickInquiry = () => {
+    scrollIntoViewId.value = 'quickInquiry';
+    setTimeout(()=>{
+        scrollIntoViewId.value = '';
+    },1000)
+}
+
+const scrollCustomStyle = computed<StyleValue>(()=>{
+    return {
+        height: `calc(100% - ${rectInfo.value.rectbtnHeight + rectInfo.value.mTSize + 10}px) `,
+    }
+})
+
+</script>
+
+<style lang="scss" scoped>
+@import '@/components/Tabbar/style.scss';
+:deep(.van-image__img) {
+    border-radius: 16rpx;
+}
+
+.inquiry-page{
+    height: 100vh;
+    background-size: 100% 50%;
+    background-repeat: no-repeat;
+    .inquiry-page-content{
+        padding-bottom: $tabber-height;
+        box-sizing: border-box;
+    }
+    .inquiry-page-content-box{
+        padding:24rpx;
+        box-sizing: border-box;
+    }
+}
+</style>
+<style>
+page{
+    background-color: #F3F3F3;
+}
+</style>

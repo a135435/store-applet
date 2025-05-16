@@ -24,8 +24,10 @@ const navigationPageEnum = {
     7:'Video',
     /**分销二维码场景下的商品页（分类页） */
     8:'DistributionGoods',
-
-    9:'Message'
+    /**问诊 */
+    9:'Inquiry',
+    /**消息列表 */
+    10:'Message'
 }
 
 const navigationMap = {
@@ -85,6 +87,12 @@ const navigationMap = {
         "selectedIconPath": "/static/images/tabbar/classification-selected.png"
     },
     [navigationPageEnum[9]]: {
+        "pagePath": routesMap[RouteName.Inquiry].path,
+        "text": "问诊",
+        "iconPath": "/static/images/tabbar/inquiry.png",
+        "selectedIconPath": "/static/images/tabbar/inquiry-selected.png"
+    },
+    [navigationPageEnum[10]]: {
         "pagePath": routesMap[RouteName.Message].path,
         "text": "消息列表",
         "iconPath": "/static/images/tabbar/message.png",
@@ -94,7 +102,8 @@ const navigationMap = {
 
 const defaultNavigation = [
     navigationMap[navigationPageEnum[0]],
-    // navigationMap[navigationPageEnum[1]],
+    navigationMap[navigationPageEnum[9]],
+    navigationMap[navigationPageEnum[1]],
     navigationMap[navigationPageEnum[2]],
     navigationMap[navigationPageEnum[3]]
 ]

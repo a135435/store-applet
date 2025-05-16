@@ -34,6 +34,7 @@ export const prodConfig:PagesConfig = {
 		routesMap[RouteName.CollectionVideoDetail],
 		routesMap[RouteName.VideoMyPage],
 		routesMap[RouteName.Message],
+		routesMap[RouteName.Inquiry],
 	],
 	"subPackages": [
 		{
@@ -113,6 +114,18 @@ export const prodConfig:PagesConfig = {
 				routesMap[RouteName.Check],
 				// routesMap[RouteName.News],
 			])
+		},
+		{
+			"root": "subPackages/Inquiry",
+			/** 问诊相关 */
+			"pages": getSubPackagesUrl([
+				routesMap[RouteName.InquiryDoctorList],
+				routesMap[RouteName.InquiryDoctorSearch],
+				routesMap[RouteName.InquiryDoctorDetail],
+				routesMap[RouteName.InquirySymptomDescription],
+				routesMap[RouteName.InquiryPending],
+				routesMap[RouteName.InquiryChat],
+			])
 		}
 	],
 	// "easycom": {
@@ -173,7 +186,8 @@ export const prodConfig:PagesConfig = {
 			"van-count-down":"/wxcomponents/vant/count-down/index",
 			"van-progress":"/wxcomponents/vant/progress/index",
 			"van-config-provider":"/wxcomponents/vant/config-provider/index",
-			"van-skeleton": "/wxcomponents/vant/skeleton/index"
+			"van-skeleton": "/wxcomponents/vant/skeleton/index",
+			"van-sticky": "/wxcomponents/vant/sticky/index"
 		}
 	},
 	"tabBar": {
@@ -222,6 +236,12 @@ export const prodConfig:PagesConfig = {
 				"text": "视频",
 				"iconPath":"static/images/tabbar/home.png",
 				"selectedIconPath":"static/images/tabbar/home-selected.png",
+			},
+			{
+				"pagePath": routesMap[RouteName.Inquiry].path,
+				"text": "问诊",
+				"iconPath":"static/images/tabbar/inquiry.png",
+				"selectedIconPath":"static/images/tabbar/inquiry-selected.png",
 			},
 			{
 				"pagePath": routesMap[RouteName.Message].path,
