@@ -38,7 +38,8 @@ import Tabbar from "@/components/Tabbar/index.vue"
 import { useTabbar } from "@/components/Tabbar/hooks/useTabbar";
 import { RouteName } from "@/routes/enums/routeNameEnum";
 import { routesMap } from "@/routes/maps";
-import { onShow, onLoad } from "@dcloudio/uni-app";
+import { onShow, onLoad, onShareAppMessage } from "@dcloudio/uni-app";
+
 const { setTabbarDisplay, setSelectedTabKey } = useTabbar();
 
 import InquiryHeader from "./components/InquiryHeader.vue";
@@ -61,6 +62,32 @@ import { useCureData } from "@/pages/Home/hooks";
 const { cureData, getCureData, loading, cureTotal } = useCureData();
 import { useCommon } from "@/hooks";
 const {  jumpLaunchUrl } = useCommon();
+import { useSystemStoreWithoutSetup } from '@/stores/modules/system';
+const systemStore = useSystemStoreWithoutSetup();
+import {querySharingInfo} from "@/services/api/product";
+
+
+onShareAppMessage((target):any=>{
+    const promise = new Promise((resolve, reject) => {
+            querySharingInfo().then(res => {
+                resolve({
+                    title:`${systemStore.institutionName}`,
+                    path: `/pages/Inquiry/index?sharingInfo=${res}`,
+                })
+            }).catch(err => {
+                uni.showToast(
+                    {
+                        title: `分享失败:${err}`,
+                        icon: 'none',
+                        duration: 2000
+                    }
+                )
+                reject()
+            })
+        })
+
+        return promise
+})
 
 onShow(()=>{
     setSelectedTabKey(routesMap[RouteName.Inquiry].path)
@@ -95,6 +122,8 @@ const scrollCustomStyle = computed<StyleValue>(()=>{
 :deep(.van-image__img) {
     border-radius: 16rpx;
 }
+$banner-radius: 16rpx;
+
 
 .inquiry-page{
     height: 100vh;
@@ -109,6 +138,19 @@ const scrollCustomStyle = computed<StyleValue>(()=>{
         box-sizing: border-box;
     }
 }
+.wrap-cure-btn {
+        margin-top: 16rpx;
+        border-radius: $banner-radius;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16rpx 32rpx;
+        background-color: #fff;
+
+        text {
+            font-size: 32rpx;
+        }
+    }
 </style>
 <style>
 page{

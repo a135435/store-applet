@@ -11,6 +11,12 @@ const enum InquiryApiEnum {
   doctorRecommend = "/applet/doctorEntity/getCommandDoctor",
   /** 科室推荐 */
   departmentRecommend = "/applet/departmentConfig/listCommandDeparts",
+  /** 医生详情 */
+  doctorDetail = "/applet/doctorEntity/get",
+  /** 去咨询 */
+  getJumpFlagForCounseling = "/applet/pres/getJumpFlagForCounseling",
+  /** 创建问诊单 */
+  createPrescription = "/applet/pres/create",
 }
 
 /** 科室列表 */
@@ -45,5 +51,81 @@ export async function doctorRecommend() {
 export async function departmentRecommend() {
   return JRequest.get({
     url: InquiryApiEnum.departmentRecommend,
+  });
+}
+
+export interface DoctorDetail {
+  /**
+   * 医生擅长
+   */
+  beGoodAt: string;
+  /**
+   * 问诊费用，单位分/次。0代表免费
+   */
+  consultationFee: number;
+  /**
+   * 科室名称
+   */
+  departmentName: string;
+  /**
+   * 医师资格证书编码：后端已掩码返回
+   */
+  doctorCode?: string;
+  /**
+   * 医师姓名
+   */
+  doctorName: string;
+  /**
+   * 后台配置的问诊时长。单位分钟
+   */
+  duration: number;
+  /**
+   * 医生ID
+   */
+  id: number | string;
+  /**
+   * 头像
+   */
+  img: string;
+  /**
+   * 机构名称
+   */
+  institutionName: string;
+  /**
+   * 医生简介
+   */
+  introduction: string;
+  /**
+   * 是否支持图文问诊。0=关闭；1=开启
+   */
+  isPictureText: number;
+  /**
+   * 在线状态。0=否；1=是
+   */
+  onlineStatus: number;
+  /**
+   * 职称。1=主任医师；2=副主任医师；3=主治医师；4=住院医师；5=医士
+   */
+  title: number;
+}
+/** 医生详情 */
+export async function doctorDetail(id:string): Promise<DoctorDetail> {
+  return JRequest.get({
+    url: `${InquiryApiEnum.doctorDetail}?id=${id}`,
+  });
+}
+
+/** 获取咨询状态 TODO: 需要删掉患者id */
+export async function getJumpFlagForCounseling(doctorId: string | number) {
+  return JRequest.get({
+    url: `${InquiryApiEnum.getJumpFlagForCounseling}?doctorId=${doctorId}&customerId=1772504236094283777`,
+  });
+}
+
+/** 创建问诊单 */
+export async function createPrescription(params) {
+  return JRequest.post({
+    url: InquiryApiEnum.createPrescription,
+    params
   });
 }

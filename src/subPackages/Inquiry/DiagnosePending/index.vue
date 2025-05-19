@@ -4,6 +4,8 @@
         <TimeStamp :time="1747224000000" />
         <MessageContainer :flow="messageFlowEnum.out" />
         <MessageContainer :flow="messageFlowEnum.system" />
+        {{ messageList }}
+        <button @click="chatInitFn">初始化2</button>
     </view>
 
 </template>
@@ -13,6 +15,14 @@ import MessageContainer from "@/subPackages/Inquiry/components/messageContainer.
 import TimeStamp from "@/subPackages/Inquiry/components/timeStamp.vue";
 import { messageFlowEnum } from "@/subPackages/Inquiry/type";
 import { doctorRecommend } from "@/services/api/inquiry";
+import { useChat } from "@/hooks/useChat";
+const { chatInit, messageList } = useChat()
+
+const chatInitFn = () => {
+    console.log(1);
+    
+    chatInit("测试IM")
+}
 
 import { onLoad, onHide , onUnload } from "@dcloudio/uni-app";
 

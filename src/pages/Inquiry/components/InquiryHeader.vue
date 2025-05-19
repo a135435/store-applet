@@ -12,7 +12,7 @@
           class="inquiry-header-left-line"
         ></image>
       </view>
-      <view class="inquiry-header-right">
+      <view class="inquiry-header-right" @click="handleGoToDrugStore">
         <text>购药</text>
       </view>
     </view>
@@ -25,11 +25,23 @@ const { getRectSizeInfo, rectInfo } = useRectInfo();
 import { computed } from "vue";
 import type { StyleValue } from "vue";
 import inquiryHeaderLine from "@/static/images/inquiry/inquiryHeaderLine.png";
+import { RouteName } from "@/routes/enums/routeNameEnum";
+import { reLaunch } from "@/routes/utils/navigateUtils";
 
 onLoad(() => {
   getRectSizeInfo();
   console.log(rectInfo.value);
 });
+
+const handleGoToDrugStore = () => {
+  reLaunch({
+    url: RouteName.Cate,
+    props: {
+      backUrl: "Inquiry",
+      type:1
+    },
+  });
+};
 
 const customStyle = computed<StyleValue>(() => {
   return {

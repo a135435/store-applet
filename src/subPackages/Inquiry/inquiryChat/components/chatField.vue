@@ -5,7 +5,7 @@
                 <van-field
                     v-model:value="messageRef"
                     shape="round"
-                    placeholder="描述病情1"
+                    placeholder="描述病情"
                     @change="onChange"
                     custom-style="background:#F8F8F8;border-radius:32rpx;"
                     @confirm="onConfirm"
@@ -20,7 +20,7 @@
             <image :src="chatAddIcon" class="chat-field-input-icon" mode="widthFix" @click="computedIsOpenAddImage = !computedIsOpenAddImage" />
         </view>
         <view class="chat-field-add-container" :class="{'chat-field-add-container-show': computedIsOpenAddImage}">
-            <view class="chat-field-add-container-item">
+            <view class="chat-field-add-container-item" @click="handleImage({type: 'album'})" >
                 <view class="chat-field-add-container-item-icon-container">
                     <image :src="photoIcon" class="chat-field-add-container-item-icon" mode="widthFix" />
                 </view>
@@ -28,7 +28,7 @@
                     照片
                 </view>
             </view>
-            <view class="chat-field-add-container-item">
+            <view class="chat-field-add-container-item" @click="handleImage({type: 'camera'})" >
                 <view class="chat-field-add-container-item-icon-container">
                     <image :src="cameraIcon" class="chat-field-add-container-item-icon" mode="widthFix" />
                 </view>
@@ -44,6 +44,7 @@ import chatAddIcon from "@/static/images/inquiry/chatAddIcon.png";
 import photoIcon from "@/static/images/inquiry/photoIcon.png";
 import cameraIcon from "@/static/images/inquiry/cameraIcon.png";
 import userRectInfo from "@/hooks/useRectInfo";
+import { uploadImg } from "@/services/api/upload";
 const { getRectSizeInfo, rectInfo } = userRectInfo();
 import { ref, computed } from "vue";
 import { onLoad, onShow } from "@dcloudio/uni-app";
@@ -55,6 +56,48 @@ const props = defineProps({
     }
 })
 
+interface handleImageType {
+    type: 'album' | 'camera'
+}
+
+const imgList = ref([]);
+/** 上传图片 */
+const handleImage = (e: handleImageType) => {
+        uni.showLoading({
+            title: '图片上传中...',
+            mask: true
+        })
+        uni.chooseImage({
+            count: 9,
+            sourceType: [`${e.type}`],
+            mediaType:['image'],
+            success: async (res) => {
+                console.log(res,'res');
+                const { tempFiles } = res;
+                for (const item of tempFiles as Array<any>) {
+                    const { path } = item;
+                    const src = await uploadImg({
+                        filePath: path,
+                    })
+                    imgList.value.push(src);
+                }
+                sendImgMessage();
+                uni.hideLoading();
+            },
+            fail: (err) => {
+                console.log(err,'err');
+                uni.showToast({
+                    title: `选择图片失败:${err.errMsg}`,
+                    icon: 'none'
+                })
+            }
+        })
+}
+
+/** 发送图片消息 */
+const sendImgMessage = () => {
+    console.log(imgList.value,'imgList');
+}
 
 const emit = defineEmits(['update:isOpenAddImage', 'onInputFocus']);
 

@@ -12,7 +12,7 @@
     </view>
 
     <!-- 就诊人 -->
-    <view class="symptom-description-card patient-card">
+    <view class="symptom-description-card patient-card" @click="toPatientList">
       <view class="patient-card-content">
         <view class="title"> 就诊人 </view>
         <view class="patient-card-content-item">
@@ -20,7 +20,7 @@
           <van-icon name="arrow" />
         </view>
       </view>
-      <view class="patient-card-content-user"> 张三 男 88岁</view>
+      <view v-if="!isEmpty(customerUserDate)" class="patient-card-content-user"> {{ customerUserDate.name }} {{ customerUserDate.gender }} {{ customerUserDate.age }}岁</view>
     </view>
     <!-- 本次病情描述 -->
     <view class="symptom-description-card symptom-description-card-textarea">
@@ -146,10 +146,35 @@ import { uploadImg } from "@/services/api/upload";
 import { previewDocumentByUrl } from "@/utils/fileUtils";
 import { getAgreementByKey } from "@/services/api/system";
 import { SystemPDFKeyEnum } from "@/enum/systemConfigEnum";
-
+import {userCustomerListData} from '@/hooks/userCustomerListData'
+const {customerList, getCustomerDrugList, getCustomerDrugDetails, customerUserDate,customerType} =  userCustomerListData()
+import { navigateTo } from "@/routes/utils/navigateUtils";
+import { RouteName } from "@/routes/enums/routeNameEnum";
 import userRectInfo from "@/hooks/useRectInfo";
+import { onShow, onLoad } from "@dcloudio/uni-app";
+import { isEmpty } from "@/utils/isUtils";
 const { getRectSizeInfo, rectInfo } = userRectInfo();
 getRectSizeInfo();
+
+onShow(() => {
+  getCustomerDrugList();
+})
+
+const doctorId = ref('')
+onLoad((options) => {
+  doctorId.value = options.doctorId
+  
+})
+
+/** 跳转就诊人列表 */
+const toPatientList = () => {
+  navigateTo({
+    url: RouteName.UserBuyerList,
+    props:{
+      type:'SymptomDescription'
+    }
+  });
+}
 
 // 距离底部距离
 const customStyle = computed(() => {
@@ -171,6 +196,8 @@ const isExceedLimit = computed(() => {
 });
 /** 上传图片 */
 const afterRead = async (event) => {
+  console.log(event,'event');
+  
   const { file } = event.detail;
   for (const e of file) {
     const src = (await uploadImg({

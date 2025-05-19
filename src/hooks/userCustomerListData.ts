@@ -7,7 +7,12 @@ const customerList = ref<Array<any>>([])
 const customerLoading = ref<boolean>(false)
 const isPageList = ref<boolean>(false)
 const customerType = ref<string>('customer') //区分用药人与代下单用药人 customer:用药人 
-const customerUserDate = ref({})
+interface CustomerUserDate {
+    name: string;
+    gender: string;
+    age: number;
+}
+const customerUserDate = ref<CustomerUserDate>({} as CustomerUserDate)
 // 列表
 const getCustomerDrugList = async () => {
     try {
@@ -56,7 +61,7 @@ const customerDrugUserDelete = async (id:string) => {
                     });
                     customerList.value = customerList.value.filter(customer => customer.id !== id);
                     if(!customerList.value.length){
-                        customerUserDate.value = {}
+                        customerUserDate.value = {} as CustomerUserDate
                     }
                 } catch (e) {
                     uni.hideLoading();

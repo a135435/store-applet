@@ -26,3 +26,14 @@ export const enum IMServiceStatusEnum{
     isNotReady,
     Ready
 }
+
+/** 自定义消息类型 */
+export enum CustomMessageTypeEnum{
+    // TEXT/IMG/PRES_CARD/FORMULARY_CARD/SYS
+    TEXT = 'TEXT',
+    IMG = 'IMG',
+    PRES_CARD = 'PRES_CARD',
+    FORMULARY_CARD = 'FORMULARY_CARD',
+    SYS = 'SYS',
+}
+
