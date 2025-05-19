@@ -1,5 +1,5 @@
 <template>
-  <view class="doctor-card">
+  <view class="doctor-card" @click="handleDoctorDetail">
     <view
       class="doctor-card-avatar"
       :class="{ 'doctor-card-avatar-online-border': item.onlineStatus == 1 }"
@@ -45,8 +45,8 @@
         </view>
         <view
           class="doctor-card-consult-button"
-          :class="{ 'doctor-card-consult-button-disabled': !isProvideService }"
-          @click="handleConsult"
+          :class="{ 'doctor-card-consult-button-disabled': !getConsultationStatus(item) }"
+          @click.stop="handleConsult"
           >咨询医生</view>
       </view>
     </view>
@@ -61,6 +61,8 @@ import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user";
 const userStore = useUserInfoStoreWithoutSetup();
 import { navigateTo } from "@/routes/utils/navigateUtils";
 import { RouteName } from "@/routes/enums/routeNameEnum";
+import { useDoctor } from "@/pages/Inquiry/hooks/useDoctor";
+const { getConsultationStatus, getJumpFlagForCounselingFn } = useDoctor();
 
 const props = defineProps<{
   item: DoctorEntityPageDTO;
@@ -70,10 +72,6 @@ const handleAvatarError = () => {
   props.item.img = defaultAvatar;
 };
 
-/** 是否提供服务 */
-const isProvideService = computed(() => {
-  return props.item.isPictureText == 1 && props.item.onlineStatus == 1;
-});
 
 const handleConsult = () => {
   if (props.item.isPictureText == 0 || props.item.onlineStatus == 0) {
@@ -89,9 +87,20 @@ const handleConsult = () => {
       navigateTo({
         url: RouteName.Login,
       });
+      return;
     }
+    getJumpFlagForCounselingFn(props.item.id);
   }
 };
+
+const handleDoctorDetail = () => {
+  navigateTo({
+    url: RouteName.InquiryDoctorDetail,
+    props: {
+      doctorId: props.item.id,
+    },
+  });
+}
 </script>
 
 <style lang="scss" scoped>

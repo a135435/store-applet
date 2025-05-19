@@ -425,6 +425,8 @@ async function getGlobalConfigsFn() {
     systemStore.setFyPayMode(res.fyPayMode)
     systemStore.setStoreType(res.marketplaceType)
     systemStore.setIsUsingDistribution(res.isUsingDistribution)
+    systemStore.setInstitutionName(res.institutionName)
+    systemStore.setImSdkAppId(res.imSdkAppId)
   } catch (error) {
     console.log('getGlobalConfigs error:',error)
   }

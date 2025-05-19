@@ -3,7 +3,7 @@
     <template v-for="(item, index) in departmentRecommendList" :key="item.id">
       <view
         class="service-item"
-        @click="jumpTo(item.url, item.props)"
+        @click="jumpTo(item)"
       >
         <view class="item-icon">
           <van-image :src="item.img" height="64rpx" width="64rpx" mode="scaleToFill" />
@@ -21,6 +21,7 @@ import { RouteName } from "@/routes/enums/routeNameEnum";
 import departmentRecommendIcon from "@/static/images/inquiry/quickInquiry.png";
 import { departmentRecommend } from "@/services/api/inquiry";
 import { onLoad } from "@dcloudio/uni-app";
+import { navigateTo } from "@/routes/utils/navigateUtils";
 
 /** 获取科室推荐 */
 const getDepartmentRecommend = () => {
@@ -38,7 +39,17 @@ onLoad(() => {
   getDepartmentRecommend();
 });
 
-const jumpTo = (url: string, props: any) => {};
+const jumpTo = (item:any) => {
+  navigateTo({
+    url: RouteName.InquiryDoctorList,
+    props: {
+      departmentId: item.id,
+      parentId: item.parentId,
+      level: item.level,
+    },
+  });
+  
+};
 
 const departmentRecommendList = ref([]);
 </script>

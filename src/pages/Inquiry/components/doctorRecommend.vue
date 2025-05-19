@@ -9,11 +9,11 @@
 
 <script setup lang="ts">
 import { ref } from "vue";
-import { onLoad } from "@dcloudio/uni-app";
+import { onLoad, onShow } from "@dcloudio/uni-app";
 import DoctorCard from "@/subPackages/Inquiry/components/doctorCard.vue";
 import { doctorRecommend } from "@/services/api/inquiry";
 
-onLoad(()=>{
+onShow(()=>{
     getDoctorRecommendList();
 })
 

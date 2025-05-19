@@ -11,7 +11,7 @@
         <view class="right-icon">
           <!-- <van-icon name="arrow-left" size="40rpx" custom-style="color: #000000"/> -->
           <van-icon
-            name="wap-home-o"
+            :name="isFirstPage ? 'wap-home-o' : 'arrow-left'"
             size="40rpx"
             custom-style="color: #000000"
           />
@@ -22,29 +22,30 @@
       <view class="doctor-content-header">
         <view class="doctor-content-header-status"> 已实名认证</view>
         <view class="doctor-content-header-certificate">
-          资格证书编号：{{ "1234567890" }}
+          资格证书编号：{{ doctorDetailData.doctorCode }}
         </view>
       </view>
       <view class="doctor-card-content">
         <view class="doctor-card-content-header">
           <view class="doctor-card-content-header-left">
             <view class="doctor-card-info-user">
-              <view class="doctor-card-info-user-name">{{ item.name }}</view>
-              <view class="doctor-card-info-user-title">{{ item.title }}</view>
+              <view class="doctor-card-info-user-name">{{ doctorDetailData.doctorName }}</view>
+              <view class="doctor-card-info-user-title">{{ doctorDetailData.title }}</view>
               <view class="doctor-card-info-user-department">{{
-                item.department
+                doctorDetailData.departmentName
               }}</view>
             </view>
-            <view class="doctor-card-hospital">{{ item.hospital }}</view>
+            <view class="doctor-card-hospital">{{ doctorDetailData.institutionName }}</view>
           </view>
 
-          <view class="doctor-card-avatar doctor-card-avatar-online-border">
+          <view class="doctor-card-avatar" :class="{'doctor-card-avatar-online-border': doctorDetailData.onlineStatus == 1}">
             <image
-              :src="item.avatar"
+              :src="doctorDetailData.img"
               class="doctor-card-avatar-image"
               mode="scaleToFill"
+              @error="handleAvatarError"
             />
-            <view class="doctor-card-avatar-online">在线</view>
+            <view class="doctor-card-avatar-online" v-if="doctorDetailData.onlineStatus == 1">在线</view>
           </view>
         </view>
 
@@ -52,14 +53,14 @@
           <view class="doctor-card-specialize" @click="showPopup = true">
             <view class="doctor-card-specialize-title">擅长：</view>
             <view class="doctor-card-specialize-content">{{
-              item.specialize
+              doctorDetailData.beGoodAt
             }}</view>
           </view>
           <van-divider custom-style="margin:10rpx 0rpx" />
           <view class="doctor-card-specialize" @click="showPopup = true">
-            <view class="doctor-card-specialize-title">擅长：</view>
+            <view class="doctor-card-specialize-title">简介：</view>
             <view class="doctor-card-specialize-content">{{
-              item.specialize
+              doctorDetailData.introduction
             }}</view>
           </view>
         </view>
@@ -76,7 +77,7 @@
           </van-button>
         </view>
       </view>
-      <view class="doctor-card-footer">
+      <view class="doctor-card-footer" v-if="doctorDetailData.isPictureText == 1">
         <view class="doctor-card-footer-title"> 服务 </view>
         <view class="doctor-card-footer-inquiry">
           <view class="doctor-card-footer-left">
@@ -91,7 +92,9 @@
                 <view class="doctor-card-footer-right-introduce">
                     <view class="doctor-card-footer-right-title"> 图文问诊 </view>
                     <view class="doctor-card-footer-right-price">
-                        <span class="price-number">￥100</span> /48小时
+                        <span class="price-number" v-if="doctorDetailData.consultationFee > 0">￥{{ (doctorDetailData.consultationFee / 100).toFixed(2) }}</span> 
+                        <span class="price-number" v-else>免费</span> 
+                        <span> / {{ formatTime(doctorDetailData.duration) }} </span>
                     </view>
                 </view>
                 <van-button size="small" color="#1677FF" round type="info" @click="handleConsultation" >
@@ -105,24 +108,35 @@
       </view>
     </view>
   </view>
-  <DescriptionPopup v-model:show="showPopup" :speciality="item.specialize" :description="item.specialize" />
+  <DescriptionPopup v-model:show="showPopup" :speciality="doctorDetailData.beGoodAt" :description="doctorDetailData.introduction" />
 </template>
 
 <script lang="ts" setup>
 import { computed, reactive, ref } from "vue";
+import { onLoad, onShareAppMessage } from "@dcloudio/uni-app";
 import Navigation from "@/components/Navigation/index.vue";
 import DescriptionPopup from "./components/descriptionPopup.vue";
 import doctorDetailBg from "@/static/images/inquiry/doctorDetailBg.png";
 import imgText from "@/static/images/inquiry/imgText.png";
 import { useRectInfo } from "@/hooks";
 import shareIcon from "@/static/images/inquiry/shareIcon.png";
-
-import { navigateTo } from "@/routes/utils/navigateUtils";
+import { navigateBack, reLaunch } from "@/routes/utils/navigateUtils";
 import { RouteName } from "@/routes/enums/routeNameEnum";
+import { routesMap } from "@/routes/maps";
+import { doctorDetail, DoctorDetail } from "@/services/api/inquiry";
+import defaultAvatar from "@/static/images/user/defaultAvatar.jpg";
+
 const { rectInfo } = useRectInfo();
-const arrowLeftHander = () => {
-  uni.navigateBack();
+const arrowLeftHander = async () => {
+  try {
+    await navigateBack();
+  } catch (error) {
+    reLaunch({
+      url: RouteName.Home,
+    });
+  }
 };
+
 const customStyle = computed(() => {
   const { mBSize, rectbtnHeight, mTSize } = rectInfo.value;
 
@@ -132,26 +146,86 @@ const customStyle = computed(() => {
   };
 });
 
+/** 时间处理
+ * 小于等于1小时，展示分钟数，如：60分钟
+ * 大于1小时小于等于72小时，展示小时数。如果有不足1小时的分钟数则展示小时数+分钟数。如：24小时、24小时30分钟
+ * 大于72小时，展示天数。如果有不足1天的小时数或不足1小时的分钟数，则展示天数+小时数+分钟数。如：7天、7天06小时、7天06小时30分钟
+ */
+const formatTime = (minutes: number) => {
+  if (!minutes || minutes <= 0) return '0分钟';
+  
+  const hours = Math.floor(minutes / 60);
+  const remainingMinutes = minutes % 60;
+  
+  if (minutes <= 60) {
+    return `${minutes}分钟`;
+  }
+  
+  if (minutes < 72 * 60) { // 72 hours
+    return remainingMinutes ? `${hours}小时${remainingMinutes}分钟` : `${hours}小时`;
+  }
+  
+  const days = Math.floor(hours / 24);
+  const remainingHours = hours % 24;
+  
+  const parts = [`${days}天`];
+  if (remainingHours) parts.push(`${remainingHours}小时`);
+  if (remainingMinutes) parts.push(`${remainingMinutes}分钟`);
+  
+  return parts.join('');
+}
+
+/** 判断当前页面是不是第一页 */
+const isFirstPage = computed(() => {
+  const pages = getCurrentPages();
+  return pages.length == 1;
+})
+
+/** 分享 */
+onShareAppMessage(() => {
+  return {
+    title: '繁华医生',
+    path: `${routesMap[RouteName.InquiryDoctorDetail].path}?doctorId=${doctorDetailData.value.id}`,
+  }
+})
+
+onLoad((options) => {
+    getDoctorDetail(options.doctorId)
+})
+
+/** 去咨询 */
 const handleConsultation = () => {
-    navigateTo({
-        url: RouteName.InquiryPending,
-    });
+    // navigateTo({
+    //     url: RouteName.InquiryPending,
+    // });
+}
+
+const handleAvatarError = () => {
+    doctorDetailData.value.img = defaultAvatar;
+}
+
+const doctorDetailData = ref<DoctorDetail>({} as DoctorDetail);
+
+/** 获取医生详情 */
+const getDoctorDetail = (doctorId:string) => {
+  uni.showLoading({
+    title: '加载中...',
+    mask: true
+  })
+    doctorDetail(doctorId).then(res=>{
+        console.log(res,'医生详情');
+        doctorDetailData.value = res;
+        uni.hideLoading();
+    }).catch(err=>{
+        uni.showToast({
+            title: `获取医生详情失败${err}`,
+            icon: 'none'
+        })
+    })
 }
 
 const showPopup = ref(false);
 
-const item = reactive({
-  avatar:
-    "https://sg-test-oss.jiuwei.cloud/store/image/20240719/68bd35be328ef07ab69b58e7b1bb1df0.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=minio%2F20250512%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20250512T014801Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=6174b1ec29e9faa757eb69136bf550fa6c2959b2344fa886a053293e70c12964",
-  name: "张三",
-  department: "皮肤科",
-  id: 1,
-  score: 4.8,
-  title: "主任医师",
-  hospital: "北京协和医院",
-  specialize:
-    "擅长治疗皮肤过敏、湿疹、荨麻疹痤疮、银屑病、白癜风等皮肤疾病长治疗皮肤过敏、湿疹、荨麻疹、痤疮、银屑病、白癜风等皮肤疾病",
-});
 </script>
 
 <style lang="scss" scoped>

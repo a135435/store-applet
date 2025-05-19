@@ -146,6 +146,8 @@ import { uploadImg } from "@/services/api/upload";
 import { previewDocumentByUrl } from "@/utils/fileUtils";
 import { getAgreementByKey } from "@/services/api/system";
 import { SystemPDFKeyEnum } from "@/enum/systemConfigEnum";
+import {userCustomerListData} from '@/hooks/userCustomerListData'
+const {customerList, getCustomerDrugList, getCustomerDrugDetails, customerUserDate,customerType} =  userCustomerListData()
 
 import userRectInfo from "@/hooks/useRectInfo";
 const { getRectSizeInfo, rectInfo } = userRectInfo();
@@ -171,6 +173,8 @@ const isExceedLimit = computed(() => {
 });
 /** 上传图片 */
 const afterRead = async (event) => {
+  console.log(event,'event');
+  
   const { file } = event.detail;
   for (const e of file) {
     const src = (await uploadImg({

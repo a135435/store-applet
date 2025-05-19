@@ -1,5 +1,5 @@
 import TIM, { type ChatSDK } from '@tencentcloud/chat';
-import TIMUploadPlugin from '@tencentcloud/chat';
+// import TIMUploadPlugin from 'tim-upload-plugin';
 import { isArray, isFunction, isNullOrUnDef } from "@/utils/isUtils"
 
 import { IMServiceStatusEnum,IMNetworkStateEnum,IMLiveEventEnum } from "@/enum/IM"
@@ -8,11 +8,11 @@ export type SDKConfigType = {
     SDK_APP_ID:number,
     userID:string,
     userSig:string,
-    imGroupId:string;
+    imGroupId?:string;
 }
 
 export class IMSDK{
-    private _instance:ChatSDK;
+     _instance:ChatSDK;
     // SDK初始化状态
     private IMS_status:{
         status:IMServiceStatusEnum
@@ -25,13 +25,13 @@ export class IMSDK{
     constructor(sdkConfig?:SDKConfigType){
         if(sdkConfig?.imGroupId){
             this.sdkConfig = sdkConfig
-            this._initIM()
+            // this._initIM()
         }else{
             this.sdkConfig = {
                 imGroupId:'',
-                SDK_APP_ID:1600066442,
-                userID:'1919821966387576881',
-                userSig:'eJw1jsEKgkAURf9ltoa9Z*NzRmgTGRERRVHiTnKUh1SDWYbRvyday3sP53Lf4rDeu*ZluTIiVCQBRn31NJUIheeCGPI9K1NrORMhEgAQSekNhDNzrTnnXkCNWnmoiSYq8ANSCv8DXHR8fEiOmNtmuW3T08x-LArHl-Nbjo7mKlrFddI20Sbexedy*hNrvnTXMJBECKTh8wXBBzKg',
+                SDK_APP_ID:0,
+                userID:'',
+                userSig:'',
             }  
         }
         this.eventMap = new Map()
@@ -42,25 +42,9 @@ export class IMSDK{
         this._instance = TIM.create({ SDKAppID:this.sdkConfig.SDK_APP_ID })
         // this._instance.registerPlugin({'tim-upload-plugin': TIMUploadPlugin})
         this.bindIMSDkEvent()
-       await this.login(this.sdkConfig.userID,this.sdkConfig.userSig)
+    //    await this.login(this.sdkConfig.userID,this.sdkConfig.userSig)
     }
-    /**登录IMb并加入群聊
-     * @param userId IM用户id
-     * @param userSig IM用户密钥
-     */
-    async login(userID,userSig){
-        try{
-            await this._instance.login({userID,userSig});
-            // this.joinGroup(this.sdkConfig.imGroupId)
-            if(!this.sdkConfig.imGroupId){
-                return console.log("imGroupId为空");
-            }
-            this.joinGroup(this.sdkConfig.imGroupId)
-        }
-        catch(err){
-            console.log('登录异常'+err); 
-        }
-    }
+    
     /**修改sdkConfig配置信息 **/
     protected sdkConfigSet(sdkConfig:SDKConfigType){
         this.sdkConfig = sdkConfig
@@ -96,26 +80,14 @@ export class IMSDK{
         }
     }
 
-    /** 自定义发送
-     *  @param data 自定义数据
-     *  @returns 返回对应发送成功IM评论ID
+    /**
+     * @returns 获取登录用户ID
      */
-    protected async customSend(data,toID:string = this.sdkConfig.imGroupId) {
-        const JSONConData = JSON.stringify(data);
-        const message = this._instance.createCustomMessage({
-            to: toID,
-            conversationType: TIM.TYPES.CONV_C2C,
-            payload: {
-                data: JSONConData,
-                description: '',
-                extension: ''
-            }
-        });
+    getLoginUserID():String{
         try {
-            const imResponse = await this._instance.sendMessage(message);
-            return imResponse.data.message.ID
+            return this._instance.getLoginUser()
         } catch (error) {
-            throw Error(error);  // 这里会把错误抛出，确保捕获
+            return ''
         }
     }
 

@@ -66,6 +66,7 @@ export default function () {
     User: RouteName.User,
     Video: RouteName.Video,
     VideoMyPage: RouteName.VideoMyPage,
+    Inquiry:RouteName.Inquiry,
   };
   const urlSwitchMap = {
     Home: RouteName.Home,

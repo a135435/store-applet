@@ -6,7 +6,7 @@ interface paramsType {
     title: string,
 }
 /**
- * # 分享方法
+ * # 代下单订单分享方法
  * @param params.title 分享标题
  * @returns 返回一个分享方法 使用的页面需声明onShareAppMessage变量 
  */
