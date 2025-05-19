@@ -28,6 +28,11 @@ export type JumpType =
   | "PointsRecord"
   | "PointsExchange"
   | "VideoMyPage"
+  | "ListOfMedicalConsultations"
+  | "ListOfPrescriptions"
+  | "PrescriptionFormDetail"
+  | "MedicalConsultationFormDetail"
+  | "Message"
 export type JumpSwitchType = 
   | "Home"
   | "IntegralHome"
@@ -36,6 +41,7 @@ export type JumpSwitchType =
   | "Therapy"
   | "Cate"
   | "Video"
+  | "Message"
 export default function () {
   const urlMap = {
     Search: RouteName.Search,

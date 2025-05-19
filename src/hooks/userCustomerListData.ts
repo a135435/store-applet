@@ -104,6 +104,13 @@ const handleCustomerDrug = async(form,type,userId)=>{
             mobile:form.mobile,
             idNo:form.idNo,
             relation:form.relation,
+            isAllergyHi:form.isAllergyHi,
+            isHomeMedicalHi:form.isHomeMedicalHi,
+            isKidney:form.isKidney,
+            isLiver:form.isLiver,
+            isPersonalMedicalHi:form.isPersonalMedicalHi,
+            isPreparePregnant:form.isPreparePregnant,
+            gender:form.gender?'女':'男',
           }
         }
         if(type == 'edit'){
@@ -138,6 +145,80 @@ const customerDrugUserSave = async(item,type)=>{
     customerUserDate.value = await customerDrugDetails(item.id) 
     navigateBack()
 }
+interface btnObj {
+    name:string,
+    check:boolean
+}
+const isAllergyHi_list = ref<btnObj[]>([
+    {
+        name:"阿司匹林",
+        check:true
+    },
+    {
+        name:"头孢类",
+        check:false
+    },
+    {
+        name:"磺胺类",
+        check:false
+    },
+    {
+        name:"奶制品",
+        check:false
+    },
+    {
+        name:"青霉素类",
+        check:false
+    },
+    {
+        name:"其它",
+        check:false
+    }
+]);
+const isHomeMedicalHi_list = ref<btnObj[]>([
+    {
+        name:"糖尿病",
+        check:true
+    },
+    {
+        name:"高血压",
+        check:false
+    },
+    {
+        name:"哮喘",
+        check:false
+    },
+    {
+        name:"恶性肿瘤",
+        check:false
+    },
+    {
+        name:"其他",
+        check:false
+    }
+]);
+const isPersonalMedicalHi_list = ref<btnObj[]>([
+    {
+        name:"糖尿病",
+        check:true
+    },
+    {
+        name:"高血压",
+        check:false
+    },
+    {
+        name:"哮喘",
+        check:false
+    },
+    {
+        name:"恶性肿瘤",
+        check:false
+    },
+    {
+        name:"其他",
+        check:false
+    }
+]);
 
 export function userCustomerListData(){
     return {
@@ -150,6 +231,9 @@ export function userCustomerListData(){
         customerLoading,
         customerUserDate,
         isPageList,
-        customerType
+        customerType,
+        isAllergyHi_list,
+        isHomeMedicalHi_list,
+        isPersonalMedicalHi_list,
     };
 }
