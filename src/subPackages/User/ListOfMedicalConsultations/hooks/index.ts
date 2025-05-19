@@ -32,57 +32,108 @@ export default function medicalConsultations() {
         "商家同意取消订单",
         "商家拒绝取消订单",
     ]
-    // 问诊假数据列表
+    // 问诊形式
+    const form_list = ['','图文问诊']
+    // 问诊列表假数据列表
     const Pharmaceutical_information_list = [
         {
-            status:0,
-            order_amount:5900,
-            order_date:'2025-5-15 12：09',
-            order_code:"186986565635606",
-            refund_amount:'',
-            refund_status:'',
-            cancel_reason:'',
-            cancel_date:'',
-        }, {
-            status:1,
-            order_amount:5910,
-            order_date:'2025-5-15 12：19',
-            order_code:"186986565635616",
-            refund_amount:'',
-            refund_status:'',
-            cancel_reason:'',
-            cancel_date:'',
-        }, {
-            status:2,
-            order_amount:5920,
-            order_date:'2025-5-15 12：29',
-            order_code:"186986565635626",
-            refund_amount:'',
-            refund_status:'',
-            cancel_reason:'',
-            cancel_date:'',
-        }, {
-            status:3,
-            order_amount:5930,
-            order_date:'2025-5-15 12：39',
-            order_code:"186986565635636",
-            refund_amount:'',
-            refund_status:'',
-            cancel_reason:'',
-            cancel_date:'',
-        }, {
-            status:4,
-            order_amount:5940,
-            order_date:'2025-5-15 12：49',
-            order_code:"186986565635646",
-            refund_amount:4940,
-            refund_status:2,
-            cancel_reason:'用户取消',
-            cancel_date:'2025-1-21 12:09',
-        },
+            id: 1,
+            createTime: "2025-5-15 12:19",
+            consultationStatus: 1,
+            form: 1,
+            departmentName: "中医内科",
+            doctorImg: patient_admission_icon,
+            doctorName: "王小强",
+            patientName: "嘟嘟",
+            patientSex: "男",
+            patientAge: "18",
+            chiefComplaint: "想撅小懒蛋",
+            sessionId: "6969",
+            auditFormularyIds: [
+                '696969'
+            ]
+        },{
+            id: 2,
+            createTime: "2025-5-15 12:29",
+            consultationStatus: 2,
+            form: 1,
+            departmentName: "中医内科",
+            doctorImg: patient_admission_icon,
+            doctorName: "王小强",
+            patientName: "嘟嘟",
+            patientSex: "男",
+            patientAge: "182",
+            chiefComplaint: "想撅小懒蛋2",
+            sessionId: "69692",
+            auditFormularyIds: [
+                '6969692'
+            ]
+        },{
+            id: 3,
+            createTime: "2025-5-15 12:39",
+            consultationStatus: 3,
+            form: 1,
+            departmentName: "中医内科",
+            doctorImg: patient_admission_icon,
+            doctorName: "王小强",
+            patientName: "嘟嘟",
+            patientSex: "男",
+            patientAge: "18",
+            chiefComplaint: "想撅小懒蛋3",
+            sessionId: "69693",
+            auditFormularyIds: [
+                '6969693',
+                '6969694',
+                '6969695'
+            ]
+        },{
+            id: 4,
+            createTime: "2025-5-15 12:49",
+            consultationStatus: 4,
+            form: 1,
+            departmentName: "中医内科",
+            doctorImg: patient_admission_icon,
+            doctorName: "王小强",
+            patientName: "嘟嘟",
+            patientSex: "男",
+            patientAge: "184",
+            chiefComplaint: "想撅小懒蛋4",
+            sessionId: "69694",
+            auditFormularyIds: [
+                '6969694'
+            ]
+        },{
+            id: 5,
+            createTime: "2025-5-15 12:59",
+            consultationStatus: 5,
+            form: 1,
+            departmentName: "中医内科",
+            doctorImg: patient_admission_icon,
+            doctorName: "王小强",
+            patientName: "嘟嘟",
+            patientSex: "男",
+            patientAge: "185",
+            chiefComplaint: "想撅小懒蛋5",
+            sessionId: "69695",
+            auditFormularyIds: [
+                '6969695'
+            ]
+        }
     ]
     // 问诊状态数据列表
-    const medical_completeType = [
+    const consultationStatus_List = [
+        {
+            name:"旧版本处方记录",
+            desc:"作废",
+            background_image: pendingPatientAdmissionAndPayment,
+            image_1:due_payment_1,
+            image_2:background_2,
+            image_3:background_3,
+            image_icon:due_payment_icon,
+            height:"660rpx",
+            underline_color:"#378BFE",
+            static_color:"#FF6864",
+        },
         {
             name:"待支付",
             desc:"请及时确认订单",
@@ -92,7 +143,8 @@ export default function medicalConsultations() {
             image_3:background_3,
             image_icon:due_payment_icon,
             height:"660rpx",
-            underline_color:"#378BFE"
+            underline_color:"#378BFE",
+            static_color:"#FF6864",
         },
         {
             name:"待接诊",
@@ -103,7 +155,8 @@ export default function medicalConsultations() {
             image_3:background_3,
             image_icon:patient_admission_icon,
             height:"660rpx",
-            underline_color:"#378BFE"
+            underline_color:"#378BFE",
+            static_color:"#FFBC47",
         },
         {
             name:"咨询中",
@@ -114,7 +167,8 @@ export default function medicalConsultations() {
             image_3:background_3,
             image_icon:Inquiring_icon,
             height:"580rpx",
-            underline_color:"#378BFE"
+            underline_color:"#378BFE",
+            static_color:"#4DA4FF",
         },
         {
             name:"已完成",
@@ -125,7 +179,8 @@ export default function medicalConsultations() {
             image_3:background_3,
             image_icon:completed_icon,
             height:"580rpx",
-            underline_color:"#1FC7A6"
+            underline_color:"#1FC7A6",
+            static_color:"#4BE092",
         },
         {
             name:"已取消",
@@ -136,12 +191,65 @@ export default function medicalConsultations() {
             image_3:background_3,
             image_icon:cancelled_icon,
             height:"860rpx",
-            underline_color:"#FF5C1A"
+            underline_color:"#FF5C1A",
+            static_color:"#999999",
+        },
+    ]
+    // 问诊详情数据
+    const consultation_detail = [
+        null,
+        {
+            status:1,
+            order_amount:5900,
+            order_date:'2025-5-15 12：09',
+            order_code:"186986565635606",
+            refund_amount:null,
+            refund_status:null,
+            cancel_reason:'',
+            cancel_date:'',
+        }, {
+            status:2,
+            order_amount:5910,
+            order_date:'2025-5-15 12：19',
+            order_code:"186986565635616",
+            refund_amount:null,
+            refund_status:null,
+            cancel_reason:'',
+            cancel_date:'',
+        }, {
+            status:3,
+            order_amount:5920,
+            order_date:'2025-5-15 12：29',
+            order_code:"186986565635626",
+            refund_amount:null,
+            refund_status:null,
+            cancel_reason:'',
+            cancel_date:'',
+        }, {
+            status:4,
+            order_amount:5930,
+            order_date:'2025-5-15 12：39',
+            order_code:"186986565635636",
+            refund_amount:null,
+            refund_status:null,
+            cancel_reason:'',
+            cancel_date:'',
+        }, {
+            status:5,
+            order_amount:5940,
+            order_date:'2025-5-15 12：49',
+            order_code:"186986565635646",
+            refund_amount:4940,
+            refund_status:2,
+            cancel_reason:'用户取消',
+            cancel_date:'2025-1-21 12:09',
         },
     ]
     return {
         Pharmaceutical_information_list,
-        medical_completeType,
+        consultationStatus_List,
         afterSaleStatic,
+        form_list,
+        consultation_detail
     }
 }

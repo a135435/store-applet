@@ -1,47 +1,47 @@
 <template>
   <view class="medicalConsultationsDetail-background">
     <image
-        :src="medical_completeType[model.status].image_1"
+        :src="consultationStatus_List[model.status].image_1"
         style="position: absolute; top:0; right: 0; width: 100%; z-index: 3; height: 576rpx"
     ></image>
     <image
-        :src="medical_completeType[model.status].image_2"
+        :src="consultationStatus_List[model.status].image_2"
         style="position: absolute; top:0; right: 0; width: 100%; z-index: 2; height: 576rpx"
     ></image>
     <image
-        :src="medical_completeType[model.status].image_3"
+        :src="consultationStatus_List[model.status].image_3"
         style="position: absolute; top:0; right: 0; width: 100%; z-index: 1; height: 576rpx"
     ></image>
-    <Navigation @arrowLeftHander="handleBack()" :navBackgroundColor="'unset !important;'">
+    <Navigation @arrowLeftHander="GoBack()" :navBackgroundColor="'unset !important;'">
       <template #center>详情</template>
     </Navigation>
     <view class="medicalConsultationsDetail-top">
       <image
-          :src="medical_completeType[model.status].image_icon"
+          :src="consultationStatus_List[model.status].image_icon"
           mode="aspectFit"
           style="height: 118rpx;
           width: 148rpx;"
       ></image>
       <view class="medicalConsultationsDetail-top-r">
-        <view class="medicalConsultationsDetail-top-t">{{ medical_completeType[model.status].name }}</view>
-        <view class="medicalConsultationsDetail-top-b">{{ medical_completeType[model.status].desc }}</view>
+        <view class="medicalConsultationsDetail-top-t">{{ consultationStatus_List[model.status].name }}</view>
+        <view class="medicalConsultationsDetail-top-b">{{ consultationStatus_List[model.status].desc }}</view>
       </view>
     </view>
     <view class="medicalConsultationsDetail-underline"
           :style="{
-            background:medical_completeType[model.status].underline_color
+            background:consultationStatus_List[model.status].underline_color
           }"
     ></view>
     <view class="medicalConsultationsDetail-bottom"
           :style="{
-          height:medical_completeType[model.status].height,
-          backgroundImage:`url(${medical_completeType[model.status].background_image})`
+          height:consultationStatus_List[model.status].height,
+          backgroundImage:`url(${consultationStatus_List[model.status].background_image})`
           }"
     >
       <view class="medicalConsultationsDetail-bottom-title">￥{{ (model.order_amount / 100).toFixed(1) }}</view>
       <view class="medicalConsultationsDetail-bottom-underline"></view>
       <view v-if="model.status === 4" class="medicalConsultationsDetail-messages">
-        <view class="medicalConsultationsDetail-messages-col">
+        <view v-if="model.order_amount" class="medicalConsultationsDetail-messages-col">
           <view class="medicalConsultationsDetail-messages-col-l">
             退款金额
           </view>
@@ -49,12 +49,12 @@
             ￥{{ (model.order_amount / 100).toFixed(1) }}
           </view>
         </view>
-        <view class="medicalConsultationsDetail-messages-col">
+        <view v-if="model.order_amount" class="medicalConsultationsDetail-messages-col">
           <view class="medicalConsultationsDetail-messages-col-l">
             退款状态
           </view>
           <view class="medicalConsultationsDetail-messages-col-r">
-            ￥{{ model.refund_status?afterSaleStatic[model.refund_status]:''}}
+            {{ afterSaleStatic[model.refund_status]}}
           </view>
         </view>
         <view class="medicalConsultationsDetail-messages-col">
@@ -113,32 +113,73 @@
             font-style: normal;
             border-radius: 16rpx 16rpx 16rpx 16rpx;
             text-transform: none;"
+            @click="btnShow"
           >取消订单</van-button>
       </view>
     </view>
   </view>
+  <van-dialog id="van-dialog" customClass="my-custom-class" @confirm="confirmBtn"/>
 </template>
 
 <script lang="ts" setup>
-import { ref } from "vue";
-import { onLoad } from "@dcloudio/uni-app";
+import {ref} from "vue";
+import {onLoad, onShow} from "@dcloudio/uni-app";
+import {redirectTo} from '@/routes/utils/navigateUtils';
+import {RouteName} from "@/routes/enums/routeNameEnum";
 import Navigation from "@/components/Navigation/index.vue";
 import medicalConsultations from "../hooks/index"
+import {useCommon} from "@/hooks";
+import type {medicalConsultations_detail} from "@/subPackages/User/ListOfMedicalConsultations/hooks/type";
+import {getPresDetail} from '@/services/api/user';
+import Dialog from "@/wxcomponents/vant/dialog/dialog";
 const {
-  Pharmaceutical_information_list,
-  medical_completeType,
+  consultation_detail,
+  consultationStatus_List,
   afterSaleStatic
 } = medicalConsultations()
-const model = ref<any>(Pharmaceutical_information_list[0])
+const { handleBack } = useCommon()
+const id = ref<string>('')
+const model = ref<medicalConsultations_detail>(consultation_detail[1])
 const count = ref<number>(0)
-// 提交
-async function handleBack() {
-  count.value += 1
-  model.value = Pharmaceutical_information_list[count.value]
+const btnShow = () =>{
+  Dialog.confirm({
+    title: '取消订单',
+    message: '',
+    confirmButtonColor:'#1677FF',
+    cancelButtonColor:'#333333',
+  })
 }
+function confirmBtn(){
+  console.log(2222)
+}
+const getDetail = async () => {
+  try {
+    model.value = await getPresDetail(id.value)
+  } catch (e) {
+    await uni.showToast({
+      title: `${e}`,
+      icon: "error",
+      mask: true
+    });
+    // setTimeout(async function () {
+    //   await handleBack()
+    // },2000)
+  }
+}
+const GoBack = () => {
+  redirectTo({
+    url:RouteName.ListOfMedicalConsultations,
+  })
+}
+const canelOrder = () => {
+  console.log(id.value)
+}
+onShow(()=>{
+  getDetail()
+})
 
 onLoad(async (e) => {
-
+  id.value = e.id
 });
 </script>
 <style scoped lang="scss">
@@ -242,13 +283,24 @@ onLoad(async (e) => {
     }
   }
 }
-.footer {
-box-sizing: border-box;
-width: 100%;
-position: fixed;
-bottom: 0;
-height: 180rpx;
-background-color: #ffffff;
-padding: 24rpx;
+.my-custom-class {
+  ::v-deep .van-dialog__header {
+    font-weight: 400;
+    font-size: 32rpx;
+    color: #333333;
+    line-height: 48rpx;
+    text-align: center;
+    font-style: normal;
+    text-transform: none;
+  }
+
+  ::v-deep .van-button--default{
+    font-weight: 400;
+    font-size: 32rpx;
+    line-height: 48rpx;
+    text-align: center;
+    font-style: normal;
+    text-transform: none;
+  }
 }
 </style>

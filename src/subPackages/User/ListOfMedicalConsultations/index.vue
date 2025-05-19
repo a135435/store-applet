@@ -6,7 +6,7 @@
                  refresher-triggered="{{triggered}}"
                  @refresherrefresh="onRefresh"
     >
-      <view class="pres-wrapper" v-for="item in infoData">
+      <view class="pres-wrapper" v-for="(item,index) in infoData" :key="index">
         <medicalConsultationsCard :placeOrderKey="placeOrderKey" :info="item"/>
       </view>
     </scroll-view>
@@ -25,7 +25,7 @@
 <script lang="ts" setup >
 import { ref, reactive ,computed, onMounted } from 'vue'
 import medicalConsultationsCard from "./components/medicalConsultationsCard.vue"
-import { MyPrescript } from '@/services/api/prescription';
+import { presNew } from '@/services/api/user';
 import { queryPagePurchaseAgentPres } from '@/services/api/placeOrder';
 import { onShow,onLoad } from '@dcloudio/uni-app';
 import EmptyPres from "@/static/images/prescription/emptyPres.png";
@@ -33,8 +33,13 @@ import NoInter from "@/static/images/prescription/noInter.png";
 import { storeToRefs } from "pinia";
 import { userInfoStore } from "@/stores/modules/user";
 import { useCommon } from "@/hooks";
+import medicalConsultations from "@/subPackages/User/ListOfMedicalConsultations/hooks";
 const { token } = storeToRefs(userInfoStore())
 const { jumpToUrl } = useCommon()
+const {
+  Pharmaceutical_information_list,
+  afterSaleStatic
+} = medicalConsultations()
 const isNextPageFinishedRef = ref(false)
 const isNotnet = ref(false)
 const infoData = ref([])
@@ -52,41 +57,27 @@ onLoad((e) => {
   preType.value = e.preType
 })
 const loading = ref(false)
-// onMounted(()=>{
-//   onRefresh()
-// })
 async function onRefresh(){
   coursePageVO.current = 1
   coursePageVO.total = 1
   infoData.value = []
   isNextPageFinishedRef.value = false
   if(token.value){
-    await myPrescriptList()
-  }else{
+    await presInit()
   }
-
 }
 onShow(()=>{
   onRefresh()
 })
-async function myPrescriptList(){
+async function presInit(){
   emptyRef.value = false
   loading.value = true
   isNotnet.value = false
   try{
     let resp;
-    if(placeOrderKey.value == 1){
-      resp = await queryPagePurchaseAgentPres({
-        pageVO: coursePageVO,
-      })
-    }else{
-      resp = await MyPrescript({
-        data:{
-          // customerId:
-        },
-        pageVO: coursePageVO,
-      })
-    }
+    resp = await presNew({
+      pageVO: coursePageVO,
+    })
     if(resp){
       const _tempList = infoData.value
       infoData.value = [
@@ -115,10 +106,10 @@ async function myPrescriptList(){
 }
 function handleLoad(){
   let currentSize = coursePageVO.current * coursePageVO.size
-  let shouldIncrement = currentSize < coursePageVO.total ? true : false;
+  let shouldIncrement = currentSize < coursePageVO.total;
   if(shouldIncrement){
     coursePageVO.current++
-    myPrescriptList()
+    presInit()
   }
 }
 </script>
