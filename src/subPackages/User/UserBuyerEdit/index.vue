@@ -43,7 +43,7 @@
             : '请输入正确的手机号码'
           " @input="inputChange('mobile', $event)">
       </van-field>
-      <van-field input-align="right" readonly v-if="drugUserType == 'edit'" :value="form.birthday" label="出生日期"
+      <van-field input-align="right" readonly :value="form.birthday" label="出生日期"
         :disabled="userEdit"
         name="birthday" @click-input="handleBirthdayShow" @click-icon="handleBirthdayShow">
         <view slot="right-icon"><van-icon name="arrow" /></view>
@@ -114,7 +114,7 @@
           <view v-for="(item,index) in isAllergyHi_list"
                 :class="['button', item.check?'check':'']"
                 :key="index"
-                @click="isAllergyHi_list[index].check = !isAllergyHi_list[index].check"
+                @click="OptionClick(isAllergyHi_list,index)"
                 >
             {{ item.name }}
           </view>
@@ -144,11 +144,7 @@
           <view v-for="(item,index) in isPersonalMedicalHi_list"
                 :class="['button', item.check?'check':'']"
                 :key="index"
-                @click="()=>{
-                  nextTick()
-                  isPersonalMedicalHi_list[index].check = !isPersonalMedicalHi_list[index].check
-                  console.log(isPersonalMedicalHi_list[index].check)
-                }"
+                @click="OptionClick(isPersonalMedicalHi_list,index)"
           >
             {{ item.name }}
           </view>
@@ -178,7 +174,7 @@
           <view v-for="(item,index) in isHomeMedicalHi_list"
                 :class="['button', item.check?'check':'']"
                 :key="index"
-                @click="isHomeMedicalHi_list[index].check = !isHomeMedicalHi_list[index].check"
+                @click="OptionClick(isHomeMedicalHi_list,index)"
           >
             {{ item.name }}
           </view>
@@ -246,7 +242,8 @@ import womenCheck from "@/static/images/prescription/womenCheck.png"
 import men from "@/static/images/prescription/men.png"
 import menCheck from "@/static/images/prescription/menCheck.png"
 import ToastBanner from "@/components/ToastBanner/index.vue";
-const { getCustomerDrugDetails, handleCustomerDrug, isAllergyHi_list, isHomeMedicalHi_list, isPersonalMedicalHi_list } = userCustomerListData();
+const { getCustomerDrugDetails, handleCustomerDrug, customerList, parseIdCard,
+  isAllergyHi_list, isHomeMedicalHi_list, isPersonalMedicalHi_list } = userCustomerListData();
 const drugUserId = ref<string>("");
 const drugUserType = ref<string>("add");
 const relationShow = ref<boolean>(false);
@@ -311,6 +308,12 @@ const inputChange = (key: string | number, e: { detail: any }) => {
   // 校验各信息是否有无
   if (validationRules[key]) {
     errors[key] = validationRules[key].test(form.value[key]);
+    if (errors[key] && key == 'idNo'){
+      const {birthDate, gender} = parseIdCard(form.value.idNo)
+      form.value.birthday = birthDate
+      currentDate.value = new Date(form.value.birthday).getTime()
+      form.value.gender = gender == '男'?0:1
+    }
   }
 };
 // 错误信息
@@ -338,6 +341,7 @@ function handleBirthdayShow() {
 }
 const handleBirthdayFinish = (event) => {
   form.value.birthday = timeTransform(event.detail);
+  console.log(form.value.birthday)
   currentDate.value = event.detail;
   handleClose();
 };
@@ -350,6 +354,8 @@ function OptionClick(option,index) {
   // 至少选择一项
   if (option.filter((e)=> e.check).length<1){
     option[index].check = true
+    messageRef.value.msg = '已有病史请至少选择一项'
+    messageRef.value.show = true
   }
 }
 
@@ -409,6 +415,18 @@ async function handleSubmit() {
       icon: "none",
     });
     return;
+  }
+  if (form.value.relation == 1){
+    if (customerList.value.filter(item=>item.relation==1).length>0){
+      messageRef.value.msg = '本人信息已存在，不能重复添加'
+      messageRef.value.show = true
+      return
+    }
+  }
+  if (customerList.value.filter(item=>item.idNo==form.value.idNo).length>0){
+    messageRef.value.msg = '患者信息已存在，不能重复添加'
+    messageRef.value.show = true
+    return
   }
   btnBoxInit()
   await handleCustomerDrug(form.value, drugUserType.value, drugUserId.value);

@@ -220,6 +220,36 @@ const isPersonalMedicalHi_list = ref<btnObj[]>([
     }
 ]);
 
+function parseIdCard(idCard) {
+    // 检查身份证长度是否为15位或18位
+    if (idCard.length !== 15 && idCard.length !== 18) {
+        throw new Error('身份证号码必须是15位或18位');
+    }
+    let birthDateStr='', genderCode=1;
+    if (idCard.length === 15) {
+        // 15位身份证：出生日期为第7到12位（YYMMDD），性别为第15位
+        birthDateStr = '19' + idCard.substring(6, 12); // 补全年份为19XX
+        genderCode = parseInt(idCard.substring(14, 15), 10);
+    } else {
+        // 18位身份证：出生日期为第7到14位（YYYYMMDD），性别为第17位
+        birthDateStr = idCard.substring(6, 14);
+        genderCode = parseInt(idCard.substring(16, 17), 10);
+    }
+
+    // 格式化出生日期
+    const year = birthDateStr.substring(0, 4);
+    const month = birthDateStr.substring(4, 6);
+    const day = birthDateStr.substring(6, 8);
+    const birthDate = `${year}-${month}-${day}`;
+
+    // 判断性别（奇数为男性，偶数为女性）
+    const gender = genderCode % 2 === 1 ? '男' : '女';
+
+    return {
+        birthDate,
+        gender
+    };
+}
 export function userCustomerListData(){
     return {
         getCustomerDrugList,
@@ -235,5 +265,6 @@ export function userCustomerListData(){
         isAllergyHi_list,
         isHomeMedicalHi_list,
         isPersonalMedicalHi_list,
+        parseIdCard,
     };
 }
