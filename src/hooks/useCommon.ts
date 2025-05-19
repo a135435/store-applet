@@ -33,6 +33,7 @@ export type JumpType =
   | "PrescriptionFormDetail"
   | "MedicalConsultationFormDetail"
   | "Message"
+  | "Pay"
 export type JumpSwitchType = 
   | "Home"
   | "IntegralHome"
@@ -73,6 +74,7 @@ export default function () {
     Video: RouteName.Video,
     VideoMyPage: RouteName.VideoMyPage,
     Inquiry:RouteName.Inquiry,
+    Pay:RouteName.Pay
   };
   const urlSwitchMap = {
     Home: RouteName.Home,

@@ -68,7 +68,7 @@
       padding: 6rpx 24rpx;
       float:right;
       height: 56rpx;"
-                  @click="jumpToUrl('Pay',{isInquiryOrder:1,inquiryId:props.info.id})">去支付</van-button>
+      @click.stop="jumpToUrl('Pay',{isInquiryOrder:1,inquiryId:props.info.id})">去支付</van-button>
     </view>
   </view>
 </template>
