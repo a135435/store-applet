@@ -19,14 +19,17 @@
       </template>
     </Navigation>
     <view class="doctor-home-page-content">
-      <view class="doctor-content-header">
+      <van-skeleton v-if="loading" row="1" :loading="loading" />
+      <view v-else class="doctor-content-header">
         <view class="doctor-content-header-status"> 已实名认证</view>
         <view class="doctor-content-header-certificate">
           资格证书编号：{{ doctorDetailData.doctorCode }}
         </view>
       </view>
       <view class="doctor-card-content">
-        <view class="doctor-card-content-header">
+        <van-skeleton v-if="loading" row="3" :loading="loading" />
+
+        <view v-if="!loading" class="doctor-card-content-header">
           <view class="doctor-card-content-header-left">
             <view class="doctor-card-info-user">
               <view class="doctor-card-info-user-name">{{ doctorDetailData.doctorName }}</view>
@@ -49,7 +52,7 @@
           </view>
         </view>
 
-        <view class="doctor-card-info">
+        <view v-if="!loading" class="doctor-card-info">
           <view class="doctor-card-specialize" @click="showPopup = true">
             <view class="doctor-card-specialize-title">擅长：</view>
             <view class="doctor-card-specialize-content">{{
@@ -64,7 +67,7 @@
             }}</view>
           </view>
         </view>
-        <view class="doctor-card-share">
+        <view class="doctor-card-share" v-if="!loading" >
           <van-button
             :icon="shareIcon"
             color="#F3F3F3"
@@ -97,7 +100,7 @@
                         <span> / {{ formatTime(doctorDetailData.duration) }} </span>
                     </view>
                 </view>
-                <van-button size="small" color="#1677FF" round type="info" @click="handleConsultation" >
+                <van-button size="small" color="#1677FF" round type="info" @click="getJumpFlagForCounselingFn(doctorDetailData.id)" >
                 去咨询
                 </van-button>
             </view>
@@ -124,6 +127,8 @@ import { navigateBack, reLaunch } from "@/routes/utils/navigateUtils";
 import { RouteName } from "@/routes/enums/routeNameEnum";
 import { routesMap } from "@/routes/maps";
 import { doctorDetail, DoctorDetail } from "@/services/api/inquiry";
+import { useDoctor } from "@/pages/Inquiry/hooks/useDoctor";
+const { getConsultationStatus, getJumpFlagForCounselingFn } = useDoctor();
 import defaultAvatar from "@/static/images/user/defaultAvatar.jpg";
 
 const { rectInfo } = useRectInfo();
@@ -193,12 +198,6 @@ onLoad((options) => {
     getDoctorDetail(options.doctorId)
 })
 
-/** 去咨询 */
-const handleConsultation = () => {
-    // navigateTo({
-    //     url: RouteName.InquiryPending,
-    // });
-}
 
 const handleAvatarError = () => {
     doctorDetailData.value.img = defaultAvatar;
@@ -207,15 +206,13 @@ const handleAvatarError = () => {
 const doctorDetailData = ref<DoctorDetail>({} as DoctorDetail);
 
 /** 获取医生详情 */
+const loading = ref(true);
 const getDoctorDetail = (doctorId:string) => {
-  uni.showLoading({
-    title: '加载中...',
-    mask: true
-  })
+    loading.value = true;
     doctorDetail(doctorId).then(res=>{
         console.log(res,'医生详情');
         doctorDetailData.value = res;
-        uni.hideLoading();
+        loading.value = false;
     }).catch(err=>{
         uni.showToast({
             title: `获取医生详情失败${err}`,

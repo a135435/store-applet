@@ -1,4 +1,6 @@
 import { getJumpFlagForCounseling } from "@/services/api/inquiry";
+import { navigateTo } from "@/routes/utils/navigateUtils";
+import { RouteName } from "@/routes/enums/routeNameEnum";
 export const useDoctor = () => {
 
     /** 接诊状态 */
@@ -19,10 +21,26 @@ export const useDoctor = () => {
              * 若返回3，则跳转医患会话页；
              * 若无上述情况，都跳转患者【症状描述】界面
              */
-            uni.showToast({
-                title: `获取咨询状态:${res}`,
-                icon: 'none'
-            })
+            const { consultationStatus, presId, imConversationDTO } = res
+            if(consultationStatus == 2){
+                navigateTo({
+                    url: RouteName.InquiryPending,
+                    props:{
+                        id:presId,
+                    }
+                })
+            }else if(res == 3){
+                navigateTo({
+                    url: RouteName.InquiryChat,
+                    props:{
+                        id:presId,
+                    }
+                })
+            }else{
+                navigateTo({
+                    url: RouteName.InquirySymptomDescription,
+                })
+            }
         }).catch(err => {
             uni.showToast({
                 title: `获取咨询状态失败:${err.message}`,

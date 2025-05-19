@@ -15,6 +15,8 @@ const enum InquiryApiEnum {
   doctorDetail = "/applet/doctorEntity/get",
   /** 去咨询 */
   getJumpFlagForCounseling = "/applet/pres/getJumpFlagForCounseling",
+  /** 创建问诊单 */
+  createPrescription = "/applet/pres/create",
 }
 
 /** 科室列表 */
@@ -114,9 +116,16 @@ export async function doctorDetail(id:string): Promise<DoctorDetail> {
 }
 
 /** 获取咨询状态 TODO: 需要删掉患者id */
-export async function getJumpFlagForCounseling(doctorId: string | number): Promise<number> {
+export async function getJumpFlagForCounseling(doctorId: string | number) {
   return JRequest.get({
     url: `${InquiryApiEnum.getJumpFlagForCounseling}?doctorId=${doctorId}&customerId=1772504236094283777`,
   });
 }
 
+/** 创建问诊单 */
+export async function createPrescription(params) {
+  return JRequest.post({
+    url: InquiryApiEnum.createPrescription,
+    params
+  });
+}
