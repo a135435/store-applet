@@ -56,18 +56,18 @@
           <view class="pre-title-icon"></view>
           处方信息
         </view>
-        <PharmaceuticalInformation :Pharmaceutical_information_list = Pharmaceutical_information_list></PharmaceuticalInformation>
+        <PharmaceuticalInformation :Pharmaceutical_information_list = "preFrom.presRpList"></PharmaceuticalInformation>
       </view>
       <view class="pre-detail-bottom">
         <view class="pre-detail-bottom-signature">
-          医师：
+          医师：<image :src="model.doctorSignImg" mode="aspectFill" style="width: 96rpx; height: 72rpx"></image>
         </view>
         <view class="pre-detail-bottom-signature">
-          审核：
+          审核：<image :src="model.pharmacistSignImg" mode="aspectFill" style="width: 96rpx; height: 72rpx"></image>
         </view>
       </view>
     </view>
-    <view class="pre-bottom">
+    <view v-if="model.pdfMinioUrl" class="pre-bottom" @click="toAgreement">
       查看原始处方<van-icon name="arrow" />
     </view>
     <view class="footer">
@@ -86,6 +86,7 @@
       >去支付</van-button>
     </view>
   </view>
+  <ToastBanner v-model:show="messageRef.show" :message="messageRef.msg"></ToastBanner>
 </template>
 
 <script lang="ts" setup>
@@ -93,99 +94,49 @@ import { ref } from "vue";
 import {onLoad, onShow} from "@dcloudio/uni-app";
 import {GetFormulary, MyPrescript} from '@/services/api/prescription';
 import PharmaceuticalInformation from "@/components/PharmaceuticalInformation/index.vue";
-import {queryPagePurchaseAgentPres} from "@/services/api/placeOrder";
 import type {preObj} from "@/subPackages/Prescription/ListOfPrescriptions/hooks/type";
 import pre from "@/subPackages/Prescription/ListOfPrescriptions/hooks/prescriptions"
-import type {AdministrationMethod, DosageFrequency, DosageUnit} from "@/enum/prescriptionsEnum";
 import pharmaceuticalInformation from "@/components/PharmaceuticalInformation/hook/pharmaceuticalInformation";
-import {navigateTo} from "@/routes/utils/navigateUtils";
-import {RouteName} from "@/routes/enums/routeNameEnum";
 import {useCommon} from "@/hooks";
+import ToastBanner from "@/components/ToastBanner/index.vue";
+import {previewDocumentByUrl} from "@/utils/fileUtils";
 const { jumpToUrl } = useCommon()
 const {preFrom, PrescriptionStatus_list} = pre()
+const messageRef = ref({
+  msg:'',
+  show:false,
+})
 const ID = ref<string>('')
 // 表单信息
 const model = ref<preObj>(preFrom);
-const Pharmaceutical_information_list = [
-    {
-      id: 0,
-      productName: '地蓝片',
-      specName: '0.1g*24片',
-      routeOfAdministration: 0,
-      routeOfAdministrationOther: '1111',
-      frequencyOfAdministration: 0,
-      frequencyOfAdministrationOther: '2222',
-      dosage: 22,
-      dosageUnits: 0,
-      count: 10
-    },{
-      id: 0,
-      productName: '地蓝片',
-      specName: '0.1g*24片',
-      routeOfAdministration: 1,
-      routeOfAdministrationOther: '4444',
-      frequencyOfAdministration: 1,
-      frequencyOfAdministrationOther: '333',
-      dosage: 11,
-      dosageUnits: 1,
-      count: 8
-    },{
-      id: 0,
-      productName: '地蓝片',
-      specName: '0.1g*24片',
-      routeOfAdministration: 2,
-      routeOfAdministrationOther: '555',
-      frequencyOfAdministration: 2,
-      frequencyOfAdministrationOther: '666',
-      dosage: 22,
-      dosageUnits: 0,
-      count: 5
-    },{
-      id: 0,
-      productName: '地蓝片',
-      specName: '0.1g*24片',
-      routeOfAdministration: 3,
-      routeOfAdministrationOther: '777',
-      frequencyOfAdministration: 3,
-      frequencyOfAdministrationOther: '888',
-      dosage: 34,
-      dosageUnits: 1,
-      count: 3
-    },{
-      id: 0,
-      productName: '地蓝片',
-      specName: '0.1g*24片',
-      routeOfAdministration: 4,
-      routeOfAdministrationOther: '',
-      frequencyOfAdministration: 4,
-      frequencyOfAdministrationOther: '',
-      dosage: 12,
-      dosageUnits: 1,
-      count: 2
-    }
-    ]
 // 提交
 async function preInt() {
-  // try{
-  //   let resp = await GetFormulary(ID.value)
-  //   if(resp){
-  //     form.value = resp.records
-  //   }
-  //   if(resp.records.length == 0){
-  //     emptyRef.value = true
-  //   }
-  //   loading.value = false
-  // }
-  // catch(e){
-  //   console.log(e)
-  // }
+  try{
+    let resp = await GetFormulary(ID.value)
+    if(resp){
+      model.value = resp.records
+    }
+  }
+  catch(e){
+    console.log(e)
+  }
 }
-const viewPres = ()=>{
+const viewPres = async () => {
+  console.log(111)
   // jumpToUrl('OrderConfirm',{
   //   orderInfo: orderInfo,
   //   placeOrder:props.placeOrderKey
   // })
 }
+
+const toAgreement = async () => {
+  try {
+    await previewDocumentByUrl(model.value.pdfMinioUrl)
+  } catch (e) {
+    throw e
+  }
+}
+
 onShow(()=>{
   if (ID.value){
     preInt()
