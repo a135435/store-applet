@@ -28,20 +28,22 @@ export interface medicalConsultations_list{
 }
 
 export interface medicalConsultations_detail{
+    // 问诊单ID
+    id:string,
     // 问诊单状态
-    status: number,
-    // 订单金额
-    order_amount: number,
-    // 订单创建时间
-    order_date: string,
-    // 订单编号
-    order_code: string,
-    // 取消金额
-    refund_amount: number,
+    consultationStatus: number,
+    // 问诊编号 -订单编号
+    code:'',
+    // 问诊费用-订单金额
+    fee: number,
+    // 下单时间
+    createTime: string,
+    // 退款金额
+    refundAmount: number,
     // 取消状态
-    refund_status: number,
+    state: number,
     // 取消原因
-    cancel_reason: string,
+    cancelReason: string,
     // 取消时间
-    cancel_date: string,
+    cancelTime: string,
 }

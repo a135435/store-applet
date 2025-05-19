@@ -1,15 +1,15 @@
 <template>
   <view class="medicalConsultationsDetail-background">
     <image
-        :src="consultationStatus_List[model.status].image_1"
+        :src="consultationStatus_List[model.consultationStatus].image_1"
         style="position: absolute; top:0; right: 0; width: 100%; z-index: 3; height: 576rpx"
     ></image>
     <image
-        :src="consultationStatus_List[model.status].image_2"
+        :src="consultationStatus_List[model.consultationStatus].image_2"
         style="position: absolute; top:0; right: 0; width: 100%; z-index: 2; height: 576rpx"
     ></image>
     <image
-        :src="consultationStatus_List[model.status].image_3"
+        :src="consultationStatus_List[model.consultationStatus].image_3"
         style="position: absolute; top:0; right: 0; width: 100%; z-index: 1; height: 576rpx"
     ></image>
     <Navigation @arrowLeftHander="GoBack()" :navBackgroundColor="'unset !important;'">
@@ -17,44 +17,44 @@
     </Navigation>
     <view class="medicalConsultationsDetail-top">
       <image
-          :src="consultationStatus_List[model.status].image_icon"
+          :src="consultationStatus_List[model.consultationStatus].image_icon"
           mode="aspectFit"
           style="height: 118rpx;
           width: 148rpx;"
       ></image>
       <view class="medicalConsultationsDetail-top-r">
-        <view class="medicalConsultationsDetail-top-t">{{ consultationStatus_List[model.status].name }}</view>
-        <view class="medicalConsultationsDetail-top-b">{{ consultationStatus_List[model.status].desc }}</view>
+        <view class="medicalConsultationsDetail-top-t">{{ consultationStatus_List[model.consultationStatus].name }}</view>
+        <view class="medicalConsultationsDetail-top-b">{{ consultationStatus_List[model.consultationStatus].desc }}</view>
       </view>
     </view>
     <view class="medicalConsultationsDetail-underline"
           :style="{
-            background:consultationStatus_List[model.status].underline_color
+            background:consultationStatus_List[model.consultationStatus].underline_color
           }"
     ></view>
     <view class="medicalConsultationsDetail-bottom"
           :style="{
-          height:consultationStatus_List[model.status].height,
-          backgroundImage:`url(${consultationStatus_List[model.status].background_image})`
+          height:consultationStatus_List[model.consultationStatus].height,
+          backgroundImage:`url(${consultationStatus_List[model.consultationStatus].background_image})`
           }"
     >
-      <view class="medicalConsultationsDetail-bottom-title">￥{{ (model.order_amount / 100).toFixed(1) }}</view>
+      <view class="medicalConsultationsDetail-bottom-title">￥{{ (model.fee / 100).toFixed(1) }}</view>
       <view class="medicalConsultationsDetail-bottom-underline"></view>
-      <view v-if="model.status === 4" class="medicalConsultationsDetail-messages">
-        <view v-if="model.order_amount" class="medicalConsultationsDetail-messages-col">
+      <view v-if="model.consultationStatus === 4" class="medicalConsultationsDetail-messages">
+        <view v-if="model.fee" class="medicalConsultationsDetail-messages-col">
           <view class="medicalConsultationsDetail-messages-col-l">
             退款金额
           </view>
           <view class="medicalConsultationsDetail-messages-col-r">
-            ￥{{ (model.order_amount / 100).toFixed(1) }}
+            ￥{{ (model.fee / 100).toFixed(1) }}
           </view>
         </view>
-        <view v-if="model.order_amount" class="medicalConsultationsDetail-messages-col">
+        <view v-if="model.fee" class="medicalConsultationsDetail-messages-col">
           <view class="medicalConsultationsDetail-messages-col-l">
             退款状态
           </view>
           <view class="medicalConsultationsDetail-messages-col-r">
-            {{ afterSaleStatic[model.refund_status]}}
+            {{ afterSaleStatic[model.state]}}
           </view>
         </view>
         <view class="medicalConsultationsDetail-messages-col">
@@ -62,7 +62,7 @@
             取消原因
           </view>
           <view class="medicalConsultationsDetail-messages-col-r">
-            {{ model.cancel_reason }}
+            {{ model.cancelReason }}
           </view>
         </view>
         <view class="medicalConsultationsDetail-messages-col">
@@ -70,7 +70,7 @@
             取消时间
           </view>
           <view class="medicalConsultationsDetail-messages-col-r">
-            {{ model.cancel_date }}
+            {{ model.cancelTime }}
           </view>
         </view>
       </view>
@@ -80,7 +80,7 @@
             订单金额
           </view>
           <view class="medicalConsultationsDetail-messages-col-r">
-            ￥{{ (model.order_amount / 100).toFixed(1) }}
+            ￥{{ (model.fee / 100).toFixed(1) }}
           </view>
         </view>
         <view class="medicalConsultationsDetail-messages-col">
@@ -88,7 +88,7 @@
             订单编号
           </view>
           <view class="medicalConsultationsDetail-messages-col-r">
-            {{ model.order_code }}
+            {{ model.code }}
           </view>
         </view>
         <view class="medicalConsultationsDetail-messages-col">
@@ -96,11 +96,11 @@
             下单时间
           </view>
           <view class="medicalConsultationsDetail-messages-col-r">
-            {{ model.order_date }}
+            {{ model.createTime }}
           </view>
         </view>
       </view>
-      <view v-if="model.status === 0 || model.status === 1" class="medicalConsultationsDetail-bottom-btn">
+      <view v-if="model.consultationStatus === 0 || model.consultationStatus === 1" class="medicalConsultationsDetail-bottom-btn">
         <van-button
             round
             block
@@ -132,14 +132,24 @@ import {useCommon} from "@/hooks";
 import type {medicalConsultations_detail} from "@/subPackages/User/ListOfMedicalConsultations/hooks/type";
 import {getPresDetail} from '@/services/api/user';
 import Dialog from "@/wxcomponents/vant/dialog/dialog";
+
 const {
-  consultation_detail,
   consultationStatus_List,
   afterSaleStatic
 } = medicalConsultations()
 const { handleBack } = useCommon()
 const id = ref<string>('')
-const model = ref<medicalConsultations_detail>(consultation_detail[1])
+const model = ref<medicalConsultations_detail>({
+  id: "",
+  createTime: "",
+  code: "",
+  consultationStatus: 0,
+  fee: 0,
+  cancelTime: "",
+  cancelReason: "",
+  state: 0,
+  refundAmount: 0
+})
 const count = ref<number>(0)
 const btnShow = () =>{
   Dialog.confirm({
@@ -151,6 +161,12 @@ const btnShow = () =>{
 }
 function confirmBtn(){
   console.log(2222)
+  redirectTo({
+    url:RouteName.MedicalConsultationFormDetail,
+    props:{
+      id:id.value,
+    }
+  })
 }
 const getDetail = async () => {
   try {
@@ -170,9 +186,6 @@ const GoBack = () => {
   redirectTo({
     url:RouteName.ListOfMedicalConsultations,
   })
-}
-const canelOrder = () => {
-  console.log(id.value)
 }
 onShow(()=>{
   getDetail()
@@ -249,6 +262,7 @@ onLoad(async (e) => {
       .medicalConsultationsDetail-messages-col{
         display: flex;
         margin: 12rpx 24rpx;
+        padding-top: 8rpx;
         .medicalConsultationsDetail-messages-col-l{
           font-weight: 400;
           font-size: 28rpx;

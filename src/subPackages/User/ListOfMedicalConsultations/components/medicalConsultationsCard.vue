@@ -1,7 +1,7 @@
 <template>
   <view class="medical-card" @click="jumpToUrl('MedicalConsultationFormDetail',{id:props.info.id})">
     <view class="medical-top">
-      <van-image style="margin: 0; padding: 0;height: auto;" fit="fill" width="48rpx" height="48rpx" :src='props.info.doctorImg'/>
+      <van-image style="margin: 0; padding: 0;height: auto;" fit="fill" width="48rpx" height="48rpx" :src='props.info.doctorImg || medicalDoctor'/>
       <text class="doctor-name">{{ props.info.doctorName || '-' }}</text>
       <text class="doctor-position">{{ props.info.departmentName || '-' }}</text>
       <view class="medical-type">{{ form_list[props.info.form] || '-' }}</view>
@@ -38,7 +38,7 @@
       float:right;
       height: 56rpx;"
                   @click="jumpToUrl(props.info.auditFormularyIds.length > 1?'ListOfPrescriptions':'PrescriptionFormDetail',
-                  {auditFormularyIds:props.info.auditFormularyIds}
+                  {id:props.info.auditFormularyIds[0]}
                   )">查看用药</van-button>
       <van-button custom-style="background: #ECF5FF;
       border-radius: 8rpx 8rpx 8rpx 8rpx;
@@ -53,7 +53,7 @@
       float:right;
       height: 56rpx;
       margin-right: 16rpx;"
-                  @click="viewPres(props.info.id)">问诊记录</van-button>
+                  @click="jumpToUrl('InquiryChat',{inquiryId:props.info.sessionId})">问诊记录</van-button>
     </view>
     <view v-else-if="props.info.consultationStatus === medicalConsultationStatus.PendingPayment" class="medical-bottom">
       <van-button custom-style="background: #1677FF;
@@ -76,6 +76,7 @@
 import { ref, reactive, computed } from 'vue'
 import { RouteName } from '@/routes/enums/routeNameEnum';
 import { navigateTo } from '@/routes/utils/navigateUtils';
+import medicalDoctor from "@/static/images/user/medicalConsultation/medicalDoctor.png"
 import type {medicalConsultations_list} from "@/subPackages/User/ListOfMedicalConsultations/hooks/type";
 import patient_admission_icon from "@/static/images/user/medicalConsultation/patient_admission_icon.png";
 import medicalConsultations from "@/subPackages/User/ListOfMedicalConsultations/hooks";

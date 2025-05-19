@@ -201,10 +201,7 @@ const getPresFn = () => {
 // 去处方列表
 const toPreList = () => {
   navigateTo({
-    url: RouteName.PrescriptionList,
-    props: {
-      preType: PreType.HasOpen,
-    },
+    url: RouteName.ListOfPrescriptions,
   });
 };
 const orderCount = reactive({

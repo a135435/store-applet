@@ -195,61 +195,10 @@ export default function medicalConsultations() {
             static_color:"#999999",
         },
     ]
-    // 问诊详情数据
-    const consultation_detail = [
-        null,
-        {
-            status:1,
-            order_amount:5900,
-            order_date:'2025-5-15 12：09',
-            order_code:"186986565635606",
-            refund_amount:null,
-            refund_status:null,
-            cancel_reason:'',
-            cancel_date:'',
-        }, {
-            status:2,
-            order_amount:5910,
-            order_date:'2025-5-15 12：19',
-            order_code:"186986565635616",
-            refund_amount:null,
-            refund_status:null,
-            cancel_reason:'',
-            cancel_date:'',
-        }, {
-            status:3,
-            order_amount:5920,
-            order_date:'2025-5-15 12：29',
-            order_code:"186986565635626",
-            refund_amount:null,
-            refund_status:null,
-            cancel_reason:'',
-            cancel_date:'',
-        }, {
-            status:4,
-            order_amount:5930,
-            order_date:'2025-5-15 12：39',
-            order_code:"186986565635636",
-            refund_amount:null,
-            refund_status:null,
-            cancel_reason:'',
-            cancel_date:'',
-        }, {
-            status:5,
-            order_amount:5940,
-            order_date:'2025-5-15 12：49',
-            order_code:"186986565635646",
-            refund_amount:4940,
-            refund_status:2,
-            cancel_reason:'用户取消',
-            cancel_date:'2025-1-21 12:09',
-        },
-    ]
     return {
         Pharmaceutical_information_list,
         consultationStatus_List,
         afterSaleStatic,
         form_list,
-        consultation_detail
     }
 }

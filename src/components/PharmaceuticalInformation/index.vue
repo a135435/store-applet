@@ -115,6 +115,9 @@ const props = withDefaults(defineProps<Props>(),{
         font-style: normal;
         text-transform: none;
         margin-top: 4rpx;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
       }
     }
   }
