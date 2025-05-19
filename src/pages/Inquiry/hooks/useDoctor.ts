@@ -9,12 +9,12 @@ export const useDoctor = () => {
     }
 
     /** 获取咨询状态 */
-    const getJumpFlagForCounselingFn = async (doctorId: string | number) => {
+    const getJumpFlagForCounselingFn = async (doctorDetail) => {
         uni.showLoading({
             title: '加载中...',
             mask: true,
         })
-        getJumpFlagForCounseling(doctorId).then(res => {
+        getJumpFlagForCounseling(doctorDetail.id).then(res => {
             /**
              * 跳转标识：1=待支付；2=待接诊；3=咨询中；4=已完成；5=已取消
              * 若返回2，则跳转待接诊界面；
@@ -39,6 +39,11 @@ export const useDoctor = () => {
             }else{
                 navigateTo({
                     url: RouteName.InquirySymptomDescription,
+                    props:{
+                        doctorId:doctorDetail.id,
+                        consultationDuration:doctorDetail.duration,
+                        consultationFee:doctorDetail.consultationFee,
+                    }
                 })
             }
         }).catch(err => {

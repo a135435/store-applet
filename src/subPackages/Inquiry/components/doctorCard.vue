@@ -89,7 +89,7 @@ const handleConsult = () => {
       });
       return;
     }
-    getJumpFlagForCounselingFn(props.item.id);
+    getJumpFlagForCounselingFn(props.item);
   }
 };
 

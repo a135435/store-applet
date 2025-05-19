@@ -11,6 +11,7 @@ interface CustomerUserDate {
     name: string;
     gender: string;
     age: number;
+    id:string;
 }
 const customerUserDate = ref<CustomerUserDate>({} as CustomerUserDate)
 // 列表

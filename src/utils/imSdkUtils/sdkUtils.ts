@@ -39,16 +39,23 @@ export class IMChat extends IMSDK {
     /**数据处理 */
     private getIMComment:(res: any) => void;
     /** 登录状态 */
-    private loginStatus:boolean = false
+    private loginStatus:boolean = false;
+
+    private static instance:IMChat
     
     constructor(params:IMChatConfig){
         super();
+        // this.initAccount()
+        if(IMChat.instance){
+            return IMChat.instance
+        }
         this.userId = params.userId
         this.userSig = params.userSig
         this.imSdkAppId = systemStore.getImSdkAppId
         this.getIMComment = params.getIMComment
         this.onAddListener()
-        // this.initAccount()
+        IMChat.instance = this
+        return this
     }
 
     /**

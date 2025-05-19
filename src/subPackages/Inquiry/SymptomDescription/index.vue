@@ -20,19 +20,27 @@
           <van-icon name="arrow" />
         </view>
       </view>
-      <view v-if="!isEmpty(customerUserDate)" class="patient-card-content-user"> {{ customerUserDate.name }} {{ customerUserDate.gender }} {{ customerUserDate.age }}岁</view>
+      <view v-if="!isEmpty(customerUserDate)" class="patient-card-content-user">
+        {{ customerUserDate.name }} {{ customerUserDate.gender }}
+        {{ customerUserDate.age }}岁</view
+      >
     </view>
     <!-- 本次病情描述 -->
     <view class="symptom-description-card symptom-description-card-textarea">
       <view class="title"> 本次病情描述 </view>
       <view class="symptom-description-card-content">
         <van-field
-          value=""
+          v-model:value="form.chiefComplaint"
           type="textarea"
           placeholder="请输入内容，譬如哪里不舒服，有什么症状"
           :maxlength="100"
           :autosize="{ minHeight: 100 }"
           custom-style="background:#F8F8F8;border-radius:16rpx;"
+          @change="
+            (e) => {
+              form.chiefComplaint = e.detail;
+            }
+          "
         />
       </view>
     </view>
@@ -41,7 +49,7 @@
       <view class="title"> 本次患病多久了 </view>
       <view class="time-card-content">
         <van-radio-group
-          v-model:value="form.time"
+          v-model:value="form.period"
           @change="onTimeChange"
           direction="horizontal"
         >
@@ -56,7 +64,7 @@
             <image
               class="radio-icon"
               slot="icon"
-              :src="form.time === item.value ? radioActive : radioNormal"
+              :src="form.period === item.value ? radioActive : radioNormal"
             />
           </van-radio>
         </van-radio-group>
@@ -67,7 +75,7 @@
       <view class="title"> 本次病情是否去医院就诊过? </view>
       <view class="time-card-content">
         <van-radio-group
-          v-model:value="form.isOffline"
+          v-model:value="form.isConsulted"
           @change="onIsOfflineChange"
           direction="horizontal"
         >
@@ -82,7 +90,7 @@
             <image
               class="radio-icon"
               slot="icon"
-              :src="form.isOffline === item.value ? radioActive : radioNormal"
+              :src="form.isConsulted === item.value ? radioActive : radioNormal"
             />
           </van-radio>
         </van-radio-group>
@@ -97,7 +105,7 @@
           ref="img"
           max-count="9"
           :multiple="true"
-          v-model:file-list="form.afterSaleImgVOList"
+          v-model:file-list="form.medicalRecords"
           @after-read="afterRead"
           @delete="delImg"
         >
@@ -111,7 +119,7 @@
     <view class="symptom-description-footer">
       <view class="prescription-bottom-msg">
         <van-checkbox
-          v-bind:value="form.msg_active"
+          :value="form.msg_active"
           @change="form.msg_active = !form.msg_active"
           icon-size="28rpx"
         >
@@ -128,11 +136,18 @@
           class="symptom-description-footer-btn"
           round
           color="#1677FF"
+          @click="createPrescriptionFn"
         >
           提交
         </van-button>
       </view>
     </view>
+    <van-dialog
+      message="互联网问诊仅限复诊，请及时到线下就诊"
+      :show="dialogShow"
+      confirm-button-color="#1677FF"
+      @close="dialogShow = false"
+    />
   </view>
 </template>
 
@@ -145,36 +160,54 @@ import radioActive from "@/static/images/user/orderAgent/radioActive.png";
 import { uploadImg } from "@/services/api/upload";
 import { previewDocumentByUrl } from "@/utils/fileUtils";
 import { getAgreementByKey } from "@/services/api/system";
-import { SystemPDFKeyEnum } from "@/enum/systemConfigEnum";
-import {userCustomerListData} from '@/hooks/userCustomerListData'
-const {customerList, getCustomerDrugList, getCustomerDrugDetails, customerUserDate,customerType} =  userCustomerListData()
-import { navigateTo } from "@/routes/utils/navigateUtils";
+import { createPrescription } from "@/services/api/inquiry";
+import { SystemPDFKeyEnum, systemConfigEnum } from "@/enum/systemConfigEnum";
+import { userCustomerListData } from "@/hooks/userCustomerListData";
+const {
+  customerList,
+  getCustomerDrugList,
+  getCustomerDrugDetails,
+  customerUserDate,
+  customerType,
+} = userCustomerListData();
+import { navigateTo, redirectTo } from "@/routes/utils/navigateUtils";
 import { RouteName } from "@/routes/enums/routeNameEnum";
-import userRectInfo from "@/hooks/useRectInfo";
 import { onShow, onLoad } from "@dcloudio/uni-app";
 import { isEmpty } from "@/utils/isUtils";
+import { useSystemStoreWithoutSetup } from "@/stores/modules/system";
+import { useDistributionStoreWithoutSetup } from "@/stores/modules/distribution";
+const systemStore = useSystemStoreWithoutSetup();
+const distributionStore = useDistributionStoreWithoutSetup();
+import userRectInfo from "@/hooks/useRectInfo";
 const { getRectSizeInfo, rectInfo } = userRectInfo();
 getRectSizeInfo();
+import { useSubscribeMessage } from "@/hooks";
+const { subscribeMessage } = useSubscribeMessage();
 
-onShow(() => {
-  getCustomerDrugList();
-})
+/** 医生id */
+const doctorId = ref("");
+/** 问诊时长 */
+const consultationDuration = ref("");
+/** 问诊金额 */
+const consultationFee = ref("");
 
-const doctorId = ref('')
 onLoad((options) => {
-  doctorId.value = options.doctorId
+  console.log(options, "options");
   
-})
+  doctorId.value = options.doctorId;
+  consultationDuration.value = options.consultationDuration;
+  consultationFee.value = options.consultationFee;
+});
 
 /** 跳转就诊人列表 */
 const toPatientList = () => {
   navigateTo({
     url: RouteName.UserBuyerList,
-    props:{
-      type:'SymptomDescription'
-    }
+    props: {
+      type: "SymptomDescription",
+    },
   });
-}
+};
 
 // 距离底部距离
 const customStyle = computed(() => {
@@ -190,40 +223,109 @@ const pageFooterStyle = computed(() => {
   };
 });
 
+const dialogShow = ref(false);
+/** 创建问诊单 */
+const createPrescriptionFn = () => {
+  const params = {
+    sharingInfo: distributionStore.isDistributionScene
+      ? distributionStore.distributorId
+      : systemStore.sharingInfoKey,
+    sharingType: distributionStore.isDistributionScene ? 2 : 1,
+    doctorId: doctorId.value,
+    duration: consultationDuration.value,
+    consultationFee: consultationFee.value,
+    ...form.value,
+    customerDrugUserId: customerUserDate.value.id,
+  };
+
+  if (form.value.isConsulted == "0") {
+    dialogShow.value = true;
+    return;
+  }
+  if (!form.value.msg_active) {
+    uni.showToast({
+      title: "请阅读并同意《互联网诊疗风险告知及知情同意书》",
+      icon: "none",
+    });
+    return;
+  }
+  uni.showLoading({
+    title: "提交中...",
+    mask: true,
+  });
+  createPrescription({
+    data: params,
+  })
+    .then((res) => {
+      /*  consultationStatus 0=旧版本处方记录；1=待支付；2=待接诊；3=咨询中；4=已完成；5=已取消 */
+      subscribeMessage([
+        { type: systemConfigEnum.doctorConsultationMsg, boundId: res.id },
+        { type: systemConfigEnum.presPaymentNotification, boundId: res.id },
+      ]).finally(() => {
+        redirectTo({
+          url:
+            res.consultationStatus == 1
+              ? RouteName.Pay
+              : RouteName.InquiryPending,
+          props: {
+            inquiryId: res.id,
+            isInquiryOrder: res.consultationStatus == 1 ? 1 : 0,
+          },
+        });
+        uni.hideLoading();
+      });
+    })
+    .catch((e) => {
+      uni.showToast({
+        title: `${e}`,
+        icon: "none",
+      });
+    });
+};
+
 const img = ref(null);
 const isExceedLimit = computed(() => {
-  return form.value.afterSaleImgVOList.length >= 9;
+  return form.value.medicalRecords.length >= 9;
 });
 /** 上传图片 */
 const afterRead = async (event) => {
-  console.log(event,'event');
-  
-  const { file } = event.detail;
-  for (const e of file) {
-    const src = (await uploadImg({
-      filePath: e.url,
-    })) as string;
-    form.value.afterSaleImgVOList.push({
-      img: "",
-      path: src,
+  console.log(event, "event");
+  try {
+    uni.showLoading({
+      title: "上传中...",
+      mask: true,
     });
-    img.value.data.lists.push({
-      url: e.url,
-      isImage: true,
-      isVideo: false,
-      deletable: true,
+    const { file } = event.detail;
+    for (const e of file) {
+      const src = (await uploadImg({
+        filePath: e.url,
+      })) as string;
+      form.value.medicalRecords.push(src);
+      img.value.data.lists.push({
+        url: e.url,
+        isImage: true,
+        isVideo: false,
+        deletable: true,
+      });
+      img.value.setData({ lists: img.value.data.lists });
+    }
+    if (img.value.data.lists.length >= 9) {
+      img.value.setData({ showUpload: false });
+    }
+    uni.hideLoading();
+  } catch (e) {
+    uni.hideLoading();
+    uni.showToast({
+      title: `上传图片失败${e}`,
+      icon: "none",
     });
-    img.value.setData({ lists: img.value.data.lists });
-  }
-  if (img.value.data.lists.length >= 9) {
-    img.value.setData({ showUpload: false });
   }
 };
 
 /** 删除图片 */
 const delImg = (event: any) => {
   const { index } = event.detail;
-  form.value.afterSaleImgVOList.splice(index, 1);
+  form.value.medicalRecords.splice(index, 1);
   img.value.data.lists.splice(index, 1);
   img.value.setData({ lists: img.value.data.lists });
 };
@@ -248,10 +350,10 @@ const toAgreement = async () => {
 };
 
 const form = ref({
-  description: "",
-  time: "1",
-  isOffline: "1",
-  afterSaleImgVOList: [],
+  chiefComplaint: "",
+  period: "1",
+  isConsulted: "1",
+  medicalRecords: [],
   msg_active: false,
 });
 
@@ -275,7 +377,7 @@ const timeOptions = ref([
 ]);
 
 const onTimeChange = (e: any) => {
-  form.value.time = e.detail;
+  form.value.period = e.detail;
 };
 
 const isOfflineOptions = ref([
@@ -285,12 +387,12 @@ const isOfflineOptions = ref([
   },
   {
     label: "未就诊",
-    value: "2",
+    value: "0",
   },
 ]);
 
 const onIsOfflineChange = (e: any) => {
-  form.value.isOffline = e.detail;
+  form.value.isConsulted = e.detail;
 };
 </script>
 
@@ -348,13 +450,13 @@ const onIsOfflineChange = (e: any) => {
       }
     }
     .patient-card-content-user {
-        display: inline-block;
-        background: #ECF5FF;
-        color: #1677FF;
-        height: 44rpx;
-        padding: 6rpx 22rpx;
-        border-radius: 8rpx;
-        margin-top: 22rpx;
+      display: inline-block;
+      background: #ecf5ff;
+      color: #1677ff;
+      height: 44rpx;
+      padding: 6rpx 22rpx;
+      border-radius: 8rpx;
+      margin-top: 22rpx;
     }
   }
   .symptom-description-card-textarea {

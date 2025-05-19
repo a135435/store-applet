@@ -118,7 +118,7 @@ export async function doctorDetail(id:string): Promise<DoctorDetail> {
 /** 获取咨询状态 TODO: 需要删掉患者id */
 export async function getJumpFlagForCounseling(doctorId: string | number) {
   return JRequest.get({
-    url: `${InquiryApiEnum.getJumpFlagForCounseling}?doctorId=${doctorId}&customerId=1772504236094283777`,
+    url: `${InquiryApiEnum.getJumpFlagForCounseling}?doctorId=${doctorId}`,
   });
 }
 

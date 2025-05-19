@@ -1,9 +1,18 @@
 export const enum systemConfigEnum {
-    orderShipping="sto_order_shipping_notification",            // 订单发货
-    afterSales="sto_after_sales_status_notification",           // 售后状态
-    orderReturn="sto_returns_notification",                     // 退货
-    refundSuccessful="sto_refund_successful_notification",      // 退款成功
-    refundFailure="sto_refund_failure_notification"             // 退款失败
+    /** 订单发货 */
+    orderShipping="sto_order_shipping_notification",
+    /** 售后状态 */
+    afterSales="sto_after_sales_status_notification",
+    /** 退货 */
+    orderReturn="sto_returns_notification",
+    /** 退款成功 */
+    refundSuccessful="sto_refund_successful_notification",
+    /** 退款失败 */
+    refundFailure="sto_refund_failure_notification",
+    /** 医生接诊消息模板 */
+    doctorConsultationMsg="sto_doctor_consultation_msg",
+    /** 处方支付通知模板 */
+    presPaymentNotification="sto_pres_payment_notification"
 }
 
 export const enum SystemParamKeyEnum{

@@ -100,7 +100,7 @@
                         <span> / {{ formatTime(doctorDetailData.duration) }} </span>
                     </view>
                 </view>
-                <van-button size="small" color="#1677FF" round type="info" @click="getJumpFlagForCounselingFn(doctorDetailData.id)" >
+                <van-button size="small" color="#1677FF" round type="info" @click="getJumpFlagForCounselingFn(doctorDetailData)" >
                 去咨询
                 </van-button>
             </view>
