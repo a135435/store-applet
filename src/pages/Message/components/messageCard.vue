@@ -2,6 +2,7 @@
   <view class="message-card" @click="jumpToUrl('InquiryChat',{inquiryId:props.info.conversationId})">
     <view class="message-top">
       <van-image round width="112rpx" height="112rpx" :src='props.info.img'/>
+      <view v-if="props.info.unreadCount" class="red-icon"></view>
       <view class="message-title">
         <view class="message-text">
           <view class="message-text-r">
@@ -40,6 +41,14 @@ const props = withDefaults(defineProps<Props>(), {
     display: flex;
     position: relative;
     padding: 32rpx 24rpx 24rpx 24rpx;
+    .red-icon{
+      position: absolute;
+      width: 28rpx;
+      height: 28rpx;
+      background: #FF6864;
+      border-radius: 14rpx 14rpx 14rpx 14rpx;
+      left: 106rpx;
+    }
     .message-title{
       padding-left: 20rpx;
       width: 100%;

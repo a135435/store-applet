@@ -1,12 +1,12 @@
 <template>
   <view class="list">
-    <scroll-view v-if="infoData.length" :scroll-y="true" class="card-list"
+    <scroll-view v-if="messageList.length" :scroll-y="true" class="card-list"
                  @scrolltolower="handleLoad"
                  refresher-enabled="{{true}}"
                  refresher-triggered="{{triggered}}"
                  @refresherrefresh="onRefresh"
     >
-      <view class="pres-wrapper" v-for="item in infoData">
+      <view class="pres-wrapper" v-for="(item,index) in messageList" :key="index">
         <MessageCard :info="item"/>
       </view>
     </scroll-view>
@@ -58,20 +58,19 @@ const { info,token } = storeToRefs(userInfoStore())
 const { jumpToUrl } = useCommon()
 const isNextPageFinishedRef = ref(false)
 const isNotnet = ref(false)
-const infoData = ref([])
 const emptyRef = ref(false)
 const triggered = ref(false)
 async function onRefresh(){
   messagePageVO.current = 1
   messagePageVO.total = 1
-  infoData.value = []
+  messageList.value = []
   isNextPageFinishedRef.value = false
   if (token.value){
     await getMessageList()
   }
 }
 onShow(()=>{
-  if (messageList.value.length <1){
+  if (messageList.value.length < 1){
     onRefresh()
   }
   setSelectedTabKey(routesMap[RouteName.Message].path)
