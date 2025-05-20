@@ -32,7 +32,7 @@ import { onUnload, onShow } from "@dcloudio/uni-app";
 import userRectInfo from "@/hooks/useRectInfo";
 const { getRectSizeInfo, rectInfo } = userRectInfo();
 
-import { useChat } from "@/hooks/useChat";
+import { useChat } from "@/subPackages/Inquiry/hooks/useChat";
 const { messageList, scrollToElement, scrollIntoViewId, loadMessage } = useChat()
 
 const isOpenAddImage = ref(false);

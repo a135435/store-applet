@@ -48,7 +48,7 @@ import { uploadImg } from "@/services/api/upload";
 const { getRectSizeInfo, rectInfo } = userRectInfo();
 import { ref, computed } from "vue";
 import { onLoad, onShow } from "@dcloudio/uni-app";
-import { useChat } from "@/hooks/useChat";
+import { useChat } from "@/subPackages/Inquiry/hooks/useChat";
 const { sendMessage } = useChat();
 import { CustomMessageTypeEnum } from "@/enum/IM";
 
