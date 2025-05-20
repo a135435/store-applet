@@ -130,10 +130,16 @@ export async function ToCheckOutPres(params:GetPayStatusParams){
 }
 
 /** 问诊单支付 */
-export async function WXPayPres(params:WXPayParams){
+export async function WXPayPres(params:WXPayParams,requestNo:string){
     return JRequest.post({
         url:PaymentApiEnum.WXPayPres,
-        params:{data:params}
+        params:{data:params},
+        requestConfig:{
+            withToken:false,
+            extendHeaders:{
+                "request-no":requestNo
+            },
+        },
     })
 }
 

@@ -1,4 +1,10 @@
-import type {OnlineStatusEnum, RegistrationStatusEnum, SessionStatusEnum, UserTypeEnum} from "@/enum/userTypeEnum";
+import type {
+    LastContentTypeEnum,
+    OnlineStatusEnum,
+    RegistrationStatusEnum,
+    SessionStatusEnum,
+    UserTypeEnum
+} from "@/enum/userTypeEnum";
 
 export interface imUserDTODate {
     // 键值
@@ -45,7 +51,7 @@ export interface pageDTODate {
     //好友用户ID
     contactUserId:string,
     // 好友用户类型。0=小程序用户；1=医生
-    contactUserType:string,
+    contactUserType:UserTypeEnum,
     // 联系人IM用户ID
     contactImUserId:string,
     // 会话ID
@@ -55,7 +61,7 @@ export interface pageDTODate {
     // 最后发送内容
     lastContent:string,
     // 最后发送内容类型
-    lastContentType:string,
+    lastContentType:LastContentTypeEnum,
     // 最后发送时间
     lastContentTime:string,
     // 未读消息数

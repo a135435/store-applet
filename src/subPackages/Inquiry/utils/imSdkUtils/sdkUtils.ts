@@ -113,6 +113,10 @@ export class IMChat extends IMSDK {
                 this.anewInit(false)
             }
         })
+
+        this.on(IMLiveEventEnum.CONVERSATION_LIST_UPDATED,(event)=>{
+            console.log(event,"会话列表变动");
+        })
     }
 
     /**登录IMb并加入群聊
@@ -155,8 +159,8 @@ export class IMChat extends IMSDK {
                 reject("当前网络异常！");
             }
             try {
-                const comment =  await this.customSend(data.payloadData,data.toId,data.type)
-                this.getIMComment([comment])
+                const comment =  await this.customSend(data)
+                this.getIMComment([comment.data.message])
                 // createMessageSuccess("评论成功")
                 resolve()
             } catch (error) {
@@ -172,14 +176,16 @@ export class IMChat extends IMSDK {
      *  @param toId 信息指向ID 默认群聊id
      *  @returns 返回对应发送成功IM评论ID
      */
-     protected async customSend(data,toId,type:CustomMessageTypeEnum) {
-        const JSONConData = JSON.stringify(data);
+     protected async customSend(data:commentDataType) {
+        console.log(data,'自定义发送消息内容');
+        
+        const JSONConData = JSON.stringify(data.payloadData);
         const message = this._instance.createCustomMessage({
-            to: toId,
-            conversationType:TIM.TYPES.CONV_GROUP,
+            to: data.toId,
+            conversationType:TIM.TYPES.CONV_C2C,
             payload: {
                 data: JSONConData,
-                description: type,
+                description: data.type,
                 extension: ''
             }
         });
@@ -197,19 +203,21 @@ export class IMChat extends IMSDK {
     async getHistoryMessage(conversationID:string){
         
         try {
-            const {queryHistoryMessage} = await import("@/services/api/chat")
-            const { messageList  } = await queryHistoryMessage({
-                data:{
-                    conversationID,
-                },
-                pageVO:{
-                    current: 1,
-                    size: 10,
-                  }
-            })
-            const resp = await this._instance.getMessageList({conversationID})
-            console.log(resp,'历史消息');
+            // const { messageList  } = await queryHistoryMessage({
+            //     data:{
+            //         conversationID,
+            //     },
+            //     pageVO:{
+            //         current: 1,
+            //         size: 10,
+            //     }
+            // })
 
+            setTimeout(async () => {
+                const resp = await this._instance.getMessageList({conversationID})
+                console.log(resp,'历史消息');
+                this.getIMComment(resp.data.messageList)
+            }, 10);
             
         } catch (error) {
             console.log(error,'获取历史消息异常');
@@ -219,71 +227,13 @@ export class IMChat extends IMSDK {
 
     /** 消息加工回显*/
     private messageProcessFn(data) {
-        let comment = [data]
+        let comment = [...data]
         
 
 
         this.getIMComment(comment)
     }
-    // /**相干功能操作 比如 禁言 删除
-    //  * @param msgData 自定义相关信息对象
-    //  */
-    // async operateIMSendComment(msgData):Promise<void>{
-    //     return new Promise(async(resolve, reject) => {
-    //         if(isNotNetwork.value){
-    //             reject("当前网络异常！");
-    //         }
-    //         try {
-    //             const params = {
-    //                 data:{
-    //                     courseTplId:this.courseTplId,
-    //                     imGroupId:this.sdkConfig.imGroupId,
-    //                     type:msgData.type,
-    //                     comment:msgData.comment,
-    //                 }
-    //             }
-    //             if(msgData.type == CommentTypeEnum.delete || msgData.type == CommentTypeEnum.deleteAndBlock){
-    //                 if(msgData.id) params.data["id"] =  msgData.id.includes("-") ? "": msgData.id
-    //                 if(msgData.imCommentId) params.data["imCommentId"] =  msgData.imCommentId ?? msgData.id
-    //             }
-    //             if(msgData.type == CommentTypeEnum.deleteAndBlock) params.data["comment"] =  msgData.memberId
-    //             await imSendComment(params)
-    //             createMessageSuccess("操作成功")
-    //             resolve()
-    //         } catch (error) {
-    //             reject(error);
-    //         }
-    //     }) 
-    // }
-    // /** 邀请/拒绝连麦
-    //  *  @param type CommentTypeEnum
-    //  *  @param memberId 会员Id
-    //  */
-    // async linkMicrophoneSend(type:CommentTypeEnum.inviteLink|CommentTypeEnum.rejectLink,memberId:string){
-    //     if(isNotNetwork.value){
-    //         createMessageError("当前网络异常！");
-    //     }
-    //     try {
-    //         const params = {
-    //             type,
-    //             memberId,
-    //             comment:CommentTypeEnum.inviteLink == type ? '邀请连麦':'拒接连麦'
-    //         }
-    //         await this.customSend(params)
-    //         createMessageSuccess(CommentTypeEnum.inviteLink == type ? '已邀请,等待对方同意':'拒接连麦')
-    //     } catch (error) {
-    //         createMessageError(error)
-    //     }
-    // }
-    // /** 获取禁言成员列表 */
-    // async getMuteStatusByUserIdList(){
-    //     try {
-    //         const resp = await getBannedMemberList(this.courseTplId,this.liveType)
-    //         return resp
-    //     } catch (error) {
-    //         throw new Error(error);
-    //     }
-    // }
+    
     /**重新初始化IM账号
      * @param isout? 是否要走退出 
      * **/

@@ -68,3 +68,17 @@ export const enum SessionStatusEnum {
     /** 是 */
     InSession = 1
 }
+
+// 消息内容类型
+export const enum LastContentTypeEnum {
+    /** 文本消息 */
+    TEXT = 'TEXT',
+    /** 图片消息 */
+    IMG = 'IMG',
+    /** 问诊卡片 */
+    INTERROGATION_CARD = 'INTERROGATION_CARD',
+    /** 处方卡片 */
+    FORMULARY_CARD = 'FORMULARY_CARD',
+    /** 系统消息 */
+    SYS = 'SYS',
+}

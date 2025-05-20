@@ -1,17 +1,17 @@
 <template>
   <view class="message-card" @click="jumpToUrl('InquiryChat',{inquiryId:props.info.conversationId})">
     <view class="message-top">
-      <van-image round width="112rpx" height="112rpx" :src='medicalDoctor'/>
+      <van-image round width="112rpx" height="112rpx" :src='props.info.img'/>
       <view class="message-title">
         <view class="message-text">
           <view class="message-text-r">
             <text class="doctor-name">{{ props.info.nickname }}</text>
             <text class="doctor-position">主任医师 | 呼吸内科</text>
           </view>
-          <view class="message-time">{{ props.info.lastContentTime }}</view>
+          <view class="message-time">{{ Message_time(props.info.lastContentTime) }}</view>
         </view>
         <view class="message-chatting">
-          [16：05]
+          {{ DisplayMessage({type:props.info.lastContentType, value:props.info.lastContent}) }}
         </view>
       </view>
     </view>
@@ -19,21 +19,16 @@
 </template>
 <script lang="ts" setup>
 import { ref, reactive, computed } from 'vue'
-import medicalDoctor from '@/static/images/user/medicalConsultation/medicalDoctor.png'
-import { TherapyPres } from "@/services/api/Order";
-import { RouteName } from '@/routes/enums/routeNameEnum';
-import { navigateTo } from '@/routes/utils/navigateUtils';
-import { placeTherapyPresConfirmOrder } from '@/services/api/placeOrder';
-import cartEmpty from "@/static/images/cart/empty.png";
-import {OrderStatusEnum} from "@/subPackages/Order/hooks/showConfigEum";
-import FooterBtn from "@/subPackages/User/UserBuyerEdit/components/footerBtn.vue";
 import useCommon from "@/hooks/useCommon";
+import UserMessage from "@/pages/Message/hooks/useMessage";
+import type {pageDTODate} from "@/pages/Message/hooks/type";
 const { jumpToUrl } = useCommon()
+const { DisplayMessage,Message_time }  = UserMessage()
 interface Props {
-  info : any;
+  info : pageDTODate;
 }
 const props = withDefaults(defineProps<Props>(), {
-  info: () => ({}),
+  info: () => ({} as pageDTODate),
 })
 </script>
 <style scoped lang="scss" >

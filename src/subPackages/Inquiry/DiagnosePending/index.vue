@@ -19,7 +19,7 @@ import TimeStamp from "@/subPackages/Inquiry/components/timeStamp.vue";
 import { messageFlowEnum } from "@/enum/inquiryEnum";
 import { onLoad, onHide , onUnload } from "@dcloudio/uni-app";
 import { useChat } from "@/subPackages/Inquiry/hooks/useChat";
-const { chatInit, inquiryDoctorInfo, getLoginUserID } = useChat()
+const { chatInit, inquiryDoctorInfo, getLoginUserID,imLogin } = useChat()
 import { getPresCardInfo, getPresStatus } from "@/services/api/inquiry";
 import { CustomMessageTypeEnum, SYSMessageTypeEnum } from "@/subPackages/Inquiry/types/IM";
 import { RouteName } from "@/routes/enums/routeNameEnum"
@@ -32,9 +32,11 @@ const createTime = ref<string>('');
 const receiveDeadlineTime = ref<string>('');
 const inquiryId = ref<string>("")
 onLoad((options) => {
-    console.log(options,'options');
-    inquiryId.value = options.inquiryId;
-    getPresCardInfoFn();
+    // console.log(options,'options');
+    // inquiryId.value = options.inquiryId;
+    // getPresCardInfoFn();
+
+    chatInitFn()
 })
 
 /** 问诊卡数据 */
@@ -109,10 +111,10 @@ const getPresStatusFn = async () => {
 }
 
 
-const chatInitFn = () => {
+const chatInitFn = async () => {
     console.log(1);
-    
-    chatInit("测试IM")
+    await chatInit("1924725399737634818")
+    imLogin()
 }
 
 

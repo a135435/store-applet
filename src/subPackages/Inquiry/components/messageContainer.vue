@@ -8,7 +8,9 @@
             </message-in>
             <message-out v-if="flowComputed === messageFlowEnum.out">
                 <!-- <text-msg  /> -->
-                <consultation-card :style="{width: '100%'}" />
+                <text-msg v-if="message.payload.description === CustomMessageTypeEnum.TEXT" :payload="message.payload" />
+                <consultation-card :style="{width: '100%'}" v-if="message.payload.description === CustomMessageTypeEnum.PRES_CARD" :payload="message.payload" />
+                <img-msg v-if="message.payload.description === CustomMessageTypeEnum.IMG" :payload="message.payload" />
             </message-out>
             <message-system v-if="flowComputed === messageFlowEnum.system">
                 <hint-msg v-if="message.payload.description === CustomMessageTypeEnum.SYS" :payload="message.payload" />

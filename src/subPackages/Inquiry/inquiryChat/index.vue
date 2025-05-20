@@ -5,16 +5,13 @@
     :style="scrollViewStyle"
     :scroll-into-view="scrollIntoViewId"
     @scroll="onScroll"
+    scroll-with-animation
   >
+
     <view class="inquiry-chat-content" @touchstart="onTouchstart" >
+      <van-loading v-if="loadMessage" type="spinner" color="#1989fa" />
       <TimeStamp :time="1747224000000" />
-      <MessageContainer :flow="messageFlowEnum.out" />
-      <MessageContainer :flow="messageFlowEnum.system" />
-      <MessageContainer :flow="messageFlowEnum.system" />
-      <MessageContainer :flow="messageFlowEnum.system" />
-      <MessageContainer :flow="messageFlowEnum.system" />
-      <MessageContainer :flow="messageFlowEnum.system" />
-      <MessageContainer :flow="messageFlowEnum.out" />
+      <MessageContainer v-for="item in messageList" :key="item.ID" :message="item" />
       <view id="lastElement"></view>
     </view>
   </scroll-view>
@@ -35,25 +32,16 @@ import { onUnload, onShow } from "@dcloudio/uni-app";
 import userRectInfo from "@/hooks/useRectInfo";
 const { getRectSizeInfo, rectInfo } = userRectInfo();
 
+import { useChat } from "@/hooks/useChat";
+const { messageList, scrollToElement, scrollIntoViewId, loadMessage } = useChat()
+
 const isOpenAddImage = ref(false);
-
-const scrollIntoViewId = ref("");
-/** 滚动到底部 */
-const scrollToElement = () => {
-  setTimeout(() => {
-    console.log("滚动到底部");
-
-    scrollIntoViewId.value = "lastElement";
-    setTimeout(() => {
-      scrollIntoViewId.value = "";
-    }, 1000);
-  }, 200);
-};
 
 /** 触发滚动 */
 const onScroll = (e: any) => {
 //   isOpenAddImage.value = false;
 };
+
 
 const onTouchstart = (e: any) => {
     isOpenAddImage.value = false;
