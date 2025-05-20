@@ -8,13 +8,7 @@
   >
     <view class="inquiry-chat-content" @touchstart="onTouchstart" >
       <TimeStamp :time="1747224000000" />
-      <MessageContainer :flow="messageFlowEnum.out" />
-      <MessageContainer :flow="messageFlowEnum.system" />
-      <MessageContainer :flow="messageFlowEnum.system" />
-      <MessageContainer :flow="messageFlowEnum.system" />
-      <MessageContainer :flow="messageFlowEnum.system" />
-      <MessageContainer :flow="messageFlowEnum.system" />
-      <MessageContainer :flow="messageFlowEnum.out" />
+      <MessageContainer v-for="item in messageList" :key="item.ID" :message="item" />
       <view id="lastElement"></view>
     </view>
   </scroll-view>
@@ -34,6 +28,9 @@ import { doctorRecommend } from "@/services/api/inquiry";
 import { onUnload, onShow } from "@dcloudio/uni-app";
 import userRectInfo from "@/hooks/useRectInfo";
 const { getRectSizeInfo, rectInfo } = userRectInfo();
+
+import { useChat } from "@/hooks/useChat";
+const { messageList } = useChat()
 
 const isOpenAddImage = ref(false);
 
