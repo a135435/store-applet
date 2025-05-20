@@ -1,8 +1,8 @@
 
 import { ref } from "vue"
-import { IMChat , type IMChatConfig } from "@/utils/imSdkUtils/sdkUtils"
-import { RouteName } from "@/routes/enums/routeNameEnum"
-import { navigateTo, redirectTo } from "@/routes/utils/navigateUtils";
+import { IMChat , type IMChatConfig } from "@/subPackages/Inquiry/utils/imSdkUtils/sdkUtils"
+// import { RouteName } from "@/routes/enums/routeNameEnum"
+// import { navigateTo, redirectTo } from "@/routes/utils/navigateUtils";
 
 const inquiryDoctorInfo = ref<any>({})
 
@@ -42,10 +42,12 @@ export const useChat = () => {
 
     /** 登录 */
     const imLogin = () => {
-        imChatInstance.login().then(()=>{
+        imChatInstance.login().then(async()=>{
             console.log('登录成功');
             console.log(getLoginUserID(),'用户ID');
             imChatInstance.getHistoryMessage("C2Cadmin")
+            const { RouteName } = await import("@/routes/enums/routeNameEnum")  
+            const {  redirectTo } = await import("@/routes/utils/navigateUtils") ;
             redirectTo({
                 url: RouteName.InquiryChat,
             })

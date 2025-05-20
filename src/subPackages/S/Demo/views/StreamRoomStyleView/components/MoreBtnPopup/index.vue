@@ -36,8 +36,8 @@
 </template>
 <script setup lang="ts">
 import { useExamDetail, type ExamRoomConfig } from "@/hooks/S/useExamDeatil";
-import DescIconSrc from "@/subPackages/S/assets/image/stream/desc.png"
-import ShareIconSrc from "@/subPackages/S/assets/image/stream/share.png"
+import DescIconSrc from "@/static/images/stream/desc.png"
+import ShareIconSrc from "@/static/images/stream/share.png"
 
  interface MoreBtnPopupProps{
     show:boolean,

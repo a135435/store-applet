@@ -63,7 +63,11 @@
             "integral-modal":"view",
             "doctor-card":"view",
             "drug-abnormal":"view"
-        }
+        },
+        "optimization":{
+            "subPackages":true
+        },
+        "runmode":"liberate"
     },
     "mp-alipay" : {
         "usingComponents" : true

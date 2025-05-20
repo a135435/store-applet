@@ -18,14 +18,14 @@ import MessageContainer from "@/subPackages/Inquiry/components/messageContainer.
 import TimeStamp from "@/subPackages/Inquiry/components/timeStamp.vue";
 import { messageFlowEnum } from "@/enum/inquiryEnum";
 import { onLoad, onHide , onUnload } from "@dcloudio/uni-app";
-import { useChat } from "@/hooks/useChat";
+import { useChat } from "@/subPackages/Inquiry/hooks/useChat";
 const { chatInit, inquiryDoctorInfo, getLoginUserID } = useChat()
 import { getPresCardInfo, getPresStatus } from "@/services/api/inquiry";
-import { CustomMessageTypeEnum, SYSMessageTypeEnum } from "@/enum/IM";
+import { CustomMessageTypeEnum, SYSMessageTypeEnum } from "@/subPackages/Inquiry/types/IM";
 import { RouteName } from "@/routes/enums/routeNameEnum"
 import { navigateTo, redirectTo, navigateBack, reLaunch } from "@/routes/utils/navigateUtils"
 import { InquiryStatusEnum } from "@/enum/inquiryEnum";
-import { CustomMessage } from "@/utils/imSdkUtils/sdkUtils";
+import { CustomMessage } from "@/subPackages/Inquiry/utils/imSdkUtils/sdkUtils";
 /** 创建时间 */
 const createTime = ref<string>('');
 /** 接诊结束时间 */

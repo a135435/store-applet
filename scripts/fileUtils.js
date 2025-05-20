@@ -46,9 +46,9 @@ const compressImage = (sourcePath, targetPath) => {
 
     // 根据文件扩展名设置不同的压缩选项
     if (ext === ".jpg" || ext === ".jpeg") {
-      compressionOptions = sharp(sourcePath).jpeg({ quality: 80 });
+      compressionOptions = sharp(sourcePath).jpeg({quality: 60,  progressive: true, mozjpeg: true });
     } else if (ext === ".png") {
-      compressionOptions = sharp(sourcePath).png({ compressionLevel: 9, quality: 80 });
+      compressionOptions = sharp(sourcePath).png({ compressionLevel: 9, quality: 70, progressive: true ,  palette: true   });
     } else {
       return reject(`不支持的文件格式: ${ext}`);
     }
