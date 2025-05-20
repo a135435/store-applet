@@ -1,6 +1,6 @@
 <template>
     <view class="inquiry-count-down">
-        <view class="inquiry-count-down-time">
+        <view class="inquiry-count-down-time" v-if="diffRef > 0">
             <span v-if="countDownHours > 0" class="time-item">
                 <span class="time-number">{{ String(countDownHours).padStart(2, '0') }}</span>
                 <span class="time-unit">小时</span>
@@ -21,17 +21,17 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import dayjs from 'dayjs';
 import duration from 'dayjs/plugin/duration';
-
+import { InquiryStatusEnum } from '@/enum/inquiryEnum';
 dayjs.extend(duration);
 
 const props = withDefaults(defineProps<{
-    /** 倒计时时间戳 */
-    time: number,
+    /** 倒计时时间字符串  */
+    time: string,
     /** 问诊状态 */
     status: number
 }>(), {
-    time: 1747224000000,
-    status: 0
+    time: '',
+    status: InquiryStatusEnum.PENDING
 })
 
 const countDownHours = ref(0);
@@ -96,6 +96,8 @@ onUnmounted(() => {
     align-items: center;
     gap: 8rpx;
     justify-content: center;
+    padding-bottom: 4rpx;
+    box-sizing: border-box;
     &-time {
         display: flex;
         align-items: center;

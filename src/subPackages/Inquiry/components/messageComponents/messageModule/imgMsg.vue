@@ -1,15 +1,20 @@
 <template>
     <view class="img-msg">
-        <image class="img-msg-img" :src="imgSrc" mode="widthFix" />
+        <image class="img-msg-img" :src="JSON.parse(payload.data).url" mode="widthFix" />
     </view>
 </template>
 
 <script setup lang="ts">
-import defaultImg from "@/static/images/user/defaultAvatar.jpg";
+import { CustomMessageTypeEnum } from "@/enum/IM";
+import { CustomMessage } from "@/utils/imSdkUtils/sdkUtils";
 const props = withDefaults(defineProps<{
-    imgSrc: string
+    payload: CustomMessage['payload']
 }>(), {
-    imgSrc: defaultImg
+    payload: () => ({
+        data: "",
+        description: CustomMessageTypeEnum.IMG
+
+    })
 })
 
 </script>

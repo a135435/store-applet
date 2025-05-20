@@ -1,6 +1,6 @@
 <template>
     <view class="time-stamp">
-{{ timeStamp }}
+        {{ timeStamp }}
     </view>
 </template>
 
@@ -8,9 +8,9 @@
 import dayjs from 'dayjs'
 import { computed } from 'vue'
 const props = withDefaults(defineProps<{
-    time: number
+    time: string
 }>(), {
-    time: 0
+    time: ''
 })
 
 const timeStamp = computed(() => {

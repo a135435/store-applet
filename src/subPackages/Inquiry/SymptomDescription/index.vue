@@ -268,7 +268,7 @@ const createPrescriptionFn = () => {
               ? RouteName.Pay
               : RouteName.InquiryPending,
           props: {
-            inquiryId: res.id,
+            orderCode: res.code,
             isInquiryOrder: res.consultationStatus == 1 ? 1 : 0,
           },
         });

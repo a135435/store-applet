@@ -19,8 +19,4 @@ export const doctorTitleMap = {
     [doctorTitleEnum.medicalAssistant]: '医士',
 }
 
-export const enum messageFlowEnum {
-    in = 1,
-    out = 2,
-    system = 3
-}
+

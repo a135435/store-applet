@@ -26,14 +26,14 @@ export const useDoctor = () => {
                 navigateTo({
                     url: RouteName.InquiryPending,
                     props:{
-                        id:presId,
+                        inquiryId:res.presId,
                     }
                 })
             }else if(res == 3){
                 navigateTo({
                     url: RouteName.InquiryChat,
                     props:{
-                        id:presId,
+                        inquiryId:res.presId,
                     }
                 })
             }else{
@@ -46,6 +46,7 @@ export const useDoctor = () => {
                     }
                 })
             }
+            uni.hideLoading();
         }).catch(err => {
             uni.showToast({
                 title: `获取咨询状态失败:${err.message}`,

@@ -1,17 +1,19 @@
 <template>
     <view class="message-container">
         <view class="message-container-content">
-            <message-in v-if="props.flow === messageFlowEnum.in">
-                <text-msg  />
+            <message-in v-if="flowComputed === messageFlowEnum.in" :doctorInfo="doctorInfo">
+                <text-msg v-if="message.payload.description === CustomMessageTypeEnum.TEXT" :payload="message.payload" />
+                <img-msg v-if="message.payload.description === CustomMessageTypeEnum.IMG" :payload="message.payload" />
+                <prescription-card v-if="message.payload.description === CustomMessageTypeEnum.FORMULARY_CARD" :payload="message.payload" />
             </message-in>
-            <message-out v-if="props.flow === messageFlowEnum.out">
+            <message-out v-if="flowComputed === messageFlowEnum.out">
                 <!-- <text-msg  /> -->
                 <consultation-card :style="{width: '100%'}" />
             </message-out>
-            <message-system v-if="props.flow === messageFlowEnum.system">
-                <hint-msg content="医生接诊后将自动进入会话页，请耐心等待" v-if="false" />
-                <view v-else style="padding: 0rpx 40rpx;box-sizing: border-box;">
-                    <prescription-card />
+            <message-system v-if="flowComputed === messageFlowEnum.system">
+                <hint-msg v-if="message.payload.description === CustomMessageTypeEnum.SYS" :payload="message.payload" />
+                <view v-if="message.payload.description === CustomMessageTypeEnum.FORMULARY_CARD" style="padding: 0rpx 40rpx;box-sizing: border-box;">
+                    <prescription-card :payload="message.payload" />
                 </view>
             </message-system>
 
@@ -19,6 +21,7 @@
     </view>
 </template>
 <script setup lang="ts">
+import { computed } from "vue";
 import messageIn from "./messageComponents/messageUser/messageIn.vue";
 import messageOut from "./messageComponents/messageUser/messageOut.vue";
 import messageSystem from "./messageComponents/messageUser/messageSystem.vue";
@@ -27,10 +30,32 @@ import imgMsg from "./messageComponents/messageModule/imgMsg.vue";
 import hintMsg from "./messageComponents/messageModule/hintMsg.vue";
 import consultationCard from "./messageComponents/messageModule/consultationCard.vue";
 import prescriptionCard from "./messageComponents/messageModule/prescriptionCard.vue";
-import { messageFlowEnum } from "@/subPackages/Inquiry/type";
+import { messageFlowEnum } from "@/enum/inquiryEnum";
+import { CustomMessageTypeEnum } from "@/enum/IM";
 const props = defineProps<{
-    flow: messageFlowEnum
+    message: any;
+    /** IM用户信息 */
+    IMUserId?: String
+    /** 医生信息 */
+    doctorInfo?: any
 }>()
+
+/** 消息来源 （优先级：自定义消息类型 > 自定义消息来源 > 默认消息来源from字段和当前登录id对比） */
+const flowComputed = computed(() => {
+    /** 如果自定义消息类型是系统消息，则消息来源为系统 */
+    if (props.message.payload.description == CustomMessageTypeEnum.SYS || props.message.payload.description == CustomMessageTypeEnum.FORMULARY_CARD) {
+        return messageFlowEnum.system
+    }
+    if (props.message.customFlow) {
+        return props.message.customFlow
+    }
+    /** 默认消息来源 */
+    return props.message.from == props.IMUserId ? messageFlowEnum.in : messageFlowEnum.out
+})
+
+const messageContent = computed(() => {
+    return props.message.payload
+})
 
 </script>
 <style lang="scss" scoped>

@@ -38,6 +38,19 @@ import prescriptionCardIcon from "@/static/images/inquiry/prescriptionCardIcon.p
 import PharmaceuticalInformation from "@/components/PharmaceuticalInformation/index.vue";
 import drugAbnormal from "@/subPackages/Inquiry/components/drugAbnormal.vue";
 
+import { CustomMessageTypeEnum } from "@/enum/IM";
+import { CustomMessage } from "@/utils/imSdkUtils/sdkUtils";
+const props = withDefaults(defineProps<{
+    payload: CustomMessage['payload']
+}>(), {
+    payload: () => ({
+        data: "",
+        description: CustomMessageTypeEnum.FORMULARY_CARD
+
+    })
+})
+
+
 const showDrugAbnormal = ref(false)
 const handlePay = () => {
   // navigateTo(RouteName.PAYMENT);
