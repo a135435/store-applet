@@ -211,6 +211,8 @@ const enum UserMedicalApiEnum{
     presNew="/applet/pres/page/new",
     // 问诊详情
     getPresDetail="/applet/pres/getPresDetail",
+    // 取消问诊单
+    cancelPres="/applet/pres/cancelPres",
 }
 
 interface presNewParams{
@@ -233,6 +235,15 @@ export async function presNew(params:presNewParams){
 // 问诊详情
 export async function getPresDetail(id:string){
     return JRequest.get({
+        url:`${UserMedicalApiEnum.getPresDetail}?id=${id}`,
+        requestConfig:{
+            withToken:false
+        }
+    })
+}
+
+export async function cancelPres(id:string){
+    return JRequest.delete({
         url:`${UserMedicalApiEnum.getPresDetail}?id=${id}`,
         requestConfig:{
             withToken:false
