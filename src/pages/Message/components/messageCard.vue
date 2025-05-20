@@ -7,7 +7,7 @@
         <view class="message-text">
           <view class="message-text-r">
             <text class="doctor-name">{{ props.info.nickname }}</text>
-            <text class="doctor-position">主任医师 | 呼吸内科</text>
+            <text class="doctor-position">{{ title_list[props.info.title + 1]}} | {{ props.info.institutionName }}</text>
           </view>
           <view class="message-time">{{ Message_time(props.info.lastContentTime) }}</view>
         </view>
@@ -24,7 +24,7 @@ import useCommon from "@/hooks/useCommon";
 import UserMessage from "@/pages/Message/hooks/useMessage";
 import type {pageDTODate} from "@/pages/Message/hooks/type";
 const { jumpToUrl } = useCommon()
-const { DisplayMessage,Message_time }  = UserMessage()
+const { DisplayMessage,Message_time,title_list }  = UserMessage()
 interface Props {
   info : pageDTODate;
 }

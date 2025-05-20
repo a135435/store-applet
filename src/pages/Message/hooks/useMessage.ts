@@ -33,6 +33,7 @@ const imUserDTO = ref<imUserDTODate>(<imUserDTODate>{
     registrationState: 1,
     registrationTime: "",
 })
+const title_list = ["主任医师" ,"副主任医师" ,"主治医师" ,"住院医师" ,"医士"]
 const { info,token } = storeToRefs(userInfoStore())
 // 消息列表
 export default function UserMessage() {
@@ -155,6 +156,7 @@ export default function UserMessage() {
         handleLoad,
         DisplayMessage,
         Message_time,
-        imUserSig
+        imUserSig,
+        title_list
     }
 }
