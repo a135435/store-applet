@@ -120,3 +120,8 @@ export const enum RouteName{
     /** 资讯 */
     News = 'jw-group-mp-news',
 }
+
+export const enum RouteName{
+    /** 直播 */
+    Stream = 'jw-store-mp-stream',
+}
