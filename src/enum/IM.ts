@@ -27,13 +27,33 @@ export const enum IMServiceStatusEnum{
     Ready
 }
 
-/** 自定义消息类型 */
-export enum CustomMessageTypeEnum{
-    // TEXT/IMG/PRES_CARD/FORMULARY_CARD/SYS
-    TEXT = 'TEXT',
-    IMG = 'IMG',
-    PRES_CARD = 'PRES_CARD',
-    FORMULARY_CARD = 'FORMULARY_CARD',
-    SYS = 'SYS',
+
+/** 自定义消息类型枚举 */
+export const enum CustomMessageTypeEnum {
+  /** 文本 */
+  TEXT = "TEXT",
+  /** 图片 */
+  IMG = "IMG",
+  /** 问诊卡 */
+  PRES_CARD = "PRES_CARD",
+  /** 处方卡 */
+  FORMULARY_CARD = "FORMULARY_CARD",
+  /** 系统消息 */
+  SYS = "SYS",
 }
 
+export const enum SYSMessageTypeEnum {
+  /** 处方待审核 */
+  PRESCRIPTION_WAITING = "PRESCRIPTION_WAITING",
+  /** 服务已开始 */
+  THE_SERVICE_HAS_BEGUN = "THE_SERVICE_HAS_BEGUN",
+  /** 服务已结束 */
+  THE_SERVICE_HAS_ENDED = "THE_SERVICE_HAS_ENDED",
+  /** 处方审核通过 */
+  PRESCRIPTION_AUDIT_PASSED = "PRESCRIPTION_AUDIT_PASSED",
+  /** 处方审核不通过 */
+  PRESCRIPTION_AUDIT_NOT_PASSED = "PRESCRIPTION_AUDIT_NOT_PASSED",
+  /** 开出处方 */
+  PRESCRIPTION_OPEN = "PRESCRIPTION_OPEN",
+  
+}

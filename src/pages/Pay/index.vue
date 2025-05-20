@@ -126,7 +126,7 @@ import { PayTypeEnum, type OrderPayTypeDTO, type AppletOrderItemDTO } from './ty
 import EarnestPay from '@/static/images/pay/EarnestPay.png'
 import OnlinePay from '@/static/images/pay/OnlinePay.png'
 import LogisticsPay from '@/static/images/pay/LogisticsPay.png'
-import { ToCheckOut, WXPay, DeliveryPay, GetRequestNo  } from "@/services/api/payment"
+import { ToCheckOut, WXPay, DeliveryPay, GetRequestNo, ToCheckOutPres, WXPayPres } from "@/services/api/payment"
 import { ToCheckOut as ToCheckOutIntegral, WXPay as WXPayIntegral } from "@/services/api/integralStore"
 import { placeOrderToCheckOut, placeOrderPay, placeOrderDeliveryPay } from "@/services/api/placeOrder"
 import { onLoad } from "@dcloudio/uni-app";
@@ -169,11 +169,13 @@ const arrowLeftHander = ()=>{
 const orderCode = ref<string>('')           // 订单编号
 const isIntegral = ref<boolean>(false);     // 是否积分商品
 const placeOrder = ref<boolean>(false);    // 是否代下单
+const isInquiryOrder = ref<boolean>(false); // 是否问诊单
 const fromType = ref(0);
 const isLiveStream = ref(false);            // 是否直播间商品 
 onLoad((options) => {
     console.log(options,'options');
     
+    isInquiryOrder.value = options.isInquiryOrder == 1;
     orderCode.value = options.orderCode;
     isIntegral.value = options.isIntegral == 1;
     fromType.value = options.fromType
@@ -203,7 +205,9 @@ const getCheckOut = () => {
         title: '加载中',
         mask: true
     })
-    const api = isIntegral.value ? ToCheckOutIntegral : placeOrder.value ? placeOrderToCheckOut : ToCheckOut
+
+    /** 根据状态选择不同接口 */
+    const api = isInquiryOrder.value ? ToCheckOutPres : isIntegral.value ? ToCheckOutIntegral : placeOrder.value ? placeOrderToCheckOut : ToCheckOut
 
     api({ orderCode: orderCode.value }).then((res) => {
         if (res.errMsg && res.errMsg.includes("已支付")) {
@@ -375,7 +379,7 @@ const wxPayFn = () => {
         payType: payType.value,
         origin:isLiveStream.value ? NowOrderType.LiveStreamOrder : NowOrderType.StoreOrder
     }
-    const payApi = isIntegral.value ? WXPayIntegral : placeOrder.value ? placeOrderPay : WXPay
+    const payApi = isInquiryOrder.value ? WXPayPres : isIntegral.value ? WXPayIntegral : placeOrder.value ? placeOrderPay : WXPay
     const isIntegralRef = isIntegral.value ? GoodsExistIntegralEnum.Exist : GoodsExistIntegralEnum.NotExist
     payApi(params, requestNo.value).then((res) => {
         reuseNum.value = 0

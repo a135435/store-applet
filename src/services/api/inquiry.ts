@@ -17,6 +17,10 @@ const enum InquiryApiEnum {
   getJumpFlagForCounseling = "/applet/pres/getJumpFlagForCounseling",
   /** 创建问诊单 */
   createPrescription = "/applet/pres/create",
+  /** 待接诊问诊卡信息 */
+  getPresCardInfo = "/applet/pres/getPresCardInfo",
+  /** 待接诊轮询状态 */
+  getPresStatus = "/applet/imUser/getConversationInfo",
 }
 
 /** 科室列表 */
@@ -127,5 +131,19 @@ export async function createPrescription(params) {
   return JRequest.post({
     url: InquiryApiEnum.createPrescription,
     params
+  });
+}
+
+/** 待接诊问诊卡信息 */
+export async function getPresCardInfo(inquiryId: string) {
+  return JRequest.post({
+    url: `${InquiryApiEnum.getPresCardInfo}?id=${inquiryId}`,
+  });
+}
+
+/** 待接诊轮询问诊单状态 */
+export async function getPresStatus(inquiryId: string) {
+  return JRequest.get({
+    url: `${InquiryApiEnum.getPresStatus}?presId=${inquiryId}`,
   });
 }

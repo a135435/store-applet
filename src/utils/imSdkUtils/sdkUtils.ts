@@ -1,6 +1,6 @@
 
 import { ref } from "vue"
-import TIM, { type ChatSDK } from '@tencentcloud/chat';
+import TIM, { type ChatSDK, type Message } from '@tencentcloud/chat';
 import { CustomMessageTypeEnum } from "@/enum/IM"
 // import { CommentTypeEnum,CommentUserEnum} from "@/services/api/comments"
 // import { genUserSign,getHistoryComment,imSendComment,getAppInfo,getBannedMemberList,bindUserId} from "@/services/api/imComments"
@@ -9,7 +9,13 @@ import { isEmpty } from "@/utils/isUtils"
 import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user";
 import { useSystemStoreWithoutSetup } from "@/stores/modules/system";
 import { IMSDK,type SDKConfigType } from './IMSDK';
-import { IMLiveEventEnum, IMNetworkStateEnum } from "@/enum/IM"
+import { IMLiveEventEnum, IMNetworkStateEnum } from "@/enum/IM";
+import { messageFlowEnum } from "@/enum/inquiryEnum";
+
+export interface CustomMessage extends Message {
+    customFlow: messageFlowEnum
+}
+
 const userStore = useUserInfoStoreWithoutSetup()
 const systemStore = useSystemStoreWithoutSetup()
 type commentDataType = {

@@ -2,7 +2,7 @@
     <view class="message-in">
         <image class="message-in-avatar" :src="defaultAvatar" mode="widthFix" />
         <view class="message-in-content">
-            <view class="message-in-content-name">{{ userInfo.name }}</view>
+            <view class="message-in-content-name">{{ doctorInfo.name }}</view>
             <!-- 默认插槽 -->
             <view class="message-in-content-body">
                 <slot></slot>
@@ -14,9 +14,9 @@
 import defaultAvatar from "@/static/images/user/defaultAvatar.jpg";
 
 const props = withDefaults(defineProps<{
-    userInfo: any
+    doctorInfo: any
 }>(), {
-    userInfo: () => ({
+    doctorInfo: () => ({
         avatar: defaultAvatar,
         name: "用户"
     })

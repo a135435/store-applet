@@ -2,7 +2,9 @@
 import { ref } from "vue"
 import { IMChat , type IMChatConfig } from "@/utils/imSdkUtils/sdkUtils"
 import { RouteName } from "@/routes/enums/routeNameEnum"
-import { navigateTo } from "@/routes/utils/navigateUtils"
+import { navigateTo, redirectTo } from "@/routes/utils/navigateUtils";
+
+const inquiryDoctorInfo = ref<any>({})
 
 let imChatInstance:IMChat
 
@@ -25,16 +27,16 @@ export const useChat = () => {
             userSig
         }
         
-        if(!imChatInstance){
+        // if(!imChatInstance){
             imChatInstance = new IMChat(params)
             await imChatInstance.createIMInstance()
             imLogin()
-        }else{
-            imLogin()
-        }
+        // }else{
+        //     imLogin()
+        // }
     }
 
-    const getLoginUserID = () => {
+    const getLoginUserID = ():String => {
         return imChatInstance.getLoginUserID()
     }
 
@@ -43,7 +45,11 @@ export const useChat = () => {
         imChatInstance.login().then(()=>{
             console.log('登录成功');
             console.log(getLoginUserID(),'用户ID');
-                imChatInstance.getHistoryMessage("C2Cadmin")
+            imChatInstance.getHistoryMessage("C2Cadmin")
+            redirectTo({
+                url: RouteName.InquiryChat,
+            })
+            
         }).catch((err:any)=>{
             console.log(err,'登录失败');
         })
@@ -57,6 +63,8 @@ export const useChat = () => {
     return {
         chatInit,
         messageList,
-        toChatPage
+        toChatPage,
+        inquiryDoctorInfo,
+        getLoginUserID
     }
 }

@@ -1,15 +1,20 @@
 <template>
     <view class="text-msg">
-        <view class="text-msg-content">{{ content }}</view>
+        <view class="text-msg-content">{{ JSON.parse(payload.data).content }}</view>
     </view>
 </template>
 
 <script setup lang="ts">
-
+import { CustomMessageTypeEnum } from "@/enum/IM";
+import { CustomMessage } from "@/utils/imSdkUtils/sdkUtils";
 const props = withDefaults(defineProps<{
-    content?: string
+    payload: CustomMessage['payload']
 }>(), {
-    content: "文本消息文本消息文本消息文本消息文本消息,,,文本消息文本消息文本消息文本消息文本消息文本消息"
+    payload: () => ({
+        data: "",
+        description: CustomMessageTypeEnum.TEXT
+
+    })
 })
 
 </script>

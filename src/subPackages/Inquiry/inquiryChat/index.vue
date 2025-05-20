@@ -29,7 +29,7 @@ import InquiryCountDown from "@/subPackages/Inquiry/components/inquiryCountDown.
 import MessageContainer from "@/subPackages/Inquiry/components/messageContainer.vue";
 import TimeStamp from "@/subPackages/Inquiry/components/timeStamp.vue";
 import ChatField from "@/subPackages/Inquiry/inquiryChat/components/chatField.vue";
-import { messageFlowEnum } from "@/subPackages/Inquiry/type";
+import { messageFlowEnum } from "@/enum/inquiryEnum";
 import { doctorRecommend } from "@/services/api/inquiry";
 import { onUnload, onShow } from "@dcloudio/uni-app";
 import userRectInfo from "@/hooks/useRectInfo";
