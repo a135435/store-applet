@@ -68,7 +68,7 @@
       padding: 6rpx 24rpx;
       float:right;
       height: 56rpx;"
-      @click.stop="jumpToUrl('Pay',{isInquiryOrder:1,inquiryId:props.info.id})">去支付</van-button>
+      @click.stop="jumpToUrl('Pay',{isInquiryOrder:1,orderCode:props.info.code})">去支付</van-button>
     </view>
   </view>
 </template>
@@ -89,11 +89,11 @@ const {
 } = medicalConsultations()
 interface Props {
   info : medicalConsultations_list;
-  placeOrderKey:any
 }
 const props = withDefaults(defineProps<Props>(), {
   info: () => ({
-    id: 1,
+    id: '',
+    code:'',
     createTime: "2025-5-15 12:19",
     consultationStatus: 1,
     form: 1,
@@ -109,14 +109,12 @@ const props = withDefaults(defineProps<Props>(), {
       '696969'
     ]
   }),
-  placeOrderKey:null
 })
 const viewPres = async (id) => {
   await navigateTo({
     url: RouteName.OrderConfirm,
     props: {
       orderInfo: id,
-      placeOrder: props.placeOrderKey
     }
   })
 }

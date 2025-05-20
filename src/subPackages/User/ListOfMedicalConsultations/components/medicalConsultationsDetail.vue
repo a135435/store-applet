@@ -124,7 +124,7 @@
 <script lang="ts" setup>
 import {ref} from "vue";
 import {onLoad, onShow} from "@dcloudio/uni-app";
-import {redirectTo} from '@/routes/utils/navigateUtils';
+import {navigateBack, navigateTo, redirectTo, switchTab} from '@/routes/utils/navigateUtils';
 import {RouteName} from "@/routes/enums/routeNameEnum";
 import Navigation from "@/components/Navigation/index.vue";
 import medicalConsultations from "../hooks/index"
@@ -132,6 +132,7 @@ import {useCommon} from "@/hooks";
 import type {medicalConsultations_detail} from "@/subPackages/User/ListOfMedicalConsultations/hooks/type";
 import {getPresDetail} from '@/services/api/user';
 import Dialog from "@/wxcomponents/vant/dialog/dialog";
+import {routesMap} from "@/routes/maps";
 
 const {
   consultationStatus_List,
@@ -169,6 +170,10 @@ function confirmBtn(){
   })
 }
 const getDetail = async () => {
+  await uni.showLoading({
+    title: "加载中...",
+    mask: true,
+  });
   try {
     model.value = await getPresDetail(id.value)
   } catch (e) {
@@ -177,22 +182,20 @@ const getDetail = async () => {
       icon: "error",
       mask: true
     });
-    // setTimeout(async function () {
-    //   await handleBack()
-    // },2000)
+    setTimeout(async function () {
+      await handleBack()
+    },2000)
+  } finally {
+    uni.hideLoading();
   }
 }
 const GoBack = () => {
-  redirectTo({
-    url:RouteName.ListOfMedicalConsultations,
-  })
+  navigateBack()
 }
-onShow(()=>{
-  getDetail()
-})
 
-onLoad(async (e) => {
+onLoad( (e) => {
   id.value = e.id
+  getDetail()
 });
 </script>
 <style scoped lang="scss">

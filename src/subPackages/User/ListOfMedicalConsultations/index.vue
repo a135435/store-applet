@@ -7,7 +7,7 @@
                  @refresherrefresh="onRefresh"
     >
       <view class="pres-wrapper" v-for="(item,index) in infoData" :key="index">
-        <medicalConsultationsCard :placeOrderKey="placeOrderKey" :info="item"/>
+        <medicalConsultationsCard :info="item"/>
       </view>
     </scroll-view>
     <view class="empty" v-else>
@@ -43,7 +43,6 @@ const isNotnet = ref(false)
 const infoData = ref([])
 const emptyRef = ref(false)
 const triggered = ref(false)
-const placeOrderKey = ref(null);
 const preType = ref("")
 const coursePageVO = {
   current:1,
@@ -51,7 +50,6 @@ const coursePageVO = {
   total:1
 }
 onLoad((e) => {
-  placeOrderKey.value = e.placeOrder;
   preType.value = e.preType
 })
 const loading = ref(false)

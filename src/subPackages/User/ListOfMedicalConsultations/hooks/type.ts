@@ -1,6 +1,8 @@
 export interface medicalConsultations_list{
     // 问诊单ID
-    id: number,
+    id: string,
+    // 问诊单编号
+    code: string,
     // 创建时间，即问诊下单时间
     createTime: string,
     // 问诊状态。0=旧版本处方记录；1=待支付；2=待接诊；3=咨询中；4=已完成；5=已取消
@@ -33,7 +35,7 @@ export interface medicalConsultations_detail{
     // 问诊单状态
     consultationStatus: number,
     // 问诊编号 -订单编号
-    code:'',
+    code:string,
     // 问诊费用-订单金额
     fee: number,
     // 下单时间

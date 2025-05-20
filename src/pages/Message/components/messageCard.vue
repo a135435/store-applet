@@ -1,14 +1,14 @@
 <template>
-  <view class="message-card" @click="JumpTo('PrescriptionFormDetail')">
+  <view class="message-card" @click="jumpToUrl('InquiryChat',{inquiryId:props.info.conversationId})">
     <view class="message-top">
       <van-image round width="112rpx" height="112rpx" :src='medicalDoctor'/>
       <view class="message-title">
         <view class="message-text">
           <view class="message-text-r">
-            <text class="doctor-name">王小强</text>
+            <text class="doctor-name">{{ props.info.nickname }}</text>
             <text class="doctor-position">主任医师 | 呼吸内科</text>
           </view>
-          <view class="message-time">16：05</view>
+          <view class="message-time">{{ props.info.lastContentTime }}</view>
         </view>
         <view class="message-chatting">
           [16：05]
@@ -31,71 +31,10 @@ import useCommon from "@/hooks/useCommon";
 const { jumpToUrl } = useCommon()
 interface Props {
   info : any;
-  placeOrderKey:any
 }
 const props = withDefaults(defineProps<Props>(), {
   info: () => ({}),
-  placeOrderKey:null
 })
-const JumpTo = (str)=>{
-  jumpToUrl(str, {})
-}
-
-const placeOrder = async(id) => {
-  //下单
-  try{
-    let res;
-    if(props.placeOrderKey == 1){
-      res = await placeTherapyPresConfirmOrder(id);
-    }else{
-      res = await TherapyPres(id);
-    }
-    const orderInfo = encodeURIComponent(JSON.stringify(res));
-    // navigateTo({
-    //     // url:`/pages/Order/confirmOrder/index?orderInfo=${orderInfo}`
-    //     url:RouteName.OrderConfirm,
-    //     props:{
-    //         orderInfo:orderInfo,
-    //         placeOrder:props.placeOrderKey
-    //     }
-    // })
-    if (props.info.orderJumpFlag === 1){
-      // 跳转收银台
-      await navigateTo({
-        url: RouteName.Pay,
-        props: {
-          orderCode: props.info.orderCode,
-          placeOrder: props.placeOrderKey
-        }
-      })
-    }else if (props.info.orderJumpFlag === 0){
-      // 跳转订单确认
-      await navigateTo({
-        url: RouteName.OrderConfirm,
-        props: {
-          orderInfo: orderInfo,
-          placeOrder:props.placeOrderKey
-        }
-      })
-    }else if (props.info.orderJumpFlag === 2){
-      // 订单详情页
-      await navigateTo({
-        url: RouteName.OrderDetail,
-        props: {
-          orderCode: props.info.orderCode,
-          placeOrder: props.placeOrderKey
-        }
-      })
-    }
-  }
-  catch (e) {
-    await uni.showToast({
-      title: `处方单确认失败：${e}`,
-      icon: "error",
-      mask: true
-    });
-  }
-}
 </script>
 <style scoped lang="scss" >
 .message-card{
