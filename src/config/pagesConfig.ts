@@ -125,7 +125,8 @@ export const prodConfig:PagesConfig = {
 				routesMap[RouteName.InquirySymptomDescription],
 				routesMap[RouteName.InquiryPending],
 				routesMap[RouteName.InquiryChat],
-			])
+			]),
+			"independent":true,
 		}
 	],
 	// "easycom": {
@@ -175,8 +176,6 @@ export const prodConfig:PagesConfig = {
 			"van-card": "/wxcomponents/vant/card/index",
 			"van-uploader": "/wxcomponents/vant/uploader/index",
 			"van-dialog": "/wxcomponents/vant/dialog/index",
-			"van-stepper": "/wxcomponents/vant/stepper/index",
-			"van-cascader": "/wxcomponents/vant/cascader/index",
 			"van-radio": "/wxcomponents/vant/radio/index",
 			"van-radio-group": "/wxcomponents/vant/radio-group/index",
 			"van-swipe-cell": "/wxcomponents/vant/swipe-cell/index",
