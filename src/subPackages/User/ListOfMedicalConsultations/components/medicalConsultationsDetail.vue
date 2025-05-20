@@ -130,10 +130,8 @@ import Navigation from "@/components/Navigation/index.vue";
 import medicalConsultations from "../hooks/index"
 import {useCommon} from "@/hooks";
 import type {medicalConsultations_detail} from "@/subPackages/User/ListOfMedicalConsultations/hooks/type";
-import {getPresDetail} from '@/services/api/user';
+import {cancelPres, getPresDetail} from '@/services/api/user';
 import Dialog from "@/wxcomponents/vant/dialog/dialog";
-import {routesMap} from "@/routes/maps";
-
 const {
   consultationStatus_List,
   afterSaleStatic
@@ -160,13 +158,20 @@ const btnShow = () =>{
     cancelButtonColor:'#333333',
   })
 }
-function confirmBtn(){
-  console.log(2222)
-  redirectTo({
-    url:RouteName.MedicalConsultationFormDetail,
-    props:{
-      id:id.value,
-    }
+const confirmBtn = async () => {
+  cancelPres(id.value).then(e=>{
+    redirectTo({
+      url:RouteName.MedicalConsultationFormDetail,
+      props:{
+        id:id.value,
+      }
+    })
+  }).catch(async err => {
+    await uni.showToast({
+      title: `${err}`,
+      icon: "error",
+      mask: true
+    });
   })
 }
 const getDetail = async () => {
