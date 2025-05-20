@@ -7,14 +7,14 @@
                  @refresherrefresh="onRefresh"
     >
       <view class="pres-wrapper" v-for="item in infoData">
-        <MessageCard :placeOrderKey="placeOrderKey" :info="item"/>
+        <MessageCard :info="item"/>
       </view>
     </scroll-view>
     <view class="empty" v-else>
-      <view  v-if="loading" >
+      <view  v-if="MessageLoading" >
         <van-loading size="18px">加载中...</van-loading>
       </view>
-      <van-empty v-if="emptyRef && !loading" :image="messageIsEmpty"  description="暂无消息"/>
+      <van-empty v-if="emptyRef && !MessageLoading" :image="messageIsEmpty"  description="暂无消息"/>
       <van-empty v-else-if="!token" :image="NotLogged"  description="登录后查看"/>
       <van-button v-if="!token" custom-style="background: #1677FF;
                   border-radius: 4px 4px 4px 4px;
@@ -51,7 +51,8 @@ import Tabbar from "@/components/Tabbar/index.vue";
 import { useTabbar } from "@/components/Tabbar/hooks/useTabbar";
 import {routesMap} from "@/routes/maps";
 import {RouteName} from "@/routes/enums/routeNameEnum";
-import {pageConversation} from "@/services/api/message";
+import UserMessage from "@/pages/Message/hooks/useMessage"
+const { getMessageList,messageList,handleLoad,messagePageVO,MessageLoading }  = UserMessage()
 const { setSelectedTabKey, setTabbarDisplay } = useTabbar();
 const { info,token } = storeToRefs(userInfoStore())
 const { jumpToUrl } = useCommon()
@@ -60,81 +61,22 @@ const isNotnet = ref(false)
 const infoData = ref([])
 const emptyRef = ref(false)
 const triggered = ref(false)
-const placeOrderKey = ref(null);
-const preType = ref("")
-const coursePageVO = {
-  current:1,
-  size:20,
-  total:1
-}
-onLoad((e) => {
-  placeOrderKey.value = e.placeOrder;
-  preType.value = e.preType
-})
-const loading = ref(false)
-
 async function onRefresh(){
-  coursePageVO.current = 1
-  coursePageVO.total = 1
+  messagePageVO.current = 1
+  messagePageVO.total = 1
   infoData.value = []
   isNextPageFinishedRef.value = false
   if (token.value){
-    await messageList()
+    await getMessageList()
   }
 }
 onShow(()=>{
-  onRefresh()
+  if (messageList.value.length <1){
+    onRefresh()
+  }
   setSelectedTabKey(routesMap[RouteName.Message].path)
   setTabbarDisplay(true)
 })
-async function messageList(){
-  emptyRef.value = false
-  loading.value = true
-  isNotnet.value = false
-  try{
-    let data = {
-      userId:info.value.id,
-      interviewStatus:null,
-      userType:0
-    }
-    let resp = await pageConversation({
-      data:data,
-      pageVO: coursePageVO,
-    })
-    if(resp){
-      const _tempList = infoData.value
-      infoData.value = [
-        ..._tempList,...resp.pageDTO.records
-      ]
-      coursePageVO.current = Number(resp.pageDTO.current)
-      coursePageVO.size = Number(resp.pageDTO.size)
-      coursePageVO.total = Number(resp.pageDTO.total)
-    }
-    if(resp.pageDTO.records.length == 0){
-      emptyRef.value = true
-    }
-    loading.value = false
-  }
-  catch(e){
-    console.log(e);
-    isNotnet.value = true
-    loading.value = false
-    await uni.showToast({
-      title: `${e}`,
-      icon: "error",
-      mask: true
-    });
-  }
-
-}
-function handleLoad(){
-  let currentSize = coursePageVO.current * coursePageVO.size
-  let shouldIncrement = currentSize < coursePageVO.total;
-  if(shouldIncrement){
-    coursePageVO.current++
-    messageList()
-  }
-}
 </script>
 <style scoped lang="scss" >
 @import '@/components/Tabbar/style.scss';
