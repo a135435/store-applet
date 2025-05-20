@@ -1,6 +1,6 @@
 <template>
     <view class="img-msg">
-        <image class="img-msg-img" :src="JSON.parse(payload.data).url" mode="widthFix" />
+        <image class="img-msg-img" :src="JSON.parse(payload.data).orgin" mode="widthFix" />
     </view>
 </template>
 
@@ -13,7 +13,6 @@ const props = withDefaults(defineProps<{
     payload: () => ({
         data: "",
         description: CustomMessageTypeEnum.IMG
-
     })
 })
 

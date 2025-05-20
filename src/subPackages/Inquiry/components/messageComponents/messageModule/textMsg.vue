@@ -1,6 +1,6 @@
 <template>
     <view class="text-msg">
-        <view class="text-msg-content">{{ JSON.parse(payload.data).content }}</view>
+        <view class="text-msg-content">{{ JSON.parse(payload.data).text }}</view>
     </view>
 </template>
 

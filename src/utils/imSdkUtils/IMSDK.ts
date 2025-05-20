@@ -112,6 +112,10 @@ export class IMSDK{
             : event.data.state === TIM.TYPES.NET_STATE_CONNECTED ? IMNetworkStateEnum.NET_STATE_CONNECTED:'';
             this.emits(IMLiveEventEnum.NET_STATE_CHANGE, [state]);
         });
+        /** 会话列表变动回调 */
+        this._instance.on(TIM.EVENT.CONVERSATION_LIST_UPDATED, (event: any) => {
+            this.emits(IMLiveEventEnum.CONVERSATION_LIST_UPDATED, [event.data]);
+        });
     }
     /** 添加事件监听 */
     on(event:IMLiveEventEnum,callback:Function){

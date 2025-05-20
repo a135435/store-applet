@@ -5,12 +5,16 @@ import { navigateTo, redirectTo } from "@/routes/utils/navigateUtils";
 import { CustomMessageTypeEnum } from "@/enum/IM";
 /** 问诊医生信息 */
 const inquiryDoctorInfo = ref<any>({
-    id:"1890299996146933761"
+  id: "1890299996146933761",
 });
 /** 消息实例 */
 let imChatInstance: IMChat;
 /** 消息列表 */
 const messageList = ref<any[]>([]);
+/** 滚动到底部 */
+const scrollIntoViewId = ref("");
+/** 是否加载加载中 */
+const loadMessage = ref(false);
 
 setInterval(() => {
   console.log(messageList.value, "消息列表");
@@ -27,6 +31,7 @@ export const useChat = () => {
       getIMComment: (res: any) => {
         console.log(res, "接收到消息在这里拼接");
         messageList.value.push(...res);
+        scrollToElement();
       },
       userId,
       userSig,
@@ -39,12 +44,17 @@ export const useChat = () => {
     return imChatInstance.getLoginUserID();
   };
 
-  /* 
-        imChatInstance.getHistoryMessage("C2Cadmin")
-            redirectTo({
-                url: RouteName.InquiryChat,
-            })
-    */
+  /** 滚动到底部 */
+  const scrollToElement = () => {
+    setTimeout(() => {
+      console.log("滚动到底部");
+
+      scrollIntoViewId.value = "lastElement";
+      setTimeout(() => {
+        scrollIntoViewId.value = "";
+      }, 1000);
+    }, 200);
+  };
 
   /** 发送消息 */
   const sendMessage = (message: string, type: CustomMessageTypeEnum) => {
@@ -57,9 +67,7 @@ export const useChat = () => {
       ...(type === CustomMessageTypeEnum.TEXT
         ? { text: message }
         : {
-            origin: "原图url",
-            mid: "中图url",
-            thumb: "缩略图url",
+            origin: message,
           }),
     };
     imChatInstance.sendComment({
@@ -76,7 +84,9 @@ export const useChat = () => {
       .then(async () => {
         console.log("登录成功");
         console.log(getLoginUserID(), "用户ID");
-        await imChatInstance.getHistoryMessage(`C2C${inquiryDoctorInfo.value.id}`);
+        await imChatInstance.getHistoryMessage(
+          `C2C${inquiryDoctorInfo.value.id}`
+        );
         redirectTo({
           url: RouteName.InquiryChat,
         });
@@ -97,6 +107,9 @@ export const useChat = () => {
     getLoginUserID,
     imChatInstance,
     imLogin,
-    sendMessage
+    sendMessage,
+    scrollIntoViewId,
+    scrollToElement,
+    loadMessage,
   };
 };

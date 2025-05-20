@@ -100,6 +100,10 @@ const handleImage = (e: handleImageType) => {
 /** 发送图片消息 */
 const sendImgMessage = () => {
     console.log(imgList.value,'imgList');
+    for (const item of imgList.value) {
+        sendMessage(item, CustomMessageTypeEnum.IMG);
+    }
+    imgList.value = [];
 }
 
 const emit = defineEmits(['update:isOpenAddImage', 'onInputFocus']);

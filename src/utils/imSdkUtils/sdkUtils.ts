@@ -109,6 +109,10 @@ export class IMChat extends IMSDK {
                 this.anewInit(false)
             }
         })
+
+        this.on(IMLiveEventEnum.CONVERSATION_LIST_UPDATED,(event)=>{
+            console.log(event,"会话列表变动");
+        })
     }
 
     /**登录IMb并加入群聊
