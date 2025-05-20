@@ -7,29 +7,42 @@
                  @refresherrefresh="onRefresh"
     >
       <view class="pres-wrapper" v-for="item in infoData">
-        <MessageCard :placeOrderKey="placeOrderKey" :info="item"/>
+        <MessageCard :info="item"/>
       </view>
     </scroll-view>
     <view class="empty" v-else>
-      <view  v-if="loading" >
+      <view  v-if="MessageLoading" >
         <van-loading size="18px">加载中...</van-loading>
       </view>
-      <van-empty v-if="emptyRef && !loading || !token" :image="EmptyPres"  description="暂无处方，按需开方哦"/>
-      <van-button v-if="!token" custom-style="padding:0 60rpx" round type="primary" @click="jumpToUrl('Login')">
-        登录查看处方
+      <van-empty v-if="emptyRef && !MessageLoading" :image="messageIsEmpty"  description="暂无消息"/>
+      <van-empty v-else-if="!token" :image="NotLogged"  description="登录后查看"/>
+      <van-button v-if="!token" custom-style="background: #1677FF;
+                  border-radius: 4px 4px 4px 4px;
+                  font-weight: 500;
+                  font-size: 14px;
+                  color: #FFFFFF;
+                  line-height: 22px;
+                  text-align: left;
+                  font-style: normal;
+                  text-transform: none;
+                  padding: 6rpx 24rpx;
+                  float: right;
+                  width: 320rpx;
+                  height: 80rpx;
+                  border-radius: 1998rpx 1998rpx 1998rpx 1998rpx;"
+                  round type="primary" @click="jumpToUrl('Login')">
+        登录
       </van-button>
-      <van-empty v-if="isNotnet" :image="NoInter" description="请求失败，检查后刷新"/>
+      <van-empty v-if="isNotnet" :image="messageIsEmpty" description="请求失败，检查后刷新"/>
     </view>
     <Tabbar/>
   </view>
 </template>
 <script lang="ts" setup >
 import { ref, reactive ,computed, onMounted } from 'vue'
-import { MyPrescript } from '@/services/api/prescription';
-import { queryPagePurchaseAgentPres } from '@/services/api/placeOrder';
 import { onShow,onLoad } from '@dcloudio/uni-app';
-import EmptyPres from "@/static/images/prescription/emptyPres.png";
-import NoInter from "@/static/images/prescription/noInter.png";
+import messageIsEmpty from "@/static/images/message/messageIsEmpty.png";
+import NotLogged from "@/static/images/message/NotLogged.png";
 import { storeToRefs } from "pinia";
 import { userInfoStore } from "@/stores/modules/user";
 import { useCommon } from "@/hooks";
@@ -38,95 +51,32 @@ import Tabbar from "@/components/Tabbar/index.vue";
 import { useTabbar } from "@/components/Tabbar/hooks/useTabbar";
 import {routesMap} from "@/routes/maps";
 import {RouteName} from "@/routes/enums/routeNameEnum";
+import UserMessage from "@/pages/Message/hooks/useMessage"
+const { getMessageList,messageList,handleLoad,messagePageVO,MessageLoading }  = UserMessage()
 const { setSelectedTabKey, setTabbarDisplay } = useTabbar();
-const { token } = storeToRefs(userInfoStore())
+const { info,token } = storeToRefs(userInfoStore())
 const { jumpToUrl } = useCommon()
 const isNextPageFinishedRef = ref(false)
 const isNotnet = ref(false)
 const infoData = ref([])
 const emptyRef = ref(false)
 const triggered = ref(false)
-const placeOrderKey = ref(null);
-const preType = ref("")
-const coursePageVO = {
-  current:1,
-  size:20,
-  total:1
-}
-onLoad((e) => {
-  placeOrderKey.value = e.placeOrder;
-  preType.value = e.preType
-})
-const loading = ref(false)
-
 async function onRefresh(){
-  coursePageVO.current = 1
-  coursePageVO.total = 1
+  messagePageVO.current = 1
+  messagePageVO.total = 1
   infoData.value = []
   isNextPageFinishedRef.value = false
-  if(token.value){
-    await myPrescriptList()
-  }else{
+  if (token.value){
+    await getMessageList()
   }
-
 }
 onShow(()=>{
-  onRefresh()
+  if (messageList.value.length <1){
+    onRefresh()
+  }
   setSelectedTabKey(routesMap[RouteName.Message].path)
   setTabbarDisplay(true)
 })
-async function myPrescriptList(){
-  emptyRef.value = false
-  loading.value = true
-  isNotnet.value = false
-  try{
-    let resp;
-    if(placeOrderKey.value == 1){
-      resp = await queryPagePurchaseAgentPres({
-        pageVO: coursePageVO,
-      })
-    }else{
-      resp = await MyPrescript({
-        data:{
-          // customerId:
-        },
-        pageVO: coursePageVO,
-      })
-    }
-    if(resp){
-      const _tempList = infoData.value
-      infoData.value = [
-        ..._tempList,...resp.records
-      ]
-      coursePageVO.current = Number(resp.current)
-      coursePageVO.size = Number(resp.size)
-      coursePageVO.total = Number(resp.total)
-    }
-    if(resp.records.length == 0){
-      emptyRef.value = true
-    }
-    loading.value = false
-  }
-  catch(e){
-    console.log(e);
-    isNotnet.value = true
-    loading.value = false
-    await uni.showToast({
-      title: `${e}`,
-      icon: "error",
-      mask: true
-    });
-  }
-
-}
-function handleLoad(){
-  let currentSize = coursePageVO.current * coursePageVO.size
-  let shouldIncrement = currentSize < coursePageVO.total ? true : false;
-  if(shouldIncrement){
-    coursePageVO.current++
-    myPrescriptList()
-  }
-}
 </script>
 <style scoped lang="scss" >
 @import '@/components/Tabbar/style.scss';

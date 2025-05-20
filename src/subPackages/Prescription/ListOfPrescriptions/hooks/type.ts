@@ -31,3 +31,26 @@ export interface preObj{
     // 取药记录
     presRpList: presRpListDTO[]
 }
+
+export  interface  preCard{
+    //处方ID
+    id: string,
+    //处方状态
+    status: PrescriptionStatus,
+    // 就诊医生
+    doctorName: string,
+    //患者姓名
+    patientName: string,
+    //患者性别
+    patientSex: string,
+    //患者年龄
+    patientAge: number,
+    //科室名称
+    departmentName: string,
+    //医生开处方时间
+    diagTime: string,
+    //临床诊断
+    clinicalDiagnosis: string,
+    // 取药记录
+    presRpList: presRpListDTO[]
+}

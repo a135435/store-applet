@@ -36,3 +36,49 @@ export const enum SwiperPositionEnum {
     /** 问诊首页 */
     Inquiry
 }
+
+export const enum OnlineStatusEnum {
+    /** 前台运行状态 */
+    Online = 'Online',
+    /** 后台运行状态 */
+    PushOnline = 'PushOnline',
+    /** 未登录状态 */
+    Offline = 'Offline',
+}
+
+export const enum UserTypeEnum {
+    /** 小程序用户 */
+    MiniProgramUser = 0,
+    /** 医生 */
+    Doctor  = 1,
+}
+
+// 注册状态
+export const enum RegistrationStatusEnum {
+    /** 已删除 */
+    Deleted = 0,
+    /** 正常使用 */
+    Active = 1
+}
+
+// 会话状态
+export const enum SessionStatusEnum {
+    /** 否 */
+    NotInSession = 0,
+    /** 是 */
+    InSession = 1
+}
+
+// 消息内容类型
+export const enum LastContentTypeEnum {
+    /** 文本消息 */
+    TEXT = 'TEXT',
+    /** 图片消息 */
+    IMG = 'IMG',
+    /** 问诊卡片 */
+    INTERROGATION_CARD = 'INTERROGATION_CARD',
+    /** 处方卡片 */
+    FORMULARY_CARD = 'FORMULARY_CARD',
+    /** 系统消息 */
+    SYS = 'SYS',
+}

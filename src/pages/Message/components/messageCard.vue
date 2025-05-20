@@ -1,17 +1,17 @@
 <template>
-  <view class="message-card" @click="JumpTo('PrescriptionFormDetail')">
+  <view class="message-card" @click="jumpToUrl('InquiryChat',{inquiryId:props.info.conversationId})">
     <view class="message-top">
-      <van-image round width="112rpx" height="112rpx" :src='medicalDoctor'/>
+      <van-image round width="112rpx" height="112rpx" :src='props.info.img'/>
       <view class="message-title">
         <view class="message-text">
           <view class="message-text-r">
-            <text class="doctor-name">王小强</text>
+            <text class="doctor-name">{{ props.info.nickname }}</text>
             <text class="doctor-position">主任医师 | 呼吸内科</text>
           </view>
-          <view class="message-time">16：05</view>
+          <view class="message-time">{{ Message_time(props.info.lastContentTime) }}</view>
         </view>
         <view class="message-chatting">
-          [16：05]
+          {{ DisplayMessage({type:props.info.lastContentType, value:props.info.lastContent}) }}
         </view>
       </view>
     </view>
@@ -19,83 +19,17 @@
 </template>
 <script lang="ts" setup>
 import { ref, reactive, computed } from 'vue'
-import medicalDoctor from '@/static/images/user/medicalConsultation/medicalDoctor.png'
-import { TherapyPres } from "@/services/api/Order";
-import { RouteName } from '@/routes/enums/routeNameEnum';
-import { navigateTo } from '@/routes/utils/navigateUtils';
-import { placeTherapyPresConfirmOrder } from '@/services/api/placeOrder';
-import cartEmpty from "@/static/images/cart/empty.png";
-import {OrderStatusEnum} from "@/subPackages/Order/hooks/showConfigEum";
-import FooterBtn from "@/subPackages/User/UserBuyerEdit/components/footerBtn.vue";
 import useCommon from "@/hooks/useCommon";
+import UserMessage from "@/pages/Message/hooks/useMessage";
+import type {pageDTODate} from "@/pages/Message/hooks/type";
 const { jumpToUrl } = useCommon()
+const { DisplayMessage,Message_time }  = UserMessage()
 interface Props {
-  info : any;
-  placeOrderKey:any
+  info : pageDTODate;
 }
 const props = withDefaults(defineProps<Props>(), {
-  info: () => ({}),
-  placeOrderKey:null
+  info: () => ({} as pageDTODate),
 })
-const JumpTo = (str)=>{
-  jumpToUrl(str, {})
-}
-
-const placeOrder = async(id) => {
-  //下单
-  try{
-    let res;
-    if(props.placeOrderKey == 1){
-      res = await placeTherapyPresConfirmOrder(id);
-    }else{
-      res = await TherapyPres(id);
-    }
-    const orderInfo = encodeURIComponent(JSON.stringify(res));
-    // navigateTo({
-    //     // url:`/pages/Order/confirmOrder/index?orderInfo=${orderInfo}`
-    //     url:RouteName.OrderConfirm,
-    //     props:{
-    //         orderInfo:orderInfo,
-    //         placeOrder:props.placeOrderKey
-    //     }
-    // })
-    if (props.info.orderJumpFlag === 1){
-      // 跳转收银台
-      await navigateTo({
-        url: RouteName.Pay,
-        props: {
-          orderCode: props.info.orderCode,
-          placeOrder: props.placeOrderKey
-        }
-      })
-    }else if (props.info.orderJumpFlag === 0){
-      // 跳转订单确认
-      await navigateTo({
-        url: RouteName.OrderConfirm,
-        props: {
-          orderInfo: orderInfo,
-          placeOrder:props.placeOrderKey
-        }
-      })
-    }else if (props.info.orderJumpFlag === 2){
-      // 订单详情页
-      await navigateTo({
-        url: RouteName.OrderDetail,
-        props: {
-          orderCode: props.info.orderCode,
-          placeOrder: props.placeOrderKey
-        }
-      })
-    }
-  }
-  catch (e) {
-    await uni.showToast({
-      title: `处方单确认失败：${e}`,
-      icon: "error",
-      mask: true
-    });
-  }
-}
 </script>
 <style scoped lang="scss" >
 .message-card{

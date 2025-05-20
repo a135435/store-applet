@@ -7,16 +7,16 @@
                  @refresherrefresh="onRefresh"
     >
       <view class="pres-wrapper" v-for="(item,index) in infoData" :key="index">
-        <medicalConsultationsCard :placeOrderKey="placeOrderKey" :info="item"/>
+        <medicalConsultationsCard :info="item"/>
       </view>
     </scroll-view>
     <view class="empty" v-else>
       <view  v-if="loading" >
         <van-loading size="18px">加载中...</van-loading>
       </view>
-      <van-empty v-if="emptyRef && !loading || !token" :image="EmptyPres"  description="暂无处方，按需开方哦"/>
+      <van-empty v-if="emptyRef && !loading || !token" :image="EmptyPres"  description="暂无问诊单"/>
       <van-button v-if="!token" custom-style="padding:0 60rpx" round type="primary" @click="jumpToUrl('Login')">
-        登录查看处方
+        登录查看问诊列表
       </van-button>
       <van-empty v-if="isNotnet" :image="NoInter" description="请求失败，检查后刷新"/>
     </view>
@@ -26,7 +26,6 @@
 import { ref, reactive ,computed, onMounted } from 'vue'
 import medicalConsultationsCard from "./components/medicalConsultationsCard.vue"
 import { presNew } from '@/services/api/user';
-import { queryPagePurchaseAgentPres } from '@/services/api/placeOrder';
 import { onShow,onLoad } from '@dcloudio/uni-app';
 import EmptyPres from "@/static/images/prescription/emptyPres.png";
 import NoInter from "@/static/images/prescription/noInter.png";
@@ -37,7 +36,6 @@ import medicalConsultations from "@/subPackages/User/ListOfMedicalConsultations/
 const { token } = storeToRefs(userInfoStore())
 const { jumpToUrl } = useCommon()
 const {
-  Pharmaceutical_information_list,
   afterSaleStatic
 } = medicalConsultations()
 const isNextPageFinishedRef = ref(false)
@@ -45,7 +43,6 @@ const isNotnet = ref(false)
 const infoData = ref([])
 const emptyRef = ref(false)
 const triggered = ref(false)
-const placeOrderKey = ref(null);
 const preType = ref("")
 const coursePageVO = {
   current:1,
@@ -53,7 +50,6 @@ const coursePageVO = {
   total:1
 }
 onLoad((e) => {
-  placeOrderKey.value = e.placeOrder;
   preType.value = e.preType
 })
 const loading = ref(false)

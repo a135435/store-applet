@@ -1,28 +1,28 @@
 <template>
-  <view class="medical-card" @click="JumpTo('PrescriptionFormDetail')">
+  <view class="medical-card" @click.stop="JumpTo('PrescriptionFormDetail')">
     <view class="medical-top">
-      <text class="doctor-name">王小强</text>
-      <text class="doctor-position">男 | 88岁</text>
+      <text class="doctor-name">{{ info.patientName }}</text>
+      <text class="doctor-position">{{ info.patientSex }} | {{info.patientAge}}岁</text>
       <view class="medical-type-red">处方单</view>
       <!--      :style="{background: ?'100%':''}"-->
-      <view class="medical-static" >待支付</view>
+      <view class="medical-static" >{{ PrescriptionStatus_list[info.status] }}</view>
     </view>
     <view class="medical-detail">
       <view class="medical-detail-col">
         <text class="medical-detail-col-l">就诊医生：</text>
-        <text class="medical-detail-col-r">李永忠 主治医师</text>
+        <text class="medical-detail-col-r">{{ info.doctorName }} 主治医师</text>
       </view>
       <view class="medical-detail-col">
         <text class="medical-detail-col-l">就诊科室：</text>
-        <text class="medical-detail-col-r">内科</text>
+        <text class="medical-detail-col-r">{{ info.departmentName }}</text>
       </view>
       <view class="medical-detail-col">
         <text class="medical-detail-col-l">诊断结果：</text>
-        <text class="medical-detail-col-r">咳嗽 上呼吸道感染</text>
+        <text class="medical-detail-col-r">{{ info.clinicalDiagnosis }}</text>
       </view>
       <view class="medical-detail-col medical-detail-col-conclusion">
         <text class="medical-detail-col-l">开方时间：</text>
-        <text class="medical-detail-col-r">2025-01-21 12：09</text>
+        <text class="medical-detail-col-r">{{ info.diagTime }}</text>
       </view>
     </view>
     <view class="medical-bottom">
@@ -38,7 +38,7 @@
       padding: 6rpx 24rpx;
       float:right;
       height: 56rpx;"
-                  @click="JumpTo('ListOfMedicalConsultations')">去支付</van-button>
+                  @click.stop="JumpTo('ListOfMedicalConsultations')">去支付</van-button>
       <van-button custom-style="background: #ECF5FF;
       border-radius: 8rpx 8rpx 8rpx 8rpx;
       font-weight: 500;
@@ -52,32 +52,47 @@
       float:right;
       height: 56rpx;
       margin-right: 16rpx;"
-                  @click="placeOrder(props.info.id)">问诊记录</van-button>
+                  @click.stop="placeOrder(props.info.id)">问诊记录</van-button>
     </view>
+    <drugAbnormal v-model:show="showDrugAbnormal" />
   </view>
+  <drugAbnormal v-model:show="showDrugAbnormal" />
 </template>
 <script lang="ts" setup>
 import { ref, reactive, computed } from 'vue'
-import medicalDoctor from '@/static/images/user/medicalConsultation/medicalDoctor.png'
 import { TherapyPres } from "@/services/api/Order";
 import { RouteName } from '@/routes/enums/routeNameEnum';
 import { navigateTo } from '@/routes/utils/navigateUtils';
 import { placeTherapyPresConfirmOrder } from '@/services/api/placeOrder';
-import cartEmpty from "@/static/images/cart/empty.png";
-import {OrderStatusEnum} from "@/subPackages/Order/hooks/showConfigEum";
-import FooterBtn from "@/subPackages/User/UserBuyerEdit/components/footerBtn.vue";
 import useCommon from "@/hooks/useCommon";
+import DrugAbnormal from "@/subPackages/Inquiry/components/drugAbnormal.vue";
+import pre from "@/subPackages/Prescription/ListOfPrescriptions/hooks/prescriptions";
+import type {preCard} from "@/subPackages/Prescription/ListOfPrescriptions/hooks/type";
 const { jumpToUrl } = useCommon()
+const {PrescriptionStatus_list} = pre()
 interface Props {
-  info : any;
+  info : preCard;
   placeOrderKey:any
 }
 const props = withDefaults(defineProps<Props>(), {
-  info: () => ({}),
+  info: () => ({
+    id: '0',
+    status: 0,
+    diagTime: "string",
+    clinicalDiagnosis: "string",
+    patientName: "string",
+    patientSex: "string",
+    patientAge: 0,
+    doctorName: "string",
+    departmentName: "string",
+    presRpList:[]
+  }),
   placeOrderKey:null
 })
+const showDrugAbnormal = ref<boolean>(false)
 const JumpTo = (str)=>{
-  jumpToUrl(str, {})
+  showDrugAbnormal.value = true
+  // jumpToUrl(str, {})
 }
 
 const placeOrder = async(id) => {
