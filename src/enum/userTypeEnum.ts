@@ -82,3 +82,16 @@ export const enum LastContentTypeEnum {
     /** 系统消息 */
     SYS = 'SYS',
 }
+// 职称
+export const enum titleTypeEnum {
+    /** 主任医师 */
+    ChiefPhysician = 1,
+    /** 副主任医师 */
+    DeputyChiefPhysician = 2,
+    /** 主治医师 */
+    AttendingPhysician = 3,
+    /** 住院医师 */
+    ResidentPhysician = 4,
+    /** 医士 */
+    MedicalAssistant = 5
+}

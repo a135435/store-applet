@@ -38,7 +38,7 @@ import prescriptionCardIcon from "@/static/images/inquiry/prescriptionCardIcon.p
 import PharmaceuticalInformation from "@/components/PharmaceuticalInformation/index.vue";
 import drugAbnormal from "@/subPackages/Inquiry/components/drugAbnormal.vue";
 
-import { CustomMessageTypeEnum } from "@/enum/IM";
+import { CustomMessageTypeEnum } from "@/subPackages/Inquiry/types/IM";
 import { CustomMessage } from "@/subPackages/Inquiry/utils/imSdkUtils/sdkUtils";
 const props = withDefaults(defineProps<{
     payload: CustomMessage['payload']

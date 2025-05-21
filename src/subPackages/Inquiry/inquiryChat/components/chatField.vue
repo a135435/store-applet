@@ -50,7 +50,7 @@ import { ref, computed } from "vue";
 import { onLoad, onShow } from "@dcloudio/uni-app";
 import { useChat } from "@/subPackages/Inquiry/hooks/useChat";
 const { sendMessage } = useChat();
-import { CustomMessageTypeEnum } from "@/enum/IM";
+import { CustomMessageTypeEnum } from "@/subPackages/Inquiry/types/IM";
 
 const props = defineProps({
     isOpenAddImage: {

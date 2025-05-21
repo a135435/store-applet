@@ -1,8 +1,8 @@
 import TIM, { type ChatSDK } from '@tencentcloud/chat';
 // import TIMUploadPlugin from 'tim-upload-plugin';
-import { isArray, isFunction, isNullOrUnDef } from "@/utils/isUtils"
-
-import { IMServiceStatusEnum,IMNetworkStateEnum,IMLiveEventEnum } from "@/enum/IM"
+import { isArray, isFunction, isNullOrUnDef } from "@/subPackages/Inquiry/utils/isUtils"
+// const  { isArray, isFunction, isNullOrUnDef }  = await import("@/utils/isUtils")
+import { IMServiceStatusEnum,IMNetworkStateEnum,IMLiveEventEnum } from "@/subPackages/Inquiry/types/IM"
 
 export type SDKConfigType = {
     SDK_APP_ID:number,
@@ -12,7 +12,7 @@ export type SDKConfigType = {
 }
 
 export class IMSDK{
-     _instance:ChatSDK;
+     _instance;
     // SDK初始化状态
     private IMS_status:{
         status:IMServiceStatusEnum

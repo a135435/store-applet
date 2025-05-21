@@ -38,7 +38,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import consultationCardIcon from "@/static/images/inquiry/consultationCardIcon.png";
-import { CustomMessageTypeEnum } from "@/enum/IM";
+import { CustomMessageTypeEnum } from "@/subPackages/Inquiry/types/IM";
 import { CustomMessage } from "@/subPackages/Inquiry/utils/imSdkUtils/sdkUtils";
 const props = withDefaults(
   defineProps<{

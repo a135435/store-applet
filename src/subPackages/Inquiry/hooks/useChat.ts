@@ -1,8 +1,7 @@
 import { ref } from "vue";
 import { IMChat, type IMChatConfig } from "@/subPackages/Inquiry/utils/imSdkUtils/sdkUtils";
-import { RouteName } from "@/routes/enums/routeNameEnum";
-import { navigateTo, redirectTo } from "@/routes/utils/navigateUtils";
-import { CustomMessageTypeEnum } from "@/enum/IM";
+
+import { CustomMessageTypeEnum } from "@/subPackages/Inquiry/types/IM";
 /** 问诊医生信息 */
 const inquiryDoctorInfo = ref<any>({
   doctorImUserId: "",
@@ -90,9 +89,11 @@ export const useChat = () => {
         await imChatInstance.getHistoryMessage(
           `C2C${inquiryDoctorInfo.value.doctorImUserId}`
         );
+        const { RouteName } = await import("@/routes/enums/routeNameEnum")  
+        const {  redirectTo } = await import("@/routes/utils/navigateUtils") ;
         redirectTo({
           url: RouteName.InquiryChat,
-        });
+        })
       })
       .catch((err: any) => {
         console.log(err, "登录失败");

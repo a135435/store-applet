@@ -144,7 +144,7 @@
 <script setup lang="ts">
 import JMedia from "@/subPackages/S/components/JMedia/index.vue"
 import { computed, reactive, ref } from "vue";
-import VipIcon from "@/subPackages/S/assets/image/opt/vipIcon.png"
+import VipIcon from "@/static/images/opt/vipIcon.png"
 import { RoleTypeEnum } from "@/enum/S/role";
 import { createCacheStorage } from "@/utils/S/cache/storage";
 import { CacheConfig } from "@/utils/S/cache/config";
@@ -166,7 +166,7 @@ import { useBtnWrapperHeight } from "@/subPackages/S/Demo/hooks/useBtnWrapperHei
 
 import { useExamSystemVar } from "@/subPackages/S/Demo/hooks/useExamSystemVar";
 import { isArray, isNull, isNullOrUnDef } from "@/utils/S/isUtils";
-import limitMoneySrc from '@/subPackages/S/assets/image/course/limitMoney.png'
+import limitMoneySrc from '@/static/images/course/limitMoney.png'
 // import VirtualNumber from "@/subPackages/S/Demo/components/VirtualNumber/index.vue"
 import CourseTitleWrapper from "@/subPackages/S/components/CourseTitleWrapper/index.vue"
 import VisitorInfo from "./components/VisitorInfo.vue"
@@ -639,7 +639,7 @@ function toggleTitleDetail() {
     }
 
     .amount-wrapper {
-        background: url("@/subPackages/S/assets/image/course/cartBg.png");
+        background: url("@/static/images/course/cartBg.png");
         background-size: 100% 100%;
         color: #fff;
         height: 24px;

@@ -17,7 +17,8 @@ const props = withDefaults(defineProps<{
     doctorInfo: any
 }>(), {
     doctorInfo: () => ({
-        avatar: defaultAvatar,
+        // avatar: defaultAvatar,
+        avatar: '',
         name: "用户"
     })
 })

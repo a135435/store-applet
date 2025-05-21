@@ -33,7 +33,7 @@ import hintMsg from "./messageComponents/messageModule/hintMsg.vue";
 import consultationCard from "./messageComponents/messageModule/consultationCard.vue";
 import prescriptionCard from "./messageComponents/messageModule/prescriptionCard.vue";
 import { messageFlowEnum } from "@/enum/inquiryEnum";
-import { CustomMessageTypeEnum } from "@/enum/IM";
+import { CustomMessageTypeEnum } from "@/subPackages/Inquiry/types/IM";
 const props = defineProps<{
     message: any;
     /** IM用户信息 */
