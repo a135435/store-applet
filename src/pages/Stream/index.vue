@@ -1,35 +1,39 @@
 <template>
     <view class="stream-box">
-        <view class="header-store-box" :style="[
-            customStyle,
-        ]">
-            <Tabs v-model:cur-tab="modal.tab"></Tabs>
-        </view>
-        <view class="stream-container">
-            <view class="programa">
-                <div class="programa-label">当前栏目：</div>
-                <div class="programa-info" @click="handleClickSwitch">
-                    <image mode="aspectFill" v-if="programaVal.img" class="info-img" :src="programaVal.img"></image>
-                    <div class="info-name">{{ programaVal.name || '请选择栏目' }}</div>
-                    <image :src="switchIcon" class="info-icon"></image>
-                </div>
+        <template v-if="wxappList.length">
+            <view class="header-store-box" :style="[
+                customStyle,
+            ]">
+                <Tabs v-model:cur-tab="modal.tab"></Tabs>
             </view>
-            <scroll-view class="content-warp" scroll-y  @scrolltolower="loadGoodsData">
-                <view class="content-box" v-if="goodsList.length && programaVal.id">
-                    <view class="card-item" v-for="item in goodsList" :key="item.id" @click="handleClick">
-                        <StreamCard :cardInfo="item"></StreamCard>
-                    </view>
+            <view class="stream-container">
+                <view class="programa">
+                    <div class="programa-label">当前栏目：</div>
+                    <div class="programa-info" @click="handleClickSwitch">
+                        <image mode="aspectFill" v-if="modal.img" class="info-img" :src="modal.img"></image>
+                        <div class="info-name">{{ modal.name || '请选择栏目' }}</div>
+                        <image :src="switchIcon" class="info-icon"></image>
+                    </div>
                 </view>
-                <van-empty description="暂无直播" v-else :image="goodsEmpty" />
-                <LoadLoading :show="goodsLoading" />
-                <div class="tip">只展示最近7天观看过的直播</div>
-            </scroll-view>
-        </view>
+                <scroll-view class="content-warp" scroll-y @scrolltolower="loadData">
+                    <view class="content-box" v-if="liveData.length && modal.wxappid">
+                        <view class="card-item" v-for="item in liveData" :key="item.id" @click="handleClick">
+                            <StreamCard :cardInfo="item"></StreamCard>
+                        </view>
+                    </view>
+                    <van-empty description="暂无直播" v-else :image="goodsEmpty" />
+                    <LoadLoading :show="isLoading" />
+                    <div class="tip">只展示最近7天观看过的直播</div>
+                </scroll-view>
+            </view>
+        </template>
         <!-- 无栏目 -->
-        <!-- <van-empty description="请联系客服绑定栏目后观看直播" :image="goodsEmpty" /> -->
+        <div class="empty" v-else>
+            <van-empty description="请联系客服绑定栏目后观看直播" :image="goodsEmpty" />
+        </div>
         <Tabbar />
     </view>
-    <ProgramaModal v-model:show="isShowPrograma" @change="handleProgramaChange"></ProgramaModal>
+    <ProgramaModal v-model:show="isShowPrograma" :wxappList="wxappList" @change="handleProgramaChange"></ProgramaModal>
 </template>
 
 <script setup lang="ts">
@@ -47,39 +51,43 @@ import Tabbar from "@/components/Tabbar/index.vue"
 import { useSearchData } from "./hooks/useSearchData";
 import Tabs from "./components/Tabs.vue";
 import StreamCard from "./components/StreamCard.vue";
+import { useWxappData } from "./hooks/useWxappData"
 import { TabEnum } from "./types";
 const { setSelectedTabKey, setTabbarDisplay } = useTabbar();
 const { customStyle, jumpLaunchUrl, jumpToUrl, rectInfo, contactUs } = useCommon();
 const initParams = {
-    tab: TabEnum.Recommend
+    tab: TabEnum.Recommend,
+    wxappid: "",
+    name: "",
+    img: ''
 }
 const modal = ref({ ...initParams });
-const { loadGoodsData, reloadGoodsData, goodsLoading, goodsList } =
+const { loadData, reloadData, isLoading, liveData } =
     useSearchData(modal);
-
+const { wxappList, getWxData } = useWxappData();
 const isShowPrograma = ref<boolean>(false);
-const programaVal = reactive({
-    name: '',
-    img: '',
-    id: ''
-})
 const handleClickSwitch = () => {
     isShowPrograma.value = !isShowPrograma.value;
-}
+};
 const handleProgramaChange = (item) => {
-    programaVal.id = item.id;
-    programaVal.name = item.name;
-    programaVal.img = item.img;
-}
+    modal.value.wxappid = item.wxappid;
+    modal.value.name = item.name;
+    modal.value.img = item.img;
+    //获取直播列表
+
+};
 const handleClick = (item) => {
     console.log(item);
 }
+watch(() => modal.value.tab, (newVal) => {
+    reloadData();
+})
 onShow(() => {
+    getWxData()
     setSelectedTabKey(routesMap[RouteName.Home].path)
     setTabbarDisplay(true);
 });
-watch(() => modal.value.tab, (newVal) => {
-    // reloadGoodsData();
+onLoad(() => {
 })
 </script>
 
@@ -89,7 +97,9 @@ watch(() => modal.value.tab, (newVal) => {
 :deep(.van-popup) {
     overflow: inherit !important;
 }
-
+.empty{
+    margin-top: 200rpx;
+}
 .stream-box {
     height: calc(100vh - $tabber-height);
     width: 100vw;
@@ -156,7 +166,8 @@ watch(() => modal.value.tab, (newVal) => {
                     margin-bottom: 16rpx;
                 }
             }
-            .tip{
+
+            .tip {
                 text-align: center;
                 color: #666666;
                 font-size: 24rpx;

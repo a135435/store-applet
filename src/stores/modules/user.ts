@@ -20,7 +20,8 @@ export interface UserInfoInterface{
   /**群管id */
   mgrId?:string,
   /**是否是分销员 */
-  isDistributor:IsDistributor
+  isDistributor:IsDistributor,
+  unionId?:string
 }
 
 interface UserInfoState{
@@ -44,7 +45,8 @@ export const userInfoStore = defineStore(StoreNamesEnum.userInfo, {
         id: '',
         isAuth: false,
         type:UserType.Member,
-        isDistributor:IsDistributor.No
+        isDistributor:IsDistributor.No,
+        unionId:''
       },
       _token: null,
       isBindGroup:true,
