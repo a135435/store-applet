@@ -27,7 +27,9 @@ const navigationPageEnum = {
     /**问诊 */
     9:'Inquiry',
     /**消息列表 */
-    10:'Message'
+    10:'Message',
+    /**直播 */
+    11:'Stream',
 }
 
 const navigationMap = {
@@ -97,6 +99,12 @@ const navigationMap = {
         "text": "消息列表",
         "iconPath": "/static/images/tabbar/message.png",
         "selectedIconPath": "/static/images/tabbar/message-selected.png"
+    },
+     [navigationPageEnum[11]]:{
+        "pagePath": routesMap[RouteName.Stream].path,
+        "text": "直播",
+        "iconPath": "/static/images/tabbar/classification.png",
+        "selectedIconPath": "/static/images/tabbar/stream-selected.png"
     }
 }
 
@@ -105,7 +113,7 @@ const defaultNavigation = [
     navigationMap[navigationPageEnum[9]],
     navigationMap[navigationPageEnum[1]],
     navigationMap[navigationPageEnum[2]],
-    navigationMap[navigationPageEnum[3]]
+    navigationMap[navigationPageEnum[3]],
 ]
 
 const distributionNavigation = [
@@ -140,9 +148,10 @@ export function useTabbar() {
                                 text: item.name,
                                 selectedIconPath: item.iconCheckedPath,
                                 iconPath: item.iconUncheckedPath,
-                                pointPage: item.pointPage
+                                pointPage: item.pointPage,
                             }
                         })
+                        navigationList.push(navigationMap[navigationPageEnum[11]])
                     }
                 }
             }

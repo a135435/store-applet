@@ -146,5 +146,8 @@ export const enum RouteName{
     InquiryPending = 'jw-group-mp-pending',
     /** 问诊聊天 */
     InquiryChat = 'jw-group-mp-inquiry-chat',
+      /** 直播 */
+    Stream = 'jw-store-mp-stream',
 }
+
 
