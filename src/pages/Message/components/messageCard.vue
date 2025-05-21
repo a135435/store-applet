@@ -2,11 +2,12 @@
   <view class="message-card" @click="jumpToUrl('InquiryChat',{inquiryId:props.info.conversationId})">
     <view class="message-top">
       <van-image round width="112rpx" height="112rpx" :src='props.info.img'/>
+      <view v-if="props.info.unreadCount" class="red-icon"></view>
       <view class="message-title">
         <view class="message-text">
           <view class="message-text-r">
             <text class="doctor-name">{{ props.info.nickname }}</text>
-            <text class="doctor-position">主任医师 | 呼吸内科</text>
+            <text class="doctor-position">{{ title_list[props.info.title + 1]}} | {{ props.info.institutionName }}</text>
           </view>
           <view class="message-time">{{ Message_time(props.info.lastContentTime) }}</view>
         </view>
@@ -23,7 +24,7 @@ import useCommon from "@/hooks/useCommon";
 import UserMessage from "@/pages/Message/hooks/useMessage";
 import type {pageDTODate} from "@/pages/Message/hooks/type";
 const { jumpToUrl } = useCommon()
-const { DisplayMessage,Message_time }  = UserMessage()
+const { DisplayMessage,Message_time,title_list }  = UserMessage()
 interface Props {
   info : pageDTODate;
 }
@@ -40,6 +41,14 @@ const props = withDefaults(defineProps<Props>(), {
     display: flex;
     position: relative;
     padding: 32rpx 24rpx 24rpx 24rpx;
+    .red-icon{
+      position: absolute;
+      width: 28rpx;
+      height: 28rpx;
+      background: #FF6864;
+      border-radius: 14rpx 14rpx 14rpx 14rpx;
+      left: 106rpx;
+    }
     .message-title{
       padding-left: 20rpx;
       width: 100%;

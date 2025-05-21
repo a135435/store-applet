@@ -270,6 +270,7 @@ const createPrescriptionFn = () => {
           props: {
             orderCode: res.code,
             isInquiryOrder: res.consultationStatus == 1 ? 1 : 0,
+            inquiryId: res.id,
           },
         });
         uni.hideLoading();

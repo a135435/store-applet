@@ -157,14 +157,14 @@
 <script setup lang="ts">
 import { computed, getCurrentInstance, onBeforeUnmount, ref } from 'vue';
 import {MediaEventEnum, useMedia} from "./hooks/useMedia"
-import PlayIconSrc from "@/subPackages/S/assets/image/player/play.png"
-import PauseIconSrc from "@/subPackages/S/assets/image/player/pause.png"
-import ProgressIconSrc from "@/subPackages/S/assets/image/player/progressIcon.png"
-import ProgressIconExamSrc from "@/subPackages/S/assets/image/player/progressExamIcon.png"
-import FsIconSrc from "@/subPackages/S/assets/image/player/fs.png"
-import ExitFsIconSrc from "@/subPackages/S/assets/image/player/exitFs.png"
-import HorizonalIconSrc from "@/subPackages/S/assets/image/player/horizonal.png"
-import VercitalIconSrc from "@/subPackages/S/assets/image/player/vercital.png"
+import PlayIconSrc from "@/static/images/player/play.png"
+import PauseIconSrc from "@/static/images/player/pause.png"
+import ProgressIconSrc from "@/static/images/player/progressIcon.png"
+import ProgressIconExamSrc from "@/static/images/player/progressExamIcon.png"
+import FsIconSrc from "@/static/images/player/fs.png"
+import ExitFsIconSrc from "@/static/images/player/exitFs.png"
+import HorizonalIconSrc from "@/static/images/player/horizonal.png"
+import VercitalIconSrc from "@/static/images/player/vercital.png"
 import { watch } from 'vue';
 
 import type { ComputedRef } from 'vue';
@@ -1353,7 +1353,7 @@ audio{
     display: block;
     width: 300px; 
     height: 120px;
-    background: url("@/subPackages/S/assets/image/system/audio-wave-frame.png") 0 0 no-repeat;
+    background: url("@/static/images/system/audio-wave-frame.png") 0 0 no-repeat;
     background-size: 2500%;
     animation: audioWaveIconGif steps(24) 1s infinite;
 }

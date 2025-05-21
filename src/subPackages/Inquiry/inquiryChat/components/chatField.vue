@@ -48,9 +48,9 @@ import { uploadImg } from "@/services/api/upload";
 const { getRectSizeInfo, rectInfo } = userRectInfo();
 import { ref, computed } from "vue";
 import { onLoad, onShow } from "@dcloudio/uni-app";
-import { useChat } from "@/hooks/useChat";
+import { useChat } from "@/subPackages/Inquiry/hooks/useChat";
 const { sendMessage } = useChat();
-import { CustomMessageTypeEnum } from "@/enum/IM";
+import { CustomMessageTypeEnum } from "@/subPackages/Inquiry/types/IM";
 
 const props = defineProps({
     isOpenAddImage: {
@@ -100,6 +100,10 @@ const handleImage = (e: handleImageType) => {
 /** 发送图片消息 */
 const sendImgMessage = () => {
     console.log(imgList.value,'imgList');
+    for (const item of imgList.value) {
+        sendMessage(item, CustomMessageTypeEnum.IMG);
+    }
+    imgList.value = [];
 }
 
 const emit = defineEmits(['update:isOpenAddImage', 'onInputFocus']);

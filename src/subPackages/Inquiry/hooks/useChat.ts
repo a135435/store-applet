@@ -1,16 +1,21 @@
 import { ref } from "vue";
-import { IMChat, type IMChatConfig } from "@/utils/imSdkUtils/sdkUtils";
-import { RouteName } from "@/routes/enums/routeNameEnum";
-import { navigateTo, redirectTo } from "@/routes/utils/navigateUtils";
-import { CustomMessageTypeEnum } from "@/enum/IM";
+import { IMChat, type IMChatConfig } from "@/subPackages/Inquiry/utils/imSdkUtils/sdkUtils";
+
+import { CustomMessageTypeEnum } from "@/subPackages/Inquiry/types/IM";
 /** 问诊医生信息 */
 const inquiryDoctorInfo = ref<any>({
-    id:"1890299996146933761"
+  doctorImUserId: "",
+  conversationId: "",
+  userSig: "",
 });
 /** 消息实例 */
 let imChatInstance: IMChat;
 /** 消息列表 */
 const messageList = ref<any[]>([]);
+/** 滚动到底部 */
+const scrollIntoViewId = ref("");
+/** 是否加载加载中 */
+const loadMessage = ref(false);
 
 setInterval(() => {
   console.log(messageList.value, "消息列表");
@@ -23,10 +28,12 @@ export const useChat = () => {
    * @param userSig 用户签名（可选）
    */
   const chatInit = async (userId: string, userSig?: string) => {
+    messageList.value = [];
     const params: IMChatConfig = {
       getIMComment: (res: any) => {
         console.log(res, "接收到消息在这里拼接");
         messageList.value.push(...res);
+        scrollToElement();
       },
       userId,
       userSig,
@@ -39,12 +46,17 @@ export const useChat = () => {
     return imChatInstance.getLoginUserID();
   };
 
-  /* 
-        imChatInstance.getHistoryMessage("C2Cadmin")
-            redirectTo({
-                url: RouteName.InquiryChat,
-            })
-    */
+  /** 滚动到底部 */
+  const scrollToElement = () => {
+    setTimeout(() => {
+      console.log("滚动到底部");
+
+      scrollIntoViewId.value = "lastElement";
+      setTimeout(() => {
+        scrollIntoViewId.value = "";
+      }, 1000);
+    }, 200);
+  };
 
   /** 发送消息 */
   const sendMessage = (message: string, type: CustomMessageTypeEnum) => {
@@ -57,14 +69,12 @@ export const useChat = () => {
       ...(type === CustomMessageTypeEnum.TEXT
         ? { text: message }
         : {
-            origin: "原图url",
-            mid: "中图url",
-            thumb: "缩略图url",
+            origin: message,
           }),
     };
     imChatInstance.sendComment({
       payloadData: payloadData,
-      toId: inquiryDoctorInfo.value.id,
+      toId: inquiryDoctorInfo.value.doctorImUserId,
       type,
     });
   };
@@ -76,10 +86,14 @@ export const useChat = () => {
       .then(async () => {
         console.log("登录成功");
         console.log(getLoginUserID(), "用户ID");
-        await imChatInstance.getHistoryMessage(`C2C${inquiryDoctorInfo.value.id}`);
+        await imChatInstance.getHistoryMessage(
+          `C2C${inquiryDoctorInfo.value.doctorImUserId}`
+        );
+        const { RouteName } = await import("@/routes/enums/routeNameEnum")  
+        const {  redirectTo } = await import("@/routes/utils/navigateUtils") ;
         redirectTo({
           url: RouteName.InquiryChat,
-        });
+        })
       })
       .catch((err: any) => {
         console.log(err, "登录失败");
@@ -97,6 +111,9 @@ export const useChat = () => {
     getLoginUserID,
     imChatInstance,
     imLogin,
-    sendMessage
+    sendMessage,
+    scrollIntoViewId,
+    scrollToElement,
+    loadMessage,
   };
 };

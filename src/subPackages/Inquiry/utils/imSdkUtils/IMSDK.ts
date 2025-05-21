@@ -1,8 +1,8 @@
 import TIM, { type ChatSDK } from '@tencentcloud/chat';
 // import TIMUploadPlugin from 'tim-upload-plugin';
-import { isArray, isFunction, isNullOrUnDef } from "@/utils/isUtils"
-
-import { IMServiceStatusEnum,IMNetworkStateEnum,IMLiveEventEnum } from "@/enum/IM"
+import { isArray, isFunction, isNullOrUnDef } from "@/subPackages/Inquiry/utils/isUtils"
+// const  { isArray, isFunction, isNullOrUnDef }  = await import("@/utils/isUtils")
+import { IMServiceStatusEnum,IMNetworkStateEnum,IMLiveEventEnum } from "@/subPackages/Inquiry/types/IM"
 
 export type SDKConfigType = {
     SDK_APP_ID:number,
@@ -12,7 +12,7 @@ export type SDKConfigType = {
 }
 
 export class IMSDK{
-     _instance:ChatSDK;
+     _instance;
     // SDK初始化状态
     private IMS_status:{
         status:IMServiceStatusEnum
@@ -111,6 +111,10 @@ export class IMSDK{
             const state  = event.data.state === TIM.TYPES.NET_STATE_DISCONNECTED ? IMNetworkStateEnum.NET_STATE_DISCONNECTED 
             : event.data.state === TIM.TYPES.NET_STATE_CONNECTED ? IMNetworkStateEnum.NET_STATE_CONNECTED:'';
             this.emits(IMLiveEventEnum.NET_STATE_CHANGE, [state]);
+        });
+        /** 会话列表变动回调 */
+        this._instance.on(TIM.EVENT.CONVERSATION_LIST_UPDATED, (event: any) => {
+            this.emits(IMLiveEventEnum.CONVERSATION_LIST_UPDATED, [event.data]);
         });
     }
     /** 添加事件监听 */

@@ -2,7 +2,7 @@ import type {
     LastContentTypeEnum,
     OnlineStatusEnum,
     RegistrationStatusEnum,
-    SessionStatusEnum,
+    SessionStatusEnum, titleTypeEnum,
     UserTypeEnum
 } from "@/enum/userTypeEnum";
 
@@ -70,4 +70,8 @@ export interface pageDTODate {
     nickname:string,
     // 头像
     img:string,
+    // 机构名称
+    institutionName:string,
+    // 职称
+    title:titleTypeEnum
 }

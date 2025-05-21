@@ -1,23 +1,27 @@
 
 import { ref } from "vue"
-import TIM, { type ChatSDK, type Message } from '@tencentcloud/chat';
-import { CustomMessageTypeEnum } from "@/enum/IM"
+// import TIM, { type ChatSDK, type Message } from '@tencentcloud/chat';
+import { CustomMessageTypeEnum } from "@/subPackages/Inquiry/types/IM"
 // import { CommentTypeEnum,CommentUserEnum} from "@/services/api/comments"
 // import { genUserSign,getHistoryComment,imSendComment,getAppInfo,getBannedMemberList,bindUserId} from "@/services/api/imComments"
-import { queryHistoryMessage,getGenUserSign } from "@/services/api/chat"
-import { isEmpty } from "@/utils/isUtils"
-import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user";
+
+// import { queryHistoryMessage,getGenUserSign } from "@/services/api/chat"
+import { isEmpty } from "@/subPackages/Inquiry/utils/isUtils"
+// import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user";
+
 import { useSystemStoreWithoutSetup } from "@/stores/modules/system";
 import { IMSDK,type SDKConfigType } from './IMSDK';
-import { IMLiveEventEnum, IMNetworkStateEnum } from "@/enum/IM";
-import { messageFlowEnum } from "@/enum/inquiryEnum";
+import { IMLiveEventEnum, IMNetworkStateEnum } from "@/subPackages/Inquiry/types/IM"
+import { messageFlowEnum } from "@/subPackages/Inquiry/types/inquiryEnum";
+
+import TIM, { type ChatSDK, type Message } from '@tencentcloud/chat';
 
 export interface CustomMessage extends Message {
     customFlow: messageFlowEnum
 }
-
-const userStore = useUserInfoStoreWithoutSetup()
+// const {useSystemStoreWithoutSetup} = await import("@/stores/modules/system");
 const systemStore = useSystemStoreWithoutSetup()
+
 type commentDataType = {
     payloadData:any,
     type:CustomMessageTypeEnum,
@@ -108,6 +112,10 @@ export class IMChat extends IMSDK {
                 // 重新初始化
                 this.anewInit(false)
             }
+        })
+
+        this.on(IMLiveEventEnum.CONVERSATION_LIST_UPDATED,(event)=>{
+            console.log(event,"会话列表变动");
         })
     }
 
@@ -255,6 +263,7 @@ export class IMChat extends IMSDK {
     /**获取IM密钥 **/
     private async getGenUserSign(){
         try{
+            const {getGenUserSign} = await import("@/services/api/chat")
             const resp = await getGenUserSign(this.userId)
             //重置请求次数
             loadUserSign = 0

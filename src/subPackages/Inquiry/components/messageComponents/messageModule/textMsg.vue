@@ -1,12 +1,12 @@
 <template>
     <view class="text-msg">
-        <view class="text-msg-content">{{ JSON.parse(payload.data).content }}</view>
+        <view class="text-msg-content">{{ JSON.parse(payload.data).text }}</view>
     </view>
 </template>
 
 <script setup lang="ts">
-import { CustomMessageTypeEnum } from "@/enum/IM";
-import { CustomMessage } from "@/utils/imSdkUtils/sdkUtils";
+import { CustomMessageTypeEnum } from "@/subPackages/Inquiry/types/IM";
+import { CustomMessage } from "@/subPackages/Inquiry/utils/imSdkUtils/sdkUtils";
 const props = withDefaults(defineProps<{
     payload: CustomMessage['payload']
 }>(), {

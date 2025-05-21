@@ -83,12 +83,12 @@
 </template>
 <script setup lang="ts">
 import {computed, reactive} from 'vue';
-import BlockIconSrc from "@/subPackages/S/assets/image/popup/block.png"
-import ConfirmIconSrc from "@/subPackages/S/assets/image/popup/confirm.png"
-import NoAuthIconSrc from "@/subPackages/S/assets/image/popup/noAuth.png"
-import ExpireIconSrc from "@/subPackages/S/assets/image/popup/expire.png"
-import CloseIconSrc from "@/subPackages/S/assets/image/popup/closeBtn.png"
-import SuccessIconSrc from "@/subPackages/S/assets/image/popup/success.png"
+import BlockIconSrc from "@/static/images/popup/block.png"
+import ConfirmIconSrc from "@/static/images/popup/confirm.png"
+import NoAuthIconSrc from "@/static/images/popup/noAuth.png"
+import ExpireIconSrc from "@/static/images/popup/expire.png"
+import CloseIconSrc from "@/static/images/popup/closeBtn.png"
+import SuccessIconSrc from "@/static/images/popup/success.png"
 import {JAnswerPointAndHbTypeEnum} from "./type"
 import { useUserStore } from '@/stores/modules/user';
 import {JPopupNoticeTypeEnum} from "@/components/JPopupNotice/type";
@@ -339,16 +339,16 @@ defineExpose({acceptParams});
   background-size: 100% 100%;
 }
 :deep(.normalBg){
-  background-image: url("@/subPackages/S/assets/image/popup/normalBg.png") !important;
+  background-image: url("@/static/images/popup/normalBg.png") !important;
 }
 :deep(.answerSuccessBg){
-  background-image: url("@/subPackages/S/assets/image/popup/answerCorrectBg.png") !important;
+  background-image: url("@/static/images/popup/answerCorrectBg.png") !important;
 }
 :deep(.hbAlreadyGetBg){
-  background-image: url("@/subPackages/S/assets/image/popup/hbAlreadyGetBg.png") !important;
+  background-image: url("@/static/images/popup/hbAlreadyGetBg.png") !important;
 }
 :deep(.answerErrorBg){
-  background-image: url("@/subPackages/S/assets/image/popup/answerErrorBg.png") !important;
+  background-image: url("@/static/images/popup/answerErrorBg.png") !important;
 }
 :deep(.icon-wrapper){
   position: absolute;

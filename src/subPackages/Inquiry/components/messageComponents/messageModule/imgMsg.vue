@@ -1,19 +1,18 @@
 <template>
     <view class="img-msg">
-        <image class="img-msg-img" :src="JSON.parse(payload.data).url" mode="widthFix" />
+        <image class="img-msg-img" :src="JSON.parse(payload.data).orgin" mode="widthFix" />
     </view>
 </template>
 
 <script setup lang="ts">
-import { CustomMessageTypeEnum } from "@/enum/IM";
-import { CustomMessage } from "@/utils/imSdkUtils/sdkUtils";
+import { CustomMessageTypeEnum } from "@/subPackages/Inquiry/types/IM";
+import { CustomMessage } from "@/subPackages/Inquiry/utils/imSdkUtils/sdkUtils";
 const props = withDefaults(defineProps<{
     payload: CustomMessage['payload']
 }>(), {
     payload: () => ({
         data: "",
         description: CustomMessageTypeEnum.IMG
-
     })
 })
 

@@ -12,6 +12,8 @@ export enum IMLiveEventEnum {
   LOAD_COMMENT = 'LOAD_COMMENT', 
   /**加入群聊成功 */
   SUCCEED_GROUP = 'SUCCEED_GROUP', 
+  /**会话列表变动 */
+  CONVERSATION_LIST_UPDATED = 'CONVERSATION_LIST_UPDATED',
 }
 
 // 定义网络状态枚举

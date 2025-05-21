@@ -94,7 +94,7 @@
 import {computed} from 'vue';
 import {useUserStore} from '@/stores/modules/user';
 import {JPointsNoticeV2TypeEnum} from './type';
-import Step2BtnSrc from '@/subPackages/S/assets/image/Activity/newMember/step2Btn.png'
+import Step2BtnSrc from '@/static/images/Activity/newMember/step2Btn.png'
 
 const userStore= useUserStore()
 
@@ -245,7 +245,7 @@ function handleCancel(){
 
 }
 .complete-reward-wrapper{
-  background: url("@/subPackages/S/assets/image/Activity/newMember/pointRewardBg.png");
+  background: url("@/static/images/Activity/newMember/pointRewardBg.png");
   width: 280px;
   height: 350px;
   background-size: 100% 100%;
