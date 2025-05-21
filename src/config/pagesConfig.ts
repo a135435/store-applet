@@ -126,7 +126,6 @@ export const prodConfig:PagesConfig = {
 				routesMap[RouteName.InquiryPending],
 				routesMap[RouteName.InquiryChat],
 			]),
-			"independent":true,
 		}
 	],
 	// "easycom": {
