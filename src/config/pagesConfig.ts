@@ -35,6 +35,7 @@ export const prodConfig:PagesConfig = {
 		routesMap[RouteName.VideoMyPage],
 		routesMap[RouteName.Message],
 		routesMap[RouteName.Inquiry],
+		routesMap[RouteName.Stream],
 	],
 	"subPackages": [
 		{
@@ -126,7 +127,6 @@ export const prodConfig:PagesConfig = {
 				routesMap[RouteName.InquiryPending],
 				routesMap[RouteName.InquiryChat],
 			]),
-			"independent":true,
 		}
 	],
 	// "easycom": {
@@ -247,6 +247,12 @@ export const prodConfig:PagesConfig = {
 				"text": "消息",
 				"iconPath":"static/images/tabbar/message.png",
 				"selectedIconPath":"static/images/tabbar/message-selected.png",
+			},
+			{
+				"pagePath": routesMap[RouteName.Stream].path,
+				"text": "直播",
+				"iconPath":"static/images/tabbar/home.png",
+				"selectedIconPath":"static/images/tabbar/stream-setected.png",
 			}
 		]
 	}
