@@ -17,7 +17,9 @@ export const enum RouteName{
     /** 搜索 */
     Search = 'jw-store-mp-search',
     /** webview */
-    Webview = 'jw-store-mp-webview'
+    Webview = 'jw-store-mp-webview',
+    /** 问诊 */
+    Inquiry = 'jw-store-mp-inquiry',
 }
 
 export const enum RouteName{
@@ -56,6 +58,10 @@ export const enum RouteName{
     PrescriptionList='jw-store-mp-prescription-list',
     /** 处方详情 */
     PrescriptionDetail='jw-store-mp-prescription-detail',
+    /** 处方单列表 */
+    ListOfPrescriptions = 'jw-store-mp-list-of-prescriptions',
+    /** 处方单详情 */
+    PrescriptionFormDetail = 'jw-store-mp-list-of-prescriptions-form-detail',
 }
 
 export const enum RouteName{
@@ -86,8 +92,14 @@ export const enum RouteName{
     UserAddressEdit = 'jw-store-mp-user-address-edit',
     /** 用药人列表 */
     UserBuyerList = 'jw-store-mp-user-buyer-list',
-     /** 用药人信息编辑 */
-     UserBuyerEdit = 'jw-store-mp-user-buyer-edit',
+    /** 用药人信息编辑 */
+    UserBuyerEdit = 'jw-store-mp-user-buyer-edit',
+    /** 问诊列表 */
+    ListOfMedicalConsultations = 'jw-store-mp-list-of-medical-consultations',
+    /** 问诊详情 */
+    MedicalConsultationFormDetail = 'jw-store-mp-list-of-medical-consultations-form-detail',
+    /** 消息列表 */
+    Message = 'jw-store-mp-message',
 }
 
 export const enum RouteName {
@@ -119,6 +131,21 @@ export const enum RouteName{
     Check = 'jw-group-mp-check',
     /** 资讯 */
     News = 'jw-group-mp-news',
+}
+
+export const enum RouteName{
+    /** 医生列表 */
+    InquiryDoctorList = 'jw-group-mp-doctor-list',
+    /** 医生搜索 */
+    InquiryDoctorSearch = 'jw-group-mp-doctor-search',
+    /** 医生首页 */
+    InquiryDoctorDetail = 'jw-group-mp-doctor-detail',
+    /** 症状描述 */
+    InquirySymptomDescription = 'jw-group-mp-symptom-description',
+    /** 待接诊 */
+    InquiryPending = 'jw-group-mp-pending',
+    /** 问诊聊天 */
+    InquiryChat = 'jw-group-mp-inquiry-chat',
 }
 
 export const enum RouteName{

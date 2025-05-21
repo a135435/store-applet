@@ -1,6 +1,6 @@
 <template>
     <view class="buttonGroup" :style="customStyle" >
-        <view class="btnLeft"><van-button color="#F8F8F8" round type="default" @click="$emit('cancel')">取消</van-button>
+        <view class="btnLeft" v-if="useCancel" ><van-button color="#F8F8F8" round type="default" @click="$emit('cancel')">{{ cancelText }}</van-button>
         </view>
         <view class="btnRight">
             <van-button  
@@ -22,20 +22,26 @@ getRectSizeInfo()
 // 距离底部距离
 const customStyle = computed(() => {
     return {
-        marginBottom: `${rectInfo.value.mBSize}px`,
+        marginBottom: `${rectInfo.value.safeAreaBottom}rpx`,
+        display: 'grid',
+        gridTemplateColumns: props.useCancel ? '2fr 7fr' : '7fr',
+        gap: '10rpx',
     }
 })
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
     title: string;
-}>()
-
+    cancelText?: string;
+    useCancel?: boolean;
+}>(), {
+    title: '确定',
+    cancelText: '取消',
+    useCancel: true,
+})
 </script>
 
 <style lang="scss" >
 .buttonGroup {
-    display: grid;
-    grid-template-columns: 2fr 7fr;
     background: #fff;
     padding: 10rpx;
     box-sizing: border-box;
@@ -48,7 +54,6 @@ const props = defineProps<{
     }
 
     .btnRight {
-        margin-left: 10rpx;
 
         ::v-deep button {
             width: 100%;

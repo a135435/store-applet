@@ -28,6 +28,13 @@ export type JumpType =
   | "PointsRecord"
   | "PointsExchange"
   | "VideoMyPage"
+  | "ListOfMedicalConsultations"
+  | "ListOfPrescriptions"
+  | "PrescriptionFormDetail"
+  | "MedicalConsultationFormDetail"
+  | "Message"
+  | "Pay"
+  | "InquiryChat"
 export type JumpSwitchType = 
   | "Home"
   | "IntegralHome"
@@ -36,6 +43,7 @@ export type JumpSwitchType =
   | "Therapy"
   | "Cate"
   | "Video"
+  | "Message"
 export default function () {
   const urlMap = {
     Search: RouteName.Search,
@@ -53,6 +61,11 @@ export default function () {
     OrderSupplementary:RouteName.OrderSupplementary,
     OrderAgent:RouteName.OrderAgent,
     PrescriptionList:RouteName.PrescriptionList,
+    ListOfMedicalConsultations:RouteName.ListOfMedicalConsultations,
+    ListOfPrescriptions:RouteName.ListOfPrescriptions,
+    PrescriptionFormDetail:RouteName.PrescriptionFormDetail,
+    MedicalConsultationFormDetail:RouteName.MedicalConsultationFormDetail,
+    Message:RouteName.Message,
     Order:RouteName.Order,
     LogisticsDetail:RouteName.LogisticsDetail,
     PointsRecord:RouteName.PointsRecord,
@@ -61,6 +74,9 @@ export default function () {
     User: RouteName.User,
     Video: RouteName.Video,
     VideoMyPage: RouteName.VideoMyPage,
+    Inquiry:RouteName.Inquiry,
+    Pay:RouteName.Pay,
+    InquiryChat:RouteName.InquiryChat
   };
   const urlSwitchMap = {
     Home: RouteName.Home,
@@ -69,7 +85,8 @@ export default function () {
     User: RouteName.User,
     Therapy: RouteName.Therapy,
     Cate: RouteName.Cate,
-    Video: RouteName.Video
+    Video: RouteName.Video,
+    Message:RouteName.Message,
   }
   const { setTabbarDisplay } = useTabbar()
   const { rectInfo } = useRectInfo();

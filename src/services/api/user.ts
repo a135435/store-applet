@@ -1,5 +1,6 @@
 import {JRequest} from "@/services/index"
 import { basicPlatformUrl } from "@/utils/urlUtils"
+import type {PageVOType} from "@/subPackages/User/prescription/types";
 
 // 用户信息接口地址
 const enum UserApiEnum{
@@ -204,3 +205,37 @@ export async function addressData(params:AddressDataParams){
     })
 }
 
+// 用户地址信息 接口地址
+const enum UserMedicalApiEnum{
+    // 问诊单列表展示
+    presNew="/applet/pres/page/new",
+    // 问诊详情
+    getPresDetail="/applet/pres/getPresDetail",
+}
+
+interface presNewParams{
+    pageVO:PageVOType
+}
+
+// 问诊单列表展示
+export async function presNew(params:presNewParams){
+    return JRequest.post({
+        url:UserMedicalApiEnum.presNew,
+        params:{
+            pageVO:params.pageVO
+        },
+        requestConfig:{
+            withToken:false
+        }
+    })
+}
+
+// 问诊详情
+export async function getPresDetail(id:string){
+    return JRequest.get({
+        url:`${UserMedicalApiEnum.getPresDetail}?id=${id}`,
+        requestConfig:{
+            withToken:false
+        }
+    })
+}

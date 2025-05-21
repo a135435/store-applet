@@ -17,7 +17,7 @@ const { swiperData, getSwiperData, handleSwiperClick } = useSwiperData();
 import { SwiperPositionEnum } from "@/enum/userTypeEnum";
 
 onLoad(()=>{
-  getSwiperData(SwiperPositionEnum.Integral)
+  getSwiperData(SwiperPositionEnum.Inquiry)
 })
 </script>
 <style scoped lang="scss">

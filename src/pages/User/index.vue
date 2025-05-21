@@ -94,7 +94,6 @@
         </view>
       </view>
     </view>
-
     <Tabbar />
   </view>
 </template>
@@ -202,10 +201,7 @@ const getPresFn = () => {
 // 去处方列表
 const toPreList = () => {
   navigateTo({
-    url: RouteName.PrescriptionList,
-    props: {
-      preType: PreType.HasOpen,
-    },
+    url: RouteName.ListOfPrescriptions,
   });
 };
 const orderCount = reactive({
@@ -261,19 +257,26 @@ const orderItems = computed((): ItemInfo[] => [
 ]);
 
 const serviceItems = computed(()=>[
+  // {
+  //   img: "../../static/images/user/myRecipe.png",
+  //   name: "我的处方",
+  //   url: RouteName.PrescriptionList,
+  //   count: 0,
+  //   isShow: getStoreType.value,
+  // },
   {
-    img: "../../static/images/user/shippingAddress.png",
-    name: "收货地址",
-    url: RouteName.UserAddress,
+    img: "../../static/images/user/medicalConsultation/medicalConsultationForm.png",
+    name: "问诊单",
+    url: RouteName.ListOfMedicalConsultations,
     count: 0,
     isShow: true,
   },
   {
     img: "../../static/images/user/myRecipe.png",
-    name: "我的处方",
-    url: RouteName.PrescriptionList,
+    name: "处方单",
+    url: RouteName.ListOfPrescriptions,
     count: 0,
-    isShow: getStoreType.value,
+    isShow: true,
   },
   {
     img: "../../static/images/user/drugTaker.png",
@@ -281,6 +284,13 @@ const serviceItems = computed(()=>[
     url: RouteName.UserBuyerList,
     count: 0,
     isShow: getStoreType.value,
+  },
+  {
+    img: "../../static/images/user/shippingAddress.png",
+    name: "收货地址",
+    url: RouteName.UserAddress,
+    count: 0,
+    isShow: true,
   },
   {
     img: "../../static/images/user/coupon.png",

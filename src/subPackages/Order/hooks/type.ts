@@ -1,4 +1,4 @@
-import { PrescriptionStatus,OrderGoodsAttribute } from "@/enum/orderTypesEnum";
+import type { PrescriptionStatus,OrderGoodsAttribute } from "@/enum/orderTypesEnum";
 export interface card_list {
     code: string;
     id: number;

@@ -28,6 +28,10 @@ export interface SystemInterface{
     sharingInfoKey:string
     /** 当前用户邀请key */
     inviteKey?:string
+    /** 医疗机构名称 */
+    institutionName?:string
+    /** imSdkAppId */
+    imSdkAppId?:number
 }
 export const systemStore = defineStore(StoreNamesEnum.system, {
     state: ():SystemInterface => {
@@ -43,6 +47,8 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
         isUsingDistribution:false,
         sharingInfoKey:'',
         inviteKey:'',
+        institutionName:'',
+        imSdkAppId:0
       };
     },
     actions: {
@@ -83,6 +89,12 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
       },
       setIsUsingDistribution(value:boolean){
         this.isUsingDistribution = value
+      },
+      setInstitutionName(name:string){
+        this.institutionName = name
+      },
+      setImSdkAppId(appId:number){
+        this.imSdkAppId = appId
       }
     },
     getters:{
@@ -95,6 +107,12 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
         }
         return false
       },
+      getInstitutionName:(state):string=>{
+        return state.institutionName
+      },
+      getImSdkAppId:(state):number=>{
+        return state.imSdkAppId
+      }
     }
   });
   

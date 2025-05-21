@@ -1,7 +1,7 @@
 <template>
     <view class="card-list">
-        <view class="card-item" v-for="item in cureData" :key="item.id">
-            <CureCard :cardInfo="item" :imgWidth="336" :imgHeight="336" />
+        <view class="card-item" v-for="item in cureData" :key="item.id" :style="{width: cardWidth + 'rpx'}">
+            <CureCard :cardInfo="item" :imgWidth="cardWidth" :imgHeight="336" />
         </view>
     </view>
 </template>
@@ -10,9 +10,11 @@
 import { ref, onMounted } from "vue";
 import CureCard from "./components/Card.vue";
 const props = withDefaults(defineProps<{
-    cureData:any[]
+    cureData:any[];
+    cardWidth?:number;
 }>(), {
-    cureData: ()=>([])
+    cureData: ()=>([]),
+    cardWidth: 336,
 })
 </script>
 

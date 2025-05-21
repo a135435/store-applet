@@ -8,7 +8,13 @@ const enum PaymentApiEnum{
     ToCheckOut="/applet/order/toCheckOut",
     WXPay="/applet/order/pay",
     DeliveryPay="/applet/order/payWithCashOnDelivery",
-    QueryOrderPayment="/applet/order/queryOrderPayment"
+    QueryOrderPayment="/applet/order/queryOrderPayment",
+    /** 问诊单获取支付方式（前往收银台） */
+    ToCheckOutPres="/applet/pres/toCheckOut",
+    /** 问诊单支付 */
+    WXPayPres="/applet/pres/pay",
+    /** 主动查询问诊单支付状态 */
+    QueryOrderPaymentPres="/applet/pres/queryConsultationPayment",
 }
 
 interface cartItemVOList {
@@ -113,5 +119,34 @@ export async function DeliveryPay(params:GetPayStatusParams ,requestNo:string ){
                 "request-no":requestNo
             },
         }
+    })
+}
+
+/** 问诊单获取支付方式（前往收银台） */
+export async function ToCheckOutPres(params:GetPayStatusParams){
+    return JRequest.get({
+        url:`${PaymentApiEnum.ToCheckOutPres}?code=${params.orderCode}`,
+    })
+}
+
+/** 问诊单支付 */
+export async function WXPayPres(params:WXPayParams,requestNo:string){
+    return JRequest.post({
+        url:PaymentApiEnum.WXPayPres,
+        params:{data:params},
+        requestConfig:{
+            withToken:false,
+            extendHeaders:{
+                "request-no":requestNo
+            },
+        },
+    })
+}
+
+/** 主动查询问诊单支付状态 */
+export async function QueryOrderPaymentPres(params:GetPayStatusParams){
+    return JRequest.post({
+        url:PaymentApiEnum.QueryOrderPaymentPres,
+        params:{data:params}
     })
 }

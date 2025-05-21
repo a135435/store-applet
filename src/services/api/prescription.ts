@@ -10,13 +10,28 @@ const enum PrescriptionApi{
     viewCecord='/applet/pres/getRecord',
     toEdit = '/applet/pres/toEdit',
     /** 处方药去开处方 */
-    toEditPres = '/applet/pres/toEdit/pres'
+    toEditPres = '/applet/pres/toEdit/pres',
+    /** 获取处方单详情 */
+    getFormulary = '/applet/formulary/get',
+    /** 获取处方单列表 */
+    getPage = '/applet/formulary/page',
+    /** 问诊单列表-查看用药 */
+    getPageForPresTab = '/applet/formulary/pageForPresTab',
 }
 
 interface PrescriptParams{
     data:{
         customerId?:string,
     },
+    pageVO:PageVOType
+}
+interface getPageForPresTabParams{
+    data:{
+        presId?:string,
+    },
+    pageVO:PageVOType
+}
+interface getPageParams{
     pageVO:PageVOType
 }
 interface presProductListResponse{
@@ -254,3 +269,42 @@ export async function getTherapyOnlinePrescriptionConfig(){
         url:PrescriptionConfigApi.getTherapyOnlinePrescriptionConfig,
     })
 }
+
+// 查看处方单详情
+export async function GetFormulary(id:string){
+    return JRequest.get({
+        url:`${PrescriptionApi.getFormulary}?id=${id}`,
+        requestConfig:{
+            withToken:false
+        },
+    })
+}
+// 查看开方记录
+export async function getPage(params:getPageParams){
+    return JRequest.post({
+        url:PrescriptionApi.getPage,
+        params:{
+            pageVO:params.pageVO
+        },
+        requestConfig:{
+            withToken:false
+        },
+    })
+}
+// 查看开方记录
+export async function getPageForPresTab(params:getPageForPresTabParams){
+    return JRequest.post({
+        url:PrescriptionApi.getPageForPresTab,
+        params:{
+            data:{
+                presId:params.data.presId,
+            },
+            pageVO:params.pageVO
+
+        },
+        requestConfig:{
+            withToken:false
+        },
+    })
+}
+

@@ -60,7 +60,9 @@
         "usingComponents" : true,
         "componentPlaceholder": {
             "goods-sku-modal":"view",
-            "integral-modal":"view"
+            "integral-modal":"view",
+            "doctor-card":"view",
+            "drug-abnormal":"view"
         }
     },
     "mp-alipay" : {
