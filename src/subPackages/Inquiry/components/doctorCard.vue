@@ -61,7 +61,7 @@ import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user";
 const userStore = useUserInfoStoreWithoutSetup();
 import { navigateTo } from "@/routes/utils/navigateUtils";
 import { RouteName } from "@/routes/enums/routeNameEnum";
-import { useDoctor } from "@/pages/Inquiry/hooks/useDoctor";
+import { useDoctor } from "@/subPackages/Inquiry/hooks/useDoctor";
 const { getConsultationStatus, getJumpFlagForCounselingFn } = useDoctor();
 
 const props = defineProps<{

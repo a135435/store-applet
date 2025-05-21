@@ -127,7 +127,7 @@ import { navigateBack, reLaunch } from "@/routes/utils/navigateUtils";
 import { RouteName } from "@/routes/enums/routeNameEnum";
 import { routesMap } from "@/routes/maps";
 import { doctorDetail, DoctorDetail } from "@/services/api/inquiry";
-import { useDoctor } from "@/pages/Inquiry/hooks/useDoctor";
+import { useDoctor } from "@/subPackages/Inquiry/hooks/useDoctor";
 const { getConsultationStatus, getJumpFlagForCounselingFn } = useDoctor();
 import defaultAvatar from "@/static/images/user/defaultAvatar.jpg";
 

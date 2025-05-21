@@ -39,7 +39,7 @@
 import { computed } from "vue";
 import consultationCardIcon from "@/static/images/inquiry/consultationCardIcon.png";
 import { CustomMessageTypeEnum } from "@/enum/IM";
-import { CustomMessage } from "@/utils/imSdkUtils/sdkUtils";
+import { CustomMessage } from "@/subPackages/Inquiry/utils/imSdkUtils/sdkUtils";
 const props = withDefaults(
   defineProps<{
     payload: CustomMessage["payload"];

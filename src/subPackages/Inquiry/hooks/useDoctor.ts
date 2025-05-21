@@ -1,13 +1,14 @@
 import { getJumpFlagForCounseling } from "@/services/api/inquiry";
 import { navigateTo } from "@/routes/utils/navigateUtils";
 import { RouteName } from "@/routes/enums/routeNameEnum";
+import { useChat } from "@/subPackages/Inquiry/hooks/useChat";
+const { chatInit,inquiryDoctorInfo } = useChat();
 export const useDoctor = () => {
 
     /** 接诊状态 */
     const getConsultationStatus = (doctorDetail) => {
         return doctorDetail.isPictureText == 1 && doctorDetail.onlineStatus == 1;
     }
-
     /** 获取咨询状态 */
     const getJumpFlagForCounselingFn = async (doctorDetail) => {
         uni.showLoading({
@@ -30,6 +31,8 @@ export const useDoctor = () => {
                     }
                 })
             }else if(res == 3){
+                Object.assign(inquiryDoctorInfo.value,imConversationDTO)
+                chatInit(imConversationDTO.doctorImUserId,imConversationDTO.imUserSig)
                 navigateTo({
                     url: RouteName.InquiryChat,
                     props:{

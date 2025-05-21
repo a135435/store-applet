@@ -10,9 +10,9 @@ export const enum systemConfigEnum {
     /** 退款失败 */
     refundFailure="sto_refund_failure_notification",
     /** 医生接诊消息模板 */
-    doctorConsultationMsg="sto_doctor_consultation_msg",
+    doctorConsultationMsg="sto_doctor_consultation_msg_template",
     /** 处方支付通知模板 */
-    presPaymentNotification="sto_pres_payment_notification"
+    presPaymentNotification="sto_pres_payment_notification_template"
 }
 
 export const enum SystemParamKeyEnum{

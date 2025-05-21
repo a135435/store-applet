@@ -126,12 +126,12 @@ import { PayTypeEnum, type OrderPayTypeDTO, type AppletOrderItemDTO } from './ty
 import EarnestPay from '@/static/images/pay/EarnestPay.png'
 import OnlinePay from '@/static/images/pay/OnlinePay.png'
 import LogisticsPay from '@/static/images/pay/LogisticsPay.png'
-import { ToCheckOut, WXPay, DeliveryPay, GetRequestNo, ToCheckOutPres, WXPayPres } from "@/services/api/payment"
+import { ToCheckOut, WXPay, DeliveryPay, GetRequestNo, ToCheckOutPres, WXPayPres, GetRequestNoPres } from "@/services/api/payment"
 import { ToCheckOut as ToCheckOutIntegral, WXPay as WXPayIntegral } from "@/services/api/integralStore"
 import { placeOrderToCheckOut, placeOrderPay, placeOrderDeliveryPay } from "@/services/api/placeOrder"
 import { onLoad } from "@dcloudio/uni-app";
 import { UserPayment } from "@/hooks/payment";
-const { paymentFn, fuiouPayFn , showBackDialog } = UserPayment()
+const { paymentFn, fuiouPayFn , showBackDialog, inquiryIdRef } = UserPayment()
 import { navigateTo, redirectTo , navigateBack } from '@/routes/utils/navigateUtils';
 import { RouteName } from '@/routes/enums/routeNameEnum';
 // import TipModal from "@/pages/Order/components/Tip.vue";
@@ -174,7 +174,7 @@ const fromType = ref(0);
 const isLiveStream = ref(false);            // 是否直播间商品 
 onLoad((options) => {
     console.log(options,'options');
-    
+    inquiryIdRef.value = options.inquiryId;
     isInquiryOrder.value = options.isInquiryOrder == 1;
     orderCode.value = options.orderCode;
     isIntegral.value = options.isIntegral == 1;
@@ -385,9 +385,9 @@ const wxPayFn = () => {
         reuseNum.value = 0
         // 后台配置 富友支付 并且 支付方式是半屏支付时打开第三方小程序
         if (payMode.value == 2 && fyPayMode.value == 2) {
-            fuiouPayFn(res.orderInfo, params.payType, isIntegralRef,placeOrder.value)
+            fuiouPayFn(res.orderInfo, params.payType, isIntegralRef,placeOrder.value,isInquiryOrder.value)
         } else {
-            paymentFn(res.response, res.orderCode, params.payType, isIntegralRef,placeOrder.value)
+            paymentFn(res.response, res.orderCode, params.payType, isIntegralRef,placeOrder.value,isInquiryOrder.value)
         }
     }).catch(err => {
         isTwo409(err)
@@ -432,6 +432,8 @@ const isTwo409 = (err) => {
 
 // 重新获取请求单号
 const GetRequestNoFn = () => {
+
+    const api = isInquiryOrder.value ? GetRequestNoPres : GetRequestNo
     GetRequestNo().then((res) => {
         requestNo.value = res
         confirmPay()

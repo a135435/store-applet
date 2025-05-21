@@ -66,7 +66,6 @@ import { useSystemStoreWithoutSetup } from '@/stores/modules/system';
 const systemStore = useSystemStoreWithoutSetup();
 import {querySharingInfo} from "@/services/api/product";
 
-
 onShareAppMessage((target):any=>{
     const promise = new Promise((resolve, reject) => {
             querySharingInfo().then(res => {
@@ -89,6 +88,9 @@ onShareAppMessage((target):any=>{
         return promise
 })
 
+onLoad(()=>{
+})
+
 onShow(()=>{
     setSelectedTabKey(routesMap[RouteName.Inquiry].path)
     setTabbarDisplay(true);
@@ -98,6 +100,7 @@ onLoad(()=>{
     getRectSizeInfo();
     /* 获取健康疗法数据 */
     getCureData();
+    
 })
 
 const scrollIntoViewId = ref<string>('');

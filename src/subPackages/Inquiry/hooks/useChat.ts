@@ -1,11 +1,13 @@
 import { ref } from "vue";
-import { IMChat, type IMChatConfig } from "@/utils/imSdkUtils/sdkUtils";
+import { IMChat, type IMChatConfig } from "@/subPackages/Inquiry/utils/imSdkUtils/sdkUtils";
 import { RouteName } from "@/routes/enums/routeNameEnum";
 import { navigateTo, redirectTo } from "@/routes/utils/navigateUtils";
 import { CustomMessageTypeEnum } from "@/enum/IM";
 /** 问诊医生信息 */
 const inquiryDoctorInfo = ref<any>({
-  id: "1890299996146933761",
+  doctorImUserId: "",
+  conversationId: "",
+  userSig: "",
 });
 /** 消息实例 */
 let imChatInstance: IMChat;
@@ -27,6 +29,7 @@ export const useChat = () => {
    * @param userSig 用户签名（可选）
    */
   const chatInit = async (userId: string, userSig?: string) => {
+    messageList.value = [];
     const params: IMChatConfig = {
       getIMComment: (res: any) => {
         console.log(res, "接收到消息在这里拼接");
@@ -72,7 +75,7 @@ export const useChat = () => {
     };
     imChatInstance.sendComment({
       payloadData: payloadData,
-      toId: inquiryDoctorInfo.value.id,
+      toId: inquiryDoctorInfo.value.doctorImUserId,
       type,
     });
   };
@@ -85,7 +88,7 @@ export const useChat = () => {
         console.log("登录成功");
         console.log(getLoginUserID(), "用户ID");
         await imChatInstance.getHistoryMessage(
-          `C2C${inquiryDoctorInfo.value.id}`
+          `C2C${inquiryDoctorInfo.value.doctorImUserId}`
         );
         redirectTo({
           url: RouteName.InquiryChat,

@@ -39,7 +39,7 @@ import PharmaceuticalInformation from "@/components/PharmaceuticalInformation/in
 import drugAbnormal from "@/subPackages/Inquiry/components/drugAbnormal.vue";
 
 import { CustomMessageTypeEnum } from "@/enum/IM";
-import { CustomMessage } from "@/utils/imSdkUtils/sdkUtils";
+import { CustomMessage } from "@/subPackages/Inquiry/utils/imSdkUtils/sdkUtils";
 const props = withDefaults(defineProps<{
     payload: CustomMessage['payload']
 }>(), {

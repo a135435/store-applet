@@ -6,7 +6,7 @@
 
 <script setup lang="ts">
 import { CustomMessageTypeEnum, SYSMessageTypeEnum } from "@/enum/IM";
-import { CustomMessage } from "@/utils/imSdkUtils/sdkUtils";
+import { CustomMessage } from "@/subPackages/Inquiry/utils/imSdkUtils/sdkUtils";
 const props = withDefaults(defineProps<{
     payload: CustomMessage['payload']
 }>(), {
@@ -16,6 +16,9 @@ const props = withDefaults(defineProps<{
 
     })
 })
+
+console.log(JSON.parse(props.payload.data),'payload');
+
 
 const SYSMessageMap = {
     [SYSMessageTypeEnum.PRESCRIPTION_WAITING]: "医生接诊后将自动进入会话页，请耐心等待",

@@ -15,6 +15,8 @@ const enum PaymentApiEnum{
     WXPayPres="/applet/pres/pay",
     /** 主动查询问诊单支付状态 */
     QueryOrderPaymentPres="/applet/pres/queryConsultationPayment",
+    /** 问诊单获取幂等性ID */
+    GetRequestNoPres="/applet/pres/getRequestNo"
 }
 
 interface cartItemVOList {
@@ -150,3 +152,14 @@ export async function QueryOrderPaymentPres(params:GetPayStatusParams){
         params:{data:params}
     })
 }
+
+/** 问诊单获取幂等性ID */
+export async function GetRequestNoPres(){
+    return JRequest.get({
+        url:`${PaymentApiEnum.GetRequestNo}?timestamp=${new Date().getTime()}`,
+        requestConfig:{
+            withToken:false
+        }
+    })
+}
+
