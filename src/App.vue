@@ -293,6 +293,7 @@ async function jumpToGoodsDetailByState(state:string){
         const _loginCode = await getLoginCode()
         try {
           const userInfo = await accountLogin({code:_loginCode})
+          userStore.setUnionId(userInfo.encryptUnionId)
           userStore.setUserInfo(userInfo)
 	        userStore.setToken(userInfo.token)
         }

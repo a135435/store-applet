@@ -4,4 +4,5 @@ export const enum CacheKeysEnum {
     openId="jw-store-applet-openId",
     video="jw-store-applet-video",
     sharingInfoKey="jw-store-applet-sharingInfoKey",
+    unionId="jw-store-applet-unionId"
 }

@@ -18,5 +18,8 @@ export const CacheConfig: Record<string, CacheParams> = {
   },
   sharingInfoKey: {
     key: CacheKeysEnum.sharingInfoKey,
-  }
+  },
+  UnionId: {
+    key: CacheKeysEnum.unionId,
+  },
 };

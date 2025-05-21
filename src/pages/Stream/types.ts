@@ -1,4 +1,4 @@
 export const enum TabEnum {
-    Recommend,
+    Recommend = 1,
     Watch
 }

@@ -1,6 +1,7 @@
 import { ref, reactive, watch } from "vue";
 import type { Ref } from "vue";
-import { useUserStoreWithoutSetup } from "@/stores/S/user";
+import { storeToRefs } from "pinia";
+import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user";
 import { getLiveCourseList } from "@/services/api/S/wxapp";
 interface PageVo {
   current: number;
@@ -8,7 +9,8 @@ interface PageVo {
   total: number;
 }
 export function useSearchData(modal: Ref<any>) {
-  const userStore = useUserStoreWithoutSetup();
+  const userStore = useUserInfoStoreWithoutSetup();
+  const {unionId} = storeToRefs(userStore)
   const pageVo = reactive<PageVo>({
     current: 1,
     size: 30,
@@ -23,7 +25,7 @@ export function useSearchData(modal: Ref<any>) {
         data: {
           tab: modal.value.tab,
           wxappEntityId: modal.value.wxappEntityId,
-          unionId: userStore.userInfo.unionId,
+          unionId: unionId.value,
         },
         pageVO: {
           current: pageVo.current,

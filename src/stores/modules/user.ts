@@ -21,7 +21,7 @@ export interface UserInfoInterface{
   mgrId?:string,
   /**是否是分销员 */
   isDistributor:IsDistributor,
-  unionId?:string
+  encryptUnionId?:string,
 }
 
 interface UserInfoState{
@@ -30,6 +30,7 @@ interface UserInfoState{
   isBindGroup:boolean,
   defaultChannelId:string,
   _openId: string | null,
+  _unionId:string
 }
 
 export const userInfoStore = defineStore(StoreNamesEnum.userInfo, {
@@ -46,8 +47,9 @@ export const userInfoStore = defineStore(StoreNamesEnum.userInfo, {
         isAuth: false,
         type:UserType.Member,
         isDistributor:IsDistributor.No,
-        unionId:''
+        encryptUnionId:''
       },
+      _unionId:null,
       _token: null,
       isBindGroup:true,
       /**默认公众号EntityId */
@@ -57,6 +59,18 @@ export const userInfoStore = defineStore(StoreNamesEnum.userInfo, {
     };
   },
   getters: {
+    unionId: state => {
+      if (!state._unionId) {
+        try {
+          const authStorage = createCacheStorage(CacheConfig.UnionId);
+          const _tokenCache = authStorage.get();
+          state._unionId = _tokenCache;
+        } catch (e) {
+          console.error(e);
+        }
+      }
+      return state._unionId;
+    },
     token: state => {
       if (!state._token) {
         try {
@@ -102,6 +116,11 @@ export const userInfoStore = defineStore(StoreNamesEnum.userInfo, {
       const authStorage = createCacheStorage(CacheConfig.Token);
       authStorage.set(token);
     },
+    setUnionId(unionId: string) {
+      this._unionId = unionId;
+      const authStorage = createCacheStorage(CacheConfig.UnionId);
+      authStorage.set(unionId);
+    },
     setOpenId(openId: string) {
       this._openId = openId;
       const authStorage = createCacheStorage(CacheConfig.OpenId);
@@ -110,7 +129,7 @@ export const userInfoStore = defineStore(StoreNamesEnum.userInfo, {
     setUserInfo(info: any) {
       const data = {
         ...info,
-        isAuth: !!(info.name && info.idNo)
+        isAuth: !!(info.name && info.idNo),
       }
       this.userInfo = data;
       const userInfoStorage = createCacheStorage(CacheConfig.UserInfo);

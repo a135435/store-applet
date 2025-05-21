@@ -250,7 +250,7 @@ export const prodConfig: PagesConfig = {
       {
         pagePath: routesMap[RouteName.Stream].path,
         text: "直播",
-        iconPath: "static/images/tabbar/home.png",
+        iconPath: "static/images/tabbar/stream.png",
         selectedIconPath: "static/images/tabbar/stream-setected.png",
       },
     ],

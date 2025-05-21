@@ -6,21 +6,22 @@
         </view>
         <image class="card-img" mode="aspectFill" :src="cardInfo.img"></image>
         <view class="card-content">
-            <view class="content-name">{{ cardInfo.name }}</view>
-            <div class="content-time">{{ cardInfo.createTime }}</div>
+            <view class="content-name">{{ cardInfo.frontTitle }}</view>
+            <div class="content-time">{{ createTimeFormat(cardInfo.playStart,cardInfo.playEnd) }}</div>
         </view>
     </view>
 </template>
 
 <script setup lang="ts">
+import { createTimeFormat } from "@/utils/dateUtil";
 import playIcon from "@/static/images/stream/play.png";
 import liveIcon from "@/static/images/stream/live.png";
 import endIcon from "@/static/images/stream/end.png";
 const enum StreamEnum {
-    /**直播中 */
-    LIVE,
     /**即将开始 */
     REPLAY,
+    /**直播中 */
+    LIVE,
     /**已结束 */
     END
 }

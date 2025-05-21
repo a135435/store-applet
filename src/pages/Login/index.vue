@@ -271,6 +271,7 @@ async function getPhoneHandler(e) {
 function loginSuccess(){
   showList.value.tipShow = false
 	userStore.setUserInfo(userInfo)
+  userStore.setUnionId(userInfo.encryptUnionId)
 	userStore.setToken(userInfo.token)
 	uni.hideLoading()
 	uni.showToast({

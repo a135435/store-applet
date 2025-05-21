@@ -378,3 +378,27 @@ export function getTimeDiff(time:string) {
   const diffSec = Math.floor(diff / 1000);
   return diffSec
 }
+
+export function createTimeFormat(start:string,end:string){
+  let starts = dayjs(start).format("YYYY-MM-DD")
+  let ends = dayjs(end).format("YYYY-MM-DD")
+  let Timestr = ''
+  if(starts == ends){
+      let startH = dayjs(start).format("HH:mm")
+      let endH = dayjs(end).format("HH:mm")
+      Timestr = dayjs(start).format("MM月DD日")+' '+startH+'-'+endH
+  }else{
+      let startY = dayjs(start).format("YYYY")
+      let endY = dayjs(end).format("YYYY")
+      if(startY == endY){
+          startY = dayjs(start).format("MM月DD日")
+          endY = dayjs(end).format("MM月DD日")
+          Timestr = startY+' - '+endY
+      }else{
+        Timestr = start+' - '+end
+      }
+     
+      
+  }
+  return Timestr
+}

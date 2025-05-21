@@ -1,5 +1,5 @@
 import { JRequest } from "@/services/index";
-import { sPlatformUrl } from "@/utils/S/urlUtils";
+import { sPlatformUrlWithStoreToken } from "@/utils/S/urlUtils";
 export const enum WxappApi {
   getDefaultWxapp = "/mall/getDefaultWxapp",
   getBindWxapps = "/mall/getBindWxapps",
@@ -9,25 +9,25 @@ export const enum WxappApi {
 
 export async function getDefaultWxapp(unionId: string) {
   return JRequest.get({
-    url: sPlatformUrl(`${WxappApi.getDefaultWxapp}?unionId=${unionId}`),
+    url: sPlatformUrlWithStoreToken(`${WxappApi.getDefaultWxapp}?unionId=${unionId}`),
   });
 }
 export async function getBindWxapps(unionId: string) {
   return JRequest.get({
-    url: sPlatformUrl(`${WxappApi.getBindWxapps}?unionId=${unionId}`),
+    url: sPlatformUrlWithStoreToken(`${WxappApi.getBindWxapps}?unionId=${unionId}`),
   });
 }
 
 export async function getLiveCourseList(params = {}) {
   return JRequest.post({
-    url: sPlatformUrl(`${WxappApi.getLiveCourseList}`),
+    url: sPlatformUrlWithStoreToken(`${WxappApi.getLiveCourseList}`),
     params,
   });
 }
 
 export async function getLivLink(params = {}) {
   return JRequest.get({
-    url: sPlatformUrl(`${WxappApi.getBindWxapps}`),
+    url: sPlatformUrlWithStoreToken(`${WxappApi.getBindWxapps}`),
     params,
   });
 }

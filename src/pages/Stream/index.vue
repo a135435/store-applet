@@ -16,12 +16,12 @@
                     </div>
                 </view>
                 <scroll-view class="content-warp" scroll-y @scrolltolower="loadData">
-                    <view class="content-box" v-if="liveData.length && modal.wxappid">
-                        <view class="card-item" v-for="item in liveData" :key="item.id" @click="handleClick">
+                    <view class="content-box" v-if="liveData.length && modal.wxappEntityId">
+                        <view class="card-item" v-for="item in liveData" :key="item.courseId" @click="handleClick">
                             <StreamCard :cardInfo="item"></StreamCard>
                         </view>
                     </view>
-                    <van-empty description="暂无直播" v-else :image="goodsEmpty" />
+                    <van-empty description="暂无直播" v-else :image="liveEmpty" />
                     <LoadLoading :show="isLoading" />
                     <div class="tip">只展示最近7天观看过的直播</div>
                 </scroll-view>
@@ -29,7 +29,7 @@
         </template>
         <!-- 无栏目 -->
         <div class="empty" v-else>
-            <van-empty description="请联系客服绑定栏目后观看直播" :image="goodsEmpty" />
+            <van-empty description="请联系客服绑定栏目后观看直播" :image="wxappEmpty" />
         </div>
         <Tabbar />
     </view>
@@ -45,7 +45,8 @@ import { routesMap } from "@/routes/maps";
 import { RouteName } from "@/routes/enums/routeNameEnum";
 import { useTabbar } from "@/components/Tabbar/hooks/useTabbar";
 import switchIcon from "@/static/images/stream/switch.png";
-import goodsEmpty from "@/static/images/category/empty.png";
+import liveEmpty from "@/static/images/stream/liveEmpty.png";
+import wxappEmpty from "@/static/images/stream/wxappEmpty.png";
 import ProgramaModal from "./components/ProgramaModal.vue";
 import Tabbar from "@/components/Tabbar/index.vue"
 import { useSearchData } from "./hooks/useSearchData";
@@ -57,7 +58,7 @@ const { setSelectedTabKey, setTabbarDisplay } = useTabbar();
 const { customStyle, jumpLaunchUrl, jumpToUrl, rectInfo, contactUs } = useCommon();
 const initParams = {
     tab: TabEnum.Recommend,
-    wxappid: "",
+    wxappEntityId: "",
     name: "",
     img: ''
 }
@@ -70,7 +71,7 @@ const handleClickSwitch = () => {
     isShowPrograma.value = !isShowPrograma.value;
 };
 const handleProgramaChange = (item) => {
-    modal.value.wxappid = item.wxappid;
+    modal.value.wxappEntityId = item.wxappid;
     modal.value.name = item.name;
     modal.value.img = item.img;
     //获取直播列表
@@ -81,6 +82,9 @@ const handleClick = (item) => {
 }
 watch(() => modal.value.tab, (newVal) => {
     reloadData();
+})
+watch(()=>modal.value.wxappEntityId,()=>{
+    reloadData()
 })
 onShow(() => {
     getWxData()

@@ -1,3 +1,4 @@
+import dayjs from "dayjs";
 /**
  * 时间戳转化日期
  * @param time 时间戳
@@ -46,4 +47,28 @@ export function formateTimeInfo(time: number): { ms: string; hms: string } {
     hms: `${hours}小时${_minute}分钟${formatSecond}秒`,
     ms: `${minutes}分钟${formatSecond}秒`,
   };
+}
+
+export function createTimeFormat(start:string,end:string){
+  let starts = dayjs(start).format("YYYY-MM-DD")
+  let ends = dayjs(end).format("YYYY-MM-DD")
+  let Timestr = ''
+  if(starts == ends){
+      let startH = dayjs(start).format("HH:mm")
+      let endH = dayjs(end).format("HH:mm")
+      Timestr = dayjs(start).format("MM月DD日")+' '+startH+'-'+endH
+  }else{
+      let startY = dayjs(start).format("YYYY")
+      let endY = dayjs(end).format("YYYY")
+      if(startY == endY){
+          startY = dayjs(start).format("MM月DD日")
+          endY = dayjs(end).format("MM月DD日")
+          Timestr = startY+' - '+endY
+      }else{
+        Timestr = start+' - '+end
+      }
+     
+      
+  }
+  return Timestr
 }

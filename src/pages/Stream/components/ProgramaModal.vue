@@ -14,7 +14,6 @@
                         <van-icon name="arrow" size="28rpx" />
                     </div>
                 </view>
-                <LoadLoading :show="loading" />
             </scroll-view>
             <div class="close-icon" @click="handleClose">
                 <van-icon name="close" size="64rpx" color="#fff" />
