@@ -82,7 +82,9 @@ const handleClick = (item) => {
     getLink(item.courseId)
 }
 watch(() => modal.value.tab, (newVal) => {
-    reloadData();
+    if(modal.value.wxappEntityId){
+        reloadData();
+    }
 })
 watch(()=>modal.value.wxappEntityId,()=>{
     setToken()
