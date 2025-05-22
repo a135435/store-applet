@@ -6,7 +6,7 @@ import { CustomMessageTypeEnum } from "@/enum/IM"
 // import { genUserSign,getHistoryComment,imSendComment,getAppInfo,getBannedMemberList,bindUserId} from "@/services/api/imComments"
 
 import { queryHistoryMessage,getGenUserSign as getGenUserSignApi } from "@/services/api/chat"
-import { isEmpty } from "@/subPackages/Inquiry/utils/isUtils"
+import { isEmpty } from "@/utils/isUtils"
 // import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user";
 
 import { useSystemStoreWithoutSetup } from "@/stores/modules/system";
