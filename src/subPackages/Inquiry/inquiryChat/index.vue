@@ -78,7 +78,7 @@ const scrollViewStyle = computed(() => {
     /** 是否问诊中 */
     const isConsulting = true
   return {
-    height: `calc(100vh - 40rpx - ${rectInfo.value.safeAreaBottom}rpx  - ${ isConsulting ? isOpenAddImage.value ? "372rpx" : "120rpx" : "0rpx"})`,
+    height: `calc(100vh - 44rpx - ${rectInfo.value.safeAreaBottom}rpx  - ${ isConsulting ? isOpenAddImage.value ? "372rpx" : "120rpx" : "0rpx"})`,
     transition: "all 0.2s ease-in-out",
   };
 });

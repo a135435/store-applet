@@ -8,22 +8,22 @@
     @close="onClose"
   >
     <view class="description-popup-content">
-       <view class="description-popup-content-item">
+       <view class="description-popup-content-item" v-if="speciality">
             <view class="description-popup-content-title">
                 <view class="description-popup-content-title-line"></view>
                 <view class="description-popup-content-title-text">擅长</view>
             </view>
             <view class="description-popup-content-speciality">
-                {{ props.speciality }}
+                {{ speciality }}
             </view>
        </view>
-       <view class="description-popup-content-item">
+       <view class="description-popup-content-item" v-if="description">
             <view class="description-popup-content-title">
                 <view class="description-popup-content-title-line"></view>
                 <view class="description-popup-content-title-text">简介</view>
             </view>
             <view class="description-popup-content-speciality">
-                {{ props.description }}
+                {{ description }}
             </view>
        </view>
     </view>

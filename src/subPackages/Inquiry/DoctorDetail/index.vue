@@ -43,7 +43,7 @@
 
           <view class="doctor-card-avatar" :class="{'doctor-card-avatar-online-border': doctorDetailData.onlineStatus == 1}">
             <image
-              :src="doctorDetailData.img"
+              :src="doctorDetailData.img || defaultAvatar"
               class="doctor-card-avatar-image"
               mode="scaleToFill"
               @error="handleAvatarError"
@@ -53,14 +53,14 @@
         </view>
 
         <view v-if="!loading" class="doctor-card-info">
-          <view class="doctor-card-specialize" @click="showPopup = true">
+          <view class="doctor-card-specialize" @click="showPopup = true" v-if="doctorDetailData.beGoodAt" >
             <view class="doctor-card-specialize-title">擅长：</view>
             <view class="doctor-card-specialize-content">{{
               doctorDetailData.beGoodAt
             }}</view>
           </view>
           <van-divider custom-style="margin:10rpx 0rpx" />
-          <view class="doctor-card-specialize" @click="showPopup = true">
+          <view class="doctor-card-specialize" @click="showPopup = true" v-if="doctorDetailData.introduction">
             <view class="doctor-card-specialize-title">简介：</view>
             <view class="doctor-card-specialize-content">{{
               doctorDetailData.introduction
@@ -100,9 +100,11 @@
                         <span> / {{ formatTime(doctorDetailData.duration) }} </span>
                     </view>
                 </view>
-                <van-button size="small" color="#1677FF" round type="info" @click="getJumpFlagForCounselingFn(doctorDetailData)" >
-                去咨询
-                </van-button>
+                <view @click="handleConsult" >
+                  <van-button size="small" color="#1677FF" :disabled="!getConsultationStatus(doctorDetailData)" round type="info" >
+                    去咨询
+                  </van-button>
+                </view>
             </view>
             <view class="doctor-card-footer-right-describe" > · 通过图文方式与医生沟通，不限次数 </view>
             <view class="doctor-card-footer-right-describe" > · 若在规定时间段内未接诊，自动退款 </view>
@@ -123,12 +125,14 @@ import doctorDetailBg from "@/static/images/inquiry/doctorDetailBg.png";
 import imgText from "@/static/images/inquiry/imgText.png";
 import { useRectInfo } from "@/hooks";
 import shareIcon from "@/static/images/inquiry/shareIcon.png";
-import { navigateBack, reLaunch } from "@/routes/utils/navigateUtils";
+import { navigateBack, reLaunch, navigateTo } from "@/routes/utils/navigateUtils";
 import { RouteName } from "@/routes/enums/routeNameEnum";
 import { routesMap } from "@/routes/maps";
 import { doctorDetail, DoctorDetail } from "@/services/api/inquiry";
 import { useDoctor } from "@/subPackages/Inquiry/hooks/useDoctor";
 const { getConsultationStatus, getJumpFlagForCounselingFn } = useDoctor();
+import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user";
+const userStore = useUserInfoStoreWithoutSetup();
 import defaultAvatar from "@/static/images/user/defaultAvatar.jpg";
 
 const { rectInfo } = useRectInfo();
@@ -150,6 +154,26 @@ const customStyle = computed(() => {
     backgroundImage: `url(${doctorDetailBg})`,
   };
 });
+
+const handleConsult = () => {
+  // if (doctorDetailData.value.isPictureText == 0 || doctorDetailData.value.onlineStatus == 0) {
+  //   uni.showToast({
+  //     title: `医生${
+  //       doctorDetailData.value.isPictureText == 0 ? "暂未提供此项服务" : "休息中"
+  //     }`,
+  //     icon: "none",
+  //   });
+  //   return;
+  // } else {
+  //   if (!userStore.token) {
+  //     navigateTo({
+  //       url: RouteName.Login,
+  //     });
+  //     return;
+  //   }
+    getJumpFlagForCounselingFn(doctorDetailData.value);
+  // }
+};
 
 /** 时间处理
  * 小于等于1小时，展示分钟数，如：60分钟

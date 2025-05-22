@@ -1,6 +1,6 @@
 <template>
     <view class="hint-msg">
-            <text class="hint-msg-content">{{ SYSMessageMap[JSON.parse(payload.data).type] }}</text>
+            <text class="hint-msg-content">{{ SYSMessageMap[JSON.parse(payload.data).contentType] }}</text>
     </view>
 </template>
 
