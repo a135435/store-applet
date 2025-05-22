@@ -133,7 +133,7 @@ export function useSearchData(modal: Ref<any>) {
       if (!stateInfo) {
         return;
       }
-      const userInfo = refreshInfo();
+      const userInfo = await refreshInfo();
       uni.hideLoading();
       if (userInfo) {
         jumpToUrl("Demo");
