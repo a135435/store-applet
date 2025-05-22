@@ -50,7 +50,7 @@ import { ref, computed } from "vue";
 import { onLoad, onShow } from "@dcloudio/uni-app";
 import { useChat } from "@/hooks/useChat";
 const { sendMessage } = useChat();
-import { CustomMessageTypeEnum } from "@/subPackages/Inquiry/types/IM";
+import { CustomMessageTypeEnum } from "@/enum/IM";
 import { isEmpty } from "@/utils/isUtils";
 
 const props = defineProps({

@@ -1,7 +1,7 @@
 import { ref } from "vue";
 import { IMChat, type IMChatConfig } from "@/utils/imSdkUtils/sdkUtils";
 import defaultAvatar from "@/static/images/user/defaultAvatar.jpg";
-import { CustomMessageTypeEnum } from "@/subPackages/Inquiry/types/IM";
+import { CustomMessageTypeEnum } from "@/enum/IM";
 import { queryHistoryMessage } from "@/services/api/chat";
 
 /** 消息实例 */

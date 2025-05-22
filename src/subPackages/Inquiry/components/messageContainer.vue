@@ -4,7 +4,7 @@
         <view class="message-container-content">
             <TimeStamp :time="message.time" v-if="isOverOneMinute" />
             <message-in v-if="flowComputed === messageFlowEnum.in" :doctorInfo="doctorInfo">
-                <text-msg v-if="message.payload.description === CustomMessageTypeEnum.TEXT" :payload="message.payload" />
+                <text-msg :style="{width: '100%'}" v-if="message.payload.description === CustomMessageTypeEnum.TEXT" :payload="message.payload" />
                 <img-msg v-if="message.payload.description === CustomMessageTypeEnum.IMG" :payload="message.payload" />
                 <prescription-card v-if="message.payload.description === CustomMessageTypeEnum.FORMULARY_CARD" :payload="message.payload" />
             </message-in>
@@ -35,7 +35,7 @@ import hintMsg from "./messageComponents/messageModule/hintMsg.vue";
 import consultationCard from "./messageComponents/messageModule/consultationCard.vue";
 import prescriptionCard from "./messageComponents/messageModule/prescriptionCard.vue";
 import { messageFlowEnum } from "@/enum/inquiryEnum";
-import { CustomMessageTypeEnum } from "@/subPackages/Inquiry/types/IM";
+import { CustomMessageTypeEnum } from "@/enum/IM";
 import TimeStamp from "./timeStamp.vue";
 import dayjs from "dayjs";
 const props = defineProps<{
