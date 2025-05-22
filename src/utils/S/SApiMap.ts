@@ -1,3 +1,3 @@
 export const SApiMap = {
-    UAT:'https://sg-uat-api.jiuwei.cloud'
+    LDD:'https://uprvz.qjjce.cn'
 }

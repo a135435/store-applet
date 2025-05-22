@@ -23,7 +23,7 @@
     border-radius: 50%;
   }
   &-content {
-    width: calc(100% - 160rpx - 32rpx);
+    max-width: calc(100% - 160rpx - 32rpx);
     /* 名称 */
     &-name {
       color: #666666;
@@ -34,9 +34,11 @@
 .message-out {
   justify-content: flex-end;
   &-content {
+    text-align: right;
     &-body {
-      display: flex;
-      justify-content: flex-end;
+      // display: flex;
+      // justify-content: flex-end;
+      display: inline-block;
     }
   }
 }

@@ -6,7 +6,7 @@
       :showLeft="true"
       @arrowLeftHander="arrowLeftHander"
     >
-      <template #center>繁华医生</template>
+      <template #center>{{ doctorDetailData.doctorName }}</template>
       <template #left>
         <view class="right-icon">
           <!-- <van-icon name="arrow-left" size="40rpx" custom-style="color: #000000"/> -->
@@ -189,7 +189,7 @@ const isFirstPage = computed(() => {
 /** 分享 */
 onShareAppMessage(() => {
   return {
-    title: '繁华医生',
+    title: `${doctorDetailData.value.doctorName}医生 ${doctorDetailData.value.title} ${doctorDetailData.value.departmentName}`,
     path: `${routesMap[RouteName.InquiryDoctorDetail].path}?doctorId=${doctorDetailData.value.id}`,
   }
 })

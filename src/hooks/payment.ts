@@ -13,7 +13,8 @@ const isInquiryOrderRef = ref<boolean>(false);  // 是否问诊单
 const payTypeRef = ref<PayTypeEnum>(PayTypeEnum.OnlinePay);    // 支付方式
 const originRef = ref<NowOrderType>(NowOrderType.StoreOrder);
 const placeOrderRef = ref<boolean>(false);    // 是否代下单
-const inquiryIdRef = ref<string>('');
+const inquiryIdRef = ref<string>('');            // 问诊id
+const doctorIdRef = ref<string>('');            // 医生id
 export function UserPayment() {
     interface ResponseObject {
         appId?: null | string;
@@ -159,9 +160,10 @@ export function UserPayment() {
 
         if(isInquiryOrderRef.value){
             redirectTo({
-                url: RouteName.InquiryChat,
+                url: RouteName.InquiryPending,
                 props: {
-                    inquiryId: inquiryIdRef.value
+                    doctorId: doctorIdRef.value,
+                    inquiryId: inquiryIdRef.value,
                 }
             })
         }
@@ -180,7 +182,8 @@ export function UserPayment() {
         fuiouPayFn,
         getPayStatusFn,
         showBackDialog,
-        inquiryIdRef
+        inquiryIdRef,
+        doctorIdRef
     }
 }
 
