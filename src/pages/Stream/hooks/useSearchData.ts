@@ -103,7 +103,7 @@ export function useSearchData(modal: Ref<any>) {
         },
       };
       sgUserStore.setToken(token, modal.value.wxappId);
-      userStore.setUserInfo(_userInfo);
+      sgUserStore.setUserInfo(_userInfo);
       return _userInfo;
     } catch (error) {}
   }
