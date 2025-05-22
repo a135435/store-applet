@@ -1,4 +1,4 @@
-import { ref } from "vue";
+import { ref, watch } from "vue";
 import { IMChat, type IMChatConfig } from "@/utils/imSdkUtils/sdkUtils";
 import defaultAvatar from "@/static/images/user/defaultAvatar.jpg";
 import { CustomMessageTypeEnum } from "@/enum/IM";
@@ -131,7 +131,7 @@ export const useChat = () => {
       toUserId: chatConversationDTO.value.doctorImUserId,
       conversationId: chatConversationDTO.value.conversationId,
       ...(type === CustomMessageTypeEnum.TEXT
-        ? { text: message }
+        ? { content: message }
         : {
             origin: (message as IMessageImg).orgin,
             originCdn: (message as IMessageImg).orginCdn,
