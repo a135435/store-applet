@@ -249,26 +249,38 @@ updateTime: "2025-05-22 17:35:47"
                 pageVO:{current: 1,size: 10}
             }).then((res)=>{
                 /** 将接口返回的消息列表数据处理IM获取历史消息一致 */
-                for(const item of res.data.messageList){
-                    if (item.conversationId != ImConversationID) continue
+                for(const item of res.records){
+                    if (item.conversationId != inquiryconversationID) continue
+                    console.log('jinlailem1');
+                    
                     const payloadData = {
                         fromUserType:item.fromUserType,
                         toUserType:item.toUserType,
                         fromUserId:item.fromUserId,
                         toUserId:item.toUserId,
                         conversationId:item.conversationId,
-                        /** 文本消息字段 */
+                        /** 文本 系统 卡片(包含问诊卡和处方卡)消息内容字段 */
                         content:'',
                         /** 图片消息字段 */
-                        imageUrl:'',
-                        /** 系统消息字段 */
-                        contentType:'',
-                        
-
+                        origin:'',
+                        originCdn:'',
+                        /** 系统消息类型字段 */
+                        contentType:''
                     }
                     switch (item.type) {
                         case CustomMessageTypeEnum.TEXT:
                             payloadData.content = item.content
+                            break
+                        case CustomMessageTypeEnum.SYS:
+                            payloadData.content = item.content
+                            payloadData.contentType = item.contentType
+                            break
+                        case CustomMessageTypeEnum.FORMULARY_CARD || CustomMessageTypeEnum.PRES_CARD:
+                            payloadData.content = item.content
+                            break
+                        case CustomMessageTypeEnum.IMG:
+                            payloadData.origin = item.content
+                            payloadData.originCdn = item.contentCdn
                             break
                         default:
                             break
@@ -276,24 +288,28 @@ updateTime: "2025-05-22 17:35:47"
                     const message = {
                         ID:item.msgId,
                         from:item.fromImUserId,
-                        
+                        to:item.toImUserId,
                         time:item.msgTime,
                         payload:{
                             data:JSON.stringify(payloadData),
                             description:item.type,
                         }
                     }
+                    messageList.value.push(message)
                 }
+                console.log(messageList.value,'____________++++++++++++++++++________');
+                
+                setTimeout(async () => {
+                    const resp = await this._instance.getMessageList({conversationID:ImConversationID})
+                    /** 筛选出 JSON.parse(payload.data).conversationId 与 inquiryconversationID 相同的 */
+                    const filterMessageList = resp.data.messageList.filter((item)=>{
+                        return JSON.parse(item.payload.data).conversationId === inquiryconversationID
+                    })
+                    messageList.value.push(...filterMessageList)
+                    this.getIMComment(messageList.value)
+                }, 10);
             })
-            setTimeout(async () => {
-                const resp = await this._instance.getMessageList({conversationID:ImConversationID})
-                /** 筛选出 JSON.parse(payload.data).conversationId 与 inquiryconversationID 相同的 */
-                const filterMessageList = resp.data.messageList.filter((item)=>{
-                    return JSON.parse(item.payload.data).conversationId === inquiryconversationID
-                })
-                console.log(filterMessageList,'IM历史消息');
-                this.getIMComment(filterMessageList)
-            }, 10);
+            
             
         } catch (error) {
             console.log(error,'获取历史消息异常');
