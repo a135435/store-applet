@@ -5,7 +5,7 @@
 </template>
 
 <script setup lang="ts">
-import { CustomMessageTypeEnum, SYSMessageTypeEnum } from "@/subPackages/Inquiry/types/IM";
+import { CustomMessageTypeEnum, SYSMessageTypeEnum } from "@/enum/IM";
 import { CustomMessage } from "@/utils/imSdkUtils/sdkUtils";
 const props = withDefaults(defineProps<{
     payload: CustomMessage['payload']

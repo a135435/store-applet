@@ -1,7 +1,7 @@
 
 import { ref } from "vue"
 // import TIM, { type ChatSDK, type Message } from '@tencentcloud/chat';
-import { CustomMessageTypeEnum } from "@/subPackages/Inquiry/types/IM"
+import { CustomMessageTypeEnum } from "@/enum/IM"
 // import { CommentTypeEnum,CommentUserEnum} from "@/services/api/comments"
 // import { genUserSign,getHistoryComment,imSendComment,getAppInfo,getBannedMemberList,bindUserId} from "@/services/api/imComments"
 
@@ -11,9 +11,8 @@ import { isEmpty } from "@/subPackages/Inquiry/utils/isUtils"
 
 import { useSystemStoreWithoutSetup } from "@/stores/modules/system";
 import { IMSDK,type SDKConfigType } from './IMSDK';
-import { IMLiveEventEnum, IMNetworkStateEnum } from "@/subPackages/Inquiry/types/IM"
-import { messageFlowEnum } from "@/subPackages/Inquiry/types/inquiryEnum";
-import { InquiryStatusEnum } from "@/enum/inquiryEnum";
+import { IMLiveEventEnum, IMNetworkStateEnum } from "@/enum/IM"
+import { InquiryStatusEnum, messageFlowEnum } from "@/enum/inquiryEnum";
 
 import TIM, { type ChatSDK, type Message } from '@tencentcloud/chat';
 

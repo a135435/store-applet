@@ -6,6 +6,7 @@
     :scroll-into-view="scrollIntoViewId"
     @scroll="onScroll"
     scroll-with-animation
+    @scrolltoupper="onScrollToUpper"
   >
 
     <view class="inquiry-chat-content" @touchstart="onTouchstart" >
@@ -23,7 +24,6 @@
 import { computed, watch, ref, nextTick } from "vue";
 import InquiryCountDown from "@/subPackages/Inquiry/components/inquiryCountDown.vue";
 import MessageContainer from "@/subPackages/Inquiry/components/messageContainer.vue";
-import TimeStamp from "@/subPackages/Inquiry/components/timeStamp.vue";
 import ChatField from "@/subPackages/Inquiry/inquiryChat/components/chatField.vue";
 import { messageFlowEnum } from "@/enum/inquiryEnum";
 import { doctorRecommend } from "@/services/api/inquiry";
@@ -36,6 +36,11 @@ import { useChat } from "@/hooks/useChat";
 const { messageList, scrollToElement, scrollIntoViewId, loadMessage, chatConversationDTO, imChatInstance } = useChat()
 
 const isOpenAddImage = ref(false);
+
+const onScrollToUpper = () => {
+  console.log('消息触顶');
+
+}
 
 /** 触发滚动 */
 const onScroll = (e: any) => {
