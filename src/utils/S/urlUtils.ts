@@ -142,7 +142,7 @@ export function transformSgMinioSrc(fileSrc: string): string {
   else{
     const apiPrefix = getSPlatformPrefix()
     if (isString(fileSrc)) {
-      return `${apiPrefix}/common/downloadFile?filePath=/${fileSrc}`;
+      return `${apiPrefix}/upload/downloadFile?filePath=/${fileSrc}`;
     } 
     else return "";
   }
