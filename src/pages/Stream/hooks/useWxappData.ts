@@ -22,7 +22,7 @@ export function useWxappData() {
   });
   const getWxappList = async () => {
     try {
-      const res = await getBindWxapps(unionId.value);
+      const res = await getBindWxapps(encodeURIComponent(unionId.value));
       bindWxappList.value = res;
     } catch (error) {
       uni.showToast({
@@ -34,7 +34,7 @@ export function useWxappData() {
   };
   const getDefaultWxappList = async () => {
     try {
-      const res = await getDefaultWxapp(unionId.value);
+      const res = await getDefaultWxapp(encodeURIComponent(unionId.value));
       defaultWxappList.value = res;
     } catch (error) {
       uni.showToast({
