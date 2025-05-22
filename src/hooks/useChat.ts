@@ -1,7 +1,8 @@
 import { ref } from "vue";
 import { IMChat, type IMChatConfig } from "@/utils/imSdkUtils/sdkUtils";
-import defaultAvatar from "@/static/images/user/defaultAvatar.jpg"
+import defaultAvatar from "@/static/images/user/defaultAvatar.jpg";
 import { CustomMessageTypeEnum } from "@/subPackages/Inquiry/types/IM";
+import { queryHistoryMessage } from "@/services/api/chat";
 
 /** 消息实例 */
 let imChatInstance: IMChat;
@@ -48,8 +49,13 @@ const chatConversationDTO = ref<IMConversationDTO>({
   doctorId: 0,
   doctorImg: defaultAvatar,
   doctorImUserId: "",
-})
+});
 
+const historyMessageInfo = ref({
+  size: 10,
+  current: 1,
+  total: 0,
+})
 export const useChat = () => {
   /**
    * 初始化IM
@@ -57,18 +63,26 @@ export const useChat = () => {
    * @param userSig 用户签名（可选）
    */
   const chatInit = async (userId: string, userSig?: string) => {
-    messageList.value = [];
-    const params: IMChatConfig = {
-      getIMComment: (res: any) => {
-        console.log(res, "接收到消息在这里拼接");
-        messageList.value.push(...res);
-        scrollToElement();
-      },
-      userId,
-      userSig: userSig || chatConversationDTO.value.imUserSig
-    };
-    imChatInstance = new IMChat(params);
-    await imChatInstance.createIMInstance();
+    try {
+      messageList.value = [];
+      const params: IMChatConfig = {
+        getIMComment: (res: any) => {
+          console.log(res, "接收到消息在这里拼接");
+          messageList.value.push(...res);
+          scrollToElement();
+        },
+        userId,
+        userSig: userSig || chatConversationDTO.value.imUserSig,
+      };
+      imChatInstance = new IMChat(params);
+      await imChatInstance.createIMInstance();
+      await imChatInstance.login();
+    } catch (error) {
+      uni.showToast({
+        title: "登录失败",
+        icon: "none",
+      });
+    }
   };
 
   const getLoginUserID = (): String => {
@@ -87,22 +101,22 @@ export const useChat = () => {
     }, 200);
   };
 
-  
   interface IMessageImg {
-    orgin: string,
-    orginCdn: string,
+    orgin: string;
+    orginCdn: string;
   }
 
-  type MessagePayload<T extends CustomMessageTypeEnum> = T extends CustomMessageTypeEnum.TEXT 
-    ? string 
-    : T extends CustomMessageTypeEnum.IMG 
-      ? IMessageImg 
+  type MessagePayload<T extends CustomMessageTypeEnum> =
+    T extends CustomMessageTypeEnum.TEXT
+      ? string
+      : T extends CustomMessageTypeEnum.IMG
+      ? IMessageImg
       : never;
 
   /**
    * 发送消息
    * @param message 消息内容
-   * @param type 消息类型 
+   * @param type 消息类型
    * @param message.orgin 图片消息原图路径
    * @param message.orginCdn 图片消息cdn路径
    */
@@ -131,26 +145,45 @@ export const useChat = () => {
   };
 
   /** 登录 */
-  const imLogin = () => {
+  // const imLogin = () => {
+  //   return new Promise((resolve, reject) => {
+  //     imChatInstance
+  //     .login()
+  //     .then(async () => {
+  //       console.log(getLoginUserID(), "用户ID");
+  //       resolve(true)
+  //     })
+  //     .catch((err: any) => {
+  //       console.log(err, "登录失败");
+  //       reject(err)
+  //     });
+  //   })
+  // };
+
+  /** 在线状态下获取首页聊天记录 */
+  const getOnlineMessage = () => {
+    return imChatInstance.getHistoryMessage(
+        `C2C${chatConversationDTO.value.doctorImUserId}`,
+        chatConversationDTO.value.conversationId
+      );
+  };
+
+  /** 离线状态下获取历史聊天记录 */
+  const getOfflineMessage = () => {
+    historyMessageInfo.value.current = 1;
     return new Promise((resolve, reject) => {
-      imChatInstance
-      .login()
-      .then(async () => {
-        console.log("登录成功");
-        console.log(getLoginUserID(), "用户ID");
-        
-        await imChatInstance.getHistoryMessage(
-          `C2C${chatConversationDTO.value.doctorImUserId}`,
-          chatConversationDTO.value.conversationId
-        );
-        resolve(true)
-      })
-      .catch((err: any) => {
-        console.log(err, "登录失败");
-        reject(err)
+      queryHistoryMessage({
+        size: historyMessageInfo.value.size,
+        current: historyMessageInfo.value.current,
+        conversationId: chatConversationDTO.value.conversationId,
+      }).then((res) => {
+        historyMessageInfo.value.total = res.total;
+        messageList.value = res.records;
+        resolve(res);
+      }).catch((err) => {
+        reject(err);
       });
-    })
-    
+    });
   };
 
   /** 跳转会话页 */
@@ -162,11 +195,12 @@ export const useChat = () => {
     toChatPage,
     getLoginUserID,
     imChatInstance,
-    imLogin,
+    getOnlineMessage,
     sendMessage,
     scrollIntoViewId,
     scrollToElement,
     loadMessage,
     chatConversationDTO,
+    getOfflineMessage
   };
 };

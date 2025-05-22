@@ -16,7 +16,7 @@ import TimeStamp from "@/subPackages/Inquiry/components/timeStamp.vue";
 import { messageFlowEnum } from "@/enum/inquiryEnum";
 import { onLoad, onHide , onUnload } from "@dcloudio/uni-app";
 import { useChat } from "@/hooks/useChat";
-const { chatInit, chatConversationDTO, getLoginUserID,imLogin } = useChat()
+const { chatInit, chatConversationDTO, getLoginUserID,getOnlineMessage } = useChat()
 import { getPresCardInfo, getPresStatus } from "@/services/api/inquiry";
 import { CustomMessageTypeEnum, SYSMessageTypeEnum } from "@/subPackages/Inquiry/types/IM";
 import { RouteName } from "@/routes/enums/routeNameEnum"
@@ -135,7 +135,7 @@ const getPresStatusFn = async () => {
 
 const chatInitFn = async (imUserId:string,userSig?:string) => {
     await chatInit(imUserId,userSig)
-    imLogin().then(() => {
+    getOnlineMessage().then(() => {
         redirectTo({
             url: RouteName.InquiryChat,
             props:{

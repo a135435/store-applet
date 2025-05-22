@@ -2,7 +2,7 @@ import { getJumpFlagForCounseling } from "@/services/api/inquiry";
 import { navigateTo } from "@/routes/utils/navigateUtils";
 import { RouteName } from "@/routes/enums/routeNameEnum";
 import { useChat } from "@/hooks/useChat";
-const { chatInit,chatConversationDTO, imLogin } = useChat();
+const { chatInit,chatConversationDTO, getOnlineMessage } = useChat();
 export const useDoctor = () => {
 
     /** 接诊状态 */
@@ -35,7 +35,7 @@ export const useDoctor = () => {
             }else if(consultationStatus == 3){
                 Object.assign(chatConversationDTO.value,imConversationDTO)
                 await chatInit(imConversationDTO.imUserId,imConversationDTO.imUserSig)
-                imLogin().then(() => {
+                getOnlineMessage().then(() => {
                     navigateTo({
                         url: RouteName.InquiryChat,
                         props:{
