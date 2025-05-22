@@ -5,8 +5,8 @@
 </template>
 
 <script setup lang="ts">
-import { CustomMessageTypeEnum } from "@/subPackages/Inquiry/types/IM";
-import { CustomMessage } from "@/subPackages/Inquiry/utils/imSdkUtils/sdkUtils";
+import { CustomMessageTypeEnum } from "@/enum/IM";
+import { CustomMessage } from "@/utils/imSdkUtils/sdkUtils";
 const props = withDefaults(defineProps<{
     payload: CustomMessage['payload']
 }>(), {
@@ -29,6 +29,8 @@ const props = withDefaults(defineProps<{
         font-style: normal;
         color: #333333;
         font-size: 28rpx;
+        word-break: break-all;
+        text-align: left;
     }
 }
 

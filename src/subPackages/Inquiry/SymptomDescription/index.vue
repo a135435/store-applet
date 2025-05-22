@@ -271,6 +271,7 @@ const createPrescriptionFn = () => {
             orderCode: res.code,
             isInquiryOrder: res.consultationStatus == 1 ? 1 : 0,
             inquiryId: res.id,
+            doctorId: doctorId.value,
           },
         });
         uni.hideLoading();

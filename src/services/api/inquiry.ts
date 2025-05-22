@@ -119,7 +119,7 @@ export async function doctorDetail(id:string): Promise<DoctorDetail> {
   });
 }
 
-/** 获取咨询状态 TODO: 需要删掉患者id */
+/** 获取咨询状态 */
 export async function getJumpFlagForCounseling(doctorId: string | number) {
   return JRequest.get({
     url: `${InquiryApiEnum.getJumpFlagForCounseling}?doctorId=${doctorId}`,
@@ -142,8 +142,8 @@ export async function getPresCardInfo(inquiryId: string) {
 }
 
 /** 待接诊轮询问诊单状态 */
-export async function getPresStatus(inquiryId: string) {
+export async function getPresStatus(doctorId: string) {
   return JRequest.get({
-    url: `${InquiryApiEnum.getPresStatus}?presId=${inquiryId}`,
+    url: `${InquiryApiEnum.getPresStatus}?doctorId=${doctorId}`,
   });
 }

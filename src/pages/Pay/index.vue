@@ -131,7 +131,7 @@ import { ToCheckOut as ToCheckOutIntegral, WXPay as WXPayIntegral } from "@/serv
 import { placeOrderToCheckOut, placeOrderPay, placeOrderDeliveryPay } from "@/services/api/placeOrder"
 import { onLoad } from "@dcloudio/uni-app";
 import { UserPayment } from "@/hooks/payment";
-const { paymentFn, fuiouPayFn , showBackDialog, inquiryIdRef } = UserPayment()
+const { paymentFn, fuiouPayFn , showBackDialog, inquiryIdRef, doctorIdRef } = UserPayment()
 import { navigateTo, redirectTo , navigateBack } from '@/routes/utils/navigateUtils';
 import { RouteName } from '@/routes/enums/routeNameEnum';
 // import TipModal from "@/pages/Order/components/Tip.vue";
@@ -143,7 +143,7 @@ const { payMode, fyPayMode } = storeToRefs(systemStore());
 import { OrderFromType } from "@/enum/goodsTypeEnum";
 import { NowOrderType } from "@/enum/storeNamesEnum"
 import Navigation from "@/components/Navigation/index.vue";
-import useLogin from "./hooks/useLogin"
+import useLogin from "@/hooks/useLogin"
 const { login } = useLogin()
 
 // 商品名称拼接
@@ -173,7 +173,7 @@ const isInquiryOrder = ref<boolean>(false); // 是否问诊单
 const fromType = ref(0);
 const isLiveStream = ref(false);            // 是否直播间商品 
 onLoad((options) => {
-    console.log(options,'options');
+    doctorIdRef.value = options.doctorId;
     inquiryIdRef.value = options.inquiryId;
     isInquiryOrder.value = options.isInquiryOrder == 1;
     orderCode.value = options.orderCode;
@@ -377,7 +377,8 @@ const wxPayFn = () => {
     const params = {
         orderCode: orderCode.value,
         payType: payType.value,
-        origin:isLiveStream.value ? NowOrderType.LiveStreamOrder : NowOrderType.StoreOrder
+        origin:isLiveStream.value ? NowOrderType.LiveStreamOrder : NowOrderType.StoreOrder,
+        ...(isInquiryOrder.value ? {id:inquiryIdRef.value} : {})
     }
     const payApi = isInquiryOrder.value ? WXPayPres : isIntegral.value ? WXPayIntegral : placeOrder.value ? placeOrderPay : WXPay
     const isIntegralRef = isIntegral.value ? GoodsExistIntegralEnum.Exist : GoodsExistIntegralEnum.NotExist
@@ -432,9 +433,10 @@ const isTwo409 = (err) => {
 
 // 重新获取请求单号
 const GetRequestNoFn = () => {
-
+    console.log(isInquiryOrder.value,'isInquiryOrder.value');
+    
     const api = isInquiryOrder.value ? GetRequestNoPres : GetRequestNo
-    GetRequestNo().then((res) => {
+    api().then((res) => {
         requestNo.value = res
         confirmPay()
     })
