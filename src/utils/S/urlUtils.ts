@@ -2,6 +2,7 @@ import { isProdEnv,isTestEnv } from "@/utils/envUtils";
 import { createCacheStorage } from "./cache/storage";
 import { CacheConfig } from "./cache/config";
 import { SApiMap } from "./SApiMap";
+import { isString } from "../isUtils";
 
 /**
  * 解析 url 中的参数
@@ -131,6 +132,23 @@ function sPlatformUrl(url:string){
   
   return `${PROFIX}${url}`;
 }
+
+
+
+export function transformSgMinioSrc(fileSrc: string): string {
+  if(fileSrc.startsWith('https://') || fileSrc.startsWith('http://')){
+    return fileSrc
+  }
+  else{
+    const apiPrefix = getSPlatformPrefix()
+    if (isString(fileSrc)) {
+      return `${apiPrefix}/common/downloadFile?filePath=/${fileSrc}`;
+    } 
+    else return "";
+  }
+}
+
+
 
 /**获取basic-api完整地址 */
 function sPlatformUrlWithStoreToken(url:string){
