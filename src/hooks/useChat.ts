@@ -5,7 +5,7 @@ import { CustomMessageTypeEnum } from "@/enum/IM";
 import { queryHistoryMessage } from "@/services/api/chat";
 
 /** 消息实例 */
-let imChatInstance: IMChat;
+const imChatInstance = ref<IMChat>();
 /** 消息列表 */
 const messageList = ref<any[]>([]);
 /** 滚动到底部 */
@@ -74,9 +74,9 @@ export const useChat = () => {
         userId,
         userSig: userSig || chatConversationDTO.value.imUserSig,
       };
-      imChatInstance = new IMChat(params);
-      await imChatInstance.createIMInstance();
-      await imChatInstance.login();
+      imChatInstance.value = new IMChat(params);
+      await imChatInstance.value.createIMInstance();
+      await imChatInstance.value.login();
     } catch (error) {
       uni.showToast({
         title: "登录失败",
@@ -86,7 +86,7 @@ export const useChat = () => {
   };
 
   const getLoginUserID = (): String => {
-    return imChatInstance.getLoginUserID();
+    return imChatInstance.value.getLoginUserID();
   };
 
   /** 滚动到底部 */
@@ -137,7 +137,7 @@ export const useChat = () => {
             originCdn: (message as IMessageImg).orginCdn,
           }),
     };
-    imChatInstance.sendComment({
+    imChatInstance.value.sendComment({
       payloadData: payloadData,
       toId: chatConversationDTO.value.doctorImUserId,
       type,
@@ -162,7 +162,7 @@ export const useChat = () => {
 
   /** 在线状态下获取首页聊天记录 */
   const getOnlineMessage = () => {
-    return imChatInstance.getHistoryMessage(
+    return imChatInstance.value.getHistoryMessage(
         `C2C${chatConversationDTO.value.doctorImUserId}`,
         chatConversationDTO.value.conversationId
       );
