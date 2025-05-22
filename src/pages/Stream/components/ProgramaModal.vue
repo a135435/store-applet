@@ -24,7 +24,6 @@
 
 <script setup lang="ts">
 import { ref, computed, watch, reactive, onMounted ,type StyleValue } from 'vue';
-import LoadLoading from "@/components/LoadLoading/index.vue";
 interface Props {
     show: boolean;
     wxappList: any[]
@@ -50,7 +49,6 @@ const handleClick = (item) => {
 }
 watch(() => props.show, (val) => {
     if (val) {
-        getWxData()
     }
 })
 </script>

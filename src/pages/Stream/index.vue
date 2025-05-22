@@ -17,7 +17,7 @@
                 </view>
                 <scroll-view class="content-warp" scroll-y @scrolltolower="loadData">
                     <view class="content-box" v-if="liveData.length && modal.wxappEntityId">
-                        <view class="card-item" v-for="item in liveData" :key="item.courseId" @click="handleClick">
+                        <view class="card-item" v-for="item in liveData" :key="item.courseId" @click="handleClick(item)">
                             <StreamCard :cardInfo="item"></StreamCard>
                         </view>
                     </view>
@@ -55,15 +55,16 @@ import StreamCard from "./components/StreamCard.vue";
 import { useWxappData } from "./hooks/useWxappData"
 import { TabEnum } from "./types";
 const { setSelectedTabKey, setTabbarDisplay } = useTabbar();
-const { customStyle, jumpLaunchUrl, jumpToUrl, rectInfo, contactUs } = useCommon();
+const { customStyle, jumpToUrl} = useCommon();
 const initParams = {
     tab: TabEnum.Recommend,
     wxappEntityId: "",
     name: "",
-    img: ''
+    img: '',
+    wxappId: "",
 }
 const modal = ref({ ...initParams });
-const { loadData, reloadData, isLoading, liveData } =
+const { loadData, reloadData,setToken, isLoading, liveData,getLink } =
     useSearchData(modal);
 const { wxappList, getWxData } = useWxappData();
 const isShowPrograma = ref<boolean>(false);
@@ -71,19 +72,20 @@ const handleClickSwitch = () => {
     isShowPrograma.value = !isShowPrograma.value;
 };
 const handleProgramaChange = (item) => {
-    modal.value.wxappEntityId = item.wxappid;
+    modal.value.wxappEntityId = item.id;
     modal.value.name = item.name;
     modal.value.img = item.img;
-    //获取直播列表
-
+    modal.value.wxappId = item.wxappId;
 };
 const handleClick = (item) => {
-    console.log(item);
+    console.log(item,'item');
+    getLink(item.courseId)
 }
 watch(() => modal.value.tab, (newVal) => {
     reloadData();
 })
 watch(()=>modal.value.wxappEntityId,()=>{
+    setToken()
     reloadData()
 })
 onShow(() => {

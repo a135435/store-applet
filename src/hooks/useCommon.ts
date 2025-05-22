@@ -35,6 +35,7 @@ export type JumpType =
   | "Message"
   | "Pay"
   | "InquiryChat"
+  | "Demo"
 export type JumpSwitchType = 
   | "Home"
   | "IntegralHome"
@@ -76,7 +77,8 @@ export default function () {
     VideoMyPage: RouteName.VideoMyPage,
     Inquiry:RouteName.Inquiry,
     Pay:RouteName.Pay,
-    InquiryChat:RouteName.InquiryChat
+    InquiryChat:RouteName.InquiryChat,
+    Demo:RouteName.Demo
   };
   const urlSwitchMap = {
     Home: RouteName.Home,

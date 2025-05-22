@@ -5,6 +5,7 @@ export const enum WxappApi {
   getBindWxapps = "/mall/getBindWxapps",
   getLiveCourseList = "/mall/getLiveCourseList",
   getLivLink = "/mall/getLivLink",
+  generateTokenForMall = '/appletToken/generateTokenForMall'
 }
 
 export async function getDefaultWxapp(unionId: string) {
@@ -27,7 +28,14 @@ export async function getLiveCourseList(params = {}) {
 
 export async function getLivLink(params = {}) {
   return JRequest.get({
-    url: sPlatformUrlWithStoreToken(`${WxappApi.getBindWxapps}`),
+    url: sPlatformUrlWithStoreToken(`${WxappApi.getLivLink}`),
+    params,
+  });
+}
+
+export async function generateTokenForMall(params = {}) {
+  return JRequest.get({
+    url: sPlatformUrlWithStoreToken(`${WxappApi.generateTokenForMall}`),
     params,
   });
 }

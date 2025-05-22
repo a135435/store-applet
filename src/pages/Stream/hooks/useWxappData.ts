@@ -5,18 +5,20 @@ import useCommon from "@/hooks/useCommon";
 import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user";
 export function useWxappData() {
   const { jumpToUrl } = useCommon();
-  const { unionId } = storeToRefs(useUserInfoStoreWithoutSetup());
+  const { unionId, token } = storeToRefs(useUserInfoStoreWithoutSetup());
   //会员绑定的公众号
   const bindWxappList = ref([]);
   //默认公众号
-  const defaultWxappList = ref([]);
+  const defaultWxappList = ref({});
   const loading = ref<boolean>(false);
   const wxappList = computed(() => {
-    if (bindWxappList.value.length > 0) {
-      return bindWxappList.value;
-    } else {
-      return defaultWxappList.value;
+    if(bindWxappList.value.length){
+      return bindWxappList.value
     }
+    if (Object.keys(defaultWxappList.value).length) {
+      return [defaultWxappList.value]
+    }
+    return []
   });
   const getWxappList = async () => {
     try {
@@ -43,7 +45,6 @@ export function useWxappData() {
     }
   };
   const getWxData = async () => {
-    console.log(token.value, "token.value");
     if (!token.value) {
       uni.showToast({
         title: `请先登录`,
@@ -55,8 +56,6 @@ export function useWxappData() {
       }, 2000);
       return;
     }
-  console.log(userInfo.value.encryptUnionId, "userInfo.value.encryptUnionId");
-
     bindWxappList.value = [];
     defaultWxappList.value = [];
     getWxappList();

@@ -1,10 +1,10 @@
 <template>
     <view class="stream-card">
         <view class="card-tag">
-            <image class="tag-icon" :src="typeMap[cardInfo.type].img" mode="aspectFill"></image>
-            <view class="tag-name">{{ typeMap[cardInfo.type].name }}</view>
+            <image class="tag-icon" :src="typeMap[cardInfo.playStatus].img" mode="aspectFill"></image>
+            <view class="tag-name">{{ typeMap[cardInfo.playStatus].name }}</view>
         </view>
-        <image class="card-img" mode="aspectFill" :src="cardInfo.img"></image>
+        <image class="card-img" mode="aspectFill" :src="transformSgMinioSrc(cardInfo.img)"></image>
         <view class="card-content">
             <view class="content-name">{{ cardInfo.frontTitle }}</view>
             <div class="content-time">{{ createTimeFormat(cardInfo.playStart,cardInfo.playEnd) }}</div>
@@ -17,6 +17,7 @@ import { createTimeFormat } from "@/utils/dateUtil";
 import playIcon from "@/static/images/stream/play.png";
 import liveIcon from "@/static/images/stream/live.png";
 import endIcon from "@/static/images/stream/end.png";
+import { transformSgMinioSrc } from "@/utils/S/urlUtils"
 const enum StreamEnum {
     /**即将开始 */
     REPLAY,

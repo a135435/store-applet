@@ -22,7 +22,7 @@ const tabs = [
         value: TabEnum.Recommend
     },
     {
-        name: '关注直播',
+        name: '看过的直播',
         value: TabEnum.Watch
     }
 ]
