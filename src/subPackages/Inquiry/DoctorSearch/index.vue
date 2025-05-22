@@ -68,7 +68,7 @@ const searchDoctor = () => {
   doctorSearch(params).then(res=>{
     doctorList.value.push(...res.records)
     console.log(res);
-    total.value = res.data.total
+    total.value = res.total
     uni.hideLoading();
   }).catch(err=>{
     uni.showToast({

@@ -1,8 +1,8 @@
 <template>
     <view class="message-in">
-        <image class="message-in-avatar" :src="defaultAvatar" mode="widthFix" />
+        <image class="message-in-avatar" :src="chatConversationDTO.doctorImg || defaultAvatar" mode="widthFix" />
         <view class="message-in-content">
-            <view class="message-in-content-name">{{ doctorInfo.name }}</view>
+            <view class="message-in-content-name">{{ chatConversationDTO.doctorName }}</view>
             <!-- 默认插槽 -->
             <view class="message-in-content-body">
                 <slot></slot>
@@ -12,16 +12,9 @@
 </template>
 <script setup lang="ts">
 import defaultAvatar from "@/static/images/user/defaultAvatar.jpg";
+import { useChat } from "@/hooks/useChat";
+const { chatConversationDTO } = useChat();
 
-const props = withDefaults(defineProps<{
-    doctorInfo: any
-}>(), {
-    doctorInfo: () => ({
-        // avatar: defaultAvatar,
-        avatar: '',
-        name: "用户"
-    })
-})
 </script>
 
 <style lang="scss" scoped>
