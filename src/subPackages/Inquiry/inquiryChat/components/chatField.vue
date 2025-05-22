@@ -44,13 +44,14 @@ import chatAddIcon from "@/static/images/inquiry/chatAddIcon.png";
 import photoIcon from "@/static/images/inquiry/photoIcon.png";
 import cameraIcon from "@/static/images/inquiry/cameraIcon.png";
 import userRectInfo from "@/hooks/useRectInfo";
-import { uploadImg } from "@/services/api/upload";
+import { uploadImg, uploadImgToCdn } from "@/services/api/upload";
 const { getRectSizeInfo, rectInfo } = userRectInfo();
 import { ref, computed } from "vue";
 import { onLoad, onShow } from "@dcloudio/uni-app";
-import { useChat } from "@/subPackages/Inquiry/hooks/useChat";
+import { useChat } from "@/hooks/useChat";
 const { sendMessage } = useChat();
-import { CustomMessageTypeEnum } from "@/subPackages/Inquiry/types/IM";
+import { CustomMessageTypeEnum } from "@/enum/IM";
+import { isEmpty } from "@/utils/isUtils";
 
 const props = defineProps({
     isOpenAddImage: {
@@ -66,42 +67,47 @@ interface handleImageType {
 const imgList = ref([]);
 /** 上传图片 */
 const handleImage = (e: handleImageType) => {
-        uni.showLoading({
-            title: '图片上传中...',
-            mask: true
-        })
-        uni.chooseImage({
-            count: 9,
-            sourceType: [`${e.type}`],
-            mediaType:['image'],
-            success: async (res) => {
-                console.log(res,'res');
-                const { tempFiles } = res;
-                for (const item of tempFiles as Array<any>) {
-                    const { path } = item;
-                    const src = await uploadImg({
-                        filePath: path,
-                    })
-                    imgList.value.push(src);
-                }
-                sendImgMessage();
-                uni.hideLoading();
-            },
-            fail: (err) => {
-                console.log(err,'err');
-                uni.showToast({
-                    title: `选择图片失败:${err.errMsg}`,
-                    icon: 'none'
+    uni.showLoading({
+        title: '图片上传中...',
+        mask: true
+    })
+    uni.chooseImage({
+        count: 9,
+        sourceType: [`${e.type}`],
+        mediaType:['image'],
+        success: async (res) => {
+            console.log(res,'res');
+            const { tempFiles } = res;
+            for (const item of tempFiles as Array<any>) {
+                const { path } = item;
+                const src = await uploadImgToCdn({
+                    filePath: path,
                 })
+                console.log(src,'src');
+                
+                imgList.value.push(src);
             }
-        })
+            sendImgMessage();
+            uni.hideLoading();
+        },
+        fail: (err) => {
+            console.log(err,'err');
+            uni.showToast({
+                title: `选择图片失败:${err.errMsg}`,
+                icon: 'none'
+            })
+        }
+    })
 }
 
 /** 发送图片消息 */
 const sendImgMessage = () => {
     console.log(imgList.value,'imgList');
     for (const item of imgList.value) {
-        sendMessage(item, CustomMessageTypeEnum.IMG);
+        sendMessage({
+            orgin:item.path,
+            orginCdn:item.cdnUrl,
+        }, CustomMessageTypeEnum.IMG);
     }
     imgList.value = [];
 }
@@ -132,7 +138,15 @@ const onChange = (e: any) => {
 
 const onConfirm = (e: any) => {
     console.log(e);
-    sendMessage(messageRef.value, CustomMessageTypeEnum.TEXT);
+    const messageText = messageRef.value.trim();
+    if(isEmpty(messageText)){
+        uni.showToast({
+            title: '请输入内容',
+            icon: 'none'
+        })
+        return;
+    }
+    sendMessage(messageText, CustomMessageTypeEnum.TEXT);
     messageRef.value = "";
 }
 

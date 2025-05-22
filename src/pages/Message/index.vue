@@ -14,7 +14,7 @@
       <view  v-if="MessageLoading" >
         <van-loading size="18px">加载中...</van-loading>
       </view>
-      <van-empty v-if="emptyRef && !MessageLoading" :image="messageIsEmpty"  description="暂无消息"/>
+      <van-empty v-if="messageList.length<1 && !MessageLoading" :image="messageIsEmpty"/>
       <van-empty v-else-if="!token" :image="NotLogged"  description="登录后查看"/>
       <van-button v-if="!token" custom-style="background: #1677FF;
                   border-radius: 4px 4px 4px 4px;
@@ -58,7 +58,6 @@ const { info,token } = storeToRefs(userInfoStore())
 const { jumpToUrl } = useCommon()
 const isNextPageFinishedRef = ref(false)
 const isNotnet = ref(false)
-const emptyRef = ref(false)
 const triggered = ref(false)
 async function onRefresh(){
   messagePageVO.current = 1

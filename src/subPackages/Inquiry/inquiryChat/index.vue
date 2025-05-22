@@ -1,17 +1,17 @@
 <template>
-  <InquiryCountDown :time="1747224000000" :status="0" />
+  <InquiryCountDown :time="endTime" :status="chatConversationDTO.consultationStatus" @end="endTimeFn" />
   <scroll-view
     scroll-y
     :style="scrollViewStyle"
     :scroll-into-view="scrollIntoViewId"
     @scroll="onScroll"
     scroll-with-animation
+    @scrolltoupper="onScrollToUpper"
   >
 
     <view class="inquiry-chat-content" @touchstart="onTouchstart" >
       <van-loading v-if="loadMessage" type="spinner" color="#1989fa" />
-      <TimeStamp :time="1747224000000" />
-      <MessageContainer v-for="item in messageList" :key="item.ID" :message="item" />
+      <MessageContainer v-for="(item,index) in messageList" :key="item.ID" :message="item" :lastMessageTime="messageList[index-1]?.time || 0" />
       <view id="lastElement"></view>
     </view>
   </scroll-view>
@@ -24,23 +24,45 @@
 import { computed, watch, ref, nextTick } from "vue";
 import InquiryCountDown from "@/subPackages/Inquiry/components/inquiryCountDown.vue";
 import MessageContainer from "@/subPackages/Inquiry/components/messageContainer.vue";
-import TimeStamp from "@/subPackages/Inquiry/components/timeStamp.vue";
 import ChatField from "@/subPackages/Inquiry/inquiryChat/components/chatField.vue";
 import { messageFlowEnum } from "@/enum/inquiryEnum";
 import { doctorRecommend } from "@/services/api/inquiry";
 import { onUnload, onShow } from "@dcloudio/uni-app";
+import dayjs from "dayjs";
 import userRectInfo from "@/hooks/useRectInfo";
 const { getRectSizeInfo, rectInfo } = userRectInfo();
-
-import { useChat } from "@/subPackages/Inquiry/hooks/useChat";
-const { messageList, scrollToElement, scrollIntoViewId, loadMessage } = useChat()
+import { InquiryStatusEnum } from "@/enum/inquiryEnum";
+import { useChat } from "@/hooks/useChat";
+const { messageList, scrollToElement, scrollIntoViewId, loadMessage, chatConversationDTO, imChatInstance } = useChat()
 
 const isOpenAddImage = ref(false);
+
+const onScrollToUpper = () => {
+  console.log('消息触顶');
+
+}
 
 /** 触发滚动 */
 const onScroll = (e: any) => {
 //   isOpenAddImage.value = false;
 };
+
+/** 倒计时结束问诊状态扭转到已完成 */
+const endTimeFn = () => {
+  console.log('问诊倒计时结束');
+  
+  chatConversationDTO.value.consultationStatus = InquiryStatusEnum.COMPLETED
+  // 两秒钟后不再接收消息
+  setTimeout(() => {
+    imChatInstance.consultationStatus = InquiryStatusEnum.COMPLETED
+  }, 2000);
+  
+}
+
+/** 计算结束时间*/
+const endTime = computed(() => {
+    return dayjs(chatConversationDTO.value.receiveStartTime).add(chatConversationDTO.value.duration, 'minutes').format('YYYY-MM-DD HH:mm:ss')
+})
 
 
 const onTouchstart = (e: any) => {
@@ -53,17 +75,19 @@ const onInputFocus = (e: any) => {
 
 const scrollViewStyle = computed(() => {
     scrollToElement();
+    /** 是否问诊中 */
+    const isConsulting = true
   return {
-    height: `calc(100vh - 40rpx - ${rectInfo.value.safeAreaBottom}rpx - 120rpx - ${isOpenAddImage.value ? "252rpx" : "0rpx"})`,
+    height: `calc(100vh - 40rpx - ${rectInfo.value.safeAreaBottom}rpx  - ${ isConsulting ? isOpenAddImage.value ? "372rpx" : "120rpx" : "0rpx"})`,
     transition: "all 0.2s ease-in-out",
   };
 });
 
 onShow(() => {
   getRectSizeInfo();
-  setTimeout(() => {
-    scrollToElement();
-  }, 1000);
+  uni.setNavigationBarTitle({
+    title: `${chatConversationDTO.value.doctorName}医生`
+  })
 });
 
 onUnload(() => {

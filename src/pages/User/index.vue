@@ -121,12 +121,13 @@ import { useTabbar } from "@/components/Tabbar/hooks/useTabbar";
 import contact from "@/static/images/user/contact.png";
 import recipeIcon from "@/static/images/user/recipeIcon.png";
 import recipeHintBG from "@/static/images/user/recipeHintBG.png";
+import {StoreTypeEnum} from "@/enum/storeNamesEnum";
 
 const { setSelectedTabKey, setTabbarDisplay } = useTabbar();
 const { presentLevel, isUseLevel } = useLevel();
 const userStore = useUserInfoStoreWithoutSetup();
 const { info: _userInfo, token } = storeToRefs(userStore);
-const { getStoreType , isUsingDistribution } = storeToRefs(systemStore());
+const { getStoreType , isUsingDistribution, storeType} = storeToRefs(systemStore());
 const { getRectSizeInfo, rectInfo } = userRectInfo();
 const userInfo = reactive({
   nickname: "",
@@ -269,7 +270,7 @@ const serviceItems = computed(()=>[
     name: "问诊单",
     url: RouteName.ListOfMedicalConsultations,
     count: 0,
-    isShow: true,
+    isShow: storeType.value === StoreTypeEnum.medicine,
   },
   {
     img: "../../static/images/user/myRecipe.png",

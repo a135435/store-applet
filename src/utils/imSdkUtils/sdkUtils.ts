@@ -1,18 +1,18 @@
 
 import { ref } from "vue"
 // import TIM, { type ChatSDK, type Message } from '@tencentcloud/chat';
-import { CustomMessageTypeEnum } from "@/subPackages/Inquiry/types/IM"
+import { CustomMessageTypeEnum } from "@/enum/IM"
 // import { CommentTypeEnum,CommentUserEnum} from "@/services/api/comments"
 // import { genUserSign,getHistoryComment,imSendComment,getAppInfo,getBannedMemberList,bindUserId} from "@/services/api/imComments"
 
-// import { queryHistoryMessage,getGenUserSign } from "@/services/api/chat"
-import { isEmpty } from "@/subPackages/Inquiry/utils/isUtils"
+import { queryHistoryMessage,getGenUserSign as getGenUserSignApi } from "@/services/api/chat"
+import { isEmpty } from "@/utils/isUtils"
 // import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user";
 
 import { useSystemStoreWithoutSetup } from "@/stores/modules/system";
 import { IMSDK,type SDKConfigType } from './IMSDK';
-import { IMLiveEventEnum, IMNetworkStateEnum } from "@/subPackages/Inquiry/types/IM"
-import { messageFlowEnum } from "@/subPackages/Inquiry/types/inquiryEnum";
+import { IMLiveEventEnum, IMNetworkStateEnum } from "@/enum/IM"
+import { InquiryStatusEnum, messageFlowEnum } from "@/enum/inquiryEnum";
 
 import TIM, { type ChatSDK, type Message } from '@tencentcloud/chat';
 
@@ -50,6 +50,8 @@ export class IMChat extends IMSDK {
     private getIMComment:(res: any) => void;
     /** 登录状态 */
     private loginStatus:boolean = false;
+    /** 当前问诊状态 */
+    consultationStatus:InquiryStatusEnum;
 
     private static instance:IMChat
     
@@ -199,22 +201,24 @@ export class IMChat extends IMSDK {
 
     /** 
      * 根据会话id获取历史消息
+     * @param ImConversationID IM会话id
+     * @param inquiryconversationID 问诊会话id
      * */
-    async getHistoryMessage(conversationID:string){
+    async getHistoryMessage(ImConversationID:string,inquiryconversationID:string){
         
         try {
-            // const { messageList  } = await queryHistoryMessage({
-            //     data:{
-            //         conversationID,
-            //     },
-            //     pageVO:{
-            //         current: 1,
-            //         size: 10,
-            //     }
-            // })
+            const { messageList  } = await queryHistoryMessage({
+                data:{
+                    conversationID:inquiryconversationID,
+                },
+                pageVO:{
+                    current: 1,
+                    size: 10,
+                }
+            })
 
             setTimeout(async () => {
-                const resp = await this._instance.getMessageList({conversationID})
+                const resp = await this._instance.getMessageList({conversationID:ImConversationID})
                 console.log(resp,'历史消息');
                 this.getIMComment(resp.data.messageList)
             }, 10);
@@ -227,9 +231,9 @@ export class IMChat extends IMSDK {
 
     /** 消息加工回显*/
     private messageProcessFn(data) {
+        if(this.consultationStatus != InquiryStatusEnum.CONSULTING) return
         let comment = [...data]
         
-
 
         this.getIMComment(comment)
     }
@@ -263,8 +267,7 @@ export class IMChat extends IMSDK {
     /**获取IM密钥 **/
     private async getGenUserSign(){
         try{
-            const {getGenUserSign} = await import("@/services/api/chat")
-            const resp = await getGenUserSign(this.userId)
+            const resp = await getGenUserSignApi(this.userId)
             //重置请求次数
             loadUserSign = 0
             return resp

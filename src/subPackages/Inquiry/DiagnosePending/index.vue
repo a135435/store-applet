@@ -1,12 +1,9 @@
 <template>
     <van-loading v-if="isLoading" type="spinner" color="#1989fa" style="position: absolute;top:50%;left: 50%;transform: translate(-50%,-50%);"/>
     <view v-else >
-        <InquiryCountDown :time="receiveDeadlineTime" :status="InquiryStatusEnum.WAITING" />
+        <InquiryCountDown :time="receiveDeadlineTime" :status="InquiryStatusEnum.WAITING" @end="getDeadline" />
         <view class="inquiry-dialogue-content">
-            <TimeStamp :time="createTime" />
-            <MessageContainer v-for="(item, index) in waitMessageList" :message="item" :key="item.ID" :doctorInfo="inquiryDoctorInfo" />
-            <!-- {{ messageList }} -->
-            <!-- <button @click="chatInitFn">初始化2</button> -->
+            <MessageContainer v-for="(item, index) in waitMessageList" :message="item" :key="item.ID" :lastMessageTime="0" />
         </view>
     </view>
 
@@ -18,26 +15,48 @@ import MessageContainer from "@/subPackages/Inquiry/components/messageContainer.
 import TimeStamp from "@/subPackages/Inquiry/components/timeStamp.vue";
 import { messageFlowEnum } from "@/enum/inquiryEnum";
 import { onLoad, onHide , onUnload } from "@dcloudio/uni-app";
-import { useChat } from "@/subPackages/Inquiry/hooks/useChat";
-const { chatInit, inquiryDoctorInfo, getLoginUserID,imLogin } = useChat()
+import { useChat } from "@/hooks/useChat";
+const { chatInit, chatConversationDTO, getLoginUserID,getOnlineMessage } = useChat()
 import { getPresCardInfo, getPresStatus } from "@/services/api/inquiry";
-import { CustomMessageTypeEnum, SYSMessageTypeEnum } from "@/subPackages/Inquiry/types/IM";
+import { CustomMessageTypeEnum, SYSMessageTypeEnum } from "@/enum/IM";
 import { RouteName } from "@/routes/enums/routeNameEnum"
 import { navigateTo, redirectTo, navigateBack, reLaunch } from "@/routes/utils/navigateUtils"
 import { InquiryStatusEnum } from "@/enum/inquiryEnum";
-import { CustomMessage } from "@/subPackages/Inquiry/utils/imSdkUtils/sdkUtils";
-/** 创建时间 */
-const createTime = ref<string>('');
+import dayjs from "dayjs";
+import useLogin from "@/hooks/useLogin"
+const { login } = useLogin()
 /** 接诊结束时间 */
 const receiveDeadlineTime = ref<string>('');
-const inquiryId = ref<string>("")
+/** 医生id */
+const doctorId = ref<string>("");
+/** 问诊单id */
+const inquiryId = ref<string>("");
+/** 是否是模板消息进入 */
+const isTemplate = ref<number>(0);
 onLoad((options) => {
     console.log(options,'options');
+    doctorId.value = options.doctorId;
     inquiryId.value = options.inquiryId;
-    getPresCardInfoFn();
+    isTemplate.value = options.isTemplate;
+    if (options.isTemplate == 1) {
+        login().then(() => {
+            getPresCardInfoFn();
+        })
+    }else{
+        getPresCardInfoFn();
+    }
+});
 
-    // chatInitFn()
-})
+const getDeadline = () => {
+    console.log('待接诊计时结束');
+    if (isTemplate.value == 1) return;
+    redirectTo({
+        url: RouteName.MedicalConsultationFormDetail,
+        props:{
+            id:doctorId.value,
+        }
+    })
+}
 
 /** 问诊卡数据 */
 const waitMessageList = ref([{
@@ -46,7 +65,8 @@ const waitMessageList = ref([{
         data:{},
         description:CustomMessageTypeEnum.PRES_CARD,
     },
-    customFlow: messageFlowEnum.out
+    customFlow: messageFlowEnum.out,
+    time: 0
 },{
     ID: "systemId",
     payload:{
@@ -64,10 +84,12 @@ const isLoading = ref<boolean>(false)
 const getPresCardInfoFn = async () => {
     isLoading.value = true;
     getPresCardInfo(inquiryId.value).then(res => {
-        createTime.value = res.createTime;
         receiveDeadlineTime.value = res.receiveDeadlineTime;
         waitMessageList.value[0].payload.data = JSON.stringify(res);
-        getPresStatusFn();
+        waitMessageList.value[0].time = dayjs(res.createTime).unix();
+        if(res.consultationStatus == InquiryStatusEnum.WAITING){
+            getPresStatusFn();
+        }
     }).catch(err => {
         uni.showToast({
             title: `获取问诊信息失败：${err}`,
@@ -90,13 +112,12 @@ const getPresCardInfoFn = async () => {
 
 /** 轮询问诊状态 */
 const getPresStatusFn = async () => {
-    getPresStatus(inquiryId.value).then(res => {
+    getPresStatus(doctorId.value).then(res => {
         if(res.consultationStatus === InquiryStatusEnum.WAITING){
             throw new Error('未接诊')
         }
-        // TODO
         if(res.consultationStatus === InquiryStatusEnum.CONSULTING){
-            Object.assign(inquiryDoctorInfo.value,res)
+            Object.assign(chatConversationDTO.value,res)
             chatInitFn(res.imUserId,res.imUserSig)
         }
         
@@ -112,9 +133,21 @@ const getPresStatusFn = async () => {
 }
 
 
-const chatInitFn = async (imUserId:string,userSig:string) => {
+const chatInitFn = async (imUserId:string,userSig?:string) => {
     await chatInit(imUserId,userSig)
-    imLogin()
+    getOnlineMessage().then(() => {
+        redirectTo({
+            url: RouteName.InquiryChat,
+            props:{
+                doctorId:doctorId.value,
+            }
+        })
+    }).catch(err => {
+        uni.showToast({
+            title: `IM登录失败：${err}`,
+            icon: 'none'
+        })
+    })
 }
 
 

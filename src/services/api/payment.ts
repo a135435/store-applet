@@ -128,6 +128,10 @@ export async function DeliveryPay(params:GetPayStatusParams ,requestNo:string ){
 export async function ToCheckOutPres(params:GetPayStatusParams){
     return JRequest.get({
         url:`${PaymentApiEnum.ToCheckOutPres}?code=${params.orderCode}`,
+        requestConfig:{
+            withToken:false,
+            extendResHeaders:['request-no']
+        }
     })
 }
 
@@ -156,7 +160,7 @@ export async function QueryOrderPaymentPres(params:GetPayStatusParams){
 /** 问诊单获取幂等性ID */
 export async function GetRequestNoPres(){
     return JRequest.get({
-        url:`${PaymentApiEnum.GetRequestNo}?timestamp=${new Date().getTime()}`,
+        url:`${PaymentApiEnum.GetRequestNoPres}?timestamp=${new Date().getTime()}`,
         requestConfig:{
             withToken:false
         }

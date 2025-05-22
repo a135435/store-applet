@@ -1,8 +1,10 @@
 <template>
     <view class="message-container">
+        
         <view class="message-container-content">
+            <TimeStamp :time="message.time" v-if="isOverOneMinute" />
             <message-in v-if="flowComputed === messageFlowEnum.in" :doctorInfo="doctorInfo">
-                <text-msg v-if="message.payload.description === CustomMessageTypeEnum.TEXT" :payload="message.payload" />
+                <text-msg :style="{width: '100%'}" v-if="message.payload.description === CustomMessageTypeEnum.TEXT" :payload="message.payload" />
                 <img-msg v-if="message.payload.description === CustomMessageTypeEnum.IMG" :payload="message.payload" />
                 <prescription-card v-if="message.payload.description === CustomMessageTypeEnum.FORMULARY_CARD" :payload="message.payload" />
             </message-in>
@@ -33,14 +35,27 @@ import hintMsg from "./messageComponents/messageModule/hintMsg.vue";
 import consultationCard from "./messageComponents/messageModule/consultationCard.vue";
 import prescriptionCard from "./messageComponents/messageModule/prescriptionCard.vue";
 import { messageFlowEnum } from "@/enum/inquiryEnum";
-import { CustomMessageTypeEnum } from "@/subPackages/Inquiry/types/IM";
+import { CustomMessageTypeEnum } from "@/enum/IM";
+import TimeStamp from "./timeStamp.vue";
+import dayjs from "dayjs";
 const props = defineProps<{
     message: any;
     /** IM用户信息 */
     IMUserId?: String
     /** 医生信息 */
     doctorInfo?: any
+    /** 上一条消息的时间 秒级别时间戳 */
+    lastMessageTime?: number
 }>()
+
+/** 判断上一条消息距离这一条是否超过一分钟 */
+const isOverOneMinute = computed(() => {
+    const current = dayjs.unix(props.message.time)
+    const last = dayjs.unix(props.lastMessageTime)
+
+    return current.diff(last, 'minute') > 0
+})
+
 
 /** 消息来源 （优先级：自定义消息类型 > 自定义消息来源 > 默认消息来源from字段和当前登录id对比） */
 const flowComputed = computed(() => {

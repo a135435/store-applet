@@ -8,9 +8,9 @@
 import dayjs from 'dayjs'
 import { computed } from 'vue'
 const props = withDefaults(defineProps<{
-    time: string
+    time: number
 }>(), {
-    time: ''
+    time: 0
 })
 
 const timeStamp = computed(() => {
@@ -18,7 +18,7 @@ const timeStamp = computed(() => {
         return '--'
     }
     const now = dayjs()
-    const time = dayjs(props.time)
+    const time = dayjs.unix(props.time)
     if (time.isSame(now, 'day')) {
         return time.format('HH:mm')
     }

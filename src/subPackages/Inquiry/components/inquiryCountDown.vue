@@ -1,6 +1,7 @@
 <template>
     <view class="inquiry-count-down">
         <view class="inquiry-count-down-time" v-if="diffRef > 0">
+            <view class="inquiry-count-down-text" v-if="props.status === InquiryStatusEnum.CONSULTING">问诊中，</view>
             <span v-if="countDownHours > 0" class="time-item">
                 <span class="time-number">{{ String(countDownHours).padStart(2, '0') }}</span>
                 <span class="time-unit">小时</span>
@@ -14,7 +15,9 @@
                 <span class="time-unit">秒</span>
             </span>
         </view>
-        <view class="inquiry-count-down-text">未接诊自动退</view>
+        <view class="inquiry-count-down-text"  v-if="props.status === InquiryStatusEnum.CONSULTING" >后结束</view>
+        <view class="inquiry-count-down-text"  v-if="props.status === InquiryStatusEnum.COMPLETED" >问诊已结束</view>
+        <view class="inquiry-count-down-text" v-if="props.status === InquiryStatusEnum.WAITING">未接诊自动退</view>
     </view>
 </template>
 <script lang="ts" setup>
@@ -33,6 +36,11 @@ const props = withDefaults(defineProps<{
     time: '',
     status: InquiryStatusEnum.PENDING
 })
+
+/** 倒计时结束 */
+const emits = defineEmits<{
+    (e: 'end'): void
+}>()
 
 const countDownHours = ref(0);
 const countDownMinutes = ref(0);
@@ -54,6 +62,7 @@ const countDown = () => {
     diffRef.value = end.diff(now);
 
     if (diffRef.value <= 0) {
+        emits('end');
         resetCountDown();
         return;
     }
