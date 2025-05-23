@@ -111,9 +111,11 @@ export function useSearchData(modal: Ref<any>) {
   const getLink = async (id: string) => {
     try {
       const params: any = {
-        courseId: id,
-        unionId: unionId.value,
-        wxappId: modal.value.wxappEntityId,
+        data:{
+          courseId: id,
+          unionId: unionId.value,
+          wxappEntityId: modal.value.wxappEntityId,
+        }
       };
       uni.showLoading({
         title: "生成中...",
@@ -211,8 +213,10 @@ export function useSearchData(modal: Ref<any>) {
         mask: true,
       });
       const params = {
-        unionId: unionId.value,
-        wxappId: modal.value.wxappEntityId,
+        data:{
+          unionId: unionId.value,
+          wxappEntityId: modal.value.wxappEntityId,
+        }
       };
       const token = await generateTokenForMall(params);
       h5Token.value = token;
