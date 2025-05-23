@@ -1,5 +1,5 @@
 <template>
-  <view class="medical-card" @click.stop="JumpTo">
+  <view class="medical-card" @click.stop="jumpToUrl('PrescriptionFormDetail', {id:info.id})">
     <view class="medical-top">
       <text class="doctor-name">{{ info.patientName }}</text>
       <text class="doctor-position">{{ info.patientSex }} | {{info.patientAge}}岁</text>
