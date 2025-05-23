@@ -6,11 +6,12 @@
     :scroll-into-view="scrollIntoViewId"
     @scroll="onScroll"
     scroll-with-animation
-    @scrolltoupper="onScrollToUpper"
+    @scrolltoupper="msgLoadMore"
+    upper-threshold="100"
   >
 
     <view class="inquiry-chat-content" @touchstart="onTouchstart" >
-      <van-loading v-if="loadMessage" type="spinner" color="#1989fa" />
+      <LoadLoading :show="messageLoadInfo.loading" :status="messageLoadInfo.loadStatus as 'loading' | 'noData'" />
       <MessageContainer v-for="(item,index) in messageList" :key="item.ID" :message="item" :lastMessageTime="messageList[index-1]?.time || 0" />
       <view id="lastElement"></view>
     </view>
@@ -25,6 +26,7 @@ import { computed, watch, ref, nextTick } from "vue";
 import InquiryCountDown from "@/subPackages/Inquiry/components/inquiryCountDown.vue";
 import MessageContainer from "@/subPackages/Inquiry/components/messageContainer.vue";
 import ChatField from "@/subPackages/Inquiry/inquiryChat/components/chatField.vue";
+import LoadLoading from "@/components/LoadLoading/index.vue";
 import { messageFlowEnum } from "@/enum/inquiryEnum";
 import { doctorRecommend } from "@/services/api/inquiry";
 import { onUnload, onShow } from "@dcloudio/uni-app";
@@ -33,14 +35,10 @@ import userRectInfo from "@/hooks/useRectInfo";
 const { getRectSizeInfo, rectInfo } = userRectInfo();
 import { InquiryStatusEnum } from "@/enum/inquiryEnum";
 import { useChat } from "@/hooks/useChat";
-const { messageList, scrollToElement, scrollIntoViewId, loadMessage, chatConversationDTO, imChatInstance } = useChat()
+const { messageList, scrollToElement, scrollIntoViewId, chatConversationDTO, imChatInstance, msgLoadMore, messageLoadInfo } = useChat()
 
 const isOpenAddImage = ref(false);
 
-const onScrollToUpper = () => {
-  console.log('消息触顶');
-
-}
 
 /** 触发滚动 */
 const onScroll = (e: any) => {
@@ -54,7 +52,7 @@ const endTimeFn = () => {
   chatConversationDTO.value.consultationStatus = InquiryStatusEnum.COMPLETED
   // 两秒钟后不再接收消息
   setTimeout(() => {
-    imChatInstance.consultationStatus = InquiryStatusEnum.COMPLETED
+    imChatInstance.value.consultationStatus = InquiryStatusEnum.COMPLETED
   }, 2000);
   
 }

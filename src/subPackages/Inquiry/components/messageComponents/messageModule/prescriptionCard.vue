@@ -3,21 +3,25 @@
     <view class="prescription-card-header">
       <image :src="prescriptionCardIcon" class="prescription-card-header-icon" mode="widthFix" />
       <view class="prescription-card-header-title">处方单</view>
-      <view class="prescription-card-header-link">详情<van-icon name="arrow" /></view>
+      <view class="prescription-card-header-link" @click="handleDetail">详情<van-icon name="arrow" /></view>
     </view>
     <view class="prescription-card-body">
       <view class="prescription-card-body-item">
         <view class="prescription-card-body-item-title">患者</view>
-        <view class="prescription-card-body-item-content">朱颜（男 82岁）</view>
-      </view>
-      <view class="prescription-card-body-item">
-        <view class="prescription-card-body-item-title">诊断</view>
-        <view class="prescription-card-body-item-content">朱颜（男 82岁）</view>
-      </view>
-      <view class="prescription-card-body-item">
-        <view class="prescription-card-body-item-title">诊断</view>
         <view class="prescription-card-body-item-content">
-          <PharmaceuticalInformation :Pharmaceutical_information_list="Pharmaceutical_information_list" />
+          {{ prescriptionCardData.patientName }}
+          （{{prescriptionCardData.patientSex}}
+          {{ prescriptionCardData.patientAge }}岁）
+        </view>
+      </view>
+      <view class="prescription-card-body-item">
+        <view class="prescription-card-body-item-title">诊断</view>
+        <view class="prescription-card-body-item-content">{{prescriptionCardData.clinicalDiagnosis}}</view>
+      </view>
+      <view class="prescription-card-body-item">
+        <view class="prescription-card-body-item-title">Rp</view>
+        <view class="prescription-card-body-item-content">
+          <PharmaceuticalInformation :Pharmaceutical_information_list="prescriptionCardData.presRpList" />
         </view>
       </view>
       <van-divider custom-style="margin: 20rpx 0;" />
@@ -33,10 +37,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref, computed } from "vue";
 import prescriptionCardIcon from "@/static/images/inquiry/prescriptionCardIcon.png";
 import PharmaceuticalInformation from "@/components/PharmaceuticalInformation/index.vue";
 import drugAbnormal from "@/subPackages/Inquiry/components/drugAbnormal.vue";
+import { navigateTo } from "@/routes/utils/navigateUtils";
+import { RouteName } from "@/routes/enums/routeNameEnum";
 
 import { CustomMessageTypeEnum } from "@/enum/IM";
 import { CustomMessage } from "@/utils/imSdkUtils/sdkUtils";
@@ -50,6 +56,17 @@ const props = withDefaults(defineProps<{
     })
 })
 
+const handleDetail = () => {
+  navigateTo({
+    url: RouteName.PrescriptionFormDetail,
+    props: {
+      id: prescriptionCardData.value.id
+    }
+  })
+}
+const prescriptionCardData = computed(() => {
+  return JSON.parse(props.payload.data).content;
+});
 
 const showDrugAbnormal = ref(false)
 const handlePay = () => {
@@ -57,17 +74,7 @@ const handlePay = () => {
   showDrugAbnormal.value = true
 }
 
-const Pharmaceutical_information_list = [{
-  name:'地蓝片',
-  specification:'0.1g*24片',
-  measurement:'2',
-  dose_frequency:'口服 一日三次 每次2片',
-},{
-  name:'海蒂胶囊',
-  specification:'0.24g*12粒',
-  measurement:'1',
-  dose_frequency:'口服 一日三次 每次2粒',
-}]
+const Pharmaceutical_information_list = []
 
 </script>
 
