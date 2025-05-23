@@ -70,7 +70,7 @@
     <view v-if="model.pdfMinioUrl" class="pre-bottom" @click="toAgreement">
       查看原始处方<van-icon name="arrow" />
     </view>
-    <view class="footer">
+    <view v-if="preFrom.status == PrescriptionStatus.Available" class="footer">
       <van-button
           @click="viewPres()"
           round
@@ -100,6 +100,8 @@ import pharmaceuticalInformation from "@/components/PharmaceuticalInformation/ho
 import {useCommon} from "@/hooks";
 import ToastBanner from "@/components/ToastBanner/index.vue";
 import {previewDocumentByUrl} from "@/utils/fileUtils";
+import {Pres} from "@/services/api/Order";
+import {PrescriptionStatus} from "@/enum/orderTypesEnum";
 const { jumpToUrl } = useCommon()
 const {preFrom, PrescriptionStatus_list} = pre()
 const messageRef = ref({
@@ -122,7 +124,22 @@ async function preInt() {
   }
 }
 const viewPres = async () => {
-  console.log(111)
+  const params = {
+    data: {
+      cartItemVOList: preFrom.presRpList.map((item)=>{
+        return {
+          productId: item.productId,
+          specId: item.specId,
+          count: item.count,
+        }
+      }),
+    },
+  };
+  const res = Pres(params)
+  const routeProps = {
+    orderInfo: encodeURIComponent(JSON.stringify(res)),
+  };
+  jumpToUrl('OrderConfirm', routeProps)
   // jumpToUrl('OrderConfirm',{
   //   orderInfo: orderInfo,
   //   placeOrder:props.placeOrderKey
