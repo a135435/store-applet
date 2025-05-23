@@ -112,6 +112,7 @@ const getPresCardInfoFn = async () => {
 
 /** 轮询问诊状态 */
 const getPresStatusFn = async () => {
+    
     getPresStatus(doctorId.value).then(res => {
         if(res.consultationStatus === InquiryStatusEnum.WAITING){
             throw new Error('未接诊')
@@ -150,6 +151,9 @@ const chatInitFn = async (imUserId:string,userSig?:string) => {
     })
 }
 
+/** 退出页面取消轮询 */
+onUnload(() => {
+})
 
 onLoad(() => {
     console.log("onLoad1");
