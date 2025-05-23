@@ -39,6 +39,7 @@ const props = withDefaults(defineProps<Props>(), {
 })
 const jumpTo = async () => {
   getPresStatus(props.info.contactUserId).then(async res => {
+    console.log(1111)
     if (res.consultationStatus === InquiryStatusEnum.WAITING) {
       throw new Error('未接诊')
     }
@@ -59,7 +60,12 @@ const jumpTo = async () => {
         })
       })
     }else {
-      await getOfflineMessage()
+      Object.assign(chatConversationDTO.value, res)
+      getOfflineMessage()
+      jumpToUrl('InquiryChat',{
+            doctorId:props.info.contactUserId
+          }
+      )
     }
   }).catch(async err => {
     await uni.showToast({
