@@ -178,7 +178,7 @@ const isAllergyHi_list = ref<btnObj[]>([
         check:false
     },
     {
-        name:"其它",
+        name:"其他",
         check:false
     }
 ]);

@@ -1,6 +1,5 @@
 <template>
-  <view class="medical-card" >
-<!--    @click="jumpToUrl('MedicalConsultationFormDetail',{id:props.info.id})"-->
+  <view class="medical-card" @click="jumpToUrl('MedicalConsultationFormDetail',{id:props.info.id})">
     <view class="medical-top">
       <van-image style="margin: 0; padding: 0;height: auto;" fit="fill" width="48rpx" height="48rpx" :src='props.info.doctorImg || medicalDoctor'/>
       <text class="doctor-name">{{ props.info.doctorName || '-' }}</text>
@@ -28,72 +27,25 @@
     <view v-if="props.info.auditFormularyIds &&
     (props.info.consultationStatus === medicalConsultationStatus.InConsultation || props.info.consultationStatus === medicalConsultationStatus.Completed)"
           class="medical-bottom">
-      <van-button custom-style="background: #1677FF;
-      border-radius: 4px 4px 4px 4px;
-      font-weight: 500;
-      font-size: 14px;
-      color: #FFFFFF;
-      line-height: 22px;
-      text-align: left;
-      font-style: normal;
-      text-transform: none;
-      padding: 6rpx 24rpx;
-      float:right;
-      height: 56rpx;"
+      <view class="medical-bottom-left"
                   @click.stop="jumpToUrl(props.info.auditFormularyIds.length > 1?'ListOfPrescriptions':'PrescriptionFormDetail',
                   {id:props.info.auditFormularyIds[0]}
-                  )">查看用药</van-button>
-      <van-button custom-style="background: #ECF5FF;
-      border-radius: 8rpx 8rpx 8rpx 8rpx;
-      font-weight: 500;
-      font-size: 28rpx;
-      color: #1677FF;
-      line-height: 44rpx;
-      text-align: left;
-      font-style: normal;
-      text-transform: none;
-      padding: 6rpx 24rpx;
-      float:right;
-      height: 56rpx;
-      margin-right: 16rpx;"
-                  @click.stop="jumpTo">问诊记录</van-button>
+                  )">查看用药</view>
+      <view class="medical-bottom-right"
+                  @click.stop="jumpTo">问诊记录</view>
     </view>
     <view v-else-if="props.info.consultationStatus === medicalConsultationStatus.PendingPayment" class="medical-bottom">
-      <van-button custom-style="background: #1677FF;
-      border-radius: 4px 4px 4px 4px;
-      font-weight: 500;
-      font-size: 14px;
-      color: #FFFFFF;
-      line-height: 22px;
-      text-align: left;
-      font-style: normal;
-      text-transform: none;
-      padding: 6rpx 24rpx;
-      float:right;
-      height: 56rpx;"
-      @click.stop="jumpToUrl('Pay',{isInquiryOrder:1,orderCode:props.info.code,doctorId:props.info.doctorId,inquiryId:props.info.id})">去支付</van-button>
+      <view class="medical-bottom-right"
+      @click.stop="jumpToUrl('Pay',{isInquiryOrder:1,orderCode:props.info.code,doctorId:props.info.doctorId,inquiryId:props.info.id})">去支付</view>
     </view>
     <view v-else class="medical-bottom">
-      <van-button custom-style="background: #1677FF;
-      border-radius: 4px 4px 4px 4px;
-      font-weight: 500;
-      font-size: 14px;
-      color: #FFFFFF;
-      line-height: 22px;
-      text-align: left;
-      font-style: normal;
-      text-transform: none;
-      padding: 6rpx 24rpx;
-      float:right;
-      height: 56rpx;"
-                  @click.stop="jumpTo">问诊记录</van-button>
+      <view class="medical-bottom-right"
+      @click.stop="jumpTo">问诊记录</view>
     </view>
   </view>
 </template>
 <script lang="ts" setup>
 import { ref, reactive, computed } from 'vue'
-import { RouteName } from '@/routes/enums/routeNameEnum';
-import { navigateTo } from '@/routes/utils/navigateUtils';
 import medicalDoctor from "@/static/images/user/medicalConsultation/medicalDoctor.png"
 import type {medicalConsultations_list} from "@/subPackages/User/ListOfMedicalConsultations/hooks/type";
 import medicalConsultations from "@/subPackages/User/ListOfMedicalConsultations/hooks";
@@ -103,7 +55,7 @@ import {getPresStatus} from "@/services/api/inquiry";
 import {InquiryStatusEnum} from "@/enum/inquiryEnum";
 import UserMessage from "@/pages/Message/hooks/useMessage";
 import {useChat} from "@/hooks/useChat";
-const { DisplayMessage,Message_time,title_list,watchImChatInstance }  = UserMessage()
+const { watchImChatInstance }  = UserMessage()
 const { chatInit, chatConversationDTO, getLoginUserID,getOnlineMessage,getOfflineMessage } = useChat()
 const { jumpToUrl } = useCommon()
 const {
@@ -217,6 +169,7 @@ const jumpTo = async () => {
     margin: 0 24rpx 24rpx 24rpx;
     .medical-detail-col{
       margin-bottom: 24rpx;
+      overflow: hidden;
       .medical-detail-col-l{
         font-weight: 400;
         font-size: 28rpx;
@@ -243,6 +196,39 @@ const jumpTo = async () => {
   .medical-bottom{
     height: 56rpx;
     padding:  0 24rpx;
+    .medical-bottom-left{
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #ECF5FF;
+      border-radius: 8rpx 8rpx 8rpx 8rpx;
+      font-weight: 500;
+      font-size: 28rpx;
+      color: #1677FF;
+      line-height: 44rpx;
+      text-align: left;
+      font-style: normal;
+      text-transform: none;
+      padding: 6rpx 24rpx;
+      float:right;
+      margin-right: 16rpx;
+    }
+    .medical-bottom-right{
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #1677FF;
+      border-radius: 4px 4px 4px 4px;
+      font-weight: 500;
+      font-size: 14px;
+      color: #FFFFFF;
+      line-height: 22px;
+      text-align: left;
+      font-style: normal;
+      text-transform: none;
+      padding: 3px 12px;
+      float: right;
+    }
   }
 }
 </style>

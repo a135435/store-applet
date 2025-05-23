@@ -20,7 +20,9 @@ export default function pre() {
         presRpList: [
             {
                 id: '',
+                productId:"",
                 productName: "",
+                specId:"",
                 specName: "",
                 routeOfAdministration: 0,
                 routeOfAdministrationOther: "",
