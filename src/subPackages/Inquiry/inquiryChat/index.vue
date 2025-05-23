@@ -4,7 +4,6 @@
     scroll-y
     :style="scrollViewStyle"
     :scroll-into-view="scrollIntoViewId"
-    @scroll="onScroll"
     scroll-with-animation
     @scrolltoupper="msgLoadMore"
     upper-threshold="100"
@@ -17,6 +16,7 @@
     </view>
   </scroll-view>
   <ChatField
+    v-if="chatConversationDTO.consultationStatus == InquiryStatusEnum.CONSULTING"
     v-model:isOpenAddImage="isOpenAddImage"
     @onInputFocus="onInputFocus"
   />
@@ -39,16 +39,8 @@ const { messageList, scrollToElement, scrollIntoViewId, chatConversationDTO, imC
 
 const isOpenAddImage = ref(false);
 
-
-/** 触发滚动 */
-const onScroll = (e: any) => {
-//   isOpenAddImage.value = false;
-};
-
 /** 倒计时结束问诊状态扭转到已完成 */
 const endTimeFn = () => {
-  console.log('问诊倒计时结束');
-  
   chatConversationDTO.value.consultationStatus = InquiryStatusEnum.COMPLETED
   // 两秒钟后不再接收消息
   setTimeout(() => {
@@ -74,7 +66,7 @@ const onInputFocus = (e: any) => {
 const scrollViewStyle = computed(() => {
     scrollToElement();
     /** 是否问诊中 */
-    const isConsulting = true
+    const isConsulting = chatConversationDTO.value.consultationStatus == InquiryStatusEnum.CONSULTING
   return {
     height: `calc(100vh - 44rpx - ${rectInfo.value.safeAreaBottom}rpx  - ${ isConsulting ? isOpenAddImage.value ? "372rpx" : "120rpx" : "0rpx"})`,
     transition: "all 0.2s ease-in-out",
