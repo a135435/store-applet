@@ -34,6 +34,8 @@ import imgMsg from "./messageComponents/messageModule/imgMsg.vue";
 import hintMsg from "./messageComponents/messageModule/hintMsg.vue";
 import consultationCard from "./messageComponents/messageModule/consultationCard.vue";
 import prescriptionCard from "./messageComponents/messageModule/prescriptionCard.vue";
+import { useChat } from "@/hooks/useChat";
+const { chatConversationDTO } = useChat()
 import { messageFlowEnum } from "@/enum/inquiryEnum";
 import { CustomMessageTypeEnum } from "@/enum/IM";
 import TimeStamp from "./timeStamp.vue";
@@ -57,6 +59,7 @@ const isOverOneMinute = computed(() => {
 })
 
 
+
 /** 消息来源 （优先级：自定义消息类型 > 自定义消息来源 > 默认消息来源from字段和当前登录id对比） */
 const flowComputed = computed(() => {
     /** 如果自定义消息类型是系统消息，则消息来源为系统 */
@@ -67,7 +70,7 @@ const flowComputed = computed(() => {
         return props.message.customFlow
     }
     /** 默认消息来源 */
-    return props.message.from == props.IMUserId ? messageFlowEnum.in : messageFlowEnum.out
+    return JSON.parse(props.message.payload.data).fromUserId == chatConversationDTO.value.doctorId ? messageFlowEnum.in : messageFlowEnum.out
 })
 
 const messageContent = computed(() => {

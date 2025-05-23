@@ -60,13 +60,19 @@ export class IMSDK{
             this._instance.off(TIM.EVENT.NET_STATE_CHANGE,()=>{});
             await this._instance.destroy();
             // 清除自定义监听事件
-            this.eventMap.clear();
+            this.clearEventListeners();
             this._instance = null
         }
         catch(err){
-            console.log('登出异常'+err); 
+            console.error('登出异常:', err); 
         } 
     }
+
+    /** 清除所有自定义事件监听器 */
+    clearEventListeners() {
+        this.eventMap.clear();
+    }
+
     /**加入频道
      * @param groupID 群聊ID
      */
@@ -76,7 +82,7 @@ export class IMSDK{
             this.emits(IMLiveEventEnum.SUCCEED_GROUP);
         }
         catch(e){
-            console.log("加入群组失败"+e)
+            console.error("加入群组失败:", e)
         }
     }
 
