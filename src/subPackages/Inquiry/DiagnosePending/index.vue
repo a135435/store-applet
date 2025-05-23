@@ -175,6 +175,7 @@ const getPresStatusFn = async () => {
         
         if(res.consultationStatus === InquiryStatusEnum.CONSULTING){
             stopPolling();
+            chatConversationDTO.value.doctorId = doctorId.value
             Object.assign(chatConversationDTO.value, res);
             await chatInitFn(res.imUserId, res.imUserSig);
         }

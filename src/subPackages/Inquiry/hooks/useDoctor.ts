@@ -33,6 +33,7 @@ export const useDoctor = () => {
                 })
                 uni.hideLoading();
             }else if(consultationStatus == 3){
+                chatConversationDTO.value.doctorId = doctorDetail.id
                 Object.assign(chatConversationDTO.value,imConversationDTO)
                 await chatInit(imConversationDTO.imUserId,imConversationDTO.imUserSig)
                 getOnlineMessage().then(() => {

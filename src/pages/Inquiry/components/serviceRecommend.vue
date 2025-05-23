@@ -3,7 +3,7 @@
     <template v-for="(item, index) in serviceList" :key="index">
       <view
         class="serviceItem"
-        @click="slideTo(item.url)"
+        @click="slideTo(item.url,item.props)"
         :style="{ backgroundImage: `url(${item.iconPath})` }"
         v-if="item.type != 'contact'"
       >
@@ -14,7 +14,6 @@
       <button v-else open-type="contact" 
       class="serviceItem"
       :style="{ backgroundImage: `url(${item.iconPath})` }"
-
       >
           <view class="item-info">{{ item.title }}</view>
           <view class="item-desc">{{ item.desc }}</view>
@@ -29,38 +28,56 @@ import { ref } from "vue";
 import serviceABg from "@/static/images/inquiry/serviceABg.png";
 import serviceBBg from "@/static/images/inquiry/serviceBBg.png";
 import arrowCircleRight from "@/static/images/inquiry/arrow-circle-right.png";
-const serviceList = ref([
+import { RouteName } from "@/routes/enums/routeNameEnum";
+import { navigateTo } from "@/routes/utils/navigateUtils";
+
+interface IServiceItem {
+  type?: string;
+  url?: RouteName;
+  props?: any;
+  iconPath: string;
+  title: string;
+  desc: string;
+}
+
+const serviceList = ref<IServiceItem[]>([
   {
     type: "contact",
-    url: "1",
     iconPath: serviceABg,
     title: "医生助理",
     desc: "帮你找名医",
   },
   {
-    url: "1",
+    url: RouteName.ListOfPrescriptions,
+    props:{},
     iconPath: serviceABg,
     title: "我的处方",
-    desc: "去支付",
+    desc: "去支付"
   },
   {
-    url: "1",
+    url: RouteName.Cate,
+    props: {
+      backUrl: "Inquiry",
+      type:1
+    },
     iconPath: serviceBBg,
     title: "药品专区",
     desc: "购药送货上门",
   },
   {
-    url: "1",
+    url: RouteName.ListOfMedicalConsultations,
+    props:{},
     iconPath: serviceABg,
     title: "问诊记录",
     desc: "找医生复诊",
   },
 ]);
 
-const slideTo = (url: string) => {
-  // uni.navigateTo({
-  //   url: url,
-  // });
+const slideTo = (url: RouteName, props: any) => {
+  navigateTo({
+    url: url,
+    props: props,
+  });
 };
 </script>
 
