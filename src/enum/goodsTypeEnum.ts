@@ -42,3 +42,23 @@ export const enum GoodsSaleSceneEnum {
     /**社群 */
     Group,
 }
+
+export const enum StorePageEnum {
+    /**商城列表 */
+    GOODSLIST = 1,
+    /**商品详情 */
+    GOODSDETAIL,
+    /**确认订单 */
+    CONFIRMORDER,
+    /**地址列表 */
+    ADDRESSLIST,
+    /**编辑地址 */
+    EDITADDRESS,
+}
+
+export const enum MediaTypeEnum {
+    /**图片 */
+    Image = 0,
+    /**视频 */
+    Video = 1,
+}
