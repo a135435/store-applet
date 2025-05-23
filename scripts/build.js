@@ -4,7 +4,7 @@ const { cleanupByDirectory, coverFileContentByPath, filterLargeImages } = requir
 const Prebuild_Directory = './scripts/preBuild';
 const Mp_Project_Directory = './src';
 /** 过滤图片大小 kb */
-const IMAGESIZE = 3;
+const IMAGESIZE = 2;
 /** 压缩图片大小 kb */
 const COMPRESSSIZEKB = 10;
 
