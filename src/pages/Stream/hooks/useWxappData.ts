@@ -6,7 +6,7 @@ import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user";
 export function useWxappData() {
   const { jumpToUrl } = useCommon();
   const { unionId, token } = storeToRefs(useUserInfoStoreWithoutSetup());
-  //会员绑定的公众号
+  //会员绑定的公众号11
   const bindWxappList = ref([]);
   //默认公众号
   const defaultWxappList = ref({});
