@@ -32,7 +32,26 @@ function formatTimeToCommentDisplay(_inputTime) {
     const formattedTime = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
     return `${formattedDate} ${formattedTime}`
 }
+// 消息时间展示
+function formatDate(date) {
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const yesterday = new Date(today);
+    yesterday.setDate(yesterday.getDate() - 1);
 
+    const givenDate = new Date(date);
+
+    if (givenDate >= today && givenDate <= now) {
+        // 当天时间，显示时和分
+        return givenDate.getHours() + ":" + (givenDate.getMinutes() < 10 ? '0' : '') + givenDate.getMinutes();
+    } else if (givenDate >= yesterday && givenDate < today) {
+        // 昨天的时间，显示“昨天”
+        return "昨天";
+    } else {
+        // 昨天以前的时间，显示年月日
+        return givenDate.getFullYear() + "-" + (givenDate.getMonth() + 1) + "-" + givenDate.getDate();
+    }
+}
 const title_list = ["主任医师" ,"副主任医师" ,"主治医师" ,"住院医师" ,"医士"]
 const { info,token } = storeToRefs(userInfoStore())
 const watchImChatInstanceInit = ref<boolean>(false)
@@ -43,8 +62,12 @@ const watchImChatInstance = () => {
                 lastMsgType: event[0].lastMessage.payload.description,
                 lastContent: JSON.parse(event[0].lastMessage.payload.data).content,
                 lastContentTime: formatTimeToCommentDisplay(event[0].lastMessage.lastTime),
-                contactUserId: event[0].conversationID.slice(3)
+                contactUserId: event[0].conversationID.slice(3),
+                unreadCount:event[0].lastMessage.isPeerRead,
             }
+            console.log(formatTimeToCommentDisplay(event[0].lastMessage.lastTime))
+            console.log("================")
+            console.log(event[0])
             let index = messageList.value.findIndex(e => e.contactUserId == messageData.contactUserId)
             if (index == -1) {
                 // 先插入以防同步触发回调
@@ -57,12 +80,20 @@ const watchImChatInstance = () => {
                     messageList.value.shift()
                 })
             } else {
-                let temp = messageList.value[0]
-                messageList.value[0] = {
-                    ...messageList.value[index],
-                    ...messageData
+                if (index != 0){
+                    let temp = messageList.value[0]
+                    messageList.value[0] = {
+                        ...messageList.value[index],
+                        ...messageData
+                    }
+                    messageList.value[index] = temp
+                }else {
+                    messageList.value[0] = {
+                        ...messageList.value[0],
+                        ...messageData
+                    }
                 }
-                messageList.value[index] = temp
+
             }
         });
         watchImChatInstanceInit.value = true
@@ -128,7 +159,7 @@ export default function UserMessage() {
                 case LastContentTypeEnum.IMG:
                     current = '[图片]'
                     break
-                case LastContentTypeEnum.INTERROGATION_CARD:
+                case LastContentTypeEnum.PRES_CARD:
                     current = '[问诊卡]'
                     break
                 case LastContentTypeEnum.FORMULARY_CARD:
@@ -142,31 +173,6 @@ export default function UserMessage() {
             return current;
         }
     })
-    // 消息时间展示
-    const Message_time = computed(() => {
-        return(val:string)=>{
-            return formatDate(val);
-        }
-    })
-    function formatDate(date) {
-        const now = new Date();
-        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-        const yesterday = new Date(today);
-        yesterday.setDate(yesterday.getDate() - 1);
-
-        const givenDate = new Date(date);
-
-        if (givenDate >= today && givenDate <= now) {
-            // 当天时间，显示时和分
-            return givenDate.getHours() + ":" + (givenDate.getMinutes() < 10 ? '0' : '') + givenDate.getMinutes();
-        } else if (givenDate >= yesterday && givenDate < today) {
-            // 昨天的时间，显示“昨天”
-            return "昨天";
-        } else {
-            // 昨天以前的时间，显示年月日
-            return givenDate.getFullYear() + "-" + (givenDate.getMonth() + 1) + "-" + givenDate.getDate();
-        }
-    }
     return {
         messageList,
         messagePageVO,
@@ -174,7 +180,7 @@ export default function UserMessage() {
         getMessageList,
         handleLoad,
         DisplayMessage,
-        Message_time,
+        formatDate,
         title_list,
         watchImChatInstance,
     }

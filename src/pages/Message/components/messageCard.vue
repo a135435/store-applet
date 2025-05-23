@@ -9,7 +9,7 @@
             <text class="doctor-name">{{ props.info.nickname }}</text>
             <text class="doctor-position">{{ title_list[props.info.title + 1]}} | {{ props.info.institutionName }}</text>
           </view>
-          <view class="message-time">{{ Message_time(props.info.lastContentTime) }}</view>
+          <view class="message-time">{{ formatDate(props.info.lastContentTime) }}</view>
         </view>
         <view class="message-chatting">
           {{ DisplayMessage({type:props.info.lastMsgType, value:props.info.lastContent}) }}
@@ -30,7 +30,7 @@ import {redirectTo} from "@/routes/utils/navigateUtils";
 import {RouteName} from "@/routes/enums/routeNameEnum";
 const { chatInit, chatConversationDTO, getLoginUserID,getOnlineMessage,getOfflineMessage } = useChat()
 const { jumpToUrl } = useCommon()
-const { DisplayMessage,Message_time,title_list,watchImChatInstance }  = UserMessage()
+const { DisplayMessage,title_list,watchImChatInstance,formatDate }  = UserMessage()
 interface Props {
   info : pageDTODate;
 }
@@ -39,7 +39,6 @@ const props = withDefaults(defineProps<Props>(), {
 })
 const jumpTo = async () => {
   getPresStatus(props.info.contactUserId).then(async res => {
-    console.log(1111)
     if (res.consultationStatus === InquiryStatusEnum.WAITING) {
       throw new Error('未接诊')
     }
