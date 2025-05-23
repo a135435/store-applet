@@ -53,7 +53,7 @@ const props = withDefaults(
 );
 
 const consultationCardData = computed(() => {
-  return JSON.parse(props.payload.data);
+  return JSON.parse(props.payload.data).content;
 });
 </script>
 

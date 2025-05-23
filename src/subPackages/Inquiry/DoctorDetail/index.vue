@@ -20,7 +20,7 @@
     </Navigation>
     <view class="doctor-home-page-content">
       <van-skeleton v-if="loading" row="1" :loading="loading" />
-      <view v-else class="doctor-content-header">
+      <view v-else class="doctor-content-header" v-if="doctorDetailData.doctorCode">
         <view class="doctor-content-header-status"> 已实名认证</view>
         <view class="doctor-content-header-certificate">
           资格证书编号：{{ doctorDetailData.doctorCode }}
@@ -156,23 +156,23 @@ const customStyle = computed(() => {
 });
 
 const handleConsult = () => {
-  // if (doctorDetailData.value.isPictureText == 0 || doctorDetailData.value.onlineStatus == 0) {
-  //   uni.showToast({
-  //     title: `医生${
-  //       doctorDetailData.value.isPictureText == 0 ? "暂未提供此项服务" : "休息中"
-  //     }`,
-  //     icon: "none",
-  //   });
-  //   return;
-  // } else {
-  //   if (!userStore.token) {
-  //     navigateTo({
-  //       url: RouteName.Login,
-  //     });
-  //     return;
-  //   }
+  if (doctorDetailData.value.isPictureText == 0 || doctorDetailData.value.onlineStatus == 0) {
+    uni.showToast({
+      title: `医生${
+        doctorDetailData.value.isPictureText == 0 ? "暂未提供此项服务" : "休息中"
+      }`,
+      icon: "none",
+    });
+    return;
+  } else {
+    if (!userStore.token) {
+      navigateTo({
+        url: RouteName.Login,
+      });
+      return;
+    }
     getJumpFlagForCounselingFn(doctorDetailData.value);
-  // }
+  }
 };
 
 /** 时间处理

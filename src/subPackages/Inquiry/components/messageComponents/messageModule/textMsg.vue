@@ -1,6 +1,6 @@
 <template>
     <view class="text-msg">
-        <view class="text-msg-content">{{ JSON.parse(payload.data).content || '[文本异常]' }}</view>
+        <view class="text-msg-content" :style="{borderRadius:type == 'out' ? '16rpx 16rpx 16rpx 0rpx' : '0rpx 16rpx 16rpx 16rpx'}" >{{ JSON.parse(payload.data).content || '[文本异常]' }}</view>
     </view>
 </template>
 
@@ -9,7 +9,9 @@ import { CustomMessageTypeEnum } from "@/enum/IM";
 import { CustomMessage } from "@/utils/imSdkUtils/sdkUtils";
 const props = withDefaults(defineProps<{
     payload: CustomMessage['payload']
+    type:'in' | 'out'
 }>(), {
+    type:'in',
     payload: () => ({
         data: "",
         description: CustomMessageTypeEnum.TEXT
@@ -22,7 +24,6 @@ const props = withDefaults(defineProps<{
 <style lang="scss" scoped>
 .text-msg{
     background: #FFFFFF;
-    border-radius: 0rpx 16rpx 16rpx 16rpx;
     padding: 20rpx;
     display: inline-block;
     .text-msg-content{

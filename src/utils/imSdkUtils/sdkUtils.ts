@@ -4,7 +4,7 @@ import { ref } from "vue"
 import { CustomMessageTypeEnum } from "@/enum/IM"
 // import { CommentTypeEnum,CommentUserEnum} from "@/services/api/comments"
 // import { genUserSign,getHistoryComment,imSendComment,getAppInfo,getBannedMemberList,bindUserId} from "@/services/api/imComments"
-
+import { disposeMsg } from "@/utils/imSdkUtils/disposeMsg"
 import { queryHistoryMessage,getGenUserSign as getGenUserSignApi } from "@/services/api/chat"
 import { isEmpty } from "@/utils/isUtils"
 // import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user";
@@ -79,7 +79,6 @@ export class IMChat extends IMSDK {
             params.SDK_APP_ID  = await this.getAppIdInfo()
             params.userID = this.userId
             if (isEmpty(params.userSig)) {
-                console.log(params.userSig , this.userSig);
                 params.userSig = this.userSig ? this.userSig : await this.getGenUserSign()
             }
             this.sdkConfigSet(params)
@@ -114,10 +113,6 @@ export class IMChat extends IMSDK {
                 // 重新初始化
                 this.anewInit(false)
             }
-        })
-
-        this.on(IMLiveEventEnum.CONVERSATION_LIST_UPDATED,(event)=>{
-            console.log(event,"会话列表变动");
         })
     }
 
@@ -199,42 +194,6 @@ export class IMChat extends IMSDK {
         }
     }
 
-    /**
-     * 接口返回消息数据
-     * content: "4rfdf"
-contentJson: "{"data":"{\"fromUserType\":0,\"fromUserId\":\"1925478873509273602\",\"toUserType\":1,\"toUserId\":\"1925468123562778626\",\"conversationId\":\"d53G5ARWPx8ZauA2m9PN5BWbRZ\",\"text\":\"123\"}","desc":"TEXT","ext":"","sound":""}"
-conversationId: "d53G5ARWPx8ZauA2m9PN5BWbRZ"
-createTime: "2025-05-22 17:35:47"
-errorInfo: "send msg succeed"
-fromImUserId: "1925478873509273602"
-fromUserId: "1925478873509273602"
-fromUserType: 0
-id: "1925485731951419393"
-msgId: "144115247051877523-1747906545-2490815"
-msgKey: "1726110003_2490815_1747906546"
-msgRandom: "2490815"
-msgSeq: "1726110003"
-msgTime: 1747906546
-sendMsgResult: 0
-toImUserId: "1925468123562778626"
-toUserId: "1925468123562778626"
-toUserType: 1
-type: "TEXT"
-updateTime: "2025-05-22 17:35:47"
-     */
-
-/** 
- * IM自定义消息payload.data
- * {
-    "fromUserType": 0,
-    "fromUserId": "1925478873509273602",
-    "toUserType": 1,
-    "toUserId": "1925468123562778626",
-    "conversationId": "d53G5ARWPx8ZauA2m9PN5BWbRZ",
-    "content": "文本正常了没"
-}
- */
-
     /** 
      * 根据会话id获取历史消息
      * @param ImConversationID IM会话id
@@ -244,71 +203,23 @@ updateTime: "2025-05-22 17:35:47"
         
         try {
             const messageList = ref<any[]>([])
-            queryHistoryMessage({
-                data:{conversationId:inquiryconversationID},
-                pageVO:{current: 1,size: 10}
+            disposeMsg({
+                inquiryconversationID: inquiryconversationID,
+                msgTime: '',
+                msgSeq: ''
             }).then((res)=>{
-                /** 将接口返回的消息列表数据处理IM获取历史消息一致 */
-                for(const item of res.records){
-                    if (item.conversationId != inquiryconversationID) continue
-                    console.log('jinlailem1');
-                    
-                    const payloadData = {
-                        fromUserType:item.fromUserType,
-                        toUserType:item.toUserType,
-                        fromUserId:item.fromUserId,
-                        toUserId:item.toUserId,
-                        conversationId:item.conversationId,
-                        /** 文本 系统 卡片(包含问诊卡和处方卡)消息内容字段 */
-                        content:'',
-                        /** 图片消息字段 */
-                        origin:'',
-                        originCdn:'',
-                        /** 系统消息类型字段 */
-                        contentType:''
-                    }
-                    switch (item.type) {
-                        case CustomMessageTypeEnum.TEXT:
-                            payloadData.content = item.content
-                            break
-                        case CustomMessageTypeEnum.SYS:
-                            payloadData.content = item.content
-                            payloadData.contentType = item.contentType
-                            break
-                        case CustomMessageTypeEnum.FORMULARY_CARD || CustomMessageTypeEnum.PRES_CARD:
-                            payloadData.content = item.content
-                            break
-                        case CustomMessageTypeEnum.IMG:
-                            payloadData.origin = item.content
-                            payloadData.originCdn = item.contentCdn
-                            break
-                        default:
-                            break
-                    }
-                    const message = {
-                        ID:item.msgId,
-                        from:item.fromImUserId,
-                        to:item.toImUserId,
-                        time:item.msgTime,
-                        payload:{
-                            data:JSON.stringify(payloadData),
-                            description:item.type,
-                        }
-                    }
-                    messageList.value.push(message)
-                }
-                console.log(messageList.value,'____________++++++++++++++++++________');
-                
+                messageList.value = res
                 setTimeout(async () => {
                     const resp = await this._instance.getMessageList({conversationID:ImConversationID})
-                    /** 筛选出 JSON.parse(payload.data).conversationId 与 inquiryconversationID 相同的 */
-                    const filterMessageList = resp.data.messageList.filter((item)=>{
-                        return JSON.parse(item.payload.data).conversationId === inquiryconversationID
+                    /** 截取最后五条消息 ，并使用ID来判断 确保没在messageList中纯在 并且JSON.parse(item.payload.data).conversationId == inquiryconversationID */
+                    const filterMessageList = resp.data.messageList.slice(-5).filter((item)=>{
+                        return !messageList.value.some(msg => msg.ID === item.ID) && JSON.parse(item.payload.data).conversationId == inquiryconversationID
                     })
                     messageList.value.push(...filterMessageList)
                     this.getIMComment(messageList.value)
                 }, 10);
             })
+            
             
             
         } catch (error) {
@@ -363,7 +274,6 @@ updateTime: "2025-05-22 17:35:47"
         catch(e){
             loadUserSign++
             if(loadUserSign >= 3){
-                this.refreshPageDialog(e)
                 // createMessageError('IM密钥异常'+e);
                 throw new  Error('IM密钥异常'+e);
             }else{
@@ -371,19 +281,4 @@ updateTime: "2025-05-22 17:35:47"
             }
         }
     } 
-    /**刷新并提示 */
-    private async refreshPageDialog(res){
-        try{
-            // const resp = await showDialog({
-            //     message:res || "资源正在分配中，请重新刷新！",
-            //     confirmButtonText:'刷新',
-            //     cancelButtonDisabled:true,
-            // })
-            // if(resp){
-            //     userStore.setUserInfo(null)
-            //     location.reload()
-            // }
-        }
-        catch(e){}
-    }
 }

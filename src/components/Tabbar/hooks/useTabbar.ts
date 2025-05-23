@@ -110,7 +110,6 @@ const navigationMap = {
 
 const defaultNavigation = [
     navigationMap[navigationPageEnum[0]],
-    navigationMap[navigationPageEnum[9]],
     navigationMap[navigationPageEnum[1]],
     navigationMap[navigationPageEnum[2]],
     navigationMap[navigationPageEnum[3]],
