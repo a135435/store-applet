@@ -117,10 +117,11 @@ const handleCustomerDrug = async(form,type,userId)=>{
             isPersonalMedicalHi:form.isPersonalMedicalHi,
             isPreparePregnant:form.isPreparePregnant,
             gender:form.gender?'女':'男',
+            birthday:form.birthday+' 00:00:00'
           }
         }
         if(type == 'edit'){
-            await customerDrugUpdate({data:{...param.data,birthday:form.birthday+' 00:00:00',id:userId}})
+            await customerDrugUpdate({data:{...param.data,id:userId}})
         }else{
             if(customerType.value != 'customer'){
                await orderCustomerDrugAdd(param);
@@ -149,7 +150,7 @@ const handleCustomerDrug = async(form,type,userId)=>{
 const customerDrugUserSave = async(item,type)=>{
     if(type == 'my') return
     customerUserDate.value = await customerDrugDetails(item.id) 
-    navigateBack()
+    await navigateBack()
 }
 interface btnObj {
     name:string,
@@ -177,7 +178,7 @@ const isAllergyHi_list = ref<btnObj[]>([
         check:false
     },
     {
-        name:"其它",
+        name:"其他",
         check:false
     }
 ]);

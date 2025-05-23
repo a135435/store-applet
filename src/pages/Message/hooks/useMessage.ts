@@ -4,10 +4,13 @@ import {storeToRefs} from "pinia";
 import {userInfoStore} from "@/stores/modules/user";
 import {pageConversation} from "@/services/api/message";
 import {LastContentTypeEnum} from "@/enum/userTypeEnum";
+import {useChat} from "@/hooks/useChat";
+const { imChatInstance, chatInit} = useChat()
+import { IMLiveEventEnum } from "@/enum/IM"
+import {getPresStatus} from "@/services/api/inquiry";
+import {InquiryStatusEnum} from "@/enum/inquiryEnum";
 // 消息列表
 const messageList = ref<pageDTODate[]>([] as pageDTODate[])
-// 用户签名
-const imUserSig = ref<string>("")
 const MessageLoading = ref<boolean>(false)
 // 消息列表分页
 const messagePageVO = {
@@ -15,26 +18,54 @@ const messagePageVO = {
     size:20,
     total:1
 }
+function formatTimeToCommentDisplay(_inputTime) {
+    const date = new Date(_inputTime * 1000);
+    // 获取日期的各个部分
+    const year = date.getFullYear();
+    const month = date.getMonth() + 1; // 月份从 0 开始，所以需要加 1
+    const day = date.getDate();
+    const hours = date.getHours();
+    const minutes = date.getMinutes();
+    const seconds = date.getSeconds();
+
+    const formattedDate = `${year}-${month.toString().padStart(2, '0')}-${day.toString().padStart(2, '0')}`;
+    const formattedTime = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+    return `${formattedDate} ${formattedTime}`
+}
 // 当天时间
 const now = new Date();
-// IM用户信息
-const imUserDTO = ref<imUserDTODate>(<imUserDTODate>{
-    id: "",
-    createTime: "",
-    updateTime: "",
-    imUserId: "",
-    userId: "",
-    userType: 0,
-    onlineStatus: 'PushOnline',
-    platforms: "",
-    isInConversation: 0,
-    conversationBeginTime: "",
-    conversationEndTime: "",
-    registrationState: 1,
-    registrationTime: "",
-})
 const title_list = ["主任医师" ,"副主任医师" ,"主治医师" ,"住院医师" ,"医士"]
 const { info,token } = storeToRefs(userInfoStore())
+const watchImChatInstanceInit = ref<boolean>(false)
+const watchImChatInstance = () => {
+    if (!watchImChatInstanceInit.value){
+        imChatInstance.value.on(IMLiveEventEnum.CONVERSATION_LIST_UPDATED, (event)=>{
+            console.log(event[0])
+            let messageData = {
+                lastMsgType:event[0].lastMessage.payload.description,
+                lastContent:JSON.parse(event[0].lastMessage.payload.data).content,
+                lastContentTime:formatTimeToCommentDisplay(event[0].lastMessage.lastTime),
+                contactUserId:event[0].conversationID.slice(3)
+            }
+            let index = messageList.value.findIndex(e=>e.contactUserId == messageData.contactUserId)
+            if (index == -1){
+                getPresStatus(messageData.contactUserId).then(async res => {
+                    Object.assign(messageData, res)
+                    messageList.value.unshift(messageData as pageDTODate)
+                    console.log("====================")
+                    console.log(messageList.value)
+                })
+            }else {
+                messageList.value[index] = {
+                    ...messageList.value[index],
+                    ...messageData
+                }
+                console.log(messageList.value)
+            }
+        });
+        watchImChatInstanceInit.value = true
+    }
+}
 // 消息列表
 export default function UserMessage() {
     // 获取消息列表
@@ -55,11 +86,13 @@ export default function UserMessage() {
                 messageList.value = [
                     ..._tempList,...res.pageDTO.records
                 ]
-                imUserSig.value = res.imUserSig
-                imUserDTO.value = res.imUserDTO
                 messagePageVO.current = Number(res.pageDTO.current)
                 messagePageVO.size = Number(res.pageDTO.size)
                 messagePageVO.total = Number(res.pageDTO.total)
+                if (res.imUserSig && res.imUserDTO.imUserId){
+                    await chatInit(res.imUserDTO.imUserId, res.userSig)
+                    watchImChatInstance()
+                }
             }
             MessageLoading.value = false;
         } catch (e) {
@@ -116,6 +149,7 @@ export default function UserMessage() {
                     current = `[系统]${val.value}`
                     break
             }
+            console.log(current)
             return current;
         }
     })
@@ -149,14 +183,13 @@ export default function UserMessage() {
     }
     return {
         messageList,
-        imUserDTO,
         messagePageVO,
         MessageLoading,
         getMessageList,
         handleLoad,
         DisplayMessage,
         Message_time,
-        imUserSig,
-        title_list
+        title_list,
+        watchImChatInstance,
     }
 }

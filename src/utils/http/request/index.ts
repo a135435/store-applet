@@ -38,7 +38,11 @@ export class Request {
           const basicPrefix = getBasicPlatformPrefix();
           const sPrefix = getSPlatformPrefix()
           if (!args.requestConfig.withToken) {
-            if(args.url.includes(sPrefix) ){
+            if(args.url.includes('/FEstoreToken')){
+              args.header[import.meta.env.VITE_TOKEN_NAME] = _token;
+              args.url = args.url.replace('/FEstoreToken','')
+            }
+            else if(args.url.includes(sPrefix)){
               args.header[import.meta.env.VITE_TOKEN_NAME] = sUserStore.token;
             }
             else{

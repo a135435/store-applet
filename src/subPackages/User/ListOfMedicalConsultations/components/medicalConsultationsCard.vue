@@ -24,64 +24,39 @@
         <text class="medical-detail-col-r">{{ props.info.createTime || '-' }}</text>
       </view>
     </view>
-    <view v-if="props.info.consultationStatus === medicalConsultationStatus.InConsultation || props.info.consultationStatus === medicalConsultationStatus.Completed" class="medical-bottom">
-      <van-button custom-style="background: #1677FF;
-      border-radius: 4px 4px 4px 4px;
-      font-weight: 500;
-      font-size: 14px;
-      color: #FFFFFF;
-      line-height: 22px;
-      text-align: left;
-      font-style: normal;
-      text-transform: none;
-      padding: 6rpx 24rpx;
-      float:right;
-      height: 56rpx;"
-                  @click="jumpToUrl(props.info.auditFormularyIds.length > 1?'ListOfPrescriptions':'PrescriptionFormDetail',
+    <view v-if="props.info.auditFormularyIds &&
+    (props.info.consultationStatus === medicalConsultationStatus.InConsultation || props.info.consultationStatus === medicalConsultationStatus.Completed)"
+          class="medical-bottom">
+      <view class="medical-bottom-left"
+                  @click.stop="jumpToUrl(props.info.auditFormularyIds.length > 1?'ListOfPrescriptions':'PrescriptionFormDetail',
                   {id:props.info.auditFormularyIds[0]}
-                  )">查看用药</van-button>
-      <van-button custom-style="background: #ECF5FF;
-      border-radius: 8rpx 8rpx 8rpx 8rpx;
-      font-weight: 500;
-      font-size: 28rpx;
-      color: #1677FF;
-      line-height: 44rpx;
-      text-align: left;
-      font-style: normal;
-      text-transform: none;
-      padding: 6rpx 24rpx;
-      float:right;
-      height: 56rpx;
-      margin-right: 16rpx;"
-                  @click="jumpToUrl('InquiryChat',{inquiryId:props.info.sessionId})">问诊记录</van-button>
+                  )">查看用药</view>
+      <view class="medical-bottom-right"
+                  @click.stop="jumpTo">问诊记录</view>
     </view>
     <view v-else-if="props.info.consultationStatus === medicalConsultationStatus.PendingPayment" class="medical-bottom">
-      <van-button custom-style="background: #1677FF;
-      border-radius: 4px 4px 4px 4px;
-      font-weight: 500;
-      font-size: 14px;
-      color: #FFFFFF;
-      line-height: 22px;
-      text-align: left;
-      font-style: normal;
-      text-transform: none;
-      padding: 6rpx 24rpx;
-      float:right;
-      height: 56rpx;"
-      @click.stop="jumpToUrl('Pay',{isInquiryOrder:1,orderCode:props.info.code})">去支付</van-button>
+      <view class="medical-bottom-right"
+      @click.stop="jumpToUrl('Pay',{isInquiryOrder:1,orderCode:props.info.code,doctorId:props.info.doctorId,inquiryId:props.info.id})">去支付</view>
+    </view>
+    <view v-else class="medical-bottom">
+      <view class="medical-bottom-right"
+      @click.stop="jumpTo">问诊记录</view>
     </view>
   </view>
 </template>
 <script lang="ts" setup>
 import { ref, reactive, computed } from 'vue'
-import { RouteName } from '@/routes/enums/routeNameEnum';
-import { navigateTo } from '@/routes/utils/navigateUtils';
 import medicalDoctor from "@/static/images/user/medicalConsultation/medicalDoctor.png"
 import type {medicalConsultations_list} from "@/subPackages/User/ListOfMedicalConsultations/hooks/type";
-import patient_admission_icon from "@/static/images/user/medicalConsultation/patient_admission_icon.png";
 import medicalConsultations from "@/subPackages/User/ListOfMedicalConsultations/hooks";
 import {medicalConsultationStatus} from "@/enum/medicalConsultationEnum";
 import {useCommon} from "@/hooks";
+import {getPresStatus} from "@/services/api/inquiry";
+import {InquiryStatusEnum} from "@/enum/inquiryEnum";
+import UserMessage from "@/pages/Message/hooks/useMessage";
+import {useChat} from "@/hooks/useChat";
+const { watchImChatInstance }  = UserMessage()
+const { chatInit, chatConversationDTO, getLoginUserID,getOnlineMessage,getOfflineMessage } = useChat()
 const { jumpToUrl } = useCommon()
 const {
   form_list,
@@ -91,32 +66,40 @@ interface Props {
   info : medicalConsultations_list;
 }
 const props = withDefaults(defineProps<Props>(), {
-  info: () => ({
-    id: '',
-    code:'',
-    createTime: "2025-5-15 12:19",
-    consultationStatus: 1,
-    form: 1,
-    departmentName: "中医内科",
-    // doctorImg: patient_admission_icon,
-     doctorImg: '',
-    doctorName: "王小强",
-    patientName: "嘟嘟",
-    patientSex: "男",
-    patientAge: "18",
-    chiefComplaint: "想撅小懒蛋",
-    sessionId: "6969",
-    auditFormularyIds: [
-      '696969'
-    ]
-  }),
+  info: () => ({} as medicalConsultations_list),
 })
-const viewPres = async (id) => {
-  await navigateTo({
-    url: RouteName.OrderConfirm,
-    props: {
-      orderInfo: id,
+const jumpTo = async () => {
+  getPresStatus(props.info.doctorId).then(async res => {
+    if (res.consultationStatus === InquiryStatusEnum.WAITING) {
+      throw new Error('未接诊')
     }
+    if (res.consultationStatus === InquiryStatusEnum.CONSULTING) {
+      Object.assign(chatConversationDTO.value, res)
+      chatInit(res.imUserId, res.userSig).then(e=>{
+        watchImChatInstance()
+        getOnlineMessage().then(() => {
+          jumpToUrl('InquiryChat',{
+                doctorId:props.info.doctorId
+              }
+          )
+        }).catch(err => {
+          uni.showToast({
+            title: `IM登录失败：${err}`,
+            icon: 'none'
+          })
+        })
+      })
+    }else {
+      await getOfflineMessage()
+    }
+  }).catch(async err => {
+    await uni.showToast({
+      title: `获取失败：${err}`,
+      icon: "none",
+      mask: true,
+    });
+  }).finally(() => {
+
   })
 }
 </script>
@@ -186,6 +169,7 @@ const viewPres = async (id) => {
     margin: 0 24rpx 24rpx 24rpx;
     .medical-detail-col{
       margin-bottom: 24rpx;
+      overflow: hidden;
       .medical-detail-col-l{
         font-weight: 400;
         font-size: 28rpx;
@@ -212,6 +196,39 @@ const viewPres = async (id) => {
   .medical-bottom{
     height: 56rpx;
     padding:  0 24rpx;
+    .medical-bottom-left{
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #ECF5FF;
+      border-radius: 8rpx 8rpx 8rpx 8rpx;
+      font-weight: 500;
+      font-size: 28rpx;
+      color: #1677FF;
+      line-height: 44rpx;
+      text-align: left;
+      font-style: normal;
+      text-transform: none;
+      padding: 6rpx 24rpx;
+      float:right;
+      margin-right: 16rpx;
+    }
+    .medical-bottom-right{
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #1677FF;
+      border-radius: 4px 4px 4px 4px;
+      font-weight: 500;
+      font-size: 14px;
+      color: #FFFFFF;
+      line-height: 22px;
+      text-align: left;
+      font-style: normal;
+      text-transform: none;
+      padding: 3px 12px;
+      float: right;
+    }
   }
 }
 </style>

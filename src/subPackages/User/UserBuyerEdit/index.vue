@@ -24,12 +24,12 @@
           <view class="field-label">性别</view>
           <view class="field-content">
             <view class="sex-group">
-              <view :class="['sex-btn',!form.gender?'sex-check':'']" style="margin-right: 16rpx" @click="sexClick(0)">
-                <img :src="!form.gender?menCheck:men" alt="" class="sex-icon">
+              <view :class="['sex-btn',!form.gender?'sex-check':'',userEdit&&!form.gender?'sex-edit':'']" style="margin-right: 16rpx" @click="sexClick(0)">
+                <img :src="!form.gender&&!userEdit?menCheck:men" alt="" class="sex-icon">
                 男
               </view>
-              <view :class="['sex-btn',form.gender?'sex-check':'']" @click="sexClick(1)">
-                <img :src="form.gender?womenCheck:women" alt="" class="sex-icon">
+              <view :class="['sex-btn',form.gender?'sex-check':'',userEdit&&form.gender?'sex-edit':'']" @click="sexClick(1)">
+                <img :src="form.gender&&!userEdit?womenCheck:women" alt="" class="sex-icon">
                 女
               </view>
             </view>
@@ -258,6 +258,8 @@ const messageRef = ref({
 })
 // 表单信息
 const form = ref({
+  // 用药人id
+  id:"",
   // 用药人身份证
   idNo: "",
   // 用药人手机号
@@ -341,7 +343,6 @@ function handleBirthdayShow() {
 }
 const handleBirthdayFinish = (event) => {
   form.value.birthday = timeTransform(event.detail);
-  console.log(form.value.birthday)
   currentDate.value = event.detail;
   handleClose();
 };
@@ -417,13 +418,13 @@ async function handleSubmit() {
     return;
   }
   if (form.value.relation == 1){
-    if (customerList.value.filter(item=>item.relation==1).length>0){
+    if (customerList.value.filter(item=>item.relation==1 && item.id !== form.value.id).length>0){
       messageRef.value.msg = '本人信息已存在，不能重复添加'
       messageRef.value.show = true
       return
     }
   }
-  if (customerList.value.filter(item=>item.idNo==form.value.idNo).length>0){
+  if (customerList.value.filter(item=>item.idNo==form.value.idNo && item.id !== form.value.id).length>0){
     messageRef.value.msg = '患者信息已存在，不能重复添加'
     messageRef.value.show = true
     return
@@ -611,6 +612,11 @@ onLoad(async (e) => {
           background: #ECF5FF;
           color: #1677FF;
           border: 2rpx solid #1677FF;
+        }
+        .sex-edit{
+          background: #FFFFFF;
+          color:  #999999;
+          border: 2rpx solid  #999999;
         }
       }
       .field-radio-group{

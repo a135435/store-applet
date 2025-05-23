@@ -18,9 +18,9 @@ import { IntegralHome } from "./integralHome.map"
 import { Video } from "./video.map"
 import { Distribute } from "./distribute.map"
 import { S } from "./s.map"
+import { Stream } from "./stream.map";
 import { Message } from "./message.map"
 import { Inquiry } from "./inquiry.map"
-import { Stream } from "./stream.map";
 const MapsObject = {
   ...User,
   ...Cart,
@@ -34,6 +34,6 @@ const MapsObject = {
   ...S,
   ...Message,
   ...Inquiry,
-  ...Stream
+  ...Stream,
 }
 export const routesMap = MapsObject

@@ -4,7 +4,7 @@
       <view class="list-top-box">
         <view style="display:flex">
           <view class="list-icon"></view>
-          临床诊断
+          购药处方
         </view>
         <view @click="jumpToUrl('PrescriptionList',{preType: PreType.HasOpen})">
           <van-icon name="arrow" />

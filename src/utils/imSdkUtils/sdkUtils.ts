@@ -10,7 +10,7 @@ import { isEmpty } from "@/utils/isUtils"
 // import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user";
 
 import { useSystemStoreWithoutSetup } from "@/stores/modules/system";
-import { IMSDK,type SDKConfigType } from './IMSDK';
+import { IMSDK,type SDKConfigType } from '@/utils/imSdkUtils/IMSDK';
 import { IMLiveEventEnum, IMNetworkStateEnum } from "@/enum/IM"
 import { InquiryStatusEnum, messageFlowEnum } from "@/enum/inquiryEnum";
 

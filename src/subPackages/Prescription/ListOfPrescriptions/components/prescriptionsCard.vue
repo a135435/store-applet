@@ -1,5 +1,5 @@
 <template>
-  <view class="medical-card" @click.stop="JumpTo('PrescriptionFormDetail')">
+  <view class="medical-card" @click.stop="JumpTo">
     <view class="medical-top">
       <text class="doctor-name">{{ info.patientName }}</text>
       <text class="doctor-position">{{ info.patientSex }} | {{info.patientAge}}岁</text>
@@ -25,54 +25,25 @@
         <text class="medical-detail-col-r">{{ info.diagTime }}</text>
       </view>
     </view>
-    <view class="medical-bottom">
-      <van-button custom-style="background: #1677FF;
-      border-radius: 4px 4px 4px 4px;
-      font-weight: 500;
-      font-size: 14px;
-      color: #FFFFFF;
-      line-height: 22px;
-      text-align: left;
-      font-style: normal;
-      text-transform: none;
-      padding: 6rpx 24rpx;
-      float:right;
-      height: 56rpx;"
-                  @click.stop="JumpTo('ListOfMedicalConsultations')">去支付</van-button>
-      <van-button custom-style="background: #ECF5FF;
-      border-radius: 8rpx 8rpx 8rpx 8rpx;
-      font-weight: 500;
-      font-size: 28rpx;
-      color: #1677FF;
-      line-height: 44rpx;
-      text-align: left;
-      font-style: normal;
-      text-transform: none;
-      padding: 6rpx 24rpx;
-      float:right;
-      height: 56rpx;
-      margin-right: 16rpx;"
-                  @click.stop="placeOrder(props.info.id)">问诊记录</van-button>
+    <view v-if="info.status == PrescriptionStatus.Available" class="medical-bottom">
+      <view class="medical-bottom-right"
+                  @click.stop="JumpTo">去支付</view>
     </view>
     <drugAbnormal v-model:show="showDrugAbnormal" />
   </view>
-  <drugAbnormal v-model:show="showDrugAbnormal" />
 </template>
 <script lang="ts" setup>
 import { ref, reactive, computed } from 'vue'
-import { TherapyPres } from "@/services/api/Order";
-import { RouteName } from '@/routes/enums/routeNameEnum';
-import { navigateTo } from '@/routes/utils/navigateUtils';
-import { placeTherapyPresConfirmOrder } from '@/services/api/placeOrder';
+import {Pres} from '@/services/api/Order';
 import useCommon from "@/hooks/useCommon";
 import DrugAbnormal from "@/subPackages/Inquiry/components/drugAbnormal.vue";
 import pre from "@/subPackages/Prescription/ListOfPrescriptions/hooks/prescriptions";
 import type {preCard} from "@/subPackages/Prescription/ListOfPrescriptions/hooks/type";
+import {PrescriptionStatus} from "@/enum/prescriptionsEnum";
 const { jumpToUrl } = useCommon()
 const {PrescriptionStatus_list} = pre()
 interface Props {
   info : preCard;
-  placeOrderKey:any
 }
 const props = withDefaults(defineProps<Props>(), {
   info: () => ({
@@ -87,69 +58,29 @@ const props = withDefaults(defineProps<Props>(), {
     departmentName: "string",
     presRpList:[]
   }),
-  placeOrderKey:null
 })
 const showDrugAbnormal = ref<boolean>(false)
-const JumpTo = (str)=>{
-  showDrugAbnormal.value = true
+const JumpTo = ()=>{
+  const params = {
+    data: {
+      cartItemVOList: props.info.presRpList.map((item)=>{
+        return {
+          productId: item.productId,
+          specId: item.specId,
+          count: item.count,
+        }
+      }),
+    },
+  };
+  const res = Pres(params)
+  const routeProps = {
+    orderInfo: encodeURIComponent(JSON.stringify(res)),
+  };
+  jumpToUrl('OrderConfirm', routeProps)
+  // showDrugAbnormal.value = true
   // jumpToUrl(str, {})
 }
 
-const placeOrder = async(id) => {
-  //下单
-  try{
-    let res;
-    if(props.placeOrderKey == 1){
-      res = await placeTherapyPresConfirmOrder(id);
-    }else{
-      res = await TherapyPres(id);
-    }
-    const orderInfo = encodeURIComponent(JSON.stringify(res));
-    // navigateTo({
-    //     // url:`/pages/Order/confirmOrder/index?orderInfo=${orderInfo}`
-    //     url:RouteName.OrderConfirm,
-    //     props:{
-    //         orderInfo:orderInfo,
-    //         placeOrder:props.placeOrderKey
-    //     }
-    // })
-    if (props.info.orderJumpFlag === 1){
-      // 跳转收银台
-      await navigateTo({
-        url: RouteName.Pay,
-        props: {
-          orderCode: props.info.orderCode,
-          placeOrder: props.placeOrderKey
-        }
-      })
-    }else if (props.info.orderJumpFlag === 0){
-      // 跳转订单确认
-      await navigateTo({
-        url: RouteName.OrderConfirm,
-        props: {
-          orderInfo: orderInfo,
-          placeOrder:props.placeOrderKey
-        }
-      })
-    }else if (props.info.orderJumpFlag === 2){
-      // 订单详情页
-      await navigateTo({
-        url: RouteName.OrderDetail,
-        props: {
-          orderCode: props.info.orderCode,
-          placeOrder: props.placeOrderKey
-        }
-      })
-    }
-  }
-  catch (e) {
-    await uni.showToast({
-      title: `处方单确认失败：${e}`,
-      icon: "error",
-      mask: true
-    });
-  }
-}
 </script>
 <style scoped lang="scss" >
 .medical-card{
@@ -245,38 +176,21 @@ const placeOrder = async(id) => {
     width: 100%;
     height: 56rpx;
     padding: 24rpx 0 32rpx 0;
-  }
-}
-.preText-ellipsis{
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.buttonGroup {
-  display: flex;
-  background: #fff;
-  padding: 10rpx;
-  box-sizing: border-box;
-  // font-weight: 600;
-  .btnLeft {
-    flex: 1;
-    ::v-deep button {
-      width: 100%;
-      height: 65rpx !important;
-      color: var(--primary-color) !important;
-    }
-  }
-
-  .btnRight {
-    margin-left: 10rpx;
-    flex: 1;
-    ::v-deep button {
-      width: 100%;
-      color: #F8F8F8 !important;
-      height: 65rpx !important;
-
+    .medical-bottom-right{
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #1677FF;
+      border-radius: 4px 4px 4px 4px;
+      font-weight: 500;
+      font-size: 14px;
+      color: #FFFFFF;
+      line-height: 22px;
+      text-align: left;
+      font-style: normal;
+      text-transform: none;
+      padding: 3px 12px;
+      float: right;
     }
   }
 }

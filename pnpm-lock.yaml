@@ -47,9 +47,6 @@ importers:
       '@dcloudio/uni-quickapp-webview':
         specifier: 3.0.0-3081220230817001
         version: 3.0.0-3081220230817001(postcss@8.5.3)(vue@3.5.13(typescript@4.9.5))
-      '@tencentcloud/chat':
-        specifier: ^3.5.4
-        version: 3.5.4
       aegis-mp-sdk:
         specifier: ^1.39.1
         version: 1.39.1
@@ -1590,9 +1587,6 @@ packages:
 
   '@sinonjs/fake-timers@8.1.0':
     resolution: {integrity: sha512-OAPJUAtgeINhh/TAlUID4QTs53Njm7xzddaVlEs/SXwgtiD1tW22zAB/W1wdqfrpmikgaWQ9Fw6Ws+hsiRm5Vg==}
-
-  '@tencentcloud/chat@3.5.4':
-    resolution: {integrity: sha512-OEEHU0YvpVmt6stD9KamLf9puOzFjsy4nI11NeF+Q5q7ShXegYzUA5U/9MGg/fQTI9Po34nxIWMXtcDn6zmovQ==}
 
   '@tootallnate/once@1.1.2':
     resolution: {integrity: sha512-RbzJvlNzmRq5c3O09UipeuXno4tA1FE6ikOjxZK0tuxVv3412l64l5t1W5pj4+rJq9vpkm/kwiR07aZXnsKPxw==}
@@ -5788,8 +5782,6 @@ snapshots:
   '@sinonjs/fake-timers@8.1.0':
     dependencies:
       '@sinonjs/commons': 1.8.6
-
-  '@tencentcloud/chat@3.5.4': {}
 
   '@tootallnate/once@1.1.2': {}
 

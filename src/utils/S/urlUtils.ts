@@ -132,6 +132,15 @@ function sPlatformUrl(url:string){
   return `${PROFIX}${url}`;
 }
 
+/**获取basic-api完整地址 */
+function sPlatformUrlWithStoreToken(url:string){
+  const PROFIX = getSPlatformPrefix();
+  console.log(PROFIX,'PROFIX');
+  
+  return `${PROFIX}/FEstoreToken${url}`;
+}
+
+
 
 /**获取pc商城前缀 */
 function getStorePCPrefix(){
@@ -186,6 +195,7 @@ export {
   parseQueryString,
   sPlatformUrl,
   getSPlatformPrefix,
-  getNewsImgUrl
+  getNewsImgUrl,
+  sPlatformUrlWithStoreToken
 };
 
