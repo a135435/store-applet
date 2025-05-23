@@ -32,35 +32,37 @@ function formatTimeToCommentDisplay(_inputTime) {
     const formattedTime = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
     return `${formattedDate} ${formattedTime}`
 }
-// 当天时间
-const now = new Date();
+
 const title_list = ["主任医师" ,"副主任医师" ,"主治医师" ,"住院医师" ,"医士"]
 const { info,token } = storeToRefs(userInfoStore())
 const watchImChatInstanceInit = ref<boolean>(false)
 const watchImChatInstance = () => {
     if (!watchImChatInstanceInit.value){
-        imChatInstance.value.on(IMLiveEventEnum.CONVERSATION_LIST_UPDATED, (event)=>{
-            console.log(event[0])
+        imChatInstance.value.on(IMLiveEventEnum.CONVERSATION_LIST_UPDATED, async (event) => {
             let messageData = {
-                lastMsgType:event[0].lastMessage.payload.description,
-                lastContent:JSON.parse(event[0].lastMessage.payload.data).content,
-                lastContentTime:formatTimeToCommentDisplay(event[0].lastMessage.lastTime),
-                contactUserId:event[0].conversationID.slice(3)
+                lastMsgType: event[0].lastMessage.payload.description,
+                lastContent: JSON.parse(event[0].lastMessage.payload.data).content,
+                lastContentTime: formatTimeToCommentDisplay(event[0].lastMessage.lastTime),
+                contactUserId: event[0].conversationID.slice(3)
             }
-            let index = messageList.value.findIndex(e=>e.contactUserId == messageData.contactUserId)
-            if (index == -1){
-                getPresStatus(messageData.contactUserId).then(async res => {
+            let index = messageList.value.findIndex(e => e.contactUserId == messageData.contactUserId)
+            if (index == -1) {
+                // 先插入以防同步触发回调
+                messageList.value.unshift(messageData as pageDTODate)
+                await getPresStatus(messageData.contactUserId).then(async res => {
+                    res.img = res.doctorImg
                     Object.assign(messageData, res)
-                    messageList.value.unshift(messageData as pageDTODate)
-                    console.log("====================")
-                    console.log(messageList.value)
+                    messageList.value[messageList.value.findIndex(e => e.contactUserId == messageData.contactUserId)] = (messageData as pageDTODate)
+                }).catch(e=>{
+                    messageList.value.shift()
                 })
-            }else {
-                messageList.value[index] = {
+            } else {
+                let temp = messageList.value[0]
+                messageList.value[0] = {
                     ...messageList.value[index],
                     ...messageData
                 }
-                console.log(messageList.value)
+                messageList.value[index] = temp
             }
         });
         watchImChatInstanceInit.value = true
@@ -115,19 +117,6 @@ export default function UserMessage() {
             await getMessageList()
         }
     }
-    // 更新消息列表
-    function updateMessage(item:pageDTODate) {
-        messageList.value.unshift(item)
-        SortMessage()
-    }
-    // 消息列表排序
-    function SortMessage() {
-        messageList.value.sort((a, b) => {
-            const dateA = new Date(a.lastContentTime.replaceAll('-', '/')).getTime();
-            const dateB = new Date(b.lastContentTime.replaceAll('-', '/')).getTime();
-            return dateB - dateA; // 升序排序
-        });
-    }
     // 消息列表展示
     const DisplayMessage = computed(() => {
         let current = ''
@@ -159,26 +148,23 @@ export default function UserMessage() {
             return formatDate(val);
         }
     })
-    function formatDate(dateString:string) {
-        const date = new Date(dateString.replaceAll('-', '/'));
+    function formatDate(date) {
+        const now = new Date();
         const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
         const yesterday = new Date(today);
-        yesterday.setDate(today.getDate() - 1);
-        const diffTime = now.getTime() - date.getTime();
-        const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-        if (diffDays === 0) {
-            // 当天时间展示时和分
-            return date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
-        } else if (diffDays === 1) {
-            // 昨天时间展示“昨天”标识
-            return '昨天';
+        yesterday.setDate(yesterday.getDate() - 1);
+
+        const givenDate = new Date(date);
+
+        if (givenDate >= today && givenDate <= now) {
+            // 当天时间，显示时和分
+            return givenDate.getHours() + ":" + (givenDate.getMinutes() < 10 ? '0' : '') + givenDate.getMinutes();
+        } else if (givenDate >= yesterday && givenDate < today) {
+            // 昨天的时间，显示“昨天”
+            return "昨天";
         } else {
-            // 昨天以前展示年月日
-            return date.toLocaleDateString('zh-CN', {
-                year: 'numeric',
-                month: '2-digit',
-                day: '2-digit'
-            });
+            // 昨天以前的时间，显示年月日
+            return givenDate.getFullYear() + "-" + (givenDate.getMonth() + 1) + "-" + givenDate.getDate();
         }
     }
     return {

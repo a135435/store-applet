@@ -40,21 +40,13 @@
     >
       <view class="medicalConsultationsDetail-bottom-title">￥{{ (model.fee / 100).toFixed(1) }}</view>
       <view class="medicalConsultationsDetail-bottom-underline"></view>
-      <view v-if="model.consultationStatus === 4" class="medicalConsultationsDetail-messages">
+      <view v-if="model.consultationStatus === medicalConsultationStatus.Cancelled" class="medicalConsultationsDetail-messages">
         <view v-if="model.fee" class="medicalConsultationsDetail-messages-col">
           <view class="medicalConsultationsDetail-messages-col-l">
             退款金额
           </view>
           <view class="medicalConsultationsDetail-messages-col-r">
             ￥{{ (model.fee / 100).toFixed(1) }}
-          </view>
-        </view>
-        <view v-if="model.fee" class="medicalConsultationsDetail-messages-col">
-          <view class="medicalConsultationsDetail-messages-col-l">
-            退款状态
-          </view>
-          <view class="medicalConsultationsDetail-messages-col-r">
-            {{ afterSaleStatic[model.state]}}
           </view>
         </view>
         <view class="medicalConsultationsDetail-messages-col">
@@ -132,6 +124,7 @@ import {useCommon} from "@/hooks";
 import type {medicalConsultations_detail} from "@/subPackages/User/ListOfMedicalConsultations/hooks/type";
 import {cancelPres, getPresDetail} from '@/services/api/user';
 import Dialog from "@/wxcomponents/vant/dialog/dialog";
+import {medicalConsultationStatus} from "@/enum/medicalConsultationEnum";
 const {
   consultationStatus_List,
   afterSaleStatic
