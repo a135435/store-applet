@@ -25,7 +25,7 @@
         <text class="medical-detail-col-r">{{ info.diagTime }}</text>
       </view>
     </view>
-    <view class="medical-bottom">
+    <view v-if="info.status == PrescriptionStatus.Available" class="medical-bottom">
       <van-button custom-style="background: #1677FF;
       border-radius: 4px 4px 4px 4px;
       font-weight: 500;
@@ -39,40 +39,22 @@
       float:right;
       height: 56rpx;"
                   @click.stop="JumpTo('ListOfMedicalConsultations')">去支付</van-button>
-      <van-button custom-style="background: #ECF5FF;
-      border-radius: 8rpx 8rpx 8rpx 8rpx;
-      font-weight: 500;
-      font-size: 28rpx;
-      color: #1677FF;
-      line-height: 44rpx;
-      text-align: left;
-      font-style: normal;
-      text-transform: none;
-      padding: 6rpx 24rpx;
-      float:right;
-      height: 56rpx;
-      margin-right: 16rpx;"
-                  @click.stop="placeOrder(props.info.id)">问诊记录</van-button>
     </view>
     <drugAbnormal v-model:show="showDrugAbnormal" />
   </view>
-  <drugAbnormal v-model:show="showDrugAbnormal" />
 </template>
 <script lang="ts" setup>
 import { ref, reactive, computed } from 'vue'
-import { TherapyPres } from "@/services/api/Order";
-import { RouteName } from '@/routes/enums/routeNameEnum';
-import { navigateTo } from '@/routes/utils/navigateUtils';
-import { placeTherapyPresConfirmOrder } from '@/services/api/placeOrder';
+import {Pres} from '@/services/api/Order';
 import useCommon from "@/hooks/useCommon";
 import DrugAbnormal from "@/subPackages/Inquiry/components/drugAbnormal.vue";
 import pre from "@/subPackages/Prescription/ListOfPrescriptions/hooks/prescriptions";
 import type {preCard} from "@/subPackages/Prescription/ListOfPrescriptions/hooks/type";
+import {PrescriptionStatus} from "@/enum/prescriptionsEnum";
 const { jumpToUrl } = useCommon()
 const {PrescriptionStatus_list} = pre()
 interface Props {
   info : preCard;
-  placeOrderKey:any
 }
 const props = withDefaults(defineProps<Props>(), {
   info: () => ({
@@ -87,69 +69,29 @@ const props = withDefaults(defineProps<Props>(), {
     departmentName: "string",
     presRpList:[]
   }),
-  placeOrderKey:null
 })
 const showDrugAbnormal = ref<boolean>(false)
 const JumpTo = (str)=>{
-  showDrugAbnormal.value = true
+  const params = {
+    data: {
+      cartItemVOList: [
+        {
+          productId: props.info.productId,
+          specId: props.info.specId,
+          count: props.info.count,
+        }
+      ],
+    },
+  };
+  const res = Pres(params)
+  const routeProps = {
+    orderInfo: encodeURIComponent(JSON.stringify(res)),
+  };
+  jumpToUrl('OrderConfirm', routeProps)
+  // showDrugAbnormal.value = true
   // jumpToUrl(str, {})
 }
 
-const placeOrder = async(id) => {
-  //下单
-  try{
-    let res;
-    if(props.placeOrderKey == 1){
-      res = await placeTherapyPresConfirmOrder(id);
-    }else{
-      res = await TherapyPres(id);
-    }
-    const orderInfo = encodeURIComponent(JSON.stringify(res));
-    // navigateTo({
-    //     // url:`/pages/Order/confirmOrder/index?orderInfo=${orderInfo}`
-    //     url:RouteName.OrderConfirm,
-    //     props:{
-    //         orderInfo:orderInfo,
-    //         placeOrder:props.placeOrderKey
-    //     }
-    // })
-    if (props.info.orderJumpFlag === 1){
-      // 跳转收银台
-      await navigateTo({
-        url: RouteName.Pay,
-        props: {
-          orderCode: props.info.orderCode,
-          placeOrder: props.placeOrderKey
-        }
-      })
-    }else if (props.info.orderJumpFlag === 0){
-      // 跳转订单确认
-      await navigateTo({
-        url: RouteName.OrderConfirm,
-        props: {
-          orderInfo: orderInfo,
-          placeOrder:props.placeOrderKey
-        }
-      })
-    }else if (props.info.orderJumpFlag === 2){
-      // 订单详情页
-      await navigateTo({
-        url: RouteName.OrderDetail,
-        props: {
-          orderCode: props.info.orderCode,
-          placeOrder: props.placeOrderKey
-        }
-      })
-    }
-  }
-  catch (e) {
-    await uni.showToast({
-      title: `处方单确认失败：${e}`,
-      icon: "error",
-      mask: true
-    });
-  }
-}
 </script>
 <style scoped lang="scss" >
 .medical-card{

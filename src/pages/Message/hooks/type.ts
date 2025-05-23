@@ -61,7 +61,7 @@ export interface pageDTODate {
     // 最后发送内容
     lastContent:string,
     // 最后发送内容类型
-    lastContentType:LastContentTypeEnum,
+    lastMsgType:LastContentTypeEnum,
     // 最后发送时间
     lastContentTime:string,
     // 未读消息数
