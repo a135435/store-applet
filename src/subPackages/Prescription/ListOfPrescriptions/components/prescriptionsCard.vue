@@ -1,5 +1,5 @@
 <template>
-  <view class="medical-card" @click.stop="JumpTo('PrescriptionFormDetail')">
+  <view class="medical-card" @click.stop="JumpTo">
     <view class="medical-top">
       <text class="doctor-name">{{ info.patientName }}</text>
       <text class="doctor-position">{{ info.patientSex }} | {{info.patientAge}}岁</text>
@@ -26,19 +26,8 @@
       </view>
     </view>
     <view v-if="info.status == PrescriptionStatus.Available" class="medical-bottom">
-      <van-button custom-style="background: #1677FF;
-      border-radius: 4px 4px 4px 4px;
-      font-weight: 500;
-      font-size: 14px;
-      color: #FFFFFF;
-      line-height: 22px;
-      text-align: left;
-      font-style: normal;
-      text-transform: none;
-      padding: 6rpx 24rpx;
-      float:right;
-      height: 56rpx;"
-                  @click.stop="JumpTo('ListOfMedicalConsultations')">去支付</van-button>
+      <view class="medical-bottom-right"
+                  @click.stop="JumpTo">去支付</view>
     </view>
     <drugAbnormal v-model:show="showDrugAbnormal" />
   </view>
@@ -71,16 +60,16 @@ const props = withDefaults(defineProps<Props>(), {
   }),
 })
 const showDrugAbnormal = ref<boolean>(false)
-const JumpTo = (str)=>{
+const JumpTo = ()=>{
   const params = {
     data: {
-      cartItemVOList: [
-        {
-          productId: props.info.productId,
-          specId: props.info.specId,
-          count: props.info.count,
+      cartItemVOList: props.info.presRpList.map((item)=>{
+        return {
+          productId: item.productId,
+          specId: item.specId,
+          count: item.count,
         }
-      ],
+      }),
     },
   };
   const res = Pres(params)
@@ -187,38 +176,21 @@ const JumpTo = (str)=>{
     width: 100%;
     height: 56rpx;
     padding: 24rpx 0 32rpx 0;
-  }
-}
-.preText-ellipsis{
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.buttonGroup {
-  display: flex;
-  background: #fff;
-  padding: 10rpx;
-  box-sizing: border-box;
-  // font-weight: 600;
-  .btnLeft {
-    flex: 1;
-    ::v-deep button {
-      width: 100%;
-      height: 65rpx !important;
-      color: var(--primary-color) !important;
-    }
-  }
-
-  .btnRight {
-    margin-left: 10rpx;
-    flex: 1;
-    ::v-deep button {
-      width: 100%;
-      color: #F8F8F8 !important;
-      height: 65rpx !important;
-
+    .medical-bottom-right{
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #1677FF;
+      border-radius: 4px 4px 4px 4px;
+      font-weight: 500;
+      font-size: 14px;
+      color: #FFFFFF;
+      line-height: 22px;
+      text-align: left;
+      font-style: normal;
+      text-transform: none;
+      padding: 3px 12px;
+      float: right;
     }
   }
 }

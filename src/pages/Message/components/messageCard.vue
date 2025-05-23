@@ -124,6 +124,7 @@ const jumpTo = async () => {
           text-align: left;
           font-style: normal;
           text-transform: none;
+          white-space: nowrap;
         }
       }
       .message-chatting{

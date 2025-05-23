@@ -101,7 +101,7 @@ import {useCommon} from "@/hooks";
 import ToastBanner from "@/components/ToastBanner/index.vue";
 import {previewDocumentByUrl} from "@/utils/fileUtils";
 import {Pres} from "@/services/api/Order";
-import {PrescriptionStatus} from "@/enum/orderTypesEnum";
+import {PrescriptionStatus} from "@/enum/prescriptionsEnum";
 const { jumpToUrl } = useCommon()
 const {preFrom, PrescriptionStatus_list} = pre()
 const messageRef = ref({
