@@ -16,10 +16,6 @@ const messageLoadInfo = ref({
   loading: false,
 })
 
-setInterval(() => {
-  console.log(messageList.value, "消息列表");
-}, 10000);
-
 export interface IMConversationDTO {
   /** 问诊状态。0=旧版本处方记录；1=待支付；2=待接诊；3=咨询中；4=已完成；5=已取消 */
   consultationStatus?: number;
@@ -69,7 +65,6 @@ export const useChat = () => {
       messageList.value = [];
       const params: IMChatConfig = {
         getIMComment: (res: any) => {
-          console.log(res, "接收到消息在这里拼接");
           messageList.value.push(...res);
           scrollToElement();
         },
@@ -94,8 +89,6 @@ export const useChat = () => {
   /** 滚动到底部 */
   const scrollToElement = () => {
     setTimeout(() => {
-      console.log("滚动到底部");
-
       scrollIntoViewId.value = "lastElement";
       setTimeout(() => {
         scrollIntoViewId.value = "";
@@ -158,8 +151,6 @@ export const useChat = () => {
       msgTime: messageList.value[0].time,
       msgSeq: messageList.value[0].sequence
     }).then((res) => {
-      console.log(res.length,'触顶加载数据');
-      
       if (res.length == 0) {
         messageLoadInfo.value.loadStatus = 'noData'
         return
