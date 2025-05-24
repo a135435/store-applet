@@ -75,6 +75,7 @@ const jumpTo = async () => {
     }
     if (res.consultationStatus === InquiryStatusEnum.CONSULTING) {
       Object.assign(chatConversationDTO.value, res)
+      chatConversationDTO.value.doctorId = props.info.doctorId
       chatInit(res.imUserId, res.userSig).then(e=>{
         setTimeout(function () {
           watchImChatInstance()
@@ -93,6 +94,7 @@ const jumpTo = async () => {
       })
     }else {
       Object.assign(chatConversationDTO.value, res)
+      chatConversationDTO.value.doctorId = props.info.doctorId
       getOfflineMessage()
       jumpToUrl('InquiryChat',{
             doctorId:props.info.doctorId

@@ -7,7 +7,7 @@ import {LastContentTypeEnum} from "@/enum/userTypeEnum";
 import {useChat} from "@/hooks/useChat";
 const { imChatInstance, chatInit} = useChat()
 import { IMLiveEventEnum } from "@/enum/IM"
-import {getPresStatus} from "@/services/api/inquiry";
+import {getContact, getPresStatus} from "@/services/api/inquiry";
 import {InquiryStatusEnum} from "@/enum/inquiryEnum";
 // 消息列表
 const messageList = ref<pageDTODate[]>([] as pageDTODate[])
@@ -65,14 +65,16 @@ const watchImChatInstance = () => {
                 contactUserId: event[0].conversationID.slice(3),
                 unreadCount:event[0].lastMessage.isPeerRead,
             }
-            console.log(formatTimeToCommentDisplay(event[0].lastMessage.lastTime))
+            // console.log(formatTimeToCommentDisplay(event[0].lastMessage.lastTime))
             console.log("================")
             console.log(event[0])
             let index = messageList.value.findIndex(e => e.contactUserId == messageData.contactUserId)
             if (index == -1) {
                 // 先插入以防同步触发回调
                 messageList.value.unshift(messageData as pageDTODate)
-                await getPresStatus(messageData.contactUserId).then(async res => {
+                await getContact({
+                    conversationID:event[0].conversationID
+                }).then(async res => {
                     res.img = res.doctorImg
                     Object.assign(messageData, res)
                     messageList.value[messageList.value.findIndex(e => e.contactUserId == messageData.contactUserId)] = (messageData as pageDTODate)

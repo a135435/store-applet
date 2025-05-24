@@ -21,6 +21,8 @@ const enum InquiryApiEnum {
   getPresCardInfo = "/applet/pres/getPresCardInfo",
   /** 待接诊轮询状态 */
   getPresStatus = "/applet/imUser/getConversationInfo",
+  /** 获取单个联系人记录 */
+  getContact = "/applet/imContact/getContact",
 }
 
 /** 科室列表 */
@@ -145,5 +147,13 @@ export async function getPresCardInfo(inquiryId: string) {
 export async function getPresStatus(doctorId: string) {
   return JRequest.get({
     url: `${InquiryApiEnum.getPresStatus}?doctorId=${doctorId}`,
+  });
+}
+
+/** 获取单个联系人记录 */
+export async function getContact(params) {
+  return JRequest.get({
+    url: InquiryApiEnum.getContact,
+    params,
   });
 }
