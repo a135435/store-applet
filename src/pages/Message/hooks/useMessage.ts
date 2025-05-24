@@ -57,9 +57,10 @@ const watchImChatInstanceInit = ref<boolean>(false)
 const watchImChatInstance = () => {
     if (!watchImChatInstanceInit.value){
         imChatInstance.value.on(IMLiveEventEnum.CONVERSATION_LIST_UPDATED, async (event) => {
+            let data = JSON.parse(event[0].lastMessage.payload.data)
             let messageData = {
                 lastMsgType: event[0].lastMessage.payload.description,
-                lastContent: JSON.parse(event[0].lastMessage.payload.data).content,
+                lastContent: data.content,
                 lastContentTime: formatTimeToCommentDisplay(event[0].lastMessage.lastTime),
                 contactUserId: event[0].conversationID.slice(3),
                 unreadCount:event[0].lastMessage.isPeerRead,
@@ -72,8 +73,8 @@ const watchImChatInstance = () => {
                 // 先插入以防同步触发回调
                 messageList.value.unshift(messageData as pageDTODate)
                 await getContact({
-                    conversationId:event[0].conversationID,
-                    contactUserId:event[0].conversationID.slice(3),
+                    conversationId:data.conversationId,
+                    contactUserId:data.fromUserType == 0?data.fromUserId:data.toUserId,
                 }).then(async res => {
                     res.img = res.doctorImg
                     Object.assign(messageData, res)
