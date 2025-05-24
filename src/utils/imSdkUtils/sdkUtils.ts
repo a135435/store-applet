@@ -187,7 +187,7 @@ export class IMChat extends IMSDK {
         } catch (error) {
             console.error('创建IM实例失败:', error);
             this.isInitialized = false;
-            throw new Error(error);
+            throw error
         }
     }
 
