@@ -79,14 +79,14 @@
 				</view>
 			</view>
 		</view>
-		<view class="recipeInfo" v-if="!!presId && isUnOnlinePres != 1">
+		<!-- <view class="recipeInfo" v-if="!!presId && isUnOnlinePres != 1">
 			<view class="closeRecipeInfo" v-if="isShowrecipeInfo" @click="isShowrecipeInfo = false">
 				展开处方单信息<van-icon name="arrow-down" />
 			</view>
 			<view class="recipeInfoMessage" v-else>
 				<preMessage :datailData=datailData></preMessage>
 			</view>
-		</view>
+		</view> -->
 		<view class="priceInfo">
 			<view class="priceBox">
 				<view class="priceItem">
@@ -212,7 +212,7 @@ onLoad((e) => {
 	returnPoints.value = params?.returnPoints
 	requestNo.value = params['request-no']
 	presId.value = !!params.presId && params.presId
-	GetPresctiptDetailFn()
+	// GetPresctiptDetailFn()
 	uni.$on('getAddress', (data) => {
 		const addressInfo = data
 		delete addressInfo.createTime
@@ -280,13 +280,13 @@ const isIntegral = ref<boolean>(false)		// 是否积分商品
 const totalPoints = ref<number>(0)			// 总积分
 const returnPoints = ref<number>(0)			// 返还积分
 const isPrescription = ref<boolean>(false)	// 是否处方单
-// 获取处方单详情
-const GetPresctiptDetailFn = () => {
-	if (!presId.value || isUnOnlinePres.value == 1) return
-	GetPresctiptDetail(presId.value).then((res) => {
-		datailData.value = res
-	})
-}
+// 获取处方单详情  (1.2.0版本不在展示处方信息)
+// const GetPresctiptDetailFn = () => {
+// 	if (!presId.value || isUnOnlinePres.value == 1) return
+// 	GetPresctiptDetail(presId.value).then((res) => {
+// 		datailData.value = res
+// 	})
+// }
 
 const payFn = async () => {
 

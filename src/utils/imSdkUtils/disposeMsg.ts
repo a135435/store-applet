@@ -50,10 +50,10 @@ export const disposeMsg = (queryHistoryParams: QueryHistoryParams): Promise<any[
               payloadData.contentType = item.contentType;
               break;
             case CustomMessageTypeEnum.FORMULARY_CARD:
-              payloadData.content = JSON.parse(item.content);
+              payloadData.content = item.content;
               break;
             case CustomMessageTypeEnum.PRES_CARD:
-              payloadData.content = JSON.parse(item.content);
+              payloadData.content = item.content;
               break;
             case CustomMessageTypeEnum.IMG:
               payloadData.origin = item.origin;
