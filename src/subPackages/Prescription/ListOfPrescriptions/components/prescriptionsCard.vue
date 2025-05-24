@@ -10,7 +10,7 @@
     <view class="medical-detail">
       <view class="medical-detail-col">
         <text class="medical-detail-col-l">就诊医生：</text>
-        <text class="medical-detail-col-r">{{ info.doctorName }} 主治医师</text>
+        <text class="medical-detail-col-r">{{ info.doctorName }}</text>
       </view>
       <view class="medical-detail-col">
         <text class="medical-detail-col-l">就诊科室：</text>

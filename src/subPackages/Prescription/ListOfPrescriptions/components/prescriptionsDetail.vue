@@ -3,7 +3,7 @@
     <view class="pre-top">
       <text>处方状态:</text>
       <text style="color: #1677FF;margin: 0 8rpx;">{{ PrescriptionStatus_list[preFrom.status] }}</text>
-      <text>{{ preFrom.expireTime }}</text>
+      <text>{{ Countdown(preFrom.expireTime) }}</text>
     </view>
     <view class="pre-detail">
       <view class="pre-detail-top">
@@ -103,7 +103,7 @@ import {previewDocumentByUrl} from "@/utils/fileUtils";
 import {Pres} from "@/services/api/Order";
 import {PrescriptionStatus} from "@/enum/prescriptionsEnum";
 const { jumpToUrl } = useCommon()
-const {preFrom, PrescriptionStatus_list} = pre()
+const {preFrom, PrescriptionStatus_list, Countdown} = pre()
 const messageRef = ref({
   msg:'',
   show:false,
@@ -135,7 +135,7 @@ const viewPres = async () => {
       }),
     },
   };
-  const res = Pres(params)
+  const res = await Pres(params)
   const routeProps = {
     orderInfo: encodeURIComponent(JSON.stringify(res)),
   };

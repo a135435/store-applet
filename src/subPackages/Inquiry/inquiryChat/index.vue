@@ -82,6 +82,14 @@ onShow(() => {
 
 onUnload(() => {
   /* 此处告诉后端最后一条消息id */
+  chatConversationDTO.value = {
+    imUserId: "",
+    consultationStatus: 0,
+    conversationId: "",
+    doctorId: 0,
+    doctorImg: "",
+    doctorImUserId: "",
+  } 
   readLastMessage({
     data:{
       conversationId: chatConversationDTO.value.conversationId,
