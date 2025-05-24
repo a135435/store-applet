@@ -28,7 +28,7 @@ import MessageContainer from "@/subPackages/Inquiry/components/messageContainer.
 import ChatField from "@/subPackages/Inquiry/inquiryChat/components/chatField.vue";
 import LoadLoading from "@/components/LoadLoading/index.vue";
 import { messageFlowEnum } from "@/enum/inquiryEnum";
-import { doctorRecommend } from "@/services/api/inquiry";
+import { readLastMessage } from "@/services/api/chat";
 import { onUnload, onShow } from "@dcloudio/uni-app";
 import dayjs from "dayjs";
 import userRectInfo from "@/hooks/useRectInfo";
@@ -82,6 +82,14 @@ onShow(() => {
 
 onUnload(() => {
   /* 此处告诉后端最后一条消息id */
+  readLastMessage({
+    data:{
+      conversationId: chatConversationDTO.value.conversationId,
+      msgId:messageList.value[messageList.value.length - 1].ID,
+      fromUserId:JSON.parse(messageList.value[messageList.value.length - 1].payload.data).fromUserId,
+      toUserId:JSON.parse(messageList.value[messageList.value.length - 1].payload.data).toUserId
+    }
+  })
 });
 </script>
 

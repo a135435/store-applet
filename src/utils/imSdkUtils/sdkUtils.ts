@@ -293,10 +293,13 @@ export class IMChat extends IMSDK {
                 messageList.value = res
                 setTimeout(async () => {
                     const resp = await this._instance.getMessageList({conversationID:ImConversationID})
+                    console.log('IM侧历史消息',resp);
                     
+                    if (isEmpty(resp.data.messageList)) return;
                     /** 截取最后五条消息 ，并使用ID来判断 确保没在messageList中纯在 并且JSON.parse(item.payload.data).conversationId == inquiryconversationID */
                     const filterMessageList = resp.data.messageList.slice(-5).filter((item)=>{
-                        return !messageList.value.some(msg => msg.ID === item.ID) && JSON.parse(item.payload.data).conversationId == inquiryconversationID
+                        if (item.type != TIM.TYPES.MSG_CUSTOM) return false;
+                        return !messageList.value.some(msg => msg.ID === item.ID) && JSON.parse(item.payload.data)?.conversationId == inquiryconversationID
                     })
                     messageList.value.push(...filterMessageList)
                     this.getIMComment(messageList.value)
