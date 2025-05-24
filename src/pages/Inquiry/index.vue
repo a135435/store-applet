@@ -1,44 +1,71 @@
 <template>
-    <view class="inquiry-page" :style="{backgroundImage: `url(${inquiryBg})`}">
-        <InquiryHeader />
-        <scroll-view class="inquiry-page-content" scroll-y scroll-with-animation :style="scrollCustomStyle" :scroll-into-view="scrollIntoViewId">
-            <view class="inquiry-page-content-box">
-                <!-- 搜索医生 -->
-                <DoctorSearch />
-                <!-- banner区 -->
-                <Banner @quickInquiry="handleQuickInquiry" />
-                <!-- 科室推荐 -->
-                <DepartmentRecommend />
-                <!-- 服务推荐 -->
-                <ServiceRecommend />
-                <!-- 医生推荐 -->
-                <DoctorRecommend id="quickInquiry" />
-                <!-- 健康疗法 -->
-                <BannerContainer v-if="cureData.length" custom-style="margin-top: 16rpx;" title="健康疗法">
-                    <template #icon>
-                        <image :src="cureLogo" mode="aspectFit" style="width: 48rpx; height: 48rpx"></image>
-                    </template>
-                    <CureBanner :cureData="cureData" :cardWidth="328"  />
-                    <van-empty description="暂无疗法" v-if="!cureData.length" :image="goodsEmpty" />
-                    <LoadLoading :show="loading" />
-                </BannerContainer>
-                <view class="wrap-cure-btn" @click="jumpLaunchUrl('Therapy',{backUrl:'Home'})" v-if="cureTotal > 10">
-                    <text>查看更多疗法</text>
-                    <van-icon name="arrow" size="40rpx" color="#C9CDD4" />
-                </view>
-            </view>
-        </scroll-view>
-        <Tabbar />
-    </view>
+  <view class="inquiry-page" :style="{ backgroundImage: `url(${inquiryBg})` }">
+    <InquiryHeader />
+    <scroll-view
+      class="inquiry-page-content"
+      scroll-y
+      scroll-with-animation
+      :style="scrollCustomStyle"
+      :scroll-into-view="scrollIntoViewId"
+    >
+      <view class="inquiry-page-content-box">
+        <!-- 搜索医生 -->
+        <DoctorSearch />
+        <!-- banner区 -->
+        <Banner @quickInquiry="handleQuickInquiry" />
+        <!-- 科室推荐 -->
+        <DepartmentRecommend />
+        <!-- 服务推荐 -->
+        <ServiceRecommend />
+        <!-- 医生推荐 -->
+        <DoctorRecommend id="quickInquiry" />
+        <!-- 健康疗法 -->
+        <BannerContainer
+          v-if="cureData.length"
+          custom-style="margin-top: 16rpx;"
+          title="健康疗法"
+        >
+          <template #icon>
+            <image
+              :src="cureLogo"
+              mode="aspectFit"
+              style="width: 48rpx; height: 48rpx"
+            ></image>
+          </template>
+          <CureBanner :cureData="cureData" :cardWidth="328" />
+          <van-empty
+            description="暂无疗法"
+            v-if="!cureData.length"
+            :image="goodsEmpty"
+          />
+          <LoadLoading :show="loading" />
+        </BannerContainer>
+        <view
+          class="wrap-cure-btn"
+          @click="jumpLaunchUrl('Therapy', { backUrl: 'Home' })"
+          v-if="cureTotal > 10"
+        >
+          <text>查看更多疗法</text>
+          <van-icon name="arrow" size="40rpx" color="#C9CDD4" />
+        </view>
+      </view>
+    </scroll-view>
+    <Tabbar />
+  </view>
 </template>
 
 <script setup lang="ts">
-import { computed , type StyleValue, ref } from "vue";
-import Tabbar from "@/components/Tabbar/index.vue"
+import { computed, type StyleValue, ref } from "vue";
+import Tabbar from "@/components/Tabbar/index.vue";
 import { useTabbar } from "@/components/Tabbar/hooks/useTabbar";
 import { RouteName } from "@/routes/enums/routeNameEnum";
 import { routesMap } from "@/routes/maps";
-import { onShow, onLoad, onShareAppMessage } from "@dcloudio/uni-app";
+import {
+  onShow,
+  onLoad,
+  onShareAppMessage,
+  onShareTimeline,
+} from "@dcloudio/uni-app";
 
 const { setTabbarDisplay, setSelectedTabKey } = useTabbar();
 
@@ -61,102 +88,112 @@ const { getRectSizeInfo, rectInfo } = useRectInfo();
 import { useCureData } from "@/pages/Home/hooks";
 const { cureData, getCureData, loading, cureTotal } = useCureData();
 import { useCommon } from "@/hooks";
-const {  jumpLaunchUrl } = useCommon();
-import { useSystemStoreWithoutSetup } from '@/stores/modules/system';
+const { jumpLaunchUrl } = useCommon();
+import { useSystemStoreWithoutSetup } from "@/stores/modules/system";
 const systemStore = useSystemStoreWithoutSetup();
-import {querySharingInfo} from "@/services/api/product";
+import { userInfoStore } from "@/stores/modules/user";
+import { storeToRefs } from "pinia";
+const { token } = storeToRefs(userInfoStore());
+import { querySharingInfo } from "@/services/api/product";
 
-onShareAppMessage((target):any=>{
-    const promise = new Promise((resolve, reject) => {
-            querySharingInfo().then(res => {
-                resolve({
-                    title:`${systemStore.institutionName}`,
-                    path: `/pages/Inquiry/index?sharingInfo=${res}`,
-                })
-            }).catch(err => {
-                uni.showToast(
-                    {
-                        title: `分享失败:${err}`,
-                        icon: 'none',
-                        duration: 2000
-                    }
-                )
-                reject()
-            })
-        })
+onShareAppMessage((target): any => {
+  return {
+    title: `${systemStore.institutionName}`,
+    path: `/pages/Inquiry/index?sharingInfo=${inviteKey.value}`,
+  };
+});
 
-        return promise
-})
+onShareTimeline((): { title: string; query: string } => {
+  return {
+    title: `${systemStore.institutionName}`,
+    query: `sharingInfo=${inviteKey.value}`,
+  };
+});
 
-onLoad(()=>{
-})
+const inviteKey = ref("");
+const getInviteKey = () => {
+  if (!token.value) return;
+  querySharingInfo()
+    .then((res) => {
+      inviteKey.value = res;
+    })
+    .catch((err) => {
+      uni.showToast({
+        title: `获取分享key失败${err}`,
+        icon: "none",
+      });
+    });
+};
 
-onShow(()=>{
-    setSelectedTabKey(routesMap[RouteName.Inquiry].path)
-    setTabbarDisplay(true);
-})
-onLoad(()=>{
-    /* 获取设备页面信息 */
-    getRectSizeInfo();
-    /* 获取健康疗法数据 */
-    getCureData();
-    
-})
+onLoad(() => {
+  getInviteKey();
+});
 
-const scrollIntoViewId = ref<string>('');
+onShow(() => {
+  setSelectedTabKey(routesMap[RouteName.Inquiry].path);
+  setTabbarDisplay(true);
+});
+onLoad(() => {
+  /* 获取设备页面信息 */
+  getRectSizeInfo();
+  /* 获取健康疗法数据 */
+  getCureData();
+});
+
+const scrollIntoViewId = ref<string>("");
 /** 快速问诊 */
 const handleQuickInquiry = () => {
-    scrollIntoViewId.value = 'quickInquiry';
-    setTimeout(()=>{
-        scrollIntoViewId.value = '';
-    },1000)
-}
+  scrollIntoViewId.value = "quickInquiry";
+  setTimeout(() => {
+    scrollIntoViewId.value = "";
+  }, 1000);
+};
 
-const scrollCustomStyle = computed<StyleValue>(()=>{
-    return {
-        height: `calc(100% - ${rectInfo.value.rectbtnHeight + rectInfo.value.mTSize + 10}px) `,
-    }
-})
-
+const scrollCustomStyle = computed<StyleValue>(() => {
+  return {
+    height: `calc(100% - ${
+      rectInfo.value.rectbtnHeight + rectInfo.value.mTSize + 10
+    }px) `,
+  };
+});
 </script>
 
 <style lang="scss" scoped>
-@import '@/components/Tabbar/style.scss';
+@import "@/components/Tabbar/style.scss";
 :deep(.van-image__img) {
-    border-radius: 16rpx;
+  border-radius: 16rpx;
 }
 $banner-radius: 16rpx;
 
-
-.inquiry-page{
-    height: 100vh;
-    background-size: 100% 50%;
-    background-repeat: no-repeat;
-    .inquiry-page-content{
-        padding-bottom: $tabber-height;
-        box-sizing: border-box;
-    }
-    .inquiry-page-content-box{
-        padding:24rpx;
-        box-sizing: border-box;
-    }
+.inquiry-page {
+  height: 100vh;
+  background-size: 100% 50%;
+  background-repeat: no-repeat;
+  .inquiry-page-content {
+    padding-bottom: $tabber-height;
+    box-sizing: border-box;
+  }
+  .inquiry-page-content-box {
+    padding: 24rpx;
+    box-sizing: border-box;
+  }
 }
 .wrap-cure-btn {
-        margin-top: 16rpx;
-        border-radius: $banner-radius;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 16rpx 32rpx;
-        background-color: #fff;
+  margin-top: 16rpx;
+  border-radius: $banner-radius;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16rpx 32rpx;
+  background-color: #fff;
 
-        text {
-            font-size: 32rpx;
-        }
-    }
+  text {
+    font-size: 32rpx;
+  }
+}
 </style>
 <style>
-page{
-    background-color: #F3F3F3;
+page {
+  background-color: #f3f3f3;
 }
 </style>
