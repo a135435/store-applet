@@ -112,11 +112,11 @@ export const useChat = () => {
       await imChatInstance.value.login();
       imChatInstance.value.consultationStatus = chatConversationDTO.value.consultationStatus;
     } catch (error) {
-      console.error('IM初始化失败:', error);
       uni.showToast({
         title: "登录失败",
         icon: "none",
       });
+      throw error
     }
   };
 
