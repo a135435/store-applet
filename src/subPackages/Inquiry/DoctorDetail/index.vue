@@ -33,7 +33,7 @@
           <view class="doctor-card-content-header-left">
             <view class="doctor-card-info-user">
               <view class="doctor-card-info-user-name">{{ doctorDetailData.doctorName }}</view>
-              <view class="doctor-card-info-user-title">{{ doctorDetailData.title }}</view>
+              <view class="doctor-card-info-user-title">{{ doctorTitleMap[doctorDetailData.title] }}</view>
               <view class="doctor-card-info-user-department">{{
                 doctorDetailData.departmentName
               }}</view>
@@ -128,6 +128,7 @@ import shareIcon from "@/static/images/inquiry/shareIcon.png";
 import { navigateBack, reLaunch, navigateTo } from "@/routes/utils/navigateUtils";
 import { RouteName } from "@/routes/enums/routeNameEnum";
 import { routesMap } from "@/routes/maps";
+import { type DoctorEntityPageDTO, doctorTitleMap } from "../type";
 import { doctorDetail, DoctorDetail } from "@/services/api/inquiry";
 import { useDoctor } from "@/subPackages/Inquiry/hooks/useDoctor";
 const { getConsultationStatus, getJumpFlagForCounselingFn } = useDoctor();
