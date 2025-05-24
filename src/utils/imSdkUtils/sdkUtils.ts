@@ -7,6 +7,8 @@ import { disposeMsg } from "@/utils/imSdkUtils/disposeMsg"
 import { queryHistoryMessage,getGenUserSign as getGenUserSignApi } from "@/services/api/chat"
 import { isEmpty } from "@/utils/isUtils"
 // import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user";
+import { routesMap } from "@/routes/maps";
+import { RouteName } from "@/routes/enums/routeNameEnum";
 
 import { useSystemStoreWithoutSetup } from "@/stores/modules/system";
 import { IMSDK,type SDKConfigType } from '@/utils/imSdkUtils/IMSDK';
@@ -14,6 +16,7 @@ import { IMLiveEventEnum, IMNetworkStateEnum } from "@/enum/IM"
 import { InquiryStatusEnum, messageFlowEnum } from "@/enum/inquiryEnum";
 
 import TIM, { type ChatSDK, type Message } from '@tencentcloud/chat';
+import { reLaunch } from "@/routes/utils/navigateUtils"
 
 export interface CustomMessage extends Message {
     customFlow: messageFlowEnum
@@ -334,6 +337,21 @@ export class IMChat extends IMSDK {
             } else {
                 // 即使不退出，也要重置初始化状态以允许重新初始化
                 this.isInitialized = false;
+            }
+            /** 判断当前是否在会话页面 */
+            const pages = getCurrentPages();
+            const currentPage = pages[pages.length - 1];    
+            const isInquiryChat = currentPage.route === routesMap[RouteName.InquiryChat].path;
+            uni.showToast({
+                title: `您已在别的设备登录${isInquiryChat ? '，即将回到问诊首页' : ''}`,
+                icon: 'none'
+            })
+            if(isInquiryChat){
+                setTimeout(()=>{
+                    reLaunch({
+                        url: RouteName.Inquiry
+                    })
+                },1000)
             }
             await this.createIMInstance()
         } catch (error) {
