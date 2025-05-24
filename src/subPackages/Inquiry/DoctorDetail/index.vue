@@ -156,23 +156,23 @@ const customStyle = computed(() => {
 });
 
 const handleConsult = () => {
-  // if (doctorDetailData.value.isPictureText == 0 || doctorDetailData.value.onlineStatus == 0) {
-  //   uni.showToast({
-  //     title: `医生${
-  //       doctorDetailData.value.isPictureText == 0 ? "暂未提供此项服务" : "休息中"
-  //     }`,
-  //     icon: "none",
-  //   });
-  //   return;
-  // } else {
-  //   if (!userStore.token) {
-  //     navigateTo({
-  //       url: RouteName.Login,
-  //     });
-  //     return;
-  //   }
+  if (doctorDetailData.value.isPictureText == 0 || doctorDetailData.value.onlineStatus == 0) {
+    uni.showToast({
+      title: `医生${
+        doctorDetailData.value.isPictureText == 0 ? "暂未提供此项服务" : "休息中"
+      }`,
+      icon: "none",
+    });
+    return;
+  } else {
+    if (!userStore.token) {
+      navigateTo({
+        url: RouteName.Login,
+      });
+      return;
+    }
     getJumpFlagForCounselingFn(doctorDetailData.value);
-  // }
+  }
 };
 
 /** 时间处理
