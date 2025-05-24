@@ -38,9 +38,8 @@ function formatDate(date) {
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const yesterday = new Date(today);
     yesterday.setDate(yesterday.getDate() - 1);
-
-    const givenDate = new Date(date);
-
+    date = date.replaceAll('-', '/')
+    const givenDate = new Date(date)
     if (givenDate >= today && givenDate <= now) {
         // 当天时间，显示时和分
         return givenDate.getHours() + ":" + (givenDate.getMinutes() < 10 ? '0' : '') + givenDate.getMinutes();
@@ -73,7 +72,8 @@ const watchImChatInstance = () => {
                 // 先插入以防同步触发回调
                 messageList.value.unshift(messageData as pageDTODate)
                 await getContact({
-                    conversationID:event[0].conversationID
+                    conversationId:event[0].conversationID,
+                    contactUserId:event[0].conversationID.slice(3),
                 }).then(async res => {
                     res.img = res.doctorImg
                     Object.assign(messageData, res)
