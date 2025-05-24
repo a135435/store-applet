@@ -250,12 +250,21 @@ export const useChat = () => {
 
   /** 离线状态下获取首屏历史聊天记录 */
   const getOfflineMessage = () => {
-    disposeMsg({
-      inquiryconversationID: chatConversationDTO.value.conversationId,
-      msgTime: '',
-      msgSeq: ''
+    return new Promise((resolve, reject) => {
+      disposeMsg({
+        inquiryconversationID: chatConversationDTO.value.conversationId,
+        msgTime: '',
+        msgSeq: ''
     }).then((res) => {
       messageList.value = res;
+      resolve(res);
+    }).catch((err) => {
+      uni.showToast({
+        title: '获取离线消息失败',
+        icon: 'none'
+      });
+      reject(err);
+      });
     });
   };
 
