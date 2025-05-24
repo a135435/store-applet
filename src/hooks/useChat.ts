@@ -3,6 +3,10 @@ import { IMChat, type IMChatConfig } from "@/utils/imSdkUtils/sdkUtils";
 import defaultAvatar from "@/static/images/user/defaultAvatar.jpg";
 import { CustomMessageTypeEnum } from "@/enum/IM";
 import { disposeMsg } from "@/utils/imSdkUtils/disposeMsg";
+import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user";
+import { storeToRefs } from "pinia";
+const userStore = useUserInfoStoreWithoutSetup();
+const { info } = storeToRefs(userStore);
 
 /** 消息实例 */
 const imChatInstance = ref<IMChat>();
@@ -22,7 +26,7 @@ export interface IMConversationDTO {
   /** 会话ID */
   conversationId?: string;
   /** 医生ID */
-  doctorId?: number;
+  doctorId?: number | string;
   /** 医生头像 */
   doctorImg?: string;
   /** 医生IM用户ID */
@@ -54,6 +58,11 @@ const historyMessageInfo = ref({
   size: 10,
   current: 1,
 })
+
+setInterval(() => {
+  console.log(messageList.value, "messageList消息列表");
+}, 10000);
+
 export const useChat = () => {
   /**
    * 初始化IM
@@ -62,24 +71,90 @@ export const useChat = () => {
    */
   const chatInit = async (userId: string, userSig?: string) => {
     try {
+      // 清空消息列表
       messageList.value = [];
+      
+      // 检查是否需要重置实例
+      const needReset = shouldResetInstance(userId);
+      if (needReset) {
+        await IMChat.resetInstance();
+        imChatInstance.value = null;
+      }
+      
+      // 检查是否已经正确初始化
+      if (isAlreadyInitialized(userId, userSig)) {
+        // 仅更新回调函数，不重复初始化
+        const params: IMChatConfig = {
+          getIMComment: (res: any) => {
+            messageList.value.push(...res);
+            scrollToElement();
+          },
+          userId,
+          userSig: userSig || chatConversationDTO.value.imUserSig,
+        };
+        // 这里会调用updateConfig更新回调，但不会重复初始化
+        imChatInstance.value = new IMChat(params);
+        return;
+      }
+      
       const params: IMChatConfig = {
         getIMComment: (res: any) => {
+          // 确保消息添加到当前的messageList中
           messageList.value.push(...res);
           scrollToElement();
         },
         userId,
         userSig: userSig || chatConversationDTO.value.imUserSig,
       };
+      
       imChatInstance.value = new IMChat(params);
       await imChatInstance.value.createIMInstance();
       await imChatInstance.value.login();
+      imChatInstance.value.consultationStatus = chatConversationDTO.value.consultationStatus;
     } catch (error) {
       uni.showToast({
         title: "登录失败",
         icon: "none",
       });
+      throw error
     }
+  };
+
+  /** 
+   * 检查是否需要重置实例
+   */
+  const shouldResetInstance = (userId: string) => {
+    if (!imChatInstance.value) {
+      return null; // 没有实例，不需要重置
+    }
+    
+    const currentUserId = imChatInstance.value.getLoginUserID();
+    
+    // 用户ID不同
+    if (currentUserId && currentUserId !== userId) {
+      return { reason: `用户ID不同: ${currentUserId} -> ${userId}` };
+    }
+    
+    // 当前用户ID为空（可能登录失败或未登录）
+    if (!currentUserId) {
+      return { reason: '当前实例未正确登录' };
+    }
+    
+    return null;
+  };
+
+  /**
+   * 检查是否已经正确初始化
+   */
+  const isAlreadyInitialized = (userId: string, userSig?: string) => {
+    if (!imChatInstance.value) {
+      return false;
+    }
+    
+    const currentUserId = imChatInstance.value.getLoginUserID();
+    
+    // 用户ID匹配且已登录
+    return currentUserId === userId;
   };
 
   const getLoginUserID = (): String => {
@@ -123,7 +198,7 @@ export const useChat = () => {
       fromUserType: 0,
       fromUserId: chatConversationDTO.value.imUserId,
       toUserType: 1,
-      toUserId: chatConversationDTO.value.doctorImUserId,
+      toUserId: info.value.id,
       conversationId: chatConversationDTO.value.conversationId,
       recordId: chatConversationDTO.value.presId,
       ...(type === CustomMessageTypeEnum.TEXT
@@ -182,6 +257,20 @@ export const useChat = () => {
   /** 跳转会话页 */
   const toChatPage = () => {};
 
+  /** 清理IM实例和相关资源 */
+  const cleanup = async () => {
+    try {
+      if (imChatInstance.value) {
+        await imChatInstance.value.logout();
+      }
+      await IMChat.resetInstance();
+      imChatInstance.value = null;
+      messageList.value = [];
+    } catch (error) {
+      console.error('清理IM实例失败:', error);
+    }
+  };
+
   return {
     chatInit,
     messageList,
@@ -195,6 +284,7 @@ export const useChat = () => {
     messageLoadInfo,
     chatConversationDTO,
     getOfflineMessage,
-    msgLoadMore
+    msgLoadMore,
+    cleanup
   };
 };

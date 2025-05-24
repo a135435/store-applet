@@ -156,29 +156,27 @@ const customStyle = computed(() => {
 });
 
 const handleConsult = () => {
-  // if (doctorDetailData.value.isPictureText == 0 || doctorDetailData.value.onlineStatus == 0) {
-  //   uni.showToast({
-  //     title: `医生${
-  //       doctorDetailData.value.isPictureText == 0 ? "暂未提供此项服务" : "休息中"
-  //     }`,
-  //     icon: "none",
-  //   });
-  //   return;
-  // } else {
-  //   if (!userStore.token) {
-  //     navigateTo({
-  //       url: RouteName.Login,
-  //     });
-  //     return;
-  //   }
+  if (doctorDetailData.value.isPictureText == 0 || doctorDetailData.value.onlineStatus == 0) {
+    uni.showToast({
+      title: `医生${
+        doctorDetailData.value.isPictureText == 0 ? "暂未提供此项服务" : "休息中"
+      }`,
+      icon: "none",
+    });
+    return;
+  } else {
+    if (!userStore.token) {
+      navigateTo({
+        url: RouteName.Login,
+      });
+      return;
+    }
     getJumpFlagForCounselingFn(doctorDetailData.value);
-  // }
+  }
 };
 
-/** 时间处理
- * 小于等于1小时，展示分钟数，如：60分钟
- * 大于1小时小于等于72小时，展示小时数。如果有不足1小时的分钟数则展示小时数+分钟数。如：24小时、24小时30分钟
- * 大于72小时，展示天数。如果有不足1天的小时数或不足1小时的分钟数，则展示天数+小时数+分钟数。如：7天、7天06小时、7天06小时30分钟
+/** 
+ * 时间处理
  */
 const formatTime = (minutes: number) => {
   if (!minutes || minutes <= 0) return '0分钟';

@@ -1,6 +1,6 @@
 <template>
     <view class="message-in">
-        <image class="message-in-avatar" :src="chatConversationDTO.doctorImg || defaultAvatar" mode="widthFix" />
+        <image class="message-in-avatar" :src="imageUrl" @error="handleError" mode="widthFix" />
         <view class="message-in-content">
             <view class="message-in-content-name">{{ chatConversationDTO.doctorName }}</view>
             <!-- 默认插槽 -->
@@ -11,10 +11,16 @@
     </view>
 </template>
 <script setup lang="ts">
+import { ref } from "vue";
 import defaultAvatar from "@/static/images/user/defaultAvatar.jpg";
 import { useChat } from "@/hooks/useChat";
 const { chatConversationDTO } = useChat();
 
+const handleError = (e: any) => {
+    imageUrl.value = defaultAvatar
+}
+
+const imageUrl = ref(chatConversationDTO.value.doctorImg || defaultAvatar)
 </script>
 
 <style lang="scss" scoped>
