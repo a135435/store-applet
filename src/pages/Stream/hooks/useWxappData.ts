@@ -1,29 +1,19 @@
-import { ref, reactive, computed } from "vue";
+import { ref, reactive, computed, type Ref } from "vue";
 import { getBindWxapps, getDefaultWxapp } from "@/services/api/S";
+import { isObject } from "@/utils/isUtils";
 import { storeToRefs } from "pinia";
 import useCommon from "@/hooks/useCommon";
 import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user";
-export function useWxappData() {
+export function useWxappData(modal: Ref<any>) {
   const { jumpToUrl } = useCommon();
   const { unionId, token } = storeToRefs(useUserInfoStoreWithoutSetup());
-  //会员绑定的公众号11
-  const bindWxappList = ref([]);
-  //默认公众号
-  const defaultWxappList = ref({});
+  //会员绑定的公众号
+  const wxappList = ref([]);
   const loading = ref<boolean>(false);
-  const wxappList = computed(() => {
-    if(bindWxappList.value.length){
-      return bindWxappList.value
-    }
-    if (Object.keys(defaultWxappList.value).length) {
-      return [defaultWxappList.value]
-    }
-    return []
-  });
   const getWxappList = async () => {
     try {
-      const res = await getBindWxapps(encodeURIComponent(unionId.value));
-      bindWxappList.value = res;
+      const res = await getBindWxapps(unionId.value);
+      wxappList.value = res;
     } catch (error) {
       uni.showToast({
         title: `获取失败：${error}`,
@@ -34,8 +24,13 @@ export function useWxappData() {
   };
   const getDefaultWxappList = async () => {
     try {
-      const res = await getDefaultWxapp(encodeURIComponent(unionId.value));
-      defaultWxappList.value = res;
+      const res = await getDefaultWxapp(unionId.value);
+      //默认选择
+      if (isObject(res) && res.id) {
+        modal.value.wxappEntityId = res.id;
+        modal.value.name = res.name;
+        modal.value.wxappId = res.wxappid;
+      }
     } catch (error) {
       uni.showToast({
         title: `获取失败：${error}`,
@@ -56,8 +51,7 @@ export function useWxappData() {
       }, 2000);
       return;
     }
-    bindWxappList.value = [];
-    defaultWxappList.value = [];
+    wxappList.value = [];
     getWxappList();
     getDefaultWxappList();
   };

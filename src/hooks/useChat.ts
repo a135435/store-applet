@@ -2,7 +2,12 @@ import { ref, watch } from "vue";
 import { IMChat, type IMChatConfig } from "@/utils/imSdkUtils/sdkUtils";
 import defaultAvatar from "@/static/images/user/defaultAvatar.jpg";
 import { CustomMessageTypeEnum } from "@/enum/IM";
-import { queryHistoryMessage } from "@/services/api/chat";
+import { disposeMsg, disposeMsgFilter } from "@/utils/imSdkUtils/disposeMsg";
+import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user";
+import { storeToRefs } from "pinia";
+import { isEmpty } from "@/utils/isUtils";
+const userStore = useUserInfoStoreWithoutSetup();
+const { info } = storeToRefs(userStore);
 
 /** 消息实例 */
 const imChatInstance = ref<IMChat>();
@@ -10,12 +15,11 @@ const imChatInstance = ref<IMChat>();
 const messageList = ref<any[]>([]);
 /** 滚动到底部 */
 const scrollIntoViewId = ref("");
-/** 是否加载加载中 */
-const loadMessage = ref(false);
-
-setInterval(() => {
-  console.log(messageList.value, "消息列表");
-}, 10000);
+/** 消息加载状态 */
+const messageLoadInfo = ref({
+  loadStatus: 'loading',
+  loading: false,
+})
 
 export interface IMConversationDTO {
   /** 问诊状态。0=旧版本处方记录；1=待支付；2=待接诊；3=咨询中；4=已完成；5=已取消 */
@@ -23,7 +27,7 @@ export interface IMConversationDTO {
   /** 会话ID */
   conversationId?: string;
   /** 医生ID */
-  doctorId?: number;
+  doctorId?: number | string;
   /** 医生头像 */
   doctorImg?: string;
   /** 医生IM用户ID */
@@ -54,8 +58,12 @@ const chatConversationDTO = ref<IMConversationDTO>({
 const historyMessageInfo = ref({
   size: 10,
   current: 1,
-  total: 0,
 })
+
+setInterval(() => {
+  console.log(messageList.value, "messageList消息列表");
+}, 10000);
+
 export const useChat = () => {
   /**
    * 初始化IM
@@ -64,25 +72,94 @@ export const useChat = () => {
    */
   const chatInit = async (userId: string, userSig?: string) => {
     try {
+      // 清空消息列表
       messageList.value = [];
+      
+      // 检查是否需要重置实例
+      const needReset = shouldResetInstance(userId);
+      if (needReset) {
+        await IMChat.resetInstance();
+        imChatInstance.value = null;
+      }
+      if (isEmpty(chatConversationDTO.value.doctorId)) {
+        throw new Error("医生ID不能为空");
+      }
+      
+      // 检查是否已经正确初始化
+      if (isAlreadyInitialized(userId, userSig)) {
+        // 仅更新回调函数，不重复初始化
+        const params: IMChatConfig = {
+          getIMComment: (res: any) => {
+            messageList.value.push(...disposeMsgFilter(res,chatConversationDTO.value.doctorId));
+            scrollToElement();
+          },
+          userId,
+          userSig: userSig || chatConversationDTO.value.imUserSig,
+        };
+        // 这里会调用updateConfig更新回调，但不会重复初始化
+        imChatInstance.value = new IMChat(params);
+        return;
+      }
+      
       const params: IMChatConfig = {
         getIMComment: (res: any) => {
-          console.log(res, "接收到消息在这里拼接");
+          // 确保消息添加到当前的messageList中
+
           messageList.value.push(...res);
           scrollToElement();
         },
         userId,
         userSig: userSig || chatConversationDTO.value.imUserSig,
       };
+      
       imChatInstance.value = new IMChat(params);
       await imChatInstance.value.createIMInstance();
       await imChatInstance.value.login();
+      imChatInstance.value.consultationStatus = chatConversationDTO.value.consultationStatus;
     } catch (error) {
       uni.showToast({
         title: "登录失败",
         icon: "none",
       });
+      throw error
     }
+  };
+
+  /** 
+   * 检查是否需要重置实例
+   */
+  const shouldResetInstance = (userId: string) => {
+    if (!imChatInstance.value) {
+      return null; // 没有实例，不需要重置
+    }
+    
+    const currentUserId = imChatInstance.value.getLoginUserID();
+    
+    // 用户ID不同
+    if (currentUserId && currentUserId !== userId) {
+      return { reason: `用户ID不同: ${currentUserId} -> ${userId}` };
+    }
+    
+    // 当前用户ID为空（可能登录失败或未登录）
+    if (!currentUserId) {
+      return { reason: '当前实例未正确登录' };
+    }
+    
+    return null;
+  };
+
+  /**
+   * 检查是否已经正确初始化
+   */
+  const isAlreadyInitialized = (userId: string, userSig?: string) => {
+    if (!imChatInstance.value) {
+      return false;
+    }
+    
+    const currentUserId = imChatInstance.value.getLoginUserID();
+    
+    // 用户ID匹配且已登录
+    return currentUserId === userId;
   };
 
   const getLoginUserID = (): String => {
@@ -92,8 +169,6 @@ export const useChat = () => {
   /** 滚动到底部 */
   const scrollToElement = () => {
     setTimeout(() => {
-      console.log("滚动到底部");
-
       scrollIntoViewId.value = "lastElement";
       setTimeout(() => {
         scrollIntoViewId.value = "";
@@ -128,8 +203,9 @@ export const useChat = () => {
       fromUserType: 0,
       fromUserId: chatConversationDTO.value.imUserId,
       toUserType: 1,
-      toUserId: chatConversationDTO.value.doctorImUserId,
+      toUserId: info.value.id,
       conversationId: chatConversationDTO.value.conversationId,
+      recordId: chatConversationDTO.value.presId,
       ...(type === CustomMessageTypeEnum.TEXT
         ? { content: message }
         : {
@@ -144,23 +220,27 @@ export const useChat = () => {
     });
   };
 
-  /** 登录 */
-  // const imLogin = () => {
-  //   return new Promise((resolve, reject) => {
-  //     imChatInstance
-  //     .login()
-  //     .then(async () => {
-  //       console.log(getLoginUserID(), "用户ID");
-  //       resolve(true)
-  //     })
-  //     .catch((err: any) => {
-  //       console.log(err, "登录失败");
-  //       reject(err)
-  //     });
-  //   })
-  // };
+  /** 触顶加载 */
+  const msgLoadMore = () => {
+    if (messageLoadInfo.value.loading || messageLoadInfo.value.loadStatus == 'noData') {
+      return
+    }
+    messageLoadInfo.value.loading = true;
+    disposeMsg({
+      inquiryconversationID: chatConversationDTO.value.conversationId,
+      msgTime: messageList.value[0].time,
+      msgSeq: messageList.value[0].sequence
+    }).then((res) => {
+      if (res.length == 0) {
+        messageLoadInfo.value.loadStatus = 'noData'
+        return
+      }
+      messageList.value.unshift(...res)
+      messageLoadInfo.value.loading = false
+    })
+  }
 
-  /** 在线状态下获取首页聊天记录 */
+  /** 在线状态下获取首屏历史聊天记录 */
   const getOnlineMessage = () => {
     return imChatInstance.value.getHistoryMessage(
         `C2C${chatConversationDTO.value.doctorImUserId}`,
@@ -168,26 +248,33 @@ export const useChat = () => {
       );
   };
 
-  /** 离线状态下获取历史聊天记录 */
+  /** 离线状态下获取首屏历史聊天记录 */
   const getOfflineMessage = () => {
-    historyMessageInfo.value.current = 1;
-    return new Promise((resolve, reject) => {
-      queryHistoryMessage({
-        size: historyMessageInfo.value.size,
-        current: historyMessageInfo.value.current,
-        conversationId: chatConversationDTO.value.conversationId,
-      }).then((res) => {
-        historyMessageInfo.value.total = res.total;
-        messageList.value = res.records;
-        resolve(res);
-      }).catch((err) => {
-        reject(err);
-      });
+    disposeMsg({
+      inquiryconversationID: chatConversationDTO.value.conversationId,
+      msgTime: '',
+      msgSeq: ''
+    }).then((res) => {
+      messageList.value = res;
     });
   };
 
   /** 跳转会话页 */
   const toChatPage = () => {};
+
+  /** 清理IM实例和相关资源 */
+  const cleanup = async () => {
+    try {
+      if (imChatInstance.value) {
+        await imChatInstance.value.logout();
+      }
+      await IMChat.resetInstance();
+      imChatInstance.value = null;
+      messageList.value = [];
+    } catch (error) {
+      console.error('清理IM实例失败:', error);
+    }
+  };
 
   return {
     chatInit,
@@ -199,8 +286,10 @@ export const useChat = () => {
     sendMessage,
     scrollIntoViewId,
     scrollToElement,
-    loadMessage,
+    messageLoadInfo,
     chatConversationDTO,
-    getOfflineMessage
+    getOfflineMessage,
+    msgLoadMore,
+    cleanup
   };
 };

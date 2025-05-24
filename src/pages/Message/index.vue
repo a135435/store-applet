@@ -52,7 +52,7 @@ import { useTabbar } from "@/components/Tabbar/hooks/useTabbar";
 import {routesMap} from "@/routes/maps";
 import {RouteName} from "@/routes/enums/routeNameEnum";
 import UserMessage from "@/pages/Message/hooks/useMessage"
-const { getMessageList,messageList,handleLoad,messagePageVO,MessageLoading }  = UserMessage()
+const { getMessageList,messageList,handleLoad,messagePageVO,MessageLoading}  = UserMessage()
 const { setSelectedTabKey, setTabbarDisplay } = useTabbar();
 const { info,token } = storeToRefs(userInfoStore())
 const { jumpToUrl } = useCommon()
@@ -69,9 +69,7 @@ async function onRefresh(){
   }
 }
 onShow(()=>{
-  if (messageList.value.length < 1){
-    onRefresh()
-  }
+  onRefresh()
   setSelectedTabKey(routesMap[RouteName.Message].path)
   setTabbarDisplay(true)
 })

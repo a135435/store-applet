@@ -1,16 +1,15 @@
-
 import { ref } from "vue"
 // import TIM, { type ChatSDK, type Message } from '@tencentcloud/chat';
 import { CustomMessageTypeEnum } from "@/enum/IM"
 // import { CommentTypeEnum,CommentUserEnum} from "@/services/api/comments"
 // import { genUserSign,getHistoryComment,imSendComment,getAppInfo,getBannedMemberList,bindUserId} from "@/services/api/imComments"
-
+import { disposeMsg } from "@/utils/imSdkUtils/disposeMsg"
 import { queryHistoryMessage,getGenUserSign as getGenUserSignApi } from "@/services/api/chat"
 import { isEmpty } from "@/utils/isUtils"
 // import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user";
 
 import { useSystemStoreWithoutSetup } from "@/stores/modules/system";
-import { IMSDK,type SDKConfigType } from './IMSDK';
+import { IMSDK,type SDKConfigType } from '@/utils/imSdkUtils/IMSDK';
 import { IMLiveEventEnum, IMNetworkStateEnum } from "@/enum/IM"
 import { InquiryStatusEnum, messageFlowEnum } from "@/enum/inquiryEnum";
 
@@ -56,53 +55,154 @@ export class IMChat extends IMSDK {
     private static instance:IMChat
     
     constructor(params:IMChatConfig){
-        super();
-        // this.initAccount()
-        if(IMChat.instance){
-            return IMChat.instance
+        super(); // 调用父类构造函数，会初始化空的sdkConfig
+        
+        // 如果实例存在但用户ID不同，先清理旧实例
+        if(IMChat.instance && IMChat.instance.userId !== params.userId){
+            // 同步清理旧实例
+            try {
+                if (IMChat.instance._instance) {
+                    IMChat.instance._instance.destroy();
+                }
+                // 清理自定义事件监听器
+                IMChat.instance.clearEventListeners();
+            } catch (error) {
+                console.error('清理旧实例失败:', error);
+            }
+            IMChat.instance = null;
         }
+        
+        // 如果实例存在且用户ID相同，更新配置并返回现有实例
+        if(IMChat.instance && IMChat.instance.userId === params.userId){
+            IMChat.instance.updateConfig(params);
+            return IMChat.instance;
+        }
+        
+        // 初始化新实例的基本属性
         this.userId = params.userId
         this.userSig = params.userSig
         this.imSdkAppId = systemStore.getImSdkAppId
         this.getIMComment = params.getIMComment
+        
+        // 确保sdkConfig正确初始化
+        this.sdkConfig = {
+            imGroupId: '',
+            SDK_APP_ID: 0,
+            userID: this.userId,
+            userSig: this.userSig || '',
+        };
+        
+        // 标记是否已添加监听器
+        this.isListenerAdded = false;
         this.onAddListener()
         IMChat.instance = this
         return this
+    }
+
+    /** 标记是否已添加事件监听器 */
+    private isListenerAdded: boolean = false;
+    /** 标记是否已完成初始化 */
+    private isInitialized: boolean = false;
+
+    /**
+     * 更新配置信息
+     */
+    private updateConfig(params: IMChatConfig) {
+        // 如果用户ID不同，这是不应该发生的，应该创建新实例
+        if (this.userId !== params.userId) {
+            console.error('警告：尝试在相同实例上更新不同的用户ID！');
+            return;
+        }
+        
+        // 更新用户签名和回调函数
+        this.userSig = params.userSig || this.userSig;
+        this.getIMComment = params.getIMComment;
+        
+        // 更新SDK配置中的userSig和userID
+        if (this.sdkConfig) {
+            this.sdkConfig.userSig = this.userSig;
+            this.sdkConfig.userID = this.userId;
+        }
+    }
+
+    /**
+     * 销毁实例
+     */
+    private async destroy() {
+        try {
+            if (this._instance) {
+                await this.logout();
+            }
+            // 重置所有状态标记
+            this.isInitialized = false;
+            this.isListenerAdded = false;
+            IMChat.instance = null;
+        } catch (error) {
+            console.error('销毁实例失败:', error);
+            // 即使失败也要清空实例引用和重置状态
+            this.isInitialized = false;
+            this.isListenerAdded = false;
+            IMChat.instance = null;
+        }
+    }
+
+    /**
+     * 静态方法：重置单例实例
+     */
+    static async resetInstance() {
+        if (IMChat.instance) {
+            await IMChat.instance.destroy();
+        }
     }
 
     /**
      * 创建IM实例，初始化账号
      */
     async createIMInstance(){
+        // 防止重复初始化
+        if (this.isInitialized) {
+            return;
+        }
+        
         try {
-            const params:SDKConfigType = this.sdkConfig
-            params.SDK_APP_ID  = await this.getAppIdInfo()
+            const params:SDKConfigType = { ...this.sdkConfig }; // 使用展开运算符复制配置
+            params.SDK_APP_ID = await this.getAppIdInfo()
             params.userID = this.userId
+            
             if (isEmpty(params.userSig)) {
-                console.log(params.userSig , this.userSig);
                 params.userSig = this.userSig ? this.userSig : await this.getGenUserSign()
             }
+            
+            // 验证必要参数
+            if (!params.userID) {
+                throw new Error('userID不能为空');
+            }
+            if (!params.userSig) {
+                throw new Error('userSig不能为空');
+            }
+            
             this.sdkConfigSet(params)
             this._initIM()
+            this.isInitialized = true;
         } catch (error) {
-            throw new Error(error);
+            console.error('创建IM实例失败:', error);
+            this.isInitialized = false;
+            throw error
         }
     }
 
     onAddListener(){
+        // 防止重复添加监听器
+        if (this.isListenerAdded) {
+            return;
+        }
+        
         this.on(IMLiveEventEnum.MESSAGE_RECEIVED,(event)=>{
-            console.log(event,"新的消息触发"); 
             this.messageProcessFn(event)
         })
         this.on(IMLiveEventEnum.KICKED_OUT,()=>{
-            console.log("账号被挤登出"); 
             this.anewInit(true)
         })
-        // this.on(IMLiveEventEnum.SUCCEED_GROUP,()=>{
-        //     console.log("登录成功并加入群聊"); 
-        //     this.initImSendComment()
-        //     this.getMessageList()
-        // })
         this.on(IMLiveEventEnum.NET_STATE_CHANGE,(event)=>{
             // 没有网络
             if(event == IMNetworkStateEnum.NET_STATE_DISCONNECTED){
@@ -115,10 +215,8 @@ export class IMChat extends IMSDK {
                 this.anewInit(false)
             }
         })
-
-        this.on(IMLiveEventEnum.CONVERSATION_LIST_UPDATED,(event)=>{
-            console.log(event,"会话列表变动");
-        })
+        
+        this.isListenerAdded = true;
     }
 
     /**登录IMb并加入群聊
@@ -132,25 +230,6 @@ export class IMChat extends IMSDK {
         })
     }
     
-
-    // /**初始化保留对应信息 */
-    // private async initImSendComment(){
-    //     try{
-    //         const params = {
-    //             data:{
-    //                 comment: this.sdkConfig.userID,
-    //                 imGroupId:this.sdkConfig.imGroupId,
-    //                 courseTplId:this.courseTplId,
-    //                 playEndTime:this.playEndTime,
-    //                 type:CommentTypeEnum.initStorage,
-    //             }
-    //         }
-    //         await imSendComment(params)
-    //     }
-    //     catch(e){
-    //         console.log("存储异常"+e)
-    //     }
-    // }
     /**
      * 发送评论
      * @param data:commentDataType 评论相关信息
@@ -179,8 +258,6 @@ export class IMChat extends IMSDK {
      *  @returns 返回对应发送成功IM评论ID
      */
      protected async customSend(data:commentDataType) {
-        console.log(data,'自定义发送消息内容');
-        
         const JSONConData = JSON.stringify(data.payloadData);
         const message = this._instance.createCustomMessage({
             to: data.toId,
@@ -199,42 +276,6 @@ export class IMChat extends IMSDK {
         }
     }
 
-    /**
-     * 接口返回消息数据
-     * content: "4rfdf"
-contentJson: "{"data":"{\"fromUserType\":0,\"fromUserId\":\"1925478873509273602\",\"toUserType\":1,\"toUserId\":\"1925468123562778626\",\"conversationId\":\"d53G5ARWPx8ZauA2m9PN5BWbRZ\",\"text\":\"123\"}","desc":"TEXT","ext":"","sound":""}"
-conversationId: "d53G5ARWPx8ZauA2m9PN5BWbRZ"
-createTime: "2025-05-22 17:35:47"
-errorInfo: "send msg succeed"
-fromImUserId: "1925478873509273602"
-fromUserId: "1925478873509273602"
-fromUserType: 0
-id: "1925485731951419393"
-msgId: "144115247051877523-1747906545-2490815"
-msgKey: "1726110003_2490815_1747906546"
-msgRandom: "2490815"
-msgSeq: "1726110003"
-msgTime: 1747906546
-sendMsgResult: 0
-toImUserId: "1925468123562778626"
-toUserId: "1925468123562778626"
-toUserType: 1
-type: "TEXT"
-updateTime: "2025-05-22 17:35:47"
-     */
-
-/** 
- * IM自定义消息payload.data
- * {
-    "fromUserType": 0,
-    "fromUserId": "1925478873509273602",
-    "toUserType": 1,
-    "toUserId": "1925468123562778626",
-    "conversationId": "d53G5ARWPx8ZauA2m9PN5BWbRZ",
-    "content": "文本正常了没"
-}
- */
-
     /** 
      * 根据会话id获取历史消息
      * @param ImConversationID IM会话id
@@ -244,66 +285,21 @@ updateTime: "2025-05-22 17:35:47"
         
         try {
             const messageList = ref<any[]>([])
-            queryHistoryMessage({
-                data:{conversationId:inquiryconversationID},
-                pageVO:{current: 1,size: 10}
+            disposeMsg({
+                inquiryconversationID: inquiryconversationID,
+                msgTime: '',
+                msgSeq: ''
             }).then((res)=>{
-                /** 将接口返回的消息列表数据处理IM获取历史消息一致 */
-                for(const item of res.records){
-                    if (item.conversationId != inquiryconversationID) continue
-                    console.log('jinlailem1');
-                    
-                    const payloadData = {
-                        fromUserType:item.fromUserType,
-                        toUserType:item.toUserType,
-                        fromUserId:item.fromUserId,
-                        toUserId:item.toUserId,
-                        conversationId:item.conversationId,
-                        /** 文本 系统 卡片(包含问诊卡和处方卡)消息内容字段 */
-                        content:'',
-                        /** 图片消息字段 */
-                        origin:'',
-                        originCdn:'',
-                        /** 系统消息类型字段 */
-                        contentType:''
-                    }
-                    switch (item.type) {
-                        case CustomMessageTypeEnum.TEXT:
-                            payloadData.content = item.content
-                            break
-                        case CustomMessageTypeEnum.SYS:
-                            payloadData.content = item.content
-                            payloadData.contentType = item.contentType
-                            break
-                        case CustomMessageTypeEnum.FORMULARY_CARD || CustomMessageTypeEnum.PRES_CARD:
-                            payloadData.content = item.content
-                            break
-                        case CustomMessageTypeEnum.IMG:
-                            payloadData.origin = item.content
-                            payloadData.originCdn = item.contentCdn
-                            break
-                        default:
-                            break
-                    }
-                    const message = {
-                        ID:item.msgId,
-                        from:item.fromImUserId,
-                        to:item.toImUserId,
-                        time:item.msgTime,
-                        payload:{
-                            data:JSON.stringify(payloadData),
-                            description:item.type,
-                        }
-                    }
-                    messageList.value.push(message)
-                }
-                console.log(messageList.value,'____________++++++++++++++++++________');
-                
+                messageList.value = res
                 setTimeout(async () => {
                     const resp = await this._instance.getMessageList({conversationID:ImConversationID})
-                    /** 筛选出 JSON.parse(payload.data).conversationId 与 inquiryconversationID 相同的 */
-                    const filterMessageList = resp.data.messageList.filter((item)=>{
-                        return JSON.parse(item.payload.data).conversationId === inquiryconversationID
+                    console.log('IM侧历史消息',resp);
+                    
+                    if (isEmpty(resp.data.messageList)) return;
+                    /** 截取最后五条消息 ，并使用ID来判断 确保没在messageList中纯在 并且JSON.parse(item.payload.data).conversationId == inquiryconversationID */
+                    const filterMessageList = resp.data.messageList.slice(-5).filter((item)=>{
+                        if (item.type != TIM.TYPES.MSG_CUSTOM) return false;
+                        return !messageList.value.some(msg => msg.ID === item.ID) && JSON.parse(item.payload.data)?.conversationId == inquiryconversationID
                     })
                     messageList.value.push(...filterMessageList)
                     this.getIMComment(messageList.value)
@@ -311,9 +307,9 @@ updateTime: "2025-05-22 17:35:47"
             })
             
             
-        } catch (error) {
-            console.log(error,'获取历史消息异常');
             
+        } catch (error) {
+            console.error('获取历史消息异常:', error);
         }
     }
 
@@ -322,7 +318,6 @@ updateTime: "2025-05-22 17:35:47"
         if(this.consultationStatus != InquiryStatusEnum.CONSULTING) return
         let comment = [...data]
         
-
         this.getIMComment(comment)
     }
     
@@ -330,15 +325,19 @@ updateTime: "2025-05-22 17:35:47"
      * @param isout? 是否要走退出 
      * **/
     private async anewInit(isout?){
-        // 重新初始化
         try {
             if(isout){
                 await this.logout()
+                // 重置所有标记，因为logout时会清理监听器
+                this.isListenerAdded = false;
+                this.isInitialized = false;
+            } else {
+                // 即使不退出，也要重置初始化状态以允许重新初始化
+                this.isInitialized = false;
             }
             await this.createIMInstance()
         } catch (error) {
-            console.log(error);
-            // createMessageError(error)
+            console.error('重新初始化IM失败:', error);
         }
     }
     /**获取IMSDK */
@@ -363,7 +362,6 @@ updateTime: "2025-05-22 17:35:47"
         catch(e){
             loadUserSign++
             if(loadUserSign >= 3){
-                this.refreshPageDialog(e)
                 // createMessageError('IM密钥异常'+e);
                 throw new  Error('IM密钥异常'+e);
             }else{
@@ -371,19 +369,4 @@ updateTime: "2025-05-22 17:35:47"
             }
         }
     } 
-    /**刷新并提示 */
-    private async refreshPageDialog(res){
-        try{
-            // const resp = await showDialog({
-            //     message:res || "资源正在分配中，请重新刷新！",
-            //     confirmButtonText:'刷新',
-            //     cancelButtonDisabled:true,
-            // })
-            // if(resp){
-            //     userStore.setUserInfo(null)
-            //     location.reload()
-            // }
-        }
-        catch(e){}
-    }
 }

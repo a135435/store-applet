@@ -12,7 +12,6 @@
 import { ref } from "vue";
 import InquiryCountDown from "@/subPackages/Inquiry/components/inquiryCountDown.vue";
 import MessageContainer from "@/subPackages/Inquiry/components/messageContainer.vue";
-import TimeStamp from "@/subPackages/Inquiry/components/timeStamp.vue";
 import { messageFlowEnum } from "@/enum/inquiryEnum";
 import { onLoad, onHide , onUnload } from "@dcloudio/uni-app";
 import { useChat } from "@/hooks/useChat";
@@ -25,6 +24,14 @@ import { InquiryStatusEnum } from "@/enum/inquiryEnum";
 import dayjs from "dayjs";
 import useLogin from "@/hooks/useLogin"
 const { login } = useLogin()
+
+// 定义页面参数类型
+interface PageOptions {
+    doctorId: string;
+    inquiryId: string;
+    isTemplate: string;
+}
+
 /** 接诊结束时间 */
 const receiveDeadlineTime = ref<string>('');
 /** 医生id */
@@ -33,23 +40,44 @@ const doctorId = ref<string>("");
 const inquiryId = ref<string>("");
 /** 是否是模板消息进入 */
 const isTemplate = ref<number>(0);
-onLoad((options) => {
-    console.log(options,'options');
-    doctorId.value = options.doctorId;
-    inquiryId.value = options.inquiryId;
-    isTemplate.value = options.isTemplate;
-    if (options.isTemplate == 1) {
-        login().then(() => {
+/** 轮询定时器 */
+const pollingTimer = ref<number | null>(null);
+/** 是否正在轮询 */
+const isPolling = ref<boolean>(false);
+
+onLoad((options: PageOptions) => {
+    try {
+        doctorId.value = options.doctorId;
+        inquiryId.value = options.inquiryId;
+        isTemplate.value = Number(options.isTemplate) || 0;
+        
+        if (isTemplate.value === 1) {
+            login().then(() => {
+                getPresCardInfoFn();
+            }).catch(err => {
+                uni.showToast({
+                    title: `登录失败：${err}`,
+                    icon: 'none'
+                });
+            });
+        } else {
             getPresCardInfoFn();
-        })
-    }else{
-        getPresCardInfoFn();
+        }
+    } catch (error) {
+        console.error('页面初始化失败:', error);
+        uni.showToast({
+            title: '页面初始化失败',
+            icon: 'none'
+        });
     }
 });
 
 const getDeadline = () => {
-    console.log('待接诊计时结束');
-    if (isTemplate.value == 1) return;
+    if (isTemplate.value === 1) return;
+    
+    // 停止轮询
+    stopPolling();
+    
     redirectTo({
         url: RouteName.MedicalConsultationFormDetail,
         props:{
@@ -62,7 +90,8 @@ const getDeadline = () => {
 const waitMessageList = ref([{
     ID: "cardId",
     payload:{
-        data:{},
+        data:{
+        },
         description:CustomMessageTypeEnum.PRES_CARD,
     },
     customFlow: messageFlowEnum.out,
@@ -72,7 +101,7 @@ const waitMessageList = ref([{
     payload:{
         data:JSON.stringify({
             "content": "",
-            "type": SYSMessageTypeEnum.PRESCRIPTION_WAITING
+            "contentType": SYSMessageTypeEnum.PRESCRIPTION_WAITING
         }),
         description:CustomMessageTypeEnum.SYS,
     },
@@ -80,89 +109,111 @@ const waitMessageList = ref([{
 }])
 
 const isLoading = ref<boolean>(false)
+
 /** 获取问诊卡信息 */
 const getPresCardInfoFn = async () => {
     isLoading.value = true;
-    getPresCardInfo(inquiryId.value).then(res => {
+    
+    try {
+        const res = await getPresCardInfo(inquiryId.value);
         receiveDeadlineTime.value = res.receiveDeadlineTime;
-        waitMessageList.value[0].payload.data = JSON.stringify(res);
+        waitMessageList.value[0].payload.data = JSON.stringify({content:res});
         waitMessageList.value[0].time = dayjs(res.createTime).unix();
-        if(res.consultationStatus == InquiryStatusEnum.WAITING){
-            getPresStatusFn();
+        
+        if(res.consultationStatus === InquiryStatusEnum.WAITING){
+            startPolling();
         }
-    }).catch(err => {
+        console.log(waitMessageList.value,'问诊卡数据');
+        
+    } catch (err) {
+        console.error('获取问诊信息失败:', err);
         uni.showToast({
             title: `获取问诊信息失败：${err}`,
             icon: 'none'
-        })
+        });
+        
         setTimeout(async () => {
             try {
-                await navigateBack()
+                await navigateBack();
             } catch (error) {
                 reLaunch({
                     url: RouteName.Home,
-                })
+                });
             }
         }, 1000);
-    }).finally(() => {
+    } finally {
         isLoading.value = false;
-    })
+    }
 }
 
+/** 开始轮询 */
+const startPolling = () => {
+    if (isPolling.value) return;
+    isPolling.value = true;
+    getPresStatusFn();
+}
+
+/** 停止轮询 */
+const stopPolling = () => {
+    if (pollingTimer.value) {
+        clearTimeout(pollingTimer.value);
+        pollingTimer.value = null;
+    }
+    isPolling.value = false;
+}
 
 /** 轮询问诊状态 */
 const getPresStatusFn = async () => {
+    if (!isPolling.value) return;
     
-    getPresStatus(doctorId.value).then(res => {
+    try {
+        const res = await getPresStatus(doctorId.value);
+        
         if(res.consultationStatus === InquiryStatusEnum.WAITING){
-            throw new Error('未接诊')
+            throw new Error('未接诊');
         }
+        
         if(res.consultationStatus === InquiryStatusEnum.CONSULTING){
-            Object.assign(chatConversationDTO.value,res)
-            chatInitFn(res.imUserId,res.imUserSig)
+            stopPolling();
+            chatConversationDTO.value.doctorId = doctorId.value
+            Object.assign(chatConversationDTO.value, res);
+            await chatInitFn(res.imUserId, res.imUserSig);
         }
-        
-    }).catch(err => {
-        console.log(err,'err');
-        
-        setTimeout(() => {
-            getPresStatusFn()
-        }, 3000);
-    }).finally(() => {
-        
-    })
+    } catch (err) {
+        // 如果仍在轮询状态，继续下一次轮询
+        if (isPolling.value) {
+            pollingTimer.value = setTimeout(() => {
+                getPresStatusFn();
+            }, 3000);
+        }
+    }
 }
 
-
-const chatInitFn = async (imUserId:string,userSig?:string) => {
-    await chatInit(imUserId,userSig)
-    getOnlineMessage().then(() => {
+const chatInitFn = async (imUserId: string, userSig?: string) => {
+    try {
+        await chatInit(imUserId, userSig);
+        await getOnlineMessage();
+        
         redirectTo({
             url: RouteName.InquiryChat,
             props:{
-                doctorId:doctorId.value,
+                doctorId: doctorId.value,
             }
-        })
-    }).catch(err => {
+        });
+    } catch (err) {
+        console.error('IM初始化失败:', err);
         uni.showToast({
             title: `IM登录失败：${err}`,
             icon: 'none'
-        })
-    })
+        });
+    }
 }
 
-/** 退出页面取消轮询 */
+/** 页面卸载时清理资源 */
 onUnload(() => {
-})
-
-onLoad(() => {
-    console.log("onLoad1");
-})
-
-onUnload(() => {
-    /* 此处告诉后端最后一条消息id */
-    console.log("onHidepending1");
-})
+    console.log("页面卸载，清理轮询定时器");
+    stopPolling();
+});
 
 </script>
 

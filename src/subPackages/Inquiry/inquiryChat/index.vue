@@ -4,18 +4,19 @@
     scroll-y
     :style="scrollViewStyle"
     :scroll-into-view="scrollIntoViewId"
-    @scroll="onScroll"
     scroll-with-animation
-    @scrolltoupper="onScrollToUpper"
+    @scrolltoupper="msgLoadMore"
+    upper-threshold="100"
   >
 
     <view class="inquiry-chat-content" @touchstart="onTouchstart" >
-      <van-loading v-if="loadMessage" type="spinner" color="#1989fa" />
+      <LoadLoading :show="messageLoadInfo.loading" :status="messageLoadInfo.loadStatus as 'loading' | 'noData'" />
       <MessageContainer v-for="(item,index) in messageList" :key="item.ID" :message="item" :lastMessageTime="messageList[index-1]?.time || 0" />
       <view id="lastElement"></view>
     </view>
   </scroll-view>
   <ChatField
+    v-if="chatConversationDTO.consultationStatus == InquiryStatusEnum.CONSULTING"
     v-model:isOpenAddImage="isOpenAddImage"
     @onInputFocus="onInputFocus"
   />
@@ -25,36 +26,25 @@ import { computed, watch, ref, nextTick } from "vue";
 import InquiryCountDown from "@/subPackages/Inquiry/components/inquiryCountDown.vue";
 import MessageContainer from "@/subPackages/Inquiry/components/messageContainer.vue";
 import ChatField from "@/subPackages/Inquiry/inquiryChat/components/chatField.vue";
+import LoadLoading from "@/components/LoadLoading/index.vue";
 import { messageFlowEnum } from "@/enum/inquiryEnum";
-import { doctorRecommend } from "@/services/api/inquiry";
+import { readLastMessage } from "@/services/api/chat";
 import { onUnload, onShow } from "@dcloudio/uni-app";
 import dayjs from "dayjs";
 import userRectInfo from "@/hooks/useRectInfo";
 const { getRectSizeInfo, rectInfo } = userRectInfo();
 import { InquiryStatusEnum } from "@/enum/inquiryEnum";
 import { useChat } from "@/hooks/useChat";
-const { messageList, scrollToElement, scrollIntoViewId, loadMessage, chatConversationDTO, imChatInstance } = useChat()
+const { messageList, scrollToElement, scrollIntoViewId, chatConversationDTO, imChatInstance, msgLoadMore, messageLoadInfo } = useChat()
 
 const isOpenAddImage = ref(false);
 
-const onScrollToUpper = () => {
-  console.log('消息触顶');
-
-}
-
-/** 触发滚动 */
-const onScroll = (e: any) => {
-//   isOpenAddImage.value = false;
-};
-
 /** 倒计时结束问诊状态扭转到已完成 */
 const endTimeFn = () => {
-  console.log('问诊倒计时结束');
-  
   chatConversationDTO.value.consultationStatus = InquiryStatusEnum.COMPLETED
   // 两秒钟后不再接收消息
   setTimeout(() => {
-    imChatInstance.consultationStatus = InquiryStatusEnum.COMPLETED
+    imChatInstance.value.consultationStatus = InquiryStatusEnum.COMPLETED
   }, 2000);
   
 }
@@ -76,7 +66,7 @@ const onInputFocus = (e: any) => {
 const scrollViewStyle = computed(() => {
     scrollToElement();
     /** 是否问诊中 */
-    const isConsulting = true
+    const isConsulting = chatConversationDTO.value.consultationStatus == InquiryStatusEnum.CONSULTING
   return {
     height: `calc(100vh - 44rpx - ${rectInfo.value.safeAreaBottom}rpx  - ${ isConsulting ? isOpenAddImage.value ? "372rpx" : "120rpx" : "0rpx"})`,
     transition: "all 0.2s ease-in-out",
@@ -92,7 +82,14 @@ onShow(() => {
 
 onUnload(() => {
   /* 此处告诉后端最后一条消息id */
-  console.log("onHidepending1");
+  readLastMessage({
+    data:{
+      conversationId: chatConversationDTO.value.conversationId,
+      msgId:messageList.value[messageList.value.length - 1].ID,
+      fromUserId:JSON.parse(messageList.value[messageList.value.length - 1].payload.data).fromUserId,
+      toUserId:JSON.parse(messageList.value[messageList.value.length - 1].payload.data).toUserId
+    }
+  })
 });
 </script>
 

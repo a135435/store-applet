@@ -14,6 +14,7 @@
                     @focus="onFocus"
                     cursor-spacing="30"
                     confirm-hold
+                    maxlength="512"
                 />
             </view>
 
@@ -91,7 +92,10 @@ const handleImage = (e: handleImageType) => {
             uni.hideLoading();
         },
         fail: (err) => {
-            console.log(err,'err');
+            if(err.errMsg.includes('cancel')){
+                uni.hideLoading();
+                return;
+            };
             uni.showToast({
                 title: `选择图片失败:${err.errMsg}`,
                 icon: 'none'

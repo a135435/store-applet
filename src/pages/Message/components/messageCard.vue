@@ -1,5 +1,5 @@
 <template>
-  <view class="message-card" @click="jumpToUrl('InquiryChat',{inquiryId:props.info.conversationId})">
+  <view class="message-card" @click="jumpTo()">
     <view class="message-top">
       <van-image round width="112rpx" height="112rpx" :src='props.info.img'/>
       <view v-if="props.info.unreadCount" class="red-icon"></view>
@@ -12,7 +12,7 @@
           <view class="message-time">{{ Message_time(props.info.lastContentTime) }}</view>
         </view>
         <view class="message-chatting">
-          {{ DisplayMessage({type:props.info.lastContentType, value:props.info.lastContent}) }}
+          {{ DisplayMessage({type:props.info.lastMsgType, value:props.info.lastContent}) }}
         </view>
       </view>
     </view>
@@ -20,17 +20,63 @@
 </template>
 <script lang="ts" setup>
 import { ref, reactive, computed } from 'vue'
+import {getPresStatus} from "@/services/api/inquiry";
 import useCommon from "@/hooks/useCommon";
 import UserMessage from "@/pages/Message/hooks/useMessage";
 import type {pageDTODate} from "@/pages/Message/hooks/type";
+import {useChat} from "@/hooks/useChat";
+import {InquiryStatusEnum} from "@/enum/inquiryEnum";
+import {redirectTo} from "@/routes/utils/navigateUtils";
+import {RouteName} from "@/routes/enums/routeNameEnum";
+const { chatInit, chatConversationDTO, getLoginUserID,getOnlineMessage,getOfflineMessage } = useChat()
 const { jumpToUrl } = useCommon()
-const { DisplayMessage,Message_time,title_list }  = UserMessage()
+const { DisplayMessage,Message_time,title_list,watchImChatInstance }  = UserMessage()
 interface Props {
   info : pageDTODate;
 }
 const props = withDefaults(defineProps<Props>(), {
   info: () => ({} as pageDTODate),
 })
+const jumpTo = async () => {
+  getPresStatus(props.info.contactUserId).then(async res => {
+    console.log(1111)
+    if (res.consultationStatus === InquiryStatusEnum.WAITING) {
+      throw new Error('未接诊')
+    }
+    if (res.consultationStatus === InquiryStatusEnum.CONSULTING) {
+      Object.assign(chatConversationDTO.value, res)
+      chatInit(res.imUserId, res.userSig).then(e=>{
+        watchImChatInstance()
+        getOnlineMessage().then(() => {
+          jumpToUrl('InquiryChat',{
+              doctorId:props.info.contactUserId
+            }
+          )
+        }).catch(err => {
+          uni.showToast({
+            title: `IM登录失败：${err}`,
+            icon: 'none'
+          })
+        })
+      })
+    }else {
+      Object.assign(chatConversationDTO.value, res)
+      getOfflineMessage()
+      jumpToUrl('InquiryChat',{
+            doctorId:props.info.contactUserId
+          }
+      )
+    }
+  }).catch(async err => {
+    await uni.showToast({
+      title: `获取失败：${err}`,
+      icon: "none",
+      mask: true,
+    });
+  }).finally(() => {
+
+  })
+}
 </script>
 <style scoped lang="scss" >
 .message-card{
@@ -84,6 +130,7 @@ const props = withDefaults(defineProps<Props>(), {
           text-align: left;
           font-style: normal;
           text-transform: none;
+          white-space: nowrap;
         }
       }
       .message-chatting{

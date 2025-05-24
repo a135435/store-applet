@@ -20,7 +20,7 @@
     </Navigation>
     <view class="doctor-home-page-content">
       <van-skeleton v-if="loading" row="1" :loading="loading" />
-      <view v-else class="doctor-content-header">
+      <view v-else-if="doctorDetailData.doctorCode" class="doctor-content-header">
         <view class="doctor-content-header-status"> 已实名认证</view>
         <view class="doctor-content-header-certificate">
           资格证书编号：{{ doctorDetailData.doctorCode }}
@@ -33,7 +33,7 @@
           <view class="doctor-card-content-header-left">
             <view class="doctor-card-info-user">
               <view class="doctor-card-info-user-name">{{ doctorDetailData.doctorName }}</view>
-              <view class="doctor-card-info-user-title">{{ doctorDetailData.title }}</view>
+              <view class="doctor-card-info-user-title">{{ doctorTitleMap[doctorDetailData.title] }}</view>
               <view class="doctor-card-info-user-department">{{
                 doctorDetailData.departmentName
               }}</view>
@@ -128,8 +128,12 @@ import shareIcon from "@/static/images/inquiry/shareIcon.png";
 import { navigateBack, reLaunch, navigateTo } from "@/routes/utils/navigateUtils";
 import { RouteName } from "@/routes/enums/routeNameEnum";
 import { routesMap } from "@/routes/maps";
+import { type DoctorEntityPageDTO, doctorTitleMap } from "../type";
 import { doctorDetail, DoctorDetail } from "@/services/api/inquiry";
 import { useDoctor } from "@/subPackages/Inquiry/hooks/useDoctor";
+import { isDef , isEmpty } from "@/utils/isUtils";
+import { systemStore, useSystemStoreWithoutSetup } from "@/stores/modules/system";
+const _systemStore = useSystemStoreWithoutSetup();
 const { getConsultationStatus, getJumpFlagForCounselingFn } = useDoctor();
 import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user";
 const userStore = useUserInfoStoreWithoutSetup();
@@ -156,29 +160,27 @@ const customStyle = computed(() => {
 });
 
 const handleConsult = () => {
-  // if (doctorDetailData.value.isPictureText == 0 || doctorDetailData.value.onlineStatus == 0) {
-  //   uni.showToast({
-  //     title: `医生${
-  //       doctorDetailData.value.isPictureText == 0 ? "暂未提供此项服务" : "休息中"
-  //     }`,
-  //     icon: "none",
-  //   });
-  //   return;
-  // } else {
-  //   if (!userStore.token) {
-  //     navigateTo({
-  //       url: RouteName.Login,
-  //     });
-  //     return;
-  //   }
+  if (doctorDetailData.value.isPictureText == 0 || doctorDetailData.value.onlineStatus == 0) {
+    uni.showToast({
+      title: `医生${
+        doctorDetailData.value.isPictureText == 0 ? "暂未提供此项服务" : "休息中"
+      }`,
+      icon: "none",
+    });
+    return;
+  } else {
+    if (!userStore.token) {
+      navigateTo({
+        url: RouteName.Login,
+      });
+      return;
+    }
     getJumpFlagForCounselingFn(doctorDetailData.value);
-  // }
+  }
 };
 
-/** 时间处理
- * 小于等于1小时，展示分钟数，如：60分钟
- * 大于1小时小于等于72小时，展示小时数。如果有不足1小时的分钟数则展示小时数+分钟数。如：24小时、24小时30分钟
- * 大于72小时，展示天数。如果有不足1天的小时数或不足1小时的分钟数，则展示天数+小时数+分钟数。如：7天、7天06小时、7天06小时30分钟
+/** 
+ * 时间处理
  */
 const formatTime = (minutes: number) => {
   if (!minutes || minutes <= 0) return '0分钟';
@@ -219,7 +221,10 @@ onShareAppMessage(() => {
 })
 
 onLoad((options) => {
-    getDoctorDetail(options.doctorId)
+    getDoctorDetail(options.doctorId);
+    if (isDef(options.sharingInfo) && !isEmpty(options.sharingInfo) ) {
+        _systemStore.setSharingInfoKey(options.sharingInfo);
+    }
 })
 
 

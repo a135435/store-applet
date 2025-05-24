@@ -4,13 +4,13 @@
         <view class="message-container-content">
             <TimeStamp :time="message.time" v-if="isOverOneMinute" />
             <message-in v-if="flowComputed === messageFlowEnum.in" :doctorInfo="doctorInfo">
-                <text-msg :style="{width: '100%'}" v-if="message.payload.description === CustomMessageTypeEnum.TEXT" :payload="message.payload" />
+                <text-msg :style="{width: '100%'}" v-if="message.payload.description === CustomMessageTypeEnum.TEXT" :payload="message.payload" type="in" />
                 <img-msg v-if="message.payload.description === CustomMessageTypeEnum.IMG" :payload="message.payload" />
                 <prescription-card v-if="message.payload.description === CustomMessageTypeEnum.FORMULARY_CARD" :payload="message.payload" />
             </message-in>
             <message-out v-if="flowComputed === messageFlowEnum.out">
                 <!-- <text-msg  /> -->
-                <text-msg v-if="message.payload.description === CustomMessageTypeEnum.TEXT" :payload="message.payload" />
+                <text-msg v-if="message.payload.description === CustomMessageTypeEnum.TEXT" :payload="message.payload" type="out" />
                 <consultation-card :style="{width: '100%'}" v-if="message.payload.description === CustomMessageTypeEnum.PRES_CARD" :payload="message.payload" />
                 <img-msg v-if="message.payload.description === CustomMessageTypeEnum.IMG" :payload="message.payload" />
             </message-out>
@@ -34,6 +34,8 @@ import imgMsg from "./messageComponents/messageModule/imgMsg.vue";
 import hintMsg from "./messageComponents/messageModule/hintMsg.vue";
 import consultationCard from "./messageComponents/messageModule/consultationCard.vue";
 import prescriptionCard from "./messageComponents/messageModule/prescriptionCard.vue";
+import { useChat } from "@/hooks/useChat";
+const { chatConversationDTO } = useChat()
 import { messageFlowEnum } from "@/enum/inquiryEnum";
 import { CustomMessageTypeEnum } from "@/enum/IM";
 import TimeStamp from "./timeStamp.vue";
@@ -57,6 +59,7 @@ const isOverOneMinute = computed(() => {
 })
 
 
+
 /** 消息来源 （优先级：自定义消息类型 > 自定义消息来源 > 默认消息来源from字段和当前登录id对比） */
 const flowComputed = computed(() => {
     /** 如果自定义消息类型是系统消息，则消息来源为系统 */
@@ -67,7 +70,7 @@ const flowComputed = computed(() => {
         return props.message.customFlow
     }
     /** 默认消息来源 */
-    return props.message.from == props.IMUserId ? messageFlowEnum.in : messageFlowEnum.out
+    return JSON.parse(props.message.payload.data).fromUserId == chatConversationDTO.value.doctorId ? messageFlowEnum.in : messageFlowEnum.out
 })
 
 const messageContent = computed(() => {

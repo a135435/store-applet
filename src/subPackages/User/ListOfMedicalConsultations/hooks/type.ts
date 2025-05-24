@@ -11,6 +11,8 @@ export interface medicalConsultations_list{
     form: number,
     // 科室名称（固化字段）
     departmentName: string,
+    // 医生ID
+    doctorId:string,
     // 医生头像 医师头像
     doctorImg: string,
     // 医生姓名

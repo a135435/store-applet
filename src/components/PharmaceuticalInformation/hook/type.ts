@@ -3,8 +3,12 @@ import type {AdministrationMethod, DosageFrequency, DosageUnit} from "@/enum/pre
 export interface presRpListDTO {
     //记录ID
     id: string,
+    // 商品ID
+    productId:string,
     //商品通用名
     productName: string,
+    //规格ID
+    specId:string,
     //规格名称
     specName: string,
     //给药方式
