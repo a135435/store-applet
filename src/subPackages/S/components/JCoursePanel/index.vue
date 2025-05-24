@@ -137,8 +137,9 @@
             </van-config-provider>
         </view>
         <view class="btn-wrapper">
-        
+           <CartBtn />
         </view>
+         <StorePopup v-model:show="storePopupShowRef" :courseDetail="courseDetailReactive" ref="storePopupRef"></StorePopup>
     </view>
 </template>
 <script setup lang="ts">
@@ -148,11 +149,13 @@ import VipIcon from "@/static/images/opt/vipIcon.png"
 import { RoleTypeEnum } from "@/enum/S/role";
 import { createCacheStorage } from "@/utils/S/cache/storage";
 import { CacheConfig } from "@/utils/S/cache/config";
+import CartBtn from "@/subPackages/S/Demo/components/CartBtn/index.vue";
 import { MediaEventEnum } from "../JMedia/hooks/useMedia";
 import CourseQuestionsWrapper from "@/subPackages/S/Demo/components/CourseQuestionsWrapper/index.vue"
 import CourseDescWrapper from "@/subPackages/S/Demo/components/CourseDescWrapper/index.vue"
 import CourseCommentWrapper from "@/subPackages/S/Demo/components/CourseCommentWrapper/index.vue"
 import { useExamDetail, CoursePlayType } from "@/hooks/S/useExamDeatil";
+import { useStorePopup } from "@/subPackages/S/Demo/hooks/useStorePopup";
 import { watch } from "vue";
 import { nextTick } from "vue";
 import { convertToISO8601CST } from "@/utils/S/dateUtils";
@@ -167,6 +170,7 @@ import { useBtnWrapperHeight } from "@/subPackages/S/Demo/hooks/useBtnWrapperHei
 import { useExamSystemVar } from "@/subPackages/S/Demo/hooks/useExamSystemVar";
 import { isArray, isNull, isNullOrUnDef } from "@/utils/S/isUtils";
 import limitMoneySrc from '@/static/images/course/limitMoney.png'
+import StorePopup from "@/subPackages/S/Demo/views/StreamRoomStyleView/components/StorePopup/index.vue";
 // import VirtualNumber from "@/subPackages/S/Demo/components/VirtualNumber/index.vue"
 import CourseTitleWrapper from "@/subPackages/S/components/CourseTitleWrapper/index.vue"
 import VisitorInfo from "./components/VisitorInfo.vue"

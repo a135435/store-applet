@@ -1,8 +1,8 @@
 <template>
 	<JLoadingWrapper :show="isLoading || isPendingStatus">
-		<div class="confirmOrder">
-			<div class="shopperInfo" v-if="goodsData[0]?.isVirtual == 1">
-				<div class="title">请完善订单信息</div>
+		<view class="confirmOrder">
+			<view class="shopperInfo" v-if="goodsData[0]?.isVirtual == 1">
+				<view class="title">请完善订单信息</view>
 				<van-cell-group :border="false">
 					<van-field v-model="defaultAddress.name" :border="false" placeholder="请填写联系人姓名" input-align="right"
 						:maxlength="5" error-message-align="right" :error-message="(form_static && !defaultAddress.name) || (errors.name && defaultAddress.name)
@@ -39,134 +39,134 @@
 					</van-field>
 
 				</van-cell-group>
-			</div>
-			<div class="addAddress" v-else>
-				<div v-if="!isDefaultAddress" class="addAddressBorder" @click="toAddAddressList"><van-icon
-						name="plus" />&nbsp;&nbsp;添加收货地址</div>
-				<div v-if="isDefaultAddress" class="defaultAddress" @click="toAddAddressList">
-					<div class="img">
+			</view>
+			<view class="addAddress" v-else>
+				<view v-if="!isDefaultAddress" class="addAddressBorder" @click="toAddAddressList"><van-icon
+						name="plus" />&nbsp;&nbsp;添加收货地址</view>
+				<view v-if="isDefaultAddress" class="defaultAddress" @click="toAddAddressList">
+					<view class="img">
 						<img :src=addressIcon />
-					</div>
-					<div class="addressInfo">
-						<div class="peopleInfo">
-							<div class="peopleName">{{ defaultAddress.name }}</div>
-							<div class="mobile">{{ defaultAddress.mobile }}</div>
-						</div>
-						<div class="areaInfo">{{ defaultAddress.province + defaultAddress.cityName + defaultAddress.area
+					</view>
+					<view class="addressInfo">
+						<view class="peopleInfo">
+							<view class="peopleName">{{ defaultAddress.name }}</view>
+							<view class="mobile">{{ defaultAddress.mobile }}</view>
+						</view>
+						<view class="areaInfo">{{ defaultAddress.province + defaultAddress.cityName + defaultAddress.area
 							+
-							defaultAddress.town + defaultAddress.address }}</div>
-					</div>
-					<div class="leftIcon"><van-icon name="arrow" /></div>
-				</div>
-			</div>
+							defaultAddress.town + defaultAddress.address }}</view>
+					</view>
+					<view class="leftIcon"><van-icon name="arrow" /></view>
+				</view>
+			</view>
 
-			<div class="goodsInfo">
-				<div class="title">商品</div>
-				<div class="goodsItem" v-for="( item, index ) in goodsData" :key="index">
-					<div class="goodsImg">
+			<view class="goodsInfo">
+				<view class="title">商品</view>
+				<view class="goodsItem" v-for="( item, index ) in goodsData" :key="index">
+					<view class="goodsImg">
 						<img :src="item.path" />
-					</div>
-					<div class="goodsItemInfo">
-						<div class="goodsName">{{ productStr(item) }}</div>
-						<div class="goodsSku" v-if="item.type == 3 || isIntegral">{{ item.specName }}</div>
-						<div class="priceAndNum">
-							<div class="goodsPrice-Integral goodsPrice" v-if="isIntegral">
+					</view>
+					<view class="goodsItemInfo">
+						<view class="goodsName">{{ productStr(item) }}</view>
+						<view class="goodsSku" v-if="item.type == 3 || isIntegral">{{ item.specName }}</view>
+						<view class="priceAndNum">
+							<view class="goodsPrice-Integral goodsPrice" v-if="isIntegral">
 								<span class="integralNum">{{ item.exchangePoints }}<span class="integralText">积分</span>
 								</span>
 								<span class="addIcon" v-if="item.exchangePrice > 0">+</span>
 								<span class="priceNumber" v-if="item.exchangePrice > 0"> <span
 										class="totalMoneyIconM">￥</span>{{
 											(item.exchangePrice / 100).toFixed(2) }}</span>
-							</div>
-							<div class="goodsPrice" v-else>
+							</view>
+							<view class="goodsPrice" v-else>
 								<span class="totalMoneyIconS">￥</span>
 								<span class="priceNumber">{{ getPriceOractivity(item) }}</span>
-							</div>
-							<div class="goodsNumber">
+							</view>
+							<view class="goodsNumber">
 								<van-stepper v-model="item.count" min="1" :disable-input="true"
 									:max="item.upper" @change="goodsCountChange" v-if="!isIntegral" />
-								<div v-else ><van-icon name="cross" />{{ item.count }}</div>
-							</div>
-						</div>
-					</div>
-				</div>
-			</div>
-			<div class="recipeInfo" v-if="!!presId">
-				<div class="closeRecipeInfo" v-if="isShowrecipeInfo" @click="isShowrecipeInfo = false">
+								<view v-else ><van-icon name="cross" />{{ item.count }}</view>
+							</view>
+						</view>
+					</view>
+				</view>
+			</view>
+			<view class="recipeInfo" v-if="!!presId">
+				<view class="closeRecipeInfo" v-if="isShowrecipeInfo" @click="isShowrecipeInfo = false">
 					展开处方单信息<van-icon name="arrow-down" />
-				</div>
-				<div class="recipeInfoMessage" v-else>
+				</view>
+				<view class="recipeInfoMessage" v-else>
 					<!-- <preMessage :datailData=datailData></preMessage> -->
-				</div>
-			</div>
-			<div class="priceInfo">
-				<div class="priceBox">
-					<div class="priceItem">
-						<div class="priceItemTitle cGray">商品金额</div>
-						<div class="priceItemMoney"><span class="totalMoneyIconS">￥</span><span class="moneyNumber">{{
-							(goodsAmount / 100).toFixed(2) }}</span></div>
-					</div>
-					<div class="priceItem" v-if="isIntegral">
-						<div class="priceItemTitle cGray">积分支付</div>
-						<div class="priceItemMoney"><span class="moneyNumber">{{ totalPoints }}积分</span></div>
-					</div>
-					<div class="priceItem" v-if="!(goodsData[0]?.isVirtual == 1)">
-						<div class="priceItemTitle cGray">快递费用</div>
-						<div class="priceItemMoney"><span class="totalMoneyIconS">￥</span><span class="moneyNumber">{{
-							(shippingFee / 100).toFixed(2) }}</span></div>
-					</div>
-				</div>
-				<div class="totalPrice cGray">
-					合计：<div class="priceItemMoney">
+				</view>
+			</view>
+			<view class="priceInfo">
+				<view class="priceBox">
+					<view class="priceItem">
+						<view class="priceItemTitle cGray">商品金额</view>
+						<view class="priceItemMoney"><span class="totalMoneyIconS">￥</span><span class="moneyNumber">{{
+							(goodsAmount / 100).toFixed(2) }}</span></view>
+					</view>
+					<view class="priceItem" v-if="isIntegral">
+						<view class="priceItemTitle cGray">积分支付</view>
+						<view class="priceItemMoney"><span class="moneyNumber">{{ totalPoints }}积分</span></view>
+					</view>
+					<view class="priceItem" v-if="!(goodsData[0]?.isVirtual == 1)">
+						<view class="priceItemTitle cGray">快递费用</view>
+						<view class="priceItemMoney"><span class="totalMoneyIconS">￥</span><span class="moneyNumber">{{
+							(shippingFee / 100).toFixed(2) }}</span></view>
+					</view>
+				</view>
+				<view class="totalPrice cGray">
+					合计：<view class="priceItemMoney">
 						<span class="integralNum" v-if="totalPoints > 0">{{ totalPoints }}<span
 								class="integralText">积分</span></span>
 						<span class="addIcon" v-if="totalPoints > 0 && money > 0">+</span>
 						<span class="totalMoneyIconS" v-if="money > 0">￥</span>
 						<span class="moneyNumber" v-if="money > 0">{{ (money / 100).toFixed(2) }}</span>
-					</div>
-				</div>
-			</div>
-			<div class="returnPoints" v-if="returnPoints > 0">
+					</view>
+				</view>
+			</view>
+			<view class="returnPoints" v-if="returnPoints > 0">
 				订单完成后可获得{{ returnPoints }}积分
-			</div>
-			<div class="footer">
-				<div class="footerLeft">
+			</view>
+			<view class="footer">
+				<view class="footerLeft">
 					<span class="totalText">需付款</span>
-					<div class="totalMoney"><span class="totalMoneyIcon">￥</span> <span class="moneyNumber">{{ (money /
-						100).toFixed(2) }}</span></div>
-				</div>
-				<div class="payBtn">
+					<view class="totalMoney"><span class="totalMoneyIcon">￥</span> <span class="moneyNumber">{{ (money /
+						100).toFixed(2) }}</span></view>
+				</view>
+				<view class="payBtn">
 					<van-button type="primary" round block @click="payFn" :disabled="isWXDesktopEnv()" >{{ !isWXDesktopEnv() ? '提交订单' : '请在手机端下单' }}</van-button>
-				</div>
-			</div>
+				</view>
+			</view>
 
 			<van-dialog v-model:show="showDialog" teleport="body">
-				<div class="dialogContainer">
-					<div class="closeIcon" @click="backLast"> <van-icon name="close" size="20px" color="#999999" />
-					</div>
-					<div class="dialogText">下单成功，将打开收银台界面付款</div>
-				</div>
+				<view class="dialogContainer">
+					<view class="closeIcon" @click="backLast"> <van-icon name="close" size="20px" color="#999999" />
+					</view>
+					<view class="dialogText">下单成功，将打开收银台界面付款</view>
+				</view>
 
 				<template #footer>
-					<div class="btnContainer">
+					<view class="btnContainer">
 						<wx-open-launch-weapp v-if="mallAppidRef && initJSSDKFlagRef" :appid="mallAppidRef"
 							:env-version="memberCenterSystemSystemVarReactive.isOpenMallRelease ? 'release' : 'trial'"
 							:path="'pages/Pay/index?isLiveStream=1&orderCode=' + orderCode"
 							style="border-radius: 30px;width: 126px;border: 1px solid #FF4D00">
-							<div is='vue:script' type="text/wxtag-template">
-								<div style="height: 40px;line-height: 40px;text-align: center;color: #FF4D00">
+							<view is='vue:script' type="text/wxtag-template">
+								<view style="height: 40px;line-height: 40px;text-align: center;color: #FF4D00">
 									前往收银台
-								</div>
-							</div>
+								</view>
+							</view>
 						</wx-open-launch-weapp>
-						<div @click="getPayMentType" style="box-sizing: border-box;height: 40px;line-height: 40px;background: linear-gradient(90deg, #FF8A00 0%, #FF4D00 100%);border-radius: 20px;text-align: center;color: white;
+						<view @click="getPayMentType" style="box-sizing: border-box;height: 40px;line-height: 40px;background: linear-gradient(90deg, #FF8A00 0%, #FF4D00 100%);border-radius: 20px;text-align: center;color: white;
 							width: 126px;">
 							我已支付
-						</div>
-					</div>
+						</view>
+					</view>
 				</template>
 			</van-dialog>
-		</div>
+		</view>
 	</JLoadingWrapper>
 	<payStatusPopup 
 		v-model:showStatusPopup="isInquireEnd" 
@@ -181,11 +181,11 @@
 
 <script lang="ts" setup>
 import { onMounted, reactive, ref, watch } from "vue";
-import addressIcon from '@/assets/image/examPromote/addressIcon.png';
-import { CreateOrder, GetRequestNo, GetOrderAmount, QueryOrderPayment , CreatePointOrder } from "@/services/api/confirmOrder";
-import { GetPresctiptDetail } from '@/services/api/confirmOrder';
+import addressIcon from '@/static/images/user/addressIcon.png';
+import { CreateOrder, GetRequestNo, GetOrderAmount, QueryOrderPayment , CreatePointOrder } from "@/services/api/S/confirmOrder";
+import { GetPresctiptDetail } from '@/services/api/s/confirmOrder';
 import { GoodsType , PayTypeEnum , PayStatusEnum } from "../type";
-import { getMallAppId } from "@/services/api/points";
+import { getMallAppId } from "@/services/api//points";
 import { useMemberCenterSystemVar } from "@/views/MemberCenter/hooks/useMemberCenterSystemVar";
 const { memberCenterSystemSystemVarReactive } = useMemberCenterSystemVar();
 import { createCacheStorage } from "@/utils/cache/storageCache";
@@ -194,23 +194,16 @@ import { wxSdkInit } from "@/utils/wxSDKUtils";
 import { isIOSEnv } from "@/utils/isUtils";
 import { useSystemStoreWithoutSetup } from "@/stores/modules/system";
 import { getJSSDKConfig } from "@/services/api/account";
-import JLoadingWrapper from "@/components/JLoadingWrapper/index.vue"
-import { useRoute } from "vue-router";
-const route = useRoute();
-import { isWXDesktopEnv } from '@/utils/envUtils';
-import { useMessages } from "@/hooks/useMessage";
-const message = useMessages()
+import JLoadingWrapper from "@/subPackages/S/components/JLoadingWrapper/index.vue"
 const systemStore = useSystemStoreWithoutSetup();
 const isLoading = ref(false);
-import { useUserStoreWithoutSetup } from "@/stores/modules/user";
+import { useUserStoreWithoutSetup } from "@/stores/S/user";
 const userStore = useUserStoreWithoutSetup();
 import type { PageNums } from "../../../types";
-import { StorePageEnum, GoodsTypeEnum } from "@/enums/storeGoods";
+import { StorePageEnum } from "@/enum/goodsTypeEnum";
 import {AddressTypeEnum } from "../../AddressList/type";
 import UserPayment from "../hooks/payment"
 import payStatusPopup from "../../../components/payStatusPopup.vue"
-import { getRedirectUrl , parseUrlParams } from "@/utils/http/urlUtils";
-import { RoleTypeEnum } from '@/enums/role';
 const emits = defineEmits<{
 	'closePopup': [],
 	'jumpBack': [],
@@ -592,6 +585,6 @@ page {
 	background: #F8F8F8;
 }
 </style>
-<style scoped lang="less">
-@import "../css/confirmOrder.less";
+<style scoped lang="scss">
+@import "../css/confirmOrder.scss";
 </style>

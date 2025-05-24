@@ -1,8 +1,8 @@
 import { nextTick, ref } from "vue";
 import { type RecommendProductInfo } from "../type";
-import { getRecommendProduct } from "@/services/api/product";
-import { useExamDetail } from "@/views/Exam/hooks/useExamDeatil";
-import { getProductDisplayName } from "@/utils/storeUtils";
+import { getRecommendProduct } from "@/services/api/S/product";
+import { useExamDetail } from "@/hooks/S/useExamDeatil";
+import { getProductDisplayName } from "@/utils/S/storeUtils";
 
 
 const initRecommendProductInfo:RecommendProductInfo = {

@@ -1,65 +1,63 @@
 <template>
-    <div class="address">
+    <view class="address">
             <van-list v-model:loading="loading" :finished="finished" finished-text="没有更多了" offset="1" @load="onReachBottom" :immediateCheck="finished" >
                 
-                <div class="addressItem" v-for="(item, index) in addressArr" :key="index">
-                    <div class="itemInfo" @click="addAddress(AddressTypeEnum.edit, item)">
-                        <div class="infoUser">
-                            <div class="infoLeft">
-                                <div class="name">{{ item.name }}</div>
-                                <div class="phone">{{ item.mobile }}</div>
-                            </div>
-                            <div class="editIcon" @click.stop="editAddress(item)">
-                                <img :src="editImg" mode="scaleToFill" />
-                            </div>
-                        </div>
-                        <div class="infoDetail">{{ item.province + item.cityName + item.area + item.town + item.address }}
-                        </div>
-                    </div>
-                    <div class="itemOperate">
-                        <div :style="placeOrder != '1' ? '' : 'display:none;'" class="defaultAddress" @click="onChange"
+                <view class="addressItem" v-for="(item, index) in addressArr" :key="index">
+                    <view class="itemInfo" @click="addAddress(AddressTypeEnum.edit, item)">
+                        <view class="infoUser">
+                            <view class="infoLeft">
+                                <view class="name">{{ item.name }}</view>
+                                <view class="phone">{{ item.mobile }}</view>
+                            </view>
+                            <view class="editIcon" @click.stop="editAddress(item)">
+                                <image :src="editImg" mode="scaleToFill" ></image>
+                            </view>
+                        </view>
+                        <view class="infoDetail">{{ item.province + item.cityName + item.area + item.town + item.address }}
+                        </view>
+                    </view>
+                    <view class="itemOperate">
+                        <view :style="placeOrder != '1' ? '' : 'display:none;'" class="defaultAddress" @click="onChange"
                             :data-name=item.id>
                             <!-- <van-radio use-icon-slot :value="radio">
-                                <div :class="item.id == radio ? 'radioIconCheck' : 'radioIcon'" slot="icon"></div>
+                                <view :class="item.id == radio ? 'radioIconCheck' : 'radioIcon'" slot="icon"></view>
                             </van-radio> -->
-                            <div :class="item.id == radio ? 'radioIconCheck' : 'radioIcon'" ></div>
+                            <view :class="item.id == radio ? 'radioIconCheck' : 'radioIcon'" ></view>
                             <text>默认地址</text>
-                        </div>
-                        <div></div>
-                        <div class="deleteIcon" @click="deleteAddressFn(item.id)">
-                            <img :src="deleteImg" mode="scaleToFill" />
+                        </view>
+                        <view></view>
+                        <view class="deleteIcon" @click="deleteAddressFn(item.id)">
+                            <image :src="deleteImg" mode="scaleToFill" ></image>
                             <text>删除</text>
-                        </div>
-                    </div>
-                </div>
+                        </view>
+                    </view>
+                </view>
             </van-list>
-        <!-- <div style="margin-top: 5px;" class="flex-center" v-if="loading">
+        <!-- <view style="margin-top: 5px;" class="flex-center" v-if="loading">
             <van-loading size="18px">加载中...</van-loading>
-        </div> -->
-        <div class="emptyBox" v-if="addressArr.length === 0 && !loading">
+        </view> -->
+        <view class="emptyBox" v-if="addressArr.length === 0 && !loading">
             <image :src="emptyAddress" alt="" />
-            <div class="emptyNotice">添加地址，开始购物吧！</div>
-            <!-- <div class="toLogin" >
+            <view class="emptyNotice">添加地址，开始购物吧！</view>
+            <!-- <view class="toLogin" >
 				<van-button @click="toLogin" v-if="!userStore.token" type="primary" round block >登录添加新地址</van-button>
-			</div> -->
-        </div>
-        <div class="footerBtn">
+			</view> -->
+        </view>
+        <view class="footerBtn">
             <van-button @click="addAddress(AddressTypeEnum.add)" color="linear-gradient(90deg, #FF8A00 0%, #FF4D00 100%)" round type="primary">添加新地址</van-button>
-        </div>
-    </div>
+        </view>
+    </view>
 </template>
 
 <script lang="ts" setup>
 import { ref, reactive, computed, onMounted } from 'vue';
-import { getAddressList, deleteAddress, defaultAddress } from '@/services/api/address';
+import { getAddressList, deleteAddress, defaultAddress } from '@/services/api/S/address';
 import { AddressTypeEnum } from './type';
-import emptyAddress from "@/assets/image/address/emptyAddress.png";
+import emptyAddress from "@/static/images/cart/address/emptyAddress.png";
 import type { PageNums } from "../../types";
-import { useMessages } from "@/hooks/useMessage";
-const message = useMessages();
-import { StorePageEnum, GoodsTypeEnum } from "@/enums/storeGoods";
-import editImg from "@/assets/image/address/edit.png";
-import deleteImg from "@/assets/image/address/delete.png"
+import { StorePageEnum } from "@/enum/goodsTypeEnum";
+import editImg from "@/static/images/cart/address/edit.png";
+import deleteImg from "@/static/images/cart/address/delete.png"
 
 const typePath = ref(null)
 const placeOrder = ref(null)
@@ -129,7 +127,7 @@ const getAddressListFn = (current: number, size: number): void => {
         if (addressArr.value.length>0)  radio.value = addressArr.value.find(item => item.isDefault == 1)?.id
         loading.value = false
     }).catch(err => {
-        message.createMessageError(err);
+        uni.showToast({ title: err, icon: 'none', })
         loading.value = false;
     })
 }
@@ -161,8 +159,7 @@ const deleteAddressFn = (id: string) => {
             throw ('删除失败')
         }
     }).catch(err => {
-        // uni.showToast({title: err,icon: 'none',})
-        message.createMessageError(err)
+        uni.showToast({title: err,icon: 'none',})
     })
 }
 const emits = defineEmits<{
@@ -205,22 +202,22 @@ const jumpTo = (type:AddressTypeEnum,data:{})=>{
 
 </script>
 
-<style lang="less" scoped>
+<style lang="scss" scoped>
 .address {
-    padding: 10px;
-    min-height: calc(100% - 20px );
+    padding: 20rpx;
+    min-height: calc(100% - 40rpx );
     // border: 1px solid red;
     background-color: #f8f8f8;
     .addressItem {
-        margin-bottom: 10px;
+        margin-bottom: 20rpx;
         background: #fff;
-        padding: 10px;
+        padding: 20rpx;
         box-sizing: border-box;
-        margin-bottom: 10px;
-        border-radius: 10px;
+        margin-bottom: 20rpx;
+        border-radius: 20rpx;
 
         .itemInfo {
-            border-bottom: 0.5px solid #f8f8f8;
+            border-bottom: 1rpx solid #f8f8f8;
 
             .infoUser {
                 display: flex;
@@ -230,9 +227,9 @@ const jumpTo = (type:AddressTypeEnum,data:{})=>{
                     display: flex;
 
                     .name {
-                        max-width: 205px;
+                        max-width: 410rpx;
                         font-weight: 600;
-                        font-size: 16px;
+                        font-size: 32rpx;
                         color: #333333;
                         // 溢出显示省略号
                         overflow: hidden;
@@ -241,17 +238,17 @@ const jumpTo = (type:AddressTypeEnum,data:{})=>{
                     }
 
                     .phone {
-                        width: 105px;
+                        width: 210rpx;
                         overflow: hidden;
-                        margin-left: 5px;
-                        font-size: 16px;
+                        margin-left: 10rpx;
+                        font-size: 32rpx;
                         color: #000;
                     }
                 }
 
                 .editIcon {
-                    width: 16px;
-                    height: 16px;
+                    width: 32rpx;
+                    height: 32rpx;
                     float: right;
 
                     img {
@@ -262,28 +259,28 @@ const jumpTo = (type:AddressTypeEnum,data:{})=>{
             }
 
             .infoDetail {
-                font-size: 13px;
+                font-size: 26rpx;
                 color: #666666;
-                padding: 10px 0px 10px 0px;
+                padding: 20rpx 0px 20rpx 0px;
             }
         }
 
         .itemOperate {
-            margin-top: 10px;
+            margin-top: 20rpx;
             display: flex;
             justify-content: space-between;
 
             .defaultAddress {
-                font-size: 14px;
+                font-size: 28rpx;
                 color: #666666;
                 display: flex;
                 align-items: center;
                 justify-content: center;
 
                 .radioIconCheck {
-                    width: 15px;
-                    height: 15px;
-                    background:url(@/assets/image/address/radioActive.png) no-repeat 100% 100% ;
+                    width: 30rpx;
+                    height: 30rpx;
+                    background:url(@/static/images/cart/address/radioActive.png) no-repeat 100% 100% ;
                     background-size: cover;
                 }
 
@@ -292,17 +289,17 @@ const jumpTo = (type:AddressTypeEnum,data:{})=>{
                 }
 
                 .radioIcon {
-                    width: 15px;
-                    height: 15px;
-                    background:url(@/assets/image/address/radioNormal.png) no-repeat 100% 100% ;
+                    width: 30rpx;
+                    height: 30rpx;
+                    background:url(@/static/images/cart/address/radioNormal.png) no-repeat 100% 100% ;
                     background-size: cover;
                 }
 
                 .disabledRadio {
-                    width: 15px;
-                    height: 15px;
+                    width: 30rpx;
+                    height: 30rpx;
                     background-color: #EBEDF0 !important;
-                    border: 1px solid #8d8d8d;
+                    border: 2rpx solid #8d8d8d;
                     border-radius: 50%;
                     // 不允许点击
                     pointer-events: none;
@@ -315,12 +312,12 @@ const jumpTo = (type:AddressTypeEnum,data:{})=>{
                 align-items: center;
 
                 img {
-                    width: 16px;
-                    height: 16px;
+                    width: 32rpx;
+                    height: 32rpx;
                 }
 
                 text {
-                    font-size: 14px;
+                    font-size: 28rpx;
                     color: #666666;
                 }
             }
@@ -333,22 +330,22 @@ const jumpTo = (type:AddressTypeEnum,data:{})=>{
         flex-direction: column;
         justify-content: center;
         align-items: center;
-        margin-top: 10px;
+        margin-top: 20rpx;
 
         image {
-            width: 200px;
-            height: 200px;
+            width: 400rpx;
+            height: 400rpx;
         }
 
         .emptyNotice {
-            font-size: 14px;
+            font-size: 28rpx;
             color: #666666;
-            margin-top: 10px;
+            margin-top: 20rpx;
         }
 
         .toLogin {
-            margin-top: 24px;
-            width: 224px;
+            margin-top: 48rpx;
+            width: 448rpx;
         }
 
     }
@@ -360,11 +357,11 @@ const jumpTo = (type:AddressTypeEnum,data:{})=>{
         width: 100%;
         background: #fff;
         box-sizing: border-box;
-        padding: 10px;
+        padding: 20rpx;
 
         ::v-deep button {
             width: 100%;
-            height: 40px;
+            height: 80rpx;
             color: #fff !important;
         }
     }

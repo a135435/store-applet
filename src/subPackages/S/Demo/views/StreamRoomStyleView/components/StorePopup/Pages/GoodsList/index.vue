@@ -14,10 +14,10 @@
             </TagBtn>
         </view>
         <scroll-view scroll-y class="content-wrapper" offset="50" @scrolltolower="loadGoodsData">
-            <div class="card-info" v-for="item in tempGoodsList" :key="item.id">
+            <view class="card-info" v-for="item in tempGoodsList" :key="item.id">
                 <Card :exist-integral="convertIntegralType(item.productType)" @click="handleDetail(item)" :key="item.id"
                     :card-info="item" @Evbuy="handleBuy" />
-            </div>
+            </view>
         </scroll-view>
     </view>
     <GoodsSkuModal v-model:show="showSku" product-id-field="productId" :is-show-init-cart-count="true"

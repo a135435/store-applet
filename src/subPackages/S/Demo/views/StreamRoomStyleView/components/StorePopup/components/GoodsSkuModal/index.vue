@@ -43,15 +43,15 @@
 <script setup lang="ts">
 import { ref, reactive, toRef, computed, watch } from "vue"
 import { showImagePreview } from 'vant';
-import GoodsTitle from "../GoodsTitle.vue"
+import GoodsTitle from "@/components/GoodsTitle.vue"
 import NumberBox from "../NumberBox.vue"
 import PriceContent from "../PriceContent.vue"
-import MaskBanner from "../MaskBanner/index.vue";
+import MaskBanner from "@/components/MaskBanner/index.vue";
 import TagBtn from "../TagBtn/index.vue";
 import { goodsDetail } from "@/services/api/product"
 import { isObject } from "@/utils/isUtils";
 import useCart from "./hooks/useCart";
-import JLoadingWrapper from "@/components/JLoadingWrapper/index.vue";
+import JLoadingWrapper from "@/subPackages/S/components/JLoadingWrapper/index.vue";
 import type { StyleValue } from "vue";
 interface Props {
 	isShowInitCartCount: boolean;
@@ -163,7 +163,6 @@ watch(() => props.skuId, (newVal) => {
 </script>
 
 <style scoped lang="scss">
-@import "@/styles/default.less";
 
 .shelve {
 	filter: opacity(50%);
@@ -237,7 +236,7 @@ watch(() => props.skuId, (newVal) => {
 		box-sizing: border-box;
 
 		.btn {
-			background: @warning-color-gradient;
+			background: var(--error-color-gradient);
 			width: 100%;
 			color: #fff;
 		}

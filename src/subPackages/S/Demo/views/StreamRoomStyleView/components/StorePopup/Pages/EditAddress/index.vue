@@ -1,13 +1,13 @@
 <template>
-    <div class="verify">
-        <div class="form">
+    <view class="verify">
+        <view class="form">
             <van-field  label="收件人" title-width="75px" required :border="false"
                 v-model="form.name" :error-message="errors.name" placeholder="输入收件人" >
             </van-field>
             <van-field :border="false" :value="form.mobile" label="手机号码" title-width="75px" required placeholder="输入号码"
                 :error-message="errors.mobile"  >
                 <template #input class="phoneInput">
-                    <div>+86</div>
+                    <view>+86</view>
                     <input type="number" placeholder="输入号码" v-model="form.mobile" @input="mobileBlur" :maxlength="11" >
                 </template>
             </van-field>
@@ -21,62 +21,62 @@
                 title-width="75px" v-model="form.address" type="textarea" :autosize="{ minHeight: 82 }" placeholder="输入地址"
                 :error-message="errors.address">
             </van-field>
-            <div class="defaultSet" v-if="placeOrder != '1'" >
-                <div>设为默认地址</div>
+            <view class="defaultSet" v-if="placeOrder != '1'" >
+                <view>设为默认地址</view>
                 <van-switch v-model="isDefaultCom" @change="defaultSetFn" size="24px" active-color="#FF4D00" />
-            </div>
-        </div>
+            </view>
+        </view>
 
-        <div class="footerBtn">
+        <view class="footerBtn">
             <buttonGroup title="保存" @cancel="onCancel"  @confirm="confirm" />
-        </div>
+        </view>
 
         <van-popup v-model:show="popupShow" round closeable close-icon="close" position="bottom" @close="popupClose">
             
-            <div class="popup-box" id="popup" >
-                <van-config-provider :theme-vars="{overlayBackground:'rgba(0, 0, 0, 0.1)'}">
+            <view class="popup-box" id="popup" >
+                <!-- <van-config-provider :theme-vars="{overlayBackground:'rgba(0, 0, 0, 0.1)'}">
                     <van-overlay :show="isLoading" teleport="#popup" :custom-style="{position:'absolute'}" z-index="999" >
-                        <div class="loading-wrapper">
+                        <view class="loading-wrapper">
                             <van-loading color="#1677FF" :size="45"/>
-                        </div>
+                        </view>
                     </van-overlay>
-                </van-config-provider>
-                <div class="popup-heard">
-                    <div class="heard-title">选择所在地区</div>
-                    <div class="popup-steps">
+                </van-config-provider> -->
+                <view class="popup-heard">
+                    <view class="heard-title">选择所在地区</view>
+                    <view class="popup-steps">
                         <van-steps v-if="stepsShow" :steps="steps" :active="steps.length - 1 > 1 ? steps.length - 1 : 1"
                             active-icon="circle" direction="vertical" active-color="#FF4D00" @click-step="clickStep" >
                             <van-step v-for="(item,index) in steps" :key="index" >{{ item.text }}</van-step>
                         </van-steps>
-                    </div>
-                </div>
-                <div class="popup-content">
-                    <div class="popup-selectAddress">
-                        <div class="selectAddress-title">选择地址</div>
-                        <div class="selectAddress-content" v-for="(classPy, index) in addressJson" :key="index">
-                            <div class="content-flex">
-                                <div class="address-py">{{ classPy.letter }}</div>
-                                <div class="address-radio-group">
-                                    <div class="address-radio" @click="radioClick(item)"
+                    </view>
+                </view>
+                <view class="popup-content">
+                    <view class="popup-selectAddress">
+                        <view class="selectAddress-title">选择地址</view>
+                        <view class="selectAddress-content" v-for="(classPy, index) in addressJson" :key="index">
+                            <view class="content-flex">
+                                <view class="address-py">{{ classPy.letter }}</view>
+                                <view class="address-radio-group">
+                                    <view class="address-radio" @click="radioClick(item)"
                                         :class="item.id === activeId ? 'active' : ''"
                                         v-for="(item, index) in classPy.items" :key="index"> {{ item.name }}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="popup-footer">
-                    <div class="leftBtn">
+                                    </view>
+                                </view>
+                            </view>
+                        </view>
+                    </view>
+                </view>
+                <view class="popup-footer">
+                    <view class="leftBtn">
                         <van-button color="#F8F8F8" @click="resetFn" round type="default">重置</van-button>
-                    </div>
-                    <div class="rightBtn">
+                    </view>
+                    <view class="rightBtn">
                         <van-button type="primary" @click="confirmAddress" :disabled="disabled" color="linear-gradient(90deg, #FF8A00 0%, #FF4D00 100%)" round block>确定</van-button>
-                    </div>
-                </div>
-            </div>
+                    </view>
+                </view>
+            </view>
         </van-popup>
-    </div>
+    </view>
 </template>
 
 <script lang="ts" setup>
@@ -84,13 +84,10 @@ import { ref, reactive, computed, onMounted, watch } from 'vue'
 import buttonGroup from "./components/buttonGroup.vue"
 import { AddressTypeEnum } from '../../Pages/AddressList/type'
 import { isEmpty , isNullOrUnDef } from '@/utils/isUtils'
-import { addAddress, editAddress, addressData } from '@/services/api/address';
+import { addAddress, editAddress, addressData } from '@/services/api/S/address';
 import userClassPinyin from './hooks/classPY';
 import type { PageNums , PageType } from "../../types";
-import { StorePageEnum } from "@/enums/storeGoods";
-import { useMessages } from "@/hooks/useMessage";
-const message = useMessages();
-
+import { StorePageEnum } from "@/enum/goodsTypeEnum";
 interface Props{
     pageParams:{
         type:AddressTypeEnum,
@@ -176,17 +173,22 @@ const isLoading = ref<boolean>(false)
 const addressJson = ref([])
 // 获取地址数据
 const getAddressData = (code:string,cateType:number) => {
-    isLoading.value = true
+    uni.showLoading({
+        title: '加载中',
+        mask: true
+    })
     addressJson.value = []
     addressData({ code , cateType }).then((res) => {
+        uni.hideLoading()
         if(!isNullOrUnDef(res)){
             addressJson.value = userClassPinyin(res)
         }
     }).catch((err) => {
-        message.createMessageError('获取级联地址失败'+err)
-        
-    }).finally(()=>{
-        isLoading.value = false
+        uni.hideLoading()
+        uni.showToast({
+            title: '获取级联地址失败'+err,
+            icon: 'none'
+        })
     })
 }
 const stepsShow = ref(true)
@@ -346,11 +348,10 @@ const onCancel = () => {
 const confirm = () => {
     // 判断必须条件
     if (isEmpty(form.name) || isEmpty(form.mobile) || isEmpty(form.province) || isEmpty(form.address) ) {
-        // uni.showToast({
-        //     title: '请填写完整信息',
-        //     icon: 'none',
-        // })
-        message.createMessageWarning('请填写完整信息')
+        uni.showToast({
+            title: '请填写完整信息',
+            icon: 'none',
+        })
         return
     }
     if (type.value != AddressTypeEnum.edit) {
@@ -369,33 +370,30 @@ const confirm = () => {
                 emits('jumpBack')
             }
         }).catch((err) => {
-            // uni.showToast({
-            //     title: err.data.message,
-            //     icon: 'none',
-            // })
-            message.createMessageError(err)
+            uni.showToast({
+                title: err,
+                icon: 'none',
+            })
         })
     } else {
         // const editAddressApi = placeOrder.value == '1' ? editPlaceOrderAddress : editAddress
         editAddress(form).then((res) => {
             emits('jumpBack')
         }).catch((err) => {
-            // uni.showToast({
-            //     title: err.data.message,
-            //     icon: 'none',
-            // })
-            message.createMessageError(err)
-
+            uni.showToast({
+                title: err,
+                icon: 'none',
+            })
         })
     }
 }
 </script>
 
-<style scoped lang="less" >
+<style scoped lang="scss" >
 :deep(.van-field__body){
-    height: 40px;
+    height: 80rpx;
     background: #F8F8F8;
-    padding: 10px;
+    padding: 20rpx;
     box-sizing: border-box;
     input{
         border: none;
@@ -404,7 +402,7 @@ const confirm = () => {
     }
 }
 .verify {
-    padding-left: 10px;
+    padding-left: 20rpx;
     // background: #f8f8f8;
     .form {
         .selectAddress {
@@ -415,9 +413,9 @@ const confirm = () => {
 
     // popup样式
     .popup-box {
-        padding: 10px;
+        padding: 20rpx;
         box-sizing: border-box;
-        height: 504px;
+        height: 1008rpx;
         position: relative;
         .loading-wrapper{
             height:100%;
@@ -428,18 +426,18 @@ const confirm = () => {
         }
         .popup-heard {
             .heard-title {
-                height: 30px;
-                line-height: 30px;
+                height: 60rpx;
+                line-height: 60rpx;
                 text-align: center;
                 font-weight: 600;
-                font-size: 16px;
-                padding-bottom: 10px;
+                font-size: 32rpx;
+                padding-bottom: 20rpx;
             }
 
             .popup-steps {
-                border-bottom: 1px solid #EEEEEE;
-                padding-bottom: 10px;
-                min-height: 50px;
+                border-bottom: 2rpx solid #EEEEEE;
+                padding-bottom: 20rpx;
+                min-height: 100rpx;
 
                 ::v-deep .van-step--vertical:after {
                     border-bottom-width: 0px; // 清除vant组件的下边框
@@ -451,41 +449,41 @@ const confirm = () => {
                     &::after {
                         content: "";
                         display: block;
-                        width: 10px;
-                        height: 10px;
-                        background: url("@/assets/image/address/rightArrow.png") no-repeat center center;
+                        width: 20rpx;
+                        height: 20rpx;
+                        background: url("@/static/images/cart/address/rightArrow.png") no-repeat center center;
                         background-size: 150% 150%;
                         position: absolute;
-                        right: 10px;
-                        top: calc(50% - 5px);
+                        right: 20rpx;
+                        top: calc(50% - 10rpx);
                     }
                 }
             }
         }
 
         .popup-content {
-            padding-bottom: 70px;
+            padding-bottom: 140rpx;
             // // overflow: auto;
             .popup-selectAddress {
                 .selectAddress-title {
-                    padding: 10px 0px;
+                    padding: 20rpx 0px;
                     font-weight: 600;
-                    font-size: 14px;
+                    font-size: 28rpx;
                     color: #333333;
-                    line-height: 16.5px;
+                    line-height: 32rpx;
                 }
 
                 .selectAddress-content {
                     // border: 1px solid black;
-                    font-size: 14px;
+                    font-size: 28rpx;
 
                     .content-flex {
                         display: flex;
 
                         .address-py {
-                            width: 25px;
+                            width: 50rpx;
                             text-align: center;
-                            line-height: 35px;
+                            line-height: 70rpx;
                             // font-size: 12px;
                             color: #666666;
                         }
@@ -493,7 +491,7 @@ const confirm = () => {
                         .address-radio-group {
                             width: 100%;
                             .address-radio {
-                                line-height: 35px;
+                                line-height: 70rpx;
                                 // border: 1px solid red;
                                 &:hover {
                                     background: #f8f8f8;
@@ -512,12 +510,12 @@ const confirm = () => {
         .popup-footer {
             display: flex;
             justify-content: space-between;
-            padding-top: 10px;
-            height: 60px;
+            padding-top: 20rpx;
+            height: 120rpx;
             background: #ffffff;
             position: fixed;
             bottom: 0px;
-            width: calc(100% - 20px);
+            width: calc(100% - 40rpx);
 
             .leftBtn,
             .rightBtn {
@@ -537,35 +535,35 @@ const confirm = () => {
         display: flex;
         align-items: center;
 
-        div {
-            margin-right: 10px;
+        view {
+            margin-right: 20rpx;
         }
 
         input {
-            line-height: 40px !important;
-            height: 40px;
+            line-height: 80rpx !important;
+            height: 80rpx;
             
         }
     }
 
     .detailAddress {
         :deep(.van-field__body)  {
-            height: 100px;
+            height: 200rpx;
             background: #F8F8F8;
-            padding: 10px;
+            padding: 20rpx;
         }
     }
 
     .defaultSet {
-        font-size: 14px;
+        font-size: 28rpx;
         display: flex;
         justify-content: space-between;
-        padding: 10px;
+        padding: 20rpx;
     }
 }
 
 .label {
-    line-height: 40px;
+    line-height: 80rpx;
 
     .requiredIcon {
         color: var(--primary-color);
@@ -573,20 +571,20 @@ const confirm = () => {
 }
 
 ::v-deep .van-field__body--text {
-    height: 40px;
+    height: 80rpx;
     background: #F8F8F8;
-    padding: 10px;
+    padding: 20rpx;
     box-sizing: border-box;
 }
 
 ::v-deep .van-field__label {
-    line-height: 40px !important;
+    line-height: 80rpx !important;
 }
 
 .footerBtn {
     width: 100%;
     box-sizing: border-box;
-    padding: 0px 0px 10px 0px;
+    padding: 0px 0px 20rpx 0px;
     position: fixed;
     bottom: 0px;
     left: 0px;

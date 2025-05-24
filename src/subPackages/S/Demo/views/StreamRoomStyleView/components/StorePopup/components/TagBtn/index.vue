@@ -25,7 +25,6 @@ const _class = computed(() => {
 </script>
 
 <style scoped lang="scss">
-@import "@/styles/defaultVar.less";
 
 .primary-active {
     border-color: var(--primary-color) !important;

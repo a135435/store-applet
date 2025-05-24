@@ -5,7 +5,6 @@
 <script setup lang="ts">
 import { ref, reactive, toRefs, onMounted} from 'vue'
 import confirmOrder from "./components/confirmOrder.vue"
-import leftImg from "@/assets/image/member/left.png"
 
 interface OrderParams{
     show:boolean
@@ -29,9 +28,9 @@ function closePopup(){
 }
 
 </script>
-<style scoped lang="less">
+<style scoped lang="scss">
 .headBox{
-    height: 50px;
+    height: 100rpx;
     width: 100%;
     display: flex;
     justify-content: center;
@@ -39,11 +38,11 @@ function closePopup(){
     align-items: center;
     .leftIcon{
         position: absolute;
-        left: 10px;
+        left: 20rpx;
     }
     .title{
         font-weight: bold;
-        font-size: 18px;
+        font-size: 36rpx;
     }
 }
 </style>

@@ -1,5 +1,5 @@
 import { isString, isNullOrUnDef, isArray } from "@/utils/isUtils";
-import { GoodsExistIntegralEnum } from "@/enums/storeGoods";
+import { GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum"
 /** 防抖 */
 export function _debounce<T extends (...args: any[]) => any>(func: T, delay: number): T {
   let timeoutId: ReturnType<typeof setTimeout>;

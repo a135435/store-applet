@@ -10,7 +10,6 @@ export default function () {
   //用于单规格
   const skuInfo = ref<any>({})
   const showSku = ref<boolean>(false);
-  const goodLoading = ref<boolean>(false);
   //初始化sku
   const isInitSku = ref<boolean>(true);
   //积分商品
@@ -61,15 +60,15 @@ export default function () {
   });
   const getDetail = async (callback?: () => void) => {
     try {
-      goodLoading.value = true;
+      uni.showLoading({ title: "", mask: true });
       const api = existIntegral.value === GoodsExistIntegralEnum.Exist ? goodsIntergralDetail : goodsDetail;
       const res = await api(detailId.value);
+      uni.hideLoading();
       tempGoodsInfo.value = res || {};
       callback && callback();
     } catch (e) {
+      uni.hideLoading()
       uni.showToast({ title: `获取失败：${e}`, icon: "none" });
-    } finally{
-      goodLoading.value = false;
     }
   };
   const customStyleTag = computed<StyleValue>(() => {
@@ -80,7 +79,6 @@ export default function () {
     };
   });
   return {
-    goodLoading,
     tempGoodsInfo,
     initSaled,
     showSku,

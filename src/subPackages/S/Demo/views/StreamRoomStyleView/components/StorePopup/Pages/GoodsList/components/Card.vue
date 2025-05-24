@@ -24,7 +24,7 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import GoodsTitle from "@/subPackages/GoodsDetail/components/GoodsTitle.vue"
+import GoodsTitle from "@/components/GoodsTitle.vue"
 import PriceContent from "../../../components/PriceContent.vue"
 import { contrastMinPriceSku, filterSkuMinIntegral } from "@/utils/S/storeUtils";
 import MaskBanner from "@/components/MaskBanner/index.vue";
@@ -79,8 +79,7 @@ const handleClick = () => {
 }
 </script>
 
-<style lang="less" scoped>
-@import "@/styles/default.less";
+<style lang="scss" scoped>
 
 .card {
   width: 100%;
@@ -118,7 +117,7 @@ const handleClick = () => {
     }
 
     .footer-right {
-      background: @warning-color-gradient;
+      background: var(--error-color-gradient);
       color: #fff;
       padding: 4rpx 24rpx;
     }

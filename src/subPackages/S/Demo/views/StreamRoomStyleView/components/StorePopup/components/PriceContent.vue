@@ -132,13 +132,11 @@ const pricePreStyle = computed<StyleValue>(() => {
 })
 </script>
 
-<style lang="less" scoped>
-@import "@/styles/default.less";
-
+<style lang="scss" scoped>
 .shop-price {
 	display: flex;
 	align-items: baseline;
-	color: @warning-color;
+	color: var(--error-color);
 	margin-right: 20rpx;
 	font-size: 22rpx;
 	flex-wrap: wrap;

@@ -95,8 +95,11 @@
                     </CourseCommentInput>
                 </view>
                 <view class="test-btn-wrapper" v-show="isCommonPreviewModeRef">
-                <view class="btn-icon-wrapper"  v-if="courseDetailReactive.questionList.length">
-                    <img class='btnIcon' :src="AnswerIconSrc" alt="" @click="questionsPopupRef = true">
+                <view style="display: flex;align-items: flex-end;justify-content: flex-end;">
+                    <view class="btn-icon-wrapper"  v-if="courseDetailReactive.questionList.length">
+                        <img class='btnIcon' :src="AnswerIconSrc" alt="" @click="questionsPopupRef = true">
+                    </view>
+                    <CartBtn :cartShowcase='false'></CartBtn>
                 </view>
                 <!-- <view 
                     v-if='courseDetailReactive.exclusiveLinkUrl && isOpenExclusiveLinkRef' 
@@ -153,6 +156,7 @@
                 </van-button>
             </view>
         </QuestionsPopup>
+        <StorePopup v-model:show="storePopupShowRef" :courseDetail="courseDetailReactive" ref="storePopupRef"></StorePopup>
         <DescPopup v-model:show="descPopupShowRef" :courseDetail="courseDetailReactive"></DescPopup>
         <MorePopup v-model:show="moreBtnPopupShowRef" @emitBtn="handlerMoreBtnEmit" :examRoomConfig="examRoomConfigReactive"></MorePopup>
    </view>
@@ -184,6 +188,9 @@ import { useExamSystemVar } from "../../hooks/useExamSystemVar";
 // import VirtualNumber from "@/pages/S/Demo/components/VirtualNumber/index.vue"
 import { useExamStat } from "@/subPackages/S/components/JMedia/hooks/useExamState";
 import JMedia from "@/subPackages/S/components/JMedia/index.vue"
+import StorePopup from "@/subPackages/S/Demo/views/StreamRoomStyleView/components/StorePopup/index.vue";
+import CartBtn from "@/subPackages/S/Demo/components/CartBtn/index.vue";
+import { useStorePopup } from "@/subPackages/S/Demo/hooks/useStorePopup";
 import { CommentTypeEnum } from "@/services/api/S/comments";
 
 interface CourseStreamRoomStyleViewProps{
@@ -207,7 +214,7 @@ const {examAnswerStatusReactive} = useAnswerStatus()
 const { btnWrapperDomRef , btnWrapperHeightRef} = useBtnWrapperHeight()
 
 const {isUserBlockedRef,handleCommentSend,eventsPoolListRef} = useComment()
-
+const {storePopupShowRef,storePopupRef} = useStorePopup()
 
 const isCommonPreviewModeRef = ref(true)
 const JMediaRef = ref()

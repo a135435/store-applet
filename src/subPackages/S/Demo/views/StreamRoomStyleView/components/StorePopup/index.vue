@@ -2,7 +2,6 @@
   <van-popup
     v-model:show="_show"
     position="bottom"
-    teleport="body"
     round
     :style="{ height: '80vh' }"
   >
@@ -11,14 +10,14 @@
         <view class="header-left">
           <view class="order" @click="jumpOrder" v-if="curPage == StorePageEnum.GOODSLIST">我的订单</view>
           <view class="back" @click="handleBack" v-else>
-            <van-icon name="arrow-left" size="20px" color="#999999" />
+            <van-icon name="arrow-left" size="40rpx" color="#999999" />
           </view>
         </view>
         <view class="header-center">
           {{ pageInfo.title }}
         </view>
         <view class="header-right" @click="handleClose">
-          <van-icon name="close" size="20px" color="#999999" />
+          <van-icon name="close" size="40rpx" color="#999999" />
         </view>
       </view>
       <view class="container-content">
@@ -49,7 +48,7 @@
             @pushRouteStock="pushRouteStock"
             v-model:curPage="curPage"
           ></GoodsDetail>
-          <ConfirmOrder
+          <!-- <ConfirmOrder
             v-if="curPage == StorePageEnum.CONFIRMORDER"
             :courseTplId="courseDetail.courseTplId"
             :courseId="courseDetail.id"
@@ -87,7 +86,7 @@
             @jumpBack="handleBack"
             @pushRouteStock="pushRouteStock"
             v-model:curPage="curPage"
-          ></AddressList>
+          ></AddressList> -->
         </Transition>
       </view>
     </view>
@@ -98,15 +97,18 @@
 import { ref, computed, watch, onMounted, nextTick } from "vue";
 import GoodsDetail from "./Pages/GoodsDetail/index.vue";
 import GoodsList from "./Pages/GoodsList/index.vue";
-import ConfirmOrder from "./Pages/ConfirmOrder/index.vue";
-import EditAddress from "./Pages/EditAddress/index.vue";
-import AddressList from "./Pages/AddressList/index.vue";
+// import ConfirmOrder from "./Pages/ConfirmOrder/index.vue";
+// import EditAddress from "./Pages/EditAddress/index.vue";
+// import AddressList from "./Pages/AddressList/index.vue";
 import type { Props, PageType, PageInfo, PageNums } from "./types";
 import { StorePageEnum } from "@/enum/goodsTypeEnum";
 import { isFunction } from "@/utils/isUtils";
 import useCommon from "@/hooks/useCommon";
 
-const props = withDefaults(defineProps<Props>(), {
+const props = withDefaults(defineProps<{
+    show: boolean;
+    courseDetail:any;
+}>(), {
   show: false,
   courseDetail: () => ({}),
 });

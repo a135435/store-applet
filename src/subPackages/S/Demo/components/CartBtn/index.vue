@@ -1,14 +1,14 @@
 <template>
     <template v-if='courseDetailReactive.exclusiveLinkUrl && examSystemVarReactive.isOpenExclusive'>
-        <div 
+        <view 
             :class="examRoomConfigReactive.roomStyle === RoomStyleEnum.course?'cartIcon':'cartIcon-stream'"
             @click="jumpToExclusiveUrl"
         >
-            <img style='width:100%;height:100%;' :src="examRoomConfigReactive.roomStyle === RoomStyleEnum.course?CourseCartIconSrc:StreamCartIconSrc" alt="">
-        </div>
+            <image style='width:100%;height:100%;' mode="aspectFill" :src="examRoomConfigReactive.roomStyle === RoomStyleEnum.course?CourseCartIconSrc:StreamCartIconSrc" alt=""></image>
+       </view>
     </template>
     <template v-else-if="isShowCartRef">
-        <template v-if="props.cartShowcase">
+        <!-- <template v-if="props.cartShowcase">
             <van-popover 
                 :show="showRecommendProductPopoverRef"
                 :placement="examRoomConfigReactive.roomStyle === RoomStyleEnum.course?'left':'top-end'"
@@ -16,44 +16,42 @@
                 :close-on-click-overlay="false"
                 :show-arrow="false"
                 class="recommendProductPopup"
-            >
+                >
                 <CartShowcase />
                 <template #reference>
-                    <div  
+                    <view  
                         :class="examRoomConfigReactive.roomStyle === RoomStyleEnum.course?'cartIcon':'cartIcon-stream'"
                         @click.stop="openGoodsPopup"
                     >
-                        <img style='width:100%;height:100%;' :src="examRoomConfigReactive.roomStyle === RoomStyleEnum.course?CourseCartIconSrc:StreamCartIconSrc" alt="" >
-                    </div>
+                        <image style='width:100%;height:100%;' :src="examRoomConfigReactive.roomStyle === RoomStyleEnum.course?CourseCartIconSrc:StreamCartIconSrc" alt="" ></image>
+                    </view>
                 </template>
             </van-popover>
-        </template>
+        </template> -->
       
-        <div  
-            v-else
+        <view  
             :class="examRoomConfigReactive.roomStyle === RoomStyleEnum.course?'cartIcon':'cartIcon-stream'"
             @click.stop="openGoodsPopup"
         >
-            <img style='width:100%;height:100%;' :src="examRoomConfigReactive.roomStyle === RoomStyleEnum.course?CourseCartIconSrc:StreamCartIconSrc" alt="" >
-        </div>
+            <image style='width:100%;height:100%;' mode="aspectFill" :src="examRoomConfigReactive.roomStyle === RoomStyleEnum.course?CourseCartIconSrc:StreamCartIconSrc" alt="" ></image>
+        </view>
     </template>
 </template>
 <script lang="ts" setup>
-import { showConfirmDialog } from 'vant';
-import { useExamDetail } from '../../hooks/useExamDeatil';
+// import { showConfirmDialog } from 'vant';
+import { useExamDetail } from '@/hooks/S/useExamDeatil';
 import { useExamSystemVar } from '../../hooks/useExamSystemVar';
-import CourseCartIconSrc from "@/assets/image/course/cartNew.png"
+import CourseCartIconSrc from "@/static/images/cart/courseCart.png"
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
-import { queryGoodslist } from '@/services/api/product';
-import { CommentTypeEnum } from '@/services/api/comments';
+import { queryGoodslist } from '@/services/api/S/product';
+import { CommentTypeEnum } from '@/services/api/S/comments';
 import { isArray, isNullStringOrNullOrUnDef } from '@/utils/isUtils';
 import { useComment } from '../CourseCommentWrapper/hooks/useComment';
-import StreamCartIconSrc from "@/assets/image/stream/cart.png"
+import StreamCartIconSrc from "@/static/images/cart/streamCart.png"
 import { RoomStyleEnum } from '../../type';
 import { useStorePopup } from '../../hooks/useStorePopup';
 import CartShowcase from "./components/CartShowcase/index.vue"
 import { useRecommendProduct } from './components/CartShowcase/hooks/useRecommendProduct';
-import { isQWEnv } from '@/utils/envUtils';
 
 interface CartShowcaseProps{
     /**是否显示推荐商品popup */
@@ -80,10 +78,6 @@ let checkRecommendProductTimer  = null
 
 async function checkCartDisplay() {
     if ((!courseDetailReactive.exclusiveLinkUrl || (courseDetailReactive.exclusiveLinkUrl && !examSystemVarReactive.isOpenExclusive)) && examSystemVarReactive.isOpenMall) {
-        if(isQWEnv()){
-            isShowCartRef.value = false;
-            return
-        }
         if (courseDetailReactive.playType == 1) {
             isShowCartRef.value = courseDetailReactive.productSwitch == 1 ? true : false
         }
@@ -111,14 +105,14 @@ async function checkCartDisplay() {
 
 
 function jumpToExclusiveUrl(){
-    showConfirmDialog({
-        message:'是否跳转到专属链接？',
-    })
-    .then(() => {
-        location.href = courseDetailReactive.exclusiveLinkUrl
-    })
-    .catch(() => {
-    });
+    // showConfirmDialog({
+    //     message:'是否跳转到专属链接？',
+    // })
+    // .then(() => {
+    //     location.href = courseDetailReactive.exclusiveLinkUrl
+    // })
+    // .catch(() => {
+    // });
 }
 
 watch(eventsPoolListRef,(newVal)=>{
@@ -170,17 +164,17 @@ onMounted(()=>{
 
 
 </script>
-<style lang="less" scoped>
+<style lang="scss" scoped>
     .cartIcon{
         cursor:pointer;
-        width: 36px;
-        height: 36px;
+        width: 72rpx;
+        height: 72rpx;
         border-radius: 50%;
-        margin: 0px 3px;
+        margin: 0px 6rpx;
     }
     .cartIcon-stream{
-        width: 52px;
-        margin: 0px 3px;
+        width: 104rpx;
+        margin: 0px 6rpx;
         cursor:pointer;
     }
 </style>

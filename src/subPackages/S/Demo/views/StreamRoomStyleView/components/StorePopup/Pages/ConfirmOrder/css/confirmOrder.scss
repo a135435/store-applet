@@ -8,7 +8,7 @@
 
 
 	// 通用盒子
-	.boxGeneral {
+	@mixin boxGeneral {
 		border-radius: 8px;
 		background-color: #fff;
 		margin-bottom: 10px;
@@ -22,10 +22,10 @@
 		}
 	}
 
-	@primary-color: #FF4D00;
+	$primary-color: #FF4D00;
 
 	.shopperInfo {
-		.boxGeneral();
+		@include boxGeneral();
 
 		:deep(.van-field) {
 			padding: 10px 0px;
@@ -37,18 +37,18 @@
 	}
 
 	.addAddress {
-		.boxGeneral();
+		@include boxGeneral();
 
 		.addAddressBorder {
 			height: 60px;
 			// 虚线
 			border-radius: 5px;
-			border: 1px dashed @primary-color;
+			border: 1px dashed $primary-color;
 			display: flex;
 			justify-content: center;
 			align-items: center;
 			width: 100%;
-			color: @primary-color;
+			color: $primary-color;
 		}
 
 		.defaultAddress {
@@ -115,7 +115,7 @@
 	}
 
 	.goodsInfo {
-		.boxGeneral();
+		@include boxGeneral();
 
 		.goodsItem {
 			display: flex;
@@ -166,7 +166,7 @@
 				}
 
 				.goodsPrice {
-					color: @primary-color;
+					color: $primary-color;
 
 
 					.priceNumber {
@@ -236,7 +236,7 @@
 				}
 
 				.priceItemMoney {
-					color: @primary-color;
+					color: $primary-color;
 
 					.moneyNumber {
 						font-size: 14px;
@@ -252,7 +252,7 @@
 			padding: 8px 0;
 
 			.priceItemMoney {
-				color: @primary-color;
+				color: $primary-color;
 			}
 
 			.totalPriceTitle {
@@ -261,7 +261,7 @@
 
 			.moneyNumber {
 				font-size: 18px;
-				color: @primary-color;
+				color: $primary-color;
 			}
 		}
 	}
@@ -303,7 +303,7 @@
 		.totalMoney {
 
 			.moneyNumber {
-				color: @primary-color;
+				color: $primary-color;
 				font-weight: 500;
 				font-size: 26px;
 			}
@@ -332,18 +332,18 @@
 
 	// ￥符号
 	.totalMoneyIcon {
-		color: @primary-color;
+		color: $primary-color;
 		font-size: 12px;
 	}
 
 	// ￥符号小
 	.totalMoneyIconS {
-		color: @primary-color;
+		color: $primary-color;
 		font-size: 10px;
 	}
 
 	.totalMoneyIconM {
-		color: @primary-color;
+		color: $primary-color;
 		font-size: 14px;
 	}
 
