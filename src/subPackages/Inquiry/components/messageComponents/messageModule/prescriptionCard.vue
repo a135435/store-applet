@@ -43,7 +43,7 @@ import PharmaceuticalInformation from "@/components/PharmaceuticalInformation/in
 import drugAbnormal from "@/subPackages/Inquiry/components/drugAbnormal.vue";
 import { navigateTo } from "@/routes/utils/navigateUtils";
 import { RouteName } from "@/routes/enums/routeNameEnum";
-
+import { TherapyPres } from "@/services/api/Order";
 import { CustomMessageTypeEnum } from "@/enum/IM";
 import { CustomMessage } from "@/utils/imSdkUtils/sdkUtils";
 const props = withDefaults(defineProps<{
@@ -71,7 +71,9 @@ const prescriptionCardData = computed(() => {
 const showDrugAbnormal = ref(false)
 const handlePay = () => {
   // navigateTo(RouteName.PAYMENT);
-  showDrugAbnormal.value = true
+  showDrugAbnormal.value = true;
+  
+
 }
 
 const Pharmaceutical_information_list = []

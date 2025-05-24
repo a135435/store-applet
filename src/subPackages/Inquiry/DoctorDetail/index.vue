@@ -131,6 +131,9 @@ import { routesMap } from "@/routes/maps";
 import { type DoctorEntityPageDTO, doctorTitleMap } from "../type";
 import { doctorDetail, DoctorDetail } from "@/services/api/inquiry";
 import { useDoctor } from "@/subPackages/Inquiry/hooks/useDoctor";
+import { isDef , isEmpty } from "@/utils/isUtils";
+import { systemStore, useSystemStoreWithoutSetup } from "@/stores/modules/system";
+const _systemStore = useSystemStoreWithoutSetup();
 const { getConsultationStatus, getJumpFlagForCounselingFn } = useDoctor();
 import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user";
 const userStore = useUserInfoStoreWithoutSetup();
@@ -218,7 +221,10 @@ onShareAppMessage(() => {
 })
 
 onLoad((options) => {
-    getDoctorDetail(options.doctorId)
+    getDoctorDetail(options.doctorId);
+    if (isDef(options.sharingInfo) && !isEmpty(options.sharingInfo) ) {
+        _systemStore.setSharingInfoKey(options.sharingInfo);
+    }
 })
 
 

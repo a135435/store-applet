@@ -109,11 +109,8 @@
       &-content {
         flex: 1;
         color: #333333;
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
         text-align: left;
+        word-break: break-all;
       }
     }
   }
