@@ -71,7 +71,8 @@ const prescriptionCardData = computed(() => {
 const showDrugAbnormal = ref(false)
 const handlePay = () => {
   // navigateTo(RouteName.PAYMENT);
-  showDrugAbnormal.value = true
+  showDrugAbnormal.value = true;
+  
 }
 
 const Pharmaceutical_information_list = []

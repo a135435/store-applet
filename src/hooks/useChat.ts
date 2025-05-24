@@ -2,9 +2,10 @@ import { ref, watch } from "vue";
 import { IMChat, type IMChatConfig } from "@/utils/imSdkUtils/sdkUtils";
 import defaultAvatar from "@/static/images/user/defaultAvatar.jpg";
 import { CustomMessageTypeEnum } from "@/enum/IM";
-import { disposeMsg } from "@/utils/imSdkUtils/disposeMsg";
+import { disposeMsg, disposeMsgFilter } from "@/utils/imSdkUtils/disposeMsg";
 import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user";
 import { storeToRefs } from "pinia";
+import { isEmpty } from "@/utils/isUtils";
 const userStore = useUserInfoStoreWithoutSetup();
 const { info } = storeToRefs(userStore);
 
@@ -80,13 +81,16 @@ export const useChat = () => {
         await IMChat.resetInstance();
         imChatInstance.value = null;
       }
+      if (isEmpty(chatConversationDTO.value.doctorId)) {
+        throw new Error("医生ID不能为空");
+      }
       
       // 检查是否已经正确初始化
       if (isAlreadyInitialized(userId, userSig)) {
         // 仅更新回调函数，不重复初始化
         const params: IMChatConfig = {
           getIMComment: (res: any) => {
-            messageList.value.push(...res);
+            messageList.value.push(...disposeMsgFilter(res,chatConversationDTO.value.doctorId));
             scrollToElement();
           },
           userId,
@@ -100,6 +104,7 @@ export const useChat = () => {
       const params: IMChatConfig = {
         getIMComment: (res: any) => {
           // 确保消息添加到当前的messageList中
+
           messageList.value.push(...res);
           scrollToElement();
         },
@@ -112,11 +117,11 @@ export const useChat = () => {
       await imChatInstance.value.login();
       imChatInstance.value.consultationStatus = chatConversationDTO.value.consultationStatus;
     } catch (error) {
-      console.error('IM初始化失败:', error);
       uni.showToast({
         title: "登录失败",
         icon: "none",
       });
+      throw error
     }
   };
 

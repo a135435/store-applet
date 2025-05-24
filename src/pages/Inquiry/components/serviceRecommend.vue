@@ -29,7 +29,7 @@ import serviceABg from "@/static/images/inquiry/serviceABg.png";
 import serviceBBg from "@/static/images/inquiry/serviceBBg.png";
 import arrowCircleRight from "@/static/images/inquiry/arrow-circle-right.png";
 import { RouteName } from "@/routes/enums/routeNameEnum";
-import { navigateTo } from "@/routes/utils/navigateUtils";
+import { navigateTo, reLaunch } from "@/routes/utils/navigateUtils";
 
 interface IServiceItem {
   type?: string;
@@ -74,7 +74,8 @@ const serviceList = ref<IServiceItem[]>([
 ]);
 
 const slideTo = (url: RouteName, props: any) => {
-  navigateTo({
+  const jumpFn = url == RouteName.Cate ? reLaunch : navigateTo
+  jumpFn({
     url: url,
     props: props,
   });

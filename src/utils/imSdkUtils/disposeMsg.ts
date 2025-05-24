@@ -1,6 +1,6 @@
 import { queryHistoryMessage } from "@/services/api/chat";
 import { ref } from "vue";
-import { CustomMessageTypeEnum } from "@/enum/IM";
+import { CustomMessageTypeEnum,SYSMessageTypeEnum } from "@/enum/IM";
 interface QueryHistoryParams {
   /** 会话ID（后端会话id，非IM侧会话id） */
   inquiryconversationID: string;
@@ -87,4 +87,26 @@ export const disposeMsg = (queryHistoryParams: QueryHistoryParams): Promise<any[
         resolve([]);
       });
   });
+};
+
+
+/** 
+ * 处理消息 过滤掉非当前医生id的消息,
+ * 过滤掉系统消息和处方单消息中的 处方审核不通过,开出处方消息
+ */
+export const disposeMsgFilter = (msgList: any[],doctorId:string|number) => {
+
+  const filterMsgList = []
+  for (const item of msgList) {
+    const payloadData = JSON.parse(item.payload.data)
+    if ( payloadData.fromUserType == 1 && payloadData.fromUserId != doctorId) continue;
+    if (payloadData.contentType == CustomMessageTypeEnum.SYS || payloadData.contentType == CustomMessageTypeEnum.FORMULARY_CARD) {
+      if (payloadData.contentType != SYSMessageTypeEnum.PRESCRIPTION_AUDIT_NOT_PASSED && payloadData.contentType != SYSMessageTypeEnum.PRESCRIPTION_OPEN) {
+        filterMsgList.push(item);
+      }
+    }else{
+      filterMsgList.push(item);
+    }
+  }
+  return filterMsgList;
 };
