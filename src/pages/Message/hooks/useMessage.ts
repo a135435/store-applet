@@ -56,6 +56,7 @@ const { info,token } = storeToRefs(userInfoStore())
 const watchImChatInstanceInit = ref<boolean>(false)
 const watchImChatInstance = () => {
     if (!watchImChatInstanceInit.value){
+        console.log('========开启监听========')
         imChatInstance.value.on(IMLiveEventEnum.CONVERSATION_LIST_UPDATED, async (event) => {
             let data = JSON.parse(event[0].lastMessage.payload.data)
             let messageData = {
@@ -65,7 +66,6 @@ const watchImChatInstance = () => {
                 contactUserId: event[0].conversationID.slice(3),
                 unreadCount:event[0].lastMessage.isPeerRead,
             }
-            // console.log(formatTimeToCommentDisplay(event[0].lastMessage.lastTime))
             console.log("================")
             console.log(event[0])
             let index = messageList.value.findIndex(e => e.contactUserId == messageData.contactUserId)
@@ -126,7 +126,7 @@ export default function UserMessage() {
                 messagePageVO.size = Number(res.pageDTO.size)
                 messagePageVO.total = Number(res.pageDTO.total)
                 if (res.imUserSig && res.imUserDTO.imUserId){
-                    await chatInit(res.imUserDTO.imUserId, res.userSig)
+                    await chatInit(res.imUserDTO.imUserId, res.imUserSig)
                     watchImChatInstance()
                 }
             }

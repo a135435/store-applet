@@ -85,6 +85,7 @@ const JumpTo = ()=>{
 <style scoped lang="scss" >
 .medical-card{
   // padding: 40rpx;
+  padding-bottom: 32rpx;
   box-sizing: border-box;
   background-color: white;
   border-radius: 24rpx 24rpx 24rpx 24rpx;
@@ -173,9 +174,8 @@ const JumpTo = ()=>{
     }
   }
   .medical-bottom{
-    width: 100%;
     height: 56rpx;
-    padding: 24rpx 0 32rpx 0;
+    padding:  0 24rpx;
     .medical-bottom-right{
       display: flex;
       justify-content: space-between;
