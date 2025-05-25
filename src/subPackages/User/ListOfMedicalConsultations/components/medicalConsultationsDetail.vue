@@ -149,7 +149,6 @@ const btnShow = () =>{
     title: '取消订单',
     message: '',
     confirmButtonColor:'#1677FF',
-    cancelButtonColor:'#333333',
   })
 }
 const confirmBtn = async () => {

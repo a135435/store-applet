@@ -244,7 +244,7 @@ export async function getPresDetail(id:string){
 
 export async function cancelPres(id:string){
     return JRequest.delete({
-        url:`${UserMedicalApiEnum.getPresDetail}?id=${id}`,
+        url:`${UserMedicalApiEnum.cancelPres}?id=${id}`,
         requestConfig:{
             withToken:false
         }
