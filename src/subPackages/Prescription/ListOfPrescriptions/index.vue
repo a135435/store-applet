@@ -138,8 +138,8 @@ function handleLoad(){
   padding-bottom: 30rpx;
   .list-top{
     display: flex;
-    padding: 24rpx 32rpx 24rpx 24rpx;
-    background: #F3F3F3;
+    padding: 24rpx 32rpx 0 24rpx;
+    background: #F8F8F8;
     justify-content: space-between;
     font-weight: 500;
     font-size: 32rpx;

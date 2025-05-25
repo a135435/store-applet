@@ -2,12 +2,12 @@
   <view class="pre-box">
     <view class="pre-top">
       <text>处方状态:</text>
-      <text style="color: #1677FF;margin: 0 8rpx;">{{ PrescriptionStatus_list[preFrom.status] }}</text>
-      <text>{{ Countdown(preFrom.expireTime) }}</text>
+      <text style="color: #1677FF;margin: 0 8rpx;">{{ PrescriptionStatus_list[model.status] }}</text>
+      <text>{{ Countdown(model.expireTime) }}</text>
     </view>
     <view class="pre-detail">
       <view class="pre-detail-top">
-        <view class="pre-detail-top-department">{{ preFrom.webHospitalName }}</view>
+        <view class="pre-detail-top-department">{{ model.webHospitalName }}</view>
         <view class="pre-detail-top-pre">处方笺</view>
         <!-- 自定义下划线 -->
         <view class="pre-detail-top-underline"></view>
@@ -18,11 +18,11 @@
       <view class="pre-basic-information">
         <view class="pre-basic-information-col">
           <text class="pre-basic-information-col-l">患者信息：</text>
-          <text class="pre-basic-information-col-r">{{ preFrom.patientName }} | {{ preFrom.patientSex }} | {{ preFrom.patientAge }}岁</text>
+          <text class="pre-basic-information-col-r">{{ model.patientName }} | {{ model.patientSex }} | {{ model.patientAge }}岁</text>
         </view>
         <view class="pre-basic-information-col">
           <text class="pre-basic-information-col-l">就诊科室：</text>
-          <text class="pre-basic-information-col-r">{{ preFrom.departmentName }}</text>
+          <text class="pre-basic-information-col-r">{{ model.departmentName }}</text>
         </view>
         <view class="pre-basic-information-col">
           <text class="pre-basic-information-col-l">费别：</text>
@@ -30,11 +30,11 @@
         </view>
         <view class="pre-basic-information-col">
           <text class="pre-basic-information-col-l">开方时间：</text>
-          <text class="pre-basic-information-col-r">{{ preFrom.diagTime }}</text>
+          <text class="pre-basic-information-col-r">{{ model.diagTime }}</text>
         </view>
         <view class="pre-basic-information-col">
           <text class="pre-basic-information-col-l">处方ID：</text>
-          <text class="pre-basic-information-col-r">{{ preFrom.id }}</text>
+          <text class="pre-basic-information-col-r">{{ model.id }}</text>
         </view>
       </view>
       <view class="pre-detail-card">
@@ -43,7 +43,7 @@
           临床诊断
         </view>
         <view class="pre-btn-box">
-          <view v-for="(item,index) in preFrom.clinicalDiagnosis.split(',')"
+          <view v-for="(item,index) in model.clinicalDiagnosis.split(',')"
                 class="pre-btn check"
                 :key="index"
           >
@@ -56,21 +56,21 @@
           <view class="pre-title-icon"></view>
           处方信息
         </view>
-        <PharmaceuticalInformation :Pharmaceutical_information_list = "preFrom.presRpList"></PharmaceuticalInformation>
+        <PharmaceuticalInformation :Pharmaceutical_information_list = "model.presRpList"></PharmaceuticalInformation>
       </view>
       <view class="pre-detail-bottom">
         <view class="pre-detail-bottom-signature">
-          医师：<image :src="model.doctorSignImg" mode="aspectFill" style="width: 96rpx; height: 72rpx"></image>
+          医师：<image v-if="model.doctorSignImg" :src="preFrom.doctorSignImg" mode="aspectFill" style="width: 96rpx; height: 72rpx"></image>
         </view>
         <view class="pre-detail-bottom-signature">
-          审核：<image :src="model.pharmacistSignImg" mode="aspectFill" style="width: 96rpx; height: 72rpx"></image>
+          审核：<image v-if="model.pharmacistSignImg" :src="model.pharmacistSignImg" mode="aspectFill" style="width: 96rpx; height: 72rpx"></image>
         </view>
       </view>
     </view>
     <view v-if="model.pdfMinioUrl" class="pre-bottom" @click="toAgreement">
       查看原始处方<van-icon name="arrow" />
     </view>
-    <view v-if="preFrom.status == PrescriptionStatus.Available" class="footer">
+    <view v-if="model.status == PrescriptionStatus.Available" class="footer">
       <van-button
           @click="viewPres()"
           round
@@ -94,6 +94,7 @@ import { ref } from "vue";
 import {onLoad, onShow} from "@dcloudio/uni-app";
 import {GetFormulary, MyPrescript} from '@/services/api/prescription';
 import PharmaceuticalInformation from "@/components/PharmaceuticalInformation/index.vue";
+import medicalDoctor from "@/static/images/user/medicalConsultation/medicalDoctor.png"
 import type {preObj} from "@/subPackages/Prescription/ListOfPrescriptions/hooks/type";
 import pre from "@/subPackages/Prescription/ListOfPrescriptions/hooks/prescriptions"
 import pharmaceuticalInformation from "@/components/PharmaceuticalInformation/hook/pharmaceuticalInformation";
@@ -116,7 +117,7 @@ async function preInt() {
   try{
     let resp = await GetFormulary(ID.value)
     if(resp){
-      model.value = resp.records
+      model.value = {...resp}
     }
   }
   catch(e){
@@ -126,7 +127,7 @@ async function preInt() {
 const viewPres = async () => {
   const params = {
     data: {
-      cartItemVOList: preFrom.presRpList.map((item)=>{
+      cartItemVOList: model.value.presRpList.map((item)=>{
         return {
           productId: item.productId,
           specId: item.specId,
