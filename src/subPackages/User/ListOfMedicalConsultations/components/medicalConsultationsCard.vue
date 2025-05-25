@@ -38,6 +38,10 @@
       <view class="medical-bottom-right"
       @click.stop="jumpToUrl('Pay',{isInquiryOrder:1,orderCode:props.info.code,doctorId:props.info.doctorId,inquiryId:props.info.id})">去支付</view>
     </view>
+    <view v-else-if="props.info.consultationStatus === medicalConsultationStatus.InConsultation || props.info.consultationStatus === medicalConsultationStatus.Completed" class="medical-bottom">
+      <view class="medical-bottom-right"
+            @click.stop="jumpTo">问诊记录</view>
+    </view>
   </view>
 </template>
 <script lang="ts" setup>
@@ -91,11 +95,12 @@ const jumpTo = async () => {
     }else {
       Object.assign(chatConversationDTO.value, res)
       chatConversationDTO.value.doctorId = props.info.doctorId
-      getOfflineMessage()
-      jumpToUrl('InquiryChat',{
-            doctorId:props.info.doctorId
-          }
-      )
+      getOfflineMessage().then(e=>{
+        jumpToUrl('InquiryChat',{
+          doctorId:props.info.doctorId
+            }
+        )
+      })
     }
   }).catch(async err => {
     await uni.showToast({

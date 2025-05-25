@@ -62,11 +62,12 @@ const jumpTo = async () => {
     }else {
       Object.assign(chatConversationDTO.value, res)
       chatConversationDTO.value.doctorId = props.info.contactUserId
-
-      jumpToUrl('InquiryChat',{
-            doctorId:props.info.contactUserId
-          }
-      )
+      getOfflineMessage().then(e=>{
+        jumpToUrl('InquiryChat',{
+              doctorId:props.info.contactUserId
+            }
+        )
+      })
     }
   }).catch(async err => {
     await uni.showToast({
