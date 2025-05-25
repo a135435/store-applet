@@ -65,13 +65,22 @@ const handleDetail = () => {
   })
 }
 const prescriptionCardData = computed(() => {
-  return JSON.parse(props.payload.data).content;
+  return JSON.parse(JSON.parse(props.payload.data).content);
 });
 
 const showDrugAbnormal = ref(false)
 const handlePay = () => {
   // navigateTo(RouteName.PAYMENT);
-  showDrugAbnormal.value = true;
+  // showDrugAbnormal.value = true;
+  TherapyPres(prescriptionCardData.value.id).then(res => {
+    console.log(res)
+    navigateTo({
+      url: RouteName.OrderConfirm,
+      props: {
+        orderInfo: JSON.stringify(res)
+      }
+    })
+  })
   
 
 }

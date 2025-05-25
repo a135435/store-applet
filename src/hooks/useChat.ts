@@ -72,8 +72,8 @@ export const useChat = () => {
    */
   const chatInit = async (userId: string, userSig?: string) => {
     try {
-      // 清空消息列表
-      messageList.value = [];
+      // 还原页面状态
+      restorePageState()
       
       // 检查是否需要重置实例
       const needReset = shouldResetInstance(userId);
@@ -104,8 +104,7 @@ export const useChat = () => {
       const params: IMChatConfig = {
         getIMComment: (res: any) => {
           // 确保消息添加到当前的messageList中
-
-          messageList.value.push(...res);
+          messageList.value.push(...disposeMsgFilter(res,chatConversationDTO.value.doctorId));
           scrollToElement();
         },
         userId,
@@ -201,9 +200,9 @@ export const useChat = () => {
   ) => {
     const payloadData = {
       fromUserType: 0,
-      fromUserId: chatConversationDTO.value.imUserId,
+      fromUserId: info.value.id,
       toUserType: 1,
-      toUserId: info.value.id,
+      toUserId: chatConversationDTO.value.imUserId,
       conversationId: chatConversationDTO.value.conversationId,
       recordId: chatConversationDTO.value.presId,
       ...(type === CustomMessageTypeEnum.TEXT
@@ -250,6 +249,7 @@ export const useChat = () => {
 
   /** 离线状态下获取首屏历史聊天记录 */
   const getOfflineMessage = () => {
+    restorePageState()
     return new Promise((resolve, reject) => {
       disposeMsg({
         inquiryconversationID: chatConversationDTO.value.conversationId,
@@ -268,8 +268,14 @@ export const useChat = () => {
     });
   };
 
-  /** 跳转会话页 */
-  const toChatPage = () => {};
+  /** 还原页面状态 */
+  const restorePageState = () => {
+    messageList.value = []
+    messageLoadInfo.value = {
+      loadStatus: 'loading',
+      loading: false,
+    }
+  }
 
   /** 清理IM实例和相关资源 */
   const cleanup = async () => {
@@ -288,7 +294,6 @@ export const useChat = () => {
   return {
     chatInit,
     messageList,
-    toChatPage,
     getLoginUserID,
     imChatInstance,
     getOnlineMessage,
