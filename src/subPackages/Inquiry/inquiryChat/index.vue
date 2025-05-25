@@ -85,6 +85,14 @@ onShow(() => {
 
 onUnload(() => {
   /* 此处告诉后端最后一条消息id */
+  readLastMessage({
+    data:{
+      conversationId: chatConversationDTO.value.conversationId,
+      msgId:messageList.value[messageList.value.length - 1].ID,
+      contactUserId:chatConversationDTO.value.doctorId,
+      userId:info.value.id,
+    }
+  })
   chatConversationDTO.value = {
     imUserId: "",
     consultationStatus: 0,
@@ -93,15 +101,6 @@ onUnload(() => {
     doctorImg: "",
     doctorImUserId: "",
   } 
-  readLastMessage({
-    data:{
-      conversationId: chatConversationDTO.value.conversationId,
-      msgId:messageList.value[messageList.value.length - 1].ID,
-      contactUserId:chatConversationDTO.value.doctorId,
-      userId:info.value.id,
-      userType:0
-    }
-  })
 });
 </script>
 
