@@ -76,7 +76,7 @@ export const enum LastContentTypeEnum {
     /** 图片消息 */
     IMG = 'IMG',
     /** 问诊卡片 */
-    INTERROGATION_CARD = 'INTERROGATION_CARD',
+    PRES_CARD = 'PRES_CARD',
     /** 处方卡片 */
     FORMULARY_CARD = 'FORMULARY_CARD',
     /** 系统消息 */

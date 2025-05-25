@@ -56,7 +56,7 @@ import {InquiryStatusEnum} from "@/enum/inquiryEnum";
 import UserMessage from "@/pages/Message/hooks/useMessage";
 import {useChat} from "@/hooks/useChat";
 const { watchImChatInstance }  = UserMessage()
-const { chatInit, chatConversationDTO, getLoginUserID,getOnlineMessage,getOfflineMessage } = useChat()
+const { chatInit, chatConversationDTO,getOnlineMessage,getOfflineMessage } = useChat()
 const { jumpToUrl } = useCommon()
 const {
   form_list,
@@ -75,22 +75,31 @@ const jumpTo = async () => {
     }
     if (res.consultationStatus === InquiryStatusEnum.CONSULTING) {
       Object.assign(chatConversationDTO.value, res)
+      chatConversationDTO.value.doctorId = props.info.doctorId
       chatInit(res.imUserId, res.userSig).then(e=>{
-        watchImChatInstance()
-        getOnlineMessage().then(() => {
-          jumpToUrl('InquiryChat',{
-                doctorId:props.info.doctorId
-              }
-          )
-        }).catch(err => {
-          uni.showToast({
-            title: `IM登录失败：${err}`,
-            icon: 'none'
+        setTimeout(function () {
+          watchImChatInstance()
+          getOnlineMessage().then(() => {
+            jumpToUrl('InquiryChat',{
+              doctorId:props.info.doctorId
+                }
+            )
+          }).catch(err => {
+            uni.showToast({
+              title: `IM登录失败：${err}`,
+              icon: 'none'
+            })
           })
-        })
+        },10)
       })
     }else {
-      await getOfflineMessage()
+      Object.assign(chatConversationDTO.value, res)
+      chatConversationDTO.value.doctorId = props.info.doctorId
+      getOfflineMessage()
+      jumpToUrl('InquiryChat',{
+            doctorId:props.info.doctorId
+          }
+      )
     }
   }).catch(async err => {
     await uni.showToast({

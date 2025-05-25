@@ -16,14 +16,15 @@
                     </div>
                 </view>
                 <scroll-view class="content-warp" scroll-y @scrolltolower="loadData">
-                    <view class="content-box" v-if="liveData.length && modal.wxappEntityId">
-                        <view class="card-item" v-for="item in liveData" :key="item.courseId" @click="handleClick(item)">
+                    <view class="content-box" v-if="liveData.length">
+                        <view class="card-item" v-for="item in liveData" :key="item.courseId"
+                            @click="handleClick(item)">
                             <StreamCard :cardInfo="item"></StreamCard>
                         </view>
                     </view>
                     <van-empty description="暂无直播" v-else :image="liveEmpty" />
                     <LoadLoading :show="isLoading" />
-                    <div class="tip">只展示最近7天观看过的直播</div>
+                    <div class="tip" v-if="liveData.length">只展示最近7天观看过的直播</div>
                 </scroll-view>
             </view>
         </template>
@@ -55,7 +56,7 @@ import StreamCard from "./components/StreamCard.vue";
 import { useWxappData } from "./hooks/useWxappData"
 import { TabEnum } from "./types";
 const { setSelectedTabKey, setTabbarDisplay } = useTabbar();
-const { customStyle, jumpToUrl} = useCommon();
+const { customStyle, jumpToUrl } = useCommon();
 const initParams = {
     tab: TabEnum.Recommend,
     wxappEntityId: "",
@@ -64,9 +65,9 @@ const initParams = {
     wxappId: "",
 }
 const modal = ref({ ...initParams });
-const { loadData, reloadData,setToken, isLoading, liveData,getLink } =
+const { loadData, reloadData, setToken, isLoading, liveData, getLink } =
     useSearchData(modal);
-const { wxappList, getWxData } = useWxappData();
+const { wxappList, getWxData } = useWxappData(modal);
 const isShowPrograma = ref<boolean>(false);
 const handleClickSwitch = () => {
     isShowPrograma.value = !isShowPrograma.value;
@@ -74,23 +75,32 @@ const handleClickSwitch = () => {
 const handleProgramaChange = (item) => {
     modal.value.wxappEntityId = item.id;
     modal.value.name = item.name;
-    modal.value.img = item.img;
-    modal.value.wxappId = item.wxappId;
+    modal.value.wxappId = item.wxappid;
 };
 const handleClick = (item) => {
-    console.log(item,'item');
+    if(item.playStatus == 2){
+        uni.showToast({
+            title: '直播已结束',
+            icon: 'none',
+            mask: true,
+        })
+        return
+    }
     getLink(item.courseId)
 }
 watch(() => modal.value.tab, (newVal) => {
-    if(modal.value.wxappEntityId){
+    if (modal.value.wxappEntityId) {
         reloadData();
     }
 })
-watch(()=>modal.value.wxappEntityId,()=>{
-    setToken()
-    reloadData()
+watch(() => modal.value.wxappEntityId, () => {
+    if(modal.value.wxappEntityId){
+        setToken()
+        reloadData()
+    }
 })
 onShow(() => {
+    modal.value = { ...initParams };
     getWxData()
     setSelectedTabKey(routesMap[RouteName.Home].path)
     setTabbarDisplay(true);
@@ -105,9 +115,11 @@ onLoad(() => {
 :deep(.van-popup) {
     overflow: inherit !important;
 }
-.empty{
+
+.empty {
     margin-top: 200rpx;
 }
+
 .stream-box {
     height: calc(100vh - $tabber-height);
     width: 100vw;

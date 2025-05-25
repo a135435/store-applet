@@ -9,7 +9,7 @@
             <text class="doctor-name">{{ props.info.nickname }}</text>
             <text class="doctor-position">{{ title_list[props.info.title + 1]}} | {{ props.info.institutionName }}</text>
           </view>
-          <view class="message-time">{{ Message_time(props.info.lastContentTime) }}</view>
+          <view class="message-time">{{ formatDate(props.info.lastContentTime) }}</view>
         </view>
         <view class="message-chatting">
           {{ DisplayMessage({type:props.info.lastMsgType, value:props.info.lastContent}) }}
@@ -26,11 +26,9 @@ import UserMessage from "@/pages/Message/hooks/useMessage";
 import type {pageDTODate} from "@/pages/Message/hooks/type";
 import {useChat} from "@/hooks/useChat";
 import {InquiryStatusEnum} from "@/enum/inquiryEnum";
-import {redirectTo} from "@/routes/utils/navigateUtils";
-import {RouteName} from "@/routes/enums/routeNameEnum";
-const { chatInit, chatConversationDTO, getLoginUserID,getOnlineMessage,getOfflineMessage } = useChat()
+const { chatInit, chatConversationDTO,getOnlineMessage,getOfflineMessage } = useChat()
 const { jumpToUrl } = useCommon()
-const { DisplayMessage,Message_time,title_list,watchImChatInstance }  = UserMessage()
+const { DisplayMessage,title_list,watchImChatInstance,formatDate }  = UserMessage()
 interface Props {
   info : pageDTODate;
 }
@@ -44,22 +42,31 @@ const jumpTo = async () => {
     }
     if (res.consultationStatus === InquiryStatusEnum.CONSULTING) {
       Object.assign(chatConversationDTO.value, res)
+      chatConversationDTO.value.doctorId = props.info.contactUserId
       chatInit(res.imUserId, res.userSig).then(e=>{
-        watchImChatInstance()
-        getOnlineMessage().then(() => {
-          jumpToUrl('InquiryChat',{
-              doctorId:props.info.contactUserId
-            }
-          )
-        }).catch(err => {
-          uni.showToast({
-            title: `IM登录失败：${err}`,
-            icon: 'none'
+        setTimeout(function () {
+          watchImChatInstance()
+          getOnlineMessage().then(() => {
+            jumpToUrl('InquiryChat',{
+                  doctorId:props.info.contactUserId
+                }
+            )
+          }).catch(err => {
+            uni.showToast({
+              title: `IM登录失败：${err}`,
+              icon: 'none'
+            })
           })
-        })
+        },10)
       })
     }else {
-      await getOfflineMessage()
+      Object.assign(chatConversationDTO.value, res)
+      chatConversationDTO.value.doctorId = props.info.contactUserId
+
+      jumpToUrl('InquiryChat',{
+            doctorId:props.info.contactUserId
+          }
+      )
     }
   }).catch(async err => {
     await uni.showToast({
