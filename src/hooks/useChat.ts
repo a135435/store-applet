@@ -147,6 +147,9 @@ export const useChat = () => {
     return null;
   };
 
+
+  
+
   /**
    * 检查是否已经正确初始化
    */
@@ -202,7 +205,7 @@ export const useChat = () => {
       fromUserType: 0,
       fromUserId: info.value.id,
       toUserType: 1,
-      toUserId: chatConversationDTO.value.imUserId,
+      toUserId: chatConversationDTO.value.doctorId,
       conversationId: chatConversationDTO.value.conversationId,
       recordId: chatConversationDTO.value.presId,
       ...(type === CustomMessageTypeEnum.TEXT
@@ -234,7 +237,7 @@ export const useChat = () => {
         messageLoadInfo.value.loadStatus = 'noData'
         return
       }
-      messageList.value.unshift(...res)
+      messageList.value.unshift(...disposeMsgFilter(res,chatConversationDTO.value.doctorId))
       messageLoadInfo.value.loading = false
     })
   }
@@ -256,7 +259,7 @@ export const useChat = () => {
         msgTime: '',
         msgSeq: ''
     }).then((res) => {
-      messageList.value = res;
+      messageList.value = disposeMsgFilter(res,chatConversationDTO.value.doctorId);
       resolve(res);
     }).catch((err) => {
       uni.showToast({
