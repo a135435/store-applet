@@ -117,7 +117,7 @@ const getPresCardInfoFn = async () => {
     try {
         const res = await getPresCardInfo(inquiryId.value);
         receiveDeadlineTime.value = res.receiveDeadlineTime;
-        waitMessageList.value[0].payload.data = JSON.stringify({content:res});
+        waitMessageList.value[0].payload.data = JSON.stringify({content:JSON.stringify(res)});
         waitMessageList.value[0].time = dayjs(res.createTime).unix();
         
         if(res.consultationStatus === InquiryStatusEnum.WAITING){
