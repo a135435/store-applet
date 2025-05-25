@@ -5,7 +5,7 @@
       <text style="color: #1677FF;margin: 0 8rpx;">{{ PrescriptionStatus_list[model.status] }}</text>
       <text>{{ Countdown(model.expireTime) }}</text>
     </view>
-    <view class="pre-detail">
+    <view :class="['pre-detail',model.status !== PrescriptionStatus.Available?'pre-detail-height':'']">
       <view class="pre-detail-top">
         <view class="pre-detail-top-department">{{ model.webHospitalName }}</view>
         <view class="pre-detail-top-pre">处方笺</view>
@@ -323,6 +323,9 @@ onLoad(async (e) => {
 }
 .pre-height{
   height: 100vh;
+}
+.pre-detail-height{
+  height: calc(100vh - 168rpx - 48rpx) !important;
 }
 .footer {
   box-sizing: border-box;

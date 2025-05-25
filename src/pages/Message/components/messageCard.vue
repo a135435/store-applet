@@ -37,9 +37,6 @@ const props = withDefaults(defineProps<Props>(), {
 })
 const jumpTo = async () => {
   getPresStatus(props.info.contactUserId).then(async res => {
-    if (res.consultationStatus === InquiryStatusEnum.WAITING) {
-      throw new Error('未接诊')
-    }
     if (res.consultationStatus === InquiryStatusEnum.CONSULTING) {
       Object.assign(chatConversationDTO.value, res)
       chatConversationDTO.value.doctorId = props.info.contactUserId
