@@ -461,8 +461,18 @@ onLoad(async (e) => {
     const isHomeMedicalHi = form.value.isHomeMedicalHi.split(',')
     const isPersonalMedicalHi = form.value.isPersonalMedicalHi.split(',')
     form.value.isAllergyHiCheck = form.value.isAllergyHi!=='无'&&form.value.isAllergyHi?1:0
-    form.value.isHomeMedicalHiCheck = form.value.isHomeMedicalHi!=='无'&&form.value.isAllergyHi?1:0
-    form.value.isPersonalMedicalHiCheck = form.value.isPersonalMedicalHi!=='无'&&form.value.isAllergyHi?1:0
+    form.value.isHomeMedicalHiCheck = form.value.isHomeMedicalHi!=='无'&&form.value.isHomeMedicalHi?1:0
+    form.value.isPersonalMedicalHiCheck = form.value.isPersonalMedicalHi!=='无'&&form.value.isPersonalMedicalHi?1:0
+    if (form.value.isAllergyHiCheck){
+      isAllergyHi_list.value[0].check = false
+    }
+    if (form.value.isHomeMedicalHiCheck){
+      isHomeMedicalHi_list.value[0].check = false
+    }
+    if (form.value.isPersonalMedicalHiCheck){
+      isPersonalMedicalHi_list.value[0].check = false
+    }
+    debugger
     isAllergyHi_list.value.forEach(item => {
       if (isAllergyHi.includes(item.name)) {
         item.check = true;
