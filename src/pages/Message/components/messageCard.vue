@@ -7,7 +7,7 @@
         <view class="message-text">
           <view class="message-text-r">
             <text class="doctor-name">{{ props.info.nickname }}</text>
-            <text class="doctor-position">{{ title_list[props.info.title + 1]}} | {{ props.info.institutionName }}</text>
+            <text class="doctor-position">{{ title_list[props.info.title + 1]}} | {{ props.info.departmentName }}</text>
           </view>
           <view class="message-time">{{ formatDate(props.info.lastContentTime) }}</view>
         </view>
