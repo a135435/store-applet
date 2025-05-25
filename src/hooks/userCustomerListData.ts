@@ -139,7 +139,6 @@ const handleCustomerDrug = async(form,type,userId)=>{
             mask: true,
         });
         let pages = getCurrentPages();
-        debugger
         if(pages[pages.length - 3]){
             //如果有上一页，就返回上一页
             if(pages[pages.length - 3].route== routesMap[RouteName.InquirySymptomDescription].path ){
