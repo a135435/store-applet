@@ -114,7 +114,6 @@ export const useChat = () => {
       imChatInstance.value = new IMChat(params);
       await imChatInstance.value.createIMInstance();
       await imChatInstance.value.login();
-      imChatInstance.value.consultationStatus = chatConversationDTO.value.consultationStatus;
     } catch (error) {
       uni.showToast({
         title: "登录失败",
@@ -244,6 +243,7 @@ export const useChat = () => {
 
   /** 在线状态下获取首屏历史聊天记录 */
   const getOnlineMessage = () => {
+    imChatInstance.value.consultationStatus = chatConversationDTO.value.consultationStatus;
     return imChatInstance.value.getHistoryMessage(
         `C2C${chatConversationDTO.value.doctorImUserId}`,
         chatConversationDTO.value.conversationId
