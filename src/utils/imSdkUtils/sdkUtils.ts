@@ -338,6 +338,8 @@ export class IMChat extends IMSDK {
     private messageProcessFn(data) {
         if(this.consultationStatus != InquiryStatusEnum.CONSULTING) return
         let comment = [...data]
+        console.log('IM侧接收到新消息',comment);
+        
         
         this.getIMComment(comment)
     }

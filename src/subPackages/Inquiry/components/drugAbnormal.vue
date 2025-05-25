@@ -15,17 +15,30 @@
             提示
         </view>
         <view class="drug-abnormal-content-body">
-            <view class="drug-abnormal-content-body-item" v-for="item in 10" :key="item">
+            <view class="drug-abnormal-content-body-item" v-for="item in errList" :key="item">
                 <view class="drug-abnormal-content-body-item-title">
-                    <span class="drug-name" >药品名称</span>
+                    <!-- <span class="drug-name" >药品名称</span>
                     <span class="drug-usage" >用法</span>
-                    <span class="drug-number" >*1</span>
+                    <span class="drug-number" >*1</span> -->
+                    {{item}}
                 </view>
-                <view class="drug-abnormal-content-body-item-content">
+                <!-- <view class="drug-abnormal-content-body-item-content">
                     已下架
-                </view>
+                </view> -->
             </view>
             
+        </view>
+        <view class="drug-abnormal-content-footer"  >
+          <van-button
+          type="primary"
+          size="large"
+          class="symptom-description-footer-btn"
+          round
+          color="#1677FF"
+          open-type="contact"
+        >
+          联系客服
+        </van-button>
         </view>
     </view>
   </van-popup>
@@ -33,12 +46,15 @@
 
 <script lang="ts" setup>
 import { computed } from "vue";
+import userRectInfo from "@/hooks/useRectInfo";
 const props = withDefaults(
   defineProps<{
     show: boolean;
+    errList: string[];
   }>(),
   {
     show: false,
+    errList: () => []
   }
 );
 
@@ -94,6 +110,9 @@ const onClose = () => {
             }
         }
         
+    }
+    &-footer{
+      padding: 24rpx 24rpx 0rpx 24rpx;
     }
 }
 </style>

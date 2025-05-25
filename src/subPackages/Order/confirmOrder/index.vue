@@ -190,11 +190,11 @@ const errors = {
 onLoad((e) => {
 
 	const params = JSON.parse(decodeURIComponent(e.orderInfo))
-	// console.log(params, 'params+++' ,e);
+	console.log(params, 'params+++' ,e);
 	placeOrder.value = e.placeOrder;
 	isUnOnlinePres.value = e.isUnOnlinePres;
 	isPrescription.value = e.isPrescription == IsPrescription.Prescription;
-
+	presVersionType.value = e.presVersionType == 1 ? 1 : 0
 	if (!!params.customerAddressDTO) {
 		Object.assign(defaultAddress, params.customerAddressDTO)
 		isDefaultAddress.value = true
@@ -280,6 +280,7 @@ const isIntegral = ref<boolean>(false)		// 是否积分商品
 const totalPoints = ref<number>(0)			// 总积分
 const returnPoints = ref<number>(0)			// 返还积分
 const isPrescription = ref<boolean>(false)	// 是否处方单
+const presVersionType = ref<number>(0)		// 问诊下处方单
 // 获取处方单详情  (1.2.0版本不在展示处方信息)
 // const GetPresctiptDetailFn = () => {
 // 	if (!presId.value || isUnOnlinePres.value == 1) return
@@ -312,7 +313,8 @@ const payFn = async () => {
 		money: money.value,
 		payType: 1,
     	sharingInfo:distributionStore.isDistributionScene ? distributionStore.distributorId : sharingInfo.value,
-		...(presId.value ? { presId: presId.value } : {})
+		...(presId.value ? { presId: presId.value } : {}),
+		presVersionType:presVersionType.value
 	}
 	reuseNum.value = 0
 	uni.showLoading({ mask: true,title:'正在提交订单...' })
