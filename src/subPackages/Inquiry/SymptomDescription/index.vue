@@ -146,7 +146,7 @@
       message="互联网问诊仅限复诊，请及时到线下就诊"
       :show="dialogShow"
       confirm-button-color="#1677FF"
-      @close="dialogShow = false"
+      @confirm="dialogShow = false"
     />
   </view>
 </template>

@@ -204,7 +204,7 @@ export class IMChat extends IMSDK {
             this.messageProcessFn(event)
         })
         this.on(IMLiveEventEnum.KICKED_OUT,()=>{
-            this.anewInit(true)
+            this.remoteLogin()
         })
         this.on(IMLiveEventEnum.NET_STATE_CHANGE,(event)=>{
             // 没有网络
@@ -253,6 +253,24 @@ export class IMChat extends IMSDK {
         })  
     }
 
+    /** 异地登录 */
+    private async remoteLogin(){
+        /** 判断当前是否在会话页面 */
+        const pages = getCurrentPages();
+        const currentPage = pages[pages.length - 1];    
+        const isInquiryChat = currentPage.route === routesMap[RouteName.InquiryChat].path;
+        uni.showToast({
+            title: `您已在别的设备登录${isInquiryChat ? '，即将回到问诊首页' : ''}`,
+            icon: 'none'
+        })
+        if(isInquiryChat){
+            setTimeout(()=>{
+                reLaunch({
+                    url: RouteName.Inquiry
+                })
+            },1000)
+        }
+    }
     
      /** 自定义发送
      *  @param data 自定义数据
@@ -337,21 +355,6 @@ export class IMChat extends IMSDK {
             } else {
                 // 即使不退出，也要重置初始化状态以允许重新初始化
                 this.isInitialized = false;
-            }
-            /** 判断当前是否在会话页面 */
-            const pages = getCurrentPages();
-            const currentPage = pages[pages.length - 1];    
-            const isInquiryChat = currentPage.route === routesMap[RouteName.InquiryChat].path;
-            uni.showToast({
-                title: `您已在别的设备登录${isInquiryChat ? '，即将回到问诊首页' : ''}`,
-                icon: 'none'
-            })
-            if(isInquiryChat){
-                setTimeout(()=>{
-                    reLaunch({
-                        url: RouteName.Inquiry
-                    })
-                },1000)
             }
             await this.createIMInstance()
         } catch (error) {
