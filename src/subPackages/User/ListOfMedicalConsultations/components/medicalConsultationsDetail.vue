@@ -92,7 +92,8 @@
           </view>
         </view>
       </view>
-      <view v-if="model.consultationStatus === 0 || model.consultationStatus === 1" class="medicalConsultationsDetail-bottom-btn">
+      <view v-if="model.consultationStatus === medicalConsultationStatus.PendingPayment || model.consultationStatus === medicalConsultationStatus.PendingConsultation"
+            class="medicalConsultationsDetail-bottom-btn">
         <van-button
             round
             block
