@@ -74,7 +74,7 @@ const watchImChatInstance = () => {
                 messageList.value.unshift(messageData as pageDTODate)
                 await getContact({
                     conversationId:data.conversationId,
-                    contactUserId:data.fromUserType == 0?data.fromUserId:data.toUserId,
+                    contactUserId:data.fromUserType == 0 ? data.fromUserId : data.toUserId,
                 }).then(async res => {
                     res.img = res.doctorImg
                     Object.assign(messageData, res)
@@ -172,7 +172,6 @@ export default function UserMessage() {
                     current = `[系统]${val.value}`
                     break
             }
-            console.log(current)
             return current;
         }
     })

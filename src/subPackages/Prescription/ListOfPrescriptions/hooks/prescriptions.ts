@@ -37,6 +37,7 @@ export default function pre() {
     // 处方状态列表
     const PrescriptionStatus_list = ["待审核", "可使用", "已使用", "审核不通过", "已失效",]
     const Countdown = (time) => {
+        time = time.replaceAll('-', '/')
         const now = new Date()
         const target = new Date(time)
         const diff = target - now
@@ -46,7 +47,7 @@ export default function pre() {
         let str = days?days+'天':''
         str += hours?hours+'小时':''
         str += minutes?minutes+'分':''
-        return `${str}后失效`
+        return `(${str}后失效)`
     }
     return {
         preFrom,
