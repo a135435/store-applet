@@ -2,32 +2,32 @@
 	<!-- 自定义图标 -->
 	<van-popup round v-model:show="_show" closeable close-icon="close" position="bottom" @close="onClose"
 		:safe-area-inset-bottom='safeBottom' lock-scroll>
-		<div class="goods-sku-box">
-			<div class="goods-content">
-				<div class="goods-img">
+		<view class="goods-sku-box">
+			<view class="goods-content">
+				<view class="goods-img">
 					<MaskBanner :is-use-type-mask="true"
 						:type="tempRef.isPublish == 0 ? 'shelves' : curGoodsInfo.availStocks == 0 ? 'stock' : curGoodsInfo.isDeleted == 1 ? 'specDeleted' : null"
 						v-if="curGoodsInfo.disabled">
 					</MaskBanner>
 					<image :src="tempRef.path || tempRef.firstImg" @click="handlePreviewImage(0)" mode="aspectFill">
 					</image>
-				</div>
-				<div class="content-detail">
+				</view>
+				<view class="content-detail">
 					<GoodsTitle :state="tempRef" />
 					<IntegralContent :sku-info="curGoodsInfo"></IntegralContent>
-				</div>
-			</div>
-			<div class="sku-list">
+				</view>
+			</view>
+			<view class="sku-list">
 				<TagBtn class="tag-item" @click='handleSkuClick(item)' v-for="item in skuList" :key="item.specId"
 					:active='item.id === curSku' type="primary" :custom-style="customStyleTag">
 					{{ item.name || item.specName }}
 				</TagBtn>
-			</div>
-			<div class="footer-box">
-				<van-button type="default" class="btn" round @click="handleClick"
+			</view>
+			<view class="footer-box">
+				<van-button type="warning" custom-style='width: 100%;' round @click="handleClick"
 					:disabled="!curSku || curGoodsInfo.disabled">立即兑换</van-button>
-			</div>
-		</div>
+			</view>
+		</view>
 	</van-popup>
 </template>
 
@@ -165,7 +165,7 @@ watch(() => props.skuId, (newVal) => {
 			width: 80px;
 			height: 80px;
 
-			img {
+			image {
 				width: 100%;
 				height: 100%;
 				min-width: 160rpx;
@@ -208,12 +208,6 @@ watch(() => props.skuId, (newVal) => {
 		margin-top: 38rpx;
 		width: 100%;
 		box-sizing: border-box;
-
-		.btn {
-			background: var(--error-color-gradient);
-			width: 100%;
-			color: #fff;
-		}
 	}
 }
 </style>

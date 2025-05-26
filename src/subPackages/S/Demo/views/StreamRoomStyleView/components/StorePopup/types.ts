@@ -3,12 +3,12 @@ export interface Props {
     courseDetail:any;
 }
 
-export type PageType = 'GoodsDetail'|'GoodsList'|'ConfirmOrder'
+export type PageType =  'GoodsDetail'|'GoodsList'|'ConfirmOrder'|'EditAddress'|'AddressList'
 
 /**
- * 1:商品详情 2:商品列表 3:确认订单
+ * 1:商品详情 2:商品列表 3:确认订单 4:新增地址 5:地址列表 
  */
-export type PageNums = 1 | 2 | 3 | null
+export type PageNums = 1 | 2 | 3 | 4 | 5 | null
 
 export interface PageInfo {
     index:number;

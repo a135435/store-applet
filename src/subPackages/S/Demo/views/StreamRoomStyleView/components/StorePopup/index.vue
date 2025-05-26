@@ -3,7 +3,7 @@
     v-model:show="_show"
     position="bottom"
     round
-    :style="{ height: '80vh' }"
+    @close="handleClose"
   >
     <view class="popup-container">
       <view class="container-header">
@@ -23,7 +23,8 @@
       <view class="container-content">
         <Transition name="fade" appear>
           <GoodsList
-            v-if="curPage == StorePageEnum.GOODSLIST"
+            ref="goodsListRef"
+            v-show="curPage == StorePageEnum.GOODSLIST"
             :courseTplId="courseDetail.courseTplId"
             :courseId="courseDetail.id"
             :courseTitle="courseDetail.title"
@@ -36,6 +37,7 @@
             v-model:curPage="curPage"
           ></GoodsList>
           <GoodsDetail
+            ref="goodsDetailRef"
             v-if="curPage == StorePageEnum.GOODSDETAIL"
             :courseTplId="courseDetail.courseTplId"
             :courseId="courseDetail.id"
@@ -48,7 +50,8 @@
             @pushRouteStock="pushRouteStock"
             v-model:curPage="curPage"
           ></GoodsDetail>
-          <!-- <ConfirmOrder
+          <ConfirmOrder
+            ref="confirmOrderRef"
             v-if="curPage == StorePageEnum.CONFIRMORDER"
             :courseTplId="courseDetail.courseTplId"
             :courseId="courseDetail.id"
@@ -60,7 +63,33 @@
             @jumpBack="handleBack"
             @pushRouteStock="pushRouteStock"
             v-model:curPage="curPage"
-          ></ConfirmOrder> -->
+          ></ConfirmOrder>
+          <EditAddress
+            v-if="curPage == StorePageEnum.EDITADDRESS"
+            :courseTplId="courseDetail.courseTplId"
+            :courseId="courseDetail.id"
+            :courseTitle="courseDetail.title"
+            :pageParams="pageParamsMap[curPage]"
+            @changeTitle="changeTitle"
+            @changeParams="changeParams"
+            @closePopup="handleClose"
+            @jumpBack="handleBack"
+            @pushRouteStock="pushRouteStock"
+            v-model:curPage="curPage"
+          ></EditAddress>
+          <AddressList
+            v-if="curPage == StorePageEnum.ADDRESSLIST"
+            :courseTplId="courseDetail.courseTplId"
+            :courseId="courseDetail.id"
+            :courseTitle="courseDetail.title"
+            :pageParams="pageParamsMap[curPage]"
+            @changeTitle="changeTitle"
+            @changeParams="changeParams"
+            @closePopup="handleClose"
+            @jumpBack="handleBack"
+            @pushRouteStock="pushRouteStock"
+            v-model:curPage="curPage"
+          ></AddressList>
         </Transition>
       </view>
     </view>
@@ -71,15 +100,17 @@
 import { ref, computed, watch, onMounted, nextTick } from "vue";
 import GoodsDetail from "./Pages/GoodsDetail/index.vue";
 import GoodsList from "./Pages/GoodsList/index.vue";
-// import ConfirmOrder from "./Pages/ConfirmOrder/index.vue";
+import ConfirmOrder from "./Pages/ConfirmOrder/index.vue";
+import EditAddress from "./Pages/EditAddress/index.vue";
+import AddressList from "./Pages/AddressList/index.vue";
 import type { Props, PageType, PageInfo, PageNums } from "./types";
 import { StorePageEnum } from "@/enum/goodsTypeEnum";
 import { isFunction } from "@/utils/isUtils";
 import useCommon from "@/hooks/useCommon";
 
 const props = withDefaults(defineProps<{
-    show: boolean;
-    courseDetail:any;
+  show: boolean;
+  courseDetail:any;
 }>(), {
   show: false,
   courseDetail: () => ({}),
@@ -102,6 +133,8 @@ const initParams = {
   [StorePageEnum.GOODSLIST]: null,
   [StorePageEnum.GOODSDETAIL]: null,
   [StorePageEnum.CONFIRMORDER]: null,
+  [StorePageEnum.ADDRESSLIST]: null,
+  [StorePageEnum.EDITADDRESS]: null,
 };
 //缓存页码参数
 const pageParamsMap = ref<Record<PageNums, any>>({ ...initParams });
@@ -109,6 +142,8 @@ const pageIndexMap = {
   [StorePageEnum.GOODSLIST]: "GoodsList",
   [StorePageEnum.GOODSDETAIL]: "GoodsDetail",
   [StorePageEnum.CONFIRMORDER]: "ConfirmOrder",
+  [StorePageEnum.ADDRESSLIST]: "AddressList",
+  [StorePageEnum.EDITADDRESS]: "EditAddress",
 } satisfies Record<PageNums, PageType>;
 const pageInfoMap = ref<Record<PageType, PageInfo>>({
   GoodsList: {
@@ -126,8 +161,20 @@ const pageInfoMap = ref<Record<PageType, PageInfo>>({
     key: "ConfirmOrder",
     title: "确认订单",
   },
+  AddressList: {
+    index: StorePageEnum.ADDRESSLIST,
+    key: "AddressList",
+    title: "地址列表",
+  },
+  EditAddress: {
+    index: StorePageEnum.EDITADDRESS,
+    key: "EditAddress",
+    title: "新增地址",
+  },
 });
-const pageRef = ref(null);
+const goodsListRef = ref(null);
+const goodsDetailRef = ref(null);
+const confirmOrderRef = ref(null);
 const routeHistoryStocks = ref<PageNums[]>([]);
 const pageInfo = computed<PageInfo>(() => {
   const key = pageIndexMap[curPage.value];
@@ -148,6 +195,7 @@ const pushRouteStock = (page: PageNums) => {
   routeHistoryStocks.value.push(page);
 };
 const changeParams = (type: PageNums, params: any) => {
+  console.log(type, params);
   pageParamsMap.value[type] = params;
 };
 const handleClose = () => {
@@ -158,9 +206,11 @@ const changeTitle = (page: PageType, title: string) => {
 };
 const reload = async () => {
   await nextTick();
-  pageRef.value &&
-    isFunction(pageRef.value?.reloadFn) &&
-    pageRef.value?.reloadFn();
+  if(curPage.value == 1){
+    goodsListRef.value &&
+      isFunction(goodsListRef.value?.reloadFn) &&
+      goodsListRef.value?.reloadFn();
+  }
 };
 
 const jumpPage = async (page: PageType, params?: any) => {
@@ -212,7 +262,7 @@ defineExpose({
 
 .popup-container {
   width: 100vw;
-  height: 100%;
+  height:60vh;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
@@ -248,8 +298,6 @@ defineExpose({
     flex: 1;
     overflow-y: scroll;
     box-sizing: border-box;
-    padding-bottom: calc(12px + constant(safe-area-inset-bottom));
-    padding-bottom: calc(12px + env(safe-area-inset-bottom));
   }
 }
 </style>

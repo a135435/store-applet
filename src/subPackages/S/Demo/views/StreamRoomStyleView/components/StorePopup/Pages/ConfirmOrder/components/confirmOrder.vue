@@ -1,5 +1,5 @@
 <template>
-	<JLoadingWrapper :show="isLoading || isPendingStatus">
+	<JLoadingWrapper :show="isLoading">
 		<view class="confirmOrder">
 			<view class="shopperInfo" v-if="goodsData[0]?.isVirtual == 1">
 				<view class="title">请完善订单信息</view>
@@ -10,9 +10,9 @@
 							: '请输入正确的联系人姓名'
 							" @update:model-value="inputChange('name', $event)">
 						<template #label>
-							<span>
-								联系人<span class="requiredIcon">*</span>
-							</span>
+							<text>
+								联系人<text class="requiredIcon">*</text>
+							</text>
 						</template>
 					</van-field>
 					<van-field v-model="defaultAddress.mobile" :border="false" placeholder="请填写联系人手机号码" :maxlength="11"
@@ -21,9 +21,9 @@
 							: '请输入正确的手机号码'
 							" @update:model-value="inputChange('mobile', $event)">
 						<template #label>
-							<span>
-								手机号<span class="requiredIcon">*</span>
-							</span>
+							<text>
+								手机号<text class="requiredIcon">*</text>
+							</text>
 						</template>
 					</van-field>
 					<van-field v-model="defaultAddress.csWxNickname" :border="false" placeholder="请填写联系人微信昵称"
@@ -32,12 +32,11 @@
 							: '请输入正确的微信昵称'
 							" @update:model-value="inputChange('csWxNickname', $event)">
 						<template #label>
-							<span>
-								微信昵称<span class="requiredIcon">*</span>
-							</span>
+							<text>
+								微信昵称<text class="requiredIcon">*</text>
+							</text>
 						</template>
 					</van-field>
-
 				</van-cell-group>
 			</view>
 			<view class="addAddress" v-else>
@@ -45,7 +44,7 @@
 						name="plus" />&nbsp;&nbsp;添加收货地址</view>
 				<view v-if="isDefaultAddress" class="defaultAddress" @click="toAddAddressList">
 					<view class="img">
-						<img :src=addressIcon />
+						<image :src="addressIcon" mode="aspectFill"></image>
 					</view>
 					<view class="addressInfo">
 						<view class="peopleInfo">
@@ -65,23 +64,23 @@
 				<view class="title">商品</view>
 				<view class="goodsItem" v-for="(item, index) in goodsData" :key="index">
 					<view class="goodsImg">
-						<img :src="item.path" />
+						<image :src="item.path" mode="aspectFill"></image>
 					</view>
 					<view class="goodsItemInfo">
 						<view class="goodsName">{{ productStr(item) }}</view>
 						<view class="goodsSku" v-if="item.type == 3 || isIntegral">{{ item.specName }}</view>
 						<view class="priceAndNum">
 							<view class="goodsPrice-Integral goodsPrice" v-if="isIntegral">
-								<span class="integralNum">{{ item.exchangePoints }}<span class="integralText">积分</span>
-								</span>
-								<span class="addIcon" v-if="item.exchangePrice > 0">+</span>
-								<span class="priceNumber" v-if="item.exchangePrice > 0"> <span
-										class="totalMoneyIconM">￥</span>{{
-											(item.exchangePrice / 100).toFixed(2) }}</span>
+								<text class="integralNum">{{ item.exchangePoints }}<text class="integralText">积分</text>
+								</text>
+								<text class="addIcon" v-if="item.exchangePrice > 0">+</text>
+								<text class="priceNumber" v-if="item.exchangePrice > 0"> <text
+										class="totalMoneyIconM">￥</text>{{
+											(item.exchangePrice / 100).toFixed(2) }}</text>
 							</view>
 							<view class="goodsPrice" v-else>
-								<span class="totalMoneyIconS">￥</span>
-								<span class="priceNumber">{{ getPriceOractivity(item) }}</span>
+								<text class="totalMoneyIconS">￥</text>
+								<text class="priceNumber">{{ getPriceOractivity(item) }}</text>
 							</view>
 							<view class="goodsNumber">
 								<van-stepper v-model="item.count" min="1" :disable-input="true" :max="item.upper"
@@ -104,26 +103,26 @@
 				<view class="priceBox">
 					<view class="priceItem">
 						<view class="priceItemTitle cGray">商品金额</view>
-						<view class="priceItemMoney"><span class="totalMoneyIconS">￥</span><span class="moneyNumber">{{
-							(goodsAmount / 100).toFixed(2) }}</span></view>
+						<view class="priceItemMoney"><text class="totalMoneyIconS">￥</text><text class="moneyNumber">{{
+							(goodsAmount / 100).toFixed(2) }}</text></view>
 					</view>
 					<view class="priceItem" v-if="isIntegral">
 						<view class="priceItemTitle cGray">积分支付</view>
-						<view class="priceItemMoney"><span class="moneyNumber">{{ totalPoints }}积分</span></view>
+						<view class="priceItemMoney"><text class="moneyNumber">{{ totalPoints }}积分</text></view>
 					</view>
 					<view class="priceItem" v-if="!(goodsData[0]?.isVirtual == 1)">
 						<view class="priceItemTitle cGray">快递费用</view>
-						<view class="priceItemMoney"><span class="totalMoneyIconS">￥</span><span class="moneyNumber">{{
-							(shippingFee / 100).toFixed(2) }}</span></view>
+						<view class="priceItemMoney"><text class="totalMoneyIconS">￥</text><text class="moneyNumber">{{
+							(shippingFee / 100).toFixed(2) }}</text></view>
 					</view>
 				</view>
 				<view class="totalPrice cGray">
 					合计：<view class="priceItemMoney">
-						<span class="integralNum" v-if="totalPoints > 0">{{ totalPoints }}<span
-								class="integralText">积分</span></span>
-						<span class="addIcon" v-if="totalPoints > 0 && money > 0">+</span>
-						<span class="totalMoneyIconS" v-if="money > 0">￥</span>
-						<span class="moneyNumber" v-if="money > 0">{{ (money / 100).toFixed(2) }}</span>
+						<text class="integralNum" v-if="totalPoints > 0">{{ totalPoints }}<text
+								class="integralText">积分</text></text>
+						<text class="addIcon" v-if="totalPoints > 0 && money > 0">+</text>
+						<text class="totalMoneyIconS" v-if="money > 0">￥</text>
+						<text class="moneyNumber" v-if="money > 0">{{ (money / 100).toFixed(2) }}</text>
 					</view>
 				</view>
 			</view>
@@ -132,9 +131,9 @@
 			</view>
 			<view class="footer">
 				<view class="footerLeft">
-					<span class="totalText">需付款</span>
-					<view class="totalMoney"><span class="totalMoneyIcon">￥</span> <span class="moneyNumber">{{ (money /
-						100).toFixed(2) }}</span></view>
+					<text class="totalText">需付款</text>
+					<view class="totalMoney"><text class="totalMoneyIcon">￥</text> <text class="moneyNumber">{{ (money /
+						100).toFixed(2) }}</text></view>
 				</view>
 				<view class="payBtn">
 					<van-button type="primary" round block @click="payFn">提交订单</van-button>
@@ -175,19 +174,17 @@
 import { onMounted, reactive, ref, watch } from "vue";
 import useCommon from "@/hooks/useCommon";
 import { AddressTypeEnum } from '@/enum/userTypeEnum'
-import addressIcon from '@/static/images/user/addressIcon.png';
+import addressIcon from '@/static/images/cart/addressIcon.png';
 import { CreateOrder, GetRequestNo, GetOrderAmount, QueryOrderPayment, CreatePointOrder } from "@/services/api/S/confirmOrder";
 import { GetPresctiptDetail } from '@/services/api/S/confirmOrder';
 import { GoodsType, PayTypeEnum, PayStatusEnum } from "../type";
-import { useSystemStoreWithoutSetup } from "@/stores/modules/system";
 import JLoadingWrapper from "@/subPackages/S/components/JLoadingWrapper/index.vue"
-const systemStore = useSystemStoreWithoutSetup();
 const isLoading = ref(false);
 import { useUserStoreWithoutSetup } from "@/stores/S/user";
 const userStore = useUserStoreWithoutSetup();
 import type { PageNums } from "../../../types";
-import { StorePageEnum } from "@/enum/goodsTypeEnum";
-import UserPayment from "../hooks/payment"
+import { StorePageEnum, GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
+// import UserPayment from "../hooks/payment"
 const emits = defineEmits<{
 	'closePopup': [],
 	'jumpBack': [],
@@ -195,8 +192,8 @@ const emits = defineEmits<{
 	'changeParams': [PageNums, any],
 	'update:curPage': [any],
 }>()
-const { paymentFn, getPayStatusFn, WXPayFn, WXPayIntegralFn, payStatus, isPendingStatus, isInquireEnd, reuseNum, showStatusPopup, showPayFailPopup } = UserPayment(emits);
-const { jumpToUrl } = useCommon()
+// const { paymentFn, getPayStatusFn, WXPayFn, WXPayIntegralFn, payStatus, isPendingStatus, isInquireEnd, reuseNum, showStatusPopup, showPayFailPopup } = UserPayment(emits);
+const { jumpToUrl, redirectToUrl } = useCommon()
 const initialTimestamp = ref(new Date().valueOf())
 const form_static = ref<boolean>(true);
 // 输入框校验
@@ -322,9 +319,6 @@ const goodsCountChange = (value: string, detail: { name: string }) => {
 	}, 300)
 }
 
-watch(() => isInquireEnd.value, (newV) => {
-	// if (newV) emits('closePopup')
-})
 
 // 默认地址
 const defaultAddress = reactive({
@@ -354,7 +348,7 @@ const shippingFee = ref<number>(0)		// 运费
 const requestNo = ref<string>('')		// 请求单号
 const isDefaultAddress = ref<boolean>(false)
 const presId = ref<string>('')		// 处方id
-// const reuseNum = ref<number>(0) 	// 重复请求次数
+const reuseNum = ref<number>(0) 	// 重复请求次数
 const placeOrder = ref<string | null>(null)   // 是否代下单
 const datailData = ref<any>({})
 const isIntegral = ref<boolean>(false)		// 是否积分商品
@@ -369,11 +363,9 @@ const GetPresctiptDetailFn = () => {
 	})
 }
 watch(() => props.pageParams, (e) => {
-	// const params = JSON.parse(decodeURIComponent(e.orderInfo))
 	// 深copy
 	cacheParameters.value = JSON.parse(JSON.stringify(e));
 	const params = cacheParameters.value.orderInfo
-	// console.log(cacheParameters.value,'+++++++++++++++++++++');
 
 	placeOrder.value = cacheParameters.value.placeOrder
 	if (!!params.customerAddressDTO) {
@@ -453,57 +445,39 @@ const orderCode = ref('')
 // 会员创建订单
 const memberCreateOrder = (createOrderData) => {
 	CreateOrder(createOrderData, requestNo.value).then((res) => {
-		orderCode.value = res?.value || res
-		// showDialog.value = true;
-		isLoading.value = false;
-		// const backUrl = `${location.origin}${route.fullPath}&isFuyou=1&orderCode=${res?.value || res}&isVirtualOrder=${goodsData.value[0]?.isVirtual}`
-		// WXPayFn(orderCode.value, res['request-no'], backUrl)
-	}).catch((err) => {
-		console.log(err, 'ERERER');
-		isTwo409(err)
-	})
+		// 跳转到收银台页面	
+		redirectToUrl('Pay', { orderCode: res })
+		uni.hideLoading()
+	}).catch((err) => { isTwo409(err) })
 }
 // 代下单创建订单
 const createPlaceOrder = (createOrderData) => { }
 // 积分商品订单
 const integralGoodsOrder = (createOrderData) => {
 	CreatePointOrder(createOrderData, requestNo.value).then(res => {
-		orderCode.value = res.code
-		isLoading.value = false;
+		const url = res.payType == 4 ? 'OrderDetail' : 'Pay'
+		redirectToUrl(url, { orderCode: res.code, isIntegral: GoodsExistIntegralEnum.Exist })
+		uni.hideLoading()
 
-		if (res.payType == PayTypeEnum.PointPay) {
-			showStatusPopup(res.code, PayStatusEnum.SUCCESS)
-		} else {
-			// const backUrl = `${location.origin}${route.fullPath}&isFuyou=1&orderCode=${res?.value || res}&isVirtualOrder=${goodsData.value[0]?.isVirtual}`
-			// WXPayIntegralFn(orderCode.value, res['request-no'], backUrl)
-		}
 	}).catch(err => {
-		console.log(err, 'err');
 		isTwo409(err)
-
 	})
 }
 
 // 重复两次才报错
 const isTwo409 = (err) => {
 	// 重复两次就提示错误
-	if (err?.includes('无幂等性') || err?.includes('已重复提交')) {
+	if (err.data?.code === "409") {
 		if (reuseNum.value < 1) {
-			reuseNum.value = reuseNum.value + 1
+			reuseNum.value++
 			GetRequestNoFn()
 		} else {
-			reuseNum.value = 0;
-			uni.showToast({
-				title: `${err}`,
-				icon: 'none',
-			})
-			isLoading.value = false
+			uni.showToast({ title: err.data.message, icon: 'none' })
+			reuseNum.value = 0
 		}
 	} else {
-		const text = err || '获取预支付信息失败'
-		// message.createMessageError(`${text}`)
-		showPayFailPopup(text)
-		isLoading.value = false
+		const text = `获取预支付信息失败:${err}`
+		uni.showToast({ title: text, icon: 'none' })
 	}
 }
 
@@ -522,20 +496,16 @@ const GetRequestNoFn = () => {
 
 // 跳转到地址列表页面
 const toAddAddressList = () => {
+	console.log('toAddAddressList');
 	emits('pushRouteStock', StorePageEnum.CONFIRMORDER);
 	if (isDefaultAddress.value) {
-		jumpToUrl('UserAddress', {
-			type: AddressTypeEnum.add,
-			...cacheParameters.value
-		})
-		// emits('changeParams', StorePageEnum.ADDRESSLIST , {type:AddressTypeEnum.orderAdd , confirmParams:cacheParameters.value});
-	} else {
-		jumpToUrl('UserAddress', {
-			type: AddressTypeEnum.edit,
-			...cacheParameters.value
-		})
-		// emits('changeParams', StorePageEnum.EDITADDRESS , {type:AddressTypeEnum.orderAdd , confirmParams:cacheParameters.value});
-		// emits('update:curPage', StorePageEnum.EDITADDRESS);
+		console.log(1);
+		emits('changeParams', StorePageEnum.ADDRESSLIST , {type:AddressTypeEnum.orderAdd , confirmParams:cacheParameters.value});
+    	emits('update:curPage', StorePageEnum.ADDRESSLIST);
+	}else{
+		console.log(2);
+		emits('changeParams', StorePageEnum.EDITADDRESS , {type:AddressTypeEnum.orderAdd , confirmParams:cacheParameters.value});
+    	emits('update:curPage', StorePageEnum.EDITADDRESS);
 	}
 }
 

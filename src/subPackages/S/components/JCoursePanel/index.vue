@@ -139,7 +139,6 @@
         <view class="btn-wrapper">
            <CartBtn />
         </view>
-        {{ storePopupShowRef }}1111
         <StorePopup v-model:show="storePopupShowRef" :courseDetail="courseDetailReactive" ref="storePopupRef"></StorePopup>
     </view>
 </template>

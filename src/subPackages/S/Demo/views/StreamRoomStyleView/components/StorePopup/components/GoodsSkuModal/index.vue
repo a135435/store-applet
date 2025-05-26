@@ -2,40 +2,40 @@
 	<!-- 自定义图标 -->
 	<van-popup round v-model:show="_show" closeable teleport="body" close-icon="close" position="bottom"
 		@close="onClose" :safe-area-inset-bottom='safeBottom' lock-scroll>
-		<div class="goods-sku-box">
-			<div class="goods-content">
-				<div class="goods-img">
+		<view class="goods-sku-box">
+			<view class="goods-content">
+				<view class="goods-img">
 					<MaskBanner :is-use-type-mask="true"
 						:type="tempRef.isPublish == 0 ? 'shelves' : curGoodsInfo.availStocks == 0 ? 'stock' : curGoodsInfo.isDeleted == 1 ? 'specDeleted' : null"
 						v-if="curGoodsInfo.disabled">
 					</MaskBanner>
 					<img :src="tempRef.path || tempRef.firstImg" @click="handlePreViewImage(0)">
-				</div>
-				<div class="content-detail">
+				</view>
+				<view class="content-detail">
 					<GoodsTitle :state="tempRef"></GoodsTitle>
 					<PriceContent :appletProductSpecDTOList='skuList' :is-auto-computed="isAutoComputedPrice"
 						price-key="minPrice" :sku-info="curGoodsInfo" />
-				</div>
-			</div>
-			<div class="sku-list">
+				</view>
+			</view>
+			<view class="sku-list">
 				<TagBtn type="primary" class="tag-item" @click='handleSkuClick(item)' v-for="item in skuList"
 					:key="item.id" :active='item.id === curSku' :style="customStyleTag">
 					{{ item.name }}
 				</TagBtn>
-			</div>
-			<div class="add-cart">
-				<div class="add-title">数量</div>
-				<div class="add-opt">
+			</view>
+			<view class="add-cart">
+				<view class="add-title">数量</view>
+				<view class="add-opt">
 					<NumberBox :value="cartNum" :disabledInput="curGoodsInfo.disabled"
 						:max-stock="curGoodsInfo.availStocks" @update:value='handleStepChange'
 						:maxSize='curGoodsInfo.upper' />
-				</div>
-			</div>
-			<div class="footer-box">
-				<van-button type="default" class="btn" round @click="handleClick"
+				</view>
+			</view>
+			<view class="footer-box">
+				<van-button type="warning" custom-style='width:100%;' round @click="handleClick"
 					:disabled="!cartNum || curGoodsInfo.disabled">去下单</van-button>
-			</div>
-		</div>
+			</view>
+		</view>
 	</van-popup>
 </template>
 
@@ -184,7 +184,7 @@ watch(() => props.skuId, (newVal) => {
 			width: 160rpx;
 			height: 160rpx;
 
-			img {
+			image {
 				width: 100%;
 				height: 100%;
 				min-width: 160rpx;

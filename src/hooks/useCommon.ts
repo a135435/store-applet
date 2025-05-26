@@ -5,10 +5,11 @@ import {
   navigateBack,
   navigateTo,
   reLaunch,
-  switchTab
+  switchTab,
+  redirectTo,
 } from "@/routes/utils/navigateUtils";
 import { RouteName } from "@/routes/enums/routeNameEnum";
-import {useTabbar} from "@/components/Tabbar/hooks/useTabbar";
+import { useTabbar } from "@/components/Tabbar/hooks/useTabbar";
 export type JumpType =
   | "GoodsDetail"
   | "Login"
@@ -37,7 +38,8 @@ export type JumpType =
   | "InquiryChat"
   | "Demo"
   | "UserAddress"
-export type JumpSwitchType = 
+  | "OrderDetail"
+export type JumpSwitchType =
   | "Home"
   | "IntegralHome"
   | "Cart"
@@ -45,7 +47,7 @@ export type JumpSwitchType =
   | "Therapy"
   | "Cate"
   | "Video"
-  | "Message"
+  | "Message";
 export default function () {
   const urlMap = {
     Search: RouteName.Search,
@@ -60,27 +62,28 @@ export default function () {
     RefundDetails: RouteName.RefundDetails,
     AfterSaleDetail: RouteName.AfterSaleDetail,
     Home: RouteName.Home,
-    OrderSupplementary:RouteName.OrderSupplementary,
-    OrderAgent:RouteName.OrderAgent,
-    PrescriptionList:RouteName.PrescriptionList,
-    ListOfMedicalConsultations:RouteName.ListOfMedicalConsultations,
-    ListOfPrescriptions:RouteName.ListOfPrescriptions,
-    PrescriptionFormDetail:RouteName.PrescriptionFormDetail,
-    MedicalConsultationFormDetail:RouteName.MedicalConsultationFormDetail,
-    Message:RouteName.Message,
-    Order:RouteName.Order,
-    LogisticsDetail:RouteName.LogisticsDetail,
-    PointsRecord:RouteName.PointsRecord,
-    PointsExchange:RouteName.PointsExchange,
+    OrderSupplementary: RouteName.OrderSupplementary,
+    OrderAgent: RouteName.OrderAgent,
+    PrescriptionList: RouteName.PrescriptionList,
+    ListOfMedicalConsultations: RouteName.ListOfMedicalConsultations,
+    ListOfPrescriptions: RouteName.ListOfPrescriptions,
+    PrescriptionFormDetail: RouteName.PrescriptionFormDetail,
+    MedicalConsultationFormDetail: RouteName.MedicalConsultationFormDetail,
+    Message: RouteName.Message,
+    Order: RouteName.Order,
+    LogisticsDetail: RouteName.LogisticsDetail,
+    PointsRecord: RouteName.PointsRecord,
+    PointsExchange: RouteName.PointsExchange,
     IntegralHome: RouteName.IntegralHome,
     User: RouteName.User,
     Video: RouteName.Video,
     VideoMyPage: RouteName.VideoMyPage,
-    Inquiry:RouteName.Inquiry,
-    Pay:RouteName.Pay,
-    InquiryChat:RouteName.InquiryChat,
-    Demo:RouteName.Demo,
-    UserAddress:RouteName.UserAddress
+    Inquiry: RouteName.Inquiry,
+    Pay: RouteName.Pay,
+    InquiryChat: RouteName.InquiryChat,
+    Demo: RouteName.Demo,
+    UserAddress: RouteName.UserAddress,
+    OrderDetail: RouteName.OrderDetail
   };
   const urlSwitchMap = {
     Home: RouteName.Home,
@@ -90,9 +93,9 @@ export default function () {
     Therapy: RouteName.Therapy,
     Cate: RouteName.Cate,
     Video: RouteName.Video,
-    Message:RouteName.Message,
-  }
-  const { setTabbarDisplay } = useTabbar()
+    Message: RouteName.Message,
+  };
+  const { setTabbarDisplay } = useTabbar();
   const { rectInfo } = useRectInfo();
   const customStyle = computed(() => {
     return {
@@ -112,6 +115,14 @@ export default function () {
       },
     });
   };
+  const redirectToUrl = (type: JumpType, info: any = {}) => {
+    redirectTo({
+      url: urlMap[type],
+      props: {
+        ...info,
+      },
+    });
+  };
 
   const contactUs = (e) => {
     console.log("客服信息", e);
@@ -120,34 +131,38 @@ export default function () {
   const jumpSwitchUrl = (type: JumpSwitchType) => {
     switchTab({
       url: urlSwitchMap[type],
-    })
-  }
+    });
+  };
   /**
-   * 
+   *
    * @param type 跳转类型
    * @param info 参数
    * @param isDisplayTab 是否隐藏tabbar
    */
-  const jumpLaunchUrl = (type: JumpSwitchType | JumpType, info: any = {},isDisplayTab:boolean = false) => {
+  const jumpLaunchUrl = (
+    type: JumpSwitchType | JumpType,
+    info: any = {},
+    isDisplayTab: boolean = false
+  ) => {
     const newPathMap = {
       ...urlMap,
       ...urlSwitchMap,
-    }
-    setTabbarDisplay(isDisplayTab)
+    };
+    setTabbarDisplay(isDisplayTab);
     reLaunch({
       url: newPathMap[type],
       props: {
         ...info,
       },
     });
-  }
-  const handleBack = async (reNav?:any) => {
+  };
+  const handleBack = async (reNav?: any) => {
     try {
       await navigateBack();
     } catch (error) {
       console.log(error);
-      if(!reNav || !isString(reNav)){
-        return  
+      if (!reNav || !isString(reNav)) {
+        return;
       }
       reLaunch({ url: urlMap[reNav] });
     }
@@ -160,5 +175,6 @@ export default function () {
     handleBack,
     contactUs,
     jumpLaunchUrl,
+    redirectToUrl
   };
 }

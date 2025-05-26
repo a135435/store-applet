@@ -1,6 +1,5 @@
 import { ref, reactive, watch, computed, type Ref } from "vue";
-import { MediaTypeEnum } from "@/enum/goodsTypeEnum";
-import type { SwipeInstance } from "vant";
+import { MediaTypeEnum } from "@/enum/mediaTypeEnum";
 import { isArray, isNullOrUnDef } from "@/utils/isUtils";
 type MediaType = 0 | 1;
 interface SwiperReactive {
@@ -12,8 +11,6 @@ export default function usePreview(productImgDTOList: Ref<any[]>) {
   const previewList = ref<any[]>([]);
   //视频组件实例
   const goodsVideoRef = ref(null);
-  //轮播图实例
-  const swiperRef = ref<SwipeInstance>(null)
   const videoPlayStatus = reactive({
     currentTime: 0,
   });
@@ -58,7 +55,8 @@ export default function usePreview(productImgDTOList: Ref<any[]>) {
     curSwiperStatus.type = type;
     showPreview.value = true;
   };
-  const handleSwiperChange = (index:number) => {
+  const handleSwiperChange = (e) => {
+    const index = e.detail.current;
     const curInfo = productImgDTOList.value[curSwiperStatus.currentIndex];
     curSwiperStatus.currentIndex = index;
     curSwiperStatus.type = curInfo.type;
@@ -67,8 +65,7 @@ export default function usePreview(productImgDTOList: Ref<any[]>) {
     }
   };
   const closePreview = (params) => {
-    //自动滚到到指定位置
-    swiperRef.value && swiperRef.value.swipeTo(curSwiperStatus.currentIndex);
+    console.log(params);
   };
   watch(
     () => productImgDTOList.value,
@@ -97,6 +94,5 @@ export default function usePreview(productImgDTOList: Ref<any[]>) {
     handleSwiperChange,
     handlePreview,
     closePreview,
-    swiperRef,
   };
 }

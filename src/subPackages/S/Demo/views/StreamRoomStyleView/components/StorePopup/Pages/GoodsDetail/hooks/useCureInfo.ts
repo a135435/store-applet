@@ -1,5 +1,5 @@
 import { ref, computed, watch } from "vue";
-import type { Ref } from "vue";
+import type { Ref,StyleValue } from "vue";
 export default function (goodsInfo: Ref<any>, curSkuInfo: Ref<any>) {
     const showExpressTip = ref<boolean>(false);
     const tagList = computed(() => {
@@ -8,6 +8,15 @@ export default function (goodsInfo: Ref<any>, curSkuInfo: Ref<any>) {
             return { name: item, id: index + 1 };
         });
     });
+    const customTagStyle = computed<StyleValue>(() => {
+        return {
+            padding:'4rpx 8rpx',
+            // margin:'0 8rpx 8rpx 0',
+            'border-radius':'8rpx',
+            'background-color': 'transparent !important',
+            fontSize:'16rpx'
+        }
+    })
     const expressTagList = ref([
         {
             isShow: false,
@@ -43,5 +52,6 @@ export default function (goodsInfo: Ref<any>, curSkuInfo: Ref<any>) {
         tagList,
         expressTagList,
         showExpressTip,
+        customTagStyle,
     };
 }

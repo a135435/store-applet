@@ -13,16 +13,19 @@ export function useGoodsData(modal: Ref<any>) {
     size: 150,
     total: 0,
   });
+  const loadStatus = ref<"loading" | "noData">("loading");
   const cateList = ref<Array<any>>([]);
   const goodsList = ref<any[]>([]);
   //临时存储商品列表
   const tempGoodsList = ref<any[]>([]);
   const isPullLoadingRef = ref<boolean>(false);
   const listFinishedRef = ref<boolean>(false);
+  const isLoading = ref<boolean>(false);
 
   const getGoodsList = async () => {
     try {
-      uni.showLoading({ title: "加载中",mask: true });
+      isLoading.value = true;
+      loadStatus.value = "loading";
       const params: any = {
         data: {
           // productName: modal.value.keyword,
@@ -45,14 +48,17 @@ export function useGoodsData(modal: Ref<any>) {
       //筛选分类
       getCateListData()
       pageVo.total = Number(total);
-      //加载完成
-      if (pageVo.current * pageVo.size >= pageVo.total) {
-        listFinishedRef.value = true;
-      }
-      uni.hideLoading();
-    } catch (e) {
-      uni.hideLoading();
+    } catch (e) {listFinishedRef
       uni.showToast({ title: `获取失败：${e}`, icon: "none" });
+    } finally {
+      isLoading.value = false;
+      isPullLoadingRef.value = false;
+      if (pageVo.current * pageVo.size >= pageVo.total) {
+        isLoading.value = true;
+        loadStatus.value = "noData";
+        return;
+      }
+      loadStatus.value = "loading";
     }
   };
 
@@ -109,8 +115,13 @@ export function useGoodsData(modal: Ref<any>) {
   };
   //下拉加载
   const onRefresh = () => {
-    isPullLoadingRef.value = false;
+    isPullLoadingRef.value = true;
     reloadGoodsData();
+  };
+  //刷新复位
+  const handleRefreshStore = () => {
+    console.log('handleRefreshStore','handleRefreshStore');
+    isPullLoadingRef.value = false;
   };
 
   //获取分类
@@ -138,6 +149,7 @@ export function useGoodsData(modal: Ref<any>) {
     goodsList,
     tempGoodsList,
     getGoodsList,
+    isLoading,
     loadGoodsData,
     reloadGoodsData,
     onRefresh,
@@ -145,5 +157,7 @@ export function useGoodsData(modal: Ref<any>) {
     isPullLoadingRef,
     filterGoodsList,
     cateList,
+    handleRefreshStore,
+    loadStatus,
   };
 }

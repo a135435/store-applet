@@ -2,10 +2,10 @@
   <view class="card">
     <view class="card-img">
       <MaskBanner :is-use-type-mask="true" :type="totalStock == 0 ? 'stock' : null" v-if="totalStock == 0"></MaskBanner>
-      <img :src="cardInfo.firstImg" />
+      <image mode="aspectFill" :src="cardInfo.firstImg"></image>
     </view>
     <view class="card-content">
-      <GoodsTitle :state="cardInfo" style="font-size: 26rpx;">
+      <GoodsTitle :state="cardInfo" :custom-style="{fontSize: '28rpx'}">
       </GoodsTitle>
       <view class="content-footer">
         <view class="footer-left">
@@ -14,7 +14,7 @@
           </IntegralContent>
           <PriceContent v-else :is-prefix="true" prefix="直播价" :price="minSkuInfo.minPrice" />
         </view>
-        <van-button class="footer-right" :disabled="totalStock == 0" @click.stop.self="handleClick" size="small" round>
+        <van-button class="footer-right" :disabled="totalStock == 0" color="var(--error-color-gradient)" type="danger" @click.stop="handleClick" size="small" round>
           {{ btnText }}
         </van-button>
       </view>
@@ -75,6 +75,7 @@ const totalStock = computed(() => {
   }, 0);
 })
 const handleClick = () => {
+  console.log(1111);
   emits('Evbuy', props.cardInfo.id || props.cardInfo.productId)
 }
 </script>
@@ -94,7 +95,7 @@ const handleClick = () => {
     width: 128rpx;
     height: 128rpx;
 
-    img {
+    image {
       width: 100%;
       height: 100%;
       border-radius: 8rpx;
@@ -117,7 +118,6 @@ const handleClick = () => {
     }
 
     .footer-right {
-      background: var(--error-color-gradient);
       color: #fff;
       padding: 4rpx 24rpx;
     }

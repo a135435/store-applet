@@ -1,18 +1,19 @@
 <template>
     <view class="goods-box">
         <view class="goods-content">
-            <van-swipe class="content-swiper" ref="swiperRef" @change="handleSwiperChange" :loop="false"
-                indicator-color="#4DA4FF">
-                <van-swipe-item v-for="(item, index) in productImgDTOList" :key="item.id">
+            <swiper class="content-swiper" indicator-color='#fff' :loop="true" :current="curSwiperStatus.currentIndex"
+                @change="handleSwiperChange" :indicator-dots="true" indicator-active-color='#4DA4FF' :autoplay="false"
+                :interval="3000">
+                <swiper-item v-for="(item, index) in productImgDTOList" :key="item.id">
                     <view class="swiper-item">
-                        <van-image v-if="item.type == MediaTypeEnum.Image" fit="contain"
-                            @click="handlePreview(index, item.type)" width="100%" height="100%" :src="item.path" />
+                        <image :src="item.path" @click="handlePreview(index, item.type)" mode="aspectFit"
+                            v-if="item.type == MediaTypeEnum.Image"></image>
                         <GoodsVideo ref='goodsVideoRef' :autoplay="true" :src="item.path"
                             v-if="item.type == MediaTypeEnum.Video" @click-mask="handlePreview(index, item.type)"
                             :poster="firstImg"></GoodsVideo>
                     </view>
-                </van-swipe-item>
-            </van-swipe>
+                </swiper-item>
+            </swiper>
             <view class="content-container">
                 <view class="activity-warp" v-if="isExistActivePrice">
                     <view class="warp-price">
@@ -70,12 +71,12 @@
                                 <template v-for="(item, index) in expressTagList" :key="item.id">
                                     <view @click="showExpressTip = true" v-if="item.isShow">
                                         <TagBtn :active="true" type="primary"
-                                            style="margin:0 20rpx 20rpx 0;border-radius:16rpx;background-color: transparent !important;">
+                                            customStyle="margin:0 20rpx 20rpx 0;border-radius:16rpx;background-color: transparent !important;">
                                             {{ item.name }}
                                         </TagBtn>
                                     </view>
                                 </template>
-                                <TagBtn :active="true" type="warning" v-if="!isNullOrUnDef(curGoodsInfo.points)"
+                                <TagBtn :active="true" type="danger" v-if="!isNullOrUnDef(curGoodsInfo.points)"
                                     custom-style="margin:0 20rpx 20rpx 0;border-radius:16rpx;background-color: transparent !important;">
                                     可获得{{ curGoodsInfo.points }}积分
                                 </TagBtn>
@@ -97,7 +98,7 @@
                         </view>
                     </BannerContainer>
                     <BannerContainer v-if="curType == GoodsType.OTC_DRUG && tempGoodsInfo.isPres == 0"
-                        custom-style="margin-bottom:20rpx;" :is-show-line="false" title="说明书">
+                        custom-style="margin-bottom:20rpx;" :is-show-title="false">
                         <MedicinalExplian :state="productInsertsDTO"></MedicinalExplian>
                     </BannerContainer>
                     <BannerContainer title="详情" :is-show-line="false" v-if="tempGoodsInfo.desc">
@@ -109,7 +110,9 @@
             </view>
         </view>
         <view class="footer-box">
-            <van-button class="btn" round @click="handleShowModal('shop')" :disabled="false">{{ btnText }}</van-button>
+            <van-button class="btn" round @click="handleShowModal('shop')" type="danger"
+                custom-style="width:100%;" color="var(--error-color-gradient)" :disabled="false">{{ btnText
+                }}</van-button>
         </view>
     </view>
     <!-- 物流 -->
@@ -141,24 +144,21 @@ import BannerContainer from "@/components/BannerContainer/index.vue";
 import ExpressTipModal from "@/subPackages/GoodsDetail/components/ExpressTipModal.vue";
 import MedicinalExplian from "@/subPackages/GoodsDetail/components/MedicinalExplian.vue";
 import { useSkuBuy } from "../../hooks/useSkuBuy";
-import TagBtn from "../../components/TagBtn/index.vue";
+import TagBtn from "@/components/TagBtn/index.vue";
 import "@/static/css/quill.bubble.css"
 import "@/static/css/quill.core.css"
 import "@/static/css/quill.snow.css"
 import { StorePageEnum, GoodsType, GoodsExistIntegralEnum, MediaTypeEnum } from "@/enum/goodsTypeEnum";
-import { useGoodsInfo, useCureInfo, useCart, usePreview } from "./hooks"
+import { useGoodsInfo, useCart,useCureInfo,usePreview } from "./hooks"
 import type { PageNums } from "../../types";
 const props = withDefaults(defineProps<{
     pageParams: any,
     curPage: number,
-    loading: boolean,
 }>(), {
     pageParams: null,
-    loading: false,
     curPage: 1
 })
 const emits = defineEmits<{
-    'update:loading': [boolean],
     'pushRouteStock': [PageNums],
     'changeParams': [PageNums, any],
     'update:curPage': [any],
@@ -168,7 +168,7 @@ const { tempGoodsInfo, initSaled, showSku, skuInfo, detailId, showIntegralModal,
 const { handleSave, curSku, curGoodsInfo, discountPrice, isExistActivePrice, skuList, setMinSkuData, setSkuInfo } = useCart({ goodsInfo: tempGoodsInfo, existIntegral, isWatchGoods: false })
 const { tagList, expressTagList, showExpressTip } = useCureInfo(tempGoodsInfo, curGoodsInfo)
 const { handleIntegralSaveOnly, handleSaveOnly } = useSkuBuy(skuInfo)
-const { showPreview, handleSwiperChange, handlePreview, playVideo, goodsVideoRef, swiperRef, previewList, curSwiperStatus, videoPlayStatus, closePreview } = usePreview(productImgDTOList)
+const { showPreview, handleSwiperChange, handlePreview, playVideo, goodsVideoRef, previewList, curSwiperStatus, videoPlayStatus, closePreview } = usePreview(productImgDTOList)
 const containerStyle = computed<StyleValue>(() => {
     let result: StyleValue = {};
     if (isExistActivePrice.value) {
@@ -279,12 +279,13 @@ watch(() => props.pageParams, (val) => {
     .goods-content {
         .content-swiper {
             height: 680rpx;
+            // padding:0 24rpx;
 
             .swiper-item {
                 width: 100%;
                 height: 100%;
 
-                img {
+                image {
                     width: 100%;
                     height: 100%;
                 }
@@ -479,7 +480,6 @@ watch(() => props.pageParams, (val) => {
 
         .btn {
             width: 100%;
-            background: var(--error-color-gradient);
             color: #fff;
         }
     }

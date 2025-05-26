@@ -40,8 +40,7 @@ async function checkCartDisplay() {
             };
             try {
                 const { total } = await queryGoodslist(params);
-                // isShowCartRef.value = total > 0 ? true : false
-                isShowCartRef.value = true
+                isShowCartRef.value = total > 0 ? true : false
             }
             catch (e) {
                 isShowCartRef.value = false

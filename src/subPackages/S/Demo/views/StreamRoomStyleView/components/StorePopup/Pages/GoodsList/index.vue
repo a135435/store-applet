@@ -8,16 +8,20 @@
             <view class="search-btn" @click="handleSearch">搜索</view>
         </view>
         <view class="tag-list" v-if="cateList.length">
-            <TagBtn :active="modal.cateId === item.id" style="margin-right: 10px;" @click="handleCate(item.id)"
-                v-for="item in cateList" :key="item.id">
-                {{ item.name }}
-            </TagBtn>
+            <view class="tag-item" @click="handleCate(item.id)" v-for="item in cateList" :key="item.id">
+                <TagBtn :active="modal.cateId === item.id" type="danger" customStyle="margin-right: 10px;">
+                    {{ item.name }}
+                </TagBtn>
+            </view>
         </view>
-        <scroll-view scroll-y class="content-wrapper" offset="50" @scrolltolower="loadGoodsData">
-            <view class="card-info" v-for="item in tempGoodsList" :key="item.id">
-                <Card :exist-integral="convertIntegralType(item.productType)" @click="handleDetail(item)" :key="item.id"
+        <scroll-view scroll-y :refresher-enabled="true" @refresherrestore="handleRefreshStore"
+            :refresher-triggered="isPullLoadingRef" :refresher-threshold="100" @refresherrefresh="onRefresh"
+            class="content-wrapper" @scrolltolower="loadGoodsData">
+            <view class="card-info" v-for="item in tempGoodsList" @click="handleDetail(item)" :key="item.id">
+                <Card :exist-integral="convertIntegralType(item.productType)" :key="item.id"
                     :card-info="item" @Evbuy="handleBuy" />
             </view>
+            <LoadLoading :show="isLoading" :status="loadStatus" />
         </scroll-view>
     </view>
     <GoodsSkuModal v-model:show="showSku" product-id-field="productId" :is-show-init-cart-count="true"
@@ -26,7 +30,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, inject, watch } from "vue";
+import { ref, onMounted, inject, watch,nextTick } from "vue";
+import LoadLoading from "@/components/LoadLoading/index.vue";
 import GoodsSkuModal from "@/subPackages/GoodsDetail/components/GoodsSkuModal/index.vue";
 import IntegralModal from "@/subPackages/GoodsDetail/components/IntegralModal/index.vue";
 import TagBtn from "@/components/TagBtn/index.vue";
@@ -64,12 +69,12 @@ const showIntegralModal = ref<boolean>(false)
 const skuInfo = ref<any>({})
 const { handleSaveOnly, handleIntegralSaveOnly } = useSkuBuy(skuInfo)
 const {
-    goodsList,
-    getGoodsList,
+    isLoading,
     loadGoodsData,
     reloadGoodsData,
     onRefresh,
-    listFinishedRef,
+    loadStatus,
+    handleRefreshStore,
     isPullLoadingRef,
     tempGoodsList,
     filterGoodsList,
@@ -143,7 +148,7 @@ const handleCate = (id: string) => {
     modal.value.cateId = id
     filterGoodsList('category')
 }
-const reloadFn = () => {
+const reloadFn = async () => {
     modal.value.cateId = ''
     modal.value.courseTplId = props.courseTplId
     reloadGoodsData()
