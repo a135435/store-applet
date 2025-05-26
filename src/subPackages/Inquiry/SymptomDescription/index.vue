@@ -517,6 +517,7 @@ const onIsOfflineChange = (e: any) => {
     right: 0;
     box-sizing: border-box;
     width: 100%;
+    z-index: 100;
     .prescription-bottom-msg {
       font-size: 24rpx;
       display: flex;
