@@ -157,9 +157,8 @@ const viewPres = async () => {
     const error = JSON.parse(err)
     if (error.formularyErrorEnum == PrescriptionErrEnum.UNDERSTOCK) {
       showDrugAbnormal.value = true;
-      console.log(error.errorMsg, '+++');
-
-      errList.value = error.errorMsg.split("\n");
+      const list = error.errorMsg.split("\n")
+      errList.value = list.map(item => item.slice(2))
       console.log(errList.value, '---');
     } else {
       uni.showToast({
