@@ -149,7 +149,6 @@ export function useTabbar() {
                 pointPage: item.pointPage,
               };
             });
-            navigationList.push(navigationMap[navigationPageEnum[11]]);
           }
         }
       } catch (e) {
