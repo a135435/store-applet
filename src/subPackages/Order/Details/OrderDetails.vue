@@ -51,7 +51,7 @@
             </van-col>
           </van-row>
         </view>
-        <view style="margin: 0rpx 24rpx;" v-if="isShowPrescriptionSteps(OrderData)">
+        <view style="margin: 0rpx 24rpx;" v-if="isShowPrescriptionSteps(OrderData) && OrderData.presVersionType != 1">
           <prescriptionOrderSteps :status="OrderData.presStatus" />
         </view>
         <view v-if="OrderData.attribute!=2" class="details-site">
@@ -355,7 +355,7 @@
           </view>
           <view class="right-button" >
             <van-button round type="primary" 
-              v-if="OrderData.presStatus == PrescriptionStatus.Pending && OrderData.attribute == OrderGoodsAttribute.Prescription"  
+              v-if="OrderData.presStatus == PrescriptionStatus.Pending && OrderData.attribute == OrderGoodsAttribute.Prescription && OrderData.presVersionType != 1"
               @click="toViewPrescription(OrderData.presLink || '',{orderCode:OrderData.code,placeOrder:0,presId:OrderData.presId})" >
               问诊开方
             </van-button>
@@ -368,7 +368,7 @@
         <view class="details-button1" style="grid-template-columns: 1fr 1fr 1fr;" >
           <view class="right-button" style="grid-column: 3">
             <van-button round type="primary" 
-              v-if="OrderData.presStatus == PrescriptionStatus.Pending && OrderData.attribute == OrderGoodsAttribute.Prescription"  
+              v-if="OrderData.presStatus == PrescriptionStatus.Pending && OrderData.attribute == OrderGoodsAttribute.Prescription && OrderData.presVersionType != 1"
               @click="toViewPrescription(OrderData.presLink || '',{orderCode:OrderData.code,placeOrder:1,presId:OrderData.presId})" >
               问诊开方
             </van-button>
