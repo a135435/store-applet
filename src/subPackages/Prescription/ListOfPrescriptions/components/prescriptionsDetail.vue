@@ -5,7 +5,7 @@
       <text style="color: #1677FF;margin: 0 8rpx;">{{ PrescriptionStatus_list[model.status] }}</text>
       <text>{{ Countdown(model.expireTime) }}</text>
     </view>
-    <view class="pre-detail">
+    <view :class="['pre-detail',model.status !== PrescriptionStatus.Available?'pre-detail-height':'']">
       <view class="pre-detail-top">
         <view class="pre-detail-top-department">{{ model.webHospitalName }}</view>
         <view class="pre-detail-top-pre">处方笺</view>
@@ -87,6 +87,7 @@
     </view>
   </view>
   <ToastBanner v-model:show="messageRef.show" :message="messageRef.msg"></ToastBanner>
+  <drugAbnormal v-model:show="showDrugAbnormal"  :errList="errList"/>
 </template>
 
 <script lang="ts" setup>
@@ -101,14 +102,27 @@ import pharmaceuticalInformation from "@/components/PharmaceuticalInformation/ho
 import {useCommon} from "@/hooks";
 import ToastBanner from "@/components/ToastBanner/index.vue";
 import {previewDocumentByUrl} from "@/utils/fileUtils";
-import {Pres} from "@/services/api/Order";
+import {Pres, PresConfirmOrder} from "@/services/api/Order";
 import {PrescriptionStatus} from "@/enum/prescriptionsEnum";
+import DrugAbnormal from "@/subPackages/Inquiry/components/drugAbnormal.vue";
+import {navigateTo} from "@/routes/utils/navigateUtils";
+import {RouteName} from "@/routes/enums/routeNameEnum";
 const { jumpToUrl } = useCommon()
 const {preFrom, PrescriptionStatus_list, Countdown} = pre()
 const messageRef = ref({
   msg:'',
   show:false,
 })
+const enum PrescriptionErrEnum {
+  /** 已使用 */
+  USED = "USED",
+  /** 已失效 */
+  EXPIRED = "EXPIRED",
+  /** 库存不足 */
+  UNDERSTOCK = "UNDERSTOCK"
+}
+const showDrugAbnormal = ref<boolean>(false)
+const errList = ref<string[]>([])
 const ID = ref<string>('')
 // 表单信息
 const model = ref<preObj>(preFrom);
@@ -125,22 +139,36 @@ async function preInt() {
   }
 }
 const viewPres = async () => {
-  const params = {
-    data: {
-      cartItemVOList: model.value.presRpList.map((item)=>{
-        return {
-          productId: item.productId,
-          specId: item.specId,
-          count: item.count,
-        }
-      }),
-    },
-  };
-  const res = await Pres(params)
-  const routeProps = {
-    orderInfo: encodeURIComponent(JSON.stringify(res)),
-  };
-  jumpToUrl('OrderConfirm', routeProps)
+  uni.showLoading({
+    title:'加载中',
+    mask:true,
+    icon:'loading'
+  })
+  PresConfirmOrder(ID.value).then(res => {
+    console.log(res)
+    navigateTo({
+      url: RouteName.OrderConfirm,
+      props: {
+        orderInfo: encodeURIComponent(JSON.stringify(res)),
+        presVersionType:1
+      }
+    })
+  }).catch(err => {
+    const error = JSON.parse(err)
+    if (error.formularyErrorEnum == PrescriptionErrEnum.UNDERSTOCK) {
+      showDrugAbnormal.value = true;
+      console.log(error.errorMsg, '+++');
+
+      errList.value = error.errorMsg.split("\n");
+      console.log(errList.value, '---');
+    } else {
+      uni.showToast({
+        title: `处方单${error.formularyErrorEnum == PrescriptionErrEnum.USED ? "已使用" : "已失效"}`,
+        icon: 'none'
+      })
+    }
+    uni.hideLoading()
+  })
   // jumpToUrl('OrderConfirm',{
   //   orderInfo: orderInfo,
   //   placeOrder:props.placeOrderKey
@@ -323,6 +351,9 @@ onLoad(async (e) => {
 }
 .pre-height{
   height: 100vh;
+}
+.pre-detail-height{
+  height: calc(100vh - 168rpx - 48rpx) !important;
 }
 .footer {
   box-sizing: border-box;
