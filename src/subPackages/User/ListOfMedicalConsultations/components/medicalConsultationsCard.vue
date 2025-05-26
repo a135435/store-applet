@@ -69,6 +69,10 @@ const props = withDefaults(defineProps<Props>(), {
   info: () => ({} as medicalConsultations_list),
 })
 const jumpTo = async () => {
+  uni.showLoading({
+    title: '加载中...',
+    mask: true,
+  })
   getPresStatus(props.info.doctorId).then(async res => {
     if (res.consultationStatus === InquiryStatusEnum.CONSULTING) {
       Object.assign(chatConversationDTO.value, res)
@@ -106,7 +110,7 @@ const jumpTo = async () => {
       mask: true,
     });
   }).finally(() => {
-
+    uni.hideLoading();
   })
 }
 </script>

@@ -149,6 +149,10 @@ const btnShow = () =>{
   showTip.value = true
 }
 const confirmBtn = async () => {
+  await uni.showLoading({
+    title: "加载中...",
+    mask: true,
+  });
   cancelPres(id.value).then(e=>{
     redirectTo({
       url:RouteName.MedicalConsultationFormDetail,
@@ -162,6 +166,8 @@ const confirmBtn = async () => {
       icon: "error",
       mask: true
     });
+  }).finally(()=>{
+    uni.hideLoading();
   })
 }
 const getDetail = async () => {

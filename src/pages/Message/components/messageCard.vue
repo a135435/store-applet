@@ -36,6 +36,10 @@ const props = withDefaults(defineProps<Props>(), {
   info: () => ({} as pageDTODate),
 })
 const jumpTo = async () => {
+  await uni.showLoading({
+    title: "加载中...",
+    mask: true,
+  });
   getPresStatus(props.info.contactUserId).then(async res => {
     if (res.consultationStatus === InquiryStatusEnum.CONSULTING) {
       Object.assign(chatConversationDTO.value, res)
@@ -73,7 +77,7 @@ const jumpTo = async () => {
       mask: true,
     });
   }).finally(() => {
-
+    uni.hideLoading();
   })
 }
 </script>
