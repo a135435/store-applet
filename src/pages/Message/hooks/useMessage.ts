@@ -58,6 +58,8 @@ const watchImChatInstance = () => {
     if (!watchImChatInstanceInit.value){
         console.log('========开启监听========')
         imChatInstance.value.on(IMLiveEventEnum.CONVERSATION_LIST_UPDATED, async (event) => {
+            // 初始化避免监听插入旧消息
+            if(watchImChatInstanceInit.value)return
             let data = JSON.parse(event[0].lastMessage.payload.data)
             let messageData = {
                 lastMsgType: event[0].lastMessage.payload.description,
