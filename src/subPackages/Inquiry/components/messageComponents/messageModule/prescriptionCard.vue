@@ -99,6 +99,7 @@ const handlePay = () => {
     })
   }).catch(err => {
     const error = JSON.parse(err)
+    uni.hideLoading()
     if(error.formularyErrorEnum == PrescriptionErrEnum.UNDERSTOCK){
       showDrugAbnormal.value = true;
       console.log(error.errorMsg,'+++');
@@ -111,7 +112,6 @@ const handlePay = () => {
         icon: 'none'
       })
     }
-    uni.hideLoading()
   })
   
 
