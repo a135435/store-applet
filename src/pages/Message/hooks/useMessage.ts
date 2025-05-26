@@ -6,7 +6,7 @@ import {pageConversation} from "@/services/api/message";
 import {LastContentTypeEnum} from "@/enum/userTypeEnum";
 import {useChat} from "@/hooks/useChat";
 const { imChatInstance, chatInit} = useChat()
-import { IMLiveEventEnum } from "@/enum/IM"
+import {IMLiveEventEnum, SYSMessageTypeEnum} from "@/enum/IM"
 import {getContact, getPresStatus} from "@/services/api/inquiry";
 import {InquiryStatusEnum} from "@/enum/inquiryEnum";
 // 消息列表
@@ -58,8 +58,11 @@ const watchImChatInstance = () => {
     if (!watchImChatInstanceInit.value){
         console.log('========开启监听========')
         imChatInstance.value.on(IMLiveEventEnum.CONVERSATION_LIST_UPDATED, async (event) => {
+            console.log("========event========")
+            console.log(event[0])
             // 初始化避免监听插入旧消息
             if(!watchImChatInstanceInit.value) {
+                watchImChatInstanceInit.value = true
                 return
             }
             let data = JSON.parse(event[0].lastMessage.payload.data)
@@ -70,8 +73,12 @@ const watchImChatInstance = () => {
                 contactUserId: event[0].conversationID.slice(3),
                 unreadCount:event[0].lastMessage.isPeerRead?'1':'',
             }
-            console.log("================")
-            console.log(event[0])
+            // 过滤药师审方不通过,开出处方的系统消息
+            if (data.contentType == SYSMessageTypeEnum.PRESCRIPTION_AUDIT_NOT_PASSED ||
+                data.contentType == SYSMessageTypeEnum.PRESCRIPTION_OPEN
+            ){
+                return
+            }
             let index = messageList.value.findIndex(e => e.contactUserId == messageData.contactUserId)
             if (index == -1) {
                 // 先插入以防同步触发回调
@@ -103,7 +110,6 @@ const watchImChatInstance = () => {
 
             }
         });
-        watchImChatInstanceInit.value = true
     }
 }
 // 消息列表
