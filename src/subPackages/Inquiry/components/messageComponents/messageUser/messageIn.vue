@@ -1,6 +1,6 @@
 <template>
     <view class="message-in">
-        <image class="message-in-avatar" :src="imageUrl" @error="handleError" mode="widthFix" />
+        <image class="message-in-avatar" :src="imageUrl" @error="handleError" mode="scaleToFill" />
         <view class="message-in-content">
             <view class="message-in-content-name">{{ chatConversationDTO.doctorName }}</view>
             <!-- 默认插槽 -->

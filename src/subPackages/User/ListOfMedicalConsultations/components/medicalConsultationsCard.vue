@@ -27,12 +27,12 @@
     <view v-if="props.info.auditFormularyIds &&
     (props.info.consultationStatus === medicalConsultationStatus.InConsultation || props.info.consultationStatus === medicalConsultationStatus.Completed)"
           class="medical-bottom">
-      <view class="medical-bottom-left"
-                  @click.stop="jumpToUrl(props.info.auditFormularyIds.length > 1?'ListOfPrescriptions':'PrescriptionFormDetail',
+      <view class="medical-bottom-right"
+            @click.stop="jumpToUrl(props.info.auditFormularyIds.length > 1?'ListOfPrescriptions':'PrescriptionFormDetail',
                   {id:props.info.auditFormularyIds[0]}
                   )">查看用药</view>
-      <view class="medical-bottom-right"
-                  @click.stop="jumpTo">问诊记录</view>
+      <view class="medical-bottom-left"
+            @click.stop="jumpTo">问诊记录</view>
     </view>
     <view v-else-if="props.info.consultationStatus === medicalConsultationStatus.PendingPayment" class="medical-bottom">
       <view class="medical-bottom-right"

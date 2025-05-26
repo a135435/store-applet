@@ -27,7 +27,7 @@
           &nbsp;
           {{ item.frequencyOfAdministration?frequencyOfAdministration_list[item.frequencyOfAdministration]:item.frequencyOfAdministrationOther }}
           &nbsp;
-          每次{{item.dosage}} {{dosageUnits_list[item.dosage]}}
+          每次{{item.dosage}} {{dosageUnits_list[item.dosage-1]}}
         </view>
       </view>
     </view>
