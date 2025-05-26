@@ -38,7 +38,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, watch, computed, type StyleValue } from "vue";
+import { ref, watch, computed, type StyleValue } from "vue";
 import { onLoad, onShow } from "@dcloudio/uni-app";
 import LoadLoading from "@/components/LoadLoading/index.vue";
 import { useCommon } from "@/hooks";
