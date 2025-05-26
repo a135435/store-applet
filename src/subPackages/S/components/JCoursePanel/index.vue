@@ -139,7 +139,8 @@
         <view class="btn-wrapper">
            <CartBtn />
         </view>
-         <StorePopup v-model:show="storePopupShowRef" :courseDetail="courseDetailReactive" ref="storePopupRef"></StorePopup>
+        {{ storePopupShowRef }}1111
+        <StorePopup v-model:show="storePopupShowRef" :courseDetail="courseDetailReactive" ref="storePopupRef"></StorePopup>
     </view>
 </template>
 <script setup lang="ts">
@@ -155,7 +156,6 @@ import CourseQuestionsWrapper from "@/subPackages/S/Demo/components/CourseQuesti
 import CourseDescWrapper from "@/subPackages/S/Demo/components/CourseDescWrapper/index.vue"
 import CourseCommentWrapper from "@/subPackages/S/Demo/components/CourseCommentWrapper/index.vue"
 import { useExamDetail, CoursePlayType } from "@/hooks/S/useExamDeatil";
-import { useStorePopup } from "@/subPackages/S/Demo/hooks/useStorePopup";
 import { watch } from "vue";
 import { nextTick } from "vue";
 import { convertToISO8601CST } from "@/utils/S/dateUtils";
@@ -173,6 +173,7 @@ import limitMoneySrc from '@/static/images/course/limitMoney.png'
 import StorePopup from "@/subPackages/S/Demo/views/StreamRoomStyleView/components/StorePopup/index.vue";
 // import VirtualNumber from "@/subPackages/S/Demo/components/VirtualNumber/index.vue"
 import CourseTitleWrapper from "@/subPackages/S/components/CourseTitleWrapper/index.vue"
+import { useStorePopup } from "@/subPackages/S/Demo/hooks/useStorePopup";
 import VisitorInfo from "./components/VisitorInfo.vue"
 const enum TabsNameEnum{
     Answer = 0,
@@ -188,9 +189,9 @@ type JCoursePanelProps = {
     useVideoProcessCache?: boolean,
     examMode?: boolean
 }
+const { storePopupRef,storePopupShowRef } = useStorePopup()
 const initialTimestamp = ref(new Date().valueOf())
 const userStore = useUserStore()
-const storePopupShowRef = ref<boolean>(false)
 const isTitleEllipsisRef = ref(false)
 const isShowTitleEllipsisRef = ref(false)
 const { examSystemVarReactive } = useExamSystemVar()
@@ -204,11 +205,9 @@ const tabContentWrapperHeightRef = ref(400)
 // const { calcTabWrapperHeight, tabContentWrapperHeightRef } = useTabWrapperHeight({
 //     courseInfoDomRef: courseInfoDomRef
 // })
-const storePopupRef = ref()
 const { btnWrapperHeightRef } = useBtnWrapperHeight()
 const { courseDetailReactive, examRoomConfigReactive } = useExamDetail()
 const activeRef = ref(getInitTabName())
-const isShowCartRef = ref(false)
 
 function getInitTabName() {
     if (courseDetailReactive.playType == 1) {
@@ -238,9 +237,6 @@ watch(activeRef, (newVal) => {
     })
 }, { immediate: true })
 
-function openGoodsPopup() {
-    storePopupShowRef.value = true
-}
 const props = withDefaults(defineProps<JCoursePanelProps>(), {
     value: () => ({}),
     disabled: false,

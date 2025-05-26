@@ -1,21 +1,19 @@
-import type { Component } from "vue";
 export interface Props {
     show: boolean;
     courseDetail:any;
 }
 
-export type PageType = 'GoodsDetail'|'GoodsList'|'ConfirmOrder'|'EditAddress'|'AddressList'
+export type PageType = 'GoodsDetail'|'GoodsList'|'ConfirmOrder'
 
 /**
- * 1:商品详情 2:商品列表 3:确认订单 4:新增地址 5:地址列表 
+ * 1:商品详情 2:商品列表 3:确认订单
  */
-export type PageNums = 1 | 2 | 3 | 4 | 5 | null
+export type PageNums = 1 | 2 | 3 | null
 
 export interface PageInfo {
     index:number;
     key: PageType;
     title: string;
-    component: Component;
 }
 
 export type GoodsExistIntegralType = 0 | 1

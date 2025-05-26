@@ -2,47 +2,45 @@
 	<!-- 自定义图标 -->
 	<van-popup round v-model:show="_show" closeable teleport="body" close-icon="close" position="bottom"
 		@close="onClose" :safe-area-inset-bottom='safeBottom' lock-scroll>
-		<JLoadingWrapper :show="isLoading">
-			<div class="goods-sku-box">
-				<div class="goods-content">
-					<div class="goods-img">
-						<MaskBanner :is-use-type-mask="true"
-							:type="tempRef.isPublish == 0?'shelves':curGoodsInfo.availStocks == 0 ? 'stock' : curGoodsInfo.isDeleted == 1 ? 'specDeleted': null"
-							v-if="curGoodsInfo.disabled">
-						</MaskBanner>
-						<img :src="tempRef.path || tempRef.firstImg" @click="handlePreviewImage(0)">
-					</div>
-					<div class="content-detail">
-						<GoodsTitle :state="tempRef"></GoodsTitle>
-						<PriceContent :appletProductSpecDTOList='skuList' :is-auto-computed="isAutoComputedPrice"
-							price-key="minPrice" :sku-info="curGoodsInfo" />
-					</div>
+		<div class="goods-sku-box">
+			<div class="goods-content">
+				<div class="goods-img">
+					<MaskBanner :is-use-type-mask="true"
+						:type="tempRef.isPublish == 0 ? 'shelves' : curGoodsInfo.availStocks == 0 ? 'stock' : curGoodsInfo.isDeleted == 1 ? 'specDeleted' : null"
+						v-if="curGoodsInfo.disabled">
+					</MaskBanner>
+					<img :src="tempRef.path || tempRef.firstImg" @click="handlePreViewImage(0)">
 				</div>
-				<div class="sku-list">
-					<TagBtn type="primary" class="tag-item" @click='handleSkuClick(item)' v-for="item in skuList" 
-					:key="item.id" :active='item.id === curSku' :style="customStyleTag">
-						{{ item.name }}
-					</TagBtn>
-				</div>
-				<div class="add-cart">
-					<div class="add-title">数量</div>
-					<div class="add-opt">
-						<NumberBox :value="cartNum" :disabledInput="curGoodsInfo.disabled" :max-stock="curGoodsInfo.availStocks"
-							@update:value='handleStepChange' :maxSize='curGoodsInfo.upper' />
-					</div>
-				</div>
-				<div class="footer-box">
-					<van-button type="default" class="btn" round @click="handleClick"
-						:disabled="!cartNum || curGoodsInfo.disabled">去下单</van-button>
+				<div class="content-detail">
+					<GoodsTitle :state="tempRef"></GoodsTitle>
+					<PriceContent :appletProductSpecDTOList='skuList' :is-auto-computed="isAutoComputedPrice"
+						price-key="minPrice" :sku-info="curGoodsInfo" />
 				</div>
 			</div>
-		</JLoadingWrapper>
+			<div class="sku-list">
+				<TagBtn type="primary" class="tag-item" @click='handleSkuClick(item)' v-for="item in skuList"
+					:key="item.id" :active='item.id === curSku' :style="customStyleTag">
+					{{ item.name }}
+				</TagBtn>
+			</div>
+			<div class="add-cart">
+				<div class="add-title">数量</div>
+				<div class="add-opt">
+					<NumberBox :value="cartNum" :disabledInput="curGoodsInfo.disabled"
+						:max-stock="curGoodsInfo.availStocks" @update:value='handleStepChange'
+						:maxSize='curGoodsInfo.upper' />
+				</div>
+			</div>
+			<div class="footer-box">
+				<van-button type="default" class="btn" round @click="handleClick"
+					:disabled="!cartNum || curGoodsInfo.disabled">去下单</van-button>
+			</div>
+		</div>
 	</van-popup>
 </template>
 
 <script setup lang="ts">
 import { ref, reactive, toRef, computed, watch } from "vue"
-import { showImagePreview } from 'vant';
 import GoodsTitle from "@/components/GoodsTitle.vue"
 import NumberBox from "../NumberBox.vue"
 import PriceContent from "../PriceContent.vue"
@@ -51,7 +49,6 @@ import TagBtn from "../TagBtn/index.vue";
 import { goodsDetail } from "@/services/api/product"
 import { isObject } from "@/utils/isUtils";
 import useCart from "./hooks/useCart";
-import JLoadingWrapper from "@/subPackages/S/components/JLoadingWrapper/index.vue";
 import type { StyleValue } from "vue";
 interface Props {
 	isShowInitCartCount: boolean;
@@ -61,8 +58,8 @@ interface Props {
 	safeBottom: boolean;
 	isAutoComputedPrice: boolean;
 	skuId: string | null;
-	productIdField?:string;
-	isWatchGoods:boolean;
+	productIdField?: string;
+	isWatchGoods: boolean;
 }
 const props = withDefaults(defineProps<Props>(), {
 	isShowInitCartCount: false,
@@ -72,8 +69,8 @@ const props = withDefaults(defineProps<Props>(), {
 	isAutoComputedPrice: false,
 	skuId: null,
 	productId: null,
-	productIdField:'id',
-	isWatchGoods:true
+	productIdField: 'id',
+	isWatchGoods: true
 })
 const emits = defineEmits<{
 	(e: 'update:show', val: boolean): void;
@@ -81,7 +78,7 @@ const emits = defineEmits<{
 	(e: 'update:skuId', val: string): void;
 }>()
 const tempRef = ref({ ...props.state })
-const { handleSave, cartNum, curSku, curGoodsInfo, skuList } = useCart({ goodsInfo: tempRef,productIdField:props.productIdField,isWatchGoods:props.isWatchGoods })
+const { handleSave, cartNum, curSku, curGoodsInfo, skuList } = useCart({ goodsInfo: tempRef, productIdField: props.productIdField, isWatchGoods: props.isWatchGoods })
 const _show = computed({
 	get: () => props.show,
 	set: (val) => emits('update:show', val)
@@ -103,10 +100,10 @@ const handleClick = () => {
 const onClose = () => {
 	_show.value = false
 }
-const handlePreviewImage = (index: number) => {
-	showImagePreview({
-		images: [tempRef.value.path || tempRef.value.firstImg],
-		startPosition: index
+const handlePreViewImage = (index: number = 0) => {
+	uni.previewImage({
+		urls: [tempRef.value.path || tempRef.value.firstImg],
+		current: index
 	})
 }
 const handleStepChange = (val: number) => {
@@ -163,7 +160,6 @@ watch(() => props.skuId, (newVal) => {
 </script>
 
 <style scoped lang="scss">
-
 .shelve {
 	filter: opacity(50%);
 }

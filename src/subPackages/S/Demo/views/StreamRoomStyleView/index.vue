@@ -99,7 +99,7 @@
                     <view class="btn-icon-wrapper"  v-if="courseDetailReactive.questionList.length">
                         <img class='btnIcon' :src="AnswerIconSrc" alt="" @click="questionsPopupRef = true">
                     </view>
-                    <CartBtn :cartShowcase='false'></CartBtn>
+                    <CartBtn></CartBtn>
                 </view>
                 <!-- <view 
                     v-if='courseDetailReactive.exclusiveLinkUrl && isOpenExclusiveLinkRef' 

@@ -1,15 +1,15 @@
 <template>
-    <div class="intagral-warp">
-        <span class="price-prefix" v-if="isPrefix">{{ prefix }}</span>
-        <span class="content-num" :style="priceStyle">{{ props.skuInfo.exchangePoints || 0 }}</span>
-        <span class="content-span" :style="pricePreStyle">积分</span>
+    <view class="intagral-warp">
+        <text class="price-prefix" v-if="isPrefix">{{ prefix }}</text>
+        <text class="content-num" :style="priceStyle">{{ props.skuInfo.exchangePoints || 0 }}</text>
+        <text class="content-text" :style="pricePreStyle">积分</text>
         <template v-if="_price>0">
-            <span class="warp-icon" :style="pricePreStyle">+</span>
-            <span class="price-icon" :style="pricePreStyle">￥</span>
-            <span class="price-num" :style="priceStyle">{{ priceStr }}</span>
-            <div class="price-icon" :style="pricePreStyle">{{ remainderStr }}元</div>
+            <text class="warp-icon" :style="pricePreStyle">+</text>
+            <text class="price-icon" :style="pricePreStyle">￥</text>
+            <text class="price-num" :style="priceStyle">{{ priceStr }}</text>
+            <view class="price-icon" :style="pricePreStyle">{{ remainderStr }}元</view>
         </template>
-    </div>
+    </view>
 </template>
 
 <script setup lang="ts">
@@ -79,17 +79,16 @@ const pricePreStyle = computed<StyleValue>(() => {
 })
 </script>
 
-<style scoped lang="less">
-@import "@/styles/defaultVar.less";
+<style scoped lang="scss">
 .intagral-warp {
-    color: @warning-color;
+    color: var(--error-color);
     margin-right: 10px;
     font-size: 12px;
     font-weight: bold;
     display: flex;
     align-items: baseline;
 
-    span {
+    text {
         display: inline-block;
     }
 

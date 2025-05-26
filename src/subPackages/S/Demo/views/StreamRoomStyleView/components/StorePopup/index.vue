@@ -60,33 +60,7 @@
             @jumpBack="handleBack"
             @pushRouteStock="pushRouteStock"
             v-model:curPage="curPage"
-          ></ConfirmOrder>
-          <EditAddress
-            v-if="curPage == StorePageEnum.EDITADDRESS"
-            :courseTplId="courseDetail.courseTplId"
-            :courseId="courseDetail.id"
-            :courseTitle="courseDetail.title"
-            :pageParams="pageParamsMap[curPage]"
-            @changeTitle="changeTitle"
-            @changeParams="changeParams"
-            @closePopup="handleClose"
-            @jumpBack="handleBack"
-            @pushRouteStock="pushRouteStock"
-            v-model:curPage="curPage"
-          ></EditAddress>
-          <AddressList
-            v-if="curPage == StorePageEnum.ADDRESSLIST"
-            :courseTplId="courseDetail.courseTplId"
-            :courseId="courseDetail.id"
-            :courseTitle="courseDetail.title"
-            :pageParams="pageParamsMap[curPage]"
-            @changeTitle="changeTitle"
-            @changeParams="changeParams"
-            @closePopup="handleClose"
-            @jumpBack="handleBack"
-            @pushRouteStock="pushRouteStock"
-            v-model:curPage="curPage"
-          ></AddressList> -->
+          ></ConfirmOrder> -->
         </Transition>
       </view>
     </view>
@@ -98,8 +72,6 @@ import { ref, computed, watch, onMounted, nextTick } from "vue";
 import GoodsDetail from "./Pages/GoodsDetail/index.vue";
 import GoodsList from "./Pages/GoodsList/index.vue";
 // import ConfirmOrder from "./Pages/ConfirmOrder/index.vue";
-// import EditAddress from "./Pages/EditAddress/index.vue";
-// import AddressList from "./Pages/AddressList/index.vue";
 import type { Props, PageType, PageInfo, PageNums } from "./types";
 import { StorePageEnum } from "@/enum/goodsTypeEnum";
 import { isFunction } from "@/utils/isUtils";
@@ -130,8 +102,6 @@ const initParams = {
   [StorePageEnum.GOODSLIST]: null,
   [StorePageEnum.GOODSDETAIL]: null,
   [StorePageEnum.CONFIRMORDER]: null,
-  [StorePageEnum.ADDRESSLIST]: null,
-  [StorePageEnum.EDITADDRESS]: null,
 };
 //缓存页码参数
 const pageParamsMap = ref<Record<PageNums, any>>({ ...initParams });
@@ -139,39 +109,22 @@ const pageIndexMap = {
   [StorePageEnum.GOODSLIST]: "GoodsList",
   [StorePageEnum.GOODSDETAIL]: "GoodsDetail",
   [StorePageEnum.CONFIRMORDER]: "ConfirmOrder",
-  [StorePageEnum.ADDRESSLIST]: "AddressList",
-  [StorePageEnum.EDITADDRESS]: "EditAddress",
 } satisfies Record<PageNums, PageType>;
 const pageInfoMap = ref<Record<PageType, PageInfo>>({
   GoodsList: {
     index: StorePageEnum.GOODSLIST,
     key: "GoodsList",
     title: "全部商品",
-    component: GoodsList,
   },
   GoodsDetail: {
     index: StorePageEnum.GOODSDETAIL,
     key: "GoodsDetail",
     title: "商品详情",
-    component: GoodsDetail,
   },
   ConfirmOrder: {
     index: StorePageEnum.CONFIRMORDER,
     key: "ConfirmOrder",
     title: "确认订单",
-    component: ConfirmOrder,
-  },
-  AddressList: {
-    index: StorePageEnum.ADDRESSLIST,
-    key: "AddressList",
-    title: "地址列表",
-    component: AddressList,
-  },
-  EditAddress: {
-    index: StorePageEnum.EDITADDRESS,
-    key: "EditAddress",
-    title: "新增地址",
-    component: EditAddress,
   },
 });
 const pageRef = ref(null);

@@ -33,10 +33,9 @@
 
 <script setup lang="ts">
 import { ref, reactive, toRef, computed, watch, nextTick } from "vue"
-import { showImagePreview } from 'vant';
-import GoodsTitle from "../GoodsTitle.vue"
-import IntegralContent from "../IntegralContent.vue"
-import MaskBanner from "../MaskBanner/index.vue";
+import GoodsTitle from "@/components/GoodsTitle.vue"
+import IntegralContent from "@/pages/Category/components/IntegralContent.vue"
+import MaskBanner from "@/components/MaskBanner/index.vue";
 import TagBtn from "../TagBtn/index.vue";
 import { goodsIntergralDetail } from "@/services/api/S/product"
 import { isObject } from "@/utils/isUtils";
@@ -94,9 +93,9 @@ const onClose = () => {
 	_show.value = false
 }
 const handlePreviewImage = (index: number) => {
-	showImagePreview({
-		images: [tempRef.value.path || tempRef.value.firstImg],
-		startPosition: index
+	uni.previewImage({
+		urls: [tempRef.value.path || tempRef.value.firstImg],
+		current: index
 	})
 }
 const handleSkuClick = (val: any) => {

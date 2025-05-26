@@ -110,8 +110,7 @@ watch(() => props.value, (val) => {
 })
 </script>
 
-<style scoped lang="less">
-@import "@/styles/default.less";
+<style scoped lang="scss">
 .disabled{
     filter: opacity(50%);
     cursor: not-allowed;
@@ -151,7 +150,7 @@ watch(() => props.value, (val) => {
 	}
 
 	.sub-btn {
-		background-color: @warning-color;
+		background-color: var(--error-color);
 		color: #fff;
 	}
 }

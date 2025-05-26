@@ -52,7 +52,8 @@
 							<view class="peopleName">{{ defaultAddress.name }}</view>
 							<view class="mobile">{{ defaultAddress.mobile }}</view>
 						</view>
-						<view class="areaInfo">{{ defaultAddress.province + defaultAddress.cityName + defaultAddress.area
+						<view class="areaInfo">{{ defaultAddress.province + defaultAddress.cityName +
+							defaultAddress.area
 							+
 							defaultAddress.town + defaultAddress.address }}</view>
 					</view>
@@ -62,7 +63,7 @@
 
 			<view class="goodsInfo">
 				<view class="title">商品</view>
-				<view class="goodsItem" v-for="( item, index ) in goodsData" :key="index">
+				<view class="goodsItem" v-for="(item, index) in goodsData" :key="index">
 					<view class="goodsImg">
 						<img :src="item.path" />
 					</view>
@@ -83,9 +84,9 @@
 								<span class="priceNumber">{{ getPriceOractivity(item) }}</span>
 							</view>
 							<view class="goodsNumber">
-								<van-stepper v-model="item.count" min="1" :disable-input="true"
-									:max="item.upper" @change="goodsCountChange" v-if="!isIntegral" />
-								<view v-else ><van-icon name="cross" />{{ item.count }}</view>
+								<van-stepper v-model="item.count" min="1" :disable-input="true" :max="item.upper"
+									@change="goodsCountChange" v-if="!isIntegral" />
+								<view v-else><van-icon name="cross" />{{ item.count }}</view>
 							</view>
 						</view>
 					</view>
@@ -136,11 +137,11 @@
 						100).toFixed(2) }}</span></view>
 				</view>
 				<view class="payBtn">
-					<van-button type="primary" round block @click="payFn" :disabled="isWXDesktopEnv()" >{{ !isWXDesktopEnv() ? '提交订单' : '请在手机端下单' }}</van-button>
+					<van-button type="primary" round block @click="payFn">提交订单</van-button>
 				</view>
 			</view>
 
-			<van-dialog v-model:show="showDialog" teleport="body">
+			<!-- <van-dialog v-model:show="showDialog" teleport="body">
 				<view class="dialogContainer">
 					<view class="closeIcon" @click="backLast"> <van-icon name="close" size="20px" color="#999999" />
 					</view>
@@ -165,35 +166,20 @@
 						</view>
 					</view>
 				</template>
-			</van-dialog>
+			</van-dialog> -->
 		</view>
 	</JLoadingWrapper>
-	<payStatusPopup 
-		v-model:showStatusPopup="isInquireEnd" 
-		v-if="isInquireEnd" :paystatus="payStatus" 
-		:isVirtualOrder="goodsData[0]?.isVirtual == 1" 
-		:orderCode="orderCode" 
-		@closePopup="emits('closePopup')" 
-		:isIntegral="isIntegral" 
-	></payStatusPopup>
-	
 </template>
 
 <script lang="ts" setup>
 import { onMounted, reactive, ref, watch } from "vue";
+import useCommon from "@/hooks/useCommon";
+import { AddressTypeEnum } from '@/enum/userTypeEnum'
 import addressIcon from '@/static/images/user/addressIcon.png';
-import { CreateOrder, GetRequestNo, GetOrderAmount, QueryOrderPayment , CreatePointOrder } from "@/services/api/S/confirmOrder";
-import { GetPresctiptDetail } from '@/services/api/s/confirmOrder';
-import { GoodsType , PayTypeEnum , PayStatusEnum } from "../type";
-import { getMallAppId } from "@/services/api//points";
-import { useMemberCenterSystemVar } from "@/views/MemberCenter/hooks/useMemberCenterSystemVar";
-const { memberCenterSystemSystemVarReactive } = useMemberCenterSystemVar();
-import { createCacheStorage } from "@/utils/cache/storageCache";
-import { CacheConfig } from "@/utils/cache/config";
-import { wxSdkInit } from "@/utils/wxSDKUtils";
-import { isIOSEnv } from "@/utils/isUtils";
+import { CreateOrder, GetRequestNo, GetOrderAmount, QueryOrderPayment, CreatePointOrder } from "@/services/api/S/confirmOrder";
+import { GetPresctiptDetail } from '@/services/api/S/confirmOrder';
+import { GoodsType, PayTypeEnum, PayStatusEnum } from "../type";
 import { useSystemStoreWithoutSetup } from "@/stores/modules/system";
-import { getJSSDKConfig } from "@/services/api/account";
 import JLoadingWrapper from "@/subPackages/S/components/JLoadingWrapper/index.vue"
 const systemStore = useSystemStoreWithoutSetup();
 const isLoading = ref(false);
@@ -201,9 +187,7 @@ import { useUserStoreWithoutSetup } from "@/stores/S/user";
 const userStore = useUserStoreWithoutSetup();
 import type { PageNums } from "../../../types";
 import { StorePageEnum } from "@/enum/goodsTypeEnum";
-import {AddressTypeEnum } from "../../AddressList/type";
 import UserPayment from "../hooks/payment"
-import payStatusPopup from "../../../components/payStatusPopup.vue"
 const emits = defineEmits<{
 	'closePopup': [],
 	'jumpBack': [],
@@ -211,8 +195,8 @@ const emits = defineEmits<{
 	'changeParams': [PageNums, any],
 	'update:curPage': [any],
 }>()
-const {paymentFn,getPayStatusFn,WXPayFn,WXPayIntegralFn,payStatus,isPendingStatus , isInquireEnd , reuseNum , showStatusPopup , showPayFailPopup } = UserPayment(emits);
-
+const { paymentFn, getPayStatusFn, WXPayFn, WXPayIntegralFn, payStatus, isPendingStatus, isInquireEnd, reuseNum, showStatusPopup, showPayFailPopup } = UserPayment(emits);
+const { jumpToUrl } = useCommon()
 const initialTimestamp = ref(new Date().valueOf())
 const form_static = ref<boolean>(true);
 // 输入框校验
@@ -220,7 +204,7 @@ const validationRules = {
 	mobile: /^1[3456789]\d{9}$/,
 	name: /^[\u4E00-\u9FA5a-zA-Z\d]{1,18}$/,
 };
-const inputChange = (key: string | number, e:string) => {
+const inputChange = (key: string | number, e: string) => {
 	defaultAddress[key] = e;
 	// 存在空格再次赋值清空格触发视图更新
 	if (defaultAddress[key].indexOf(" ") != -1)
@@ -236,81 +220,29 @@ const errors = reactive({
 	mobile: true,
 	csWxNickname: true
 })
-onMounted(() => {
-	getSDKParmas();
-})
-async function initJSSDK() {
-	const _url = isIOSEnv() ? systemStore.entryUrl : `${window.location.origin}${route.fullPath}`
-	try {
-		const { signature, nonceStr, timestamp } = await getJSSDKConfig(_url)
-		try {
-			const stateCache = createCacheStorage(CacheConfig.State);
-			const _stateInfo = stateCache.get();
-			const JSSDK_Config_params = {
-				debug: false,
-				appId: _stateInfo.appId,
-				timestamp, // 必填，生成签名的时间戳
-				nonceStr, // 必填，生成签名的随机串
-				signature,// 必填，签名
-				jsApiList: [],
-				openTagList: ['wx-open-launch-weapp']
-			}
-			try {
-				try {
-					await wxSdkInit(JSSDK_Config_params)
-					return true
-				}
-				catch (err) {
-					console.log('Init WeChat JSSDK error:', err);
-					return false
-				}
-			}
-			catch (err) {
-				console.log('Init WeChat JSSDK error:', err);
-				return false
-			}
-		}
-		catch (err) {
-			console.log('getJSSDKConfig:', err);
-		}
-	}
-	catch (e) {
-
-	}
-}
-
-const mallAppidRef = ref('');
-const initJSSDKFlagRef = ref(false)
-const getSDKParmas = async () => {
-	mallAppidRef.value = await getMallAppId()
-	initialTimestamp.value = new Date().valueOf();
-	initJSSDKFlagRef.value = await initJSSDK()
-
-}
-
 interface PageParams {
-		placeOrder: string;				// 是否代下单
-		isIntegral?: string;			// 是否积分商品
-		orderInfo?: {
-			orderInfo: any;					// 订单信息 包括地址信息
-			customerAddressDTO: any			// 收货人信息
-			cartItemDTOList: any				// 商品项
-			money
-			goodsAmount
-			totalPoints
-			shippingFee: number  			// 运费
-			returnPoints: number 			// 返还积分
-			presId,
-		}
+	placeOrder: string;				// 是否代下单
+	isIntegral?: string;			// 是否积分商品
+	orderInfo?: {
+		orderInfo: any;					// 订单信息 包括地址信息
+		customerAddressDTO: any			// 收货人信息
+		cartItemDTOList: any				// 商品项
+		money
+		goodsAmount
+		totalPoints
+		shippingFee: number  			// 运费
+		returnPoints: number 			// 返还积分
+		presId,
 	}
+}
 
 interface Props {
-	inheritAttrs:boolean,
-	pageParams:PageParams,
-	
-	courseInfo?:{
-		courseId:string,
-    	title:string
+	inheritAttrs: boolean,
+	pageParams: PageParams,
+
+	courseInfo?: {
+		courseId: string,
+		title: string
 	}
 }
 
@@ -321,7 +253,10 @@ const getPayMentType = () => {
 			showDialog.value = false
 			emits('closePopup')
 		} else {
-			message.createMessageError('未支付，请先支付')
+			uni.showToast({
+				title: '未支付，请先支付',
+				icon: 'none'
+			})
 		}
 	}).catch((err) => {
 		console.log(err);
@@ -335,7 +270,7 @@ const backLast = () => {
 }
 
 const props = withDefaults(defineProps<Props>(), {
-    inheritAttrs: false
+	inheritAttrs: false
 })
 
 // 商品名称拼接
@@ -365,23 +300,29 @@ const goodsCountChange = (value: string, detail: { name: string }) => {
 		isLoading.value = true
 		GetOrderAmount({ cartItemVOList: goodsData.value }).then(res => {
 			if (res.errMsg) {
-				message.createMessageError(res.errMsg)
+				uni.showToast({
+					title: res.errMsg,
+					icon: 'none'
+				})
 			}
 			goodsData.value = res.cartItemDTOList;
-			Object.assign(cacheParameters.value.orderInfo,res)
+			Object.assign(cacheParameters.value.orderInfo, res)
 			money.value = res.money;
 			returnPoints.value = res.returnPoints;
 			goodsAmount.value = res.goodsAmount;
 			shippingFee.value = res.shippingFee;
 		}).catch(err => {
-			message.createMessageError(err)
+			uni.showToast({
+				title: err,
+				icon: 'none'
+			})
 		}).finally(() => {
 			isLoading.value = false
 		})
 	}, 300)
 }
 
-watch(()=>isInquireEnd.value,(newV)=>{
+watch(() => isInquireEnd.value, (newV) => {
 	// if (newV) emits('closePopup')
 })
 
@@ -433,7 +374,7 @@ watch(() => props.pageParams, (e) => {
 	cacheParameters.value = JSON.parse(JSON.stringify(e));
 	const params = cacheParameters.value.orderInfo
 	// console.log(cacheParameters.value,'+++++++++++++++++++++');
-	
+
 	placeOrder.value = cacheParameters.value.placeOrder
 	if (!!params.customerAddressDTO) {
 		Object.assign(defaultAddress, params.customerAddressDTO)
@@ -441,7 +382,7 @@ watch(() => props.pageParams, (e) => {
 	} else {
 		isDefaultAddress.value = false
 	}
-	if (!defaultAddress.mobile && !userStore.userInfo.mobile?.includes("*") ) defaultAddress.mobile = userStore.userInfo.mobile;
+	if (!defaultAddress.mobile && !userStore.userInfo.mobile?.includes("*")) defaultAddress.mobile = userStore.userInfo.mobile;
 	if (!defaultAddress.csWxNickname) defaultAddress.csWxNickname = userStore.userInfo.name;
 	isIntegral.value = cacheParameters.value.isIntegral == '1'
 	goodsData.value = params.cartItemDTOList
@@ -459,17 +400,25 @@ const payFn = () => {
 	if (goodsData.value[0]?.isVirtual == 1) {
 		if (!defaultAddress.name || !defaultAddress.csWxNickname || !defaultAddress.mobile) {
 			form_static.value = false;
-			message.createMessageError(`请完善订单信息`)
+			uni.showToast({
+				title: '请完善订单信息',
+				icon: 'none',
+			})
 			return;
 		}
 		if (!errors.csWxNickname || !errors.mobile || !errors.name) {
-			message.createMessageError(`请输入正确的基本信息`)
+			uni.showToast({
+				title: '请输入正确的基本信息',
+				icon: 'none',
+			})
 			return;
 		}
 	} else {
 		if (!isDefaultAddress.value) {
-			message.createMessageError(`请设置收货地址`)
-
+			uni.showToast({
+				title: '请设置收货地址',
+				icon: 'none',
+			})
 			return
 		}
 	}
@@ -479,7 +428,7 @@ const payFn = () => {
 		money: money.value,
 		payType: 2,
 		...(presId.value ? { presId: presId.value } : {}),
-		sgCourseEntityVO:props.courseInfo
+		sgCourseEntityVO: props.courseInfo
 	}
 	reuseNum.value = 0
 	isLoading.value = true
@@ -507,11 +456,10 @@ const memberCreateOrder = (createOrderData) => {
 		orderCode.value = res?.value || res
 		// showDialog.value = true;
 		isLoading.value = false;
-		const backUrl = `${location.origin}${route.fullPath}&isFuyou=1&orderCode=${res?.value || res}&isVirtualOrder=${goodsData.value[0]?.isVirtual}`
-		WXPayFn(orderCode.value ,res['request-no'],backUrl)
+		// const backUrl = `${location.origin}${route.fullPath}&isFuyou=1&orderCode=${res?.value || res}&isVirtualOrder=${goodsData.value[0]?.isVirtual}`
+		// WXPayFn(orderCode.value, res['request-no'], backUrl)
 	}).catch((err) => {
-		console.log(err,'ERERER');
-		
+		console.log(err, 'ERERER');
 		isTwo409(err)
 	})
 }
@@ -519,20 +467,20 @@ const memberCreateOrder = (createOrderData) => {
 const createPlaceOrder = (createOrderData) => { }
 // 积分商品订单
 const integralGoodsOrder = (createOrderData) => {
-	CreatePointOrder(createOrderData, requestNo.value).then(res=>{
+	CreatePointOrder(createOrderData, requestNo.value).then(res => {
 		orderCode.value = res.code
 		isLoading.value = false;
 
 		if (res.payType == PayTypeEnum.PointPay) {
-			showStatusPopup(res.code ,PayStatusEnum.SUCCESS)
-		}else{
-			const backUrl = `${location.origin}${route.fullPath}&isFuyou=1&orderCode=${res?.value || res}&isVirtualOrder=${goodsData.value[0]?.isVirtual}`
-			WXPayIntegralFn(orderCode.value,res['request-no'],backUrl)
+			showStatusPopup(res.code, PayStatusEnum.SUCCESS)
+		} else {
+			// const backUrl = `${location.origin}${route.fullPath}&isFuyou=1&orderCode=${res?.value || res}&isVirtualOrder=${goodsData.value[0]?.isVirtual}`
+			// WXPayIntegralFn(orderCode.value, res['request-no'], backUrl)
 		}
-	}).catch(err=>{
-		console.log(err,'err');
+	}).catch(err => {
+		console.log(err, 'err');
 		isTwo409(err)
-		
+
 	})
 }
 
@@ -545,7 +493,10 @@ const isTwo409 = (err) => {
 			GetRequestNoFn()
 		} else {
 			reuseNum.value = 0;
-			message.createMessageError(`${err}`)
+			uni.showToast({
+				title: `${err}`,
+				icon: 'none',
+			})
 			isLoading.value = false
 		}
 	} else {
@@ -562,19 +513,29 @@ const GetRequestNoFn = () => {
 		requestNo.value = res
 		payFn()
 	}).catch((err) => {
-		message.createMessageError(`获取幂等性id失败${err}`)
+		uni.showToast({
+			title: `获取幂等性id失败${err}`,
+			icon: 'none',
+		})
 	})
 }
 
 // 跳转到地址列表页面
 const toAddAddressList = () => {
-    emits('pushRouteStock', StorePageEnum.CONFIRMORDER);
+	emits('pushRouteStock', StorePageEnum.CONFIRMORDER);
 	if (isDefaultAddress.value) {
-		emits('changeParams', StorePageEnum.ADDRESSLIST , {type:AddressTypeEnum.orderAdd , confirmParams:cacheParameters.value});
-    	emits('update:curPage', StorePageEnum.ADDRESSLIST);
-	}else{
-		emits('changeParams', StorePageEnum.EDITADDRESS , {type:AddressTypeEnum.orderAdd , confirmParams:cacheParameters.value});
-    	emits('update:curPage', StorePageEnum.EDITADDRESS);
+		jumpToUrl('UserAddress', {
+			type: AddressTypeEnum.add,
+			...cacheParameters.value
+		})
+		// emits('changeParams', StorePageEnum.ADDRESSLIST , {type:AddressTypeEnum.orderAdd , confirmParams:cacheParameters.value});
+	} else {
+		jumpToUrl('UserAddress', {
+			type: AddressTypeEnum.edit,
+			...cacheParameters.value
+		})
+		// emits('changeParams', StorePageEnum.EDITADDRESS , {type:AddressTypeEnum.orderAdd , confirmParams:cacheParameters.value});
+		// emits('update:curPage', StorePageEnum.EDITADDRESS);
 	}
 }
 
