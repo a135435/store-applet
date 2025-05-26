@@ -15,7 +15,7 @@ import MessageContainer from "@/subPackages/Inquiry/components/messageContainer.
 import { messageFlowEnum } from "@/enum/inquiryEnum";
 import { onLoad, onHide , onUnload } from "@dcloudio/uni-app";
 import { useChat } from "@/hooks/useChat";
-const { chatInit, chatConversationDTO, getLoginUserID,getOnlineMessage } = useChat()
+const { chatInit, chatConversationDTO, getLoginUserID,getOnlineMessage, getOfflineMessage } = useChat()
 import { getPresCardInfo, getPresStatus } from "@/services/api/inquiry";
 import { CustomMessageTypeEnum, SYSMessageTypeEnum } from "@/enum/IM";
 import { RouteName } from "@/routes/enums/routeNameEnum"
@@ -120,9 +120,8 @@ const getPresCardInfoFn = async () => {
         waitMessageList.value[0].payload.data = JSON.stringify({content:JSON.stringify(res)});
         waitMessageList.value[0].time = dayjs(res.createTime).unix();
         
-        if(res.consultationStatus === InquiryStatusEnum.WAITING){
-            startPolling();
-        }
+        startPolling();
+        
         console.log(waitMessageList.value,'问诊卡数据');
         
     } catch (err) {
@@ -144,6 +143,21 @@ const getPresCardInfoFn = async () => {
     } finally {
         isLoading.value = false;
     }
+}
+
+/** 已完成问诊单处理 */
+const handleCompleted = (res:any) => {
+    stopPolling();
+    chatConversationDTO.value.doctorId = doctorId.value
+    Object.assign(chatConversationDTO.value, res);
+    getOfflineMessage().then((res) => {
+        redirectTo({
+            url: RouteName.InquiryChat,
+            props:{
+                doctorId: doctorId.value,
+            }
+        });
+    })
 }
 
 /** 开始轮询 */
@@ -178,6 +192,10 @@ const getPresStatusFn = async () => {
             chatConversationDTO.value.doctorId = doctorId.value
             Object.assign(chatConversationDTO.value, res);
             await chatInitFn(res.imUserId, res.imUserSig);
+        }
+
+        if (res.consultationStatus === InquiryStatusEnum.COMPLETED) {
+            handleCompleted(res);
         }
     } catch (err) {
         // 如果仍在轮询状态，继续下一次轮询

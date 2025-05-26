@@ -214,8 +214,10 @@ export class IMChat extends IMSDK {
             // 网络状态发生改变 连接成功
             if(event == IMNetworkStateEnum.NET_STATE_CONNECTED){
                 isNotNetwork.value = false
+                console.log('网络状态发生改变 连接成功');
+                
                 // 重新初始化
-                this.anewInit(false)
+                // this.anewInit(false)
             }
         })
         
@@ -316,7 +318,10 @@ export class IMChat extends IMSDK {
                     const resp = await this._instance.getMessageList({conversationID:ImConversationID})
                     console.log('IM侧历史消息',resp);
                     
-                    if (isEmpty(resp.data.messageList)) return;
+                    if (isEmpty(resp.data.messageList)) {
+                        this.getIMComment(messageList.value)
+                        return
+                    };
                     /** 截取最后五条消息 ，并使用ID来判断 确保没在messageList中纯在 并且JSON.parse(item.payload.data).conversationId == inquiryconversationID */
                     const filterMessageList = resp.data.messageList.slice(-5).filter((item)=>{
                         if (item.type != TIM.TYPES.MSG_CUSTOM) return false;
@@ -327,8 +332,6 @@ export class IMChat extends IMSDK {
                 }, 10);
             })
             
-            
-            
         } catch (error) {
             console.error('获取历史消息异常:', error);
         }
@@ -336,10 +339,9 @@ export class IMChat extends IMSDK {
 
     /** 消息加工回显*/
     private messageProcessFn(data) {
+        console.log('IM侧接收到新消息,状态判断前',data,this.consultationStatus);
         if(this.consultationStatus != InquiryStatusEnum.CONSULTING) return
         let comment = [...data]
-        console.log('IM侧接收到新消息',comment);
-        
         
         this.getIMComment(comment)
     }
