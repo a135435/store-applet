@@ -66,7 +66,7 @@ const watchImChatInstance = () => {
                 lastContent: data.content,
                 lastContentTime: formatTimeToCommentDisplay(event[0].lastMessage.lastTime),
                 contactUserId: event[0].conversationID.slice(3),
-                unreadCount:event[0].lastMessage.isPeerRead?'':'1',
+                unreadCount:event[0].lastMessage.isPeerRead?'1':'',
             }
             console.log("================")
             console.log(event[0])
