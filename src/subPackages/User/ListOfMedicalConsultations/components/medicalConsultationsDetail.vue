@@ -111,7 +111,7 @@
       </view>
     </view>
   </view>
-  <van-dialog id="van-dialog" customClass="my-custom-class" @confirm="confirmBtn"/>
+  <TipModal v-model:show="showTip" desc="取消订单" @onOk="confirmBtn"/>
 </template>
 
 <script lang="ts" setup>
@@ -124,14 +124,15 @@ import medicalConsultations from "../hooks/index"
 import {useCommon} from "@/hooks";
 import type {medicalConsultations_detail} from "@/subPackages/User/ListOfMedicalConsultations/hooks/type";
 import {cancelPres, getPresDetail} from '@/services/api/user';
-import Dialog from "@/wxcomponents/vant/dialog/dialog";
 import {medicalConsultationStatus} from "@/enum/medicalConsultationEnum";
+import TipModal from "@/subPackages/User/ListOfMedicalConsultations/components/Tip.vue";
 const {
   consultationStatus_List,
   afterSaleStatic
 } = medicalConsultations()
 const { handleBack } = useCommon()
 const id = ref<string>('')
+const showTip = ref<boolean>(false)
 const model = ref<medicalConsultations_detail>({
   id: "",
   createTime: "",
@@ -145,11 +146,7 @@ const model = ref<medicalConsultations_detail>({
 })
 const count = ref<number>(0)
 const btnShow = () =>{
-  Dialog.confirm({
-    title: '取消订单',
-    message: '',
-    confirmButtonColor:'#1677FF',
-  })
+  showTip.value = true
 }
 const confirmBtn = async () => {
   cancelPres(id.value).then(e=>{
