@@ -5,7 +5,7 @@
       <image mode="aspectFill" :src="cardInfo.firstImg"></image>
     </view>
     <view class="card-content">
-      <GoodsTitle :state="cardInfo" :custom-style="{fontSize: '28rpx'}">
+      <GoodsTitle :state="cardInfo" :custom-style="{ fontSize: '28rpx' }">
       </GoodsTitle>
       <view class="content-footer">
         <view class="footer-left">
@@ -14,9 +14,12 @@
           </IntegralContent>
           <PriceContent v-else :is-prefix="true" prefix="直播价" :price="minSkuInfo.minPrice" />
         </view>
-        <van-button class="footer-right" :disabled="totalStock == 0" color="var(--error-color-gradient)" type="danger" @click.stop="handleClick" size="small" round>
-          {{ btnText }}
-        </van-button>
+        <view @click.stop="handleClick">
+          <van-button class="footer-right" :disabled="totalStock == 0" color="var(--error-color-gradient)" type="danger"
+            size="small" round>
+            {{ btnText }}
+          </van-button>
+        </view>
       </view>
     </view>
   </view>
@@ -75,13 +78,11 @@ const totalStock = computed(() => {
   }, 0);
 })
 const handleClick = () => {
-  console.log(1111);
   emits('Evbuy', props.cardInfo.id || props.cardInfo.productId)
 }
 </script>
 
 <style lang="scss" scoped>
-
 .card {
   width: 100%;
   background-color: #fff;

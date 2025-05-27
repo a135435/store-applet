@@ -139,36 +139,8 @@
                     <van-button type="primary" round block @click="payFn">提交订单</van-button>
                 </view>
             </view>
-
-            <!-- <van-dialog v-model:show="showDialog" teleport="body">
-				<view class="dialogContainer">
-					<view class="closeIcon" @click="backLast"> <van-icon name="close" size="20px" color="#999999" />
-					</view>
-					<view class="dialogText">下单成功，将打开收银台界面付款</view>
-				</view>
-
-				<template #footer>
-					<view class="btnContainer">
-						<wx-open-launch-weapp v-if="mallAppidRef && initJSSDKFlagRef" :appid="mallAppidRef"
-							:env-version="memberCenterSystemSystemVarReactive.isOpenMallRelease ? 'release' : 'trial'"
-							:path="'pages/Pay/index?isLiveStream=1&orderCode=' + orderCode"
-							style="border-radius: 30px;width: 126px;border: 1px solid #FF4D00">
-							<view is='vue:script' type="text/wxtag-template">
-								<view style="height: 40px;line-height: 40px;text-align: center;color: #FF4D00">
-									前往收银台
-								</view>
-							</view>
-						</wx-open-launch-weapp>
-						<view @click="getPayMentType" style="box-sizing: border-box;height: 40px;line-height: 40px;background: linear-gradient(90deg, #FF8A00 0%, #FF4D00 100%);border-radius: 20px;text-align: center;color: white;
-							width: 126px;">
-							我已支付
-						</view>
-					</view>
-				</template>
-			</van-dialog> -->
         </view>
     </JLoadingWrapper>
-    <!-- <confirmOrder :pageParams="pageParams" :courseInfo="{courseId,title:courseTitle}" @changeParams="" ></confirmOrder> -->
 </template>
 
 <script setup lang="ts">
@@ -185,8 +157,6 @@ import { useUserStoreWithoutSetup } from "@/stores/S/user";
 const userStore = useUserStoreWithoutSetup();
 import type { PageNums } from "../../types";
 import { StorePageEnum, GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
-// import UserPayment from "../hooks/payment"
-// const { paymentFn, getPayStatusFn, WXPayFn, WXPayIntegralFn, payStatus, isPendingStatus, isInquireEnd, reuseNum, showStatusPopup, showPayFailPopup } = UserPayment(emits);
 const { jumpToUrl, redirectToUrl } = useCommon()
 // 错误信息
 const errors = reactive({
@@ -250,26 +220,6 @@ const inputChange = (key: string | number, e: string) => {
         errors[key] = validationRules[key].test(defaultAddress[key]);
     }
 };
-const getPayMentType = () => {
-    isLoading.value = true
-    QueryOrderPayment({ orderCode: orderCode.value, payType: 1 }).then((res) => {
-        if (res.state == "SUCCESS") {
-            showDialog.value = false
-            emits('closePopup')
-        } else {
-            uni.showToast({
-                title: '未支付，请先支付',
-                icon: 'none'
-            })
-        }
-    }).catch((err) => {
-        console.log(err);
-    }).finally(() => {
-        isLoading.value = false
-    })
-
-}
-
 // 商品名称拼接
 const productStr = (item) => {
     let ansName = ''
@@ -420,7 +370,8 @@ const payFn = () => {
         money: money.value,
         payType: 2,
         ...(presId.value ? { presId: presId.value } : {}),
-        sgCourseEntityVO: courseInfo.value
+        sgCourseEntityVO: courseInfo.value,
+        // presVersionType:0
     }
     reuseNum.value = 0
     isLoading.value = true
@@ -447,8 +398,11 @@ const memberCreateOrder = (createOrderData) => {
     CreateOrder(createOrderData, requestNo.value).then((res) => {
         // 跳转到收银台页面	
         redirectToUrl('Pay', { orderCode: res })
-        uni.hideLoading()
-    }).catch((err) => { isTwo409(err) })
+        isLoading.value = false
+    }).catch((err) => { 
+        isTwo409(err)
+        isLoading.value = false
+     })
 }
 // 代下单创建订单
 const createPlaceOrder = (createOrderData) => { }
@@ -457,10 +411,10 @@ const integralGoodsOrder = (createOrderData) => {
     CreatePointOrder(createOrderData, requestNo.value).then(res => {
         const url = res.payType == 4 ? 'OrderDetail' : 'Pay'
         redirectToUrl(url, { orderCode: res.code, isIntegral: GoodsExistIntegralEnum.Exist })
-        uni.hideLoading()
-
+        isLoading.value = false
     }).catch(err => {
         isTwo409(err)
+        isLoading.value = false
     })
 }
 

@@ -28,6 +28,7 @@ export default function ({
 }: Props) {
   const cartNum = ref<number>(1);
   const curSku = ref<string>("");
+  const isLoading = ref<boolean>(false);
   const skuList = computed<any[]>(() => {
     let list = [];
     if (existIntegral?.value == GoodsExistIntegralEnum.Exist) {
@@ -97,23 +98,20 @@ export default function ({
           ],
         },
       };
-      uni.showLoading({
-        title: "",
-        mask: true,
-      });
+      isLoading.value = true;
       const notPresRes = await nonPres(params);
-      uni.hideLoading();
       const routeInfo: GoodsDetailRouteParams = {
         orderInfo: notPresRes,
         isIntegral: GoodsExistIntegralEnum.NotExist,
       };
       callback && callback(routeInfo);
     } catch (error) {
-      uni.hideLoading();
       uni.showToast({
         title: `${error}`,
         icon: "none",
       });
+    } finally {
+      isLoading.value = false;
     }
   };
   const handleSave = (callback?: (info: any) => void) => {
@@ -203,5 +201,6 @@ export default function ({
     isExistActivePrice,
     setMinSkuData,
     setSkuInfo,
+    isLoading
   };
 }

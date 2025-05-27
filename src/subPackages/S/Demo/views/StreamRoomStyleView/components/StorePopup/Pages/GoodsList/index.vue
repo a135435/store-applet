@@ -18,7 +18,7 @@
             :refresher-triggered="isPullLoadingRef" :refresher-threshold="100" @refresherrefresh="onRefresh"
             class="content-wrapper" @scrolltolower="loadGoodsData">
             <view class="card-info" v-for="item in tempGoodsList" @click="handleDetail(item)" :key="item.id">
-                <Card :exist-integral="convertIntegralType(item.productType)" :key="item.id"
+                <Card :exist-integral="convertIntegralType(item.productType)"
                     :card-info="item" @Evbuy="handleBuy" />
             </view>
             <LoadLoading :show="isLoading" :status="loadStatus" />
@@ -92,6 +92,7 @@ const handleSearch = () => {
     filterGoodsList('keyword')
 }
 const handleDetail = (info: any) => {
+    console.log('handleDetail',info);
     emits('changeParams', StorePageEnum.GOODSDETAIL, {
         id: info.productId,
         isIntegral: convertIntegralType(info.productType),
@@ -101,6 +102,7 @@ const handleDetail = (info: any) => {
 }
 //立即购买
 const handleBuy = (id: string) => {
+    console.log('handleBuy');
     //获取当前id的数据
     const curGoods = tempGoodsList.value.find((i: any) => (i.id || i.productId) === id) || {}
     let list = []
@@ -149,6 +151,8 @@ const handleCate = (id: string) => {
     filterGoodsList('category')
 }
 const reloadFn = async () => {
+    showIntegralModal.value = false
+    showSku.value = false
     modal.value.cateId = ''
     modal.value.courseTplId = props.courseTplId
     reloadGoodsData()

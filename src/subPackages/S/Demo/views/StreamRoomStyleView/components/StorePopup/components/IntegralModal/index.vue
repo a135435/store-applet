@@ -2,32 +2,34 @@
 	<!-- 自定义图标 -->
 	<van-popup round v-model:show="_show" closeable close-icon="close" position="bottom" @close="onClose"
 		:safe-area-inset-bottom='safeBottom' lock-scroll>
-		<view class="goods-sku-box">
-			<view class="goods-content">
-				<view class="goods-img">
-					<MaskBanner :is-use-type-mask="true"
-						:type="tempRef.isPublish == 0 ? 'shelves' : curGoodsInfo.availStocks == 0 ? 'stock' : curGoodsInfo.isDeleted == 1 ? 'specDeleted' : null"
-						v-if="curGoodsInfo.disabled">
-					</MaskBanner>
-					<image :src="tempRef.path || tempRef.firstImg" @click="handlePreviewImage(0)" mode="aspectFill">
-					</image>
+		<JLoadingWrapper :show="isLoading">
+			<view class="goods-sku-box">
+				<view class="goods-content">
+					<view class="goods-img">
+						<MaskBanner :is-use-type-mask="true"
+							:type="tempRef.isPublish == 0 ? 'shelves' : curGoodsInfo.availStocks == 0 ? 'stock' : curGoodsInfo.isDeleted == 1 ? 'specDeleted' : null"
+							v-if="curGoodsInfo.disabled">
+						</MaskBanner>
+						<image :src="tempRef.path || tempRef.firstImg" @click="handlePreviewImage(0)" mode="aspectFill">
+						</image>
+					</view>
+					<view class="content-detail">
+						<GoodsTitle :state="tempRef" />
+						<IntegralContent :sku-info="curGoodsInfo"></IntegralContent>
+					</view>
 				</view>
-				<view class="content-detail">
-					<GoodsTitle :state="tempRef" />
-					<IntegralContent :sku-info="curGoodsInfo"></IntegralContent>
+				<view class="sku-list">
+					<TagBtn class="tag-item" @click='handleSkuClick(item)' v-for="item in skuList" :key="item.specId"
+						:active='item.id === curSku' type="primary" :custom-style="customStyleTag">
+						{{ item.name || item.specName }}
+					</TagBtn>
+				</view>
+				<view class="footer-box">
+					<van-button type="warning" custom-style='width: 100%;' round @click="handleClick"
+						:disabled="!curSku || curGoodsInfo.disabled">立即兑换</van-button>
 				</view>
 			</view>
-			<view class="sku-list">
-				<TagBtn class="tag-item" @click='handleSkuClick(item)' v-for="item in skuList" :key="item.specId"
-					:active='item.id === curSku' type="primary" :custom-style="customStyleTag">
-					{{ item.name || item.specName }}
-				</TagBtn>
-			</view>
-			<view class="footer-box">
-				<van-button type="warning" custom-style='width: 100%;' round @click="handleClick"
-					:disabled="!curSku || curGoodsInfo.disabled">立即兑换</van-button>
-			</view>
-		</view>
+		</JLoadingWrapper>
 	</van-popup>
 </template>
 
@@ -37,6 +39,7 @@ import GoodsTitle from "@/components/GoodsTitle.vue"
 import IntegralContent from "@/pages/Category/components/IntegralContent.vue"
 import MaskBanner from "@/components/MaskBanner/index.vue";
 import TagBtn from "../TagBtn/index.vue";
+import JLoadingWrapper from "@/subPackages/S/components/JLoadingWrapper/index.vue"
 import { goodsIntergralDetail } from "@/services/api/S/product"
 import { isObject } from "@/utils/isUtils";
 import { useIntegral } from "./hooks";

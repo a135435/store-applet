@@ -109,11 +109,12 @@ export default function ({ goodsInfo, isWatchGoods = true }: Props) {
       };
       callback && callback(routeProps);
     } catch (error) {
-      uni.hideLoading();
       uni.showToast({
         title: `${error}`,
         icon: "none",
       });
+    } finally {
+      isLoading.value = false;
     }
   };
 

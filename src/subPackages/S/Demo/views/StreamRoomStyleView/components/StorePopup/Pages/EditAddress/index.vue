@@ -2,28 +2,30 @@
     <view class="verify">
         <view class="form">
             <van-field  label="收件人" title-width="75px" required :border="false"
-                v-model="form.name" :error-message="errors.name" placeholder="输入收件人" >
+                :value="form.name" @change="onChange('name', $event)" :error-message="errors.name" placeholder="输入收件人" >
             </van-field>
-            <van-field :border="false" :value="form.mobile" label="手机号码" title-width="75px" required placeholder="输入号码"
+            <van-field :border="false" :value="form.mobile" label="手机号码" title-width="150rpx" required placeholder="输入号码"
                 :error-message="errors.mobile"  >
-                <template #input class="phoneInput">
-                    <view>+86</view>
-                    <input type="number" placeholder="输入号码" v-model="form.mobile" @input="mobileBlur" :maxlength="11" >
+                <template #input>
+                    <view class="phoneInput">
+                        <view>+86</view>
+                        <input type="number" placeholder="输入号码" v-model="form.mobile" @input="mobileBlur" :maxlength="11" >
+                    </view>
                 </template>
             </van-field>
-            <van-field :border="false" label="所在地区" title-width="75px" required  @click-input="showPopupFn" @click-right-icon="showPopupFn" >
+            <van-field :border="false" label="所在地区" title-width="150rpx" required  @click-input="showPopupFn" @click-right-icon="showPopupFn" >
                 <template #right-icon><van-icon name="arrow" /></template>
                 <template #input class="selectAddress" >
                     <input type="text" readonly v-model="region" placeholder="省、市、区、街道">
                 </template>
             </van-field>
             <van-field class="detailAddress" :border="false" label="详细地址" required
-                title-width="75px" v-model="form.address" type="textarea" :autosize="{ minHeight: 82 }" placeholder="输入地址"
+                title-width="75px" :value="form.address"  @change="onChange('address', $event)" type="textarea" :autosize="{ minHeight: 82 }" placeholder="输入地址"
                 :error-message="errors.address">
             </van-field>
             <view class="defaultSet" v-if="placeOrder != '1'" >
                 <view>设为默认地址</view>
-                <van-switch v-model="isDefaultCom" @change="defaultSetFn" size="24px" active-color="#FF4D00" />
+                <van-switch :checked="form.isDefault === 1" @change="defaultSetFn" size="24px" active-color="#4DA4FF" />
             </view>
         </view>
 
@@ -67,12 +69,8 @@
                     </view>
                 </view>
                 <view class="popup-footer">
-                    <view class="leftBtn">
-                        <van-button color="#F8F8F8" @click="resetFn" round type="default">重置</van-button>
-                    </view>
-                    <view class="rightBtn">
-                        <van-button type="primary" @click="confirmAddress" :disabled="disabled" color="linear-gradient(90deg, #FF8A00 0%, #FF4D00 100%)" round block>确定</van-button>
-                    </view>
+                    <van-button style="width: 48%;" @click="resetFn" round type="default" block>重置</van-button>
+                    <van-button type="primary" style="width: 48%;" @click="confirmAddress" :disabled="disabled" color="linear-gradient(90deg, #FF8A00 0%, #FF4D00 100%)" round block>确定</van-button>
                 </view>
             </view>
         </van-popup>
@@ -281,7 +279,7 @@ const onChange = (key: string, e) => {
 }
 
 const defaultSetFn = (e) => {
-    form.isDefault = e ? 1 : 0;
+    form.isDefault = e.detail ? 1 : 0;
 }
 
 const isDefaultCom = ref(form.isDefault === 1);
@@ -342,6 +340,7 @@ const onCancel = () => {
 // 保存
 const confirm = () => {
     // 判断必须条件
+    console.log(form,'form');
     if (isEmpty(form.name) || isEmpty(form.mobile) || isEmpty(form.province) || isEmpty(form.address) ) {
         uni.showToast({
             title: '请填写完整信息',
@@ -511,18 +510,6 @@ const confirm = () => {
             position: fixed;
             bottom: 0px;
             width: calc(100% - 40rpx);
-
-            .leftBtn,
-            .rightBtn {
-                width: 48%;
-            }
-
-            .leftBtn {
-                ::v-deep button {
-                    width: 100%;
-                    color: #000 !important;
-                }
-            }
         }
     }
 

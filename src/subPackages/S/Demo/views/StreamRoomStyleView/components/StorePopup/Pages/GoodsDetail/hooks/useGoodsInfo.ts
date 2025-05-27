@@ -16,6 +16,7 @@ export default function () {
   const showIntegralModal = ref<boolean>(false);
   //是否是积分商品
   const existIntegral = ref<GoodsExistIntegralType>(0);
+  const isLoading = ref<boolean>(false);
   //当前商品类型
   const curType = computed(() => {
     return tempGoodsInfo.value.type || null;
@@ -60,15 +61,15 @@ export default function () {
   });
   const getDetail = async (callback?: () => void) => {
     try {
-      uni.showLoading({ title: "", mask: true });
+      isLoading.value = true;
       const api = existIntegral.value === GoodsExistIntegralEnum.Exist ? goodsIntergralDetail : goodsDetail;
       const res = await api(detailId.value);
-      uni.hideLoading();
       tempGoodsInfo.value = res || {};
       callback && callback();
     } catch (e) {
-      uni.hideLoading()
       uni.showToast({ title: `获取失败：${e}`, icon: "none" });
+    } finally {
+      isLoading.value = false;
     }
   };
   const customStyleTag = computed<StyleValue>(() => {
@@ -94,5 +95,6 @@ export default function () {
     productImgDTOList,
     isInitSku,
     firstImg,
+    isLoading
   };
 }
