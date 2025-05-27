@@ -145,7 +145,7 @@ const arrowLeftHander = async () => {
     await navigateBack();
   } catch (error) {
     reLaunch({
-      url: RouteName.Home,
+      url: RouteName.Inquiry,
     });
   }
 };

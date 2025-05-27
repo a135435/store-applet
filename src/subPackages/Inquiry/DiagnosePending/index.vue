@@ -136,7 +136,7 @@ const getPresCardInfoFn = async () => {
                 await navigateBack();
             } catch (error) {
                 reLaunch({
-                    url: RouteName.Home,
+                    url: RouteName.Inquiry,
                 });
             }
         }, 1000);

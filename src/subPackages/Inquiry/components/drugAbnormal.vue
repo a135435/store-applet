@@ -116,14 +116,14 @@ const onClose = () => {
         
     }
     &-footer{
-      padding: 24rpx 24rpx 0rpx 24rpx;
+      padding: 24rpx;
+      box-sizing: border-box;
       &-btn{
         width: 100%;
         height: 80rpx;
         background-color: #1677FF;
         color: #fff;
         border-radius: 40rpx;
-        padding-bottom: 10rpx;
         line-height: 80rpx;
       }
     }
