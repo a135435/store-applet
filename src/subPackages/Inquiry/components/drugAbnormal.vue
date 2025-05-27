@@ -124,6 +124,7 @@ const onClose = () => {
         color: #fff;
         border-radius: 40rpx;
         padding-bottom: 10rpx;
+        line-height: 80rpx;
       }
     }
 }
