@@ -123,6 +123,7 @@ const onClose = () => {
         background-color: #1677FF;
         color: #fff;
         border-radius: 40rpx;
+        padding-bottom: 10rpx;
       }
     }
 }
