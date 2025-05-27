@@ -60,10 +60,26 @@
       </view>
       <view class="pre-detail-bottom">
         <view class="pre-detail-bottom-signature">
-          医师：<image v-if="model.doctorSignImg" :src="preFrom.doctorSignImg" mode="aspectFill" style="width: 96rpx; height: 72rpx"></image>
+          医师：
+          <van-image
+              v-if="model.doctorSignImg"
+              width="144rpx"
+              height="72rpx"
+              :src="model.doctorSignImg"
+          >
+            <van-loading slot="loading" type="spinner" size="20" vertical />
+          </van-image>
         </view>
         <view class="pre-detail-bottom-signature">
-          审核：<image v-if="model.pharmacistSignImg" :src="model.pharmacistSignImg" mode="aspectFill" style="width: 96rpx; height: 72rpx"></image>
+          审核：
+          <van-image
+            v-if="model.pharmacistSignImg"
+            width="144rpx"
+            height="72rpx"
+            :src="model.pharmacistSignImg"
+          >
+            <van-loading slot="loading" type="spinner" size="20" vertical />
+          </van-image>
         </view>
       </view>
     </view>
@@ -107,6 +123,7 @@ import {PrescriptionStatus} from "@/enum/prescriptionsEnum";
 import DrugAbnormal from "@/subPackages/Inquiry/components/drugAbnormal.vue";
 import {navigateTo} from "@/routes/utils/navigateUtils";
 import {RouteName} from "@/routes/enums/routeNameEnum";
+import defaultAvatar from "@/static/images/user/defaultAvatar.jpg";
 const { jumpToUrl } = useCommon()
 const {preFrom, PrescriptionStatus_list, Countdown} = pre()
 const messageRef = ref({

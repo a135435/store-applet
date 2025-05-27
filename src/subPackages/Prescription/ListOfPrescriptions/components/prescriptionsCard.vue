@@ -5,7 +5,7 @@
       <text class="doctor-position">{{ info.patientSex }} | {{info.patientAge}}岁</text>
       <view class="medical-type-red">处方单</view>
       <!--      :style="{background: ?'100%':''}"-->
-      <view class="medical-static" >{{ PrescriptionStatus_list[info.status] }}</view>
+      <view class="medical-static" :style="{background:PrescriptionStatus_list[info.status].static_color}">{{ PrescriptionStatus_list[info.status].name }}</view>
     </view>
     <view class="medical-detail">
       <view class="medical-detail-col">
