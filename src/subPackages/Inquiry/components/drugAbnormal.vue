@@ -77,6 +77,7 @@ const onClose = () => {
     height: 100%;
     display: flex;
     flex-direction: column;
+    z-index: 999;
     &-title{
         font-size: 32rpx;
         font-weight: bold;
