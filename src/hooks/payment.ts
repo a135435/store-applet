@@ -166,6 +166,7 @@ export function UserPayment() {
                     inquiryId: inquiryIdRef.value,
                 }
             })
+            return
         }
 
         redirectTo({
