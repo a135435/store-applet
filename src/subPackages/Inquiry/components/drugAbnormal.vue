@@ -9,6 +9,8 @@
     closeable
     close-icon="close"
     @close="onClose"
+    z-index="999"
+    root-portal
   >
     <view class="drug-abnormal-content">
         <view class="drug-abnormal-content-title">
