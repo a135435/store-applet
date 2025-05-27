@@ -2,7 +2,7 @@
   <view :class="['pre-box',model.status !== PrescriptionStatus.Available?'pre-height':'']">
     <view class="pre-top">
       <text>处方状态:</text>
-      <text style="color: #1677FF;margin: 0 8rpx;">{{ PrescriptionStatus_list[model.status] }}</text>
+      <text style="color: #1677FF;margin: 0 8rpx;">{{ PrescriptionStatus_list[model.status].name }}</text>
       <text>{{ Countdown(model.expireTime) }}</text>
     </view>
     <view :class="['pre-detail',model.status !== PrescriptionStatus.Available?'pre-detail-height':'']">
