@@ -98,14 +98,23 @@ const handlePay = () => {
       }
     })
   }).catch(err => {
-    const error = JSON.parse(err)
     uni.hideLoading()
+    let error;
+    try {
+      error = JSON.parse(err)
+    } catch (error) {
+      uni.showToast({
+        title: `创建订单失败：${err}`,
+        icon: 'none'
+      })
+      return
+    }
     if(error.formularyErrorEnum == PrescriptionErrEnum.UNDERSTOCK){
       showDrugAbnormal.value = true;
       const list = error.errorMsg.split("\n")
       errList.value = list.map(item => item.slice(2))
       console.log(errList.value,'---');
-    }else{
+    }else if(error.formularyErrorEnum == PrescriptionErrEnum.USED || error.formularyErrorEnum == PrescriptionErrEnum.EXPIRED){
       uni.showToast({
         title: `处方单${error.formularyErrorEnum == PrescriptionErrEnum.USED ? "已使用" : "已失效"}`,
         icon: 'none'

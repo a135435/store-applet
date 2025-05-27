@@ -31,7 +31,7 @@
             
         </view>
         <view class="drug-abnormal-content-footer"  >
-          <van-button
+          <!-- <van-button
           type="primary"
           size="large"
           class="symptom-description-footer-btn"
@@ -40,7 +40,8 @@
           open-type="contact"
         >
           联系客服
-        </van-button>
+        </van-button> -->
+        <button open-type="contact" class="drug-abnormal-content-footer-btn">联系客服</button>
         </view>
     </view>
   </van-popup>
@@ -116,6 +117,13 @@ const onClose = () => {
     }
     &-footer{
       padding: 24rpx 24rpx 0rpx 24rpx;
+      &-btn{
+        width: 100%;
+        height: 80rpx;
+        background-color: #1677FF;
+        color: #fff;
+        border-radius: 40rpx;
+      }
     }
 }
 </style>
