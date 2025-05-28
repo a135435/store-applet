@@ -138,14 +138,14 @@ import { isNullOrUnDef, isObject, isString } from "@/utils/isUtils";
 import GoodsSkuModal from "../../components/GoodsSkuModal/index.vue"
 import IntegralModal from "../../components/IntegralModal/index.vue"
 import GoodsTitle from "@/components/GoodsTitle.vue"
-import GoodsVideo from "@/subPackages/GoodsDetail/components/GoodsVideo.vue";
+import GoodsVideo from "../../components/GoodsVideo.vue";
 import MediaPreview from "@/components/MediaPreview/index.vue";
 import JLoadingWrapper from "@/subPackages/S/components/JLoadingWrapper/index.vue"
 import PriceContent from "../../components/PriceContent.vue"
 import IntegralContent from "@/pages/Category/components/IntegralContent.vue"
 import BannerContainer from "@/components/BannerContainer/index.vue";
-import ExpressTipModal from "@/subPackages/GoodsDetail/components/ExpressTipModal.vue";
-import MedicinalExplian from "@/subPackages/GoodsDetail/components/MedicinalExplian.vue";
+import ExpressTipModal from "../../components/ExpressTipModal.vue";
+import MedicinalExplian from "../../components/MedicinalExplian.vue";
 import { useSkuBuy } from "../../hooks/useSkuBuy";
 import TagBtn from "@/components/TagBtn/index.vue";
 import "@/static/css/quill.bubble.css"

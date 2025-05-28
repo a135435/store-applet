@@ -19,10 +19,11 @@
 					</view>
 				</view>
 				<view class="sku-list">
-					<TagBtn class="tag-item" @click='handleSkuClick(item)' v-for="item in skuList" :key="item.specId"
-						:active='item.id === curSku' type="primary" :custom-style="customStyleTag">
-						{{ item.name || item.specName }}
-					</TagBtn>
+					<div class="tag-item" @click='handleSkuClick(item)' v-for="item in skuList" :key="item.specId">
+						<TagBtn :active='item.id === curSku' type="primary" :custom-style="customStyleTag">
+							{{ item.name || item.specName }}
+						</TagBtn>
+					</div>
 				</view>
 				<view class="footer-box">
 					<van-button type="warning" custom-style='width: 100%;' round @click="handleClick"
@@ -102,6 +103,7 @@ const handlePreviewImage = (index: number) => {
 	})
 }
 const handleSkuClick = (val: any) => {
+	console.log(val,'val');
 	curSku.value = val.id
 	emits('update:skuId', curSku.value)
 }
