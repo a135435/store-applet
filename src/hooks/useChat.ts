@@ -128,14 +128,11 @@ export const useChat = () => {
 
   /** 收到结束消息结束问诊 */
   const endMessageFn = (res) => {
-    console.log('结束时间');
-    
     /** 判断是否当前对话 */
     const isCurrentConversation = res.some((item)=>{
       return JSON.parse(item.payload.data).conversationId == chatConversationDTO.value.conversationId
     })
     if (!isCurrentConversation) return
-    console.log('当前对话吗',isCurrentConversation);
     
     chatConversationDTO.value.consultationStatus = InquiryStatusEnum.COMPLETED;
     setTimeout(() => {
