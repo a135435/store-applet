@@ -32,8 +32,8 @@
 <script setup lang="ts">
 import { ref, onMounted, inject, watch,nextTick } from "vue";
 import LoadLoading from "@/components/LoadLoading/index.vue";
-import GoodsSkuModal from "@/subPackages/GoodsDetail/components/GoodsSkuModal/index.vue";
-import IntegralModal from "@/subPackages/GoodsDetail/components/IntegralModal/index.vue";
+import GoodsSkuModal from "../../components/GoodsSkuModal/index.vue";
+import IntegralModal from "../../components/IntegralModal/index.vue";
 import TagBtn from "@/components/TagBtn/index.vue";
 import Card from "./components/Card.vue";
 import { useGoodsData } from "./hooks";
@@ -92,7 +92,6 @@ const handleSearch = () => {
     filterGoodsList('keyword')
 }
 const handleDetail = (info: any) => {
-    console.log('handleDetail',info);
     emits('changeParams', StorePageEnum.GOODSDETAIL, {
         id: info.productId,
         isIntegral: convertIntegralType(info.productType),
@@ -102,7 +101,6 @@ const handleDetail = (info: any) => {
 }
 //立即购买
 const handleBuy = (id: string) => {
-    console.log('handleBuy');
     //获取当前id的数据
     const curGoods = tempGoodsList.value.find((i: any) => (i.id || i.productId) === id) || {}
     let list = []

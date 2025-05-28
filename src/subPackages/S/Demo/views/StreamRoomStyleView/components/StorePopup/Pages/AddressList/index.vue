@@ -108,8 +108,6 @@ const getAddressListFn = (current: number, size: number): void => {
             customerId: ''
         }
     }
-    // const getAddressListApi = placeOrder.value == '1' ? getPlaceOrderAddressList : getAddressList
-
     getAddressList(params).then(res => {
         addressArr.value.push(...res.records)
         page.total = res.total
@@ -117,7 +115,7 @@ const getAddressListFn = (current: number, size: number): void => {
         if (addressArr.value.length > 0) radio.value = addressArr.value.find(item => item.isDefault == 1)?.id
         loading.value = false
     }).catch(err => {
-uni.showToast({title: err,icon: 'none',})
+        uni.showToast({ title: err, icon: 'none', })
         loading.value = false;
     })
 }
@@ -149,7 +147,7 @@ const deleteAddressFn = (id: string) => {
             throw ('删除失败')
         }
     }).catch(err => {
-        uni.showToast({title: err,icon: 'none',})
+        uni.showToast({ title: err, icon: 'none', })
     })
 }
 const emits = defineEmits<{
@@ -193,7 +191,6 @@ const jumpTo = (type: AddressTypeEnum, data: {}) => {
 .address {
     padding: 20rpx;
     min-height: calc(100% - 40rpx);
-    // border: 1px solid red;
     background-color: #f8f8f8;
 
     .addressItem {

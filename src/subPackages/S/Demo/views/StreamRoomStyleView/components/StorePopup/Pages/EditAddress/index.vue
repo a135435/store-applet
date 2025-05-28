@@ -1,45 +1,47 @@
 <template>
     <view class="verify">
         <view class="form">
-            <van-field  label="收件人" title-width="75px" required :border="false"
-                :value="form.name" @change="onChange('name', $event)" :error-message="errors.name" placeholder="输入收件人" >
+            <van-field label="收件人" title-width="75px" required :border="false" :value="form.name"
+                @change="onChange('name', $event)" :error-message="errors.name" placeholder="输入收件人">
             </van-field>
-            <van-field :border="false" :value="form.mobile" label="手机号码" title-width="150rpx" required placeholder="输入号码"
-                :error-message="errors.mobile"  >
+            <van-field :border="false" :value="form.mobile" label="手机号码" title-width="150rpx" required
+                placeholder="输入号码" :error-message="errors.mobile">
                 <template #input>
                     <view class="phoneInput">
                         <view>+86</view>
-                        <input type="number" placeholder="输入号码" v-model="form.mobile" @input="mobileBlur" :maxlength="11" >
+                        <input type="number" placeholder="输入号码" v-model="form.mobile" @input="mobileBlur"
+                            :maxlength="11">
                     </view>
                 </template>
             </van-field>
-            <van-field :border="false" label="所在地区" title-width="150rpx" required  @click-input="showPopupFn" @click-right-icon="showPopupFn" >
+            <van-field :border="false" label="所在地区" title-width="150rpx" required @click-input="showPopupFn"
+                @click-right-icon="showPopupFn">
                 <template #right-icon><van-icon name="arrow" /></template>
-                <template #input class="selectAddress" >
+                <template #input class="selectAddress">
                     <input type="text" readonly v-model="region" placeholder="省、市、区、街道">
                 </template>
             </van-field>
-            <van-field class="detailAddress" :border="false" label="详细地址" required
-                title-width="75px" :value="form.address"  @change="onChange('address', $event)" type="textarea" :autosize="{ minHeight: 82 }" placeholder="输入地址"
-                :error-message="errors.address">
+            <van-field class="detailAddress" :border="false" label="详细地址" required title-width="75px"
+                :value="form.address" @change="onChange('address', $event)" type="textarea"
+                :autosize="{ minHeight: 82 }" placeholder="输入地址" :error-message="errors.address">
             </van-field>
-            <view class="defaultSet" v-if="placeOrder != '1'" >
+            <view class="defaultSet" v-if="placeOrder != '1'">
                 <view>设为默认地址</view>
                 <van-switch :checked="form.isDefault === 1" @change="defaultSetFn" size="24px" active-color="#4DA4FF" />
             </view>
         </view>
 
         <view class="footerBtn">
-            <buttonGroup title="保存" @cancel="onCancel"  @confirm="confirm" />
+            <buttonGroup title="保存" @cancel="onCancel" @confirm="confirm" />
         </view>
 
         <van-popup v-model:show="popupShow" round closeable close-icon="close" position="bottom" @close="popupClose">
-            
-            <view class="popup-box" id="popup" >
-                <van-config-provider :theme-vars="{overlayBackground:'rgba(0, 0, 0, 0.1)'}">
-                    <van-overlay :show="isLoading" teleport="#popup" :custom-style="{position:'absolute'}" z-index="999" >
+            <view class="popup-box" id="popup">
+                <van-config-provider :theme-vars="{ overlayBackground: 'rgba(0, 0, 0, 0.1)' }">
+                    <van-overlay :show="isLoading" teleport="#popup" :custom-style="{ position: 'absolute' }"
+                        z-index="999">
                         <view class="loading-wrapper">
-                            <van-loading color="#1677FF" :size="45"/>
+                            <van-loading color="#1677FF" :size="45" />
                         </view>
                     </van-overlay>
                 </van-config-provider>
@@ -47,8 +49,8 @@
                     <view class="heard-title">选择所在地区</view>
                     <view class="popup-steps">
                         <van-steps v-if="stepsShow" :steps="steps" :active="steps.length - 1 > 1 ? steps.length - 1 : 1"
-                            active-icon="circle" direction="vertical" active-color="#FF4D00" @click-step="clickStep" >
-                            <van-step v-for="(item,index) in steps" :key="index" >{{ item.text }}</van-step>
+                            active-icon="circle" direction="vertical" active-color="#FF4D00" @click-step="clickStep">
+                            <van-step v-for="(item, index) in steps" :key="index">{{ item.text }}</van-step>
                         </van-steps>
                     </view>
                 </view>
@@ -70,7 +72,8 @@
                 </view>
                 <view class="popup-footer">
                     <van-button style="width: 48%;" @click="resetFn" round type="default" block>重置</van-button>
-                    <van-button type="primary" style="width: 48%;" @click="confirmAddress" :disabled="disabled" color="linear-gradient(90deg, #FF8A00 0%, #FF4D00 100%)" round block>确定</van-button>
+                    <van-button type="primary" style="width: 48%;" @click="confirmAddress" :disabled="disabled"
+                        color="linear-gradient(90deg, #FF8A00 0%, #FF4D00 100%)" round block>确定</van-button>
                 </view>
             </view>
         </van-popup>
@@ -81,17 +84,17 @@
 import { ref, reactive, computed, onMounted, watch } from 'vue'
 import buttonGroup from "./components/buttonGroup.vue"
 import { AddressTypeEnum } from '../../Pages/AddressList/type'
-import { isEmpty , isNullOrUnDef } from '@/utils/isUtils'
+import { isEmpty, isNullOrUnDef } from '@/utils/isUtils'
 import { addAddress, editAddress, addressData } from '@/services/api/S/address';
 import userClassPinyin from './hooks/classPY';
-import type { PageNums , PageType } from "../../types";
+import type { PageNums, PageType } from "../../types";
 import { StorePageEnum } from "@/enum/goodsTypeEnum";
 
-interface Props{
-    pageParams:{
-        type:AddressTypeEnum,
-        data:any,
-        confirmParams:any
+interface Props {
+    pageParams: {
+        type: AddressTypeEnum,
+        data: any,
+        confirmParams: any
     }
 }
 const props = withDefaults(defineProps<Props>(), {})
@@ -99,26 +102,26 @@ const type = ref('')    // 新增or编辑
 const placeOrder = ref(null) // 是否代下单
 
 const emits = defineEmits<{
-	'closePopup': [],
+    'closePopup': [],
     'jumpBack': [],
     'changeParams': [PageNums, any],
     'update:curPage': [any],
-    'changeTitle':[PageType,string]
+    'changeTitle': [PageType, string]
 }>()
 
-onMounted(()=>{
+onMounted(() => {
     type.value = props.pageParams.type
     if (props.pageParams.type == AddressTypeEnum.edit) {
-        emits('changeTitle' , 'EditAddress' , '编辑收货地址' )
+        emits('changeTitle', 'EditAddress', '编辑收货地址')
         const data = props.pageParams.data
         delete data.createTime
         delete data.updateTime
         Object.assign(form, data)
     } else {
-        emits('changeTitle' , 'EditAddress' , '新增收货地址' )
+        emits('changeTitle', 'EditAddress', '新增收货地址')
     }
-    getAddressData("0",1)
-    
+    getAddressData("0", 1)
+
 })
 
 const textMap: string[] = ['选择省份', '选择城市', '选择区县', '选择街道']
@@ -132,12 +135,6 @@ const mobileBlur = (e: any) => {
         errors.mobile = ''
     }
 }
-
-
-// 进入页面获取省级地址数据
-// onShow(() => {
-//     getAddressData("0",1)
-// })
 
 // 地址信息
 const form = reactive({
@@ -167,11 +164,11 @@ const isLoading = ref<boolean>(false)
 // 获取级联数据
 const addressJson = ref([])
 // 获取地址数据
-const getAddressData = (code:string,cateType:number) => {
+const getAddressData = (code: string, cateType: number) => {
     isLoading.value = true
     addressJson.value = []
-    addressData({ code , cateType }).then((res) => {
-        if(!isNullOrUnDef(res)){
+    addressData({ code, cateType }).then((res) => {
+        if (!isNullOrUnDef(res)) {
             addressJson.value = userClassPinyin(res)
         }
     }).catch((err) => {
@@ -179,8 +176,8 @@ const getAddressData = (code:string,cateType:number) => {
             title: '获取级联地址失败',
             icon: 'none'
         })
-        
-    }).finally(()=>{
+
+    }).finally(() => {
         isLoading.value = false
     })
 }
@@ -189,21 +186,21 @@ const disabled = ref(true)
 
 const activeId = ref("0")
 // 级联地址点击事件
-const radioClick = (item) => {  
+const radioClick = (item) => {
     activeId.value = item.id
-    
+
     switch (steps.value.length) {
         case 1:
             changeSteps(1, textMap[1], item)
-            getAddressData(item.code,item.cateType + 1)
+            getAddressData(item.code, item.cateType + 1)
             break;
         case 2:
             changeSteps(2, textMap[2], item)
-            getAddressData(item.code,item.cateType + 1)
+            getAddressData(item.code, item.cateType + 1)
             break;
         case 3:
             changeSteps(3, textMap[3], item)
-            getAddressData(item.code,item.cateType + 1)
+            getAddressData(item.code, item.cateType + 1)
             break;
         case 4:
             stepsShow.value = false
@@ -241,11 +238,11 @@ const resetFn = () => {
             code: ''
         },
     ]
-    getAddressData("0",1)
+    getAddressData("0", 1)
 }
 // 确定地址
 const confirmAddress = () => {
-    
+
     const addressInfo = [{
         text: 'province',
         code: 'provinceId'
@@ -283,13 +280,13 @@ const defaultSetFn = (e) => {
 }
 
 const isDefaultCom = ref(form.isDefault === 1);
-watch(()=>form.isDefault,(newV)=>{
-    isDefaultCom.value = newV==1
-},{immediate:true})
+watch(() => form.isDefault, (newV) => {
+    isDefaultCom.value = newV == 1
+}, { immediate: true })
 const popupShow = ref(false)
 // 显示popup
 const showPopupFn = () => {
-    
+
     popupShow.value = true
 }
 // 关闭popup
@@ -315,7 +312,7 @@ const clickStep = (e) => {
         code: ''
     });
     const code = e == "0" ? "0" : steps.value[e - 1].code
-    getAddressData(code,e+1)
+    getAddressData(code, e + 1)
 
 }
 
@@ -340,8 +337,8 @@ const onCancel = () => {
 // 保存
 const confirm = () => {
     // 判断必须条件
-    console.log(form,'form');
-    if (isEmpty(form.name) || isEmpty(form.mobile) || isEmpty(form.province) || isEmpty(form.address) ) {
+    console.log(form, 'form');
+    if (isEmpty(form.name) || isEmpty(form.mobile) || isEmpty(form.province) || isEmpty(form.address)) {
         uni.showToast({
             title: '请填写完整信息',
             icon: 'none',
@@ -349,18 +346,14 @@ const confirm = () => {
         return
     }
     if (type.value != AddressTypeEnum.edit) {
-        // const addAddressApi = placeOrder.value == '1' ? addPlaceOrderAddress : addAddress
-        const data = Object.assign({customerId:''}, form)
+        const data = Object.assign({ customerId: '' }, form)
         addAddress(data).then((res) => {
             if (type.value == AddressTypeEnum.orderAdd) {
-                // uni.$emit('getAddress', res)
-                // navigateBack()
-                delete( res.createTime)
+                delete (res.createTime)
                 props.pageParams.confirmParams.orderInfo.customerAddressDTO = res
-                emits('changeParams',StorePageEnum.CONFIRMORDER,props.pageParams.confirmParams )
+                emits('changeParams', StorePageEnum.CONFIRMORDER, props.pageParams.confirmParams)
                 emits('jumpBack')
             } else {
-                // navigateBack()
                 emits('jumpBack')
             }
         }).catch((err) => {
@@ -370,7 +363,6 @@ const confirm = () => {
             })
         })
     } else {
-        // const editAddressApi = placeOrder.value == '1' ? editPlaceOrderAddress : editAddress
         editAddress(form).then((res) => {
             emits('jumpBack')
         }).catch((err) => {
@@ -384,20 +376,23 @@ const confirm = () => {
 }
 </script>
 
-<style scoped lang="scss" >
-:deep(.van-field__body){
+<style scoped lang="scss">
+:deep(.van-field__body) {
     height: 80rpx;
     background: #F8F8F8;
     padding: 20rpx;
     box-sizing: border-box;
-    input{
+
+    input {
         border: none;
         background-color: #f8f8f8;
         width: 100%;
     }
 }
+
 .verify {
     padding-left: 20rpx;
+
     .form {
         .selectAddress {
             z-index: -1;
@@ -411,13 +406,15 @@ const confirm = () => {
         box-sizing: border-box;
         height: 1008rpx;
         position: relative;
-        .loading-wrapper{
-            height:100%;
-            width:100%;
+
+        .loading-wrapper {
+            height: 100%;
+            width: 100%;
             display: flex;
             justify-content: center;
             align-items: center;
         }
+
         .popup-heard {
             .heard-title {
                 height: 60rpx;
@@ -457,6 +454,7 @@ const confirm = () => {
 
         .popup-content {
             padding-bottom: 140rpx;
+
             // // overflow: auto;
             .popup-selectAddress {
                 .selectAddress-title {
@@ -468,7 +466,6 @@ const confirm = () => {
                 }
 
                 .selectAddress-content {
-                    // border: 1px solid black;
                     font-size: 28rpx;
 
                     .content-flex {
@@ -484,8 +481,10 @@ const confirm = () => {
 
                         .address-radio-group {
                             width: 100%;
+
                             .address-radio {
                                 line-height: 70rpx;
+
                                 // border: 1px solid red;
                                 &:hover {
                                     background: #f8f8f8;
@@ -524,12 +523,12 @@ const confirm = () => {
         input {
             line-height: 80rpx !important;
             height: 80rpx;
-            
+
         }
     }
 
     .detailAddress {
-        :deep(.van-field__body)  {
+        :deep(.van-field__body) {
             height: 200rpx;
             background: #F8F8F8;
             padding: 20rpx;
@@ -570,4 +569,5 @@ const confirm = () => {
     position: fixed;
     bottom: 0px;
     left: 0px;
-}</style>
+}
+</style>

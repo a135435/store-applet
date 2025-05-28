@@ -83,7 +83,7 @@
                                 <text class="priceNumber">{{ getPriceOractivity(item) }}</text>
                             </view>
                             <view class="goodsNumber">
-                                <van-stepper v-model="item.count" min="1" :disable-input="true" :max="item.upper"
+                                <van-stepper :value="item.count" min="1" :disable-input="true" :max="item.upper"
                                     @change="goodsCountChange" v-if="!isIntegral" />
                                 <view v-else><van-icon name="cross" />{{ item.count }}</view>
                             </view>
@@ -241,7 +241,7 @@ const getPriceOractivity = (item) => {
 
 const timer = ref(null)
 const goodsCountChange = (value: string, detail: { name: string }) => {
-
+    console.log(value, detail);
     if (timer.value) clearTimeout(timer.value)
     timer.value = setTimeout(() => {
         isLoading.value = true
