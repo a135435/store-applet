@@ -111,7 +111,7 @@ export function UserPayment() {
                         icon: 'none',
                     })
                     setTimeout(() => {
-                        jumpToOrder(orderCode,res.origin)
+                        jumpToOrder(orderCode,res.origin,res.state)
                     }, 500)
                 } else {
                     throw new Error('未获取到支付状态')
@@ -140,19 +140,24 @@ export function UserPayment() {
         QueryOrderPaymentApi(params).then(res => {
             uni.hideLoading()
             setTimeout(() => {
-                jumpToOrder(orderCode,res.origin)
+                jumpToOrder(orderCode,res.origin,res.state)
             }, 500)
         }).catch(err => {
             uni.hideLoading()
             setTimeout(() => {
-                jumpToOrder(orderCode,originRef.value)
+                jumpToOrder(orderCode,originRef.value,res.state)
             }, 500)
         })
     }
 
     const showBackDialog = ref<boolean>(false)
-    // 跳转订单页
-    const jumpToOrder = (orderCode: string ,origin?:NowOrderType ) => {
+    /**
+     * 支付结束后跳转
+     * @param orderCode 订单编号
+     * @param origin 订单来源
+     * @param state 订单状态
+     */
+    const jumpToOrder = (orderCode: string ,origin?:NowOrderType,state?:string) => {
         if (origin.includes(NowOrderType.LiveStreamOrder)) {
             showBackDialog.value = true;
             return
@@ -160,10 +165,12 @@ export function UserPayment() {
 
         if(isInquiryOrderRef.value){
             redirectTo({
-                url: RouteName.InquiryPending,
+                url: state == 'SUCCESS' ? RouteName.InquiryPending : RouteName.MedicalConsultationFormDetail,
                 props: {
-                    doctorId: doctorIdRef.value,
-                    inquiryId: inquiryIdRef.value,
+                    ...(state == 'SUCCESS' ? {
+                        doctorId: doctorIdRef.value,
+                        inquiryId: inquiryIdRef.value,
+                    } : {id: inquiryIdRef.value})
                 }
             })
             return
