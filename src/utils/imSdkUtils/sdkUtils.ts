@@ -12,7 +12,7 @@ import { RouteName } from "@/routes/enums/routeNameEnum";
 
 import { useSystemStoreWithoutSetup } from "@/stores/modules/system";
 import { IMSDK,type SDKConfigType } from '@/utils/imSdkUtils/IMSDK';
-import { IMLiveEventEnum, IMNetworkStateEnum } from "@/enum/IM"
+import { IMLiveEventEnum, IMNetworkStateEnum, SYSMessageTypeEnum } from "@/enum/IM"
 import { InquiryStatusEnum, messageFlowEnum } from "@/enum/inquiryEnum";
 
 import TIM, { type ChatSDK, type Message } from '@tencentcloud/chat';
@@ -32,6 +32,7 @@ type commentDataType = {
 
 export interface IMChatConfig{
     getIMComment:(res: any) => void,
+    endMessageFn:(res: any) => void,
     userId:string,
     userSig?:string
 }
@@ -50,6 +51,8 @@ export class IMChat extends IMSDK {
     private imSdkAppId:number
     /**数据处理 */
     private getIMComment:(res: any) => void;
+    /** 收到结束消息 */
+    private endMessageFn:(data:any) => void;
     /** 登录状态 */
     private loginStatus:boolean = false;
     /** 当前问诊状态 */
@@ -86,6 +89,7 @@ export class IMChat extends IMSDK {
         this.userSig = params.userSig
         this.imSdkAppId = systemStore.getImSdkAppId
         this.getIMComment = params.getIMComment
+        this.endMessageFn = params.endMessageFn
         
         // 确保sdkConfig正确初始化
         this.sdkConfig = {
@@ -120,6 +124,7 @@ export class IMChat extends IMSDK {
         // 更新用户签名和回调函数
         this.userSig = params.userSig || this.userSig;
         this.getIMComment = params.getIMComment;
+        this.endMessageFn = params.endMessageFn;
         
         // 更新SDK配置中的userSig和userID
         if (this.sdkConfig) {
@@ -340,6 +345,13 @@ export class IMChat extends IMSDK {
     /** 消息加工回显*/
     private messageProcessFn(data) {
         console.log('IM侧接收到新消息,状态判断前',data,this.consultationStatus);
+        /** 判断是否有结束消息 */
+        const isEndMessage = data.some((item)=>{
+            if (item.payload.description == CustomMessageTypeEnum.SYS) {
+                return JSON.parse(item.payload.data).contentType == SYSMessageTypeEnum.THE_SERVICE_HAS_ENDED
+            }
+        })
+        isEndMessage && this.endMessageFn(data)
         if(this.consultationStatus != InquiryStatusEnum.CONSULTING) return
         let comment = [...data]
         

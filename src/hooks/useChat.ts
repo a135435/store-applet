@@ -3,6 +3,7 @@ import { IMChat, type IMChatConfig } from "@/utils/imSdkUtils/sdkUtils";
 import defaultAvatar from "@/static/images/user/defaultAvatar.jpg";
 import { CustomMessageTypeEnum } from "@/enum/IM";
 import { disposeMsg, disposeMsgFilter } from "@/utils/imSdkUtils/disposeMsg";
+import { InquiryStatusEnum } from "@/enum/inquiryEnum";
 import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user";
 import { storeToRefs } from "pinia";
 import { isEmpty } from "@/utils/isUtils";
@@ -93,6 +94,7 @@ export const useChat = () => {
             messageList.value.push(...disposeMsgFilter(res,chatConversationDTO.value.doctorId));
             scrollToElement();
           },
+          endMessageFn,
           userId,
           userSig: userSig || chatConversationDTO.value.imUserSig,
         };
@@ -107,6 +109,7 @@ export const useChat = () => {
           messageList.value.push(...disposeMsgFilter(res,chatConversationDTO.value.doctorId));
           scrollToElement();
         },
+        endMessageFn,
         userId,
         userSig: userSig || chatConversationDTO.value.imUserSig,
       };
@@ -123,6 +126,19 @@ export const useChat = () => {
     }
   };
 
+  /** 收到结束消息结束问诊 */
+  const endMessageFn = (res) => {
+    /** 判断是否当前对话 */
+    const isCurrentConversation = res.some((item)=>{
+      return JSON.parse(item.payload.data).conversationId == chatConversationDTO.value.conversationId
+    })
+    if (!isCurrentConversation) return
+    
+    chatConversationDTO.value.consultationStatus = InquiryStatusEnum.COMPLETED;
+    setTimeout(() => {
+      imChatInstance.value.consultationStatus = InquiryStatusEnum.COMPLETED;
+    }, 2000);
+  }
   /** 
    * 检查是否需要重置实例
    */
