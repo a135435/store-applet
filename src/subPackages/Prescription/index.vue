@@ -169,6 +169,7 @@
           <view class="right">
             <van-radio-group direction="horizontal" :value="String(form.isHomeMedicalHi)" @change="radioChange('isHomeMedicalHi',$event)">
               <van-radio checked-color="#4DA4FF" name="1">有</van-radio>
+              {{ String(form.isHomeMedicalHi) }}
               <van-radio checked-color="#4DA4FF" name="0">无</van-radio>
             </van-radio-group>
           </view>
@@ -579,6 +580,9 @@ onLoad(async (e) => {
   })
   //获取头部信息
   getRectSizeInfo()
+  form.value.isMedicalHi = form.value.isPersonalMedicalHi?1:0
+  form.value.allergyHi = form.value.isAllergyHi?1:0
+  form.value.isHomeMedicalHi = form.value.isHomeMedicalHi?1:0
   await wx.hideLoading()
 })
 onShow(() => {
