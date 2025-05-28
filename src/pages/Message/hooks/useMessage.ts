@@ -71,7 +71,7 @@ const watchImChatInstance = () => {
                 lastContent: data.content,
                 lastContentTime: formatTimeToCommentDisplay(event[0].lastMessage.lastTime),
                 contactUserId: event[0].conversationID.slice(3),
-                unreadCount:event[0].lastMessage.isPeerRead?'1':'',
+                unreadCount:event[0].lastMessage.isPeerRead?'':'1',
             }
             // 过滤药师审方不通过,开出处方的系统消息
             if (data.contentType == SYSMessageTypeEnum.PRESCRIPTION_AUDIT_NOT_PASSED ||
