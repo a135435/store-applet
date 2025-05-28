@@ -1,6 +1,6 @@
 <template>
     <view class="inquiry-count-down">
-        <view class="inquiry-count-down-time" v-if="diffRef > 0">
+        <view class="inquiry-count-down-time" v-if="diffRef > 0 && ( props.status === InquiryStatusEnum.CONSULTING || props.status === InquiryStatusEnum.WAITING ) ">
             <view class="inquiry-count-down-text" v-if="props.status === InquiryStatusEnum.CONSULTING">问诊中，</view>
             <span v-if="countDownHours > 0" class="time-item">
                 <span class="time-number">{{ String(countDownHours).padStart(2, '0') }}</span>

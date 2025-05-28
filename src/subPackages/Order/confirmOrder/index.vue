@@ -79,14 +79,14 @@
 				</view>
 			</view>
 		</view>
-		<view class="recipeInfo" v-if="!!presId && isUnOnlinePres != 1">
+		<!-- <view class="recipeInfo" v-if="!!presId && isUnOnlinePres != 1">
 			<view class="closeRecipeInfo" v-if="isShowrecipeInfo" @click="isShowrecipeInfo = false">
 				展开处方单信息<van-icon name="arrow-down" />
 			</view>
 			<view class="recipeInfoMessage" v-else>
 				<preMessage :datailData=datailData></preMessage>
 			</view>
-		</view>
+		</view> -->
 		<view class="priceInfo">
 			<view class="priceBox">
 				<view class="priceItem">
@@ -190,11 +190,11 @@ const errors = {
 onLoad((e) => {
 
 	const params = JSON.parse(decodeURIComponent(e.orderInfo))
-	// console.log(params, 'params+++' ,e);
+	console.log(params, 'params+++' ,e);
 	placeOrder.value = e.placeOrder;
 	isUnOnlinePres.value = e.isUnOnlinePres;
 	isPrescription.value = e.isPrescription == IsPrescription.Prescription;
-
+	presVersionType.value = e.presVersionType == 1 ? 1 : 0
 	if (!!params.customerAddressDTO) {
 		Object.assign(defaultAddress, params.customerAddressDTO)
 		isDefaultAddress.value = true
@@ -212,7 +212,7 @@ onLoad((e) => {
 	returnPoints.value = params?.returnPoints
 	requestNo.value = params['request-no']
 	presId.value = !!params.presId && params.presId
-	GetPresctiptDetailFn()
+	// GetPresctiptDetailFn()
 	uni.$on('getAddress', (data) => {
 		const addressInfo = data
 		delete addressInfo.createTime
@@ -280,13 +280,14 @@ const isIntegral = ref<boolean>(false)		// 是否积分商品
 const totalPoints = ref<number>(0)			// 总积分
 const returnPoints = ref<number>(0)			// 返还积分
 const isPrescription = ref<boolean>(false)	// 是否处方单
-// 获取处方单详情
-const GetPresctiptDetailFn = () => {
-	if (!presId.value || isUnOnlinePres.value == 1) return
-	GetPresctiptDetail(presId.value).then((res) => {
-		datailData.value = res
-	})
-}
+const presVersionType = ref<number>(0)		// 问诊下处方单
+// 获取处方单详情  (1.2.0版本不在展示处方信息)
+// const GetPresctiptDetailFn = () => {
+// 	if (!presId.value || isUnOnlinePres.value == 1) return
+// 	GetPresctiptDetail(presId.value).then((res) => {
+// 		datailData.value = res
+// 	})
+// }
 
 const payFn = async () => {
 
@@ -312,7 +313,8 @@ const payFn = async () => {
 		money: money.value,
 		payType: 1,
     	sharingInfo:distributionStore.isDistributionScene ? distributionStore.distributorId : sharingInfo.value,
-		...(presId.value ? { presId: presId.value } : {})
+		...(presId.value ? { presId: presId.value } : {}),
+		presVersionType:presVersionType.value
 	}
 	reuseNum.value = 0
 	uni.showLoading({ mask: true,title:'正在提交订单...' })

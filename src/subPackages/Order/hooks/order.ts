@@ -254,6 +254,8 @@ export default function () {
         payTime: '',
         //支付方式。1=全款；2=支付订金
         payType: 0,
+        // 是否是新问诊单
+        presVersionType: 0,
         //处方 ID
         presId: '',
         //幂等性 ID

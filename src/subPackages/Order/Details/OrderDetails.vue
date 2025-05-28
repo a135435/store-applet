@@ -51,7 +51,7 @@
             </van-col>
           </van-row>
         </view>
-        <view style="margin: 0rpx 24rpx;" v-if="isShowPrescriptionSteps(OrderData)">
+        <view style="margin: 0rpx 24rpx;" v-if="isShowPrescriptionSteps(OrderData) && OrderData.presVersionType != 1">
           <prescriptionOrderSteps :status="OrderData.presStatus" />
         </view>
         <view v-if="OrderData.attribute!=2" class="details-site">
@@ -316,13 +316,13 @@
             </van-col>
           </van-row>
         </view>
-        <view v-if="OrderData.presId && OrderData.attribute == OrderGoodsAttribute.Therapy" class="prescription-message">
-          <view v-if="!PresShow" class="closeRecipeInfo" @click="showModelClick(0)">
-            展开处方单信息
-            <van-image width="28rpx" fit="contain" height="28rpx" src="../../../static/images/order/pull_down.png" />
-          </view>
-          <preMessage v-else-if="PresShow" :datailData = datailData></preMessage>
-        </view>
+<!--        <view v-if="OrderData.presId && OrderData.attribute == OrderGoodsAttribute.Therapy" class="prescription-message">-->
+<!--          <view v-if="!PresShow" class="closeRecipeInfo" @click="showModelClick(0)">-->
+<!--            展开处方单信息-->
+<!--            <van-image width="28rpx" fit="contain" height="28rpx" src="../../../static/images/order/pull_down.png" />-->
+<!--          </view>-->
+<!--          <preMessage v-else-if="PresShow" :datailData = datailData></preMessage>-->
+<!--        </view>-->
       </view>
       <view class="details-operation" v-if="placeOrder!='1'" >
         <view v-if="OrderData.status === OrderStatusEnum.WaitForReceiving" class="details-button1" style="grid-template-columns: 2fr 2fr 3fr;">
@@ -355,7 +355,7 @@
           </view>
           <view class="right-button" >
             <van-button round type="primary" 
-              v-if="OrderData.presStatus == PrescriptionStatus.Pending && OrderData.attribute == OrderGoodsAttribute.Prescription"  
+              v-if="OrderData.presStatus == PrescriptionStatus.Pending && OrderData.attribute == OrderGoodsAttribute.Prescription && OrderData.presVersionType != 1"
               @click="toViewPrescription(OrderData.presLink || '',{orderCode:OrderData.code,placeOrder:0,presId:OrderData.presId})" >
               问诊开方
             </van-button>
@@ -368,7 +368,7 @@
         <view class="details-button1" style="grid-template-columns: 1fr 1fr 1fr;" >
           <view class="right-button" style="grid-column: 3">
             <van-button round type="primary" 
-              v-if="OrderData.presStatus == PrescriptionStatus.Pending && OrderData.attribute == OrderGoodsAttribute.Prescription"  
+              v-if="OrderData.presStatus == PrescriptionStatus.Pending && OrderData.attribute == OrderGoodsAttribute.Prescription && OrderData.presVersionType != 1"
               @click="toViewPrescription(OrderData.presLink || '',{orderCode:OrderData.code,placeOrder:1,presId:OrderData.presId})" >
               问诊开方
             </van-button>
@@ -581,9 +581,9 @@ const GetOrderParticulars = (id:string,token?:string)=>{
       }
       GetTracesList(data)
     }
-    if (OrderData.value.presId){
-      getDetail()
-    }
+    // if (OrderData.value.presId){
+    //   getDetail()
+    // }
   }).catch(err=>{
     messageRef.value.msg = `获取详情失败：${err}`
     messageRef.value.show = true
@@ -596,18 +596,18 @@ const GetOrderParticulars = (id:string,token?:string)=>{
     uni.hideLoading();
   })
 }
-async function getDetail(){
-  if (OrderData.value.attribute == OrderGoodsAttribute.Therapy) {
-    try {
-      datailData.value = await GetPresctiptDetail(OrderData.value.presId)
-    }
-    catch(e){
-      messageRef.value.msg = `获取处方详情失败：${e}`
-      messageRef.value.show = true
-    }
-  }
-  
-}
+// async function getDetail(){
+//   if (OrderData.value.attribute == OrderGoodsAttribute.Therapy) {
+//     try {
+//       datailData.value = await GetPresctiptDetail(OrderData.value.presId)
+//     }
+//     catch(e){
+//       messageRef.value.msg = `获取处方详情失败：${e}`
+//       messageRef.value.show = true
+//     }
+//   }
+//
+// }
 // 获取订单详情(微信跳转)
 const GetOrderConfirmDetails = () => {
   uni.showLoading({
@@ -634,9 +634,9 @@ const GetOrderConfirmDetails = () => {
       }
       GetTracesList(data)
     }
-    if (OrderData.value.presId){
-      getDetail()
-    }
+    // if (OrderData.value.presId){
+    //   getDetail()
+    // }
   }).catch(err=>{
     messageRef.value.msg = `获取详情失败：transactionId:${confirmData.value.transactionId}merchantId:${confirmData.value.merchantId}merchantTradeNo:${confirmData.value.merchantTradeNo}`
     messageRef.value.show = true

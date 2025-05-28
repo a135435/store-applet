@@ -146,7 +146,7 @@
       message="互联网问诊仅限复诊，请及时到线下就诊"
       :show="dialogShow"
       confirm-button-color="#1677FF"
-      @close="dialogShow = false"
+      @confirm="dialogShow = false"
     />
   </view>
 </template>
@@ -517,6 +517,7 @@ const onIsOfflineChange = (e: any) => {
     right: 0;
     box-sizing: border-box;
     width: 100%;
+    z-index: 100;
     .prescription-bottom-msg {
       font-size: 24rpx;
       display: flex;

@@ -1,4 +1,5 @@
 <template>
+  <scroll-view class="service-scroll-view" scroll-x>
   <view class="serviceContainer">
     <template v-for="(item, index) in serviceList" :key="index">
       <view
@@ -21,6 +22,7 @@
       </button>
     </template>
   </view>
+  </scroll-view>
 </template>
 
 <script setup lang="ts">
@@ -83,9 +85,9 @@ const slideTo = (url: RouteName, props: any) => {
 </script>
 
 <style lang="scss" scoped>
+
 .serviceContainer {
   display: flex;
-  overflow-x: auto;
   gap: 20rpx;
   margin-bottom: 20rpx;
   .serviceItem {

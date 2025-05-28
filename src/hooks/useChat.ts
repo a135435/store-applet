@@ -3,6 +3,7 @@ import { IMChat, type IMChatConfig } from "@/utils/imSdkUtils/sdkUtils";
 import defaultAvatar from "@/static/images/user/defaultAvatar.jpg";
 import { CustomMessageTypeEnum } from "@/enum/IM";
 import { disposeMsg, disposeMsgFilter } from "@/utils/imSdkUtils/disposeMsg";
+import { InquiryStatusEnum } from "@/enum/inquiryEnum";
 import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user";
 import { storeToRefs } from "pinia";
 import { isEmpty } from "@/utils/isUtils";
@@ -72,8 +73,8 @@ export const useChat = () => {
    */
   const chatInit = async (userId: string, userSig?: string) => {
     try {
-      // 清空消息列表
-      messageList.value = [];
+      // 还原页面状态
+      restorePageState()
       
       // 检查是否需要重置实例
       const needReset = shouldResetInstance(userId);
@@ -93,6 +94,7 @@ export const useChat = () => {
             messageList.value.push(...disposeMsgFilter(res,chatConversationDTO.value.doctorId));
             scrollToElement();
           },
+          endMessageFn,
           userId,
           userSig: userSig || chatConversationDTO.value.imUserSig,
         };
@@ -104,10 +106,10 @@ export const useChat = () => {
       const params: IMChatConfig = {
         getIMComment: (res: any) => {
           // 确保消息添加到当前的messageList中
-
-          messageList.value.push(...res);
+          messageList.value.push(...disposeMsgFilter(res,chatConversationDTO.value.doctorId));
           scrollToElement();
         },
+        endMessageFn,
         userId,
         userSig: userSig || chatConversationDTO.value.imUserSig,
       };
@@ -115,7 +117,6 @@ export const useChat = () => {
       imChatInstance.value = new IMChat(params);
       await imChatInstance.value.createIMInstance();
       await imChatInstance.value.login();
-      imChatInstance.value.consultationStatus = chatConversationDTO.value.consultationStatus;
     } catch (error) {
       uni.showToast({
         title: "登录失败",
@@ -125,6 +126,19 @@ export const useChat = () => {
     }
   };
 
+  /** 收到结束消息结束问诊 */
+  const endMessageFn = (res) => {
+    /** 判断是否当前对话 */
+    const isCurrentConversation = res.some((item)=>{
+      return JSON.parse(item.payload.data).conversationId == chatConversationDTO.value.conversationId
+    })
+    if (!isCurrentConversation) return
+    
+    chatConversationDTO.value.consultationStatus = InquiryStatusEnum.COMPLETED;
+    setTimeout(() => {
+      imChatInstance.value.consultationStatus = InquiryStatusEnum.COMPLETED;
+    }, 2000);
+  }
   /** 
    * 检查是否需要重置实例
    */
@@ -147,6 +161,9 @@ export const useChat = () => {
     
     return null;
   };
+
+
+  
 
   /**
    * 检查是否已经正确初始化
@@ -201,9 +218,9 @@ export const useChat = () => {
   ) => {
     const payloadData = {
       fromUserType: 0,
-      fromUserId: chatConversationDTO.value.imUserId,
+      fromUserId: info.value.id,
       toUserType: 1,
-      toUserId: info.value.id,
+      toUserId: chatConversationDTO.value.doctorId,
       conversationId: chatConversationDTO.value.conversationId,
       recordId: chatConversationDTO.value.presId,
       ...(type === CustomMessageTypeEnum.TEXT
@@ -235,13 +252,14 @@ export const useChat = () => {
         messageLoadInfo.value.loadStatus = 'noData'
         return
       }
-      messageList.value.unshift(...res)
+      messageList.value.unshift(...disposeMsgFilter(res,chatConversationDTO.value.doctorId))
       messageLoadInfo.value.loading = false
     })
   }
 
   /** 在线状态下获取首屏历史聊天记录 */
   const getOnlineMessage = () => {
+    imChatInstance.value.consultationStatus = chatConversationDTO.value.consultationStatus;
     return imChatInstance.value.getHistoryMessage(
         `C2C${chatConversationDTO.value.doctorImUserId}`,
         chatConversationDTO.value.conversationId
@@ -250,17 +268,33 @@ export const useChat = () => {
 
   /** 离线状态下获取首屏历史聊天记录 */
   const getOfflineMessage = () => {
-    disposeMsg({
-      inquiryconversationID: chatConversationDTO.value.conversationId,
-      msgTime: '',
-      msgSeq: ''
+    restorePageState()
+    return new Promise((resolve, reject) => {
+      disposeMsg({
+        inquiryconversationID: chatConversationDTO.value.conversationId,
+        msgTime: '',
+        msgSeq: ''
     }).then((res) => {
-      messageList.value = res;
+      messageList.value = disposeMsgFilter(res,chatConversationDTO.value.doctorId);
+      resolve(res);
+    }).catch((err) => {
+      uni.showToast({
+        title: '获取离线消息失败',
+        icon: 'none'
+      });
+      reject(err);
+      });
     });
   };
 
-  /** 跳转会话页 */
-  const toChatPage = () => {};
+  /** 还原页面状态 */
+  const restorePageState = () => {
+    messageList.value = []
+    messageLoadInfo.value = {
+      loadStatus: 'loading',
+      loading: false,
+    }
+  }
 
   /** 清理IM实例和相关资源 */
   const cleanup = async () => {
@@ -279,7 +313,6 @@ export const useChat = () => {
   return {
     chatInit,
     messageList,
-    toChatPage,
     getLoginUserID,
     imChatInstance,
     getOnlineMessage,

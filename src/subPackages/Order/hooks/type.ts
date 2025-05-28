@@ -17,6 +17,7 @@ export interface card_list {
     completeType:number;
     presStatus:PrescriptionStatus;
     presLink?:string;
+    presVersionType?:number;
     timeData:{
         days:0,
         hours:0,

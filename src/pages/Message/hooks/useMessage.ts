@@ -6,8 +6,8 @@ import {pageConversation} from "@/services/api/message";
 import {LastContentTypeEnum} from "@/enum/userTypeEnum";
 import {useChat} from "@/hooks/useChat";
 const { imChatInstance, chatInit} = useChat()
-import { IMLiveEventEnum } from "@/enum/IM"
-import {getPresStatus} from "@/services/api/inquiry";
+import {IMLiveEventEnum, SYSMessageTypeEnum} from "@/enum/IM"
+import {getContact, getPresStatus} from "@/services/api/inquiry";
 import {InquiryStatusEnum} from "@/enum/inquiryEnum";
 // 消息列表
 const messageList = ref<pageDTODate[]>([] as pageDTODate[])
@@ -32,24 +32,61 @@ function formatTimeToCommentDisplay(_inputTime) {
     const formattedTime = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
     return `${formattedDate} ${formattedTime}`
 }
-
+// 消息时间展示
+function formatDate(date) {
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const yesterday = new Date(today);
+    yesterday.setDate(yesterday.getDate() - 1);
+    date = date.replaceAll('-', '/')
+    const givenDate = new Date(date)
+    if (givenDate >= today && givenDate <= now) {
+        // 当天时间，显示时和分
+        return givenDate.getHours() + ":" + (givenDate.getMinutes() < 10 ? '0' : '') + givenDate.getMinutes();
+    } else if (givenDate >= yesterday && givenDate < today) {
+        // 昨天的时间，显示“昨天”
+        return "昨天";
+    } else {
+        // 昨天以前的时间，显示年月日
+        return givenDate.getFullYear() + "-" + (givenDate.getMonth() + 1) + "-" + givenDate.getDate();
+    }
+}
 const title_list = ["主任医师" ,"副主任医师" ,"主治医师" ,"住院医师" ,"医士"]
 const { info,token } = storeToRefs(userInfoStore())
 const watchImChatInstanceInit = ref<boolean>(false)
 const watchImChatInstance = () => {
     if (!watchImChatInstanceInit.value){
+        console.log('========开启监听========')
         imChatInstance.value.on(IMLiveEventEnum.CONVERSATION_LIST_UPDATED, async (event) => {
+            console.log("========event========")
+            console.log(event[0])
+            // 初始化避免监听插入旧消息
+            if(!watchImChatInstanceInit.value) {
+                watchImChatInstanceInit.value = true
+                return
+            }
+            let data = JSON.parse(event[0].lastMessage.payload.data)
             let messageData = {
                 lastMsgType: event[0].lastMessage.payload.description,
-                lastContent: JSON.parse(event[0].lastMessage.payload.data).content,
+                lastContent: data.content,
                 lastContentTime: formatTimeToCommentDisplay(event[0].lastMessage.lastTime),
-                contactUserId: event[0].conversationID.slice(3)
+                contactUserId: event[0].conversationID.slice(3),
+                unreadCount:event[0].lastMessage.isPeerRead?'':'1',
+            }
+            // 过滤药师审方不通过,开出处方的系统消息
+            if (data.contentType == SYSMessageTypeEnum.PRESCRIPTION_AUDIT_NOT_PASSED ||
+                data.contentType == SYSMessageTypeEnum.PRESCRIPTION_OPEN
+            ){
+                return
             }
             let index = messageList.value.findIndex(e => e.contactUserId == messageData.contactUserId)
             if (index == -1) {
                 // 先插入以防同步触发回调
                 messageList.value.unshift(messageData as pageDTODate)
-                await getPresStatus(messageData.contactUserId).then(async res => {
+                await getContact({
+                    conversationId:data.conversationId,
+                    contactUserId:data.fromUserType == 0 ? data.fromUserId : data.toUserId,
+                }).then(async res => {
                     res.img = res.doctorImg
                     Object.assign(messageData, res)
                     messageList.value[messageList.value.findIndex(e => e.contactUserId == messageData.contactUserId)] = (messageData as pageDTODate)
@@ -57,15 +94,22 @@ const watchImChatInstance = () => {
                     messageList.value.shift()
                 })
             } else {
-                let temp = messageList.value[0]
-                messageList.value[0] = {
-                    ...messageList.value[index],
-                    ...messageData
+                if (index != 0){
+                    let temp = messageList.value[0]
+                    messageList.value[0] = {
+                        ...messageList.value[index],
+                        ...messageData
+                    }
+                    messageList.value[index] = temp
+                }else {
+                    messageList.value[0] = {
+                        ...messageList.value[0],
+                        ...messageData
+                    }
                 }
-                messageList.value[index] = temp
+
             }
         });
-        watchImChatInstanceInit.value = true
     }
 }
 // 消息列表
@@ -92,7 +136,7 @@ export default function UserMessage() {
                 messagePageVO.size = Number(res.pageDTO.size)
                 messagePageVO.total = Number(res.pageDTO.total)
                 if (res.imUserSig && res.imUserDTO.imUserId){
-                    await chatInit(res.imUserDTO.imUserId, res.userSig)
+                    await chatInit(res.imUserDTO.imUserId, res.imUserSig)
                     watchImChatInstance()
                 }
             }
@@ -128,7 +172,7 @@ export default function UserMessage() {
                 case LastContentTypeEnum.IMG:
                     current = '[图片]'
                     break
-                case LastContentTypeEnum.INTERROGATION_CARD:
+                case LastContentTypeEnum.PRES_CARD:
                     current = '[问诊卡]'
                     break
                 case LastContentTypeEnum.FORMULARY_CARD:
@@ -138,35 +182,9 @@ export default function UserMessage() {
                     current = `[系统]${val.value}`
                     break
             }
-            console.log(current)
             return current;
         }
     })
-    // 消息时间展示
-    const Message_time = computed(() => {
-        return(val:string)=>{
-            return formatDate(val);
-        }
-    })
-    function formatDate(date) {
-        const now = new Date();
-        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-        const yesterday = new Date(today);
-        yesterday.setDate(yesterday.getDate() - 1);
-
-        const givenDate = new Date(date);
-
-        if (givenDate >= today && givenDate <= now) {
-            // 当天时间，显示时和分
-            return givenDate.getHours() + ":" + (givenDate.getMinutes() < 10 ? '0' : '') + givenDate.getMinutes();
-        } else if (givenDate >= yesterday && givenDate < today) {
-            // 昨天的时间，显示“昨天”
-            return "昨天";
-        } else {
-            // 昨天以前的时间，显示年月日
-            return givenDate.getFullYear() + "-" + (givenDate.getMonth() + 1) + "-" + givenDate.getDate();
-        }
-    }
     return {
         messageList,
         messagePageVO,
@@ -174,7 +192,7 @@ export default function UserMessage() {
         getMessageList,
         handleLoad,
         DisplayMessage,
-        Message_time,
+        formatDate,
         title_list,
         watchImChatInstance,
     }

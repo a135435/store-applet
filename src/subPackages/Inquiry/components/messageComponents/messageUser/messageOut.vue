@@ -5,7 +5,7 @@
                 <slot></slot>
             </view>
         </view>
-        <image class="message-out-avatar" :src="info.img || defaultAvatar" mode="widthFix" @error="handleAvatarError" />
+        <image class="message-out-avatar" :src="info.img || defaultAvatar" mode="scaleToFill" @error="handleAvatarError" />
     </view>
 </template>
 <script setup lang="ts">

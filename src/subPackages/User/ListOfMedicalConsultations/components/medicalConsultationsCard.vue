@@ -27,20 +27,20 @@
     <view v-if="props.info.auditFormularyIds &&
     (props.info.consultationStatus === medicalConsultationStatus.InConsultation || props.info.consultationStatus === medicalConsultationStatus.Completed)"
           class="medical-bottom">
-      <view class="medical-bottom-left"
-                  @click.stop="jumpToUrl(props.info.auditFormularyIds.length > 1?'ListOfPrescriptions':'PrescriptionFormDetail',
+      <view class="medical-bottom-right"
+            @click.stop="jumpToUrl(props.info.auditFormularyIds.length > 1?'ListOfPrescriptions':'PrescriptionFormDetail',
                   {id:props.info.auditFormularyIds[0]}
                   )">查看用药</view>
-      <view class="medical-bottom-right"
-                  @click.stop="jumpTo">问诊记录</view>
+      <view class="medical-bottom-left"
+            @click.stop="jumpTo">问诊记录</view>
     </view>
     <view v-else-if="props.info.consultationStatus === medicalConsultationStatus.PendingPayment" class="medical-bottom">
       <view class="medical-bottom-right"
       @click.stop="jumpToUrl('Pay',{isInquiryOrder:1,orderCode:props.info.code,doctorId:props.info.doctorId,inquiryId:props.info.id})">去支付</view>
     </view>
-    <view v-else class="medical-bottom">
+    <view v-else-if="props.info.consultationStatus === medicalConsultationStatus.InConsultation || props.info.consultationStatus === medicalConsultationStatus.Completed" class="medical-bottom">
       <view class="medical-bottom-right"
-      @click.stop="jumpTo">问诊记录</view>
+            @click.stop="jumpTo">问诊记录</view>
     </view>
   </view>
 </template>
@@ -56,7 +56,7 @@ import {InquiryStatusEnum} from "@/enum/inquiryEnum";
 import UserMessage from "@/pages/Message/hooks/useMessage";
 import {useChat} from "@/hooks/useChat";
 const { watchImChatInstance }  = UserMessage()
-const { chatInit, chatConversationDTO, getLoginUserID,getOnlineMessage,getOfflineMessage } = useChat()
+const { chatInit, chatConversationDTO,getOnlineMessage,getOfflineMessage } = useChat()
 const { jumpToUrl } = useCommon()
 const {
   form_list,
@@ -69,28 +69,39 @@ const props = withDefaults(defineProps<Props>(), {
   info: () => ({} as medicalConsultations_list),
 })
 const jumpTo = async () => {
+  uni.showLoading({
+    title: '加载中...',
+    mask: true,
+  })
   getPresStatus(props.info.doctorId).then(async res => {
-    if (res.consultationStatus === InquiryStatusEnum.WAITING) {
-      throw new Error('未接诊')
-    }
     if (res.consultationStatus === InquiryStatusEnum.CONSULTING) {
       Object.assign(chatConversationDTO.value, res)
+      chatConversationDTO.value.doctorId = props.info.doctorId
       chatInit(res.imUserId, res.userSig).then(e=>{
-        watchImChatInstance()
-        getOnlineMessage().then(() => {
-          jumpToUrl('InquiryChat',{
-                doctorId:props.info.doctorId
-              }
-          )
-        }).catch(err => {
-          uni.showToast({
-            title: `IM登录失败：${err}`,
-            icon: 'none'
+        setTimeout(function () {
+          watchImChatInstance()
+          getOnlineMessage().then(() => {
+            jumpToUrl('InquiryChat',{
+              doctorId:props.info.doctorId
+                }
+            )
+          }).catch(err => {
+            uni.showToast({
+              title: `IM登录失败：${err}`,
+              icon: 'none'
+            })
           })
-        })
+        },10)
       })
     }else {
-      await getOfflineMessage()
+      Object.assign(chatConversationDTO.value, res)
+      chatConversationDTO.value.doctorId = props.info.doctorId
+      getOfflineMessage().then(e=>{
+        jumpToUrl('InquiryChat',{
+          doctorId:props.info.doctorId
+            }
+        )
+      })
     }
   }).catch(async err => {
     await uni.showToast({
@@ -99,7 +110,7 @@ const jumpTo = async () => {
       mask: true,
     });
   }).finally(() => {
-
+    uni.hideLoading();
   })
 }
 </script>

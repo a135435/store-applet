@@ -33,7 +33,7 @@
       
     </view>
   </view>
-  <drugAbnormal v-model:show="showDrugAbnormal" />
+  <drugAbnormal v-model:show="showDrugAbnormal" :errList="errList" />
 </template>
 
 <script setup lang="ts">
@@ -43,7 +43,7 @@ import PharmaceuticalInformation from "@/components/PharmaceuticalInformation/in
 import drugAbnormal from "@/subPackages/Inquiry/components/drugAbnormal.vue";
 import { navigateTo } from "@/routes/utils/navigateUtils";
 import { RouteName } from "@/routes/enums/routeNameEnum";
-import { TherapyPres } from "@/services/api/Order";
+import { PresConfirmOrder } from "@/services/api/Order";
 import { CustomMessageTypeEnum } from "@/enum/IM";
 import { CustomMessage } from "@/utils/imSdkUtils/sdkUtils";
 const props = withDefaults(defineProps<{
@@ -56,6 +56,15 @@ const props = withDefaults(defineProps<{
     })
 })
 
+const enum PrescriptionErrEnum {
+  /** 已使用 */
+  USED = "USED",
+  /** 已失效 */
+  EXPIRED = "EXPIRED",
+  /** 库存不足 */
+  UNDERSTOCK = "UNDERSTOCK"
+}
+
 const handleDetail = () => {
   navigateTo({
     url: RouteName.PrescriptionFormDetail,
@@ -65,13 +74,53 @@ const handleDetail = () => {
   })
 }
 const prescriptionCardData = computed(() => {
-  return JSON.parse(props.payload.data).content;
+  return JSON.parse(JSON.parse(props.payload.data).content);
 });
+
+const errList = ref<string[]>([])
 
 const showDrugAbnormal = ref(false)
 const handlePay = () => {
   // navigateTo(RouteName.PAYMENT);
-  showDrugAbnormal.value = true;
+  // showDrugAbnormal.value = true;
+  uni.showLoading({
+    title:'加载中',
+    mask:true,
+    icon:'loading'
+  })
+  PresConfirmOrder(prescriptionCardData.value.id).then(res => {
+    console.log(res)
+    navigateTo({
+      url: RouteName.OrderConfirm,
+      props: {
+        orderInfo: encodeURIComponent(JSON.stringify(res)),
+        presVersionType:1
+      }
+    })
+  }).catch(err => {
+    uni.hideLoading()
+    let error;
+    try {
+      error = JSON.parse(err)
+    } catch (error) {
+      uni.showToast({
+        title: `创建订单失败：${err}`,
+        icon: 'none'
+      })
+      return
+    }
+    if(error.formularyErrorEnum == PrescriptionErrEnum.UNDERSTOCK){
+      showDrugAbnormal.value = true;
+      const list = error.errorMsg.split("\n")
+      errList.value = list.map(item => item.slice(2))
+      console.log(errList.value,'---');
+    }else if(error.formularyErrorEnum == PrescriptionErrEnum.USED || error.formularyErrorEnum == PrescriptionErrEnum.EXPIRED){
+      uni.showToast({
+        title: `处方单${error.formularyErrorEnum == PrescriptionErrEnum.USED ? "已使用" : "已失效"}`,
+        icon: 'none'
+      })
+    }
+  })
   
 
 }

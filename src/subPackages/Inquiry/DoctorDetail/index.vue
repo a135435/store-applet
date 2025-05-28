@@ -145,7 +145,7 @@ const arrowLeftHander = async () => {
     await navigateBack();
   } catch (error) {
     reLaunch({
-      url: RouteName.Home,
+      url: RouteName.Inquiry,
     });
   }
 };
@@ -215,7 +215,7 @@ const isFirstPage = computed(() => {
 /** 分享 */
 onShareAppMessage(() => {
   return {
-    title: `${doctorDetailData.value.doctorName}医生 ${doctorDetailData.value.title} ${doctorDetailData.value.departmentName}`,
+    title: `${doctorDetailData.value.doctorName}医生 ${doctorTitleMap[doctorDetailData.value.title]} ${doctorDetailData.value.departmentName}`,
     path: `${routesMap[RouteName.InquiryDoctorDetail].path}?doctorId=${doctorDetailData.value.id}`,
   }
 })

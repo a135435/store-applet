@@ -1,7 +1,7 @@
 <template>
   <view class="item-background">
     <view class="item" v-for="(item,index) in props.card_list" :key="index">
-      <PrescriptionType v-if="isShowPrescriptionSteps(item)" :status="item.presStatus" />
+      <PrescriptionType v-if="isShowPrescriptionSteps(item) && item.presVersionType != 1" :status="item.presStatus" />
       <view v-if="placeOrder=='1'" class="item-top" style="padding-bottom: unset;margin-bottom: 4rpx">
         <view style="display: flex;justify-content: space-between; ">
           <view class="name" style="margin-right: auto">
@@ -113,7 +113,8 @@
                   :custom-style="customBtn_left"
               >{{ Card_static_list[item.status].operation_left}}</van-button>
               <van-button
-                  v-if="item.presStatus == PrescriptionStatus.Pending && item.attribute == OrderGoodsAttribute.Prescription && item.status == OrderStatusEnum.Unpaid"
+                  v-if="item.presStatus == PrescriptionStatus.Pending && item.attribute == OrderGoodsAttribute.Prescription && item.status == OrderStatusEnum.Unpaid
+                  && item.presVersionType != 1"
                   size="small"
                   @click="toViewPrescription(item.presLink || '',{orderCode:item.code,placeOrder:0,presId:item.presId})"
                   :custom-style="customBtn_right"

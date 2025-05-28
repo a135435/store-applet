@@ -36,7 +36,10 @@ const { getRectSizeInfo, rectInfo } = userRectInfo();
 import { InquiryStatusEnum } from "@/enum/inquiryEnum";
 import { useChat } from "@/hooks/useChat";
 const { messageList, scrollToElement, scrollIntoViewId, chatConversationDTO, imChatInstance, msgLoadMore, messageLoadInfo } = useChat()
-
+import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user";
+import { storeToRefs } from "pinia";
+const userStore = useUserInfoStoreWithoutSetup();
+const { info } = storeToRefs(userStore);
 const isOpenAddImage = ref(false);
 
 /** 倒计时结束问诊状态扭转到已完成 */
@@ -86,10 +89,18 @@ onUnload(() => {
     data:{
       conversationId: chatConversationDTO.value.conversationId,
       msgId:messageList.value[messageList.value.length - 1].ID,
-      fromUserId:JSON.parse(messageList.value[messageList.value.length - 1].payload.data).fromUserId,
-      toUserId:JSON.parse(messageList.value[messageList.value.length - 1].payload.data).toUserId
+      contactUserId:chatConversationDTO.value.doctorId,
+      userId:info.value.id,
     }
   })
+  chatConversationDTO.value = {
+    imUserId: "",
+    consultationStatus: 0,
+    conversationId: "",
+    doctorId: 0,
+    doctorImg: "",
+    doctorImUserId: "",
+  } 
 });
 </script>
 

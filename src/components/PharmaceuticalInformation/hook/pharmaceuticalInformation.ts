@@ -5,9 +5,11 @@ export default function pharmaceuticalInformation() {
     // 给药方式列表
     const routeOfAdministration_list = ["其他", "口服", "外用", "吸入", "舌下给药", "直肠给药", "静脉注射", "肌肉注射", "皮下注射"]
     // 用药频次列表
-    const frequencyOfAdministration_list = ["其他", "每日一次", "每日两次", "每日三次", "每日四次", "隔日一次", "每周一次", "每周两次", "每周三次"]
+    const frequencyOfAdministration_list = ["其他", "1次/天", "2次/天", "3次/天", "4次/天", "1次/小时", "1次/3小时",
+        "1次/6小时", "1次/8小时", "1次/12小时", "1次/周", "2次/周", "隔天1次", "每月1次", "每3月1次"]
     // 剂量单位
-    const dosageUnits_list = ['粒', '片']
+    const dosageUnits_list = ['粒', '片', '包', '袋', '盒', '瓶', '板', '支', '台', '件', '套', '个', '罐', '管', '双', '卷', '把',
+        '对', '条', '贴', '张', '只', '筒', '组', '付', '本', 'μg', 'mg', 'g', 'kg', 'ml', 'l']
     return {
         routeOfAdministration_list,
         frequencyOfAdministration_list,

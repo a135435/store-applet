@@ -7,13 +7,16 @@ import { disposeMsg } from "@/utils/imSdkUtils/disposeMsg"
 import { queryHistoryMessage,getGenUserSign as getGenUserSignApi } from "@/services/api/chat"
 import { isEmpty } from "@/utils/isUtils"
 // import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user";
+import { routesMap } from "@/routes/maps";
+import { RouteName } from "@/routes/enums/routeNameEnum";
 
 import { useSystemStoreWithoutSetup } from "@/stores/modules/system";
 import { IMSDK,type SDKConfigType } from '@/utils/imSdkUtils/IMSDK';
-import { IMLiveEventEnum, IMNetworkStateEnum } from "@/enum/IM"
+import { IMLiveEventEnum, IMNetworkStateEnum, SYSMessageTypeEnum } from "@/enum/IM"
 import { InquiryStatusEnum, messageFlowEnum } from "@/enum/inquiryEnum";
 
 import TIM, { type ChatSDK, type Message } from '@tencentcloud/chat';
+import { reLaunch } from "@/routes/utils/navigateUtils"
 
 export interface CustomMessage extends Message {
     customFlow: messageFlowEnum
@@ -29,6 +32,7 @@ type commentDataType = {
 
 export interface IMChatConfig{
     getIMComment:(res: any) => void,
+    endMessageFn:(res: any) => void,
     userId:string,
     userSig?:string
 }
@@ -47,6 +51,8 @@ export class IMChat extends IMSDK {
     private imSdkAppId:number
     /**数据处理 */
     private getIMComment:(res: any) => void;
+    /** 收到结束消息 */
+    private endMessageFn:(data:any) => void;
     /** 登录状态 */
     private loginStatus:boolean = false;
     /** 当前问诊状态 */
@@ -83,6 +89,7 @@ export class IMChat extends IMSDK {
         this.userSig = params.userSig
         this.imSdkAppId = systemStore.getImSdkAppId
         this.getIMComment = params.getIMComment
+        this.endMessageFn = params.endMessageFn
         
         // 确保sdkConfig正确初始化
         this.sdkConfig = {
@@ -117,6 +124,7 @@ export class IMChat extends IMSDK {
         // 更新用户签名和回调函数
         this.userSig = params.userSig || this.userSig;
         this.getIMComment = params.getIMComment;
+        this.endMessageFn = params.endMessageFn;
         
         // 更新SDK配置中的userSig和userID
         if (this.sdkConfig) {
@@ -201,7 +209,7 @@ export class IMChat extends IMSDK {
             this.messageProcessFn(event)
         })
         this.on(IMLiveEventEnum.KICKED_OUT,()=>{
-            this.anewInit(true)
+            this.remoteLogin()
         })
         this.on(IMLiveEventEnum.NET_STATE_CHANGE,(event)=>{
             // 没有网络
@@ -211,8 +219,10 @@ export class IMChat extends IMSDK {
             // 网络状态发生改变 连接成功
             if(event == IMNetworkStateEnum.NET_STATE_CONNECTED){
                 isNotNetwork.value = false
+                console.log('网络状态发生改变 连接成功');
+                
                 // 重新初始化
-                this.anewInit(false)
+                // this.anewInit(false)
             }
         })
         
@@ -250,6 +260,24 @@ export class IMChat extends IMSDK {
         })  
     }
 
+    /** 异地登录 */
+    private async remoteLogin(){
+        /** 判断当前是否在会话页面 */
+        const pages = getCurrentPages();
+        const currentPage = pages[pages.length - 1];    
+        const isInquiryChat = currentPage.route === routesMap[RouteName.InquiryChat].path;
+        uni.showToast({
+            title: `您已在别的设备登录${isInquiryChat ? '，即将回到问诊首页' : ''}`,
+            icon: 'none'
+        })
+        if(isInquiryChat){
+            setTimeout(()=>{
+                reLaunch({
+                    url: RouteName.Inquiry
+                })
+            },1000)
+        }
+    }
     
      /** 自定义发送
      *  @param data 自定义数据
@@ -295,7 +323,10 @@ export class IMChat extends IMSDK {
                     const resp = await this._instance.getMessageList({conversationID:ImConversationID})
                     console.log('IM侧历史消息',resp);
                     
-                    if (isEmpty(resp.data.messageList)) return;
+                    if (isEmpty(resp.data.messageList)) {
+                        this.getIMComment(messageList.value)
+                        return
+                    };
                     /** 截取最后五条消息 ，并使用ID来判断 确保没在messageList中纯在 并且JSON.parse(item.payload.data).conversationId == inquiryconversationID */
                     const filterMessageList = resp.data.messageList.slice(-5).filter((item)=>{
                         if (item.type != TIM.TYPES.MSG_CUSTOM) return false;
@@ -306,8 +337,6 @@ export class IMChat extends IMSDK {
                 }, 10);
             })
             
-            
-            
         } catch (error) {
             console.error('获取历史消息异常:', error);
         }
@@ -315,6 +344,14 @@ export class IMChat extends IMSDK {
 
     /** 消息加工回显*/
     private messageProcessFn(data) {
+        console.log('IM侧接收到新消息,状态判断前',data,this.consultationStatus);
+        /** 判断是否有结束消息 */
+        const isEndMessage = data.some((item)=>{
+            if (item.payload.description == CustomMessageTypeEnum.SYS) {
+                return JSON.parse(item.payload.data).contentType == SYSMessageTypeEnum.THE_SERVICE_HAS_ENDED
+            }
+        })
+        isEndMessage && this.endMessageFn(data)
         if(this.consultationStatus != InquiryStatusEnum.CONSULTING) return
         let comment = [...data]
         

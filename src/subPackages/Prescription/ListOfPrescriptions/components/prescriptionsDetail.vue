@@ -1,13 +1,13 @@
 <template>
-  <view class="pre-box">
+  <view :class="['pre-box',model.status !== PrescriptionStatus.Available?'pre-height':'']">
     <view class="pre-top">
       <text>处方状态:</text>
-      <text style="color: #1677FF;margin: 0 8rpx;">{{ PrescriptionStatus_list[preFrom.status] }}</text>
-      <text>{{ preFrom.expireTime }}</text>
+      <text style="color: #1677FF;margin: 0 8rpx;">{{ PrescriptionStatus_list[model.status].name }}</text>
+      <text v-if="model.status == PrescriptionStatus.Available">{{ Countdown(model.expireTime) }}</text>
     </view>
-    <view class="pre-detail">
+    <view :class="['pre-detail',model.status !== PrescriptionStatus.Available?'pre-detail-height':'']">
       <view class="pre-detail-top">
-        <view class="pre-detail-top-department">{{ preFrom.webHospitalName }}</view>
+        <view class="pre-detail-top-department">{{ model.webHospitalName }}</view>
         <view class="pre-detail-top-pre">处方笺</view>
         <!-- 自定义下划线 -->
         <view class="pre-detail-top-underline"></view>
@@ -18,11 +18,11 @@
       <view class="pre-basic-information">
         <view class="pre-basic-information-col">
           <text class="pre-basic-information-col-l">患者信息：</text>
-          <text class="pre-basic-information-col-r">{{ preFrom.patientName }} | {{ preFrom.patientSex }} | {{ preFrom.patientAge }}岁</text>
+          <text class="pre-basic-information-col-r">{{ model.patientName }} | {{ model.patientSex }} | {{ model.patientAge }}岁</text>
         </view>
         <view class="pre-basic-information-col">
           <text class="pre-basic-information-col-l">就诊科室：</text>
-          <text class="pre-basic-information-col-r">{{ preFrom.departmentName }}</text>
+          <text class="pre-basic-information-col-r">{{ model.departmentName }}</text>
         </view>
         <view class="pre-basic-information-col">
           <text class="pre-basic-information-col-l">费别：</text>
@@ -30,11 +30,11 @@
         </view>
         <view class="pre-basic-information-col">
           <text class="pre-basic-information-col-l">开方时间：</text>
-          <text class="pre-basic-information-col-r">{{ preFrom.diagTime }}</text>
+          <text class="pre-basic-information-col-r">{{ model.diagTime }}</text>
         </view>
         <view class="pre-basic-information-col">
           <text class="pre-basic-information-col-l">处方ID：</text>
-          <text class="pre-basic-information-col-r">{{ preFrom.id }}</text>
+          <text class="pre-basic-information-col-r">{{ model.id }}</text>
         </view>
       </view>
       <view class="pre-detail-card">
@@ -43,7 +43,7 @@
           临床诊断
         </view>
         <view class="pre-btn-box">
-          <view v-for="(item,index) in preFrom.clinicalDiagnosis.split(',')"
+          <view v-for="(item,index) in model.clinicalDiagnosis.split(',')"
                 class="pre-btn check"
                 :key="index"
           >
@@ -56,21 +56,37 @@
           <view class="pre-title-icon"></view>
           处方信息
         </view>
-        <PharmaceuticalInformation :Pharmaceutical_information_list = "preFrom.presRpList"></PharmaceuticalInformation>
+        <PharmaceuticalInformation :Pharmaceutical_information_list = "model.presRpList"></PharmaceuticalInformation>
       </view>
       <view class="pre-detail-bottom">
         <view class="pre-detail-bottom-signature">
-          医师：<image :src="model.doctorSignImg" mode="aspectFill" style="width: 96rpx; height: 72rpx"></image>
+          医师：
+          <van-image
+              v-if="model.doctorSignImg"
+              width="144rpx"
+              height="72rpx"
+              :src="model.doctorSignImg"
+          >
+            <van-loading slot="loading" type="spinner" size="20" vertical />
+          </van-image>
         </view>
         <view class="pre-detail-bottom-signature">
-          审核：<image :src="model.pharmacistSignImg" mode="aspectFill" style="width: 96rpx; height: 72rpx"></image>
+          审核：
+          <van-image
+            v-if="model.pharmacistSignImg"
+            width="144rpx"
+            height="72rpx"
+            :src="model.pharmacistSignImg"
+          >
+            <van-loading slot="loading" type="spinner" size="20" vertical />
+          </van-image>
         </view>
       </view>
     </view>
     <view v-if="model.pdfMinioUrl" class="pre-bottom" @click="toAgreement">
       查看原始处方<van-icon name="arrow" />
     </view>
-    <view v-if="preFrom.status == PrescriptionStatus.Available" class="footer">
+    <view v-if="model.status == PrescriptionStatus.Available" class="footer">
       <van-button
           @click="viewPres()"
           round
@@ -87,6 +103,7 @@
     </view>
   </view>
   <ToastBanner v-model:show="messageRef.show" :message="messageRef.msg"></ToastBanner>
+  <drugAbnormal v-model:show="showDrugAbnormal"  :errList="errList"/>
 </template>
 
 <script lang="ts" setup>
@@ -94,20 +111,35 @@ import { ref } from "vue";
 import {onLoad, onShow} from "@dcloudio/uni-app";
 import {GetFormulary, MyPrescript} from '@/services/api/prescription';
 import PharmaceuticalInformation from "@/components/PharmaceuticalInformation/index.vue";
+import medicalDoctor from "@/static/images/user/medicalConsultation/medicalDoctor.png"
 import type {preObj} from "@/subPackages/Prescription/ListOfPrescriptions/hooks/type";
 import pre from "@/subPackages/Prescription/ListOfPrescriptions/hooks/prescriptions"
 import pharmaceuticalInformation from "@/components/PharmaceuticalInformation/hook/pharmaceuticalInformation";
 import {useCommon} from "@/hooks";
 import ToastBanner from "@/components/ToastBanner/index.vue";
 import {previewDocumentByUrl} from "@/utils/fileUtils";
-import {Pres} from "@/services/api/Order";
+import {Pres, PresConfirmOrder} from "@/services/api/Order";
 import {PrescriptionStatus} from "@/enum/prescriptionsEnum";
+import DrugAbnormal from "@/subPackages/Inquiry/components/drugAbnormal.vue";
+import {navigateTo} from "@/routes/utils/navigateUtils";
+import {RouteName} from "@/routes/enums/routeNameEnum";
+import defaultAvatar from "@/static/images/user/defaultAvatar.jpg";
 const { jumpToUrl } = useCommon()
-const {preFrom, PrescriptionStatus_list} = pre()
+const {preFrom, PrescriptionStatus_list, Countdown} = pre()
 const messageRef = ref({
   msg:'',
   show:false,
 })
+const enum PrescriptionErrEnum {
+  /** 已使用 */
+  USED = "USED",
+  /** 已失效 */
+  EXPIRED = "EXPIRED",
+  /** 库存不足 */
+  UNDERSTOCK = "UNDERSTOCK"
+}
+const showDrugAbnormal = ref<boolean>(false)
+const errList = ref<string[]>([])
 const ID = ref<string>('')
 // 表单信息
 const model = ref<preObj>(preFrom);
@@ -116,7 +148,7 @@ async function preInt() {
   try{
     let resp = await GetFormulary(ID.value)
     if(resp){
-      model.value = resp.records
+      model.value = {...resp}
     }
   }
   catch(e){
@@ -124,22 +156,35 @@ async function preInt() {
   }
 }
 const viewPres = async () => {
-  const params = {
-    data: {
-      cartItemVOList: preFrom.presRpList.map((item)=>{
-        return {
-          productId: item.productId,
-          specId: item.specId,
-          count: item.count,
-        }
-      }),
-    },
-  };
-  const res = Pres(params)
-  const routeProps = {
-    orderInfo: encodeURIComponent(JSON.stringify(res)),
-  };
-  jumpToUrl('OrderConfirm', routeProps)
+  uni.showLoading({
+    title:'加载中',
+    mask:true,
+    icon:'loading'
+  })
+  PresConfirmOrder(ID.value).then(res => {
+    console.log(res)
+    navigateTo({
+      url: RouteName.OrderConfirm,
+      props: {
+        orderInfo: encodeURIComponent(JSON.stringify(res)),
+        presVersionType:1
+      }
+    })
+  }).catch(err => {
+    const error = JSON.parse(err)
+    if (error.formularyErrorEnum == PrescriptionErrEnum.UNDERSTOCK) {
+      showDrugAbnormal.value = true;
+      const list = error.errorMsg.split("\n")
+      errList.value = list.map(item => item.slice(2))
+      console.log(errList.value, '---');
+    } else {
+      uni.showToast({
+        title: `处方单${error.formularyErrorEnum == PrescriptionErrEnum.USED ? "已使用" : "已失效"}`,
+        icon: 'none'
+      })
+    }
+    uni.hideLoading()
+  })
   // jumpToUrl('OrderConfirm',{
   //   orderInfo: orderInfo,
   //   placeOrder:props.placeOrderKey
@@ -319,6 +364,12 @@ onLoad(async (e) => {
     font-style: normal;
     text-transform: none;
   }
+}
+.pre-height{
+  height: 100vh;
+}
+.pre-detail-height{
+  height: calc(100vh - 168rpx - 48rpx) !important;
 }
 .footer {
   box-sizing: border-box;

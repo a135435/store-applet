@@ -50,10 +50,11 @@ export const disposeMsg = (queryHistoryParams: QueryHistoryParams): Promise<any[
               payloadData.contentType = item.contentType;
               break;
             case CustomMessageTypeEnum.FORMULARY_CARD:
-              payloadData.content = JSON.parse(item.content);
+              payloadData.content = item.content;
+              payloadData.contentType = item.contentType;
               break;
             case CustomMessageTypeEnum.PRES_CARD:
-              payloadData.content = JSON.parse(item.content);
+              payloadData.content = item.content;
               break;
             case CustomMessageTypeEnum.IMG:
               payloadData.origin = item.origin;
@@ -100,7 +101,7 @@ export const disposeMsgFilter = (msgList: any[],doctorId:string|number) => {
   for (const item of msgList) {
     const payloadData = JSON.parse(item.payload.data)
     if ( payloadData.fromUserType == 1 && payloadData.fromUserId != doctorId) continue;
-    if (payloadData.contentType == CustomMessageTypeEnum.SYS || payloadData.contentType == CustomMessageTypeEnum.FORMULARY_CARD) {
+    if (item.payload.description == CustomMessageTypeEnum.SYS || item.payload.description == CustomMessageTypeEnum.FORMULARY_CARD) {
       if (payloadData.contentType != SYSMessageTypeEnum.PRESCRIPTION_AUDIT_NOT_PASSED && payloadData.contentType != SYSMessageTypeEnum.PRESCRIPTION_OPEN) {
         filterMsgList.push(item);
       }

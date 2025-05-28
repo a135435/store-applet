@@ -252,7 +252,9 @@ const people = {
   MedicalHi:'过往病史:无、过敏史:无、家族病史:无、肝功能:无、肾功能:无、',
   active:1,
   msg_active:false,
-  orderId:''
+  orderId:'',
+  isPersonalMedicalHi:'',
+  isAllergyHi:''
 }
 // 表单信息
 const form = ref({
@@ -592,6 +594,9 @@ onShow(() => {
     customerDrugUser.value = false
     form.value.customerDrugUserId = null
   }
+  form.value.isMedicalHi = form.value.isPersonalMedicalHi?1:0
+  form.value.allergyHi = form.value.isAllergyHi?1:0
+  form.value.isHomeMedicalHi = form.value.isHomeMedicalHi?1:0
 })
 
 /** 提示弹窗 */

@@ -70,8 +70,8 @@ export interface pageDTODate {
     nickname:string,
     // 头像
     img:string,
-    // 机构名称
-    institutionName:string,
+    // 科室名称
+    departmentName:string,
     // 职称
     title:titleTypeEnum
 }

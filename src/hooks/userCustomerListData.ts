@@ -1,7 +1,9 @@
 import { ref } from "vue";
 import { customerDrugAdd,orderCustomerDrugAdd,customerDrugUpdate,customerDrugDelete } from '@/services/api/drugUser'
 import { customerDrugDetails,customerDrugList,orderCustomerDrugList } from '@/services/api/drugUser'
-import { navigateBack } from '@/routes/utils/navigateUtils';
+import {navigateBack, switchTab} from '@/routes/utils/navigateUtils';
+import {routesMap} from "@/routes/maps";
+import {RouteName} from "@/routes/enums/routeNameEnum";
 
 const customerList = ref<Array<any>>([])
 const customerLoading = ref<boolean>(false)
@@ -120,22 +122,34 @@ const handleCustomerDrug = async(form,type,userId)=>{
             birthday:form.birthday+' 00:00:00'
           }
         }
+        let useData = {} as CustomerUserDate
         if(type == 'edit'){
             await customerDrugUpdate({data:{...param.data,id:userId}})
         }else{
             if(customerType.value != 'customer'){
-               await orderCustomerDrugAdd(param);
+                useData = await orderCustomerDrugAdd(param);
             }else{
-               await customerDrugAdd(param);
+                useData = await customerDrugAdd(param);
             }
         }
         uni.hideLoading();
-        uni.showToast({
+        await uni.showToast({
             title: "保存成功！",
             icon: "none",
             mask: true,
         });
-        navigateBack()
+        let pages = getCurrentPages();
+        if(pages[pages.length - 3]){
+            //如果有上一页，就返回上一页
+            if(pages[pages.length - 3].route== routesMap[RouteName.InquirySymptomDescription].path ){
+                await navigateBack({delta:2})
+                customerUserDate.value = await customerDrugDetails(useData.id)
+            }else{
+                await navigateBack()
+            }
+        }else{
+            await navigateBack()
+        }
         await getCustomerDrugList()
     } catch (e) {
         uni.hideLoading();

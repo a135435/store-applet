@@ -5,12 +5,12 @@
       <text class="doctor-position">{{ info.patientSex }} | {{info.patientAge}}岁</text>
       <view class="medical-type-red">处方单</view>
       <!--      :style="{background: ?'100%':''}"-->
-      <view class="medical-static" >{{ PrescriptionStatus_list[info.status] }}</view>
+      <view class="medical-static" :style="{background:PrescriptionStatus_list[info.status].static_color}">{{ PrescriptionStatus_list[info.status].name }}</view>
     </view>
     <view class="medical-detail">
       <view class="medical-detail-col">
         <text class="medical-detail-col-l">就诊医生：</text>
-        <text class="medical-detail-col-r">{{ info.doctorName }} 主治医师</text>
+        <text class="medical-detail-col-r">{{ info.doctorName }}</text>
       </view>
       <view class="medical-detail-col">
         <text class="medical-detail-col-l">就诊科室：</text>
@@ -29,13 +29,16 @@
       <view class="medical-bottom-right"
                   @click.stop="JumpTo">去支付</view>
     </view>
-    <drugAbnormal v-model:show="showDrugAbnormal" />
+    <drugAbnormal v-model:show="showDrugAbnormal"  :errList="errList"/>
   </view>
 </template>
 <script lang="ts" setup>
 import { ref, reactive, computed } from 'vue'
 import {Pres} from '@/services/api/Order';
 import useCommon from "@/hooks/useCommon";
+import { PresConfirmOrder } from "@/services/api/Order";
+import { RouteName } from "@/routes/enums/routeNameEnum";
+import { navigateTo } from "@/routes/utils/navigateUtils";
 import DrugAbnormal from "@/subPackages/Inquiry/components/drugAbnormal.vue";
 import pre from "@/subPackages/Prescription/ListOfPrescriptions/hooks/prescriptions";
 import type {preCard} from "@/subPackages/Prescription/ListOfPrescriptions/hooks/type";
@@ -59,24 +62,46 @@ const props = withDefaults(defineProps<Props>(), {
     presRpList:[]
   }),
 })
+const enum PrescriptionErrEnum {
+  /** 已使用 */
+  USED = "USED",
+  /** 已失效 */
+  EXPIRED = "EXPIRED",
+  /** 库存不足 */
+  UNDERSTOCK = "UNDERSTOCK"
+}
+const errList = ref<string[]>([])
 const showDrugAbnormal = ref<boolean>(false)
 const JumpTo = ()=>{
-  const params = {
-    data: {
-      cartItemVOList: props.info.presRpList.map((item)=>{
-        return {
-          productId: item.productId,
-          specId: item.specId,
-          count: item.count,
-        }
-      }),
-    },
-  };
-  const res = Pres(params)
-  const routeProps = {
-    orderInfo: encodeURIComponent(JSON.stringify(res)),
-  };
-  jumpToUrl('OrderConfirm', routeProps)
+  uni.showLoading({
+    title:'加载中',
+    mask:true,
+    icon:'loading'
+  })
+  PresConfirmOrder(props.info.id).then(res => {
+    console.log(res)
+    navigateTo({
+      url: RouteName.OrderConfirm,
+      props: {
+        orderInfo: encodeURIComponent(JSON.stringify(res)),
+        presVersionType:1
+      }
+    })
+  }).catch(err => {
+    const error = JSON.parse(err)
+    if (error.formularyErrorEnum == PrescriptionErrEnum.UNDERSTOCK) {
+      showDrugAbnormal.value = true;
+      const list = error.errorMsg.split("\n")
+      errList.value = list.map(item => item.slice(2))
+      console.log(errList.value, '---');
+    } else {
+      uni.showToast({
+        title: `处方单${error.formularyErrorEnum == PrescriptionErrEnum.USED ? "已使用" : "已失效"}`,
+        icon: 'none'
+      })
+    }
+    uni.hideLoading()
+  })
   // showDrugAbnormal.value = true
   // jumpToUrl(str, {})
 }
@@ -85,6 +110,7 @@ const JumpTo = ()=>{
 <style scoped lang="scss" >
 .medical-card{
   // padding: 40rpx;
+  padding-bottom: 32rpx;
   box-sizing: border-box;
   background-color: white;
   border-radius: 24rpx 24rpx 24rpx 24rpx;
@@ -173,9 +199,8 @@ const JumpTo = ()=>{
     }
   }
   .medical-bottom{
-    width: 100%;
     height: 56rpx;
-    padding: 24rpx 0 32rpx 0;
+    padding:  0 24rpx;
     .medical-bottom-right{
       display: flex;
       justify-content: space-between;
