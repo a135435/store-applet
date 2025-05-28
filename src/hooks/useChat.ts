@@ -14,6 +14,8 @@ const { info } = storeToRefs(userStore);
 const imChatInstance = ref<IMChat>();
 /** 消息列表 */
 const messageList = ref<any[]>([]);
+/** 实例初始化 */
+const IM_static = ref<boolean>(false);
 /** 滚动到底部 */
 const scrollIntoViewId = ref("");
 /** 消息加载状态 */
@@ -75,7 +77,6 @@ export const useChat = () => {
     try {
       // 还原页面状态
       restorePageState()
-      
       // 检查是否需要重置实例
       const needReset = shouldResetInstance(userId);
       if (needReset) {
@@ -117,6 +118,7 @@ export const useChat = () => {
       imChatInstance.value = new IMChat(params);
       await imChatInstance.value.createIMInstance();
       await imChatInstance.value.login();
+      IM_static.value = false
     } catch (error) {
       uni.showToast({
         title: "登录失败",
@@ -323,6 +325,7 @@ export const useChat = () => {
     chatConversationDTO,
     getOfflineMessage,
     msgLoadMore,
-    cleanup
+    cleanup,
+    IM_static
   };
 };

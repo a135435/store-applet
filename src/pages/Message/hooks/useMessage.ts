@@ -5,7 +5,7 @@ import {userInfoStore} from "@/stores/modules/user";
 import {pageConversation} from "@/services/api/message";
 import {LastContentTypeEnum} from "@/enum/userTypeEnum";
 import {useChat} from "@/hooks/useChat";
-const { imChatInstance, chatInit} = useChat()
+const { imChatInstance, chatInit, IM_static} = useChat()
 import {IMLiveEventEnum, SYSMessageTypeEnum} from "@/enum/IM"
 import {getContact, getPresStatus} from "@/services/api/inquiry";
 import {InquiryStatusEnum} from "@/enum/inquiryEnum";
@@ -60,7 +60,10 @@ const watchImChatInstance = () => {
         imChatInstance.value.on(IMLiveEventEnum.CONVERSATION_LIST_UPDATED, async (event) => {
             console.log("========event========")
             console.log(event[0])
-            // 初始化避免监听插入旧消息
+            if (!IM_static.value){
+                IM_static.value = true
+                return
+            }
             if(!watchImChatInstanceInit.value) {
                 watchImChatInstanceInit.value = true
                 return
@@ -71,7 +74,8 @@ const watchImChatInstance = () => {
                 lastContent: data.content,
                 lastContentTime: formatTimeToCommentDisplay(event[0].lastMessage.lastTime),
                 contactUserId: event[0].conversationID.slice(3),
-                unreadCount:event[0].lastMessage.isPeerRead?'':'1',
+                // 为true未读
+                unreadCount:(data.fromUserType == 1 && event[0].lastMessage.isPeerRead)?'':'1',
             }
             // 过滤药师审方不通过,开出处方的系统消息
             if (data.contentType == SYSMessageTypeEnum.PRESCRIPTION_AUDIT_NOT_PASSED ||
@@ -95,12 +99,12 @@ const watchImChatInstance = () => {
                 })
             } else {
                 if (index != 0){
-                    let temp = messageList.value[0]
-                    messageList.value[0] = {
-                        ...messageList.value[index],
+                    let temp = messageList.value[index]
+                    messageList.value.slice(index)
+                    messageList.value.unshift({
+                        ...temp,
                         ...messageData
-                    }
-                    messageList.value[index] = temp
+                    })
                 }else {
                     messageList.value[0] = {
                         ...messageList.value[0],
