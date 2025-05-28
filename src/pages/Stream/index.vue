@@ -102,7 +102,7 @@ watch(() => modal.value.wxappEntityId, () => {
 onShow(() => {
     modal.value = { ...initParams };
     getWxData()
-    setSelectedTabKey(routesMap[RouteName.Home].path)
+    setSelectedTabKey(routesMap[RouteName.Stream].path)
     setTabbarDisplay(true);
 });
 onLoad(() => {
