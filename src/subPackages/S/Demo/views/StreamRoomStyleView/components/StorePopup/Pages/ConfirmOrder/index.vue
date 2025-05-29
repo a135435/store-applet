@@ -84,7 +84,7 @@
                             </view>
                             <view class="goodsNumber">
                                 <van-stepper :value="item.count" min="1" :disable-input="true" :max="item.upper"
-                                    @change="goodsCountChange" v-if="!isIntegral" />
+                                    @change="goodsCountChange($event,item)" v-if="!isIntegral" />
                                 <view v-else><van-icon name="cross" />{{ item.count }}</view>
                             </view>
                         </view>
@@ -240,8 +240,8 @@ const getPriceOractivity = (item) => {
 }
 
 const timer = ref(null)
-const goodsCountChange = (value: string, detail: { name: string }) => {
-    console.log(value, detail);
+const goodsCountChange = ({detail},info) => {
+    info.count = detail
     if (timer.value) clearTimeout(timer.value)
     timer.value = setTimeout(() => {
         isLoading.value = true
