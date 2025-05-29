@@ -28,7 +28,7 @@ import {useChat} from "@/hooks/useChat";
 import {InquiryStatusEnum} from "@/enum/inquiryEnum";
 const { chatInit, chatConversationDTO,getOnlineMessage,getOfflineMessage } = useChat()
 const { jumpToUrl } = useCommon()
-const { DisplayMessage,title_list,watchImChatInstance,formatDate }  = UserMessage()
+const { DisplayMessage,title_list,formatDate }  = UserMessage()
 interface Props {
   info : pageDTODate;
 }
@@ -46,7 +46,6 @@ const jumpTo = async () => {
       chatConversationDTO.value.doctorId = props.info.contactUserId
       chatInit(res.imUserId, res.userSig).then(e=>{
         setTimeout(function () {
-          watchImChatInstance()
           getOnlineMessage().then(() => {
             jumpToUrl('InquiryChat',{
                   doctorId:props.info.contactUserId

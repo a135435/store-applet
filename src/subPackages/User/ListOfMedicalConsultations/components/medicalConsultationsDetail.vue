@@ -41,12 +41,12 @@
       <view class="medicalConsultationsDetail-bottom-title">￥{{ (model.fee / 100).toFixed(1) }}</view>
       <view class="medicalConsultationsDetail-bottom-underline"></view>
       <view v-if="model.consultationStatus === medicalConsultationStatus.Cancelled" class="medicalConsultationsDetail-messages">
-        <view v-if="model.fee" class="medicalConsultationsDetail-messages-col">
+        <view v-if="model.refundAmount" class="medicalConsultationsDetail-messages-col">
           <view class="medicalConsultationsDetail-messages-col-l">
             退款金额
           </view>
           <view class="medicalConsultationsDetail-messages-col-r">
-            ￥{{ (model.fee / 100).toFixed(1) }}
+            ￥{{ (model.refundAmount / 100).toFixed(1) }}
           </view>
         </view>
         <view class="medicalConsultationsDetail-messages-col">
