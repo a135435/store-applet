@@ -3,6 +3,8 @@ import type {AdministrationMethod, DosageFrequency, DosageUnit} from "@/enum/pre
 export interface presRpListDTO {
     //记录ID
     id: string,
+    // 处方ID
+    presId:string,
     // 商品ID
     productId:string,
     //商品通用名
@@ -12,17 +14,17 @@ export interface presRpListDTO {
     //规格名称
     specName: string,
     //给药方式
-    routeOfAdministration: AdministrationMethod,
+    route: AdministrationMethod,
     //自定义给药方式，即其他给药方式
-    routeOfAdministrationOther: string,
+    custRoute: string,
     //用药频次
-    frequencyOfAdministration: DosageFrequency,
+    freq: DosageFrequency,
     //自定义用药频次，即其他用药频次
-    frequencyOfAdministrationOther: string,
+    custFreq: string,
     //剂量
     dosage: number,
     //剂量单位
-    dosageUnits: DosageUnit,
+    units: number,
     //购买数量
     count: number
 }

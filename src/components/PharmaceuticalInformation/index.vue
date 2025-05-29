@@ -23,11 +23,11 @@
         <view v-if="index !== props.Pharmaceutical_information_list.length - 1" class="medicine-message-dashed-line">
         </view>
         <view class="medicine-dose-frequency" :style="{'margin-left': index !== props.Pharmaceutical_information_list.length - 1?'0':'40rpx'}">
-          {{ item.routeOfAdministration?routeOfAdministration_list[item.routeOfAdministration]:item.routeOfAdministrationOther }}
+          {{ item.route?routeOfAdministration_list[item.route]:item.custRoute }}
           &nbsp;
-          {{ item.frequencyOfAdministration?frequencyOfAdministration_list[item.frequencyOfAdministration]:item.frequencyOfAdministrationOther }}
+          {{ item.freq?frequencyOfAdministration_list[item.freq]:item.custFreq }}
           &nbsp;
-          每次{{item.dosage}} {{dosageUnits_list[item.dosage-1]}}
+          每次{{item.dosage}} {{dosageUnits_list[item.units-1]}}
         </view>
       </view>
     </view>
