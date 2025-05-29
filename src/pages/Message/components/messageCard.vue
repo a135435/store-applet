@@ -136,6 +136,10 @@ const jumpTo = async () => {
         }
       }
       .message-chatting{
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
         padding-top: 8rpx;
         font-weight: 400;
         font-size: 28rpx;
