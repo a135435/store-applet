@@ -196,8 +196,9 @@ import waterfallFlow from "./components/waterfallFlow/index.vue"
 import levelSwiper from "./components/levelSwiper.vue"
 import filterGoods from "./components/filterGoods.vue"
 import { GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum"
-import { onHide, onLoad, onShow } from "@dcloudio/uni-app";
+import { onHide, onLoad, onShareAppMessage, onShow } from "@dcloudio/uni-app";
 import { systemStore } from "@/stores/modules/system";
+import distributeCover from "@/static/images/distribution/distributeCover.png";
 import { storeToRefs } from "pinia";
 const { isShowIntegralStore , getIsShowIntegralStore } = storeToRefs(systemStore());
 import { useNumberToChinese, usePointRule, useIntegralInfo, useClassification , useLevel } from "./hooks/index"
@@ -229,7 +230,13 @@ import { useRectInfo } from "@/hooks"
 import { routesMap } from "@/routes/maps";
 import { RouteName } from "@/routes/enums/routeNameEnum";
 const { rectInfo } = useRectInfo()
-
+onShareAppMessage(()=>{
+    return {
+      title: '点击进入小程序',
+      path: `/pages/IntegralHome/index`,
+      imageUrl:distributeCover
+    }
+}) 
 const customStyle = computed(() => {
     const { mBSize, rectbtnHeight, mTSize } = rectInfo.value
     return {
