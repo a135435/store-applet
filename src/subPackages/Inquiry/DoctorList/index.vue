@@ -20,7 +20,7 @@
       color="#1677FF"
       title-active-color="#333333"
       title-inactive-color="#999999"
-      @click="tabsClick"
+      @click="tabsClick($event,true)"
     >
       <van-tab
         v-for="(item, index) in firstdepartmentList"
@@ -40,7 +40,7 @@
       title-active-color="#1677FF"
       title-inactive-color="#333333"
       @change="secondaryTabsChange"
-      @click="tabsClick"
+      @click="tabsClick($event,false)"
 
     >
       <van-tab
@@ -53,6 +53,7 @@
     </van-tabs>
   </view>
   <view class="doctor-search-content" :style="{paddingTop: `${tabBarHeight}rpx`}" >
+    <!-- {{ doctorList }} -->
     <view class="doctor-list" v-if="doctorList.length">
       <DoctorCard v-for="item in doctorList" :key="item.id" :item="item" />
     </view>
@@ -87,7 +88,7 @@ onReachBottom(()=>{
 })
 
 const tabBarHeight = computed(() => {
-  return 78 + (firstdepartmentList.value.length > 1 ? 118 : 0) + (secondaryDepartmentList.value.length > 1 ? 88 : 0);
+  return 78 + (firstdepartmentList.value.length > 1 ? 88 : 0) + (secondaryDepartmentList.value.length > 1 ? 88 : 0);
 });
 
 const departmentSatus = reactive({
@@ -99,17 +100,19 @@ const firstTabsChange = (e,isLoad = false) => {
   departmentSatus.firstActive = e.detail.name;
   setSecondaryDepartmentList(e.detail.name);
   pageVO.current = 1
-  doctorList.value = [];
 };
 const secondaryTabsChange = (e) => {
   departmentSatus.secondaryActive = e.detail.name;
   pageVO.current = 1
-  doctorList.value = [];
 };
 
-const tabsClick = (e) => {
+const tabsClick = (e,isFirst) => {
+  if(searchId.value == e.detail.name) return;
+  doctorList.value = [];
   searchId.value = e.detail.name
-  departmentSatus.secondaryActive = 'all';
+  if(isFirst){
+    departmentSatus.secondaryActive = 'all';
+  }
 }
 
 /** 获取二级列表 */
