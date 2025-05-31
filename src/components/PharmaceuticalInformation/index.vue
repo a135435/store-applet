@@ -23,11 +23,18 @@
         <view v-if="index !== props.Pharmaceutical_information_list.length - 1" class="medicine-message-dashed-line">
         </view>
         <view class="medicine-dose-frequency" :style="{'margin-left': index !== props.Pharmaceutical_information_list.length - 1?'0':'40rpx'}">
-          {{ item.route?routeOfAdministration_list[item.route]:item.custRoute }}
+          {{ getRouteProperty(item,'routeOfAdministration',
+            'route')?routeOfAdministration_list[getRouteProperty(item,'routeOfAdministration',
+            'route')]:getRouteProperty(item,'routeOfAdministrationOther',
+            'custRoute') }}
           &nbsp;
-          {{ item.freq?frequencyOfAdministration_list[item.freq]:item.custFreq }}
+          {{ getRouteProperty(item,'frequencyOfAdministration',
+            'freq')?frequencyOfAdministration_list[getRouteProperty(item,'frequencyOfAdministration',
+            'freq')]:getRouteProperty(item,'frequencyOfAdministrationOther',
+            'custFreq') }}
           &nbsp;
-          每次{{item.dosage}} {{dosageUnits_list[item.units-1]}}
+          每次{{item.dosage}} {{dosageUnits_list[getRouteProperty(item,'dosage',
+            'units')-1]}}
         </view>
       </view>
     </view>
@@ -39,7 +46,7 @@ import { computed,ref } from "vue";
 import medicineIcon from "@/static/images/user/medicalConsultation/medicineIcon.png"
 import type {presRpListDTO} from "@/components/PharmaceuticalInformation/hook/type";
 import pharmaceuticalInformation from "@/components/PharmaceuticalInformation/hook/pharmaceuticalInformation";
-const {routeOfAdministration_list, frequencyOfAdministration_list,dosageUnits_list} = pharmaceuticalInformation()
+const {routeOfAdministration_list, frequencyOfAdministration_list,dosageUnits_list,getRouteProperty} = pharmaceuticalInformation()
 interface Props {
   Pharmaceutical_information_list:presRpListDTO[];
 }
