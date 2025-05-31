@@ -10,9 +10,19 @@ export default function pharmaceuticalInformation() {
     // 剂量单位
     const dosageUnits_list = ['粒', '片', '包', '袋', '盒', '瓶', '板', '支', '台', '件', '套', '个', '罐', '管', '双', '卷', '把',
         '对', '条', '贴', '张', '只', '筒', '组', '付', '本', 'μg', 'mg', 'g', 'kg', 'ml', 'l']
+    function getRouteProperty(item, str1, str2) {
+        if (item[str1]) {
+            return item[str1];
+        } else if (item[str2]) {
+            return item[str2];
+        } else {
+            return null;
+        }
+    }
     return {
         routeOfAdministration_list,
         frequencyOfAdministration_list,
-        dosageUnits_list
+        dosageUnits_list,
+        getRouteProperty
     }
 }

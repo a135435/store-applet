@@ -55,11 +55,3 @@ export const enum DosageFrequency {
     /** 每周三次 */
     ThriceWeekly = 8
 }
-
-// 剂量单位枚举
-export const enum DosageUnit {
-    /** 粒 */
-    Capsule = 1,
-    /** 片 */
-    Tablet = 2
-}
