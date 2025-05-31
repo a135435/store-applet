@@ -107,6 +107,7 @@ const secondaryTabsChange = (e) => {
 };
 
 const tabsClick = (e,isFirst) => {
+  if(searchId.value == e.detail.name) return;
   doctorList.value = [];
   searchId.value = e.detail.name
   if(isFirst){
