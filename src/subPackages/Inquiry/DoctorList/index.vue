@@ -93,7 +93,7 @@ const tabBarHeight = computed(() => {
 
 const departmentSatus = reactive({
   firstActive: 'all',
-  secondaryActive: 'all',
+  secondaryActive: 'secondaryAll',
 });
 
 const firstTabsChange = (e,isLoad = false) => {
@@ -111,7 +111,7 @@ const tabsClick = (e,isFirst) => {
   doctorList.value = [];
   searchId.value = e.detail.name
   if(isFirst){
-    departmentSatus.secondaryActive = 'all';
+    departmentSatus.secondaryActive = 'secondaryAll';
   }
 }
 
@@ -122,7 +122,7 @@ const setSecondaryDepartmentList = (id) => {
   
   secondaryDepartmentList.value = [
     {
-      id: 'all',
+      id: 'secondaryAll',
       name: "全部",
     },
     ...(item.children || []),
@@ -165,7 +165,7 @@ const getDepartmentListFn = async () => {
       ];
       uni.hideLoading();
       departmentSatus.firstActive = props.level == 1 ? props.departmentId : props.parentId || 'all';
-      departmentSatus.secondaryActive = props.level == 1 ? 'all' : props.departmentId || 'all';
+      departmentSatus.secondaryActive = props.level == 1 ? 'secondaryAll' : props.departmentId || 'secondaryAll';
       searchId.value =  props.departmentId ;
     })
     .catch((err) => {
@@ -199,10 +199,11 @@ const getDoctorList = async () => {
     title: "加载中...",
     mask: true,
   });
+  const departmentId =  searchId.value == 'secondaryAll' ? departmentSatus.firstActive : searchId.value == 'all' ? "" : searchId.value;
   const params = {
     pageVO,
     data:{
-      departmentId: searchId.value == 'all' ? '' : searchId.value,
+      departmentId: departmentId,
     }
   };
   doctorListById(params)
