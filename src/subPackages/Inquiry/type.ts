@@ -1,4 +1,5 @@
 import type { DoctorDetail } from "@/services/api/inquiry";
+export type { DoctorDetail };
 export interface DoctorEntityPageDTO extends DoctorDetail {
     id: number | string;
 }
