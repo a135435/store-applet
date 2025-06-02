@@ -42,7 +42,6 @@
                 <van-button
                   size="small"
                   color="#1677FF"
-                  :disabled="!getConsultationStatus(doctorDetailData)"
                   round
                   type="info"
                 >
@@ -89,7 +88,6 @@
                 <van-button
                   size="small"
                   color="#4BE092"
-                  :disabled="!getConsultationStatus(doctorDetailData)"
                   round
                   type="info"
                 >

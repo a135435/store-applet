@@ -109,11 +109,12 @@
       </view>
       <view
         class="doctor-card-footer"
-        v-if="doctorDetailData.isPictureText == 1"
+        v-if="doctorDetailData.isPictureText == 1 || doctorDetailData.isVideo == 1"
       >
         <view class="doctor-card-footer-title"> 服务 </view>
         <view
           class="doctor-card-footer-inquiry doctor-card-footer-inquiry-imgText"
+          v-if="doctorDetailData.isPictureText == 1"
         >
           <view class="doctor-card-footer-left">
             <image
@@ -161,6 +162,7 @@
 
         <view
           class="doctor-card-footer-inquiry doctor-card-footer-inquiry-video"
+          v-if="doctorDetailData.isVideo == 1"
         >
           <view class="doctor-card-footer-left">
             <image
@@ -176,9 +178,9 @@
                 <view class="doctor-card-footer-right-price">
                   <span
                     class="price-number"
-                    v-if="doctorDetailData.consultationFee > 0"
+                    v-if="doctorDetailData.videoConsultationFee > 0"
                     >￥{{
-                      (doctorDetailData.consultationFee / 100).toFixed(2)
+                      (doctorDetailData.videoConsultationFee / 100).toFixed(2)
                     }}</span
                   >
                   <span class="price-number" v-else>免费</span>
@@ -189,7 +191,6 @@
                 <van-button
                   size="small"
                   color="#4BE092"
-                  :disabled="!getConsultationStatus(doctorDetailData)"
                   round
                   type="info"
                 >

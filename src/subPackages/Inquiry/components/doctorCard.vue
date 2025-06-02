@@ -38,30 +38,26 @@
       <van-divider custom-style="margin:30rpx 0rpx" />
       <!-- 图文咨询 -->
       <view class="doctor-card-consult">
-        <view class="doctor-card-consult-price-container">
-          <view class="doctor-card-consult-price">
+        <view class="doctor-card-consult-price-container" v-if="item.isPictureText == 1 || item.isVideo == 1">
+          <view class="doctor-card-consult-price" v-if="item.isPictureText == 1">
             <span class="doctor-card-consult-price-title">图文咨询：</span>
             <span
               class="doctor-card-consult-price-number"
-              v-if="item.consultationFee > 0 && item.isPictureText == 1"
-              >￥{{ (item.consultationFee / 100).toFixed(2) }}</span
-            >
-            <span class="doctor-card-consult-price-number" v-else>{{
-              item.isPictureText == 0 ? "暂未提供服务" : "免费"
-            }}</span>
+              v-if="item.consultationFee > 0"
+              >￥{{ (item.consultationFee / 100).toFixed(2) }}</span>
+            <span class="doctor-card-consult-price-number" v-else>免费</span>
           </view>
-          <view class="doctor-card-consult-price">
+          <view class="doctor-card-consult-price" v-if="item.isVideo == 1">
             <span class="doctor-card-consult-price-title">视频咨询：</span>
             <span
               class="doctor-card-consult-price-number"
-              v-if="item.consultationFee > 0 && item.isPictureText == 1"
-              >￥{{ (item.consultationFee / 100).toFixed(2) }}</span
+              v-if="item.videoConsultationFee > 0"
+              >￥{{ (item.videoConsultationFee / 100).toFixed(2) }}</span
             >
-            <span class="doctor-card-consult-price-number" v-else>{{
-              item.isPictureText == 0 ? "暂未提供服务" : "免费"
-            }}</span>
+            <span class="doctor-card-consult-price-number" v-else>免费</span>
           </view>
         </view>
+        <view class="doctor-card-consult-nothing" v-else>暂未提供服务</view>
         <view
           class="doctor-card-consult-button"
           :class="{
@@ -97,25 +93,20 @@ const handleAvatarError = () => {
 };
 
 const isShowServiceModal = ref(false);
+
 const handleConsult = () => {
-  return isShowServiceModal.value = true;
-  if (props.item.isPictureText == 0 || props.item.onlineStatus == 0) {
+  if ((props.item.isPictureText == 0 && props.item.isVideo == 0 ) || props.item.onlineStatus == 0) {
     uni.showToast({
-      title: `医生${
-        props.item.isPictureText == 0 ? "暂未提供此项服务" : "休息中"
-      }`,
+      title: `医生${props.item.onlineStatus == 0 ? "休息中" : "暂未提供服务"}`,
       icon: "none",
     });
     return;
-  } else {
-    if (!userStore.token) {
-      navigateTo({
-        url: RouteName.Login,
-      });
-      return;
-    }
-    getJumpFlagForCounselingFn(props.item);
   }
+  if (!userStore.token) return navigateTo({url: RouteName.Login});
+  // 图文问诊和视频问诊都开启的弹窗选择
+  if (props.item.isPictureText == 1 && props.item.isVideo == 1) return isShowServiceModal.value = true;
+  getJumpFlagForCounselingFn(props.item);
+  
 };
 
 const handleDoctorDetail = () => {

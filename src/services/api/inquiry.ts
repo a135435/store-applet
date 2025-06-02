@@ -34,7 +34,7 @@ export async function getDepartmentList() {
 export async function doctorListById(params) {
   return JRequest.post({
     url: InquiryApiEnum.doctorListById,
-    params
+    params,
   });
 }
 
@@ -42,7 +42,7 @@ export async function doctorListById(params) {
 export async function doctorSearch(params) {
   return JRequest.post({
     url: InquiryApiEnum.doctorSearch,
-    params
+    params,
   });
 }
 
@@ -113,9 +113,17 @@ export interface DoctorDetail {
    * 职称。1=主任医师；2=副主任医师；3=主治医师；4=住院医师；5=医士
    */
   title: number;
+  /**
+   * 是否支持视频问诊。0=关闭；1=开启
+   */
+  isVideo: number;
+  /**
+   * 视频问诊费用，单位分/次。0代表免费
+   */
+  videoConsultationFee: number;
 }
 /** 医生详情 */
-export async function doctorDetail(id:string): Promise<DoctorDetail> {
+export async function doctorDetail(id: string): Promise<DoctorDetail> {
   return JRequest.get({
     url: `${InquiryApiEnum.doctorDetail}?id=${id}`,
   });
@@ -132,7 +140,7 @@ export async function getJumpFlagForCounseling(doctorId: string | number) {
 export async function createPrescription(params) {
   return JRequest.post({
     url: InquiryApiEnum.createPrescription,
-    params
+    params,
   });
 }
 
