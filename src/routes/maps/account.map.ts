@@ -81,5 +81,29 @@ export const User:RoutesMap = {
             "enablePullDownRefresh": false,
             "navigationStyle": "custom"
         }
+    },
+    [RouteName.MyDoctorList]:{
+        "path": "subPackages/User/MyDoctorList/index",
+        "style": {
+            "navigationBarTitleText": "",
+            "enablePullDownRefresh": false,
+            "navigationStyle": "custom"
+        }
+    },
+    [RouteName.MyAppointment]:{
+        "path": "subPackages/User/ListOfMedicalConsultations/components/medicalConsultationsDetail",
+        "style": {
+            "navigationBarTitleText": "",
+            "enablePullDownRefresh": false,
+            "navigationStyle": "custom"
+        }
+    },
+    [RouteName.AppointmentForMedicalConsultation]:{
+        "path": "subPackages/User/ListOfMedicalConsultations/components/medicalConsultationsDetail",
+        "style": {
+            "navigationBarTitleText": "",
+            "enablePullDownRefresh": false,
+            "navigationStyle": "custom"
+        }
     }
 }
