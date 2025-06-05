@@ -94,6 +94,7 @@
         </view>
       </view>
     </view>
+    <button @click="test" >测试</button>
     <Tabbar />
   </view>
 </template>
@@ -134,6 +135,12 @@ const userInfo = reactive({
   id: "",
   img: "",
 });
+
+const test = () => {
+  navigateTo({
+    url: RouteName.Live,
+  });
+};
 
 onLoad(async () => {
   //获取头部信息

@@ -16,6 +16,7 @@ function getSubPackagesUrl(pageConfigs: Page[]) {
 }
 export const prodConfig: PagesConfig = {
   pages: [
+    routesMap[RouteName.Inquiry],
     routesMap[RouteName.Home],
     routesMap[RouteName.Search],
     routesMap[RouteName.Cate],
@@ -34,7 +35,6 @@ export const prodConfig: PagesConfig = {
     routesMap[RouteName.VideoMyPage],
     routesMap[RouteName.Stream],
     routesMap[RouteName.Message],
-    routesMap[RouteName.Inquiry],
   ],
   subPackages: [
     {
@@ -125,6 +125,13 @@ export const prodConfig: PagesConfig = {
         routesMap[RouteName.InquiryChat],
       ]),
     },
+    {
+      root: "subPackages/Live",
+      /** 直播相关 */
+      pages: getSubPackagesUrl([
+        routesMap[RouteName.Live],
+      ]),
+    }
   ],
   // "easycom": {
   // 	"autoscan": true,

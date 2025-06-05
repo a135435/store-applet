@@ -49,6 +49,13 @@ export const Inquiry:RoutesMap = {
             "enablePullDownRefresh": false,
             "navigationBarBackgroundColor": "#fff"
         }
-    }
-    
+    },
+    [RouteName.Live]:{
+        "path": "subPackages/Live/index",
+        "style": {
+            "navigationBarTitleText": "视频问诊",
+            "enablePullDownRefresh": false,
+            "navigationStyle": "custom"
+        }
+    }   
 }

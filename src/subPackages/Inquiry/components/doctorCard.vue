@@ -40,7 +40,7 @@
       <view class="doctor-card-consult">
         <view class="doctor-card-consult-price-container" v-if="item.isPictureText == 1 || item.isVideo == 1">
           <view class="doctor-card-consult-price" v-if="item.isPictureText == 1">
-            <span class="doctor-card-consult-price-title">图文咨询：</span>
+            <span class="doctor-card-consult-price-title">图文：</span>
             <span
               class="doctor-card-consult-price-number"
               v-if="item.consultationFee > 0"
@@ -48,7 +48,7 @@
             <span class="doctor-card-consult-price-number" v-else>免费</span>
           </view>
           <view class="doctor-card-consult-price" v-if="item.isVideo == 1">
-            <span class="doctor-card-consult-price-title">视频咨询：</span>
+            <span class="doctor-card-consult-price-title">视频：</span>
             <span
               class="doctor-card-consult-price-number"
               v-if="item.videoConsultationFee > 0"
