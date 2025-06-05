@@ -55,27 +55,27 @@
               @click.stop="jumpToUrl(props.info.auditFormularyIds.length > 1?'ListOfPrescriptions':'PrescriptionFormDetail',
                   {id:props.info.auditFormularyIds[0]}
                   )">查看用药</view>
-        <view class="medical-bottom-left"
-              @click.stop="toastShow">进入视频</view>
+<!--        <view class="medical-bottom-left"-->
+<!--              @click.stop="toastShow">进入视频</view>-->
       </view>
       <view v-else-if="props.info.consultationStatus === medicalConsultationStatus.PendingPayment" class="medical-bottom">
         <view class="medical-bottom-right"
               @click.stop="jumpToUrl('Pay',{isInquiryOrder:1,orderCode:props.info.code,doctorId:props.info.doctorId,inquiryId:props.info.id})">去支付</view>
       </view>
-      <view v-else-if="props.info.consultationStatus === medicalConsultationStatus.PendingConsultation" class="medical-bottom">
-        <view class="medical-bottom-right"
-              @click.stop="toastShow">进入视频</view>
-      </view>
+<!--      <view v-else-if="props.info.consultationStatus === medicalConsultationStatus.PendingConsultation" class="medical-bottom">-->
+<!--        <view class="medical-bottom-right"-->
+<!--              @click.stop="toastShow">进入视频</view>-->
+<!--      </view>-->
       <view v-else-if="props.info.consultationStatus === medicalConsultationStatus.Completed" class="medical-bottom">
         <view class="medical-bottom-right"
               @click.stop="jumpToUrl(props.info.auditFormularyIds.length > 1?'ListOfPrescriptions':'PrescriptionFormDetail',
                   {id:props.info.auditFormularyIds[0]}
                   )">查看用药</view>
       </view>
-      <view v-else-if="props.info.consultationStatus === medicalConsultationStatus.InConsultation" class="medical-bottom">
-        <view class="medical-bottom-right"
-              @click.stop="toastShow">进入视频</view>
-      </view>
+<!--      <view v-else-if="props.info.consultationStatus === medicalConsultationStatus.InConsultation" class="medical-bottom">-->
+<!--        <view class="medical-bottom-right"-->
+<!--              @click.stop="toastShow">进入视频</view>-->
+<!--      </view>-->
     </view>
   </view>
 </template>
