@@ -83,27 +83,25 @@ export const User:RoutesMap = {
         }
     },
     [RouteName.MyDoctorList]:{
-        "path": "subPackages/User/MyDoctorList/index",
+        "path": "subPackages/User/myDoctorList/index",
         "style": {
             "navigationBarTitleText": "",
             "enablePullDownRefresh": false,
-            "navigationStyle": "custom"
+            "navigationBarBackgroundColor": "#fff"
         }
     },
-    [RouteName.MyAppointment]:{
-        "path": "subPackages/User/ListOfMedicalConsultations/components/medicalConsultationsDetail",
-        "style": {
-            "navigationBarTitleText": "",
-            "enablePullDownRefresh": false,
-            "navigationStyle": "custom"
-        }
-    },
-    [RouteName.AppointmentForMedicalConsultation]:{
-        "path": "subPackages/User/ListOfMedicalConsultations/components/medicalConsultationsDetail",
-        "style": {
-            "navigationBarTitleText": "",
-            "enablePullDownRefresh": false,
-            "navigationStyle": "custom"
-        }
-    }
+    // [RouteName.MyAppointment]:{
+    //     "path": "subPackages/User/myDoctorList/index",
+    //     "style": {
+    //         "navigationBarTitleText": "",
+    //         "enablePullDownRefresh": false,
+    //     }
+    // },
+    // [RouteName.AppointmentForMedicalConsultation]:{
+    //     "path": "subPackages/User/myDoctorList/index",
+    //     "style": {
+    //         "navigationBarTitleText": "",
+    //         "enablePullDownRefresh": false,
+    //     }
+    // }
 }
