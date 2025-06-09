@@ -14,7 +14,7 @@
         <!-- banner区 -->
         <Banner @quickInquiry="handleQuickInquiry" />
         <!-- 导航区 -->
-        <navigationBar />
+        <navigationBar v-if="systemStore.getStoreType" />
         <!-- 科室推荐 -->
         <DepartmentRecommend />
         <!-- 服务推荐 -->
