@@ -71,7 +71,7 @@ const departmentRecommendList = ref([
     description: "名医大讲堂",
     img: onlineLive,
     targetRoute: RouteName.Stream,
-    isOpen: true,
+    isOpen: false,
   },
   {
     id: "6",
@@ -79,7 +79,7 @@ const departmentRecommendList = ref([
     description: "图文视频科普",
     img: chineseMedicine,
     targetRoute: RouteName.Video,
-    isOpen: true,
+    isOpen: false,
   },
   {
     id: "7",
