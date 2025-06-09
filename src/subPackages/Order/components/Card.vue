@@ -216,6 +216,8 @@ const card_static = ref<number>(0)
 const requestNo = ref<string>('')
 // 物流弹窗
 const showModal = ref<boolean>(false)
+// 订单类型
+const orderType = ref<number>(1)
 // 物流弹窗信息
 const step = ref({
   list:[],
@@ -287,6 +289,7 @@ const buttonClick = (btn:boolean,obj: card_list,completeType:number) => {
   FromType.value = obj.fromType
   card_static.value = obj.status
   wxPayNo.value = obj.wxPayNo
+  orderType.value = obj.type
   if (btn){
     switch (card_static.value) {
       case OrderStatusEnum.Unpaid:
@@ -437,7 +440,7 @@ const PostPayOrder = (code:string)=>{
     url:RouteName.Pay,
     props:{
       orderCode:code,
-      isIntegral:props.isIntegral??'0',
+      isIntegral:(props.isIntegral == '1' || orderType.value == 3)?'1':'0',
       fromType:FromType.value
     }
   })
