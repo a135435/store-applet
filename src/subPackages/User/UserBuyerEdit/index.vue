@@ -12,7 +12,7 @@
         @click-icon="handleRelationShow">
         <view slot="right-icon"><van-icon name="arrow" /></view>
       </van-field>
-      <van-field v-if="systemStore.sto_cs_drug_user_idno_radio || form.isAddIdNo" input-align="right" error-message-align="right" :value="form.idNo" name="idNo" label="身份证号码"
+      <van-field v-if="systemStore.isAddIdNo || form.isAddIdNo" input-align="right" error-message-align="right" :value="form.idNo" name="idNo" label="身份证号码"
         @click-input="editClick"  :disabled="userEdit"
         placeholder="请填写身份证号码" @input="inputChange('idNo', $event)" :error-message="(form_static && !form.idNo) || (errors.idNo && form.idNo)
             ? ''
@@ -403,7 +403,7 @@ function btnBoxInit() {
 }
 // 提交
 async function handleSubmit() {
-  if (!form.value.name || (!form.value.idNo && systemStore.sto_cs_drug_user_idno_radio) || !form.value.mobile) {
+  if (!form.value.name || (!form.value.idNo && systemStore.isAddIdNo) || !form.value.mobile) {
     form_static.value = false;
     await uni.showToast({
       title: `请完善基本信息`,

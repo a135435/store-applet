@@ -91,7 +91,7 @@
         </van-checkbox>
       </view>
       <view class="prescription-button">
-        <van-button round type="primary" @click="Add" :disabled="!form.name || (!form.idNo && systemStore.sto_cs_drug_user_idno_radio) || !form.mobile">提交开药</van-button>
+        <van-button round type="primary" @click="Add" :disabled="!form.name || (!form.idNo && systemStore.isAddIdNo) || !form.mobile">提交开药</van-button>
       </view>
     </view>
     <van-popup :show="show1" round position="bottom" :zIndex="999" @close="onClose1">
@@ -424,7 +424,7 @@ async function Add(){
         data: {
           ...form.value,
           customerDrugUserId: customerUserDate.value.id,
-          isAddIdNo:systemStore.sto_cs_drug_user_idno_radio
+          isAddIdNo:systemStore.isAddIdNo
         }
       }).then(async res=>{
         if (form.value.productType == 2){
