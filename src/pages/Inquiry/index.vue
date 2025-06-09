@@ -13,6 +13,8 @@
         <DoctorSearch />
         <!-- banner区 -->
         <Banner @quickInquiry="handleQuickInquiry" />
+        <!-- 导航区 -->
+        <navigationBar />
         <!-- 科室推荐 -->
         <DepartmentRecommend />
         <!-- 服务推荐 -->
@@ -75,6 +77,7 @@ import Banner from "./components/banner.vue";
 import DepartmentRecommend from "./components/departmentRecommend.vue";
 import ServiceRecommend from "./components/serviceRecommend.vue";
 import DoctorRecommend from "./components/doctorRecommend.vue";
+import navigationBar from "./components/navigationBar.vue"
 import BannerContainer from "@/components/BannerContainer/index.vue";
 import CureBanner from "@/pages/Home/components/CureBanner/index.vue";
 import LoadLoading from "@/components/LoadLoading/index.vue";
