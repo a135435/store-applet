@@ -54,7 +54,7 @@ const departmentRecommendList = ref([
     name: "处方管理",
     description: "问诊处方缴费",
     img: prescription,
-    targetRoute: RouteName.PrescriptionList,
+    targetRoute: RouteName.ListOfPrescriptions,
     isOpen: true,
   },
   {
