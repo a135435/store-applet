@@ -13,7 +13,10 @@ import useVideoChat from '@/subPackages/Live/hooks/useVideoChat.js';
 const { init } = useVideoChat();
 onLoad(() => {
   // 初始化视频通话
-  init();
+  const uid = "user2";
+  const roomId = "test1234";
+  const token = "001683a5e93cd8a350179707168QwD486ICnlM+aB6OR2gIAHRlc3QxMjM0BQB1c2VyMgYAAAAejkdoAQAejkdoAgAejkdoAwAejkdoBAAejkdoBQAejkdoIABwaeWAbxW/TwEPddUV5sTu1aiQnZPK1szlFGGY1rjayA==";
+  init({uid, roomId, token})
 });
 
 </script>

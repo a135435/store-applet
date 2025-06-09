@@ -6,6 +6,7 @@
       autoplay
       @statechange="statechange"
       @error="error"
+      mode="RTC"
     />
   </view>
 </template>

@@ -1,24 +1,21 @@
 <template>
   <view class="controls-container">
     <view class="time">00:01</view>
-    <view class="controls" v-if="false">
-      <van-button type="default">默认按钮</van-button>
-    </view>
-    <view class="controls-group" v-else>
-      <view class="control-item">
-        <image :src="muteIcon" mode="scaleToFill" class="item-img" />
+    <view class="controls-group" >
+      <view class="control-item" @click="handleMute" >
+        <image :src="mediaState.isMute ? muteIcon : unMuteIcon" mode="scaleToFill" class="item-img" />
         <view class="item-text">静音</view>
       </view>
-      <view class="control-item">
+      <view class="control-item" @click="handleHangUp">
         <image :src="hangUpIcon" mode="scaleToFill" class="item-img" />
         <view class="item-text">挂断</view>
       </view>
-      <view class="control-item">
-        <image :src="switchCameraIcon" mode="scaleToFill" class="item-img" />
+      <view class="control-item" @click="handleSwitchCamera">
+        <image :src="mediaState.frontOrBack === 'front' ? switchCameraIcon : unSwitchCameraIcon" mode="scaleToFill" class="item-img" />
         <view class="item-text">切换摄像头</view>
       </view>
-      <view class="control-item">
-        <image :src="speaker" mode="scaleToFill" class="item-img" />
+      <view class="control-item" @click="handleSpeaker">
+        <image :src="mediaState.isSpeakerOn ? speaker : unSpeaker" mode="scaleToFill" class="item-img" />
         <view class="item-text">扬声器</view>
       </view>
     </view>
@@ -34,6 +31,9 @@ import switchCameraIcon from "@/static/images/inquiry/videoChatIcon/switchCamera
 import unMuteIcon from "@/static/images/inquiry/videoChatIcon/unMuteIcon.png";
 import unSpeaker from "@/static/images/inquiry/videoChatIcon/unSpeaker.png";
 import unSwitchCameraIcon from "@/static/images/inquiry/videoChatIcon/unSwitchCameraIcon.png";
+
+import useVideoChat from '@/subPackages/Live/hooks/useVideoChat.js';
+const { mediaState, handleMute, handleSpeaker, handleSwitchCamera, handleHangUp } = useVideoChat();
 </script>
 <style scoped lang="less">
 .controls-container {
@@ -51,6 +51,9 @@ import unSwitchCameraIcon from "@/static/images/inquiry/videoChatIcon/unSwitchCa
     box-sizing: border-box;
   }
   .controls {
+    display: flex;
+    justify-content: center;
+    align-items: center;
   }
   .controls-group {
     display: grid;
