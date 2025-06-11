@@ -21,27 +21,30 @@ const volcMiniappInfo = reactive({
   userId: "user2",
 });
 
-/** 
+/**
  * 当前视频模式 1: 单人模式 2: 双人模式 3: 三人模式
  */
 const getCurrentVideoMode = computed(() => {
   const pullUrlMap = videoChatStreamUrl.pullUrlMap;
-  return Object.keys(pullUrlMap).length + 1
+  return Object.keys(pullUrlMap).length + 1;
 });
 
 /** 媒体状态 */
 const mediaState = reactive({
   /** 是否静音 */
   isMute: false,
-  /** 前置或后置 */
+  /** 前置或后置 front/back */
   frontOrBack: "front",
   /** 是否开启扬声器 */
   isSpeakerOn: true,
 });
 
-
 setInterval(() => {
-  console.warn(videoChatStreamUrl, "videoChatStreamUrl",getCurrentVideoMode.value);
+  console.warn(
+    videoChatStreamUrl,
+    "videoChatStreamUrl",
+    getCurrentVideoMode.value
+  );
 }, 10000);
 export default function useVideoChat() {
   /** 初始化 */
@@ -57,17 +60,13 @@ export default function useVideoChat() {
       });
     }
     client.value = new Client();
-    client.value.init(
-      "683a5e93cd8a350179707168",
-      onInitSuccess,
-      (err) => {
-        console.error("火山视频初始化失败", err);
-        uni.showToast({
-          title: `初始化失败: ${err.reason}`,
-          icon: "none",
-        });
-      }
-    );
+    client.value.init("683a5e93cd8a350179707168", onInitSuccess, (err) => {
+      console.error("火山视频初始化失败", err);
+      uni.showToast({
+        title: `初始化失败: ${err.reason}`,
+        icon: "none",
+      });
+    });
   };
 
   /** 初始化成功 开启监听 加入房间 */
@@ -121,7 +120,11 @@ export default function useVideoChat() {
    * @param {boolean} streamPublishState.audio 是否订阅音频流
    * @param {boolean} screen 是否屏幕共享流
    */
-  function subscribe(uid, screen, streamPublishState = { video: true , audio: true }) {
+  function subscribe(
+    uid,
+    screen,
+    streamPublishState = { video: true, audio: true }
+  ) {
     client.value.subscribe(
       uid,
       {
@@ -148,21 +151,39 @@ export default function useVideoChat() {
   }
 
   /** 挂断 */
-  const handleHangUp = () => {
-    
-  }
+  const handleHangUp = () => {};
 
+  /** 静音切换 */
   const handleMute = () => {
-    mediaState.isMute = !mediaState.isMute;
-  }
+    client.value.muteLocal(
+      {
+        audio: !mediaState.isMute,
+        video: true,
+      },
+      () => {
+        mediaState.isMute = !mediaState.isMute;
+      },
+      (err) => {
+        console.error("静音切换失败", err);
+        uni.showToast({
+          title: `静音切换失败: ${err.reason}`,
+          icon: "none",
+        });
+      }
+    );
+  };
 
+  /** 开启或关闭扬声器 */
   const handleSpeaker = () => {
+    mediaState.isSpeakerOn = !mediaState.isSpeakerOn;
+  };
 
-  }
-
+  /** 切换前置或后置摄像头 */
   const handleSwitchCamera = () => {
-
-  }
+    mediaState.frontOrBack == "front"
+      ? (mediaState.frontOrBack = "back")
+      : (mediaState.frontOrBack = "front");
+  };
 
   /** 远端用户进入房间回调 */
   const onPeerOnline = (data) => {
@@ -200,7 +221,7 @@ export default function useVideoChat() {
    */
   const onPeerStreamUpdated = (data) => {
     console.log("推流或拉流地址更新", data);
-    
+
     const { url, uid, screen } = data;
     if (uid == volcMiniappInfo.userId) {
       // 自己的推流地址更新
@@ -211,13 +232,14 @@ export default function useVideoChat() {
   };
 
   /** 推流或拉流异常 */
-  const onPeerStreamError = (err) => {
+  const onPeerStreamError = (data) => {
     console.error("推流或拉流异常", err);
+    const { uid } = data;
     if (uid == volcMiniappInfo.userId) {
       publish(); // 自己的推流异常，重新发布
     } else {
       onPeerUnpublish(err);
-      subscribe(err.uid, err.screen)
+      subscribe(err.uid, err.screen);
     }
   };
 
@@ -257,6 +279,10 @@ export default function useVideoChat() {
     videoChatStreamUrl,
     init,
     getCurrentVideoMode,
-    mediaState
+    mediaState,
+    handleSwitchCamera,
+    handleMute,
+    handleSpeaker,
+    handleHangUp,
   };
 }
