@@ -1,0 +1,288 @@
+import { ref, reactive, computed } from "vue";
+import VolcMiniappSdk from "../lib/VolcEngineRTC_MiniApp_3.2.1";
+import { isEmpty } from "@/utils/isUtils";
+const { Client, EVENTS } = VolcMiniappSdk;
+/** 视频问诊推拉流地址 */
+const videoChatStreamUrl = reactive({
+  /** 推流地址 */
+  pushUrl: "",
+  /** 拉流地址 */
+  pullUrlMap: {},
+});
+const client = ref({});
+const isLoading = ref(false);
+const volcMiniappInfo = reactive({
+  /** token */
+  token:
+    "001683a5e93cd8a350179707168QwD486ICnlM+aB6OR2gIAHRlc3QxMjM0BQB1c2VyMgYAAAAejkdoAQAejkdoAgAejkdoAwAejkdoBAAejkdoBQAejkdoIABwaeWAbxW/TwEPddUV5sTu1aiQnZPK1szlFGGY1rjayA==",
+  /** 房间id */
+  roomId: "test1234",
+  /** 用户id */
+  userId: "user2",
+});
+
+/**
+ * 当前视频模式 1: 单人模式 2: 双人模式 3: 三人模式
+ */
+const getCurrentVideoMode = computed(() => {
+  const pullUrlMap = videoChatStreamUrl.pullUrlMap;
+  return Object.keys(pullUrlMap).length + 1;
+});
+
+/** 媒体状态 */
+const mediaState = reactive({
+  /** 是否静音 */
+  isMute: false,
+  /** 前置或后置 front/back */
+  frontOrBack: "front",
+  /** 是否开启扬声器 */
+  isSpeakerOn: true,
+});
+
+setInterval(() => {
+  console.warn(
+    videoChatStreamUrl,
+    "videoChatStreamUrl",
+    getCurrentVideoMode.value
+  );
+}, 10000);
+export default function useVideoChat() {
+  /** 初始化 */
+  const init = (info) => {
+    console.log(EVENTS, "EVENTS");
+    Object.assign(volcMiniappInfo, info);
+    isLoading.value = true;
+    /** 如果实例存在则注销监听并且销毁 */
+    if (!isEmpty(client.value) && client.value.destroy) {
+      removeEventListener();
+      client.value.destroy(() => {
+        console.log("销毁成功");
+      });
+    }
+    client.value = new Client();
+    client.value.init("683a5e93cd8a350179707168", onInitSuccess, (err) => {
+      console.error("火山视频初始化失败", err);
+      uni.showToast({
+        title: `初始化失败: ${err.reason}`,
+        icon: "none",
+      });
+    });
+  };
+
+  /** 初始化成功 开启监听 加入房间 */
+  const onInitSuccess = () => {
+    addEventListener();
+    client.value.join(
+      volcMiniappInfo.token,
+      volcMiniappInfo.roomId,
+      volcMiniappInfo.userId,
+      (data) => {
+        console.log("加入房间成功", data);
+        publish();
+      },
+      (err) => {
+        console.error("加入房间失败", err);
+        uni.showToast({
+          title: `加入房间失败: ${err.reason}`,
+          icon: "none",
+        });
+        isLoading.value = false;
+      }
+    );
+    console.log("++++++++++++++++");
+  };
+
+  /** 发布音视频流 */
+  function publish() {
+    try {
+      client.value.publish(
+        (url) => {
+          console.log("推流地址", url);
+          videoChatStreamUrl.pushUrl = url;
+        },
+        (err) => {
+          throw err;
+        }
+      );
+    } catch (error) {
+      uni.showToast({
+        title: `推流失败: ${error.reason}-${error.code}`,
+        icon: "none",
+      });
+    }
+  }
+
+  /**
+   * 订阅远端用户的音视频流
+   * @param {string} uid 远端用户的唯一标识
+   * @param {Object} streamPublishState 远端用户的音视频流状态
+   * @param {boolean} streamPublishState.video 是否订阅视频流
+   * @param {boolean} streamPublishState.audio 是否订阅音频流
+   * @param {boolean} screen 是否屏幕共享流
+   */
+  function subscribe(
+    uid,
+    screen,
+    streamPublishState = { video: true, audio: true }
+  ) {
+    client.value.subscribe(
+      uid,
+      {
+        ...streamPublishState,
+        screen,
+      },
+      (url) => {
+        const pullConfig = {
+          uid: uid,
+          streamType: streamPublishState,
+          url: url,
+        };
+        videoChatStreamUrl.pullUrlMap[uid] = pullConfig;
+        console.log(`${uid}拉流地址`, pullConfig);
+      },
+      (err) => {
+        console.error(`${uid}拉流失败`, err);
+        uni.showToast({
+          title: `拉流失败: ${err.reason}`,
+          icon: "none",
+        });
+      }
+    );
+  }
+
+  /** 挂断 */
+  const handleHangUp = () => {};
+
+  /** 静音切换 */
+  const handleMute = () => {
+    client.value.muteLocal(
+      {
+        audio: !mediaState.isMute,
+        video: true,
+      },
+      () => {
+        mediaState.isMute = !mediaState.isMute;
+      },
+      (err) => {
+        console.error("静音切换失败", err);
+        uni.showToast({
+          title: `静音切换失败: ${err.reason}`,
+          icon: "none",
+        });
+      }
+    );
+  };
+
+  /** 开启或关闭扬声器 */
+  const handleSpeaker = () => {
+    mediaState.isSpeakerOn = !mediaState.isSpeakerOn;
+  };
+
+  /** 切换前置或后置摄像头 */
+  const handleSwitchCamera = () => {
+    mediaState.frontOrBack == "front"
+      ? (mediaState.frontOrBack = "back")
+      : (mediaState.frontOrBack = "front");
+  };
+
+  /** 远端用户进入房间回调 */
+  const onPeerOnline = (data) => {
+    console.log("远端用户进入房间", data);
+  };
+
+  /** 远端用户离开房间回调 */
+  const onPeerLeave = (data) => {
+    console.log("远端用户离开房间", data);
+  };
+
+  /** WebSocket 错误回调 */
+  const liveError = (err) => {
+    console.error("WebSocket 错误回调", err);
+  };
+
+  /** 远端用户发布音视频流 */
+  const onPeerPublish = (data) => {
+    console.log("远端用户发布音视频流", data);
+    const { uid, streamPublishState, screen } = data;
+    subscribe(uid, screen, streamPublishState);
+  };
+
+  /** 远端用户停止发布回调 */
+  const onPeerUnpublish = (data) => {
+    console.log("远端用户停止发布", data);
+    const { uid } = data;
+    delete videoChatStreamUrl.pullUrlMap[uid];
+  };
+
+  /**
+   * 推流或拉流地址更新
+   * 断网重连成功后，将重新发布/订阅
+   * 将地址重新赋值
+   */
+  const onPeerStreamUpdated = (data) => {
+    console.log("推流或拉流地址更新", data);
+
+    const { url, uid, screen } = data;
+    if (uid == volcMiniappInfo.userId) {
+      // 自己的推流地址更新
+      videoChatStreamUrl.pushUrl = url;
+      return;
+    }
+    videoChatStreamUrl.pullUrlMap[uid].url = url;
+  };
+
+  /** 推流或拉流异常 */
+  const onPeerStreamError = (data) => {
+    console.error("推流或拉流异常", err);
+    const { uid } = data;
+    if (uid == volcMiniappInfo.userId) {
+      publish(); // 自己的推流异常，重新发布
+    } else {
+      onPeerUnpublish(err);
+      subscribe(err.uid, err.screen);
+    }
+  };
+
+  /** 事件 */
+  const LiveEventMap = {
+    /** 远端用户进入房间 */
+    [EVENTS.PEER_ONLINE]: onPeerOnline,
+    /** 远端用户离开房间 */
+    [EVENTS.PEER_LEAVE]: onPeerLeave,
+    /** 错误事件 */
+    [EVENTS.ERROR]: liveError,
+    /** 远端用户发布音视频流 */
+    [EVENTS.STREAM_ADDED]: onPeerPublish,
+    /** 远端用户停止发布 */
+    [EVENTS.STREAM_REMOVED]: onPeerUnpublish,
+    /** 推流或拉流地址更新 */
+    [EVENTS.STREAM_UPDATED]: onPeerStreamUpdated,
+    /** 推流或拉流异常 */
+    [EVENTS.STREAM_ERROR]: onPeerStreamError,
+  };
+
+  /** 开启监听 */
+  const addEventListener = () => {
+    Object.keys(LiveEventMap).forEach((event) => {
+      client.value.on(event, LiveEventMap[event]);
+    });
+  };
+
+  /** 关闭监听 */
+  const removeEventListener = () => {
+    Object.keys(LiveEventMap).forEach((event) => {
+      client.value.off(event, LiveEventMap[event]);
+    });
+  };
+
+  return {
+    videoChatStreamUrl,
+    init,
+    getCurrentVideoMode,
+    mediaState,
+    handleSwitchCamera,
+    handleMute,
+    handleSpeaker,
+    handleHangUp,
+  };
+}

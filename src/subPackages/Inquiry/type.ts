@@ -1,4 +1,5 @@
 import type { DoctorDetail } from "@/services/api/inquiry";
+export type { DoctorDetail };
 export interface DoctorEntityPageDTO extends DoctorDetail {
     id: number | string;
 }
@@ -19,4 +20,8 @@ export const doctorTitleMap = {
     [doctorTitleEnum.medicalAssistant]: '医士',
 }
 
-
+/** 问诊方式 */
+export const enum InquiryTypeEnum {
+    /** 图文问诊 */ PictureText = 1,
+    /** 视频问诊 */ Video = 2,
+}

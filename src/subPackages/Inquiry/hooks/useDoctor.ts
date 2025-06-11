@@ -1,16 +1,17 @@
 import { getJumpFlagForCounseling } from "@/services/api/inquiry";
 import { navigateTo } from "@/routes/utils/navigateUtils";
 import { RouteName } from "@/routes/enums/routeNameEnum";
+import { InquiryTypeEnum, DoctorEntityPageDTO } from "@/subPackages/Inquiry/type";
 import { useChat } from "@/hooks/useChat";
 const { chatInit,chatConversationDTO, getOnlineMessage } = useChat();
 export const useDoctor = () => {
 
     /** 接诊状态 */
     const getConsultationStatus = (doctorDetail) => {
-        return doctorDetail.isPictureText == 1 && doctorDetail.onlineStatus == 1;
+        return (doctorDetail.isPictureText == 1 || doctorDetail.isVideo == 1) && doctorDetail.onlineStatus == 1;
     }
     /** 获取咨询状态 */
-    const getJumpFlagForCounselingFn = async (doctorDetail) => {
+    const getJumpFlagForCounselingFn = async (doctorDetail:DoctorEntityPageDTO,type: InquiryTypeEnum) => {
         uni.showLoading({
             title: '加载中...',
             mask: true,
@@ -55,8 +56,9 @@ export const useDoctor = () => {
                     url: RouteName.InquirySymptomDescription,
                     props:{
                         doctorId:doctorDetail.id,
-                        consultationDuration:doctorDetail.duration,
+                        consultationDuration: type == InquiryTypeEnum.PictureText ? doctorDetail.pictureDuration : doctorDetail.videoDuration,
                         consultationFee:doctorDetail.consultationFee,
+                        inquiryType:type,
                     }
                 })
                 uni.hideLoading();

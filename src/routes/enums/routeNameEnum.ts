@@ -158,3 +158,9 @@ export const enum RouteName{
     /** 直播 */
     Stream = 'jw-store-mp-stream',
 }
+
+export const enum RouteName{
+    /** 视频问诊页面 */
+    Live = 'jw-store-mp-live',
+}
+

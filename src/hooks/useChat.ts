@@ -63,9 +63,9 @@ const historyMessageInfo = ref({
   current: 1,
 })
 
-setInterval(() => {
-  console.log(messageList.value, "messageList消息列表");
-}, 10000);
+// setInterval(() => {
+//   console.log(messageList.value, "messageList消息列表");
+// }, 10000);
 
 export const useChat = () => {
   /**
