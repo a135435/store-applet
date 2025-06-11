@@ -1,10 +1,15 @@
 <template>
-  <view class="appointment-card" @click="jumpToUrl('MedicalConsultationFormDetail',{id:props.info.id})">
+  <view class="appointment-card">
     <view class="appointment-top">
-      <view class="appointment-type">待接诊</view>
+      <view class="appointment-type"
+            :style="{
+            color:static_list[props.info.consultationStatus].color,
+            backgroundColor:static_list[props.info.consultationStatus].backgroundColor
+            }"
+      >{{ static_list[props.info.consultationStatus].name }}</view>
       <view class="appointment-top-right">
         <text class="appointment-time">问诊时间:</text>
-        <text class="appointment-time title">5月6日 15:00</text>
+        <text class="appointment-time title">{{ props.info.preBookTime }}</text>
       </view>
     </view>
     <view class="appointment-divide">
@@ -15,19 +20,20 @@
     <view class="appointment-detail">
       <view class="appointment-detail-left">
         <view class="appointment-detail-left-t">
-          <text class="appointment-detail-name">繁华：</text>
-          <text class="appointment-detail-title">副主任医师：</text>
-          <text class="appointment-detail-departmentName">皮肤科</text>
+          <text class="appointment-detail-name">{{ props.info.doctorName }}</text>
+          <text class="appointment-detail-title">{{ doctorTitleMap[props.info.title] }}</text>
+          <text class="appointment-detail-departmentName">{{ props.info.departmentName }}</text>
         </view>
         <view class="appointment-detail-left-b">
-          <text class="appointment-detail-institutionName">第72集团军医院第72集团军医院</text>
+          <text class="appointment-detail-institutionName">{{ props.info.institutionName }}</text>
         </view>
       </view>
       <view class="appointment-detail-right">
-        <van-image style="margin: 0; padding: 0;height: auto;" fit="fill" width="112rpx" height="112rpx" :src='medicalDoctor'/>
+        <van-image style="margin: 0; padding: 0;height: auto;" fit="fill" width="112rpx" height="112rpx" :src='props.info.doctorImg || medicalDoctor'/>
       </view>
     </view>
-    <view class="appointment-btn">
+    <view v-if="props.info.consultationStatus === medicalConsultationStatus.PendingConsultation ||
+    props.info.consultationStatus === medicalConsultationStatus.InConsultation" class="appointment-btn">
       <van-button custom-style="background: #1677FF;
         border-radius: 16rpx 16rpx 16rpx 16rpx;
         font-weight: 500;
@@ -51,15 +57,17 @@ import {useCommon} from "@/hooks";
 import UserMessage from "@/pages/Message/hooks/useMessage";
 import {useChat} from "@/hooks/useChat";
 import myAppointment from "@/subPackages/User/myAppointmentList/hooks";
+import {medicalConsultationStatus} from "@/enum/medicalConsultationEnum";
 const { watchImChatInstance }  = UserMessage()
 const { chatInit, chatConversationDTO,getOnlineMessage,getOfflineMessage } = useChat()
 const { jumpToUrl } = useCommon()
 const {
-
+  static_list
 } = myAppointment()
 interface Props {
   info : myAppointment_list;
 }
+const doctorTitleMap = ["主任医师" ,"副主任医师" ,"主治医师" ,"住院医师" ,"医士"]
 const props = withDefaults(defineProps<Props>(), {
   info: () => ({} as myAppointment_list),
 })
@@ -205,6 +213,7 @@ const props = withDefaults(defineProps<Props>(), {
           text-align: left;
           font-style: normal;
           text-transform: none;
+          margin-right: 12rpx;
         }
         .appointment-detail-title{
           font-weight: 400;
@@ -214,6 +223,7 @@ const props = withDefaults(defineProps<Props>(), {
           text-align: left;
           font-style: normal;
           text-transform: none;
+          margin-right: 16rpx;
         }
         .appointment-detail-departmentName{
           font-weight: 400;

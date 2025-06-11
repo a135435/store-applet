@@ -90,18 +90,10 @@ const handleDoctorDetail = () => {
   border-radius: 16rpx;
   background-color: #fff;
   gap: 32rpx;
-  margin-bottom: 16rpx;
   /* doctor-card-info 元素补满剩余空间 */
   .doctor-card-info {
     flex: 1;
   }
-}
-@mixin doctor-card-content-style {
-  padding: 24rpx;
-  box-sizing: border-box;
-  background: #ffffff;
-  border-radius: 24rpx;
-  margin-top: 24rpx;
 }
 
 .doctor-card-avatar-online-border {
@@ -151,40 +143,6 @@ const handleDoctorDetail = () => {
     border-radius: 16rpx;
     text-align: center;
     z-index: 2;
-  }
-}
-.doctor-card-content-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  .doctor-card-content-header-left {
-    display: flex;
-    flex-direction: column;
-    gap: 24rpx;
-    .doctor-card-info-user {
-      display: flex;
-      align-items: flex-end;
-      .doctor-card-info-user-name {
-        font-size: 48rpx;
-        color: #333;
-        font-weight: bold;
-      }
-      .doctor-card-info-user-title {
-        font-size: 28rpx;
-        color: #666666;
-        margin-left: 12rpx;
-      }
-      .doctor-card-info-user-department {
-        background: #4be092 rgba(255, 255, 255, 0.95);
-        border-radius: 198rpx 198rpx 198rpx 198rpx;
-        border: 2rpx solid rgba(75, 224, 146, 0.6);
-        font-size: 24rpx;
-        text-align: center;
-        color: #4be092;
-        margin-left: 16rpx;
-        padding: 4rpx 16rpx;
-      }
-    }
   }
 }
 .doctor-card-content {

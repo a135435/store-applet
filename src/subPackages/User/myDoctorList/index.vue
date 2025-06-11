@@ -14,7 +14,8 @@
       <view  v-if="loading" >
         <van-loading size="18px">加载中...</van-loading>
       </view>
-      <van-empty v-if="emptyRef && !loading || !token" :image="EmptyDoctor"  description="暂无预约医生"/>
+      <van-empty v-if="emptyRef && !loading || !token" :image="EmptyDoctor"  description="帮你找名医
+      请联系工作人员为您预约属于您的名医"/>
       <van-button v-if="!token" custom-style="padding:0 60rpx" round type="primary" @click="jumpToUrl('Login')">
         登录查看我的医生列表
       </van-button>
@@ -32,7 +33,7 @@ import NoInter from "@/static/images/prescription/noInter.png";
 import { storeToRefs } from "pinia";
 import { userInfoStore } from "@/stores/modules/user";
 import { useCommon } from "@/hooks";
-import doctor from "@/subPackages/User/myDoctorList/hooks/index";
+import doctor from "@/subPackages/User/myDoctorList/hooks";
 const { token } = storeToRefs(userInfoStore())
 const { jumpToUrl } = useCommon()
 const {
@@ -66,38 +67,39 @@ onShow(()=>{
   onRefresh()
 })
 async function presInit(){
-  emptyRef.value = false
-  loading.value = true
-  isNotnet.value = false
-  try{
-    let resp;
-    resp = await myPreBook({
-      pageVO: coursePageVO,
-    })
-    if(resp){
-      const _tempList = infoData.value
-      infoData.value = [
-        ..._tempList,...resp.records
-      ]
-      coursePageVO.current = Number(resp.current)
-      coursePageVO.size = Number(resp.size)
-      coursePageVO.total = Number(resp.total)
-    }
-    if(resp.records.length == 0){
-      emptyRef.value = true
-    }
-    loading.value = false
-  }
-  catch(e){
-    console.log(e);
-    isNotnet.value = true
-    loading.value = false
-    await uni.showToast({
-      title: `${e}`,
-      icon: "error",
-      mask: true
-    });
-  }
+  infoData.value = doctorList
+  // emptyRef.value = false
+  // loading.value = true
+  // isNotnet.value = false
+  // try{
+  //   let resp;
+  //   resp = await myPreBook({
+  //     pageVO: coursePageVO,
+  //   })
+  //   if(resp){
+  //     const _tempList = infoData.value
+  //     infoData.value = [
+  //       ..._tempList,...resp.records
+  //     ]
+  //     coursePageVO.current = Number(resp.current)
+  //     coursePageVO.size = Number(resp.size)
+  //     coursePageVO.total = Number(resp.total)
+  //   }
+  //   if(resp.records.length == 0){
+  //     emptyRef.value = true
+  //   }
+  //   loading.value = false
+  // }
+  // catch(e){
+  //   console.log(e);
+  //   isNotnet.value = true
+  //   loading.value = false
+  //   await uni.showToast({
+  //     title: `${e}`,
+  //     icon: "error",
+  //     mask: true
+  //   });
+  // }
 }
 function handleLoad(){
   let currentSize = coursePageVO.current * coursePageVO.size

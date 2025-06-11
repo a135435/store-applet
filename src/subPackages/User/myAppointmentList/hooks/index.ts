@@ -3,19 +3,34 @@ export default function myAppointment() {
     // 预约单状态
     const static_list = [
         {
-            name:'',
-            color:'',
-            backgroundColor: '#FFFFFF',
+            name:'旧版本处方记录',
+            color:'#FFBC47',
+            backgroundColor: '#FFF9EE',
         },
         {
-            name:'图文问诊',
+            name:'待支付',
+            color:'#FFBC47',
+            backgroundColor: '#FFF9EE',
+        },
+        {
+            name:'待接诊',
+            color:'#FFBC47',
+            backgroundColor: '#FFF9EE',
+        },
+        {
+            name:'咨询中',
+            color: '#4DA4FF',
+            backgroundColor: '#DBEDFF',
+        },
+        {
+            name:'已完成',
             color: '#4BE092',
-            backgroundColor: '#EDFCF4',
+            backgroundColor:'#EEFCF5',
         },
         {
-            name:'视频问诊',
-            color: '#FFBC47',
-            backgroundColor:'#FFF8EC',
+            name:'已取消',
+            color: '#999999',
+            backgroundColor:'#F6F6F6',
         }
     ]
     // 预约单假数据
