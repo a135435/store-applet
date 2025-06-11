@@ -136,10 +136,10 @@
                     }}</span
                   >
                   <span class="price-number" v-else>免费</span>
-                  <span> / {{ formatTime(doctorDetailData.duration) }} </span>
+                  <span> / {{ formatTime(doctorDetailData.pictureDuration) }} </span>
                 </view>
               </view>
-              <view @click="handleConsult">
+              <view @click="handleConsult(InquiryTypeEnum.PictureText)">
                 <van-button
                   size="small"
                   color="#1677FF"
@@ -184,15 +184,16 @@
                     }}</span
                   >
                   <span class="price-number" v-else>免费</span>
-                  <span> / {{ formatTime(doctorDetailData.duration) }} </span>
+                  <span> / {{ formatTime(doctorDetailData.videoDuration) }} </span>
                 </view>
               </view>
-              <view @click="handleConsult">
+              <view @click="handleConsult(InquiryTypeEnum.Video)">
                 <van-button
                   size="small"
                   color="#4BE092"
                   round
                   type="info"
+                  :disabled="!getConsultationStatus(doctorDetailData)"
                 >
                   去咨询
                 </van-button>
@@ -233,7 +234,7 @@ import {
 } from "@/routes/utils/navigateUtils";
 import { RouteName } from "@/routes/enums/routeNameEnum";
 import { routesMap } from "@/routes/maps";
-import { type DoctorEntityPageDTO, doctorTitleMap } from "../type";
+import { type DoctorEntityPageDTO, doctorTitleMap, InquiryTypeEnum } from "../type";
 import { doctorDetail, DoctorDetail } from "@/services/api/inquiry";
 import { useDoctor } from "@/subPackages/Inquiry/hooks/useDoctor";
 import { isDef, isEmpty } from "@/utils/isUtils";
@@ -268,9 +269,10 @@ const customStyle = computed(() => {
   };
 });
 
-const handleConsult = () => {
+const handleConsult = (type: InquiryTypeEnum) => {
   if (
-    doctorDetailData.value.isPictureText == 0 ||
+    (type === InquiryTypeEnum.PictureText && doctorDetailData.value.isPictureText == 0) ||
+    (type === InquiryTypeEnum.Video && doctorDetailData.value.isVideo == 0) ||
     doctorDetailData.value.onlineStatus == 0
   ) {
     uni.showToast({
@@ -289,7 +291,7 @@ const handleConsult = () => {
       });
       return;
     }
-    getJumpFlagForCounselingFn(doctorDetailData.value);
+    getJumpFlagForCounselingFn(doctorDetailData.value, type);
   }
 };
 

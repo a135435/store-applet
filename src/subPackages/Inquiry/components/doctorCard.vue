@@ -74,7 +74,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { type DoctorEntityPageDTO, doctorTitleMap } from "../type";
+import { type DoctorEntityPageDTO, doctorTitleMap, InquiryTypeEnum } from "../type";
 import defaultAvatar from "@/static/images/user/defaultAvatar.jpg";
 import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user";
 const userStore = useUserInfoStoreWithoutSetup();
@@ -105,7 +105,7 @@ const handleConsult = () => {
   if (!userStore.token) return navigateTo({url: RouteName.Login});
   // 图文问诊和视频问诊都开启的弹窗选择
   if (props.item.isPictureText == 1 && props.item.isVideo == 1) return isShowServiceModal.value = true;
-  getJumpFlagForCounselingFn(props.item);
+  getJumpFlagForCounselingFn(props.item, props.item.isPictureText == 1 ? InquiryTypeEnum.PictureText : InquiryTypeEnum.Video );
   
 };
 

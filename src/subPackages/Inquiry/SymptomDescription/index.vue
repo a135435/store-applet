@@ -162,6 +162,7 @@ import { previewDocumentByUrl } from "@/utils/fileUtils";
 import { getAgreementByKey } from "@/services/api/system";
 import { createPrescription } from "@/services/api/inquiry";
 import { SystemPDFKeyEnum, systemConfigEnum } from "@/enum/systemConfigEnum";
+import { InquiryTypeEnum } from "../type";
 import { userCustomerListData } from "@/hooks/userCustomerListData";
 const {
   customerList,
@@ -190,6 +191,8 @@ const doctorId = ref("");
 const consultationDuration = ref("");
 /** 问诊金额 */
 const consultationFee = ref("");
+/** 问诊类型 */
+const consultationType = ref<InquiryTypeEnum>(InquiryTypeEnum.PictureText);
 
 onLoad((options) => {
   console.log(options, "options");
@@ -197,6 +200,7 @@ onLoad((options) => {
   doctorId.value = options.doctorId;
   consultationDuration.value = options.consultationDuration;
   consultationFee.value = options.consultationFee;
+  consultationType.value = options.inquiryType
 });
 
 /** 跳转就诊人列表 */
@@ -236,6 +240,7 @@ const createPrescriptionFn = () => {
     consultationFee: consultationFee.value,
     ...form.value,
     customerDrugUserId: customerUserDate.value.id,
+    consultForm:1
   };
 
   if (form.value.isConsulted == "0") {

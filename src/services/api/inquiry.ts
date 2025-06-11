@@ -121,6 +121,10 @@ export interface DoctorDetail {
    * 视频问诊费用，单位分/次。0代表免费
    */
   videoConsultationFee: number;
+  /** 图文问诊时长 */
+  pictureDuration: number;
+  /** 视频问诊时长 */
+  videoDuration: number;
 }
 /** 医生详情 */
 export async function doctorDetail(id: string): Promise<DoctorDetail> {

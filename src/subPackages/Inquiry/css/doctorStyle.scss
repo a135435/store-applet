@@ -67,17 +67,21 @@
       display: flex;
       align-items: flex-end;
       .doctor-card-info-user-name {
+        flex-shrink: 0;
+
         font-size: 50rpx;
         color: #333;
         font-weight: bold;
         line-height: 48rpx;
       }
       .doctor-card-info-user-title {
+        flex-shrink: 0;
         font-size: 28rpx;
         color: #666666;
         margin-left: 12rpx;
       }
       .doctor-card-info-user-department {
+        flex-shrink: 0;
         background: #4be092 rgba(255, 255, 255, 0.95);
         border-radius: 198rpx 198rpx 198rpx 198rpx;
         border: 2rpx solid rgba(75, 224, 146, 0.6);
