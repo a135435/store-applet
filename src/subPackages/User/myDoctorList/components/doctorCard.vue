@@ -1,245 +1,280 @@
 <template>
-  <view class="medical-card" @click="jumpToUrl('MedicalConsultationFormDetail',{id:props.info.id})">
-    <view class="medical-top">
-      <van-image style="margin: 0; padding: 0;height: auto;" fit="fill" width="48rpx" height="48rpx" :src='props.info.doctorImg || medicalDoctor'/>
-      <text class="doctor-name">{{ props.info.doctorName || '-' }}</text>
-      <text class="doctor-position">{{ props.info.departmentName || '-' }}</text>
-      <view class="medical-type">{{ form_list[props.info.form] || '-' }}</view>
-      <!--      :style="{background: ?'100%':''}"-->
-      <view class="medical-static" :style="{background:consultationStatus_List[props.info.consultationStatus].static_color}">
-        {{ consultationStatus_List[info.consultationStatus].name || '-' }}
-      </view>
+  <view class="doctor-card" @click="handleDoctorDetail">
+    <view
+        class="doctor-card-avatar"
+        :class="{ 'doctor-card-avatar-online-border': props.info.onlineStatus == 1 }"
+    >
+      <image
+          :src="props.info.img ? props.info.img : defaultAvatar"
+          class="doctor-card-avatar-image"
+          mode="scaleToFill"
+          @error="handleAvatarError"
+      />
+      <view class="doctor-card-avatar-online" v-if="props.info.onlineStatus == 1"
+      >在线</view
+      >
     </view>
-    <view class="medical-detail">
-      <view class="medical-detail-col">
-        <text class="medical-detail-col-l">病情描述：</text>
-        <text class="medical-detail-col-r">{{ props.info.chiefComplaint || '-' }}</text>
+    <view class="doctor-card-info">
+      <view class="doctor-card-info-user">
+        <view class="doctor-card-info-user-name">{{ props.info.doctorName }}</view>
+        <view class="doctor-card-info-user-title">{{
+            doctorTitleMap[props.info.title]
+          }}</view>
+        <view class="doctor-card-info-user-department">{{
+            props.info.departmentName
+          }}</view>
       </view>
-      <view class="medical-detail-col">
-        <text class="medical-detail-col-l">就诊人：</text>
-        <text class="medical-detail-col-r">{{ props.info.patientName || '-' }}&nbsp;{{ props.info.patientSex || '-' }}&nbsp;{{ props.info.patientAge || '-' }}岁</text>
+      <view class="doctor-card-hospital">{{ props.info.institutionName }}</view>
+      <view class="doctor-card-specialize" v-if="props.info.beGoodAt">
+        <view class="doctor-card-specialize-title">擅长：</view>
+        <view class="doctor-card-specialize-content">{{ props.info.beGoodAt }}</view>
       </view>
-      <view class="medical-detail-col medical-detail-col-conclusion">
-        <text class="medical-detail-col-l">下单时间：</text>
-        <text class="medical-detail-col-r">{{ props.info.createTime || '-' }}</text>
-      </view>
-    </view>
-    <view v-if="props.info.auditFormularyIds &&
-    (props.info.consultationStatus === medicalConsultationStatus.InConsultation || props.info.consultationStatus === medicalConsultationStatus.Completed)"
-          class="medical-bottom">
-      <view class="medical-bottom-right"
-            @click.stop="jumpToUrl(props.info.auditFormularyIds.length > 1?'ListOfPrescriptions':'PrescriptionFormDetail',
-                  {id:props.info.auditFormularyIds[0]}
-                  )">查看用药</view>
-      <view class="medical-bottom-left"
-            @click.stop="jumpTo">问诊记录</view>
-    </view>
-    <view v-else-if="props.info.consultationStatus === medicalConsultationStatus.PendingPayment" class="medical-bottom">
-      <view class="medical-bottom-right"
-            @click.stop="jumpToUrl('Pay',{isInquiryOrder:1,orderCode:props.info.code,doctorId:props.info.doctorId,inquiryId:props.info.id})">去支付</view>
-    </view>
-    <view v-else-if="props.info.consultationStatus === medicalConsultationStatus.InConsultation || props.info.consultationStatus === medicalConsultationStatus.Completed" class="medical-bottom">
-      <view class="medical-bottom-right"
-            @click.stop="jumpTo">问诊记录</view>
     </view>
   </view>
 </template>
-<script lang="ts" setup>
-import { ref, reactive, computed } from 'vue'
-import medicalDoctor from "@/static/images/user/medicalConsultation/medicalDoctor.png"
-import type {medicalConsultations_list} from "@/subPackages/User/ListOfMedicalConsultations/hooks/type";
-import medicalConsultations from "@/subPackages/User/ListOfMedicalConsultations/hooks";
-import {medicalConsultationStatus} from "@/enum/medicalConsultationEnum";
-import {useCommon} from "@/hooks";
-import {getPresStatus} from "@/services/api/inquiry";
-import {InquiryStatusEnum} from "@/enum/inquiryEnum";
-import UserMessage from "@/pages/Message/hooks/useMessage";
-import {useChat} from "@/hooks/useChat";
-const { watchImChatInstance }  = UserMessage()
-const { chatInit, chatConversationDTO,getOnlineMessage,getOfflineMessage } = useChat()
-const { jumpToUrl } = useCommon()
-const {
-  form_list,
-  consultationStatus_List
-} = medicalConsultations()
-interface Props {
-  info : medicalConsultations_list;
-}
-const props = withDefaults(defineProps<Props>(), {
-  info: () => ({} as medicalConsultations_list),
-})
-const jumpTo = async () => {
-  uni.showLoading({
-    title: '加载中...',
-    mask: true,
-  })
-  getPresStatus(props.info.doctorId).then(async res => {
-    if (res.consultationStatus === InquiryStatusEnum.CONSULTING) {
-      Object.assign(chatConversationDTO.value, res)
-      chatConversationDTO.value.doctorId = props.info.doctorId
-      chatInit(res.imUserId, res.userSig).then(e=>{
-        setTimeout(function () {
-          watchImChatInstance()
-          getOnlineMessage().then(() => {
-            jumpToUrl('InquiryChat',{
-                  doctorId:props.info.doctorId
-                }
-            )
-          }).catch(err => {
-            uni.showToast({
-              title: `IM登录失败：${err}`,
-              icon: 'none'
-            })
-          })
-        },10)
-      })
-    }else {
-      Object.assign(chatConversationDTO.value, res)
-      chatConversationDTO.value.doctorId = props.info.doctorId
-      getOfflineMessage().then(e=>{
-        jumpToUrl('InquiryChat',{
-              doctorId:props.info.doctorId
-            }
-        )
-      })
-    }
-  }).catch(async err => {
-    await uni.showToast({
-      title: `获取失败：${err}`,
+
+<script setup lang="ts">
+import { computed } from "vue";
+import defaultAvatar from "@/static/images/user/defaultAvatar.jpg";
+import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user";
+const userStore = useUserInfoStoreWithoutSetup();
+import { navigateTo } from "@/routes/utils/navigateUtils";
+import { RouteName } from "@/routes/enums/routeNameEnum";
+import { useDoctor } from "@/subPackages/Inquiry/hooks/useDoctor";
+import type {myDoctor_list} from "@/subPackages/User/myDoctorList/hooks/type";
+const { getConsultationStatus, getJumpFlagForCounselingFn } = useDoctor();
+const doctorTitleMap = ["主任医师" ,"副主任医师" ,"主治医师" ,"住院医师" ,"医士"]
+const props = defineProps<{
+  info : myDoctor_list;
+}>();
+
+const handleAvatarError = () => {
+  props.info.img = defaultAvatar;
+};
+
+
+const handleConsult = () => {
+  if (props.info.isPictureText == 0 || props.info.onlineStatus == 0) {
+    uni.showToast({
+      title: `医生${
+          props.info.isPictureText == 0 ? "暂未提供此项服务" : "休息中"
+      }`,
       icon: "none",
-      mask: true,
     });
-  }).finally(() => {
-    uni.hideLoading();
-  })
+    return;
+  } else {
+    if (!userStore.token) {
+      navigateTo({
+        url: RouteName.Login,
+      });
+      return;
+    }
+    getJumpFlagForCounselingFn(props.info);
+  }
+};
+
+const handleDoctorDetail = () => {
+  navigateTo({
+    url: RouteName.InquiryDoctorDetail,
+    props: {
+      doctorId: props.info.id,
+    },
+  });
 }
 </script>
-<style scoped lang="scss" >
-.medical-card{
-  padding-bottom: 32rpx;
+
+<style lang="scss" scoped>
+.doctor-card {
+  display: flex;
+  padding: 24rpx;
+  border-radius: 16rpx;
+  background-color: #fff;
+  gap: 32rpx;
+  margin-bottom: 16rpx;
+  /* doctor-card-info 元素补满剩余空间 */
+  .doctor-card-info {
+    flex: 1;
+  }
+}
+@mixin doctor-card-content-style {
+  padding: 24rpx;
   box-sizing: border-box;
-  background-color: white;
-  border-radius: 24rpx 24rpx 24rpx 24rpx;
-  .medical-top{
+  background: #ffffff;
+  border-radius: 24rpx;
+  margin-top: 24rpx;
+}
+
+.doctor-card-avatar-online-border {
+  &::before {
+    content: "";
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    bottom: -2px;
+    left: -2px;
+    z-index: 1;
+    border-radius: inherit;
+    background: linear-gradient(
+            180deg,
+            rgba(255, 205, 205, 0.3),
+            rgba(255, 77, 77, 1)
+    );
+  }
+}
+.doctor-card-avatar {
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  position: relative;
+  border-radius: 50%;
+  width: 120rpx;
+  height: 120rpx;
+  flex-shrink: 0;
+
+  .doctor-card-avatar-image {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    position: absolute;
+    z-index: 1;
+  }
+  .doctor-card-avatar-online {
+    position: absolute;
+    bottom: -14rpx;
+    left: 50%;
+    transform: translateX(-50%);
+    background-color: #ff4d4d;
+    color: #fff;
+    font-size: 22rpx;
+    height: 32rpx;
+    line-height: 32rpx;
+    width: 64rpx;
+    border-radius: 16rpx;
+    text-align: center;
+    z-index: 2;
+  }
+}
+.doctor-card-content-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  .doctor-card-content-header-left {
     display: flex;
-    position: relative;
-    padding: 32rpx 24rpx 24rpx 24rpx;
-    .doctor-name{
-      padding: 6rpx 0 6rpx 16rpx;
-      font-weight: 500;
-      font-size: 32rpx;
-      color: #333333;
-      line-height: 36rpx;
-      text-align: left;
-      font-style: normal;
-      text-transform: none;
-    }
-    .doctor-position{
-      padding: 8rpx 16rpx 8rpx 8rpx;
-      font-weight: 400;
-      font-size: 26rpx;
-      color: #666666;
-      line-height: 36rpx;
-      text-align: left;
-      font-style: normal;
-      text-transform: none;
-    }
-    .medical-type{
-      background: #EDFCF4;
-      border-radius: 8rpx 8rpx 8rpx 8rpx;
-      padding: 4rpx 8rpx;
-      font-weight: 400;
-      font-size: 20rpx;
-      color: #4BE092;
-      height: 36rpx;
-      line-height: 36rpx;
-      margin-top: 4rpx;
-      text-align: left;
-      font-style: normal;
-      text-transform: none;
-    }
-    .medical-static{
-      position: absolute;
-      right: 0;
-      top: 0;
-      border-radius: 0 24rpx 0 24rpx;
-      padding: 8rpx 24rpx;
-      font-weight: 400;
-      font-size: 24rpx;
-      color: #FFFFFF;
-      line-height: 32rpx;
-      text-align: left;
-      font-style: normal;
-      text-transform: none;
-    }
-  }
-  .medical-detail{
-    background: #F8F8F8;
-    border-radius: 16rpx 16rpx 16rpx 16rpx;
-    padding: 16rpx 24rpx;
-    margin: 0 24rpx 24rpx 24rpx;
-    .medical-detail-col{
-      margin-bottom: 24rpx;
-      overflow: hidden;
-      .medical-detail-col-l{
-        font-weight: 400;
-        font-size: 28rpx;
-        color: #999999;
-        line-height: 40rpx;
-        text-align: left;
-        font-style: normal;
-        text-transform: none;
-      }
-      .medical-detail-col-r{
-        font-weight: 400;
-        font-size: 28rpx;
-        color: #333333;
-        line-height: 40rpx;
-        text-align: left;
-        font-style: normal;
-        text-transform: none;
-      }
-    }
-    .medical-detail-col-conclusion{
-      margin-bottom: 0;
-    }
-  }
-  .medical-bottom{
-    height: 56rpx;
-    padding:  0 24rpx;
-    .medical-bottom-left{
+    flex-direction: column;
+    gap: 24rpx;
+    .doctor-card-info-user {
       display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: #ECF5FF;
-      border-radius: 8rpx 8rpx 8rpx 8rpx;
-      font-weight: 500;
-      font-size: 28rpx;
-      color: #1677FF;
-      line-height: 44rpx;
-      text-align: left;
-      font-style: normal;
-      text-transform: none;
-      padding: 6rpx 24rpx;
-      float:right;
-      margin-right: 16rpx;
-    }
-    .medical-bottom-right{
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: #1677FF;
-      border-radius: 4px 4px 4px 4px;
-      font-weight: 500;
-      font-size: 14px;
-      color: #FFFFFF;
-      line-height: 22px;
-      text-align: left;
-      font-style: normal;
-      text-transform: none;
-      padding: 3px 12px;
-      float: right;
+      align-items: flex-end;
+      .doctor-card-info-user-name {
+        font-size: 48rpx;
+        color: #333;
+        font-weight: bold;
+      }
+      .doctor-card-info-user-title {
+        font-size: 28rpx;
+        color: #666666;
+        margin-left: 12rpx;
+      }
+      .doctor-card-info-user-department {
+        background: #4be092 rgba(255, 255, 255, 0.95);
+        border-radius: 198rpx 198rpx 198rpx 198rpx;
+        border: 2rpx solid rgba(75, 224, 146, 0.6);
+        font-size: 24rpx;
+        text-align: center;
+        color: #4be092;
+        margin-left: 16rpx;
+        padding: 4rpx 16rpx;
+      }
     }
   }
 }
+.doctor-card-content {
+  .doctor-card-info {
+    margin-top: 34rpx;
+    .doctor-card-specialize-title {
+      color: #333333;
+    }
+  }
+}
+.doctor-card-info {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+  .doctor-card-info-user {
+    display: flex;
+    align-items: flex-end;
+    .doctor-card-info-user-name {
+      font-size: 32rpx;
+      color: #333;
+      font-weight: bold;
+    }
+    .doctor-card-info-user-title {
+      font-size: 28rpx;
+      color: #333;
+      margin-left: 8rpx;
+    }
+    .doctor-card-info-user-department {
+      background: #4be092 rgba(255, 255, 255, 0.95);
+      border-radius: 198rpx 198rpx 198rpx 198rpx;
+      border: 2rpx solid rgba(75, 224, 146, 0.6);
+      font-size: 24rpx;
+      text-align: center;
+      color: #4be092;
+      margin-left: 16rpx;
+      padding: 4rpx 16rpx;
+    }
+  }
+
+  .doctor-card-hospital {
+    color: #666666;
+    font-size: 28rpx;
+  }
+  .doctor-card-specialize {
+    display: flex;
+    font-size: 28rpx;
+    .doctor-card-specialize-title {
+      color: #999999;
+      flex-shrink: 0;
+      line-height: 48rpx;
+    }
+    .doctor-card-specialize-content {
+      color: #666666;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      line-height: 48rpx;
+    }
+  }
+  .doctor-card-consult {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    .doctor-card-consult-price {
+      .doctor-card-consult-price-title {
+        font-size: 28rpx;
+        color: #333333;
+      }
+      .doctor-card-consult-price-number {
+        font-size: 28rpx;
+        color: #1677ff;
+      }
+    }
+    .doctor-card-consult-button {
+      width: 152rpx;
+      height: 56rpx;
+      background: #f3f3f3;
+      border-radius: 56rpx;
+      text-align: center;
+      line-height: 56rpx;
+      font-size: 28rpx;
+      color: #1677ff;
+      font-weight: bold;
+    }
+    .doctor-card-consult-button-disabled {
+      background: #f3f3f3;
+      color: #999999;
+    }
+  }
+}
+
 </style>

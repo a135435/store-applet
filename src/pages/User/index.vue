@@ -280,14 +280,14 @@ const serviceItems = computed(()=>[
     isShow: true,
   },
   {
-    img: "../../static/images/user/myRecipe.png",
+    img: "../../static/images/user/MyDoctor.png",
     name: "我的医生",
     url: RouteName.MyDoctorList,
     count: 0,
     isShow: storeType.value === StoreTypeEnum.medicine,
   },
   {
-    img: "../../static/images/user/myRecipe.png",
+    img: "../../static/images/user/MyAppointment.png",
     name: "我的预约",
     url: RouteName.MyAppointment,
     count: 0,
@@ -329,11 +329,12 @@ const serviceItems = computed(()=>[
     isShow: _userInfo.value.isDistributor == IsDistributor.Yes && isUsingDistribution.value ,
   },
   {
-    img: "../../static/images/user/myRecipe.png",
+    img: "../../static/images/user/AppointmentForMedicalConsultation.png",
     name: "医助后台",
     url: RouteName.AppointmentForMedicalConsultation,
     count: 0,
-    isShow: _userInfo.value.isBindPhys === isBindPhysType.BOUND,
+    isShow: true,
+    // isShow: _userInfo.value.isBindPhys === isBindPhysType.BOUND,
   },
   {
     img: "../../static/images/user/setting.png",

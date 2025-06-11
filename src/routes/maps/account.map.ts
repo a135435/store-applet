@@ -98,11 +98,12 @@ export const User:RoutesMap = {
             "navigationBarBackgroundColor": "#fff"
         }
     },
-    // [RouteName.AppointmentForMedicalConsultation]:{
-    //     "path": "subPackages/User/myDoctorList/index",
-    //     "style": {
-    //         "navigationBarTitleText": "",
-    //         "enablePullDownRefresh": false,
-    //     }
-    // }
+    [RouteName.AppointmentForMedicalConsultation]:{
+        "path": "subPackages/User/appointmentForMedicalConsultation/index",
+        "style": {
+            "navigationBarTitleText": "问诊预约单",
+            "enablePullDownRefresh": false,
+            "navigationBarBackgroundColor": "#fff"
+        }
+    }
 }

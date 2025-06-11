@@ -213,6 +213,12 @@ const enum UserMedicalApiEnum{
     getPresDetail="/applet/pres/getPresDetail",
     // 取消问诊单
     cancelPres="/applet/pres/cancelPres",
+    // 我的医生列表
+    myPreBook="/applet/doctorEntity/page/myPreBook",
+    // 医助后台问诊单
+    physAssist="/applet/pres/page/physAssist",
+    // 我的预约列表
+    presMyPreBook="/applet/pres/page/myPreBook",
 }
 
 interface presNewParams{
@@ -242,9 +248,48 @@ export async function getPresDetail(id:string){
     })
 }
 
+// 取消问诊单
 export async function cancelPres(id:string){
     return JRequest.delete({
         url:`${UserMedicalApiEnum.cancelPres}?id=${id}`,
+        requestConfig:{
+            withToken:false
+        }
+    })
+}
+
+// 我的医生列表
+export async function myPreBook(params:presNewParams){
+    return JRequest.post({
+        url:UserMedicalApiEnum.myPreBook,
+        params:{
+            pageVO:params.pageVO
+        },
+        requestConfig:{
+            withToken:false
+        }
+    })
+}
+
+// 医助问诊单列表
+export async function physAssist(params:presNewParams){
+    return JRequest.post({
+        url:UserMedicalApiEnum.physAssist,
+        params:{
+            pageVO:params.pageVO
+        },
+        requestConfig:{
+            withToken:false
+        }
+    })
+}
+// 我的预约列表
+export async function presMyPreBook(params:presNewParams){
+    return JRequest.post({
+        url:UserMedicalApiEnum.presMyPreBook,
+        params:{
+            pageVO:params.pageVO
+        },
         requestConfig:{
             withToken:false
         }

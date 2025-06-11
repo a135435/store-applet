@@ -14,7 +14,7 @@
       <view  v-if="loading" >
         <van-loading size="18px">加载中...</van-loading>
       </view>
-      <van-empty v-if="emptyRef && !loading || !token" :image="EmptyPres"  description="暂无预约医生"/>
+      <van-empty v-if="emptyRef && !loading || !token" :image="EmptyDoctor"  description="暂无预约医生"/>
       <van-button v-if="!token" custom-style="padding:0 60rpx" round type="primary" @click="jumpToUrl('Login')">
         登录查看我的医生列表
       </van-button>
@@ -25,9 +25,9 @@
 <script lang="ts" setup >
 import { ref, reactive ,computed, onMounted } from 'vue'
 import doctorCard from './components/doctorCard.vue'
-import { presNew } from '@/services/api/user';
+import { myPreBook } from '@/services/api/user';
 import { onShow,onLoad } from '@dcloudio/uni-app';
-import EmptyPres from "@/static/images/prescription/emptyPres.png";
+import EmptyDoctor from "@/static/images/user/ZocDoc.png";
 import NoInter from "@/static/images/prescription/noInter.png";
 import { storeToRefs } from "pinia";
 import { userInfoStore } from "@/stores/modules/user";
@@ -66,39 +66,38 @@ onShow(()=>{
   onRefresh()
 })
 async function presInit(){
-  infoData.value = doctorList
-  // emptyRef.value = false
-  // loading.value = true
-  // isNotnet.value = false
-  // try{
-  //   let resp;
-  //   resp = await presNew({
-  //     pageVO: coursePageVO,
-  //   })
-  //   if(resp){
-  //     const _tempList = infoData.value
-  //     infoData.value = [
-  //       ..._tempList,...resp.records
-  //     ]
-  //     coursePageVO.current = Number(resp.current)
-  //     coursePageVO.size = Number(resp.size)
-  //     coursePageVO.total = Number(resp.total)
-  //   }
-  //   if(resp.records.length == 0){
-  //     emptyRef.value = true
-  //   }
-  //   loading.value = false
-  // }
-  // catch(e){
-  //   console.log(e);
-  //   isNotnet.value = true
-  //   loading.value = false
-  //   await uni.showToast({
-  //     title: `${e}`,
-  //     icon: "error",
-  //     mask: true
-  //   });
-  // }
+  emptyRef.value = false
+  loading.value = true
+  isNotnet.value = false
+  try{
+    let resp;
+    resp = await myPreBook({
+      pageVO: coursePageVO,
+    })
+    if(resp){
+      const _tempList = infoData.value
+      infoData.value = [
+        ..._tempList,...resp.records
+      ]
+      coursePageVO.current = Number(resp.current)
+      coursePageVO.size = Number(resp.size)
+      coursePageVO.total = Number(resp.total)
+    }
+    if(resp.records.length == 0){
+      emptyRef.value = true
+    }
+    loading.value = false
+  }
+  catch(e){
+    console.log(e);
+    isNotnet.value = true
+    loading.value = false
+    await uni.showToast({
+      title: `${e}`,
+      icon: "error",
+      mask: true
+    });
+  }
 }
 function handleLoad(){
   let currentSize = coursePageVO.current * coursePageVO.size
@@ -136,7 +135,7 @@ function handleLoad(){
   }
 }
 .pres-wrapper{
-  padding: 20rpx 20rpx 0 20rpx;
+  padding: 24rpx 24rpx 0 24rpx;
   box-sizing: border-box;
 }
 </style>
