@@ -112,101 +112,7 @@
         v-if="doctorDetailData.isPictureText == 1 || doctorDetailData.isVideo == 1"
       >
         <view class="doctor-card-footer-title"> 服务 </view>
-        <view
-          class="doctor-card-footer-inquiry doctor-card-footer-inquiry-imgText"
-          v-if="doctorDetailData.isPictureText == 1"
-        >
-          <view class="doctor-card-footer-left">
-            <image
-              :src="imgText"
-              mode="scaleToFill"
-              class="doctor-card-footer-left-image"
-            />
-          </view>
-          <view class="doctor-card-footer-right">
-            <view class="doctor-card-footer-right-handle">
-              <view class="doctor-card-footer-right-introduce">
-                <view class="doctor-card-footer-right-title"> 图文问诊 </view>
-                <view class="doctor-card-footer-right-price">
-                  <span
-                    class="price-number"
-                    v-if="doctorDetailData.consultationFee > 0"
-                    >￥{{
-                      (doctorDetailData.consultationFee / 100).toFixed(2)
-                    }}</span
-                  >
-                  <span class="price-number" v-else>免费</span>
-                  <span> / {{ formatTime(doctorDetailData.pictureDuration) }} </span>
-                </view>
-              </view>
-              <view @click="handleConsult(InquiryTypeEnum.PictureText)">
-                <van-button
-                  size="small"
-                  color="#1677FF"
-                  :disabled="!getConsultationStatus(doctorDetailData)"
-                  round
-                  type="info"
-                >
-                  去咨询
-                </van-button>
-              </view>
-            </view>
-            <view class="doctor-card-footer-right-describe">
-              · 通过图文方式与医生沟通，不限次数
-            </view>
-            <view class="doctor-card-footer-right-describe">
-              · 若在规定时间段内未接诊，自动退款
-            </view>
-          </view>
-        </view>
-
-        <view
-          class="doctor-card-footer-inquiry doctor-card-footer-inquiry-video"
-          v-if="doctorDetailData.isVideo == 1"
-        >
-          <view class="doctor-card-footer-left">
-            <image
-              :src="videoImg"
-              mode="scaleToFill"
-              class="doctor-card-footer-left-image"
-            />
-          </view>
-          <view class="doctor-card-footer-right">
-            <view class="doctor-card-footer-right-handle">
-              <view class="doctor-card-footer-right-introduce">
-                <view class="doctor-card-footer-right-title"> 视频问诊 </view>
-                <view class="doctor-card-footer-right-price">
-                  <span
-                    class="price-number"
-                    v-if="doctorDetailData.videoConsultationFee > 0"
-                    >￥{{
-                      (doctorDetailData.videoConsultationFee / 100).toFixed(2)
-                    }}</span
-                  >
-                  <span class="price-number" v-else>免费</span>
-                  <span> / {{ formatTime(doctorDetailData.videoDuration) }} </span>
-                </view>
-              </view>
-              <view @click="handleConsult(InquiryTypeEnum.Video)">
-                <van-button
-                  size="small"
-                  color="#4BE092"
-                  round
-                  type="info"
-                  :disabled="!getConsultationStatus(doctorDetailData)"
-                >
-                  去咨询
-                </van-button>
-              </view>
-            </view>
-            <view class="doctor-card-footer-right-describe">
-              · 通过图文方式与医生沟通，不限次数
-            </view>
-            <view class="doctor-card-footer-right-describe">
-              · 若在规定时间段内未接诊，自动退款
-            </view>
-          </view>
-        </view>
+       <doctorServices :doctorDetailData="doctorDetailData" />
       </view>
     </view>
   </view>
@@ -221,10 +127,9 @@
 import { computed, reactive, ref } from "vue";
 import { onLoad, onShareAppMessage } from "@dcloudio/uni-app";
 import Navigation from "@/components/Navigation/index.vue";
+import doctorServices from "@/subPackages/Inquiry/components/doctorServices.vue";
 import DescriptionPopup from "./components/descriptionPopup.vue";
 import doctorDetailBg from "@/static/images/inquiry/doctorDetailBg.png";
-import imgText from "@/static/images/inquiry/imgText.png";
-import videoImg from "@/static/images/inquiry/videoInquiry.png";
 import { useRectInfo } from "@/hooks";
 import shareIcon from "@/static/images/inquiry/shareIcon.png";
 import {
@@ -236,18 +141,14 @@ import { RouteName } from "@/routes/enums/routeNameEnum";
 import { routesMap } from "@/routes/maps";
 import { type DoctorEntityPageDTO, doctorTitleMap, InquiryTypeEnum } from "../type";
 import { doctorDetail, DoctorDetail } from "@/services/api/inquiry";
-import { useDoctor } from "@/subPackages/Inquiry/hooks/useDoctor";
 import { isDef, isEmpty } from "@/utils/isUtils";
 import {
   systemStore,
   useSystemStoreWithoutSetup,
 } from "@/stores/modules/system";
 const _systemStore = useSystemStoreWithoutSetup();
-const { getConsultationStatus, getJumpFlagForCounselingFn } = useDoctor();
-import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user";
-const userStore = useUserInfoStoreWithoutSetup();
+
 import defaultAvatar from "@/static/images/user/defaultAvatar.jpg";
-import { formatTime } from "@/subPackages/Inquiry/utils/timeUtils";
 
 const { rectInfo } = useRectInfo();
 const arrowLeftHander = async () => {
@@ -269,31 +170,6 @@ const customStyle = computed(() => {
   };
 });
 
-const handleConsult = (type: InquiryTypeEnum) => {
-  if (
-    (type === InquiryTypeEnum.PictureText && doctorDetailData.value.isPictureText == 0) ||
-    (type === InquiryTypeEnum.Video && doctorDetailData.value.isVideo == 0) ||
-    doctorDetailData.value.onlineStatus == 0
-  ) {
-    uni.showToast({
-      title: `医生${
-        doctorDetailData.value.isPictureText == 0
-          ? "暂未提供此项服务"
-          : "休息中"
-      }`,
-      icon: "none",
-    });
-    return;
-  } else {
-    if (!userStore.token) {
-      navigateTo({
-        url: RouteName.Login,
-      });
-      return;
-    }
-    getJumpFlagForCounselingFn(doctorDetailData.value, type);
-  }
-};
 
 /** 判断当前页面是不是第一页 */
 const isFirstPage = computed(() => {
@@ -332,7 +208,6 @@ const getDoctorDetail = (doctorId: string) => {
   loading.value = true;
   doctorDetail(doctorId)
     .then((res) => {
-      console.log(res, "医生详情");
       doctorDetailData.value = res;
       loading.value = false;
     })

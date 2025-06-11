@@ -19,7 +19,6 @@ onShow(()=>{
 
 const getDoctorRecommendList = () => {
     doctorRecommend().then(res=>{
-        console.log(res);
         doctorRecommendList.value = res;
     }).catch(err=>{
         uni.showToast({
