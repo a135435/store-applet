@@ -119,12 +119,12 @@ const handleCustomerDrug = async(form,type,userId)=>{
             isPersonalMedicalHi:form.isPersonalMedicalHi,
             isPreparePregnant:form.isPreparePregnant,
             gender:form.gender?'女':'男',
-            birthday:form.birthday+' 00:00:00'
+            birthday:form.birthday
           }
         }
         let useData = {} as CustomerUserDate
         if(type == 'edit'){
-            await customerDrugUpdate({data:{...param.data,id:userId}})
+            useData = await customerDrugUpdate({data:{...param.data,id:userId}})
         }else{
             if(customerType.value != 'customer'){
                 useData = await orderCustomerDrugAdd(param);

@@ -55,7 +55,7 @@ const title_list = ["主任医师" ,"副主任医师" ,"主治医师" ,"住院�
 const { info,token } = storeToRefs(userInfoStore())
 const watchImChatInstanceInit = ref<boolean>(false)
 const watchImChatInstance = () => {
-    if (!watchImChatInstanceInit.value){
+    if (!watchImChatInstanceInit.value && !IM_static.value){
         console.log('========开启监听========')
         imChatInstance.value.on(IMLiveEventEnum.CONVERSATION_LIST_UPDATED, async (event) => {
             console.log("========event========")
