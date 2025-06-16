@@ -1,5 +1,5 @@
 <template>
-  <view class="appointment-card" @click="jumpToUrl('MedicalConsultationFormDetail',{id:props.info.id})">
+  <view class="appointment-card">
     <view class="appointment-detail">
       <view class="appointment-detail-left">
         <view class="appointment-detail-left-t">
@@ -42,23 +42,19 @@
         text-transform: none;
         float: right;
         width: calc(100vw - 48px);"
+        @click="toastShow"
       >进入视频</van-button>
     </view>
   </view>
 </template>
 <script lang="ts" setup>
-import { ref, reactive, computed } from 'vue'
 import medicalDoctor from "@/static/images/user/medicalConsultation/medicalDoctor.png"
 import type {myAppointment_list} from "@/subPackages/User/myAppointmentList/hooks/type";
 import {useCommon} from "@/hooks";
-import UserMessage from "@/pages/Message/hooks/useMessage";
-import {useChat} from "@/hooks/useChat";
 import myAppointment from "@/subPackages/User/myAppointmentList/hooks";
-const { watchImChatInstance }  = UserMessage()
-const { chatInit, chatConversationDTO,getOnlineMessage,getOfflineMessage } = useChat()
 const { jumpToUrl } = useCommon()
 const {
-
+  isTimeDifferenceLessThanTenMinutes
 } = myAppointment()
 interface Props {
   info : myAppointment_list;
@@ -66,66 +62,19 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
   info: () => ({} as myAppointment_list),
 })
-// const jumpTo = async () => {
-//   uni.showLoading({
-//     title: '加载中...',
-//     mask: true,
-//   })
-//   getPresStatus(props.info.doctorId).then(async res => {
-//     if (res.consultationStatus === InquiryStatusEnum.CONSULTING) {
-//       Object.assign(chatConversationDTO.value, res)
-//       chatConversationDTO.value.doctorId = props.info.doctorId
-//       chatInit(res.imUserId, res.userSig).then(e=>{
-//         setTimeout(function () {
-//           watchImChatInstance()
-//           getOnlineMessage().then(() => {
-//             jumpToUrl('InquiryChat',{
-//                   doctorId:props.info.doctorId
-//                 }
-//             )
-//           }).catch(err => {
-//             uni.showToast({
-//               title: `IM登录失败：${err}`,
-//               icon: 'none'
-//             })
-//           })
-//         },10)
-//       })
-//     }else {
-//       Object.assign(chatConversationDTO.value, res)
-//       chatConversationDTO.value.doctorId = props.info.doctorId
-//       getOfflineMessage().then(e=>{
-//         jumpToUrl('InquiryChat',{
-//               doctorId:props.info.doctorId
-//             }
-//         )
-//       })
-//     }
-//   }).catch(async err => {
-//     await uni.showToast({
-//       title: `获取失败：${err}`,
-//       icon: "none",
-//       mask: true,
-//     });
-//   }).finally(() => {
-//     uni.hideLoading();
-//   })
-// }
 
-// const toastShow = () => {
-//   if (props.info.type === ConsultationType.REGULAR){
-//     uni.showToast({
-//       title: "医生接诊后进入，请留意接诊信息",
-//       icon: "none",
-//     });
-//   }else if (!isTimeDifferenceLessThanTenMinutes(props.info.preBookTime)){
-//     uni.showToast({
-//       title: "请在问诊时间前10分钟进入候诊",
-//       icon: "none",
-//     });
-//   }
-//
-// }
+const toastShow = () => {
+  if (!isTimeDifferenceLessThanTenMinutes(props.info.preBookTime)){
+    uni.showToast({
+      title: "请在问诊时间前10分钟进入候诊",
+      icon: "none",
+    });
+  }else {
+    jumpToUrl('Live',{
+      inquiryId:props.info.id
+    })
+  }
+}
 </script>
 <style scoped lang="scss" >
 .appointment-card{

@@ -88,14 +88,14 @@ const jumpTo = async () => {
   .message-top{
     display: flex;
     position: relative;
-    padding: 32rpx 24rpx 24rpx 24rpx;
+    padding: 32rpx 24rpx 24rpx 32rpx;
     .red-icon{
       position: absolute;
       width: 28rpx;
       height: 28rpx;
       background: #FF6864;
       border-radius: 14rpx 14rpx 14rpx 14rpx;
-      left: 106rpx;
+      left: 114rpx;
     }
     .message-title{
       padding-left: 20rpx;

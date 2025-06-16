@@ -1,15 +1,8 @@
 <template>
   <view class="list">
-    <scroll-view v-if="infoData.length" :scroll-y="true" class="card-list"
-                 @scrolltolower="handleLoad"
-                 refresher-enabled="{{true}}"
-                 refresher-triggered="{{triggered}}"
-                 @refresherrefresh="onRefresh"
-    >
-      <view class="pres-wrapper" v-for="(item,index) in infoData" :key="index">
-        <appointment-for-medical-card :info="item"/>
-      </view>
-    </scroll-view>
+    <view v-if="infoData.length" class="pres-wrapper" v-for="(item,index) in infoData" :key="index">
+      <appointment-for-medical-card :info="item"/>
+    </view>
     <view class="empty" v-else>
       <view  v-if="loading" >
         <van-loading size="18px">加载中...</van-loading>
@@ -77,7 +70,6 @@ async function presInit(){
       pageVO: coursePageVO,
     })
     if(resp){
-      infoData.value = myPreBook_list
       const _tempList = infoData.value
       infoData.value = [
         ..._tempList,...resp.records
@@ -119,9 +111,6 @@ function handleLoad(){
   height: 100vh;
   background-color: #F3F3F3;
   padding-bottom: 30rpx;
-  .card-list {
-    height: 100%;
-  }
   .empty{
     width: 100%;
     // height: 100%;

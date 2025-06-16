@@ -1,16 +1,9 @@
 <template>
   <view class="list">
-    <scroll-view v-if="infoData.length" :scroll-y="true" class="card-list"
-                 @scrolltolower="handleLoad"
-                 refresher-enabled="{{true}}"
-                 refresher-triggered="{{triggered}}"
-                 @refresherrefresh="onRefresh"
-    >
-      <view class="pres-wrapper" v-for="(item,index) in infoData" :key="index">
-        <doctorCard :info="item"/>
-      </view>
-    </scroll-view>
-    <view class="empty" v-else>
+    <view v-if="infoData.length" class="pres-wrapper" v-for="(item,index) in infoData" :key="index">
+      <doctorCard :info="item"/>
+    </view>
+    <view v-else class="empty">
       <view  v-if="loading" >
         <van-loading size="18px">加载中...</van-loading>
       </view>
@@ -67,39 +60,38 @@ onShow(()=>{
   onRefresh()
 })
 async function presInit(){
-  infoData.value = doctorList
-  // emptyRef.value = false
-  // loading.value = true
-  // isNotnet.value = false
-  // try{
-  //   let resp;
-  //   resp = await myPreBook({
-  //     pageVO: coursePageVO,
-  //   })
-  //   if(resp){
-  //     const _tempList = infoData.value
-  //     infoData.value = [
-  //       ..._tempList,...resp.records
-  //     ]
-  //     coursePageVO.current = Number(resp.current)
-  //     coursePageVO.size = Number(resp.size)
-  //     coursePageVO.total = Number(resp.total)
-  //   }
-  //   if(resp.records.length == 0){
-  //     emptyRef.value = true
-  //   }
-  //   loading.value = false
-  // }
-  // catch(e){
-  //   console.log(e);
-  //   isNotnet.value = true
-  //   loading.value = false
-  //   await uni.showToast({
-  //     title: `${e}`,
-  //     icon: "error",
-  //     mask: true
-  //   });
-  // }
+  emptyRef.value = false
+  loading.value = true
+  isNotnet.value = false
+  try{
+    let resp;
+    resp = await myPreBook({
+      pageVO: coursePageVO,
+    })
+    if(resp){
+      const _tempList = infoData.value
+      infoData.value = [
+        ..._tempList,...resp.records
+      ]
+      coursePageVO.current = Number(resp.current)
+      coursePageVO.size = Number(resp.size)
+      coursePageVO.total = Number(resp.total)
+    }
+    if(resp.records.length == 0){
+      emptyRef.value = true
+    }
+    loading.value = false
+  }
+  catch(e){
+    console.log(e);
+    isNotnet.value = true
+    loading.value = false
+    await uni.showToast({
+      title: `${e}`,
+      icon: "error",
+      mask: true
+    });
+  }
 }
 function handleLoad(){
   let currentSize = coursePageVO.current * coursePageVO.size
@@ -117,9 +109,6 @@ function handleLoad(){
   height: 100vh;
   background-color: #F8F8F8;
   padding-bottom: 30rpx;
-  .card-list {
-    height: 100%;
-  }
   .empty{
     width: 100%;
     // height: 100%;

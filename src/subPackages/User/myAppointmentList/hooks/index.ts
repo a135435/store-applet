@@ -85,6 +85,7 @@ export default function myAppointment() {
     ]
     // 计算时间差
     function isTimeDifferenceLessThanTenMinutes(targetTime:string) {
+        targetTime = targetTime.replaceAll('-', '/')
         // 获取当前时间
         const currentTime = new Date().getTime();
         // 解析目标时间

@@ -54,7 +54,7 @@ import { ref, reactive, computed } from 'vue'
 import medicalDoctor from "@/static/images/user/medicalConsultation/medicalDoctor.png"
 import type {medicalConsultations_list} from "@/subPackages/User/ListOfMedicalConsultations/hooks/type";
 import medicalConsultations from "@/subPackages/User/ListOfMedicalConsultations/hooks";
-import {medicalConsultationStatus} from "@/enum/medicalConsultationEnum";
+import {ConsultationType, medicalConsultationStatus} from "@/enum/medicalConsultationEnum";
 import {useCommon} from "@/hooks";
 import {getPresStatus} from "@/services/api/inquiry";
 import {InquiryStatusEnum} from "@/enum/inquiryEnum";
@@ -76,12 +76,6 @@ const enum ConsultationForm {
   TEXT_IMAGE = 1,
   /**视频问诊 */
   VIDEO = 2
-}
-const enum ConsultationType {
-  /**常规问诊 */
-  REGULAR = 1,
-  /**预约问诊 */
-  APPOINTMENT = 2
 }
 const props = withDefaults(defineProps<Props>(), {
   info: () => ({} as medicalConsultations_list),
@@ -143,6 +137,10 @@ const toastShow = () => {
       title: "请在问诊时间前10分钟进入候诊",
       icon: "none",
     });
+  }else {
+    jumpToUrl('Live',{
+        inquiryId:props.info.id
+    })
   }
 
 }

@@ -334,7 +334,7 @@ const serviceItems = computed(()=>[
     url: RouteName.AppointmentForMedicalConsultation,
     count: 0,
     isShow: true,
-    // isShow: _userInfo.value.isBindPhys === isBindPhysType.BOUND,
+    isShow: _userInfo.value.isBindPhys === isBindPhysType.BOUND,
   },
   {
     img: "../../static/images/user/setting.png",

@@ -40,9 +40,7 @@ import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user";
 const userStore = useUserInfoStoreWithoutSetup();
 import { navigateTo } from "@/routes/utils/navigateUtils";
 import { RouteName } from "@/routes/enums/routeNameEnum";
-import { useDoctor } from "@/subPackages/Inquiry/hooks/useDoctor";
 import type {myDoctor_list} from "@/subPackages/User/myDoctorList/hooks/type";
-const { getConsultationStatus, getJumpFlagForCounselingFn } = useDoctor();
 const doctorTitleMap = ["主任医师" ,"副主任医师" ,"主治医师" ,"住院医师" ,"医士"]
 const props = defineProps<{
   info : myDoctor_list;
@@ -50,27 +48,6 @@ const props = defineProps<{
 
 const handleAvatarError = () => {
   props.info.img = defaultAvatar;
-};
-
-
-const handleConsult = () => {
-  if (props.info.isPictureText == 0 || props.info.onlineStatus == 0) {
-    uni.showToast({
-      title: `医生${
-          props.info.isPictureText == 0 ? "暂未提供此项服务" : "休息中"
-      }`,
-      icon: "none",
-    });
-    return;
-  } else {
-    if (!userStore.token) {
-      navigateTo({
-        url: RouteName.Login,
-      });
-      return;
-    }
-    getJumpFlagForCounselingFn(props.info);
-  }
 };
 
 const handleDoctorDetail = () => {

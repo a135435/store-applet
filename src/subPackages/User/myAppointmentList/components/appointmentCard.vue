@@ -34,7 +34,7 @@
     </view>
     <view v-if="props.info.consultationStatus === medicalConsultationStatus.PendingConsultation ||
     props.info.consultationStatus === medicalConsultationStatus.InConsultation" class="appointment-btn">
-      <van-button custom-style="background: #1677FF;
+      <van-button @click="toastShow" custom-style="background: #1677FF;
         border-radius: 16rpx 16rpx 16rpx 16rpx;
         font-weight: 500;
         font-size: 16px;
@@ -50,19 +50,15 @@
   </view>
 </template>
 <script lang="ts" setup>
-import { ref, reactive, computed } from 'vue'
 import medicalDoctor from "@/static/images/user/medicalConsultation/medicalDoctor.png"
 import type {myAppointment_list} from "@/subPackages/User/myAppointmentList/hooks/type";
 import {useCommon} from "@/hooks";
-import UserMessage from "@/pages/Message/hooks/useMessage";
-import {useChat} from "@/hooks/useChat";
 import myAppointment from "@/subPackages/User/myAppointmentList/hooks";
 import {medicalConsultationStatus} from "@/enum/medicalConsultationEnum";
-const { watchImChatInstance }  = UserMessage()
-const { chatInit, chatConversationDTO,getOnlineMessage,getOfflineMessage } = useChat()
 const { jumpToUrl } = useCommon()
 const {
-  static_list
+  static_list,
+  isTimeDifferenceLessThanTenMinutes
 } = myAppointment()
 interface Props {
   info : myAppointment_list;
@@ -71,66 +67,18 @@ const doctorTitleMap = ["主任医师" ,"副主任医师" ,"主治医师" ,"住�
 const props = withDefaults(defineProps<Props>(), {
   info: () => ({} as myAppointment_list),
 })
-// const jumpTo = async () => {
-//   uni.showLoading({
-//     title: '加载中...',
-//     mask: true,
-//   })
-//   getPresStatus(props.info.doctorId).then(async res => {
-//     if (res.consultationStatus === InquiryStatusEnum.CONSULTING) {
-//       Object.assign(chatConversationDTO.value, res)
-//       chatConversationDTO.value.doctorId = props.info.doctorId
-//       chatInit(res.imUserId, res.userSig).then(e=>{
-//         setTimeout(function () {
-//           watchImChatInstance()
-//           getOnlineMessage().then(() => {
-//             jumpToUrl('InquiryChat',{
-//                   doctorId:props.info.doctorId
-//                 }
-//             )
-//           }).catch(err => {
-//             uni.showToast({
-//               title: `IM登录失败：${err}`,
-//               icon: 'none'
-//             })
-//           })
-//         },10)
-//       })
-//     }else {
-//       Object.assign(chatConversationDTO.value, res)
-//       chatConversationDTO.value.doctorId = props.info.doctorId
-//       getOfflineMessage().then(e=>{
-//         jumpToUrl('InquiryChat',{
-//               doctorId:props.info.doctorId
-//             }
-//         )
-//       })
-//     }
-//   }).catch(async err => {
-//     await uni.showToast({
-//       title: `获取失败：${err}`,
-//       icon: "none",
-//       mask: true,
-//     });
-//   }).finally(() => {
-//     uni.hideLoading();
-//   })
-// }
-
-// const toastShow = () => {
-//   if (props.info.type === ConsultationType.REGULAR){
-//     uni.showToast({
-//       title: "医生接诊后进入，请留意接诊信息",
-//       icon: "none",
-//     });
-//   }else if (!isTimeDifferenceLessThanTenMinutes(props.info.preBookTime)){
-//     uni.showToast({
-//       title: "请在问诊时间前10分钟进入候诊",
-//       icon: "none",
-//     });
-//   }
-//
-// }
+const toastShow = () => {
+  if (!isTimeDifferenceLessThanTenMinutes(props.info.preBookTime)){
+    uni.showToast({
+      title: "请在问诊时间前10分钟进入候诊",
+      icon: "none",
+    });
+  }else {
+    jumpToUrl('Live',{
+      inquiryId:props.info.id
+    })
+  }
+}
 </script>
 <style scoped lang="scss" >
 .appointment-card{
@@ -173,14 +121,15 @@ const props = withDefaults(defineProps<Props>(), {
     }
   }
   .appointment-divide{
+    position: relative;
     display: flex;
     align-items: center;
     margin-bottom: 24rpx;
     .appointment-leftDot{
+      position: absolute;
       width: 24rpx;
       height: 24rpx;
-      position: fixed;
-      left: 12rpx;
+      left: -12rpx;
       background: #F3F3F3;
       border-radius: 25rpx;
     }
@@ -192,8 +141,8 @@ const props = withDefaults(defineProps<Props>(), {
     .appointment-rightDot{
       width: 24rpx;
       height: 24rpx;
-      position: fixed;
-      right: 12rpx;
+      position: absolute;
+      right: -12rpx;
       background: #F3F3F3;
       border-radius: 25rpx;
     }

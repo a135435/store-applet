@@ -39,6 +39,7 @@ export type JumpType =
   | "Demo"
   | "UserAddress"
   | "OrderDetail"
+  | "Live"
 export type JumpSwitchType =
   | "Home"
   | "IntegralHome"
@@ -86,7 +87,8 @@ export default function () {
     InquiryChat: RouteName.InquiryChat,
     Demo: RouteName.Demo,
     UserAddress: RouteName.UserAddress,
-    OrderDetail: RouteName.OrderDetail
+    OrderDetail: RouteName.OrderDetail,
+    Live:RouteName.Live
   };
   const urlSwitchMap = {
     Home: RouteName.Home,
