@@ -33,7 +33,23 @@ export default function medicalConsultations() {
         "商家拒绝取消订单",
     ]
     // 问诊形式
-    const form_list = ['','图文问诊']
+    const form_list = [
+        {
+            name:'',
+            color:'',
+            backgroundColor: '#FFFFFF',
+        },
+        {
+            name:'图文问诊',
+            color: '#4BE092',
+            backgroundColor: '#EDFCF4',
+        },
+        {
+            name:'视频问诊',
+            color: '#FFBC47',
+            backgroundColor:'#FFF8EC',
+        }
+    ]
     // 问诊列表假数据列表
     const Pharmaceutical_information_list = [
         {
@@ -195,10 +211,25 @@ export default function medicalConsultations() {
             static_color:"#999999",
         },
     ]
+    // 计算时间差
+    function isTimeDifferenceLessThanTenMinutes(targetTime:string) {
+        targetTime = targetTime.replaceAll('-', '/')
+        // 获取当前时间
+        const currentTime = new Date().getTime();
+        // 解析目标时间
+        const targetDate = new Date(targetTime).getTime();
+        // 计算时间差（以毫秒为单位）
+        const timeDifference = Math.abs(targetDate - currentTime);
+        // 将 10 分钟转换为毫秒
+        const tenMinutesInMilliseconds = 10 * 60 * 1000;
+        // 检查时间差是否小于 10 分钟
+        return timeDifference < tenMinutesInMilliseconds;
+    }
     return {
         Pharmaceutical_information_list,
         consultationStatus_List,
         afterSaleStatic,
         form_list,
+        isTimeDifferenceLessThanTenMinutes
     }
 }

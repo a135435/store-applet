@@ -1,8 +1,8 @@
 import {computed, ref} from 'vue'
-import type {imUserDTODate, pageDTODate} from "@/pages/Message/hooks/type";
+import type {imUserDTODate, pageDTODate, videoMessage} from "@/pages/Message/hooks/type";
 import {storeToRefs} from "pinia";
 import {userInfoStore} from "@/stores/modules/user";
-import {pageConversation} from "@/services/api/message";
+import {pageConversation, pageMessage} from "@/services/api/message";
 import {LastContentTypeEnum} from "@/enum/userTypeEnum";
 import {useChat} from "@/hooks/useChat";
 const { imChatInstance, chatInit, IM_static} = useChat()
@@ -11,6 +11,8 @@ import {getContact, getPresStatus} from "@/services/api/inquiry";
 import {InquiryStatusEnum} from "@/enum/inquiryEnum";
 // 消息列表
 const messageList = ref<pageDTODate[]>([] as pageDTODate[])
+// 预约问诊消息列表
+const videoMessageList = ref<videoMessage[]>([] as videoMessage[])
 const MessageLoading = ref<boolean>(false)
 // 消息列表分页
 const messagePageVO = {
@@ -54,6 +56,7 @@ function formatDate(date) {
 const title_list = ["主任医师" ,"副主任医师" ,"主治医师" ,"住院医师" ,"医士"]
 const { info,token } = storeToRefs(userInfoStore())
 const watchImChatInstanceInit = ref<boolean>(false)
+const triggered = ref<boolean>(false)
 const watchImChatInstance = () => {
     if (!watchImChatInstanceInit.value && !IM_static.value){
         console.log('========开启监听========')
@@ -131,6 +134,13 @@ export default function UserMessage() {
                 data:data,
                 pageVO: messagePageVO,
             })
+            let video_res = await pageMessage({
+                pageVO: {
+                    current:1,
+                    size:20,
+                    total:5
+                },
+            })
             if(res){
                 const _tempList = messageList.value
                 messageList.value = [
@@ -144,6 +154,13 @@ export default function UserMessage() {
                     watchImChatInstance()
                 }
             }
+            if (video_res){
+                const _tempList = videoMessageList.value
+                videoMessageList.value = [
+                    ..._tempList,...video_res.records
+                ]
+            }
+            console.log(videoMessageList.value)
             MessageLoading.value = false;
         } catch (e) {
             await uni.showToast({
@@ -153,6 +170,7 @@ export default function UserMessage() {
             });
         } finally {
             MessageLoading.value = false;
+            triggered.value = false
         }
     };
     // 加载下一页消息
@@ -199,5 +217,7 @@ export default function UserMessage() {
         formatDate,
         title_list,
         watchImChatInstance,
+        videoMessageList,
+        triggered
     }
 }

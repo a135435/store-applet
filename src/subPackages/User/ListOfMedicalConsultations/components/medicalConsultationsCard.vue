@@ -1,14 +1,15 @@
 <template>
   <view class="medical-card" @click="jumpToUrl('MedicalConsultationFormDetail',{id:props.info.id})">
+    <view v-if="props.info.type === ConsultationType.APPOINTMENT && props.info.preBookTime" class="medical-time">{{ props.info.preBookTime }}</view>
+    <view v-if="props.info.type === ConsultationType.APPOINTMENT && props.info.preBookTime" class="medical-line"></view>
     <view class="medical-top">
       <van-image style="margin: 0; padding: 0;height: auto;" fit="fill" width="48rpx" height="48rpx" :src='props.info.doctorImg || medicalDoctor'/>
       <text class="doctor-name">{{ props.info.doctorName || '-' }}</text>
       <text class="doctor-position">{{ props.info.departmentName || '-' }}</text>
-      <view class="medical-type">{{ form_list[props.info.form] || '-' }}</view>
-<!--      :style="{background: ?'100%':''}"-->
-      <view class="medical-static" :style="{background:consultationStatus_List[props.info.consultationStatus].static_color}">
-        {{ consultationStatus_List[info.consultationStatus].name || '-' }}
-      </view>
+      <view class="medical-type" :style="{background:form_list[props.info.form].backgroundColor,color:form_list[props.info.form].color}">{{ form_list[props.info.form].name || '-' }}</view>
+    </view>
+    <view class="medical-static" :style="{background:consultationStatus_List[props.info.consultationStatus].static_color}">
+      {{ consultationStatus_List[info.consultationStatus].name || '-' }}
     </view>
     <view class="medical-detail">
       <view class="medical-detail-col">
@@ -31,16 +32,20 @@
             @click.stop="jumpToUrl(props.info.auditFormularyIds.length > 1?'ListOfPrescriptions':'PrescriptionFormDetail',
                   {id:props.info.auditFormularyIds[0]}
                   )">查看用药</view>
-      <view class="medical-bottom-left"
+      <view v-if="props.info.form === ConsultationForm.TEXT_IMAGE" class="medical-bottom-left"
             @click.stop="jumpTo">问诊记录</view>
+      <view v-else class="medical-bottom-left"
+            @click.stop="toastShow">进入视频</view>
     </view>
     <view v-else-if="props.info.consultationStatus === medicalConsultationStatus.PendingPayment" class="medical-bottom">
       <view class="medical-bottom-right"
       @click.stop="jumpToUrl('Pay',{isInquiryOrder:1,orderCode:props.info.code,doctorId:props.info.doctorId,inquiryId:props.info.id})">去支付</view>
     </view>
     <view v-else-if="props.info.consultationStatus === medicalConsultationStatus.InConsultation || props.info.consultationStatus === medicalConsultationStatus.Completed" class="medical-bottom">
-      <view class="medical-bottom-right"
+      <view v-if="props.info.form === ConsultationForm.TEXT_IMAGE" class="medical-bottom-right"
             @click.stop="jumpTo">问诊记录</view>
+      <view v-else class="medical-bottom-right"
+            @click.stop="toastShow">进入视频</view>
     </view>
   </view>
 </template>
@@ -49,7 +54,7 @@ import { ref, reactive, computed } from 'vue'
 import medicalDoctor from "@/static/images/user/medicalConsultation/medicalDoctor.png"
 import type {medicalConsultations_list} from "@/subPackages/User/ListOfMedicalConsultations/hooks/type";
 import medicalConsultations from "@/subPackages/User/ListOfMedicalConsultations/hooks";
-import {medicalConsultationStatus} from "@/enum/medicalConsultationEnum";
+import {ConsultationType, medicalConsultationStatus} from "@/enum/medicalConsultationEnum";
 import {useCommon} from "@/hooks";
 import {getPresStatus} from "@/services/api/inquiry";
 import {InquiryStatusEnum} from "@/enum/inquiryEnum";
@@ -60,10 +65,17 @@ const { chatInit, chatConversationDTO,getOnlineMessage,getOfflineMessage } = use
 const { jumpToUrl } = useCommon()
 const {
   form_list,
-  consultationStatus_List
+  consultationStatus_List,
+  isTimeDifferenceLessThanTenMinutes
 } = medicalConsultations()
 interface Props {
   info : medicalConsultations_list;
+}
+const enum ConsultationForm {
+  /**图文问诊 */
+  TEXT_IMAGE = 1,
+  /**视频问诊 */
+  VIDEO = 2
 }
 const props = withDefaults(defineProps<Props>(), {
   info: () => ({} as medicalConsultations_list),
@@ -113,16 +125,64 @@ const jumpTo = async () => {
     uni.hideLoading();
   })
 }
+
+const toastShow = () => {
+  if (props.info.type === ConsultationType.REGULAR){
+    uni.showToast({
+      title: "医生接诊后进入，请留意接诊信息",
+      icon: "none",
+    });
+  }else if (!isTimeDifferenceLessThanTenMinutes(props.info.preBookTime)){
+    uni.showToast({
+      title: "请在问诊时间前10分钟进入候诊",
+      icon: "none",
+    });
+  }else {
+    jumpToUrl('Live',{
+        inquiryId:props.info.id
+    })
+  }
+
+}
 </script>
 <style scoped lang="scss" >
 .medical-card{
+  position: relative;
   padding-bottom: 32rpx;
   box-sizing: border-box;
   background-color: white;
   border-radius: 24rpx 24rpx 24rpx 24rpx;
+  .medical-time{
+    font-weight: 400;
+    font-size: 26rpx;
+    color: #666666;
+    line-height: 40rpx;
+    text-align: left;
+    font-style: normal;
+    text-transform: none;
+    padding: 12rpx 0 0 24rpx;
+  }
+  .medical-line{
+    width: 534rpx;
+    margin-left: 24rpx;
+    border: 2rpx dashed #EEEEEE;
+  }
+  .medical-static{
+    position: absolute;
+    right: 0;
+    top: 0;
+    border-radius: 0 24rpx 0 24rpx;
+    padding: 8rpx 24rpx;
+    font-weight: 400;
+    font-size: 24rpx;
+    color: #FFFFFF;
+    line-height: 32rpx;
+    text-align: left;
+    font-style: normal;
+    text-transform: none;
+  }
   .medical-top{
     display: flex;
-    position: relative;
     padding: 32rpx 24rpx 24rpx 24rpx;
     .doctor-name{
       padding: 6rpx 0 6rpx 16rpx;
@@ -145,29 +205,13 @@ const jumpTo = async () => {
       text-transform: none;
     }
     .medical-type{
-      background: #EDFCF4;
       border-radius: 8rpx 8rpx 8rpx 8rpx;
       padding: 4rpx 8rpx;
       font-weight: 400;
       font-size: 20rpx;
-      color: #4BE092;
       height: 36rpx;
       line-height: 36rpx;
       margin-top: 4rpx;
-      text-align: left;
-      font-style: normal;
-      text-transform: none;
-    }
-    .medical-static{
-      position: absolute;
-      right: 0;
-      top: 0;
-      border-radius: 0 24rpx 0 24rpx;
-      padding: 8rpx 24rpx;
-      font-weight: 400;
-      font-size: 24rpx;
-      color: #FFFFFF;
-      line-height: 32rpx;
       text-align: left;
       font-style: normal;
       text-transform: none;

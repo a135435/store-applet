@@ -37,3 +37,10 @@ export const enum medicalConsultationStatus {
     /** 已取消 */
     Cancelled = 5
 }
+
+export const enum ConsultationType {
+    /**常规问诊 */
+    REGULAR = 1,
+    /**预约问诊 */
+    APPOINTMENT = 2
+}

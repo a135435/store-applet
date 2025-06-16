@@ -21,6 +21,13 @@ export const enum UserType{
     GroupMgr=2
 }
 
+export const enum isBindPhysType{
+    /** 未绑定 */
+    UNBOUND= 0,
+    /** 已绑定 */
+    BOUND=2
+}
+
 export const enum IsDistributor{
     /** 不是分销员 */
     No=0,

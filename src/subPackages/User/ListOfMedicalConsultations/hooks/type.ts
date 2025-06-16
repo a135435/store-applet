@@ -7,8 +7,12 @@ export interface medicalConsultations_list{
     createTime: string,
     // 问诊状态。0=旧版本处方记录；1=待支付；2=待接诊；3=咨询中；4=已完成；5=已取消
     consultationStatus: number,
-    // 问诊形式。1=图文问诊
+    // 问诊形式。1=图文问诊 2=视频问诊
     form: number,
+    // 问诊类型。1=常规问诊 2=视频问诊
+    type: number,
+    // 预约时间
+    preBookTime: string,
     // 科室名称（固化字段）
     departmentName: string,
     // 医生ID

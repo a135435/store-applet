@@ -39,6 +39,7 @@ export type JumpType =
   | "Demo"
   | "UserAddress"
   | "OrderDetail"
+  | "Live"
 export type JumpSwitchType =
   | "Home"
   | "IntegralHome"
@@ -66,6 +67,9 @@ export default function () {
     OrderAgent: RouteName.OrderAgent,
     PrescriptionList: RouteName.PrescriptionList,
     ListOfMedicalConsultations: RouteName.ListOfMedicalConsultations,
+    MyDoctorList: RouteName.MyDoctorList,
+    MyAppointment: RouteName.MyAppointment,
+    AppointmentForMedicalConsultation: RouteName.AppointmentForMedicalConsultation,
     ListOfPrescriptions: RouteName.ListOfPrescriptions,
     PrescriptionFormDetail: RouteName.PrescriptionFormDetail,
     MedicalConsultationFormDetail: RouteName.MedicalConsultationFormDetail,
@@ -83,7 +87,8 @@ export default function () {
     InquiryChat: RouteName.InquiryChat,
     Demo: RouteName.Demo,
     UserAddress: RouteName.UserAddress,
-    OrderDetail: RouteName.OrderDetail
+    OrderDetail: RouteName.OrderDetail,
+    Live:RouteName.Live
   };
   const urlSwitchMap = {
     Home: RouteName.Home,
