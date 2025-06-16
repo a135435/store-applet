@@ -5,7 +5,7 @@
         <view class="inquiry-dialogue-content">
             <MessageContainer v-for="(item, index) in waitMessageList" :message="item" :key="item.ID" :lastMessageTime="0" />
             <view class="waitText" >
-                医生接诊后将自动进入{{isPictureText ? '会话页' : '视频通话页' }}，请耐心等待
+                医生接诊后将自动进入{{isPictureText ? '会话页' : '视频' }}，请耐心等待
             </view>
         </view>
     </view>

@@ -8,11 +8,20 @@
       @error="error"
       mode="RTC"
     />
+      <image
+        v-if="getCurrentVideoMode == 3" class="audio-icon"
+        :src="pullInfo.streamType.audio ? unMuteIcon : muteIcon"
+        mode="scaleToFill"
+      />
   </view>
 </template>
 
 <script setup lang="ts">
 import { ref } from 'vue';
+import unMuteIcon from "@/static/images/inquiry/videoChatIcon/unMuteIcon.png";
+import muteIcon from "@/static/images/inquiry/videoChatIcon/muteIcon.png";
+import useVideoChat from "@/subPackages/Live/hooks/useVideoChat.js"
+const { getCurrentVideoMode } = useVideoChat();
 const props = withDefaults(defineProps<{
   pullInfo: any
 }>(), {
@@ -35,9 +44,21 @@ const error = (e: any) => {
   width: 100%;
   height: 100%;
   border: 1px solid red;
+  position: relative;
     .live-player {
         width: 100%;
         height: 100%;
+    }
+    .audio-icon{
+      position: absolute;
+      bottom: 10rpx;
+      right: 10rpx;
+      width: 40rpx;
+      height: 40rpx;
+      .audio-icon-img{
+        width: 100%;
+        height: 100%;
+      }
     }
 }
 </style>

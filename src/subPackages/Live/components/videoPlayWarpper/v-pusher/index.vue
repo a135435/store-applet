@@ -6,15 +6,15 @@
       autopush
       :aspect="getCurrentVideoMode === 3 ? '3:4' : '9:16'"
       :device-position="mediaState.frontOrBack || 'front'"
-      :enable-mic="mediaState.isMute"
-      :audio-volume-type="mediaState.isSpeakerOn ? 'voicecall' : 'media'"
+      :enable-mic="true"
+      :audio-volume-type="mediaState.isSpeakerOn ? 'media' : 'voicecall'"
       id="live-pusher"
       ref="livePushRef"
       @statechange="bindstatechange"
     />
-    <view style="color: red; font-size: 24rpx;" >
+    <!-- <view style="color: red; font-size: 24rpx;" >
       {{ mediaState }}
-  </view>
+  </view> -->
   </view>
 </template>
 

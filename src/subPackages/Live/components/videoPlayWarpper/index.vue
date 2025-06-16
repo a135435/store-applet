@@ -16,7 +16,6 @@
         </view>
         <view class="userC" v-if="getCurrentVideoMode == 3" @click="handleWindowSwitch(handleTypeEnums.pullWindowC)" ><vPlayer :pullInfo="pullSteamUrl[1]" /></view>
     </movable-area>
-    
   </view>
 </template>
 
@@ -24,10 +23,16 @@
 import { ref, reactive, toRefs, onMounted, computed} from 'vue'
 import vPlayer from "./v-player/index.vue";
 import vPusher from "./v-pusher/index.vue";
-
+import { useRectInfo } from "@/hooks";
+const { getRectSizeInfo, rectInfo } = useRectInfo();
 import useVideoChat from '@/subPackages/Live/hooks/useVideoChat.js';
+import { onLoad } from '@dcloudio/uni-app';
 const { videoChatStreamUrl, getCurrentVideoMode } = useVideoChat();
 
+onLoad(() => {
+    getRectSizeInfo();
+    y.value = rectInfo.value.rectbtnHeight + rectInfo.value.mTSize
+})
 /** 三人通话布局 */
 const videoChatLayout = ref('"b b" "b b" "c a"');
 const computedStyle = computed(() => {
@@ -79,8 +84,8 @@ const pullSteamUrl = computed(() => {
     return steams;
 });
 
-const x = ref(100)
-const y = ref(100)
+const x = ref(10)
+const y = ref(10)
 const onChange = (e: any) => {
   x.value = e.detail.x
   y.value = e.detail.y
@@ -108,6 +113,7 @@ const onChange = (e: any) => {
             width: 224rpx;
             height: 300rpx;
             border-radius: 16rpx ;
+            overflow: hidden;
         }
         .solo-video{
             width: 100%;

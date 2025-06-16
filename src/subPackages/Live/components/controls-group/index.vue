@@ -1,6 +1,6 @@
 <template>
   <view class="controls-container">
-    <view class="time">00:01</view>
+    <view class="time">{{getCurrentVideoMode}}</view>
     <view class="controls-group" >
       <view class="control-item" @click="handleMute" >
         <image :src="mediaState.isMute ? muteIcon : unMuteIcon" mode="scaleToFill" class="item-img" />
@@ -15,7 +15,7 @@
         <view class="item-text">切换摄像头</view>
       </view>
       <view class="control-item" @click="handleSpeaker">
-        <image :src="mediaState.isSpeakerOn ? speaker : unSpeaker" mode="scaleToFill" class="item-img" />
+        <image :src="mediaState.isSpeakerOn ? unSpeaker : speaker" mode="scaleToFill" class="item-img" />
         <view class="item-text">扬声器</view>
       </view>
     </view>
@@ -33,7 +33,7 @@ import unSpeaker from "@/static/images/inquiry/videoChatIcon/unSpeaker.png";
 import unSwitchCameraIcon from "@/static/images/inquiry/videoChatIcon/unSwitchCameraIcon.png";
 
 import useVideoChat from '@/subPackages/Live/hooks/useVideoChat.js';
-const { mediaState, handleMute, handleSpeaker, handleSwitchCamera, handleHangUp } = useVideoChat();
+const { mediaState, handleMute, handleSpeaker, handleSwitchCamera, handleHangUp, getCurrentVideoMode } = useVideoChat();
 </script>
 <style scoped lang="less">
 .controls-container {
