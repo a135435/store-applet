@@ -24,7 +24,7 @@ const { getRectSizeInfo, rectInfo } = useRectInfo();
 import { InquiryStatusEnum } from "@/enum/inquiryEnum";
 import { getVolcanoToken } from '@/services/api/inquiry';
 import dayjs from "dayjs";
-const { init } = useVideoChat();
+const { init, handleHangUp } = useVideoChat();
 /** 问诊单id */
 const inquiryId = ref<string>('');
 /** 问诊单结束时间 */
@@ -51,6 +51,7 @@ onLoad((options) => {
 onUnload(() => {
   // 清除定时器
   stopCountdown();
+  handleHangUp(false);
 });
 
 const CustomStyle = computed(()=>{
@@ -108,9 +109,9 @@ const endVideoCall = () => {
     icon: 'none'
   });
   
-  // setTimeout(() => {
-  //   navigateBack();
-  // }, 1500);
+  setTimeout(() => {
+    navigateBack();
+  }, 1500);
 };
 
 /** 获取视频信息 火山token */
@@ -152,9 +153,9 @@ const getVolcanoTokenFn = async()=>{
       title: err,
       icon: 'none'
     });
-    // setTimeout(() => {
-    //   navigateBack()
-    // }, 1500);
+    setTimeout(() => {
+      navigateBack()
+    }, 1500);
   }
 }
 

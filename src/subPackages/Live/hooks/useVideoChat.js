@@ -1,7 +1,8 @@
 import { ref, reactive, computed } from "vue";
-import { navigateBack } from "@/routes/utils/navigateUtils";
+import { navigateBack, reLaunch } from "@/routes/utils/navigateUtils";
 import VolcMiniappSdk from "../lib/VolcEngineRTC_MiniApp_3.2.1";
 import { isEmpty } from "@/utils/isUtils";
+import { RouteName } from "@/routes/enums/routeNameEnum";
 const { Client, EVENTS } = VolcMiniappSdk;
 /** 视频问诊推拉流地址 */
 const videoChatStreamUrl = reactive({
@@ -181,22 +182,37 @@ export default function useVideoChat() {
 
   /**
    * 退出房间
+   * @param {boolean} isHangUp 是否挂断按钮触发
    * */
-  const handleHangUp = async () => {
-    await unpublish();
-    client.value.destroy(
-      () => {
-        console.log("离开房间并销毁成功");
-      },
-      (err) => {
-        console.error("离开房间失败", err);
-        uni.showToast({
-          title: `离开房间失败: ${err.reason}`,
-          icon: "none",
-        });
+  const handleHangUp = async (isHangUp = true) => {
+    try {
+      /** 如果实例不纯在直接抛出异常 */
+      if (isEmpty(client.value) || !client.value.destroy) throw new Error("实例不存在");
+      await unpublish();
+      client.value.destroy(
+        () => {
+          console.log("离开房间并销毁成功");
+        },
+        (err) => {
+          uni.showToast({
+            title: `销毁实例失败: ${err.reason}`,
+            icon: "none",
+          });
+          throw err;
+        }
+      );
+    } catch (error) {
+      console.log(error, "取消发布或销毁实例失败");
+    }
+    if (isHangUp) {
+      try {
+        await navigateBack();
+      } catch (error) {
+        reLaunch({
+          url: RouteName.Inquiry,
+        })
       }
-    );
-    navigateBack();
+    }
   };
 
   /** 静音切换 */
