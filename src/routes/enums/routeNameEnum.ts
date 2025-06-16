@@ -100,6 +100,12 @@ export const enum RouteName{
     MedicalConsultationFormDetail = 'jw-store-mp-list-of-medical-consultations-form-detail',
     /** 消息列表 */
     Message = 'jw-store-mp-message',
+    /** 我的医生 */
+    MyDoctorList = 'jw-store-mp-my-doctor-list',
+    /** 我的预约 */
+    MyAppointment = 'jw-store-mp-my-appointment',
+    /** 医助后台 */
+    AppointmentForMedicalConsultation = 'jw-store-mp-appointment-for-medical-consultation',
 }
 
 export const enum RouteName {

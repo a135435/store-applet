@@ -5,6 +5,7 @@ import type {
     SessionStatusEnum, titleTypeEnum,
     UserTypeEnum
 } from "@/enum/userTypeEnum";
+import type {ConsultationType, medicalConsultationStatus} from "@/enum/medicalConsultationEnum";
 
 export interface imUserDTODate {
     // 键值
@@ -74,4 +75,18 @@ export interface pageDTODate {
     departmentName:string,
     // 职称
     title:titleTypeEnum
+}
+
+export interface videoMessage {
+    id: string,
+    customerId: string,
+    doctorId: string,
+    type: ConsultationType,
+    consultationStatus: medicalConsultationStatus,
+    preBookTime: string,
+    departmentName: string,
+    institutionName: string,
+    doctorName: string,
+    title: titleTypeEnum,
+    doctorImg: string
 }

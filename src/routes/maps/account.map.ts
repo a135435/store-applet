@@ -81,5 +81,29 @@ export const User:RoutesMap = {
             "enablePullDownRefresh": false,
             "navigationStyle": "custom"
         }
+    },
+    [RouteName.MyDoctorList]:{
+        "path": "subPackages/User/myDoctorList/index",
+        "style": {
+            "navigationBarTitleText": "我的医生",
+            "enablePullDownRefresh": false,
+            "navigationBarBackgroundColor": "#fff"
+        }
+    },
+    [RouteName.MyAppointment]:{
+        "path": "subPackages/User/myAppointmentList/index",
+        "style": {
+            "navigationBarTitleText": "我的预约",
+            "enablePullDownRefresh": false,
+            "navigationBarBackgroundColor": "#fff"
+        }
+    },
+    [RouteName.AppointmentForMedicalConsultation]:{
+        "path": "subPackages/User/appointmentForMedicalConsultation/index",
+        "style": {
+            "navigationBarTitleText": "问诊预约单",
+            "enablePullDownRefresh": false,
+            "navigationBarBackgroundColor": "#fff"
+        }
     }
 }

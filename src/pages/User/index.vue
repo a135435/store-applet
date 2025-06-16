@@ -108,7 +108,7 @@ import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user";
 import defaultAvatar from "@/static/images/user/defaultAvatar.jpg";
 import { navigateTo, switchTab } from "@/routes/utils/navigateUtils";
 import { RouteName } from "@/routes/enums/routeNameEnum";
-import { UserType , IsDistributor } from "@/enum/userTypeEnum";
+import {UserType, IsDistributor, isBindPhysType} from "@/enum/userTypeEnum";
 import { storeToRefs } from "pinia";
 import { watch } from "vue";
 import { systemStore } from "@/stores/modules/system";
@@ -280,6 +280,20 @@ const serviceItems = computed(()=>[
     isShow: true,
   },
   {
+    img: "../../static/images/user/MyDoctor.png",
+    name: "我的医生",
+    url: RouteName.MyDoctorList,
+    count: 0,
+    isShow: storeType.value === StoreTypeEnum.medicine,
+  },
+  {
+    img: "../../static/images/user/MyAppointment.png",
+    name: "我的预约",
+    url: RouteName.MyAppointment,
+    count: 0,
+    isShow: storeType.value === StoreTypeEnum.medicine,
+  },
+  {
     img: "../../static/images/user/drugTaker.png",
     name: "用药人",
     url: RouteName.UserBuyerList,
@@ -313,6 +327,14 @@ const serviceItems = computed(()=>[
     url: RouteName.Distribute,
     count: 0,
     isShow: _userInfo.value.isDistributor == IsDistributor.Yes && isUsingDistribution.value ,
+  },
+  {
+    img: "../../static/images/user/AppointmentForMedicalConsultation.png",
+    name: "医助后台",
+    url: RouteName.AppointmentForMedicalConsultation,
+    count: 0,
+    isShow: true,
+    isShow: _userInfo.value.isBindPhys === isBindPhysType.BOUND,
   },
   {
     img: "../../static/images/user/setting.png",
