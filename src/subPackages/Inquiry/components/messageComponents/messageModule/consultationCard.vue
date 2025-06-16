@@ -29,7 +29,7 @@
     <view class="consultation-card-footer">
       <van-icon name="warning-o" color="#999999" />
       <view class="consultation-card-footer-text">
-        平台将保证您的隐私安全，请放心咨询
+        平台将保证您的隐私安全，请放心咨询&nbsp;&nbsp;&nbsp;&nbsp;
       </view>
     </view>
   </view>

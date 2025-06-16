@@ -16,7 +16,7 @@ export const useDoctor = () => {
             title: '加载中...',
             mask: true,
         })
-        getJumpFlagForCounseling(doctorDetail.id).then(async (res) => {
+        getJumpFlagForCounseling(doctorDetail.id,type).then(async (res) => {
             /**
              * 跳转标识：1=待支付；2=待接诊；3=咨询中；4=已完成；5=已取消
              * 若返回2，则跳转待接诊界面；
@@ -34,7 +34,38 @@ export const useDoctor = () => {
                 })
                 uni.hideLoading();
             }else if(consultationStatus == 3){
-                chatConversationDTO.value.doctorId = doctorDetail.id
+                if (type == InquiryTypeEnum.PictureText) {
+                    toChat(imConversationDTO);
+                }else{    
+                    navigateTo({
+                        url: RouteName.Live,
+                        props:{
+                            inquiryId:presId,
+                        }
+                    })
+                }
+                uni.hideLoading();
+            }else{
+                navigateTo({
+                    url: RouteName.InquirySymptomDescription,
+                    props:{
+                        doctorId:doctorDetail.id,
+                        consultationDuration: type == InquiryTypeEnum.PictureText ? doctorDetail.pictureDuration : doctorDetail.videoDuration,
+                        consultationFee:type == InquiryTypeEnum.PictureText ? doctorDetail.consultationFee : doctorDetail.videoConsultationFee,
+                        inquiryType:type,
+                    }
+                })
+                uni.hideLoading();
+            }
+        }).catch(err => {
+            uni.showToast({
+                title: `获取咨询状态失败:${err.message}`,
+                icon: 'none'
+            })
+        })
+        
+        async function toChat (imConversationDTO){
+            chatConversationDTO.value.doctorId = doctorDetail.id
                 Object.assign(chatConversationDTO.value,imConversationDTO)
                 await chatInit(imConversationDTO.imUserId,imConversationDTO.imUserSig)
                 getOnlineMessage().then(() => {
@@ -51,25 +82,7 @@ export const useDoctor = () => {
                         icon: 'none'
                     })
                 })
-            }else{
-                navigateTo({
-                    url: RouteName.InquirySymptomDescription,
-                    props:{
-                        doctorId:doctorDetail.id,
-                        consultationDuration: type == InquiryTypeEnum.PictureText ? doctorDetail.pictureDuration : doctorDetail.videoDuration,
-                        consultationFee:doctorDetail.consultationFee,
-                        inquiryType:type,
-                    }
-                })
-                uni.hideLoading();
-            }
-        }).catch(err => {
-            uni.showToast({
-                title: `获取咨询状态失败:${err.message}`,
-                icon: 'none'
-            })
-        })
-        
+        }
     }
 
   return {

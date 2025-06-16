@@ -240,7 +240,7 @@ const createPrescriptionFn = () => {
     consultationFee: consultationFee.value,
     ...form.value,
     customerDrugUserId: customerUserDate.value.id,
-    consultForm:1
+    consultForm:consultationType.value
   };
 
   if (form.value.isConsulted == "0") {

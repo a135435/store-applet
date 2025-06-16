@@ -1,7 +1,7 @@
 <template>
   <view class="video-play-wrapper">
     <movable-area class="movable-area" :style="computedStyle" >
-        <movable-view class="movable-view userA" :x="x" :y="y"  direction="all" @change="onChange" @click="handleWindowSwitch(handleTypeEnums.movableView)" v-if="getCurrentVideoMode == 2" >
+        <movable-view class="movable-view userA" :x="x" :y="y" :friction="99" :damping="99"  direction="all" @change="onChange" @click="handleWindowSwitch(handleTypeEnums.movableView)" v-if="getCurrentVideoMode == 2" >
             <view class="solo-video" >
                 <vPusher v-if="!isSelfScreen" />
                 <vPlayer v-else :pullInfo="pullSteamUrl[0]" />
@@ -115,7 +115,7 @@ const onChange = (e: any) => {
         }
         .userA {
             grid-area: a;
-            z-index: 999;
+            z-index: 99;
         }
         .userB {
             flex: 1;

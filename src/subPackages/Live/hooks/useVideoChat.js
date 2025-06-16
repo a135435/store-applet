@@ -12,13 +12,15 @@ const videoChatStreamUrl = reactive({
 const client = ref({});
 const isLoading = ref(false);
 const volcMiniappInfo = reactive({
+  /** appid */
+  appid: "683a5e93cd8a350179707168",
   /** token */
   token:
     "001683a5e93cd8a350179707168QwD486ICnlM+aB6OR2gIAHRlc3QxMjM0BQB1c2VyMgYAAAAejkdoAQAejkdoAgAejkdoAwAejkdoBAAejkdoBQAejkdoIABwaeWAbxW/TwEPddUV5sTu1aiQnZPK1szlFGGY1rjayA==",
   /** 房间id */
   roomId: "test1234",
   /** 用户id */
-  userId: "user2",
+  uid: "user2",
 });
 
 /**
@@ -32,7 +34,7 @@ const getCurrentVideoMode = computed(() => {
 /** 媒体状态 */
 const mediaState = reactive({
   /** 是否静音 */
-  isMute: false,
+  isMute: true,
   /** 前置或后置 front/back */
   frontOrBack: "front",
   /** 是否开启扬声器 */
@@ -47,6 +49,8 @@ setInterval(() => {
   );
 }, 10000);
 export default function useVideoChat() {
+
+
   /** 初始化 */
   const init = (info) => {
     console.log(EVENTS, "EVENTS");
@@ -60,7 +64,7 @@ export default function useVideoChat() {
       });
     }
     client.value = new Client();
-    client.value.init("683a5e93cd8a350179707168", onInitSuccess, (err) => {
+    client.value.init(volcMiniappInfo.appid, onInitSuccess, (err) => {
       console.error("火山视频初始化失败", err);
       uni.showToast({
         title: `初始化失败: ${err.reason}`,
@@ -75,7 +79,7 @@ export default function useVideoChat() {
     client.value.join(
       volcMiniappInfo.token,
       volcMiniappInfo.roomId,
-      volcMiniappInfo.userId,
+      volcMiniappInfo.uid,
       (data) => {
         console.log("加入房间成功", data);
         publish();
@@ -89,7 +93,6 @@ export default function useVideoChat() {
         isLoading.value = false;
       }
     );
-    console.log("++++++++++++++++");
   };
 
   /** 发布音视频流 */
@@ -99,6 +102,14 @@ export default function useVideoChat() {
         (url) => {
           console.log("推流地址", url);
           videoChatStreamUrl.pushUrl = url;
+          mediaState.isMute = false
+          setTimeout(() => {
+            const livePushRef = getLivePusherContext();
+            console.log(livePushRef,'+++++++++');
+            
+            livePushRef.start();
+            // livePushRef.enableMic(true);
+          }, 2000);
         },
         (err) => {
           throw err;
@@ -110,6 +121,16 @@ export default function useVideoChat() {
         icon: "none",
       });
     }
+  }
+
+  /** 停止发布音视频流 */
+  async function unpublish() {
+
+  }
+
+  /** 获取pusher组件 */
+  function getLivePusherContext() {
+    return wx.createLivePusherContext('live-pusher');
   }
 
   /**
@@ -128,7 +149,7 @@ export default function useVideoChat() {
     client.value.subscribe(
       uid,
       {
-        ...streamPublishState,
+        ...{ video: true, audio: true },
         screen,
       },
       (url) => {
@@ -158,10 +179,12 @@ export default function useVideoChat() {
     client.value.muteLocal(
       {
         audio: !mediaState.isMute,
-        video: true,
+        video: false,
       },
       () => {
         mediaState.isMute = !mediaState.isMute;
+        const livePushRef = getLivePusherContext();
+        // livePushRef.setStyles({muted:!mediaState.isMute});
       },
       (err) => {
         console.error("静音切换失败", err);
@@ -180,6 +203,8 @@ export default function useVideoChat() {
 
   /** 切换前置或后置摄像头 */
   const handleSwitchCamera = () => {
+    const livePushRef = getLivePusherContext();
+    livePushRef.switchCamera();
     mediaState.frontOrBack == "front"
       ? (mediaState.frontOrBack = "back")
       : (mediaState.frontOrBack = "front");
@@ -223,7 +248,7 @@ export default function useVideoChat() {
     console.log("推流或拉流地址更新", data);
 
     const { url, uid, screen } = data;
-    if (uid == volcMiniappInfo.userId) {
+    if (uid == volcMiniappInfo.uid) {
       // 自己的推流地址更新
       videoChatStreamUrl.pushUrl = url;
       return;
@@ -235,7 +260,7 @@ export default function useVideoChat() {
   const onPeerStreamError = (data) => {
     console.error("推流或拉流异常", err);
     const { uid } = data;
-    if (uid == volcMiniappInfo.userId) {
+    if (uid == volcMiniappInfo.uid) {
       publish(); // 自己的推流异常，重新发布
     } else {
       onPeerUnpublish(err);
@@ -283,6 +308,7 @@ export default function useVideoChat() {
     handleSwitchCamera,
     handleMute,
     handleSpeaker,
-    handleHangUp,
+    handleHangUp
+    
   };
 }

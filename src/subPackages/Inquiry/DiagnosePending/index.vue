@@ -4,6 +4,9 @@
         <InquiryCountDown :time="receiveDeadlineTime" :status="InquiryStatusEnum.WAITING" @end="getDeadline" />
         <view class="inquiry-dialogue-content">
             <MessageContainer v-for="(item, index) in waitMessageList" :message="item" :key="item.ID" :lastMessageTime="0" />
+            <view class="waitText" >
+                医生接诊后将自动进入{{isPictureText ? '会话页' : '视频通话页' }}，请耐心等待
+            </view>
         </view>
     </view>
 
@@ -16,7 +19,7 @@ import { messageFlowEnum } from "@/enum/inquiryEnum";
 import { onLoad, onHide , onUnload } from "@dcloudio/uni-app";
 import { useChat } from "@/hooks/useChat";
 const { chatInit, chatConversationDTO, getLoginUserID,getOnlineMessage, getOfflineMessage } = useChat()
-import { getPresCardInfo, getPresStatus } from "@/services/api/inquiry";
+import { getPresCardInfo, getPresStatus, getVideoPresStatus } from "@/services/api/inquiry";
 import { CustomMessageTypeEnum, SYSMessageTypeEnum } from "@/enum/IM";
 import { RouteName } from "@/routes/enums/routeNameEnum"
 import { navigateTo, redirectTo, navigateBack, reLaunch } from "@/routes/utils/navigateUtils"
@@ -96,30 +99,23 @@ const waitMessageList = ref([{
     },
     customFlow: messageFlowEnum.out,
     time: 0
-},{
-    ID: "systemId",
-    payload:{
-        data:JSON.stringify({
-            "content": "",
-            "contentType": SYSMessageTypeEnum.PRESCRIPTION_WAITING
-        }),
-        description:CustomMessageTypeEnum.SYS,
-    },
-    customFlow: messageFlowEnum.system
 }])
 
 const isLoading = ref<boolean>(false)
-
+const isPictureText = ref<boolean>(false)
 /** 获取问诊卡信息 */
 const getPresCardInfoFn = async () => {
     isLoading.value = true;
     
     try {
         const res = await getPresCardInfo(inquiryId.value);
+        isPictureText.value = res.form == 1;
         receiveDeadlineTime.value = res.receiveDeadlineTime;
         waitMessageList.value[0].payload.data = JSON.stringify({content:JSON.stringify(res)});
         waitMessageList.value[0].time = dayjs(res.createTime).unix();
-        
+        if (res.consultationStatus === InquiryStatusEnum.CANCELLED) {
+            getDeadline();
+        }
         startPolling();
         
         console.log(waitMessageList.value,'问诊卡数据');
@@ -181,7 +177,8 @@ const getPresStatusFn = async () => {
     if (!isPolling.value) return;
     
     try {
-        const res = await getPresStatus(doctorId.value);
+        const presStatusApi = isPictureText.value ? getPresStatus : getVideoPresStatus;
+        const res = await presStatusApi(isPictureText.value ? doctorId.value : inquiryId.value);
         
         if(res.consultationStatus === InquiryStatusEnum.WAITING){
             throw new Error('未接诊');
@@ -243,5 +240,21 @@ onUnload(() => {
 <style>
 page{
     background-color: #F8F8F8;
+}
+.waitText{
+    border-radius: 16rpx;
+        background: #E8EAEC;
+        display: inline-block;
+        line-height: 36rpx;
+        color: #666666;
+        font-size: 24rpx;
+        padding: 16rpx 32rpx ;
+        margin: auto;
+        /** 居中 */
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        white-space: nowrap;
+        margin-top: 40rpx;
 }
 </style>

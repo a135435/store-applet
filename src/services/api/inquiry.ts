@@ -19,10 +19,14 @@ const enum InquiryApiEnum {
   createPrescription = "/applet/pres/create",
   /** 待接诊问诊卡信息 */
   getPresCardInfo = "/applet/pres/getPresCardInfo",
-  /** 待接诊轮询状态 */
+  /** 图文待接诊轮询状态 */
   getPresStatus = "/applet/imUser/getConversationInfo",
   /** 获取单个联系人记录 */
   getContact = "/applet/imContact/getContact",
+  /** 获取火山token */
+  getVolcanoToken = "/applet/hs/rtc/getRtcToken",
+  /** 视频待接诊轮询接口 */
+  getVideoPresStatus = "/applet/pres/getVideoPresInfo",
 }
 
 /** 科室列表 */
@@ -134,9 +138,9 @@ export async function doctorDetail(id: string): Promise<DoctorDetail> {
 }
 
 /** 获取咨询状态 */
-export async function getJumpFlagForCounseling(doctorId: string | number) {
+export async function getJumpFlagForCounseling(doctorId: string | number,type:1|2) {
   return JRequest.get({
-    url: `${InquiryApiEnum.getJumpFlagForCounseling}?doctorId=${doctorId}`,
+    url: `${InquiryApiEnum.getJumpFlagForCounseling}?doctorId=${doctorId}&form=${type}`,
   });
 }
 
@@ -155,7 +159,7 @@ export async function getPresCardInfo(inquiryId: string) {
   });
 }
 
-/** 待接诊轮询问诊单状态 */
+/** 图文待接诊轮询问诊单状态 */
 export async function getPresStatus(doctorId: string) {
   return JRequest.get({
     url: `${InquiryApiEnum.getPresStatus}?doctorId=${doctorId}`,
@@ -167,5 +171,19 @@ export async function getContact(params) {
   return JRequest.get({
     url: InquiryApiEnum.getContact,
     params,
+  });
+}
+
+/** 获取火山相关信息 token 结束时间 */
+export async function getVolcanoToken(inquiryId: string) {
+  return JRequest.get({
+    url: `${InquiryApiEnum.getVolcanoToken}?presId=${inquiryId}`,
+  });
+}
+
+/** 视频待接诊轮询接口 */
+export async function getVideoPresStatus(inquiryId: string) {
+  return JRequest.get({
+    url: `${InquiryApiEnum.getVideoPresStatus}?id=${inquiryId}`,
   });
 }
