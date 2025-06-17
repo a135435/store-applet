@@ -24,7 +24,7 @@ const { getRectSizeInfo, rectInfo } = useRectInfo();
 import { InquiryStatusEnum } from "@/enum/inquiryEnum";
 import { getVolcanoToken } from '@/services/api/inquiry';
 import dayjs from "dayjs";
-const { init } = useVideoChat();
+const { init, handleHangUp } = useVideoChat();
 /** 问诊单id */
 const inquiryId = ref<string>('');
 /** 问诊单结束时间 */
@@ -51,6 +51,7 @@ onLoad((options) => {
 onUnload(() => {
   // 清除定时器
   stopCountdown();
+  handleHangUp(false);
 });
 
 const CustomStyle = computed(()=>{
@@ -108,9 +109,9 @@ const endVideoCall = () => {
     icon: 'none'
   });
   
-  // setTimeout(() => {
-  //   navigateBack();
-  // }, 1500);
+  setTimeout(() => {
+    navigateBack();
+  }, 1500);
 };
 
 /** 获取视频信息 火山token */
@@ -119,24 +120,24 @@ const getVolcanoTokenFn = async()=>{
     title: '加载中...'
   });
   try {
-    // const res = await getVolcanoToken(inquiryId.value)
-    // if (res.consultationStatus != InquiryStatusEnum.CONSULTING) {
-    //   showError('当前问诊单状态不正确，请检查');
-    //   return;
-    // }
-    // endConfig.endTime = dayjs(res.receiveEndTime).valueOf();
-    // init({
-    //   uid: res.userId,
-    //   roomId: res.roomId,
-    //   token: res.token,
-    //   appid: res.appId?.toString()
-    // })
+    const res = await getVolcanoToken(inquiryId.value)
+    if (res.consultationStatus != InquiryStatusEnum.CONSULTING) {
+      showError('当前问诊单状态不正确，请检查');
+      return;
+    }
+    endConfig.endTime = dayjs(res.receiveEndTime).valueOf();
     init({
-      uid: 'user2',
-      roomId: 'test1234',
-      token: '001683a5e93cd8a350179707168QwBSfIUA3dtHaF0WUWgIAHRlc3QxMjM0BQB1c2VyMgYAAABdFlFoAQBdFlFoAgBdFlFoAwBdFlFoBABdFlFoBQBdFlFoIABlbSNU24FKC9faRZaYFUQPewDMwWPzvcnR0vwTqQzkiA==',
-      appid: '683a5e93cd8a350179707168'
+      uid: res.userId,
+      roomId: res.roomId,
+      token: res.token,
+      appid: res.appId?.toString()
     })
+    // init({
+    //   uid: 'user3',
+    //   roomId: 'test1234',
+    //   token: '001683a5e93cd8a350179707168QwCtH00FD+9LaI8pVWgIAHRlc3QxMjM0BQB1c2VyMwYAAACPKVVoAQCPKVVoAgCPKVVoAwCPKVVoBACPKVVoBQCPKVVoIAAhBHRfltEomPQdj8kUqV31n+27GZDj/fm5EjozSH5exg==',
+    //   appid: '683a5e93cd8a350179707168'
+    // })
     uni.hideLoading();
     // 获取到结束时间后立即计算一次剩余时间
     // calcResidueTime();
@@ -152,9 +153,9 @@ const getVolcanoTokenFn = async()=>{
       title: err,
       icon: 'none'
     });
-    // setTimeout(() => {
-    //   navigateBack()
-    // }, 1500);
+    setTimeout(() => {
+      navigateBack()
+    }, 1500);
   }
 }
 
