@@ -1,6 +1,9 @@
 <template>
   <view class="medical-card" @click="jumpToUrl('MedicalConsultationFormDetail',{id:props.info.id})">
-    <view v-if="props.info.type === ConsultationType.APPOINTMENT && props.info.preBookTime" class="medical-time">{{ props.info.preBookTime }}</view>
+    <view v-if="props.info.type === ConsultationType.APPOINTMENT && props.info.preBookTime" class="medical-time">
+      预约问诊时间:
+      <view style="color: #333333;font-weight: 400;">{{ props.info.preBookTime }}</view>
+    </view>
     <view v-if="props.info.type === ConsultationType.APPOINTMENT && props.info.preBookTime" class="medical-line"></view>
     <view class="medical-top">
       <van-image style="margin: 0; padding: 0;height: auto;" fit="fill" width="48rpx" height="48rpx" :src='props.info.doctorImg || medicalDoctor'/>
