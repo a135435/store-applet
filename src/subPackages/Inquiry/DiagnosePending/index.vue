@@ -186,6 +186,15 @@ const getPresStatusFn = async () => {
         
         if(res.consultationStatus === InquiryStatusEnum.CONSULTING){
             stopPolling();
+            if (!isPictureText.value ) {
+                redirectTo({
+                    url:RouteName.Live,
+                    props:{
+                        inquiryId:res.inquiryId,
+                    }
+                })
+                return
+            }
             chatConversationDTO.value.doctorId = doctorId.value
             Object.assign(chatConversationDTO.value, res);
             await chatInitFn(res.imUserId, res.imUserSig);
