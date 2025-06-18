@@ -14,7 +14,7 @@
               <text class="doctor-position">{{ title_list[props.info.title + 1]}} | {{ props.info.departmentName }}</text>
             </view>
             <view :class="['message-chatting',props.info.consultationStatus === medicalConsultationStatus.PendingConsultation?'green':'']">
-              {{ props.info.consultationStatus === medicalConsultationStatus.PendingConsultation?'待接诊':'咨询中' }}
+              {{ props.info.consultationStatus === medicalConsultationStatus.PendingConsultation?'待接诊':'医生已接诊' }}
             </view>
           </view>
           <view class="appointment-btn">
@@ -59,12 +59,19 @@ function isTimeDifferenceLessThanTenMinutes(targetTime:string) {
   const currentTime = new Date().getTime();
   // 解析目标时间
   const targetDate = new Date(targetTime).getTime();
-  // 计算时间差（以毫秒为单位）
-  const timeDifference = Math.abs(targetDate - currentTime);
+  // 检查目标时间是否有效
+  if (isNaN(targetDate)) {
+    throw new Error('Invalid targetTime format');
+  }
+
+  // 计算时间差（毫秒）
+  const timeDifference = targetDate - currentTime;
+
   // 将 10 分钟转换为毫秒
   const tenMinutesInMilliseconds = 10 * 60 * 1000;
-  // 检查时间差是否小于 10 分钟
-  return timeDifference < tenMinutesInMilliseconds;
+
+  // 检查目标时间是否比当前时间晚超过 10 分钟
+  return timeDifference > tenMinutesInMilliseconds;
 }
 const toastShow = async () => {
   uni.showLoading({
@@ -72,7 +79,7 @@ const toastShow = async () => {
     mask: true,
   });
   if (props.info.consultationStatus !== medicalConsultationStatus.InConsultation &&
-      props.info.preBookTime && !isTimeDifferenceLessThanTenMinutes(props.info.preBookTime)) {
+      props.info.preBookTime && isTimeDifferenceLessThanTenMinutes(props.info.preBookTime)) {
     uni.hideLoading();
     uni.showToast({
       title: "请在问诊时间前10分钟进入候诊",

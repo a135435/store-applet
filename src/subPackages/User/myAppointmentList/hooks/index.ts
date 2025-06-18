@@ -40,12 +40,19 @@ export default function myAppointment() {
         const currentTime = new Date().getTime();
         // 解析目标时间
         const targetDate = new Date(targetTime).getTime();
-        // 计算时间差（以毫秒为单位）
-        const timeDifference = Math.abs(targetDate - currentTime);
+        // 检查目标时间是否有效
+        if (isNaN(targetDate)) {
+            throw new Error('Invalid targetTime format');
+        }
+
+        // 计算时间差（毫秒）
+        const timeDifference = targetDate - currentTime;
+
         // 将 10 分钟转换为毫秒
         const tenMinutesInMilliseconds = 10 * 60 * 1000;
-        // 检查时间差是否小于 10 分钟
-        return timeDifference < tenMinutesInMilliseconds;
+
+        // 检查目标时间是否比当前时间晚超过 10 分钟
+        return timeDifference > tenMinutesInMilliseconds;
     }
     return {
         static_list,
