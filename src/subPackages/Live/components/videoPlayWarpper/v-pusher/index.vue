@@ -31,7 +31,7 @@ const bindstatechange = (e)=>{
 .v-pusher {
   width: 100%;
   height: 100%;
-  border: 1px solid red;
+  // border: 1px solid red;
   .live-pusher {
     width: 100%;
     height: 100%;

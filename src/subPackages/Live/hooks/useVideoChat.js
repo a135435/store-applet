@@ -87,7 +87,7 @@ export default function useVideoChat() {
       (err) => {
         console.error("加入房间失败", err);
         uni.showToast({
-          title: `加入房间失败: ${err.reason}`,
+          title: `加入房间失败: ${err.code}`,
           icon: "none",
         });
         isLoading.value = false;
@@ -130,10 +130,10 @@ export default function useVideoChat() {
       console.log("停止发布成功");
     } catch (error) {
       console.error("停止发布失败", error);
-      uni.showToast({
-        title: `停止发布失败: ${error.reason}`,
-        icon: "none",
-      });
+      // uni.showToast({
+      //   title: `停止发布失败: ${error.reason}`,
+      //   icon: "none",
+      // });
     }
   }
 
