@@ -22,4 +22,8 @@ export interface myAppointment_list{
     title: titleTypeEnum,
     // 医生头像：后端已转成CDN地址返回
     doctorImg: string,
+    // 客户昵称：即用户昵称
+    nickname:string,
+    // 患者姓名
+    patientName:string,
 }
