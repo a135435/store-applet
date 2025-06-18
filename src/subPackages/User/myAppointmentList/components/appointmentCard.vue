@@ -55,6 +55,8 @@ import type {myAppointment_list} from "@/subPackages/User/myAppointmentList/hook
 import {useCommon} from "@/hooks";
 import myAppointment from "@/subPackages/User/myAppointmentList/hooks";
 import {medicalConsultationStatus} from "@/enum/medicalConsultationEnum";
+import {getVideoPresStatus} from "@/services/api/inquiry";
+import {InquiryStatusEnum} from "@/enum/inquiryEnum";
 const { jumpToUrl } = useCommon()
 const {
   static_list,
@@ -67,16 +69,36 @@ const doctorTitleMap = ["主任医师" ,"副主任医师" ,"主治医师" ,"住�
 const props = withDefaults(defineProps<Props>(), {
   info: () => ({} as myAppointment_list),
 })
-const toastShow = () => {
-  if (!isTimeDifferenceLessThanTenMinutes(props.info.preBookTime)){
+const toastShow = async () => {
+  uni.showLoading({
+    title: "加载中...",
+    mask: true,
+  });
+  if (props.info.preBookTime && !isTimeDifferenceLessThanTenMinutes(props.info.preBookTime)) {
+    uni.hideLoading();
     uni.showToast({
       title: "请在问诊时间前10分钟进入候诊",
       icon: "none",
     });
-  }else {
-    jumpToUrl('Live',{
-      inquiryId:props.info.id
-    })
+  } else {
+    try {
+      const res = await getVideoPresStatus(props.info.id);
+      if (res.consultationStatus === InquiryStatusEnum.WAITING) {
+        throw new Error('未接诊');
+      }
+      if (res.consultationStatus === InquiryStatusEnum.CONSULTING) {
+        jumpToUrl('Live', {
+          inquiryId: props.info.id
+        })
+      }
+    } catch (err) {
+      uni.showToast({
+        title: `进入视频失败：${err}`,
+        icon: "none",
+      });
+    }finally {
+      uni.hideLoading();
+    }
   }
 }
 </script>

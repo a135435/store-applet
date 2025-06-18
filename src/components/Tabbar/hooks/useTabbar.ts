@@ -32,7 +32,7 @@ const navigationPageEnum = {
   11: "Stream",
 };
 
-const navigationMap = {
+export const navigationMap = {
   [navigationPageEnum[0]]: {
     pagePath: routesMap[RouteName.Home].path,
     text: "首页",

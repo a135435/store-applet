@@ -1,6 +1,9 @@
 <template>
   <view class="medical-card" @click="jumpToUrl('MedicalConsultationFormDetail',{id:props.info.id})">
-    <view v-if="props.info.type === ConsultationType.APPOINTMENT && props.info.preBookTime" class="medical-time">{{ props.info.preBookTime }}</view>
+    <view v-if="props.info.type === ConsultationType.APPOINTMENT && props.info.preBookTime" class="medical-time">
+      预约问诊时间:
+      <view style="color: #333333;font-weight: 400;">{{ props.info.preBookTime }}</view>
+    </view>
     <view v-if="props.info.type === ConsultationType.APPOINTMENT && props.info.preBookTime" class="medical-line"></view>
     <view class="medical-top">
       <van-image style="margin: 0; padding: 0;height: auto;" fit="fill" width="48rpx" height="48rpx" :src='props.info.doctorImg || medicalDoctor'/>
@@ -56,7 +59,7 @@ import type {medicalConsultations_list} from "@/subPackages/User/ListOfMedicalCo
 import medicalConsultations from "@/subPackages/User/ListOfMedicalConsultations/hooks";
 import {ConsultationType, medicalConsultationStatus} from "@/enum/medicalConsultationEnum";
 import {useCommon} from "@/hooks";
-import {getPresStatus} from "@/services/api/inquiry";
+import {getPresStatus, getVideoPresStatus} from "@/services/api/inquiry";
 import {InquiryStatusEnum} from "@/enum/inquiryEnum";
 import UserMessage from "@/pages/Message/hooks/useMessage";
 import {useChat} from "@/hooks/useChat";
@@ -126,23 +129,37 @@ const jumpTo = async () => {
   })
 }
 
-const toastShow = () => {
-  if (props.info.type === ConsultationType.REGULAR){
-    uni.showToast({
-      title: "医生接诊后进入，请留意接诊信息",
-      icon: "none",
-    });
-  }else if (!isTimeDifferenceLessThanTenMinutes(props.info.preBookTime)){
+const toastShow = async () => {
+  uni.showLoading({
+    title: "加载中...",
+    mask: true,
+  });
+  if (props.info.preBookTime && !isTimeDifferenceLessThanTenMinutes(props.info.preBookTime)) {
+    uni.hideLoading();
     uni.showToast({
       title: "请在问诊时间前10分钟进入候诊",
       icon: "none",
     });
-  }else {
-    jumpToUrl('Live',{
-        inquiryId:props.info.id
-    })
+  } else {
+    try {
+      const res = await getVideoPresStatus(props.info.id);
+      if (res.consultationStatus === InquiryStatusEnum.WAITING) {
+        throw new Error('未接诊');
+      }
+      if (res.consultationStatus === InquiryStatusEnum.CONSULTING) {
+        jumpToUrl('Live', {
+          inquiryId: props.info.id
+        })
+      }
+    } catch (err) {
+      uni.showToast({
+        title: `进入视频失败：${err}`,
+        icon: "none",
+      });
+    }finally {
+      uni.hideLoading();
+    }
   }
-
 }
 </script>
 <style scoped lang="scss" >

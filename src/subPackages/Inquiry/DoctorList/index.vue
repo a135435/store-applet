@@ -20,7 +20,7 @@
       color="#1677FF"
       title-active-color="#333333"
       title-inactive-color="#999999"
-      @click="tabsClick"
+      @click="tabsClick($event,true)"
     >
       <van-tab
         v-for="(item, index) in firstdepartmentList"
@@ -40,7 +40,7 @@
       title-active-color="#1677FF"
       title-inactive-color="#333333"
       @change="secondaryTabsChange"
-      @click="tabsClick"
+      @click="tabsClick($event,false)"
 
     >
       <van-tab
@@ -53,6 +53,7 @@
     </van-tabs>
   </view>
   <view class="doctor-search-content" :style="{paddingTop: `${tabBarHeight}rpx`}" >
+    <!-- {{ doctorList }} -->
     <view class="doctor-list" v-if="doctorList.length">
       <DoctorCard v-for="item in doctorList" :key="item.id" :item="item" />
     </view>
@@ -87,29 +88,31 @@ onReachBottom(()=>{
 })
 
 const tabBarHeight = computed(() => {
-  return 78 + (firstdepartmentList.value.length > 1 ? 118 : 0) + (secondaryDepartmentList.value.length > 1 ? 88 : 0);
+  return 78 + (firstdepartmentList.value.length > 1 ? 88 : 0) + (secondaryDepartmentList.value.length > 1 ? 88 : 0);
 });
 
 const departmentSatus = reactive({
   firstActive: 'all',
-  secondaryActive: 'all',
+  secondaryActive: 'secondaryAll',
 });
 
 const firstTabsChange = (e,isLoad = false) => {
   departmentSatus.firstActive = e.detail.name;
   setSecondaryDepartmentList(e.detail.name);
   pageVO.current = 1
-  doctorList.value = [];
 };
 const secondaryTabsChange = (e) => {
   departmentSatus.secondaryActive = e.detail.name;
   pageVO.current = 1
-  doctorList.value = [];
 };
 
-const tabsClick = (e) => {
+const tabsClick = (e,isFirst) => {
+  if(searchId.value == e.detail.name) return;
+  doctorList.value = [];
   searchId.value = e.detail.name
-  departmentSatus.secondaryActive = 'all';
+  if(isFirst){
+    departmentSatus.secondaryActive = 'secondaryAll';
+  }
 }
 
 /** 获取二级列表 */
@@ -119,7 +122,7 @@ const setSecondaryDepartmentList = (id) => {
   
   secondaryDepartmentList.value = [
     {
-      id: 'all',
+      id: 'secondaryAll',
       name: "全部",
     },
     ...(item.children || []),
@@ -162,7 +165,7 @@ const getDepartmentListFn = async () => {
       ];
       uni.hideLoading();
       departmentSatus.firstActive = props.level == 1 ? props.departmentId : props.parentId || 'all';
-      departmentSatus.secondaryActive = props.level == 1 ? 'all' : props.departmentId || 'all';
+      departmentSatus.secondaryActive = props.level == 1 ? 'secondaryAll' : props.departmentId || 'secondaryAll';
       searchId.value =  props.departmentId ;
     })
     .catch((err) => {
@@ -196,10 +199,11 @@ const getDoctorList = async () => {
     title: "加载中...",
     mask: true,
   });
+  const departmentId =  searchId.value == 'secondaryAll' ? departmentSatus.firstActive : searchId.value == 'all' ? "" : searchId.value;
   const params = {
     pageVO,
     data:{
-      departmentId: searchId.value == 'all' ? '' : searchId.value,
+      departmentId: departmentId,
     }
   };
   doctorListById(params)

@@ -3,7 +3,7 @@
     <view :class="['message-top',props.info.consultationStatus === medicalConsultationStatus.PendingConsultation?'green':'']">
       <view v-if="props.info.consultationStatus === medicalConsultationStatus.PendingConsultation" class="message-time">
         <text class="message-time-l">预约问诊时间:</text>
-        <text class="message-time-r">5月23日 15:00</text>
+        <text class="message-time-r">{{ props.info.preBookTime }}</text>
       </view>
       <view style="display: flex">
         <van-image round width="112rpx" height="112rpx" :src='props.info.doctorImg'/>
@@ -42,6 +42,8 @@ import UserMessage from "@/pages/Message/hooks/useMessage";
 import type {videoMessage} from "@/pages/Message/hooks/type";
 import {useChat} from "@/hooks/useChat";
 import {medicalConsultationStatus} from "@/enum/medicalConsultationEnum";
+import {getPresStatus, getVideoPresStatus} from "@/services/api/inquiry";
+import {InquiryStatusEnum} from "@/enum/inquiryEnum";
 const { chatInit, chatConversationDTO,getOnlineMessage,getOfflineMessage } = useChat()
 const { jumpToUrl } = useCommon()
 const { title_list }  = UserMessage()
@@ -64,16 +66,36 @@ function isTimeDifferenceLessThanTenMinutes(targetTime:string) {
   // 检查时间差是否小于 10 分钟
   return timeDifference < tenMinutesInMilliseconds;
 }
-const toastShow = () => {
-  if (!isTimeDifferenceLessThanTenMinutes(props.info.preBookTime)){
+const toastShow = async () => {
+  uni.showLoading({
+    title: "加载中...",
+    mask: true,
+  });
+  if (props.info.preBookTime && !isTimeDifferenceLessThanTenMinutes(props.info.preBookTime)) {
+    uni.hideLoading();
     uni.showToast({
       title: "请在问诊时间前10分钟进入候诊",
       icon: "none",
     });
-  }else {
-    jumpToUrl('Live',{
-      inquiryId:props.info.id
-    })
+  } else {
+    try {
+      const res = await getVideoPresStatus(props.info.id);
+      if (res.consultationStatus === InquiryStatusEnum.WAITING) {
+        throw new Error('未接诊');
+      }
+      if (res.consultationStatus === InquiryStatusEnum.CONSULTING) {
+        jumpToUrl('Live', {
+          inquiryId: props.info.id
+        })
+      }
+    } catch (err) {
+      uni.showToast({
+        title: `进入视频失败：${err}`,
+        icon: "none",
+      });
+    }finally {
+      uni.hideLoading();
+    }
   }
 }
 </script>

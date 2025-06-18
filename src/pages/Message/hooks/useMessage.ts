@@ -155,10 +155,7 @@ export default function UserMessage() {
                 }
             }
             if (video_res){
-                const _tempList = videoMessageList.value
-                videoMessageList.value = [
-                    ..._tempList,...video_res.records
-                ]
+                videoMessageList.value = video_res.records
             }
             console.log(videoMessageList.value)
             MessageLoading.value = false;

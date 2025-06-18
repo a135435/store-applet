@@ -3,32 +3,35 @@
     <view class="appointment-detail">
       <view class="appointment-detail-left">
         <view class="appointment-detail-left-t">
-          <text class="appointment-detail-name">繁华：</text>
-          <text class="appointment-detail-title">副主任医师：</text>
-          <text class="appointment-detail-departmentName">皮肤科</text>
+          <text class="appointment-detail-name">{{ props.info.doctorName }}</text>
+          <text class="appointment-detail-title">{{ doctorTitleMap[props.info.title] }}</text>
+          <text class="appointment-detail-departmentName">{{ props.info.departmentName }}</text>
         </view>
         <view class="appointment-detail-left-b">
-          <text class="appointment-detail-institutionName">第72集团军医院第72集团军医院</text>
+          <text class="appointment-detail-institutionName">{{ props.info.institutionName }}</text>
         </view>
       </view>
       <view class="appointment-detail-right">
-        <van-image style="margin: 0; padding: 0;height: auto;" fit="fill" width="112rpx" height="112rpx" :src='medicalDoctor'/>
+        <van-image style="margin: 0; padding: 0;height: auto;" fit="fill" width="112rpx" height="112rpx" :src='props.info.doctorImg'/>
       </view>
     </view>
     <view class="appointment-message">
       <view class="appointment-detail-col">
-        <text class="appointment-detail-col-l">问诊时间：</text>
-        <text class="appointment-detail-col-r">5月6日 15:00</text>
+        <text class="appointment-detail-col-l">问诊时间:</text>
+        <text class="appointment-detail-col-r">{{ props.info.preBookTime }}</text>
       </view>
       <view class="appointment-detail-col">
         <text class="appointment-detail-col-l">用户昵称：</text>
-        <text class="appointment-detail-col-r">海阔天空</text>
+        <text class="appointment-detail-col-r">{{ props.info.nickname }}</text>
       </view>
       <view class="appointment-detail-col appointment-detail-col-conclusion">
         <text class="appointment-detail-col-l">患者姓名：</text>
-        <text class="appointment-detail-col-r">章北海</text>
+        <text class="appointment-detail-col-r">{{ props.info.patientName }}</text>
       </view>
-      <view class="appointment-message-static">待接诊</view>
+      <view class="appointment-message-static"
+      :style="{
+        backgroundColor:static_list[props.info.consultationStatus].backgroundColor
+      }">{{ static_list[props.info.consultationStatus].name }}</view>
     </view>
     <view class="appointment-btn">
       <van-button custom-style="background: #1677FF;
@@ -52,8 +55,11 @@ import medicalDoctor from "@/static/images/user/medicalConsultation/medicalDocto
 import type {myAppointment_list} from "@/subPackages/User/myAppointmentList/hooks/type";
 import {useCommon} from "@/hooks";
 import myAppointment from "@/subPackages/User/myAppointmentList/hooks";
+import {getVideoPresStatus} from "@/services/api/inquiry";
+import {InquiryStatusEnum} from "@/enum/inquiryEnum";
 const { jumpToUrl } = useCommon()
 const {
+  static_list,
   isTimeDifferenceLessThanTenMinutes
 } = myAppointment()
 interface Props {
@@ -62,17 +68,37 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
   info: () => ({} as myAppointment_list),
 })
-
-const toastShow = () => {
-  if (!isTimeDifferenceLessThanTenMinutes(props.info.preBookTime)){
+const doctorTitleMap = ["主任医师" ,"副主任医师" ,"主治医师" ,"住院医师" ,"医士"]
+const toastShow = async () => {
+  uni.showLoading({
+    title: "加载中...",
+    mask: true,
+  });
+  if (props.info.preBookTime && !isTimeDifferenceLessThanTenMinutes(props.info.preBookTime)) {
+    uni.hideLoading();
     uni.showToast({
       title: "请在问诊时间前10分钟进入候诊",
       icon: "none",
     });
-  }else {
-    jumpToUrl('Live',{
-      inquiryId:props.info.id
-    })
+  } else {
+    try {
+      const res = await getVideoPresStatus(props.info.id);
+      if (res.consultationStatus === InquiryStatusEnum.WAITING) {
+        throw new Error('未接诊');
+      }
+      if (res.consultationStatus === InquiryStatusEnum.CONSULTING) {
+        jumpToUrl('Live', {
+          inquiryId: props.info.id
+        })
+      }
+    } catch (err) {
+      uni.showToast({
+        title: `进入视频失败：${err}`,
+        icon: "none",
+      });
+    }finally {
+      uni.hideLoading();
+    }
   }
 }
 </script>
