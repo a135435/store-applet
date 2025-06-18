@@ -30,10 +30,10 @@
       </view>
       <view class="appointment-message-static"
       :style="{
-        backgroundColor:static_list[props.info.consultationStatus].backgroundColor
+        backgroundColor:static_list[props.info.consultationStatus].color
       }">{{ static_list[props.info.consultationStatus].name }}</view>
     </view>
-    <view class="appointment-btn">
+    <view v-if="props.info.consultationStatus === medicalConsultationStatus.PendingConsultation || props.info.consultationStatus === medicalConsultationStatus.InConsultation" class="appointment-btn">
       <van-button custom-style="background: #1677FF;
         border-radius: 16rpx 16rpx 16rpx 16rpx;
         font-weight: 500;
@@ -126,6 +126,7 @@ const toastShow = async () => {
           text-align: left;
           font-style: normal;
           text-transform: none;
+          margin-right: 12rpx;
         }
         .appointment-detail-title{
           font-weight: 400;
@@ -135,6 +136,7 @@ const toastShow = async () => {
           text-align: left;
           font-style: normal;
           text-transform: none;
+          margin-right: 16rpx;
         }
         .appointment-detail-departmentName{
           font-weight: 400;
@@ -147,7 +149,7 @@ const toastShow = async () => {
           background: #F6FDF9;
           border-radius: 198rpx 198rpx 198rpx 198rpx;
           border: 2rpx solid rgba(75, 224, 146, 0.6);
-          padding: 4rpx 16rpx;
+          padding: 0 16rpx;
         }
       }
       .appointment-detail-left-b{

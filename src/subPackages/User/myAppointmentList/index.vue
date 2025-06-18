@@ -28,9 +28,6 @@ import AppointmentCard from "@/subPackages/User/myAppointmentList/components/app
 import myAppointment from "@/subPackages/User/myAppointmentList/hooks";
 const { token } = storeToRefs(userInfoStore())
 const { jumpToUrl } = useCommon()
-const {
-  myPreBook_list
-} = myAppointment()
 const isNextPageFinishedRef = ref(false)
 const isNotnet = ref(false)
 const infoData = ref([])
@@ -106,7 +103,8 @@ function handleLoad(){
 .list{
   box-sizing: border-box;
   width: 100vw;
-  height: 100vh;
+  height: 100%;
+  min-height:100vh;
   background-color: #F3F3F3;
   padding-bottom: 30rpx;
   .empty{

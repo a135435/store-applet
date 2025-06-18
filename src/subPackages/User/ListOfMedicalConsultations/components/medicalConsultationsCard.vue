@@ -186,6 +186,7 @@ const toastShow = async () => {
   background-color: white;
   border-radius: 24rpx 24rpx 24rpx 24rpx;
   .medical-time{
+    display: flex;
     font-weight: 400;
     font-size: 26rpx;
     color: #666666;

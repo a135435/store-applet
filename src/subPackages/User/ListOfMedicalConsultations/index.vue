@@ -113,7 +113,8 @@ function handleLoad(){
 .list{
   box-sizing: border-box;
   width: 100vw;
-  height: 100vh;
+  height: 100%;
+  min-height:100vh;
   background-color: #F8F8F8;
   padding-bottom: 30rpx;
   .card-list {
