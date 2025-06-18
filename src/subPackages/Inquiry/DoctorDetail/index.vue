@@ -77,10 +77,10 @@
             @click="showPopup = true"
             v-if="doctorDetailData.beGoodAt"
           >
-            <view class="doctor-card-specialize-title">擅长：</view>
-            <view class="doctor-card-specialize-content">{{
+            <text class="doctor-card-specialize-title">擅长：</text>
+            <text class="doctor-card-specialize-content">{{
               doctorDetailData.beGoodAt
-            }}</view>
+            }}</text>
           </view>
           <van-divider custom-style="margin:10rpx 0rpx" />
           <view
@@ -88,10 +88,10 @@
             @click="showPopup = true"
             v-if="doctorDetailData.introduction"
           >
-            <view class="doctor-card-specialize-title">简介：</view>
-            <view class="doctor-card-specialize-content">{{
+            <text class="doctor-card-specialize-title">简介：</text>
+            <text class="doctor-card-specialize-content">{{
               doctorDetailData.introduction
-            }}</view>
+            }}</text>
           </view>
         </view>
         <view class="doctor-card-share" v-if="!loading">
