@@ -333,8 +333,8 @@ const serviceItems = computed(()=>[
     name: "医助后台",
     url: RouteName.AppointmentForMedicalConsultation,
     count: 0,
-    isShow: true,
-    isShow: _userInfo.value.isBindPhys === isBindPhysType.BOUND,
+    isShow:true
+    // isShow: _userInfo.value.isBindPhys == isBindPhysType.BOUND,
   },
   {
     img: "../../static/images/user/setting.png",

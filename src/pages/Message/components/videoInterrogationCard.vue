@@ -1,7 +1,7 @@
 <template>
   <view class="message-card">
     <view :class="['message-top',props.info.consultationStatus === medicalConsultationStatus.PendingConsultation?'green':'']">
-      <view v-if="props.info.consultationStatus === medicalConsultationStatus.PendingConsultation" class="message-time">
+      <view v-if="props.info.consultationStatus === medicalConsultationStatus.PendingConsultation && props.info.type === ConsultationType.APPOINTMENT" class="message-time">
         <text class="message-time-l">预约问诊时间:</text>
         <text class="message-time-r">{{ props.info.preBookTime }}</text>
       </view>
@@ -41,7 +41,7 @@ import useCommon from "@/hooks/useCommon";
 import UserMessage from "@/pages/Message/hooks/useMessage";
 import type {videoMessage} from "@/pages/Message/hooks/type";
 import {useChat} from "@/hooks/useChat";
-import {medicalConsultationStatus} from "@/enum/medicalConsultationEnum";
+import {ConsultationType, medicalConsultationStatus} from "@/enum/medicalConsultationEnum";
 import {getPresStatus, getVideoPresStatus} from "@/services/api/inquiry";
 import {InquiryStatusEnum} from "@/enum/inquiryEnum";
 const { chatInit, chatConversationDTO,getOnlineMessage,getOfflineMessage } = useChat()
@@ -71,6 +71,7 @@ const toastShow = async () => {
     title: "加载中...",
     mask: true,
   });
+  console.log(props.info.preBookTime)
   if (props.info.preBookTime && !isTimeDifferenceLessThanTenMinutes(props.info.preBookTime)) {
     uni.hideLoading();
     uni.showToast({
