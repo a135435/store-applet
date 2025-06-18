@@ -27,10 +27,10 @@
         </view>
         <view class="doctor-card-hospital">{{ item.institutionName }}</view>
         <view class="doctor-card-specialize" v-if="item.beGoodAt">
-          <view class="doctor-card-specialize-title">擅长：</view>
-          <view class="doctor-card-specialize-content">{{
+          <text class="doctor-card-specialize-title">擅长：</text>
+          <text class="doctor-card-specialize-content">{{
             item.beGoodAt
-          }}</view>
+          }}</text>
         </view>
       </view>
     </view>

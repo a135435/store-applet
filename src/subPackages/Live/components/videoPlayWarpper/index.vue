@@ -107,7 +107,7 @@ const onChange = (e: any) => {
         .userA,
         .userB,
         .userC {
-            border: 1px solid white;
+            // border: 1px solid white;
         }
         .movable-view{
             width: 224rpx;

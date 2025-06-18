@@ -88,7 +88,7 @@
               </view>
             </view>
             <view class="doctor-card-footer-right-describe">
-              · 通过图文方式与医生沟通，不限次数
+              · 通过视频通话方式与医生沟通，不限次数
             </view>
             <view class="doctor-card-footer-right-describe">
               · 若在规定时间段内未接诊，自动退款

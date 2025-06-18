@@ -59,7 +59,7 @@ export const useDoctor = () => {
             }
         }).catch(err => {
             uni.showToast({
-                title: `获取咨询状态失败:${err.message}`,
+                title: `获取咨询状态失败:${err}`,
                 icon: 'none'
             })
         })
@@ -72,7 +72,7 @@ export const useDoctor = () => {
                     navigateTo({
                         url: RouteName.InquiryChat,
                         props:{
-                            inquiryId:res.presId,
+                            inquiryId:imConversationDTO.presId,
                         }
                     })
                     uni.hideLoading();
