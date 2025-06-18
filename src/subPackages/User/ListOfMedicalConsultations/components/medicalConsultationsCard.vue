@@ -37,17 +37,25 @@
                   )">查看用药</view>
       <view v-if="props.info.form === ConsultationForm.TEXT_IMAGE" class="medical-bottom-left"
             @click.stop="jumpTo">问诊记录</view>
-      <view v-else class="medical-bottom-left"
+      <view v-else-if="props.info.consultationStatus === medicalConsultationStatus.InConsultation" class="medical-bottom-left"
             @click.stop="toastShow">进入视频</view>
     </view>
     <view v-else-if="props.info.consultationStatus === medicalConsultationStatus.PendingPayment" class="medical-bottom">
       <view class="medical-bottom-right"
       @click.stop="jumpToUrl('Pay',{isInquiryOrder:1,orderCode:props.info.code,doctorId:props.info.doctorId,inquiryId:props.info.id})">去支付</view>
     </view>
-    <view v-else-if="props.info.consultationStatus === medicalConsultationStatus.InConsultation || props.info.consultationStatus === medicalConsultationStatus.Completed" class="medical-bottom">
+    <view v-else-if="props.info.consultationStatus === medicalConsultationStatus.InConsultation" class="medical-bottom">
       <view v-if="props.info.form === ConsultationForm.TEXT_IMAGE" class="medical-bottom-right"
             @click.stop="jumpTo">问诊记录</view>
       <view v-else class="medical-bottom-right"
+            @click.stop="toastShow">进入视频</view>
+    </view>
+    <view v-else-if="props.info.consultationStatus === medicalConsultationStatus.Completed" class="medical-bottom">
+      <view v-if="props.info.form === ConsultationForm.TEXT_IMAGE" class="medical-bottom-right"
+            @click.stop="jumpTo">问诊记录</view>
+    </view>
+    <view v-else-if="props.info.consultationStatus === medicalConsultationStatus.PendingConsultation" class="medical-bottom">
+      <view v-if="props.info.form === ConsultationForm.VIDEO" class="medical-bottom-right"
             @click.stop="toastShow">进入视频</view>
     </view>
   </view>
@@ -134,13 +142,21 @@ const toastShow = async () => {
     title: "加载中...",
     mask: true,
   });
-  if (props.info.preBookTime && !isTimeDifferenceLessThanTenMinutes(props.info.preBookTime)) {
+  if (props.info.consultationStatus !== medicalConsultationStatus.InConsultation &&
+      props.info.preBookTime && !isTimeDifferenceLessThanTenMinutes(props.info.preBookTime)) {
     uni.hideLoading();
     uni.showToast({
       title: "请在问诊时间前10分钟进入候诊",
       icon: "none",
     });
-  } else {
+  } else if (props.info.consultationStatus !== medicalConsultationStatus.PendingConsultation &&
+      props.info.type === ConsultationType.REGULAR) {
+    uni.hideLoading();
+    uni.showToast({
+      title: "医生接诊后进入，请留意接诊信息",
+      icon: "none",
+    });
+  }  else {
     try {
       const res = await getVideoPresStatus(props.info.id);
       if (res.consultationStatus === InquiryStatusEnum.WAITING) {

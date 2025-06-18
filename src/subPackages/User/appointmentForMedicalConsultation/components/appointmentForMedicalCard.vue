@@ -57,6 +57,7 @@ import {useCommon} from "@/hooks";
 import myAppointment from "@/subPackages/User/myAppointmentList/hooks";
 import {getVideoPresStatus} from "@/services/api/inquiry";
 import {InquiryStatusEnum} from "@/enum/inquiryEnum";
+import {medicalConsultationStatus} from "@/enum/medicalConsultationEnum";
 const { jumpToUrl } = useCommon()
 const {
   static_list,
@@ -74,7 +75,8 @@ const toastShow = async () => {
     title: "加载中...",
     mask: true,
   });
-  if (props.info.preBookTime && !isTimeDifferenceLessThanTenMinutes(props.info.preBookTime)) {
+  if (props.info.consultationStatus !== medicalConsultationStatus.InConsultation &&
+      props.info.preBookTime && !isTimeDifferenceLessThanTenMinutes(props.info.preBookTime)) {
     uni.hideLoading();
     uni.showToast({
       title: "请在问诊时间前10分钟进入候诊",
