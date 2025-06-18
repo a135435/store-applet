@@ -23,8 +23,10 @@ const enum InquiryApiEnum {
   getPresStatus = "/applet/imUser/getConversationInfo",
   /** 获取单个联系人记录 */
   getContact = "/applet/imContact/getContact",
-  /** 获取火山token */
-  getVolcanoToken = "/applet/hs/rtc/getRtcToken",
+  /** 获取火山token（患者） */
+  getVolcanoToken = "/applet/hs/rtc/getRtcToken/cs",
+  /** 获取火山token（医生助理） */
+  getVolcanoTokenForPhysician = "/applet/hs/rtc/getRtcToken/physician",
   /** 视频待接诊轮询接口 */
   getVideoPresStatus = "/applet/pres/getVideoPresInfo",
 }
@@ -174,10 +176,17 @@ export async function getContact(params) {
   });
 }
 
-/** 获取火山相关信息 token 结束时间 */
+/** 获取火山相关信息 token 结束时间（患者） */
 export async function getVolcanoToken(inquiryId: string) {
   return JRequest.get({
     url: `${InquiryApiEnum.getVolcanoToken}?presId=${inquiryId}`,
+  });
+}
+
+/** 获取火山相关信息 token 结束时间（医生助理） */
+export async function getVolcanoTokenForPhysician(inquiryId: string) {
+  return JRequest.get({
+    url: `${InquiryApiEnum.getVolcanoTokenForPhysician}?presId=${inquiryId}`,
   });
 }
 

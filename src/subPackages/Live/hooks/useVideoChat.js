@@ -54,6 +54,7 @@ export default function useVideoChat() {
   /** 初始化 */
   const init = (info) => {
     console.log(EVENTS, "EVENTS");
+    videoChatStreamUrl.pullUrlMap = {};
     Object.assign(volcMiniappInfo, info);
     isLoading.value = true;
     /** 如果实例存在则注销监听并且销毁 */

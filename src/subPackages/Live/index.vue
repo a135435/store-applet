@@ -22,11 +22,13 @@ import { navigateBack } from "@/routes/utils/navigateUtils";
 import { useRectInfo } from "@/hooks";
 const { getRectSizeInfo, rectInfo } = useRectInfo();
 import { InquiryStatusEnum } from "@/enum/inquiryEnum";
-import { getVolcanoToken } from '@/services/api/inquiry';
+import { getVolcanoToken, getVolcanoTokenForPhysician } from '@/services/api/inquiry';
 import dayjs from "dayjs";
 const { init, handleHangUp } = useVideoChat();
 /** 问诊单id */
 const inquiryId = ref<string>('');
+/** 是否医助 */
+const isPhysician = ref<boolean>(false);
 /** 问诊单结束时间 */
 const endConfig = reactive({
   /** 结束时间 */
@@ -43,6 +45,7 @@ const endConfig = reactive({
 
 onLoad((options) => {
   inquiryId.value = options.inquiryId || '';
+  isPhysician.value = options.isPhysician == '1';
   getRectSizeInfo()
   getVolcanoTokenFn();
 });
@@ -120,7 +123,8 @@ const getVolcanoTokenFn = async()=>{
     title: '加载中...'
   });
   try {
-    const res = await getVolcanoToken(inquiryId.value)
+    const getVolcanoTokenApi= isPhysician.value ? getVolcanoTokenForPhysician : getVolcanoToken;
+    const res = await getVolcanoTokenApi(inquiryId.value)
     if (res.consultationStatus != InquiryStatusEnum.CONSULTING) {
       showError('当前问诊单状态不正确，请检查');
       return;

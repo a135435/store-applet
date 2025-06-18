@@ -90,7 +90,8 @@ const toastShow = async () => {
       }
       if (res.consultationStatus === InquiryStatusEnum.CONSULTING) {
         jumpToUrl('Live', {
-          inquiryId: props.info.id
+          inquiryId: props.info.id,
+          isPhysician: "1",
         })
       }
     } catch (err) {
