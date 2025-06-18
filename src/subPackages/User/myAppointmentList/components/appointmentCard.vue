@@ -74,7 +74,8 @@ const toastShow = async () => {
     title: "加载中...",
     mask: true,
   });
-  if (props.info.preBookTime && !isTimeDifferenceLessThanTenMinutes(props.info.preBookTime)) {
+  if (props.info.consultationStatus !== medicalConsultationStatus.InConsultation &&
+      props.info.preBookTime && !isTimeDifferenceLessThanTenMinutes(props.info.preBookTime)) {
     uni.hideLoading();
     uni.showToast({
       title: "请在问诊时间前10分钟进入候诊",
