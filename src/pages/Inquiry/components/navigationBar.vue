@@ -165,5 +165,6 @@ const jumpTo = (item: any) => {
   width: 100%;
   height: 150rpx;
   margin-bottom: 20rpx;
+  border-radius: 24rpx;
 }
 </style>
