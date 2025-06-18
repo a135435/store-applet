@@ -190,7 +190,7 @@ const getPresStatusFn = async () => {
                 redirectTo({
                     url:RouteName.Live,
                     props:{
-                        inquiryId:res.inquiryId,
+                        inquiryId:inquiryId.value,
                     }
                 })
                 return
