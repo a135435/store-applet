@@ -3,7 +3,7 @@
     <view :class="['message-top',props.info.consultationStatus === medicalConsultationStatus.PendingConsultation?'green':'']">
       <view v-if="props.info.consultationStatus === medicalConsultationStatus.PendingConsultation" class="message-time">
         <text class="message-time-l">预约问诊时间:</text>
-        <text class="message-time-r">5月23日 15:00</text>
+        <text class="message-time-r">{{ props.info.preBookTime }}</text>
       </view>
       <view style="display: flex">
         <van-image round width="112rpx" height="112rpx" :src='props.info.doctorImg'/>
