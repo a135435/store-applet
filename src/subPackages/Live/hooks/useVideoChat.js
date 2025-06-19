@@ -420,6 +420,8 @@ export default function useVideoChat() {
     pusherNetStatusChange,
     playerStateChange,
     playerNetStatusChange,
-    publish
+    publish,
+    unpublish,
+    subscribe
   };
 }
