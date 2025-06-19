@@ -319,7 +319,7 @@ export default function useVideoChat() {
   /** 异地登录被挤出 */
   const onClientBanned = (data) => {
     uni.showToast({
-      title: "您已在其他设备登录",
+      title: "问诊已结束，或在异地登录",
       icon: "none",
     });
     setTimeout(() => {
