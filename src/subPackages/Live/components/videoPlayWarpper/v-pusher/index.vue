@@ -52,7 +52,7 @@ const bindstatechange = async (e)=>{
 }
 
 const bindnetstatus = (e)=>{
-  console.log('pusherNetstatus',e, 'code', e.detail.code);
+  console.log('pusherNetstatus',e);
   pusherNetStatusChange(e)
 }
 </script>

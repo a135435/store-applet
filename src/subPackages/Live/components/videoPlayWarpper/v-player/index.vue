@@ -22,7 +22,7 @@ import { ref } from 'vue';
 import unMuteIcon from "@/static/images/inquiry/videoChatIcon/unMuteIcon.png";
 import muteIcon from "@/static/images/inquiry/videoChatIcon/muteIcon.png";
 import useVideoChat from "@/subPackages/Live/hooks/useVideoChat.js"
-const { getCurrentVideoMode, playerStateChange, playerNetStatusChange } = useVideoChat();
+const { getCurrentVideoMode, playerStateChange, playerNetStatusChange,subscribe } = useVideoChat();
 const props = withDefaults(defineProps<{
   pullInfo: any
 }>(), {
@@ -34,17 +34,22 @@ const props = withDefaults(defineProps<{
 
 const statechange = (e: any) => {
   console.log('playerStatechange', e, 'code', e.detail.code);
-  // emit to page
-      // this.triggerEvent('playerstatechange', );
     playerStateChange({
       uid: props.pullInfo.uid,
       e,
       screen: false,
     })
+    switch (e.detail.code) {
+      case -2301:
+        subscribe(props.pullInfo.uid, false)
+        break;
+      default:
+        break;
+    }
 };
 
 const netstatus = (e: any) => {
-  console.log('playerNetstatus', e, 'code', e.detail.code);
+  console.log('playerNetstatus', e);
   playerNetStatusChange({
       uid: props.pullInfo.uid,
       e,
