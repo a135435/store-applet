@@ -84,16 +84,10 @@ const toastShow = async () => {
     });
   } else {
     try {
-      const res = await getVideoPresStatus(props.info.id);
-      if (res.consultationStatus === InquiryStatusEnum.WAITING) {
-        throw new Error('未接诊');
-      }
-      if (res.consultationStatus === InquiryStatusEnum.CONSULTING) {
-        jumpToUrl('Live', {
-          inquiryId: props.info.id,
-          isPhysician: "1",
-        })
-      }
+      jumpToUrl('Live', {
+        inquiryId: props.info.id,
+        isPhysician: "1",
+      })
     } catch (err) {
       uni.showToast({
         title: `进入视频失败：${err}`,
