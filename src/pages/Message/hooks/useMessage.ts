@@ -159,6 +159,7 @@ export default function UserMessage() {
             }
             console.log(videoMessageList.value)
             MessageLoading.value = false;
+            triggered.value = false
         } catch (e) {
             await uni.showToast({
                 title: `获取失败：${e}`,

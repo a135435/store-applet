@@ -149,7 +149,7 @@ const toastShow = async () => {
       title: "请在问诊时间前10分钟进入候诊",
       icon: "none",
     });
-  } else if (props.info.consultationStatus !== medicalConsultationStatus.PendingConsultation &&
+  } else if (props.info.consultationStatus === medicalConsultationStatus.PendingConsultation &&
       props.info.type === ConsultationType.REGULAR) {
     uni.hideLoading();
     uni.showToast({

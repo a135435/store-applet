@@ -3,7 +3,7 @@
     <scroll-view v-if="messageList.length || videoMessageList.length" :scroll-y="true" class="card-list"
                  @scrolltolower="handleLoad"
                  refresher-enabled="{{true}}"
-                 refresher-triggered="{{triggered}}"
+                 :refresher-triggered="triggered"
                  @refresherrefresh="onRefresh"
     >
       <view class="pre-title">
@@ -70,6 +70,7 @@ const { jumpToUrl } = useCommon()
 const isNextPageFinishedRef = ref(false)
 const isNotnet = ref(false)
 async function onRefresh(){
+  triggered.value = true
   messagePageVO.current = 1
   messagePageVO.total = 1
   messageList.value = []

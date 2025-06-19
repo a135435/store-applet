@@ -74,7 +74,7 @@ const toastShow = async () => {
     title: "加载中...",
     mask: true,
   });
-  if (props.info.consultationStatus !== medicalConsultationStatus.InConsultation &&
+  if (props.info.consultationStatus === medicalConsultationStatus.InConsultation &&
       props.info.preBookTime && isTimeDifferenceLessThanTenMinutes(props.info.preBookTime)) {
     uni.hideLoading();
     uni.showToast({

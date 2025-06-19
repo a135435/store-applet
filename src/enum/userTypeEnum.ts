@@ -25,7 +25,7 @@ export const enum isBindPhysType{
     /** 未绑定 */
     UNBOUND= 0,
     /** 已绑定 */
-    BOUND=2
+    BOUND=1
 }
 
 export const enum IsDistributor{
