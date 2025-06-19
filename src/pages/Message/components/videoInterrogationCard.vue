@@ -74,36 +74,22 @@ function isTimeDifferenceLessThanTenMinutes(targetTime:string) {
   return timeDifference > tenMinutesInMilliseconds;
 }
 const toastShow = async () => {
-  uni.showLoading({
-    title: "加载中...",
-    mask: true,
-  });
-  try {
-    const res = await getVideoPresStatus(props.info.id);
-    if (res.consultationStatus !== medicalConsultationStatus.InConsultation &&
-        props.info.preBookTime && isTimeDifferenceLessThanTenMinutes(props.info.preBookTime)) {
-      uni.showToast({
-        title: "请在问诊时间前10分钟进入候诊",
-        icon: "none",
-      });
-    } else if (res.consultationStatus === medicalConsultationStatus.PendingConsultation &&
-        res.from === ConsultationType.REGULAR) {
-      uni.showToast({
-        title: "医生接诊后进入，请留意接诊信息",
-        icon: "none",
-      });
-    } else {
-      jumpToUrl('Live', {
-        inquiryId: props.info.id
-      })
-    }
-  } catch (err) {
-    uni.showToast({
-      title: `进入视频失败：${err}`,
+  if (props.info.consultationStatus !== medicalConsultationStatus.InConsultation &&
+      props.info.preBookTime && isTimeDifferenceLessThanTenMinutes(props.info.preBookTime)) {
+    await uni.showToast({
+      title: "请在问诊时间前10分钟进入候诊",
       icon: "none",
     });
-  }finally {
-    uni.hideLoading();
+  } else if (props.info.consultationStatus === medicalConsultationStatus.PendingConsultation &&
+      props.info.type === ConsultationType.REGULAR) {
+    await uni.showToast({
+      title: "医生接诊后进入，请留意接诊信息",
+      icon: "none",
+    });
+  } else {
+    jumpToUrl('Live', {
+      inquiryId: props.info.id
+    })
   }
 }
 </script>
@@ -113,7 +99,6 @@ const toastShow = async () => {
   box-sizing: border-box;
   background-color: white;
   margin: 12rpx 16rpx;
-  border: 1px dashed;
   .message-top{
     padding: 14rpx 16rpx;
     background: linear-gradient( 270deg, #E5F0FF 0%, #FFFFFF 79%);

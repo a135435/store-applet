@@ -70,30 +70,16 @@ const props = withDefaults(defineProps<Props>(), {
   info: () => ({} as myAppointment_list),
 })
 const toastShow = async () => {
-  uni.showLoading({
-    title: "加载中...",
-    mask: true,
-  });
-  try {
-    if (props.info.consultationStatus !== medicalConsultationStatus.InConsultation &&
-        props.info.preBookTime && isTimeDifferenceLessThanTenMinutes(props.info.preBookTime)) {
-      uni.hideLoading();
-      uni.showToast({
-        title: "请在问诊时间前10分钟进入候诊",
-        icon: "none",
-      });
-    }else {
-      jumpToUrl('Live', {
-        inquiryId: props.info.id
-      })
-    }
-  } catch (err) {
-    uni.showToast({
-      title: `进入视频失败：${err}`,
+  if (props.info.consultationStatus !== medicalConsultationStatus.InConsultation &&
+      props.info.preBookTime && isTimeDifferenceLessThanTenMinutes(props.info.preBookTime)) {
+    await uni.showToast({
+      title: "请在问诊时间前10分钟进入候诊",
       icon: "none",
     });
-  }finally {
-    uni.hideLoading();
+  }else {
+    jumpToUrl('Live', {
+      inquiryId: props.info.id
+    })
   }
 }
 </script>

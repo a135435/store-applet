@@ -138,36 +138,22 @@ const jumpTo = async () => {
 }
 
 const toastShow = async () => {
-  uni.showLoading({
-    title: "加载中...",
-    mask: true,
-  });
-  try {
-    const res = await getVideoPresStatus(props.info.id);
-    if (res.consultationStatus !== medicalConsultationStatus.InConsultation &&
-        props.info.preBookTime && isTimeDifferenceLessThanTenMinutes(props.info.preBookTime)) {
-      uni.showToast({
-        title: "请在问诊时间前10分钟进入候诊",
-        icon: "none",
-      });
-    } else if (res.consultationStatus === medicalConsultationStatus.PendingConsultation &&
-        res.from === ConsultationType.REGULAR) {
-      uni.showToast({
-        title: "医生接诊后进入，请留意接诊信息",
-        icon: "none",
-      });
-    } else {
-      jumpToUrl('Live', {
-        inquiryId: props.info.id
-      })
-    }
-  } catch (err) {
+  if (props.info.consultationStatus !== medicalConsultationStatus.InConsultation &&
+      props.info.preBookTime && isTimeDifferenceLessThanTenMinutes(props.info.preBookTime)) {
     uni.showToast({
-      title: `进入视频失败：${err}`,
+      title: "请在问诊时间前10分钟进入候诊",
       icon: "none",
     });
-  }finally {
-    uni.hideLoading();
+  } else if (props.info.consultationStatus === medicalConsultationStatus.PendingConsultation &&
+      props.info.type === ConsultationType.REGULAR) {
+    uni.showToast({
+      title: "医生接诊后进入，请留意接诊信息",
+      icon: "none",
+    });
+  } else {
+    jumpToUrl('Live', {
+      inquiryId: props.info.id
+    })
   }
 }
 </script>

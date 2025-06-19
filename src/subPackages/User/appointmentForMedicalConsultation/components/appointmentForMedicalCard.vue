@@ -71,31 +71,17 @@ const props = withDefaults(defineProps<Props>(), {
 })
 const doctorTitleMap = ["主任医师" ,"副主任医师" ,"主治医师" ,"住院医师" ,"医士"]
 const toastShow = async () => {
-  uni.showLoading({
-    title: "加载中...",
-    mask: true,
-  });
   if (props.info.consultationStatus !== medicalConsultationStatus.InConsultation &&
       props.info.preBookTime && isTimeDifferenceLessThanTenMinutes(props.info.preBookTime)) {
-    uni.hideLoading();
-    uni.showToast({
+    await uni.showToast({
       title: "请在问诊时间前10分钟进入候诊",
       icon: "none",
     });
   } else {
-    try {
-      jumpToUrl('Live', {
-        inquiryId: props.info.id,
-        isPhysician: "1",
-      })
-    } catch (err) {
-      uni.showToast({
-        title: `进入视频失败：${err}`,
-        icon: "none",
-      });
-    }finally {
-      uni.hideLoading();
-    }
+    jumpToUrl('Live', {
+      inquiryId: props.info.id,
+      isPhysician: "1",
+    })
   }
 }
 </script>
