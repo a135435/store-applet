@@ -33,7 +33,7 @@ const props = withDefaults(defineProps<{
 });
 
 const statechange = (e: any) => {
-  console.log('playerStatechange', e);
+  console.log('playerStatechange', e, 'code', e.detail.code);
   // emit to page
       // this.triggerEvent('playerstatechange', );
     playerStateChange({
@@ -44,7 +44,7 @@ const statechange = (e: any) => {
 };
 
 const netstatus = (e: any) => {
-  console.log('playerNetstatus', e);
+  console.log('playerNetstatus', e, 'code', e.detail.code);
   playerNetStatusChange({
       uid: props.pullInfo.uid,
       e,

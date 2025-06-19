@@ -22,10 +22,10 @@
 <script setup lang="ts">
 import { ref, reactive, toRefs, onMounted } from "vue";
 import useVideoChat from "@/subPackages/Live/hooks/useVideoChat.js";
-const { videoChatStreamUrl, getCurrentVideoMode, mediaState, livePushRef:livePushRef,pusherStateChange, pusherNetStatusChange,publish } = useVideoChat();
+const { videoChatStreamUrl, getCurrentVideoMode, mediaState, livePushRef:livePushRef,pusherStateChange, pusherNetStatusChange,publish, unpublish } = useVideoChat();
 
-const bindstatechange = (e)=>{
-  console.log('pusherStatechange',e);
+const bindstatechange = async (e)=>{
+  console.log('pusherStatechange',e, 'code', e.detail.code);
   // emit to page
       // this.triggerEvent('pusherstatechange', e);
       pusherStateChange(e)
@@ -40,6 +40,7 @@ const bindstatechange = (e)=>{
               },
             },
           })
+          await unpublish()
           publish()
           break;
         case 5001:
@@ -51,7 +52,7 @@ const bindstatechange = (e)=>{
 }
 
 const bindnetstatus = (e)=>{
-  console.log('pusherNetstatus',e);
+  console.log('pusherNetstatus',e, 'code', e.detail.code);
   pusherNetStatusChange(e)
 }
 </script>
