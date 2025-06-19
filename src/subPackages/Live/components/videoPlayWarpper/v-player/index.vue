@@ -10,11 +10,11 @@
       mode="RTC"
       object-fit="fillCrop"
     />
-      <image
+      <!-- <image
         v-if="getCurrentVideoMode == 3" class="audio-icon"
         :src="pullInfo.streamType.audio ? unMuteIcon : muteIcon"
         mode="scaleToFill"
-      />
+      /> -->
   </view>
 </template>
 
