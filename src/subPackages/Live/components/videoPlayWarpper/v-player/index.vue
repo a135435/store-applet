@@ -8,6 +8,7 @@
       @netstatus="netstatus"
       @error="error"
       mode="RTC"
+      object-fit="fillCrop"
     />
       <image
         v-if="getCurrentVideoMode == 3" class="audio-icon"
