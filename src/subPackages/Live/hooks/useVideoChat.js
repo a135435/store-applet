@@ -311,7 +311,7 @@ export default function useVideoChat() {
       await unpublish();
       publish(); // 自己的推流异常，重新发布
     } else {
-      delete videoChatStreamUrl.pullUrlMap[data.uid];
+      // delete videoChatStreamUrl.pullUrlMap[data.uid];
       subscribe(data.uid, data.screen);
     }
   };
@@ -340,6 +340,34 @@ export default function useVideoChat() {
     const { uid } = data;
     videoChatStreamUrl.pullUrlMap[uid].streamType.audio = true;
   };
+
+  const pusherStateChange=(target)=> {
+    client.value.reportPusherStateChange(target.detail.code, target.detail.message);
+  }
+
+  const pusherNetStatusChange =(e)=> {
+    const info = e?.detail?.info;
+    client.value.reportPusherNetStatusChange(info);
+  }
+
+  const playerStateChange = (e) => {
+    const uid = e?.uid;
+    const screen = e?.screen;
+
+    client.value.reportPlayerStateChange(
+      uid,
+      e?.e?.detail?.code,
+      e?.e?.detail?.message,
+      screen
+    );
+  }
+
+  const playerNetStatusChange=(e)=> {
+    const uid = e?.uid;
+    const screen = e?.screen;
+    const info = e?.e?.detail?.info;
+    client.value.reportPlayerNetStatusChange(uid, info, screen);
+  }
 
   /** 事件 */
   const LiveEventMap = {
@@ -388,5 +416,10 @@ export default function useVideoChat() {
     handleMute,
     handleSpeaker,
     handleHangUp,
+    pusherStateChange,
+    pusherNetStatusChange,
+    playerStateChange,
+    playerNetStatusChange,
+    publish
   };
 }
