@@ -5,6 +5,7 @@
       :src="pullInfo.url"
       autoplay
       @statechange="statechange"
+      @netstatus="netstatus"
       @error="error"
       mode="RTC"
     />
@@ -21,7 +22,7 @@ import { ref } from 'vue';
 import unMuteIcon from "@/static/images/inquiry/videoChatIcon/unMuteIcon.png";
 import muteIcon from "@/static/images/inquiry/videoChatIcon/muteIcon.png";
 import useVideoChat from "@/subPackages/Live/hooks/useVideoChat.js"
-const { getCurrentVideoMode } = useVideoChat();
+const { getCurrentVideoMode, playerStateChange, playerNetStatusChange } = useVideoChat();
 const props = withDefaults(defineProps<{
   pullInfo: any
 }>(), {
@@ -32,8 +33,25 @@ const props = withDefaults(defineProps<{
 });
 
 const statechange = (e: any) => {
-  console.log('statechange', e.detail.code);
+  console.log('playerStatechange', e);
+  // emit to page
+      // this.triggerEvent('playerstatechange', );
+    playerStateChange({
+      uid: props.pullInfo.uid,
+      e,
+      screen: false,
+    })
 };
+
+const netstatus = (e: any) => {
+  console.log('playerNetstatus', e);
+  playerNetStatusChange({
+      uid: props.pullInfo.uid,
+      e,
+      screen: false,
+    })
+};
+
 const error = (e: any) => {
   console.error('error', e.detail.errMsg);
 };
@@ -43,7 +61,7 @@ const error = (e: any) => {
 .v-player {
   width: 100%;
   height: 100%;
-  border: 1px solid red;
+  // border: 1px solid red;
   position: relative;
     .live-player {
         width: 100%;

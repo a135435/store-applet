@@ -1,11 +1,11 @@
 <template>
   <view class="live-container">
-    <view class="noticeBar" :style="CustomStyle" v-if="endConfig.isShow && !endConfig.isClose">
+    <!-- <view class="noticeBar" :style="CustomStyle" v-if="endConfig.isShow && !endConfig.isClose">
       <view class="noticeContainer" >
         <view class="noticeText" >{{formatResidueTime}}后自动结束视频</view>
         <van-icon name="cross" size="34rpx" @click="closeNotice" />
       </view>
-    </view>
+    </view> -->
     <!-- 播放器 -->
     <videoPlayWarpper/>
     <!-- 操作 -->
@@ -125,7 +125,7 @@ const getVolcanoTokenFn = async()=>{
   try {
     const getVolcanoTokenApi= isPhysician.value ? getVolcanoTokenForPhysician : getVolcanoToken;
     const res = await getVolcanoTokenApi(inquiryId.value)
-    if (res.consultationStatus != InquiryStatusEnum.CONSULTING) {
+    if (res.consultationStatus != InquiryStatusEnum.CONSULTING && res.consultationStatus != InquiryStatusEnum.WAITING) {
       showError('当前问诊单状态不正确，请检查');
       return;
     }
@@ -145,7 +145,7 @@ const getVolcanoTokenFn = async()=>{
     uni.hideLoading();
     // 获取到结束时间后立即计算一次剩余时间
     // calcResidueTime();
-    startCountdown();
+    // startCountdown();
   } catch (error) {
     console.log('获取火山token失败', error);
     showError(`${error}`);
