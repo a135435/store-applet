@@ -50,60 +50,11 @@ onLoad((options) => {
   getVolcanoTokenFn();
 });
 
-
 onUnload(() => {
-  // 清除定时器
-  stopCountdown();
   handleHangUp(false);
 });
 
-const CustomStyle = computed(()=>{
-  return {
-    top:`${rectInfo.value.rectbtnHeight + rectInfo.value.mTSize + 10}px`
-  }
-})
 
-/** 格式化剩余时间显示 */
-const formatResidueTime = computed(() => {
-  if (endConfig.residueTime <= 0) return '0秒';
-  
-  const minutes = Math.floor(endConfig.residueTime / 60000);
-  const seconds = Math.floor((endConfig.residueTime % 60000) / 1000);
-  
-  if (minutes > 0) {
-    return `${minutes}分${seconds}秒`;
-  } else {
-    return `${seconds}秒`;
-  }
-});
-
-/** 启动倒计时 */
-const startCountdown = () => {
-  stopCountdown(); // 先清除可能存在的定时器
-  
-  endConfig.timer = setInterval(() => {
-    calcResidueTime();
-    
-    // 如果剩余时间小于等于0，结束视频通话
-    if (endConfig.residueTime <= 0) {
-      stopCountdown();
-      endVideoCall();
-    }
-  }, 1000);
-};
-
-/** 停止倒计时 */
-const stopCountdown = () => {
-  if (endConfig.timer) {
-    clearInterval(endConfig.timer);
-    endConfig.timer = null;
-  }
-};
-
-/** 关闭提示 */
-const closeNotice = () => {
-  endConfig.isClose = true;
-};
 
 /** 结束视频通话 */
 const endVideoCall = () => {
@@ -129,7 +80,6 @@ const getVolcanoTokenFn = async()=>{
       showError('当前问诊单状态不正确，请检查');
       return;
     }
-    endConfig.endTime = dayjs(res.receiveEndTime).valueOf();
     init({
       uid: res.userId,
       roomId: res.roomId,
@@ -143,9 +93,6 @@ const getVolcanoTokenFn = async()=>{
     //   appid: '683a5e93cd8a350179707168'
     // })
     uni.hideLoading();
-    // 获取到结束时间后立即计算一次剩余时间
-    // calcResidueTime();
-    // startCountdown();
   } catch (error) {
     console.log('获取火山token失败', error);
     showError(`${error}`);
@@ -163,22 +110,7 @@ const getVolcanoTokenFn = async()=>{
   }
 }
 
-/** 计算剩余时间 */
-const calcResidueTime = () => {
-  const now = new Date().getTime();
-  endConfig.residueTime = endConfig.endTime - now;
-  /** 小于等于5分钟给提示 */
-  
-  if (endConfig.residueTime <= 300000 && !endConfig.isClose) {
-    endConfig.isShow = true;
-  }
-  
-  // 如果剩余时间小于等于0，隐藏提示
-  if (endConfig.residueTime <= 0) {
-    endConfig.isShow = false;
-  }
 
-}
 </script>
 <style lang="scss" scoped>
 .live-container {
