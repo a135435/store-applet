@@ -105,5 +105,13 @@ export const User:RoutesMap = {
             "enablePullDownRefresh": false,
             "navigationBarBackgroundColor": "#fff"
         }
-    }
+    },
+    [RouteName.Balance]:{
+        "path": "subPackages/User/Balance/index",
+        "style": {
+            "navigationBarTitleText": "账户余额",
+            "enablePullDownRefresh": false,
+            "navigationBarBackgroundColor": "#fff"
+        }
+    },
 }

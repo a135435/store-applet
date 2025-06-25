@@ -106,6 +106,8 @@ export const enum RouteName{
     MyAppointment = 'jw-store-mp-my-appointment',
     /** 医助后台 */
     AppointmentForMedicalConsultation = 'jw-store-mp-appointment-for-medical-consultation',
+    /** 账户余额 */
+    Balance = 'jw-store-mp-balance',
 }
 
 export const enum RouteName {

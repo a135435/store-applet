@@ -55,6 +55,7 @@ export const prodConfig: PagesConfig = {
         routesMap[RouteName.MyDoctorList],
         routesMap[RouteName.MyAppointment],
         routesMap[RouteName.AppointmentForMedicalConsultation],
+        routesMap[RouteName.Balance],
       ]),
     },
     {

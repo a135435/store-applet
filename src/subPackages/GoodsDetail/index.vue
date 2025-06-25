@@ -208,6 +208,8 @@
 			</view>
 		</view>
 		<view class="footer-box" style="display: block;" v-if="existIntegral == GoodsExistIntegralEnum.Exist">
+			<!-- 可兑换时间 -->
+			<view class="start-time" >10月16日 20:00 - 10月17日 20:00 可兑</view>
 			<van-button type="warning" round @click="handleShowModal('integral', 'shop')" custom-style='width:100%;'
 				:disabled="false">立即兑换</van-button>
 		</view>
@@ -728,6 +730,18 @@ onLoad((options: Options) => {
 		box-sizing: border-box;
 		background-color: #fff;
 		border-top: 2rpx solid #FFEDE5;
+		.start-time{
+			width: 100%;
+			height: 72rpx;
+			background: rgba(0,0,0,0.8);
+			position: absolute;
+			top: -72rpx;
+			right: 0rpx;
+			backdrop-filter: blur(5px);
+			line-height: 72rpx;
+			color: #FFFFFF;
+			text-align: center;
+		}
 
 		.footer-left {
 			display: flex;

@@ -336,6 +336,13 @@ const serviceItems = computed(()=>[
     isShow: _userInfo.value.isBindPhys == isBindPhysType.BOUND,
   },
   {
+    img: "../../static/images/user/balanceIcon.png",
+    name: "账户余额",
+    url: RouteName.Balance,
+    count: 0,
+    isShow: true,
+  },
+  {
     img: "../../static/images/user/setting.png",
     name: "设置",
     url: RouteName.UserSettings,
