@@ -121,7 +121,7 @@ const handleCustomerDrug = async(form,type,userId)=>{
             isPreparePregnant:form.isPreparePregnant,
             gender:form.gender?'女':'男',
             birthday:form.birthday,
-            isAddIdNo:systemStore.isAddIdNo
+            isAddIdNo:systemStore.isAddIdNo ? 1:0
           }
         }
         let useData = {} as CustomerUserDate

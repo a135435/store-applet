@@ -427,7 +427,8 @@ async function handleSubmit() {
       return
     }
   }
-  if (customerList.value.filter(item=>item.idNo==form.value.idNo && item.id !== form.value.id).length>0){
+  debugger
+  if (customerList.value.filter(item=> (item.idNo==form.value.idNo && systemStore.isAddIdNo) && item.id !== form.value.id).length>0){
     messageRef.value.msg = '患者信息已存在，不能重复添加'
     messageRef.value.show = true
     return
