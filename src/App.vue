@@ -428,6 +428,7 @@ async function getGlobalConfigsFn() {
     systemStore.setIsUsingDistribution(res.isUsingDistribution)
     systemStore.setInstitutionName(res.institutionName)
     systemStore.setImSdkAppId(res.imSdkAppId)
+    systemStore.setStoCsDrugUserIdnoRadio(res.sto_cs_drug_user_idno_radio??true)
   } catch (error) {
     console.log('getGlobalConfigs error:',error)
   }

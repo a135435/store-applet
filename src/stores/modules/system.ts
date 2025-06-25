@@ -32,6 +32,8 @@ export interface SystemInterface{
     institutionName?:string
     /** imSdkAppId */
     imSdkAppId?:number
+    /** 是否必填身份证 */
+    sto_cs_drug_user_idno_radio?:boolean,
 }
 export const systemStore = defineStore(StoreNamesEnum.system, {
     state: ():SystemInterface => {
@@ -48,7 +50,8 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
         sharingInfoKey:'',
         inviteKey:'',
         institutionName:'',
-        imSdkAppId:0
+        imSdkAppId:0,
+        sto_cs_drug_user_idno_radio:true,
       };
     },
     actions: {
@@ -95,7 +98,10 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
       },
       setImSdkAppId(appId:number){
         this.imSdkAppId = appId
-      }
+      },
+      setStoCsDrugUserIdnoRadio(sto_cs_drug_user_idno_radio:boolean){
+        this.sto_cs_drug_user_idno_radio = sto_cs_drug_user_idno_radio
+      },
     },
     getters:{
       getIsShowIntegralStore:state=>{
