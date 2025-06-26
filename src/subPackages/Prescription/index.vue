@@ -424,7 +424,6 @@ async function Add(){
         data: {
           ...form.value,
           customerDrugUserId: customerUserDate.value.id,
-          isAddIdNo:systemStore.isAddIdNo
         }
       }).then(async res=>{
         if (form.value.productType == 2){
