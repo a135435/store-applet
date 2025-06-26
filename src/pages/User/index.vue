@@ -340,7 +340,7 @@ const serviceItems = computed(()=>[
     name: "账户余额",
     url: RouteName.Balance,
     count: 0,
-    isShow: true,
+    isShow: false,
   },
   {
     img: "../../static/images/user/setting.png",
