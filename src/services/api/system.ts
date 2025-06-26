@@ -9,7 +9,9 @@ const enum SystemApiEnum{
 	getParamByKey = "/systemConfig/getParamByKey",
 	getGlobalConfigs = "/applet/globalConfigs/getGlobalConfigs",
 	addWxMsgHistory = "/applet/wxMsgHistory/add",
-	getAgreementByKey = "/applet/globalConfigs/getAgreement"
+	getAgreementByKey = "/applet/globalConfigs/getAgreement",
+	/** 小程序获取积分商城配置 */
+	getIntegralStoreConfig = "/applet/globalConfigs/getPointHomeConfig"
 }
 interface SystemConfigParams{
 	version:string
@@ -69,6 +71,16 @@ export async function getAgreementByKey(params:SystemParamKeyEnum|SystemPDFKeyEn
         url:_url,
         requestConfig:{
             withToken:true
+        }
+    })
+}
+
+/** 小程序获取积分商城配置 */
+export async function getIntegralStoreConfig(){
+    return JRequest.get({
+        url:SystemApiEnum.getIntegralStoreConfig,
+        requestConfig:{
+            withToken:false
         }
     })
 }

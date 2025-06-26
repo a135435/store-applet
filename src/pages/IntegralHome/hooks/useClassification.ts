@@ -1,14 +1,15 @@
 import { pointProductPage , categoryList , pointProductSearch } from "@/services/api/product"
-import { onLoad } from "@dcloudio/uni-app";
+import { onLoad,onShow } from "@dcloudio/uni-app";
 import integralImg from "@/static/images/integralHome/integral.png"
 import canConvert from "@/static/images/integralHome/canConvert.png"
 import { JumpType } from "@/hooks/useCommon"
-
+import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
+const userStore = useUserInfoStoreWithoutSetup();
 import { ref } from "vue"
  
 export default function useClassification(isShow){
     
-    onLoad(()=>{
+    onShow(()=>{
         getcategoryListFn()
     })
     const categoryData = ref([
@@ -26,6 +27,7 @@ export default function useClassification(isShow){
     // 获取积分分类列表
     const getcategoryListFn = ()=>{
         if (!isShow.value) return
+
         categoryList({data:{type:4}}).then(res=>{
             categoryData.value.push(...res || [] )         
             getcategoryListGoods(res)
@@ -56,6 +58,7 @@ export default function useClassification(isShow){
     ])
     // 根据列表获取分类商品
     const  getcategoryListGoods = async(categoryList)=>{
+        if (!userStore.token) return
         for (let i = 0; i < categoryList.length; i++) {
             const categoryGoodsItem:{
                 title:string,
@@ -76,9 +79,11 @@ export default function useClassification(isShow){
                 categoryGoodsItem.isHaveMore = res.total > 10;
                 categoryListGoods.value.push(categoryGoodsItem)
             } catch (error) {
+                console.log(error);
+                if( error?.includes('令牌') ) return
                 uni.showToast({
                     title: `获取${categoryList[i].name}商品失败`,
-                    icon: 'success',
+                    icon: 'none',
                     mask: true
                 })
             }

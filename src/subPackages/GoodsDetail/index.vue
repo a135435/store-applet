@@ -209,7 +209,7 @@
 		</view>
 		<view class="footer-box" style="display: block;" v-if="existIntegral == GoodsExistIntegralEnum.Exist">
 			<!-- 可兑换时间 -->
-			<view class="start-time" >10月16日 20:00 - 10月17日 20:00 可兑</view>
+			<view class="start-time" v-if="isShowExchangeTime" >  {{ tempGoodsInfo.activityTimeDTO.startTime }} - {{ tempGoodsInfo.activityTimeDTO.endTime }} 可兑</view>
 			<van-button type="warning" round @click="handleShowModal('integral', 'shop')" custom-style='width:100%;'
 				:disabled="false">立即兑换</van-button>
 		</view>
@@ -274,7 +274,7 @@
 </template>
 
 <script setup lang="ts">
-import { onLoad, onShareAppMessage } from "@dcloudio/uni-app";
+import { onLoad, onShareAppMessage, onUnload } from "@dcloudio/uni-app";
 import { ref, computed, reactive, watch,nextTick, type StyleValue } from "vue"
 import { isNullOrUnDef ,isDef , isEmpty  } from "@/utils/isUtils";
 import type { GoodsDetailModalType } from "./types";
@@ -349,6 +349,13 @@ const handleShowModal = (type: GoodsDetailModalType, _modalType?: BtnType) => {
 			break;
 		//积分兑换
 		case 'integral':
+			if (isShowExchangeTime.value) {
+				uni.showToast({
+					title: `请在兑换时间段内兑换`,
+        			icon: "none",
+				})
+				return
+			}
 			showIntegralModal.value = true
 			break;
 		default:
@@ -375,6 +382,26 @@ onShareAppMessage((res) => {
 watch(() => token.value, () => {
 	getCartCount()
 })
+
+const isShowExchangeTime = ref(false);
+const timer = ref(null)
+
+/** 是否显示可兑换时间 */
+const isShowExchangeTimeCom = () => {
+	const startTime = tempGoodsInfo.value.activityTimeDTO?.startTime;
+	timer.value = setInterval(() => {
+		isShowExchangeTime.value = tempGoodsInfo.value.pointExchangeDateMode == 1 &&
+			startTime &&
+			new Date(startTime).getTime() > new Date().getTime();
+	}, 1000);
+}
+
+onUnload(()=>{
+	clearInterval(timer.value)
+})
+
+
+
 onLoad((options: Options) => {
 	detailId.value = options.id
 	placeOrder.value = options.placeOrder
@@ -384,6 +411,7 @@ onLoad((options: Options) => {
 		curSku.value = options.skuId
 	}
 	getDetail(async () => {
+	isShowExchangeTimeCom()
     if (!isInitSku.value) {
       return
     }

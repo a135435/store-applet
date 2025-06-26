@@ -24,3 +24,12 @@ export const enum SystemPDFKeyEnum{
     Policy = "sto_privacy_policy",
     Consent = "sto_informed_consent"
 }
+
+export const enum IntegralStoreConfigEnum{
+    /** 积分规则 */
+    rule = "sto_point_rule_status",
+    /** 积分明细 */
+    pointsRecord = "sto_point_detail_status",
+    /** 兑换记录 */
+    exchangeRecord = "sto_point_exchange_record_status"
+}

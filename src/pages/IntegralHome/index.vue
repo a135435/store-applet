@@ -31,10 +31,12 @@
                         </view>
                     </view>
                     <view class="rectangle">
-                        <view class="rectangleItem" @click="ruleShow = true">积分规则</view>
-                        <view class="rectangleItem" @click="jumpToPage('PointsRecord')">积分明细</view>
+                        <view class="rectangleItem" @click="ruleShow = true" v-if="integralConfigMap[IntegralStoreConfigEnum.rule]" >积分规则</view>
+                        <view class="rectangleItem" @click="jumpToPage('PointsRecord')" v-if="integralConfigMap[IntegralStoreConfigEnum.pointsRecord]" >积分明细</view>
                         <view class="rectangleItem"
-                            @click="jumpToPage('Order', { isIntegral: GoodsExistIntegralEnum.Exist })">
+                            @click="jumpToPage('Order', { isIntegral: GoodsExistIntegralEnum.Exist })"
+                            v-if="integralConfigMap[IntegralStoreConfigEnum.exchangeRecord]"
+                        >
                             兑换记录
                         </view>
                     </view>
@@ -176,7 +178,7 @@
     </template>
 
 <script setup lang="ts">
-import { getParamByKey } from "@/services/api/system"
+import { getIntegralStoreConfig } from "@/services/api/system"
 import { ref, computed, watch } from "vue"
 import { useCommon } from "@/hooks";
 const { jumpToUrl, contactUs , jumpSwitchUrl , jumpLaunchUrl } = useCommon();
@@ -196,6 +198,7 @@ import waterfallFlow from "./components/waterfallFlow/index.vue"
 import levelSwiper from "./components/levelSwiper.vue"
 import filterGoods from "./components/filterGoods.vue"
 import { GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum"
+import { IntegralStoreConfigEnum } from "@/enum/systemConfigEnum";
 import { onHide, onLoad, onShareAppMessage, onShow } from "@dcloudio/uni-app";
 import { systemStore } from "@/stores/modules/system";
 import distributeCover from "@/static/images/distribution/distributeCover.png";
@@ -307,7 +310,24 @@ const dialogAffirm = () => {
 
 const showBackIcon = ref<boolean>(false)
 
+const integralConfigMap = ref({
+    [IntegralStoreConfigEnum.rule]:false,
+    [IntegralStoreConfigEnum.pointsRecord]:false,
+    [IntegralStoreConfigEnum.exchangeRecord]:false
+})
+const getIntegralConfig = ()=>{
+    getIntegralStoreConfig().then(res=>{
+        integralConfigMap.value = res.reduce((acc,cur)=>{
+            acc[cur.key] = cur.value == 1
+            return acc
+        },{})
+    }).catch(err=>{
+        console.log(err,'获取积分商城配置失败');
+    })
+}
+
 onShow(()=>{
+    getIntegralConfig()
     setSelectedTabKey(routesMap[RouteName.IntegralHome].path)
     const isTabbar = navigationConfigList.some(item=>item.pagePath == routesMap[RouteName.IntegralHome].path )
     setTabbarDisplay(isTabbar);
@@ -448,7 +468,7 @@ onHide(()=>{
                 display: flex;
                 flex-direction: column;
                 gap: 20rpx;
-
+                justify-content: center;
                 .rectangleItem {
                     border-radius: 24rpx 0rpx 0rpx 24rpx;
                     color: #FFFFFF;

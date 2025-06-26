@@ -3,6 +3,7 @@ import { accountLogin, getUserPhoneByCode } from "@/services/api/account";
 import { clearAllStorage } from "./cache/storage";
 import { navigateTo } from "@/routes/utils/navigateUtils";
 import { RouteName } from "@/routes/enums/routeNameEnum";
+import { routesMap } from "@/routes/maps"
 import { duplicateNewCopy } from "./commonUtils";
 
 
@@ -51,6 +52,10 @@ export async function getUserPhone(phoneCode:string){
 
 
 export function logoutHandler(isRedirect = true){
+    /** 如果当前页面已经是login页 不用重复跳转 */
+    if( getCurrentPages()[getCurrentPages().length - 1].route == routesMap[RouteName.Inquiry].path ) {
+        return
+    }
     clearAllStorage()
     const userStore = useUserInfoStoreWithoutSetup()
     userStore.$reset();
