@@ -59,6 +59,13 @@ export default function useClassification(isShow){
     // 根据列表获取分类商品
     const  getcategoryListGoods = async(categoryList)=>{
         if (!userStore.token) return
+        categoryListGoods.value = [{
+            title:'我能兑',
+            isHaveMore:false,
+            classifyId:'1',
+            goodsData:[],
+            jumpPage:'PointsExchange'
+        }]
         for (let i = 0; i < categoryList.length; i++) {
             const categoryGoodsItem:{
                 title:string,
