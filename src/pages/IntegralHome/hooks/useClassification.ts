@@ -27,7 +27,11 @@ export default function useClassification(isShow){
     // 获取积分分类列表
     const getcategoryListFn = ()=>{
         if (!isShow.value) return
-
+        categoryData.value = [{
+            id:'1',
+            iconPath:canConvert,
+            name:'我能兑'
+        }]
         categoryList({data:{type:4}}).then(res=>{
             categoryData.value.push(...res || [] )         
             getcategoryListGoods(res)
