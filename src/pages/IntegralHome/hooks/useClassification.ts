@@ -1,10 +1,12 @@
-import { pointProductPage , categoryList , pointProductSearch } from "@/services/api/product"
+import { pointProductPage , categoryList , pointProductSearch, pointProductAuditSearch, pointProductAuditPage } from "@/services/api/product"
 import { onLoad,onShow } from "@dcloudio/uni-app";
 import integralImg from "@/static/images/integralHome/integral.png"
 import canConvert from "@/static/images/integralHome/canConvert.png"
 import { JumpType } from "@/hooks/useCommon"
 import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
 const userStore = useUserInfoStoreWithoutSetup();
+import { useSystemStoreWithoutSetup } from "@/stores/modules/system"
+const systemStore = useSystemStoreWithoutSetup()
 import { ref } from "vue"
  
 export default function useClassification(isShow){
@@ -62,7 +64,7 @@ export default function useClassification(isShow){
     ])
     // 根据列表获取分类商品
     const  getcategoryListGoods = async(categoryList)=>{
-        if (!userStore.token) return
+        if (!userStore.token && !systemStore.getIsAudit) return
         categoryListGoods.value = [{
             title:'我能兑',
             isHaveMore:false,
@@ -85,7 +87,8 @@ export default function useClassification(isShow){
                 jumpPage:'Cate',
             }
             try {
-                const res = await pointProductPage({ data:{cateId:categoryList[i].id} , pageVO})
+                const api = systemStore.getIsAudit ? pointProductAuditPage : pointProductPage
+                const res = await api({ data:{cateId:categoryList[i].id} , pageVO})
                 categoryGoodsItem.goodsData = res.records
                 categoryGoodsItem.isHaveMore = res.total > 10;
                 categoryListGoods.value.push(categoryGoodsItem)
@@ -103,7 +106,8 @@ export default function useClassification(isShow){
     }
     // 获取我能兑商品
     const getExchangeGoods = (meIntegral)=>{
-        pointProductSearch({ data:{minPoints:0,maxPoints:meIntegral} , pageVO}).then(res=>{
+        const api = systemStore.getIsAudit ? pointProductAuditSearch : pointProductSearch
+        api({ data:{minPoints:0,maxPoints:meIntegral} , pageVO}).then(res=>{
             categoryListGoods.value[0].goodsData = res.records;
             categoryListGoods.value[0].isHaveMore = res.total > 10;
             

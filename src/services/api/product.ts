@@ -158,6 +158,12 @@ const enum PointProductApiEnum{
   get = '/applet/pointProduct/get',
   page = '/applet/pointProduct/page/cache',
   search = '/applet/pointProduct/page/search',
+  /** 审核模式根据积分商品ID查询详情 */
+  auditGet = '/applet/pointProduct/get/audit',
+  /** 审核模式分页查询积分商品 */
+  auditPage = '/applet/pointProduct/page/cache/audit',
+  /** 审核模式条件查询积分商品 */
+  auditSearch = '/applet/pointProduct/page/search/audit'
 }
 
 /**根据积分商品ID查询详情 */
@@ -179,6 +185,29 @@ export async function pointProductPage(params = {}){
 export async function pointProductSearch(params = {}){
 	return JRequest.post({
 		url:PointProductApiEnum.search,
+		params
+	})
+}
+
+/** 审核模式根据积分商品ID查询详情 */
+export async function pointProductAuditDetail(pointProductId:string){
+	return JRequest.get({
+		url:`${PointProductApiEnum.auditGet}?pointProductId=${pointProductId}`,
+	})
+}
+
+/** 审核模式分页查询积分商品(无搜索条件 商品走缓存) */
+export async function pointProductAuditPage(params = {}){
+	return JRequest.post({
+		url:PointProductApiEnum.auditPage,
+		params
+	})
+}
+
+/** 审核模式分页查询积分商品(搜索 商品不走缓存) */
+export async function pointProductAuditSearch(params = {}){
+	return JRequest.post({
+		url:PointProductApiEnum.auditSearch,
 		params
 	})
 }

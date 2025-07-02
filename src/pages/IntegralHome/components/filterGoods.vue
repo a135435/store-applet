@@ -17,6 +17,9 @@ import { ref, reactive, toRefs, onMounted } from 'vue';
 import waterfallFlow from "./waterfallFlow/index.vue"
 import { onLoad } from '@dcloudio/uni-app';
 import { getPointSift, getPointProduct } from "@/services/api/integralStore";
+import { pointProductAuditSearch } from "@/services/api/product"
+import { useSystemStoreWithoutSetup } from "@/stores/modules/system"
+const systemStore = useSystemStoreWithoutSetup()
 import LoadLoading from "@/components/LoadLoading/index.vue"
 const active = ref(0);
 const filterItems = ref([
@@ -62,8 +65,8 @@ const getPointProductFn = (index: number) => {
         })
     }
     loading.value = true
-    
-    getPointProduct({
+    const api = systemStore.getIsAudit ? pointProductAuditSearch : getPointProduct
+    api({
         data: params,
         pageVO
     }).then(res => {

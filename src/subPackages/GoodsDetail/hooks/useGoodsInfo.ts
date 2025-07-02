@@ -1,9 +1,11 @@
 import { ref, watch, computed, type StyleValue } from "vue";
-import { goodsDetail, pointProductDetail } from "@/services/api/product";
+import { goodsDetail, pointProductDetail, pointProductAuditDetail } from "@/services/api/product";
 import type { BtnType } from "@/subPackages/GoodsDetail/components/GoodsSkuModal/hooks/useCart";
 import { saleComputedSum, genSaleCount } from "@/utils/commonUtils";
 import { GoodsType, GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
 import { isNullOrUnDef } from "@/utils/isUtils";
+import { useSystemStoreWithoutSetup } from "@/stores/modules/system"
+const systemStore = useSystemStoreWithoutSetup()
 export default function () {
   const detailId = ref<string>(null);
   //商品数据
@@ -68,7 +70,7 @@ export default function () {
       uni.showLoading({ title: "加载中", mask: true });
       const api =
         existIntegral.value == GoodsExistIntegralEnum.Exist
-          ? pointProductDetail
+          ? systemStore.getIsAudit ? pointProductAuditDetail : pointProductDetail
           : goodsDetail;
       const res = await api(detailId.value);
       uni.hideLoading();

@@ -428,6 +428,7 @@ async function getGlobalConfigsFn() {
     systemStore.setIsUsingDistribution(res.isUsingDistribution)
     systemStore.setInstitutionName(res.institutionName)
     systemStore.setImSdkAppId(res.imSdkAppId)
+    systemStore.setIsAudit(res.isAudit || false)
   } catch (error) {
     console.log('getGlobalConfigs error:',error)
   }

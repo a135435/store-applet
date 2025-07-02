@@ -32,6 +32,8 @@ export interface SystemInterface{
     institutionName?:string
     /** imSdkAppId */
     imSdkAppId?:number
+    /** 是否审核模式 */
+    isAudit:boolean
 }
 export const systemStore = defineStore(StoreNamesEnum.system, {
     state: ():SystemInterface => {
@@ -48,7 +50,8 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
         sharingInfoKey:'',
         inviteKey:'',
         institutionName:'',
-        imSdkAppId:0
+        imSdkAppId:0,
+        isAudit:false
       };
     },
     actions: {
@@ -95,6 +98,9 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
       },
       setImSdkAppId(appId:number){
         this.imSdkAppId = appId
+      },
+      setIsAudit(value:boolean){
+        this.isAudit = value
       }
     },
     getters:{
@@ -112,6 +118,9 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
       },
       getImSdkAppId:(state):number=>{
         return state.imSdkAppId
+      },
+      getIsAudit:(state):boolean=>{
+        return state.isAudit
       }
     }
   });
