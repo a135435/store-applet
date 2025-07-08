@@ -15,11 +15,13 @@
 import { ref, reactive, toRefs, onMounted } from 'vue';
 // import goodsCard from "./goodsCard.vue";
 import waterfallFlow from "./waterfallFlow/index.vue"
-import { onLoad } from '@dcloudio/uni-app';
+import { onLoad, onShow } from '@dcloudio/uni-app';
 import { getPointSift, getPointProduct } from "@/services/api/integralStore";
 import { pointProductAuditSearch } from "@/services/api/product"
 import { useSystemStoreWithoutSetup } from "@/stores/modules/system"
 const systemStore = useSystemStoreWithoutSetup()
+import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
+const userStore = useUserInfoStoreWithoutSetup();
 import LoadLoading from "@/components/LoadLoading/index.vue"
 const active = ref(0);
 const filterItems = ref([
@@ -34,6 +36,8 @@ const goodsData = ref([])
 
 onLoad(() => {
     getPointSiftList()
+})
+onShow(() => {
     getPointProductFn(0)
 })
 const loading = ref<boolean>(false)
@@ -64,6 +68,8 @@ const getPointProductFn = (index: number) => {
             maxPoints: filterItems.value[index].maxPoints,
         })
     }
+   if (!userStore.token && !systemStore.getIsAudit) return
+
     loading.value = true
     const api = systemStore.getIsAudit ? pointProductAuditSearch : getPointProduct
     api({
