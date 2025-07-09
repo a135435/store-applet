@@ -62,8 +62,23 @@
 				<view class="leftIcon"><van-icon name="arrow" /></view>
 			</view>
 		</view>
+		<!-- 处方药完善用药人信息 -->
+		<view class="customerDrugUserInfo" >
+			<view class="title"><text style="color: red;">*</text>购买处方药，请完善用药人信息</view>
+			<van-field
+				v-model:value="idNo"
+				type="digit"
+				placeholder="请输入用药人身份证号"
+				border
+				@change="idNoInput"
+				class="idNo-field"
+				extra-event-params
+				customStyle="background: #f8f8f8;padding:0rpx 40rpx;"
+			/>
+		</view>
 		<view class="goodsInfo">
 			<view class="goodsInfoTitle">商品</view>
+			<ChineseMedicineCard/>
 			<view class="goodsItem" v-for="( item, index ) in goodsData" :key="index">
 				<view class="goodsImg">
 					<image :src="item.path" mode="aspectFill" />
@@ -154,6 +169,7 @@ import coins from "@/static/images/order/confirmOrder/coins.png"
 import cartLogo from "@/static/images/cart/logo.png";
 import integralPrice from "@/components/PriceModal/integralPrice.vue"
 import price from "@/components/PriceModal/price.vue";
+import ChineseMedicineCard from "../components/ChineseMedicineCard.vue"
 import { useDistributionStoreWithoutSetup } from "@/stores/modules/distribution"
 const distributionStore = useDistributionStoreWithoutSetup();
 const form_static = ref<boolean>(true);
@@ -186,7 +202,11 @@ const errors = {
 	mobile: true,
 	csWxNickname: true
 };
+/** 身份证号 */
+const idNo = ref<string>('')
+const idNoInput = ()=>{
 
+}
 onLoad((e) => {
 
 	const params = JSON.parse(decodeURIComponent(e.orderInfo))
@@ -568,6 +588,32 @@ page {
 				}
 			}
 		}
+	}
+	/** 处方药补充用药人信息 */
+	.customerDrugUserInfo{
+		@include boxGeneral();
+
+		.idNo-field {
+        background: #f8f8f8;
+        border-radius: 12rpx;
+
+        :deep(.van-field__control) {
+          font-size: 32rpx;
+          color: #333;
+          height: 88rpx;
+          line-height: 88rpx;
+        }
+
+        :deep(.van-field__body) {
+          border-radius: 12rpx;
+          border: none;
+        }
+
+        :deep(.van-field__control::placeholder) {
+          color: #c8c9cc;
+          font-size: 28rpx;
+        }
+      }
 	}
 
 	.goodsInfo {

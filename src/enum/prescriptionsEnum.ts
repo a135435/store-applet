@@ -55,3 +55,11 @@ export const enum DosageFrequency {
     /** 每周三次 */
     ThriceWeekly = 8
 }
+
+/** 处方单药品类型 */
+export const enum PrescriptionDrugType {
+    /** 西药处方 */
+    WesternMedicine = 2,
+    /** 中药处方 */
+    ChineseMedicine = 1,
+}

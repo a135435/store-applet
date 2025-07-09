@@ -10,16 +10,17 @@
         <view class="medicine-message-top-l">
           <text class="medicine-name">{{ item.productName}}</text>
           <text class="medicine-specification">
+            <text  v-if="prescriptionDrugType == PrescriptionDrugType.ChineseMedicine" >{{item.count}}</text>
             {{item.specName}}
           </text>
         </view>
-        <view class="medicine-message-top-r">
+        <view class="medicine-message-top-r" v-if="prescriptionDrugType != PrescriptionDrugType.ChineseMedicine" >
           <text class="medicine-measurement">
             X{{item.count}}
           </text>
         </view>
       </view>
-      <view class="medicine-message-bottom">
+      <view class="medicine-message-bottom"  v-if="prescriptionDrugType != PrescriptionDrugType.ChineseMedicine" >
         <view v-if="index !== props.Pharmaceutical_information_list.length - 1" class="medicine-message-dashed-line">
         </view>
         <view class="medicine-dose-frequency" :style="{'margin-left': index !== props.Pharmaceutical_information_list.length - 1?'0':'40rpx'}">
@@ -39,6 +40,23 @@
       </view>
     </view>
   </view>
+  <!-- 中药处方信息 -->
+  <view class="chinese-medicine-message" v-if="prescriptionDrugType == PrescriptionDrugType.ChineseMedicine" >
+    <view class="omit" v-if="rpSize && rpSize > 2" >. . .</view>
+    共{{ Pharmaceutical_information_list[0].chineseDosage || 0 }}剂  {{ getRouteProperty(Pharmaceutical_information_list[0],'routeOfAdministration',
+            'route')?routeOfAdministration_list[getRouteProperty([0],'routeOfAdministration',
+            'route')]:getRouteProperty(Pharmaceutical_information_list[0],'routeOfAdministrationOther',
+            'custRoute') }}
+
+            {{ getRouteProperty(Pharmaceutical_information_list[0],'frequencyOfAdministration',
+            'freq')?frequencyOfAdministration_list[getRouteProperty(Pharmaceutical_information_list[0],'frequencyOfAdministration',
+            'freq')]:getRouteProperty(Pharmaceutical_information_list[0],'frequencyOfAdministrationOther',
+            'custFreq') }}
+
+            每次{{Pharmaceutical_information_list[0].dosage}} {{dosageUnits_list[getRouteProperty(Pharmaceutical_information_list[0],'dosage',
+            'units')-1]}}
+
+  </view>
 </template>
 
 <script setup lang="ts">
@@ -46,9 +64,14 @@ import { computed,ref } from "vue";
 import medicineIcon from "@/static/images/user/medicalConsultation/medicineIcon.png"
 import type {presRpListDTO} from "@/components/PharmaceuticalInformation/hook/type";
 import pharmaceuticalInformation from "@/components/PharmaceuticalInformation/hook/pharmaceuticalInformation";
+import { PrescriptionDrugType } from "@/enum/prescriptionsEnum";
 const {routeOfAdministration_list, frequencyOfAdministration_list,dosageUnits_list,getRouteProperty} = pharmaceuticalInformation()
 interface Props {
   Pharmaceutical_information_list:presRpListDTO[];
+  /** 处方单药品类型 */
+  prescriptionDrugType:PrescriptionDrugType;
+  /** 原RP取药记录数 */
+  rpSize?:number;
 }
 const props = withDefaults(defineProps<Props>(),{
   Pharmaceutical_information_list: () => {
@@ -128,5 +151,14 @@ const props = withDefaults(defineProps<Props>(),{
       }
     }
   }
+}
+.chinese-medicine-message{
+  .omit{
+    color: #000000;
+  }
+  padding-left: 40rpx;
+  box-sizing: border-box;
+  font-size: 24rpx;
+  color: #999999;
 }
 </style>

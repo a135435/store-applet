@@ -1,5 +1,6 @@
 import type {presRpListDTO} from "@/components/PharmaceuticalInformation/hook/type"
 import type {PrescriptionStatus} from "@/enum/orderTypesEnum";
+import { PrescriptionDrugType } from "@/enum/prescriptionsEnum"
 
 export interface preObj{
     //处方ID
@@ -29,7 +30,11 @@ export interface preObj{
     //药师签名照片（固化字段）
     pharmacistSignImg: string,
     // 取药记录
-    presRpList: presRpListDTO[]
+    presRpList: presRpListDTO[],
+    /** 处方单药品类型 */
+    type:PrescriptionDrugType,
+    /** 原RP取药记录数 */
+    rpSize:number
 }
 
 export  interface  preCard{

@@ -51,12 +51,15 @@
           </view>
         </view>
       </view>
-      <view class="pre-detail-card" style="padding-right: 184rpx;">
+      <view class="pre-detail-card" >
         <view class="pre-title">
           <view class="pre-title-icon"></view>
           处方信息
         </view>
-        <PharmaceuticalInformation :Pharmaceutical_information_list = "model.presRpList"></PharmaceuticalInformation>
+        <view style="padding-right: 184rpx;" v-if="model.type == PrescriptionDrugType.WesternMedicine" >
+          <PharmaceuticalInformation :Pharmaceutical_information_list = "model.presRpList" ></PharmaceuticalInformation>
+        </view>
+         <chineseMedicine v-else :rpList="model.presRpList" />
       </view>
       <view class="pre-detail-bottom">
         <view class="pre-detail-bottom-signature">
@@ -107,10 +110,12 @@
 </template>
 
 <script lang="ts" setup>
+import { PrescriptionDrugType } from "@/enum/prescriptionsEnum"
 import { ref } from "vue";
 import {onLoad, onShow} from "@dcloudio/uni-app";
 import {GetFormulary, MyPrescript} from '@/services/api/prescription';
 import PharmaceuticalInformation from "@/components/PharmaceuticalInformation/index.vue";
+import chineseMedicine from "@/subPackages/Prescription/ListOfPrescriptions/components/chineseMedicine.vue";
 import medicalDoctor from "@/static/images/user/medicalConsultation/medicalDoctor.png"
 import type {preObj} from "@/subPackages/Prescription/ListOfPrescriptions/hooks/type";
 import pre from "@/subPackages/Prescription/ListOfPrescriptions/hooks/prescriptions"

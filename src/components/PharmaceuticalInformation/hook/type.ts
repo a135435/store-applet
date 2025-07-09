@@ -36,5 +36,14 @@ export interface presRpListDTO {
     //剂量单位
     units?: number,
     //购买数量
-    count: number
+    count: number,
+    /**
+     * 药品的医嘱
+     */
+    advice?: string;
+    /**
+     * 中药剂数：西药无此属性，中药必填此参数
+     */
+    chineseDosage?: number;
+
 }

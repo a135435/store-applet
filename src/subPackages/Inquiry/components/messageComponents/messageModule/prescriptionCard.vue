@@ -21,7 +21,7 @@
       <view class="prescription-card-body-item">
         <view class="prescription-card-body-item-title">Rp</view>
         <view class="prescription-card-body-item-content">
-          <PharmaceuticalInformation :Pharmaceutical_information_list="prescriptionCardData.presRpList" />
+          <PharmaceuticalInformation :Pharmaceutical_information_list="prescriptionCardData.presRpList" :prescriptionDrugType="prescriptionCardData.type" :rpSize="prescriptionCardData.rpSize" />
         </view>
       </view>
       <van-divider custom-style="margin: 20rpx 0;" />
@@ -45,6 +45,7 @@ import { navigateTo } from "@/routes/utils/navigateUtils";
 import { RouteName } from "@/routes/enums/routeNameEnum";
 import { PresConfirmOrder } from "@/services/api/Order";
 import { CustomMessageTypeEnum } from "@/enum/IM";
+import { PrescriptionDrugType } from "@/enum/prescriptionsEnum";
 import { CustomMessage } from "@/utils/imSdkUtils/sdkUtils";
 const props = withDefaults(defineProps<{
     payload: CustomMessage['payload']
