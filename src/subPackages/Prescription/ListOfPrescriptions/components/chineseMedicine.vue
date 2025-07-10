@@ -49,7 +49,7 @@
     </view>
     <!-- 中药处方信息 -->
   <view class="chinese-medicine-message" >
-    共{{ rpList[0].chineseDosage || 0 }}剂  {{ getRouteProperty(rpList[0],'routeOfAdministration',
+    共{{ rpList[0].chineseDosageCount || 0 }}剂  {{ getRouteProperty(rpList[0],'routeOfAdministration',
             'route')?routeOfAdministration_list[getRouteProperty([0],'routeOfAdministration',
             'route')]:getRouteProperty(rpList[0],'routeOfAdministrationOther',
             'custRoute') }}
@@ -59,8 +59,8 @@
             'freq')]:getRouteProperty(rpList[0],'frequencyOfAdministrationOther',
             'custFreq') }}
 
-            每次{{rpList[0].dosage}} {{dosageUnits_list[getRouteProperty(rpList[0],'dosage',
-            'units')-1]}}
+            每次{{rpList[0].dosage}} {{dosageUnits_list[getRouteProperty(rpList[0],'units',
+            'dosageUnits')-1]}}
 
   </view>
   </view>

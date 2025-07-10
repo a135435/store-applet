@@ -63,7 +63,7 @@
 			</view>
 		</view>
 		<!-- 处方药完善用药人信息 -->
-		<view class="customerDrugUserInfo" >
+		<view class="customerDrugUserInfo" v-if="needIdCard" >
 			<view class="title"><text style="color: red;">*</text>购买处方药，请完善用药人信息</view>
 			<van-field
 				v-model:value="idNo"
@@ -78,21 +78,30 @@
 		</view>
 		<view class="goodsInfo">
 			<view class="goodsInfoTitle">商品</view>
-			<ChineseMedicineCard/>
-			<view class="goodsItem" v-for="( item, index ) in goodsData" :key="index">
-				<view class="goodsImg">
-					<image :src="item.path" mode="aspectFill" />
-				</view>
-				<view class="goodsItemInfo">
-					<view class="goodsName">{{ productStr(item) }}</view>
-					<view class="goodsSku" v-if="item.type == 3 || isIntegral">{{ item.specName }}</view>
-					<view class="priceAndNum">
-						<integralPrice :integral="item.exchangePoints" :money="item.exchangePrice" v-if="isIntegral" />
-						<price :price="getPriceOractivity(item)" large-size="36rpx" small-size="24rpx" v-else />
-						<view class="goodsNumber"><van-icon name="cross" />{{ item.count }}</view>
+			<chineseMedicineCard
+				v-if="goodsData[0]?.medicineType == PrescriptionDrugType.ChineseMedicine"
+				:medicineInfo="{
+					price:chineseMedicineUnitPrice,
+					dosage:goodsData[0]?.chineseDosageCount,
+					prescriptionId:presId
+				}"
+			/>
+			<template v-else >	
+				<view class="goodsItem" v-for="( item, index ) in goodsData" :key="index">
+					<view class="goodsImg">
+						<image :src="item.path" mode="aspectFill" />
 					</view>
-				</view>
+					<view class="goodsItemInfo">
+						<view class="goodsName">{{ productStr(item) }}</view>
+						<view class="goodsSku" v-if="item.type == 3 || isIntegral">{{ item.specName }}</view>
+						<view class="priceAndNum">
+							<integralPrice :integral="item.exchangePoints" :money="item.exchangePrice" v-if="isIntegral" />
+							<price :price="getPriceOractivity(item)" large-size="36rpx" small-size="24rpx" v-else />
+							<view class="goodsNumber"><van-icon name="cross" />{{ item.count }}</view>
+						</view>
+					</view>
 			</view>
+			</template>
 		</view>
 		<!-- <view class="recipeInfo" v-if="!!presId && isUnOnlinePres != 1">
 			<view class="closeRecipeInfo" v-if="isShowrecipeInfo" @click="isShowrecipeInfo = false">
@@ -169,8 +178,9 @@ import coins from "@/static/images/order/confirmOrder/coins.png"
 import cartLogo from "@/static/images/cart/logo.png";
 import integralPrice from "@/components/PriceModal/integralPrice.vue"
 import price from "@/components/PriceModal/price.vue";
-import ChineseMedicineCard from "../components/ChineseMedicineCard.vue"
+import chineseMedicineCard from "../components/ChineseMedicineCard.vue"
 import { useDistributionStoreWithoutSetup } from "@/stores/modules/distribution"
+import { PrescriptionDrugType } from "@/enum/prescriptionsEnum";
 const distributionStore = useDistributionStoreWithoutSetup();
 const form_static = ref<boolean>(true);
 import { IsPrescription } from "../type";
@@ -204,8 +214,8 @@ const errors = {
 };
 /** 身份证号 */
 const idNo = ref<string>('')
-const idNoInput = ()=>{
-
+const idNoInput = (e)=>{
+	idNo.value = e.detail.value
 }
 onLoad((e) => {
 
@@ -232,6 +242,8 @@ onLoad((e) => {
 	returnPoints.value = params?.returnPoints
 	requestNo.value = params['request-no']
 	presId.value = !!params.presId && params.presId
+	needIdCard.value = params.needIdCard || false;
+	chineseMedicineUnitPrice.value = params.chineseMedicineUnitPrice || 0;
 	// GetPresctiptDetailFn()
 	uni.$on('getAddress', (data) => {
 		const addressInfo = data
@@ -301,6 +313,8 @@ const totalPoints = ref<number>(0)			// 总积分
 const returnPoints = ref<number>(0)			// 返还积分
 const isPrescription = ref<boolean>(false)	// 是否处方单
 const presVersionType = ref<number>(0)		// 问诊下处方单
+const needIdCard = ref<boolean>(false)		// 是否需要补充身份证信息
+const chineseMedicineUnitPrice = ref<number>(0)		// 中药材单价
 // 获取处方单详情  (1.2.0版本不在展示处方信息)
 // const GetPresctiptDetailFn = () => {
 // 	if (!presId.value || isUnOnlinePres.value == 1) return
@@ -309,8 +323,19 @@ const presVersionType = ref<number>(0)		// 问诊下处方单
 // 	})
 // }
 
-const payFn = async () => {
+/** 校验身份证号码 */
+const checkIdCard = ()=>{
+	const reg = /(^\d{15}$)|(^\d{18}$)|(^\d{17}(\d|X|x)$)/
+	console.log(idNo.value, 'idNo.value',reg.test(idNo.value));
+	
+	return reg.test(idNo.value)	
+}
 
+const payFn = async () => {
+	if (needIdCard.value && !checkIdCard()) {
+		await uni.showToast({ title: `请输入正确的身份证号码`, mask: true, icon: "none", });
+		return;
+	}
 	if (goodsData.value[0]?.isVirtual == 1) {
 		if (!defaultAddress.name || !defaultAddress.csWxNickname || !defaultAddress.mobile) {
 			form_static.value = false;
@@ -334,7 +359,9 @@ const payFn = async () => {
 		payType: 1,
     	sharingInfo:distributionStore.isDistributionScene ? distributionStore.distributorId : sharingInfo.value,
 		...(presId.value ? { presId: presId.value } : {}),
-		presVersionType:presVersionType.value
+		presVersionType:presVersionType.value,
+		needIdCard:needIdCard.value,
+		idNo:idNo.value
 	}
 	reuseNum.value = 0
 	uni.showLoading({ mask: true,title:'正在提交订单...' })

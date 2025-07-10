@@ -53,8 +53,8 @@
             'freq')]:getRouteProperty(Pharmaceutical_information_list[0],'frequencyOfAdministrationOther',
             'custFreq') }}
 
-            每次{{Pharmaceutical_information_list[0].dosage}} {{dosageUnits_list[getRouteProperty(Pharmaceutical_information_list[0],'dosage',
-            'units')-1]}}
+            每次{{Pharmaceutical_information_list[0].dosage}}{{dosageUnits_list[getRouteProperty(Pharmaceutical_information_list[0],'units',
+            'dosageUnits')-1]}}
 
   </view>
 </template>

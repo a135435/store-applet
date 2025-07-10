@@ -136,7 +136,8 @@
               <view class="details-title" style="margin-bottom: 20rpx">商品信息</view>
             </van-col>
           </van-row>
-          <van-row v-for="(item,index) in OrderData.orderItemDTOList" :key="index">
+          <template v-if="OrderData.orderItemDTOList[0].medicineType != PrescriptionDrugType.ChineseMedicine" >
+            <van-row v-for="(item,index) in OrderData.orderItemDTOList" :key="index">
             <van-col span="5">
               <van-image radius="16rpx" width="112rpx" fit="contain" height="112rpx" :src="item.productImgPath" />
             </van-col>
@@ -161,6 +162,18 @@
               </van-row>
             </van-col>
           </van-row>
+          </template>
+          <view
+            style="margin-bottom: 10rpx;"
+            v-else>
+            <chineseMedicineCard 
+            :medicine-info="{
+              price:OrderData.chineseMedicineUnitPrice || 0,
+              dosage:OrderData.orderItemDTOList[0].count,
+              prescriptionId:OrderData.presId
+            }"
+          />
+          </view>
           <van-row>
             <van-col span="24">
               <view v-if="OrderData.status == OrderStatusEnum.Unpaid" class="details-price" style="float: right">待付款￥{{OrderData.money / 100}}</view>
@@ -419,6 +432,8 @@ import { PrescriptionStatus,OrderGoodsAttribute } from "@/enum/orderTypesEnum";
 import  useConfirmOrder  from "@/subPackages/Order/hooks/useConfirmOrder";
 const { toViewPrescription } = useConfirmOrder()
 import { usePrescriptionOrderSteps } from "@/subPackages/Order/hooks/usePrescriptionOrderSteps";
+import chineseMedicineCard from "../components/ChineseMedicineCard.vue"
+import { PrescriptionDrugType } from "@/enum/prescriptionsEnum";
 const { isShowPrescriptionSteps } = usePrescriptionOrderSteps();
 const { jumpToUrl } = useCommon()
 const { getRectSizeInfo, rectInfo } = userRectInfo()

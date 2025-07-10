@@ -98,6 +98,7 @@ const handlePay = () => {
         presVersionType:1
       }
     })
+    uni.hideLoading()
   }).catch(err => {
     uni.hideLoading()
     let error;

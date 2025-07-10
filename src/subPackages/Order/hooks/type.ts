@@ -24,7 +24,9 @@ export interface card_list {
         minutes:0,
         seconds:0
     },
-    attribute:OrderGoodsAttribute
+    attribute:OrderGoodsAttribute,
+    /** 中药单价(每剂) */
+    chineseMedicineUnitPrice?:number;
 }
 
 export interface afterSale_list {
@@ -232,6 +234,8 @@ interface AppletOrderItemDTO{
     upper?: number | null;
     exchangePoints?: number | null;
     exchangePrice?: number | null;
+    /** 药品类型 1=中药 2=西药 */
+    medicineType?: number | null;
 }
 
 interface OrderItemDTO {

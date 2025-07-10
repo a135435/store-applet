@@ -178,6 +178,8 @@ export default function () {
         upper: 0,
         // 商品类型 1=药品；2=疗法；3=普通商品
         type: 0,
+        /** 药品类型 1=中药 2=西药 */
+        medicineType: 0
     }]
     //订单列表
     const order_List = [{
@@ -296,7 +298,9 @@ export default function () {
         // 处方单状态
         presStatus: PrescriptionStatus.NonPrescription,
         // 处方单链接 stores:自研系统
-        presLink: ''
+        presLink: '',
+        /** 中药单价(每剂) */
+        chineseMedicineUnitPrice:0
     }
     // 物流状态数据列表
     const order_completeType = [

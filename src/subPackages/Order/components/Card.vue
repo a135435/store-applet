@@ -24,7 +24,7 @@
         </view>
       </view>
       <view @click="jumpToDetails(item.code,item.type)">
-        <view class="card">
+        <view class="card" v-if="item.orderItemDTOList[0].medicineType != PrescriptionDrugType.ChineseMedicine" >
           <view class="card-left">
             <van-image width="112rpx" fit="contain" height="112rpx" radius="16rpx" :src="item.orderItemDTOList[0].productImgPath" />
           </view>
@@ -54,6 +54,18 @@
               </view>
             </view>
           </view>
+        </view>
+        <view
+        class="chineseMedicineCard"
+        v-else>
+          <chineseMedicineCard 
+            :is-show-detail="false" 
+            :medicine-info="{
+              price:item.chineseMedicineUnitPrice || 0,
+              dosage:item.orderItemDTOList[0].count,
+              prescriptionId:item.presId
+            }"
+          />
         </view>
       </view>
       <view class="item-bottom">
@@ -139,6 +151,8 @@
 import logistics from "@/subPackages/Order/components/Logistics.vue";
 import {ref} from "vue";
 import TipModal from "@/subPackages/Order/components/Tip.vue";
+import chineseMedicineCard from "../components/ChineseMedicineCard.vue"
+import { PrescriptionDrugType } from "@/enum/prescriptionsEnum";
 import {
   CancelOrder,
   ConfirmSign,
@@ -583,6 +597,13 @@ const showModelClick = (code:string) =>{
   display: flex;
   justify-content: space-between;
   margin: 10rpx 0;
+}
+.chineseMedicineCard{
+  border-radius: 16rpx;
+  background: #F8F8F8;
+  padding: 24rpx;
+  box-sizing: border-box;
+  margin: 10rpx 0rpx;
 }
 .card-right{
   display: flex;
