@@ -7,6 +7,11 @@ export const S:RoutesMap = {
         "style": {
             "navigationBarTitleText": "内容详情",
             "enablePullDownRefresh": false,
+            "mp-weixin": {
+                "usingComponents": {
+                    "vod-player": "plugin://vodPlugin/player"
+                }
+            }
         }
     },
     [RouteName.SWebView]:{

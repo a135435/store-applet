@@ -197,6 +197,7 @@ export const prodConfig: PagesConfig = {
       "van-config-provider": "/wxcomponents/vant/config-provider/index",
       "van-skeleton": "/wxcomponents/vant/skeleton/index",
       "van-sticky": "/wxcomponents/vant/sticky/index",
+      "vision-player": "plugin://visionPlayer/vision-player"
     },
   },
   tabBar: {
