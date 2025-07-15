@@ -85,6 +85,7 @@
 					dosage:goodsData[0]?.chineseDosageCount,
 					prescriptionId:presId
 				}"
+				:is-show-detail="false"
 			/>
 			<template v-else >	
 				<view class="goodsItem" v-for="( item, index ) in goodsData" :key="index">
