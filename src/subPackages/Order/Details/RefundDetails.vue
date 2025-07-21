@@ -262,7 +262,7 @@ const save = () => {
       icon: "none",
     });
     return
-  }else if (Number(form.value.refundAmount.replace('￥','')) * 100 > order.value.money){
+  }else if ((Number(form.value.refundAmount.replace('￥','')) * 100).toFixed(0) > order.value.money){
     uni.showToast({
       title: "退款金额不能大于订单总金额!",
       mask: true,
