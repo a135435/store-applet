@@ -47,7 +47,7 @@
                         round 
                         color="#4051FF"
                         block 
-                        @click="()=>closePopup(true,'mch')"
+                        @click="()=>closePopup(true)"
                         style="width:100%"
                     >
                         <view class="footer-btn">
@@ -828,18 +828,7 @@ const btnTextComputed = computed(()=>{
 })
 
 
-async function closePopup(isCheckFollow,type?: string){
-    // 答题成功后点击立即收下，触发红包领取
-    if (type === 'mch' && isAnswerCorrectRef.value && popupStatusReactive.type === JPopupNoticeTypeEnum.answerSuccess) {
-        try {
-            await loadHbData()
-            if (isCanAutoConfirmComputed.value) {
-                await handleAutoConfirmClick()
-            }
-        } catch (e) {
-            console.log('红包领取失败:', e)
-        }
-    }
+async function closePopup(isCheckFollow,){
     if(popupStatusReactive.isCanClose){
         popupStatusReactive.show = false
     }
@@ -1199,6 +1188,17 @@ async function answerSubmit(valueMap){
             popupStatusReactive.type = JPopupNoticeTypeEnum.answerSuccessNoHB
             popupStatusReactive.show = true
             // checkWXOfficalFollowStatus()
+            // 答题成功后点击立即收下，触发红包领取
+            if (isAnswerCorrectRef.value) {
+                try {
+                    await loadHbData()
+                    if (isCanAutoConfirmComputed.value) {
+                        await handleAutoConfirmClick()
+                    }
+                } catch (e) {
+                    console.log('红包领取失败:', e)
+                }
+            }
         }
         else{
             isAnswerCorrectRef.value = false
