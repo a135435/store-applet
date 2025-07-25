@@ -1188,12 +1188,11 @@ async function answerSubmit(valueMap){
             popupStatusReactive.type = JPopupNoticeTypeEnum.answerSuccessNoHB
             popupStatusReactive.show = true
             // checkWXOfficalFollowStatus()
-            // 答题成功后点击立即收下，触发红包领取
             try {
+                setTimeout(async() => {
                     await loadHbData()
-                if (isCanAutoConfirmComputed.value(courseDetailReactive.id)) {
-                    await handleAutoConfirmClick()
-                }
+                    await handleAutoConfirmClick(courseDetailReactive.id)
+                }, 1000);
             } catch (e) {
                 console.log('红包领取失败:', e)
             }

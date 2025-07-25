@@ -49,7 +49,7 @@ export function useHbCenter(){
         if (targetItem) {
             await handleConfirmClick(targetItem);
         } else {
-            messages.createMessageError('暂无奖励可领取');
+            // messages.createMessageError('暂无奖励可领取');
         }
     }   
     /** 点击领取 */
