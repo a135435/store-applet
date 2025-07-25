@@ -23,20 +23,33 @@ export function useHbCenter(){
             isDataLoading.value = false
         }
     }
-    const isCanAutoConfirmComputed = computed(()=>{
-        return isArray(dataListRef.value) && dataListRef.value.length && dataListRef.value[0].status == 11
-    })
+    const isCanAutoConfirmComputed = computed(() => {
+        return (courseId) => { 
+            if (!isArray(dataListRef.value) || !dataListRef.value.length) {
+                return false;
+            }
+            
+            return dataListRef.value.some(item => 
+                (!courseId || item.courseId == courseId) && item.status == 11
+            )
+        };
+    }); 
     /** 点击自动领取 */
     async function handleAutoConfirmClick(courseId?: string){
-        if(isCanAutoConfirmComputed.value){
-            // 如果传入了课程ID，需要匹配才触发
-            if(courseId && dataListRef.value[0].courseId !== courseId){
-                return
-            }
-            await handleConfirmClick(dataListRef.value[0])
+        if (!isArray(dataListRef.value) || !dataListRef.value.length) {
+            // messages.createMessageError('暂无奖励可领取');
+            return;
         }
-        else{
-            messages.createMessageError('暂无奖励可领取')
+        
+        // 循环查找匹配的课程ID
+        const targetItem = dataListRef.value.find(item => 
+            (!courseId || item.courseId === courseId) && item.status == 11
+        );
+        
+        if (targetItem) {
+            await handleConfirmClick(targetItem);
+        } else {
+            messages.createMessageError('暂无奖励可领取');
         }
     }   
     /** 点击领取 */

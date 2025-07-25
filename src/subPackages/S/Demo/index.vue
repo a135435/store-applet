@@ -552,7 +552,7 @@ onMounted(async ()=>{
     if(isShowConfirmBubbleRef.value && courseDetailReactive.isCorrect){
         try {
             await loadHbData()
-            if (isCanAutoConfirmComputed.value) {
+            if (isCanAutoConfirmComputed.value(courseDetailReactive.id)) {
                 await handleAutoConfirmClick(courseDetailReactive.id)
             }
         } catch (e) {
@@ -1191,7 +1191,7 @@ async function answerSubmit(valueMap){
             // 答题成功后点击立即收下，触发红包领取
             try {
                     await loadHbData()
-                if (isCanAutoConfirmComputed.value) {
+                if (isCanAutoConfirmComputed.value(courseDetailReactive.id)) {
                     await handleAutoConfirmClick()
                 }
             } catch (e) {
