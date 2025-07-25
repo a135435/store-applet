@@ -176,7 +176,7 @@ import { createCacheStorage } from '@/utils/S/cache/storage';
 import { CacheConfig } from '@/utils/S/cache/config';
 import { MediaEventEnum } from '@/subPackages/S/components/JMedia/hooks/useMedia';
 import { useUserStore } from '@/stores/S/user';
-import { isNumber, isObject, isString } from '@/utils/S/isUtils';
+import { isNumber, isObject, isString , isNullStringOrNullOrUnDef } from '@/utils/S/isUtils';
 import {useExamSystemVar} from "./hooks/useExamSystemVar"
 import { useCourseId } from './hooks/useCourseId';
 import { useExamDetail,CoursePlayType } from '../../../hooks/S/useExamDeatil';
@@ -542,7 +542,6 @@ onMounted(async ()=>{
 
         }
     }
-    console.log('courseDetailReactive.mchType',courseDetailReactive.mchType);
     isShowConfirmBubbleRef.value = courseDetailReactive.status == CourseStatusEnum.success && courseDetailReactive.mchType == 'new'
 
     if(!MCHConfirmLinkRef.value){
@@ -1086,22 +1085,30 @@ async function answerSubmit(valueMap){
                 // router.push(routesMap[RoutesName.ExamPromoteResult])
             }
             else{
-                // if(!isNullStringOrNullOrUnDef(resp.mchType)){
-                //     isShowConfirmBubbleRef.value = resp.mchType == 'new'?true:false
-                // }
-                // if(isShowConfirmBubbleRef.value){
-                //     if(!MCHConfirmLinkRef.value){
-                //         await getMCHConfirmLink()
-                //     }
-                //     const url = MCHConfirmLinkRef.value.replace('/transConfirm',`/transConfirm/${createDummyId()}`)
-                //     if(isIOSEnv()){
-                //         redictPageDialog(url,'奖励中心')
-                //     }
-                //     else{
-                //         window.open(url)
-                //     }
-                //     return
-                // }
+                if(!isNullStringOrNullOrUnDef(resp.mchType)){
+                    isShowConfirmBubbleRef.value = resp.mchType == 'new'?true:false
+                }
+                if(isShowConfirmBubbleRef.value){
+                    try {
+                        setTimeout(async() => {
+                            await loadHbData()
+                            await handleAutoConfirmClick(courseDetailReactive.id)
+                        }, 2000);
+                    } catch (e) {
+                        console.log('红包领取失败:', e)
+                    }
+                    // if(!MCHConfirmLinkRef.value){
+                    //     await getMCHConfirmLink()
+                    // }
+                    // const url = MCHConfirmLinkRef.value.replace('/transConfirm',`/transConfirm/${createDummyId()}`)
+                    // if(isIOSEnv()){
+                    //     redictPageDialog(url,'奖励中心')
+                    // }
+                    // else{
+                    //     window.open(url)
+                    // }
+                    // return
+                }
                 const hbAmount = Number(examAnswerStatusReactive.answerMoney)
                 if(!examSystemVarReactive.isShowHbAmount || (!isNaN(hbAmount) && !hbAmount)){
                     popupStatusReactive.isCanClose = true
@@ -1188,14 +1195,6 @@ async function answerSubmit(valueMap){
             popupStatusReactive.type = JPopupNoticeTypeEnum.answerSuccessNoHB
             popupStatusReactive.show = true
             // checkWXOfficalFollowStatus()
-            try {
-                setTimeout(async() => {
-                    await loadHbData()
-                    await handleAutoConfirmClick(courseDetailReactive.id)
-                }, 1000);
-            } catch (e) {
-                console.log('红包领取失败:', e)
-            }
         }
         else{
             isAnswerCorrectRef.value = false

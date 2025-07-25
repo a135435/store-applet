@@ -6,7 +6,7 @@ const enum MemberHBApi{
 }
 export function getRewardInfo(id:string){
     return JRequest.get<string>({
-        url:MemberHBApi.getReward,
+        url:sPlatformUrl(MemberHBApi.getReward),
         params:{id}
     });
 }

@@ -9,7 +9,7 @@ const userStore = useUserStoreWithoutSetup()
 const dataListRef = ref<Array<FindMemberHbItem>>([])
 const isDataLoading = ref(false)
 const { confirmTransfer, isNotSupportRef } = useWXPayMCHConfirm()
-const messages = useMessages()
+const {createMessageError,createMessageSuccess} = useMessages()
 
 export function useHbCenter(){
     /** 加载数据 */
@@ -37,7 +37,6 @@ export function useHbCenter(){
     /** 点击自动领取 */
     async function handleAutoConfirmClick(courseId?: string){
         if (!isArray(dataListRef.value) || !dataListRef.value.length) {
-            // messages.createMessageError('暂无奖励可领取');
             return;
         }
         
@@ -48,8 +47,6 @@ export function useHbCenter(){
         
         if (targetItem) {
             await handleConfirmClick(targetItem);
-        } else {
-            // messages.createMessageError('暂无奖励可领取');
         }
     }   
     /** 点击领取 */
@@ -64,17 +61,17 @@ export function useHbCenter(){
                     })
                 }
                 catch (e) {
-                    messages.createMessageError(e)
+                    createMessageError(e)
                     return
                 }
                 console.log('领取成功')
                 await getRewardInfo(data.hbRecordId)
-                messages.createMessageSuccess('领取成功')
+                createMessageSuccess('领取成功')
                 // 刷新数据
                 await loadHbData()
             }
             catch (e) {
-                messages.createMessageError(e)
+                createMessageError(e)
                 return
             }
         }

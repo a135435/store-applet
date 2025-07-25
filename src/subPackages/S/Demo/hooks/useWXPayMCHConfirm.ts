@@ -10,21 +10,21 @@ export function useWXPayMCHConfirm(){
                   mchId,
                   appId,
                   package:decodeUrlMultipleTimes(packageStr as string),
-                  success: (res) => {
+                  success(res) {
                     console.log('success:', res);
-                    if (res.err_msg === 'requestMerchantTransfer:ok') {
+                    if(res.errMsg === 'requestMerchantTransfer:ok'){
                         resolve(true)
-                      }
-                      else if(res.err_msg === 'requestMerchantTransfer:fail'){
-                        reject('领取失败')
-                      }
-                      else{
-                        reject(res.err_msg)
-                      }
+                    }
+                    else if(res.err_msg === 'requestMerchantTransfer:fail'){
+                      reject('领取失败')
+                    }
+                    else{
+                      reject(res.err_msg)
+                    }
                   },
-                  fail: (res) => {
-                    console.log('fail:', res);
-                  },
+                  fail(err) {
+                    console.log('fail:', err);
+                  }
                 });
               } else {
                 wx.showModal({
