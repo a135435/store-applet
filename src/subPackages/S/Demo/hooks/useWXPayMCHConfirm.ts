@@ -9,7 +9,7 @@ export function useWXPayMCHConfirm(){
                 wx.requestMerchantTransfer({
                   mchId,
                   appId,
-                  package:  decodeUrlMultipleTimes(packageStr as string),
+                  package:decodeUrlMultipleTimes(packageStr as string),
                   success: (res) => {
                     console.log('success:', res);
                     if (res.err_msg === 'requestMerchantTransfer:ok') {

@@ -549,7 +549,7 @@ onMounted(async ()=>{
         await getMCHConfirmLink()
     }
     // 页面初始化时检查红包
-    if(isShowConfirmBubbleRef.value && examAnswerStatusReactive.isCanAnswer){
+    if(isShowConfirmBubbleRef.value && courseDetailReactive.isCorrect){
         try {
             await loadHbData()
             if (isCanAutoConfirmComputed.value) {
@@ -1189,15 +1189,13 @@ async function answerSubmit(valueMap){
             popupStatusReactive.show = true
             // checkWXOfficalFollowStatus()
             // 答题成功后点击立即收下，触发红包领取
-            if (isAnswerCorrectRef.value) {
-                try {
+            try {
                     await loadHbData()
-                    if (isCanAutoConfirmComputed.value) {
-                        await handleAutoConfirmClick()
-                    }
-                } catch (e) {
-                    console.log('红包领取失败:', e)
+                if (isCanAutoConfirmComputed.value) {
+                    await handleAutoConfirmClick()
                 }
+            } catch (e) {
+                console.log('红包领取失败:', e)
             }
         }
         else{
