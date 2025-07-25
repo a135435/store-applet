@@ -47,7 +47,7 @@
                         round 
                         color="#4051FF"
                         block 
-                        @click="()=>closePopup(true)"
+                        @click="()=>closePopup(true,'mch')"
                         style="width:100%"
                     >
                         <view class="footer-btn">
@@ -142,7 +142,17 @@
     </div>
     </JLoadingWrapper>
     <!-- <JAnswerPointAndHbPopup ref="JAnswerPointAndHbPopupRef" /> -->
-
+    <!-- <van-floating-bubble
+            v-if="isShowConfirmBubbleRef"
+            class="WXPayMCHConfirmBubble"
+            v-model:offset="bubbleOffsetRef"
+            axis="xy"
+            icon="chat"
+            magnetic="x"
+            style=" overflow: unset !important;z-index: 20;"
+        >
+        <WXPayMCHConfirm/>
+    </van-floating-bubble> -->
     
 
 </view>
@@ -177,10 +187,12 @@ import { useLocalTimeCalibration } from './hooks/useLocalTimeCalibration';
 import { useAnswerStatus } from './hooks/useAnswerStatus';
 
 import { useComment } from './components/CourseCommentWrapper/hooks/useComment';
-
+import { useMCHConfirmLink } from '@/components/S/WXPayMCHConfirm/hooks/useMCHConfirmLink';
+import { useHbCenter } from "./hooks/useHbCenter"
 /** 相关组件 */
 
 import {JPointsNoticeV2TypeEnum} from "@/subPackages/S/components/JPointNoticeV2/type";
+// import WXPayMCHConfirm from "@/components/S/WXPayMCHConfirm/index.vue"
 import { isAfterCourseSyncReturn, isAlreadyGetHBTodayReturn, isHBAndPointsReturn, isNewHBRulesBanedReturn, isOldHBRulesBanedReturn } from './utils/answerReturnAssert';
 import { onShareAppMessage } from "@dcloudio/uni-app";
 import { useDemoShareStateState } from "@/subPackages/S/components/DemoShareBtn/useDemoShareStateState";
@@ -188,6 +200,7 @@ const activitityOperationRef = ref()
 const JAnswerPointAndHbPopupRef = ref();
 
 const testref = ref(true)
+const { loadHbData, handleAutoConfirmClick, isCanAutoConfirmComputed } = useHbCenter()
 
 const JPointsNoticeV2Reactive = reactive({
     show:false,
@@ -235,9 +248,10 @@ const {getDateAfterCalibrationFormat,getDateAfterCalibration} = useLocalTimeCali
 const {examSystemVarReactive,getExamSystemVar} = useExamSystemVar()
 const {examAnswerStatusReactive,setExamAnswerStatusVal} = useAnswerStatus()
 const { setVideoEndOnThisTurn,nowVideoTimeRef} = useExamStat()
-const {createCommentEvent,isKickedOutRef} = useComment()
+const {createCommentEvent} = useComment()
 const { courseId } = useCourseId()
 const {isQWCourseComputed,isQWCodeAuthRef,isSetActiveIdRef,updateShareActivityId,setisSetActiveIdRef} = useDemoShareStateState()
+const { MCHConfirmLinkRef,getMCHConfirmLink} = useMCHConfirmLink()
 const { 
     examRoomConfigReactive, 
     courseDetailReactive, 
@@ -250,6 +264,8 @@ const {
     startCheckCourseEndTimer  
 } = useExamDetail()
 const {createMessageError} = useMessages()
+const isShowConfirmBubbleRef = ref(false)
+// const bubbleOffsetRef = ref({ x: window.innerWidth - 65, y: window.innerHeight * 0.5});
 // const examAnswerStatusReactive:ExamAnswerStatus = reactive({
 //     isMediaEnd:false,
 //     isAlreadyAnswer:false,
@@ -526,7 +542,23 @@ onMounted(async ()=>{
 
         }
     }
+    console.log('courseDetailReactive.mchType',courseDetailReactive.mchType);
+    isShowConfirmBubbleRef.value = courseDetailReactive.status == CourseStatusEnum.success && courseDetailReactive.mchType == 'new'
 
+    if(!MCHConfirmLinkRef.value){
+        await getMCHConfirmLink()
+    }
+    // 页面初始化时检查红包
+    if(isShowConfirmBubbleRef.value && examAnswerStatusReactive.isCanAnswer){
+        try {
+            await loadHbData()
+            if (isCanAutoConfirmComputed.value) {
+                await handleAutoConfirmClick(courseDetailReactive.id)
+            }
+        } catch (e) {
+            console.log('初始化红包检查失败:', e)
+        }
+    }
 })
 onBeforeMount(async()=>{
     stopCheckCourseEndTimer()
@@ -796,7 +828,18 @@ const btnTextComputed = computed(()=>{
 })
 
 
-function closePopup(isCheckFollow){
+async function closePopup(isCheckFollow,type?: string){
+    // 答题成功后点击立即收下，触发红包领取
+    if (type === 'mch' && isAnswerCorrectRef.value && popupStatusReactive.type === JPopupNoticeTypeEnum.answerSuccess) {
+        try {
+            await loadHbData()
+            if (isCanAutoConfirmComputed.value) {
+                await handleAutoConfirmClick()
+            }
+        } catch (e) {
+            console.log('红包领取失败:', e)
+        }
+    }
     if(popupStatusReactive.isCanClose){
         popupStatusReactive.show = false
     }
@@ -1054,6 +1097,22 @@ async function answerSubmit(valueMap){
                 // router.push(routesMap[RoutesName.ExamPromoteResult])
             }
             else{
+                // if(!isNullStringOrNullOrUnDef(resp.mchType)){
+                //     isShowConfirmBubbleRef.value = resp.mchType == 'new'?true:false
+                // }
+                // if(isShowConfirmBubbleRef.value){
+                //     if(!MCHConfirmLinkRef.value){
+                //         await getMCHConfirmLink()
+                //     }
+                //     const url = MCHConfirmLinkRef.value.replace('/transConfirm',`/transConfirm/${createDummyId()}`)
+                //     if(isIOSEnv()){
+                //         redictPageDialog(url,'奖励中心')
+                //     }
+                //     else{
+                //         window.open(url)
+                //     }
+                //     return
+                // }
                 const hbAmount = Number(examAnswerStatusReactive.answerMoney)
                 if(!examSystemVarReactive.isShowHbAmount || (!isNaN(hbAmount) && !hbAmount)){
                     popupStatusReactive.isCanClose = true

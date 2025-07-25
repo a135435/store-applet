@@ -91,5 +91,7 @@ export const enum SystemVarEnum{
      /** 原始域名 */
     originDomain = 'domain_name',
       /** 是否允许创建会员邀请链接*/
-    isAllowMemberSignup = 'is_allow_member_signup'
+    isAllowMemberSignup = 'is_allow_member_signup',
+    /**商户号确认域名 */
+    verifyReceiptDomain='VERIFY_RECEIPT',
 }

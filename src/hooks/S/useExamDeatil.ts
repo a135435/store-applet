@@ -200,6 +200,7 @@ export interface CourseDetail {
     watermarkImgSixteen: string,
     vodFileId?: string,
     vodAppId?: string,
+    mchType:'old' | 'new'
 }
 
 
@@ -511,6 +512,7 @@ export function useExamDetail() {
                 courseDetailReactive.periodId = resp.periodId
                 courseDetailReactive.activityId = resp.activityId || ''
                 courseDetailReactive.shareName = resp.shareName || '课程介绍'
+                courseDetailReactive.mchType = resp.mchType || 'old'
                 courseDetailReactive.questionList = resp.appletQuestionDtos.map((dto) => {
                     return {
                         questionId: dto.questionAnswerDTOS[0].questionId,

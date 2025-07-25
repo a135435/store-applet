@@ -130,5 +130,19 @@ function changeWXAvatarUrl(url:string){
   return url.endsWith('/132')?`${url.slice(0, -4)}/64`:url
 }
 
+function decodeUrlMultipleTimes(url) {
+  let decodedUrl = url;
 
-export { changeWXAvatarUrl,parseUrlParams, getURLPrefix,getOssUrlPrefix,getApiUrlPrefix,getImgUrlPrefix,getRedirectUrl , getStoreBasicUrl };
+  while (true) {
+    const newDecodedUrl = decodeURIComponent(decodedUrl);
+    if (newDecodedUrl === decodedUrl) {
+      break; 
+    }
+    decodedUrl = newDecodedUrl;
+  }
+
+  return decodedUrl
+}
+
+
+export { changeWXAvatarUrl,parseUrlParams, getURLPrefix,getOssUrlPrefix,getApiUrlPrefix,getImgUrlPrefix,getRedirectUrl , getStoreBasicUrl, decodeUrlMultipleTimes };
