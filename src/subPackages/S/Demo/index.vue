@@ -143,6 +143,7 @@
     </JLoadingWrapper>
     <!-- <JAnswerPointAndHbPopup ref="JAnswerPointAndHbPopupRef" /> -->
     <view
+        v-if="isShowConfirmBubbleRef"
         class="wxPayMCHConfirm_item"
     >
         <WXPayMCHConfirm/>
