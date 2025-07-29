@@ -127,6 +127,7 @@ export const prodConfig: PagesConfig = {
         routesMap[RouteName.Check],
         routesMap[RouteName.Signup]
         // routesMap[RouteName.News],
+        routesMap[RouteName.RewardCenter],
       ]),
     },
     {

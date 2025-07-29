@@ -31,74 +31,85 @@
             />
         </view>
     </van-pull-refresh>
-    <!-- <HBConfirmPopup 
+    <HBConfirmPopup 
         v-model:show="isShowPopupRef" 
         :isCanClose="true"
         title="恭喜您答题正确"
         :content="popupContentRef"
     >
         <van-button 
-            v-if="isCanAutoConfirmComputed"
-            style="width: 60%" 
+            v-if="isCanAutoConfirmComputed(courseId)"
+            custom-style="width: 60%" 
             round 
             color="#4051FF" 
-            @click="handleAutoConfirmClick"
+            @click="handleAutoConfirmClick(courseId)"
         >
             点击领取
         </van-button>
-    </HBConfirmPopup> -->
+    </HBConfirmPopup>
    
 </template>
 <script setup lang="ts">
-import { useWXPayMCHConfirm } from "@/pages/S/Demo/hooks/useWXPayMCHConfirm";
 import { computed, onMounted, ref, watch } from "vue";
-import {getRewardInfo,findMemberHb, type FindMemberHbItem} from "@/services/api/S/memberHB";
 import NoCoursePlanSrc from "@/assets/image/empty/no_course_plan.png"
 import {useMessages} from "@/hooks/S/useMessage"
-// import HBConfirmPopup from "./HBConfirmPopup.vue"
-import { isArray, isNullStringOrNullOrUnDef } from "@/utils/isUtils";
-import { useRoute } from "vue-router";
-import { useUserStoreWithoutSetup } from "@/stores/S/user";
-const userStore = useUserStoreWithoutSetup()
-const route = useRoute()
-const _pageInfo = route.params.info;
-const {confirmTransfer,isNotSupportRef} = useWXPayMCHConfirm()
-const dataListRef = ref<Array<FindMemberHbItem>>([])
-const isDataLoading = ref(false)
+import HBConfirmPopup from "./HBConfirmPopup.vue"
+import { isArray } from "@/utils/isUtils";
+import { useHbCenter } from "@/pages/S/Demo/hooks/useHbCenter";
+import { onLoad } from "@dcloudio/uni-app";
+
+const courseId = ref('')
+
+const { dataListRef,isShowPopupRef, isDataLoading ,loadHbData, handleAutoConfirmClick, isCanAutoConfirmComputed, handleConfirmClick } = useHbCenter()
+// const dataListRef = ref<Array<FindMemberHbItem>>([])
+// const isDataLoading = ref(false)
 const messages = useMessages()
 const isLoadingRef = ref(false)
-const isShowPopupRef = ref(false)
 const isAutoPullingTimeoutRef = ref(false)
 const _transformResultData = ref(null)
 let autoPullTimer = null
 
 
-async function loadHbData(){
-    try{ 
-        isDataLoading.value = true
-        dataListRef.value = await findMemberHb()
-    }
-    catch(e){}
-    finally{
-        isDataLoading.value = false
-    }
-}
+// async function loadHbData(){
+//     try{ 
+//         isDataLoading.value = true
+//         dataListRef.value = await findMemberHb()
+//     }
+//     catch(e){}
+//     finally{
+//         isDataLoading.value = false
+//     }
+// }
+
+onLoad((options) => {
+    courseId.value = options.courseId
+})
 
 onMounted(async()=>{
     try{
         isDataLoading.value = true
         await loadHbData()
-        if(!isNullStringOrNullOrUnDef(_pageInfo)){
-            isShowPopupRef.value = true
-            startAutoPullTimer()    
-            _transformResultData.value = _pageInfo
-
-            // if(!result){
-            //     isShowPopupRef.value = true
-            //     startAutoPullTimer()
-            //     _transformResultKeyStorage.set(true,_pageInfo)
-            // }
+        // 触发弹框
+        if(courseId.value && isArray(dataListRef.value) && dataListRef.value.length) {
+            const hasMatchingCourse = dataListRef.value.some(item => 
+                item.courseId === courseId.value
+            )
+            if(hasMatchingCourse) {
+                isShowPopupRef.value = true;
+            }
         }
+        startAutoPullTimer()
+        // if(!isNullStringOrNullOrUnDef(_pageInfo)){
+        //     isShowPopupRef.value = true
+        //     startAutoPullTimer()    
+        //     _transformResultData.value = _pageInfo
+
+        //     // if(!result){
+        //     //     isShowPopupRef.value = true
+        //     //     startAutoPullTimer()
+        //     //     _transformResultKeyStorage.set(true,_pageInfo)
+        //     // }
+        // }
     }
     catch(e){
         messages.createMessageError(e)
@@ -162,12 +173,13 @@ async function onRefresh(){
 
 
 
-const isCanAutoConfirmComputed = computed(()=>{
-    return isArray(dataListRef.value) && dataListRef.value.length && dataListRef.value[0].status == 11
-})
+// const isNewCanAutoConfirmComputed = computed(()=>{
+//     return isArray(dataListRef.value) && dataListRef.value.length && dataListRef.value[0].status == 11
+// })
+
 
 const popupContentRef = computed(()=>{
-    if(isCanAutoConfirmComputed.value){
+    if(isCanAutoConfirmComputed.value(courseId.value)){
         return '答题正确！请点击下方领取奖励'
     }
     else if(isAutoPullingTimeoutRef.value){
@@ -178,50 +190,50 @@ const popupContentRef = computed(()=>{
     }
 })
 
-async function handleAutoConfirmClick(){
-    if(isCanAutoConfirmComputed.value){
-        await handleConfirmClick(dataListRef.value[0])
-    }
-    else{
-        messages.createMessageError('暂无奖励可领取')
-    }
-}
+// async function handleAutoConfirmClick(){
+//     if(isCanAutoConfirmComputed.value){
+//         await handleConfirmClick(dataListRef.value[0])
+//     }
+//     else{
+//         messages.createMessageError('暂无奖励可领取')
+//     }
+// }
 
 
-async function handleConfirmClick(data:FindMemberHbItem){
-    if(data.status == 11){
-        try{
-            if(wx.canIUse('requestMerchantTransfer')){
-                try{
-                    await confirmTransfer({
-                        mchId:data.mchId,
-                        packageStr:data.pageInfo,
-                        appId:userStore.officialState.appId
-                    })
-                }
-                catch(e){
-                    stopAutoPullTimer()
-                    isShowPopupRef.value = false
-                    messages.createMessageError(e)
-                    return
-                }
-                await getRewardInfo(data.hbRecordId)
-                messages.createMessageSuccess('领取成功')
-                stopAutoPullTimer()
-                isShowPopupRef.value = false
-                loadHbData()
-            }
-            else{
-                messages.createMessageError('您的微信版本过低，请更新至最新版本')
-                return
-            }
-        }
-        catch(e){
-            messages.createMessageError(e)
-            return
-        }
-    }
-}
+// async function handleConfirmClick(data:FindMemberHbItem){
+//     if(data.status == 11){
+//         try{
+//             if(wx.canIUse('requestMerchantTransfer')){
+//                 try{
+//                     await confirmTransfer({
+//                         mchId:data.mchId,
+//                         packageStr:data.pageInfo,
+//                         appId:userStore.officialState.appId
+//                     })
+//                 }
+//                 catch(e){
+//                     stopAutoPullTimer()
+//                     isShowPopupRef.value = false
+//                     messages.createMessageError(e)
+//                     return
+//                 }
+//                 await getRewardInfo(data.hbRecordId)
+//                 messages.createMessageSuccess('领取成功')
+//                 stopAutoPullTimer()
+//                 isShowPopupRef.value = false
+//                 loadHbData()
+//             }
+//             else{
+//                 messages.createMessageError('您的微信版本过低，请更新至最新版本')
+//                 return
+//             }
+//         }
+//         catch(e){
+//             messages.createMessageError(e)
+//             return
+//         }
+//     }
+// }
 function getButtonStyle(data) {
     return {
         width: "70px",

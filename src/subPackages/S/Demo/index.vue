@@ -142,17 +142,11 @@
     </div>
     </JLoadingWrapper>
     <!-- <JAnswerPointAndHbPopup ref="JAnswerPointAndHbPopupRef" /> -->
-    <!-- <van-floating-bubble
-            v-if="isShowConfirmBubbleRef"
-            class="WXPayMCHConfirmBubble"
-            v-model:offset="bubbleOffsetRef"
-            axis="xy"
-            icon="chat"
-            magnetic="x"
-            style=" overflow: unset !important;z-index: 20;"
-        >
+    <view
+        class="wxPayMCHConfirm_item"
+    >
         <WXPayMCHConfirm/>
-    </van-floating-bubble> -->
+    </view> 
     
 
 </view>
@@ -187,20 +181,23 @@ import { useLocalTimeCalibration } from './hooks/useLocalTimeCalibration';
 import { useAnswerStatus } from './hooks/useAnswerStatus';
 
 import { useComment } from './components/CourseCommentWrapper/hooks/useComment';
-import { useMCHConfirmLink } from '@/components/S/WXPayMCHConfirm/hooks/useMCHConfirmLink';
-import { useHbCenter } from "./hooks/useHbCenter"
+// import { useHbCenter } from "./hooks/useHbCenter"
 /** 相关组件 */
-
 import {JPointsNoticeV2TypeEnum} from "@/subPackages/S/components/JPointNoticeV2/type";
 // import WXPayMCHConfirm from "@/components/S/WXPayMCHConfirm/index.vue"
 import { isAfterCourseSyncReturn, isAlreadyGetHBTodayReturn, isHBAndPointsReturn, isNewHBRulesBanedReturn, isOldHBRulesBanedReturn } from './utils/answerReturnAssert';
 import { onShareAppMessage } from "@dcloudio/uni-app";
 import { useDemoShareStateState } from "@/subPackages/S/components/DemoShareBtn/useDemoShareStateState";
+
+
+import WXPayMCHConfirm from "@/components/S/WXPayMCHConfirm/index.vue"
+
+import { navigateTo } from "@/routes/utils/navigateUtils";
+import { RouteName } from "@/routes/enums/routeNameEnum";
+
+// const { loadHbData, handleAutoConfirmClick, isCanAutoConfirmComputed } = useHbCenter()
 const activitityOperationRef = ref()
 const JAnswerPointAndHbPopupRef = ref();
-
-const testref = ref(true)
-const { loadHbData, handleAutoConfirmClick, isCanAutoConfirmComputed } = useHbCenter()
 
 const JPointsNoticeV2Reactive = reactive({
     show:false,
@@ -251,7 +248,6 @@ const { setVideoEndOnThisTurn,nowVideoTimeRef} = useExamStat()
 const {createCommentEvent} = useComment()
 const { courseId } = useCourseId()
 const {isQWCourseComputed,isQWCodeAuthRef,isSetActiveIdRef,updateShareActivityId,setisSetActiveIdRef} = useDemoShareStateState()
-const { MCHConfirmLinkRef,getMCHConfirmLink} = useMCHConfirmLink()
 const { 
     examRoomConfigReactive, 
     courseDetailReactive, 
@@ -265,7 +261,6 @@ const {
 } = useExamDetail()
 const {createMessageError} = useMessages()
 const isShowConfirmBubbleRef = ref(false)
-// const bubbleOffsetRef = ref({ x: window.innerWidth - 65, y: window.innerHeight * 0.5});
 // const examAnswerStatusReactive:ExamAnswerStatus = reactive({
 //     isMediaEnd:false,
 //     isAlreadyAnswer:false,
@@ -544,20 +539,17 @@ onMounted(async ()=>{
     }
     isShowConfirmBubbleRef.value = courseDetailReactive.status == CourseStatusEnum.success && courseDetailReactive.mchType == 'new'
 
-    if(!MCHConfirmLinkRef.value){
-        await getMCHConfirmLink()
-    }
     // 页面初始化时检查红包
-    if(isShowConfirmBubbleRef.value && courseDetailReactive.isCorrect){
-        try {
-            await loadHbData()
-            if (isCanAutoConfirmComputed.value(courseDetailReactive.id)) {
-                await handleAutoConfirmClick(courseDetailReactive.id)
-            }
-        } catch (e) {
-            console.log('初始化红包检查失败:', e)
-        }
-    }
+    // if(isShowConfirmBubbleRef.value && courseDetailReactive.isCorrect){
+    //     try {
+    //         await loadHbData()
+    //         if (isCanAutoConfirmComputed.value(courseDetailReactive.id)) {
+    //             await handleAutoConfirmClick(courseDetailReactive.id)
+    //         }
+    //     } catch (e) {
+    //         console.log('初始化红包检查失败:', e)
+    //     }
+    // }
 })
 onBeforeMount(async()=>{
     stopCheckCourseEndTimer()
@@ -1089,25 +1081,24 @@ async function answerSubmit(valueMap){
                     isShowConfirmBubbleRef.value = resp.mchType == 'new'?true:false
                 }
                 if(isShowConfirmBubbleRef.value){
-                    try {
-                        setTimeout(async() => {
-                            await loadHbData()
-                            await handleAutoConfirmClick(courseDetailReactive.id)
-                        }, 2000);
-                    } catch (e) {
-                        console.log('红包领取失败:', e)
-                    }
-                    // if(!MCHConfirmLinkRef.value){
-                    //     await getMCHConfirmLink()
-                    // }
-                    // const url = MCHConfirmLinkRef.value.replace('/transConfirm',`/transConfirm/${createDummyId()}`)
-                    // if(isIOSEnv()){
-                    //     redictPageDialog(url,'奖励中心')
-                    // }
-                    // else{
-                    //     window.open(url)
-                    // }
-                    // return
+                    // 显示二次确认弹框
+                    setTimeout(()=>{
+                        uni.showModal({
+                            content: '是否前往奖励中心领取奖励？',
+                            confirmText: '确定',
+                            cancelText: '取消',
+                            success: (res) => {
+                                if (res.confirm) {
+                                    navigateTo({
+                                        url: RouteName.RewardCenter,
+                                        props: {
+                                            courseId: courseDetailReactive.id
+                                        }
+                                    });
+                                }
+                            }
+                        }); 
+                    },3000)
                 }
                 const hbAmount = Number(examAnswerStatusReactive.answerMoney)
                 if(!examSystemVarReactive.isShowHbAmount || (!isNaN(hbAmount) && !hbAmount)){
@@ -1390,6 +1381,12 @@ onShareAppMessage(()=>{
         font-weight: 600;
         padding: 0px 5px;
     }
+}
+.wxPayMCHConfirm_item{
+    position: fixed;
+    top:50%;
+    right:20px;
+    z-index: 999;
 }
 
 
