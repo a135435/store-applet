@@ -1,7 +1,8 @@
 <template>
 	<!-- 自定义图标 -->
-	<van-popup round :show="_show" closeable close-icon="close" position="bottom"  @close="onClose"
-		:safe-area-inset-bottom='safeBottom' lock-scroll @before-enter="hiddenTabbar(true)" @leave="hiddenTabbar(false)">
+	<van-popup round :show="_show" closeable close-icon="close" position="bottom" @close="onClose"
+		:safe-area-inset-bottom='safeBottom' lock-scroll @before-enter="hiddenTabbar(true)"
+		@leave="hiddenTabbar(false)">
 		<view class="goods-sku-box" :style="customStyle">
 			<view class="goods-content">
 				<view class="goods-img">
@@ -14,20 +15,32 @@
 				</view>
 				<view class="content-detail">
 					<GoodsTitle :state="tempRef" />
-				    <IntegralContent :sku-info="curGoodsInfo"></IntegralContent>
+					<IntegralContent :sku-info="curGoodsInfo" v-if="!isNotInIntegral"></IntegralContent>
+					<view v-else style="color:red">该规格暂未开放兑换</view>
 				</view>
 			</view>
 			<view class="sku-list">
-				<view class="tag-item" @click='handleSkuClick(item)'
+				<!-- <view class="tag-item" @click='handleSkuClick(item)'
 					v-for="item in skuList" :key="item.specId">
 					<TagBtn :active='item.id === curSku' type="danger" :custom-style="customStyleTag">
 						{{ item.name || item.specName }}
 					</TagBtn>
+				</view> -->
+				<view class="spec-group" v-for="(group, groupIndex) in SpecAttrList" :key="groupIndex">
+					<view class="spec-title">{{ group.attributeName }}</view>
+					<view class="spec-options">
+						<view class="spec-option"
+							:class="{ 'spec-option-active': specValue.id === selectedSpecIds[Object.keys(selectedSpecIds)[groupIndex]] }"
+							@click='handleSkuClick(specValue, Object.keys(selectedSpecIds)[groupIndex])'
+							v-for="(specValue, valueIndex) in group.specValue" :key="valueIndex">
+							{{ specValue.attributeValue }}
+						</view>
+					</view>
 				</view>
 			</view>
 			<view class="footer-box">
-				<van-button type="warning" custom-style='width: 100%;' round
-					@click="handleClick" :disabled="!curSku">立即兑换</van-button>
+				<van-button type="warning" custom-style='width: 100%;' round @click="handleClick"
+					:disabled="!curSku">立即兑换</van-button>
 			</view>
 		</view>
 	</van-popup>
@@ -41,7 +54,7 @@ import MaskBanner from "@/components/MaskBanner/index.vue";
 import TagBtn from "@/components/TagBtn/index.vue";
 import { pointProductDetail } from "@/services/api/product"
 import { isObject } from "@/utils/isUtils";
-import {useIntegral} from "./hooks";
+import { useIntegral } from "./hooks";
 import type { StyleValue } from "vue";
 import { useTabbar } from "@/components/Tabbar/hooks/useTabbar";
 
@@ -63,7 +76,7 @@ const deviceInfo = wx.getDeviceInfo()
 
 const { setTabbarDisplay } = useTabbar()
 const props = withDefaults(defineProps<Props>(), {
-	productId:null,
+	productId: null,
 	show: false,
 	safeBottom: true,
 	state: () => ({}),
@@ -75,8 +88,8 @@ const emits = defineEmits<{
 	(e: 'update:skuId', val: string): void;
 }>()
 const tempRef = ref({ ...props.state })
-const { curGoodsInfo, curSku, skuList,handleConfirmOrder } = useIntegral({
-	goodsInfo:tempRef,
+const { curGoodsInfo, curSku, skuList, handleConfirmOrder, SpecAttrList, cartNum, selectedSpecIds, handleSelectedSpecIds, isNotInIntegral } = useIntegral({
+	goodsInfo: tempRef,
 })
 const _show = computed({
 	get: () => props.show,
@@ -90,8 +103,8 @@ const customStyleTag = computed<StyleValue>(() => {
 		color: '#000',
 	}
 })
-const handleClick = ()=>{
-	handleConfirmOrder(()=>{
+const handleClick = () => {
+	handleConfirmOrder(() => {
 		_show.value = false
 	})
 }
@@ -104,8 +117,10 @@ const handlePreViewImage = (index: number = 0) => {
 		current: index
 	})
 }
-const handleSkuClick = (val: any) => {
-	curSku.value = val.id
+const handleSkuClick = (val: any, key: string) => {
+	// curSku.value = val.id
+	cartNum.value = 1
+	handleSelectedSpecIds(val, key)
 	emits('update:skuId', curSku.value)
 }
 const getDetail = async () => {
@@ -145,7 +160,7 @@ watch(() => props.skuId, (newVal) => {
 		curSku.value = newVal
 	}
 })
-function hiddenTabbar(isHidden:boolean){
+function hiddenTabbar(isHidden: boolean) {
 	setTabbarDisplay(!isHidden)
 	// if(deviceInfo.platform.toLocaleLowerCase() == 'ios'){
 	// 	setTabbarDisplay(!isHidden)
@@ -196,13 +211,69 @@ function hiddenTabbar(isHidden:boolean){
 
 	.sku-list {
 		margin-top: 48rpx;
-		display: flex;
-		flex-wrap: wrap;
-		max-height: 300rpx;
+		// display: flex;
+		// flex-wrap: wrap;
+		max-height: 600rpx;
 		overflow: auto;
+		padding: 10rpx;
 
 		.tag-item {
 			margin: 0 20rpx 20rpx 0;
+		}
+
+		.spec-group {
+			margin-bottom: 40rpx;
+
+			.spec-title {
+				font-size: 28rpx;
+				font-weight: 600;
+				color: #333;
+				margin-bottom: 24rpx;
+				position: relative;
+				padding-left: 24rpx;
+
+				&::before {
+					content: '';
+					position: absolute;
+					left: 0;
+					top: 50%;
+					transform: translateY(-50%);
+					width: 6rpx;
+					height: 28rpx;
+					background-color: #ff4444;
+					border-radius: 4rpx;
+				}
+			}
+
+			.spec-options {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 20rpx;
+
+				.spec-option {
+					padding: 16rpx 32rpx;
+					box-sizing: border-box;
+					border-radius: 8rpx;
+					background-color: #f8f8f8;
+					color: #333;
+					font-size: 28rpx;
+					transition: all 0.2s ease;
+					min-width: 134rpx;
+					text-align: center;
+
+					&:hover {
+						border-color: #ff4444;
+					}
+
+					&.spec-option-active {
+						// border: 1px solid #ff4444;
+						background-color: #FFEDED;
+						color: #ff4444;
+						/** 边框不占宽高 */
+						box-shadow: 0 0 0 1px #ff4444;
+					}
+				}
+			}
 		}
 	}
 

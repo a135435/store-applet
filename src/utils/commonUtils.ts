@@ -126,3 +126,57 @@ export const genSaleCount = (list: any[]) => {
   }, 0);
   return sumCount;
 };
+
+interface SpecValue {
+  attributeValue: string
+  id?: string
+  level?:number
+}
+
+interface SpecList {
+  attributeName: string
+  specValue: SpecValue[]
+}
+
+/**
+ * 将扁平的规格属性列表转换为按level分组的结构
+ * @param flatList 扁平的规格属性列表
+ * @returns 按level分组的规格列表
+ */
+export function transformSpecData(flatList: Array<{
+  attributeName: string;
+  attributeValue: string;
+  id: number;
+  level: number;
+}>): SpecList[] {
+  // 使用Map按level分组
+  const groupedMap = new Map<number, {
+    attributeName: string;
+    specValue: Array<{
+      attributeValue: string;
+      id: string;
+    }>;
+  }>();
+  
+  // 遍历扁平列表进行分组
+  flatList.forEach(item => {
+    if (!groupedMap.has(item.level)) {
+      groupedMap.set(item.level, {
+        attributeName: item.attributeName,
+        specValue: []
+      });
+    }
+    
+    groupedMap.get(item.level)?.specValue.push({
+      attributeValue: item.attributeValue,
+      id: item.id.toString()
+    });
+  });
+  
+  // 转换为目标格式，按level排序
+  const result = Array.from(groupedMap.entries())
+    .sort(([a], [b]) => a - b)
+    .map(([level, group]) => group);
+  
+  return result;
+}

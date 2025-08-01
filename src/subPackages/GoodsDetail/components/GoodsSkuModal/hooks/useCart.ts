@@ -7,11 +7,18 @@ import { PrescriptionToEdit } from "@/services/api/prescription";
 import { RouteName } from "@/routes/enums/routeNameEnum";
 import { navigateTo } from "@/routes/utils/navigateUtils";
 import { userInfoStore } from "@/stores/modules/user";
-import { contrastMinPriceSku, filterSkuMinIntegral } from "@/utils/commonUtils";
+import {
+  contrastMinPriceSku,
+  filterSkuMinIntegral,
+  transformSpecData,
+} from "@/utils/commonUtils";
 import { GoodsType, GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
 import { useCommon } from "@/hooks";
-import { placeNonPresConfirmOrder, placePresConfirmOrder } from "@/services/api/placeOrder";
-import { useDistributionStoreWithoutSetup } from "@/stores/modules/distribution"
+import {
+  placeNonPresConfirmOrder,
+  placePresConfirmOrder,
+} from "@/services/api/placeOrder";
+import { useDistributionStoreWithoutSetup } from "@/stores/modules/distribution";
 
 import {
   cartAdd,
@@ -33,8 +40,8 @@ interface Props {
   goodsInfo: Ref<any>;
   placeOrder: Ref<any>;
   existIntegral?: Ref<GoodsExistIntegralType>;
-  isWatchGoods?:boolean;
-  isUseCustomToast?:boolean;
+  isWatchGoods?: boolean;
+  isUseCustomToast?: boolean;
 }
 
 export type BtnType = "cart" | "shop";
@@ -44,18 +51,24 @@ export default function ({
   placeOrder,
   existIntegral,
   isWatchGoods = true,
-  isUseCustomToast = false
+  isUseCustomToast = false,
 }: Props) {
   const distributionStore = useDistributionStoreWithoutSetup();
   const { token } = storeToRefs(userInfoStore());
   const { jumpToUrl } = useCommon();
   const messageRef = ref({
-    msg:'',
-    show:false,
-  })
+    msg: "",
+    show: false,
+  });
   const cartNum = ref<number>(1);
   const curStatus = ref<BtnType>("cart");
   const curSku = ref<string>("");
+  /** 选中的规格属性id集 */
+  const selectedSpecIds = ref({
+    firstAttrId: "",
+    secondAttrId: "",
+    thirdAttrId: "",
+  });
   const skuList = computed<any[]>(() => {
     let list = [];
     if (existIntegral?.value == GoodsExistIntegralEnum.Exist) {
@@ -92,6 +105,7 @@ export default function ({
       minPrice: info?.minPrice || 0,
       exchangePrice: info?.exchangePrice || 0,
       upper: info?.upper || 0,
+      marketPrice: info?.marketPrice || 0,
     };
   });
   //可省价格
@@ -105,6 +119,12 @@ export default function ({
   const isExistActivePrice = computed(() => {
     return !isNullOrUnDef(curGoodsInfo.value.activityPrice);
   });
+  /** 商品属性列表 */
+  const SpecAttrList = computed(() => {
+    return transformSpecData(
+      goodsInfo.value?.appletProductAttributeValueDTOList || []
+    );
+  });
   const addCart = async (callback: (info?: OptionAdd) => void) => {
     try {
       uni.showLoading({
@@ -116,7 +136,7 @@ export default function ({
         isPres: goodsInfo.value.isPres,
         count: cartNum.value,
         specId: curSku.value,
-        sourceId:distributionStore.distributorId || 0
+        sourceId: distributionStore.distributorId || 0,
       };
       await cartAdd(params);
       uni.hideLoading();
@@ -140,21 +160,26 @@ export default function ({
     const params = {
       data: {
         cartItemVOList: [
-          { 
+          {
             id: info.id,
             productId: info.productId,
             specId: info.specId,
             count: info.count,
-            type:goodsInfo.value.type,
-            version:curGoodsInfo.value.version,
-            isVirtual:goodsInfo.value.isVirtual || 0,
-          }
+            type: goodsInfo.value.type,
+            version: curGoodsInfo.value.version,
+            isVirtual: goodsInfo.value.isVirtual || 0,
+          },
         ],
       },
     };
-    const api = placeOrder.value == "1" 
-    ? info.isPres == 1 ? placePresConfirmOrder : placeNonPresConfirmOrder :
-    info.isPres == 1 ? Pres : NonPres;
+    const api =
+      placeOrder.value == "1"
+        ? info.isPres == 1
+          ? placePresConfirmOrder
+          : placeNonPresConfirmOrder
+        : info.isPres == 1
+        ? Pres
+        : NonPres;
     const res = await api(params);
     return res;
   };
@@ -233,10 +258,10 @@ export default function ({
       });
     } catch (error) {
       uni.hideLoading();
-      if(isUseCustomToast){
+      if (isUseCustomToast) {
         messageRef.value.msg = error;
         messageRef.value.show = true;
-      }else{
+      } else {
         uni.showToast({
           title: `${error}`,
           icon: "none",
@@ -250,9 +275,9 @@ export default function ({
       jumpToUrl("Login");
       return;
     }
-    
+
     curStatus.value = type;
-    if(goodsInfo.value?.isPublish !=1){
+    if (goodsInfo.value?.isPublish != 1) {
       uni.showToast({
         title: "商品已下架！",
         mask: true,
@@ -349,6 +374,35 @@ export default function ({
       deep: true,
     }
   );
+  /** 修改选中id */
+  const handleSelectedSpecIds = (val: any, key: string) => {
+    selectedSpecIds.value[key] = val.id;
+    curSku.value = skuList.value.find((item)=>{
+      return item.firstAttrId == selectedSpecIds.value.firstAttrId &&
+        item.secondAttrId == selectedSpecIds.value.secondAttrId &&
+        item.thirdAttrId == selectedSpecIds.value.thirdAttrId
+    }).id
+  };
+  watch(
+    () => curGoodsInfo.value,
+    (newV) => {
+      if (
+        curGoodsInfo.value.firstAttrId != selectedSpecIds.value.firstAttrId ||
+        curGoodsInfo.value.secondAttrId != selectedSpecIds.value.secondAttrId ||
+        curGoodsInfo.value.thirdAttrId != selectedSpecIds.value.thirdAttrId
+      ) {
+        Object.assign(selectedSpecIds.value, {
+          firstAttrId: newV.firstAttrId,
+          secondAttrId: newV.secondAttrId,
+          thirdAttrId: newV.thirdAttrId,
+        });
+      }
+    },
+    {
+      deep: true,
+      immediate: true,
+    }
+  );
   return {
     addCart,
     handleCartPreOrderAdd,
@@ -360,6 +414,9 @@ export default function ({
     discountPrice,
     isExistActivePrice,
     setMinSkuData,
+    SpecAttrList,
+    selectedSpecIds,
+    handleSelectedSpecIds,
     messageRef,
   };
 }

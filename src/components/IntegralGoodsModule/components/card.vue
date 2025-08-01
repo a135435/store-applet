@@ -66,6 +66,7 @@ const loadErrImg = ()=>{
  * @param minKey 最小的
  */
 const computedPrice = (list: any[], target: string, minKey: string = 'exchangePoints') => {
+    if(!list) return undefined;
     if (list.length === 0) return undefined; // 如果list为空，返回undefined
 
     let minItem = list[0];
@@ -80,6 +81,7 @@ const computedPrice = (list: any[], target: string, minKey: string = 'exchangePo
 }
 
 const isNoStock = (skuList) => {
+    if (!skuList) return true
     return !skuList.some(item => item.availStocks > 0)
 }
 </script>
