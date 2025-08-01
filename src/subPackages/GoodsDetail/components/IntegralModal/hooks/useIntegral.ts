@@ -166,6 +166,25 @@ export default function ({ goodsInfo, isWatchGoods = true }: Props) {
       deep: true,
     }
   );
+  watch(
+    () => curGoodsInfo.value,
+    newV => {
+      if (
+        curGoodsInfo.value.firstAttrId != selectedSpecIds.value.firstAttrId ||
+        curGoodsInfo.value.secondAttrId != selectedSpecIds.value.secondAttrId ||
+        curGoodsInfo.value.thirdAttrId != selectedSpecIds.value.thirdAttrId
+      ) {
+        Object.assign(selectedSpecIds.value, {
+          firstAttrId: newV.firstAttrId,
+          secondAttrId: newV.secondAttrId,
+          thirdAttrId: newV.thirdAttrId,
+        });
+      }
+    },{
+      deep: true,
+      immediate: true,
+    }
+  );
   return {
     curSku,
     cartNum,

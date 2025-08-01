@@ -40,7 +40,7 @@
 			</view>
 			<view class="footer-box">
 				<van-button type="warning" custom-style='width: 100%;' round @click="handleClick"
-					:disabled="!curSku">立即兑换</van-button>
+						:disabled="!curSku || curGoodsInfo.disabled">{{ isNotInIntegral ? '该规格暂未开放兑换' : '立即兑换' }}</van-button>
 			</view>
 		</view>
 	</van-popup>
@@ -104,6 +104,14 @@ const customStyleTag = computed<StyleValue>(() => {
 	}
 })
 const handleClick = () => {
+	if (isNotInIntegral.value) {
+		uni.showToast({
+			title: '当前规格暂未开放兑换',
+			icon: 'none',
+			mask: true,
+		})
+		return
+	}
 	handleConfirmOrder(() => {
 		_show.value = false
 	})
