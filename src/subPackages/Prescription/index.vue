@@ -8,47 +8,11 @@
           用药人信息
         </text>
       </view>
-      <view v-if="customerDrugUser">
-        <van-cell custom-style="background-color: #ECF5FF;margin: 16rpx 24rpx 48rpx 16rpx;width:96%;border-radius: 16px;"
+      <view>
+        <van-cell v-if="!isEmpty(customerUserDate)" custom-style="background-color: #ECF5FF;margin: 16rpx 24rpx 48rpx 16rpx;width:96%;border-radius: 16px;"
                   center :title="form.name" :label="ageStr" is-link @click="jumpTo"/>
-      </view>
-      <view v-else>
-        <van-field :border="false" :value="form.name"
-                   @input="inputChange('name',$event)"
-                   :error-message="(form_static && !form.name) || (errors.name && form.name)?'':'请输入正确的姓名'"
-                    placeholder="输入姓名">
-          <view slot="label" class="label">
-            <text class="requiredIcon">*</text> 真实姓名
-          </view>
-        </van-field>
-        <van-field :border="false" :value="form.relationName">
-          <view slot="label" class="label">
-            <text class="requiredIcon">*</text> 与您关系
-          </view>
-          <view slot="right-icon"><van-icon name="arrow" @click="onClickshow(true)"/></view>
-          <view slot="input" class="phoneInput">
-            <input type="text" :value="form.relationName" disabled placeholder="本人" @click="onClickshow(true)">
-          </view>
-        </van-field>
-        <van-field  :border="false"  :value="form.idNo"
-                    @input="inputChange('idNo',$event)"
-                    :error-message="(form_static && !form.idNo) || (errors.idNo && form.idNo)?'':'请输入正确的身份证号码'"
-                    placeholder="输入身份证号码">
-          <view slot="label" class="label">
-            <text class="requiredIcon">*</text> 身份证号码
-          </view>
-        </van-field>
-        <van-field  :border="false" :value="form.mobile"
-                    :error-message="(form_static && !form.mobile) || (errors.mobile && form.mobile)?'':'请输入正确的手机号码'"
-                    placeholder="输入手机号码">
-          <view slot="label" class="label">
-            <text class="requiredIcon">*</text> 手机号码
-          </view>
-          <view slot="input" class="phoneInput">
-            <view>+86</view>
-            <input v-bind:value="form.mobile" @input="inputChange('mobile',$event)" type="text" placeholder="输入手机号码">
-          </view>
-        </van-field>
+        <van-cell v-else custom-style="background-color: #ECF5FF;margin: 16rpx 24rpx 48rpx 16rpx;width:96%;border-radius: 16px;"
+                  center title="请选择用药人" is-link @click="jumpTo"/>
       </view>
       <view class="title">
         <text>
@@ -86,9 +50,6 @@
             线下已确诊疾病
           </text>
           <text style="color: #FF4D00;">*</text>
-          <!--        <text style="font-size: 24rpx;color: #666666;font-weight: 400;line-height: 40rpx;">-->
-          <!--          商品:{{cartList.length}}-->
-          <!--        </text>-->
         </view>
         <view class="card"
               v-for="(card,card_index) in cartList"
@@ -119,14 +80,6 @@
               {{ item.option }}
             </view>
           </view>
-          <!--        <view class="card-desc"-->
-          <!--              :class="{'check':item.check}"-->
-          <!--              v-for="(item,index) in card.productPresOptionList"-->
-          <!--              :key="index"-->
-          <!--              @click="OptionClick(card_index,index)"-->
-          <!--        >-->
-          <!--          {{item.option}}-->
-          <!--        </view>-->
         </view>
       </view>
     </view>
@@ -138,7 +91,7 @@
         </van-checkbox>
       </view>
       <view class="prescription-button">
-        <van-button round type="primary" @click="Add" :disabled="!form.name || !form.idNo || !form.mobile">提交开药</van-button>
+        <van-button round type="primary" @click="Add" :disabled="!form.name || (!form.idNo && systemStore.isAddIdNo) || !form.mobile">提交开药</van-button>
       </view>
     </view>
     <van-popup :show="show1" round position="bottom" :zIndex="999" @close="onClose1">
@@ -217,6 +170,7 @@ import { useSystemStoreWithoutSetup } from "@/stores/modules/system";
 import TipDialog from "@/subPackages/Prescription/components/TipDialog.vue";
 import {placeTherapyPresConfirmOrder} from '@/services/api/placeOrder';
 import {TherapyPres} from "@/services/api/Order";
+import {isEmpty} from "@/utils/isUtils";
 
 
 const systemStore = useSystemStoreWithoutSetup();
@@ -254,7 +208,8 @@ const people = {
   msg_active:false,
   orderId:'',
   isPersonalMedicalHi:'',
-  isAllergyHi:''
+  isAllergyHi:'',
+  isAddIdNo:0 // 是否必填身份证
 }
 // 表单信息
 const form = ref({
@@ -404,10 +359,6 @@ const currentPeriodClick = (num) => {
 // 病症选择
 const OptionClick = (card_index:any,index:any) =>{
   cartList.value[card_index].productPresOptionList[index]['check'] = !cartList.value[card_index].productPresOptionList[index]['check']
-  // 至少选择一项
-  // if (cartList.value[card_index].productPresOptionList.filter((e)=> e.check).length<1){
-  //   cartList.value[card_index].productPresOptionList[index]['check'] = true
-  // }
 }
 function jumpTo() {
   uni.setStorageSync('needRefresh', true);
@@ -470,7 +421,10 @@ async function Add(){
   try{
     if (placeOrder.value == '1'){
       await presAdd({
-        data:form.value
+        data: {
+          ...form.value,
+          customerDrugUserId: customerUserDate.value.id,
+        }
       }).then(async res=>{
         if (form.value.productType == 2){
           /** 是否在线开方 */
@@ -496,6 +450,7 @@ async function Add(){
       await PrescriptionAdd({
         data:{
           ...form.value,
+          customerDrugUserId: customerUserDate.value.id,
           sharingInfo: distributionStore.isDistributionScene ? distributionStore.distributorId : systemStore.sharingInfoKey,
           sharingType:distributionStore.isDistributionScene ? 2 : 1
         }
@@ -545,10 +500,6 @@ onLoad(async (e) => {
     // 获取商品列表
     let list = JSON.parse(decodeURIComponent(e.orderInfo))
     console.log(list,'list');
-    
-    // list.forEach((e: { productPresOptionList: { [x: string]: boolean; }[]; })=>{
-    //   e.productPresOptionList[0]['check'] = true
-    // })
     cartList.value = list
     form.value.cartItemIdList = list.filter(e => e.id != null) .map((e: { id: number; })=>e.id)
     form.value.orderId = e.orderId
@@ -585,17 +536,13 @@ onLoad(async (e) => {
   await wx.hideLoading()
 })
 onShow(() => {
-  if (customerDrugUser.value && Object.keys(customerUserDate.value).length != 0){
+  if (Object.keys(customerUserDate.value).length != 0){
     // 合并对象
     let keys = Object.keys(form.value)
     keys.forEach(e=>{
       form.value[e] = customerUserDate.value[e]?customerUserDate.value[e]:form.value[e]
     })
     form.value.customerDrugUserId = customerList.value[0].id
-  }else if(customerDrugUser.value && Object.keys(customerUserDate.value).length == 0){
-    form.value = {...people}
-    customerDrugUser.value = false
-    form.value.customerDrugUserId = null
   }
   form.value.isMedicalHi = form.value.isPersonalMedicalHi?1:0
   form.value.allergyHi = form.value.isAllergyHi?1:0

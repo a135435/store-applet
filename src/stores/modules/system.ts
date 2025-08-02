@@ -33,7 +33,9 @@ export interface SystemInterface{
     /** imSdkAppId */
     imSdkAppId?:number
     /** 是否审核模式 */
-    isAudit:boolean
+    isAudit:boolean,
+    /** 是否必填身份证 */
+    isAddIdNo?:boolean,
 }
 export const systemStore = defineStore(StoreNamesEnum.system, {
     state: ():SystemInterface => {
@@ -51,7 +53,8 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
         inviteKey:'',
         institutionName:'',
         imSdkAppId:0,
-        isAudit:false
+        isAudit:false,
+        isAddIdNo:true,
       };
     },
     actions: {
@@ -101,7 +104,10 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
       },
       setIsAudit(value:boolean){
         this.isAudit = value
-      }
+      },
+      setStoCsDrugUserIdnoRadio(isAddIdNo:boolean){
+        this.isAddIdNo = isAddIdNo
+      },
     },
     getters:{
       getIsShowIntegralStore:state=>{

@@ -4,7 +4,8 @@ import { customerDrugDetails,customerDrugList,orderCustomerDrugList } from '@/se
 import {navigateBack, switchTab} from '@/routes/utils/navigateUtils';
 import {routesMap} from "@/routes/maps";
 import {RouteName} from "@/routes/enums/routeNameEnum";
-
+import {useSystemStoreWithoutSetup} from "@/stores/modules/system";
+const systemStore = useSystemStoreWithoutSetup();
 const customerList = ref<Array<any>>([])
 const customerLoading = ref<boolean>(false)
 const isPageList = ref<boolean>(false)
@@ -119,12 +120,13 @@ const handleCustomerDrug = async(form,type,userId)=>{
             isPersonalMedicalHi:form.isPersonalMedicalHi,
             isPreparePregnant:form.isPreparePregnant,
             gender:form.gender?'女':'男',
-            birthday:form.birthday
+            birthday:form.birthday,
+            isAddIdNo:systemStore.isAddIdNo ? 1:0
           }
         }
         let useData = {} as CustomerUserDate
         if(type == 'edit'){
-            useData = await customerDrugUpdate({data:{...param.data,id:userId}})
+            useData = await customerDrugUpdate({data:{...param.data,id:userId,isAddIdNo:form.isAddIdNo}})
         }else{
             if(customerType.value != 'customer'){
                 useData = await orderCustomerDrugAdd(param);
@@ -146,9 +148,11 @@ const handleCustomerDrug = async(form,type,userId)=>{
                 customerUserDate.value = await customerDrugDetails(useData.id)
             }else{
                 await navigateBack()
+                customerUserDate.value = await customerDrugDetails(useData.id)
             }
         }else{
             await navigateBack()
+            customerUserDate.value = await customerDrugDetails(useData.id)
         }
         await getCustomerDrugList()
     } catch (e) {
