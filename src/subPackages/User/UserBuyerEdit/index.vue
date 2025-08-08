@@ -12,7 +12,7 @@
         @click-icon="handleRelationShow">
         <view slot="right-icon"><van-icon name="arrow" /></view>
       </van-field>
-      <van-field input-align="right" error-message-align="right" :value="form.idNo" name="idNo" label="身份证号码"
+      <van-field v-if="systemStore.isAddIdNo || form.isAddIdNo" input-align="right" error-message-align="right" :value="form.idNo" name="idNo" label="身份证号码"
         @click-input="editClick"  :disabled="userEdit"
         placeholder="请填写身份证号码" @input="inputChange('idNo', $event)" :error-message="(form_static && !form.idNo) || (errors.idNo && form.idNo)
             ? ''
@@ -242,8 +242,10 @@ import womenCheck from "@/static/images/prescription/womenCheck.png"
 import men from "@/static/images/prescription/men.png"
 import menCheck from "@/static/images/prescription/menCheck.png"
 import ToastBanner from "@/components/ToastBanner/index.vue";
+import {useSystemStoreWithoutSetup} from "@/stores/modules/system";
 const { getCustomerDrugDetails, handleCustomerDrug, customerList, parseIdCard,
   isAllergyHi_list, isHomeMedicalHi_list, isPersonalMedicalHi_list } = userCustomerListData();
+const systemStore = useSystemStoreWithoutSetup();
 const drugUserId = ref<string>("");
 const drugUserType = ref<string>("add");
 const relationShow = ref<boolean>(false);
@@ -289,7 +291,8 @@ const form = ref({
   // 是否备孕、妊娠、哺乳
   isPreparePregnant: 0,
   // 性别
-  gender:0
+  gender:0,
+  isAddIdNo:0 // 是否必填身份证
 });
 const columns = ["本人", "子女", "父母", "配偶", "其他"];
 
@@ -400,7 +403,7 @@ function btnBoxInit() {
 }
 // 提交
 async function handleSubmit() {
-  if (!form.value.name || !form.value.idNo || !form.value.mobile) {
+  if (!form.value.name || (!form.value.idNo && systemStore.isAddIdNo) || !form.value.mobile) {
     form_static.value = false;
     await uni.showToast({
       title: `请完善基本信息`,
@@ -424,7 +427,8 @@ async function handleSubmit() {
       return
     }
   }
-  if (customerList.value.filter(item=>item.idNo==form.value.idNo && item.id !== form.value.id).length>0){
+  debugger
+  if (customerList.value.filter(item=> (item.idNo==form.value.idNo && systemStore.isAddIdNo) && item.id !== form.value.id).length>0){
     messageRef.value.msg = '患者信息已存在，不能重复添加'
     messageRef.value.show = true
     return

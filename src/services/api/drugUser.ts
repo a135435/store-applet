@@ -43,7 +43,8 @@ interface CustomerDrugUpdateParams {
 		mobile:string,
 		idNo:string,
 		birthday:string,
-		relation:number
+		relation:number,
+		isAddIdNo?:number
 	}
 }
 //修改
