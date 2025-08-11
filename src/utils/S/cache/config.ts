@@ -138,5 +138,15 @@ export const CacheConfig = {
     key: Cache_Key.SA,
     type: StorageType.SESSION,
     hasEncrypt:false,
+  },
+  MiniProgramState:{
+    key: Cache_Key.MiniProgramState,
+    type: StorageType.SESSION,
+    hasEncrypt:false,
+  },
+  DPConfig:{
+    key: Cache_Key.DPConfig,
+    type: StorageType.SESSION,
+    hasEncrypt:false,
   }
 };

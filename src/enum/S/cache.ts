@@ -28,6 +28,8 @@ export const enum Cache_Key {
     OfficialState = 'jw-root-official-state',
     Code = 'jw-root-code',
     SA = 'jw-root-sa',
+    MiniProgramState = 'jw-root-mini-program-state',
+    DPConfig = 'jw-root-mp-dpConfig'
   }
   export const enum StorageType {
     LOCAL = "local",

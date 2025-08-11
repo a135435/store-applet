@@ -70,7 +70,7 @@ onShow(async(options) => {
   // let miniProgramState = "";
   if ( codeScenes.includes(options.scene) && isString(options.query.scene) ) {
     // sg_对应社群业务
-    if (options.query.scene.substring(0, 3) == "sg_") {
+    if (options.query.scene.substring(0, 3) == "sg_" || options.query.scene.startsWith('QrLink_')) {
       /** 去掉前三位 */
       // miniProgramState = options.query.scene;
       sgLogin(options.query.scene)
