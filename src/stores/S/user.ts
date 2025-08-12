@@ -31,7 +31,8 @@ export const useUserStore = defineStore(StoreName.User, {
       _redirectUrl:null,
       _courseState:null,
       /** 公众号state */
-      _officialState:{} as OfficialState
+      _officialState:{} as OfficialState,
+      _miniProgramState:null
     };
   },
   getters: {
@@ -99,6 +100,18 @@ export const useUserStore = defineStore(StoreName.User, {
       }
       return state._routeConfig;
     },
+    miniProgramState: state => {
+      if (!state._miniProgramState) {
+        try {
+          const miniProgramStateStorage = createCacheStorage(CacheConfig.MiniProgramState);
+          const _miniProgramStateCache = miniProgramStateStorage.get();
+          state._miniProgramState = _miniProgramStateCache;
+        } catch (e) {
+          console.error(e);
+        }
+      }
+      return state._miniProgramState;
+    },
   },
   actions: {
     setRedirectUrl(url: string) {
@@ -138,6 +151,11 @@ export const useUserStore = defineStore(StoreName.User, {
       this._officialState = officialState;
       const officialStateStorage = createCacheStorage(CacheConfig.State);
       officialStateStorage.set(officialState);
+    },
+    setMiniProgramState(miniProgramState: string) {
+      this._miniProgramState = miniProgramState;
+      const miniProgramStateStorage = createCacheStorage(CacheConfig.MiniProgramState);
+      miniProgramStateStorage.set(miniProgramState);
     },
   },
 });

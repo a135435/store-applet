@@ -17,7 +17,7 @@ export function useSgLogin(){
             if(!miniProgramState){                
               throw new Error('no state')
             }
-            else{              
+            else{
               userStore.setMiniProgramState(miniProgramState)
               const SaStorage = createCacheStorage(CacheConfig.SApi)
               const splitArray = miniProgramState.split('_')
