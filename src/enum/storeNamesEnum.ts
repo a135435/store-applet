@@ -43,3 +43,13 @@ export const enum DistributionScene{
     /**是分销二维码进入 */
     isDistribution='1'
 }
+
+/** 积分渠道 */
+export const enum PointChannel{
+    /**商城 */
+    mall = 0,
+    /**社群 */
+    group = 1,
+    /**门店 */
+    store = 2,
+}
