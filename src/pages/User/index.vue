@@ -1,5 +1,5 @@
 <template>
-  <view class="user">
+  <view class="user" :style="{ backgroundImage: `url(${userHomeBg})`}">
     <view class="header" :style="customStyle" @click="loginFn">
       <view class="haeder-avatar">
         <!-- <image src="https://img.yzcdn.cn/vant/cat.jpeg" mode="scaleToFill" /> -->
@@ -40,33 +40,26 @@
             >
             <view class="right-icon"><van-icon name="arrow" /></view>
           </view>
-
+          <recipeHint/>
           <view class="order-content">
-            <view
-              class="order-item"
+            <template
               v-for="(item, index) in orderItems"
               :key="index"
-              @click="jumpTo(item.url, item.props)"
             >
-              <view class="item-img">
-                <image :src="item.img" mode="scaleToFill" />
-                <view class="van-badge" v-if="item.count != 0">{{
-                  item.count
-                }}</view>
+              <view
+                class="order-item"
+                @click="jumpTo(item.url, item.props)"
+                v-if="item.isShow"
+              >
+                <view class="item-img">
+                  <image :src="item.img" mode="scaleToFill" />
+                  <view class="van-badge" v-if="item.count != 0">{{
+                    item.count
+                  }}</view>
+                </view>
+                <view class="item-info">{{ item.name }}</view>
               </view>
-              <view class="item-info">{{ item.name }}</view>
-            </view>
-          </view>
-
-          <view class="recipeHintBox" v-if="recipeHint">
-            <view
-              class="recipeHint"
-              :style="{background:`url(${recipeHintBG})`}"
-            >
-                <van-image :src="recipeIcon" width="36rpx" height="36rpx" ></van-image>
-              <view class="hintTitle">您有处方待使用</view>
-              <view class="hintBtn" @click="toPreList">去使用</view>
-            </view>
+            </template>
           </view>
         </view>
       </view>
@@ -102,13 +95,19 @@
 import { ref, reactive, computed } from "vue";
 import userRectInfo from "@/hooks/useRectInfo";
 import { onLoad, onShow } from "@dcloudio/uni-app";
-import  { type ItemInfo , PreType } from "./types";
-import { getUserInfo, getPres, getCountMyOrders, getCountPrescribed } from "@/services/api/user";
+import { type ItemInfo, PreType } from "./types";
+import {
+  getUserInfo,
+  getPres,
+  getCountMyOrders,
+  getCountPrescribed,
+} from "@/services/api/user";
 import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user";
 import defaultAvatar from "@/static/images/user/defaultAvatar.jpg";
+import userHomeBg from "@/static/images/user/userHomeBg.png";
 import { navigateTo, switchTab } from "@/routes/utils/navigateUtils";
 import { RouteName } from "@/routes/enums/routeNameEnum";
-import {UserType, IsDistributor, isBindPhysType} from "@/enum/userTypeEnum";
+import { UserType, IsDistributor, isBindPhysType } from "@/enum/userTypeEnum";
 import { storeToRefs } from "pinia";
 import { watch } from "vue";
 import { systemStore } from "@/stores/modules/system";
@@ -117,17 +116,18 @@ import userLevel from "./components/userLevel.vue";
 import { useLevel } from "@/pages/IntegralHome/hooks";
 import { routesMap } from "@/routes/maps";
 import Tabbar from "@/components/Tabbar/index.vue";
+import recipeHint from "./components/recipeHint.vue";
 import { useTabbar } from "@/components/Tabbar/hooks/useTabbar";
 import contact from "@/static/images/user/contact.png";
-import recipeIcon from "@/static/images/user/recipeIcon.png";
-import recipeHintBG from "@/static/images/user/recipeHintBG.png";
-import {StoreTypeEnum} from "@/enum/storeNamesEnum";
+import { StoreTypeEnum } from "@/enum/storeNamesEnum";
 
 const { setSelectedTabKey, setTabbarDisplay } = useTabbar();
 const { presentLevel, isUseLevel } = useLevel();
 const userStore = useUserInfoStoreWithoutSetup();
 const { info: _userInfo, token } = storeToRefs(userStore);
-const { getStoreType , isUsingDistribution, storeType} = storeToRefs(systemStore());
+const { getStoreType, isUsingDistribution, storeType, isAfterSaleEnabled } = storeToRefs(
+  systemStore()
+);
 const { getRectSizeInfo, rectInfo } = userRectInfo();
 const userInfo = reactive({
   nickname: "",
@@ -143,7 +143,6 @@ onLoad(async () => {
 onShow(() => {
   if (userStore.token) {
     getUserInfoFn();
-    getPresFn();
     getOrderCount();
   } else {
     userInfo.nickname = "点此登录";
@@ -181,30 +180,8 @@ const customStyle = computed(() => {
     marginTop: `${rectInfo.value.mTSize + rectInfo.value.rectbtnHeight}px`,
   };
 });
-// 是否有处方
-const recipeHint = ref(false);
-const preId = ref("");
-const getPresFn = () => {
-  getCountPrescribed().then(res=>{
-    recipeHint.value = res > 0
-  }).catch(err=>{
-    console.log(err)
-  })
-  // getPres()
-  //   .then((res) => {
-  //     preId.value = res?.id || "";
-  //     recipeHint.value = !!res?.id;
-  //   })
-  //   .catch((err) => {
-  //     console.log(err);
-  //   });
-};
-// 去处方列表
-const toPreList = () => {
-  navigateTo({
-    url: RouteName.ListOfPrescriptions,
-  });
-};
+
+
 const orderCount = reactive({
   pendingPaymentCount: 0,
   toBeShippedCount: 0,
@@ -233,6 +210,7 @@ const orderItems = computed((): ItemInfo[] => [
     url: RouteName.Order,
     props: { active: 1 },
     count: orderCount.pendingPaymentCount,
+    isShow: true,
   },
   {
     img: "../../static/images/user/waitConsign.png",
@@ -240,6 +218,7 @@ const orderItems = computed((): ItemInfo[] => [
     url: RouteName.Order,
     props: { active: 2 },
     count: orderCount.toBeShippedCount,
+    isShow: true,
   },
   {
     img: "../../static/images/user/waitGather.png",
@@ -247,6 +226,7 @@ const orderItems = computed((): ItemInfo[] => [
     url: RouteName.Order,
     props: { active: 3 },
     count: orderCount.toBeReceivedCount,
+    isShow: true,
   },
   {
     img: "../../static/images/user/afterSale.png",
@@ -254,10 +234,11 @@ const orderItems = computed((): ItemInfo[] => [
     url: RouteName.Order,
     props: { active: 4 },
     count: orderCount.afterSale,
+    isShow: isAfterSaleEnabled.value,
   },
 ]);
 
-const serviceItems = computed(()=>[
+const serviceItems = computed(() => [
   // {
   //   img: "../../static/images/user/myRecipe.png",
   //   name: "我的处方",
@@ -326,7 +307,9 @@ const serviceItems = computed(()=>[
     name: "分销中心",
     url: RouteName.Distribute,
     count: 0,
-    isShow: _userInfo.value.isDistributor == IsDistributor.Yes && isUsingDistribution.value ,
+    isShow:
+      _userInfo.value.isDistributor == IsDistributor.Yes &&
+      isUsingDistribution.value,
   },
   {
     img: "../../static/images/user/AppointmentForMedicalConsultation.png",
@@ -356,7 +339,7 @@ const serviceItems = computed(()=>[
     count: 0,
     isShow: _userInfo.value.type == UserType.GroupMgr,
   },
-])
+]);
 
 const jumpTo = (
   url: RouteName | "toast",
@@ -427,6 +410,8 @@ watch(
   // padding: 24rpx;
   box-sizing: border-box;
 
+  background-size: 100% 50%;
+  background-repeat: no-repeat;
   .header {
     padding: 24rpx;
     display: flex;
@@ -493,38 +478,7 @@ watch(
   }
 
   .myOrder {
-    .recipeHintBox {
-        padding: 24rpx ;
-
-      .recipeHint {
-        display: grid;
-        grid-template-columns: 50rpx 1fr 128rpx;
-        align-items: center;
-        background-size: 100% 100% !important;
-        background-repeat: no-repeat !important;
-        height: 96rpx;
-        // margin-top: 40rpx;
-        padding: 24rpx;
-        box-sizing: border-box;
-
-        .hintTitle {
-          font-size: 32rpx;
-          font-weight: bold;
-          color: #333333;
-        }
-
-        .hintBtn {
-          width: 128rpx;
-          height: 48rpx;
-          line-height: 48rpx;
-          background:var(--primary-color-gradient) ;
-          color: #FFFFFF;
-          border-radius: 12rpx;
-          text-align: center;
-          font-size: 24rpx;
-        }
-      }
-    }
+    
 
     .order {
       background: #fff;
@@ -669,12 +623,6 @@ watch(
 page {
   height: 100%;
   // 背景渐变
-  background: linear-gradient(
-    180deg,
-    #ffede9 0%,
-    #ffecd7 25%,
-    #f8f8f8 50%,
-    #f8f8f8 100%
-  );
+  background: #f8f8f8;
 }
 </style>

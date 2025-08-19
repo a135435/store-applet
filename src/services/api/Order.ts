@@ -354,6 +354,15 @@ export async function TherapyPres(params:number){
     })
 }
 
+export const enum PrescriptionErrEnum {
+  /** 已使用 */
+  USED = "USED",
+  /** 已失效 */
+  EXPIRED = "EXPIRED",
+  /** 库存不足 */
+  UNDERSTOCK = "UNDERSTOCK"
+}
+
 /** 处方药确认订单 1.2.0问诊下处方单 */
 export async function PresConfirmOrder(params:string){
     return JRequest.post<PresReturn>({

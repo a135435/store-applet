@@ -36,6 +36,8 @@ export interface SystemInterface{
     isAudit:boolean,
     /** 是否必填身份证 */
     isAddIdNo?:boolean,
+    /** 是否开启退款/售后入口 */
+    isAfterSaleEnabled:boolean
 }
 export const systemStore = defineStore(StoreNamesEnum.system, {
     state: ():SystemInterface => {
@@ -55,6 +57,7 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
         imSdkAppId:0,
         isAudit:false,
         isAddIdNo:true,
+        isAfterSaleEnabled:false
       };
     },
     actions: {
@@ -108,6 +111,9 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
       setStoCsDrugUserIdnoRadio(isAddIdNo:boolean){
         this.isAddIdNo = isAddIdNo
       },
+      setIsAfterSaleEnabled(value:boolean){
+        this.isAfterSaleEnabled = value
+      }
     },
     getters:{
       getIsShowIntegralStore:state=>{

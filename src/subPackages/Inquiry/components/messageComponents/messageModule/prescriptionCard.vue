@@ -57,15 +57,6 @@ const props = withDefaults(defineProps<{
     })
 })
 
-const enum PrescriptionErrEnum {
-  /** 已使用 */
-  USED = "USED",
-  /** 已失效 */
-  EXPIRED = "EXPIRED",
-  /** 库存不足 */
-  UNDERSTOCK = "UNDERSTOCK"
-}
-
 const handleDetail = () => {
   navigateTo({
     url: RouteName.PrescriptionFormDetail,

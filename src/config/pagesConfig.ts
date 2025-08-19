@@ -16,7 +16,6 @@ function getSubPackagesUrl(pageConfigs: Page[]) {
 }
 export const prodConfig: PagesConfig = {
   pages: [
-    routesMap[RouteName.Inquiry],
     routesMap[RouteName.Home],
     routesMap[RouteName.Search],
     routesMap[RouteName.Cate],
@@ -35,6 +34,7 @@ export const prodConfig: PagesConfig = {
     routesMap[RouteName.VideoMyPage],
     routesMap[RouteName.Stream],
     routesMap[RouteName.Message],
+    routesMap[RouteName.Inquiry],
   ],
   subPackages: [
     {
