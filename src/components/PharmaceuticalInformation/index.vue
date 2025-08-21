@@ -10,7 +10,7 @@
         <view class="medicine-message-top-l">
           <text class="medicine-name">{{ item.productName}}</text>
           <text class="medicine-specification" v-if="prescriptionDrugType == PrescriptionDrugType.ChineseMedicine" >
-            {{decoctionMethod_list[item.decoction - 1]}}
+            ({{decoctionMethod_list[item.decoction - 1]}})
           </text>
           <text v-else class="medicine-specification">{{item.specName}}</text>
         </view>

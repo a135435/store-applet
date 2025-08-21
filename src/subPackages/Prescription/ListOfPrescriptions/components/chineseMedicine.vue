@@ -15,7 +15,7 @@
             <!-- <text class="medicine-dosage"
               >{{ medicine.count }}{{ medicine.specName }}</text
             > -->
-            {{decoctionMethod_list[medicine.decoction - 1]}}
+            <text class="medicine-dosage" >({{decoctionMethod_list[medicine.decoction - 1]}})</text>
           </view>
           <!-- 虚线连接 -->
           <view

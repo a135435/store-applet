@@ -6,6 +6,8 @@
       <view class="hintBtn" @click="toPreList">去支付</view>
     </view>
   </view>
+  <drugAbnormal v-model:show="showDrugAbnormal" :errList="errList" />
+
 </template>
 
 <script setup lang="ts">
@@ -15,6 +17,8 @@ import { navigateTo, switchTab } from "@/routes/utils/navigateUtils";
 import { RouteName } from "@/routes/enums/routeNameEnum";
 import recipeIcon from "@/static/images/user/recipeIcon.png";
 import { onShow } from "@dcloudio/uni-app";
+import drugAbnormal from "@/subPackages/Inquiry/components/drugAbnormal.vue";
+
 import {
   PresConfirmOrder,
   TherapyPres,
@@ -53,6 +57,9 @@ const toPreList = () => {
 };
 
 /** 问诊处方开单 */
+const errList = ref<string[]>([])
+
+const showDrugAbnormal = ref(false)
 const createOrderFormulary = () => {
   uni.showLoading({
     title: "加载中...",
@@ -81,10 +88,9 @@ const createOrderFormulary = () => {
         return;
       }
       if (error.formularyErrorEnum == PrescriptionErrEnum.UNDERSTOCK) {
-        uni.showToast({
-          title: `库存不足`,
-          icon: "none",
-        });
+        showDrugAbnormal.value = true;
+        const list = error.errorMsg.split("\n")
+        errList.value = list.map(item => item.slice(2))
       } else if (
         error.formularyErrorEnum == PrescriptionErrEnum.USED ||
         error.formularyErrorEnum == PrescriptionErrEnum.EXPIRED

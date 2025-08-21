@@ -43,7 +43,7 @@ import PharmaceuticalInformation from "@/components/PharmaceuticalInformation/in
 import drugAbnormal from "@/subPackages/Inquiry/components/drugAbnormal.vue";
 import { navigateTo } from "@/routes/utils/navigateUtils";
 import { RouteName } from "@/routes/enums/routeNameEnum";
-import { PresConfirmOrder } from "@/services/api/Order";
+import { PresConfirmOrder, PrescriptionErrEnum } from "@/services/api/Order";
 import { CustomMessageTypeEnum } from "@/enum/IM";
 import { PrescriptionDrugType } from "@/enum/prescriptionsEnum";
 import { CustomMessage } from "@/utils/imSdkUtils/sdkUtils";
