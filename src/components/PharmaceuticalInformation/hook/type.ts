@@ -45,5 +45,7 @@ export interface presRpListDTO {
      * 中药剂数：西药无此属性，中药必填此参数
      */
     chineseDosage?: number;
+    // 煎法
+    decoction?: number;
 
 }

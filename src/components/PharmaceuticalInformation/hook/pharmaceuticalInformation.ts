@@ -10,6 +10,8 @@ export default function pharmaceuticalInformation() {
     // 剂量单位
     const dosageUnits_list = ['粒', '片', '包', '袋', '盒', '瓶', '板', '支', '台', '件', '套', '个', '罐', '管', '双', '卷', '把',
         '对', '条', '贴', '张', '只', '筒', '组', '付', '本', 'μg', 'mg', 'g', 'kg', 'ml', 'l']
+    // 煎法
+    const decoctionMethod_list = ["先下", "后下", "包煎", "另煎(单煎)", "烊化", "冲服", "煎汤带水"]
     function getRouteProperty(item, str1, str2) {
         if (item[str1]) {
             return item[str1];
@@ -23,6 +25,7 @@ export default function pharmaceuticalInformation() {
         routeOfAdministration_list,
         frequencyOfAdministration_list,
         dosageUnits_list,
+        decoctionMethod_list,
         getRouteProperty
     }
 }

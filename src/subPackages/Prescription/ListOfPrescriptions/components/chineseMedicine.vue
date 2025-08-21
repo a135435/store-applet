@@ -1,47 +1,25 @@
 <template>
   <view class="chinese-medicine-list">
     <view class="medicine-grid">
-      <!-- 左列 -->
-      <view class="medicine-column left-column">
+      <!-- 单列 -->
+      <view class="medicine-column">
         <view
-          v-for="(medicine, index) in leftColumnMedicines"
+          v-for="(medicine, index) in medicineListWithIndex"
           :key="index"
           class="medicine-item"
-          :class="{ 'has-next': index < leftColumnMedicines.length - 1 }"
+          :class="{ 'has-next': index < medicineListWithIndex.length - 1 }"
         >
           <view class="medicine-number">{{ medicine.originalIndex + 1 }}</view>
           <view class="medicine-info">
             <text class="medicine-name">{{ medicine.productName }}</text>
-            <text class="medicine-dosage"
+            <!-- <text class="medicine-dosage"
               >{{ medicine.count }}{{ medicine.specName }}</text
-            >
+            > -->
+            {{decoctionMethod_list[medicine.decoction - 1]}}
           </view>
           <!-- 虚线连接 -->
           <view
-            v-if="index < leftColumnMedicines.length - 1"
-            class="dashed-line"
-          ></view>
-        </view>
-      </view>
-
-      <!-- 右列 -->
-      <view class="medicine-column right-column">
-        <view
-          v-for="(medicine, index) in rightColumnMedicines"
-          :key="index"
-          class="medicine-item"
-          :class="{ 'has-next': index < rightColumnMedicines.length - 1 }"
-        >
-          <view class="medicine-number">{{ medicine.originalIndex + 1 }}</view>
-          <view class="medicine-info">
-            <text class="medicine-name">{{ medicine.productName }}</text>
-            <text class="medicine-dosage"
-              >{{ medicine.count }}{{ medicine.specName }}</text
-            >
-          </view>
-          <!-- 虚线连接 -->
-          <view
-            v-if="index < rightColumnMedicines.length - 1"
+            v-if="index < medicineListWithIndex.length - 1"
             class="dashed-line"
           ></view>
         </view>
@@ -50,7 +28,7 @@
     <!-- 中药处方信息 -->
   <view class="chinese-medicine-message" >
     共{{ rpList[0].chineseDosageCount || 0 }}剂  {{ getRouteProperty(rpList[0],'routeOfAdministration',
-            'route')?routeOfAdministration_list[getRouteProperty([0],'routeOfAdministration',
+            'route')?routeOfAdministration_list[getRouteProperty(rpList[0],'routeOfAdministration',
             'route')]:getRouteProperty(rpList[0],'routeOfAdministrationOther',
             'custRoute') }}
 
@@ -71,7 +49,7 @@ import { computed } from "vue";
 import type { presRpListDTO } from "@/components/PharmaceuticalInformation/hook/type";
 import { PrescriptionDrugType } from "@/enum/prescriptionsEnum"
 import pharmaceuticalInformation from "@/components/PharmaceuticalInformation/hook/pharmaceuticalInformation";
-const {routeOfAdministration_list, frequencyOfAdministration_list,dosageUnits_list,getRouteProperty} = pharmaceuticalInformation()
+const {routeOfAdministration_list, frequencyOfAdministration_list,dosageUnits_list,decoctionMethod_list,getRouteProperty} = pharmaceuticalInformation()
 
 
 // 定义中药材接口
@@ -99,27 +77,15 @@ const medicineListWithIndex = computed(() => {
   }));
 });
 
-// 左列药材（奇数索引：0, 2, 4, 6...）
-const leftColumnMedicines = computed(() => {
-  return medicineListWithIndex.value.filter((_, index) => index % 2 === 0);
-});
 
-// 右列药材（偶数索引：1, 3, 5, 7...）
-const rightColumnMedicines = computed(() => {
-  return medicineListWithIndex.value.filter((_, index) => index % 2 === 1);
-});
 </script>
 <style scoped lang="less">
 .chinese-medicine-list {
   background: #ffffff;
 
   .medicine-grid {
-    display: flex;
-    gap: 48rpx;
       padding: 24rpx 0rpx;
     .medicine-column {
-      flex: 1;
-      width: 50%;
       overflow: hidden;
       .medicine-item {
         position: relative;

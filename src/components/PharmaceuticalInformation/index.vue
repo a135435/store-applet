@@ -9,10 +9,10 @@
         <img :src="medicineIcon" alt="" class="medicine-icon">
         <view class="medicine-message-top-l">
           <text class="medicine-name">{{ item.productName}}</text>
-          <text class="medicine-specification">
-            <text  v-if="prescriptionDrugType == PrescriptionDrugType.ChineseMedicine" >{{item.count}}</text>
-            {{item.specName}}
+          <text class="medicine-specification" v-if="prescriptionDrugType == PrescriptionDrugType.ChineseMedicine" >
+            {{decoctionMethod_list[item.decoction - 1]}}
           </text>
+          <text v-else class="medicine-specification">{{item.specName}}</text>
         </view>
         <view class="medicine-message-top-r" v-if="prescriptionDrugType != PrescriptionDrugType.ChineseMedicine" >
           <text class="medicine-measurement">
@@ -65,7 +65,7 @@ import medicineIcon from "@/static/images/user/medicalConsultation/medicineIcon.
 import type {presRpListDTO} from "@/components/PharmaceuticalInformation/hook/type";
 import pharmaceuticalInformation from "@/components/PharmaceuticalInformation/hook/pharmaceuticalInformation";
 import { PrescriptionDrugType } from "@/enum/prescriptionsEnum";
-const {routeOfAdministration_list, frequencyOfAdministration_list,dosageUnits_list,getRouteProperty} = pharmaceuticalInformation()
+const {routeOfAdministration_list, frequencyOfAdministration_list,dosageUnits_list,decoctionMethod_list,getRouteProperty} = pharmaceuticalInformation()
 interface Props {
   Pharmaceutical_information_list:presRpListDTO[];
   /** 处方单药品类型 */
