@@ -18,6 +18,10 @@ interface OfficialState  {
   gmId: any;
   gmImg: any;
   isShowMgrInfo: any;
+  /**dp返回的公众号和授权域名map */
+  officalAuthMap?:Record<string,string[]>,
+  domain?:string,
+  state?:string,
 }
 
 
