@@ -127,6 +127,14 @@ export interface DoctorDetail {
    * 视频问诊费用，单位分/次。0代表免费
    */
   videoConsultationFee: number;
+  /**
+   * 图文问诊划线价。单位分/次
+   */
+  pictureMarketPrice: number;
+  /**
+   * 视频问诊划线价。单位分/次
+   */
+  videoMarketPrice: number;
   /** 图文问诊时长 */
   pictureDuration: number;
   /** 视频问诊时长 */
