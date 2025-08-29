@@ -19,7 +19,7 @@
         >
       </view>
       <view class="consultation-card-body-item">
-        <view class="consultation-card-body-item-title">主诉:</view>
+        <view class="consultation-card-body-item-title">主诉/现病史:</view>
         <view class="consultation-card-body-item-content">{{
           consultationCardData.chiefComplaint
         }}</view>
