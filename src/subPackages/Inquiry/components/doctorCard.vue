@@ -84,7 +84,7 @@
                     :class="{
                       'doctor-card-consult-button-disabled': !getConsultationStatus(item),
                     }"
-                    @click.stop="handleConsult"
+                    @click.stop="handleConsult(InquiryTypeEnum.PictureText)"
                     >去咨询
                 </view>
             </view>
@@ -117,7 +117,7 @@
                     :class="{
                       'doctor-card-consult-button-disabled': !getConsultationStatus(item),
                     }"
-                    @click.stop="handleConsult"
+                    @click.stop="handleConsult(InquiryTypeEnum.Video)"
                     >去咨询
                 </view>
             </view>
@@ -153,21 +153,14 @@ const handleAvatarError = () => {
   props.item.img = defaultAvatar;
 };
 
-const isShowServiceModal = ref(false);
-
-const handleConsult = () => {
-  if ((props.item.isPictureText == 0 && props.item.isVideo == 0 ) || props.item.onlineStatus == 0) {
-    uni.showToast({
-      title: `医生${props.item.onlineStatus == 0 ? "休息中" : "暂未提供服务"}`,
-      icon: "none",
-    });
-    return;
-  }
-  if (!userStore.token) return navigateTo({url: RouteName.Login});
-  // 图文问诊和视频问诊都开启的弹窗选择
-  // if (props.item.isPictureText == 1 && props.item.isVideo == 1) return isShowServiceModal.value = true;
-  getJumpFlagForCounselingFn(props.item, props.item.isPictureText == 1 ? InquiryTypeEnum.PictureText : InquiryTypeEnum.Video );
-  
+const handleConsult = (type: InquiryTypeEnum) => {
+  if (!userStore.token) {
+      navigateTo({
+        url: RouteName.Login,
+      });
+      return;
+    }
+  getJumpFlagForCounselingFn(props.item, type);
 };
 
 const handleDoctorDetail = () => {
