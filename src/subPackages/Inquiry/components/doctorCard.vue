@@ -95,7 +95,7 @@
               <image :src="videoImg" mode="scaleToFill" class="doctor-card-consult-item-left-img" />
               <view class="doctor-card-consult-item-left-info">
                 <view class="doctor-card-consult-item-left-title">
-                  <span class="doctor-card-consult-item-left-title-text">图文问诊</span>
+                  <span class="doctor-card-consult-item-left-title-text">视频问诊</span>
                   <span class="doctor-card-consult-item-left-title-time">({{ formatTime(item.pictureDuration) }}/次)</span>
                 </view>
                 <view class="doctor-card-consult-left-item-price">
