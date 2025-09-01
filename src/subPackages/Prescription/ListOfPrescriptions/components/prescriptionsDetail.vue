@@ -86,7 +86,7 @@
         </view>
       </view>
     </view>
-    <view v-if="model.pdfMinioUrl" class="pre-bottom" @click="toAgreement">
+    <view v-if="model.pdfMinioUrlPatient && model.pdfMinioUrlPatient !== '-1'" class="pre-bottom" @click="toAgreement">
       查看原始处方<van-icon name="arrow" />
     </view>
     <view v-if="model.status == PrescriptionStatus.Available" class="footer">

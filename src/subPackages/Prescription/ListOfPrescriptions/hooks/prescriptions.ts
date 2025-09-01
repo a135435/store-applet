@@ -13,7 +13,7 @@ export default function pre() {
         status: 0,
         expireTime: "",
         webHospitalName: "",
-        pdfMinioUrl: "",
+        pdfMinioUrlPatient: "",
         patientName: "",
         patientSex: "",
         patientAge: "",

@@ -12,7 +12,7 @@ export interface preObj{
     //互联网医院名称（固化字段）
     webHospitalName: string,
     //处方笺minio地址：后端已转成CDN地址返回
-    pdfMinioUrl: string,
+    pdfMinioUrlPatient: string,
     //患者姓名
     patientName: string,
     //患者性别
