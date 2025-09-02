@@ -2,7 +2,7 @@ import { ref, computed, watch, reactive } from "vue";
 import type { Ref } from "vue";
 import { storeToRefs } from "pinia";
 import { userInfoStore } from "@/stores/modules/user";
-import { filterSkuMinIntegral } from "@/utils/commonUtils";
+import { filterSkuMinIntegral, transformSpecData } from "@/utils/commonUtils";
 import { integralConfirmOrder } from "@/services/api/Order";
 import { useCommon } from "@/hooks";
 import { GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
@@ -19,6 +19,14 @@ export default function ({ goodsInfo, isWatchGoods = true }: Props) {
   const { jumpToUrl } = useCommon();
   const cartNum = ref<number>(1);
   const curSku = ref<string>("");
+  /** 选中的规格属性id集 */
+  const selectedSpecIds = ref({
+    firstAttrId: "",
+    secondAttrId: "",
+    thirdAttrId: "",
+  });
+  /** 所选规格是否未在积分规格中 */
+  const isNotInIntegral = ref<boolean>(false);
   const skuList = computed<any[]>(() => {
     let list = goodsInfo.value?.appletPointSpecDTOS || [];
     return list.map((item) => {
@@ -37,6 +45,30 @@ export default function ({ goodsInfo, isWatchGoods = true }: Props) {
       upper: info?.upper || 0,
     };
   });
+  /** 商品属性列表 */
+  const SpecAttrList = computed(() => {
+    return transformSpecData(
+      goodsInfo.value?.productAttributeValueDTOList || []
+    );
+  });
+  /** 修改选中id */
+  const handleSelectedSpecIds = (val: any, key: string) => {
+    selectedSpecIds.value[key] = val.id;
+    isNotInIntegral.value = false;
+    /** 如果没找到则isNotInIntegral改为true */
+    const selectedSpecSku = skuList.value.find((item) => {
+      return (
+        item.firstAttrId == selectedSpecIds.value.firstAttrId &&
+        item.secondAttrId == selectedSpecIds.value.secondAttrId &&
+        item.thirdAttrId == selectedSpecIds.value.thirdAttrId
+      );
+    });
+    if (!selectedSpecSku) {
+      isNotInIntegral.value = true;
+      return;
+    }
+    curSku.value = selectedSpecSku.id;
+  };
   const handleSaveCheck = () => {
     if (!curSku.value) {
       uni.showToast({
@@ -73,15 +105,15 @@ export default function ({ goodsInfo, isWatchGoods = true }: Props) {
       });
       return false;
     }
-    if(!curGoodsInfo.value.exchangePoints){
+    if (!curGoodsInfo.value.exchangePoints) {
       uni.showToast({
         title: "订单积分总额不能少于0!",
         mask: true,
-        icon: "none"
-      })
-      return false
+        icon: "none",
+      });
+      return false;
     }
-    return true
+    return true;
   };
   /**订单确定 */
   const handleConfirmOrder = async (callback?: () => void) => {
@@ -90,8 +122,8 @@ export default function ({ goodsInfo, isWatchGoods = true }: Props) {
       jumpToUrl("Login");
       return;
     }
-    if(!handleSaveCheck()){
-      return
+    if (!handleSaveCheck()) {
+      return;
     }
     try {
       uni.showLoading({ title: "", mask: true });
@@ -102,10 +134,10 @@ export default function ({ goodsInfo, isWatchGoods = true }: Props) {
       uni.hideLoading();
       const routeProps = {
         orderInfo: encodeURIComponent(JSON.stringify(orderInfo)),
-        isIntegral: GoodsExistIntegralEnum.Exist
+        isIntegral: GoodsExistIntegralEnum.Exist,
       };
       callback && callback();
-      jumpToUrl('OrderConfirm', routeProps);
+      jumpToUrl("OrderConfirm", routeProps);
     } catch (error) {
       uni.hideLoading();
       uni.showToast({
@@ -134,6 +166,25 @@ export default function ({ goodsInfo, isWatchGoods = true }: Props) {
       deep: true,
     }
   );
+  watch(
+    () => curGoodsInfo.value,
+    newV => {
+      if (
+        curGoodsInfo.value.firstAttrId != selectedSpecIds.value.firstAttrId ||
+        curGoodsInfo.value.secondAttrId != selectedSpecIds.value.secondAttrId ||
+        curGoodsInfo.value.thirdAttrId != selectedSpecIds.value.thirdAttrId
+      ) {
+        Object.assign(selectedSpecIds.value, {
+          firstAttrId: newV.firstAttrId,
+          secondAttrId: newV.secondAttrId,
+          thirdAttrId: newV.thirdAttrId,
+        });
+      }
+    },{
+      deep: true,
+      immediate: true,
+    }
+  );
   return {
     curSku,
     cartNum,
@@ -141,5 +192,9 @@ export default function ({ goodsInfo, isWatchGoods = true }: Props) {
     skuList,
     setMinSkuData,
     handleConfirmOrder,
+    SpecAttrList,
+    selectedSpecIds,
+    handleSelectedSpecIds,
+    isNotInIntegral,
   };
 }

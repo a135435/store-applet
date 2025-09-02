@@ -26,7 +26,7 @@
             }}</view>
             <view class="recordInfo">
               <text class="recordChannel" v-if="active == 1">
-                渠道：{{ item.channel == 0 ? "商城" : "社群" }}
+                渠道：{{ pointChannelMap.get(item.channel) }}
               </text>
               <text class="recordTime">{{ item.createTime }}</text>
             </view>
@@ -57,6 +57,14 @@ import pointsRecordSocial from "@/static/images/integralHome/pointsRecord-social
 import pointsRecordShop from "@/static/images/integralHome/pointsRecord-shop.png";
 import LoadLoading from "@/components/LoadLoading/index.vue";
 import intergralEmpty from "@/static/images/integralHome/intergralEmpty.png";
+import { PointChannel } from "@/enum/storeNamesEnum";
+
+// 积分渠道map
+const pointChannelMap = new Map([
+  [PointChannel.mall, "商城"],
+  [PointChannel.group, "社群"],
+  [PointChannel.store, "门店"],
+]);
 
 const active = ref(1);
 onShow(() => {

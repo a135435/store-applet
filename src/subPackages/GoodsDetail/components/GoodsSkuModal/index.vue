@@ -5,7 +5,7 @@
 		<view class="goods-sku-box">
 			<view class="goods-content">
 				<view class="goods-img">
-					<MaskBanner :is-use-type-mask="true" :custom-style="{borderRadius: '8rpx'}"
+					<MaskBanner :is-use-type-mask="true" :custom-style="{ borderRadius: '8rpx' }"
 						:type="tempRef.isPublish !== 1 ? 'shelves' : curGoodsInfo.availStocks == 0 ? 'stock' : curGoodsInfo.isDeleted == 1 ? 'specDeleted' : tempRef.isPres == 1 ? 'pres' : null"
 						v-if="tempRef.isPublish !== 1 || curGoodsInfo.disabled || tempRef.isPres == 1">
 					</MaskBanner>
@@ -19,17 +19,28 @@
 				</view>
 			</view>
 			<view class="sku-list" v-if="tempRef.type == GoodsType.COMMON_GOODS">
-				<view class="tag-item" @click='handleSkuClick(item)' v-for="item in skuList" :key="item.id">
+				<!-- <view class="tag-item" @click='handleSkuClick(item)' v-for="item in skuList" :key="item.id">
 					<TagBtn :active='item.id === curSku' type="danger" :custom-style="[customStyleTag]">
 						{{ item.name }}
 					</TagBtn>
+				</view> -->
+				<view class="spec-group" v-for="(group, groupIndex) in SpecAttrList" :key="groupIndex">
+					<view class="spec-title">{{ group.attributeName }}</view>
+					<view class="spec-options">
+						<view class="spec-option"
+							:class="{ 'spec-option-active': specValue.id === selectedSpecIds[Object.keys(selectedSpecIds)[groupIndex]] }"
+							@click='handleSkuClick(specValue, Object.keys(selectedSpecIds)[groupIndex])'
+							v-for="(specValue, valueIndex) in group.specValue" :key="valueIndex">
+							{{ specValue.attributeValue }}
+						</view>
+					</view>
 				</view>
 			</view>
 			<view class="add-cart">
 				<view class="add-title">数量</view>
 				<view class="add-opt">
-					<NumberBox :value="cartNum" :disabled-input="false" :max-stock="curGoodsInfo.availStocks" @update:value='handleStepChange'
-						:maxSize='curGoodsInfo.upper' />
+					<NumberBox :value="cartNum" :disabled-input="false" :max-stock="curGoodsInfo.availStocks"
+						@update:value='handleStepChange' :maxSize='curGoodsInfo.upper' />
 				</view>
 			</view>
 			<view class="footer-box">
@@ -37,9 +48,8 @@
 					@click="handleClick(modalType)" :disabled="!cartNum">确定</van-button>
 				<view class="store-btn" v-if="type === 'shop'">
 					<view class="btn-box" v-if="tempRef.isVirtual != 1">
-						<van-button type="primary"
-							custom-style='color:#fff;background:#FFCD02;width:100%;'
-							round @click="handleClick('cart')" :disabled="!cartNum || !curSku">加入购物车</van-button>
+						<van-button type="primary" custom-style='color:#fff;background:#FFCD02;width:100%;' round
+							@click="handleClick('cart')" :disabled="!cartNum || !curSku">加入购物车</van-button>
 					</view>
 					<!-- otc直接下单 处方药开放 -->
 					<view class="btn-box">
@@ -101,7 +111,7 @@ const emits = defineEmits<{
 	(e: 'update:skuId', val: string): void;
 }>()
 const tempRef = ref({ ...props.state })
-const { handleSave, cartNum, curSku, curGoodsInfo, skuList,messageRef } = useCart({ goodsInfo: tempRef, placeOrder: _placeOrder,isUseCustomToast:true })
+const { handleSave, cartNum, curSku, curGoodsInfo, skuList, messageRef, SpecAttrList, selectedSpecIds, handleSelectedSpecIds } = useCart({ goodsInfo: tempRef, placeOrder: _placeOrder, isUseCustomToast: true })
 const _show = computed({
 	get: () => props.show,
 	set: (val) => emits('update:show', val)
@@ -144,11 +154,10 @@ const handlePreViewImage = (index: number = 0) => {
 const handleStepChange = (val: number) => {
 	cartNum.value = val
 }
-const handleSkuClick = (val: any) => {
-	// if (val.disabled) {
-	// 	return
-	// }
-	curSku.value = val.id
+const handleSkuClick = (val: any,key:string) => {
+	// if (val.disabled) return
+	// curSku.value = val.id
+	handleSelectedSpecIds(val,key)
 	cartNum.value = 1
 	emits('update:skuId', curSku.value)
 }
@@ -241,13 +250,69 @@ watch(() => props.skuId, (newVal) => {
 
 	.sku-list {
 		margin-top: 48rpx;
-		display: flex;
-		flex-wrap: wrap;
-		max-height: 300rpx;
+		// display: flex;
+		// flex-wrap: wrap;
+		max-height: 600rpx;
 		overflow: auto;
+		padding: 10rpx;
 
 		.tag-item {
 			margin: 0 20rpx 20rpx 0;
+		}
+
+		.spec-group {
+			margin-bottom: 40rpx;
+
+			.spec-title {
+				font-size: 28rpx;
+				font-weight: 600;
+				color: #333;
+				margin-bottom: 24rpx;
+				position: relative;
+				padding-left: 24rpx;
+
+				&::before {
+					content: '';
+					position: absolute;
+					left: 0;
+					top: 50%;
+					transform: translateY(-50%);
+					width: 6rpx;
+					height: 28rpx;
+					background-color: #ff4444;
+					border-radius: 4rpx;
+				}
+			}
+
+			.spec-options {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 20rpx;
+
+				.spec-option {
+					padding: 16rpx 32rpx;
+					box-sizing: border-box;
+					border-radius: 8rpx;
+					background-color: #f8f8f8;
+					color: #333;
+					font-size: 28rpx;
+					transition: all 0.2s ease;
+					min-width: 134rpx;
+					text-align: center;
+
+					&:hover {
+						border-color: #ff4444;
+					}
+
+					&.spec-option-active {
+						// border: 1px solid #ff4444;
+						background-color: #FFEDED;
+						color: #ff4444;
+						/** 边框不占宽高 */
+						box-shadow: 0 0 0 1px #ff4444;
+					}
+				}
+			}
 		}
 	}
 

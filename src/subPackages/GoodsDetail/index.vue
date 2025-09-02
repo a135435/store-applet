@@ -51,7 +51,7 @@
 										<text>日常价</text>
 										<!-- <text>￥</text> -->
 									</view>
-									<PriceContent :price="curGoodsInfo.price || 0"
+									<PriceContent :price="curGoodsInfo.price || 0" :marketPrice="curType == GoodsType.COMMON_GOODS ? curGoodsInfo.marketPrice : 0"
 										custom-style="color: #fff;font-weight:500;" :price-pre-font-size="20"
 										:price-font-size="32" />
 									<!-- <view class="info-price" style="font-size: 32rpx;">
@@ -110,7 +110,7 @@
 							<IntegralContent :sku-info="curGoodsInfo"
 								v-if="existIntegral == GoodsExistIntegralEnum.Exist">
 							</IntegralContent>
-							<PriceContent :sku-info="curGoodsInfo" v-else-if="!isExistActivePrice"
+							<PriceContent :sku-info="curGoodsInfo" :marketPrice="curType == GoodsType.COMMON_GOODS ? curGoodsInfo.marketPrice : 0"  v-else-if="!isExistActivePrice"
 								:price-pre-font-size="32" :price-font-size="52" />
 						</view>
 						<view class="sold" v-if="!isExistActivePrice">

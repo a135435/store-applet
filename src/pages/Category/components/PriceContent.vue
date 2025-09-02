@@ -15,9 +15,12 @@
 			</template>
 		</view>
 		<view class="price-warp" :style="priceStyle" v-else>
-			{{  priceStr }}
+			{{ priceStr }}
 		</view>
 		<view class="price-icon" :style="pricePreStyle">{{ remainderStr }}</view>
+		<span class="store_commodity_item_original_price" v-if="marketPriceStr">
+			{{ `￥${marketPriceStr}` }}
+		</span>
 		<view class="price-suffix" v-if="isSuffix">{{ suffix }}</view>
 	</view>
 </template>
@@ -31,7 +34,7 @@ interface Info {
 }
 const props = withDefaults(defineProps<{
 	//规格信息
-	skuInfo?:any;
+	skuInfo?: any;
 	//是否使用价格插槽 默认显示最小规格的元/日
 	isUseSlot?: boolean;
 	//自定义插槽默认值的样式
@@ -39,6 +42,8 @@ const props = withDefaults(defineProps<{
 	customStyle?: StyleValue,
 	//规格列表 用于自动计算价格
 	appletProductSpecDTOList: any[],
+	// 划线价
+	marketPrice?: number,
 	//自定义价格
 	price?: number,
 	//是否自动计算价格 多规格显示最小~最大的价格区间
@@ -56,24 +61,25 @@ const props = withDefaults(defineProps<{
 	suffix: string,
 	isSuffix: boolean,
 	//自动计算获取的价格key
-	priceKey?:'price' | 'minPrice',
+	priceKey?: 'price' | 'minPrice',
 }>(), {
-	skuInfo:()=>({}),
+	skuInfo: () => ({}),
 	customStyle: '',
-	customSlotDefaultStyle:'',
-	customPriceStyle:'',
+	customSlotDefaultStyle: '',
+	customPriceStyle: '',
 	appletProductSpecDTOList: () => ([]),
 	price: 0,
 	isAutoComputed: false,
 	isCut: true,
 	remainder: 2,
+	marketPrice: 0,
 	priceFontSize: 40,
 	suffix: '起',
 	isSuffix: false,
-	pricePreFontSize:24,
-	customPrePriceStyle:'',
+	pricePreFontSize: 24,
+	customPrePriceStyle: '',
 	usePriceSlot: false,
-	priceKey:'price'
+	priceKey: 'price'
 })
 const priceInfo = computed<Info>(() => {
 	const priceList: number[] = props.appletProductSpecDTOList?.map(item => item.price) || []
@@ -110,7 +116,7 @@ const remainderStr = computed(() => {
 	const str = _price.value.toString()
 	const index = str.indexOf('.')
 	if (index > -1) {
-		return '.'+str.substring(index + 1)
+		return '.' + str.substring(index + 1)
 	}
 	return ''
 })
@@ -135,10 +141,22 @@ const pricePreStyle = computed<StyleValue>(() => {
 		props.customPrePriceStyle,
 	]
 })
+/** 将分转换为元并格式化显示 */
+const formatPrice = (priceInCents: number) => {
+	return (priceInCents / 100).toFixed(2);
+};
+/**划线价 */
+const marketPriceStr = computed(() => {
+	if (!props.marketPrice) {
+		return null;
+	}
+	return formatPrice(props.marketPrice);
+});
 </script>
 
 <style lang="scss" scoped>
 @import '@/static/css/fonts.scss';
+
 .shop-price {
 	display: flex;
 	align-items: baseline;
@@ -162,6 +180,19 @@ const pricePreStyle = computed<StyleValue>(() => {
 	.price-suffix {
 		color: #000;
 	}
+
+	.store_commodity_item_original_price {
+		font-family: DIN Pro, DIN Pro;
+		font-weight: 400;
+		font-size: 30rpx;
+		color: #999999;
+		line-height: 64rpx;
+		text-align: left;
+		font-style: normal;
+		text-decoration-line: line-through;
+		text-transform: none;
+		margin-left: 8rpx;
+	}
 }
 
 .cure-price {
@@ -171,7 +202,8 @@ const pricePreStyle = computed<StyleValue>(() => {
 	margin-right: 10rpx;
 	font-size: 24rpx;
 	padding: 4rpx 19rpx;
-	text{
+
+	text {
 		font-family: "DINPro";
 	}
 }
