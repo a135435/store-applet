@@ -28,8 +28,8 @@ export default function () {
     if (item.redirect == 0) {
       return;
     }
-    jumpToUrl("GoodsDetail", {
-      id: item.productId,
+    jumpToUrl(item.redirect == 2 ? "ContentArticleDetail" : "GoodsDetail", {
+      id: item.redirect == 2 ? item.articleId : item.productId,
     });
   };
   return {

@@ -29,4 +29,19 @@ export const Cate:RoutesMap = {
             // "navigationStyle": "custom"
         }
     },
+	[RouteName.ContentArticle]:{
+		"path": "pages/ContentArticle/index",
+		"style": {
+			"navigationBarTitleText": "",
+			"enablePullDownRefresh": false,
+			"navigationStyle": "custom"
+		}
+	},
+	[RouteName.ContentArticleDetail]:{
+		"path": "subPackages/ContentArticleDetail/index",
+		"style": {
+			"navigationBarTitleText": "文章详情",
+			"enablePullDownRefresh": false,
+		}
+	},
 }

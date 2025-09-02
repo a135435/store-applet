@@ -4,7 +4,11 @@ export const enum RouteName{
     /** 疗法列表 */
     Therapy = 'jw-store-mp-therapy',
     /** 商品详情 */
-    GoodsDetail = 'jw-store-mp-goods-detail'
+    GoodsDetail = 'jw-store-mp-goods-detail',
+    /** 内容文章 */
+    ContentArticle = 'jw-store-mp-content-article',
+    /** 内容文章详情 */
+    ContentArticleDetail = 'jw-store-mp-content-article-detail',
 }
 
 export const enum RouteName{

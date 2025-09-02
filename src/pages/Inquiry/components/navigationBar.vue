@@ -67,19 +67,19 @@ const departmentRecommendList = ref([
   },
   {
     id: "5",
-    name: "在线直播",
+    name: "讲座视频",
     description: "名医大讲堂",
     img: onlineLive,
-    targetRoute: RouteName.Stream,
-    isOpen: false,
+    targetRoute: RouteName.ContentArticle,
+    isOpen: true,
   },
   {
     id: "6",
     name: "中医养生",
     description: "图文视频科普",
     img: chineseMedicine,
-    targetRoute: RouteName.Video,
-    isOpen: false,
+    targetRoute: RouteName.ContentArticle,
+    isOpen: true,
   },
   {
     id: "7",
@@ -91,11 +91,11 @@ const departmentRecommendList = ref([
   },
   {
     id: "8",
-    name: "AI读报",
-    description: "AI报告解析",
+    name: "科普教育",
+    description: "报告分析",
     img: AIAnalyse,
-    targetRoute: "",
-    isOpen: false,
+    targetRoute: RouteName.ContentArticle,
+    isOpen: true,
   },
 ]);
 

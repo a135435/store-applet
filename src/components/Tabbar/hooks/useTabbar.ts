@@ -30,6 +30,8 @@ const navigationPageEnum = {
   10: "Message",
   /**直播 */
   11: "Stream",
+  /**文章列表 */
+  // 12: "Stream",
 };
 
 export const navigationMap = {
@@ -106,6 +108,12 @@ export const navigationMap = {
     iconPath: "/static/images/tabbar/stream.png",
     selectedIconPath: "/static/images/tabbar/stream-selected.png",
   },
+  // [navigationPageEnum[12]]: {
+  //   pagePath: routesMap[RouteName.ContentArticle].path,
+  //   text: "文章列表",
+  //   iconPath: "/static/images/tabbar/stream.png",
+  //   selectedIconPath: "/static/images/tabbar/stream-selected.png",
+  // },
 };
 
 const defaultNavigation = [
