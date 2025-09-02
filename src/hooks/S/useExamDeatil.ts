@@ -198,6 +198,8 @@ export interface CourseDetail {
     watermarkImgSrc: string,
     watermarkImgFour: string,
     watermarkImgSixteen: string,
+    vodFileId?: string,
+    vodAppId?: string,
 }
 
 
@@ -288,7 +290,9 @@ const initCourseDetailParams: CourseDetail = {
     isCloudStream: false,
     streamHostUserId: '',
     cloudStreamSendInterval: 10,
-    isShowProduct: 1
+    isShowProduct: 1,
+    vodFileId: '',
+    vodAppId: '',
 }
 
 const courseDetailReactive: CourseDetail = reactive({ ...duplicateNewCopy(initCourseDetailParams) })
@@ -624,6 +628,8 @@ export function useExamDetail() {
 
                 courseDetailReactive.streamHostUserId = resp.userId || ''
                 courseDetailReactive.cloudStreamSendInterval = resp.sendIntervalTime || 10
+                courseDetailReactive.vodAppId = resp.vodAppId || ''
+                courseDetailReactive.vodFileId = resp.vodFileId || ''
                 examRoomConfigReactive.isHasProduct = resp.appId && resp.mallLink
                 examRoomConfigReactive.isConversion = 0
                 examRoomConfigReactive.roomStyle = resp.frontStyle

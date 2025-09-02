@@ -6,7 +6,7 @@
             { 'background': `#fff`,}
         ">
         <van-loading v-if="!isShowCourseDetailRef" vertical>
-            正在加载中...
+          <p style="word-break: break-all;">{{ errorInfoRef }}</p>
         </van-loading>
         <view v-else class='blur-wrapper'></view>
         <OpenLoginDialog></OpenLoginDialog>
@@ -29,6 +29,7 @@ import OpenLoginDialog from "@/components/S/OpenLoginDialog/index.vue"
 import { randomSleep } from "@/utils/S/commonUtils";
 const userStore = useUserStoreWithoutSetup()
 const isShowCourseDetailRef = ref(false)
+const errorInfoRef = ref<string | null>('正在加载中...');
 onShow(async()=>{
     isShowCourseDetailRef.value = false
     const codeStorage = createCacheStorage(CacheConfig.Code)
@@ -66,9 +67,10 @@ onShow(async()=>{
             else{
                 codeStorage.remove()
                 changeOpenLoginDialogShow(false)
-                navigateTo({
-                    url: RouteName.Home,
-                });
+                errorInfoRef.value = '您当前无权限观看该内容';
+                // navigateTo({
+                //     url: RouteName.Home,
+                // });
             }
         }
         catch(e){
@@ -79,9 +81,10 @@ onShow(async()=>{
             });
             console.log(e, "登录失败");
             changeOpenLoginDialogShow(false)
-            navigateTo({
-                url: RouteName.Home,
-            });
+            errorInfoRef.value = `登录异常，请刷新小程序重试:${e}`;
+            // navigateTo({
+            //     url: RouteName.Home,
+            // });
         }
     }
     else{

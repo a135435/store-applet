@@ -51,6 +51,12 @@
     /* 小程序特有相关 */
     "mp-weixin" : {
         "appid" : "wx39e3ab933524e1c2",
+        "plugins": {
+            "visionPlayer": {
+                "version": "0.0.03",
+                "provider": "wx42a6c7531985ecf1"
+            }
+        },
         "setting" : {
             "urlCheck" : false,
             "es6" : true,
