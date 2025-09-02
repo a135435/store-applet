@@ -21,7 +21,7 @@
                     <div style="width: 50%;" class="limit-money-notice"
                         v-if="examSystemVarReactive.limitMemberMoney && courseDetailReactive.dealerMemberMoney > 0">
                         <div class="amount">
-                            <img :src="limitMoneySrc" />
+                            <image :src="limitMoneySrc" />
                             <p class="count"><span style="font-size: 10px;">￥</span>{{ (userStore.userInfo.money
                                 <= 0 ? 0 : (userStore.userInfo.money / 100)).toFixed(2) }}</p>
                         </div>
@@ -686,7 +686,7 @@ function toggleTitleDetail() {
         width: 152px;
         .amount {
             text-align: center;
-            img {
+            image {
                 width: 18px;
             }
             .count {

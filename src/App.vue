@@ -27,6 +27,7 @@ import { createCacheStorage } from "./utils/S/cache/storage";
 import { CacheConfig } from "./utils/S/cache/config";
 import { afterLogin, miniAppLoginFn } from "./utils/S/accountUtils";
 import { useUserStoreWithoutSetup } from "./stores/S/user";
+import {getDPStateDetail} from "@/services/api/S/dp";
 const sgUserStore = useUserStoreWithoutSetup();
 
 let isAlreadyLaunch = false
@@ -70,7 +71,7 @@ onShow(async(options) => {
   // let miniProgramState = "";
   if ( codeScenes.includes(options.scene) && isString(options.query.scene) ) {
     // sg_对应社群业务
-    if (options.query.scene.substring(0, 3) == "sg_") {
+    if (options.query.scene.substring(0, 3) == "sg_" || options.query.scene.startsWith('QrLink_')) {
       /** 去掉前三位 */
       // miniProgramState = options.query.scene;
       sgLogin(options.query.scene)
@@ -101,22 +102,40 @@ onShow(async(options) => {
   
 });
 
-const sgLogin = async(miniProgramState:string)=>{
+const sgLogin = async (miniProgramState: string) => {
   console.log('sgLogin',miniProgramState);
-  
   try{
     if(!miniProgramState){
       throw new Error('no state')
     }
     else{
+      sgUserStore.setMiniProgramState(miniProgramState)
       const SaStorage = createCacheStorage(CacheConfig.SApi)
       const splitArray = miniProgramState.split('_')
-      if(splitArray[1]){
-        SaStorage.set(splitArray[1])
+      if(miniProgramState.startsWith('QrLink_')){
+        const {state,settingJson:{api,m}} = await getDPStateDetail(miniProgramState)
+        const dpStorage = createCacheStorage(CacheConfig.DPConfig)
+        dpStorage.set({
+          state,
+          api,
+          m,
+        })
+        SaStorage.set('dp')
+      }
+      else{
+        if(splitArray[1]){
+          SaStorage.set(splitArray[1])
+        }
       }
     }
     let isAuditMode = true
-    isAuditMode = await getAuditMode()
+    if(miniProgramState.startsWith('QrLink_')){
+      isAuditMode = false
+    }
+    else{
+      isAuditMode = await getAuditMode()
+    }
+
     if(isAuditMode == 'true'){
       throw new Error('madeFalse')
     }
@@ -127,17 +146,16 @@ const sgLogin = async(miniProgramState:string)=>{
           icon: "none",
         });
         const totalState = await convertActualState(miniProgramState)
-        console.log(totalState,'totalState');
-        
         if(totalState.mixLogin){
           navigateTo({
             url: RouteName.SWebView,
           });
+
           return
         }
         else{
           try{
-            const {changeOpenLoginDialogShow} = useOpenLoginDialog()
+
             const loginCode = await getLoginCode()
             const params = {
               code: loginCode,
@@ -145,13 +163,13 @@ const sgLogin = async(miniProgramState:string)=>{
             }
             const resp = await miniAppLogin(params)
             afterLogin(resp)
-            let isAllowDrainageFlag = false
+            let isAllowDrainageFlag = true
             try{
               const resp = await isAllowDrainage()
               isAllowDrainageFlag = resp === 'true'?true:false
             }
             catch(e){
-              isAllowDrainageFlag = false
+              isAllowDrainageFlag = true
             }
             if ((resp.dealerId && resp.groupMgrId && resp.groupMgrId !=='1000') || isAllowDrainageFlag) {
               // changeOpenLoginDialogShow(true)
@@ -176,43 +194,6 @@ const sgLogin = async(miniProgramState:string)=>{
         }
       }
       catch(e){}
-
-
-      // let isAllowDrainageFlag = false
-      // try {
-      //   const resp = await isAllowDrainage()
-      //   isAllowDrainageFlag = resp === 'true' ? true : false
-      // }
-      // catch (e) {
-      //   isAllowDrainageFlag = false
-      // }
-      // try {
-      //   // navigateTo({
-      //   //   url: RouteName.SWebView,
-      //   // });
-      //   const res = await miniAppLoginFn(miniProgramState)
-      //   if (res.type == userTypeEnum.MEMBER) {
-      //     if ((res.dealerId && res.groupMgrId && res.groupMgrId !== '1000') || isAllowDrainageFlag) {
-      //       convertActualState(miniProgramState);
-      //     }
-      //   }
-      //   else {
-      //     convertActualState(miniProgramState);
-      //   }
-      // }
-      // catch (err) {
-      //   try {
-      //     if (err.message.includes('madeFalse')) {
-      //       return
-      //     }
-      //     uni.showToast({
-      //       title: `登录失败:${err}`,
-      //       icon: "none",
-      //     });
-      //     console.log(err, "登录失败");
-      //   }
-      //   catch (e) {}
-      // }
     }
   }
   catch(e){}
@@ -220,46 +201,60 @@ const sgLogin = async(miniProgramState:string)=>{
 
 async function convertActualState(miniProgramState: string) {
   try{
-    const actualStateResp = await getActualState(miniProgramState)
-    if(actualStateResp.state == 'null'){
+    let actualStateResp
+    const dpStorage = createCacheStorage(CacheConfig.DPConfig)
+    if(miniProgramState.startsWith('QrLink_')){
+      const dpStorageCache = dpStorage.get() || {}
+      actualStateResp = {
+        isDPMode:true,
+        state:dpStorageCache.state,
+        domain:dpStorageCache.m,
+        mixLogin:true,
+      }
+    }
+    else{
+      actualStateResp = await getActualState(miniProgramState)
+
+    }
+    if(actualStateResp.state == 'null' || !actualStateResp.state){
       throw new Error('state is null')
     }
     try{
-      const stateResp = await getOfficialState(actualStateResp.state) 
+      const stateResp = await getOfficialState(actualStateResp.state)
       const {
-          id,
-          wxappid,
-          wxappImg,
-          name,
-          corpId,
-          agentId,
-          qwId,
-          gmName,
-          courseDto,
-          dealerId,
-          gmId,
-          gmImg,
-          isShowMgrInfo,
-        } = stateResp;
-        const totalState = {
-          id,
-          appId: wxappid.trim(),
-          wxappImg,
-          name,
-          corpId,
-          agentId,
-          qwId,
-          gmName,
-          courseDto,
-          dealerId,
-          gmId,
-          gmImg,
-          isShowMgrInfo,
-          ...actualStateResp
-        }
-        sgUserStore.setOfficialState(totalState);
-        sgUserStore.setCourseState(actualStateResp.state);
-        return totalState
+        id,
+        wxappid,
+        wxappImg,
+        name,
+        corpId,
+        agentId,
+        qwId,
+        gmName,
+        courseDto,
+        dealerId,
+        gmId,
+        gmImg,
+        isShowMgrInfo,
+      } = stateResp;
+      const totalState = {
+        id,
+        appId: wxappid.trim(),
+        wxappImg,
+        name,
+        corpId,
+        agentId,
+        qwId,
+        gmName,
+        courseDto,
+        dealerId,
+        gmId,
+        gmImg,
+        isShowMgrInfo,
+        ...actualStateResp
+      }
+      sgUserStore.setOfficialState(totalState);
+      sgUserStore.setCourseState(actualStateResp.state);
+      return totalState
     }
     catch(e){
       uni.showToast({
@@ -272,7 +267,7 @@ async function convertActualState(miniProgramState: string) {
   catch(e){
     uni.showToast({
       title: e || "get state error",
-        icon: "none",
+      icon: "none",
     });
     throw new Error('get state error')
   }

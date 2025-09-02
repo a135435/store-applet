@@ -111,14 +111,20 @@ function getSPlatformPrefix(){
 
   const SaStorage = createCacheStorage(CacheConfig.SApi)
   const key = SaStorage.get()
-  if(isProd){
-    if(key && SApiMap[key]){
-      return SApiMap[key]
-    }
-    else return import.meta.env.VITE_PROD_S_BASE_URL
+  if(key == 'dp'){
+    const dpStorage = createCacheStorage(CacheConfig.DPConfig)
+    return dpStorage.get('api')
   }
   else{
-    return import.meta.env.VITE_DEV_S_BASE_URL
+    if(isProd){
+      if(key && SApiMap[key]){
+        return SApiMap[key]
+      }
+      else return import.meta.env.VITE_PROD_S_BASE_URL
+    }
+    else{
+      return import.meta.env.VITE_DEV_S_BASE_URL
+    }
   }
 
   // const PROFIX = isProd ? `${import.meta.env.VITE_PROD_S_BASE_URL}` : import.meta.env.VITE_DEV_S_BASE_URL;
@@ -201,7 +207,18 @@ function getNewsImgUrl(imgUrl:string){
 }
 
 
-export { 
+function getDPPrefix(){
+  return import.meta.env.VITE_DP_URL
+}
+
+function getDPUrl(url:string){
+  const PROFIX = getDPPrefix()
+  return `${PROFIX}${url}`;
+}
+
+
+
+export {
   parseUrlParams, 
   getURLPrefix,
   getOssUrlPrefix,
@@ -214,6 +231,8 @@ export {
   sPlatformUrl,
   getSPlatformPrefix,
   getNewsImgUrl,
+  getDPPrefix,
+  getDPUrl,
   sPlatformUrlWithStoreToken
 };
 

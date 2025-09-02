@@ -3,14 +3,15 @@
 </template>
 <script setup lang="ts">
 import { useUserStoreWithoutSetup } from "@/stores/S/user";
-import { isArray } from "@/utils/isUtils";
+import { isArray, isObject } from "@/utils/isUtils";
 import { CacheConfig } from "@/utils/S/cache/config";
 import { createCacheStorage } from "@/utils/S/cache/storage";
 import { onLoad, onShow } from "@dcloudio/uni-app";
 import { ref,onMounted } from "vue";
 import { redirectTo } from "@/routes/utils/navigateUtils";
 import { RouteName } from "@/routes/enums/routeNameEnum";
-
+import { getRandomValByRange } from "@/utils/S/commonUtils";
+import { encode as base64Encode } from 'js-base64'
 let srcRef = ref('')
 const userStore = useUserStoreWithoutSetup()
 
@@ -32,6 +33,23 @@ function handleMessage(e){
 
 
 onShow((options)=>{
+  const appId = userStore.officialState.appId
+  console.log(appId)
+  console.log(userStore.officialState.officalAuthMap)
+  if(isObject(userStore.officialState.officalAuthMap) && Object.keys(userStore.officialState.officalAuthMap[appId]).length){
+    const oauthList = userStore.officialState.officalAuthMap[appId]
+    const oauthUrl = oauthList[getRandomValByRange(0, oauthList.length - 1)]
+    const oauthLink = `${oauthUrl}/mpauth.html?state=${base64Encode(JSON.stringify({
+      i:appId,
+      p:``,
+    }))}`
+    console.log(oauthLink)
+    srcRef.value = oauthLink
+    return
+  }
+  else{
     srcRef.value = `${userStore.officialState.domain}/mc?state=${userStore.officialState.state}`
+    return
+  }
 })
 </script>

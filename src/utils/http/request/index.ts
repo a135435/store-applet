@@ -3,7 +3,7 @@ import { logoutHandler } from "@/utils/accountUtils";
 import { isObject, isArray, isNullOrUnDef } from "@/utils/isUtils";
 import { getBasicPlatformPrefix } from "@/utils/urlUtils";
 import type { RequestConfig } from "./type";
-import { getSPlatformPrefix } from "@/utils/S/urlUtils";
+import { getDPPrefix, getSPlatformPrefix } from "@/utils/S/urlUtils";
 import { useUserStoreWithoutSetup } from "@/stores/S/user";
 import { encryption } from "@/utils/S/crypto";
 //重写响应的key
@@ -36,6 +36,7 @@ export class Request {
           const sUserStore = useUserStoreWithoutSetup()
           const _token = userStore.token;
           const basicPrefix = getBasicPlatformPrefix();
+          const dpPrefix = getDPPrefix()
           const sPrefix = getSPlatformPrefix()
           if (!args.requestConfig.withToken) {
             if(args.url.includes('/FEstoreToken')){
@@ -55,7 +56,7 @@ export class Request {
               ...args.requestConfig.extendHeaders,
             };
           }
-          if (!args.url.includes(basicPrefix) &&!args.url.includes(sPrefix) ) {
+          if (!args.url.includes(basicPrefix) &&!args.url.includes(sPrefix) && !args.url.includes(dpPrefix) ) {
             args.url = `${this.options.baseUrl}${args.url}`;
           }
         } catch (e) {

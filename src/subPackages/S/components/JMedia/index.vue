@@ -46,11 +46,11 @@
                             </van-button>
                        </template>
                     </view>
-                    <video 
-                        id="media-player" 
-                        :src="mediaSrcRef" 
-                        :show-center-play-btn='false' 
-                        :show-play-btn="false" 
+                     <vision-player
+                        player-id="media-player"
+                        :media-src="mediaSrcRef"
+                        :show-center-play-btn='false'
+                        :show-play-btn="false"
                         :controls="false"
                         :enable-progress-gesture="false"
                         :show-bottom-progress="false"
@@ -64,7 +64,28 @@
                         @progress="videoSeeking"
                         @play="videoPlaying"
                         @ended="onEnd"
-                    ></video>
+                    >
+
+                    </vision-player>
+<!--                    <video -->
+<!--                        id="media-player" -->
+<!--                        :src="mediaSrcRef" -->
+<!--                        :show-center-play-btn='false' -->
+<!--                        :show-play-btn="false" -->
+<!--                        :controls="false"-->
+<!--                        :enable-progress-gesture="false"-->
+<!--                        :show-bottom-progress="false"-->
+<!--                        :style="{-->
+<!--                            width: '100%',-->
+<!--                            height:(isFullScreenRef || examRoomConfigReactive.roomStyle  == RoomStyleEnum.stream) ?'100%':`${videoHeightRef}px`,-->
+<!--                            position: 'relative'-->
+<!--                        }"-->
+<!--                        @timeupdate="updateNowTime"-->
+<!--                        @waiting="videoWaiting"-->
+<!--                        @progress="videoSeeking"-->
+<!--                        @play="videoPlaying"-->
+<!--                        @ended="onEnd"-->
+<!--                    ></video>-->
                     <view 
                         v-if="courseDetailReactive.playType === CoursePlayType.Record"
                         :class="['status-icon-wrapper',{isPause:playStatusReactive.status!=='play'}]" 
@@ -294,13 +315,18 @@ const jMediaFSClassComputed = computed(()=>{
     return  `${isFullScreenRef.value?`fs-media-${isHorizontalRef.value?'horizontal':'vertical'}`:'exit-fs-media'}`
 })
 
-watch(()=>props.src,(newVal)=>{
-    if(newVal){
-        _originSrc = newVal
-        mediaSrcRef.value =_originSrc
-        const instance = getCurrentInstance()
-        vePlayerRawVideoElRef.value = uni.createVideoContext('media-player',instance)
-    }
+watch(()=>[props.src,courseDetailReactive.vodFileId],(newVal)=>{
+    let timer
+    nextTick(()=>{
+        timer = setInterval(()=>{
+            const plugin = requirePlugin("wx42a6c7531985ecf1");
+            vePlayerRawVideoElRef.value = plugin.getContext("media-player");
+              if(vePlayerRawVideoElRef.value){
+                clearInterval(timer)
+            }
+        },1000)
+    })
+
 },{immediate:true})
 
 
@@ -309,6 +335,21 @@ const dateCountdownReactive = reactive({
     countdownText:getDateCountdownText(props.playStartTime),
     timer:null
 })
+watch(()=>courseDetailReactive.vodFileId,(newVal)=>{
+    if(newVal){
+        if(courseDetailReactive.vodAppId && courseDetailReactive.vodFileId){
+            nextTick(()=>{
+                setTimeout(()=>{
+                    const plugin = requirePlugin("vodPlugin");
+                    vePlayerRawVideoElRef.value = plugin.getContext("media-player");
+                })
+
+            })
+
+        }
+
+    }
+},{immediate:true})
 const {
     isNowTimeInStreamInterval,
     steamIntervalDataReative,
