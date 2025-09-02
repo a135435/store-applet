@@ -40,6 +40,8 @@ export type JumpType =
   | "UserAddress"
   | "OrderDetail"
   | "Live"
+  | "ContentArticle"
+  | "ContentArticleDetail"
 export type JumpSwitchType =
   | "Home"
   | "IntegralHome"
@@ -48,7 +50,8 @@ export type JumpSwitchType =
   | "Therapy"
   | "Cate"
   | "Video"
-  | "Message";
+  | "Message"
+  | "ContentArticle";
 export default function () {
   const urlMap = {
     Search: RouteName.Search,
@@ -88,7 +91,9 @@ export default function () {
     Demo: RouteName.Demo,
     UserAddress: RouteName.UserAddress,
     OrderDetail: RouteName.OrderDetail,
-    Live:RouteName.Live
+    Live:RouteName.Live,
+    ContentArticle:RouteName.ContentArticle,
+    ContentArticleDetail:RouteName.ContentArticleDetail,
   };
   const urlSwitchMap = {
     Home: RouteName.Home,
@@ -99,6 +104,7 @@ export default function () {
     Cate: RouteName.Cate,
     Video: RouteName.Video,
     Message: RouteName.Message,
+    ContentArticle:RouteName.ContentArticle,
   };
   const { setTabbarDisplay } = useTabbar();
   const { rectInfo } = useRectInfo();

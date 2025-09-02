@@ -1,0 +1,86 @@
+<template>
+  <view class="article-detail">
+    <!-- 文章标题区域 -->
+    <view class="article-header">
+      <view class="title">{{ article.title }}</view>
+      <view class="meta-info">
+        <text class="read-count">阅读数: {{ article.views }}</text>
+        <text class="publish-date">{{ article.createTime }}</text>
+      </view>
+    </view>
+
+    <!-- 富文本内容区域 - 使用wxParse替代rich-text -->
+    <mp-html :content="article.content" class="ql-editor" />
+  </view>
+</template>
+
+<script setup lang="ts">
+import {onLoad} from "@dcloudio/uni-app";
+import { ref } from 'vue'
+import {getArticleById} from "@/services/api/product";
+import {useContentData} from "@/pages/Home/hooks";
+const { addViewFun } = useContentData();
+const article = ref<any>({});
+const getArticle = async (params = {id:''}) => {
+  try {
+    article.value = await getArticleById(params);
+  } catch (error) {
+    uni.showToast({
+      title: `获取文章详情失败：${error}`,
+      mask: true,
+      icon: "none",
+    });
+  }
+}
+
+onLoad(async (option) => {
+  // 解析富文本内容
+  await addViewFun({data:option.id})
+  await getArticle({id: option.id})
+});
+</script>
+<style scoped lang="scss">
+.article-detail {
+  padding: 20rpx 30rpx;
+  background-color: #ffffff;
+  .article-header{
+    margin-bottom: 16rpx;
+    .title{
+      font-weight: bold;
+      text-align: center;
+      margin-bottom: 16rpx;
+    }
+    .meta-info{
+      display: flex;
+      justify-content: space-between;
+      font-size: 24rpx;
+      color: #666666;
+    }
+  }
+}
+
+.article-title {
+  font-size: 36rpx;
+  font-weight: bold;
+  color: #333333;
+  line-height: 1.3;
+  margin-bottom: 30rpx;
+  text-align: left;
+}
+
+.article-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 24rpx;
+  color: #999999;
+  margin-bottom: 40rpx;
+  padding-bottom: 20rpx;
+  border-bottom: 1rpx solid #f5f5f5;
+}
+
+/* mp-html容器样式 */
+.rich-content {
+  width: 100%;
+  min-height: 300rpx;
+}
+</style>

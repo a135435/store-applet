@@ -238,3 +238,40 @@ export async function dbQueryGoodslistAndLogin(params = {}){
 		params
 	})
 }
+
+/** 文章内容接口 */
+const enum ContentArticleCardApiEnum{
+	pageArticle = '/article/pageArticle',
+	listArticleCategory = '/articleCategory/listArticleCategory',
+	addView = "/article/addView",
+	getArticleById = "/article/getArticleById",
+}
+
+export async function pageArticle(params = {}){
+	return JRequest.post({
+		url:ContentArticleCardApiEnum.pageArticle,
+		params
+	})
+}
+
+export async function listArticleCategory(){
+	return JRequest.post({
+		url:ContentArticleCardApiEnum.listArticleCategory,
+		params:{
+			data:{}
+		}
+	})
+}
+
+export async function addView(params = {}){
+	return JRequest.post({
+		url:ContentArticleCardApiEnum.addView,
+		params
+	})
+}
+
+export async function getArticleById(params = {id:''}){
+	return JRequest.get({
+		url:`${ContentArticleCardApiEnum.getArticleById}?id=${params.id}`,
+	})
+}

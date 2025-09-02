@@ -49,25 +49,35 @@
                     </template>
                     <ServerBanner />
                 </BannerContainer>
-                <BannerContainer v-if="getStoreType&&cureData.length" custom-style="margin-top: 16rpx;" title="健康疗法">
-                    <template #icon>
-                        <image :src="cureLogo" mode="aspectFit" style="width: 48rpx; height: 48rpx"></image>
-                    </template>
-                    <CureBanner :cureData="cureData" />
-                    <van-empty description="暂无疗法" v-if="!cureData.length" :image="goodsEmpty" />
-                    <LoadLoading :show="loading" />
+<!--                <BannerContainer v-if="getStoreType&&cureData.length" custom-style="margin-top: 16rpx;" title="健康疗法">-->
+<!--                    <template #icon>-->
+<!--                        <image :src="cureLogo" mode="aspectFit" style="width: 48rpx; height: 48rpx"></image>-->
+<!--                    </template>-->
+<!--                    <CureBanner :cureData="cureData" />-->
+<!--                    <van-empty description="暂无疗法" v-if="!cureData.length" :image="goodsEmpty" />-->
+<!--                    <LoadLoading :show="loading" />-->
+<!--                </BannerContainer>-->
+<!--              &&ContentArticleDate.length-->
+<!--                <view class="wrap-cure-btn" @click="jumpLaunchUrl('Therapy',{backUrl:'Home'})" v-if="getStoreType && cureTotal > 10">-->
+<!--                    <text>查看更多疗法</text>-->
+<!--                    <van-icon name="arrow" size="40rpx" color="#C9CDD4" />-->
+<!--                </view>-->
+                <BannerContainer v-if="getHomepageDisplayContent.includes('1')" custom-style="margin-top: 16rpx;" title="图文" :isShowMore="ContentArticleDate.length>15" @clickMore="jumpToUrl('ContentArticle')">
+                  <template #icon>
+                    <image :src="contentArticleLogo" mode="aspectFit" style="width: 48rpx; height: 48rpx"></image>
+                  </template>
+                  <ContentArticleList :ContentArticleDate="ContentArticleDate.slice(0,15)" />
+                  <van-empty description="暂无文章" v-if="!ContentArticleDate.length" :image="goodsEmpty" />
+                  <LoadLoading :show="ContentArticleloading" />
                 </BannerContainer>
-                <view class="wrap-cure-btn" @click="jumpLaunchUrl('Therapy',{backUrl:'Home'})" v-if="getStoreType && cureTotal > 10">
-                    <text>查看更多疗法</text>
-                    <van-icon name="arrow" size="40rpx" color="#C9CDD4" />
-                </view>
-                <view class="goods-box">
+                <view class="goods-box" v-if="getHomepageDisplayContent.includes('0')">
                     <OtcBanner :goodsList="goodsList" />
                     <van-empty description="暂无商品" :image="goodsEmpty" v-if="!goodsList.length" />
+                    <LoadLoading :show="goodsLoading" />
                 </view>
                 <!-- <BannerContainer custom-style="margin-top: 16rpx;" :is-show-title="false">
                 </BannerContainer> -->
-                <LoadLoading :show="goodsLoading" />
+
             </view>
         </scroll-view>
         <Tabbar />
@@ -89,13 +99,14 @@ import {
     useSearchData,
     useCureData,
     useHomeData,
+    useContentData,
 } from "./hooks";
 import { useCommon } from "@/hooks";
 import goodsEmpty from "@/static/images/category/empty.png";
 import customerIcon from "@/static/images/home/customer.png";
 import storeIcon from "@/static/images/common/store.png";
 import searchIcon from "@/static/images/home/search.png";
-import cureLogo from "@/static/images/home/cureLogo.png";
+import contentArticleLogo from "@/static/images/home/contentArticle.png";
 import distributeCover from "@/static/images/distribution/distributeCover.png";
 import serviceLogo from "@/static/images/home/serviceLogo.png";
 import Tabbar from "@/components/Tabbar/index.vue"
@@ -107,12 +118,12 @@ import { RouteName } from "@/routes/enums/routeNameEnum";
 import { useTabbar } from "@/components/Tabbar/hooks/useTabbar";
 const _systemStore = useSystemStoreWithoutSetup();
 const { token } = storeToRefs(userInfoStore());
-const { getStoreType  } = storeToRefs(systemStore());
+const { getStoreType, getHomepageDisplayContent } = storeToRefs(systemStore());
 import {querySharingInfo} from "@/services/api/product";
 const { setSelectedTabKey,setTabbarDisplay } = useTabbar();
 import { onShareAppMessage } from '@dcloudio/uni-app';
 import { isDef , isEmpty } from "@/utils/isUtils";
-
+import ContentArticleList from "@/pages/ContentArticle/components/ContentArticleList.vue";
 onShareAppMessage(()=>{
     return {
       title: '点击进入小程序',
@@ -131,6 +142,7 @@ const otcModal = ref({ ...initParams });
 const { customStyle, jumpLaunchUrl,jumpToUrl, rectInfo, contactUs } = useCommon();
 const { swiperData, getSwiperData, handleSwiperClick } = useSwiperData();
 const { cureData, getCureData, loading, cureTotal } = useCureData();
+const { ContentArticleloading, ContentArticleDate, getContentArticleDate  } = useContentData();
 const { loadGoodsData, reloadGoodsData, goodsLoading, goodsList } =
     useSearchData(otcModal);
 const {
@@ -149,7 +161,7 @@ onLoad((e) => {
     //获取轮播图
     getSwiperData(SwiperPositionEnum.Home);
     //获取疗法数据
-    getCureData();
+    // getCureData();
     //获取药品数据
     reloadGoodsData();
     if (isDef(e.sharingInfo) && !isEmpty(e.sharingInfo) ) {
@@ -161,6 +173,9 @@ onShow(()=>{
     setSelectedTabKey(routesMap[RouteName.Home].path)
     setTabbarDisplay(true);
     getInviteKey()
+    //获取文章数据
+    getContentArticleDate();
+
     // const pageInstance = getCurrentPages()[0]; 
     // pageInstance.getTabBar((tabBar)=>{
     //     tabBar.setData({

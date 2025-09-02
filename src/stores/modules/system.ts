@@ -38,6 +38,8 @@ export interface SystemInterface{
     isAddIdNo?:boolean,
     /** 是否开启退款/售后入口 */
     isAfterSaleEnabled:boolean
+    /** 内容类型 */
+    homepageDisplayContent:string,
 }
 export const systemStore = defineStore(StoreNamesEnum.system, {
     state: ():SystemInterface => {
@@ -57,7 +59,8 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
         imSdkAppId:0,
         isAudit:false,
         isAddIdNo:true,
-        isAfterSaleEnabled:false
+        isAfterSaleEnabled:false,
+        homepageDisplayContent:''
       };
     },
     actions: {
@@ -113,6 +116,9 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
       },
       setIsAfterSaleEnabled(value:boolean){
         this.isAfterSaleEnabled = value
+      },
+      setHomepageDisplayContent(value:string){
+        this.homepageDisplayContent = value
       }
     },
     getters:{
@@ -133,6 +139,9 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
       },
       getIsAudit:(state):boolean=>{
         return state.isAudit
+      },
+      getHomepageDisplayContent:(state):string=>{
+        return state.homepageDisplayContent
       }
     }
   });

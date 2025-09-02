@@ -29,7 +29,7 @@ import { storeToRefs } from "pinia";
 import { userInfoStore } from "@/stores/modules/user";
 const { token } = storeToRefs(userInfoStore())
 type Color = "#3582F6" | "#34CA8F" | "#F85158" | "#9695FF" | '#3582F7';
-export type ServerKeys = "consult" | "selfTest" | "Therapy" | "Cate";
+export type ServerKeys = "consult" | "selfTest" | "ContentArticle" | "Cate";
 interface Server {
     key: ServerKeys;
     name: string;
@@ -60,13 +60,13 @@ const serverData = ref<Server[]>([
         subNameColor: '#34CA8F',
     },
     {
-        key: 'Therapy',
-        name: "健康疗法",
-        subName: "养生抗衰",
-        icon: cureIcon,
-        bgUrl: Group_cure,
-        nameColor: '#9695FF',
-        subNameColor: '#9695FF',
+      key: 'ContentArticle',
+      name: "内容文章",
+      subName: "专业知识内容",
+      icon: cureIcon,
+      bgUrl: Group_cure,
+      nameColor: '#9695FF',
+      subNameColor: '#9695FF',
     },
     {
         key: 'Cate',
@@ -83,7 +83,7 @@ const handleNav = (key: ServerKeys) => {
         case 'consult':
             console.log('用药咨询')
             break;
-        case 'Therapy':
+        case 'ContentArticle':
             jumpLaunchUrl(key,{backUrl:'Home'})
             break;
         case 'Cate':
