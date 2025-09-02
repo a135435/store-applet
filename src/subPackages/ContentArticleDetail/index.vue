@@ -15,12 +15,13 @@
 </template>
 
 <script setup lang="ts">
-import {onLoad} from "@dcloudio/uni-app";
+import {onLoad, onShow} from "@dcloudio/uni-app";
 import { ref } from 'vue'
 import {getArticleById} from "@/services/api/product";
 import {useContentData} from "@/pages/Home/hooks";
 const { addViewFun } = useContentData();
 const article = ref<any>({});
+const articleId = ref<string>();
 const getArticle = async (params = {id:''}) => {
   try {
     article.value = await getArticleById(params);
@@ -32,11 +33,13 @@ const getArticle = async (params = {id:''}) => {
     });
   }
 }
-
+onShow(async () => {
+  await getArticle({id: articleId.value})
+})
 onLoad(async (option) => {
   // 解析富文本内容
+  articleId.value = option.id
   await addViewFun({data:option.id})
-  await getArticle({id: option.id})
 });
 </script>
 <style scoped lang="scss">

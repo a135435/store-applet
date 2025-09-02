@@ -426,6 +426,7 @@ async function getGlobalConfigsFn() {
     systemStore.setIsAudit(res.isAudit || false)
     systemStore.setStoCsDrugUserIdnoRadio(res.isAddIdNo??true)
     systemStore.setIsAfterSaleEnabled(res.isAfterSaleEnabled)
+    systemStore.setHomepageDisplayContent(res.homepageDisplayContent)
   } catch (error) {
     console.log('getGlobalConfigs error:',error)
   }
