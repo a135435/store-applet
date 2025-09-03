@@ -241,10 +241,10 @@ export async function dbQueryGoodslistAndLogin(params = {}){
 
 /** 文章内容接口 */
 const enum ContentArticleCardApiEnum{
-	pageArticle = '/article/pageArticle',
-	listArticleCategory = '/articleCategory/listArticleCategory',
-	addView = "/article/addView",
-	getArticleById = "/article/getArticleById",
+	pageArticle = '/article/applet/pageArticle',
+	listArticleCategory = '/articleCategory/applet/listArticleCategory',
+	addView = "/article/applet/addView",
+	getArticleById = "/article/applet/getArticleById",
 }
 
 export async function pageArticle(params = {}){
