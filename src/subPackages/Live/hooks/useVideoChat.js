@@ -25,7 +25,7 @@ const volcMiniappInfo = reactive({
 });
 
 /* 防止重复重连 */
-const reconnectTimer = null;
+let reconnectTimer = null;
 
 /**
  * 当前视频模式 1: 单人模式 2: 双人模式 3: 三人模式
@@ -329,8 +329,13 @@ export default function useVideoChat() {
 
   /** 异地登录被挤出 */
   const onClientBanned = (data) => {
+    const map = {
+        300011: '被踢出房间',
+        300012: '您在其他设备登录',
+        300013: '问诊已结束',
+      };
     uni.showToast({
-      title: "问诊已结束，或在异地登录",
+      title: map[data.code],
       icon: "none",
     });
     setTimeout(() => {
@@ -359,6 +364,7 @@ export default function useVideoChat() {
       icon: "none",
       duration: 5000,
     });
+    console.log("socket异常-尝试重连", data);
     if (!isEmpty(client.value) && client.value.leave) {
       client.value.leave();
     }
