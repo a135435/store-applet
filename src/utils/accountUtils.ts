@@ -53,7 +53,7 @@ export async function getUserPhone(phoneCode:string){
 
 export function logoutHandler(isRedirect = true){
     /** 如果当前页面已经是login页 不用重复跳转 */
-    if( getCurrentPages()[getCurrentPages().length - 1].route == routesMap[RouteName.Inquiry].path ) {
+    if( getCurrentPages()[getCurrentPages().length - 1].route == routesMap[RouteName.Login].path ) {
         return
     }
     clearAllStorage()
