@@ -198,7 +198,7 @@ const viewPres = async () => {
 
 const toAgreement = async () => {
   try {
-    await previewDocumentByUrl(model.value.pdfMinioUrl)
+    await previewDocumentByUrl(model.value.pdfMinioUrlPatient)
   } catch (e) {
     throw e
   }
