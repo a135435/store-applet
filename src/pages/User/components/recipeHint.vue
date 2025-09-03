@@ -25,7 +25,8 @@ import {
   PrescriptionErrEnum,
 } from "@/services/api/Order";
 // import { TherapyPres } from "@/services/api/Order";
-
+import {useUserInfoStoreWithoutSetup} from "@/stores/modules/user";
+const userStore = useUserInfoStoreWithoutSetup();
 /** 去使用回调
  * @description 如果有多个处方就跳转处方列表 只有一个处方的情况下，问诊处方就调用问诊的处方下单接口,旧版本处方判断是否有订单号，已经有订单号的直接跳转收银台
  */
@@ -158,7 +159,9 @@ const getPresFn = () => {
   //   });
 };
 onShow(() => {
-  getPresFn();
+  if (userStore.token) {
+    getPresFn();
+  }
 });
 </script>
 
