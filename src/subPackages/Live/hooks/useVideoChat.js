@@ -15,15 +15,17 @@ const client = ref({});
 const isLoading = ref(false);
 const volcMiniappInfo = reactive({
   /** appid */
-  appid: "683a5e93cd8a350179707168",
+  appid: "",
   /** token */
-  token:
-    "001683a5e93cd8a350179707168QwD486ICnlM+aB6OR2gIAHRlc3QxMjM0BQB1c2VyMgYAAAAejkdoAQAejkdoAgAejkdoAwAejkdoBAAejkdoBQAejkdoIABwaeWAbxW/TwEPddUV5sTu1aiQnZPK1szlFGGY1rjayA==",
+  token: "",
   /** 房间id */
-  roomId: "test1234",
+  roomId: "",
   /** 用户id */
-  uid: "user2",
+  uid: "",
 });
+
+/* 防止重复重连 */
+const reconnectTimer = null;
 
 /**
  * 当前视频模式 1: 单人模式 2: 双人模式 3: 三人模式
@@ -77,23 +79,30 @@ export default function useVideoChat() {
   /** 初始化成功 开启监听 加入房间 */
   const onInitSuccess = () => {
     addEventListener();
-    client.value.join(
-      volcMiniappInfo.token,
-      volcMiniappInfo.roomId,
-      volcMiniappInfo.uid,
-      (data) => {
-        console.log("加入房间成功", data);
-        publish();
-      },
-      (err) => {
-        console.error("加入房间失败", err);
-        uni.showToast({
-          title: `加入房间失败: ${err.code}`,
-          icon: "none",
-        });
-        isLoading.value = false;
-      }
-    );
+    joinRoom();
+  };
+
+  /** 加入房间 */
+  const joinRoom = () => {
+    reconnectTimer = setTimeout(() => {
+      client.value.join(
+        volcMiniappInfo.token,
+        volcMiniappInfo.roomId,
+        volcMiniappInfo.uid,
+        (data) => {
+          console.log("加入房间成功", data);
+          publish();
+        },
+        (err) => {
+          console.error("加入房间失败", err);
+          uni.showToast({
+            title: `加入房间失败: ${err.code}`,
+            icon: "none",
+          });
+          isLoading.value = false;
+        }
+      );
+    });
   };
 
   /** 发布音视频流 */
@@ -189,6 +198,8 @@ export default function useVideoChat() {
     try {
       /** 如果实例不纯在直接抛出异常 */
       if (isEmpty(client.value) || !client.value.destroy) throw new Error("实例不存在");
+      clearTimeout(reconnectTimer);
+      reconnectTimer = null;
       await unpublish();
       client.value.destroy(
         () => {
@@ -211,7 +222,7 @@ export default function useVideoChat() {
       } catch (error) {
         reLaunch({
           url: RouteName.Inquiry,
-        })
+        });
       }
     }
   };
@@ -341,14 +352,32 @@ export default function useVideoChat() {
     videoChatStreamUrl.pullUrlMap[uid].streamType.audio = true;
   };
 
-  const pusherStateChange=(target)=> {
-    client.value.reportPusherStateChange(target.detail.code, target.detail.message);
-  }
+  /** socket异常-尝试重连 */
+  const onDisconnect = (data) => {
+    uni.showToast({
+      title: "尝试恢复链接中...",
+      icon: "none",
+      duration: 5000,
+    });
+    if (!isEmpty(client.value) && client.value.leave) {
+      client.value.leave();
+    }
+    videoChatStreamUrl.pullUrlMap = {};
+    videoChatStreamUrl.pushUrl = "";
+    joinRoom();
+  };
 
-  const pusherNetStatusChange =(e)=> {
+  const pusherStateChange = (target) => {
+    client.value.reportPusherStateChange(
+      target.detail.code,
+      target.detail.message
+    );
+  };
+
+  const pusherNetStatusChange = (e) => {
     const info = e?.detail?.info;
     client.value.reportPusherNetStatusChange(info);
-  }
+  };
 
   const playerStateChange = (e) => {
     const uid = e?.uid;
@@ -360,14 +389,14 @@ export default function useVideoChat() {
       e?.e?.detail?.message,
       screen
     );
-  }
+  };
 
-  const playerNetStatusChange=(e)=> {
+  const playerNetStatusChange = (e) => {
     const uid = e?.uid;
     const screen = e?.screen;
     const info = e?.e?.detail?.info;
     client.value.reportPlayerNetStatusChange(uid, info, screen);
-  }
+  };
 
   /** 事件 */
   const LiveEventMap = {
@@ -391,6 +420,8 @@ export default function useVideoChat() {
     [EVENTS.MUTE_AUDIO]: onPeerMuteAudio,
     /** 远端开启音频 */
     [EVENTS.UNMUTE_AUDIO]: onPeerUnmuteAudio,
+    /** socket异常  */
+    [EVENTS.DISCONNECT]: onDisconnect,
   };
 
   /** 开启监听 */
@@ -422,6 +453,6 @@ export default function useVideoChat() {
     playerNetStatusChange,
     publish,
     unpublish,
-    subscribe
+    subscribe,
   };
 }
