@@ -143,6 +143,8 @@ const { customStyle, jumpLaunchUrl,jumpToUrl, rectInfo, contactUs } = useCommon(
 const { swiperData, getSwiperData, handleSwiperClick } = useSwiperData();
 const { cureData, getCureData, loading, cureTotal } = useCureData();
 const { ContentArticleloading, ContentArticleDate, getContentArticleDate  } = useContentData();
+import {useUserInfoStoreWithoutSetup} from "@/stores/modules/user";
+const userStore = useUserInfoStoreWithoutSetup();
 const { loadGoodsData, reloadGoodsData, goodsLoading, goodsList } =
     useSearchData(otcModal);
 const {
@@ -174,8 +176,9 @@ onShow(()=>{
     setTabbarDisplay(true);
     getInviteKey()
     //获取文章数据
-    getContentArticleDate();
-
+    if (userStore.token) {
+      getContentArticleDate();
+    }
     // const pageInstance = getCurrentPages()[0]; 
     // pageInstance.getTabBar((tabBar)=>{
     //     tabBar.setData({
