@@ -168,13 +168,13 @@ export default function useVideoChat() {
     client.value.subscribe(
       uid,
       {
-        ...streamPublishState,
+        ...{ video: true, audio: true },
         screen,
       },
       (url) => {
         const pullConfig = {
           uid: uid,
-          streamType: streamPublishState,
+          streamType: { video: true, audio: true },
           url: url,
         };
         videoChatStreamUrl.pullUrlMap[uid] = pullConfig;
