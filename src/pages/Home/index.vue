@@ -62,7 +62,7 @@
 <!--                    <text>查看更多疗法</text>-->
 <!--                    <van-icon name="arrow" size="40rpx" color="#C9CDD4" />-->
 <!--                </view>-->
-                <BannerContainer v-if="getHomepageDisplayContent.includes('1')" custom-style="margin-top: 16rpx;" title="图文" :isShowMore="ContentArticleDate.length>15" @clickMore="jumpToUrl('ContentArticle')">
+                <BannerContainer v-if="getHomepageDisplayContent.includes('1') && ContentArticleDate.length" custom-style="margin-top: 16rpx;" title="图文" :isShowMore="ContentArticleDate.length>15" @clickMore="jumpToUrl('ContentArticle')">
                   <template #icon>
                     <image :src="contentArticleLogo" mode="aspectFit" style="width: 48rpx; height: 48rpx"></image>
                   </template>
@@ -143,8 +143,6 @@ const { customStyle, jumpLaunchUrl,jumpToUrl, rectInfo, contactUs } = useCommon(
 const { swiperData, getSwiperData, handleSwiperClick } = useSwiperData();
 const { cureData, getCureData, loading, cureTotal } = useCureData();
 const { ContentArticleloading, ContentArticleDate, getContentArticleDate  } = useContentData();
-import {useUserInfoStoreWithoutSetup} from "@/stores/modules/user";
-const userStore = useUserInfoStoreWithoutSetup();
 const { loadGoodsData, reloadGoodsData, goodsLoading, goodsList } =
     useSearchData(otcModal);
 const {
@@ -176,9 +174,8 @@ onShow(()=>{
     setTabbarDisplay(true);
     getInviteKey()
     //获取文章数据
-    if (userStore.token) {
-      getContentArticleDate();
-    }
+    getContentArticleDate();
+
     // const pageInstance = getCurrentPages()[0]; 
     // pageInstance.getTabBar((tabBar)=>{
     //     tabBar.setData({
