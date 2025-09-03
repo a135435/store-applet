@@ -50,7 +50,7 @@ onLoad(async (option) => {
     margin-bottom: 16rpx;
     .title{
       font-weight: bold;
-      text-align: center;
+      text-align: left;
       margin-bottom: 16rpx;
     }
     .meta-info{
