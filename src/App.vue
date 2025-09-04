@@ -86,7 +86,7 @@ onShow(async(options) => {
     }
   }else if (options.scene == 1194 || options.scene == 1167) {
     // miniProgramState = options.query.state;
-    sgLogin(options.query.state)
+    // sgLogin(options.query.state)
   }
   console.log("App Show");
   if(isAlreadyLaunch){
