@@ -23,7 +23,7 @@ import { getWXUserInfo, isAllowDrainage, getOfficialState, refreshUserInfo } fro
 import { afterLogin } from "@/utils/S/accountUtils";
 // import { useOpenLoginDialog } from "../Demo/components/OpenLoginDialog/hooks/useOpenLoginDialog";
 import { onShow, onLoad } from "@dcloudio/uni-app";
-import OpenLoginDialog from "@/pages/S/Demo/components/OpenLoginDialog/index.vue"
+// import OpenLoginDialog from "@/pages/S/Demo/components/OpenLoginDialog/index.vue"
 
 import { randomSleep } from "@/utils/S/commonUtils";
 import { useSgLogin } from "@/hooks/S/useSgLogin";
