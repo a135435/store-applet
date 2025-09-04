@@ -11,23 +11,24 @@ import { isNullStringOrNullOrUnDef } from "@/utils/S/isUtils";
 
 export function useSgLogin(){
     const userStore = useUserStoreWithoutSetup()
-    const sgLogin = async (miniProgramState: string) => {
+    async function sgLogin(miniProgramState: string){
         console.log('sgLogin',miniProgramState);
         try{
             if(!miniProgramState){                
               throw new Error('no state')
             }
-            else{
+            else{              
               userStore.setMiniProgramState(miniProgramState)
               const SaStorage = createCacheStorage(CacheConfig.SApi)
               const splitArray = miniProgramState.split('_')
               if(miniProgramState.startsWith('QrLink_')){
-                const {state,settingJson:{api,m,...officalAuthMap}} = await getDPStateDetail(miniProgramState)
+                const {state,settingJson:{api,m,...officalAuthMap},qwCode} = await getDPStateDetail(miniProgramState)
                 const dpStorage = createCacheStorage(CacheConfig.DPConfig)
                 dpStorage.set({
                   state,
                   api,
                   m,
+                  qwCode,
                   officalAuthMap
                 })
                 SaStorage.set('dp')
@@ -38,15 +39,16 @@ export function useSgLogin(){
                 }
               }               
             }
-            let isAuditMode = true
+            
+            let isAuditMode = false
             if(miniProgramState.startsWith('QrLink_')){
               isAuditMode = false
             }
             else{
               isAuditMode = await getAuditMode()
             }
-
-            if(isAuditMode == 'true'){
+            
+            if(isAuditMode == 'true' || isAuditMode === true){
               throw new Error('madeFalse')
             }
             else{
@@ -57,15 +59,24 @@ export function useSgLogin(){
                 });
                 const totalState = await convertActualState(miniProgramState)
                 if(totalState.mixLogin){
-                  navigateTo({
-                    url: RouteName.SWebView,
-                  });
-                  
+                  const authStorage = createCacheStorage(CacheConfig.Token);
+                  const _token = authStorage.get("value");
+                  const _wxappid = authStorage.get("wxappid");
+                  if(_token && _wxappid && _wxappid === totalState.appId){
+                    navigateTo({
+                      url: RouteName.Check,
+                    });
+                  }
+                  else{
+                    authStorage.remove()
+                    navigateTo({
+                      url: RouteName.SWebView,
+                    });
+                  }
                   return
                 }
                 else{
                   try{
-                   
                     const loginCode = await getLoginCode()
                     const params = {
                       code: loginCode,
@@ -112,17 +123,18 @@ export function useSgLogin(){
     async function convertActualState(miniProgramState: string) {
         try{
           let actualStateResp
-          const dpStorage = createCacheStorage(CacheConfig.DPConfig)
           if(miniProgramState.startsWith('QrLink_')){
-              const dpStorageCache = dpStorage.get() || {}
-              actualStateResp = {
-                isDPMode:true,
-                state:dpStorageCache.state,
-                domain:dpStorageCache.m,
-                mixLogin:true,
-                createType:isNullStringOrNullOrUnDef(dpStorageCache.qwCode)?'wx':'qw',
-                officalAuthMap:dpStorageCache.officalAuthMap || {}
-              }
+            const dpStorage = createCacheStorage(CacheConfig.DPConfig)
+            const dpStorageCache = dpStorage.get() || {}
+            actualStateResp = {
+              isDPMode:true,
+              state:dpStorageCache.state,
+              domain:dpStorageCache.m,
+              mixLogin:true,
+              qwCode:dpStorageCache.qwCode,
+              createType:isNullStringOrNullOrUnDef(dpStorageCache.qwCode)?'wx':'qw',
+              officalAuthMap:dpStorageCache.officalAuthMap || {}
+            }
           }
           else{
             actualStateResp = await getActualState(miniProgramState)
