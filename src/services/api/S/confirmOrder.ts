@@ -1,6 +1,6 @@
 import { JRequest } from "@/services";
 import { useSystemStoreWithoutSetup } from "@/stores/modules/system";
-
+import {sPlatformUrl} from "@/utils/S/urlUtils";
 const systemStore = useSystemStoreWithoutSetup()
 
 const enum ConfirmOrder{
@@ -35,7 +35,7 @@ export async function CreateOrder(params:CreateOrderParams,requestNo:string){
         params:{data:params,transno:requestNo},
         requestConfig: {
             extendResHeaders: ["request-no"],
-            skipCrypto:true
+            isSgToken: true,
           },
     })
 }
@@ -43,6 +43,9 @@ export async function CreateOrder(params:CreateOrderParams,requestNo:string){
 export async function GetRequestNo(){
     return JRequest.get({
         url:`${ConfirmOrder.GetRequestNo}?timestamp=${new Date().getTime()}`,
+        requestConfig: {
+            isSgToken: true,
+        }
     })
 }
 //处方详情
@@ -60,7 +63,7 @@ export async function GetOrderAmount(params:{cartItemVOList:cartItemVOList}){
         url: ConfirmOrder.GetOrderAmount,
         params:{data:params},
         requestConfig:{
-            skipCrypto:true
+            isSgToken: true,
         }
     })
 }
@@ -71,7 +74,7 @@ export async function QueryOrderPayment(params){
         url: ConfirmOrder.QueryOrderPayment,
         params:{data:params},
         requestConfig:{
-            skipCrypto:true
+            isSgToken: true,
         }
     })
 }
@@ -82,8 +85,7 @@ export async function WXpay(params,requestNo){
         url: ConfirmOrder.WXpay,
         params:{data:params,transno:requestNo},
         requestConfig:{
-            
-            skipCrypto:true
+            isSgToken: true,
         }
     })
 }
@@ -93,7 +95,7 @@ export async function GetPayStatus(params){
     return JRequest.get({
         url:`${ConfirmOrder.GetPayStatus}?orderCode=${params.orderCode}`,
         requestConfig:{
-            skipCrypto:true
+            isSgToken: true,
         }
     })
 }
@@ -105,7 +107,7 @@ export async function CreatePointOrder(params:CreateOrderParams,requestNo:string
         params:{data:params,transno:requestNo},
         requestConfig: {
             extendResHeaders: ["request-no"],
-            skipCrypto:true
+            isSgToken: true,
           },
     })
 }

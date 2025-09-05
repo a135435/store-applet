@@ -16,6 +16,8 @@ export interface RequestConfig {
   withToken?:boolean;
   extendHeaders?: Record<string, any>;
   extendResHeaders?:string[];
+  skipCrypto?:boolean;
+  isSgToken?:boolean;
   isReturnRawResponse?:boolean
 }
 

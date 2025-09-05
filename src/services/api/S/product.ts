@@ -52,11 +52,11 @@ export async function queryGoodslist(params = {}) {
 // 非处方药订单确认
 export async function nonPres(params: any) {
   return JRequest.post({
-    url: ProductApiEnum.nonPres,
+    url:ProductApiEnum.nonPres,
     params,
     requestConfig: {
       extendResHeaders: ["request-no"],
-      skipCrypto: true,
+      isSgToken: true,
     },
   });
 }
@@ -68,7 +68,7 @@ export async function createOrder(params: any, requestNo) {
     params: { data: params, transno: requestNo },
     requestConfig: {
       extendResHeaders: ["request-no"],
-      skipCrypto: true,
+      isSgToken: true,
     },
   });
 }
@@ -98,7 +98,7 @@ export async function integralConfirmOrder(params: any) {
     params,
     requestConfig: {
       extendResHeaders: ["request-no"],
-      skipCrypto: true,
+      isSgToken: true,
     },
   });
 }

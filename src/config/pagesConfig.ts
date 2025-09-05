@@ -16,8 +16,8 @@ function getSubPackagesUrl(pageConfigs: Page[]) {
 }
 export const prodConfig: PagesConfig = {
   pages: [
-    routesMap[RouteName.Inquiry],
     routesMap[RouteName.Home],
+    routesMap[RouteName.Inquiry],
     routesMap[RouteName.Search],
     routesMap[RouteName.Cate],
     routesMap[RouteName.Login],

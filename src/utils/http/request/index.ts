@@ -38,12 +38,13 @@ export class Request {
           const basicPrefix = getBasicPlatformPrefix();
           const dpPrefix = getDPPrefix()
           const sPrefix = getSPlatformPrefix()
+          console.log(args.requestConfig)
           if (!args.requestConfig.withToken) {
             if(args.url.includes('/FEstoreToken')){
               args.header[import.meta.env.VITE_TOKEN_NAME] = _token;
               args.url = args.url.replace('/FEstoreToken','')
             }
-            else if(args.url.includes(sPrefix)){
+            else if(args.url.includes(sPrefix) || args.requestConfig.isSgToken){
               args.header[import.meta.env.VITE_TOKEN_NAME] = sUserStore.token;
             }
             else{
@@ -78,7 +79,7 @@ export class Request {
         if(!data){
           data = {}
         }
-        if(/(applet\/).*/.test(url)){
+        if(/(applet\/).*/.test(url) && !requestConfig.skipCrypto){
           const _encConfig = encryption(
             JSON.stringify(data),
             cryptoKey,
