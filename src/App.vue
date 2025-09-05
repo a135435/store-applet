@@ -74,7 +74,7 @@ onShow(async(options) => {
     if (options.query.scene.substring(0, 3) == "sg_" || options.query.scene.startsWith('QrLink_')) {
       /** 去掉前三位 */
       // miniProgramState = options.query.scene;
-      sgLogin(options.query.scene)
+      // sgLogin(options.query.scene)
     }else{
       const query = parseQueryString(decodeURIComponent(options.query.scene)) 
       if (query.a == DistributionScene.isDistribution) {
@@ -86,7 +86,7 @@ onShow(async(options) => {
     }
   }else if (options.scene == 1194 || options.scene == 1167) {
     // miniProgramState = options.query.state;
-    sgLogin(options.query.state)
+    // sgLogin(options.query.state)
   }
   console.log("App Show");
   if(isAlreadyLaunch){

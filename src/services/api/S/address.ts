@@ -1,5 +1,6 @@
 import { JRequest } from "@/services";
 import { useSystemStoreWithoutSetup } from "@/stores/modules/system";
+import {sPlatformUrl} from "@/utils/S/urlUtils";
 const systemStore = useSystemStoreWithoutSetup();
 // 用户地址信息 接口地址
 const enum UserAddressApiEnum {
@@ -16,7 +17,7 @@ export async function getAddressList(params) {
     url: UserAddressApiEnum.getAddressList,
     params,
     requestConfig: {
-      skipCrypto: true,
+      isSgToken: true,
     },
   });
 }
@@ -45,7 +46,7 @@ export async function addAddress(params: AddAddressParams) {
     url: UserAddressApiEnum.addAddress,
     params: { data: params },
     requestConfig: {
-      skipCrypto: true,
+      isSgToken: true,
     },
   });
 }
@@ -56,7 +57,7 @@ export async function editAddress(params: AddAddressParams) {
     url: UserAddressApiEnum.editAddress,
     params: { data: params },
     requestConfig: {
-      skipCrypto: true,
+      isSgToken: true,
     },
   });
 }
@@ -70,7 +71,7 @@ export async function deleteAddress(params: DeleteAddressParams) {
     url: UserAddressApiEnum.deleteAddress,
     params: { data: params },
     requestConfig: {
-      skipCrypto: true,
+      isSgToken: true,
     },
   });
 }
@@ -85,7 +86,7 @@ export async function defaultAddress(params: DefaultAddressParams) {
     url: UserAddressApiEnum.defaultAddress,
     params: { data: params },
     requestConfig: {
-      skipCrypto: true,
+      isSgToken: true,
     },
   });
 }
@@ -99,8 +100,5 @@ export async function addressData(params: AddressDataParams) {
   return JRequest.post({
     url: UserAddressApiEnum.addressData,
     params: { data: { parentCode: params.code, cateType: params.cateType } },
-    requestConfig: {
-      skipCrypto: true,
-    },
   });
 }
