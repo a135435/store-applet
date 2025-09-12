@@ -128,7 +128,6 @@ onShareAppMessage(()=>{
     return {
       title: '点击进入小程序',
       path: `/pages/Home/index?sharingInfo=${inviteKey.value}`,
-      imageUrl:distributeCover
     }
 }) 
 
