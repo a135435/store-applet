@@ -7,7 +7,7 @@ import { onLoad, onShow } from "@dcloudio/uni-app";
 
 
 /**获取积分余额 渠道 过期提醒  */
-export default function useIntegralInfo(isShow) {
+export default function useIntegralInfo(isShow,getExchangeGoods) {
     const hintText = ref('')
     let isInit = false
     // 获取积分过期提醒
@@ -31,7 +31,8 @@ export default function useIntegralInfo(isShow) {
 
         getAvailPoints(id).then(res => {
             // console.log(res,'积分余额');
-            integralBalance.value = res.points
+            integralBalance.value = res.points;
+            getExchangeGoods(res.points)
         }).catch(err => {
 
         })

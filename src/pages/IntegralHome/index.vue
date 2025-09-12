@@ -216,8 +216,8 @@ const { setSelectedTabKey,setTabbarDisplay,isHiddenTabbar,navigationListRef } = 
 
 const { numberToChinese } = useNumberToChinese();
 const { pointRuleData } = usePointRule(getIsShowIntegralStore);
-const { hintText, pointChannelData, integralBalance, getBalance , channelPopupShow , closeChannelPopup ,channelConfirm , channelId , channelName } = useIntegralInfo(getIsShowIntegralStore);
 const { categoryData, categoryListGoods, getExchangeGoods } = useClassification(getIsShowIntegralStore);
+const { hintText, pointChannelData, integralBalance, getBalance , channelPopupShow , closeChannelPopup ,channelConfirm , channelId , channelName } = useIntegralInfo(getIsShowIntegralStore,getExchangeGoods);
 const { currentRef , levels , isUseLevel , getLevelInfo } = useLevel();
 
 const modelBgColor = ref("linear-gradient(180deg, #FFE0BD 0rpx, #FFFFFF 100rpx ,rgba(0,0,0,0) 300rpx)")
@@ -225,7 +225,6 @@ const modelBgColor = ref("linear-gradient(180deg, #FFE0BD 0rpx, #FFFFFF 100rpx ,
 import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
 const userStore = useUserInfoStoreWithoutSetup();
 watch(() => integralBalance.value, (newV) => {
-    getExchangeGoods(newV);
     getLevelInfo();
 })
 
