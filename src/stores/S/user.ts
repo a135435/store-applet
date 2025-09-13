@@ -18,6 +18,7 @@ interface OfficialState  {
   gmId: any;
   gmImg: any;
   isShowMgrInfo: any;
+  createType:'qw'|"wx",
   /**dp返回的公众号和授权域名map */
   officalAuthMap?:Record<string,string[]>,
   domain?:string,

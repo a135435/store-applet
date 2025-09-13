@@ -182,7 +182,8 @@ import { useComment } from './components/CourseCommentWrapper/hooks/useComment';
 
 import {JPointsNoticeV2TypeEnum} from "@/subPackages/S/components/JPointNoticeV2/type";
 import { isAfterCourseSyncReturn, isAlreadyGetHBTodayReturn, isHBAndPointsReturn, isNewHBRulesBanedReturn, isOldHBRulesBanedReturn } from './utils/answerReturnAssert';
-
+import { onShareAppMessage } from "@dcloudio/uni-app";
+import { useDemoShareStateState } from "@/subPackages/S/components/DemoShareBtn/useDemoShareStateState";
 const activitityOperationRef = ref()
 const JAnswerPointAndHbPopupRef = ref();
 
@@ -236,7 +237,7 @@ const {examAnswerStatusReactive,setExamAnswerStatusVal} = useAnswerStatus()
 const { setVideoEndOnThisTurn,nowVideoTimeRef} = useExamStat()
 const {createCommentEvent,isKickedOutRef} = useComment()
 const { courseId } = useCourseId()
-
+const {isQWCourseComputed,isQWCodeAuthRef,isSetActiveIdRef,updateShareActivityId,setisSetActiveIdRef} = useDemoShareStateState()
 const { 
     examRoomConfigReactive, 
     courseDetailReactive, 
@@ -1200,6 +1201,73 @@ function scrollToBottom(){
     // }
     // catch(e){}
 }
+onShareAppMessage(()=>{
+  const _promise = new Promise((resolve,reject)=>{
+    if(!isQWCourseComputed.value){
+      if (userStore.userInfo.id == stateCache.gmId) {
+        if(isSetActiveIdRef.value){
+          resolve({
+            title:courseDetailReactive.title,
+            path:`/subPackages/S/WebView/Check?state=${userStore.miniProgramState}`,
+            imageUrl:courseDetailReactive.img
+          })
+        }
+        else{
+          uni.showToast({
+            title:'正在设置私密消息，请稍后重试',
+            icon:'none'
+          })
+          updateShareActivityId()
+          reject()
+        }
+
+      }
+      else{
+        uni.showToast({
+          title:'无分享权限！',
+          icon:'none'
+        })
+        reject()
+      }
+    }
+    else{
+      if(isQWCodeAuthRef.value == -1){
+        uni.showToast({
+          title:'请先验证分享校验码',
+          icon:'none'
+        })
+        reject()
+      }
+      else if(isQWCodeAuthRef.value == 0 ){
+        uni.showToast({
+          title:'分享校验码校验失败，无分享权限',
+          icon:'none'
+        })
+        reject()
+      }
+      else{
+        if(isSetActiveIdRef.value){
+          resolve({
+            title:courseDetailReactive.title,
+            path:`/subPackages/S/WebView/Check?state=${userStore.miniProgramState}`,
+            imageUrl:courseDetailReactive.img
+          })
+        }
+        else{
+          uni.showToast({
+            title:'正在设置私密消息，请稍后重试',
+            icon:'none'
+          })
+          updateShareActivityId()
+          reject()
+        }
+      }
+    }
+  })
+  return {
+    promise:_promise
+  }
+})
 </script>
 <style scoped lang="less">
 

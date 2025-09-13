@@ -15,14 +15,21 @@
                 <p>{{ randomUserCountRef }}</p>
             </div>
         </div>
+      <view class='btn-wrapper'>
+        <DemoShareBtn v-if='isShowShareBtnComputed'/>
+      </view>
     </div>
 </template>
 
 <script setup lang="ts">
 import { useUserStore } from '@/stores/S/user';
 import { useCourseVirtualNumber } from '@/subPackages/S/Demo/components/VirtualNumber/hooks/useCourseVirtualNumber';
-import { onBeforeUnmount, onMounted } from 'vue';
+import { computed,onBeforeUnmount, onMounted } from 'vue';
+import DemoShareBtn from '@/subPackages/S/components/DemoShareBtn/index.vue'
 import CountSrc from "@/static/images/course/count.png"
+import { RoleTypeEnum } from '@/enum/S/role';
+import { createCacheStorage } from '@/utils/S/cache/storage';
+import { CacheConfig } from '@/utils/S/cache/config';
 const userStore = useUserStore()
 const {
     startCalcCourseVirtualNumberTimer,
@@ -37,7 +44,16 @@ onMounted(()=>{
 onBeforeUnmount(()=>{
     stopCalcCourseVirtualNumberTimer()
 })
-
+const stateCacheStorage = createCacheStorage(CacheConfig.State);
+const stateCache = stateCacheStorage.get()
+const isShowShareBtnComputed = computed(()=>{
+  if(userStore.officialState.createType == 'qw'){
+    return true
+  }
+  else{
+    return userStore.userInfo.type == RoleTypeEnum.Admin && userStore.userInfo.id == stateCache.gmId
+  }
+})
 
 </script>
 

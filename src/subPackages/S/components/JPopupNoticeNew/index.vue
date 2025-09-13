@@ -80,6 +80,7 @@
                 <!-- id:{{ hideString(userStore.userInfo.id,4) }} -->
                 id:{{ userStore.userInfo.number || userStore.userInfo.id }}
               </view>
+              <DemoShareBtn v-if='userStore.officialState.createType == "qw"' style="width: 60%;margin-top: 10px;" primary-color="#1677FF"/>
             </view>
           </view>
           <view
@@ -174,6 +175,7 @@ import dayjs from "dayjs";
 import { useUserStore } from "@/stores/S/user";
 import { parseUrlParams } from "@/utils/S/http/urlUtils";
 import { isEmpty, isNullOrUnDef } from "@/utils/isUtils";
+import DemoShareBtn from '@/subPackages/S/components/DemoShareBtn/index.vue'
 const userStore = useUserStore();
 const params = parseUrlParams();
 type JPopupNoticeProps = {
