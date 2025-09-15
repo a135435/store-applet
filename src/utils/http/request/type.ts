@@ -18,7 +18,9 @@ export interface RequestConfig {
   extendResHeaders?:string[];
   skipCrypto?:boolean;
   isSgToken?:boolean;
-  isReturnRawResponse?:boolean
+  isReturnRawResponse?:boolean;
+  /** 是否启用无感刷新token，默认为true */
+  enableTokenRefresh?:boolean;
 }
 
 export interface ResponseResult<T = any> {
