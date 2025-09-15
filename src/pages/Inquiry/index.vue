@@ -23,7 +23,7 @@
         <!-- 服务推荐 -->
         <ServiceRecommend />
         <!-- 医生推荐 -->
-        <!-- <DoctorRecommend id="quickInquiry" /> -->
+        <DoctorRecommend id="quickInquiry" />
         <!-- 文章列表 -->
         <BannerContainer
           v-if="ContentArticleDate.length"
