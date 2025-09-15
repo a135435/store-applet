@@ -39,9 +39,11 @@ export const enum SwiperPositionEnum {
     /** 小程序首页首屏 */
     Home=1,
     /** 积分商城首页 */
-    Integral,
-    /** 问诊首页 */
-    Inquiry
+    Integral=2,
+    /** 问诊首页顶部 */
+    Inquiry=3,
+    /** 问诊首页中部 */
+    InquiryCenter=5
 }
 
 export const enum OnlineStatusEnum {

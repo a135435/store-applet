@@ -10,7 +10,9 @@
     </view>
 
     <!-- 富文本内容区域 - 使用wxParse替代rich-text -->
-    <mp-html :content="article.content" class="ql-editor" />
+     <view class="rich-content" >
+      <mp-html :content="article.content" class="ql-editor" />
+     </view>
   </view>
 </template>
 
@@ -18,7 +20,7 @@
 import {onLoad, onShow} from "@dcloudio/uni-app";
 import { ref } from 'vue'
 import {getArticleById} from "@/services/api/product";
-import {useContentData} from "@/pages/Home/hooks";
+import {useContentData} from "@/hooks";
 const { addViewFun } = useContentData();
 const article = ref<any>({});
 const articleId = ref<string>();
@@ -47,16 +49,17 @@ onLoad(async (option) => {
   padding: 20rpx 30rpx;
   background-color: #ffffff;
   .article-header{
-    margin-bottom: 16rpx;
+    margin-bottom: 48rpx;
     .title{
       font-weight: bold;
       text-align: left;
       margin-bottom: 16rpx;
+      font-size: 40rpx;
     }
     .meta-info{
       display: flex;
       justify-content: space-between;
-      font-size: 24rpx;
+      font-size: 28rpx;
       color: #666666;
     }
   }
@@ -84,6 +87,7 @@ onLoad(async (option) => {
 /* mp-html容器样式 */
 .rich-content {
   width: 100%;
-  min-height: 300rpx;
+  padding: 0rpx 32rpx 32rpx 32rpx;
+  box-sizing: border-box;
 }
 </style>

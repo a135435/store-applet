@@ -10,15 +10,15 @@
       </view>
     </template>
   </view>
-  <image class="department-recommend-banner" @click="jumpTo({
-    targetRoute: RouteName.InquiryDoctorList,
-    isOpen: true
-  })" :src="banner" mode="scaleToFill" />
+  <view class="department-recommend-banner">
+    <slideshow :swiperPosition="SwiperPositionEnum.InquiryCenter" />
+  </view>
 </template>
 
 <script setup lang="ts">
 import { ref, computed } from "vue";
 import { RouteName } from "@/routes/enums/routeNameEnum";
+import { SwiperPositionEnum } from "@/enum/userTypeEnum";
 import AIAnalyse from "@/static/images/inquiry/navigation/AIAnalyse.png";
 import chineseMedicine from "@/static/images/inquiry/navigation/chineseMedicine.png";
 import onlineInquiry from "@/static/images/inquiry/navigation/onlineInquiry.png";
@@ -27,11 +27,12 @@ import prescription from "@/static/images/inquiry/navigation/prescription.png";
 import subscribe from "@/static/images/inquiry/navigation/subscribe.png";
 import subsequentVisit from "@/static/images/inquiry/navigation/subsequentVisit.png";
 import videoInquiry from "@/static/images/inquiry/navigation/videoInquiry.png";
-import banner from "@/static/images/inquiry/navigation/banner.png";
+import slideshow from "@/pages/IntegralHome/components/slideshow.vue";
+
 import { navigationMap } from "@/components/Tabbar/hooks/useTabbar";
 import { onLoad } from "@dcloudio/uni-app";
 import { navigateTo, switchTab } from "@/routes/utils/navigateUtils";
-import {routesMap} from "@/routes/maps";
+import { routesMap } from "@/routes/maps";
 const departmentRecommendList = ref([
   {
     id: "1",
@@ -114,10 +115,8 @@ const jumpTo = (item: any) => {
   );
   const jumpFn = isTabbarRoute ? switchTab : navigateTo;
   jumpFn({
-    url: item.targetRoute
+    url: item.targetRoute,
   });
-  
-
 };
 </script>
 
@@ -162,9 +161,6 @@ const jumpTo = (item: any) => {
   }
 }
 .department-recommend-banner {
-  width: 100%;
-  height: 150rpx;
   margin-bottom: 20rpx;
-  border-radius: 24rpx;
 }
 </style>

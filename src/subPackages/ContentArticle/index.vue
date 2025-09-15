@@ -1,15 +1,10 @@
 <template>
-  <Navigation :showLeft="isHiddenTabbar" @arrowLeftHander="handleBack(backPath)">
-    <template #center>内容文章</template>
-  </Navigation>
-  <view class="cure-box" :style="customStyle">
-    <view class="header-box">
+  <view class="cure-box" >
       <view class="tabs">
-        <van-tabs :ellipsis="false" :active="tempCateInfo.categoryId" @click="handleParentClick($event.detail?.name)" color="#00B4C3">
+        <van-tabs :ellipsis="false" :active="tempCateInfo.categoryId" @click="handleParentClick($event.detail?.name)" title-active-color="#00B4C3" color="#00B4C3">
           <van-tab :title="item.categoryName" :name="item.id" v-for="item in ContentArticleCategory" :key="item.id"></van-tab>
         </van-tabs>
       </view>
-    </view>
     <scroll-view class="card-container" :scroll-y="true" @scrolltolower="loadContentArticleData">
       <view class="card-list">
         <view class="card-item" v-for="item in ContentArticleDate" :key="item.id">
@@ -30,8 +25,8 @@ import Navigation from "@/components/Navigation/index.vue";
 import useCommon,{ type JumpType } from "@/hooks/useCommon";
 import { useTabbar } from "@/components/Tabbar/hooks/useTabbar";
 import { useSystemStoreWithoutSetup } from "@/stores/modules/system";
-import ContentArticleCard from "@/pages/ContentArticle/components/ContentArticleCard.vue";
-import {useContentData} from "@/pages/Home/hooks";
+import ContentArticleCard from "@/subPackages/ContentArticle/components/ContentArticleCard.vue";
+import {useContentData} from "@/hooks";
 const { setSelectedTabKey,setTabbarDisplay,isHiddenTabbar,navigationListRef } = useTabbar()
 const {navigationConfigList} = useSystemStoreWithoutSetup();
 const { ContentArticleloading, ContentArticleDate, getContentArticleDate,reloadContentArticleData,getListArticleCategory,ContentArticleCategory,loadContentArticleData  } = useContentData();
@@ -60,17 +55,10 @@ onLoad((options) => {
 
 <style scoped lang="scss">
 .cure-box {
-  padding-top: 84px;
   width: 100vw;
   height: 100vh;
   display: flex;
   flex-direction: column;
-  .header-box {
-    width: 100%;
-    background-color: #fff;
-    padding: 16rpx 24rpx 0;
-    box-sizing: border-box;
-
     .tabs{
       width: 100%;
       margin-bottom: 16rpx;
@@ -91,7 +79,6 @@ onLoad((options) => {
         margin-right: 20rpx;
       }
     }
-  }
 
   .card-container {
     background-color: #F3F3F3 ;
@@ -106,6 +93,8 @@ onLoad((options) => {
       flex-wrap: wrap;
       justify-content: space-between;
       .card-item{
+        padding: 24rpx;
+        box-sizing: border-box;
         width: 100%;
         margin-bottom: 20rpx;
         background-color: #fff;
@@ -115,12 +104,6 @@ onLoad((options) => {
   }
 }
 
-:deep(.van-image__img) {
-  border-radius: 20rpx;
-}
-:deep(.van-tab--active){
-  color:#00B4C3;
-}
 :deep(.van-search) {
   padding: 0 !important;
 }

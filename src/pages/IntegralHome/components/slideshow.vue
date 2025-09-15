@@ -16,15 +16,19 @@ import { onLoad } from '@dcloudio/uni-app';
 const { swiperData, getSwiperData, handleSwiperClick } = useSwiperData();
 import { SwiperPositionEnum } from "@/enum/userTypeEnum";
 
+const props = defineProps<{
+  swiperPosition: SwiperPositionEnum
+}>()
+
 onLoad(()=>{
-  getSwiperData(SwiperPositionEnum.Inquiry)
+  getSwiperData(props.swiperPosition)
 })
 </script>
 <style scoped lang="scss">
 .warp-swiper {
         width: 100%;
         height: 240rpx;
-
+  
         .swiper-item {
             width: 100%;
             height: 100%;

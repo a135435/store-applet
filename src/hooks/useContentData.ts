@@ -11,7 +11,7 @@ export default function () {
     const ContentArticleCategory = ref<any[]>([])
     const pageVo = reactive<PageVo>({
         current: 1,
-        size: 10,
+        size: 20,
         total: 0,
     });
     const getContentArticleDate = async (categoryId?:string) => {
@@ -22,11 +22,12 @@ export default function () {
                     categoryId: categoryId
                 },
                 pageVO: {
-                    current: 1,
-                    size: 30,
+                    current: pageVo.current,
+                    size: pageVo.size,
                 },
             };
             const { records,total } = await pageArticle(params);
+            
             if(pageVo.current == 1){
                 ContentArticleDate.value = records;
             }else{

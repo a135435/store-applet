@@ -21,6 +21,7 @@ import { S } from "./s.map"
 import { Stream } from "./stream.map";
 import { Message } from "./message.map"
 import { Inquiry } from "./inquiry.map"
+import { ContentArticle } from "./contentArticle.map"
 const MapsObject = {
   ...User,
   ...Cart,
@@ -34,6 +35,7 @@ const MapsObject = {
   ...S,
   ...Message,
   ...Inquiry,
+  ...ContentArticle,
   ...Stream,
 }
 export const routesMap = MapsObject

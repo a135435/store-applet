@@ -68,7 +68,8 @@
             "goods-sku-modal":"view",
             "integral-modal":"view",
             "doctor-card":"view",
-            "drug-abnormal":"view"
+            "drug-abnormal":"view",
+            "content-article-list":"view"
         },
         "optimization":{
             "subPackages":true

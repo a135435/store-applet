@@ -1,7 +1,7 @@
 <template>
   <view class="banner-box">
     <view class="swiper-box" >
-      <slideshow />
+      <slideshow :swiperPosition="SwiperPositionEnum.Inquiry" />
     </view>
     <view class="card" v-for="item in cardList" :key="item.class" :class="item.class" :style="{ background: item.bgColor }" @click="jumpTo(item.id)" >
       <image :src="item.icon" class="card-icon" mode="aspectFill"></image>
@@ -19,6 +19,7 @@ import slideshow from "@/pages/IntegralHome/components/slideshow.vue";
 import quickInquiryIcon from "@/static/images/inquiry/quickInquiry.png";
 import doctorSelectIcon from "@/static/images/inquiry/doctorSelect.png";
 
+import { SwiperPositionEnum } from "@/enum/userTypeEnum";
 import { RouteName } from "@/routes/enums/routeNameEnum";
 import { navigateTo } from "@/routes/utils/navigateUtils";
 

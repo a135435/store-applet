@@ -62,7 +62,7 @@
 <!--                    <text>查看更多疗法</text>-->
 <!--                    <van-icon name="arrow" size="40rpx" color="#C9CDD4" />-->
 <!--                </view>-->
-                <BannerContainer v-if="getHomepageDisplayContent.includes('1') && ContentArticleDate.length" custom-style="margin-top: 16rpx;" title="图文" :isShowMore="ContentArticleDate.length>15" @clickMore="jumpToUrl('ContentArticle')">
+                <BannerContainer v-if="getHomepageDisplayContent.includes('1') && ContentArticleDate.length" custom-style="margin-top: 16rpx;" title="健康知识" :isShowMore="ContentArticleDate.length>15" @clickMore="jumpToUrl('ContentArticle')">
                   <template #icon>
                     <image :src="contentArticleLogo" mode="aspectFit" style="width: 48rpx; height: 48rpx"></image>
                   </template>
@@ -99,9 +99,8 @@ import {
     useSearchData,
     useCureData,
     useHomeData,
-    useContentData,
 } from "./hooks";
-import { useCommon } from "@/hooks";
+import { useCommon, useContentData } from "@/hooks";
 import goodsEmpty from "@/static/images/category/empty.png";
 import customerIcon from "@/static/images/home/customer.png";
 import storeIcon from "@/static/images/common/store.png";
@@ -123,7 +122,7 @@ import {querySharingInfo} from "@/services/api/product";
 const { setSelectedTabKey,setTabbarDisplay } = useTabbar();
 import { onShareAppMessage } from '@dcloudio/uni-app';
 import { isDef , isEmpty } from "@/utils/isUtils";
-import ContentArticleList from "@/pages/ContentArticle/components/ContentArticleList.vue";
+import ContentArticleList from "@/subPackages/ContentArticle/components/ContentArticleList.vue";
 onShareAppMessage(()=>{
     return {
       title: '点击进入小程序',

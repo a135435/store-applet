@@ -1,7 +1,7 @@
 import { ref } from "vue";
 import { swiperList } from "@/services/api/home";
 import { useCommon } from "@/hooks";
-type Position = 1 | 2 | 3;
+type Position = 1 | 2 | 3 | 5;
 interface Params {
   CurrentPosition: Position;
 }

@@ -1,7 +1,7 @@
 <template>
   <view class="card-list">
-    <view class="card-item" v-for="item in ContentArticleDate" :key="item.id">
-      <ContentArticleCard :cardInfo="item"/>
+    <view class="card-item" v-for="(item, index) in ContentArticleDate" :key="item.id" :style="{marginBottom: index === ContentArticleDate.length - 1 ? '0rpx' : '16rpx'}">
+      <ContentArticleCard :cardInfo="item" :isShowBorder="index !== ContentArticleDate.length - 1" />
     </view>
   </view>
 </template>
@@ -29,7 +29,8 @@ onMounted(()=>{
   justify-content: space-between;
   .card-item {
     width: 100%;
-    margin-bottom: 18rpx;
+    padding: 0rpx 16rpx ;
+    box-sizing: border-box;
   }
 }
 </style>

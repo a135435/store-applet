@@ -1,5 +1,8 @@
 <template>
-  <view class="inquiry-page" :style="{ backgroundImage: `url(${inquiryBg})` }">
+  <view
+    class="inquiry-page"
+    :style="{ backgroundImage: `url(${headerBg || inquiryBg})` }"
+  >
     <InquiryHeader />
     <scroll-view
       class="inquiry-page-content"
@@ -20,7 +23,33 @@
         <!-- 服务推荐 -->
         <ServiceRecommend />
         <!-- 医生推荐 -->
-        <DoctorRecommend id="quickInquiry" />
+        <!-- <DoctorRecommend id="quickInquiry" /> -->
+        <!-- 文章列表 -->
+        <BannerContainer
+          v-if="ContentArticleDate.length"
+          custom-style="margin-top: 16rpx;"
+          title="健康知识"
+          :isShowMore="ContentArticleDate.length > 15"
+          @clickMore="jumpToUrl('ContentArticle')"
+          moreText="更多图文"
+        >
+          <template #icon>
+            <image
+              :src="contentArticleLogo"
+              mode="aspectFit"
+              style="width: 48rpx; height: 48rpx"
+            ></image>
+          </template>
+          <ContentArticleList
+            :ContentArticleDate="ContentArticleDate.slice(0, 15)"
+          />
+          <van-empty
+            description="暂无文章"
+            v-if="!ContentArticleDate.length"
+            :image="goodsEmpty"
+          />
+          <LoadLoading :show="ContentArticleloading" />
+        </BannerContainer>
         <!-- 健康疗法 -->
         <BannerContainer
           v-if="cureData.length"
@@ -77,27 +106,33 @@ import Banner from "./components/banner.vue";
 import DepartmentRecommend from "./components/departmentRecommend.vue";
 import ServiceRecommend from "./components/serviceRecommend.vue";
 import DoctorRecommend from "./components/doctorRecommend.vue";
-import navigationBar from "./components/navigationBar.vue"
+import navigationBar from "./components/navigationBar.vue";
 import BannerContainer from "@/components/BannerContainer/index.vue";
 import CureBanner from "@/pages/Home/components/CureBanner/index.vue";
 import LoadLoading from "@/components/LoadLoading/index.vue";
+import ContentArticleList from "@/subPackages/ContentArticle/components/ContentArticleList.vue";
 
 import inquiryBg from "@/static/images/inquiry/inquiryBg.png";
 import goodsEmpty from "@/static/images/category/empty.png";
 import cureLogo from "@/static/images/home/cureLogo.png";
+import contentArticleLogo from "@/static/images/home/contentArticle.png";
 
-import { useRectInfo } from "@/hooks";
+import { useRectInfo, useCommon, useContentData } from "@/hooks";
 const { getRectSizeInfo, rectInfo } = useRectInfo();
+const { ContentArticleloading, ContentArticleDate, getContentArticleDate } =
+  useContentData();
+
 import { useCureData } from "@/pages/Home/hooks";
 const { cureData, getCureData, loading, cureTotal } = useCureData();
-import { useCommon } from "@/hooks";
-const { jumpLaunchUrl } = useCommon();
+const { jumpLaunchUrl, jumpToUrl } = useCommon();
 import { useSystemStoreWithoutSetup } from "@/stores/modules/system";
 const systemStore = useSystemStoreWithoutSetup();
 import { userInfoStore } from "@/stores/modules/user";
 import { storeToRefs } from "pinia";
 const { token } = storeToRefs(userInfoStore());
 import { querySharingInfo } from "@/services/api/product";
+import useInquiryHomeBg from "./hooks/useInquiryHomeBg";
+const { headerBg, getHeaderInfo } = useInquiryHomeBg();
 
 onShareAppMessage((target): any => {
   return {
@@ -130,6 +165,8 @@ const getInviteKey = () => {
 
 onLoad(() => {
   getInviteKey();
+  getHeaderInfo();
+  getContentArticleDate();
 });
 
 onShow(() => {

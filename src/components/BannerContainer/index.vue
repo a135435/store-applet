@@ -10,7 +10,7 @@
                 <view class="header-title">{{ title }}</view>
             </view>
             <view class="header-more-container" v-if="isShowMore" @click="handleMore">
-                查看更多
+                {{ moreText }}
                 <image class="rightIcon" :src="rightIcon" mode="scaleToFill" />
             </view>
         </view>
@@ -32,6 +32,7 @@ const props = withDefaults(defineProps<{
     customStyle?: StyleValue;
     isShowMore?: boolean;
     isShowHeaderBorder?: boolean;
+    moreText?: string;
 }>(), {
     title: "标题",
     lineColor: "#4DA4FF",
@@ -41,6 +42,7 @@ const props = withDefaults(defineProps<{
     customStyle: "",
     isShowMore: false,
     isShowHeaderBorder: false,
+    moreText: "查看更多"
 })
 const emits = defineEmits<{
     (e: "clickMore"): void;

@@ -35,7 +35,6 @@ export const prodConfig: PagesConfig = {
     routesMap[RouteName.VideoMyPage],
     routesMap[RouteName.Stream],
     routesMap[RouteName.Message],
-    routesMap[RouteName.ContentArticle],
   ],
   subPackages: [
     {
@@ -109,9 +108,10 @@ export const prodConfig: PagesConfig = {
       pages: getSubPackagesUrl([routesMap[RouteName.GoodsDetail]]),
     },
     {
-      root: "subPackages/ContentArticleDetail",
+      root: "subPackages/ContentArticle",
       /** 文章详情 */
       pages: getSubPackagesUrl([
+        routesMap[RouteName.ContentArticle],
         routesMap[RouteName.ContentArticleDetail],
       ]),
     },
