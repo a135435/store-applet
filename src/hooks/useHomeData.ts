@@ -17,7 +17,8 @@ export default function () {
     name: "",
     isEnableName: 0,
     slogan: "",
-    homeImgPath:''
+    homeImgPath:'',
+    consultationHomeImgPath:'',// 问诊首页首屏背景图
   }
   const headerInfo = ref({...initParams});
   const customStyleTitle = computed<StyleValue>(() => {
