@@ -4,14 +4,14 @@
         <view class="form-item">
             <view class="label">联系方式：</view>
             <input type="text" :value="form.contactInfo" @input="onChange('contactInfo', $event)"
-                placeholder="请留下您的联系方式，方便与您反馈内容。" class="input-field" />
+                placeholder="请留下您的联系方式，方便与您反馈内容。" class="input-field" :maxlength="40" />
         </view>
 
         <!-- 建议内容 -->
         <view class="form-item">
             <view class="label">建议内容：</view>
             <textarea :value="form.suggestionContent" @input="onChange('suggestionContent', $event)"
-                placeholder="请输入您对我们产品的建议，我们将做的更好。" class="textarea-field"></textarea>
+                placeholder="请输入您对我们产品的建议，我们将做的更好。" class="textarea-field" :maxlength="300"></textarea>
         </view>
         <view class="footer">
             <!-- 提交按钮 -->
@@ -71,6 +71,7 @@ const submitForm = async () => {
     try {
         isLoading.value = true;
         await addComplaint(form.value);
+        resetForm();
         createMessageSuccess('提交成功！')
         // 延迟2秒后返回
         setTimeout(() => {
