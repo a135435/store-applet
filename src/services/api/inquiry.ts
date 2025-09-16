@@ -29,6 +29,8 @@ const enum InquiryApiEnum {
   getVolcanoTokenForPhysician = "/applet/hs/rtc/getRtcToken/physician",
   /** 视频待接诊轮询接口 */
   getVideoPresStatus = "/applet/pres/getVideoPresInfo",
+  /** 查询资产展示接口 */
+  getQualificationDisplay = "/applet/qualificationDisplay/get",
 }
 
 /** 科室列表 */
@@ -202,5 +204,11 @@ export async function getVolcanoTokenForPhysician(inquiryId: string) {
 export async function getVideoPresStatus(inquiryId: string) {
   return JRequest.get({
     url: `${InquiryApiEnum.getVideoPresStatus}?id=${inquiryId}`,
+  });
+}
+/** 查询资产展示接口 */
+export async function getQualificationDisplay() {
+  return JRequest.get({
+    url: InquiryApiEnum.getQualificationDisplay,
   });
 }

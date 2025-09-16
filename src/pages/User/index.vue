@@ -92,7 +92,6 @@
           <view class="order-top">
             <view class="order-title">关于更多</view>
           </view>
-          <recipeHint/>
           <view class="order-content">
             <template
               v-for="(item, index) in moreItems"

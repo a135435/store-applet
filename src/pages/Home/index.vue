@@ -22,6 +22,8 @@
         </view>
         <scroll-view class="content-warp" scroll-y @scrolltolower="loadGoodsData">
             <view class="bg-box" :style="[customContentBgStyle,customContentStyle]">
+                <!-- 资质展示 -->
+                <Qualification />
                 <view class="search-box" :style="{ height: `${rectInfo.rectbtnHeight}px` }">
                     <view class="share">
                         <image class="customer-icon" :src="customerIcon" mode="aspectFit"></image>
@@ -115,6 +117,7 @@ import { storeToRefs } from "pinia";
 import { routesMap } from "@/routes/maps";
 import { RouteName } from "@/routes/enums/routeNameEnum";
 import { useTabbar } from "@/components/Tabbar/hooks/useTabbar";
+import Qualification from "@/pages/Inquiry/components/Qualification.vue";
 const _systemStore = useSystemStoreWithoutSetup();
 const { token } = storeToRefs(userInfoStore());
 const { getStoreType, getHomepageDisplayContent } = storeToRefs(systemStore());
