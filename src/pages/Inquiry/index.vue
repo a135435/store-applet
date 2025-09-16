@@ -1,7 +1,7 @@
 <template>
   <view
     class="inquiry-page"
-    :style="{ backgroundImage: `url(${headerBg || inquiryBg})` }"
+    :style="{ backgroundImage: `url(${headerInfo.consultationHomeImgPath || inquiryBg})` }"
   >
     <InquiryHeader />
     <scroll-view
@@ -117,10 +117,11 @@ import goodsEmpty from "@/static/images/category/empty.png";
 import cureLogo from "@/static/images/home/cureLogo.png";
 import contentArticleLogo from "@/static/images/home/contentArticle.png";
 
-import { useRectInfo, useCommon, useContentData } from "@/hooks";
+import { useRectInfo, useCommon, useContentData, useHomeData } from "@/hooks";
 const { getRectSizeInfo, rectInfo } = useRectInfo();
 const { ContentArticleloading, ContentArticleDate, getContentArticleDate } =
   useContentData();
+const { getHeaderInfo, headerInfo } = useHomeData();
 
 import { useCureData } from "@/pages/Home/hooks";
 const { cureData, getCureData, loading, cureTotal } = useCureData();
@@ -131,8 +132,6 @@ import { userInfoStore } from "@/stores/modules/user";
 import { storeToRefs } from "pinia";
 const { token } = storeToRefs(userInfoStore());
 import { querySharingInfo } from "@/services/api/product";
-import useInquiryHomeBg from "./hooks/useInquiryHomeBg";
-const { headerBg, getHeaderInfo } = useInquiryHomeBg();
 
 onShareAppMessage((target): any => {
   return {
