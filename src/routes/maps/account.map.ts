@@ -114,4 +114,28 @@ export const User:RoutesMap = {
             "navigationBarBackgroundColor": "#fff"
         }
     },
+    [RouteName.BusinessQualification]:{
+        "path": "subPackages/User/BusinessQualification/index",
+        "style": {
+            "navigationBarTitleText": "经营资质",
+            "enablePullDownRefresh": false,
+            "navigationBarBackgroundColor": "#fff"
+        }
+    },  
+    [RouteName.AboutUs]:{
+        "path": "subPackages/User/AboutUs/index",
+        "style": {
+            "navigationBarTitleText": "关于我们",
+            "enablePullDownRefresh": false,
+            "navigationBarBackgroundColor": "#fff"
+        }
+    },
+    [RouteName.Complaint]:{
+        "path": "subPackages/User/Complaint/index",
+        "style": {
+            "navigationBarTitleText": "投诉",
+            "enablePullDownRefresh": false,
+            "navigationBarBackgroundColor": "#fff"
+        }
+    },
 }

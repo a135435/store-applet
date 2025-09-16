@@ -86,8 +86,40 @@
           </template>
         </view>
       </view>
+       <!-- 关于更多 -->
+      <view class="myOrder">
+        <view class="order mt2">
+          <view class="order-top">
+            <view class="order-title">关于更多</view>
+          </view>
+          <recipeHint/>
+          <view class="order-content">
+            <template
+              v-for="(item, index) in moreItems"
+              :key="index"
+            >
+              <view
+                class="order-item"
+                @click=" item.url ? jumpTo(item.url) : openPopup()"
+                v-if="item.isShow"
+              >
+                <view class="item-img">
+                  <image :src="item.img" mode="scaleToFill" />
+                </view>
+                <view class="item-info">{{ item.name }}</view>
+              </view>
+            </template>
+          </view>
+        </view>
+      </view>
     </view>
     <Tabbar />
+    <van-popup :show="showPopup" round position="bottom">
+      <view class="contact-us">
+        <view class="phone" @click="callPhone">{{ phone }}</view>
+        <view class="cancel" @click="showPopup = false">取消</view>
+      </view>
+    </van-popup>
   </view>
 </template>
 
@@ -102,6 +134,7 @@ import {
   getCountMyOrders,
   getCountPrescribed,
 } from "@/services/api/user";
+import { getContactUs } from "@/services/api/system";
 import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user";
 import defaultAvatar from "@/static/images/user/defaultAvatar.jpg";
 import userHomeBg from "@/static/images/user/userHomeBg.png";
@@ -120,7 +153,7 @@ import recipeHint from "./components/recipeHint.vue";
 import { useTabbar } from "@/components/Tabbar/hooks/useTabbar";
 import contact from "@/static/images/user/contact.png";
 import { StoreTypeEnum } from "@/enum/storeNamesEnum";
-
+import {useMessages} from "@/hooks/S/useMessage"
 const { setSelectedTabKey, setTabbarDisplay } = useTabbar();
 const { presentLevel, isUseLevel } = useLevel();
 const userStore = useUserInfoStoreWithoutSetup();
@@ -128,6 +161,7 @@ const { info: _userInfo, token } = storeToRefs(userStore);
 const { getStoreType, isUsingDistribution, storeType, isAfterSaleEnabled } = storeToRefs(
   systemStore()
 );
+const {createMessageError,createMessageWarning} = useMessages()
 const { getRectSizeInfo, rectInfo } = userRectInfo();
 const userInfo = reactive({
   nickname: "",
@@ -340,10 +374,34 @@ const serviceItems = computed(() => [
     isShow: _userInfo.value.type == UserType.GroupMgr,
   },
 ]);
-
+const moreItems = computed(() => [
+  {
+    img: "../../static/images/user/organization.png",
+    name: "经营资质",
+    url: RouteName.BusinessQualification,
+    isShow: true,
+  },
+  {
+    img: "../../static/images/user/AboutUs.png",
+    name: "联系我们",
+    isShow: true,
+  },
+  {
+    img: "../../static/images/user/relation.png",
+    name: "关于我们",
+    url: RouteName.AboutUs,
+    isShow: true,
+  },
+  {
+    img: "../../static/images/user/complaint.png",
+    name: "投诉",
+    url: RouteName.Complaint,
+    isShow: true,
+  },
+]);
 const jumpTo = (
   url: RouteName | "toast",
-  props: Record<string, string | number>
+  props?: Record<string, string | number>
 ): void => {
   if (url !== "toast") {
     if (url == RouteName.IntegralHome) {
@@ -370,6 +428,26 @@ const loginFn = () => {
     });
   }
 };
+const showPopup = ref(false);
+const phone = ref('');
+const openPopup = async () => {
+  try {
+    const res = await getContactUs();
+    if(Boolean(res) && res !== '0') {
+      phone.value = res;
+    } else {
+     return createMessageWarning('暂未配置联系方式')
+    }
+  } catch (error) {
+    createMessageError(error)
+  }
+  showPopup.value = true;
+}
+const callPhone = () => {
+  wx.makePhoneCall({
+    phoneNumber: phone.value,
+  });
+}
 watch(
   () => _userInfo.value.type,
   () => {
@@ -616,6 +694,18 @@ watch(
         border-radius: 50%;
       }
     }
+  }
+}
+.contact-us {
+  padding: 24rpx;
+  .phone,.cancel {
+    height: 80rpx;
+    line-height: 80rpx;
+    text-align: center;
+    font-size: 32rpx;
+  }
+  .phone {
+    border-bottom: 2rpx solid #ddd;
   }
 }
 </style>
