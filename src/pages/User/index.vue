@@ -90,7 +90,7 @@
       <view class="myOrder">
         <view class="order mt2">
           <view class="order-top">
-            <view class="order-title">关于更多</view>
+            <view class="order-title">更多功能</view>
           </view>
           <view class="order-content">
             <template
