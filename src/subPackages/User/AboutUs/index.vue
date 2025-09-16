@@ -70,6 +70,7 @@ onLoad(async () => {
         .about-us-content {
             width: 100%;
             padding: 0 34rpx;
+            box-sizing: border-box;
         }
     }
     .emptyBox {

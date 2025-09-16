@@ -12,6 +12,8 @@
       :scroll-into-view="scrollIntoViewId"
     >
       <view class="inquiry-page-content-box">
+        <!-- 资质展示 -->
+        <Qualification />
         <!-- 搜索医生 -->
         <DoctorSearch />
         <!-- banner区 -->
@@ -102,6 +104,7 @@ const { setTabbarDisplay, setSelectedTabKey } = useTabbar();
 
 import InquiryHeader from "./components/InquiryHeader.vue";
 import DoctorSearch from "./components/doctorSearch.vue";
+import Qualification from "./components/Qualification.vue";
 import Banner from "./components/banner.vue";
 import DepartmentRecommend from "./components/departmentRecommend.vue";
 import ServiceRecommend from "./components/serviceRecommend.vue";
