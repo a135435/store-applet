@@ -80,7 +80,6 @@ const submitForm = async () => {
         }, 1000);
     } catch (error) {
         createMessageError(error)
-    } finally {
         isLoading.value = false;
     }
 
