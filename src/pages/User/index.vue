@@ -291,7 +291,7 @@ const serviceItems = computed(() => [
     name: "处方单",
     url: RouteName.ListOfPrescriptions,
     count: 0,
-    isShow: true,
+    isShow: storeType.value === StoreTypeEnum.medicine,
   },
   {
     img: "../../static/images/user/MyDoctor.png",
