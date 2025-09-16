@@ -170,3 +170,11 @@ export const enum RouteName{
     Live = 'jw-store-mp-live',
 }
 
+export const enum RouteName{
+    /** 经营资质 */
+    BusinessQualification = 'jw-store-mp-qualification',
+    /** 关于我们 */
+    AboutUs = 'jw-store-mp-about-us',
+    /** 投诉 */
+    Complaint = 'jw-store-mp-complaint',
+}

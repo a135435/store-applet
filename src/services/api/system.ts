@@ -11,7 +11,12 @@ const enum SystemApiEnum{
 	addWxMsgHistory = "/applet/wxMsgHistory/add",
 	getAgreementByKey = "/applet/globalConfigs/getAgreement",
 	/** 小程序获取积分商城配置 */
-	getIntegralStoreConfig = "/applet/globalConfigs/getPointHomeConfig"
+	getIntegralStoreConfig = "/applet/globalConfigs/getPointHomeConfig",
+	getBusinessQualification = "/applet/businessQualification/list",
+	getAboutUs = "/applet/aboutUs/get",
+	addComplaint = "/applet/complaint/add",
+	getContactUs = "/applet/globalConfigs/getContactUs",
+
 }
 interface SystemConfigParams{
 	version:string
@@ -83,4 +88,44 @@ export async function getIntegralStoreConfig(){
             withToken:false
         }
     })
+}
+/** 获取经营资质 */
+export async function getBusinessQualification() {
+	return JRequest.post({
+		url:SystemApiEnum.getBusinessQualification,
+		params:{},
+		requestConfig:{
+            withToken:false
+        }
+	})
+}
+/** 获取关于我们 */
+export async function getAboutUs() {
+	return JRequest.get({
+		url:SystemApiEnum.getAboutUs,
+		requestConfig:{
+            withToken:false
+        }
+	})
+}
+/** 提交投诉 */
+export async function addComplaint(params) {
+	return JRequest.post({
+		url:SystemApiEnum.addComplaint,
+		params:{
+			data: {...params}
+		},
+		requestConfig:{
+            withToken:false
+        }
+	})
+}
+/** 获取联系我们手机号（积分商城启用配置） */
+export async function getContactUs() {
+	return JRequest.get({
+		url:SystemApiEnum.getContactUs,
+		requestConfig:{
+            withToken:false
+        }
+	})
 }
