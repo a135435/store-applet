@@ -21,7 +21,10 @@ const enum StreamApi{
     requestStreaming = '/applet/live/lienMai',
     cancelRequestStreaming = '/courseLive/refuseOrUnConnect',
     findLiveUserCount = '/applet/live/findLiveUserCount',
-    acceptInvite = '/courseLive/lienMaiOrInvite'
+    acceptInvite = '/courseLive/lienMaiOrInvite',
+    getDealerConfig = '/applet/dealer-member/getDealerConfig',
+    authShareCode='/applet/miniProgram/qwCardVerify',
+    getShareActivityId = '/applet/miniProgram/getActivityId',
 }
 
 
@@ -543,3 +546,14 @@ export function livePrizeRecordPage(params:any){
     });
 }
 
+export function authShareCode(state:string,code:string){
+    return JRequest.get<boolean>({
+        url: sPlatformUrl( `${StreamApi.authShareCode}?state=${state}&code=${code}`),
+    });
+}
+
+export function getActivityId(){
+    return JRequest.get({
+        url: sPlatformUrl( `${StreamApi.getShareActivityId}`),
+    });
+}

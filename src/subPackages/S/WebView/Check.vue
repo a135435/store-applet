@@ -24,7 +24,7 @@ import { afterLogin } from "@/utils/S/accountUtils";
 // import { useOpenLoginDialog } from "../Demo/components/OpenLoginDialog/hooks/useOpenLoginDialog";
 import { onShow, onLoad } from "@dcloudio/uni-app";
 // import OpenLoginDialog from "@/pages/S/Demo/components/OpenLoginDialog/index.vue"
-
+import { isObject,isString,isEmpty } from "@/utils/isUtils";
 import { randomSleep } from "@/utils/S/commonUtils";
 import { useSgLogin } from "@/hooks/S/useSgLogin";
 const { sgLogin } = useSgLogin();
@@ -105,7 +105,13 @@ onLoad(async (e) => {
         isShowCourseDetailRef.value = true;
         sgLogin(e.state);
         return
+    }else if (e.scene) {
+      if (e.scene.substring(0, 3) == "sg_" || e.scene.startsWith('QrLink_')) {
+        await sgLogin(e.scene);
+        return
+      }
     }
+
     isShowCourseDetailRef.value = false
 
     const code = codeStorage.get()
@@ -115,6 +121,7 @@ onLoad(async (e) => {
     const authStorage = createCacheStorage(CacheConfig.Token);
     const _token = authStorage.get("value");
     const _wxappid = authStorage.get("wxappid");
+
     if (_token && _wxappid == userStore.officialState.appId) {
         try {
             const resp = await refreshUserInfo()

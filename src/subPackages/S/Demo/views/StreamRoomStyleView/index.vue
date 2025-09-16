@@ -18,6 +18,7 @@
                 top:'45px',
                 textAlign:'right'
             }">
+              <DemoShareBtn v-if='isShowShareBtnComputed'/>
             <!-- <VirtualNumber style="margin-bottom: 5px;"/> -->
       
         </view>
@@ -163,14 +164,14 @@
 </template>
 <script setup lang="ts">
 
-import { onBeforeMount, onMounted, ref, watch,provide } from "vue";
+import { onBeforeMount, onMounted, ref, watch,provide , computed} from "vue";
 import { useExamDetail} from "@/hooks/S/useExamDeatil"
 import type { ExamAnswerStatus } from "../../hooks/useExamAnswerStatus";
 import { MediaEventEnum } from "@/subPackages/S/components/JMedia/hooks/useMedia";
 import{ RoleTypeEnum } from "@/enum/S/role";
 import AnswerIconSrc from "@/static/images/stream/answerIcon.png"
 import MoreIconSrc from "@/static/images/stream/more.png"
-
+import DemoShareBtn from '@/subPackages/S/components/DemoShareBtn/index.vue'
 import QuestionsPopup from "./components/QuestionsPopup/index.vue"
 import WXOfficalStatus from "./components/WXOfficalStatus/index.vue"
 import DescPopup from "./components/DescPopup/index.vue"
@@ -192,7 +193,8 @@ import StorePopup from "@/subPackages/S/Demo/views/StreamRoomStyleView/component
 import CartBtn from "@/subPackages/S/Demo/components/CartBtn/index.vue";
 import { useStorePopup } from "@/subPackages/S/Demo/hooks/useStorePopup";
 import { CommentTypeEnum } from "@/services/api/S/comments";
-
+import { createCacheStorage } from "@/utils/S/cache/storage";
+import { CacheConfig } from "@/utils/S/cache/config";
 interface CourseStreamRoomStyleViewProps{
     examAnswerStatus?:ExamAnswerStatus,
     isNoAuthComputed?:boolean,
@@ -292,7 +294,16 @@ watch(()=>courseDetailReactive.questionList,(newVal)=>{
         },{})
     }
 },{deep:true,immediate:true})
-
+const stateCacheStorage = createCacheStorage(CacheConfig.State);
+const stateCache = stateCacheStorage.get()
+const isShowShareBtnComputed = computed(()=>{
+  if(userStore.officialState.createType == 'qw'){
+    return true
+  }
+  else{
+    return userStore.userInfo.type == RoleTypeEnum.Admin && userStore.userInfo.id == stateCache.gmId
+  }
+})
 
 </script>
 <style scoped lang="less">
