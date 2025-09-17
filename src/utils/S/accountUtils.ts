@@ -22,7 +22,10 @@
 import { useTrace } from "@/hooks/S/useTrace";
 import { getLoginCode } from "./wxSdkUtils/account";
 import { miniAppLogin, getAuditMode } from "@/services/api/S/account";
-import { useUserStoreWithoutSetup } from "@/stores/S/user";
+import { useUserStoreWithoutSetup } from "@/stores/modules/S/user";
+import { getDealerConfig } from "@/services/api/S";
+import { isEmpty } from "../isUtils";
+import {getListColumnName} from "@/services/api/S/stream";
 
 export function afterLogout() {
   clearLoginStatus()
@@ -43,15 +46,43 @@ type AfterLoginProps = {
 };
 
 export async function afterLogin(resp) {
-  console.log(resp,'resp__________');
-  
   const { traceInstance } = useTrace()
   const userStore = useUserStoreWithoutSetup();
   const { token } = resp
   if (token) {
     const { dealerStatus, unionId = '', isExist = true, token, nickName, type, id = '', groupMgrId = '', dealerId = '', status = 1, mobile = '', img, registerTime, gmName = '', dealerName = '', money = 0, number = '', isFirstWatchReward = 1 } = resp;
-
-    userStore.setToken(token, resp.token)
+    if (type === 2 && (!userStore.officialState?.listColumnName || userStore.officialState.listColumnName.length < 1)){
+      let listColumn = await getListColumnName()
+      userStore.setOfficialState({...userStore.officialState, listColumnName: listColumn});
+    }
+    userStore.setToken(token, userStore.officialState.appId)
+    let dealerConfig = null
+    try{
+        dealerConfig = {
+          shareNewMemberView:0,
+          isExamine:0,
+          linkRelay:0,
+          isNewLink:0,
+          isRegistrationPhoneVerify:0,
+          isAttendClassPhoneVerify:0,
+          isEnableQwPlug:0
+        }
+             
+      const _dealerId = isEmpty(dealerId) || dealerId === '1000' ? userStore.officialState.dealerId : dealerId
+      resp = await getDealerConfig(_dealerId)
+      dealerConfig.shareNewMemberView = resp.shareNewMemberView
+      dealerConfig.isExamine = resp.isExamine
+      dealerConfig.linkRelay = resp.linkRelay
+      dealerConfig.isNewLink = resp.isNewLink
+      dealerConfig.isAttendClassPhoneVerify = Number(resp.isAttendClassPhoneVerify)
+      dealerConfig.isRegistrationPhoneVerify = Number(resp.isRegistrationPhoneVerify)
+      dealerConfig.isEnableQwPlug = resp.isEnableQwPlug
+      console.log(dealerConfig,'dealerConfig');
+      
+    }
+    catch(e){
+      console.log(e,'dealerConfig error');
+    }
     const userInfo = {
       id,
       groupMgrId,
@@ -69,6 +100,7 @@ export async function afterLogin(resp) {
       number,
       unionId,
       isFirstWatchReward,
+      ...dealerConfig
     }
     userStore.setUserInfo(userInfo)
     traceInstance?.setConfig({
@@ -138,4 +170,38 @@ export async function miniAppLoginFn(miniProgramState) {
     throw new Error(`${e}`)
   }
 }
+
+/** 视频模式小程序登录 */
+export async function miniAppLoginForVideoFn() {
+  try {
+    const loginCode = await getLoginCode()
+    const params = {
+      code: loginCode,
+      miniProgramState:''
+    }
+    const resp = await miniAppLogin(params)
+    console.log(resp,'resppppppppppppp');
+    
+    const userStore = useUserStoreWithoutSetup();
+    const { token } = resp
+    if (token) {
+      userStore.setToken(token, resp.token)
+      const userInfo = {
+        id: resp.id,
+        name: resp.nickName,
+        avatarImg: resp.img,
+        token,
+      }
+      userStore.setUserInfo(userInfo)
+      return resp
+    }
+    else {
+      throw new Error('no token return')
+    }
+  }
+  catch (e) {
+    throw new Error(`${e}`)
+  }
+}
+
 

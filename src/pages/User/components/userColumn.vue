@@ -1,12 +1,12 @@
 <template>
-  <view class="userColumn" @click.stop="">
+  <view class="userColumn" @tap.stop>
     <view class="columnRightTitle">当前栏目</view>
     <picker 
       :range="columnList" 
       :value="activeIndex"
       @change="onChange"
     >
-      <view class="picker-display">{{ active }}</view>
+      <view class="picker-display">{{ active.columnName || active.name }}</view>
     </picker>
   </view>
 </template>
@@ -16,50 +16,58 @@
 <script setup>
 import { ref, onMounted, onUnmounted, watch, computed } from 'vue'
 import { userColumnState } from '@/utils/userColumnState'
-
-const props = defineProps({
-  columnList: {
-    type: Array,
-    default: () => ['全部栏目']
-  },
-
-})
-
+import {useUserStoreWithoutSetup} from "@/stores/modules/S/user";
+import {getWXUserInfo} from "@/services/api/S";
+import {afterLogin} from "@/utils/S/accountUtils";
+import {createCacheStorage} from "@/utils/cache/storage";
+import {CacheConfig} from "@/utils/S/cache/config";
+const codeStorage = createCacheStorage(CacheConfig.Code)
+const userStore = useUserStoreWithoutSetup()
 const emits = defineEmits(['changeActive'])
-
-const active = ref(props.columnList[0])
-const activeIndex = computed(() => props.columnList.indexOf(active.value))
+const columnList = userStore.officialState.listColumnName.map(e=>{
+  return e.columnName || e.name
+})
+const active = ref(columnList[0])
+const activeIndex = ref(0)
 
 // 状态监听器取消函数
 let unsubscribe = null
 
 onMounted(() => {
-  const globalValue = userColumnState.getActiveValue()
-  if (globalValue && props.columnList.includes(globalValue)) {
-    active.value = globalValue
-  } else {
-    userColumnState.setActiveValue(active.value)
+  let index = userStore.officialState.listColumnName
+      .findIndex(item => item.wxappid === userStore.officialState.appId)
+  if (index === -1){
+    activeIndex.value = 0
+  }else {
+    activeIndex.value = index
   }
-  unsubscribe = userColumnState.addListener((newValue) => {
-    if (props.columnList.includes(newValue)) {
-      active.value = newValue
-    }
-  })
 })
 
-onUnmounted(() => {
-  if (unsubscribe) unsubscribe()
-})
-
-watch(active, (newValue) => {
-  userColumnState.setActiveValue(newValue)
-}, { immediate: false })
-
-function onChange(e) {
+async function onChange(e) {
+  console.log(activeIndex.value)
   const selectedIndex = e.detail.value
-  const selectedValue = props.columnList[selectedIndex]
+  const selectedValue = userStore.officialState.listColumnName[selectedIndex]
   active.value = selectedValue
-  emits('changeActive', selectedValue)
+  userStore.setOfficialState({
+    ...userStore.officialState,
+    id: selectedValue.id,
+    appId: selectedValue.wxappid
+  });
+  const code = codeStorage.get()
+  const loginParams = {
+    type: 'wx',
+    appId: userStore.officialState.appId,
+    code: code,
+    state: userStore.officialState.state
+  }
+  //用正则判断userStore.officialState.state 纯数字
+  if (!/^\d+$/.test(userStore.officialState.state)) {
+    loginParams.stateType = userStore.officialState.scene === '1' ? 'course' : 'link'
+  }
+  const resp = await getWXUserInfo(loginParams)
+  await afterLogin(resp)
+  emits('changeActive')
+  // userStore.setToken(token, userStore.officialState.appId)
 }
 </script>
 

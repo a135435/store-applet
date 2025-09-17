@@ -104,38 +104,42 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, nextTick, onMounted } from 'vue'
+import { ref, reactive, computed, nextTick, onMounted, watch } from 'vue'
 import { getCampList, pageOperationPeriod } from "@/services/api/S/stream";
 import { useMessages } from "@/hooks/S/useMessage";
 import { createCacheStorage } from "@/utils/cache/storage";
 import { CacheConfig } from "@/utils/cache/Sconfig";
 
-// 定义组件props
+// 1. 接收父组件传递的「已选中状态」（核心：持久化的关键）
 const props = defineProps({
     activeTabVal: {
         type: Number,
         default: 1
+    },
+    currentCampId: { // 上次选中的训练营ID
+        type: String,
+        default: ''
+    },
+    currentPeriodId: { // 上次选中的营期ID
+        type: String,
+        default: ''
+    },
+    currentSideBarIndex: { // 上次选中的侧边栏索引
+        type: Number,
+        default: 0
     }
 });
 
-// 定义组件emits
 const emits = defineEmits<{
     update: [value: any]
 }>();
 
-// 响应式数据
-const sideBarRef = ref(0);
+// 2. 响应式数据（保存当前状态）
+const sideBarRef = ref(props.currentSideBarIndex); // 初始化时用父组件传递的索引
 const _isLoadingRef = ref(false);
 const isLoadingRef = ref(false);
 const isCatePageLoadingFinishRef = ref(false);
 const isCoursePageLoadingFinishRef = ref(false);
-
-onMounted(() => {
-    showTimes.value = props.activeTabVal == 1 ? today.value : tabVal.value[0].value;
-    campConfigCache = createCacheStorage(CacheConfig.CampConfig);
-    messageHooks = useMessages();
-    onLoad(); // 自动加载
-});
 
 // 分页数据
 const catePageVO = reactive({
@@ -150,11 +154,11 @@ const campPageVO = reactive({
     total: 1
 });
 
-// 搜索相关数据
+// 3. 搜索相关数据（关联选中状态）
 const searchDateName = ref('');
-const campId = ref('');
+const campId = ref(props.currentCampId); // 初始化时用父组件传递的训练营ID
 const searchCampName = ref('');
-const searchPeriodId = ref('');
+const searchPeriodId = ref(props.currentPeriodId); // 初始化时用父组件传递的营期ID
 const searchDate = ref({});
 const dateTypeList = ref([]);
 const campList = ref([]);
@@ -163,7 +167,6 @@ const campList = ref([]);
 const today = ref('1');
 const showTimes = ref('');
 const selectTime = ref('');
-const sideChange = ref(0);
 
 // 数据范围枚举
 const courseCateListRef = [
@@ -203,23 +206,38 @@ const emptyImgSrc = computed(() => {
     return '/static/images/empty/no_course.png';
 });
 
-// API调用方法
+// 4. 核心：监听父组件传递的状态变化，同步到子组件（解决重新打开时状态重置）
+watch(
+    () => [props.currentCampId, props.currentPeriodId, props.currentSideBarIndex],
+    ([newCampId, newPeriodId, newSideIndex]) => {
+        // 同步父组件传递的最新状态
+        campId.value = newCampId;
+        searchPeriodId.value = newPeriodId;
+        sideBarRef.value = newSideIndex;
+
+        // 若已加载过训练营数据，自动匹配选中的训练营名称并加载对应营期
+        if (dateTypeList.value.length > 0 && newCampId) {
+            const selectedCamp = dateTypeList.value.find(item => item.value === newCampId);
+            if (selectedCamp) {
+                searchDateName.value = selectedCamp.text;
+                // 重新加载对应营期（保持营期选中状态）
+                catePageVO.current = 1;
+                campList.value = [];
+                getCourseCateList(newCampId);
+            }
+        }
+    },
+    { immediate: true } // 初始化时立即执行同步
+);
+
+// 5. API调用：加载训练营和营期数据（确保初始化有数据）
 const getAllCamp = async (time?: any) => {
-    if (selectTime.value !== '') {
-        showTimes.value = selectTime.value;
-    } else {
-        showTimes.value = props.activeTabVal == 1 ? today.value : tabVal.value[0].value;
-    }
-    
-    let _resp;
+    // 时间参数优先用侧边栏选中的配置
+    showTimes.value = time || (props.activeTabVal == 1 ? today.value : tabVal.value[sideBarRef.value].value);
     _isLoadingRef.value = true;
-    
-    if (time !== undefined) {
-        showTimes.value = time;
-    }
-    
+
     try {
-        _resp = await getCampList({
+        const _resp = await getCampList({
             data: {
                 showTime: showTimes.value,
                 playStatus: '',
@@ -230,44 +248,41 @@ const getAllCamp = async (time?: any) => {
                 size: campPageVO.size
             },
         });
-    } catch (e) {
-        console.log(e);
-        messageHooks.createMessageError('获取训练营异常');
-        return;
-    } finally {
-        _isLoadingRef.value = false;
-    }
-    
-    const { current, total, size, records } = _resp;
-    campPageVO.current = Number(current);
-    campPageVO.size = Number(size);
-    campPageVO.total = Number(total);
-    
-    const _tempList = dateTypeList.value;
-    dateTypeList.value = [
-        ..._tempList,
-        ...records.map((item: any) => ({
+
+        const { current, total, size, records } = _resp;
+        campPageVO.current = Number(current);
+        campPageVO.size = Number(size);
+        campPageVO.total = Number(total);
+
+        // 加载训练营数据
+        dateTypeList.value = records.map((item: any) => ({
             text: item.text || item.name,
             value: item.id
-        }))
-    ];
-    
-    if (campPageVO.current * campPageVO.size >= campPageVO.total) {
-        isCoursePageLoadingFinishRef.value = true;
-    } else {
-        isCoursePageLoadingFinishRef.value = false;
-    }
-    
-    if (dateTypeList.value.length === 0) {
-        campList.value = [];
+        }));
+
+        // 若有上次选中的训练营，自动匹配名称并加载营期
+        if (campId.value) {
+            const selectedCamp = dateTypeList.value.find(item => item.value === campId.value);
+            if (selectedCamp) {
+                searchDateName.value = selectedCamp.text;
+                getCourseCateList(campId.value);
+            }
+        }
+
+        isCoursePageLoadingFinishRef.value = campPageVO.current * campPageVO.size >= campPageVO.total;
+    } catch (e) {
+        console.log('获取训练营异常:', e);
+        messageHooks.createMessageError('获取训练营异常');
+    } finally {
+        _isLoadingRef.value = false;
     }
 };
 
 const getCourseCateList = async (params: any) => {
     isLoadingRef.value = true;
-    
+
     try {
-        const { current, size, total, records } = await pageOperationPeriod({
+        const _resp = await pageOperationPeriod({
             data: {
                 showTime: showTimes.value,
                 playStatus: '',
@@ -279,85 +294,86 @@ const getCourseCateList = async (params: any) => {
                 size: catePageVO.size
             },
         });
-        
+
+        const { current, total, size, records } = _resp;
         catePageVO.current = Number(current);
         catePageVO.size = Number(size);
         catePageVO.total = Number(total);
-        
-        const _catList = campList.value;
-        campList.value = [
-            ..._catList,
-            ...records.map((item: any) => ({
-                name: item.name,
-                id: item.id
-            }))
-        ];
-        
-        if (catePageVO.current * catePageVO.size >= catePageVO.total) {
-            isCatePageLoadingFinishRef.value = true;
-        } else {
-            isCatePageLoadingFinishRef.value = false;
+
+        // 加载营期数据
+        campList.value = records.map((item: any) => ({
+            name: item.name,
+            id: item.id
+        }));
+
+        // 若有上次选中的营期，自动匹配名称
+        if (searchPeriodId.value) {
+            const selectedPeriod = campList.value.find(item => item.id === searchPeriodId.value);
+            if (selectedPeriod) {
+                searchCampName.value = selectedPeriod.name;
+            }
         }
+
+        isCatePageLoadingFinishRef.value = catePageVO.current * catePageVO.size >= catePageVO.total;
     } catch (e) {
-        console.log(e);
+        console.log('获取营期异常:', e);
         messageHooks.createMessageError('获取营期异常');
     } finally {
         isLoadingRef.value = false;
     }
 };
 
-// 事件处理方法
+// 6. 事件处理：保持状态同步
 const onCateNextPageLoad = () => {
-    if (catePageVO.current * catePageVO.size < catePageVO.total) {
+    if (!isCatePageLoadingFinishRef.value) {
         catePageVO.current++;
         getCourseCateList(campId.value);
     }
 };
 
 const onCourseNextPageLoad = () => {
-    if (campPageVO.current * campPageVO.size < campPageVO.total) {
+    if (!isCoursePageLoadingFinishRef.value) {
         campPageVO.current++;
         getAllCamp(showTimes.value);
     }
 };
 
-// 在 handlerSelectDate 方法中添加强制更新
+// 选择训练营：更新状态并加载对应营期
 const handlerSelectDate = (date: any) => {
     searchDateName.value = date.text;
     campId.value = date.value;
     searchCampName.value = '';
-    searchPeriodId.value = '';
+    searchPeriodId.value = ''; // 切换训练营时清空营期选择
     catePageVO.current = 1;
-    isCatePageLoadingFinishRef.value = false;
-    campList.value = []; // 先清空
-    // 使用 nextTick 确保 DOM 更新
+    campList.value = [];
     nextTick(() => {
         getCourseCateList(date.value);
     });
 };
 
+// 选择营期：更新状态
 const handlerSelectCamp = (data: any) => {
     searchCampName.value = data.name;
     searchPeriodId.value = data.id;
 };
 
+// 切换侧边栏：更新索引并重新加载数据
 const handleSidebarClick = (index: number) => {
     sideBarRef.value = index;
     nextTick(() => {
-        searchDateName.value = "";
-        campId.value = "";
+        searchDateName.value = '';
+        campId.value = '';
         searchCampName.value = '';
         searchPeriodId.value = '';
-        showTimes.value = tabVal.value[index]?.value;
         dateTypeList.value = [];
         campList.value = [];
-        selectTime.value = tabVal.value[index]?.value;
-        getAllCamp(showTimes.value);
+        campPageVO.current = 1;
+        getAllCamp(tabVal.value[index].value);
     });
 };
 
+// 确认选择：将当前状态回传给父组件保存
 const onConfirm = () => {
-    const dateRangeTypeList = props.activeTabVal == 0 ? courseCateListRef : finishedListRef;
     searchDate.value = {
         showTime: showTimes.value,
         trainName: searchDateName.value,
@@ -365,65 +381,63 @@ const onConfirm = () => {
         periodName: searchCampName.value,
         periodId: searchPeriodId.value,
         close: 'true',
-        dateRangeType: dateRangeTypeList[sideBarRef.value].value
+        currentSideBarIndex: sideBarRef.value // 回传侧边栏索引
     };
     emits('update', searchDate.value);
-    sideChange.value = sideBarRef.value;
 };
 
+// 重置选择：清空状态并回传父组件
 const onReast = () => {
-    searchDateName.value = "";
-    searchCampName.value = "";
-    campId.value = "";
-    searchPeriodId.value = "";
+    searchDateName.value = '';
+    campId.value = '';
+    searchCampName.value = '';
+    searchPeriodId.value = '';
     campList.value = [];
+    sideBarRef.value = 0; // 重置侧边栏索引
+
     searchDate.value = {
         showTime: showTimes.value,
-        trainName: searchDateName.value,
-        campId: campId.value,
-        periodName: searchCampName.value,
-        periodId: searchPeriodId.value,
+        trainName: '',
+        campId: '',
+        periodName: '',
+        periodId: '',
         close: 'false',
-        isReset: true
+        isReset: true,
+        currentSideBarIndex: 0
     };
     emits('update', searchDate.value);
-    sideChange.value = sideBarRef.value;
 };
 
+// 父组件调用：重新加载数据（保持当前状态）
 const onLoad = () => {
     campPageVO.current = 1;
     dateTypeList.value = [];
-    selectTime.value = '';
-    sideBarRef.value = 0;
-    if (sideChange.value !== 0 && props.activeTabVal != 1) {
-        // 保持原有逻辑
-    } else {
-        getAllCamp();
-    }
+    getAllCamp(); // 加载时自动用当前侧边栏索引和选中的训练营ID
 };
 
 const sideValue = () => {
-    selectTime.value = '';
     sideBarRef.value = 0;
     searchDate.value = {
         showTime: showTimes.value,
-        trainName: searchDateName.value,
-        campId: campId.value,
-        periodName: searchCampName.value,
-        periodId: searchPeriodId.value,
-        close: 'false'
+        trainName: '',
+        campId: '',
+        periodName: '',
+        periodId: '',
+        close: 'false',
+        currentSideBarIndex: 0
     };
     emits('update', searchDate.value);
 };
 
-// 初始化
+// 7. 初始化：确保加载数据
 onMounted(() => {
-    showTimes.value = props.activeTabVal == 1 ? today.value : tabVal.value[0].value;
+    showTimes.value = props.activeTabVal == 1 ? today.value : tabVal.value[sideBarRef.value].value;
     campConfigCache = createCacheStorage(CacheConfig.CampConfig);
     messageHooks = useMessages();
+    getAllCamp(); // 初始化时主动加载数据
 });
 
-// 暴露方法给父组件调用
+// 暴露方法给父组件
 defineExpose({
     onLoad,
     onReast,
@@ -453,10 +467,6 @@ defineExpose({
     height: 100%;
 }
 
-.sidebar {
-    height: 100%;
-}
-
 .sidebar-item {
     padding: 12px 8px;
     text-align: center;
@@ -480,7 +490,6 @@ defineExpose({
 }
 
 .course-content-list {
-    flex: 1;
     background-color: white;
     padding: 0px 12px;
     height: 100%;
@@ -496,8 +505,6 @@ defineExpose({
 .title {
     width: 95%;
     padding: 20px 0 10px 0;
-    display: flex;
-    justify-content: space-between;
     
     text {
         font-size: 16px;
