@@ -1,5 +1,5 @@
 <template>
-  <view class="footer" >
+  <view class="footer">
     <van-button
       class="addBtn"
       @click="props.handleSubmit"
@@ -19,7 +19,7 @@ interface Props {
   color: string;
 }
 const props = withDefaults(defineProps<Props>(), {
-  handleSubmit: function(params?: any) {},
+  handleSubmit: function (params?: any) {},
   isShow: false,
   title: "按钮",
   color: "var(--primary-color-gradient)",
@@ -35,11 +35,10 @@ const props = withDefaults(defineProps<Props>(), {
   height: 180rpx;
   background-color: #ffffff;
   padding: 24rpx;
-  .addBtn{
-        width: 448rpx;
-        height: 80rpx;
-        margin-top: 48rpx;
+  .addBtn {
+    width: 448rpx;
+    height: 80rpx;
+    margin-top: 48rpx;
   }
 }
-
 </style>

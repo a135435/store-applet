@@ -97,7 +97,7 @@ export const enum RouteName{
     /** 用药人列表 */
     UserBuyerList = 'jw-store-mp-user-buyer-list',
     /** 用药人信息编辑 */
-    UserBuyerEdit = 'jw-store-mp-user-buyer-edit',
+    DrugUserForm = 'jw-store-mp-drug-user-form',
     /** 问诊列表 */
     ListOfMedicalConsultations = 'jw-store-mp-list-of-medical-consultations',
     /** 问诊详情 */

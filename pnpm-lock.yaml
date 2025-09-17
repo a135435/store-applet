@@ -47,6 +47,9 @@ importers:
       '@dcloudio/uni-quickapp-webview':
         specifier: 3.0.0-3081220230817001
         version: 3.0.0-3081220230817001(postcss@8.5.3)(vue@3.5.13(typescript@4.9.5))
+      '@tencentcloud/chat':
+        specifier: ^3.5.4
+        version: 3.5.9
       aegis-mp-sdk:
         specifier: ^1.39.1
         version: 1.39.1
@@ -56,12 +59,9 @@ importers:
       dayjs:
         specifier: ^1.11.10
         version: 1.11.13
-      less:
-        specifier: ^4.2.2
-        version: 4.2.2
-      module-alias:
-        specifier: ^2.2.3
-        version: 2.2.3
+      js-base64:
+        specifier: ^3.7.8
+        version: 3.7.8
       pinia:
         specifier: ^2.0.33
         version: 2.0.33(typescript@4.9.5)(vue@3.5.13(typescript@4.9.5))
@@ -96,9 +96,15 @@ importers:
       cross-env:
         specifier: ^7.0.3
         version: 7.0.3
+      less:
+        specifier: ^4.2.2
+        version: 4.2.2
       miniprogram-api-typings:
         specifier: ^3.12.2
         version: 3.12.3
+      module-alias:
+        specifier: ^2.2.3
+        version: 2.2.3
       sass:
         specifier: ^1.71.1
         version: 1.86.0
@@ -1588,6 +1594,9 @@ packages:
   '@sinonjs/fake-timers@8.1.0':
     resolution: {integrity: sha512-OAPJUAtgeINhh/TAlUID4QTs53Njm7xzddaVlEs/SXwgtiD1tW22zAB/W1wdqfrpmikgaWQ9Fw6Ws+hsiRm5Vg==}
 
+  '@tencentcloud/chat@3.5.9':
+    resolution: {integrity: sha512-DRCF5o1cZez1xjIFC8UmXE3NpWYfYWQ4+yjKtuOXk09N28dJSfdwYw2jyfJ2N0DWPB6icVCCxh2MDP+sp4HLpw==}
+
   '@tootallnate/once@1.1.2':
     resolution: {integrity: sha512-RbzJvlNzmRq5c3O09UipeuXno4tA1FE6ikOjxZK0tuxVv3412l64l5t1W5pj4+rJq9vpkm/kwiR07aZXnsKPxw==}
     engines: {node: '>= 6'}
@@ -2719,6 +2728,9 @@ packages:
 
   jpeg-js@0.3.7:
     resolution: {integrity: sha512-9IXdWudL61npZjvLuVe/ktHiA41iE8qFyLB+4VDTblEsWBzeg8WQTlktdUK4CdncUqtUgUg0bbOmTE2bKBKaBQ==}
+
+  js-base64@3.7.8:
+    resolution: {integrity: sha512-hNngCeKxIUQiEUN3GPJOkz4wF/YvdUdbNL9hsBcMQTkKzboD7T/q3OYOuuPZLUE6dBxSGpwhk5mwuDud7JVAow==}
 
   js-tokens@4.0.0:
     resolution: {integrity: sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ==}
@@ -5783,6 +5795,8 @@ snapshots:
     dependencies:
       '@sinonjs/commons': 1.8.6
 
+  '@tencentcloud/chat@3.5.9': {}
+
   '@tootallnate/once@1.1.2': {}
 
   '@types/babel__core@7.20.5':
@@ -7259,6 +7273,8 @@ snapshots:
       - debug
 
   jpeg-js@0.3.7: {}
+
+  js-base64@3.7.8: {}
 
   js-tokens@4.0.0: {}
 

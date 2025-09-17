@@ -47,7 +47,7 @@ export const prodConfig: PagesConfig = {
         routesMap[RouteName.UserVerify],
         routesMap[RouteName.UserVerifyResult],
         routesMap[RouteName.UserBuyerList],
-        routesMap[RouteName.UserBuyerEdit],
+        routesMap[RouteName.DrugUserForm],
         routesMap[RouteName.PrescriptionList],
         routesMap[RouteName.PrescriptionDetail],
         routesMap[RouteName.ListOfMedicalConsultations],

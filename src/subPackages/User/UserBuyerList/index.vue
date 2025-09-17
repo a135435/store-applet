@@ -32,7 +32,7 @@
 <script lang="ts" setup>
 import { ref } from 'vue'
 import { onLoad,onShow } from "@dcloudio/uni-app";
-import FooterBtn from "../UserBuyerEdit/components/footerBtn.vue";
+import FooterBtn from "./components/footerBtn.vue";
 import NotCustomerDrug from '@/static/images/drug/notCustomerDrug.png'
 import Delete from '@/static/images/user/delete.png'
 import Edit from '@/static/images/user/edit.png'
@@ -64,7 +64,7 @@ function handleCustomerDrugDelete(id){
 }
 function handleCustomerDrugUser(type,userId?){
     navigateTo({
-        url:RouteName.UserBuyerEdit,
+        url:RouteName.DrugUserForm,
         props:{
             id:userId ?? '',
             type,

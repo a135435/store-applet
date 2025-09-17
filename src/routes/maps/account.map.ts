@@ -58,8 +58,8 @@ export const User:RoutesMap = {
             "navigationBarBackgroundColor": "#fff"
         }
     },
-    [RouteName.UserBuyerEdit]:{
-        "path": "subPackages/User/UserBuyerEdit/index",
+    [RouteName.DrugUserForm]:{
+        "path": "subPackages/User/DrugUserForm/index",
         "style": {
             "navigationBarTitleText": "",
             "enablePullDownRefresh": false,
