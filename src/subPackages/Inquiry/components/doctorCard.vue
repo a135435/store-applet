@@ -84,7 +84,7 @@
                     :class="{
                       'doctor-card-consult-button-disabled': !getConsultationStatus(item),
                     }"
-                    @click.stop="handleConsult(InquiryTypeEnum.PictureText)"
+                    @click.stop="handleConsult(InquiryTypeEnum.PictureText, getConsultationStatus(item))"
                     >去咨询
                 </view>
             </view>
@@ -117,13 +117,13 @@
                     :class="{
                       'doctor-card-consult-button-disabled': !getConsultationStatus(item),
                     }"
-                    @click.stop="handleConsult(InquiryTypeEnum.Video)"
+                    @click.stop="handleConsult(InquiryTypeEnum.Video, getConsultationStatus(item))"
                     >去咨询
                 </view>
             </view>
           </view>
         </view>
-        <view class="doctor-card-consult-nothing" v-else>暂未提供服务</view>
+        <view class="doctor-card-consult-nothing" v-else></view>
          </view>
       </view>
      
@@ -145,22 +145,28 @@ import DoctorServiceModal from "./doctorServicemodal.vue";
 import imgText from "@/static/images/inquiry/imgText.png";
 import videoImg from "@/static/images/inquiry/videoInquiry.png";
 import { formatTime } from "@/subPackages/Inquiry/utils/timeUtils";
+import { useMessages } from "@/hooks/S/useMessage";
 const props = defineProps<{
   item: DoctorEntityPageDTO;
 }>();
-
+const { createMessageWarning } = useMessages()
 const handleAvatarError = () => {
   props.item.img = defaultAvatar;
 };
 
-const handleConsult = (type: InquiryTypeEnum) => {
-  if (!userStore.token) {
+const handleConsult = (type: InquiryTypeEnum, status) => {
+  if(status) {
+    if (!userStore.token) {
       navigateTo({
         url: RouteName.Login,
       });
       return;
     }
-  getJumpFlagForCounselingFn(props.item, type);
+    getJumpFlagForCounselingFn(props.item, type);
+  } else {
+    createMessageWarning('医生休息中')
+  }
+  
 };
 
 const handleDoctorDetail = () => {
