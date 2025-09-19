@@ -116,9 +116,9 @@ const {
 } = toRefs(props.liveCourseInfo);
 
 // 静态资源
-const liveCourseIcon = '/static/images/stream/liveCourse.png'; 
-const copyIcon = '/static/images/stream/copy.png';
-const shareIcon = '/static/images/stream/shareCourse.png';
+const liveCourseIcon = '/subPackages/S/assets/image/stream/liveCourse.png';
+const copyIcon = '/subPackages/S/assets/image/stream/copy.png';
+const shareIcon = '/subPackages/S/assets/image/stream/shareCourse.png';
 
 /**
  * 处理卡片点击

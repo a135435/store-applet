@@ -22,10 +22,11 @@
 import { useTrace } from "@/hooks/S/useTrace";
 import { getLoginCode } from "./wxSdkUtils/account";
 import { miniAppLogin, getAuditMode } from "@/services/api/S/account";
-import { useUserStoreWithoutSetup } from "@/stores/modules/S/user";
+
 import {getDealerConfig} from "@/services/api/S";
 import { isEmpty } from "../isUtils";
 import {getListColumnName} from "@/services/api/S/stream";
+import {useUserStoreWithoutSetup} from "@/stores/S/user";
 
 export function afterLogout() {
   clearLoginStatus()
@@ -100,23 +101,23 @@ export async function afterLogin(resp) {
     }
     userStore.setUserInfo(userInfo)
     if (type === 2 && (!userStore.officialState?.listColumnName || userStore.officialState.listColumnName.length < 1)){
-      let listColumn = await getListColumnName()
-      // let listColumn = [
-      //   {
-      //     "id": "1788087780383916034",
-      //     "name": "康养大讲堂",
-      //     "columnName": "康养大讲堂", // 有栏目的时候有这个字段
-      //     "wxappid": "wxd7396e358087864a",
-      //     "token":''
-      //   },
-      //   {
-      //     "id": "1937351684364173313",
-      //     "name": "宴鹏科技2",
-      //     "columnName": "宴鹏科技2", // 有栏目的时候有这个字段
-      //     "wxappid": "wx3deb6a1cca229a41",
-      //     "token":''
-      //   }
-      // ]
+      // let listColumn = await getListColumnName()
+      let listColumn = [
+        {
+          "id": "1788087780383916034",
+          "name": "康养大讲堂",
+          "columnName": "康养大讲堂", // 有栏目的时候有这个字段
+          "wxappid": "wxd7396e358087864a",
+          "token":''
+        },
+        {
+          "id": "1937351684364173313",
+          "name": "宴鹏科技2",
+          "columnName": "宴鹏科技2", // 有栏目的时候有这个字段
+          "wxappid": "wx3deb6a1cca229a41",
+          "token":''
+        }
+      ]
       userStore.officialState.listColumnName = listColumn
     }
     if (userStore.officialState?.listColumnName?.length > 0){

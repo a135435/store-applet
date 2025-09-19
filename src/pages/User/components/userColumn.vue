@@ -15,11 +15,11 @@
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, watch, computed,nextTick } from 'vue'
-import {useUserStoreWithoutSetup} from "@/stores/modules/S/user";
 import {navigateTo} from "@/routes/utils/navigateUtils";
 import {RouteName} from "@/routes/enums/routeNameEnum";
 import {refreshUserInfo} from "@/services/api/S";
 import {afterLogin} from "@/utils/S/accountUtils";
+import {useUserStoreWithoutSetup} from "@/stores/S/user";
 const userStore = useUserStoreWithoutSetup()
 const emits = defineEmits(['changeActive'])
 const columnList = userStore.officialState.listColumnName.map((e)=>{

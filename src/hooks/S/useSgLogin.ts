@@ -1,4 +1,4 @@
-import { useUserStoreWithoutSetup } from "@/stores/modules/S/user";
+
 import { createCacheStorage } from "@/utils/cache/storage";
 import { CacheConfig } from "@/utils/S/cache/config";
 import { navigateTo } from "@/routes/utils/navigateUtils";
@@ -6,6 +6,7 @@ import { RouteName } from "@/routes/enums/routeNameEnum";
 import { getActualState, getOfficialState } from "@/services/api/S";
 import { getDPStateDetail } from "@/services/api/S/dp";
 import { isNullStringOrNullOrUnDef } from "@/utils/isUtils";
+import {useUserStoreWithoutSetup} from "@/stores/S/user";
 
 export function useSgLogin() {
   const userStore = useUserStoreWithoutSetup()

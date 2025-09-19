@@ -48,7 +48,7 @@ import { getCurrentInstance, ref } from "vue";
 import type{ CommentProps, CommentEmits} from "../../index.vue"
 import { CommentTypeEnum, CommentUserEnum,type GetCommentResponseItem } from "@/services/api/S/comments";
 import { useUserStore } from "@/stores/S/user";
-import DeleteIconSrc from "@/static/images/stream/deleted_stream.png"
+import DeleteIconSrc from "@/subPackages/S/assets/image/stream/deleted_stream.png"
 import AvatarImgSrc from "@/static/images/user/defaultAvatar.jpg"
 import {changeWXAvatarUrl} from "@/utils/S/http/urlUtils"
 import { RoleTypeEnum } from "@/enum/S/role";

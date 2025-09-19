@@ -1,6 +1,6 @@
 
 import {JRequest} from "@/services/index"
-import { getDPUrl } from "@/utils/urlUtils";
+import { getDPUrl } from "@/utils/S/urlUtils";
 import { createCacheStorage } from "@/utils/cache/storage";
 import { CacheConfig } from "@/utils/cache/Sconfig";
 import { isString } from "@/utils/isUtils";

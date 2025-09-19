@@ -1,11 +1,11 @@
 import { createDPMiniProgram_stream, DPMiniProgramType, getPoolLink } from "@/services/api/S/pool";
-import { useUserStoreWithoutSetup } from "@/stores/modules/S/user";
+
 import { useLocalTimeCalibration } from "@/hooks/useLocalTimeCalibration";
 import { createCacheStorage } from "./cache/storage";
 import { CacheConfig } from "./cache/Sconfig";
 import { isNullStringOrNullOrUnDef } from "./isUtils";
 import useMiniProgramWatch from "@/pages/User/courseList/components/ChoiceCoursePopup/hooks/useMiniProgramWatch";
-import { asyncFileToBase64, blobToFile } from "./fileUtils";
+import {useUserStoreWithoutSetup} from "@/stores/S/user";
 const {miniProgramPathRef} = useMiniProgramWatch()
 export async function createPoolLink(scene,link,expire = null) {
     const stateCache = createCacheStorage(CacheConfig.State);
@@ -101,11 +101,11 @@ export async function createPoolMiniProgram(type:DPMiniProgramType,scene=1,link:
             params.expire = expire
         }
         debugger
-        if(type == DPMiniProgramType.QRCode){
-            const blobResp = await createDPMiniProgram_stream(params)
-            const _file = blobToFile(blobResp)
-            const resp = await asyncFileToBase64(_file)
-            return resp
+        if(false){
+            // const blobResp = await createDPMiniProgram_stream(params)
+            // const _file = blobToFile(blobResp)
+            // const resp = await asyncFileToBase64(_file)
+            // return resp
         }
         else{
             return await createDPMiniProgram_stream(params)

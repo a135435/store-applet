@@ -140,17 +140,17 @@ const streamTypeTabData = reactive({
   [LiveCourseEnum.planLive]: {
     title: '直播计划',
     count: 0,
-    imgSrc: '/static/images/stream/idle.png'
+    imgSrc: '/subPackages/S/assets/image/stream/idle.png'
   },
   [LiveCourseEnum.todayLive]: {
     title: '今日直播',
     count: 0,
-    imgSrc: '/static/images/stream/streaming.png'
+    imgSrc: '/subPackages/S/assets/image/stream/streaming.png'
   },
   [LiveCourseEnum.bygoneLive]: {
     title: '往日直播',
     count: 0,
-    imgSrc: '/static/images/stream/finished.png'
+    imgSrc: '/subPackages/S/assets/image/stream/finished.png'
   },
 });
 

@@ -82,7 +82,7 @@ import type{ CommentProps, CommentEmits} from "../../index.vue"
 import { CommentTypeEnum, CommentUserEnum,type GetCommentResponseItem } from "@/services/api/S/comments";
 import CourseCommentInput from "../CourseCommentInput/index.vue"
 import EmptyCourse from "@/static/images/empty/no_comment.png"
-import DeleteIconSrc from "@/static/images/stream/deleted.png"
+import DeleteIconSrc from "@/subPackages/S/assets/image/stream/deleted.png"
 import { useUserStore } from "@/stores/S/user";
 import AvatarImgSrc from "@/static/images/user/defaultAvatar.jpg"
 import {changeWXAvatarUrl} from "@/utils/S/http/urlUtils"

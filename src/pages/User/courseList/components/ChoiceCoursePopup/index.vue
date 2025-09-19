@@ -48,13 +48,11 @@ import { useWXCustomizeShareCard } from "@/hooks/S/useWXCustomizeShareCard";
 import CreateSharePosterModal from "@/components/CreateSharePosterModal/index.vue"
 
 import JLoadingWrapper from "@/components/JLoadingWrapper/index.vue"
-import { useUserStore } from '@/stores/modules/S/user';
 import { createCacheStorage } from '@/utils/cache/storage';
 import { CacheConfig } from '@/utils/cache/Sconfig';
 import { isWXDesktopEnv, isWXEnv } from '@/utils/envUtils';
 import { isIOSEnv } from '@/utils/isUtils';
 
-import {useCreateSharePoster,useCreateProSharePoster} from "@/hooks/useCreateSharePoster"
 
 import { generateShareLink } from '@/services/api/S/stream';
 import { useScrmStore } from '@/stores/modules/scrm';
@@ -110,7 +108,6 @@ interface ChoiceInviteLinkTypePopupProps{
     const isShowPosterModalRef = ref(false)
     const posterBase64Ref = ref('')
     const { createMessageSuccess, createMessageError } = useMessages()
-    const userStore = useUserStore()
     const stateCache = createCacheStorage(CacheConfig.State);
     const _stateInfo = stateCache.get();
     const linkTypeListRef = ref([
@@ -225,81 +222,6 @@ interface ChoiceInviteLinkTypePopupProps{
         }
     }
 
-    /** 小程序二维码 */
-    async function getMiniProgramLinkQrCode() {
-        // 生成小程序码
-        try {
-            if(isCreateSharePosterLoadingRef.value){
-                createMessageError(`正在生成中，请勿重复点击`);
-                return
-            }
-            posterSrcRef.value = await createMiniProgramPic(props.courseId)
-            if (posterSrcRef.value) {
-                isShowPosterModalRef.value = true;
-            }
-        } catch (error) {
-            createMessageError(`生成小程序码失败: ${error}`);
-        }
-    }
-
-    /** 普通海报 */
-    async function getNormalPoster() {
-        const result = await linkCreateConfirmDialog()
-        if(!result){
-            if(_stateInfo.corpId && _stateInfo.agentId && scrmStore.context && scrmStore.context !== ScrmContextEnum.Normal){
-                getMiniProgra()
-            }
-            else if(isWXEnv() && !isWXDesktopEnv()){
-                getShareCard()
-            }
-            return
-        }
-        try{
-            const {getSharePosterSrc} = useCreateSharePoster(props.courseId);
-            posterSrcRef.value = await getSharePosterSrc();
-            if(posterSrcRef.value){
-                isShowPosterModalRef.value = true;
-            }
-        }
-        catch(e){
-            console.log(e)
-        }
-    }
- async function getExternalLink() {
-        handleLinkTypeSelect('external')
-    }
-    /** 普通链接 */
-    async function getNormalLink() {
-        const result = await linkCreateConfirmDialog()
-        if(!result){
-            if(_stateInfo.corpId && _stateInfo.agentId && scrmStore.context && scrmStore.context !== ScrmContextEnum.Normal){
-                getMiniProgra()
-            }
-            else if(isWXEnv() && !isWXDesktopEnv()){
-                getShareCard()
-            }
-            return
-        }
-        try {
-            // const _resp = await getCourseShareLink(props.courseId)
-            // const resp = getOriginPoolLink(_resp)
-            // if (resp) {
-            //     setTimeout(() => {
-            //         copyText(`${resp}  ` as string);
-            //         if (isIOSEnv()) {
-            //             textDialog(resp);
-            //         }
-            //     }, 100);
-            //     createMessageSuccess("复制分享链接成功");
-            // }
-            // isShowLinkTypePopupRef.value = true
-            handleLinkTypeSelect('wx')
-        }
-        catch (e) {
-            createMessageError(`创建课程分享链接失败:${e}`);
-        }
-    }
-
     /** 分享卡片 */
     async function getShareCard() {
         const resp = await getCourseShareLink(props.courseId);
@@ -337,10 +259,10 @@ interface ChoiceInviteLinkTypePopupProps{
     /** 下拉选择回调 */
     async function onLinkTypeSelect(key: 'common_poster' | 'mini_program_poster' | 'common_link' | 'mini_program_link') {
         const actions = {
-            'common_link': getNormalLink,
+            // 'common_link': getNormalLink,
             'mini_program_link': getMiniProgramLinkUrl,
-            'common_poster': getNormalPoster,
-            'mini_program_poster': getMiniProgramLinkQrCode,
+            // 'common_poster': getNormalPoster,
+            // 'mini_program_poster': getMiniProgramLinkQrCode,
         };
     
         // 如果 key 不在 actions 中，提前返回
@@ -371,50 +293,8 @@ interface ChoiceInviteLinkTypePopupProps{
             return
         }
         courseIdRef.value = props.courseId
-        const isLinkType = type === InviteLinkTypeEnum.link;
-        const isCardType = type === InviteLinkTypeEnum.card;
-        const isqwSendType = type === InviteLinkTypeEnum.qwSend;
-        const isPosterType = type === InviteLinkTypeEnum.poster;
-        const isExternalLinkType = type === InviteLinkTypeEnum.ExternalLink;
-        //  const isExternalLinkType = false
+        await getMiniProgramLinkUrl()
 
-        // if (isAllowMiniProgramWatchRef.value) 
-        if (true) {
-            if (isLinkType) {
-                // currentSelectedType.value = isLinkType ? 'link' : 'poster';
-                // linkTypeSelectedShowRef.value = true;
-                getMiniProgramLinkUrl()
-            } 
-            else if(isPosterType){
-                getMiniProgramLinkQrCode()
-            }
-            else if (isqwSendType) {
-                getMiniProgra();
-            }
-            else if(isCardType){
-                getShareCard();
-            }
-            else if(isExternalLinkType){
-                getExternalLink();
-            } 
-        } 
-        else {
-            if (isLinkType || isCardType || isqwSendType || isExternalLinkType) {
-                if(isCardType){
-                    getShareCard();
-                } else if(isqwSendType){
-                    getMiniProgra();
-                } else if(isLinkType){
-                    getNormalLink();
-                }
-                else if(isExternalLinkType){
-                 getExternalLink();
-                } 
-            } 
-            else if (isPosterType) {
-                getNormalPoster();
-            }
-        }
     }
 
     /** 监听 */

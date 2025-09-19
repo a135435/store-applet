@@ -17,7 +17,7 @@
           userInfo.nickname ? userInfo.nickname : "未设置昵称"
         }}</view>
         <view class="info-tab">
-          <UserColumn ref="column" style="width: 100%; font-size: 24rpx;"/>
+          <UserColumn  v-if="sUserStore.userInfo && sUserStore.userInfo.type == 2 && sUserStore.userInfo.officialState?.listColumnName?.length > 1" ref="column" style="width: 100%; font-size: 24rpx;"/>
         </view>
 
         <!-- <view class="info-id">{{ userInfo.id }}</view> -->

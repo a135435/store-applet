@@ -1,7 +1,8 @@
-import { useUserStoreWithoutSetup } from "@/stores/modules/S/user";
+
 import { afterLogout } from "@/utils/S/accountUtils";
 import { copyText } from "@/utils/clipboardUtils";
 import { isInFrame } from "@/utils/envUtils";
+import {useUserStoreWithoutSetup} from "@/stores/S/user";
 
 let isTokenInvalidDialogActive = false;
 

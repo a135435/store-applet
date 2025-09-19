@@ -3,11 +3,11 @@ import { JRequest } from "@/services/index"
 import { sPlatformUrl } from "@/utils/S/urlUtils";
 import { transExamUrl } from "@/utils/commonUtils-stream";
 
-import { useUserStoreWithoutSetup } from "@/stores/modules/S/user";
+
 import { useLocalTimeCalibration } from "@/hooks/useLocalTimeCalibration";
 import { createPoolLink, judgeExpireSecond } from "@/utils/poolUtils-stream";
 import { convertToISO8601CST } from "@/utils/dateUtil";
-import { getDPUrl } from "@/utils/urlUtils";
+import {useUserStoreWithoutSetup} from "@/stores/S/user";
 
 const userStore = useUserStoreWithoutSetup()
 const { calcDiff } = useLocalTimeCalibration()
