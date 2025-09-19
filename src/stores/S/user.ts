@@ -1,14 +1,9 @@
-import {defineStore} from "pinia";
-import {StoreName} from "@/enum/S/stores";
-import {stores} from "@/stores";
-import {createCacheStorage} from "@/utils/cache/storage";
-import {CacheConfig} from "@/utils/S/cache/config";
-interface ListColumnName {
-  id:any,
-  name:any,
-  wxappid:any,
-  columnName:any
-}
+import { defineStore } from "pinia";
+import { StoreName } from "@/enum/S/stores";
+import { stores } from "@/stores";
+import { createCacheStorage } from "@/utils/S/cache/storage";
+import { CacheConfig } from "@/utils/S/cache/config";
+
 interface OfficialState  {
   id: any;
   appId: any;
@@ -28,9 +23,10 @@ interface OfficialState  {
   officalAuthMap?:Record<string,string[]>,
   domain?:string,
   state?:string,
-  /** 栏目列表 */
-  listColumnName:ListColumnName[],
 }
+
+
+
 export const useUserStore = defineStore(StoreName.User, {
   state: () => {
     return {
@@ -121,7 +117,6 @@ export const useUserStore = defineStore(StoreName.User, {
       }
       return state._miniProgramState;
     },
-    
   },
   actions: {
     setRedirectUrl(url: string) {

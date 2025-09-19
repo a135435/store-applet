@@ -9,7 +9,7 @@
     <view v-else class="stream-wrapper">
       <!-- 标签页切换 -->
       <view class="column-panel">
-        <UserColumn @changeActive="onColumnChange" />
+        <UserColumn :columnList="columnList" @changeActive="onColumnChange" />
       </view>
       <view class="stream-type-list">
         <view v-for="(value, key) in streamTypeTabData" :key="key"
@@ -57,7 +57,7 @@
       </scroll-view>
     </view>
     <!-- 分享课程弹窗 -->
-    <ChoiceCoursePopup style="width: 100vw;height: 100vh;" @close-popup="handleClosePopup"
+    <ChoiceCoursePopup style="width: 100vw;height: 100vh;" @close-popup="handleClosePopup" 
       :show="choiceInviteLinkTypePopupShowRef" :courseId='courseIdRef'
       :cardInfo="courseCardInfoReactive" />
   </view>
@@ -85,12 +85,10 @@ import { userColumnState } from '@/utils/userColumnState';
 const columnList = ref(['栏目一', '栏目二', '栏目三', '栏目四', '栏目五']);
 
 // UserColumn组件状态变化处理
-const onColumnChange = async () => {
-  console.log('CourseList页面接收到UserColumn状态变化:');
+const onColumnChange = (value) => {
+  // console.log('CourseList页面接收到UserColumn状态变化:', value);
   // 可以在这里处理与UserColumn状态相关的逻辑
   // 例如：根据选中的栏目过滤课程列表
-  await loadCourseData();
-  await loadStatisticsData();
 };
 
 // 数据状态
@@ -409,8 +407,8 @@ watch(activeTabType, (newVal) => {
  * 页面加载
  */
 onMounted(async () => {
-  await loadCourseData();
-  await loadStatisticsData();
+  loadCourseData();
+  loadStatisticsData();
 });
 </script>
 

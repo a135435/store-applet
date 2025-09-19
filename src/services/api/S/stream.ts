@@ -43,7 +43,8 @@ const enum StreamApi {
     getCourseDetailById = "/applet/course/courseDetail",
     generateMallPoster="/applet/course/generateMallPoster",
     generateShareLink="/applet/course/generateLink",
-    getListColumnName= "/wxappEntity/listColumnName"
+
+
 }
 export function getDealerConfig(dealerId: string) {
     let _dealerId
@@ -317,6 +318,7 @@ export function getCourseNameData(params) {
         }
     });
 }
+
 
 interface GetLiveDetailResponse {
     isCorrect: 0 | 1,
@@ -826,9 +828,4 @@ export function getActivityId() {
     return JRequest.get({
         url: sPlatformUrl(`${StreamApi.getShareActivityId}`),
     });
-}
-export async function getListColumnName() {
-    return JRequest.get({
-        url: sPlatformUrl(StreamApi.getListColumnName)
-    })
 }

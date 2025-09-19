@@ -7,7 +7,7 @@
                 class="data-tag-list" 
                 @click="handlerSelectDate(date)"
             >
-                <view :class="['date-tag', { 'active': searchDateName === date.name || (!searchDateName && date.id === '') }]">
+                <view :class="['date-tag', { 'active': searchDateName == date.name || (!searchDateName && date.id === '') }]">
                     <text>{{ date.name }}</text>
                 </view>
             </view>
@@ -21,46 +21,22 @@
 </template>
 
 <script setup>
-import { ref, watch } from 'vue'
+import { ref } from 'vue'
 
-// 接收父组件传递的课程数据和当前选中状态
 const props = defineProps({
     courseData: {
         type: Array,
         default: () => []
-    },
-    currentStatusKey: {
-        type: [String, Number, null],
-        default: ''
-    },
-    currentStatusName: {
-        type: String,
-        default: ''
     }
 })
 
-// 定义事件发射器
+
 const emit = defineEmits(['update'])
 
-// 组件内部状态管理
 const searchDateName = ref(null)
 const searchId = ref(null)
 const searchVal = ref(null)
 
-// 监听父组件传递的选中状态变化，同步到内部状态
-watch(
-    () => [props.currentStatusKey, props.currentStatusName],
-    ([newKey, newName]) => {
-        // 如果父组件传递了选中值，则更新内部状态
-        if (newKey !== undefined && newKey !== null) {
-            searchId.value = newKey
-            searchDateName.value = newName
-        }
-    },
-    { immediate: true } // 初始化时立即执行一次
-)
-
-// 处理选择日期/状态事件
 const handlerSelectDate = (date) => {
     if (date.name === '全选') {
         searchDateName.value = ""
@@ -71,7 +47,6 @@ const handlerSelectDate = (date) => {
     }
 }
 
-// 确认选择
 const onConfirm = () => {
     searchVal.value = {
         showTime: '1',
@@ -82,7 +57,6 @@ const onConfirm = () => {
     emit('update', searchVal.value)
 }
 
-// 重置选择
 const onReast = () => {
     searchDateName.value = ""
     searchId.value = ""
