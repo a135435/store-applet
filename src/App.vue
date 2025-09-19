@@ -58,7 +58,7 @@ onShow(async(options) => {
   wx.hideTabBar({})
   init()
   console.log(options,'APPonShow-验证H5开放标签跳转功能-extra-data参数');
-  
+  const {sgLogin} = useSgLogin();
   const payUrl = routesMap[RouteName.Pay].path
   if (options.path == payUrl && systemStore.payMode == StorePayMode.fuiouPay ) {
     if (options.referrerInfo?.extraData?.code != "cancel" && options.referrerInfo?.extraData?.isLiveStream != 1 ) {
@@ -74,7 +74,7 @@ onShow(async(options) => {
     if (options.query.scene.substring(0, 3) == "sg_" || options.query.scene.startsWith('QrLink_')) {
       /** 去掉前三位 */
       // miniProgramState = options.query.scene;
-      // sgLogin(options.query.scene)
+      await sgLogin(options?.query?.scene);
     }else{
       const query = parseQueryString(decodeURIComponent(options.query.scene)) 
       if (query.a == DistributionScene.isDistribution) {
@@ -85,8 +85,9 @@ onShow(async(options) => {
       }
     }
   }else if (options.scene == 1194 || options.scene == 1167) {
-    // miniProgramState = options.query.state;
-    // sgLogin(options.query.state)
+    if (options.query.scene.substring(0, 3) == "sg_" || options.query.scene.startsWith('QrLink_')) {
+      await sgLogin(options?.query?.state);
+    }
   }
   console.log("App Show");
   if(isAlreadyLaunch){

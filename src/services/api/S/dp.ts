@@ -1,15 +1,16 @@
-import {JRequest} from "@/services/index"
+import { JRequest } from "@/services/index"
 import { getDPUrl } from "@/utils/S/urlUtils";
 
-const enum DPApi{
+const enum DPApi {
     getStateDetail = "/get/state",
 }
 
-interface StateDetailResp{
-    state:string,
-    settingJson:{
-        api:string,
-        m:string
+interface StateDetailResp {
+    scene: "1" | "2",
+    state: string,
+    settingJson: {
+        api: string,
+        m: string
     },
     qwCode:string
 }

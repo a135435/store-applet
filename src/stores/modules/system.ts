@@ -1,6 +1,6 @@
 import { defineStore } from "pinia";
 import { stores } from "@/stores";
-import { StoreNamesEnum,StoreQualityEnum , StorePayMode , StoreFyPayMode,StoreTypeEnum , NowOrderType } from "@/enum/storeNamesEnum";
+import { StoreNamesEnum, StoreQualityEnum, StorePayMode, StoreFyPayMode, StoreTypeEnum, NowOrderType } from "@/enum/storeNamesEnum";
 import { createCacheStorage } from "@/utils/cache/storage";
 import { CacheConfig } from "@/utils/cache/config";
 export interface SystemInterface{
@@ -40,6 +40,10 @@ export interface SystemInterface{
     isAfterSaleEnabled:boolean
     /** 内容类型 */
     homepageDisplayContent:string,
+    /** 图片前缀 */
+    imgPrefix: string
+    /** 入口链接 */
+    entryUrl: string,
 }
 export const systemStore = defineStore(StoreNamesEnum.system, {
     state: ():SystemInterface => {
@@ -60,12 +64,22 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
         isAudit:false,
         isAddIdNo:true,
         isAfterSaleEnabled:false,
-        homepageDisplayContent:''
+        homepageDisplayContent:'',
+        imgPrefix: "",
+        entryUrl: '',
       };
     },
     actions: {
       setLimit(limit: boolean) {
         this.isLimit = limit;
+      },
+      setImgPrefix(imgPrefix: string) {
+          const userSystemStorage = createCacheStorage(CacheConfig.System);
+          let _systemCache = userSystemStorage.get();
+          if (_systemCache) _systemCache.imgPrefix = imgPrefix;
+          else _systemCache = { imgPrefix };
+          userSystemStorage.set(_systemCache);
+          this.imgPrefix = imgPrefix;
       },
       setVersion(version: string) {
         this.version = version;
@@ -101,6 +115,9 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
       },
       setIsUsingDistribution(value:boolean){
         this.isUsingDistribution = value
+      },
+      setEntryUrl(url: string) {
+          this.entryUrl = url
       },
       setInstitutionName(name:string){
         this.institutionName = name
