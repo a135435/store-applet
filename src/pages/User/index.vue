@@ -17,7 +17,7 @@
           userInfo.nickname ? userInfo.nickname : "未设置昵称"
         }}</view>
         <view class="info-tab">
-          <UserColumn style="width: 100%;" :columnList="columnList" @changeActive="onColumnChange" />
+          <UserColumn ref="column" style="width: 100%; font-size: 24rpx;"/>
         </view>
 
         <!-- <view class="info-id">{{ userInfo.id }}</view> -->
@@ -181,7 +181,7 @@ const userInfo = reactive({
   id: "",
   img: "",
 });
-
+const column = ref(null)
 onLoad(async () => {
   //获取头部信息
   getRectSizeInfo();
@@ -205,6 +205,7 @@ onShow(() => {
   //         selected:routesMap[RouteName.User].path
   //     })
   // })
+  column.value.update()
 });
 // 获取个人信息
 const getUserInfoFn = () => {

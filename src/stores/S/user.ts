@@ -7,7 +7,8 @@ interface ListColumnName {
   id:any,
   name:any,
   wxappid:any,
-  columnName:any
+  columnName:any,
+  token?:string,
 }
 interface OfficialState  {
   id: any;

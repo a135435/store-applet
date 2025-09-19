@@ -10,10 +10,8 @@
       <div class="content-wrapper">
         <h1>点击右上角按钮分享课程</h1>
         <div class="content">
-          <img :src="ShareTipsPic"/>
           <span>帮助您一键生成卡片式链接，分享更快捷</span>
         </div>
-        <img class='arrowPic' :src="ShareTipsArrow" />
       </div>
       <p class="tips">
         注：请勿直接从微信分享卡片到企微的外部联系人
@@ -24,8 +22,6 @@
     </van-dialog>
 </template>
 <script setup lang="ts">
-import ShareTipsArrow from "@/assets/image/shareTipsModal/shareTipsArrow.png"
-import ShareTipsPic from "@/assets/image/shareTipsModal/shareTipsPic.jpg"
 interface CourseCardProps {
   show:boolean;
 }

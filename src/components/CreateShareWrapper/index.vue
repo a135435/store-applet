@@ -100,7 +100,7 @@ defineExpose({generateShareImage})
   padding: 8px;
   box-sizing: border-box;
   height: calc(100% * 0.6) !important;
-  background: url("@/assets/image/stream/shareBj.jpg");
+  //background: url("@/assets/image/stream/shareBj.jpg");
   background-size: cover;
   background-repeat: no-repeat;
 

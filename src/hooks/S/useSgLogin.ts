@@ -20,27 +20,25 @@ export function useSgLogin() {
         const SaStorage = createCacheStorage(CacheConfig.SApi)
         const splitArray = miniProgramState.split('_')
         if (miniProgramState.startsWith('QrLink_')) {
-          // const {scene,state,settingJson:{api,m,...officalAuthMap},qwCode} = await getDPStateDetail(miniProgramState)
-          const { scene, state, settingJson: { api, m, ...officalAuthMap }, qwCode } = {
-            //脏数据
-            "state": "1891314323784077313",
-            "scene": 1047,
-            "settingJson": {
-              "wx0c4e9a39cdf02479": [
-                "https://fknobn.cn",
-                "https://keecmc.cn"
-              ],
-              "m": "https://tpclmco.mglgpa.cn",
-              "api": "https://ptkdpbu.nxbmu3.cn",
-              "wx396a515ea22178da": [
-                "https://fknobn.cn",
-                "https://keecmc.cn"
-              ],
-              "qwAuth": [
-                "https://fknobn.cn",
-              ]
-            }
-          }
+          const {scene,state,settingJson:{api,m,...officalAuthMap},qwCode} = await getDPStateDetail(miniProgramState)
+          // const { scene, state, settingJson: { api, m, ...officalAuthMap }, qwCode } = {
+          //   //脏数据
+          //   "state": "1788087780383916034",
+          //   "scene": 1047,
+          //   "settingJson": {
+          //     "wxd7396e358087864a": [
+          //       "https://fvkdwau.dngpah.cn"
+          //     ],
+          //     "m": "https://hbptuat.yklia.cn",
+          //     "qwAuth": [
+          //       "https://fknobn.cn",
+          //     ],
+          //     "api": "https://gykqwxz.9hczn1.cn",
+          //     "wx3deb6a1cca229a41": [
+          //       "https://fvkdwau.dngpah.cn"
+          //     ]
+          //   }
+          // }
           const dpStorage = createCacheStorage(CacheConfig.DPConfig)
           console.log('data===>', {
             state,

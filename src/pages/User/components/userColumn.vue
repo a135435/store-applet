@@ -13,26 +13,21 @@
 
 
 
-<script setup>
-import { ref, onMounted, onUnmounted, watch, computed } from 'vue'
-import { userColumnState } from '@/utils/userColumnState'
+<script setup lang="ts">
+import { ref, onMounted, onUnmounted, watch, computed,nextTick } from 'vue'
 import {useUserStoreWithoutSetup} from "@/stores/modules/S/user";
-import {getWXUserInfo} from "@/services/api/S";
+import {navigateTo} from "@/routes/utils/navigateUtils";
+import {RouteName} from "@/routes/enums/routeNameEnum";
+import {refreshUserInfo} from "@/services/api/S";
 import {afterLogin} from "@/utils/S/accountUtils";
-import {createCacheStorage} from "@/utils/cache/storage";
-import {CacheConfig} from "@/utils/S/cache/config";
-const codeStorage = createCacheStorage(CacheConfig.Code)
 const userStore = useUserStoreWithoutSetup()
 const emits = defineEmits(['changeActive'])
-const columnList = userStore.officialState.listColumnName.map(e=>{
+const columnList = userStore.officialState.listColumnName.map((e)=>{
   return e.columnName || e.name
 })
-const active = ref(columnList[0])
 const activeIndex = ref(0)
-
+const active = ref({})
 // 状态监听器取消函数
-let unsubscribe = null
-
 onMounted(() => {
   let index = userStore.officialState.listColumnName
       .findIndex(item => item.wxappid === userStore.officialState.appId)
@@ -41,34 +36,38 @@ onMounted(() => {
   }else {
     activeIndex.value = index
   }
+  active.value = {...userStore.officialState.listColumnName[activeIndex.value]}
 })
-
 async function onChange(e) {
-  console.log(activeIndex.value)
   const selectedIndex = e.detail.value
-  const selectedValue = userStore.officialState.listColumnName[selectedIndex]
-  active.value = selectedValue
+  active.value = userStore.officialState.listColumnName[selectedIndex]
+  activeIndex.value = selectedIndex
   userStore.setOfficialState({
     ...userStore.officialState,
-    id: selectedValue.id,
-    appId: selectedValue.wxappid
+    state: active.value.id,
+    appId: active.value.wxappid
   });
-  const code = codeStorage.get()
-  const loginParams = {
-    type: 'wx',
-    appId: userStore.officialState.appId,
-    code: code,
-    state: userStore.officialState.state
+  if (active.value.token){
+    userStore.setToken(active.value.token, active.value.wxappid)
+    const resp = await refreshUserInfo()
+    await afterLogin(resp)
+    emits('changeActive')
+  }else{
+    await navigateTo({url: RouteName.SWebView})
   }
-  //用正则判断userStore.officialState.state 纯数字
-  if (!/^\d+$/.test(userStore.officialState.state)) {
-    loginParams.stateType = userStore.officialState.scene === '1' ? 'course' : 'link'
-  }
-  const resp = await getWXUserInfo(loginParams)
-  await afterLogin(resp)
-  emits('changeActive')
-  // userStore.setToken(token, userStore.officialState.appId)
 }
+defineExpose({
+  update() {
+    let index = userStore.officialState.listColumnName
+        .findIndex(item => item.wxappid === userStore.officialState.appId)
+    if (index === -1){
+      activeIndex.value = 0
+    }else {
+      activeIndex.value = index
+    }
+    active.value = userStore.officialState.listColumnName[activeIndex.value]
+  }
+});
 </script>
 
 <style lang="scss">
