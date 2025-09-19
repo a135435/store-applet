@@ -16,10 +16,6 @@
         <view class="info-name">{{
           userInfo.nickname ? userInfo.nickname : "未设置昵称"
         }}</view>
-        <view class="info-tab">
-          <UserColumn style="width: 100%;" :columnList="columnList" @changeActive="onColumnChange" />
-        </view>
-
         <!-- <view class="info-id">{{ userInfo.id }}</view> -->
       </view>
       <view class="header-contact">
@@ -90,13 +86,6 @@
           </template>
         </view>
       </view>
-      <view class="service-item" v-if="sUserStore.userInfo && sUserStore.userInfo.type == 1" @click="handleSignup">
-        <view class="item-icon">
-          <image src="../../static/images/user/drugTaker.png" mode="scaleToFill" />
-
-        </view>
-        <view class="item-info">注册链接</view>
-      </view>
        <!-- 关于更多 -->
       <view class="myOrder">
         <view class="order mt2">
@@ -162,26 +151,6 @@ import Tabbar from "@/components/Tabbar/index.vue";
 import recipeHint from "./components/recipeHint.vue";
 import { useTabbar } from "@/components/Tabbar/hooks/useTabbar";
 import contact from "@/static/images/user/contact.png";
-import recipeIcon from "@/static/images/user/recipeIcon.png";
-import recipeHintBG from "@/static/images/user/recipeHintBG.png";
-import { createInviteState, InviteLinkTypeEnum } from "@/services/api/S/member";
-import { createDPMiniProgram, DPMiniProgramType, DPScene } from "@/services/api/S/pool";
-import { useUserStoreWithoutSetup } from "@/stores/modules/S/user";
-import { createPoolMiniProgram } from "@/utils/poolUtils";
-import { clearAllStorage } from "@/utils/cache/storage";
-import Dialog from "@/wxcomponents/vant/dialog/dialog";
-import { mergeQRCodeToBgPic } from "@/utils/fileUtils";
-import { transformMinioSrc } from "@/utils/urlUtils";
-import UserColumn from "./components/userColumn.vue";
-import { userColumnState } from "@/utils/userColumnState";
-const miniProgramQrCodeRef = ref<string>('')
-const isShowBgPicRef = ref(false)
-const sUserStore = useUserStoreWithoutSetup()
-const isShowSignupRef = ref(false)
-const signupActionOptions = [
-  { name: "海报", value: "poster" },
-  { name: "链接", value: "link" },
-]
 import { StoreTypeEnum } from "@/enum/storeNamesEnum";
 import {useMessages} from "@/hooks/S/useMessage"
 const { setSelectedTabKey, setTabbarDisplay } = useTabbar();
@@ -205,9 +174,6 @@ onLoad(async () => {
 });
 
 onShow(() => {
-  if (sUserStore.miniProgramState && !sUserStore.userInfo) {
-    userStore.setToken('')
-  }
   if (userStore.token) {
     getUserInfoFn();
     getOrderCount();
@@ -589,7 +555,7 @@ watch(
   }
 
   .myOrder {
-
+    
 
     .order {
       background: #fff;

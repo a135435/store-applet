@@ -32,11 +32,6 @@ export function isEmpty<T = unknown>(val: T): val is T {
   return false;
 }
 
-export function isIOSEnv(){
-  const UA = navigator.userAgent;
-  return /\(i[^;]+;( U;)? CPU.+Mac OS X\)/i.exec(UA)?true:false;
-}
-
 export function isDate(val: unknown): val is Date {
   return is(val, "Date");
 }

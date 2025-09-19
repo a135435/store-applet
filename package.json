@@ -56,15 +56,10 @@
     "aegis-mp-sdk": "^1.39.1",
     "crypto-js": "^4.2.0",
     "dayjs": "^1.11.10",
-    "dijkstrajs": "^1.0.3",
-    "html2canvas": "^1.4.1",
     "js-base64": "^3.7.8",
-    "pinia": "2.0.33",
-    "module-alias": "^2.2.3",
-    "qrcode": "^1.5.4",
+    "pinia": "^2.0.33",
     "vue": "^3.2.45",
-    "vue-i18n": "^9.1.9",
-    "vue-router": "^4.5.1"
+    "vue-i18n": "^9.1.9"
   },
   "devDependencies": {
     "@dcloudio/types": "^3.3.2",

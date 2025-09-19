@@ -42,14 +42,6 @@ export const User:RoutesMap = {
             "navigationBarBackgroundColor": "#fff"
         }
     },
-    [RouteName.UserCourseList]:{
-        "path": "pages/User/courseList/index",
-        "style": {
-            "navigationBarTitleText": "课程列表",
-            "enablePullDownRefresh": false,
-            "navigationBarBackgroundColor": "#fff"
-        }
-    },
     [RouteName.UserAddressEdit]:{
         "path": "subPackages/User/address/addAddress",
         "style": {
@@ -57,7 +49,6 @@ export const User:RoutesMap = {
             "enablePullDownRefresh": false,
             "navigationBarBackgroundColor": "#fff"
         }
-    
     },
     [RouteName.UserBuyerList]:{
         "path": "subPackages/User/UserBuyerList/index",
