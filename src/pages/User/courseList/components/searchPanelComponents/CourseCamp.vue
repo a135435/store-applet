@@ -7,7 +7,7 @@
                 class="data-tag-list" 
                 @click="handlerSelectDate(date)"
             >
-                <view :class="['date-tag', { 'active': searchDateName === date.name || (!searchDateName && date.id === '') }]">
+                <view :class="['date-tag', { 'active': searchDateName == date.name || (!searchDateName && date.id === '') }]">
                     <text>{{ date.name }}</text>
                 </view>
             </view>
@@ -29,8 +29,6 @@ const props = defineProps({
         default: () => []
     }
 })
-
-console.log('课程状态选项============》',props.courseData);
 
 
 const emit = defineEmits(['update'])

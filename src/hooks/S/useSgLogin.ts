@@ -22,6 +22,7 @@ export function useSgLogin() {
         if (miniProgramState.startsWith('QrLink_')) {
           // const {scene,state,settingJson:{api,m,...officalAuthMap},qwCode} = await getDPStateDetail(miniProgramState)
           const { scene, state, settingJson: { api, m, ...officalAuthMap }, qwCode } = {
+            //脏数据
             "state": "1891314323784077313",
             "scene": 1047,
             "settingJson": {

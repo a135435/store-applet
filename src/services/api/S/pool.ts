@@ -96,7 +96,7 @@ export async function createDPMiniProgram_stream({type,...params}:DPMiniProgramP
       extendHeaders:{
           ['x-referer']:isProdEnv()?location.href:`${import.meta.env.VITE_REDIRECT_URL}`
         },
-
+    
     },
   });
 }
@@ -115,7 +115,7 @@ export async function getPoolLink(params:GetPoolLinkProps_stream) {
   return JRequest.get({
     url: getPoolPrefixLink(PoolApiEnum.createPoolLink),
     params,
-    options:{
+    option:{
         headers:{
           ['x-referer']:isProdEnv()?location.href:`${import.meta.env.VITE_REDIRECT_URL}`
         }

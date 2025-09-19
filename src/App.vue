@@ -20,6 +20,7 @@ import { useRoute } from "./hooks/useRoute";
 import { useTabbar } from "@/components/Tabbar/hooks/useTabbar";
 const {navigationListRef, loadNavigationConfig } = useTabbar()
 const { getPayStatusFn } = UserPayment();
+import { useSgLogin } from "./hooks/S/useSgLogin";
 /** 社群相关 */
 import { getActualState, getAuditMode, getOfficialState, isAllowDrainage, miniAppLogin } from "./services/api/S";
 import { useOpenLoginDialog } from "@/components/S/OpenLoginDialog/hooks/useOpenLoginDialog";
@@ -53,9 +54,6 @@ onLaunch(async(options) => {
 });
 
 onShow(async(options) => {
-  const {changeOpenLoginDialogShow} = useOpenLoginDialog()
-  changeOpenLoginDialogShow(false)
-  wx.hideTabBar({})
   init()
   console.log(options,'APPonShow-验证H5开放标签跳转功能-extra-data参数');
   const {sgLogin} = useSgLogin();
@@ -102,177 +100,6 @@ onShow(async(options) => {
   }
   
 });
-
-const sgLogin = async (miniProgramState: string) => {
-  console.log('sgLogin',miniProgramState);
-  try{
-    if(!miniProgramState){
-      throw new Error('no state')
-    }
-    else{
-      sgUserStore.setMiniProgramState(miniProgramState)
-      const SaStorage = createCacheStorage(CacheConfig.SApi)
-      const splitArray = miniProgramState.split('_')
-      if(miniProgramState.startsWith('QrLink_')){
-        const {state,settingJson:{api,m}} = await getDPStateDetail(miniProgramState)
-        const dpStorage = createCacheStorage(CacheConfig.DPConfig)
-        dpStorage.set({
-          state,
-          api,
-          m,
-        })
-        SaStorage.set('dp')
-      }
-      else{
-        if(splitArray[1]){
-          SaStorage.set(splitArray[1])
-        }
-      }
-    }
-    let isAuditMode = true
-    if(miniProgramState.startsWith('QrLink_')){
-      isAuditMode = false
-    }
-    else{
-      isAuditMode = await getAuditMode()
-    }
-
-    if(isAuditMode == 'true'){
-      throw new Error('madeFalse')
-    }
-    else{
-      try{
-        uni.showToast({
-          title: "正在处理中...",
-          icon: "none",
-        });
-        const totalState = await convertActualState(miniProgramState)
-        if(totalState.mixLogin){
-          navigateTo({
-            url: RouteName.SWebView,
-          });
-
-          return
-        }
-        else{
-          try{
-
-            const loginCode = await getLoginCode()
-            const params = {
-              code: loginCode,
-              miniProgramState: miniProgramState
-            }
-            const resp = await miniAppLogin(params)
-            afterLogin(resp)
-            let isAllowDrainageFlag = true
-            try{
-              const resp = await isAllowDrainage()
-              isAllowDrainageFlag = resp === 'true'?true:false
-            }
-            catch(e){
-              isAllowDrainageFlag = true
-            }
-            if ((resp.dealerId && resp.groupMgrId && resp.groupMgrId !=='1000') || isAllowDrainageFlag) {
-              // changeOpenLoginDialogShow(true)
-              navigateTo({
-                url: RouteName.Demo,
-              });
-            }
-          }
-          catch(err){
-            try{
-              if (err.message.includes('madeFalse')) {
-                return
-              }
-              uni.showToast({
-                title: `登录失败:${err}`,
-                icon: "none",
-              });
-              console.log(err, "登录失败");
-            }
-            catch(e){}
-          }
-        }
-      }
-      catch(e){}
-    }
-  }
-  catch(e){}
-}
-
-async function convertActualState(miniProgramState: string) {
-  try{
-    let actualStateResp
-    const dpStorage = createCacheStorage(CacheConfig.DPConfig)
-    if(miniProgramState.startsWith('QrLink_')){
-      const dpStorageCache = dpStorage.get() || {}
-      actualStateResp = {
-        isDPMode:true,
-        state:dpStorageCache.state,
-        domain:dpStorageCache.m,
-        mixLogin:true,
-      }
-    }
-    else{
-      actualStateResp = await getActualState(miniProgramState)
-
-    }
-    if(actualStateResp.state == 'null' || !actualStateResp.state){
-      throw new Error('state is null')
-    }
-    try{
-      const stateResp = await getOfficialState(actualStateResp.state)
-      const {
-        id,
-        wxappid,
-        wxappImg,
-        name,
-        corpId,
-        agentId,
-        qwId,
-        gmName,
-        courseDto,
-        dealerId,
-        gmId,
-        gmImg,
-        isShowMgrInfo,
-      } = stateResp;
-      const totalState = {
-        id,
-        appId: wxappid.trim(),
-        wxappImg,
-        name,
-        corpId,
-        agentId,
-        qwId,
-        gmName,
-        courseDto,
-        dealerId,
-        gmId,
-        gmImg,
-        isShowMgrInfo,
-        ...actualStateResp
-      }
-      sgUserStore.setOfficialState(totalState);
-      sgUserStore.setCourseState(actualStateResp.state);
-      return totalState
-    }
-    catch(e){
-      uni.showToast({
-        title: e || "转换实际state失败",
-        icon: "none",
-      });
-      throw new Error('get official state error')
-    }
-  }
-  catch(e){
-    uni.showToast({
-      title: e || "get state error",
-      icon: "none",
-    });
-    throw new Error('get state error')
-  }
-}
 
 onHide(() => {
   console.log("App Hide");

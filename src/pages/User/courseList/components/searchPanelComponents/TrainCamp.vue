@@ -2,7 +2,7 @@
     <view class="train-camp-container">
         <view class="course-wrapper">
             <!-- 侧边栏（非今日模式下显示） -->
-            <view class="sidebar-wrapper" v-if="activeTabVal !== 1">
+            <view class="sidebar-wrapper" v-if="activeTabVal != 1">
                 <scroll-view class="sidebar-scroll" scroll-y="true">
                     <view class="sidebar">
                         <view 
@@ -292,8 +292,6 @@ const getCourseCateList = async (params: any) => {
                 id: item.id
             }))
         ];
-        debugger
-        console.log(campList.value);
         
         if (catePageVO.current * catePageVO.size >= catePageVO.total) {
             isCatePageLoadingFinishRef.value = true;

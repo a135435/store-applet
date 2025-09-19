@@ -89,9 +89,6 @@ interface ChoiceInviteLinkTypePopupProps{
         imgUrl:string
     },
 }
-onMounted(()=>{ 
-    console.log('创建分享链接弹窗加载===============>');
-})
     const props = withDefaults(defineProps<ChoiceInviteLinkTypePopupProps>(),{
         show:false,
         courseId:'',
@@ -103,8 +100,12 @@ onMounted(()=>{
        const courseIdRef = ref('')
     const isShowShareTipsModalRef = ref(false)
     const emits = defineEmits<{
-        (e:'update:show',value:boolean):void
+        (e:'closePopup'):void
     }>()
+    
+    const handleClose=()=>{
+       emits('closePopup')
+    }
     const isInviteLinkLoadingRef = ref(false)
     const isShowPosterModalRef = ref(false)
     const posterBase64Ref = ref('')
@@ -113,24 +114,24 @@ onMounted(()=>{
     const stateCache = createCacheStorage(CacheConfig.State);
     const _stateInfo = stateCache.get();
     const linkTypeListRef = ref([
-        {
-            type: InviteLinkTypeEnum.poster,
-            icon: LinkIconSrc,
-            title: '生成海报',
-            content: '保存海报美观宣传'
-        },
+        // {
+        //     type: InviteLinkTypeEnum.poster,
+        //     icon: LinkIconSrc,
+        //     title: '生成海报',
+        //     content: '保存海报美观宣传'
+        // },
         {
             type:InviteLinkTypeEnum.link,
             icon:PosterIconSrc,
             title:'复制链接',
             content:'生成链接一键复制'
         },
-        {
-            type:InviteLinkTypeEnum.ExternalLink,
-            icon:ELIconSrc,
-            title:'浏览器链接',
-            content:'外部环境流程观看'
-        }
+        // {
+        //     type:InviteLinkTypeEnum.ExternalLink,
+        //     icon:ELIconSrc,
+        //     title:'浏览器链接',
+        //     content:'外部环境流程观看'
+        // }
     ])
     const {getLinkValidTime} =useLinkValidTime()
     if(_stateInfo.corpId && _stateInfo.agentId && scrmStore.context && scrmStore.context !== ScrmContextEnum.Normal){
@@ -205,7 +206,6 @@ onMounted(()=>{
 
     /** 小程序链接 */
     async function getMiniProgramLinkUrl() {
-        console.log('生成小程序链接===============>');
         
         // 生成小程序链接
         try {
@@ -356,7 +356,7 @@ onMounted(()=>{
             // 根据 key 调用对应的函数
             await actions[key]();
     
-            emits('update:show', false);
+            emits('ColseCard', false);
         } catch (error) {
             console.error("Error in onLinkTypeSelect:", error);
         } finally {
@@ -424,9 +424,7 @@ onMounted(()=>{
         }
     });
 
-   const handleClose=()=>{
-        showRef.value = !showRef.value
-    }
+  
 // interface ChoiceInviteLinkTypePopupProps{
 //     show: boolean,
 //     courseId: string,
