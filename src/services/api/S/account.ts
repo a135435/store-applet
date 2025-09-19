@@ -113,7 +113,7 @@ type GetUserInfoParams = {
       url: sPlatformUrl(AccountApi.getUserInfo),
       params:{data:params},
       requestConfig: {
-        withToken: true,
+        withToken: false,
       },
     });
   }
