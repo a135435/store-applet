@@ -102,7 +102,9 @@ export async function createPoolMiniProgram(type:DPMiniProgramType,scene=1,link:
         }
         debugger
         if(type == DPMiniProgramType.QRCode){
+            console.log(111);
             const blobResp = await createDPMiniProgram_stream(params)
+            console.log(blobResp);
             const _file = blobToFile(blobResp)
             const resp = await asyncFileToBase64(_file)
             return resp

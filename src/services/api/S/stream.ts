@@ -7,7 +7,6 @@ import { useUserStoreWithoutSetup } from "@/stores/modules/S/user";
 import { useLocalTimeCalibration } from "@/hooks/useLocalTimeCalibration";
 import { createPoolLink, judgeExpireSecond } from "@/utils/poolUtils-stream";
 import { convertToISO8601CST } from "@/utils/dateUtil";
-import { getDPUrl } from "@/utils/urlUtils";
 
 const userStore = useUserStoreWithoutSetup()
 const { calcDiff } = useLocalTimeCalibration()
@@ -71,7 +70,7 @@ export async function createCourseShareInfo(id:string,validTime:number){
     const params = validTime ? {id,validTime} : {id}
     return new Promise<CourseShareInfo>((resolve,reject)=>{
         JRequest.get<string>({
-            url: sPlatformUrl(StreamApi.generateShareLink),
+            url: StreamApi.generateShareLink,
             params
         })
         .then(async(link)=>{

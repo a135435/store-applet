@@ -8,8 +8,8 @@
     <!-- 主内容 -->
     <view v-else class="stream-wrapper">
       <!-- 标签页切换 -->
-      <view class="column-panel">
-        <UserColumn :columnList="columnList" @changeActive="onColumnChange" />
+      <view class="search-panel">
+        <UserColumn style="width: 100%;" :columnList="columnList" @changeActive="onColumnChange" />
       </view>
       <view class="stream-type-list">
         <view v-for="(value, key) in streamTypeTabData" :key="key"
@@ -20,7 +20,7 @@
         </view>
       </view>
 
-      <!-- 分类面板 -->
+      <!-- 搜索面板 -->
       <view class="search-panel">
         <search-panel :activeTabVal="activeTabType" :data="courseStatusOptions" :titleStatus="titleStatus"
           @upadte="handleUpdate" />
@@ -57,8 +57,7 @@
       </scroll-view>
     </view>
     <!-- 分享课程弹窗 -->
-    <ChoiceCoursePopup style="width: 100vw;height: 100vh;" @close-popup="handleClosePopup" 
-      :show="choiceInviteLinkTypePopupShowRef" :courseId='courseIdRef'
+    <ChoiceCoursePopup style="width: 100vw;height: 100vh;" :show="choiceInviteLinkTypePopupShowRef" :courseId='courseIdRef'
       :cardInfo="courseCardInfoReactive" />
   </view>
 </template>
@@ -86,7 +85,7 @@ const columnList = ref(['栏目一', '栏目二', '栏目三', '栏目四', '栏
 
 // UserColumn组件状态变化处理
 const onColumnChange = (value) => {
-  // console.log('CourseList页面接收到UserColumn状态变化:', value);
+  console.log('CourseList页面接收到UserColumn状态变化:', value);
   // 可以在这里处理与UserColumn状态相关的逻辑
   // 例如：根据选中的栏目过滤课程列表
 };
@@ -157,11 +156,6 @@ const titleStatus = ref('课程状态')
 // 分享功能
 const { shareCourse } = useCourseShare();
 
-
-const handleClosePopup =()=>{
-  choiceInviteLinkTypePopupShowRef.value = false
-
-}
 /**
  * 标签页切换
  */
@@ -496,11 +490,6 @@ onMounted(async () => {
       }
     }
   }
-}
-.column-panel{
-  transform: translate(3%, 0);
-  width: 90%;
-  padding: 10rpx;
 }
 
 .search-panel {

@@ -13,7 +13,7 @@
         <image class="course-image" :src="img" mode="widthFix" />
         <!-- 课程状态 -->
         <view 
-          v-if="props.liveType == LiveCourseEnum.todayLive" 
+          v-if="props.liveType === LiveCourseEnum.todayLive" 
           class="course-status"
           :style="{ backgroundColor: courseStatusColor }"
         >
@@ -52,7 +52,7 @@
     </view>
     
     <!-- 操作按钮 -->
-    <view class="course-btn-wrapper" v-if="props.liveType == LiveCourseEnum.todayLive  && courseStatusText != '已结束'">
+    <view class="course-btn-wrapper">
       <!-- 分享课程 -->
       <view class="course-btn" @tap.stop="handleShareCourse">
         <image :src="shareIcon" mode="aspectFit" />

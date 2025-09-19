@@ -32,6 +32,7 @@ export function useMiniProgram(){
     async function getBaseMiniProgramLink(params:createDPMiniProgramParams) {
        return await generateMiniProgramLink(params);
     }
+
     /**生成当前中台绑定的小程序链接 */
     async function getDPMiniProgramLink(params:createDPMiniProgramParams) {
         try{
