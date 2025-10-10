@@ -15,7 +15,7 @@
         <view v-for="(value, key) in streamTypeTabData" :key="value.title"
           :class="['stream-type-item', { active: activeTabType == key }]" @tap="onTabClick(key)">
           <image :src="value.imgSrc" mode="aspectFit" />
-          <text :class="['title', { active: activeTabType == key }]">{{ value.title }}{{key}}</text>
+          <text :class="['title', { active: activeTabType == key }]">{{ value.title }}</text>
           <text :class="['count', { active: activeTabType == key }]">{{ value.count }}</text>
         </view>
       </view>
