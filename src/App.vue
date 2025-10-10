@@ -22,7 +22,10 @@ const {navigationListRef, loadNavigationConfig } = useTabbar()
 const { getPayStatusFn } = UserPayment();
 import { useSgLogin } from "./hooks/S/useSgLogin";
 /** 社群相关 */
-import { getActualState, getAuditMode, getOfficialState, isAllowDrainage, miniAppLogin } from "./services/api/S";
+import {
+  getInfoLogin,
+  getListColumnName,
+} from "./services/api/S";
 import { useOpenLoginDialog } from "@/components/S/OpenLoginDialog/hooks/useOpenLoginDialog";
 import { createCacheStorage } from "./utils/S/cache/storage";
 import { CacheConfig } from "./utils/S/cache/config";
@@ -30,7 +33,7 @@ import { afterLogin, miniAppLoginFn } from "./utils/S/accountUtils";
 import { useUserStoreWithoutSetup } from "./stores/S/user";
 import {getDPStateDetail} from "@/services/api/S/dp";
 const sgUserStore = useUserStoreWithoutSetup();
-
+const dpStorage = createCacheStorage(CacheConfig.DPConfig)
 let isAlreadyLaunch = false
 const checkTimeInfo = {
   timestamp:void 0,
@@ -255,6 +258,15 @@ async function getGlobalConfigsFn() {
     systemStore.setStoCsDrugUserIdnoRadio(res.isAddIdNo??true)
     systemStore.setIsAfterSaleEnabled(res.isAfterSaleEnabled)
     systemStore.setHomepageDisplayContent(res.homepageDisplayContent)
+    const data = await getListColumnName()
+    sgUserStore.officialState.listColumnName = data.wxappList
+    sgUserStore.officialState.domain = data.domain
+    const {api,config,...officalAuthMap} = await getInfoLogin()
+    sgUserStore.officialState.officalAuthMap = officalAuthMap
+    dpStorage.set({
+      api,
+      officalAuthMap
+    })
   } catch (error) {
     console.log('getGlobalConfigs error:',error)
   }

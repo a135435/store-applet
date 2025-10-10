@@ -9,7 +9,7 @@
     <view v-else class="stream-wrapper">
       <!-- 标签页切换 -->
       <view class="column-panel">
-        <UserColumn @changeActive="onColumnChange" />
+        <UserColumn v-if="sUserStore.userInfo && sUserStore.userInfo.type == 2 && sUserStore.userInfo.officialState?.listColumnName?.length > 1" @changeActive="onColumnChange" />
       </view>
       <view class="stream-type-list">
         <view v-for="(value, key) in streamTypeTabData" :key="key"
@@ -35,6 +35,7 @@
             <text>加载中...</text>
           </view>
           <LiveCourseCard v-else v-for="courseInfo in dataList" :key="courseInfo.courseId" :liveCourseInfo="courseInfo"
+             @click="onCardClick"
             :liveType="activeTabType" @shareLinkCreated="onShareLinkCreated" />
 
         </view>
@@ -65,7 +66,13 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted, watch, nextTick } from 'vue';
-import { getLiveList, getStreamStatistics } from '@/services/api/S/stream';
+import {
+  createCourseShareInfo,
+  generateShareLink,
+  getAppletLinkV4,
+  getLiveList, GetShareLink,
+  getStreamStatistics
+} from '@/services/api/S/stream';
 import { useCourseShare } from './hooks/useCourseShare';
 import searchPanel from './components/searchPanel.vue';
 import ChoiceCoursePopup from '@/pages/User/courseList/components/ChoiceCoursePopup/index.vue';
@@ -79,8 +86,13 @@ import {
 import LiveCourseCard from './components/LiveCourseCard.vue';
 import UserColumn from '../components/userColumn.vue';
 import { userColumnState } from '@/utils/userColumnState';
+import {useUserStoreWithoutSetup} from "@/stores/S/user";
+import {onShareAppMessage} from "@dcloudio/uni-app";
+import {createCacheStorage} from "@/utils/cache/storage";
+import {CacheConfig} from "@/utils/cache/Sconfig";
+import {getHtmlTextByHtmlString, transformMinioSrc} from "@/pages/User/courseList/utils";
 
-
+const sUserStore = useUserStoreWithoutSetup()
 // 栏目列表数据
 const columnList = ref(['栏目一', '栏目二', '栏目三', '栏目四', '栏目五']);
 
@@ -109,7 +121,7 @@ const courseCardInfoReactive = reactive({
   imgUrl: ''
 })
 const courseIdRef = ref('')
-
+const liveCourseInfo = ref<LiveCourseInfo>({} as LiveCourseInfo)
 // 分页参数
 const pageVO = reactive<PageVO>({
   current: 1,
@@ -404,7 +416,42 @@ watch(activeTabType, (newVal) => {
     selectedStatus.value = courseStatusOptions[0];
   }
 }, { immediate: true });
+const onCardClick = (e)=>{
+  console.log(333333)
+  liveCourseInfo.value = e
+}
+/**
+ * 分享课程
+ */
+onShareAppMessage(async (res) => {
+  console.log('11111111111111111111')
+  const {courseId, title, img, shareDesc, isCardCustom, cardTitle, cardImg, cardDesc} = liveCourseInfo.value;
+  const stateCache = createCacheStorage(CacheConfig.State);
+  const _stateInfo = stateCache.get();
+  const userStore = useUserStoreWithoutSetup()
+  const shareData = {
+    id: courseId,
+    title: isCardCustom === 1 && cardTitle ? cardTitle : title,
+    img: isCardCustom === 1 ? transformMinioSrc(cardImg) : img,
+    desc: isCardCustom === 1 && cardDesc ? cardDesc : getHtmlTextByHtmlString(shareDesc)
+  };
+  console.log("props.liveCourseInfo===>", liveCourseInfo.value)
 
+  let data = await GetShareLink({id:courseId})
+  const urlPattern = /state=([^&]+)/;
+  const match = data.match(urlPattern);
+  const params = {
+    scene: 1,
+    entityId: userStore.officialState.appId,
+    state:match[1]
+  }
+  let test = await getAppletLinkV4(params)
+  return {
+    title: shareData.title,
+    path: `/subPackages/S/WebView/Check?state=${test}`,
+    imageUrl: shareData.img
+  }
+})
 /**
  * 页面加载
  */

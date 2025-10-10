@@ -17,7 +17,7 @@
           userInfo.nickname ? userInfo.nickname : "未设置昵称"
         }}</view>
         <view class="info-tab">
-          <UserColumn  v-if="sUserStore.userInfo && sUserStore.userInfo.type == 2 && sUserStore.userInfo.officialState?.listColumnName?.length > 1" ref="column" style="width: 100%; font-size: 24rpx;"/>
+          <UserColumn ref="column" style="width: 100%; font-size: 24rpx;"/>
         </view>
 
         <!-- <view class="info-id">{{ userInfo.id }}</view> -->
@@ -88,16 +88,15 @@
               <view class="item-info">{{ item.name }}</view>
             </view>
           </template>
+          <view class="service-item" v-if="sUserStore.userInfo && sUserStore.userInfo.type == 2" @click="jumpTo(RouteName.UserCourseList,null)">
+            <view class="item-icon">
+              <image src="../../static/images/user/drugTaker.png" mode="scaleToFill" />
+            </view>
+            <view class="item-info">课程列表</view>
+          </view>
         </view>
       </view>
-      <view class="service-item" v-if="sUserStore.userInfo && sUserStore.userInfo.type == 2" @click="jumpTo(RouteName.UserCourseList,null)">
-        <view class="item-icon">
-          <image src="../../static/images/user/drugTaker.png" mode="scaleToFill" />
-
-        </view>
-        <view class="item-info">课程列表</view>
-      </view>
-       <!-- 关于更多 -->
+      <!-- 关于更多 -->
       <view class="myOrder">
         <view class="order mt2">
           <view class="order-top">

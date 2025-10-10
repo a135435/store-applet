@@ -1,5 +1,5 @@
 <template>
-  <view class="course-card-wrapper" @tap="handleCardClick">
+  <view class="course-card-wrapper">
     <!-- 课程头部信息 -->
     <view class="head-wrapper">
       <image class="icon" :src="liveCourseIcon" mode="aspectFit" />
@@ -54,9 +54,10 @@
     <!-- 操作按钮 -->
     <view class="course-btn-wrapper" v-if="props.liveType == LiveCourseEnum.todayLive  && courseStatusText != '已结束'">
       <!-- 分享课程 -->
-      <view class="course-btn" @tap.stop="handleShareCourse">
+      <view class="course-btn">
         <image :src="shareIcon" mode="aspectFit" />
         <text class="course-btn-name">分享课程</text>
+        <button open-type="share" @tap="handleCardClick"></button>
       </view>
     </view>
   </view>
@@ -72,7 +73,7 @@ import {
   StateBackColorEnum,
   type LiveCourseInfo
 } from '../types';
-
+import shareIcon from '@/static/images/stream/shareCourse.png'
 /**
  * LiveCourseCard 组件 Props
  */
@@ -118,8 +119,6 @@ const {
 // 静态资源
 const liveCourseIcon = '/subPackages/S/assets/image/stream/liveCourse.png';
 const copyIcon = '/subPackages/S/assets/image/stream/copy.png';
-const shareIcon = '/subPackages/S/assets/image/stream/shareCourse.png';
-
 /**
  * 处理卡片点击
  */
@@ -156,21 +155,6 @@ const handleCopyID = async () => {
   }
 };
 
-/**
- * 分享课程
- */
-const handleShareCourse = () => {
-  const { courseId, title, img, shareDesc, isCardCustom, cardTitle, cardImg, cardDesc } = props.liveCourseInfo;
-  
-  const shareData = {
-    id: courseId,
-    title: isCardCustom === 1 && cardTitle ? cardTitle : title,
-    img: isCardCustom === 1 ? transformMinioSrc(cardImg) : img,
-    desc: isCardCustom === 1 && cardDesc ? cardDesc : getHtmlTextByHtmlString(shareDesc)
-  };
-
-  emits('shareLinkCreated', shareData);
-};
 
 /**
  * 格式化金额
@@ -390,14 +374,22 @@ const truncatedTitle = computed(() => {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-
+    position: relative;
     .course-btn {
       flex: 1;
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 5px 0;
-
+      button {
+        width: 100%;
+        height: 100%;
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        z-index: 1;
+        opacity: 0;
+      }
       image {
         width: 18px;
         height: 18px;

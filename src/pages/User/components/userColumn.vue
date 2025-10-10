@@ -20,6 +20,7 @@ import {RouteName} from "@/routes/enums/routeNameEnum";
 import {refreshUserInfo} from "@/services/api/S";
 import {afterLogin} from "@/utils/S/accountUtils";
 import {useUserStoreWithoutSetup} from "@/stores/S/user";
+import {onLoad, onShow} from "@dcloudio/uni-app";
 const userStore = useUserStoreWithoutSetup()
 const emits = defineEmits(['changeActive'])
 const columnList = userStore.officialState.listColumnName.map((e)=>{
@@ -38,13 +39,35 @@ onMounted(() => {
   }
   active.value = {...userStore.officialState.listColumnName[activeIndex.value]}
 })
+onLoad(async () => {
+  debugger
+  if (userStore.officialState?.listColumnName?.length>0 && !userStore.officialState.appId){
+    active.value = userStore.officialState.listColumnName[0]
+    userStore.setOfficialState({
+      ...userStore.officialState,
+      appId: active.value.wxappid
+    });
+    if (active.value.token) {
+      userStore.setToken(active.value.token, active.value.wxappid)
+      const resp = await refreshUserInfo()
+      await afterLogin(resp)
+      emits('changeActive')
+    } else {
+      await navigateTo({
+        url: RouteName.SWebView,
+        props:{
+          userColumn:'true'
+        }
+      })
+    }
+  }
+})
 async function onChange(e) {
   const selectedIndex = e.detail.value
   active.value = userStore.officialState.listColumnName[selectedIndex]
   activeIndex.value = selectedIndex
   userStore.setOfficialState({
     ...userStore.officialState,
-    state: active.value.id,
     appId: active.value.wxappid
   });
   if (active.value.token){

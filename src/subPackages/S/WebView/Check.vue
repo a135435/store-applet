@@ -14,7 +14,7 @@ import { useUserStoreWithoutSetup } from "@/stores/S/user";
 import { CacheConfig } from "@/utils/S/cache/config";
 import { createCacheStorage } from "@/utils/S/cache/storage";
 import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
-import { navigateTo, switchTab } from "@/routes/utils/navigateUtils";
+import {navigateBack, navigateTo, switchTab} from "@/routes/utils/navigateUtils";
 import { RouteName } from "@/routes/enums/routeNameEnum";
 import { getLoginCode } from '@/utils/wxSdkUtils/account';
 import { accountLogin } from '@/services/api/account';
@@ -126,7 +126,13 @@ onLoad(async (e) => {
         try {
             const resp = await refreshUserInfo()
             await afterLogin(resp)
-            await handleAfterLogin()
+            if (e.userColumn === 'true'){
+              await switchTab({
+                url: RouteName.User,
+              });
+            }else{
+              await handleAfterLogin()
+            }
             return
         }
         catch (e) {
@@ -153,7 +159,13 @@ onLoad(async (e) => {
                 await randomSleep(100, 150)
                 const resp = await getWXUserInfo(loginParams)
                 await afterLogin(resp)
-                await handleAfterLogin()
+                if (e.userColumn === 'true'){
+                  await switchTab({
+                    url: RouteName.User,
+                  });
+                }else{
+                  await handleAfterLogin()
+                }
             }
             catch (e) {
                 codeStorage.remove()

@@ -14,7 +14,7 @@ import { getRandomValByRange } from "@/utils/S/commonUtils";
 import { encode as base64Encode } from 'js-base64'
 let srcRef = ref('')
 const userStore = useUserStoreWithoutSetup()
-
+const userColumn = ref('')
 
 function handleMessage(e){
     console.log(e)
@@ -23,14 +23,21 @@ function handleMessage(e){
         if(data.type === 'login'){
             const codeStorage = createCacheStorage(CacheConfig.Code)
             codeStorage.set(data.code)
-            redirectTo({url:RouteName.Check})
+            redirectTo({
+              url:RouteName.Check,
+              props:{
+                userColumn:userColumn.value
+              }
+            })
         }
     }
 
     // if()
 }
 
-
+onLoad((e)=>{
+  userColumn.value = e.userColumn || ''
+})
 
 onShow((options)=>{
   const appId = userStore.officialState.appId
@@ -46,8 +53,7 @@ onShow((options)=>{
     console.log(oauthLink)
     srcRef.value = oauthLink
     return
-  }
-  else{
+  } else{
     srcRef.value = `${userStore.officialState.domain}/mc?state=${userStore.officialState.state}`
     return
   }

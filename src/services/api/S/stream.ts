@@ -1,6 +1,6 @@
 import { JRequest } from "@/services/index"
 // import type { CourseStatusEnum } from "@/pages/S/Demo/type";
-import { sPlatformUrl } from "@/utils/S/urlUtils";
+import {getDPUrl, sPlatformUrl} from "@/utils/S/urlUtils";
 import { transExamUrl } from "@/utils/commonUtils-stream";
 
 
@@ -43,7 +43,9 @@ const enum StreamApi {
     getCourseDetailById = "/applet/course/courseDetail",
     generateMallPoster="/applet/course/generateMallPoster",
     generateShareLink="/applet/course/generateLink",
-    getListColumnName= "/wxappEntity/listColumnName"
+    getListColumnName= "/wxappEntity/listColumnName",
+    getAppletLinkV4 = "/create/appletLinkV4",
+    getInfoLogin = "/info/getInfoLogin"
 }
 export function getDealerConfig(dealerId: string) {
     let _dealerId
@@ -829,6 +831,40 @@ export function getActivityId() {
 }
 export async function getListColumnName() {
     return JRequest.get({
-        url: sPlatformUrl(StreamApi.getListColumnName)
+        url: sPlatformUrl(StreamApi.getListColumnName),
+        requestConfig: {
+            withToken: false
+        }
+    })
+}
+export async function getAppletLinkV4(params) {
+    return JRequest.get({
+        url: getDPUrl(StreamApi.getAppletLinkV4),
+        params,
+        requestConfig: {
+            isQueryParams: true,
+            extendHeaders:{
+                // ['x-referer']:userStore.officialState,
+                ['x-referer']:userStore.officialState.domain
+            },
+        },
+    })
+}
+export async function getInfoLogin() {
+    return JRequest.get({
+        url: getDPUrl(StreamApi.getInfoLogin),
+        requestConfig: {
+            isQueryParams: true,
+            extendHeaders:{
+                // ['x-referer']:userStore.officialState,
+                ['x-referer']:userStore.officialState.domain
+            },
+        },
+    })
+}
+export async function GetShareLink( params) {
+    return JRequest.get({
+        url: sPlatformUrl(StreamApi.generateShareLink),
+        params
     })
 }

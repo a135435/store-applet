@@ -64,7 +64,7 @@
 <!--                    <text>查看更多疗法</text>-->
 <!--                    <van-icon name="arrow" size="40rpx" color="#C9CDD4" />-->
 <!--                </view>-->
-                <BannerContainer v-if="getHomepageDisplayContent.includes('1') && ContentArticleDate.length" custom-style="margin-top: 16rpx;" title="健康知识" :isShowMore="ContentArticleDate.length>15" @clickMore="jumpToUrl('ContentArticle')">
+                <BannerContainer v-if="getHomepageDisplayContent?.includes('1') && ContentArticleDate.length" custom-style="margin-top: 16rpx;" title="健康知识" :isShowMore="ContentArticleDate.length>15" @clickMore="jumpToUrl('ContentArticle')">
                   <template #icon>
                     <image :src="contentArticleLogo" mode="aspectFit" style="width: 48rpx; height: 48rpx"></image>
                   </template>
@@ -72,7 +72,7 @@
                   <van-empty description="暂无文章" v-if="!ContentArticleDate.length" :image="goodsEmpty" />
                   <LoadLoading :show="ContentArticleloading" />
                 </BannerContainer>
-                <view class="goods-box" v-if="getHomepageDisplayContent.includes('0')">
+                <view class="goods-box" v-if="getHomepageDisplayContent?.includes('0')">
                     <OtcBanner :goodsList="goodsList" />
                     <van-empty description="暂无商品" :image="goodsEmpty" v-if="!goodsList.length" />
                     <LoadLoading :show="goodsLoading" />
