@@ -12,10 +12,10 @@
         <UserColumn v-if="sUserStore.userInfo && sUserStore.userInfo.type == 2 && sUserStore.userInfo.officialState?.listColumnName?.length > 1" @changeActive="onColumnChange" />
       </view>
       <view class="stream-type-list">
-        <view v-for="(value, key) in streamTypeTabData" :key="key"
+        <view v-for="(value, key) in streamTypeTabData" :key="value.title"
           :class="['stream-type-item', { active: activeTabType == key }]" @tap="onTabClick(key)">
           <image :src="value.imgSrc" mode="aspectFit" />
-          <text :class="['title', { active: activeTabType == key }]">{{ value.title }}</text>
+          <text :class="['title', { active: activeTabType == key }]">{{ value.title }}{{key}}</text>
           <text :class="['count', { active: activeTabType == key }]">{{ value.count }}</text>
         </view>
       </view>
@@ -131,7 +131,7 @@ const pageVO = reactive<PageVO>({
 
 // 查询参数
 const dataParams = ref<CourseQueryParams>({
-  showTimes: '1',
+  showTime: '1',
   campId: '',
   periodId: '',
   playStatus: ''
@@ -182,6 +182,8 @@ const handleClosePopup =()=>{
 const onTabClick = (key: LiveCourseEnum) => {
   if (activeTabType.value === key) return;
   activeTabType.value = key;
+  const times = ['-2','1','2']
+  dataParams.value.showTime = times[Number(key)]
   resetPageData();
   loadCourseData();
 };
@@ -194,6 +196,7 @@ const handleUpdate = (data: any) => {
   pageVO.total = 1
   dataList.value = []
   dataParams.value = data
+  dataParams.value.showTime = data.showTimes
   loadStatisticsData()
   loadCourseData('list')
 }
@@ -306,11 +309,9 @@ const loadCourseData = async (loading_model?: string) => {
     }
 
     // 构建查询参数
-    const times = activeTabType.value == LiveCourseEnum.todayLive ? '1' : '-2';
-    const showTime = activeTabType.value == LiveCourseEnum.planLive ? '2' : times;
 
     const queryParams = {
-      showTime,
+      showTime:dataParams.value.showTime,
       playStatus: dataParams.value.playStatus,
       menuTab: activeTabType.value,
       campId: dataParams.value.campId,
@@ -367,7 +368,7 @@ const loadStatisticsData = async () => {
       surveyType: activeTabType.value,
       campId: dataParams.value.campId,
       campPeriodId: dataParams.value.periodId,
-      dateRangeType: dataParams.value.showTimes,
+      dateRangeType: dataParams.value.showTime,
       courseStatus: dataParams.value.playStatus,
     };
 
@@ -408,9 +409,6 @@ const emptyImageSrc = computed(() => {
  * 监听标签页变化
  */
 watch(activeTabType, (newVal) => {
-  const times = newVal === LiveCourseEnum.todayLive ? '1' : '2';
-  dataParams.value.showTimes = newVal === LiveCourseEnum.planLive ? '-2' : times;
-
   if (newVal != LiveCourseEnum.todayLive) {
     dataParams.value.playStatus = '';
     selectedStatus.value = courseStatusOptions[0];
@@ -424,7 +422,6 @@ const onCardClick = (e)=>{
  * 分享课程
  */
 onShareAppMessage(async (res) => {
-  console.log('11111111111111111111')
   const {courseId, title, img, shareDesc, isCardCustom, cardTitle, cardImg, cardDesc} = liveCourseInfo.value;
   const stateCache = createCacheStorage(CacheConfig.State);
   const _stateInfo = stateCache.get();
@@ -481,7 +478,7 @@ onMounted(async () => {
 }
 
 .stream-wrapper {
-  height: 100%;
+  height: 100vh;
   display: flex;
   flex-direction: column;
 }
@@ -561,6 +558,7 @@ onMounted(async () => {
   background-color: #F8F8F8;
   padding: 0 12px;
   box-sizing: border-box;
+  overflow: auto;
 }
 
 .course-list {

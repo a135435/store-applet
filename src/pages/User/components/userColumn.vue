@@ -40,7 +40,6 @@ onMounted(() => {
   active.value = {...userStore.officialState.listColumnName[activeIndex.value]}
 })
 onLoad(async () => {
-  debugger
   if (userStore.officialState?.listColumnName?.length>0 && !userStore.officialState.appId){
     active.value = userStore.officialState.listColumnName[0]
     userStore.setOfficialState({

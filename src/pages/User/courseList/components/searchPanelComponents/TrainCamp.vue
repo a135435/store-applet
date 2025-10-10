@@ -9,7 +9,7 @@
                             v-for="(cate, index) in sidebarList" 
                             :key="cate.value"
                             :class="['sidebar-item', { 'sidebar-item-active': sideBarRef === index }]"
-                            @click="handleSidebarClick(index)"
+                            @click="handleSidebarClick(cate.value,index)"
                         >
                             <text class="sidebar-text">{{ cate.label }}</text>
                         </view>
@@ -358,8 +358,9 @@ const handlerSelectCamp = (data: any) => {
 };
 
 // 切换侧边栏：更新索引并重新加载数据
-const handleSidebarClick = (index: number) => {
+const handleSidebarClick = (value,index: number) => {
     sideBarRef.value = index;
+    showTimes.value = value
     nextTick(() => {
         searchDateName.value = '';
         campId.value = '';
