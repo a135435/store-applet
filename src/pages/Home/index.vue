@@ -23,7 +23,7 @@
         <scroll-view class="content-warp" scroll-y @scrolltolower="loadGoodsData">
             <view class="bg-box" :style="[customContentBgStyle,customContentStyle]">
                 <!-- 资质展示 -->
-<!--                <Qualification />-->
+                <Qualification />
                 <view class="search-box" :style="{ height: `${rectInfo.rectbtnHeight}px` }">
                     <view class="share">
                         <image class="customer-icon" :src="customerIcon" mode="aspectFit"></image>
