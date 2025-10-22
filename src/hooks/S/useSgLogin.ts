@@ -22,14 +22,15 @@ export function useSgLogin(){
               const SaStorage = createCacheStorage(CacheConfig.SApi)
               const splitArray = miniProgramState.split('_')
               if(miniProgramState.startsWith('QrLink_')){
-                const {state,settingJson:{api,m,...officalAuthMap},qwCode} = await getDPStateDetail(miniProgramState)
+                const {scene,state,settingJson:{api,m,...officalAuthMap},qwCode} = await getDPStateDetail(miniProgramState)
                 const dpStorage = createCacheStorage(CacheConfig.DPConfig)
                 dpStorage.set({
                   state,
                   api,
                   m,
                   qwCode,
-                  officalAuthMap
+                  officalAuthMap,
+                  scene
                 })
                 SaStorage.set('dp')
               }
@@ -128,6 +129,7 @@ export function useSgLogin(){
             const dpStorageCache = dpStorage.get() || {}
             actualStateResp = {
               isDPMode:true,
+              scene:dpStorageCache.scene,
               state:dpStorageCache.state,
               domain:dpStorageCache.m,
               mixLogin:true,

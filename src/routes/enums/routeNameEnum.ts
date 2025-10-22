@@ -24,6 +24,7 @@ export const enum RouteName{
     Webview = 'jw-store-mp-webview',
     /** 问诊 */
     Inquiry = 'jw-store-mp-inquiry',
+     Signup = 'jw-group-mp-signup',
 }
 
 export const enum RouteName{

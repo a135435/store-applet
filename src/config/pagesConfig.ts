@@ -125,6 +125,7 @@ export const prodConfig: PagesConfig = {
         routesMap[RouteName.Demo],
         routesMap[RouteName.SWebView],
         routesMap[RouteName.Check],
+        routesMap[RouteName.Signup]
         // routesMap[RouteName.News],
       ]),
     },

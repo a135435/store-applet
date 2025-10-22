@@ -1,6 +1,8 @@
 import {JRequest} from "@/services/index"
 import type { CourseStatusEnum } from "@/pages/S/Demo/type";
 import {sPlatformUrl} from "@/utils/S/urlUtils";
+import { useUserStoreWithoutSetup } from "@/stores/S/user";
+const userStore = useUserStoreWithoutSetup()
 const enum StreamApi{
     getLiveList = "/applet/live/getCourse",
     getLiveDetail = "/applet/live/answerDetail",
@@ -45,7 +47,19 @@ export function getLiveList(status:0|1|2,{current=1,size=20}:{
     });
 }
 
-
+export function getDealerConfig(dealerId:string){
+    let _dealerId
+    try{
+        _dealerId = dealerId?dealerId:userStore.userInfo.dealerId
+    }
+    catch(e){
+        _dealerId = null
+    }
+    return JRequest.get({
+        url: sPlatformUrl( StreamApi.getDealerConfig),
+        params:{dealerId}
+    });
+}
 
 
 interface GetLiveDetailResponse{

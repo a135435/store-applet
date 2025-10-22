@@ -27,6 +27,7 @@ import { onShow, onLoad } from "@dcloudio/uni-app";
 import { isObject,isString,isEmpty } from "@/utils/isUtils";
 import { randomSleep } from "@/utils/S/commonUtils";
 import { useSgLogin } from "@/hooks/S/useSgLogin";
+import { DPScene } from "@/services/api/S/dp";
 const { sgLogin } = useSgLogin();
 const errorInfoRef = ref<string | null>('正在加载中...');
 const userStore = useUserStoreWithoutSetup()
@@ -71,26 +72,33 @@ async function handleAfterLogin() {
         else {
             isAllowDrainageFlag = true
         }
-
-        if ((userStore.userInfo.dealerId && userStore.userInfo.groupMgrId && userStore.userInfo.groupMgrId !== '1000') || isAllowDrainageFlag) {
-            isShowCourseDetailRef.value = true
-            //获取商城token
-            getStoreToken()
-            navigateTo({
-                url: RouteName.Demo,
-            });
+        if(userStore.officialState.scene == DPScene.Course){
+            if ((userStore.userInfo.dealerId && userStore.userInfo.groupMgrId && userStore.userInfo.groupMgrId !== '1000') || isAllowDrainageFlag) {
+                isShowCourseDetailRef.value = true
+                //获取商城token
+                getStoreToken()
+                navigateTo({
+                    url: RouteName.Demo,
+                });
+            }
+            else {
+                uni.showToast({
+                    title: `您当前无权限观看该内容`,
+                    icon: "none",
+                });
+                codeStorage.remove()
+                // changeOpenLoginDialogShow(false)
+                errorInfoRef.value = '您当前无权限观看该内容';
+                // navigateTo({
+                //     url: RouteName.Home,
+                // });
+            }
         }
-        else {
-            uni.showToast({
-                title: `您当前无权限观看该内容`,
-                icon: "none",
+         else if(userStore.officialState.scene == DPScene.MemberSignup || userStore.officialState.scene == DPScene.DealerSignup || userStore.officialState.scene == DPScene.MgrSignup){
+            navigateTo({
+                url: RouteName.Signup,
             });
-            codeStorage.remove()
-            // changeOpenLoginDialogShow(false)
-            errorInfoRef.value = '您当前无权限观看该内容';
-            // navigateTo({
-            //     url: RouteName.Home,
-            // });
+            return
         }
     }
     catch (e) {
@@ -143,12 +151,29 @@ onLoad(async (e) => {
     else {
         if (code) {
             try {
+                // const loginParams = {
+                //     type: 'wx',
+                //     appId: userStore.officialState.appId,
+                //     code: code,
+                //     stateType: 'course',
+                //     state: userStore.officialState.state
+                // }
                 const loginParams = {
                     type: 'wx',
                     appId: userStore.officialState.appId,
                     code: code,
-                    stateType: 'course',
-                    state: userStore.officialState.state
+                    
+                }
+                if(userStore.officialState.scene == DPScene.Course){
+                    loginParams.stateType = 'course'
+                    loginParams['state'] = userStore.officialState.state
+                }
+                else if(userStore.officialState.scene == DPScene.MemberSignup){
+                    loginParams.stateType = 'link'
+                    loginParams['state'] = userStore.officialState.state
+                }
+                else if(userStore.officialState.scene == DPScene.DealerSignup || userStore.officialState.scene == DPScene.MgrSignup){
+                    loginParams.stateType = 'notVerify'
                 }
                 await randomSleep(100, 150)
                 const resp = await getWXUserInfo(loginParams)
