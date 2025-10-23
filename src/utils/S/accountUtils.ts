@@ -47,6 +47,8 @@ type AfterLoginProps = {
 };
 
 export async function afterLogin(resp) {
+  console.log(resp,'resp__________');
+  
   const { traceInstance } = useTrace()
   const userStore = useUserStoreWithoutSetup();
   const { token } = resp
@@ -64,7 +66,7 @@ export async function afterLogin(resp) {
           isAttendClassPhoneVerify:0,
           isEnableQwPlug:0
         }
-             
+
       const _dealerId = isEmpty(dealerId) || dealerId === '1000' ? userStore.officialState.dealerId : dealerId
       resp = await getDealerConfig(_dealerId)
       dealerConfig.shareNewMemberView = resp.shareNewMemberView
@@ -75,7 +77,7 @@ export async function afterLogin(resp) {
       dealerConfig.isRegistrationPhoneVerify = Number(resp.isRegistrationPhoneVerify)
       dealerConfig.isEnableQwPlug = resp.isEnableQwPlug
       console.log(dealerConfig,'dealerConfig');
-      
+
     }
     catch(e){
       console.log(e,'dealerConfig error');
@@ -147,6 +149,16 @@ export async function miniAppLoginFn(miniProgramState) {
       const { dealerStatus, unionId = '', isExist = true, token, nickName, type, id = '', groupMgrId = '', dealerId = '', status = 1, mobile = '', img, registerTime, gmName = '', dealerName = '', money = 0, number = '', isFirstWatchReward = 1 } = resp;
 
       userStore.setToken(token, resp.token)
+      let dealerConfig = null
+      try{
+        const _dealerId = isEmpty(dealerId) || dealerId === '1000' ? userStore.officialState.dealerId : dealerId
+        dealerConfig = await getDealerConfig(_dealerId)
+        console.log(dealerConfig,'dealerConfig');
+
+      }
+      catch(e){
+        console.log(e,'dealerConfig error');
+      }
       const userInfo = {
         id,
         groupMgrId,
@@ -164,6 +176,9 @@ export async function miniAppLoginFn(miniProgramState) {
         number,
         unionId,
         isFirstWatchReward,
+        isAttendClassPhoneVerify:Number(dealerConfig?.isAttendClassPhoneVerify),
+        isRegistrationPhoneVerify:Number(dealerConfig?.isRegistrationPhoneVerify),
+        isExamine:dealerConfig?.isExamine
       }
       userStore.setUserInfo(userInfo)
       traceInstance?.setConfig({
@@ -179,38 +194,4 @@ export async function miniAppLoginFn(miniProgramState) {
     throw new Error(`${e}`)
   }
 }
-
-/** 视频模式小程序登录 */
-export async function miniAppLoginForVideoFn() {
-  try {
-    const loginCode = await getLoginCode()
-    const params = {
-      code: loginCode,
-      miniProgramState:''
-    }
-    const resp = await miniAppLogin(params)
-    console.log(resp,'resppppppppppppp');
-    
-    const userStore = useUserStoreWithoutSetup();
-    const { token } = resp
-    if (token) {
-      userStore.setToken(token, resp.token)
-      const userInfo = {
-        id: resp.id,
-        name: resp.nickName,
-        avatarImg: resp.img,
-        token,
-      }
-      userStore.setUserInfo(userInfo)
-      return resp
-    }
-    else {
-      throw new Error('no token return')
-    }
-  }
-  catch (e) {
-    throw new Error(`${e}`)
-  }
-}
-
 

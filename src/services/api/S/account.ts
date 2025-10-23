@@ -117,3 +117,12 @@ type GetUserInfoParams = {
       },
     });
   }
+
+  export function signUp(
+  params:{state:string,name?:string,mobile?:string}
+){
+  return JRequest.post({
+    url: sPlatformUrl(AccountApi.signUp),
+    params:{data:params},
+  });
+}

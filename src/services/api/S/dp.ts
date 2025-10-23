@@ -4,13 +4,18 @@ import { getDPUrl } from "@/utils/S/urlUtils";
 const enum DPApi {
     getStateDetail = "/get/state",
 }
-
-interface StateDetailResp {
+export const enum DPScene{
+  Course = 1,
+  MemberSignup = 2,
+  MgrSignup,
+  DealerSignup,
+}
+interface StateDetailResp{
     scene: "1" | "2",
-    state: string,
-    settingJson: {
-        api: string,
-        m: string
+    state:DPScene,
+    settingJson:{
+        api:string,
+        m:string
     },
     qwCode:string
 }

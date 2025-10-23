@@ -11,7 +11,7 @@ import {useUserStoreWithoutSetup} from "@/stores/S/user";
 
 const userStore = useUserStoreWithoutSetup()
 const { calcDiff } = useLocalTimeCalibration()
-const enum StreamApi {
+const enum StreamApi{
     getLiveList = "/applet/live/getCourse",
     getLiveDetail = "/applet/live/answerDetail",
     answerQuestion = '/applet/answerQuestions',
@@ -283,7 +283,7 @@ export function getCampList(params:GetCoursePageParams){
                 ...params.data
             },
             pageVO:params.pageVO
-            
+
         }
     });
 }
@@ -299,7 +299,7 @@ export function pageOperationPeriod(params:GetCoursePageParams){
                 campId:params.data.campId,
             },
             pageVO:params.pageVO
-            
+
         }
     });
 }
