@@ -219,7 +219,7 @@ onMounted(async()=>{
             content: modalInfo,
             showCancel:false
         })
-        return   
+          
     }
     else if(type == RoleTypeEnum.Admin){
         let errorInfo = ''
@@ -243,7 +243,7 @@ onMounted(async()=>{
             content: modalInfo,
             showCancel:false
         })
-        return   
+       
     }
     else if(type == RoleTypeEnum.Member && userStore.userInfo.groupMgrId && userStore.userInfo.groupMgrId != '1000'){
             if(isMemberExaminedRef.value){
@@ -254,7 +254,7 @@ onMounted(async()=>{
                         content: '已提交申请，请联系会员归属群管审核',
                         showCancel:false
                     })
-                    return
+                  
                 }
                 else{
                     errorRef.value = '您当前已经是会员，无需再注册'
@@ -263,7 +263,7 @@ onMounted(async()=>{
                         content: '您当前已经是会员，无需再注册',
                         showCancel:false
                     })   
-                    return                
+                                 
                 }
             }
             else{
@@ -273,7 +273,7 @@ onMounted(async()=>{
                     content: '您当前已经是会员，无需再注册',
                     showCancel:false
                 })  
-                return
+                
             }
     }
     else{
