@@ -145,7 +145,7 @@
 
     <JPointsNoticeV2
         v-model:show="JPointsNoticeV2Reactive.show"
-        :data-number="JPointsNoticeV2Reactive.dataNumber"
+        :dataNumber="JPointsNoticeV2Reactive.dataNumber"
         :type="JPointsNoticeV2Reactive.type"
     ></JPointsNoticeV2>
     
@@ -344,21 +344,21 @@ async function getCompletePointTask(type?:JPointsNoticeV2TypeEnum){
             // 如果积分值为0，则不弹出领取积分弹窗
             if (type == JPointsNoticeV2TypeEnum.NEW_REGISTER){ // 首次观看礼
               if(Number(resp.firstTimeViewingPoint) > 0){
-                JPointsNoticeV2Reactive.show = true
                 JPointsNoticeV2Reactive.dataNumber = resp
                 JPointsNoticeV2Reactive.type = JPointsNoticeV2TypeEnum.NEW_REGISTER
+                JPointsNoticeV2Reactive.show = true
               }
             }
             else if (Number(resp.completionPoint) > 0){ // 每日完播
-              JPointsNoticeV2Reactive.show = true
               JPointsNoticeV2Reactive.dataNumber = resp
               JPointsNoticeV2Reactive.type = JPointsNoticeV2TypeEnum.EVERYDAY_COMPLETION
+              JPointsNoticeV2Reactive.show = true
             }
             else if(Number(resp.continuousCompletionPoint) > 0
                 && Number(resp.continuousCompletionDay) > 0){  // 连续完播
-              JPointsNoticeV2Reactive.show = true
               JPointsNoticeV2Reactive.dataNumber = resp
               JPointsNoticeV2Reactive.type = JPointsNoticeV2TypeEnum.DAY
+              JPointsNoticeV2Reactive.show = true
             }
 
           
