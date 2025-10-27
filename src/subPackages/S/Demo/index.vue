@@ -143,6 +143,12 @@
     </JLoadingWrapper>
     <!-- <JAnswerPointAndHbPopup ref="JAnswerPointAndHbPopupRef" /> -->
 
+    <JPointsNoticeV2
+        v-model:show="JPointsNoticeV2Reactive.show"
+        :data-number="JPointsNoticeV2Reactive.dataNumber"
+        :type="JPointsNoticeV2Reactive.type"
+    ></JPointsNoticeV2>
+
     
 
 </view>
@@ -151,12 +157,12 @@
 <script setup lang="ts">
 import JPopupNotice from "@/subPackages/S/components/JPopupNotice/index.vue";
 import JPopupNoticeNew from "@/subPackages/S/components/JPopupNoticeNew/index.vue";
-
+import JPointsNoticeV2 from "@/subPackages/S/components/JPointNoticeV2/index.vue";
 import JPopupMobile from "@/subPackages/S/components/JPopupMobile/index.vue";
 import { RoomStyleEnum,CourseStatusEnum } from "./type"
 import CourseExamStyleView from "./views/CourseExamStyleView/index.vue"
 import StreamRoomStyleView from "./views/StreamRoomStyleView/index.vue"
-
+import { completePointTask, PointRuleTypeEnum, videoCompletion } from '@/services/api/S/points';
 import { computed, onBeforeMount, onMounted, reactive, ref, watch,onBeforeUnmount } from 'vue';
 import { JPopupNoticeTypeEnum } from "@/subPackages/S/components/JPopupNotice/type"
 import { answerQuestions, postVideoProcess, VideoProcessPlayFlagEnum, type AnswerQuestionsParams, type VideoProcessParams, type NewVideoProcessParams, enterOrExitLive, type ErrorAnswerReturn } from '@/services/api/S/stream';
@@ -325,44 +331,44 @@ function openQRPopup(){
 
 
 async function getCompletePointTask(type?:JPointsNoticeV2TypeEnum){
-    // if(examSystemVarReactive.isOpenMall && userStore.userInfo.type == RoleTypeEnum.Member){
-    //     try{
-    //         const resp:any = await videoCompletion({
-    //             courseId:courseDetailReactive.id,
-    //             videoId:courseDetailReactive.videoEntityId,
-    //             type
-    //         })
-    //       if (resp != null && typeof resp === 'string'){
-    //         // 如果是返回错误消息，则不显示弹窗
-    //         console.log(resp)
-    //       }else{
-    //         // 如果积分值为0，则不弹出领取积分弹窗
-    //         if (type == JPointsNoticeV2TypeEnum.NEW_REGISTER){ // 首次观看礼
-    //           if(Number(resp.firstTimeViewingPoint) > 0){
-    //             JPointsNoticeV2Reactive.show = true
-    //             JPointsNoticeV2Reactive.dataNumber = resp
-    //             JPointsNoticeV2Reactive.type = JPointsNoticeV2TypeEnum.NEW_REGISTER
-    //           }
-    //         }
-    //         else if (Number(resp.completionPoint) > 0){ // 每日完播
-    //           JPointsNoticeV2Reactive.show = true
-    //           JPointsNoticeV2Reactive.dataNumber = resp
-    //           JPointsNoticeV2Reactive.type = JPointsNoticeV2TypeEnum.EVERYDAY_COMPLETION
-    //         }
-    //         else if(Number(resp.continuousCompletionPoint) > 0
-    //             && Number(resp.continuousCompletionDay) > 0){  // 连续完播
-    //           JPointsNoticeV2Reactive.show = true
-    //           JPointsNoticeV2Reactive.dataNumber = resp
-    //           JPointsNoticeV2Reactive.type = JPointsNoticeV2TypeEnum.DAY
-    //         }
+    if(examSystemVarReactive.isOpenMall && userStore.userInfo.type == RoleTypeEnum.Member){
+        try{
+            const resp:any = await videoCompletion({
+                courseId:courseDetailReactive.id,
+                videoId:courseDetailReactive.videoEntityId,
+                type
+            })
+          if (resp != null && typeof resp === 'string'){
+            // 如果是返回错误消息，则不显示弹窗
+            console.log(resp)
+          }else{
+            // 如果积分值为0，则不弹出领取积分弹窗
+            if (type == JPointsNoticeV2TypeEnum.NEW_REGISTER){ // 首次观看礼
+              if(Number(resp.firstTimeViewingPoint) > 0){
+                JPointsNoticeV2Reactive.show = true
+                JPointsNoticeV2Reactive.dataNumber = resp
+                JPointsNoticeV2Reactive.type = JPointsNoticeV2TypeEnum.NEW_REGISTER
+              }
+            }
+            else if (Number(resp.completionPoint) > 0){ // 每日完播
+              JPointsNoticeV2Reactive.show = true
+              JPointsNoticeV2Reactive.dataNumber = resp
+              JPointsNoticeV2Reactive.type = JPointsNoticeV2TypeEnum.EVERYDAY_COMPLETION
+            }
+            else if(Number(resp.continuousCompletionPoint) > 0
+                && Number(resp.continuousCompletionDay) > 0){  // 连续完播
+              JPointsNoticeV2Reactive.show = true
+              JPointsNoticeV2Reactive.dataNumber = resp
+              JPointsNoticeV2Reactive.type = JPointsNoticeV2TypeEnum.DAY
+            }
 
           
-    //       }
-    //     }
-    //     catch(e){
+          }
+        }
+        catch(e){
 
-    //     }
-    // }
+        }
+    }
 }
 
 
@@ -506,7 +512,7 @@ onMounted(async ()=>{
             // JPointsNoticeReactive.type = JPointsNoticeTypeEnum.NEW_REGISTER
             // JPointsNoticeReactive.value = resp
             try{
-            //   getCompletePointTask(PointRuleTypeEnum.NEW_REGISTER)
+              getCompletePointTask(PointRuleTypeEnum.NEW_REGISTER)
             }
             catch(e){}
 
