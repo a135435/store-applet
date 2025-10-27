@@ -13,8 +13,8 @@
           </view>
           <view class="content">
             <view class="point-wrapper">
-              <span class="count">{{ props.dataNumber?.firstTimeViewingPoint }}</span>
-              <span>积分</span>
+              <text class="count">{{ dataNumber.firstTimeViewingPoint }}</text>
+              <text>积分</text>
             </view>
             <view class="notice">首次观看礼</view>
             <view class="sub-notice">· 积分可在个人中心查看数额和使用方法 ·</view>
@@ -34,8 +34,8 @@
 
           <view class="content">
             <view class="point-wrapper">
-              <span class="count">{{ props.dataNumber?.continuousCompletionPoint }}</span>
-              <span>积分</span>
+              <text class="count">{{ dataNumber.continuousCompletionPoint }}</text>
+              <text>积分</text>
               <!--<p class="sub-notice"></p>-->
             </view>
             <view class="notice" v-if="everyProgressText">{{ everyProgressText }}</view>
@@ -56,8 +56,8 @@
 
           <view class="content">
             <view class="point-wrapper">
-              <span class="count">{{ props.dataNumber?.completionPoint }}</span>
-              <span>积分</span>
+              <text class="count">{{ dataNumber.completionPoint }}</text>
+              <text>积分</text>
             </view>
             <view class="notice">今日完播</view>
             <view class="sub-notice">· 积分可在个人中心查看数额和使用方法 ·</view>
@@ -72,7 +72,7 @@
   </view>
 </template>
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, toRefs, watch } from 'vue';
 import { useUserStore } from "@/stores/S/user";
 import { JPointsNoticeV2TypeEnum } from './type';
 import Step2BtnSrc from '@/static/images/Activity/newMember/step2Btn.png'
@@ -101,9 +101,16 @@ const props = withDefaults(
   {
     show: false,
     value: () => [],
-    dataNumber: null,
+    dataNumber: ()=>({
+      firstTimeViewingPoint: 0,
+      completionPoint: 0,
+      continuousCompletionPoint: 0, 
+      continuousCompletionDay: 0,
+    })
   }
 )
+
+const { dataNumber } = toRefs(props)
 
 // 当前的完播规则
 const currentRuleType = computed(() => {
@@ -158,7 +165,7 @@ function handleCancel() {
 
   .userinfo-wrapper {
     position: absolute;
-    top: -32px;
+    top: 16rpx;
     text-align: center;
     width: calc(100% - 48rpx);
 
@@ -190,7 +197,7 @@ function handleCancel() {
   }
 
   .content {
-    height: 143px;
+    height: 280rpx;
     background: linear-gradient(180deg, #FF914E 0%, #FE3B35 100%);
     border-radius: 36rpx;
     text-align: center;
@@ -200,6 +207,7 @@ function handleCancel() {
     flex-wrap: nowrap;
     flex-direction: column;
     justify-content: space-between;
+    margin-top: 40rpx;
 
     .point-wrapper {
       color: #fff;
