@@ -141,7 +141,7 @@
         />
     </div>
     </JLoadingWrapper>
-    <!-- <JAnswerPointAndHbPopup ref="JAnswerPointAndHbPopupRef" /> -->
+    <JAnswerPointAndHbPopup ref="JAnswerPointAndHbPopupRef" />
     <view
         v-if="isShowConfirmBubbleRef"
         class="wxPayMCHConfirm_item"
@@ -154,8 +154,7 @@
         :dataNumber="JPointsNoticeV2Reactive.dataNumber"
         :type="JPointsNoticeV2Reactive.type"
     ></JPointsNoticeV2>
-
-
+    
 
 </view>
 </template>
@@ -164,6 +163,7 @@
 import JPopupNotice from "@/subPackages/S/components/JPopupNotice/index.vue";
 import JPopupNoticeNew from "@/subPackages/S/components/JPopupNoticeNew/index.vue";
 import JPointsNoticeV2 from "@/subPackages/S/components/JPointNoticeV2/index.vue";
+import JAnswerPointAndHbPopup from "@/subPackages/S/components/JAnswerPointAndHbPopup/index.vue";
 import JPopupMobile from "@/subPackages/S/components/JPopupMobile/index.vue";
 import { RoomStyleEnum,CourseStatusEnum } from "./type"
 import CourseExamStyleView from "./views/CourseExamStyleView/index.vue"
@@ -189,8 +189,9 @@ import { useLocalTimeCalibration } from './hooks/useLocalTimeCalibration';
 import { useAnswerStatus } from './hooks/useAnswerStatus';
 
 import { useComment } from './components/CourseCommentWrapper/hooks/useComment';
-// import { useHbCenter } from "./hooks/useHbCenter"
+import {JAnswerPointAndHbTypeEnum} from "@/subPackages/S/components/JAnswerPointAndHbPopup/type";
 /** 相关组件 */
+
 import {JPointsNoticeV2TypeEnum} from "@/subPackages/S/components/JPointNoticeV2/type";
 import { isAfterCourseSyncReturn, isAlreadyGetHBTodayReturn, isHBAndPointsReturn, isNewHBRulesBanedReturn, isOldHBRulesBanedReturn } from './utils/answerReturnAssert';
 import { onShareAppMessage } from "@dcloudio/uni-app";
@@ -252,7 +253,7 @@ const {getDateAfterCalibrationFormat,getDateAfterCalibration} = useLocalTimeCali
 const {examSystemVarReactive,getExamSystemVar} = useExamSystemVar()
 const {examAnswerStatusReactive,setExamAnswerStatusVal} = useAnswerStatus()
 const { setVideoEndOnThisTurn,nowVideoTimeRef} = useExamStat()
-const {createCommentEvent} = useComment()
+const {createCommentEvent,isKickedOutRef} = useComment()
 const { courseId } = useCourseId()
 const {isQWCourseComputed,isQWCodeAuthRef,isSetActiveIdRef,updateShareActivityId,setisSetActiveIdRef} = useDemoShareStateState()
 const { 
@@ -1119,21 +1120,21 @@ async function answerSubmit(valueMap){
                     // }
                     // catch(err){
                     // }
-                    // JAnswerPointAndHbPopupRef.value?.acceptParams({
-                    //   show:true,
-                    //   isAnswerCorrectRef:isAnswerCorrectRef.value ? true:false,
-                    //   type:JAnswerPointAndHbTypeEnum.answerSuccess,
-                    //   isCanClose:true,
-                    //   timestamp:Number(timestamp),
-                    //   answerMoney:Number(resp.answerMoney) ? Number(resp.answerMoney) : 0,
-                    //   videoCompletionData:{
-                    //     answerPoint:Number(resp?.answerPoint) ? Number(resp?.answerPoint) : 0, // 提交积分
-                    //     continuousAnswerPoint:Number(resp?.continuousAnswerPoint) 
-                    //         ? Number(resp?.continuousAnswerPoint) : 0, // 连续提交奖励积分
-                    //     continuousAnswerDay: Number(resp?.continuousAnswerDay) 
-                    //         ? Number(resp?.continuousAnswerDay) : 0 // 连续提交天数
-                    //   }
-                    // })
+                    JAnswerPointAndHbPopupRef.value?.acceptParams({
+                      show:true,
+                      isAnswerCorrectRef:isAnswerCorrectRef.value ? true:false,
+                      type:JAnswerPointAndHbTypeEnum.answerSuccess,
+                      isCanClose:true,
+                      timestamp:Number(timestamp),
+                      answerMoney:Number(resp.answerMoney) ? Number(resp.answerMoney) : 0,
+                      videoCompletionData:{
+                        answerPoint:Number(resp?.answerPoint) ? Number(resp?.answerPoint) : 0, // 提交积分
+                        continuousAnswerPoint:Number(resp?.continuousAnswerPoint)
+                            ? Number(resp?.continuousAnswerPoint) : 0, // 连续提交奖励积分
+                        continuousAnswerDay: Number(resp?.continuousAnswerDay)
+                            ? Number(resp?.continuousAnswerDay) : 0 // 连续提交天数
+                      }
+                    })
                     popupStatusReactive.isCanClose = true
                     popupStatusReactive.type = JPopupNoticeTypeEnum.answerSuccess
                     popupStatusReactive.show = true
@@ -1162,22 +1163,22 @@ async function answerSubmit(valueMap){
             // checkWXOfficalFollowStatus()
         }
         else if(isNewHBRulesBanedReturn(resp)){ // 是否是红包禁用或者没有红包字段返回，只返回积分字段。需要显示提交积分
-            // isAnswerCorrectRef.value = true
-            // JAnswerPointAndHbPopupRef.value?.acceptParams({
-            //   show:true,
-            //   isAnswerCorrectRef:isAnswerCorrectRef.value ? true:false,
-            //   type:JAnswerPointAndHbTypeEnum.answerSuccess,
-            //   isCanClose:true,
-            //   timestamp:Number(timestamp),
-            //   answerMoney:Number(resp.answerMoney) ? Number(resp.answerMoney) : 0,
-            //   videoCompletionData:{
-            //     answerPoint:Number(resp?.answerPoint) ? Number(resp?.answerPoint) : 0, // 提交积分
-            //     continuousAnswerPoint:Number(resp?.continuousAnswerPoint)
-            //         ? Number(resp?.continuousAnswerPoint) : 0, // 连续提交奖励积分
-            //     continuousAnswerDay: Number(resp?.continuousAnswerDay)
-            //         ? Number(resp?.continuousAnswerDay) : 0 // 连续提交天数
-            //   }
-            // })
+            isAnswerCorrectRef.value = true
+            JAnswerPointAndHbPopupRef.value?.acceptParams({
+              show:true,
+              isAnswerCorrectRef:isAnswerCorrectRef.value ? true:false,
+              type:JAnswerPointAndHbTypeEnum.answerSuccess,
+              isCanClose:true,
+              timestamp:Number(timestamp),
+              answerMoney:Number(resp.answerMoney) ? Number(resp.answerMoney) : 0,
+              videoCompletionData:{
+                answerPoint:Number(resp?.answerPoint) ? Number(resp?.answerPoint) : 0, // 提交积分
+                continuousAnswerPoint:Number(resp?.continuousAnswerPoint)
+                    ? Number(resp?.continuousAnswerPoint) : 0, // 连续提交奖励积分
+                continuousAnswerDay: Number(resp?.continuousAnswerDay)
+                    ? Number(resp?.continuousAnswerDay) : 0 // 连续提交天数
+              }
+            })
             examAnswerStatusReactive.answerMoney = '0'
             examAnswerStatusReactive.newMemberMoney = '0'
             isAnswerCorrectRef.value = true
@@ -1185,7 +1186,7 @@ async function answerSubmit(valueMap){
             popupStatusReactive.type = JPopupNoticeTypeEnum.answerSuccessNoHB
             popupStatusReactive.show = true
         }
-        else if(resp && resp =='恭喜答题正确'){
+        else if(resp && resp === '恭喜答题正确'){
             examAnswerStatusReactive.answerMoney = '0'
             examAnswerStatusReactive.newMemberMoney = '0'
             isAnswerCorrectRef.value = true
