@@ -23,7 +23,7 @@
         <scroll-view class="content-warp" scroll-y @scrolltolower="loadGoodsData">
             <view class="bg-box" :style="[customContentBgStyle,customContentStyle]">
                 <!-- 资质展示 -->
-<!--                <Qualification />-->
+                <Qualification />
                 <view class="search-box" :style="{ height: `${rectInfo.rectbtnHeight}px` }">
                     <view class="share">
                         <image class="customer-icon" :src="customerIcon" mode="aspectFit"></image>
@@ -64,16 +64,15 @@
 <!--                    <text>查看更多疗法</text>-->
 <!--                    <van-icon name="arrow" size="40rpx" color="#C9CDD4" />-->
 <!--                </view>-->
-<!--                <BannerContainer v-if="getHomepageDisplayContent?.includes('1') && ContentArticleDate.length" custom-style="margin-top: 16rpx;" title="健康知识" :isShowMore="ContentArticleDate.length>15" @clickMore="jumpToUrl('ContentArticle')">-->
-<!--                  <template #icon>-->
-<!--                    <image :src="contentArticleLogo" mode="aspectFit" style="width: 48rpx; height: 48rpx"></image>-->
-<!--                  </template>-->
-<!--                  <ContentArticleList :ContentArticleDate="ContentArticleDate.slice(0,15)" />-->
-<!--                  <van-empty description="暂无文章" v-if="!ContentArticleDate.length" :image="goodsEmpty" />-->
-<!--                  <LoadLoading :show="ContentArticleloading" />-->
-<!--                </BannerContainer>-->
-<!--               v-if="getHomepageDisplayContent?.includes('0')"-->
-                <view class="goods-box">
+                <BannerContainer v-if="getHomepageDisplayContent?.includes('1') && ContentArticleDate.length" custom-style="margin-top: 16rpx;" title="健康知识" :isShowMore="ContentArticleDate.length>15" @clickMore="jumpToUrl('ContentArticle')">
+                  <template #icon>
+                    <image :src="contentArticleLogo" mode="aspectFit" style="width: 48rpx; height: 48rpx"></image>
+                  </template>
+                  <ContentArticleList :ContentArticleDate="ContentArticleDate.slice(0,15)" />
+                  <van-empty description="暂无文章" v-if="!ContentArticleDate.length" :image="goodsEmpty" />
+                  <LoadLoading :show="ContentArticleloading" />
+                </BannerContainer>
+                <view class="goods-box" v-if="getHomepageDisplayContent?.includes('0')">
                     <OtcBanner :goodsList="goodsList" />
                     <van-empty description="暂无商品" :image="goodsEmpty" v-if="!goodsList.length" />
                     <LoadLoading :show="goodsLoading" />
@@ -176,7 +175,7 @@ onShow(()=>{
     setTabbarDisplay(true);
     getInviteKey()
     //获取文章数据
-    // getContentArticleDate();
+    getContentArticleDate();
 
     // const pageInstance = getCurrentPages()[0]; 
     // pageInstance.getTabBar((tabBar)=>{
