@@ -39,7 +39,8 @@
            <div style=" text-align: left;">
             <p>{{ userStore.userInfo.name }}</p>
             <p style="font-size: 13px;">{{ userStore.userInfo.type == 1 ? userStore.userInfo.number:userStore.userInfo.type == 2? userStore.userInfo.id:userStore.userInfo.dealerId }}</p>
-           </div>
+            <p style="font-size: 13px;" v-if="userStore.userInfo.type == 1">[ {{ userStore.userInfo.groupMgrId }} ]</p>
+        </div>
         </p>
     </div>
 </template>
@@ -243,6 +244,7 @@ onMounted(async()=>{
             content: modalInfo,
             showCancel:false
         })
+        isInitRef.value = false
         return
     }
     else if(type == RoleTypeEnum.Member && userStore.userInfo.groupMgrId && userStore.userInfo.groupMgrId != '1000'){
@@ -254,6 +256,7 @@ onMounted(async()=>{
                         content: '已提交申请，请联系会员归属群管审核',
                         showCancel:false
                     })
+                    isInitRef.value = false
                     return
                 }
                 else{
@@ -263,6 +266,7 @@ onMounted(async()=>{
                         content: '您当前已经是会员，无需再注册',
                         showCancel:false
                     })   
+                    isInitRef.value = false
                     return
                 }
             }
@@ -273,6 +277,7 @@ onMounted(async()=>{
                     content: '您当前已经是会员，无需再注册',
                     showCancel:false
                 })  
+                isInitRef.value = false
                 return
             }
     }
