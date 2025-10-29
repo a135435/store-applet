@@ -75,10 +75,10 @@ export function logoutWxApp(isRedirect = true){
     /** 如果当前页面已经是login页 不用重复跳转 */
     clearAllStorage()
     const userStore = useUserStoreWithoutSetup()
-    uni.showToast({
-        title: `当前登录已失效`,
-        icon: "none",
-    });
+    // uni.showToast({
+    //     title: `当前登录已失效`,
+    //     icon: "none",
+    // });
     if (userStore.officialState.appId){
         navigateTo({
             url: RouteName.SWebView,
