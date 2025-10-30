@@ -39,23 +39,30 @@ onLoad((e)=>{
   userColumn.value = e.userColumn || ''
 })
 
-onShow((options)=>{
+onShow((options) => {
   const appId = userStore.officialState.appId
   console.log(appId)
   console.log(userStore.officialState.officalAuthMap)
-  if(isObject(userStore.officialState.officalAuthMap) && Object.keys(userStore.officialState.officalAuthMap[appId]).length){
-    const oauthList = userStore.officialState.officalAuthMap[appId]
-    const oauthUrl = oauthList[getRandomValByRange(0, oauthList.length - 1)]
-    const oauthLink = `${oauthUrl}/mpauth.html?state=${base64Encode(JSON.stringify({
-      i:appId,
-      p:``,
-    }))}`
-    console.log(oauthLink)
-    srcRef.value = oauthLink
+  if (userStore.officialState.courseDto && userStore.officialState.courseDto.playType == 1) {
+    srcRef.value = `${userStore.officialState.domain}/c?state=${userStore.officialState.state}`
     return
-  } else{
-    srcRef.value = `${userStore.officialState.domain}/mc?state=${userStore.officialState.state}`
-    return
+  }
+  else {
+    if (isObject(userStore.officialState.officalAuthMap) && Object.keys(userStore.officialState.officalAuthMap[appId]).length) {
+      const oauthList = userStore.officialState.officalAuthMap[appId]
+      const oauthUrl = oauthList[getRandomValByRange(0, oauthList.length - 1)]
+      const oauthLink = `${oauthUrl}/mpauth.html?state=${base64Encode(JSON.stringify({
+        i: appId,
+        p: ``,
+      }))}`
+      console.log(oauthLink)
+      srcRef.value = oauthLink
+      return
+    }
+    else {
+      srcRef.value = `${userStore.officialState.domain}/mc?state=${userStore.officialState.state}`
+      return
+    }
   }
 })
 </script>
