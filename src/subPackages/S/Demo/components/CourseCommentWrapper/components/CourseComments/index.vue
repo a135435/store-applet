@@ -15,7 +15,7 @@
             >
                 <view class="comment-wrapper">
                     
-                    <img class='avatar' :src="comment.img && comment.img != '0'?changeWXAvatarUrl(comment.img):AvatarImgSrc" alt="">
+                    <image class='avatar' :src="comment.img && comment.img != '0'?changeWXAvatarUrl(comment.img):AvatarImgSrc" alt=""></image>
                     <view class="content-wrapper">
                         <view class="userInfo">
                             <span
@@ -46,7 +46,7 @@
                                 ' 
                                 class="opt"
                             >
-                                <img :src="DeleteIconSrc" alt="" @click="()=>optHandler(comment)">
+                                <image :src="DeleteIconSrc" alt="" @click="()=>optHandler(comment)"></image>
                             </view>
                         </view>
                         <view class="atInfo" v-if="comment.atReceiver && comment.atContent">
@@ -115,6 +115,7 @@ function optHandler(comment:GetCommentResponseItem){
 }
 function cancelHandler(){
     _tempCommentInfo = undefined
+    actionSheetShowRef.value = false;
 }
 
 watch(()=>props.commentList,(newVal)=>{
@@ -211,7 +212,7 @@ watch(()=>props.commentList,(newVal)=>{
             right: -7px;
             width: 20px;
             height: 20px;
-            img{
+            image{
                 width: 100%;
                 height: 100%;
             }

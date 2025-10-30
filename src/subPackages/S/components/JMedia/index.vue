@@ -166,12 +166,13 @@
             </view>
         </view>
     </view>
-    <van-popup v-model:show="showPickerRef" round position="bottom">
+    <van-popup v-model:show="showPickerRef" round position="bottom" @click-overlay="showPickerRef = false">
         <van-picker
             title="倍速"
             :columns="speedOptions"
             @cancel="showPickerRef = false"
             @confirm="onSelect"
+            :show-toolbar="true"
         />
     </van-popup>
 </template>
@@ -1185,8 +1186,9 @@ const speedTextRef = computed(()=>{
     return '1.0x'
 })
 
-const onSelect = ({selectedOptions}:{selectedOptions:Array<SelectedOptions>}) => {
-    playStatusReactive.speed = selectedOptions[0].value
+const onSelect = (e) => {
+    const selectedOption = e.detail.value
+    playStatusReactive.speed = selectedOption.value
     showPickerRef.value = false
 }
 

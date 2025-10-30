@@ -200,7 +200,7 @@ const _userInfoCache = userConfigStorage.get();
 const { type } = _userInfoCache as any || {};
 const courseInfoDomRef = ref(null)
 const courseWrapperDomRef = ref(null)
-const tabContentWrapperHeightRef = ref(400)
+const tabContentWrapperHeightRef = ref(330)
 // const { calcTabWrapperHeight, tabContentWrapperHeightRef } = useTabWrapperHeight({
 //     courseInfoDomRef: courseInfoDomRef
 // })
