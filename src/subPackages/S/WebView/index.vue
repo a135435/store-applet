@@ -44,7 +44,7 @@ onShow((options) => {
   console.log(appId)
   console.log(userStore.officialState.officalAuthMap)
   if (userStore.officialState.courseDto && userStore.officialState.courseDto.playType == 1) {
-    srcRef.value = `${userStore.officialState.domain}/c?state=${userStore.officialState.state}`
+    srcRef.value = `${userStore.officialState.subDomain?userStore.officialState.subDomain:userStore.officialState.domain}/c?state=${userStore.officialState.state}`
     return
   }
   else {
@@ -60,7 +60,7 @@ onShow((options) => {
       return
     }
     else {
-      srcRef.value = `${userStore.officialState.domain}/mc?state=${userStore.officialState.state}`
+      srcRef.value = `${userStore.officialState.subDomain?userStore.officialState.subDomain:userStore.officialState.domain}/mc?state=${userStore.officialState.state}`
       return
     }
   }
