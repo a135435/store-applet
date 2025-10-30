@@ -8,7 +8,7 @@ import { CacheConfig } from "@/utils/S/cache/config";
 import { createCacheStorage } from "@/utils/S/cache/storage";
 import { onLoad, onShow } from "@dcloudio/uni-app";
 import { ref,onMounted } from "vue";
-import { redirectTo } from "@/routes/utils/navigateUtils";
+import { redirectTo,navigateTo } from "@/routes/utils/navigateUtils";
 import { RouteName } from "@/routes/enums/routeNameEnum";
 import { getRandomValByRange } from "@/utils/S/commonUtils";
 import { encode as base64Encode } from 'js-base64'
@@ -29,6 +29,17 @@ function handleMessage(e){
                 userColumn:userColumn.value
               }
             })
+        }
+        console.log(data,'data')
+        if(data.type === 'pay'){
+          console.log('跳转支付')
+          navigateTo({
+            url:RouteName.Pay,
+            props:{
+              orderCode:data.orderCode,
+              isLiveStream:data.isLiveStream,
+            }
+          })
         }
     }
 
