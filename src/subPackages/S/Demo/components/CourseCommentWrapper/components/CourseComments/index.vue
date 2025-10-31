@@ -102,10 +102,10 @@ const actions = [
       { name: '删除并禁言',value:CommentTypeEnum.deleteAndBlock },
 ];
 let _tempCommentInfo:GetCommentResponseItem
-function onSelect(item){
+function onSelect(e){
     actionSheetShowRef.value = false;
     emits('sendCourseComment',{
-        type:item.value,
+        type:e.detail.value,
         id:_tempCommentInfo.id,
     })
 }
