@@ -140,6 +140,8 @@
            <CartBtn />
         </view>
         <StorePopup v-model:show="storePopupShowRef" :courseDetail="courseDetailReactive" ref="storePopupRef"></StorePopup>
+        <GoodsShelveModal v-model:show="storeShelveShowRef" :list="goodsDownList" @open="setStorePopupShowStatus(true)" />
+        <GoodsUpModal v-model:show="storeUpShowRef" :tip="goodsUpTip" @open="setStorePopupShowStatus(true)" />
     </view>
 </template>
 <script setup lang="ts">
@@ -174,6 +176,9 @@ import StorePopup from "@/subPackages/S/Demo/views/StreamRoomStyleView/component
 import CourseTitleWrapper from "@/subPackages/S/components/CourseTitleWrapper/index.vue"
 import { useStorePopup } from "@/subPackages/S/Demo/hooks/useStorePopup";
 import VisitorInfo from "./components/VisitorInfo.vue"
+import { useStoreAutoDownUp } from "@/subPackages/S/Demo/hooks/useStoreAutoDownUp";
+import GoodsShelveModal from "@/subPackages/S/Demo/views/StreamRoomStyleView/components/StorePopup/components/GoodsShelveModal/index.vue";
+import GoodsUpModal from "@/subPackages/S/Demo/views/StreamRoomStyleView/components/StorePopup/components/GoodsUpModal/index.vue";
 const enum TabsNameEnum{
     Answer = 0,
     Comment = 1,
@@ -188,7 +193,7 @@ type JCoursePanelProps = {
     useVideoProcessCache?: boolean,
     examMode?: boolean
 }
-const { storePopupRef,storePopupShowRef } = useStorePopup()
+const { storePopupRef,storePopupShowRef,setStorePopupShowStatus } = useStorePopup()
 const initialTimestamp = ref(new Date().valueOf())
 const userStore = useUserStore()
 const isTitleEllipsisRef = ref(false)
@@ -207,7 +212,7 @@ const tabContentWrapperHeightRef = ref(330)
 const { btnWrapperHeightRef } = useBtnWrapperHeight()
 const { courseDetailReactive, examRoomConfigReactive } = useExamDetail()
 const activeRef = ref(getInitTabName())
-
+const { setStoreUpShowStatus, storeUpShowRef,setStoreShelveShowStatus, storeShelveShowRef,goodsDownList,goodsUpTip } = useStoreAutoDownUp(courseDetailReactive)
 function getInitTabName() {
     if (courseDetailReactive.playType == 1) {
         if (examRoomConfigReactive.enableComment) return TabsNameEnum.Comment

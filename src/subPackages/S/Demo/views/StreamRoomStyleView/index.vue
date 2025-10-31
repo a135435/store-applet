@@ -160,6 +160,8 @@
         <StorePopup v-model:show="storePopupShowRef" :courseDetail="courseDetailReactive" ref="storePopupRef"></StorePopup>
         <DescPopup v-model:show="descPopupShowRef" :courseDetail="courseDetailReactive"></DescPopup>
         <MorePopup v-model:show="moreBtnPopupShowRef" @emitBtn="handlerMoreBtnEmit" :examRoomConfig="examRoomConfigReactive"></MorePopup>
+        <GoodsShelveModal v-model:show="storeShelveShowRef" :list="goodsDownList" @open="setStorePopupShowStatus(true)" />
+        <GoodsUpModal v-model:show="storeUpShowRef" :tip="goodsUpTip" @open="setStorePopupShowStatus(true)" />
    </view>
 </template>
 <script setup lang="ts">
@@ -195,6 +197,9 @@ import { useStorePopup } from "@/subPackages/S/Demo/hooks/useStorePopup";
 import { CommentTypeEnum } from "@/services/api/S/comments";
 import { createCacheStorage } from "@/utils/S/cache/storage";
 import { CacheConfig } from "@/utils/S/cache/config";
+import GoodsShelveModal from "@/subPackages/S/Demo/views/StreamRoomStyleView/components/StorePopup/components/GoodsShelveModal/index.vue";
+import GoodsUpModal from "@/subPackages/S/Demo/views/StreamRoomStyleView/components/StorePopup/components/GoodsUpModal/index.vue";
+import { useStoreAutoDownUp } from "@/subPackages/S/Demo/hooks/useStoreAutoDownUp";
 interface CourseStreamRoomStyleViewProps{
     examAnswerStatus?:ExamAnswerStatus,
     isNoAuthComputed?:boolean,
@@ -216,7 +221,8 @@ const {examAnswerStatusReactive} = useAnswerStatus()
 const { btnWrapperDomRef , btnWrapperHeightRef} = useBtnWrapperHeight()
 
 const {isUserBlockedRef,handleCommentSend,eventsPoolListRef} = useComment()
-const {storePopupShowRef,storePopupRef} = useStorePopup()
+const {storePopupShowRef,storePopupRef,setStorePopupShowStatus} = useStorePopup()
+const { setStoreUpShowStatus, storeUpShowRef,setStoreShelveShowStatus, storeShelveShowRef,goodsDownList,goodsUpTip } = useStoreAutoDownUp(courseDetailReactive)
 
 const isCommonPreviewModeRef = ref(true)
 const JMediaRef = ref()

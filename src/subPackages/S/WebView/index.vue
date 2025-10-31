@@ -15,7 +15,6 @@ import { encode as base64Encode } from 'js-base64'
 let srcRef = ref('')
 const userStore = useUserStoreWithoutSetup()
 const userColumn = ref('')
-
 function handleMessage(e){
     console.log(e)
     if(isArray(e.detail.data) && e.detail.data.length){

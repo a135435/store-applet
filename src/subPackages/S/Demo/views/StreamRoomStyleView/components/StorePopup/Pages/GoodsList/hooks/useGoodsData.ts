@@ -22,7 +22,7 @@ export function useGoodsData(modal: Ref<any>) {
   const listFinishedRef = ref<boolean>(false);
   const isLoading = ref<boolean>(false);
 
-  const getGoodsList = async () => {
+  const getGoodsList = async (callback?:()=>void) => {
     try {
       isLoading.value = true;
       loadStatus.value = "loading";
@@ -39,6 +39,12 @@ export function useGoodsData(modal: Ref<any>) {
       let { records, total } = await queryGoodslist(params);
       //过滤非处方
       // records = records.filter(item => item.isPres == 0);
+      records = records.map(item=>{
+        return {
+          ...item,
+          frontName: item.productName || item.frontName,
+        }
+      })
       if (pageVo.current == 1) {
         goodsList.value = records;
       } else {
@@ -48,6 +54,7 @@ export function useGoodsData(modal: Ref<any>) {
       //筛选分类
       getCateListData()
       pageVo.total = Number(total);
+      callback && callback()
     } catch (e) {listFinishedRef
       uni.showToast({ title: `获取失败：${e}`, icon: "none" });
     } finally {

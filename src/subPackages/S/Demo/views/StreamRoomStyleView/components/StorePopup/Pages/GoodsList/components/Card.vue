@@ -1,7 +1,9 @@
 <template>
-  <view class="card">
+  <view class="card" v-if="isShow">
     <view class="card-img">
-      <MaskBanner :is-use-type-mask="true" :type="totalStock == 0 ? 'stock' : null" v-if="totalStock == 0"></MaskBanner>
+      <MaskBanner :is-use-type-mask="true"
+          :type="cardInfo.isPublish === 0 ? 'shelves' : totalStock == 0 ? 'stock' : null"
+          v-if="cardInfo.isPublish === 0 || totalStock == 0"></MaskBanner>
       <image mode="aspectFill" :src="cardInfo.firstImg"></image>
     </view>
     <view class="card-content">
@@ -21,30 +23,55 @@
           </van-button>
         </view>
       </view>
+      <view class="tip" v-if="props.playType == 0 && props.cardInfo.isAutoShelf == 1 && props.cardInfo.isShelfDownTip == 1 && isShowTip">{{
+          autoDowmTip }}</view>
     </view>
   </view>
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed,watch} from 'vue'
 import GoodsTitle from "@/components/GoodsTitle.vue"
+import { useExamStat } from "@/subPackages/S/components/JMedia/hooks/useExamState"
 import PriceContent from "../../../components/PriceContent.vue"
 import { contrastMinPriceSku, filterSkuMinIntegral } from "@/utils/S/storeUtils";
 import MaskBanner from "@/components/MaskBanner/index.vue";
+import { isNumber, isNullOrUnDef } from "@/utils/isUtils";
 import IntegralContent from "@/pages/Category/components/IntegralContent.vue";
-import { GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
+import { GoodsExistIntegralEnum,TipTypeEnum } from "@/enum/goodsTypeEnum";
 const props = withDefaults(defineProps<{
   cardInfo: any,
+  //课程模式 0录播 1直播
+  playType: 0 | 1,
   existIntegral: GoodsExistIntegralEnum,
 }>(), {
   cardInfo: () => ({}),
+  playType: 0,
   existIntegral: GoodsExistIntegralEnum.NotExist
 })
 const emits = defineEmits<{
-  Evbuy: [string]
+  Evbuy: [string],
+  updateDown: [any],
 }>()
+const { setVideoEndOnThisTurn, nowVideoTimeRef } = useExamStat()
+const isShow = ref<boolean>(true)
+const tipTime = ref<number>(0)
+const isShowTip = ref<boolean>(false)
 const btnText = computed(() => {
   return props.existIntegral == GoodsExistIntegralEnum.Exist ? '立即兑换' : '立即购买'
+})
+const autoDowmTip = computed(() => {
+  let result;
+  if (!tipTime.value) {
+    result = ''
+  }
+  //默认提示倒计时
+  if (props.cardInfo.shelfDownTipType == TipTypeEnum.Custom) {
+    result = props.cardInfo.shelfDownTipWord
+  } else {
+    result = `商品还有${tipTime.value}分钟下架，请尽快购买哦！`
+  }
+  return result
 })
 //最小规格数据
 const minSkuInfo = computed(() => {
@@ -80,9 +107,68 @@ const totalStock = computed(() => {
 const handleClick = () => {
   emits('Evbuy', props.cardInfo.id || props.cardInfo.productId)
 }
+const handleUpdate = () => {
+  if(isNullOrUnDef(props.cardInfo.productShelfTime)){
+    return
+  }
+  const nowTime = nowVideoTimeRef.value + 1
+  const shelfDownTipTime = (Number(props.cardInfo.shelfDownTipTime) || 0) * 60
+  const productShelfTime = Number(props.cardInfo.productShelfTime) || 0
+  const productShelfDownTime = Number(props.cardInfo.productShelfDownTime) || 0
+  let downTime = productShelfDownTime
+  if(props.cardInfo.shelfDownType == 1){
+    downTime = productShelfTime + (productShelfDownTime * 60)
+  }
+  const downTimeTip = downTime - shelfDownTipTime
+  if (productShelfTime) {
+    if (nowTime >= productShelfTime) {
+      isShow.value = true
+    } else {
+      isShow.value = false
+    }
+  }
+  if(props.cardInfo.isAutoShelf == 0){
+    return
+  }
+  if (props.cardInfo.isShelfDownTip == 1) {
+    console.log(downTimeTip, '距离下架时');
+    if (nowTime >= downTimeTip) {
+      isShowTip.value = true
+    } else {
+      isShowTip.value = false
+    }
+  }
+  const diffTime = downTime - nowTime
+  console.log(diffTime, 'diffTime');
+  tipTime.value = Math.floor(diffTime / 60) || 1
+  const goodsInfo = {
+    id: props.cardInfo.id,
+    isPublish: 1
+  }
+  if (diffTime <= 0) {
+    isShowTip.value = false
+    goodsInfo.isPublish = 0
+    isShow.value = false
+  }
+  emits('updateDown', goodsInfo)
+  console.log(downTime, '下架时间');
+  console.log(nowTime, '当前时间');
+  console.log(tipTime.value, '分钟');
+}
+if (props.playType == 0) {
+  watch(() => nowVideoTimeRef.value, (val) => {
+    handleUpdate()
+  }, {
+    immediate: true
+  })
+}
 </script>
 
 <style lang="scss" scoped>
+.shelve {
+  filter: opacity(50%);
+  pointer-events: none;
+}
 .card {
   width: 100%;
   background-color: #fff;
@@ -122,6 +208,11 @@ const handleClick = () => {
       color: #fff;
       padding: 4rpx 24rpx;
     }
+  }
+  .tip {
+    margin-top: 4px;
+    color: red;
+    font-size: 12px;
   }
 }
 </style>

@@ -29,6 +29,7 @@
             :courseId="courseDetail.id"
             :courseTitle="courseDetail.title"
             :pageParams="pageParamsMap[curPage]"
+            :playType="courseDetail.playType"
             @changeTitle="changeTitle"
             @changeParams="changeParams"
             @closePopup="handleClose"
@@ -111,9 +112,11 @@ import useCommon from "@/hooks/useCommon";
 const props = withDefaults(defineProps<{
   show: boolean;
   courseDetail:any;
+  videoPlayTime?: number;
 }>(), {
   show: false,
   courseDetail: () => ({}),
+  videoPlayTime: 0,
 });
 const emits = defineEmits<{
   (e: "update:show", value: boolean): void;

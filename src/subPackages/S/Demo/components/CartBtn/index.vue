@@ -4,7 +4,7 @@
             :class="examRoomConfigReactive.roomStyle === RoomStyleEnum.course ? 'cartIcon' : 'cartIcon-stream'"
             @click.stop="openGoodsPopup">
             <image style='width:100%;height:100%;' mode="aspectFill"
-                :src="examRoomConfigReactive.roomStyle === RoomStyleEnum.course ? CourseCartIconSrc : StreamCartIconSrc"
+                :src="examRoomConfigReactive.roomStyle === RoomStyleEnum.course?CourseCartIconSrc:StreamCartIconSrc"
                 alt=""></image>
         </view>
     </template>
@@ -25,6 +25,10 @@ const { examSystemVarReactive } = useExamSystemVar()
 const isShowCartRef = ref(false)
 async function checkCartDisplay() {
     if ((!courseDetailReactive.exclusiveLinkUrl || (courseDetailReactive.exclusiveLinkUrl && !examSystemVarReactive.isOpenExclusive)) && examSystemVarReactive.isOpenMall) {
+        if(courseDetailReactive.isShowProduct === 0){
+            isShowCartRef.value = false;
+            return
+        }
         if (courseDetailReactive.playType == 1) {
             isShowCartRef.value = courseDetailReactive.productSwitch == 1 ? true : false
         }
@@ -62,7 +66,6 @@ onMounted(() => {
 </script>
 <style lang="scss" scoped>
 .cartIcon {
-    cursor: pointer;
     width: 72rpx;
     height: 72rpx;
     border-radius: 50%;
@@ -71,7 +74,7 @@ onMounted(() => {
 
 .cartIcon-stream {
     width: 104rpx;
+    height: 100rpx;
     margin: 0px 6rpx;
-    cursor: pointer;
 }
 </style>

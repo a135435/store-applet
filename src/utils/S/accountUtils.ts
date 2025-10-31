@@ -103,6 +103,7 @@ export async function afterLogin(resp) {
     }
     userStore.setUserInfo(userInfo)
     if (type === 2 && (!userStore.officialState?.listColumnName || userStore.officialState.listColumnName.length < 1)){
+      console.log(' :>> ',userStore);
       let data = await getListColumnName()
       userStore.officialState.listColumnName = data.wxappList
       userStore.officialState.domain = data.domain

@@ -65,7 +65,7 @@
                         @click="()=>closePopup(true)"
                     >
                         <view class="footer-btn">
-                           <span>我知道啦</span>
+                           <span>我知道啦111</span>
                         </view>
                     </van-button>
                 </template>
@@ -79,7 +79,7 @@
                     @click="()=>closePopup(false)"
                 >
                     <view class="footer-btn">
-                        <span>继续学习({{examAnswerStatusReactive.isCanReset?'本轮':''}}还剩{{ 
+                        <span>继续学111习({{examAnswerStatusReactive.isCanReset?'本轮':''}}还剩{{ 
                             examAnswerStatusReactive.isCanReset? 
                             examAnswerStatusReactive.answerMaxCount - courseDetailReactive.answerCount % examAnswerStatusReactive.answerMaxCount  :
                             examAnswerStatusReactive.answerMaxCount - courseDetailReactive.answerCount
@@ -1089,7 +1089,7 @@ async function answerSubmit(valueMap){
                     })
                     popupStatusReactive.isCanClose = true
                     popupStatusReactive.type = JPopupNoticeTypeEnum.answerSuccess
-                    popupStatusReactive.show = true
+                    // popupStatusReactive.show = true
                 }
                
             }
@@ -1136,7 +1136,7 @@ async function answerSubmit(valueMap){
             isAnswerCorrectRef.value = true
             popupStatusReactive.isCanClose = true
             popupStatusReactive.type = JPopupNoticeTypeEnum.answerSuccessNoHB
-            popupStatusReactive.show = true
+            // popupStatusReactive.show = true
         }
         else if(resp && resp === '恭喜答题正确'){
             examAnswerStatusReactive.answerMoney = '0'
