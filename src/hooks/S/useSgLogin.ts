@@ -5,7 +5,7 @@ import { navigateTo } from "@/routes/utils/navigateUtils";
 import { RouteName } from "@/routes/enums/routeNameEnum";
 import { getActualState, getOfficialState } from "@/services/api/S";
 import { getDPStateDetail } from "@/services/api/S/dp";
-import { isNullStringOrNullOrUnDef } from "@/utils/isUtils";
+import { isNullStringOrNullOrUnDef, isObject } from "@/utils/isUtils";
 import {useUserStoreWithoutSetup} from "@/stores/S/user";
 
 export function useSgLogin() {
@@ -65,12 +65,14 @@ export function useSgLogin() {
 
       }
       catch (e) {
+        return Promise.reject(e);
         console.log('e=================', e);
 
       }
 
     }
     catch (e) {
+       return Promise.reject(e);
       console.log('e2=================', e);
     }
   }
@@ -102,6 +104,13 @@ export function useSgLogin() {
       }
       try {
         const stateResp = await getOfficialState(actualStateResp.state)
+         if(!isObject(stateResp)){
+                uni.showToast({
+                  title:  "课程已过期，请重新生成",
+                  icon: "none",
+                });
+                return Promise.reject("课程已过期，请重新生成");
+              }
         const {
           id,
           wxappid,

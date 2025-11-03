@@ -111,11 +111,22 @@ async function handleAfterLogin() {
 onLoad(async (e) => {
     if (e.state) {
         isShowCourseDetailRef.value = true;
-        sgLogin(e.state);
+        try{
+            await sgLogin(e.state);
+        }
+        catch(e){
+            errorInfoRef.value = `${e}`;
+        }
         return
     }else if (e.scene) {
       if (e.scene.substring(0, 3) == "sg_" || e.scene.startsWith('QrLink_')) {
-        await sgLogin(e.scene);
+        try{
+            await sgLogin(e.scene);
+        }
+        catch(e){
+            errorInfoRef.value = `${e}`;    
+        }
+  
         return
       }
     }
