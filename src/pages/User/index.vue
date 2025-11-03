@@ -187,9 +187,9 @@ onLoad(async () => {
 });
 
 onShow(() => {
-  if (sUserStore.miniProgramState && !sUserStore.userInfo) {
-    userStore.setToken('')
-  }
+  // if (sUserStore.miniProgramState && !sUserStore.userInfo) {
+  //   userStore.setToken('')
+  // }
   if (userStore.token) {
     getUserInfoFn();
     getOrderCount();
