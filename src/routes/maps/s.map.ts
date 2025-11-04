@@ -36,7 +36,7 @@ export const S:RoutesMap = {
         }
     },
     [RouteName.RewardCenter]:{
-        "path": "pages/S/RewardCenter/index",
+        "path": "subPackages/S/RewardCenter/index",
         "style": {
             "navigationBarTitleText": "奖励中心",
             "enablePullDownRefresh": false,

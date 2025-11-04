@@ -1,7 +1,7 @@
 import {getRewardInfo,findMemberHb, type FindMemberHbItem} from "@/services/api/S/memberHB"
 import { ref,computed } from "vue"
 import { useUserStoreWithoutSetup } from "@/stores/S/user"
-import { useWXPayMCHConfirm } from "@/pages/S/Demo/hooks/useWXPayMCHConfirm"
+import { useWXPayMCHConfirm } from "@/subPackages/S/Demo/hooks/useWXPayMCHConfirm"
 import { useMessages } from "@/hooks/S/useMessage"
 import { isArray } from "@/utils/isUtils"
 

@@ -29,10 +29,10 @@
 </template>
 <script setup lang="ts">
 import { computed } from 'vue';
-import AnswerCorrectIconSrc from "@/assets/image/popup/correct.png"
+import AnswerCorrectIconSrc from "@/static/images/popup/correct.png"
 // import CorrectBgSrc from "@/assets/image/popup/correctBg.png"
 
-import CloseIconSrc from "@/assets/image/popup/closeBtn.png"
+import CloseIconSrc from "@/subPackages/S/assets/image/popup/closeBtn.png"
 
 type JPopupNoticeProps = {
     show: boolean,

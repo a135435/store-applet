@@ -190,7 +190,7 @@ import { onShareAppMessage } from "@dcloudio/uni-app";
 import { useDemoShareStateState } from "@/subPackages/S/components/DemoShareBtn/useDemoShareStateState";
 
 
-import WXPayMCHConfirm from "@/components/S/WXPayMCHConfirm/index.vue"
+import WXPayMCHConfirm from "@/subPackages/S/WXPayMCHConfirm/index.vue"
 
 import { navigateTo } from "@/routes/utils/navigateUtils";
 import { RouteName } from "@/routes/enums/routeNameEnum";

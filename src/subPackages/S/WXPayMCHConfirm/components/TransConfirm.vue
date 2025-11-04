@@ -51,11 +51,11 @@
 </template>
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
-import NoCoursePlanSrc from "@/assets/image/empty/no_course_plan.png"
+import NoCoursePlanSrc from "@/subPackages/S/assets/image/empty/no_course_plan.png"
 import {useMessages} from "@/hooks/S/useMessage"
 import HBConfirmPopup from "./HBConfirmPopup.vue"
 import { isArray } from "@/utils/isUtils";
-import { useHbCenter } from "@/pages/S/Demo/hooks/useHbCenter";
+import { useHbCenter } from "@/subPackages/S/Demo/hooks/useHbCenter";
 import { onLoad } from "@dcloudio/uni-app";
 
 const courseId = ref('')
