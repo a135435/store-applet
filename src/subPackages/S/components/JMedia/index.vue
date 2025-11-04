@@ -335,21 +335,6 @@ const dateCountdownReactive = reactive({
     countdownText:getDateCountdownText(props.playStartTime),
     timer:null
 })
-watch(()=>courseDetailReactive.vodFileId,(newVal)=>{
-    if(newVal){
-        if(courseDetailReactive.vodAppId && courseDetailReactive.vodFileId){
-            nextTick(()=>{
-                setTimeout(()=>{
-                    const plugin = requirePlugin("vodPlugin");
-                    vePlayerRawVideoElRef.value = plugin.getContext("media-player");
-                })
-
-            })
-
-        }
-
-    }
-},{immediate:true})
 const {
     isNowTimeInStreamInterval,
     steamIntervalDataReative,
