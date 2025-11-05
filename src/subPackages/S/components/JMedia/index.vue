@@ -301,7 +301,7 @@ let streamPlayerInstance
 const userStore = useUserStore()
 
 let _originSrc = props.src
-const mediaSrcRef = ref(props.src)
+const mediaSrcRef = ref()
 const timeStampRef = ref(getDateAfterCalibration().getTime().toString())
 
 const playSecondInfo = {
@@ -317,6 +317,7 @@ const jMediaFSClassComputed = computed(()=>{
 
 watch(()=>[props.src,courseDetailReactive.vodFileId],(newVal)=>{
     let timer
+    mediaSrcRef.value = newVal[0]
     nextTick(()=>{
         timer = setInterval(()=>{
             const plugin = requirePlugin("wx42a6c7531985ecf1");
