@@ -106,22 +106,21 @@ async function handleAfterLogin() {
     }
 }
 
-
-
-onLoad(async (e) => {
-    if (e.state) {
+onLoad(async (options) => {
+    console.log(options,'options=====')
+    if (options.state) {
         isShowCourseDetailRef.value = true;
         try{
-            await sgLogin(e.state);
+            await sgLogin(options.state);
         }
         catch(e){
             errorInfoRef.value = `${e}`;
         }
         return
-    }else if (e.scene) {
-      if (e.scene.substring(0, 3) == "sg_" || e.scene.startsWith('QrLink_')) {
+    }else if (options.scene) {
+      if (options.scene.substring(0, 3) == "sg_" || options.scene.startsWith('QrLink_')) {
         try{
-            await sgLogin(e.scene);
+            await sgLogin(options.scene);
         }
         catch(e){
             errorInfoRef.value = `${e}`;    
@@ -141,11 +140,12 @@ onLoad(async (e) => {
     const _token = authStorage.get("value");
     const _wxappid = authStorage.get("wxappid");
 
+    console.log(userStore,'userStore')
     if (_token && _wxappid == userStore.officialState.appId) {
         try {
             const resp = await refreshUserInfo()
             await afterLogin(resp)
-            if (e.userColumn === 'true'){
+            if (options.userColumn === 'true'){
               await switchTab({
                 url: RouteName.User,
               });
@@ -195,7 +195,7 @@ onLoad(async (e) => {
                 await randomSleep(100, 150)
                 const resp = await getWXUserInfo(loginParams)
                 await afterLogin(resp)
-                if (e.userColumn === 'true'){
+                if (options.userColumn === 'true'){
                   await switchTab({
                     url: RouteName.User,
                   });
@@ -223,9 +223,6 @@ onLoad(async (e) => {
             });
         }
     }
-
-
-
 })
 
 </script>

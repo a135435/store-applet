@@ -188,7 +188,8 @@ import {JAnswerPointAndHbTypeEnum} from "@/subPackages/S/components/JAnswerPoint
 
 import {JPointsNoticeV2TypeEnum} from "@/subPackages/S/components/JPointNoticeV2/type";
 import { isAfterCourseSyncReturn, isAlreadyGetHBTodayReturn, isHBAndPointsReturn, isNewHBRulesBanedReturn, isOldHBRulesBanedReturn } from './utils/answerReturnAssert';
-import { onShareAppMessage } from "@dcloudio/uni-app";
+import { onShareAppMessage,onShow } from "@dcloudio/uni-app";
+import { useStorePopup } from "@/subPackages/S/Demo/hooks/useStorePopup";
 import { useDemoShareStateState } from "@/subPackages/S/components/DemoShareBtn/useDemoShareStateState";
 const activitityOperationRef = ref()
 const JAnswerPointAndHbPopupRef = ref();
@@ -210,6 +211,7 @@ const JPointsNoticeV2Reactive = reactive({
 
 
 const isCanShowExamDetailRef = ref(false)
+const {storePopupShowRef,storePopupRef,setStorePopupShowStatus} = useStorePopup()
 export interface ExamAnswerStatus{
     //视频是否完播
     isMediaEnd: boolean;
@@ -1273,6 +1275,9 @@ onShareAppMessage(()=>{
   return {
     promise:_promise
   }
+})
+onShow(()=>{
+    setStorePopupShowStatus(false)
 })
 </script>
 <style scoped lang="less">

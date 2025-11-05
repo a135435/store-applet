@@ -167,6 +167,7 @@
 <script setup lang="ts">
 
 import { onBeforeMount, onMounted, ref, watch,provide , computed} from "vue";
+import { onShow } from "@dcloudio/uni-app";
 import { useExamDetail} from "@/hooks/S/useExamDeatil"
 import type { ExamAnswerStatus } from "../../hooks/useExamAnswerStatus";
 import { MediaEventEnum } from "@/subPackages/S/components/JMedia/hooks/useMedia";
@@ -310,7 +311,6 @@ const isShowShareBtnComputed = computed(()=>{
     return userStore.userInfo.type == RoleTypeEnum.Admin && userStore.userInfo.id == stateCache.gmId
   }
 })
-
 </script>
 <style scoped lang="less">
 @import "./style/index.less";

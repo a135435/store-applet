@@ -25,7 +25,7 @@ function handleMessage(e){
             redirectTo({
               url:RouteName.Check,
               props:{
-                userColumn:userColumn.value
+                userColumn:userColumn.value,
               }
             })
         }
@@ -50,6 +50,7 @@ onLoad((e)=>{
 })
 
 onShow((options) => {
+  console.log('webview onShow')
   const appId = userStore.officialState.appId
   console.log(appId)
   console.log(userStore.officialState.officalAuthMap)
