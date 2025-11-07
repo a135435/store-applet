@@ -152,7 +152,7 @@
 				</view>
 			</view>
 		</view>
-
+		<UnableDeliver v-model:show="showUnableDeliver" :errList="errList" />
 	</view>
 </template>
 
@@ -166,6 +166,7 @@ import { CreateOrder, GetRequestNo } from "@/services/api/payment";
 import { placeCreateOrder } from "@/services/api/placeOrder"
 import preMessage from "@/subPackages/Order/components/preMessage.vue"
 import prescriptionOrderSteps from "@/subPackages/Order/components/prescriptionOrderSteps.vue"
+import UnableDeliver from "@/subPackages/Order/components/unableDeliver.vue"
 import { GetPresctiptDetail } from '@/services/api/prescription';
 import { navigateTo, redirectTo } from '@/routes/utils/navigateUtils';
 import { RouteName } from '@/routes/enums/routeNameEnum';
@@ -364,7 +365,7 @@ const payFn = async () => {
 		needIdCard:needIdCard.value,
 		idNo:idNo.value
 	}
-	reuseNum.value = 0
+	// reuseNum.value = 0
 	uni.showLoading({ mask: true,title:'正在提交订单...' })
 	// 判断是否是代下单
 	if (placeOrder.value == '1') {
@@ -448,10 +449,26 @@ const integralGoodsOrder = (createOrderData) => {
 	})
 }
 
+const showUnableDeliver = ref(false)
+const errList = ref<string[]>([])
 // 重复两次才报错
 const isTwo409 = (err) => {
-	// 重复两次就提示错误
-	if (err.data?.code === "409") {
+	console.log(err,'?????????????????');
+	if (err.data?.code === "50011") {
+		uni.hideLoading()
+		showUnableDeliver.value = true
+		const list = []
+		err.data.data.forEach(item => {
+			list.push(productStr(item))
+		})
+		console.log(list,'listlistlistlistlist');
+		
+		errList.value = list
+		// errList.value = err.data.data
+	}else if (err.data?.code === "409") {
+		
+		console.log(reuseNum.value,'reuseNum.value'	);
+		// 重复两次就提示错误
 		if (reuseNum.value < 1) {
 			reuseNum.value++
 			GetRequestNoFn()

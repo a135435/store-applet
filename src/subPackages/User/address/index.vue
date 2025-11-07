@@ -1,8 +1,18 @@
 <template>
 	<view class="address">
+		<!-- <view class="weChatAddress" @click="getWeChatAddress" >
+			<image
+				:src="weChatIcon"
+				mode="scaleToFill"
+			/>
+			获取微信收货地址
+			<view class="arrow" >
+				<van-icon name="arrow"  color="#11B542" />
+			</view>
+		</view> -->
 		<van-radio-group :value="radio"  >
 			<view class="addressItem" v-for="(item, index) in addressArr" :key="index">
-				<view class="itemInfo" @click="addAddress(AddressTypeEnum.edit,item)" >
+				<view class="itemInfo" @click="addAddressFn(AddressTypeEnum.edit,item)" >
 					<view class="infoUser">
 						<view class="infoLeft">
 							<view class="name">{{ item.name }}</view>
@@ -40,22 +50,24 @@
 			</view>
 		</view>
 		<view class="footerBtn" v-if="userStore.token" >
-			<van-button @click="addAddress(AddressTypeEnum.add)" round type="primary">添加新地址</van-button>
+			<van-button @click="addAddressFn(AddressTypeEnum.add)" round type="primary">添加新地址</van-button>
 		</view>	
 	</view>
 </template>  
 
 <script lang="ts" setup >
 import { ref, reactive, computed } from 'vue';
-import { getAddressList , deleteAddress , defaultAddress  } from '@/services/api/user';
+import { getAddressList , deleteAddress , defaultAddress, addAddress  } from '@/services/api/user';
 import { getPlaceOrderAddressList , deletePlaceOrderAddress  } from '@/services/api/placeOrder';
 import { onShow , onReachBottom , onLoad } from "@dcloudio/uni-app";
 import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
 import { AddressTypeEnum } from '@/enum/userTypeEnum';
 import emptyAddress from "@/static/images/user/emptyAddress.png";
+import weChatIcon from "@/static/images/user/weChat.png";
 import { navigateTo , navigateBack } from '@/routes/utils/navigateUtils';
 import { RouteName } from '@/routes/enums/routeNameEnum';
 const userStore = useUserInfoStoreWithoutSetup();
+
 
 onShow(() => {
 	if (userStore.token) {
@@ -163,7 +175,7 @@ const deleteAddressFn = (id:string) => {
 	})
 }
 
-const addAddress = (type:string,info={}) => {
+const addAddressFn = (type:string,info={}) => {
 	if (typePath.value === AddressTypeEnum.orderAdd && type === AddressTypeEnum.edit) {
 		uni.$emit('getAddress', info)
 		navigateBack()
@@ -190,12 +202,73 @@ const editAddress = (info={}) => {
 	})
 }
 
+/** 获取微信地址 */
+const getWeChatAddress = () => {
+	console.log('getWeChatAddress');
+	
+	wx.chooseAddress({
+		success: (res) => {
+			console.log(res);
+			
+			useWeChatAddress(res)
+		},
+		fail: (err) => {
+			console.log(err,'err');
+		}
+	})
+}
+
+/** 使用微信地址新建地址 */
+const useWeChatAddress = (data) => {
+	const params = {
+		name:data.userName,
+		mobile:data.telNumber,
+		province:data.provinceName,
+		cityName:data.cityName,
+		area:data.countyName,
+		town:data.streetName,
+		address:data.detailInfoNew,
+		isDefault:0,
+	}
+	addAddress(params).then(res => {
+		uni.showToast({
+			title:'添加成功',
+			icon: 'none',
+		})
+	}).catch(err => {
+		uni.showToast({
+			title:err,
+			icon: 'none',
+		})
+	})
+}
+
 </script>
 
 <style lang="scss" scoped >
 .address {
 	padding: 20rpx;
 	padding-bottom: 160rpx;
+	.weChatAddress{
+		display: flex;
+		font-size: 32rpx;
+		color: #11B542;
+		align-items: center;
+		margin-bottom: 20rpx;
+		background: linear-gradient(90deg, #D4F8DE 0%, #FEFFFF 100%);
+		padding: 20rpx;
+		box-sizing: border-box;
+		margin-bottom: 20rpx;
+		border-radius: 16rpx;
+		image{
+			width: 48rpx;
+			height: 48rpx;
+			margin-right: 24rpx;
+		}
+		.arrow{
+			margin-left: auto;
+		}
+	}
 	.addressItem {
 		margin-bottom: 20rpx;
 		background: #fff;
