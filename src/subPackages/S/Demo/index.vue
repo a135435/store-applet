@@ -538,6 +538,7 @@ onMounted(async ()=>{
 })
 onBeforeMount(async()=>{
     stopCheckCourseEndTimer()
+    isKickedOutRef.value = true 
     if(courseDetailReactive.playType === 1){
         try{
             await enterOrExitLive(courseDetailReactive.courseTplId,0,courseDetailReactive.isCloudStream)

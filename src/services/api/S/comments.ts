@@ -77,7 +77,7 @@ export function getCourseComment(params:GetCommentParams){
 }
 
 export function getLiveComment(params:{
-    courseId:string,
+    courseId?:string,
     courseTplId?:string,
     searchMills:number
 }){
