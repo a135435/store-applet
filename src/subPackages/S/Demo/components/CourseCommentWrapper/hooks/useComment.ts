@@ -413,7 +413,7 @@ export function useComment(){
             catch(e){}
             imLiveInstance = new IMLiveInstance(
                 courseDetailReactive.courseTplId,
-                "ICvNYfxdDIz0EWYc",
+                courseDetailReactive.imGroupId,
                 courseDetailReactive.playEndTime,
                 courseDetailReactive.isCloudStream?1:0,
                 getIMComment,
