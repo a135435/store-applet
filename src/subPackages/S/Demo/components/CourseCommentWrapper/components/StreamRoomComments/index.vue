@@ -30,7 +30,7 @@
                 (courseDetailReactive.playType == 0) &&
                 ((userStore.userInfo.type == RoleTypeEnum.Dealer && comment.memberId !== userStore.userInfo.id && comment.groupMgrId != CommentUserEnum.Streamer && comment.groupMgrId != CommentUserEnum.StreamMgr) ||
                 (userStore.userInfo.type == RoleTypeEnum.Admin && comment.memberId !== userStore.userInfo.id && comment.groupMgrId == userStore.userInfo.id))' class="opt">
-                    <img style='width:20px;height:20px;' :src="DeleteIconSrc" alt="" @click="()=>optHandler(comment)">
+                    <image style='width:20px;height:20px;' :src="DeleteIconSrc" alt="" @click="()=>optHandler(comment)"></image>
                 </view>
         
                 <!-- <view class="opt">
@@ -40,7 +40,7 @@
             </li> 
         </ul>
     </scroll-view>
-    <van-action-sheet v-model:show="actionSheetShowRef" :actions="actions" @select="onSelect" cancel-text="取消"/>
+    <van-action-sheet v-model:show="actionSheetShowRef" :actions="actions" @select="onSelect" cancel-text="取消"  @cancel="cancelHandler"/>
    
 </template>
 <script setup lang="ts">
@@ -48,7 +48,7 @@ import { getCurrentInstance, ref } from "vue";
 import type{ CommentProps, CommentEmits} from "../../index.vue"
 import { CommentTypeEnum, CommentUserEnum,type GetCommentResponseItem } from "@/services/api/S/comments";
 import { useUserStore } from "@/stores/S/user";
-import DeleteIconSrc from "@/static/images/stream/deleted_stream.png"
+import DeleteIconSrc from "@/subPackages/S/assets/image/stream/deleted_stream.png"
 import AvatarImgSrc from "@/static/images/user/defaultAvatar.jpg"
 import {changeWXAvatarUrl} from "@/utils/S/http/urlUtils"
 import { RoleTypeEnum } from "@/enum/S/role";
@@ -82,6 +82,7 @@ function optHandler(comment:GetCommentResponseItem){
 }
 function cancelHandler(){
     _tempCommentInfo = undefined
+    actionSheetShowRef.value = false;
 }
 
 

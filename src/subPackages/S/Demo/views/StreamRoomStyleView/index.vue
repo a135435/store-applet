@@ -160,17 +160,20 @@
         <StorePopup v-model:show="storePopupShowRef" :courseDetail="courseDetailReactive" ref="storePopupRef"></StorePopup>
         <DescPopup v-model:show="descPopupShowRef" :courseDetail="courseDetailReactive"></DescPopup>
         <MorePopup v-model:show="moreBtnPopupShowRef" @emitBtn="handlerMoreBtnEmit" :examRoomConfig="examRoomConfigReactive"></MorePopup>
+        <GoodsShelveModal v-model:show="storeShelveShowRef" :list="goodsDownList" @open="setStorePopupShowStatus(true)" />
+        <GoodsUpModal v-model:show="storeUpShowRef" :tip="goodsUpTip" @open="setStorePopupShowStatus(true)" />
    </view>
 </template>
 <script setup lang="ts">
 
 import { onBeforeMount, onMounted, ref, watch,provide , computed} from "vue";
+import { onShow } from "@dcloudio/uni-app";
 import { useExamDetail} from "@/hooks/S/useExamDeatil"
 import type { ExamAnswerStatus } from "../../hooks/useExamAnswerStatus";
 import { MediaEventEnum } from "@/subPackages/S/components/JMedia/hooks/useMedia";
 import{ RoleTypeEnum } from "@/enum/S/role";
-import AnswerIconSrc from "@/static/images/stream/answerIcon.png"
-import MoreIconSrc from "@/static/images/stream/more.png"
+import AnswerIconSrc from "@/subPackages/S/assets/image/stream/answerIcon.png"
+import MoreIconSrc from "@/subPackages/S/assets/image/stream/more.png"
 import DemoShareBtn from '@/subPackages/S/components/DemoShareBtn/index.vue'
 import QuestionsPopup from "./components/QuestionsPopup/index.vue"
 import WXOfficalStatus from "./components/WXOfficalStatus/index.vue"
@@ -195,6 +198,9 @@ import { useStorePopup } from "@/subPackages/S/Demo/hooks/useStorePopup";
 import { CommentTypeEnum } from "@/services/api/S/comments";
 import { createCacheStorage } from "@/utils/S/cache/storage";
 import { CacheConfig } from "@/utils/S/cache/config";
+import GoodsShelveModal from "@/subPackages/S/Demo/views/StreamRoomStyleView/components/StorePopup/components/GoodsShelveModal/index.vue";
+import GoodsUpModal from "@/subPackages/S/Demo/views/StreamRoomStyleView/components/StorePopup/components/GoodsUpModal/index.vue";
+import { useStoreAutoDownUp } from "@/subPackages/S/Demo/hooks/useStoreAutoDownUp";
 interface CourseStreamRoomStyleViewProps{
     examAnswerStatus?:ExamAnswerStatus,
     isNoAuthComputed?:boolean,
@@ -216,7 +222,8 @@ const {examAnswerStatusReactive} = useAnswerStatus()
 const { btnWrapperDomRef , btnWrapperHeightRef} = useBtnWrapperHeight()
 
 const {isUserBlockedRef,handleCommentSend,eventsPoolListRef} = useComment()
-const {storePopupShowRef,storePopupRef} = useStorePopup()
+const {storePopupShowRef,storePopupRef,setStorePopupShowStatus} = useStorePopup()
+const { setStoreUpShowStatus, storeUpShowRef,setStoreShelveShowStatus, storeShelveShowRef,goodsDownList,goodsUpTip } = useStoreAutoDownUp(courseDetailReactive)
 
 const isCommonPreviewModeRef = ref(true)
 const JMediaRef = ref()
@@ -304,7 +311,6 @@ const isShowShareBtnComputed = computed(()=>{
     return userStore.userInfo.type == RoleTypeEnum.Admin && userStore.userInfo.id == stateCache.gmId
   }
 })
-
 </script>
 <style scoped lang="less">
 @import "./style/index.less";

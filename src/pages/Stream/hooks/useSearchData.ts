@@ -8,6 +8,7 @@ import { getOfficialState, generateTokenForMall } from "@/services/api/S";
 import { refreshUserInfo } from "@/services/api/S/account";
 import { parseUrlParams } from "@/utils/urlUtils";
 import { useCommon } from "@/hooks";
+import { isObject } from "@/utils/S/isUtils";
 
 interface PageVo {
   current: number;
@@ -165,6 +166,13 @@ export function useSearchData(modal: Ref<any>) {
   async function convertActualState(state: string) {
     try {
       const stateResp = await getOfficialState(state);
+      if(!isObject(stateResp)){
+        uni.showToast({
+          title:  "课程已过期，请重新生成",
+          icon: "none",
+        });
+        return Promise.reject("课程已过期，请重新生成");
+      }
       const {
         id,
         wxappid,

@@ -18,7 +18,7 @@
             :refresher-triggered="isPullLoadingRef" :refresher-threshold="100" @refresherrefresh="onRefresh"
             class="content-wrapper" @scrolltolower="loadGoodsData">
             <view class="card-info" v-for="item in tempGoodsList" @click="handleDetail(item)" :key="item.id">
-                <Card :exist-integral="convertIntegralType(item.productType)"
+                <Card @updateDown="handleUpdateDown" :playType="playType" :exist-integral="convertIntegralType(item.productType)" :videoPlayTime="videoPlayTime"
                     :card-info="item" @Evbuy="handleBuy" />
             </view>
             <LoadLoading :show="isLoading" :status="loadStatus" />
@@ -47,10 +47,14 @@ const props = withDefaults(defineProps<{
     pageParams: any,
     curPage: number,
     courseTplId: string,
+    playType: 0 | 1,
+    videoPlayTime: number
 }>(), {
     pageParams: null,
     courseTplId: null,
+    playType:0,
     curPage: 1,
+    videoPlayTime: 0
 })
 const initParams = {
     keyword: '',
@@ -141,6 +145,14 @@ const handleBuy = (id: string) => {
     }
     saveFn((info: any) => {
         handleRefresh(info)
+    })
+}
+//修改下架状态
+const handleUpdateDown = ({id, isPublish}) => {
+    tempGoodsList.value.forEach(item=>{
+        if(item.id == id){
+           item.isPublish = isPublish
+        }
     })
 }
 //点击分类

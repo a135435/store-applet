@@ -359,14 +359,15 @@ const dialogAffirm = () => {
     tipShow.value = false;
     
     if (isLiveStream.value && showBackDialog.value ) {
-        wx.exitMiniProgram({
-            success:(res)=>{
-                console.log('关闭成功',res);
-            },
-            fail:(err)=>{
-                console.log('关闭失败',err);
-            }
-        })
+        // wx.exitMiniProgram({
+        //     success:(res)=>{
+        //         console.log('关闭成功',res);
+        //     },
+        //     fail:(err)=>{
+        //         console.log('关闭失败',err);
+        //     }
+        // })
+        arrowLeftHander()
     }else{
         wxPayFn()
     }

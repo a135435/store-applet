@@ -397,7 +397,7 @@ const orderCode = ref('')
 const memberCreateOrder = (createOrderData) => {
     CreateOrder(createOrderData, requestNo.value).then((res) => {
         // 跳转到收银台页面	
-        redirectToUrl('Pay', { orderCode: res })
+        jumpToUrl('Pay', { orderCode: res })
         isLoading.value = false
     }).catch((err) => { 
         isTwo409(err)
@@ -410,7 +410,7 @@ const createPlaceOrder = (createOrderData) => { }
 const integralGoodsOrder = (createOrderData) => {
     CreatePointOrder(createOrderData, requestNo.value).then(res => {
         const url = res.payType == 4 ? 'OrderDetail' : 'Pay'
-        redirectToUrl(url, { orderCode: res.code, isIntegral: GoodsExistIntegralEnum.Exist })
+        jumpToUrl(url, { orderCode: res.code, isIntegral: GoodsExistIntegralEnum.Exist })
         isLoading.value = false
     }).catch(err => {
         isTwo409(err)

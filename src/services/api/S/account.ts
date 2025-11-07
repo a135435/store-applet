@@ -23,6 +23,46 @@ export const enum AccountApi{
     allowDrainage = '/applet/miniProgram/allowDrainage'
   }
 
+
+export const enum QWSDKConfigTicketTypeEnum{
+  corpTicket = 0,
+  agentTicket = 1
+}
+
+export interface GetJSSDKConfigResponse{
+  "signature": "string",
+  "nonceStr": "string",
+  "url": "string",
+  "timestamp": "string"
+}
+
+interface GetQWSDKConfigParams{
+  "url": string,
+  "corpId": string,
+  "jsapiTicketType": QWSDKConfigTicketTypeEnum,
+}
+
+export function getQWSDKConfig(params:GetQWSDKConfigParams){
+  return JRequest.post<GetJSSDKConfigResponse>({
+    url: sPlatformUrl(AccountApi.getQWSDKConfig),
+    params:{
+      data:params
+    }
+  });
+}
+
+export function getJSSDKConfig(url:string){
+  return JRequest.post<GetJSSDKConfigResponse>({
+    url: sPlatformUrl(AccountApi.getJSSDKConfig),
+    params:{
+      data:{
+        url
+      }
+    }
+  });
+}
+
+
   export async function refreshUserInfo(){
     return JRequest.post({
         url: sPlatformUrl(AccountApi.refreshUserInfo),
@@ -73,7 +113,16 @@ type GetUserInfoParams = {
       url: sPlatformUrl(AccountApi.getUserInfo),
       params:{data:params},
       requestConfig: {
-        withToken: false,
+        withToken: true,
       },
     });
   }
+
+  export function signUp(
+  params:{state:string,name?:string,mobile?:string}
+){
+  return JRequest.post({
+    url: sPlatformUrl(AccountApi.signUp),
+    params:{data:params},
+  });
+}

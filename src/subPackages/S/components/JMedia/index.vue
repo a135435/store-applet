@@ -166,12 +166,13 @@
             </view>
         </view>
     </view>
-    <van-popup v-model:show="showPickerRef" round position="bottom">
+    <van-popup v-model:show="showPickerRef" round position="bottom" @click-overlay="showPickerRef = false">
         <van-picker
             title="倍速"
             :columns="speedOptions"
             @cancel="showPickerRef = false"
             @confirm="onSelect"
+            :show-toolbar="true"
         />
     </van-popup>
 </template>
@@ -301,7 +302,7 @@ let streamPlayerInstance
 const userStore = useUserStore()
 
 let _originSrc = props.src
-const mediaSrcRef = ref(props.src)
+const mediaSrcRef = ref()
 const timeStampRef = ref(getDateAfterCalibration().getTime().toString())
 
 const playSecondInfo = {
@@ -317,6 +318,7 @@ const jMediaFSClassComputed = computed(()=>{
 
 watch(()=>[props.src,courseDetailReactive.vodFileId],(newVal)=>{
     let timer
+    mediaSrcRef.value = newVal[0]
     nextTick(()=>{
         timer = setInterval(()=>{
             const plugin = requirePlugin("wx42a6c7531985ecf1");
@@ -335,21 +337,6 @@ const dateCountdownReactive = reactive({
     countdownText:getDateCountdownText(props.playStartTime),
     timer:null
 })
-watch(()=>courseDetailReactive.vodFileId,(newVal)=>{
-    if(newVal){
-        if(courseDetailReactive.vodAppId && courseDetailReactive.vodFileId){
-            nextTick(()=>{
-                setTimeout(()=>{
-                    const plugin = requirePlugin("vodPlugin");
-                    vePlayerRawVideoElRef.value = plugin.getContext("media-player");
-                })
-
-            })
-
-        }
-
-    }
-},{immediate:true})
 const {
     isNowTimeInStreamInterval,
     steamIntervalDataReative,
@@ -1185,8 +1172,9 @@ const speedTextRef = computed(()=>{
     return '1.0x'
 })
 
-const onSelect = ({selectedOptions}:{selectedOptions:Array<SelectedOptions>}) => {
-    playStatusReactive.speed = selectedOptions[0].value
+const onSelect = (e) => {
+    const selectedOption = e.detail.value
+    playStatusReactive.speed = selectedOption.value
     showPickerRef.value = false
 }
 

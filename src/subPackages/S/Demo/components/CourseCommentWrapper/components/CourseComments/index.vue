@@ -15,7 +15,7 @@
             >
                 <view class="comment-wrapper">
                     
-                    <img class='avatar' :src="comment.img && comment.img != '0'?changeWXAvatarUrl(comment.img):AvatarImgSrc" alt="">
+                    <image class='avatar' :src="comment.img && comment.img != '0'?changeWXAvatarUrl(comment.img):AvatarImgSrc" alt=""></image>
                     <view class="content-wrapper">
                         <view class="userInfo">
                             <span
@@ -46,7 +46,7 @@
                                 ' 
                                 class="opt"
                             >
-                                <img :src="DeleteIconSrc" alt="" @click="()=>optHandler(comment)">
+                                <image :src="DeleteIconSrc" alt="" @click="()=>optHandler(comment)"></image>
                             </view>
                         </view>
                         <view class="atInfo" v-if="comment.atReceiver && comment.atContent">
@@ -82,7 +82,7 @@ import type{ CommentProps, CommentEmits} from "../../index.vue"
 import { CommentTypeEnum, CommentUserEnum,type GetCommentResponseItem } from "@/services/api/S/comments";
 import CourseCommentInput from "../CourseCommentInput/index.vue"
 import EmptyCourse from "@/static/images/empty/no_comment.png"
-import DeleteIconSrc from "@/static/images/stream/deleted.png"
+import DeleteIconSrc from "@/subPackages/S/assets/image/stream/deleted.png"
 import { useUserStore } from "@/stores/S/user";
 import AvatarImgSrc from "@/static/images/user/defaultAvatar.jpg"
 import {changeWXAvatarUrl} from "@/utils/S/http/urlUtils"
@@ -102,10 +102,10 @@ const actions = [
       { name: '删除并禁言',value:CommentTypeEnum.deleteAndBlock },
 ];
 let _tempCommentInfo:GetCommentResponseItem
-function onSelect(item){
+function onSelect(e){
     actionSheetShowRef.value = false;
     emits('sendCourseComment',{
-        type:item.value,
+        type:e.detail.value,
         id:_tempCommentInfo.id,
     })
 }
@@ -115,6 +115,7 @@ function optHandler(comment:GetCommentResponseItem){
 }
 function cancelHandler(){
     _tempCommentInfo = undefined
+    actionSheetShowRef.value = false;
 }
 
 watch(()=>props.commentList,(newVal)=>{
@@ -211,7 +212,7 @@ watch(()=>props.commentList,(newVal)=>{
             right: -7px;
             width: 20px;
             height: 20px;
-            img{
+            image{
                 width: 100%;
                 height: 100%;
             }

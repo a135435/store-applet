@@ -1,4 +1,4 @@
-import TIM, { type ChatSDK } from '@tencentcloud/chat';
+// import TIM, { type ChatSDK } from '@tencentcloud/chat';
 // import TIMUploadPlugin from 'tim-upload-plugin';
 import { isArray, isFunction, isNullOrUnDef } from "@/utils/isUtils"
 // const  { isArray, isFunction, isNullOrUnDef }  = await import("@/utils/isUtils")
@@ -38,10 +38,10 @@ export class IMSDK{
     }
     /**初始化 */
     protected async _initIM(){
-        this.IMS_status = { status: IMServiceStatusEnum.isNotReady };
-        this._instance = TIM.create({ SDKAppID:this.sdkConfig.SDK_APP_ID })
-        // this._instance.registerPlugin({'tim-upload-plugin': TIMUploadPlugin})
-        this.bindIMSDkEvent()
+        // this.IMS_status = { status: IMServiceStatusEnum.isNotReady };
+        // this._instance = TIM.create({ SDKAppID:this.sdkConfig.SDK_APP_ID })
+        // // this._instance.registerPlugin({'tim-upload-plugin': TIMUploadPlugin})
+        // this.bindIMSDkEvent()
     //    await this.login(this.sdkConfig.userID,this.sdkConfig.userSig)
     }
     
@@ -53,15 +53,15 @@ export class IMSDK{
     /**退出IM **/
     async logout(){
         try{
-            this._instance.off(TIM.EVENT.SDK_READY,()=>{} );
-            this._instance.off(TIM.EVENT.SDK_NOT_READY,()=>{} );
-            this._instance.off(TIM.EVENT.KICKED_OUT,()=>{} );
-            this._instance.off(TIM.EVENT.MESSAGE_RECEIVED,()=>{});
-            this._instance.off(TIM.EVENT.NET_STATE_CHANGE,()=>{});
-            await this._instance.destroy();
-            // 清除自定义监听事件
-            this.clearEventListeners();
-            this._instance = null
+            // this._instance.off(TIM.EVENT.SDK_READY,()=>{} );
+            // this._instance.off(TIM.EVENT.SDK_NOT_READY,()=>{} );
+            // this._instance.off(TIM.EVENT.KICKED_OUT,()=>{} );
+            // this._instance.off(TIM.EVENT.MESSAGE_RECEIVED,()=>{});
+            // this._instance.off(TIM.EVENT.NET_STATE_CHANGE,()=>{});
+            // await this._instance.destroy();
+            // // 清除自定义监听事件
+            // this.clearEventListeners();
+            // this._instance = null
         }
         catch(err){
             console.error('登出异常:', err); 
@@ -99,29 +99,29 @@ export class IMSDK{
 
     /**初始事件监听 */
     private bindIMSDkEvent(){
-        this._instance.on(TIM.EVENT.SDK_READY,()=>{
-            this.IMS_status.status = IMServiceStatusEnum.Ready
-            this.emits(IMLiveEventEnum.SDK_READY);
-        } );
-        this._instance.on(TIM.EVENT.SDK_NOT_READY,()=>{
-            this.IMS_status.status = IMServiceStatusEnum.isNotReady
-            this.emits(IMLiveEventEnum.SDK_NOT_READY);
-        } );
-        this._instance.on(TIM.EVENT.MESSAGE_RECEIVED,(event)=>{
-            this.emits(IMLiveEventEnum.MESSAGE_RECEIVED, [event.data]);
-        });
-        this._instance.on(TIM.EVENT.KICKED_OUT,(event)=>{
-            this.emits(IMLiveEventEnum.KICKED_OUT);
-        });
-        this._instance.on(TIM.EVENT.NET_STATE_CHANGE, (event: any) => {
-            const state  = event.data.state === TIM.TYPES.NET_STATE_DISCONNECTED ? IMNetworkStateEnum.NET_STATE_DISCONNECTED 
-            : event.data.state === TIM.TYPES.NET_STATE_CONNECTED ? IMNetworkStateEnum.NET_STATE_CONNECTED:'';
-            this.emits(IMLiveEventEnum.NET_STATE_CHANGE, [state]);
-        });
-        /** 会话列表变动回调 */
-        this._instance.on(TIM.EVENT.CONVERSATION_LIST_UPDATED, (event: any) => {
-            this.emits(IMLiveEventEnum.CONVERSATION_LIST_UPDATED, [event.data]);
-        });
+        // this._instance.on(TIM.EVENT.SDK_READY,()=>{
+        //     this.IMS_status.status = IMServiceStatusEnum.Ready
+        //     this.emits(IMLiveEventEnum.SDK_READY);
+        // } );
+        // this._instance.on(TIM.EVENT.SDK_NOT_READY,()=>{
+        //     this.IMS_status.status = IMServiceStatusEnum.isNotReady
+        //     this.emits(IMLiveEventEnum.SDK_NOT_READY);
+        // } );
+        // this._instance.on(TIM.EVENT.MESSAGE_RECEIVED,(event)=>{
+        //     this.emits(IMLiveEventEnum.MESSAGE_RECEIVED, [event.data]);
+        // });
+        // this._instance.on(TIM.EVENT.KICKED_OUT,(event)=>{
+        //     this.emits(IMLiveEventEnum.KICKED_OUT);
+        // });
+        // this._instance.on(TIM.EVENT.NET_STATE_CHANGE, (event: any) => {
+        //     const state  = event.data.state === TIM.TYPES.NET_STATE_DISCONNECTED ? IMNetworkStateEnum.NET_STATE_DISCONNECTED 
+        //     : event.data.state === TIM.TYPES.NET_STATE_CONNECTED ? IMNetworkStateEnum.NET_STATE_CONNECTED:'';
+        //     this.emits(IMLiveEventEnum.NET_STATE_CHANGE, [state]);
+        // });
+        // /** 会话列表变动回调 */
+        // this._instance.on(TIM.EVENT.CONVERSATION_LIST_UPDATED, (event: any) => {
+        //     this.emits(IMLiveEventEnum.CONVERSATION_LIST_UPDATED, [event.data]);
+        // });
     }
     /** 添加事件监听 */
     on(event:IMLiveEventEnum,callback:Function){

@@ -65,7 +65,7 @@
                         @click="()=>closePopup(true)"
                     >
                         <view class="footer-btn">
-                           <span>我知道啦</span>
+                           <span>我知道啦111</span>
                         </view>
                     </van-button>
                 </template>
@@ -79,7 +79,7 @@
                     @click="()=>closePopup(false)"
                 >
                     <view class="footer-btn">
-                        <span>继续学习({{examAnswerStatusReactive.isCanReset?'本轮':''}}还剩{{ 
+                        <span>继续学111习({{examAnswerStatusReactive.isCanReset?'本轮':''}}还剩{{ 
                             examAnswerStatusReactive.isCanReset? 
                             examAnswerStatusReactive.answerMaxCount - courseDetailReactive.answerCount % examAnswerStatusReactive.answerMaxCount  :
                             examAnswerStatusReactive.answerMaxCount - courseDetailReactive.answerCount
@@ -141,8 +141,13 @@
         />
     </div>
     </JLoadingWrapper>
-    <!-- <JAnswerPointAndHbPopup ref="JAnswerPointAndHbPopupRef" /> -->
+    <JAnswerPointAndHbPopup ref="JAnswerPointAndHbPopupRef" />
 
+    <JPointsNoticeV2
+        v-model:show="JPointsNoticeV2Reactive.show"
+        :dataNumber="JPointsNoticeV2Reactive.dataNumber"
+        :type="JPointsNoticeV2Reactive.type"
+    ></JPointsNoticeV2>
     
 
 </view>
@@ -151,12 +156,13 @@
 <script setup lang="ts">
 import JPopupNotice from "@/subPackages/S/components/JPopupNotice/index.vue";
 import JPopupNoticeNew from "@/subPackages/S/components/JPopupNoticeNew/index.vue";
-
+import JPointsNoticeV2 from "@/subPackages/S/components/JPointNoticeV2/index.vue";
+import JAnswerPointAndHbPopup from "@/subPackages/S/components/JAnswerPointAndHbPopup/index.vue";
 import JPopupMobile from "@/subPackages/S/components/JPopupMobile/index.vue";
 import { RoomStyleEnum,CourseStatusEnum } from "./type"
 import CourseExamStyleView from "./views/CourseExamStyleView/index.vue"
 import StreamRoomStyleView from "./views/StreamRoomStyleView/index.vue"
-
+import { completePointTask, PointRuleTypeEnum, videoCompletion } from '@/services/api/S/points';
 import { computed, onBeforeMount, onMounted, reactive, ref, watch,onBeforeUnmount } from 'vue';
 import { JPopupNoticeTypeEnum } from "@/subPackages/S/components/JPopupNotice/type"
 import { answerQuestions, postVideoProcess, VideoProcessPlayFlagEnum, type AnswerQuestionsParams, type VideoProcessParams, type NewVideoProcessParams, enterOrExitLive, type ErrorAnswerReturn } from '@/services/api/S/stream';
@@ -177,12 +183,13 @@ import { useLocalTimeCalibration } from './hooks/useLocalTimeCalibration';
 import { useAnswerStatus } from './hooks/useAnswerStatus';
 
 import { useComment } from './components/CourseCommentWrapper/hooks/useComment';
-
+import {JAnswerPointAndHbTypeEnum} from "@/subPackages/S/components/JAnswerPointAndHbPopup/type";
 /** 相关组件 */
 
 import {JPointsNoticeV2TypeEnum} from "@/subPackages/S/components/JPointNoticeV2/type";
 import { isAfterCourseSyncReturn, isAlreadyGetHBTodayReturn, isHBAndPointsReturn, isNewHBRulesBanedReturn, isOldHBRulesBanedReturn } from './utils/answerReturnAssert';
-import { onShareAppMessage } from "@dcloudio/uni-app";
+import { onShareAppMessage,onShow } from "@dcloudio/uni-app";
+import { useStorePopup } from "@/subPackages/S/Demo/hooks/useStorePopup";
 import { useDemoShareStateState } from "@/subPackages/S/components/DemoShareBtn/useDemoShareStateState";
 const activitityOperationRef = ref()
 const JAnswerPointAndHbPopupRef = ref();
@@ -204,6 +211,7 @@ const JPointsNoticeV2Reactive = reactive({
 
 
 const isCanShowExamDetailRef = ref(false)
+const {storePopupShowRef,storePopupRef,setStorePopupShowStatus} = useStorePopup()
 export interface ExamAnswerStatus{
     //视频是否完播
     isMediaEnd: boolean;
@@ -325,44 +333,44 @@ function openQRPopup(){
 
 
 async function getCompletePointTask(type?:JPointsNoticeV2TypeEnum){
-    // if(examSystemVarReactive.isOpenMall && userStore.userInfo.type == RoleTypeEnum.Member){
-    //     try{
-    //         const resp:any = await videoCompletion({
-    //             courseId:courseDetailReactive.id,
-    //             videoId:courseDetailReactive.videoEntityId,
-    //             type
-    //         })
-    //       if (resp != null && typeof resp === 'string'){
-    //         // 如果是返回错误消息，则不显示弹窗
-    //         console.log(resp)
-    //       }else{
-    //         // 如果积分值为0，则不弹出领取积分弹窗
-    //         if (type == JPointsNoticeV2TypeEnum.NEW_REGISTER){ // 首次观看礼
-    //           if(Number(resp.firstTimeViewingPoint) > 0){
-    //             JPointsNoticeV2Reactive.show = true
-    //             JPointsNoticeV2Reactive.dataNumber = resp
-    //             JPointsNoticeV2Reactive.type = JPointsNoticeV2TypeEnum.NEW_REGISTER
-    //           }
-    //         }
-    //         else if (Number(resp.completionPoint) > 0){ // 每日完播
-    //           JPointsNoticeV2Reactive.show = true
-    //           JPointsNoticeV2Reactive.dataNumber = resp
-    //           JPointsNoticeV2Reactive.type = JPointsNoticeV2TypeEnum.EVERYDAY_COMPLETION
-    //         }
-    //         else if(Number(resp.continuousCompletionPoint) > 0
-    //             && Number(resp.continuousCompletionDay) > 0){  // 连续完播
-    //           JPointsNoticeV2Reactive.show = true
-    //           JPointsNoticeV2Reactive.dataNumber = resp
-    //           JPointsNoticeV2Reactive.type = JPointsNoticeV2TypeEnum.DAY
-    //         }
+    if(examSystemVarReactive.isOpenMall && userStore.userInfo.type == RoleTypeEnum.Member){
+        try{
+            const resp:any = await videoCompletion({
+                courseId:courseDetailReactive.id,
+                videoId:courseDetailReactive.videoEntityId,
+                type
+            })
+          if (resp != null && typeof resp === 'string'){
+            // 如果是返回错误消息，则不显示弹窗
+            console.log(resp)
+          }else{
+            // 如果积分值为0，则不弹出领取积分弹窗
+            if (type == JPointsNoticeV2TypeEnum.NEW_REGISTER){ // 首次观看礼
+              if(Number(resp.firstTimeViewingPoint) > 0){
+                JPointsNoticeV2Reactive.dataNumber = resp
+                JPointsNoticeV2Reactive.type = JPointsNoticeV2TypeEnum.NEW_REGISTER
+                JPointsNoticeV2Reactive.show = true
+              }
+            }
+            else if (Number(resp.completionPoint) > 0){ // 每日完播
+              JPointsNoticeV2Reactive.dataNumber = resp
+              JPointsNoticeV2Reactive.type = JPointsNoticeV2TypeEnum.EVERYDAY_COMPLETION
+              JPointsNoticeV2Reactive.show = true
+            }
+            else if(Number(resp.continuousCompletionPoint) > 0
+                && Number(resp.continuousCompletionDay) > 0){  // 连续完播
+              JPointsNoticeV2Reactive.dataNumber = resp
+              JPointsNoticeV2Reactive.type = JPointsNoticeV2TypeEnum.DAY
+              JPointsNoticeV2Reactive.show = true
+            }
 
           
-    //       }
-    //     }
-    //     catch(e){
+          }
+        }
+        catch(e){
 
-    //     }
-    // }
+        }
+    }
 }
 
 
@@ -506,7 +514,7 @@ onMounted(async ()=>{
             // JPointsNoticeReactive.type = JPointsNoticeTypeEnum.NEW_REGISTER
             // JPointsNoticeReactive.value = resp
             try{
-            //   getCompletePointTask(PointRuleTypeEnum.NEW_REGISTER)
+              getCompletePointTask(PointRuleTypeEnum.NEW_REGISTER)
             }
             catch(e){}
 
@@ -1066,24 +1074,24 @@ async function answerSubmit(valueMap){
                     // }
                     // catch(err){
                     // }
-                    // JAnswerPointAndHbPopupRef.value?.acceptParams({
-                    //   show:true,
-                    //   isAnswerCorrectRef:isAnswerCorrectRef.value ? true:false,
-                    //   type:JAnswerPointAndHbTypeEnum.answerSuccess,
-                    //   isCanClose:true,
-                    //   timestamp:Number(timestamp),
-                    //   answerMoney:Number(resp.answerMoney) ? Number(resp.answerMoney) : 0,
-                    //   videoCompletionData:{
-                    //     answerPoint:Number(resp?.answerPoint) ? Number(resp?.answerPoint) : 0, // 提交积分
-                    //     continuousAnswerPoint:Number(resp?.continuousAnswerPoint) 
-                    //         ? Number(resp?.continuousAnswerPoint) : 0, // 连续提交奖励积分
-                    //     continuousAnswerDay: Number(resp?.continuousAnswerDay) 
-                    //         ? Number(resp?.continuousAnswerDay) : 0 // 连续提交天数
-                    //   }
-                    // })
+                    JAnswerPointAndHbPopupRef.value?.acceptParams({
+                      show:true,
+                      isAnswerCorrectRef:isAnswerCorrectRef.value ? true:false,
+                      type:JAnswerPointAndHbTypeEnum.answerSuccess,
+                      isCanClose:true,
+                      timestamp:Number(timestamp),
+                      answerMoney:Number(resp.answerMoney) ? Number(resp.answerMoney) : 0,
+                      videoCompletionData:{
+                        answerPoint:Number(resp?.answerPoint) ? Number(resp?.answerPoint) : 0, // 提交积分
+                        continuousAnswerPoint:Number(resp?.continuousAnswerPoint) 
+                            ? Number(resp?.continuousAnswerPoint) : 0, // 连续提交奖励积分
+                        continuousAnswerDay: Number(resp?.continuousAnswerDay) 
+                            ? Number(resp?.continuousAnswerDay) : 0 // 连续提交天数
+                      }
+                    })
                     popupStatusReactive.isCanClose = true
                     popupStatusReactive.type = JPopupNoticeTypeEnum.answerSuccess
-                    popupStatusReactive.show = true
+                    // popupStatusReactive.show = true
                 }
                
             }
@@ -1109,30 +1117,30 @@ async function answerSubmit(valueMap){
             // checkWXOfficalFollowStatus()
         }
         else if(isNewHBRulesBanedReturn(resp)){ // 是否是红包禁用或者没有红包字段返回，只返回积分字段。需要显示提交积分
-            // isAnswerCorrectRef.value = true
-            // JAnswerPointAndHbPopupRef.value?.acceptParams({
-            //   show:true,
-            //   isAnswerCorrectRef:isAnswerCorrectRef.value ? true:false,
-            //   type:JAnswerPointAndHbTypeEnum.answerSuccess,
-            //   isCanClose:true,
-            //   timestamp:Number(timestamp),
-            //   answerMoney:Number(resp.answerMoney) ? Number(resp.answerMoney) : 0,
-            //   videoCompletionData:{
-            //     answerPoint:Number(resp?.answerPoint) ? Number(resp?.answerPoint) : 0, // 提交积分
-            //     continuousAnswerPoint:Number(resp?.continuousAnswerPoint)
-            //         ? Number(resp?.continuousAnswerPoint) : 0, // 连续提交奖励积分
-            //     continuousAnswerDay: Number(resp?.continuousAnswerDay)
-            //         ? Number(resp?.continuousAnswerDay) : 0 // 连续提交天数
-            //   }
-            // })
+            isAnswerCorrectRef.value = true
+            JAnswerPointAndHbPopupRef.value?.acceptParams({
+              show:true,
+              isAnswerCorrectRef:isAnswerCorrectRef.value ? true:false,
+              type:JAnswerPointAndHbTypeEnum.answerSuccess,
+              isCanClose:true,
+              timestamp:Number(timestamp),
+              answerMoney:Number(resp.answerMoney) ? Number(resp.answerMoney) : 0,
+              videoCompletionData:{
+                answerPoint:Number(resp?.answerPoint) ? Number(resp?.answerPoint) : 0, // 提交积分
+                continuousAnswerPoint:Number(resp?.continuousAnswerPoint)
+                    ? Number(resp?.continuousAnswerPoint) : 0, // 连续提交奖励积分
+                continuousAnswerDay: Number(resp?.continuousAnswerDay)
+                    ? Number(resp?.continuousAnswerDay) : 0 // 连续提交天数
+              }
+            })
             examAnswerStatusReactive.answerMoney = '0'
             examAnswerStatusReactive.newMemberMoney = '0'
             isAnswerCorrectRef.value = true
             popupStatusReactive.isCanClose = true
             popupStatusReactive.type = JPopupNoticeTypeEnum.answerSuccessNoHB
-            popupStatusReactive.show = true
+            // popupStatusReactive.show = true
         }
-        else if(resp && resp =='恭喜答题正确'){
+        else if(resp && resp === '恭喜答题正确'){
             examAnswerStatusReactive.answerMoney = '0'
             examAnswerStatusReactive.newMemberMoney = '0'
             isAnswerCorrectRef.value = true
@@ -1267,6 +1275,9 @@ onShareAppMessage(()=>{
   return {
     promise:_promise
   }
+})
+onShow(()=>{
+    setStorePopupShowStatus(false)
 })
 </script>
 <style scoped lang="less">

@@ -6,7 +6,7 @@ const Mp_Project_Directory = './src';
 /** 过滤图片大小 kb */
 const IMAGESIZE = 2;
 /** 压缩图片大小 kb */
-const COMPRESSSIZEKB = 10;
+const COMPRESSSIZEKB = 2;
 
 function execPromise(command){
     return new Promise((resolve,reject)=>{
