@@ -126,6 +126,8 @@ import { PayTypeEnum, type OrderPayTypeDTO, type AppletOrderItemDTO } from './ty
 import EarnestPay from '@/static/images/pay/EarnestPay.png'
 import OnlinePay from '@/static/images/pay/OnlinePay.png'
 import LogisticsPay from '@/static/images/pay/LogisticsPay.png'
+import { createCacheStorage } from "@/utils/cache/storage";
+import { CacheConfig } from "@/utils/S/cache/config";
 import { ToCheckOut, WXPay, DeliveryPay, GetRequestNo, ToCheckOutPres, WXPayPres, GetRequestNoPres } from "@/services/api/payment"
 import { ToCheckOut as ToCheckOutIntegral, WXPay as WXPayIntegral } from "@/services/api/integralStore"
 import { placeOrderToCheckOut, placeOrderPay, placeOrderDeliveryPay } from "@/services/api/placeOrder"
@@ -145,7 +147,7 @@ import { NowOrderType } from "@/enum/storeNamesEnum"
 import Navigation from "@/components/Navigation/index.vue";
 import useLogin from "@/hooks/useLogin"
 const { login } = useLogin()
-
+const dpStorage = createCacheStorage(CacheConfig.DPConfig)
 // 商品名称拼接
 const productStr = (item) => {
     let ansName = ''
@@ -367,7 +369,14 @@ const dialogAffirm = () => {
         //         console.log('关闭失败',err);
         //     }
         // })
-        arrowLeftHander()
+        console.log(dpStorage.get())
+        const miniProgramState = dpStorage.get('miniProgramState')
+        redirectTo({
+            url:RouteName.Demo,
+            props:{
+                state:miniProgramState,
+            }
+        })
     }else{
         wxPayFn()
     }

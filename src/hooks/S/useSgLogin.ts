@@ -25,6 +25,7 @@ export function useSgLogin() {
           const dpStorage = createCacheStorage(CacheConfig.DPConfig)
           console.log('data===>', {
             state,
+            miniProgramState,
             api,
             m,
             qwCode,
@@ -35,6 +36,7 @@ export function useSgLogin() {
 
           dpStorage.set({
             state,
+            miniProgramState,
             api,
             m,
             qwCode,

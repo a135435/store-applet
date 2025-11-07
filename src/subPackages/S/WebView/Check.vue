@@ -107,6 +107,7 @@ async function handleAfterLogin() {
 }
 
 onLoad(async (options) => {
+    console.log(options,'options=====')
     if (options.state) {
         isShowCourseDetailRef.value = true;
         try{
