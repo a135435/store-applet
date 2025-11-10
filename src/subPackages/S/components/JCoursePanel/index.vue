@@ -208,7 +208,7 @@ const _userInfoCache = userConfigStorage.get();
 const { type } = _userInfoCache as any || {};
 const courseInfoDomRef = ref(null)
 const courseWrapperDomRef = ref(null)
-const tabContentWrapperHeightRef = ref(660)
+const tabContentWrapperHeightRef = ref(748)
 // const { calcTabWrapperHeight, tabContentWrapperHeightRef } = useTabWrapperHeight({
 //     courseInfoDomRef: courseInfoDomRef
 // })
@@ -327,7 +327,7 @@ function toggleTitleDetail() {
 .j-course-panel-wrapper {
     // padding: @default-padding;
     // background-color: #fff;
-    // height: 100%;
+    height: 100%;
     width: 100%;
     box-sizing: border-box;
 
