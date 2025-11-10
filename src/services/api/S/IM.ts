@@ -2,7 +2,8 @@ import {JRequest} from "@/services/index"
 import {sPlatformUrl} from "@/utils/S/urlUtils";
 import { CommentTypeEnum} from "./comments"
 export enum IMCommentApi{
-    genUserSign='/applet/live/im/genUserSign',
+    // genUserSign='/applet/live/im/genUserSign',
+    genUserSign='/applet/live/im/genUserSign/v3',
     getHistoryComment = '/courseLive/im/getHistoryComment', //获取历史评论
     getOnlineMemberNum = '/applet/live/im/getOnlineMemberNum', //获取在线用户人数
     getBannedMemberList = '/courseLive/im/getBannedMemberList', //禁言列表
