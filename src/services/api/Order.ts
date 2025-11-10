@@ -22,7 +22,9 @@ const enum OrderApiEnum{
     DelOrder="/applet/order/deleteOrder",
     GetOrderDetailFromWxConfirm="/applet/order/getOrderDetailFromWxConfirm",
     /** 处方药确认订单 1.2.0问诊下处方单 */
-    PresConfirmOrder="/applet/order/confirmOrder/formulary"
+    PresConfirmOrder="/applet/order/confirmOrder/formulary",
+    /** 刷新预下单信息 (confrimOrder接口返回的信息) */
+    RefreshConfirmOrder="/order/confirmOrder/refresh",
 }
 
 // 售后相关
@@ -384,8 +386,16 @@ export async function GetRequestNo(){
     })
 }
 
-
-
+/** 刷新预下单信息 (confrimOrder接口返回的信息) */
+export async function RefreshConfirmOrder(params:any){
+    return JRequest.post<any>({
+        url:OrderApiEnum.RefreshConfirmOrder,
+        params,
+        requestConfig:{
+            withToken:false
+        }
+    })
+}
 
 
 // 申请退款

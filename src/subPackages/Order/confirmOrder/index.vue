@@ -163,10 +163,11 @@ import addressIcon from '@/static/images/user/addressIcon.png';
 import { AddressTypeEnum } from "@/enum/userTypeEnum";
 import { isEmpty, isUnDef } from "@/utils/isUtils";
 import { CreateOrder, GetRequestNo } from "@/services/api/payment";
+import { RefreshConfirmOrder } from "@/services/api";
 import { placeCreateOrder } from "@/services/api/placeOrder"
 import preMessage from "@/subPackages/Order/components/preMessage.vue"
 import prescriptionOrderSteps from "@/subPackages/Order/components/prescriptionOrderSteps.vue"
-import UnableDeliver from "@/subPackages/Order/components/unableDeliver.vue"
+import UnableDeliver from "@/subPackages/Order/components/UnableDeliver.vue"
 import { GetPresctiptDetail } from '@/services/api/prescription';
 import { navigateTo, redirectTo } from '@/routes/utils/navigateUtils';
 import { RouteName } from '@/routes/enums/routeNameEnum';
@@ -252,7 +253,23 @@ onLoad((e) => {
 		delete addressInfo.createTime
 		delete addressInfo.updateTime
 		Object.assign(defaultAddress, addressInfo)
-		isDefaultAddress.value = true
+		isDefaultAddress.value = true;
+
+		const refreshParams = {
+			customerAddressVO: defaultAddress,
+			cartItemVOList:goodsData.value
+		}
+
+		RefreshConfirmOrder({data:refreshParams}).then(res => {
+			console.log(res, '刷新预下单信息');
+			shippingFee.value = res.shippingFee;
+		}).catch(err => {
+			console.log(err, '刷新预下单信息失败');
+			uni.showToast({
+				title: '获取邮费失败，请以实际支付为准',
+				icon: 'none'
+			})
+		})
 	})
 })
 
