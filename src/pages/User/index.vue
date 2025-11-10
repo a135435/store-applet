@@ -155,7 +155,7 @@ import { watch } from "vue";
 import { systemStore } from "@/stores/modules/system";
 // import { order } from "../Order/hooks";
 import userLevel from "./components/userLevel.vue";
-import { useLevel } from "@/pages/IntegralHome/hooks";
+import useLevel from "./hooks/useLevel";
 import { routesMap } from "@/routes/maps";
 import Tabbar from "@/components/Tabbar/index.vue";
 import recipeHint from "./components/recipeHint.vue";
@@ -421,7 +421,7 @@ const jumpTo = (
 ): void => {
   if (url !== "toast") {
     if (url == RouteName.IntegralHome) {
-      switchTab({ url });
+      navigateTo({ url, props });
       return;
     }
     // uni.navigateTo({

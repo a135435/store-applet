@@ -3,7 +3,7 @@ import type {RoutesMap} from "@/routes/types";
 
 export const IntegralHome:RoutesMap = {
     [RouteName.IntegralHome]:{
-        "path": "pages/IntegralHome/index",
+        "path": "subPackages/IntegralHome/index",
         "style": {
             "navigationBarTitleText": "",
             "enablePullDownRefresh": false,
@@ -11,7 +11,7 @@ export const IntegralHome:RoutesMap = {
         }
     },
     [RouteName.PointsRecord]:{
-        "path": "pages/IntegralHome/PointsRecord/index",
+        "path": "subPackages/IntegralHome/PointsRecord/index",
         "style": {
             "navigationBarTitleText": "积分明细",
             "enablePullDownRefresh": false,
@@ -19,7 +19,7 @@ export const IntegralHome:RoutesMap = {
         }
     },
     [RouteName.PointsExchange]:{
-        "path": "pages/IntegralHome/PointsExchange/index",
+        "path": "subPackages/IntegralHome/PointsExchange/index",
         "style": {
             "navigationBarTitleText": "我能兑",
             "enablePullDownRefresh": false,

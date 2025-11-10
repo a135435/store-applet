@@ -31,7 +31,7 @@
 </template>
 <script setup lang="ts">
 import { ref } from 'vue';
-import AvatarImgSrc from "@/assets/image/system/account/defaultAvatar.jpg"
+import AvatarImgSrc from "@/static/images/user/defaultAvatar.jpg"
 import html2canvas from 'html2canvas';
  
 interface ShareCardProps {

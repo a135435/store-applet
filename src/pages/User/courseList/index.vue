@@ -532,7 +532,7 @@ onMounted(async () => {
 
     .count {
       font-size: 28px;
-      font-family: BebasNeue;
+      // font-family: BebasNeue;
       color: #666666;
       width: 100%;
       z-index: 10;

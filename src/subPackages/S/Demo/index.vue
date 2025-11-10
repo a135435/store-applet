@@ -1332,7 +1332,7 @@ onShow(()=>{
         font-weight: 600;
         color: #FF4747;
         padding-right: 5px;
-        font-family:BebasNeue;
+        // font-family:BebasNeue;
         font-size: 28px;
     }
 }
@@ -1343,7 +1343,7 @@ onShow(()=>{
     span{
         color: #FF4747;
         font-size: 24px;
-        font-family:BebasNeue;
+        // font-family:BebasNeue;
         font-weight: 600;
         padding: 0px 5px;
     }
