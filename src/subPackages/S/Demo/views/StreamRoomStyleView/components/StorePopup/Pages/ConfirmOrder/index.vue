@@ -141,7 +141,6 @@
             </view>
         </view>
     </JLoadingWrapper>
-    <!-- <UnableDeliver v-model:show="showUnableDeliver" :errList="errList" /> -->
 </template>
 
 <script setup lang="ts">
@@ -153,7 +152,6 @@ import { CreateOrder, GetRequestNo, GetOrderAmount, QueryOrderPayment, CreatePoi
 import { GetPresctiptDetail } from '@/services/api/S/confirmOrder';
 import { GoodsType, PayTypeEnum, PayStatusEnum } from "./type";
 import JLoadingWrapper from "@/subPackages/S/components/JLoadingWrapper/index.vue"
-import UnableDeliver from "@/subPackages/Order/components/UnableDeliver.vue"
 const isLoading = ref(false);
 import { useUserStoreWithoutSetup } from "@/stores/S/user";
 const userStore = useUserStoreWithoutSetup();
@@ -321,7 +319,7 @@ watch(() => props.pageParams, (e) => {
 
     placeOrder.value = cacheParameters.value.placeOrder
     if (!!params.customerAddressDTO) {
-        Object.assign(defaultAddress, params.customerAddressDTO);
+        Object.assign(defaultAddress, params.customerAddressDTO)
         isDefaultAddress.value = true
     } else {
         isDefaultAddress.value = false
@@ -420,42 +418,21 @@ const integralGoodsOrder = (createOrderData) => {
     })
 }
 
-const showUnableDeliver = ref(false)
-const errList = ref<string[]>([])
 // 重复两次才报错
 const isTwo409 = (err) => {
-	console.log(err,'?????????????????');
-	if (err.data?.code === "50011") {
-		uni.hideLoading()
-        uni.showToast({
-            title: '所选商品不支持配送到当前收货区域',
-            icon: 'none'
-        })
-		const list = []
-		err.data.data.forEach(item => {
-			list.push(productStr(item))
-		})
-		console.log(list,'listlistlistlistlist');
-		
-		errList.value = list
-        
-		showUnableDeliver.value = true
-		// errList.value = err.data.data
-	}else if (err.data?.code === "409") {
-		
-		console.log(reuseNum.value,'reuseNum.value'	);
-		// 重复两次就提示错误
-		if (reuseNum.value < 1) {
-			reuseNum.value++
-			GetRequestNoFn()
-		} else {
-			uni.showToast({ title: err.data.message, icon: 'none' })
-			reuseNum.value = 0
-		}
-	} else {
-		const text = `获取预支付信息失败:${err}`
-		uni.showToast({ title: text, icon: 'none' })
-	}
+    // 重复两次就提示错误
+    if (err.data?.code === "409") {
+        if (reuseNum.value < 1) {
+            reuseNum.value++
+            GetRequestNoFn()
+        } else {
+            uni.showToast({ title: err.data.message, icon: 'none' })
+            reuseNum.value = 0
+        }
+    } else {
+        const text = `获取预支付信息失败:${err}`
+        uni.showToast({ title: text, icon: 'none' })
+    }
 }
 
 // 重新获取请求单号

@@ -5,7 +5,7 @@ import { delFileByPath } from "./scripts/plugins/delFileByPath";
 import { largeImageSrcList } from "./scripts/preBuild/largeImageSrcList";
 import { loadEnv } from "vite";
 
-const HTTPURLPREFIX = "https://store.mladr.cn";
+const HTTPURLPREFIX = "https://store-test.jiuwei.cloud";
 
 
 // https://vitejs.dev/config/
