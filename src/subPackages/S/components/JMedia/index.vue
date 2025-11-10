@@ -114,6 +114,12 @@
                 v-if="courseDetailReactive.playType === CoursePlayType.Record" 
                 :class="['opt-wrapper',{'exam':props.examMode}]"
             >
+              <image
+                  v-if="courseDetailReactive.playType === CoursePlayType.Record"
+                  class="opt play1"
+                  :src="playStatusReactive.status!=='play'?Play1IconSrc:Pause1IconSrc"
+                  @click="handlePlayStatusBtnChange"
+              />
                 <view 
                     v-if="(!props.examMode || examRoomConfigReactive.displayProgress)" 
                     class="opt progress" 
@@ -123,10 +129,10 @@
                         class="nowProgress" 
                         :style="{
                             width:nowProgressWidthRef,
-                            backgroundColor: props.examMode?'#FF4D00':'#1677ff'
+                            backgroundColor: props.examMode?'#2F77FD':'#1677ff'
                         }"
                     >
-                        <image class="progress-btn" :src="props.examMode?ProgressIconExamSrc:ProgressIconSrc"></image>
+                      <view class="progress-btn"></view>
                     </view>
                 </view>
                 <view 
@@ -135,21 +141,22 @@
                 >
                     <text class="nowtime">{{ nowTimeFormatRef }}</text>/<text class="totaltime">{{ totalTimeFormatRef }}</text>
                 </view>
-                <view v-if="props.canSelectSpeed && !isFullScreenRef">
-                    <a class="opt speed" @click="showPickerRef= !showPickerRef">
-                        <text>{{ speedTextRef }}</text>
-                    </a>
-                </view>
+<!--                <view v-if="props.canSelectSpeed && !isFullScreenRef">-->
+<!--                    <a class="opt speed" @click="showPickerRef= !showPickerRef">-->
+<!--                        <text>{{ speedTextRef }}</text>-->
+<!--                    </a>-->
+<!--                </view>-->
                 <image 
                     v-if='props.isFullScreen && isFullScreenRef' 
                     class="opt play" 
                     :src="isHorizontalRef?VercitalIconSrc:HorizonalIconSrc" 
                     @click="changeFSDirection"
                 ></image>
-                <image 
-                    v-if='props.isFullScreen' 
-                    class="opt play" 
-                    :src="isFullScreenRef?ExitFsIconSrc:FsIconSrc" 
+                <image
+                    v-if='props.isFullScreen'
+                    class="opt play"
+                    :class="{'play1':!isFullScreenRef}"
+                    :src="isFullScreenRef?ExitFsIconSrc:FsIcon1Src"
                     @click="handleFS"
                 ></image>
             </view>
@@ -186,6 +193,9 @@ import PauseIconSrc from "@/static/images/player/pause.png"
 import ProgressIconSrc from "@/static/images/player/progressIcon.png"
 import ProgressIconExamSrc from "@/static/images/player/progressExamIcon.png"
 import FsIconSrc from "@/static/images/player/fs.png"
+import FsIcon1Src from "@/static/images/player/fs1.png"
+import Pause1IconSrc from "@/static/images/player/pause1.png"
+import Play1IconSrc from "@/static/images/player/play1.png"
 import ExitFsIconSrc from "@/static/images/player/exitFs.png"
 import HorizonalIconSrc from "@/static/images/player/horizonal.png"
 import VercitalIconSrc from "@/static/images/player/vercital.png"
@@ -1227,6 +1237,7 @@ onBeforeUnmount(()=>{
     width: 100%;
     position: relative;
     transform: rotate(0deg);
+    overflow: hidden;
 }
 .fs-media-horizontal{
     position: absolute;
@@ -1274,24 +1285,30 @@ audio{
     left: 0px;
     z-index: 14;
     &.exam{
-        justify-content: flex-end;
+      justify-content:space-between;
     }
     .opt{
         cursor:pointer;
         margin:0px 5px
     }
     .play{
-        width: 24px;
-        height: 24px;
+        width: 48rpx;
+        height: 48rpx;
+    }
+    .play1{
+      width: 24rpx !important;
+      height: 24rpx !important;
     }
     .duration{
-        font-size: 13px;
+      font-size: 24rpx;
+      opacity: 0.8;
     }
     .progress{
         margin: 0px 5px;
         flex:1;
         background-color: #fff;
-        height: 5px;
+        opacity: 0.8;
+        height: 4rpx;
         border-radius: 10px;
         .nowProgress{
             height: 100%;
@@ -1300,15 +1317,17 @@ audio{
             border-radius: 10px;
    
             .progress-btn{
-                width: 16px;
-                height: 16px;
-                display: block;
-                position: absolute;
-                right: -5px;
-                top: 50%;
-                transform: translateY(-50%);
-                scale:1;
-                transition: scale 0.2s ease-in-out;
+              width: 12rpx;
+              height:12rpx;
+              background-color: #2F77FD;
+              border-radius: 50%;
+              display: block;
+              position: absolute;
+              right: -10rpx;
+              top: 50%;
+              transform: translateY(-50% - 2rpx);
+              scale:1;
+              transition: scale 0.2s ease-in-out;
                 &.touchOn{
                     scale:1.5;
                 }

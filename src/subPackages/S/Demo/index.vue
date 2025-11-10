@@ -1349,5 +1349,27 @@ onShow(()=>{
     }
 }
 
-
+::v-deep .van-tabs__line{
+  background: #2F77FD;
+  border-radius: 198rpx 198rpx 198rpx 198rpx;
+  width: 24rpx !important;
+  height: 6rpx;
+}
+::v-deep .van-tab--active{
+  font-weight: 600 !important;
+  font-size: 28rpx;
+  color: #333333 !important;
+  font-style: normal;
+  text-transform: none;
+}
+::v-deep .van-tab{
+  font-weight: 400;
+  font-size: 28rpx;
+  color: #999999;
+  font-style: normal;
+  text-transform: none;
+}
+::v-deep .van-cell{
+  background-color: unset;
+}
 </style>

@@ -38,7 +38,7 @@ const isShowCartRef = ref(false)
 let checkCartDisplayTimer  = null
 let checkRecommendProductTimer  = null
 const showRecommendProductPopoverRef = computed(()=>{
-    return !isNullStringOrNullOrUnDef(props.recommendProductInfo.id )  
+    return !isNullStringOrNullOrUnDef(props.recommendProductInfo.id )
 })
 const cashCustomStyle = computed<StyleValue>(() => {
     const result:StyleValue = {
@@ -150,7 +150,7 @@ onMounted(() => {
         border-radius: 50%;
         margin: 0px 6rpx;
     }
-    
+
     .cartIcon-stream {
         width: 104rpx;
         height: 100rpx;

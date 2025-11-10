@@ -132,7 +132,6 @@ watch(()=>props.commentList,(newVal)=>{
 <style scoped lang="less">
 .course-comments-wrapper{
     height: 100%;
-    background: #F3F3F3;
     width: 100%;
     overflow: auto;
 }
@@ -156,7 +155,7 @@ watch(()=>props.commentList,(newVal)=>{
 .new-comment-item{
     display: flex;
     width: 100%;
-    margin-bottom: 24px;
+    margin-bottom: 12rpx;
     .comment-wrapper{
         color:#666666;
         font-size: 16px;
@@ -166,10 +165,10 @@ watch(()=>props.commentList,(newVal)=>{
         display: inline-flex;
         width: 100%;
         .avatar{
-            width: 35px;
-            height: 35px;
-            overflow: hidden;
-            border-radius: 50%;
+          width: 68rpx;
+          height: 68rpx;
+          overflow: hidden;
+          border-radius: 50%;
         }
         .content-wrapper{
             margin-left: 8px;
@@ -177,24 +176,33 @@ watch(()=>props.commentList,(newVal)=>{
             .userInfo{
                 display: flex;
                 align-items: center;
-                margin-bottom: 5px;
+                margin-bottom: 4rpx;
                 .nick-name{
-                    padding-right: 0px;
-                    font-weight: 600;
-                    color:#333333;
-                    font-size: 14px;
-                    line-height: 20px;
-                    padding: 0px 5px;
+                  line-height: 20px;
+                  padding: 0 5px;
+                  font-weight: 400;
+                  font-size: 24rpx;
+                  color: #999999;
+                  text-align: left;
+                  font-style: normal;
+                  text-transform: none;
                 }
             }
            
         }
         .comment-content-wrapper{
-            position: relative;
-            border-radius: 2px 24px 24px 24px;
-            background: #FFFFFF;
-            padding: 12px 16px;
-            font-size: 16px;
+          position: relative;
+          border-radius: 16rpx 16rpx 16rpx 16rpx;
+          background: #FFFFFF;
+          padding: 0 12rpx;
+          font-size: 28rpx;
+          font-weight: 400;
+          color: #333333;
+          line-height: 48rpx;
+          text-align: left;
+          font-style: normal;
+          text-transform: none;
+          background: rgba(47,119,253,0.07);
         }
         .atInfo{
             margin-bottom: 4px;
@@ -230,9 +238,18 @@ watch(()=>props.commentList,(newVal)=>{
             margin-right: 8px;
         }
         .comment-content-wrapper{
-            background: #4051FF;
-            border-radius: 24px 2px 24px 24px;
-            color: #fff;
+          position: relative;
+          border-radius: 16rpx 16rpx 16rpx 16rpx;
+          background: #FFFFFF;
+          padding: 0 12rpx;
+          font-size: 28rpx;
+          font-weight: 400;
+          color: #333333;
+          line-height: 48rpx;
+          text-align: left;
+          font-style: normal;
+          text-transform: none;
+          background: rgba(47,119,253,0.07);
         }
         .opt{
             left: -7px;
