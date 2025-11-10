@@ -163,7 +163,7 @@ export class IMLiveInstance extends IMSDK {
                 comment.push({ id: item.ID, ...newItem })
             }else if(item.payload?.text){ 
                 let newText = JSON.parse(item.payload.text)
-                if(newText.type == CommentTypeEnum.imLoginNotify && newText.imUserId == this.sdkConfig.userID && !isBindUserId.value){
+                if(newText.type == CommentTypeEnum.imLoginNotify && newText.imUserId == this.sdkConfig.userID && !isBindUserId.value && this.liveType == 1){
                     isBindUserId.value = true
                     try {
                         await bindUserId(this.sdkConfig.userID,this.liveType)
