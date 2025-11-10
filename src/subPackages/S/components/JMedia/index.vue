@@ -59,6 +59,7 @@
                             height:(isFullScreenRef || examRoomConfigReactive.roomStyle  == RoomStyleEnum.stream) ?'100%':`${videoHeightRef}px`,
                             position: 'relative'
                         }"
+                        :object-fit="examRoomConfigReactive.roomStyle  == RoomStyleEnum.stream ? 'cover' : 'contain'"
                         @timeupdate="updateNowTime"
                         @waiting="videoWaiting"
                         @progress="videoSeeking"
