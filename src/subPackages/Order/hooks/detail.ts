@@ -355,7 +355,7 @@ export default function () {
         switch (data.payType) {
                 // 在线支付
                 case 1:
-                    return (data.onlinePayment/100).toFixed(2)
+                    return (data.money/100).toFixed(2)
                 // 物流代收
                 case 2:
                     return (data.cashOnDelivery/100).toFixed(2)
@@ -364,12 +364,12 @@ export default function () {
                     switch (data.status) {
                         // 代发货
                         case 2:
-                            return (data.onlinePayment/100).toFixed(2)
+                            return (data.money/100).toFixed(2)
                         // 待收货
                         case 3:
                             // 仅退款
                             if (val == '1'){
-                                return (data.onlinePayment/100).toFixed(2)
+                                return (data.money/100).toFixed(2)
                             }else if(val == '2'){
                                 return (data.money/100).toFixed(2)
                             }else {
