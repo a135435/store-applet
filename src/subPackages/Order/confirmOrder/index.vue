@@ -248,6 +248,7 @@ onLoad((e) => {
 	needIdCard.value = params.needIdCard || false;
 	chineseMedicineUnitPrice.value = params.chineseMedicineUnitPrice || 0;
 	// GetPresctiptDetailFn()
+	uni.$off('getAddress')
 	uni.$on('getAddress', (data) => {
 		const addressInfo = data
 		delete addressInfo.createTime
