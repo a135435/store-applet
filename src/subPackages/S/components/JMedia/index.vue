@@ -59,12 +59,13 @@
                             height:(isFullScreenRef || examRoomConfigReactive.roomStyle  == RoomStyleEnum.stream) ?'100%':`${videoHeightRef}px`,
                             position: 'relative'
                         }"
-                        :object-fit="examRoomConfigReactive.roomStyle  == RoomStyleEnum.stream ? 'cover' : 'contain'"
+                        :object-fit="examRoomConfigReactive.roomStyle  == RoomStyleEnum.stream && videoMode == 'vertical' ? 'cover' : 'contain'"
                         @timeupdate="updateNowTime"
                         @waiting="videoWaiting"
                         @progress="videoSeeking"
                         @play="videoPlaying"
                         @ended="onEnd"
+                        @loadedmetadata="videoLoadedmetadata"
                     >
 
                     </vision-player>
@@ -366,15 +367,17 @@ const {
     changeTotalTime,
     pauseMedia,
     playMedia,
-        updateNowTime,
-        updateTotalTime,
-        onEnd,
-        videoPlaying,
-        videoWaiting,
-        videoSeeking,
-        videoPlay,
-        videoPause,
-        videoCanPlay
+    updateNowTime,
+    updateTotalTime,
+    onEnd,
+    videoPlaying,
+    videoWaiting,
+    videoSeeking,
+    videoPlay,
+    videoPause,
+    videoCanPlay,
+    videoMode,
+    videoLoadedmetadata
 } = useMedia({
     mediaDomRef:vePlayerRawVideoElRef,
     eventCallBack:callBack,

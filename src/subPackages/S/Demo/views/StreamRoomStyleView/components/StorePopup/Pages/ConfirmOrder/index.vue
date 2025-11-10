@@ -84,7 +84,7 @@
                             </view>
                             <view class="goodsNumber">
                                 <van-stepper :value="item.count" min="1" :disable-input="true" :max="item.upper"
-                                    @change="goodsCountChange($event,item)" v-if="!isIntegral" />
+                                    @change="goodsCountChange($event, item)" v-if="!isIntegral" />
                                 <view v-else><van-icon name="cross" />{{ item.count }}</view>
                             </view>
                         </view>
@@ -133,7 +133,7 @@
                 <view class="footerLeft">
                     <text class="totalText">需付款</text>
                     <view class="totalMoney"><text class="totalMoneyIcon">￥</text> <text class="moneyNumber">{{ (money /
-                            100).toFixed(2) }}</text></view>
+                        100).toFixed(2) }}</text></view>
                 </view>
                 <view class="payBtn">
                     <van-button type="primary" round block @click="payFn">提交订单</van-button>
@@ -148,7 +148,7 @@ import { onMounted, reactive, ref, watch, computed } from "vue";
 import useCommon from "@/hooks/useCommon";
 import { AddressTypeEnum } from '@/enum/userTypeEnum'
 import addressIcon from '@/static/images/cart/addressIcon.png';
-import { CreateOrder, GetRequestNo, GetOrderAmount, QueryOrderPayment, CreatePointOrder } from "@/services/api/S/confirmOrder";
+import { CreateOrder, GetRequestNo, GetOrderAmount, QueryOrderPayment, CreatePointOrder,refreshOrder } from "@/services/api/S/confirmOrder";
 import { GetPresctiptDetail } from '@/services/api/S/confirmOrder';
 import { GoodsType, PayTypeEnum, PayStatusEnum } from "./type";
 import JLoadingWrapper from "@/subPackages/S/components/JLoadingWrapper/index.vue"
@@ -240,7 +240,7 @@ const getPriceOractivity = (item) => {
 }
 
 const timer = ref(null)
-const goodsCountChange = ({detail},info) => {
+const goodsCountChange = ({ detail }, info) => {
     info.count = detail
     if (timer.value) clearTimeout(timer.value)
     timer.value = setTimeout(() => {
@@ -399,10 +399,10 @@ const memberCreateOrder = (createOrderData) => {
         // 跳转到收银台页面	
         jumpToUrl('Pay', { orderCode: res })
         isLoading.value = false
-    }).catch((err) => { 
+    }).catch((err) => {
         isTwo409(err)
         isLoading.value = false
-     })
+    })
 }
 // 代下单创建订单
 const createPlaceOrder = (createOrderData) => { }
@@ -447,7 +447,30 @@ const GetRequestNoFn = () => {
         })
     })
 }
-
+const handleRefreshOrder = async () => {
+    try {
+        const params:any = {
+            data:{
+                customerAddressVO:defaultAddress,
+                cartItemVOList:goodsData.value
+            }
+        }
+        const res = await refreshOrder(params)
+        goodsData.value = res.cartItemDTOList;
+        Object.assign(cacheParameters.value.orderInfo, res)
+        money.value = res.money;
+        returnPoints.value = res.returnPoints;
+        goodsAmount.value = res.goodsAmount;
+        shippingFee.value = res.shippingFee;
+    } catch (error) {
+        uni.showToast({
+            title: error,
+            icon: 'none'
+        })
+    } finally {
+        isLoading.value = false
+    }
+}
 // 跳转到地址列表页面
 const toAddAddressList = () => {
     console.log('toAddAddressList');
@@ -462,7 +485,14 @@ const toAddAddressList = () => {
         emits('update:curPage', StorePageEnum.EDITADDRESS);
     }
 }
-
+watch(() => defaultAddress.id, (newVal) => {
+    if(newVal){
+        console.log('刷新')
+        handleRefreshOrder()
+    }
+},{
+    immediate: true
+})
 </script>
 <style scoped lang="scss">
 @import "./css/confirmOrder.scss";
