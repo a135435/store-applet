@@ -1,6 +1,6 @@
 import {JRequest} from "@/services/index"
 import {sPlatformUrl} from "@/utils/S/urlUtils";
-import { CommentTypeEnum} from "./comments"
+import { CommentTypeEnum} from "../../../../services/api/S/comments"
 export enum IMCommentApi{
     // genUserSign='/applet/live/im/genUserSign',
     genUserSign='/applet/live/im/genUserSign/v3',

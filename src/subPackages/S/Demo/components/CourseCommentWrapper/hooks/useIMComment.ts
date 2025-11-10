@@ -9,7 +9,7 @@ import { genUserSign,
     bindUserId,
     IMLiveEventEnum,
     IMNetworkStateEnum 
-} from "@/services/api/S/IM"
+} from "@/subPackages/S/services/api/IM"
 import { useMessages } from '@/hooks/S/useMessage';
 // import { showDialog } from "vant";
 import {useUserStoreWithoutSetup} from "@/stores/S/user";
