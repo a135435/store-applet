@@ -514,7 +514,7 @@ function toggleTitleDetail() {
     flex-direction: column;
     align-items: flex-end;
     z-index:20;
-    bottom: -4rpx;
+    bottom: -8rpx;
 }
 
 .user-wrapper {
