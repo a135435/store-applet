@@ -426,9 +426,9 @@ const errList = ref<string[]>([])
 const isTwo409 = (err) => {
 	console.log(err,'?????????????????');
 	if (err.data?.code === "50011") {
-		uni.hideLoading()
         uni.showToast({
-            title: '所选商品不支持配送到当前收货区域',
+            // title: '所选商品不支持配送到当前收货区域',
+            title:err.data.message,
             icon: 'none'
         })
 		const list = []
@@ -440,9 +440,9 @@ const isTwo409 = (err) => {
 		errList.value = list
         
 		showUnableDeliver.value = true
-		// errList.value = err.data.data
-	}else if (err.data?.code === "409") {
-		
+		errList.value = err.data.data
+	}else if (err.data?.code === "409" || err === "该请求已重复提交") {
+        console.log('重新获取幂等性')
 		console.log(reuseNum.value,'reuseNum.value'	);
 		// 重复两次就提示错误
 		if (reuseNum.value < 1) {
