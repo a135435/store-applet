@@ -216,8 +216,8 @@ watch(()=>props.commentList,(newVal)=>{
         }
         .opt{
             position: absolute;
-            top: -7px;
-            right: -7px;
+            top: -10px;
+            right: -12px;
             width: 20px;
             height: 20px;
             image{

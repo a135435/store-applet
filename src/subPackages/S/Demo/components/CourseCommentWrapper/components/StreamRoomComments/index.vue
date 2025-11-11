@@ -177,8 +177,8 @@ watch(()=>props.commentList,(newVal)=>{
             }
             .opt{
                 position: absolute;
-                right: 0px;
-                top: 0px;
+                right: -3px;
+                top: 3px;
                 transform: translate(50%, -50%);
             }
             .atInfo{
