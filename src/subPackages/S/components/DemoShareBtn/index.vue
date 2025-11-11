@@ -1,17 +1,18 @@
 <template>
     <template v-if="isQWCourseComputed">
-      <van-button v-if='isQWCodeAuthRef!= 1' block round :color='props.primaryColor' size="small" @click="openAuthPopup">分享视频</van-button>
-      <van-button v-else round :color='props.primaryColor' block size="small" open-type="share">分享视频</van-button>
+      <van-button v-if='isQWCodeAuthRef!= 1'  @click="openAuthPopup" custom-style="border: none;padding: 0px;padding-top: 4px;display: flex;">
+        <image class="play-icon" :src="ShareIconSrc" alt=""></image>
+      </van-button>
+      <van-button v-else  open-type="share" custom-style="border: none;padding: 0px;padding-top: 4px;display: flex;">
+        <image class="play-icon" :src="ShareIconSrc" alt=""></image>
+      </van-button>
     </template>
     <van-button 
       v-else-if="userStore.userInfo.type == RoleTypeEnum.Admin && userStore.userInfo.id == stateCache.gmId" 
-      block
-      round 
-      :color='props.primaryColor'
-      size="small" 
+      custom-style="border: none;padding: 0px;padding-top: 4px;display: flex;"
       open-type="share"
     >
-      分享视频
+    <image class="play-icon" :src="ShareIconSrc" alt=""></image>
     </van-button>
   
     <van-popup
@@ -70,6 +71,7 @@
 import { RoleTypeEnum } from '@/enum/S/role';
 import { useCourseId } from '@/subPackages/S/Demo/hooks/useCourseId';
 import { useExamDetail } from '@/hooks/S/useExamDeatil';
+import ShareIconSrc from "@/static/images/stream/share.png"
 import { authShareCode, getActivityId } from '@/services/api/S';
 import { useUserStore } from '@/stores/S/user';
 import { isBoolean, isNullStringOrNullOrUnDef } from '@/utils/isUtils';
@@ -179,5 +181,9 @@ async function onAuthCodeClick(){
 .content-class{
   padding: 20px 20px;
   background: #fff;
+}
+.play-icon{
+  width: 30px;
+  height: 30px;
 }
 </style>

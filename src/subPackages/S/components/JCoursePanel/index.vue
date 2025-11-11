@@ -3,7 +3,7 @@
         <view :class="['backgroundDefault', 'courseInfoWrapper']" ref="courseInfoDomRef">
             <view class='media-wrapper' :style="{
                 // height:activeRef == TabsNameEnum.Comment?'calc(100vh * 0.3)':'100%'
-                height: '100%'
+                height: '100%',backgroundColor: '#e4e7eb'
             }">
                 <!-- <VirtualNumber style="position: absolute; top:10px;left:10px;z-index: 30;"/> -->
                 <JMedia ref="JMediaRef" type="video" :src="courseDetailReactive.mediaSrc"
@@ -321,7 +321,7 @@ function toggleTitleDetail() {
 @import "@/styles/defaultVar.less";
 
 .j-course-panel-wrapper-false {
-    background-color: #fff;
+    background-color: #f8f8f8;
 }
 
 .j-course-panel-wrapper {
@@ -339,7 +339,7 @@ function toggleTitleDetail() {
     }
 
     .courseInfoWrapper {
-        border-radius: 0px 0px 12px 12px;
+        // border-radius: 0px 0px 12px 12px;
         position: relative;
     }
 
@@ -503,7 +503,7 @@ function toggleTitleDetail() {
     margin-top: 8px;
     // padding-top:0px !important;
     padding: 0px !important;
-    border-radius: 12px 12px 0px 0px;
+    // border-radius: 12px 12px 0px 0px;
     overflow: hidden;
 }
 
@@ -514,7 +514,7 @@ function toggleTitleDetail() {
     flex-direction: column;
     align-items: flex-end;
     z-index:20;
-    bottom: -8rpx;
+    bottom: -28rpx;
 }
 
 .user-wrapper {
@@ -673,7 +673,7 @@ function toggleTitleDetail() {
     // display: block !important;
 }
 .course-content-wrapper {
-    padding: 24rpx 30rpx 30rpx 24rpx;
+    padding: 6rpx 15rpx 6rpx 15rpx;
     .course-content {
         display: flex;
         background-color: white;

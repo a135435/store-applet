@@ -2,7 +2,7 @@
     <view   
         class="exam-layout-wrapper"
         :style="{
-            height: `calc(100vh - env(safe-area-inset-bottom))`,
+            height: `calc(100vh)`,
             width:'100vw'
         }"
     >
