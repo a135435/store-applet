@@ -212,7 +212,7 @@ export const useMedia = (props: MediaProps) => {
     function videoLoadedmetadata(e) {
         const { width, height } = e.detail
         console.log(e)
-        if(width<=height){
+        if(width<height){
             videoMode.value = 'vertical'
         }else{
             videoMode.value = 'horizontal'

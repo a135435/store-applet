@@ -420,8 +420,10 @@ const integralGoodsOrder = (createOrderData) => {
 
 // 重复两次才报错
 const isTwo409 = (err) => {
-    // 重复两次就提示错误
-    if (err.data?.code === "409") {
+    if (err.data?.code === "50011") {
+        uni.showToast({ title: err.data.message, icon: 'none' })
+    }else if (err.data?.code === "409") {
+        // 重复两次就提示错误
         if (reuseNum.value < 1) {
             reuseNum.value++
             GetRequestNoFn()
