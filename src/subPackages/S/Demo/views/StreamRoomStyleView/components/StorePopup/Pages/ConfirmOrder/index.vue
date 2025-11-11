@@ -421,7 +421,13 @@ const integralGoodsOrder = (createOrderData) => {
 // 重复两次才报错
 const isTwo409 = (err) => {
     // 重复两次就提示错误
-    if (err.data?.code === "409") {
+    if (err.data?.code === "50011") {
+        uni.showToast({
+            // title: '所选商品不支持配送到当前收货区域',
+            title:err.data.message,
+            icon: 'none'
+        })
+    } else if (err.data?.code === "409") {
         if (reuseNum.value < 1) {
             reuseNum.value++
             GetRequestNoFn()
