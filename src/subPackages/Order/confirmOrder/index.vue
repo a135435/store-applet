@@ -264,6 +264,7 @@ onLoad((e) => {
 		RefreshConfirmOrder({data:refreshParams}).then(res => {
 			console.log(res, '刷新预下单信息');
 			shippingFee.value = res.shippingFee;
+			money.value = res.money;
 		}).catch(err => {
 			console.log(err, '刷新预下单信息失败');
 			uni.showToast({
