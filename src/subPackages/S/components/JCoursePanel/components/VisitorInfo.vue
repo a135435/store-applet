@@ -104,6 +104,7 @@ const isShowShareBtnComputed = computed(()=>{
             align-items: center;
             justify-content: center;
             min-width: 42px;
+            margin-left: 8rpx;
             height: 20px;
             border-radius: 43px;
             padding:0;

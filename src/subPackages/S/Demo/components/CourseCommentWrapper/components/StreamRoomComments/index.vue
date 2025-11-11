@@ -7,7 +7,7 @@
                 :class="['comment-item']"
             >
                 <view class="comment-wrapper">
-                    <view>
+                    <!-- <view> -->
                         <view style="display: inline-flex;align-items: center;">
                             <span 
                                 v-if="comment.groupMgrId == CommentUserEnum.Streamer || comment.groupMgrId == CommentUserEnum.StreamMgr"
@@ -25,7 +25,7 @@
                         <view class="atInfo" v-if="comment.atReceiver && comment.atContent">
                             <span>{{ comment.atReceiver+"：" }}</span>{{ comment.atContent }}
                         </view>
-                    </view>
+                    <!-- </view> -->
                 <view v-if='
                 (courseDetailReactive.playType == 0) &&
                 ((userStore.userInfo.type == RoleTypeEnum.Dealer && comment.memberId !== userStore.userInfo.id && comment.groupMgrId != CommentUserEnum.Streamer && comment.groupMgrId != CommentUserEnum.StreamMgr) ||
@@ -139,10 +139,10 @@ watch(()=>props.commentList,(newVal)=>{
                 font-size: 16px;
                 line-height: 24px;
                 background: rgba(0,0,0,0.4);
-                border-radius: 16px;
-                padding: 8px 12px;
+                border-radius: 6px;;
+                padding: 2px 4px;
                 position: relative;
-                margin-bottom: 8px;
+                margin-bottom: 4px;
                 word-break: break-all;
                 display: inline-flex;
                 align-items: center;
@@ -162,11 +162,11 @@ watch(()=>props.commentList,(newVal)=>{
                     word-break: break-all;
                 }
                 .label{
-                    border-radius: 6px;
+                    border-radius: 4px;
                     margin-right: 4px;
                     color: #fff;
                     padding: 0px 4px;
-                    font-size: 12px;
+                    font-size: 10px;
                     &.streamer{
                         background-color: #FF4747;
                     }
