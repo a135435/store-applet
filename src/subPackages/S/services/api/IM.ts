@@ -5,11 +5,11 @@ export enum IMCommentApi{
     // genUserSign='/applet/live/im/genUserSign',
     genUserSign='/applet/live/im/genUserSign/v3',
     getHistoryComment = '/courseLive/im/getHistoryComment', //获取历史评论
-    getOnlineMemberNum = '/applet/live/im/getOnlineMemberNum', //获取在线用户人数
+    // getOnlineMemberNum = '/applet/live/im/getOnlineMemberNum', //获取在线用户人数
     getBannedMemberList = '/courseLive/im/getBannedMemberList', //禁言列表
     imSendComment = '/courseLive/imSendComment', //评论相关操作
     getAppInfo = '/im/getAppInfo', //获取sdkappID
-    bindUserId = '/applet/live/im/bindUserId', //绑定IM账号
+    // bindUserId = '/applet/live/im/bindUserId', //绑定IM账号
 }
 
 // 定义事件枚举
@@ -61,14 +61,14 @@ export function genUserSign(liveType = 0){
     })
 }
 /** 获取在线用户人数 */
-export function getOnlineMemberNum (groupId:string) {
-    return JRequest.get({
-      url: sPlatformUrl(IMCommentApi.getOnlineMemberNum),
-      params:{
-        groupId
-      }
-    })
-}
+// export function getOnlineMemberNum (groupId:string) {
+//     return JRequest.get({
+//       url: sPlatformUrl(IMCommentApi.getOnlineMemberNum),
+//       params:{
+//         groupId
+//       }
+//     })
+// }
 type IMSendCommentType = {
   data:{
     /**群聊id */
@@ -96,23 +96,23 @@ export function getAppInfo() {
   })
 }
 
-export const PopNotificaApi = {
-  get: "popNotifica/get"
-}
+// export const PopNotificaApi = {
+//   get: "popNotifica/get"
+// }
 
-/** 获取弹窗信息 */
-export function getPopNotificaById(_params: {
-  courseTplId: string | number;
-  imGroupId: string;
-}) {
-  return JRequest.get({
-    url: sPlatformUrl(PopNotificaApi.get),
-    requestConfig: {
-      isQueryParams: true,
-    },
-    params: _params,
-  })
-};
+// /** 获取弹窗信息 */
+// export function getPopNotificaById(_params: {
+//   courseTplId: string | number;
+//   imGroupId: string;
+// }) {
+//   return JRequest.get({
+//     url: sPlatformUrl(PopNotificaApi.get),
+//     requestConfig: {
+//       isQueryParams: true,
+//     },
+//     params: _params,
+//   })
+// };
 //禁言会员列表
 export function getBannedMemberList(courseTplId:string,liveType:number) {
   return JRequest.get({
@@ -124,12 +124,12 @@ export function getBannedMemberList(courseTplId:string,liveType:number) {
   });
 }
 //绑定IM账号
-export function bindUserId(imUserId:string,liveType:number) {
-  return JRequest.post({
-    url: sPlatformUrl(IMCommentApi.bindUserId),
-    params:{
-      imUserId,
-      liveType
-    }
-  });
-}
+// export function bindUserId(imUserId:string,liveType:number) {
+//   return JRequest.post({
+//     url: sPlatformUrl(IMCommentApi.bindUserId),
+//     params:{
+//       imUserId,
+//       liveType
+//     }
+//   });
+// }

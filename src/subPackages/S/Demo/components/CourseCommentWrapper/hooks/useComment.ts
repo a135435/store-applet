@@ -422,8 +422,8 @@ export function useComment(){
                 createMessageError("当前禁言中")
                 isUserBlockedRef.value = true
             }
-            stopGetCommentTimer()
-            stopPushCommentPool()
+            // stopGetCommentTimer()
+            // stopPushCommentPool()
             commentsPoolReactive.list = []
             commentsPoolReactive.courseId = courseDetailReactive.id
             eventsPoolListRef.value = []

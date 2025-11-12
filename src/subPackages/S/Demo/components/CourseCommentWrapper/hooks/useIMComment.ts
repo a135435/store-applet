@@ -6,7 +6,7 @@ import { genUserSign,
     imSendComment,
     getAppInfo,
     getBannedMemberList,
-    bindUserId,
+    // bindUserId,
     IMLiveEventEnum,
     IMNetworkStateEnum 
 } from "@/subPackages/S/services/api/IM"
@@ -77,8 +77,9 @@ export class IMLiveInstance extends IMSDK {
             this.messageProcessFn(event)
         })
         this.on(IMLiveEventEnum.KICKED_OUT,()=>{
-            console.log("账号被挤登出"); 
-            this.anewInit(true)
+            console.log("账号登出"); 
+            this.logout()
+            // this.anewInit(true)
         })
         this.on(IMLiveEventEnum.SUCCEED_GROUP,()=>{
             console.log("登录成功并加入群聊"); 
@@ -94,7 +95,7 @@ export class IMLiveInstance extends IMSDK {
             if(event == IMNetworkStateEnum.NET_STATE_CONNECTED){
                 isNotNetwork.value = false
                 // 重新初始化
-                this.anewInit(false)
+                // this.anewInit(false)
             }
         })
     }
@@ -161,19 +162,20 @@ export class IMLiveInstance extends IMSDK {
             else if(item.payload?.userDefinedField){ 
                 newItem = JSON.parse(item.payload.userDefinedField)
                 comment.push({ id: item.ID, ...newItem })
-            }else if(item.payload?.text){ 
-                let newText = JSON.parse(item.payload.text)
-                if(newText.type == CommentTypeEnum.imLoginNotify && newText.imUserId == this.sdkConfig.userID && !isBindUserId.value && this.liveType == 1){
-                    isBindUserId.value = true
-                    try {
-                        await bindUserId(this.sdkConfig.userID,this.liveType)
-                    } catch (error) {  
-                        createMessageError("绑定失败"+error)               
-                    }finally{
-                        isBindUserId.value = false
-                    }
-                }
             }
+            // else if(item.payload?.text){ 
+            //     let newText = JSON.parse(item.payload.text)
+            //     if(newText.type == CommentTypeEnum.imLoginNotify && newText.imUserId == this.sdkConfig.userID && !isBindUserId.value && this.liveType == 1){
+            //         isBindUserId.value = true
+            //         try {
+            //             await bindUserId(this.sdkConfig.userID,this.liveType)
+            //         } catch (error) {  
+            //             createMessageError("绑定失败"+error)               
+            //         }finally{
+            //             isBindUserId.value = false
+            //         }
+            //     }
+            // }
         });
         this.getIMComment(comment)
     }
@@ -211,22 +213,22 @@ export class IMLiveInstance extends IMSDK {
      *  @param type CommentTypeEnum
      *  @param memberId 会员Id
      */
-    async linkMicrophoneSend(type:CommentTypeEnum.inviteLink|CommentTypeEnum.rejectLink,memberId:string){
-        if(isNotNetwork.value){
-            createMessageError("当前网络异常！");
-        }
-        try {
-            const params = {
-                type,
-                memberId,
-                comment:CommentTypeEnum.inviteLink == type ? '邀请连麦':'拒接连麦'
-            }
-            await this.customSend(params)
-            createMessageSuccess(CommentTypeEnum.inviteLink == type ? '已邀请,等待对方同意':'拒接连麦')
-        } catch (error) {
-            createMessageError(error)
-        }
-    }
+    // async linkMicrophoneSend(type:CommentTypeEnum.inviteLink|CommentTypeEnum.rejectLink,memberId:string){
+    //     if(isNotNetwork.value){
+    //         createMessageError("当前网络异常！");
+    //     }
+    //     try {
+    //         const params = {
+    //             type,
+    //             memberId,
+    //             comment:CommentTypeEnum.inviteLink == type ? '邀请连麦':'拒接连麦'
+    //         }
+    //         await this.customSend(params)
+    //         createMessageSuccess(CommentTypeEnum.inviteLink == type ? '已邀请,等待对方同意':'拒接连麦')
+    //     } catch (error) {
+    //         createMessageError(error)
+    //     }
+    // }
     /** 获取禁言成员列表 */
     async getMuteStatusByUserIdList(){
         try {
@@ -239,18 +241,18 @@ export class IMLiveInstance extends IMSDK {
     /**重新初始化IM账号
      * @param isout? 是否要走退出 
      * **/
-    private async anewInit(isout?){
-        // 重新初始化
-        try {
-            if(isout){
-                await this.logout()
-            }
-            await this.initAccount(false)
-        } catch (error) {
-            console.log(error);
-            createMessageError(error)
-        }
-    }
+    // private async anewInit(isout?){
+    //     // 重新初始化
+    //     try {
+    //         if(isout){
+    //             await this.logout()
+    //         }
+    //         await this.initAccount(false)
+    //     } catch (error) {
+    //         console.log(error);
+    //         createMessageError(error)
+    //     }
+    // }
     /**获取IMSDK */
     private async getAppIdInfo(){
         try{
