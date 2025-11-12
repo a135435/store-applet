@@ -33,3 +33,17 @@ export const enum IntegralStoreConfigEnum{
     /** 兑换记录 */
     exchangeRecord = "sto_point_exchange_record_status"
 }
+
+/**
+ * @description 轮播图跳转目标
+ */
+export const enum BannerTargetType {
+    /** 默认无 */
+    DEFAULT = 0,
+    /** 小程序商品详情 */
+    MINI_PROGRAM_GOODS_DETAIL = 1,  
+    /** 文章详情 */
+    ARTICLE_DETAIL = 2, 
+    /** 外部链接 */
+    EXTERNAL_LINK = 3,
+}

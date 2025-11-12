@@ -1,13 +1,27 @@
 import { ref } from "vue";
+import { BannerTargetType } from "@/enum/systemConfigEnum";
 import { swiperList } from "@/services/api/home";
 import { useCommon } from "@/hooks";
+
 type Position = 1 | 2 | 3 | 5;
+
 interface Params {
   CurrentPosition: Position;
 }
+
+interface SwiperItem {
+  id: string | number;
+  redirect: BannerTargetType;
+  articleId?: string;
+  productId?: string;
+  externalLink?: string;
+  [key: string]: any;
+}
+
 export default function () {
   const { jumpToUrl } = useCommon();
-  const swiperData = ref<any[]>([]);
+  const swiperData = ref<SwiperItem[]>([]);
+
   const getSwiperData = async (position: Position) => {
     try {
       const params: Params = {
@@ -16,22 +30,95 @@ export default function () {
       const res = await swiperList(params);
       swiperData.value = res;
     } catch (error) {
-      // uni.showToast({
-      //     title: `获取失败：${error}`,
-      //     icon: "none",
-      //     mask:true
-      // })
-      console.log(`获取失败：${error}`);
+      console.log(`获取轮播图失败：${error}`);
     }
   };
-  const handleSwiperClick = (item: any) => {
-    if (item.redirect == 0) {
+
+  const handleSwiperClick = (item: SwiperItem) => {
+    // 无跳转目标
+    if (item.redirect === BannerTargetType.DEFAULT) {
       return;
     }
-    jumpToUrl(item.redirect == 2 ? "ContentArticleDetail" : "GoodsDetail", {
-      id: item.redirect == 2 ? item.articleId : item.productId,
+
+    // 小程序商品详情页
+    if (item.redirect === BannerTargetType.MINI_PROGRAM_GOODS_DETAIL) {
+      jumpToUrl("GoodsDetail", {
+        id: item.productId,
+      });
+      return;
+    }
+
+    // 文章详情页
+    if (item.redirect === BannerTargetType.ARTICLE_DETAIL) {
+      jumpToUrl("ContentArticleDetail", {
+        id: item.articleId,
+      });
+      return;
+    }
+
+    // 外部链接
+    if (item.redirect === BannerTargetType.EXTERNAL_LINK && item.externalLink) {
+      handleExternalLink(item.externalLink);
+      return;
+    }
+  };
+
+  /**
+   * 处理外部链接跳转
+   */
+  const handleExternalLink = (url: string) => {
+    if (!url) return;
+
+    // 检查是否为合法URL
+    if (!isValidUrl(url)) {
+      console.warn('无效的外部链接:', url);
+      return;
+    }
+
+    // 使用 uni-app 的跳转外部链接方法
+    uni.navigateTo({
+      url: `/pages/WebView/WebView?url=${encodeURIComponent(url)}`,
+      fail: (err) => {
+        console.error('跳转外部链接失败:', err);
+        // 备用方案：直接使用 web-view 或复制链接
+        handleFallbackExternalLink(url);
+      }
     });
   };
+
+  /**
+   * 验证URL格式
+   */
+  const isValidUrl = (url: string): boolean => {
+    try {
+      const urlObj = new URL(url);
+      return ['http:', 'https:'].includes(urlObj.protocol);
+    } catch {
+      return false;
+    }
+  };
+
+  /**
+   * 外部链接跳转备用方案
+   */
+  const handleFallbackExternalLink = (url: string) => {
+    // 方案1：使用 web-view 组件跳转
+    uni.navigateTo({
+      url: `/pages/WebView/index?url=${encodeURIComponent(url)}`
+    }).catch(() => {
+      // 方案2：复制链接到剪贴板
+      uni.setClipboardData({
+        data: url,
+        success: () => {
+          uni.showToast({
+            title: '链接已复制，请在浏览器中打开',
+            icon: 'none'
+          });
+        }
+      });
+    });
+  };
+
   return {
     swiperData,
     getSwiperData,

@@ -24,7 +24,7 @@ import type { StyleValue } from "vue";
 import rightIcon from "@/static/images/user/rightArrow.png"
 import { useCommon } from "@/hooks"
 const props = withDefaults(defineProps<{
-    title: string;
+    title?: string;
     lineColor?: string;
     bgColor?: string;
     isShowTitle?: boolean;

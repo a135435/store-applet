@@ -47,12 +47,14 @@ const initParams = {
     type: null
 }
 const modal = ref({ ...initParams })
+
 const { cateList, getCateList } = useCateData({
-    isAll: false,
-    spliceNum: 8,
-    isFilterShow: true,
-    modal
-})
+  isAll: false,
+  isFilterShow: true,
+  modal,
+  showAllHomeCategories: true
+});
+
 type PannelKeys = "perferentail" | "integral";
 const props = withDefaults(
     defineProps<{
