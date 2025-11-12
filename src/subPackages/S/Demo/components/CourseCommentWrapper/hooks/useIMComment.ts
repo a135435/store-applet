@@ -95,7 +95,7 @@ export class IMLiveInstance extends IMSDK {
             if(event == IMNetworkStateEnum.NET_STATE_CONNECTED){
                 isNotNetwork.value = false
                 // 重新初始化
-                // this.anewInit(false)
+                this.anewInit()
             }
         })
     }
@@ -146,7 +146,13 @@ export class IMLiveInstance extends IMSDK {
             const _temp = resp.filter(item => item.type == CommentTypeEnum.comment && !item.isDeleted && item.comment)
             this.getIMComment(_temp)
         } catch (error) {
-            console.log("获取评论异常"+error);
+            let err = "评论失败"+error
+            console.log(error)
+            if(err.includes('secure check error')){
+                createMessageError("评论包含敏感字符")
+            }else{
+                createMessageError("评论失败"+error)
+            }
             createMessageError("获取评论异常"+error) 
         }
     }
@@ -243,18 +249,16 @@ export class IMLiveInstance extends IMSDK {
     /**重新初始化IM账号
      * @param isout? 是否要走退出 
      * **/
-    // private async anewInit(isout?){
-    //     // 重新初始化
-    //     try {
-    //         if(isout){
-    //             await this.logout()
-    //         }
-    //         await this.initAccount(false)
-    //     } catch (error) {
-    //         console.log(error);
-    //         createMessageError(error)
-    //     }
-    // }
+    private async anewInit(){
+        // 重新初始化
+        try {
+            await this.logout()
+            this._initIM()
+        } catch (error) {
+            console.log(error);
+            createMessageError(error)
+        }
+    }
     /**获取IMSDK */
     private async getAppIdInfo(){
         try{
