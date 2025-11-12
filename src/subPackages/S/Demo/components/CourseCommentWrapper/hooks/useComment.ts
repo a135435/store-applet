@@ -293,7 +293,7 @@ export function useComment(){
             try {
                 await imLiveInstance.sendComment(params)
             } catch (error) {
-                createMessageError(error)
+                // createMessageError(error)
             }
         }//操作
         else{

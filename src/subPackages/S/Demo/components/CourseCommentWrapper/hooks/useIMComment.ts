@@ -133,7 +133,9 @@ export class IMLiveInstance extends IMSDK {
                 createMessageSuccess("评论成功")
                 resolve()
             } catch (error) {
-                reject(error);
+                createMessageError("评论失败"+error)
+                console.log("评论失败"+error);
+                // reject(error);
             }
         })  
     }
