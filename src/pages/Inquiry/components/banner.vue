@@ -15,7 +15,7 @@
 
 <script setup lang="ts">
 import { ref } from "vue";
-import slideshow from "@/pages/IntegralHome/components/slideshow.vue";
+import slideshow from "./slideshow1.vue";
 import quickInquiryIcon from "@/static/images/inquiry/quickInquiry.png";
 import doctorSelectIcon from "@/static/images/inquiry/doctorSelect.png";
 

@@ -538,6 +538,7 @@ onMounted(async ()=>{
 })
 onBeforeMount(async()=>{
     stopCheckCourseEndTimer()
+    isKickedOutRef.value = true 
     if(courseDetailReactive.playType === 1){
         try{
             await enterOrExitLive(courseDetailReactive.courseTplId,0,courseDetailReactive.isCloudStream)
@@ -1331,7 +1332,7 @@ onShow(()=>{
         font-weight: 600;
         color: #FF4747;
         padding-right: 5px;
-        font-family:BebasNeue;
+        // font-family:BebasNeue;
         font-size: 28px;
     }
 }
@@ -1342,7 +1343,7 @@ onShow(()=>{
     span{
         color: #FF4747;
         font-size: 24px;
-        font-family:BebasNeue;
+        // font-family:BebasNeue;
         font-weight: 600;
         padding: 0px 5px;
     }

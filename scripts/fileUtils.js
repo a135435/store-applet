@@ -138,20 +138,21 @@ exports.filterLargeImages = (
               } else {
                 const imageExtensions = [".png", ".jpg", ".jpeg"];
                 const fileExt = path.extname(file).toLowerCase();
-
+                const normalizedFilePath = filePath.replace(/\\/g, "/");
+                const isTabbarPath = normalizedFilePath.includes("static/images/tabbar");
                 if (
                   imageExtensions.includes(fileExt) &&
-                  stats.size > sizeLimitKB * 1024
+                  stats.size > sizeLimitKB * 1024 && 
+                  !isTabbarPath
                 ) {
                   const relativePath = path.relative(sourceDir, filePath);
                   const targetPath = path.join(targetDir, relativePath);
-
+              
                   // 创建目标文件夹路径
                   const targetDirPath = path.dirname(targetPath);
                   if (!fs.existsSync(targetDirPath)) {
                     fs.mkdirSync(targetDirPath, { recursive: true });
                   }
-
                   // 压缩并复制文件到目标文件夹
                   pendingOperations++;
                   // 判断是否需要压缩
