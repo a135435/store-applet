@@ -1,24 +1,36 @@
 <template>
   <slot v-if="isUseSlot">
-    <view class="cure-price" :style="customSlotDefaultStyle">
+    <!-- 提示仅会员可见 -->
+    <template v-if="getIsPriceVisible">
+      <span class="member-price" style="font-size: 24rpx;">￥</span>
+      <span class="member-price">仅会员可见</span>
+    </template>
+    <view v-else class="cure-price" :style="customSlotDefaultStyle">
       ￥<text>{{ dailyCost.toFixed(remainder) }}</text>元/日
     </view>
   </slot>
+  
   <view class="shop-price" :style="customStyle" v-else>
     <view class="price-icon" :style="pricePreStyle">￥</view>
-    <view class="price-warp" :style="priceStyle" v-if="isAutoComputed">
-      <template v-if="priceInfo.max > 0">
-        {{`${priceInfo.min.toFixed(remainder)}~${priceInfo.max.toFixed(remainder)}`}}
-      </template>
-      <template v-else>
-        {{ priceInfo.min.toFixed(remainder) }}
-      </template>
-    </view>
-    <view class="price-warp" :style="priceStyle" v-else>
-      {{ priceStr }}
-    </view>
-    <view class="price-icon" :style="pricePreStyle">{{ remainderStr }}</view>
-    <span class="store_commodity_item_original_price" v-if="marketPriceStr">
+    <!-- 提示仅会员可见 -->
+    <template v-if="getIsPriceVisible">
+      <span class="member-price">仅会员可见</span>
+    </template>
+    <template v-else>
+      <view class="price-warp" :style="priceStyle" v-if="isAutoComputed">
+        <template v-if="priceInfo.max > 0">
+          {{`${priceInfo.min.toFixed(remainder)}~${priceInfo.max.toFixed(remainder)}`}}
+        </template>
+        <template v-else>
+          {{ priceInfo.min.toFixed(remainder) }}
+        </template>
+      </view>
+      <view class="price-warp" :style="priceStyle" v-else>
+        {{ priceStr }}
+      </view>
+      <view class="price-icon" :style="pricePreStyle">{{ remainderStr }}</view>
+    </template>
+    <span class="store_commodity_item_original_price" v-if="marketPriceStr && !getIsPriceVisible">
       {{ `￥${marketPriceStr}` }}
     </span>
     <view class="price-suffix" v-if="isSuffix">{{ suffix }}</view>
@@ -26,8 +38,13 @@
 </template>
 
 <script setup lang="ts">
-import { isNumber } from "@/utils/isUtils";
 import { computed, type StyleValue } from "vue";
+import { storeToRefs } from "pinia";
+import { isNumber } from "@/utils/isUtils";
+import {
+  systemStore,
+  useSystemStoreWithoutSetup,
+} from "@/stores/modules/system";
 
 interface PriceInfo {
   max: number;
@@ -85,6 +102,8 @@ const props = withDefaults(defineProps<Props>(), {
   customPrePriceStyle: "",
   priceKey: "price",
 });
+
+const { getIsPriceVisible } = storeToRefs(systemStore());
 
 // ==================== 计算属性 ====================
 /**
@@ -251,5 +270,15 @@ const marketPriceStr = computed(() => {
   text {
     font-family: "DINPro";
   }
+}
+
+.member-price {
+  font-family: Source Han Sans CN, Source Han Sans CN;
+  font-weight: 500;
+  font-size: 32rpx;
+  color: #FF3B2F;
+  text-align: left;
+  font-style: normal;
+  text-transform: none;
 }
 </style>

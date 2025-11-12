@@ -72,7 +72,7 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
       isAddIdNo: true,
       isAfterSaleEnabled: false,
       homepageDisplayContent: "",
-      isPriceVisible: false, // 默认价格对所有用户可见
+      isPriceVisible: true, // 默认价格对所有用户可见
     };
   },
   actions: {
