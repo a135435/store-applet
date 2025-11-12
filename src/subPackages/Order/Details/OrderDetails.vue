@@ -771,7 +771,7 @@ const PostConfirmSign = ()=>{
       redirectTo({
         url:RouteName.OrderDetail,
         props:{
-          orderCode:id.value,
+          orderCode:OrderData.value.code,
           placeOrder:placeOrder.value,
           isIntegral:isIntegral.value,
           shareOrder:shareOrder.value,
