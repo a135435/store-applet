@@ -12,9 +12,9 @@ import { genUserSign,
 } from "@/subPackages/S/services/api/IM"
 import { useMessages } from '@/hooks/S/useMessage';
 // import { showDialog } from "vant";
-import {useUserStoreWithoutSetup} from "@/stores/S/user";
+// import {useUserStoreWithoutSetup} from "@/stores/S/user";
 import { IMSDK,type SDKConfigType } from '@/subPackages/S/Demo/hooks/useIMSDK';
-const userStore = useUserStoreWithoutSetup()
+// const userStore = useUserStoreWithoutSetup()
 const {createMessageSuccess,createMessageError,createMessageWarning} = useMessages()
 type commentDataType = {
     id:''
