@@ -3,65 +3,72 @@ import { stores } from "@/stores";
 import { StoreNamesEnum } from "@/enum/storeNamesEnum";
 import { createCacheStorage } from "@/utils/cache/storage";
 import { CacheConfig } from "@/utils/cache/config";
-import {UserType, IsDistributor, isBindPhysType} from "@/enum/userTypeEnum";
+import { UserType, IsDistributor, isBindPhysType } from "@/enum/userTypeEnum";
 
-
-export interface UserInfoInterface{
-  img:string,
-  nickname:string,
-  mobile: string,
-  idNo:string,
-  name: string,
-  gender: string,
-  isAuth: boolean,
-  id:string,
-  /**当前登录用户的type，默认为会员 */
-  type:UserType,
-  /**群管id */
-  mgrId?:string,
-  /**是否是分销员 */
-  isDistributor:IsDistributor,
-  encryptUnionId?:string,
-  isBindPhys:isBindPhysType
+// ==================== 接口定义 ====================
+export interface UserInfoInterface {
+  img: string;
+  nickname: string;
+  mobile: string;
+  idNo: string;
+  name: string;
+  gender: string;
+  isAuth: boolean;
+  id: string;
+  /** 当前登录用户的type，默认为会员 */
+  type: UserType;
+  /** 群管id */
+  mgrId?: string;
+  /** 是否是分销员 */
+  isDistributor: IsDistributor;
+  encryptUnionId?: string;
+  isBindPhys: isBindPhysType;
+  isPayMember: boolean;
 }
 
-interface UserInfoState{
-  userInfo:UserInfoInterface,
-  _token:string | null,
-  isBindGroup:boolean,
-  defaultChannelId:string,
-  _openId: string | null,
-  _unionId:string
+interface UserInfoState {
+  userInfo: UserInfoInterface;
+  _token: string | null;
+  isBindGroup: boolean;
+  defaultChannelId: string;
+  _openId: string | null;
+  _unionId: string | null;
 }
 
 export const userInfoStore = defineStore(StoreNamesEnum.userInfo, {
-  state: ():UserInfoState => {
+  state: (): UserInfoState => {
     return {
       userInfo: {
-        img: '',
-        nickname: '',
-        mobile: '',
-        idNo: '',
-        name: '',
-        gender: '',
-        id: '',
+        img: "",
+        nickname: "",
+        mobile: "",
+        idNo: "",
+        name: "",
+        gender: "",
+        id: "",
         isAuth: false,
-        type:UserType.Member,
-        isDistributor:IsDistributor.No,
-        encryptUnionId:'',
-        isBindPhys:isBindPhysType.UNBOUND
+        type: UserType.Member,
+        isDistributor: IsDistributor.No,
+        encryptUnionId: "",
+        isBindPhys: isBindPhysType.UNBOUND,
+        /** 是否是付费会员 */
+        isPayMember: false,
       },
-      _unionId:null,
+      _unionId: null,
       _token: null,
-      isBindGroup:true,
-      /**默认公众号EntityId */
-      defaultChannelId:'',
+      isBindGroup: true,
+      /** 默认公众号EntityId */
+      defaultChannelId: "",
       /** openId(后端加密后) */
-      _openId: null
+      _openId: null,
     };
   },
+
   getters: {
-    unionId: state => {
+    /**
+     * 获取 UnionId
+     */
+    unionId: (state) => {
       if (!state._unionId) {
         try {
           const authStorage = createCacheStorage(CacheConfig.UnionId);
@@ -73,7 +80,11 @@ export const userInfoStore = defineStore(StoreNamesEnum.userInfo, {
       }
       return state._unionId;
     },
-    token: state => {
+
+    /**
+     * 获取 Token
+     */
+    token: (state) => {
       if (!state._token) {
         try {
           const authStorage = createCacheStorage(CacheConfig.Token);
@@ -85,7 +96,11 @@ export const userInfoStore = defineStore(StoreNamesEnum.userInfo, {
       }
       return state._token;
     },
-    openId: state => {
+
+    /**
+     * 获取 OpenId
+     */
+    openId: (state) => {
       if (!state._openId) {
         try {
           const authStorage = createCacheStorage(CacheConfig.OpenId);
@@ -97,12 +112,16 @@ export const userInfoStore = defineStore(StoreNamesEnum.userInfo, {
       }
       return state._openId;
     },
-    info: (state):UserInfoInterface => {
+
+    /**
+     * 获取用户信息
+     */
+    info: (state): UserInfoInterface => {
       if (!state.userInfo.id) {
         try {
           const userInfoStorage = createCacheStorage(CacheConfig.UserInfo);
           const _userInfoCache = userInfoStorage.get();
-          if(_userInfoCache){
+          if (_userInfoCache) {
             state.userInfo = _userInfoCache;
           }
         } catch (e) {
@@ -110,39 +129,81 @@ export const userInfoStore = defineStore(StoreNamesEnum.userInfo, {
         }
       }
       return state.userInfo;
+    },
+
+    /**
+     * 是否是付费会员
+     */
+    isVip: (state): boolean => {
+      if (!state.userInfo?.id) {
+        try {
+          const userInfoStorage = createCacheStorage(CacheConfig.UserInfo);
+          const _userInfoCache = userInfoStorage.get();
+          if (_userInfoCache) {
+            state.userInfo = _userInfoCache;
+          }
+        } catch (e) {
+          console.error(e);
+        }
+      };
+      return state.userInfo.isPayMember;
     }
   },
+
   actions: {
+    /**
+     * 设置 Token
+     */
     setToken(token: string) {
       this._token = token;
       const authStorage = createCacheStorage(CacheConfig.Token);
       authStorage.set(token);
     },
+
+    /**
+     * 设置 UnionId
+     */
     setUnionId(unionId: string) {
       this._unionId = unionId;
       const authStorage = createCacheStorage(CacheConfig.UnionId);
       authStorage.set(unionId);
     },
+
+    /**
+     * 设置 OpenId
+     */
     setOpenId(openId: string) {
       this._openId = openId;
       const authStorage = createCacheStorage(CacheConfig.OpenId);
       authStorage.set(openId);
     },
+
+    /**
+     * 设置用户信息
+     */
     setUserInfo(info: any) {
       const data = {
         ...info,
         isAuth: !!(info.name && info.idNo),
-      }
+      };
       this.userInfo = data;
       const userInfoStorage = createCacheStorage(CacheConfig.UserInfo);
       userInfoStorage.set(data);
     },
+
+    /**
+     * 设置是否绑定群组
+     */
     setBindGroup(isBind: boolean) {
       this.isBindGroup = isBind;
     },
-    setDefaultChannelId(channelId:string){
-      this.defaultChannelId = channelId
-    }
+
+    /**
+     * 设置默认渠道ID
+     */
+    setDefaultChannelId(channelId: string) {
+      this.defaultChannelId = channelId;
+    },
   },
 });
 

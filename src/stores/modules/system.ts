@@ -8,6 +8,7 @@ import {
   StoreTypeEnum,
   NowOrderType,
 } from "@/enum/storeNamesEnum";
+import { userInfoStore } from "@/stores/modules/user";
 import { createCacheStorage } from "@/utils/cache/storage";
 import { CacheConfig } from "@/utils/cache/config";
 
@@ -48,8 +49,10 @@ export interface SystemInterface {
   isAfterSaleEnabled: boolean;
   /** 内容类型 */
   homepageDisplayContent: string;
-  /** 是否价格仅会员可见 */
-  isPriceVisible: boolean;
+  /** 是否启用付费会员 */
+  isEnablePayMember: boolean;
+  /** 商品价格是否仅会员可见 */
+  isShowPriceByVip: boolean;
 }
 
 export const systemStore = defineStore(StoreNamesEnum.system, {
@@ -72,7 +75,8 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
       isAddIdNo: true,
       isAfterSaleEnabled: false,
       homepageDisplayContent: "",
-      isPriceVisible: true, // 默认价格对所有用户可见
+      isEnablePayMember: false,
+      isShowPriceByVip: true,
     };
   },
   actions: {
@@ -132,10 +136,14 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
     setHomepageDisplayContent(value: string) {
       this.homepageDisplayContent = value;
     },
-    // 新增：设置价格是否仅会员可见
-    setIsPriceVisible(value: boolean) {
-      this.isPriceVisible = value;
+    // 设置是否启用付费会员
+    setIsPayMemberEnabled(value: boolean) {
+      this.isEnablePayMember = value;
     },
+    // 设置商品价格是否仅会员可见
+    setIsShowPriceByVip(value: boolean) {
+      this.isShowPriceByVip = value;
+    }
   },
   getters: {
     getIsShowIntegralStore: (state) => {
@@ -159,9 +167,21 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
     getHomepageDisplayContent: (state): string => {
       return state.homepageDisplayContent;
     },
+    // 是否启用付费会员
+    getIsPayMemberEnabled: (state): boolean => {
+      return state.isEnablePayMember;
+    },
     // 新增：获取价格是否仅会员可见
     getIsPriceVisible: (state): boolean => {
-      return state.isPriceVisible;
+      const userStore = userInfoStore();
+      
+      // 如果未启用付费会员功能，或者价格不对会员设限，则始终可见
+      if (!state.isEnablePayMember || !state.isShowPriceByVip) {
+        return true;
+      }
+      
+      // 启用会员功能且价格仅会员可见时，检查用户会员状态
+      return userStore.isVip;
     },
   },
 });
