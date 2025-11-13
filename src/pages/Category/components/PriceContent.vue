@@ -1,7 +1,7 @@
 <template>
   <slot v-if="isUseSlot">
     <!-- 提示仅会员可见 -->
-    <template v-if="getIsPriceVisible">
+    <template v-if="getIsShowPrice">
       <span class="member-price" style="font-size: 24rpx;">￥</span>
       <span class="member-price">仅会员可见</span>
     </template>
@@ -13,7 +13,7 @@
   <view class="shop-price" :style="customStyle" v-else>
     <view class="price-icon" :style="pricePreStyle">￥</view>
     <!-- 提示仅会员可见 -->
-    <template v-if="getIsPriceVisible">
+    <template v-if="getIsShowPrice">
       <span class="member-price">仅会员可见</span>
     </template>
     <template v-else>
@@ -30,7 +30,7 @@
       </view>
       <view class="price-icon" :style="pricePreStyle">{{ remainderStr }}</view>
     </template>
-    <span class="store_commodity_item_original_price" v-if="marketPriceStr && !getIsPriceVisible">
+    <span class="store_commodity_item_original_price" v-if="marketPriceStr && !getIsShowPrice">
       {{ `￥${marketPriceStr}` }}
     </span>
     <view class="price-suffix" v-if="isSuffix">{{ suffix }}</view>
@@ -103,7 +103,7 @@ const props = withDefaults(defineProps<Props>(), {
   priceKey: "price",
 });
 
-const { getIsPriceVisible } = storeToRefs(systemStore());
+const { getIsShowPrice } = storeToRefs(systemStore());
 
 // ==================== 计算属性 ====================
 /**
