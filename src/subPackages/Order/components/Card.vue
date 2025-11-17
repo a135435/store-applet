@@ -116,6 +116,13 @@
                   @click="toViewPrescription(item.presLink || '',{orderCode:item.code,placeOrder:1,presId:item.presId})"
                   :custom-style="customBtn_right"
               >问诊开方</van-button>
+              <van-button
+                  v-if="item.status == OrderStatusEnum.WaitForReceiving && item.isDisplayConfirmReceiptButton"
+                  size="small"
+                  type="primary"
+                  @click="buttonClick(true,item,item.completeType)"
+                  :custom-style="customBtn_right"
+              >确认收货</van-button>
             </view>
             <view v-else style="float: right;margin-top: 24rpx">
               <van-button
