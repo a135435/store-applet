@@ -68,11 +68,11 @@ const actions = [
       { name: '禁言该用户',value:CommentTypeEnum.block },
       { name: '删除并禁言',value:CommentTypeEnum.deleteAndBlock },
 ];
-function onSelect(item){
-    console.log(item);
+function onSelect(e){
+    console.log(e);
     actionSheetShowRef.value = false;
     emits('sendCourseComment',{
-        type:item.value,
+        type:e.detail.value,
         id:_tempCommentInfo.id,
     })
 }
