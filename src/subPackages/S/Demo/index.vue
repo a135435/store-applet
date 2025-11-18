@@ -79,7 +79,7 @@
                     @click="()=>closePopup(false)"
                 >
                     <view class="footer-btn">
-                        <span>继续学111习({{examAnswerStatusReactive.isCanReset?'本轮':''}}还剩{{ 
+                        <span>继续学习({{examAnswerStatusReactive.isCanReset?'本轮':''}}还剩{{ 
                             examAnswerStatusReactive.isCanReset? 
                             examAnswerStatusReactive.answerMaxCount - courseDetailReactive.answerCount % examAnswerStatusReactive.answerMaxCount  :
                             examAnswerStatusReactive.answerMaxCount - courseDetailReactive.answerCount

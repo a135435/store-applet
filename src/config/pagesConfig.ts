@@ -134,12 +134,12 @@ export const prodConfig: PagesConfig = {
       root: "subPackages/Inquiry",
       /** 问诊相关 */
       pages: getSubPackagesUrl([
-        routesMap[RouteName.InquiryDoctorList],
-        routesMap[RouteName.InquiryDoctorSearch],
-        routesMap[RouteName.InquiryDoctorDetail],
-        routesMap[RouteName.InquirySymptomDescription],
-        routesMap[RouteName.InquiryPending],
-        routesMap[RouteName.InquiryChat],
+        // routesMap[RouteName.InquiryDoctorList],
+        // routesMap[RouteName.InquiryDoctorSearch],
+        // routesMap[RouteName.InquiryDoctorDetail],
+        // routesMap[RouteName.InquirySymptomDescription],
+        // routesMap[RouteName.InquiryPending],
+        // routesMap[RouteName.InquiryChat],
       ]),
     },
     {

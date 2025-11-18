@@ -34,6 +34,6 @@ export function useExamStat(){
         setVideoEndOnThisTurn,
         setNowVideoTimeRef,
         setIsShowAnnouncementRef,
-        setVideoInitProgressRef
+        setVideoInitProgressRef,
     }
 }

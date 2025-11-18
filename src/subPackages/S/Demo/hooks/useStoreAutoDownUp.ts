@@ -1,29 +1,35 @@
 import { ref, watch, onBeforeUnmount, onMounted, nextTick } from "vue";
 import { isArray, isNullOrUnDef } from "@/utils/isUtils";
 import { isQWEnv } from "@/utils/envUtils";
+import { CommentTypeEnum } from "@/services/api/S/comments";
+import { useComment } from "@/subPackages/S/Demo/components/CourseCommentWrapper/hooks/useComment";
 import { useExamSystemVar } from "@/subPackages/S/Demo/hooks/useExamSystemVar";
-import { useExamStat } from "@/subPackages/S/components/JMedia/hooks/useExamState"
+import { useExamStat } from "@/subPackages/S/components/JMedia/hooks/useExamState";
 import { useGoodsData } from "@/subPackages/S/Demo/views/StreamRoomStyleView/components/StorePopup/Pages/GoodsList/hooks/useGoodsData";
 export function useStoreAutoDownUp(courseDetailReactive) {
-  const {examSystemVarReactive} = useExamSystemVar()
+  const { eventsPoolListRef } = useComment();
+  const { examSystemVarReactive } = useExamSystemVar();
   const { nowVideoTimeRef } = useExamStat();
   const modal = ref({
     courseTplId: courseDetailReactive.courseTplId,
   });
   const { getGoodsList, goodsList } = useGoodsData(modal);
-  const goodsUpList = ref<any>([]);
   const goodsDownList = ref<any>([]);
   const storeShelveShowRef = ref<boolean>(false);
   const storeUpShowRef = ref<boolean>(false);
   const isShowCartRef = ref<boolean>(false);
+  const checkCartDisplayTimer = ref(null);
   const timerUp = ref(null);
   const timerDown = ref(null);
-  const nomalUpTip = '即将有大量商品上架，快去看看吧！'
+  const nomalUpTip = "即将有大量商品上架，快去看看吧！";
   const goodsUpTip = ref<string>(nomalUpTip);
   //上架5分钟间隔时间
   const gapTime = 5 * 60 * 1000;
   const upOldTime = ref<number>(0);
   const downOldTime = ref<number>(0);
+  const goodsUpList = ref<any>([]);
+  const recommendProductInfo = ref<any>({});
+  const recommendProductList = ref<any>([]);
   function setStoreUpShowStatus(status: boolean) {
     storeUpShowRef.value = status;
   }
@@ -87,18 +93,24 @@ export function useStoreAutoDownUp(courseDetailReactive) {
     }
   }
   async function checkGoodsUpStatus() {
-    console.log(examSystemVarReactive,'examSystemVarReactive')
-     if ((!courseDetailReactive.exclusiveLinkUrl || (courseDetailReactive.exclusiveLinkUrl && !examSystemVarReactive.isOpenExclusive)) && examSystemVarReactive.isOpenMall) {
-       if (courseDetailReactive.isShowProduct === 0) {
-         isShowCartRef.value = false;
-       } else {
-         if (courseDetailReactive.playType == 1) {
-           isShowCartRef.value = courseDetailReactive.productSwitch == 1 ? true : false;
-         } else {
-           isShowCartRef.value = goodsList.value.length > 0;
-         }
-       }
-     }
+    console.log(examSystemVarReactive, "examSystemVarReactive");
+    if (
+      (!courseDetailReactive.exclusiveLinkUrl ||
+        (courseDetailReactive.exclusiveLinkUrl &&
+          !examSystemVarReactive.isOpenExclusive)) &&
+      examSystemVarReactive.isOpenMall
+    ) {
+      if (courseDetailReactive.isShowProduct === 0) {
+        isShowCartRef.value = false;
+      } else {
+        if (courseDetailReactive.playType == 1) {
+          isShowCartRef.value =
+            courseDetailReactive.productSwitch == 1 ? true : false;
+        } else {
+          isShowCartRef.value = goodsList.value.length > 0;
+        }
+      }
+    }
   }
 
   async function getUpGoods() {
@@ -106,27 +118,78 @@ export function useStoreAutoDownUp(courseDetailReactive) {
       return;
     }
     await nextTick();
-    goodsList.value.forEach(item => {
-      if(isNullOrUnDef(item.productShelfTime)){
-        return
+    const nowTime = nowVideoTimeRef.value + 1;
+    if (Object.keys(recommendProductInfo.value).length) {
+      //检查是否下架
+      const _productShelfTime =
+        Number(recommendProductInfo.value.productShelfTime) || 0;
+      //下架时间
+      const _productShelfDownTime =
+        Number(recommendProductInfo.value.productShelfDownTime) || 0;
+      let downTime = _productShelfDownTime;
+      if (recommendProductInfo.value.shelfDownType == 1) {
+        downTime = _productShelfTime + _productShelfDownTime * 60;
       }
+      const diffTime = downTime - nowTime
+      // console.log(nowTime, "当前时间==");
+      // console.log(downTime, "下架时间==");
+      // console.log(recommendProductInfo.value, "当前推荐商品");
+      if (diffTime<=0) {
+        recommendProductInfo.value = {};
+      }
+    }
+    recommendProductList.value.forEach((item) => {
       const productShelfTime = Number(item.productShelfTime) || 0;
-      const preTime = productShelfTime - 5;
-      const nowTime = nowVideoTimeRef.value + 1
-      // console.log(preTime,'preTime');
-      // console.log(nowTime,'nowTime');
-      //距离上架前5s提示
-      if (nowTime == preTime) {
-        goodsUpList.value.push(item);
+            const productShelfDownTime =
+        Number(item.productShelfDownTime) || 0;
+      let downTime = productShelfDownTime;
+      if (item.shelfDownType == 1) {
+        downTime = productShelfTime + productShelfDownTime * 60;
+      }
+      console.log(nowTime, "当前时间==");
+      console.log(downTime, "下架时间==");
+      //符合上架条件推荐
+      if (item.isRecommend == 1 && nowTime >= productShelfTime && nowTime < downTime && !Object.keys(recommendProductInfo.value).length) {
+        console.log("时间范围内推荐的商品", item);
+        recommendProductInfo.value = item;
       }
     });
-    console.log(goodsUpList.value, "goodsUpList===");
-    handleUpGap();
+    // handleUpGap();
+    // console.log(nowTime, "当前时间");
+    // console.log(courseDetailReactive.duration, "课程时长");
+    if (
+      nowVideoTimeRef.value == 0 ||
+      nowTime == courseDetailReactive.duration
+    ) {
+      console.log("开头结尾重置推荐");
+      recommendProductInfo.value = {};
+    }
   }
 
+  function getRecommendList() {
+    getGoodsList(() => {
+      recommendProductList.value = goodsList.value.reduce((pre, item) => {
+        if (item.productAutoConfigList) {
+          const productList = item.productAutoConfigList.map((config) => {
+            return {
+              ...item,
+              ...config,
+            };
+          });
+          pre.push(...productList);
+        } else {
+          pre.push(item);
+        }
+        return pre;
+      }, []);
+      recommendProductInfo.value = {}
+      console.log(recommendProductList.value, "推荐商品列表");
+      checkGoodsUpStatus();
+    });
+  }
   watch(
     () => storeUpShowRef.value,
-    val => {
+    (val) => {
       //录播课不允许倒计时
       if (val && courseDetailReactive.playType == 1) {
         startUpTime();
@@ -135,19 +198,19 @@ export function useStoreAutoDownUp(courseDetailReactive) {
       goodsUpList.value = [];
       goodsUpTip.value = nomalUpTip;
       clearTimeout(timerUp.value);
-    },
+    }
   );
 
   watch(
     () => storeShelveShowRef.value,
-    val => {
+    (val) => {
       if (val) {
         startDownTime();
         return;
       }
       goodsDownList.value = [];
       clearTimeout(timerDown.value);
-    },
+    }
   );
   watch(
     courseDetailReactive,
@@ -155,28 +218,57 @@ export function useStoreAutoDownUp(courseDetailReactive) {
       console.log(courseDetailReactive, "courseDetailReactive====");
       if (courseDetailReactive.courseTplId) {
         modal.value.courseTplId = courseDetailReactive.courseTplId;
-        console.log('获取列表')
-        getGoodsList(()=>{
-          checkGoodsUpStatus();
-        });
+        getRecommendList();
         console.log("获取商品数据");
       }
     },
     {
       immediate: true,
-    },
+    }
   );
   watch(
     () => nowVideoTimeRef.value,
     () => {
       getUpGoods();
-    },{
-      immediate: true
+    },
+    {
+      immediate: true,
     }
+  );
+  watch(
+    eventsPoolListRef,
+    (newVal) => {
+      if (isArray(newVal) && newVal.length) {
+        newVal.forEach((item) => {
+          if (
+            item.type == CommentTypeEnum.productSortChange &&
+            item.isUsed !== true
+          ) {
+            console.log(item, "课程商品变动");
+            try {
+              if (checkCartDisplayTimer.value) {
+                clearTimeout(checkCartDisplayTimer.value);
+                checkCartDisplayTimer.value = null;
+              }
+              checkCartDisplayTimer.value = setTimeout(async () => {
+                if (courseDetailReactive.courseTplId) {
+                  modal.value.courseTplId = courseDetailReactive.courseTplId;
+                  getRecommendList();
+                  console.log("im商品变动获取商品数据");
+                }
+              }, 200);
+              item.isUsed = true;
+            } catch (e) {}
+          }
+        });
+      }
+    },
+    { deep: true }
   );
   onBeforeUnmount(() => {
     clearTimeout(timerUp.value);
     clearTimeout(timerDown.value);
+    clearTimeout(checkCartDisplayTimer.value);
   });
   return {
     storeShelveShowRef,
@@ -186,5 +278,6 @@ export function useStoreAutoDownUp(courseDetailReactive) {
     goodsUpList,
     goodsUpTip,
     goodsDownList,
+    recommendProductInfo,
   };
 }

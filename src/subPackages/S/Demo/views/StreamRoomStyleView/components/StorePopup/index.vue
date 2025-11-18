@@ -189,7 +189,7 @@ const handleBack = async () => {
   } else {
     curPage.value = <PageNums>routeHistoryStocks.value.pop();
   }
-  reload();
+  // reload();
 };
 const pushRouteStock = (page: PageNums) => {
   if (routeHistoryStocks.value.length >= maxStock) {
@@ -234,7 +234,7 @@ const init = () => {
   curPage.value = 1;
   routeHistoryStocks.value = [];
   pageParamsMap.value = { ...initParams };
-  reload();
+  // reload();
 };
 const jumpOrder = () => {
   jumpToUrl('Order')

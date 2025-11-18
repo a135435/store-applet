@@ -1,9 +1,9 @@
 <template>
-  <view class="card" v-if="isShow">
+  <view class="card" v-if="cardInfo.isShow">
     <view class="card-img">
       <MaskBanner :is-use-type-mask="true"
-          :type="cardInfo.isPublish === 0 ? 'shelves' : totalStock == 0 ? 'stock' : null"
-          v-if="cardInfo.isPublish === 0 || totalStock == 0"></MaskBanner>
+        :type="cardInfo.isPublish === 0 ? 'shelves' : totalStock == 0 ? 'stock' : null"
+        v-if="cardInfo.isPublish === 0 || totalStock == 0"></MaskBanner>
       <image mode="aspectFill" :src="cardInfo.firstImg"></image>
     </view>
     <view class="card-content">
@@ -23,38 +23,48 @@
           </van-button>
         </view>
       </view>
-      <view class="tip" v-if="props.playType == 0 && props.cardInfo.isAutoShelf == 1 && props.cardInfo.isShelfDownTip == 1 && isShowTip">{{
+      <view class="tip"
+        v-if="props.playType == 0 && ruleInfo.isAutoShelf == 1 && ruleInfo.isShelfDownTip == 1 && isShowTip">
+        {{
           autoDowmTip }}</view>
     </view>
   </view>
 </template>
 
 <script setup lang="ts">
-import { ref, computed,watch} from 'vue'
+import { ref, computed, watch } from 'vue'
 import GoodsTitle from "@/components/GoodsTitle.vue"
 import { useExamStat } from "@/subPackages/S/components/JMedia/hooks/useExamState"
 import PriceContent from "../../../components/PriceContent.vue"
 import { contrastMinPriceSku, filterSkuMinIntegral } from "@/utils/S/storeUtils";
 import MaskBanner from "@/components/MaskBanner/index.vue";
-import { isNumber, isNullOrUnDef } from "@/utils/isUtils";
+import { isNumber, isNullOrUnDef, isArray } from "@/utils/isUtils";
 import IntegralContent from "@/pages/Category/components/IntegralContent.vue";
-import { GoodsExistIntegralEnum,TipTypeEnum } from "@/enum/goodsTypeEnum";
+import { GoodsExistIntegralEnum, TipTypeEnum } from "@/enum/goodsTypeEnum";
 const props = withDefaults(defineProps<{
   cardInfo: any,
   //课程模式 0录播 1直播
   playType: 0 | 1,
   existIntegral: GoodsExistIntegralEnum,
+  cateId?: string,
+  keyword?: string,
 }>(), {
   cardInfo: () => ({}),
   playType: 0,
-  existIntegral: GoodsExistIntegralEnum.NotExist
+  existIntegral: GoodsExistIntegralEnum.NotExist,
+  cateId: "",
+  keyword: ""
 })
 const emits = defineEmits<{
   Evbuy: [string],
   updateDown: [any],
 }>()
 const { setVideoEndOnThisTurn, nowVideoTimeRef } = useExamStat()
-const isShow = ref<boolean>(true)
+const ruleInfo = ref<any>({})
+// const isShow = computed<boolean>(() => {
+//   return props.cardInfo.isShow && (props.cateId === '' || props.cateId == props.cardInfo.cateId)
+//     && !isNullOrUnDef(props.cardInfo.frontName) && props.cardInfo.includes(props.keyword)
+// })
 const tipTime = ref<number>(0)
 const isShowTip = ref<boolean>(false)
 const btnText = computed(() => {
@@ -107,53 +117,102 @@ const totalStock = computed(() => {
 const handleClick = () => {
   emits('Evbuy', props.cardInfo.id || props.cardInfo.productId)
 }
+//获取满足上架的商品规则
+function getGoodsRule() {
+  const nowTime = nowVideoTimeRef.value + 1;
+  return props.cardInfo.productAutoConfigList.find((item: any) => {
+    const productShelfTime = Number(item.productShelfTime) || 0;
+    //下架时间
+    const productShelfDownTime = Number(item.productShelfDownTime) || 0
+    let downTime = productShelfDownTime
+    if (item.shelfDownType == 1) {
+      downTime = productShelfTime + (productShelfDownTime * 60)
+    }
+    //设置了上架时间并且上架时间等于当前时间
+    if (nowTime >= productShelfTime && nowTime < downTime) {
+      return true;
+    }
+    return false;
+  });
+}
 const handleUpdate = () => {
-  if(isNullOrUnDef(props.cardInfo.productShelfTime)){
+  if (!isArray(props.cardInfo.productAutoConfigList)) {
     return
   }
   const nowTime = nowVideoTimeRef.value + 1
-  const shelfDownTipTime = (Number(props.cardInfo.shelfDownTipTime) || 0) * 60
-  const productShelfTime = Number(props.cardInfo.productShelfTime) || 0
-  const productShelfDownTime = Number(props.cardInfo.productShelfDownTime) || 0
+  if (!Object.keys(ruleInfo.value).length) {
+    const goodsRuleInfo = getGoodsRule()
+    // console.log(goodsRuleInfo, '商品规则')
+    if (!goodsRuleInfo) {
+      // isShow.value = false
+      emits('updateDown', {
+        id: props.cardInfo.id,
+        isShow: false
+      })
+      return
+    }
+    ruleInfo.value = goodsRuleInfo
+  }
+  console.log(ruleInfo.value, '======规则数据=====')
+  // console.log(props.cardInfo.frontName, 'frontName')
+  //下架提示时间
+  const shelfDownTipTime = (Number(ruleInfo.value.shelfDownTipTime) || 0) * 60
+  //上架时间
+  const productShelfTime = Number(ruleInfo.value.productShelfTime) || 0
+  //下架时间
+  const productShelfDownTime = Number(ruleInfo.value.productShelfDownTime) || 0
   let downTime = productShelfDownTime
-  if(props.cardInfo.shelfDownType == 1){
+  if (ruleInfo.value.shelfDownType == 1) {
     downTime = productShelfTime + (productShelfDownTime * 60)
   }
   const downTimeTip = downTime - shelfDownTipTime
-  if (productShelfTime) {
-    if (nowTime >= productShelfTime) {
-      isShow.value = true
-    } else {
-      isShow.value = false
-    }
+  console.log(nowTime, productShelfTime, downTime, '时间')
+  if (nowTime >= productShelfTime && nowTime < downTime) {
+    // isShow.value = true
+    emits('updateDown', {
+      id: props.cardInfo.id,
+      isShow: true
+    })
+  } else {
+    ruleInfo.value = {}
+    // isShow.value = false
+    emits('updateDown', {
+      id: props.cardInfo.id,
+      isShow: false
+    })
   }
-  if(props.cardInfo.isAutoShelf == 0){
+  if (ruleInfo.value.isAutoShelf == 0) {
     return
   }
-  if (props.cardInfo.isShelfDownTip == 1) {
-    console.log(downTimeTip, '距离下架时');
+  if (ruleInfo.value.isShelfDownTip == 1) {
     if (nowTime >= downTimeTip) {
       isShowTip.value = true
     } else {
       isShowTip.value = false
     }
+    console.log(nowTime, downTimeTip, '距离下架时');
   }
   const diffTime = downTime - nowTime
   console.log(diffTime, 'diffTime');
   tipTime.value = Math.floor(diffTime / 60) || 1
-  const goodsInfo = {
-    id: props.cardInfo.id,
-    isPublish: 1
-  }
+  // const goodsInfo = {
+  //   id: props.cardInfo.id,
+  //   isPublish: 1
+  // }
   if (diffTime <= 0) {
     isShowTip.value = false
-    goodsInfo.isPublish = 0
-    isShow.value = false
+    // goodsInfo.isPublish = 0
+    ruleInfo.value = {}
+    // isShow.value = false
+    emits('updateDown', {
+      id: props.cardInfo.id,
+      isShow: false
+    })
   }
-  emits('updateDown', goodsInfo)
+  // emits('updateDown', goodsInfo)
   console.log(downTime, '下架时间');
   console.log(nowTime, '当前时间');
-  console.log(tipTime.value, '分钟');
+  console.log(tipTime.value, '提示分钟');
 }
 if (props.playType == 0) {
   watch(() => nowVideoTimeRef.value, (val) => {
@@ -169,6 +228,7 @@ if (props.playType == 0) {
   filter: opacity(50%);
   pointer-events: none;
 }
+
 .card {
   width: 100%;
   background-color: #fff;
@@ -209,6 +269,7 @@ if (props.playType == 0) {
       padding: 4rpx 24rpx;
     }
   }
+
   .tip {
     margin-top: 4px;
     color: red;

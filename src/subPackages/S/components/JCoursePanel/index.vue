@@ -137,11 +137,11 @@
             </van-config-provider>
         </view>
         <view class="btn-wrapper">
-           <CartBtn />
+           <CartBtn :recommendProductInfo="recommendProductInfo" />
         </view>
         <StorePopup v-model:show="storePopupShowRef" :courseDetail="courseDetailReactive" ref="storePopupRef"></StorePopup>
-        <GoodsShelveModal v-model:show="storeShelveShowRef" :list="goodsDownList" @open="setStorePopupShowStatus(true)" />
-        <GoodsUpModal v-model:show="storeUpShowRef" :tip="goodsUpTip" @open="setStorePopupShowStatus(true)" />
+        <!-- <GoodsShelveModal v-model:show="storeShelveShowRef" :list="goodsDownList" @open="setStorePopupShowStatus(true)" />
+        <GoodsUpModal v-model:show="storeUpShowRef" :tip="goodsUpTip" @open="setStorePopupShowStatus(true)" /> -->
     </view>
 </template>
 <script setup lang="ts">
@@ -177,8 +177,8 @@ import CourseTitleWrapper from "@/subPackages/S/components/CourseTitleWrapper/in
 import { useStorePopup } from "@/subPackages/S/Demo/hooks/useStorePopup";
 import VisitorInfo from "./components/VisitorInfo.vue"
 import { useStoreAutoDownUp } from "@/subPackages/S/Demo/hooks/useStoreAutoDownUp";
-import GoodsShelveModal from "@/subPackages/S/Demo/views/StreamRoomStyleView/components/StorePopup/components/GoodsShelveModal/index.vue";
-import GoodsUpModal from "@/subPackages/S/Demo/views/StreamRoomStyleView/components/StorePopup/components/GoodsUpModal/index.vue";
+// import GoodsShelveModal from "@/subPackages/S/Demo/views/StreamRoomStyleView/components/StorePopup/components/GoodsShelveModal/index.vue";
+// import GoodsUpModal from "@/subPackages/S/Demo/views/StreamRoomStyleView/components/StorePopup/components/GoodsUpModal/index.vue";
 const enum TabsNameEnum{
     Answer = 0,
     Comment = 1,
@@ -212,7 +212,7 @@ const tabContentWrapperHeightRef = ref(330)
 const { btnWrapperHeightRef } = useBtnWrapperHeight()
 const { courseDetailReactive, examRoomConfigReactive } = useExamDetail()
 const activeRef = ref(getInitTabName())
-const { setStoreUpShowStatus, storeUpShowRef,setStoreShelveShowStatus, storeShelveShowRef,goodsDownList,goodsUpTip } = useStoreAutoDownUp(courseDetailReactive)
+const { setStoreUpShowStatus, storeUpShowRef,setStoreShelveShowStatus, storeShelveShowRef,goodsDownList,goodsUpTip,recommendProductInfo } = useStoreAutoDownUp(courseDetailReactive)
 function getInitTabName() {
     if (courseDetailReactive.playType == 1) {
         if (examRoomConfigReactive.enableComment) return TabsNameEnum.Comment
@@ -507,7 +507,7 @@ function toggleTitleDetail() {
 
 .btn-wrapper {
     position: fixed;
-    bottom: calc(env(safe-area-inset-bottom) + 160px);
+    bottom: calc(env(safe-area-inset-bottom) + 195px);
     right: 12px;
     display: flex;
     flex-direction: column;

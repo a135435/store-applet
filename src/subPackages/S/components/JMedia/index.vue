@@ -247,7 +247,7 @@ const {
     isVideoEndOnThisTurn,
     setVideoEndOnThisTurn,
     setNowVideoTimeRef,
-    setVideoInitProgressRef
+    setVideoInitProgressRef,
 } = useExamStat()
 
 
@@ -1193,7 +1193,6 @@ watch(()=>examRoomConfigReactive.randomPauseTime,(newVal)=>{
     immediate:true,
     deep:true
 })
-
 const streamPlayStatusRef = ref<'canplay'|'playing'|'pause'|'error'|'idle'>('idle')
 
 

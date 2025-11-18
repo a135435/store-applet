@@ -19,7 +19,7 @@ import { RouteName } from "@/routes/enums/routeNameEnum";
 import { getLoginCode } from '@/utils/wxSdkUtils/account';
 import { accountLogin } from '@/services/api/account';
 import { ref, onMounted, nextTick } from "vue";
-import { getWXUserInfo, isAllowDrainage, getOfficialState, refreshUserInfo } from "@/services/api/S";
+import { getWXUserInfo, isAllowDrainage, getOfficialState, refreshUserInfo,updateMemberIpInfo } from "@/services/api/S";
 import { afterLogin } from "@/utils/S/accountUtils";
 // import { useOpenLoginDialog } from "../Demo/components/OpenLoginDialog/hooks/useOpenLoginDialog";
 import { onShow, onLoad } from "@dcloudio/uni-app";
@@ -145,12 +145,14 @@ onLoad(async (options) => {
         try {
             const resp = await refreshUserInfo()
             await afterLogin(resp)
+            await updateMemberIpInfo()
             if (options.userColumn === 'true'){
               await switchTab({
                 url: RouteName.User,
               });
             }else{
               await handleAfterLogin()
+              await updateMemberIpInfo()
             }
             return
         }

@@ -126,3 +126,11 @@ type GetUserInfoParams = {
     params:{data:params},
   });
 }
+
+
+export function updateMemberIpInfo(){
+  return JRequest.post({
+    url: sPlatformUrl(AccountApi.updateMemberInfo),
+    params:{},
+  });
+}
