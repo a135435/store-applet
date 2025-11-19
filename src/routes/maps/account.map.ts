@@ -138,4 +138,12 @@ export const User:RoutesMap = {
             "navigationBarBackgroundColor": "#fff"
         }
     },
+    [RouteName.PaidMember]:{
+        "path": "subPackages/User/PaidMember/index",
+        "style": {
+            "navigationBarTitleText": "付费会员",
+            "enablePullDownRefresh": false,
+            "navigationStyle": "custom"
+        }
+    }
 }

@@ -366,6 +366,13 @@ const serviceItems = computed(() => [
     isShow: true,
   },
   {
+    img: "../../static/images/user/paidMember.png",
+    name: "付费会员",
+    url: RouteName.PaidMember,
+    count: 0,
+    isShow: true,
+  },
+  {
     img: "../../static/images/user/behalfOrder.png",
     name: "代下单",
     url: RouteName.OrderAgent,
