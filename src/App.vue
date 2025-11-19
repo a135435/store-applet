@@ -428,9 +428,9 @@ async function getGlobalConfigsFn() {
     systemStore.setIsAfterSaleEnabled(res.isAfterSaleEnabled)
     systemStore.setHomepageDisplayContent(res.homepageDisplayContent)
     // 是否启用付费会员
-    systemStore.setIsPayMemberEnabled(res.isPayMemberEnabled)
+    systemStore.setIsPayMemberEnabled(res.isPayMemberEnabled ?? false)
     // 设置商品价格是否仅会员可见
-    systemStore.setIsShowPriceByVip(res.isShowPrice)
+    systemStore.setIsShowPriceByVip(res.isShowPrice ?? false)
   } catch (error) {
     console.log('getGlobalConfigs error:',error)
   }
