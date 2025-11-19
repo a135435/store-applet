@@ -119,7 +119,6 @@
               <van-button
                   v-if="item.status == OrderStatusEnum.WaitForReceiving && item.isDisplayConfirmReceiptButton"
                   size="small"
-                  type="primary"
                   @click="buttonClick(true,item,item.completeType)"
                   :custom-style="customBtn_right"
               >确认收货</van-button>
@@ -141,12 +140,11 @@
               <van-button
                   v-else-if="item.status == OrderStatusEnum.WaitForReceiving && item.isDisplayConfirmReceiptButton"
                   size="small"
-                  type="primary"
                   @click="buttonClick(true,item,item.completeType)"
                   :custom-style="customBtn_right"
               >确认收货</van-button>
               <van-button
-                  v-else-if="Card_static_list[item.status].operation_right"
+                  v-else-if="item.status !== OrderStatusEnum.WaitForReceiving && Card_static_list[item.status].operation_right"
                   size="small"
                   @click="buttonClick(true,item,item.completeType)"
                   :custom-style="customBtn_right"

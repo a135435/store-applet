@@ -338,7 +338,7 @@
 <!--        </view>-->
       </view>
       <view class="details-operation" v-if="placeOrder!='1'" >
-        <view v-if="OrderData.status === OrderStatusEnum.WaitForReceiving" class="details-button1" style="grid-template-columns: 2fr 2fr 3fr;">
+        <view v-if="OrderData.status === OrderStatusEnum.WaitForReceiving && OrderData.isDisplayConfirmReceiptButton" class="details-button1" style="grid-template-columns: 2fr 2fr 3fr;">
           <view v-show="afterSaleStatic(CustomerOperation.APPLY_FOR_REFUND) && isIntegral!='1'" class="left-button" :style="{gridColumn: afterSaleStatic(CustomerOperation.APPLY_FOR_CANCELLATION)?'':2}">
             <van-button round type="default" @click="jumpClick('RefundDetails',OrderData)">申请退款</van-button>
           </view>
