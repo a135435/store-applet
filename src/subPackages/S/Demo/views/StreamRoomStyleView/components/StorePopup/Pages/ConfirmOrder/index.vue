@@ -247,27 +247,28 @@ const goodsCountChange = ({ detail }, info) => {
     if (timer.value) clearTimeout(timer.value)
     timer.value = setTimeout(() => {
         isLoading.value = true
-        GetOrderAmount({ cartItemVOList: goodsData.value }).then(res => {
-            if (res.errMsg) {
-                uni.showToast({
-                    title: res.errMsg,
-                    icon: 'none'
-                })
-            }
-            goodsData.value = res.cartItemDTOList;
-            Object.assign(cacheParameters.value.orderInfo, res)
-            money.value = res.money;
-            returnPoints.value = res.returnPoints;
-            goodsAmount.value = res.goodsAmount;
-            shippingFee.value = res.shippingFee;
-        }).catch(err => {
-            uni.showToast({
-                title: err,
-                icon: 'none'
-            })
-        }).finally(() => {
-            isLoading.value = false
-        })
+        handleRefreshOrder()
+        // GetOrderAmount({ cartItemVOList: goodsData.value }).then(res => {
+        //     if (res.errMsg) {
+        //         uni.showToast({
+        //             title: res.errMsg,
+        //             icon: 'none'
+        //         })
+        //     }
+        //     goodsData.value = res.cartItemDTOList;
+        //     Object.assign(cacheParameters.value.orderInfo, res)
+        //     money.value = res.money;
+        //     returnPoints.value = res.returnPoints;
+        //     goodsAmount.value = res.goodsAmount;
+        //     shippingFee.value = res.shippingFee;
+        // }).catch(err => {
+        //     uni.showToast({
+        //         title: err,
+        //         icon: 'none'
+        //     })
+        // }).finally(() => {
+        //     isLoading.value = false
+        // })
     }, 300)
 }
 
