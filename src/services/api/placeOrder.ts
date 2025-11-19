@@ -158,7 +158,7 @@ const enum PlaceOrderAddress{
     getAddressList="/applet/placeOrder/address/page",              //获取地址列表
     addAddress="/applet/placeOrder/address/add",                   //新增地址
     editAddress="/applet/placeOrder/address/update",               //编辑地址
-    deleteAddress="/apple/placeOrder/address/remove",             //删除地址
+    deleteAddress="/applet/placeOrder/address/remove",             //删除地址
     defaultAddress="/applet/placeOrder/address/updateIsDefault",   //设置默认地址
 }
 // 获取地址信息
