@@ -40,6 +40,8 @@ export interface SystemInterface{
     isAfterSaleEnabled:boolean
     /** 内容类型 */
     homepageDisplayContent:string,
+    /** 是否启用付费会员 */
+    isPaidMemberEnabled:boolean
 }
 export const systemStore = defineStore(StoreNamesEnum.system, {
     state: ():SystemInterface => {
@@ -60,7 +62,8 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
         isAudit:false,
         isAddIdNo:true,
         isAfterSaleEnabled:false,
-        homepageDisplayContent:''
+        homepageDisplayContent:'',
+        isPaidMemberEnabled:false
       };
     },
     actions: {
@@ -119,6 +122,9 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
       },
       setHomepageDisplayContent(value:string){
         this.homepageDisplayContent = value
+      },
+      setIsPaidMemberEnabled(value:boolean){
+        this.isPaidMemberEnabled = value
       }
     },
     getters:{
@@ -142,6 +148,9 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
       },
       getHomepageDisplayContent:(state):string=>{
         return state.homepageDisplayContent
+      },
+      getIsPaidMemberEnabled:(state):boolean=>{
+        return state.isPaidMemberEnabled
       }
     }
   });

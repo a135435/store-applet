@@ -157,7 +157,7 @@ const { setSelectedTabKey, setTabbarDisplay } = useTabbar();
 const { presentLevel, isUseLevel } = useLevel();
 const userStore = useUserInfoStoreWithoutSetup();
 const { info: _userInfo, token } = storeToRefs(userStore);
-const { getStoreType, isUsingDistribution, storeType, isAfterSaleEnabled } = storeToRefs(
+const { getStoreType, isUsingDistribution, storeType, isAfterSaleEnabled, isPaidMemberEnabled } = storeToRefs(
   systemStore()
 );
 const {createMessageError,createMessageWarning} = useMessages()
@@ -370,6 +370,7 @@ const serviceItems = computed(() => [
     name: "付费会员",
     url: RouteName.PaidMember,
     count: 0,
+    // isShow: isPaidMemberEnabled.value,
     isShow: true,
   },
   {
