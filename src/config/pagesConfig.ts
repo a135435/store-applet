@@ -59,6 +59,7 @@ export const prodConfig: PagesConfig = {
         routesMap[RouteName.BusinessQualification],
         routesMap[RouteName.AboutUs],
         routesMap[RouteName.Complaint],
+        routesMap[RouteName.PaidMember],
       ]),
     },
     {
