@@ -1,8 +1,7 @@
 <template>
     <Navigation navBackgroundColor="transparent"  @arrowLeftHander="arrowLeftHander">
-        <template #center v-if="isPaidMember" >付费会员</template>
     </Navigation>
-    <view class="paidMember-page" v-if="isPaidMember" >
+    <view class="paidMember-page" v-if="props.isPaidMember" >
         <image
             :src="paidPageBg"
             mode="scaleToFill"
@@ -99,21 +98,8 @@
             </view>
         </view>
     </view>
-    <view class="paidMemberInfo-page" v-else :style="customStyle" >
-        <view class="paidMemberInfo-content" >
-            <view class="paidMemberInfo-content-title" >中粮集团股份有限公司</view>
-            <view class="paidMemberInfo-content-validPeriod" >
-                <view class="paidMemberInfo-content-validPeriod-title" >会员有效期</view>
-                <view class="paidMemberInfo-content-validPeriod-time" >开始时间：2023.01.01-2024.01.01</view>
-                <view class="paidMemberInfo-content-validPeriod-time" >截止时间：2023.01.01-2024.01.01</view>
-            </view>
-        </view>
+        
 
-        <view class="paidMemberInfo-content-agreement" >
-            <text>《推客合作协议》</text>
-            <text>《推客承诺书》</text>
-        </view>
-    </view>
 </template>
 <script setup lang="ts">
 import { ref, reactive, computed } from 'vue';
@@ -122,38 +108,13 @@ import { navigateBack } from "@/routes/utils/navigateUtils";
 import paidPageBg from "@/static/images/user/paidPageBg.png";
 import payButtonBg from "@/static/images/user/payButtonBg.png";
 import { uploadImg } from "@/services/api/upload";
-import { getPaidMemberConfig, type PaidMemberConfigDTO } from "@/services/api/user";
-import { useRectInfo } from "@/hooks";
-import { onLoad } from '@dcloudio/uni-app';
-const { rectInfo } = useRectInfo()
 
-const customStyle = computed(() => {
-    const { mBSize, rectbtnHeight, mTSize } = rectInfo.value
-    return {
-        paddingTop: `${mBSize + rectbtnHeight + mTSize}px`,
-    }
+
+const props = withDefaults(defineProps<{
+    isPaidMember:boolean
+}>(),{
+    isPaidMember:true
 })
-
-const isPaidMember = ref(false)
-onLoad((e) => {
-    isPaidMember.value = e.isPaidMember == '1'
-    getPaidMemberConfigFn()
-})
-
-/** 获取付费会员配置 */
-const paidMemberConfig = ref({})
-const getPaidMemberConfigFn = async () => {
-    try {
-        const res = await getPaidMemberConfig()
-        console.log(res,'获取付费会员配置');
-        // paidMemberConfig.value = res
-    } catch (error) {
-        uni.showToast({
-            title: `获取付费会员配置失败${error}`,
-            icon: "none",
-        });
-    }
-}
 
 const form = reactive({
     // 企业名称
@@ -241,7 +202,6 @@ const toAgreement = () => {
 
 </script>
 <style scoped lang="scss" >
-// 付费页
 .paidMember-page{
     .paidPageBg{
         width: 100%;
@@ -250,7 +210,7 @@ const toAgreement = () => {
     .paidMember-content{
         width: 100%;
         box-sizing: border-box;
-        padding:20rpx 32rpx 200rpx 32rpx;
+        padding:20rpx 32rpx;
         border-radius: 24rpx 24rpx 0rpx 0rpx;
         position: relative;
         top: -30rpx;
@@ -273,7 +233,7 @@ const toAgreement = () => {
                 line-height: 33rpx;
                 background: #F8F8F8;
                 border-radius: 16rpx 16rpx 16rpx 16rpx;
-                padding: 24rpx;
+                padding: 20rpx;
                 box-sizing: border-box;
             }
         }
@@ -319,13 +279,9 @@ const toAgreement = () => {
             }
         }
         .submit-btn-wrapper{
-            width: calc(100% - 64rpx);
+            width: 100%;
             box-sizing: border-box;
             padding: 20rpx 0rpx;
-            position: fixed;
-            bottom: 0rpx;
-            background: #FFFFFF;
-            z-index: 97;
             .submit-btn-checkbox{
                 font-size: 24rpx;
                 color: #333333;
@@ -336,19 +292,11 @@ const toAgreement = () => {
                 align-items: center;
                 justify-content: space-between;
                 box-sizing: border-box;
-                position: relative;
-                margin-top: 30rpx;
                 
                 .submit-btn-giftPoints{
                     font-size: 24rpx;
                     color: #FFFFFF;
                     line-height: 33rpx;
-                    background: #FF4747;
-                    border-radius: 20rpx 20rpx 20rpx 0rpx;
-                    position: absolute;
-                    padding: 4rpx 30rpx;
-                    box-sizing: border-box;
-                    top: -20rpx;
                 }
                 .submit-btn-content{
                     height: 88rpx;
@@ -384,47 +332,6 @@ const toAgreement = () => {
                 }
             }
         }
-    }
-}
-
-// 已付费 会员信息页
-.paidMemberInfo-page{
-    width: 100%;
-    background: #FFFFFF;
-    padding: 48rpx 64rpx;
-    box-sizing: border-box;
-    .paidMemberInfo-content{
-        margin-top: 56rpx;
-        width: 100%;
-        .paidMemberInfo-content-title{
-            font-size: 36rpx;
-            color: #333333;
-            margin-bottom: 48rpx;
-            font-weight: bold;
-        }
-        .paidMemberInfo-content-validPeriod{
-            width: 100%;
-            .paidMemberInfo-content-validPeriod-title{
-                font-size: 32rpx;
-                color: #333333;
-                line-height: 33rpx;    
-                margin-bottom: 24rpx;
-            }
-            .paidMemberInfo-content-validPeriod-time{
-                font-size: 28rpx;
-                line-height: 38rpx;
-                color: #666666;
-            }
-        }
-    }
-    .paidMemberInfo-content-agreement{
-        width: 100%;
-        text-align: center;
-        font-size: 24rpx;
-        color: #1677FF;
-        position: fixed;
-        bottom: 100rpx;
-        left: 0rpx;
     }
 }
 </style>

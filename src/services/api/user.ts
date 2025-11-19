@@ -319,36 +319,3 @@ export async function presMyPreBook(params: presNewParams) {
     },
   });
 }
-
-
-/** 付费会员相关接口 */
-const enum PaidMemberApiEnum{
-  /** 获取付费会员配置详情 */
-  getPaidMemberConfig = "/applet/paidMemberConfig/get",
-}
-
-export interface PaidMemberConfigDTO {
-    /** 推荐合作协议，存储PDF文件路径 */
-    cooperationAgreement?: string;
-    /** 赠送积分数，最小值0，最大值100000 */
-    giftPoints?: number;
-    /**  会员付费页面头图，存储图片路径 */
-    headerImage?: string;
-    /** 是否展示售价：1-展示，0-不展示 */
-    isShowPrice?: boolean;
-    /** 会员费（分），最大值10000.00元 */
-    memberFee?: number;
-    /** 推荐承诺书，存储PDF文件路径*/
-    recommendationNotice?: string;
-    /** 会员有效期（年），最小值1，最大值100*/
-    validPeriod?: number;
-}
-
-export async function getPaidMemberConfig():Promise<PaidMemberConfigDTO>{
-  return JRequest.get({
-    url:PaidMemberApiEnum.getPaidMemberConfig,
-    requestConfig:{
-      withToken:false
-    }
-  })
-}
