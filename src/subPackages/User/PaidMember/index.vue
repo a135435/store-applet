@@ -55,7 +55,7 @@
             </view>
             <view class="from-upLoader-item" >
                 <view class="from-upLoader-item-title" >证照上传</view>
-                <view class="from-upLoader-item-content-desc" >请上传营业执照、法人身份证、佣金银行卡、卡主身份证、实际经营人身份证</view>
+                <view class="from-upLoader-item-content-desc" >{{paidMemberConfig.licenseUploadTip}}</view>
                 <view class="from-upLoader-item-content" >
                     <van-uploader
                         accept="image"
@@ -159,7 +159,7 @@ const validateForm = () => {
     const reg = /(^\d{15}$)|(^\d{18}$)|(^\d{17}(\d|X|x)$)/
     const phoneReg = /^1[3456789]\d{9}$/
     /* 任意一项为空都提示 */
-    const keys = Object.keys(form)
+    const keys = ["enterpriseName","legalPersonName","legalPersonIdCard","legalPersonPhone","actualOperatorName","actualOperatorIdCard","actualOperatorPhone","commissionBankAccount","bankName","bankAccountName","commissionPayerIdCard"]
     for (let i = 0; i < keys.length; i++) {
         if (!form[keys[i]]) {
             uni.showToast({
@@ -244,10 +244,14 @@ const getHistoryRecord = async () => {
     try {
         const res = await getPaidMemberPayInfo();
         Object.assign(form, res)
-        form.licensePhotos = res?.licensePhotos?.split(',');
-        setTimeout(() => {
-            previewImg()
-        }, 1000);
+        console.log(form, 'formformfor1m');
+        form.licensePhotos = res?.licensePhotos ? res.licensePhotos.split(',') : []
+        console.log(form, 'formformfor2222m');
+        if (form?.licensePhotos?.length > 0) {
+            setTimeout(() => {
+                previewImg()
+            }, 1000);
+        }
     } catch (error) {
         uni.showToast({
             title: `获取历史填写记录失败${error}`,

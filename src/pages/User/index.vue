@@ -415,6 +415,9 @@ const jumpTo = (
     if (url == RouteName.IntegralHome) {
       switchTab({ url });
       return;
+    }else if (url == RouteName.PaidMember && !userStore.token) {
+      navigateTo({  url:RouteName.Login });
+      return;
     }
     // uni.navigateTo({
     //   url: '/subPackages/User/address/index',
