@@ -160,6 +160,9 @@ const getRecordName = (type, detail) => {
     case 12:
       title = detail;
       break;
+    case 15:
+      title = detail;
+      break;
     default:
       break;
   }
