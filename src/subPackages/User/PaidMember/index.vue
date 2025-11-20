@@ -2,7 +2,7 @@
     <Navigation navBackgroundColor="transparent"  @arrowLeftHander="arrowLeftHander">
         <template #center v-if="!isPaidMember" >付费会员</template>
     </Navigation>
-    <view class="paidMember-page" v-if="isPaidMember" >
+    <view class="paidMember-page" v-if="!isPaidMember" >
         <image
             :src="paidMemberConfig.headerImageCdn"
             mode="scaleToFill"
@@ -135,7 +135,7 @@ const paidMemberOrderSuccess = async () => {
         title: "支付成功",
         icon: "none",
     });
-    await getPaidMemberHomePageFn();
+    getPaidMemberHomePageFn();
     isPaidMember.value = true
 }
 const { paidMemberWXPayFn } = usePaidMemberPay(paidMemberOrderSuccess)
@@ -230,8 +230,8 @@ const enum AgreementEnum{
 
 const isPaidMember = ref(true)
 onLoad((e) => {
-    isPaidMember.value = e.isPaidMember != '1'
-    if (isPaidMember.value) {
+    isPaidMember.value = e.isPaidMember == '1'
+    if (!isPaidMember.value) {
         getPaidMemberConfigFn();
         getHistoryRecord()
     }else{
@@ -244,19 +244,17 @@ const getHistoryRecord = async () => {
     try {
         const res = await getPaidMemberPayInfo();
         Object.assign(form, res)
-        console.log(form, 'formformfor1m');
         form.licensePhotos = res?.licensePhotos ? res.licensePhotos.split(',') : []
-        console.log(form, 'formformfor2222m');
         if (form?.licensePhotos?.length > 0) {
             setTimeout(() => {
                 previewImg()
             }, 1000);
         }
     } catch (error) {
-        uni.showToast({
-            title: `获取历史填写记录失败${error}`,
-            icon: "none",
-        });
+        // uni.showToast({
+        //     title: `获取历史填写记录失败${error}`,
+        //     icon: "none",
+        // });
     }
 }
 
