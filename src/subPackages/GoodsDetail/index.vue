@@ -310,9 +310,11 @@ import "@/static/css/quill.core.css"
 import "@/static/css/quill.snow.css"
 import { storeToRefs } from "pinia";
 import {querySharingInfo} from "@/services/api/product";
+
 interface Options { id: string, type: string, isIntegral: GoodsExistIntegralType, skuId: string, placeOrder: string ,sharingInfo: string}
 const { jumpToUrl, rectInfo, handleBack, contactUs } = useCommon()
-const { token, isBindGroup } = storeToRefs(userInfoStore())
+const { token, isBindGroup } = storeToRefs(userInfoStore());
+const { getIsShowPrice } = storeToRefs(systemStore());
 const { storeQuality } = systemStore();
 const _systemStore = useSystemStoreWithoutSetup();
 const { tempGoodsInfo, initSaled, showSku, detailId, productInsertsDTO, existIntegral, productImgDTOList, isInitSku, placeOrder, customStyleTag, getDetail,
@@ -322,11 +324,20 @@ const { handleSave, curSku, curGoodsInfo, skuList, discountPrice, isExistActiveP
 const { tagList, expressTagList, showExpressTip, customTagStyle } = useCureInfo(tempGoodsInfo, curGoodsInfo)
 const { showPreview, handleSwiperChange,handlePreview,playVideo,goodsVideoRef, previewList, curSwiperStatus, videoPlayStatus,closePreview } = usePreview(productImgDTOList)
 const sharingInfo = ref('')
+
 const handleShowModal = (type: GoodsDetailModalType, _modalType?: BtnType) => {
 	if (!token.value) {
 		jumpToUrl('Login')
 		return
 	}
+	// 检查会员购买权限
+    if (!getIsShowPrice.value) {
+      uni.showToast({
+        title: "仅支持会员购买!",
+        icon: "none",
+      });
+      return;
+    }
 	switch (type) {
 		//购物车
 		case 'cart':

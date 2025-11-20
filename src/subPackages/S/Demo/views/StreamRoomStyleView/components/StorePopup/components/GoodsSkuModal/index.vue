@@ -44,6 +44,8 @@
 
 <script setup lang="ts">
 import { ref, reactive, toRef, computed, watch } from "vue"
+import { storeToRefs } from "pinia";
+import type { StyleValue } from "vue";
 import GoodsTitle from "@/components/GoodsTitle.vue"
 import NumberBox from "../NumberBox.vue"
 import PriceContent from "../PriceContent.vue"
@@ -53,7 +55,8 @@ import TagBtn from "../TagBtn/index.vue";
 import { goodsDetail } from "@/services/api/product"
 import { isObject } from "@/utils/isUtils";
 import useCart from "./hooks/useCart";
-import type { StyleValue } from "vue";
+import { systemStore } from "@/stores/modules/system";
+
 interface Props {
 	isShowInitCartCount: boolean;
 	productId?: string;
@@ -82,6 +85,7 @@ const emits = defineEmits<{
 	(e: 'update:skuId', val: string): void;
 }>()
 const tempRef = ref({ ...props.state })
+const { getIsShowPrice } = storeToRefs(systemStore());
 const { handleSave, cartNum, curSku, curGoodsInfo, skuList,isLoading } = useCart({ goodsInfo: tempRef, productIdField: props.productIdField, isWatchGoods: props.isWatchGoods })
 const _show = computed({
 	get: () => props.show,
@@ -96,6 +100,14 @@ const customStyleTag = computed<StyleValue>(() => {
 	}
 })
 const handleClick = () => {
+	// 检查会员购买权限
+    if (!getIsShowPrice.value) {
+      uni.showToast({
+        title: "仅支持会员购买!",
+        icon: "none",
+      });
+      return;
+    }
 	handleSave((info: any) => {
 		_show.value = false
 		emits('refresh', info)
