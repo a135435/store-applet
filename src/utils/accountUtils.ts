@@ -5,6 +5,7 @@ import { navigateTo } from "@/routes/utils/navigateUtils";
 import { RouteName } from "@/routes/enums/routeNameEnum";
 import { routesMap } from "@/routes/maps"
 import { duplicateNewCopy } from "./commonUtils";
+import { _debounce } from "./commonUtils";
 
 
 export async function userLogin(loginCode:string):Promise<string>{
@@ -69,3 +70,5 @@ export function logoutHandler(isRedirect = true){
         }); 
     }
 }
+
+export const _logoutHandler = _debounce(logoutHandler,1000)

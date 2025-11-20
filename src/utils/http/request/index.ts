@@ -1,5 +1,5 @@
 import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user";
-import { logoutHandler } from "@/utils/accountUtils";
+import { _logoutHandler } from "@/utils/accountUtils";
 import { isObject, isArray, isNullOrUnDef, isEmpty } from "@/utils/isUtils";
 import { getBasicPlatformPrefix } from "@/utils/urlUtils";
 import type { RequestConfig } from "./type";
@@ -159,11 +159,11 @@ export class Request {
                     .then(resolve)
                     .catch(() => {
                       // 刷新失败，执行登出逻辑
-                      logoutHandler();
+                      _logoutHandler();
                       reject(realResponse.message || realResponse.data);
                     });
                 }else{
-                  logoutHandler();
+                  _logoutHandler();
                   reject(realResponse.message || realResponse.data);
                 }
                 break;
@@ -178,17 +178,17 @@ export class Request {
                       .then(resolve)
                       .catch(() => {
                         // 刷新失败，执行登出逻辑
-                        logoutHandler();
+                        _logoutHandler();
                         reject(realResponse.message || realResponse.data);
                       });
                   }
                   else{
                     if (whiteList.some(substring => url.includes(substring))) {
                       console.log(`请求 ${url} 是白名单接口，跳过重定向`);
-                      logoutHandler(false);
+                      _logoutHandler(false);
                       resolve(realResponse.data); // 返回数据，不重定向
                     }else{
-                      logoutHandler();
+                      _logoutHandler();
                       reject(realResponse.message || realResponse.data);
                     }
                   }
