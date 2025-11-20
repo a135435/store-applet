@@ -206,6 +206,9 @@ const submit = () => {
             ...form,
             licensePhotos:form.licensePhotos.join(',')
         }
+        delete params.msg_active;
+        delete params.id;
+        delete params.licensePhotosCdn;
         createPaidMemberOrder(params,res).then((res) => {
             const orderCode = res
             paidMemberWXPayFn(orderCode)
@@ -227,7 +230,7 @@ const enum AgreementEnum{
 
 const isPaidMember = ref(true)
 onLoad((e) => {
-    isPaidMember.value = e.isPaidMember == '1'
+    isPaidMember.value = e.isPaidMember != '1'
     if (isPaidMember.value) {
         getPaidMemberConfigFn();
         getHistoryRecord()
@@ -241,7 +244,7 @@ const getHistoryRecord = async () => {
     try {
         const res = await getPaidMemberPayInfo();
         Object.assign(form, res)
-        form.licensePhotos = res.licensePhotos.split(',');
+        form.licensePhotos = res?.licensePhotos?.split(',');
         setTimeout(() => {
             previewImg()
         }, 1000);

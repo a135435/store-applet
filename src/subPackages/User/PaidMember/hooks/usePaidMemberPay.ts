@@ -87,7 +87,7 @@ export function usePaidMemberPay(callBack) {
               icon: "none",
             });
             setTimeout(() => {
-              //   jumpToOrder(orderCode,res.origin,res.state)
+              callBack()
             }, 500);
           } else {
             throw new Error("未获取到支付状态");
