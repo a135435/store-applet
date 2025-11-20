@@ -325,6 +325,16 @@ export async function presMyPreBook(params: presNewParams) {
 const enum PaidMemberApiEnum{
   /** 获取付费会员配置详情 */
   getPaidMemberConfig = "/applet/paidMemberConfig/get",
+  /** 获取会员费支付页信息（历史输入记录） */
+  getPaidMemberPayInfo = "/applet/businessPaymentRecord/getMemberPayPageInfo",
+  /** 获取付费会员主页 (已付费会员信息) */
+  getPaidMemberHomePage = "/applet/businessPaymentRecord/getMemberInfo",
+  /** 创建付费会员订单 */
+  createPaidMemberOrder = "/applet/businessPaymentRecord/addPaymentRecord",
+  /** 微信支付（需要request-no校验幂等性） */
+  paidMemberWXPay = "/applet/businessPaymentRecord/pay",
+  /** 主动查询付费会员微信订单 */
+  paidMemberQueryOrderPayment = "/applet/businessPaymentRecord/queryPayMemberOrderPayment"
 }
 
 export interface PaidMemberConfigDTO {
@@ -343,10 +353,69 @@ export interface PaidMemberConfigDTO {
     /** 会员有效期（年），最小值1，最大值100*/
     validPeriod?: number;
 }
-
+/** 获取付费会员配置详情 */
 export async function getPaidMemberConfig():Promise<PaidMemberConfigDTO>{
   return JRequest.get({
     url:PaidMemberApiEnum.getPaidMemberConfig,
+    requestConfig:{
+      withToken:false
+    }
+  })
+}
+
+/** 获取会员费支付页信息（历史输入记录） */
+export async function getPaidMemberPayInfo(){
+  return JRequest.get({
+    url:PaidMemberApiEnum.getPaidMemberPayInfo,
+    requestConfig:{
+      withToken:false
+    }
+  })
+}
+
+/** 预开通付费会员-创建订单（需要request-no校验幂等性） */
+export async function createPaidMemberOrder(params:any,requestNo:string){
+  return JRequest.post({
+    url:PaidMemberApiEnum.createPaidMemberOrder,
+    params:{data:params},
+    requestConfig:{
+      withToken:false,
+      extendHeaders:{
+        "request-no":requestNo
+      },
+    }
+  })
+}
+
+/** 获取付费会员主页 (已付费会员信息) */
+export async function getPaidMemberHomePage(){
+  return JRequest.get({
+    url:PaidMemberApiEnum.getPaidMemberHomePage,
+    requestConfig:{
+      withToken:false
+    }
+  })
+}
+
+/** 微信支付（需要request-no校验幂等性） */
+export async function paidMemberWXPay(orderCode:string,requestNo:string){
+  return JRequest.post({
+    url:PaidMemberApiEnum.paidMemberWXPay,
+    params:{data:{orderCode}},
+    requestConfig:{
+      withToken:false,
+      extendHeaders:{
+        "request-no":requestNo
+      }
+    }
+  })
+}
+
+/** 主动查询付费会员微信订单 */
+export async function paidMemberQueryOrderPayment(orderCode:string){
+  return JRequest.post({
+    url:PaidMemberApiEnum.paidMemberQueryOrderPayment,
+    params:{data:{orderCode}},
     requestConfig:{
       withToken:false
     }
