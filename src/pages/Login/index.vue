@@ -35,7 +35,7 @@
             block 
             @click="loginSuccess"
           >
-            微信授权登录1
+            微信授权登录
 				  </van-button>
         </template>
         <van-button v-else :disabled='isErrorRef' type="primary" round block @click="showList.useShow = true">

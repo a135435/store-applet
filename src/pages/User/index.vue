@@ -197,6 +197,7 @@ const getUserInfoFn = () => {
       userInfo.id = res.id;
       userInfo.img = res.img;
       userStore.setUserInfo(res);
+      userStore.setIsVip(res?.isPayMember ?? false);
     })
     .catch((err) => {
       const errText = err.data?.message || "获取个人信息失败";
