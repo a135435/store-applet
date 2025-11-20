@@ -352,6 +352,8 @@ export interface PaidMemberConfigDTO {
     recommendationNotice?: string;
     /** 会员有效期（年），最小值1，最大值100*/
     validPeriod?: number;
+    /** 证照提示词 */
+    licenseUploadTip?:string;
 }
 /** 获取付费会员配置详情 */
 export async function getPaidMemberConfig():Promise<PaidMemberConfigDTO>{
