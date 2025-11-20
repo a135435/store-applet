@@ -23,7 +23,7 @@ export interface UserInfoInterface {
   isDistributor: IsDistributor;
   encryptUnionId?: string;
   isBindPhys: isBindPhysType;
-  isPayMember: boolean;
+  isPayMember?: boolean;
 }
 
 interface UserInfoState {
@@ -33,6 +33,7 @@ interface UserInfoState {
   defaultChannelId: string;
   _openId: string | null;
   _unionId: string | null;
+  _isPayMember: boolean;
 }
 
 export const userInfoStore = defineStore(StoreNamesEnum.userInfo, {
@@ -51,8 +52,7 @@ export const userInfoStore = defineStore(StoreNamesEnum.userInfo, {
         isDistributor: IsDistributor.No,
         encryptUnionId: "",
         isBindPhys: isBindPhysType.UNBOUND,
-        /** 是否是付费会员 */
-        isPayMember: false,
+        
       },
       _unionId: null,
       _token: null,
@@ -61,6 +61,8 @@ export const userInfoStore = defineStore(StoreNamesEnum.userInfo, {
       defaultChannelId: "",
       /** openId(后端加密后) */
       _openId: null,
+      /** 是否是付费会员 */
+      _isPayMember: false,
     };
   },
 
@@ -137,20 +139,28 @@ export const userInfoStore = defineStore(StoreNamesEnum.userInfo, {
     isVip: (state): boolean => {
       if (!state.userInfo?.id) {
         try {
-          const userInfoStorage = createCacheStorage(CacheConfig.UserInfo);
-          const _userInfoCache = userInfoStorage.get();
-          if (_userInfoCache) {
-            state.userInfo = _userInfoCache;
+          const isPaidMemberStorage = createCacheStorage(CacheConfig.isPaidMember);
+          const _isPaidMemberStorageCache = isPaidMemberStorage.get();
+          if (_isPaidMemberStorageCache) {
+            state._isPayMember = _isPaidMemberStorageCache;
           }
         } catch (e) {
           console.error(e);
         }
       };
-      return state.userInfo.isPayMember;
+      return state._isPayMember;
     }
   },
 
   actions: {
+    /**
+     * 设置付费会员
+     */
+    setIsVip(isVip: boolean) {
+      this._isPayMember = isVip;
+      const isPaidMemberStorage = createCacheStorage(CacheConfig.isPaidMember);
+      isPaidMemberStorage.set(isVip);
+    },
     /**
      * 设置 Token
      */

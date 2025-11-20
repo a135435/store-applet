@@ -3,7 +3,7 @@
     <!-- 提示仅会员可见 -->
     <template v-if="!getIsShowPrice">
       <span class="member-price" style="font-size: 24rpx;">￥</span>
-      <span class="member-price">仅会员可见</span>
+      <span class="member-price">仅会员可见 {{!getIsShowPrice}}</span>
     </template>
     <view v-else class="cure-price" :style="customSlotDefaultStyle">
       ￥<text>{{ dailyCost.toFixed(remainder) }}</text>元/日

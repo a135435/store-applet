@@ -35,7 +35,7 @@
             block 
             @click="loginSuccess"
           >
-            微信授权登录
+            微信授权登录1
 				  </van-button>
         </template>
         <van-button v-else :disabled='isErrorRef' type="primary" round block @click="showList.useShow = true">
@@ -273,6 +273,8 @@ function loginSuccess(){
 	userStore.setUserInfo(userInfo)
   userStore.setUnionId(userInfo.encryptUnionId)
 	userStore.setToken(userInfo.token)
+	userStore.setIsVip(userInfo.isPayMember)
+
 	uni.hideLoading()
 	uni.showToast({
 		title: '登录成功!',

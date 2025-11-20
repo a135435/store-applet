@@ -22,4 +22,7 @@ export const CacheConfig: Record<string, CacheParams> = {
   UnionId: {
     key: CacheKeysEnum.unionId,
   },
+  isPaidMember: {
+    key: CacheKeysEnum.isPaidMember,
+  }
 };
