@@ -65,6 +65,8 @@
 
 <script setup lang="ts">
 import { ref, reactive, toRef, computed, watch } from "vue"
+import { storeToRefs } from "pinia";
+import { systemStore } from "@/stores/modules/system";
 import GoodsTitle from "@/components/GoodsTitle.vue"
 import ToastBanner from "@/components/ToastBanner/index.vue";
 import NumberBox from "@/pages/Category/components/NumberBox.vue"
@@ -77,6 +79,7 @@ import useCart from "./hooks/useCart";
 import type { BtnType, OptionAdd } from "./hooks/useCart";
 import type { StyleValue } from "vue";
 import { GoodsType } from "@/enum/goodsTypeEnum";
+
 interface Props {
 	isShowInitCartCount: boolean;
 	productId?: string;
@@ -111,6 +114,7 @@ const emits = defineEmits<{
 	(e: 'update:skuId', val: string): void;
 }>()
 const tempRef = ref({ ...props.state })
+const { getIsShowPrice } = storeToRefs(systemStore());
 const { handleSave, cartNum, curSku, curGoodsInfo, skuList, messageRef, SpecAttrList, selectedSpecIds, handleSelectedSpecIds } = useCart({ goodsInfo: tempRef, placeOrder: _placeOrder, isUseCustomToast: true })
 const _show = computed({
 	get: () => props.show,
@@ -125,6 +129,14 @@ const customStyleTag = computed<StyleValue>(() => {
 	}
 })
 const handleClick = (type: BtnType) => {
+	// 检查会员购买权限
+    if (!getIsShowPrice.value) {
+      uni.showToast({
+        title: "仅支持会员购买!",
+        icon: "none",
+      });
+      return;
+    }
 	switch (type) {
 		case 'cart':
 			handleSave('cart', (info) => {

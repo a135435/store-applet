@@ -1,6 +1,6 @@
 import { ref, reactive, computed } from "vue";
+import { storeToRefs } from "pinia";
 import { isNullOrUnDef } from "@/utils/isUtils";
-import { GoodsType } from "@/enum/goodsTypeEnum";
 import { useDistributionStoreWithoutSetup } from "@/stores/modules/distribution"
 import type { Ref } from "vue";
 import {
@@ -14,9 +14,10 @@ import { placeNonPresConfirmOrder, placePresConfirmOrder } from "@/services/api/
 import { PrescriptionToEdit } from "@/services/api/prescription";
 import { NonPres, Pres } from "@/services/api/Order";
 import { userInfoStore } from "@/stores/modules/user";
-import { storeToRefs } from "pinia";
 import { RouteName } from "@/routes/enums/routeNameEnum";
 import { navigateTo } from "@/routes/utils/navigateUtils";
+import { systemStore } from "@/stores/modules/system";
+
 const { info: userInfo } = storeToRefs(userInfoStore());
 type BtnStatus = "drug" | "save";
 type BtnText = "开方购买" | "去下单";
@@ -31,6 +32,7 @@ interface Props {
 }
 export default function (props: Props) {
   const distributionStore = useDistributionStoreWithoutSetup();
+  const { getIsShowPrice } = storeToRefs(systemStore());
   const { resetFn, placeOrder } = props;
   const pageVo = reactive({
     current: 1,
@@ -91,28 +93,31 @@ export default function (props: Props) {
     return true;
   };
   const handleClick = () => {
-    if (!checkList.value.length) {
+    // 检查是否选择了商品
+    if (checkList.value.length === 0) {
       uni.showToast({
         title: "请选择商品!",
-        mask: true,
         icon: "none",
       });
       return;
     }
+  
+    // 检查商品状态
     if (!handleCheckStatus()) {
       return;
     }
+  
+    // 检查会员购买权限
+    if (!getIsShowPrice.value) {
+      uni.showToast({
+        title: "仅支持会员购买!",
+        icon: "none",
+      });
+      return;
+    }
+  
+    // 所有检查通过，处理非处方订单
     notPresOrder();
-    // switch (btnStatus.value) {
-    //   case "save":
-    //     notPresOrder();
-    //     break;
-    //   case "drug":
-    //     presOrderToEdit();
-    //     break;
-    //   default:
-    //     break;
-    // }
   };
   const handleDelModal = (info) => {
     uni.showModal({
