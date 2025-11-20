@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onLaunch, onShow, onHide } from "@dcloudio/uni-app";
+import { onLaunch, onShow, onHide, onLoad } from "@dcloudio/uni-app";
 import { accountLogin, getStateInfo } from "./services/api/account";
 import { bindGroupManager } from "./services/api/placeOrder";
 import { getDisplayStatue , getParamByKey,getGlobalConfigs } from "./services/api/system";
@@ -18,8 +18,7 @@ import { StoreNamesEnum,StoreQualityEnum , StorePayMode ,DistributionScene } fro
 import {UserPayment} from "@/hooks/payment"
 import { useRoute } from "./hooks/useRoute";
 import { useTabbar } from "@/components/Tabbar/hooks/useTabbar";
-const {navigationListRef, loadNavigationConfig } = useTabbar()
-const { getPayStatusFn } = UserPayment();
+import { getIsPayMember } from "@/services/api/user";
 /** 社群相关 */
 import { getActualState, getAuditMode, getOfficialState, isAllowDrainage, miniAppLogin } from "./services/api/S";
 import { useOpenLoginDialog } from "@/components/S/OpenLoginDialog/hooks/useOpenLoginDialog";
@@ -28,8 +27,10 @@ import { CacheConfig } from "./utils/S/cache/config";
 import { afterLogin, miniAppLoginFn } from "./utils/S/accountUtils";
 import { useUserStoreWithoutSetup } from "./stores/S/user";
 import {getDPStateDetail} from "@/services/api/S/dp";
-const sgUserStore = useUserStoreWithoutSetup();
 
+const {navigationListRef, loadNavigationConfig } = useTabbar()
+const { getPayStatusFn } = UserPayment();
+const sgUserStore = useUserStoreWithoutSetup();
 let isAlreadyLaunch = false
 const checkTimeInfo = {
   timestamp:void 0,
@@ -436,6 +437,16 @@ async function getGlobalConfigsFn() {
   }
 }
 
+onLoad(async () => {
+  try {
+    if (userStore.token) {
+      const res = await getIsPayMember();
+      userStore.setIsVip(res ?? false);
+    }
+  } catch (error) {
+    console.log('onLoad error:',error);
+  }
+})
 </script>
 <style lang="scss" >
  @import '/src/wxcomponents/vant/common/index.wxss';
