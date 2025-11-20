@@ -137,12 +137,13 @@ export const userInfoStore = defineStore(StoreNamesEnum.userInfo, {
     /**
      * 是否是付费会员
      */
-    isVip: async (state): Promise<boolean> => {
+    isVip: (state): boolean => {
       if (!state.userInfo?.id) {
         try {
-          const isPayMember = await getIsPayMember();
-          if (isPayMember) {
-            state._isPayMember = isPayMember;
+          const isPaidMemberStorage = createCacheStorage(CacheConfig.isPaidMember);
+          const _isPaidMemberStorageCache = isPaidMemberStorage.get();
+          if (_isPaidMemberStorageCache) {
+            state._isPayMember = _isPaidMemberStorageCache;
           }
         } catch (e) {
           console.error(e);

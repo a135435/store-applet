@@ -174,8 +174,6 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
     // 新增：获取价格是否仅会员可见
     getIsShowPrice: (state): boolean => {
       const userStore = userInfoStore();
-      console.log('userStore',state.isEnablePayMember, state.isShowPriceByVip, userStore);
-      
       
       // 如果未启用付费会员功能，或者价格不对会员设限，则始终可见
       if (!state.isEnablePayMember || !state.isShowPriceByVip) {
