@@ -1,7 +1,7 @@
 <template>
   <slot v-if="isUseSlot">
     <!-- 提示仅会员可见 -->
-    <template v-if="getIsShowPrice">
+    <template v-if="!getIsShowPrice">
       <span class="member-price" style="font-size: 24rpx;">￥</span>
       <span class="member-price">仅会员可见</span>
     </template>
@@ -13,7 +13,7 @@
   <view class="shop-price" :style="customStyle" v-else>
     <view class="price-icon" :style="pricePreStyle">￥</view>
     <!-- 提示仅会员可见 -->
-    <template v-if="getIsShowPrice">
+    <template v-if="!getIsShowPrice">
       <span class="member-price">仅会员可见</span>
     </template>
     <template v-else>

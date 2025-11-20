@@ -77,7 +77,7 @@ export default function () {
 
     // 使用 uni-app 的跳转外部链接方法
     uni.navigateTo({
-      url: `/pages/WebView/WebView?url=${encodeURIComponent(url)}`,
+      url: `/pages/Webview/index?src=${encodeURIComponent(url)}`,
       fail: (err) => {
         console.error('跳转外部链接失败:', err);
         // 备用方案：直接使用 web-view 或复制链接
@@ -90,12 +90,16 @@ export default function () {
    * 验证URL格式
    */
   const isValidUrl = (url: string): boolean => {
-    try {
-      const urlObj = new URL(url);
-      return ['http:', 'https:'].includes(urlObj.protocol);
-    } catch {
+    if (!url || typeof url !== 'string') {
       return false;
     }
+    
+    // 更宽松的 URL 正则，兼容各种格式
+    const urlRegex = /^(https?|ftp):\/\/([^\s/$.?#].[^\s]*)$/i;
+    // 或者更简单的版本
+    // const urlRegex = /^https?:\/\/.+/i;
+    
+    return urlRegex.test(url.trim());
   };
 
   /**
