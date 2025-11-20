@@ -15,8 +15,11 @@
                 <image :src="watermarkImgSrcComputed"></image>
             </view>
             <view v-if="dateCountdownReactive.show && !isFinishedRef" class="video-countdown-tips">
-                <view class="countdown-wrapper">
+                <view v-if="!courseDetailReactive?.headVideoEntityId" class="countdown-wrapper">
                     课程倒计时: {{ dateCountdownReactive.countdownText }}
+                </view>
+                <view v-else class="warm-up-video-wrapper">
+                    <video :src="courseDetailReactive.warmUpVideoSrc" loop autoplay></video>
                 </view>
             </view>
             <view v-if="isFinishedRef && examRoomConfigReactive.roomStyle == RoomStyleEnum.stream" class="video-countdown-tips">
@@ -1359,6 +1362,11 @@ audio{
     align-items: center;
     color: #fff;
     z-index: 25;
+    .warm-up-video-wrapper {
+        width: 100%;
+        height: 100%;
+         background: rgba(0,0,0,1);
+    }
 }
 .countdown-wrapper{
     background: linear-gradient(90deg, #FF8A00 0%, #FF4D00 100%);

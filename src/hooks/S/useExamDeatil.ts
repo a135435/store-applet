@@ -200,7 +200,11 @@ export interface CourseDetail {
     watermarkImgSixteen: string,
     vodFileId?: string,
     vodAppId?: string,
-    mchType:'old' | 'new'
+    mchType:'old' | 'new',
+    /** 暖场视频id */
+    headVideoEntityId:string,
+    /** 暖场视频地址 */
+    warmUpVideoSrc:string,
 }
 
 
@@ -513,6 +517,10 @@ export function useExamDetail() {
                 courseDetailReactive.activityId = resp.activityId || ''
                 courseDetailReactive.shareName = resp.shareName || '课程介绍'
                 courseDetailReactive.mchType = resp.mchType || 'old'
+                if(resp?.headVideoEntityId) {
+                    courseDetailReactive.headVideoEntityId = resp.headVideoEntityId || ''
+                    courseDetailReactive.warmUpVideoSrc = resp.cdnHeadVideoMediaPath;
+                }
                 courseDetailReactive.questionList = resp.appletQuestionDtos.map((dto) => {
                     return {
                         questionId: dto.questionAnswerDTOS[0].questionId,
