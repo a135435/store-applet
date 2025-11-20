@@ -4,6 +4,7 @@ import { StoreNamesEnum } from "@/enum/storeNamesEnum";
 import { createCacheStorage } from "@/utils/cache/storage";
 import { CacheConfig } from "@/utils/cache/config";
 import { UserType, IsDistributor, isBindPhysType } from "@/enum/userTypeEnum";
+import { getIsPayMember } from "@/services/api/user";
 
 // ==================== 接口定义 ====================
 export interface UserInfoInterface {
@@ -136,13 +137,12 @@ export const userInfoStore = defineStore(StoreNamesEnum.userInfo, {
     /**
      * 是否是付费会员
      */
-    isVip: (state): boolean => {
+    isVip: async (state): Promise<boolean> => {
       if (!state.userInfo?.id) {
         try {
-          const isPaidMemberStorage = createCacheStorage(CacheConfig.isPaidMember);
-          const _isPaidMemberStorageCache = isPaidMemberStorage.get();
-          if (_isPaidMemberStorageCache) {
-            state._isPayMember = _isPaidMemberStorageCache;
+          const isPayMember = await getIsPayMember();
+          if (isPayMember) {
+            state._isPayMember = isPayMember;
           }
         } catch (e) {
           console.error(e);

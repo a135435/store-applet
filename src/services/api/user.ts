@@ -11,7 +11,7 @@ const enum UserApiEnum {
   getPres = "/applet/pres/getPres", //获取待使用处方（于1.1.4版本更换）
   countPrescribed = "/applet/pres/countPrescribed", //获取待使用处方数量
   getCountMyOrders = "/applet/order/countMyOrders", //统计我的订单数量
-  getPresInfo = "/applet/pres/getPresToPaid" //获取待使用处方信息
+  getPresInfo = "/applet/pres/getPresToPaid", //获取待使用处方信息
 }
 
 //获取用户信息
@@ -103,12 +103,12 @@ export async function getCountPrescribed() {
 
 // 获取待使用处方信息
 export async function getPresToPaid(): Promise<PresInfo> {
-    return JRequest.get({
-        url: UserApiEnum.getPresInfo,
-        requestConfig: {
-          withToken: false,
-        },
-      });
+  return JRequest.get({
+    url: UserApiEnum.getPresInfo,
+    requestConfig: {
+      withToken: false,
+    },
+  });
 }
 
 // 统计我的订单数量
@@ -320,9 +320,8 @@ export async function presMyPreBook(params: presNewParams) {
   });
 }
 
-
 /** 付费会员相关接口 */
-const enum PaidMemberApiEnum{
+const enum PaidMemberApiEnum {
   /** 获取付费会员配置详情 */
   getPaidMemberConfig = "/applet/paidMemberConfig/get",
   /** 获取会员费支付页信息（历史输入记录） */
@@ -334,90 +333,104 @@ const enum PaidMemberApiEnum{
   /** 微信支付（需要request-no校验幂等性） */
   paidMemberWXPay = "/applet/businessPaymentRecord/pay",
   /** 主动查询付费会员微信订单 */
-  paidMemberQueryOrderPayment = "/applet/businessPaymentRecord/queryPayMemberOrderPayment"
+  paidMemberQueryOrderPayment = "/applet/businessPaymentRecord/queryPayMemberOrderPayment",
+  /** 获取用户是否为付费会员 */
+  isPayMember = "/applet/businessPaymentRecord/isPayMember",
+}
+
+/**
+ * @description 获取用户是否为付费会员
+ */
+export async function getIsPayMember() {
+  return JRequest.get({
+    url: PaidMemberApiEnum.isPayMember,
+    requestConfig: {
+      withToken: false,
+    },
+  });
 }
 
 export interface PaidMemberConfigDTO {
-    /** 推荐合作协议，存储PDF文件路径 */
-    cooperationAgreement?: string;
-    /** 赠送积分数，最小值0，最大值100000 */
-    giftPoints?: number;
-    /**  会员付费页面头图，存储图片路径 */
-    headerImage?: string;
-    /** 是否展示售价：1-展示，0-不展示 */
-    isShowPrice?: boolean;
-    /** 会员费（分），最大值10000.00元 */
-    memberFee?: number;
-    /** 推荐承诺书，存储PDF文件路径*/
-    recommendationNotice?: string;
-    /** 会员有效期（年），最小值1，最大值100*/
-    validPeriod?: number;
+  /** 推荐合作协议，存储PDF文件路径 */
+  cooperationAgreement?: string;
+  /** 赠送积分数，最小值0，最大值100000 */
+  giftPoints?: number;
+  /**  会员付费页面头图，存储图片路径 */
+  headerImage?: string;
+  /** 是否展示售价：1-展示，0-不展示 */
+  isShowPrice?: boolean;
+  /** 会员费（分），最大值10000.00元 */
+  memberFee?: number;
+  /** 推荐承诺书，存储PDF文件路径*/
+  recommendationNotice?: string;
+  /** 会员有效期（年），最小值1，最大值100*/
+  validPeriod?: number;
 }
 /** 获取付费会员配置详情 */
-export async function getPaidMemberConfig():Promise<PaidMemberConfigDTO>{
+export async function getPaidMemberConfig(): Promise<PaidMemberConfigDTO> {
   return JRequest.get({
-    url:PaidMemberApiEnum.getPaidMemberConfig,
-    requestConfig:{
-      withToken:false
-    }
-  })
+    url: PaidMemberApiEnum.getPaidMemberConfig,
+    requestConfig: {
+      withToken: false,
+    },
+  });
 }
 
 /** 获取会员费支付页信息（历史输入记录） */
-export async function getPaidMemberPayInfo(){
+export async function getPaidMemberPayInfo() {
   return JRequest.get({
-    url:PaidMemberApiEnum.getPaidMemberPayInfo,
-    requestConfig:{
-      withToken:false
-    }
-  })
+    url: PaidMemberApiEnum.getPaidMemberPayInfo,
+    requestConfig: {
+      withToken: false,
+    },
+  });
 }
 
 /** 预开通付费会员-创建订单（需要request-no校验幂等性） */
-export async function createPaidMemberOrder(params:any,requestNo:string){
+export async function createPaidMemberOrder(params: any, requestNo: string) {
   return JRequest.post({
-    url:PaidMemberApiEnum.createPaidMemberOrder,
-    params:{data:params},
-    requestConfig:{
-      withToken:false,
-      extendHeaders:{
-        "request-no":requestNo
+    url: PaidMemberApiEnum.createPaidMemberOrder,
+    params: { data: params },
+    requestConfig: {
+      withToken: false,
+      extendHeaders: {
+        "request-no": requestNo,
       },
-    }
-  })
+    },
+  });
 }
 
 /** 获取付费会员主页 (已付费会员信息) */
-export async function getPaidMemberHomePage(){
+export async function getPaidMemberHomePage() {
   return JRequest.get({
-    url:PaidMemberApiEnum.getPaidMemberHomePage,
-    requestConfig:{
-      withToken:false
-    }
-  })
+    url: PaidMemberApiEnum.getPaidMemberHomePage,
+    requestConfig: {
+      withToken: false,
+    },
+  });
 }
 
 /** 微信支付（需要request-no校验幂等性） */
-export async function paidMemberWXPay(orderCode:string,requestNo:string){
+export async function paidMemberWXPay(orderCode: string, requestNo: string) {
   return JRequest.post({
-    url:PaidMemberApiEnum.paidMemberWXPay,
-    params:{data:{orderCode}},
-    requestConfig:{
-      withToken:false,
-      extendHeaders:{
-        "request-no":requestNo
-      }
-    }
-  })
+    url: PaidMemberApiEnum.paidMemberWXPay,
+    params: { data: { orderCode } },
+    requestConfig: {
+      withToken: false,
+      extendHeaders: {
+        "request-no": requestNo,
+      },
+    },
+  });
 }
 
 /** 主动查询付费会员微信订单 */
-export async function paidMemberQueryOrderPayment(orderCode:string){
+export async function paidMemberQueryOrderPayment(orderCode: string) {
   return JRequest.post({
-    url:PaidMemberApiEnum.paidMemberQueryOrderPayment,
-    params:{data:{orderCode}},
-    requestConfig:{
-      withToken:false
-    }
-  })
+    url: PaidMemberApiEnum.paidMemberQueryOrderPayment,
+    params: { data: { orderCode } },
+    requestConfig: {
+      withToken: false,
+    },
+  });
 }
