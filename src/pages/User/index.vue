@@ -157,7 +157,7 @@ const { setSelectedTabKey, setTabbarDisplay } = useTabbar();
 const { presentLevel, isUseLevel } = useLevel();
 const userStore = useUserInfoStoreWithoutSetup();
 const { info: _userInfo, token } = storeToRefs(userStore);
-const { getStoreType, isUsingDistribution, storeType, isAfterSaleEnabled } = storeToRefs(
+const { getStoreType, isUsingDistribution, storeType, isAfterSaleEnabled, isEnablePayMember } = storeToRefs(
   systemStore()
 );
 const {createMessageError,createMessageWarning} = useMessages()
@@ -370,7 +370,9 @@ const serviceItems = computed(() => [
     name: "付费会员",
     url: RouteName.PaidMember,
     count: 0,
-    isShow: true,
+    isShow: isEnablePayMember.value,
+    props:{isPaidMember:_userInfo.value.isPayMember ? '1' : '0'},
+    // isShow: true,
   },
   {
     img: "../../static/images/user/behalfOrder.png",

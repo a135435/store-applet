@@ -1,57 +1,57 @@
 <template>
     <Navigation navBackgroundColor="transparent"  @arrowLeftHander="arrowLeftHander">
-        <template #center v-if="isPaidMember" >付费会员</template>
+        <template #center v-if="!isPaidMember" >付费会员</template>
     </Navigation>
     <view class="paidMember-page" v-if="isPaidMember" >
         <image
-            :src="paidPageBg"
+            :src="paidMemberConfig.headerImageCdn"
             mode="scaleToFill"
             class="paidPageBg"
         />
         <view class="paidMember-content" >
             <view class="from-input-item" >
                 <view class="from-input-item-title" >企业名称</view>
-                <view class="from-input-item-content" > <input type="text" v-model="form.companyName" placeholder="请输入企业名称" ></view>
+                <view class="from-input-item-content" > <input type="text" v-model="form.enterpriseName" maxlength="100" placeholder="请输入企业名称" ></view>
             </view>
             <view class="from-input-item" >
                 <view class="from-input-item-title" >法人姓名</view>
-                <view class="from-input-item-content" > <input type="text" v-model="form.legalPersonName" placeholder="请输入法人姓名" ></view>
+                <view class="from-input-item-content" > <input type="text" v-model="form.legalPersonName" maxlength="100" placeholder="请输入法人姓名" ></view>
             </view>
             <view class="from-input-item" >
                 <view class="from-input-item-title" >法人身份证</view>
-                <view class="from-input-item-content" > <input type="text" v-model="form.legalPersonIdNo" placeholder="请输入法人身份证号" ></view>
+                <view class="from-input-item-content" > <input type="text" v-model="form.legalPersonIdCard" maxlength="100" placeholder="请输入法人身份证号" ></view>
             </view>
             <view class="from-input-item" >
                 <view class="from-input-item-title" >法人电话</view>
-                <view class="from-input-item-content" > <input type="text" v-model="form.legalPersonMobile" placeholder="请输入法人电话号" ></view>
+                <view class="from-input-item-content" > <input type="text" v-model="form.legalPersonPhone" maxlength="100" placeholder="请输入法人电话号" ></view>
             </view>
             <view class="from-input-item" >
                 <view class="from-input-item-title" >实际经营人姓名</view>
-                <view class="from-input-item-content" > <input type="text" v-model="form.actualOperatorName" placeholder="请输入实际经营人姓名" ></view>
+                <view class="from-input-item-content" > <input type="text" v-model="form.actualOperatorName" maxlength="100" placeholder="请输入实际经营人姓名" ></view>
             </view>
             <view class="from-input-item" >
                 <view class="from-input-item-title" >实际经营人身份证号</view>
-                <view class="from-input-item-content" > <input type="text" v-model="form.actualOperatorIdNo" placeholder="请输入实际经营人身份证号" ></view>
+                <view class="from-input-item-content" > <input type="text" v-model="form.actualOperatorIdCard" maxlength="100" placeholder="请输入实际经营人身份证号" ></view>
             </view>
             <view class="from-input-item" >
                 <view class="from-input-item-title" >实际经营人电话</view>
-                <view class="from-input-item-content" > <input type="text" v-model="form.actualOperatorMobile" placeholder="请输入实际经营人电话" ></view>
+                <view class="from-input-item-content" > <input type="text" v-model="form.actualOperatorPhone" maxlength="100" placeholder="请输入实际经营人电话" ></view>
             </view>
             <view class="from-input-item" >
                 <view class="from-input-item-title" >佣金收款银行账号</view>
-                <view class="from-input-item-content" > <input type="text" v-model="form.actualOperatorMobile" placeholder="请输入银行账号" ></view>
+                <view class="from-input-item-content" > <input type="text" v-model="form.commissionBankAccount" maxlength="100" placeholder="请输入银行账号" ></view>
             </view>
             <view class="from-input-item" >
                 <view class="from-input-item-title" >银行名称</view>
-                <view class="from-input-item-content" > <input type="text" v-model="form.actualOperatorMobile" placeholder="请输入开户行名称" ></view>
+                <view class="from-input-item-content" > <input type="text" v-model="form.bankName" maxlength="100" placeholder="请输入开户行名称" ></view>
             </view>
             <view class="from-input-item" >
                 <view class="from-input-item-title" >银行账户名</view>
-                <view class="from-input-item-content" > <input type="text" v-model="form.actualOperatorMobile" placeholder="请输入账户名称" ></view>
+                <view class="from-input-item-content" > <input type="text" v-model="form.bankAccountName" maxlength="100" placeholder="请输入账户名称" ></view>
             </view>
             <view class="from-input-item" >
                 <view class="from-input-item-title" >佣金收款人身份证号</view>
-                <view class="from-input-item-content" > <input type="text" v-model="form.actualOperatorMobile" placeholder="请输入佣金收款人身份证号" ></view>
+                <view class="from-input-item-content" > <input type="text" v-model="form.commissionPayerIdCard" maxlength="100" placeholder="请输入佣金收款人身份证号" ></view>
             </view>
             <view class="from-upLoader-item" >
                 <view class="from-upLoader-item-title" >证照上传</view>
@@ -62,7 +62,7 @@
                         ref="img"
                         max-count="20"
                         :multiple="true"
-                        v-model:file-list="form.license"
+                        v-model:file-list="form.licensePhotos"
                         @after-read="afterRead"
                         @delete="delImg"
                     >
@@ -81,17 +81,17 @@
                     class="submit-btn-checkbox"
                 >
                     我已阅读并同意
-                    <text style="color: #1677ff" @click="toAgreement">《推客合作协议》</text>
-                    <text style="color: #1677ff" @click="toAgreement">《推客承诺书》</text>
+                    <text style="color: #1677ff" @click.stop="toAgreement(AgreementEnum.cooperationAgreement)">《推客合作协议》</text>
+                    <text style="color: #1677ff" @click.stop="toAgreement(AgreementEnum.recommendationNotice)">《推客承诺书》</text>
                 </van-checkbox>
                 <view class="submit-btn" >
-                    <view class="submit-btn-giftPoints" >赠送2980积分</view>
+                    <view class="submit-btn-giftPoints" v-if="paidMemberConfig.giftPoints > 0" >赠送{{ paidMemberConfig.giftPoints }} 积分</view>
                     <view class="submit-btn-content" >
-                        <view class="submit-btn-content-left" >会员费
-                            <text class="submit-btn-content-left-price" >￥298</text>
-                            /年
+                        <view class="submit-btn-content-left" >
+                            <text class="submit-btn-content-left-price" >￥{{ paidMemberConfig.memberFee / 100 }}</text>
+                            <text class="submit-btn-content-left-validPeriod" >（有效期{{ paidMemberConfig.validPeriod }}年）</text>
                         </view>
-                        <view class="submit-btn-content-right" :style="{backgroundImage: `url(${payButtonBg})`}" >
+                        <view class="submit-btn-content-right" :style="{backgroundImage: `url(${payButtonBg})`}" @click="submit" >
                             &nbsp;&nbsp;&nbsp;立即支付
                         </view>
                     </view>
@@ -101,17 +101,17 @@
     </view>
     <view class="paidMemberInfo-page" v-else :style="customStyle" >
         <view class="paidMemberInfo-content" >
-            <view class="paidMemberInfo-content-title" >中粮集团股份有限公司</view>
+            <view class="paidMemberInfo-content-title" >{{paidMemberInfo.enterpriseName}}</view>
             <view class="paidMemberInfo-content-validPeriod" >
                 <view class="paidMemberInfo-content-validPeriod-title" >会员有效期</view>
-                <view class="paidMemberInfo-content-validPeriod-time" >开始时间：2023.01.01-2024.01.01</view>
-                <view class="paidMemberInfo-content-validPeriod-time" >截止时间：2023.01.01-2024.01.01</view>
+                <view class="paidMemberInfo-content-validPeriod-time" >开始时间：{{paidMemberInfo.memberValidFromTime}}</view>
+                <view class="paidMemberInfo-content-validPeriod-time" >截止时间：{{paidMemberInfo.memberValidToTime}}</view>
             </view>
         </view>
 
         <view class="paidMemberInfo-content-agreement" >
-            <text>《推客合作协议》</text>
-            <text>《推客承诺书》</text>
+            <text @click="toAgreement(AgreementEnum.cooperationAgreement)" >《推客合作协议》</text>
+            <text @click="toAgreement(AgreementEnum.recommendationNotice)" >《推客承诺书》</text>
         </view>
     </view>
 </template>
@@ -122,31 +122,146 @@ import { navigateBack } from "@/routes/utils/navigateUtils";
 import paidPageBg from "@/static/images/user/paidPageBg.png";
 import payButtonBg from "@/static/images/user/payButtonBg.png";
 import { uploadImg } from "@/services/api/upload";
-import { getPaidMemberConfig, type PaidMemberConfigDTO } from "@/services/api/user";
+import { getPaidMemberConfig, type PaidMemberConfigDTO, createPaidMemberOrder, getPaidMemberPayInfo, getPaidMemberHomePage } from "@/services/api/user";
+import { GetRequestNo } from "@/services/api/payment";
 import { useRectInfo } from "@/hooks";
 import { onLoad } from '@dcloudio/uni-app';
-const { rectInfo } = useRectInfo()
+const { rectInfo } = useRectInfo();
+import { previewDocumentByUrl } from "@/utils/fileUtils";
+import { usePaidMemberPay } from "./hooks/usePaidMemberPay";
+/** 订单支付成功回调 */
+const paidMemberOrderSuccess = async () => {
+    uni.showToast({
+        title: "支付成功",
+        icon: "none",
+    });
+    await getPaidMemberHomePageFn();
+    isPaidMember.value = true
+}
+const { paidMemberWXPayFn } = usePaidMemberPay(paidMemberOrderSuccess)
 
 const customStyle = computed(() => {
     const { mBSize, rectbtnHeight, mTSize } = rectInfo.value
     return {
         paddingTop: `${mBSize + rectbtnHeight + mTSize}px`,
     }
-})
+});
 
-const isPaidMember = ref(false)
+/** 校验表单 */
+const validateForm = () => {
+    if (!form.msg_active) {
+        uni.showToast({
+            title: "请阅读并同意协议",
+            icon: "none",
+        });
+        return false;
+    }
+    const reg = /(^\d{15}$)|(^\d{18}$)|(^\d{17}(\d|X|x)$)/
+    const phoneReg = /^1[3456789]\d{9}$/
+    /* 任意一项为空都提示 */
+    const keys = Object.keys(form)
+    for (let i = 0; i < keys.length; i++) {
+        if (!form[keys[i]]) {
+            uni.showToast({
+                title: "请填写完整信息",
+                icon: "none",
+            });
+            return false;
+        }
+        // 校验身份证号
+        if(keys[i] == 'legalPersonIdCard' || keys[i] == 'actualOperatorIdCard' || keys[i] == 'commissionPayerIdCard'){
+            if (!reg.test(form[keys[i]])) {
+                uni.showToast({
+                    title: "请输入正确的身份证号",
+                    icon: "none",
+                });
+                return false;
+            }
+        }
+        // 校验手机号
+        if(keys[i] == 'legalPersonPhone' || keys[i] == 'actualOperatorPhone'){
+            if (!phoneReg.test(form[keys[i]])) {
+                uni.showToast({
+                    title: "请输入正确的手机号",
+                    icon: "none",
+                });
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+/** 创建订单 */
+const submit = () => {
+    const isValidate = validateForm();
+    // console.log(form, 'form',isValidate);
+    if (!isValidate) return;
+    wx.showLoading({
+        title: "创建订单中...",
+        mask: true,
+    });
+    GetRequestNo().then((res) => {
+        const params = {
+            ...form,
+            licensePhotos:form.licensePhotos.join(',')
+        }
+        delete params.msg_active;
+        delete params.id;
+        delete params.licensePhotosCdn;
+        createPaidMemberOrder(params,res).then((res) => {
+            const orderCode = res
+            paidMemberWXPayFn(orderCode)
+        }).catch(err => {
+            uni.showToast({
+                title: `创建订单失败:${err}`,
+                icon: "none",
+            });
+            wx.hideLoading({noConflict:true})
+        })
+    })
+}
+
+/** 协议书枚举 */
+const enum AgreementEnum{
+    cooperationAgreement = "cooperationAgreementCdn",
+    recommendationNotice = "recommendationNoticeCdn"
+}
+
+const isPaidMember = ref(true)
 onLoad((e) => {
-    isPaidMember.value = e.isPaidMember == '1'
-    getPaidMemberConfigFn()
-})
+    isPaidMember.value = e.isPaidMember != '1'
+    if (isPaidMember.value) {
+        getPaidMemberConfigFn();
+        getHistoryRecord()
+    }else{
+        getPaidMemberHomePageFn()
+    }
+});
+
+/** 获取历史填写记录 */
+const getHistoryRecord = async () => {
+    try {
+        const res = await getPaidMemberPayInfo();
+        Object.assign(form, res)
+        form.licensePhotos = res?.licensePhotos?.split(',');
+        setTimeout(() => {
+            previewImg()
+        }, 1000);
+    } catch (error) {
+        uni.showToast({
+            title: `获取历史填写记录失败${error}`,
+            icon: "none",
+        });
+    }
+}
 
 /** 获取付费会员配置 */
-const paidMemberConfig = ref({})
+const paidMemberConfig = ref({} as PaidMemberConfigDTO)
 const getPaidMemberConfigFn = async () => {
     try {
         const res = await getPaidMemberConfig()
-        console.log(res,'获取付费会员配置');
-        // paidMemberConfig.value = res
+        paidMemberConfig.value = res
     } catch (error) {
         uni.showToast({
             title: `获取付费会员配置失败${error}`,
@@ -155,34 +270,59 @@ const getPaidMemberConfigFn = async () => {
     }
 }
 
+// 已付费会员信息
+const paidMemberInfo = ref({} as any)
+/** 获取付费会员主页 */
+const getPaidMemberHomePageFn = async () => {
+    try {
+        uni.showLoading({
+            title: "加载中...",
+            mask: true,
+        });
+        const res = await getPaidMemberHomePage();
+        Object.assign(paidMemberInfo.value, res);
+        uni.hideLoading();
+    } catch (error) {
+        uni.showToast({
+            title: `获取付费会员主页失败${error}`,
+            icon: "none",
+        });
+        setTimeout(() => {
+            navigateBack()
+        }, 1000);
+    }
+}
+
 const form = reactive({
     // 企业名称
-    companyName:'',
+    enterpriseName:'',
     // 法人姓名
     legalPersonName:'',
     // 法人身份证号
-    legalPersonIdNo:'',
+    legalPersonIdCard:'',
     // 法人电话号
-    legalPersonMobile:'',
+    legalPersonPhone:'',
     // 实际经营人姓名
     actualOperatorName:'',
     // 实际经营人身份证号
-    actualOperatorIdNo:'',
+    actualOperatorIdCard:'',
     // 实际经营人电话号
-    actualOperatorMobile:'',
+    actualOperatorPhone:'',
     // 佣金收款银行账号
-    bankAccount:'',
+    commissionBankAccount:'',
     // 银行名称
     bankName:'',
     // 银行账户名
     bankAccountName:'',
     // 佣金收款人身份证号
-    bankAccountPersonIdNo:'',
+    commissionPayerIdCard:'',
     // 证照上传
-    license:[],
+    licensePhotos:[],
     // 是否同意协议
-    msg_active:false
+    msg_active:false,
+    licensePhotosCdn:''
 })
+
 
 const arrowLeftHander  = ()=>{
     navigateBack()
@@ -190,8 +330,23 @@ const arrowLeftHander  = ()=>{
 
 const img = ref(null);
 const isExceedLimit = computed(() => {
-  return form.license.length >= 20;
+  return form.licensePhotos.length >= 20;
 });
+
+// 图片回显
+const previewImg = () => {
+    // const cdnPrefix = 'https://ktgoyiu.nxbmu3.cn';
+    // const lists = ["/store/image/20251119/6e60db5836dff57f15c4c3c7a833547a.jpg"]
+    const lists = form.licensePhotosCdn.split(',')
+  img.value.data.lists = lists.map((item) => ({
+    url: item,
+    isImage: true,
+    isVideo: false,
+    deletable: true,
+  }));
+  img.value.setData({ lists: img.value.data.lists });
+};
+
 /** 上传图片 */
 const afterRead = async (event) => {
   console.log(event, "event");
@@ -205,7 +360,7 @@ const afterRead = async (event) => {
       const src = (await uploadImg({
         filePath: e.url,
       })) as string;
-      form.license.push(src);
+      form.licensePhotos.push(src);
       img.value.data.lists.push({
         url: e.url,
         isImage: true,
@@ -229,14 +384,23 @@ const afterRead = async (event) => {
 /** 删除图片 */
 const delImg = (event: any) => {
   const { index } = event.detail;
-  form.license.splice(index, 1);
+  form.licensePhotos.splice(index, 1);
   img.value.data.lists.splice(index, 1);
   img.value.setData({ lists: img.value.data.lists });
 };
 
 /** 跳转协议 */
-const toAgreement = () => {
-
+const toAgreement = async (agreement:AgreementEnum) => {
+    const srcEndWith = paidMemberConfig.value[agreement]
+    if (!srcEndWith) throw ('暂无内容');
+    try{
+      await previewDocumentByUrl(JSON.parse(srcEndWith).url)
+    }catch(e){
+        uni.showToast({
+            title: `预览协议失败${e}`,
+            icon: "none",
+        });
+    }
 }
 
 </script>
@@ -365,7 +529,10 @@ const toAgreement = () => {
                         padding: 28rpx ;
                         flex: 1;
                         .submit-btn-content-left-price{
-                            font-size: 32rpx;
+                            font-size: 48rpx;
+                        }
+                        .submit-btn-content-left-validPeriod{
+                            font-size: 28rpx;
                         }
                     }
                     .submit-btn-content-right{
