@@ -544,7 +544,23 @@ function startCountdownTimer(){
         const _href = location.href
         if(diff<0){
             stopCountdownTimer()
+            // #ifdef H5
             location.href = _href
+            // #endif
+            // #ifndef H5
+            const pages = getCurrentPages();
+            const currentPage = pages[pages.length - 1];
+            let url = '/' + currentPage.route;
+            if (currentPage.options) {
+                const query = Object.keys(currentPage.options).map(key => `${key}=${currentPage.options[key]}`).join('&');
+                if (query) {
+                    url += '?' + query;
+                }
+            }
+            uni.reLaunch({
+                url: url
+            });
+            // #endif
         }
         dateCountdownReactive.countdownText = getDateCountdownText(time)
     },1000)
