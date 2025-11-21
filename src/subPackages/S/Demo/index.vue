@@ -846,13 +846,13 @@ watch(()=>courseDetailReactive.status,(newVal)=>{
     newPopupReactive.show = false
     popupStatusReactive.show = false
     switch(newVal){
-        case CourseStatusEnum.FECountDown:
-            popupStatusReactive.isCanClose = false
-            popupStatusReactive.type = JPopupNoticeTypeEnum.primary
-            popupStatusReactive.content = ''
-            popupStatusReactive.title=`当前课程暂未开始`
-            newPopupReactive.show = true
-            break;
+        // case CourseStatusEnum.FECountDown:
+        //     popupStatusReactive.isCanClose = false
+        //     popupStatusReactive.type = JPopupNoticeTypeEnum.primary
+        //     popupStatusReactive.content = ''
+        //     popupStatusReactive.title=`当前课程暂未开始`
+        //     newPopupReactive.show = true
+        //     break;
         case CourseStatusEnum.notAvaiable:
             popupStatusReactive.isCanClose = false
             popupStatusReactive.type = JPopupNoticeTypeEnum.primary
@@ -939,7 +939,7 @@ watch(()=>courseDetailReactive.status,(newVal)=>{
             //     popupStatusMobile.show = true
             // }
     }
-    if(newVal == CourseStatusEnum.success){
+    if(newVal == CourseStatusEnum.success || newVal == CourseStatusEnum.FECountDown){
         setExamAnswerStatusVal('isInit',1)
         isCanShowExamDetailRef.value = true
         // pushVideoProcess(VideoProcessPlayFlagEnum.init)
