@@ -40,6 +40,9 @@ const systemStore = useSystemStoreWithoutSetup();
 const distributionStore = useDistributionStoreWithoutSetup();
 const {init} = useRoute()
 onLaunch(async(options) => {
+  //  wx.setEnableDebug({
+  //     enableDebug: true
+  //   })
   console.log("App Launch");
   bootstrap()
   try{
