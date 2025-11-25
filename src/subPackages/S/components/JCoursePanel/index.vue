@@ -139,9 +139,6 @@
                 </van-tabs>
             </van-config-provider>
         </view>
-        <view class="btn-wrapper">
-           <CartBtn />
-        </view>
         <StorePopup v-model:show="storePopupShowRef" :courseDetail="courseDetailReactive" ref="storePopupRef"></StorePopup>
 <!--        <GoodsShelveModal v-model:show="storeShelveShowRef" :list="goodsDownList" @open="setStorePopupShowStatus(true)" />-->
 <!--        <GoodsUpModal v-model:show="storeUpShowRef" :tip="goodsUpTip" @open="setStorePopupShowStatus(true)" />-->
@@ -514,7 +511,7 @@ function toggleTitleDetail() {
     flex-direction: column;
     align-items: flex-end;
     z-index:20;
-    bottom: -28rpx;
+    bottom: -32rpx;
 }
 
 .user-wrapper {
