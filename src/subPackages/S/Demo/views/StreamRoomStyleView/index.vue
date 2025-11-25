@@ -38,7 +38,7 @@
         />
        
 
-        <view 
+        <view style="bottom: 22px;"
             :class="[
                 'content-wrapper',
                 {'progressWrapper':examRoomConfigReactive.displayProgress || userStore.userInfo.type != RoleTypeEnum.Member || courseDetailReactive.playType == 1}
@@ -48,7 +48,7 @@
                 :style="{
                     width:'100%',
                     height: `calc(100% - ${footerInputWrapperHeightRef}px)`,
-                    padding: '8px 12px',
+                    padding: '0px 12px',
                     boxSizing:'border-box',
                     display:'flex',
                     flexDirection:'row',

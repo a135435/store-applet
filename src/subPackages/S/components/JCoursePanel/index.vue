@@ -205,7 +205,7 @@ const _userInfoCache = userConfigStorage.get();
 const { type } = _userInfoCache as any || {};
 const courseInfoDomRef = ref(null)
 const courseWrapperDomRef = ref(null)
-const tabContentWrapperHeightRef = ref(748)
+const tabContentWrapperHeightRef = ref(800)
 // const { calcTabWrapperHeight, tabContentWrapperHeightRef } = useTabWrapperHeight({
 //     courseInfoDomRef: courseInfoDomRef
 // })
@@ -327,6 +327,8 @@ function toggleTitleDetail() {
     height: 100%;
     width: 100%;
     box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
 
     // overflow: auto;
     .backgroundDefault {
@@ -338,6 +340,8 @@ function toggleTitleDetail() {
     .courseInfoWrapper {
         // border-radius: 0px 0px 12px 12px;
         position: relative;
+        display: flex;
+        flex-direction: column;
     }
 
     .pd12 {
@@ -502,6 +506,7 @@ function toggleTitleDetail() {
     padding: 0px !important;
     // border-radius: 12px 12px 0px 0px;
     overflow: hidden;
+    flex: 1;
 }
 
 .btn-wrapper {
@@ -670,7 +675,7 @@ function toggleTitleDetail() {
     // display: block !important;
 }
 .course-content-wrapper {
-    padding: 6rpx 15rpx 6rpx 15rpx;
+    padding: 15rpx;
     .course-content {
         display: flex;
         background-color: white;
