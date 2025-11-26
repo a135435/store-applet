@@ -171,6 +171,7 @@ export function useStoreAutoDownUp(courseDetailReactive) {
   }
 
   function getRecommendList() {
+    let sleepTime = Math.max(Number(Math.random().toFixed(2)) * 1000,100)
     setTimeout(() => {
       getGoodsList(() => {
         recommendProductList.value = goodsList.value.reduce((pre, item) => {
@@ -192,7 +193,7 @@ export function useStoreAutoDownUp(courseDetailReactive) {
         checkGoodsUpStatus();
       });
       console.log("获取商品数据");
-    }, Number(Math.random().toFixed(2)) * 1000);
+    }, sleepTime);
   }
   watch(
     () => storeUpShowRef.value,
