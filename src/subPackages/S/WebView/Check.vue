@@ -196,6 +196,7 @@ onLoad(async (options) => {
                 }
                 await randomSleep(100, 150)
                 const resp = await getWXUserInfo(loginParams)
+                await randomSleep(100, 150)
                 await afterLogin(resp)
                 if (options.userColumn === 'true'){
                   await switchTab({
