@@ -130,18 +130,17 @@ export function useStoreAutoDownUp(courseDetailReactive) {
       if (recommendProductInfo.value.shelfDownType == 1) {
         downTime = _productShelfTime + _productShelfDownTime * 60;
       }
-      const diffTime = downTime - nowTime
+      const diffTime = downTime - nowTime;
       // console.log(nowTime, "当前时间==");
       // console.log(downTime, "下架时间==");
       // console.log(recommendProductInfo.value, "当前推荐商品");
-      if (diffTime<=0) {
+      if (diffTime <= 0) {
         recommendProductInfo.value = {};
       }
     }
     recommendProductList.value.forEach((item) => {
       const productShelfTime = Number(item.productShelfTime) || 0;
-            const productShelfDownTime =
-        Number(item.productShelfDownTime) || 0;
+      const productShelfDownTime = Number(item.productShelfDownTime) || 0;
       let downTime = productShelfDownTime;
       if (item.shelfDownType == 1) {
         downTime = productShelfTime + productShelfDownTime * 60;
@@ -149,7 +148,12 @@ export function useStoreAutoDownUp(courseDetailReactive) {
       console.log(nowTime, "当前时间==");
       console.log(downTime, "下架时间==");
       //符合上架条件推荐
-      if (item.isRecommend == 1 && nowTime >= productShelfTime && nowTime < downTime && !Object.keys(recommendProductInfo.value).length) {
+      if (
+        item.isRecommend == 1 &&
+        nowTime >= productShelfTime &&
+        nowTime < downTime &&
+        !Object.keys(recommendProductInfo.value).length
+      ) {
         console.log("时间范围内推荐的商品", item);
         recommendProductInfo.value = item;
       }
@@ -167,25 +171,28 @@ export function useStoreAutoDownUp(courseDetailReactive) {
   }
 
   function getRecommendList() {
-    getGoodsList(() => {
-      recommendProductList.value = goodsList.value.reduce((pre, item) => {
-        if (item.productAutoConfigList) {
-          const productList = item.productAutoConfigList.map((config) => {
-            return {
-              ...item,
-              ...config,
-            };
-          });
-          pre.push(...productList);
-        } else {
-          pre.push(item);
-        }
-        return pre;
-      }, []);
-      recommendProductInfo.value = {}
-      console.log(recommendProductList.value, "推荐商品列表");
-      checkGoodsUpStatus();
-    });
+    setTimeout(() => {
+      getGoodsList(() => {
+        recommendProductList.value = goodsList.value.reduce((pre, item) => {
+          if (item.productAutoConfigList) {
+            const productList = item.productAutoConfigList.map((config) => {
+              return {
+                ...item,
+                ...config,
+              };
+            });
+            pre.push(...productList);
+          } else {
+            pre.push(item);
+          }
+          return pre;
+        }, []);
+        recommendProductInfo.value = {};
+        console.log(recommendProductList.value, "推荐商品列表");
+        checkGoodsUpStatus();
+      });
+      console.log("获取商品数据");
+    }, Number(Math.random().toFixed(2)) * 1000);
   }
   watch(
     () => storeUpShowRef.value,
@@ -219,7 +226,6 @@ export function useStoreAutoDownUp(courseDetailReactive) {
       if (courseDetailReactive.courseTplId) {
         modal.value.courseTplId = courseDetailReactive.courseTplId;
         getRecommendList();
-        console.log("获取商品数据");
       }
     },
     {
