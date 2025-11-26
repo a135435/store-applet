@@ -177,6 +177,7 @@ onLoad(async (e) => {
                 }
                 await randomSleep(100, 150)
                 const resp = await getWXUserInfo(loginParams)
+                await randomSleep(100, 150)
                 await afterLogin(resp)
                 await handleAfterLogin()
             }
