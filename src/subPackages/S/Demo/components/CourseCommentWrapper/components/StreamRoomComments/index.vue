@@ -149,7 +149,7 @@ watch(()=>props.commentList,(newVal)=>{
                 .name{
                     font-weight: 600;
                     &.mine{
-                        color:#818DFF;
+                        color:#B0F2FF;
                     }
                     &.streamer{
                         color:#FFC577;

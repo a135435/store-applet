@@ -16,7 +16,8 @@
                     :maxlength='props.maxLength' 
                     :value="inputVal" 
                     @change="onChange"
-                    autosize 
+                    autosize
+                    :border="false" 
                     :disabled="props.disabled || props.maxLength == 0 || inputConfigReactive.disabled"
                     :placeholder="placeholderComputed" 
                 ></van-field>
@@ -70,7 +71,7 @@ const themeVars = computed(()=>{
         return {
             // cellBackground:'transparent',
             // cellTextColor:'#fff',
-            // fieldInputTextColor:'#fff',
+            fieldInputTextColor:'#fff',
             cellVerticalPadding:'6px'
         }
     }
@@ -204,6 +205,7 @@ onMounted(()=>{
       background: #F9FAFE;
       border-radius: 81rpx 81rpx 81rpx 81rpx;
     }
+    
 }
 
 .sendBtn{
@@ -228,5 +230,8 @@ onMounted(()=>{
 }
 ::v-deep .van-cell{
   background-color: unset;
+}
+::v-deep .van-field__control{
+  color: #fff !important;
 }
 </style>
