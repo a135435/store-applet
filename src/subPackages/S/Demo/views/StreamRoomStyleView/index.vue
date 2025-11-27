@@ -58,7 +58,7 @@
                 <view 
                     v-if="examRoomConfigReactive.enableComment"
                     :style="{
-                        width:'100%',
+                        width:'calc(100% - 88px)',
                         display: 'flex',
                         alignItems: 'flex-end',
                         height:'100%',
