@@ -8,7 +8,7 @@
             >
                 <view class="comment-wrapper">
                     <!-- <view> -->
-                        <view style="display: inline-flex;align-items: center;">
+                        <view style="display: inline-block;align-items: center;padding-top: 4px;">
                             <span 
                                 v-if="comment.groupMgrId == CommentUserEnum.Streamer || comment.groupMgrId == CommentUserEnum.StreamMgr"
                                 :class="[
@@ -18,10 +18,10 @@
                             ]">
                                 {{comment.groupMgrId == CommentUserEnum.Streamer?'主播':'管理员'}}
                             </span>
-                            <img :src="comment.img && comment.img != '0'?changeWXAvatarUrl(comment.img):AvatarImgSrc" alt="" style="border-radius: 50%;height: 20px;width:20px;margin-right: 4px;">
+                            <img :src="comment.img && comment.img != '0'?changeWXAvatarUrl(comment.img):AvatarImgSrc" alt="" style="border-radius: 50%;height: 20px;margin-right: 4px;vertical-align: middle;">
                             <span :class="['name',{'mine':comment.memberId == userStore.userInfo.id}]">{{ comment.nickName }}：</span>
+                            <span class="comment-text">{{ comment.comment }}</span>
                         </view>
-                        {{ comment.comment }}
                         <view class="atInfo" v-if="comment.atReceiver && comment.atContent">
                             <span>{{ comment.atReceiver+"：" }}</span>{{ comment.atContent }}
                         </view>
@@ -144,8 +144,8 @@ watch(()=>props.commentList,(newVal)=>{
                 position: relative;
                 margin-bottom: 4px;
                 word-break: break-all;
-                display: inline-flex;
-                align-items: center;
+                //display: inline-flex;
+                //align-items: center;
                 .name{
                     font-weight: 600;
                     &.mine{
@@ -158,8 +158,13 @@ watch(()=>props.commentList,(newVal)=>{
                         color:#6BBFFF;
                     }
                 }
-                .comment{
-                    word-break: break-all;
+                .comment-content {
+                  display: inline-block;
+                  width: 100%;
+                }
+
+                .comment-text {
+                  word-break: break-all;
                 }
                 .label{
                     border-radius: 4px;
