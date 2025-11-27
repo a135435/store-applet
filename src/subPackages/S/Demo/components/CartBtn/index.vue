@@ -38,7 +38,7 @@ const isShowCartRef = ref(false)
 let checkCartDisplayTimer  = null
 let checkRecommendProductTimer  = null
 const showRecommendProductPopoverRef = computed(()=>{
-    return !isNullStringOrNullOrUnDef(props.recommendProductInfo.id )
+    return !isNullStringOrNullOrUnDef(props.recommendProductInfo.id)
 })
 const cashCustomStyle = computed<StyleValue>(() => {
     const result:StyleValue = {

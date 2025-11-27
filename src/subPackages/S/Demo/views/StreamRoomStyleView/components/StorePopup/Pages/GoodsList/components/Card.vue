@@ -190,10 +190,10 @@ const handleUpdate = () => {
     } else {
       isShowTip.value = false
     }
-    console.log(nowTime, downTimeTip, '距离下架时');
+    // console.log(nowTime, downTimeTip, '距离下架时');
   }
   const diffTime = downTime - nowTime
-  console.log(diffTime, 'diffTime');
+  // console.log(diffTime, 'diffTime');
   tipTime.value = Math.floor(diffTime / 60) || 1
   // const goodsInfo = {
   //   id: props.cardInfo.id,
@@ -210,9 +210,9 @@ const handleUpdate = () => {
     })
   }
   // emits('updateDown', goodsInfo)
-  console.log(downTime, '下架时间');
-  console.log(nowTime, '当前时间');
-  console.log(tipTime.value, '提示分钟');
+  // console.log(downTime, '下架时间');
+  // console.log(nowTime, '当前时间');
+  // console.log(tipTime.value, '提示分钟');
 }
 if (props.playType == 0) {
   watch(() => nowVideoTimeRef.value, (val) => {

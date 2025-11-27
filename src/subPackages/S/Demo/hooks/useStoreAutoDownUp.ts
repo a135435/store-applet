@@ -131,9 +131,10 @@ export function useStoreAutoDownUp(courseDetailReactive) {
         downTime = _productShelfTime + _productShelfDownTime * 60;
       }
       const diffTime = downTime - nowTime;
-      // console.log(nowTime, "当前时间==");
-      // console.log(downTime, "下架时间==");
-      // console.log(recommendProductInfo.value, "当前推荐商品");
+      console.log(nowTime, "当前时间==222");
+      console.log(downTime, "下架时间==222");
+      console.log(diffTime, "差值==222")
+      console.log(recommendProductInfo.value, "当前推荐商品");
       if (diffTime <= 0) {
         recommendProductInfo.value = {};
       }
@@ -145,8 +146,8 @@ export function useStoreAutoDownUp(courseDetailReactive) {
       if (item.shelfDownType == 1) {
         downTime = productShelfTime + productShelfDownTime * 60;
       }
-      console.log(nowTime, "当前时间==");
-      console.log(downTime, "下架时间==");
+      // console.log(nowTime, "当前时间==1111");
+      // console.log(downTime, "下架时间==111");
       //符合上架条件推荐
       if (
         item.isRecommend == 1 &&

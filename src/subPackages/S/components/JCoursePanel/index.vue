@@ -38,7 +38,7 @@
 <!--                </template>-->
                 <VisitorInfo></VisitorInfo>
                 <view class="btn-wrapper">
-                  <CartBtn />
+                  <CartBtn :recommend-product-info="recommendProductInfo" />
                 </view>
             </div>
         </view>
