@@ -46,7 +46,7 @@
                                 ' 
                                 class="opt"
                             >
-                                <img :src="DeleteIconSrc" alt="" @click="()=>optHandler(comment)">
+                                <img style='width:20px;height:20px;' :src="DeleteIconSrc" alt="" @click="()=>optHandler(comment)">
                             </view>
                         </view>
                         <view class="atInfo" v-if="comment.atReceiver && comment.atContent">
@@ -114,6 +114,7 @@ function optHandler(comment:GetCommentResponseItem){
     _tempCommentInfo = comment
 }
 function cancelHandler(){
+  actionSheetShowRef.value = false;
     _tempCommentInfo = undefined
 }
 

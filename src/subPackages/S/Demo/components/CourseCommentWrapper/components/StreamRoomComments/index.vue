@@ -27,9 +27,9 @@
                         </view>
                     </view>
                 <view v-if='
-                (courseDetailReactive.playType == 0) &&
-                ((userStore.userInfo.type == RoleTypeEnum.Dealer && comment.memberId !== userStore.userInfo.id && comment.groupMgrId != CommentUserEnum.Streamer && comment.groupMgrId != CommentUserEnum.StreamMgr) ||
-                (userStore.userInfo.type == RoleTypeEnum.Admin && comment.memberId !== userStore.userInfo.id && comment.groupMgrId == userStore.userInfo.id))' class="opt">
+                  (courseDetailReactive.playType == 0) &&
+                  ((userStore.userInfo.type == RoleTypeEnum.Dealer && comment.memberId !== userStore.userInfo.id && comment.groupMgrId != CommentUserEnum.Streamer && comment.groupMgrId != CommentUserEnum.StreamMgr) ||
+                  (userStore.userInfo.type == RoleTypeEnum.Admin && comment.memberId !== userStore.userInfo.id && comment.groupMgrId == userStore.userInfo.id))'  class="opt">
                     <img style='width:20px;height:20px;' :src="DeleteIconSrc" alt="" @click="()=>optHandler(comment)">
                 </view>
         
@@ -40,7 +40,7 @@
             </li> 
         </ul>
     </scroll-view>
-    <van-action-sheet v-model:show="actionSheetShowRef" :actions="actions" @select="onSelect" cancel-text="取消"/>
+    <van-action-sheet v-model:show="actionSheetShowRef" :actions="actions" @select="onSelect" cancel-text="取消" @cancel="cancelHandler"/>
    
 </template>
 <script setup lang="ts">
@@ -81,6 +81,7 @@ function optHandler(comment:GetCommentResponseItem){
     _tempCommentInfo = comment
 }
 function cancelHandler(){
+  actionSheetShowRef.value = false;
     _tempCommentInfo = undefined
 }
 
