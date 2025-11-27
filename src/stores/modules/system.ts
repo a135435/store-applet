@@ -53,6 +53,8 @@ export interface SystemInterface {
   isEnablePayMember: boolean;
   /** 商品价格是否仅会员可见 */
   isShowPriceByVip: boolean;
+  /** 虚拟订单是否需要录入信息 */
+  isVirtualProductAddress: boolean;
 }
 
 export const systemStore = defineStore(StoreNamesEnum.system, {
@@ -77,6 +79,7 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
       homepageDisplayContent: "",
       isEnablePayMember: false,
       isShowPriceByVip: true,
+      isVirtualProductAddress: true,
     };
   },
   actions: {
@@ -143,7 +146,10 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
     // 设置商品价格是否仅会员可见
     setIsShowPriceByVip(value: boolean) {
       this.isShowPriceByVip = value;
-    }
+    },
+    setIsVirtualProductAddress(value: boolean) {
+      this.isVirtualProductAddress = value;
+    },
   },
   getters: {
     getIsShowIntegralStore: (state) => {
@@ -182,6 +188,9 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
       
       // 启用会员功能且价格仅会员可见时，检查用户会员状态
       return userStore.isVip;
+    },
+    getIsVirtualProductAddress: (state): boolean => {
+      return state.isVirtualProductAddress;
     },
   },
 });

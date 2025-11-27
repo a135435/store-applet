@@ -1,7 +1,7 @@
 <template>
 	<view class="confirmOrder">
 		<prescriptionOrderSteps v-if="isPrescription" />
-		<view class="shopperInfo" v-if="goodsData[0]?.isVirtual == 1">
+		<view class="shopperInfo" v-if="goodsData[0]?.isVirtual == 1 && systemStore.getIsVirtualProductAddress">
 			<view class="title">请完善订单信息</view>
 			<van-cell-group :border="false">
 				<van-field :value="defaultAddress.name" :border="false" placeholder="请填写联系人姓名" input-align="right"
@@ -44,7 +44,7 @@
 
 			</van-cell-group>
 		</view>
-		<view class="addAddress" v-else>
+		<view class="addAddress" v-if="goodsData[0]?.isVirtual != 1">
 			<view v-if="!isDefaultAddress" class="addAddressBorder" @click="toAddAddressList"><van-icon
 					name="plus" />&nbsp;&nbsp;添加收货地址</view>
 			<view v-if="isDefaultAddress" class="defaultAddress" @click="toAddAddressList">
@@ -183,8 +183,10 @@ import integralPrice from "@/components/PriceModal/integralPrice.vue"
 import price from "@/components/PriceModal/price.vue";
 import chineseMedicineCard from "../components/ChineseMedicineCard.vue"
 import { useDistributionStoreWithoutSetup } from "@/stores/modules/distribution"
+import { useSystemStoreWithoutSetup } from "@/stores/modules/system"
 import { PrescriptionDrugType } from "@/enum/prescriptionsEnum";
-const distributionStore = useDistributionStoreWithoutSetup();
+const distributionStore = useDistributionStoreWithoutSetup()
+const systemStore = useSystemStoreWithoutSetup();
 const form_static = ref<boolean>(true);
 import { IsPrescription } from "../type";
 import useConfirmOrder from "../hooks/useConfirmOrder";
@@ -347,7 +349,6 @@ const chineseMedicineUnitPrice = ref<number>(0)		// 中药材单价
 /** 校验身份证号码 */
 const checkIdCard = ()=>{
 	const reg = /(^\d{15}$)|(^\d{18}$)|(^\d{17}(\d|X|x)$)/
-	console.log(idNo.value, 'idNo.value',reg.test(idNo.value));
 	
 	return reg.test(idNo.value)	
 }
@@ -357,7 +358,8 @@ const payFn = async () => {
 		await uni.showToast({ title: `请输入正确的身份证号码`, mask: true, icon: "none", });
 		return;
 	}
-	if (goodsData.value[0]?.isVirtual == 1) {
+	// 虚拟商品 开启虚拟商品确认订单录入信息时校验参数
+	if (goodsData.value[0]?.isVirtual == 1 && systemStore.getIsVirtualProductAddress ) {
 		if (!defaultAddress.name || !defaultAddress.csWxNickname || !defaultAddress.mobile) {
 			form_static.value = false;
 			await uni.showToast({ title: `请完善订单信息`, mask: true, icon: "none", });
@@ -472,7 +474,6 @@ const showUnableDeliver = ref(false)
 const errList = ref<string[]>([])
 // 重复两次才报错
 const isTwo409 = (err) => {
-	console.log(err,'?????????????????');
 	if (err.data?.code === "50011") {
 		uni.hideLoading()
 		showUnableDeliver.value = true
@@ -480,13 +481,11 @@ const isTwo409 = (err) => {
 		err.data.data.forEach(item => {
 			list.push(productStr(item))
 		})
-		console.log(list,'listlistlistlistlist');
 		
 		errList.value = list
 		// errList.value = err.data.data
 	}else if (err.data?.code === "409") {
 		
-		console.log(reuseNum.value,'reuseNum.value'	);
 		// 重复两次就提示错误
 		if (reuseNum.value < 1) {
 			reuseNum.value++
@@ -496,7 +495,7 @@ const isTwo409 = (err) => {
 			reuseNum.value = 0
 		}
 	} else {
-		const text = `获取预支付信息失败:${err}`
+		const text = `确认订单失败:${err}`
 		uni.showToast({ title: text, icon: 'none' })
 	}
 }

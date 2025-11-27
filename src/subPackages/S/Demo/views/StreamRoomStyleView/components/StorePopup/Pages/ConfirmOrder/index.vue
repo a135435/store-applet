@@ -1,7 +1,7 @@
 <template>
     <JLoadingWrapper :show="isLoading">
         <view class="confirmOrder">
-            <view class="shopperInfo" v-if="goodsData[0]?.isVirtual == 1">
+            <view class="shopperInfo" v-if="goodsData[0]?.isVirtual == 1 && systemStore.getIsVirtualProductAddress">
                 <view class="title">请完善订单信息</view>
                 <van-cell-group :border="false">
                     <van-field v-model="defaultAddress.name" :border="false" placeholder="请填写联系人姓名" input-align="right"
@@ -39,7 +39,7 @@
                     </van-field>
                 </van-cell-group>
             </view>
-            <view class="addAddress" v-else>
+            <view class="addAddress" v-if="goodsData[0]?.isVirtual != 1">
                 <view v-if="!isDefaultAddress" class="addAddressBorder" @click="toAddAddressList"><van-icon
                         name="plus" />&nbsp;&nbsp;添加收货地址</view>
                 <view v-if="isDefaultAddress" class="defaultAddress" @click="toAddAddressList">
@@ -154,7 +154,9 @@ import { GoodsType, PayTypeEnum, PayStatusEnum } from "./type";
 import JLoadingWrapper from "@/subPackages/S/components/JLoadingWrapper/index.vue"
 const isLoading = ref(false);
 import { useUserStoreWithoutSetup } from "@/stores/S/user";
+import { useSystemStoreWithoutSetup } from "@/stores/modules/system";
 const userStore = useUserStoreWithoutSetup();
+const systemStore = useSystemStoreWithoutSetup();
 import type { PageNums } from "../../types";
 import { StorePageEnum, GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
 const { jumpToUrl, redirectToUrl } = useCommon()
@@ -339,7 +341,7 @@ watch(() => props.pageParams, (e) => {
 }, { immediate: true })
 
 const payFn = () => {
-    if (goodsData.value[0]?.isVirtual == 1) {
+    if (goodsData.value[0]?.isVirtual == 1 && systemStore.getIsVirtualProductAddress ) {
         if (!defaultAddress.name || !defaultAddress.csWxNickname || !defaultAddress.mobile) {
             form_static.value = false;
             uni.showToast({

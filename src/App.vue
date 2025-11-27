@@ -432,6 +432,7 @@ async function getGlobalConfigsFn() {
     systemStore.setIsPayMemberEnabled(res.isPayMemberEnabled ?? false)
     // 设置商品价格是否仅会员可见
     systemStore.setIsShowPriceByVip(res.isShowPrice ?? false)
+    systemStore.setIsVirtualProductAddress(res.isVirtualProductAddress ?? true)
   } catch (error) {
     console.log('getGlobalConfigs error:',error)
   }
