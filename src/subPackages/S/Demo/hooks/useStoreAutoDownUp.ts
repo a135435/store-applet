@@ -171,8 +171,13 @@ export function useStoreAutoDownUp(courseDetailReactive) {
   }
 
   function getRecommendList() {
-    let sleepTime = Math.max(Number(Math.random().toFixed(2)) * 1000,100)
-    setTimeout(() => {
+    let sleepTime = Math.max(Number(Math.random().toFixed(2)) * 1000, 100);
+
+    if (checkCartDisplayTimer.value) {
+      clearTimeout(checkCartDisplayTimer.value);
+      checkCartDisplayTimer.value = null;
+    }
+    checkCartDisplayTimer.value = setTimeout(async () => {
       getGoodsList(() => {
         recommendProductList.value = goodsList.value.reduce((pre, item) => {
           if (item.productAutoConfigList) {
@@ -192,7 +197,6 @@ export function useStoreAutoDownUp(courseDetailReactive) {
         console.log(recommendProductList.value, "推荐商品列表");
         checkGoodsUpStatus();
       });
-      console.log("获取商品数据");
     }, sleepTime);
   }
   watch(
@@ -252,20 +256,9 @@ export function useStoreAutoDownUp(courseDetailReactive) {
             item.isUsed !== true
           ) {
             console.log(item, "课程商品变动");
-            try {
-              if (checkCartDisplayTimer.value) {
-                clearTimeout(checkCartDisplayTimer.value);
-                checkCartDisplayTimer.value = null;
-              }
-              checkCartDisplayTimer.value = setTimeout(async () => {
-                if (courseDetailReactive.courseTplId) {
-                  modal.value.courseTplId = courseDetailReactive.courseTplId;
-                  getRecommendList();
-                  console.log("im商品变动获取商品数据");
-                }
-              }, 200);
-              item.isUsed = true;
-            } catch (e) {}
+            modal.value.courseTplId = courseDetailReactive.courseTplId;
+            getRecommendList();
+            item.isUsed = true;
           }
         });
       }
