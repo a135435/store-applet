@@ -498,8 +498,8 @@ onMounted(async ()=>{
     }
     newPopupReactive.mainHeader = courseDetailReactive.title
     newPopupReactive.linkInfo = {
-        linkBelongMgrName:'',
-        // linkBelongMgrName:`${stateCache.gmName}[${stateCache.gmId.substring(stateCache.gmId.length-4)}]`,
+        // linkBelongMgrName:'',
+        linkBelongMgrName:`${stateCache.gmName}[${stateCache.gmId.substring(stateCache.gmId.length-4)}]`,
         linkBelongMgrQRCode:courseDetailReactive.gmQrcodeImgUrl
     }
     newPopupReactive.isShowMgrInfo = examSystemVarReactive.isShowExamMgrInfo
