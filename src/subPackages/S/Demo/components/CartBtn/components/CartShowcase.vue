@@ -1,5 +1,5 @@
 <template>
-    <view v-if='showRecommendProduct' class="recommendProductWrapper" @click.stop="clickRecommendProductHandler">
+    <view v-if='!showRecommendProduct' class="recommendProductWrapper" @click.stop="clickRecommendProductHandler">
         <image :src="recommendProductInfo.firstImg" mode="aspectFill"></image>
         <view class="product-title">{{ recommendProductInfo.frontName }}</view>
         <view class="amount-wrapper" :style="{ backgroundImage: `url(${cartBg})` }">
@@ -121,7 +121,7 @@ function clickRecommendProductHandler() {
 </script>
 <style lang="less" scoped>
 .recommendProductWrapper {
-    @wrapper-width : 100px;
+    @wrapper-width : 78px;
     cursor: pointer;
     border-radius: 8px;
     background: #FFFFFF;

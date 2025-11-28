@@ -135,6 +135,7 @@ watch(()=>props.commentList,(newVal)=>{
             max-width: 90%;
            
             .comment-wrapper{
+                display: inline-block;
                 color: #fff;
                 font-size: 16px;
                 line-height: 24px;
