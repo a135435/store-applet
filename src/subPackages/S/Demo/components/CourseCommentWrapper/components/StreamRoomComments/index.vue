@@ -18,7 +18,7 @@
                             ]">
                                 {{comment.groupMgrId == CommentUserEnum.Streamer?'主播':'管理员'}}
                             </span>
-                            <img :src="comment.img && comment.img != '0'?changeWXAvatarUrl(comment.img):AvatarImgSrc" alt="" style="border-radius: 50%;height: 20px;margin-right: 4px;vertical-align: middle;">
+                            <img :src="comment.img && comment.img != '0'?changeWXAvatarUrl(comment.img):AvatarImgSrc" alt="" style="border-radius: 50%;height: 20px;width: 20px;margin-right: 4px;vertical-align: middle;">
                             <span :class="['name',{'mine':comment.memberId == userStore.userInfo.id}]">{{ comment.nickName }}：</span>
                             <span class="comment-text">{{ comment.comment }}</span>
                         </view>
