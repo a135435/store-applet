@@ -4,33 +4,34 @@
             <view class="shopperInfo" v-if="goodsData[0]?.isVirtual == 1 && systemStore.getIsVirtualProductAddress">
                 <view class="title">请完善订单信息</view>
                 <van-cell-group :border="false">
-                    <van-field v-model="defaultAddress.name" :border="false" placeholder="请填写联系人姓名" input-align="right"
+                    {{ defaultAddress }}
+                    <van-field :value="defaultAddress.name" :border="false" placeholder="请填写联系人姓名" input-align="right"
                         :maxlength="5" error-message-align="right" :error-message="(form_static && !defaultAddress.name) || (errors.name && defaultAddress.name)
                             ? ''
                             : '请输入正确的联系人姓名'
-                            " @update:model-value="inputChange('name', $event)">
+                            " @input="inputChange('name', $event)">
                         <template #label>
                             <text>
                                 联系人<text class="requiredIcon">*</text>
                             </text>
                         </template>
                     </van-field>
-                    <van-field v-model="defaultAddress.mobile" :border="false" placeholder="请填写联系人手机号码" :maxlength="11"
+                    <van-field :value="defaultAddress.mobile" :border="false" placeholder="请填写联系人手机号码" :maxlength="11"
                         input-align="right" error-message-align="right" :error-message="(form_static && !defaultAddress.mobile) || (errors.mobile && defaultAddress.mobile)
                             ? ''
                             : '请输入正确的手机号码'
-                            " @update:model-value="inputChange('mobile', $event)">
+                            " @input="inputChange('mobile', $event)">
                         <template #label>
                             <text>
                                 手机号<text class="requiredIcon">*</text>
                             </text>
                         </template>
                     </van-field>
-                    <van-field v-model="defaultAddress.csWxNickname" :border="false" placeholder="请填写联系人微信昵称"
+                    <van-field :value="defaultAddress.csWxNickname" :border="false" placeholder="请填写联系人微信昵称"
                         :maxlength="16" input-align="right" error-message-align="right" :error-message="(form_static && !defaultAddress.csWxNickname) || (errors.csWxNickname && defaultAddress.csWxNickname)
                             ? ''
                             : '请输入正确的微信昵称'
-                            " @update:model-value="inputChange('csWxNickname', $event)">
+                            " @input="inputChange('csWxNickname', $event)">
                         <template #label>
                             <text>
                                 微信昵称<text class="requiredIcon">*</text>
@@ -212,15 +213,19 @@ const validationRules = {
     mobile: /^1[3456789]\d{9}$/,
     name: /^[\u4E00-\u9FA5a-zA-Z\d]{1,18}$/,
 };
-const inputChange = (key: string | number, e: string) => {
-    defaultAddress[key] = e;
-    // 存在空格再次赋值清空格触发视图更新
-    if (defaultAddress[key].indexOf(" ") != -1)
-        defaultAddress[key] = defaultAddress[key].replace(/\s+/g, "");
-    // 校验各信息是否有无
-    if (validationRules[key]) {
-        errors[key] = validationRules[key].test(defaultAddress[key]);
-    }
+const inputChange = (key: string | number, e: { detail: any }) => {
+	if (key == 'csWxNickname') {
+		defaultAddress[key] = e.detail.value;
+	} else {
+		defaultAddress[key] = e.detail;
+		// 存在空格再次赋值清空格触发视图更新
+		if (e.detail.indexOf(" ") != -1) defaultAddress[key] = e.detail.replace(/\s+/g, "");
+	}
+
+	// 校验各信息是否有无
+	if (validationRules[key]) {
+		errors[key] = validationRules[key].test(defaultAddress[key]);
+	}
 };
 // 商品名称拼接
 const productStr = (item) => {
