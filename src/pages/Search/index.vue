@@ -74,7 +74,7 @@ const getCureData = async (val) => {
         const params: any = {
             data: {
                 keyWord: val,
-                sellingScenario:GoodsSaleSceneEnum.Mall,
+                // sellingScenario:GoodsSaleSceneEnum.Mall,
                 ...(distributionStore.isDistributionScene ? {distributeId:distributionStore.distributorId} : {} )
             },
             pageVO: {
@@ -82,6 +82,9 @@ const getCureData = async (val) => {
                 size: coursePageVO.size,
             },
         };
+        if(placeOrders.value!=1){
+            params.data.sellingScenario = GoodsSaleSceneEnum.Mall
+        }
         let api;
         if (existIntegral.value == GoodsExistIntegralEnum.Exist) {
             params.data = {
