@@ -56,7 +56,7 @@ const cashCustomStyle = computed<StyleValue>(() => {
         //上边靠右定位
         result['right'] = '50%'
         result['bottom'] = '105%'
-        result['transform'] = 'translateX(50%)'
+        result['transform'] = 'translateX(70%)'
     }
     return result
 })
