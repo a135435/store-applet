@@ -38,7 +38,7 @@
         />
        
 
-        <view 
+        <view style="bottom: 22px;"
             :class="[
                 'content-wrapper',
                 {'progressWrapper':examRoomConfigReactive.displayProgress || userStore.userInfo.type != RoleTypeEnum.Member || courseDetailReactive.playType == 1}
@@ -48,7 +48,7 @@
                 :style="{
                     width:'100%',
                     height: `calc(100% - ${footerInputWrapperHeightRef}px)`,
-                    padding: '8px 12px',
+                    padding: '0px 12px',
                     boxSizing:'border-box',
                     display:'flex',
                     flexDirection:'row',
@@ -58,7 +58,7 @@
                 <view 
                     v-if="examRoomConfigReactive.enableComment"
                     :style="{
-                        width:'100%',
+                        width:'calc(100% - 88px)',
                         display: 'flex',
                         alignItems: 'flex-end',
                         height:'100%',
@@ -100,7 +100,7 @@
                     <view class="btn-icon-wrapper"  v-if="courseDetailReactive.questionList.length">
                         <img class='btnIcon' :src="AnswerIconSrc" alt="" @click="questionsPopupRef = true">
                     </view>
-                    <CartBtn></CartBtn>
+                    <CartBtn :recommendProductInfo="recommendProductInfo"></CartBtn>
                 </view>
                 <!-- <view 
                     v-if='courseDetailReactive.exclusiveLinkUrl && isOpenExclusiveLinkRef' 
@@ -160,11 +160,14 @@
         <StorePopup v-model:show="storePopupShowRef" :courseDetail="courseDetailReactive" ref="storePopupRef"></StorePopup>
         <DescPopup v-model:show="descPopupShowRef" :courseDetail="courseDetailReactive"></DescPopup>
         <MorePopup v-model:show="moreBtnPopupShowRef" @emitBtn="handlerMoreBtnEmit" :examRoomConfig="examRoomConfigReactive"></MorePopup>
+        <!-- <GoodsShelveModal v-model:show="storeShelveShowRef" :list="goodsDownList" @open="setStorePopupShowStatus(true)" />
+        <GoodsUpModal v-model:show="storeUpShowRef" :tip="goodsUpTip" @open="setStorePopupShowStatus(true)" /> -->
    </view>
 </template>
 <script setup lang="ts">
 
 import { onBeforeMount, onMounted, ref, watch,provide , computed} from "vue";
+import { onShow } from "@dcloudio/uni-app";
 import { useExamDetail} from "@/hooks/S/useExamDeatil"
 import type { ExamAnswerStatus } from "../../hooks/useExamAnswerStatus";
 import { MediaEventEnum } from "@/subPackages/S/components/JMedia/hooks/useMedia";
@@ -195,6 +198,9 @@ import { useStorePopup } from "@/subPackages/S/Demo/hooks/useStorePopup";
 import { CommentTypeEnum } from "@/services/api/S/comments";
 import { createCacheStorage } from "@/utils/S/cache/storage";
 import { CacheConfig } from "@/utils/S/cache/config";
+// import GoodsShelveModal from "@/subPackages/S/Demo/views/StreamRoomStyleView/components/StorePopup/components/GoodsShelveModal/index.vue";
+// import GoodsUpModal from "@/subPackages/S/Demo/views/StreamRoomStyleView/components/StorePopup/components/GoodsUpModal/index.vue";
+import { useStoreAutoDownUp } from "@/subPackages/S/Demo/hooks/useStoreAutoDownUp";
 interface CourseStreamRoomStyleViewProps{
     examAnswerStatus?:ExamAnswerStatus,
     isNoAuthComputed?:boolean,
@@ -216,7 +222,8 @@ const {examAnswerStatusReactive} = useAnswerStatus()
 const { btnWrapperDomRef , btnWrapperHeightRef} = useBtnWrapperHeight()
 
 const {isUserBlockedRef,handleCommentSend,eventsPoolListRef} = useComment()
-const {storePopupShowRef,storePopupRef} = useStorePopup()
+const {storePopupShowRef,storePopupRef,setStorePopupShowStatus} = useStorePopup()
+const { setStoreUpShowStatus, storeUpShowRef,setStoreShelveShowStatus, storeShelveShowRef,goodsDownList,goodsUpTip,recommendProductInfo } = useStoreAutoDownUp(courseDetailReactive)
 
 const isCommonPreviewModeRef = ref(true)
 const JMediaRef = ref()
@@ -304,7 +311,6 @@ const isShowShareBtnComputed = computed(()=>{
     return userStore.userInfo.type == RoleTypeEnum.Admin && userStore.userInfo.id == stateCache.gmId
   }
 })
-
 </script>
 <style scoped lang="less">
 @import "./style/index.less";

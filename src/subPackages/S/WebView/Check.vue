@@ -14,12 +14,12 @@ import { useUserStoreWithoutSetup } from "@/stores/S/user";
 import { CacheConfig } from "@/utils/S/cache/config";
 import { createCacheStorage } from "@/utils/S/cache/storage";
 import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
-import { navigateTo, switchTab } from "@/routes/utils/navigateUtils";
+import {navigateBack, navigateTo, switchTab} from "@/routes/utils/navigateUtils";
 import { RouteName } from "@/routes/enums/routeNameEnum";
 import { getLoginCode } from '@/utils/wxSdkUtils/account';
 import { accountLogin } from '@/services/api/account';
 import { ref, onMounted, nextTick } from "vue";
-import { getWXUserInfo, isAllowDrainage, getOfficialState, refreshUserInfo } from "@/services/api/S";
+import { getWXUserInfo, isAllowDrainage, getOfficialState, refreshUserInfo,updateMemberIpInfo } from "@/services/api/S";
 import { afterLogin } from "@/utils/S/accountUtils";
 // import { useOpenLoginDialog } from "../Demo/components/OpenLoginDialog/hooks/useOpenLoginDialog";
 import { onShow, onLoad } from "@dcloudio/uni-app";
@@ -27,6 +27,7 @@ import { onShow, onLoad } from "@dcloudio/uni-app";
 import { isObject,isString,isEmpty } from "@/utils/isUtils";
 import { randomSleep } from "@/utils/S/commonUtils";
 import { useSgLogin } from "@/hooks/S/useSgLogin";
+import { DPScene } from "@/services/api/S/dp";
 const { sgLogin } = useSgLogin();
 const errorInfoRef = ref<string | null>('正在加载中...');
 const userStore = useUserStoreWithoutSetup()
@@ -71,26 +72,33 @@ async function handleAfterLogin() {
         else {
             isAllowDrainageFlag = true
         }
-
-        if ((userStore.userInfo.dealerId && userStore.userInfo.groupMgrId && userStore.userInfo.groupMgrId !== '1000') || isAllowDrainageFlag) {
-            isShowCourseDetailRef.value = true
-            //获取商城token
-            getStoreToken()
-            navigateTo({
-                url: RouteName.Demo,
-            });
+        if(userStore.officialState.scene == DPScene.Course){
+            if ((userStore.userInfo.dealerId && userStore.userInfo.groupMgrId && userStore.userInfo.groupMgrId !== '1000') || isAllowDrainageFlag) {
+                isShowCourseDetailRef.value = true
+                //获取商城token
+                getStoreToken()
+                navigateTo({
+                    url: RouteName.Demo,
+                });
+            }
+            else {
+                uni.showToast({
+                    title: `您当前无权限观看该内容`,
+                    icon: "none",
+                });
+                codeStorage.remove()
+                // changeOpenLoginDialogShow(false)
+                errorInfoRef.value = '您当前无权限观看该内容';
+                // navigateTo({
+                //     url: RouteName.Home,
+                // });
+            }
         }
-        else {
-            uni.showToast({
-                title: `您当前无权限观看该内容`,
-                icon: "none",
+         else if(userStore.officialState.scene == DPScene.MemberSignup || userStore.officialState.scene == DPScene.DealerSignup || userStore.officialState.scene == DPScene.MgrSignup){
+            navigateTo({
+                url: RouteName.Signup,
             });
-            codeStorage.remove()
-            // changeOpenLoginDialogShow(false)
-            errorInfoRef.value = '您当前无权限观看该内容';
-            // navigateTo({
-            //     url: RouteName.Home,
-            // });
+            return
         }
     }
     catch (e) {
@@ -98,16 +106,26 @@ async function handleAfterLogin() {
     }
 }
 
-
-
-onLoad(async (e) => {
-    if (e.state) {
+onLoad(async (options) => {
+    console.log(options,'options=====')
+    if (options.state) {
         isShowCourseDetailRef.value = true;
-        sgLogin(e.state);
+        try{
+            await sgLogin(options.state);
+        }
+        catch(e){
+            errorInfoRef.value = `${e}`;
+        }
         return
-    }else if (e.scene) {
-      if (e.scene.substring(0, 3) == "sg_" || e.scene.startsWith('QrLink_')) {
-        await sgLogin(e.scene);
+    }else if (options.scene) {
+      if (options.scene.substring(0, 3) == "sg_" || options.scene.startsWith('QrLink_')) {
+        try{
+            await sgLogin(options.scene);
+        }
+        catch(e){
+            errorInfoRef.value = `${e}`;    
+        }
+  
         return
       }
     }
@@ -122,11 +140,20 @@ onLoad(async (e) => {
     const _token = authStorage.get("value");
     const _wxappid = authStorage.get("wxappid");
 
+    console.log(userStore,'userStore')
     if (_token && _wxappid == userStore.officialState.appId) {
         try {
             const resp = await refreshUserInfo()
             await afterLogin(resp)
-            await handleAfterLogin()
+            await updateMemberIpInfo()
+            if (options.userColumn === 'true'){
+              await switchTab({
+                url: RouteName.User,
+              });
+            }else{
+              await handleAfterLogin()
+              await updateMemberIpInfo()
+            }
             return
         }
         catch (e) {
@@ -143,17 +170,41 @@ onLoad(async (e) => {
     else {
         if (code) {
             try {
+                // const loginParams = {
+                //     type: 'wx',
+                //     appId: userStore.officialState.appId,
+                //     code: code,
+                //     stateType: 'course',
+                //     state: userStore.officialState.state
+                // }
                 const loginParams = {
                     type: 'wx',
                     appId: userStore.officialState.appId,
                     code: code,
-                    stateType: 'course',
-                    state: userStore.officialState.state
+                    
+                }
+                if(userStore.officialState.scene == DPScene.Course){
+                    loginParams.stateType = 'course'
+                    loginParams['state'] = userStore.officialState.state
+                }
+                else if(userStore.officialState.scene == DPScene.MemberSignup){
+                    loginParams.stateType = 'link'
+                    loginParams['state'] = userStore.officialState.state
+                }
+                else if(userStore.officialState.scene == DPScene.DealerSignup || userStore.officialState.scene == DPScene.MgrSignup){
+                    loginParams.stateType = 'notVerify'
                 }
                 await randomSleep(100, 150)
                 const resp = await getWXUserInfo(loginParams)
+                await randomSleep(100, 150)
                 await afterLogin(resp)
-                await handleAfterLogin()
+                if (options.userColumn === 'true'){
+                  await switchTab({
+                    url: RouteName.User,
+                  });
+                }else{
+                  await handleAfterLogin()
+                }
             }
             catch (e) {
                 codeStorage.remove()
@@ -175,9 +226,6 @@ onLoad(async (e) => {
             });
         }
     }
-
-
-
 })
 
 </script>

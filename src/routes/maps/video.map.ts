@@ -3,7 +3,7 @@ import type {  RoutesMap } from "@/routes/types";
 
 export const Video:RoutesMap = {
     [RouteName.Video]:{
-        path: "pages/Video/index",
+        path: "subPackages/Video/index",
         style: {
             "navigationBarTitleText": '',
             "enablePullDownRefresh": false,
@@ -11,7 +11,7 @@ export const Video:RoutesMap = {
         }
     },
     [RouteName.CollectionVideoDetail]:{
-        "path": "pages/Video/collection-details/index",
+        "path": "subPackages/Video/collection-details/index",
         "style": {
             "navigationBarTitleText": "",
             "enablePullDownRefresh": false,
@@ -19,7 +19,7 @@ export const Video:RoutesMap = {
         }
     },
     [RouteName.VideoMyPage]:{
-        "path": "pages/Video/videoMyPage/index",
+        "path": "subPackages/Video/videoMyPage/index",
         "style": {
            "navigationBarTitleText": "",
             "enablePullDownRefresh": false,

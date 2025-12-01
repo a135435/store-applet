@@ -11,7 +11,8 @@ const enum ConfirmOrder{
     QueryOrderPayment = "/applet/sg/order/queryOrderPayment",
     WXpay = "/applet/sg/order/h5Pay",
     GetPayStatus = "/applet/sg/order/getOrderH5PayStatus",
-    CreatePointOrder = "/applet/sg/order/createPointOrder"
+    CreatePointOrder = "/applet/sg/order/createPointOrder",
+    refreshOrder = '/order/confirmOrder/refresh'
 }
 
 interface cartItemVOList {
@@ -110,4 +111,15 @@ export async function CreatePointOrder(params:CreateOrderParams,requestNo:string
             isSgToken: true,
           },
     })
+}
+
+//刷新预下单信息
+export async function refreshOrder(params: any) {
+  return JRequest.post({
+    url: ConfirmOrder.refreshOrder,
+    params,
+    requestConfig: {
+      isSgToken: true,
+    },
+  });
 }

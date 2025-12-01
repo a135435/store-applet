@@ -84,7 +84,7 @@
                             </view>
                             <view class="goodsNumber">
                                 <van-stepper :value="item.count" min="1" :disable-input="true" :max="item.upper"
-                                    @change="goodsCountChange($event,item)" v-if="!isIntegral" />
+                                    @change="goodsCountChange($event, item)" v-if="!isIntegral" />
                                 <view v-else><van-icon name="cross" />{{ item.count }}</view>
                             </view>
                         </view>
@@ -133,7 +133,7 @@
                 <view class="footerLeft">
                     <text class="totalText">需付款</text>
                     <view class="totalMoney"><text class="totalMoneyIcon">￥</text> <text class="moneyNumber">{{ (money /
-                            100).toFixed(2) }}</text></view>
+                        100).toFixed(2) }}</text></view>
                 </view>
                 <view class="payBtn">
                     <van-button type="primary" round block @click="payFn">提交订单</van-button>
@@ -141,6 +141,7 @@
             </view>
         </view>
     </JLoadingWrapper>
+    <!-- <UnableDeliver v-model:show="showUnableDeliver" :errList="errList" /> -->
 </template>
 
 <script setup lang="ts">
@@ -148,10 +149,11 @@ import { onMounted, reactive, ref, watch, computed } from "vue";
 import useCommon from "@/hooks/useCommon";
 import { AddressTypeEnum } from '@/enum/userTypeEnum'
 import addressIcon from '@/static/images/cart/addressIcon.png';
-import { CreateOrder, GetRequestNo, GetOrderAmount, QueryOrderPayment, CreatePointOrder } from "@/services/api/S/confirmOrder";
+import { CreateOrder, GetRequestNo, GetOrderAmount, QueryOrderPayment, CreatePointOrder,refreshOrder } from "@/services/api/S/confirmOrder";
 import { GetPresctiptDetail } from '@/services/api/S/confirmOrder';
 import { GoodsType, PayTypeEnum, PayStatusEnum } from "./type";
 import JLoadingWrapper from "@/subPackages/S/components/JLoadingWrapper/index.vue"
+import UnableDeliver from "@/subPackages/Order/components/UnableDeliver.vue"
 const isLoading = ref(false);
 import { useUserStoreWithoutSetup } from "@/stores/S/user";
 import { useSystemStoreWithoutSetup } from "@/stores/modules/system";
@@ -246,32 +248,33 @@ const getPriceOractivity = (item) => {
 }
 
 const timer = ref(null)
-const goodsCountChange = ({detail},info) => {
+const goodsCountChange = ({ detail }, info) => {
     info.count = detail
     if (timer.value) clearTimeout(timer.value)
     timer.value = setTimeout(() => {
         isLoading.value = true
-        GetOrderAmount({ cartItemVOList: goodsData.value }).then(res => {
-            if (res.errMsg) {
-                uni.showToast({
-                    title: res.errMsg,
-                    icon: 'none'
-                })
-            }
-            goodsData.value = res.cartItemDTOList;
-            Object.assign(cacheParameters.value.orderInfo, res)
-            money.value = res.money;
-            returnPoints.value = res.returnPoints;
-            goodsAmount.value = res.goodsAmount;
-            shippingFee.value = res.shippingFee;
-        }).catch(err => {
-            uni.showToast({
-                title: err,
-                icon: 'none'
-            })
-        }).finally(() => {
-            isLoading.value = false
-        })
+        handleRefreshOrder()
+        // GetOrderAmount({ cartItemVOList: goodsData.value }).then(res => {
+        //     if (res.errMsg) {
+        //         uni.showToast({
+        //             title: res.errMsg,
+        //             icon: 'none'
+        //         })
+        //     }
+        //     goodsData.value = res.cartItemDTOList;
+        //     Object.assign(cacheParameters.value.orderInfo, res)
+        //     money.value = res.money;
+        //     returnPoints.value = res.returnPoints;
+        //     goodsAmount.value = res.goodsAmount;
+        //     shippingFee.value = res.shippingFee;
+        // }).catch(err => {
+        //     uni.showToast({
+        //         title: err,
+        //         icon: 'none'
+        //     })
+        // }).finally(() => {
+        //     isLoading.value = false
+        // })
     }, 300)
 }
 
@@ -325,7 +328,7 @@ watch(() => props.pageParams, (e) => {
 
     placeOrder.value = cacheParameters.value.placeOrder
     if (!!params.customerAddressDTO) {
-        Object.assign(defaultAddress, params.customerAddressDTO)
+        Object.assign(defaultAddress, params.customerAddressDTO);
         isDefaultAddress.value = true
     } else {
         isDefaultAddress.value = false
@@ -403,12 +406,12 @@ const orderCode = ref('')
 const memberCreateOrder = (createOrderData) => {
     CreateOrder(createOrderData, requestNo.value).then((res) => {
         // 跳转到收银台页面	
-        redirectToUrl('Pay', { orderCode: res })
+        jumpToUrl('Pay', { orderCode: res })
         isLoading.value = false
-    }).catch((err) => { 
+    }).catch((err) => {
         isTwo409(err)
         isLoading.value = false
-     })
+    })
 }
 // 代下单创建订单
 const createPlaceOrder = (createOrderData) => { }
@@ -416,7 +419,7 @@ const createPlaceOrder = (createOrderData) => { }
 const integralGoodsOrder = (createOrderData) => {
     CreatePointOrder(createOrderData, requestNo.value).then(res => {
         const url = res.payType == 4 ? 'OrderDetail' : 'Pay'
-        redirectToUrl(url, { orderCode: res.code, isIntegral: GoodsExistIntegralEnum.Exist })
+        jumpToUrl(url, { orderCode: res.code, isIntegral: GoodsExistIntegralEnum.Exist })
         isLoading.value = false
     }).catch(err => {
         isTwo409(err)
@@ -424,8 +427,42 @@ const integralGoodsOrder = (createOrderData) => {
     })
 }
 
+const showUnableDeliver = ref(false)
+const errList = ref<string[]>([])
 // 重复两次才报错
 const isTwo409 = (err) => {
+	console.log(err,'?????????????????');
+	if (err.data?.code === "50011") {
+        uni.showToast({
+            // title: '所选商品不支持配送到当前收货区域',
+            title:err.data.message,
+            icon: 'none'
+        })
+		const list = []
+		err.data.data.forEach(item => {
+			list.push(productStr(item))
+		})
+		console.log(list,'listlistlistlistlist');
+		
+		errList.value = list
+        
+		showUnableDeliver.value = true
+		errList.value = err.data.data
+	}else if (err.data?.code === "409" || err === "该请求已重复提交") {
+        console.log('重新获取幂等性')
+		console.log(reuseNum.value,'reuseNum.value'	);
+		// 重复两次就提示错误
+		if (reuseNum.value < 1) {
+			reuseNum.value++
+			GetRequestNoFn()
+		} else {
+			uni.showToast({ title: err.data.message, icon: 'none' })
+			reuseNum.value = 0
+		}
+	} else {
+		const text = `获取预支付信息失败:${err}`
+		uni.showToast({ title: text, icon: 'none' })
+	}
     // 重复两次就提示错误
     if (err.data?.code === "50011") {
         uni.showToast({
@@ -459,7 +496,30 @@ const GetRequestNoFn = () => {
         })
     })
 }
-
+const handleRefreshOrder = async () => {
+    try {
+        const params:any = {
+            data:{
+                customerAddressVO:defaultAddress,
+                cartItemVOList:goodsData.value
+            }
+        }
+        const res = await refreshOrder(params)
+        goodsData.value = res.cartItemDTOList;
+        Object.assign(cacheParameters.value.orderInfo, res)
+        money.value = res.money;
+        returnPoints.value = res.returnPoints;
+        goodsAmount.value = res.goodsAmount;
+        shippingFee.value = res.shippingFee;
+    } catch (error) {
+        uni.showToast({
+            title: error,
+            icon: 'none'
+        })
+    } finally {
+        isLoading.value = false
+    }
+}
 // 跳转到地址列表页面
 const toAddAddressList = () => {
     console.log('toAddAddressList');
@@ -474,7 +534,14 @@ const toAddAddressList = () => {
         emits('update:curPage', StorePageEnum.EDITADDRESS);
     }
 }
-
+watch(() => defaultAddress.id, (newVal) => {
+    if(newVal){
+        console.log('刷新')
+        handleRefreshOrder()
+    }
+},{
+    immediate: true
+})
 </script>
 <style scoped lang="scss">
 @import "./css/confirmOrder.scss";

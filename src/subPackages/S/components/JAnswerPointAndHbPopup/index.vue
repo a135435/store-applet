@@ -1,29 +1,26 @@
 <template>
   <view>
     <van-popup
-        :show="state.show"
+        v-model:show="state.show"
         round
-        style="padding: 160px;overflow: visible"
-        :class="popupClass"
+        :custom-style="customStyle"
         :close-on-click-overlay="false"
-        @click-overlay="closePopup"
+         @close="closePopup"
          teleport="body"
-        
-        
         >
       <view :class="['icon-wrapper',{'normalNotice':isNoramlNoticeMode}]">
-        <img v-if='isNoramlNoticeMode' :src="iconSrc">
+        <image v-if='isNoramlNoticeMode' :src="iconSrc" />
         <view v-if="isNoramlNoticeMode" class='normal-notice-wrapper'>
           <p class="normal-title">{{ state.title || Notice_Map[state.type].title}}</p>
-          <span class="normal-content">{{ state.content || Notice_Map[state.type].content }}</span>
+          <text class="normal-content">{{ state.content || Notice_Map[state.type].content }}</text>
           <slot></slot>
           <view class="userinfo-card">
-            <img :src="userStore.userInfo.avatarImg" alt="">
+            <image :src="userStore.userInfo.avatarImg" alt="" />
             <view class="content-wrapper">
               <van-text-ellipsis class="user-name" :content="userStore.userInfo.name"></van-text-ellipsis>
               <view class="user-desc">
                 <p>ID:{{ userStore.userInfo.number || userStore.userInfo.id }}</p>
-                <span>{{ dayjs().format('YYYY-MM-DD HH:mm') }}</span>
+                <text>{{ dayjs().format('YYYY-MM-DD HH:mm') }}</text>
               </view>
             </view>
           </view>
@@ -32,11 +29,11 @@
           <!--成功展示红包金额和积分-->
           <view :class="titleClass">
             <view class="userinfo" v-if="AnswerSuccessTypeList.includes(state.type)">
-              <span class="title-info">
+              <text class="title-info">
                 {{dayjs(state.timestamp?state.timestamp:undefined).format('YYYY-MM-DD HH:mm')}} {{userStore.userInfo.name }}
-              </span>
+              </text>
             </view>
-            <span class="title-text">{{ normalTitleText }}</span>
+            <text class="title-text">{{ normalTitleText }}</text>
           </view>
           <p :class="['answer-content','answer-content-title',{'success':AnswerSuccessTypeList.includes(state.type) }]">
             {{ onlyPointText }}
@@ -45,9 +42,9 @@
           <slot name="extra-content">
             <template v-if="AnswerSuccessTypeList.includes(state.type) && state.isAnswerCorrectRef">
               <view style="display: inline-block;margin-top:10px">
-                  <span class="money-point-text">
+                  <text class="money-point-text">
                 {{state.moneyContent || moneyText}}
-              </span>
+              </text>
               </view>
             </template>
           </slot>
@@ -58,25 +55,25 @@
           <template v-if="AnswerSuccessTypeList.includes(state.type)">
             <view class="answer-btn-wrapper">
               <view class="answer-btn-keep-learn" @click="handleContinueLearning">
-                <span style="color:#FF4D00">继续学习</span>
+                <text style="color:#FF4D00">继续学习</text>
               </view>
 <!--              <view class="answer-btn-subscribe-official-accounts" @click="handleContinueLearning">-->
-<!--                <span style="color:#FFFFFF">关注公众号</span>-->
+<!--                <text style="color:#FFFFFF">关注公众号</text>-->
 <!--              </view>-->
             </view>
             <view class="answer-btn-wrapper-sub-content">
-              <!-- <span class="answer-btn-wrapper-sub-content-text" v-if="!isOnlyPointText">
+              <!-- <text class="answer-btn-wrapper-sub-content-text" v-if="!isOnlyPointText">
                 稍后发到微信红包，请注意查收
-              </span> -->
-              <span class="answer-btn-wrapper-sub-content-text" v-if="!isOnlyHbText">
+              </text> -->
+              <text class="answer-btn-wrapper-sub-content-text" v-if="!isOnlyHbText">
                 积分可在个人中心查看数额和使用方法
-              </span>
+              </text>
             </view>
           </template>
         </slot>
       </view>
       <view v-if='state.isCanClose' class="close-btn">
-        <img :src="CloseIconSrc" @click="closePopup">
+        <image :src="CloseIconSrc" @click="closePopup" />
       </view>
     </van-popup>
   </view>
@@ -89,9 +86,12 @@ import NoAuthIconSrc from "@/static/images/popup/noAuth.png"
 import ExpireIconSrc from "@/static/images/popup/expire.png"
 import CloseIconSrc from "@/static/images/popup/closeBtn.png"
 import SuccessIconSrc from "@/static/images/popup/success.png"
+import answerCorrectBg from "@/static/images/popup/answerCorrectBg.png"
+import answerErrorBg from "@/static/images/popup/answerErrorBg.png"
+import hbAlreadyGetBg from "@/static/images/popup/hbAlreadyGetBg.png"
 import {JAnswerPointAndHbTypeEnum} from "./type"
-import { useUserStore } from '@/stores/modules/user';
-import {JPopupNoticeTypeEnum} from "@/components/JPopupNotice/type";
+import { useUserStore } from "@/stores/S/user";
+import {JPopupNoticeTypeEnum} from "../JPopupNotice/type";
 import dayjs from "dayjs";
 
 const userStore= useUserStore()
@@ -136,6 +136,18 @@ const AnswerSuccessTypeList = [
 const AnswerErrorTypeList = [
   JAnswerPointAndHbTypeEnum.answerSuccess,
 ]
+
+const customStyle = computed(()=>{
+  let backgroundImage = '';
+  if(state.type === JAnswerPointAndHbTypeEnum.answerSuccess){
+    backgroundImage = `background-image: url("${answerCorrectBg}");`
+  } else if(state.type === JAnswerPointAndHbTypeEnum.answerError){
+    backgroundImage = `background-image: url("${answerErrorBg}");`
+  } else if(state.type === JAnswerPointAndHbTypeEnum.alreadyGetHBToday || state.type === JAnswerPointAndHbTypeEnum.answerSuccessNoHB ){
+    backgroundImage = `background-image: url("${hbAlreadyGetBg}");`
+  }
+  return `padding: 320rpx; overflow: visible; background-size: 100% 100%; ${backgroundImage}`
+})
 
 const popupClass =computed(()=>{
   return [ 'bg',
@@ -338,59 +350,59 @@ defineExpose({acceptParams});
 :deep(.bg){
   background-size: 100% 100%;
 }
-:deep(.normalBg){
-  background-image: url("@/static/images/popup/normalBg.png") !important;
-}
-:deep(.answerSuccessBg){
-  background-image: url("@/static/images/popup/answerCorrectBg.png") !important;
-}
-:deep(.hbAlreadyGetBg){
-  background-image: url("@/static/images/popup/hbAlreadyGetBg.png") !important;
-}
-:deep(.answerErrorBg){
-  background-image: url("@/static/images/popup/answerErrorBg.png") !important;
-}
+// :deep(.normalBg){
+//   background-image: url("@/static/images/popup/normalBg.png") !important;
+// }
+// :deep(.answerSuccessBg){
+//   background-image: url("@/static/images/popup/answerCorrectBg.png") !important;
+// }
+// :deep(.hbAlreadyGetBg){
+//   background-image: url("@/static/images/popup/hbAlreadyGetBg.png") !important;
+// }
+// :deep(.answerErrorBg){
+//   background-image: url("@/static/images/popup/answerErrorBg.png") !important;
+// }
 :deep(.icon-wrapper){
   position: absolute;
   left: 0;
   top:0;
   width: 100%;
   box-sizing: border-box;
-  padding: 16px;
+  padding: 32rpx;
   height:100%;
   &.normalNotice{
-    top: -60px;
+    top: -120rpx;
     left: 50%;
     height:calc(100% + 60px);
     transform: translateX(-50%);
     text-align: center;
-    img{
-      width: 150px;
+    image{
+      width: 300rpx;
     }
   }
   .normal-title{
     color: #FF4D00;
-    font-size: 22px;
+    font-size: 44rpx;
     font-weight: 600;
-    line-height: 20px;
-    margin-bottom: 12px;
+    line-height: 40rpx;
+    margin-bottom: 24rpx;
   }
   .normal-content{
     color:#666666;
-    font-size: 16px;
-    line-height: 24px;
+    font-size: 32rpx;
+    line-height: 48rpx;
   }
   .userinfo{
     color:#666;
-    font-size: 14px;
+    font-size: 24rpx;
     font-weight: 400;
-    margin-top: 10px;
-    line-height: 20px;
+    margin-top: 20rpx;
+    line-height: 40rpx;
   }
   .answer-title{
     //margin: 10px 0px 15px;
     font-weight: 500;
-    font-size: 22px;
+    font-size: 44rpx;
     &.success{
       color:#003887;
     }
@@ -400,9 +412,9 @@ defineExpose({acceptParams});
   }
   .answer-content{
     font-weight: 500;
-    font-size: 22px;
+    font-size: 44rpx;
     color:#666666;
-    margin-bottom: 10px;
+    margin-bottom: 20rpx;
     &.success{
       color:#1677FF
     }
@@ -410,13 +422,13 @@ defineExpose({acceptParams});
 
 }
 :deep(.close-btn){
-  width: 40px;
-  height: 40px;
+  width: 80rpx;
+  height: 80rpx;
   position: absolute;
-  bottom: -60px;
+  bottom: -120rpx;
   left: 50%;
   transform: translateX(-50%);
-  img{
+  image{
     width:100%;
     height:100%;
   }
@@ -424,9 +436,9 @@ defineExpose({acceptParams});
 :deep(.btn-wrapper){
   position: absolute;
   width: 100%;
-  bottom: 16px;
+  bottom: 32rpx;
   left: 0;
-  padding: 0px 16px;
+  padding: 0px 32rpx;
   box-sizing: border-box;
 }
 
@@ -440,7 +452,7 @@ defineExpose({acceptParams});
 
 .title-text{
   font-weight: 600;
-  font-size: 26px;
+  font-size: 52rpx;
   color: #003887;
   text-align: left;
   font-style: normal;
@@ -449,20 +461,20 @@ defineExpose({acceptParams});
 
 .money-point-text{
   font-weight: 600;
-  font-size: 22px;
+  font-size: 44rpx;
   color: #FF4D00;
   font-family: Bebas Neue, Bebas Neue;
 }
 
 .answer-content-title {
-  margin-top:10px;
+  margin-top:20rpx;
   font-weight: 700;
-  font-size: 17px !important;
+  font-size: 34rpx !important;
   color: #FF4D00 !important;
 }
 
 .answer-content-text{
-  font-size: 16px !important;
+  font-size: 32rpx !important;
   color: #666666 !important;
 }
 
@@ -474,28 +486,28 @@ defineExpose({acceptParams});
 
 .answer-btn-keep-learn {
   display: flex;
-  width: 88px;
-  height: 32px;
+  width: 176rpx;
+  height: 64rpx;
   background: #ffede5;
   border-radius: 999px 999px 999px 999px;
   align-items: center;
   justify-content: center;
-  padding:2px 12px;
+  padding:4rpx 24rpx;
 }
 
 .answer-btn-subscribe-official-accounts{
   display: flex;
-  width: 88px;
-  height: 32px;
+  width: 176rpx;
+  height: 64rpx;
   background: linear-gradient( 90deg, #FF8A00 0%, #FF4D00 100%);
   border-radius: 999px 999px 999px 999px;
   align-items: center;
   justify-content: center;
-  padding:2px 12px;
+  padding:4rpx 24rpx;
 }
 
 .answer-btn-wrapper-sub-content{
-  margin-top:8px;
+  margin-top:16rpx;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -503,9 +515,9 @@ defineExpose({acceptParams});
 
   .answer-btn-wrapper-sub-content-text{
     font-weight: 400;
-    font-size: 14px;
+    font-size: 28rpx;
     color: #999999;
-    line-height: 22px;
+    line-height: 44rpx;
     text-align: left;
     font-style: normal;
     text-transform: none;

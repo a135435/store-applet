@@ -16,6 +16,10 @@
         <view class="info-name">{{
           userInfo.nickname ? userInfo.nickname : "未设置昵称"
         }}</view>
+        <view class="info-tab">
+          <UserColumn v-if="sUserStore.userInfo?.officialState?.listColumnName?.length > 0" ref="column" style="width: 100%; font-size: 24rpx;"/>
+        </view>
+
         <!-- <view class="info-id">{{ userInfo.id }}</view> -->
       </view>
       <view class="header-contact">
@@ -84,9 +88,15 @@
               <view class="item-info">{{ item.name }}</view>
             </view>
           </template>
+          <view class="service-item" v-if="sUserStore.userInfo && sUserStore.userInfo.type == 2" @click="jumpTo(RouteName.UserCourseList,null)">
+            <view class="item-icon">
+              <image src="../../static/images/user/drugTaker.png" mode="scaleToFill" />
+            </view>
+            <view class="item-info">课程列表</view>
+          </view>
         </view>
       </view>
-       <!-- 关于更多 -->
+      <!-- 关于更多 -->
       <view class="myOrder">
         <view class="order mt2">
           <view class="order-top">
@@ -126,7 +136,7 @@
 import { ref, reactive, computed } from "vue";
 import userRectInfo from "@/hooks/useRectInfo";
 import { onLoad, onShow } from "@dcloudio/uni-app";
-import { type ItemInfo, PreType } from "./types";
+import type { ItemInfo, PreType } from "./types";
 import {
   getUserInfo,
   getPres,
@@ -145,12 +155,15 @@ import { watch } from "vue";
 import { systemStore } from "@/stores/modules/system";
 // import { order } from "../Order/hooks";
 import userLevel from "./components/userLevel.vue";
-import { useLevel } from "@/pages/IntegralHome/hooks";
+import useLevel from "./hooks/useLevel";
 import { routesMap } from "@/routes/maps";
 import Tabbar from "@/components/Tabbar/index.vue";
 import recipeHint from "./components/recipeHint.vue";
 import { useTabbar } from "@/components/Tabbar/hooks/useTabbar";
 import contact from "@/static/images/user/contact.png";
+import {useUserStoreWithoutSetup} from "@/stores/S/user";
+import UserColumn from "./components/userColumn.vue";
+const sUserStore = useUserStoreWithoutSetup()
 import { StoreTypeEnum } from "@/enum/storeNamesEnum";
 import {useMessages} from "@/hooks/S/useMessage"
 const { setSelectedTabKey, setTabbarDisplay } = useTabbar();
@@ -167,13 +180,16 @@ const userInfo = reactive({
   id: "",
   img: "",
 });
-
+const column = ref(null)
 onLoad(async () => {
   //获取头部信息
   getRectSizeInfo();
 });
 
 onShow(() => {
+  // if (sUserStore.miniProgramState && !sUserStore.userInfo) {
+  //   userStore.setToken('')
+  // }
   if (userStore.token) {
     getUserInfoFn();
     getOrderCount();
@@ -188,6 +204,7 @@ onShow(() => {
   //         selected:routesMap[RouteName.User].path
   //     })
   // })
+  column.value.update()
 });
 // 获取个人信息
 const getUserInfoFn = () => {
@@ -414,7 +431,7 @@ const jumpTo = (
 ): void => {
   if (url !== "toast") {
     if (url == RouteName.IntegralHome) {
-      switchTab({ url });
+      navigateTo({ url, props });
       return;
     }else if (url == RouteName.PaidMember && !userStore.token) {
       navigateTo({  url:RouteName.Login });
@@ -568,7 +585,7 @@ watch(
   }
 
   .myOrder {
-    
+
 
     .order {
       background: #fff;

@@ -18,6 +18,7 @@ export interface card_list {
     presStatus:PrescriptionStatus;
     presLink?:string;
     presVersionType?:number;
+    isDisplayConfirmReceiptButton?:boolean;
     timeData:{
         days:0,
         hours:0,

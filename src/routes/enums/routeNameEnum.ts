@@ -24,6 +24,7 @@ export const enum RouteName{
     Webview = 'jw-store-mp-webview',
     /** 问诊 */
     Inquiry = 'jw-store-mp-inquiry',
+     Signup = 'jw-group-mp-signup',
 }
 
 export const enum RouteName{
@@ -112,6 +113,8 @@ export const enum RouteName{
     AppointmentForMedicalConsultation = 'jw-store-mp-appointment-for-medical-consultation',
     /** 账户余额 */
     Balance = 'jw-store-mp-balance',
+    /** 用户课程列表 */
+    UserCourseList = 'jw-store-mp-user-course-list',
     /** 付费会员 */
     PaidMember = 'jw-store-mp-paid-member',
 }

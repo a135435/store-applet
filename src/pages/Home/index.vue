@@ -104,7 +104,7 @@
         <!-- 健康知识 -->
         <BannerContainer
           v-if="
-            getHomepageDisplayContent.includes('1') && ContentArticleDate.length
+            getHomepageDisplayContent?.includes('1') && ContentArticleDate.length
           "
           custom-style="margin-top: 16rpx;"
           title="健康知识"
@@ -129,7 +129,7 @@
           <LoadLoading :show="ContentArticleloading" />
         </BannerContainer>
         <!-- 商品列表 -->
-        <view class="goods-box" v-if="getHomepageDisplayContent.includes('0')">
+        <view v-if="getHomepageDisplayContent?.includes('0')" class="goods-box">
           <OtcBanner :goodsList="goodsList" />
           <van-empty
             description="暂无商品"

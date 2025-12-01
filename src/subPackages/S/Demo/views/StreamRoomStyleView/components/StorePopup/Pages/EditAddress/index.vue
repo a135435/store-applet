@@ -4,7 +4,7 @@
             <van-field label="收件人" title-width="75px" required :border="false" :value="form.name"
                 @change="onChange('name', $event)" :error-message="errors.name" placeholder="输入收件人">
             </van-field>
-            <van-field :border="false" :value="form.mobile" label="手机号码" title-width="150rpx" required
+            <!-- <van-field :border="false" :value="form.mobile" label="手机号码" title-width="150rpx" required
                 placeholder="输入号码" :error-message="errors.mobile">
                 <template #input>
                     <view class="phoneInput">
@@ -13,13 +13,26 @@
                             :maxlength="11">
                     </view>
                 </template>
+            </van-field> -->
+            <van-field :border="false" :value="form.mobile" label="手机号码" title-width="150rpx" required placeholder="输入号码"
+                :error-message="errors.mobile"  >
+                <view slot="input" class="phoneInput">
+                    <view>+86</view>
+                    <input type="number" placeholder="输入号码" v-model="form.mobile" @input="mobileBlur" maxlength="11" >
+                </view>
             </van-field>
-            <van-field :border="false" label="所在地区" title-width="150rpx" required @click-input="showPopupFn"
+            <!-- <van-field :border="false" label="所在地区" title-width="150rpx" required @click-input="showPopupFn"
                 @click-right-icon="showPopupFn">
                 <template #right-icon><van-icon name="arrow" /></template>
                 <template #input class="selectAddress">
                     <input type="text" readonly v-model="region" placeholder="省、市、区、街道">
                 </template>
+            </van-field> -->
+            <van-field :border="false" label="所在地区" title-width="150rpx" required @click-input="showPopupFn" @click-icon="showPopupFn" >
+                <view slot="right-icon"><van-icon name="arrow" /></view>
+                <view slot="input" class="selectAddress">
+                    <input type="text" disabled="false" v-model="region" placeholder="省、市、区、街道">
+                </view>
             </van-field>
             <van-field class="detailAddress" :border="false" label="详细地址" required title-width="75px"
                 :value="form.address" @change="onChange('address', $event)" type="textarea"
@@ -306,14 +319,13 @@ const steps = ref([
 const clickStep = (e) => {
     activeId.value = "0"
     // 重新选择当前步骤的地址
-    steps.value = steps.value.slice(0, e)
+    steps.value = steps.value.slice(0, e.detail)
     steps.value.push({
-        text: textMap[e] || '选择街道',
+        text: textMap[e.detail] || '选择街道',
         code: ''
     });
-    const code = e == "0" ? "0" : steps.value[e - 1].code
-    getAddressData(code, e + 1)
-
+    const code = e.detail == "0" ? "0" : steps.value[e.detail - 1].code
+    getAddressData(code,e.detail+1)
 }
 
 interface Errors {
@@ -395,7 +407,7 @@ const confirm = () => {
 
     .form {
         .selectAddress {
-            z-index: -1;
+            // z-index: -1;
             width: 100%;
         }
     }

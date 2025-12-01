@@ -19,8 +19,12 @@ import {UserPayment} from "@/hooks/payment"
 import { useRoute } from "./hooks/useRoute";
 import { useTabbar } from "@/components/Tabbar/hooks/useTabbar";
 import { getIsPayMember } from "@/services/api/user";
+import { useSgLogin } from "./hooks/S/useSgLogin";
 /** 社群相关 */
-import { getActualState, getAuditMode, getOfficialState, isAllowDrainage, miniAppLogin } from "./services/api/S";
+import {
+  getInfoLogin,
+  getListColumnName,
+} from "./services/api/S";
 import { useOpenLoginDialog } from "@/components/S/OpenLoginDialog/hooks/useOpenLoginDialog";
 import { createCacheStorage } from "./utils/S/cache/storage";
 import { CacheConfig } from "./utils/S/cache/config";
@@ -31,6 +35,7 @@ import {getDPStateDetail} from "@/services/api/S/dp";
 const {navigationListRef, loadNavigationConfig } = useTabbar()
 const { getPayStatusFn } = UserPayment();
 const sgUserStore = useUserStoreWithoutSetup();
+const dpStorage = createCacheStorage(CacheConfig.DPConfig)
 let isAlreadyLaunch = false
 const checkTimeInfo = {
   timestamp:void 0,
@@ -54,12 +59,9 @@ onLaunch(async(options) => {
 });
 
 onShow(async(options) => {
-  const {changeOpenLoginDialogShow} = useOpenLoginDialog()
-  changeOpenLoginDialogShow(false)
-  wx.hideTabBar({})
   init()
   console.log(options,'APPonShow-验证H5开放标签跳转功能-extra-data参数');
-  
+  const {sgLogin} = useSgLogin();
   const payUrl = routesMap[RouteName.Pay].path
   if (options.path == payUrl && systemStore.payMode == StorePayMode.fuiouPay ) {
     if (options.referrerInfo?.extraData?.code != "cancel" && options.referrerInfo?.extraData?.isLiveStream != 1 ) {
@@ -75,7 +77,7 @@ onShow(async(options) => {
     if (options.query.scene.substring(0, 3) == "sg_" || options.query.scene.startsWith('QrLink_')) {
       /** 去掉前三位 */
       // miniProgramState = options.query.scene;
-      // sgLogin(options.query.scene)
+      await sgLogin(options?.query?.scene);
     }else{
       const query = parseQueryString(decodeURIComponent(options.query.scene)) 
       if (query.a == DistributionScene.isDistribution) {
@@ -86,8 +88,9 @@ onShow(async(options) => {
       }
     }
   }else if (options.scene == 1194 || options.scene == 1167) {
-    // miniProgramState = options.query.state;
-    // sgLogin(options.query.state)
+    if (options.query.scene.substring(0, 3) == "sg_" || options.query.scene.startsWith('QrLink_')) {
+      await sgLogin(options?.query?.state);
+    }
   }
   console.log("App Show");
   if(isAlreadyLaunch){
@@ -102,177 +105,6 @@ onShow(async(options) => {
   }
   
 });
-
-const sgLogin = async (miniProgramState: string) => {
-  console.log('sgLogin',miniProgramState);
-  try{
-    if(!miniProgramState){
-      throw new Error('no state')
-    }
-    else{
-      sgUserStore.setMiniProgramState(miniProgramState)
-      const SaStorage = createCacheStorage(CacheConfig.SApi)
-      const splitArray = miniProgramState.split('_')
-      if(miniProgramState.startsWith('QrLink_')){
-        const {state,settingJson:{api,m}} = await getDPStateDetail(miniProgramState)
-        const dpStorage = createCacheStorage(CacheConfig.DPConfig)
-        dpStorage.set({
-          state,
-          api,
-          m,
-        })
-        SaStorage.set('dp')
-      }
-      else{
-        if(splitArray[1]){
-          SaStorage.set(splitArray[1])
-        }
-      }
-    }
-    let isAuditMode = true
-    if(miniProgramState.startsWith('QrLink_')){
-      isAuditMode = false
-    }
-    else{
-      isAuditMode = await getAuditMode()
-    }
-
-    if(isAuditMode == 'true'){
-      throw new Error('madeFalse')
-    }
-    else{
-      try{
-        uni.showToast({
-          title: "正在处理中...",
-          icon: "none",
-        });
-        const totalState = await convertActualState(miniProgramState)
-        if(totalState.mixLogin){
-          navigateTo({
-            url: RouteName.SWebView,
-          });
-
-          return
-        }
-        else{
-          try{
-
-            const loginCode = await getLoginCode()
-            const params = {
-              code: loginCode,
-              miniProgramState: miniProgramState
-            }
-            const resp = await miniAppLogin(params)
-            afterLogin(resp)
-            let isAllowDrainageFlag = true
-            try{
-              const resp = await isAllowDrainage()
-              isAllowDrainageFlag = resp === 'true'?true:false
-            }
-            catch(e){
-              isAllowDrainageFlag = true
-            }
-            if ((resp.dealerId && resp.groupMgrId && resp.groupMgrId !=='1000') || isAllowDrainageFlag) {
-              // changeOpenLoginDialogShow(true)
-              navigateTo({
-                url: RouteName.Demo,
-              });
-            }
-          }
-          catch(err){
-            try{
-              if (err.message.includes('madeFalse')) {
-                return
-              }
-              uni.showToast({
-                title: `登录失败:${err}`,
-                icon: "none",
-              });
-              console.log(err, "登录失败");
-            }
-            catch(e){}
-          }
-        }
-      }
-      catch(e){}
-    }
-  }
-  catch(e){}
-}
-
-async function convertActualState(miniProgramState: string) {
-  try{
-    let actualStateResp
-    const dpStorage = createCacheStorage(CacheConfig.DPConfig)
-    if(miniProgramState.startsWith('QrLink_')){
-      const dpStorageCache = dpStorage.get() || {}
-      actualStateResp = {
-        isDPMode:true,
-        state:dpStorageCache.state,
-        domain:dpStorageCache.m,
-        mixLogin:true,
-      }
-    }
-    else{
-      actualStateResp = await getActualState(miniProgramState)
-
-    }
-    if(actualStateResp.state == 'null' || !actualStateResp.state){
-      throw new Error('state is null')
-    }
-    try{
-      const stateResp = await getOfficialState(actualStateResp.state)
-      const {
-        id,
-        wxappid,
-        wxappImg,
-        name,
-        corpId,
-        agentId,
-        qwId,
-        gmName,
-        courseDto,
-        dealerId,
-        gmId,
-        gmImg,
-        isShowMgrInfo,
-      } = stateResp;
-      const totalState = {
-        id,
-        appId: wxappid.trim(),
-        wxappImg,
-        name,
-        corpId,
-        agentId,
-        qwId,
-        gmName,
-        courseDto,
-        dealerId,
-        gmId,
-        gmImg,
-        isShowMgrInfo,
-        ...actualStateResp
-      }
-      sgUserStore.setOfficialState(totalState);
-      sgUserStore.setCourseState(actualStateResp.state);
-      return totalState
-    }
-    catch(e){
-      uni.showToast({
-        title: e || "转换实际state失败",
-        icon: "none",
-      });
-      throw new Error('get official state error')
-    }
-  }
-  catch(e){
-    uni.showToast({
-      title: e || "get state error",
-      icon: "none",
-    });
-    throw new Error('get state error')
-  }
-}
 
 onHide(() => {
   console.log("App Hide");
@@ -428,6 +260,15 @@ async function getGlobalConfigsFn() {
     systemStore.setStoCsDrugUserIdnoRadio(res.isAddIdNo??true)
     systemStore.setIsAfterSaleEnabled(res.isAfterSaleEnabled)
     systemStore.setHomepageDisplayContent(res.homepageDisplayContent)
+    const data = await getListColumnName()
+    sgUserStore.officialState.listColumnName = data.wxappList
+    sgUserStore.officialState.domain = data.domain
+    const {api,config,...officalAuthMap} = await getInfoLogin()
+    sgUserStore.officialState.officalAuthMap = officalAuthMap
+    dpStorage.set({
+      api,
+      officalAuthMap
+    })
     // 是否启用付费会员
     systemStore.setIsPayMemberEnabled(res.isPayMemberEnabled ?? false)
     // 设置商品价格是否仅会员可见

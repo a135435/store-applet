@@ -300,7 +300,9 @@ export default function () {
         // 处方单链接 stores:自研系统
         presLink: '',
         /** 中药单价(每剂) */
-        chineseMedicineUnitPrice:0
+        chineseMedicineUnitPrice:0,
+        // 是否显示确认收货按钮
+        isDisplayConfirmReceiptButton: false,
     }
     // 物流状态数据列表
     const order_completeType = [

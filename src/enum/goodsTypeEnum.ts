@@ -62,3 +62,9 @@ export const enum MediaTypeEnum {
     /**视频 */
     Video = 1,
 }
+export const enum TipTypeEnum {
+  /**默认提示 */
+  Default = 1,
+  /**自定义提示 */
+  Custom
+}

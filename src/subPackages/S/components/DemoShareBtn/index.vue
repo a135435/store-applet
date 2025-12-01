@@ -1,19 +1,37 @@
 <template>
-    <template v-if="isQWCourseComputed">
-      <van-button v-if='isQWCodeAuthRef!= 1' block round :color='props.primaryColor' size="small" @click="openAuthPopup">分享视频</van-button>
-      <van-button v-else round :color='props.primaryColor' block size="small" open-type="share">分享视频</van-button>
+    <template v-if="examRoomConfigReactive.roomStyle == RoomStyleEnum.course">
+      <template v-if="isQWCourseComputed">
+        <van-button v-if='isQWCodeAuthRef!= 1'  @click="openAuthPopup" :custom-style="customStyle">
+          <image class="play-icon" :src="ShareIconSrc" alt=""></image>
+        </van-button>
+        <van-button v-else  open-type="share" :custom-style="customStyle">
+          <image class="play-icon" :src="ShareIconSrc" alt=""></image>
+        </van-button>
+      </template>
+      <van-button 
+        v-else-if="userStore.userInfo.type == RoleTypeEnum.Admin && userStore.userInfo.id == stateCache.gmId" 
+        :custom-style="customStyle"
+        open-type="share"
+      >
+      <image class="play-icon" :src="ShareIconSrc" alt=""></image>
+      </van-button>
     </template>
-    <van-button 
-      v-else-if="userStore.userInfo.type == RoleTypeEnum.Admin && userStore.userInfo.id == stateCache.gmId" 
-      block
-      round 
-      :color='props.primaryColor'
-      size="small" 
-      open-type="share"
-    >
-      分享视频
-    </van-button>
-  
+    <template v-else>
+      <template v-if="isQWCourseComputed">
+        <van-button v-if='isQWCodeAuthRef!= 1' block round :color='props.primaryColor' size="small" @click="openAuthPopup">分享视频</van-button>
+        <van-button v-else round :color='props.primaryColor' block size="small" open-type="share">分享视频</van-button>
+      </template>
+      <van-button 
+        v-else-if="userStore.userInfo.type == RoleTypeEnum.Admin && userStore.userInfo.id == stateCache.gmId" 
+        block
+        round 
+        :color='props.primaryColor'
+        size="small" 
+        open-type="share"
+      >
+        分享视频
+      </van-button>
+    </template>
     <van-popup
       :show="popupShowRef"
       overlay-style="z-index:1000001 !important"
@@ -70,6 +88,7 @@
 import { RoleTypeEnum } from '@/enum/S/role';
 import { useCourseId } from '@/subPackages/S/Demo/hooks/useCourseId';
 import { useExamDetail } from '@/hooks/S/useExamDeatil';
+import ShareIconSrc from "@/static/images/stream/share.png"
 import { authShareCode, getActivityId } from '@/services/api/S';
 import { useUserStore } from '@/stores/S/user';
 import { isBoolean, isNullStringOrNullOrUnDef } from '@/utils/isUtils';
@@ -78,8 +97,8 @@ import { createCacheStorage } from '@/utils/S/cache/storage';
 import { computed, ref, watch } from 'vue';
 import { useDemoShareStateState } from './useDemoShareStateState';
 import {onLoad} from "@dcloudio/uni-app";
-
-const {courseDetailReactive} = useExamDetail()
+import { RoomStyleEnum } from "@/subPackages/S/Demo/type"
+const {courseDetailReactive,examRoomConfigReactive} = useExamDetail()
 const userStore = useUserStore()
 const stateCacheStorage = createCacheStorage(CacheConfig.State);
 const stateCache = stateCacheStorage.get()
@@ -88,13 +107,15 @@ const isAuthLoading = ref(false)
 const { courseId } = useCourseId()
 const {isQWCourseComputed,isQWCodeAuthRef,setIsQWCodeAuthRef,updateShareActivityId} = useDemoShareStateState()
 const props = withDefaults(defineProps<{
-  primaryColor: string
+  primaryColor?: string
 }>(),{
   primaryColor: '#4051FF'
 })
 
 const popupShowRef = ref(false)
-
+const customStyle = computed(()=>{
+  return `border: none;padding: 0px;padding-top: 4px;display: flex;`
+})
 watch(()=>courseDetailReactive.id,()=>{
   isQWCodeAuthRef.value = -1
   authCodeRef.value = ''
@@ -179,5 +200,9 @@ async function onAuthCodeClick(){
 .content-class{
   padding: 20px 20px;
   background: #fff;
+}
+.play-icon{
+  width: 30px;
+  height: 30px;
 }
 </style>

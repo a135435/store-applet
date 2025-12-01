@@ -14,6 +14,24 @@ export function timeTransform(time: string, perch: string = "-") {
   return year + perch + month + perch + day;
 }
 
+export function convertToISO8601CST(dateTimeString) {
+  // 检查字符串是否已包含毫秒
+  var hasMilliseconds = dateTimeString.includes('.');
+
+  // 将空格替换为'T'，以符合ISO 8601标准
+  var isoString = dateTimeString.replace(' ', 'T');
+
+  // 如果没有毫秒，则添加'.000'
+  if (!hasMilliseconds) {
+    isoString += '.000';
+  }
+
+  // 添加中国时区信息（UTC+8）
+  isoString += '+08:00';
+
+  return isoString;
+}
+
 /**
  * 秒转化为时分秒
  * @param time 秒

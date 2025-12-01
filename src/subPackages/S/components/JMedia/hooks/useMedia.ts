@@ -1,7 +1,7 @@
 import { RoleTypeEnum } from "@/enum/S/role"
 import { isAndroidEnv, isFunction } from "@/utils/S/isUtils"
 import type { ExamRoomConfig } from "@/pages/S/Demo/hooks/useExamDeatil"
-import { computed, nextTick, onBeforeUnmount, reactive, watch, type Ref } from "vue"
+import { computed, nextTick, onBeforeUnmount, reactive, watch,ref, type Ref } from "vue"
 // import {Events as VodPlayerEvents} from "veplayer-VOD"
 export const enum MediaEventEnum{
     ready="ready",
@@ -34,7 +34,8 @@ let last_second = 0
 let isChangePlayStatusByControl = false
 export const useMedia = (props: MediaProps) => {
     const {mediaDomRef,playerRef} = props;
-
+    //横批 竖屏
+    const videoMode = ref<'horizontal' |"vertical">('horizontal')
     const playStatusReactive:PlayStatus = reactive({
         status:'stop',
         nowTime:0,
@@ -208,6 +209,16 @@ export const useMedia = (props: MediaProps) => {
         isFunction(props.eventCallBack) && props.eventCallBack(MediaEventEnum.ready)
     }
 
+    function videoLoadedmetadata(e) {
+        const { width, height } = e.detail
+        console.log(e)
+        if(width<height){
+            videoMode.value = 'vertical'
+        }else{
+            videoMode.value = 'horizontal'
+        }
+        console.log(videoMode.value,'videoMode')
+    }
     watch(playerRef,(newVal)=>{
         if(newVal){
             // newVal.on(VodPlayerEvents.TIME_UPDATE,updateNowTime)
@@ -237,6 +248,7 @@ export const useMedia = (props: MediaProps) => {
         playStatusReactive,
         totalTimeFormatRef,
         nowTimeFormatRef,
+        videoMode,
         changePlayStatus,
         stopMedia,
         changeMediaFullScreen,
@@ -252,6 +264,7 @@ export const useMedia = (props: MediaProps) => {
         videoSeeking,
         videoPlay,
         videoPause,
-        videoCanPlay
+        videoCanPlay,
+        videoLoadedmetadata
     }
 }

@@ -21,7 +21,7 @@ import vipLogo from "@/static/images/user/vipLogo.png"
 import vipBg from "@/static/images/user/VIPBG.png"
 
 const toIntegral = ()=>{
-    switchTab({
+    navigateTo({
         url:RouteName.IntegralHome,
     })
 }

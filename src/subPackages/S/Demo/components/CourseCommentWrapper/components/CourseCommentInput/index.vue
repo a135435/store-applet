@@ -16,7 +16,8 @@
                     :maxlength='props.maxLength' 
                     :value="inputVal" 
                     @change="onChange"
-                    autosize 
+                    autosize
+                    :border="false" 
                     :disabled="props.disabled || props.maxLength == 0 || inputConfigReactive.disabled"
                     :placeholder="placeholderComputed" 
                 ></van-field>
@@ -70,7 +71,7 @@ const themeVars = computed(()=>{
         return {
             // cellBackground:'transparent',
             // cellTextColor:'#fff',
-            // fieldInputTextColor:'#fff',
+            fieldInputTextColor:'#fff',
             cellVerticalPadding:'6px'
         }
     }
@@ -95,7 +96,7 @@ const placeholderComputed = computed(()=>{
     else if(inputConfigReactive.disabled){
         return `${inputConfigReactive.countdown}秒可再评论`
     }
-    else return '说点什么吧...'
+    else return '请输入'
 })
 const inputConfigReactive = reactive({
     disabled:false,
@@ -186,11 +187,10 @@ onMounted(()=>{
     display:flex;
     align-items:center;
     &.course{
-        border-radius: 20px 27px 27px 10px;
-        border: 1px solid #7D88FF;
-        padding: 0px 1px;
-        box-sizing: border-box;
-        height: 38px;
+      padding: 0 30rpx;
+      box-sizing: border-box;
+      height: 38px;
+      margin: 18rpx 0 12rpx 0;
     }
     &.stream{
         border-radius:16px;
@@ -201,18 +201,20 @@ onMounted(()=>{
 .course-comment-input-wrapper{
     flex:1;
     &.course{
-        border-radius:16px;
-        overflow:hidden;
+      overflow: hidden;
+      background: #F9FAFE;
+      border-radius: 81rpx 81rpx 81rpx 81rpx;
     }
+    
 }
 
 .sendBtn{
     cursor: pointer;
     &.course{
-        height: 32px;
-        width: 32px;
-        // margin-left:8px;
-        border-radius: 50%;
+      height: 52rpx;
+      width: 52rpx;
+      border-radius: 50%;
+      margin-left: 28rpx;
     }
     &.stream{
         height: 20px;
@@ -225,5 +227,11 @@ onMounted(()=>{
     width: 36px;
     margin-right:8px;
     cursor: pointer;
+}
+::v-deep .van-cell{
+  background-color: unset;
+}
+::v-deep .van-field__control{
+  color: #fff !important;
 }
 </style>
