@@ -4,7 +4,6 @@
             <view class="shopperInfo" v-if="goodsData[0]?.isVirtual == 1 && systemStore.getIsVirtualProductAddress">
                 <view class="title">请完善订单信息</view>
                 <van-cell-group :border="false">
-                    {{ defaultAddress }}
                     <van-field :value="defaultAddress.name" :border="false" placeholder="请填写联系人姓名" input-align="right"
                         :maxlength="5" error-message-align="right" :error-message="(form_static && !defaultAddress.name) || (errors.name && defaultAddress.name)
                             ? ''
