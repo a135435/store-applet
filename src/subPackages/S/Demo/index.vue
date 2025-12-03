@@ -928,11 +928,13 @@ watch(()=>courseDetailReactive.status,(newVal)=>{
             popupStatusReactive.show = true
             examAnswerStatusReactive.isGroupMgrDeleted = true
             break;
-        // case CourseStatusEnum.courseNotStreaming: 
-        //     popupStatusReactive.isCanClose = false
-        //     popupStatusReactive.type = JPopupNoticeTypeEnum.courseNotStreaming
-        //     popupStatusReactive.show = true
-        //     break;
+        case CourseStatusEnum.courseNotStreaming:
+            if (examRoomConfigReactive.roleType != RoleTypeEnum.Member && (new Date(courseDetailReactive.playStartTime).getTime()>getDateAfterCalibration().getTime())){
+              popupStatusReactive.isCanClose = false
+              popupStatusReactive.type = JPopupNoticeTypeEnum.courseNotStreaming
+              popupStatusReactive.show = true
+            }
+            break;
         default:
             // if(examSystemVarReactive.checkSmsNumber && !userStore.userInfo.mobile && userStore.userInfo.type == RoleTypeEnum.Member){
             //     popupStatusMobile.isCanClose = false
