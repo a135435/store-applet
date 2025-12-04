@@ -221,6 +221,7 @@ import { useStreamIntervalData } from '@/subPackages/S/Demo/hooks/useStreamInter
 import { useAnswerStatus } from '@/subPackages/S/Demo/hooks/useAnswerStatus';
 
 import { useExamSystemVar } from '@/subPackages/S/Demo/hooks/useExamSystemVar';
+import { useVideoEndHandler } from "@/subPackages/S/components/JMedia/hooks/useVideoEndHandler";
 // import VirtualNumber from "@/pages/S/Demo/components/VirtualNumber/index.vue"
 
 // import 'veplayer-VOD/index.min.css';
@@ -260,6 +261,8 @@ const {
     setVideoInitProgressRef,
 } = useExamStat()
 
+// 视频完播后的相关处理代码
+const { } = useVideoEndHandler()
 
 
 

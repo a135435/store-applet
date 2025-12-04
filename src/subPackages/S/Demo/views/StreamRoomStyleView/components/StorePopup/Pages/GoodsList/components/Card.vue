@@ -41,6 +41,8 @@ import MaskBanner from "@/components/MaskBanner/index.vue";
 import { isNumber, isNullOrUnDef, isArray } from "@/utils/isUtils";
 import IntegralContent from "@/pages/Category/components/IntegralContent.vue";
 import { GoodsExistIntegralEnum, TipTypeEnum } from "@/enum/goodsTypeEnum";
+import { useExamDetail } from '@/hooks/S/useExamDeatil';
+
 const props = withDefaults(defineProps<{
   cardInfo: any,
   //课程模式 0录播 1直播
@@ -60,6 +62,7 @@ const emits = defineEmits<{
   updateDown: [any],
 }>()
 const { setVideoEndOnThisTurn, nowVideoTimeRef } = useExamStat()
+const {courseDetailReactive,examRoomConfigReactive} = useExamDetail()
 const ruleInfo = ref<any>({})
 // const isShow = computed<boolean>(() => {
 //   return props.cardInfo.isShow && (props.cateId === '' || props.cateId == props.cardInfo.cateId)
@@ -216,7 +219,12 @@ const handleUpdate = () => {
 }
 if (props.playType == 0) {
   watch(() => nowVideoTimeRef.value, (val) => {
-    handleUpdate()
+		// 如果录播的伪直播是第二轮，则不走上下架规则了
+		if(courseDetailReactive.courseFirstFinishStatus == true || courseDetailReactive.courseFirstFinishStatus == 'true'){
+			
+		}else{
+			handleUpdate()
+		}
   }, {
     immediate: true
   })

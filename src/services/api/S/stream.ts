@@ -45,7 +45,10 @@ const enum StreamApi{
     generateShareLink="/applet/course/generateLink",
     getListColumnName= "/wxappEntity/listColumnName",
     getAppletLinkV4 = "/create/appletLinkV4",
-    getInfoLogin = "/info/getInfoLogin"
+    getInfoLogin = "/info/getInfoLogin",
+    hbCountdown = '/applet/hbCountdown', // 红包倒计时
+    receiveTimeHb = '/applet/receiveTimeHb', // 领取时长红包
+    firstFinish = '/applet/course/fakeLive/firstFinish', // 录播时，如果首次达到完播条件，则请求该接口
 }
 export function getDealerConfig(dealerId: string) {
     let _dealerId
@@ -867,4 +870,34 @@ export async function GetShareLink( params) {
         url: sPlatformUrl(StreamApi.generateShareLink),
         params
     })
+}
+
+/** 红包倒计时*/
+export function hbCountdownRequestPost(params:any){
+    return JRequest.post({
+        url: StreamApi.hbCountdown,
+        params
+    });
+}
+
+/** 领取时长红包*/
+export function receiveTimeHbRequestPost(params:any){
+    return JRequest.post({
+        url: StreamApi.receiveTimeHb,
+        params
+    });
+}
+
+/**
+ * 录播时，如果首次达到完播条件，则请求该接口。后端在将在课程详情的courseFirstFinishStatus 设为 true
+ * @param courseId
+ */
+export function firstFinishRecordCourse(courseId:string){
+    return JRequest.get({
+        url: StreamApi.firstFinish,
+        params:{courseId},
+        requestConfig:{
+            isQueryParams:true
+        }
+    });
 }
