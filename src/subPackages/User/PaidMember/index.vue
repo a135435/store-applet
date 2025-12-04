@@ -130,7 +130,7 @@
     <!-- 待支付页 -->
      <view class="wait-pay-page" v-if="payStatusRef == PaidMemberPayStatusEnum.WaitPay"  >
         <view class="wait-pay-price" >
-            <text class="wait-pay-price-content" >￥{{form.memberFee / 100}}</text>
+                <price :price="form.memberFee" large-size="96rpx" smallSize="48rpx" color="black" />
         </view>
         <view class="wait-pay-desc" >会员信息已审核通过，请尽快支付</view>
         <van-button  type="info" round block @click="paidMemberWXPayFn(form.code)" >支付</van-button>
@@ -153,6 +153,7 @@ const { rectInfo } = useRectInfo();
 import { previewDocumentByUrl } from "@/utils/fileUtils";
 import { usePaidMemberPay } from "./hooks/usePaidMemberPay";
 import { IsPaidMemberStatusEnum, PaidMemberPayStatusEnum } from "./types";
+import price from "@/components/PriceModal/price.vue"
 /** 订单支付成功回调 */
 const paidMemberOrderSuccess = async () => {
     uni.showToast({
@@ -476,6 +477,8 @@ const toAgreement = async (agreement:AgreementEnum) => {
 
 </script>
 <style scoped lang="scss" >
+@import '@/static/css/fonts.scss';
+
 // 付费页
 .paidMember-page{
     .paidPageBg{
@@ -695,7 +698,7 @@ const toAgreement = async (agreement:AgreementEnum) => {
         font-size: 64rpx;
         color: #333333;
         line-height: 33rpx;    
-        margin-bottom: 24rpx;
+        margin-bottom: 64rpx;
         text-align: center;
     }
     .wait-pay-desc{
