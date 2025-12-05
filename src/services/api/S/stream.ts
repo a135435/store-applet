@@ -875,7 +875,7 @@ export async function GetShareLink( params) {
 /** 红包倒计时*/
 export function hbCountdownRequestPost(params:any){
     return JRequest.post({
-        url: StreamApi.hbCountdown,
+        url: sPlatformUrl(StreamApi.hbCountdown),
         params
     });
 }
@@ -883,7 +883,7 @@ export function hbCountdownRequestPost(params:any){
 /** 领取时长红包*/
 export function receiveTimeHbRequestPost(params:any){
     return JRequest.post({
-        url: StreamApi.receiveTimeHb,
+        url: sPlatformUrl(StreamApi.receiveTimeHb),
         params
     });
 }
@@ -894,7 +894,7 @@ export function receiveTimeHbRequestPost(params:any){
  */
 export function firstFinishRecordCourse(courseId:string){
     return JRequest.get({
-        url: StreamApi.firstFinish,
+        url: sPlatformUrl(StreamApi.firstFinish),
         params:{courseId},
         requestConfig:{
             isQueryParams:true

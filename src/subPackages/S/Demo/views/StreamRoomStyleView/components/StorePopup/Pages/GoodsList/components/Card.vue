@@ -221,7 +221,11 @@ if (props.playType == 0) {
   watch(() => nowVideoTimeRef.value, (val) => {
 		// 如果录播的伪直播是第二轮，则不走上下架规则了
 		if(courseDetailReactive.courseFirstFinishStatus == true || courseDetailReactive.courseFirstFinishStatus == 'true'){
-			
+      // 跳过上下架规则，直接显示
+      emits('updateDown', {
+        id: props.cardInfo.id,
+        isShow: true
+      });
 		}else{
 			handleUpdate()
 		}
