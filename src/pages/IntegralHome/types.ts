@@ -27,3 +27,11 @@ export const enum DownGradeRuleEnum {
     /** 降低一级 */
     LowerOneLevel = 2,
 }
+
+/** 升级条件  1=按照积分统计(默认) 2按照现金统计 */
+export const enum UpgradeConditionEnum {
+    /** 按照积分统计 */
+    ByIntegral = 1,
+    /** 按照现金统计 */
+    ByCash = 2,
+}

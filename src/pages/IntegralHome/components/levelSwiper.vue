@@ -21,7 +21,7 @@
         <van-dialog title="等级有效期" :message="tipContext" messageAlign="left" :showConfirmButton="false" use-slot
             :show="tipShow">
             <view class="dialog-contanier">
-                <view class="context" >
+                <view class="context" style="text-align: center;" >
                     等级有效期至：{{ validEndTime }}
                 </view>
                 <view class="context" >
