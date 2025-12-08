@@ -13,7 +13,7 @@ import vipLevelBG9 from "@/static/images/integralHome/vipLevel/vipLVNine.png"
 import vipLevelBG10 from "@/static/images/integralHome/vipLevel/vipLVTen.png"
 import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
 const userStore = useUserInfoStoreWithoutSetup();
-import { MemberLevelConfigEnum, MemberTitleType, DownGradeRuleEnum } from "@/pages/IntegralHome/types";
+import { MemberLevelConfigEnum, MemberTitleType, DownGradeRuleEnum } from "@/subPackages/IntegralHome/types";
 import dayjs from "dayjs"
 
 export default function useLevel(){

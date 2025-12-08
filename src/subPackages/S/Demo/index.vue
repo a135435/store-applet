@@ -1212,66 +1212,71 @@ function scrollToBottom(){
 }
 onShareAppMessage(()=>{
   const _promise = new Promise((resolve,reject)=>{
-    if(!isQWCourseComputed.value){
-      if (userStore.userInfo.id == stateCache.gmId) {
-        if(isSetActiveIdRef.value){
-          resolve({
-            title:courseDetailReactive.title,
-            path:`/subPackages/S/WebView/Check?state=${userStore.miniProgramState}`,
-            imageUrl:courseDetailReactive.img
-          })
-        }
-        else{
-          uni.showToast({
-            title:'正在设置私密消息，请稍后重试',
-            icon:'none'
-          })
-          updateShareActivityId()
-          reject()
-        }
-
-      }
-      else{
-        uni.showToast({
-          title:'无分享权限！',
-          icon:'none'
-        })
-        reject()
-      }
-    }
-    else{
-      if(isQWCodeAuthRef.value == -1){
-        uni.showToast({
-          title:'请先验证分享校验码',
-          icon:'none'
-        })
-        reject()
-      }
-      else if(isQWCodeAuthRef.value == 0 ){
-        uni.showToast({
-          title:'分享校验码校验失败，无分享权限',
-          icon:'none'
-        })
-        reject()
-      }
-      else{
-        if(isSetActiveIdRef.value){
-          resolve({
-            title:courseDetailReactive.title,
-            path:`/subPackages/S/WebView/Check?state=${userStore.miniProgramState}`,
-            imageUrl:courseDetailReactive.img
-          })
-        }
-        else{
-          uni.showToast({
-            title:'正在设置私密消息，请稍后重试',
-            icon:'none'
-          })
-          updateShareActivityId()
-          reject()
-        }
-      }
-    }
+    // if(!isQWCourseComputed.value){
+    //   if (userStore.userInfo.id == stateCache.gmId) {
+    //     if(isSetActiveIdRef.value){
+    //       resolve({
+    //         title:courseDetailReactive.title,
+    //         path:`/subPackages/S/WebView/Check?state=${userStore.miniProgramState}`,
+    //         imageUrl:courseDetailReactive.img
+    //       })
+    //     }
+    //     else{
+    //       uni.showToast({
+    //         title:'正在设置私密消息，请稍后重试',
+    //         icon:'none'
+    //       })
+    //       updateShareActivityId()
+    //       reject()
+    //     }
+    //
+    //   }
+    //   else{
+    //     uni.showToast({
+    //       title:'无分享权限！',
+    //       icon:'none'
+    //     })
+    //     reject()
+    //   }
+    // }
+    // else{
+    //   if(isQWCodeAuthRef.value == -1){
+    //     uni.showToast({
+    //       title:'请先验证分享校验码',
+    //       icon:'none'
+    //     })
+    //     reject()
+    //   }
+    //   else if(isQWCodeAuthRef.value == 0 ){
+    //     uni.showToast({
+    //       title:'分享校验码校验失败，无分享权限',
+    //       icon:'none'
+    //     })
+    //     reject()
+    //   }
+    //   else{
+    //     if(isSetActiveIdRef.value){
+    //       resolve({
+    //         title:courseDetailReactive.title,
+    //         path:`/subPackages/S/WebView/Check?state=${userStore.miniProgramState}`,
+    //         imageUrl:courseDetailReactive.img
+    //       })
+    //     }
+    //     else{
+    //       uni.showToast({
+    //         title:'正在设置私密消息，请稍后重试',
+    //         icon:'none'
+    //       })
+    //       updateShareActivityId()
+    //       reject()
+    //     }
+    //   }
+    // }
+    resolve({
+      title:courseDetailReactive.title,
+      path:`/subPackages/S/WebView/Check?state=${userStore.miniProgramState}`,
+      imageUrl:courseDetailReactive.img
+    })
   })
   return {
     promise:_promise

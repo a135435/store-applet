@@ -1,15 +1,12 @@
 <template>
     <template v-if="examRoomConfigReactive.roomStyle == RoomStyleEnum.course">
       <template v-if="isQWCourseComputed">
-        <van-button v-if='isQWCodeAuthRef!= 1'  @click="openAuthPopup" :custom-style="customStyle">
-          <image class="play-icon" :src="ShareIconSrc" alt=""></image>
-        </van-button>
-        <van-button v-else  open-type="share" :custom-style="customStyle">
+        <van-button open-type="share" :custom-style="customStyle">
           <image class="play-icon" :src="ShareIconSrc" alt=""></image>
         </van-button>
       </template>
-      <van-button 
-        v-else-if="userStore.userInfo.type == RoleTypeEnum.Admin && userStore.userInfo.id == stateCache.gmId" 
+      <van-button
+        v-else-if="userStore.userInfo.type == RoleTypeEnum.Admin && userStore.userInfo.id == stateCache.gmId"
         :custom-style="customStyle"
         open-type="share"
       >
@@ -18,15 +15,14 @@
     </template>
     <template v-else>
       <template v-if="isQWCourseComputed">
-        <van-button v-if='isQWCodeAuthRef!= 1' block round :color='props.primaryColor' size="small" @click="openAuthPopup">分享视频</van-button>
-        <van-button v-else round :color='props.primaryColor' block size="small" open-type="share">分享视频</van-button>
+       <van-button round :color='props.primaryColor' block size="small" open-type="share">分享视频</van-button>
       </template>
-      <van-button 
-        v-else-if="userStore.userInfo.type == RoleTypeEnum.Admin && userStore.userInfo.id == stateCache.gmId" 
+      <van-button
+        v-else-if="userStore.userInfo.type == RoleTypeEnum.Admin && userStore.userInfo.id == stateCache.gmId"
         block
-        round 
+        round
         :color='props.primaryColor'
-        size="small" 
+        size="small"
         open-type="share"
       >
         分享视频
@@ -45,7 +41,7 @@
       <view class="popup-title">分享校验</view>
       <view class="content-class">
 
-     
+
       <van-cell-group>
           <van-field
             :value="authCodeRef"
@@ -56,7 +52,7 @@
             @change="handleInputChange"
             use-button-slot
             :border="false"
-            custom-style="    
+            custom-style="
               background: #f8f8f8;
               border-radius: 8px;
               line-height: 28px;
@@ -65,10 +61,10 @@
               align-items: center;
             "
           >
-            <van-button 
-              slot="button" 
+            <van-button
+              slot="button"
               :color='props.primaryColor'
-              size="small" 
+              size="small"
               :disabled="isNullStringOrNullOrUnDef(authCodeRef) || isQWCodeAuthRef == 1"
               @click="onAuthCodeClick"
             >
@@ -82,7 +78,6 @@
         <van-button block custom-style='border:none;' style='flex: 1;' :disabled='isQWCodeAuthRef != 1' open-type="share" plain :color='props.primaryColor'>分享</van-button>
       </view>
     </van-popup>
-
 </template>
 <script setup lang="ts">
 import { RoleTypeEnum } from '@/enum/S/role';
