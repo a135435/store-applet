@@ -50,7 +50,7 @@
                 <view class="mainContainer">
                     <view v-if="isLogin && isUseLevel">
                         <view class="levelTitle">会员等级</view>
-                        <level-swiper :currentRef="currentRef" :levels="levels" />
+                        <level-swiper :currentRef="currentRef" :levels="levels" :downGradeRule="downGradeRule" :validEndTime="validEndTime" />
                     </view>
                     <view class="mainContainerContent px-24">
                         <!-- 分类 -->
@@ -218,7 +218,7 @@ const { numberToChinese } = useNumberToChinese();
 const { pointRuleData } = usePointRule(getIsShowIntegralStore);
 const { categoryData, categoryListGoods, getExchangeGoods } = useClassification(getIsShowIntegralStore);
 const { hintText, pointChannelData, integralBalance, getBalance , channelPopupShow , closeChannelPopup ,channelConfirm , channelId , channelName } = useIntegralInfo(getIsShowIntegralStore,getExchangeGoods);
-const { currentRef , levels , isUseLevel , getLevelInfo } = useLevel();
+const { currentRef , levels , isUseLevel , getLevelInfo, downGradeRule, validEndTime } = useLevel();
 
 const modelBgColor = ref("linear-gradient(180deg, #FFE0BD 0rpx, #FFFFFF 100rpx ,rgba(0,0,0,0) 300rpx)")
 

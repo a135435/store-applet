@@ -6,7 +6,7 @@
                 v-for="(item, index) in levels" :item-id="item.id" :key="item.id" >
                 <view class="level-view" @click.stop :style="{ color: item.color }">
                     <image class="level-view-Bg" :src="item.bgImg" mode="scaleToFill" />
-                    <view class="level-view-type"> {{ item.type }} </view>
+                    <view class="level-view-type"> {{ item.type }} <van-icon v-if="item.type == '当前等级'" name="question-o" @click="tipShow = true" /> </view>
                     <view class="level-view-title"> {{ item.title }} </view>
                     <view class="level-propgress">
                         <view class="propgress-title"> {{ item.needIntegral }} </view>
@@ -17,18 +17,33 @@
             </swiper-item>
 
         </swiper>
+
+        <van-dialog title="等级有效期" :message="tipContext" messageAlign="left" :showConfirmButton="false" use-slot
+            :show="tipShow">
+            <view class="dialog-contanier">
+                <view class="context" >
+                    等级有效期至：{{ validEndTime }}
+                </view>
+                <view class="context" >
+                    {{ tipContext }}
+                </view>
+                <view class="dialog-button">
+                    <van-button type="primary" @click="tipShow = false" round block>确定</van-button>
+                </view>
+            </view>
+        </van-dialog>
     </view>
 </template>
 
 <script setup lang="ts">
 import { onShow } from '@dcloudio/uni-app';
-import { ref, reactive, toRefs, onMounted, watch, onActivated } from 'vue'
+import { ref, reactive, toRefs, onMounted, watch, onActivated, computed } from 'vue'
 
 onShow(() => {
     currentValue.value = props.currentRef
 })
 
-const props = withDefaults(defineProps<{ currentRef: string, levels: any[] }>(),{
+const props = withDefaults(defineProps<{ currentRef: string, levels: any[], downGradeRule: number, validEndTime: string }>(),{
     currentRef:''
 })
 const currentValue = ref(props.currentRef)
@@ -42,6 +57,11 @@ const levelSwiperData = (event) => {
     const { currentItemId: current, source: source } = event.detail
     currentValue.value = current
 }
+
+const tipShow = ref(false)
+const tipContext = computed(() => {
+    return `到达有效期时，若您未升级，${props.downGradeRule == 1 ? '则会清空全部会员权益哦':'则会降低一级哦'}`
+})
 
 </script>
 <style scoped lang="scss">
@@ -130,5 +150,24 @@ const levelSwiperData = (event) => {
 
 .colorGold {
     color: #EEA61D;
+}
+
+// 有效期弹窗
+.dialog-contanier {
+    padding: 16rpx 32rpx 48rpx 32rpx;
+
+    .context {
+        font-size: 28rpx;
+        line-height: 44rpx;
+        color: #666666;
+        margin-bottom: 32rpx;
+        margin-top: 20rpx;
+    }
+
+    .dialog-button {
+        ::v-deep button {
+            width: 100%;
+        }
+    }
 }
 </style>
