@@ -1,8 +1,11 @@
 <template>
     <Navigation navBackgroundColor="transparent"  @arrowLeftHander="arrowLeftHander">
-        <template #center v-if="!isPaidMember" >付费会员</template>
+        <template #center v-if="isPaidMember || isWaitPayOrAudit" >付费会员</template>
     </Navigation>
-    <view class="paidMember-page" v-if="!isPaidMember" >
+	<van-loading v-if='isLoadingRef' type="spinner" style="position: absolute;top:50%;left: 50%;transform: translate(-50%,-50%);"/>
+    <template v-else >
+    <!-- 未申请 信息填写页 -->
+    <view class="paidMember-page" v-if="!isPaidMember && !isWaitPayOrAudit" >
         <image
             :src="paidMemberConfig.headerImageCdn"
             mode="scaleToFill"
@@ -92,14 +95,15 @@
                             <text class="submit-btn-content-left-validPeriod" >（有效期{{ paidMemberConfig.validPeriod }}年）</text>
                         </view>
                         <view class="submit-btn-content-right" :style="{backgroundImage: `url(${payButtonBg})`}" @click="submit" >
-                            &nbsp;&nbsp;&nbsp;立即支付
+                            &nbsp;&nbsp;&nbsp;提交申请
                         </view>
                     </view>
                 </view>
             </view>
         </view>
     </view>
-    <view class="paidMemberInfo-page" v-else :style="customStyle" >
+    <!-- 已申请 会员信息页 -->
+    <view class="paidMemberInfo-page" v-if="isPaidMember" :style="customStyle" >
         <view class="paidMemberInfo-content" >
             <view class="paidMemberInfo-content-title" >{{paidMemberInfo.enterpriseName}}</view>
             <view class="paidMemberInfo-content-validPeriod" >
@@ -114,6 +118,24 @@
             <text @click="toAgreement(AgreementEnum.recommendationNotice)" >《推客承诺书》</text>
         </view>
     </view>
+    <!-- 待审核页 -->
+    <view class="wait-auth-page" :style="customStyle" v-if="payStatusRef == PaidMemberPayStatusEnum.WaitAudit" >
+        <image
+            :src="waitAuth"
+            mode="scaleToFill"
+            class="waitAuthBg"
+        />
+        <view class="wait-auth-desc" >资料已提交，请等待后台审核</view>
+    </view>
+    <!-- 待支付页 -->
+     <view class="wait-pay-page" v-if="payStatusRef == PaidMemberPayStatusEnum.WaitPay"  >
+        <view class="wait-pay-price" >
+                <price :price="form.memberFee" large-size="96rpx" smallSize="48rpx" color="black" />
+        </view>
+        <view class="wait-pay-desc" >会员信息已审核通过，请尽快支付</view>
+        <van-button  type="info" round block @click="paidMemberWXPayFn(form.code)" >支付</van-button>
+    </view>
+    </template>
 </template>
 <script setup lang="ts">
 import { ref, reactive, computed } from 'vue';
@@ -121,6 +143,7 @@ import Navigation from "@/components/Navigation/index.vue"
 import { navigateBack } from "@/routes/utils/navigateUtils";
 import paidPageBg from "@/static/images/user/paidPageBg.png";
 import payButtonBg from "@/static/images/user/payButtonBg.png";
+import waitAuth from "@/static/images/user/waitAuth.png";
 import { uploadImg } from "@/services/api/upload";
 import { getPaidMemberConfig, type PaidMemberConfigDTO, createPaidMemberOrder, getPaidMemberPayInfo, getPaidMemberHomePage } from "@/services/api/user";
 import { GetRequestNo } from "@/services/api/payment";
@@ -129,12 +152,15 @@ import { onLoad } from '@dcloudio/uni-app';
 const { rectInfo } = useRectInfo();
 import { previewDocumentByUrl } from "@/utils/fileUtils";
 import { usePaidMemberPay } from "./hooks/usePaidMemberPay";
+import { IsPaidMemberStatusEnum, PaidMemberPayStatusEnum } from "./types";
+import price from "@/components/PriceModal/price.vue"
 /** 订单支付成功回调 */
 const paidMemberOrderSuccess = async () => {
     uni.showToast({
         title: "支付成功",
         icon: "none",
     });
+    getHistoryRecord()
     getPaidMemberHomePageFn();
     isPaidMember.value = true
 }
@@ -146,6 +172,8 @@ const customStyle = computed(() => {
         paddingTop: `${mBSize + rectbtnHeight + mTSize}px`,
     }
 });
+
+const isLoadingRef = ref(false)
 
 /** 校验表单 */
 const validateForm = () => {
@@ -202,22 +230,52 @@ const submit = () => {
         mask: true,
     });
     GetRequestNo().then((res) => {
+        const {
+            memberFee,
+            enterpriseName,
+            legalPersonName,
+            legalPersonIdCard,
+            legalPersonPhone,
+            actualOperatorName,
+            actualOperatorIdCard,
+            actualOperatorPhone,
+            commissionBankAccount,
+            bankName,
+            bankAccountName,
+            commissionPayerIdCard,
+        } = form
         const params = {
-            ...form,
+            memberFee,
+            enterpriseName,
+            legalPersonName,
+            legalPersonIdCard,
+            legalPersonPhone,
+            actualOperatorName,
+            actualOperatorIdCard,
+            actualOperatorPhone,
+            commissionBankAccount,
+            bankName,
+            bankAccountName,
+            commissionPayerIdCard,
             licensePhotos:form.licensePhotos.join(',')
         }
-        delete params.msg_active;
-        delete params.id;
-        delete params.licensePhotosCdn;
+        // delete params.msg_active;
+        // delete params.id;
+        // delete params.licensePhotosCdn;
+        // delete params.createTime;
+        // delete params.updateTime;
         createPaidMemberOrder(params,res).then((res) => {
             const orderCode = res
-            paidMemberWXPayFn(orderCode)
+            // paidMemberWXPayFn(orderCode)
+            getHistoryRecord()
         }).catch(err => {
             uni.showToast({
                 title: `创建订单失败:${err}`,
                 icon: "none",
             });
             wx.hideLoading({noConflict:true})
+        }).finally(() => {
+            uni.hideLoading()
         })
     })
 }
@@ -230,17 +288,24 @@ const enum AgreementEnum{
 
 const isPaidMember = ref(true)
 onLoad((e) => {
-    isPaidMember.value = e.isPaidMember == '1'
+    isPaidMember.value = e.isPaidMember == IsPaidMemberStatusEnum.Paid
     if (!isPaidMember.value) {
-        getPaidMemberConfigFn();
         getHistoryRecord()
     }else{
         getPaidMemberHomePageFn()
     }
 });
 
+/** 支付状态 */
+const payStatusRef = ref<PaidMemberPayStatusEnum | null>(null)
+/** 是否待支付或待审核状态 */
+const isWaitPayOrAudit = computed(() => {
+    return payStatusRef.value == PaidMemberPayStatusEnum.WaitAudit || payStatusRef.value == PaidMemberPayStatusEnum.WaitPay
+})
+
 /** 获取历史填写记录 */
 const getHistoryRecord = async () => {
+    isLoadingRef.value = true
     try {
         const res = await getPaidMemberPayInfo();
         Object.assign(form, res)
@@ -250,7 +315,14 @@ const getHistoryRecord = async () => {
                 previewImg()
             }, 1000);
         }
+        payStatusRef.value = res?.payStatus
+        if (!isWaitPayOrAudit.value ) {
+            getPaidMemberConfigFn()
+        }
+        isLoadingRef.value = false
     } catch (error) {
+        console.log(error,'获取历史填写记录失败');
+        
         // uni.showToast({
         //     title: `获取历史填写记录失败${error}`,
         //     icon: "none",
@@ -277,13 +349,10 @@ const paidMemberInfo = ref({} as any)
 /** 获取付费会员主页 */
 const getPaidMemberHomePageFn = async () => {
     try {
-        uni.showLoading({
-            title: "加载中...",
-            mask: true,
-        });
+        isLoadingRef.value = true
         const res = await getPaidMemberHomePage();
         Object.assign(paidMemberInfo.value, res);
-        uni.hideLoading();
+        isLoadingRef.value = false
     } catch (error) {
         uni.showToast({
             title: `获取付费会员主页失败${error}`,
@@ -322,7 +391,8 @@ const form = reactive({
     licensePhotos:[],
     // 是否同意协议
     msg_active:false,
-    licensePhotosCdn:''
+    licensePhotosCdn:'',
+    memberFee:0
 })
 
 
@@ -407,6 +477,8 @@ const toAgreement = async (agreement:AgreementEnum) => {
 
 </script>
 <style scoped lang="scss" >
+@import '@/static/css/fonts.scss';
+
 // 付费页
 .paidMember-page{
     .paidPageBg{
@@ -594,6 +666,58 @@ const toAgreement = async (agreement:AgreementEnum) => {
         position: fixed;
         bottom: 100rpx;
         left: 0rpx;
+    }
+}
+
+// 等待审核页
+.wait-auth-page{
+    width: 100%;
+    background: #FFFFFF;
+    padding: 48rpx 64rpx;
+    box-sizing: border-box;
+    text-align: center;
+    .waitAuthBg{
+        width: 492rpx;
+        height: 492rpx;
+    }
+    .wait-auth-desc{
+        font-size: 32rpx;
+        line-height: 33rpx;    
+        margin-bottom: 24rpx;
+        text-align: center;
+    }
+}
+
+// 待支付页
+.wait-pay-page{
+    width: 100%;
+    background: #FFFFFF;
+    padding: 400rpx 64rpx 0rpx 64rpx;
+    box-sizing: border-box;
+    .wait-pay-price{
+        font-size: 64rpx;
+        color: #333333;
+        line-height: 33rpx;    
+        margin-bottom: 64rpx;
+        text-align: center;
+    }
+    .wait-pay-desc{
+        font-size: 28rpx;
+        color: #666666;
+        line-height: 33rpx;    
+        margin-bottom: 80rpx;
+        text-align: center;
+    }
+    .wait-pay-btn{
+        width: 100%;
+        height: 88rpx;
+        background: #464959;
+        border-radius: 20rpx;
+        font-size: 32rpx;
+        color: #FFFFFF;
+        line-height: 33rpx;
+        text-align: center;
+        line-height: 88rpx;
     }
 }
 </style>

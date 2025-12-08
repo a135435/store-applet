@@ -1,6 +1,6 @@
 import { getCsLevel  } from "@/services/api/integralStore"
 import { onLoad, onShow } from '@dcloudio/uni-app';
-import { ref , reactive } from "vue"
+import { ref , reactive, computed } from "vue"
 import vipLevelBG1 from "@/static/images/integralHome/vipLevel/vipLVOne.png"
 import vipLevelBG2 from "@/static/images/integralHome/vipLevel/vipLVTwo.png"
 import vipLevelBG3 from "@/static/images/integralHome/vipLevel/vipLVThree.png"
@@ -13,6 +13,8 @@ import vipLevelBG9 from "@/static/images/integralHome/vipLevel/vipLVNine.png"
 import vipLevelBG10 from "@/static/images/integralHome/vipLevel/vipLVTen.png"
 import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
 const userStore = useUserInfoStoreWithoutSetup();
+import { MemberLevelConfigEnum, MemberTitleType, DownGradeRuleEnum } from "@/pages/IntegralHome/types";
+import dayjs from "dayjs"
 
 export default function useLevel(){
     onShow(()=>{
@@ -75,7 +77,13 @@ export default function useLevel(){
     const currentRef = ref(0);
     const levels = ref([]);
     const presentLevel = ref({});
-    const isUseLevel = ref(false) 
+    const isUseLevel = ref(false);
+    /** 降级规则 */
+    const downGradeRule = ref<DownGradeRuleEnum>(1);
+    /** 会员有效期 (天数) */
+    const memberValidDays = ref(0);
+    /** 最后一次等级变动时间 */
+    const lastLevelChangeTime = ref(0);
 
     const getLevelInfo = ()=> {
         if (!userStore.token) return
@@ -83,7 +91,10 @@ export default function useLevel(){
         getCsLevel().then(res=>{
             const levelsInfo = res.levels;
             currentRef.value = res.id
-            const currentIndex = res.levels.findIndex(item=>item.id == currentRef.value)
+            const currentIndex = res.levels.findIndex(item=>item.id == currentRef.value);
+            downGradeRule.value = res.config?.find(item=>item?.key == MemberLevelConfigEnum.MEMBER_LEVEL_DOWNGRADE_RULE)?.value as DownGradeRuleEnum;
+            memberValidDays.value = res.config?.find(item=>item?.key == MemberLevelConfigEnum.MEMBER_LEVEL_VALIDITY)?.value as number;
+            lastLevelChangeTime.value = res.levelValidity;
             let levelsData = []
             levelsInfo.forEach((item,index)=>{
                 const progressData = {
@@ -110,13 +121,21 @@ export default function useLevel(){
             console.log(err,'会员等级信息错误');
             isUseLevel.value = false
         })
-    }
+    };
+
+    /** 有效期止 */
+    const validEndTime = computed(() => {
+        return dayjs(lastLevelChangeTime.value).add(memberValidDays.value, 'day').format('YYYY-MM-DD HH:mm:ss')
+    })
 
     return {
         levels,
         currentRef,
         presentLevel,
         isUseLevel,
-        getLevelInfo
+        getLevelInfo,
+        memberValidDays,
+        downGradeRule,
+        validEndTime
     }
 }
