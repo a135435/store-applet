@@ -56,7 +56,7 @@ onShareAppMessage(() => {
     const shareData = {
       title: userStore.officialState?.courseDto?.title,
       imageUrl: userStore.officialState?.courseDto?.img,
-      path: `src/subPackages/S/WebView/Check?state=${userStore.miniProgramState}`,
+      path: `subPackages/S/WebView/Check?state=${userStore.miniProgramState}`,
     }
     resolve(shareData)
   })
