@@ -135,9 +135,11 @@ export function useStoreAutoDownUp(courseDetailReactive) {
       console.log(downTime, "下架时间==222");
       console.log(diffTime, "差值==222")
       console.log(recommendProductInfo.value, "当前推荐商品");
-      if (diffTime <= 0) {
-        recommendProductInfo.value = {};
-      }
+			if (recommendProductInfo.value.isAutoShelf == 1){
+				if (diffTime <= 0) {
+					recommendProductInfo.value = {};
+				}
+			}
     }
     recommendProductList.value.forEach((item) => {
       const productShelfTime = Number(item.productShelfTime) || 0;
@@ -151,12 +153,17 @@ export function useStoreAutoDownUp(courseDetailReactive) {
       //符合上架条件推荐
       if (
         item.isRecommend == 1 &&
-        nowTime >= productShelfTime &&
-        nowTime < downTime &&
-        !Object.keys(recommendProductInfo.value).length
+        nowTime >= productShelfTime
       ) {
-        console.log("时间范围内推荐的商品", item);
-        recommendProductInfo.value = item;
+				// 如果开启了下架时间，则根据下架时间前来推荐商品
+	      if(item.isAutoShelf == 1 && nowTime < downTime){
+		      console.log("时间范围内推荐的商品", item);
+		      recommendProductInfo.value = item;
+	      }else{
+					// 如果没有开启下架时间，则一直推荐。
+		      console.log("时间范围内推荐的商品", item);
+		      recommendProductInfo.value = item;
+	      }
       }
     });
     // handleUpGap();
