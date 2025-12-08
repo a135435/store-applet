@@ -11,9 +11,9 @@
                       <p>{{ randomUserCountRef }}</p>
                   </div>
                 </div>
-                <view class='btn-wrapper'>
-                  <DemoShareBtn v-if='isShowShareBtnComputed'/>
-                </view>
+<!--                <view class='btn-wrapper'>-->
+<!--                  <DemoShareBtn v-if='isShowShareBtnComputed'/>-->
+<!--                </view>-->
             </div>
         </div>
     </div>

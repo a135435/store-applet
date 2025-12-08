@@ -80,7 +80,7 @@
                 <!-- id:{{ hideString(userStore.userInfo.id,4) }} -->
                 id:{{ userStore.userInfo.number || userStore.userInfo.id }}
               </view>
-              <DemoShareBtn v-if='userStore.officialState.createType == "qw"' style="width: 60%;margin-top: 10px;" primary-color="#1677FF"/>
+<!--              <DemoShareBtn v-if='userStore.officialState.createType == "qw"' style="width: 60%;margin-top: 10px;" primary-color="#1677FF"/>-->
             </view>
           </view>
           <view
