@@ -131,8 +131,14 @@ function getGoodsRule() {
     if (item.shelfDownType == 1) {
       downTime = productShelfTime + (productShelfDownTime * 60)
     }
+		
     //设置了上架时间并且上架时间等于当前时间
-    if (nowTime >= productShelfTime && nowTime < downTime) {
+    if (nowTime >= productShelfTime) {
+			// 如果还设置了下架时间,且当前时间到了下架时间
+			if (item.isAutoShelf == 1 && nowTime>= downTime){
+				// 下架
+				return false
+			}
       return true;
     }
     return false;
@@ -170,8 +176,16 @@ const handleUpdate = () => {
   }
   const downTimeTip = downTime - shelfDownTipTime
   console.log(nowTime, productShelfTime, downTime, '时间')
-  if (nowTime >= productShelfTime && nowTime < downTime) {
+  if (nowTime >= productShelfTime) {
     // isShow.value = true
+		// 如果还设置了下架时间,且当前时间到了下架时间
+		if (ruleInfo.value.isAutoShelf == 1 && nowTime >= downTime){
+			// 下架
+			emits('updateDown', {
+				id: props.cardInfo.id,
+				isShow: false
+			})
+		}
     emits('updateDown', {
       id: props.cardInfo.id,
       isShow: true
@@ -227,6 +241,7 @@ if (props.playType == 0) {
         isShow: true
       });
 		}else{
+			console.log('=========这里执行了没有=======')
 			handleUpdate()
 		}
   }, {
