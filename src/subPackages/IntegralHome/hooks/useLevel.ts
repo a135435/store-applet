@@ -13,7 +13,7 @@ import vipLevelBG9 from "@/static/images/integralHome/vipLevel/vipLVNine.png"
 import vipLevelBG10 from "@/static/images/integralHome/vipLevel/vipLVTen.png"
 import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
 const userStore = useUserInfoStoreWithoutSetup();
-import { MemberLevelConfigEnum, MemberTitleType, DownGradeRuleEnum } from "@/subPackages/IntegralHome/types";
+import { MemberLevelConfigEnum, MemberTitleType, DownGradeRuleEnum, UpgradeConditionEnum } from "@/subPackages/IntegralHome/types";
 import dayjs from "dayjs"
 
 export default function useLevel(){
@@ -84,6 +84,8 @@ export default function useLevel(){
     const memberValidDays = ref(0);
     /** 最后一次等级变动时间 */
     const lastLevelChangeTime = ref(0);
+    /** 升级条件 */
+    const upgradeCondition = ref<UpgradeConditionEnum>(1);
 
     const getLevelInfo = ()=> {
         if (!userStore.token) return
@@ -94,6 +96,7 @@ export default function useLevel(){
             const currentIndex = res.levels.findIndex(item=>item.id == currentRef.value);
             downGradeRule.value = res.config?.find(item=>item?.key == MemberLevelConfigEnum.MEMBER_LEVEL_DOWNGRADE_RULE)?.value as DownGradeRuleEnum;
             memberValidDays.value = res.config?.find(item=>item?.key == MemberLevelConfigEnum.MEMBER_LEVEL_VALIDITY)?.value as number;
+            upgradeCondition.value = res.config?.find(item=>item?.key == MemberLevelConfigEnum.MEMBER_LEVEL_UPGRADE_CONDITION)?.value as UpgradeConditionEnum;
             lastLevelChangeTime.value = res.levelValidity;
             let levelsData = []
             levelsInfo.forEach((item,index)=>{
@@ -108,7 +111,7 @@ export default function useLevel(){
                     progressData.progressNum = 0
                 }else if (index == currentIndex) {
                     progressData.type= '当前等级'
-                    progressData.needIntegral = res.nextPoints == -1 ? '您已达成此等级':`距离下一等级还需${res.nextPoints}积分`
+                    progressData.needIntegral = res.nextPoints == -1 ? '您已达成此等级':`距离下一等级还需${res.nextPoints}${upgradeCondition.value == UpgradeConditionEnum.ByIntegral?'积分':'元'}`
                     progressData.progressNum = res.nextPoints == -1 ? 100 :  (levelsInfo[index+1].minPoints - res.nextPoints) / levelsInfo[index+1].minPoints * 100
                 }
                 levelsData.push(Object.assign(item,LevelData[index],progressData));
@@ -125,7 +128,7 @@ export default function useLevel(){
 
     /** 有效期止 */
     const validEndTime = computed(() => {
-        return dayjs(lastLevelChangeTime.value).add(memberValidDays.value, 'day').format('YYYY-MM-DD HH:mm:ss')
+        return dayjs(lastLevelChangeTime.value).add(memberValidDays.value, 'day').format('YYYY-MM-DD')
     })
 
     return {
