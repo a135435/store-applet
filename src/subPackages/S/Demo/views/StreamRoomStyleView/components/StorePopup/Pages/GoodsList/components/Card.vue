@@ -42,6 +42,7 @@ import { isNumber, isNullOrUnDef, isArray } from "@/utils/isUtils";
 import IntegralContent from "@/pages/Category/components/IntegralContent.vue";
 import { GoodsExistIntegralEnum, TipTypeEnum } from "@/enum/goodsTypeEnum";
 import { useExamDetail } from '@/hooks/S/useExamDeatil';
+import {useStreamIntervalData} from "@/subPackages/S/Demo/hooks/useStreamIntervalData";
 
 const props = withDefaults(defineProps<{
   cardInfo: any,
@@ -63,6 +64,16 @@ const emits = defineEmits<{
 }>()
 const { setVideoEndOnThisTurn, nowVideoTimeRef } = useExamStat()
 const {courseDetailReactive,examRoomConfigReactive} = useExamDetail()
+const {
+	isInFirstChunk
+} = useStreamIntervalData({
+	courseIntervalSec:examRoomConfigReactive.intervalTime,
+	courseStartTime:courseDetailReactive.playStartTime,
+	courseMediaDurationSec:courseDetailReactive.duration,
+	timeChunks:courseDetailReactive.timeChunks,
+	courseId:courseDetailReactive.id
+})
+
 const ruleInfo = ref<any>({})
 // const isShow = computed<boolean>(() => {
 //   return props.cardInfo.isShow && (props.cateId === '' || props.cateId == props.cardInfo.cateId)
@@ -234,14 +245,13 @@ const handleUpdate = () => {
 if (props.playType == 0) {
   watch(() => nowVideoTimeRef.value, (val) => {
 		// 如果录播的伪直播是第二轮，则不走上下架规则了
-		if(courseDetailReactive.courseFirstFinishStatus == true || courseDetailReactive.courseFirstFinishStatus == 'true'){
-      // 跳过上下架规则，直接显示
-      emits('updateDown', {
-        id: props.cardInfo.id,
-        isShow: true
-      });
+		if(examRoomConfigReactive.isStreamCycleMode && !isInFirstChunk()){
+			// 跳过上下架规则，直接显示
+			emits('updateDown', {
+				id: props.cardInfo.id,
+				isShow: true
+			});
 		}else{
-			console.log('=========这里执行了没有=======')
 			handleUpdate()
 		}
   }, {

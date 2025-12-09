@@ -261,9 +261,6 @@ const {
     setVideoInitProgressRef,
 } = useExamStat()
 
-// 视频完播后的相关处理代码
-const { } = useVideoEndHandler()
-
 
 
 const props = withDefaults(defineProps<{
