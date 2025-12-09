@@ -22,13 +22,13 @@ export function useVideoEndHandler() {
 
 	watch(
 		() => isVideoEndOnThisTurn.value,
-		() => {
+		(newValue) => {
 			console.log("检测到视频完播啦");
 			// 如果是录播课程的伪直播模式，则调用接口，将其标记为当前用户看课的记录 courseFirstFinishStatus 为 true
-			if (courseDetailReactive.playType == 0 && examRoomConfigReactive.roomStyle == RoomStyleEnum.stream && !courseDetailReactive.courseFirstFinishStatus) {
+			if (newValue && courseDetailReactive.playType == 0 && examRoomConfigReactive.roomStyle == RoomStyleEnum.stream && !courseDetailReactive.courseFirstFinishStatus) {
 				handleFirstFinishRecordCourse();
 			}
-		}, {immediate: true}
+		}
 	);
 
 	return {}
