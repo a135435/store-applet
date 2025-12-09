@@ -94,4 +94,8 @@ export const enum SystemVarEnum{
     isAllowMemberSignup = 'is_allow_member_signup',
     /**商户号确认域名 */
     verifyReceiptDomain='VERIFY_RECEIPT',
+    /**中台域名 */
+    CustomerCsDomain= 'CUSTOMER_CS_DOMAIN',
+    /**中台域名APP_ID */
+    CustomerCsAppID = 'CUSTOMER_CS_APP_ID_',
 }

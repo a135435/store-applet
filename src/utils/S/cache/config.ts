@@ -148,5 +148,10 @@ export const CacheConfig = {
     key: Cache_Key.DPConfig,
     type: StorageType.SESSION,
     hasEncrypt:false,
+  },
+  DpCosDomainApi:{
+    key: Cache_Key.DpCosDomainApi,
+    type: StorageType.SESSION,
+    hasEncrypt:false,
   }
 };
