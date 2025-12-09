@@ -11,17 +11,17 @@
                 left: 10px;z-index: 20;
             "
         /> -->
-            <view :style="{
-                position: 'absolute',
-                right:'10px',
-                zIndex:20,
-                top:'45px',
-                textAlign:'right'
-            }">
-              <DemoShareBtn v-if='isShowShareBtnComputed'/>
+<!--            <view :style="{-->
+<!--                position: 'absolute',-->
+<!--                right:'10px',-->
+<!--                zIndex:20,-->
+<!--                top:'45px',-->
+<!--                textAlign:'right'-->
+<!--            }">-->
+<!--              <DemoShareBtn v-if='isShowShareBtnComputed'/>-->
             <!-- <VirtualNumber style="margin-bottom: 5px;"/> -->
       
-        </view>
+<!--        </view>-->
     
         <JMedia 
             ref="JMediaRef"
