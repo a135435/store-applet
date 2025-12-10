@@ -9,12 +9,12 @@
   <!-- </van-floating-bubble> -->
 
 
-  <van-popup v-model:show="popupShowRef" position="bottom" round :style="{ height: '90%', background: '#fff' }" teleport>
+  <van-popup v-model:show="popupShowRef" position="bottom" round :style="{ height: '100%', background: '#fff' }" teleport>
     <p class="popup-title" :style="{
       background: '#fff'
     }">
       <span>投诉反馈</span>
-      <van-icon name="close" class="close-btn" color="#999999" @click="()=>popupShowRef = false"/>
+      <van-icon name="close" class="close-btn" size="50rpx" color="#999999" @click="()=>popupShowRef = false"/>
     </p>
     <div class="popup-content">
       <van-cell-group>
@@ -23,25 +23,28 @@
       </van-cell-group>
     </div>
   </van-popup>
-  <van-popup v-model:show="subPopupShowRef" position="bottom" round :style="{ height: '60%', background: '#fff' }">
+  <van-popup v-model:show="subPopupShowRef" position="bottom" class="firstPopup" round :style="{ height: '100%', background: '#fff' }" teleport>
     <p class="popup-title" :style="{
       background: '#fff'
     }">
-      <span>提交反馈</span>
-      <van-icon name="close" class="close-btn" color="#999999"  @click="()=>subPopupShowRef = false"/>
+      <!-- <span>提交反馈</span> -->
+      <van-icon name="close" class="close-btn" color="#999999" size="50rpx"  @click="()=>subPopupShowRef = false"/>
     </p>
     <div class="popup-content">
-      <van-cell-group v-if="selectedChildrenListRef.length">
+      <div class="twoPopupTitle">{{ selectedParentInfo?.label || '' }}</div>
+      <!-- <van-cell-group v-if="selectedChildrenListRef.length">
         <van-cell v-for='options in selectedChildrenListRef' :title="options.label" clickable
           @click="() => handleSubOptionsClick(options)" />
-      </van-cell-group>
-      <div v-else>
-        <van-cell-group inset>
-          <van-field style="background:#f7f8fa;border-radius: 12px;margin:0px 0px 10px;" v-model:value="complainStrRef"
-            rows="10" autosize type="textarea" maxlength="200" placeholder="请描述您遇到的问题或优化建议，不超过200字" show-word-limit @input="inputChange"/>
-          <van-button round block type="primary" @click="handlerSubmit">提交</van-button>
-        </van-cell-group>
-
+      </van-cell-group> -->
+      <div v-if="selectedChildrenListRef.length">
+          <div class="cellStyle" v-for='options in selectedChildrenListRef' @click="() => handleSubOptionsClick(options)">{{ options.label }}</div>
+      </div>
+      <div class="inputStyle" v-else>
+          <div class="inputBox">
+            <van-field style="background:#f7f8fa;border-radius: 12px;margin:0px 0px 100px;height: 300rpx;" v-model:value="complainStrRef"
+            rows="50" type="textarea" autosize maxlength="200" placeholder="请描述您遇到的问题或优化建议，不超过200字" @input="inputChange"/>
+          </div>
+          <van-button round block type="primary" @click="handlerSubmit" style="font-size: 36rpx;">提 交</van-button>
       </div>
     </div>
 
@@ -365,6 +368,7 @@ watch(popupShowRef,(newVal)=>{
 :deep(.van-floating-bubble){
   background-color: none !important;
 }
+
 .popup-title {
   font-size: 17px;
   text-align: center;
@@ -373,22 +377,41 @@ watch(popupShowRef,(newVal)=>{
   line-height: 35px;
   font-weight: 600;
   position: relative;
+  padding-top: 20rpx;
 
   .close-btn {
     position: absolute;
-    right: 10px;
+    right: 20px;
     top: 50%;
     transform: translateY(-50%);
   }
 }
 
 .popup-content {
-
-  height: calc(100% - 35px);
+  height: 1056rpx;
   overflow-y: auto;
   box-sizing: border-box;
 }
-
+.popup-towContent{
+  width: 700rpx;
+  height: 500rpx;
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+.twoPopupTitle{
+  font-size: 32rpx;
+  font-weight: bold;
+  text-align: center;
+}
+.cellStyle{
+  height: 70rpx;
+  padding: 20rpx;
+  background-color: #F8F8F8;
+  border-radius: 16rpx;
+  margin: 60rpx 40rpx;
+  line-height: 70rpx;
+  text-align: center;
+}
 .complaint-icon-wrapper {
   // cursor: pointer;
   // background-color: #fff;
@@ -408,6 +431,14 @@ watch(popupShowRef,(newVal)=>{
   justify-content: center;
   position: relative;
 }
-
-
+.inputStyle{
+  width: 90%;
+  margin: auto;
+}
+.inputBox{
+  height: 300rpx;
+  background-color: #f7f8fa;
+  margin: 20rpx 0rpx;
+  border-radius: 32rpx;
+}
 </style>

@@ -1399,6 +1399,14 @@ onShareAppMessage(()=>{
     right:20px;
     z-index: 999;
 }
-
-
+:deep(.van-cell){
+    background-color: transparent !important;
+}
+:deep(.van-cell::after){
+  border: none !important;
+}
+:deep(.van-button){
+    font-size: 36rpx;
+    font-weight: bold;
+}
 </style>
