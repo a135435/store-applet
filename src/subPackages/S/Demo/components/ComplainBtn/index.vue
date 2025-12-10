@@ -160,7 +160,7 @@ const complaintOptionsListRef = ref<Array<ComplaintOption>>([
          value: '9',
          children: [
              {
-                 label: '收集个人隐私资讯（如：钓鱼连结）',
+                 label: '收集个人隐私资讯（如：钓鱼链接）',
                  value: '9-1'
              },
              {
@@ -305,19 +305,19 @@ async function handlerSubmit() {
   }
 }
 async function sendComplaint(value) {
-  if (isComplaintFlag) {
-    createMessageSuccess('当前您已提交反馈，我们正在处理您的反馈，谢谢')
-    return
-  }
+  // if (isComplaintFlag) {
+  //   createMessageSuccess('当前您已提交反馈，我们正在处理您的反馈，谢谢')
+  //   return
+  // }
   try {
     await newSndComplain(apiPrefix,value)
+    createMessageSuccess('我们已收到您的反馈，谢谢')
   }
   catch (e) {
-    createMessageError(e)
+    createMessageError(`提交反馈异常，稍后再试:${e}`)
    }
   finally {
-    isComplaintFlag = true
-    createMessageSuccess('我们已收到您的反馈，谢谢')
+    // isComplaintFlag = true
     const SaStorage = createCacheStorage(CacheConfig.SApi)
     SaStorage.set('dp')
   }
