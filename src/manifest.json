@@ -56,6 +56,10 @@
             "visionPlayer": {
                 "version": "0.0.03",
                 "provider": "wx42a6c7531985ecf1"
+            },
+            "logisticsPlugin": {
+                "version": "2.3.0",
+                "provider": "wx9ad912bf20548d92"
             }
         },
         "setting" : {

@@ -148,8 +148,9 @@
   <ToastBanner v-model:show="messageRef.show" :message="messageRef.msg"></ToastBanner>
 </template>
 <script setup lang="ts">
+import {storeToRefs} from "pinia";
 import logistics from "@/subPackages/Order/components/Logistics.vue";
-import {ref} from "vue";
+import {nextTick, ref} from "vue";
 import TipModal from "@/subPackages/Order/components/Tip.vue";
 import chineseMedicineCard from "../components/ChineseMedicineCard.vue"
 import { PrescriptionDrugType } from "@/enum/prescriptionsEnum";
@@ -161,6 +162,7 @@ import {
   GetRequestNo,
   PointConfirmSign,
   TracesList,
+  GetOrderLogistics,
 } from "@/services/api/Order";
 import type { card_list } from "@/subPackages/Order/hooks/type";
 import {navigateTo} from '@/routes/utils/navigateUtils';
@@ -175,6 +177,12 @@ import  useConfirmOrder  from "@/subPackages/Order/hooks/useConfirmOrder";
 const { toViewPrescription } = useConfirmOrder()
 import { usePrescriptionOrderSteps } from "@/subPackages/Order/hooks/usePrescriptionOrderSteps";
 const { isShowPrescriptionSteps } = usePrescriptionOrderSteps()
+import {systemStore} from "@/stores/modules/system";
+const { getLogisticsChannels } = storeToRefs(systemStore())
+import uselogisticsPlugin from "@/subPackages/Order/hooks/uselogisticsPlugin";
+const { getOrderLogistics } = uselogisticsPlugin()
+import { routesMap } from '@/routes/maps';
+
 const messageRef = ref({
   msg:'',
   show:false,
@@ -499,6 +507,10 @@ const openBusinessFn = (wxPayNo: string): void => {
 }
 
 const showModelClick = (code:string) =>{
+  if (getLogisticsChannels.value == 1) {
+     getOrderLogistics(code,`${routesMap[RouteName.Order].path}`)
+     return
+  }
   GetOrder({orderCode: code}).then(res=>{
     TracesList({
       data:{

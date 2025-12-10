@@ -424,6 +424,7 @@ import {RouteName} from "@/routes/enums/routeNameEnum";
 import {useCommon} from "@/hooks";
 import {storeToRefs} from "pinia";
 import {userInfoStore} from "@/stores/modules/user";
+import {systemStore} from "@/stores/modules/system";
 import ToastBanner from "@/components/ToastBanner/index.vue";;
 import { routesMap } from '@/routes/maps';
 import { onShareAppMessage } from '@dcloudio/uni-app'
@@ -434,6 +435,8 @@ const { toViewPrescription } = useConfirmOrder()
 import { usePrescriptionOrderSteps } from "@/subPackages/Order/hooks/usePrescriptionOrderSteps";
 import chineseMedicineCard from "../components/ChineseMedicineCard.vue"
 import { PrescriptionDrugType } from "@/enum/prescriptionsEnum";
+import uselogisticsPlugin from "@/subPackages/Order/hooks/uselogisticsPlugin";
+const { getOrderLogistics } = uselogisticsPlugin()
 const { isShowPrescriptionSteps } = usePrescriptionOrderSteps();
 const { jumpToUrl } = useCommon()
 const { getRectSizeInfo, rectInfo } = userRectInfo()
@@ -530,6 +533,7 @@ const btn_status = ref<boolean>(true)
 const union = ref<boolean>(true)
 //token
 const { token } = storeToRefs(userInfoStore())
+const { getLogisticsChannels } = storeToRefs(systemStore())
 // 是否微信跳转
 const confirmSign = ref(false)
 const confirmData = ref({
@@ -788,6 +792,10 @@ const PostConfirmSign = ()=>{
 }
 // 物流详情弹窗
 const showModelClick = (num:number) =>{
+  if (getLogisticsChannels.value == 1) {
+     getOrderLogistics(OrderData.value.code,`${routesMap[RouteName.OrderDetail].path}?orderCode=${OrderData.value.code}&placeOrder=${placeOrder.value}&isIntegral=${isIntegral.value}&shareOrder=${shareOrder.value}`)
+     return
+  }
   if (num){
     if (step.value?.list.length<1){
       uni.showToast({
