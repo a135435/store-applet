@@ -391,9 +391,9 @@ watch(popupShowRef,(newVal)=>{
   // border-radius: 50%;
   // text-align: center;
   position: absolute;
-  bottom: 250rpx;
-  right: 30rpx;
-  z-index: 40;
+  bottom: 175rpx;
+  right: 1rpx;
+  z-index: 20;
 }
 
 .complaint-icon {
