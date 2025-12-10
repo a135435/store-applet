@@ -59,6 +59,10 @@ import { SystemVarEnum } from "@/enum/S/systemVar";
 import { createCacheStorage } from '@/utils/S/cache/storage';
 import { CacheConfig } from '@/utils/S/cache/config';
 import { newSndComplain } from '@/services/api/S/pool';
+import { useExamDetail } from '@/hooks/S/useExamDeatil';
+const { 
+    courseDetailReactive,  
+} = useExamDetail()
 const userStore = useUserStoreWithoutSetup()
 type ComplaintOption = {
   label: string;
@@ -248,7 +252,7 @@ const submitParams = () =>{
       state:getstate.state,
       courseId:getstate.courseDto.id,
       courseTplId:getstate.courseDto.courseTplId,
-      courseType:getstate.courseDto.playType,
+      courseType:courseDetailReactive.playType,
       courseName:getstate.courseDto.listTitle,
       complaintType: selectedParentInfo.label,
       appId:customerCsAppID.value,
