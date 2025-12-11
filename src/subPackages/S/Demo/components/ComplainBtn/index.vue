@@ -41,7 +41,7 @@
       </div>
       <div class="inputStyle" v-else>
           <div class="inputBox">
-            <van-field style="background:#f7f8fa;border-radius: 12px;margin:0px 0px 100px;height: 300rpx;" v-model:value="complainStrRef"
+            <van-field style="background:#f7f8fa;border-radius: 12px;margin:0px 0px 100px;" autofocus v-model:value="complainStrRef"
             rows="50" type="textarea" autosize maxlength="200" placeholder="请描述您遇到的问题或优化建议，不超过200字" @input="inputChange"/>
           </div>
           <van-button round block type="primary" @click="handlerSubmit" style="font-size: 36rpx;">提 交</van-button>
@@ -436,7 +436,7 @@ watch(popupShowRef,(newVal)=>{
   margin: auto;
 }
 .inputBox{
-  height: 300rpx;
+  height: 400rpx;
   background-color: #f7f8fa;
   margin: 20rpx 0rpx;
   border-radius: 32rpx;
