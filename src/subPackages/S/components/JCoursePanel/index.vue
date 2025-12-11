@@ -140,6 +140,11 @@
             </van-config-provider>
         </view>
         <StorePopup v-model:show="storePopupShowRef" :courseDetail="courseDetailReactive" ref="storePopupRef"></StorePopup>
+				<!-- 完播奖励红包 -->
+				<CountDownHbBtn
+					v-if="courseDetailReactive.videoCode"
+					@on-push-video-process="playHbAndPointChangeHandler"
+				/>
 <!--        <GoodsShelveModal v-model:show="storeShelveShowRef" :list="goodsDownList" @open="setStorePopupShowStatus(true)" />-->
 <!--        <GoodsUpModal v-model:show="storeUpShowRef" :tip="goodsUpTip" @open="setStorePopupShowStatus(true)" />-->
     </view>
@@ -156,6 +161,7 @@ import { MediaEventEnum } from "../JMedia/hooks/useMedia";
 import CourseQuestionsWrapper from "@/subPackages/S/Demo/components/CourseQuestionsWrapper/index.vue"
 import CourseDescWrapper from "@/subPackages/S/Demo/components/CourseDescWrapper/index.vue"
 import CourseCommentWrapper from "@/subPackages/S/Demo/components/CourseCommentWrapper/index.vue"
+import CountDownHbBtn from "@/subPackages/S/Demo/components/CountDownHbBtn/index.vue"
 import { useExamDetail, CoursePlayType } from "@/hooks/S/useExamDeatil";
 import { watch } from "vue";
 import { nextTick } from "vue";
@@ -287,6 +293,11 @@ function playEventChange(type: MediaEventEnum, value?: string) {
     emits('playEventChange', type, value)
 }
 
+// 领取红包或者积分时，发送锚点数据
+function playHbAndPointChangeHandler(type:MediaEventEnum,value?:string){
+	let  PlayStatusReactive = JMediaRef.value?.getPlayStatusReactive();
+	emits('playEventChange',type,PlayStatusReactive?.nowTime);
+}
 
 const ellipsisTitle = computed(() => {
     isTitleEllipsisRef.value = false

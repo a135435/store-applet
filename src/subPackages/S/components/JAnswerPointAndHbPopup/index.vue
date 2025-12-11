@@ -1,6 +1,7 @@
 <template>
   <view>
     <van-popup
+				v-if="!isOnlyHbText"
         v-model:show="state.show"
         round
         :custom-style="customStyle"
@@ -76,6 +77,54 @@
         <image :src="CloseIconSrc" @click="closePopup" />
       </view>
     </van-popup>
+		<van-overlay
+			v-if="isOnlyHbText"
+			:show="state.show"
+			z-index="999"
+		>
+			<view  style="display: flex;flex-direction: column;justify-content: center;align-items: center;  padding: 0px;background: transparent;overflow: initial;height: 100%;width: 100%">
+				<view style="margin-top: -100px;display: flex;flex-direction: column;align-items: center;position: relative"
+						 :style="{ background: `url(${CorrectHbBg})`, height: '589px', width: '338px', backgroundSize: 'cover', backgroundPosition: 'center', backgroundRepeat: 'no-repeat' }">
+					<view style="margin-top: 250px">
+						<p style="height: 24px;font-weight: bold;font-size: 34px;color: #FFFFFF;line-height: 24px;letter-spacing: 2px;text-align: center;">恭喜考核正确</p>
+					</view>
+					<view style="margin-top:27px;width: 249px;background: rgba(255,255,255,0.5);border-radius: 20px 20px 20px 20px;overflow: hidden;display: flex;flex-direction: column">
+						<view style="height: 34px;width: 100%;display: flex;justify-content: center;align-items: center">
+							<p style="font-weight: 500;font-size: 14px;color: #FE2B54;line-height: 34px;text-align: center;">
+								ID:{{ userStore.userInfo.number || userStore.userInfo.id }}
+							</p>
+						</view>
+						<view style="flex:1;min-height: 120px;;background: #fff;border-radius: 20px 20px 0px 0px;padding: 12px;display: flex;flex-direction:column;justify-content: center;align-items: center;">
+							<view style="width: 100%;height:100%;display: flex;justify-content: center;align-items: center;box-sizing: border-box">
+								<view style="font-weight : 900;font-size: 76px;color: #FE2B54;position: relative;">
+									<view style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 200px;">
+										{{state.answerMoney || 0}}
+									</view>
+									<view style="position: absolute;left: -27px;bottom: 0">
+										<span style="width: 18px;height: 24px;font-weight: bold;font-size: 26px;color: #FE2B54;line-height: 24px;letter-spacing: 1px;">￥</span>
+									</view>
+								</view>
+							</view>
+							<view style="width: 100%;height: auto;display: flex;flex-wrap: wrap;justify-content: center;align-items: center;">
+								<span style="height: 24px;font-weight: 500;font-size: 14px;color: #99747B;line-height: 24px;text-align: center;white-space: nowrap;overflow: hidden;text-overflow: ellipsis;max-width: 180px;">{{ userStore.userInfo.number || userStore.userInfo.id }}</span>
+								<span style="height: 24px;font-weight: 500;font-size: 14px;color: #99747B;line-height: 24px;text-align: center;white-space: nowrap;display: flex;align-items: center;">
+                  <span style="display: inline-block;width: 0;height: 11px;border: 1px solid #9C9C9C;background: #333333; margin: 0 8px;"></span>
+                  {{ dayjs().format('YYYY-MM-DD HH:mm') }}
+                </span>
+							</view>
+						</view>
+					</view>
+					<view
+						@click.stop="handleContinueLearning"
+						style="position:absolute;bottom: 27px;width: 249px;height: 56px;background: linear-gradient( 139deg, #FF7916 0%, #F96B30 62%, #FE3993 100%);border-radius: 20px 20px 20px 20px;display: flex;justify-content: center;align-items: center">
+						<p style="width: 84px;height: 24px;font-weight: bold;font-size: 20px;color: #FFFFFF;line-height: 24px;letter-spacing: 1px;text-align: center;">开心收下</p>
+					</view>
+					<view v-if='state.isCanClose' class="close-btn">
+						<img :src="CloseIconSrc" @click="closePopup">
+					</view>
+				</view>
+			</view>
+		</van-overlay>
   </view>
 </template>
 <script setup lang="ts">
@@ -89,6 +138,7 @@ import SuccessIconSrc from "@/static/images/popup/success.png"
 import answerCorrectBg from "@/static/images/popup/answerCorrectBg.png"
 import answerErrorBg from "@/static/images/popup/answerErrorBg.png"
 import hbAlreadyGetBg from "@/static/images/popup/hbAlreadyGetBg.png"
+import CorrectHbBg from "@/static/images/popup/correctHbBg.png"
 import {JAnswerPointAndHbTypeEnum} from "./type"
 import { useUserStore } from "@/stores/S/user";
 import {JPopupNoticeTypeEnum} from "../JPopupNotice/type";

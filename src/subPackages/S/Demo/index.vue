@@ -433,7 +433,7 @@ onMounted(async ()=>{
                     examAnswerStatusReactive.isCanAnswer = true
                     scrollToBottom()
                     try{
-                        getCompletePointTask()
+                        // getCompletePointTask()
                     }
                     catch(e){}
                 }
@@ -446,7 +446,7 @@ onMounted(async ()=>{
                     examAnswerStatusReactive.isCanAnswer = true
                     scrollToBottom()
                     try{
-                        getCompletePointTask()
+                        // getCompletePointTask()
                     }
                     catch(e){}
                 }
@@ -456,7 +456,7 @@ onMounted(async ()=>{
                         examAnswerStatusReactive.isCanAnswer = true
                         scrollToBottom()
                         try{
-                            getCompletePointTask()
+                            // getCompletePointTask()
                         }
                         catch(e){}
                         }
@@ -472,7 +472,7 @@ onMounted(async ()=>{
                 examAnswerStatusReactive.isCanAnswer = true
                 scrollToBottom()
                 try{
-                    getCompletePointTask()
+                    // getCompletePointTask()
                 }
                 catch(e){}
             }
@@ -514,13 +514,13 @@ onMounted(async ()=>{
             // JPointsNoticeReactive.type = JPointsNoticeTypeEnum.NEW_REGISTER
             // JPointsNoticeReactive.value = resp
             try{
-              getCompletePointTask(PointRuleTypeEnum.NEW_REGISTER)
+              // getCompletePointTask(PointRuleTypeEnum.NEW_REGISTER)
             }
             catch(e){}
 
-            const _userinfoCache = userStore.userInfo
-            _userinfoCache.isFirstWatchReward = 1
-            userStore.setUserInfo(_userinfoCache)
+            // const _userinfoCache = userStore.userInfo
+            // _userinfoCache.isFirstWatchReward = 1
+            // userStore.setUserInfo(_userinfoCache)
         }
         catch(e){
 
@@ -676,7 +676,7 @@ async function handlePlayStatusChange(type:MediaEventEnum,value?:string){
                 setExamAnswerStatusVal('isMediaEnd',true)
                 setExamAnswerStatusVal('isCanAnswer',true)
                 try{
-                    getCompletePointTask()
+                    // getCompletePointTask()
                 }
                 catch(e){
 

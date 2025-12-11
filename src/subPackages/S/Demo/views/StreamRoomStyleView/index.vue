@@ -113,7 +113,11 @@
                     <view class="btn-icon-wrapper"  v-if="examRoomConfigReactive.displayCourseDetail || examRoomConfigReactive.frontSupportShareTop ">
                         <img class='btnIcon' :src="MoreIconSrc" alt="" @click="moreBtnPopupShowRef = true">
                     </view>
-    
+                  <!-- 完播奖励红包 -->
+                  <CountDownHbBtn
+                      v-if="courseDetailReactive.videoCode"
+                      @on-push-video-process="playHbAndPointChangeHandler"
+                  />
                 </view>
                 <!-- <view v-else style="display: flex;align-items: center;">
                     <view class="btn-icon-wrapper" v-if="examRoomConfigReactive.displayCourseDetail">
@@ -183,6 +187,7 @@ import { useBtnWrapperHeight } from "../../hooks/useBtnWrapperHeight";
 import { useUserStore } from "@/stores/S/user";
 import CourseCommentInput from "../../components/CourseCommentWrapper/components/CourseCommentInput/index.vue"
 import CourseCommentWrapper from "../../components/CourseCommentWrapper/index.vue"
+import CountDownHbBtn from "../../components/CountDownHbBtn/index.vue"
 import { useComment } from "../../components/CourseCommentWrapper/hooks/useComment";
 import { nextTick } from "vue";
 import { convertToISO8601CST } from "@/utils/S/dateUtils";
@@ -268,6 +273,12 @@ function playEventChangeHandler(type:MediaEventEnum,value?:string){
         questionsPopupRef.value = true
     }
     emits('onPlayStatusChange',type,value)
+}
+
+// 领取红包或者积分时，发送锚点数据
+function playHbAndPointChangeHandler(type:MediaEventEnum,value?:string){
+  let  PlayStatusReactive = JMediaRef.value?.getPlayStatusReactive();
+  emits('onPlayStatusChange',type,PlayStatusReactive?.nowTime);
 }
 
 nextTick(()=>{
