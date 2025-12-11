@@ -204,7 +204,8 @@ import { systemStore } from "@/stores/modules/system";
 import distributeCover from "@/static/images/distribution/distributeCover.png";
 import { storeToRefs } from "pinia";
 const { isShowIntegralStore , getIsShowIntegralStore } = storeToRefs(systemStore());
-import { useNumberToChinese, usePointRule, useIntegralInfo, useClassification , useLevel } from "./hooks/index"
+import { useNumberToChinese, usePointRule, useIntegralInfo, useClassification } from "./hooks/index"
+import useLevel from "@/pages/User/hooks/useLevel";
 import { isEmpty, isNullOrUnDef } from "@/utils/isUtils";
 import Navigation from "@/components/Navigation/index.vue"
 import Tabbar from "@/components/Tabbar/index.vue"
