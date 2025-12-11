@@ -153,7 +153,7 @@ async function handleAfterLogin() {
                       // 设置跳转参数并显示弹窗
                       navigateParams.value = {
                         appId: randomKey,
-                        path: `${relationJumpApplet[randomKey]?.path}?state=${dpStorage.get('state')}`,
+                        path: `${relationJumpApplet[randomKey]?.path}?state=${userStore.miniProgramState}`,
                         extraData: {},
                         envVersion: relationJumpApplet[randomKey]?.envVersion
                       };
