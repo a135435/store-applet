@@ -40,7 +40,7 @@ import { onShow, onLoad } from "@dcloudio/uni-app";
 import { isObject,isString,isEmpty } from "@/utils/isUtils";
 import { randomSleep } from "@/utils/S/commonUtils";
 import { useSgLogin } from "@/hooks/S/useSgLogin";
-import { DPScene } from "@/services/api/S/dp";
+import {DPScene, getDPInfoDetail} from "@/services/api/S/dp";
 const { sgLogin } = useSgLogin();
 const errorInfoRef = ref<string | null>('正在加载中...');
 const userStore = useUserStoreWithoutSetup()
@@ -139,33 +139,40 @@ async function handleAfterLogin() {
         if(userStore.officialState.scene == DPScene.Course){
             if ((userStore.userInfo.dealerId && userStore.userInfo.groupMgrId && userStore.userInfo.groupMgrId !== '1000') || isAllowDrainageFlag) {
                 isShowCourseDetailRef.value = true
+                const dpStorage = createCacheStorage(CacheConfig.DPConfig)
+                const relationJumpApplet = JSON.parse(dpStorage.get('relationJumpAppletJson'))
+                if (!isEmpty(relationJumpApplet)) {
+                  // 对象不为空
+                  const keys = Object.keys(relationJumpApplet)
+                  // 随机获取一个key值
+                  if (keys.length > 0) {
+                    const randomKey = keys[Math.floor(Math.random() * keys.length)];
+                    console.log("随机获取的key值:", randomKey);
+                    console.log("对应的value值:", relationJumpApplet[randomKey]);
+                    if(userStore.userInfo.type == 1 && (!isRegisterTimeMoreThanThreeDays(userStore.userInfo.registerTime) || !userStore.userInfo.registerTime)){
+                      // 设置跳转参数并显示弹窗
+                      navigateParams.value = {
+                        appId: randomKey,
+                        path: `${relationJumpApplet[randomKey]?.path}?state=${dpStorage.get('state')}`,
+                        extraData: {},
+                        envVersion: relationJumpApplet[randomKey]?.envVersion
+                      };
+                      showPopup.value = true;
+                    }else {
+                      // 非会员且
+                      navigateTo({
+                        url: RouteName.Demo,
+                      });
+                    }
+                  }
+                }else {
+                  // 设置跳转参数并显示弹窗
+                  navigateTo({
+                    url: RouteName.Demo,
+                  });
+                }
                 //获取商城token
                 getStoreToken()
-                debugger
-                if(isRegisterTimeMoreThanThreeDays(userStore.userInfo.registerTime)){
-                  // navigateTo({
-                  //   url: RouteName.Demo,
-                  // });
-                  // 设置跳转参数并显示弹窗
-                  navigateParams.value = {
-                    appId: 'wx08120470d006f9ac',
-                    path: `subPackages/S/WebView/Check?state=QrLink_YhtJodgsdejmlwRMsr1mpMLfV`,
-                    extraData: {},
-                    envVersion: 'release'
-                  };
-                  showPopup.value = true;
-                }else{
-                  // 设置跳转参数并显示弹窗
-                  navigateParams.value = {
-                    appId: 'wx08120470d006f9ac',
-                    path: 'subPackages/S/WebView/Check',
-                    extraData: {
-                      state: 'QrLink_YhtJodgsdejmlwRMsr1mpMLfV'
-                    },
-                    envVersion: 'release'
-                  };
-                  showPopup.value = true;
-                }
             }
             else {
                 uni.showToast({
