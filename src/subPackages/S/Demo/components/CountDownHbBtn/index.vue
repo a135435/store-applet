@@ -499,7 +499,7 @@ const stopWatch = watch(() => nowVideoTimeRef.value, (newValue) => {
 	}
 	
 	.hb_get_info {
-		width:100%
+		width:100%;
 		font-size: 16px;
 		letter-spacing: 1px;
 		font-weight: 500;
