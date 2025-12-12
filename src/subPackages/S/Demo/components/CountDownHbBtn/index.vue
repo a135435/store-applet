@@ -179,12 +179,12 @@
 								<view class="hb-detail-wrapper" style="margin-top: 11px;">
 									<view class="hb-detail-money">
 										<p class="hb-detial-money-number">
-											{{ `${currentHb.completePoint || 0}` }}
+											{{ `${currentHb?.completePoint || 0}` }}
 										</p>
 										<span class="hb-detail-money-point">积分</span>
 									</view>
 									<view class="hb-detail-money-point-desc">
-										<p class="hb-detail-money-point-desc-text">连续完播{{ currentHb.completeDay || 0 }}天</p>
+										<p class="hb-detail-money-point-desc-text">连续完播{{ currentHb?.completeDay || 0 }}天</p>
 										<p class="hb-detail-money-desc-text">积分可前往个人中心/商城进行查看</p>
 									</view>
 								</view>
@@ -215,12 +215,12 @@
 								<view class="hb-detail-wrapper" style="margin-top: 11px;">
 									<view class="hb-detail-money">
 										<p class="hb-detial-money-number">
-											{{ `${currentHb.completePoint || 0}` }}
+											{{ `${currentHb?.completePoint || 0}` }}
 										</p>
 										<span class="hb-detail-money-point">积分</span>
 									</view>
 									<view class="hb-detail-money-point-desc">
-										<p class="hb-detail-money-point-desc-text">连续完播{{ currentHb.completeDay || 0 }}天</p>
+										<p class="hb-detail-money-point-desc-text">连续完播{{ currentHb?.completeDay || 0 }}天</p>
 										<p class="hb-detail-money-desc-text">积分可前往个人中心/商城进行查看</p>
 									</view>
 								</view>
@@ -234,7 +234,7 @@
 					<template v-else-if="Number(currentHb?.point) > 0">
 						<view class="hb_tit">观看奖励</view>
 						<view class="hb_get">
-							<view class="hb_get_info">恭喜您获得{{ `${currentHb.hbType == 3 ? '首次观看礼' : ''}` }}积分</view>
+							<view class="hb_get_info">恭喜您获得{{ `${currentHb?.hbType == 3 ? '首次观看礼' : ''}` }}积分</view>
 							<view class="hb_get_money">
 								<p class="money-amount">{{ currentHb?.point }}</p>
 								<p class="hb_get_money_unit">积分</p>
