@@ -128,7 +128,7 @@
 								<view class="hb-detail-wrapper" style="margin-top: 6px;">
 									<view class="hb-detail-money">
 										<p class="hb-detial-money-number">
-											{{ `${currentHb.point || 0}` }}
+											{{ `${currentHb?.point || 0}` }}
 										</p>
 										<span class="hb-detail-money-point">积分</span>
 									</view>
@@ -167,7 +167,7 @@
 								<view class="hb-detail-wrapper" style="margin-top: 11px;">
 									<view class="hb-detail-money">
 										<p class="hb-detial-money-number">
-											{{ `${currentHb.point || 0}` }}
+											{{ `${currentHb?.point || 0}` }}
 										</p>
 										<span class="hb-detail-money-point">积分</span>
 									</view>
@@ -195,7 +195,7 @@
 						</view>
 					</template>
 					<!--   没有红包，有每日积分和连续完播积分   -->
-					<template v-else-if="Number(currentHb.point) > 0 && Number(currentHb?.completePoint || 0) > 0">
+					<template v-else-if="Number(currentHb?.point) > 0 && Number(currentHb?.completePoint || 0) > 0">
 						<view class="hb_tit">积分奖励</view>
 						<view class="hb_get">
 							<view class="hb_get_info">恭喜您获得积分奖励</view>
@@ -203,7 +203,7 @@
 								<view class="hb-detail-wrapper" style="margin-top: 0px;">
 									<view class="hb-detail-money">
 										<p class="hb-detial-money-number">
-											{{ `${currentHb.point || 0}` }}
+											{{ `${currentHb?.point || 0}` }}
 										</p>
 										<span class="hb-detail-money-point">积分</span>
 									</view>
@@ -231,12 +231,12 @@
 						</view>
 					</template>
 					<!--  只有积分的情况下  -->
-					<template v-else-if="Number(currentHb.point) > 0">
+					<template v-else-if="Number(currentHb?.point) > 0">
 						<view class="hb_tit">观看奖励</view>
 						<view class="hb_get">
 							<view class="hb_get_info">恭喜您获得{{ `${currentHb.hbType == 3 ? '首次观看礼' : ''}` }}积分</view>
 							<view class="hb_get_money">
-								<p class="money-amount">{{ currentHb.point }}</p>
+								<p class="money-amount">{{ currentHb?.point }}</p>
 								<p class="hb_get_money_unit">积分</p>
 							</view>
 						</view>
@@ -352,15 +352,15 @@ const imgSrc = computed(() => {
 	if (isNullOrUnDef(currentHb.value)){
 		return LiveBgHbV2;
 	}
-	if (currentHb.value?.money > 0 && !currentHb.value.point && !currentHb.value?.completePoint) {
+	if (currentHb.value?.money > 0 && !currentHb.value?.point && !currentHb.value?.completePoint) {
 		return LiveBgHbV2;
-	} else if (currentHb.value?.money > 0 && currentHb.value.point > 0 && !currentHb.value?.completePoint) {
+	} else if (currentHb.value?.money > 0 && currentHb.value?.point > 0 && !currentHb.value?.completePoint) {
 		return LiveBgHbV3;
 	} else if (currentHb.value?.money > 0 && currentHb.value?.completePoint > 0) {
 		return LiveBgHbV4;
-	} else if (!(currentHb.value?.money) && currentHb.value.point > 0 && currentHb.value?.completePoint > 0) {
+	} else if (!(currentHb.value?.money) && currentHb.value?.point > 0 && currentHb.value?.completePoint > 0) {
 		return LiveBgHbV3;
-	} else if (currentHb.value.point > 0) {
+	} else if (currentHb.value?.point > 0) {
 		return LiveBgHbV2;
 	}
 	return LiveBgHbV2;
@@ -374,15 +374,15 @@ const imgHeight = computed(() => {
 	if (isNullOrUnDef(currentHb.value)){
 		return "294px";
 	}
-	if (currentHb.value?.money > 0 && !currentHb.value.point && !currentHb.value?.completePoint) {
+	if (currentHb.value?.money > 0 && !currentHb.value?.point && !currentHb.value?.completePoint) {
 		return "294px";
-	} else if (currentHb.value?.money > 0 && currentHb.value.point > 0 && !(currentHb.value?.completePoint)) {
+	} else if (currentHb.value?.money > 0 && currentHb.value?.point > 0 && !(currentHb.value?.completePoint)) {
 		return "294px";
 	} else if (currentHb.value?.money > 0 && currentHb.value?.completePoint > 0) {
 		return "365px";
-	} else if (!(currentHb.value?.money) && currentHb.value.point > 0 && currentHb.value?.completePoint > 0) {
+	} else if (!(currentHb.value?.money) && currentHb.value?.point > 0 && currentHb.value?.completePoint > 0) {
 		return "294px";
-	} else if (currentHb.value.point > 0) {
+	} else if (currentHb.value?.point > 0) {
 		return "294px";
 	}
 	return "294px";
@@ -589,7 +589,6 @@ const stopWatch = watch(() => nowVideoTimeRef.value, (newValue) => {
 	width: 100%;
 	flex: 1;
 	display: flex;
-	flex-direction: column;
 	justify-content: center;
 	align-items: center;
 }
