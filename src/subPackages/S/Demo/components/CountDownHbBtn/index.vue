@@ -477,6 +477,7 @@ const stopWatch = watch(() => nowVideoTimeRef.value, (newValue) => {
 }
 
 .hb_get {
+	width:100%;
 	height: 160px;
 	margin-top: 35px;
 	display: flex;
@@ -498,6 +499,7 @@ const stopWatch = watch(() => nowVideoTimeRef.value, (newValue) => {
 	}
 	
 	.hb_get_info {
+		width:100%
 		font-size: 16px;
 		letter-spacing: 1px;
 		font-weight: 500;
@@ -524,11 +526,13 @@ const stopWatch = watch(() => nowVideoTimeRef.value, (newValue) => {
 	}
 	
 	.hb_get_money {
+		width: 100%;
 		font-weight: 500;
 		color: #FF4444;
 		
 		display: flex;
 		align-items: baseline;
+		justify-content: center;
 		overflow: hidden;
 		
 		.money-amount {
