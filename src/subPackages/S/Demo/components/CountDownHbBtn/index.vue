@@ -1,13 +1,10 @@
 <template>
 	<view class="countDownHB">
-		<view class="hb-icon" v-if="isHBShow && Number(currentHb.money || 0) > 0" :style="countDownIconStyle">
+		<view class="hb-icon" v-if="isHBShow" :style="countDownIconStyle">
 			<view class="down-icon-wrapper">
 				<view class="hbFont" @click="openHB">红包</view>
 				<img :src="CountDownHB" alt="" class="down-icon" @click="openHB"/>
-				<view class="count-down-time" @click="openHB">{{
-						countdownTime > 0 ? formatSecondToTime(countdownTime) : "可领取"
-					}}
-				</view>
+				
 				<img :src="ClearableIconSrc" alt="" class="clearable-icon" @click="isHBShow = false"/>
 			</view>
 		</view>
@@ -15,13 +12,17 @@
 	<view class="countDownHB">
 		<view
 			class="hb-icon"
-			v-if="isHBShow && (Number(currentHb.point > 0 ) || Number(currentHb.completePoint > 0))"
+			v-if="isHBShow && (Number(currentHb?.point > 0 ) || Number(currentHb?.completePoint > 0))"
 			:style="countDownPointIconStyle">
 			<view class="down-icon-wrapper">
-				<img :src="CountDownPoint" alt="" class="point-down-icon" @click="openPointCountDown"/>
-				<view class="count-down-time" @click="openPointCountDown">
-					{{ countdownTime > 0 ? formatSecondToTime(countdownTime) : "可领取" }}
-				</view>
+				<img :src="CountDownPoint" alt="" class="point-down-icon" @click="()=>{
+					if(countdownTime > 0){
+            openPointCountDown()
+          }else{
+            openHB()
+          }
+				}"/>
+				
 			</view>
 		</view>
 	</view>
@@ -75,14 +76,26 @@
       }"
 					v-if="countdownTime <= 0"
 				>
+					<template v-if="isNullOrUnDef(currentHb)">
+						<view class="hb_tit">观看奖励</view>
+						<view class="hb_get">
+							<view class="hb_get_info"
+									 style="height: 122px;display: flex;flex-direction: column;justify-content: center;align-items: center">
+								红包奖励将自动发放至您的微信钱包
+							</view>
+						</view>
+						<view class="konw">
+							<view class="knowBtn" @click.stop="()=>{isHBPopupShow = false}">继续观看</view>
+						</view>
+					</template>
 					<!--   只有红包的情况   -->
 					<template
-						v-if="Number(currentHb.money) > 0 && !Number(currentHb.point) && !(Number(currentHb?.completePoint || 0))">
+						v-else-if="Number(currentHb?.money) > 0 && !Number(currentHb?.point) && !(Number(currentHb?.completePoint || 0))">
 						<view class="hb_tit">观看奖励</view>
 						<view class="hb_get">
 							<view class="hb_get_info">恭喜您获得红包</view>
 							<view class="hb_get_money">
-								<p class="money-amount">{{ currentHb.money }}</p>
+								<p class="money-amount">{{ currentHb?.money }}</p>
 								<p class="hb_get_money_unit">元</p>
 							</view>
 						</view>
@@ -92,7 +105,7 @@
 					</template>
 					<!--   红包和积分，没有连续完播积分   -->
 					<template
-						v-else-if="Number(currentHb.money) > 0 && Number(currentHb.point) > 0 && !(Number(currentHb?.completePoint || 0))"
+						v-else-if="Number(currentHb?.money) > 0 && Number(currentHb?.point) > 0 && !(Number(currentHb?.completePoint || 0))"
 					>
 						<view class="hb_tit">观看奖励</view>
 						<view class="hb_get">
@@ -101,9 +114,11 @@
 								<view class="hb-detail-wrapper">
 									<view class="hb-detail-money">
 										<span class="hb-detail-money-unit">￥</span>
-										<p class="hb-detial-money-number"
-											 :style="{ fontSize: `${currentHb.money?.toString().length > 3 ? '20px' : '28px'}` }">
-											{{ `${currentHb.money || 0}` }}
+										<p
+											class="hb-detial-money-number"
+											:style="{ fontSize: `${currentHb?.money?.toString().length > 3 ? '20px' : '28px'}` }"
+										>
+											{{ `${currentHb?.money || 0}` }}
 										</p>
 									</view>
 									<view class="hb-detail-money-desc">
@@ -129,7 +144,7 @@
 					</template>
 					<!--   红包和积分和连续完播积分   -->
 					<template
-						v-else-if="Number(currentHb.money) > 0 && (Number(currentHb.point) > 0 || Number(currentHb?.completePoint || 0) > 0)"
+						v-else-if="Number(currentHb?.money) > 0 && (Number(currentHb?.point) > 0 || Number(currentHb?.completePoint || 0) > 0)"
 					>
 						<view class="hb_tit">观看奖励</view>
 						<view class="hb_get" style="height: 220px">
@@ -138,9 +153,11 @@
 								<view class="hb-detail-wrapper">
 									<view class="hb-detail-money">
 										<span class="hb-detail-money-unit">￥</span>
-										<p class="hb-detial-money-number"
-											 :style="{ fontSize: `${currentHb.money?.toString().length > 3 ? '20px' : '28px'}` }">
-											{{ `${currentHb.money || 0}` }}
+										<p
+											class="hb-detial-money-number"
+											:style="{ fontSize: `${currentHb?.money?.toString().length > 3 ? '20px' : '28px'}` }"
+										>
+											{{ `${currentHb?.money || 0}` }}
 										</p>
 									</view>
 									<view class="hb-detail-money-desc">
@@ -284,6 +301,7 @@ import LiveBgHbV4 from "@/static/images/opt/liveBgHb_V4.png";
 import {useCountDownHB} from "./hook/useCountDownHB";
 import {MediaEventEnum} from '@/subPackages/S/components/JMedia/hooks/useMedia';
 import {useExamStat} from "@/subPackages/S/components/JMedia/hooks/useExamState";
+import { isNullOrUnDef } from "@/utils/isUtils";
 
 
 interface CountDownHbBtnProps {
@@ -330,13 +348,17 @@ const imgSrc = computed(() => {
 	if (countdownTime.value > 0) {
 		return LiveBgHbV2;
 	}
-	if (currentHb.value.money > 0 && !currentHb.value.point && !currentHb.value?.completePoint) {
+	// 如果领取完所有红包的情况
+	if (isNullOrUnDef(currentHb.value)){
 		return LiveBgHbV2;
-	} else if (currentHb.value.money > 0 && currentHb.value.point > 0 && !currentHb.value?.completePoint) {
+	}
+	if (currentHb.value?.money > 0 && !currentHb.value.point && !currentHb.value?.completePoint) {
+		return LiveBgHbV2;
+	} else if (currentHb.value?.money > 0 && currentHb.value.point > 0 && !currentHb.value?.completePoint) {
 		return LiveBgHbV3;
-	} else if (currentHb.value.money > 0 && currentHb.value?.completePoint > 0) {
+	} else if (currentHb.value?.money > 0 && currentHb.value?.completePoint > 0) {
 		return LiveBgHbV4;
-	} else if (!(currentHb.value.money) && currentHb.value.point > 0 && currentHb.value?.completePoint > 0) {
+	} else if (!(currentHb.value?.money) && currentHb.value.point > 0 && currentHb.value?.completePoint > 0) {
 		return LiveBgHbV3;
 	} else if (currentHb.value.point > 0) {
 		return LiveBgHbV2;
@@ -348,13 +370,17 @@ const imgHeight = computed(() => {
 	if (countdownTime.value > 0) {
 		return "294px";
 	}
-	if (currentHb.value.money > 0 && !currentHb.value.point && !currentHb.value?.completePoint) {
+	// 如果领取完所有红包的情况
+	if (isNullOrUnDef(currentHb.value)){
 		return "294px";
-	} else if (currentHb.value.money > 0 && currentHb.value.point > 0 && !(currentHb.value?.completePoint)) {
+	}
+	if (currentHb.value?.money > 0 && !currentHb.value.point && !currentHb.value?.completePoint) {
 		return "294px";
-	} else if (currentHb.value.money > 0 && currentHb.value?.completePoint > 0) {
+	} else if (currentHb.value?.money > 0 && currentHb.value.point > 0 && !(currentHb.value?.completePoint)) {
+		return "294px";
+	} else if (currentHb.value?.money > 0 && currentHb.value?.completePoint > 0) {
 		return "365px";
-	} else if (!(currentHb.value.money) && currentHb.value.point > 0 && currentHb.value?.completePoint > 0) {
+	} else if (!(currentHb.value?.money) && currentHb.value.point > 0 && currentHb.value?.completePoint > 0) {
 		return "294px";
 	} else if (currentHb.value.point > 0) {
 		return "294px";
@@ -463,7 +489,9 @@ const stopWatch = watch(() => nowVideoTimeRef.value, (newValue) => {
 	
 	.hb_count_down {
 		display: flex;
+		width:100%;
 		flex-direction: row;
+		justify-content: center;
 		margin-bottom: 18px;
 		height: 46px;
 		box-sizing: border-box;
@@ -558,14 +586,16 @@ const stopWatch = watch(() => nowVideoTimeRef.value, (newValue) => {
 }
 
 .konw {
-	width: 80%;
+	width: 100%;
 	flex: 1;
 	display: flex;
 	flex-direction: column;
 	justify-content: center;
+	align-items: center;
 }
 
 .knowBtn {
+	width: 80%;
 	height: 48px;
 	text-align: center;
 	line-height: 48px;

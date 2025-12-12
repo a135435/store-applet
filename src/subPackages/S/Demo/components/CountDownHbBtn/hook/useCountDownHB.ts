@@ -46,7 +46,7 @@ export function useCountDownHB() {
 	/** 剩余倒计时时间（秒） */
 	const countdownTime = ref<number>(0);
 	/** 定时器引用 */
-	let countdownTimer: number | null = null;
+	let countdownTimer:any = null;
 	/** 完播时间*/
 	const completeTime = parseInt(
 		String(
@@ -65,40 +65,25 @@ export function useCountDownHB() {
 	/** 当前显示的红包信息 */
 	const currentHb = ref<HbTimeInfoListType | null>(null);
 	/** 红包显示间隔定时器 */
-	let hbIntervalTimer: number | null = null;
+	let hbIntervalTimer: any = null;
 
 	// 计算行内样式对象 - 使用百分比位置，适配不同分辨率
 	const countDownIconStyle = computed(() => {
-		// 如果是普通看课的类型，不是直播间模式
-		if (examRoomConfigReactive.roomStyle == RoomStyleEnum.course) {
+		// 如果是拥有有积分的情况下，红包图标要往上调整位置
+		if (currentHb.value != null && (currentHb.value?.point > 0 || currentHb.value?.completePoint > 0)){
 			return {
-				bottom: `calc(env(safe-area-inset-bottom) + 60%)`,
-			};
-		} else if (examRoomConfigReactive.roomStyle == RoomStyleEnum.stream) {
-			return {
-				bottom: `calc(env(safe-area-inset-bottom) + 30%)`,
+				bottom: `calc(env(safe-area-inset-bottom) + 42%)`,
 			};
 		}
 		return {
-			bottom: `calc(env(safe-area-inset-bottom) + 30%)`,
+			bottom: `calc(env(safe-area-inset-bottom) + 32%)`,
 		};
 	});
 
 	// 计算行内样式对象 - 使用百分比位置，适配不同分辨率
 	const countDownPointIconStyle = computed(() => {
-		let distance = '-40px'
-		// 如果是普通看课的类型，不是直播间模式
-		if (examRoomConfigReactive.roomStyle == RoomStyleEnum.course) {
-			return {
-				bottom: `calc(env(safe-area-inset-bottom) + 50%)`,
-			};
-		} else if (examRoomConfigReactive.roomStyle == RoomStyleEnum.stream) {
-			return {
-				bottom: `calc(env(safe-area-inset-bottom) + 20%)`,
-			};
-		}
 		return {
-			bottom: `calc(env(safe-area-inset-bottom) + 20%)`,
+			bottom: `calc(env(safe-area-inset-bottom) + 42% - 65px)`,
 		};
 	});
 
@@ -238,7 +223,8 @@ export function useCountDownHB() {
 		// 检查是否还有红包
 		if (currentHbIndex.value >= hbMemberLevelGradeList.value.length) {
 			console.log("所有红包已显示完毕");
-			isHBShow.value = false;
+			currentHb.value = null
+			// isHBShow.value = false;
 			stopWatch()
 			return;
 		}
@@ -275,6 +261,7 @@ export function useCountDownHB() {
 					}
 
 					isHBPopupShow.value = true;
+					isPointCountDownPopupShow.value = false
 					// 如果是完播红包，则倒计时结束时，调用发积分接口
 					if (currentHb.value.hbType == 1) {
 						getCompletePointTask();
@@ -297,6 +284,7 @@ export function useCountDownHB() {
 			console.log(`红包 ${currentHbIndex.value + 1} 立即可点击领取`);
 
 			isHBPopupShow.value = true;
+			isPointCountDownPopupShow.value = false
 			// 如果是时长红包，则倒计时结束时，调用发积分接口
 			if (currentHb.value.hbType == 1) {
 				getCompletePointTask();
@@ -317,6 +305,7 @@ export function useCountDownHB() {
 	 */
 	const openHB = () => {
 		isHBPopupShow.value = true;
+		isPointCountDownPopupShow.value = false
 	};
 
 	/**
@@ -331,14 +320,14 @@ export function useCountDownHB() {
 		if (countdownTime.value > 0) {
 			isHBPopupShow.value = false;
 		} else {
-			isHBShow.value = false;
+			// isHBShow.value = false;
 			isHBPopupShow.value = false;
 
 			// 2秒后显示下一个红包
 			hbIntervalTimer = setTimeout(() => {
 				console.log("2秒后显示下一个红包");
 				showNextHb();
-			}, 2000);
+			}, 500);
 		}
 	};
 
