@@ -109,8 +109,18 @@
           </van-row>
         </view>
         <view v-else-if="showLogistics" class="commodity-message">
-          <van-row>
-            <view class="commodity-title">发货信息</view>
+          <van-row gutter="10" >
+            <!-- <view class="commodity-title">发货信息</view> -->
+             <van-col span="12">
+              <view class="commodity-title">发货信息</view> 
+            </van-col>
+            <van-col span="12">
+              <view class="logistics-right" style="float: right;color: #4BB0FF;font-size:26rpx;" @click="showModelClick(1)" v-if="getLogisticsChannels == 1" >
+                查看物流轨迹
+                <!--              <van-image width="28rpx" fit="contain" height="28rpx" src="../../../static/images/order/pull_down.png" />-->
+                <van-icon name="arrow" />
+              </view>
+            </van-col>
           </van-row>
           <van-row style="margin-top: 10rpx">
             <van-col span="6">
