@@ -8,7 +8,9 @@ export default function useLogisticsPlugin() {
             title: '加载中...',
             mask: true,
         })
-        GetOrderLogistics({orderCode,orderDetailPath}).then(res=>{
+        const params = {orderCode,orderDetailPath}
+        
+        GetOrderLogistics({data:params}).then(res=>{
             console.log(res,'waybillToken');
             if(!res) throw new Error('微信凭证为空')
             const wxResponse = JSON.parse(res)
@@ -16,13 +18,13 @@ export default function useLogisticsPlugin() {
             plugin.openWaybillTracking({
                 waybillToken
             });
+            uni.hideLoading();
         }).catch(err=>{
+            uni.hideLoading();
             uni.showToast({
                 title: `获取微信凭证失败：${err}`,
                 icon: 'none'
             })
-        }).finally(()=>{
-            uni.hideLoading();
         })
     }
     return {

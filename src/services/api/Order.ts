@@ -388,14 +388,12 @@ export async function GetRequestNo(){
     })
 }
 
-interface GetOrderLogisticsParams{
-    orderCode:string
-    orderDetailPath:string
-}
+
 /** 获取微信物流查询插件调用凭证 */
-export async function GetOrderLogistics(params:GetOrderLogisticsParams){
-    return JRequest.get<any>({
-        url:`${OrderApiEnum.GetOrderLogistics}?orderCode=${params.orderCode}&orderDetailPath=${params.orderDetailPath}`,
+export async function GetOrderLogistics(params){
+    return JRequest.post<any>({
+        url:`${OrderApiEnum.GetOrderLogistics}`,
+        params,
         requestConfig:{
             withToken:false
         }

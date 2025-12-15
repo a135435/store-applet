@@ -803,7 +803,7 @@ const PostConfirmSign = ()=>{
 // 物流详情弹窗
 const showModelClick = (num:number) =>{
   if (getLogisticsChannels.value == 1) {
-     getOrderLogistics(OrderData.value.code,`${routesMap[RouteName.OrderDetail].path}?orderCode=${OrderData.value.code}&placeOrder=${placeOrder.value}&isIntegral=${isIntegral.value}&shareOrder=${shareOrder.value}`)
+     getOrderLogistics(OrderData.value.code,`${routesMap[RouteName.OrderDetail].path}?orderCode=${OrderData.value.code}&placeOrder=${placeOrder.value}&isIntegral=${isIntegral.value}&shareOrder=${shareOrder.value ? shareOrder.value : ''}`)
      return
   }
   if (num){
@@ -946,7 +946,7 @@ onLoad(e => {
   getRectSizeInfo()
   placeOrder.value = e.placeOrder || '0'
   isIntegral.value = e.isIntegral || '0'
-  shareOrder.value = e.shareOrder
+  shareOrder.value = e?.shareOrder || ''
   confirmSign.value = e.confirmSign === 'true'
   id.value = e.merchant_trade_no?e.merchant_trade_no:e.orderCode
   if (confirmSign.value){
