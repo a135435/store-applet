@@ -140,7 +140,10 @@ async function handleAfterLogin() {
             if ((userStore.userInfo.dealerId && userStore.userInfo.groupMgrId && userStore.userInfo.groupMgrId !== '1000') || isAllowDrainageFlag) {
                 isShowCourseDetailRef.value = true
                 const dpStorage = createCacheStorage(CacheConfig.DPConfig)
-                const relationJumpApplet = JSON.parse(dpStorage.get('relationJumpAppletJson'))
+                let relationJumpApplet: any = {}
+                if (dpStorage.get('relationJumpAppletJson')){
+                  relationJumpApplet = JSON.parse(dpStorage.get('relationJumpAppletJson') || '')
+                }
                 if (!isEmpty(relationJumpApplet)) {
                   // 对象不为空
                   const keys = Object.keys(relationJumpApplet)
@@ -164,6 +167,11 @@ async function handleAfterLogin() {
                         url: RouteName.Demo,
                       });
                     }
+                  }else {
+                    // 设置跳转参数并显示弹窗
+                    navigateTo({
+                      url: RouteName.Demo,
+                    });
                   }
                 }else {
                   // 设置跳转参数并显示弹窗
