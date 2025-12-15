@@ -274,6 +274,7 @@ async function getGlobalConfigsFn() {
     // 设置商品价格是否仅会员可见
     systemStore.setIsShowPriceByVip(res.isShowPrice ?? false)
     systemStore.setIsVirtualProductAddress(res.isVirtualProductAddress ?? true)
+    systemStore.setLogisticsChannels(res.logisticsChannels ?? 1)
   } catch (error) {
     console.log('getGlobalConfigs error:',error)
   }
