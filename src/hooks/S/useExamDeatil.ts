@@ -517,7 +517,7 @@ export function useExamDetail() {
                 courseDetailReactive.activityId = resp.activityId || ''
                 courseDetailReactive.shareName = resp.shareName || '课程介绍'
                 courseDetailReactive.mchType = resp.mchType || 'old'
-                if(resp?.headVideoEntityId) {
+                if(resp?.headVideoEntityId && resp?.headVideoEntityId !== '0') {
                     courseDetailReactive.headVideoEntityId = resp.headVideoEntityId || ''
                     courseDetailReactive.warmUpVideoSrc = resp.cdnHeadVideoMediaPath;
                 }
