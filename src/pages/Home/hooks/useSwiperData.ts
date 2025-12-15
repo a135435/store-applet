@@ -58,8 +58,8 @@ export default function () {
 
     // 外部链接
     if (item.redirect === BannerTargetType.EXTERNAL_LINK && item.externalLink) {
-      if (item.externalLink.startsWith('QrLink_') || item.externalLink.substring(0, 3) == "sg_"){
-        handleExternalCourseLink(item.externalLink);
+      if (item.externalLink.startsWith('https://QrLink')){
+        handleExternalCourseLink(item.externalLink.replace('https://', ''));
       }else{
         handleExternalLink(item.externalLink);
       }
