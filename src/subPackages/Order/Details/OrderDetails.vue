@@ -380,7 +380,7 @@
       <view v-else-if="OrderData.status == OrderStatusEnum.WaitForReceiving && OrderData.isDisplayConfirmReceiptButton" class="details-operation" >
         <view class="details-button1" style="grid-template-columns: 1fr 1fr 1fr;" >
           <view class="right-button" style="grid-column: 3">
-            <van-button round type="primary" @click="buttonClick('请确认是否收到货物')">确认收货</van-button>
+            <van-button round type="primary" @click="buttonClick('请确认是否收到该货物')">确认收货</van-button>
           </view>
         </view>
       </view>
