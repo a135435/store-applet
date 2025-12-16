@@ -58,11 +58,27 @@ export default function () {
 
     // 外部链接
     if (item.redirect === BannerTargetType.EXTERNAL_LINK && item.externalLink) {
-      handleExternalLink(item.externalLink);
+      if (item.externalLink.startsWith('https://QrLink')){
+        handleExternalCourseLink(item.externalLink.replace('https://', ''));
+      }else{
+        handleExternalLink(item.externalLink);
+      }
       return;
     }
   };
-
+  /**
+   * 处理外部看课链接跳转
+   */
+  const handleExternalCourseLink = (url: string) => {
+    if (!url) return;
+    // 使用 uni-app 的跳转外部链接方法
+    uni.navigateTo({
+      url: `/subPackages/S/WebView/Check?state=${url}`,
+      fail: (err) => {
+        console.error('跳转外部链接失败:', err);
+      }
+    })
+  }
   /**
    * 处理外部链接跳转
    */

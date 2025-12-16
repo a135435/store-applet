@@ -72,18 +72,18 @@ export function useCountDownHB() {
 		// 如果是拥有有积分的情况下，红包图标要往上调整位置
 		if (currentHb.value != null && (currentHb.value?.point > 0 || currentHb.value?.completePoint > 0)){
 			return {
-				bottom: `calc(env(safe-area-inset-bottom) + 42%)`,
+				bottom: `calc(env(safe-area-inset-bottom) + 40% + 65px)`,
 			};
 		}
 		return {
-			bottom: `calc(env(safe-area-inset-bottom) + 32%)`,
+			bottom: `calc(env(safe-area-inset-bottom) + 40%)`,
 		};
 	});
 
 	// 计算行内样式对象 - 使用百分比位置，适配不同分辨率
 	const countDownPointIconStyle = computed(() => {
 		return {
-			bottom: `calc(env(safe-area-inset-bottom) + 42% - 65px)`,
+			bottom: `calc(env(safe-area-inset-bottom) + 40%)`,
 		};
 	});
 
@@ -304,6 +304,9 @@ export function useCountDownHB() {
 	 * 打开红包
 	 */
 	const openHB = () => {
+		if (isPointCountDownPopupShow.value){
+			return
+		}
 		isHBPopupShow.value = true;
 		isPointCountDownPopupShow.value = false
 	};
@@ -312,6 +315,9 @@ export function useCountDownHB() {
 	 * 打开积分倒计时
 	 */
 	const openPointCountDown = () => {
+		if (isHBPopupShow.value){
+			return
+		}
 		isPointCountDownPopupShow.value = true;
 	};
 
