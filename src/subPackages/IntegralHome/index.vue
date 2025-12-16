@@ -232,6 +232,7 @@ watch(() => integralBalance.value, (newV) => {
 import { useRectInfo } from "@/hooks"
 import { routesMap } from "@/routes/maps";
 import { RouteName } from "@/routes/enums/routeNameEnum";
+import { navigateBack } from "@/routes/utils/navigateUtils";
 const { rectInfo } = useRectInfo()
 onShareAppMessage(()=>{
     return {
@@ -249,7 +250,7 @@ const customStyle = computed(() => {
 })
 
 const arrowLeftHander = () => {
-    jumpSwitchUrl('User');
+    navigateBack()
 }
 
 const filterGoodsRef = ref(null)
