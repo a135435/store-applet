@@ -34,7 +34,9 @@ import { useCateData } from "@/pages/Category/hooks";
 import { storeToRefs } from "pinia";
 import { userInfoStore } from "@/stores/modules/user";
 const { jumpToUrl,jumpLaunchUrl, jumpSwitchUrl } = useCommon()
-const { token } = storeToRefs(userInfoStore())
+const { token } = storeToRefs(userInfoStore());
+import { navigateTo } from "@/routes/utils/navigateUtils";
+import { RouteName } from "@/routes/enums/routeNameEnum";
 interface Pannel {
     key: PannelKeys;
     name: string;
@@ -85,7 +87,9 @@ const catePannelData = ref<Pannel[]>([
 const handleNav = (key: PannelKeys) => {
     switch (key) {
         case 'integral':
-            jumpSwitchUrl('IntegralHome')
+            navigateTo({
+                url:RouteName.IntegralHome
+            })
             break;
         case 'perferentail':
             if (!token.value) {
