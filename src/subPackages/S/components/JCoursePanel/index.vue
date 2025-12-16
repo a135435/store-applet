@@ -142,7 +142,6 @@
         <StorePopup v-model:show="storePopupShowRef" :courseDetail="courseDetailReactive" ref="storePopupRef"></StorePopup>
 				<!-- 完播奖励红包 -->
 				<CountDownHbBtn
-					v-if="courseDetailReactive.videoCode"
 					@on-push-video-process="playHbAndPointChangeHandler"
 				/>
 <!--        <GoodsShelveModal v-model:show="storeShelveShowRef" :list="goodsDownList" @open="setStorePopupShowStatus(true)" />-->

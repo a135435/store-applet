@@ -115,7 +115,6 @@
                     </view>
                   <!-- 完播奖励红包 -->
                   <CountDownHbBtn
-                      v-if="courseDetailReactive.videoCode"
                       @on-push-video-process="playHbAndPointChangeHandler"
                   />
                 </view>
