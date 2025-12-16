@@ -75,6 +75,12 @@ export const prodConfig: PagesConfig = {
         routesMap[RouteName.AfterSaleDetail],
         routesMap[RouteName.OrderConfirm],
       ]),
+      "plugins": {
+            "logisticsPlugin": {
+                "version": "2.3.0",
+                "provider": "wx9ad912bf20548d92"
+            }
+      }
     },
     {
       root: "subPackages/PlaceOrder",

@@ -109,8 +109,18 @@
           </van-row>
         </view>
         <view v-else-if="showLogistics" class="commodity-message">
-          <van-row>
-            <view class="commodity-title">发货信息</view>
+          <van-row gutter="10" >
+            <!-- <view class="commodity-title">发货信息</view> -->
+             <van-col span="12">
+              <view class="commodity-title">发货信息</view> 
+            </van-col>
+            <van-col span="12">
+              <view class="logistics-right" style="float: right;color: #4BB0FF;font-size:26rpx;" @click="showModelClick(1)" v-if="getLogisticsChannels == 1" >
+                查看物流轨迹
+                <!--              <van-image width="28rpx" fit="contain" height="28rpx" src="../../../static/images/order/pull_down.png" />-->
+                <van-icon name="arrow" />
+              </view>
+            </van-col>
           </van-row>
           <van-row style="margin-top: 10rpx">
             <van-col span="6">
@@ -431,6 +441,7 @@ import {RouteName} from "@/routes/enums/routeNameEnum";
 import {useCommon} from "@/hooks";
 import {storeToRefs} from "pinia";
 import {userInfoStore} from "@/stores/modules/user";
+import {systemStore} from "@/stores/modules/system";
 import ToastBanner from "@/components/ToastBanner/index.vue";;
 import { routesMap } from '@/routes/maps';
 import { onShareAppMessage } from '@dcloudio/uni-app'
@@ -441,6 +452,8 @@ const { toViewPrescription } = useConfirmOrder()
 import { usePrescriptionOrderSteps } from "@/subPackages/Order/hooks/usePrescriptionOrderSteps";
 import chineseMedicineCard from "../components/ChineseMedicineCard.vue"
 import { PrescriptionDrugType } from "@/enum/prescriptionsEnum";
+import uselogisticsPlugin from "@/subPackages/Order/hooks/uselogisticsPlugin";
+const { getOrderLogistics } = uselogisticsPlugin()
 const { isShowPrescriptionSteps } = usePrescriptionOrderSteps();
 const { jumpToUrl } = useCommon()
 const { getRectSizeInfo, rectInfo } = userRectInfo()
@@ -537,6 +550,7 @@ const btn_status = ref<boolean>(true)
 const union = ref<boolean>(true)
 //token
 const { token } = storeToRefs(userInfoStore())
+const { getLogisticsChannels } = storeToRefs(systemStore())
 // 是否微信跳转
 const confirmSign = ref(false)
 const confirmData = ref({
@@ -795,6 +809,10 @@ const PostConfirmSign = ()=>{
 }
 // 物流详情弹窗
 const showModelClick = (num:number) =>{
+  if (getLogisticsChannels.value == 1) {
+     getOrderLogistics(OrderData.value.code,`${routesMap[RouteName.OrderDetail].path}?orderCode=${OrderData.value.code}&placeOrder=${placeOrder.value}&isIntegral=${isIntegral.value}&shareOrder=${shareOrder.value ? shareOrder.value : ''}`)
+     return
+  }
   if (num){
     if (step.value?.list.length<1){
       uni.showToast({
@@ -935,7 +953,7 @@ onLoad(e => {
   getRectSizeInfo()
   placeOrder.value = e.placeOrder || '0'
   isIntegral.value = e.isIntegral || '0'
-  shareOrder.value = e.shareOrder
+  shareOrder.value = e?.shareOrder || ''
   confirmSign.value = e.confirmSign === 'true'
   id.value = e.merchant_trade_no?e.merchant_trade_no:e.orderCode
   if (confirmSign.value){

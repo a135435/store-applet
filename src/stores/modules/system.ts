@@ -52,6 +52,8 @@ export interface SystemInterface {
     imgPrefix: string
     /** 入口链接 */
     entryUrl: string,
+  /** 物流渠道 1=微信官方 2=快递鸟 */
+  logisticsChannels:number
 }
 
 export const systemStore = defineStore(StoreNamesEnum.system, {
@@ -79,7 +81,8 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
         isEnablePayMember: false,
         isShowPriceByVip: true,
         isVirtualProductAddress: true,
-      };
+        logisticsChannels:1
+    };
     },
     actions: {
       setLimit(limit: boolean) {
@@ -149,7 +152,10 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
       setIsVirtualProductAddress(value: boolean) {
         this.isVirtualProductAddress = value;
       },
-    },
+      setLogisticsChannels(value: number) {
+      this.logisticsChannels = value;
+    }
+  },
     getters:{
       getIsShowIntegralStore:state=>{
         return state.isShowIntegralStore
@@ -191,7 +197,10 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
       getIsVirtualProductAddress: (state): boolean => {
         return state.isVirtualProductAddress;
       },
+      getLogisticsChannels: (state): number => {
+      return state.logisticsChannels;
     }
+  }
   });
   
   export function useSystemStoreWithoutSetup() {

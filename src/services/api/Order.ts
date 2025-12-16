@@ -25,6 +25,8 @@ const enum OrderApiEnum{
     PresConfirmOrder="/applet/order/confirmOrder/formulary",
     /** 刷新预下单信息 (confrimOrder接口返回的信息) */
     RefreshConfirmOrder="/order/confirmOrder/refresh",
+    /** 根据订单编号获取运单调用凭证（微信物流查询插件） */
+    GetOrderLogistics="/applet/order/getWaybillTokenByOrderCode",
 }
 
 // 售后相关
@@ -380,6 +382,18 @@ export async function PresConfirmOrder(params:string){
 export async function GetRequestNo(){
     return JRequest.get<string>({
         url:`${OrderApiEnum.GetRequestNo}?timestamp=${new Date().getTime()}`,
+        requestConfig:{
+            withToken:false
+        }
+    })
+}
+
+
+/** 获取微信物流查询插件调用凭证 */
+export async function GetOrderLogistics(params){
+    return JRequest.post<any>({
+        url:`${OrderApiEnum.GetOrderLogistics}`,
+        params,
         requestConfig:{
             withToken:false
         }
