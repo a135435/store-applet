@@ -403,14 +403,16 @@ export function useCountDownHB() {
 		}
 	}
 
-	// 监听nowVideoTimeRef.value变化，记录下当前视频已看了多少秒
-	const stopWatch = watch(() => nowVideoTimeRef.value, (newValue, oldValue) => {
-		if (Number(newValue) > Number(oldValue)) {
-			watchSec += 1;
-			console.log('最新的watchSec是====>', watchSec)
+	// 是否已经运行过完播之后的代码
+	let isAlreadyHandleAfterCompleteTime = false;
+	/** 到达完播之后*/
+	const afterCompleteTime = ()=>{
+		if (isAlreadyHandleAfterCompleteTime){
+			return
 		}
-		// 如果到了完播的时间，则再走一次流程，看看是不是有遗留的红包未使用
-		if (Number(newValue) >= completeTime){
+		// 如果到了完播的时间，则再走一次红包流程，
+		// 看看是不是有遗留的红包未使用，进行兜底。防止用户达到完播后领取不到红包
+		try{
 			hbMemberLevelGradeList.value = [];
 			currentHbIndex.value = -1;
 			countdownTime.value = 0;
@@ -424,6 +426,22 @@ export function useCountDownHB() {
 				countdownTimer = null;
 			}
 			startFinishWatchHbCountdown();
+		}catch (e){
+			console.log('完播之后处理发生错误')
+		}finally {
+			isAlreadyHandleAfterCompleteTime = true
+		}
+	}
+
+	// 监听nowVideoTimeRef.value变化，记录下当前视频已看了多少秒
+	const stopWatch = watch(() => nowVideoTimeRef.value, (newValue, oldValue) => {
+		if (Number(newValue) > Number(oldValue)) {
+			watchSec += 1;
+			console.log('最新的watchSec是====>', watchSec)
+		}
+		// 如果到了完播的时间，则再走一次流程，看看是不是有遗留的红包未使用
+		if (Number(newValue) >= completeTime){
+			afterCompleteTime()
 		}
 	})
 
