@@ -440,7 +440,7 @@ export function useCountDownHB() {
 			console.log('最新的watchSec是====>', watchSec)
 		}
 		// 如果到了完播的时间，则再走一次流程，看看是不是有遗留的红包未使用
-		if (Number(newValue) >= completeTime){
+		if (Number(newValue) >= (completeTime + 90)){
 			afterCompleteTime()
 		}
 	})
