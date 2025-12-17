@@ -56,7 +56,7 @@ export function useCountDownHB() {
 		),
 		10,
 	);
-	/** 缓存中的看课时间*/
+	/** 看课了多少时间*/
 	let watchSec = 0;
 	/** 红包时间倒计时时间列表*/
 	let hbMemberLevelGradeList = ref<HbTimeInfoListType[]>([]);
@@ -225,7 +225,7 @@ export function useCountDownHB() {
 			console.log("所有红包已显示完毕");
 			currentHb.value = null
 			// isHBShow.value = false;
-			stopWatch()
+			// stopWatch()
 			return;
 		}
 
@@ -267,7 +267,7 @@ export function useCountDownHB() {
 						getCompletePointTask();
 					}
 					// 如果是会员等级时长红包，则倒计时结束时，调用发积分接口
-					if (currentHb.value.hbType == 2 || currentHb.value.tplLevelId) {
+					if (currentHb.value.hbType == 2 || Number(currentHb.value.tplLevelId) > 0) {
 						receiveTimeHbRequestPost({
 							data: {
 								courseId: courseDetailReactive.id,
@@ -289,7 +289,7 @@ export function useCountDownHB() {
 			if (currentHb.value.hbType == 1) {
 				getCompletePointTask();
 			}
-			if (currentHb.value.hbType == 2 || currentHb.value.tplLevelId) {
+			if (currentHb.value.hbType == 2 || Number(currentHb.value.tplLevelId) > 0) {
 				receiveTimeHbRequestPost({
 					data: {
 						courseId: courseDetailReactive.id,
@@ -408,6 +408,22 @@ export function useCountDownHB() {
 		if (Number(newValue) > Number(oldValue)) {
 			watchSec += 1;
 			console.log('最新的watchSec是====>', watchSec)
+		}
+		// 如果到了完播的时间，则再走一次流程，看看是不是有遗留的红包未使用
+		if (Number(newValue) >= completeTime){
+			hbMemberLevelGradeList.value = [];
+			currentHbIndex.value = -1;
+			countdownTime.value = 0;
+			currentHb.value = null;
+			if (hbIntervalTimer) {
+				clearTimeout(hbIntervalTimer);
+				hbIntervalTimer = null;
+			}
+			if (countdownTimer) {
+				clearInterval(countdownTimer);
+				countdownTimer = null;
+			}
+			startFinishWatchHbCountdown();
 		}
 	})
 

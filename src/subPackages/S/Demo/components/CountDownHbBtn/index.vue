@@ -372,7 +372,7 @@ const {
 // 处理点击 开心收下
 const handleClickReceiveHB = () => {
 	clickReceiveHB();
-	emits("onPushVideoProcess", MediaEventEnum.truthlyStop);
+	// emits("onPushVideoProcess", MediaEventEnum.truthlyStop);
 };
 
 const imgSrc = computed(() => {
