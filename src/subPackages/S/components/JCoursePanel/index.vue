@@ -293,9 +293,9 @@ function playEventChange(type: MediaEventEnum, value?: string) {
 }
 
 // 领取红包或者积分时，发送锚点数据
-function playHbAndPointChangeHandler(type:MediaEventEnum,value?:string){
+function playHbAndPointChangeHandler(type:MediaEventEnum,value?:number){
 	let  PlayStatusReactive = JMediaRef.value?.getPlayStatusReactive();
-	emits('playEventChange',type,PlayStatusReactive?.nowTime);
+	emits('playEventChange',type,value ? value : PlayStatusReactive?.nowTime);
 }
 
 const ellipsisTitle = computed(() => {

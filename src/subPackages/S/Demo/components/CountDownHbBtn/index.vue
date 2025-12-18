@@ -1,6 +1,6 @@
 <template>
 	<view class="countDownHB">
-		<view class="hb-icon" v-if="isHBShow" :style="countDownIconStyle">
+		<view class="hb-icon" v-if="isHBShow && Number(currentHb?.money) > 0" :style="countDownIconStyle">
 			<view class="down-icon-wrapper">
 <!--				<view class="hbFont" @click="openHB">红包</view>-->
 				<img :src="CountDownHB" alt="" class="down-icon" @click="openHB"/>
@@ -339,6 +339,8 @@ import {useExamStat} from "@/subPackages/S/components/JMedia/hooks/useExamState"
 import {isNullOrUnDef} from "@/utils/isUtils";
 import {navigateTo} from "@/routes/utils/navigateUtils";
 import {RouteName} from "@/routes/enums/routeNameEnum";
+import { getWatchSeconds } from '@/services/api/S/stream';
+import {useExamDetail} from "@/hooks/S/useExamDeatil"
 
 
 interface CountDownHbBtnProps {
@@ -346,7 +348,7 @@ interface CountDownHbBtnProps {
 }
 
 interface CountDownTimeEmits {
-	(e: "onPushVideoProcess", type: MediaEventEnum, value?: string): void;
+	(e: "onPushVideoProcess", type: MediaEventEnum, value?: string | number): void;
 }
 
 const props = defineProps<CountDownHbBtnProps>();
@@ -354,6 +356,37 @@ const props = defineProps<CountDownHbBtnProps>();
 const emits = defineEmits<CountDownTimeEmits>();
 
 const {nowVideoTimeRef} = useExamStat()
+
+
+const {courseDetailReactive, examRoomConfigReactive} = useExamDetail();
+
+const countDownHbCallback = async () => {
+	// 如果是完播红包，则领取红包时锚点是这样发的
+	if (currentHb.value.hbType == 1 && Number(currentHb.value?.money) > 0) {
+		const finishDuration = courseDetailReactive.playType === 0 ? Math.ceil(courseDetailReactive.duration * (examRoomConfigReactive.periodPercent / 100)):courseDetailReactive.completionTime
+		let sendSeconds = finishDuration % examRoomConfigReactive.ongoingTimeSecond + examRoomConfigReactive.ongoingTimeSecond;
+		try {
+			const resp = await getWatchSeconds({
+				createBy: examRoomConfigReactive.userId,
+				courseId: courseDetailReactive.id
+			})
+			if (resp) {
+				const watchSeconds = Number(resp)
+				let _timeDifference = Math.round(completeTime) - watchSeconds
+				// 如果领取红包的时候，离完播时间小于5分钟，就给他添加时间差作为锚点数据
+				if (_timeDifference <= 300 && _timeDifference > 0) {
+					sendSeconds = _timeDifference
+				}
+			}
+		} catch (e) {
+			
+		}
+		emits("onPushVideoProcess", MediaEventEnum.receiveRedPacket, Number(sendSeconds + 10));
+	} else if(currentHb.value.hbType == 2) {
+		// 如果是会员等级时长红包，则领取红包时，锚点是这样发的
+		emits("onPushVideoProcess", MediaEventEnum.stop);
+	}
+}
 
 const {
 	isHBShow,
@@ -374,7 +407,7 @@ const {
 	startHbSequenceCountDown,
 	formatSecondToTime,
 	formatTimeToFull,
-} = useCountDownHB();
+} = useCountDownHB(countDownHbCallback);
 
 // 处理点击 开心收下
 const handleClickReceiveHB = () => {

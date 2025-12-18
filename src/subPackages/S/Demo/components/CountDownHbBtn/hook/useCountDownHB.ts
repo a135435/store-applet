@@ -9,6 +9,7 @@ import {useExamSystemVar} from '@/subPackages/S/Demo/hooks/useExamSystemVar';
 import {PointRuleTypeEnum, videoCompletion} from '@/services/api/S/points';
 import type {JPointsNoticeV2TypeEnum} from "@/subPackages/S/components/JPointNoticeV2/type";
 import {useExamStat} from "@/subPackages/S/components/JMedia/hooks/useExamState";
+import {isFunction} from "@/utils/S/isUtils";
 
 interface HbTimeInfoListType {
 	isAvailability: number; // 红包是否可用
@@ -26,7 +27,7 @@ interface HbCountdownResponseType {
 	hbTimeInfoList: HbTimeInfoListType[];
 }
 
-export function useCountDownHB() {
+export function useCountDownHB(callBack?: Function) {
 	const userStore = useUserStore();
 
 	const { courseDetailReactive, examRoomConfigReactive } = useExamDetail();
@@ -280,6 +281,13 @@ export function useCountDownHB() {
 		if (countdownTime.value > 0) {
 			countdownTimer = setInterval(() => {
 				countdownTime.value--;
+
+				// 如果是等于5秒的时候,则启动回调
+				if (Math.round(countdownTime.value) == 5) {
+					if (callBack && isFunction(callBack)) {
+						callBack();
+					}
+				}
 
 				// 倒计时结束时
 				if (countdownTime.value <= 0) {

@@ -760,6 +760,17 @@ async function handlePlayStatusChange(type:MediaEventEnum,value?:string){
             //     examAnswerStatusReactive.isRepeatPlay = true
             // }
         }
+				// 红包领取事件，发送锚点
+				else if(type == MediaEventEnum.receiveRedPacket){
+					try{
+						// 
+						var _lastDuration = Number(value);
+						await pushVideoProcess(VideoProcessPlayFlagEnum.ongoing,_lastDuration)
+					}
+					catch(e){
+						
+					}
+				}
     }
     catch(e){
         console.log('pushVideoProcess error: ',e);

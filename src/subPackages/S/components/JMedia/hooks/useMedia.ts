@@ -13,7 +13,8 @@ export const enum MediaEventEnum{
     playing='playing',
     fullScreen='fullScreen',
     truthlyStop='truthlyStop',
-    streamInit='streamInit'
+    streamInit='streamInit',
+    receiveRedPacket='receiveRedPacket', // 领取红包事件
 }
 
 export type MediaProps = {
