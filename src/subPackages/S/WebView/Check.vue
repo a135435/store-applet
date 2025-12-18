@@ -12,7 +12,7 @@
                     <text class="popup-title">提示</text>
                 </view>
                 <view class="popup-body">
-                    <text class="popup-message">是否跳转至看课小程序？</text>
+                    <text class="popup-message">是否跳转</text>
                 </view>
                 <view class="popup-footer">
                     <button class="confirm-btn" @click="navigateToMiniProgram">确定</button>
