@@ -274,7 +274,7 @@
               <view class="commodity-desc pay">{{ OrderData.code }}</view>
             </van-col>
           </van-row>
-          <van-row v-if="OrderData.attribute == 2 && OrderData.customerAddressDTO.name">
+          <van-row v-if="OrderData.attribute == 2 && OrderData.customerAddressDTO?.name">
             <van-col span="6">
               <view class="commodity-name">联系人</view>
             </van-col>
@@ -282,7 +282,7 @@
               <view class="commodity-desc pay">{{ OrderData.customerAddressDTO.name}}</view>
             </van-col>
           </van-row>
-          <van-row v-if="OrderData.attribute == 2 && OrderData.customerAddressDTO.mobile">
+          <van-row v-if="OrderData.attribute == 2 && OrderData.customerAddressDTO?.mobile">
             <van-col span="6">
               <view class="commodity-name">手机号码</view>
             </van-col>
@@ -290,7 +290,7 @@
               <view class="commodity-desc pay">{{ OrderData.customerAddressDTO.mobile }}</view>
             </van-col>
           </van-row>
-          <van-row v-if="OrderData.attribute == 2 && OrderData.customerAddressDTO.csWxNickname">
+          <van-row v-if="OrderData.attribute == 2 && OrderData.customerAddressDTO?.csWxNickname">
             <van-col span="6">
               <view class="commodity-name">微信昵称</view>
             </van-col>
