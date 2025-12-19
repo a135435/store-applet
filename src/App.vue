@@ -434,6 +434,7 @@ async function getGlobalConfigsFn() {
     systemStore.setIsShowPriceByVip(res.isShowPrice ?? false)
     systemStore.setIsVirtualProductAddress(res.isVirtualProductAddress ?? true)
     systemStore.setLogisticsChannels(res.logisticsChannels ?? 1)
+    systemStore.setIsMedicalModuleShow(res.isMedicalModuleShow || false)
   } catch (error) {
     console.log('getGlobalConfigs error:',error)
   }
