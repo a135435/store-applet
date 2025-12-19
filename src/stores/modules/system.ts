@@ -54,6 +54,8 @@ export interface SystemInterface {
     entryUrl: string,
   /** 物流渠道 1=微信官方 2=快递鸟 */
   logisticsChannels:number
+  /** 是否显示医疗模块 */
+  isMedicalModuleShow:boolean;
 }
 
 export const systemStore = defineStore(StoreNamesEnum.system, {
@@ -81,7 +83,8 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
         isEnablePayMember: false,
         isShowPriceByVip: true,
         isVirtualProductAddress: true,
-        logisticsChannels:1
+        logisticsChannels:1,
+        isMedicalModuleShow:false
     };
     },
     actions: {
@@ -153,8 +156,11 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
         this.isVirtualProductAddress = value;
       },
       setLogisticsChannels(value: number) {
-      this.logisticsChannels = value;
-    }
+        this.logisticsChannels = value;
+      },
+      setIsMedicalModuleShow(value:boolean){
+          this.isMedicalModuleShow = value
+      }
   },
     getters:{
       getIsShowIntegralStore:state=>{
@@ -185,12 +191,12 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
       // 新增：获取价格是否仅会员可见
       getIsShowPrice: (state): boolean => {
         const userStore = userInfoStore();
-        
+
         // 如果未启用付费会员功能，或者价格不对会员设限，则始终可见
         if (!state.isEnablePayMember || !state.isShowPriceByVip) {
           return true;
         }
-        
+
         // 启用会员功能且价格仅会员可见时，检查用户会员状态
         return userStore.isVip;
       },
@@ -202,8 +208,7 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
     }
   }
   });
-  
+
   export function useSystemStoreWithoutSetup() {
     return systemStore(stores);
   }
-  

@@ -27,7 +27,9 @@ import storeIcon from "@/static/images/home/store.png";
 import { useCommon } from "@/hooks";
 import { storeToRefs } from "pinia";
 import { userInfoStore } from "@/stores/modules/user";
+import {systemStore} from "@/stores/modules/system";
 const { token } = storeToRefs(userInfoStore())
+const { isMedicalModuleShow } = storeToRefs(systemStore());
 type Color = "#3582F6" | "#34CA8F" | "#F85158" | "#9695FF" | '#3582F7';
 export type ServerKeys = "consult" | "selfTest" | "ContentArticle" | "Cate";
 interface Server {
@@ -77,7 +79,7 @@ const serverData = ref<Server[]>([
         nameColor: "#F85158",
         subNameColor: '#F85158',
     },
-])
+]).value.filter(item => (isMedicalModuleShow.value || (item.key !== 'consult' && item.key !== 'selfTest')));
 const handleNav = (key: ServerKeys) => {
     switch (key) {
         case 'consult':
