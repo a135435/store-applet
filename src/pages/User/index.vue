@@ -157,7 +157,7 @@ const { setSelectedTabKey, setTabbarDisplay } = useTabbar();
 const { presentLevel, isUseLevel } = useLevel();
 const userStore = useUserInfoStoreWithoutSetup();
 const { info: _userInfo, token } = storeToRefs(userStore);
-const { getStoreType, isUsingDistribution, storeType, isAfterSaleEnabled } = storeToRefs(
+const { getStoreType, isUsingDistribution, storeType, isAfterSaleEnabled, isMedicalModuleShow } = storeToRefs(
   systemStore()
 );
 const {createMessageError,createMessageWarning} = useMessages()
@@ -284,28 +284,28 @@ const serviceItems = computed(() => [
     name: "问诊单",
     url: RouteName.ListOfMedicalConsultations,
     count: 0,
-    isShow: storeType.value === StoreTypeEnum.medicine,
+    isShow: storeType.value === StoreTypeEnum.medicine && isMedicalModuleShow,
   },
   {
     img: "../../static/images/user/myRecipe.png",
     name: "处方单",
     url: RouteName.ListOfPrescriptions,
     count: 0,
-    isShow: storeType.value === StoreTypeEnum.medicine,
+    isShow: storeType.value === StoreTypeEnum.medicine && isMedicalModuleShow,
   },
   {
     img: "../../static/images/user/MyDoctor.png",
     name: "我的医生",
     url: RouteName.MyDoctorList,
     count: 0,
-    isShow: storeType.value === StoreTypeEnum.medicine,
+    isShow: storeType.value === StoreTypeEnum.medicine && isMedicalModuleShow,
   },
   {
     img: "../../static/images/user/MyAppointment.png",
     name: "我的预约",
     url: RouteName.MyAppointment,
     count: 0,
-    isShow: storeType.value === StoreTypeEnum.medicine,
+    isShow: storeType.value === StoreTypeEnum.medicine && isMedicalModuleShow,
   },
   {
     img: "../../static/images/user/drugTaker.png",

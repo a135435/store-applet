@@ -40,6 +40,8 @@ export interface SystemInterface{
     isAfterSaleEnabled:boolean
     /** 内容类型 */
     homepageDisplayContent:string,
+    /** 是否显示医疗模块 */
+    isMedicalModuleShow:boolean
 }
 export const systemStore = defineStore(StoreNamesEnum.system, {
     state: ():SystemInterface => {
@@ -60,7 +62,8 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
         isAudit:false,
         isAddIdNo:true,
         isAfterSaleEnabled:false,
-        homepageDisplayContent:''
+        homepageDisplayContent:'',
+        isMedicalModuleShow:false
       };
     },
     actions: {
@@ -119,6 +122,9 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
       },
       setHomepageDisplayContent(value:string){
         this.homepageDisplayContent = value
+      },
+      setIsMedicalModuleShow(value:boolean){
+        this.isMedicalModuleShow = value
       }
     },
     getters:{

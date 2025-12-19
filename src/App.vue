@@ -430,6 +430,7 @@ async function getGlobalConfigsFn() {
     systemStore.setStoCsDrugUserIdnoRadio(res.isAddIdNo??true)
     systemStore.setIsAfterSaleEnabled(res.isAfterSaleEnabled)
     systemStore.setHomepageDisplayContent(res.homepageDisplayContent)
+    systemStore.setIsMedicalModuleShow(res.isMedicalModuleShow || false)
   } catch (error) {
     console.log('getGlobalConfigs error:',error)
   }
