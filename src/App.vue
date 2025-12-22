@@ -276,7 +276,7 @@ async function getGlobalConfigsFn() {
     systemStore.setIsVirtualProductAddress(res.isVirtualProductAddress ?? true)
     systemStore.setLogisticsChannels(res.logisticsChannels ?? 1)
     systemStore.setIsMedicalModuleShow(res.isMedicalModuleShow || false)
-    systemStore.setIsRefundRevokeEnable(res.isRefundRevokeEnable || true)
+    systemStore.setIsRefundRevokeEnable(res.isRefundRevokeEnable ?? true)
   } catch (error) {
     console.log('getGlobalConfigs error:',error)
   }
