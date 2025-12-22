@@ -520,7 +520,7 @@ export default function () {
                     payedMoney:data.payedMoney,
                     cashOnDelivery:data.cashOnDelivery,
                     onlinePayment:data.onlinePayment,
-                    mobile:data.customerAddressDTO.mobile
+                    mobile:data.customerAddressDTO?.mobile || ''
                 }
                 jumpToUrl('RefundDetails',{data:encodeURIComponent(JSON.stringify(json))})
                 break

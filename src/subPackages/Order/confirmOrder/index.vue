@@ -359,15 +359,17 @@ const payFn = async () => {
 		return;
 	}
 	// 虚拟商品 开启虚拟商品确认订单录入信息时校验参数
-	if (goodsData.value[0]?.isVirtual == 1 && systemStore.getIsVirtualProductAddress ) {
-		if (!defaultAddress.name || !defaultAddress.csWxNickname || !defaultAddress.mobile) {
-			form_static.value = false;
-			await uni.showToast({ title: `请完善订单信息`, mask: true, icon: "none", });
-			return;
-		}
-		if (!errors.csWxNickname || !errors.mobile || !errors.name) {
-			await uni.showToast({ title: `请输入正确的基本信息`, mask: true, icon: "none", });
-			return;
+	if (goodsData.value[0]?.isVirtual == 1) {
+		if ( systemStore.getIsVirtualProductAddress ) {
+			if (!defaultAddress.name || !defaultAddress.csWxNickname || !defaultAddress.mobile) {
+				form_static.value = false;
+				await uni.showToast({ title: `请完善订单信息`, mask: true, icon: "none", });
+				return;
+			}
+			if (!errors.csWxNickname || !errors.mobile || !errors.name) {
+				await uni.showToast({ title: `请输入正确的基本信息`, mask: true, icon: "none", });
+				return;
+			}
 		}
 	} else {
 		if (!isDefaultAddress.value) {
