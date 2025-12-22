@@ -56,6 +56,8 @@ export interface SystemInterface {
   logisticsChannels:number
   /** 是否显示医疗模块 */
   isMedicalModuleShow:boolean;
+  /** 是否支持撤销退款申请 */
+  isRefundRevokeEnable: boolean;
 }
 
 export const systemStore = defineStore(StoreNamesEnum.system, {
@@ -84,7 +86,8 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
         isShowPriceByVip: true,
         isVirtualProductAddress: true,
         logisticsChannels:1,
-        isMedicalModuleShow:false
+        isMedicalModuleShow:false,
+      isRefundRevokeEnable: false,
     };
     },
     actions: {
@@ -158,9 +161,12 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
       setLogisticsChannels(value: number) {
         this.logisticsChannels = value;
       },
-      setIsMedicalModuleShow(value:boolean){
-          this.isMedicalModuleShow = value
-      }
+    setIsMedicalModuleShow(value:boolean){
+        this.isMedicalModuleShow = value
+    },
+    setIsRefundRevokeEnable(value: boolean) {
+      this.isRefundRevokeEnable = value;
+    }
   },
     getters:{
       getIsShowIntegralStore:state=>{
@@ -205,6 +211,9 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
       },
       getLogisticsChannels: (state): number => {
       return state.logisticsChannels;
+    },
+    getIsRefundRevokeEnable: (state): boolean => {
+      return state.isRefundRevokeEnable;
     }
   }
   });
