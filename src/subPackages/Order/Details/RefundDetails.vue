@@ -281,7 +281,8 @@ const save = () => {
       orderCode: order.value.code,
       type: Number(form.value.type),
       reason: Number(form.value.reason),
-      refundAmount: Number(((form.value.refundAmount.replace('￥', '')) * 100).toFixed(2))
+      refundAmount: Number(((form.value.refundAmount.replace('￥', '')) * 100).toFixed(2)),
+      refund:order.value.status == 3 || order.value.status == 4 ? 1 : 0
     }
   }).then(e=>{
     // 消息订阅注释
@@ -319,7 +320,9 @@ const save = () => {
 }
 
 onLoad(e=>{
-  order.value = JSON.parse(decodeURIComponent(e.data))
+  order.value = JSON.parse(decodeURIComponent(e.data));
+  console.log(order,'order');
+  
   getMyMobile().then(e=>{
     form.value.phone = e
   })

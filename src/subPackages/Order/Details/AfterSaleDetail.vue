@@ -220,7 +220,7 @@
       <view class="details-operation">
         <view class="details-button1" style="grid-template-columns: 1fr 1fr 1fr;">
           <view class="left-button" style="grid-column: 3">
-            <van-button v-if="afterSaleStatic[afterSale.state].Cancel" round type="default" @click="buttonClick('请确认是否撤消售后单申请')">撤消申请</van-button>
+            <van-button v-if="afterSaleStatic[afterSale.state].Cancel && systemStore.getIsRefundRevokeEnable" round type="default" @click="buttonClick('请确认是否撤消售后单申请')">撤消申请</van-button>
             <van-button v-else-if="afterSaleStatic[afterSale.state].Del" round type="default" @click="buttonClick('请确认是否删除售后单')">删除</van-button>
           </view>
         </view>
@@ -250,6 +250,8 @@ import type {afterSaleObj} from "@/subPackages/Order/hooks/type";
 import {userInfoStore} from "@/stores/modules/user";
 import {CustomerOperation} from "@/subPackages/Order/hooks/showConfigEum";
 import ToastBanner from "@/components/ToastBanner/index.vue";
+import { useSystemStoreWithoutSetup } from "@/stores/modules/system";
+const systemStore = useSystemStoreWithoutSetup();
 const {afterSaleStatic,typeStr,reasonStr,AfterSaleRecordDTO} = detail()
 const {Order_Time, productStr, jumpClick} = order()
 const { jumpToUrl } = useCommon()
