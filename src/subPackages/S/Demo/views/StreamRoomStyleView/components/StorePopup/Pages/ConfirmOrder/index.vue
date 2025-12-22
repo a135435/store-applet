@@ -348,21 +348,23 @@ watch(() => props.pageParams, (e) => {
 }, { immediate: true })
 
 const payFn = () => {
-    if (goodsData.value[0]?.isVirtual == 1 && systemStore.getIsVirtualProductAddress ) {
-        if (!defaultAddress.name || !defaultAddress.csWxNickname || !defaultAddress.mobile) {
-            form_static.value = false;
-            uni.showToast({
-                title: '请完善订单信息',
-                icon: 'none',
-            })
-            return;
-        }
-        if (!errors.csWxNickname || !errors.mobile || !errors.name) {
-            uni.showToast({
-                title: '请输入正确的基本信息',
-                icon: 'none',
-            })
-            return;
+    if (goodsData.value[0]?.isVirtual == 1  ) {
+        if (systemStore.getIsVirtualProductAddress) {
+            if (!defaultAddress.name || !defaultAddress.csWxNickname || !defaultAddress.mobile) {
+                form_static.value = false;
+                uni.showToast({
+                    title: '请完善订单信息',
+                    icon: 'none',
+                })
+                return;
+            }
+            if (!errors.csWxNickname || !errors.mobile || !errors.name) {
+                uni.showToast({
+                    title: '请输入正确的基本信息',
+                    icon: 'none',
+                })
+                return;
+            }
         }
     } else {
         if (!isDefaultAddress.value) {
