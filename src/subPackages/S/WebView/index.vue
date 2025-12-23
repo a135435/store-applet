@@ -77,6 +77,9 @@ onShow((options) => {
   console.log(appId)
   state.value = ''
   console.log(userStore.officialState.officalAuthMap)
+  if (options?.pay === 'true') {
+    return;
+  }
   if (userStore.officialState.courseDto && userStore.officialState.courseDto.playType == 1) {
     srcRef.value = `${userStore.officialState.subDomain?userStore.officialState.subDomain:userStore.officialState.domain}/c?state=${userStore.officialState.state}`
     state.value = userStore.officialState.state

@@ -170,11 +170,17 @@ const showBackIcon = ref(true)
 const arrowLeftHander = () => {
     if (isLiveStream.value) {
         const miniProgramState = dpStorage.get('miniProgramState')
+        // redirectTo({
+        //     url: RouteName.Demo,
+        //     props: {
+        //         state: miniProgramState,
+        //     }
+        // })
         redirectTo({
-            url: RouteName.Demo,
-            props: {
-                state: miniProgramState,
-            }
+          url: RouteName.SWebView,
+          props: {
+            pay: 'true',
+          }
         })
         return
     }
