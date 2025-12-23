@@ -115,6 +115,10 @@ function getSPlatformPrefix(){
     const dpStorage = createCacheStorage(CacheConfig.DPConfig)
     return dpStorage.get('api')
   }
+  else if(key == 'dpComsDimain'){
+    const dpDomainStorage = createCacheStorage(CacheConfig.DpCosDomainApi)
+    return dpDomainStorage.get()
+  }
   else{
     if(isProd){
       if(key && SApiMap[key]){
@@ -215,9 +219,20 @@ function getDPUrl(url:string){
   const PROFIX = getDPPrefix()
   return `${PROFIX}${url}`;
 }
-
-
-
+function dpCosDomainfix(){
+  const PROFIX = getSPlatformPrefix();
+  return PROFIX
+}
+function getdpCosDomainfix(url:string){
+  const PROFIX = dpCosDomainfix();
+  console.log(PROFIX,'PROFIX');
+  if(PROFIX){
+    return `${PROFIX}${url}`;
+  }else{
+    return `${import.meta.env.VITE_CUSTTOMER_CS_DOMIAN_API}${url}`
+  }
+  
+}
 export {
   parseUrlParams, 
   getURLPrefix,
@@ -233,6 +248,8 @@ export {
   getNewsImgUrl,
   getDPPrefix,
   getDPUrl,
-  sPlatformUrlWithStoreToken
+  sPlatformUrlWithStoreToken,
+  dpCosDomainfix,
+  getdpCosDomainfix
 };
 

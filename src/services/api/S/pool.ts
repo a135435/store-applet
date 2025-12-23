@@ -5,14 +5,13 @@ import { createCacheStorage } from "@/utils/cache/storage";
 import { CacheConfig } from "@/utils/cache/Sconfig";
 import { isString } from "@/utils/isUtils";
 import { isProdEnv } from "@/utils/envUtils";
-import { sPlatformUrl } from "@/utils/S/urlUtils";
-
-
+import { sPlatformUrl,getdpCosDomainfix } from "@/utils/S/urlUtils";
 
 const enum PoolApiEnum {
   createPoolLink = "/url/create",
   createDPMiniProgramLink = '/create/appletLink',
-  createDPMiniProgramQRCOde = '/create/generateQrCode'
+  createDPMiniProgramQRCOde = '/create/generateQrCode',
+  newSendLog= "/oauth/complaintRecord/add"
 }
 
 export const enum DPScene{
@@ -125,4 +124,10 @@ export async function getPoolLink(params:GetPoolLinkProps_stream) {
       withToken: true,
     },
   });
+}
+export async function newSndComplain(apiPrefix,params) {
+    return JRequest.post({
+        url: getdpCosDomainfix(PoolApiEnum.newSendLog),
+        params:params,
+    });
 }

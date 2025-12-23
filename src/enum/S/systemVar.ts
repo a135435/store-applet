@@ -96,4 +96,8 @@ export const enum SystemVarEnum{
     mpWatchSwitch = 'MINI_PROGRAM_WATCH_SWITCH',
          /**小程序页面路径 */
     mpPath='MINI_PROGRAM_PAGE_PATH',
+    /**中台域名 */
+    CustomerCsDomain= 'CUSTOMER_CS_DOMAIN',
+    /**中台域名APP_ID */
+    CustomerCsAppID = 'CUSTOMER_CS_APP_ID_',
 }

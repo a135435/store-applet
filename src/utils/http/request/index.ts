@@ -3,7 +3,7 @@ import {_logoutHandler, logoutWxApp} from "@/utils/accountUtils";
 import { isObject, isArray, isNullOrUnDef, isEmpty } from "@/utils/isUtils";
 import { getBasicPlatformPrefix } from "@/utils/urlUtils";
 import type { RequestConfig } from "./type";
-import { getDPPrefix, getSPlatformPrefix } from "@/utils/S/urlUtils";
+import { getDPPrefix, getSPlatformPrefix,dpCosDomainfix } from "@/utils/S/urlUtils";
 import { useUserStoreWithoutSetup } from "@/stores/S/user";
 import { encryption } from "@/utils/S/crypto";
 import { getLoginCode } from "@/utils/wxSdkUtils/account";
@@ -58,6 +58,7 @@ export class Request {
           const _token = userStore.token;
           const basicPrefix = getBasicPlatformPrefix();
           const dpPrefix = getDPPrefix()
+          const dpCosDomain = dpCosDomainfix()
           const sPrefix = getSPlatformPrefix()
           console.log(args.requestConfig)
           if (!args.requestConfig.withToken) {
@@ -78,7 +79,7 @@ export class Request {
               ...args.requestConfig.extendHeaders,
             };
           }
-          if (!args.url.includes(basicPrefix) &&!args.url.includes(sPrefix) && !args.url.includes(dpPrefix) ) {
+          if (!args.url.includes(basicPrefix) &&!args.url.includes(sPrefix) && !args.url.includes(dpPrefix) && !args.url.includes(dpCosDomain) ) {
             args.url = `${this.options.baseUrl}${args.url}`;
           }
         } catch (e) {

@@ -140,6 +140,7 @@
             @answerSubmit="answerSubmit"
         />
     </div>
+    <ComplainBtn />
     </JLoadingWrapper>
     <JAnswerPointAndHbPopup ref="JAnswerPointAndHbPopupRef" />
 
@@ -181,7 +182,7 @@ import { RoleTypeEnum } from '@/enum/S/role';
 import { useExamStat } from '@/subPackages/S/components/JMedia/hooks/useExamState';
 import { useLocalTimeCalibration } from './hooks/useLocalTimeCalibration';
 import { useAnswerStatus } from './hooks/useAnswerStatus';
-
+import ComplainBtn from "./components/ComplainBtn/index.vue";
 import { useComment } from './components/CourseCommentWrapper/hooks/useComment';
 import {JAnswerPointAndHbTypeEnum} from "@/subPackages/S/components/JAnswerPointAndHbPopup/type";
 /** 相关组件 */
@@ -1376,5 +1377,12 @@ onShow(()=>{
 }
 ::v-deep .van-cell{
   background-color: unset;
+}
+:deep(.van-cell::after){
+    border: none !important;
+}
+:deep(.inputStyle .van-button){
+    font-size: 36rpx;
+    font-weight: bold;
 }
 </style>
