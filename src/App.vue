@@ -260,15 +260,19 @@ async function getGlobalConfigsFn() {
     systemStore.setStoCsDrugUserIdnoRadio(res.isAddIdNo??true)
     systemStore.setIsAfterSaleEnabled(res.isAfterSaleEnabled)
     systemStore.setHomepageDisplayContent(res.homepageDisplayContent)
-    const data = await getListColumnName()
-    sgUserStore.officialState.listColumnName = data.wxappList
-    sgUserStore.officialState.domain = data.domain
-    const {api,config,...officalAuthMap} = await getInfoLogin()
-    sgUserStore.officialState.officalAuthMap = officalAuthMap
-    dpStorage.set({
-      api,
-      officalAuthMap
-    })
+    try {
+      const data = await getListColumnName()
+      sgUserStore.officialState.listColumnName = data.wxappList
+      sgUserStore.officialState.domain = data.domain
+      const {api,config,...officalAuthMap} = await getInfoLogin()
+      sgUserStore.officialState.officalAuthMap = officalAuthMap
+      dpStorage.set({
+        api,
+        officalAuthMap
+      })
+    }catch (e) {
+      console.log("课程列表接口报错:", e)
+    }
     // 是否启用付费会员
     systemStore.setIsPayMemberEnabled(res.isPayMemberEnabled ?? false)
     // 设置商品价格是否仅会员可见

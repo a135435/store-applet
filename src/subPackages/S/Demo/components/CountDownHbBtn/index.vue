@@ -2,7 +2,7 @@
 	<view class="countDownHB">
 		<view class="hb-icon" v-if="isHBShow" :style="countDownIconStyle">
 			<view class="down-icon-wrapper">
-				<view class="hbFont" @click="openHB">红包</view>
+<!--				<view class="hbFont" @click="openHB">红包</view>-->
 				<img :src="CountDownHB" alt="" class="down-icon" @click="openHB"/>
 				
 				<img :src="ClearableIconSrc" alt="" class="clearable-icon" @click="isHBShow = false"/>
@@ -26,6 +26,9 @@
 			</view>
 		</view>
 	</view>
+  <view :style="`position: fixed;top: ${countOrdersIconStyle}px;right: 15px;display: flex;flex-direction: column;align-items: center;z-index: 999;`" @click.stop="openOrders">
+    <img :src="OrdersIconSrc" alt="" style="height: 44px;width: 44px;" />
+  </view>
 	<van-overlay
 		:show="isHBPopupShow"
 		z-index="200"
@@ -326,6 +329,7 @@ import CountDownHB from "@/static/images/opt/countdownhb.png"
 import CountDownPoint from "@/static/images/opt/countdownPoint.png"
 import ClearableIcon1Src from "@/static/images/opt/clearable1.png";
 import ClearableIconSrc from "@/static/images/opt/clearable.png";
+import OrdersIconSrc from "@/static/images/opt/orders.png";
 import LiveBgHbV2 from "@/static/images/opt/liveBgHb_V2.png";
 import LiveBgHbV3 from "@/static/images/opt/liveBgHb_V3.png";
 import LiveBgHbV4 from "@/static/images/opt/liveBgHb_V4.png";
@@ -333,6 +337,8 @@ import {useCountDownHB} from "./hook/useCountDownHB";
 import {MediaEventEnum} from '@/subPackages/S/components/JMedia/hooks/useMedia';
 import {useExamStat} from "@/subPackages/S/components/JMedia/hooks/useExamState";
 import {isNullOrUnDef} from "@/utils/isUtils";
+import {navigateTo} from "@/routes/utils/navigateUtils";
+import {RouteName} from "@/routes/enums/routeNameEnum";
 
 
 interface CountDownHbBtnProps {
@@ -359,6 +365,7 @@ const {
 	currentHbIndex,
 	countDownIconStyle,
 	countDownPointIconStyle,
+  countOrdersIconStyle,
 	openHB,
 	openPointCountDown,
 	clickReceiveHB,
@@ -426,6 +433,9 @@ const stopWatch = watch(() => nowVideoTimeRef.value, (newValue) => {
 	}
 })
 
+const openOrders = () =>{
+  navigateTo({ url: RouteName.Order});
+}
 </script>
 <style lang="less" scoped>
 .popup-container {
@@ -456,13 +466,13 @@ const stopWatch = watch(() => nowVideoTimeRef.value, (newValue) => {
 		}
 		
 		.down-icon {
-			width: 49px;
-			height: 60px;
+      height: 44px;
+      width: 44px;
 		}
 		
 		.point-down-icon {
-			width: 50px;
-			height: 56px;
+			width: 44px;
+			height: 44px;
 		}
 		
 		

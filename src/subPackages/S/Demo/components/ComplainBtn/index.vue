@@ -2,9 +2,9 @@
   <!-- <van-floating-bubble v-model:offset="bubbleOffestRef" axis="xy" icon="chat" magnetic="x"
     style="width: 70px;height:70px;background: transparent;z-index:10000;"
     @click="handleShowPopup"> -->
-    <div class="complaint-icon-wrapper" @click="handleShowPopup">
-      <img class='complaint-icon' :src='complainBtnSrc' />
-    </div>
+  <div class="complaint-icon-wrapper" :style="`top: ${countFeedBackIconStyle}px;`" @click="handleShowPopup">
+    <img class='complaint-icon' :src='complainBtnSrc' />
+  </div>
 
   <!-- </van-floating-bubble> -->
 
@@ -63,6 +63,7 @@ import { createCacheStorage } from '@/utils/S/cache/storage';
 import { CacheConfig } from '@/utils/S/cache/config';
 import { newSndComplain } from '@/services/api/S/pool';
 import { useExamDetail } from '@/hooks/S/useExamDeatil';
+import {useCountDownHB} from "@/subPackages/S/Demo/components/CountDownHbBtn/hook/useCountDownHB";
 const { 
     courseDetailReactive,  
 } = useExamDetail()
@@ -72,7 +73,7 @@ type ComplaintOption = {
   value: string;
   children?: ComplaintOption[]; // 可选的子选项
 };
-
+const { countFeedBackIconStyle } = useCountDownHB()
 let isComplaintFlag = false
 const subPopupShowRef = ref(false)
 const popupShowRef = ref(false)
@@ -425,15 +426,18 @@ watch(popupShowRef,(newVal)=>{
   // background-color: #fff;
   // border-radius: 50%;
   // text-align: center;
-  position: absolute;
-  bottom: 175rpx;
-  right: 1rpx;
-  z-index: 20;
+  position: fixed;
+  right: 15px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 999;
+  max-width: 200px;
 }
 
 .complaint-icon {
-  width: 70px;
-  height: 70px;
+  width: 44px;
+  height: 44px;
   display: flex;
   align-items: self-start;
   justify-content: center;

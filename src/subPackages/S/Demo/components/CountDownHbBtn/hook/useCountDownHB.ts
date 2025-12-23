@@ -70,23 +70,51 @@ export function useCountDownHB() {
 	// 计算行内样式对象 - 使用百分比位置，适配不同分辨率
 	const countDownIconStyle = computed(() => {
 		// 如果是拥有有积分的情况下，红包图标要往上调整位置
-		if (currentHb.value != null && (currentHb.value?.point > 0 || currentHb.value?.completePoint > 0)){
-			return {
-				bottom: `calc(env(safe-area-inset-bottom) + 40% + 65px)`,
-			};
-		}
+		// if (currentHb.value != null && (currentHb.value?.point > 0 || currentHb.value?.completePoint > 0)){
+		// 	return {
+		// 		top: `20px`,
+		// 	};
+		// }
 		return {
-			bottom: `calc(env(safe-area-inset-bottom) + 40%)`,
+			top: `${12 + 44 + 20}px`,
 		};
 	});
 
 	// 计算行内样式对象 - 使用百分比位置，适配不同分辨率
 	const countDownPointIconStyle = computed(() => {
 		return {
-			bottom: `calc(env(safe-area-inset-bottom) + 40%)`,
+			top: `20px`,
 		};
 	});
-
+	const countOrdersIconStyle = computed(() => {
+		let sum = 76 + 44 + 12
+		// if(!isHBShow.value){
+		//   sum = sum - 44 - 12
+		// }
+		// if (currentHb.value != null && (currentHb.value?.point > 0 || currentHb.value?.completePoint > 0)){
+		//   sum = sum - 44 - 12
+		// }
+		// if(!isHBShow.value && (Number(currentHb?.value?.point > 0 ) || Number(currentHb?.value?.completePoint > 0))){
+		//   sum = sum - 44 - 12
+		// }
+		return sum
+	});
+	const countFeedBackIconStyle = computed(() => {
+		let sum = 76 + 44 + 12 + 44 + 12
+		// if(!isHBShow.value){
+		//   sum = sum - 44 - 12
+		// }
+		// if (currentHb.value != null && (currentHb.value?.point > 0 || currentHb.value?.completePoint > 0)){
+		//   sum = sum - 44 - 12
+		// }
+		// if(!isHBShow.value && (Number(currentHb?.value?.point > 0 ) || Number(currentHb?.value?.completePoint > 0))){
+		//   sum = sum - 44 - 12
+		// }
+		if(examRoomConfigReactive.roomStyle == RoomStyleEnum.course){
+			sum = sum + 48
+		}
+		return sum
+	});
 	/**
 	 * 获取红包数据后开始倒计时
 	 */
@@ -467,6 +495,8 @@ export function useCountDownHB() {
 		currentHbIndex,
 		countDownIconStyle,
 		countDownPointIconStyle,
+		countOrdersIconStyle,
+		countFeedBackIconStyle,
 		openHB,
 		openPointCountDown,
 		clickReceiveHB,
