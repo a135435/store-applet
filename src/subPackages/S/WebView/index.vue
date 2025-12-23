@@ -42,6 +42,15 @@ function handleMessage(e) {
         }
       })
     }
+    if (data.type === 'order') {
+      console.log('跳转订单')
+      navigateTo({
+        url: RouteName.Order,
+        props: {
+          isLiveStream: data.isLiveStream,
+        }
+      })
+    }
   }
 }
 
