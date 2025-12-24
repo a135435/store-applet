@@ -12,7 +12,7 @@
 	<view class="countDownHB">
 		<view
 			class="hb-icon"
-			v-if="isHBShow && (Number(currentHb?.point > 0 ) || Number(currentHb?.completePoint > 0))"
+      v-if="isHBShow && (Number(currentHb?.point > 0 ) || Number(currentHb?.completePoint > 0))"
 			:style="countDownPointIconStyle">
 			<view class="down-icon-wrapper">
 				<img :src="CountDownPoint" alt="" class="point-down-icon" @click="()=>{
@@ -26,12 +26,12 @@
 			</view>
 		</view>
 	</view>
-  <view :style="`position: fixed;top: ${countOrdersIconStyle}px;right: 15px;display: flex;flex-direction: column;align-items: center;z-index: 999;`" @click.stop="openOrders">
+  <view :style="`position: fixed;top: ${countOrdersIconStyle}px;right: 15px;display: flex;flex-direction: column;align-items: center;z-index: 9;`" @click.stop="openOrders">
     <img :src="OrdersIconSrc" alt="" style="height: 44px;width: 44px;" />
   </view>
 	<van-overlay
 		:show="isHBPopupShow"
-		z-index="200"
+		z-index="9"
 	>
 		<view style=" display: flex;align-items: center;justify-content: center;height: 100%;">
 			<view class="count-down-time-popup popup-container">
@@ -283,7 +283,7 @@
 	</van-overlay>
 	<van-overlay
 		:show="isPointCountDownPopupShow"
-		z-index="200"
+		z-index="9"
 	>
 		<view style=" display: flex;align-items: center;justify-content: center;height: 100%;">
 			<view class="count-down-time-popup popup-container">
@@ -450,7 +450,7 @@ const openOrders = () =>{
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	z-index: 999;
+	z-index: 9;
 	max-width: 200px;
 	
 	.down-icon-wrapper {

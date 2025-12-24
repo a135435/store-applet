@@ -1,5 +1,7 @@
 <template>
-    <view class="cart-btn" v-if="isShowCartRef">
+    <view class="cart-btn" :style="{
+      top: csNo == 'Q25178' || examRoomConfigReactive.roomStyle == RoomStyleEnum.stream ? '0':'52px'
+    }" v-if="isShowCartRef">
         <view class="case-box" v-if="showRecommendProductPopoverRef" :style="cashCustomStyle">
             <CartShowcase :recommendProductInfo="recommendProductInfo" />
         </view>
@@ -25,6 +27,8 @@ import { RoomStyleEnum } from '../../type';
 import { useStorePopup } from '../../hooks/useStorePopup';
 import { CommentTypeEnum } from '@/services/api/S/comments';
 import { useComment } from '@/subPackages/S/Demo/components/CourseCommentWrapper/hooks/useComment';
+import {createCacheStorage} from "@/utils/cache/storage";
+import {CacheConfig} from "@/utils/cache/config";
 const props = withDefaults(defineProps<{
     recommendProductInfo: any,
 }>(), {
@@ -36,6 +40,26 @@ const { examSystemVarReactive } = useExamSystemVar()
 const {eventsPoolListRef} = useComment()
 const isShowCartRef = ref(false)
 let checkCartDisplayTimer  = null
+// 将缓存存储改为计算属性
+const dpStorage = computed(() => {
+  try {
+    return createCacheStorage(CacheConfig.DPConfig);
+  } catch (error) {
+    console.error('缓存初始化失败:', error);
+    return null; // 或返回默认存储实例
+  }
+});
+
+// 使用缓存值的地方也需要用计算属性包装
+const csNo = computed(() => {
+  try {
+    return dpStorage.value?.get('csNo') || null;
+  } catch (error) {
+    console.error('获取缓存值失败:', error);
+    return null;
+  }
+});
+
 let checkRecommendProductTimer  = null
 const showRecommendProductPopoverRef = computed(()=>{
     return !isNullStringOrNullOrUnDef(props.recommendProductInfo.id)

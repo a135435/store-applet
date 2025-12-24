@@ -168,22 +168,22 @@ const productStr = (item) => {
 
 const showBackIcon = ref(true)
 const arrowLeftHander = () => {
-    if (isLiveStream.value) {
-        const miniProgramState = dpStorage.get('miniProgramState')
-        // redirectTo({
-        //     url: RouteName.Demo,
-        //     props: {
-        //         state: miniProgramState,
-        //     }
-        // })
-        redirectTo({
-          url: RouteName.SWebView,
-          props: {
-            pay: 'true',
-          }
-        })
-        return
-    }
+    // if (isLiveStream.value) {
+    //     const miniProgramState = dpStorage.get('miniProgramState')
+    //     // redirectTo({
+    //     //     url: RouteName.Demo,
+    //     //     props: {
+    //     //         state: miniProgramState,
+    //     //     }
+    //     // })
+    //     redirectTo({
+    //       url: RouteName.SWebView,
+    //       props: {
+    //         pay: 'true',
+    //       }
+    //     })
+    //     return
+    // }
     navigateBack()
 }
 

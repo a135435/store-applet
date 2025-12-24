@@ -431,7 +431,7 @@ watch(popupShowRef,(newVal)=>{
   display: flex;
   flex-direction: column;
   align-items: center;
-  z-index: 999;
+  z-index: 9;
   max-width: 200px;
 }
 
