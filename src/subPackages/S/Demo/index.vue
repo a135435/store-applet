@@ -140,7 +140,7 @@
             @answerSubmit="answerSubmit"
         />
     </div>
-    <ComplainBtn v-if="csNo != 'Q25178'" />
+    <ComplainBtn/>
     </JLoadingWrapper>
     <JAnswerPointAndHbPopup ref="JAnswerPointAndHbPopupRef" />
 
@@ -186,8 +186,6 @@ import ComplainBtn from "./components/ComplainBtn/index.vue";
 import { useComment } from './components/CourseCommentWrapper/hooks/useComment';
 import {JAnswerPointAndHbTypeEnum} from "@/subPackages/S/components/JAnswerPointAndHbPopup/type";
 /** 相关组件 */
-const dpStorage = createCacheStorage(CacheConfig.DPConfig)
-let csNo = dpStorage.get('csNo')
 import {JPointsNoticeV2TypeEnum} from "@/subPackages/S/components/JPointNoticeV2/type";
 import { isAfterCourseSyncReturn, isAlreadyGetHBTodayReturn, isHBAndPointsReturn, isNewHBRulesBanedReturn, isOldHBRulesBanedReturn } from './utils/answerReturnAssert';
 import { onShareAppMessage,onShow } from "@dcloudio/uni-app";

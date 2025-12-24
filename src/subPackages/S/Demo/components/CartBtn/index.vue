@@ -1,6 +1,6 @@
 <template>
     <view class="cart-btn" :style="{
-      top: csNo == 'Q25178' || examRoomConfigReactive.roomStyle == RoomStyleEnum.stream ? '0':'52px'
+      top: examRoomConfigReactive.roomStyle == RoomStyleEnum.stream ? '0':'52px'
     }" v-if="isShowCartRef">
         <view class="case-box" v-if="showRecommendProductPopoverRef" :style="cashCustomStyle">
             <CartShowcase :recommendProductInfo="recommendProductInfo" />

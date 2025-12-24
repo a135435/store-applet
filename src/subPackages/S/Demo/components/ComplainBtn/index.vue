@@ -2,7 +2,11 @@
   <!-- <van-floating-bubble v-model:offset="bubbleOffestRef" axis="xy" icon="chat" magnetic="x"
     style="width: 70px;height:70px;background: transparent;z-index:10000;"
     @click="handleShowPopup"> -->
-  <div class="complaint-icon-wrapper" :style="`top: ${countFeedBackIconStyle}px;`" @click="handleShowPopup">
+  <div class="complaint-icon-wrapper"
+       :style="{
+          top: `${countFeedBackIconStyle}px`,
+          zIndex: examRoomConfigReactive.roomStyle === RoomStyleEnum.stream ? '9' : '999'
+        }" @click="handleShowPopup">
     <img class='complaint-icon' :src='complainBtnSrc' />
   </div>
 
@@ -64,7 +68,9 @@ import { CacheConfig } from '@/utils/S/cache/config';
 import { newSndComplain } from '@/services/api/S/pool';
 import { useExamDetail } from '@/hooks/S/useExamDeatil';
 import {useCountDownHB} from "@/subPackages/S/Demo/components/CountDownHbBtn/hook/useCountDownHB";
-const { 
+import {RoomStyleEnum} from "@/subPackages/S/Demo/type";
+const {
+    examRoomConfigReactive,
     courseDetailReactive,  
 } = useExamDetail()
 const userStore = useUserStoreWithoutSetup()
@@ -431,7 +437,6 @@ watch(popupShowRef,(newVal)=>{
   display: flex;
   flex-direction: column;
   align-items: center;
-  z-index: 9;
   max-width: 200px;
 }
 
