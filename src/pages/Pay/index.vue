@@ -220,71 +220,77 @@ const downPaymentDTO = ref<OrderPayTypeDTO | null>(null)      // 支付定金
 const mixPointPaymentDTO = ref<OrderPayTypeDTO | null>(null)      // 支付定金
 const orderItemList = ref<AppletOrderItemDTO[]>([])       // 订单商品列表
 const requestNo = ref<string>('')
+// 添加延时函数
+const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
 // 根据orderCode获取收银台信息
 const getCheckOut = () => {
-    uni.showLoading({
-        title: '加载中',
-        mask: true
-    })
+  uni.showLoading({
+    title: '加载中',
+    mask: true
+  })
 
-    /** 根据状态选择不同接口 */
-    const api = isInquiryOrder.value ? ToCheckOutPres : isIntegral.value ? ToCheckOutIntegral : placeOrder.value ? placeOrderToCheckOut : ToCheckOut
+  /** 根据状态选择不同接口 */
+  const api = isInquiryOrder.value ? ToCheckOutPres : isIntegral.value ? ToCheckOutIntegral : placeOrder.value ? placeOrderToCheckOut : ToCheckOut
 
-    api({ orderCode: orderCode.value }).then((res) => {
-        if (res.errMsg && res.errMsg.includes("已支付")) {
-            uni.showToast({
-                title: res.errMsg,
-                icon: 'none',
-                mask: true,
-                duration: 1500
-            })
-            setTimeout(() => {
-                redirectTo({
-                    url: RouteName.OrderDetail,
-                    props: {
-                        orderCode: orderCode.value,
-                        isIntegral: isIntegral.value ? GoodsExistIntegralEnum.Exist : GoodsExistIntegralEnum.NotExist,
-                        placeOrder: placeOrder.value ? 1 : 0
-                    }
-                })
-            }, 1500)
-        }
-        onlinePaymentDTO.value = res?.onlinePaymentDTO
-        cashOnDeliveryDTO.value = res?.cashOnDeliveryDTO
-        downPaymentDTO.value = res?.downPaymentDTO
-        mixPointPaymentDTO.value = res?.mixPointPaymentDTO
-        // orderItemList.value = isIntegral.value ? res?.mixPointPaymentDTO.orderItemList : res?.onlinePaymentDTO.orderItemList
-        if (isIntegral.value) {
-            orderItemList.value = res?.mixPointPaymentDTO.orderItemList
-            money.value = mixPointPaymentDTO.value.onlinePayment;
-            payType.value = PayTypeEnum.PointAndOnlinePay
-        } else {
-            orderItemList.value = onlinePaymentDTO.value
-                ? onlinePaymentDTO.value.orderItemList
-                : cashOnDeliveryDTO.value
-                    ? cashOnDeliveryDTO.value.orderItemList
-                    : downPaymentDTO.value.orderItemList;
-            money.value = onlinePaymentDTO.value
-                ? onlinePaymentDTO.value.onlinePayment
-                : cashOnDeliveryDTO.value
-                    ? cashOnDeliveryDTO.value.onlinePayment
-                    : downPaymentDTO.value.onlinePayment;
-            payType.value = onlinePaymentDTO.value ? PayTypeEnum.OnlinePay : cashOnDeliveryDTO.value ? PayTypeEnum.LogisticsPay : PayTypeEnum.EarnestPay
-
-        }
-        requestNo.value = res['request-no']
-        // money.value = isIntegral.value ? mixPointPaymentDTO.value.onlinePayment : onlinePaymentDTO.value.onlinePayment;
-        console.log(res, 'res', onlinePaymentDTO.value);
-    }).catch(err => {
-        console.log(err);
-
-        uni.showToast({
-            title: err || '获取订单信息失败',
-            icon: 'none'
+  // 添加 1 秒延时
+  delay(1000).then(() => {
+    return api({ orderCode: orderCode.value })
+  }).then((res) => {
+    if (res.errMsg && res.errMsg.includes("已支付")) {
+      uni.showToast({
+        title: res.errMsg,
+        icon: 'none',
+        mask: true,
+        duration: 1500
+      })
+      setTimeout(() => {
+        redirectTo({
+          url: RouteName.OrderDetail,
+          props: {
+            orderCode: orderCode.value,
+            isIntegral: isIntegral.value ? GoodsExistIntegralEnum.Exist : GoodsExistIntegralEnum.NotExist,
+            placeOrder: placeOrder.value ? 1 : 0
+          }
         })
-    }).finally(() => {
-        wx.hideLoading({ noConflict: true })
+      }, 1500)
+    }
+    onlinePaymentDTO.value = res?.onlinePaymentDTO
+    cashOnDeliveryDTO.value = res?.cashOnDeliveryDTO
+    downPaymentDTO.value = res?.downPaymentDTO
+    mixPointPaymentDTO.value = res?.mixPointPaymentDTO
+    // orderItemList.value = isIntegral.value ? res?.mixPointPaymentDTO.orderItemList : res?.onlinePaymentDTO.orderItemList
+    if (isIntegral.value) {
+      orderItemList.value = res?.mixPointPaymentDTO.orderItemList
+      money.value = mixPointPaymentDTO.value.onlinePayment;
+      payType.value = PayTypeEnum.PointAndOnlinePay
+    } else {
+      orderItemList.value = onlinePaymentDTO.value
+          ? onlinePaymentDTO.value.orderItemList
+          : cashOnDeliveryDTO.value
+              ? cashOnDeliveryDTO.value.orderItemList
+              : downPaymentDTO.value.orderItemList;
+      money.value = onlinePaymentDTO.value
+          ? onlinePaymentDTO.value.onlinePayment
+          : cashOnDeliveryDTO.value
+              ? cashOnDeliveryDTO.value.onlinePayment
+              : downPaymentDTO.value.onlinePayment;
+      payType.value = onlinePaymentDTO.value ? PayTypeEnum.OnlinePay : cashOnDeliveryDTO.value ? PayTypeEnum.LogisticsPay : PayTypeEnum.EarnestPay
+
+    }
+    requestNo.value = res['request-no']
+    // money.value = isIntegral.value ? mixPointPaymentDTO.value.onlinePayment : onlinePaymentDTO.value.onlinePayment;
+    console.log(res, 'res', onlinePaymentDTO.value);
+  }).catch(err => {
+    console.log(err);
+
+    uni.showToast({
+      title: err || '获取订单信息失败',
+      icon: 'none'
     })
+  }).finally(() => {
+    wx.hideLoading({ noConflict: true })
+  })
 }
 
 const payType = ref<PayTypeEnum>(PayTypeEnum.OnlinePay);    // 支付方式
