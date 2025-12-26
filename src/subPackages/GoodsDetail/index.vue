@@ -175,7 +175,7 @@
 							</view>
 						</view>
 					</BannerContainer>
-					<!-- 店铺信息展示 v-if="hasStoreInfo" -->
+					<!-- 店铺信息展示 v-if="hasStoreInfo"-->
 					<BannerContainer custom-style="margin-bottom:20rpx;" :is-show-title="false" >
 						<view class="store-info-container" @click="handleGoToStore">
 							<view class="store-info-left">

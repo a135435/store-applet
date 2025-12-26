@@ -96,19 +96,22 @@ export default function () {
   });
   // 店铺信息
   const storeInfo = computed(() => {
-    const info = tempGoodsInfo.value?.storeInfo || tempGoodsInfo.value?.supplierStoreInfo ||  {};
-    if (!info) return {};
+    // 根据接口定义，店铺信息在 supplierStoreDTO 字段中
+    const info = tempGoodsInfo.value?.supplierStoreDTO;
+
     return {
-      storeId: info.storeId || info.id || info.supplierStoreId,
-      storeAvatar: info.storeAvatar || info.avatar || info.storeImg || info.img,
-      storeName: info.storeName || info.name || info.supplierStoreName,
-      storeProductCount: info.storeProductCount || info.productCount || info.goodsCount || 0,
+      storeId: info.id || info.supplierStoreId,
+      storeAvatar: info.storeAvatar,
+      storeName: info.storeName,
+      // 根据接口定义，商品数量在商品详情对象的 supplierProductCount 字段中
+      storeProductCount: tempGoodsInfo.value?.supplierProductCount || info.storeProductCount || info.productCount || info.goodsCount || 0,
     };
   });
   // 是否有店铺信息
   const hasStoreInfo = computed(() => {
-    return storeInfo.value !== null && storeInfo.value.storeId;
-  });
+    return storeInfo.value && storeInfo.value.storeId
+  })
+
   return {
     tempGoodsInfo,
     initSaled,
