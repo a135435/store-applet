@@ -16,22 +16,22 @@
                     :courseDetail="courseDetailReactive" />
             </view>
             <div class="course-content-wrapper">
-                <div class="course-content">
-                    <p class="course-title" style="flex: 1;" @click="toggleTitleDetail">{{ ellipsisTitle }}</p>
-                    <div style="width: 50%;" class="limit-money-notice"
-                        v-if="examSystemVarReactive.limitMemberMoney && courseDetailReactive.dealerMemberMoney > 0">
-                        <div class="amount">
-                            <image :src="limitMoneySrc" />
-                            <p class="count"><span style="font-size: 10px;">￥</span>{{ (userStore.userInfo.money
-                                <= 0 ? 0 : (userStore.userInfo.money / 100)).toFixed(2) }}</p>
-                        </div>
-                        <div class="notice">
-                            <p class="main">剩余可领取福利</p>
-                            <p class="sub">(观看平台视频可解锁)</p>
-                            <!-- <p class="sub">(不作他用)</p> -->
-                        </div>
-                    </div>
-                </div>
+<!--                <div class="course-content">-->
+<!--                    <p class="course-title" style="flex: 1;" @click="toggleTitleDetail">{{ ellipsisTitle }}</p>-->
+<!--                    <div style="width: 50%;" class="limit-money-notice"-->
+<!--                        v-if="examSystemVarReactive.limitMemberMoney && courseDetailReactive.dealerMemberMoney > 0">-->
+<!--                        <div class="amount">-->
+<!--                            <image :src="limitMoneySrc" />-->
+<!--                            <p class="count"><span style="font-size: 10px;">￥</span>{{ (userStore.userInfo.money-->
+<!--                                <= 0 ? 0 : (userStore.userInfo.money / 100)).toFixed(2) }}</p>-->
+<!--                        </div>-->
+<!--                        <div class="notice">-->
+<!--                            <p class="main">剩余可领取福利</p>-->
+<!--                            <p class="sub">(观看平台视频可解锁)</p>-->
+<!--                            &lt;!&ndash; <p class="sub">(不作他用)</p> &ndash;&gt;-->
+<!--                        </div>-->
+<!--                    </div>-->
+<!--                </div>-->
                 <template v-if="isTitleEllipsisRef">
                     <div class="titleDetailWrapper" v-show="isShowTitleEllipsisRef">
                         {{ courseDetailReactive.title }}
