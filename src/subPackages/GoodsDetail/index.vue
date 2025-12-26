@@ -175,6 +175,23 @@
 							</view>
 						</view>
 					</BannerContainer>
+					<!-- 店铺信息展示 v-if="hasStoreInfo" -->
+					<BannerContainer custom-style="margin-bottom:20rpx;" :is-show-title="false" >
+						<view class="store-info-container" @click="handleGoToStore">
+							<view class="store-info-left">
+								<image class="store-avatar" :src="storeInfo.storeAvatar" mode="aspectFill" v-if="storeInfo.storeAvatar"></image>
+								<view class="store-info-content">
+									<view class="store-name">{{ storeInfo.storeName }}</view>
+									<view class="store-product-count">{{ storeInfo.storeProductCount }}件商品</view>
+								</view>
+							</view>
+							<view class="store-info-right">
+								<van-button type="primary" size="small" round custom-style="background:#4DA4FF;border:none;">
+									进店看看
+								</van-button>
+							</view>
+						</view>
+					</BannerContainer>
 					<template v-if="curType == GoodsType.THERAPY">
 						<BannerContainer custom-style="margin-bottom:20rpx;" :is-show-title="false">
 							<!-- <ProductList :remark="productRemark" :list="tempGoodsInfo.therapyDrugItemDTOSList || []">
@@ -310,6 +327,8 @@ import "@/static/css/quill.core.css"
 import "@/static/css/quill.snow.css"
 import { storeToRefs } from "pinia";
 import {querySharingInfo} from "@/services/api/product";
+import { navigateTo } from "@/routes/utils/navigateUtils";
+import { RouteName } from "@/routes/enums/routeNameEnum";
 
 interface Options { id: string, type: string, isIntegral: GoodsExistIntegralType, skuId: string, placeOrder: string ,sharingInfo: string}
 const { jumpToUrl, rectInfo, handleBack, contactUs } = useCommon()
@@ -318,7 +337,7 @@ const { getIsShowPrice } = storeToRefs(systemStore());
 const { storeQuality } = systemStore();
 const _systemStore = useSystemStoreWithoutSetup();
 const { tempGoodsInfo, initSaled, showSku, detailId, productInsertsDTO, existIntegral, productImgDTOList, isInitSku, placeOrder, customStyleTag, getDetail,
-	modalType, productRemark, _btnType, curType, showIntegralModal,firstImg,setSharingInfo } = useGoodsInfo()
+	modalType, productRemark, _btnType, curType, showIntegralModal,firstImg,setSharingInfo, storeInfo, hasStoreInfo } = useGoodsInfo()
 const { getCartCount, tempCartNum, showCartModal, btnMap } = useCartInfo()
 const { handleSave, curSku, curGoodsInfo, skuList, discountPrice, isExistActivePrice, setMinSkuData } = useCart({ goodsInfo: tempGoodsInfo, isWatchGoods: false, placeOrder, existIntegral })
 const { tagList, expressTagList, showExpressTip, customTagStyle } = useCureInfo(tempGoodsInfo, curGoodsInfo)
@@ -377,6 +396,21 @@ const handleRefresh = () => {
 	if (token.value) {
 		getCartCount()
 	}
+}
+// 跳转到店铺页面
+const handleGoToStore = () => {
+	if (!storeInfo.value || !storeInfo.value.storeId) {
+		return
+	}
+	// 如果存在店铺页面路由，使用路由跳转
+	// 否则跳转到分类页面，通过店铺ID筛选
+	// 这里先使用分类页面作为临时方案，后续可以根据实际路由调整
+	navigateTo({
+		url: RouteName.Cate,
+		props: {
+			storeId: storeInfo.value.storeId
+		}
+	})
 }
 //分享
 onShareAppMessage((res) => {
@@ -732,6 +766,58 @@ onLoad((options: Options) => {
 
 					.sku-right {
 						padding-left: 20rpx;
+					}
+				}
+
+				.store-info-container {
+					display: flex;
+					align-items: center;
+					justify-content: space-between;
+					padding: 20rpx 0;
+					cursor: pointer;
+
+					.store-info-left {
+						flex: 1;
+						display: flex;
+						align-items: center;
+						overflow: hidden;
+
+						.store-avatar {
+							width: 96rpx;
+							height: 96rpx;
+							border-radius: 8rpx;
+							margin-right: 24rpx;
+							flex-shrink: 0;
+							background-color: #f5f5f5;
+						}
+
+						.store-info-content {
+							flex: 1;
+							overflow: hidden;
+							display: flex;
+							flex-direction: column;
+							justify-content: center;
+
+							.store-name {
+								font-size: 32rpx;
+								font-weight: 500;
+								color: #333333;
+								margin-bottom: 8rpx;
+								overflow: hidden;
+								text-overflow: ellipsis;
+								white-space: nowrap;
+							}
+
+							.store-product-count {
+								font-size: 24rpx;
+								color: #999999;
+							}
+						}
+					}
+
+					.store-info-right {
+						flex-shrink: 0;
+						margin-left: 20rpx;
 					}
 				}
 

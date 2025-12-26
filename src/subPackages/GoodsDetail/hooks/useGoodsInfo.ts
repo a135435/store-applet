@@ -94,6 +94,21 @@ export default function () {
       color: "#000",
     };
   });
+  // 店铺信息
+  const storeInfo = computed(() => {
+    const info = tempGoodsInfo.value?.storeInfo || tempGoodsInfo.value?.supplierStoreInfo ||  {};
+    if (!info) return {};
+    return {
+      storeId: info.storeId || info.id || info.supplierStoreId,
+      storeAvatar: info.storeAvatar || info.avatar || info.storeImg || info.img,
+      storeName: info.storeName || info.name || info.supplierStoreName,
+      storeProductCount: info.storeProductCount || info.productCount || info.goodsCount || 0,
+    };
+  });
+  // 是否有店铺信息
+  const hasStoreInfo = computed(() => {
+    return storeInfo.value !== null && storeInfo.value.storeId;
+  });
   return {
     tempGoodsInfo,
     initSaled,
@@ -112,6 +127,8 @@ export default function () {
     isInitSku,
     placeOrder,
     firstImg,
-    setSharingInfo
+    setSharingInfo,
+    storeInfo,
+    hasStoreInfo
   };
 }
