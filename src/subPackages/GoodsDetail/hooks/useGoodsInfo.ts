@@ -5,6 +5,7 @@ import { saleComputedSum, genSaleCount } from "@/utils/commonUtils";
 import { GoodsType, GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
 import { isNullOrUnDef } from "@/utils/isUtils";
 import { useSystemStoreWithoutSetup } from "@/stores/modules/system"
+import { SupplierStoreDTO } from "@/services/api/supplierStore";
 const systemStore = useSystemStoreWithoutSetup()
 export default function () {
   const detailId = ref<string>(null);
@@ -97,7 +98,7 @@ export default function () {
   // 店铺信息
   const storeInfo = computed(() => {
     // 根据接口定义，店铺信息在 supplierStoreDTO 字段中
-    const info = tempGoodsInfo.value?.supplierStoreDTO;
+    const info = tempGoodsInfo.value?.supplierStoreDTO || {} as SupplierStoreDTO;
 
     return {
       storeId: info.id || info.supplierStoreId,

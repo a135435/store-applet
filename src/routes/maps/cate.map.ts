@@ -28,5 +28,13 @@ export const Cate:RoutesMap = {
             "enablePullDownRefresh": false,
             // "navigationStyle": "custom"
         }
+    },
+    [RouteName.StoreDetail]:{
+        "path": "subPackages/StoreDetail/index",
+        "style": {
+            "navigationBarTitleText": "商家店铺",
+            "enablePullDownRefresh": true,
+            "navigationBarBackgroundColor": "#fff"
+        }
     }
 }

@@ -399,18 +399,25 @@ const handleRefresh = () => {
 }
 // 跳转到店铺页面
 const handleGoToStore = () => {
-	if (!storeInfo.value || !storeInfo.value.storeId) {
-		return
+	// if (!storeInfo.value || !storeInfo.value.storeId) {
+	// 	return
+	// }
+	// 跳转到店铺详情页面
+	const supplierId = tempGoodsInfo.value?.supplierId || tempGoodsInfo.value?.supplierStoreDTO?.supplierId;
+	if (supplierId) {
+		navigateTo({
+			url: RouteName.StoreDetail,
+			props: {
+				supplierId: supplierId,
+				storeId: storeInfo.value.storeId
+			}
+		})
+	} else {
+		uni.showToast({
+			title: "店铺信息不完整",
+			icon: "none"
+		})
 	}
-	// 如果存在店铺页面路由，使用路由跳转
-	// 否则跳转到分类页面，通过店铺ID筛选
-	// 这里先使用分类页面作为临时方案，后续可以根据实际路由调整
-	navigateTo({
-		url: RouteName.Cate,
-		props: {
-			storeId: storeInfo.value.storeId
-		}
-	})
 }
 //分享
 onShareAppMessage((res) => {

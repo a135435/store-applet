@@ -5,6 +5,8 @@ export const enum RouteName{
     Therapy = 'jw-store-mp-therapy',
     /** 商品详情 */
     GoodsDetail = 'jw-store-mp-goods-detail',
+    /** 店铺详情 */
+    StoreDetail = 'jw-store-mp-store-detail',
     /** 内容文章 */
     ContentArticle = 'jw-store-mp-content-article',
     /** 内容文章详情 */
