@@ -2,7 +2,7 @@
     <Navigation navBackgroundColor="#FFFFFF" @arrowLeftHander="arrowLeftHander">
         <template #center class="navTitle">收银台</template>
     </Navigation>
-    <view class="cashierDesk">
+    <view class="cashierDesk" v-if="!isOrderNotExist" >
         <view class="hearder">
             <view class="hearderNum">
                 <text class="totalMoneyIcon">￥</text> <text class="moneyNumber">{{ (money / 100).toFixed(2) }}</text>
@@ -122,6 +122,12 @@
             <van-button type="primary" @click="notarize" round block>确认</van-button>
         </view>
     </view>
+    <view class="noOrderInfo" v-else >
+        <view class="noOrderInfo-box">
+            <view class="tips" >暂未查询到订单信息</view>
+            <van-button type="primary" @click="retryFn" round block>点击重试</van-button>
+        </view>
+    </view>
 </template>
 <script lang="ts" setup>
 import { reactive, ref, watch } from 'vue'
@@ -219,7 +225,15 @@ const cashOnDeliveryDTO = ref<OrderPayTypeDTO | null>(null)   // 物流代收
 const downPaymentDTO = ref<OrderPayTypeDTO | null>(null)      // 支付定金
 const mixPointPaymentDTO = ref<OrderPayTypeDTO | null>(null)      // 支付定金
 const orderItemList = ref<AppletOrderItemDTO[]>([])       // 订单商品列表
-const requestNo = ref<string>('')
+const requestNo = ref<string>('');
+
+// 收银台接口重试次数
+const retryCount = ref<number>(1);
+// 收银台接口重试实列
+const retryTimer = ref<any>(null);
+// 是否未查询到订单
+const isOrderNotExist = ref<boolean>(false);
+
 // 根据orderCode获取收银台信息
 const getCheckOut = () => {
     uni.showLoading({
@@ -275,16 +289,33 @@ const getCheckOut = () => {
         requestNo.value = res['request-no']
         // money.value = isIntegral.value ? mixPointPaymentDTO.value.onlinePayment : onlinePaymentDTO.value.onlinePayment;
         console.log(res, 'res', onlinePaymentDTO.value);
+        isOrderNotExist.value = false;
+        wx.hideLoading({noConflict:true})
     }).catch(err => {
         console.log(err);
-
-        uni.showToast({
-            title: err || '获取订单信息失败',
-            icon: 'none'
-        })
-    }).finally(() => {
-        wx.hideLoading({ noConflict: true })
+        if (err.includes("不存在此订单")) {
+            if (retryCount.value <= 3) {
+                retryTimer.value = setTimeout(() => {
+                    retryCount.value++;
+                    getCheckOut();
+                }, (retryCount.value * 1000));
+            } else {
+                isOrderNotExist.value = true;
+                wx.hideLoading({noConflict:true})
+            }
+        }else{
+            wx.hideLoading({noConflict:true})
+            uni.showToast({
+                title: err || '获取订单信息失败',
+                icon: 'none'
+            })
+        }
     })
+}
+// 重试收银台接口
+const retryFn = () => {
+    retryCount.value = 1;
+    getCheckOut();
 }
 
 const payType = ref<PayTypeEnum>(PayTypeEnum.OnlinePay);    // 支付方式
@@ -645,6 +676,25 @@ const hintShow = ref(false)
         width: 100%;
         padding: 20rpx;
         box-sizing: border-box;
+    }
+}
+.noOrderInfo{
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    .noOrderInfo-box{
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        .tips{
+            font-size: 32rpx;
+            color: #333333;
+            margin-bottom: 40rpx;
+        }
     }
 }
 
