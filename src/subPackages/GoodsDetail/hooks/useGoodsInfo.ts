@@ -98,14 +98,13 @@ export default function () {
   // 店铺信息
   const storeInfo = computed(() => {
     // 根据接口定义，店铺信息在 supplierStoreDTO 字段中
-    const info = tempGoodsInfo.value?.supplierStoreDTO || {} as SupplierStoreDTO;
+    const supplierStore = tempGoodsInfo.value?.supplierStoreDTO || {} as SupplierStoreDTO;
 
     return {
-      storeId: info.id || info.supplierStoreId,
-      storeAvatar: info.storeAvatar,
-      storeName: info.storeName,
-      // 根据接口定义，商品数量在商品详情对象的 supplierProductCount 字段中
-      storeProductCount: tempGoodsInfo.value?.supplierProductCount || info.storeProductCount || info.productCount || info.goodsCount || 0,
+      storeId: supplierStore?.id,
+      storeAvatar: supplierStore?.storeAvatar,
+      storeName: supplierStore?.storeName,
+      storeProductCount:  supplierStore?.supplierProductCount || 0,
     };
   });
   // 是否有店铺信息

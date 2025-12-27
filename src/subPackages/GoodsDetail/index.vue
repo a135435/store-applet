@@ -186,9 +186,9 @@
 								</view>
 							</view>
 							<view class="store-info-right">
-								<van-button type="primary" size="small" round custom-style="background:#4DA4FF;border:none;">
+								<view class="store-btn">
 									进店看看
-								</van-button>
+								</view>
 							</view>
 						</view>
 					</BannerContainer>
@@ -780,8 +780,6 @@ onLoad((options: Options) => {
 					display: flex;
 					align-items: center;
 					justify-content: space-between;
-					padding: 20rpx 0;
-					cursor: pointer;
 
 					.store-info-left {
 						flex: 1;
@@ -790,10 +788,10 @@ onLoad((options: Options) => {
 						overflow: hidden;
 
 						.store-avatar {
-							width: 96rpx;
-							height: 96rpx;
-							border-radius: 8rpx;
-							margin-right: 24rpx;
+							width: 126rpx;
+							height: 126rpx;
+							border-radius: 24rpx;
+							margin-right: 16rpx;
 							flex-shrink: 0;
 							background-color: #f5f5f5;
 						}
@@ -806,18 +804,33 @@ onLoad((options: Options) => {
 							justify-content: center;
 
 							.store-name {
+								width: 296rpx;
+								height: 40rpx;
+								font-family: PingFang SC, PingFang SC;
+								font-weight: bold;
 								font-size: 32rpx;
-								font-weight: 500;
 								color: #333333;
-								margin-bottom: 8rpx;
+								line-height: 40rpx;
+								text-align: left;
+								font-style: normal;
+								text-transform: none;
 								overflow: hidden;
 								text-overflow: ellipsis;
 								white-space: nowrap;
 							}
 
 							.store-product-count {
-								font-size: 24rpx;
-								color: #999999;
+								width: 296rpx;
+								height: 40rpx;
+								font-family: PingFang SC, PingFang SC;
+								font-weight: 400;
+								font-size: 28rpx;
+								color: #666666;
+								line-height: 40rpx;
+								text-align: left;
+								font-style: normal;
+								text-transform: none;
+								margin-top: 16rpx;
 							}
 						}
 					}
@@ -825,6 +838,25 @@ onLoad((options: Options) => {
 					.store-info-right {
 						flex-shrink: 0;
 						margin-left: 20rpx;
+					}
+
+					.store-btn {
+						width: 160rpx;
+						height: 68rpx;
+						box-sizing: border-box;
+						font-family: PingFang SC, PingFang SC;
+						font-weight: bold;
+						font-size: 28rpx;
+						color: #FFFFFF;
+						text-align: left;
+						font-style: normal;
+						text-transform: none;
+						border-radius: 58rpx;
+						background: #4DA4FF;
+						display: flex;
+						align-items: center;
+						justify-content: center;
+						
 					}
 				}
 

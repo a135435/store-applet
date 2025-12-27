@@ -1,11 +1,11 @@
 <template>
     <view class="store-detail-page">
-
-        <!-- 店铺头部信息 v-if="storeInfo" -->
+        <!-- 店铺头部信息 - 固定不滚动 -->
         <view class="store-header">
             <view class="store-info-card">
                 <view class="store-avatar-container">
-                   <image class="store-avatar" :src="storeInfo?.storeAvatar || defaultAvatar" mode="aspectFit" :lazy-load="true"></image>
+                    <image class="store-avatar" :src="storeInfo?.storeAvatar || defaultAvatar" mode="aspectFit"
+                        :lazy-load="true"></image>
                 </view>
 
                 <view class="store-info">
@@ -15,48 +15,52 @@
             </view>
         </view>
 
-        <!-- 标签页 -->
-        <van-tabs v-model:active="activeTab" @change="handleTabChange" sticky offset-top="88">
-            <van-tab title="商品" name="goods">
-                <!-- 商品列表 -->
-                <scroll-view class="goods-scroll" scroll-y @scrolltolower="handleLoadMore" refresher-enabled
-                    :refresher-triggered="refreshing" @refresherrefresh="handleRefresh">
-                    <view class="goods-box" v-if="goodsList.length > 0">
-                        <OtcBanner :goodsList="goodsList" />
-                    </view>
-                    <view class="empty-container" v-else-if="!goodsLoading">
-                        <van-empty description="暂无商品" />
-                    </view>
-                    <view class="loading-container" v-if="goodsLoading && goodsList.length === 0">
-                        <van-loading size="18px">加载中...</van-loading>
-                    </view>
-                    <view class="load-more" v-if="goodsList.length > 0 && !hasMore">
-                        <text>没有更多了</text>
-                    </view>
-                </scroll-view>
-            </van-tab>
-            <van-tab title="相关资质" name="qualification">
-                <!-- 相关资质 -->
-                <scroll-view class="qualification-scroll" scroll-y>
-                    <view class="qualification-list" v-if="certImagesList.length > 0">
-                        <view class="qualification-item" v-for="(image, index) in certImagesList" :key="index"
-                            @click="handleImagePreview(image, index)">
-                            <van-image :src="image" fit="cover" width="100%" height="400rpx" radius="8rpx" />
+        <!-- 标签页和内容区域 -->
+        <view class="content-wrapper">
+            <!-- 标签页 -->
+            <van-tabs color="#4DA4FF" title-active-color="#333333" title-inactive-color="#666666" line-height="6rpx"
+                line-width="28rpx" v-model:active="activeTab" @change="handleTabChange" sticky offset-top="0">
+                <van-tab title="商品" name="goods">
+                    <!-- 商品列表 -->
+                    <scroll-view class="goods-scroll" scroll-y @scrolltolower="handleLoadMore" refresher-enabled
+                        :refresher-triggered="refreshing" @refresherrefresh="handleRefresh" :style="scrollViewStyle">
+                        <view class="goods-box" v-if="goodsList.length > 0">
+                            <OtcBanner :goodsList="goodsList" />
                         </view>
-                    </view>
-                    <view class="empty-container" v-else-if="!storeLoading">
-                        <van-empty description="暂无相关资质" />
-                    </view>
-                </scroll-view>
-            </van-tab>
-        </van-tabs>
+                        <view class="empty-container" v-else-if="!goodsLoading">
+                            <van-empty description="暂无商品" />
+                        </view>
+                        <view class="loading-container" v-if="goodsLoading && goodsList.length === 0">
+                            <van-loading size="18px">加载中...</van-loading>
+                        </view>
+                        <view class="load-more" v-if="goodsList.length > 0 && !hasMore">
+                            <text>没有更多了</text>
+                        </view>
+                    </scroll-view>
+                </van-tab>
+                <van-tab title="相关资质" name="qualification">
+                    <!-- 相关资质 -->
+                    <scroll-view class="qualification-scroll" scroll-y :style="scrollViewStyle">
+                        <view class="qualification-list" v-if="certImagesList.length > 0">
+                            <view class="qualification-item" v-for="(image, index) in certImagesList" :key="index"
+                                @click="handleImagePreview(image, index)">
+                                <image class="qualification-image" :src="image" mode="widthFix" :lazy-load="true" />
+                            </view>
+                        </view>
+                        <view class="empty-container" v-else-if="!storeLoading">
+                            <van-empty description="暂无相关资质" />
+                        </view>
+                    </scroll-view>
+                </van-tab>
+            </van-tabs>
+        </view>
     </view>
 </template>
 
 <script setup lang="ts">
 import { ref, computed } from "vue";
 import { onLoad, onPullDownRefresh } from "@dcloudio/uni-app";
-import OtcBanner from "@/pages/Home/components/OtcBanner/index.vue";
+import OtcBanner from "./components/OtcBanner/index.vue";
 import useStoreInfo from "./hooks/useStoreInfo";
 import useGoodsList from "./hooks/useGoodsList";
 
@@ -78,6 +82,15 @@ const {
 // 商品数量
 const productCount = computed(() => {
     return storeInfo.value?.storeProductCount || goodsList.value.length || 0;
+});
+
+// 计算 scroll-view 的高度
+// store-header 高度约 214rpx (24+24*2+126+40+20*2)
+// tabs 高度约 88rpx
+const scrollViewStyle = computed(() => {
+    return {
+        height: 'calc(100vh - 214rpx - 88rpx)'
+    };
 });
 
 // 证件照列表
@@ -156,20 +169,32 @@ onPullDownRefresh(async () => {
 
 <style scoped lang="scss">
 .store-detail-page {
-    min-height: 100vh;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
     box-sizing: border-box;
-    padding-top: 24rpx;
     background-color: #f8f8f8;
+    overflow: hidden;
 }
 
 .store-header {
-    margin: 0 auto;
+    flex-shrink: 0;
+    margin: 24rpx auto 0;
     width: 702rpx;
     padding: 24rpx 20rpx;
     background-color: #FFFFFF;
     margin-bottom: 40rpx;
     border-radius: 24rpx;
     box-sizing: border-box;
+    z-index: 10;
+}
+
+.content-wrapper {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    min-height: 0;
 }
 
 .store-info-card {
@@ -200,7 +225,7 @@ onPullDownRefresh(async () => {
 
 .store-info {
     flex: 1;
-    padding:14rpx 0;
+    padding: 14rpx 0;
     box-sizing: border-box;
 }
 
@@ -229,9 +254,71 @@ onPullDownRefresh(async () => {
     text-transform: none;
 }
 
+// 确保 van-tabs 内容区域有高度
+:deep(.van-tabs) {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    min-height: 0;
+
+}
+
+// 标签页左对齐
+:deep(.van-tabs__scroll) {
+    background-color: #f8f8f8 !important;
+}
+
+:deep(.van-tabs__nav) {
+    justify-content: flex-start !important;
+}
+
+:deep(.van-tab) {
+    flex: 0 0 auto !important;
+    text-align: left !important;
+    padding: 0 20rpx !important;
+    font-size: 32rpx !important;
+    color: #666666 !important;
+    padding:0 24rpx !important;
+    &.van-tab--active{
+        font-weight: bold;
+        font-size: 32rpx;
+        color: #333333;
+
+    }
+
+}
+
+:deep(.van-tabs__content) {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    min-height: 0;
+}
+
+:deep(.van-tabs__track) {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    min-height: 0;
+}
+
+:deep(.van-tab__panel) {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    min-height: 0;
+    height: 100%;
+}
+
 .goods-scroll,
 .qualification-scroll {
-    height: calc(100vh - 200rpx);
+    flex: 1;
+    width: 100%;
+    height: 100%;
 }
 
 .goods-box {
@@ -240,14 +327,16 @@ onPullDownRefresh(async () => {
 }
 
 .qualification-list {
-    padding: 20rpx;
+    padding: 26rpx 18rpx;
 }
 
 .qualification-item {
-    margin-bottom: 20rpx;
     background-color: #fff;
-    border-radius: 16rpx;
-    overflow: hidden;
+}
+
+.qualification-image {
+    width: 100%;
+    display: block;
 }
 
 .empty-container,
