@@ -4,7 +4,7 @@
         <view class="store-header">
             <view class="store-info-card">
                 <view class="store-avatar-container">
-                    <image class="store-avatar" :src="storeInfo?.storeAvatar || defaultAvatar" mode="aspectFit"
+                    <image class="store-avatar" :src="storeInfo?.storeAvatar || defaultAvatar" mode="aspectFill"
                         :lazy-load="true"></image>
                 </view>
 
@@ -186,6 +186,8 @@ onPullDownRefresh(async () => {
     margin-bottom: 40rpx;
     box-sizing: border-box;
     z-index: 10;
+    border-radius: 24rpx;
+
 }
 
 .content-wrapper {
@@ -201,7 +203,6 @@ onPullDownRefresh(async () => {
     align-items: center;
     padding: 20rpx;
     background-color: #fff;
-    border-radius: 16rpx;
 }
 
 .store-avatar-container {
