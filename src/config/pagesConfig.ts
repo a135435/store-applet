@@ -119,6 +119,11 @@ export const prodConfig: PagesConfig = {
       pages: getSubPackagesUrl([routesMap[RouteName.GoodsDetail]]),
     },
     {
+      root: "subPackages/StoreDetail",
+      /** 店铺详情 */
+      pages: getSubPackagesUrl([routesMap[RouteName.StoreDetail]]),
+    },
+    {
       root: "subPackages/ContentArticle",
       /** 文章详情 */
       pages: getSubPackagesUrl([

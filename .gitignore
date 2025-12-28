@@ -24,3 +24,6 @@ dist
 scripts/preBuild
 src/pages.json
 large_images
+AGENTS.md
+openspec
+.cursor

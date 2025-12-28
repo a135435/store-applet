@@ -5,6 +5,7 @@ import { saleComputedSum, genSaleCount } from "@/utils/commonUtils";
 import { GoodsType, GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
 import { isNullOrUnDef } from "@/utils/isUtils";
 import { useSystemStoreWithoutSetup } from "@/stores/modules/system"
+import { SupplierStoreDTO } from "@/services/api/supplierStore";
 const systemStore = useSystemStoreWithoutSetup()
 export default function () {
   const detailId = ref<string>(null);
@@ -94,6 +95,23 @@ export default function () {
       color: "#000",
     };
   });
+  // 店铺信息
+  const storeInfo = computed(() => {
+    // 根据接口定义，店铺信息在 supplierStoreDTO 字段中
+    const supplierStore = tempGoodsInfo.value?.supplierStoreDTO || {} as SupplierStoreDTO;
+
+    return {
+      supplierId: supplierStore?.supplierId,
+      storeAvatar: supplierStore?.storeAvatar,
+      storeName: supplierStore?.storeName,
+      storeProductCount:  supplierStore?.supplierProductCount || 0,
+    };
+  });
+  // 是否有店铺信息
+  const hasStoreInfo = computed(() => {
+    return storeInfo.value && storeInfo.value.supplierId
+  })
+
   return {
     tempGoodsInfo,
     initSaled,
@@ -112,6 +130,8 @@ export default function () {
     isInitSku,
     placeOrder,
     firstImg,
-    setSharingInfo
+    setSharingInfo,
+    storeInfo,
+    hasStoreInfo
   };
 }

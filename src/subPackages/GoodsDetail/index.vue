@@ -175,6 +175,23 @@
 							</view>
 						</view>
 					</BannerContainer>
+					<!-- 店铺信息展示 -->
+					<BannerContainer custom-style="margin-bottom:20rpx;" :is-show-title="false"  v-if="hasStoreInfo">
+						<view class="store-info-container" @click="handleGoToStore">
+							<view class="store-info-left">
+								<image class="store-avatar" :src="storeInfo.storeAvatar" mode="aspectFill" v-if="storeInfo.storeAvatar"></image>
+								<view class="store-info-content">
+									<view class="store-name">{{ storeInfo.storeName }}</view>
+									<view class="store-product-count">{{ storeInfo.storeProductCount }}件商品</view>
+								</view>
+							</view>
+							<view class="store-info-right">
+								<view class="store-btn">
+									进店看看
+								</view>
+							</view>
+						</view>
+					</BannerContainer>
 					<template v-if="curType == GoodsType.THERAPY">
 						<BannerContainer custom-style="margin-bottom:20rpx;" :is-show-title="false">
 							<!-- <ProductList :remark="productRemark" :list="tempGoodsInfo.therapyDrugItemDTOSList || []">
@@ -310,6 +327,8 @@ import "@/static/css/quill.core.css"
 import "@/static/css/quill.snow.css"
 import { storeToRefs } from "pinia";
 import {querySharingInfo} from "@/services/api/product";
+import { navigateTo } from "@/routes/utils/navigateUtils";
+import { RouteName } from "@/routes/enums/routeNameEnum";
 
 interface Options { id: string, type: string, isIntegral: GoodsExistIntegralType, skuId: string, placeOrder: string ,sharingInfo: string}
 const { jumpToUrl, rectInfo, handleBack, contactUs } = useCommon()
@@ -318,7 +337,7 @@ const { getIsShowPrice } = storeToRefs(systemStore());
 const { storeQuality } = systemStore();
 const _systemStore = useSystemStoreWithoutSetup();
 const { tempGoodsInfo, initSaled, showSku, detailId, productInsertsDTO, existIntegral, productImgDTOList, isInitSku, placeOrder, customStyleTag, getDetail,
-	modalType, productRemark, _btnType, curType, showIntegralModal,firstImg,setSharingInfo } = useGoodsInfo()
+	modalType, productRemark, _btnType, curType, showIntegralModal,firstImg,setSharingInfo, storeInfo, hasStoreInfo } = useGoodsInfo()
 const { getCartCount, tempCartNum, showCartModal, btnMap } = useCartInfo()
 const { handleSave, curSku, curGoodsInfo, skuList, discountPrice, isExistActivePrice, setMinSkuData } = useCart({ goodsInfo: tempGoodsInfo, isWatchGoods: false, placeOrder, existIntegral })
 const { tagList, expressTagList, showExpressTip, customTagStyle } = useCureInfo(tempGoodsInfo, curGoodsInfo)
@@ -376,6 +395,27 @@ const handleShowModal = (type: GoodsDetailModalType, _modalType?: BtnType) => {
 const handleRefresh = () => {
 	if (token.value) {
 		getCartCount()
+	}
+}
+// 跳转到店铺页面
+const handleGoToStore = () => {
+	if (!storeInfo.value || !storeInfo.value.supplierId) {
+		return
+	}
+	// 跳转到店铺详情页面
+	const supplierId = storeInfo.value.supplierId;
+	if (supplierId) {
+		navigateTo({
+			url: RouteName.StoreDetail,
+			props: {
+				supplierId: supplierId,
+			}
+		})
+	} else {
+		uni.showToast({
+			title: "店铺信息不完整",
+			icon: "none"
+		})
 	}
 }
 //分享
@@ -732,6 +772,90 @@ onLoad((options: Options) => {
 
 					.sku-right {
 						padding-left: 20rpx;
+					}
+				}
+
+				.store-info-container {
+					display: flex;
+					align-items: center;
+					justify-content: space-between;
+
+					.store-info-left {
+						flex: 1;
+						display: flex;
+						align-items: center;
+						overflow: hidden;
+
+						.store-avatar {
+							width: 126rpx;
+							height: 126rpx;
+							border-radius: 24rpx;
+							margin-right: 16rpx;
+							flex-shrink: 0;
+							background-color: #f5f5f5;
+						}
+
+						.store-info-content {
+							flex: 1;
+							overflow: hidden;
+							display: flex;
+							flex-direction: column;
+							justify-content: center;
+
+							.store-name {
+								width: 296rpx;
+								height: 40rpx;
+								font-family: PingFang SC, PingFang SC;
+								font-weight: bold;
+								font-size: 32rpx;
+								color: #333333;
+								line-height: 40rpx;
+								text-align: left;
+								font-style: normal;
+								text-transform: none;
+								overflow: hidden;
+								text-overflow: ellipsis;
+								white-space: nowrap;
+							}
+
+							.store-product-count {
+								width: 296rpx;
+								height: 40rpx;
+								font-family: PingFang SC, PingFang SC;
+								font-weight: 400;
+								font-size: 28rpx;
+								color: #666666;
+								line-height: 40rpx;
+								text-align: left;
+								font-style: normal;
+								text-transform: none;
+								margin-top: 16rpx;
+							}
+						}
+					}
+
+					.store-info-right {
+						flex-shrink: 0;
+						margin-left: 20rpx;
+					}
+
+					.store-btn {
+						width: 160rpx;
+						height: 68rpx;
+						box-sizing: border-box;
+						font-family: PingFang SC, PingFang SC;
+						font-weight: bold;
+						font-size: 28rpx;
+						color: #FFFFFF;
+						text-align: left;
+						font-style: normal;
+						text-transform: none;
+						border-radius: 58rpx;
+						background: #4DA4FF;
+						display: flex;
+						align-items: center;
+						justify-content: center;
+						
 					}
 				}
 
