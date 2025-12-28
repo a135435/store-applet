@@ -9,7 +9,7 @@
                 </view>
 
                 <view class="store-info">
-                    <view class="store-name">{{ storeInfo?.storeName || "店铺名称店铺名称店铺名称" }}</view>
+                    <view class="store-name">{{ storeInfo?.storeName || "店铺名称" }}</view>
                     <view class="store-product-count">{{ productCount }}件商品</view>
                 </view>
             </view>
@@ -81,7 +81,7 @@ const {
 
 // 商品数量
 const productCount = computed(() => {
-    return storeInfo.value?.storeProductCount || goodsList.value.length || 0;
+    return storeInfo.value?.supplierProductCount  || 0;
 });
 
 // 计算 scroll-view 的高度
@@ -126,7 +126,7 @@ const handleRefresh = async () => {
     refreshing.value = true;
     try {
         await Promise.all([
-            fetchStoreInfo(Number(supplierId.value)),
+            fetchStoreInfo(supplierId.value),
             resetList(),
         ]);
     } finally {
@@ -147,7 +147,7 @@ onLoad((options: any) => {
     const id = options.supplierId;
     if (id) {
         supplierId.value = id;
-        fetchStoreInfo(Number(id));
+        fetchStoreInfo(id);
         resetList();
     } else {
         uni.showToast({
@@ -184,7 +184,6 @@ onPullDownRefresh(async () => {
     padding: 24rpx 20rpx;
     background-color: #FFFFFF;
     margin-bottom: 40rpx;
-    border-radius: 24rpx;
     box-sizing: border-box;
     z-index: 10;
 }
@@ -324,19 +323,45 @@ onPullDownRefresh(async () => {
 .goods-box {
     padding: 20rpx;
     box-sizing: border-box;
+    /* 底部安全区域适配 - 滚动时底部内容不被遮挡 */
+    padding-bottom: calc(20rpx + constant(safe-area-inset-bottom)); /* 兼容 IOS<11.2 */
+    padding-bottom: calc(20rpx + env(safe-area-inset-bottom)); /* 兼容 IOS>11.2 */
 }
 
 .qualification-list {
-    padding: 26rpx 18rpx;
+    padding: 26rpx 26rpx;
+    /* 底部安全区域适配 - 滚动时底部内容不被遮挡 */
+    padding-bottom: calc(26rpx + constant(safe-area-inset-bottom)); /* 兼容 IOS<11.2 */
+    padding-bottom: calc(26rpx + env(safe-area-inset-bottom)); /* 兼容 IOS>11.2 */
 }
 
 .qualification-item {
     background-color: #fff;
+    
+    &:first-child {
+        border-top-left-radius: 24rpx;
+        border-top-right-radius: 24rpx;
+    }
+    
+    &:last-child {
+        border-bottom-left-radius: 24rpx;
+        border-bottom-right-radius: 24rpx;
+    }
 }
 
 .qualification-image {
     width: 100%;
     display: block;
+}
+
+.qualification-item:first-child .qualification-image {
+    border-top-left-radius: 24rpx;
+    border-top-right-radius: 24rpx;
+}
+
+.qualification-item:last-child .qualification-image {
+    border-bottom-left-radius: 24rpx;
+    border-bottom-right-radius: 24rpx;
 }
 
 .empty-container,
@@ -345,6 +370,9 @@ onPullDownRefresh(async () => {
     justify-content: center;
     align-items: center;
     padding: 100rpx 0;
+    /* 底部安全区域适配 - 确保空状态内容不被遮挡 */
+    padding-bottom: calc(100rpx + constant(safe-area-inset-bottom)); /* 兼容 IOS<11.2 */
+    padding-bottom: calc(100rpx + env(safe-area-inset-bottom)); /* 兼容 IOS>11.2 */
 }
 
 .load-more {
@@ -352,5 +380,8 @@ onPullDownRefresh(async () => {
     padding: 40rpx 0;
     color: #999;
     font-size: 24rpx;
+    /* 底部安全区域适配 - 确保"没有更多了"文字不被遮挡 */
+    padding-bottom: calc(40rpx + constant(safe-area-inset-bottom)); /* 兼容 IOS<11.2 */
+    padding-bottom: calc(40rpx + env(safe-area-inset-bottom)); /* 兼容 IOS>11.2 */
 }
 </style>

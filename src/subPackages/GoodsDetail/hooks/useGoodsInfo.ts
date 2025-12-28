@@ -101,7 +101,7 @@ export default function () {
     const supplierStore = tempGoodsInfo.value?.supplierStoreDTO || {} as SupplierStoreDTO;
 
     return {
-      storeId: supplierStore?.id,
+      supplierId: supplierStore?.supplierId,
       storeAvatar: supplierStore?.storeAvatar,
       storeName: supplierStore?.storeName,
       storeProductCount:  supplierStore?.supplierProductCount || 0,
@@ -109,7 +109,7 @@ export default function () {
   });
   // 是否有店铺信息
   const hasStoreInfo = computed(() => {
-    return storeInfo.value && storeInfo.value.storeId
+    return storeInfo.value && storeInfo.value.supplierId
   })
 
   return {
