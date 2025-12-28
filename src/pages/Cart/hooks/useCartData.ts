@@ -5,10 +5,12 @@ import { useDistributionStoreWithoutSetup } from "@/stores/modules/distribution"
 import type { Ref } from "vue";
 import {
   cartPage,
+  cartPageBySupplier,
   cartUpdateNumber,
   cartDel,
   cartCountPrice,
   cartAllDel,
+  type AppletSupplierCartItemDTO,
 } from "@/services/api/product";
 import { placeNonPresConfirmOrder, placePresConfirmOrder } from "@/services/api/placeOrder";
 import { PrescriptionToEdit } from "@/services/api/prescription";
@@ -17,6 +19,7 @@ import { userInfoStore } from "@/stores/modules/user";
 import { RouteName } from "@/routes/enums/routeNameEnum";
 import { navigateTo } from "@/routes/utils/navigateUtils";
 import { systemStore } from "@/stores/modules/system";
+import { StorePayMode, StoreFyPayMode } from "@/enum/storeNamesEnum";
 
 const { info: userInfo } = storeToRefs(userInfoStore());
 type BtnStatus = "drug" | "save";
@@ -32,7 +35,8 @@ interface Props {
 }
 export default function (props: Props) {
   const distributionStore = useDistributionStoreWithoutSetup();
-  const { getIsShowPrice } = storeToRefs(systemStore());
+  const systemStoreInstance = systemStore();
+  const { getIsShowPrice, payMode, fyPayMode } = storeToRefs(systemStoreInstance);
   const { resetFn, placeOrder } = props;
   const pageVo = reactive({
     current: 1,
@@ -42,13 +46,20 @@ export default function (props: Props) {
   const isOpenRefresh = ref<boolean>(false);
   const sumPrice = ref<number>(0);
   const cartList = ref<any[]>([]);
+  const supplierCartList = ref<AppletSupplierCartItemDTO[]>([]);
   const loading = ref<boolean>(false);
   const loadStatus = ref<"loading" | "noData">("loading");
-  const checkList = computed(() =>
-    cartList.value.filter((item) => item.isCheck)
-  );
+  const checkList = computed(() => {
+    const list: any[] = [];
+    supplierCartList.value.forEach(supplier => {
+      if (supplier.cartItems) {
+        list.push(...supplier.cartItems.filter((item: any) => item.isCheck));
+      }
+    });
+    return list;
+  });
   const chooseSum = computed<number>(() => {
-    return cartList.value.filter((item) => item.isCheck).length;
+    return checkList.value.length;
   });
   const btnMap: Record<BtnStatus, BtnText> = {
     drug: "开方购买",
@@ -92,6 +103,38 @@ export default function (props: Props) {
     }
     return true;
   };
+  // 检查供应商数量
+  const checkSupplierCount = (): boolean => {
+    // 判断是否为供应商（汇聚支付）模式
+    const isSupplierPayMode = payMode.value === StorePayMode.fuiouPay && fyPayMode.value === StoreFyPayMode.fyApp;
+    
+    if (!isSupplierPayMode) {
+      return true; // 不是供应商支付模式，不需要检查
+    }
+    
+    // 获取选中商品的供应商ID集合
+    const supplierIds = new Set<number | string>();
+    checkList.value.forEach((item) => {
+      // 如果有店铺，使用店铺的供应商ID；如果没有店铺但有供应商ID，使用供应商ID
+      const supplierId = item.supplierStore?.supplierId || item.supplierId;
+      if (supplierId) {
+        supplierIds.add(supplierId);
+      }
+    });
+    
+    // 如果选择了多个供应商的商品，不允许下单
+    if (supplierIds.size > 1) {
+      uni.showToast({
+        title: "不允许多个供应商下单",
+        icon: "none",
+        mask: true,
+      });
+      return false;
+    }
+    
+    return true;
+  };
+
   const handleClick = () => {
     // 检查是否选择了商品
     if (checkList.value.length === 0) {
@@ -116,6 +159,11 @@ export default function (props: Props) {
       return;
     }
   
+    // 检查供应商数量（当收款规则为供应商汇聚支付时）
+    if (!checkSupplierCount()) {
+      return;
+    }
+  
     // 所有检查通过，处理非处方订单
     notPresOrder();
   };
@@ -130,6 +178,7 @@ export default function (props: Props) {
       },
     });
   };
+
   //获取列表
   const getList = async () => {
     try {
@@ -137,36 +186,82 @@ export default function (props: Props) {
       loading.value = true;
       const params = {
         data: {
-          sourceId:distributionStore.distributorId || 0
+          sourceId: distributionStore.distributorId || 0
         },
         pageVO: {
           current: pageVo.current,
           size: pageVo.size,
         },
       };
-      let { records, total } = await cartPage(params);
-      records = records.map((item) => {
-        if (isNullOrUnDef(item.availStocks)) {
-          item.availStocks = 0;
+      
+      // 使用新接口获取按供应商分组的购物车数据
+      const supplierGroups = await cartPageBySupplier(params);
+      
+      console.log('购物车',supplierGroups);
+
+      if (!supplierGroups || supplierGroups.length === 0) {
+        if (pageVo.current === 1) {
+          supplierCartList.value = [];
+          cartList.value = [];
+          pageVo.total = 0;
         }
-        item.minPrice = item.price;
-        if (
-          !isNullOrUnDef(item.activityPrice) &&
-          item.activityPrice < item.price
-        ) {
-          item.minPrice = item.activityPrice;
-        }
+        return;
+      }
+      
+      // 处理每个供应商分组，只处理商品的基本信息
+      const processedGroups: AppletSupplierCartItemDTO[] = supplierGroups.map((group) => {
+        // 处理每个商品
+        const processedItems = (group.cartItems || []).map((item: any) => {
+          if (isNullOrUnDef(item.availStocks)) {
+            item.availStocks = 0;
+          }
+          item.minPrice = item.price;
+          if (
+            !isNullOrUnDef(item.activityPrice) &&
+            item.activityPrice < item.price
+          ) {
+            item.minPrice = item.activityPrice;
+          }
+          return {
+            ...item,
+            isCheck: false,
+            disabled:
+              item.isPublish !== 1 ||
+              item.availStocks == 0 ||
+              item.isSpecDeleted == 1,
+          };
+        });
+        
         return {
-          ...item,
-          isCheck: false,
-          disabled:
-            item.isPublish !== 1 ||
-            item.availStocks == 0 ||
-            item.isSpecDeleted == 1,
+          ...group,
+          cartItems: processedItems,
         };
       });
-      cartList.value = [...cartList.value, ...records];
-      pageVo.total = Number(total);
+      
+      // 如果是第一页，直接替换；否则追加
+      if (pageVo.current === 1) {
+        supplierCartList.value = processedGroups;
+      } else {
+        // 分页加载时，追加新数据
+        supplierCartList.value = [...supplierCartList.value, ...processedGroups];
+      }
+      
+      // 更新扁平化的商品列表（用于兼容现有逻辑）
+      const flatItems: any[] = [];
+      supplierCartList.value.forEach(group => {
+        if (group.cartItems) {
+          flatItems.push(...group.cartItems);
+        }
+      });
+      cartList.value = flatItems;
+      
+      // 更新总数：如果当前页返回的数据少于请求的size，说明没有更多数据
+      if (supplierGroups.length < pageVo.size) {
+        pageVo.total = flatItems.length;
+      } else {
+        // 如果返回的数据等于请求的size，可能还有更多数据，设置一个较大的总数
+        pageVo.total = Math.max(pageVo.total, flatItems.length + 1);
+      }
     } catch (e) {
       uni.showToast({
         title: `获取失败：${e}`,
@@ -199,9 +294,22 @@ export default function (props: Props) {
         sourceId:distributionStore.distributorId || 0
       });
       uni.hideLoading();
-      cartList.value = cartList.value.filter(
-        (item) => item.specId !== info.specId
-      );
+      // 从分组结构中删除商品
+      supplierCartList.value.forEach(supplier => {
+        if (supplier.cartItems) {
+          supplier.cartItems = supplier.cartItems.filter(
+            (item: any) => String(item.specId) !== String(info.specId)
+          );
+        }
+      });
+      // 更新扁平化列表
+      const flatItems: any[] = [];
+      supplierCartList.value.forEach(group => {
+        if (group.cartItems) {
+          flatItems.push(...group.cartItems);
+        }
+      });
+      cartList.value = flatItems;
       uni.showToast({
         title: "删除成功！",
         icon: "none",
@@ -237,11 +345,24 @@ export default function (props: Props) {
       };
       const { count } = await cartUpdateNumber(params);
       uni.hideLoading();
-      cartList.value.forEach((item) => {
-        if (item.specId == info.specId) {
-          item.count = count;
+      // 更新分组结构中的商品数量
+      supplierCartList.value.forEach(supplier => {
+        if (supplier.cartItems) {
+          supplier.cartItems.forEach((item: any) => {
+            if (String(item.specId) === String(info.specId)) {
+              item.count = count;
+            }
+          });
         }
       });
+      // 更新扁平化列表
+      const flatItems: any[] = [];
+      supplierCartList.value.forEach(group => {
+        if (group.cartItems) {
+          flatItems.push(...group.cartItems);
+        }
+      });
+      cartList.value = flatItems;
       computedSumPrice();
     } catch (e) {
       uni.hideLoading();
@@ -284,6 +405,7 @@ export default function (props: Props) {
   const reloadData = () => {
     resetFn && resetFn();
     cartList.value = [];
+    supplierCartList.value = [];
     pageVo.current = 1;
     pageVo.total = 0;
     sumPrice.value = 0;
@@ -411,6 +533,7 @@ export default function (props: Props) {
         mask: true,
       });
       cartList.value = [];
+      supplierCartList.value = [];
       handleChangeStatus();
       computedSumPrice();
     } catch (e) {
@@ -444,12 +567,39 @@ export default function (props: Props) {
     }
     return null;
   };
+
+  // 供应商级别全选/取消全选
+  const handleSupplierCheckAll = (supplier: AppletSupplierCartItemDTO, checked: boolean) => {
+    if (supplier.cartItems) {
+      supplier.cartItems.forEach((item: any) => {
+        if (!item.disabled) {
+          item.isCheck = checked;
+        }
+      });
+    }
+    handleChangeStatus();
+    computedSumPrice();
+  };
+
+  // 检查供应商是否全选
+  const isSupplierCheckedAll = (supplier: AppletSupplierCartItemDTO): boolean => {
+    if (!supplier.cartItems || supplier.cartItems.length === 0) {
+      return false;
+    }
+    const selectableItems = supplier.cartItems.filter((item: any) => !item.disabled);
+    if (selectableItems.length === 0) {
+      return false;
+    }
+    return selectableItems.every((item: any) => item.isCheck);
+  };
+
   return {
     chooseSum,
     isOpenRefresh,
     sumPrice,
     loading,
     cartList,
+    supplierCartList,
     handleRefreshStore,
     handleRefresh,
     getList,
@@ -472,5 +622,7 @@ export default function (props: Props) {
     handleStepChange,
     handleClearCart,
     getCartStatus,
+    handleSupplierCheckAll,
+    isSupplierCheckedAll,
   };
 }

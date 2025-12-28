@@ -243,13 +243,14 @@
 						<view class="share-text">分享</view>
 						<button open-type="share"></button>
 					</view>
-					<view class="cart" @click="handleShowModal('cart')"
+					<!-- 产品要求暂时隐藏，后面迭代优化购物车逻辑 -->
+					<!-- <view class="cart" @click="handleShowModal('cart')"
 						v-if="(curType == GoodsType.OTC_DRUG || curType == GoodsType.COMMON_GOODS) && tempGoodsInfo.isVirtual != 1">
 						<view class="cart-tag" v-if="tempCartNum">{{ tempCartNum }}</view>
 						<image class="cart-image" src="../../../static/images/common/cart.png" mode="aspectFill">
 						</image>
 						<view class="cart-text">购物车</view>
-					</view>
+					</view> -->
 				</view>
 				<view class="footer-right">
 					<view class="btn-store" v-if="curType == GoodsType.OTC_DRUG || curType == GoodsType.COMMON_GOODS">

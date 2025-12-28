@@ -379,6 +379,7 @@ const enum CartApiEnum{
 	delete = '/applet/cartItem/delete',
 	deleteAll = '/applet/cartItem/delete/all',
 	page = '/applet/cartItem/page',
+	supplierPage = '/applet/cartItem/page/supplier',
 	countPrice = '/applet/cartItem/countPrice',
 	countCartNumber = '/applet/cartItem/countCartNumber',
 	preOrderAdd = '/applet/cartItem/add/preOrderItem',
@@ -449,6 +450,162 @@ export async function cartAllDel(info){
 export async function cartPage(params = {}){
 	return JRequest.post({
 		url:CartApiEnum.page,
+		params
+	})
+}
+
+/**
+ * 供应商购物车商品相关类型定义
+ */
+
+/**
+ * CartItemVO - 购物项查询条件
+ */
+export interface CartItemVO {
+	count?: number;
+	createTime?: string;
+	customerId?: number;
+	id?: number;
+	isAsc?: boolean;
+	isPres?: number;
+	orderBy?: string;
+	presId?: number;
+	productId?: number;
+	sourceId?: number | string;
+	specId?: number;
+	updateTime?: string;
+	
+}
+
+/**
+ * SupplierStoreDTO - 供应商店铺信息
+ */
+export interface SupplierStoreDTO {
+	createTime?: string;
+	id?: number;
+	storeAvatar?: string;
+	storeCertImages?: string;
+	storeCertImagesList?: string[];
+	storeName?: string;
+	supplierId?: number;
+	updateTime?: string;
+	
+}
+
+/**
+ * AppletProductPresOptionDTO - 商品病症选项
+ */
+export interface AppletProductPresOptionDTO {
+	createTime?: string;
+	id?: number;
+	option?: string;
+	productId?: number;
+	updateTime?: string;
+	
+}
+
+/**
+ * AppletCartItemDTO - 购物车商品项
+ */
+export interface AppletCartItemDTO {
+	activityPrice?: number;
+	availStocks?: number;
+	cashCouponRatio?: number;
+	chineseDosageCount?: number;
+	costPrice?: number;
+	count?: number;
+	couponCateId?: number;
+	couponName?: string;
+	createTime?: string;
+	customerId?: number;
+	cycle?: number;
+	dailyCost?: number;
+	dealerAllocationRatio?: number;
+	dealerCommission?: number;
+	deliveryType?: number;
+	distributionRatio?: number;
+	downPayment?: number;
+	exchangeCount?: number;
+	exchangePoints?: number;
+	exchangePrice?: number;
+	id?: number;
+	isAllocation?: number;
+	isCashOnDelivery?: number;
+	isDistribution?: number;
+	isDownPayment?: number;
+	isPoint?: number;
+	isPres?: number;
+	isPublish?: number;
+	isSpecDeleted?: number;
+	isUseCashCoupon?: number;
+	isVirtual?: number;
+	lockedStocks?: number;
+	marketPrice?: number;
+	medicineType?: number;
+	minioPath?: string;
+	path?: string;
+	pointSpecId?: number;
+	presId?: number;
+	price?: number;
+	priceType?: number;
+	productFrontName?: string;
+	productId?: number;
+	productName?: string;
+	productPresOptionList?: AppletProductPresOptionDTO[];
+	returnPoints?: number;
+	sellingScenario?: number;
+	sku?: string;
+	soldQty?: number;
+	sourceId?: number;
+	specId?: number;
+	specName?: string;
+	specNumber?: number;
+	spu?: string;
+	supplierId?: number;
+	type?: number;
+	updateTime?: string;
+	upper?: number;
+	upperLimit?: number;
+	verificationType?: number;
+	version?: number;
+	
+}
+
+/**
+ * AppletSupplierCartItemDTO - 供应商购物车分组
+ */
+export interface AppletSupplierCartItemDTO {
+	cartItems?: AppletCartItemDTO[];
+	name?: string;
+	supplierStore?: SupplierStoreDTO;
+	
+}
+
+/**
+ * CartItemPageSupplierRequest - 供应商购物车分页请求参数
+ */
+export interface CartItemPageSupplierRequest {
+	data: CartItemVO;
+	pageVO?: PageVO;
+	source?: string;
+	transno?: string;
+	
+}
+
+/**
+ * ResultListAppletSupplierCartItemDTO - 供应商购物车分页响应
+ */
+export interface ResultListAppletSupplierCartItemDTO {
+	code?: string;
+	data?: AppletSupplierCartItemDTO[];
+	message?: string;
+	timestamp?: number;
+	
+}
+
+export async function cartPageBySupplier(params: CartItemPageSupplierRequest = {} as CartItemPageSupplierRequest): Promise<AppletSupplierCartItemDTO[]> {
+	return JRequest.post({
+		url:CartApiEnum.supplierPage,
 		params
 	})
 }

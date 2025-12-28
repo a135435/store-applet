@@ -3,39 +3,51 @@
 		<scroll-view :scroll-y="true" class="cart-container" :refresher-enabled="true"
 			@refresherrestore="handleRefreshStore" :refresher-triggered="isOpenRefresh" :refresher-threshold="100"
 			@refresherrefresh="handleRefresh" @scrolltolower="handleLoad">
-			<view class="cart-list" v-if="cartList.length">
-				<van-swipe-cell :right-width="65" v-for="item in cartList" :key="item.id">
-					<view class="cart-item" :class="{ shelve: item.availStocks == 0 || item.isPublish !== 1 }">
-						<view class="check-icon" @click="handleCheck(item)">
-							<CheckBox :value="item.isCheck" :disabled='item.disabled'
+			<view class="cart-list" v-if="supplierCartList.length > 0 && supplierCartList.some(s => s.cartItems && s.cartItems.length > 0)">
+				<view class="supplier-group" v-for="supplier in supplierCartList" :key="supplier.supplierStore?.supplierId || 'platform'">
+					<!-- 供应商分组头部 -->
+					<view class="supplier-header">
+						<view class="supplier-check-icon" @click="handleSupplierCheck(supplier)">
+							<CheckBox :value="isSupplierCheckedAll(supplier)" 
 								checked-color='var(--primary-color)'>
 							</CheckBox>
 						</view>
-						<view class="cart-warp" @click="jumpToUrl('GoodsDetail', { id: item.productId,skuId:item.specId })">
-							<view class="goods-img">
-								<MaskBanner :is-use-type-mask="true" :custom-style="{borderRadius:'8rpx'}"
-									:type="item.isPublish !== 1 ? 'shelves' : item.availStocks == 0 ? 'stock' : item.isSpecDeleted == 1 ? 'specDeleted' : item.isPres == 1 ? 'pres' : null"
-									v-if="item.disabled || item.isPres == 1">
-								</MaskBanner>
-								<image :src="item.path" mode="aspectFill"></image>
+						<view class="supplier-name">{{ supplier.name || '平台方' }}</view>
+					</view>
+					<!-- 供应商下的商品列表 -->
+					<van-swipe-cell :right-width="65" v-for="item in supplier.cartItems" :key="item.id">
+						<view class="cart-item" :class="{ shelve: item.availStocks == 0 || item.isPublish !== 1 }">
+							<view class="check-icon" @click="handleCheck(item)">
+								<CheckBox :value="item.isCheck" :disabled='item.disabled'
+									checked-color='var(--primary-color)'>
+								</CheckBox>
 							</view>
-							<view class="goods-info">
-								<GoodsTitle :title="item.productName" :state="item" :is-auto-computed-title="false" :custom-style="{fontSize:'26rpx'}" />
-								<view class="sku-name" v-if="item.type == GoodsType.COMMON_GOODS" >{{ item.specName }}</view>
-								<view class="info-price">
-									<PriceContent :sku-info="item" price-key="minPrice" :price-font-size="36">
-									</PriceContent>
-									<NumberBox :value="item.count" theme="primary" :disabled-add="item.disabled" :disabled-decrease="item.disabled" :max-stock="item.availStocks" @onStep='handleStepChange($event, item)'
-										:maxSize='item.upper'></NumberBox>
+							<view class="cart-warp" @click="jumpToUrl('GoodsDetail', { id: item.productId,skuId:item.specId })">
+								<view class="goods-img">
+									<MaskBanner :is-use-type-mask="true" :custom-style="{borderRadius:'8rpx'}"
+										:type="item.isPublish !== 1 ? 'shelves' : item.availStocks == 0 ? 'stock' : item.isSpecDeleted == 1 ? 'specDeleted' : item.isPres == 1 ? 'pres' : null"
+										v-if="item.disabled || item.isPres == 1">
+									</MaskBanner>
+									<image :src="item.path" mode="aspectFill"></image>
+								</view>
+								<view class="goods-info">
+									<GoodsTitle :title="item.productName" :state="item" :is-auto-computed-title="false" :custom-style="{fontSize:'26rpx'}" />
+									<view class="sku-name" v-if="item.type == GoodsType.COMMON_GOODS" >{{ item.specName }}</view>
+									<view class="info-price">
+										<PriceContent :sku-info="item" price-key="minPrice" :price-font-size="36">
+										</PriceContent>
+										<NumberBox :value="item.count" theme="primary" :disabled-add="item.disabled" :disabled-decrease="item.disabled" :max-stock="item.availStocks" @onStep='handleStepChange($event, item)'
+											:maxSize='item.upper'></NumberBox>
+									</view>
 								</view>
 							</view>
 						</view>
-					</view>
-					<template #right>
-						<van-button type="danger" custom-style='height:100%;'
-							@click='handleDel({ productId: item.productId, specId: item.specId })'>删除</van-button>
-					</template>
-				</van-swipe-cell>
+						<template #right>
+							<van-button type="danger" custom-style='height:100%;'
+								@click='handleDel({ productId: item.productId, specId: item.specId })'>删除</van-button>
+						</template>
+					</van-swipe-cell>
+				</view>
 			</view>
 			<view class="empty-box" v-else>
 				<van-empty description="购物车为空，快去挑选吧~" :image='cartEmpty' />
@@ -65,6 +77,7 @@
 		<Tabbar />
 	</view>
 </template>
+
 <script lang="ts" setup>
 import { onShow, onLoad } from "@dcloudio/uni-app"
 import { ref } from 'vue'
@@ -89,33 +102,56 @@ const { setSelectedTabKey,setTabbarDisplay } = useTabbar()
 
 const { token } = storeToRefs(userInfoStore())
 const { jumpToUrl } = useCommon()
-const { loading, getList, handleLoad, cartList, reloadData, isOpenRefresh, handleRefresh, handleRefreshStore,
+const { loading, handleLoad, supplierCartList, reloadData, isOpenRefresh, handleRefresh, handleRefreshStore,
 	loadStatus, computedSumPrice, handleDel, sumPrice, chooseSum,
-	btnStatus, handleChangeStatus, btnMap, handleDelModal, handleStepChange, handleClick } = useCartData({resetFn:handleReset})
+	btnStatus, handleChangeStatus, btnMap, handleDelModal, handleStepChange, handleClick,
+	handleSupplierCheckAll, isSupplierCheckedAll } = useCartData({ resetFn: handleReset })
 const isAll = ref<boolean>(false)
 
 const handleClickAll = (val: boolean) => {
-	cartList.value.forEach(item => {
-		if (!item.disabled) {
-			item.isCheck = val
+	supplierCartList.value.forEach(supplier => {
+		if (supplier.cartItems) {
+			supplier.cartItems.forEach((item: any) => {
+				if (!item.disabled) {
+					item.isCheck = val
+				}
+			})
 		}
 	})
 	isAll.value = val
 	handleChangeStatus()
 	computedSumPrice()
 }
+
 const handleCheck = (info: any) => {
 	if (info.disabled) {
 		return
 	}
-	cartList.value.forEach(item => {
-		if (item.id === info.id) {
-			item.isCheck = !item.isCheck
+	// 更新商品选中状态
+	supplierCartList.value.forEach(supplier => {
+		if (supplier.cartItems) {
+			supplier.cartItems.forEach((item: any) => {
+				if (item.id === info.id) {
+					item.isCheck = !item.isCheck
+				}
+			})
 		}
 	})
-	isAll.value = cartList.value.every(item => item.isCheck)
+	// 更新全选状态（检查所有商品是否都被选中）
+	const allItems: any[] = []
+	supplierCartList.value.forEach(supplier => {
+		if (supplier.cartItems) {
+			allItems.push(...supplier.cartItems)
+		}
+	})
+	isAll.value = allItems.length > 0 && allItems.every(item => item.isCheck || item.disabled)
 	handleChangeStatus()
 	computedSumPrice()
+}
+
+const handleSupplierCheck = (supplier: any) => {
+	const isChecked = isSupplierCheckedAll(supplier)
+	handleSupplierCheckAll(supplier, !isChecked)
 }
 
 function handleReset() {
@@ -134,6 +170,7 @@ onShow(() => {
 
 
 </script>
+
 <style lang="scss" scoped>
 @import '@/components/Tabbar/style.scss';
 :deep(.van-empty__image){
@@ -160,9 +197,33 @@ onShow(() => {
 
 		.cart-list {
 			box-sizing: border-box;
-			border-radius: 30rpx;
-			background-color: #fff;
-			padding-top: 20rpx;
+
+			.supplier-group {
+				margin-bottom: 20rpx;
+				border-radius: 24rpx;
+				background-color: #fff;
+
+				.supplier-header {
+					display: flex;
+					align-items: center;
+					padding: 24rpx 20rpx;
+					.supplier-check-icon {
+						display: flex;
+						align-items: center;
+					}
+
+					.supplier-name {
+						height: 48rpx;
+						font-family: Source Han Sans CN, Source Han Sans CN;
+						font-weight: bold;
+						font-size: 32rpx;
+						color: #000000;
+						font-style: normal;
+						text-transform: none;
+						line-height: 48rpx;
+					}
+				}
+			}
 
 			.cart-item {
 				display: flex;
@@ -170,6 +231,8 @@ onShow(() => {
 				margin-bottom: 20rpx;
 
 				.check-icon {
+					width: 84rpx;
+					box-sizing: border-box;
 					height: 150rpx;
 					padding-left: 20rpx;
 					display: flex;
@@ -206,7 +269,7 @@ onShow(() => {
 						justify-content: space-between;
 						flex-wrap: wrap;
 
-						.info-sku {
+							.info-sku {
 							margin-top: 10rpx;
 							display: flex;
 
@@ -218,8 +281,6 @@ onShow(() => {
 									font-size: 24rpx;
 								}
 							}
-
-							.drop-icon {}
 						}
 
 						.sku-name{
