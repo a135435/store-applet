@@ -263,6 +263,8 @@ const submitParams = () =>{
       nickname:userStore.userInfo.name,
       groupMgrId:userStore.userInfo.groupMgrId,
       dealerId:userStore.userInfo.dealerId,
+      dealerName:userStore.userInfo.dealerName,
+      gmName:userStore.userInfo.gmName,
       state:getstate.state,
       courseId:getstate.courseDto.id,
       courseTplId:getstate.courseDto.courseTplId,
