@@ -282,8 +282,8 @@ async function handleSubOptionsClick(option) {
   const SaStorage = createCacheStorage(CacheConfig.SApi)
     const dpDomainStorage = createCacheStorage(CacheConfig.DpCosDomainApi)
     // https://admin-test-api.jiuwei.cloud
-    dpDomainStorage.set('https://admin-test-api.jiuwei.cloud')
-    // dpDomainStorage.set(apiPrefix.value)
+    // dpDomainStorage.set('https://admin-test-api.jiuwei.cloud')
+    dpDomainStorage.set(apiPrefix.value)
     SaStorage.set('dpComsDimain')
   try {
     await sendComplaint({data:{ ...params, complaintValue: option.label }});
@@ -312,8 +312,8 @@ async function handlerSubmit() {
   const SaStorage = createCacheStorage(CacheConfig.SApi)
     const dpDomainStorage = createCacheStorage(CacheConfig.DpCosDomainApi)
     // https://admin-test-api.jiuwei.cloud
-    dpDomainStorage.set('https://admin-test-api.jiuwei.cloud')
-    // dpDomainStorage.set(apiPrefix.value)
+    // dpDomainStorage.set('https://admin-test-api.jiuwei.cloud')
+    dpDomainStorage.set(apiPrefix.value)
     SaStorage.set('dpComsDimain')
   try {
    await sendComplaint({data:{ ...params, complaintValue: complainStrRef.value }});
@@ -353,8 +353,8 @@ const getSystemVar = async()=>{
   try {
     let res = await getSystemVarValueByList([SystemVarEnum.CustomerCsDomain,SystemVarEnum.CustomerCsAppID])
     apiPrefix.value = res[0].value
-    // customerCsAppID.value = res[1].value
-    customerCsAppID.value = 'd87i8oj63tb0seun' //先写死测试环境appid
+    customerCsAppID.value = res[1].value
+    // customerCsAppID.value = 'd87i8oj63tb0seun' //先写死测试环境appid
     console.log(res,apiPrefix.value)
   } catch (error) {
     console.log('获取系统参数-中台域名失败')
