@@ -363,8 +363,33 @@ const {courseDetailReactive, examRoomConfigReactive} = useExamDetail();
 const countDownHbCallback = async () => {
 	// 如果是完播红包，则领取红包时锚点是这样发的
 	if (currentHb.value.hbType == 1 && Number(currentHb.value?.money) > 0) {
-		const finishDuration = courseDetailReactive.playType === 0 ? Math.ceil(courseDetailReactive.duration * (examRoomConfigReactive.periodPercent / 100)):courseDetailReactive.completionTime
-		let sendSeconds = finishDuration % examRoomConfigReactive.ongoingTimeSecond + examRoomConfigReactive.ongoingTimeSecond;
+		if (courseDetailReactive.playType === 0){
+			let sendSeconds = 5;
+			emits("onPushVideoProcess", MediaEventEnum.receiveRedPacket, Number(sendSeconds + 10));
+		}else{
+			const finishDuration = courseDetailReactive.playType === 0 ? Math.ceil(courseDetailReactive.duration * (examRoomConfigReactive.periodPercent / 100)):courseDetailReactive.completionTime
+			let sendSeconds = finishDuration % examRoomConfigReactive.ongoingTimeSecond + examRoomConfigReactive.ongoingTimeSecond;
+			try {
+				const resp = await getWatchSeconds({
+					createBy: examRoomConfigReactive.userId,
+					courseId: courseDetailReactive.id
+				})
+				if (resp) {
+					const watchSeconds = Number(resp)
+					let _timeDifference = Math.round(completeTime) - watchSeconds
+					// 如果领取红包的时候，离完播时间小于5分钟，就给他添加时间差作为锚点数据
+					if (_timeDifference <= 300 && _timeDifference > 0) {
+						sendSeconds = _timeDifference
+					}
+				}
+			} catch (e) {
+				
+			}
+			emits("onPushVideoProcess", MediaEventEnum.receiveRedPacket, Number(sendSeconds + 10));
+		}
+	} else if(currentHb.value.hbType == 2) {
+		// 如果是会员等级时长红包，则领取红包时，锚点是这样发的
+		let sendSeconds = 5;
 		try {
 			const resp = await getWatchSeconds({
 				createBy: examRoomConfigReactive.userId,
@@ -372,9 +397,9 @@ const countDownHbCallback = async () => {
 			})
 			if (resp) {
 				const watchSeconds = Number(resp)
-				let _timeDifference = Math.round(completeTime) - watchSeconds
-				// 如果领取红包的时候，离完播时间小于5分钟，就给他添加时间差作为锚点数据
-				if (_timeDifference <= 300 && _timeDifference > 0) {
+				let _timeDifference = Math.round(currentHb.value.hbReceiveTime) - watchSeconds
+				// 如果领取时长红包的时候，离时长时间小于1分钟，就给他添加时间差作为锚点数据
+				if (_timeDifference <= 60 && _timeDifference > 0) {
 					sendSeconds = _timeDifference
 				}
 			}
@@ -382,9 +407,6 @@ const countDownHbCallback = async () => {
 			
 		}
 		emits("onPushVideoProcess", MediaEventEnum.receiveRedPacket, Number(sendSeconds + 10));
-	} else if(currentHb.value.hbType == 2) {
-		// 如果是会员等级时长红包，则领取红包时，锚点是这样发的
-		emits("onPushVideoProcess", MediaEventEnum.stop);
 	}
 }
 
