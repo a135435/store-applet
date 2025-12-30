@@ -419,14 +419,7 @@ const dialogAffirm = () => {
         //         console.log('关闭失败',err);
         //     }
         // })
-        console.log(dpStorage.get())
-        const miniProgramState = dpStorage.get('miniProgramState')
-        redirectTo({
-            url: RouteName.Demo,
-            props: {
-                state: miniProgramState,
-            }
-        })
+        navigateBack()
     } else {
         wxPayFn()
     }
