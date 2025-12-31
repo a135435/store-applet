@@ -43,7 +43,7 @@ export const User:RoutesMap = {
         }
     },
     [RouteName.UserCourseList]:{
-        "path": "pages/User/courseList/index",
+        "path": "subPackages/User/courseList/index",
         "style": {
             "navigationBarTitleText": "课程列表",
             "enablePullDownRefresh": false,

@@ -75,7 +75,7 @@ import {
 } from '@/services/api/S/stream';
 import { useCourseShare } from './hooks/useCourseShare';
 import searchPanel from './components/searchPanel.vue';
-import ChoiceCoursePopup from '@/pages/User/courseList/components/ChoiceCoursePopup/index.vue';
+import ChoiceCoursePopup from '@/subPackages/User/courseList/components/ChoiceCoursePopup/index.vue';
 import {
   LiveCourseEnum,
   type LiveCourseInfo,
@@ -84,13 +84,13 @@ import {
   type ShareParams
 } from './types';
 import LiveCourseCard from './components/LiveCourseCard.vue';
-import UserColumn from '../components/userColumn.vue';
+import UserColumn from './components/userColumn.vue';
 import { userColumnState } from '@/utils/userColumnState';
 import {useUserStoreWithoutSetup} from "@/stores/S/user";
 import {onShareAppMessage} from "@dcloudio/uni-app";
 import {createCacheStorage} from "@/utils/cache/storage";
 import {CacheConfig} from "@/utils/cache/Sconfig";
-import {getHtmlTextByHtmlString, transformMinioSrc} from "@/pages/User/courseList/utils";
+import {getHtmlTextByHtmlString, transformMinioSrc} from "@/subPackages/User/courseList/utils";
 
 const sUserStore = useUserStoreWithoutSetup()
 // 栏目列表数据

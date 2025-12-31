@@ -4,7 +4,7 @@ import { useLocalTimeCalibration } from "@/hooks/useLocalTimeCalibration";
 import { createCacheStorage } from "./cache/storage";
 import { CacheConfig } from "./cache/Sconfig";
 import { isNullStringOrNullOrUnDef } from "./isUtils";
-import useMiniProgramWatch from "@/pages/User/courseList/components/ChoiceCoursePopup/hooks/useMiniProgramWatch";
+import useMiniProgramWatch from "@/subPackages/User/courseList/components/ChoiceCoursePopup/hooks/useMiniProgramWatch";
 import {useUserStoreWithoutSetup} from "@/stores/S/user";
 const {miniProgramPathRef} = useMiniProgramWatch()
 export async function createPoolLink(scene,link,expire = null) {

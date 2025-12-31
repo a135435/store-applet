@@ -162,7 +162,7 @@ import recipeHint from "./components/recipeHint.vue";
 import { useTabbar } from "@/components/Tabbar/hooks/useTabbar";
 import contact from "@/static/images/user/contact.png";
 import {useUserStoreWithoutSetup} from "@/stores/S/user";
-import UserColumn from "./components/userColumn.vue";
+import UserColumn from "../../subPackages/User/courseList/components/userColumn.vue";
 const sUserStore = useUserStoreWithoutSetup()
 import { StoreTypeEnum } from "@/enum/storeNamesEnum";
 import {useMessages} from "@/hooks/S/useMessage"
