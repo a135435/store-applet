@@ -133,8 +133,13 @@ export class IMLiveInstance extends IMSDK {
                 createMessageSuccess("评论成功")
                 resolve()
             } catch (error) {
-                createMessageError("评论失败"+error)
-                console.log("评论失败"+error);
+                debugger
+                let err = "评论失败"+error
+                if (err.includes('secure check error') || err.includes('80001') || err.includes('beat word')) {
+                    createMessageError("评论包含敏感词汇");
+                    return
+                }
+                createMessageError("评论失败"+error) 
                 // reject(error);
             }
         })  
@@ -146,13 +151,6 @@ export class IMLiveInstance extends IMSDK {
             const _temp = resp.filter(item => item.type == CommentTypeEnum.comment && !item.isDeleted && item.comment)
             this.getIMComment(_temp)
         } catch (error) {
-            let err = "评论失败"+error
-            console.log(error)
-            if(err.includes('secure check error')){
-                createMessageError("评论包含敏感字符")
-            }else{
-                createMessageError("评论失败"+error)
-            }
             createMessageError("获取评论异常"+error) 
         }
     }
