@@ -75,7 +75,7 @@ import {
 } from '@/services/api/S/stream';
 import { useCourseShare } from './hooks/useCourseShare';
 import searchPanel from './components/searchPanel.vue';
-import ChoiceCoursePopup from '@/subPackages/User/courseList/components/ChoiceCoursePopup/index.vue';
+import ChoiceCoursePopup from '@/components/S/ChoiceCoursePopup/index.vue';
 import {
   LiveCourseEnum,
   type LiveCourseInfo,

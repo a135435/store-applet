@@ -1,6 +1,6 @@
 import { generateMiniProgramLink, generateMiniProgramQrCode } from "@/services/api/wxChat";
 import { useLinkValidTime } from "./S/useLinkValidTime";
-import useMiniProgramWatch from "@/subPackages/User/courseList/components/ChoiceCoursePopup/hooks/useMiniProgramWatch";
+import useMiniProgramWatch from "@/components/S/ChoiceCoursePopup/hooks/useMiniProgramWatch";
 import { isNull, isNullStringOrNullOrUnDef } from "@/utils/isUtils";
 import { createCourseShareInfo, generatePoster, getCourseDetailById } from "@/services/api/S/stream";
 import { createPoolMiniProgram, judgeExpireSecond } from "@/utils/poolUtils-stream";

@@ -35,7 +35,6 @@ export const prodConfig: PagesConfig = {
     // routesMap[RouteName.VideoMyPage],
     routesMap[RouteName.Stream],
     // routesMap[RouteName.Message],
-    routesMap[RouteName.UserCourseList],
   ],
   subPackages: [
     {
@@ -61,6 +60,7 @@ export const prodConfig: PagesConfig = {
         routesMap[RouteName.AboutUs],
         routesMap[RouteName.Complaint],
         routesMap[RouteName.PaidMember],
+        routesMap[RouteName.UserCourseList],
       ]),
     },
     {
