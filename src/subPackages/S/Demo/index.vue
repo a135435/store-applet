@@ -2,7 +2,7 @@
     <view   
         class="exam-layout-wrapper"
         :style="{
-            height: `calc(100vh - env(safe-area-inset-bottom))`,
+            height: `calc(100vh)`,
             width:'100vw'
         }"
     >
@@ -65,7 +65,7 @@
                         @click="()=>closePopup(true)"
                     >
                         <view class="footer-btn">
-                           <span>我知道啦</span>
+                           <span>我知道啦111</span>
                         </view>
                     </van-button>
                 </template>
@@ -140,9 +140,15 @@
             @answerSubmit="answerSubmit"
         />
     </div>
+    <ComplainBtn/>
     </JLoadingWrapper>
-    <!-- <JAnswerPointAndHbPopup ref="JAnswerPointAndHbPopupRef" /> -->
+    <JAnswerPointAndHbPopup ref="JAnswerPointAndHbPopupRef" />
 
+    <JPointsNoticeV2
+        v-model:show="JPointsNoticeV2Reactive.show"
+        :dataNumber="JPointsNoticeV2Reactive.dataNumber"
+        :type="JPointsNoticeV2Reactive.type"
+    ></JPointsNoticeV2>
     
 
 </view>
@@ -151,12 +157,13 @@
 <script setup lang="ts">
 import JPopupNotice from "@/subPackages/S/components/JPopupNotice/index.vue";
 import JPopupNoticeNew from "@/subPackages/S/components/JPopupNoticeNew/index.vue";
-
+import JPointsNoticeV2 from "@/subPackages/S/components/JPointNoticeV2/index.vue";
+import JAnswerPointAndHbPopup from "@/subPackages/S/components/JAnswerPointAndHbPopup/index.vue";
 import JPopupMobile from "@/subPackages/S/components/JPopupMobile/index.vue";
 import { RoomStyleEnum,CourseStatusEnum } from "./type"
 import CourseExamStyleView from "./views/CourseExamStyleView/index.vue"
 import StreamRoomStyleView from "./views/StreamRoomStyleView/index.vue"
-
+import { completePointTask, PointRuleTypeEnum, videoCompletion } from '@/services/api/S/points';
 import { computed, onBeforeMount, onMounted, reactive, ref, watch,onBeforeUnmount } from 'vue';
 import { JPopupNoticeTypeEnum } from "@/subPackages/S/components/JPopupNotice/type"
 import { answerQuestions, postVideoProcess, VideoProcessPlayFlagEnum, type AnswerQuestionsParams, type VideoProcessParams, type NewVideoProcessParams, enterOrExitLive, type ErrorAnswerReturn } from '@/services/api/S/stream';
@@ -175,14 +182,14 @@ import { RoleTypeEnum } from '@/enum/S/role';
 import { useExamStat } from '@/subPackages/S/components/JMedia/hooks/useExamState';
 import { useLocalTimeCalibration } from './hooks/useLocalTimeCalibration';
 import { useAnswerStatus } from './hooks/useAnswerStatus';
-
+import ComplainBtn from "./components/ComplainBtn/index.vue";
 import { useComment } from './components/CourseCommentWrapper/hooks/useComment';
-
+import {JAnswerPointAndHbTypeEnum} from "@/subPackages/S/components/JAnswerPointAndHbPopup/type";
 /** 相关组件 */
-
 import {JPointsNoticeV2TypeEnum} from "@/subPackages/S/components/JPointNoticeV2/type";
 import { isAfterCourseSyncReturn, isAlreadyGetHBTodayReturn, isHBAndPointsReturn, isNewHBRulesBanedReturn, isOldHBRulesBanedReturn } from './utils/answerReturnAssert';
-import { onShareAppMessage } from "@dcloudio/uni-app";
+import { onShareAppMessage,onShow } from "@dcloudio/uni-app";
+import { useStorePopup } from "@/subPackages/S/Demo/hooks/useStorePopup";
 import { useDemoShareStateState } from "@/subPackages/S/components/DemoShareBtn/useDemoShareStateState";
 const activitityOperationRef = ref()
 const JAnswerPointAndHbPopupRef = ref();
@@ -204,6 +211,7 @@ const JPointsNoticeV2Reactive = reactive({
 
 
 const isCanShowExamDetailRef = ref(false)
+const {storePopupShowRef,storePopupRef,setStorePopupShowStatus} = useStorePopup()
 export interface ExamAnswerStatus{
     //视频是否完播
     isMediaEnd: boolean;
@@ -325,44 +333,44 @@ function openQRPopup(){
 
 
 async function getCompletePointTask(type?:JPointsNoticeV2TypeEnum){
-    // if(examSystemVarReactive.isOpenMall && userStore.userInfo.type == RoleTypeEnum.Member){
-    //     try{
-    //         const resp:any = await videoCompletion({
-    //             courseId:courseDetailReactive.id,
-    //             videoId:courseDetailReactive.videoEntityId,
-    //             type
-    //         })
-    //       if (resp != null && typeof resp === 'string'){
-    //         // 如果是返回错误消息，则不显示弹窗
-    //         console.log(resp)
-    //       }else{
-    //         // 如果积分值为0，则不弹出领取积分弹窗
-    //         if (type == JPointsNoticeV2TypeEnum.NEW_REGISTER){ // 首次观看礼
-    //           if(Number(resp.firstTimeViewingPoint) > 0){
-    //             JPointsNoticeV2Reactive.show = true
-    //             JPointsNoticeV2Reactive.dataNumber = resp
-    //             JPointsNoticeV2Reactive.type = JPointsNoticeV2TypeEnum.NEW_REGISTER
-    //           }
-    //         }
-    //         else if (Number(resp.completionPoint) > 0){ // 每日完播
-    //           JPointsNoticeV2Reactive.show = true
-    //           JPointsNoticeV2Reactive.dataNumber = resp
-    //           JPointsNoticeV2Reactive.type = JPointsNoticeV2TypeEnum.EVERYDAY_COMPLETION
-    //         }
-    //         else if(Number(resp.continuousCompletionPoint) > 0
-    //             && Number(resp.continuousCompletionDay) > 0){  // 连续完播
-    //           JPointsNoticeV2Reactive.show = true
-    //           JPointsNoticeV2Reactive.dataNumber = resp
-    //           JPointsNoticeV2Reactive.type = JPointsNoticeV2TypeEnum.DAY
-    //         }
+    if(examSystemVarReactive.isOpenMall && userStore.userInfo.type == RoleTypeEnum.Member){
+        try{
+            const resp:any = await videoCompletion({
+                courseId:courseDetailReactive.id,
+                videoId:courseDetailReactive.videoEntityId,
+                type
+            })
+          if (resp != null && typeof resp === 'string'){
+            // 如果是返回错误消息，则不显示弹窗
+            console.log(resp)
+          }else{
+            // 如果积分值为0，则不弹出领取积分弹窗
+            if (type == JPointsNoticeV2TypeEnum.NEW_REGISTER){ // 首次观看礼
+              if(Number(resp.firstTimeViewingPoint) > 0){
+                JPointsNoticeV2Reactive.dataNumber = resp
+                JPointsNoticeV2Reactive.type = JPointsNoticeV2TypeEnum.NEW_REGISTER
+                JPointsNoticeV2Reactive.show = true
+              }
+            }
+            else if (Number(resp.completionPoint) > 0){ // 每日完播
+              JPointsNoticeV2Reactive.dataNumber = resp
+              JPointsNoticeV2Reactive.type = JPointsNoticeV2TypeEnum.EVERYDAY_COMPLETION
+              JPointsNoticeV2Reactive.show = true
+            }
+            else if(Number(resp.continuousCompletionPoint) > 0
+                && Number(resp.continuousCompletionDay) > 0){  // 连续完播
+              JPointsNoticeV2Reactive.dataNumber = resp
+              JPointsNoticeV2Reactive.type = JPointsNoticeV2TypeEnum.DAY
+              JPointsNoticeV2Reactive.show = true
+            }
 
           
-    //       }
-    //     }
-    //     catch(e){
+          }
+        }
+        catch(e){
 
-    //     }
-    // }
+        }
+    }
 }
 
 
@@ -425,7 +433,7 @@ onMounted(async ()=>{
                     examAnswerStatusReactive.isCanAnswer = true
                     scrollToBottom()
                     try{
-                        getCompletePointTask()
+                        // getCompletePointTask()
                     }
                     catch(e){}
                 }
@@ -438,7 +446,7 @@ onMounted(async ()=>{
                     examAnswerStatusReactive.isCanAnswer = true
                     scrollToBottom()
                     try{
-                        getCompletePointTask()
+                        // getCompletePointTask()
                     }
                     catch(e){}
                 }
@@ -448,7 +456,7 @@ onMounted(async ()=>{
                         examAnswerStatusReactive.isCanAnswer = true
                         scrollToBottom()
                         try{
-                            getCompletePointTask()
+                            // getCompletePointTask()
                         }
                         catch(e){}
                         }
@@ -464,7 +472,7 @@ onMounted(async ()=>{
                 examAnswerStatusReactive.isCanAnswer = true
                 scrollToBottom()
                 try{
-                    getCompletePointTask()
+                    // getCompletePointTask()
                 }
                 catch(e){}
             }
@@ -506,13 +514,13 @@ onMounted(async ()=>{
             // JPointsNoticeReactive.type = JPointsNoticeTypeEnum.NEW_REGISTER
             // JPointsNoticeReactive.value = resp
             try{
-            //   getCompletePointTask(PointRuleTypeEnum.NEW_REGISTER)
+              // getCompletePointTask(PointRuleTypeEnum.NEW_REGISTER)
             }
             catch(e){}
 
-            const _userinfoCache = userStore.userInfo
-            _userinfoCache.isFirstWatchReward = 1
-            userStore.setUserInfo(_userinfoCache)
+            // const _userinfoCache = userStore.userInfo
+            // _userinfoCache.isFirstWatchReward = 1
+            // userStore.setUserInfo(_userinfoCache)
         }
         catch(e){
 
@@ -530,6 +538,7 @@ onMounted(async ()=>{
 })
 onBeforeMount(async()=>{
     stopCheckCourseEndTimer()
+    isKickedOutRef.value = true 
     if(courseDetailReactive.playType === 1){
         try{
             await enterOrExitLive(courseDetailReactive.courseTplId,0,courseDetailReactive.isCloudStream)
@@ -667,7 +676,7 @@ async function handlePlayStatusChange(type:MediaEventEnum,value?:string){
                 setExamAnswerStatusVal('isMediaEnd',true)
                 setExamAnswerStatusVal('isCanAnswer',true)
                 try{
-                    getCompletePointTask()
+                    // getCompletePointTask()
                 }
                 catch(e){
 
@@ -751,6 +760,17 @@ async function handlePlayStatusChange(type:MediaEventEnum,value?:string){
             //     examAnswerStatusReactive.isRepeatPlay = true
             // }
         }
+				// 红包领取事件，发送锚点
+				else if(type == MediaEventEnum.receiveRedPacket){
+					try{
+						// 
+						var _lastDuration = Number(value);
+						await pushVideoProcess(VideoProcessPlayFlagEnum.ongoing,_lastDuration)
+					}
+					catch(e){
+						
+					}
+				}
     }
     catch(e){
         console.log('pushVideoProcess error: ',e);
@@ -1066,24 +1086,24 @@ async function answerSubmit(valueMap){
                     // }
                     // catch(err){
                     // }
-                    // JAnswerPointAndHbPopupRef.value?.acceptParams({
-                    //   show:true,
-                    //   isAnswerCorrectRef:isAnswerCorrectRef.value ? true:false,
-                    //   type:JAnswerPointAndHbTypeEnum.answerSuccess,
-                    //   isCanClose:true,
-                    //   timestamp:Number(timestamp),
-                    //   answerMoney:Number(resp.answerMoney) ? Number(resp.answerMoney) : 0,
-                    //   videoCompletionData:{
-                    //     answerPoint:Number(resp?.answerPoint) ? Number(resp?.answerPoint) : 0, // 提交积分
-                    //     continuousAnswerPoint:Number(resp?.continuousAnswerPoint) 
-                    //         ? Number(resp?.continuousAnswerPoint) : 0, // 连续提交奖励积分
-                    //     continuousAnswerDay: Number(resp?.continuousAnswerDay) 
-                    //         ? Number(resp?.continuousAnswerDay) : 0 // 连续提交天数
-                    //   }
-                    // })
+                    JAnswerPointAndHbPopupRef.value?.acceptParams({
+                      show:true,
+                      isAnswerCorrectRef:isAnswerCorrectRef.value ? true:false,
+                      type:JAnswerPointAndHbTypeEnum.answerSuccess,
+                      isCanClose:true,
+                      timestamp:Number(timestamp),
+                      answerMoney:Number(resp.answerMoney) ? Number(resp.answerMoney) : 0,
+                      videoCompletionData:{
+                        answerPoint:Number(resp?.answerPoint) ? Number(resp?.answerPoint) : 0, // 提交积分
+                        continuousAnswerPoint:Number(resp?.continuousAnswerPoint) 
+                            ? Number(resp?.continuousAnswerPoint) : 0, // 连续提交奖励积分
+                        continuousAnswerDay: Number(resp?.continuousAnswerDay) 
+                            ? Number(resp?.continuousAnswerDay) : 0 // 连续提交天数
+                      }
+                    })
                     popupStatusReactive.isCanClose = true
                     popupStatusReactive.type = JPopupNoticeTypeEnum.answerSuccess
-                    popupStatusReactive.show = true
+                    // popupStatusReactive.show = true
                 }
                
             }
@@ -1109,30 +1129,30 @@ async function answerSubmit(valueMap){
             // checkWXOfficalFollowStatus()
         }
         else if(isNewHBRulesBanedReturn(resp)){ // 是否是红包禁用或者没有红包字段返回，只返回积分字段。需要显示提交积分
-            // isAnswerCorrectRef.value = true
-            // JAnswerPointAndHbPopupRef.value?.acceptParams({
-            //   show:true,
-            //   isAnswerCorrectRef:isAnswerCorrectRef.value ? true:false,
-            //   type:JAnswerPointAndHbTypeEnum.answerSuccess,
-            //   isCanClose:true,
-            //   timestamp:Number(timestamp),
-            //   answerMoney:Number(resp.answerMoney) ? Number(resp.answerMoney) : 0,
-            //   videoCompletionData:{
-            //     answerPoint:Number(resp?.answerPoint) ? Number(resp?.answerPoint) : 0, // 提交积分
-            //     continuousAnswerPoint:Number(resp?.continuousAnswerPoint)
-            //         ? Number(resp?.continuousAnswerPoint) : 0, // 连续提交奖励积分
-            //     continuousAnswerDay: Number(resp?.continuousAnswerDay)
-            //         ? Number(resp?.continuousAnswerDay) : 0 // 连续提交天数
-            //   }
-            // })
+            isAnswerCorrectRef.value = true
+            JAnswerPointAndHbPopupRef.value?.acceptParams({
+              show:true,
+              isAnswerCorrectRef:isAnswerCorrectRef.value ? true:false,
+              type:JAnswerPointAndHbTypeEnum.answerSuccess,
+              isCanClose:true,
+              timestamp:Number(timestamp),
+              answerMoney:Number(resp.answerMoney) ? Number(resp.answerMoney) : 0,
+              videoCompletionData:{
+                answerPoint:Number(resp?.answerPoint) ? Number(resp?.answerPoint) : 0, // 提交积分
+                continuousAnswerPoint:Number(resp?.continuousAnswerPoint)
+                    ? Number(resp?.continuousAnswerPoint) : 0, // 连续提交奖励积分
+                continuousAnswerDay: Number(resp?.continuousAnswerDay)
+                    ? Number(resp?.continuousAnswerDay) : 0 // 连续提交天数
+              }
+            })
             examAnswerStatusReactive.answerMoney = '0'
             examAnswerStatusReactive.newMemberMoney = '0'
             isAnswerCorrectRef.value = true
             popupStatusReactive.isCanClose = true
             popupStatusReactive.type = JPopupNoticeTypeEnum.answerSuccessNoHB
-            popupStatusReactive.show = true
+            // popupStatusReactive.show = true
         }
-        else if(resp && resp =='恭喜答题正确'){
+        else if(resp && resp === '恭喜答题正确'){
             examAnswerStatusReactive.answerMoney = '0'
             examAnswerStatusReactive.newMemberMoney = '0'
             isAnswerCorrectRef.value = true
@@ -1203,70 +1223,78 @@ function scrollToBottom(){
 }
 onShareAppMessage(()=>{
   const _promise = new Promise((resolve,reject)=>{
-    if(!isQWCourseComputed.value){
-      if (userStore.userInfo.id == stateCache.gmId) {
-        if(isSetActiveIdRef.value){
-          resolve({
-            title:courseDetailReactive.title,
-            path:`/subPackages/S/WebView/Check?state=${userStore.miniProgramState}`,
-            imageUrl:courseDetailReactive.img
-          })
-        }
-        else{
-          uni.showToast({
-            title:'正在设置私密消息，请稍后重试',
-            icon:'none'
-          })
-          updateShareActivityId()
-          reject()
-        }
-
-      }
-      else{
-        uni.showToast({
-          title:'无分享权限！',
-          icon:'none'
-        })
-        reject()
-      }
-    }
-    else{
-      if(isQWCodeAuthRef.value == -1){
-        uni.showToast({
-          title:'请先验证分享校验码',
-          icon:'none'
-        })
-        reject()
-      }
-      else if(isQWCodeAuthRef.value == 0 ){
-        uni.showToast({
-          title:'分享校验码校验失败，无分享权限',
-          icon:'none'
-        })
-        reject()
-      }
-      else{
-        if(isSetActiveIdRef.value){
-          resolve({
-            title:courseDetailReactive.title,
-            path:`/subPackages/S/WebView/Check?state=${userStore.miniProgramState}`,
-            imageUrl:courseDetailReactive.img
-          })
-        }
-        else{
-          uni.showToast({
-            title:'正在设置私密消息，请稍后重试',
-            icon:'none'
-          })
-          updateShareActivityId()
-          reject()
-        }
-      }
-    }
+    // if(!isQWCourseComputed.value){
+    //   if (userStore.userInfo.id == stateCache.gmId) {
+    //     if(isSetActiveIdRef.value){
+    //       resolve({
+    //         title:courseDetailReactive.title,
+    //         path:`/subPackages/S/WebView/Check?state=${userStore.miniProgramState}`,
+    //         imageUrl:courseDetailReactive.img
+    //       })
+    //     }
+    //     else{
+    //       uni.showToast({
+    //         title:'正在设置私密消息，请稍后重试',
+    //         icon:'none'
+    //       })
+    //       updateShareActivityId()
+    //       reject()
+    //     }
+    //
+    //   }
+    //   else{
+    //     uni.showToast({
+    //       title:'无分享权限！',
+    //       icon:'none'
+    //     })
+    //     reject()
+    //   }
+    // }
+    // else{
+    //   if(isQWCodeAuthRef.value == -1){
+    //     uni.showToast({
+    //       title:'请先验证分享校验码',
+    //       icon:'none'
+    //     })
+    //     reject()
+    //   }
+    //   else if(isQWCodeAuthRef.value == 0 ){
+    //     uni.showToast({
+    //       title:'分享校验码校验失败，无分享权限',
+    //       icon:'none'
+    //     })
+    //     reject()
+    //   }
+    //   else{
+    //     if(isSetActiveIdRef.value){
+    //       resolve({
+    //         title:courseDetailReactive.title,
+    //         path:`/subPackages/S/WebView/Check?state=${userStore.miniProgramState}`,
+    //         imageUrl:courseDetailReactive.img
+    //       })
+    //     }
+    //     else{
+    //       uni.showToast({
+    //         title:'正在设置私密消息，请稍后重试',
+    //         icon:'none'
+    //       })
+    //       updateShareActivityId()
+    //       reject()
+    //     }
+    //   }
+    // }
+    resolve({
+      title:courseDetailReactive.title,
+      path:`/subPackages/S/WebView/Check?state=${userStore.miniProgramState}`,
+      imageUrl:courseDetailReactive.img
+    })
   })
   return {
     promise:_promise
   }
+})
+onShow(()=>{
+    setStorePopupShowStatus(false)
 })
 </script>
 <style scoped lang="less">
@@ -1320,7 +1348,7 @@ onShareAppMessage(()=>{
         font-weight: 600;
         color: #FF4747;
         padding-right: 5px;
-        font-family:BebasNeue;
+        // font-family:BebasNeue;
         font-size: 28px;
     }
 }
@@ -1331,11 +1359,40 @@ onShareAppMessage(()=>{
     span{
         color: #FF4747;
         font-size: 24px;
-        font-family:BebasNeue;
+        // font-family:BebasNeue;
         font-weight: 600;
         padding: 0px 5px;
     }
 }
 
-
+::v-deep .van-tabs__line{
+  background: #2F77FD;
+  border-radius: 198rpx 198rpx 198rpx 198rpx;
+  width: 24rpx !important;
+  height: 6rpx;
+}
+::v-deep .van-tab--active{
+  font-weight: 600 !important;
+  font-size: 28rpx;
+  color: #333333 !important;
+  font-style: normal;
+  text-transform: none;
+}
+::v-deep .van-tab{
+  font-weight: 400;
+  font-size: 28rpx;
+  color: #999999;
+  font-style: normal;
+  text-transform: none;
+}
+::v-deep .van-cell{
+  background-color: unset;
+}
+:deep(.van-cell::after){
+    border: none !important;
+}
+:deep(.inputStyle .van-button){
+    font-size: 36rpx;
+    font-weight: bold;
+}
 </style>

@@ -44,6 +44,8 @@ import {useCommon} from "@/hooks";
 import useShare from "@/hooks/useShare";
 import AfterSaleCard from "@/subPackages/Order/components/AfterSaleCard.vue";
 import {OrderStatusEnum} from "@/subPackages/Order/hooks/showConfigEum";
+import useLogin from "@/hooks/useLogin"
+const { login } = useLogin()
 const { token } = storeToRefs(userInfoStore())
 const { jumpToUrl } = useCommon()
 const isNextPageFinishedRef = ref<boolean>(false)
@@ -79,7 +81,10 @@ onReady(() => {
     uni.setNavigationBarTitle({title:'兑换记录'})
   }
 })
-onLoad((e) => {
+onLoad(async (e) => {
+  if (e.isLiveStream == 1) {
+    await login()
+  }
   active.value = Number(e.active)?Number(e.active):null
   placeOrder.value = e.placeOrder??'0'
   isIntegral.value = e.isIntegral??'0'

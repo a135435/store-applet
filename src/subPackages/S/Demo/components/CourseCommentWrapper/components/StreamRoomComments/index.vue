@@ -7,8 +7,8 @@
                 :class="['comment-item']"
             >
                 <view class="comment-wrapper">
-                    <view>
-                        <view style="display: inline-flex;align-items: center;">
+                    <!-- <view> -->
+                        <view style="display: inline-block;align-items: center;padding-top: 4px;">
                             <span 
                                 v-if="comment.groupMgrId == CommentUserEnum.Streamer || comment.groupMgrId == CommentUserEnum.StreamMgr"
                                 :class="[
@@ -18,19 +18,19 @@
                             ]">
                                 {{comment.groupMgrId == CommentUserEnum.Streamer?'主播':'管理员'}}
                             </span>
-                            <img :src="comment.img && comment.img != '0'?changeWXAvatarUrl(comment.img):AvatarImgSrc" alt="" style="border-radius: 50%;height: 20px;width:20px;margin-right: 4px;">
+                            <img :src="comment.img && comment.img != '0'?changeWXAvatarUrl(comment.img):AvatarImgSrc" alt="" style="border-radius: 50%;height: 20px;width: 20px;margin-right: 4px;vertical-align: middle;">
                             <span :class="['name',{'mine':comment.memberId == userStore.userInfo.id}]">{{ comment.nickName }}：</span>
+                            <span class="comment-text">{{ comment.comment }}</span>
                         </view>
-                        {{ comment.comment }}
                         <view class="atInfo" v-if="comment.atReceiver && comment.atContent">
                             <span>{{ comment.atReceiver+"：" }}</span>{{ comment.atContent }}
                         </view>
-                    </view>
+                    <!-- </view> -->
                 <view v-if='
                 (courseDetailReactive.playType == 0) &&
                 ((userStore.userInfo.type == RoleTypeEnum.Dealer && comment.memberId !== userStore.userInfo.id && comment.groupMgrId != CommentUserEnum.Streamer && comment.groupMgrId != CommentUserEnum.StreamMgr) ||
                 (userStore.userInfo.type == RoleTypeEnum.Admin && comment.memberId !== userStore.userInfo.id && comment.groupMgrId == userStore.userInfo.id))' class="opt">
-                    <img style='width:20px;height:20px;' :src="DeleteIconSrc" alt="" @click="()=>optHandler(comment)">
+                    <image style='width:20px;height:20px;' :src="DeleteIconSrc" alt="" @click="()=>optHandler(comment)"></image>
                 </view>
         
                 <!-- <view class="opt">
@@ -40,7 +40,7 @@
             </li> 
         </ul>
     </scroll-view>
-    <van-action-sheet v-model:show="actionSheetShowRef" :actions="actions" @select="onSelect" cancel-text="取消"/>
+    <van-action-sheet v-model:show="actionSheetShowRef" :actions="actions" @select="onSelect" cancel-text="取消"  @cancel="cancelHandler"/>
    
 </template>
 <script setup lang="ts">
@@ -48,7 +48,7 @@ import { getCurrentInstance, ref } from "vue";
 import type{ CommentProps, CommentEmits} from "../../index.vue"
 import { CommentTypeEnum, CommentUserEnum,type GetCommentResponseItem } from "@/services/api/S/comments";
 import { useUserStore } from "@/stores/S/user";
-import DeleteIconSrc from "@/static/images/stream/deleted_stream.png"
+import DeleteIconSrc from "@/subPackages/S/assets/image/stream/deleted_stream.png"
 import AvatarImgSrc from "@/static/images/user/defaultAvatar.jpg"
 import {changeWXAvatarUrl} from "@/utils/S/http/urlUtils"
 import { RoleTypeEnum } from "@/enum/S/role";
@@ -82,6 +82,7 @@ function optHandler(comment:GetCommentResponseItem){
 }
 function cancelHandler(){
     _tempCommentInfo = undefined
+    actionSheetShowRef.value = false;
 }
 
 
@@ -134,21 +135,22 @@ watch(()=>props.commentList,(newVal)=>{
             max-width: 90%;
            
             .comment-wrapper{
+                display: inline-block;
                 color: #fff;
                 font-size: 16px;
                 line-height: 24px;
                 background: rgba(0,0,0,0.4);
-                border-radius: 16px;
-                padding: 8px 12px;
+                border-radius: 6px;;
+                padding: 2px 4px;
                 position: relative;
-                margin-bottom: 8px;
+                margin-bottom: 4px;
                 word-break: break-all;
-                display: inline-flex;
-                align-items: center;
+                //display: inline-flex;
+                //align-items: center;
                 .name{
                     font-weight: 600;
                     &.mine{
-                        color:#818DFF;
+                        color:#B0F2FF;
                     }
                     &.streamer{
                         color:#FFC577;
@@ -157,15 +159,20 @@ watch(()=>props.commentList,(newVal)=>{
                         color:#6BBFFF;
                     }
                 }
-                .comment{
-                    word-break: break-all;
+                .comment-content {
+                  display: inline-block;
+                  width: 100%;
+                }
+
+                .comment-text {
+                  word-break: break-all;
                 }
                 .label{
-                    border-radius: 6px;
+                    border-radius: 4px;
                     margin-right: 4px;
                     color: #fff;
                     padding: 0px 4px;
-                    font-size: 12px;
+                    font-size: 10px;
                     &.streamer{
                         background-color: #FF4747;
                     }
@@ -176,8 +183,8 @@ watch(()=>props.commentList,(newVal)=>{
             }
             .opt{
                 position: absolute;
-                right: 0px;
-                top: 0px;
+                right: -3px;
+                top: 3px;
                 transform: translate(50%, -50%);
             }
             .atInfo{

@@ -27,7 +27,7 @@ import prescription from "@/static/images/inquiry/navigation/prescription.png";
 import subscribe from "@/static/images/inquiry/navigation/subscribe.png";
 import subsequentVisit from "@/static/images/inquiry/navigation/subsequentVisit.png";
 import videoInquiry from "@/static/images/inquiry/navigation/videoInquiry.png";
-import slideshow from "@/pages/IntegralHome/components/slideshow.vue";
+import slideshow from "./slideshow1.vue";
 
 import { navigationMap } from "@/components/Tabbar/hooks/useTabbar";
 import { onLoad } from "@dcloudio/uni-app";

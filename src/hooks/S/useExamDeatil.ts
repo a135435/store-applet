@@ -200,6 +200,8 @@ export interface CourseDetail {
     watermarkImgSixteen: string,
     vodFileId?: string,
     vodAppId?: string,
+    // 录播中的伪直播情况下，当前是否达到完播条件
+    courseFirstFinishStatus: boolean | string;
 }
 
 
@@ -494,6 +496,7 @@ export function useExamDetail() {
                 courseDetailReactive.title = resp.title;
                 // document.title = resp.title
                 courseDetailReactive.createTime = resp.createTime;
+                courseDetailReactive.courseFirstFinishStatus = resp.courseFirstFinishStatus;
                 courseDetailReactive.campName = resp.campName;
                 courseDetailReactive.periodName = resp.periodName;
                 courseDetailReactive.shareDesc = resp.shareDesc || '';

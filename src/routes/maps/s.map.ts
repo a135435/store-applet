@@ -28,5 +28,12 @@ export const S:RoutesMap = {
             "enablePullDownRefresh": false,
         }
     },
+     [RouteName.Signup]:{
+        "path": "subPackages/S/Signup/index",
+        "style": {
+            "navigationBarTitleText": "用户注册",
+            "enablePullDownRefresh": false,
+        }
+    },
    
 }

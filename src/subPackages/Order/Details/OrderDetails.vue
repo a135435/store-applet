@@ -274,7 +274,7 @@
               <view class="commodity-desc pay">{{ OrderData.code }}</view>
             </van-col>
           </van-row>
-          <van-row v-if="OrderData.attribute == 2 && OrderData.customerAddressDTO.name">
+          <van-row v-if="OrderData.attribute == 2 && OrderData.customerAddressDTO?.name">
             <van-col span="6">
               <view class="commodity-name">联系人</view>
             </van-col>
@@ -282,7 +282,7 @@
               <view class="commodity-desc pay">{{ OrderData.customerAddressDTO.name}}</view>
             </van-col>
           </van-row>
-          <van-row v-if="OrderData.attribute == 2 && OrderData.customerAddressDTO.mobile">
+          <van-row v-if="OrderData.attribute == 2 && OrderData.customerAddressDTO?.mobile">
             <van-col span="6">
               <view class="commodity-name">手机号码</view>
             </van-col>
@@ -290,7 +290,7 @@
               <view class="commodity-desc pay">{{ OrderData.customerAddressDTO.mobile }}</view>
             </van-col>
           </van-row>
-          <van-row v-if="OrderData.attribute == 2 && OrderData.customerAddressDTO.csWxNickname">
+          <van-row v-if="OrderData.attribute == 2 && OrderData.customerAddressDTO?.csWxNickname">
             <van-col span="6">
               <view class="commodity-name">微信昵称</view>
             </van-col>
@@ -348,7 +348,7 @@
 <!--        </view>-->
       </view>
       <view class="details-operation" v-if="placeOrder!='1'" >
-        <view v-if="OrderData.status === OrderStatusEnum.WaitForReceiving" class="details-button1" style="grid-template-columns: 2fr 2fr 3fr;">
+        <view v-if="OrderData.status === OrderStatusEnum.WaitForReceiving && OrderData.isDisplayConfirmReceiptButton" class="details-button1" style="grid-template-columns: 2fr 2fr 3fr;">
           <view v-show="afterSaleStatic(CustomerOperation.APPLY_FOR_REFUND) && isIntegral!='1'" class="left-button" :style="{gridColumn: afterSaleStatic(CustomerOperation.APPLY_FOR_CANCELLATION)?'':2}">
             <van-button round type="default" @click="jumpClick('RefundDetails',OrderData)">申请退款</van-button>
           </view>
@@ -385,6 +385,13 @@
             <van-button round type="primary" @click="buttonClick(null)" v-else>去支付</van-button>
           </view>
           
+        </view>
+      </view>
+      <view v-else-if="OrderData.status == OrderStatusEnum.WaitForReceiving && OrderData.isDisplayConfirmReceiptButton" class="details-operation" >
+        <view class="details-button1" style="grid-template-columns: 1fr 1fr 1fr;" >
+          <view class="right-button" style="grid-column: 3">
+            <van-button round type="primary" @click="buttonClick('请确认是否收到该货物')">确认收货</van-button>
+          </view>
         </view>
       </view>
       <view v-else-if="OrderData.status == OrderStatusEnum.Unpaid" class="details-operation" >
@@ -785,7 +792,7 @@ const PostConfirmSign = ()=>{
       redirectTo({
         url:RouteName.OrderDetail,
         props:{
-          orderCode:id.value,
+          orderCode:OrderData.value.code,
           placeOrder:placeOrder.value,
           isIntegral:isIntegral.value,
           shareOrder:shareOrder.value,

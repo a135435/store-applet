@@ -49,6 +49,10 @@ function replaceImports(code: string, largeImageSrcList: Array<string>, prefix: 
   code = code.replace(imageTagRegex, (match, quote, imgPath) => {
     const normalizedMatch = imgPath.match(/\/static\/.*?\.(png|jpe?g|gif|bmp|webp)/);
     const normalizedPath = normalizedMatch ? normalizedMatch[0] : null;
+     // 如果路径包含 /static/images/tabbar 则不处理
+    if (normalizedPath && normalizedPath.includes('static/images/tabbar')) {
+      return match;
+    }
     if (normalizedPath && largeImageSrcList.includes(normalizedPath)) {
       return match.replace(imgPath, `${prefix}${normalizedPath}`);
     }
@@ -61,6 +65,11 @@ function replaceImports(code: string, largeImageSrcList: Array<string>, prefix: 
     // 提取 /static 开头的路径
     const normalizedMatch = imgPath.match(/\/static\/.*?\.(png|jpe?g|gif|bmp|webp)/);
     const normalizedPath = normalizedMatch ? normalizedMatch[0] : null;
+      
+    // 如果路径包含 /static/images/tabbar 则不处理
+    if (normalizedPath && normalizedPath.includes('static/images/tabbar')) {
+      return match;
+    }
     if (normalizedPath && largeImageSrcList.includes(normalizedPath)) {
       // 构建新的背景属性字符串
       let newBackground = `background${match.includes('background-image') ? '-image' : ''}: url('${prefix}${normalizedPath}')`;

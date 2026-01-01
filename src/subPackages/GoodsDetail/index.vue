@@ -175,8 +175,8 @@
 							</view>
 						</view>
 					</BannerContainer>
-					<!-- 店铺信息展示 v-if="hasStoreInfo"-->
-					<BannerContainer custom-style="margin-bottom:20rpx;" :is-show-title="false" >
+					<!-- 店铺信息展示 -->
+					<BannerContainer custom-style="margin-bottom:20rpx;" :is-show-title="false"  v-if="hasStoreInfo">
 						<view class="store-info-container" @click="handleGoToStore">
 							<view class="store-info-left">
 								<image class="store-avatar" :src="storeInfo.storeAvatar" mode="aspectFill" v-if="storeInfo.storeAvatar"></image>
@@ -400,17 +400,16 @@ const handleRefresh = () => {
 }
 // 跳转到店铺页面
 const handleGoToStore = () => {
-	// if (!storeInfo.value || !storeInfo.value.storeId) {
-	// 	return
-	// }
+	if (!storeInfo.value || !storeInfo.value.supplierId) {
+		return
+	}
 	// 跳转到店铺详情页面
-	const supplierId = tempGoodsInfo.value?.supplierId || tempGoodsInfo.value?.supplierStoreDTO?.supplierId;
+	const supplierId = storeInfo.value.supplierId;
 	if (supplierId) {
 		navigateTo({
 			url: RouteName.StoreDetail,
 			props: {
 				supplierId: supplierId,
-				storeId: storeInfo.value.storeId
 			}
 		})
 	} else {

@@ -6,6 +6,7 @@ import { RouteName } from "@/routes/enums/routeNameEnum";
 import { routesMap } from "@/routes/maps"
 import { duplicateNewCopy } from "./commonUtils";
 import { _debounce } from "./commonUtils";
+import {useUserStoreWithoutSetup} from "@/stores/S/user";
 
 
 export async function userLogin(loginCode:string):Promise<string>{
@@ -68,6 +69,36 @@ export function logoutHandler(isRedirect = true){
         navigateTo({
             url: RouteName.Login,
         }); 
+    }
+}
+
+export function logoutWxApp(isRedirect = true){
+    /** 如果当前页面已经是login页 不用重复跳转 */
+    clearAllStorage()
+    const userStore = useUserStoreWithoutSetup()
+    // uni.showToast({
+    //     title: `当前登录已失效`,
+    //     icon: "none",
+    // });
+    if (userStore.officialState.appId){
+        navigateTo({
+            url: RouteName.SWebView,
+            props:{
+                userColumn:'true'
+            }
+        })
+    }else {
+
+        userStore.setOfficialState({
+            ...userStore.officialState,
+            appId: userStore.officialState.listColumnName[0].wxappid
+        });
+        navigateTo({
+            url: RouteName.SWebView,
+            props:{
+                userColumn:'true'
+            }
+        })
     }
 }
 

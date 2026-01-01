@@ -11,7 +11,7 @@ const enum SupplierStoreApiEnum {
  */
 export interface GetSupplierStoreBySupplierIdParams {
   /** 供应商ID */
-  supplierId: number;
+  supplierId: string;
 }
 
 /**
@@ -19,13 +19,13 @@ export interface GetSupplierStoreBySupplierIdParams {
  */
 export interface SupplierStoreDTO {
   /** 店铺ID */
-  id?: number;
+  id?: string;
   /** 店铺头像 */
   storeAvatar?: string;
   /** 店铺名称 */
   storeName?: string;
   /** 供应商ID */
-  supplierId?: number;
+  supplierId?: string;
   /** 店铺证件照，多个以逗号分隔 */
   storeCertImages?: string;
   /** 店铺证件照列表 */

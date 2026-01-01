@@ -2,22 +2,20 @@
     <div class="visitor-info-wrapper">
         <div class="info-wrapper">
             <image class='user-avatar' :src="userStore.userInfo.avatarImg" alt=""></image>
-            <div>
-                <div class="user-info">
-                    <p class="user-name">{{ userStore.userInfo.name }}</p>
-                    <p class="user-id"> ID:{{ userStore.userInfo.number || userStore.userInfo.id}}</p>
+            <div class="user-info">
+                <p class="user-name">{{ userStore.userInfo.name }}</p>
+                <p class="user-id"> ID:{{ userStore.userInfo.number || userStore.userInfo.id}}</p>
+                <div class="statistics-wrapper">
+                  <div v-if="courseMinVirtualNum && courseMaxVirtualNum" class="statistics-label">
+                      <image :src="CountSrc" alt=""></image>
+                      <p>{{ randomUserCountRef }}</p>
+                  </div>
                 </div>
+<!--                <view class='btn-wrapper'>-->
+<!--                  <DemoShareBtn v-if='isShowShareBtnComputed'/>-->
+<!--                </view>-->
             </div>
         </div>
-        <div class="statistics-wrapper">
-            <div v-if="courseMinVirtualNum && courseMaxVirtualNum" class="statistics-label" style='background: #ECEEFF;'>
-                <image :src="CountSrc" alt=""></image>
-                <p>{{ randomUserCountRef }}</p>
-            </div>
-        </div>
-      <view class='btn-wrapper'>
-        <DemoShareBtn v-if='isShowShareBtnComputed'/>
-      </view>
     </div>
 </template>
 
@@ -60,29 +58,43 @@ const isShowShareBtnComputed = computed(()=>{
 <style scoped lang="less">
  .visitor-info-wrapper {
     display: flex;
-    margin-bottom: 12px;
     justify-content: space-between;
     align-items: center;
     .info-wrapper {
         display: flex;
+        align-items: center;
         .user-avatar {
-            width: 32px;
-            height: 32px;
+            width: 48rpx;
+            height: 48rpx;
             border-radius: 50%;
-            margin-right: 8px;
+            margin-right: 12rpx;
         }
         .user-info {
+          display: flex;
+          align-items: center;
             line-height: 24px;
             .user-name {
-                color: #333333;
-                font-size: 14px;
-                font-weight: 600;
-                line-height: 18px;
+              max-width: 60%;
+              overflow: hidden;
+              text-overflow: ellipsis;
+              white-space: nowrap;
+              font-weight: 500;
+              font-size: 28rpx;
+              color: #666666;
+              line-height: 32rpx;
+              text-align: left;
+              font-style: normal;
+              text-transform: none;
+              margin-right: 12rpx;
             }
             .user-id {
-                color: #999999;
-                font-size: 10px;
-                line-height: 14px;
+              font-weight: 400;
+              font-size: 22rpx;
+              color: #999999;
+              line-height: 28rpx;
+              text-align: left;
+              font-style: normal;
+              text-transform: none;
             }
         }
     }
@@ -91,10 +103,11 @@ const isShowShareBtnComputed = computed(()=>{
             display: flex;
             align-items: center;
             justify-content: center;
-            min-width: 52px;
+            min-width: 42px;
+            margin-left: 8rpx;
             height: 20px;
             border-radius: 43px;
-            padding: 0px 6px;
+            padding:0;
             font-size: 12px;
             image{
                 width: 16px;
@@ -106,7 +119,7 @@ const isShowShareBtnComputed = computed(()=>{
                 font-weight: 400;
                 color: #4051FF;
                 line-height: 16px;
-                margin-left: 4px;
+                // margin-left: 4px;
             }
         }
     }

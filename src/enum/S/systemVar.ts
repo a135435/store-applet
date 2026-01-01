@@ -91,5 +91,13 @@ export const enum SystemVarEnum{
      /** 原始域名 */
     originDomain = 'domain_name',
       /** 是否允许创建会员邀请链接*/
-    isAllowMemberSignup = 'is_allow_member_signup'
+    isAllowMemberSignup = 'is_allow_member_signup',
+        /** 小程序看课开关 */
+    mpWatchSwitch = 'MINI_PROGRAM_WATCH_SWITCH',
+         /**小程序页面路径 */
+    mpPath='MINI_PROGRAM_PAGE_PATH',
+    /**中台域名 */
+    CustomerCsDomain= 'CUSTOMER_CS_DOMAIN',
+    /**中台域名APP_ID */
+    CustomerCsAppID = 'CUSTOMER_CS_APP_ID_',
 }

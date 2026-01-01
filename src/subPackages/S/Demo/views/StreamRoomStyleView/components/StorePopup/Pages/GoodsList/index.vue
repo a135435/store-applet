@@ -14,12 +14,20 @@
                 </TagBtn>
             </view>
         </view>
-        <scroll-view scroll-y :refresher-enabled="true" @refresherrestore="handleRefreshStore"
+        <!-- <scroll-view scroll-y :refresher-enabled="true" @refresherrestore="handleRefreshStore"
             :refresher-triggered="isPullLoadingRef" :refresher-threshold="100" @refresherrefresh="onRefresh"
             class="content-wrapper" @scrolltolower="loadGoodsData">
             <view class="card-info" v-for="item in tempGoodsList" @click="handleDetail(item)" :key="item.id">
-                <Card :exist-integral="convertIntegralType(item.productType)"
+                <Card @updateDown="handleUpdateDown" :playType="playType" :exist-integral="convertIntegralType(item.productType)" :videoPlayTime="videoPlayTime"
                     :card-info="item" @Evbuy="handleBuy" />
+            </view>
+            <LoadLoading :show="isLoading" :status="loadStatus" />
+        </scroll-view> -->
+        <scroll-view scroll-y class="content-wrapper" @scrolltolower="loadGoodsData">
+            <view class="card-info" v-for="item in goodsList" @click="handleDetail(item)" :key="item.id">
+                <Card @updateDown="handleUpdateDown" :playType="playType" :cateId="modal.cateId"
+                    :keyword="modal.keyword" :exist-integral="convertIntegralType(item.productType)"
+                    :videoPlayTime="videoPlayTime" :card-info="item" @Evbuy="handleBuy" />
             </view>
             <LoadLoading :show="isLoading" :status="loadStatus" />
         </scroll-view>
@@ -30,7 +38,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, inject, watch,nextTick } from "vue";
+import { ref, onMounted, inject, watch, nextTick, getCurrentInstance } from "vue";
 import LoadLoading from "@/components/LoadLoading/index.vue";
 import GoodsSkuModal from "../../components/GoodsSkuModal/index.vue";
 import IntegralModal from "../../components/IntegralModal/index.vue";
@@ -42,27 +50,32 @@ import { StorePageEnum } from "@/enum/goodsTypeEnum";
 import { isArray } from "@/utils/isUtils";
 import { GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
 import { convertIntegralType } from "@/utils/S/storeUtils";
+import { isNullOrUnDef } from "@/utils/isUtils";
 import type { PageNums } from "../../types";
 const props = withDefaults(defineProps<{
     pageParams: any,
     curPage: number,
     courseTplId: string,
+    playType: 0 | 1,
+    videoPlayTime: number
 }>(), {
     pageParams: null,
     courseTplId: null,
+    playType: 0,
     curPage: 1,
+    videoPlayTime: 0
 })
-const initParams = {
-    keyword: '',
-    cateId: '',
-    courseTplId: null,
-}
 const emits = defineEmits<{
     'changeParams': [PageNums, any],
     'update:loading': [boolean],
     'update:curPage': [any],
     'pushRouteStock': [PageNums]
 }>()
+const initParams = {
+    keyword: '',
+    cateId: '',
+    courseTplId: null,
+}
 const modal = ref({ ...initParams })
 //积分
 const showIntegralModal = ref<boolean>(false)
@@ -73,6 +86,7 @@ const {
     loadGoodsData,
     reloadGoodsData,
     onRefresh,
+    goodsList,
     loadStatus,
     handleRefreshStore,
     isPullLoadingRef,
@@ -143,6 +157,16 @@ const handleBuy = (id: string) => {
         handleRefresh(info)
     })
 }
+//修改下架状态
+const handleUpdateDown = ({ id, isShow }) => {
+    goodsList.value.forEach(item => {
+        if (item.id == id && (modal.value.cateId === '' || modal.value.cateId == item.cateId)
+            && !isNullOrUnDef(item.frontName) && item.frontName.includes(modal.value.keyword)) {
+            // console.log(id, isShow, '修改显示隐藏')
+            item.isShow = isShow
+        }
+    })
+}
 //点击分类
 const handleCate = (id: string) => {
     modal.value.cateId = id
@@ -157,6 +181,9 @@ const reloadFn = async () => {
 }
 defineExpose({
     reloadFn
+})
+onMounted(() => {
+    // reloadFn()
 })
 </script>
 

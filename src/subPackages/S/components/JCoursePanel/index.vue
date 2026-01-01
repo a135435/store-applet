@@ -1,11 +1,10 @@
 <template>
     <view :class="['j-course-panel-wrapper', { 'j-course-panel-wrapper-false': !props.examMode }]">
-        <view :class="['pd12', 'backgroundDefault', 'courseInfoWrapper']" ref="courseInfoDomRef">
+        <view :class="['backgroundDefault', 'courseInfoWrapper']" ref="courseInfoDomRef">
             <view class='media-wrapper' :style="{
                 // height:activeRef == TabsNameEnum.Comment?'calc(100vh * 0.3)':'100%'
-                height: '100%'
+                height: '100%',backgroundColor: '#e4e7eb'
             }">
-             <VisitorInfo></VisitorInfo>
                 <!-- <VirtualNumber style="position: absolute; top:10px;left:10px;z-index: 30;"/> -->
                 <JMedia ref="JMediaRef" type="video" :src="courseDetailReactive.mediaSrc"
                     :playStartTime="new Date(convertToISO8601CST(courseDetailReactive.playStartTime)).getTime()"
@@ -16,27 +15,31 @@
                     :courseDetail="courseDetailReactive" />
             </view>
             <div class="course-content-wrapper">
-                <div class="course-content">
-                    <p class="course-title" style="flex: 1;" @click="toggleTitleDetail">{{ ellipsisTitle }}</p>
-                    <div style="width: 50%;" class="limit-money-notice"
-                        v-if="examSystemVarReactive.limitMemberMoney && courseDetailReactive.dealerMemberMoney > 0">
-                        <div class="amount">
-                            <image :src="limitMoneySrc" />
-                            <p class="count"><span style="font-size: 10px;">￥</span>{{ (userStore.userInfo.money
-                                <= 0 ? 0 : (userStore.userInfo.money / 100)).toFixed(2) }}</p>
-                        </div>
-                        <div class="notice">
-                            <p class="main">剩余可领取福利</p>
-                            <p class="sub">(观看平台视频可解锁)</p>
-                            <!-- <p class="sub">(不作他用)</p> -->
-                        </div>
-                    </div>
-                </div>
-                <template v-if="isTitleEllipsisRef">
-                    <div class="titleDetailWrapper" v-show="isShowTitleEllipsisRef">
-                        {{ courseDetailReactive.title }}
-                    </div>
-                </template>
+<!--                <div class="course-content">-->
+<!--                    <p class="course-title" style="flex: 1;" @click="toggleTitleDetail">{{ ellipsisTitle }}</p>-->
+<!--                    <div style="width: 50%;" class="limit-money-notice"-->
+<!--                        v-if="examSystemVarReactive.limitMemberMoney && courseDetailReactive.dealerMemberMoney > 0">-->
+<!--                        <div class="amount">-->
+<!--                            <image :src="limitMoneySrc" />-->
+<!--                            <p class="count"><span style="font-size: 10px;">￥</span>{{ (userStore.userInfo.money-->
+<!--                                <= 0 ? 0 : (userStore.userInfo.money / 100)).toFixed(2) }}</p>-->
+<!--                        </div>-->
+<!--                        <div class="notice">-->
+<!--                            <p class="main">剩余可领取福利</p>-->
+<!--                            <p class="sub">(观看平台视频可解锁)</p>-->
+<!--                            &lt;!&ndash; <p class="sub">(不作他用)</p> &ndash;&gt;-->
+<!--                        </div>-->
+<!--                    </div>-->
+<!--                </div>-->
+<!--                <template v-if="isTitleEllipsisRef">-->
+<!--                    <div class="titleDetailWrapper" v-show="isShowTitleEllipsisRef">-->
+<!--                        {{ courseDetailReactive.title }}-->
+<!--                    </div>-->
+<!--                </template>-->
+                <VisitorInfo></VisitorInfo>
+                <view class="btn-wrapper">
+                  <CartBtn :recommend-product-info="recommendProductInfo" />
+                </view>
             </div>
         </view>
         <view ref="courseWrapperDomRef" class="course-wrapper pd12 backgroundDefault">
@@ -93,7 +96,7 @@
 
                     <van-tab v-if='examRoomConfigReactive.enableComment' title='评论互动' :name='TabsNameEnum.Comment'>
                         <view :style="{
-                            height: `${tabContentWrapperHeightRef}px`,
+                            height: `${tabContentWrapperHeightRef}rpx`,
                         }">
                             <CourseCommentWrapper :examRoomConfig="examRoomConfigReactive"
                                 :courseDetail="courseDetailReactive" />
@@ -102,7 +105,7 @@
                     <van-tab v-if='examRoomConfigReactive.displayCourseDetail' :title='courseDetailReactive.shareName'
                         :name='TabsNameEnum.Desc'>
                         <view :style="{
-                            height: `${tabContentWrapperHeightRef}px`,
+                            height: `${tabContentWrapperHeightRef}rpx`,
                             boxSizing: `border-box`
                         }">
                             <CourseDescWrapper :desc="courseDetailReactive.shareDesc" />
@@ -136,10 +139,13 @@
                 </van-tabs>
             </van-config-provider>
         </view>
-        <view class="btn-wrapper">
-           <CartBtn />
-        </view>
         <StorePopup v-model:show="storePopupShowRef" :courseDetail="courseDetailReactive" ref="storePopupRef"></StorePopup>
+				<!-- 完播奖励红包 -->
+				<CountDownHbBtn
+					@on-push-video-process="playHbAndPointChangeHandler"
+				/>
+<!--        <GoodsShelveModal v-model:show="storeShelveShowRef" :list="goodsDownList" @open="setStorePopupShowStatus(true)" />-->
+<!--        <GoodsUpModal v-model:show="storeUpShowRef" :tip="goodsUpTip" @open="setStorePopupShowStatus(true)" />-->
     </view>
 </template>
 <script setup lang="ts">
@@ -154,6 +160,7 @@ import { MediaEventEnum } from "../JMedia/hooks/useMedia";
 import CourseQuestionsWrapper from "@/subPackages/S/Demo/components/CourseQuestionsWrapper/index.vue"
 import CourseDescWrapper from "@/subPackages/S/Demo/components/CourseDescWrapper/index.vue"
 import CourseCommentWrapper from "@/subPackages/S/Demo/components/CourseCommentWrapper/index.vue"
+import CountDownHbBtn from "@/subPackages/S/Demo/components/CountDownHbBtn/index.vue"
 import { useExamDetail, CoursePlayType } from "@/hooks/S/useExamDeatil";
 import { watch } from "vue";
 import { nextTick } from "vue";
@@ -174,6 +181,9 @@ import StorePopup from "@/subPackages/S/Demo/views/StreamRoomStyleView/component
 import CourseTitleWrapper from "@/subPackages/S/components/CourseTitleWrapper/index.vue"
 import { useStorePopup } from "@/subPackages/S/Demo/hooks/useStorePopup";
 import VisitorInfo from "./components/VisitorInfo.vue"
+import { useStoreAutoDownUp } from "@/subPackages/S/Demo/hooks/useStoreAutoDownUp";
+// import GoodsShelveModal from "@/subPackages/S/Demo/views/StreamRoomStyleView/components/StorePopup/components/GoodsShelveModal/index.vue";
+// import GoodsUpModal from "@/subPackages/S/Demo/views/StreamRoomStyleView/components/StorePopup/components/GoodsUpModal/index.vue";
 const enum TabsNameEnum{
     Answer = 0,
     Comment = 1,
@@ -188,7 +198,7 @@ type JCoursePanelProps = {
     useVideoProcessCache?: boolean,
     examMode?: boolean
 }
-const { storePopupRef,storePopupShowRef } = useStorePopup()
+const { storePopupRef,storePopupShowRef,setStorePopupShowStatus } = useStorePopup()
 const initialTimestamp = ref(new Date().valueOf())
 const userStore = useUserStore()
 const isTitleEllipsisRef = ref(false)
@@ -200,14 +210,14 @@ const _userInfoCache = userConfigStorage.get();
 const { type } = _userInfoCache as any || {};
 const courseInfoDomRef = ref(null)
 const courseWrapperDomRef = ref(null)
-const tabContentWrapperHeightRef = ref(400)
+const tabContentWrapperHeightRef = ref(800)
 // const { calcTabWrapperHeight, tabContentWrapperHeightRef } = useTabWrapperHeight({
 //     courseInfoDomRef: courseInfoDomRef
 // })
 const { btnWrapperHeightRef } = useBtnWrapperHeight()
 const { courseDetailReactive, examRoomConfigReactive } = useExamDetail()
 const activeRef = ref(getInitTabName())
-
+const { setStoreUpShowStatus, storeUpShowRef,setStoreShelveShowStatus, storeShelveShowRef,goodsDownList,goodsUpTip,recommendProductInfo } = useStoreAutoDownUp(courseDetailReactive)
 function getInitTabName() {
     if (courseDetailReactive.playType == 1) {
         if (examRoomConfigReactive.enableComment) return TabsNameEnum.Comment
@@ -282,6 +292,11 @@ function playEventChange(type: MediaEventEnum, value?: string) {
     emits('playEventChange', type, value)
 }
 
+// 领取红包或者积分时，发送锚点数据
+function playHbAndPointChangeHandler(type:MediaEventEnum,value?:number){
+	let  PlayStatusReactive = JMediaRef.value?.getPlayStatusReactive();
+	emits('playEventChange',type,value ? value : PlayStatusReactive?.nowTime);
+}
 
 const ellipsisTitle = computed(() => {
     isTitleEllipsisRef.value = false
@@ -313,15 +328,17 @@ function toggleTitleDetail() {
 @import "@/styles/defaultVar.less";
 
 .j-course-panel-wrapper-false {
-    background-color: #fff;
+    background-color: #f8f8f8;
 }
 
 .j-course-panel-wrapper {
     // padding: @default-padding;
     // background-color: #fff;
-    // height: 100%;
+    height: 100%;
     width: 100%;
     box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
 
     // overflow: auto;
     .backgroundDefault {
@@ -331,8 +348,10 @@ function toggleTitleDetail() {
     }
 
     .courseInfoWrapper {
-        border-radius: 0px 0px 12px 12px;
+        // border-radius: 0px 0px 12px 12px;
         position: relative;
+        display: flex;
+        flex-direction: column;
     }
 
     .pd12 {
@@ -340,7 +359,6 @@ function toggleTitleDetail() {
     }
 
     .media-wrapper {
-        border-radius: 10px;
         overflow: hidden;
         width: 100%;
         // position: relative;
@@ -496,18 +514,19 @@ function toggleTitleDetail() {
     margin-top: 8px;
     // padding-top:0px !important;
     padding: 0px !important;
-    border-radius: 12px 12px 0px 0px;
+    // border-radius: 12px 12px 0px 0px;
     overflow: hidden;
+    flex: 1;
 }
 
 .btn-wrapper {
-    position: fixed;
-    bottom: calc(env(safe-area-inset-bottom) + 160px);
+    position: absolute;
     right: 12px;
     display: flex;
     flex-direction: column;
     align-items: flex-end;
     z-index:20;
+    bottom: -32rpx;
 }
 
 .user-wrapper {
@@ -666,17 +685,19 @@ function toggleTitleDetail() {
     // display: block !important;
 }
 .course-content-wrapper {
-    width: 100%;
+    padding: 15rpx;
     .course-content {
         display: flex;
         background-color: white;
     }
     .course-title {
-        color: #333333;
-        font-size: 18px;
-        line-height: 24px;
-        font-weight: 600;
-        padding: 0px 0px 12px;
+      padding: 0 0 12rpx;
+      font-weight: 600;
+      font-size: 28rpx;
+      color: #333333;
+      line-height: 56rpx;
+      font-style: normal;
+      text-transform: none;
     }
 
     .limit-money-notice {

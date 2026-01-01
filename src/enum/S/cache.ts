@@ -29,7 +29,8 @@ export const enum Cache_Key {
     Code = 'jw-root-code',
     SA = 'jw-root-sa',
     MiniProgramState = 'jw-root-mini-program-state',
-    DPConfig = 'jw-root-mp-dpConfig'
+    DPConfig = 'jw-root-mp-dpConfig',
+    DpCosDomainApi = "jw-root-mp-dp-cosdomain-api"
   }
   export const enum StorageType {
     LOCAL = "local",

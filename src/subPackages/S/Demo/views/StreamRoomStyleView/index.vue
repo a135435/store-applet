@@ -11,17 +11,17 @@
                 left: 10px;z-index: 20;
             "
         /> -->
-            <view :style="{
-                position: 'absolute',
-                right:'10px',
-                zIndex:20,
-                top:'45px',
-                textAlign:'right'
-            }">
-              <DemoShareBtn v-if='isShowShareBtnComputed'/>
+<!--            <view :style="{-->
+<!--                position: 'absolute',-->
+<!--                right:'10px',-->
+<!--                zIndex:20,-->
+<!--                top:'45px',-->
+<!--                textAlign:'right'-->
+<!--            }">-->
+<!--              <DemoShareBtn v-if='isShowShareBtnComputed'/>-->
             <!-- <VirtualNumber style="margin-bottom: 5px;"/> -->
       
-        </view>
+<!--        </view>-->
     
         <JMedia 
             ref="JMediaRef"
@@ -38,7 +38,7 @@
         />
        
 
-        <view 
+        <view style="bottom: 22px;"
             :class="[
                 'content-wrapper',
                 {'progressWrapper':examRoomConfigReactive.displayProgress || userStore.userInfo.type != RoleTypeEnum.Member || courseDetailReactive.playType == 1}
@@ -48,7 +48,7 @@
                 :style="{
                     width:'100%',
                     height: `calc(100% - ${footerInputWrapperHeightRef}px)`,
-                    padding: '8px 12px',
+                    padding: '0px 12px',
                     boxSizing:'border-box',
                     display:'flex',
                     flexDirection:'row',
@@ -58,7 +58,7 @@
                 <view 
                     v-if="examRoomConfigReactive.enableComment"
                     :style="{
-                        width:'100%',
+                        width:'calc(100% - 88px)',
                         display: 'flex',
                         alignItems: 'flex-end',
                         height:'100%',
@@ -100,7 +100,7 @@
                     <view class="btn-icon-wrapper"  v-if="courseDetailReactive.questionList.length">
                         <img class='btnIcon' :src="AnswerIconSrc" alt="" @click="questionsPopupRef = true">
                     </view>
-                    <CartBtn></CartBtn>
+                    <CartBtn :recommendProductInfo="recommendProductInfo"></CartBtn>
                 </view>
                 <!-- <view 
                     v-if='courseDetailReactive.exclusiveLinkUrl && isOpenExclusiveLinkRef' 
@@ -113,7 +113,10 @@
                     <view class="btn-icon-wrapper"  v-if="examRoomConfigReactive.displayCourseDetail || examRoomConfigReactive.frontSupportShareTop ">
                         <img class='btnIcon' :src="MoreIconSrc" alt="" @click="moreBtnPopupShowRef = true">
                     </view>
-    
+                  <!-- 完播奖励红包 -->
+                  <CountDownHbBtn
+                      @on-push-video-process="playHbAndPointChangeHandler"
+                  />
                 </view>
                 <!-- <view v-else style="display: flex;align-items: center;">
                     <view class="btn-icon-wrapper" v-if="examRoomConfigReactive.displayCourseDetail">
@@ -160,11 +163,14 @@
         <StorePopup v-model:show="storePopupShowRef" :courseDetail="courseDetailReactive" ref="storePopupRef"></StorePopup>
         <DescPopup v-model:show="descPopupShowRef" :courseDetail="courseDetailReactive"></DescPopup>
         <MorePopup v-model:show="moreBtnPopupShowRef" @emitBtn="handlerMoreBtnEmit" :examRoomConfig="examRoomConfigReactive"></MorePopup>
+        <!-- <GoodsShelveModal v-model:show="storeShelveShowRef" :list="goodsDownList" @open="setStorePopupShowStatus(true)" />
+        <GoodsUpModal v-model:show="storeUpShowRef" :tip="goodsUpTip" @open="setStorePopupShowStatus(true)" /> -->
    </view>
 </template>
 <script setup lang="ts">
 
 import { onBeforeMount, onMounted, ref, watch,provide , computed} from "vue";
+import { onShow } from "@dcloudio/uni-app";
 import { useExamDetail} from "@/hooks/S/useExamDeatil"
 import type { ExamAnswerStatus } from "../../hooks/useExamAnswerStatus";
 import { MediaEventEnum } from "@/subPackages/S/components/JMedia/hooks/useMedia";
@@ -180,6 +186,7 @@ import { useBtnWrapperHeight } from "../../hooks/useBtnWrapperHeight";
 import { useUserStore } from "@/stores/S/user";
 import CourseCommentInput from "../../components/CourseCommentWrapper/components/CourseCommentInput/index.vue"
 import CourseCommentWrapper from "../../components/CourseCommentWrapper/index.vue"
+import CountDownHbBtn from "../../components/CountDownHbBtn/index.vue"
 import { useComment } from "../../components/CourseCommentWrapper/hooks/useComment";
 import { nextTick } from "vue";
 import { convertToISO8601CST } from "@/utils/S/dateUtils";
@@ -195,6 +202,9 @@ import { useStorePopup } from "@/subPackages/S/Demo/hooks/useStorePopup";
 import { CommentTypeEnum } from "@/services/api/S/comments";
 import { createCacheStorage } from "@/utils/S/cache/storage";
 import { CacheConfig } from "@/utils/S/cache/config";
+// import GoodsShelveModal from "@/subPackages/S/Demo/views/StreamRoomStyleView/components/StorePopup/components/GoodsShelveModal/index.vue";
+// import GoodsUpModal from "@/subPackages/S/Demo/views/StreamRoomStyleView/components/StorePopup/components/GoodsUpModal/index.vue";
+import { useStoreAutoDownUp } from "@/subPackages/S/Demo/hooks/useStoreAutoDownUp";
 interface CourseStreamRoomStyleViewProps{
     examAnswerStatus?:ExamAnswerStatus,
     isNoAuthComputed?:boolean,
@@ -216,7 +226,8 @@ const {examAnswerStatusReactive} = useAnswerStatus()
 const { btnWrapperDomRef , btnWrapperHeightRef} = useBtnWrapperHeight()
 
 const {isUserBlockedRef,handleCommentSend,eventsPoolListRef} = useComment()
-const {storePopupShowRef,storePopupRef} = useStorePopup()
+const {storePopupShowRef,storePopupRef,setStorePopupShowStatus} = useStorePopup()
+const { setStoreUpShowStatus, storeUpShowRef,setStoreShelveShowStatus, storeShelveShowRef,goodsDownList,goodsUpTip,recommendProductInfo } = useStoreAutoDownUp(courseDetailReactive)
 
 const isCommonPreviewModeRef = ref(true)
 const JMediaRef = ref()
@@ -263,6 +274,12 @@ function playEventChangeHandler(type:MediaEventEnum,value?:string){
     emits('onPlayStatusChange',type,value)
 }
 
+// 领取红包或者积分时，发送锚点数据
+function playHbAndPointChangeHandler(type:MediaEventEnum,value?:number){
+  let  PlayStatusReactive = JMediaRef.value?.getPlayStatusReactive();
+  emits('onPlayStatusChange',type,value ? value : PlayStatusReactive?.nowTime);
+}
+
 nextTick(()=>{
     console.log(CourseCommentInputRef);
     if(CourseCommentInputRef.value){
@@ -304,7 +321,6 @@ const isShowShareBtnComputed = computed(()=>{
     return userStore.userInfo.type == RoleTypeEnum.Admin && userStore.userInfo.id == stateCache.gmId
   }
 })
-
 </script>
 <style scoped lang="less">
 @import "./style/index.less";

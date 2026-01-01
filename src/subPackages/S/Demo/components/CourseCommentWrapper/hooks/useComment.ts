@@ -9,9 +9,13 @@ import { useLocalTimeCalibration } from "@/subPackages/S/Demo/hooks/useLocalTime
 import { CourseStatusEnum, RoomStyleEnum } from "@/subPackages/S/Demo/type"
 import { reactive, ref, watch,onBeforeUnmount } from "vue"
 import { useIntervalTimeDetail } from "./useIntervalTimeDetail"
+import { IMLiveInstance } from "./useIMComment"
 const { getDateAfterCalibration } = useLocalTimeCalibration()
 
 const isUserBlockedRef = ref(false)
+let imLiveInstance = null
+/** 下线登出 */
+const isKickedOutRef = ref(false)
 let _initTimer
 let getCommentTimer = null
 let pushCommentPoolTimer = null
@@ -44,7 +48,7 @@ export function useComment(){
     }
 
     function createCommentRequestParams({id,type,comment}:{id?:string,type:CommentTypeEnum,comment:string}):SendCommentParams{
-        const params = {
+        const params:any = {
             comment,
             type,
             courseId:courseDetailReactive.id,
@@ -82,8 +86,9 @@ export function useComment(){
     
     async function sendComment(params:SendCommentParams){
         try{
-            const res = await sendCourseComment(params)
-            createMessageSuccess(res)
+            // const res = await sendCourseComment(params)
+            // createMessageSuccess(res)
+            await imSendComment(params)
         }
         catch(e){
             console.log('发送评论异常',e);
@@ -278,6 +283,110 @@ export function useComment(){
             startGetCommentTimer()
         }
     }
+    /**
+     * 发送信息以及操作删除 禁言功能
+     * @param res 接受回调信息
+     */
+    async function imSendComment(params){
+        //发送评论
+        if(params.type == CommentTypeEnum.comment){
+            try {
+                await imLiveInstance.sendComment(params)
+            } catch (error) {
+                // createMessageError(error)
+            }
+        }//操作
+        else{
+            try {
+                await imLiveInstance.operateIMSendComment(params)
+                if(params.type == CommentTypeEnum.delete && params.type == CommentTypeEnum.deleteAndBlock ){
+                    deleteIMCommentByCommentInfo(params)
+                }
+            } catch (error) {
+                createMessageError(error)
+            }
+        }
+    }
+    /**
+     * getIMComment
+     * @param res 接受回调信息
+     */
+    async function getIMComment(res){
+        try {
+                if(res.length) {
+                    const _temp = res.filter(item => item.type == CommentTypeEnum.comment && item.comment)
+                    res.forEach(async item => {
+                        if(item.type == CommentTypeEnum.block && item.comment == userStore.userInfo.id ){
+                            isUserBlockedRef.value = true
+                        }
+                        else if(item.type == CommentTypeEnum.deleteAndBlock){
+                            if(item.memberId == userStore.userInfo.id){
+                                isUserBlockedRef.value = true
+                                deleteIMCommentByCommentInfo(item)
+                            }
+                        }
+                        else if(item.type == CommentTypeEnum.relieveMute && item.comment == userStore.userInfo.id){
+                            isUserBlockedRef.value = false
+                        }
+                        else if (item.type == CommentTypeEnum.muteAll) {
+                            isUserBlockedRef.value = true
+                        }
+                        else if (item.type == CommentTypeEnum.relieveMuteAll) {
+                            const resp =  await imLiveInstance.getMuteStatusByUserIdList()
+                            const exists = resp.some(user => user.id === userStore.userInfo.id);
+                            if (!exists) {
+                                isUserBlockedRef.value = false
+                            }
+                        }
+                        else if(item.type == CommentTypeEnum.kickOff && item.comment == userStore.userInfo.id){
+                            imLiveInstance.logout(true)
+                            courseDetailReactive.status = CourseStatusEnum.kickoff
+                            isUserBlockedRef.value = true
+                        }
+                        else if(item.type == CommentTypeEnum.delete){
+                            deleteIMCommentByCommentInfo(item)
+                        }
+                        else if(item.type !== CommentTypeEnum.comment){
+                            const _index = eventsPoolListRef.value.findIndex(poolItem=>poolItem.id == item.id )
+                            if(_index == -1){
+                                eventsPoolListRef.value.push(item)
+                            }
+                        }
+                    })
+                    if(_temp.length){
+                        _temp.forEach(comment=>{
+                            const _index = commentsPoolReactive.list.findIndex(_item=>_item.id == comment.id)
+                            if(_index == -1){
+                                if (commentsPoolReactive.list.length < commentsPoolReactive.maxLength) {
+                                    commentsPoolReactive.list.push(comment)
+                                }
+                                else{
+                                    const _newTemp = commentsPoolReactive.list
+                                    _newTemp.shift()
+                                    _newTemp.push(comment)
+                                    commentsPoolReactive.list = _newTemp
+                                }
+                            }
+                        })
+                    }
+                }
+        }
+        catch (e) {
+            console.log('回调处理失败',e);
+        }
+    }
+    function deleteIMCommentByCommentInfo(deleDate){
+        const index = commentsPoolReactive.list.findIndex(item=>{
+            if(item.imCommentId){
+                return item.imCommentId == deleDate.imCommentId
+            }else{
+                return item.id == deleDate.imCommentId
+            }
+        })
+        if(index != -1){
+            commentsPoolReactive.list.splice(index,1)
+        }
+    }
     
     async function sendTextComment(comment:string){
         try{
@@ -302,18 +411,37 @@ export function useComment(){
                 await getCommentFrequency()
             }
             catch(e){}
-            stopGetCommentTimer()
-            stopPushCommentPool()
+            imLiveInstance = new IMLiveInstance(
+                courseDetailReactive.courseTplId,
+                courseDetailReactive.imGroupId,
+                courseDetailReactive.playEndTime,
+                courseDetailReactive.isCloudStream?1:0,
+                getIMComment,
+            )               
+            if(courseDetailReactive.isMute){
+                createMessageError("当前禁言中")
+                isUserBlockedRef.value = true
+            }
+            // stopGetCommentTimer()
+            // stopPushCommentPool()
             commentsPoolReactive.list = []
             commentsPoolReactive.courseId = courseDetailReactive.id
             eventsPoolListRef.value = []
             rawCommentsList = []
-            initComment()
+            // initComment()
         }
     }
     onBeforeUnmount(()=>{
         stopGetCommentTimer()
         stopPushCommentPool()
+    })
+    watch(isKickedOutRef,(newVal)=>{
+        if(newVal){
+            imLiveInstance?.logout(true).then(()=>{
+                isKickedOutRef.value = false
+                console.log("isKickedOutRef");
+            })
+        }
     })
 
     return {
@@ -321,7 +449,8 @@ export function useComment(){
         commentsPoolReactive,
         handleCommentSend,
         eventsPoolListRef,
-        createCommentEvent
+        createCommentEvent,
+        isKickedOutRef,
         // initComment
     }
 

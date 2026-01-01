@@ -15,7 +15,7 @@
             >
                 <view class="comment-wrapper">
                     
-                    <img class='avatar' :src="comment.img && comment.img != '0'?changeWXAvatarUrl(comment.img):AvatarImgSrc" alt="">
+                    <image class='avatar' :src="comment.img && comment.img != '0'?changeWXAvatarUrl(comment.img):AvatarImgSrc" alt=""></image>
                     <view class="content-wrapper">
                         <view class="userInfo">
                             <span
@@ -46,7 +46,7 @@
                                 ' 
                                 class="opt"
                             >
-                                <img :src="DeleteIconSrc" alt="" @click="()=>optHandler(comment)">
+                                <image :src="DeleteIconSrc" alt="" @click="()=>optHandler(comment)"></image>
                             </view>
                         </view>
                         <view class="atInfo" v-if="comment.atReceiver && comment.atContent">
@@ -82,7 +82,7 @@ import type{ CommentProps, CommentEmits} from "../../index.vue"
 import { CommentTypeEnum, CommentUserEnum,type GetCommentResponseItem } from "@/services/api/S/comments";
 import CourseCommentInput from "../CourseCommentInput/index.vue"
 import EmptyCourse from "@/static/images/empty/no_comment.png"
-import DeleteIconSrc from "@/static/images/stream/deleted.png"
+import DeleteIconSrc from "@/subPackages/S/assets/image/stream/deleted.png"
 import { useUserStore } from "@/stores/S/user";
 import AvatarImgSrc from "@/static/images/user/defaultAvatar.jpg"
 import {changeWXAvatarUrl} from "@/utils/S/http/urlUtils"
@@ -102,10 +102,10 @@ const actions = [
       { name: '删除并禁言',value:CommentTypeEnum.deleteAndBlock },
 ];
 let _tempCommentInfo:GetCommentResponseItem
-function onSelect(item){
+function onSelect(e){
     actionSheetShowRef.value = false;
     emits('sendCourseComment',{
-        type:item.value,
+        type:e.detail.value,
         id:_tempCommentInfo.id,
     })
 }
@@ -115,6 +115,7 @@ function optHandler(comment:GetCommentResponseItem){
 }
 function cancelHandler(){
     _tempCommentInfo = undefined
+    actionSheetShowRef.value = false;
 }
 
 watch(()=>props.commentList,(newVal)=>{
@@ -131,7 +132,6 @@ watch(()=>props.commentList,(newVal)=>{
 <style scoped lang="less">
 .course-comments-wrapper{
     height: 100%;
-    background: #F3F3F3;
     width: 100%;
     overflow: auto;
 }
@@ -155,7 +155,7 @@ watch(()=>props.commentList,(newVal)=>{
 .new-comment-item{
     display: flex;
     width: 100%;
-    margin-bottom: 24px;
+    margin-bottom: 12rpx;
     .comment-wrapper{
         color:#666666;
         font-size: 16px;
@@ -165,10 +165,10 @@ watch(()=>props.commentList,(newVal)=>{
         display: inline-flex;
         width: 100%;
         .avatar{
-            width: 35px;
-            height: 35px;
-            overflow: hidden;
-            border-radius: 50%;
+          width: 68rpx;
+          height: 68rpx;
+          overflow: hidden;
+          border-radius: 50%;
         }
         .content-wrapper{
             margin-left: 8px;
@@ -176,24 +176,33 @@ watch(()=>props.commentList,(newVal)=>{
             .userInfo{
                 display: flex;
                 align-items: center;
-                margin-bottom: 5px;
+                margin-bottom: 4rpx;
                 .nick-name{
-                    padding-right: 0px;
-                    font-weight: 600;
-                    color:#333333;
-                    font-size: 14px;
-                    line-height: 20px;
-                    padding: 0px 5px;
+                  line-height: 20px;
+                  padding: 0 5px;
+                  font-weight: 400;
+                  font-size: 24rpx;
+                  color: #999999;
+                  text-align: left;
+                  font-style: normal;
+                  text-transform: none;
                 }
             }
            
         }
         .comment-content-wrapper{
-            position: relative;
-            border-radius: 2px 24px 24px 24px;
-            background: #FFFFFF;
-            padding: 12px 16px;
-            font-size: 16px;
+          position: relative;
+          border-radius: 16rpx 16rpx 16rpx 16rpx;
+          background: #FFFFFF;
+          padding: 0 12rpx;
+          font-size: 28rpx;
+          font-weight: 400;
+          color: #333333;
+          line-height: 48rpx;
+          text-align: left;
+          font-style: normal;
+          text-transform: none;
+          background: rgba(47,119,253,0.07);
         }
         .atInfo{
             margin-bottom: 4px;
@@ -207,11 +216,11 @@ watch(()=>props.commentList,(newVal)=>{
         }
         .opt{
             position: absolute;
-            top: -7px;
-            right: -7px;
+            top: -10px;
+            right: -12px;
             width: 20px;
             height: 20px;
-            img{
+            image{
                 width: 100%;
                 height: 100%;
             }
@@ -229,9 +238,18 @@ watch(()=>props.commentList,(newVal)=>{
             margin-right: 8px;
         }
         .comment-content-wrapper{
-            background: #4051FF;
-            border-radius: 24px 2px 24px 24px;
-            color: #fff;
+          position: relative;
+          border-radius: 16rpx 16rpx 16rpx 16rpx;
+          background: #FFFFFF;
+          padding: 0 12rpx;
+          font-size: 28rpx;
+          font-weight: 400;
+          color: #333333;
+          line-height: 48rpx;
+          text-align: left;
+          font-style: normal;
+          text-transform: none;
+          background: rgba(47,119,253,0.07);
         }
         .opt{
             left: -7px;

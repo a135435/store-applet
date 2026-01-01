@@ -13,7 +13,7 @@ export default function useStoreInfo() {
 	 * 获取店铺信息
 	 * @param supplierId 供应商ID
 	 */
-	const fetchStoreInfo = async (supplierId: number) => {
+	const fetchStoreInfo = async (supplierId: string) => {
 		if (!supplierId) {
 			error.value = "供应商ID不能为空";
 			return;
