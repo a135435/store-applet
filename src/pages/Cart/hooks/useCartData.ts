@@ -294,13 +294,19 @@ export default function (props: Props) {
         sourceId:distributionStore.distributorId || 0
       });
       uni.hideLoading();
-      // 从分组结构中删除商品
+      // 从分组结构中删除商品，同时匹配 productId 和 specId 确保精确删除
       supplierCartList.value.forEach(supplier => {
         if (supplier.cartItems) {
           supplier.cartItems = supplier.cartItems.filter(
-            (item: any) => String(item.specId) !== String(info.specId)
+            (item: any) => 
+              !(String(item.productId) === String(info.productId) && 
+                String(item.specId) === String(info.specId))
           );
         }
+      });
+      // 移除空的供应商分组（如果某个供应商下的所有商品都被删除了）
+      supplierCartList.value = supplierCartList.value.filter(supplier => {
+        return supplier.cartItems && supplier.cartItems.length > 0;
       });
       // 更新扁平化列表
       const flatItems: any[] = [];
