@@ -73,7 +73,11 @@ async function handleAfterLogin() {
             isAllowDrainageFlag = true
         }
         if(userStore.officialState.scene == DPScene.Course){
-            if ((userStore.userInfo.dealerId && userStore.userInfo.groupMgrId && userStore.userInfo.groupMgrId !== '1000') || isAllowDrainageFlag) {
+            if (userStore.officialState.courseDto && userStore.officialState.courseDto.playType == 1) {
+              navigateTo({
+                url: RouteName.StoreLive,
+              });
+            } else if ((userStore.userInfo.dealerId && userStore.userInfo.groupMgrId && userStore.userInfo.groupMgrId !== '1000') || isAllowDrainageFlag) {
                 isShowCourseDetailRef.value = true
                 //获取商城token
                 getStoreToken()

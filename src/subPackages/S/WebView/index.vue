@@ -1,6 +1,5 @@
 <template>
   <web-view :src="srcRef" @message='handleMessage'></web-view>
-  <button :open-type="state?'share':''"></button>
 </template>
 <script setup lang="ts">
 import { useUserStoreWithoutSetup } from "@/stores/S/user";
@@ -14,7 +13,6 @@ import { RouteName } from "@/routes/enums/routeNameEnum";
 import { getRandomValByRange } from "@/utils/S/commonUtils";
 import { encode as base64Encode } from 'js-base64'
 let srcRef = ref('')
-let state = ref('')
 const userStore = useUserStoreWithoutSetup()
 const userColumn = ref('')
 function handleMessage(e) {
@@ -32,25 +30,6 @@ function handleMessage(e) {
       })
     }
     console.log(data, 'data')
-    if (data.type === 'pay') {
-      console.log('跳转支付')
-      navigateTo({
-        url: RouteName.Pay,
-        props: {
-          orderCode: data.orderCode,
-          isLiveStream: data.isLiveStream,
-        }
-      })
-    }
-    if (data.type === 'order') {
-      console.log('跳转订单')
-      navigateTo({
-        url: RouteName.Order,
-        props: {
-          isLiveStream: data.isLiveStream,
-        }
-      })
-    }
   }
 }
 
@@ -58,32 +37,13 @@ onLoad((e)=>{
   userColumn.value = e.userColumn || ''
 })
 
-// 修改分享事件，添加校验码逻辑
-onShareAppMessage(() => {
-  const promise = new Promise((resolve, reject) => {
-    // 校验通过，执行分享
-    const shareData = {
-      title: userStore.officialState?.courseDto?.title,
-      imageUrl: userStore.officialState?.courseDto?.img,
-      path: `subPackages/S/WebView/Check?state=${userStore.miniProgramState}`,
-    }
-    resolve(shareData)
-  })
-  return { promise }
-})
 onShow((options) => {
   console.log('webview onShow')
   const appId = userStore.officialState.appId
   console.log(appId)
-  state.value = ''
   console.log(userStore.officialState.officalAuthMap)
   if (options?.pay === 'true') {
     return;
-  }
-  if (userStore.officialState.courseDto && userStore.officialState.courseDto.playType == 1) {
-    srcRef.value = `${userStore.officialState.subDomain?userStore.officialState.subDomain:userStore.officialState.domain}/c?state=${userStore.officialState.state}`
-    state.value = userStore.officialState.state
-    return
   }
   else {
     if (isObject(userStore.officialState.officalAuthMap) && Object.keys(userStore.officialState.officalAuthMap[appId]).length) {

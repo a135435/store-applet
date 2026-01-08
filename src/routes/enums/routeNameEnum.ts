@@ -150,6 +150,8 @@ export const enum RouteName{
     Check = 'jw-group-mp-check',
     /** 资讯 */
     News = 'jw-group-mp-news',
+    /** 直播 */
+    StoreLive = 'jw-group-mp-store-live',
 }
 
 export const enum RouteName{

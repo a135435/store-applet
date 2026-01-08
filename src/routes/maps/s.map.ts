@@ -28,10 +28,17 @@ export const S:RoutesMap = {
             "enablePullDownRefresh": false,
         }
     },
-     [RouteName.Signup]:{
+    [RouteName.Signup]:{
         "path": "subPackages/S/Signup/index",
         "style": {
             "navigationBarTitleText": "用户注册",
+            "enablePullDownRefresh": false,
+        }
+    },
+    [RouteName.StoreLive]:{
+        "path": "subPackages/S/WebView/StoreLive",
+        "style": {
+            "navigationBarTitleText": "直播",
             "enablePullDownRefresh": false,
         }
     },
