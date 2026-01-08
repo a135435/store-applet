@@ -8,9 +8,9 @@
     <!-- 主内容 -->
     <view v-else class="stream-wrapper">
       <!-- 标签页切换 -->
-      <view class="column-panel">
-        <UserColumn v-if="sUserStore.userInfo && sUserStore.userInfo.type == 2 && sUserStore.userInfo.officialState?.listColumnName?.length > 1" @changeActive="onColumnChange" />
-      </view>
+<!--      <view class="column-panel">-->
+<!--        <UserColumn v-if="sUserStore.userInfo && sUserStore.userInfo.type == 2 && sUserStore.userInfo.officialState?.listColumnName?.length > 1" @changeActive="onColumnChange" />-->
+<!--      </view>-->
       <view class="stream-type-list">
         <view v-for="(value, key) in streamTypeTabData" :key="value.title"
           :class="['stream-type-item', { active: activeTabType == key }]" @tap="onTabClick(key)">
@@ -84,7 +84,7 @@ import {
   type ShareParams
 } from './types';
 import LiveCourseCard from './components/LiveCourseCard.vue';
-import UserColumn from './components/userColumn.vue';
+// import UserColumn from './components/userColumn.vue';
 import { userColumnState } from '@/utils/userColumnState';
 import {useUserStoreWithoutSetup} from "@/stores/S/user";
 import {onShareAppMessage} from "@dcloudio/uni-app";
@@ -140,9 +140,9 @@ const dataParams = ref<CourseQueryParams>({
 // 课程状态选项
 const courseStatusOptions = [
   { id: '', name: '全选' },
-  { id: '0', name: '未开始' },
+  { id: '0', name: '已结束' },
   { id: '1', name: '进行中' },
-  { id: '2', name: '已结束' },
+  { id: '2', name: '未开始' },
 ];
 
 const selectedStatus = ref(courseStatusOptions[0]);
@@ -219,10 +219,6 @@ const onRefresh = async () => {
   resetPageData();
   await loadCourseData();
 };
-
-onMounted(() => {
-  loadCourseData();
-});
 
 /**
  * 刷新完成
@@ -317,7 +313,7 @@ const loadCourseData = async (loading_model?: string) => {
       campId: dataParams.value.campId,
       periodId: dataParams.value.periodId,
     };
-
+    // 每选更改
     const response = await getLiveList({
       data: queryParams,
       pageVO: pageVO
@@ -371,7 +367,7 @@ const loadStatisticsData = async () => {
       dateRangeType: dataParams.value.showTime,
       courseStatus: dataParams.value.playStatus,
     };
-
+    // 每选更改
     const response = await getStreamStatistics(params);
 
     streamTypeTabData[LiveCourseEnum.planLive].count = response.afterLiveCourseNum;
@@ -433,7 +429,7 @@ onShareAppMessage(async (res) => {
     desc: isCardCustom === 1 && cardDesc ? cardDesc : getHtmlTextByHtmlString(shareDesc)
   };
   console.log("props.liveCourseInfo===>", liveCourseInfo.value)
-
+  // 每选更改
   let data = await GetShareLink({id:courseId})
   const urlPattern = /state=([^&]+)/;
   const match = data.match(urlPattern);
@@ -442,6 +438,7 @@ onShareAppMessage(async (res) => {
     entityId: userStore.officialState.appId,
     state:match[1]
   }
+  // 每选更改
   let test = await getAppletLinkV4(params)
   return {
     title: shareData.title,
@@ -453,6 +450,7 @@ onShareAppMessage(async (res) => {
  * 页面加载
  */
 onMounted(async () => {
+  // 每选更改
   await loadCourseData();
   await loadStatisticsData();
 });
