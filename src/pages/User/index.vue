@@ -16,9 +16,9 @@
         <view class="info-name">{{
           userInfo.nickname ? userInfo.nickname : "未设置昵称"
         }}</view>
-        <view class="info-tab">
-          <UserColumn v-if="sUserStore.userInfo?.officialState?.listColumnName?.length > 0" ref="column" style="width: 100%; font-size: 24rpx;"/>
-        </view>
+<!--        <view class="info-tab">-->
+<!--          <UserColumn v-if="sUserStore.userInfo?.officialState?.listColumnName?.length > 0" ref="column" style="width: 100%; font-size: 24rpx;"/>-->
+<!--        </view>-->
 
         <!-- <view class="info-id">{{ userInfo.id }}</view> -->
       </view>
@@ -88,7 +88,7 @@
               <view class="item-info">{{ item.name }}</view>
             </view>
           </template>
-          <view class="service-item" v-if="sUserStore.userInfo && sUserStore.userInfo.type == 2" @click="jumpTo(RouteName.UserCourseList,null)">
+          <view class="service-item" v-if="userStore.userInfo.type===2" @click="jumpTo(RouteName.UserCourseList,null)">
             <view class="item-icon">
               <image src="../../static/images/user/drugTaker.png" mode="scaleToFill" />
             </view>
