@@ -123,10 +123,10 @@ export class Request {
         ...Object.assign(this.options, options),
         success: (res) => {
           const { statusCode, header } = res;
-          // if (statusCode == 401) {
-          //   logoutWxApp();
-          //   reject(res.data.message);
-          // }
+          if (statusCode == 401) {
+            logoutWxApp();
+            reject(res.data.message);
+          }
           if (statusCode != 200) reject(res);
           else {
             const realResponse = res.data;

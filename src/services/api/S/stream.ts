@@ -8,14 +8,11 @@ import { useLocalTimeCalibration } from "@/hooks/useLocalTimeCalibration";
 import { createPoolLink, judgeExpireSecond } from "@/utils/poolUtils-stream";
 import { convertToISO8601CST } from "@/utils/dateUtil";
 import {useUserStoreWithoutSetup} from "@/stores/S/user";
-import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user";
 
 const userStore = useUserStoreWithoutSetup()
-const user_Store = useUserInfoStoreWithoutSetup();
 const { calcDiff } = useLocalTimeCalibration()
 const enum StreamApi{
     getLiveList = "/applet/live/getCourse",
-    getLiveListV2 = "/applet/live/getCourseV2",
     getLiveDetail = "/applet/live/answerDetail",
     answerQuestion = '/applet/answerQuestions',
     videoProcess = '/applet/anchorPoint/videoProcess',
@@ -39,16 +36,13 @@ const enum StreamApi{
     authShareCode = '/applet/miniProgram/qwCardVerify',
     getShareActivityId = '/applet/miniProgram/getActivityId',
     getCampOfLiveCourse = "/applet/live/getCampOfLiveCourse",
-    getCampOfLiveCourseV2 = "/applet/live/getCampOfLiveCourseV2",
     getPeriodOfLiveCourse = "/applet/live/getPeriodOfLiveCourse",
     getCourseDeal = "/applet/dealer-statdata/findCourseDealerList",
     getLiveSurveyData = "/applet/dealer-statdata/liveSurveyData",
-    getLiveSurveyDataV2 = "/applet/dealer-statdata/liveSurveyDataV2",
     generatePoster="/applet/course/generatePoster",
     getCourseDetailById = "/applet/course/courseDetail",
     generateMallPoster="/applet/course/generateMallPoster",
     generateShareLink="/applet/course/generateLink",
-    generateShareLinkV2="/applet/course/generateLinkV2",
     getListColumnName= "/wxappEntity/listColumnName",
     getAppletLinkV4 = "/create/appletLinkV4",
     getInfoLogin = "/info/getInfoLogin",
@@ -81,11 +75,8 @@ export async function createCourseShareInfo(id:string,validTime:number){
     const params = validTime ? {id,validTime} : {id}
     return new Promise<CourseShareInfo>((resolve,reject)=>{
         JRequest.get<string>({
-            url: sPlatformUrl(StreamApi.generateShareLinkV2),
-            params:{
-                ...params,
-                groupMgrId: user_Store?.userInfo?.purchasingPlaceOrderId
-            }
+            url: sPlatformUrl(StreamApi.generateShareLink),
+            params
         })
         .then(async(link)=>{
             try{
@@ -113,11 +104,8 @@ export function generateShareLink(id:string,validTime:number,scene=1){
     const params = validTime ? {id,validTime} : {id}
     return new Promise<string>((resolve,reject)=>{
         JRequest.get<string>({
-            url: StreamApi.generateShareLinkV2,
-            params:{
-                ...params,
-                groupMgrId: user_Store?.userInfo?.purchasingPlaceOrderId
-            }
+            url: StreamApi.generateShareLink,
+            params
         }).then(async(link)=>{
             let _link = link
             try{
@@ -252,7 +240,7 @@ interface GetCoursePageParams{
 
 export function getLiveList(params:GetCoursePageParams) {
     return JRequest.post({
-        url: sPlatformUrl(StreamApi.getLiveListV2),
+        url: sPlatformUrl(StreamApi.getLiveList),
         params: {
             data: {
                 showTime: params.data.showTime,
@@ -260,7 +248,6 @@ export function getLiveList(params:GetCoursePageParams) {
                 menuTab: params.data.menuTab,
                 campId: params.data.campId,
                 periodId: params.data.periodId,
-                groupMgrId: user_Store?.userInfo?.purchasingPlaceOrderId
             },
             pageVO: params.pageVO
         }
@@ -279,14 +266,10 @@ interface GetSurveyParams{
 }
 
 export function getStreamStatistics(params:GetSurveyParams){
-    console.log("user_Store===>",user_Store)
     return JRequest.post({
-        url: sPlatformUrl(StreamApi.getLiveSurveyDataV2),
+        url: sPlatformUrl(StreamApi.getLiveSurveyData),
         params:{
-            data: {
-                ...params,
-                gmId: user_Store?.userInfo?.purchasingPlaceOrderId
-            }
+            data:params
         }
     });
 }
@@ -294,14 +277,13 @@ export function getStreamStatistics(params:GetSurveyParams){
 
 export function getCampList(params:GetCoursePageParams){
     return JRequest.post({
-        url: sPlatformUrl(StreamApi.getCampOfLiveCourseV2),
+        url: sPlatformUrl(StreamApi.getCampOfLiveCourse),
         params:{
             data:{
                 showTime:params.data.showTime,
                 playStatus:params.data.playStatus,
                 menuTab:params.data.menuTab,
-                ...params.data,
-                groupMgrId: user_Store?.userInfo?.purchasingPlaceOrderId
+                ...params.data
             },
             pageVO:params.pageVO
 
@@ -885,11 +867,8 @@ export async function getInfoLogin() {
 }
 export async function GetShareLink( params) {
     return JRequest.get({
-        url: sPlatformUrl(StreamApi.generateShareLinkV2),
-        params:{
-            ...params,
-            groupMgrId: user_Store?.userInfo?.purchasingPlaceOrderId
-        }
+        url: sPlatformUrl(StreamApi.generateShareLink),
+        params
     })
 }
 

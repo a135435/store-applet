@@ -2,14 +2,14 @@
     <view class="search-panel-wrapper">
         <!-- 训练营-营期选择项 -->
         <view class="dropdown-menu" :style="{ height: themeOverrides.dropdownMenuHeight }">
-<!--            <view -->
-<!--                class="dropdown-item" -->
-<!--                :class="{ 'active': showTrainCamp }"-->
-<!--                @click="toggleTrainCamp"-->
-<!--            >-->
-<!--                <text class="item-title">{{ trainTitle }}</text>-->
-<!--                <text class="arrow" :class="{ 'arrow-up': showTrainCamp }">▼</text>-->
-<!--            </view>-->
+            <view 
+                class="dropdown-item" 
+                :class="{ 'active': showTrainCamp }"
+                @click="toggleTrainCamp"
+            >
+                <text class="item-title">{{ trainTitle }}</text>
+                <text class="arrow" :class="{ 'arrow-up': showTrainCamp }">▼</text>
+            </view>
             
             <!-- 课程状态/课程选择项 -->
             <view 
@@ -24,7 +24,7 @@
         </view>
         
         <!-- 训练营选择面板：传递已保存的状态给子组件 -->
-        <view v-if="showTrainCamp && false" class="dropdown-panel">
+        <view v-if="showTrainCamp" class="dropdown-panel">
             <train-camp 
                 :activeTabVal="props.activeTabVal" 
                 @update="updateTitle"
