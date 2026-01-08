@@ -74,6 +74,8 @@ async function handleAfterLogin() {
         }
         if(userStore.officialState.scene == DPScene.Course){
             if (userStore.officialState.courseDto && userStore.officialState.courseDto.playType == 1) {
+              //获取商城token
+              getStoreToken()
               navigateTo({
                 url: RouteName.StoreLive,
               });
