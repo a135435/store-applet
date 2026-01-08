@@ -80,9 +80,5 @@ onShow((options) => {
   }
   srcRef.value = `${userStore.officialState.subDomain?userStore.officialState.subDomain:userStore.officialState.domain}/c?state=${userStore.officialState.state}&token=${userStore.token}`
   state.value = userStore.officialState.state
-  if (userStore.officialState.courseDto && userStore.officialState.courseDto.playType == 1) {
-
-
-  }
 })
 </script>

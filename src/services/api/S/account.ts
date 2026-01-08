@@ -3,6 +3,7 @@ import {sPlatformUrl} from "@/utils/S/urlUtils";
 export const enum AccountApi{
     getAppId = "/wxappEntity/get",
     getUserInfo = "/wxappEntity/getWxUserInfo",
+    getMallUserInfo = "/wxappEntity/getMallUserInfo",
     signUp = '/applet/acceptIt',
     subMemberSignUp = '/applet/memberPersonalCenter/acceptIt',
     refreshUserInfo = "/applet/updateUserInfo",
@@ -106,7 +107,8 @@ type GetUserInfoParams = {
     code:string,
     appId:string,
     wxappQwId?:string,
-    type:'wx' | 'qw'
+    type:'wx' | 'qw',
+    token?:string
   }
   export function getWXUserInfo(params:GetUserInfoParams){
     return JRequest.post({
@@ -117,15 +119,22 @@ type GetUserInfoParams = {
       },
     });
   }
-
-  export function signUp(
-  params:{state:string,name?:string,mobile?:string}
-){
-  return JRequest.post({
-    url: sPlatformUrl(AccountApi.signUp),
-    params:{data:params},
-  });
+export function getMallUserInfo(params:GetUserInfoParams){
+    return JRequest.post({
+        url: sPlatformUrl(AccountApi.getMallUserInfo),
+        params:{data:params},
+        requestConfig: {
+            withToken: true,
+        },
+    });
 }
+
+  export function signUp(params:{state:string,name?:string,mobile?:string}){
+     return JRequest.post({
+       url: sPlatformUrl(AccountApi.signUp),
+       params:{data:params},
+     });
+  }
 
 
 export function updateMemberIpInfo(){

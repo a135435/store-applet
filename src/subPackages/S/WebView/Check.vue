@@ -28,101 +28,28 @@ import { isObject,isString,isEmpty } from "@/utils/isUtils";
 import { randomSleep } from "@/utils/S/commonUtils";
 import { useSgLogin } from "@/hooks/S/useSgLogin";
 import { DPScene } from "@/services/api/S/dp";
-const { sgLogin } = useSgLogin();
+const { sgLogin,  getStoreToken, handleAfterLogin, isShowCourseDetailRef} = useSgLogin();
 const errorInfoRef = ref<string | null>('正在加载中...');
+// 社群用户信息
 const userStore = useUserStoreWithoutSetup()
+// 商城用户信息
 const storeUserInfo = useUserInfoStoreWithoutSetup()
-const isShowCourseDetailRef = ref(false)
 // const { changeOpenLoginDialogShow } = useOpenLoginDialog()
 const codeStorage = createCacheStorage(CacheConfig.Code)
-async function getStoreToken() {
-    try {
-        const _loginCode = await getLoginCode();
-        const userInfo: any = await accountLogin({
-            code: _loginCode,
-            sharingType: 1
-        })
-        storeUserInfo.setUserInfo(userInfo)
-        storeUserInfo.setUnionId(userInfo.encryptUnionId)
-        storeUserInfo.setToken(userInfo.token)
-    } catch (error) {
-      throw new Error(error)
-    }
-}
-async function handleAfterLogin() {
-    try {
-        const userStore = useUserStoreWithoutSetup();
-        let isAllowDrainageFlag = true
-        let isDPMode = false
-        try {
-            isDPMode = userStore.officialState.isDPMode
-        }
-        catch (e) {
-            isDPMode = false
-        }
-        if (!isDPMode) {
-            try {
-                const resp = await isAllowDrainage()
-                isAllowDrainageFlag = resp === 'true' ? true : false
-            }
-            catch (e) {
-                isAllowDrainageFlag = true
-            }
-        }
-        else {
-            isAllowDrainageFlag = true
-        }
-        if(userStore.officialState.scene == DPScene.Course){
-            if (userStore.officialState.courseDto && userStore.officialState.courseDto.playType == 1) {
-              //获取商城token
-              getStoreToken()
-              navigateTo({
-                url: RouteName.StoreLive,
-              });
-            } else if ((userStore.userInfo.dealerId && userStore.userInfo.groupMgrId && userStore.userInfo.groupMgrId !== '1000') || isAllowDrainageFlag) {
-                isShowCourseDetailRef.value = true
-                //获取商城token
-                getStoreToken()
-                navigateTo({
-                    url: RouteName.Demo,
-                });
-            }
-            else {
-                uni.showToast({
-                    title: `您当前无权限观看该内容`,
-                    icon: "none",
-                });
-                codeStorage.remove()
-                // changeOpenLoginDialogShow(false)
-                errorInfoRef.value = '您当前无权限观看该内容';
-                // navigateTo({
-                //     url: RouteName.Home,
-                // });
-            }
-        }
-         else if(userStore.officialState.scene == DPScene.MemberSignup || userStore.officialState.scene == DPScene.DealerSignup || userStore.officialState.scene == DPScene.MgrSignup){
-            navigateTo({
-                url: RouteName.Signup,
-            });
-            return
-        }
-    }
-    catch (e) {
-
-    }
-}
 
 onLoad(async (options) => {
     console.log(options,'options=====')
     if (options.state) {
-        isShowCourseDetailRef.value = true;
         try{
             await sgLogin(options.state);
         }
         catch(e){
             errorInfoRef.value = `${e}`;
         }
-        return
+        if (!isShowCourseDetailRef.value){
+          return
+        }
+
     }else if (options.scene) {
       if (options.scene.substring(0, 3) == "sg_" || options.scene.startsWith('QrLink_')) {
         try{
@@ -131,12 +58,11 @@ onLoad(async (options) => {
         catch(e){
             errorInfoRef.value = `${e}`;    
         }
-  
-        return
+        if (!isShowCourseDetailRef.value){
+          return
+        }
       }
     }
-
-    isShowCourseDetailRef.value = false
 
     const code = codeStorage.get()
 
@@ -144,25 +70,26 @@ onLoad(async (options) => {
 
     const authStorage = createCacheStorage(CacheConfig.Token);
     const _token = authStorage.get("value");
-    const _wxappid = authStorage.get("wxappid");
+    const _wxappid = authStorage.get("wxappId");
 
     console.log(userStore,'userStore')
     if (_token && _wxappid == userStore.officialState.appId) {
         try {
             const resp = await refreshUserInfo()
             await afterLogin(resp)
-            await updateMemberIpInfo()
+            // await updateMemberIpInfo()
             if (options.userColumn === 'true'){
               await switchTab({
                 url: RouteName.User,
               });
             }else{
               await handleAfterLogin()
-              await updateMemberIpInfo()
+              // await updateMemberIpInfo()
             }
             return
         }
         catch (e) {
+            console.log(e)
             codeStorage.remove()
             authStorage.remove()
             navigateTo({

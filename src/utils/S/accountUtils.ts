@@ -152,7 +152,7 @@ export async function miniAppLoginFn(miniProgramState) {
     if (token) {
       const { dealerStatus, unionId = '', isExist = true, token, nickName, type, id = '', groupMgrId = '', dealerId = '', status = 1, mobile = '', img, registerTime, gmName = '', dealerName = '', money = 0, number = '', isFirstWatchReward = 1 } = resp;
 
-      userStore.setToken(token, resp.token)
+      userStore.setToken(token, userStore.officialState.appId)
       let dealerConfig = null
       try{
         const _dealerId = isEmpty(dealerId) || dealerId === '1000' ? userStore.officialState.dealerId : dealerId
