@@ -62,7 +62,7 @@
 						</view>
 						<!-- <image class="activity-img" mode="aspectFix" src="../../../static/images/category/activity.png">
 						</image> -->
-						<view class="warp-sold">{{ initSaled }}</view>
+						<view class="warp-sold" v-if="systemStore.isProductSalesDisplay">{{ initSaled }}</view>
 					</view>
 					<view class="content-banner footer-warp">
 						<!-- <view class="banner-header" v-if="curType == GoodsType.THERAPY">
@@ -113,7 +113,7 @@
 							<PriceContent :sku-info="curGoodsInfo" :marketPrice="curType == GoodsType.COMMON_GOODS ? curGoodsInfo.marketPrice : 0"  v-else-if="!isExistActivePrice"
 								:price-pre-font-size="32" :price-font-size="52" />
 						</view>
-						<view class="sold" v-if="!isExistActivePrice">
+						<view class="sold" v-if="!isExistActivePrice && systemStore.isProductSalesDisplay">
 							{{ initSaled }}
 						</view>
 					</view>

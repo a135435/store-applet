@@ -15,7 +15,7 @@
         </view>
         <view class="footer-box">
             <PriceContent :sku-info="curGoodsInfo" :is-use-slot="true"></PriceContent>
-            <view class="sale">已售<text>{{ saleCount }}</text></view>
+            <view class="sale" v-if="systemStore.isProductSalesDisplay">已售<text>{{ saleCount }}</text></view>
         </view>
     </view>
 </template>
@@ -28,11 +28,14 @@ import GoodsTitle from "@/components/GoodsTitle.vue";
 import PriceContent from "@/pages/Category/components/PriceContent.vue";
 import { isNumber, isNullOrUnDef } from "@/utils/isUtils";
 import { saleComputedSum, filterSkuMin,genSaleCount } from "@/utils/commonUtils";
+import { useSystemStoreWithoutSetup } from "@/stores/modules/system";
+
 type Props = { cardInfo: any, customStyle: StyleValue, imgHeight: string | number, imgWidth: string | number, placeOrder?: string, }
 const { jumpToUrl } = useCommon()
 const props = withDefaults(defineProps<Props>(),
     { cardInfo: () => ({}), customStyle: () => ({}), imgWidth: '320rpx', imgHeight: '320rpx', placeOrder: '', }
 );
+const systemStore = useSystemStoreWithoutSetup();
 
 const imgBoxStyle = computed(() => {
     return {

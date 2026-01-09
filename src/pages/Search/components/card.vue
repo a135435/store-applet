@@ -24,7 +24,7 @@
                                     price-key="minPrice"
                                     :is-use-slot="props.cardInfo.type == GoodsType.THERAPY"
                                     :customSlotDefaultStyle="{ 'fontSize': '25rpx' }" />
-                    <text class="soldQty">{{ qtySufix }}</text>
+                    <text class="soldQty" v-if="systemStore.isProductSalesDisplay">{{ qtySufix }}</text>
                 </view>
             </view>
         </view>
@@ -41,6 +41,7 @@ import { saleComputedSum,genSaleCount } from "@/utils/commonUtils";
 import { isNumber, isNullOrUnDef } from "@/utils/isUtils";
 import PriceContent from "@/pages/Category/components/PriceContent.vue";
 import IntegralContent from "@/pages/Category/components/IntegralContent.vue"
+import { useSystemStoreWithoutSetup } from "@/stores/modules/system";
 
 
 type Props = { cardInfo: any,existIntegral: GoodsExistIntegralType; }
@@ -50,6 +51,7 @@ const props = withDefaults(defineProps<Props>(),
         existIntegral: 0
     }
 );
+const systemStore = useSystemStoreWithoutSetup();
 const skuList = computed<any[]>(() => {
     let list = []
 	if (props.existIntegral == GoodsExistIntegralEnum.Exist) {
