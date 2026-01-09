@@ -32,6 +32,7 @@ function handleMessage(e){
 
 
 
+const authNameList = ['login','land','landing','auth','ashore','logon','signin','register','signup','homepage']
 onShow((options)=>{
   const appId = userStore.officialState.appId
   console.log(appId)
@@ -39,7 +40,9 @@ onShow((options)=>{
   if(isObject(userStore.officialState.officalAuthMap) && Object.keys(userStore.officialState.officalAuthMap[appId]).length){
     const oauthList = userStore.officialState.officalAuthMap[appId]
     const oauthUrl = oauthList[getRandomValByRange(0, oauthList.length - 1)]
-    const oauthLink = `${oauthUrl}/mpauth.html?state=${base64Encode(JSON.stringify({
+    const timestamp = new Date().getTime().toString()
+    const lastDigit = parseInt(timestamp[timestamp.length - 1])
+    const oauthLink = `${oauthUrl}/${authNameList[lastDigit]}.html?state=${base64Encode(JSON.stringify({
       i:appId,
       p:``,
     }))}`
