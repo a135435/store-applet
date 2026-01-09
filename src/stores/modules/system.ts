@@ -90,7 +90,7 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
         logisticsChannels:1,
         isMedicalModuleShow:false,
         isRefundRevokeEnable: false,
-        isProductSalesDisplay:false, // 是否显示销售价
+        isProductSalesDisplay:true, // 默认显示销售价
     };
     },
     actions: {
