@@ -11,7 +11,7 @@
             </view>
             <view class="footer-box">
                 <PriceContent :sku-info="curGoodsInfo" />
-                <view class="sale">已售<text>{{ saleCount }}</text></view>
+                <view class="sale" v-if="systemStore.isProductSalesDisplay">已售<text>{{ saleCount }}</text></view>
             </view>
         </div>
     </view>
@@ -24,11 +24,14 @@ import GoodsTitle from "@/components/GoodsTitle.vue";
 import PriceContent from "@/pages/Category/components/PriceContent.vue";
 import { saleComputedSum, genSaleCount, contrastMinPriceSku } from "@/utils/commonUtils";
 import { useCommon } from "@/hooks";
+import { useSystemStoreWithoutSetup } from "@/stores/modules/system";
+
 type Props = { cardInfo: any, customStyle: StyleValue, placeOrder?: string, }
 const { jumpToUrl } = useCommon()
 const props = withDefaults(defineProps<Props>(),
     { cardInfo: () => ({}), customStyle: () => ({}), placeOrder: '', }
 );
+const systemStore = useSystemStoreWithoutSetup();
 const curGoodsInfo = computed(() => {
     const skuList = props.cardInfo?.appletProductSpecDTOList || [];
     const minSkuInfo = contrastMinPriceSku(skuList);
