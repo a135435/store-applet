@@ -48,7 +48,7 @@
                                 </view>
                             </view>
                         </view>
-                        <view class="warp-sold">{{ initSaled }}</view>
+                        <view class="warp-sold" v-if="systemStore.isProductSalesDisplay">{{ initSaled }}</view>
                     </view>
                     <view class="container-warp" :style="containerStyle">
                         <BannerContainer custom-style="margin-bottom:20rpx;" :is-show-title="false">
@@ -60,7 +60,7 @@
                                         </IntegralContent>
                                         <PriceContent v-else :sku-info="curGoodsInfo" />
                                     </view>
-                                    <view class="sold" v-if="!isExistActivePrice">
+                                    <view class="sold" v-if="!isExistActivePrice && systemStore.isProductSalesDisplay">
                                         {{ initSaled }}
                                     </view>
                                 </view>
@@ -154,6 +154,11 @@ import "@/static/css/quill.snow.css"
 import { StorePageEnum, GoodsType, GoodsExistIntegralEnum, MediaTypeEnum } from "@/enum/goodsTypeEnum";
 import { useGoodsInfo, useCart,useCureInfo,usePreview } from "./hooks"
 import type { PageNums } from "../../types";
+
+import { useSystemStoreWithoutSetup } from "@/stores/modules/system";
+
+const systemStore = useSystemStoreWithoutSetup();
+
 const props = withDefaults(defineProps<{
     pageParams: any,
     curPage: number,
