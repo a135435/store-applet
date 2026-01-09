@@ -260,7 +260,7 @@ async function getGlobalConfigsFn() {
     systemStore.setStoCsDrugUserIdnoRadio(res.isAddIdNo??true)
     systemStore.setIsAfterSaleEnabled(res.isAfterSaleEnabled)
     systemStore.setHomepageDisplayContent(res.homepageDisplayContent)
-    systemStore.setIsProductSalesDisplay(res?.isProductSalesDisplay ?? false)
+    systemStore.setIsProductSalesDisplay(res?.isProductSalesDisplay ?? true)// 默认显示销售价
     try {
       const data = await getListColumnName()
       sgUserStore.officialState.listColumnName = data.wxappList
