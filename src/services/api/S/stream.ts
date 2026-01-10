@@ -84,7 +84,7 @@ export async function createCourseShareInfo(id:string,validTime:number){
             url: sPlatformUrl(StreamApi.generateShareLinkV2),
             params:{
                 ...params,
-                groupMgrId: user_Store?.userInfo?.purchasingPlaceOrderId
+                groupMgrId: user_Store?.userInfo?.purchasingPlaceOrderId || user_Store?.userInfo?.lastThirdGroupMgrId
             }
         })
         .then(async(link)=>{
@@ -116,7 +116,7 @@ export function generateShareLink(id:string,validTime:number,scene=1){
             url: StreamApi.generateShareLinkV2,
             params:{
                 ...params,
-                groupMgrId: user_Store?.userInfo?.purchasingPlaceOrderId
+                groupMgrId: user_Store?.userInfo?.purchasingPlaceOrderId || user_Store?.userInfo?.lastThirdGroupMgrId
             }
         }).then(async(link)=>{
             let _link = link
@@ -260,7 +260,7 @@ export function getLiveList(params:GetCoursePageParams) {
                 menuTab: params.data.menuTab,
                 campId: params.data.campId,
                 periodId: params.data.periodId,
-                groupMgrId: user_Store?.userInfo?.purchasingPlaceOrderId
+                groupMgrId: user_Store?.userInfo?.purchasingPlaceOrderId || user_Store?.userInfo?.lastThirdGroupMgrId
             },
             pageVO: params.pageVO
         }
@@ -285,7 +285,7 @@ export function getStreamStatistics(params:GetSurveyParams){
         params:{
             data: {
                 ...params,
-                gmId: user_Store?.userInfo?.purchasingPlaceOrderId
+                gmId: user_Store?.userInfo?.purchasingPlaceOrderId || user_Store?.userInfo?.lastThirdGroupMgrId
             }
         }
     });
@@ -301,7 +301,7 @@ export function getCampList(params:GetCoursePageParams){
                 playStatus:params.data.playStatus,
                 menuTab:params.data.menuTab,
                 ...params.data,
-                groupMgrId: user_Store?.userInfo?.purchasingPlaceOrderId
+                groupMgrId: user_Store?.userInfo?.purchasingPlaceOrderId || user_Store?.userInfo?.lastThirdGroupMgrId
             },
             pageVO:params.pageVO
 
@@ -888,7 +888,7 @@ export async function GetShareLink( params) {
         url: sPlatformUrl(StreamApi.generateShareLinkV2),
         params:{
             ...params,
-            groupMgrId: user_Store?.userInfo?.purchasingPlaceOrderId
+            groupMgrId: user_Store?.userInfo?.purchasingPlaceOrderId || user_Store?.userInfo?.lastThirdGroupMgrId
         }
     })
 }
