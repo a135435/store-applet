@@ -21,10 +21,10 @@ const tabs = [
         name: '推荐直播',
         value: TabEnum.Recommend
     },
-    {
-        name: '看过的直播',
-        value: TabEnum.Watch
-    }
+    // {
+    //     name: '看过的直播',
+    //     value: TabEnum.Watch
+    // }
 ]
 const handleClick = (value: TabEnum) => {
     console.log('=====');
