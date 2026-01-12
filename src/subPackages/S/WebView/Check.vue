@@ -227,7 +227,7 @@ onLoad(async (e) => {
 
     const authStorage = createCacheStorage(CacheConfig.Token);
     const _token = authStorage.get("value");
-    const _wxappid = authStorage.get("wxappid");
+    const _wxappid = authStorage.get("wxappId");
 
     if (_token && _wxappid == userStore.officialState.appId) {
         try {
