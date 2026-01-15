@@ -61,6 +61,7 @@ import { isArray } from '@/utils/isUtils';
 import { onMounted, ref, watch } from 'vue';
 import complainBtnSrc from "@/static/images/course/complaintNew.png"
 import { useUserStoreWithoutSetup } from "@/stores/S/user";
+import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user";
 import { getSystemVarValueByList } from "@/services/api/S/system";
 import { SystemVarEnum } from "@/enum/S/systemVar";
 import { createCacheStorage } from '@/utils/S/cache/storage';
@@ -69,11 +70,13 @@ import { newSndComplain } from '@/services/api/S/pool';
 import { useExamDetail } from '@/hooks/S/useExamDeatil';
 import {useCountDownHB} from "@/subPackages/S/Demo/components/CountDownHbBtn/hook/useCountDownHB";
 import {RoomStyleEnum} from "@/subPackages/S/Demo/type";
+import { encryption } from "@/utils/S/crypto";
 const {
     examRoomConfigReactive,
     courseDetailReactive,  
 } = useExamDetail()
 const userStore = useUserStoreWithoutSetup()
+const userInfoStore = useUserInfoStoreWithoutSetup() //商城用户信息缓存
 type ComplaintOption = {
   label: string;
   value: string;
@@ -256,13 +259,13 @@ const submitParams = () =>{
   const appEntityId = stateCache.get("id") as string;
   const getstateCache = createCacheStorage(CacheConfig.State); 
   const getstate = getstateCache.get();
-
   const params = {
       wxappEntityId:appEntityId,
       memberId:userStore.userInfo.id,
       nickname:userStore.userInfo.name,
       groupMgrId:userStore.userInfo.groupMgrId,
       dealerId:userStore.userInfo.dealerId,
+      mobile:userInfoStore?.userInfo?.mobileEncrypt || userStore.userInfo?.encryptMobile || '',
       // dealerName:userStore.userInfo.dealerName,
       // gmName:userStore.userInfo.gmName,
       state:getstate.state,
@@ -282,8 +285,8 @@ async function handleSubOptionsClick(option) {
   const SaStorage = createCacheStorage(CacheConfig.SApi)
     const dpDomainStorage = createCacheStorage(CacheConfig.DpCosDomainApi)
     // https://admin-test-api.jiuwei.cloud
-    // dpDomainStorage.set('https://admin-test-api.jiuwei.cloud')
-    dpDomainStorage.set(apiPrefix.value)
+    dpDomainStorage.set('https://admin-test-api.jiuwei.cloud')
+    // dpDomainStorage.set(apiPrefix.value)
     SaStorage.set('dpComsDimain')
   try {
     await sendComplaint({data:{ ...params, complaintValue: option.label }});
@@ -312,8 +315,8 @@ async function handlerSubmit() {
   const SaStorage = createCacheStorage(CacheConfig.SApi)
     const dpDomainStorage = createCacheStorage(CacheConfig.DpCosDomainApi)
     // https://admin-test-api.jiuwei.cloud
-    // dpDomainStorage.set('https://admin-test-api.jiuwei.cloud')
-    dpDomainStorage.set(apiPrefix.value)
+    dpDomainStorage.set('https://admin-test-api.jiuwei.cloud')
+    // dpDomainStorage.set(apiPrefix.value)
     SaStorage.set('dpComsDimain')
   try {
    await sendComplaint({data:{ ...params, complaintValue: complainStrRef.value }});
@@ -353,8 +356,8 @@ const getSystemVar = async()=>{
   try {
     let res = await getSystemVarValueByList([SystemVarEnum.CustomerCsDomain,SystemVarEnum.CustomerCsAppID])
     apiPrefix.value = res[0].value
-    customerCsAppID.value = res[1].value
-    // customerCsAppID.value = 'd87i8oj63tb0seun' //先写死测试环境appid
+    // customerCsAppID.value = res[1].value
+    customerCsAppID.value = 'd87i8oj63tb0seun' //先写死测试环境appid
     console.log(res,apiPrefix.value)
   } catch (error) {
     console.log('获取系统参数-中台域名失败')

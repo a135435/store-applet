@@ -25,6 +25,7 @@ export interface UserInfoInterface {
   encryptUnionId?: string;
   isBindPhys: isBindPhysType;
   isPayMember?: boolean;
+  mobileEncrypt?:string;//加密手机号
 }
 
 interface UserInfoState {
@@ -43,6 +44,7 @@ export const userInfoStore = defineStore(StoreNamesEnum.userInfo, {
       userInfo: {
         img: "",
         nickname: "",
+        mobileEncrypt:"",
         mobile: "",
         idNo: "",
         name: "",
