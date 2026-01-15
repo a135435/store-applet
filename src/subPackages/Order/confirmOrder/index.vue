@@ -123,6 +123,10 @@
 					<integralPrice :integral="totalPoints" />
 
 				</view>
+				<view class="priceItem" @click="showCouponUseDialog = true">
+					<view class="priceItemTitle cGray">优惠券</view>
+					<price :price="shippingFee" large-size="28rpx" small-size="20rpx" />
+				</view>
 				<view class="priceItem" v-if="!(goodsData[0]?.isVirtual == 1)">
 					<view class="priceItemTitle cGray">邮费</view>
 					<price :price="shippingFee" large-size="28rpx" small-size="20rpx" />
@@ -153,11 +157,12 @@
 			</view>
 		</view>
 		<UnableDeliver v-model:show="showUnableDeliver" :errList="errList" />
+		<CouponUseDialog v-model:show="showCouponUseDialog"/>
 	</view>
 </template>
 
 <script lang="ts" setup>
-import { reactive, ref } from "vue";
+import { handleError, reactive, ref } from "vue";
 import { onLoad, onShow } from "@dcloudio/uni-app";
 import addressIcon from '@/static/images/user/addressIcon.png';
 import { AddressTypeEnum } from "@/enum/userTypeEnum";
@@ -168,6 +173,7 @@ import { placeCreateOrder } from "@/services/api/placeOrder"
 import preMessage from "@/subPackages/Order/components/preMessage.vue"
 import prescriptionOrderSteps from "@/subPackages/Order/components/prescriptionOrderSteps.vue"
 import UnableDeliver from "@/subPackages/Order/components/UnableDeliver.vue"
+import CouponUseDialog from "@/components/CouponUseDialog/index.vue"
 import { GetPresctiptDetail } from '@/services/api/prescription';
 import { navigateTo, redirectTo } from '@/routes/utils/navigateUtils';
 import { RouteName } from '@/routes/enums/routeNameEnum';
@@ -190,7 +196,9 @@ const systemStore = useSystemStoreWithoutSetup();
 const form_static = ref<boolean>(true);
 import { IsPrescription } from "../type";
 import useConfirmOrder from "../hooks/useConfirmOrder";
+import useCoupon from "../hooks/useCoupon";
 const { toEditPrescription } = useConfirmOrder();
+const { showCouponUseDialog } = useCoupon();
 
 // 输入框校验
 const validationRules = {
