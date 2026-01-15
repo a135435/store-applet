@@ -21,7 +21,9 @@ export const enum AccountApi{
     /** 获取审核模式 */
     getAuditMode = '/applet/miniProgram/reviewMode',
     /** 是否引流 */
-    allowDrainage = '/applet/miniProgram/allowDrainage'
+    allowDrainage = '/applet/miniProgram/allowDrainage',
+    /** 是否开启商城token登录*/
+    getIsOpenMallAuth = "systemConfig/getIsOpenMallAuth"
   }
 
 
@@ -41,6 +43,12 @@ interface GetQWSDKConfigParams{
   "url": string,
   "corpId": string,
   "jsapiTicketType": QWSDKConfigTicketTypeEnum,
+}
+
+export function getIsOpenMallAuth(){
+    return JRequest.get({
+        url: sPlatformUrl(AccountApi.getIsOpenMallAuth),
+    });
 }
 
 export function getQWSDKConfig(params:GetQWSDKConfigParams){

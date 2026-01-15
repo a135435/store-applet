@@ -3,7 +3,14 @@ import { createCacheStorage } from "@/utils/cache/storage";
 import { CacheConfig } from "@/utils/S/cache/config";
 import {navigateTo, switchTab} from "@/routes/utils/navigateUtils";
 import { RouteName } from "@/routes/enums/routeNameEnum";
-import {getActualState, getMallUserInfo, getOfficialState, getWXUserInfo, isAllowDrainage} from "@/services/api/S";
+import {
+  getActualState,
+  getIsOpenMallAuth,
+  getMallUserInfo,
+  getOfficialState,
+  getWXUserInfo,
+  isAllowDrainage
+} from "@/services/api/S";
 import {DPScene, getDPStateDetail} from "@/services/api/S/dp";
 import { isNullStringOrNullOrUnDef, isObject } from "@/utils/isUtils";
 import {useUserStoreWithoutSetup} from "@/stores/S/user";
@@ -69,43 +76,41 @@ export function useSgLogin() {
       try {
         await convertActualState(miniProgramState)
         // if(userStore.token && userStore.userInfo){
-        if (false) {
-          return true
-        }
-        else {
-          try {
-            await getStoreToken()
-            const loginParams = {
-              type: 'wx',
-              appId: userStore.officialState.appId,
-              token: storeUserInfo.token,
-            }
-            if(userStore.officialState.scene == DPScene.Course){
-              loginParams.stateType = 'course'
-              loginParams['state'] = userStore.officialState.state
-            }
-            else if(userStore.officialState.scene == DPScene.MemberSignup){
-              loginParams.stateType = 'link'
-              loginParams['state'] = userStore.officialState.state
-            }
-            else if(userStore.officialState.scene == DPScene.DealerSignup || userStore.officialState.scene == DPScene.MgrSignup){
-              loginParams.stateType = 'notVerify'
-            }
-            const resp = await getMallUserInfo(loginParams)
-            await randomSleep(100, 150)
-            await afterLogin(resp)
-            await randomSleep(100, 150)
-            isShowCourseDetailRef.value = true
-          }catch (e) {
-            console.log("====静默登录异常前往授权===")
-            console.log(e)
-            isShowCourseDetailRef.value = false
-            navigateTo({
-              url: RouteName.SWebView,
-            });
+        try {
+          await getStoreToken()
+          const result = await getIsOpenMallAuth();
+          if (!result) {
+            throw new Error('商城授权未开启');
           }
+          const loginParams = {
+            type: 'wx',
+            appId: userStore.officialState.appId,
+            token: storeUserInfo.token,
+          }
+          if(userStore.officialState.scene == DPScene.Course){
+            loginParams.stateType = 'course'
+            loginParams['state'] = userStore.officialState.state
+          }
+          else if(userStore.officialState.scene == DPScene.MemberSignup){
+            loginParams.stateType = 'link'
+            loginParams['state'] = userStore.officialState.state
+          }
+          else if(userStore.officialState.scene == DPScene.DealerSignup || userStore.officialState.scene == DPScene.MgrSignup){
+            loginParams.stateType = 'notVerify'
+          }
+          const resp = await getMallUserInfo(loginParams)
+          await randomSleep(100, 150)
+          await afterLogin(resp)
+          await randomSleep(100, 150)
+          isShowCourseDetailRef.value = true
+        }catch (e) {
+          console.log("====静默登录异常前往授权===")
+          console.log(e)
+          isShowCourseDetailRef.value = false
+          navigateTo({
+            url: RouteName.SWebView,
+          });
         }
-
       }
       catch (e) {
         return Promise.reject(e);
