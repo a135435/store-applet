@@ -119,6 +119,8 @@ export const enum RouteName{
     UserCourseList = 'jw-store-mp-user-course-list',
     /** 付费会员 */
     PaidMember = 'jw-store-mp-paid-member',
+    /** 我的优惠券 */
+    UserCoupon = 'jw-store-mp-user-coupon',
 }
 
 export const enum RouteName {

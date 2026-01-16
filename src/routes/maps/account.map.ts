@@ -154,5 +154,13 @@ export const User:RoutesMap = {
             "enablePullDownRefresh": false,
             "navigationStyle": "custom"
         }
+    },
+    [RouteName.UserCoupon]:{
+        "path": "subPackages/User/UserCoupon/index",
+        "style": {
+            "navigationBarTitleText": "我的优惠券",
+            "enablePullDownRefresh": false,
+            "navigationBarBackgroundColor": "#fff"
+        }
     }
 }

@@ -36,15 +36,15 @@
           <!-- 优惠券卡片主体（带边框和挖孔） -->
           <view class="coupon-card" @click="onSelectCoupon(index)">
             <!-- 满减标签 - 右上角 -->
-            <view class="coupon-tag">{{ item.tagText || '满减' }}</view>
+            <view class="coupon-tag">{{ getTagText(item) }}</view>
             
             <!-- 左侧金额区域 -->
             <view class="coupon-left">
               <view class="amount-wrap">
                 <text class="symbol">¥</text>
-                <text class="amount">{{ item.amount }}</text>
+                <text class="amount">{{ formatDiscountAmount(item) }}</text>
               </view>
-              <view class="scope">{{ item.scopeText || '全部商品可用' }}</view>
+              <view class="scope">{{ getScopeText(item) }}</view>
             </view>
 
             <!-- 中间挖孔装饰 -->
@@ -57,13 +57,13 @@
             <!-- 右侧信息区域 -->
             <view class="coupon-right">
               <view class="info">
-                <text class="name">{{ item.name }}</text>
-                <text class="date">有效期至 {{ item.validityDate }}</text>
-                <text class="desc">{{ item.description }}</text>
+                <text class="name">{{ item.couponName }}</text>
+                <text class="date">有效期至 {{ item.endDate }}</text>
+                <text class="desc">{{ formatDescription(item) }}</text>
               </view>
               <!-- 选择按钮 -->
               <view class="check-wrap">
-                <view v-if="item.selected" class="checked">
+                <view v-if="item.isSelector" class="checked">
                   <van-icon name="success" color="#fff" size="16px" />
                 </view>
                 <view v-else class="unchecked"></view>
@@ -73,7 +73,7 @@
 
           <!-- 底部商品信息（在卡片外部） -->
           <view class="coupon-goods">
-            <text class="goods-item" v-for="(goods, gIdx) in item.goodsList" :key="gIdx">
+            <text class="goods-item" v-for="(goods, gIdx) in getGoodsList(item)" :key="gIdx">
               {{ goods }}
             </text>
           </view>
@@ -89,70 +89,201 @@
 </template>
 
 <script lang="ts" setup>
-import { computed, ref } from "vue";
+import { computed } from "vue";
 import closeIcon from "@/static/images/popup/closeIcon.png";
-
-interface CouponItem {
-  id: string | number;
-  tagText?: string;
-  amount: number | string;
-  scopeText?: string;
-  name: string;
-  validityDate: string;
-  description: string;
-  goodsList: string[];
-  selected?: boolean;
+export interface CouponManageDTO {
+    /** 适用商品范围：1-全部商品可用（默认） */
+    applyScope?: number;
+    /** 优惠券名称，最大25字符 */
+    couponName?: string;
+    /** 优惠券叠加：1-不可叠加（默认） */
+    couponOverlay?: number;
+    /** 优惠券类型：1-通用商品券（默认） */
+    couponType?: number;
+    /** 创建者 */
+    createBy?: number;
+    /** 创建时间 */
+    createTime?: string;
+    /** 用户优惠券领取记录表ID */
+    customerCouponId?: number;
+    /** 每日发放上限，默认1，0表示不限额，最大99999 */
+    dailyIssueLimit?: number;
+    /** 每日用户限领，默认1，0表示不限额，最大99999 */
+    dailyUserLimit?: number;
+    /** 优惠金额，最大99999（单位：分） */
+    discountAmount?: number;
+    /** 优惠方式：1-优惠金额（默认） */
+    discountType?: number;
+    /** 结束日期（按日期类型时有效） */
+    endDate?: string;
+    /** ID */
+    id?: number;
+    /** 是否选中 */
+    isSelector?: boolean;
+    /** 发放数量，默认1张，范围1-100000 */
+    issueNum?: number;
+    /** 冻结数量 */
+    lockNumber?: number;
+    /** 商品ID */
+    productId?: number;
+    /** 商品名称 */
+    productName?: string;
+    /** 已领取数量 */
+    receivedNum?: number;
+    /** 开始日期（按日期类型时有效） */
+    startDate?: string;
+    /** 优惠券状态：1-未开启，2-发放中，3-已结束，4-停止发放 */
+    status?: number;
+    /** 未领取数量 */
+    unreceivedNum?: number;
+    /** 更新者 */
+    updateBy?: number;
+    /** 更新时间 */
+    updateTime?: string;
+    /** 已使用数量 */
+    usedNum?: number;
+    /** 用户限领上限，默认1，0表示不限额，最大99999 */
+    userLimit?: number;
+    /** 使用门槛，最大99999（单位：分） */
+    useThreshold?: number;
+    /** 有效天数（领券后当天类型时有效），最大550天 */
+    validityDays?: number;
+    /** 有效期类型：1-按日期（默认），2-领券后当天 */
+    validityType?: number;
+}
+export interface AppletCartItemDTO {
+    /** 活动价（单位：分） */
+    activityPrice?: number;
+    /** 可用库存（可用库存=实际库存-冻结库存） */
+    availStocks?: number;
+    /** 中药剂数（西药无此属性） */
+    chineseDosageCount?: number;
+    /** 成本价格（单位：分） */
+    costPrice?: number;
+    /** 数量 */
+    count?: number;
+    /** 券后价（单位：分） */
+    couponAfterPrice?: number;
+    /** 客户ID */
+    customerId?: number;
+    /** 用药周期（单位：天） */
+    cycle?: number;
+    /** 日均费用（单位：分） */
+    dailyCost?: number;
+    /** 分账比例 */
+    dealerAllocationRatio?: number;
+    /** 经销商分佣比例 */
+    dealerCommission?: number;
+    /** 可抵扣金额（单位：分） */
+    deductibleAmount?: number;
+    /** 提货方式：0-到店自提，1-快递到家 */
+    deliveryType?: number;
+    /** 分销比例 */
+    distributionRatio?: number;
+    /** 定金单价（单位：分） */
+    downPayment?: number;
+    /** 福利券兑换数量 */
+    exchangeCount?: number;
+    /** 兑换积分 */
+    exchangePoints?: number;
+    /** 兑换金额（单位：分） */
+    exchangePrice?: number;
+    /** 主键 */
+    id?: number;
+    /** 是否分账：0-否，1-是 */
+    isAllocation?: number;
+    /** 是否支持物流代收：0-否，1-是 */
+    isCashOnDelivery?: number;
+    /** 是否分销：0-否，1-是 */
+    isDistribution?: number;
+    /** 是否支持定金支付：0-否，1-是 */
+    isDownPayment?: number;
+    /** 是否积分可用：0-否，1-是（默认否） */
+    isPoint?: number;
+    /** 是否处方药 */
+    isPres?: number;
+    /** 是否上架 */
+    isPublish?: number;
+    /** 规格是否删除 */
+    isSpecDeleted?: number;
+    /** 是否使用现金券：0-否，1-是 */
+    isUseCashCoupon?: number;
+    /** 是否虚拟商品：0-否，1-是 */
+    isVirtual?: number;
+    /** 冻结库存 */
+    lockedStocks?: number;
+    /** 划线价（单位：分） */
+    marketPrice?: number;
+    /** 药品类型：1-中草药 */
+    medicineType?: number;
+    /** minio路径 */
+    minioPath?: string;
+    /** 首图路径 */
+    path?: string;
+    /** 积分规格ID */
+    pointSpecId?: number;
+    /** 关联处方ID */
+    presId?: number;
+    /** 规格价格 */
+    price?: number;
+    /** 价格类型 */
+    priceType?: number;
+    /** 商品前端名称 */
+    productFrontName?: string;
+    /** 商品ID */
+    productId?: number;
+    /** 商品名称 */
+    productName?: string;
+    /** 返还积分 */
+    returnPoints?: number;
+    /** 商品销售场景：0-通用，1-商城，2-社群 */
+    sellingScenario?: number;
+    /** 产品SKU */
+    sku?: string;
+    /** 已售数量（已售数量=实际已售数量+初始已售数量） */
+    soldQty?: number;
+    /** 来源ID（分销员或门店ID） */
+    sourceId?: number;
+    /** 规格ID */
+    specId?: number;
+    /** 商品规格名称 */
+    specName?: string;
+    /** 商品规格数量 */
+    specNumber?: number;
+    /** 商品SPU（用于标识商品款式） */
+    spu?: string;
+    /** 供应商ID */
+    supplierId?: number;
+    /** 商品类别：1-药品，2-疗法 */
+    type?: number;
+    /** 修改时间 */
+    updateTime?: string;
+    /** 每次购买数量上限 */
+    upper?: number;
+    /** 购买上限（0表示无上限） */
+    upperLimit?: number;
+    /** 核销方式：0-无需核销，1-下单后待核销，2-下单自动核销，3-下单门店到货后核销 */
+    verificationType?: number;
 }
 
 const props = withDefaults(
   defineProps<{
     show: boolean;
+    goodsList?: AppletCartItemDTO[];
+    couponList: CouponManageDTO[];
   }>(),
   {
     show: false,
+    goodsList: () => [],
+    couponList: () => [],
   }
 );
 
-// Mock 数据
-const couponList = ref<CouponItem[]>([
-  {
-    id: 1,
-    tagText: '满减',
-    amount: 60,
-    scopeText: '全部商品可用',
-    name: '满100-20 优惠券',
-    validityDate: '2025-08-23',
-    description: '本次现金抵扣额度以实际抵扣为准',
-    goodsList: ['斯维诗', '男士复合维生素', '维B维C维E维D钙铁锌镁硒', '营养...'],
-    selected: true
-  },
-  {
-    id: 2,
-    tagText: '满减',
-    amount: 60,
-    scopeText: '全部商品可用',
-    name: '满100-20 优惠券',
-    validityDate: '2025-08-23',
-    description: '本次现金抵扣额度以实际抵扣为准',
-    goodsList: ['斯维诗', '男士复合维生素', '维B维C维E维D钙铁锌镁硒', '营养...'],
-    selected: false
-  },
-  {
-    id: 3,
-    tagText: '满减',
-    amount: 60,
-    scopeText: '全部商品可用',
-    name: '满100-20 优惠券',
-    validityDate: '2025-08-23',
-    description: '本次现金抵扣额度以实际抵扣为准',
-    goodsList: ['斯维诗', '男士复合维生素', '维B维C维E维D钙铁锌镁硒', '营养'],
-    selected: false
-  }
-]);
+const couponList = computed(() => props.couponList);
 
 const emit = defineEmits<{
   (e: "update:show", value: boolean): void;
-  (e: "confirm", value: CouponItem[]): void;
+  (e: "confirm", value: CouponManageDTO[]): void;
 }>();
 
 const showPopup = computed({
@@ -161,22 +292,55 @@ const showPopup = computed({
 });
 
 const selectedCount = computed(() => {
-  return couponList.value.filter((item) => item.selected).length;
+  return props.couponList.filter((item) => item.isSelector).length;
 });
 
 const totalDiscount = computed(() => {
-  return couponList.value
-    .filter((item) => item.selected)
-    .reduce((sum, item) => sum + Number(item.amount), 0)
-    .toFixed(2);
+  const totalCents = props.couponList
+    .filter((item) => item.isSelector)
+    .reduce((sum, item) => sum + Number(item.discountAmount || 0), 0);
+  return (totalCents / 100).toFixed(2);
 });
 
+const formatDiscountAmount = (item: CouponManageDTO) => {
+  const cents = Number(item.discountAmount || 0);
+  const str = (cents / 100).toFixed(2);
+  return str.replace(/\.00$/, "").replace(/(\.\d)0$/, "$1");
+};
+
+const formatDescription = (item: CouponManageDTO) => {
+  const thresholdCents = Number(item.useThreshold || 0);
+  const thresholdStr = (thresholdCents / 100).toFixed(2).replace(/\.00$/, "").replace(/(\.\d)0$/, "$1");
+  return thresholdCents > 0 ? `满${thresholdStr}可用` : "无门槛";
+};
+
+const getTagText = (item: CouponManageDTO) => {
+  const thresholdCents = Number(item.useThreshold || 0);
+  return thresholdCents > 0 ? "满减" : "直减";
+};
+
+const getScopeText = (item: CouponManageDTO) => {
+  if (item.applyScope === 1 || !item.applyScope) return "全部商品可用";
+  return "指定商品可用";
+};
+
+const getGoodsList = (item: CouponManageDTO) => {
+  if (item.productName) return [item.productName];
+  if (item.productId && props.goodsList?.length) {
+    const targetId = Number(item.productId);
+    const found = props.goodsList.find((g) => Number(g?.productId ?? g?.id) === targetId);
+    const name = found?.productFrontName || found?.productName;
+    return name ? [name] : [];
+  }
+  return [];
+};
+
 const onSelectCoupon = (index: number) => {
-  couponList.value[index].selected = !couponList.value[index].selected;
+  props.couponList[index].isSelector = !props.couponList[index].isSelector;
 };
 
 const onConfirm = () => {
-  const selectedCoupons = couponList.value.filter((item) => item.selected);
+  const selectedCoupons = props.couponList.filter((item) => item.isSelector);
   emit("confirm", selectedCoupons);
   emit("update:show", false);
 };
@@ -253,7 +417,6 @@ const onClose = () => {
   font-size: 20rpx;
   background: #FE2B54;
   color: #FFF3F3;
-  background: rgba(251, 78, 95, 0.1);
   border-radius: 14rpx 0 14rpx 0;
 }
 
