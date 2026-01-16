@@ -23,7 +23,7 @@ export const enum AccountApi{
     /** 是否引流 */
     allowDrainage = '/applet/miniProgram/allowDrainage',
     /** 是否开启商城token登录*/
-    getIsOpenMallAuth = "systemConfig/getIsOpenMallAuth"
+    getIsOpenMallAuth = "/systemConfig/getIsOpenMallAuth"
   }
 
 

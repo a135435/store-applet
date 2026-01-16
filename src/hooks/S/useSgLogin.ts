@@ -79,8 +79,9 @@ export function useSgLogin() {
         try {
           await getStoreToken()
           const result = await getIsOpenMallAuth();
-          if (!result) {
-            throw new Error('商城授权未开启');
+          if (result.value === 'false' || !result.value) {
+            isShowCourseDetailRef.value = true
+            return
           }
           const loginParams = {
             type: 'wx',
