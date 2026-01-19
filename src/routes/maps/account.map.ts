@@ -158,7 +158,7 @@ export const User:RoutesMap = {
     [RouteName.UserCoupon]:{
         "path": "subPackages/User/UserCoupon/index",
         "style": {
-            "navigationBarTitleText": "我的优惠券",
+            "navigationBarTitleText": "优惠券",
             "enablePullDownRefresh": false,
             "navigationBarBackgroundColor": "#fff"
         }

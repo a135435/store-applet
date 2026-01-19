@@ -415,6 +415,7 @@ const payFn = async () => {
 	const createOrderData = {
 		cartItemVOList: goodsData.value,
 		customerAddressVO: defaultAddress,
+		couponManageDTOList: couponList.value,
 		money: money.value,
 		payType: 1,
     	sharingInfo:distributionStore.isDistributionScene ? distributionStore.distributorId : sharingInfo.value,

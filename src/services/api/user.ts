@@ -1,6 +1,7 @@
 import { JRequest } from "@/services/index";
 import { basicPlatformUrl } from "@/utils/urlUtils";
 import type { PageVOType } from "@/subPackages/User/prescription/types";
+import { CouponUseStatusEnum } from "@/enum/userTypeEnum";
 
 // 用户信息接口地址
 const enum UserApiEnum {
@@ -12,6 +13,7 @@ const enum UserApiEnum {
   countPrescribed = "/applet/pres/countPrescribed", //获取待使用处方数量
   getCountMyOrders = "/applet/order/countMyOrders", //统计我的订单数量
   getPresInfo = "/applet/pres/getPresToPaid", //获取待使用处方信息
+  getUserCoupons = "/applet/customerCoupon/pageCustomerCoupon", //获取用户优惠券
 }
 
 //获取用户信息
@@ -115,6 +117,23 @@ export async function getPresToPaid(): Promise<PresInfo> {
 export async function getCountMyOrders() {
   return JRequest.get({
     url: UserApiEnum.getCountMyOrders,
+    requestConfig: {
+      withToken: false,
+    },
+  });
+}
+
+export interface GetUserCouponsParams {
+  data:{
+    useStatus: CouponUseStatusEnum;
+  }
+  pageVO: PageVOType;
+}
+// 获取用户优惠券
+export async function getUserCoupons(params: GetUserCouponsParams) {
+  return JRequest.post({
+    url: UserApiEnum.getUserCoupons,
+    params,
     requestConfig: {
       withToken: false,
     },

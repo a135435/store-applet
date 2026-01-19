@@ -399,6 +399,13 @@ const serviceItems = computed(() => [
     count: 0,
     isShow: _userInfo.value.type == UserType.GroupMgr,
   },
+  {
+    img: "../../static/images/user/couponIcon.png",
+    name: "优惠券",
+    url: RouteName.UserCoupon,
+    count: 0,
+    isShow: true,
+  },
 ]);
 const moreItems = computed(() => [
   {

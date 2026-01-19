@@ -34,7 +34,7 @@
           class="coupon-wrapper"
         >
           <!-- 优惠券卡片主体（带边框和挖孔） -->
-          <view class="coupon-card" @click="onSelectCoupon(index)">
+          <view class="coupon-card" :class="{ disabled: isCouponDisabled(item) }" @click="onSelectCoupon(index)">
             <!-- 满减标签 - 右上角 -->
             <view class="coupon-tag">{{ getTagText(item) }}</view>
             
@@ -58,7 +58,7 @@
             <view class="coupon-right">
               <view class="info">
                 <text class="name">{{ item.couponName }}</text>
-                <text class="date">有效期至 {{ item.endDate }}</text>
+                <text class="date">有效期至 {{ item.effectiveEndDate }}</text>
                 <text class="desc">{{ formatDescription(item) }}</text>
               </view>
               <!-- 选择按钮 -->
@@ -72,7 +72,7 @@
           </view>
 
           <!-- 底部商品信息（在卡片外部） -->
-          <view class="coupon-goods">
+          <view class="coupon-goods" v-if="item.isSelector">
             <text class="goods-item" v-for="(goods, gIdx) in getGoodsList(item)" :key="gIdx">
               {{ goods }}
             </text>
@@ -89,7 +89,7 @@
 </template>
 
 <script lang="ts" setup>
-import { computed } from "vue";
+import { computed, ref, watch } from "vue";
 import closeIcon from "@/static/images/popup/closeIcon.png";
 export interface CouponManageDTO {
     /** 适用商品范围：1-全部商品可用（默认） */
@@ -150,6 +150,8 @@ export interface CouponManageDTO {
     validityDays?: number;
     /** 有效期类型：1-按日期（默认），2-领券后当天 */
     validityType?: number;
+    /** 优惠券有效期至 */
+    effectiveEndDate?: string;
 }
 export interface AppletCartItemDTO {
     /** 活动价（单位：分） */
@@ -279,7 +281,59 @@ const props = withDefaults(
   }
 );
 
-const couponList = computed(() => props.couponList);
+type LocalCoupon = CouponManageDTO;
+
+const localCoupons = ref<LocalCoupon[]>([]);
+
+// 将 productId 统一转为 string key，用于 Map/Set/比较。
+const pidToKey = (pid: unknown) => {
+  if (pid === null || pid === undefined || pid === "") return null;
+  return String(pid);
+};
+
+// 弹窗打开时初始化本地券列表：
+// - 使用 props.couponList 深拷贝一份作为本地选择态（未点“确认”不影响父组件）
+// - 保证“一品一券”（按 productId 去重，同商品不同规格算一个）
+// - 若券已选中但未绑定商品，则自动绑定到“未绑定商品中可抵扣金额最大”的商品
+const initLocalCoupons = () => {
+  localCoupons.value = props.couponList.map((c) => ({ ...c }));
+
+  const usedProductIds = new Set<string>();
+  for (const c of localCoupons.value) {
+    if (!c.isSelector) continue;
+    if (!c.productId) {
+      const bind = pickLargestUnboundProduct(usedProductIds);
+      if (bind) {
+        c.productId = bind.productId;
+        c.productName = bind.productName;
+        usedProductIds.add(bind.productIdKey);
+      } else {
+        c.isSelector = false;
+        c.productId = undefined;
+        c.productName = undefined;
+      }
+      continue;
+    }
+
+    const pidKey = pidToKey(c.productId);
+    if (!pidKey || usedProductIds.has(pidKey) || !getUniqueProducts().has(pidKey)) {
+      c.isSelector = false;
+      c.productId = undefined;
+      c.productName = undefined;
+      continue;
+    }
+    usedProductIds.add(pidKey);
+  }
+};
+
+watch(
+  () => props.show,
+  (val) => {
+    if (val) initLocalCoupons();
+  }
+);
+
+const couponList = computed(() => localCoupons.value);
 
 const emit = defineEmits<{
   (e: "update:show", value: boolean): void;
@@ -292,15 +346,81 @@ const showPopup = computed({
 });
 
 const selectedCount = computed(() => {
-  return props.couponList.filter((item) => item.isSelector).length;
+  return localCoupons.value.filter((item) => item.isSelector).length;
 });
 
+// 顶部“共抵扣金额”显示实际抵扣：
+// 单券实际抵扣 = min(券面额 discountAmount, 绑定商品可抵扣 deductibleAmount)
 const totalDiscount = computed(() => {
-  const totalCents = props.couponList
+  const products = getUniqueProducts();
+  const totalCents = localCoupons.value
     .filter((item) => item.isSelector)
-    .reduce((sum, item) => sum + Number(item.discountAmount || 0), 0);
+    .reduce((sum, item) => {
+      const couponCents = Number(item.discountAmount || 0);
+      const pidKey = pidToKey(item.productId);
+      const deductibleCents = pidKey ? Number(products.get(pidKey)?.deductibleAmount || 0) : 0;
+      return sum + Math.min(couponCents, deductibleCents);
+    }, 0);
   return (totalCents / 100).toFixed(2);
 });
+
+// 订单商品按 productId 去重：
+// - deductibleAmount：同商品不同规格取“可抵扣金额最大”的那条规格
+// - amount：兜底排序用（deductibleAmount 相同时，用商品金额大的优先绑定）
+const getUniqueProducts = () => {
+  const map = new Map<
+    string,
+    { productId: any; productIdKey: string; productName: string; deductibleAmount: number; amount: number }
+  >();
+  for (const g of props.goodsList || []) {
+    const pidKey = pidToKey(g.productId);
+    if (!pidKey) continue;
+    const unit = Number(g.priceType === 0 ? g.price : g.activityPrice) || 0;
+    const count = Number(g.count) || 1;
+    const amount = unit * count;
+    const deductibleAmount = Number(g.deductibleAmount || 0);
+    const name = String(g.productFrontName || g.productName || "");
+    const prev = map.get(pidKey);
+    if (
+      !prev ||
+      deductibleAmount > prev.deductibleAmount ||
+      (deductibleAmount === prev.deductibleAmount && amount > prev.amount)
+    ) {
+      map.set(pidKey, { productId: g.productId, productIdKey: pidKey, productName: name, deductibleAmount, amount });
+    }
+  }
+  return map;
+};
+
+const uniqueProductCount = computed(() => getUniqueProducts().size);
+
+// 当前已被券绑定的商品（按 productId 去重口径）
+const getBoundProductIds = () => {
+  const set = new Set<string>();
+  for (const c of localCoupons.value) {
+    const pidKey = pidToKey(c.productId);
+    if (c.isSelector && pidKey) set.add(pidKey);
+  }
+  return set;
+};
+
+// 规则：当勾选一张“可用券”时，如果有多个未绑定商品，则绑定给
+// “未绑定商品中可抵扣金额(deductibleAmount)最大”的商品。
+const pickLargestUnboundProduct = (bound: Set<string>) => {
+  const products = Array.from(getUniqueProducts().values()).filter((p) => !bound.has(p.productIdKey));
+  if (!products.length) return null;
+  products.sort((a, b) => {
+    if (b.deductibleAmount !== a.deductibleAmount) return b.deductibleAmount - a.deductibleAmount;
+    return b.amount - a.amount;
+  });
+  return products[0];
+};
+
+// 规则：如果已绑定商品数量 == 去重后的商品数量，则其余未选择优惠券禁用
+const isCouponDisabled = (item: CouponManageDTO) => {
+  if (item.isSelector) return false;
+  return getBoundProductIds().size >= uniqueProductCount.value;
+};
 
 const formatDiscountAmount = (item: CouponManageDTO) => {
   const cents = Number(item.discountAmount || 0);
@@ -325,23 +445,51 @@ const getScopeText = (item: CouponManageDTO) => {
 };
 
 const getGoodsList = (item: CouponManageDTO) => {
+  if (!item.isSelector) return [];
   if (item.productName) return [item.productName];
   if (item.productId && props.goodsList?.length) {
-    const targetId = Number(item.productId);
-    const found = props.goodsList.find((g) => Number(g?.productId ?? g?.id) === targetId);
+    const targetIdKey = pidToKey(item.productId);
+    if (!targetIdKey) return [];
+    const found = props.goodsList.find((g) => pidToKey(g?.productId ?? g?.id) === targetIdKey);
     const name = found?.productFrontName || found?.productName;
     return name ? [name] : [];
   }
   return [];
 };
 
+// 点击券卡片：
+// - 已选：取消选择并清空绑定商品
+// - 未选：若达到“一品一券”上限则提示并拦截；否则自动绑定到合适商品并选中
 const onSelectCoupon = (index: number) => {
-  props.couponList[index].isSelector = !props.couponList[index].isSelector;
+  const target = localCoupons.value[index];
+  if (!target) return;
+
+  if (target.isSelector) {
+    target.isSelector = false;
+    target.productId = undefined;
+    target.productName = undefined;
+    return;
+  }
+
+  const bound = getBoundProductIds();
+  if (bound.size >= uniqueProductCount.value) {
+    if (typeof uni !== "undefined" && uni.showToast) {
+      uni.showToast({ title: "每个商品仅可使用一张优惠券", icon: "none" });
+    }
+    return;
+  }
+
+  const bind = pickLargestUnboundProduct(bound);
+  if (!bind) return;
+
+  target.isSelector = true;
+  target.productId = bind.productId;
+  target.productName = bind.productName;
 };
 
+// 只有点击“确认”才回传选择结果给父组件；关闭/点遮罩不回传
 const onConfirm = () => {
-  const selectedCoupons = props.couponList.filter((item) => item.isSelector);
-  emit("confirm", selectedCoupons);
+  emit("confirm", localCoupons.value.map((c) => ({ ...c })));
   emit("update:show", false);
 };
 
@@ -407,6 +555,10 @@ const onClose = () => {
   border: 2rpx solid #ffe0e0;
   overflow: visible;
   background: #FFF3F3;
+}
+
+.coupon-card.disabled {
+  opacity: 0.5;
 }
 
 .coupon-tag {
