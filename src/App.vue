@@ -68,26 +68,27 @@ onShow(async(options) => {
       getPayStatusFn(options.query.orderCode)
     }
   }
-  // // 扫描小程序码进入
-  // const codeScenes = [1047,1048,1049]
-  // /** 小程序课程state */
-  // // let miniProgramState = "";
-  // if ( codeScenes.includes(options.scene) && isString(options.query.scene) ) {
-  //   // sg_对应社群业务
-  //   if (options.query.scene.substring(0, 3) == "sg_" || options.query.scene.startsWith('QrLink_')) {
-  //     /** 去掉前三位 */
-  //     // miniProgramState = options.query.scene;
-  //     await sgLogin(options?.query?.scene);
-  //   }else{
-  //     const query = parseQueryString(decodeURIComponent(options.query.scene))
-  //     if (query.a == DistributionScene.isDistribution) {
-  //       distributionStore.setDistributionScene(true);
-  //       distributionStore.setDistributorId(query.b);
-  //       navigationListRef.value = [];
-  //       loadNavigationConfig()
-  //     }
-  //   }
-  // }else if (options.scene == 1194 || options.scene == 1167) {
+  // 扫描小程序码进入
+  const codeScenes = [1047,1048,1049]
+  /** 小程序课程state */
+  // let miniProgramState = "";
+  if ( codeScenes.includes(options.scene) && isString(options.query.scene) ) {
+    // sg_对应社群业务
+    // if (options.query.scene.substring(0, 3) == "sg_" || options.query.scene.startsWith('QrLink_')) {
+    //   /** 去掉前三位 */
+    //   // miniProgramState = options.query.scene;
+    //   await sgLogin(options?.query?.scene);
+    // }else{
+      const query = parseQueryString(decodeURIComponent(options.query.scene))
+      if (query.a == DistributionScene.isDistribution) {
+        distributionStore.setDistributionScene(true);
+        distributionStore.setDistributorId(query.b);
+        navigationListRef.value = [];
+        loadNavigationConfig()
+      }
+    // }
+  }
+  // else if (options.scene == 1194 || options.scene == 1167) {
   //   if (options.query.scene.substring(0, 3) == "sg_" || options.query.scene.startsWith('QrLink_')) {
   //     await sgLogin(options?.query?.state);
   //   }
