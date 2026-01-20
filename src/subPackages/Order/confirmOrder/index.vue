@@ -299,6 +299,7 @@ const refreshConfirmOrderFn = () => {
 		money.value = res.money;
 		totalCouponPrice.value = res.totalCouponPrice;
 		couponList.value = res.couponManageDTOList || [];
+		goodsData.value = res.cartItemDTOList || [];
 	}).catch(err => {
 		console.log(err, '刷新预下单信息失败');
 		uni.showToast({
