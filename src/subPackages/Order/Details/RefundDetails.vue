@@ -57,6 +57,15 @@
           />
         </van-cell>
       </view>
+      <view class="info return-coupon-row" v-if="showReturnCouponRow">
+        <van-cell
+          title="退回优惠券"
+          center
+          is-link
+          :value="returnCouponText"
+          @click="onClickReturnCoupon"
+        />
+      </view>
       <view class="info info-select">
         <van-cell-group :border="false">
           <van-field
@@ -117,13 +126,6 @@
       </view>
     </view>
   </view>
-  <van-action-sheet :show="showList.imgSheet" :zIndex="999"
-                    @close="showList.imgSheet=false" cancel-text="取消"
-                    @cancel="showList.imgSheet=false"
-                    :root-portal="true"
-                    @select="delImg"
-                    :actions="[{name:'删除图片'}]"
-  />
   <van-action-sheet :show="showList.reason" title="退款原因" :zIndex="999" @close="showList.reason=false">
     <view class="medical_history_box">
       <view v-for="(item,index) in cause" :key="index" class="box">
@@ -132,44 +134,64 @@
       </view>
     </view>
   </van-action-sheet>
+  <ReturnCouponDialog
+    v-model:show="showReturnCouponPopup"
+    :coupon-list="orderCouponList"
+    :goods-list="orderGoodsList"
+  />
   <ToastBanner v-model:show="messageRef.show" :message="messageRef.msg"></ToastBanner>
+  <van-action-sheet
+    :show="showList.imgSheet"
+    :zIndex="999"
+    @close="showList.imgSheet=false"
+    cancel-text="取消"
+    @cancel="showList.imgSheet=false"
+    :root-portal="true"
+    @select="delImg"
+    :actions="[{name:'删除图片'}]"
+  />
 </template>
 
 <script setup lang="ts">
 import {detail} from "@/subPackages/Order/hooks";
-import {ref} from "vue";
+import {computed, ref} from "vue";
 import {onLoad} from "@dcloudio/uni-app";
 import {uploadImg} from '@/services/api/upload';
-import {getMyMobile, RefundAfterSale} from '@/services/api/Order'
+import {GetOrder, getMyMobile, RefundAfterSale} from '@/services/api/Order'
 import {redirectTo} from "@/routes/utils/navigateUtils";
 import {RouteName} from "@/routes/enums/routeNameEnum";
 import {useSubscribeMessage} from "@/hooks";
 import {systemConfigEnum} from "@/enum/systemConfigEnum";
 import ToastBanner from "@/components/ToastBanner/index.vue";
+import ReturnCouponDialog from "@/subPackages/Order/components/ReturnCouponDialog.vue";
 import { isNullOrUnDef, isNullStringOrNullOrUnDef } from "@/utils/isUtils";
+
+// Toast 提示组件状态
 const messageRef = ref({
   msg:'',
   show:false,
 })
 const {subscribeMessage} = useSubscribeMessage()
 const {cause,CancelFrom,refundObj,refund_Status} = detail()
-// 表单信息
+// 申请退款表单
 const form = ref<any>(CancelFrom)
-// 弹窗状态
+// 页面内 actionSheet/弹层状态
 const showList = ref<any>({
   reason:false,
   imgSheet:false
 })
-// 记录删除的图片下标
+// 删除图片时记录当前下标
 const imgIndex = ref<number>(0)
-// 退款信息
+// 从上一页带入的订单简要信息（用于计算默认退款金额等）
 const order = ref<any>(refundObj)
-// 错误信息
+// 表单校验状态
 const errors = ref({
   refundAmount:false,
   mobile:false,
 })
 const img = ref()
+
+// 删除已上传图片
 const delImg = () => {
   form.value.afterSaleImgVOList.splice(imgIndex.value, 1)
   img.value.data.lists.splice(imgIndex.value, 1)
@@ -179,6 +201,8 @@ const delImg = () => {
   }
   showList.value.imgSheet = false
 }
+
+// 选择退款原因
 const onFinish = (item,index) => {
   showList.value.reason = false
   form.value.causeName = item
@@ -187,19 +211,23 @@ const onFinish = (item,index) => {
     form.value.reason = 0
   }
 }
+
+// 切换售后类型（van-radio-group change）
 const radioChange = (key: string | number, e: { detail: any; }) => {
   form.value[key] = e.detail
-  form.value.refundAmount = '￥' + refund_Status(form.value.type,order.value)
+  setRefundAmountBySystem(refund_Status(form.value.type,order.value))
 }
 
+// 点击 cell 触发切换售后类型（兼容 van-cell 点击）
 const onRadioCellClick = (key: string | number, event:any) => {
   const {name:radioVal} = event?.currentTarget?.dataset;
   if(!isNullStringOrNullOrUnDef(radioVal)){
     form.value[key] = radioVal
-    form.value.refundAmount = '￥' + refund_Status(form.value.type,order.value)
+    setRefundAmountBySystem(refund_Status(form.value.type,order.value))
   }
 }
-// 输入框校验
+
+// 输入框赋值 + 校验
 const inputChange = (key: string | number, e: { detail: any; })=>{
   // 校验各信息是否有无
   if (key == 'phone'){
@@ -214,10 +242,14 @@ const inputChange = (key: string | number, e: { detail: any; })=>{
     form.value[key] = e.detail?.value??e.detail
   }
 }
+
+// 触发“删除图片” actionSheet
 const imgDel = (event) => {
   imgIndex.value = event.detail.index
   showList.value.imgSheet = true
 }
+
+// 上传图片后处理：逐个上传并同步 van-uploader 内部列表
 const afterRead = async (event) => {
   const { file } = event.detail;
   for (const e of file) {
@@ -240,6 +272,8 @@ const afterRead = async (event) => {
     img.value.setData({showUpload:false})
   }
 }
+
+// 提交退款申请
 const save = () => {
   if (form.value.reason == null){
     uni.showToast({
@@ -281,6 +315,8 @@ const save = () => {
       orderCode: order.value.code,
       type: Number(form.value.type),
       reason: Number(form.value.reason),
+      // 是否部分退款：只要用户改过退款金额就传 1，否则传 0
+      isPartRefund: isRefundAmountChanged.value ? 1 : 0,
       refundAmount: Number(((form.value.refundAmount.replace('￥', '')) * 100).toFixed(2)),
       refund:order.value.status == 3 || order.value.status == 4 ? 1 : 0
     }
@@ -319,6 +355,7 @@ const save = () => {
   })
 }
 
+// 页面入参携带订单简要数据，初始化默认值并拉取订单详情（用于优惠券/商品列表展示）
 onLoad(e=>{
   order.value = JSON.parse(decodeURIComponent(e.data));
   console.log(order,'order');
@@ -326,8 +363,77 @@ onLoad(e=>{
   getMyMobile().then(e=>{
     form.value.phone = e
   })
-  form.value.refundAmount = '￥' + refund_Status(form.value.type,order.value)
+  setRefundAmountBySystem(refund_Status(form.value.type,order.value))
+  fetchOrderCoupons()
 })
+
+type CouponRecord = Record<string, any>
+type GoodsRecord = Record<string, any>
+
+// 订单中使用过的优惠券列表（来自订单详情接口 couponManageDTOList）
+const orderCouponList = ref<CouponRecord[]>([])
+// 订单商品列表（来自订单详情接口 orderItemDTOList，用于券下方商品信息展示）
+const orderGoodsList = ref<GoodsRecord[]>([])
+// “退回优惠券”弹窗开关
+const showReturnCouponPopup = ref<boolean>(false)
+// 系统计算出的“原始退款金额”（用于判断用户是否手动修改过）
+const originalRefundAmount = ref<number | null>(null)
+
+// 统一将金额转为 number(保留 2 位)：用于对比“是否改过金额”
+function normalizeMoney(input: any) {
+  const s = String(input ?? '').replace('￥', '').trim()
+  if (!s) return null
+  const n = Number(s)
+  if (Number.isNaN(n)) return null
+  return Number(n.toFixed(2))
+}
+
+// 系统回填退款金额：同时刷新 originalRefundAmount，保证“未手动修改”的基准正确
+function setRefundAmountBySystem(amount: any) {
+  const normalized = normalizeMoney(amount)
+  originalRefundAmount.value = normalized
+  form.value.refundAmount = '￥' + String(amount ?? '0.00')
+}
+
+// 判断用户是否修改过退款金额（空/非法也算“已修改”）
+const isRefundAmountChanged = computed(() => {
+  if (originalRefundAmount.value === null) return false
+  const current = normalizeMoney(form.value?.refundAmount)
+  if (current === null) return true
+  return current !== originalRefundAmount.value
+})
+
+// 是否展示“退回优惠券”：必须有券，且退款金额未被用户修改
+const showReturnCouponRow = computed(() => {
+  return orderCouponList.value.length > 0 && !isRefundAmountChanged.value
+})
+
+// “退回优惠券”右侧文案：第一张名称 + 等N张
+const returnCouponText = computed(() => {
+  const list = orderCouponList.value
+  if (!list.length) return ''
+  const firstName = String(list[0]?.couponName || '优惠券')
+  if (list.length === 1) return firstName
+  return `${firstName}+等${list.length}张`
+})
+
+// 打开“退回优惠券”弹窗
+function onClickReturnCoupon() {
+  showReturnCouponPopup.value = true
+}
+
+// 拉取订单详情：用于获取 couponManageDTOList / orderItemDTOList
+async function fetchOrderCoupons() {
+  try {
+    if (!order.value?.code) return
+    const res: any = await GetOrder({ orderCode: order.value.code })
+    orderCouponList.value = Array.isArray(res?.couponManageDTOList) ? res.couponManageDTOList : []
+    orderGoodsList.value = Array.isArray(res?.orderItemDTOList) ? res.orderItemDTOList : []
+  } catch (e) {
+    orderCouponList.value = []
+    orderGoodsList.value = []
+  }
+}
 </script>
 
 <style scoped lang="scss">
