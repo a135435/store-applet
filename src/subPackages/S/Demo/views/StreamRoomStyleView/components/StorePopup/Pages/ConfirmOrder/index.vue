@@ -110,6 +110,11 @@
                         <view class="priceItemTitle cGray">积分支付</view>
                         <view class="priceItemMoney"><text class="moneyNumber">{{ totalPoints }}积分</text></view>
                     </view>
+                    <view class="priceItem" v-if="couponList.length > 0" @click="showCouponUseDialog = true" >
+                        <view class="priceItemTitle cGray">优惠券</view>
+                        <view class="priceItemMoney"><text class="totalMoneyIconS">￥</text><text class="moneyNumber">{{
+                            (totalCouponPrice / 100).toFixed(2) }}</text></view>
+                    </view>
                     <view class="priceItem" v-if="!(goodsData[0]?.isVirtual == 1)">
                         <view class="priceItemTitle cGray">快递费用</view>
                         <view class="priceItemMoney"><text class="totalMoneyIconS">￥</text><text class="moneyNumber">{{
@@ -141,6 +146,8 @@
             </view>
         </view>
     </JLoadingWrapper>
+	<CouponUseDialog v-model:show="showCouponUseDialog" :goodsList="goodsData" :couponList="couponList" @confirm="couponConfirm"/>
+
     <!-- <UnableDeliver v-model:show="showUnableDeliver" :errList="errList" /> -->
 </template>
 
@@ -153,6 +160,7 @@ import { CreateOrder, GetRequestNo, GetOrderAmount, QueryOrderPayment, CreatePoi
 import { GetPresctiptDetail } from '@/services/api/S/confirmOrder';
 import { GoodsType, PayTypeEnum, PayStatusEnum } from "./type";
 import JLoadingWrapper from "@/subPackages/S/components/JLoadingWrapper/index.vue"
+import CouponUseDialog from "@/components/CouponUseDialog/index.vue"
 import UnableDeliver from "@/subPackages/Order/components/UnableDeliver.vue"
 const isLoading = ref(false);
 import { useUserStoreWithoutSetup } from "@/stores/S/user";
@@ -161,7 +169,9 @@ const userStore = useUserStoreWithoutSetup();
 const systemStore = useSystemStoreWithoutSetup();
 import type { PageNums } from "../../types";
 import { StorePageEnum, GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
-const { jumpToUrl, redirectToUrl } = useCommon()
+const { jumpToUrl, redirectToUrl } = useCommon();
+const showCouponUseDialog = ref<boolean>(false)
+
 // 错误信息
 const errors = reactive({
     name: true,
@@ -181,6 +191,8 @@ interface PageParams {
         shippingFee: number  			// 运费
         returnPoints: number 			// 返还积分
         presId,
+        couponManageDTOList: any,    	// 优惠券
+        totalCouponPrice: number,       // 优惠券总金额
     }
 }
 
@@ -247,6 +259,15 @@ const getPriceOractivity = (item) => {
     return item.priceType == 0 ? (item.price / 100).toFixed(2) : (item.activityPrice / 100).toFixed(2)
 }
 
+/**
+ * 选择优惠券
+ */
+const couponConfirm = (cpnList: any[]) => {
+	console.log(couponList, '选择List优惠券');
+	couponList.value = cpnList;
+	handleRefreshOrder();
+}
+
 const timer = ref(null)
 const goodsCountChange = ({ detail }, info) => {
     info.count = detail
@@ -301,6 +322,8 @@ const defaultAddress = reactive({
 // 商品数据
 const isShowrecipeInfo = ref<boolean>(true)
 const goodsData = ref<any>([])		// 商品数据
+const couponList = ref<any>([])		// 优惠券列表
+const totalCouponPrice = ref<number>(0)		// 优惠券使用列表
 const money = ref<number>(0)		// 订单总金额
 const goodsAmount = ref<number>(0)		// 商品总金额
 const shippingFee = ref<number>(0)		// 运费
@@ -337,6 +360,8 @@ watch(() => props.pageParams, (e) => {
     if (!defaultAddress.csWxNickname) defaultAddress.csWxNickname = userStore.userInfo.name;
     isIntegral.value = cacheParameters.value.isIntegral == '1'
     goodsData.value = params.cartItemDTOList
+    couponList.value = params.couponManageDTOList
+	totalCouponPrice.value = params.totalCouponPrice || 0
     money.value = params.money
     goodsAmount.value = params.goodsAmount
     totalPoints.value = params.totalPoints
@@ -382,6 +407,7 @@ const payFn = () => {
         payType: 2,
         ...(presId.value ? { presId: presId.value } : {}),
         sgCourseEntityVO: courseInfo.value,
+        couponManageDTOList: couponList.value,
         // presVersionType:0
     }
     reuseNum.value = 0
@@ -503,7 +529,8 @@ const handleRefreshOrder = async () => {
         const params:any = {
             data:{
                 customerAddressVO:defaultAddress,
-                cartItemVOList:goodsData.value
+                cartItemVOList:goodsData.value,
+                couponManageDTOList:couponList.value
             }
         }
         const res = await refreshOrder(params)
@@ -513,6 +540,8 @@ const handleRefreshOrder = async () => {
         returnPoints.value = res.returnPoints;
         goodsAmount.value = res.goodsAmount;
         shippingFee.value = res.shippingFee;
+        couponList.value = res.couponManageDTOList;
+        totalCouponPrice.value = res.totalCouponPrice;
     } catch (error) {
         uni.showToast({
             title: error,
