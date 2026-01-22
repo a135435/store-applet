@@ -316,7 +316,7 @@ const initLocalCoupons = () => {
     }
 
     const pidKey = pidToKey(c.productId);
-    if (!pidKey || usedProductIds.has(pidKey) || !getUniqueProducts().has(pidKey)) {
+    if (!pidKey || usedProductIds.has(pidKey) || !getDeductibleProducts().has(pidKey)) {
       c.isSelector = false;
       c.productId = undefined;
       c.productName = undefined;
@@ -392,14 +392,26 @@ const getUniqueProducts = () => {
   return map;
 };
 
-const uniqueProductCount = computed(() => getUniqueProducts().size);
+const getDeductibleProducts = () => {
+  const map = new Map<
+    string,
+    { productId: any; productIdKey: string; productName: string; deductibleAmount: number; amount: number }
+  >();
+  for (const [key, value] of getUniqueProducts()) {
+    if (Number(value.deductibleAmount || 0) > 0) map.set(key, value);
+  }
+  return map;
+};
+
+const uniqueProductCount = computed(() => getDeductibleProducts().size);
 
 // 当前已被券绑定的商品（按 productId 去重口径）
 const getBoundProductIds = () => {
   const set = new Set<string>();
+  const deductibleProducts = getDeductibleProducts();
   for (const c of localCoupons.value) {
     const pidKey = pidToKey(c.productId);
-    if (c.isSelector && pidKey) set.add(pidKey);
+    if (c.isSelector && pidKey && deductibleProducts.has(pidKey)) set.add(pidKey);
   }
   return set;
 };
@@ -407,7 +419,7 @@ const getBoundProductIds = () => {
 // 规则：当勾选一张“可用券”时，如果有多个未绑定商品，则绑定给
 // “未绑定商品中可抵扣金额(deductibleAmount)最大”的商品。
 const pickLargestUnboundProduct = (bound: Set<string>) => {
-  const products = Array.from(getUniqueProducts().values()).filter((p) => !bound.has(p.productIdKey));
+  const products = Array.from(getDeductibleProducts().values()).filter((p) => !bound.has(p.productIdKey));
   if (!products.length) return null;
   products.sort((a, b) => {
     if (b.deductibleAmount !== a.deductibleAmount) return b.deductibleAmount - a.deductibleAmount;
@@ -472,6 +484,12 @@ const onSelectCoupon = (index: number) => {
   }
 
   const bound = getBoundProductIds();
+  if (uniqueProductCount.value <= 0) {
+    if (typeof uni !== "undefined" && uni.showToast) {
+      uni.showToast({ title: "暂无可抵扣商品，无法使用优惠券", icon: "none" });
+    }
+    return;
+  }
   if (bound.size >= uniqueProductCount.value) {
     if (typeof uni !== "undefined" && uni.showToast) {
       uni.showToast({ title: "每个商品仅可使用一张优惠券", icon: "none" });
