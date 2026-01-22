@@ -104,3 +104,13 @@ export const enum titleTypeEnum {
     /** 医士 */
     MedicalAssistant = 5
 }
+
+/** 优惠券使用状态 */
+export const enum CouponUseStatusEnum {
+    /** 未使用 */
+    NotUsed = 1,
+    /** 已使用 */
+    Used = 2,
+    /** 已过期 */
+    Expired = 3
+}

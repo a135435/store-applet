@@ -179,7 +179,9 @@ export default function () {
         // 商品类型 1=药品；2=疗法；3=普通商品
         type: 0,
         /** 药品类型 1=中药 2=西药 */
-        medicineType: 0
+        medicineType: 0,
+        /** 优惠后价格 */
+        couponAfterPrice: 0
     }]
     //订单列表
     const order_List = [{
@@ -303,6 +305,8 @@ export default function () {
         chineseMedicineUnitPrice:0,
         // 是否显示确认收货按钮
         isDisplayConfirmReceiptButton: false,
+        // 优惠金额
+        totalCouponPrice: 0,
     }
     // 物流状态数据列表
     const order_completeType = [

@@ -61,6 +61,7 @@ export const prodConfig: PagesConfig = {
         routesMap[RouteName.Complaint],
         routesMap[RouteName.PaidMember],
         routesMap[RouteName.UserCourseList],
+        routesMap[RouteName.UserCoupon],
       ]),
     },
     {

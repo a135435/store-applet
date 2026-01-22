@@ -94,10 +94,14 @@
 					</view>
 					<view class="goodsItemInfo">
 						<view class="goodsName">{{ productStr(item) }}</view>
-						<view class="goodsSku" v-if="item.type == 3 || isIntegral">{{ item.specName }}</view>
+						<view class="goodsSku" v-if="item.type == GoodsType.COMMON_GOODS || isIntegral">{{ item.specName }}</view>
 						<view class="priceAndNum">
-							<integralPrice :integral="item.exchangePoints" :money="item.exchangePrice" v-if="isIntegral" />
-							<price :price="getPriceOractivity(item)" large-size="36rpx" small-size="24rpx" v-else />
+							<view class="priceInfo" >
+								<integralPrice :integral="item.exchangePoints" :money="item.exchangePrice" v-if="isIntegral" />
+								<price :price="selectPrice(item)" large-size="36rpx" small-size="24rpx" v-else :priceLabelType="item.isUseCashCoupon == 1 ? 'couponAfter' : ''" />
+								<!-- 划线价格展示 原价 -->
+								<view class="originalPrice" v-if="item.couponAfterPrice > 0">￥{{ (item.price / 100).toFixed(2) }}</view>
+							</view>
 							<view class="goodsNumber"><van-icon name="cross" />{{ item.count }}</view>
 						</view>
 					</view>
@@ -122,6 +126,10 @@
 					<view class="priceItemTitle cGray">积分支付</view>
 					<integralPrice :integral="totalPoints" />
 
+				</view>
+				<view class="priceItem" @click="showCouponUseDialog = true" v-if="couponList.length > 0" >
+					<view class="priceItemTitle cGray">优惠券</view>
+					<price showMinus :price="totalCouponPrice" large-size="28rpx" small-size="20rpx" />
 				</view>
 				<view class="priceItem" v-if="!(goodsData[0]?.isVirtual == 1)">
 					<view class="priceItemTitle cGray">邮费</view>
@@ -153,11 +161,12 @@
 			</view>
 		</view>
 		<UnableDeliver v-model:show="showUnableDeliver" :errList="errList" />
+		<CouponUseDialog v-model:show="showCouponUseDialog" :goodsList="goodsData" :couponList="couponList" @confirm="couponConfirm"/>
 	</view>
 </template>
 
 <script lang="ts" setup>
-import { reactive, ref } from "vue";
+import { handleError, reactive, ref } from "vue";
 import { onLoad, onShow } from "@dcloudio/uni-app";
 import addressIcon from '@/static/images/user/addressIcon.png';
 import { AddressTypeEnum } from "@/enum/userTypeEnum";
@@ -168,6 +177,7 @@ import { placeCreateOrder } from "@/services/api/placeOrder"
 import preMessage from "@/subPackages/Order/components/preMessage.vue"
 import prescriptionOrderSteps from "@/subPackages/Order/components/prescriptionOrderSteps.vue"
 import UnableDeliver from "@/subPackages/Order/components/UnableDeliver.vue"
+import CouponUseDialog from "@/components/CouponUseDialog/index.vue"
 import { GetPresctiptDetail } from '@/services/api/prescription';
 import { navigateTo, redirectTo } from '@/routes/utils/navigateUtils';
 import { RouteName } from '@/routes/enums/routeNameEnum';
@@ -190,7 +200,9 @@ const systemStore = useSystemStoreWithoutSetup();
 const form_static = ref<boolean>(true);
 import { IsPrescription } from "../type";
 import useConfirmOrder from "../hooks/useConfirmOrder";
+import useCoupon from "../hooks/useCoupon";
 const { toEditPrescription } = useConfirmOrder();
+const { showCouponUseDialog } = useCoupon();
 
 // 输入框校验
 const validationRules = {
@@ -239,7 +251,9 @@ onLoad((e) => {
 
 	isIntegral.value = e.isIntegral == '1'
 	goodsData.value = params.cartItemDTOList
-  sharingInfo.value = e.sharingInfo
+	couponList.value = params.couponManageDTOList || []
+	totalCouponPrice.value = params.totalCouponPrice || 0
+  	sharingInfo.value = e.sharingInfo
 	money.value = params.money
 	goodsAmount.value = params.goodsAmount
 	totalPoints.value = params.totalPoints
@@ -258,25 +272,42 @@ onLoad((e) => {
 		Object.assign(defaultAddress, addressInfo)
 		isDefaultAddress.value = true;
 
-		const refreshParams = {
-			customerAddressVO: defaultAddress,
-			cartItemVOList:goodsData.value
-		}
-
-		RefreshConfirmOrder({data:refreshParams}).then(res => {
-			console.log(res, '刷新预下单信息');
-			shippingFee.value = res.shippingFee;
-			money.value = res.money;
-		}).catch(err => {
-			console.log(err, '刷新预下单信息失败');
-			uni.showToast({
-				title: '获取邮费失败，请以实际支付为准',
-				icon: 'none'
-			})
-		})
+		refreshConfirmOrderFn()
 	})
 })
 
+/**
+ * 选择优惠券
+ */
+const couponConfirm = (cpnList: any[]) => {
+	console.log(couponList, '选择List优惠券');
+	couponList.value = cpnList;
+	refreshConfirmOrderFn();
+}
+
+/** 刷新预下单信息 */
+const refreshConfirmOrderFn = () => {
+	const refreshParams = {
+		customerAddressVO: defaultAddress,
+		cartItemVOList:goodsData.value,
+		couponManageDTOList:couponList.value
+	}
+
+	RefreshConfirmOrder({data:refreshParams}).then(res => {
+		console.log(res, '刷新预下单信息');
+		shippingFee.value = res.shippingFee;
+		money.value = res.money;
+		totalCouponPrice.value = res.totalCouponPrice;
+		couponList.value = res.couponManageDTOList || [];
+		goodsData.value = res.cartItemDTOList || [];
+	}).catch(err => {
+		console.log(err, '刷新预下单信息失败');
+		uni.showToast({
+			title: '获取邮费失败，请以实际支付为准',
+			icon: 'none'
+		})
+	})
+}
 
 // 商品名称拼接
 const productStr = (item) => {
@@ -292,8 +323,11 @@ const productStr = (item) => {
 	}
 	return ansName
 }
-// 计算价格或活动价格
-const getPriceOractivity = (item) => {
+// 选择券后价|活动价|原价
+const selectPrice = (item) => {
+	if (item.couponAfterPrice) {
+		return item.couponAfterPrice;
+	}
 	return item.priceType == 0 ? item.price : item.activityPrice;
 }
 
@@ -338,6 +372,8 @@ const isPrescription = ref<boolean>(false)	// 是否处方单
 const presVersionType = ref<number>(0)		// 问诊下处方单
 const needIdCard = ref<boolean>(false)		// 是否需要补充身份证信息
 const chineseMedicineUnitPrice = ref<number>(0)		// 中药材单价
+const couponList = ref<any[]>([])		// 可用优惠券列表
+const totalCouponPrice = ref<number>(0)		// 总优惠金额
 // 获取处方单详情  (1.2.0版本不在展示处方信息)
 // const GetPresctiptDetailFn = () => {
 // 	if (!presId.value || isUnOnlinePres.value == 1) return
@@ -380,6 +416,7 @@ const payFn = async () => {
 	const createOrderData = {
 		cartItemVOList: goodsData.value,
 		customerAddressVO: defaultAddress,
+		couponManageDTOList: couponList.value,
 		money: money.value,
 		payType: 1,
     	sharingInfo:distributionStore.isDistributionScene ? distributionStore.distributorId : sharingInfo.value,
@@ -737,6 +774,17 @@ page {
 					display: flex;
 					justify-content: space-between;
 					margin-top: 12rpx;
+					.priceInfo{
+						display: flex;
+						align-items: center;
+						gap: 8rpx;
+						.originalPrice{
+							font-family: "DINPro";
+							text-decoration: line-through;
+							color: #999999;
+							font-size: 24rpx;
+						}
+					}
 				}
 
 				.goodsNumber {

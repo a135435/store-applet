@@ -159,7 +159,7 @@
                 </van-col>
                 <van-col :span="isIntegral=='1'?10:6" style="text-align: right;">
                   <text v-if="isIntegral=='1'" class="details-top-l" style="white-space: nowrap;">{{(item.exchangePoints || 0) + (item.exchangePrice?'积分+￥' + item.exchangePrice / 100:'积分')}}</text>
-                  <text v-else class="details-top-l">￥{{ item.price / 100 }}</text>
+                  <text v-else class="details-top-l">￥{{ (item.couponAfterPrice || item.price) / 100 }}</text>
                 </van-col>
               </van-row>
               <van-row>
@@ -211,6 +211,14 @@
             </van-col>
             <van-col span="17">
               <view class="commodity-desc pay">￥{{((OrderData.shippingFee || 0) / 100).toFixed(2)}}</view>
+            </van-col>
+          </van-row>
+          <van-row v-if="OrderData.totalCouponPrice">
+            <van-col span="7">
+              <view class="commodity-name">优惠金额</view>
+            </van-col>
+            <van-col span="17">
+              <view class="commodity-desc pay">￥{{((OrderData.totalCouponPrice || 0) / 100).toFixed(2)}}</view>
             </van-col>
           </van-row>
           <van-row>
