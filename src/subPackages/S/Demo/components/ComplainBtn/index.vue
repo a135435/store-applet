@@ -61,6 +61,7 @@ import { isArray } from '@/utils/isUtils';
 import { onMounted, ref, watch } from 'vue';
 import complainBtnSrc from "@/static/images/course/complaintNew.png"
 import { useUserStoreWithoutSetup } from "@/stores/S/user";
+import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user";
 import { getSystemVarValueByList } from "@/services/api/S/system";
 import { SystemVarEnum } from "@/enum/S/systemVar";
 import { createCacheStorage } from '@/utils/S/cache/storage';
@@ -69,11 +70,13 @@ import { newSndComplain } from '@/services/api/S/pool';
 import { useExamDetail } from '@/hooks/S/useExamDeatil';
 import {useCountDownHB} from "@/subPackages/S/Demo/components/CountDownHbBtn/hook/useCountDownHB";
 import {RoomStyleEnum} from "@/subPackages/S/Demo/type";
+import { encryption } from "@/utils/S/crypto";
 const {
     examRoomConfigReactive,
     courseDetailReactive,  
 } = useExamDetail()
 const userStore = useUserStoreWithoutSetup()
+const userInfoStore = useUserInfoStoreWithoutSetup() //商城用户信息缓存
 type ComplaintOption = {
   label: string;
   value: string;
@@ -256,13 +259,13 @@ const submitParams = () =>{
   const appEntityId = stateCache.get("id") as string;
   const getstateCache = createCacheStorage(CacheConfig.State); 
   const getstate = getstateCache.get();
-
   const params = {
       wxappEntityId:appEntityId,
       memberId:userStore.userInfo.id,
       nickname:userStore.userInfo.name,
       groupMgrId:userStore.userInfo.groupMgrId,
       dealerId:userStore.userInfo.dealerId,
+      mobile:userInfoStore?.userInfo?.mobileEncrypt || userStore.userInfo?.encryptMobile || '',
       // dealerName:userStore.userInfo.dealerName,
       // gmName:userStore.userInfo.gmName,
       state:getstate.state,

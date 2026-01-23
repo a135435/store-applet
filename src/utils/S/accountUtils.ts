@@ -53,7 +53,7 @@ export async function afterLogin(resp) {
   const userStore = useUserStoreWithoutSetup();
   const { token } = resp
   if (token) {
-    const { dealerStatus, unionId = '', isExist = true, token, nickName, type, id = '', groupMgrId = '', dealerId = '', status = 1, mobile = '', img, registerTime, gmName = '', dealerName = '', money = 0, number = '', isFirstWatchReward = 1 } = resp;
+    const { dealerStatus, unionId = '', isExist = true, token, nickName, type, id = '', groupMgrId = '', dealerId = '', status = 1,encryptMobile='', mobile = '', img, registerTime, gmName = '', dealerName = '', money = 0, number = '', isFirstWatchReward = 1 } = resp;
     userStore.setToken(token, userStore.officialState.appId)
     let dealerConfig = null
     try{
@@ -89,6 +89,7 @@ export async function afterLogin(resp) {
       name: nickName,
       type,
       status,
+      encryptMobile,
       mobile,
       avatarImg: img,
       registerTime,
