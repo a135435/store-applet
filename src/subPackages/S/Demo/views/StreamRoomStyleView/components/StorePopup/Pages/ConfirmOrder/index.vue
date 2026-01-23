@@ -146,7 +146,14 @@
             </view>
         </view>
     </JLoadingWrapper>
-	<CouponUseDialog v-model:show="showCouponUseDialog" :goodsList="goodsData" :couponList="couponList" @confirm="couponConfirm"/>
+	<CouponUseDialog
+		v-model:show="showCouponUseDialog"
+		:goodsList="goodsData"
+		:couponList="couponList"
+		:bestCouponSignature="bestCouponSignature"
+		:bestTipLocked="bestTipLocked"
+		@confirm="couponConfirm"
+	/>
 
     <!-- <UnableDeliver v-model:show="showUnableDeliver" :errList="errList" /> -->
 </template>
@@ -226,11 +233,12 @@ const validationRules = {
     mobile: /^1[3456789]\d{9}$/,
     name: /^[\u4E00-\u9FA5a-zA-Z\d]{1,18}$/,
 };
-const inputChange = (key: string | number, e: { detail: any }) => {
+const inputChange = (key: string | number, e: any) => {
 	if (key == 'csWxNickname') {
 		defaultAddress[key] = e.detail.value;
 	} else {
 		defaultAddress[key] = e.detail;
+
 		// 存在空格再次赋值清空格触发视图更新
 		if (e.detail.indexOf(" ") != -1) defaultAddress[key] = e.detail.replace(/\s+/g, "");
 	}
@@ -264,6 +272,9 @@ const getPriceOractivity = (item) => {
  */
 const couponConfirm = (cpnList: any[]) => {
 	console.log(couponList, '选择List优惠券');
+	if (!bestTipLocked.value && buildCouponSignature(cpnList) !== bestCouponSignature.value) {
+		bestTipLocked.value = true;
+	}
 	couponList.value = cpnList;
 	handleRefreshOrder();
 }
@@ -299,6 +310,11 @@ const goodsCountChange = ({ detail }, info) => {
     }, 300)
 }
 
+const buildCouponSignature = (list: any[]) => {
+	const selected = (list || []).filter((c) => c?.isSelector);
+	const parts = selected.map((c) => String(c.customerCouponId ?? c.id ?? c.couponName ?? '')).sort();
+	return parts.join('|');
+}
 
 // 默认地址
 const defaultAddress = reactive({
@@ -321,12 +337,14 @@ const defaultAddress = reactive({
 })
 // 商品数据
 const isShowrecipeInfo = ref<boolean>(true)
-const goodsData = ref<any>([])		// 商品数据
-const couponList = ref<any>([])		// 优惠券列表
-const totalCouponPrice = ref<number>(0)		// 优惠券使用列表
-const money = ref<number>(0)		// 订单总金额
-const goodsAmount = ref<number>(0)		// 商品总金额
-const shippingFee = ref<number>(0)		// 运费
+const goodsData = ref<any>([]) 		// 商品数据
+const couponList = ref<any>([]) 		// 优惠券列表
+const totalCouponPrice = ref<number>(0) 		// 优惠券使用列表
+const bestCouponSignature = ref<string>('')
+const bestTipLocked = ref<boolean>(false)
+const money = ref<number>(0) 		// 订单总金额
+const goodsAmount = ref<number>(0) 		// 商品总金额
+const shippingFee = ref<number>(0) 		// 运费
 const requestNo = ref<string>('')		// 请求单号
 const isDefaultAddress = ref<boolean>(false)
 const presId = ref<string>('')		// 处方id
@@ -361,6 +379,8 @@ watch(() => props.pageParams, (e) => {
     isIntegral.value = cacheParameters.value.isIntegral == '1'
     goodsData.value = params.cartItemDTOList
     couponList.value = params.couponManageDTOList
+	bestCouponSignature.value = buildCouponSignature(couponList.value)
+	bestTipLocked.value = false
 	totalCouponPrice.value = params.totalCouponPrice || 0
     money.value = params.money
     goodsAmount.value = params.goodsAmount

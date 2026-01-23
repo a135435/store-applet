@@ -1,4 +1,11 @@
 <template>
+  <!--
+    优惠券选择弹窗：
+    - 内部维护本地选择态（localCoupons），只有点击“确认”才回传给父页面
+    - 规则：一券一品（按 productId 去重），且仅可绑定“可抵扣金额 > 0”的商品
+    - 规则：选券时自动绑定到未绑定商品中“可抵扣金额最大”的商品
+    - 顶部共抵扣金额展示“实际抵扣”（券面额与商品可抵扣取 min）
+  -->
   <van-popup
     v-model:show="showPopup"
     round
@@ -18,11 +25,21 @@
         <text class="title">可用优惠券（{{ couponList.length }}）</text>
       </view>
 
-      <!-- 当前优惠提示 -->
+      <!--
+        顶部提示：
+        - 当 showBestTip 为 true 时，展示“当前为最佳优惠”字样
+        - showBestTip 的口径：当前选中券集合 == 页面进入时后端返回的默认选中券集合，且父页面未锁定隐藏
+      -->
       <view class="discount-tip">
-        <text>当前为 </text>
-        <text class="highlight">最佳优惠</text>
-        <text>，使用{{ selectedCount }}张优惠券，共抵扣 </text>
+        <template v-if="showBestTip">
+          <text>当前为 </text>
+          <text class="highlight">最佳优惠</text>
+          <text>，使用{{ selectedCount }}张优惠券，共抵扣 </text>
+        </template>
+        <template v-else>
+          <!-- 非最佳优惠仍展示“已选券数量 + 共抵扣金额”，但不展示“最佳优惠”文案 -->
+          <text>使用{{ selectedCount }}张优惠券，共抵扣 </text>
+        </template>
         <text class="price">¥{{ totalDiscount }}</text>
       </view>
 
@@ -33,7 +50,11 @@
           :key="index"
           class="coupon-wrapper"
         >
-          <!-- 优惠券卡片主体（带边框和挖孔） -->
+          <!--
+            优惠券卡片主体：
+            - disabled：达到“一券一品”上限（可抵扣商品数）后，未选券置灰
+            - 点击卡片触发 onSelectCoupon，内部会处理：取消/选择/绑定/拦截提示
+          -->
           <view class="coupon-card" :class="{ disabled: isCouponDisabled(item) }" @click="onSelectCoupon(index)">
             <!-- 满减标签 - 右上角 -->
             <view class="coupon-tag">{{ getTagText(item) }}</view>
@@ -71,7 +92,11 @@
             </view>
           </view>
 
-          <!-- 底部商品信息（在卡片外部） -->
+          <!--
+            底部商品信息：
+            - 只有选中的券才展示其绑定商品
+            - 绑定商品信息来自：coupon.productName / coupon.productId + goodsList 匹配
+          -->
           <view class="coupon-goods" v-if="item.isSelector">
             <text class="goods-item" v-for="(goods, gIdx) in getGoodsList(item)" :key="gIdx">
               {{ goods }}
@@ -80,7 +105,11 @@
         </view>
       </view>
 
-      <!-- 确认按钮 -->
+      <!--
+        确认按钮：
+        - 只有点击确认才 emit('confirm') 回传选择结果给父页面
+        - 关闭弹窗（onClose）不会回传，等价于“取消本次修改”
+      -->
       <view class="dialog-footer">
         <view class="confirm-btn" @click="onConfirm">确认</view>
       </view>
@@ -91,6 +120,9 @@
 <script lang="ts" setup>
 import { computed, ref, watch } from "vue";
 import closeIcon from "@/static/images/popup/closeIcon.png";
+
+// 当前文件内定义的 DTO 仅用于本组件渲染/逻辑。
+// 父页面传入 couponList / goodsList 时字段可能更多，这里只关心用到的部分。
 export interface CouponManageDTO {
     /** 适用商品范围：1-全部商品可用（默认） */
     applyScope?: number;
@@ -273,19 +305,27 @@ const props = withDefaults(
     show: boolean;
     goodsList?: AppletCartItemDTO[];
     couponList: CouponManageDTO[];
+    // 页面进入时（后端返回）的默认“最佳优惠”选中签名，由父页面传入
+    bestCouponSignature?: string;
+    // 一旦用户确认改选（与默认最佳不一致），父页面会锁定隐藏最佳提示
+    bestTipLocked?: boolean;
   }>(),
   {
     show: false,
     goodsList: () => [],
     couponList: () => [],
+    bestCouponSignature: "",
+    bestTipLocked: false,
   }
 );
 
 type LocalCoupon = CouponManageDTO;
 
+// 初始化本地券列表，用于存储用户的选择行为
 const localCoupons = ref<LocalCoupon[]>([]);
 
 // 将 productId 统一转为 string key，用于 Map/Set/比较。
+// 说明：商品/券的 productId 可能是大整数，直接 Number() 会有精度丢失风险。
 const pidToKey = (pid: unknown) => {
   if (pid === null || pid === undefined || pid === "") return null;
   return String(pid);
@@ -295,11 +335,13 @@ const pidToKey = (pid: unknown) => {
 // - 使用 props.couponList 深拷贝一份作为本地选择态（未点“确认”不影响父组件）
 // - 保证“一品一券”（按 productId 去重，同商品不同规格算一个）
 // - 若券已选中但未绑定商品，则自动绑定到“未绑定商品中可抵扣金额最大”的商品
+// - 若券绑定的商品不可抵扣（deductibleAmount <= 0）/ 不存在 / 冲突重复绑定，则会清理该券的选中态
 const initLocalCoupons = () => {
   localCoupons.value = props.couponList.map((c) => ({ ...c }));
 
   const usedProductIds = new Set<string>();
   for (const c of localCoupons.value) {
+    // ...
     if (!c.isSelector) continue;
     if (!c.productId) {
       const bind = pickLargestUnboundProduct(usedProductIds);
@@ -349,6 +391,23 @@ const selectedCount = computed(() => {
   return localCoupons.value.filter((item) => item.isSelector).length;
 });
 
+// 生成“已选券集合”的签名：用于判断当前是否仍等于“页面进入时后端默认选中结果”。
+// 注意：这里只对比“选中了哪些券”，不对比绑定商品，避免自动绑定造成签名不一致。
+const buildCouponSignature = (list: CouponManageDTO[]) => {
+  const selected = (list || []).filter((c) => c?.isSelector);
+  const parts = selected.map((c) => String(c.customerCouponId ?? c.id ?? c.couponName ?? "")).sort();
+  return parts.join("|");
+};
+
+// “最佳优惠”提示开关（由父页面控制）：
+// - bestCouponSignature：页面进入时后端默认选中
+// - bestTipLocked：用户确认改选后锁定隐藏
+const showBestTip = computed(() => {
+  if (props.bestTipLocked) return false;
+  if (!props.bestCouponSignature) return false;
+  return buildCouponSignature(localCoupons.value) === props.bestCouponSignature;
+});
+
 // 顶部“共抵扣金额”显示实际抵扣：
 // 单券实际抵扣 = min(券面额 discountAmount, 绑定商品可抵扣 deductibleAmount)
 const totalDiscount = computed(() => {
@@ -392,6 +451,8 @@ const getUniqueProducts = () => {
   return map;
 };
 
+// 可绑定商品集合：只保留 deductibleAmount > 0 的商品。
+// 该集合的 size 即“一券一品”的上限（比如 3 个商品只有 1 个可抵扣，则最多选 1 张券）。
 const getDeductibleProducts = () => {
   const map = new Map<
     string,
@@ -457,6 +518,7 @@ const getScopeText = (item: CouponManageDTO) => {
 };
 
 const getGoodsList = (item: CouponManageDTO) => {
+  // 仅选中的券才允许展示绑定商品信息
   if (!item.isSelector) return [];
   if (item.productName) return [item.productName];
   if (item.productId && props.goodsList?.length) {
@@ -476,6 +538,7 @@ const onSelectCoupon = (index: number) => {
   const target = localCoupons.value[index];
   if (!target) return;
 
+  // 已选 -> 再次点击：取消选中并清空绑定
   if (target.isSelector) {
     target.isSelector = false;
     target.productId = undefined;
@@ -484,12 +547,14 @@ const onSelectCoupon = (index: number) => {
   }
 
   const bound = getBoundProductIds();
+  // 没有任何可抵扣商品时：全部券都不可选
   if (uniqueProductCount.value <= 0) {
     if (typeof uni !== "undefined" && uni.showToast) {
       uni.showToast({ title: "暂无可抵扣商品，无法使用优惠券", icon: "none" });
     }
     return;
   }
+  // 已达到一券一品上限：其余券禁用
   if (bound.size >= uniqueProductCount.value) {
     if (typeof uni !== "undefined" && uni.showToast) {
       uni.showToast({ title: "每个商品仅可使用一张优惠券", icon: "none" });
@@ -497,6 +562,7 @@ const onSelectCoupon = (index: number) => {
     return;
   }
 
+  // 自动绑定：选择未绑定商品中可抵扣金额最大的商品
   const bind = pickLargestUnboundProduct(bound);
   if (!bind) return;
 
@@ -507,16 +573,19 @@ const onSelectCoupon = (index: number) => {
 
 // 只有点击“确认”才回传选择结果给父组件；关闭/点遮罩不回传
 const onConfirm = () => {
+  // 回传时做一次浅拷贝，避免父页面与本地态引用共享
   emit("confirm", localCoupons.value.map((c) => ({ ...c })));
   emit("update:show", false);
 };
 
 const onClose = () => {
+  // 关闭不回传本地修改（下次打开仍以父页面传入 couponList 为准）
   emit("update:show", false);
 };
 </script>
 
 <style lang="scss" scoped>
+/* 弹窗容器布局 */
 .coupon-dialog {
   display: flex;
   flex-direction: column;
@@ -524,6 +593,7 @@ const onClose = () => {
   background: #fff;
 }
 
+/* 标题区 */
 .dialog-header {
   padding: 36rpx 0 20rpx;
   text-align: center;
@@ -536,6 +606,7 @@ const onClose = () => {
   }
 }
 
+/* 顶部优惠提示区（最佳优惠/共抵扣） */
 .discount-tip {
   padding: 20rpx 32rpx 28rpx;
   font-size: 26rpx;
@@ -553,6 +624,7 @@ const onClose = () => {
   }
 }
 
+/* 券列表滚动区域 */
 .coupon-list {
   flex: 1;
   padding: 20rpx 24rpx;
@@ -565,6 +637,7 @@ const onClose = () => {
   margin-bottom: 24rpx;
 }
 
+/* 单张券卡片（含禁用态、挖孔装饰） */
 .coupon-card {
   position: relative;
   display: flex;
@@ -575,6 +648,7 @@ const onClose = () => {
   background: #FFF3F3;
 }
 
+/* 选满后未选券置灰（禁用态） */
 .coupon-card.disabled {
   opacity: 0.5;
 }

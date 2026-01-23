@@ -161,7 +161,14 @@
 			</view>
 		</view>
 		<UnableDeliver v-model:show="showUnableDeliver" :errList="errList" />
-		<CouponUseDialog v-model:show="showCouponUseDialog" :goodsList="goodsData" :couponList="couponList" @confirm="couponConfirm"/>
+		<CouponUseDialog
+			v-model:show="showCouponUseDialog"
+			:goodsList="goodsData"
+			:couponList="couponList"
+			:bestCouponSignature="bestCouponSignature"
+			:bestTipLocked="bestTipLocked"
+			@confirm="couponConfirm"
+		/>
 	</view>
 </template>
 
@@ -209,7 +216,7 @@ const validationRules = {
 	mobile: /^1[3456789]\d{9}$/,
 	name: /^[\u4E00-\u9FA5a-zA-Z\d]{1,18}$/,
 };
-const inputChange = (key: string | number, e: { detail: any }) => {
+const inputChange = (key: string | number, e: any) => {
 	if (key == 'csWxNickname') {
 		defaultAddress[key] = e.detail.value;
 	} else {
@@ -223,6 +230,12 @@ const inputChange = (key: string | number, e: { detail: any }) => {
 		errors[key] = validationRules[key].test(defaultAddress[key]);
 	}
 };
+
+const buildCouponSignature = (list: any[]) => {
+	const selected = (list || []).filter((c) => c?.isSelector);
+	const parts = selected.map((c) => String(c.customerCouponId ?? c.id ?? c.couponName ?? '')).sort();
+	return parts.join('|');
+}
 // 错误信息
 const errors = {
 	name: true,
@@ -252,8 +265,10 @@ onLoad((e) => {
 	isIntegral.value = e.isIntegral == '1'
 	goodsData.value = params.cartItemDTOList
 	couponList.value = params.couponManageDTOList || []
+	bestCouponSignature.value = buildCouponSignature(couponList.value)
+	bestTipLocked.value = false
 	totalCouponPrice.value = params.totalCouponPrice || 0
-  	sharingInfo.value = e.sharingInfo
+   	sharingInfo.value = e.sharingInfo
 	money.value = params.money
 	goodsAmount.value = params.goodsAmount
 	totalPoints.value = params.totalPoints
@@ -281,6 +296,9 @@ onLoad((e) => {
  */
 const couponConfirm = (cpnList: any[]) => {
 	console.log(couponList, '选择List优惠券');
+	if (!bestTipLocked.value && buildCouponSignature(cpnList) !== bestCouponSignature.value) {
+		bestTipLocked.value = true;
+	}
 	couponList.value = cpnList;
 	refreshConfirmOrderFn();
 }
@@ -374,6 +392,8 @@ const needIdCard = ref<boolean>(false)		// 是否需要补充身份证信息
 const chineseMedicineUnitPrice = ref<number>(0)		// 中药材单价
 const couponList = ref<any[]>([])		// 可用优惠券列表
 const totalCouponPrice = ref<number>(0)		// 总优惠金额
+const bestCouponSignature = ref<string>('')
+const bestTipLocked = ref<boolean>(false)
 // 获取处方单详情  (1.2.0版本不在展示处方信息)
 // const GetPresctiptDetailFn = () => {
 // 	if (!presId.value || isUnOnlinePres.value == 1) return
