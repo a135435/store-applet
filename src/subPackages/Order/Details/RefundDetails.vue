@@ -62,9 +62,13 @@
           title="退回优惠券"
           center
           is-link
-          :value="returnCouponText"
           @click="onClickReturnCoupon"
-        />
+        >
+          <view slot="value" class="return-coupon-value">
+            <view class="return-coupon-name">{{ firstReturnCouponName }}</view>
+            <view v-if="returnCouponCount > 1" class="return-coupon-count">等{{ returnCouponCount }}张</view>
+          </view>
+        </van-cell>
       </view>
       <view class="info info-select">
         <van-cell-group :border="false">
@@ -408,14 +412,15 @@ const showReturnCouponRow = computed(() => {
   return orderCouponList.value.length > 0 && !isRefundAmountChanged.value
 })
 
-// “退回优惠券”右侧文案：第一张名称 + 等N张
-const returnCouponText = computed(() => {
+// “退回优惠券”右侧文案：第一张优惠券名称（单行）
+const firstReturnCouponName = computed(() => {
   const list = orderCouponList.value
   if (!list.length) return ''
-  const firstName = String(list[0]?.couponName || '优惠券')
-  if (list.length === 1) return firstName
-  return `${firstName}+等${list.length}张`
+  return String(list[0]?.couponName || '优惠券')
 })
+
+// “退回优惠券”数量（用于展示“等N张”）
+const returnCouponCount = computed(() => orderCouponList.value.length)
 
 // 打开“退回优惠券”弹窗
 function onClickReturnCoupon() {
@@ -496,6 +501,31 @@ async function fetchOrderCoupons() {
     .info-select{
       ::v-deep .van-cell{
         padding: 0 !important;
+      }
+    }
+    .return-coupon-row {
+      ::v-deep .van-cell__value {
+        margin: 0;
+      }
+      .return-coupon-value {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+      }
+      .return-coupon-name {
+        max-width: 360rpx;
+        font-size: 26rpx;
+        line-height: 34rpx;
+        color: #333;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .return-coupon-count {
+        margin-top: 6rpx;
+        font-size: 22rpx;
+        line-height: 30rpx;
+        color: #999;
       }
     }
     .info-lable{
