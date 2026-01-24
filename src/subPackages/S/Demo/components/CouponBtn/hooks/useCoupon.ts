@@ -28,7 +28,7 @@ function useCoupon() {
 	const couponQueue = ref<any[]>([]);
 
 	// 轮询定时器
-	let queuePollingTimer: number | null = null;
+	let queuePollingTimer = null;
 
 	// 模拟优惠券推送定时器
 	let mockCouponPushTimer: number | null = null;
@@ -65,7 +65,7 @@ function useCoupon() {
 		}
 
 		// 每2秒轮询一次队列
-		queuePollingTimer = window.setInterval(() => {
+		queuePollingTimer = setInterval(() => {
 			if (couponQueue.value.length > 0) {
 				if (isCouponPopupShow.value) {
 					// 如果有正在领取中的优惠券，则延后显示
@@ -138,7 +138,7 @@ function useCoupon() {
 	}
 
 	async function fetchCouponList() {
-		let isLive = courseDetailReactive.playType == CoursePlayType.Stream && courseDetailReactive.hasLivePlayback !== 1;
+		let isLive = courseDetailReactive.playType == CoursePlayType.Stream && courseDetailReactive?.hasLivePlayback !== 1;
 		if (isLive) {
 			// 如果是真直播
 			await fetchLiveCouponList(courseDetailReactive.courseTplId);
@@ -250,15 +250,15 @@ function useCoupon() {
 		// 如果优惠券存在couponStatus字段，只有im发送优惠券信息的才会手动添加这个字段
 		if (coupon?.closeCountdown && coupon.closeCountdown > 0 && coupon?.couponStatus) {
 			// 创建倒计时定时器
-			let countdownTimer: number | null = null;
+			let countdownTimer = null;
 
 			// 开始倒计时
-			countdownTimer = window.setInterval(() => {
+			countdownTimer = setInterval(() => {
 				// 每次减一
 				coupon.closeCountdown!--;
 
 				// 检查是否倒计时结束
-				if (coupon.closeCountdown <= 0) {
+				if (coupon?.closeCountdown <= 0) {
 					// 清除定时器
 					if (countdownTimer) {
 						clearInterval(countdownTimer);

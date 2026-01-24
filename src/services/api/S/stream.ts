@@ -934,7 +934,7 @@ const enum StreamCouponApi {
 /** 录播/回放优惠券列表 */
 export function getReplayCouponListRequest(params){
     return JRequest.get({
-        url: StreamCouponApi.getReplayCouponList,
+        url: sPlatformUrl(StreamCouponApi.getReplayCouponList),
         params,
         requestConfig:{
             isQueryParams:true
@@ -945,7 +945,7 @@ export function getReplayCouponListRequest(params){
 /** 直播间优惠券列表 */
 export function getLiveCouponListRequest(params){
     return JRequest.get({
-        url: StreamCouponApi.getLiveCouponList,
+        url: sPlatformUrl(StreamCouponApi.getLiveCouponList),
         params,
         requestConfig:{
             isQueryParams:true
@@ -956,7 +956,7 @@ export function getLiveCouponListRequest(params){
 /** 领取直播间优惠券 */
 export function receiveLiveCouponRequest(params){
     return JRequest.post({
-        url: StreamCouponApi.receiveLiveCoupon,
+        url: sPlatformUrl(StreamCouponApi.receiveLiveCoupon),
         params
     });
 }
@@ -964,7 +964,7 @@ export function receiveLiveCouponRequest(params){
 /** 领取录播/回放优惠券 */
 export function receiveReplayCouponRequest(params){
     return JRequest.post({
-        url: StreamCouponApi.receiveReplayCoupon,
+        url: sPlatformUrl(StreamCouponApi.receiveReplayCoupon),
         params
     });
 }

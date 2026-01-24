@@ -44,18 +44,18 @@
 						<view class="coupon-button-section">
 							<view
 								v-if="
-            currentCoupon.couponStatus == '立即领取' 
-            || currentCoupon.couponStatus == '重新领取'"
+            currentCoupon?.couponStatus == '立即领取' 
+            || currentCoupon?.couponStatus == '重新领取'"
 								class="claim-button-container"
 							>
 								<view
 									class="claim-button-text"
 									@click.stop="_debounceReceiveCoupon(currentCoupon)">
-									{{ currentCoupon.couponStatus }}
+									{{ currentCoupon?.couponStatus }}
 								</view>
 							</view>
 							<view
-								v-if="currentCoupon.couponStatus == '领取中'"
+								v-if="currentCoupon?.couponStatus == '领取中'"
 								class="claim-button-container"
 							>
 								<view class="claim-button-text">
@@ -63,7 +63,7 @@
 								</view>
 							</view>
 							<view
-								v-if="currentCoupon.couponStatus == '已领取'"
+								v-if="currentCoupon?.couponStatus == '已领取'"
 								class="claimed-button-container"
 							>
 								<view class="claimed-button-text">
@@ -75,7 +75,7 @@
 					<view class="clearable1-icon">
 						<img :src="ClearableIcon1Src" alt="" @click.stop="isCouponPopupShow = false"/>
 						<view
-							v-if="!isNullOrUnDef(currentCoupon.closeCountdown) && currentCoupon.couponStatus == '已领取'"
+							v-if="!isNullOrUnDef(currentCoupon?.closeCountdown) && currentCoupon?.couponStatus == '已领取'"
 							style="padding-top:15px;color:#D5D0CC;font-size: 14px">
 							{{ `${currentCoupon?.closeCountdown}秒后自动关闭` }}
 						</view>
@@ -356,10 +356,10 @@ function formatDateOnly(dateStr: string) {
 
 /* 可领取优惠券弹窗样式 */
 .available-coupon-popup {
+	height: 432rpx;
 	background: transparent;
 	padding: 0;
 	width: 100%;
-	height: 80%;
 }
 
 .popup-content {
