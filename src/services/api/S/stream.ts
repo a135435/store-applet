@@ -922,3 +922,49 @@ export function firstFinishRecordCourse(courseId:string){
         }
     });
 }
+
+/** 优惠券API*/
+const enum StreamCouponApi {
+    getReplayCouponList = '/applet/coupon/getReplayCouponList', // 录播/回放优惠券列表
+    receiveLiveCoupon = '/applet/coupon/receiveLiveCoupon', // 领取直播间优惠券
+    receiveReplayCoupon = '/applet/coupon/receiveReplayCoupon', // 领取录播/回放优惠券
+    getLiveCouponList = '/applet/coupon/getLiveCouponList', // 直播间优惠券列表
+}
+
+/** 录播/回放优惠券列表 */
+export function getReplayCouponListRequest(params){
+    return JRequest.get({
+        url: StreamCouponApi.getReplayCouponList,
+        params,
+        requestConfig:{
+            isQueryParams:true
+        }
+    });
+}
+
+/** 直播间优惠券列表 */
+export function getLiveCouponListRequest(params){
+    return JRequest.get({
+        url: StreamCouponApi.getLiveCouponList,
+        params,
+        requestConfig:{
+            isQueryParams:true
+        }
+    });
+}
+
+/** 领取直播间优惠券 */
+export function receiveLiveCouponRequest(params){
+    return JRequest.post({
+        url: StreamCouponApi.receiveLiveCoupon,
+        params
+    });
+}
+
+/** 领取录播/回放优惠券 */
+export function receiveReplayCouponRequest(params){
+    return JRequest.post({
+        url: StreamCouponApi.receiveReplayCoupon,
+        params
+    });
+}

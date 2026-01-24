@@ -117,6 +117,8 @@
                   <CountDownHbBtn
                       @on-push-video-process="playHbAndPointChangeHandler"
                   />
+									<!--优惠券-->
+									<CouponBtn />
                 </view>
                 <!-- <view v-else style="display: flex;align-items: center;">
                     <view class="btn-icon-wrapper" v-if="examRoomConfigReactive.displayCourseDetail">
@@ -187,6 +189,7 @@ import { useUserStore } from "@/stores/S/user";
 import CourseCommentInput from "../../components/CourseCommentWrapper/components/CourseCommentInput/index.vue"
 import CourseCommentWrapper from "../../components/CourseCommentWrapper/index.vue"
 import CountDownHbBtn from "../../components/CountDownHbBtn/index.vue"
+import CouponBtn from "../../components/CouponBtn/index.vue"
 import { useComment } from "../../components/CourseCommentWrapper/hooks/useComment";
 import { nextTick } from "vue";
 import { convertToISO8601CST } from "@/utils/S/dateUtils";

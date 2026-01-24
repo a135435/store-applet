@@ -131,6 +131,8 @@ export const enum CommentTypeEnum{
     verifyUseridNotify="verify_userid_notify",
     // 重新绑定
     imLoginNotify="im_login_notify",
+    /**直播优惠券 */
+    liveCoupon = 45
 }
 
 /**发评论的角色 */

@@ -202,6 +202,10 @@ export interface CourseDetail {
     vodAppId?: string,
     // 录播中的伪直播情况下，当前是否达到完播条件
     courseFirstFinishStatus: boolean | string;
+    // 优惠券入口开关，默认关闭（0：关闭，1：开启）
+    isOpenCoupon: number;
+	  /** 是否有录播回放 */
+	  hasLivePlayback?:0|1
 }
 
 
@@ -295,6 +299,8 @@ const initCourseDetailParams: CourseDetail = {
     isShowProduct: 1,
     vodFileId: '',
     vodAppId: '',
+    isOpenCoupon: 0,
+    hasLivePlayback:0,
 }
 
 const courseDetailReactive: CourseDetail = reactive({ ...duplicateNewCopy(initCourseDetailParams) })
@@ -482,7 +488,9 @@ export function useExamDetail() {
                 else {
                     courseDetailReactive.status = resp.status;
                 }
-                courseDetailReactive.playType = resp.playType
+                courseDetailReactive.isOpenCoupon = resp?.isOpenCoupon;
+	              courseDetailReactive.hasLivePlayback = resp.playType === 1 && resp.livePlaybackUrl?1:0;
+	              courseDetailReactive.playType = resp.playType
                 courseDetailReactive.gmName = resp.gmName || ''
                 courseDetailReactive.img = resp.img;
                 courseDetailReactive.shareId = resp.shareId;

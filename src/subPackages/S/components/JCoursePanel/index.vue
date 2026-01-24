@@ -144,7 +144,9 @@
 				<CountDownHbBtn
 					@on-push-video-process="playHbAndPointChangeHandler"
 				/>
-<!--        <GoodsShelveModal v-model:show="storeShelveShowRef" :list="goodsDownList" @open="setStorePopupShowStatus(true)" />-->
+				<!--	优惠券		-->
+				<CouponBtn />
+			<!--        <GoodsShelveModal v-model:show="storeShelveShowRef" :list="goodsDownList" @open="setStorePopupShowStatus(true)" />-->
 <!--        <GoodsUpModal v-model:show="storeUpShowRef" :tip="goodsUpTip" @open="setStorePopupShowStatus(true)" />-->
     </view>
 </template>
@@ -161,6 +163,7 @@ import CourseQuestionsWrapper from "@/subPackages/S/Demo/components/CourseQuesti
 import CourseDescWrapper from "@/subPackages/S/Demo/components/CourseDescWrapper/index.vue"
 import CourseCommentWrapper from "@/subPackages/S/Demo/components/CourseCommentWrapper/index.vue"
 import CountDownHbBtn from "@/subPackages/S/Demo/components/CountDownHbBtn/index.vue"
+import CouponBtn from "@/subPackages/S/Demo/components/CouponBtn/index.vue"
 import { useExamDetail, CoursePlayType } from "@/hooks/S/useExamDeatil";
 import { watch } from "vue";
 import { nextTick } from "vue";
