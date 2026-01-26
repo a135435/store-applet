@@ -515,7 +515,7 @@ function toggleTitleDetail() {
     // padding-top:0px !important;
     padding: 0px !important;
     // border-radius: 12px 12px 0px 0px;
-    overflow: hidden;
+    overflow: auto;
     flex: 1;
 }
 
