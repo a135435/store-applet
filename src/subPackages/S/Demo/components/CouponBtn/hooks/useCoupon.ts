@@ -103,6 +103,78 @@ function useCoupon() {
 		stopLiveCouponCheck();
 	});
 
+	// 模拟优惠券推送
+	function startMockCouponPush() {
+		// 清除已存在的定时器
+		if (mockCouponPushTimer) {
+			clearInterval(mockCouponPushTimer);
+		}
+
+		// 优惠券模板数据
+		const couponTemplates = [
+			{
+				pushId: `push_${Date.now()}_1`,
+				couponId: "coupon_001",
+				couponName: "满100减20优惠券",
+				couponType: 1,
+				discountAmount: "20",
+				discountType: 1,
+				useThreshold: 10000,
+				pushCountdown: 5,
+				closeCountdown: 3,
+			},
+			{
+				pushId: `push_${Date.now()}_2`,
+				couponId: "coupon_002",
+				couponName: "满200减50优惠券",
+				couponType: 1,
+				discountAmount: "50",
+				discountType: 1,
+				useThreshold: 20000,
+				pushCountdown: 3,
+				closeCountdown: 2,
+			},
+			{
+				pushId: `push_${Date.now()}_3`,
+				couponId: "coupon_003",
+				couponName: "无门槛5元优惠券",
+				couponType: 1,
+				discountAmount: "5",
+				discountType: 1,
+				useThreshold: 0,
+				pushCountdown: 10,
+				closeCountdown: 5,
+			},
+		];
+
+		let templateIndex = 0;
+
+		// 每15秒推送一张优惠券
+		mockCouponPushTimer = setInterval(() => {
+			// 获取当前模板
+			const template = couponTemplates[templateIndex % couponTemplates.length];
+
+			// 创建新的优惠券消息
+			const newCoupon = {
+				...template,
+				pushId: `push_${Date.now()}_${templateIndex + 1}`,
+				type: "liveCoupon", // 模拟liveCoupon类型
+				couponStatus: "立即领取",
+			};
+
+			// 添加到队列
+			couponQueue.value.push(newCoupon);
+			console.log("模拟推送优惠券:", newCoupon.couponName);
+
+			// 切换到下一个模板
+			templateIndex++;
+		}, 10 * 1000);
+	}
+
+	// 启动模拟优惠券推送
+	// startMockCouponPush();
+
+
 	/*----------------------------------分隔线 下面是优惠券列表相关-------------------------------------*/
 
 	// 可领取优惠券弹窗状态

@@ -71,13 +71,13 @@
 								</view>
 							</view>
 						</view>
-					</view>
-					<view class="clearable1-icon">
-						<img :src="ClearableIcon1Src" alt="" @click.stop="isCouponPopupShow = false"/>
-						<view
-							v-if="!isNullOrUnDef(currentCoupon?.closeCountdown) && currentCoupon?.couponStatus == '已领取'"
-							style="padding-top:15px;color:#D5D0CC;font-size: 14px">
-							{{ `${currentCoupon?.closeCountdown}秒后自动关闭` }}
+						<view class="clearable1-icon">
+							<img class="clearable1-icon-img" :src="ClearableIcon1Src" alt="" @click.stop="isCouponPopupShow = false"/>
+							<view
+								v-if="!isNullOrUnDef(currentCoupon?.closeCountdown) && currentCoupon?.couponStatus == '已领取'"
+								style="padding-top:15px;color:#D5D0CC;font-size: 14px">
+								{{ `${currentCoupon?.closeCountdown}秒后自动关闭` }}
+							</view>
 						</view>
 					</view>
 				</view>
@@ -87,6 +87,7 @@
 		<van-popup
 			v-model:show="isAvailableCouponListPopupShow"
 			position="bottom"
+			round
 			class="available-coupon-popup"
 			:close-on-click-overlay="true"
 		>
@@ -123,7 +124,8 @@
 									{{ CouponTypeMap[coupon.couponType] }}
 								</view>
 								<view class="coupon-amount">
-									<span class="amount-yuan" :style="{color: isCouponCanReceived(coupon) ? '#FF4D6A' : '#A7ACB6'}">¥</span>
+									<span class="amount-yuan"
+												:style="{color: isCouponCanReceived(coupon) ? '#FF4D6A' : '#A7ACB6'}">¥</span>
 									<span class="amount-number" :style="{color: isCouponCanReceived(coupon) ? '#FF4D6A' : '#A7ACB6'}">
                       {{ fenToYuan(coupon.discountAmount || 0) }}</span>
 								</view>
@@ -140,7 +142,9 @@
 									{{ `满${fenToYuan(coupon?.useThreshold || 0)}元可用` }}
 								</view>
 								<view class="coupon-validity" :style="{color: isCouponCanReceived(coupon) ? '#FE2B54' : '#A7ACB6'}">
-									有效期 {{ coupon?.validityType == 1 ? (`${formatDateOnly(coupon.startDate)} ~ ${formatDateOnly(coupon?.endDate)} `) : `领券${coupon.validityDays || 1}天后失效` }}
+									有效期 {{
+										coupon?.validityType == 1 ? (`${formatDateOnly(coupon.startDate)} ~ ${formatDateOnly(coupon?.endDate)} `) : `领券${coupon.validityDays || 1}天后失效`
+									}}
 								</view>
 							</view>
 							
@@ -209,7 +213,7 @@ function isCouponCanReceived(coupon) {
 	if (coupon?.isReceived && (coupon?.isReceived == true || coupon?.isReceived == 'true')) {
 		return false
 	}
-	if (coupon?.pushStatus == 0) {
+	if (courseDetailReactive.playType == CoursePlayType.Stream && coupon?.pushStatus == 0) {
 		return false
 	}
 	return (Number(coupon?.pushQuantity || 0) - Number(coupon?.receivedNum || 0) > 0)
@@ -348,7 +352,7 @@ function formatDateOnly(dateStr: string) {
 	transform: translateX(50%);
 	
 	
-	img {
+	.clearable1-icon-img {
 		width: 34px;
 		height: 34px;
 	}
@@ -356,7 +360,6 @@ function formatDateOnly(dateStr: string) {
 
 /* 可领取优惠券弹窗样式 */
 .available-coupon-popup {
-	height: 432rpx;
 	background: transparent;
 	padding: 0;
 	width: 100%;
@@ -365,7 +368,7 @@ function formatDateOnly(dateStr: string) {
 .popup-content {
 	background: #fff;
 	border-radius: 12px 12px 0 0;
-	height: 100%;
+	height: 65vh;
 	display: flex;
 	flex-direction: column;
 }
@@ -551,6 +554,7 @@ function formatDateOnly(dateStr: string) {
 
 /* 转换后的优惠券弹窗样式 */
 .coupon-popup-content {
+	position: relative;
 	background-size: 100% 100%;
 	display: flex;
 	flex-direction: column;
