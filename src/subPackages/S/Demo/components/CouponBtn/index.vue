@@ -116,8 +116,11 @@
 							v-for="(coupon, index) in availableListCoupons as CouponDataVO[]"
 							:key="index"
 							class="coupon-item"
-							:style="{backgroundImage: `url(${CouponItemBg})`,backgroundSize: '100% 100%',}"
-							:class="{ 'coupon-item-disabled': !isCouponCanReceived }"
+							:style="{
+								backgroundImage: `url(${ isCouponCanReceived(coupon) ? CouponItemBg :
+								 (coupon?.isReceived == 'true' || coupon?.isReceived == true) ? CouponItemReceivedBg : CouponItemFinishedBg})`,
+							backgroundSize: '100% 100%',}"
+							:class="{ 'coupon-item-disabled': !isCouponCanReceived(coupon) }"
 						>
 							<view class="coupon-left">
 								<view class="coupon-type" :style="{background: isCouponCanReceived(coupon) ? '#FE2B54' : '#A7ACB6'}">
@@ -158,13 +161,14 @@
 								</button>
 								<button
 									v-else-if="coupon?.isReceived == 'true' || coupon?.isReceived == true"
-									class="action-btn"
+									class="disabled-btn"
 								>
 									{{ `已领取` }}
 								</button>
 								<button
 									v-else
 									class="disabled-btn"
+									style="display: none"
 								>
 									{{ `已抢完` }}
 								</button>
@@ -182,6 +186,8 @@ import CouponBtn from "@/static/images/opt/couponBtn.png";
 import CouponPopupBg from "@/static/images/opt/couponPopupBg.png";
 import ClearableIcon1Src from "@/static/images/opt/clearable1.png";
 import CouponItemBg from "@/static/images/opt/couponItemBg.png";
+import CouponItemFinishedBg from "@/static/images/opt/couponItemFinishedBg.png";
+import CouponItemReceivedBg from "@/static/images/opt/couponItemReceivedBg.png";
 import EmptyCoupon from "@/static/images/empty/no_comment.png";
 import useCoupon from "./hooks/useCoupon";
 import {_debounce} from "@/utils/commonUtils"
@@ -332,8 +338,9 @@ function formatDateOnly(dateStr: string) {
 	background: none;
 	display: flex;
 	flex-direction: column;
-	justify-content: flex-start;
+	//justify-content: flex-start;
 	align-items: center;
+	text-align: left;
 }
 
 .popup-container {
@@ -419,7 +426,8 @@ function formatDateOnly(dateStr: string) {
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	width: 25%
+	width: 25%;
+	text-align: center;
 }
 
 .coupon-type {
@@ -456,6 +464,7 @@ function formatDateOnly(dateStr: string) {
 	color: #FE2B54;
 	margin-top: 4px;
 	line-height: 12px;
+	text-align: center;
 }
 
 .coupon-right {
@@ -463,10 +472,11 @@ function formatDateOnly(dateStr: string) {
 	padding: 0 12px;
 	display: flex;
 	flex-direction: column;
-	align-items: flex-start;
+	//align-items: flex-start;
 	justify-content: space-evenly;
 	height: 66px;
 	overflow: hidden;
+	text-align: left;
 }
 
 .coupon-name {

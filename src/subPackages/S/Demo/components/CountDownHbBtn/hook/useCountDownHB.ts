@@ -101,7 +101,7 @@ export function useCountDownHB(callBack?: Function) {
 		return sum
 	});
 	const countFeedBackIconStyle = computed(() => {
-		let sum = 76 + 44 + 12 + 44 + 12
+		let sum = 76 + 44 + 12 + 44 + 12 + 44 + 12
 		// if(!isHBShow.value){
 		//   sum = sum - 44 - 12
 		// }

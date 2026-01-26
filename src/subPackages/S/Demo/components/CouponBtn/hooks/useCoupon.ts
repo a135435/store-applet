@@ -11,6 +11,7 @@ import {
 	receiveReplayCouponRequest,
 } from "@/services/api/S/stream";
 import {useMessages} from '@/hooks/S/useMessage';
+import {RoomStyleEnum} from "@/subPackages/S/Demo/type";
 
 function useCoupon() {
 	const message = useMessages();
@@ -31,13 +32,15 @@ function useCoupon() {
 	let queuePollingTimer = null;
 
 	// 模拟优惠券推送定时器
-	let mockCouponPushTimer: number | null = null;
+	let mockCouponPushTimer = null;
 
 	// 计算行内样式对象 - 使用百分比位置，适配不同分辨率
 	const couponStyle = computed(() => {
-		return {
-			top: `${12 + 44 + 20 + 110}px`,
-		};
+		let sum = 76 + 44 + 12 + 44 + 12
+		if(examRoomConfigReactive.roomStyle == RoomStyleEnum.course){
+			sum = sum + 48
+		}
+		return {top:`${sum}px`}
 	});
 
 	// 监听eventsPoolListRef的变化
@@ -168,12 +171,11 @@ function useCoupon() {
 
 			// 切换到下一个模板
 			templateIndex++;
-		}, 10 * 1000);
+		}, 2000);
 	}
 
 	// 启动模拟优惠券推送
 	// startMockCouponPush();
-
 
 	/*----------------------------------分隔线 下面是优惠券列表相关-------------------------------------*/
 
@@ -210,7 +212,7 @@ function useCoupon() {
 	}
 
 	async function fetchCouponList() {
-		let isLive = courseDetailReactive.playType == CoursePlayType.Stream && courseDetailReactive?.hasLivePlayback !== 1;
+		let isLive = courseDetailReactive.playType == CoursePlayType.Stream && courseDetailReactive.hasLivePlayback !== 1;
 		if (isLive) {
 			// 如果是真直播
 			await fetchLiveCouponList(courseDetailReactive.courseTplId);
@@ -282,6 +284,7 @@ function useCoupon() {
 	async function receiveReplayCoupon(coupon: CouponDataVO | IMCouponMessage) {
 		isCouponListLoading.value = true;
 		try {
+			console.log('coupon====>',coupon)
 			const response = await receiveReplayCouponRequest({
 				data: {
 					id: coupon?.pushId || coupon?.couponPushId  || undefined,
@@ -300,6 +303,11 @@ function useCoupon() {
 		} catch (error) {
 			console.error("领取录播优惠券失败:", error);
 			message.createMessageError(`领取录播优惠券失败:${error}`);
+			// 检查错误信息中是否包含"领取完"字眼
+			if (error && String(error).includes("领取完")) {
+				// 修改优惠券状态，使剩余数量为0
+				coupon.receivedNum = coupon?.pushQuantity;
+			}
 			if (coupon?.couponStatus) {
 				coupon.couponStatus = "重新领取";
 			}
@@ -322,7 +330,7 @@ function useCoupon() {
 		// 如果优惠券存在couponStatus字段，只有im发送优惠券信息的才会手动添加这个字段
 		if (coupon?.closeCountdown && coupon.closeCountdown > 0 && coupon?.couponStatus) {
 			// 创建倒计时定时器
-			let countdownTimer = null;
+			let countdownTimer: number | null = null;
 
 			// 开始倒计时
 			countdownTimer = setInterval(() => {
@@ -330,7 +338,7 @@ function useCoupon() {
 				coupon.closeCountdown!--;
 
 				// 检查是否倒计时结束
-				if (coupon?.closeCountdown <= 0) {
+				if (coupon.closeCountdown <= 0) {
 					// 清除定时器
 					if (countdownTimer) {
 						clearInterval(countdownTimer);
