@@ -64,7 +64,7 @@
           is-link
           @click="onClickReturnCoupon"
         >
-          <view slot="value" class="return-coupon-value">
+          <view class="return-coupon-value">
             <view class="return-coupon-name">{{ firstReturnCouponName }}</view>
             <view v-if="returnCouponCount > 1" class="return-coupon-count">等{{ returnCouponCount }}张</view>
           </view>
