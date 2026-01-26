@@ -112,8 +112,9 @@
                     </view>
                     <view class="priceItem" v-if="couponList.length > 0" @click="showCouponUseDialog = true" >
                         <view class="priceItemTitle cGray">优惠券</view>
-                        <view class="priceItemMoney"><text class="totalMoneyIconS">￥</text><text class="moneyNumber">{{
+                        <view class="priceItemMoney" v-if="totalCouponPrice > 0" >-<text class="totalMoneyIconS">￥</text><text class="moneyNumber">{{
                             (totalCouponPrice / 100).toFixed(2) }}</text></view>
+                        <view class="priceItemMoney" v-else>暂未使用优惠券</view>
                     </view>
                     <view class="priceItem" v-if="!(goodsData[0]?.isVirtual == 1)">
                         <view class="priceItemTitle cGray">快递费用</view>

@@ -513,7 +513,7 @@ async function fetchOrderCoupons() {
         align-items: flex-end;
       }
       .return-coupon-name {
-        max-width: 360rpx;
+        max-width: 100rpx;
         font-size: 26rpx;
         line-height: 34rpx;
         color: #333;

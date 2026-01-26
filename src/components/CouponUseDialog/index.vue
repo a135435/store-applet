@@ -72,7 +72,7 @@
             <view class="coupon-holes">
               <view class="hole hole-top"></view>
               <view class="hole-line"></view>
-              <view class="hole hole-bottom"></view>
+              <view class="hole hole-bottom" :style="{ backgroundColor: item.isSelector ? '#FBFBFB' : '#fff' }"></view>
             </view>
 
             <!-- 右侧信息区域 -->
@@ -635,6 +635,8 @@ const onClose = () => {
 
 .coupon-wrapper {
   margin-bottom: 24rpx;
+  background: #f8f8f8;
+  border-radius: 16rpx;
 }
 
 /* 单张券卡片（含禁用态、挖孔装饰） */
@@ -650,7 +652,14 @@ const onClose = () => {
 
 /* 选满后未选券置灰（禁用态） */
 .coupon-card.disabled {
-  opacity: 0.5;
+  .check-wrap {
+    opacity: 0.5;
+
+    .unchecked {
+      background: #f5f5f5;
+      border-color: #cfcfcf;
+    }
+  }
 }
 
 .coupon-tag {
@@ -795,7 +804,7 @@ const onClose = () => {
 }
 
 .coupon-goods {
-  padding: 16rpx 24rpx 0;
+  padding: 8rpx 24rpx;
   display: flex;
   flex-wrap: wrap;
   gap: 12rpx;

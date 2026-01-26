@@ -129,7 +129,8 @@
 				</view>
 				<view class="priceItem" @click="showCouponUseDialog = true" v-if="couponList.length > 0" >
 					<view class="priceItemTitle cGray">优惠券</view>
-					<price showMinus :price="totalCouponPrice" large-size="28rpx" small-size="20rpx" />
+					<price showMinus :price="totalCouponPrice" large-size="28rpx" small-size="20rpx" v-if="totalCouponPrice > 0" />
+					<view v-else class="cGray">暂未使用优惠券</view>
 				</view>
 				<view class="priceItem" v-if="!(goodsData[0]?.isVirtual == 1)">
 					<view class="priceItemTitle cGray">邮费</view>
@@ -976,6 +977,7 @@ page {
 	// c-gray
 	.cGray {
 		color: #666666;
+		font-size: 28rpx;
 	}
 
 }
