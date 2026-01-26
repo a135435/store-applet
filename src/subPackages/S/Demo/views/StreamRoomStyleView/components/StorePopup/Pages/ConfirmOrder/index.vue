@@ -110,7 +110,7 @@
                         <view class="priceItemTitle cGray">积分支付</view>
                         <view class="priceItemMoney"><text class="moneyNumber">{{ totalPoints }}积分</text></view>
                     </view>
-                    <view class="priceItem" v-if="couponList.length > 0" @click="showCouponUseDialog = true" >
+                    <view class="priceItem" v-if="couponList?.length > 0" @click="showCouponUseDialog = true" >
                         <view class="priceItemTitle cGray">优惠券</view>
                         <view class="priceItemMoney" v-if="totalCouponPrice > 0" >-<text class="totalMoneyIconS">￥</text><text class="moneyNumber">{{
                             (totalCouponPrice / 100).toFixed(2) }}</text></view>
@@ -561,7 +561,7 @@ const handleRefreshOrder = async () => {
         returnPoints.value = res.returnPoints;
         goodsAmount.value = res.goodsAmount;
         shippingFee.value = res.shippingFee;
-        couponList.value = res.couponManageDTOList;
+        couponList.value = res.couponManageDTOList || [];
         totalCouponPrice.value = res.totalCouponPrice;
     } catch (error) {
         uni.showToast({
