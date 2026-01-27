@@ -7,3 +7,7 @@ $font-url: 'https://paint.olynez.cn';
     font-family: "DINPro";
     src: url("#{$font-url}/fonts/DINPro.ttf");
 }
+@font-face {
+    font-family: "DINProBold";
+    src: url("#{$font-url}/fonts/DINProBold.ttf");
+}

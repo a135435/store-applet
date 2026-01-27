@@ -585,6 +585,8 @@ const onClose = () => {
 </script>
 
 <style lang="scss" scoped>
+@import '@/static/css/fonts.scss';
+
 /* 弹窗容器布局 */
 .coupon-dialog {
   display: flex;
@@ -608,7 +610,7 @@ const onClose = () => {
 
 /* 顶部优惠提示区（最佳优惠/共抵扣） */
 .discount-tip {
-  padding: 20rpx 32rpx 28rpx;
+  padding: 20rpx 32rpx;
   font-size: 26rpx;
   color: #333;
   background: #fff;
@@ -627,14 +629,14 @@ const onClose = () => {
 /* 券列表滚动区域 */
 .coupon-list {
   flex: 1;
-  padding: 20rpx 24rpx;
+  padding: 0rpx 24rpx 20rpx;
   box-sizing: border-box;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
 }
 
 .coupon-wrapper {
-  margin-bottom: 24rpx;
+  margin-bottom: 30rpx;
   background: #f8f8f8;
   border-radius: 16rpx;
 }
@@ -685,7 +687,7 @@ const onClose = () => {
   .amount-wrap {
     display: flex;
     align-items: baseline;
-    color: #fb4e5f;
+    color: #FE2B54;
 
     .symbol {
       font-size: 28rpx;
@@ -693,17 +695,17 @@ const onClose = () => {
     }
 
     .amount {
-      font-size: 72rpx;
+      font-size: 64rpx;
       font-weight: 700;
       line-height: 1;
-      font-family: 'DIN Alternate', 'Helvetica Neue', sans-serif;
+      font-family: "DINProBold";
     }
   }
 
   .scope {
     font-size: 20rpx;
     color: #fb4e5f;
-    margin-top: 8rpx;
+    margin-top: 4rpx;
   }
 }
 
@@ -761,19 +763,19 @@ const onClose = () => {
     .name {
       font-size: 30rpx;
       font-weight: 600;
-      color: #fb4e5f;
+      color: #FE2B54;
       margin-bottom: 12rpx;
     }
 
     .date {
       font-size: 24rpx;
-      color: #999;
+      color: #AF808A;
       margin-bottom: 8rpx;
     }
 
     .desc {
       font-size: 22rpx;
-      color: #999;
+      color: #AF808A;
     }
   }
 
@@ -804,7 +806,7 @@ const onClose = () => {
 }
 
 .coupon-goods {
-  padding: 8rpx 24rpx;
+  padding: 16rpx 24rpx;
   display: flex;
   flex-wrap: wrap;
   gap: 12rpx;
@@ -817,14 +819,13 @@ const onClose = () => {
 
 .dialog-footer {
   padding: 20rpx 32rpx;
-  padding-bottom: calc(20rpx + env(safe-area-inset-bottom));
   background: #fff;
 
   .confirm-btn {
     height: 96rpx;
     line-height: 96rpx;
     text-align: center;
-    background: linear-gradient(90deg, #ff7a7a 0%, #fb4e5f 100%);
+    background: #FE2B54;
     border-radius: 48rpx;
     font-size: 34rpx;
     font-weight: 500;

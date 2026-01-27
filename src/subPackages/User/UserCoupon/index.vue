@@ -245,6 +245,8 @@ function formatDateOnly(input: any) {
 </script>
 
 <style lang="scss" scoped>
+@import '@/static/css/fonts.scss';
+
 	.coupon-page {
 		width: 100%;
 		min-height: 100vh;
@@ -261,7 +263,7 @@ function formatDateOnly(input: any) {
 	}
 
 	.coupon-wrapper {
-		margin-bottom: 24rpx;
+		margin-bottom: 30rpx;
 	}
 
 	.coupon-card {
@@ -272,7 +274,6 @@ function formatDateOnly(input: any) {
 		border: 3rpx solid #ff9aa5;
 		overflow: visible;
 		background: #fff5f5;
-		box-shadow: 0 10rpx 22rpx rgba(251, 78, 95, 0.08);
 	}
 
 	.coupon-card.disabled {
@@ -302,7 +303,7 @@ function formatDateOnly(input: any) {
 		.amount-wrap {
 			display: flex;
 			align-items: baseline;
-			color: #fb4e5f;
+			color: #FE2B54;
 
 			.symbol {
 				font-size: 28rpx;
@@ -313,7 +314,7 @@ function formatDateOnly(input: any) {
 				font-size: 72rpx;
 				font-weight: 700;
 				line-height: 1;
-				font-family: 'DIN Alternate', 'Helvetica Neue', sans-serif;
+				font-family: "DINProBold";
 			}
 		}
 
@@ -379,19 +380,19 @@ function formatDateOnly(input: any) {
 			.name {
 				font-size: 30rpx;
 				font-weight: 600;
-				color: #fb4e5f;
+				color: #FE2B54;
 				margin-bottom: 12rpx;
 			}
 
 			.date {
 				font-size: 24rpx;
-				color: #999;
+				color: #AF808A;
 				margin-bottom: 8rpx;
 			}
 
 			.desc {
 				font-size: 22rpx;
-				color: #999;
+				color: #AF808A;
 			}
 		}
 	}
