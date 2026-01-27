@@ -131,7 +131,7 @@
 					<view class="priceItemTitle cGray">优惠券</view>
 					<view>
 						<price showMinus :price="totalCouponPrice" large-size="28rpx" small-size="20rpx" v-if="totalCouponPrice > 0" />
-						<view v-else class="cGray">暂未使用优惠券</view>
+						<view v-else class="cGray" style="display: inline-block;">暂未使用优惠券</view>
 						<van-icon name="arrow" color="#999" size="22rpx" />
 					</view>
 				</view>
