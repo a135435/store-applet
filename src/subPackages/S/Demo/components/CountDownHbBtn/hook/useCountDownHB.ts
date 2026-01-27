@@ -112,7 +112,7 @@ export function useCountDownHB(callBack?: Function) {
 		//   sum = sum - 44 - 12
 		// }
 		if(examRoomConfigReactive.roomStyle == RoomStyleEnum.course){
-			sum = sum + 48
+			sum = sum + 48 + 44 + 12 + 44 + 12
 		}
 		return sum
 	});

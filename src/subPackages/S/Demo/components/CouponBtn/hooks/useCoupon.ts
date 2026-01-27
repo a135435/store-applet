@@ -38,7 +38,7 @@ function useCoupon() {
 	const couponStyle = computed(() => {
 		let sum = 76 + 44 + 12 + 44 + 12
 		if(examRoomConfigReactive.roomStyle == RoomStyleEnum.course){
-			sum = sum + 48
+			sum = sum + 48 + 44 + 12 + 44 + 12
 		}
 		return {top:`${sum}px`}
 	});
@@ -268,10 +268,15 @@ function useCoupon() {
 			}
 			// 修改当前优惠券的领取的状态
 			coupon.isReceived = true;
-			message.createMessageSuccess("领取成功");
+			message.createMessageSuccess("领取成功，优惠券约五分钟到账");
 		} catch (error) {
 			console.error("领取直播间优惠券失败:", error);
 			message.createMessageError(`领取直播间优惠券失败:${error}`);
+			// 检查错误信息中是否包含"领取完"字眼
+			if (error && String(error).includes("领取完")) {
+				// 修改优惠券状态，使剩余数量为0
+				coupon.receivedNum = coupon?.pushQuantity;
+			}
 			if (coupon?.couponStatus) {
 				coupon.couponStatus = "重新领取";
 			}
@@ -299,7 +304,7 @@ function useCoupon() {
 			}
 			// 修改当前优惠券的领取的状态
 			coupon.isReceived = true;
-			message.createMessageSuccess("领取成功");
+			message.createMessageSuccess("领取成功，优惠券约五分钟到账");
 		} catch (error) {
 			console.error("领取录播优惠券失败:", error);
 			message.createMessageError(`领取录播优惠券失败:${error}`);
