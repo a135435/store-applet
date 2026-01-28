@@ -21,7 +21,8 @@ import { CacheConfig } from "@/utils/S/cache/config"
 import { duplicateNewCopy } from "@/utils/S/commonUtils"
 import { getSystemVarValueByList, getUserIpInfo } from "@/services/api/S/system"
 import { SystemVarEnum } from "@/enum/S/systemVar"
-
+import {useAnswerStatus} from "@/subPackages/S/Demo/hooks/useAnswerStatus";
+const {setExamAnswerStatusVal} = useAnswerStatus()
 
 export interface UseExamDetailParams {
     id: string,
@@ -316,119 +317,16 @@ export function useExamDetail() {
         try {
             examRoomConfigReactive.roleType=userStore.userInfo.type
             isExamDetailLoadingRef.value = true;
+            // 重置答题状态，解决切换课程时状态残留的问题
+            setExamAnswerStatusVal('isAlreadyAnswer', false);
+            setExamAnswerStatusVal('isMediaEnd', false);
+            setExamAnswerStatusVal('isCanAnswer', false);
+            setExamAnswerStatusVal('isRepeatPlay', false);
             let isCanEnterCourseWhenExpired = true
             if (params.detailType == RoleTypeEnum.Admin || params.detailType == RoleTypeEnum.Dealer) {
                 // resp = await getCourseDetailById(params.id)
             }
             else {
-                // let rawData = {
-                //     "code": "200",
-                //     "message": "处理成功",
-                //     "timestamp": "1741957048180",
-                //     "data": {
-                //         "videoTitleStartTime": "",
-                //         "videoTitleEndTime": "",
-                //         "isVideoTitle": 0,
-                //         "courseId": "1897533240823513090",
-                //         "title": "新商户号（红包）",
-                //         "img": "https://sg-uat-oss.jiuwei.cloud/sgs/image/20250304/bf28f101d3ca2721dc5ae453648cfa16.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=Srq6AdOOzr%2F20250314%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20250314T102630Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=fab487df214e272a94a2ef2d665d0e57d825926b311af440bd643b51a30e1537",
-                //         "seconds": 33,
-                //         "createTime": "2025-03-06 14:22:34",
-                //         "playStartTime": "2025-03-06 14:22:41",
-                //         "playEndTime": "2026-04-24 23:59:59",
-                //         "mediaPath": "video/20250304/65904717990b763d7e0014b87fe7e422.mp4",
-                //         "videoEntityId": "1897533240823382017",
-                //         "appletQuestionDtos": [
-                //             {
-                //                 "questionTitle": "3-كۆرۈش يولىئۇزۇن ئۆمۈر كۆرۈش يولىئۇزۇن ئۆمۈر كۆرۈش يولىئۇزۇن ئۆمۈر كۆرۈش يولىئۇزۇن ئۆمۈئۇزكۆرۈش يولىئۇزۇن ئۆمۈر كۆرۈش يولىئۇزۇن ئۆمۈر كۆرۈش يولىئۇزۇن ئۆمۈر كۆرۈش يولىئۇزۇن ئۆمۈئۇزكۆرۈش يولىئۇزۇن ئۆمۈر كۆرۈش يولىئۇزۇن ئۆمۈر كۆرۈش يولىئۇزۇن ئۆمۈر كۆرۈش يولىئۇزۇن ئۆمۈئۇزكۆرۈش يولىئۇزۇن ئۆمۈر كۆرۈش يولىئۇزۇن ئۆمۈر كۆرۈش يولىئۇزۇن ئۆمۈر كۆرۈش يولىئۇزۇن ئۆمۈئۇزكۆرۈش يولىئۇزۇن ئۆمۈر كۆرۈش يولىئۇزۇن ئۆمۈ(副本)",
-                //                 "questionAnswerDTOS": [
-                //                     {
-                //                         "id": "1897533240827314177",
-                //                         "createTime": "2025-02-25 19:50:45",
-                //                         "updateTime": "2025-02-25 19:50:45",
-                //                         "questionId": "1897533240827183105",
-                //                         "number": "B",
-                //                         "name": "bكۆرۈش يولىئۇزۇن ئۆمۈر كۆرۈش يولىئۇزۇن ئۆمۈر كۆرۈش يولىئۇزۇن ئۆمۈر كۆرۈش يولىئۇزۇن ئۆمۈئۇزكۆرۈش يولىئۇزۇن ئۆمۈر كۆرۈش يولىئۇزۇن ئۆمۈر كۆرۈش يولىئۇزۇن ئۆمۈر كۆرۈش يولىئۇزۇن ئۆمۈئۇزكۆرۈش يولىئۇزۇن ئۆمۈر",
-                //                         "isCorrect": 0
-                //                     },
-                //                     {
-                //                         "id": "1897533240827445250",
-                //                         "createTime": "2025-02-25 19:50:45",
-                //                         "updateTime": "2025-02-25 19:50:45",
-                //                         "questionId": "1897533240827183105",
-                //                         "number": "D",
-                //                         "name": "dكۆرۈش يولىئۇزۇن ئۆمۈر كۆرۈش يولىئۇزۇن ئۆمۈر كۆرۈش يولىئۇزۇن ئۆمۈر كۆرۈش يولىئۇزۇن ئۆمۈئۇزكۆرۈش يولىئۇزۇن ئۆمۈر كۆرۈش يولىئۇزۇن ئۆمۈر كۆرۈش يولىئۇزۇن ئۆمۈر كۆرۈش يولىئۇزۇن ئۆمۈئۇزكۆرۈش يولىئۇزۇن ئۆمۈر",
-                //                         "isCorrect": 0
-                //                     },
-                //                     {
-                //                         "id": "1897533240827576321",
-                //                         "createTime": "2025-02-25 19:50:45",
-                //                         "updateTime": "2025-02-25 19:50:45",
-                //                         "questionId": "1897533240827183105",
-                //                         "number": "C",
-                //                         "name": "cكۆرۈش يولىئۇزۇن ئۆمۈر كۆرۈش يولىئۇزۇن ئۆمۈر كۆرۈش يولىئۇزۇن ئۆمۈر كۆرۈش يولىئۇزۇن ئۆمۈئۇزكۆرۈش يولىئۇزۇن ئۆمۈر كۆرۈش يولىئۇزۇن ئۆمۈر كۆرۈش يولىئۇزۇن ئۆمۈر كۆرۈش يولىئۇزۇن ئۆمۈئۇزكۆرۈش يولىئۇزۇن ئۆمۈر",
-                //                         "isCorrect": 0
-                //                     },
-                //                     {
-                //                         "id": "1897533240827707393",
-                //                         "createTime": "2025-02-25 19:50:45",
-                //                         "updateTime": "2025-02-25 19:50:45",
-                //                         "questionId": "1897533240827183105",
-                //                         "number": "A",
-                //                         "name": "aكۆرۈش يولىئۇزۇن ئۆمۈر كۆرۈش يولىئۇزۇن ئۆمۈر كۆرۈش يولىئۇزۇن ئۆمۈر كۆرۈش يولىئۇزۇن ئۆمۈئۇزكۆرۈش يولىئۇزۇن ئۆمۈر كۆرۈش يولىئۇزۇن ئۆمۈر كۆرۈش يولىئۇزۇن ئۆمۈر كۆرۈش يولىئۇزۇن ئۆمۈئۇزكۆرۈش يولىئۇزۇن ئۆمۈر",
-                //                         "isCorrect": 0
-                //                     }
-                //                 ],
-                //                 "answerCount": 1
-                //             }
-                //         ],
-                //         "shareId": "1900356807969472513",
-                //         "answerCount": 0,
-                //         "isCorrect": 0,
-                //         "status": 0,
-                //         "cdnMediaPath": "https://sg-uat-oss.jiuwei.cloud/sgs/video/20250304/65904717990b763d7e0014b87fe7e422.mp4?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=Srq6AdOOzr%2F20250314%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20250314T120415Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=07dada078add23bac72b81392a988ac52cef63d236fbf8f7bc4d1e3250110746",
-                //         "campId": "1853688251785805825",
-                //         "campName": "测试中【勿动，长期有效】",
-                //         "periodId": "1897533098229235714",
-                //         "periodName": "永久",
-                //         "courseTplId": "1896752298555080706",
-                //         "playType": 0,
-                //         "shareDesc": "",
-                //         "studentCount": 41,
-                //         "frontStyle": 1,
-                //         "frontShowSummary": 1,
-                //         "frontSupportReview": 1,
-                //         "frontReviewWords": 11,
-                //         "frontPause": 0,
-                //         "frontRandomPauseCount": 0,
-                //         "frontProcess": 0,
-                //         "frontAutoplay": 1,
-                //         "frontSupportShareTop": 0,
-                //         "periodPercent": 10,
-                //         "periodInterval": 600,
-                //         "isLiveCycle": 1,
-                //         "isConversion": 0,
-                //         "conversionSeconds": 0,
-                //         "conversionProfileType": 1,
-                //         "conversionProfile": "",
-                //         "conversionUrl": "",
-                //         "isCompletePlay": false,
-                //         "watchPageType": 1,
-                //         "shareName": "新商",
-                //         "minVirtualNum": 0,
-                //         "maxVirtualNum": 0,
-                //         "productSwitch": 0,
-                //         "productPosition": 0,
-                //         "productShowTime": 0,
-                //         "advertising": "",
-                //         "isUseRTM": 0,
-                //         "isShowProduct": 0,
-                //         "frontSignIn": 0,
-                //         "frontRandomSignInCount": 0,
-                //         "rtcType": "default",
-                //         "rtcValue": ""
-                //     }
-                // }
                 try{
                     const [isCanEnterCourseWhenExpiredResp] = await getSystemVarValueByList([SystemVarEnum.isCanEnterCourseWhenExpired])
                     isCanEnterCourseWhenExpired = isCanEnterCourseWhenExpiredResp.value
