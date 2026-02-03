@@ -26,9 +26,9 @@ export const prodConfig: PagesConfig = {
     routesMap[RouteName.Therapy],
     routesMap[RouteName.Pay],
     routesMap[RouteName.Webview],
-    routesMap[RouteName.IntegralHome],
-    routesMap[RouteName.PointsRecord],
-    routesMap[RouteName.PointsExchange],
+    // routesMap[RouteName.IntegralHome],
+    // routesMap[RouteName.PointsRecord],
+    // routesMap[RouteName.PointsExchange],
     routesMap[RouteName.jtLogin],
     routesMap[RouteName.Video],
     routesMap[RouteName.CollectionVideoDetail],
@@ -217,12 +217,12 @@ export const prodConfig: PagesConfig = {
     custom: true,
     selectedColor: "#333333",
     list: [
-      {
-        pagePath: routesMap[RouteName.IntegralHome].path,
-        text: "积分商城",
-        iconPath: "static/images/tabbar/integralHome.png",
-        selectedIconPath: "static/images/tabbar/integralHome-selected.png",
-      },
+      // {
+      //   pagePath: routesMap[RouteName.IntegralHome].path,
+      //   text: "积分商城",
+      //   iconPath: "static/images/tabbar/integralHome.png",
+      //   selectedIconPath: "static/images/tabbar/integralHome-selected.png",
+      // },
       {
         pagePath: routesMap[RouteName.Home].path,
         text: "首页",
@@ -254,12 +254,12 @@ export const prodConfig: PagesConfig = {
         iconPath: "static/images/tabbar/home.png",
         selectedIconPath: "static/images/tabbar/home-selected.png",
       },
-      {
-        pagePath: routesMap[RouteName.Video].path,
-        text: "视频",
-        iconPath: "static/images/tabbar/home.png",
-        selectedIconPath: "static/images/tabbar/home-selected.png",
-      },
+      // {
+      //   pagePath: routesMap[RouteName.Video].path,
+      //   text: "视频",
+      //   iconPath: "static/images/tabbar/home.png",
+      //   selectedIconPath: "static/images/tabbar/home-selected.png",
+      // },
       {
         pagePath: routesMap[RouteName.Inquiry].path,
         text: "问诊",

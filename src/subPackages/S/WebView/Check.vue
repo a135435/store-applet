@@ -32,7 +32,13 @@ import { RouteName } from "@/routes/enums/routeNameEnum";
 import { getLoginCode } from '@/utils/wxSdkUtils/account';
 import { accountLogin } from '@/services/api/account';
 import { ref, onMounted, nextTick } from "vue";
-import { getWXUserInfo, isAllowDrainage, getOfficialState, refreshUserInfo } from "@/services/api/S";
+import {
+  getWXUserInfo,
+  isAllowDrainage,
+  getOfficialState,
+  refreshUserInfo,
+  getSystemVarValueByList
+} from "@/services/api/S";
 import { afterLogin } from "@/utils/S/accountUtils";
 // import { useOpenLoginDialog } from "../Demo/components/OpenLoginDialog/hooks/useOpenLoginDialog";
 import { onShow, onLoad } from "@dcloudio/uni-app";
@@ -41,6 +47,7 @@ import { isObject,isString,isEmpty } from "@/utils/isUtils";
 import { randomSleep } from "@/utils/S/commonUtils";
 import { useSgLogin } from "@/hooks/S/useSgLogin";
 import {DPScene, getDPInfoDetail} from "@/services/api/S/dp";
+import {SystemVarEnum} from "@/enum/systemVar";
 const { sgLogin } = useSgLogin();
 const errorInfoRef = ref<string | null>('正在加载中...');
 const userStore = useUserStoreWithoutSetup()
@@ -50,7 +57,11 @@ const isShowCourseDetailRef = ref(false)
 const showPopup = ref(false);
 // 用于存储跳转参数
 const navigateParams = ref({});
-
+const revertType = ref(1)
+const getRevertType = async () =>{
+  const [revertTypeResp] = await getSystemVarValueByList([SystemVarEnum.revertType])
+  revertType.value = Number(revertTypeResp?.value) || 1
+}
 // const { changeOpenLoginDialogShow } = useOpenLoginDialog()
 const codeStorage = createCacheStorage(CacheConfig.Code)
 
@@ -231,10 +242,20 @@ onLoad(async (e) => {
 
     if (_token && _wxappid == userStore.officialState.appId) {
         try {
+          await getRevertType()
+          if(revertType.value == 2){
+            codeStorage.remove()
+            authStorage.remove()
+            navigateTo({
+              url: RouteName.SWebView,
+            });
+            return
+          }else{
             const resp = await refreshUserInfo()
             await afterLogin(resp)
             await handleAfterLogin()
             return
+          }
         }
         catch (e) {
             codeStorage.remove()
