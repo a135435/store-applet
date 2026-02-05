@@ -60,6 +60,8 @@ export interface SystemInterface {
   isRefundRevokeEnable: boolean;
   /** 是否显示销售价 */
   isProductSalesDisplay: boolean;
+  /** 订单发货是否支持仅退款*/
+  isDeliveryRefundOnlyEnabled: boolean;
 }
 
 export const systemStore = defineStore(StoreNamesEnum.system, {
@@ -91,6 +93,7 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
         isMedicalModuleShow:false,
         isRefundRevokeEnable: false,
         isProductSalesDisplay:true, // 默认显示销售价
+        isDeliveryRefundOnlyEnabled: false, // 订单发货是否支持仅退款
     };
     },
     actions: {
@@ -172,6 +175,9 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
     },
     setIsProductSalesDisplay(value: boolean) {
       this.isProductSalesDisplay = value;
+    },
+    setIsDeliveryRefundOnlyEnabled(value: boolean) {
+      this.isDeliveryRefundOnlyEnabled = value;
     }
   },
     getters:{
@@ -223,6 +229,9 @@ export const systemStore = defineStore(StoreNamesEnum.system, {
     },
     getIsProductSalesDisplay: (state): boolean => {
       return state.isProductSalesDisplay;
+    },
+    getIsDeliveryRefundOnlyEnabled: (state): boolean => {
+      return state.isDeliveryRefundOnlyEnabled;
     }
   }
   });

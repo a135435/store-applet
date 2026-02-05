@@ -65,6 +65,9 @@
                 <view class="goodsItem" v-for="(item, index) in goodsData" :key="index">
                     <view class="goodsImg">
                         <image :src="item.path" mode="aspectFill"></image>
+												<view v-if="isPresale && isPresale == 1" class="goods-pre-sell-sign">
+													<text style="color: white;font-size: 12px;line-height: 12px">预售</text>
+												</view>
                     </view>
                     <view class="goodsItemInfo">
                         <view class="goodsName">{{ productStr(item) }}</view>
@@ -135,6 +138,9 @@
             <view class="returnPoints" v-if="returnPoints > 0">
                 订单完成后可获得{{ returnPoints }}积分
             </view>
+						<view v-if="isPresale && presaleDeliveryDate"  class="presell-hint">
+							<text style="color: #FF8E1D;font-size: 14px">该订单包含预售商品, 预计{{presaleDeliveryDate.split(' ')?.[0]}}发货。</text>
+						</view>
             <view class="footer">
                 <view class="footerLeft">
                     <text class="totalText">需付款</text>
@@ -356,6 +362,8 @@ const isIntegral = ref<boolean>(false)		// 是否积分商品
 const totalPoints = ref<number>(0)			// 总积分
 const returnPoints = ref<number>(0)			// 返还积分
 const cacheParameters = ref<PageParams>({} as PageParams)
+const isPresale = ref<number>(0) // 是否有预售的商品
+const presaleDeliveryDate = ref<string>(null) // 如果有预售的商品，则这个是预计发货时间
 // 获取处方单详情
 const GetPresctiptDetailFn = () => {
     if (!presId.value) return
@@ -390,6 +398,8 @@ watch(() => props.pageParams, (e) => {
     returnPoints.value = params?.returnPoints
     requestNo.value = params['request-no']
     presId.value = !!params.presId && params.presId
+		isPresale.value = params?.isPresale
+		presaleDeliveryDate.value = params?.presaleDeliveryDate
     GetPresctiptDetailFn()
 }, { immediate: true })
 

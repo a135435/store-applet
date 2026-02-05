@@ -11,6 +11,7 @@
           <van-radio-group :value="form.type" @change="radioChange('type',$event)">
             <van-cell-group :border="false">
               <van-cell 
+                v-if="showOnlyRefundOption"
                 title="仅退款" 
                 clickable  
                 center 
@@ -169,14 +170,52 @@ import {systemConfigEnum} from "@/enum/systemConfigEnum";
 import ToastBanner from "@/components/ToastBanner/index.vue";
 import ReturnCouponDialog from "@/subPackages/Order/components/ReturnCouponDialog.vue";
 import { isNullOrUnDef, isNullStringOrNullOrUnDef } from "@/utils/isUtils";
+import {useSystemStoreWithoutSetup} from "@/stores/modules/system";
+
+// 订单状态枚举
+const OrderStatusEnum = {
+  PENDING_PAYMENT: 1, // 待支付
+  PENDING_SHIPMENT: 2, // 待发货
+  PENDING_RECEIPT: 3, // 待收货
+  COMPLETED: 4, // 已完成
+  CANCELLED: 5 // 已取消
+};
+
+// 订单状态文本映射
+const OrderStatusTextMap = {
+  1: '待支付',
+  2: '待发货',
+  3: '待收货',
+  4: '已完成',
+  5: '已取消'
+};
 
 // Toast 提示组件状态
 const messageRef = ref({
   msg:'',
   show:false,
 })
+const systemStore = useSystemStoreWithoutSetup();
 const {subscribeMessage} = useSubscribeMessage()
 const {cause,CancelFrom,refundObj,refund_Status} = detail()
+
+// 计算是否显示仅退款选项
+const showOnlyRefundOption = computed(() => {
+  // 订单发货是否支持仅退款配置项为否时
+  // 待收货、已完成的申请退款界面，不展示仅退款选项
+  const isDeliveryRefundOnlyEnabled = systemStore.isDeliveryRefundOnlyEnabled;
+  const orderStatus = order.value.status;
+  const isPendingReceiptOrCompleted = orderStatus == '3' || orderStatus == '4';
+  
+  // 如果配置项为否，且订单状态为待收货或已完成，则不显示仅退款选项
+  if (!isDeliveryRefundOnlyEnabled && isPendingReceiptOrCompleted) {
+    return false;
+  }
+  
+  // 其他情况显示仅退款选项
+  return true;
+});
+
 // 申请退款表单
 const form = ref<any>(CancelFrom)
 // 页面内 actionSheet/弹层状态

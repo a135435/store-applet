@@ -90,8 +90,11 @@
 			<template v-else >	
 				<view class="goodsItem" v-for="( item, index ) in goodsData" :key="index">
 					<view class="goodsImg">
-						<image :src="item.path" mode="aspectFill" />
+					<image :src="item.path" mode="aspectFill" />
+					<view v-if="item?.isPresale && item.isPresale == 1" class="goods-pre-sell-sign">
+						<text style="color: white;font-size: 12px;line-height: 12px">预售</text>
 					</view>
+				</view>
 					<view class="goodsItemInfo">
 						<view class="goodsName">{{ productStr(item) }}</view>
 						<view class="goodsSku" v-if="item.type == GoodsType.COMMON_GOODS || isIntegral">{{ item.specName }}</view>
@@ -150,6 +153,10 @@
 			<image class="coins" :src="coins" mode="scaleToFill" />
 			<text>订单完成后可获得<text class="number">{{ returnPoints }}</text>积分</text>
 		</view>
+		<view v-if="isPresale && presaleDeliveryDate" class="presell-hint">
+			<text style="color: #FF8E1D;font-size: 14px">该订单包含预售商品, 预计{{presaleDeliveryDate.split(' ')?.[0]}}发货。</text>
+		</view>
+		
 		<view class="footer">
 				<view class="footer-content">
 				<view class="footer-left">
@@ -278,6 +285,8 @@ onLoad((e) => {
 	totalPoints.value = params.totalPoints
 	shippingFee.value = params.shippingFee
 	returnPoints.value = params?.returnPoints
+	isPresale.value = params?.isPresale
+	presaleDeliveryDate.value = params?.presaleDeliveryDate
 	requestNo.value = params['request-no']
 	presId.value = !!params.presId && params.presId
 	needIdCard.value = params.needIdCard || false;
@@ -398,6 +407,8 @@ const couponList = ref<any[]>([])		// 可用优惠券列表
 const totalCouponPrice = ref<number>(0)		// 总优惠金额
 const bestCouponSignature = ref<string>('')
 const bestTipLocked = ref<boolean>(false)
+const isPresale = ref<number>(0) // 是否有预售的商品
+const presaleDeliveryDate = ref<string>(null) // 如果有预售的商品，则这个是预计发货时间
 // 获取处方单详情  (1.2.0版本不在展示处方信息)
 // const GetPresctiptDetailFn = () => {
 // 	if (!presId.value || isUnOnlinePres.value == 1) return
@@ -605,7 +616,7 @@ page {
 
 .confirmOrder {
 	padding: 24rpx;
-	padding-bottom: 140rpx;
+	padding-bottom: 280rpx;
 	box-sizing: border-box;
 
 	@mixin boxGeneral() {
@@ -758,6 +769,7 @@ page {
 			padding: 20rpx 0;
 
 			.goodsImg {
+				position: relative;
 				width: 128rpx;
 				height: 128rpx;
 				flex-shrink: 0;
@@ -765,6 +777,19 @@ page {
 				image {
 					width: 100%;
 					height: 100%;
+				}
+				
+				.goods-pre-sell-sign{
+					position: absolute;
+					display: flex;
+					justify-content: center;
+					align-items: center;
+					height: 18px;
+					bottom: 0;
+					left: 0;
+					right: 0;
+					text-align: center;
+					background: rgba(0,0,0,0.7);
 				}
 			}
 
@@ -904,6 +929,17 @@ page {
 			font-weight: bold;
 		}
 	}
+	
+	.presell-hint{
+		background: #f9f0e6;
+		position: fixed;
+		bottom:190rpx;
+		width: 100%;
+		padding: 12rpx 36rpx;
+		box-sizing: border-box;
+		z-index: 999;
+		left:0px
+	}
 
 	// 底部样式
 	.footer {
@@ -914,6 +950,7 @@ page {
     	box-sizing: border-box;
 		z-index: 999;
 		.footer-content {
+			position: relative;
 			display: flex;
 			align-items: center;
 			background-color: #fff;

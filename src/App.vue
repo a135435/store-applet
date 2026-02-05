@@ -262,6 +262,7 @@ async function getGlobalConfigsFn() {
     systemStore.setIsAfterSaleEnabled(res.isAfterSaleEnabled)
     systemStore.setHomepageDisplayContent(res.homepageDisplayContent)
     systemStore.setIsProductSalesDisplay(res?.isProductSalesDisplay ?? true)// 默认显示销售价
+		systemStore.setIsDeliveryRefundOnlyEnabled(res?.isDeliveryRefundOnlyEnabled)
     try {
       const data = await getListColumnName()
       sgUserStore.officialState.listColumnName = data.wxappList
