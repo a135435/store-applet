@@ -227,6 +227,28 @@ const showList = ref<any>({
 const imgIndex = ref<number>(0)
 // 从上一页带入的订单简要信息（用于计算默认退款金额等）
 const order = ref<any>(refundObj)
+
+// 根据退款选项显示状态设置默认type值
+const updateOrderTypeByOptions = () => {
+  // 检查退货退款选项是否能显示
+  const canShowReturnRefund = (order.value.status == '3' || order.value.status == '4') && order.value.attribute != 2;
+  
+  if (!showOnlyRefundOption.value) {
+    // 如果仅退款选项不显示
+    if (canShowReturnRefund) {
+      // 如果退货退款选项能显示，则设置为2
+      form.value.type = '2';
+    } else {
+      // 如果退货退款选项也不能显示，则设置为undefined
+      form.value.type = undefined;
+    }
+  }
+};
+
+// 初始调用一次
+updateOrderTypeByOptions();
+
+
 // 表单校验状态
 const errors = ref({
   refundAmount:false,
