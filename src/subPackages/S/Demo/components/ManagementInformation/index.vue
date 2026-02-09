@@ -1,0 +1,210 @@
+<template>
+	<view class="manager-info-box" :style="managementInfoIconStyle" @click.stop="handleOpenManagementInfo">
+		<view class="manager-info-icon-wrapper">
+			<img :src="ManagementInfoBtn" alt="" class="manager-info-icon" @click.stop="handleOpenManagementInfo"/>
+			<text class="manage-info-text">经营信息</text>
+		</view>
+	</view>
+	<van-popup
+		v-model:show="isManagementInfoShow"
+		position="bottom"
+		round
+		class="management-info-popup"
+		:close-on-click-overlay="true"
+	>
+		<view class="management-info-content">
+			<!-- 弹窗头部 -->
+			<view class="management-info-header">
+				<text class="management-info-title">经营信息</text>
+				<view class="management-info-close" @click.stop="isManagementInfoShow = false">
+					<img class="clearable-icon" :src="ClearableIconSrc" alt="close"/>
+				</view>
+			</view>
+			
+			<!-- 信息列表 -->
+			<view class="management-info-list">
+				<view v-if="isLoading" style="height: 300px; display: flex; align-items: center; justify-content: center;">
+					<van-loading color="#1989fa"/>
+				</view>
+				<view
+					v-else-if="!managementInfo"
+					style="height: 300px; display: flex; align-items: center; justify-content: center;"
+				>
+					<van-empty description="暂无经营信息" :image="FailureImg" image-size="160"/>
+				</view>
+				<template v-else>
+					<view class="management-info-item">
+						<view class="management-info-label">主播真实姓名</view>
+						<view class="management-info-value">{{ managementInfo.name || '-' }}</view>
+					</view>
+					<view class="management-info-item">
+						<view class="management-info-label">直播间经营者联系方式</view>
+						<view class="management-info-value">{{ managementInfo.contactInfo || '-' }}</view>
+					</view>
+					<view class="management-info-item">
+						<view class="management-info-label">直播间经营组织</view>
+						<view class="management-info-value">{{ managementInfo.orgName || '-' }}</view>
+					</view>
+					<view class="management-info-item">
+						<view class="management-info-label">直播间经营组织信用代码</view>
+						<view class="management-info-value">{{ managementInfo.orgCreditCode || '-' }}</view>
+					</view>
+					<view class="management-info-item" style="margin-bottom:0px">
+						<view class="management-info-label">直播间经营地址</view>
+						<view class="management-info-value">{{ fullAddress }}</view>
+					</view>
+				</template>
+			</view>
+			
+			<!-- 底部滑动指示器 -->
+			<view class="management-info-indicator"></view>
+		</view>
+	</van-popup>
+</template>
+
+<script setup lang="ts">
+import {computed, watch} from "vue";
+import ManagementInfoBtn from "@/static/images/opt/managementInfoBtn.png"
+import useManagementInfo from "./hooks/useManagementInfo";
+import ClearableIconSrc from "@/static/images/opt/clearable.png";
+import FailureImg from "@/static/images/distribution/orderEmpty.png";
+
+const {
+	isManagementInfoShow,
+	managementInfoIconStyle,
+	managementInfo,
+	isLoading,
+	handleOpenManagementInfo
+} = useManagementInfo()
+
+// 计算经营地址
+const fullAddress = computed(() => {
+	if (!managementInfo.value) {
+		return '-';
+	}
+	
+	const {provinceCode = '', cityCode = '', districtCode = '', detailAddress = ''} = managementInfo.value || {};
+	
+	return `${provinceCode || ''}${cityCode || ''}${districtCode || ''}${detailAddress || ''}`;
+});
+
+</script>
+
+<style scoped lang="less">
+.manager-info-box {
+	position: fixed;
+	left: 0px;
+	
+	z-index: 9;
+	max-width: 200px;
+}
+
+.manager-info-icon-wrapper {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	width: 88px;
+	height: 26px;
+	padding: 0 8px;
+	background: rgba(0, 0, 0, 0.3);
+	border-radius: 0px 12px 12px 0px;
+	box-sizing: border-box;
+}
+
+.manager-info-icon {
+	width: 14px;
+	height: 14px;
+}
+
+.manage-info-text {
+	font-weight: 500;
+	font-size: 13px;
+	color: #FFFFFF;
+	line-height: 13px;
+}
+
+/* 经营信息弹窗样式 */
+.management-info-popup {
+	background: transparent;
+	padding: 0;
+	width: 100%;
+}
+
+.management-info-content {
+	max-height: 65vh;
+	background: #fff;
+	border-radius: 12px 12px 0 0;
+	display: flex;
+	flex-direction: column;
+}
+
+/* 弹窗头部 */
+.management-info-header {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	padding: 16px 20px 26px 20px;
+}
+
+.management-info-title {
+	display: flex;
+	justify-content: center;
+	flex: 1;
+	font-size: 18px;
+	font-weight: bold;
+	color: #333;
+	margin: 0;
+}
+
+.management-info-close {
+	cursor: pointer;
+	padding: 4px;
+}
+
+.clearable-icon {
+	width: 20px;
+	height: 20px;
+}
+
+/* 信息列表 */
+.management-info-list {
+	flex: 1;
+	overflow-y: auto;
+	padding: 0 20px 20px 20px;
+}
+
+.management-info-item {
+	display: flex;
+	flex-direction: column;
+	margin-bottom: 20px;
+}
+
+.management-info-label {
+	font-size: 14px;
+	color: #999;
+	margin-bottom: 8px;
+	line-height: 14px;
+}
+
+.management-info-value {
+	font-size: 16px;
+	color: #333;
+	line-height: 24px;
+	word-break: break-all;
+}
+
+/* 底部滑动指示器 */
+.management-info-indicator {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	padding-bottom: calc(env(safe-area-inset-bottom) + 20px);
+}
+
+.indicator-bar {
+	width: 40px;
+	height: 4px;
+	background: #e0e0e0;
+	border-radius: 2px;
+}
+</style>

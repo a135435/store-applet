@@ -146,6 +146,8 @@
 				/>
 				<!--	优惠券		-->
 				<CouponBtn />
+        <ManagementInformation />
+				
 			<!--        <GoodsShelveModal v-model:show="storeShelveShowRef" :list="goodsDownList" @open="setStorePopupShowStatus(true)" />-->
 <!--        <GoodsUpModal v-model:show="storeUpShowRef" :tip="goodsUpTip" @open="setStorePopupShowStatus(true)" />-->
     </view>
@@ -164,6 +166,7 @@ import CourseDescWrapper from "@/subPackages/S/Demo/components/CourseDescWrapper
 import CourseCommentWrapper from "@/subPackages/S/Demo/components/CourseCommentWrapper/index.vue"
 import CountDownHbBtn from "@/subPackages/S/Demo/components/CountDownHbBtn/index.vue"
 import CouponBtn from "@/subPackages/S/Demo/components/CouponBtn/index.vue"
+import ManagementInformation from "@/subPackages/S/Demo/components/ManagementInformation/index.vue"
 import { useExamDetail, CoursePlayType } from "@/hooks/S/useExamDeatil";
 import { watch } from "vue";
 import { nextTick } from "vue";
