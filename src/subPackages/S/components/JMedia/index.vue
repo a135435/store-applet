@@ -169,14 +169,29 @@
             </view>
         </view>
     </view>
-    <van-popup v-model:show="showPickerRef" round position="bottom">
-        <van-picker
-            title="倍速"
-            :columns="speedOptions"
-            @cancel="showPickerRef = false"
-            @confirm="onSelect"
-        />
-    </van-popup>
+    <!-- 自定义倍速选择器 -->
+    <view v-if="showPickerRef" class="speed-picker-overlay" @click="showPickerRef = false">
+        <view class="speed-picker-container" @click.stop>
+            <view class="speed-picker-header">
+                <text class="speed-picker-title">倍速</text>
+                <text class="speed-picker-close" @click="showPickerRef = false">×</text>
+            </view>
+            <view class="speed-picker-content">
+                <view 
+                    v-for="option in speedOptions" 
+                    :key="option.value"
+                    class="speed-picker-item"
+                    :class="{ active: selectedSpeedValue === option.value }"
+                    @click="selectedSpeedValue = option.value"
+                >
+                    {{ option.text }}
+                </view>
+            </view>
+            <view class="speed-picker-footer">
+                <button class="speed-picker-confirm" @click="confirmSpeedSelection">确定</button>
+            </view>
+        </view>
+    </view>
 </template>
 <script setup lang="ts">
 import { computed, getCurrentInstance, onBeforeUnmount, ref } from 'vue';
@@ -276,6 +291,7 @@ const props = withDefaults(defineProps<{
 const {courseDetailReactive,examRoomConfigReactive} = useExamDetail()
 const {eventsPoolListRef} = useComment()
 const showPickerRef = ref<boolean>(false)
+const selectedSpeedValue = ref<number>(1)
 const autoPauseCount = ref<number>(-1)
 const isFullScreenRef = ref<boolean>(false)
 const isHorizontalRef = ref(true)
@@ -1190,14 +1206,16 @@ const speedTextRef = computed(()=>{
     return '1.0x'
 })
 
-const onSelect = ({selectedOptions}:{selectedOptions:Array<SelectedOptions>}) => {
-    playStatusReactive.speed = selectedOptions[0].value
-    showPickerRef.value = false
-}
 
 const speedOptions:Array<SelectedOptions> = Object.keys(speedObject).map(speed=>{
     return {text: speed, value: speedObject[speed]}
 })
+
+// 确认倍速选择
+function confirmSpeedSelection() {
+    playStatusReactive.speed = selectedSpeedValue.value
+    showPickerRef.value = false
+}
 
 
 watch(()=>examRoomConfigReactive.randomPauseTime,(newVal)=>{
@@ -1388,9 +1406,84 @@ audio{
     background: linear-gradient(90deg, #FF8A00 0%, #FF4D00 100%);
     border-radius: 24px;
     font-size: 16px;
-    color: #FFFFFF;
-    line-height: 20px;
-    padding:8px 12px;
+}
+
+/* 自定义倍速选择器样式 */
+.speed-picker-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.5);
+    display: flex;
+    justify-content: flex-end;
+    align-items: flex-end;
+    z-index: 9999;
+}
+
+.speed-picker-container {
+    background-color: #fff;
+    border-radius: 12px 12px 0 0;
+    width: 100%;
+    max-height: 80vh;
+    overflow: hidden;
+}
+
+.speed-picker-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.speed-picker-title {
+    font-size: 18px;
+    font-weight: bold;
+    color: #333;
+}
+
+.speed-picker-close {
+    font-size: 24px;
+    color: #999;
+    cursor: pointer;
+}
+
+.speed-picker-content {
+    padding: 8px 0;
+}
+
+.speed-picker-item {
+    padding: 16px;
+    font-size: 16px;
+    color: #333;
+    text-align: center;
+    cursor: pointer;
+}
+
+.speed-picker-item.active {
+    color: #1677ff;
+    background-color: #f0f7ff;
+}
+
+.speed-picker-footer {
+    padding: 16px;
+    border-top: 1px solid #f0f0f0;
+}
+
+.speed-picker-confirm {
+    width: 50%;
+    background-color: #1677ff;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.speed-picker-confirm:active {
+    background-color: #096dd9;
 }
 @keyframes audioWaveIconGif {
   0% {
