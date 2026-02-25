@@ -159,7 +159,7 @@
 
 <script setup lang="ts">
 import {detail} from "@/subPackages/Order/hooks";
-import {computed, ref} from "vue";
+	import {computed, ref, watch} from "vue";
 import {onLoad} from "@dcloudio/uni-app";
 import {uploadImg} from '@/services/api/upload';
 import {GetOrder, getMyMobile, RefundAfterSale} from '@/services/api/Order'
@@ -218,6 +218,8 @@ const showOnlyRefundOption = computed(() => {
 
 // 申请退款表单
 const form = ref<any>(CancelFrom)
+	// 是否已由用户手动选择过“售后类型”（用于避免默认逻辑覆盖用户选择）
+	const isTypeTouched = ref(false)
 // 页面内 actionSheet/弹层状态
 const showList = ref<any>({
   reason:false,
@@ -228,25 +230,44 @@ const imgIndex = ref<number>(0)
 // 从上一页带入的订单简要信息（用于计算默认退款金额等）
 const order = ref<any>(refundObj)
 
-// 根据退款选项显示状态设置默认type值
-const updateOrderTypeByOptions = () => {
-  // 检查退货退款选项是否能显示
-  const canShowReturnRefund = (order.value.status == '3' || order.value.status == '4') && order.value.attribute != 2;
-  
-  if (!showOnlyRefundOption.value) {
-    // 如果仅退款选项不显示
-    if (canShowReturnRefund) {
-      // 如果退货退款选项能显示，则设置为2
-      form.value.type = '2';
-    } else {
-      // 如果退货退款选项也不能显示，则设置为undefined
-      form.value.type = undefined;
-    }
-  }
-};
+	// 退货退款选项是否可展示（与模板 v-if 保持一致）
+	const canShowReturnRefund = computed(() => {
+	  return (order.value?.status == '3' || order.value?.status == '4') && order.value?.attribute != 2
+	})
 
-// 初始调用一次
-updateOrderTypeByOptions();
+	// 根据退款选项显示状态设置默认 type 值
+	// 注意：showOnlyRefundOption 依赖 systemStore 配置与 order 状态，可能在 onLoad 或配置加载后才就绪
+	const updateOrderTypeByOptions = () => {
+	  // order 尚未注入（onLoad 之前）时不做默认赋值，避免先错后改导致闪动/错误
+	  if (isNullStringOrNullOrUnDef(order.value?.status)) return
+
+	  const visibleTypes: string[] = []
+	  if (showOnlyRefundOption.value) visibleTypes.push('1')
+	  if (canShowReturnRefund.value) visibleTypes.push('2')
+
+	  const currentType = isNullStringOrNullOrUnDef(form.value?.type) ? '' : String(form.value.type)
+	  const isCurrentVisible = currentType ? visibleTypes.includes(currentType) : false
+
+	  // 用户已手动选择，且当前选择仍可见：不覆盖
+	  if (isTypeTouched.value && isCurrentVisible) return
+
+	  // 默认优先选“仅退款(1)”，否则选“退货退款(2)”
+	  const nextType = visibleTypes[0]
+	  if (!nextType) {
+	    form.value.type = undefined
+	    return
+	  }
+	  if (form.value.type !== nextType) {
+	    form.value.type = nextType
+	    // 默认类型变化时，同步刷新系统计算的退款金额
+	    setRefundAmountBySystem(refund_Status(form.value.type, order.value))
+	  }
+	}
+
+	// 监听选项可见性变化：配置/订单状态变化后重算默认 type（不覆盖用户已选择且仍有效的值）
+	watch([showOnlyRefundOption, canShowReturnRefund], () => {
+	  updateOrderTypeByOptions()
+	}, { immediate: true })
 
 
 // 表单校验状态
@@ -279,6 +300,7 @@ const onFinish = (item,index) => {
 
 // 切换售后类型（van-radio-group change）
 const radioChange = (key: string | number, e: { detail: any; }) => {
+	  if (key === 'type') isTypeTouched.value = true
   form.value[key] = e.detail
   setRefundAmountBySystem(refund_Status(form.value.type,order.value))
 }
@@ -287,6 +309,7 @@ const radioChange = (key: string | number, e: { detail: any; }) => {
 const onRadioCellClick = (key: string | number, event:any) => {
   const {name:radioVal} = event?.currentTarget?.dataset;
   if(!isNullStringOrNullOrUnDef(radioVal)){
+	    if (key === 'type') isTypeTouched.value = true
     form.value[key] = radioVal
     setRefundAmountBySystem(refund_Status(form.value.type,order.value))
   }
