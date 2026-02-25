@@ -110,7 +110,7 @@ export function useExamSystemVar(){
             examSystemVarReactive.liveCommentSendIntervalTime = Number(liveCommentSendIntervalTimeResp.value)
             examSystemVarReactive.isOpenExclusive = isOpenExclusiveRef.value
             examSystemVarReactive.streamPlaybackMode = streamPlaybackModeResp.value
-            examSystemVarReactive.isShowWatermark = showVideoWatermarkResp.value
+            examSystemVarReactive.isShowWatermark = showVideoWatermarkResp?.value || false
             return true
         }
         catch(e){

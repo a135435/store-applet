@@ -26,6 +26,16 @@ export function useExamStat(){
             progress
         }
     }
+    function resetExamState(){
+        isVideoEndOnThisTurn.value = false
+        nowVideoTimeRef.value = 0
+        isShowAnnouncementRef.value = false
+        videoInitProgressRef.value = {
+            isInit:false,
+            progress:0
+        }
+    }
+
     return {
         isVideoEndOnThisTurn,
         nowVideoTimeRef,
@@ -34,6 +44,7 @@ export function useExamStat(){
         setVideoEndOnThisTurn,
         setNowVideoTimeRef,
         setIsShowAnnouncementRef,
-        setVideoInitProgressRef
+        setVideoInitProgressRef,
+        resetExamState
     }
 }

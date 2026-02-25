@@ -262,7 +262,8 @@ const {
     isVideoEndOnThisTurn,
     setVideoEndOnThisTurn,
     setNowVideoTimeRef,
-    setVideoInitProgressRef
+    setVideoInitProgressRef,
+    resetExamState
 } = useExamStat()
 
 
@@ -335,6 +336,9 @@ const jMediaFSClassComputed = computed(()=>{
 })
 
 watch(()=>[props.src,courseDetailReactive.vodFileId],(newVal)=>{
+    // 重置考试状态，确保切换视频时不会继承之前的状态
+    resetExamState()
+    
     let timer
     mediaSrcRef.value = newVal[0]
     nextTick(()=>{
