@@ -493,6 +493,9 @@ onMounted(async ()=>{
             //     examAnswerStatusReactive.isCanAnswer = true
             // }
         }
+    } else {
+        // 如果不需要完成播放就能答题，则直接设置为可以答题
+        examAnswerStatusReactive.isCanAnswer = true
     }
     if(courseDetailReactive.gmQrcodeImgUrl && courseDetailReactive.isNewMember && examSystemVarReactive.isShowExamMgrInfo){
         openQRPopup()
