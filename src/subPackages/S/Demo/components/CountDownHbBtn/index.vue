@@ -398,8 +398,8 @@ const countDownHbCallback = async () => {
 			if (resp) {
 				const watchSeconds = Number(resp)
 				let _timeDifference = Math.round(currentHb.value.hbReceiveTime) - watchSeconds
-				// 如果领取时长红包的时候，离时长时间小于1分钟，就给他添加时间差作为锚点数据
-				if (_timeDifference <= 60 && _timeDifference > 0) {
+				// 如果领取时长红包的时候，离时长时间小于3分钟，就给他添加时间差作为锚点数据
+				if (_timeDifference <= 180 && _timeDifference > 0) {
 					sendSeconds = _timeDifference
 				}
 			}
