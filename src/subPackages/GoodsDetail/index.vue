@@ -428,7 +428,7 @@ onShareAppMessage((res) => {
 		title,
 		desc: '',
 		imageUrl: tempGoodsInfo.value.path,
-    path: currentPage.$page.fullPath + `&sharingInfo=${sharingInfo.value}`,
+    path: `/${currentPage.route}?sharingInfo=${sharingInfo.value}&id=${detailId.value}&isIntegral=${existIntegral.value}`,
 	}
 })
 watch(() => token.value, () => {
