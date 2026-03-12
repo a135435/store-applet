@@ -113,6 +113,8 @@
         title="开始提交"
     ></JAnswerNoticePopup> -->
     <JPopupMobile v-model:show="popupStatusMobile.show" :isCanClose="popupStatusMobile.isCanClose"></JPopupMobile>
+    <!-- 隐私结果页面：当用户处于审核状态或无权限时显示 -->
+    <JPrivacyResult v-if="isShowPrivacyResultRef" />
     <JLoadingWrapper style="height:100%;width:100%;" :show="isExamDetailLoadingRef" contentId="exam-wrapper">
         <div style="height:100%;width:100%;">
         <CourseExamStyleView
@@ -166,6 +168,8 @@ import JPopupNoticeNew from "@/subPackages/S/components/JPopupNoticeNew/index.vu
 import JPointsNoticeV2 from "@/subPackages/S/components/JPointNoticeV2/index.vue";
 import JAnswerPointAndHbPopup from "@/subPackages/S/components/JAnswerPointAndHbPopup/index.vue";
 import JPopupMobile from "@/subPackages/S/components/JPopupMobile/index.vue";
+// 隐私结果组件：用于会员审核状态的统一提示页面
+import JPrivacyResult from "@/subPackages/S/components/JPrivacyResult/index.vue";
 import { RoomStyleEnum,CourseStatusEnum } from "./type"
 import CourseExamStyleView from "./views/CourseExamStyleView/index.vue"
 import StreamRoomStyleView from "./views/StreamRoomStyleView/index.vue"
@@ -312,6 +316,9 @@ const popupStatusMobile = reactive({
     show:false,
     isCanClose:false
 })
+
+// 控制是否显示隐私结果页面（用于会员审核状态）
+const isShowPrivacyResultRef = ref(false)
 
 const popupStatusQRcode = reactive({
     show:false,
@@ -887,18 +894,10 @@ watch(()=>courseDetailReactive.status,(newVal)=>{
             popupStatusReactive.title=`您已被关进小黑屋，${examSystemVarReactive.isShowExamMgrInfo?'请联系客服':'请联系后台'}解除限制`
             newPopupReactive.show = true
             break;
-        case CourseStatusEnum.noAuth: 
-            popupStatusReactive.isCanClose = false
-            popupStatusReactive.type = JPopupNoticeTypeEnum.noAuth
-            // popupStatusReactive.show = true
-            newPopupReactive.show = true
-            if(userStore.userInfo.type == RoleTypeEnum.Admin || userStore.userInfo.type == RoleTypeEnum.Dealer){
-                popupStatusReactive.title = userStore.userInfo.type == RoleTypeEnum.Admin?'当前归属经销商被禁用':'当前您已被禁用'
-            }
-            else{
-                popupStatusReactive.content = examSystemVarReactive.isShowExamMgrInfo?`请联系客服[ ${courseDetailReactive.gmName} ]解除限制!`:''
-            }
-
+        // 无权限状态：显示隐私结果页面，不再显示弹窗
+        case CourseStatusEnum.noAuth:
+            isShowPrivacyResultRef.value = true
+            uni.setNavigationBarTitle({ title: '参与结果' })
             break;
         case CourseStatusEnum.expriration:
             popupStatusReactive.isCanClose = false
@@ -912,18 +911,15 @@ watch(()=>courseDetailReactive.status,(newVal)=>{
             popupStatusReactive.content = `当前链接有效期到\r\n${courseDetailReactive.linkExpireDate}\r\n请联系客服`
             popupStatusReactive.show = true
             break;
+        // 非会员状态：显示隐私结果页面，不再显示弹窗
         case CourseStatusEnum.notMember:
-            popupStatusReactive.isCanClose = false
-            popupStatusReactive.type = JPopupNoticeTypeEnum.notMember
-            popupStatusReactive.show = true
+            isShowPrivacyResultRef.value = true
+            uni.setNavigationBarTitle({ title: '参与结果' })
             break;
+        // 待审核状态：显示隐私结果页面，不再显示弹窗
         case CourseStatusEnum.notConfirm:
-            popupStatusReactive.isCanClose = false
-            popupStatusReactive.type = JPopupNoticeTypeEnum.notConfirm
-            // popupStatusReactive.show = true
-            // popupStatusReactive.content = examSystemVarReactive.isShowExamMgrInfo?`已为您[ ${userStore.userInfo.name} ]提交会员申请，请联系管理员[ ${courseDetailReactive.gmName} ]审核!`:`已为您[ ${userStore.userInfo.name} ]提交会员申请`
-            popupStatusReactive.title = '已提交申请，请联系客服'
-            newPopupReactive.show = true
+            isShowPrivacyResultRef.value = true
+            uni.setNavigationBarTitle({ title: '参与结果' })
             break;
         case CourseStatusEnum.groupMgrDeleted:
             popupStatusReactive.isCanClose = false
