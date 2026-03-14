@@ -1,19 +1,19 @@
 import { JRequest } from "@/services/index"
 // import type { CourseStatusEnum } from "@/pages/S/Demo/type";
-import {getDPUrl, sPlatformUrl} from "@/utils/S/urlUtils";
+import { getDPUrl, sPlatformUrl } from "@/utils/S/urlUtils";
 import { transExamUrl } from "@/utils/commonUtils-stream";
 
 
 import { useLocalTimeCalibration } from "@/hooks/useLocalTimeCalibration";
 import { createPoolLink, judgeExpireSecond } from "@/utils/poolUtils-stream";
 import { convertToISO8601CST } from "@/utils/dateUtil";
-import {useUserStoreWithoutSetup} from "@/stores/S/user";
+import { useUserStoreWithoutSetup } from "@/stores/S/user";
 import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user";
 
 const userStore = useUserStoreWithoutSetup()
 const user_Store = useUserInfoStoreWithoutSetup();
 const { calcDiff } = useLocalTimeCalibration()
-const enum StreamApi{
+const enum StreamApi {
     getLiveList = "/applet/live/getCourse",
     getLiveListV2 = "/applet/live/getCourseV2",
     getLiveDetail = "/applet/live/answerDetail",
@@ -44,17 +44,18 @@ const enum StreamApi{
     getCourseDeal = "/applet/dealer-statdata/findCourseDealerList",
     getLiveSurveyData = "/applet/dealer-statdata/liveSurveyData",
     getLiveSurveyDataV2 = "/applet/dealer-statdata/liveSurveyDataV2",
-    generatePoster="/applet/course/generatePoster",
+    generatePoster = "/applet/course/generatePoster",
     getCourseDetailById = "/applet/course/courseDetail",
-    generateMallPoster="/applet/course/generateMallPoster",
-    generateShareLink="/applet/course/generateLink",
-    generateShareLinkV2="/applet/course/generateLinkV2",
-    getListColumnName= "/wxappEntity/listColumnName",
+    generateMallPoster = "/applet/course/generateMallPoster",
+    generateShareLink = "/applet/course/generateLink",
+    generateShareLinkV2 = "/applet/course/generateLinkV2",
+    getListColumnName = "/wxappEntity/listColumnName",
     getAppletLinkV4 = "/create/appletLinkV4",
     getInfoLogin = "/info/getInfoLogin",
     hbCountdown = '/applet/hbCountdown', // 红包倒计时
     receiveTimeHb = '/applet/receiveTimeHb', // 领取时长红包
     firstFinish = '/applet/course/fakeLive/firstFinish', // 录播时，如果首次达到完播条件，则请求该接口
+    descUrl = '/info/descUrl', // 加密h5 url 参数
 }
 export function getDealerConfig(dealerId: string) {
     let _dealerId
@@ -70,73 +71,73 @@ export function getDealerConfig(dealerId: string) {
     });
 }
 
-interface CourseShareInfo{
+interface CourseShareInfo {
     /**分享链接 */
     link,
     /**距离课程结束的最大有效期 */
     maxVaild
 }
 
-export async function createCourseShareInfo(id:string,validTime:number){
-    const params = validTime ? {id,validTime} : {id}
-    return new Promise<CourseShareInfo>((resolve,reject)=>{
+export async function createCourseShareInfo(id: string, validTime: number) {
+    const params = validTime ? { id, validTime } : { id }
+    return new Promise<CourseShareInfo>((resolve, reject) => {
         JRequest.get<string>({
             url: sPlatformUrl(StreamApi.generateShareLinkV2),
-            params:{
+            params: {
                 ...params,
                 groupMgrId: user_Store?.userInfo?.purchasingPlaceOrderId
             }
         })
-        .then(async(link)=>{
-            try{
-                const resp = await getCourseDetailById(id,true)
-                calcDiff(Number(resp.timestamp))
-                const courseDetail = resp.data
-                const courseEndTimestamp = new Date(convertToISO8601CST(courseDetail.playType === 0? courseDetail.playEndTime : courseDetail.liveStreamingEnd)).getTime()
-                const maxVaild = judgeExpireSecond(courseEndTimestamp,validTime)
-                resolve({
-                    link,
-                    maxVaild
-                })
-            }
-            catch(e){
-                reject(e)
-            }
-        })
-        .catch(err=>{
-            reject(err)
-        })
+            .then(async (link) => {
+                try {
+                    const resp = await getCourseDetailById(id, true)
+                    calcDiff(Number(resp.timestamp))
+                    const courseDetail = resp.data
+                    const courseEndTimestamp = new Date(convertToISO8601CST(courseDetail.playType === 0 ? courseDetail.playEndTime : courseDetail.liveStreamingEnd)).getTime()
+                    const maxVaild = judgeExpireSecond(courseEndTimestamp, validTime)
+                    resolve({
+                        link,
+                        maxVaild
+                    })
+                }
+                catch (e) {
+                    reject(e)
+                }
+            })
+            .catch(err => {
+                reject(err)
+            })
     })
 }
 
-export function generateShareLink(id:string,validTime:number,scene=1){
-    const params = validTime ? {id,validTime} : {id}
-    return new Promise<string>((resolve,reject)=>{
+export function generateShareLink(id: string, validTime: number, scene = 1) {
+    const params = validTime ? { id, validTime } : { id }
+    return new Promise<string>((resolve, reject) => {
         JRequest.get<string>({
             url: StreamApi.generateShareLinkV2,
-            params:{
+            params: {
                 ...params,
                 groupMgrId: user_Store?.userInfo?.purchasingPlaceOrderId
             }
-        }).then(async(link)=>{
+        }).then(async (link) => {
             let _link = link
-            try{
-                const resp = await getCourseDetailById(id,true)
+            try {
+                const resp = await getCourseDetailById(id, true)
                 calcDiff(Number(resp.timestamp))
                 const courseDetail = resp.data
-                const courseEndTimestamp = new Date(convertToISO8601CST(courseDetail.playType === 0? courseDetail.playEndTime : courseDetail.liveStreamingEnd)).getTime()
-                const maxVaild = judgeExpireSecond(courseEndTimestamp,validTime)
-                const poolLink = await createPoolLink(scene,_link,maxVaild)
+                const courseEndTimestamp = new Date(convertToISO8601CST(courseDetail.playType === 0 ? courseDetail.playEndTime : courseDetail.liveStreamingEnd)).getTime()
+                const maxVaild = judgeExpireSecond(courseEndTimestamp, validTime)
+                const poolLink = await createPoolLink(scene, _link, maxVaild)
                 resolve(transExamUrl(poolLink))
             }
-            catch(e){
+            catch (e) {
                 reject(`中台链接异常:${e}`)
                 // resolve(transExamUrl(_link))
             }
         })
-        .catch(err=>{
-            reject(err)
-        })
+            .catch(err => {
+                reject(err)
+            })
     })
     // return defHttp.get<string>({
     //     url: CourseApi.generateShareLink,
@@ -144,7 +145,7 @@ export function generateShareLink(id:string,validTime:number,scene=1){
     // });
 }
 
-export interface GeneratePosterResponse{
+export interface GeneratePosterResponse {
     baseImage: string
     link: string
     qrcodeHeight: string
@@ -153,7 +154,7 @@ export interface GeneratePosterResponse{
     ycoordinate: string
 }
 
-export interface GenerateProPosterResponse{
+export interface GenerateProPosterResponse {
     stoProductImg: string
     stoProductName: string
     groupMgrImg: string
@@ -161,25 +162,25 @@ export interface GenerateProPosterResponse{
     mallQrCodePath: string
 }
 
-export function generatePoster(id:string){
+export function generatePoster(id: string) {
     return JRequest.get<GeneratePosterResponse>({
         url: sPlatformUrl(StreamApi.generatePoster),
-        params:{
+        params: {
             id
         }
     });
 }
 
-export function generateProPoster(id:string){
+export function generateProPoster(id: string) {
     return JRequest.get<GenerateProPosterResponse>({
         url: StreamApi.generateMallPoster,
-        params:{
+        params: {
             id
         }
     });
 }
 
-export interface GetCourseDetailResponse{
+export interface GetCourseDetailResponse {
     /**营期名称 */
     campName: string,
     /**录播视频CDN路径 */
@@ -187,7 +188,7 @@ export interface GetCourseDetailResponse{
     /**课程ID */
     courseId: string,
     createTime: string,
-    img:  string,
+    img: string,
     mediaPath: string,
     periodName: string,
     playEndTime: string,
@@ -197,16 +198,16 @@ export interface GetCourseDetailResponse{
     studentCount: number,
     title: string,
     videoEntityId: string,
-    appletQuestionDtos:Array<{
-        questionTitle:string,
-        questionAnswerDTOS:Array<{
+    appletQuestionDtos: Array<{
+        questionTitle: string,
+        questionAnswerDTOS: Array<{
             createTime: string,
-            id:  string,
+            id: string,
             isCorrect: 0 | 1
-            name:  string,
-            number:  'A'|'B'|'C'|'D',
-            questionId:  string,
-            updateTime:  string,
+            name: string,
+            number: 'A' | 'B' | 'C' | 'D',
+            questionId: string,
+            updateTime: string,
         }>
     }>,
     //观看风格。1=简约课程；2=直播间
@@ -226,31 +227,31 @@ export interface GetCourseDetailResponse{
     //否自动播放。1=自动播放；0=不自动播放，默认1
     frontAutoplay: 0 | 1,
     //完播百分比
-    periodPercent:number
+    periodPercent: number
 }
 
-export function getCourseDetailById(id:string,isReturnRawResponse:boolean = false){
+export function getCourseDetailById(id: string, isReturnRawResponse: boolean = false) {
     return JRequest.post<GetCourseDetailResponse>({
         url: sPlatformUrl(`${StreamApi.getCourseDetailById}?id=${id}`),
-        requestConfig:{
-            isReturnRawResponse:isReturnRawResponse
+        requestConfig: {
+            isReturnRawResponse: isReturnRawResponse
         }
         // params:{}
     });
 }
 
-interface GetCoursePageParams{
-    data:{
-        showTime?:string,
-        playStatus?:string,
-        menuTab?:number,
-        campId?:string,
-        periodId?:string,
+interface GetCoursePageParams {
+    data: {
+        showTime?: string,
+        playStatus?: string,
+        menuTab?: number,
+        campId?: string,
+        periodId?: string,
     },
-    pageVO:PageVOType
+    pageVO: PageVOType
 }
 
-export function getLiveList(params:GetCoursePageParams) {
+export function getLiveList(params: GetCoursePageParams) {
     return JRequest.post({
         url: sPlatformUrl(StreamApi.getLiveListV2),
         params: {
@@ -267,22 +268,22 @@ export function getLiveList(params:GetCoursePageParams) {
     });
 }
 
-interface GetSurveyParams{
-    data:{
-        surveyType?:number,
-        campId?:string,
-        campPeriodId?:string,
-        dateRangeType?:number,
-        courseStatus?:string,
-        courseIds?:Array,
+interface GetSurveyParams {
+    data: {
+        surveyType?: number,
+        campId?: string,
+        campPeriodId?: string,
+        dateRangeType?: number,
+        courseStatus?: string,
+        courseIds?: Array,
     },
 }
 
-export function getStreamStatistics(params:GetSurveyParams){
-    console.log("user_Store===>",user_Store)
+export function getStreamStatistics(params: GetSurveyParams) {
+    console.log("user_Store===>", user_Store)
     return JRequest.post({
         url: sPlatformUrl(StreamApi.getLiveSurveyDataV2),
-        params:{
+        params: {
             data: {
                 ...params,
                 gmId: user_Store?.userInfo?.purchasingPlaceOrderId
@@ -292,34 +293,34 @@ export function getStreamStatistics(params:GetSurveyParams){
 }
 
 
-export function getCampList(params:GetCoursePageParams){
+export function getCampList(params: GetCoursePageParams) {
     return JRequest.post({
         url: sPlatformUrl(StreamApi.getCampOfLiveCourseV2),
-        params:{
-            data:{
-                showTime:params.data.showTime,
-                playStatus:params.data.playStatus,
-                menuTab:params.data.menuTab,
+        params: {
+            data: {
+                showTime: params.data.showTime,
+                playStatus: params.data.playStatus,
+                menuTab: params.data.menuTab,
                 ...params.data,
                 groupMgrId: user_Store?.userInfo?.purchasingPlaceOrderId
             },
-            pageVO:params.pageVO
+            pageVO: params.pageVO
 
         }
     });
 }
 
-export function pageOperationPeriod(params:GetCoursePageParams){
+export function pageOperationPeriod(params: GetCoursePageParams) {
     return JRequest.post({
         url: sPlatformUrl(StreamApi.getPeriodOfLiveCourse),
-        params:{
-            data:{
-                showTime:params.data.showTime,
-                playStatus:params.data.playStatus,
-                menuTab:params.data.menuTab,
-                campId:params.data.campId,
+        params: {
+            data: {
+                showTime: params.data.showTime,
+                playStatus: params.data.playStatus,
+                menuTab: params.data.menuTab,
+                campId: params.data.campId,
             },
-            pageVO:params.pageVO
+            pageVO: params.pageVO
 
         }
     });
@@ -864,29 +865,45 @@ export async function getAppletLinkV4(params) {
         params,
         requestConfig: {
             isQueryParams: true,
-            extendHeaders:{
+            extendHeaders: {
                 // ['x-referer']:userStore.officialState,
-                ['x-referer']:userStore.officialState.domain
+                ['x-referer']: userStore.officialState.domain
             },
         },
     })
 }
-export async function getInfoLogin() {
+export async function getInfoLogin(params) {
     return JRequest.get({
         url: getDPUrl(StreamApi.getInfoLogin),
         requestConfig: {
             isQueryParams: true,
-            extendHeaders:{
+            extendHeaders: {
                 // ['x-referer']:userStore.officialState,
-                ['x-referer']:userStore.officialState.domain
+                ['x-referer']: userStore.officialState.domain
             },
         },
     })
 }
-export async function GetShareLink( params) {
+
+// 加密H5 参数
+export async function getDescUrl(params: any) {
+    return JRequest.post({
+        url: getDPUrl(StreamApi.descUrl),
+        params,
+        requestConfig: {
+            extendHeaders: {
+                // ['x-referer']:userStore.officialState,
+                ['x-referer']: userStore.officialState.domain
+            },
+        },
+    })
+}
+
+
+export async function GetShareLink(params) {
     return JRequest.get({
         url: sPlatformUrl(StreamApi.generateShareLinkV2),
-        params:{
+        params: {
             ...params,
             groupMgrId: user_Store?.userInfo?.purchasingPlaceOrderId
         }
@@ -894,7 +911,7 @@ export async function GetShareLink( params) {
 }
 
 /** 红包倒计时*/
-export function hbCountdownRequestPost(params:any){
+export function hbCountdownRequestPost(params: any) {
     return JRequest.post({
         url: sPlatformUrl(StreamApi.hbCountdown),
         params
@@ -902,7 +919,7 @@ export function hbCountdownRequestPost(params:any){
 }
 
 /** 领取时长红包*/
-export function receiveTimeHbRequestPost(params:any){
+export function receiveTimeHbRequestPost(params: any) {
     return JRequest.post({
         url: sPlatformUrl(StreamApi.receiveTimeHb),
         params
@@ -913,12 +930,12 @@ export function receiveTimeHbRequestPost(params:any){
  * 录播时，如果首次达到完播条件，则请求该接口。后端在将在课程详情的courseFirstFinishStatus 设为 true
  * @param courseId
  */
-export function firstFinishRecordCourse(courseId:string){
+export function firstFinishRecordCourse(courseId: string) {
     return JRequest.get({
         url: sPlatformUrl(StreamApi.firstFinish),
-        params:{courseId},
-        requestConfig:{
-            isQueryParams:true
+        params: { courseId },
+        requestConfig: {
+            isQueryParams: true
         }
     });
 }
@@ -932,29 +949,29 @@ const enum StreamCouponApi {
 }
 
 /** 录播/回放优惠券列表 */
-export function getReplayCouponListRequest(params){
+export function getReplayCouponListRequest(params) {
     return JRequest.get({
         url: sPlatformUrl(StreamCouponApi.getReplayCouponList),
         params,
-        requestConfig:{
-            isQueryParams:true
+        requestConfig: {
+            isQueryParams: true
         }
     });
 }
 
 /** 直播间优惠券列表 */
-export function getLiveCouponListRequest(params){
+export function getLiveCouponListRequest(params) {
     return JRequest.get({
         url: sPlatformUrl(StreamCouponApi.getLiveCouponList),
         params,
-        requestConfig:{
-            isQueryParams:true
+        requestConfig: {
+            isQueryParams: true
         }
     });
 }
 
 /** 领取直播间优惠券 */
-export function receiveLiveCouponRequest(params){
+export function receiveLiveCouponRequest(params) {
     return JRequest.post({
         url: sPlatformUrl(StreamCouponApi.receiveLiveCoupon),
         params
@@ -962,7 +979,7 @@ export function receiveLiveCouponRequest(params){
 }
 
 /** 领取录播/回放优惠券 */
-export function receiveReplayCouponRequest(params){
+export function receiveReplayCouponRequest(params) {
     return JRequest.post({
         url: sPlatformUrl(StreamCouponApi.receiveReplayCoupon),
         params

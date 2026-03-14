@@ -1,6 +1,6 @@
 <template>
   <web-view :src="srcRef" @message='handleMessage'></web-view>
-  <button :open-type="state?'share':''"></button>
+  <button :open-type="state ? 'share' : ''"></button>
 </template>
 <script setup lang="ts">
 import { useUserStoreWithoutSetup } from "@/stores/S/user";
@@ -8,11 +8,12 @@ import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user";
 import { isArray, isObject } from "@/utils/isUtils";
 import { CacheConfig } from "@/utils/S/cache/config";
 import { createCacheStorage } from "@/utils/S/cache/storage";
-import {onLoad, onShareAppMessage, onShow} from "@dcloudio/uni-app";
-import { ref,onMounted } from "vue";
-import { redirectTo,navigateTo } from "@/routes/utils/navigateUtils";
+import { onLoad, onShareAppMessage, onShow } from "@dcloudio/uni-app";
+import { ref, onMounted } from "vue";
+import { redirectTo, navigateTo } from "@/routes/utils/navigateUtils";
 import { RouteName } from "@/routes/enums/routeNameEnum";
 import { encryption } from "@/utils/S/crypto";
+import { getDescUrl } from "@/services/api/S";
 let srcRef = ref('')
 let state = ref('')
 const userStore = useUserStoreWithoutSetup()
@@ -55,7 +56,7 @@ function handleMessage(e) {
   }
 }
 
-onLoad((e)=>{
+onLoad((e) => {
   userColumn.value = e.userColumn || ''
 })
 
@@ -72,6 +73,7 @@ onShareAppMessage(() => {
   })
   return { promise }
 })
+
 onShow((options) => {
   console.log('webview onShow')
   const appId = userStore.officialState.appId
@@ -81,10 +83,24 @@ onShow((options) => {
   if (options?.pay === 'true') {
     return;
   }
-  let mobile = (storeUserInfo.userInfo?.mobileEncrypt || userStore.userInfo?.encryptMobile) 
-  ? `&mobile=${storeUserInfo.userInfo.mobileEncrypt || userStore.userInfo.encryptMobile}`
-  : '';
-  srcRef.value = `${userStore.officialState.subDomain?userStore.officialState.subDomain:userStore.officialState.domain}/c?state=${userStore.officialState.state}&token=${userStore.token}${mobile}`
-  state.value = userStore.officialState.state
+  let _mobile = (storeUserInfo.userInfo?.mobileEncrypt || userStore.userInfo?.encryptMobile)
+    ? `${storeUserInfo.userInfo.mobileEncrypt || userStore.userInfo.encryptMobile}`
+    : '';
+
+  let _state = userStore.officialState.state
+  let _token = userStore.token
+
+  getDescUrl({
+    state: _state,
+    token: _token,
+    mobile: _mobile,
+  }).then((res) => {
+    console.log('getDescUrl', res)
+    srcRef.value = `${userStore.officialState.subDomain ? userStore.officialState.subDomain : userStore.officialState.domain}/c?desc=${res.key}`
+    state.value = _state
+  }).finally(() => {
+    console.log('finally')
+  })
+
 })
 </script>
