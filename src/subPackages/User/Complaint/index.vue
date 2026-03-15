@@ -1,5 +1,6 @@
 <template>
     <view class="complaint-page">
+        <view class="label" style="font-size: 24rpx;margin-bottom: 24rpx;">此投诉为本小程序自有投诉渠道，非微信官方投诉渠道</view>
         <!-- 联系方式 -->
         <view class="form-item">
             <view class="label">联系方式：</view>
