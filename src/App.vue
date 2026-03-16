@@ -31,7 +31,34 @@ import { CacheConfig } from "./utils/S/cache/config";
 import { afterLogin, miniAppLoginFn } from "./utils/S/accountUtils";
 import { useUserStoreWithoutSetup } from "./stores/S/user";
 import {getDPStateDetail} from "@/services/api/S/dp";
+// #ifdef MP-WEIXIN
+const updateManager = wx.getUpdateManager()
 
+updateManager.onCheckForUpdate(function (res) {
+  // 请求完新版本信息的回调
+  console.log(res.hasUpdate)
+})
+
+updateManager.onUpdateReady(function () {
+  wx.showModal({
+    title: '更新提示',
+    content: '新版本已经准备好，是否重启应用？',
+    success(res) {
+      if (res.confirm) {
+        // 新的版本已经下载好，调用 applyUpdate 应用新版本并重启
+        updateManager.applyUpdate()
+      }
+    },
+  })
+})
+
+// 下载失败
+updateManager.onUpdateFailed(function () {
+  uni.showToast({
+    title: '检测到有新版本，如需体验完整功能，请删除小程序重新进入',
+    icon: 'none',
+  })
+})
 const {navigationListRef, loadNavigationConfig } = useTabbar()
 const { getPayStatusFn } = UserPayment();
 const sgUserStore = useUserStoreWithoutSetup();
