@@ -37,22 +37,26 @@ onShow((options)=>{
   const appId = userStore.officialState.appId
   console.log(appId)
   console.log(userStore.officialState.officalAuthMap)
-  if(isObject(userStore.officialState.officalAuthMap) && Object.keys(userStore.officialState.officalAuthMap[appId]).length){
-    const oauthList = userStore.officialState.officalAuthMap[appId]
-    const oauthUrl = oauthList[getRandomValByRange(0, oauthList.length - 1)]
-    const timestamp = new Date().getTime().toString()
-    const lastDigit = parseInt(timestamp[timestamp.length - 1])
-    const oauthLink = `${oauthUrl}/${authNameList[lastDigit]}.html?state=${base64Encode(JSON.stringify({
-      i:appId,
-      p:``,
-    }))}`
-    console.log(oauthLink)
-    srcRef.value = oauthLink
-    return
-  }
-  else{
-    srcRef.value = `${userStore.officialState.domain}/mc?state=${userStore.officialState.state}`
-    return
+  try {
+    if(isObject(userStore.officialState.officalAuthMap) && Object.keys(userStore.officialState.officalAuthMap[appId]).length){
+      const oauthList = userStore.officialState.officalAuthMap[appId]
+      const oauthUrl = oauthList[getRandomValByRange(0, oauthList.length - 1)]
+      const timestamp = new Date().getTime().toString()
+      const lastDigit = parseInt(timestamp[timestamp.length - 1])
+      const oauthLink = `${oauthUrl}/${authNameList[lastDigit]}.html?state=${base64Encode(JSON.stringify({
+        i:appId,
+        p:``,
+      }))}`
+      console.log(oauthLink)
+      srcRef.value = oauthLink
+      return
+    }
+    else{
+      srcRef.value = `${userStore.officialState.domain}/mc?state=${userStore.officialState.state}`
+      return
+    }
+  }catch (error) {
+    console.log("webView error==>", error)
   }
 })
 </script>
