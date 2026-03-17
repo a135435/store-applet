@@ -31,41 +31,52 @@ export function useSgLogin() {
     console.log('sgLogin', miniProgramState);
     try {
       if (!miniProgramState) {
-        throw new Error('no state')
+        throw new Error('state参数为空')
       }
       else {
         userStore.setMiniProgramState(miniProgramState)
         const SaStorage = createCacheStorage(CacheConfig.SApi)
         const splitArray = miniProgramState.split('_')
         if (miniProgramState.startsWith('QrLink_')) {
-          const {scene,state,settingJson:{api,m,subDomain,...officalAuthMap},qwCode,relationJumpAppletJson,csNo} = await getDPStateDetail(miniProgramState)
-          const dpStorage = createCacheStorage(CacheConfig.DPConfig)
-          console.log('data===>', {
-            state,
-            miniProgramState,
-            api,
-            m,
-            qwCode,
-            scene,
-            officalAuthMap,
-            subDomain,
-            relationJumpAppletJson,
-            csNo
-          });
+          try {
+            let dpStateDetail
+            try {
+              dpStateDetail = await getDPStateDetail(miniProgramState)
+            } catch (e) {
+              throw new Error(`接口 [getDPStateDetail] 报错: ${e instanceof Error ? e.message : String(e)}`)
+            }
+            
+            const {scene,state,settingJson:{api,m,subDomain,...officalAuthMap},qwCode,relationJumpAppletJson,csNo} = dpStateDetail
+            const dpStorage = createCacheStorage(CacheConfig.DPConfig)
+            console.log('data===>', {
+              state,
+              miniProgramState,
+              api,
+              m,
+              qwCode,
+              scene,
+              officalAuthMap,
+              subDomain,
+              relationJumpAppletJson,
+              csNo
+            });
 
-          dpStorage.set({
-            state,
-            miniProgramState,
-            api,
-            m,
-            qwCode,
-            scene,
-            officalAuthMap,
-            subDomain,
-            relationJumpAppletJson,
-            csNo
-          })
-          SaStorage.set('dp')
+            dpStorage.set({
+              state,
+              miniProgramState,
+              api,
+              m,
+              qwCode,
+              scene,
+              officalAuthMap,
+              subDomain,
+              relationJumpAppletJson,
+              csNo
+            })
+            SaStorage.set('dp')
+          } catch (e) {
+            throw e
+          }
         }
         else {
           if (splitArray[1]) {
@@ -114,15 +125,14 @@ export function useSgLogin() {
         }
       }
       catch (e) {
-        return Promise.reject(e);
         console.log('e=================', e);
-
+        return Promise.reject(e);
       }
 
     }
     catch (e) {
-       return Promise.reject(e);
       console.log('e2=================', e);
+      return Promise.reject(e);
     }
   }
   async function handleAfterLogin() {
@@ -193,15 +203,17 @@ export function useSgLogin() {
       storeUserInfo.setUnionId(userInfo.encryptUnionId)
       storeUserInfo.setToken(userInfo.token)
     } catch (error) {
-      throw new Error(error)
+      throw new Error(`获取商城token失败: ${error instanceof Error ? error.message : String(error)}`)
     }
   }
   async function convertActualState(miniProgramState: string) {
     try {
       let actualStateResp
       const dpStorage = createCacheStorage(CacheConfig.DPConfig)
+      const dpStorageCache = dpStorage.get() || {}
+      const apiInfo = dpStorageCache.api || '未知API'
+      
       if (miniProgramState.startsWith('QrLink_')) {
-        const dpStorageCache = dpStorage.get() || {}
         actualStateResp = {
           isDPMode: true,
           state: dpStorageCache.state,
@@ -215,21 +227,41 @@ export function useSgLogin() {
         }
       }
       else if (miniProgramState.startsWith('sg_')) {
-        actualStateResp = await getActualState(miniProgramState)
+        try {
+          actualStateResp = await getActualState(miniProgramState)
+        } catch (e) {
+          throw new Error(`接口 [getActualState] 报错: ${e instanceof Error ? e.message : String(e)}，API: ${apiInfo}`)
+        }
 
       }
-      if (actualStateResp.state == 'null' || !actualStateResp.state) {
-        throw new Error('state is null')
+      else {
+        throw new Error(`无效的state格式，API: ${apiInfo}`)
       }
+      
+      if (!actualStateResp) {
+        throw new Error(`获取actualState失败，API: ${apiInfo}`)
+      }
+      
+      if (actualStateResp.state == 'null' || !actualStateResp.state) {
+        throw new Error(`state值为空，API: ${apiInfo}`)
+      }
+      
       try {
-        const stateResp = await getOfficialState(actualStateResp.state)
-         if(!isObject(stateResp)){
-                uni.showToast({
-                  title:  "课程已过期，请重新生成",
-                  icon: "none",
-                });
-                return Promise.reject("课程已过期，请重新生成");
-              }
+        let stateResp
+        try {
+          stateResp = await getOfficialState(actualStateResp.state)
+        } catch (e) {
+          throw new Error(`接口 [getOfficialState] 报错: ${e instanceof Error ? e.message : String(e)}，API: ${apiInfo}`)
+        }
+        
+        if(!isObject(stateResp)){
+          uni.showToast({
+            title:  "课程已过期，请重新生成",
+            icon: "none",
+          });
+          return Promise.reject(`课程已过期，请重新生成，API: ${apiInfo}`);
+        }
+        
         const {
           id,
           wxappid,
@@ -272,15 +304,16 @@ export function useSgLogin() {
           title: e || "转换实际state失败",
           icon: "none",
         });
-        throw new Error('get official state error')
+        throw e
       }
     }
     catch (e) {
+      const errorMessage = e instanceof Error ? e.message : String(e);
       uni.showToast({
-        title: e || "get state error",
+        title: errorMessage || "获取state失败",
         icon: "none",
       });
-      throw new Error('get state error')
+      throw new Error(`获取state失败: ${errorMessage}`)
     }
   }
 
