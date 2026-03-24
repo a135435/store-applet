@@ -86,9 +86,16 @@ export function useSgLogin() {
       }
       try {
         await convertActualState(miniProgramState)
-        // if(userStore.token && userStore.userInfo){
+        if(userStore.token && userStore.userInfo){
+          console.log('存在社群用户信息，直接走后续流程')
+          isShowCourseDetailRef.value = true
+          return
+        }
         try {
-          await getStoreToken()
+          if (!storeUserInfo.token) {
+            console.log('商城token为空，需要重新获取')
+            await getStoreToken()
+          }
           const result = await getIsOpenMallAuth();
           if (result.value === 'false' || !result.value) {
             isShowCourseDetailRef.value = true
@@ -110,7 +117,21 @@ export function useSgLogin() {
           else if(userStore.officialState.scene == DPScene.DealerSignup || userStore.officialState.scene == DPScene.MgrSignup){
             loginParams.stateType = 'notVerify'
           }
-          const resp = await getMallUserInfo(loginParams)
+          let resp
+          try {
+            resp = await getMallUserInfo(loginParams)
+          } catch (e) {
+            const errorMessage = e instanceof Error ? e.message : String(e)
+            if (errorMessage.includes('令牌') || errorMessage.includes('token') || errorMessage.includes('Token') || errorMessage.includes('失效') || errorMessage.includes('过期')) {
+              console.log('商城token已过期，重新获取token')
+              storeUserInfo.setToken(null)
+              await getStoreToken()
+              loginParams.token = storeUserInfo.token
+              resp = await getMallUserInfo(loginParams)
+            } else {
+              throw e
+            }
+          }
           await randomSleep(100, 150)
           await afterLogin(resp)
           await randomSleep(100, 150)
@@ -118,10 +139,7 @@ export function useSgLogin() {
         }catch (e) {
           console.log("====静默登录异常前往授权===")
           console.log(e)
-          isShowCourseDetailRef.value = false
-          navigateTo({
-            url: RouteName.SWebView,
-          });
+          throw new Error(`接口 [getMallUserInfo] 异常: ${e instanceof Error ? e.message : String(e)}`)
         }
       }
       catch (e) {

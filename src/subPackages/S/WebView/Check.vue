@@ -19,7 +19,14 @@ import { RouteName } from "@/routes/enums/routeNameEnum";
 import { getLoginCode } from '@/utils/wxSdkUtils/account';
 import { accountLogin } from '@/services/api/account';
 import { ref, onMounted, nextTick } from "vue";
-import { getWXUserInfo, isAllowDrainage, getOfficialState, refreshUserInfo,updateMemberIpInfo } from "@/services/api/S";
+import {
+  getWXUserInfo,
+  isAllowDrainage,
+  getOfficialState,
+  refreshUserInfo,
+  updateMemberIpInfo,
+  getIsOpenMallAuth
+} from "@/services/api/S";
 import { afterLogin } from "@/utils/S/accountUtils";
 // import { useOpenLoginDialog } from "../Demo/components/OpenLoginDialog/hooks/useOpenLoginDialog";
 import { onShow, onLoad } from "@dcloudio/uni-app";
@@ -92,9 +99,20 @@ onLoad(async (options) => {
             console.log(e)
             codeStorage.remove()
             authStorage.remove()
-            navigateTo({
-                url: RouteName.SWebView,
-            });
+            const result = await getIsOpenMallAuth();
+            if (result.value === 'false' || !result.value) {
+              navigateTo({
+                  url: RouteName.SWebView,
+              });
+            }else{
+              isShowCourseDetailRef.value = false
+              try{
+                await sgLogin(userStore.miniProgramState);
+              }
+              catch(e){
+                errorInfoRef.value = `${e}`;
+              }
+            }
         }
 
 
@@ -154,9 +172,20 @@ onLoad(async (options) => {
             }
         }
         else {
-            navigateTo({
+            const result = await getIsOpenMallAuth();
+            if (result.value === 'false' || !result.value) {
+              navigateTo({
                 url: RouteName.SWebView,
-            });
+              });
+            }else{
+              isShowCourseDetailRef.value = false
+              try{
+                await sgLogin(userStore.miniProgramState);
+              }
+              catch(e){
+                errorInfoRef.value = `${e}`;
+              }
+            }
         }
     }
 })
