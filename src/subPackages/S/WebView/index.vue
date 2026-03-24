@@ -43,7 +43,7 @@ onShow((options)=>{
       const oauthUrl = oauthList[getRandomValByRange(0, oauthList.length - 1)]
       const timestamp = new Date().getTime().toString()
       const lastDigit = parseInt(timestamp[timestamp.length - 1])
-      const oauthLink = `${oauthUrl}/member/member-reg.html?state=${base64Encode(JSON.stringify({
+      const oauthLink = `${oauthUrl}/member/member-reg.html?param=${base64Encode(JSON.stringify({
         i:appId,
         p:``,
       }))}`
