@@ -29,13 +29,19 @@ import { CacheConfig } from "@/utils/S/cache/config";
 import { completeUserInfo } from "@/services/api/S/account";
 import { upsgloadImg } from '@/services/api/S/system';
 import { onShow } from "@dcloudio/uni-app";
+import {useUserInfoStoreWithoutSetup} from "@/stores/modules/user";
 
 const codeStorage = createCacheStorage(CacheConfig.Code)
+const storeUserInfo = useUserInfoStoreWithoutSetup()
 const userStore = useUserStoreWithoutSetup();
 
 onShow(() => {
   userInfo.value.avatarImg = userStore.userInfo?.avatarImg || ''
   userInfo.value.nickname = userStore.userInfo?.name || ''
+  if(storeUserInfo.userInfo?.img){
+    userInfo.value.avatarImg = storeUserInfo.userInfo.img
+    newAvatarImgRef.value = userInfo.value.avatarImg
+  }
 })
 
 const userInfo = ref({
