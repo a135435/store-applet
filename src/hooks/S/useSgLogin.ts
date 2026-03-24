@@ -86,7 +86,9 @@ export function useSgLogin() {
       }
       try {
         await convertActualState(miniProgramState)
-        if(userStore.token && userStore.userInfo){
+        const authStorage = createCacheStorage(CacheConfig.Token);
+        const _token = authStorage.get("value");
+        if(_token && userStore.token && userStore.userInfo){
           console.log('存在社群用户信息，直接走后续流程')
           isShowCourseDetailRef.value = true
           return
