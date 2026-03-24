@@ -1,5 +1,5 @@
 import {JRequest} from "@/services/index"
-
+import {useUserStoreWithoutSetup} from "@/stores/S/user";
 import type { SystemVarEnum } from "@/enum/S/systemVar";
 import { sPlatformUrl } from "@/utils/S/urlUtils";
 type GetSystemVarValueResponse = {
@@ -92,3 +92,37 @@ export function getUserIpInfo(){
         }
     })
 }
+export function upsgloadImg({
+    filePath
+  }) {
+    const userStore = useUserStoreWithoutSetup()
+    const _token = userStore.token;
+    return new Promise((resolve, reject) => {
+      wx.uploadFile({
+        url: `${sPlatformUrl(SystemApi.uploadFile)}`, //仅为示例，非真实的接口地址
+        filePath: filePath,
+        name: 'file',
+        header: {
+          [import.meta.env.VITE_TOKEN_NAME]: _token
+        },
+        success(res) {
+          const data = JSON.parse(res.data)
+          if (res.statusCode != 200) {
+            reject(data)
+          }
+          else {
+            if (data.code != '200') {
+              reject(data.message || data.data)
+            }
+            else {
+              resolve(data.data)
+            }
+          }
+        },
+        
+        fail(err) {
+          reject(err)
+        }
+      })
+    })
+  }

@@ -188,4 +188,6 @@ export const enum RouteName{
     AboutUs = 'jw-store-mp-about-us',
     /** 投诉 */
     Complaint = 'jw-store-mp-complaint',
+    /** 补充信息 */
+    SupplementaryInfo = 'jw-group-mp-supplementary-info',
 }

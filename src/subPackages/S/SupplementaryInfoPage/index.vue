@@ -1,0 +1,226 @@
+<template>
+  <view class="supplementary-info-page">
+    <view class="content">
+      <button :open-type="userStore.token?'chooseAvatar':''" @chooseavatar="updateAvtar">
+          <view>
+              <van-image round width="184rpx" height="184rpx" :src="userInfo.avatarImg ? userInfo.avatarImg : AvatarImgSrc"></van-image>
+          </view>
+      </button>
+      <view class="nickname-container">
+        <text class="label">昵称</text>
+        <input  type="nickname" v-model="userInfo.nickname"  placeholder="请输入微信昵称"  class="input" />
+      </view>
+      <div  class="watch-btn"  :class="{'disabled-btn': !isFormValid || !userInfo.nickname}" @click="handleWatch()">
+        立即观看
+      </div>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { ref, computed } from 'vue';
+import { useUserStoreWithoutSetup } from '@/stores/S/user';
+import { navigateTo } from '@/routes/utils/navigateUtils';
+import { RouteName } from '@/routes/enums/routeNameEnum';
+import AvatarImgSrc from "@/static/images/user/defaultAvatar.jpg"
+import { DPScene } from "@/services/api/S/dp";
+import { createCacheStorage } from "@/utils/cache/storage";
+import { CacheConfig } from "@/utils/S/cache/config";
+import { completeUserInfo } from "@/services/api/S/account";
+import { upsgloadImg } from '@/services/api/S/system';
+import { onShow } from "@dcloudio/uni-app";
+
+const codeStorage = createCacheStorage(CacheConfig.Code)
+const userStore = useUserStoreWithoutSetup();
+
+onShow(() => {
+  userInfo.value.avatarImg = userStore.userInfo?.avatarImg || ''
+  userInfo.value.nickname = userStore.userInfo?.name || ''
+})
+
+const userInfo = ref({
+  avatarImg:'',
+  nickname: ''
+});
+
+const newAvatarImgRef = ref('')
+
+const isFormValid = computed(() => {
+  return userInfo.value.avatarImg && userInfo.value.avatarImg != 'https://thirdwx.qlogo.cn/mmopen/vi_32/5VyzJw8GtQycSjzaMvGeb1wELy5z260OYl8kXa7Mq9PicQ9gAybibFUFUAiafUDjEYiciaK8Dr2M7r6MibafZPAVbrmA/132';
+});
+
+const updateAvtar = async (e) => {
+  const image = e.detail.avatarUrl
+  userInfo.value.avatarImg = image
+  const src = await upsgloadImg({ 
+    filePath: image
+  }) as string
+  newAvatarImgRef.value = src
+}
+
+const handleWatch = async () => {
+  if(!isFormValid.value){
+    uni.showToast({
+      title: '请点击头像更新',
+      icon: "none",
+    });
+    return
+  }
+  if(!userInfo.value.nickname){
+    uni.showToast({
+      title: '请输入昵称',
+      icon: "none",
+    });
+    return
+  }
+  try {
+    uni.showLoading({
+      title: '加载中',
+    })
+    await completeUserInfo({
+      nickname: userInfo.value.nickname,
+      img: newAvatarImgRef.value
+    })
+    uni.hideLoading()
+    // 存储用户信息
+    userStore.setUserInfo({
+      ...userStore.userInfo,
+      avatarImg: userInfo.value.avatarImg,
+      name: userInfo.value.nickname
+    });
+    await getGoto()
+  } catch (error) {
+    uni.hideLoading()
+    console.error('完善用户信息失败:', error);
+  }
+};
+
+const getGoto = () => {
+  if(userStore.officialState.scene == DPScene.Course){
+    if (userStore.officialState.courseDto && userStore.officialState.courseDto.playType == 1) {
+      navigateTo({
+        url: RouteName.StoreLive,
+      });
+    } else if ((userStore.userInfo.dealerId && userStore.userInfo.groupMgrId && userStore.userInfo.groupMgrId !== '1000') || isAllowDrainageFlag) {
+      navigateTo({
+        url: RouteName.Demo,
+      });
+    }
+    else {
+      uni.showToast({
+        title: `您当前无权限观看该内容`,
+        icon: "none",
+      });
+      codeStorage.remove()
+    }
+  }
+  else if(userStore.officialState.scene == DPScene.MemberSignup || userStore.officialState.scene == DPScene.DealerSignup || userStore.officialState.scene == DPScene.MgrSignup){
+    navigateTo({
+      url: RouteName.Signup,
+    });
+    return
+  }
+}
+</script>
+
+<style lang="less" scoped>
+.supplementary-info-page {
+  width: 100%;
+  min-height: 100vh;
+  background-color: #F8F8F8;
+  padding-top: 32rpx;
+}
+
+.content {
+  display: flex;
+  box-sizing: border-box;
+  flex-direction: column;
+  align-items: center;
+  padding: 40rpx;
+  margin: 0 32rpx 32rpx 32rpx;
+  border-radius: 24rpx;
+  background-color: #FFFFFF;
+}
+
+.avatar-container {
+  width: 184rpx;
+  height: 184rpx;
+  margin-bottom: 40rpx;
+  margin-top: 20rpx;
+  .avatar {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+  }
+}
+
+
+.nickname-container {
+  width: 100%;
+  height: 88rpx;
+  background: #F8F8F8;
+  box-sizing: border-box;
+  margin: 0 40rpx 40rpx 40rpx;
+  display: flex;
+  align-items: center;
+  padding: 0 30rpx;
+  border-radius: 24rpx;
+  font-weight: bold;
+  .label {
+    font-size: 28rpx;
+    color: #666;
+    margin-right: 40rpx;
+    font-size: 32rpx;
+  }
+  .input {
+    color: #999999;
+    font-size: 32rpx;
+  }
+}
+
+
+.watch-btn {
+  height: 88rpx;
+  width: 100%;
+  background-color: #FE2B54;
+  color: #fff;
+  font-size: 40rpx;
+  border-radius: 44rpx;
+  border: none;
+  font-weight: bold;
+  line-height: 88rpx;
+  cursor: pointer;
+  text-align: center;
+}
+
+.disabled-btn{
+  background-color: #ffbfcc;
+}
+button::after {
+    border: none;
+}
+
+button {
+    position: relative;
+    display: block;
+    margin-left: auto;
+    margin-right: auto;
+    margin-bottom: 40rpx;
+    padding-left: 0px;
+    padding-right: 0px;
+    box-sizing: border-box;
+    // font-size: 18px;
+    text-align: center;
+    text-decoration: none;
+    // line-height: 1;
+    line-height: 1.35;
+    // border-radius: 5px;
+    -webkit-tap-highlight-color: transparent;
+    overflow: hidden;
+    color: #000000;
+    background-color: transparent;
+    width: auto;
+    height: auto;
+    text-align: end;
+}
+</style>

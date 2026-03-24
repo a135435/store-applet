@@ -140,7 +140,8 @@ export const prodConfig: PagesConfig = {
         routesMap[RouteName.SWebView],
         routesMap[RouteName.Check],
         routesMap[RouteName.Signup],
-        routesMap[RouteName.StoreLive]
+        routesMap[RouteName.StoreLive],
+        routesMap[RouteName.SupplementaryInfo],
         // routesMap[RouteName.News],
       ]),
     },

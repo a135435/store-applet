@@ -42,5 +42,12 @@ export const S:RoutesMap = {
             "enablePullDownRefresh": false,
         }
     },
+    [RouteName.SupplementaryInfo]:{
+        "path": "subPackages/S/SupplementaryInfoPage/index",
+        "style": {
+            "navigationBarTitleText": "补充信息",
+            "enablePullDownRefresh": false,
+        }
+    },
    
 }

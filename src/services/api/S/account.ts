@@ -23,7 +23,9 @@ export const enum AccountApi{
     /** 是否引流 */
     allowDrainage = '/applet/miniProgram/allowDrainage',
     /** 是否开启商城token登录*/
-    getIsOpenMallAuth = "/systemConfig/getIsOpenMallAuth"
+    getIsOpenMallAuth = "/systemConfig/getIsOpenMallAuth",
+    /** 完善用户信息 */
+    completeUserInfo = '/applet/completeUserInfo',
   }
 
 
@@ -43,6 +45,17 @@ interface GetQWSDKConfigParams{
   "url": string,
   "corpId": string,
   "jsapiTicketType": QWSDKConfigTicketTypeEnum,
+}
+
+export function completeUserInfo(param:{nickname:string,img:string}){
+  console.log({data:param},'completeUserInfo');
+  
+  return JRequest.post({
+    url: sPlatformUrl(AccountApi.completeUserInfo),
+    params:{
+      data:param
+    }
+  });
 }
 
 export function getIsOpenMallAuth(){
