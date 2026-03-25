@@ -8,7 +8,7 @@
       </button>
       <view class="nickname-container">
         <text class="label">昵称</text>
-        <input  type="nickname" v-model="userInfo.nickname"  placeholder="请输入微信昵称"  class="input" />
+        <input type="nickname" v-model="userInfo.nickname" placeholder="请输入微信昵称" class="input" />
       </view>
       <div  class="watch-btn"  :class="{'disabled-btn': !isFormValid || !userInfo.nickname}" @click="handleWatch()">
         立即观看
@@ -29,19 +29,12 @@ import { CacheConfig } from "@/utils/S/cache/config";
 import { completeUserInfo } from "@/services/api/S/account";
 import { upsgloadImg } from '@/services/api/S/system';
 import { onShow } from "@dcloudio/uni-app";
-import {useUserInfoStoreWithoutSetup} from "@/stores/modules/user";
-
 const codeStorage = createCacheStorage(CacheConfig.Code)
-const storeUserInfo = useUserInfoStoreWithoutSetup()
 const userStore = useUserStoreWithoutSetup();
 
 onShow(() => {
-  userInfo.value.avatarImg = userStore.userInfo?.avatarImg || ''
-  userInfo.value.nickname = userStore.userInfo?.name || ''
-  // if(storeUserInfo.userInfo?.img){
-  //   userInfo.value.avatarImg = storeUserInfo.userInfo.img
-  //   newAvatarImgRef.value = userInfo.value.avatarImg
-  // }
+  userInfo.value.avatarImg = ''
+  userInfo.value.nickname = ''
 })
 
 const userInfo = ref({
@@ -54,16 +47,39 @@ const newAvatarImgRef = ref('')
 const isFormValid = computed(() => {
   return userInfo.value.avatarImg && userInfo.value.avatarImg != 'https://thirdwx.qlogo.cn/mmopen/vi_32/5VyzJw8GtQycSjzaMvGeb1wELy5z260OYl8kXa7Mq9PicQ9gAybibFUFUAiafUDjEYiciaK8Dr2M7r6MibafZPAVbrmA/132';
 });
-
+const MAX_SIZE = 20 * 1024; // 20KB限制
 const updateAvtar = async (e) => {
-  const image = e.detail.avatarUrl
-  userInfo.value.avatarImg = image
-  const src = await upsgloadImg({ 
-    filePath: image
-  }) as string
-  // newAvatarImgRef.value = src.split('?')[0]
-  newAvatarImgRef.value = src
-}
+  try {
+    const image = e.detail.avatarUrl
+    const fs = wx.getFileSystemManager();
+    const fileInfo  = await new Promise((resolve, reject) => {
+      fs.getFileInfo({
+        filePath: image,
+        success: (fileRes) => resolve(fileRes),
+        fail: (err) => reject(err)
+      });
+    });
+    if (fileInfo .size > MAX_SIZE) {
+      wx.showToast({
+        title: '图片不能超过20KB',
+        icon: 'none'
+      });
+      return;
+    }else{
+      userInfo.value.avatarImg = image
+      const src = await upsgloadImg({ 
+        filePath: image
+      }) as string
+      newAvatarImgRef.value = src
+    }
+  } catch (error) {
+    wx.showToast({
+      title: '获取信息失败',
+      icon: 'none'
+    });
+    console.log('文件信息获取失败:', error);
+  }
+};
 
 const handleWatch = async () => {
   if(!isFormValid.value){
@@ -98,7 +114,11 @@ const handleWatch = async () => {
     await getGoto()
   } catch (error) {
     uni.hideLoading()
-    console.error('完善用户信息失败:', error);
+    uni.showToast({
+      title: '完善用户信息失败',
+      icon: "none",
+      message: error.message,
+    });
   }
 };
 
