@@ -2,8 +2,12 @@
   <view class="supplementary-info-page">
     <view class="content">
       <button :open-type="userStore.token?'chooseAvatar':''" @chooseavatar="updateAvtar">
-          <view>
-              <van-image round width="184rpx" height="184rpx" :src="userInfo.avatarImg ? userInfo.avatarImg : AvatarImgSrc"></van-image>
+          <view v-if="userInfo.avatarImg">
+              <van-image round width="184rpx" height="184rpx" :src="userInfo.avatarImg"></van-image>
+          </view>
+          <view v-else class="upload-container">
+              <van-image round width="64rpx" height="64rpx" :src="uploadImgSrc"></van-image>
+              <text style="margin-top: 10rpx;">点击上传</text>
           </view>
       </button>
       <view class="nickname-container">
@@ -22,7 +26,7 @@ import { ref, computed } from 'vue';
 import { useUserStoreWithoutSetup } from '@/stores/S/user';
 import { navigateTo } from '@/routes/utils/navigateUtils';
 import { RouteName } from '@/routes/enums/routeNameEnum';
-import AvatarImgSrc from "@/static/images/user/defaultAvatar.jpg"
+import uploadImgSrc from "@/static/images/user/upload.png"
 import { DPScene } from "@/services/api/S/dp";
 import { createCacheStorage } from "@/utils/cache/storage";
 import { CacheConfig } from "@/utils/S/cache/config";
@@ -179,6 +183,18 @@ const getGoto = () => {
     border-radius: 50%;
   }
 }
+.upload-container {
+  width: 184rpx;
+  height: 184rpx;
+  background-color: #F8F8F8;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  font-size: 28rpx;
+  color: #999999;
+}
 
 
 .nickname-container {
@@ -211,7 +227,7 @@ const getGoto = () => {
   background-color: #FE2B54;
   color: #fff;
   font-size: 40rpx;
-  border-radius: 44rpx;
+  border-radius: 24rpx;
   border: none;
   font-weight: bold;
   line-height: 88rpx;
