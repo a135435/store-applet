@@ -108,6 +108,13 @@ onLoad(async (options) => {
               isShowCourseDetailRef.value = false
               try{
                 await sgLogin(userStore.miniProgramState);
+                if (options.userColumn === 'true'){
+                  await switchTab({
+                    url: RouteName.User,
+                  });
+                }else{
+                  await handleAfterLogin()
+                }
               }
               catch(e){
                 errorInfoRef.value = `${e}`;
@@ -181,6 +188,13 @@ onLoad(async (options) => {
               isShowCourseDetailRef.value = false
               try{
                 await sgLogin(userStore.miniProgramState);
+                if (options.userColumn === 'true'){
+                  await switchTab({
+                    url: RouteName.User,
+                  });
+                }else{
+                  await handleAfterLogin()
+                }
               }
               catch(e){
                 errorInfoRef.value = `${e}`;
