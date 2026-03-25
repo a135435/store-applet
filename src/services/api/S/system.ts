@@ -100,7 +100,7 @@ export function upsgloadImg({
     const _token = userStore.token;
     return new Promise((resolve, reject) => {
       wx.uploadFile({
-        url: `${sPlatformUrl(SystemApi.uploadOSSFile)}`, //仅为示例，非真实的接口地址
+        url: `${sPlatformUrl(SystemApi.uploadFile)}`, //仅为示例，非真实的接口地址
         filePath: filePath,
         name: 'file',
         header: {

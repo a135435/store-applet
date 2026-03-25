@@ -61,8 +61,8 @@ const updateAvtar = async (e) => {
   const src = await upsgloadImg({ 
     filePath: image
   }) as string
-  newAvatarImgRef.value = src.split('?')[0]
-  // newAvatarImgRef.value = src
+  // newAvatarImgRef.value = src.split('?')[0]
+  newAvatarImgRef.value = src
 }
 
 const handleWatch = async () => {
@@ -84,7 +84,7 @@ const handleWatch = async () => {
     uni.showLoading({
       title: '加载中',
     })
-    await completeUserInfo({
+    const res = await completeUserInfo({
       nickname: userInfo.value.nickname,
       img: newAvatarImgRef.value
     })
@@ -92,7 +92,7 @@ const handleWatch = async () => {
     // 存储用户信息
     userStore.setUserInfo({
       ...userStore.userInfo,
-      avatarImg: userInfo.value.avatarImg,
+      avatarImg: res,
       name: userInfo.value.nickname
     });
     await getGoto()
