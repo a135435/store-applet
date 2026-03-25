@@ -61,7 +61,8 @@ const updateAvtar = async (e) => {
   const src = await upsgloadImg({ 
     filePath: image
   }) as string
-  newAvatarImgRef.value = src
+  newAvatarImgRef.value = src.split('?')[0]
+  // newAvatarImgRef.value = src
 }
 
 const handleWatch = async () => {

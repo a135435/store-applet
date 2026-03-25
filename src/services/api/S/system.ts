@@ -37,6 +37,7 @@ const enum SystemApi{
     getSystemVarValueByListDuringCdn = "/systemConfig/getKeyList",
     printLog = '/webLog/msg',
     uploadFile = '/upload/uploadFile',
+    uploadOSSFile = '/upload/uploadOSSFile',
     getUserIpInfo = 'https://qifu.baidu.com/ip/local/geo/v1/district',
     getSystemConfig = '/config/r.json'
 }
@@ -99,7 +100,7 @@ export function upsgloadImg({
     const _token = userStore.token;
     return new Promise((resolve, reject) => {
       wx.uploadFile({
-        url: `${sPlatformUrl(SystemApi.uploadFile)}`, //仅为示例，非真实的接口地址
+        url: `${sPlatformUrl(SystemApi.uploadOSSFile)}`, //仅为示例，非真实的接口地址
         filePath: filePath,
         name: 'file',
         header: {
