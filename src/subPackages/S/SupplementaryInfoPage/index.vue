@@ -38,10 +38,10 @@ const userStore = useUserStoreWithoutSetup();
 onShow(() => {
   userInfo.value.avatarImg = userStore.userInfo?.avatarImg || ''
   userInfo.value.nickname = userStore.userInfo?.name || ''
-  if(storeUserInfo.userInfo?.img){
-    userInfo.value.avatarImg = storeUserInfo.userInfo.img
-    newAvatarImgRef.value = userInfo.value.avatarImg
-  }
+  // if(storeUserInfo.userInfo?.img){
+  //   userInfo.value.avatarImg = storeUserInfo.userInfo.img
+  //   newAvatarImgRef.value = userInfo.value.avatarImg
+  // }
 })
 
 const userInfo = ref({
