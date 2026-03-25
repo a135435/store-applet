@@ -30,7 +30,7 @@ function useManagementInfo() {
   // 计算行内样式对象 - 使用百分比位置，适配不同分辨率
   const managementInfoIconStyle = computed(() => {
     return {
-      top: `${40}px`,
+      top: `${30}px`,
     };
   });
 

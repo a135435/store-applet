@@ -1,5 +1,15 @@
 <template>
-	<view class="manager-info-box" :style="managementInfoIconStyle" @click.stop="handleOpenManagementInfo">
+	<view class="manager-info-box" :style="managementInfoIconStyle">
+		<!-- 用户信息卡片 -->
+		<view v-if="userStore.userInfo" class="user-card">
+			<view class="user-info">
+				<img class="avatar" :src="userStore.userInfo.avatarImg || defaultAvatar" mode="aspectFill" />
+				<view class="info">
+					<text class="name">{{ userStore.userInfo.name || "" }}</text>
+					<text class="meta-row">ID {{ userStore.userInfo.number || "" }}</text>
+				</view>
+			</view>
+		</view>
 		<view class="manager-info-icon-wrapper">
 			<img :src="ManagementInfoBtn" alt="" class="manager-info-icon" @click.stop="handleOpenManagementInfo"/>
 			<text class="manage-info-text">经营信息</text>
@@ -68,6 +78,10 @@ import ManagementInfoBtn from "@/static/images/opt/managementInfoBtn.png"
 import useManagementInfo from "./hooks/useManagementInfo";
 import ClearableIconSrc from "@/static/images/opt/clearable.png";
 import FailureImg from "@/static/images/distribution/orderEmpty.png";
+import defaultAvatar from "@/static/images/user/defaultAvatar.jpg";
+import { useUserStoreWithoutSetup } from '@/stores/S/user';
+
+const userStore = useUserStoreWithoutSetup();
 
 const {
 	isManagementInfoShow,
@@ -96,7 +110,60 @@ const fullAddress = computed(() => {
 	left: 0px;
 	
 	z-index: 9;
-	max-width: 200px;
+	max-width: 300px;
+	display: flex;
+	flex-direction: column;
+}
+
+/* 用户信息卡片样式 */
+.user-card {
+  // width: 88px;
+  background: rgba(0, 0, 0, 0.3);
+  border-radius: 0px 12px 12px 0px;
+  padding: 8px;
+  box-sizing: border-box;
+  margin-right: 8px;
+}
+
+.user-info {
+  display: flex;
+  align-items: center;
+}
+
+.avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  margin-right: 6px;
+  object-fit: cover;
+}
+
+.info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.name {
+  font-size: 14px;
+  font-weight: 500;
+  color: #FFFFFF;
+  line-height: 1.4;
+  margin-bottom: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 48px;
+}
+
+.meta-row {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.7);
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 48px;
 }
 
 .manager-info-icon-wrapper {

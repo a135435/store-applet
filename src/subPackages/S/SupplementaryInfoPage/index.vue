@@ -69,17 +69,23 @@ const updateAvtar = async (e) => {
         icon: 'none'
       });
     }else{
+      uni.showLoading({
+        title: '图片上传中...',
+        icon: 'none'
+      });
       userInfo.value.avatarImg = image
       const src = await upsgloadImg({ 
         filePath: image
       }) as string
       newAvatarImgRef.value = src
+      uni.hideLoading()
     }
   } catch (error) {
     wx.showToast({
       title: '获取信息失败',
       icon: 'none'
     });
+    uni.hideLoading()
     console.log('文件信息获取失败:', error);
   }
 };
