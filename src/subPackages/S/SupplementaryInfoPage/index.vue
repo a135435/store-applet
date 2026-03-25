@@ -28,11 +28,11 @@ import { createCacheStorage } from "@/utils/cache/storage";
 import { CacheConfig } from "@/utils/S/cache/config";
 import { completeUserInfo } from "@/services/api/S/account";
 import { upsgloadImg } from '@/services/api/S/system';
-import { onShow } from "@dcloudio/uni-app";
+import { onLoad } from "@dcloudio/uni-app";
 const codeStorage = createCacheStorage(CacheConfig.Code)
 const userStore = useUserStoreWithoutSetup();
 
-onShow(() => {
+onLoad(() => {
   userInfo.value.avatarImg = ''
   userInfo.value.nickname = ''
 })
@@ -47,7 +47,7 @@ const newAvatarImgRef = ref('')
 const isFormValid = computed(() => {
   return userInfo.value.avatarImg && userInfo.value.avatarImg != 'https://thirdwx.qlogo.cn/mmopen/vi_32/5VyzJw8GtQycSjzaMvGeb1wELy5z260OYl8kXa7Mq9PicQ9gAybibFUFUAiafUDjEYiciaK8Dr2M7r6MibafZPAVbrmA/132';
 });
-const MAX_SIZE = 20 * 1024; // 20KB限制
+const MAX_SIZE = 50 * 1024; // 50KB限制
 const updateAvtar = async (e) => {
   try {
     const image = e.detail.avatarUrl
@@ -59,12 +59,11 @@ const updateAvtar = async (e) => {
         fail: (err) => reject(err)
       });
     });
-    if (fileInfo .size > MAX_SIZE) {
+    if (fileInfo.size > MAX_SIZE) {
       wx.showToast({
         title: '图片不能超过20KB',
         icon: 'none'
       });
-      return;
     }else{
       userInfo.value.avatarImg = image
       const src = await upsgloadImg({ 
