@@ -48,8 +48,6 @@ interface GetQWSDKConfigParams{
 }
 
 export function completeUserInfo(param:{nickname:string,img:string}){
-  console.log({data:param},'completeUserInfo');
-  
   return JRequest.post({
     url: sPlatformUrl(AccountApi.completeUserInfo),
     params:{
