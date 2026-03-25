@@ -35,10 +35,12 @@ import { upsgloadImg } from '@/services/api/S/system';
 import { onLoad } from "@dcloudio/uni-app";
 const codeStorage = createCacheStorage(CacheConfig.Code)
 const userStore = useUserStoreWithoutSetup();
+const isAllowDrainageFlag = ref(false)
 
-onLoad(() => {
+onLoad((options) => {
   userInfo.value.avatarImg = ''
   userInfo.value.nickname = ''
+  isAllowDrainageFlag.value = options.isAllowDrainageFlag == '1' ? true : false
 })
 
 const userInfo = ref({
@@ -91,7 +93,7 @@ const updateAvtar = async (e) => {
 };
 
 const handleWatch = async () => {
-  if(!isFormValid.value){
+  if(!userInfo.value.avatarImg){
     uni.showToast({
       title: '请点击头像更新',
       icon: "none",
@@ -120,7 +122,7 @@ const handleWatch = async () => {
       avatarImg: res,
       name: userInfo.value.nickname
     });
-    await getGoto()
+    getGoto()
   } catch (error) {
     uni.hideLoading()
     uni.showToast({
@@ -137,7 +139,7 @@ const getGoto = () => {
       navigateTo({
         url: RouteName.StoreLive,
       });
-    } else if ((userStore.userInfo.dealerId && userStore.userInfo.groupMgrId && userStore.userInfo.groupMgrId !== '1000') || isAllowDrainageFlag) {
+    } else if ((userStore.userInfo.dealerId && userStore.userInfo.groupMgrId && userStore.userInfo.groupMgrId !== '1000') || isAllowDrainageFlag.value) {
       navigateTo({
         url: RouteName.Demo,
       });
