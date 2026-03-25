@@ -10,9 +10,9 @@
         <text class="label">昵称</text>
         <input type="nickname" v-model="userInfo.nickname" placeholder="请输入微信昵称" class="input" />
       </view>
-      <div  class="watch-btn"  :class="{'disabled-btn': !isFormValid || !userInfo.nickname}" @click="handleWatch()">
+      <view class="watch-btn" :class="{'disabled-btn': !isFormValid || !userInfo.nickname}" @click="handleWatch()">
         立即观看
-      </div>
+      </view>
     </view>
   </view>
 </template>
