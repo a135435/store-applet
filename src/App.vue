@@ -298,7 +298,6 @@ async function getGlobalConfigsFn() {
       sgUserStore.officialState.officalAuthMap = officalAuthMap
       dpStorage.set({
         api,
-        config,
         officalAuthMap
       })
     }catch (e) {
