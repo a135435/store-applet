@@ -121,6 +121,7 @@ const fullAddress = computed(() => {
   background: rgba(0, 0, 0, 0.3);
   border-radius: 0px 12px 12px 0px;
   padding: 8px;
+  margin-bottom: 12px;
   box-sizing: border-box;
   margin-right: 8px;
 }
@@ -131,8 +132,8 @@ const fullAddress = computed(() => {
 }
 
 .avatar {
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   margin-right: 6px;
   object-fit: cover;
