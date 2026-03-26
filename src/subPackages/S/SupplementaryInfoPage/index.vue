@@ -129,7 +129,7 @@ const handleWatch = async () => {
   } catch (error) {
     uni.hideLoading()
     uni.showToast({
-      title: '完善用户信息失败',
+      title: '完善用户信息失败'+error,
       icon: "none",
       message: error,
     });

@@ -178,8 +178,9 @@ export function useSgLogin() {
       else {
         isAllowDrainageFlag = true
       }
+      const isMessage = userStore.officialState.officalAuthMap.config?.isMessage
       if(userStore.officialState.scene == DPScene.Course){
-        if(userStore.userInfo.avatarImg && userStore.userInfo.avatarImg == 'https://thirdwx.qlogo.cn/mmopen/vi_32/5VyzJw8GtQycSjzaMvGeb1wELy5z260OYl8kXa7Mq9PicQ9gAybibFUFUAiafUDjEYiciaK8Dr2M7r6MibafZPAVbrmA/132'){
+        if(!isMessage &&userStore.userInfo.avatarImg && userStore.userInfo.avatarImg == 'https://thirdwx.qlogo.cn/mmopen/vi_32/5VyzJw8GtQycSjzaMvGeb1wELy5z260OYl8kXa7Mq9PicQ9gAybibFUFUAiafUDjEYiciaK8Dr2M7r6MibafZPAVbrmA/132'){
           navigateTo({
             url: RouteName.SupplementaryInfo,
             props: {
