@@ -35,12 +35,15 @@ import { upsgloadImg } from '@/services/api/S/system';
 import { onLoad } from "@dcloudio/uni-app";
 const codeStorage = createCacheStorage(CacheConfig.Code)
 const userStore = useUserStoreWithoutSetup();
-const isAllowDrainageFlag = ref(false)
+const isStoreLive = ref(false)
+const isDemo = ref(false)
+
 
 onLoad((options) => {
   userInfo.value.avatarImg = ''
   userInfo.value.nickname = ''
-  isAllowDrainageFlag.value = options.isAllowDrainageFlag == '1' ? true : false
+  isStoreLive.value = options.isStoreLive == 1 ? true : false
+  isDemo.value = options.isDemo == 1 ? true : false
 })
 
 const userInfo = ref({
@@ -58,7 +61,7 @@ const updateAvtar = async (e) => {
   try {
     const image = e.detail.avatarUrl
     const fs = wx.getFileSystemManager();
-    const fileInfo  = await new Promise((resolve, reject) => {
+    const fileInfo:any = await new Promise((resolve, reject) => {
       fs.getFileInfo({
         filePath: image,
         success: (fileRes) => resolve(fileRes),
@@ -67,7 +70,7 @@ const updateAvtar = async (e) => {
     });
     if (fileInfo.size > MAX_SIZE) {
       wx.showToast({
-        title: '图片不能超过20KB',
+        title: '图片不能超过50KB',
         icon: 'none'
       });
     }else{
@@ -134,29 +137,21 @@ const handleWatch = async () => {
 };
 
 const getGoto = () => {
-  if(userStore.officialState.scene == DPScene.Course){
-    if (userStore.officialState.courseDto && userStore.officialState.courseDto.playType == 1) {
-      navigateTo({
-        url: RouteName.StoreLive,
-      });
-    } else if ((userStore.userInfo.dealerId && userStore.userInfo.groupMgrId && userStore.userInfo.groupMgrId !== '1000') || isAllowDrainageFlag.value) {
-      navigateTo({
-        url: RouteName.Demo,
-      });
-    }
-    else {
-      uni.showToast({
-        title: `您当前无权限观看该内容`,
-        icon: "none",
-      });
-      codeStorage.remove()
-    }
-  }
-  else if(userStore.officialState.scene == DPScene.MemberSignup || userStore.officialState.scene == DPScene.DealerSignup || userStore.officialState.scene == DPScene.MgrSignup){
+  if (isStoreLive.value) {
     navigateTo({
-      url: RouteName.Signup,
+      url: RouteName.StoreLive,
     });
-    return
+  } else if (isDemo.value) {
+    navigateTo({
+      url: RouteName.Demo,
+    });
+  }
+  else {
+    uni.showToast({
+      title: `您当前无权限观看该内容`,
+      icon: "none",
+    });
+    codeStorage.remove()
   }
 }
 </script>
