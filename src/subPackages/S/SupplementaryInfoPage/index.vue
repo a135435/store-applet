@@ -131,7 +131,7 @@ const handleWatch = async () => {
     uni.showToast({
       title: '完善用户信息失败',
       icon: "none",
-      message: error.message,
+      message: error,
     });
   }
 };
