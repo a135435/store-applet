@@ -164,7 +164,7 @@ const fullAddress = computed(() => {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 48px;
+  max-width: 82px;
 }
 
 .manager-info-icon-wrapper {
