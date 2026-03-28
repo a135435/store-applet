@@ -1,7 +1,7 @@
 
 import { createCacheStorage } from "@/utils/cache/storage";
 import { CacheConfig } from "@/utils/S/cache/config";
-import {navigateTo, switchTab} from "@/routes/utils/navigateUtils";
+import { navigateTo, switchTab } from "@/routes/utils/navigateUtils";
 import { RouteName } from "@/routes/enums/routeNameEnum";
 import {
   getActualState,
@@ -11,15 +11,15 @@ import {
   getWXUserInfo,
   isAllowDrainage
 } from "@/services/api/S";
-import {DPScene, getDPStateDetail} from "@/services/api/S/dp";
+import { DPScene, getDPStateDetail } from "@/services/api/S/dp";
 import { isNullStringOrNullOrUnDef, isObject } from "@/utils/isUtils";
-import {useUserStoreWithoutSetup} from "@/stores/S/user";
-import {getLoginCode} from "@/utils/wxSdkUtils/account";
-import {accountLogin} from "@/services/api/account";
-import {useUserInfoStoreWithoutSetup} from "@/stores/modules/user";
-import {randomSleep} from "@/utils/S/commonUtils";
-import {afterLogin} from "@/utils/S/accountUtils";
-import {ref} from "vue";
+import { useUserStoreWithoutSetup } from "@/stores/S/user";
+import { getLoginCode } from "@/utils/wxSdkUtils/account";
+import { accountLogin } from "@/services/api/account";
+import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user";
+import { randomSleep } from "@/utils/S/commonUtils";
+import { afterLogin } from "@/utils/S/accountUtils";
+import { ref } from "vue";
 const isShowCourseDetailRef = ref(false)
 export function useSgLogin() {
   const userStore = useUserStoreWithoutSetup()
@@ -45,8 +45,8 @@ export function useSgLogin() {
             } catch (e) {
               throw new Error(`接口 [getDPStateDetail] 报错: ${e instanceof Error ? e.message : String(e)}`)
             }
-            
-            const {scene,state,settingJson:{api,m,subDomain,...officalAuthMap},qwCode,relationJumpAppletJson,csNo} = dpStateDetail
+
+            const { scene, state, settingJson: { api, m, subDomain, ...officalAuthMap }, qwCode, relationJumpAppletJson, csNo } = dpStateDetail
             const dpStorage = createCacheStorage(CacheConfig.DPConfig)
             console.log('data===>', {
               state,
@@ -88,7 +88,7 @@ export function useSgLogin() {
         await convertActualState(miniProgramState)
         const authStorage = createCacheStorage(CacheConfig.Token);
         const _token = authStorage.get("value");
-        if(_token && userStore.token && userStore.userInfo){
+        if (_token && userStore.token && userStore.userInfo) {
           console.log('存在社群用户信息，直接走后续流程')
           isShowCourseDetailRef.value = true
           return
@@ -108,15 +108,15 @@ export function useSgLogin() {
             appId: userStore.officialState.appId,
             token: storeUserInfo.token,
           }
-          if(userStore.officialState.scene == DPScene.Course){
+          if (userStore.officialState.scene == DPScene.Course) {
             loginParams.stateType = 'course'
             loginParams['state'] = userStore.officialState.state
           }
-          else if(userStore.officialState.scene == DPScene.MemberSignup){
+          else if (userStore.officialState.scene == DPScene.MemberSignup) {
             loginParams.stateType = 'link'
             loginParams['state'] = userStore.officialState.state
           }
-          else if(userStore.officialState.scene == DPScene.DealerSignup || userStore.officialState.scene == DPScene.MgrSignup){
+          else if (userStore.officialState.scene == DPScene.DealerSignup || userStore.officialState.scene == DPScene.MgrSignup) {
             loginParams.stateType = 'notVerify'
           }
           let resp
@@ -138,7 +138,7 @@ export function useSgLogin() {
           await afterLogin(resp)
           await randomSleep(100, 150)
           isShowCourseDetailRef.value = true
-        }catch (e) {
+        } catch (e) {
           console.log("====静默登录异常前往授权===")
           console.log(e)
           throw new Error(`接口 [getMallUserInfo] 异常: ${e instanceof Error ? e.message : String(e)}`)
@@ -179,13 +179,13 @@ export function useSgLogin() {
         isAllowDrainageFlag = true
       }
       const isMessage = userStore.officialState.officalAuthMap.config?.isMessage || userStore.officialState?.isMessage || false
-      if(userStore.officialState.scene == DPScene.Course){
-        if(!isMessage && userStore.userInfo.avatarImg && userStore.userInfo.avatarImg == 'https://thirdwx.qlogo.cn/mmopen/vi_32/5VyzJw8GtQycSjzaMvGeb1wELy5z260OYl8kXa7Mq9PicQ9gAybibFUFUAiafUDjEYiciaK8Dr2M7r6MibafZPAVbrmA/132'){
+      if (userStore.officialState.scene == DPScene.Course) {
+        if (true || !isMessage && userStore.userInfo.avatarImg && userStore.userInfo.avatarImg == 'https://thirdwx.qlogo.cn/mmopen/vi_32/5VyzJw8GtQycSjzaMvGeb1wELy5z260OYl8kXa7Mq9PicQ9gAybibFUFUAiafUDjEYiciaK8Dr2M7r6MibafZPAVbrmA/132') {
           navigateTo({
             url: RouteName.SupplementaryInfo,
             props: {
-              isStoreLive : userStore.officialState.courseDto && userStore.officialState.courseDto.playType == 1 ?  1 : 0,
-              isDemo : (userStore.userInfo.dealerId && userStore.userInfo.groupMgrId && userStore.userInfo.groupMgrId !== '1000') || isAllowDrainageFlag ?  1 : 0,
+              isStoreLive: userStore.officialState.courseDto && userStore.officialState.courseDto.playType == 1 ? 1 : 0,
+              isDemo: (userStore.userInfo.dealerId && userStore.userInfo.groupMgrId && userStore.userInfo.groupMgrId !== '1000') || isAllowDrainageFlag ? 1 : 0,
             },
           });
           return
@@ -212,7 +212,7 @@ export function useSgLogin() {
           // });
         }
       }
-      else if(userStore.officialState.scene == DPScene.MemberSignup || userStore.officialState.scene == DPScene.DealerSignup || userStore.officialState.scene == DPScene.MgrSignup){
+      else if (userStore.officialState.scene == DPScene.MemberSignup || userStore.officialState.scene == DPScene.DealerSignup || userStore.officialState.scene == DPScene.MgrSignup) {
         navigateTo({
           url: RouteName.Signup,
         });
@@ -243,7 +243,7 @@ export function useSgLogin() {
       const dpStorage = createCacheStorage(CacheConfig.DPConfig)
       const dpStorageCache = dpStorage.get() || {}
       const apiInfo = dpStorageCache.api || '未知API'
-      
+
       if (miniProgramState.startsWith('QrLink_')) {
         actualStateResp = {
           isDPMode: true,
@@ -254,7 +254,7 @@ export function useSgLogin() {
           createType: isNullStringOrNullOrUnDef(dpStorageCache.qwCode) ? 'wx' : 'qw',
           scene: dpStorageCache.scene,
           officalAuthMap: dpStorageCache.officalAuthMap || {},
-          subDomain:dpStorageCache.subDomain
+          subDomain: dpStorageCache.subDomain
         }
       }
       else if (miniProgramState.startsWith('sg_')) {
@@ -268,15 +268,15 @@ export function useSgLogin() {
       else {
         throw new Error(`无效的state格式，API: ${apiInfo}`)
       }
-      
+
       if (!actualStateResp) {
         throw new Error(`获取actualState失败，API: ${apiInfo}`)
       }
-      
+
       if (actualStateResp.state == 'null' || !actualStateResp.state) {
         throw new Error(`state值为空，API: ${apiInfo}`)
       }
-      
+
       try {
         let stateResp
         try {
@@ -284,15 +284,15 @@ export function useSgLogin() {
         } catch (e) {
           throw new Error(`接口 [getOfficialState] 报错: ${e instanceof Error ? e.message : String(e)}，API: ${apiInfo}`)
         }
-        
-        if(!isObject(stateResp)){
+
+        if (!isObject(stateResp)) {
           uni.showToast({
-            title:  "课程已过期，请重新生成",
+            title: "课程已过期，请重新生成",
             icon: "none",
           });
           return Promise.reject(`课程已过期，请重新生成，API: ${apiInfo}`);
         }
-        
+
         const {
           id,
           wxappid,
@@ -322,7 +322,7 @@ export function useSgLogin() {
           gmId,
           gmImg,
           isShowMgrInfo,
-          listColumnName:userStore.officialState.listColumnName,
+          listColumnName: userStore.officialState.listColumnName,
           domain: userStore.officialState.domain,
           isMessage: dpStorageCache?.officalAuthMap?.config?.isMessage || false,
           ...actualStateResp

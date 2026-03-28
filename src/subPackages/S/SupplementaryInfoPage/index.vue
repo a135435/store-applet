@@ -1,22 +1,22 @@
 <template>
   <view class="supplementary-info-page">
     <view class="content">
-      <button :open-type="userStore.token?'chooseAvatar':''" @chooseavatar="updateAvtar">
-          <view v-if="userInfo.avatarImg">
-              <van-image round width="184rpx" height="184rpx" :src="userInfo.avatarImg"></van-image>
-          </view>
-          <view v-else class="upload-container">
-              <van-image round width="64rpx" height="64rpx" :src="uploadImgSrc"></van-image>
-              <text style="margin-top: 10rpx;">点击上传</text>
-          </view>
+      <button :open-type="userStore.token ? 'chooseAvatar' : ''" @chooseavatar="updateAvtar">
+        <view v-if="userInfo.avatarImg">
+          <van-image round width="184rpx" height="184rpx" :src="userInfo.avatarImg"></van-image>
+        </view>
+        <view v-else class="upload-container">
+          <van-image round width="64rpx" height="64rpx" :src="uploadImgSrc"></van-image>
+          <text style="margin-top: 10rpx;">点击上传</text>
+        </view>
       </button>
       <view class="nickname-container">
         <text class="label">昵称</text>
-        <input type="nickname" v-model="userInfo.nickname" placeholder="请输入微信昵称" class="input" />
+        <input type="nickname" v-model="userInfo.nickname" placeholder="请输入微信昵称" class="input" :focus="nicknameFocus"
+          @change="onNicknameChange" @confirm="onNicknameConfirm" />
       </view>
-      <view class="watch-btn" :class="{'disabled-btn': !isFormValid || !userInfo.nickname}" @click="handleWatch()">
-        立即观看
-      </view>
+      <button class="watch-btn" :class="{ 'disabled-btn2': !isFormValid || !userInfo.nickname }"
+        :open-type="openTypeForWatch" @chooseavatar="updateAvtar" @click="handleWatch">立即观看</button>
     </view>
   </view>
 </template>
@@ -47,21 +47,26 @@ onLoad((options) => {
 })
 
 const userInfo = ref({
-  avatarImg:'',
+  avatarImg: '',
   nickname: ''
 });
 
 const newAvatarImgRef = ref('')
+const nicknameFocus = ref(false)
+const submitting = ref(false)
 
 const isFormValid = computed(() => {
   return userInfo.value.avatarImg && userInfo.value.avatarImg != 'https://thirdwx.qlogo.cn/mmopen/vi_32/5VyzJw8GtQycSjzaMvGeb1wELy5z260OYl8kXa7Mq9PicQ9gAybibFUFUAiafUDjEYiciaK8Dr2M7r6MibafZPAVbrmA/132';
 });
+const openTypeForWatch = computed(() => {
+  return !isFormValid.value && userStore.token ? 'chooseAvatar' : ''
+})
 const MAX_SIZE = 50 * 1024; // 50KB限制
 const updateAvtar = async (e) => {
   try {
     const image = e.detail.avatarUrl
     const fs = wx.getFileSystemManager();
-    const fileInfo:any = await new Promise((resolve, reject) => {
+    const fileInfo: any = await new Promise((resolve, reject) => {
       fs.getFileInfo({
         filePath: image,
         success: (fileRes) => resolve(fileRes),
@@ -73,17 +78,20 @@ const updateAvtar = async (e) => {
         title: '图片不能超过50KB',
         icon: 'none'
       });
-    }else{
+    } else {
       uni.showLoading({
         title: '图片上传中...',
         icon: 'none'
       });
       userInfo.value.avatarImg = image
-      const src = await upsgloadImg({ 
+      const src = await upsgloadImg({
         filePath: image
       }) as string
       newAvatarImgRef.value = src
       uni.hideLoading()
+      setTimeout(() => {
+        nicknameFocus.value = true
+      }, 50)
     }
   } catch (error) {
     wx.showToast({
@@ -95,15 +103,27 @@ const updateAvtar = async (e) => {
   }
 };
 
-const handleWatch = async () => {
-  if(!userInfo.value.avatarImg){
-    uni.showToast({
-      title: '请点击头像更新',
-      icon: "none",
-    });
-    return
+const tryAutoSubmit = () => {
+  if (submitting.value) return
+  if (userInfo.value.nickname && isFormValid.value) {
+    submitting.value = true
+    handleWatch().finally(() => {
+      submitting.value = false
+    })
   }
-  if(!userInfo.value.nickname){
+}
+
+const onNicknameChange = () => {
+  tryAutoSubmit()
+}
+
+const onNicknameConfirm = () => {
+  tryAutoSubmit()
+}
+
+const handleWatch = async () => {
+  if (!userInfo.value.avatarImg) return
+  if (!userInfo.value.nickname) {
     uni.showToast({
       title: '请输入昵称',
       icon: "none",
@@ -129,7 +149,7 @@ const handleWatch = async () => {
   } catch (error) {
     uni.hideLoading()
     uni.showToast({
-      title: '完善用户信息失败'+error,
+      title: '完善用户信息失败' + error,
       icon: "none",
       message: error,
     });
@@ -180,12 +200,14 @@ const getGoto = () => {
   height: 184rpx;
   margin-bottom: 40rpx;
   margin-top: 20rpx;
+
   .avatar {
     width: 100%;
     height: 100%;
     border-radius: 50%;
   }
 }
+
 .upload-container {
   width: 184rpx;
   height: 184rpx;
@@ -211,12 +233,14 @@ const getGoto = () => {
   padding: 0 30rpx;
   border-radius: 24rpx;
   font-weight: bold;
+
   .label {
     font-size: 28rpx;
     color: #666;
     margin-right: 40rpx;
     font-size: 32rpx;
   }
+
   .input {
     color: #999999;
     font-size: 32rpx;
@@ -238,34 +262,35 @@ const getGoto = () => {
   text-align: center;
 }
 
-.disabled-btn{
+.disabled-btn {
   background-color: #ffbfcc;
 }
+
 button::after {
-    border: none;
+  border: none;
 }
 
 button {
-    position: relative;
-    display: block;
-    margin-left: auto;
-    margin-right: auto;
-    margin-bottom: 40rpx;
-    padding-left: 0px;
-    padding-right: 0px;
-    box-sizing: border-box;
-    // font-size: 18px;
-    text-align: center;
-    text-decoration: none;
-    // line-height: 1;
-    line-height: 1.35;
-    // border-radius: 5px;
-    -webkit-tap-highlight-color: transparent;
-    overflow: hidden;
-    color: #000000;
-    background-color: transparent;
-    width: auto;
-    height: auto;
-    text-align: end;
+  position: relative;
+  display: block;
+  margin-left: auto;
+  margin-right: auto;
+  margin-bottom: 40rpx;
+  padding-left: 0px;
+  padding-right: 0px;
+  box-sizing: border-box;
+  // font-size: 18px;
+  text-align: center;
+  text-decoration: none;
+  // line-height: 1;
+  line-height: 1.35;
+  // border-radius: 5px;
+  -webkit-tap-highlight-color: transparent;
+  overflow: hidden;
+  color: #000000;
+  background-color: transparent;
+  width: auto;
+  height: auto;
+  text-align: end;
 }
 </style>
