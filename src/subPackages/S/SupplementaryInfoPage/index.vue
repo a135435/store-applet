@@ -1,7 +1,13 @@
 <template>
   <view class="supplementary-info-page">
+    <view v-if="showTip" class="tip-container">
+      <view class="tip-content">请点击微信默认头像观看视频</view>
+      <view class="tip-arrow">
+        <van-image width="128rpx" height="128rpx" :src="TipSrc" class="arrow-img"></van-image>
+      </view>
+    </view>
     <view class="content">
-      <button :open-type="userStore.token ? 'chooseAvatar' : ''" @chooseavatar="updateAvtar">
+      <button :open-type="userStore.token ? 'chooseAvatar' : ''" @chooseavatar="updateAvtar" @click="handleAvatarClick">
         <view v-if="userInfo.avatarImg">
           <van-image round width="184rpx" height="184rpx" :src="userInfo.avatarImg"></van-image>
         </view>
@@ -15,9 +21,9 @@
         <input type="nickname" v-model="userInfo.nickname" placeholder="请输入微信昵称" class="input" :focus="nicknameFocus"
           @change="onNicknameChange" @confirm="onNicknameConfirm" />
       </view>
-      <button class="watch-btn" :class="{ 'disabled-btn2': !isFormValid || !userInfo.nickname }"
-        :open-type="openTypeForWatch" @chooseavatar="updateAvtar" @click="handleWatch">立即观看</button>
     </view>
+    <button class="watch-btn" :class="{ 'disabled-btn2': !isFormValid || !userInfo.nickname }"
+      :open-type="openTypeForWatch" @chooseavatar="updateAvtar" @click="handleWatch">立即观看</button>
   </view>
 </template>
 
@@ -27,16 +33,17 @@ import { useUserStoreWithoutSetup } from '@/stores/S/user';
 import { navigateTo } from '@/routes/utils/navigateUtils';
 import { RouteName } from '@/routes/enums/routeNameEnum';
 import uploadImgSrc from "@/static/images/user/upload.png"
-import { DPScene } from "@/services/api/S/dp";
 import { createCacheStorage } from "@/utils/cache/storage";
 import { CacheConfig } from "@/utils/S/cache/config";
 import { completeUserInfo } from "@/services/api/S/account";
 import { upsgloadImg } from '@/services/api/S/system';
 import { onLoad } from "@dcloudio/uni-app";
+import TipSrc from "@/static/images/user/tip.png"
 const codeStorage = createCacheStorage(CacheConfig.Code)
 const userStore = useUserStoreWithoutSetup();
 const isStoreLive = ref(false)
 const isDemo = ref(false)
+const showTip = ref(false)
 
 
 onLoad((options) => {
@@ -55,6 +62,12 @@ const newAvatarImgRef = ref('')
 const nicknameFocus = ref(false)
 const submitting = ref(false)
 
+// 显示提示容器的函数
+const showTipContainer = () => {
+  setTimeout(() => {
+    showTip.value = true;
+  }, 500);
+};
 const isFormValid = computed(() => {
   return userInfo.value.avatarImg && userInfo.value.avatarImg != 'https://thirdwx.qlogo.cn/mmopen/vi_32/5VyzJw8GtQycSjzaMvGeb1wELy5z260OYl8kXa7Mq9PicQ9gAybibFUFUAiafUDjEYiciaK8Dr2M7r6MibafZPAVbrmA/132';
 });
@@ -122,15 +135,12 @@ const onNicknameConfirm = () => {
 }
 
 const handleWatch = async () => {
-  if (!userInfo.value.avatarImg) return
-  if (!userInfo.value.nickname) {
-    uni.showToast({
-      title: '请输入昵称',
-      icon: "none",
-    });
+  if(!userInfo.value.nickname || !userInfo.value.avatarImg){
+    showTipContainer()
     return
   }
   try {
+    showTip.value = false;
     uni.showLoading({
       title: '加载中',
     })
@@ -173,6 +183,9 @@ const getGoto = () => {
     });
     codeStorage.remove()
   }
+}
+const handleAvatarClick = () => {
+  showTipContainer()
 }
 </script>
 
@@ -250,7 +263,6 @@ const getGoto = () => {
 
 .watch-btn {
   height: 88rpx;
-  width: 100%;
   background-color: #FE2B54;
   color: #fff;
   font-size: 40rpx;
@@ -260,6 +272,7 @@ const getGoto = () => {
   line-height: 88rpx;
   cursor: pointer;
   text-align: center;
+  margin:32rpx;
 }
 
 .disabled-btn {
@@ -293,4 +306,39 @@ button {
   height: auto;
   text-align: end;
 }
+// 提示容器样式
+.tip-container {
+  position: fixed;
+  top: 54%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  .tip-content {
+    background-color: rgba(0, 0, 0, 0.7);
+    color: #fff;
+    padding: 20rpx 40rpx;
+    border-radius: 20rpx;
+    font-size: 36rpx;
+    font-weight: bold;
+    text-align: center;
+    background-color: #FE2B54;
+    white-space: nowrap;
+  }
+  // 箭头样式
+  .tip-arrow {
+    width: 128rpx;
+    height: 128rpx;
+    // width: 0;
+    // height: 0;
+    // border-left: 20rpx solid transparent;
+    // border-right: 20rpx solid transparent;
+    // border-top: 20rpx solid #FE2B54;
+    // margin-top: 10rpx;
+  }
+}
+
 </style>
