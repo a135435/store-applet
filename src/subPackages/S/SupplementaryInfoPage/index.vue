@@ -1,11 +1,5 @@
 <template>
   <view class="supplementary-info-page">
-    <!-- <view v-if="showTip" class="tip-container" :class="{'show-tip':tipContent == '请点击微信默认昵称观看视频'}">
-      <view class="tip-content">{{tipContent}}</view>
-      <view class="tip-arrow">
-        <van-image width="128rpx" height="128rpx" :src="TipSrc" class="arrow-img"></van-image>
-      </view>
-    </view> -->
     <view class="content">
       <button :open-type="userStore.token ? 'chooseAvatar' : ''" @chooseavatar="updateAvtar">
         <view v-if="userInfo.avatarImg">
@@ -43,13 +37,11 @@ import { completeUserInfo } from "@/services/api/S/account";
 import { upsgloadImg } from '@/services/api/S/system';
 import { onLoad } from "@dcloudio/uni-app";
 import NoticeSrc from "@/static/images/user/notice.png"
-// import TipSrc from "@/static/images/user/tip.png"
 const codeStorage = createCacheStorage(CacheConfig.Code)
 const userStore = useUserStoreWithoutSetup();
 const isStoreLive = ref(false)
 const isDemo = ref(false)
 const showTip = ref(false)
-// const tipContent = ref('请点击微信默认头像观看视频')
 
 onLoad((options) => {
   userInfo.value.avatarImg = ''
@@ -67,12 +59,6 @@ const newAvatarImgRef = ref('')
 const nicknameFocus = ref(false)
 const submitting = ref(false)
 
-// 显示提示容器的函数
-// const showTipContainer = () => {
-//   setTimeout(() => {
-//     showTip.value = true;
-//   }, 500);
-// };
 const isFormValid = computed(() => {
   return userInfo.value.avatarImg && userInfo.value.avatarImg != 'https://thirdwx.qlogo.cn/mmopen/vi_32/5VyzJw8GtQycSjzaMvGeb1wELy5z260OYl8kXa7Mq9PicQ9gAybibFUFUAiafUDjEYiciaK8Dr2M7r6MibafZPAVbrmA/132';
 });
@@ -130,14 +116,6 @@ const tryAutoSubmit = () => {
     })
   }
 }
-// @focus="onNicknameFocus" @blur="onNicknameBlur"
-// const onNicknameFocus = () => {
-//   tipContent.value = '请点击微信默认昵称观看视频'
-// }
-
-// const onNicknameBlur = () => {
-//   tipContent.value = '请点击微信默认头像观看视频'
-// }
 
 const onNicknameChange = () => {
   tryAutoSubmit()
@@ -159,11 +137,6 @@ const handleWatch = async () => {
     }, 500)
     return
   }
-  // if(!userInfo.value.nickname || !userInfo.value.avatarImg){
-    // tipContent.value = !userInfo.value.nickname ? '请点击微信默认头像观看视频' : '请点击微信默认昵称观看视频'
-    // showTipContainer()
-  //   return
-  // }
   try {
     showTip.value = false;
     uni.showLoading({
@@ -209,9 +182,6 @@ const getGoto = () => {
     codeStorage.remove()
   }
 }
-// const handleAvatarClick = () => {
-//   showTipContainer()
-// }
 </script>
 
 <style lang="less" scoped>
@@ -342,43 +312,6 @@ button {
   width: auto;
   height: auto;
   text-align: end;
-}
-// 提示容器样式
-.tip-container {
-  position: fixed;
-  top: 54%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  z-index: 9999;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  .tip-content {
-    background-color: rgba(0, 0, 0, 0.7);
-    color: #fff;
-    padding: 20rpx 40rpx;
-    border-radius: 20rpx;
-    font-size: 36rpx;
-    font-weight: bold;
-    text-align: center;
-    background-color: #FE2B54;
-    white-space: nowrap;
-  }
-  // 箭头样式
-  .tip-arrow {
-    width: 128rpx;
-    height: 128rpx;
-    // width: 0;
-    // height: 0;
-    // border-left: 20rpx solid transparent;
-    // border-right: 20rpx solid transparent;
-    // border-top: 20rpx solid #FE2B54;
-    // margin-top: 10rpx;
-  }
-}
-.show-tip {
-  top: 38%;
 }
 
 </style>
