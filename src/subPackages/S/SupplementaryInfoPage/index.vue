@@ -1,13 +1,13 @@
 <template>
   <view class="supplementary-info-page">
-    <view v-if="showTip" class="tip-container">
-      <view class="tip-content">请点击微信默认头像观看视频</view>
+    <!-- <view v-if="showTip" class="tip-container" :class="{'show-tip':tipContent == '请点击微信默认昵称观看视频'}">
+      <view class="tip-content">{{tipContent}}</view>
       <view class="tip-arrow">
         <van-image width="128rpx" height="128rpx" :src="TipSrc" class="arrow-img"></van-image>
       </view>
-    </view>
+    </view> -->
     <view class="content">
-      <button :open-type="userStore.token ? 'chooseAvatar' : ''" @chooseavatar="updateAvtar" @click="handleAvatarClick">
+      <button :open-type="userStore.token ? 'chooseAvatar' : ''" @chooseavatar="updateAvtar">
         <view v-if="userInfo.avatarImg">
           <van-image round width="184rpx" height="184rpx" :src="userInfo.avatarImg"></van-image>
         </view>
@@ -18,12 +18,16 @@
       </button>
       <view class="nickname-container">
         <text class="label">昵称</text>
-        <input type="nickname" v-model="userInfo.nickname" placeholder="请输入微信昵称" class="input" :focus="nicknameFocus"
+        <input type="nickname" v-model="userInfo.nickname" placeholder="请输入微信昵称" class="input" :focus="nicknameFocus" @blur="(e) => nicknameFocus = false"
           @change="onNicknameChange" @confirm="onNicknameConfirm" />
       </view>
     </view>
     <button class="watch-btn" :class="{ 'disabled-btn2': !isFormValid || !userInfo.nickname }"
       :open-type="openTypeForWatch" @chooseavatar="updateAvtar" @click="handleWatch">立即观看</button>
+    <view class="watch-btn-container">
+      <image style="width: 36rpx; height: 36rpx;" :src="NoticeSrc"></image>
+      <text class="label">请上传头像和昵称，完成后即可观看视频</text>
+    </view>
   </view>
 </template>
 
@@ -38,13 +42,14 @@ import { CacheConfig } from "@/utils/S/cache/config";
 import { completeUserInfo } from "@/services/api/S/account";
 import { upsgloadImg } from '@/services/api/S/system';
 import { onLoad } from "@dcloudio/uni-app";
-import TipSrc from "@/static/images/user/tip.png"
+import NoticeSrc from "@/static/images/user/notice.png"
+// import TipSrc from "@/static/images/user/tip.png"
 const codeStorage = createCacheStorage(CacheConfig.Code)
 const userStore = useUserStoreWithoutSetup();
 const isStoreLive = ref(false)
 const isDemo = ref(false)
 const showTip = ref(false)
-
+// const tipContent = ref('请点击微信默认头像观看视频')
 
 onLoad((options) => {
   userInfo.value.avatarImg = ''
@@ -63,11 +68,11 @@ const nicknameFocus = ref(false)
 const submitting = ref(false)
 
 // 显示提示容器的函数
-const showTipContainer = () => {
-  setTimeout(() => {
-    showTip.value = true;
-  }, 500);
-};
+// const showTipContainer = () => {
+//   setTimeout(() => {
+//     showTip.value = true;
+//   }, 500);
+// };
 const isFormValid = computed(() => {
   return userInfo.value.avatarImg && userInfo.value.avatarImg != 'https://thirdwx.qlogo.cn/mmopen/vi_32/5VyzJw8GtQycSjzaMvGeb1wELy5z260OYl8kXa7Mq9PicQ9gAybibFUFUAiafUDjEYiciaK8Dr2M7r6MibafZPAVbrmA/132';
 });
@@ -125,6 +130,14 @@ const tryAutoSubmit = () => {
     })
   }
 }
+// @focus="onNicknameFocus" @blur="onNicknameBlur"
+// const onNicknameFocus = () => {
+//   tipContent.value = '请点击微信默认昵称观看视频'
+// }
+
+// const onNicknameBlur = () => {
+//   tipContent.value = '请点击微信默认头像观看视频'
+// }
 
 const onNicknameChange = () => {
   tryAutoSubmit()
@@ -135,10 +148,22 @@ const onNicknameConfirm = () => {
 }
 
 const handleWatch = async () => {
-  if(!userInfo.value.nickname || !userInfo.value.avatarImg){
-    showTipContainer()
+  if(!userInfo.value.avatarImg) return
+  if(!userInfo.value.nickname){
+    uni.showToast({
+      title: '请点击选中微信昵称',
+      icon: 'none',
+    });
+    setTimeout(() => {
+      nicknameFocus.value = true
+    }, 500)
     return
   }
+  // if(!userInfo.value.nickname || !userInfo.value.avatarImg){
+    // tipContent.value = !userInfo.value.nickname ? '请点击微信默认头像观看视频' : '请点击微信默认昵称观看视频'
+    // showTipContainer()
+  //   return
+  // }
   try {
     showTip.value = false;
     uni.showLoading({
@@ -184,9 +209,9 @@ const getGoto = () => {
     codeStorage.remove()
   }
 }
-const handleAvatarClick = () => {
-  showTipContainer()
-}
+// const handleAvatarClick = () => {
+//   showTipContainer()
+// }
 </script>
 
 <style lang="less" scoped>
@@ -202,7 +227,7 @@ const handleAvatarClick = () => {
   box-sizing: border-box;
   flex-direction: column;
   align-items: center;
-  padding: 40rpx;
+  padding: 40rpx 40rpx 0 40rpx;
   margin: 0 32rpx 32rpx 32rpx;
   border-radius: 24rpx;
   background-color: #FFFFFF;
@@ -274,6 +299,18 @@ const handleAvatarClick = () => {
   text-align: center;
   margin:32rpx;
 }
+.watch-btn-container {
+  display: flex;
+  align-items: center;
+  margin: 30rpx 40rpx;
+  .label {
+    font-size: 32rpx;
+    color: #333333;
+    margin-left: 10rpx;
+    font-weight: 500;
+
+  }
+}
 
 .disabled-btn {
   background-color: #ffbfcc;
@@ -339,6 +376,9 @@ button {
     // border-top: 20rpx solid #FE2B54;
     // margin-top: 10rpx;
   }
+}
+.show-tip {
+  top: 38%;
 }
 
 </style>
