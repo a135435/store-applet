@@ -7,7 +7,7 @@
         </view>
         <view v-else class="upload-container">
           <van-image round width="64rpx" height="64rpx" :src="uploadImgSrc"></van-image>
-          <text style="margin-top: 10rpx;">点击上传</text>
+          <text style="margin-top: 10rpx;">头像</text>
         </view>
       </button>
       <view class="nickname-container">
@@ -19,8 +19,9 @@
     <button class="watch-btn" :class="{ 'disabled-btn2': !isFormValid || !userInfo.nickname }"
       :open-type="openTypeForWatch" @chooseavatar="updateAvtar" @click="handleWatch">立即观看</button>
     <view class="watch-btn-container">
-      <image style="width: 36rpx; height: 36rpx;" :src="NoticeSrc"></image>
-      <text class="label">请上传头像和昵称，完成后即可观看视频</text>
+      <van-image width="100%" height="100%" :src="TipBgSrc"></van-image>
+      <!-- <image style="width: 36rpx; height: 36rpx;" :src="NoticeSrc"></image>
+      <text class="label">请上传头像和昵称，完成后即可观看视频</text> -->
     </view>
   </view>
 </template>
@@ -37,6 +38,7 @@ import { completeUserInfo } from "@/services/api/S/account";
 import { upsgloadImg } from '@/services/api/S/system';
 import { onLoad } from "@dcloudio/uni-app";
 import NoticeSrc from "@/static/images/user/notice.png"
+import TipBgSrc from "@/static/images/user/tipBg.jpg"
 const codeStorage = createCacheStorage(CacheConfig.Code)
 const userStore = useUserStoreWithoutSetup();
 const isStoreLive = ref(false)
@@ -258,7 +260,7 @@ const getGoto = () => {
 
 .watch-btn {
   height: 88rpx;
-  background-color: #FE2B54;
+  background-color: #4379f4;
   color: #fff;
   font-size: 40rpx;
   border-radius: 24rpx;
@@ -270,9 +272,13 @@ const getGoto = () => {
   margin:32rpx;
 }
 .watch-btn-container {
-  display: flex;
-  align-items: center;
-  margin: 30rpx 40rpx;
+  margin: 30rpx 32rpx;
+  border-radius: 24rpx;
+  background: antiquewhite;
+  height: 620rpx;
+  box-sizing: border-box;
+  border-radius: 24rpx;
+  overflow: hidden;
   .label {
     font-size: 32rpx;
     color: #333333;
