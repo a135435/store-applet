@@ -62,7 +62,7 @@ import { isArray } from "@/utils/isUtils";
 import accountBG from "@/static/images/video/accountBg.png";
 import defaultAvatar from "@/static/images/user/defaultAvatar.jpg";
 import addLight from "@/static/svg/add-light.svg";
-import recommend from "@/static/svg/no-recommend.svg";
+import recommend from "@/static/images/video/no-recommend.png";
 /** 相关组件 */
 import DefaultLayouts from "@/layouts/default.vue";
 import Posters from "../components/posters.vue";

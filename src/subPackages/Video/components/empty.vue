@@ -8,10 +8,10 @@
 <script lang="ts" setup>
 import { computed } from "vue";
 /** 静态资源 */
-import recommend from "@/static/svg/no-recommend.svg";
-import follow from "@/static/svg/no-follow.svg";
-import collection from "@/static/svg/no-collection.svg";
-import remove from "@/static/svg/remove.svg";
+import recommend from "@/static/images/video/no-recommend.png";
+import follow from "@/static/images/video/no-follow.png";
+import collection from "@/static/images/video/no-collection.png";
+import remove from "@/static/images/video/remove.png";
 
 /** props */
 const props = withDefaults(defineProps<{
