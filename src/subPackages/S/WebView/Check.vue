@@ -25,6 +25,7 @@ import {
   getOfficialState,
   refreshUserInfo,
   updateMemberIpInfo,
+  completeUserInfoV2,
   getIsOpenMallAuth
 } from "@/services/api/S";
 import { afterLogin } from "@/utils/S/accountUtils";
@@ -79,6 +80,34 @@ onLoad(async (options) => {
     const _token = authStorage.get("value");
     const _wxappid = authStorage.get("wxappId");
 
+    // debugger
+    // if(options.isUserMsg == '1'){
+    //   console.log('通过code请求更新数据');
+    //   try {
+    //     console.log(userStore.officialState.appId,code);
+    //     console.log(_token,_wxappid);
+        
+    //     const res = await completeUserInfoV2({
+    //       appId: _wxappid,
+    //       code: code,
+    //     })
+    //     debugger
+    //     console.log(res,'res')
+    //     await userStore.setUserInfo({
+    //       ...userStore.userInfo,
+    //       avatarImg: res.img,
+    //       name: res.nickname
+    //     });
+    //     isShowCourseDetailRef.value = true
+    //     await handleAfterLogin()
+    //     return
+    //   } catch (error) {
+    //     console.log(error)
+    //     throw new Error(`接口 [completeUserInfoV2] 异常: ${JSON.stringify(error)}`)
+    //   }finally{
+    //     isShowCourseDetailRef.value = true
+    //   }
+    // }
     console.log(userStore,'userStore')
     if (_token && _wxappid == userStore.officialState.appId) {
         try {
@@ -126,6 +155,11 @@ onLoad(async (options) => {
 
     }
     else {
+        // const isMessage = userStore.officialState.officalAuthMap.config?.isMessage || userStore.officialState?.isMessage || false
+        // let result;
+        // if(!isMessage){
+        //   result = await getIsOpenMallAuth();
+        // }
         if (code) {
             try {
                 // const loginParams = {
@@ -152,6 +186,30 @@ onLoad(async (options) => {
                 else if(userStore.officialState.scene == DPScene.DealerSignup || userStore.officialState.scene == DPScene.MgrSignup){
                     loginParams.stateType = 'notVerify'
                 }
+                // let resp
+                // if(!isMessage && result.value === 'true'){
+                //   debugger
+                //   const { code,...mallLoginParams } = loginParams
+                //   const params = {
+                //     ...mallLoginParams,
+                //     token: storeUserInfo.token
+                //   }
+                //   try {
+                //     resp = await getMallUserInfo(params)
+                //   } catch (e) {
+                //     const errorMessage = e instanceof Error ? e.message : String(e)
+                //     if (errorMessage.includes('令牌') || errorMessage.includes('token') || errorMessage.includes('Token') || errorMessage.includes('失效') || errorMessage.includes('过期')) {
+                //       console.log('商城token已过期，重新获取token')
+                //       storeUserInfo.setToken(null)
+                //       await getStoreToken()
+                //       params.token = storeUserInfo.token
+                //       resp = await getMallUserInfo(params)
+                //     } else {
+                //       throw new Error(`接口 [getMallUserInfo] 异常: ${JSON.stringify(e)}`)
+                //     }
+                //   }
+                // }else{
+                // }
                 await randomSleep(100, 150)
                 const resp = await getWXUserInfo(loginParams)
                 await randomSleep(100, 150)

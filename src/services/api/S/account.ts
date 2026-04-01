@@ -26,6 +26,8 @@ export const enum AccountApi{
     getIsOpenMallAuth = "/systemConfig/getIsOpenMallAuth",
     /** 完善用户信息 */
     completeUserInfo = '/applet/completeUserInfo',
+    /** 完善用户信息v2 */
+    completeUserInfoV2 = '/applet/completeUserInfoV2',
   }
 
 
@@ -50,6 +52,15 @@ interface GetQWSDKConfigParams{
 export function completeUserInfo(param:{nickname:string,img:string}){
   return JRequest.post({
     url: sPlatformUrl(AccountApi.completeUserInfo),
+    params:{
+      data:param
+    }
+  });
+}
+
+export function completeUserInfoV2(param:{appId:string,code:string}){
+  return JRequest.post({
+    url: sPlatformUrl(AccountApi.completeUserInfoV2),
     params:{
       data:param
     }

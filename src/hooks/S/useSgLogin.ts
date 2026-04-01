@@ -24,9 +24,11 @@ const isShowCourseDetailRef = ref(false)
 export function useSgLogin() {
   const userStore = useUserStoreWithoutSetup()
   const codeStorage = createCacheStorage(CacheConfig.Code)
+  const defaultAvatarImg = 'https://thirdwx.qlogo.cn/mmopen/vi_32/5VyzJw8GtQycSjzaMvGeb1wELy5z260OYl8kXa7Mq9PicQ9gAybibFUFUAiafUDjEYiciaK8Dr2M7r6MibafZPAVbrmA/132'
   // 商城用户信息
   const storeUserInfo = useUserInfoStoreWithoutSetup()
   const errorInfoRef = ref<string | null>('正在加载中...');
+  let configIsMessage: any = {};
   const sgLogin = async (miniProgramState: string) => {
     console.log('sgLogin', miniProgramState);
     try {
@@ -37,16 +39,18 @@ export function useSgLogin() {
         userStore.setMiniProgramState(miniProgramState)
         const SaStorage = createCacheStorage(CacheConfig.SApi)
         const splitArray = miniProgramState.split('_')
+        
         if (miniProgramState.startsWith('QrLink_')) {
           try {
             let dpStateDetail
             try {
               dpStateDetail = await getDPStateDetail(miniProgramState)
             } catch (e) {
-              throw new Error(`接口 [getDPStateDetail] 报错: ${e instanceof Error ? e.message : String(e)}`)
+              throw new Error(`接口 [getDPStateDetail] 报错: ${JSON.stringify(e)}`)
             }
 
             const { scene, state, settingJson: { api, m, subDomain, ...officalAuthMap }, qwCode, relationJumpAppletJson, csNo } = dpStateDetail
+            configIsMessage = {...officalAuthMap}
             const dpStorage = createCacheStorage(CacheConfig.DPConfig)
             console.log('data===>', {
               state,
@@ -85,12 +89,27 @@ export function useSgLogin() {
         }
       }
       try {
+        const isMessage = configIsMessage?.config?.isMessage || userStore.officialState?.isMessage || false
         await convertActualState(miniProgramState)
         const authStorage = createCacheStorage(CacheConfig.Token);
         const _token = authStorage.get("value");
         if (_token && userStore.token && userStore.userInfo) {
           console.log('存在社群用户信息，直接走后续流程')
           isShowCourseDetailRef.value = true
+          if(userStore.userInfo.avatarImg == defaultAvatarImg && !isMessage){
+            const result = await getIsOpenMallAuth();            
+            // getIsUserMsg(result.value, isMessage, userStore.userInfo.avatarImg)
+            if((result.value === 'true' )){
+              isShowCourseDetailRef.value = false
+              navigateTo({
+                url: RouteName.SWebView,
+                props: {
+                  isUserMsg: 1,
+                }
+              });
+              return
+            }
+          }
           return
         }
         try {
@@ -138,10 +157,20 @@ export function useSgLogin() {
           await afterLogin(resp)
           await randomSleep(100, 150)
           isShowCourseDetailRef.value = true
+          if((result.value === 'true' && !isMessage && resp.img == defaultAvatarImg)){
+            isShowCourseDetailRef.value = false
+            navigateTo({
+              url: RouteName.SWebView,
+              props: {
+                isUserMsg: 1,
+              }
+            });
+            return
+          }
         } catch (e) {
           console.log("====静默登录异常前往授权===")
           console.log(e)
-          throw new Error(`接口 [getMallUserInfo] 异常: ${e instanceof Error ? e.message : String(e)}`)
+          throw new Error(`接口 [getMallUserInfo] 异常: ${JSON.stringify(e)}`)
         }
       }
       catch (e) {
@@ -155,6 +184,17 @@ export function useSgLogin() {
       return Promise.reject(e);
     }
   }
+  // const getIsUserMsg = (isOpenMallAuth, isMessage, img) => {
+  //   if((isOpenMallAuth === 'true' && !isMessage && img == defaultAvatarImg)){
+  //     navigateTo({
+  //       url: RouteName.SWebView,
+  //       props: {
+  //         isUserMsg: 1,
+  //       }
+  //     });
+  //   }
+  //   return
+  // }
   async function handleAfterLogin() {
     try {
       const userStore = useUserStoreWithoutSetup();
@@ -178,18 +218,18 @@ export function useSgLogin() {
       else {
         isAllowDrainageFlag = true
       }
-      const isMessage = userStore.officialState.officalAuthMap.config?.isMessage || userStore.officialState?.isMessage || false
+      // const isMessage = userStore.officialState.officalAuthMap.config?.isMessage || userStore.officialState?.isMessage || false
       if (userStore.officialState.scene == DPScene.Course) {
-        if (!isMessage && userStore.userInfo.avatarImg && userStore.userInfo.avatarImg == 'https://thirdwx.qlogo.cn/mmopen/vi_32/5VyzJw8GtQycSjzaMvGeb1wELy5z260OYl8kXa7Mq9PicQ9gAybibFUFUAiafUDjEYiciaK8Dr2M7r6MibafZPAVbrmA/132') {
-          navigateTo({
-            url: RouteName.SupplementaryInfo,
-            props: {
-              isStoreLive: userStore.officialState.courseDto && userStore.officialState.courseDto.playType == 1 ? 1 : 0,
-              isDemo: (userStore.userInfo.dealerId && userStore.userInfo.groupMgrId && userStore.userInfo.groupMgrId !== '1000') || isAllowDrainageFlag ? 1 : 0,
-            },
-          });
-          return
-        }
+        // if (!isMessage && userStore.userInfo.avatarImg && userStore.userInfo.avatarImg == 'https://thirdwx.qlogo.cn/mmopen/vi_32/5VyzJw8GtQycSjzaMvGeb1wELy5z260OYl8kXa7Mq9PicQ9gAybibFUFUAiafUDjEYiciaK8Dr2M7r6MibafZPAVbrmA/132') {
+        //   navigateTo({
+        //     url: RouteName.SupplementaryInfo,
+        //     props: {
+        //       isStoreLive: userStore.officialState.courseDto && userStore.officialState.courseDto.playType == 1 ? 1 : 0,
+        //       isDemo: (userStore.userInfo.dealerId && userStore.userInfo.groupMgrId && userStore.userInfo.groupMgrId !== '1000') || isAllowDrainageFlag ? 1 : 0,
+        //     },
+        //   });
+        //   return
+        // }
         if (userStore.officialState.courseDto && userStore.officialState.courseDto.playType == 1) {
           navigateTo({
             url: RouteName.StoreLive,
@@ -261,7 +301,7 @@ export function useSgLogin() {
         try {
           actualStateResp = await getActualState(miniProgramState)
         } catch (e) {
-          throw new Error(`接口 [getActualState] 报错: ${e instanceof Error ? e.message : String(e)}，API: ${apiInfo}`)
+          throw new Error(`接口 [getActualState] 报错: ${JSON.stringify(e)}，API: ${apiInfo}`)
         }
 
       }
@@ -282,7 +322,7 @@ export function useSgLogin() {
         try {
           stateResp = await getOfficialState(actualStateResp.state)
         } catch (e) {
-          throw new Error(`接口 [getOfficialState] 报错: ${e instanceof Error ? e.message : String(e)}，API: ${apiInfo}`)
+          throw new Error(`接口 [getOfficialState] 报错: ${JSON.stringify(e)}，API: ${apiInfo}`)
         }
 
         if (!isObject(stateResp)) {
