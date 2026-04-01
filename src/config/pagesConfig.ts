@@ -33,7 +33,7 @@ export const prodConfig: PagesConfig = {
     // routesMap[RouteName.Video],
     // routesMap[RouteName.CollectionVideoDetail],
     // routesMap[RouteName.VideoMyPage],
-    routesMap[RouteName.Stream],
+    // routesMap[RouteName.Stream],
     // routesMap[RouteName.Message],
   ],
   subPackages: [
@@ -305,12 +305,12 @@ export const prodConfig: PagesConfig = {
       //   iconPath: "static/images/tabbar/message.png",
       //   selectedIconPath: "static/images/tabbar/message-selected.png",
       // },
-      {
-        pagePath: routesMap[RouteName.Stream].path,
-        text: "直播",
-        iconPath: "static/images/tabbar/stream.png",
-        selectedIconPath: "static/images/tabbar/stream-setected.png",
-      },
+      // {
+      //   pagePath: routesMap[RouteName.Stream].path,
+      //   text: "直播",
+      //   iconPath: "static/images/tabbar/stream.png",
+      //   selectedIconPath: "static/images/tabbar/stream-setected.png",
+      // },
     ],
   },
 };
