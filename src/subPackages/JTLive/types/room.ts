@@ -1,0 +1,133 @@
+import type { CourseStatusEnum, RoomStyleEnum } from './course'
+import type { RoleTypeEnum } from './role'
+
+/**
+ * 直播间系统变量。
+ */
+export interface JTLiveSystemVar {
+  maxResetCount: number
+  canReset: boolean
+  ongoingUpdateTimeMin: number
+  ongoingUpdateTimeMax: number
+  isCanAnswerWhenCompleted: boolean
+  isShowExamMgrInfo: boolean
+  allowAnswerAfterPlayEndTime: boolean
+  isCanEnterCourseWhenExpired: boolean
+  isOpenMall: boolean
+  isOpenExclusive: boolean
+  liveCommentSendIntervalTime: number
+}
+
+/**
+ * 直播间房间配置。
+ */
+export interface JTLiveRoomConfig {
+  userId: string
+  roleType: RoleTypeEnum
+  roomStyle: RoomStyleEnum
+  enableComment: 0 | 1
+  displayCourseDetail: 0 | 1
+  frontSupportShareTop: 0 | 1
+  commentMaxLength: number
+  autoPlay: 0 | 1
+  displayProgress: 0 | 1
+  enablePause: 0 | 1
+  ongoingTimeSecond: number
+  periodPercent: number
+  isLiveCycle: 0 | 1
+  intervalTime: number
+  isStreamCycleMode: boolean
+}
+
+/**
+ * 答题选项。
+ */
+export interface JTLiveQuestionItem {
+  id: string
+  name: string
+  number: 'A' | 'B' | 'C' | 'D'
+  questionId: string
+}
+
+/**
+ * 答题题组。
+ */
+export interface JTLiveQuestionGroup {
+  questionId: string
+  answerCount: number
+  questionTitle: string
+  questionList: JTLiveQuestionItem[]
+}
+
+/**
+ * 直播间经营信息。
+ */
+export interface JTLiveManagementInfo {
+  name: string
+  contactInfo: string
+  orgName: string
+  orgCreditCode: string
+  provinceCode: string
+  cityCode: string
+  districtCode: string
+  detailAddress: string
+}
+
+/**
+ * 直播课程详情。
+ */
+export interface JTLiveCourseDetail {
+  id: string
+  title: string
+  shareName: string
+  img: string
+  shareDesc: string
+  isCorrect: boolean
+  questionList: JTLiveQuestionGroup[]
+  isOpenCoupon: 0 | 1
+  hasLivePlayback: 0 | 1
+  frontSignIn: 0 | 1
+  frontRandomSignInCount: number
+  frontPopUpSignInCount: number
+  frontNowSignInCount: number
+  isShowProduct: 0 | 1
+  productSwitch: 0 | 1
+  productPosition: 0 | 1
+  productShowTime: number
+  status: CourseStatusEnum
+  mediaSrc: string
+  playType: 0 | 1
+  playStartTime: string
+  playEndTime: string
+  duration: number
+  answerCount: number
+  watchSec: number
+  dealerId: string
+  groupMgrId: string
+  gmName: string
+  linkExpireDate: string
+  studioOperateInfoId: string
+  studioOperateInfoDTO: JTLiveManagementInfo | null
+  shareId: string
+  courseTplId: string
+  exclusiveLinkUrl: string
+  imGroupId: string
+  isMute: boolean
+  isCloudStream: boolean
+  questionTriggerSeconds: number
+  completionTime: number
+  videoEntityId: string
+  videoCode: string
+  lastPosition: number
+}
+
+/**
+ * 页面初始化解析结果。
+ */
+export interface JTLiveResolvedParams {
+  liveId: string
+  courseTplId?: string
+  imGroupId?: string
+  endTime?: string
+  state?: string
+}

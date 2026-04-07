@@ -1,0 +1,144 @@
+/**
+ * 播放器控制 Hook
+ *
+ * @description
+ * 页面级轻量播放器状态桥接层。
+ * 它不直接操作底层播放器 SDK，只负责把页面输入和组件事件同步到 Player Store，
+ * 让页面壳层、播放器组件、播放状态提示共用一份状态源。
+ */
+
+import { ref, computed } from 'vue'
+import { usePlayer } from '@/subPackages/JTLive/modules/player/usePlayer'
+import { usePlayerStore } from '@/subPackages/JTLive/modules/player/store'
+import { PlayerStatus } from '@/subPackages/JTLive/modules/player/types'
+
+/**
+ * 播放器控制 Hook
+ */
+export function usePlayerControl() {
+  const playerStore = usePlayerStore()
+  const playerBridge = usePlayer()
+
+  /** 页面里绑定的播放器节点 ID */
+  const playerId = ref('live-player')
+
+  /** 当前播放地址 */
+  const playbackUrl = computed(() => playerStore.playbackUrl)
+
+  /** 当前播放状态 */
+  const playState = computed(() => playerStore.playState)
+
+  /** 是否正在播放 */
+  const isPlaying = computed(() => playerStore.isPlaying)
+
+  /** 是否处于加载中 */
+  const isLoading = computed(() => playerStore.isLoading)
+
+  /** 是否有错误 */
+  const hasError = computed(() => playerStore.hasError)
+
+  /**
+   * 设置播放地址并切换到加载态。
+   *
+   * @description
+   * 页面完成初始化后会先把云直播地址写入 Store，
+   * 真正的播放动作仍由播放器组件基于这些状态自行触发。
+   */
+  function initPlayer(url: string): void {
+    try {
+      playerStore.updatePlaybackUrl(url)
+      playerStore.updatePlayState(PlayerStatus.LOADING)
+      console.log('[usePlayerControl] 播放器初始化成功')
+    }
+    catch (error) {
+      console.error('[usePlayerControl] 播放器初始化失败:', error)
+      playerStore.setError({
+        code: 'INIT_ERROR',
+        message: error instanceof Error ? error.message : '播放器初始化失败',
+      })
+    }
+  }
+
+  /**
+   * 同步播放状态为播放中。
+   */
+  function play(): void {
+    playerStore.updatePlayState(PlayerStatus.PLAYING)
+  }
+
+  /**
+   * 同步播放状态为暂停。
+   */
+  function pause(): void {
+    playerStore.updatePlayState(PlayerStatus.PAUSED)
+  }
+
+  /**
+   * 同步播放状态为空闲。
+   */
+  function stop(): void {
+    playerStore.updatePlayState(PlayerStatus.IDLE)
+  }
+
+  /**
+   * 重置播放器相关状态。
+   * 常用于页面离开、切源或初始化失败后的重试。
+   */
+  function reset(): void {
+    playerBridge.destroy()
+    playerStore.reset()
+    console.log('[usePlayerControl] 播放器已重置')
+  }
+
+  /**
+   * 处理播放器 `play` 事件。
+   */
+  function handlePlay(): void {
+    playerStore.updatePlayState(PlayerStatus.PLAYING)
+    console.log('[usePlayerControl] 播放器开始播放')
+  }
+
+  /**
+   * 处理播放器 `pause` 事件。
+   */
+  function handlePause(): void {
+    playerStore.updatePlayState(PlayerStatus.PAUSED)
+    console.log('[usePlayerControl] 播放器已暂停')
+  }
+
+  /**
+   * 处理播放器原始错误并转成 Store 错误对象。
+   * 统一收敛后，页面就能复用同一套错误展示逻辑。
+   */
+  function handleError(error: any): void {
+    console.error('[usePlayerControl] 播放器错误:', error)
+    playerStore.setError({
+      code: error.code || 'UNKNOWN',
+      message: error.message || '播放器错误',
+      detail: error,
+    })
+  }
+
+  return {
+    // 状态
+    playerId,
+    playbackUrl,
+    playState,
+    isPlaying,
+    isLoading,
+    hasError,
+    playerBridge,
+
+    // 方法
+    initPlayer,
+    play,
+    pause,
+    stop,
+    reset,
+
+    // 事件处理
+    handlePlay,
+    handlePause,
+    handleError,
+  }
+}

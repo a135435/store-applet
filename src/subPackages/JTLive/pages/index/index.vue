@@ -1,0 +1,58 @@
+<!--
+  直播间页面（重构）
+
+  @description
+  小程序直播间主页面，支持：
+  - 直播播放器（BasePlayer）
+  - 评论列表（CommentList，预留）
+  - IM 互动（IM SDK）
+  - 权限控制
+
+  @version 1.0.0
+  @date 2026-04-02
+-->
+<template>
+  <page-meta>
+    <page-skyline render-by-skyline="true" default-display-block="true" disable-smooth="false" />
+  </page-meta>
+  <view class="live-room-page">
+    <LiveRoomContent />
+    <FeedbackButton />
+    <RoomStatusPopup />
+  </view>
+</template>
+
+<script setup lang="ts">
+/**
+ * JTLive 主页面壳层
+ *
+ * @description
+ * 当前页面只保留三类职责：
+ * - 挂载 Skyline 页面配置
+ * - 组合 `LiveRoomContent`
+ * - 通过 `useLiveRoomPage` 暴露页面事件和状态
+ */
+
+import LiveRoomContent from '@/subPackages/JTLive/components/room/LiveRoomContent/index.vue'
+import FeedbackButton from '@/subPackages/JTLive/components/feedback/FeedbackButton/index.vue'
+import RoomStatusPopup from '@/subPackages/JTLive/components/room/RoomStatusPopup/index.vue'
+import { useLiveRoomPage } from './hooks/useLiveRoomPage'
+import { provideLiveRoomPageContext } from './hooks/useLiveRoomPageContext'
+
+const page = useLiveRoomPage()
+
+provideLiveRoomPageContext(page)
+</script>
+
+<style lang="scss" scoped>
+.live-room-page {
+  width: 100%;
+  height: 100vh;
+  background-color: #090909;
+  overflow: hidden;
+  position: relative;
+  contain: layout style paint;
+  isolation: isolate;
+  transform: translateZ(0);
+}
+</style>

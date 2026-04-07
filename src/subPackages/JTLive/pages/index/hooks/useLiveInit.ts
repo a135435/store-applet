@@ -1,0 +1,550 @@
+/**
+ * 直播间初始化 Hook
+ *
+ * @description
+ * 统一管理直播间的初始化流程，包括：
+ * 1. 获取系统变量
+ * 2. 解析 state / liveId
+ * 3. 获取直播详情
+ * 4. 初始化播放器和 IM
+ * 5. 进入/退出直播间
+ */
+
+import { onBeforeUnmount, ref } from 'vue'
+import { useIMConnect } from './useIMConnect'
+import { usePlayerControl } from './usePlayerControl'
+import { useLiveBootstrap, getJTLiveStatusMessage } from './useLiveBootstrap'
+import { useLiveWatchProgress } from './useLiveWatchProgress'
+import { useEventBus } from '@/subPackages/JTLive/core/event/bus'
+import { RoomEvents } from '@/subPackages/JTLive/core/event/types'
+import {
+  globalTimerRegistry,
+  type IntervalId,
+  type TimerId,
+  TimerNamespace,
+} from '@/subPackages/JTLive/core/utils'
+import { useLocalTimeCalibration } from '@/subPackages/JTLive/hooks/useLocalTimeCalibration'
+import { usePermission } from '@/subPackages/JTLive/hooks/usePermission'
+import { useCommentStore } from '@/subPackages/JTLive/modules/im/stores/comment'
+import { usePlayerStore } from '@/subPackages/JTLive/modules/player/store'
+import { TimerManager } from '@/subPackages/JTLive/modules/room/timer'
+import {
+  enterOrExitLive,
+  getOnlineMemberNum,
+  type LiveInfo,
+} from '@/subPackages/JTLive/services/api/live'
+import { CourseStatusEnum } from '@/subPackages/JTLive/types/course'
+
+export type InitStatus = 'idle' | 'loading' | 'success' | 'error'
+
+const MAX_TIMEOUT_DELAY = 2147483647
+
+function toTimestamp(value: string) {
+  const timestamp = new Date(value.replace(' ', 'T')).getTime()
+  return Number.isNaN(timestamp) ? 0 : timestamp
+}
+
+export function useLiveInit() {
+  const {
+    initIM,
+    disconnectIM,
+    restoreIMForPageShow,
+    sendComment: sendIMComment,
+  } = useIMConnect()
+  const { initPlayer, reset: resetPlayer, playerBridge } = usePlayerControl()
+  const { isLoggedIn, canInteract } = usePermission()
+  const eventBus = useEventBus()
+  const commentStore = useCommentStore()
+  const playerStore = usePlayerStore()
+  const timerManager = TimerManager.getInstance()
+  const {
+    watchedSeconds,
+    isMediaCompleted,
+    setup: setupWatchProgress,
+    handlePlay: handleProgressPlay,
+    handlePause: handleProgressPause,
+    handleEnded: handleProgressEnded,
+    handleTimeUpdate: handleProgressTimeUpdate,
+    flush: flushWatchProgress,
+    cleanup: cleanupWatchProgress,
+    reset: resetWatchProgress,
+    isCourseAlreadyEnded,
+    pauseForPageHide: pauseWatchProgressForPageHide,
+    resumeForPageShow: resumeWatchProgressForPageShow,
+  } = useLiveWatchProgress()
+  const { getDateAfterCalibration } = useLocalTimeCalibration()
+  const {
+    liveSystemVarReactive,
+    liveRoomConfigReactive,
+    liveCourseDetailReactive,
+    initSystemVar,
+    resolveInitParams,
+    loadLiveDetail,
+    resetBootstrapState,
+  } = useLiveBootstrap()
+
+  const initStatus = ref<InitStatus>('idle')
+  const errorMessage = ref<string | null>(null)
+  const liveInfo = ref<LiveInfo | null>(null)
+  const onlineCount = ref(0)
+  const lastCommentTimestamp = ref(0)
+  const courseStatus = ref<CourseStatusEnum>(CourseStatusEnum.idle)
+  const businessMessage = ref('')
+  const isCourseEnded = ref(false)
+  let cleanupPromise: Promise<void> | null = null
+  let hasEnteredRoom = false
+
+  function handleUserKickedOut(event?: { content?: string }) {
+    businessMessage.value = event?.content || '您已被移出当前直播间'
+    courseStatus.value = CourseStatusEnum.kickoff
+    void disconnectIM()
+  }
+
+  eventBus.on(RoomEvents.USER_KICKED_OUT, handleUserKickedOut)
+
+  function showInitLoading() {
+    uni.showLoading({
+      title: '加载中',
+      mask: true,
+    })
+  }
+
+  function hideInitLoading() {
+    uni.hideLoading()
+  }
+
+  function resetPageState() {
+    liveInfo.value = null
+    onlineCount.value = 0
+    lastCommentTimestamp.value = 0
+    courseStatus.value = CourseStatusEnum.idle
+    businessMessage.value = ''
+    isCourseEnded.value = false
+    hasEnteredRoom = false
+    resetBootstrapState()
+  }
+
+  function stopRoomTimers() {
+    stopOnlineCountPolling()
+    stopCourseEndTimer()
+    timerManager.stopAll()
+  }
+
+  async function resetRuntimeStateAfterInitFailure() {
+    stopRoomTimers()
+    await disconnectIM()
+    resetPlayer()
+    resetWatchProgress()
+    resetPageState()
+  }
+
+  async function handlePageShow(): Promise<void> {
+    resumeWatchProgressForPageShow()
+    startCourseEndTimer()
+    // 页面恢复只补观看态和被抢占后的 IM，不复用 cleanup 的离房语义。
+    await restoreIMForPageShow()
+  }
+
+  function handlePageHide(): void {
+    // 暂离页面只暂停观看计时，真正离房仍由 cleanup 统一处理。
+    stopCourseEndTimer()
+    pauseWatchProgressForPageHide()
+  }
+
+  /**
+   * 执行直播页初始化。
+   *
+   * @description
+   * 主链路顺序：
+   * 1. 登录校验
+   * 2. 拉系统变量
+   * 3. 解析入口参数
+   * 4. 获取并填充直播详情
+   * 5. 根据课程状态决定是否继续初始化播放器/IM
+   */
+  async function initialize(
+    liveId: string,
+    extraParams?: {
+      courseTplId?: string
+      imGroupId?: string
+      endTime?: string
+      state?: string
+    },
+  ): Promise<LiveInfo> {
+    try {
+      // 重置全局 Store 状态，防止切换直播间时状态残留
+      commentStore.reset()
+      playerStore.reset()
+
+      initStatus.value = 'loading'
+      errorMessage.value = null
+      showInitLoading()
+
+      console.log('[useLiveInit] 开始初始化直播间:', liveId, '额外参数:', extraParams)
+
+      if (!isLoggedIn.value) {
+        throw new Error('请先登录')
+      }
+
+      console.log('[useLiveInit] 获取系统变量...')
+      await initSystemVar()
+
+      console.log('[useLiveInit] 解析初始化参数...')
+      const resolvedParams = await resolveInitParams({
+        liveId,
+        courseTplId: extraParams?.courseTplId,
+        imGroupId: extraParams?.imGroupId,
+        endTime: extraParams?.endTime,
+        state: extraParams?.state,
+      })
+
+      console.log('[useLiveInit] 获取直播详情...')
+      // bootstrap 阶段会把课程详情、房间配置、观看进度恢复字段一次性填充完成，
+      // 后续页面层只消费这些响应式对象，不再重复请求详情接口。
+      const detail = await loadLiveDetail(resolvedParams.liveId, resolvedParams.state)
+      courseStatus.value = detail.status
+      businessMessage.value = getJTLiveStatusMessage(detail.status, detail)
+      isCourseEnded.value = false
+
+      const info: LiveInfo = {
+        liveId: detail.id || resolvedParams.liveId,
+        courseTplId: detail.courseTplId,
+        imGroupId: detail.imGroupId,
+        title: detail.title,
+        cover: detail.img,
+        status: 1,
+        startTime: detail.playStartTime,
+        endTime: detail.playEndTime,
+        streamerId: detail.groupMgrId,
+        streamerName: detail.gmName,
+        streamerImg: '',
+      }
+      liveInfo.value = info
+      setupWatchProgress(detail, liveRoomConfigReactive)
+
+      if (resolvedParams.courseTplId && info.courseTplId && info.courseTplId !== resolvedParams.courseTplId) {
+        console.warn('[useLiveInit] courseTplId 不匹配', {
+          expected: resolvedParams.courseTplId,
+          actual: info.courseTplId,
+        })
+      }
+
+      if (resolvedParams.imGroupId && info.imGroupId && info.imGroupId !== resolvedParams.imGroupId) {
+        console.warn('[useLiveInit] imGroupId 不匹配', {
+          expected: resolvedParams.imGroupId,
+          actual: info.imGroupId,
+        })
+      }
+
+      if (detail.status !== CourseStatusEnum.success) {
+        // 非 success 的业务态只展示状态弹窗，不再继续初始化播放器和 IM。
+        initStatus.value = 'success'
+        console.log('[useLiveInit] 初始化完成，当前处于业务状态:', detail.status)
+        return info
+      }
+
+      if (!detail.mediaSrc) {
+        throw new Error('未获取到直播播放地址')
+      }
+
+      if (!liveSystemVarReactive.allowAnswerAfterPlayEndTime && isCourseAlreadyEnded()) {
+        markCourseEnded()
+        initStatus.value = 'success'
+        return info
+      }
+
+      console.log('[useLiveInit] 初始化播放器...')
+      initPlayer(detail.mediaSrc)
+
+      console.log('[useLiveInit] 初始化 IM...')
+      await initIM({
+        courseTplId: detail.courseTplId,
+        imGroupId: detail.imGroupId,
+        playEndTime: detail.playEndTime,
+        liveType: detail.playType,
+      })
+
+      console.log('[useLiveInit] 进入直播间...')
+      // 只有媒体地址和 IM 都准备完成后，才上报“进入直播间”，
+      // 避免把初始化失败的会话误记成有效观看。
+      await enterOrExitLive({
+        courseTplId: detail.courseTplId,
+        entryOrExit: 1,
+        isCloudStream: detail.isCloudStream,
+      })
+      hasEnteredRoom = true
+
+      // 当前页面暂未展示强依赖在线人数的实时数据，先保留轮询实现，默认不启用。
+      // startOnlineCountPolling(detail.imGroupId)
+      startCourseEndTimer()
+
+      initStatus.value = 'success'
+      console.log('[useLiveInit] 直播间初始化成功')
+
+      return info
+    }
+    catch (error) {
+      await resetRuntimeStateAfterInitFailure()
+      initStatus.value = 'error'
+      errorMessage.value = error instanceof Error ? error.message : '初始化失败'
+      console.error('[useLiveInit] 初始化失败:', error)
+      throw error
+    }
+    finally {
+      hideInitLoading()
+    }
+  }
+
+  async function cleanup(): Promise<void> {
+    if (cleanupPromise) {
+      return cleanupPromise
+    }
+
+    cleanupPromise = (async () => {
+      console.log('[useLiveInit] 开始清理资源...')
+      hideInitLoading()
+
+      const exitPayload = hasEnteredRoom && liveInfo.value
+        ? {
+            courseTplId: liveInfo.value.courseTplId,
+            isCloudStream: liveCourseDetailReactive.isCloudStream,
+          }
+        : null
+
+      stopRoomTimers()
+      await disconnectIM()
+      resetPlayer()
+
+      try {
+        await cleanupWatchProgress()
+      }
+      catch (error) {
+        console.error('[useLiveInit] 清理观看进度失败:', error)
+        resetWatchProgress()
+      }
+
+      if (exitPayload) {
+        enterOrExitLive({
+          courseTplId: exitPayload.courseTplId,
+          entryOrExit: 0,
+          isCloudStream: exitPayload.isCloudStream,
+        }).catch((error) => {
+          console.error('[useLiveInit] 退出直播间失败:', error)
+        })
+      }
+
+      initStatus.value = 'idle'
+      errorMessage.value = null
+      resetPageState()
+
+      console.log('[useLiveInit] 资源清理完成')
+    })().finally(() => {
+      cleanupPromise = null
+    })
+
+    return cleanupPromise
+  }
+
+  let onlineCountTimer: IntervalId | null = null
+  let courseEndTimer: TimerId | null = null
+
+  function startOnlineCountPolling(groupId: string) {
+    stopOnlineCountPolling()
+    void fetchOnlineCount(groupId)
+    onlineCountTimer = globalTimerRegistry.setInterval(
+      TimerNamespace.ROOM,
+      () => {
+        void fetchOnlineCount(groupId)
+      },
+      30000,
+      'LiveInit.onlineCountPolling',
+    )
+    console.log('[useLiveInit] 在线人数轮询已启动')
+  }
+
+  async function fetchOnlineCount(groupId: string) {
+    try {
+      const res = await getOnlineMemberNum(groupId)
+      const count = typeof res === 'number'
+        ? res
+        : Number(res?.onlineNumber ?? res?.count ?? 0)
+
+      onlineCount.value = Number.isFinite(count) ? count : 0
+    }
+    catch (error) {
+      console.error('[useLiveInit] 获取在线人数失败:', error)
+    }
+  }
+
+  function stopOnlineCountPolling() {
+    if (onlineCountTimer) {
+      globalTimerRegistry.clearInterval(onlineCountTimer)
+      onlineCountTimer = null
+      console.log('[useLiveInit] 在线人数轮询已停止')
+    }
+  }
+
+  /**
+   * 定时检查课程是否到达结束时间。
+   */
+  function resolveCourseEndDelay() {
+    if (liveSystemVarReactive.allowAnswerAfterPlayEndTime || !liveCourseDetailReactive.playEndTime) {
+      return null
+    }
+
+    const endTimestamp = toTimestamp(liveCourseDetailReactive.playEndTime)
+    if (endTimestamp <= 0) {
+      return null
+    }
+
+    return endTimestamp - getDateAfterCalibration().getTime()
+  }
+
+  function scheduleCourseEnd(delay: number) {
+    const timeoutDelay = Math.min(delay, MAX_TIMEOUT_DELAY)
+
+    courseEndTimer = globalTimerRegistry.setTimeout(
+      TimerNamespace.ROOM,
+      () => {
+        courseEndTimer = null
+
+        if (isCourseAlreadyEnded()) {
+          markCourseEnded()
+          return
+        }
+
+        startCourseEndTimer()
+      },
+      timeoutDelay,
+      'LiveInit.courseEndTimer',
+    )
+  }
+
+  function startCourseEndTimer() {
+    stopCourseEndTimer()
+
+    const delay = resolveCourseEndDelay()
+    if (delay == null) {
+      return
+    }
+
+    if (delay <= 0) {
+      markCourseEnded()
+      return
+    }
+
+    scheduleCourseEnd(delay)
+  }
+
+  function stopCourseEndTimer() {
+    if (courseEndTimer) {
+      globalTimerRegistry.clearTimeout(courseEndTimer)
+      courseEndTimer = null
+    }
+  }
+
+  /**
+   * 把当前直播标记为“已结束”。
+   *
+   * @description
+   * 此处只负责页面内状态切换和进度暂停，不直接做页面跳转。
+   */
+  function markCourseEnded() {
+    if (isCourseEnded.value) {
+      return
+    }
+
+    // 结束态只切换当前页的展示状态，由页面层决定是否提示、是否允许其它互动入口继续展示。
+    isCourseEnded.value = true
+    businessMessage.value = '直播已结束'
+    stopCourseEndTimer()
+    // stopOnlineCountPolling()
+    handleProgressPause()
+  }
+
+  /**
+   * 发送直播评论。
+   *
+   * @description
+   * 这里统一做课程结束、评论开关、禁言状态和发送频率校验。
+   */
+  async function sendComment(content: string): Promise<void> {
+    if (!liveInfo.value) {
+      throw new Error('直播间尚未初始化完成')
+    }
+
+    if (isCourseEnded.value) {
+      throw new Error('直播已结束')
+    }
+
+    if (liveRoomConfigReactive.enableComment !== 1) {
+      throw new Error('当前直播间未开启评论')
+    }
+
+    if (commentStore.isGlobalMuted) {
+      throw new Error('当前全员禁言中')
+    }
+
+    if (!canInteract(liveCourseDetailReactive.isMute || commentStore.isSelfMuted)) {
+      throw new Error(liveCourseDetailReactive.isMute || commentStore.isSelfMuted ? '当前已被禁言' : '当前无发言权限')
+    }
+
+    const intervalSeconds = Math.max(1, Number(liveSystemVarReactive.liveCommentSendIntervalTime || 10))
+    const now = Date.now()
+    const elapsed = now - lastCommentTimestamp.value
+    if (lastCommentTimestamp.value && elapsed < intervalSeconds * 1000) {
+      const waitSeconds = Math.ceil((intervalSeconds * 1000 - elapsed) / 1000)
+      throw new Error(`发送过于频繁，请${waitSeconds}秒后再试`)
+    }
+
+    await sendIMComment(content)
+    lastCommentTimestamp.value = now
+  }
+
+  function handlePlayerPlay() {
+    handleProgressPlay()
+  }
+
+  function handlePlayerPause() {
+    handleProgressPause()
+  }
+
+  function handlePlayerEnded() {
+    handleProgressEnded()
+  }
+
+  function handlePlayerTimeUpdate(currentTime?: number) {
+    handleProgressTimeUpdate(currentTime)
+  }
+
+  onBeforeUnmount(() => {
+    eventBus.off(RoomEvents.USER_KICKED_OUT, handleUserKickedOut)
+    void cleanup()
+  })
+
+  return {
+    initStatus,
+    errorMessage,
+    liveInfo,
+    liveSystemVarReactive,
+    liveRoomConfigReactive,
+    liveCourseDetailReactive,
+    onlineCount,
+    watchedSeconds,
+    isMediaCompleted,
+    courseStatus,
+    businessMessage,
+    isCourseEnded,
+    initialize,
+    cleanup,
+    sendComment,
+    flushWatchProgress,
+    playerBridge,
+    handlePlayerPlay,
+    handlePlayerPause,
+    handlePlayerEnded,
+    handlePlayerTimeUpdate,
+    pauseForPageHide: handlePageHide,
+    resumeForPageShow: handlePageShow,
+  }
+}

@@ -93,7 +93,7 @@
         </template>
         <template #extra-content>
             <view v-if="popupStatusReactive.type === JPopupNoticeTypeEnum.answerSuccess && Number(examAnswerStatusReactive.answerMoney) && !isNaN(Number(examAnswerStatusReactive.answerMoney)) && isAnswerCorrectRef">
-                <p class="answer-money-notice"><span>{{ examAnswerStatusReactive.answerMoney }}</span></p>
+                <p class="answer-money-notice"><span class="notice-num">{{ examAnswerStatusReactive.answerMoney }}</span></p>
             </view>
         </template>
     </JPopupNotice>
@@ -243,7 +243,7 @@ const {getDateAfterCalibrationFormat,getDateAfterCalibration} = useLocalTimeCali
 const {examSystemVarReactive,getExamSystemVar} = useExamSystemVar()
 const {examAnswerStatusReactive,setExamAnswerStatusVal} = useAnswerStatus()
 const { setVideoEndOnThisTurn,nowVideoTimeRef} = useExamStat()
-const {createCommentEvent,isKickedOutRef} = useComment()
+const {createCommentEvent,destroyCommentSession} = useComment()
 const { courseId } = useCourseId()
 const {isQWCourseComputed,isQWCodeAuthRef,isSetActiveIdRef,updateShareActivityId,setisSetActiveIdRef} = useDemoShareStateState()
 const { 
@@ -538,7 +538,7 @@ onMounted(async ()=>{
 })
 onBeforeMount(async()=>{
     stopCheckCourseEndTimer()
-    isKickedOutRef.value = true 
+    await destroyCommentSession()
     if(courseDetailReactive.playType === 1){
         try{
             await enterOrExitLive(courseDetailReactive.courseTplId,0,courseDetailReactive.isCloudStream)
@@ -547,6 +547,10 @@ onBeforeMount(async()=>{
             
         }
     }
+})
+
+onBeforeUnmount(()=>{
+    void destroyCommentSession()
 })
 
 function pushVideoProcess(playFlag:VideoProcessPlayFlagEnum,watchTime?:number){
@@ -1295,6 +1299,7 @@ onShareAppMessage(()=>{
 })
 onShow(()=>{
     setStorePopupShowStatus(false)
+    void createCommentEvent()
 })
 </script>
 <style scoped lang="less">
@@ -1344,7 +1349,7 @@ onShow(()=>{
 }
 .answer-money-notice{
     color: #666666;
-    span{
+    .notice-num{
         font-weight: 600;
         color: #FF4747;
         padding-right: 5px;
@@ -1356,7 +1361,7 @@ onShow(()=>{
     text-align: center;
     font-size: 15px;
     color: #999999;
-    span{
+    .notice-num{
         color: #FF4747;
         font-size: 24px;
         // font-family:BebasNeue;

@@ -3,7 +3,7 @@
     <!-- <img :src="props.src" /> -->
       <div class="groupWrapper">
       <div class="header-img">
-        <img style="width:36px;height:36px" :src="props.info.groupMgrImg || AvatarImgSrc" alt="" />
+        <img class="share-img" style="width:36px;height:36px" :src="props.info.groupMgrImg || AvatarImgSrc" alt="" />
       </div>
       <div class="group-name">
         <p class="name">{{props.info.groupMgrName|| '-'}}</p>
@@ -13,7 +13,7 @@
     <div class="productWrapper">
       <div class="product">
         <div class="productImg">
-          <img :src="props.info.stoProductImg" alt=""/>
+          <img class="share-img" :src="props.info.stoProductImg" alt=""/>
         </div>
         <div class="productInfo">
           <div class="leftWrapper">
@@ -22,7 +22,7 @@
           </div>
           <div class="erweima">
             <!-- <img :src="'data:image/png;base64,' + props.info.mallQrCode" alt="" /> -->
-            <img :src="props.info.mallQrCodePath" alt="" />
+            <img class="share-img" :src="props.info.mallQrCodePath" alt="" />
           </div>
         </div>
       </div>
@@ -104,7 +104,7 @@ defineExpose({generateShareImage})
   background-size: cover;
   background-repeat: no-repeat;
 
-  img {
+  .share-img {
     width: 100%;
     border-radius: 50%;
   }
@@ -153,7 +153,7 @@ defineExpose({generateShareImage})
       border: 2px solid #FD5710;
       background-size: cover;
       background-repeat: no-repeat;
-      img {
+      .share-img {
         width: 100%;
         height: 100%;
         border-radius: 10px;
@@ -194,7 +194,7 @@ defineExpose({generateShareImage})
       justify-content: center;
       align-items: center;
 
-      img {
+      .share-img {
         width: 64px;
         height: 64px;
         border-radius: 8px;

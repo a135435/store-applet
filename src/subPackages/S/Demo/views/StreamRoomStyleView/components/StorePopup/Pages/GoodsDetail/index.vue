@@ -270,7 +270,7 @@ watch(() => props.pageParams, (val) => {
 </script>
 
 <style scoped lang="scss">
-:deep .header-title-container {
+:deep(.header-title-container) {
     margin: 8rpx 0 20rpx 0 !important;
 }
 
@@ -463,7 +463,7 @@ watch(() => props.pageParams, (val) => {
                     width: 100%;
                     margin-top: 20rpx;
 
-                    img {
+                    .share-img {
                         width: 100%;
                     }
                 }

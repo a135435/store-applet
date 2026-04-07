@@ -1,0 +1,680 @@
+/**
+ * 直播页初始化前置数据 Hook
+ *
+ * @description
+ * 负责把直播页进入前必须准备好的数据串起来，包括：
+ * - 系统变量
+ * - state/liveId 解析
+ * - 课程详情获取
+ * - 时间校准
+ * - 用户刷新
+ * - 直播房间配置填充
+ */
+
+import dayjs from 'dayjs'
+import { reactive } from 'vue'
+import { SystemVarEnum } from '@/enum/S/systemVar'
+import { getSystemVarValueByList, getUserIpInfo } from '@/services/api/S/system'
+import { getActualState, getOfficialState, refreshUserInfo } from '@/services/api/S/account'
+import { getLiveDetail, getWatchSeconds, getWebCourseDetail } from '@/services/api/S/stream'
+import { useUserStoreWithoutSetup } from '@/stores/S/user'
+import { createCacheStorage } from '@/utils/cache/storage'
+import { getRandomValByRange } from '@/utils/S/commonUtils'
+import { CacheConfig } from '@/utils/S/cache/config'
+import { checkMemberLoginBan } from '@/utils/S/memberLoginBanUtils'
+import { CourseStatusEnum, RoomStyleEnum } from '@/subPackages/JTLive/types/course'
+import { RoleTypeEnum } from '@/subPackages/JTLive/types/role'
+import type {
+  JTLiveCourseDetail,
+  JTLiveManagementInfo,
+  JTLiveResolvedParams,
+  JTLiveRoomConfig,
+  JTLiveSystemVar,
+} from '@/subPackages/JTLive/types/room'
+import { useLocalTimeCalibration } from '@/subPackages/JTLive/hooks/useLocalTimeCalibration'
+import { normalizeQuestionList, resolveQuestionTriggerSeconds } from '@/subPackages/JTLive/utils/question'
+import { isShortLinkState, isWebCourseState } from '@/subPackages/JTLive/utils/state'
+
+function convertToISO8601CST(dateTimeString: string) {
+  if (!dateTimeString)
+    return ''
+
+  let isoString = dateTimeString.replace(' ', 'T')
+  if (!isoString.includes('.')) {
+    isoString += '.000'
+  }
+  isoString += '+08:00'
+  return isoString
+}
+
+const initSystemVar: JTLiveSystemVar = {
+  maxResetCount: 3,
+  canReset: false,
+  ongoingUpdateTimeMin: 30,
+  ongoingUpdateTimeMax: 60,
+  isCanAnswerWhenCompleted: true,
+  isShowExamMgrInfo: true,
+  allowAnswerAfterPlayEndTime: true,
+  isCanEnterCourseWhenExpired: true,
+  isOpenMall: false,
+  isOpenExclusive: false,
+  liveCommentSendIntervalTime: 10,
+}
+
+const initRoomConfig: JTLiveRoomConfig = {
+  userId: '',
+  roleType: RoleTypeEnum.Member,
+  roomStyle: RoomStyleEnum.NotReady,
+  enableComment: 0,
+  displayCourseDetail: 0,
+  frontSupportShareTop: 0,
+  commentMaxLength: 50,
+  autoPlay: 0,
+  displayProgress: 0,
+  enablePause: 0,
+  ongoingTimeSecond: 40,
+  periodPercent: 100,
+  isLiveCycle: 0,
+  intervalTime: 600,
+  isStreamCycleMode: false,
+}
+
+const initCourseDetail: JTLiveCourseDetail = {
+  id: '',
+  title: '',
+  shareName: '课程介绍',
+  img: '',
+  shareDesc: '',
+  isCorrect: false,
+  questionList: [],
+  isOpenCoupon: 0,
+  hasLivePlayback: 0,
+  frontSignIn: 0,
+  frontRandomSignInCount: 0,
+  frontPopUpSignInCount: 0,
+  frontNowSignInCount: 0,
+  isShowProduct: 1,
+  productSwitch: 0,
+  productPosition: 1,
+  productShowTime: 5,
+  status: CourseStatusEnum.idle,
+  mediaSrc: '',
+  playType: 1,
+  playStartTime: '',
+  playEndTime: '',
+  duration: 0,
+  answerCount: -1,
+  watchSec: 0,
+  dealerId: '',
+  groupMgrId: '',
+  gmName: '',
+  linkExpireDate: '',
+  studioOperateInfoId: '',
+  studioOperateInfoDTO: null,
+  shareId: '',
+  courseTplId: '',
+  exclusiveLinkUrl: '',
+  imGroupId: '',
+  isMute: false,
+  isCloudStream: false,
+  questionTriggerSeconds: 0,
+  completionTime: 0,
+  videoEntityId: '',
+  videoCode: '',
+  lastPosition: 0,
+}
+
+const liveSystemVarReactive = reactive<JTLiveSystemVar>({ ...initSystemVar })
+const liveRoomConfigReactive = reactive<JTLiveRoomConfig>({ ...initRoomConfig })
+const liveCourseDetailReactive = reactive<JTLiveCourseDetail>({ ...initCourseDetail })
+
+const socialUserStore = useUserStoreWithoutSetup()
+
+function normalizeBoolean(value: unknown) {
+  if (typeof value === 'boolean') {
+    return value
+  }
+
+  if (typeof value === 'number') {
+    return value === 1
+  }
+
+  if (typeof value === 'string') {
+    const normalizedValue = value.trim().toLowerCase()
+    return normalizedValue === 'true'
+      || normalizedValue === '1'
+      || normalizedValue === 'yes'
+      || normalizedValue === 'on'
+  }
+
+  return false
+}
+
+function normalizeBinaryFlag(value: unknown, defaultValue: 0 | 1 = 0): 0 | 1 {
+  if (typeof value === 'boolean') {
+    return value ? 1 : 0
+  }
+
+  if (typeof value === 'number') {
+    if (Number.isNaN(value)) {
+      return defaultValue
+    }
+
+    return value === 1 ? 1 : 0
+  }
+
+  if (typeof value === 'string') {
+    const normalizedValue = value.trim().toLowerCase()
+
+    if (!normalizedValue) {
+      return defaultValue
+    }
+
+    if (
+      normalizedValue === '1'
+      || normalizedValue === 'true'
+      || normalizedValue === 'yes'
+      || normalizedValue === 'on'
+    ) {
+      return 1
+    }
+
+    if (
+      normalizedValue === '0'
+      || normalizedValue === 'false'
+      || normalizedValue === 'no'
+      || normalizedValue === 'off'
+    ) {
+      return 0
+    }
+
+    const numericValue = Number(normalizedValue)
+    if (!Number.isNaN(numericValue)) {
+      return numericValue === 1 ? 1 : 0
+    }
+  }
+
+  return defaultValue
+}
+
+function toSafeString(value: unknown) {
+  return value == null ? '' : String(value)
+}
+
+function normalizeRoleType(value: unknown) {
+  const roleType = Number(value || RoleTypeEnum.Member)
+  return Number.isFinite(roleType) ? roleType as RoleTypeEnum : RoleTypeEnum.Member
+}
+
+function normalizeManagementInfo(value: any): JTLiveManagementInfo | null {
+  if (!value || typeof value !== 'object') {
+    return null
+  }
+
+  return {
+    name: toSafeString(value.name),
+    contactInfo: toSafeString(value.contactInfo),
+    orgName: toSafeString(value.orgName),
+    orgCreditCode: toSafeString(value.orgCreditCode),
+    provinceCode: toSafeString(value.provinceCode),
+    cityCode: toSafeString(value.cityCode),
+    districtCode: toSafeString(value.districtCode),
+    detailAddress: toSafeString(value.detailAddress),
+  }
+}
+
+function shouldUseFrontCountDown(rawStatus: number) {
+  return rawStatus === CourseStatusEnum.success || rawStatus === CourseStatusEnum.courseNotStreaming
+}
+
+/**
+ * 对后端课程状态做前端二次映射。
+ *
+ * @description
+ * 主要处理两类业务分支：
+ * - 会员未审核时，将 `noAuth` 映射为 `notConfirm`
+ * - 课程未开始时，前端直接给出 `FECountDown`
+ */
+function assignCourseStatus(rawStatus: number, playStartTime: string, nowTimestamp: number) {
+  if (rawStatus === CourseStatusEnum.noAuth && socialUserStore.userInfo?.status === 4) {
+    return CourseStatusEnum.notConfirm
+  }
+
+  if (
+    shouldUseFrontCountDown(rawStatus)
+    && normalizeRoleType(socialUserStore.userInfo?.type) === RoleTypeEnum.Member
+    && playStartTime
+    && new Date(convertToISO8601CST(playStartTime)).getTime() > nowTimestamp
+  ) {
+    return CourseStatusEnum.FECountDown
+  }
+
+  return rawStatus as CourseStatusEnum
+}
+
+function syncOfficialState(officialState: any, resolvedState: string) {
+  if (!officialState || typeof officialState !== 'object') {
+    return
+  }
+
+  const currentOfficialState: any = socialUserStore.officialState || {}
+  socialUserStore.setOfficialState({
+    ...currentOfficialState,
+    ...officialState,
+    appId: toSafeString(officialState.wxappid || currentOfficialState.appId).trim(),
+    state: resolvedState,
+  } as any)
+  socialUserStore.setCourseState(resolvedState)
+}
+
+async function checkCurrentMemberLoginBan() {
+  const currentUserInfo = socialUserStore.userInfo
+  if (normalizeRoleType(currentUserInfo?.type) !== RoleTypeEnum.Member) {
+    return false
+  }
+
+  try {
+    const ipInfo = await getUserIpInfo()
+    return await checkMemberLoginBan(currentUserInfo, ipInfo, true)
+  }
+  catch (error) {
+    console.warn('[useLiveBootstrap] 登录禁用校验失败，按不限制处理:', error)
+    return false
+  }
+}
+
+function resolveStateForOfficialLookup(state: string) {
+  if (state.startsWith('QrLink_')) {
+    const dpStorage = createCacheStorage(CacheConfig.DPConfig)
+    const dpConfig = dpStorage.get() || {}
+    return toSafeString(dpConfig.state)
+  }
+
+  return state
+}
+
+export function getJTLiveStatusMessage(status: CourseStatusEnum, detail = liveCourseDetailReactive) {
+  switch (status) {
+    case CourseStatusEnum.success:
+      return ''
+    case CourseStatusEnum.FECountDown:
+    case CourseStatusEnum.courseNotStreaming:
+      return detail.playStartTime ? `直播暂未开始，开始时间：${detail.playStartTime}` : '直播暂未开始'
+    case CourseStatusEnum.noAuth:
+      return liveSystemVarReactive.isShowExamMgrInfo && detail.gmName
+        ? `当前无观看权限，请联系 ${detail.gmName}`
+        : '当前无观看权限'
+    case CourseStatusEnum.notConfirm:
+      return '当前账号待审核，暂时无法观看'
+    case CourseStatusEnum.block:
+      return '当前账号已被限制观看'
+    case CourseStatusEnum.kickoff:
+      return '您已被移出当前直播间'
+    case CourseStatusEnum.FEExpriration:
+    case CourseStatusEnum.expriration:
+    case CourseStatusEnum.linkFail:
+      return '当前链接已过期'
+    case CourseStatusEnum.groupMgrDeleted:
+      return '当前客服关系已失效，请联系管理员'
+    case CourseStatusEnum.notMember:
+      return '当前账号无权观看该直播'
+    case CourseStatusEnum.notAvaiable:
+      return '当前链接仅限指定会员观看'
+    default:
+      return '直播初始化失败，请稍后重试'
+  }
+}
+
+export function useLiveBootstrap() {
+  const { calcDiff, getDateAfterCalibration } = useLocalTimeCalibration()
+
+  /**
+   * 获取初始化阶段需要的系统变量。
+   *
+   * @description
+   * 这里只拉直播初始化必需字段，不把录播/商城的全部配置都灌进来。
+   */
+  async function initSystemVar() {
+    const [
+      maxCountResp,
+      canResetResp,
+      minResp,
+      maxResp,
+      canAnswerWhenCompletedResp,
+      showMgrResp,
+      allowAfterEndResp,
+      canEnterExpiredResp,
+      isOpenMallResp,
+      isOpenExclusiveResp,
+      commentIntervalResp,
+    ] = await getSystemVarValueByList([
+      SystemVarEnum.ErrorAnswerMaxCount,
+      SystemVarEnum.IsCanExamResetByMaxTime,
+      SystemVarEnum.ongoingUpdateTimeMin,
+      SystemVarEnum.ongoingUpdateTimeMax,
+      SystemVarEnum.isCanAnswerWhenCompleted,
+      SystemVarEnum.isShowExamMgrInfo,
+      SystemVarEnum.allowAnswerAfterPlayEndTime,
+      SystemVarEnum.isCanEnterCourseWhenExpired,
+      SystemVarEnum.isOpenMall,
+      SystemVarEnum.isOpenExclusiveLink,
+      SystemVarEnum.liveCommentSendIntervalTime,
+    ])
+
+    liveSystemVarReactive.maxResetCount = Number(maxCountResp?.value || 3)
+    liveSystemVarReactive.canReset = normalizeBoolean(canResetResp?.value)
+    liveSystemVarReactive.ongoingUpdateTimeMin = Number(minResp?.value || 30)
+    liveSystemVarReactive.ongoingUpdateTimeMax = Number(maxResp?.value || 60)
+    liveSystemVarReactive.isCanAnswerWhenCompleted = normalizeBoolean(canAnswerWhenCompletedResp?.value)
+    liveSystemVarReactive.isShowExamMgrInfo = normalizeBoolean(showMgrResp?.value)
+    liveSystemVarReactive.allowAnswerAfterPlayEndTime = normalizeBoolean(allowAfterEndResp?.value)
+    liveSystemVarReactive.isCanEnterCourseWhenExpired = normalizeBoolean(canEnterExpiredResp?.value)
+    liveSystemVarReactive.isOpenMall = normalizeBoolean(isOpenMallResp?.value)
+    liveSystemVarReactive.isOpenExclusive = normalizeBoolean(isOpenExclusiveResp?.value)
+    liveSystemVarReactive.liveCommentSendIntervalTime = Number(commentIntervalResp?.value || 10)
+
+    liveRoomConfigReactive.ongoingTimeSecond = getRandomValByRange(
+      liveSystemVarReactive.ongoingUpdateTimeMin,
+      liveSystemVarReactive.ongoingUpdateTimeMax,
+    )
+  }
+
+  /**
+   * 解析直播进入参数。
+   *
+   * @description
+   * 优先级为：
+   * 1. state/短链
+   * 2. 当前缓存的 officialState.courseDto
+   * 3. 直接传入的 liveId（兜底）
+   */
+  async function resolveInitParams(params: JTLiveResolvedParams): Promise<JTLiveResolvedParams> {
+    const normalizedState = toSafeString(params.state).trim()
+    const previousMiniProgramState = toSafeString(socialUserStore.miniProgramState)
+    const previousOfficialState = toSafeString(socialUserStore.officialState?.state)
+    if (normalizedState) {
+      socialUserStore.setMiniProgramState(normalizedState)
+    }
+
+    const cachedCourseDto = socialUserStore.officialState?.courseDto
+    if (isWebCourseState(normalizedState)) {
+      return createWebStateResolvedParams(cachedCourseDto, params, normalizedState)
+    }
+
+    const isMatchedCachedState = normalizedState
+      && (
+        previousMiniProgramState === normalizedState
+        || previousOfficialState === normalizedState
+      )
+    const preferredCachedState = resolvePreferredState(normalizedState, previousOfficialState)
+
+    if (isMatchedCachedState && cachedCourseDto?.id) {
+      if (isWebCourseState(preferredCachedState)) {
+        return createWebStateResolvedParams(cachedCourseDto, params, preferredCachedState)
+      }
+
+      return createResolvedParams(cachedCourseDto, params, preferredCachedState)
+    }
+
+    if (isShortLinkState(normalizedState)) {
+      let actualState = normalizedState
+      if (normalizedState.startsWith('sg_')) {
+        const actualStateResp: any = await getActualState(normalizedState)
+        actualState = actualStateResp?.state || ''
+      }
+      else {
+        actualState = resolveStateForOfficialLookup(normalizedState)
+      }
+
+      if (!actualState) {
+        throw new Error('无法解析直播链接')
+      }
+
+      const officialState: any = await getOfficialState(actualState)
+      const courseDto = officialState?.courseDto
+
+      if (!courseDto?.id) {
+        throw new Error('直播参数缺失，请重新进入')
+      }
+
+      syncOfficialState(officialState, actualState)
+
+      if (isWebCourseState(actualState)) {
+        return createWebStateResolvedParams(courseDto, params, actualState)
+      }
+
+      return createResolvedParams(courseDto, params, normalizedState)
+    }
+
+    if (params.liveId) {
+      return {
+        liveId: toSafeString(params.liveId),
+        courseTplId: toSafeString(params.courseTplId),
+        imGroupId: toSafeString(params.imGroupId),
+        endTime: toSafeString(params.endTime),
+        state: normalizedState,
+      }
+    }
+
+    throw new Error('缺少直播ID，请从正确入口进入')
+  }
+
+  function createWebStateResolvedParams(
+    courseDto: Record<string, any> | undefined,
+    params: JTLiveResolvedParams,
+    state: string,
+  ): JTLiveResolvedParams {
+    return {
+      liveId: state,
+      courseTplId: toSafeString(courseDto?.courseTplId || params.courseTplId),
+      imGroupId: toSafeString(courseDto?.imGroupId || params.imGroupId),
+      endTime: toSafeString(courseDto?.endTime || params.endTime),
+      state,
+    }
+  }
+
+  function resolvePreferredState(currentState: string, fallbackState: string) {
+    if (isShortLinkState(currentState) && isWebCourseState(fallbackState)) {
+      return fallbackState
+    }
+
+    return currentState
+  }
+
+  function createResolvedParams(
+    courseDto: Record<string, any>,
+    params: JTLiveResolvedParams,
+    state: string,
+  ): JTLiveResolvedParams {
+    return {
+      liveId: toSafeString(courseDto.id || params.liveId),
+      courseTplId: toSafeString(courseDto.courseTplId || params.courseTplId),
+      imGroupId: toSafeString(courseDto.imGroupId || params.imGroupId),
+      endTime: toSafeString(courseDto.endTime || params.endTime),
+      state,
+    }
+  }
+
+  /**
+   * 在特定场景下刷新当前会员信息。
+   *
+   * @description
+   * 主要用于直播详情返回 `noAuth` 或用户归属群管异常时，
+   * 及时把最新的会员/群管关系同步到本地 Store。
+   */
+  async function refreshCurrentUserIfNeeded(status: CourseStatusEnum) {
+    const currentUserInfo = socialUserStore.userInfo || {}
+    const isMember = normalizeRoleType(currentUserInfo.type) === RoleTypeEnum.Member
+    const noGroupMgr = !currentUserInfo.groupMgrId || currentUserInfo.groupMgrId == 1000
+
+    if (!isMember) {
+      return
+    }
+
+    if (status === CourseStatusEnum.noAuth || noGroupMgr) {
+      const latestUserInfo: any = await refreshUserInfo()
+      if (latestUserInfo?.token) {
+        socialUserStore.setToken(
+          latestUserInfo.token,
+          (socialUserStore.officialState?.corpId && socialUserStore.officialState?.agentId)
+            ? socialUserStore.officialState.corpId
+            : socialUserStore.officialState?.appId
+        )
+      }
+      socialUserStore.setUserInfo({
+        ...currentUserInfo,
+        ...latestUserInfo,
+        name: latestUserInfo?.nickName ?? currentUserInfo.name,
+        avatarImg: latestUserInfo?.img ?? currentUserInfo.avatarImg,
+      })
+    }
+  }
+
+  /**
+   * 加载直播详情并同步到 JTLive 响应式状态。
+   *
+   * @description
+   * 这是初始化阶段的核心步骤，负责把后端课程数据拆成：
+   * - 课程详情状态
+   * - 房间配置状态
+   * - 进度恢复所需字段
+   */
+  async function loadLiveDetail(courseId: string, state?: string) {
+    liveRoomConfigReactive.userId = toSafeString(socialUserStore.userInfo?.id)
+    liveRoomConfigReactive.roleType = normalizeRoleType(socialUserStore.userInfo?.type)
+
+    const webCourseState = isWebCourseState(state) ? toSafeString(state).trim() : ''
+    const rawData: any = webCourseState
+      ? await getWebCourseDetail(webCourseState)
+      : await getLiveDetail(courseId)
+    const resp = rawData?.data || {}
+
+    calcDiff(Number(rawData?.timestamp || Date.now()))
+    await refreshCurrentUserIfNeeded(resp.status as CourseStatusEnum)
+    liveRoomConfigReactive.userId = toSafeString(socialUserStore.userInfo?.id)
+    liveRoomConfigReactive.roleType = normalizeRoleType(socialUserStore.userInfo?.type)
+    const isMemberLoginBanned = await checkCurrentMemberLoginBan()
+
+    const playStartTime = resp.playType === 0 ? resp.playStartTime : resp.liveStreamingStart
+    const playEndTime = resp.playType === 0 ? resp.playEndTime : resp.liveStreamingEnd
+    const nowTimestamp = getDateAfterCalibration().getTime()
+    // 页面最终消费的是“前端归一化状态”，这里把登录限制、前端倒计时等规则一次性叠加完成。
+    const resolvedStatus = isMemberLoginBanned
+      ? CourseStatusEnum.block
+      : assignCourseStatus(resp.status, playStartTime, nowTimestamp)
+
+    liveCourseDetailReactive.id = toSafeString(resp.courseId || resp.id || courseId)
+    liveCourseDetailReactive.title = toSafeString(resp.title)
+    liveCourseDetailReactive.shareName = toSafeString(resp.shareName || '课程介绍')
+    liveCourseDetailReactive.img = toSafeString(resp.img)
+    liveCourseDetailReactive.shareDesc = toSafeString(resp.shareDesc)
+    liveCourseDetailReactive.isCorrect = !!resp.isCorrect
+    liveCourseDetailReactive.questionList = normalizeQuestionList(resp.appletQuestionDtos)
+    liveCourseDetailReactive.isOpenCoupon = Number(resp.isOpenCoupon ?? 0) as 0 | 1
+    liveCourseDetailReactive.hasLivePlayback = (resp.playType === 1 && resp.livePlaybackUrl) ? 1 : 0
+    liveCourseDetailReactive.frontSignIn = Number(resp.frontSignIn ?? 0) as 0 | 1
+    liveCourseDetailReactive.frontRandomSignInCount = Number(resp.frontRandomSignInCount || 0)
+    liveCourseDetailReactive.frontPopUpSignInCount = Number(resp.frontPopUpSignInCount || 0)
+    liveCourseDetailReactive.frontNowSignInCount = Number(resp.frontNowSignInCount || 0)
+    liveCourseDetailReactive.isShowProduct = normalizeBinaryFlag(resp.isShowProduct, 1)
+    liveCourseDetailReactive.productSwitch = normalizeBinaryFlag(resp.productSwitch, 0)
+    liveCourseDetailReactive.productPosition = normalizeBinaryFlag(resp.productPosition, 1)
+    liveCourseDetailReactive.productShowTime = Number(resp.productShowTime || 5)
+    liveCourseDetailReactive.status = resolvedStatus
+    liveCourseDetailReactive.mediaSrc = resolvedStatus === CourseStatusEnum.success
+      || liveRoomConfigReactive.roleType !== RoleTypeEnum.Member
+      ? toSafeString(resp.playType === 0 ? resp.cdnMediaPath : resp.pullUrl)
+      : ''
+    liveCourseDetailReactive.playType = normalizeBinaryFlag(resp.playType, 1)
+    liveCourseDetailReactive.playStartTime = toSafeString(playStartTime)
+    liveCourseDetailReactive.playEndTime = toSafeString(playEndTime)
+    liveCourseDetailReactive.duration = Number(resp.seconds || 0)
+    liveCourseDetailReactive.answerCount = Number(resp.answerCount ?? -1)
+    liveCourseDetailReactive.dealerId = toSafeString(resp.dealerId)
+    liveCourseDetailReactive.groupMgrId = toSafeString(resp.groupMgrId || socialUserStore.userInfo?.groupMgrId)
+    liveCourseDetailReactive.gmName = toSafeString(resp.gmName)
+    liveCourseDetailReactive.linkExpireDate = toSafeString(resp.linkExpireDate)
+    liveCourseDetailReactive.studioOperateInfoId = toSafeString(resp.studioOperateInfoId)
+    liveCourseDetailReactive.studioOperateInfoDTO = normalizeManagementInfo(resp.studioOperateInfoDTO)
+    liveCourseDetailReactive.shareId = toSafeString(resp.shareId)
+    liveCourseDetailReactive.courseTplId = toSafeString(resp.courseTplId)
+    liveCourseDetailReactive.exclusiveLinkUrl = toSafeString(resp.exclusiveLinkUrl)
+    liveCourseDetailReactive.imGroupId = toSafeString(resp.imGroupId || '0')
+    liveCourseDetailReactive.isMute = !!resp.isMute
+    liveCourseDetailReactive.isCloudStream = !!resp.isCloudStream
+    liveCourseDetailReactive.questionTriggerSeconds = resolveQuestionTriggerSeconds(resp)
+    liveCourseDetailReactive.completionTime = Number(resp.completionTime || 0)
+    liveCourseDetailReactive.videoEntityId = toSafeString(resp.videoEntityId)
+    liveCourseDetailReactive.videoCode = `${liveCourseDetailReactive.id}${liveCourseDetailReactive.videoEntityId}`
+    liveCourseDetailReactive.lastPosition = Number(resp.lastPositionSeconds || 0)
+
+    if (liveRoomConfigReactive.roleType === RoleTypeEnum.Member && liveRoomConfigReactive.userId) {
+      try {
+        const watchSec = await getWatchSeconds({
+          createBy: liveRoomConfigReactive.userId,
+          courseId: liveCourseDetailReactive.id,
+        })
+        liveCourseDetailReactive.watchSec = Number(watchSec || 0)
+      }
+      catch {
+        liveCourseDetailReactive.watchSec = 0
+      }
+    }
+
+    if (liveCourseDetailReactive.linkExpireDate && liveCourseDetailReactive.status === CourseStatusEnum.success) {
+      const expireTimestamp = dayjs(liveCourseDetailReactive.linkExpireDate).valueOf()
+      if (getDateAfterCalibration().valueOf() > expireTimestamp) {
+        // 过期判断放在 watchSec 恢复之后，避免“已观看过”的用户被提前挡在状态页外。
+        if (liveSystemVarReactive.isCanEnterCourseWhenExpired) {
+          const watchedStorage = createCacheStorage(CacheConfig.IsWatched)
+          const watched = watchedStorage.get(liveCourseDetailReactive.id)
+          if (!watched && !liveCourseDetailReactive.watchSec) {
+            liveCourseDetailReactive.status = CourseStatusEnum.FEExpriration
+            liveCourseDetailReactive.mediaSrc = ''
+          }
+        }
+        else {
+          liveCourseDetailReactive.status = CourseStatusEnum.FEExpriration
+          liveCourseDetailReactive.mediaSrc = ''
+        }
+      }
+    }
+
+    liveRoomConfigReactive.roomStyle = Number(resp.frontStyle ?? RoomStyleEnum.stream) as RoomStyleEnum
+    liveRoomConfigReactive.enableComment = Number(resp.frontSupportReview ?? 1) as 0 | 1
+    liveRoomConfigReactive.displayCourseDetail = Number(resp.frontShowSummary ?? 0) as 0 | 1
+    liveRoomConfigReactive.frontSupportShareTop = Number(resp.frontSupportShareTop ?? 0) as 0 | 1
+    liveRoomConfigReactive.commentMaxLength = Number(resp.frontReviewWords || 50)
+    liveRoomConfigReactive.enablePause = Number(resp.frontPause ?? 0) as 0 | 1
+    liveRoomConfigReactive.displayProgress = Number(resp.frontProcess ?? 0) as 0 | 1
+    liveRoomConfigReactive.autoPlay = Number(resp.frontAutoplay ?? 1) as 0 | 1
+    liveRoomConfigReactive.periodPercent = Number(resp.periodPercent || 100)
+    liveRoomConfigReactive.isLiveCycle = Number(resp.isLiveCycle || 0) as 0 | 1
+    liveRoomConfigReactive.intervalTime = Number(resp.periodInterval ?? 600)
+    liveRoomConfigReactive.isStreamCycleMode = liveCourseDetailReactive.playType === 0
+      && liveRoomConfigReactive.roomStyle === RoomStyleEnum.stream
+      && liveRoomConfigReactive.isLiveCycle === 1
+      && liveRoomConfigReactive.roleType === RoleTypeEnum.Member
+
+    return liveCourseDetailReactive
+  }
+
+  /**
+   * 在页面退出或重试前重置 bootstrap 阶段的响应式状态。
+   */
+  function resetBootstrapState() {
+    Object.assign(liveSystemVarReactive, initSystemVar)
+    Object.assign(liveRoomConfigReactive, initRoomConfig)
+    Object.assign(liveCourseDetailReactive, initCourseDetail)
+  }
+
+  return {
+    liveSystemVarReactive,
+    liveRoomConfigReactive,
+    liveCourseDetailReactive,
+    initSystemVar,
+    resolveInitParams,
+    loadLiveDetail,
+    resetBootstrapState,
+  }
+}

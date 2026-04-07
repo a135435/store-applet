@@ -198,7 +198,7 @@ watch(()=>storeType.value,(val)=>{
 </script>
 
 <style scoped lang="scss">
-:deep .van-search {
+:deep(.van-search) {
     padding: 0 !important;
 }
 

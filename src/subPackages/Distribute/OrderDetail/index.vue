@@ -252,10 +252,10 @@ const productStr = (item) => {
             flex-direction: column;
             align-items: flex-end;
             .goods_price {
+              font-size: 24rpx;
               .price_icon {
                 font-size: 20rpx;
               }
-              font-size: 24rpx;
             }
             .goods_num {
               font-size: 24rpx;

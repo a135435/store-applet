@@ -15,7 +15,7 @@
             teleport="body"
         >
         <view :class="['icon-wrapper',{'normalNotice':isNoramlNoticeMode}]">
-            <img :src="iconSrc">
+            <img class="share-img" :src="iconSrc">
             <p class="normal-title">{{ props.title }}</p>
             <span class="normal-content">{{ props.content}}</span>
         </view>
@@ -23,7 +23,7 @@
             <slot name="btn"></slot>
         </view>
         <view v-if='props.isCanClose' class="close-btn">
-            <img :src="CloseIconSrc" @click="closePopup">
+            <img class="share-img" :src="CloseIconSrc" @click="closePopup">
         </view>
         </van-popup>
     </view>
@@ -127,9 +127,9 @@ function closePopup(){
             top: -60px;
             left: 50%;
             height:calc(100% + 60px);
-            transform: translateX(-50%);  
+            transform: translateX(-50%);
             text-align: center;
-            img{
+            .share-img{
                 width: 150px;
             }
         }
@@ -180,7 +180,7 @@ function closePopup(){
         bottom: -60px;
         left: 50%;
         transform: translateX(-50%);
-        img{
+        .share-img{
             width:100%;
             height:100%;
         }

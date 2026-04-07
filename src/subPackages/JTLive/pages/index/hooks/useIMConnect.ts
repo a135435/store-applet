@@ -1,0 +1,826 @@
+/**
+ * IM 连接 Hook
+ *
+ * @description
+ * 直播页与 IM 评论实例之间的页面级桥接层。
+ * 负责连接、断开、接收消息后写入评论 Store，以及发送评论。
+ * 页面本身不直接依赖 IM SDK，而是统一经由这里做状态收口。
+ */
+
+import { onBeforeUnmount, ref } from 'vue'
+import { useUserStoreWithoutSetup } from '@/stores/S/user'
+import { useEventBus } from '@/subPackages/JTLive/core/event/bus'
+import { IMEvents, InteractionEvents, ProductEvents, RoomEvents } from '@/subPackages/JTLive/core/event/types'
+import { CommentTypeEnum, isCommentMessage, isControlMessage } from '@/subPackages/JTLive/modules/im/constants/comment'
+import { IMLiveInstance } from '@/subPackages/JTLive/modules/im/legacy/useIMComment'
+import { useCommentStore } from '@/subPackages/JTLive/modules/im/stores/comment'
+import type { CommentItem } from '@/subPackages/JTLive/modules/im/types'
+import { MessageDispatcher } from '@/subPackages/JTLive/modules/im/core/message-dispatcher'
+import {
+  acquireExclusiveIMSession,
+  createIMSessionOwnerId,
+  releaseExclusiveIMSession,
+} from '@/utils/im-session-registry'
+
+/**
+ * IM 连接配置
+ */
+export interface IMConnectConfig {
+  /** 课程模板 ID */
+  courseTplId: string
+  /** IM 群组 ID */
+  imGroupId: string
+  /** 直播结束时间 */
+  playEndTime: string
+  /** 直播类型：0=录播，1=直播；当前 JTLive 正常场景为 1 */
+  liveType: 0 | 1
+}
+
+/**
+ * IM 连接状态
+ */
+export type IMConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'error'
+
+const MAX_PROCESSED_MESSAGE_IDS = 5000
+
+function normalizeMessageId(value: unknown): string {
+  if (value == null) {
+    return ''
+  }
+
+  return String(value).trim()
+}
+
+const DIRECT_INTERACTION_EVENT_MAP: Record<string, InteractionEvents> = {
+  winPrizeStart: InteractionEvents.LOTTERY,
+  winPrizeFinish: InteractionEvents.LOTTERY,
+  winPrizeOther: InteractionEvents.LOTTERY,
+  lottery_publish_notify: InteractionEvents.WELFARE_ISSUE,
+  lottery_winning_notify: InteractionEvents.WELFARE_ISSUE,
+  lottery_cancel_notify: InteractionEvents.WELFARE_ISSUE,
+  lottery_participant_update: InteractionEvents.WELFARE_ISSUE,
+  check_in_start: InteractionEvents.CHECK_IN,
+  check_in_end: InteractionEvents.CHECK_IN,
+  check_in_stats: InteractionEvents.CHECK_IN,
+}
+
+/**
+ * IM 连接 Hook
+ */
+export function useIMConnect() {
+  /** 当前页面对应的 IM 实例 */
+  let imInstance: IMLiveInstance | null = null
+  const sessionOwnerId = createIMSessionOwnerId('JTLive')
+  let lastConfig: IMConnectConfig | null = null
+  let shouldRestoreOnPageShow = false
+  let operationQueue: Promise<void> = Promise.resolve()
+
+  /** IM 连接状态 */
+  const connectionStatus = ref<IMConnectionStatus>('disconnected')
+
+  /** 最近一次连接错误信息 */
+  const errorMessage = ref<string | null>(null)
+
+  /** 评论消息存储 */
+  const commentStore = useCommentStore()
+  const eventBus = useEventBus()
+  const userStore = useUserStoreWithoutSetup()
+  const processedMessageIds = new Map<string, true>()
+
+  function hasProcessedMessage(messageKey: string): boolean {
+    if (!messageKey) {
+      return false
+    }
+
+    if (!processedMessageIds.has(messageKey)) {
+      return false
+    }
+
+    // 复用插入顺序实现轻量 LRU，重复命中的消息继续留在最近窗口内。
+    processedMessageIds.delete(messageKey)
+    processedMessageIds.set(messageKey, true)
+    return true
+  }
+
+  function markProcessedMessage(messageKey: string): void {
+    if (!messageKey) {
+      return
+    }
+
+    if (processedMessageIds.has(messageKey)) {
+      processedMessageIds.delete(messageKey)
+    }
+
+    processedMessageIds.set(messageKey, true)
+
+    while (processedMessageIds.size > MAX_PROCESSED_MESSAGE_IDS) {
+      const oldestKey = processedMessageIds.keys().next().value
+      if (!oldestKey) {
+        break
+      }
+      processedMessageIds.delete(oldestKey)
+    }
+  }
+
+  function toNumericMessageType(value: unknown): number | null {
+    if (typeof value === 'number') {
+      return value
+    }
+
+    if (typeof value === 'string') {
+      const numericValue = Number(value)
+      return Number.isNaN(numericValue) ? null : numericValue
+    }
+
+    return null
+  }
+
+  function getCurrentUserId(): string {
+    return normalizeMessageId(userStore.userInfo?.id || userStore.userInfo?.userId)
+  }
+
+  function extractPayload(message: Record<string, any>): Record<string, any> {
+    const rawPayload = message?.payload
+    const candidates = [rawPayload?.data, rawPayload?.userDefinedField]
+
+    for (const candidate of candidates) {
+      if (typeof candidate !== 'string' || !candidate.trim()) {
+        continue
+      }
+
+      try {
+        const parsed = JSON.parse(candidate)
+        if (parsed && typeof parsed === 'object') {
+          return parsed
+        }
+      }
+      catch (error) {
+        console.warn('[useIMConnect] 解析 IM payload 失败:', error)
+      }
+    }
+
+    return {}
+  }
+
+  function createMessageFingerprint(message: Record<string, any>): string {
+    return [
+      toNumericMessageType(message.type) ?? '',
+      normalizeMessageId(message.comment),
+      normalizeMessageId(message.memberId),
+      normalizeMessageId(message.createTime),
+      normalizeMessageId(message.nickname),
+    ].join('|')
+  }
+
+  function getMessageIdentityKeys(message: Partial<CommentItem> | Record<string, any>): string[] {
+    const rawMessage = message as Record<string, any>
+    const candidates = [
+      message.id,
+      message.imCommentId,
+      rawMessage.ID,
+      rawMessage.commentId,
+      rawMessage.customData?.messageID,
+    ]
+
+    return [...new Set(candidates.map(normalizeMessageId).filter(Boolean))]
+  }
+
+  function resolveMessageKey(message: Record<string, any>): string {
+    return getMessageIdentityKeys(message)[0] || createMessageFingerprint(message)
+  }
+
+  function resolveDirectInteractionType(message: CommentItem): string {
+    const candidates = [
+      message.type,
+      message.customData?.type,
+      message.customData?.eventType,
+      message.customData?.msgType,
+      message.customData?.subType,
+    ]
+
+    return candidates.find((value) => {
+      return typeof value === 'string' && !!DIRECT_INTERACTION_EVENT_MAP[value]
+    }) || ''
+  }
+
+  function emitDirectInteractionMessage(type: string, message: CommentItem) {
+    const eventType = DIRECT_INTERACTION_EVENT_MAP[type]
+    if (!eventType) {
+      return
+    }
+
+    eventBus.emit(eventType, {
+      data: message,
+    })
+  }
+
+  function findMessageByAnyId(targetId: string): CommentItem | null {
+    const normalizedTargetId = normalizeMessageId(targetId)
+    if (!normalizedTargetId) {
+      return null
+    }
+
+    const messages = commentStore.messages as CommentItem[]
+    return messages.find((item) => {
+      return getMessageIdentityKeys(item).includes(normalizedTargetId)
+    }) || null
+  }
+
+  function removeCommentByAnyId(targetId: string): boolean {
+    const targetMessage = findMessageByAnyId(targetId)
+    if (!targetMessage) {
+      return false
+    }
+
+    commentStore.removeMessage(targetMessage.id)
+    eventBus.emit(IMEvents.COMMENT_DELETE, { commentId: normalizeMessageId(targetId) })
+    return true
+  }
+
+  function resolveDeleteTargetIds(message: Record<string, any>): string[] {
+    const candidates = [
+      message.imCommentId,
+      message.commentId,
+      message.comment,
+      message.customData?.messageID,
+    ]
+
+    return [...new Set(candidates.map(normalizeMessageId).filter(Boolean))]
+  }
+
+  function resolvePinnedTargetId(message: Record<string, any>): string {
+    const candidates = [
+      message.commentId,
+      message.customData?.messageID,
+      message.imCommentId,
+      message.comment,
+    ]
+
+    return candidates.map(normalizeMessageId).find(Boolean) || ''
+  }
+
+  function isCurrentUserTarget(message: Record<string, any>): boolean {
+    const currentUserId = getCurrentUserId()
+    if (!currentUserId) {
+      return false
+    }
+
+    return [
+      message.memberId,
+      message.comment,
+      message.targetUserId,
+    ].some(value => normalizeMessageId(value) === currentUserId)
+  }
+
+  function resolveProductId(payload: Record<string, any>): string {
+    const productId = payload.goodsId || payload.productId || payload.comment || payload.content || ''
+    return String(productId || '')
+  }
+
+  function handlePinnedMessage(message: Record<string, any>) {
+    const targetId = resolvePinnedTargetId(message)
+    if (!targetId) {
+      return
+    }
+
+    const targetMessage = findMessageByAnyId(targetId)
+    if (!targetMessage) {
+      return
+    }
+
+    const currentPinned = commentStore.pinnedMessage as CommentItem | null
+    if (currentPinned?.id && currentPinned.id !== targetMessage.id) {
+      commentStore.showMessage(currentPinned.id)
+    }
+
+    commentStore.hideMessage(targetMessage.id)
+    commentStore.setPinnedMessage({
+      ...targetMessage,
+      isPinned: true,
+    })
+  }
+
+  function normalizeIncomingMessage(rawMessage: Record<string, any>): CommentItem | null {
+    if (!rawMessage || typeof rawMessage !== 'object') {
+      return null
+    }
+
+    const payload = extractPayload(rawMessage)
+    const type = toNumericMessageType(payload.type ?? rawMessage.type)
+    const messageId = normalizeMessageId(
+      rawMessage.id || rawMessage.ID || payload.id || payload.imCommentId,
+    )
+    const imCommentId = normalizeMessageId(
+      rawMessage.imCommentId || rawMessage.ID || payload.imCommentId || rawMessage.id || payload.id,
+    )
+    const createTime = rawMessage.createTime
+      || payload.createTime
+      || (rawMessage.time ? new Date(Number(rawMessage.time) * 1000).toISOString() : new Date().toISOString())
+
+    return {
+      id: messageId || imCommentId || `msg-${Date.now()}-${Math.random()}`,
+      courseId: String(payload.courseId || rawMessage.courseId || ''),
+      type: type ?? rawMessage.type ?? 0,
+      comment: String(payload.comment || rawMessage.comment || payload.content || rawMessage.content || ''),
+      nickname: String(payload.nickName || payload.nickname || rawMessage.nickName || rawMessage.nickname || rawMessage.nick || '匿名用户'),
+      img: String(payload.img || rawMessage.img || payload.avatar || rawMessage.avatar || ''),
+      memberId: String(payload.memberId || rawMessage.memberId || payload.sender || rawMessage.sender || rawMessage.from || ''),
+      createTime: String(createTime),
+      imCommentId: imCommentId || messageId || undefined,
+      customData: {
+        ...(payload.customData || {}),
+        ...(rawMessage.customData || {}),
+        ...payload,
+        ...rawMessage,
+        level: payload.level ?? rawMessage.level ?? 1,
+        contentType: payload.contentType ?? rawMessage.contentType,
+        imageUrl: payload.imageUrl ?? rawMessage.imageUrl,
+        messageID: imCommentId || messageId || '',
+        hideColon: false,
+        isHidden: false,
+      },
+    }
+  }
+
+  function filterDuplicateComments(messages: CommentItem[]): CommentItem[] {
+    const seenKeys = new Set<string>()
+    const existingMessages = commentStore.messages as CommentItem[]
+
+    existingMessages.forEach((message) => {
+      getMessageIdentityKeys(message).forEach(key => seenKeys.add(key))
+    })
+
+    return messages.filter((message) => {
+      const keys = getMessageIdentityKeys(message)
+      if (!keys.length) {
+        return true
+      }
+
+      const hasDuplicate = keys.some(key => seenKeys.has(key))
+      if (hasDuplicate) {
+        return false
+      }
+
+      keys.forEach(key => seenKeys.add(key))
+      return true
+    })
+  }
+
+  function emitControlMessage(message: CommentItem) {
+    const messageType = toNumericMessageType(message.type)
+    if (messageType == null) {
+      return
+    }
+
+    const shouldHandleAsSideEffect = isControlMessage(messageType) || messageType === CommentTypeEnum.messagePin
+    if (!shouldHandleAsSideEffect) {
+      return
+    }
+
+    // 所有 IM 控制消息统一在这里转成领域事件，避免商品、红包、优惠券等能力各自解析原始 IM 载荷。
+    if (isControlMessage(messageType)) {
+      eventBus.emit(IMEvents.CONTROL_MESSAGE, {
+        type: String(messageType),
+        data: message,
+      })
+    }
+
+    const productId = resolveProductId(message)
+
+    switch (messageType) {
+      case CommentTypeEnum.delete:
+        resolveDeleteTargetIds(message).forEach(removeCommentByAnyId)
+        break
+      case CommentTypeEnum.deleteAndBlock:
+        resolveDeleteTargetIds(message).forEach(removeCommentByAnyId)
+        if (isCurrentUserTarget(message)) {
+          commentStore.setSelfMuted(true)
+        }
+        break
+      case CommentTypeEnum.block:
+        if (isCurrentUserTarget(message)) {
+          commentStore.setSelfMuted(true)
+        }
+        break
+      case CommentTypeEnum.relieveMute:
+        if (isCurrentUserTarget(message)) {
+          commentStore.setSelfMuted(false)
+        }
+        break
+      case CommentTypeEnum.muteAll:
+        commentStore.setGlobalMuted(true)
+        eventBus.emit(RoomEvents.ROOM_MUTE_ALL, { muteAll: true })
+        break
+      case CommentTypeEnum.relieveMuteAll:
+        commentStore.setGlobalMuted(false)
+        eventBus.emit(RoomEvents.ROOM_UNMUTE_ALL)
+        break
+      case CommentTypeEnum.kickOff:
+        if (isCurrentUserTarget(message)) {
+          eventBus.emit(RoomEvents.USER_KICKED_OUT, {
+            content: String(message.comment || '您已被移出当前直播间'),
+          })
+        }
+        break
+      case CommentTypeEnum.liveNotice:
+        eventBus.emit(RoomEvents.ROOM_NOTICE, {
+          content: String(message.comment || ''),
+        })
+        break
+      case CommentTypeEnum.liveNoticeCancel:
+        eventBus.emit(RoomEvents.ROOM_NOTICE, {
+          content: '',
+        })
+        break
+      case CommentTypeEnum.productSortChange:
+        eventBus.emit(ProductEvents.PRODUCT_SORT_CHANGE, { productId })
+        break
+      case CommentTypeEnum.recommendProductChange:
+        eventBus.emit(ProductEvents.RECOMMEND_PRODUCT_CHANGE, { productId })
+        break
+      case CommentTypeEnum.goodsUpTip:
+        eventBus.emit(ProductEvents.PRODUCT_UP, { productId })
+        break
+      case CommentTypeEnum.goodsDownTip:
+        eventBus.emit(ProductEvents.PRODUCT_DOWN, { productId })
+        break
+      case CommentTypeEnum.productExplain:
+        eventBus.emit(ProductEvents.PRODUCT_EXPLAIN, { productId })
+        break
+      case CommentTypeEnum.productExplainEnd:
+        eventBus.emit(ProductEvents.PRODUCT_EXPLAIN_END)
+        break
+      case CommentTypeEnum.enableMiniCart:
+        eventBus.emit(ProductEvents.MINI_CART_ENABLED)
+        break
+      case CommentTypeEnum.disableMiniCart:
+        eventBus.emit(ProductEvents.MINI_CART_DISABLED)
+        break
+      case CommentTypeEnum.enablePriceDisplay:
+        eventBus.emit(ProductEvents.PRICE_DISPLAY_ENABLED)
+        break
+      case CommentTypeEnum.disablePriceDisplay:
+        eventBus.emit(ProductEvents.PRICE_DISPLAY_DISABLED)
+        break
+      case CommentTypeEnum.productSale:
+        eventBus.emit(ProductEvents.PRODUCT_SALE, { productId })
+        break
+      case CommentTypeEnum.cancelProductSale:
+        eventBus.emit(ProductEvents.CANCEL_PRODUCT_SALE, { productId })
+        break
+      case CommentTypeEnum.productHotSale:
+        eventBus.emit(ProductEvents.PRODUCT_HOT_SALE, { productId })
+        break
+      case CommentTypeEnum.enableProductHotSale:
+        eventBus.emit(ProductEvents.PRODUCT_HOT_SALE_ENABLED)
+        break
+      case CommentTypeEnum.cancelProductHotSale:
+        eventBus.emit(ProductEvents.PRODUCT_HOT_SALE_CANCELLED, { productId })
+        break
+      case CommentTypeEnum.couponIssue:
+        eventBus.emit(InteractionEvents.COUPON_ISSUE, { data: message })
+        break
+      case CommentTypeEnum.redPacket:
+        eventBus.emit(InteractionEvents.RED_PACKET, { data: message })
+        break
+      case CommentTypeEnum.lottery:
+        eventBus.emit(InteractionEvents.LOTTERY, { data: message })
+        break
+      case CommentTypeEnum.pointsChange:
+        eventBus.emit(InteractionEvents.POINTS_CHANGE, { data: message })
+        break
+      case CommentTypeEnum.welfareIssue:
+        eventBus.emit(InteractionEvents.WELFARE_ISSUE, { data: message })
+        break
+      case CommentTypeEnum.clearComments:
+        commentStore.clearMessages()
+        commentStore.setPinnedMessage(null)
+        break
+      case CommentTypeEnum.messagePin:
+        handlePinnedMessage(message)
+        break
+      default:
+        break
+    }
+  }
+
+  /**
+   * 重置当前 IM 会话对应的评论态，避免重进直播间时残留上一次房间消息。
+   */
+  function resetCommentSession() {
+    processedMessageIds.clear()
+    commentStore.reset()
+  }
+
+  function enqueueOperation<T>(task: () => Promise<T>): Promise<T> {
+    const nextOperation = operationQueue.then(task, task)
+    operationQueue = nextOperation.then(() => undefined, () => undefined)
+    return nextOperation
+  }
+
+  /**
+   * 初始化 IM 连接并注册消息回调。
+   *
+   * @description
+   * `IMLiveInstance` 内部会继续处理登录、加群和历史消息拉取，
+   * 这里主要负责把页面需要的参数组装好，并接住连接态。
+   */
+  async function initIMCore(config: IMConnectConfig): Promise<void> {
+    const nextConfig: IMConnectConfig = { ...config }
+    let nextInstance: IMLiveInstance | null = null
+
+    try {
+      lastConfig = nextConfig
+      shouldRestoreOnPageShow = false
+      connectionStatus.value = 'connecting'
+      errorMessage.value = null
+      resetCommentSession()
+
+      console.log('[useIMConnect] 开始初始化 IM 连接:', {
+        courseTplId: nextConfig.courseTplId,
+        imGroupId: nextConfig.imGroupId,
+        liveType: nextConfig.liveType,
+      })
+
+      await acquireExclusiveIMSession({
+        ownerId: sessionOwnerId,
+        scope: `JTLive:${nextConfig.courseTplId}:${nextConfig.imGroupId}`,
+        release: async () => {
+          // 直播页被别的分包抢占时，只释放 IM，不把“回到页面后自动补连”语义丢掉。
+          await disconnectIMCore({
+            releaseSession: false,
+            preserveReconnectOnPageShow: true,
+          })
+        },
+      })
+
+      nextInstance = new IMLiveInstance(
+        nextConfig.courseTplId,
+        nextConfig.imGroupId,
+        nextConfig.playEndTime,
+        nextConfig.liveType,
+        handleIMMessage,
+      )
+      imInstance = nextInstance
+      await nextInstance.waitUntilReady()
+
+      connectionStatus.value = 'connected'
+      console.log('[useIMConnect] IM 连接成功')
+    }
+    catch (error) {
+      if (nextInstance) {
+        try {
+          await nextInstance.logout()
+        }
+        catch (logoutError) {
+          console.warn('[useIMConnect] IM 初始化失败后的销毁失败:', logoutError)
+        }
+      }
+
+      if (imInstance === nextInstance) {
+        imInstance = null
+      }
+
+      await releaseExclusiveIMSession(sessionOwnerId)
+      connectionStatus.value = 'error'
+      errorMessage.value = error instanceof Error ? error.message : 'IM 连接失败'
+      console.error('[useIMConnect] IM 连接失败:', error)
+      throw error
+    }
+  }
+
+  async function initIM(config: IMConnectConfig): Promise<void> {
+    await enqueueOperation(() => initIMCore(config))
+  }
+
+  /**
+   * 处理 IM 消息。
+   *
+   * @description
+   * 接收 IM SDK 的原始消息并转成评论 Store 可消费的结构。
+   * 控制消息和评论消息在这里分流，避免控制消息污染评论列表。
+   */
+  function handleIMMessage(messages: any[]) {
+    try {
+      if (!messages || messages.length === 0) {
+        return
+      }
+
+      console.log('[useIMConnect] 收到消息:', messages.length, '条')
+      const commentMessages: CommentItem[] = []
+
+      messages.forEach((rawMessage) => {
+        const normalizedMessage = normalizeIncomingMessage(rawMessage as Record<string, any>)
+        if (!normalizedMessage) {
+          return
+        }
+
+        const messageKey = resolveMessageKey(normalizedMessage)
+        const messageType = toNumericMessageType(normalizedMessage.type)
+        const directInteractionType = resolveDirectInteractionType(normalizedMessage)
+
+        if (messageType == null && directInteractionType) {
+          if (hasProcessedMessage(messageKey)) {
+            return
+          }
+
+          markProcessedMessage(messageKey)
+          emitDirectInteractionMessage(directInteractionType, normalizedMessage)
+          return
+        }
+
+        if (messageType == null) {
+          return
+        }
+
+        const shouldHandleMessage = messageType === CommentTypeEnum.messagePin
+          || isControlMessage(messageType)
+          || isCommentMessage(messageType)
+        if (!shouldHandleMessage) {
+          return
+        }
+
+        if (hasProcessedMessage(messageKey)) {
+          return
+        }
+        markProcessedMessage(messageKey)
+
+        if (messageType === CommentTypeEnum.messagePin) {
+          emitControlMessage(normalizedMessage)
+          return
+        }
+
+        if (isControlMessage(messageType)) {
+          emitControlMessage(normalizedMessage)
+          return
+        }
+
+        if (isCommentMessage(messageType)) {
+          commentMessages.push(normalizedMessage)
+        }
+      })
+
+      const newCommentMessages = filterDuplicateComments(commentMessages)
+      if (newCommentMessages.length > 0) {
+        commentStore.addMessages(newCommentMessages)
+      }
+    }
+    catch (error) {
+      console.error('[useIMConnect] 处理消息失败:', error)
+    }
+  }
+
+  /**
+   * 通过 IM 实例发送评论消息。
+   * 页面层只需要传纯文本，其余默认字段交给 IM 实例补齐。
+   */
+  async function sendComment(content: string): Promise<void> {
+    if (!imInstance) {
+      console.warn('[useIMConnect] IM 实例未初始化，无法发送评论')
+      throw new Error('评论服务未准备完成，请稍后重试')
+    }
+
+    if (!content || !content.trim()) {
+      console.warn('[useIMConnect] 评论内容为空')
+      throw new Error('评论内容不能为空')
+    }
+
+    try {
+      const trimmedContent = content.trim()
+      const currentUser = userStore.userInfo || {}
+      const memberId = String(currentUser.id || currentUser.userId || '')
+      const nickname = String(currentUser.nickname || currentUser.name || currentUser.nickName || '游客')
+      const img = String(currentUser.avatarImg || currentUser.avatar || currentUser.img || '')
+      const sentMessageId = normalizeMessageId(await imInstance.sendComment({
+        id: '',
+        comment: trimmedContent,
+        type: CommentTypeEnum.comment,
+        memberId,
+        img,
+        groupMgrId: '',
+        nickName: nickname,
+      })) || `local-${Date.now()}`
+
+      const localComment: CommentItem = {
+        id: sentMessageId,
+        courseId: '',
+        comment: trimmedContent,
+        type: CommentTypeEnum.comment,
+        nickname,
+        img,
+        memberId,
+        createTime: new Date().toISOString(),
+        imCommentId: sentMessageId,
+        isDeleted: false,
+        customData: {
+          messageID: sentMessageId,
+          hideColon: false,
+          isHidden: false,
+          level: 1,
+        },
+      }
+
+      markProcessedMessage(sentMessageId)
+      commentStore.addMessage(localComment)
+      console.log('[useIMConnect] 评论发送成功', { messageId: sentMessageId })
+    }
+    catch (error) {
+      console.error('[useIMConnect] 评论发送失败:', error)
+      throw error
+    }
+  }
+
+  /**
+   * 断开 IM 连接并清空页面内的连接状态。
+   */
+  async function disconnectIMCore(options: {
+    releaseSession?: boolean
+    preserveReconnectOnPageShow?: boolean
+  } = {}): Promise<void> {
+    const {
+      releaseSession = true,
+      preserveReconnectOnPageShow = false,
+    } = options
+    const currentInstance = imInstance
+    imInstance = null
+
+    try {
+      if (currentInstance) {
+        await currentInstance.logout()
+      }
+
+      // 清理 MessageDispatcher 单例，防止切换直播间时消息处理异常
+      try {
+        const dispatcher = MessageDispatcher.getInstance()
+        dispatcher.destroy()
+        console.log('[useIMConnect] MessageDispatcher 已销毁')
+      }
+      catch (error) {
+        console.warn('[useIMConnect] 清理 MessageDispatcher 失败:', error)
+      }
+
+      console.log('[useIMConnect] IM 已断开')
+    }
+    catch (error) {
+      console.error('[useIMConnect] 断开 IM 失败:', error)
+    }
+    finally {
+      if (releaseSession) {
+        await releaseExclusiveIMSession(sessionOwnerId)
+      }
+      resetCommentSession()
+      connectionStatus.value = 'disconnected'
+      errorMessage.value = null
+      shouldRestoreOnPageShow = preserveReconnectOnPageShow && !!lastConfig
+    }
+  }
+
+  async function disconnectIM(options?: {
+    releaseSession?: boolean
+    preserveReconnectOnPageShow?: boolean
+  }): Promise<void> {
+    await enqueueOperation(() => disconnectIMCore(options))
+  }
+
+  /**
+   * 使用同一套配置重新建立 IM 连接。
+   */
+  async function reconnectIM(config: IMConnectConfig): Promise<void> {
+    await enqueueOperation(async () => {
+      // reconnect 必须走同一条串行队列，避免“旧连接还没退完，新连接已经起来”。
+      await disconnectIMCore()
+      await initIMCore(config)
+    })
+  }
+
+  async function restoreIMForPageShow(): Promise<void> {
+    await enqueueOperation(async () => {
+      if (!shouldRestoreOnPageShow || !lastConfig || imInstance) {
+        return
+      }
+
+      try {
+        // 只有被其它 owner 抢占过的场景才会在 onShow 补连，正常暂离不会主动断 IM。
+        await initIMCore(lastConfig)
+      }
+      catch (error) {
+        shouldRestoreOnPageShow = true
+        console.error('[useIMConnect] 页面恢复 IM 失败:', error)
+      }
+    })
+  }
+
+  onBeforeUnmount(() => {
+    void disconnectIM()
+  })
+
+  return {
+    connectionStatus,
+    errorMessage,
+    initIM,
+    disconnectIM,
+    reconnectIM,
+    restoreIMForPageShow,
+    sendComment,
+  }
+}

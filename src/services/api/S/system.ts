@@ -85,7 +85,7 @@ export function getUserIpInfo(){
         "ip": string,
         "coordsys": string
       }>({
-        url:sPlatformUrl(SystemApi.getUserIpInfo),
+        url:SystemApi.getUserIpInfo,
         requestConfig:{
             withToken:false,
             isReturnRawResponse:true,

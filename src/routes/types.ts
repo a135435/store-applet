@@ -31,6 +31,11 @@ export interface PageStyle{
     onReachBottomDistance?: number,
     pageOrientation?: 'auto ' | 'portrait ' | 'landscape ',
     mpWeixin?: {},
+    /** 微信小程序特定配置 */
+    'mp-weixin'?: {
+        usingComponents?: Record<string, string>
+        [key: string]: any
+    }
     usingComponents?: {},
     componentPlaceholder?:Record<string,string>
 }

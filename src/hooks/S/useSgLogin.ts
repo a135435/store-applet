@@ -8,6 +8,7 @@ import {
   getIsOpenMallAuth,
   getMallUserInfo,
   getOfficialState,
+  type GetUserInfoParams,
   getWXUserInfo,
   isAllowDrainage
 } from "@/services/api/S";
@@ -122,7 +123,7 @@ export function useSgLogin() {
             isShowCourseDetailRef.value = true
             return
           }
-          const loginParams = {
+          const loginParams: GetUserInfoParams = {
             type: 'wx',
             appId: userStore.officialState.appId,
             token: storeUserInfo.token,

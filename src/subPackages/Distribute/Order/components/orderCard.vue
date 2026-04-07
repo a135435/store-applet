@@ -162,6 +162,7 @@ const productStr = (item) => {
       gap: 10px;
       .info_item {
         display: flex;
+        font-size: 20rpx;
         .userName {
           // 单行溢出隐藏显示省略号
           white-space: nowrap;
@@ -169,7 +170,6 @@ const productStr = (item) => {
           text-overflow: ellipsis;
           width: 100rpx !important;
         }
-        font-size: 20rpx;
       }
     }
     .order_type {
@@ -215,10 +215,10 @@ const productStr = (item) => {
           flex-direction: column;
           align-items: flex-end;
           .goods_price {
+            font-size: 24rpx;
             .price_icon {
               font-size: 20rpx;
             }
-            font-size: 24rpx;
           }
           .goods_num {
             font-size: 24rpx;

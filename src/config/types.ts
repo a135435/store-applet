@@ -76,4 +76,9 @@ export interface subPackage{
     root:string,
     pages:Page[],
     independent?:boolean
+    /** 分包插件配置 */
+    plugins?: Record<string, {
+        version: string
+        provider: string
+    }>
 }

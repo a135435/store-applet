@@ -191,3 +191,10 @@ export const enum RouteName{
     /** 补充信息 */
     SupplementaryInfo = 'jw-group-mp-supplementary-info',
 }
+
+export const enum RouteName{
+    /** JTLive 直播间 */
+    JTLive = 'jw-store-mp-jt-live',
+    /** JTLive 直播承接页 */
+    JTLiveCheck = 'jw-store-mp-jt-live-check',
+}

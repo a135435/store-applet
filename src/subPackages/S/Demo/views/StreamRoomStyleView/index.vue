@@ -98,7 +98,7 @@
                 <view class="test-btn-wrapper" v-show="isCommonPreviewModeRef">
                 <view style="display: flex;align-items: flex-end;justify-content: flex-end;">
                     <view class="btn-icon-wrapper"  v-if="courseDetailReactive.questionList.length">
-                        <img class='btnIcon' :src="AnswerIconSrc" alt="" @click="questionsPopupRef = true">
+                        <img class='share-img btnIcon' :src="AnswerIconSrc" alt="" @click="questionsPopupRef = true">
                     </view>
                     <CartBtn :recommendProductInfo="recommendProductInfo"></CartBtn>
                 </view>
@@ -111,7 +111,7 @@
                 </view> -->
                 <view style="display: flex;align-items: flex-end;justify-content: flex-end;">
                     <view class="btn-icon-wrapper"  v-if="examRoomConfigReactive.displayCourseDetail || examRoomConfigReactive.frontSupportShareTop ">
-                        <img class='btnIcon' :src="MoreIconSrc" alt="" @click="moreBtnPopupShowRef = true">
+                        <img class='share-img btnIcon' :src="MoreIconSrc" alt="" @click="moreBtnPopupShowRef = true">
                     </view>
                   <!-- 完播奖励红包 -->
                   <CountDownHbBtn
@@ -346,7 +346,7 @@ const isShowShareBtnComputed = computed(()=>{
     align-items: center;
     margin-left: 12px;
     margin-top: 12px;
-    img{
+    .share-img{
         width: 100%;
         height: 100%;
         border-radius: 2px;

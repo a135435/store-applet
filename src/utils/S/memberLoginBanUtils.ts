@@ -38,6 +38,28 @@ interface BanConfigInterface {
     allowSignup?:boolean
 }
 
+function getCurrentPathname(): string {
+    try {
+        if (typeof location !== 'undefined' && typeof location.pathname === 'string') {
+            return location.pathname
+        }
+    }
+    catch (e) {
+    }
+
+    try {
+        const pages = getCurrentPages()
+        const currentPage = pages[pages.length - 1]
+        if (currentPage?.route) {
+            return `/${currentPage.route}`
+        }
+    }
+    catch (e) {
+    }
+
+    return ''
+}
+
 /**判断会员是否被区域限制 */
 export async function checkMemberLoginBan(userInfo,ipInfo,isSkipExamUrlCheck=false):Promise<boolean>{
     try {
@@ -62,12 +84,13 @@ export async function checkMemberLoginBan(userInfo,ipInfo,isSkipExamUrlCheck=fal
             const isProspectiveCustomers = (groupMgrId == '1000' || !groupMgrId)
             /**跳过检测的链接 */
             const whiteListPathnameList = ['/signup/dealer','/signup/groupMgr']
+            const currentPathname = getCurrentPathname()
             if(banConfig.allowSignup){
                 whiteListPathnameList.push('/signup/member')
             }
 
-            if(type == RoleTypeEnum.Member && (isProspectiveCustomers|| !banConfig.eI) && ( !whiteListPathnameList.includes(location.pathname) )){
-                if(isSkipExamUrlCheck && banConfig.allowSignup && (location.pathname.indexOf('/Demo') !== -1) && isProspectiveCustomers){
+            if(type == RoleTypeEnum.Member && (isProspectiveCustomers|| !banConfig.eI) && ( !whiteListPathnameList.includes(currentPathname) )){
+                if(isSkipExamUrlCheck && banConfig.allowSignup && (currentPathname.indexOf('/Demo') !== -1) && isProspectiveCustomers){
                     return false
                 }
                 try {

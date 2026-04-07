@@ -133,12 +133,14 @@ export async function isAllowDrainage(){
     })
 }
 
-type GetUserInfoParams = {
-    code:string,
+export type GetUserInfoParams = {
+    code?:string,
     appId:string,
     wxappQwId?:string,
     type:'wx' | 'qw',
     token?:string
+    stateType?: 'course' | 'link' | 'notVerify'
+    state?: string
   }
   export function getWXUserInfo(params:GetUserInfoParams){
     return JRequest.post({

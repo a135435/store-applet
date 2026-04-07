@@ -1,27 +1,78 @@
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv } from "vite";
 import uni from "@dcloudio/vite-plugin-uni";
 import { transformImageUrl } from "./scripts/plugins/transform";
-import { delFileByPath } from "./scripts/plugins/delFileByPath";
-import { largeImageSrcList } from "./scripts/preBuild/largeImageSrcList";
-import { loadEnv } from "vite";
+import AutoImport from "unplugin-auto-import/vite";
+import path from "node:path";
 
 const HTTPURLPREFIX = "https://paint.olynez.cn";
 
-
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
-  let plugins:Array<any> = [uni()]
-  if(process.env.NODE_ENV == 'production'){
-    plugins = [
-      transformImageUrl(largeImageSrcList, HTTPURLPREFIX),
-      uni(),
-      // 根据路径删除文件
-      delFileByPath(largeImageSrcList),
-    ]
-  }
+  const env = loadEnv(mode, path.resolve(process.cwd(), "env"));
+  const {
+    VITE_DELETE_CONSOLE,
+    VITE_SHOW_SOURCEMAP,
+    VITE_CDN_URL,
+  } = env;
+  const imageCdnPrefix = VITE_CDN_URL || HTTPURLPREFIX;
+
+  console.log("vite mode ->", mode);
+  console.log("vite env ->", env);
+
+  const plugins: Array<any> = [
+    transformImageUrl(imageCdnPrefix),
+    AutoImport({
+      imports: ["vue", "uni-app"],
+      dts: "src/types/auto-import.d.ts",
+      vueTemplate: true,
+    }),
+    uni(),
+  ];
+
   return {
-    plugins
-  }
-})
+    envDir: "./env", // 自定义 env 目录
+    plugins,
+    resolve: {
+      alias: {
+        "@": path.resolve(process.cwd(), "./src"),
+      },
+    },
+    esbuild: {
+      drop: VITE_DELETE_CONSOLE === "true"
+        ? ["console", "debugger"]
+        : ["debugger"],
+    },
+    build: {
+      sourcemap: VITE_SHOW_SOURCEMAP === "true",
+      target: "es6",
+      minify: mode === "development" ? false : "esbuild",
+      rollupOptions: {
+        output: {
+          // 手动分割 chunks，避免循环依赖警告
+          manualChunks: (id) => {
+            // 将循环依赖的模块放入同一个 chunk
+            if (
+              id.includes("utils/http/request/index") ||
+              id.includes("utils/accountUtils") ||
+              id.includes("services/api/account")
+            ) {
+              return "vendor-http-account";
+            }
+          },
+        },
+        onwarn(warning, warn) {
+          // 忽略循环依赖警告（Request 与登录 API 相互引用，不影响运行）
+          if (warning.code === "CIRCULAR_DEPENDENCY") {
+            return;
+          }
+          // 忽略循环 chunk 警告
+          if (warning.message && warning.message.includes("Circular chunk")) {
+            return;
+          }
 
-
+          warn(warning);
+        },
+      },
+    },
+  };
+});

@@ -153,12 +153,12 @@ const props = withDefaults(defineProps<Props>(),{
   }
 }
 .chinese-medicine-message{
-  .omit{
-    color: #000000;
-  }
   padding-left: 40rpx;
   box-sizing: border-box;
   font-size: 24rpx;
   color: #999999;
+  .omit{
+    color: #000000;
+  }
 }
 </style>

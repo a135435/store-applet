@@ -19,6 +19,7 @@ export interface RequestConfig {
   skipCrypto?:boolean;
   isSgToken?:boolean;
   isReturnRawResponse?:boolean;
+  skipInterceptors?:boolean;
   /** 是否启用无感刷新token，默认为true */
   enableTokenRefresh?:boolean;
 }

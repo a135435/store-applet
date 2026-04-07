@@ -1,99 +1,118 @@
 import type { Plugin } from "vite";
+import {
+  buildCdnImageUrl,
+  normalizeImageReference,
+  splitPathSuffix,
+  toPosixPath,
+} from "./imagePath";
 
-/** 
- * @description 替换导入语句
- * @param code
- * @param regex 替换代码块正则
- * @param largeImageSrcList 大图列表
- * @param prefix 前缀
+/**
+ * @description 统一将受管理图片路径替换为 CDN 地址
+ * - 不再扫描 src 下图片文件
+ * - 只按路径规则判断是否需要替换
  */
-export function transformImageUrl(
-  largeImageSrcList: Array<string>,
-  prefix: string
-): Plugin {
+export function transformImageUrl(prefix?: string): Plugin {
+  const cdnPrefix = prefix || "https://paint.olynez.cn";
+
   return {
     name: "vite-plugin-transform",
     enforce: "pre",
-    transform(code, id, opt) {
-      // 只处理 src 文件夹下的文件
-      if (!id.includes("/src/")) return;
+    buildStart() {
+      console.log(`[vite-plugin-transform] CDN 前缀: ${cdnPrefix}`);
+    },
+    transform(code, id) {
+      const normalizedId = toPosixPath(id);
+      if (!normalizedId.includes("/src/")) {
+        return null;
+      }
 
-      // 执行所有替换操作
-      let transformedCode = replaceImports(code, largeImageSrcList, prefix);
-
-      return transformedCode;
+      const transformedCode = replaceImageReferences(code, cdnPrefix, normalizedId);
+      return transformedCode === code ? null : transformedCode;
     },
   };
 }
 
 /**
- * @description 替换导入语句和图片路径的辅助函数
- * @param code
- * @param regex 替换代码块正则
- * @param largeImageSrcList 大图列表
- * @param prefix 前缀
+ * @description 统一替换 import、模板、样式和对象字符串中的图片路径
  */
-function replaceImports(code: string, largeImageSrcList: Array<string>, prefix: string): string {
-  // 第一种情况: import 语句替换
-  const importRegex = /import\s+(\w+)\s+from\s+['"](.+?\.(png|jpe?g|gif|bmp|webp))['"];?/g;
-  code = code.replace(importRegex, (match, imgName, importPath) => {
-    const normalizedPath = importPath.match(/@(.+)/)[1];
-    if (largeImageSrcList.includes(normalizedPath)) {
-      return `const ${imgName} = \`${prefix}${normalizedPath}\`;`;
-    }
-    return match;
-  });
+function replaceImageReferences(
+  code: string,
+  prefix: string,
+  importerId: string
+): string {
+  let transformedCode = code;
 
-  // 第二种情况: <image> 标签替换
-  const imageTagRegex = /<image[^>]*\s+src=(['"]?)(\/?(\.?\.\/)+.*?|@\/.*?\.(png|jpe?g|gif|bmp|webp))\1/g;
-  code = code.replace(imageTagRegex, (match, quote, imgPath) => {
-    const normalizedMatch = imgPath.match(/\/static\/.*?\.(png|jpe?g|gif|bmp|webp)/);
-    const normalizedPath = normalizedMatch ? normalizedMatch[0] : null;
-     // 如果路径包含 /static/images/tabbar 则不处理
-    if (normalizedPath && normalizedPath.includes('static/images/tabbar')) {
+  const importRegex =
+    /import\s+([\w$]+)\s+from\s+['"]([^'"]+?\.(png|jpe?g|gif|bmp|webp)(?:[?#][^'"]*)?)['"];?/g;
+  transformedCode = transformedCode.replace(importRegex, (match, imageName, importPath) => {
+    const cdnImageUrl = resolveCdnImageUrl(importPath, importerId, prefix);
+    if (!cdnImageUrl) {
       return match;
     }
-    if (normalizedPath && largeImageSrcList.includes(normalizedPath)) {
-      return match.replace(imgPath, `${prefix}${normalizedPath}`);
-    }
-    return match;
+
+    return `const ${imageName} = \`${cdnImageUrl}\`;`;
   });
 
-  // 第三种情况: 处理 background-image 和 background 属性
-  const backgroundRegex = /background(?:-image)?:\s*url\(['"](.+?\.(png|jpe?g|gif|bmp|webp))['"]\)(.*?);/g;
-  code = code.replace(backgroundRegex, (match, imgPath, extension, rest) => {
-    // 提取 /static 开头的路径
-    const normalizedMatch = imgPath.match(/\/static\/.*?\.(png|jpe?g|gif|bmp|webp)/);
-    const normalizedPath = normalizedMatch ? normalizedMatch[0] : null;
-      
-    // 如果路径包含 /static/images/tabbar 则不处理
-    if (normalizedPath && normalizedPath.includes('static/images/tabbar')) {
+  const imageTagRegex =
+    /<(?:image|img)\b[^>]*\s+src=(['"])([^'"]+?\.(png|jpe?g|gif|bmp|webp)(?:[?#][^'"]*)?)\1/g;
+  transformedCode = transformedCode.replace(imageTagRegex, (match, quote, imagePath) => {
+    const cdnImageUrl = resolveCdnImageUrl(imagePath, importerId, prefix);
+    if (!cdnImageUrl) {
       return match;
     }
-    if (normalizedPath && largeImageSrcList.includes(normalizedPath)) {
-      // 构建新的背景属性字符串
-      let newBackground = `background${match.includes('background-image') ? '-image' : ''}: url('${prefix}${normalizedPath}')`;
-      // 如果 `rest` 不为空且有效，则保留原有的其他背景属性
-      if (rest && rest.trim()) {
-        newBackground += ` ${rest.trim()}`;
+
+    return match.replace(imagePath, cdnImageUrl);
+  });
+
+  const cssUrlRegex =
+    /url\(\s*(['"]?)([^'")]+?\.(png|jpe?g|gif|bmp|webp)(?:[?#][^'")]+)?)\1\s*\)/g;
+  transformedCode = transformedCode.replace(cssUrlRegex, (match, quote, imagePath) => {
+    const cdnImageUrl = resolveCdnImageUrl(imagePath, importerId, prefix);
+    if (!cdnImageUrl) {
+      return match;
+    }
+
+    return `url(${quote}${cdnImageUrl}${quote})`;
+  });
+
+  const quotedImageRegex =
+    /['"]((?:@\/|\/|\.\.?\/)[^'"]+?\.(png|jpe?g|gif|bmp|webp)(?:[?#][^'"]*)?)['"]/g;
+  transformedCode = transformedCode.replace(
+    quotedImageRegex,
+    (match, imagePath, _extension, offset, sourceCode) => {
+      if (isImportSpecifier(sourceCode, offset)) {
+        return match;
       }
-      // 返回替换后的背景属性字符串
-      return `${newBackground};`;
-    }
-    // 如果不符合条件，保持原有字符串不变
-    return match;
-  });
 
-  // 第四种情况: 匹配对象或数组中的图片路径 (包括 "@/static" 和 "../../static")
-  const objectArrayImageRegex = /['"](@?\/?(\.?\.\/)*static\/.+?\.(png|jpe?g|gif|bmp|webp))['"]/g;
-  code = code.replace(objectArrayImageRegex, (match, imgPath) => {
-    const normalizedMatch = imgPath.match(/\/static\/.*?\.(png|jpe?g|gif|bmp|webp)/);
-    const normalizedPath = normalizedMatch ? normalizedMatch[0] : null;
-    if (normalizedPath && largeImageSrcList.includes(normalizedPath)) {
-      return match.replace(imgPath, `${prefix}${normalizedPath}`);
-    }
-    return match;
-  });
+      const cdnImageUrl = resolveCdnImageUrl(imagePath, importerId, prefix);
+      if (!cdnImageUrl) {
+        return match;
+      }
 
-  return code;
+      return match.replace(imagePath, cdnImageUrl);
+    }
+  );
+
+  return transformedCode;
+}
+
+function resolveCdnImageUrl(
+  rawPath: string,
+  importerId: string,
+  prefix: string
+): string | null {
+  const { pathname, suffix } = splitPathSuffix(rawPath);
+  const normalizedPath = normalizeImageReference(pathname, importerId);
+
+  if (!normalizedPath) {
+    return null;
+  }
+
+  return `${buildCdnImageUrl(prefix, normalizedPath)}${suffix}`;
+}
+
+function isImportSpecifier(sourceCode: string, offset: number): boolean {
+  const lineStart = sourceCode.lastIndexOf("\n", offset) + 1;
+  const linePrefix = sourceCode.slice(lineStart, offset);
+  return /^\s*import\s+/.test(linePrefix);
 }

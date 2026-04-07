@@ -1,0 +1,616 @@
+/**
+ * @module pages/index/hooks/useLiveRoomFeatures
+ * @description useLiveRoomFeatures 功能模块
+ * @author JTLive Team
+ * @date 2026-04-06
+ *
+ * @description
+ * useLiveRoomFeatures 相关功能
+ */
+
+import type { Ref } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { RouteName } from '@/routes/enums/routeNameEnum'
+import { navigateTo } from '@/routes/utils/navigateUtils'
+import type { CourseStatusEnum } from '@/subPackages/JTLive/types/course'
+import { RoleTypeEnum } from '@/subPackages/JTLive/types/role'
+import type { JTLiveCourseDetail, JTLiveRoomConfig, JTLiveSystemVar } from '@/subPackages/JTLive/types/room'
+import { useLiveAnswer } from './useLiveAnswer'
+import { useLiveCheckIn } from './useLiveCheckIn'
+import { useCompletionReward } from './useCompletionReward'
+import { useLiveCoupon } from './useLiveCoupon'
+import { useLiveLottery } from './useLiveLottery'
+import { useLivePointsNotice } from './useLivePointsNotice'
+import { useLiveRedPacket } from './useLiveRedPacket'
+import { useLiveStore } from './useLiveStore'
+import { useLiveWelfare } from './useLiveWelfare'
+
+interface UseLiveRoomFeaturesOptions {
+  courseStatus: Ref<CourseStatusEnum>
+  isCourseEnded: Ref<boolean>
+  watchedSeconds: Ref<number>
+  isMediaCompleted: Ref<boolean>
+  liveSystemVarReactive: JTLiveSystemVar
+  liveRoomConfigReactive: JTLiveRoomConfig
+  liveCourseDetailReactive: JTLiveCourseDetail
+  flushWatchProgress: () => Promise<void>
+  sendComment: (content: string) => Promise<void>
+}
+
+/**
+ * 直播间附属能力装配层。
+ *
+ * @description
+ * 统一接线商品、领券、红包、积分提示、答题、完播奖励等房间特性，
+ * 让页面总装配 Hook 只保留页面编排职责。
+ */
+export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
+  const {
+    courseStatus,
+    isCourseEnded,
+    watchedSeconds,
+    isMediaCompleted,
+    liveSystemVarReactive,
+    liveRoomConfigReactive,
+    liveCourseDetailReactive,
+    flushWatchProgress,
+    sendComment,
+  } = options
+
+  const liveStore = useLiveStore(liveCourseDetailReactive, liveSystemVarReactive)
+  const liveCoupon = useLiveCoupon(liveCourseDetailReactive)
+  const showPointsNoticeBridge = ref(false)
+  const showRedPacketPopupBridge = ref(false)
+  const showLotteryPopupBridge = ref(false)
+  const showWelfarePopupBridge = ref(false)
+  const isCheckInAllSuccessBridge = ref(liveCourseDetailReactive.frontSignIn !== 1)
+  const hasPlaybackWarmupPassed = ref(false)
+  const isMallEnabled = computed(() => {
+    return !!liveSystemVarReactive.isOpenMall
+      && liveRoomConfigReactive.roleType === RoleTypeEnum.Member
+  })
+
+  const completionReward = useCompletionReward({
+    courseStatus,
+    isMediaCompleted,
+    watchedSeconds,
+    liveSystemVarReactive,
+    liveRoomConfigReactive,
+    liveCourseDetailReactive,
+    flushWatchProgress,
+  })
+
+  const liveAnswer = useLiveAnswer({
+    courseStatus,
+    isCourseEnded,
+    isCheckInAllSuccess: isCheckInAllSuccessBridge,
+    watchedSeconds,
+    isMediaCompleted,
+    liveSystemVarReactive,
+    liveRoomConfigReactive,
+    liveCourseDetailReactive,
+    flushWatchProgress,
+  })
+
+  const checkInPopupBlocked = computed(() => {
+    return liveStore.showStorePopup.value
+      || liveCoupon.showCouponPopup.value
+      || liveCoupon.showCouponIssuePopup.value
+      || liveAnswer.showAnswerPopup.value
+      || liveAnswer.showAnswerResultPopup.value
+      || liveAnswer.showAnswerRewardPopup.value
+      || completionReward.showRewardPopup.value
+      || showPointsNoticeBridge.value
+      || showRedPacketPopupBridge.value
+      || showLotteryPopupBridge.value
+      || showWelfarePopupBridge.value
+  })
+
+  const liveCheckIn = useLiveCheckIn({
+    watchedSeconds,
+    blocked: checkInPopupBlocked,
+    liveRoomConfigReactive,
+    liveCourseDetailReactive,
+  })
+
+  watch(
+    () => liveCheckIn.isCheckInAllSuccess.value,
+    (value) => {
+      isCheckInAllSuccessBridge.value = value
+    },
+    { immediate: true },
+  )
+
+  const redPacketPopupBlocked = computed(() => {
+    return liveStore.showStorePopup.value
+      || liveCoupon.showCouponPopup.value
+      || liveCoupon.showCouponIssuePopup.value
+      || liveAnswer.showAnswerPopup.value
+      || liveAnswer.showAnswerResultPopup.value
+      || liveAnswer.showAnswerRewardPopup.value
+      || completionReward.showRewardPopup.value
+      || showPointsNoticeBridge.value
+      || liveCheckIn.showCheckInPopup.value
+      || showLotteryPopupBridge.value
+      || showWelfarePopupBridge.value
+  })
+
+  const liveRedPacket = useLiveRedPacket({
+    courseStatus,
+    isCourseEnded,
+    watchedSeconds,
+    rewardPopupBlocked: redPacketPopupBlocked,
+    liveRoomConfigReactive,
+    liveCourseDetailReactive,
+    flushWatchProgress,
+    ensureCompletionReward: async () => {
+      await completionReward.loadCompletionReward()
+    },
+  })
+
+  watch(
+    () => liveCourseDetailReactive.id,
+    () => {
+      hasPlaybackWarmupPassed.value = false
+    },
+    { immediate: true },
+  )
+
+  watch(
+    () => liveRedPacket.showRedPacketPopup.value,
+    (value) => {
+      showRedPacketPopupBridge.value = value
+    },
+    { immediate: true },
+  )
+
+  const pointsNoticeBlocked = computed(() => {
+    return liveStore.showStorePopup.value
+      || liveCoupon.showCouponPopup.value
+      || liveCoupon.showCouponIssuePopup.value
+      || liveRedPacket.showRedPacketPopup.value
+      || liveAnswer.showAnswerPopup.value
+      || liveAnswer.showAnswerResultPopup.value
+      || liveAnswer.showAnswerRewardPopup.value
+      || completionReward.showRewardPopup.value
+      || liveCheckIn.showCheckInPopup.value
+      || showLotteryPopupBridge.value
+      || showWelfarePopupBridge.value
+  })
+
+  const livePointsNotice = useLivePointsNotice({
+    rewardData: completionReward.rewardData,
+    hasLoadedReward: completionReward.hasLoadedReward,
+    blocked: pointsNoticeBlocked,
+    liveCourseDetailReactive,
+    showState: showPointsNoticeBridge,
+  })
+
+  const lotteryPopupBlocked = computed(() => {
+    return liveStore.showStorePopup.value
+      || liveCoupon.showCouponPopup.value
+      || liveCoupon.showCouponIssuePopup.value
+      || liveRedPacket.showRedPacketPopup.value
+      || liveAnswer.showAnswerPopup.value
+      || liveAnswer.showAnswerResultPopup.value
+      || liveAnswer.showAnswerRewardPopup.value
+      || completionReward.showRewardPopup.value
+      || showPointsNoticeBridge.value
+      || liveCheckIn.showCheckInPopup.value
+      || showWelfarePopupBridge.value
+  })
+
+  const liveLottery = useLiveLottery({
+    popupBlocked: lotteryPopupBlocked,
+    liveRoomConfigReactive,
+    liveCourseDetailReactive,
+  })
+
+  watch(
+    () => liveLottery.showLotteryPopup.value,
+    (value) => {
+      showLotteryPopupBridge.value = value
+    },
+    { immediate: true },
+  )
+
+  const welfarePopupBlocked = computed(() => {
+    return liveStore.showStorePopup.value
+      || liveCoupon.showCouponPopup.value
+      || liveCoupon.showCouponIssuePopup.value
+      || liveRedPacket.showRedPacketPopup.value
+      || liveAnswer.showAnswerPopup.value
+      || liveAnswer.showAnswerResultPopup.value
+      || liveAnswer.showAnswerRewardPopup.value
+      || completionReward.showRewardPopup.value
+      || showPointsNoticeBridge.value
+      || liveCheckIn.showCheckInPopup.value
+      || showLotteryPopupBridge.value
+  })
+
+  const liveWelfare = useLiveWelfare({
+    popupBlocked: welfarePopupBlocked,
+    liveRoomConfigReactive,
+    liveCourseDetailReactive,
+    sendComment,
+  })
+
+  watch(
+    () => liveWelfare.showWelfarePopup.value,
+    (value) => {
+      showWelfarePopupBridge.value = value
+    },
+    { immediate: true },
+  )
+
+  const featureOverlayVisible = computed(() => {
+    return liveStore.showStorePopup.value
+      || liveCoupon.showCouponPopup.value
+      || liveCoupon.showCouponIssuePopup.value
+      || liveRedPacket.showRedPacketPopup.value
+      || liveLottery.showLotteryPopup.value
+      || liveWelfare.showWelfarePopup.value
+      || liveAnswer.showAnswerPopup.value
+      || liveAnswer.showAnswerResultPopup.value
+      || liveAnswer.showAnswerRewardPopup.value
+      || completionReward.showRewardPopup.value
+      || showPointsNoticeBridge.value
+      || liveCheckIn.showCheckInPopup.value
+  })
+
+  const showPointsEntry = computed(() => isMallEnabled.value)
+  const pointsEntryLabel = computed(() => '积分')
+  const showOrderEntry = computed(() => isMallEnabled.value)
+  const orderEntryLabel = computed(() => '订单')
+
+  type OverlayName =
+    | 'store'
+    | 'coupon'
+    | 'redPacket'
+    | 'checkIn'
+    | 'answer'
+    | 'answerResult'
+    | 'answerReward'
+    | 'reward'
+    | 'pointsNotice'
+    | 'lottery'
+    | 'welfare'
+
+  /**
+   * 统一收口业务弹层显隐，避免多条页面私有链路各自改 ref 导致弹层并存。
+   */
+  function hideFeatureOverlays(preserve?: OverlayName) {
+    liveStore.closeGoodsPushPopup()
+
+    if (preserve !== 'store') {
+      liveStore.closeStorePopup()
+    }
+
+    if (preserve !== 'coupon') {
+      liveCoupon.closeCouponPopup()
+      liveCoupon.closeCouponIssuePopup()
+    }
+
+    if (preserve !== 'redPacket') {
+      liveRedPacket.hideRedPacketPopup()
+    }
+
+    if (preserve !== 'lottery') {
+      liveLottery.closeLotteryPopup()
+    }
+
+    if (preserve !== 'welfare') {
+      liveWelfare.closeWelfarePopup()
+    }
+
+    if (preserve !== 'checkIn') {
+      liveCheckIn.setCheckInPopupVisible(false)
+    }
+
+    if (preserve !== 'answer') {
+      liveAnswer.closeAnswerPopup()
+    }
+
+    if (preserve !== 'answerResult') {
+      liveAnswer.closeAnswerResultPopup()
+    }
+
+    if (preserve !== 'answerReward') {
+      liveAnswer.closeAnswerRewardPopup()
+    }
+
+    if (preserve !== 'reward') {
+      completionReward.closeRewardPopup()
+    }
+
+    if (preserve !== 'pointsNotice') {
+      livePointsNotice.dismissPointsNotice()
+    }
+  }
+
+  async function openStorePopup() {
+    hideFeatureOverlays('store')
+    await liveStore.openStorePopup()
+  }
+
+  async function openCouponPopup() {
+    hideFeatureOverlays('coupon')
+    liveCoupon.closeCouponIssuePopup()
+    await liveCoupon.openCouponPopup()
+  }
+
+  async function openRedPacketPopup() {
+    hideFeatureOverlays('redPacket')
+    await liveRedPacket.openRedPacketPopup()
+  }
+
+  function openLotteryPopup() {
+    hideFeatureOverlays('lottery')
+    liveLottery.openLotteryPopup()
+  }
+
+  function openWelfarePopup() {
+    hideFeatureOverlays('welfare')
+    liveWelfare.openWelfarePopup()
+  }
+
+  function openAnswerPopup() {
+    console.log('[JTLive][AnswerEntry] feature open request', {
+      showAnswerEntry: liveAnswer.showAnswerEntry.value,
+      questionCount: liveCourseDetailReactive.questionList.length,
+      featureOverlayVisible: featureOverlayVisible.value,
+      showAnswerPopup: liveAnswer.showAnswerPopup.value,
+      showAnswerResultPopup: liveAnswer.showAnswerResultPopup.value,
+      showAnswerRewardPopup: liveAnswer.showAnswerRewardPopup.value,
+    })
+    hideFeatureOverlays('answer')
+    liveAnswer.openAnswerPopup()
+    console.log('[JTLive][AnswerEntry] feature open dispatched', {
+      showAnswerPopup: liveAnswer.showAnswerPopup.value,
+    })
+  }
+
+  /**
+   * 对齐 S/Demo：红包/签到等“播放后触发”的能力，不在初始化恢复进度时直接启动，
+   * 仅在当前会话真实播放达到预热时长后再接入。
+   */
+  function handlePlaybackWarmup(currentTime?: number) {
+    if (hasPlaybackWarmupPassed.value) {
+      return
+    }
+
+    if (Number(currentTime || 0) < 3) {
+      return
+    }
+
+    hasPlaybackWarmupPassed.value = true
+    liveCheckIn.activateCheckInFlow()
+    void liveRedPacket.activateRedPacketFlow()
+  }
+
+  /**
+   * 对齐 S/Demo：仅在播放结束时自动打开答题弹窗，不在进入页面时按可答状态自动弹出。
+   */
+  function handleAnswerPlaybackEnded() {
+    if (!liveAnswer.showAnswerEntry.value || liveAnswer.showAnswerPopup.value) {
+      return
+    }
+
+    openAnswerPopup()
+  }
+
+  function openRewardPopup() {
+    hideFeatureOverlays('reward')
+    completionReward.openRewardPopup()
+  }
+
+  function openPointsPage() {
+    if (!showPointsEntry.value) {
+      return
+    }
+
+    hideFeatureOverlays()
+    navigateTo({
+      url: RouteName.IntegralHome,
+    })
+  }
+
+  function openOrderPage() {
+    if (!showOrderEntry.value) {
+      return
+    }
+
+    hideFeatureOverlays()
+    navigateTo({
+      url: RouteName.Order,
+    })
+  }
+
+  function handleStorePopupVisibleChange(value: boolean) {
+    if (!value) {
+      liveStore.closeStorePopup()
+      return
+    }
+
+    void openStorePopup()
+  }
+
+  function handleReloadGoods() {
+    void liveStore.loadGoodsList(true)
+  }
+
+  function handleReloadCoupons() {
+    void liveCoupon.loadCouponList(true)
+  }
+
+  return {
+    showProductEntry: liveStore.showProductEntry,
+    productEntryLeft: liveStore.productEntryLeft,
+    productEntryLabel: liveStore.productEntryLabel,
+    miniCartEnabled: liveStore.miniCartEnabled,
+    showStorePopup: liveStore.showStorePopup,
+    storePopupDetailGoods: liveStore.storePopupDetailGoods,
+    goodsList: liveStore.goodsList,
+    isStoreLoading: liveStore.isStoreLoading,
+    storeErrorMessage: liveStore.storeErrorMessage,
+    recommendGoods: liveStore.recommendGoods,
+    showRecommendGoodsCard: liveStore.showRecommendGoodsCard,
+    goodsPushItem: liveStore.goodsPushItem,
+    goodsPushMode: liveStore.goodsPushMode,
+    showGoodsPushPopup: liveStore.showGoodsPushPopup,
+    showCouponEntry: liveCoupon.showCouponEntry,
+    couponEntryLabel: liveCoupon.couponEntryLabel,
+    showCouponPopup: liveCoupon.showCouponPopup,
+    showCouponIssuePopup: liveCoupon.showCouponIssuePopup,
+    couponList: liveCoupon.couponList,
+    isCouponLoading: liveCoupon.isCouponLoading,
+    couponErrorMessage: liveCoupon.couponErrorMessage,
+    couponReceivingId: liveCoupon.receivingCouponId,
+    currentCouponIssue: liveCoupon.currentCouponIssue,
+    showRedPacketEntry: liveRedPacket.showRedPacketEntry,
+    redPacketEntryLabel: liveRedPacket.redPacketEntryLabel,
+    showRedPacketPopup: liveRedPacket.showRedPacketPopup,
+    redPacketStatusTitle: liveRedPacket.redPacketStatusTitle,
+    redPacketStatusText: liveRedPacket.redPacketStatusText,
+    redPacketRemainingSeconds: liveRedPacket.redPacketRemainingSeconds,
+    redPacketData: liveRedPacket.currentRedPacket,
+    showLotteryEntry: liveLottery.showLotteryEntry,
+    lotteryEntryLabel: liveLottery.lotteryEntryLabel,
+    showLotteryPopup: liveLottery.showLotteryPopup,
+    lotteryStatus: liveLottery.lotteryStatus,
+    lotteryWheelStatus: liveLottery.lotteryWheelStatus,
+    lotteryInfo: liveLottery.lotteryInfo,
+    lotteryResult: liveLottery.lotteryResult,
+    lotteryRemainingSeconds: liveLottery.lotteryRemainingSeconds,
+    lotteryPrizeFields: liveLottery.lotteryPrizeFields,
+    lotteryWinnerList: liveLottery.lotteryWinnerList,
+    isLotteryParticipating: liveLottery.isLotteryParticipating,
+    isLotteryResolving: liveLottery.isLotteryResolving,
+    isLotterySubmitting: liveLottery.isLotterySubmitting,
+    isLotteryWinnerListLoading: liveLottery.isLotteryWinnerListLoading,
+    showWelfareEntry: liveWelfare.showWelfareEntry,
+    welfareEntryLabel: liveWelfare.welfareEntryLabel,
+    showWelfarePopup: liveWelfare.showWelfarePopup,
+    welfareStatus: liveWelfare.welfareStatus,
+    welfareInfo: liveWelfare.welfareInfo,
+    welfareRemainingSeconds: liveWelfare.welfareRemainingSeconds,
+    welfarePrizeFields: liveWelfare.welfarePrizeFields,
+    welfareWinnerList: liveWelfare.welfareWinnerList,
+    isParticipatingWelfare: liveWelfare.isParticipating,
+    isWelfareLoading: liveWelfare.isWelfareLoading,
+    isWelfareJoining: liveWelfare.isWelfareJoining,
+    isWelfareSubmitting: liveWelfare.isWelfareSubmitting,
+    isWelfareWinnerListLoading: liveWelfare.isWelfareWinnerListLoading,
+    showPointsEntry,
+    pointsEntryLabel,
+    showPointsNotice: livePointsNotice.showPointsNotice,
+    pointsNoticeData: livePointsNotice.currentPointsNotice,
+    showOrderEntry,
+    orderEntryLabel,
+    showAnswerEntry: liveAnswer.showAnswerEntry,
+    answerEntryLabel: liveAnswer.answerEntryLabel,
+    answerStatusMessage: liveAnswer.answerStatusMessage,
+    answerNoticeText: liveAnswer.answerNoticeText,
+    answerQuestions: liveAnswer.answerQuestions,
+    answerValueMap: liveAnswer.answerValueMap,
+    answerCanReset: liveAnswer.answerCanReset,
+    answerOptionDisabled: liveAnswer.answerOptionDisabled,
+    isAnswerSubmitDisabled: liveAnswer.isAnswerSubmitDisabled,
+    isAnswerSubmitting: liveAnswer.isAnswerSubmitting,
+    answerSubmitText: liveAnswer.answerSubmitText,
+    remainingAnswerAttempts: liveAnswer.remainingAnswerAttempts,
+    showAnswerPopup: liveAnswer.showAnswerPopup,
+    showAnswerResultPopup: liveAnswer.showAnswerResultPopup,
+    showAnswerRewardPopup: liveAnswer.showAnswerRewardPopup,
+    answerResultNoticeType: liveAnswer.answerResultNoticeType,
+    answerResultTimestamp: liveAnswer.answerResultTimestamp,
+    answerRewardStatusTitle: liveAnswer.answerRewardStatusTitle,
+    answerRewardStatusText: liveAnswer.answerRewardStatusText,
+    answerRewardData: liveAnswer.answerRewardResult,
+    showCheckInPopup: liveCheckIn.showCheckInPopup,
+    activeCheckInId: liveCheckIn.activeCheckInId,
+    checkInCountdownSeconds: liveCheckIn.checkInCountdownSeconds,
+    checkInRewardPoints: liveCheckIn.checkInRewardPoints,
+    checkInParticipantsCount: liveCheckIn.checkInParticipantsCount,
+    checkInSuccessCount: liveCheckIn.checkInSuccessCount,
+    isCheckInAllSuccess: liveCheckIn.isCheckInAllSuccess,
+    showRewardEntry: completionReward.showRewardEntry,
+    rewardEntryLabel: completionReward.rewardEntryLabel,
+    rewardStatusTitle: completionReward.rewardStatusTitle,
+    rewardStatusText: completionReward.rewardStatusText,
+    rewardData: completionReward.rewardData,
+    isRewardLoading: completionReward.isRewardLoading,
+    showRewardPopup: completionReward.showRewardPopup,
+    openStorePopup,
+    closeStorePopup: liveStore.closeStorePopup,
+    clearStorePopupDetailGoods: liveStore.clearStorePopupDetailGoods,
+    handleStorePopupVisibleChange,
+    reloadGoodsList: liveStore.loadGoodsList,
+    handleReloadGoods,
+    handleGoodsAction: liveStore.handleGoodsAction,
+    openCartPage: liveStore.openCartPage,
+    closeGoodsPushPopup: liveStore.closeGoodsPushPopup,
+    openCouponPopup,
+    handleCouponPopupVisibleChange: (value: boolean) => {
+      if (!value) {
+        liveCoupon.closeCouponPopup()
+        return
+      }
+
+      void openCouponPopup()
+    },
+    handleReloadCoupons,
+    handleReceiveCoupon: liveCoupon.receiveCoupon,
+    handleCouponIssuePopupVisibleChange: liveCoupon.setCouponIssuePopupVisible,
+    openRedPacketPopup,
+    handleRedPacketPopupVisibleChange: (value: boolean) => {
+      if (!value) {
+        liveRedPacket.closeRedPacketPopup()
+        return
+      }
+
+      void openRedPacketPopup()
+    },
+    handlePointsNoticeVisibleChange: livePointsNotice.setPointsNoticeVisible,
+    openLotteryPopup,
+    handleParticipateLottery: liveLottery.participateLottery,
+    handleLotteryPopupVisibleChange: liveLottery.setLotteryPopupVisible,
+    handleOpenLotteryPrizeForm: liveLottery.openLotteryPrizeForm,
+    handleSubmitLotteryPrize: liveLottery.submitLotteryPrize,
+    handleLoadLotteryWinners: liveLottery.loadLotteryWinners,
+    openWelfarePopup,
+    handleWelfarePopupVisibleChange: liveWelfare.setWelfarePopupVisible,
+    handleJoinWelfare: liveWelfare.joinWelfare,
+    handleOpenWelfarePrizeForm: liveWelfare.openWelfarePrizeForm,
+    handleSubmitWelfarePrize: liveWelfare.submitWelfarePrize,
+    handleLoadWelfareWinners: liveWelfare.loadWelfareWinnerList,
+    openAnswerPopup,
+    handleAnswerPopupVisibleChange: (value: boolean) => {
+      if (!value) {
+        liveAnswer.closeAnswerPopup()
+        return
+      }
+
+      openAnswerPopup()
+    },
+    handleAnswerResultPopupVisibleChange: liveAnswer.setAnswerResultPopupVisible,
+    handleAnswerRewardPopupVisibleChange: liveAnswer.setAnswerRewardPopupVisible,
+    updateAnswerValueMap: liveAnswer.updateAnswerValueMap,
+    handleSubmitAnswer: liveAnswer.submitAnswer,
+    handlePlaybackWarmup,
+    handleAnswerPlaybackEnded,
+    handleCheckInPopupVisibleChange: liveCheckIn.setCheckInPopupVisible,
+    handleCheckInSuccess: liveCheckIn.handleCheckInSuccess,
+    openRewardPopup,
+    openPointsPage,
+    openOrderPage,
+    handleRewardPopupVisibleChange: (value: boolean) => {
+      if (!value) {
+        completionReward.closeRewardPopup()
+        return
+      }
+
+      openRewardPopup()
+    },
+  }
+}

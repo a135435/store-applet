@@ -11,7 +11,6 @@ import { videoCommentPage,
 import { getUserInfo } from "@/services/api/user";
 import { userInfoStore } from "@/stores/modules/user";
 import { storeToRefs } from "pinia";
-import useCommon from "@/hooks/useCommon";
 import { navigateTo } from "@/routes/utils/navigateUtils";
 import { RouteName } from "@/routes/enums/routeNameEnum";
 type commentPageVOType =  {
@@ -45,7 +44,6 @@ const isUserCommentId = ref<string>('')
 const inputType = ref<boolean>(false)
 const isLike = ref<boolean>(false)
 const { token } = storeToRefs(userInfoStore());
-const { jumpToUrl } = useCommon()
 /**获取视频评论
  * @param {string} videoId 视频ID
  */

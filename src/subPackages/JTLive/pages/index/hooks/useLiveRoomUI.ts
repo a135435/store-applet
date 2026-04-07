@@ -1,0 +1,269 @@
+/**
+ * 直播间 UI 状态管理 Hook
+ *
+ * @description
+ * 只处理页面展示层状态，不直接承担初始化请求职责。
+ */
+
+import type { Ref } from 'vue'
+import { computed, ref } from 'vue'
+import { usePermission } from '@/subPackages/JTLive/hooks/usePermission'
+import { useCommentStore } from '@/subPackages/JTLive/modules/im/stores/comment'
+import { usePlayerStore } from '@/subPackages/JTLive/modules/player/store'
+import { PlayerStatus } from '@/subPackages/JTLive/modules/player/types'
+import { CourseStatusEnum } from '@/subPackages/JTLive/types/course'
+import type { JTLiveCourseDetail, JTLiveRoomConfig } from '@/subPackages/JTLive/types/room'
+
+interface UseLiveRoomUIOptions {
+  courseStatus: Ref<CourseStatusEnum>
+  isCourseEnded: Ref<boolean>
+  businessMessage: Ref<string>
+  liveRoomConfigReactive: JTLiveRoomConfig
+  liveCourseDetailReactive: JTLiveCourseDetail
+  sendComment: (content: string) => Promise<void>
+  handlePlayerPlay: () => void
+  handlePlayerPause: () => void
+  handlePlayerEnded: () => void
+  handlePlayerTimeUpdate: (currentTime?: number) => void
+}
+
+export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
+  const {
+    courseStatus,
+    isCourseEnded,
+    businessMessage,
+    liveRoomConfigReactive,
+    liveCourseDetailReactive,
+    sendComment,
+    handlePlayerPlay,
+    handlePlayerPause,
+    handlePlayerEnded,
+    handlePlayerTimeUpdate,
+  } = options
+
+  const playerStore = usePlayerStore()
+  const commentStore = useCommentStore()
+  const { isLoggedIn, canSpeak, canInteract } = usePermission()
+  const playerId = ref('live-player-main')
+  const commentInput = ref('')
+
+  const playbackUrl = computed(() => playerStore.playbackUrl)
+
+  const showStatusView = computed(() => {
+    return isCourseEnded.value || courseStatus.value !== CourseStatusEnum.success
+  })
+
+  const statusTitle = computed(() => {
+    if (isCourseEnded.value) {
+      return '直播已结束'
+    }
+
+    switch (courseStatus.value) {
+      case CourseStatusEnum.FECountDown:
+      case CourseStatusEnum.courseNotStreaming:
+        return '直播暂未开始'
+      case CourseStatusEnum.noAuth:
+      case CourseStatusEnum.notMember:
+      case CourseStatusEnum.notAvaiable:
+      case CourseStatusEnum.notConfirm:
+        return '当前无观看权限'
+      case CourseStatusEnum.FEExpriration:
+      case CourseStatusEnum.expriration:
+      case CourseStatusEnum.linkFail:
+        return '链接已失效'
+      case CourseStatusEnum.block:
+        return '访问受限'
+      case CourseStatusEnum.kickoff:
+        return '已被移出直播间'
+      default:
+        return businessMessage.value || '当前无法观看'
+    }
+  })
+
+  const showCommentPanel = computed(() => {
+    return liveRoomConfigReactive.enableComment === 1
+  })
+
+  const showMoreEntry = computed(() => {
+    return liveRoomConfigReactive.displayCourseDetail === 1 || liveRoomConfigReactive.frontSupportShareTop === 1
+  })
+
+  const showShareEntry = computed(() => {
+    return liveRoomConfigReactive.frontSupportShareTop === 1
+  })
+
+  const showDescEntry = computed(() => {
+    return liveRoomConfigReactive.displayCourseDetail === 1
+  })
+
+  const commentMaxLength = computed(() => {
+    return Math.max(1, Number(liveRoomConfigReactive.commentMaxLength || 50))
+  })
+
+  const commentPlaceholder = computed(() => {
+    if (isCourseEnded.value) {
+      return '直播已结束'
+    }
+
+    if (courseStatus.value !== CourseStatusEnum.success) {
+      return '当前不可评论'
+    }
+
+    if (!isLoggedIn.value) {
+      return '请先登录后评论'
+    }
+
+    if (commentStore.isGlobalMuted) {
+      return '当前全员禁言中'
+    }
+
+    if (liveCourseDetailReactive.isMute || commentStore.isSelfMuted) {
+      return '当前已被禁言'
+    }
+
+    if (!canSpeak.value) {
+      return '当前无发言权限'
+    }
+
+    return '说点什么...'
+  })
+
+  const commentInputDisabled = computed(() => {
+    if (!showCommentPanel.value) {
+      return true
+    }
+
+    if (showStatusView.value) {
+      return true
+    }
+
+    return commentStore.isGlobalMuted
+      || !canInteract(liveCourseDetailReactive.isMute || commentStore.isSelfMuted)
+  })
+
+  const sendDisabled = computed(() => {
+    return commentInputDisabled.value || !commentInput.value.trim()
+  })
+
+  function updateCommentInput(value: string) {
+    commentInput.value = value.slice(0, commentMaxLength.value)
+  }
+
+  async function handleSendComment() {
+    const content = commentInput.value.trim()
+    if (!content || commentInputDisabled.value) {
+      return
+    }
+
+    if (content.length > commentMaxLength.value) {
+      uni.showToast({
+        title: `评论不能超过${commentMaxLength.value}字`,
+        icon: 'none',
+      })
+      return
+    }
+
+    try {
+      await sendComment(content)
+      commentInput.value = ''
+    }
+    catch (error) {
+      console.error('[useLiveRoomUI] 发送评论失败:', error)
+      uni.showToast({
+        title: error instanceof Error ? error.message : '发送失败，请重试',
+        icon: 'none',
+      })
+      throw error
+    }
+  }
+
+  function handlePlay() {
+    playerStore.updatePlayState(PlayerStatus.PLAYING)
+    handlePlayerPlay()
+  }
+
+  function handlePause() {
+    playerStore.updatePlayState(PlayerStatus.PAUSED)
+    handlePlayerPause()
+  }
+
+  function handleWaiting() {
+    playerStore.updatePlayState(PlayerStatus.LOADING)
+    handlePlayerPause()
+  }
+
+  function handleEnded() {
+    playerStore.updatePlayState(PlayerStatus.ENDED)
+    handlePlayerEnded()
+  }
+
+  function handleTimeUpdate(event: any) {
+    const currentTime = Number(event?.detail?.currentTime || event?.currentTime || 0)
+    handlePlayerTimeUpdate(currentTime)
+  }
+
+  function handleError(error: any) {
+    console.error('[useLiveRoomUI] 播放器错误:', error)
+    playerStore.setError({
+      code: error?.code || 'UNKNOWN',
+      message: error?.errMsg || error?.message || '播放失败',
+      detail: error,
+    })
+
+    uni.showToast({
+      title: '播放失败，请稍后重试',
+      icon: 'none',
+    })
+  }
+
+  function handleStateChange(event: any) {
+    const code = event?.detail?.code
+
+    switch (code) {
+      case 2007:
+        playerStore.updatePlayState(PlayerStatus.PLAYING)
+        handlePlayerPlay()
+        break
+      case 2006:
+        playerStore.updatePlayState(PlayerStatus.PAUSED)
+        handlePlayerPause()
+        break
+      case 2003:
+        playerStore.updatePlayState(PlayerStatus.LOADING)
+        break
+      case 2004:
+        playerStore.updatePlayState(PlayerStatus.ENDED)
+        handlePlayerEnded()
+        break
+      case 2008:
+        playerStore.updatePlayState(PlayerStatus.PLAYING)
+        handlePlayerPlay()
+        break
+    }
+  }
+
+  return {
+    playerId,
+    playbackUrl,
+    commentInput,
+    showStatusView,
+    statusTitle,
+    showCommentPanel,
+    showMoreEntry,
+    showShareEntry,
+    showDescEntry,
+    commentMaxLength,
+    commentPlaceholder,
+    commentDisabled: commentInputDisabled,
+    sendDisabled,
+    updateCommentInput,
+    handleSendComment,
+    handlePlay,
+    handlePause,
+    handleWaiting,
+    handleEnded,
+    handleTimeUpdate,
+    handleError,
+    handleStateChange,
+  }
+}

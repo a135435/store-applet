@@ -10,7 +10,7 @@
     teleport="body"
   >
     <div class="posterCardWrapper">
-      <img :src="props.src" />
+      <img class="share-img" :src="props.src" />
     </div>
   </van-dialog>
   <!-- 直播课商品海报 -->
@@ -36,7 +36,7 @@
     }"
     @update='proImgData'>
     </CreateShareWrapper>
-    <img :src="shareImage"/>
+    <img class="share-img" :src="shareImage"/>
     <van-popover v-model:show="props.show" class="pop" actions-direction="horizontal">
       <div class="tip">长按海报保存到手机</div>
     </van-popover>
@@ -54,7 +54,7 @@
     @close="emits('update:show',false)"
   >
     <div class="posterCardWrapper">
-      <img :src="props.src" />
+      <img class="share-img" :src="props.src" />
     </div>
   </van-dialog>
 </template>
@@ -128,7 +128,7 @@ function proImgData(data) {
   padding: 8px;
   box-sizing: border-box;
 
-  img {
+  .share-img {
     width: 100%;
   }
 }

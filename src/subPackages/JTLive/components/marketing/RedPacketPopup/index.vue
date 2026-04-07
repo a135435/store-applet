@@ -1,0 +1,961 @@
+<!--
+ * @module components/marketing/RedPacketPopup
+ * @description RedPacketPopup 组件
+ * @author JTLive Team
+ * @date 2026-04-06
+ *
+ * @description
+ * RedPacketPopup 功能组件
+ -->
+<template>
+  <view
+    v-if="showRedPacketIcon"
+    class="hb-icon"
+    :style="countDownIconStyle"
+  >
+    <view class="down-icon-wrapper">
+      <image :src="CountDownHB" mode="aspectFit" class="down-icon" @tap="openRedPacketPopup" />
+      <image :src="ClearableIconSrc" mode="aspectFit" class="clearable-icon" @tap.stop="hideRedPacketEntry" />
+    </view>
+  </view>
+
+  <view
+    v-if="showPointIcon"
+    class="hb-icon"
+    :style="countDownPointIconStyle"
+  >
+    <view class="down-icon-wrapper">
+      <image :src="CountDownPoint" mode="aspectFit" class="point-down-icon" @tap="handleOpenPointPopup" />
+    </view>
+  </view>
+
+  <view
+    v-if="showOrderEntry"
+    class="order-entry"
+    :style="countOrdersIconStyle"
+    @tap.stop="pageContext.openOrderPage()"
+  >
+    <image :src="OrdersIconSrc" mode="aspectFit" class="order-entry__icon" />
+  </view>
+
+  <van-overlay
+    :show="showPointCountdownPopup"
+    z-index="999"
+  >
+    <view class="overlay-center">
+      <view class="count-down-time-popup popup-container">
+        <view class="HB-money-count-container" :style="{ backgroundImage: `url(${LiveBgHbV2})` }">
+          <view class="hb_tit">积分奖励</view>
+          <view class="hb_get">
+            <view class="hb_count_down" style="margin-bottom: 5px">
+              <view class="count-down-time-minutes">
+                <view class="count-down-time-minutes-wrapper">
+                  <text class="count-down-time-minutes-text">{{ countdownMinutes }}</text>
+                </view>
+                <view class="count-down-time-seconds-wrapper">
+                  <text class="count-down-time-minutes-text">{{ countdownSeconds }}</text>
+                </view>
+                <view class="count-down-time-middle"></view>
+                <view class="count-down-time-middle"></view>
+              </view>
+            </view>
+            <view class="hb_get_info">
+              积分奖励将在倒计时结束后自动发放至您的账户上，可在个人中心或商城的积分兑换查询
+            </view>
+          </view>
+          <view class="konw">
+            <view class="knowBtn" @tap.stop="showPointCountdownPopup = false">继续观看</view>
+          </view>
+        </view>
+        <view class="clearable1-icon">
+          <image class="clearable1-icon-img" :src="ClearableIcon1Src" mode="aspectFit" @tap="showPointCountdownPopup = false" />
+        </view>
+      </view>
+    </view>
+  </van-overlay>
+
+  <van-overlay
+    :show="showMainRewardPopup"
+    z-index="999"
+  >
+    <view class="overlay-center">
+      <view class="count-down-time-popup popup-container">
+        <template v-if="showCompletionRewardPopup">
+          <view
+            class="reward-container"
+            :style="{
+              backgroundImage: `url(${completionRewardBg})`,
+              backgroundSize: '100% 100%',
+              height: completionRewardHeight,
+            }"
+          >
+            <template v-if="completionRewardLoading">
+              <view class="hb_tit">观看奖励</view>
+              <view class="hb_get">
+                <view class="hb_get_info reward-empty">奖励同步中...</view>
+              </view>
+              <view class="konw">
+                <view class="knowBtn" @tap.stop="closeMainRewardPopup">继续观看</view>
+              </view>
+            </template>
+
+            <template v-else-if="!completionRewardRows.length">
+              <view class="hb_tit">观看奖励</view>
+              <view class="hb_get">
+                <view class="hb_get_info reward-empty">
+                  {{ completionRewardStatusText }}
+                </view>
+              </view>
+              <view class="konw">
+                <view class="knowBtn" @tap.stop="closeMainRewardPopup">继续观看</view>
+              </view>
+            </template>
+
+            <template v-else-if="completionRewardRows.length === 1">
+              <view class="hb_tit">观看奖励</view>
+              <view class="hb_get">
+                <view class="hb_get_info">{{ singleCompletionRewardNotice }}</view>
+                <view class="hb_get_money">
+                  <text class="money-amount">{{ completionRewardRows[0].value }}</text>
+                  <text class="hb_get_money_unit">积分</text>
+                </view>
+              </view>
+              <view class="konw">
+                <view class="knowBtn" @tap.stop="closeMainRewardPopup">开心收下</view>
+              </view>
+            </template>
+
+            <template v-else>
+              <view class="hb_tit">积分奖励</view>
+              <view class="hb_get" :style="{ height: completionRewardBodyHeight }">
+                <view class="hb_get_info">恭喜您获得积分奖励</view>
+                <view class="hb-detail-container1" :style="{ marginTop: completionRewardRows.length >= 3 ? '10px' : '5px' }">
+                  <view
+                    v-for="item in completionRewardRows"
+                    :key="item.label"
+                    class="hb-detail-wrapper"
+                    :style="{ marginTop: item.first ? '0' : '11px' }"
+                  >
+                    <view class="hb-detail-money">
+                      <text class="hb-detial-money-number">{{ item.value }}</text>
+                      <text class="hb-detail-money-point">积分</text>
+                    </view>
+                    <view class="hb-detail-money-point-desc">
+                      <text class="hb-detail-money-point-desc-text">{{ item.label }}</text>
+                      <text class="hb-detail-money-desc-text">{{ item.description }}</text>
+                    </view>
+                  </view>
+                </view>
+              </view>
+              <view class="konw">
+                <view class="knowBtn" @tap.stop="closeMainRewardPopup">开心收下</view>
+              </view>
+            </template>
+          </view>
+
+          <view class="clearable1-icon">
+            <image class="clearable1-icon-img" :src="ClearableIcon1Src" mode="aspectFit" @tap="closeMainRewardPopup" />
+          </view>
+        </template>
+
+        <view
+          v-else-if="remainingSeconds > 0"
+          class="HB-money-count-container"
+          :style="{ backgroundImage: `url(${imgSrc})` }"
+        >
+          <view class="hb_tit">观看奖励</view>
+          <view class="hb_get">
+            <view class="hb_count_down">
+              <view class="count-down-time-minutes">
+                <view class="count-down-time-minutes-wrapper">
+                  <text class="count-down-time-minutes-text">{{ countdownMinutes }}</text>
+                </view>
+                <view class="count-down-time-seconds-wrapper">
+                  <text class="count-down-time-minutes-text">{{ countdownSeconds }}</text>
+                </view>
+                <view class="count-down-time-middle"></view>
+                <view class="count-down-time-middle"></view>
+              </view>
+            </view>
+            <view class="hb_get_info">{{ countdownDescription }}</view>
+          </view>
+          <view class="konw">
+            <view class="knowBtn" @tap.stop="closeMainRewardPopup">继续观看</view>
+          </view>
+          <view class="clearable1-icon">
+            <image class="clearable1-icon-img" :src="ClearableIcon1Src" mode="aspectFit" @tap="closeMainRewardPopup" />
+          </view>
+        </view>
+
+        <view
+          v-else
+          class="reward-container"
+          :style="{
+            backgroundImage: `url(${imgSrc})`,
+            backgroundSize: '100% 100%',
+            height: imgHeight,
+          }"
+        >
+          <template v-if="!rewardData">
+            <view class="hb_tit">观看奖励</view>
+            <view class="hb_get">
+              <view class="hb_get_info reward-empty">
+                {{ pageContext.redPacketStatusText.value || '红包奖励将自动发放至您的微信零钱' }}
+              </view>
+            </view>
+            <view class="konw">
+              <view class="knowBtn" @tap.stop="closeMainRewardPopup">继续观看</view>
+            </view>
+          </template>
+
+          <template v-else-if="hasMoney && !hasPoint && !hasCompletePoint">
+            <view class="hb_tit">观看奖励</view>
+            <view class="hb_get">
+              <view class="hb_get_info">恭喜您获得红包</view>
+              <view class="hb_get_money">
+                <text class="money-amount" :style="{ fontSize: moneyFontSize }">{{ rewardData.money }}</text>
+                <text class="hb_get_money_unit">元</text>
+              </view>
+            </view>
+            <view class="konw">
+              <view class="knowBtn" @tap.stop="closeMainRewardPopup">开心收下</view>
+            </view>
+          </template>
+
+          <template v-else-if="hasMoney && hasPoint && !hasCompletePoint">
+            <view class="hb_tit">观看奖励</view>
+            <view class="hb_get">
+              <view class="hb_get_info">恭喜您获得观看奖励</view>
+              <view class="hb-detail-container1">
+                <view class="hb-detail-wrapper">
+                  <view class="hb-detail-money">
+                    <text class="hb-detail-money-unit">￥</text>
+                    <text class="hb-detial-money-number">{{ rewardData.money || 0 }}</text>
+                  </view>
+                  <view class="hb-detail-money-desc">
+                    <text class="hb-detail-money-desc-text">红包会在稍后直接发到您的微信零钱</text>
+                  </view>
+                </view>
+                <view class="hb-detail-wrapper" style="margin-top: 6px;">
+                  <view class="hb-detail-money">
+                    <text class="hb-detial-money-number">{{ rewardData.point || 0 }}</text>
+                    <text class="hb-detail-money-point">积分</text>
+                  </view>
+                  <view class="hb-detail-money-desc">
+                    <text class="hb-detail-money-desc-text">积分可前往个人中心/商城进行查看</text>
+                  </view>
+                </view>
+              </view>
+            </view>
+            <view class="konw">
+              <view class="knowBtn" @tap.stop="closeMainRewardPopup">开心收下</view>
+            </view>
+          </template>
+
+          <template v-else-if="hasMoney && (hasPoint || hasCompletePoint)">
+            <view class="hb_tit">观看奖励</view>
+            <view class="hb_get" style="height: 220px">
+              <view class="hb_get_info">恭喜您获得观看奖励</view>
+              <view class="hb-detail-container1" style="margin-top: 10px;">
+                <view class="hb-detail-wrapper">
+                  <view class="hb-detail-money">
+                    <text class="hb-detail-money-unit">￥</text>
+                    <text class="hb-detial-money-number">{{ rewardData.money || 0 }}</text>
+                  </view>
+                  <view class="hb-detail-money-desc">
+                    <text class="hb-detail-money-desc-text">红包会在稍后直接发到您的微信零钱</text>
+                  </view>
+                </view>
+                <view v-if="hasPoint" class="hb-detail-wrapper" style="margin-top: 11px;">
+                  <view class="hb-detail-money">
+                    <text class="hb-detial-money-number">{{ rewardData.point || 0 }}</text>
+                    <text class="hb-detail-money-point">积分</text>
+                  </view>
+                  <view class="hb-detail-money-point-desc">
+                    <text class="hb-detail-money-point-desc-text">今日完播</text>
+                    <text class="hb-detail-money-desc-text">积分可前往个人中心/商城进行查看</text>
+                  </view>
+                </view>
+                <view v-if="hasCompletePoint" class="hb-detail-wrapper" style="margin-top: 11px;">
+                  <view class="hb-detail-money">
+                    <text class="hb-detial-money-number">{{ rewardData.completePoint || 0 }}</text>
+                    <text class="hb-detail-money-point">积分</text>
+                  </view>
+                  <view class="hb-detail-money-point-desc">
+                    <text class="hb-detail-money-point-desc-text">连续完播{{ rewardData.completeDay || 0 }}天</text>
+                    <text class="hb-detail-money-desc-text">积分可前往个人中心/商城进行查看</text>
+                  </view>
+                </view>
+              </view>
+            </view>
+            <view class="konw">
+              <view class="knowBtn" @tap.stop="closeMainRewardPopup">开心收下</view>
+            </view>
+          </template>
+
+          <template v-else-if="hasPoint && hasCompletePoint">
+            <view class="hb_tit">积分奖励</view>
+            <view class="hb_get">
+              <view class="hb_get_info">恭喜您获得积分奖励</view>
+              <view class="hb-detail-container1">
+                <view class="hb-detail-wrapper" style="margin-top: 0;">
+                  <view class="hb-detail-money">
+                    <text class="hb-detial-money-number">{{ rewardData.point || 0 }}</text>
+                    <text class="hb-detail-money-point">积分</text>
+                  </view>
+                  <view class="hb-detail-money-point-desc">
+                    <text class="hb-detail-money-point-desc-text">今日完播</text>
+                    <text class="hb-detail-money-desc-text">积分可前往个人中心/商城进行查看</text>
+                  </view>
+                </view>
+                <view class="hb-detail-wrapper" style="margin-top: 11px;">
+                  <view class="hb-detail-money">
+                    <text class="hb-detial-money-number">{{ rewardData.completePoint || 0 }}</text>
+                    <text class="hb-detail-money-point">积分</text>
+                  </view>
+                  <view class="hb-detail-money-point-desc">
+                    <text class="hb-detail-money-point-desc-text">连续完播{{ rewardData.completeDay || 0 }}天</text>
+                    <text class="hb-detail-money-desc-text">积分可前往个人中心/商城进行查看</text>
+                  </view>
+                </view>
+              </view>
+            </view>
+            <view class="konw">
+              <view class="knowBtn" @tap.stop="closeMainRewardPopup">开心收下</view>
+            </view>
+          </template>
+
+          <template v-else-if="hasCompletePoint">
+            <view class="hb_tit">观看奖励</view>
+            <view class="hb_get">
+              <view class="hb_get_info">恭喜您获得连续完播{{ rewardData.completeDay || 0 }}天积分</view>
+              <view class="hb_get_money">
+                <text class="money-amount">{{ rewardData.completePoint || 0 }}</text>
+                <text class="hb_get_money_unit">积分</text>
+              </view>
+            </view>
+            <view class="konw">
+              <view class="knowBtn" @tap.stop="closeMainRewardPopup">开心收下</view>
+            </view>
+          </template>
+
+          <template v-else-if="hasPoint">
+            <view class="hb_tit">观看奖励</view>
+            <view class="hb_get">
+              <view class="hb_get_info">{{ pointRewardTitle }}</view>
+              <view class="hb_get_money">
+                <text class="money-amount">{{ rewardData.point || 0 }}</text>
+                <text class="hb_get_money_unit">积分</text>
+              </view>
+            </view>
+            <view class="konw">
+              <view class="knowBtn" @tap.stop="closeMainRewardPopup">开心收下</view>
+            </view>
+          </template>
+        </view>
+      </view>
+    </view>
+  </van-overlay>
+</template>
+
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import type { JTLiveRedPacketItem } from '@/subPackages/JTLive/types/marketing'
+import type { CompletionRewardData } from '@/subPackages/JTLive/types/reward'
+import { JT_LIVE_SIDE_ENTRY_INDEX, useLiveRoomPageContext, useLiveSideEntryStyle } from '@/subPackages/JTLive/pages/index/hooks/useLiveRoomPageContext'
+import CountDownHB from '@/static/images/opt/countdownhb.png'
+import CountDownPoint from '@/static/images/opt/countdownPoint.png'
+import ClearableIcon1Src from '@/static/images/opt/clearable1.png'
+import ClearableIconSrc from '@/static/images/opt/clearable.png'
+import OrdersIconSrc from '@/static/images/opt/orders.png'
+import LiveBgHbV2 from '@/static/images/opt/liveBgHb_V2.png'
+import LiveBgHbV3 from '@/static/images/opt/liveBgHb_V3.png'
+import LiveBgHbV4 from '@/static/images/opt/liveBgHb_V4.png'
+
+const pageContext = useLiveRoomPageContext()
+
+const showPointCountdownPopup = ref(false)
+const showEntryIcon = ref(true)
+const navigationOverallHeight = (() => {
+  try {
+    const systemInfo = uni.getSystemInfoSync()
+    const statusBarHeight = Number(systemInfo.statusBarHeight || systemInfo.safeAreaInsets?.top || 0)
+
+    if (typeof uni.getMenuButtonBoundingClientRect === 'function') {
+      const menuRect = uni.getMenuButtonBoundingClientRect()
+      const menuHeight = Number(menuRect?.height || 0)
+      const menuTop = Number(menuRect?.top || 0)
+      const menuGap = Math.max(0, menuTop - statusBarHeight)
+
+      if (menuHeight > 0) {
+        return statusBarHeight + menuHeight + menuGap * 2
+      }
+    }
+
+    return statusBarHeight + 44
+  }
+  catch (error) {
+    console.error('[RedPacketPopup] 获取导航高度失败:', error)
+    return 44
+  }
+})()
+
+const showRedPacketEntry = computed(() => pageContext.showRedPacketEntry.value)
+const showRewardEntry = computed(() => pageContext.showRewardEntry.value)
+const showOrderEntry = computed(() => pageContext.showOrderEntry.value)
+const remainingSeconds = computed(() => Math.max(0, Math.floor(pageContext.redPacketRemainingSeconds.value || 0)))
+const rewardData = computed<JTLiveRedPacketItem | null>(() => pageContext.redPacketData.value)
+const completionRewardPopupVisible = computed({
+  get: () => pageContext.showRewardPopup.value,
+  set: (value: boolean) => {
+    pageContext.handleRewardPopupVisibleChange(value)
+  },
+})
+const completionRewardLoading = computed(() => pageContext.isRewardLoading.value)
+const completionRewardStatusText = computed(() => {
+  return pageContext.rewardStatusText.value || '当前暂无新的积分奖励'
+})
+const completionRewardData = computed<CompletionRewardData>(() => {
+  return pageContext.rewardData.value
+})
+
+const hasMoney = computed(() => Number(rewardData.value?.money || 0) > 0)
+const hasPoint = computed(() => Number(rewardData.value?.point || 0) > 0)
+const hasCompletePoint = computed(() => Number(rewardData.value?.completePoint || 0) > 0)
+const showPointEntryIcon = computed(() => hasPoint.value || hasCompletePoint.value)
+const showRedPacketIcon = computed(() => showEntryIcon.value && showRedPacketEntry.value && hasMoney.value)
+const showCompletionRewardPopup = computed(() => {
+  return completionRewardPopupVisible.value && !showRedPacketEntry.value
+})
+const showMainRewardPopup = computed(() => {
+  return redPacketPopupVisible.value || showCompletionRewardPopup.value
+})
+const showPointIcon = computed(() => {
+  if (!showEntryIcon.value) {
+    return false
+  }
+
+  if (showRedPacketEntry.value) {
+    return showPointEntryIcon.value
+  }
+
+  return showRewardEntry.value
+})
+const countDownIconStyle = useLiveSideEntryStyle(JT_LIVE_SIDE_ENTRY_INDEX.redPacket)
+const countDownPointIconStyle = useLiveSideEntryStyle(JT_LIVE_SIDE_ENTRY_INDEX.point)
+const countOrdersIconStyle = useLiveSideEntryStyle(JT_LIVE_SIDE_ENTRY_INDEX.order)
+
+const redPacketPopupVisible = computed({
+  get: () => pageContext.showRedPacketPopup.value,
+  set: (value: boolean) => {
+    if (value) {
+      showPointCountdownPopup.value = false
+    }
+    pageContext.handleRedPacketPopupVisibleChange(value)
+  },
+})
+
+const countdownMinutes = computed(() => {
+  return String(Math.floor(remainingSeconds.value / 60)).padStart(2, '0')
+})
+
+const countdownSeconds = computed(() => {
+  return String(remainingSeconds.value % 60).padStart(2, '0')
+})
+
+const countdownDescription = computed(() => {
+  if (hasMoney.value) {
+    return '红包奖励将在倒计时结束后自动发放至您的微信零钱包'
+  }
+
+  return '积分奖励将在倒计时结束后自动发放至您的账户上，可在个人中心或商城查看'
+})
+
+const pointRewardTitle = computed(() => {
+  return rewardData.value?.hbType === 3
+    ? '恭喜您获得首次观看礼积分'
+    : '恭喜您获得积分奖励'
+})
+
+const imgSrc = computed(() => {
+  if (remainingSeconds.value > 0 || !rewardData.value) {
+    return LiveBgHbV2
+  }
+
+  if (hasMoney.value && !hasPoint.value && !hasCompletePoint.value) {
+    return LiveBgHbV2
+  }
+
+  if (hasMoney.value && hasPoint.value && !hasCompletePoint.value) {
+    return LiveBgHbV3
+  }
+
+  if (hasMoney.value && hasCompletePoint.value) {
+    return LiveBgHbV4
+  }
+
+  if (!hasMoney.value && hasPoint.value && hasCompletePoint.value) {
+    return LiveBgHbV3
+  }
+
+  return LiveBgHbV2
+})
+
+const imgHeight = computed(() => {
+  if (remainingSeconds.value > 0) {
+    return '294px'
+  }
+
+  return hasMoney.value && hasCompletePoint.value ? '365px' : '294px'
+})
+
+const moneyFontSize = computed(() => {
+  const length = String(rewardData.value?.money || '').length
+  return length >= 3 ? '40px' : '64px'
+})
+
+const completionRewardRows = computed(() => {
+  const data = completionRewardData.value
+  const result: Array<{
+    label: string
+    value: number
+    description: string
+    first: boolean
+  }> = []
+
+  if (Number(data.firstTimeViewingPoint || 0) > 0) {
+    result.push({
+      label: '首次观看礼',
+      value: Number(data.firstTimeViewingPoint || 0),
+      description: '积分可前往个人中心/商城进行查看',
+      first: result.length === 0,
+    })
+  }
+
+  if (Number(data.completionPoint || 0) > 0) {
+    result.push({
+      label: '今日完播',
+      value: Number(data.completionPoint || 0),
+      description: '积分可前往个人中心/商城进行查看',
+      first: result.length === 0,
+    })
+  }
+
+  if (Number(data.continuousCompletionPoint || 0) > 0) {
+    result.push({
+      label: `连续完播${Number(data.continuousCompletionDay || 0)}天`,
+      value: Number(data.continuousCompletionPoint || 0),
+      description: '积分可前往个人中心/商城进行查看',
+      first: result.length === 0,
+    })
+  }
+
+  return result.map((item, index) => ({
+    ...item,
+    first: index === 0,
+  }))
+})
+
+const singleCompletionRewardNotice = computed(() => {
+  const [firstRow] = completionRewardRows.value
+  if (!firstRow) {
+    return '恭喜您获得积分奖励'
+  }
+
+  if (firstRow.label === '首次观看礼') {
+    return '恭喜您获得首次观看礼积分'
+  }
+
+  if (firstRow.label.startsWith('连续完播')) {
+    return `恭喜您获得${firstRow.label}积分`
+  }
+
+  return '恭喜您获得积分奖励'
+})
+
+const completionRewardBg = computed(() => {
+  if (completionRewardLoading.value || completionRewardRows.value.length <= 1) {
+    return LiveBgHbV2
+  }
+
+  if (completionRewardRows.value.length === 2) {
+    return LiveBgHbV3
+  }
+
+  return LiveBgHbV4
+})
+
+const completionRewardHeight = computed(() => {
+  if (completionRewardRows.value.length >= 3) {
+    return '365px'
+  }
+
+  return '294px'
+})
+
+const completionRewardBodyHeight = computed(() => {
+  return completionRewardRows.value.length >= 3 ? '240px' : '220px'
+})
+
+watch(
+  () => [showRedPacketEntry.value, showRewardEntry.value] as const,
+  ([showRedPacket, showReward]) => {
+    if (showRedPacket || showReward) {
+      showEntryIcon.value = true
+    }
+  },
+  { immediate: true },
+)
+
+function openRedPacketPopup() {
+  showPointCountdownPopup.value = false
+  redPacketPopupVisible.value = true
+}
+
+function openRewardPopup() {
+  showPointCountdownPopup.value = false
+  pageContext.openRewardPopup()
+}
+
+function closeMainRewardPopup() {
+  if (showCompletionRewardPopup.value) {
+    completionRewardPopupVisible.value = false
+    return
+  }
+
+  redPacketPopupVisible.value = false
+}
+
+function hideRedPacketEntry() {
+  showEntryIcon.value = false
+}
+
+function handleOpenPointPopup() {
+  if (showRedPacketEntry.value) {
+    if (remainingSeconds.value > 0) {
+      showPointCountdownPopup.value = true
+      return
+    }
+
+    openRedPacketPopup()
+    return
+  }
+
+  if (showRewardEntry.value) {
+    openRewardPopup()
+  }
+}
+</script>
+
+<style scoped lang="less">
+.popup-container {
+  padding: 0;
+  background: transparent;
+  overflow: initial;
+}
+
+.overlay-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+}
+
+.hb-icon {
+  position: fixed;
+  right: 15px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 30;
+}
+
+.down-icon-wrapper {
+  position: relative;
+}
+
+.down-icon,
+.point-down-icon {
+  width: 44px;
+  height: 44px;
+}
+
+.order-entry {
+  position: fixed;
+  right: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 30;
+}
+
+.order-entry__icon {
+  width: 44px;
+  height: 44px;
+}
+
+.count-down-time-popup {
+  background: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: center;
+  position: relative;
+}
+
+.HB-money-count-container,
+.reward-container {
+  width: 235px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  box-sizing: border-box;
+  position: relative;
+}
+
+.HB-money-count-container {
+  height: 294px;
+}
+
+.hb_tit {
+  position: absolute;
+  top: 0;
+  height: 25px;
+  color: #C97017;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 25px;
+  text-align: center;
+}
+
+.hb_get {
+  width: 100%;
+  height: 160px;
+  margin-top: 35px;
+  padding: 0 30px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-sizing: border-box;
+  position: relative;
+}
+
+.hb_count_down {
+  width: 100%;
+  height: 46px;
+  margin-bottom: 18px;
+  display: flex;
+  justify-content: center;
+}
+
+.hb_get_info {
+  width: 100%;
+  color: #6F333E;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 20px;
+  letter-spacing: 1px;
+  text-align: center;
+}
+
+.reward-empty {
+  height: 122px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hb_get_money {
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  color: #FF4444;
+  font-weight: 500;
+}
+
+.money-amount {
+  max-width: 200px;
+  font-size: 64px;
+  line-height: 60px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hb_get_money_unit {
+  margin-left: 2px;
+  color: #FE2B54;
+  font-size: 32px;
+  text-align: center;
+}
+
+.konw {
+  width: 100%;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.knowBtn {
+  width: 80%;
+  height: 48px;
+  padding: 0 30px;
+  border-radius: 38px;
+  box-sizing: border-box;
+  background: linear-gradient(90deg, #FFE2CD 0%, #FFFAF5 100%);
+  color: #EB1937;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 48px;
+  text-align: center;
+}
+
+.clearable1-icon {
+  position: absolute;
+  right: 50%;
+  bottom: -70px;
+  transform: translateX(50%);
+}
+
+.clearable1-icon-img {
+  width: 34px;
+  height: 34px;
+}
+
+.clearable-icon {
+  position: absolute;
+  top: -14px;
+  right: -14px;
+  width: 18px;
+  height: 18px;
+}
+
+.count-down-time-middle {
+  width: 6px;
+  height: 6px;
+  background: #FE2B54;
+  border-radius: 50%;
+}
+
+.count-down-time-minutes {
+  position: relative;
+  margin: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+}
+
+.count-down-time-minutes-wrapper,
+.count-down-time-seconds-wrapper {
+  position: absolute;
+  height: 46px;
+  padding: 6px;
+  box-sizing: border-box;
+  border-radius: 12px;
+  background: rgba(254, 43, 84, 0.06);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.count-down-time-minutes-wrapper {
+  right: 0;
+  margin-right: 17px;
+}
+
+.count-down-time-seconds-wrapper {
+  left: 0;
+  margin-left: 17px;
+}
+
+.count-down-time-minutes-text {
+  color: #FE2B54;
+  font-size: 32px;
+  font-weight: 500;
+}
+
+.hb-detail-container1 {
+  width: 190px;
+  margin-top: 5px;
+  color: #FE2B54;
+}
+
+.hb-detail-wrapper {
+  height: 48px;
+  display: flex;
+  align-items: center;
+}
+
+.hb-detail-money {
+  width: 63px;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hb-detail-money-unit {
+  padding-top: 9px;
+  color: #FE2B54;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: center;
+}
+
+.hb-detial-money-number {
+  max-width: 48px;
+  color: #FE2B54;
+  font-size: 28px;
+  font-weight: bold;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hb-detail-money-point {
+  width: 10px;
+  height: 24px;
+  margin-left: 5px;
+  color: #FE2B54;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 13px;
+  text-align: center;
+}
+
+.hb-detail-money-point-desc,
+.hb-detail-money-desc {
+  flex: 1;
+  height: 100%;
+  padding: 0 10px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.hb-detail-money-desc {
+  padding: 10px;
+}
+
+.hb-detail-money-point-desc-text {
+  height: 12px;
+  color: #8D1E33;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 12px;
+  text-align: left;
+}
+
+.hb-detail-money-desc-text {
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 14px;
+  text-align: left;
+}
+</style>

@@ -35,7 +35,8 @@ class WebStorage{
   set(value: any, objectKey?: string | number){
     let cacheValue;
     if (!isNullOrUnDef(objectKey)) {
-      const tempCache:Record<string,any> = isObject(this.get())?this.get() as Record<string,any>:{};
+      const currentValue = this.get();
+      const tempCache:Record<string,any> = isObject(currentValue) ? currentValue as Record<string,any> : {};
       tempCache[`${objectKey}`] = value;
       cacheValue = tempCache;
     } else {

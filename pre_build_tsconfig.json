@@ -1,19 +1,25 @@
 {
-  "extends": "@vue/tsconfig/tsconfig.json",
   "compilerOptions": {
+    "target": "ESNext",
     "module": "CommonJS",
-    "preserveValueImports": false,
+    "moduleResolution": "Node",
+    "resolveJsonModule": true,
+    "esModuleInterop": true,
+    "strict": false,
     "sourceMap": false,
     "baseUrl": ".",
     "outDir": "./scripts/preBuild",
     "rootDir": "./",
+    "skipLibCheck": true,
     "paths": {
       "@/*": ["./src/*"],
-      "@vant/weapp/*": ["/wxcomponents/vant/*"]
+      "@vant/weapp/*": ["./wxcomponents/vant/*"]
     },
-    "lib": ["esnext", "dom"],
-    "types": ["@dcloudio/types","miniprogram-api-typings"],
-	  "strict": false
+    "lib": ["ESNext", "DOM"],
+    "types": [
+      "@dcloudio/types",
+      "miniprogram-api-typings"
+    ]
   },
-  "include": ["src/config/**/*.ts","vite-env.d.ts"]
+  "include": ["src/config/**/*.ts", "vite-env.d.ts"]
 }

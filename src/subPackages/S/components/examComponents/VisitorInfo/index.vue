@@ -113,7 +113,7 @@ const userStore = ref({
             border-radius: 43px;
             padding: 0px 6px;
             font-size: 12px;
-            img{
+            .share-img{
                 width: 12px;
             }
             p{

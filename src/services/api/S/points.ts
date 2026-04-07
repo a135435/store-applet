@@ -10,7 +10,8 @@ const enum PointEnums {
     completePointTask = '/applet/live/completePointTask',
     getMallAppId = '/systemConfig/getMallAppId',
     pageMemberPointRecords = "/applet/mall/pageMemberPointRecords", // 积分获取明细
-    videoCompletion = '/applet/videoCompletion'
+    videoCompletion = '/applet/videoCompletion',
+    liveCompletion = '/applet/liveCompletion'
 }
 const systemStore = useSystemStoreWithoutSetup()
 
@@ -175,6 +176,17 @@ export interface CompletePointTaskResp{
     ruleType:PointRuleTypeEnum
 }
 
+export interface VideoCompletionRewardResp {
+    /** 首次观看奖励积分 */
+    firstTimeViewingPoint: number
+    /** 每日完播奖励积分 */
+    completionPoint: number
+    /** 连续完播奖励积分 */
+    continuousCompletionPoint: number
+    /** 连续完播天数 */
+    continuousCompletionDay: number
+}
+
 export function completePointTask(ruleType:PointRuleTypeEnum){
     return JRequest.post<CompletePointTaskResp>({
         url: sPlatformUrl(PointEnums.completePointTask),
@@ -200,8 +212,25 @@ interface VideoCompletionParams{
 }
 
 export function videoCompletion(params:VideoCompletionParams){
-    return JRequest.post<CompletePointTaskResp>({
+    return JRequest.post<VideoCompletionRewardResp | string>({
         url: sPlatformUrl(PointEnums.videoCompletion),
+        params:{
+            data:{
+                ...params
+            }
+        },
+    });
+}
+
+interface LiveCompletionParams{
+    liveId:string,
+    watchTime:number,
+    courseId?: string
+}
+
+export function liveCompletion(params:LiveCompletionParams){
+    return JRequest.post<VideoCompletionRewardResp | string>({
+        url: sPlatformUrl(PointEnums.liveCompletion),
         params:{
             data:{
                 ...params

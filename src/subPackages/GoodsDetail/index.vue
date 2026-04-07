@@ -234,12 +234,12 @@
 			<view class="footer-box" v-if="storeQuality == StoreQualityEnum.public || isBindGroup">
 				<view class="footer-left">
 					<view class="share">
-						<image src="../../../static/images/common/consult.png" mode="aspectFill"></image>
+						<image :src="consult" mode="aspectFill"></image>
 						<view class="share-text">咨询</view>
 						<button open-type="contact" @contact="contactUs"></button>
 					</view>
 					<view class="share">
-						<image src="../../../static/images/common/share.png" mode="aspectFill"></image>
+						<image :src="share" mode="aspectFill"></image>
 						<view class="share-text">分享</view>
 						<button open-type="share"></button>
 					</view>
@@ -299,6 +299,8 @@ import type { GoodsDetailModalType } from "./types";
 // import SuspendGloblue from "./components/SuspendGloblue.vue";
 import MediaPreview from "@/components/MediaPreview/index.vue";
 import activityBg from "@/static/images/category/activity.png";
+import consult from "@/static/images/common/consult.png";
+import share from "@/static/images/common/share.png";
 import rectangleBg from "@/static/images/category/rectangle.png";
 import GoodsSkuModal from "@/subPackages/GoodsDetail/components/GoodsSkuModal/index.vue"
 import CartModal from "./components/CartModal/index.vue"
@@ -330,6 +332,7 @@ import { storeToRefs } from "pinia";
 import {querySharingInfo} from "@/services/api/product";
 import { navigateTo } from "@/routes/utils/navigateUtils";
 import { RouteName } from "@/routes/enums/routeNameEnum";
+import { S } from "vue-router/dist/router-CWoNjPRp.mjs";
 
 interface Options { id: string, type: string, isIntegral: GoodsExistIntegralType, skuId: string, placeOrder: string ,sharingInfo: string}
 const { jumpToUrl, rectInfo, handleBack, contactUs } = useCommon()
@@ -488,18 +491,18 @@ onLoad((options: Options) => {
 </script>
 
 <style scoped lang="scss">
-:deep .wx-swiper-dots .wx-swiper-dot {
+:deep(.wx-swiper-dots .wx-swiper-dot) {
 	width: 40rpx;
 	height: 10rpx;
 	border-radius: 4rpx;
 }
 
-:deep .wx-swiper-dots {
+:deep(.wx-swiper-dots) {
 	padding-bottom: 42rpx;
 }
 
 
-:deep .header-title-container {
+:deep(.header-title-container) {
 	margin: 4rpx 0 20rpx 0 !important;
 }
 

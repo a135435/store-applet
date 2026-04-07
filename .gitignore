@@ -27,3 +27,11 @@ large_images
 AGENTS.md
 openspec
 .cursor
+
+# BMad Method V6
+_bmad/
+_bmad-output/
+.claude
+.zcf
+.claude-plugin
+CLAUDE.md

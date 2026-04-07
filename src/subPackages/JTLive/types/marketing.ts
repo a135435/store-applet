@@ -1,0 +1,161 @@
+/**
+ * 直播优惠券数据。
+ *
+ * 这里只保留 JTLive 实际消费到的字段，避免继续依赖录播分包的重型类型。
+ */
+export interface JTLiveCouponItem {
+  id?: string | number
+  pushId?: string | number
+  couponPushId?: string | number
+  courseTplCouponId?: string | number
+  couponId?: string
+  couponName?: string
+  discountAmount?: string | number
+  useThreshold?: string | number
+  courseName?: string
+  courseTplId?: string | number
+  playType?: number
+  playEnd?: string
+  pushQuantity?: string | number
+  pushStatus?: string | number
+  startDate?: string
+  endDate?: string
+  validityType?: number
+  validityDays?: number
+  receivedNum?: string | number
+  receivedQuantity?: string | number
+  todayReceivedNum?: string | number
+  isReceived?: string
+}
+
+/**
+ * 红包奖励数据。
+ */
+export interface JTLiveRedPacketItem {
+  isAvailability: 0 | 1
+  hbType: number
+  hbReceiveTime: number
+  money: number
+  point: number
+  completePoint: number
+  completeDay: number
+  tplLevelId: string
+}
+
+export const enum JTLivePointsNoticeType {
+  FirstTimeViewing = 'FIRST_TIME_VIEWING',
+  Completion = 'COMPLETION',
+  ContinuousCompletion = 'CONTINUOUS_COMPLETION',
+}
+
+/**
+ * 积分提示项。
+ */
+export interface JTLivePointsNoticeItem {
+  type: JTLivePointsNoticeType
+  label: string
+  description: string
+  points: number
+}
+
+export const enum JTLiveLotteryStatus {
+  NotParticipate = 'NOT_PARTICIPATE',
+  ParticipateSuccess = 'PARTICIPATE_SUCCESS',
+  WinPrize = 'WIN_PRIZE',
+  NotWinPrize = 'NOT_WIN_PRIZE',
+  SubmitInfo = 'SUBMIT_INFO',
+  Finished = 'FINISH_PARTICIPATE',
+}
+
+export const enum JTLiveLotteryWheelStatus {
+  NotStart = 'NOT_START',
+  Running = 'RUNNING',
+  NeedToFinish = 'NEED_TO_FINISH',
+  Finish = 'FINISH',
+}
+
+export interface JTLiveLotteryPrizeField {
+  id?: string | number
+  title?: string
+  message?: string
+  desc?: string
+  type?: string | number
+  isRequired?: boolean | number
+  sort?: string | number
+}
+
+export interface JTLiveLotteryPrizeItem {
+  id?: string | number
+  name?: string
+  image?: string
+  text?: string
+}
+
+export interface JTLiveLotteryInfo {
+  id?: string | number
+  liveCourseId?: string
+  livePrizeId?: string
+  livePrizeName?: string
+  imUserId?: string
+  memberId?: string
+  duration?: number
+  isShowWin?: number
+  messageList?: JTLiveLotteryPrizeField[]
+  prizes?: JTLiveLotteryPrizeItem[]
+}
+
+export interface JTLiveLotteryResult {
+  id?: string | number
+  prizeName?: string
+  nickname?: string
+}
+
+export interface JTLiveLotteryWinner {
+  id?: string | number
+  nickname?: string
+  prizeName?: string
+}
+
+export const enum JTLiveWelfareStatus {
+  NotParticipate = 'NOT_PARTICIPATE',
+  ParticipateSuccess = 'PARTICIPATE_SUCCESS',
+  WinPrize = 'WIN_PRIZE',
+  NotWinPrize = 'NOT_WIN_PRIZE',
+  SubmitInfo = 'SUBMIT_INFO',
+  Finished = 'FINISHED',
+}
+
+export interface JTLiveWelfareField {
+  id?: string | number
+  title?: string
+  desc?: string
+  type?: string | number
+  isRequired?: boolean | number
+  sort?: string | number
+}
+
+export interface JTLiveWelfareInfo {
+  id?: string | number
+  lotteryId?: string
+  name?: string
+  pic?: string
+  comment?: string
+  drawTime?: string | number
+  duration?: number
+  participants?: number
+  number?: number
+  isParticipate?: boolean
+  isShowParticipants?: number
+  status?: number
+  tips?: string
+  liveLotteryInfoList?: JTLiveWelfareField[]
+}
+
+export interface JTLiveWelfareWinner {
+  id?: string | number
+  userId?: string
+  nickname?: string
+  userName?: string
+  avatar?: string
+  prizeName?: string
+}

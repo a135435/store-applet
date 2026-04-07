@@ -1,15 +1,37 @@
 {
-  "extends": "@vue/tsconfig/tsconfig.json",
   "compilerOptions": {
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "useDefineForClassFields": true,
+    "jsx": "preserve",
+    "noImplicitThis": true,
+    "strict": false,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": false,
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
     "sourceMap": false,
     "baseUrl": ".",
     "paths": {
       "@/*": ["./src/*"],
-      "@vant/weapp/*": ["/wxcomponents/vant/*"]
+      "@vant/weapp/*": ["./wxcomponents/vant/*"]
     },
-    "lib": ["esnext", "dom"],
-    "types": ["@dcloudio/types","miniprogram-api-typings"],
-	"strict": false
+    "lib": ["ESNext", "DOM"],
+    "types": [
+      "@dcloudio/types",
+      "miniprogram-api-typings"
+    ],
+    "noEmit": true
   },
-  "include": ["src/**/*.ts", "src/**/*.d.ts", "src/**/*.tsx", "src/**/*.vue"]
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.d.ts",
+    "src/**/*.tsx",
+    "src/**/*.vue",
+    "src/types/**/*.d.ts"
+  ],
+  "exclude": ["node_modules", "dist"]
 }

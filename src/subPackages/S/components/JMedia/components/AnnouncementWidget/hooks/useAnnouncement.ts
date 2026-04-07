@@ -1,9 +1,8 @@
-import { useExamStat } from "@/components/JMedia/hooks/useExamState"
-import { CommentTypeEnum } from "@/services/api/comments"
-import { getLiveAnnouncement } from "@/services/api/course"
+import { CommentTypeEnum } from "@/services/api/S/comments"
 import { isArray, isNullStringOrNullOrUnDef } from "@/utils/isUtils"
-import { useComment } from "@/pages/S/Demo/components/CourseCommentWrapper/hooks/useComment"
-import { useExamDetail } from "@/pages/S/Demo/hooks/useExamDeatil"
+import { useExamDetail } from "@/hooks/S/useExamDeatil"
+import { useExamStat } from "@/subPackages/S/components/JMedia/hooks/useExamState"
+import { useComment } from "@/subPackages/S/Demo/components/CourseCommentWrapper/hooks/useComment"
 import { ref, watch } from "vue"
 
 
@@ -24,6 +23,14 @@ export function useAnnouncement(){
     const {courseDetailReactive} = useExamDetail()
     const {eventsPoolListRef} = useComment()
     const {setIsShowAnnouncementRef} = useExamStat()
+
+    // 公告优先消费评论事件里的 liveNotice，首屏兜底使用课程详情里的 advertising。
+    function syncAnnouncement(content?: string){
+        announcementRef.value = content || ''
+        isShowAnnouncement.value = !isNullStringOrNullOrUnDef(content)
+        setIsShowAnnouncementRef(isShowAnnouncement.value)
+    }
+
     function getAnnouncement() {
         if(courseDetailReactive.playType != 1 ){
             return
@@ -33,30 +40,20 @@ export function useAnnouncement(){
                 clearTimeout(getAnnouncementTimer)
                 getAnnouncementTimer = null
             }
-            getAnnouncementTimer = setTimeout(async () => {
-                try {
-                    const resp = await getLiveAnnouncement(courseDetailReactive.courseTplId)
-                    announcementRef.value = resp.content
-                    isShowAnnouncement.value = !isNullStringOrNullOrUnDef(resp.content)
-                    setIsShowAnnouncementRef(isShowAnnouncement.value)
-                }
-                catch (e) {
-    
-                }
+            getAnnouncementTimer = setTimeout(() => {
+                syncAnnouncement(courseDetailReactive.advertising)
             }, 200)
         }
         catch (e) { }
     }
     function closeAnnouncement(){
-        announcementRef.value = ''
-        isShowAnnouncement.value = false
-        setIsShowAnnouncementRef(isShowAnnouncement.value)
+        syncAnnouncement('')
     }
     watch(eventsPoolListRef,(newVal)=>{
         if(isArray(newVal) && newVal.length){
             newVal.forEach((item)=>{
                 if(item.type == CommentTypeEnum.liveNotice && item.isUsed !== true){
-                    getAnnouncement()
+                    syncAnnouncement(item.comment)
                     item.isUsed = true
                 }
             })

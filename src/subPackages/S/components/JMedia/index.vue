@@ -1530,7 +1530,7 @@ audio{
     justify-content: center;
     align-items: center;
     overflow: hidden;
-    img{
+    .share-img{
         width: 100%;
     }
 }

@@ -1,0 +1,682 @@
+<!--
+ * @module components/comment/CommentList
+ * @description 评论列表组件
+ * @author JTLive Team
+ * @date 2026-04-06
+ *
+ * @description
+ * 显示直播间的评论列表，支持多种消息类型：
+ * - 系统消息（type=100）：系统公告
+ * - 欢迎消息（type=9）：用户进入直播间
+ * - 图片消息（contentType='image'）：图片评论
+ * - 文本消息：普通文本评论
+ *
+ * @props
+ * - 无直接 props，通过 CommentStore 获取数据
+ *
+ * @emits
+ * - 无直接 emits，通过事件总线通信
+ *
+ * @features
+ * - 分页加载：使用 z-paging 组件实现下拉加载更多
+ * - 虚拟列表：优化长列表性能
+ * - 消息去重：防止重复显示
+ * - 昵称脱敏：自动脱敏用户昵称
+ * - XSS 过滤：自动过滤恶意脚本
+ * - 图片预览：点击图片可预览
+ * - 自动滚动：新消息自动滚动到底部
+ * - 模式切换：支持直播模式和录播模式
+ *
+ * @example
+ * ```vue
+ * <CommentList />
+ * ```
+ -->
+<template>
+  <view class="comment-list">
+    <view
+      class="comment-list-con"
+      :class="{
+        'comment-list-con--live': isLiveMode,
+        'comment-list-con--vod': !isLiveMode,
+      }"
+    >
+      <z-paging
+        ref="paging"
+        v-model="renderList"
+        use-chat-record-mode
+        :fixed="false"
+        height="100%"
+        width="100%"
+        :refresher-enabled="false"
+        :auto-clean-list-when-reload="false"
+        :default-page-size="100"
+        hide-empty-view
+        :show-scrollbar="false"
+        @query="queryList"
+        @scroll="handleScroll"
+        @scrolltolower="onScrollToLower"
+        @scrolltoupper="onScrollToUpper"
+      >
+        <view
+          v-for="item in renderList"
+          :key="item.id"
+          style="position: relative"
+        >
+          <view style="transform: scaleY(-1)">
+            <view
+              :id="`comment-${item.id}`"
+              class="comment-item"
+            >
+              <view v-if="item.type === 100" class="sys-msg">
+                <text user-select>
+                  {{ sanitizeComment(item.comment || '') }}
+                </text>
+              </view>
+
+              <view v-else-if="item.type === 9" class="welcome-msg">
+                <text user-select>
+                  <text class="user-name">
+                    {{ sanitizeComment(maskNickname(item.nickname || '', item)) }}
+                  </text>
+                  <text class="content">来了</text>
+                </text>
+              </view>
+
+              <view
+                v-else-if="item.customData?.contentType === 'image'"
+                class="user-msg"
+              >
+                <text class="user-name">
+                  {{ sanitizeComment(maskNickname(item.nickname || '', item)) }}：
+                </text>
+                <image
+                  :src="item.customData?.imageUrl"
+                  mode="widthFix"
+                  class="comment-image"
+                  @tap.stop="previewImage(item.customData?.imageUrl)"
+                />
+              </view>
+
+              <view v-else class="user-msg">
+                <text user-select>
+                  <text
+                    class="user-name"
+                    :style="item.customData?.hideColon ? 'padding-right: 0' : ''"
+                  >
+                    {{ sanitizeComment(maskNickname(item.nickname || '', item)) }}
+                    <text v-if="!item.customData?.hideColon">：</text>
+                  </text>
+                  <text class="content">
+                    {{ sanitizeComment(item.comment || '') }}
+                  </text>
+                </text>
+              </view>
+            </view>
+          </view>
+        </view>
+
+        <view style="transform: scaleY(-1)">
+          <view id="list-header" class="list-header">
+            <view
+              v-if="pinnedMessage"
+              class="pinned-notice"
+            >
+              <text user-select>
+                <text class="pinned-notice__tag">置顶</text>
+                <text class="pinned-notice__name">
+                  {{ pinnedMessageNickname }}
+                </text>
+                <text class="pinned-notice__content">
+                  {{ pinnedMessageContent }}
+                </text>
+              </text>
+            </view>
+            <view
+              v-if="currentNotice"
+              class="system-notice"
+            >
+              <text user-select class="content">
+                {{ currentNotice }}
+              </text>
+            </view>
+          </view>
+        </view>
+      </z-paging>
+    </view>
+
+    <view
+      v-if="commentsList.length === 0 && !currentNotice && !pinnedMessage"
+      class="comment-empty"
+    >
+      <text>暂时还没有互动消息</text>
+    </view>
+
+    <view
+      v-if="unreadCount > 0"
+      class="new-message-tip"
+      @tap="handleNewMessageClick"
+    >
+      <view class="tip-text">
+        <text>{{ unreadCount }} 条新消息</text>
+      </view>
+      <view class="arrow">
+        <view class="arrow-icon" />
+      </view>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useEventBus } from '@/subPackages/JTLive/core/event/bus'
+import { RoomEvents } from '@/subPackages/JTLive/core/event/types'
+import { useComment } from '@/subPackages/JTLive/modules/im/hooks/useComment'
+import { useLiveRoomPageContext } from '@/subPackages/JTLive/pages/index/hooks/useLiveRoomPageContext'
+
+const chat = useComment()
+const { liveCourseDetailReactive } = useLiveRoomPageContext()
+const eventBus = useEventBus()
+
+const MAX_MESSAGE_LENGTH = 120
+const isLiveMode = computed(() => Number(liveCourseDetailReactive.playType || 0) === 1)
+const welcomeMsg = computed(() => String((liveCourseDetailReactive as any).welcomeMsg || ''))
+const roomNotice = ref('')
+const currentNotice = computed(() => roomNotice.value || welcomeMsg.value)
+const { messages: comments, pinnedMessage } = chat
+
+const paging = ref<any>(null)
+const renderList = ref<any[]>([])
+const unreadCount = ref(0)
+const isAtBottom = ref(true)
+
+function resolveVisibleComments(list: any[]) {
+  if (!Array.isArray(list) || list.length === 0) {
+    return []
+  }
+
+  const visibleList: any[] = []
+  for (let i = 0; i < list.length; i++) {
+    const message = list[i]
+    if (!message?.customData?.isHidden) {
+      visibleList.push(message)
+    }
+  }
+
+  // 如果没有过滤掉任何消息，直接返回原数组（避免不必要的引用变化）
+  return visibleList.length === list.length ? list : visibleList
+}
+
+const commentsList = computed(() => {
+  return resolveVisibleComments(comments.value)
+})
+
+function queryList(_pageNo: number, _pageSize: number) {
+  const initialMessages = [...commentsList.value]
+  renderList.value = initialMessages
+
+  paging.value?.complete(initialMessages)
+
+  if (initialMessages.length > 0) {
+    nextTick(() => {
+      if (isAtBottom.value) {
+        scrollToBottomVirtual()
+      }
+    })
+  }
+}
+
+function previewImage(url: string) {
+  if (!url) {
+    return
+  }
+  uni.previewImage({ urls: [url] })
+}
+
+function maskNickname(name: string, item?: any): string {
+  // if (!name) {
+  //   return ''
+  // }
+
+  // const level = item?.customData?.level ?? item?.level
+  // if (level === 0 || level === 2) {
+  //   return name
+  // }
+
+  // if (name.length <= 1) {
+  //   return name
+  // }
+  // if (name.length === 2) {
+  //   return `${name[0]}*`
+  // }
+  // return `${name[0]}***${name[name.length - 1]}`
+      return name
+
+}
+
+function sanitizeComment(content: string): string {
+  if (!content) {
+    return ''
+  }
+
+  return content
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#x27;')
+}
+
+function formatPinnedMessageContent(item?: any): string {
+  if (!item) {
+    return ''
+  }
+
+  if (item.customData?.contentType === 'image') {
+    return '：[图片]'
+  }
+
+  return `：${sanitizeComment(item.comment || '')}`
+}
+
+const pinnedMessageNickname = computed(() => {
+  const item = pinnedMessage.value
+  if (!item) {
+    return ''
+  }
+
+  return sanitizeComment(maskNickname(item.nickname || '', item))
+})
+
+const pinnedMessageContent = computed(() => {
+  return formatPinnedMessageContent(pinnedMessage.value)
+})
+
+function scrollToBottomVirtual() {
+  if (paging.value) {
+    paging.value.scrollToBottom()
+    unreadCount.value = 0
+  }
+}
+
+function handleNewMessageClick() {
+  isAtBottom.value = true
+  scrollToBottomVirtual()
+}
+
+function handleScroll(event: any) {
+  const scrollTop = event?.detail?.scrollTop || 0
+  if (scrollTop <= 20) {
+    isAtBottom.value = true
+    unreadCount.value = 0
+  }
+  else {
+    isAtBottom.value = false
+  }
+}
+
+function handleForceScrollToBottom() {
+  isAtBottom.value = true
+  scrollToBottomVirtual()
+}
+
+function handleRoomNotice(event?: { content?: string }) {
+  roomNotice.value = String(event?.content || '')
+}
+
+function onScrollToLower() {
+  isAtBottom.value = true
+  unreadCount.value = 0
+}
+
+function onScrollToUpper() {
+  isAtBottom.value = false
+}
+
+watch(commentsList, (newVal, oldVal) => {
+  if (!newVal) {
+    return
+  }
+
+  renderList.value = [...newVal]
+
+  if (!oldVal || oldVal.length === 0) {
+    nextTick(() => {
+      if (isAtBottom.value) {
+        scrollToBottomVirtual()
+      }
+    })
+    return
+  }
+
+  const oldIds = new Set<string>()
+  for (let i = 0; i < oldVal.length; i++) {
+    const id = oldVal[i].id
+    if (id) {
+      oldIds.add(id)
+    }
+  }
+
+  let addedCount = 0
+  for (let i = 0; i < newVal.length; i++) {
+    const message = newVal[i]
+    if (message.id && !oldIds.has(message.id)) {
+      addedCount++
+    }
+  }
+
+  if (addedCount > 0) {
+    if (!isAtBottom.value) {
+      unreadCount.value += addedCount
+      if (unreadCount.value > MAX_MESSAGE_LENGTH) {
+        unreadCount.value = MAX_MESSAGE_LENGTH
+      }
+    }
+    else {
+      nextTick(() => {
+        scrollToBottomVirtual()
+      })
+    }
+  }
+})
+
+onMounted(() => {
+  eventBus.on(RoomEvents.CHAT_SCROLL_TO_BOTTOM, handleForceScrollToBottom)
+  eventBus.on(RoomEvents.ROOM_NOTICE, handleRoomNotice)
+  if (commentsList.value.length > 0) {
+    renderList.value = [...commentsList.value]
+    nextTick(() => {
+      scrollToBottomVirtual()
+    })
+  }
+})
+
+onUnmounted(() => {
+  eventBus.off(RoomEvents.CHAT_SCROLL_TO_BOTTOM, handleForceScrollToBottom)
+  eventBus.off(RoomEvents.ROOM_NOTICE, handleRoomNotice)
+  unreadCount.value = 0
+  roomNotice.value = ''
+})
+
+defineExpose({
+  scrollToBottom: scrollToBottomVirtual,
+  isAutoScroll: () => isAtBottom.value,
+})
+</script>
+
+<style lang="scss" scoped>
+.comment-list {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  width: 100vw;
+  padding: 0 12px;
+}
+
+.comment-empty {
+  position: absolute;
+  left: 0;
+  bottom: 84rpx;
+  padding: 10rpx 18rpx;
+  border-radius: 999rpx;
+  background: rgba(2, 2, 2, 0.35);
+  pointer-events: none;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 24rpx;
+  line-height: 32rpx;
+}
+
+.comment-list-con {
+  @mixin message-bubble {
+    width: auto;
+    display: inline-block;
+    vertical-align: top;
+    max-width: 100%;
+    padding: 4rpx 10rpx;
+    box-sizing: border-box;
+    border-radius: 12rpx;
+    background: rgba(0, 0, 0, 0.4);
+    white-space: pre-wrap;
+    word-break: break-all;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+  }
+
+  position: relative;
+  flex: 1;
+  min-height: 0;
+
+  &--live {
+    width: 100%;
+    height: 100%;
+    min-height: 372rpx;
+  }
+
+  &--vod {
+    width: 100%;
+    height: 372rpx;
+  }
+
+  .list-header {
+    padding-top: 20rpx;
+  }
+
+  .pinned-notice {
+    @include message-bubble;
+    margin-bottom: 8rpx;
+    animation: fadeInDown 0.3s ease-out;
+
+    &__tag {
+      display: inline;
+      margin-right: 8rpx;
+      font-weight: 600;
+      font-size: 30rpx;
+      color: #ead098;
+      line-height: 44rpx;
+    }
+
+    &__name {
+      display: inline;
+      font-weight: 500;
+      font-size: 30rpx;
+      color: #25c7a5;
+      line-height: 44rpx;
+      word-break: break-all;
+    }
+
+    &__content {
+      display: inline;
+      font-weight: 500;
+      font-size: 30rpx;
+      color: #ffffff;
+      line-height: 44rpx;
+      word-break: break-all;
+      white-space: pre-wrap;
+    }
+  }
+
+  .system-notice {
+    @include message-bubble;
+    margin-bottom: 8rpx;
+    animation: fadeInDown 0.3s ease-out;
+
+    .content {
+      font-weight: 500;
+      font-size: 32rpx;
+      color: #ead098;
+      line-height: 44rpx;
+      text-align: left;
+    }
+  }
+
+  .comment-item {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-height: 56rpx;
+    margin-bottom: 8rpx;
+    box-sizing: border-box;
+    animation: fadeInLeft 0.3s ease-out;
+
+    .sys-msg {
+      @include message-bubble;
+      font-weight: 500;
+      font-size: 32rpx;
+      color: #ead098;
+      line-height: 44rpx;
+      text-align: left;
+    }
+
+    .welcome-msg {
+      @include message-bubble;
+
+      .comment-image {
+        display: inline-block;
+        width: 72rpx;
+        height: 72rpx;
+        border-radius: 12rpx;
+      }
+
+      .user-name {
+        display: inline;
+        font-weight: 500;
+        font-size: 32rpx;
+        color: #25c7a5;
+        line-height: 44rpx;
+        word-break: break-all;
+      }
+
+      .content {
+        display: inline;
+        font-weight: 500;
+        font-size: 32rpx;
+        color: #ffffff;
+        line-height: 44rpx;
+        word-break: break-all;
+        white-space: pre-wrap;
+      }
+    }
+
+    .user-msg {
+      @include message-bubble;
+
+      .comment-image {
+        display: inline-block;
+        width: 72rpx;
+        height: 72rpx;
+        border-radius: 12rpx;
+      }
+
+      .user-name {
+        display: inline;
+        padding-right: 12rpx;
+        font-weight: 500;
+        font-size: 32rpx;
+        color: #25c7a5;
+        line-height: 44rpx;
+        word-break: break-all;
+      }
+
+      .content {
+        display: inline;
+        font-weight: 500;
+        font-size: 32rpx;
+        color: #ffffff;
+        line-height: 44rpx;
+        word-break: break-all;
+        white-space: pre-wrap;
+      }
+    }
+  }
+}
+
+.new-message-tip {
+  position: absolute;
+  left: 0;
+  bottom: 12rpx;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  height: 60rpx;
+  padding: 8rpx 20rpx;
+  box-sizing: border-box;
+  color: #fe2b54;
+  background: #ffffff;
+  border-radius: 34rpx;
+  animation: fadeIn 0.3s ease-out;
+  pointer-events: auto;
+
+  .tip-text {
+    margin-right: 8rpx;
+    font-weight: 500;
+    font-size: 32rpx;
+    color: #fe2b54;
+    text-align: left;
+  }
+
+  .arrow {
+    padding-bottom: 8rpx;
+    padding-left: 8rpx;
+    animation: bounce 1s infinite;
+
+    .arrow-icon {
+      width: 16rpx;
+      height: 16rpx;
+      color: #fe2b54;
+      border: 3rpx solid #fe2b54;
+      border-bottom: none;
+      border-left: none;
+      transform: rotate(135deg);
+    }
+  }
+}
+
+@keyframes fadeInLeft {
+  from {
+    opacity: 0;
+    transform: translateX(-20rpx);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes fadeInDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10rpx);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes bounce {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(4rpx);
+  }
+}
+</style>

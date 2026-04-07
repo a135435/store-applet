@@ -182,6 +182,14 @@ export const prodConfig: PagesConfig = {
         routesMap[RouteName.PointsExchange],
       ]),
     },
+    {
+      root: "subPackages/JTLive",
+      /** JTLive 直播课程 */
+      pages: getSubPackagesUrl([
+        routesMap[RouteName.JTLiveCheck],
+        routesMap[RouteName.JTLive],
+      ]),
+    },
   ],
   // "easycom": {
   // 	"autoscan": true,

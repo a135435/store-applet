@@ -1,0 +1,253 @@
+/**
+ * @module modules/im/legacy/useIMSDK
+ * @description IM SDK 封装（JTLive 独立版本）
+ * @date 2026-04-02
+ */
+
+import { isArray, isFunction, isNullOrUnDef } from '@/utils/isUtils'
+import { loadIMSDK } from '@/utils/vendors/im-chat2'
+
+import {
+  IMServiceStatusEnum,
+  IMNetworkStateEnum,
+  IMLiveEventEnum,
+} from '../types/sdk'
+
+export type SDKConfigType = {
+  SDK_APP_ID: number
+  userID: string
+  userSig: string
+  imGroupId: string
+}
+
+type TencentCloudChatStatic = typeof import('@tencentcloud/lite-chat')['default']
+type ChatSDK = ReturnType<TencentCloudChatStatic['create']>
+
+export class IMSDK {
+  private _instance: ChatSDK
+  private _tim: TencentCloudChatStatic
+  // SDK 初始化状态
+  private IMS_status: {
+    status: IMServiceStatusEnum
+  }
+  /** SDK_ID */
+  protected sdkConfig: SDKConfigType
+  /** 自定义事件方法 */
+  private eventMap: Map<IMLiveEventEnum, Function[]>
+  /** 绑定的 SDK 事件处理器引用，用于正确移除监听 */
+  private boundHandlers: {
+    onSdkReady?: () => void
+    onSdkNotReady?: () => void
+    onMessageReceived?: (event: any) => void
+    onKickedOut?: (event: any) => void
+    onNetStateChange?: (event: any) => void
+  } = {}
+
+  constructor(sdkConfig?: SDKConfigType) {
+    if (sdkConfig?.imGroupId) {
+      this.sdkConfig = sdkConfig
+      void this._initIM().catch((error) => {
+        console.error('[IMSDK] 初始化失败:', error)
+      })
+    }
+    else {
+      this.sdkConfig = {
+        imGroupId: '',
+        SDK_APP_ID: 0,
+        userID: '',
+        userSig: '',
+      }
+    }
+    this.eventMap = new Map()
+  }
+
+  /** 初始化 */
+  protected async _initIM() {
+    this.IMS_status = { status: IMServiceStatusEnum.isNotReady }
+    this._tim = await loadIMSDK()
+    this._instance = this._tim.create({ SDKAppID: this.sdkConfig.SDK_APP_ID })
+    // this._instance.registerPlugin({'tim-upload-plugin': TIMUploadPlugin})
+    this.bindIMSDkEvent()
+    await this.login(this.sdkConfig.userID, this.sdkConfig.userSig)
+  }
+
+  /**
+   * 登录 IM 并加入群聊
+   * @param userId IM 用户 id
+   * @param userSig IM 用户密钥
+   */
+  async login(userID, userSig) {
+    try {
+      await this._instance.login({ userID, userSig })
+      if (!this.sdkConfig.imGroupId) {
+        return console.log('imGroupId为空')
+      }
+      await this.joinGroup(this.sdkConfig.imGroupId)
+    }
+    catch (err) {
+      console.log('登录异常' + err)
+      throw err instanceof Error ? err : new Error(String(err))
+    }
+  }
+
+  /** 修改 sdkConfig 配置信息 */
+  protected sdkConfigSet(sdkConfig: SDKConfigType) {
+    this.sdkConfig = sdkConfig
+  }
+
+  /** 退出 IM */
+  async logout() {
+    if (!this._tim || !this._instance)
+      return
+    try {
+      // 使用保存的引用正确移除事件监听
+      if (this.boundHandlers.onSdkReady) {
+        this._instance.off(this._tim.EVENT.SDK_READY, this.boundHandlers.onSdkReady)
+      }
+      if (this.boundHandlers.onSdkNotReady) {
+        this._instance.off(this._tim.EVENT.SDK_NOT_READY, this.boundHandlers.onSdkNotReady)
+      }
+      if (this.boundHandlers.onMessageReceived) {
+        this._instance.off(this._tim.EVENT.MESSAGE_RECEIVED, this.boundHandlers.onMessageReceived)
+      }
+      if (this.boundHandlers.onKickedOut) {
+        this._instance.off(this._tim.EVENT.KICKED_OUT, this.boundHandlers.onKickedOut)
+      }
+      if (this.boundHandlers.onNetStateChange) {
+        this._instance.off(this._tim.EVENT.NET_STATE_CHANGE, this.boundHandlers.onNetStateChange)
+      }
+
+      await this._instance.destroy()
+      // 清除自定义监听事件
+      this.eventMap.clear()
+      // 清除绑定处理器引用
+      this.boundHandlers = {}
+      this._instance = null
+    }
+    catch (err) {
+      console.log('登出异常' + err)
+    }
+  }
+
+  /**
+   * 加入频道
+   * @param groupID 群聊 ID
+   */
+  async joinGroup(groupID) {
+    try {
+      await this._instance.joinGroup({ groupID })
+      this.emits(IMLiveEventEnum.SUCCEED_GROUP)
+    }
+    catch (e) {
+      console.log('加入群组失败' + e)
+      throw e instanceof Error ? e : new Error(String(e))
+    }
+  }
+
+  /**
+   * 自定义发送
+   * @param data 自定义数据
+   * @param type 消息类型 默认群组 TIM.TYPES.CONV_GROUP
+   * @param toId 信息指向 ID 默认群聊 id
+   * @returns 返回对应发送成功 IM 评论 ID
+   */
+  protected async customSend(data, type?, toId?) {
+    const JSONConData = JSON.stringify(data)
+    const message = this._instance.createCustomMessage({
+      to: toId ? toId : this.sdkConfig.imGroupId,
+      conversationType: type ? type : this._tim.TYPES.CONV_GROUP,
+      payload: {
+        data: JSONConData,
+        description: '',
+        extension: '',
+      },
+    })
+    try {
+      const imResponse = await this._instance.sendMessage(message)
+      return imResponse.data.message.ID
+    }
+    catch (error) {
+      throw Error(error) // 这里会把错误抛出，确保捕获
+    }
+  }
+
+  /** 初始事件监听 */
+  private bindIMSDkEvent() {
+    // 保存绑定引用以便正确移除
+    this.boundHandlers.onSdkReady = () => {
+      this.IMS_status.status = IMServiceStatusEnum.Ready
+      this.emits(IMLiveEventEnum.SDK_READY)
+    }
+    this.boundHandlers.onSdkNotReady = () => {
+      this.IMS_status.status = IMServiceStatusEnum.isNotReady
+      this.emits(IMLiveEventEnum.SDK_NOT_READY)
+    }
+    this.boundHandlers.onMessageReceived = (event: any) => {
+      this.emits(IMLiveEventEnum.MESSAGE_RECEIVED, [event.data])
+    }
+    this.boundHandlers.onKickedOut = () => {
+      this.emits(IMLiveEventEnum.KICKED_OUT)
+    }
+    this.boundHandlers.onNetStateChange = (event: any) => {
+      const state = event.data.state === this._tim.TYPES.NET_STATE_DISCONNECTED
+        ? IMNetworkStateEnum.NET_STATE_DISCONNECTED
+        : event.data.state === this._tim.TYPES.NET_STATE_CONNECTED
+          ? IMNetworkStateEnum.NET_STATE_CONNECTED
+          : ''
+      this.emits(IMLiveEventEnum.NET_STATE_CHANGE, [state])
+    }
+
+    // 使用保存的引用绑定事件
+    this._instance.on(this._tim.EVENT.SDK_READY, this.boundHandlers.onSdkReady)
+    this._instance.on(this._tim.EVENT.SDK_NOT_READY, this.boundHandlers.onSdkNotReady)
+    this._instance.on(this._tim.EVENT.MESSAGE_RECEIVED, this.boundHandlers.onMessageReceived)
+    this._instance.on(this._tim.EVENT.KICKED_OUT, this.boundHandlers.onKickedOut)
+    this._instance.on(this._tim.EVENT.NET_STATE_CHANGE, this.boundHandlers.onNetStateChange)
+  }
+
+  /** 添加事件监听 */
+  on(event: IMLiveEventEnum, callback: Function) {
+    const _temp = this.eventMap.get(event)
+    if (isArray(_temp)) {
+      if (!_temp.includes(callback)) {
+        _temp.push(callback)
+        this.eventMap.set(event, _temp)
+      }
+    }
+    else {
+      this.eventMap.set(event, [callback])
+    }
+  }
+
+  /** 解除事件绑定回调 */
+  removeListener(event: IMLiveEventEnum, callback?: Function) {
+    const _temp = this.eventMap.get(event)
+    if (_temp) {
+      if (isNullOrUnDef(callback)) {
+        this.eventMap.delete(event)
+      }
+      else {
+        if (isArray(_temp)) {
+          const index = _temp.findIndex(item => item === callback)
+          if (index !== -1) {
+            _temp.splice(index, 1)
+          }
+          this.eventMap.set(event, _temp)
+        }
+        else {
+          this.eventMap.delete(event)
+        }
+      }
+    }
+  }
+
+  /** 触发事件绑定回调 */
+  private emits(event: IMLiveEventEnum, args: Array<any> = []) {
+    const _temp = this.eventMap.get(event)
+    if (_temp && isArray(_temp) && _temp.length) {
+      _temp.forEach((fn) => {
+        isFunction(fn) && fn(...args)
+      })
+    }
+  }
+}

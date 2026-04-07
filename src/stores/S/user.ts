@@ -10,6 +10,14 @@ interface ListColumnName {
   columnName:any,
   token?:string,
 }
+interface OfficialAuthConfig {
+  config?: {
+    isMessage?: boolean
+    [key: string]: any
+  }
+  [key: string]: any
+}
+
 interface OfficialState  {
   id: any;
   appId: any;
@@ -26,9 +34,15 @@ interface OfficialState  {
   isShowMgrInfo: any;
   createType:'qw'|"wx",
   /**dp返回的公众号和授权域名map */
-  officalAuthMap?:Record<string,string[]>,
+  officalAuthMap?:OfficialAuthConfig,
   domain?:string,
   state?:string,
+  scene?: number | string,
+  isDPMode?: boolean,
+  isMessage?: boolean,
+  subDomain?: string,
+  mixLogin?: boolean,
+  qwCode?: string,
   /** 栏目列表 */
   listColumnName:ListColumnName[],
 }

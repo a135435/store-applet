@@ -102,6 +102,9 @@ const confirm = () => {
 
 <style scoped lang="scss" >
 .verify {
+    padding-left: 20rpx;
+    box-sizing: border-box;
+
     .notice {
         margin: 20rpx 0rpx;
         width: calc(100% - 20rpx);
@@ -114,9 +117,6 @@ const confirm = () => {
         padding: 20rpx;
         box-sizing: border-box;
     }
-
-    padding-left: 20rpx;
-    box-sizing: border-box;
 
     ::v-deep .van-field__body--text {
         height: 80rpx;

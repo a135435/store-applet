@@ -8,9 +8,9 @@
       @close="handleClose"
     >
       <div class="content-wrapper">
-        <h1>点击右上角按钮分享课程</h1>
+        <h1 class="share-title">点击右上角按钮分享课程</h1>
         <div class="content">
-          <span>帮助您一键生成卡片式链接，分享更快捷</span>
+          <span class="content-text">帮助您一键生成卡片式链接，分享更快捷</span>
         </div>
       </div>
       <p class="tips">
@@ -90,7 +90,7 @@ function handleClose(){
     transform: translateY(0%);
     .content-wrapper{
       padding: 15px;
-      h1{
+      .share-title{
         font-size: 29px;
         color:@primary-color;
         font-weight: 600;
@@ -101,10 +101,10 @@ function handleClose(){
         display: flex;
         justify-content: space-between;
         align-items: center;
-        img{
+        .share-img{
           width: 135px;
         }
-        span{
+        .content-text{
           line-height: 30px;
           color: @primary-color;
           font-size: 16px;

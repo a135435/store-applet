@@ -3,7 +3,7 @@
         <div class="header">
             <image :src="userVip" alt="" mode="heightFix"></image>
             <div class="title">
-                <h1>欢迎加入</h1>
+                <h1 class="share-title">欢迎加入</h1>
                 <p>您正在申请成为{{tipsTextComputed}}，需完善如下信息，感谢配合</p>
             </div>
         </div>
@@ -264,7 +264,7 @@ async function onSubmit(){
         .title{
             color: #FFFFFF;
             width: 60%;
-            h1{
+            .share-title{
                 font-weight: 600;
                 font-size: 22px;
                 line-height: 20px;
@@ -295,7 +295,7 @@ async function onSubmit(){
             padding: 20px 0px;
             border-top: 1px solid;
             border-image: linear-gradient(270deg, rgba(226, 226, 226, 1), rgba(226, 226, 226, 0)) 1 1;
-            span{
+            .footer-text{
                 font-size: 13px;
                 color: #999999;
                 padding: 0px 20px;

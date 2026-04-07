@@ -1,6 +1,6 @@
 import { getLiveDetail } from "@/services/api/S/stream"
 import { nextTick, reactive, ref } from "vue"
-import { RoomStyleEnum, CourseStatusEnum } from "../../subPackages/S/Demo/type"
+import { RoomStyleEnum, CourseStatusEnum } from "@/subPackages/S/Demo/type"
 import { refreshUserInfo } from "@/services/api/S/account"
 import { useUserStore, useUserStoreWithoutSetup } from "@/stores/S/user"
 // import { useMessages } from "@/hooks/useMessage"

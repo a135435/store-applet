@@ -7,18 +7,25 @@ import { getAdjustedTime } from "@/utils/S/dateUtils"
 import { CoursePlayType, useExamDetail, type CourseDetail, type ExamRoomConfig } from "@/hooks/S/useExamDeatil"
 import { useLocalTimeCalibration } from "@/subPackages/S/Demo/hooks/useLocalTimeCalibration"
 import { CourseStatusEnum, RoomStyleEnum } from "@/subPackages/S/Demo/type"
-import { reactive, ref, watch,onBeforeUnmount } from "vue"
+import { reactive, ref } from "vue"
 import { useIntervalTimeDetail } from "./useIntervalTimeDetail"
 import { IMLiveInstance } from "./useIMComment"
+import {
+    acquireExclusiveIMSession,
+    createIMSessionOwnerId,
+    releaseExclusiveIMSession,
+} from "@/utils/im-session-registry"
 const { getDateAfterCalibration } = useLocalTimeCalibration()
 
 const isUserBlockedRef = ref(false)
 let imLiveInstance = null
 /** 下线登出 */
-const isKickedOutRef = ref(false)
 let _initTimer
 let getCommentTimer = null
 let pushCommentPoolTimer = null
+const commentSessionOwnerId = createIMSessionOwnerId('SComment')
+let commentSessionQueue: Promise<void> = Promise.resolve()
+let activeCommentSessionKey = ''
 
 const commentsPoolReactive:{
     list:Array<GetCommentResponseItem>,
@@ -36,6 +43,23 @@ const eventsPoolListRef = ref([])
 
 let rawCommentsList = []
 let lastPullTimestamp = 0
+
+function enqueueCommentSessionTask<T>(task: () => Promise<T>): Promise<T> {
+    const nextTask = commentSessionQueue.then(task, task)
+    commentSessionQueue = nextTask.then(() => undefined, () => undefined)
+    return nextTask
+}
+
+function buildCommentSessionKey(courseDetail: CourseDetail): string {
+    return [
+        courseDetail.id || '',
+        courseDetail.courseTplId || '',
+        courseDetail.imGroupId || '',
+        courseDetail.playEndTime || '',
+        courseDetail.isCloudStream ? '1' : '0',
+    ].join('|')
+}
+
 export function useComment(){
     const userStore = useUserStore()
     const {createMessageSuccess,createMessageError} = useMessages()
@@ -165,6 +189,45 @@ export function useComment(){
             pushCommentPoolTimer = null
         }
     }
+    async function destroyCommentSessionCore(options:{ releaseSession?: boolean, resetBlockedState?: boolean } = {}){
+        const { releaseSession = true, resetBlockedState = true } = options
+        stopGetCommentTimer()
+        stopPushCommentPool()
+        if(_initTimer){
+            clearTimeout(_initTimer)
+            _initTimer = null
+        }
+
+        const currentInstance = imLiveInstance
+        imLiveInstance = null
+        activeCommentSessionKey = ''
+
+        try{
+            if(currentInstance){
+                await currentInstance.logout()
+            }
+        }
+        catch(e){
+            console.log('退出评论IM异常',e);
+        }
+        finally{
+            if(releaseSession){
+                await releaseExclusiveIMSession(commentSessionOwnerId)
+            }
+            commentsPoolReactive.list = []
+            commentsPoolReactive.courseId = ''
+            eventsPoolListRef.value = []
+            rawCommentsList = []
+            lastPullTimestamp = 0
+            if(resetBlockedState){
+                isUserBlockedRef.value = false
+            }
+        }
+    }
+
+    async function destroyCommentSession(options?:{ releaseSession?: boolean, resetBlockedState?: boolean }){
+        await enqueueCommentSessionTask(() => destroyCommentSessionCore(options))
+    }
     async function initComment() {
         try{
             // const createTime = await getCurrentCommentsSize(courseDetailReactive.id)
@@ -246,6 +309,7 @@ export function useComment(){
                             courseDetailReactive.status = CourseStatusEnum.kickoff
                             stopGetCommentTimer()
                             stopPushCommentPool()
+                            void destroyCommentSession({ resetBlockedState: false })
                             isUserBlockedRef.value = true
                         }
                         else if(item.type !== CommentTypeEnum.comment){
@@ -339,7 +403,7 @@ export function useComment(){
                             }
                         }
                         else if(item.type == CommentTypeEnum.kickOff && item.comment == userStore.userInfo.id){
-                            imLiveInstance.logout(true)
+                            void destroyCommentSession({ resetBlockedState: false })
                             courseDetailReactive.status = CourseStatusEnum.kickoff
                             isUserBlockedRef.value = true
                         }
@@ -404,53 +468,72 @@ export function useComment(){
      * id: 课程id
     */
     async function createCommentEvent(){
-        const flag = (userStore.userInfo.type == RoleTypeEnum.Member && courseDetailReactive.status == CourseStatusEnum.success) || userStore.userInfo.type != RoleTypeEnum.Member
-        if(courseDetailReactive.id && courseDetailReactive.id!= commentsPoolReactive.courseId && (examRoomConfigReactive.enableComment || courseDetailReactive.playType == 1)  && !courseDetailReactive.isNotReady && flag){
+        await enqueueCommentSessionTask(async () => {
+            const flag = (userStore.userInfo.type == RoleTypeEnum.Member && courseDetailReactive.status == CourseStatusEnum.success) || userStore.userInfo.type != RoleTypeEnum.Member
+            const shouldEnableComment = (examRoomConfigReactive.enableComment || courseDetailReactive.playType == 1)
+            const nextSessionKey = buildCommentSessionKey(courseDetailReactive)
+            const shouldCreateSession = Boolean(courseDetailReactive.id)
+                && shouldEnableComment
+                && !courseDetailReactive.isNotReady
+                && flag
+                && (
+                    !imLiveInstance
+                    || courseDetailReactive.id != commentsPoolReactive.courseId
+                    || activeCommentSessionKey !== nextSessionKey
+                )
+
+            if(!shouldCreateSession){
+                return
+            }
+
             try{
                 await randomSleep(1000,2000)
                 await getCommentFrequency()
             }
             catch(e){}
-            imLiveInstance = new IMLiveInstance(
-                courseDetailReactive.courseTplId,
-                courseDetailReactive.imGroupId,
-                courseDetailReactive.playEndTime,
-                courseDetailReactive.isCloudStream?1:0,
-                getIMComment,
-            )               
+
+            // 课程、群组或播放窗口变更时，先完整退出旧评论 IM，再重建新会话。
+            await destroyCommentSessionCore()
+            await acquireExclusiveIMSession({
+                ownerId: commentSessionOwnerId,
+                scope: `S:${courseDetailReactive.courseTplId || courseDetailReactive.id}`,
+                release: async () => {
+                    await destroyCommentSessionCore({ releaseSession: false })
+                },
+            })
+
+            try{
+                imLiveInstance = new IMLiveInstance(
+                    courseDetailReactive.courseTplId,
+                    courseDetailReactive.imGroupId,
+                    courseDetailReactive.playEndTime,
+                    courseDetailReactive.isCloudStream?1:0,
+                    getIMComment,
+                )
+                activeCommentSessionKey = nextSessionKey
+            }
+            catch(error){
+                await releaseExclusiveIMSession(commentSessionOwnerId)
+                throw error
+            }
+
             if(courseDetailReactive.isMute){
                 createMessageError("当前禁言中")
                 isUserBlockedRef.value = true
             }
-            // stopGetCommentTimer()
-            // stopPushCommentPool()
             commentsPoolReactive.list = []
             commentsPoolReactive.courseId = courseDetailReactive.id
             eventsPoolListRef.value = []
             rawCommentsList = []
-            // initComment()
-        }
+        })
     }
-    onBeforeUnmount(()=>{
-        stopGetCommentTimer()
-        stopPushCommentPool()
-    })
-    watch(isKickedOutRef,(newVal)=>{
-        if(newVal){
-            imLiveInstance?.logout(true).then(()=>{
-                isKickedOutRef.value = false
-                console.log("isKickedOutRef");
-            })
-        }
-    })
-
     return {
         isUserBlockedRef,
         commentsPoolReactive,
         handleCommentSend,
         eventsPoolListRef,
         createCommentEvent,
-        isKickedOutRef,
+        destroyCommentSession,
         // initComment
     }
 

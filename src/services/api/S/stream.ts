@@ -17,6 +17,7 @@ const enum StreamApi {
     getLiveList = "/applet/live/getCourse",
     getLiveListV2 = "/applet/live/getCourseV2",
     getLiveDetail = "/applet/live/answerDetail",
+    getWebLiveDetail = "/applet/live/webAnswerDetail",
     answerQuestion = '/applet/answerQuestions',
     videoProcess = '/applet/anchorPoint/videoProcess',
     streamStatistics = "/applet/live/statistics",
@@ -370,6 +371,19 @@ export function getLiveDetail(id) {
     });
 }
 
+export function getWebCourseDetail(id) {
+    return JRequest.post<{
+        data: GetLiveDetailResponse
+        timestamp: string
+    }>({
+        url: sPlatformUrl(`${StreamApi.getWebLiveDetail}?id=${id}`),
+        requestConfig: {
+            isReturnRawResponse: true
+        }
+        // params:{}
+    });
+}
+
 
 
 export interface AnswerQuestionsParams {
@@ -478,7 +492,7 @@ export interface VideoProcessParams {
 }
 export interface NewVideoProcessParams {
     courseId: string,
-    playFlag: 2,
+    playFlag: 0 | 1 | 2,
     shareId: string,
     wxappEntityId: string,
     createBy: string,
@@ -494,7 +508,11 @@ export interface NewVideoProcessParams {
     periodPercent: number,
     periodInterval: number,
     courseType: 0 | 1,
-    lastPosition: number
+    lastPosition: number,
+    lastPositionSeconds?: number,
+    completionSeconds?: number,
+    liveStreamingStart?: string,
+    liveStreamingEnd?: string
 }
 
 // export function postVideoProcess(params:VideoProcessParams){
@@ -629,12 +647,34 @@ const enum StreamLuckBagApi {
     queryParticipantsCount = '/applet/lottery/queryParticipantsCount'
 }
 
-export function lotteryGet(courseTplId: string) {
+export interface LotteryGetParams {
+    courseTplId?: string | number
+    lotteryId?: string | number
+}
+
+export function lotteryGet(params: LotteryGetParams): ReturnType<typeof JRequest.get>
+export function lotteryGet(courseTplId: string | number): ReturnType<typeof JRequest.get>
+export function lotteryGet(paramsOrCourseTplId: LotteryGetParams | string | number) {
+    const params: Record<string, string | number> = {};
+
+    if (typeof paramsOrCourseTplId === 'object' && paramsOrCourseTplId !== null) {
+        const { courseTplId, lotteryId } = paramsOrCourseTplId;
+
+        if (courseTplId !== undefined && courseTplId !== null && `${courseTplId}`.trim()) {
+            params.courseTplId = courseTplId;
+        }
+
+        if (lotteryId !== undefined && lotteryId !== null && `${lotteryId}`.trim()) {
+            params.lotteryId = lotteryId;
+        }
+    }
+    else if (`${paramsOrCourseTplId}`.trim()) {
+        params.courseTplId = paramsOrCourseTplId as string | number;
+    }
+
     return JRequest.get({
         url: sPlatformUrl(StreamLuckBagApi.get),
-        params: {
-            courseTplId,
-        },
+        params,
         requestConfig: {
             isQueryParams: true
         }
@@ -685,11 +725,16 @@ export const enum CourseSignInTypeEnum {
 }
 
 export function courseSignIn(courseId: string, type: CourseSignInTypeEnum) {
+    return courseSignInWithCheckInId(courseId, type);
+}
+
+export function courseSignInWithCheckInId(courseId: string, type: CourseSignInTypeEnum, checkInId?: string) {
     return JRequest.get({
         url: sPlatformUrl(StreamApi.courseSignIn),
         params: {
             courseId,
-            type
+            type,
+            ...(checkInId ? { checkInId } : {})
         }
     });
 }

@@ -754,8 +754,8 @@ page {
 	}
 
 	.goodsInfo {
-		@include boxGeneral();
 		margin-bottom: 20rpx;
+		@include boxGeneral();
 
 		.goodsInfoTitle {
 			font-size: 32rpx;

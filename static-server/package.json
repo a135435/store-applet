@@ -1,0 +1,20 @@
+{
+  "name": "static-server",
+  "version": "1.0.0",
+  "description": "静态资源服务器 - 用于开发和测试",
+  "main": "index.js",
+  "scripts": {
+    "start": "node scripts/daemon.js",
+    "server": "node scripts/server.js",
+    "kill-port": "node scripts/kill-port.js",
+    "compress": "node ../scripts/compressStaticServerImages.js --input=./web/static --output=./web/static-compressed",
+    "compress:dry-run": "node ../scripts/compressStaticServerImages.js --input=./web/static --output=./web/static-compressed --dry-run"
+  },
+  "keywords": [
+    "static",
+    "server",
+    "development"
+  ],
+  "author": "",
+  "license": "MIT"
+}

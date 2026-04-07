@@ -1,6 +1,6 @@
-import TencentCloudChat, { type ChatSDK } from '@tencentcloud/lite-chat'
 // import TIMUploadPlugin from 'tim-upload-plugin';
 import { isArray, isFunction, isNullOrUnDef } from "@/utils/isUtils"
+import { loadIMSDK } from "@/utils/vendors/im-chat"
 
 import { IMServiceStatusEnum,IMNetworkStateEnum,IMLiveEventEnum } from "@/subPackages/S/services/api/IM"
 
@@ -11,8 +11,12 @@ export type SDKConfigType = {
     imGroupId:string;
 }
 
+type TencentCloudChatStatic = typeof import("@tencentcloud/lite-chat")["default"];
+type ChatSDK = ReturnType<TencentCloudChatStatic['create']>;
+
 export class IMSDK{
     private _instance:ChatSDK;
+    private _tim: TencentCloudChatStatic;
     // SDK初始化状态
     private IMS_status:{
         status:IMServiceStatusEnum
@@ -21,11 +25,18 @@ export class IMSDK{
     protected sdkConfig:SDKConfigType;
     /** 自定义事件方法 */
     private eventMap: Map<IMLiveEventEnum, Function[]>;
+    private boundHandlers: {
+        onSdkReady?: () => void
+        onSdkNotReady?: () => void
+        onMessageReceived?: (event: any) => void
+        onKickedOut?: () => void
+        onNetStateChange?: (event: any) => void
+    };
 
     constructor(sdkConfig?:SDKConfigType){
         if(sdkConfig?.imGroupId){
             this.sdkConfig = sdkConfig
-            this._initIM()
+            void this._initIM()
         }else{
             this.sdkConfig = {
                 imGroupId:'',
@@ -35,11 +46,13 @@ export class IMSDK{
             }  
         }
         this.eventMap = new Map()
+        this.boundHandlers = {}
     }
     /**初始化 */
     protected async _initIM(){
         this.IMS_status = { status: IMServiceStatusEnum.isNotReady };
-        this._instance = TencentCloudChat.create({ SDKAppID:this.sdkConfig.SDK_APP_ID })
+        this._tim = await loadIMSDK();
+        this._instance = this._tim.create({ SDKAppID:this.sdkConfig.SDK_APP_ID })
         // this._instance.registerPlugin({'tim-upload-plugin': TIMUploadPlugin})
         this.bindIMSDkEvent()
        await this.login(this.sdkConfig.userID,this.sdkConfig.userSig)
@@ -54,7 +67,7 @@ export class IMSDK{
             if(!this.sdkConfig.imGroupId){
                 return console.log("imGroupId为空");
             }
-            this.joinGroup(this.sdkConfig.imGroupId)
+            await this.joinGroup(this.sdkConfig.imGroupId)
         }
         catch(err){
             console.log('登录异常'+err); 
@@ -67,15 +80,28 @@ export class IMSDK{
 
     /**退出IM **/
     async logout(){
+        if (!this._tim || !this._instance) return;
         try{
-            this._instance.off(TencentCloudChat.EVENT.SDK_READY,()=>{} );
-            this._instance.off(TencentCloudChat.EVENT.SDK_NOT_READY,()=>{} );
-            this._instance.off(TencentCloudChat.EVENT.KICKED_OUT,()=>{} );
-            this._instance.off(TencentCloudChat.EVENT.MESSAGE_RECEIVED,()=>{});
-            this._instance.off(TencentCloudChat.EVENT.NET_STATE_CHANGE,()=>{});
+            // off 必须复用 on 时保存下来的同一引用，否则监听不会真正解绑。
+            if (this.boundHandlers.onSdkReady) {
+                this._instance.off(this._tim.EVENT.SDK_READY, this.boundHandlers.onSdkReady);
+            }
+            if (this.boundHandlers.onSdkNotReady) {
+                this._instance.off(this._tim.EVENT.SDK_NOT_READY, this.boundHandlers.onSdkNotReady);
+            }
+            if (this.boundHandlers.onKickedOut) {
+                this._instance.off(this._tim.EVENT.KICKED_OUT, this.boundHandlers.onKickedOut);
+            }
+            if (this.boundHandlers.onMessageReceived) {
+                this._instance.off(this._tim.EVENT.MESSAGE_RECEIVED, this.boundHandlers.onMessageReceived);
+            }
+            if (this.boundHandlers.onNetStateChange) {
+                this._instance.off(this._tim.EVENT.NET_STATE_CHANGE, this.boundHandlers.onNetStateChange);
+            }
             await this._instance.destroy();
             // 清除自定义监听事件
             this.eventMap.clear();
+            this.boundHandlers = {}
             this._instance = null
         }
         catch(err){
@@ -105,7 +131,7 @@ export class IMSDK{
         const JSONConData = JSON.stringify(data);
         const message = this._instance.createCustomMessage({
             to: toId?toId:this.sdkConfig.imGroupId,
-            conversationType: type?type:TencentCloudChat.TYPES.CONV_GROUP,
+            conversationType: type?type:this._tim.TYPES.CONV_GROUP,
             payload: {
                 data: JSONConData,
                 description: '',
@@ -122,25 +148,31 @@ export class IMSDK{
 
     /**初始事件监听 */
     private bindIMSDkEvent(){
-        this._instance.on(TencentCloudChat.EVENT.SDK_READY,()=>{
+        this.boundHandlers.onSdkReady = ()=>{
             this.IMS_status.status = IMServiceStatusEnum.Ready
             this.emits(IMLiveEventEnum.SDK_READY);
-        } );
-        this._instance.on(TencentCloudChat.EVENT.SDK_NOT_READY,()=>{
+        };
+        this.boundHandlers.onSdkNotReady = ()=>{
             this.IMS_status.status = IMServiceStatusEnum.isNotReady
             this.emits(IMLiveEventEnum.SDK_NOT_READY);
-        } );
-        this._instance.on(TencentCloudChat.EVENT.MESSAGE_RECEIVED,(event)=>{
+        };
+        this.boundHandlers.onMessageReceived = (event)=>{
             this.emits(IMLiveEventEnum.MESSAGE_RECEIVED, [event.data]);
-        });
-        this._instance.on(TencentCloudChat.EVENT.KICKED_OUT,(event)=>{
+        };
+        this.boundHandlers.onKickedOut = ()=>{
             this.emits(IMLiveEventEnum.KICKED_OUT);
-        });
-        this._instance.on(TencentCloudChat.EVENT.NET_STATE_CHANGE, (event: any) => {
-            const state  = event.data.state === TencentCloudChat.TYPES.NET_STATE_DISCONNECTED ? IMNetworkStateEnum.NET_STATE_DISCONNECTED 
-            : event.data.state === TencentCloudChat.TYPES.NET_STATE_CONNECTED ? IMNetworkStateEnum.NET_STATE_CONNECTED:'';
+        };
+        this.boundHandlers.onNetStateChange = (event: any) => {
+            const state  = event.data.state === this._tim.TYPES.NET_STATE_DISCONNECTED ? IMNetworkStateEnum.NET_STATE_DISCONNECTED 
+            : event.data.state === this._tim.TYPES.NET_STATE_CONNECTED ? IMNetworkStateEnum.NET_STATE_CONNECTED:'';
             this.emits(IMLiveEventEnum.NET_STATE_CHANGE, [state]);
-        });
+        };
+
+        this._instance.on(this._tim.EVENT.SDK_READY, this.boundHandlers.onSdkReady);
+        this._instance.on(this._tim.EVENT.SDK_NOT_READY, this.boundHandlers.onSdkNotReady);
+        this._instance.on(this._tim.EVENT.MESSAGE_RECEIVED, this.boundHandlers.onMessageReceived);
+        this._instance.on(this._tim.EVENT.KICKED_OUT, this.boundHandlers.onKickedOut);
+        this._instance.on(this._tim.EVENT.NET_STATE_CHANGE, this.boundHandlers.onNetStateChange);
     }
     /** 添加事件监听 */
     on(event:IMLiveEventEnum,callback:Function){
@@ -165,7 +197,9 @@ export class IMSDK{
           else{
               if(isArray(_temp)){
                   const index = _temp.findIndex(item=>item===callback)
-                  index && _temp.splice(index,1)
+                  if(index !== -1){
+                      _temp.splice(index,1)
+                  }
                   this.eventMap.set(event,_temp)
               }
               else{

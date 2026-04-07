@@ -53,6 +53,16 @@ export class Request {
     uni.addInterceptor("request", {
       invoke: (args) => {
         try {
+          const requestConfig = args.requestConfig || {};
+          const url = String(args.url || "");
+
+          args.requestConfig = requestConfig;
+          args.header = args.header || {};
+
+          if (requestConfig.skipInterceptors) {
+            return;
+          }
+
           const userStore = useUserInfoStoreWithoutSetup();
           const sUserStore = useUserStoreWithoutSetup()
           const _token = userStore.token;
@@ -60,26 +70,33 @@ export class Request {
           const dpPrefix = getDPPrefix()
           const dpCosDomain = dpCosDomainfix()
           const sPrefix = getSPlatformPrefix()
-          console.log(args.requestConfig)
-          if (!args.requestConfig.withToken) {
-            if(args.url.includes('/FEstoreToken')){
+          const isAbsoluteUrl = /^https?:\/\//i.test(url);
+          const isBasicPlatformUrl = url.includes(basicPrefix);
+          const isSPlatformUrl = url.includes(sPrefix);
+          const isDpPlatformUrl = url.includes(dpPrefix);
+          const isDpCosDomainUrl = url.includes(dpCosDomain);
+          const isInternalUrl = isBasicPlatformUrl || isSPlatformUrl || isDpPlatformUrl || isDpCosDomainUrl;
+
+          console.log(requestConfig)
+          if (!requestConfig.withToken && (!isAbsoluteUrl || isInternalUrl)) {
+            if(url.includes('/FEstoreToken')){
               args.header[import.meta.env.VITE_TOKEN_NAME] = _token;
               args.url = args.url.replace('/FEstoreToken','')
             }
-            else if(args.url.includes(sPrefix) || args.requestConfig.isSgToken){
+            else if(url.includes(sPrefix) || requestConfig.isSgToken){
               args.header[import.meta.env.VITE_TOKEN_NAME] = sUserStore.token;
             }
             else{
               args.header[import.meta.env.VITE_TOKEN_NAME] = _token;
             }
           }
-          if (isObject(args.requestConfig.extendHeaders)) {
+          if (isObject(requestConfig.extendHeaders)) {
             args.header = {
               ...args.header,
-              ...args.requestConfig.extendHeaders,
+              ...requestConfig.extendHeaders,
             };
           }
-          if (!args.url.includes(basicPrefix) &&!args.url.includes(sPrefix) && !args.url.includes(dpPrefix) && !args.url.includes(dpCosDomain) ) {
+          if (!isAbsoluteUrl && !isInternalUrl) {
             args.url = `${this.options.baseUrl}${args.url}`;
           }
         } catch (e) {

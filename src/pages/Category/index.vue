@@ -309,7 +309,7 @@ const onBeforeChange = (event)=>{
 	}
 }
 
-:deep .van-search {
+:deep(.van-search) {
 	padding: 0 !important;
 }
 

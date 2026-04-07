@@ -1,7 +1,7 @@
 <template>
       <view class="WX-offical-status-wrapper">
-        <img :src='transformMinioSrc(wxInfo.wxappImg as string)'>
-        <span>{{ wxInfo.name || '-' }}</span>
+        <img class="share-img" :src='transformMinioSrc(wxInfo.wxappImg as string)'>
+        <span class="status-text">{{ wxInfo.name || '-' }}</span>
         <van-button 
             round 
             size="mini" 
@@ -54,12 +54,12 @@ onMounted(()=>{
         display: flex;
         align-items: center;
         padding:5px;
-        img{
+        .share-img{
             width: 30px;
             height: 30px;
             border-radius: 50%;
         }
-        span{
+        .status-text{
             text-align: center;
             padding-left:10px;
         }

@@ -29,7 +29,7 @@ export const S:RoutesMap = {
         }
     },
     [RouteName.Signup]:{
-        "path": "subPackages/S/Signup/index",
+        "path": "subPackages/S/SignUp/index",
         "style": {
             "navigationBarTitleText": "用户注册",
             "enablePullDownRefresh": false,

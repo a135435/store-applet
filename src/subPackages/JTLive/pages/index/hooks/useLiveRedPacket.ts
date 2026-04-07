@@ -1,0 +1,434 @@
+/**
+ * @module pages/index/hooks/useLiveRedPacket
+ * @description useLiveRedPacket 功能模块
+ * @author JTLive Team
+ * @date 2026-04-06
+ *
+ * @description
+ * useLiveRedPacket 相关功能
+ */
+
+import type { Ref } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { hbCountdownRequestPost, receiveTimeHbRequestPost } from '@/services/api/S/stream'
+import { CourseStatusEnum } from '@/subPackages/JTLive/types/course'
+import { RoleTypeEnum } from '@/subPackages/JTLive/types/role'
+import type { JTLiveRedPacketItem } from '@/subPackages/JTLive/types/marketing'
+import type { JTLiveCourseDetail, JTLiveRoomConfig } from '@/subPackages/JTLive/types/room'
+
+interface UseLiveRedPacketOptions {
+  courseStatus: Ref<CourseStatusEnum>
+  isCourseEnded: Ref<boolean>
+  watchedSeconds: Ref<number>
+  rewardPopupBlocked: Ref<boolean>
+  liveRoomConfigReactive: JTLiveRoomConfig
+  liveCourseDetailReactive: JTLiveCourseDetail
+  flushWatchProgress: () => Promise<void>
+  ensureCompletionReward: () => Promise<void>
+}
+
+function normalizeNumber(value: unknown) {
+  const result = Number(value || 0)
+  return Number.isFinite(result) ? result : 0
+}
+
+function createPacketKey(packet: JTLiveRedPacketItem) {
+  return [
+    packet.hbType,
+    packet.hbReceiveTime,
+    packet.money,
+    packet.point,
+    packet.completePoint,
+    packet.completeDay,
+    packet.tplLevelId,
+  ].join('_')
+}
+
+function formatCountdownLabel(seconds: number) {
+  const normalized = Math.max(0, Math.floor(seconds))
+  const minutes = Math.floor(normalized / 60)
+  const remainSeconds = normalized % 60
+  return `${String(minutes).padStart(2, '0')}:${String(remainSeconds).padStart(2, '0')}`
+}
+
+function hasReward(item: JTLiveRedPacketItem) {
+  return item.money > 0 || item.point > 0 || item.completePoint > 0
+}
+
+function normalizeRedPacketList(list: any[]) {
+  if (!Array.isArray(list)) {
+    return []
+  }
+
+  return list
+    .map((item): JTLiveRedPacketItem => ({
+      isAvailability: normalizeNumber(item?.isAvailability) === 1 ? 1 : 0,
+      hbType: normalizeNumber(item?.hbType),
+      hbReceiveTime: normalizeNumber(item?.hbReceiveTime),
+      money: normalizeNumber(item?.money),
+      point: normalizeNumber(item?.point),
+      completePoint: normalizeNumber(item?.completePoint),
+      completeDay: normalizeNumber(item?.completeDay),
+      tplLevelId: item?.tplLevelId == null ? '' : String(item.tplLevelId),
+    }))
+    .filter(item => item.isAvailability === 1 && hasReward(item))
+    .sort((prev, next) => prev.hbReceiveTime - next.hbReceiveTime)
+}
+
+export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
+  const {
+    courseStatus,
+    isCourseEnded,
+    watchedSeconds,
+    rewardPopupBlocked,
+    liveRoomConfigReactive,
+    liveCourseDetailReactive,
+    flushWatchProgress,
+    ensureCompletionReward,
+  } = options
+
+  const showRedPacketPopup = ref(false)
+  const isRedPacketLoading = ref(false)
+  const redPacketErrorMessage = ref('')
+  const redPacketList = ref<JTLiveRedPacketItem[]>([])
+  const currentRedPacketIndex = ref(0)
+  const syncedWatchSeconds = ref(0)
+  const hasLoaded = ref(false)
+  const hasActivatedFlow = ref(false)
+  let nextPacketTimer: ReturnType<typeof setTimeout> | null = null
+
+  const issuedPacketKeys = new Set<string>()
+  const presentedPacketKeys = new Set<string>()
+
+  const isRedPacketEnabled = computed(() => {
+    return liveRoomConfigReactive.roleType === RoleTypeEnum.Member
+      && courseStatus.value === CourseStatusEnum.success
+      && !isCourseEnded.value
+      && !!liveCourseDetailReactive.id
+  })
+
+  const currentRedPacket = computed(() => {
+    return redPacketList.value[currentRedPacketIndex.value] || null
+  })
+
+  const currentRedPacketKey = computed(() => {
+    return currentRedPacket.value ? createPacketKey(currentRedPacket.value) : ''
+  })
+
+  const currentWatchSeconds = computed(() => {
+    return Math.max(
+      normalizeNumber(syncedWatchSeconds.value),
+      normalizeNumber(watchedSeconds.value),
+    )
+  })
+
+  const redPacketRemainingSeconds = computed(() => {
+    if (!currentRedPacket.value) {
+      return 0
+    }
+
+    return Math.max(0, Math.ceil(currentRedPacket.value.hbReceiveTime - currentWatchSeconds.value))
+  })
+
+  const showRedPacketEntry = computed(() => {
+    return isRedPacketEnabled.value && !!currentRedPacket.value
+  })
+
+  const redPacketEntryLabel = computed(() => {
+    if (!currentRedPacket.value) {
+      return '红包'
+    }
+
+    if (redPacketRemainingSeconds.value > 0) {
+      return formatCountdownLabel(redPacketRemainingSeconds.value)
+    }
+
+    if (currentRedPacket.value.money > 0) {
+      return '拆红包'
+    }
+
+    return '查看奖励'
+  })
+
+  const redPacketStatusTitle = computed(() => {
+    if (!currentRedPacket.value) {
+      return '观看奖励'
+    }
+
+    if (redPacketRemainingSeconds.value > 0) {
+      return currentRedPacket.value.money > 0 ? '红包解锁中' : '积分解锁中'
+    }
+
+    return currentRedPacket.value.money > 0 ? '红包已到账' : '积分已到账'
+  })
+
+  const redPacketStatusText = computed(() => {
+    if (!currentRedPacket.value) {
+      return '当前暂无可领取的观看奖励'
+    }
+
+    if (redPacketRemainingSeconds.value > 0) {
+      return currentRedPacket.value.money > 0
+        ? `继续观看 ${redPacketRemainingSeconds.value} 秒后，红包将自动发放`
+        : `继续观看 ${redPacketRemainingSeconds.value} 秒后，积分奖励将自动发放`
+    }
+
+    if (currentRedPacket.value.money > 0) {
+      return '红包会稍后发放到微信零钱，请留意查收'
+    }
+
+    return '积分奖励已到账，可在个人中心或商城查看'
+  })
+
+  function clearNextPacketTimer() {
+    if (!nextPacketTimer) {
+      return
+    }
+
+    clearTimeout(nextPacketTimer)
+    nextPacketTimer = null
+  }
+
+  function resetRedPacketState() {
+    clearNextPacketTimer()
+    showRedPacketPopup.value = false
+    isRedPacketLoading.value = false
+    redPacketErrorMessage.value = ''
+    redPacketList.value = []
+    currentRedPacketIndex.value = 0
+    syncedWatchSeconds.value = 0
+    hasLoaded.value = false
+    hasActivatedFlow.value = false
+    issuedPacketKeys.clear()
+    presentedPacketKeys.clear()
+  }
+
+  async function activateRedPacketFlow(force = false) {
+    if (!force && hasActivatedFlow.value) {
+      return
+    }
+
+    hasActivatedFlow.value = true
+
+    if (!isRedPacketEnabled.value) {
+      return
+    }
+
+    await loadRedPacketList(force)
+  }
+
+  async function loadRedPacketList(force = false) {
+    if (!isRedPacketEnabled.value) {
+      resetRedPacketState()
+      return
+    }
+
+    if (hasLoaded.value && !force) {
+      return
+    }
+
+    isRedPacketLoading.value = true
+    redPacketErrorMessage.value = ''
+
+    try {
+      const response: any = await hbCountdownRequestPost({
+        data: {
+          courseId: liveCourseDetailReactive.id,
+          playType: liveCourseDetailReactive.playType,
+        },
+      })
+
+      syncedWatchSeconds.value = Math.max(
+        normalizeNumber(response?.watchTime),
+        normalizeNumber(watchedSeconds.value),
+      )
+      redPacketList.value = normalizeRedPacketList(response?.hbTimeInfoList)
+      currentRedPacketIndex.value = 0
+      hasLoaded.value = true
+    }
+    catch (error) {
+      redPacketList.value = []
+      currentRedPacketIndex.value = 0
+      hasLoaded.value = false
+      redPacketErrorMessage.value = error instanceof Error ? error.message : '红包奖励加载失败'
+      console.error('[useLiveRedPacket] 红包奖励加载失败:', error)
+    }
+    finally {
+      isRedPacketLoading.value = false
+    }
+  }
+
+  async function issueCurrentRedPacket(packet: JTLiveRedPacketItem, packetKey: string) {
+    if (issuedPacketKeys.has(packetKey)) {
+      return
+    }
+
+    issuedPacketKeys.add(packetKey)
+
+    try {
+      if (packet.hbType === 1) {
+        await ensureCompletionReward()
+        return
+      }
+
+      if (packet.hbType === 2 || Number(packet.tplLevelId || 0) > 0) {
+        try {
+          await flushWatchProgress()
+        }
+        catch (error) {
+          console.warn('[useLiveRedPacket] 红包发放前同步观看进度失败:', error)
+        }
+
+        await receiveTimeHbRequestPost({
+          data: {
+            courseId: liveCourseDetailReactive.id,
+            tplLevelId: packet.tplLevelId || undefined,
+          },
+        })
+      }
+    }
+    catch (error) {
+      console.error('[useLiveRedPacket] 红包奖励发放请求失败:', error)
+    }
+  }
+
+  async function activateCurrentRedPacket() {
+    const packet = currentRedPacket.value
+    const packetKey = currentRedPacketKey.value
+
+    if (!packet || !packetKey) {
+      return
+    }
+
+    await issueCurrentRedPacket(packet, packetKey)
+
+    if (rewardPopupBlocked.value || presentedPacketKeys.has(packetKey)) {
+      return
+    }
+
+    presentedPacketKeys.add(packetKey)
+    showRedPacketPopup.value = true
+  }
+
+  function moveToNextRedPacket() {
+    clearNextPacketTimer()
+    showRedPacketPopup.value = false
+
+    if (!currentRedPacket.value) {
+      return
+    }
+
+    currentRedPacketIndex.value += 1
+  }
+
+  function scheduleNextRedPacket(delay = 500) {
+    showRedPacketPopup.value = false
+
+    if (!currentRedPacket.value) {
+      clearNextPacketTimer()
+      return
+    }
+
+    clearNextPacketTimer()
+    nextPacketTimer = setTimeout(() => {
+      nextPacketTimer = null
+      currentRedPacketIndex.value += 1
+    }, delay)
+  }
+
+  async function openRedPacketPopup() {
+    if (!isRedPacketEnabled.value) {
+      return
+    }
+
+    clearNextPacketTimer()
+    await activateRedPacketFlow()
+    await loadRedPacketList()
+
+    if (!currentRedPacket.value) {
+      uni.showToast({
+        title: redPacketErrorMessage.value || '当前暂无红包奖励',
+        icon: 'none',
+      })
+      return
+    }
+
+    showRedPacketPopup.value = true
+  }
+
+  function closeRedPacketPopup() {
+    if (!currentRedPacket.value) {
+      showRedPacketPopup.value = false
+      return
+    }
+
+    if (redPacketRemainingSeconds.value > 0) {
+      showRedPacketPopup.value = false
+      return
+    }
+
+    scheduleNextRedPacket()
+  }
+
+  function hideRedPacketPopup() {
+    clearNextPacketTimer()
+    showRedPacketPopup.value = false
+  }
+
+  function setRedPacketPopupVisible(value: boolean) {
+    if (!value) {
+      closeRedPacketPopup()
+      return
+    }
+
+    void openRedPacketPopup()
+  }
+
+  watch(
+    () => [
+      liveCourseDetailReactive.id,
+      liveCourseDetailReactive.playType,
+      liveRoomConfigReactive.roleType,
+      courseStatus.value,
+      isCourseEnded.value,
+    ],
+    () => {
+      resetRedPacketState()
+    },
+    { immediate: true },
+  )
+
+  watch(
+    () => ([
+      currentRedPacketKey.value,
+      redPacketRemainingSeconds.value,
+      rewardPopupBlocked.value,
+    ] as const),
+    ([packetKey, remainingSeconds, blocked]) => {
+      if (!packetKey || remainingSeconds > 0 || blocked) {
+        return
+      }
+
+      void activateCurrentRedPacket()
+    },
+    { immediate: true },
+  )
+
+  return {
+    showRedPacketEntry,
+    redPacketEntryLabel,
+    showRedPacketPopup,
+    isRedPacketLoading,
+    redPacketErrorMessage,
+    currentRedPacket,
+    redPacketRemainingSeconds,
+    redPacketStatusTitle,
+    redPacketStatusText,
+    activateRedPacketFlow,
+    loadRedPacketList,
+    openRedPacketPopup,
+    closeRedPacketPopup,
+    hideRedPacketPopup,
+    setRedPacketPopupVisible,
+  }
+}

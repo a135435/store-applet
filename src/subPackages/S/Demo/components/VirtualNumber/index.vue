@@ -2,23 +2,23 @@
     <view>
         <template v-if="courseMinVirtualNum && courseMaxVirtualNum">
             <view v-if="props.displayUserInfo" class="virtual-number-userInfo-wrapper">
-                <img class='avatar' :src="userStore.userInfo.avatarImg" alt="">
+                <img class='share-img avatar' :src="userStore.userInfo.avatarImg" alt="">
                 <view class="info-wrapper">
                     <p class="nick-name">{{ userStore.userInfo.name }}</p>
                     <view class="virtual-number">
-                        <img :src="PopularitySrc" alt="">
+                        <img class="share-img" :src="PopularitySrc" alt="">
                         <p class="count">{{ randomUserCountRef }}</p>
                     </view>
                 </view>
                
             </view>
             <view v-else-if="props.text" class="virtual-number-text-wrapper">
-                <img :src="PopularitySrc" alt="">
+                <img class="share-img" :src="PopularitySrc" alt="">
                 <p>在线人数·</p>
                 <p class="count">{{ randomUserCountRef }}</p>
             </view>
             <view v-else class='virtual-number-wrapper'>
-                <img :src="PopularitySrc" alt="">
+                <img class="share-img" :src="PopularitySrc" alt="">
                 <p>在线人数</p>
                 <p class="count">{{ randomUserCountRef }}</p>
             </view>
@@ -67,7 +67,7 @@ import { useCourseVirtualNumber } from "./hooks/useCourseVirtualNumber";
         background: rgba(0,0,0,0.6);
         border-radius: 100px;
         padding: 0px 6px;
-        img{
+        .share-img{
             height: 14px;
             margin-right: 4px;
         }
@@ -83,7 +83,7 @@ import { useCourseVirtualNumber } from "./hooks/useCourseVirtualNumber";
         @height:14px;
         display: inline-flex;
         align-items: center;
-        img{
+        .share-img{
             height: @height;
             margin-right: 4px;
         }
@@ -126,7 +126,7 @@ import { useCourseVirtualNumber } from "./hooks/useCourseVirtualNumber";
                 width: 100%;
                 font-size:10px;
                 align-items: center;
-                img{
+                .share-img{
                     height: 14px;
                 }
             }

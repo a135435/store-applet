@@ -170,7 +170,7 @@ import PrimaryFooterBgSrc from "@/static/images/popup/newPopup/primary-bottom.pn
 import WarmingFooterBgSrc from "@/static/images/popup/newPopup/warming-bottom.png";
 import PrimaryMiddleBgSrc from "@/static/images/popup/newPopup/primary-middle.png";
 import WarmingMiddleBgSrc from "@/static/images/popup/newPopup/warming-middle.png";
-import { JPopupNoticeTypeEnum } from "./type";
+import { JPopupNoticeTypeEnum } from "../JPopupNotice/type";
 import dayjs from "dayjs";
 import { useUserStore } from "@/stores/S/user";
 import { parseUrlParams } from "@/utils/S/http/urlUtils";
@@ -324,7 +324,7 @@ function openQRCodeModal(src: string) {
   bottom: -60px;
   left: 50%;
   transform: translateX(-50%);
-  img {
+  .share-img {
     width: 100%;
     height: 100%;
   }

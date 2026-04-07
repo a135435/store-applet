@@ -117,6 +117,12 @@ const isNoStock = (skuList) => {
     .goodsInfo {
         padding: 16rpx;
         box-sizing: border-box;
+        // CSS 变量声明移到嵌套规则之前，避免 SCSS 弃用警告
+        --info-color-gradient:#ECF5FF;
+        --button-info-background-color:var(--error-color-gradient);
+        --button-info-border-color:var(--error-color-gradient);
+        --button-info-color:var(--error-color-fill-color);
+
         .goodsName {
             box-sizing: border-box;
             margin-bottom: 16rpx;
@@ -144,13 +150,8 @@ const isNoStock = (skuList) => {
                 color: #999999;
                 font-size: 24rpx;
             }
-            
-        }
 
-        --info-color-gradient:#ECF5FF;
-        --button-info-background-color:var(--error-color-gradient);
-        --button-info-border-color:var(--error-color-gradient);
-        --button-info-color:var(--error-color-fill-color);
+        }
 
     }
 }

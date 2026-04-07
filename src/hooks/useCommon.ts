@@ -1,5 +1,6 @@
 import { ref, computed } from "vue";
-import { useRectInfo } from "@/hooks";
+// 直接导入，避免循环依赖：hooks/index -> useCommon -> hooks/index
+import useRectInfo from "./useRectInfo";
 import { isString } from "@/utils/isUtils";
 import {
   navigateBack,
