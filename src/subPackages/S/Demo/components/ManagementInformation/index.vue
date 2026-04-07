@@ -10,8 +10,8 @@
 				</view>
 			</view>
 		</view>
-		<view class="manager-info-icon-wrapper">
-			<img :src="ManagementInfoBtn" alt="" class="manager-info-icon" @click.stop="handleOpenManagementInfo"/>
+		<view class="manager-info-icon-wrapper" @click.stop="handleOpenManagementInfo">
+			<img :src="ManagementInfoBtn" alt="" class="manager-info-icon"/>
 			<text class="manage-info-text">经营信息</text>
 		</view>
 	</view>
