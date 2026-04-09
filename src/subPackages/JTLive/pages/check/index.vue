@@ -55,7 +55,7 @@ import { checkMemberLoginBan } from "@/utils/S/memberLoginBanUtils"
 import { DPScene } from "@/services/api/S/dp"
 import { useJTLiveLogin } from "@/subPackages/JTLive/hooks/useJTLiveLogin"
 import { RoleTypeEnum } from "@/subPackages/JTLive/types/role"
-import { isShortLinkState, isWebCourseState } from "@/subPackages/JTLive/utils/state"
+import { isShortLinkState, isWebCourseState } from "@/utils/JTLive/state"
 
 const { sgLogin, handleAfterLogin, getStoreToken, isShowCourseDetailRef } = useJTLiveLogin()
 const errorInfoRef = ref<string | null>('正在加载中...')

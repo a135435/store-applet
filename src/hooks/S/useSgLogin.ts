@@ -20,6 +20,7 @@ import { accountLogin } from "@/services/api/account";
 import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user";
 import { randomSleep } from "@/utils/S/commonUtils";
 import { afterLogin } from "@/utils/S/accountUtils";
+import { isWebCourseState } from "@/utils/JTLive/state";
 import { ref } from "vue";
 const isShowCourseDetailRef = ref(false)
 export function useSgLogin() {
@@ -232,8 +233,25 @@ export function useSgLogin() {
         //   return
         // }
         if (userStore.officialState.courseDto && userStore.officialState.courseDto.playType == 1) {
+          const courseDto = userStore.officialState.courseDto || {}
+          const actualState = userStore.officialState.state
+          const state = isWebCourseState(actualState)
+            ? actualState
+            : userStore.miniProgramState
+          const liveId = courseDto.id
+
+          if (!state && !liveId) {
+            uni.showToast({
+              title: '直播参数缺失，请重试',
+              icon: "none",
+            });
+            errorInfoRef.value = '直播参数缺失，请重试';
+            return
+          }
+
           navigateTo({
-            url: RouteName.StoreLive,
+            url: RouteName.JTLive,
+            props: state ? { state } : { liveId },
           });
         } else if ((userStore.userInfo.dealerId && userStore.userInfo.groupMgrId && userStore.userInfo.groupMgrId !== '1000') || isAllowDrainageFlag) {
           navigateTo({

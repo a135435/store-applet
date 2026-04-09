@@ -45,7 +45,7 @@ import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user"
 import { randomSleep } from "@/utils/S/commonUtils"
 import { afterLogin } from "@/utils/S/accountUtils"
 import { ref } from "vue"
-import { isWebCourseState } from "@/subPackages/JTLive/utils/state"
+import { isWebCourseState } from "@/utils/JTLive/state"
 
 const isShowCourseDetailRef = ref(false)
 

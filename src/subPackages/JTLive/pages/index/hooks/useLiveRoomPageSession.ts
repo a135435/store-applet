@@ -17,7 +17,7 @@ import { ref } from 'vue'
 import { onHide, onLoad, onShareAppMessage, onShow, onUnload } from '@dcloudio/uni-app'
 import { useUserStoreWithoutSetup } from '@/stores/S/user'
 import type { LiveInfo } from '@/subPackages/JTLive/services/api/live'
-import { isWebCourseState } from '@/subPackages/JTLive/utils/state'
+import { isWebCourseState } from '@/utils/JTLive/state'
 
 interface InitialParams {
   liveId: string

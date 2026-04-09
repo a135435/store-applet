@@ -16,7 +16,7 @@ import { reactive } from 'vue'
 import { SystemVarEnum } from '@/enum/S/systemVar'
 import { getSystemVarValueByList, getUserIpInfo } from '@/services/api/S/system'
 import { getActualState, getOfficialState, refreshUserInfo } from '@/services/api/S/account'
-import { getLiveDetail, getWatchSeconds, getWebCourseDetail } from '@/services/api/S/stream'
+import { getLiveDetail, getWatchSeconds } from '@/services/api/S/stream'
 import { useUserStoreWithoutSetup } from '@/stores/S/user'
 import { createCacheStorage } from '@/utils/cache/storage'
 import { getRandomValByRange } from '@/utils/S/commonUtils'
@@ -33,7 +33,7 @@ import type {
 } from '@/subPackages/JTLive/types/room'
 import { useLocalTimeCalibration } from '@/subPackages/JTLive/hooks/useLocalTimeCalibration'
 import { normalizeQuestionList, resolveQuestionTriggerSeconds } from '@/subPackages/JTLive/utils/question'
-import { isShortLinkState, isWebCourseState } from '@/subPackages/JTLive/utils/state'
+import { isShortLinkState, isWebCourseState } from '@/utils/JTLive/state'
 
 function convertToISO8601CST(dateTimeString: string) {
   if (!dateTimeString)
@@ -545,7 +545,7 @@ export function useLiveBootstrap() {
 
     const webCourseState = isWebCourseState(state) ? toSafeString(state).trim() : ''
     const rawData: any = webCourseState
-      ? await getWebCourseDetail(webCourseState)
+      ? await getLiveDetail(webCourseState)
       : await getLiveDetail(courseId)
     const resp = rawData?.data || {}
 

@@ -31,6 +31,7 @@ import { ref, computed } from 'vue';
 import { useUserStoreWithoutSetup } from '@/stores/S/user';
 import { navigateTo } from '@/routes/utils/navigateUtils';
 import { RouteName } from '@/routes/enums/routeNameEnum';
+import { isWebCourseState } from '@/utils/JTLive/state';
 import uploadImgSrc from "@/static/images/user/upload.png"
 import { createCacheStorage } from "@/utils/cache/storage";
 import { CacheConfig } from "@/utils/S/cache/config";
@@ -168,8 +169,24 @@ const handleWatch = async () => {
 
 const getGoto = () => {
   if (isStoreLive.value) {
+    const courseDto = userStore.officialState.courseDto || {}
+    const actualState = userStore.officialState.state
+    const state = isWebCourseState(actualState)
+      ? actualState
+      : userStore.miniProgramState
+    const liveId = courseDto.id
+
+    if (!state && !liveId) {
+      uni.showToast({
+        title: '直播参数缺失，请重试',
+        icon: "none",
+      });
+      return
+    }
+
     navigateTo({
-      url: RouteName.StoreLive,
+      url: RouteName.JTLive,
+      props: state ? { state } : { liveId },
     });
   } else if (isDemo.value) {
     navigateTo({

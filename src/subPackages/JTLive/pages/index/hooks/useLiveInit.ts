@@ -11,6 +11,9 @@
  */
 
 import { onBeforeUnmount, ref } from 'vue'
+import { RouteName } from '@/routes/enums/routeNameEnum'
+import { redirectTo } from '@/routes/utils/navigateUtils'
+import { useUserStoreWithoutSetup } from '@/stores/S/user'
 import { useIMConnect } from './useIMConnect'
 import { usePlayerControl } from './usePlayerControl'
 import { useLiveBootstrap, getJTLiveStatusMessage } from './useLiveBootstrap'
@@ -44,7 +47,13 @@ function toTimestamp(value: string) {
   return Number.isNaN(timestamp) ? 0 : timestamp
 }
 
+// redirectTo 成功后当前页面会被替换，这里用一个永不 resolve 的 Promise 中断后续初始化流程。
+function waitForRedirect(): Promise<never> {
+  return new Promise(() => {})
+}
+
 export function useLiveInit() {
+  const socialUserStore = useUserStoreWithoutSetup()
   const {
     initIM,
     disconnectIM,
@@ -93,6 +102,53 @@ export function useLiveInit() {
   const isCourseEnded = ref(false)
   let cleanupPromise: Promise<void> | null = null
   let hasEnteredRoom = false
+
+  // 直达 JTLive index 且登录态失效时，优先复用当前入口携带的 state，其次再回退到与当前 liveId 对得上的缓存 state。
+  function resolveLoginEntryState(
+    liveId: string,
+    extraParams?: {
+      courseTplId?: string
+      imGroupId?: string
+      endTime?: string
+      state?: string
+    },
+  ) {
+    const explicitState = String(extraParams?.state || '').trim()
+    if (explicitState) {
+      return explicitState
+    }
+
+    const cachedCourseId = String(socialUserStore.officialState?.courseDto?.id || '').trim()
+    const currentLiveId = String(liveId || '').trim()
+    const canUseCachedState = !currentLiveId || !cachedCourseId || cachedCourseId === currentLiveId
+    if (!canUseCachedState) {
+      return ''
+    }
+
+    return String(
+      socialUserStore.officialState?.state
+        || socialUserStore.miniProgramState
+        || '',
+    ).trim()
+  }
+
+  // 未登录但还能确定入口 state 时，统一回到 JTLiveCheck 补登录，避免 index 页直接初始化失败。
+  async function redirectToLoginCheck(entryState: string) {
+    if (!entryState) {
+      return false
+    }
+
+    initStatus.value = 'idle'
+    errorMessage.value = null
+    hideInitLoading()
+
+    await redirectTo({
+      url: RouteName.JTLiveCheck,
+      props: { state: entryState },
+    })
+
+    return true
+  }
 
   function handleUserKickedOut(event?: { content?: string }) {
     businessMessage.value = event?.content || '您已被移出当前直播间'
@@ -183,7 +239,13 @@ export function useLiveInit() {
       console.log('[useLiveInit] 开始初始化直播间:', liveId, '额外参数:', extraParams)
 
       if (!isLoggedIn.value) {
-        throw new Error('请先登录')
+        const entryState = resolveLoginEntryState(liveId, extraParams)
+        // 分享回流或缓存恢复时可能直接落到 index 页，这里先回跳承接页补登录，再继续进入直播间。
+        if (await redirectToLoginCheck(entryState)) {
+          return await waitForRedirect()
+        }
+
+        throw new Error('登录状态已失效，请从直播链接重新进入')
       }
 
       console.log('[useLiveInit] 获取系统变量...')

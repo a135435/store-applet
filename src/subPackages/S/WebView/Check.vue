@@ -21,6 +21,7 @@ import { accountLogin } from '@/services/api/account';
 import { ref, onMounted, nextTick } from "vue";
 import {
   getWXUserInfo,
+  type GetUserInfoParams,
   isAllowDrainage,
   getOfficialState,
   refreshUserInfo,
@@ -169,7 +170,7 @@ onLoad(async (options) => {
                 //     stateType: 'course',
                 //     state: userStore.officialState.state
                 // }
-                const loginParams = {
+                const loginParams: GetUserInfoParams = {
                     type: 'wx',
                     appId: userStore.officialState.appId,
                     code: code,
