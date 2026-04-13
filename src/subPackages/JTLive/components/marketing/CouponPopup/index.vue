@@ -38,7 +38,7 @@
 
     <van-overlay
       :show="couponIssuePopupVisible"
-      z-index="9"
+      z-index="999"
     >
       <view class="overlay-center">
         <view class="count-down-time-popup popup-container coupon-popup">
@@ -97,7 +97,7 @@
                 class="clearable1-icon-img"
                 :src="ClearableIcon1Src"
                 mode="aspectFit"
-                @tap.stop="couponIssuePopupVisible = false"
+                @tap.stop="handleCouponIssuePopupClose"
               />
               <view
                 v-if="currentIssueCoupon?.couponStatus === '已领取' && Number(currentIssueCoupon?.closeCountdown || 0) > 0"
@@ -117,11 +117,12 @@
       round
       class="available-coupon-popup"
       :close-on-click-overlay="true"
+      @close="handleCouponPopupClose"
     >
       <view class="popup-content">
         <view class="popup-header">
           <text class="popup-title">可领取优惠券</text>
-          <view class="popup-close" @tap="couponListPopupVisible = false">
+          <view class="popup-close" @tap="handleCouponPopupClose">
             <van-icon name="cross" size="20" color="#999999" />
           </view>
         </view>
@@ -276,6 +277,22 @@ function receiveIssueCoupon() {
 
 function receiveCoupon(item: JTLiveCouponItem) {
   void pageContext.handleReceiveCoupon(item)
+}
+
+/**
+ * 优惠券列表弹窗关闭事件回调
+ * 在弹窗关闭动画开始时触发
+ */
+function handleCouponPopupClose() {
+  pageContext.handleCouponPopupVisibleChange(false)
+}
+
+/**
+ * 推券弹窗关闭按钮点击回调
+ * 先关闭弹窗，数据会在动画完成后清除
+ */
+function handleCouponIssuePopupClose() {
+  pageContext.handleCouponIssuePopupVisibleChange(false)
 }
 
 function resolveCouponKey(item: JTLiveCouponItem) {

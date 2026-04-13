@@ -288,9 +288,14 @@ export function useLiveStore(
     recommendCardVisible.value = false
   }
 
-  function resolveRecommendShowSeconds(item?: LiveGoodsItem | null) {
-    const seconds = Number(item?.productShowTime || liveCourseDetailReactive.productShowTime || 5)
-    return seconds > 0 ? seconds : 5
+  /**
+   * 计算推荐商品卡片显示秒数
+   * @returns number 表示显示秒数，null 表示一直显示（不启动定时器）
+   */
+  function resolveRecommendShowSeconds(item?: LiveGoodsItem | null): number | null {
+    const seconds = Number(item?.productShowTime ?? liveCourseDetailReactive.productShowTime ?? 5)
+    // seconds <= 0 表示一直显示，返回 null 表示不启动隐藏定时器
+    return seconds > 0 ? seconds : null
   }
 
   function findGoodsById(productId: string, sourceList = allGoodsList.value) {
@@ -482,14 +487,18 @@ export function useLiveStore(
     recommendCardVisible.value = true
     clearRecommendHideTimer()
 
-    recommendHideTimer = globalTimerRegistry.setTimeout(
-      TimerNamespace.UI,
-      () => {
-        recommendCardVisible.value = false
-      },
-      resolveRecommendShowSeconds(item) * 1000,
-      'LiveStore - hideRecommendCard',
-    )
+    // 只有当 showSeconds 有值时才启动定时器隐藏（null 表示一直显示）
+    const showSeconds = resolveRecommendShowSeconds(item)
+    if (showSeconds != null) {
+      recommendHideTimer = globalTimerRegistry.setTimeout(
+        TimerNamespace.UI,
+        () => {
+          recommendCardVisible.value = false
+        },
+        showSeconds * 1000,
+        'LiveStore - hideRecommendCard',
+      )
+    }
   }
 
   function presentGoodsPush(item: LiveGoodsItem | null, mode: GoodsPushMode) {
@@ -637,7 +646,8 @@ export function useLiveStore(
     storePopupDetailGoods.value = null
     closeGoodsPushPopup()
     showStorePopup.value = true
-    await loadGoodsList()
+    // 打开弹窗时强制刷新商品列表，确保用户看到最新数据
+    await loadGoodsList(true)
   }
 
   function closeStorePopup() {

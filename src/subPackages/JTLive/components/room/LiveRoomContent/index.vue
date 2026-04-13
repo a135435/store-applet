@@ -37,7 +37,7 @@
       class="live-room-content__loading-placeholder"
     />
 
-    <view v-else class="course-wrapper stream">
+    <view v-else-if="!showStatusView" class="course-wrapper stream">
       <view class="room-stage__player">
         <BasePlayer
           :player-id="playerId"
@@ -65,134 +65,131 @@
       </view>
       <AnnouncementWidget />
 
-      <template v-if="!showStatusView">
-        <view class="content-wrapper">
-          <view class="content-main">
-            <view
-              v-if="showCommentPanel"
-              class="comment-area"
-              :class="{ 'comment-area--full': !showActionDock }"
-            >
-              <view class="comment-area__list">
-                <CommentList />
-              </view>
-            </view>
-          </view>
-
+      <view class="content-wrapper">
+        <view class="content-main">
           <view
-            v-if="showCommentInput || showActionDock"
-            class="footer-wrapper"
-            :class="{
-              'footer-wrapper--actions-only': !showCommentInput,
-              'footer-wrapper--keyboard-active': isCommentKeyboardVisible,
-            }"
-            :style="footerWrapperStyle"
+            v-if="showCommentPanel"
+            class="comment-area"
+            :class="{ 'comment-area--full': !showActionDock }"
           >
-            <view v-if="showCommentInput" class="input-area">
-              <view class="input-area__field">
-                <CourseCommentInput
-                  class="comment-input"
-                  :disabled="commentInputDisabled"
-                  :max-length="commentMaxLength"
-                  :sending="isCommentSending"
-                  :send-success-token="commentSendSuccessToken"
-                  :disabled-placeholder="commentInputPlaceholder"
-                  @sendCourseComment="handleSendComment"
-                  @previewStatus="handleCommentPreviewStatus"
-                  @keyboardHeightChange="handleCommentKeyboardHeightChange"
-                />
-              </view>
-            </view>
-
-            <view v-if="showActionDock" class="footer-actions">
-              <view
-                v-if="showProductEntry && productEntryLeft"
-                class="feature-entry feature-entry--product"
-                @tap="handleOpenStore"
-              >
-                <image class="feature-entry__product-button" :src="cartIcon" mode="aspectFit" />
-                <RecommendGoodsCard class="feature-entry__recommend feature-entry__recommend--left" />
-              </view>
-
-              <view
-                v-if="showAnswerEntry"
-                class="feature-entry feature-entry--answer"
-                @tap="handleOpenAnswer"
-              >
-                <view class="feature-entry__bubble">
-                  <image class="feature-entry__icon" :src="answerIcon" mode="aspectFit" />
-                </view>
-              </view>
-
-              <view
-                v-if="showProductEntry && !productEntryLeft"
-                class="feature-entry feature-entry--product"
-                @tap="handleOpenStore"
-              >
-                <image class="feature-entry__product-button" :src="cartIcon" mode="aspectFit" />
-                <RecommendGoodsCard class="feature-entry__recommend feature-entry__recommend--right" />
-              </view>
-
-              <view
-                v-if="showMoreDockEntry"
-                class="feature-entry feature-entry--more"
-                @tap="toggleMorePanel(true)"
-              >
-                <view class="feature-entry__bubble">
-                  <image class="feature-entry__icon" :src="moreIcon" mode="aspectFit" />
-                </view>
-              </view>
-
+            <view class="comment-area__list">
+              <CommentList />
             </view>
           </view>
         </view>
 
-        <GoodsPushPopup />
+        <view
+          v-if="showCommentInput || showActionDock"
+          class="footer-wrapper"
+          :class="{
+            'footer-wrapper--actions-only': !showCommentInput,
+            'footer-wrapper--keyboard-active': isCommentKeyboardVisible,
+          }"
+          :style="footerWrapperStyle"
+        >
+          <view v-if="showCommentInput" class="input-area">
+            <view class="input-area__field">
+              <CourseCommentInput
+                class="comment-input"
+                :disabled="commentInputDisabled"
+                :max-length="commentMaxLength"
+                :sending="isCommentSending"
+                :send-success-token="commentSendSuccessToken"
+                :disabled-placeholder="commentInputPlaceholder"
+                @sendCourseComment="handleSendComment"
+                @previewStatus="handleCommentPreviewStatus"
+                @keyboardHeightChange="handleCommentKeyboardHeightChange"
+              />
+            </view>
+          </view>
 
-        <MorePopup
-          :show="showMorePanel && showMoreDockEntry"
-          :show-share="showShareEntry"
-          :show-desc="showDescEntry"
-          :show-points="showPointsEntry"
-          :show-order="showOrderEntry"
-          :desc-label="descLabel"
-          :points-label="pointsEntryLabel"
-          :order-label="orderEntryLabel"
-          @update:show="toggleMorePanel"
-          @emitBtn="handleMoreAction"
-        />
+          <view v-if="showActionDock" class="footer-actions">
+            <view
+              v-if="showProductEntry && productEntryLeft"
+              class="feature-entry feature-entry--product"
+              @tap="handleOpenStore"
+            >
+              <image class="feature-entry__product-button" :src="cartIcon" mode="aspectFit" />
+              <RecommendGoodsCard class="feature-entry__recommend feature-entry__recommend--left" />
+            </view>
 
-        <DescPopup
-          v-if="showDescPopup"
-          :show="showDescPopup"
-          :title="descLabel"
-          :content="descContent"
-          @update:show="showDescPopup = $event"
-        />
+            <view
+              v-if="showAnswerEntry"
+              class="feature-entry feature-entry--answer"
+              @tap="handleOpenAnswer"
+            >
+              <view class="feature-entry__bubble">
+                <image class="feature-entry__icon" :src="answerIcon" mode="aspectFit" />
+              </view>
+            </view>
 
-        <ManagementInformation />
-        <StorePopup v-if="shouldRenderStorePopup" />
-        <CouponPopup v-if="shouldRenderCouponPopup" />
-        <RedPacketPopup v-if="shouldRenderRedPacketPopup" />
-        <LotteryPopup v-if="shouldRenderLotteryPopup" />
-        <WelfarePopup v-if="shouldRenderWelfarePopup" />
-        <PointsNotice v-if="shouldRenderPointsNotice" />
-        <JPopupNotice
-          v-if="showSystemPopup"
-          :show="showSystemPopup"
-          :type="JPopupNoticeTypeEnum.primary"
-          :is-can-close="true"
-          :title="systemPopupTitle"
-          :content="systemPopupContent"
-          sub-content=""
-          @update:show="handleSystemPopupVisibleChange"
-        />
-        <CourseCheckInPopup v-if="shouldRenderCheckInPopup" />
-        <QuestionsPopup v-if="shouldRenderQuestionsPopup" />
-        <AnswerResultNotice v-if="shouldRenderAnswerResultNotice" />
-        <AnswerRewardPopup v-if="shouldRenderAnswerRewardPopup" />
-      </template>
+            <view
+              v-if="showProductEntry && !productEntryLeft"
+              class="feature-entry feature-entry--product"
+              @tap="handleOpenStore"
+            >
+              <image class="feature-entry__product-button" :src="cartIcon" mode="aspectFit" />
+              <RecommendGoodsCard class="feature-entry__recommend feature-entry__recommend--right" />
+            </view>
+
+            <view
+              v-if="showMoreDockEntry"
+              class="feature-entry feature-entry--more"
+              @tap="toggleMorePanel(true)"
+            >
+              <view class="feature-entry__bubble">
+                <image class="feature-entry__icon" :src="moreIcon" mode="aspectFit" />
+              </view>
+            </view>
+
+          </view>
+        </view>
+      </view>
+
+      <GoodsPushPopup />
+
+      <MorePopup
+        :show="showMorePanel && showMoreDockEntry"
+        :show-share="showShareEntry"
+        :show-desc="showDescEntry"
+        :desc-label="descLabel"
+        @update:show="toggleMorePanel"
+        @emitBtn="handleMoreAction"
+      />
+
+      <DescPopup
+        v-if="showDescPopup"
+        :show="showDescPopup"
+        :title="descLabel"
+        :content="descContent"
+        @update:show="showDescPopup = $event"
+      />
+
+      <ManagementInformation />
+      <StorePopup v-if="shouldRenderStorePopup" />
+      <CouponPopup v-if="shouldRenderCouponPopup" />
+      <RedPacketPopup v-if="shouldRenderRedPacketPopup" />
+      <LotteryPopup v-if="shouldRenderLotteryPopup" />
+      <WelfarePopup v-if="shouldRenderWelfarePopup" />
+      <PointsNotice v-if="shouldRenderPointsNotice" />
+      <JPopupNotice
+        v-if="showSystemPopup"
+        :show="showSystemPopup"
+        :type="JPopupNoticeTypeEnum.primary"
+        :is-can-close="true"
+        :title="systemPopupTitle"
+        :content="systemPopupContent"
+        sub-content=""
+        @update:show="handleSystemPopupVisibleChange"
+      />
+      <CourseCheckInPopup v-if="shouldRenderCheckInPopup" />
+      <QuestionsPopup v-if="shouldRenderQuestionsPopup" />
+      <AnswerResultNotice v-if="shouldRenderAnswerResultNotice" />
+      <AnswerRewardPopup v-if="shouldRenderAnswerRewardPopup" />
     </view>
+
+    <!-- 状态弹窗时（权限问题、课程结束等）不渲染播放器 -->
+    <view v-else class="course-wrapper stream" />
   </view>
 </template>
 
@@ -277,10 +274,8 @@ const {
   showSystemPopup,
   systemPopupTitle,
   systemPopupContent,
-  showPointsEntry,
   showPointsNotice,
   showCheckInPopup,
-  showOrderEntry,
   showAnswerEntry,
   showAnswerPopup,
   showAnswerResultPopup,
@@ -288,10 +283,6 @@ const {
   showRewardPopup,
   openStorePopup,
   openAnswerPopup,
-  openPointsPage,
-  openOrderPage,
-  pointsEntryLabel,
-  orderEntryLabel,
   handleSystemPopupVisibleChange,
 } = pageContext
 
@@ -319,7 +310,7 @@ function useLazyMount(source: Readonly<Ref<boolean>>) {
 }
 
 const showMoreDockEntry = computed(() => {
-  return showMoreEntry.value || showPointsEntry.value || showOrderEntry.value
+  return showMoreEntry.value
 })
 const shouldRenderStorePopup = useLazyMount(showStorePopup)
 const shouldRenderCouponPopup = useLazyMount(computed(() => {
@@ -328,7 +319,6 @@ const shouldRenderCouponPopup = useLazyMount(computed(() => {
 const shouldRenderRedPacketPopup = useLazyMount(computed(() => {
   return showRedPacketEntry.value
     || showRewardEntry.value
-    || showOrderEntry.value
     || showRedPacketPopup.value
     || showRewardPopup.value
 }))
@@ -478,16 +468,10 @@ function handleOpenAnswer() {
   runWithMorePanelClosed(openAnswerPopup)
 }
 
-function handleMoreAction(type: 'share' | 'desc' | 'points' | 'order') {
+function handleMoreAction(type: 'share' | 'desc') {
   switch (type) {
     case 'desc':
       showDescPopup.value = true
-      break
-    case 'points':
-      openPointsPage()
-      break
-    case 'order':
-      openOrderPage()
       break
     default:
       break
@@ -617,12 +601,12 @@ function handleMoreAction(type: 'share' | 'desc' | 'points' | 'order') {
 
 .feature-entry__recommend--left {
   right: 50%;
-  transform: translateX(70%);
+  transform: translateX(50%);
 }
 
 .feature-entry__recommend--right {
   left: 50%;
-  transform: translateX(-70%);
+  transform: translateX(-50%);
 }
 
 .footer-wrapper {
@@ -647,6 +631,8 @@ function handleMoreAction(type: 'share' | 'desc' | 'points' | 'order') {
   min-width: 0;
   display: flex;
   align-items: center;
+  background-color: rgba(0,0,0,.4);
+  border-radius: 32rpx;
 }
 
 .footer-actions {

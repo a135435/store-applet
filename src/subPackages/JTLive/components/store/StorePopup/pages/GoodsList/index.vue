@@ -48,15 +48,6 @@
                 </TagBtn>
             </view>
         </view>
-        <!-- <scroll-view scroll-y :refresher-enabled="true" @refresherrestore="handleRefreshStore"
-            :refresher-triggered="isPullLoadingRef" :refresher-threshold="100" @refresherrefresh="onRefresh"
-            class="content-wrapper" @scrolltolower="loadGoodsData">
-            <view class="card-info" v-for="item in tempGoodsList" @click="handleDetail(item)" :key="item.id">
-                <Card @updateDown="handleUpdateDown" :playType="playType" :exist-integral="convertIntegralType(item.productType)" :videoPlayTime="videoPlayTime"
-                    :card-info="item" @Evbuy="handleBuy" />
-            </view>
-            <LoadLoading :show="isLoading" :status="loadStatus" />
-        </scroll-view> -->
         <scroll-view scroll-y class="content-wrapper" @scrolltolower="loadGoodsData">
             <view class="card-info" v-for="item in goodsList" @click="handleDetail(item)" :key="item.id">
                 <Card @updateDown="handleUpdateDown" :playType="playType" :cateId="modal.cateId"
@@ -134,6 +125,7 @@ const {
 } = useGoodsData(modal, {
     roomGoodsList: pageContext.goodsList,
     roomGoodsLoading: pageContext.isStoreLoading,
+    playType: props.playType,
 })
 /** SKU 弹窗显示状态 */
 const showSku = ref<boolean>(false)
@@ -234,7 +226,8 @@ defineExpose({
     reloadFn
 })
 onMounted(() => {
-    // reloadFn()
+    // 弹窗打开时自动加载商品数据
+    reloadFn()
 })
 </script>
 

@@ -43,10 +43,7 @@
 
 import type { Ref } from 'vue'
 import { computed, ref, watch } from 'vue'
-import { RouteName } from '@/routes/enums/routeNameEnum'
-import { navigateTo } from '@/routes/utils/navigateUtils'
 import type { CourseStatusEnum } from '@/subPackages/JTLive/types/course'
-import { RoleTypeEnum } from '@/subPackages/JTLive/types/role'
 import type { JTLiveCourseDetail, JTLiveRoomConfig, JTLiveSystemVar } from '@/subPackages/JTLive/types/room'
 import { useLiveAnswer } from './useLiveAnswer'
 import { useLiveCheckIn } from './useLiveCheckIn'
@@ -100,10 +97,6 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
   const showWelfarePopupBridge = ref(false)
   const isCheckInAllSuccessBridge = ref(liveCourseDetailReactive.frontSignIn !== 1)
   const hasPlaybackWarmupPassed = ref(false)
-  const isMallEnabled = computed(() => {
-    return !!liveSystemVarReactive.isOpenMall
-      && liveRoomConfigReactive.roleType === RoleTypeEnum.Member
-  })
 
   const completionReward = useCompletionReward({
     courseStatus,
@@ -326,11 +319,6 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
       || liveCheckIn.showCheckInPopup.value
   })
 
-  const showPointsEntry = computed(() => isMallEnabled.value)
-  const pointsEntryLabel = computed(() => '积分')
-  const showOrderEntry = computed(() => isMallEnabled.value)
-  const orderEntryLabel = computed(() => '订单')
-
   type OverlayName =
     | 'store'
     | 'coupon'
@@ -477,28 +465,6 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     completionReward.openRewardPopup()
   }
 
-  function openPointsPage() {
-    if (!showPointsEntry.value) {
-      return
-    }
-
-    hideFeatureOverlays()
-    navigateTo({
-      url: RouteName.IntegralHome,
-    })
-  }
-
-  function openOrderPage() {
-    if (!showOrderEntry.value) {
-      return
-    }
-
-    hideFeatureOverlays()
-    navigateTo({
-      url: RouteName.Order,
-    })
-  }
-
   function handleStorePopupVisibleChange(value: boolean) {
     if (!value) {
       liveStore.closeStorePopup()
@@ -585,15 +551,11 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     isWelfareJoining: liveWelfare.isWelfareJoining,
     isWelfareSubmitting: liveWelfare.isWelfareSubmitting,
     isWelfareWinnerListLoading: liveWelfare.isWelfareWinnerListLoading,
-    showPointsEntry,
-    pointsEntryLabel,
     showSystemPopup: liveSystemMessage.showSystemPopup,
     systemPopupTitle: liveSystemMessage.systemPopupTitle,
     systemPopupContent: liveSystemMessage.systemPopupContent,
     showPointsNotice: livePointsNotice.showPointsNotice,
     pointsNoticeData: livePointsNotice.currentPointsNotice,
-    showOrderEntry,
-    orderEntryLabel,
     showAnswerEntry: liveAnswer.showAnswerEntry,
     answerEntryLabel: liveAnswer.answerEntryLabel,
     answerStatusMessage: liveAnswer.answerStatusMessage,
@@ -646,9 +608,11 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
 
       void openCouponPopup()
     },
+    handleCouponPopupClosed: liveCoupon.handleCouponPopupClosed,
     handleReloadCoupons,
     handleReceiveCoupon: liveCoupon.receiveCoupon,
     handleCouponIssuePopupVisibleChange: liveCoupon.setCouponIssuePopupVisible,
+    handleCouponIssuePopupClosed: liveCoupon.handleCouponIssuePopupClosed,
     openRedPacketPopup,
     handleRedPacketPopupVisibleChange: (value: boolean) => {
       if (!value) {
@@ -690,8 +654,6 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     handleCheckInPopupVisibleChange: liveCheckIn.setCheckInPopupVisible,
     handleCheckInSuccess: liveCheckIn.handleCheckInSuccess,
     openRewardPopup,
-    openPointsPage,
-    openOrderPage,
     handleRewardPopupVisibleChange: (value: boolean) => {
       if (!value) {
         completionReward.closeRewardPopup()

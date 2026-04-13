@@ -224,14 +224,28 @@ export function useLiveCoupon(liveCourseDetailReactive: JTLiveCourseDetail) {
     showCouponIssuePopup.value = true
   }
 
+  /**
+   * 关闭场控推券弹窗
+   * 先关闭弹窗（触发动画），延迟清除数据，确保动画完成后再清除内容
+   */
   function closeCouponIssuePopup() {
     clearCouponIssueCloseTimer()
-    showCouponIssuePopup.value = false
-    currentCouponIssue.value = null
+    showCouponIssuePopup.value = false  // 先关闭弹窗，触发关闭动画
 
-    Promise.resolve().then(() => {
+    // 延迟清除数据，等待关闭动画完成（Vant 动画约 300ms）
+    setTimeout(() => {
+      currentCouponIssue.value = null
       showNextCouponIssue()
-    })
+    }, 300)
+  }
+
+  /**
+   * 弹窗关闭动画完成后的回调
+   * 用于处理需要在动画完成后执行的逻辑
+   */
+  function handleCouponIssuePopupClosed() {
+    // 动画完成后清除数据（由 closeCouponIssuePopup 的 setTimeout 调用）
+    // 此函数可供组件在 @closed 事件中调用（如果组件支持）
   }
 
   function setCouponIssuePopupVisible(value: boolean) {
@@ -353,8 +367,21 @@ export function useLiveCoupon(liveCourseDetailReactive: JTLiveCourseDetail) {
     await loadCouponList()
   }
 
+  /**
+   * 关闭优惠券列表弹窗
+   * 先关闭弹窗（触发动画），数据保留以便动画期间显示内容
+   */
   function closeCouponPopup() {
-    showCouponPopup.value = false
+    showCouponPopup.value = false  // 先关闭弹窗，触发关闭动画
+  }
+
+  /**
+   * 优惠券列表弹窗关闭动画完成后的回调
+   * 可在此清除数据或执行其他后置逻辑
+   */
+  function handleCouponPopupClosed() {
+    // 动画完成后可选清除数据，当前保留缓存以便下次快速打开
+    // 如需清除：couponList.value = []
   }
 
   function setCouponPopupVisible(value: boolean) {
@@ -367,8 +394,25 @@ export function useLiveCoupon(liveCourseDetailReactive: JTLiveCourseDetail) {
   }
 
   async function receiveCoupon(coupon: JTLiveCouponItem) {
-    const couponId = String(coupon.couponId || '')
-    if (!couponId || receivingCouponId.value) {
+    // 扩展 couponId 获取逻辑，兼容列表数据字段（couponId、id、courseTplCouponId）
+    const couponId = String(
+      coupon.couponId
+      || coupon.id
+      || coupon.courseTplCouponId
+      || '',
+    )
+
+    // couponId 为空时给用户明确提示
+    if (!couponId) {
+      console.warn('[useLiveCoupon] couponId 为空，无法领取:', coupon)
+      uni.showToast({
+        title: '优惠券信息不完整，无法领取',
+        icon: 'none',
+      })
+      return
+    }
+
+    if (receivingCouponId.value) {
       return
     }
 
@@ -386,12 +430,25 @@ export function useLiveCoupon(liveCourseDetailReactive: JTLiveCourseDetail) {
       const requestParams = {
         data: {
           // 领取接口只传推送规则 id，避免把券实体 id 误当成规则 id。
-          id: coupon.pushId || coupon.couponPushId || undefined,
+          // 扩展 id 获取逻辑，增加 courseTplCouponId 和 id 作为兜底
+          id: coupon.pushId || coupon.couponPushId || coupon.courseTplCouponId || coupon.id || undefined,
           courseTplId: liveCourseDetailReactive.courseTplId,
           couponId,
           courseName: liveCourseDetailReactive.title,
           playEnd: liveCourseDetailReactive.playEndTime,
         },
+      }
+
+      // 添加调试日志便于排查（仅开发环境）
+      if (import.meta.env.DEV) {
+        console.log('[useLiveCoupon] 领取优惠券请求参数:', {
+          couponId,
+          pushId: coupon.pushId,
+          couponPushId: coupon.couponPushId,
+          courseTplCouponId: coupon.courseTplCouponId,
+          id: requestParams.data.id,
+          isLiveCouponMode: isLiveCouponMode.value,
+        })
       }
 
       if (isLiveCouponMode.value) {
@@ -484,8 +541,10 @@ export function useLiveCoupon(liveCourseDetailReactive: JTLiveCourseDetail) {
     loadCouponList,
     openCouponPopup,
     closeCouponPopup,
+    handleCouponPopupClosed,
     setCouponPopupVisible,
     closeCouponIssuePopup,
+    handleCouponIssuePopupClosed,
     setCouponIssuePopupVisible,
     receiveCoupon,
   }

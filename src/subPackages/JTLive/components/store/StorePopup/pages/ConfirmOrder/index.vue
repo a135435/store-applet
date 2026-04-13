@@ -317,12 +317,11 @@ const getPriceOractivity = (item) => {
  * 选择优惠券
  */
 const couponConfirm = (cpnList: any[]) => {
-	console.log(couponList, '选择List优惠券');
-	if (!bestTipLocked.value && buildCouponSignature(cpnList) !== bestCouponSignature.value) {
-		bestTipLocked.value = true;
-	}
-	couponList.value = cpnList;
-	handleRefreshOrder();
+    if (!bestTipLocked.value && buildCouponSignature(cpnList) !== bestCouponSignature.value) {
+        bestTipLocked.value = true;
+    }
+    couponList.value = cpnList;
+    handleRefreshOrder();
 }
 
 const timer = ref(null)
@@ -332,27 +331,6 @@ const goodsCountChange = ({ detail }, info) => {
     timer.value = setTimeout(() => {
         isLoading.value = true
         handleRefreshOrder()
-        // GetOrderAmount({ cartItemVOList: goodsData.value }).then(res => {
-        //     if (res.errMsg) {
-        //         uni.showToast({
-        //             title: res.errMsg,
-        //             icon: 'none'
-        //         })
-        //     }
-        //     goodsData.value = res.cartItemDTOList;
-        //     Object.assign(cacheParameters.value.orderInfo, res)
-        //     money.value = res.money;
-        //     returnPoints.value = res.returnPoints;
-        //     goodsAmount.value = res.goodsAmount;
-        //     shippingFee.value = res.shippingFee;
-        // }).catch(err => {
-        //     uni.showToast({
-        //         title: err,
-        //         icon: 'none'
-        //     })
-        // }).finally(() => {
-        //     isLoading.value = false
-        // })
     }, 300)
 }
 
@@ -531,56 +509,27 @@ const integralGoodsOrder = (createOrderData) => {
 
 const showUnableDeliver = ref(false)
 const errList = ref<string[]>([])
-// 重复两次才报错
+// 错误处理：配送不可达、请求幂等性冲突、其他错误
 const isTwo409 = (err) => {
-	console.log(err,'?????????????????');
-	if (err.data?.code === "50011") {
-        uni.showToast({
-            // title: '所选商品不支持配送到当前收货区域',
-            title:err.data.message,
-            icon: 'none'
-        })
-		const list = []
-		err.data.data.forEach(item => {
-			list.push(productStr(item))
-		})
-		console.log(list,'listlistlistlistlist');
-		
-		errList.value = list
-        
-		showUnableDeliver.value = true
-		errList.value = err.data.data
-	}else if (err.data?.code === "409" || err === "该请求已重复提交") {
-        console.log('重新获取幂等性')
-		console.log(reuseNum.value,'reuseNum.value'	);
-		// 重复两次就提示错误
-		if (reuseNum.value < 1) {
-			reuseNum.value++
-			GetRequestNoFn()
-		} else {
-			uni.showToast({ title: err.data.message, icon: 'none' })
-			reuseNum.value = 0
-		}
-	} else {
-		const text = `获取预支付信息失败:${err}`
-		uni.showToast({ title: text, icon: 'none' })
-	}
-    // 重复两次就提示错误
     if (err.data?.code === "50011") {
+        // 配送不可达错误
         uni.showToast({
-            // title: '所选商品不支持配送到当前收货区域',
-            title:err.data.message,
+            title: err.data.message,
             icon: 'none'
         })
-    } else if (err.data?.code === "409") {
+        errList.value = err.data.data
+        showUnableDeliver.value = true
+    } else if (err.data?.code === "409" || err === "该请求已重复提交") {
+        // 幂等性冲突，重试一次
         if (reuseNum.value < 1) {
             reuseNum.value++
             GetRequestNoFn()
         } else {
-            uni.showToast({ title: err.data.message, icon: 'none' })
+            uni.showToast({ title: err.data?.message || err, icon: 'none' })
             reuseNum.value = 0
         }
     } else {
+        // 其他错误
         const text = `获取预支付信息失败:${err}`
         uni.showToast({ title: text, icon: 'none' })
     }
@@ -627,21 +576,17 @@ const handleRefreshOrder = async () => {
 }
 // 跳转到地址列表页面
 const toAddAddressList = () => {
-    console.log('toAddAddressList');
     emits('pushRouteStock', StorePageEnum.CONFIRMORDER);
     if (isDefaultAddress.value) {
-        console.log(1);
         emits('changeParams', StorePageEnum.ADDRESSLIST, { type: AddressTypeEnum.orderAdd, confirmParams: cacheParameters.value });
         emits('update:curPage', StorePageEnum.ADDRESSLIST);
     } else {
-        console.log(2);
         emits('changeParams', StorePageEnum.EDITADDRESS, { type: AddressTypeEnum.orderAdd, confirmParams: cacheParameters.value });
         emits('update:curPage', StorePageEnum.EDITADDRESS);
     }
 }
 watch(() => defaultAddress.id, (newVal) => {
     if(newVal){
-        console.log('刷新')
         handleRefreshOrder()
     }
 },{

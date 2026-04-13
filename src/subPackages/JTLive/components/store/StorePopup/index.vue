@@ -38,8 +38,8 @@
     <view class="popup-container">
       <view class="container-header">
         <view class="header-left">
-          <view v-if="curPage === StorePageEnum.GOODSLIST" class="order" @click="jumpOrder">我的订单</view>
-          <view v-else class="back" @click="handleBack">
+          <!-- <view v-if="curPage === StorePageEnum.GOODSLIST" class="order" @click="jumpOrder">我的订单</view> -->
+          <view  class="back" @click="handleBack">
             <van-icon name="arrow-left" size="40rpx" color="#999999" />
           </view>
         </view>
@@ -366,6 +366,9 @@ watch(
     }
 
     await openGoodsDetail(goods)
+    // 使用 nextTick 延迟清空，确保 popupShow watch 在商品存在时触发，
+    // 避免因商品先被清空导致 resetPageState() 将页面重置为商品列表
+    await nextTick()
     pageContext.clearStorePopupDetailGoods()
   },
   { immediate: true },

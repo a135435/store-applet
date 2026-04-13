@@ -312,11 +312,6 @@ export function useFeedback() {
     resetFeedbackState()
   })
 
-  function handleFeedbackTextChange(event: any) {
-    const value = event?.detail?.value ?? event?.detail ?? ''
-    feedbackText.value = String(value)
-  }
-
   return {
     showFeedbackEntry,
     feedbackIconStyle,
@@ -330,6 +325,5 @@ export function useFeedback() {
     handleSelectParent,
     handleSelectChild,
     handleSubmitFeedback,
-    handleFeedbackTextChange,
   }
 }

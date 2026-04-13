@@ -86,7 +86,7 @@
               <view v-else class="user-msg-row">
                 <image
                   v-if="item.img"
-                  :src="item.img"
+                  :src="item.img||AvatarImgSrc"
                   mode="aspectFill"
                   class="user-avatar"
                 />
@@ -182,6 +182,7 @@ import { useEventBus } from '@/subPackages/JTLive/core/event/bus'
 import { RoomEvents } from '@/subPackages/JTLive/core/event/types'
 import { useComment } from '@/subPackages/JTLive/modules/im/hooks/useComment'
 import { useLiveRoomPageContext } from '@/subPackages/JTLive/pages/index/hooks/useLiveRoomPageContext'
+import AvatarImgSrc from "@/static/images/user/defaultAvatar.jpg"
 
 const chat = useComment()
 const { liveCourseDetailReactive } = useLiveRoomPageContext()
