@@ -1,8 +1,42 @@
 /**
  * @module modules/im/legacy/useMessage
- * @description 消息提示 Hook（JTLive 独立版本）
+ * @description 消息提示 Hook - 封装 uni.showToast 用于直播场景
+ * @author JTLive Team
  * @date 2026-04-02
- * @copyFrom src/hooks/S/useMessage.ts
+ * @version 1.0.0
+ *
+ * @description
+ * JTLive 独立版本的消息提示 Hook，封装 uni.showToast。
+ * 提供统一的消息提示接口，支持多种消息类型。
+ *
+ * @features
+ * - 成功提示：createMessageSuccess
+ * - 主要提示：createMessagePrimary
+ * - 危险提示：createMessageDanger
+ * - 信息提示：createMessageInfo
+ * - 错误提示：createMessageError
+ * - 警告提示：createMessageWarning
+ * - 导出成功：createMessageExportSuccess
+ * - 销毁消息：destoryMessage
+ *
+ * @function useMessages
+ * @returns 消息提示方法集合
+ *
+ * @example
+ * ```ts
+ * import { useMessages } from '@/subPackages/JTLive/modules/im/legacy/useMessage'
+ *
+ * const { createMessageSuccess, createMessageError } = useMessages()
+ *
+ * // 成功提示
+ * createMessageSuccess('操作成功')
+ *
+ * // 错误提示
+ * createMessageError('操作失败')
+ *
+ * // 销毁提示
+ * destoryMessage()
+ * ```
  */
 
 /**

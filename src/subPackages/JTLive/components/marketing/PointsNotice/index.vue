@@ -1,3 +1,21 @@
+<!--
+ * @module components/marketing/PointsNotice
+ * @description 积分到账通知组件
+ * @author JTLive Team
+ * @date 2026-04-06
+ *
+ * @description
+ * 直播间积分到账通知弹窗，用于展示：
+ * - 首次观看礼积分
+ * - 今日完播积分
+ * - 连续完播积分
+ *
+ * @features
+ * - 多类型展示：首次观看/今日完播/连续完播三种类型
+ * - 积分金额：显示到账积分数量
+ * - 自动关闭：点击按钮关闭弹窗
+ * - 类型文案：根据类型显示不同的提示文案
+ -->
 <template>
   <van-overlay
     :show="popupShow"

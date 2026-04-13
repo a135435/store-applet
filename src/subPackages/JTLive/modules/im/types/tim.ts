@@ -1,13 +1,53 @@
 /**
- * TIM SDK 类型定义
+ * @module modules/im/types/tim
+ * @description TIM SDK 类型定义 - 腾讯云 IM SDK TypeScript 类型
+ * @author LiveCore Team
+ * @date 2026-04-06
+ * @version 1.0.0
  *
  * @description
- * 腾讯云 IM SDK 的 TypeScript 类型定义
- * 提供类型安全，减少运行时错误
+ * 腾讯云 IM SDK 的 TypeScript 类型定义。
+ * 提供类型安全，减少运行时错误。
  *
- * @module modules/im/types/tim
- * @version 1.0.0
- * @author LiveCore Team
+ * @features
+ * - SDK实例：TIMSDK（create/EVENT/TYPES）
+ * - Chat实例：TIMChatInstance（login/logout/sendMessage/createTextMessage等）
+ * - 消息类型：TIMMessage（ID/type/payload/from/status）
+ * - 响应类型：TIMResponse/TIMMessageListResponse
+ * - 事件类型：TIMEventType（SDK_READY/MESSAGE_RECEIVED/KICKED_OUT等）
+ * - 网络状态：TIMNetworkState（DISCONNECTED/CONNECTING/CONNECTED）
+ *
+ * @interface TIMSDK
+ * - create: 创建 Chat 实例
+ * - EVENT: SDK 事件常量
+ * - TYPES: SDK 类型常量
+ *
+ * @interface TIMChatInstance
+ * - login/logout: 登录登出
+ * - sendMessage: 发送消息
+ * - createTextMessage/createCustomMessage: 创建消息
+ * - getMessageList: 获取消息列表
+ * - joinGroup/quitGroup: 群组操作
+ * - on/off: 事件监听
+ *
+ * @enum TIMEventType
+ * - SDK_READY: SDK 就绪
+ * - MESSAGE_RECEIVED: 收到消息
+ * - KICKED_OUT: 被踢出
+ * - NET_STATE_CHANGE: 网络状态变化
+ *
+ * @example
+ * ```ts
+ * import { TIMSDK, TIMEventType, TIMNetworkState } from '@/subPackages/JTLive/modules/im/types/tim'
+ *
+ * // 创建实例
+ * const chat = TIMSDK.create({ SDKAppID: 123456 })
+ *
+ * // 监听事件
+ * chat.on(TIMEventType.SDK_READY, () => {
+ *   console.log('SDK 就绪')
+ * })
+ * ```
  */
 
 // ============================================

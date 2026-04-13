@@ -1,12 +1,41 @@
 /**
- * 服务初始化 - Service Locator 配置
+ * @module core/service-locator/services
+ * @description 服务初始化配置 - 注册所有核心单例服务
+ * @author LiveCore Team
+ * @date 2026-04-06
+ * @version 2.0.0
  *
  * @description
- * 注册所有核心单例服务到 ServiceLocator。
- * 统一管理服务生命周期。
+ * 注册所有核心单例服务到 ServiceLocator，统一管理服务生命周期。
+ * 应在应用启动时调用 initServices() 一次。
  *
- * @author LiveCore Team
- * @version 2.0.0
+ * @features
+ * - IM服务：MessageDispatcher（消息分发器）、CommentManager（评论管理器）
+ * - Room服务：TimerManager（定时器管理器）
+ * - 自动初始化：CommentManager 自动调用 initService
+ * - 销毁函数：每个服务注册对应的销毁回调
+ *
+ * @registered-services
+ * - MESSAGE_DISPATCHER: MessageDispatcher.getInstance()
+ * - COMMENT_MANAGER: new CommentManager() + 自动初始化
+ * - TIMER_MANAGER: TimerManager.getInstance()
+ *
+ * @function initServices
+ * - 初始化所有核心服务
+ * - 注册到 ServiceLocator
+ * - 设置销毁回调
+ * - 应用启动时调用一次
+ *
+ * @example
+ * ```ts
+ * import { initServices } from '@/subPackages/JTLive/core/service-locator/services'
+ *
+ * // 在应用启动时初始化服务
+ * initServices()
+ *
+ * // 之后可以通过 ServiceLocator 获取服务
+ * const dispatcher = ServiceLocator.get(ServiceKeys.MESSAGE_DISPATCHER)
+ * ```
  */
 
 import { MessageDispatcher } from '../../modules/im/core/message-dispatcher'

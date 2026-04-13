@@ -1,11 +1,32 @@
 <!--
  * @module components/store/StorePopup
- * @description StorePopup 组件
+ * @description 直播间商品弹窗组件
  * @author JTLive Team
  * @date 2026-04-06
  *
  * @description
- * StorePopup 功能组件
+ * 直播间商品购买弹窗，提供完整的购物流程页面导航。
+ * 包含商品列表、商品详情、确认订单、地址管理等页面。
+ *
+ * @features
+ * - 多页面导航：商品列表 → 商品详情 → 确认订单 → 地址管理
+ * - 页面历史栈：支持返回上一页，最多10层历史
+ * - 动态标题：根据当前页面显示对应标题
+ * - 商品详情跳转：支持直接跳转到指定商品详情
+ * - 页面参数传递：页面间参数通过 paramsMap 管理
+ * - 状态自动清理：弹窗关闭时重置所有状态
+ *
+ * @pages
+ * - GoodsList: 商品列表页（默认首页）
+ * - GoodsDetail: 商品详情页
+ * - ConfirmOrder: 确认订单页
+ * - AddressList: 地址列表页
+ * - EditAddress: 编辑地址页
+ *
+ * @example
+ * ```vue
+ * <StorePopup v-if="shouldRenderStorePopup" />
+ * ```
  -->
 <template>
   <van-popup
@@ -113,7 +134,7 @@ import { StorePageEnum } from '@/enum/goodsTypeEnum'
 import { isFunction } from '@/utils/isUtils'
 import { convertIntegralType } from '@/utils/S/storeUtils'
 import { useLiveRoomPageContext } from '@/subPackages/JTLive/pages/index/hooks/useLiveRoomPageContext'
-import type { LiveGoodsItem } from '@/subPackages/JTLive/services/api/product'
+import { resolveLiveGoodsIntegralType, type LiveGoodsItem } from '@/subPackages/JTLive/services/api/product'
 import type { PageInfo, PageNums, PageType } from './types'
 import GoodsDetail from './pages/GoodsDetail/index.vue'
 import GoodsList from './pages/GoodsList/index.vue'
@@ -223,11 +244,9 @@ function buildDetailPageParams(goods: LiveGoodsItem) {
     return null
   }
 
-  const rawProductType = Number(goods.productType ?? goods.type ?? 1)
-
   return {
     id: productId,
-    isIntegral: convertIntegralType(rawProductType === 2 ? 2 : 1),
+    isIntegral: convertIntegralType(resolveLiveGoodsIntegralType(goods)),
   }
 }
 
@@ -262,9 +281,10 @@ function handlePageChange(page: StorePageNumber) {
   curPage.value = page
 }
 
-function handleBack() {
+async function handleBack() {
   if (!routeHistoryStocks.value.length) {
     curPage.value = StorePageEnum.GOODSLIST
+    await reload()
     return
   }
 
@@ -272,6 +292,8 @@ function handleBack() {
   if (previousPage) {
     curPage.value = previousPage
   }
+
+  await reload()
 }
 
 function pushRouteStock(page: PageNums) {

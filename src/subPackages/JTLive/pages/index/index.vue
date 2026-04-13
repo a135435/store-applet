@@ -46,11 +46,11 @@ provideLiveRoomPageContext(page)
 
 <style lang="scss" scoped>
 .live-room-page {
-  width: 100%;
-  height: 100vh;
+  // 固定整页视口，减少小程序键盘弹起时 100vh 重算带来的直播画面上移。
+  position: fixed;
+  inset: 0;
   background-color: #090909;
   overflow: hidden;
-  position: relative;
   contain: layout style paint;
   isolation: isolate;
   transform: translateZ(0);

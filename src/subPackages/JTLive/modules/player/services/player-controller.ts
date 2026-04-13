@@ -1,11 +1,34 @@
 /**
- * 播放器控制器
+ * @module modules/player/services/player-controller
+ * @description 播放器控制器
+ * @author LiveCore Team
+ * @date 2026-04-02
+ * @version 1.0.0
  *
  * @description
- * 提供播放器控制方法
+ * 提供播放器控制方法，封装 live-player 和 video 播放器的通用控制接口。
+ * 支持播放、暂停、停止、跳转、音量、静音、全屏等操作。
  *
- * @version 1.0.0
- * @date 2026-04-02
+ * @features
+ * - 播放控制：play/pause/stop 方法
+ * - 跳转功能：seek 方法支持跳转到指定时间点
+ * - 音量控制：setVolume 方法设置播放音量
+ * - 静音控制：setMute 方法设置静音状态
+ * - 全屏控制：requestFullScreen/exitFullScreen 方法
+ * - 状态同步：操作成功后同步更新 PlayerStore 状态
+ * - 错误处理：捕获并记录操作错误
+ * - 未初始化检测：播放器未初始化时的安全处理
+ *
+ * @class PlayerController
+ * - constructor: 构造函数（context, playerStore, error）
+ * - play: 播放
+ * - pause: 暂停
+ * - stop: 停止
+ * - seek: 跳转到指定时间
+ * - setVolume: 设置音量
+ * - setMute: 设置静音
+ * - requestFullScreen: 进入全屏
+ * - exitFullScreen: 退出全屏
  */
 
 import type { Ref } from 'vue'

@@ -1,16 +1,52 @@
 /**
- * 直播积分提示 Hook
+ * @module pages/index/hooks/useLivePointsNotice
+ * @description 直播积分提示 Hook - 管理积分到账提示的显示逻辑
+ * @author JTLive Team
+ * @date 2026-04-06
+ * @version 1.0.0
  *
  * @description
- * 管理直播间积分到账提示的显示逻辑，包括：
- * - 首次观看礼
- * - 今日完播奖励
- * - 连续完播奖励
+ * 管理直播间积分到账提示的显示逻辑，包括首次观看礼、今日完播奖励、连续完播奖励。
+ * 支持队列管理、自动防冲突、防重复展示。
  *
- * 特性：
- * - 支持队列管理，按顺序展示多条积分提示
- * - 自动防冲突，当其他弹层显示时延迟展示
- * - 支持防重复，同一奖励只提示一次
+ * @features
+ * - 队列管理：按顺序展示多条积分提示
+ * - 自动防冲突：当其他弹层显示时延迟展示
+ * - 防重复：同一奖励只提示一次
+ * - 三种奖励类型：首次观看礼、今日完播、连续完播
+ * - 定时器管理：使用注册式定时器，自动清理
+ *
+ * @interface UseLivePointsNoticeOptions
+ * - rewardData: 完播奖励数据 Ref
+ * - hasLoadedReward: 是否已加载奖励
+ * - blocked: 是否被阻塞（其他弹层显示）
+ * - liveCourseDetailReactive: 课程详情
+ * - showState: 显示状态（可选）
+ *
+ * @returns
+ * - showPointsNotice: 显示状态 Ref
+ * - currentPointsNotice: 当前提示项
+ * - closePointsNotice: 关闭提示
+ * - dismissPointsNotice: 清除提示
+ * - hidePointsNotice: 隐藏提示
+ * - setPointsNoticeVisible: 设置可见性
+ *
+ * @example
+ * ```ts
+ * import { useLivePointsNotice } from '@/subPackages/JTLive/pages/index/hooks/useLivePointsNotice'
+ *
+ * const { showPointsNotice, currentPointsNotice, closePointsNotice } = useLivePointsNotice({
+ *   rewardData,
+ *   hasLoadedReward,
+ *   blocked,
+ *   liveCourseDetailReactive
+ * })
+ *
+ * // 显示积分提示
+ * if (showPointsNotice.value && currentPointsNotice.value) {
+ *   console.log('积分到账:', currentPointsNotice.value.points)
+ * }
+ * ```
  */
 
 import type { Ref } from 'vue'

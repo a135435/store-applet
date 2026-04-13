@@ -1,11 +1,45 @@
 <!--
  * @module components/store/StorePopup/pages/GoodsDetail
- * @description GoodsDetail 组件
+ * @description 直播间商品详情页组件
  * @author JTLive Team
  * @date 2026-04-06
  *
  * @description
- * GoodsDetail 功能组件
+ * 直播间内嵌的商品详情页，用于在直播过程中展示和购买商品：
+ * - 商品信息展示（图片/视频轮播、价格、规格、描述）
+ * - SKU选择（单规格直接下单、多规格弹窗选择）
+ * - 积分商品兑换
+ * - 活动价格展示
+ * - 处方药信息展示
+ * - 图片/视频预览
+ *
+ * @features
+ * - 媒体轮播：商品图片和视频的 swiper 轮播
+ * - 媒体预览：点击图片/视频放大预览
+ * - 活动价格：展示活动价、日常价、可省金额
+ * - 规格选择：单规格直接下单，多规格弹窗选择
+ * - 积分商品：积分兑换商品的特殊处理
+ * - 处方药：OTC药品的说明书展示
+ * - 商品标签：物流标签、积分标签
+ * - 富文本描述：mp-html 渲染商品详情
+ * - 底部按钮：立即购买/立即兑换
+ * - 加载状态：商品数据加载时的 loading 展示
+ *
+ * @props
+ * - pageParams: 商品参数（对象或商品ID）
+ * - curPage: 当前页面索引
+ *
+ * @emits
+ * - pushRouteStock: 页面栈推进
+ * - changeParams: 页面参数变更
+ * - update:curPage: 页面索引更新
+ *
+ * @hooks-dependencies
+ * - useGoodsInfo: 商品信息管理
+ * - useCart: 购物车逻辑
+ * - useCureInfo: 商品标签处理
+ * - useSkuBuy: SKU购买逻辑
+ * - usePreview: 媒体预览逻辑
  -->
 <template>
     <JLoadingWrapper :show="isLoading">

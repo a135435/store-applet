@@ -49,10 +49,17 @@
         autosize
         :border="false"
         :disabled="computedDisabled"
+        :adjust-position="false"
+        :cursor-spacing="commentCursorSpacing"
+        :confirm-hold="true"
+        :always-embed="true"
+        confirm-type="send"
         :placeholder="computedPlaceholder"
         @focus="handleFocus"
         @blur="handleBlur"
-        @change="handleChange"
+        @input="handleChange"
+        @confirm="handleSend"
+        @keyboardheightchange="handleKeyboardHeightChange"
       />
     </view>
     <view v-if="sending" class="countdown-btn">
@@ -100,10 +107,13 @@ const props = withDefaults(
 const emit = defineEmits<{
   (e: 'sendCourseComment', value: string): void
   (e: 'previewStatus', value: boolean): void
+  (e: 'keyboardHeightChange', value: number): void
 }>()
 
 const inputValue = ref('')
 const countdown = ref(0)
+// 小程序键盘抬起时给输入框预留一点光标安全距离，避免输入栏被系统键盘压住。
+const commentCursorSpacing = 30
 const {
   startCountdown: startRegisteredCountdown,
   stopCountdown: stopRegisteredCountdown,
@@ -170,13 +180,16 @@ function handleFocus() {
 }
 
 function handleBlur() {
+  emit('keyboardHeightChange', 0)
+
   if (!inputValue.value.trim()) {
     emit('previewStatus', true)
   }
 }
 
 function handleChange(event: any) {
-  inputValue.value = String(event?.detail || '').slice(0, props.maxLength)
+  const value = event?.detail?.value ?? event?.detail ?? ''
+  inputValue.value = String(value).slice(0, props.maxLength)
 }
 
 function handleSend() {
@@ -186,6 +199,11 @@ function handleSend() {
   }
 
   emit('sendCourseComment', content)
+}
+
+function handleKeyboardHeightChange(event: any) {
+  const height = Number(event?.detail?.height ?? event?.height ?? 0)
+  emit('keyboardHeightChange', Number.isFinite(height) ? height : 0)
 }
 
 function startCountdown() {

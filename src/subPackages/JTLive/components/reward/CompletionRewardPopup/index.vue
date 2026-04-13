@@ -1,8 +1,33 @@
-<template>
-  <van-overlay
-    :show="popupShow"
-    z-index="999"
-  >
+<!--
+ * @module components/reward/CompletionRewardPopup
+ * @description 完播奖励弹窗组件（已废弃，合并到 RedPacketPopup）
+ * @author JTLive Team
+ * @date 2026-04-06
+ *
+ * @description
+ * 直播间完播奖励弹窗，用于展示积分奖励（已被 RedPacketPopup 组件合并）：
+ * - 首次观看礼积分
+ * - 今日完播积分
+ * - 连续完播积分
+ *
+ * @features
+ * - 多类型展示：首次观看/今日完播/连续完播三种类型
+ * - 积分金额：显示到账积分数量
+ * - 自动关闭：点击按钮关闭弹窗
+ * - 类型文案：根据类型显示不同的提示文案
+ * - 动态背景：根据奖励数量切换背景图（V2/V3/V4）
+ * - 动态高度：根据奖励项数量调整弹窗高度
+ * - 加载状态：奖励同步时显示加载提示
+ * - 空状态处理：无奖励时显示提示文案
+ *
+ * @note
+ * 本组件功能已合并到 RedPacketPopup 组件，通过 showCompletionRewardPopup 条件渲染
+ * 完播奖励数据通过 pageContext.rewardData 获取，包含：
+ * - firstTimeViewingPoint: 首次观看礼积分
+ * - completionPoint: 今日完播积分
+ * - continuousCompletionPoint: 连续完播积分
+ * - continuousCompletionDay: 连续完播天数
+ -->
     <view class="overlay-center">
       <view class="count-down-time-popup popup-container">
         <view

@@ -1,8 +1,47 @@
 /**
- * 直播间 UI 状态管理 Hook
+ * @module pages/index/hooks/useLiveRoomUI
+ * @description 直播间 UI 状态管理 Hook
+ * @author JTLive Team
+ * @date 2026-04-06
  *
  * @description
  * 只处理页面展示层状态，不直接承担初始化请求职责。
+ * 负责播放器状态同步、评论输入控制、UI 元素显隐逻辑。
+ *
+ * @features
+ * - 播放器状态同步：将播放器事件转换为 PlayerStore 状态
+ * - 评论输入控制：根据权限、禁言状态动态设置输入框禁用态
+ * - 评论占位提示：多层级提示文案（未登录/无权限/禁言等）
+ * - UI 入口显隐：更多/分享/介绍按钮的条件显示
+ * - 错误处理：播放器错误时统一 Toast 提示
+ *
+ * @param options 配置选项
+ * @param options.courseStatus - 课程状态
+ * @param options.isCourseEnded - 课程是否结束
+ * @param options.businessMessage - 业务错误消息
+ * @param options.liveRoomConfigReactive - 房间配置
+ * @param options.liveCourseDetailReactive - 课程详情
+ * @param options.sendComment - 发送评论函数
+ * @param options.handlePlayerPlay - 播放器播放事件回调
+ * @param options.handlePlayerPause - 播放器暂停事件回调
+ * @param options.handlePlayerEnded - 播放器结束事件回调
+ * @param options.handlePlayerTimeUpdate - 播放器时间更新回调
+ *
+ * @example
+ * ```typescript
+ * const ui = useLiveRoomUI({
+ *   courseStatus,
+ *   isCourseEnded,
+ *   businessMessage,
+ *   liveRoomConfigReactive,
+ *   liveCourseDetailReactive,
+ *   sendComment,
+ *   handlePlayerPlay,
+ *   handlePlayerPause,
+ *   handlePlayerEnded,
+ *   handlePlayerTimeUpdate,
+ * })
+ * ```
  */
 
 import type { Ref } from 'vue'
@@ -45,14 +84,18 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
   const commentStore = useCommentStore()
   const { isLoggedIn, canSpeak, canInteract } = usePermission()
   const playerId = ref('live-player-main')
+  /** 评论输入内容（双向绑定） */
   const commentInput = ref('')
 
+  /** 回放地址（用于录播课程） */
   const playbackUrl = computed(() => playerStore.playbackUrl)
 
+  /** 是否显示状态视图（结束/未开始/无权限等） */
   const showStatusView = computed(() => {
     return isCourseEnded.value || courseStatus.value !== CourseStatusEnum.success
   })
 
+  /** 状态视图标题（根据课程状态生成） */
   const statusTitle = computed(() => {
     if (isCourseEnded.value) {
       return '直播已结束'
@@ -80,10 +123,12 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
     }
   })
 
+  /** 是否显示评论面板 */
   const showCommentPanel = computed(() => {
     return liveRoomConfigReactive.enableComment === 1
   })
 
+  /** 是否显示更多入口（课程详情+分享） */
   const showMoreEntry = computed(() => {
     return liveRoomConfigReactive.displayCourseDetail === 1 || liveRoomConfigReactive.frontSupportShareTop === 1
   })
@@ -96,10 +141,12 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
     return liveRoomConfigReactive.displayCourseDetail === 1
   })
 
+  /** 评论输入最大长度（从房间配置读取） */
   const commentMaxLength = computed(() => {
     return Math.max(1, Number(liveRoomConfigReactive.commentMaxLength || 50))
   })
 
+  /** 评论输入框占位提示（多层级判断） */
   const commentPlaceholder = computed(() => {
     if (isCourseEnded.value) {
       return '直播已结束'
@@ -128,6 +175,7 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
     return '说点什么...'
   })
 
+  /** 评论输入框是否禁用 */
   const commentInputDisabled = computed(() => {
     if (!showCommentPanel.value) {
       return true
@@ -141,14 +189,17 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
       || !canInteract(liveCourseDetailReactive.isMute || commentStore.isSelfMuted)
   })
 
+  /** 发送按钮是否禁用（禁用态或输入为空） */
   const sendDisabled = computed(() => {
     return commentInputDisabled.value || !commentInput.value.trim()
   })
 
+  /** 更新评论输入内容（自动截断超长内容） */
   function updateCommentInput(value: string) {
     commentInput.value = value.slice(0, commentMaxLength.value)
   }
 
+  /** 发送评论（校验长度和权限后调用 sendComment） */
   async function handleSendComment() {
     const content = commentInput.value.trim()
     if (!content || commentInputDisabled.value) {
@@ -202,7 +253,7 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
     handlePlayerTimeUpdate(currentTime)
   }
 
-  function handleError(error: any) {
+  function handleError(error: any, options?: { silent?: boolean }) {
     console.error('[useLiveRoomUI] 播放器错误:', error)
     playerStore.setError({
       code: error?.code || 'UNKNOWN',
@@ -210,12 +261,21 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
       detail: error,
     })
 
-    uni.showToast({
-      title: '播放失败，请稍后重试',
-      icon: 'none',
-    })
+    if (!options?.silent) {
+      uni.showToast({
+        title: '播放失败，请稍后重试',
+        icon: 'none',
+      })
+    }
   }
 
+  /**
+   * 播放器状态变化事件处理
+   * - 2007/2008: 开始播放
+   * - 2006: 暂停
+   * - 2003: 加载中
+   * - 2004: 结束
+   */
   function handleStateChange(event: any) {
     const code = event?.detail?.code
 

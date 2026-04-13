@@ -1,12 +1,23 @@
 <!--
  * @module components/marketing/CouponPopup
- * @description CouponPopup 组件
+ * @description 直播优惠券弹窗组件
  * @author JTLive Team
  * @date 2026-04-06
  *
  * @description
- * CouponPopup 功能组件
- -->
+ * 直播间优惠券入口和弹窗组件，包含：
+ * 1. 优惠券入口按钮（侧边栏）
+ * 2. 场控推券弹窗（单券领取）
+ * 3. 优惠券列表弹窗（多券展示）
+ *
+ * @features
+ * - 入口按钮：侧边栏优惠券入口，显示状态标签
+ * - 推券弹窗：场控推送优惠券时自动弹出，支持倒计时关闭
+ * - 列表弹窗：点击入口显示可领取优惠券列表
+ * - 领取状态：立即领取/领取中/已领取状态切换
+ * - 金额格式化：自动格式化金额显示
+ * - 有效期展示：固定日期/领券后N天失效
+ *-->
 <template>
   <view class="coupon-btn">
     <view

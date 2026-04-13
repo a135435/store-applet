@@ -1,11 +1,48 @@
 /**
- * IM Module - 消息与通用类型定义（合并版）
+ * @module modules/im/types/message
+ * @description IM 消息类型定义 - 状态枚举、评论类型、消息Payload、Store状态
+ * @author LiveCore Team
+ * @date 2026-04-06
+ * @version 2.0.0
  *
  * @description
- * IM 消息、事件、评论、状态等类型定义
+ * IM Module 的消息类型定义（合并版）。
+ * 包含 IM 状态枚举、事件枚举、评论类型、消息 Payload、Store 状态等。
  *
- * @author LiveCore Team
- * @version 2.0.0 - 合并优化
+ * @features
+ * - 状态枚举：IMServiceStatus/IMNetworkState/IMEvent
+ * - 评论类型：CommentItem/Comment/CommentMode/CommentPayload
+ * - TIM消息：TIMMessagePayload/TIMMessage
+ * - 标准消息：IMMessagePayload（统一数据结构）
+ * - Store状态：IMStatus/IMStoreState/CommentState
+ * - 特殊消息：LiveChatResDTO/LiveChatMessageDTO/SpecialMessageType
+ *
+ * @enum IMServiceStatus
+ * - NotReady: 未就绪
+ * - Ready: 已就绪
+ *
+ * @enum IMNetworkState
+ * - Disconnected: 断开连接
+ * - Connected: 已连接
+ *
+ * @enum IMEvent
+ * - SDKReady/SDKNotReady: SDK状态事件
+ * - MessageReceived: 收到消息
+ * - KickedOut: 被踢出
+ * - NetworkStateChange: 网络状态变化
+ *
+ * @interface CommentItem
+ * - id/courseId/comment: 评论基本信息
+ * - nickname/img/memberId: 用户信息
+ * - createTime/isDeleted: 时间和状态
+ * - customData: 自定义数据（图片、置顶等）
+ *
+ * @interface IMMessagePayload
+ * - id/category/type: 消息标识
+ * - sender: 发送者信息
+ * - content: 消息内容（文本/数据/操作）
+ * - timestamp: 时间戳
+ * - raw: 原始 TIM 消息
  */
 
 import type { Ref } from 'vue'

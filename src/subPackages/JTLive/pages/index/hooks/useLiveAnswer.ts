@@ -1,11 +1,51 @@
 /**
  * @module pages/index/hooks/useLiveAnswer
- * @description useLiveAnswer 功能模块
+ * @description 直播答题考核 Hook
  * @author JTLive Team
  * @date 2026-04-06
  *
  * @description
- * useLiveAnswer 相关功能
+ * 管理直播间答题考核功能，包括题目展示、答案提交、奖励发放。
+ * 支持多次答题、重置答题、答题限制等复杂业务规则。
+ *
+ * @features
+ * - 答题限制判断：次数限制、完播门槛、签到前置条件
+ * - 自动弹窗触发：达到触发条件时自动弹出答题窗口
+ * - 答题结果处理：红包奖励、积分奖励、连续答题奖励
+ * - 多轮答题支持：配置重置机制时支持多轮答题
+ * - 答题状态展示：入口标签（考核/待完播/已答对等）
+ * - 奖励隐藏配置：支持隐藏红包金额
+ *
+ * @param options 配置选项
+ * @param options.courseStatus - 课程状态
+ * @param options.isCourseEnded - 课程是否结束
+ * @param options.isCheckInAllSuccess - 是否完成签到
+ * @param options.watchedSeconds - 已观看秒数
+ * @param options.isMediaCompleted - 是否完成观看
+ * @param options.liveSystemVarReactive - 系统变量配置
+ * @param options.liveRoomConfigReactive - 房间配置
+ * @param options.liveCourseDetailReactive - 课程详情
+ * @param options.flushWatchProgress - 同步观看进度函数
+ *
+ * @example
+ * ```typescript
+ * const {
+ *   showAnswerEntry,
+ *   answerEntryLabel,
+ *   openAnswerPopup,
+ *   submitAnswer,
+ * } = useLiveAnswer({
+ *   courseStatus,
+ *   isCourseEnded,
+ *   isCheckInAllSuccess,
+ *   watchedSeconds,
+ *   isMediaCompleted,
+ *   liveSystemVarReactive,
+ *   liveRoomConfigReactive,
+ *   liveCourseDetailReactive,
+ *   flushWatchProgress,
+ * })
+ * ```
  */
 
 import type { Ref } from 'vue'
@@ -51,6 +91,7 @@ const initAnswerRewardResult = (): AnswerRewardResult => ({
   continuousAnswerPoint: 0,
   continuousAnswerDay: 0,
   answerTimestamp: 0,
+  newMemberMoney: 0,
 })
 
 function createInitialAnswerMap(questionList: JTLiveQuestionGroup[]) {
@@ -544,11 +585,18 @@ export function useLiveAnswer(options: UseLiveAnswerOptions) {
           nextRewardResult.answerPoint = Number(resp.answerPoint || 0)
           nextRewardResult.continuousAnswerPoint = Number(resp.continuousAnswerPoint || 0)
           nextRewardResult.continuousAnswerDay = Number(resp.continuousAnswerDay || 0)
+          nextRewardResult.newMemberMoney = Number(resp.newMemberMoney || 0)
         }
         else {
           nextRewardResult.answerPoint = Number(resp.answerPoint || 0)
           nextRewardResult.continuousAnswerPoint = Number(resp.continuousAnswerPoint || 0)
           nextRewardResult.continuousAnswerDay = Number(resp.continuousAnswerDay || 0)
+        }
+
+        // 如果配置了隐藏红包金额，则清零
+        if (!liveSystemVarReactive.isShowHbAmount) {
+          nextRewardResult.answerMoney = 0
+          nextRewardResult.newMemberMoney = 0
         }
 
         answerRewardResult.value = nextRewardResult

@@ -1,24 +1,52 @@
 /**
- * 直播商品能力 Hook
+ * @module pages/index/hooks/useLiveStore
+ * @description 直播商品能力 Hook - 管理直播间商品入口、推荐商品、商品推送
+ * @author JTLive Team
+ * @date 2026-04-06
+ * @version 1.0.0
  *
  * @description
  * 负责直播间商品入口、推荐商品、商品推送以及商品跳转闭环。
+ * 支持直播/录播两种模式，录播模式下根据时间线自动上下架商品。
+ *
+ * @features
+ * - 商品列表：goodsList/allGoodsList 管理商品列表
+ * - 商品入口：showProductEntry/productEntryLabel 显示商品入口
+ * - 推荐商品：recommendGoods/showRecommendGoodsCard 推荐卡片
+ * - 商品推送：goodsPushItem/showGoodsPushPopup 上下架推送
+ * - 商品详情：storePopupDetailGoods 商品详情弹窗
+ * - 时间线可见性：isGoodsVisibleByTimeline 录播自动上下架
+ * - 商品事件：监听 PRODUCT_UP/PRODUCT_DOWN/PRODUCT_EXPLAIN 等事件
+ * - 定时器管理：商品重载/推荐隐藏/推送隐藏定时器
+ *
+ * @returns
+ * - showProductEntry: 是否显示商品入口
+ * - goodsList: 商品列表
+ * - recommendGoods: 推荐商品
+ * - showStorePopup: 是否显示商品弹窗
+ * - openStorePopup/closeStorePopup: 打开/关闭商品弹窗
+ * - handleGoodsAction: 处理商品点击
  */
 
+import type { Ref } from 'vue'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { RouteName } from '@/routes/enums/routeNameEnum'
 import { switchTab } from '@/routes/utils/navigateUtils'
 import { useEventBus } from '@/subPackages/JTLive/core/event/bus'
-import { IMEvents } from '@/subPackages/JTLive/core/event/types'
-import { CommentTypeEnum } from '@/subPackages/JTLive/modules/im/constants/comment'
+import { ProductEvents } from '@/subPackages/JTLive/core/event/types'
 import type { LiveGoodsItem } from '@/subPackages/JTLive/services/api/product'
-import { queryLiveGoodsList, queryLiveRecommendGoods } from '@/subPackages/JTLive/services/api/product'
+import { queryLiveGoodsList, queryLiveRecommendGoods, resolveLiveGoodsIntegralType } from '@/subPackages/JTLive/services/api/product'
 import type { JTLiveCourseDetail, JTLiveSystemVar } from '@/subPackages/JTLive/types/room'
 import { globalTimerRegistry, TimerNamespace, type TimerId } from '@/subPackages/JTLive/core/utils/timers/registry'
 
 type GoodsPushMode = 'up' | 'down'
 interface GoodsReloadOptions {
   refreshRecommend?: boolean
+}
+
+interface ProductEventPayload {
+  productId: string
+  data?: Record<string, any>
 }
 
 function toNumber(value: unknown): number | null {
@@ -40,6 +68,17 @@ function resolveGoodsId(item?: Partial<LiveGoodsItem> | null): string {
   }
 
   return String(item.productId || item.id || '')
+}
+
+function mergeGoodsPayload(payload?: Record<string, any> | null) {
+  if (!payload || typeof payload !== 'object') {
+    return {}
+  }
+
+  return {
+    ...payload,
+    ...(payload.customData || {}),
+  }
 }
 
 function normalizeLiveGoodsItem(source?: Record<string, any> | null): LiveGoodsItem | null {
@@ -70,7 +109,8 @@ function normalizeLiveGoodsItem(source?: Record<string, any> | null): LiveGoodsI
     price,
     salePrice: source.salePrice ?? price,
     marketPrice: source.marketPrice ?? source.originalPrice ?? source.price,
-    productType: source.productType ?? source.type,
+    productType: resolveLiveGoodsIntegralType(source),
+    type: source.type,
     appId: source.appId ?? false,
     isRecommend: source.isRecommend,
     isPublish: source.isPublish,
@@ -87,12 +127,15 @@ function normalizeLiveGoodsItem(source?: Record<string, any> | null): LiveGoodsI
 export function useLiveStore(
   liveCourseDetailReactive: JTLiveCourseDetail,
   liveSystemVarReactive: JTLiveSystemVar,
+  watchedSeconds: Ref<number>,
 ) {
   const eventBus = useEventBus()
 
   const showStorePopup = ref(false)
   const isStoreLoading = ref(false)
   const storeErrorMessage = ref('')
+  // allGoodsList 保留接口全量商品，goodsList 只保留当前播放时间点真正可见的商品。
+  const allGoodsList = ref<LiveGoodsItem[]>([])
   const goodsList = ref<LiveGoodsItem[]>([])
   const hasLoaded = ref(false)
   const miniCartEnabled = ref(liveCourseDetailReactive.productSwitch === 1)
@@ -250,12 +293,109 @@ export function useLiveStore(
     return seconds > 0 ? seconds : 5
   }
 
-  function findGoodsById(productId: string) {
+  function findGoodsById(productId: string, sourceList = allGoodsList.value) {
     if (!productId) {
       return null
     }
 
-    return goodsList.value.find(item => resolveGoodsId(item) === productId) || null
+    return sourceList.find(item => resolveGoodsId(item) === productId) || null
+  }
+
+  function findVisibleGoodsById(productId: string) {
+    return findGoodsById(productId, goodsList.value)
+  }
+
+  function resolveCurrentGoodsSeconds() {
+    return Math.max(0, Number(watchedSeconds.value || 0))
+  }
+
+  function resolveGoodsShelfDownSeconds(item: LiveGoodsItem) {
+    const shelfTime = Math.max(0, Number(toNumber(item.productShelfTime) || 0))
+    const shelfDownTime = toNumber(item.productShelfDownTime)
+    const shelfDownType = Number(toNumber(item.shelfDownType) || 0)
+
+    if (shelfDownTime == null || shelfDownTime <= 0) {
+      return null
+    }
+
+    if (shelfDownType === 1) {
+      return shelfTime + (shelfDownTime * 60)
+    }
+
+    return Math.max(0, shelfDownTime)
+  }
+
+  function isGoodsVisibleByTimeline(item: LiveGoodsItem) {
+    if (toNumber(item.isPublish) === 0) {
+      return false
+    }
+
+    if (liveCourseDetailReactive.playType !== 0) {
+      return true
+    }
+
+    const currentSeconds = resolveCurrentGoodsSeconds()
+    const shelfTime = Math.max(0, Number(toNumber(item.productShelfTime) || 0))
+    if (currentSeconds < shelfTime) {
+      return false
+    }
+
+    if (toNumber(item.isAutoShelf) !== 1) {
+      return true
+    }
+
+    const shelfDownSeconds = resolveGoodsShelfDownSeconds(item)
+    if (shelfDownSeconds == null) {
+      return true
+    }
+
+    return currentSeconds < shelfDownSeconds
+  }
+
+  // 推荐卡、商品详情弹层、上下架提示都依赖“当前可见商品”，因此每次时间线变化后都要同步一次。
+  function syncTransientGoodsState() {
+    if (storePopupDetailGoods.value) {
+      const visibleDetailGoods = findVisibleGoodsById(resolveGoodsId(storePopupDetailGoods.value))
+      if (!visibleDetailGoods) {
+        storePopupDetailGoods.value = null
+      }
+      else {
+        storePopupDetailGoods.value = visibleDetailGoods
+      }
+    }
+
+    if (recommendGoods.value) {
+      const visibleRecommendGoods = findVisibleGoodsById(resolveGoodsId(recommendGoods.value))
+      if (!visibleRecommendGoods) {
+        recommendGoods.value = null
+        hideRecommendGoodsCard()
+      }
+      else {
+        recommendGoods.value = {
+          ...recommendGoods.value,
+          ...visibleRecommendGoods,
+        }
+      }
+    }
+
+    if (goodsPushMode.value === 'up' && goodsPushItem.value) {
+      const visiblePushGoods = findVisibleGoodsById(resolveGoodsId(goodsPushItem.value))
+      if (!visiblePushGoods) {
+        closeGoodsPushPopup()
+      }
+      else {
+        goodsPushItem.value = {
+          ...goodsPushItem.value,
+          ...visiblePushGoods,
+        }
+      }
+    }
+  }
+
+  function applyGoodsVisibility() {
+    goodsList.value = allGoodsList.value.filter(item => isGoodsVisibleByTimeline(item))
+    hasReplayGoods.value = goodsList.value.length > 0
+    syncTransientGoodsState()
   }
 
   function syncGoodsListItem(item: LiveGoodsItem | null) {
@@ -268,18 +408,20 @@ export function useLiveStore(
       return
     }
 
-    const index = goodsList.value.findIndex(goods => resolveGoodsId(goods) === productId)
+    const index = allGoodsList.value.findIndex(goods => resolveGoodsId(goods) === productId)
     if (index === -1) {
-      goodsList.value = [item, ...goodsList.value]
+      allGoodsList.value = [item, ...allGoodsList.value]
+      applyGoodsVisibility()
       return
     }
 
-    const nextGoodsList = [...goodsList.value]
+    const nextGoodsList = [...allGoodsList.value]
     nextGoodsList[index] = {
       ...nextGoodsList[index],
       ...item,
     }
-    goodsList.value = nextGoodsList
+    allGoodsList.value = nextGoodsList
+    applyGoodsVisibility()
   }
 
   function syncRecommendGoods() {
@@ -292,8 +434,10 @@ export function useLiveStore(
       return
     }
 
-    const latestGoods = findGoodsById(productId)
+    const latestGoods = findVisibleGoodsById(productId)
     if (!latestGoods) {
+      recommendGoods.value = null
+      hideRecommendGoodsCard()
       return
     }
 
@@ -304,7 +448,10 @@ export function useLiveStore(
   }
 
   function buildGoodsFromPayload(payload?: Record<string, any>) {
-    const normalizedGoods = normalizeLiveGoodsItem(payload)
+    // 商品上下架消息中，商品信息可能位于 payload.customData（normalizeIncomingMessage 后）
+    // 也可能直接在 payload 顶层（原始 IM 消息格式）
+    const mergedPayload = mergeGoodsPayload(payload)
+    const normalizedGoods = normalizeLiveGoodsItem(mergedPayload)
     const productId = resolveGoodsId(normalizedGoods)
     const goodsInList = productId ? findGoodsById(productId) : null
 
@@ -323,7 +470,15 @@ export function useLiveStore(
       return
     }
 
-    recommendGoods.value = item
+    const productId = resolveGoodsId(item)
+    const visibleGoods = liveCourseDetailReactive.playType === 0 && productId
+      ? findVisibleGoodsById(productId)
+      : null
+    if (liveCourseDetailReactive.playType === 0 && productId && !visibleGoods) {
+      return
+    }
+
+    recommendGoods.value = visibleGoods || item
     recommendCardVisible.value = true
     clearRecommendHideTimer()
 
@@ -360,6 +515,7 @@ export function useLiveStore(
 
   async function loadGoodsList(force = false) {
     if (!canLoadGoods.value) {
+      allGoodsList.value = []
       goodsList.value = []
       hasReplayGoods.value = false
       storeErrorMessage.value = ''
@@ -368,6 +524,7 @@ export function useLiveStore(
     }
 
     if (!liveCourseDetailReactive.courseTplId) {
+      allGoodsList.value = []
       goodsList.value = []
       storeErrorMessage.value = '未获取到商品配置'
       return
@@ -390,25 +547,19 @@ export function useLiveStore(
         return
       }
 
-      goodsList.value = (Array.isArray(response?.records) ? response.records : [])
+      allGoodsList.value = (Array.isArray(response?.records) ? response.records : [])
         .map(item => normalizeLiveGoodsItem(item))
         .filter((item): item is LiveGoodsItem => !!item)
-      hasReplayGoods.value = goodsList.value.length > 0
+      applyGoodsVisibility()
       hasLoaded.value = true
       syncRecommendGoods()
-
-      if (!recommendGoods.value) {
-        const fallbackRecommendGoods = goodsList.value.find(item => toNumber(item.isRecommend) === 1) || null
-        if (fallbackRecommendGoods) {
-          recommendGoods.value = fallbackRecommendGoods
-        }
-      }
     }
     catch (error) {
       if (requestVersion !== goodsListRequestVersion) {
         return
       }
 
+      allGoodsList.value = []
       goodsList.value = []
       hasReplayGoods.value = false
       storeErrorMessage.value = error instanceof Error ? error.message : '商品加载失败'
@@ -440,8 +591,14 @@ export function useLiveStore(
       }
 
       const recommendFromApi = normalizeLiveGoodsItem(response)
-      const fallbackRecommendGoods = goodsList.value.find(item => toNumber(item.isRecommend) === 1) || null
-      const nextRecommendGoods = recommendFromApi || fallbackRecommendGoods
+      // 录播态推荐卡必须服从时间线可见性，避免接口虽返回推荐商品，但当前时刻其实还没到上架时间。
+      const nextRecommendGoods = recommendFromApi
+        ? (
+            liveCourseDetailReactive.playType === 0
+              ? findVisibleGoodsById(resolveGoodsId(recommendFromApi))
+              : recommendFromApi
+          )
+        : null
 
       if (!nextRecommendGoods) {
         recommendGoods.value = null
@@ -456,14 +613,6 @@ export function useLiveStore(
       if (requestVersion !== recommendGoodsRequestVersion) {
         return
       }
-
-      const fallbackRecommendGoods = goodsList.value.find(item => toNumber(item.isRecommend) === 1) || null
-      if (!fallbackRecommendGoods) {
-        return
-      }
-
-      recommendGoods.value = fallbackRecommendGoods
-      presentRecommendGoods(fallbackRecommendGoods)
     }
   }
 
@@ -551,6 +700,7 @@ export function useLiveStore(
     goodsReloadPromise = null
     pendingGoodsReloadOptions = null
 
+    allGoodsList.value = []
     goodsList.value = []
     isStoreLoading.value = false
     storeErrorMessage.value = ''
@@ -565,86 +715,93 @@ export function useLiveStore(
     goodsPushVisible.value = false
   }
 
-  function handleProductControlMessage(eventData: { type: string, data: Record<string, any> }) {
-    const messageType = toNumber(eventData?.type)
-    const payload = eventData?.data || {}
+  function handleProductSortChange() {
+    scheduleGoodsReload()
+  }
 
-    if (messageType == null) {
+  function handleRecommendProductChange() {
+    scheduleGoodsReload({ refreshRecommend: true })
+  }
+
+  function handleProductUp(eventData?: ProductEventPayload) {
+    const goods = buildGoodsFromPayload(eventData?.data || {})
+    if (goods) {
+      syncGoodsListItem(goods)
+      presentGoodsPush(goods, 'up')
+      if (toNumber(goods.isRecommend) === 1) {
+        presentRecommendGoods(goods)
+      }
+    }
+
+    scheduleGoodsReload({ refreshRecommend: true })
+  }
+
+  function handleProductDown(eventData?: ProductEventPayload) {
+    const payload = eventData?.data || {}
+    const productId = eventData?.productId || resolveGoodsId(mergeGoodsPayload(payload))
+    if (productId) {
+      allGoodsList.value = allGoodsList.value.filter(item => resolveGoodsId(item) !== productId)
+      goodsList.value = goodsList.value.filter(item => resolveGoodsId(item) !== productId)
+      if (resolveGoodsId(recommendGoods.value) === productId) {
+        recommendGoods.value = null
+        hideRecommendGoodsCard()
+      }
+      if (resolveGoodsId(storePopupDetailGoods.value) === productId) {
+        storePopupDetailGoods.value = null
+      }
+    }
+
+    const goods = buildGoodsFromPayload(payload)
+    if (goods) {
+      presentGoodsPush(goods, 'down')
+    }
+    applyGoodsVisibility()
+    scheduleGoodsReload({ refreshRecommend: true })
+  }
+
+  function handleProductExplain(eventData?: ProductEventPayload) {
+    const goods = buildGoodsFromPayload(eventData?.data || {})
+    if (goods) {
+      presentRecommendGoods(goods)
       return
     }
 
-    // 商品相关的 IM 控制消息统一在这里收口，页面和弹层只消费已经归一化的商品状态。
-    switch (messageType) {
-      case CommentTypeEnum.productSortChange:
-        scheduleGoodsReload()
-        break
-      case CommentTypeEnum.recommendProductChange:
-        scheduleGoodsReload({ refreshRecommend: true })
-        break
-      case CommentTypeEnum.goodsUpTip: {
-        const goods = buildGoodsFromPayload(payload)
-        if (goods) {
-          syncGoodsListItem(goods)
-          presentGoodsPush(goods, 'up')
-          if (toNumber(goods.isRecommend) === 1) {
-            presentRecommendGoods(goods)
-          }
-        }
-        scheduleGoodsReload({ refreshRecommend: true })
-        break
-      }
-      case CommentTypeEnum.goodsDownTip: {
-        const productId = resolveGoodsId(payload)
-        if (productId) {
-          goodsList.value = goodsList.value.filter(item => resolveGoodsId(item) !== productId)
-          if (resolveGoodsId(recommendGoods.value) === productId) {
-            recommendGoods.value = null
-            hideRecommendGoodsCard()
-          }
-        }
-
-        const goods = buildGoodsFromPayload(payload)
-        if (goods) {
-          presentGoodsPush(goods, 'down')
-        }
-        scheduleGoodsReload({ refreshRecommend: true })
-        break
-      }
-      case CommentTypeEnum.productExplain: {
-        const goods = buildGoodsFromPayload(payload)
-        if (goods) {
-          presentRecommendGoods(goods)
-        }
-        else {
-          scheduleGoodsReload({ refreshRecommend: true })
-        }
-        break
-      }
-      case CommentTypeEnum.productExplainEnd:
-        void loadRecommendGoods(true)
-        break
-      case CommentTypeEnum.enableMiniCart:
-        miniCartEnabled.value = true
-        break
-      case CommentTypeEnum.disableMiniCart:
-        miniCartEnabled.value = false
-        closeStorePopup()
-        break
-      case CommentTypeEnum.enablePriceDisplay:
-      case CommentTypeEnum.disablePriceDisplay:
-      case CommentTypeEnum.productSale:
-      case CommentTypeEnum.cancelProductSale:
-      case CommentTypeEnum.productHotSale:
-      case CommentTypeEnum.enableProductHotSale:
-      case CommentTypeEnum.cancelProductHotSale:
-        scheduleGoodsReload({ refreshRecommend: true })
-        break
-      default:
-        break
-    }
+    scheduleGoodsReload({ refreshRecommend: true })
   }
 
-  eventBus.on(IMEvents.CONTROL_MESSAGE, handleProductControlMessage)
+  function handleProductExplainEnd() {
+    recommendGoods.value = null
+    hideRecommendGoodsCard()
+  }
+
+  function handleMiniCartEnabled() {
+    miniCartEnabled.value = true
+  }
+
+  function handleMiniCartDisabled() {
+    miniCartEnabled.value = false
+    closeStorePopup()
+  }
+
+  function handleProductRefresh() {
+    scheduleGoodsReload({ refreshRecommend: true })
+  }
+
+  eventBus.on(ProductEvents.PRODUCT_SORT_CHANGE, handleProductSortChange)
+  eventBus.on(ProductEvents.RECOMMEND_PRODUCT_CHANGE, handleRecommendProductChange)
+  eventBus.on(ProductEvents.PRODUCT_UP, handleProductUp)
+  eventBus.on(ProductEvents.PRODUCT_DOWN, handleProductDown)
+  eventBus.on(ProductEvents.PRODUCT_EXPLAIN, handleProductExplain)
+  eventBus.on(ProductEvents.PRODUCT_EXPLAIN_END, handleProductExplainEnd)
+  eventBus.on(ProductEvents.MINI_CART_ENABLED, handleMiniCartEnabled)
+  eventBus.on(ProductEvents.MINI_CART_DISABLED, handleMiniCartDisabled)
+  eventBus.on(ProductEvents.PRICE_DISPLAY_ENABLED, handleProductRefresh)
+  eventBus.on(ProductEvents.PRICE_DISPLAY_DISABLED, handleProductRefresh)
+  eventBus.on(ProductEvents.PRODUCT_SALE, handleProductRefresh)
+  eventBus.on(ProductEvents.CANCEL_PRODUCT_SALE, handleProductRefresh)
+  eventBus.on(ProductEvents.PRODUCT_HOT_SALE, handleProductRefresh)
+  eventBus.on(ProductEvents.PRODUCT_HOT_SALE_ENABLED, handleProductRefresh)
+  eventBus.on(ProductEvents.PRODUCT_HOT_SALE_CANCELLED, handleProductRefresh)
 
   watch(
     () => [
@@ -672,6 +829,18 @@ export function useLiveStore(
       void loadGoodsList(true)
     },
     { immediate: true },
+  )
+
+  watch(
+    () => watchedSeconds.value,
+    () => {
+      if (!hasLoaded.value || liveCourseDetailReactive.playType !== 0) {
+        return
+      }
+
+      // 录播播放进度每推进一次，都重新计算一次自动上下架结果。
+      applyGoodsVisibility()
+    },
   )
 
   onUnmounted(() => {

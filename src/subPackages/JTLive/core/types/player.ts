@@ -1,7 +1,67 @@
 /**
  * @module core/types/player
- * @description 播放器类型定义
+ * @description 播放器类型定义 - 错误类型、配置选项、状态信息
+ * @author LiveCore Team
  * @date 2026-04-02
+ * @version 1.0.0
+ *
+ * @description
+ * 定义播放器模块的核心类型，包括错误类型、配置选项、状态信息等。
+ * 与 modules/player/types.ts 互补，提供更底层的类型定义。
+ *
+ * @features
+ * - 错误类型：PlayerError 包含错误码、消息、致命性、播放器类型等
+ * - 配置选项：PlayerOptions 包含 ID、地址、模式、自动播放等
+ * - 自定义上下文：PlayerCustomContext 用于 H5/APP 端
+ * - 时间信息：PlayerTimeInfo 包含当前时间和总时长
+ * - 状态信息：PlayerStateInfo 包含完整的状态和播放数据
+ *
+ * @interface PlayerError
+ * - code: 错误码（string | number）
+ * - message: 错误消息
+ * - errMsg: 详细错误信息（小程序端）
+ * - fatal: 是否致命错误
+ * - type: 错误类型
+ * - playerType: 播放器类型
+ * - src: 播放源
+ * - error: 原始错误
+ *
+ * @interface PlayerOptions
+ * - id: 播放器 ID
+ * - url: 播放地址
+ * - mode: 播放模式（'live' | 'video'）
+ * - autoPlay: 是否自动播放
+ * - enableLivePlayer: 是否启用直播播放器
+ * - playerType: 播放器类型
+ * - componentInstance: 组件实例（小程序端）
+ * - customContext: 自定义上下文（H5/APP端）
+ *
+ * @interface PlayerStateInfo
+ * - state: 播放器状态
+ * - isReady/isPlaying/isPaused/isEnded/isError: 状态布尔值
+ * - currentTime/duration: 时间信息
+ * - muted/volume: 音量信息
+ *
+ * @example
+ * ```ts
+ * import { PlayerError, PlayerOptions, PlayerStateInfo } from '@/subPackages/JTLive/core/types/player'
+ *
+ * // 创建播放器错误
+ * const error: PlayerError = {
+ *   code: -2301,
+ *   message: 'FLV 解析错误',
+ *   fatal: true,
+ *   playerType: 'live-player'
+ * }
+ *
+ * // 配置播放器选项
+ * const options: PlayerOptions = {
+ *   id: 'player-1',
+ *   url: 'https://example.com/live.flv',
+ *   mode: 'live',
+ *   autoPlay: true
+ * }
+ * ```
  */
 
 import type { PlayerType, PlayerState } from '../constants/player'

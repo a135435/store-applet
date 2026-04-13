@@ -1,11 +1,32 @@
 <!--
  * @module components/answer/AnswerPopupNotice
- * @description AnswerPopupNotice 组件
+ * @description 答题弹窗通知组件
  * @author JTLive Team
- * @date 2026-04-06
+ * * @date 2026-04-06
  *
  * @description
- * AnswerPopupNotice 功能组件
+ * 通用的答题结果弹窗通知组件，支持多种通知类型展示。
+ * 包含用户信息卡片、不同状态的图标和背景样式。
+ *
+ * @features
+ * - 多类型通知：答题成功/答题失败/已领取红包/无权限等
+ * - 用户信息展示：头像、昵称、ID、时间戳
+ * - 动态背景：根据通知类型切换背景图
+ * - 自定义内容：支持自定义标题、内容、子内容
+ * - 关闭按钮：可选的关闭按钮
+ * - 插槽支持：btn 插槽自定义按钮
+ *
+ * @props
+ * - show: 是否显示弹窗
+ * - type: 通知类型（JPopupNoticeTypeEnum）
+ * - isCanClose: 是否可关闭
+ * - title: 自定义标题
+ * - content: 自定义内容
+ * - subContent: 自定义子内容
+ * - timestamp: 时间戳（用于答题成功时显示答题时间）
+ *
+ * @emits
+ * - update:show: 显示状态变更
  -->
 <template>
   <view>

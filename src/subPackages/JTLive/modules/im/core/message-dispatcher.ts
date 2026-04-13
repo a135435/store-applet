@@ -1,16 +1,36 @@
 /**
- * IM Message Dispatcher - IM 消息分发器
+ * @module modules/im/core/message-dispatcher
+ * @description IM 消息分发器 - 接收 IM 消息并路由至对应处理器
+ * @author LiveCore Team
+ * @date 2026-04-06
+ * @version 3.1.0
  *
  * @description
- * 负责接收 IM 消息并路由至对应的处理器。
- * 优化点:
- * 1. **Clean Architecture**: 不直接访问 Store，遵循依赖倒置原则
- * 2. **使用回调机制**: 由 Hook 层注册处理器
- * 3. **职责单一**: 只负责消息解析和路由，不负责状态管理
- * 4. **单例模式**: 全局唯一实例，避免重复创建
- * 5. **标准 Payload**: 统一消息数据结构，简化处理逻辑
- * 6. **统一去重**: 统一消息去重，防止重复消息
- * 7. **实时分发**: 方案3优化 - 移除批量缓冲，使用 nextTick 优化性能
+ * 负责接收 IM SDK 消息并路由至对应的处理器，遵循 Clean Architecture 原则。
+ * 不直接访问 Store，通过依赖注入和回调机制实现解耦。
+ *
+ * @features
+ * - 单例模式：全局唯一实例，避免重复创建
+ * - 依赖注入：不直接访问 Store，遵循 DIP（依赖倒置原则）
+ * - 标准Payload：统一消息数据结构 IMMessagePayload，简化处理逻辑
+ * - 两阶段去重：v3.1.2 性能优化，快速检查ID + 仅冲突时计算内容摘要
+ * - 实时分发：v3.1.0 移除批量缓冲，使用 nextTick 优化性能
+ * - 控制消息队列：v3.2.0 控制消息独立队列，确保不丢失
+ * - 生命周期管理：init/destroy/reset 支持重复进入直播间
+ * - 内存泄漏防护：完整清理监听器、处理器、去重集合
+ *
+ * @class MessageDispatcher
+ * - getInstance: 获取单例实例
+ * - init: 初始化并绑定 IM 适配器
+ * - initDependencies: 注入依赖（解耦 Store）
+ * - initControlQueue: 初始化控制消息队列
+ * - registerHandler: 注册消息处理器
+ * - registerHandlers: 批量注册处理器
+ * - unregisterHandler: 移除处理器
+ * - clearHandlers: 清空所有处理器
+ * - processMessages: 处理接收到的消息列表
+ * - destroy: 销毁分发器
+ * - reset: 重置销毁状态
  *
  * @remarks
  * v3.1.0 优化：
@@ -21,16 +41,30 @@
  *
  * @example
  * ```ts
- * // 在 Hook 层使用
+ * import { MessageDispatcher, useMessageDispatcher } from '@/subPackages/JTLive/modules/im/core/message-dispatcher'
+ *
+ * // 使用 Hook 封装
  * const dispatcher = useMessageDispatcher()
+ *
+ * // 初始化依赖
+ * dispatcher.initDependencies({
+ *   getShoppingCartEnable: () => liveCourseDetailReactive.shoppingCartEnable,
+ *   getStreamerInfo: () => ({ id, name, avatar }),
+ *   getCurrentUserNickname: () => currentUser.nickname,
+ *   getCurrentGroupId: () => liveCourseDetailReactive.imGroupId,
+ * })
+ *
+ * // 注册处理器
  * dispatcher.registerHandler(CommentTypeEnum.comment, (payload) => {
  *   commentStore.addComment(payload)
  * })
- * dispatcher.init(imAdapter)
- * ```
  *
- * @author LiveCore Team
- * @version 3.1.0
+ * // 初始化
+ * dispatcher.init(imAdapter)
+ *
+ * // 销毁
+ * dispatcher.destroy()
+ * ```
  */
 
 import type { IIMAdapter as IMAdapter } from '../../../core/adapters/types'

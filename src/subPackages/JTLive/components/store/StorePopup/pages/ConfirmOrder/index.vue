@@ -1,11 +1,39 @@
 <!--
  * @module components/store/StorePopup/pages/ConfirmOrder
- * @description ConfirmOrder 组件
+ * @description 确认订单组件
  * @author JTLive Team
  * @date 2026-04-06
  *
  * @description
- * ConfirmOrder 功能组件
+ * 直播间商品购买确认订单页面，提供完整的订单确认流程：
+ * - 收货地址选择/填写（实体商品）
+ * - 联系人信息填写（虚拟商品）
+ * - 商品信息展示（含预售标识）
+ * - 价格计算（商品金额+运费-优惠券）
+ * - 积分支付（积分商品场景）
+ * - 订单提交（会员订单/积分订单/代下单）
+ *
+ * @features
+ * - 地址管理：默认地址展示、新增/选择地址跳转
+ * - 联系人校验：虚拟商品需填写姓名/手机/微信昵称
+ * - 优惠券选择：支持优惠券使用和自动推荐
+ * - 商品数量调整：步进器修改数量并实时刷新金额
+ * - 预售提示：预售商品显示预计发货时间
+ * - 积分返还：订单完成后可获得积分提示
+ * - 错误处理：配送不可达、请求幂等性处理
+ *
+ * @props
+ * - pageParams: 订单参数（地址、商品列表、金额信息）
+ * - courseId: 课程ID
+ * - courseTplId: 课程模板ID
+ * - courseTitle: 课程标题
+ *
+ * @emits
+ * - closePopup: 关闭弹窗
+ * - jumpBack: 返回上一页
+ * - pushRouteStock: 页面历史栈操作
+ * - changeParams: 页面参数变更
+ * - update:curPage: 页面切换
  -->
 <template>
     <JLoadingWrapper :show="isLoading">
@@ -216,6 +244,8 @@ interface PageParams {
         presId,
         couponManageDTOList: any,    	// 优惠券
         totalCouponPrice: number,       // 优惠券总金额
+        isPresale?: number
+        presaleDeliveryDate?: string
     }
 }
 
@@ -470,11 +500,15 @@ const payFn = () => {
 
 const showDialog = ref<boolean>(false);
 const orderCode = ref('')
+// 支付页会根据 isLiveStream 区分直播订单与普通商城订单，缺失时不会生成直播订单记录。
+const liveStreamRouteParams = {
+    isLiveStream: 1,
+}
 // 会员创建订单
 const memberCreateOrder = (createOrderData) => {
     CreateOrder(createOrderData, requestNo.value).then((res) => {
         // 跳转到收银台页面	
-        jumpToUrl('Pay', { orderCode: res })
+        jumpToUrl('Pay', { orderCode: res, ...liveStreamRouteParams })
         isLoading.value = false
     }).catch((err) => {
         isTwo409(err)
@@ -487,7 +521,7 @@ const createPlaceOrder = (createOrderData) => { }
 const integralGoodsOrder = (createOrderData) => {
     CreatePointOrder(createOrderData, requestNo.value).then(res => {
         const url = res.payType == 4 ? 'OrderDetail' : 'Pay'
-        jumpToUrl(url, { orderCode: res.code, isIntegral: GoodsExistIntegralEnum.Exist })
+        jumpToUrl(url, { orderCode: res.code, isIntegral: GoodsExistIntegralEnum.Exist, ...liveStreamRouteParams })
         isLoading.value = false
     }).catch(err => {
         isTwo409(err)

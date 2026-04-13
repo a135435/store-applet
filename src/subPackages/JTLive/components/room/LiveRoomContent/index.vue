@@ -49,6 +49,8 @@
           :show-center-play-btn="false"
           :show-play-btn="false"
           :show-fullscreen-btn="false"
+          :initial-time="playerInitialTime"
+          :enable-progress-gesture="enableProgressGesture"
           object-fit="contain"
           @play="onPlayerPlay"
           @pause="onPlayerPause"
@@ -57,8 +59,11 @@
           @timeupdate="onPlayerTimeUpdate"
           @error="onPlayerError"
           @statechange="onPlayerStateChange"
+          @loadedmetadata="onPlayerLoadedMetadata"
+          @canplay="onPlayerCanPlay"
         />
       </view>
+      <AnnouncementWidget />
 
       <template v-if="!showStatusView">
         <view class="content-wrapper">
@@ -77,7 +82,11 @@
           <view
             v-if="showCommentInput || showActionDock"
             class="footer-wrapper"
-            :class="{ 'footer-wrapper--actions-only': !showCommentInput }"
+            :class="{
+              'footer-wrapper--actions-only': !showCommentInput,
+              'footer-wrapper--keyboard-active': isCommentKeyboardVisible,
+            }"
+            :style="footerWrapperStyle"
           >
             <view v-if="showCommentInput" class="input-area">
               <view class="input-area__field">
@@ -90,6 +99,7 @@
                   :disabled-placeholder="commentInputPlaceholder"
                   @sendCourseComment="handleSendComment"
                   @previewStatus="handleCommentPreviewStatus"
+                  @keyboardHeightChange="handleCommentKeyboardHeightChange"
                 />
               </view>
             </view>
@@ -133,15 +143,6 @@
                 </view>
               </view>
 
-              <view
-                v-if="showCouponEntry"
-                class="feature-entry feature-entry--coupon"
-                @tap="handleOpenCoupon"
-              >
-                <view class="feature-entry__bubble">
-                  <image class="feature-entry__icon" :src="couponIcon" mode="aspectFit" />
-                </view>
-              </view>
             </view>
           </view>
         </view>
@@ -152,7 +153,11 @@
           :show="showMorePanel && showMoreDockEntry"
           :show-share="showShareEntry"
           :show-desc="showDescEntry"
+          :show-points="showPointsEntry"
+          :show-order="showOrderEntry"
           :desc-label="descLabel"
+          :points-label="pointsEntryLabel"
+          :order-label="orderEntryLabel"
           @update:show="toggleMorePanel"
           @emitBtn="handleMoreAction"
         />
@@ -172,6 +177,16 @@
         <LotteryPopup v-if="shouldRenderLotteryPopup" />
         <WelfarePopup v-if="shouldRenderWelfarePopup" />
         <PointsNotice v-if="shouldRenderPointsNotice" />
+        <JPopupNotice
+          v-if="showSystemPopup"
+          :show="showSystemPopup"
+          :type="JPopupNoticeTypeEnum.primary"
+          :is-can-close="true"
+          :title="systemPopupTitle"
+          :content="systemPopupContent"
+          sub-content=""
+          @update:show="handleSystemPopupVisibleChange"
+        />
         <CourseCheckInPopup v-if="shouldRenderCheckInPopup" />
         <QuestionsPopup v-if="shouldRenderQuestionsPopup" />
         <AnswerResultNotice v-if="shouldRenderAnswerResultNotice" />
@@ -195,7 +210,10 @@ import PointsNotice from '@/subPackages/JTLive/components/marketing/PointsNotice
 import RedPacketPopup from '@/subPackages/JTLive/components/marketing/RedPacketPopup/index.vue'
 import WelfarePopup from '@/subPackages/JTLive/components/marketing/WelfarePopup/index.vue'
 import ManagementInformation from '@/subPackages/JTLive/components/management/ManagementInformation/index.vue'
+import AnnouncementWidget from '@/subPackages/JTLive/components/player/AnnouncementWidget/index.vue'
 import BasePlayer from '@/subPackages/JTLive/components/player/BasePlayer.vue'
+import JPopupNotice from '@/subPackages/JTLive/components/popup/JPopupNotice/index.vue'
+import { JPopupNoticeTypeEnum } from '@/subPackages/JTLive/components/popup/JPopupNotice/type'
 import DescPopup from '@/subPackages/JTLive/components/room/DescPopup/index.vue'
 import MorePopup from '@/subPackages/JTLive/components/room/MorePopup/index.vue'
 import AnswerRewardPopup from '@/subPackages/JTLive/components/reward/AnswerRewardPopup/index.vue'
@@ -207,7 +225,6 @@ import { PlayerType } from '@/subPackages/JTLive/modules/player/types'
 import answerIcon from '@/static/images/stream/answerIcon.png'
 import moreIcon from '@/static/images/stream/more.png'
 import cartIcon from '@/static/images/cart/streamCart.png'
-import couponIcon from '@/static/images/opt/couponBtn.png'
 
 const pageContext = useLiveRoomPageContext()
 
@@ -215,6 +232,8 @@ const {
   initStatus,
   playerId,
   playbackUrl,
+  playerInitialTime,
+  enableProgressGesture,
   showStatusView,
   handlePlay: onPlayerPlay,
   handlePause: onPlayerPause,
@@ -223,6 +242,8 @@ const {
   handleTimeUpdate: onPlayerTimeUpdate,
   handleError: onPlayerError,
   handleStateChange: onPlayerStateChange,
+  handleLoadedMetadata: onPlayerLoadedMetadata,
+  handleCanPlay: onPlayerCanPlay,
 } = pageContext
 
 const {
@@ -253,6 +274,10 @@ const {
   showRewardEntry,
   showLotteryPopup,
   showWelfarePopup,
+  showSystemPopup,
+  systemPopupTitle,
+  systemPopupContent,
+  showPointsEntry,
   showPointsNotice,
   showCheckInPopup,
   showOrderEntry,
@@ -262,8 +287,12 @@ const {
   showAnswerRewardPopup,
   showRewardPopup,
   openStorePopup,
-  openCouponPopup,
   openAnswerPopup,
+  openPointsPage,
+  openOrderPage,
+  pointsEntryLabel,
+  orderEntryLabel,
+  handleSystemPopupVisibleChange,
 } = pageContext
 
 const showMorePanel = ref(false)
@@ -271,6 +300,7 @@ const showDescPopup = ref(false)
 const isCommentPreviewMode = ref(true)
 const isCommentSending = ref(false)
 const commentSendSuccessToken = ref(0)
+const commentKeyboardHeight = ref(0)
 
 function useLazyMount(source: Readonly<Ref<boolean>>) {
   const hasMounted = ref(source.value)
@@ -288,10 +318,12 @@ function useLazyMount(source: Readonly<Ref<boolean>>) {
   return computed(() => hasMounted.value || source.value)
 }
 
-const showMoreDockEntry = computed(() => showMoreEntry.value)
+const showMoreDockEntry = computed(() => {
+  return showMoreEntry.value || showPointsEntry.value || showOrderEntry.value
+})
 const shouldRenderStorePopup = useLazyMount(showStorePopup)
 const shouldRenderCouponPopup = useLazyMount(computed(() => {
-  return showCouponPopup.value || showCouponIssuePopup.value
+  return showCouponEntry.value || showCouponPopup.value || showCouponIssuePopup.value
 }))
 const shouldRenderRedPacketPopup = useLazyMount(computed(() => {
   return showRedPacketEntry.value
@@ -326,13 +358,26 @@ const commentInputPlaceholder = computed(() => {
 })
 
 const showUtilityDockRow = computed(() => {
-  return showMoreDockEntry.value || showCouponEntry.value
+  return showMoreDockEntry.value
 })
 
 const showActionDock = computed(() => {
   return showProductEntry.value
     || showAnswerEntry.value
     || showUtilityDockRow.value
+})
+const isCommentKeyboardVisible = computed(() => commentKeyboardHeight.value > 0)
+const footerWrapperStyle = computed(() => {
+  const keyboardHeight = Math.max(commentKeyboardHeight.value, 0)
+
+  if (keyboardHeight === 0) {
+    return undefined
+  }
+
+  // 只抬底部输入区，不让整页跟着键盘重排，避免直播画面被顶上去。
+  return {
+    paddingBottom: `calc(${keyboardHeight}px + env(safe-area-inset-bottom) + 12px)`,
+  }
 })
 
 /**
@@ -347,6 +392,7 @@ const shouldResetUIState = computed(() => {
     || showRedPacketPopup.value
     || showLotteryPopup.value
     || showWelfarePopup.value
+    || showSystemPopup.value
     || showPointsNotice.value
     || showCheckInPopup.value
     || showAnswerPopup.value
@@ -365,6 +411,7 @@ watch(
     isCommentPreviewMode.value = true
     showMorePanel.value = false
     showDescPopup.value = false
+    commentKeyboardHeight.value = 0
   },
 )
 
@@ -411,6 +458,10 @@ function handleCommentPreviewStatus(value: boolean) {
   }
 }
 
+function handleCommentKeyboardHeightChange(height: number) {
+  commentKeyboardHeight.value = Math.max(Number(height || 0), 0)
+}
+
 function toggleMorePanel(value: boolean) {
   if (value && !showMoreDockEntry.value) {
     return
@@ -427,13 +478,19 @@ function handleOpenAnswer() {
   runWithMorePanelClosed(openAnswerPopup)
 }
 
-function handleOpenCoupon() {
-  runWithMorePanelClosed(openCouponPopup)
-}
-
-function handleMoreAction(type: 'share' | 'desc') {
-  if (type === 'desc') {
-    showDescPopup.value = true
+function handleMoreAction(type: 'share' | 'desc' | 'points' | 'order') {
+  switch (type) {
+    case 'desc':
+      showDescPopup.value = true
+      break
+    case 'points':
+      openPointsPage()
+      break
+    case 'order':
+      openOrderPage()
+      break
+    default:
+      break
   }
 }
 </script>
@@ -575,6 +632,10 @@ function handleMoreAction(type: 'share' | 'desc') {
   gap: 8px;
   padding: 8px 12px calc(env(safe-area-inset-bottom) + 12px);
   box-sizing: border-box;
+}
+
+.footer-wrapper--keyboard-active {
+  padding-bottom: calc(env(safe-area-inset-bottom) + 12px);
 }
 
 .footer-wrapper--actions-only {

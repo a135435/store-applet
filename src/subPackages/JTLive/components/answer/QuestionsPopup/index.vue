@@ -1,12 +1,20 @@
 <!--
  * @module components/answer/QuestionsPopup
- * @description QuestionsPopup 组件
+ * @description 答题弹窗组件
  * @author JTLive Team
  * @date 2026-04-06
  *
  * @description
- * QuestionsPopup 功能组件
- -->
+ * 答题弹窗主组件，封装 CourseQuestionsWrapper 并提供提交功能。
+ * 展示题目列表、进度条、提示文案和提交按钮。
+ *
+ * @features
+ * - 题目列表：渲染所有题目和选项
+ * - 答题进度：显示已答/未答题目数量
+ * - 提交按钮：校验后提交答案
+ * - 提示文案：显示答题限制、完播门槛等提示
+ * - 加载状态：提交时显示 loading 状态
+ *-->
 <template>
   <view>
     <van-popup

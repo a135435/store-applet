@@ -1,11 +1,50 @@
 <!--
  * @module components/popup/JPopupNotice
- * @description JPopupNotice 组件
+ * @description 通用通知弹窗组件
  * @author JTLive Team
  * @date 2026-04-06
  *
  * @description
- * JPopupNotice 功能组件
+ * 直播间通用通知弹窗组件，支持多种通知类型的统一展示：
+ * 1. 权限通知：无权访问、小黑屋、审核状态等
+ * 2. 答题结果：答题正确/错误、红包领取状态
+ * 3. 课程状态：未开始、已结束、已下架等
+ *
+ * @features
+ * - 双模式展示：普通通知模式（图标+标题+内容+用户卡片）和答题结果模式（标题+内容+子标题）
+ * - 类型映射：Notice_Map 定义各类型的默认文案
+ * - 动态图标：根据通知类型自动切换图标
+ * - 动态背景：答题正确/错误/已领取使用不同背景图
+ * - 用户信息：普通模式显示用户头像、名称、ID、时间
+ * - 答题信息：答题模式显示答题时间、用户信息
+ * - 关闭按钮：可选显示关闭按钮
+ * - 插槽支持：默认插槽、extra-content插槽、btn插槽
+ *
+ * @props
+ * - show: 是否显示弹窗
+ * - type: 通知类型（JPopupNoticeTypeEnum）
+ * - isCanClose: 是否显示关闭按钮
+ * - title: 自定义标题（覆盖默认）
+ * - content: 自定义内容（覆盖默认）
+ * - subContent: 自定义子标题
+ * - timestamp: 答题时间戳（答题模式）
+ *
+ * @types
+ * - rejected: 申请被拒绝
+ * - confirming: 正在审核
+ * - confirmed: 申请已通过
+ * - block: 关进小黑屋
+ * - noAuth: 无权访问
+ * - notConfirm: 未确认
+ * - notMember: 不是会员
+ * - expired: 已结束
+ * - answerSuccess: 答题正确（有红包）
+ * - answerSuccessNoHB: 答题正确（无红包）
+ * - answerError: 答题错误
+ * - courseNotStreaming: 课程未开始
+ * - groupMgrDeleted: 已下架
+ * - alreadyGetHBToday: 今日已领取红包
+ * - primary: 默认类型
  -->
 <template>
   <view>

@@ -1,11 +1,36 @@
 <!--
  * @module components/store/StorePopup/pages/GoodsList
- * @description GoodsList 组件
+ * @description 商品列表组件
  * @author JTLive Team
  * @date 2026-04-06
  *
  * @description
- * GoodsList 功能组件
+ * 直播间商品列表页面，提供商品搜索、分类筛选和购买入口。
+ * 支持两种数据源：
+ * - 房间推送商品：主播讲解商品列表
+ * - 接口查询商品：课程关联商品列表
+ *
+ * @features
+ * - 关键词搜索：按商品名称实时搜索
+ * - 分类筛选：分类标签切换过滤
+ * - 商品卡片：展示商品图片、名称、价格
+ * - SKU 选择：单规格直接购买，多规格弹窗选择
+ * - 积分商品：积分商品使用积分弹窗
+ * - 商品详情跳转：点击商品跳转详情页
+ * - 下架状态同步：商品下架时更新显示状态
+ *
+ * @props
+ * - pageParams: 页面参数
+ * - courseTplId: 课程模板ID
+ * - courseId: 课程ID
+ * - playType: 播放类型（0=录播，1=直播）
+ * - videoPlayTime: 视频播放时间
+ *
+ * @emits
+ * - changeParams: 页面参数变更
+ * - update:loading: 加载状态变更
+ * - update:curPage: 页面切换
+ * - pushRouteStock: 页面历史栈操作
  -->
 <template>
     <view class="goods-list">
@@ -61,6 +86,7 @@ import { GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
 import { convertIntegralType } from "@/utils/S/storeUtils";
 import { isNullOrUnDef } from "@/utils/isUtils";
 import type { PageNums } from "../../types";
+import { useLiveRoomPageContext } from "@/subPackages/JTLive/pages/index/hooks/useLiveRoomPageContext";
 const props = withDefaults(defineProps<{
     pageParams: any,
     curPage: number,
@@ -85,9 +111,12 @@ const initParams = {
     cateId: '',
     courseTplId: null,
 }
+const pageContext = useLiveRoomPageContext()
+/** 搜索条件 */
 const modal = ref({ ...initParams })
-//积分
+/** 积分弹窗显示状态 */
 const showIntegralModal = ref<boolean>(false)
+/** SKU 信息 */
 const skuInfo = ref<any>({})
 const { handleSaveOnly, handleIntegralSaveOnly } = useSkuBuy(skuInfo)
 const {
@@ -102,18 +131,25 @@ const {
     tempGoodsList,
     filterGoodsList,
     cateList,
-} = useGoodsData(modal)
+} = useGoodsData(modal, {
+    roomGoodsList: pageContext.goodsList,
+    roomGoodsLoading: pageContext.isStoreLoading,
+})
+/** SKU 弹窗显示状态 */
 const showSku = ref<boolean>(false)
+/** SKU 弹窗状态数据 */
 const skuState = ref<any>({})
+/** SKU 确认后跳转确认订单页 */
 const handleRefresh = (info: any) => {
     emits('changeParams', StorePageEnum.CONFIRMORDER, info)
     emits('pushRouteStock', StorePageEnum.GOODSLIST)
     emits('update:curPage', StorePageEnum.CONFIRMORDER)
 }
-//过滤数据
+/** 关键词搜索过滤 */
 const handleSearch = () => {
     filterGoodsList('keyword')
 }
+/** 跳转商品详情页 */
 const handleDetail = (info: any) => {
     emits('changeParams', StorePageEnum.GOODSDETAIL, {
         id: info.productId,
@@ -122,7 +158,12 @@ const handleDetail = (info: any) => {
     emits('pushRouteStock', StorePageEnum.GOODSLIST)
     emits('update:curPage', StorePageEnum.GOODSDETAIL)
 }
-//立即购买
+/**
+   * 立即购买
+   * - 单规格：直接调用购买接口
+   * - 多规格普通商品：弹出 SKU 选择弹窗
+   * - 多规格积分商品：弹出积分选择弹窗
+   */
 const handleBuy = (id: string) => {
     //获取当前id的数据
     const curGoods = tempGoodsList.value.find((i: any) => (i.id || i.productId) === id) || {}
@@ -166,7 +207,7 @@ const handleBuy = (id: string) => {
         handleRefresh(info)
     })
 }
-//修改下架状态
+/** 更新商品下架状态（保持筛选条件下的显示逻辑） */
 const handleUpdateDown = ({ id, isShow }) => {
     goodsList.value.forEach(item => {
         if (item.id == id && (modal.value.cateId === '' || modal.value.cateId == item.cateId)
@@ -176,11 +217,12 @@ const handleUpdateDown = ({ id, isShow }) => {
         }
     })
 }
-//点击分类
+/** 点击分类标签切换 */
 const handleCate = (id: string) => {
     modal.value.cateId = id
     filterGoodsList('category')
 }
+/** 重载商品数据（关闭弹窗、重置筛选、重新请求） */
 const reloadFn = async () => {
     showIntegralModal.value = false
     showSku.value = false

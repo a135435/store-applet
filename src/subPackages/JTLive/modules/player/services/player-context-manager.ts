@@ -1,11 +1,44 @@
 /**
- * 播放器上下文管理器
+ * @module modules/player/services/player-context-manager
+ * @description 播放器上下文管理器
+ * @author LiveCore Team
+ * @date 2026-04-02
+ * @version 1.0.0
  *
  * @description
- * 管理播放器上下文和生命周期
+ * 管理播放器上下文和生命周期，提供播放器实例的创建、切换、销毁等功能。
+ * 支持 live-player 和 video 两种播放器类型的统一管理。
  *
- * @version 1.0.0
- * @date 2026-04-02
+ * @features
+ * - 上下文管理：playerContext Ref 管理
+ * - 播放器 ID：playerId 管理
+ * - 播放器类型：playerType 管理（live-player/video）
+ * - 初始化状态：isInitialized 标记
+ * - 自定义上下文：customContext 支持
+ * - 默认上下文：createDefaultContext 方法
+ * - 类型切换：switchPlayerType 方法
+ * - 类型检测：shouldSwitchPlayerType 方法
+ * - 上下文更新：updatePlayerContext 方法
+ * - 重置销毁：reset/destroy 方法
+ *
+ * @class PlayerContextManager
+ * - constructor: 构造函数（playerStore）
+ * - initialize: 初始化播放器（PlayerInitOptions）
+ * - createDefaultContext: 创建默认上下文
+ * - updatePlayerContext: 更新播放器上下文
+ * - shouldSwitchPlayerType: 检查是否需要切换类型
+ * - switchPlayerType: 切换播放器类型
+ * - reset: 重置上下文
+ * - destroy: 销毁上下文
+ *
+ * @interface PlayerInitOptions
+ * - id: 播放器 ID
+ * - url: 播放地址
+ * - mode: 播放模式
+ * - autoPlay: 是否自动播放
+ * - enableLivePlayer: 是否启用 live-player
+ * - playerType: 播放器类型
+ * - customContext: 自定义上下文
  */
 
 import type { Ref } from 'vue'

@@ -1,12 +1,25 @@
 <!--
  * @module components/marketing/LotteryPopup
- * @description LotteryPopup 组件
+ * @description 直播抽奖弹窗组件
  * @author JTLive Team
  * @date 2026-04-06
  *
  * @description
- * LotteryPopup 功能组件
- -->
+ * 直播间抽奖入口和弹窗组件，包含完整的抽奖流程：
+ * 1. 抽奖入口按钮（侧边栏）
+ * 2. 抽奖参与弹窗（未参与状态）
+ * 3. 抽奖等待弹窗（参与后等待开奖）
+ * 4. 中奖领奖弹窗（填写领奖信息）
+ * 5. 未中奖弹窗（显示遗憾提示）
+ * 6. 中奖名单弹窗（查看所有中奖用户）
+ *
+ * @features
+ * - 转盘动画：参与后显示转盘旋转动画
+ * - 倒计时等待：显示开奖倒计时
+ * - 领奖表单：中奖后填写领奖信息
+ * - 中奖名单：查看所有中奖用户
+ * - 状态流转：未参与 → 参与成功 → 中奖/未中奖 → 领奖
+ *-->
 <template>
   <view class="lottery-feature">
     <view

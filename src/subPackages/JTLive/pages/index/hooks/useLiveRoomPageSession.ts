@@ -1,15 +1,47 @@
 /**
- * 直播页面会话管理 Hook
+ * @module pages/index/hooks/useLiveRoomPageSession
+ * @description 直播页面会话管理 Hook - 页面级会话编排
+ * @author JTLive Team
+ * @date 2026-04-06
+ * @version 1.0.0
  *
  * @description
  * 页面级会话编排。只负责页面参数、初始化触发、卸载清理和分享参数，
  * 不参与房间业务模块装配。
  *
- * 职责：
- * - 解析页面入口参数（liveId/state/courseTplId 等）
- * - 触发初始化流程
- * - 页面卸载时清理资源
- * - 配置分享参数
+ * @features
+ * - 参数解析：解析页面入口参数（liveId/state/courseTplId 等）
+ * - 初始化触发：触发初始化流程
+ * - 页面卸载：清理资源
+ * - 分享配置：配置分享参数
+ * - 页面生命周期：onLoad/onUnload/onShow/onHide
+ * - 重试机制：handleRetry 支持重新初始化
+ *
+ * @interface UseLiveRoomPageSessionOptions
+ * - liveInfo: 直播信息 Ref
+ * - initialize: 初始化函数
+ * - cleanup: 清理函数
+ * - onPageHide: 页面隐藏回调（可选）
+ * - onPageShow: 页面显示回调（可选）
+ *
+ * @returns
+ * - handleRetry: 重试初始化
+ *
+ * @example
+ * ```ts
+ * import { useLiveRoomPageSession } from '@/subPackages/JTLive/pages/index/hooks/useLiveRoomPageSession'
+ *
+ * const session = useLiveRoomPageSession({
+ *   liveInfo,
+ *   initialize: async (liveId, extraParams) => { ... },
+ *   cleanup: async () => { ... },
+ *   onPageHide: () => progress.pauseForPageHide(),
+ *   onPageShow: () => progress.resumeForPageShow()
+ * })
+ *
+ * // 重试初始化
+ * session.handleRetry()
+ * ```
  */
 
 import type { Ref } from 'vue'

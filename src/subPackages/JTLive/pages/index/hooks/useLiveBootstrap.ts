@@ -1,14 +1,32 @@
 /**
- * 直播页初始化前置数据 Hook
+ * @module pages/index/hooks/useLiveBootstrap
+ * @description 直播页初始化前置数据 Hook - 系统变量、参数解析、课程详情获取
+ * @author JTLive Team
+ * @date 2026-04-06
+ * @version 1.0.0
  *
  * @description
- * 负责把直播页进入前必须准备好的数据串起来，包括：
- * - 系统变量
- * - state/liveId 解析
- * - 课程详情获取
- * - 时间校准
- * - 用户刷新
- * - 直播房间配置填充
+ * 负责把直播页进入前必须准备好的数据串起来，包括系统变量、state/liveId 解析、
+ * 课程详情获取、时间校准、用户刷新、直播房间配置填充。
+ *
+ * @features
+ * - 系统变量：initSystemVar 获取直播初始化必需字段
+ * - 参数解析：resolveInitParams 优先级为 state/短链/缓存/liveId
+ * - 课程详情：loadLiveDetail 拆分为课程详情/房间配置/进度恢复字段
+ * - 状态映射：assignCourseStatus 处理会员审核、前端倒计时等规则
+ * - 进度恢复：getWatchSeconds 恢复历史观看进度
+ * - 时间校准：calcDiff 同步服务器时间
+ * - 响应式状态：liveSystemVarReactive/liveRoomConfigReactive/liveCourseDetailReactive
+ *
+ * @exports
+ * - liveSystemVarReactive: 系统变量响应式对象
+ * - liveRoomConfigReactive: 房间配置响应式对象
+ * - liveCourseDetailReactive: 课程详情响应式对象
+ * - initSystemVar: 获取系统变量
+ * - resolveInitParams: 解析初始化参数
+ * - loadLiveDetail: 加载直播详情
+ * - resetBootstrapState: 重置状态
+ * - getJTLiveStatusMessage: 获取状态文案
  */
 
 import dayjs from 'dayjs'
@@ -59,6 +77,9 @@ const initSystemVar: JTLiveSystemVar = {
   isOpenMall: false,
   isOpenExclusive: false,
   liveCommentSendIntervalTime: 10,
+  isShowHbAmount: true,
+  limitMemberMoney: false,
+  memberMoneyUpperLimit: 0,
 }
 
 const initRoomConfig: JTLiveRoomConfig = {
@@ -89,6 +110,8 @@ const initCourseDetail: JTLiveCourseDetail = {
   questionList: [],
   isOpenCoupon: 0,
   hasLivePlayback: 0,
+  // 直播断流或结束后，优先切到这条回放地址继续播放。
+  livePlaybackUrl: '',
   frontSignIn: 0,
   frontRandomSignInCount: 0,
   frontPopUpSignInCount: 0,
@@ -347,6 +370,9 @@ export function useLiveBootstrap() {
       isOpenMallResp,
       isOpenExclusiveResp,
       commentIntervalResp,
+      isShowHbAmountResp,
+      limitMemberMoneyResp,
+      memberMoneyUpperLimitResp,
     ] = await getSystemVarValueByList([
       SystemVarEnum.ErrorAnswerMaxCount,
       SystemVarEnum.IsCanExamResetByMaxTime,
@@ -359,6 +385,9 @@ export function useLiveBootstrap() {
       SystemVarEnum.isOpenMall,
       SystemVarEnum.isOpenExclusiveLink,
       SystemVarEnum.liveCommentSendIntervalTime,
+      SystemVarEnum.isShowHbAmount,
+      SystemVarEnum.limitMemberMoney,
+      SystemVarEnum.memberMoneyUpperLimit,
     ])
 
     liveSystemVarReactive.maxResetCount = Number(maxCountResp?.value || 3)
@@ -372,6 +401,9 @@ export function useLiveBootstrap() {
     liveSystemVarReactive.isOpenMall = normalizeBoolean(isOpenMallResp?.value)
     liveSystemVarReactive.isOpenExclusive = normalizeBoolean(isOpenExclusiveResp?.value)
     liveSystemVarReactive.liveCommentSendIntervalTime = Number(commentIntervalResp?.value || 10)
+    liveSystemVarReactive.isShowHbAmount = normalizeBoolean(isShowHbAmountResp?.value)
+    liveSystemVarReactive.limitMemberMoney = normalizeBoolean(limitMemberMoneyResp?.value)
+    liveSystemVarReactive.memberMoneyUpperLimit = Number(memberMoneyUpperLimitResp?.value || 0)
 
     liveRoomConfigReactive.ongoingTimeSecond = getRandomValByRange(
       liveSystemVarReactive.ongoingUpdateTimeMin,
@@ -572,6 +604,7 @@ export function useLiveBootstrap() {
     liveCourseDetailReactive.questionList = normalizeQuestionList(resp.appletQuestionDtos)
     liveCourseDetailReactive.isOpenCoupon = Number(resp.isOpenCoupon ?? 0) as 0 | 1
     liveCourseDetailReactive.hasLivePlayback = (resp.playType === 1 && resp.livePlaybackUrl) ? 1 : 0
+    liveCourseDetailReactive.livePlaybackUrl = toSafeString(resp.livePlaybackUrl)
     liveCourseDetailReactive.frontSignIn = Number(resp.frontSignIn ?? 0) as 0 | 1
     liveCourseDetailReactive.frontRandomSignInCount = Number(resp.frontRandomSignInCount || 0)
     liveCourseDetailReactive.frontPopUpSignInCount = Number(resp.frontPopUpSignInCount || 0)

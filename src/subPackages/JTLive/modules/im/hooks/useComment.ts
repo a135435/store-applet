@@ -1,10 +1,31 @@
 /**
- * useComment - 评论管理 Hook
- *
- * 提供评论消息的访问和发送功能
- *
+ * @module modules/im/hooks/useComment
+ * @description 评论管理 Hook
  * @author LiveCore Team
+ * @date 2026-04-06
  * @version 3.1.0
+ *
+ * @description
+ * 提供评论消息的访问和发送功能，封装 CommentStore 和 CommentManager。
+ *
+ * @features
+ * - 状态访问：消息列表、消息数量、禁言状态、置顶消息
+ * - 评论发送：内容验证、禁言检查、IM发送、本地回显
+ * - 批量添加：支持批量添加消息到列表
+ * - 禁言控制：设置全员/个人禁言状态
+ * - 批处理配置：启用/禁用批处理、设置阈值
+ * - 敏感词处理：识别敏感词拦截错误并提示
+ *
+ * @returns UseCommentReturn
+ * - messages: 消息列表
+ * - messageCount: 消息数量
+ * - textMessages: 文本消息列表
+ * - systemMessages: 系统消息列表
+ * - latestMessage: 最新消息
+ * - canSend: 是否可发送
+ * - isGlobalMuted/isSelfMuted: 禁言状态
+ * - sendComment: 发送评论方法
+ * - addMessage/addMessages: 添加消息方法
  */
 
 import type { ComputedRef, Ref } from 'vue'

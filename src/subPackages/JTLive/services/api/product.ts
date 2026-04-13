@@ -50,6 +50,32 @@ export interface LiveGoodsItem {
   [key: string]: unknown
 }
 
+export function resolveLiveGoodsIntegralType(goods?: Partial<LiveGoodsItem> | Record<string, any> | null): 1 | 2 {
+  if (!goods || typeof goods !== 'object') {
+    return 1
+  }
+
+  const rawProductType = Number(goods.productType)
+  if (rawProductType === 2) {
+    return 2
+  }
+
+  if (
+    Number(goods.isPoint) === 1
+    || Number(goods.pointProductId) > 0
+    || Number(goods.pointSpecId) > 0
+    || (Array.isArray(goods.appletPointSpecDTOS) && goods.appletPointSpecDTOS.length > 0)
+  ) {
+    return 2
+  }
+
+  return 1
+}
+
+export function isLiveIntegralGoods(goods?: Partial<LiveGoodsItem> | Record<string, any> | null) {
+  return resolveLiveGoodsIntegralType(goods) === 2
+}
+
 export interface QueryLiveGoodsListParams {
   courseTplId: string
   current?: number

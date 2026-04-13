@@ -1,5 +1,26 @@
 /**
- * @description 直播间反馈 Hook，复用录播投诉项与提交接口，改为使用 JTLive 页面上下文组装参数。
+ * useFeedback - 直播间反馈投诉 Hook
+ *
+ * @description
+ * 管理直播间反馈投诉功能，复用录播投诉项与提交接口。
+ * 使用 JTLive 页面上下文组装参数，支持用户反馈直播问题。
+ *
+ * @features
+ * - 投诉选项列表：预定义的多级投诉分类
+ * - 弹窗状态管理：主弹窗和提交弹窗联动
+ * - 参数组装：从页面上下文和用户状态获取必要信息
+ * - API域名切换：投诉接口使用独立的域名
+ * - 状态自动清理：弹窗关闭时自动重置状态
+ *
+ * @example
+ * ```typescript
+ * const {
+ *   showFeedbackEntry,
+ *   showFeedbackPopup,
+ *   handleOpenFeedback,
+ *   handleSelectParent,
+ * } = useFeedback()
+ * ```
  */
 
 import { computed, ref, watch } from 'vue'
@@ -292,7 +313,8 @@ export function useFeedback() {
   })
 
   function handleFeedbackTextChange(event: any) {
-    feedbackText.value = String(event?.detail || '')
+    const value = event?.detail?.value ?? event?.detail ?? ''
+    feedbackText.value = String(value)
   }
 
   return {

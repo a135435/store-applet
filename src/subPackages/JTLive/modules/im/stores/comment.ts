@@ -1,11 +1,38 @@
 /**
- * Comment Store - 评论状态管理
+ * @module modules/im/stores/comment
+ * @description 评论状态管理 Store
+ * @author LiveCore Team
+ * @date 2026-04-06
+ * @version 5.2.0
  *
  * @description
- * 管理评论消息列表、禁言状态等
+ * 管理评论消息列表、禁言状态、限流策略等。
+ * 使用 Pinia defineStore 组合式 API 定义。
  *
- * @author LiveCore Team
- * @version 5.2.0
+ * @features
+ * - 消息列表：shallowRef 优化响应式性能
+ * - 批量更新：定时器批量合并更新策略
+ * - 智能限流：优先级分组（主播 > 管理员 > 普通用户）
+ * - 热度去重：相同内容消息去重并记录热度
+ * - 智能丢弃：缓冲区溢出时智能保留重要消息
+ * - 禁言管理：全员禁言、个人禁言、禁言用户集合
+ * - 屏蔽词：屏蔽词列表管理和文本过滤
+ * - 置顶消息：消息置顶状态管理
+ * - 定时器管理：使用全局注册表管理定时器
+ *
+ * @config
+ * - FLUSH_INTERVAL: 刷新间隔（默认 400ms）
+ * - FLUSH_THRESHOLD: 刷新阈值（默认 20 条）
+ * - MAX_BUFFER_SIZE: 最大缓冲区大小（默认 150 条）
+ * - THROTTLE_TARGET_PER_SECOND: 每秒显示条数（默认 6 条）
+ *
+ * @state CommentState
+ * - messages: 消息列表
+ * - maxMessages: 最大消息数量
+ * - isGlobalMuted: 全员禁言
+ * - mutedUsers: 禁言用户集合
+ * - isSelfMuted: 当前用户禁言
+ * - blockedWords: 屏蔽词列表
  */
 
 import type { Comment } from '../types'

@@ -1,11 +1,46 @@
 /**
  * @module pages/index/hooks/useCompletionReward
- * @description useCompletionReward 功能模块
+ * @description 完播奖励 Hook
  * @author JTLive Team
  * @date 2026-04-06
  *
  * @description
- * useCompletionReward 相关功能
+ * 管理直播间/录播完播奖励功能，包括积分奖励的计算、展示和领取。
+ * 支持直播完播和录播完播两种场景，自动判断奖励条件并展示奖励弹窗。
+ *
+ * @features
+ * - 完播门槛计算：直播按固定时间，录播按百分比
+ * - 剩余时间计算：显示距离完播还需观看的时间
+ * - 奖励领取：支持首次观看、每日完播、连续完播三种奖励类型
+ * - 奖励状态展示：已奖励/待完播/领奖励等不同状态文案
+ * - 进度同步：直播完播时自动同步观看进度再请求奖励
+ *
+ * @param options 配置选项
+ * @param options.courseStatus - 课程状态
+ * @param options.isMediaCompleted - 是否已完成观看（达到完播条件）
+ * @param options.watchedSeconds - 已观看秒数
+ * @param options.liveSystemVarReactive - 系统变量配置
+ * @param options.liveRoomConfigReactive - 房间配置
+ * @param options.liveCourseDetailReactive - 课程详情
+ * @param options.flushWatchProgress - 同步观看进度函数
+ *
+ * @example
+ * ```typescript
+ * const {
+ *   showRewardEntry,
+ *   showRewardPopup,
+ *   rewardData,
+ *   openRewardPopup,
+ * } = useCompletionReward({
+ *   courseStatus,
+ *   isMediaCompleted,
+ *   watchedSeconds,
+ *   liveSystemVarReactive,
+ *   liveRoomConfigReactive,
+ *   liveCourseDetailReactive,
+ *   flushWatchProgress,
+ * })
+ * ```
  */
 
 import type { Ref } from 'vue'
@@ -92,8 +127,15 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
   })
 
   const showRewardEntry = computed(() => {
-    return isRewardEnabled.value
-      && (isMediaCompleted.value || hasRewardValue.value || !!rewardErrorMessage.value)
+    if (!isRewardEnabled.value || courseStatus.value !== CourseStatusEnum.success) {
+      return false
+    }
+
+    // 只要存在完播门槛，就先把入口露出来，纯积分房间不再等到直播结束后才出现入口。
+    return completionThreshold.value > 0
+      || isMediaCompleted.value
+      || hasRewardValue.value
+      || !!rewardErrorMessage.value
   })
 
   const rewardStatusTitle = computed(() => {

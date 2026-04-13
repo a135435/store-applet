@@ -1,11 +1,24 @@
 <!--
  * @module components/store/GoodsPushPopup
- * @description GoodsPushPopup 组件
+ * @description 商品推送弹窗组件
  * @author JTLive Team
  * @date 2026-04-06
  *
  * @description
- * GoodsPushPopup 功能组件
+ * 显示主播讲解商品的推送通知弹窗，支持上架/下架两种模式。
+ * 当主播讲解某个商品时，会弹出此通知引导用户查看商品详情。
+ *
+ * @features
+ * - 双模式支持：上架模式（引导购买）和下架模式（提示已下架）
+ * - 积分商品识别：自动识别积分兑换商品，显示不同文案
+ * - 商品信息展示：图片、标题、价格、描述
+ * - 快捷操作：点击可直接进入商品详情或关闭弹窗
+ * - 动态位置：固定在直播画面右下角
+ *
+ * @example
+ * ```vue
+ * <GoodsPushPopup />
+ * ```
  -->
 <template>
   <view
@@ -51,6 +64,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useLiveRoomPageContext } from '@/subPackages/JTLive/pages/index/hooks/useLiveRoomPageContext'
+import { isLiveIntegralGoods } from '@/subPackages/JTLive/services/api/product'
 
 const pageContext = useLiveRoomPageContext()
 
@@ -70,8 +84,16 @@ const popupImage = computed(() => {
 
 const popupPrice = computed(() => {
   const goods = popupGoods.value
-  const price = goods?.salePrice ?? goods?.price ?? goods?.marketPrice
-  return price == null || price === '' ? '价格待确认' : `¥${price}`
+  if (isLiveIntegralGoods(goods)) {
+    return '积分兑换'
+  }
+
+  const price = Number(goods?.salePrice ?? goods?.price ?? goods?.marketPrice)
+  if (!Number.isFinite(price)) {
+    return '价格待确认'
+  }
+
+  return `¥${(price / 100).toFixed(2)}`
 })
 
 const popupDescription = computed(() => {
@@ -79,7 +101,7 @@ const popupDescription = computed(() => {
     return '当前商品已下架，可在商品列表查看其他在售商品。'
   }
 
-  return Number(popupGoods.value?.productType) === 2
+  return isLiveIntegralGoods(popupGoods.value)
     ? '当前讲解商品支持积分兑换，点击查看兑换详情。'
     : '当前讲解商品已上架，点击可进入商品详情继续购买。'
 })
@@ -89,7 +111,7 @@ const popupActionText = computed(() => {
     return '我知道了'
   }
 
-  return Number(popupGoods.value?.productType) === 2 ? '去兑换' : '去看看'
+  return isLiveIntegralGoods(popupGoods.value) ? '去兑换' : '去看看'
 })
 
 function closePopup() {

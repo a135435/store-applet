@@ -17,4 +17,6 @@ export interface AnswerRewardResult {
   continuousAnswerPoint: number
   continuousAnswerDay: number
   answerTimestamp: number
+  /** 新会员奖励金额 */
+  newMemberMoney: number
 }

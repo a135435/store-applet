@@ -1,11 +1,31 @@
 <!--
  * @module components/answer/CourseQuestionsWrapper
- * @description CourseQuestionsWrapper 组件
+ * @description 答题题目包装器组件
  * @author JTLive Team
  * @date 2026-04-06
  *
  * @description
- * CourseQuestionsWrapper 功能组件
+ * 答题题目展示组件，支持单选/多选题的渲染和交互。
+ * 提供考试模式和结果模式两种展示样式。
+ *
+ * @features
+ * - 进度条展示：考试模式显示答题进度
+ * - 单选/多选支持：根据题目类型自动切换交互逻辑
+ * - 选项高亮：选中选项自动高亮显示
+ * - 结果展示：结果模式下显示正确/错误答案对比
+ * - 禁用控制：支持全局禁用选项点击
+ *
+ * @props
+ * - value: 已选答案映射（questionId -> optionId[]）
+ * - questionList: 题目列表
+ * - examMode: 是否考试模式（显示进度条）
+ * - disabled: 是否禁用选项点击
+ * - forceCompleted: 是否强制显示为已完成
+ * - type: 展示类型（Exam/Result）
+ * - answerStatusList: 答题结果列表（结果模式）
+ *
+ * @emits
+ * - update:value: 答案变更
  -->
 <template>
   <view class="course-question-wrapper">

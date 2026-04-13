@@ -1,16 +1,55 @@
 /**
  * @module pages/index/hooks/useLiveRedPacket
- * @description useLiveRedPacket 功能模块
+ * @description 直播红包/积分奖励 Hook
  * @author JTLive Team
  * @date 2026-04-06
  *
  * @description
- * useLiveRedPacket 相关功能
+ * 管理直播间观看奖励（红包和积分）功能，包括奖励解锁倒计时、
+ * 自动发放和状态展示。支持多种奖励类型（观看时长红包、完播奖励等）。
+ *
+ * @features
+ * - 剩余时间计算：显示距离奖励解锁还需观看的时间
+ * - 自动发放：达到观看时长后自动发放奖励（红包到微信零钱，积分到账户）
+ * - 倒计时格式化：剩余时间以 MM:SS 格式展示
+ * - 多红包队列：支持多个红包按时间顺序解锁
+ * - 状态展示：红包解锁中/已到账/积分解锁中等不同状态文案
+ * - 弹窗阻塞控制：其他弹窗显示时暂停红包弹窗
+ *
+ * @param options 配置选项
+ * @param options.courseStatus - 课程状态
+ * @param options.isCourseEnded - 课程是否结束
+ * @param options.watchedSeconds - 已观看秒数
+ * @param options.rewardPopupBlocked - 是否被其他弹窗阻塞
+ * @param options.liveRoomConfigReactive - 房间配置
+ * @param options.liveCourseDetailReactive - 课程详情
+ * @param options.flushWatchProgress - 同步观看进度函数
+ * @param options.ensureCompletionReward - 确保完播奖励已领取
+ *
+ * @example
+ * ```typescript
+ * const {
+ *   showRedPacketEntry,
+ *   redPacketEntryLabel,
+ *   openRedPacketPopup,
+ * } = useLiveRedPacket({
+ *   courseStatus,
+ *   isCourseEnded,
+ *   watchedSeconds,
+ *   rewardPopupBlocked,
+ *   liveRoomConfigReactive,
+ *   liveCourseDetailReactive,
+ *   flushWatchProgress,
+ *   ensureCompletionReward,
+ * })
+ * ```
  */
 
 import type { Ref } from 'vue'
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { hbCountdownRequestPost, receiveTimeHbRequestPost } from '@/services/api/S/stream'
+import { useEventBus } from '@/subPackages/JTLive/core/event/bus'
+import { InteractionEvents } from '@/subPackages/JTLive/core/event/types'
 import { CourseStatusEnum } from '@/subPackages/JTLive/types/course'
 import { RoleTypeEnum } from '@/subPackages/JTLive/types/role'
 import type { JTLiveRedPacketItem } from '@/subPackages/JTLive/types/marketing'
@@ -99,6 +138,21 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
 
   const issuedPacketKeys = new Set<string>()
   const presentedPacketKeys = new Set<string>()
+
+  // EventBus 监听红包推送消息
+  const eventBus = useEventBus()
+
+  function handleRedPacketPush(event: unknown) {
+    console.log('[useLiveRedPacket] 收到红包推送消息，刷新红包列表')
+    // 收到主播推送红包消息，强制刷新红包列表
+    void loadRedPacketList(true)
+  }
+
+  eventBus.on(InteractionEvents.RED_PACKET, handleRedPacketPush)
+
+  onBeforeUnmount(() => {
+    eventBus.off(InteractionEvents.RED_PACKET, handleRedPacketPush)
+  })
 
   const isRedPacketEnabled = computed(() => {
     return liveRoomConfigReactive.roleType === RoleTypeEnum.Member
@@ -394,6 +448,23 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
     ],
     () => {
       resetRedPacketState()
+    },
+    { immediate: true },
+  )
+
+  watch(
+    () => ([
+      isRedPacketEnabled.value,
+      liveCourseDetailReactive.id,
+      liveCourseDetailReactive.playType,
+    ] as const),
+    ([enabled, courseId]) => {
+      if (!enabled || !courseId) {
+        return
+      }
+
+      // 红包入口需要在课程切换后立即重新激活，否则会出现“直播结束后才看到入口”的时序问题。
+      void activateRedPacketFlow()
     },
     { immediate: true },
   )

@@ -1,12 +1,25 @@
 <!--
  * @module components/checkin/CourseCheckInPopup
- * @description CourseCheckInPopup 组件
+ * @description 课程签到弹窗组件
  * @author JTLive Team
  * @date 2026-04-06
  *
  * @description
- * CourseCheckInPopup 功能组件
- -->
+ * 直播间签到弹窗，支持随机签到和场控推送签到两种模式。
+ * 用户点击签到按钮后上报签到状态，签到成功后自动关闭。
+ *
+ * @features
+ * - 倒计时关闭：超时自动关闭弹窗
+ * - 签到成功：成功后显示成功状态并自动关闭
+ * - 场控签到统计：显示奖励积分、参与人数、签到成功数
+ * - 签到曝光上报：弹窗显示时上报曝光事件
+ * - 答题关联：提示签到对答题资格的影响
+ *
+ * @props
+ * - popupShow: 是否显示弹窗（从页面上下文获取）
+ * - activeCheckInId: 当前签到活动ID（场控签到）
+ * - countdownSeconds: 签到倒计时秒数
+ *-->
 <template>
   <van-popup
     :show="popupShow"

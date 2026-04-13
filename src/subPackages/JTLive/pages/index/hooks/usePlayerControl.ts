@@ -1,10 +1,47 @@
 /**
- * 播放器控制 Hook
+ * @module pages/index/hooks/usePlayerControl
+ * @description 播放器控制 Hook - 页面级轻量播放器状态桥接层
+ * @author JTLive Team
+ * @date 2026-04-06
+ * @version 1.0.0
  *
  * @description
  * 页面级轻量播放器状态桥接层。
- * 它不直接操作底层播放器 SDK，只负责把页面输入和组件事件同步到 Player Store，
+ * 不直接操作底层播放器 SDK，只负责把页面输入和组件事件同步到 Player Store，
  * 让页面壳层、播放器组件、播放状态提示共用一份状态源。
+ *
+ * @features
+ * - 状态桥接：同步播放状态到 Player Store
+ * - 事件处理：handlePlay/handlePause/handleError
+ * - 播放控制：play/pause/stop/reset
+ * - 初始化：initPlayer 设置播放地址
+ * - 状态计算：playbackUrl/playState/isPlaying/isLoading/hasError
+ *
+ * @returns
+ * - playerId: 播放器节点 ID Ref
+ * - playbackUrl: 当前播放地址 Computed
+ * - playState: 当前播放状态 Computed
+ * - isPlaying/isLoading/hasError: 状态布尔值 Computed
+ * - initPlayer/play/pause/stop/reset: 控制方法
+ * - handlePlay/handlePause/handleError: 事件处理
+ *
+ * @example
+ * ```ts
+ * import { usePlayerControl } from '@/subPackages/JTLive/pages/index/hooks/usePlayerControl'
+ *
+ * const player = usePlayerControl()
+ *
+ * // 初始化播放器
+ * player.initPlayer('https://example.com/live.flv')
+ *
+ * // 处理播放器事件
+ * onPlay(() => player.handlePlay())
+ * onPause(() => player.handlePause())
+ * onError((e) => player.handleError(e))
+ *
+ * // 重置播放器
+ * player.reset()
+ * ```
  */
 
 import { ref, computed } from 'vue'

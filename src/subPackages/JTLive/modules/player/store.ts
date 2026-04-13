@@ -1,8 +1,42 @@
 /**
- * Player Store - 播放器状态管理
- *
+ * @module modules/player/store
+ * @description 播放器状态管理 Store
  * @author LiveCore Team
+ * @date 2026-04-06
  * @version 2.0.0
+ *
+ * @description
+ * 管理播放器状态，包括播放状态、播放模式、播放地址、错误信息等。
+ * 使用 Pinia defineStore 组合式 API 定义。
+ *
+ * @features
+ * - 播放状态：idle/loading/playing/paused/error 状态管理
+ * - 播放模式：rtc/live/record 模式管理
+ * - 播放器类型：live-player/video 类型管理（根据环境自动判断）
+ * - 播放地址：playbackUrl 管理
+ * - 错误处理：PlayerError 对象管理
+ * - 初始化状态：initialized 标记
+ * - 播放器 ID：playerId 管理
+ * - 状态计算：isPlaying/isPaused/isLoading/hasError getters
+ *
+ * @state
+ * - playState: 播放状态（PlayState）
+ * - playMode: 播放模式（PlayMode）
+ * - playbackUrl: 播放地址
+ * - initialized: 是否已初始化
+ * - error: 错误信息（PlayerError | null）
+ * - playerId: 播放器 ID
+ * - playerType: 播放器类型（PlayerType）
+ *
+ * @actions
+ * - updatePlayState: 更新播放状态
+ * - updatePlayMode: 更新播放模式
+ * - updatePlaybackUrl: 更新播放地址
+ * - setError: 设置错误信息
+ * - setPlayerId: 设置播放器 ID
+ * - setInitialized: 设置初始化状态
+ * - setPlayerType: 设置播放器类型
+ * - reset: 重置所有状态
  */
 
 import type { PlayerError, PlayMode, PlayState } from './types'

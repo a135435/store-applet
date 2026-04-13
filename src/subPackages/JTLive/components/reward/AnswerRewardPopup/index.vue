@@ -1,11 +1,34 @@
 <!--
  * @module components/reward/AnswerRewardPopup
- * @description AnswerRewardPopup 组件
+ * @description 答题奖励弹窗组件
  * @author JTLive Team
  * @date 2026-04-06
  *
  * @description
- * AnswerRewardPopup 功能组件
+ * 直播间答题考核正确后的奖励展示弹窗，支持：
+ * 1. 答题红包奖励（纯红包模式）
+ * 2. 答题积分奖励（纯积分模式）
+ * 3. 答题红包+积分组合奖励
+ * 4. 新会员奖励叠加
+ * 5. 连续答题正确奖励
+ *
+ * @features
+ * - 双模式展示：van-popup（积分模式）和 van-overlay（红包模式）
+ * - 奖励组合：红包+积分+新会员奖励的组合展示
+ * - 连续奖励：连续答题正确天数提示
+ * - 用户信息：显示答题用户和时间
+ * - 动态背景：答题正确背景图
+ * - 红包卡片：纯红包模式使用特殊红包卡片样式
+ * - 金额格式化：整数不显示小数位，小数显示两位
+ * - 提示文案：积分查看位置提示
+ *
+ * @reward-data
+ * - answerMoney: 答题红包金额
+ * - answerPoint: 答题积分数量
+ * - continuousAnswerPoint: 连续答题积分
+ * - continuousAnswerDay: 连续答题天数
+ * - newMemberMoney: 新会员奖励金额
+ * - answerTimestamp: 答题时间戳
  -->
 <template>
   <view>
@@ -135,8 +158,15 @@ const popupMoney = computed(() => {
 const popupRewardText = computed(() => {
   const parts: string[] = []
   const money = Number(popupRewardData.value.answerMoney || 0)
+  const newMemberMoney = Number(popupRewardData.value.newMemberMoney || 0)
   const pointCount = Number(popupRewardData.value.answerPoint || 0) + Number(popupRewardData.value.continuousAnswerPoint || 0)
 
+  // 新会员奖励（如果有）
+  if (newMemberMoney > 0) {
+    parts.push(`新会员${newMemberMoney}元`)
+  }
+
+  // 答题奖励
   if (money > 0) {
     parts.push(`${popupMoney.value}元`)
   }

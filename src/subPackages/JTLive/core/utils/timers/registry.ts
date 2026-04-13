@@ -1,5 +1,66 @@
 /**
- * Global Timer Registry - 全局定时器注册中心
+ * @module core/utils/timers/registry
+ * @description 全局定时器注册中心 - 统一管理所有定时器的创建、清除和追踪
+ * @author LiveCore Team
+ * @date 2026-04-02
+ * @version 1.0.0
+ *
+ * @description
+ * 提供全局定时器的统一管理机制，支持 setTimeout、setInterval、requestAnimationFrame
+ * 和自定义定时器的注册、清除和追踪。采用命名空间隔离不同模块的定时器，
+ * 支持内存泄漏检测和统计分析。
+ *
+ * @features
+ * - 命名空间隔离：TimerNamespace 支持 ROOM/PLAYER/IM/UI/PRODUCT/CORE/NETWORK/USER
+ * - 定时器类型：TIMEOUT/INTERVAL/ANIMATION_FRAME/CUSTOM 四种类型
+ * - 单例模式：GlobalTimerRegistry.getInstance() 获取全局唯一实例
+ * - 自动注册：setTimeout/setInterval/requestAnimationFrame 自动注册元数据
+ * - 批量清除：clearAll 支持按命名空间/类型批量清除
+ * - 内存泄漏检测：detectMemoryLeaks 检测超过 5 分钟未清除的定时器
+ * - 统计信息：getStats 获取定时器数量统计
+ * - 跨平台兼容：兼容 Node.js、小程序、浏览器环境
+ *
+ * @class GlobalTimerRegistry
+ * - getInstance: 获取单例实例
+ * - setTimeout: 创建超时定时器（自动注册元数据）
+ * - setInterval: 创建间隔定时器（自动注册元数据）
+ * - requestAnimationFrame: 创建动画帧定时器
+ * - registerCustom: 注册自定义定时器
+ * - clearTimeout/clearInterval/cancelAnimationFrame: 清除定时器
+ * - clearAll: 批量清除定时器（支持命名空间/类型过滤）
+ * - unregister: 取消注册（根据类型自动调用对应清除方法）
+ * - getStats: 获取统计信息
+ * - detectMemoryLeaks: 检测内存泄漏
+ *
+ * @example
+ * ```ts
+ * import { globalTimerRegistry, TimerNamespace } from './registry'
+ *
+ * // 创建定时器
+ * const timerId = globalTimerRegistry.setTimeout(
+ *   TimerNamespace.PLAYER,
+ *   () => console.log('播放器超时'),
+ *   5000,
+ *   '播放器超时检测'
+ * )
+ *
+ * // 创建间隔定时器
+ * const intervalId = globalTimerRegistry.setInterval(
+ *   TimerNamespace.IM,
+ *   () => console.log('IM心跳'),
+ *   3000,
+ *   'IM心跳检测'
+ * )
+ *
+ * // 清除指定命名空间的定时器
+ * globalTimerRegistry.clearAll({ namespace: TimerNamespace.PLAYER })
+ *
+ * // 检测内存泄漏
+ * const leaks = globalTimerRegistry.detectMemoryLeaks()
+ * if (leaks.length > 0) {
+ *   console.warn('发现内存泄漏:', leaks)
+ * }
+ * ```
  */
 
 // ============================================

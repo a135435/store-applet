@@ -21,23 +21,24 @@
     v-model:show="showFeedbackPopup"
     position="bottom"
     round
-    :style="{ height: '100%', background: '#fff' }"
-    teleport
+    custom-style="height: 70%; width: 100%; background: #fff;"
   >
-    <view class="popup-title">
-      <text>投诉反馈</text>
-      <van-icon name="close" class="close-btn" size="50rpx" color="#999999" @click="showFeedbackPopup = false" />
-    </view>
-    <view class="popup-content">
-      <van-cell-group>
-        <van-cell
-          v-for="option in complaintOptionsList"
-          :key="option.value"
-          :title="option.label"
-          is-link
-          @click="handleSelectParent(option)"
-        />
-      </van-cell-group>
+    <view class="popup-container">
+      <view class="popup-title">
+        <text>投诉反馈</text>
+        <van-icon name="close" class="close-btn" size="50rpx" color="#999999" @click="showFeedbackPopup = false" />
+      </view>
+      <view class="popup-content">
+        <van-cell-group>
+          <van-cell
+            v-for="option in complaintOptionsList"
+            :key="option.value"
+            :title="option.label"
+            is-link
+            @click="handleSelectParent(option)"
+          />
+        </van-cell-group>
+      </view>
     </view>
   </van-popup>
 
@@ -45,41 +46,42 @@
     v-model:show="showFeedbackSubmitPopup"
     position="bottom"
     round
-    :style="{ height: '100%', background: '#fff' }"
-    teleport
+    custom-style="height: 70%; width: 100%; background: #fff;"
   >
-    <view class="popup-title">
-      <van-icon name="close" class="close-btn" color="#999999" size="50rpx" @click="showFeedbackSubmitPopup = false" />
-    </view>
-    <view class="popup-content">
-      <view class="sub-popup-title">{{ selectedParentInfo?.label || '' }}</view>
-      <view v-if="selectedChildrenList.length" class="option-grid">
-        <view
-          v-for="option in selectedChildrenList"
-          :key="option.value"
-          class="option-grid__item"
-          @tap="handleSelectChild(option)"
-        >
-          {{ option.label }}
-        </view>
+    <view class="popup-container">
+      <view class="popup-title">
+        <van-icon name="close" class="close-btn" color="#999999" size="50rpx" @click="showFeedbackSubmitPopup = false" />
       </view>
-      <view v-else class="input-panel">
-        <view class="input-box">
-          <van-field
-            :value="feedbackText"
-            style="background:#f7f8fa;border-radius: 12px;margin:0 0 100px;"
-            :auto-focus="true"
-            rows="5"
-            type="textarea"
-            autosize
-            maxlength="200"
-            placeholder="请描述您遇到的问题或优化建议，不超过200字"
-            @change="handleFeedbackTextChange"
-          />
+      <view class="popup-content">
+        <view class="sub-popup-title">{{ selectedParentInfo?.label || '' }}</view>
+        <view v-if="selectedChildrenList.length" class="option-grid">
+          <view
+            v-for="option in selectedChildrenList"
+            :key="option.value"
+            class="option-grid__item"
+            @tap="handleSelectChild(option)"
+          >
+            {{ option.label }}
+          </view>
         </view>
-        <van-button round block type="primary" @click="handleSubmitFeedback" style="font-size: 36rpx;">
-          提 交
-        </van-button>
+        <view v-else class="input-panel">
+          <view class="input-box">
+            <van-field
+              :value="feedbackText"
+              style="background:#f7f8fa;border-radius: 12px;"
+              :auto-focus="true"
+              rows="5"
+              type="textarea"
+              autosize
+              maxlength="200"
+              placeholder="请描述您遇到的问题或优化建议，不超过200字"
+              @input="handleFeedbackTextChange"
+            />
+          </view>
+          <van-button round block type="primary" @click="handleSubmitFeedback" style="font-size: 36rpx;">
+            提 交
+          </van-button>
+        </view>
       </view>
     </view>
   </van-popup>
@@ -130,6 +132,12 @@ const {
   position: relative;
 }
 
+.popup-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
 .popup-title {
   font-size: 17px;
   text-align: center;
@@ -139,6 +147,7 @@ const {
   font-weight: 600;
   position: relative;
   padding-top: 20rpx;
+  flex-shrink: 0;
 }
 
 .close-btn {
@@ -149,9 +158,10 @@ const {
 }
 
 .popup-content {
-  height: 1056rpx;
+  flex: 1;
   overflow-y: auto;
   box-sizing: border-box;
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
 .popup-content::-webkit-scrollbar {
@@ -185,7 +195,7 @@ const {
 }
 
 .input-box {
-  height: 400rpx;
+  min-height: 200rpx;
   margin: 20rpx 0rpx;
   border-radius: 32rpx;
   background-color: #f7f8fa;

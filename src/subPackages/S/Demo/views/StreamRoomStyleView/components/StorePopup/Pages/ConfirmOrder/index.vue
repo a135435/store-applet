@@ -207,6 +207,8 @@ interface PageParams {
         presId,
         couponManageDTOList: any,    	// 优惠券
         totalCouponPrice: number,       // 优惠券总金额
+        isPresale?: number
+        presaleDeliveryDate?: string
     }
 }
 

@@ -1,11 +1,43 @@
 /**
  * @module pages/index/hooks/useLiveCheckIn
- * @description useLiveCheckIn 功能模块
+ * @description 直播签到 Hook
  * @author JTLive Team
  * @date 2026-04-06
  *
  * @description
- * useLiveCheckIn 相关功能
+ * 管理直播间签到功能，包括随机签到时间点和场控推送签到。
+ * 支持两种签到模式：
+ * 1. 随机签到：根据观看进度在预设时间点弹出签到
+ * 2. 场控签到：场控推送签到消息，实时弹出签到窗口
+ *
+ * @features
+ * - 签到时间点计算：基于确定性随机算法生成签到时间
+ * - 队列管理：签到时间点按顺序弹出
+ * - 场控签到支持：接收 IM 推送的签到开始/结束/统计消息
+ * - 签到倒计时：场控签到支持倒计时关闭
+ * - 签到状态展示：当前签到次数、是否全部完成
+ * - 弹窗阻塞控制：其他弹窗显示时延迟签到弹窗
+ *
+ * @param options 配置选项
+ * @param options.watchedSeconds - 已观看秒数
+ * @param options.blocked - 是否被其他弹窗阻塞
+ * @param options.liveRoomConfigReactive - 房间配置
+ * @param options.liveCourseDetailReactive - 课程详情
+ *
+ * @example
+ * ```typescript
+ * const {
+ *   showCheckInPopup,
+ *   isCheckInAllSuccess,
+ *   activateCheckInFlow,
+ *   handleCheckInSuccess,
+ * } = useLiveCheckIn({
+ *   watchedSeconds,
+ *   blocked,
+ *   liveRoomConfigReactive,
+ *   liveCourseDetailReactive,
+ * })
+ * ```
  */
 
 import type { Ref } from 'vue'

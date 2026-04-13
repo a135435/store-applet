@@ -1,5 +1,9 @@
 /**
- * usePlayer - 播放器控制 Hook
+ * @module modules/player/usePlayer
+ * @description 播放器控制 Hook
+ * @author LiveCore Team
+ * @date 2026-04-06
+ * @version 0.1.0
  *
  * @description
  * 完整的播放器控制逻辑，包括：
@@ -10,21 +14,39 @@
  * - 自动降级
  * - 网络状态监听
  *
+ * @features
+ * - 初始化管理：initialize 方法支持自动播放、播放器类型选择
+ * - 播放控制：play/pause/stop/seek 方法
+ * - 音量/静音：setVolume/setMute 方法
+ * - 全屏控制：requestFullScreen/exitFullScreen 方法
+ * - 重试机制：retry/retryInitialize 方法支持失败重试
+ * - 自动降级：attemptDowngrade 支持 live-player 降级到 video
+ * - 网络监听：自动监听网络状态并在恢复时重连
+ * - 快速切换：quickSwitch 方法支持快速切换播放源
+ * - 动态切换：switchPlaybackSource/switchPlayerType 支持运行时切换播放器类型
+ * - 上下文管理：getContextManager 获取 ContextManager 实例
+ *
+ * @config
+ * - enableRetry: 是否启用重试（默认 true）
+ * - enableAutoDowngrade: 是否启用自动降级（默认 true）
+ * - enableNetworkWatch: 是否启用网络监听（默认 false）
+ *
+ * @returns UsePlayerReturn
+ * - playerId: 播放器 ID
+ * - playerType: 播放器类型
+ * - playState: 播放状态
+ * - isReady/isPlaying/isInitialized: 状态计算属性
+ * - playMode/playbackUrl/error: 其他状态
+ * - initialize/play/pause/stop/seek: 控制方法
+ * - setPlayMode/setVolume/setMute: 设置方法
+ * - requestFullScreen/exitFullScreen: 全屏方法
+ * - retry/reset/destroy: 生命周期方法
+ * - quickSwitch/switchPlaybackSource/switchPlayerType: 切换方法
+ *
  * @remarks
  * **性能优化建议**：
  * - 此 Hook 返回所有播放器状态，但组件应按需使用
  * - 只解构实际需要的属性，避免不必要的响应式依赖
- * - 示例：
- *   ```ts
- *   // ✅ 好：只解构需要的属性
- *   const { isPlaying, play, pause } = usePlayer()
- *
- *   // ❌ 差：解构所有属性（即使不使用）
- *   const { playerId, playerType, playState, isPlaying, ... } = usePlayer()
- *   ```
- *
- * @author LiveCore Team
- * @version 0.1.0
  */
 
 import type { Ref } from 'vue'

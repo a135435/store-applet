@@ -1,15 +1,30 @@
 /**
- * IM 消息解析器
+ * @module modules/im/parsers
+ * @description IM 消息解析器
+ * @author LiveCore Team
+ * @date 2026-04-06
+ * @version 1.0.0
  *
  * @description
- * 负责将 TIM SDK 原始消息解析为标准化的 IMMessagePayload 格式
- *
+ * 负责将 TIM SDK 原始消息解析为标准化的 IMMessagePayload 格式。
  * 支持的消息类型：
  * - TIMTextElem: 文本消息
  * - TIMCustomElem: 自定义消息（评论、控制消息、营销消息等）
  *
- * @author LiveCore Team
- * @version 1.0.0
+ * @features
+ * - 类型解析：文本消息、自定义消息、兜底消息
+ * - 类型标准化：字符串类型映射到数字类型
+ * - 依赖注入：通过 setDependencies 注入上下文依赖
+ * - 安全解析：JSON 解析失败时返回 null
+ * - 字段映射：nickname/memberId/img/comment 等字段标准化
+ * - 扩展字段：支持 title/status/duration/count 等业务字段
+ *
+ * @class MessageParser
+ * - setDependencies: 设置依赖对象
+ * - parse: 解析消息（返回 IMMessagePayload 数组）
+ * - parseTextMessage: 解析文本消息
+ * - parseCustomMessage: 解析自定义消息
+ * - parseFallbackMessage: 解析兜底消息
  */
 
 import type {

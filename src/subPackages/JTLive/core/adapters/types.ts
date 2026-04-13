@@ -1,12 +1,40 @@
 /**
- * LiveCore 适配器类型定义
+ * @module core/adapters/types
+ * @description 适配器类型定义 - 依赖注入容器的核心类型
+ * @author LiveCore Team
+ * @date 2026-04-02
+ * @version 0.1.0
  *
  * @description
- * 依赖注入容器的核心类型定义
- * 定义所有适配器的接口和元数据类型
+ * 定义所有适配器的接口和元数据类型，用于依赖注入容器。
+ * 支持 HTTP、IM、UserStore 三种核心适配器类型，提供统一的接口规范。
  *
- * @author LiveCore Team
- * @version 0.1.0
+ * @features
+ * - 适配器标识：AdapterType/AdapterKey 支持类型标识和扩展
+ * - 元数据管理：AdapterMetadata 记录实例信息、初始化状态、依赖关系
+ * - 配置管理：AdapterRegistrationConfig 支持工厂函数、单例、延迟初始化
+ * - HTTP接口：IHttpAdapter/IHTTPRequestConfig/IHTTPResponse 统一HTTP请求规范
+ * - IM接口：IIMAdapter/IIMLoginConfig/IIMState 统一即时通讯规范
+ * - UserStore接口：IUserStoreAdapter/IUserInfo 统一用户存储规范
+ * - 验证规则：AdapterValidationRules 定义必需方法/属性检查
+ *
+ * @interface IHttpAdapter
+ * - request: 通用请求方法
+ * - get/post/put/delete: HTTP方法
+ * - setConfig: 设置配置
+ * - upload/download: 文件上传下载
+ *
+ * @interface IIMAdapter
+ * - login/logout: 登录登出
+ * - enterRoom/exitRoom: 进入/退出房间
+ * - sendTextMessage/sendCustomMessage: 发送消息
+ * - onMessage/offMessage: 消息监听
+ * - state: 连接状态
+ *
+ * @interface IUserStoreAdapter
+ * - getUser/updateUser/clearUser: 用户信息管理
+ * - getToken/setToken/clearToken: Token管理
+ * - isLoggedIn: 登录状态检查
  */
 
 // ============================================

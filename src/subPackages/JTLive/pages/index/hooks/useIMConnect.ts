@@ -1,16 +1,41 @@
 /**
- * IM 连接 Hook
+ * @module pages/index/hooks/useIMConnect
+ * @description IM 连接 Hook - 直播页与 IM 评论实例之间的桥接层
+ * @author JTLive Team
+ * @date 2026-04-06
+ * @version 1.0.0
  *
  * @description
  * 直播页与 IM 评论实例之间的页面级桥接层。
  * 负责连接、断开、接收消息后写入评论 Store，以及发送评论。
  * 页面本身不直接依赖 IM SDK，而是统一经由这里做状态收口。
+ *
+ * @features
+ * - IM连接管理：initIM/disconnectIM/reconnectIM/restoreIMForPageShow
+ * - 消息处理：handleIMMessage 接收并转换消息到评论 Store
+ * - 评论发送：sendComment 统一处理评论发送
+ * - 状态管理：connectionStatus/errorMessage
+ * - 消息去重：processedMessageIds LRU缓存防止重复消息
+ * - 控制消息：emitControlMessage 转换控制消息到领域事件
+ * - 互斥会话：acquireExclusiveIMSession 防止多页面同时连接
+ *
+ * @interface IMConnectConfig
+ * - courseTplId: 课程模板 ID
+ * - imGroupId: IM 群组 ID
+ * - playEndTime: 直播结束时间
+ * - liveType: 直播类型（0=录播，1=直播）
+ *
+ * @returns
+ * - connectionStatus: 连接状态（disconnected/connecting/connected/error）
+ * - errorMessage: 错误信息
+ * - initIM/disconnectIM: 连接/断开
+ * - sendComment: 发送评论
  */
 
 import { onBeforeUnmount, ref } from 'vue'
 import { useUserStoreWithoutSetup } from '@/stores/S/user'
 import { useEventBus } from '@/subPackages/JTLive/core/event/bus'
-import { IMEvents, InteractionEvents, ProductEvents, RoomEvents } from '@/subPackages/JTLive/core/event/types'
+import { IMEvents, InteractionEvents, LiveEvents, ProductEvents, RoomEvents } from '@/subPackages/JTLive/core/event/types'
 import { CommentTypeEnum, isCommentMessage, isControlMessage } from '@/subPackages/JTLive/modules/im/constants/comment'
 import { IMLiveInstance } from '@/subPackages/JTLive/modules/im/legacy/useIMComment'
 import { useCommentStore } from '@/subPackages/JTLive/modules/im/stores/comment'
@@ -63,6 +88,12 @@ const DIRECT_INTERACTION_EVENT_MAP: Record<string, InteractionEvents> = {
   check_in_end: InteractionEvents.CHECK_IN,
   check_in_stats: InteractionEvents.CHECK_IN,
 }
+
+const STRING_CONTROL_MESSAGE_TYPES = new Set<string>([
+  String(CommentTypeEnum.verifyUseridNotify),
+  String(CommentTypeEnum.imLoginNotify),
+  String(CommentTypeEnum.liveRecordGenerate),
+])
 
 /**
  * IM 连接 Hook
@@ -214,6 +245,20 @@ export function useIMConnect() {
     })
   }
 
+  function resolveStringControlType(message: CommentItem): string {
+    const candidates = [
+      message.type,
+      message.customData?.type,
+      message.customData?.eventType,
+      message.customData?.msgType,
+      message.customData?.subType,
+    ]
+
+    return candidates.find((value) => {
+      return typeof value === 'string' && STRING_CONTROL_MESSAGE_TYPES.has(value)
+    }) || ''
+  }
+
   function findMessageByAnyId(targetId: string): CommentItem | null {
     const normalizedTargetId = normalizeMessageId(targetId)
     if (!normalizedTargetId) {
@@ -273,8 +318,79 @@ export function useIMConnect() {
   }
 
   function resolveProductId(payload: Record<string, any>): string {
-    const productId = payload.goodsId || payload.productId || payload.comment || payload.content || ''
+    // 商品上下架消息中，商品 ID 可能位于以下位置：
+    // 1. payload 顶层：goodsId, productId
+    // 2. payload.customData：goodsId, productId（normalizeIncomingMessage 后的商品字段）
+    // 3. payload.comment 或 payload.content（部分旧消息格式）
+    const customData = payload?.customData || {}
+    const productId = payload.goodsId
+      || payload.productId
+      || customData.goodsId
+      || customData.productId
+      || payload.comment
+      || payload.content
+      || ''
     return String(productId || '')
+  }
+
+  function resolveKickOutContent(message: Record<string, any>, fallbackContent: string): string {
+    return String(
+      message.customData?.content
+      || message.customData?.reason
+      || message.reason
+      || fallbackContent,
+    ).trim() || fallbackContent
+  }
+
+  function resolvePopupPayload(message: Record<string, any>): { title: string, content: string } {
+    const title = String(
+      message.customData?.title
+      || message.customData?.popupTitle
+      || '',
+    ).trim()
+    const content = String(
+      message.customData?.content
+      || message.customData?.popupContent
+      || message.comment
+      || '',
+    ).trim()
+
+    return { title, content }
+  }
+
+  function resolvePlaybackUrl(message: Record<string, any>): string {
+    return String(
+      message.customData?.playbackUrl
+      || message.customData?.livePlaybackUrl
+      || message.customData?.playBackUrl
+      || message.playbackUrl
+      || message.livePlaybackUrl
+      || '',
+    ).trim()
+  }
+
+  function emitStringControlMessage(type: string, message: CommentItem) {
+    eventBus.emit(IMEvents.CONTROL_MESSAGE, {
+      type,
+      data: message,
+    })
+
+    switch (type) {
+      case CommentTypeEnum.liveRecordGenerate: {
+        const playbackUrl = resolvePlaybackUrl(message)
+        if (!playbackUrl) {
+          return
+        }
+
+        eventBus.emit(LiveEvents.PLAYBACK_READY, {
+          playbackUrl,
+          data: message,
+        })
+        break
+      }
+      default:
+        break
+    }
   }
 
   function handlePinnedMessage(message: Record<string, any>) {
@@ -306,7 +422,8 @@ export function useIMConnect() {
     }
 
     const payload = extractPayload(rawMessage)
-    const type = toNumericMessageType(payload.type ?? rawMessage.type)
+    const rawBusinessType = payload.type ?? payload.msgType ?? payload.messageType ?? rawMessage.type
+    const type = toNumericMessageType(rawBusinessType)
     const messageId = normalizeMessageId(
       rawMessage.id || rawMessage.ID || payload.id || payload.imCommentId,
     )
@@ -320,7 +437,7 @@ export function useIMConnect() {
     return {
       id: messageId || imCommentId || `msg-${Date.now()}-${Math.random()}`,
       courseId: String(payload.courseId || rawMessage.courseId || ''),
-      type: type ?? rawMessage.type ?? 0,
+      type: type ?? rawBusinessType ?? 0,
       comment: String(payload.comment || rawMessage.comment || payload.content || rawMessage.content || ''),
       nickname: String(payload.nickName || payload.nickname || rawMessage.nickName || rawMessage.nickname || rawMessage.nick || '匿名用户'),
       img: String(payload.img || rawMessage.img || payload.avatar || rawMessage.avatar || ''),
@@ -418,7 +535,16 @@ export function useIMConnect() {
       case CommentTypeEnum.kickOff:
         if (isCurrentUserTarget(message)) {
           eventBus.emit(RoomEvents.USER_KICKED_OUT, {
-            content: String(message.comment || '您已被移出当前直播间'),
+            content: resolveKickOutContent(message, '您已被移出当前直播间'),
+            reason: 'kickoff',
+          })
+        }
+        break
+      case CommentTypeEnum.repeatIpKickOut:
+        if (isCurrentUserTarget(message)) {
+          eventBus.emit(RoomEvents.USER_KICKED_OUT, {
+            content: resolveKickOutContent(message, '当前账号因重复 IP 已被移出直播间'),
+            reason: 'repeat-ip',
           })
         }
         break
@@ -432,20 +558,32 @@ export function useIMConnect() {
           content: '',
         })
         break
+      case CommentTypeEnum.popup: {
+        const popupPayload = resolvePopupPayload(message)
+        if (!popupPayload.content) {
+          break
+        }
+
+        eventBus.emit(RoomEvents.ROOM_POPUP, {
+          ...popupPayload,
+          data: message,
+        })
+        break
+      }
       case CommentTypeEnum.productSortChange:
-        eventBus.emit(ProductEvents.PRODUCT_SORT_CHANGE, { productId })
+        eventBus.emit(ProductEvents.PRODUCT_SORT_CHANGE, { productId, data: message })
         break
       case CommentTypeEnum.recommendProductChange:
-        eventBus.emit(ProductEvents.RECOMMEND_PRODUCT_CHANGE, { productId })
+        eventBus.emit(ProductEvents.RECOMMEND_PRODUCT_CHANGE, { productId, data: message })
         break
       case CommentTypeEnum.goodsUpTip:
-        eventBus.emit(ProductEvents.PRODUCT_UP, { productId })
+        eventBus.emit(ProductEvents.PRODUCT_UP, { productId, data: message })
         break
       case CommentTypeEnum.goodsDownTip:
-        eventBus.emit(ProductEvents.PRODUCT_DOWN, { productId })
+        eventBus.emit(ProductEvents.PRODUCT_DOWN, { productId, data: message })
         break
       case CommentTypeEnum.productExplain:
-        eventBus.emit(ProductEvents.PRODUCT_EXPLAIN, { productId })
+        eventBus.emit(ProductEvents.PRODUCT_EXPLAIN, { productId, data: message })
         break
       case CommentTypeEnum.productExplainEnd:
         eventBus.emit(ProductEvents.PRODUCT_EXPLAIN_END)
@@ -463,20 +601,21 @@ export function useIMConnect() {
         eventBus.emit(ProductEvents.PRICE_DISPLAY_DISABLED)
         break
       case CommentTypeEnum.productSale:
-        eventBus.emit(ProductEvents.PRODUCT_SALE, { productId })
+        eventBus.emit(ProductEvents.PRODUCT_SALE, { productId, data: message })
         break
       case CommentTypeEnum.cancelProductSale:
-        eventBus.emit(ProductEvents.CANCEL_PRODUCT_SALE, { productId })
+        eventBus.emit(ProductEvents.CANCEL_PRODUCT_SALE, { productId, data: message })
         break
       case CommentTypeEnum.productHotSale:
-        eventBus.emit(ProductEvents.PRODUCT_HOT_SALE, { productId })
+        eventBus.emit(ProductEvents.PRODUCT_HOT_SALE, { productId, data: message })
         break
       case CommentTypeEnum.enableProductHotSale:
         eventBus.emit(ProductEvents.PRODUCT_HOT_SALE_ENABLED)
         break
       case CommentTypeEnum.cancelProductHotSale:
-        eventBus.emit(ProductEvents.PRODUCT_HOT_SALE_CANCELLED, { productId })
+        eventBus.emit(ProductEvents.PRODUCT_HOT_SALE_CANCELLED, { productId, data: message })
         break
+      case CommentTypeEnum.liveCoupon:
       case CommentTypeEnum.couponIssue:
         eventBus.emit(InteractionEvents.COUPON_ISSUE, { data: message })
         break
@@ -618,6 +757,7 @@ export function useIMConnect() {
         const messageKey = resolveMessageKey(normalizedMessage)
         const messageType = toNumericMessageType(normalizedMessage.type)
         const directInteractionType = resolveDirectInteractionType(normalizedMessage)
+        const stringControlType = resolveStringControlType(normalizedMessage)
 
         if (messageType == null && directInteractionType) {
           if (hasProcessedMessage(messageKey)) {
@@ -626,6 +766,16 @@ export function useIMConnect() {
 
           markProcessedMessage(messageKey)
           emitDirectInteractionMessage(directInteractionType, normalizedMessage)
+          return
+        }
+
+        if (messageType == null && stringControlType) {
+          if (hasProcessedMessage(messageKey)) {
+            return
+          }
+
+          markProcessedMessage(messageKey)
+          emitStringControlMessage(stringControlType, normalizedMessage)
           return
         }
 
@@ -687,6 +837,7 @@ export function useIMConnect() {
 
     try {
       const trimmedContent = content.trim()
+      const commentType = Number(CommentTypeEnum.comment)
       const currentUser = userStore.userInfo || {}
       const memberId = String(currentUser.id || currentUser.userId || '')
       const nickname = String(currentUser.nickname || currentUser.name || currentUser.nickName || '游客')
@@ -694,7 +845,7 @@ export function useIMConnect() {
       const sentMessageId = normalizeMessageId(await imInstance.sendComment({
         id: '',
         comment: trimmedContent,
-        type: CommentTypeEnum.comment,
+        type: commentType,
         memberId,
         img,
         groupMgrId: '',
@@ -705,7 +856,7 @@ export function useIMConnect() {
         id: sentMessageId,
         courseId: '',
         comment: trimmedContent,
-        type: CommentTypeEnum.comment,
+        type: commentType,
         nickname,
         img,
         memberId,

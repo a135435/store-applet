@@ -1,11 +1,30 @@
 /**
  * @module pages/index/hooks/useLiveCoupon
- * @description useLiveCoupon 功能模块
+ * @description 直播优惠券 Hook
  * @author JTLive Team
  * @date 2026-04-06
  *
  * @description
- * useLiveCoupon 相关功能
+ * 管理直播间优惠券功能，包括优惠券列表展示、场控推券弹窗和优惠券领取。
+ * 支持直播模式和录播模式两种场景，自动判断优惠券类型并展示对应界面。
+ *
+ * @features
+ * - 优惠券列表加载：从接口获取可用优惠券
+ * - 场控推券弹窗：主播推券时自动弹窗提示，支持倒计时自动关闭
+ * - 优惠券领取：支持立即领取、领取中、已领取等状态
+ * - 重复推送过滤：同一推送券只弹一次，避免重复弹窗
+ * - 领取状态同步：领取成功后更新券列表状态
+ *
+ * @example
+ * ```typescript
+ * const {
+ *   showCouponEntry,
+ *   couponEntryLabel,
+ *   couponList,
+ *   openCouponPopup,
+ *   receiveCoupon,
+ * } = useLiveCoupon(liveCourseDetailReactive)
+ * ```
  */
 
 import { computed, ref, watch } from 'vue'
@@ -31,13 +50,85 @@ function isReceivedCoupon(coupon: JTLiveCouponItem) {
   return String(coupon.isReceived || '') === 'true'
 }
 
+// 场控推券消息的载荷格式不稳定，这里统一把对象/JSON 字符串转成可 merge 的普通对象。
+function toRecord(value: unknown): Record<string, any> | null {
+  if (!value) {
+    return null
+  }
+
+  if (typeof value === 'object') {
+    return value as Record<string, any>
+  }
+
+  if (typeof value === 'string' && value.trim()) {
+    try {
+      const parsed = JSON.parse(value)
+      return parsed && typeof parsed === 'object' ? parsed as Record<string, any> : null
+    }
+    catch (error) {
+      console.warn('[useLiveCoupon] 解析优惠券推送载荷失败:', error)
+    }
+  }
+
+  return null
+}
+
+// 兼容 IM 桥接后不同层级的 payload/data/customData/comment/content，统一抽成一份券数据。
+function resolveCouponIssuePayload(source?: Record<string, any> | null): Record<string, any> | null {
+  if (!source || typeof source !== 'object') {
+    return null
+  }
+
+  const payload = source.payload as Record<string, any> | undefined
+  const parsedComment = toRecord(source.comment)
+  const parsedContent = toRecord(source.content)
+  const parsedPayloadData = toRecord(payload?.data)
+  const parsedPayloadCustomData = toRecord(payload?.customData)
+  const parsedCustomData = toRecord(source.customData)
+  const parsedData = toRecord(source.data)
+  const normalizedPayload = {
+    ...source,
+    ...payload,
+    ...parsedPayloadData,
+    ...parsedPayloadCustomData,
+    ...parsedData,
+    ...parsedCustomData,
+    ...parsedComment,
+    ...parsedContent,
+  }
+
+  return Object.keys(normalizedPayload).length > 0 ? normalizedPayload : null
+}
+
+function resolveCouponIssueKey(coupon: Partial<JTLiveCouponIssueItem> | null | undefined): string {
+  if (!coupon) {
+    return ''
+  }
+
+  return String(
+    coupon.pushId
+    || coupon.couponPushId
+    || '',
+  )
+}
+
 function normalizeCouponIssueItem(source?: Record<string, any> | null): JTLiveCouponIssueItem | null {
   if (!source || typeof source !== 'object') {
     return null
   }
 
-  const couponId = String(source.couponId || source.id || source.courseTplCouponId || '')
-  const couponName = String(source.couponName || '')
+  const couponId = String(
+    source.couponId
+    || source.id
+    || source.courseTplCouponId
+    || source.templateCouponId
+    || source.tplCouponId
+    || '',
+  )
+  const couponName = String(source.couponName || source.name || source.title || '')
+  const isReceived = source.isReceived === true
+    || source.isReceived === 1
+    || String(source.isReceived || '') === 'true'
 
   if (!couponId && !couponName) {
     return null
@@ -45,23 +136,23 @@ function normalizeCouponIssueItem(source?: Record<string, any> | null): JTLiveCo
 
   return {
     ...source,
-    id: source.id,
-    pushId: source.pushId ?? source.id,
-    couponPushId: source.couponPushId ?? source.pushId,
-    courseTplCouponId: source.courseTplCouponId,
+    id: source.id ?? source.couponId ?? source.courseTplCouponId,
+    pushId: source.pushId ?? source.couponPushId ?? undefined,
+    couponPushId: source.couponPushId ?? source.pushId ?? undefined,
+    courseTplCouponId: source.courseTplCouponId ?? source.couponId ?? source.id,
     couponId: couponId || undefined,
     couponName: couponName || '优惠券',
-    discountAmount: source.discountAmount ?? source.amount ?? 0,
-    useThreshold: source.useThreshold ?? 0,
-    pushQuantity: source.pushQuantity ?? source.receivedQuantity ?? 0,
-    pushStatus: source.pushStatus ?? 1,
+    discountAmount: source.discountAmount ?? source.amount ?? source.discount ?? source.faceValue ?? 0,
+    useThreshold: source.useThreshold ?? source.thresholdAmount ?? source.fullAmount ?? source.limitAmount ?? 0,
+    pushQuantity: source.pushQuantity ?? source.receivedQuantity ?? source.quantity ?? 0,
+    pushStatus: source.pushStatus ?? source.status ?? 1,
     startDate: source.startDate,
     endDate: source.endDate,
     validityType: source.validityType == null ? undefined : Number(source.validityType),
     validityDays: source.validityDays == null ? undefined : Number(source.validityDays),
-    receivedNum: source.receivedNum ?? source.todayReceivedNum ?? 0,
-    isReceived: String(source.isReceived || '') === 'true' ? 'true' : undefined,
-    couponStatus: '立即领取',
+    receivedNum: source.receivedNum ?? source.todayReceivedNum ?? source.receiveNum ?? 0,
+    isReceived: isReceived ? 'true' : undefined,
+    couponStatus: isReceived ? '已领取' : '立即领取',
     closeCountdown: Number(source.closeCountdown || 3) || 3,
   }
 }
@@ -183,9 +274,19 @@ export function useLiveCoupon(liveCourseDetailReactive: JTLiveCourseDetail) {
   }
 
   function enqueueCouponIssue(source?: Record<string, any> | null) {
-    const coupon = normalizeCouponIssueItem(source)
+    const coupon = normalizeCouponIssueItem(resolveCouponIssuePayload(source))
     if (!coupon) {
       return
+    }
+
+    const couponKey = resolveCouponIssueKey(coupon)
+    if (couponKey) {
+      // 同一张推送券只保留一份，避免场控重复发消息时连续弹出重复弹窗。
+      const currentCouponKey = resolveCouponIssueKey(currentCouponIssue.value)
+      const queueHasSameCoupon = couponIssueQueue.value.some(item => resolveCouponIssueKey(item) === couponKey)
+      if (currentCouponKey === couponKey || queueHasSameCoupon) {
+        return
+      }
     }
 
     couponIssueQueue.value.push(coupon)
@@ -284,7 +385,8 @@ export function useLiveCoupon(liveCourseDetailReactive: JTLiveCourseDetail) {
     try {
       const requestParams = {
         data: {
-          id: coupon.id || coupon.pushId || coupon.couponPushId || undefined,
+          // 领取接口只传推送规则 id，避免把券实体 id 误当成规则 id。
+          id: coupon.pushId || coupon.couponPushId || undefined,
           courseTplId: liveCourseDetailReactive.courseTplId,
           couponId,
           courseName: liveCourseDetailReactive.title,

@@ -1,11 +1,44 @@
 /**
  * @module pages/index/hooks/useLiveWelfare
- * @description useLiveWelfare 功能模块
+ * @description 直播福袋 Hook
  * @author JTLive Team
  * @date 2026-04-06
  *
  * @description
- * useLiveWelfare 相关功能
+ * 管理直播间福袋功能，包括福袋参与、开奖等待、中奖领奖。
+ * 支持完整的福袋流程：参与福袋 → 等待开奖 → 查询结果 → 填写领奖信息。
+ *
+ * @features
+ * - 福袋参与：点击按钮参与福袋抽奖
+ * - 开奖倒计时：参与后等待开奖时间倒计时
+ * - 时间校准：使用本地时间校准确保开奖时间准确
+ * - 结果查询：开奖后查询中奖结果
+ * - 中奖领奖：填写领奖信息（姓名、手机等）
+ * - 中奖名单：查看所有中奖用户
+ * - 参与人数同步：实时显示参与人数
+ * - IM 推送：接收福袋发布/开奖/取消消息
+ * - 参与人数更新：接收参与人数变化消息
+ *
+ * @param options 配置选项
+ * @param options.popupBlocked - 是否被其他弹窗阻塞
+ * @param options.liveRoomConfigReactive - 房间配置
+ * @param options.liveCourseDetailReactive - 课程详情
+ * @param options.sendComment - 发送评论函数（参与成功后发送评论）
+ *
+ * @example
+ * ```typescript
+ * const {
+ *   showWelfareEntry,
+ *   welfareEntryLabel,
+ *   joinWelfare,
+ *   submitWelfarePrize,
+ * } = useLiveWelfare({
+ *   popupBlocked,
+ *   liveRoomConfigReactive,
+ *   liveCourseDetailReactive,
+ *   sendComment,
+ * })
+ * ```
  */
 
 import type { Ref } from 'vue'

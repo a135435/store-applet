@@ -1,11 +1,41 @@
 /**
  * @module pages/index/hooks/useLiveLottery
- * @description useLiveLottery 功能模块
+ * @description 直播抽奖 Hook
  * @author JTLive Team
  * @date 2026-04-06
  *
  * @description
- * useLiveLottery 相关功能
+ * 管理直播间抽奖功能，包括抽奖参与、结果查询、中奖领奖。
+ * 支持完整的抽奖流程：参与抽奖 → 等待开奖 → 查询结果 → 填写领奖信息。
+ *
+ * @features
+ * - 抽奖参与：点击按钮参与抽奖
+ * - 倒计时等待：参与后等待开奖倒计时
+ * - 结果查询：开奖后查询中奖结果
+ * - 中奖领奖：填写领奖信息（姓名、手机等）
+ * - 中奖名单：查看所有中奖用户
+ * - 本地缓存：抽奖状态持久化，页面刷新后恢复
+ * - 转盘状态：转盘动画状态管理
+ * - IM 推送：接收抽奖开始/结束消息
+ *
+ * @param options 配置选项
+ * @param options.popupBlocked - 是否被其他弹窗阻塞
+ * @param options.liveRoomConfigReactive - 房间配置
+ * @param options.liveCourseDetailReactive - 课程详情
+ *
+ * @example
+ * ```typescript
+ * const {
+ *   showLotteryEntry,
+ *   lotteryEntryLabel,
+ *   participateLottery,
+ *   submitLotteryPrize,
+ * } = useLiveLottery({
+ *   popupBlocked,
+ *   liveRoomConfigReactive,
+ *   liveCourseDetailReactive,
+ * })
+ * ```
  */
 
 import type { Ref } from 'vue'

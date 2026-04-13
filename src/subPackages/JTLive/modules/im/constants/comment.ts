@@ -1,17 +1,29 @@
 /**
- * Comment Module Constants
+ * @module modules/im/constants/comment
+ * @description 评论模块常量定义
+ * @author LiveCore Team
+ * @date 2026-04-06
+ * @version 2.0.0
  *
  * @description
- * 评论模块的常量定义
- *
- * @remarks
+ * 评论模块的常量定义，包括消息类型枚举、配置常量、错误消息等。
  * v2.0.0 迁移说明：
  * - 消息类型已与 H5 CommentTypeEnum (src/services/api/S/comments.ts) 完全对齐
  * - 核心类型 1-21 与 H5 保持一致
  * - JTLive 扩展类型移至 100+ 范围
  *
- * @author LiveCore Team
- * @version 2.0.0
+ * @features
+ * - CommentTypeEnum: 业务消息类型枚举（1-21 H5核心，45 H5营销，100+ JTLive扩展）
+ * - MESSAGE_CATEGORY: 消息分类（评论类型 vs 控制类型）
+ * - COMMENT_CONFIG: 评论配置常量（数量限制、时间间隔）
+ * - COMMENT_ERRORS: 评论错误消息常量
+ * - COMMENT_TYPE_MAP: 字符串类型到数字类型映射
+ * - isControlMessage/isCommentMessage: 消息类型判断函数
+ *
+ * @remarks
+ * 分类原则：
+ * 1. 评论类型：显示在评论列表中，走 CommentStore（有限流、缓冲）
+ * 2. 控制类型：需要立即处理，走 ControlMessageQueue（优先处理、不丢失）
  */
 
 /**
@@ -46,6 +58,8 @@ export enum CommentTypeEnum {
   relieveMute = 6,
   /** 踢出直播间 */
   kickOff = 7,
+  /** 重复 IP 踢出直播间 */
+  repeatIpKickOut = 10,
   /** 直播公告 */
   liveNotice = 11,
   /** 解除全员禁言 */
@@ -62,10 +76,20 @@ export enum CommentTypeEnum {
   popup = 17,
   /** 初始化存储信息 */
   initStorage = 18,
+  /** 息屏亮屏通知 */
+  verifyUseridNotify = 'verify_userid_notify',
+  /** IM 重新绑定通知 */
+  imLoginNotify = 'im_login_notify',
   /** 商品变动 */
   productSortChange = 20,
   /** 推荐商品变动 */
   recommendProductChange = 21,
+  /** 商品上架提示（参考项目/H5 对齐） */
+  goodsUpTip = 22,
+  /** 商品下架提示（参考项目/H5 对齐） */
+  goodsDownTip = 23,
+  /** 直播录制生成通知 */
+  liveRecordGenerate = 'live_record_generate_notify',
 
   // ============================================
   // H5 营销类型 (45)
@@ -107,10 +131,6 @@ export enum CommentTypeEnum {
   sensitiveWordUpdate = 116,
 
   // --- 商品控制类 (120-139) ---
-  /** 商品上架提示 */
-  goodsUpTip = 120,
-  /** 商品下架提示 */
-  goodsDownTip = 121,
   /** 商品讲解（主播开始讲解某个商品） */
   productExplain = 122,
   /** 取消商品讲解 */
@@ -264,6 +284,7 @@ export const MESSAGE_CATEGORY = {
     CommentTypeEnum.muteAll, // 5 - 全员禁言
     CommentTypeEnum.relieveMute, // 6 - 解除禁言
     CommentTypeEnum.kickOff, // 7 - 踢出直播间
+    CommentTypeEnum.repeatIpKickOut, // 10 - 重复 IP 踢出直播间
     CommentTypeEnum.liveNotice, // 11 - 直播公告
     CommentTypeEnum.relieveMuteAll, // 12 - 解除全员禁言
     CommentTypeEnum.inviteLink, // 13 - 邀请连麦
@@ -274,6 +295,8 @@ export const MESSAGE_CATEGORY = {
     CommentTypeEnum.initStorage, // 18 - 初始化存储信息
     CommentTypeEnum.productSortChange, // 20 - 商品变动
     CommentTypeEnum.recommendProductChange, // 21 - 推荐商品变动
+    CommentTypeEnum.goodsUpTip, // 22 - 商品上架提示（参考项目/H5）
+    CommentTypeEnum.goodsDownTip, // 23 - 商品下架提示（参考项目/H5）
     CommentTypeEnum.liveCoupon, // 45 - 直播优惠券
 
     // ==================== JTLive 扩展控制 ====================
@@ -290,8 +313,6 @@ export const MESSAGE_CATEGORY = {
     CommentTypeEnum.sensitiveWordUpdate, // 116 - 敏感词更新
 
     // --- 商品控制 ---
-    CommentTypeEnum.goodsUpTip, // 120 - 商品上架提示
-    CommentTypeEnum.goodsDownTip, // 121 - 商品下架提示
     CommentTypeEnum.productExplain, // 122 - 商品讲解
     CommentTypeEnum.productExplainEnd, // 123 - 取消商品讲解
     CommentTypeEnum.enableMiniCart, // 124 - 开启小黄车

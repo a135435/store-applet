@@ -1,11 +1,44 @@
 /**
- * 重试处理器
+ * @module modules/player/services/retry-handler
+ * @description 播放器重试处理器
+ * @author LiveCore Team
+ * @date 2026-04-02
+ * @version 1.0.0
  *
  * @description
- * 处理播放器重试逻辑
+ * 处理播放器重试逻辑，支持指数退避策略和自动降级判断。
+ * 用于播放失败时的自动重试和播放器类型降级决策。
  *
- * @version 1.0.0
- * @date 2026-04-02
+ * @features
+ * - 重试执行：retry 方法支持最多 N 次重试
+ * - 指数退避：calculateDelay 计算递增延迟时间
+ * - 降级判断：shouldAttemptDowngrade 判断是否需要降级
+ * - 配置管理：RetryConfig 支持自定义重试参数
+ * - 结果追踪：RetryResult 记录重试结果和错误信息
+ * - 计数管理：retryCount/getRetryCount/reset 方法
+ *
+ * @class PlayerRetryHandler
+ * - constructor: 构造函数（可选 RetryConfig）
+ * - retry: 执行重试（operation 函数）
+ * - calculateDelay: 计算延迟时间（指数退避）
+ * - shouldAttemptDowngrade: 判断是否应该降级
+ * - reset: 重置重试计数
+ * - getRetryCount: 获取当前重试次数
+ *
+ * @config RetryConfig
+ * - maxRetries: 最大重试次数（默认 3）
+ * - retryInterval: 重试间隔（默认 1000ms）
+ * - backoffMultiplier: 退避倍数（默认 1.5）
+ *
+ * @result RetryResult
+ * - success: 是否成功
+ * - attempts: 重试次数
+ * - lastError: 最后的错误
+ *
+ * @result DowngradeResult
+ * - shouldDowngrade: 是否应该降级
+ * - newPlayerType: 新播放器类型
+ * - reason: 降级原因
  */
 
 import type { Ref } from 'vue'

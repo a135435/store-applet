@@ -1,11 +1,18 @@
 <!--
  * @module components/answer/AnswerResultNotice
- * @description AnswerResultNotice 组件
+ * @description 答题结果通知组件
  * @author JTLive Team
  * @date 2026-04-06
  *
  * @description
- * AnswerResultNotice 功能组件
+ * 答题结果通知弹窗，封装 AnswerPopupNotice 组件用于展示答题结果。
+ * 根据答题结果（成功/失败）显示不同的按钮文案和样式。
+ *
+ * @features
+ * - 答题成功：显示"立即收下"或"我知道啦"按钮
+ * - 答题失败：显示"继续学习(还剩N次机会)"按钮
+ * - 自动判断：根据通知类型自动切换按钮样式
+ * - 时间戳显示：答题成功时显示答题时间
  -->
 <template>
   <AnswerPopupNotice

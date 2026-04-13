@@ -1,11 +1,33 @@
 /**
- * 网络监控器
+ * @module modules/player/services/network-monitor
+ * @description 播放器网络监控器
+ * @author LiveCore Team
+ * @date 2026-04-02
+ * @version 1.0.0
  *
  * @description
- * 监控网络状态并在网络恢复时自动重连
+ * 监控网络状态并在网络恢复时自动重连播放器。
+ * 用于处理直播播放过程中的网络波动和断网恢复场景。
  *
- * @version 1.0.0
- * @date 2026-04-02
+ * @features
+ * - 网络监听：监听 uni.onNetworkStatusChange 事件
+ * - 状态追踪：记录当前网络类型（wifi/cellular/none/unknown）
+ * - 断网检测：检测从在线到离线的状态变化
+ * - 自动重连：网络恢复后自动恢复播放
+ * - 调试模式：可选的调试日志输出
+ *
+ * @class PlayerNetworkMonitor
+ * - start: 开始监控网络状态
+ * - stop: 停止监控并清理监听器
+ * - handleNetworkChange: 处理网络状态变化
+ * - handleNetworkRecovery: 处理网络恢复并重连
+ *
+ * @config NetworkMonitorOptions
+ * - isPlaying: 是否正在播放（Ref<boolean>）
+ * - isInitialized: 是否已初始化（Ref<boolean>）
+ * - onPlay: 播放回调函数
+ * - onPause: 暂停回调函数
+ * - debug: 是否启用调试模式
  */
 
 import type { Ref } from 'vue'

@@ -1,12 +1,40 @@
-import type { Ref } from 'vue'
-import type { PlayerInitOptions } from './services/player-context-manager'
-
-// 临时类型定义（待迁移到 core/types）
-export interface ErrorObject {
-  errMsg?: string
-  code?: string | number
-  [key: string]: unknown
-}
+/**
+ * @module modules/player/types
+ * @description 播放器模块类型定义
+ * @author LiveCore Team
+ * @date 2026-04-06
+ * @version 1.0.0
+ *
+ * @description
+ * 播放器模块的类型定义文件，包含播放器相关的所有类型、枚举、接口定义。
+ * 支持 live-player 和 video 两种播放器类型。
+ *
+ * @features
+ * - 播放器枚举：PlayerType/PlayerStatus/PlayerEvent/MediaType/PlayerStreamFormat
+ * - 播放器接口：IPlayer/LivePlayerContext/IPlayerStore
+ * - 配置类型：PlayerConfig/PlayerInitOptions/UsePlayerOptions
+ * - 状态类型：PlayerState/PlayerError/PlayerErrorContext
+ * - Hook 返回值：BasePlayerHookReturn/UsePlayerContext/UsePlayerReturn
+ * - 进度类型：PlaybackProgress/PlaybackProgressOptions
+ * - URL 类型：ParsedUrl/CapabilityDetectionResult
+ * - 其他类型：PlayState/PlayMode/PlayerCustomProps/PlayerEventData
+ *
+ * @enums
+ * - PlayerType: 播放器类型（VIDEO/LIVE_PLAYER）
+ * - PlayerStatus: 播放状态（IDLE/LOADING/PLAYING/PAUSED/ENDED/ERROR）
+ * - PlayerEvent: 播放器事件（READY/PLAY/PAUSE/ENDED/ERROR等）
+ * - MediaType: 媒体类型（VOD/LIVE/LIVE_PLAYBACK）
+ * - PlayerStreamFormat: 直播流格式（FLV/HLS/RTM_SDP）
+ *
+ * @interfaces
+ * - IPlayer: 播放器统一接口
+ * - LivePlayerContext: uni-app 播放器上下文
+ * - PlayerConfig: 播放器配置
+ * - PlayerInitOptions: 初始化选项
+ * - PlayerState: 播放器状态
+ * - PlayerError: 播放器错误
+ * - BasePlayerHookReturn: Hook 基础返回值
+ *-->
 
 /**
  * 播放器类型枚举

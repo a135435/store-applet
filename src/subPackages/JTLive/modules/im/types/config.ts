@@ -1,11 +1,40 @@
 /**
- * IM Module - 配置与 API 类型定义（合并版）
+ * @module modules/im/types/config
+ * @description IM 配置与 API 类型定义 - SDK配置、管理器配置、API参数响应
+ * @author LiveCore Team
+ * @date 2026-04-06
+ * @version 2.0.0
  *
  * @description
- * SDK 配置、API 请求响应等类型定义
+ * IM Module 的配置类型和 API 类型定义（合并版）。
+ * 包含 SDK 配置、管理器配置、API 请求参数、API 响应类型。
  *
- * @author LiveCore Team
- * @version 2.0.0 - 合并优化
+ * @features
+ * - SDK配置：SDKConfig 定义 IM SDK 初始化参数
+ * - 管理器配置：CommentManagerOptions 定义评论管理器参数
+ * - 登录配置：IMLoginConfig 兼容多种字段命名
+ * - API参数：IMSendCommentParams/BindUserIdParams/SendCommentParams 等
+ * - API响应：IMUserSignResponse/BannedMember 等
+ *
+ * @interface SDKConfig
+ * - SDKAppID: SDK 应用 ID
+ * - userID/userSig: 用户 ID 和签名
+ * - imGroupId: IM 群组 ID
+ * - userInfo: 用户信息（昵称、头像）
+ *
+ * @interface CommentManagerOptions
+ * - mode: 评论模式（轮询/IM）
+ * - interval: 轮询间隔
+ * - maxCount: 最大保留评论数
+ *
+ * @interface IMLoginConfig
+ * - 兼容字段：SDKAppID/sdkAppId、userID/userId
+ * - userSig: 用户签名
+ * - userInfo: 用户信息
+ *
+ * @interface IMUserSignResponse
+ * - imUserId: IM 用户 ID
+ * - userSig: 用户签名
  */
 
 import type { CommentMode } from './message'

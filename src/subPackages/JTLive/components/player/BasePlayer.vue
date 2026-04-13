@@ -93,6 +93,8 @@
       @waiting="handleWaiting"
       @error="handleError"
       @progress="handleProgress"
+      @loadedmetadata="handleLoadedMetadata"
+      @canplay="handleCanPlay"
     />
     <!-- #endif -->
   </view>
@@ -432,9 +434,9 @@ function createVideoElement() {
     safeAddEventListener('error', e => handleError(e)) // 适配 error 事件
     safeAddEventListener('ended', handleEnded)
     safeAddEventListener('timeupdate', handleTimeUpdate)
-    // video.addEventListener('loadedmetadata', handleLoadedMetadata)
+    safeAddEventListener('loadedmetadata', handleLoadedMetadata)
     safeAddEventListener('waiting', handleWaiting)
-    // video.addEventListener('canplay', handleCanPlay)
+    safeAddEventListener('canplay', handleCanPlay)
 
     container.appendChild(video)
 

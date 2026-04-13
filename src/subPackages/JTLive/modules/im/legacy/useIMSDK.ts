@@ -1,7 +1,38 @@
 /**
  * @module modules/im/legacy/useIMSDK
- * @description IM SDK 封装（JTLive 独立版本）
+ * @description IM SDK 封装类（JTLive 独立版本）
+ * @author JTLive Team
  * @date 2026-04-02
+ *
+ * @description
+ * 腾讯云 IM SDK 的封装类，提供 IM 连接、消息发送、事件监听等功能。
+ * 用于直播间 IM 消息通信场景。
+ *
+ * @features
+ * - SDK 初始化：动态加载 TIM SDK、创建实例、登录
+ * - 群组管理：加入群聊、群组 ID 管理
+ * - 消息发送：自定义消息发送、消息 ID 返回
+ * - 事件系统：SDK 就绪、消息接收、踢出、网络状态
+ * - 生命周期：登录、退出、销毁
+ * - 事件监听：on/removeListener/emits 方法
+ * - 状态管理：IMServiceStatusEnum 状态枚举
+ * - 网络状态：IMNetworkStateEnum 网络状态枚举
+ *
+ * @class IMSDK
+ * - constructor: 构造函数（SDK 配置）
+ * - login: 登录 IM 并加入群聊
+ * - logout: 退出 IM 并清理资源
+ * - joinGroup: 加入群聊
+ * - customSend: 发送自定义消息
+ * - on/removeListener: 事件监听管理
+ *
+ * @events IMLiveEventEnum
+ * - SDK_READY: SDK 就绪
+ * - SDK_NOT_READY: SDK 未就绪
+ * - MESSAGE_RECEIVED: 收到消息
+ * - KICKED_OUT: 被踢出
+ * - NET_STATE_CHANGE: 网络状态变化
+ * - SUCCEED_GROUP: 加群成功
  */
 
 import { isArray, isFunction, isNullOrUnDef } from '@/utils/isUtils'

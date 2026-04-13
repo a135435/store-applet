@@ -83,34 +83,43 @@
                 </text>
               </view>
 
-              <view
-                v-else-if="item.customData?.contentType === 'image'"
-                class="user-msg"
-              >
-                <text class="user-name">
-                  {{ sanitizeComment(maskNickname(item.nickname || '', item)) }}：
-                </text>
+              <view v-else class="user-msg-row">
                 <image
-                  :src="item.customData?.imageUrl"
-                  mode="widthFix"
-                  class="comment-image"
-                  @tap.stop="previewImage(item.customData?.imageUrl)"
+                  v-if="item.img"
+                  :src="item.img"
+                  mode="aspectFill"
+                  class="user-avatar"
                 />
-              </view>
-
-              <view v-else class="user-msg">
-                <text user-select>
-                  <text
-                    class="user-name"
-                    :style="item.customData?.hideColon ? 'padding-right: 0' : ''"
-                  >
-                    {{ sanitizeComment(maskNickname(item.nickname || '', item)) }}
-                    <text v-if="!item.customData?.hideColon">：</text>
+                <view v-else class="user-avatar user-avatar--fallback">
+                  <text class="user-avatar__fallback">
+                    {{ getAvatarFallback(item.nickname || '') }}
                   </text>
-                  <text class="content">
-                    {{ sanitizeComment(item.comment || '') }}
+                </view>
+                <view class="user-msg">
+                  <template v-if="isImageComment(item)">
+                    <text class="user-name">
+                      {{ sanitizeComment(maskNickname(item.nickname || '', item)) }}：
+                    </text>
+                    <image
+                      :src="item.customData?.imageUrl"
+                      mode="widthFix"
+                      class="comment-image"
+                      @tap.stop="previewImage(item.customData?.imageUrl)"
+                    />
+                  </template>
+                  <text v-else user-select>
+                    <text
+                      class="user-name"
+                      :style="item.customData?.hideColon ? 'padding-right: 0' : ''"
+                    >
+                      {{ sanitizeComment(maskNickname(item.nickname || '', item)) }}
+                      <text v-if="!item.customData?.hideColon">：</text>
+                    </text>
+                    <text class="content">
+                      {{ sanitizeComment(item.comment || '') }}
+                    </text>
                   </text>
-                </text>
+                </view>
               </view>
             </view>
           </view>
@@ -133,11 +142,11 @@
               </text>
             </view>
             <view
-              v-if="currentNotice"
+              v-if="welcomeMsg"
               class="system-notice"
             >
               <text user-select class="content">
-                {{ currentNotice }}
+                {{ welcomeMsg }}
               </text>
             </view>
           </view>
@@ -146,7 +155,7 @@
     </view>
 
     <view
-      v-if="commentsList.length === 0 && !currentNotice && !pinnedMessage"
+      v-if="commentsList.length === 0 && !welcomeMsg && !pinnedMessage"
       class="comment-empty"
     >
       <text>暂时还没有互动消息</text>
@@ -180,9 +189,8 @@ const eventBus = useEventBus()
 
 const MAX_MESSAGE_LENGTH = 120
 const isLiveMode = computed(() => Number(liveCourseDetailReactive.playType || 0) === 1)
+// 公告已经上移到播放器层，这里只保留欢迎语，避免再次挤进评论区。
 const welcomeMsg = computed(() => String((liveCourseDetailReactive as any).welcomeMsg || ''))
-const roomNotice = ref('')
-const currentNotice = computed(() => roomNotice.value || welcomeMsg.value)
 const { messages: comments, pinnedMessage } = chat
 
 const paging = ref<any>(null)
@@ -233,6 +241,10 @@ function previewImage(url: string) {
   uni.previewImage({ urls: [url] })
 }
 
+function isImageComment(item: any) {
+  return item?.customData?.contentType === 'image'
+}
+
 function maskNickname(name: string, item?: any): string {
   // if (!name) {
   //   return ''
@@ -252,6 +264,17 @@ function maskNickname(name: string, item?: any): string {
   // return `${name[0]}***${name[name.length - 1]}`
       return name
 
+}
+
+function getAvatarFallback(name: string): string {
+  const normalizedName = String(name || '').trim()
+  if (!normalizedName) {
+    return '?'
+  }
+
+  // 没有头像时，退化为昵称首字符，尽量保证评论列表视觉上仍然有头像位。
+  const [firstChar = '?'] = Array.from(normalizedName)
+  return /^[a-zA-Z]$/.test(firstChar) ? firstChar.toUpperCase() : firstChar
 }
 
 function sanitizeComment(content: string): string {
@@ -320,10 +343,6 @@ function handleForceScrollToBottom() {
   scrollToBottomVirtual()
 }
 
-function handleRoomNotice(event?: { content?: string }) {
-  roomNotice.value = String(event?.content || '')
-}
-
 function onScrollToLower() {
   isAtBottom.value = true
   unreadCount.value = 0
@@ -382,7 +401,6 @@ watch(commentsList, (newVal, oldVal) => {
 
 onMounted(() => {
   eventBus.on(RoomEvents.CHAT_SCROLL_TO_BOTTOM, handleForceScrollToBottom)
-  eventBus.on(RoomEvents.ROOM_NOTICE, handleRoomNotice)
   if (commentsList.value.length > 0) {
     renderList.value = [...commentsList.value]
     nextTick(() => {
@@ -393,9 +411,7 @@ onMounted(() => {
 
 onUnmounted(() => {
   eventBus.off(RoomEvents.CHAT_SCROLL_TO_BOTTOM, handleForceScrollToBottom)
-  eventBus.off(RoomEvents.ROOM_NOTICE, handleRoomNotice)
   unreadCount.value = 0
-  roomNotice.value = ''
 })
 
 defineExpose({
@@ -559,6 +575,36 @@ defineExpose({
         word-break: break-all;
         white-space: pre-wrap;
       }
+    }
+
+    .user-msg-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 12rpx;
+      max-width: 100%;
+    }
+
+    .user-avatar {
+      width: 52rpx;
+      height: 52rpx;
+      border-radius: 50%;
+      flex-shrink: 0;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .user-avatar--fallback {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #25c7a5 0%, #6fe1c9 100%);
+    }
+
+    .user-avatar__fallback {
+      font-weight: 600;
+      font-size: 24rpx;
+      color: #ffffff;
+      line-height: 1;
     }
 
     .user-msg {

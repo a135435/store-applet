@@ -1,11 +1,24 @@
 <!--
  * @module components/store/RecommendGoodsCard
- * @description RecommendGoodsCard 组件
+ * @description 推荐商品卡片组件
  * @author JTLive Team
  * @date 2026-04-06
  *
  * @description
- * RecommendGoodsCard 功能组件
+ * 显示当前正在讲解的推荐商品卡片，悬浮在商品入口按钮上方。
+ * 支持普通商品和积分商品的差异化展示。
+ *
+ * @features
+ * - 商品信息展示：图片、标题、价格
+ * - 积分商品识别：自动识别并显示"积分兑换"标签
+ * - 价格解析：支持多种价格字段来源（salePrice、price、SKU最低价）
+ * - 点击跳转：点击卡片可进入商品详情页
+ * - 动态显示：根据页面上下文控制显隐
+ *
+ * @example
+ * ```vue
+ * <RecommendGoodsCard class="feature-entry__recommend" />
+ * ```
  -->
 <template>
   <view
@@ -42,6 +55,8 @@
 import { computed } from 'vue'
 import cartBg from '@/static/images/cart/cartBg.png'
 import { useLiveRoomPageContext } from '@/subPackages/JTLive/pages/index/hooks/useLiveRoomPageContext'
+import { contrastMinPriceSku } from '@/utils/S/storeUtils'
+import { isLiveIntegralGoods } from '@/subPackages/JTLive/services/api/product'
 
 const pageContext = useLiveRoomPageContext()
 
@@ -58,11 +73,11 @@ const recommendImage = computed(() => {
   return String(goods?.productImg || goods?.productImgUrl || goods?.img || goods?.firstImg || '')
 })
 
-const isIntegralGoods = computed(() => Number(recommendGoods.value?.productType || recommendGoods.value?.type || 0) === 2)
+const isIntegralGoods = computed(() => isLiveIntegralGoods(recommendGoods.value))
 
 const recommendPrice = computed(() => {
   const goods = recommendGoods.value
-  const price = toNumber(goods?.salePrice ?? goods?.price ?? goods?.marketPrice ?? goods?.minPrice)
+  const price = resolveRecommendPrice(goods)
   return price == null ? '--' : formatNumber(price)
 })
 
@@ -87,8 +102,24 @@ function toNumber(value: unknown): number | null {
   return null
 }
 
+function resolveRecommendPrice(goods: Record<string, any> | null | undefined) {
+  const directPrice = toNumber(goods?.salePrice ?? goods?.price ?? goods?.marketPrice ?? goods?.minPrice)
+  if (directPrice != null) {
+    return directPrice
+  }
+
+  // 有些推荐商品主对象没有价格，价格只挂在 SKU 上，这里兜底取最小可售价格。
+  const skuList = Array.isArray(goods?.appletProductSpecDTOList) ? goods.appletProductSpecDTOList : []
+  if (!skuList.length) {
+    return null
+  }
+
+  const minPriceSku = contrastMinPriceSku(skuList)
+  return toNumber(minPriceSku?.minPrice ?? minPriceSku?.activityPrice ?? minPriceSku?.price)
+}
+
 function formatNumber(value: number) {
-  return Number.isInteger(value) ? `${value}` : value.toFixed(2)
+  return (value / 100).toFixed(2)
 }
 </script>
 

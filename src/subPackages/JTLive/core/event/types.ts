@@ -1,13 +1,60 @@
 /**
- * LiveCore 统一事件系统
+ * @module core/event/types
+ * @description 事件类型定义 - 统一管理所有模块的事件枚举和数据映射
+ * @author JTLive Team
+ * @date 2026-04-06
+ * @version 1.0.0
  *
  * @description
- * 统一管理所有模块的事件定义
- *
- * @命名规范
+ * 定义 JTLive Core 的所有事件类型，采用命名规范：
  * - 使用枚举而非字符串，避免硬编码
  * - 使用冒号分隔层级：模块:子模块:动作
  * - 事件名使用小写字母和连字符
+ *
+ * @features
+ * - 营销互动事件：InteractionEvents（红包/抽奖/优惠券/福袋/签到/积分等）
+ * - 直播生命周期事件：LiveEvents（推流暂停/开始/结束/回放就绪等）
+ * - 房间模块事件：RoomEvents（踢出/禁言/离开/通知/弹窗等）
+ * - 商品模块事件：ProductEvents（上架/下架/讲解/售罄/热卖等）
+ * - 定时器事件：TimerEvents（启动/结束/更新/停止）
+ * - IM模块事件：IMEvents（控制消息/评论删除）
+ * - 错误上报事件：ErrorEvents（错误上报）
+ * - 统一事件类型：LiveCoreEvents 合集
+ * - 事件数据映射：LiveCoreEventMap 类型安全的 Payload 定义
+ *
+ * @enum InteractionEvents
+ * - RED_PACKET: 红包消息
+ * - LOTTERY: 抽奖消息
+ * - COUPON_ISSUE: 优惠券发放
+ * - WELFARE_ISSUE: 福利券发放
+ * - CHECK_IN: 签到消息
+ * - POINTS_CHANGE: 积分变动
+ *
+ * @enum LiveEvents
+ * - STREAM_PAUSE: 推流暂停
+ * - STREAM_START: 推流开始
+ * - STREAM_END: 推流结束
+ * - PLAYBACK_READY: 直播回放已生成
+ * - PLAYER_RETRY: 播放器重试
+ *
+ * @function getEventKey
+ * - 获取事件的键名（用于日志和调试）
+ * - 将事件枚举值转换为可读的字符串
+ *
+ * @example
+ * ```ts
+ * import { LiveCoreEvents, getEventKey } from '@/subPackages/JTLive/core/event/types'
+ *
+ * // 使用统一事件类型
+ * bus.emit(LiveCoreEvents.STREAM_START)
+ * bus.on(LiveCoreEvents.PRODUCT_UP, (data) => {
+ *   console.log('商品上架:', data.productId)
+ * })
+ *
+ * // 获取事件键名（调试用）
+ * const key = getEventKey(LiveCoreEvents.RED_PACKET)
+ * // 返回: 'RED_PACKET'
+ * ```
  */
 
 // ============================================
@@ -52,6 +99,8 @@ export enum LiveEvents {
   STREAM_START = 'live:stream-start',
   /** 推流结束 */
   STREAM_END = 'live:stream-end',
+  /** 直播回放已生成 */
+  PLAYBACK_READY = 'live:playback-ready',
   /** 播放器重试 */
   PLAYER_RETRY = 'player:retry',
 }
@@ -74,6 +123,8 @@ export enum RoomEvents {
   ROOM_LEAVE = 'room:leave',
   /** 直播通知 */
   ROOM_NOTICE = 'room:notice',
+  /** 自定义系统弹窗 */
+  ROOM_POPUP = 'room:popup',
   /** 滚动聊天列表到底部 */
   CHAT_SCROLL_TO_BOTTOM = 'room:chat:scroll-to-bottom',
 }
@@ -204,32 +255,34 @@ export interface LiveCoreEventMap {
   [LiveEvents.STREAM_PAUSE]: void
   [LiveEvents.STREAM_START]: void
   [LiveEvents.STREAM_END]: void
+  [LiveEvents.PLAYBACK_READY]: { playbackUrl: string, data: any }
   [LiveEvents.PLAYER_RETRY]: { retryCount: number }
 
   // 房间模块事件
-  [RoomEvents.USER_KICKED_OUT]: { content: string }
+  [RoomEvents.USER_KICKED_OUT]: { content: string, reason?: string }
   [RoomEvents.ROOM_MUTE_ALL]: { muteAll: boolean }
   [RoomEvents.ROOM_UNMUTE_ALL]: void
   [RoomEvents.ROOM_LEAVE]: void
   [RoomEvents.ROOM_NOTICE]: { content: string }
+  [RoomEvents.ROOM_POPUP]: { title?: string, content: string, data?: any }
   [RoomEvents.CHAT_SCROLL_TO_BOTTOM]: void
 
   // 商品模块事件
-  [ProductEvents.PRODUCT_SORT_CHANGE]: { productId: string }
-  [ProductEvents.RECOMMEND_PRODUCT_CHANGE]: { productId: string }
-  [ProductEvents.PRODUCT_UP]: { productId: string }
-  [ProductEvents.PRODUCT_DOWN]: { productId: string }
-  [ProductEvents.PRODUCT_EXPLAIN]: { productId: string }
+  [ProductEvents.PRODUCT_SORT_CHANGE]: { productId: string, data?: any }
+  [ProductEvents.RECOMMEND_PRODUCT_CHANGE]: { productId: string, data?: any }
+  [ProductEvents.PRODUCT_UP]: { productId: string, data?: any }
+  [ProductEvents.PRODUCT_DOWN]: { productId: string, data?: any }
+  [ProductEvents.PRODUCT_EXPLAIN]: { productId: string, data?: any }
   [ProductEvents.PRODUCT_EXPLAIN_END]: void
   [ProductEvents.MINI_CART_ENABLED]: void
   [ProductEvents.MINI_CART_DISABLED]: void
   [ProductEvents.PRICE_DISPLAY_ENABLED]: void
   [ProductEvents.PRICE_DISPLAY_DISABLED]: void
-  [ProductEvents.PRODUCT_SALE]: { productId: string }
-  [ProductEvents.CANCEL_PRODUCT_SALE]: { productId: string }
-  [ProductEvents.PRODUCT_HOT_SALE]: { productId: string }
+  [ProductEvents.PRODUCT_SALE]: { productId: string, data?: any }
+  [ProductEvents.CANCEL_PRODUCT_SALE]: { productId: string, data?: any }
+  [ProductEvents.PRODUCT_HOT_SALE]: { productId: string, data?: any }
   [ProductEvents.PRODUCT_HOT_SALE_ENABLED]: void
-  [ProductEvents.PRODUCT_HOT_SALE_CANCELLED]: { productId: string }
+  [ProductEvents.PRODUCT_HOT_SALE_CANCELLED]: { productId: string, data?: any }
 
   // 定时器事件
   [TimerEvents.START]: { type: string, duration: number }

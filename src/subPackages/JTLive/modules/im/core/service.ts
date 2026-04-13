@@ -1,14 +1,29 @@
 /**
- * Comment Manager - 评论管理器（重构版）
+ * @module modules/im/core/service
+ * @description 评论管理服务层
+ * @author LiveCore Team
+ * @date 2026-04-06
+ * @version 3.0.0
  *
  * @description
- * v3.0.0 重构：拆分职责
+ * 评论管理器（重构版），拆分职责：
  * - CommentSender：负责发送逻辑
  * - MessageRouter：负责消息路由
  * - CommentManager：轻量级门面，协调两者
  *
- * @author LiveCore Team
- * @version 3.0.0
+ * @features
+ * - 发送验证：内容非空、长度限制、发送间隔检查
+ * - 禁言检查：个人禁言、全员禁言状态检查
+ * - IM发送：自定义消息通道、文本消息降级
+ * - 本地回显：发送成功后立即显示评论
+ * - 成功回调：提供消息发送成功事件
+ * - 资源清理：destroy方法清空所有状态
+ *
+ * @class CommentManager
+ * - initService：初始化服务配置
+ * - sendComment：发送评论（核心方法）
+ * - onMessageSent：设置成功回调
+ * - clearMessages/destroy：资源清理
  */
 
 import type { IMMessagePayload, SendCommentOptions } from '../types'

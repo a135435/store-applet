@@ -1,13 +1,32 @@
 /**
- * 直播间初始化 Hook
+ * @module pages/index/hooks/useLiveInit
+ * @description 直播间初始化 Hook - 统一管理直播间初始化流程
+ * @author JTLive Team
+ * @date 2026-04-06
+ * @version 1.0.0
  *
  * @description
- * 统一管理直播间的初始化流程，包括：
- * 1. 获取系统变量
- * 2. 解析 state / liveId
- * 3. 获取直播详情
- * 4. 初始化播放器和 IM
- * 5. 进入/退出直播间
+ * 统一管理直播间的初始化流程，包括获取系统变量、解析参数、获取直播详情、
+ * 初始化播放器和IM、进入/退出直播间。主链路顺序严格编排，确保初始化顺序正确。
+ *
+ * @features
+ * - 主链路编排：登录校验 → 系统变量 → 参数解析 → 直播详情 → 播放器/IM
+ * - 状态管理：initStatus/errorMessage/courseStatus/businessMessage
+ * - 进度恢复：setupWatchProgress 恢复观看进度
+ * - 课程结束：markCourseEnded/switchToLivePlayback 回放切换
+ * - 评论发送：sendComment 统一处理评论发送逻辑
+ * - 页面生命周期：pauseForPageHide/resumeForPageShow 处理页面切换
+ * - 定时器管理：在线人数轮询/课程结束定时器
+ *
+ * @returns
+ * - initStatus: 初始化状态（idle/loading/success/error）
+ * - errorMessage: 错误信息
+ * - liveInfo: 直播信息
+ * - courseStatus: 课程状态
+ * - initialize: 执行初始化
+ * - cleanup: 清理资源
+ * - sendComment: 发送评论
+ * - playerBridge: 播放器桥接
  */
 
 import { onBeforeUnmount, ref } from 'vue'
@@ -19,7 +38,7 @@ import { usePlayerControl } from './usePlayerControl'
 import { useLiveBootstrap, getJTLiveStatusMessage } from './useLiveBootstrap'
 import { useLiveWatchProgress } from './useLiveWatchProgress'
 import { useEventBus } from '@/subPackages/JTLive/core/event/bus'
-import { RoomEvents } from '@/subPackages/JTLive/core/event/types'
+import { LiveEvents, RoomEvents } from '@/subPackages/JTLive/core/event/types'
 import {
   globalTimerRegistry,
   type IntervalId,
@@ -102,6 +121,8 @@ export function useLiveInit() {
   const isCourseEnded = ref(false)
   let cleanupPromise: Promise<void> | null = null
   let hasEnteredRoom = false
+  // 直播断流、播放结束、播放器 error 都可能命中回放兜底，只允许切一次避免重复重建播放器。
+  let hasSwitchedToLivePlayback = false
 
   // 直达 JTLive index 且登录态失效时，优先复用当前入口携带的 state，其次再回退到与当前 liveId 对得上的缓存 state。
   function resolveLoginEntryState(
@@ -156,7 +177,22 @@ export function useLiveInit() {
     void disconnectIM()
   }
 
+  function handlePlaybackReady(event?: { playbackUrl?: string }) {
+    const playbackUrl = String(event?.playbackUrl || '').trim()
+    if (!playbackUrl) {
+      return
+    }
+
+    liveCourseDetailReactive.hasLivePlayback = 1
+    liveCourseDetailReactive.livePlaybackUrl = playbackUrl
+
+    if (isCourseEnded.value) {
+      switchToLivePlayback()
+    }
+  }
+
   eventBus.on(RoomEvents.USER_KICKED_OUT, handleUserKickedOut)
+  eventBus.on(LiveEvents.PLAYBACK_READY, handlePlaybackReady)
 
   function showInitLoading() {
     uni.showLoading({
@@ -177,7 +213,32 @@ export function useLiveInit() {
     businessMessage.value = ''
     isCourseEnded.value = false
     hasEnteredRoom = false
+    hasSwitchedToLivePlayback = false
     resetBootstrapState()
+  }
+
+  function switchToLivePlayback() {
+    const playbackUrl = String(liveCourseDetailReactive.livePlaybackUrl || '').trim()
+    if (
+      hasSwitchedToLivePlayback
+      || liveCourseDetailReactive.playType !== 1
+      || liveCourseDetailReactive.hasLivePlayback !== 1
+      || !playbackUrl
+    ) {
+      return false
+    }
+
+    // 切回放时继续复用当前直播页，不再走“直播结束”状态页，避免用户停留在最后一帧。
+    hasSwitchedToLivePlayback = true
+    isCourseEnded.value = false
+    businessMessage.value = ''
+    liveCourseDetailReactive.playType = 0
+    liveCourseDetailReactive.status = CourseStatusEnum.success
+    liveCourseDetailReactive.mediaSrc = playbackUrl
+    stopCourseEndTimer()
+    playerStore.setError(null)
+    initPlayer(playbackUrl)
+    return true
   }
 
   function stopRoomTimers() {
@@ -450,6 +511,10 @@ export function useLiveInit() {
    * 定时检查课程是否到达结束时间。
    */
   function resolveCourseEndDelay() {
+    if (hasSwitchedToLivePlayback || liveCourseDetailReactive.playType === 0) {
+      return null
+    }
+
     if (liveSystemVarReactive.allowAnswerAfterPlayEndTime || !liveCourseDetailReactive.playEndTime) {
       return null
     }
@@ -513,6 +578,16 @@ export function useLiveInit() {
    */
   function markCourseEnded() {
     if (isCourseEnded.value) {
+      return
+    }
+
+    if (hasSwitchedToLivePlayback) {
+      stopCourseEndTimer()
+      return
+    }
+
+    if (switchToLivePlayback()) {
+      stopCourseEndTimer()
       return
     }
 
@@ -581,6 +656,7 @@ export function useLiveInit() {
 
   onBeforeUnmount(() => {
     eventBus.off(RoomEvents.USER_KICKED_OUT, handleUserKickedOut)
+    eventBus.off(LiveEvents.PLAYBACK_READY, handlePlaybackReady)
     void cleanup()
   })
 
@@ -597,6 +673,7 @@ export function useLiveInit() {
     courseStatus,
     businessMessage,
     isCourseEnded,
+    switchToLivePlayback,
     initialize,
     cleanup,
     sendComment,

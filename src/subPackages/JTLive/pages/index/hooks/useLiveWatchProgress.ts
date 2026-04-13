@@ -1,9 +1,59 @@
 /**
- * 直播观看进度 Hook
+ * @module pages/index/hooks/useLiveWatchProgress
+ * @description 直播观看进度 Hook - 独立管理观看进度恢复、缓存和上报
+ * @author JTLive Team
+ * @date 2026-04-06
+ * @version 1.0.0
  *
  * @description
  * 独立管理 JTLive 的观看进度恢复、缓存和上报逻辑。
- * 这里只保留直播页必需能力，不直接复制 `S` 分包的整套重型媒体逻辑。
+ * 只保留直播页必需能力，不直接复制 S 分包的整套重型媒体逻辑。
+ *
+ * @features
+ * - 进度恢复：setup 从课程详情恢复观看进度
+ * - 本地缓存：节流写入进度到本地存储（15秒间隔）
+ * - 进度上报：pushVideoProcess 定时上报到后端
+ * - 完播判断：syncCompletionState 判断是否达到完播阈值
+ * - 播放事件：handlePlay/handlePause/handleEnded/handleTimeUpdate
+ * - 页面生命周期：pauseForPageHide/resumeForPageShow
+ * - 定时器管理：使用全局定时器注册表
+ *
+ * @function setup
+ * - 用课程详情初始化当前会话的进度状态
+ * - 恢复 baseWatchedSeconds、lastKnownPosition 等状态
+ *
+ * @function tick
+ * - 每秒钟推进一次观看时长
+ * - 直播模式：累加 watchedSeconds 和 pendingReportSeconds
+ * - 录播模式：只累加 pendingReportSeconds
+ *
+ * @function pushVideoProcess
+ * - 向后端上传观看进度
+ * - force 参数忽略常规间隔限制
+ *
+ * @returns
+ * - watchedSeconds: 已观看秒数 Ref
+ * - isMediaCompleted: 是否完播 Ref
+ * - setup/handlePlay/handlePause/handleEnded: 播放事件处理
+ * - flush/cleanup/reset: 生命周期管理
+ *
+ * @example
+ * ```ts
+ * import { useLiveWatchProgress } from '@/subPackages/JTLive/pages/index/hooks/useLiveWatchProgress'
+ *
+ * const progress = useLiveWatchProgress()
+ *
+ * // 初始化
+ * progress.setup(courseDetail, roomConfig)
+ *
+ * // 播放事件处理
+ * onPlay(() => progress.handlePlay())
+ * onPause(() => progress.handlePause())
+ * onEnded(() => progress.handleEnded())
+ *
+ * // 页面卸载时清理
+ * progress.cleanup()
+ * ```
  */
 
 import { ref } from 'vue'

@@ -1,11 +1,32 @@
 /**
  * @module pages/index/hooks/useLiveRoomPageContext
- * @description useLiveRoomPageContext 功能模块
+ * @description 直播页上下文管理 Hook
  * @author JTLive Team
  * @date 2026-04-06
  *
  * @description
- * useLiveRoomPageContext 相关功能
+ * 提供直播页面的上下文注入/提取机制，供页面内组件直接消费，
+ * 避免 props 层层透传。同时提供侧边入口定位工具。
+ *
+ * @features
+ * - 上下文注入：页面根节点调用 provide 注入上下文
+ * - 上下文提取：子组件通过 inject 获取上下文
+ * - 侧边入口定位：计算侧边按钮（积分、红包、订单等）的 top 位置
+ * - 导航高度计算：自动适配不同设备的状态栏和导航栏高度
+ *
+ * @example
+ * ```typescript
+ * // 页面根节点
+ * const page = useLiveRoomPage()
+ * provideLiveRoomPageContext(page)
+ *
+ * // 子组件
+ * const context = useLiveRoomPageContext()
+ * context.openStorePopup()
+ *
+ * // 侧边入口样式
+ * const style = useLiveSideEntryStyle(JT_LIVE_SIDE_ENTRY_INDEX.point)
+ * ```
  */
 
 import type { InjectionKey } from 'vue'

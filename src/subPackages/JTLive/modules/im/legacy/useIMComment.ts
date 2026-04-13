@@ -1,10 +1,30 @@
 /**
- * IM 评论实例类
+ * @module modules/im/legacy/useIMComment
+ * @description IM 评论实例类（JTLive 独立版本）
+ * @author JTLive Team
+ * @date 2026-04-02
+ * @deprecated 此类仅用于兼容旧代码，新代码请使用新架构
  *
  * @description
- * 基于 IMSDK 封装，提供直播评论功能
+ * 基于 IMSDK 封装，提供直播评论功能。
+ * 包括评论发送、消息处理、禁言管理、网络状态处理等。
  *
- * @date 2026-04-02
+ * @features
+ * - IM 初始化：SDK 配置、用户签名获取、群组加入
+ * - 评论发送：内容验证、敏感词检测、成功提示
+ * - 消息处理：消息解析、历史评论获取、回显展示
+ * - 禁言管理：禁言成员列表查询
+ * - 操作功能：删除评论、禁言用户
+ * - 网络处理：网络断开检测、重连初始化
+ * - 状态管理：就绪 Promise、等待初始化完成
+ * - 事件监听：消息接收、踢出、群组成功、网络变化
+ *
+ * @class IMLiveInstance
+ * - constructor: 初始化实例（课程ID、群组ID、直播类型）
+ * - waitUntilReady: 等待就绪
+ * - sendComment: 发送评论
+ * - operateIMSendComment: 操作功能（删除/禁言）
+ * - getMuteStatusByUserIdList: 获取禁言列表
  */
 
 import type { Ref } from 'vue'

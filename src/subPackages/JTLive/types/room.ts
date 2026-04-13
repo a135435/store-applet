@@ -16,6 +16,12 @@ export interface JTLiveSystemVar {
   isOpenMall: boolean
   isOpenExclusive: boolean
   liveCommentSendIntervalTime: number
+  /** 是否显示红包金额 */
+  isShowHbAmount: boolean
+  /** 是否限制会员金额 */
+  limitMemberMoney: boolean
+  /** 会员金额上限 */
+  memberMoneyUpperLimit: number
 }
 
 /**
@@ -86,6 +92,7 @@ export interface JTLiveCourseDetail {
   questionList: JTLiveQuestionGroup[]
   isOpenCoupon: 0 | 1
   hasLivePlayback: 0 | 1
+  livePlaybackUrl: string
   frontSignIn: 0 | 1
   frontRandomSignInCount: number
   frontPopUpSignInCount: number

@@ -1,11 +1,44 @@
 /**
  * @module pages/index/hooks/useLiveRoomFeatures
- * @description useLiveRoomFeatures 功能模块
+ * @description 直播间附属能力装配层 Hook
  * @author JTLive Team
  * @date 2026-04-06
  *
  * @description
- * useLiveRoomFeatures 相关功能
+ * 直播间附属能力装配层，统一接线商品、领券、红包、积分提示、答题、完播奖励等房间特性。
+ * 让页面总装配 Hook 只保留页面编排职责，降低页面复杂度。
+ *
+ * @features
+ * - 商品能力：商品入口、推荐商品、商品推送、商品详情跳转
+ * - 优惠券能力：优惠券列表、场控推券、领取状态
+ * - 红包能力：观看奖励倒计时、自动发放、状态展示
+ * - 积分通知：积分变动实时提示
+ * - 答题能力：答题入口、答题弹窗、答题结果、答题奖励
+ * - 签到能力：直播间签到、签到奖励
+ * - 完播奖励：观看完成后的积分奖励
+ * - 系统消息：系统弹窗通知、回放生成通知
+ * - 弹窗互斥：统一管理业务弹层显隐，避免弹层并存
+ *
+ * @example
+ * ```typescript
+ * const features = useLiveRoomFeatures({
+ *   courseStatus,
+ *   isCourseEnded,
+ *   watchedSeconds,
+ *   isMediaCompleted,
+ *   liveSystemVarReactive,
+ *   liveRoomConfigReactive,
+ *   liveCourseDetailReactive,
+ *   flushWatchProgress,
+ *   sendComment,
+ * })
+ *
+ * // 使用商品能力
+ * features.openStorePopup()
+ *
+ * // 使用红包能力
+ * features.openRedPacketPopup()
+ * ```
  */
 
 import type { Ref } from 'vue'
@@ -23,6 +56,7 @@ import { useLiveLottery } from './useLiveLottery'
 import { useLivePointsNotice } from './useLivePointsNotice'
 import { useLiveRedPacket } from './useLiveRedPacket'
 import { useLiveStore } from './useLiveStore'
+import { useLiveSystemMessage } from './useLiveSystemMessage'
 import { useLiveWelfare } from './useLiveWelfare'
 
 interface UseLiveRoomFeaturesOptions {
@@ -57,8 +91,9 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     sendComment,
   } = options
 
-  const liveStore = useLiveStore(liveCourseDetailReactive, liveSystemVarReactive)
+  const liveStore = useLiveStore(liveCourseDetailReactive, liveSystemVarReactive, watchedSeconds)
   const liveCoupon = useLiveCoupon(liveCourseDetailReactive)
+  const showSystemPopupBridge = ref(false)
   const showPointsNoticeBridge = ref(false)
   const showRedPacketPopupBridge = ref(false)
   const showLotteryPopupBridge = ref(false)
@@ -100,6 +135,7 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
       || liveAnswer.showAnswerResultPopup.value
       || liveAnswer.showAnswerRewardPopup.value
       || completionReward.showRewardPopup.value
+      || showSystemPopupBridge.value
       || showPointsNoticeBridge.value
       || showRedPacketPopupBridge.value
       || showLotteryPopupBridge.value
@@ -129,6 +165,7 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
       || liveAnswer.showAnswerResultPopup.value
       || liveAnswer.showAnswerRewardPopup.value
       || completionReward.showRewardPopup.value
+      || showSystemPopupBridge.value
       || showPointsNoticeBridge.value
       || liveCheckIn.showCheckInPopup.value
       || showLotteryPopupBridge.value
@@ -173,6 +210,7 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
       || liveAnswer.showAnswerResultPopup.value
       || liveAnswer.showAnswerRewardPopup.value
       || completionReward.showRewardPopup.value
+      || showSystemPopupBridge.value
       || liveCheckIn.showCheckInPopup.value
       || showLotteryPopupBridge.value
       || showWelfarePopupBridge.value
@@ -195,6 +233,7 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
       || liveAnswer.showAnswerResultPopup.value
       || liveAnswer.showAnswerRewardPopup.value
       || completionReward.showRewardPopup.value
+      || showSystemPopupBridge.value
       || showPointsNoticeBridge.value
       || liveCheckIn.showCheckInPopup.value
       || showWelfarePopupBridge.value
@@ -223,6 +262,7 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
       || liveAnswer.showAnswerResultPopup.value
       || liveAnswer.showAnswerRewardPopup.value
       || completionReward.showRewardPopup.value
+      || showSystemPopupBridge.value
       || showPointsNoticeBridge.value
       || liveCheckIn.showCheckInPopup.value
       || showLotteryPopupBridge.value
@@ -243,6 +283,33 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     { immediate: true },
   )
 
+  const systemPopupBlocked = computed(() => {
+    return liveStore.showStorePopup.value
+      || liveCoupon.showCouponPopup.value
+      || liveCoupon.showCouponIssuePopup.value
+      || liveRedPacket.showRedPacketPopup.value
+      || liveLottery.showLotteryPopup.value
+      || liveWelfare.showWelfarePopup.value
+      || liveAnswer.showAnswerPopup.value
+      || liveAnswer.showAnswerResultPopup.value
+      || liveAnswer.showAnswerRewardPopup.value
+      || completionReward.showRewardPopup.value
+      || showPointsNoticeBridge.value
+      || liveCheckIn.showCheckInPopup.value
+  })
+
+  const liveSystemMessage = useLiveSystemMessage({
+    blocked: systemPopupBlocked,
+  })
+
+  watch(
+    () => liveSystemMessage.showSystemPopup.value,
+    (value) => {
+      showSystemPopupBridge.value = value
+    },
+    { immediate: true },
+  )
+
   const featureOverlayVisible = computed(() => {
     return liveStore.showStorePopup.value
       || liveCoupon.showCouponPopup.value
@@ -254,6 +321,7 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
       || liveAnswer.showAnswerResultPopup.value
       || liveAnswer.showAnswerRewardPopup.value
       || completionReward.showRewardPopup.value
+      || showSystemPopupBridge.value
       || showPointsNoticeBridge.value
       || liveCheckIn.showCheckInPopup.value
   })
@@ -272,6 +340,7 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     | 'answerResult'
     | 'answerReward'
     | 'reward'
+    | 'system'
     | 'pointsNotice'
     | 'lottery'
     | 'welfare'
@@ -321,6 +390,10 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
 
     if (preserve !== 'reward') {
       completionReward.closeRewardPopup()
+    }
+
+    if (preserve !== 'system') {
+      liveSystemMessage.closeSystemPopup()
     }
 
     if (preserve !== 'pointsNotice') {
@@ -443,6 +516,17 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     void liveCoupon.loadCouponList(true)
   }
 
+  /**
+   * 统一恢复所有活动状态
+   *
+   * @description
+   * 在页面恢复或课程切换时，统一调用各活动的恢复逻辑。
+   * 抽奖和福袋已通过 watch 自动触发恢复，红包需要显式调用。
+   */
+  async function restoreAllActivities() {
+    await liveRedPacket.activateRedPacketFlow(true)
+  }
+
   return {
     showProductEntry: liveStore.showProductEntry,
     productEntryLeft: liveStore.productEntryLeft,
@@ -503,6 +587,9 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     isWelfareWinnerListLoading: liveWelfare.isWelfareWinnerListLoading,
     showPointsEntry,
     pointsEntryLabel,
+    showSystemPopup: liveSystemMessage.showSystemPopup,
+    systemPopupTitle: liveSystemMessage.systemPopupTitle,
+    systemPopupContent: liveSystemMessage.systemPopupContent,
     showPointsNotice: livePointsNotice.showPointsNotice,
     pointsNoticeData: livePointsNotice.currentPointsNotice,
     showOrderEntry,
@@ -571,6 +658,7 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
 
       void openRedPacketPopup()
     },
+    handleSystemPopupVisibleChange: liveSystemMessage.setSystemPopupVisible,
     handlePointsNoticeVisibleChange: livePointsNotice.setPointsNoticeVisible,
     openLotteryPopup,
     handleParticipateLottery: liveLottery.participateLottery,
@@ -612,5 +700,6 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
 
       openRewardPopup()
     },
+    restoreAllActivities,
   }
 }
