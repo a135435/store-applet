@@ -460,13 +460,16 @@ const PostCancelOrder = (code:string)=>{
 }
 // 更新列表
 const changeList = (key:boolean,code:string,status:number) => {
-  let index = props.card_list.findIndex((e: { code: string; })=>e.code == code)
+  const index = props.card_list.findIndex((e: { code: string }) => e.code == code)
+  if (index < 0) return
+
   if (props.active || key){
     props.card_list.splice(index, 1)
   }else {
     props.card_list[index].status = status
   }
 }
+
 // 付款
 const PostPayOrder = (code:string)=>{
   showTip.value = false
