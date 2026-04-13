@@ -277,6 +277,7 @@ export default function () {
         //售后状态。0=非售后状态；1=待商家受理；2=客户撤回申请；3=商家拒绝退款；4=待客户退货；5=待商家收货；6=退货退款关闭；
         // 7=退款中；8=待打款；9=退款完成；10=商家同意取消订单；11=商家拒绝取消订单
         afterSaleState:0,
+        allocationState: 0,
         // 可执行操作集合
         action:[],
         //社群课程 ID
@@ -519,6 +520,7 @@ export default function () {
                     code:data.code,
                     attribute:data.attribute,
                     status:data.status,
+                    allocationState:data.allocationState,
                     payType:data.payType,
                     money:data.money,
                     payedMoney:data.payedMoney,
