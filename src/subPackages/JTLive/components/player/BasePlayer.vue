@@ -559,18 +559,40 @@ function loadHlsVideo(url: string) {
           if (isComponentUnmounted) {
             return
           }
+
+          // ✅ 构造完整的错误信息，让上层 ErrorHandler 分类
+          const errorPayload = {
+            code: data.type || 'UNKNOWN',
+            message: `HLS error, type: ${data.type}, details: ${data.details}`,
+            errMsg: `HLS error, type: ${data.type}, details: ${data.details}, response: ${data.response ? JSON.stringify(data.response) : 'none'}`,
+            fatal: data.fatal,
+            type: data.type,
+            playerType: 'video' as const,
+            src: playbackSrc.value,
+          }
+
+          // ✅ 无论 fatal 还是 non-fatal，都向上传递（bufferStalledError 等会被 ErrorHandler.IGNORE）
+          emit('error', errorPayload)
+
+          // ✅ fatal 错误仍然尝试恢复
           if (data.fatal) {
+            console.error('[BasePlayer] HLS 致命错误:', data.type, data.details)
             switch (data.type) {
               case (window as any).Hls.ErrorTypes.NETWORK_ERROR:
+                console.warn('[BasePlayer] HLS 网络错误，尝试重新加载')
                 hlsInstance.value.startLoad()
                 break
               case (window as any).Hls.ErrorTypes.MEDIA_ERROR:
+                console.warn('[BasePlayer] HLS 媒体错误，尝试恢复')
                 hlsInstance.value.recoverMediaError()
                 break
               default:
-                handleError(data)
+                // 其他致命错误已在 emit 中上报
                 break
             }
+          } else {
+            // ✅ non-fatal 错误（如 bufferStalledError）仅记录，不上报
+            console.debug('[BasePlayer] HLS 非致命错误:', data.details)
           }
         },
       )
@@ -1949,19 +1971,37 @@ export default {
               })
 
               data.hlsInstance.on(window.Hls.Events.ERROR, (event, errorData) => {
-                console.error('APP端renderjs: HLS 错误:', event, errorData)
+                // ✅ 构造完整的错误信息，让上层 ErrorHandler 分类
+                const errorPayload = {
+                  code: errorData.type || 'UNKNOWN',
+                  message: `HLS error, type: ${errorData.type}, details: ${errorData.details}`,
+                  errMsg: `HLS error, type: ${errorData.type}, details: ${errorData.details}, response: ${errorData.response ? JSON.stringify(errorData.response) : 'none'}`,
+                  fatal: errorData.fatal,
+                  type: errorData.type,
+                }
+
+                // ✅ 无论 fatal 还是 non-fatal，都向上传递
+                this.emitError(errorPayload)
+
+                // ✅ fatal 错误仍然尝试恢复
                 if (errorData.fatal) {
+                  console.error('APP端renderjs: HLS 致命错误:', errorData.type, errorData.details)
                   switch (errorData.type) {
                     case window.Hls.ErrorTypes.NETWORK_ERROR:
+                      console.warn('APP端renderjs: HLS 网络错误，尝试重新加载')
                       data.hlsInstance.startLoad()
                       break
                     case window.Hls.ErrorTypes.MEDIA_ERROR:
+                      console.warn('APP端renderjs: HLS 媒体错误，尝试恢复')
                       data.hlsInstance.recoverMediaError()
                       break
                     default:
-                      this.emitError(errorData)
+                      // 其他致命错误已在 emitError 中上报
                       break
                   }
+                } else {
+                  // ✅ non-fatal 错误（如 bufferStalledError）仅记录，不上报
+                  console.debug('APP端renderjs: HLS 非致命错误:', errorData.details)
                 }
               })
             } catch (error) {

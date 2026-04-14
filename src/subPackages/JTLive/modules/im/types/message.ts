@@ -131,6 +131,10 @@ export interface CommentItem {
   groupMgrId?: string
   /** 是否置顶 */
   isPinned?: boolean
+  /** 管理员角色标识: 100=主播(Streamer), 200=管理员(StreamMgr) */
+  groupMgrId?: number | string
+  /** 用户角色级别: 0=主播, 1=观众, 2=管理员（兼容旧字段） */
+  level?: number
   /** 自定义数据 */
   customData?: {
     /** 内容类型 */

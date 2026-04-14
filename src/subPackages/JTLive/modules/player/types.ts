@@ -266,15 +266,51 @@ export interface PlayerErrorContext {
 }
 
 /**
+ * 播放器初始化选项
+ */
+export interface PlayerInitOptions {
+  /** 播放器 ID */
+  id: string
+  /** 播放地址 */
+  url: string
+  /** 播放模式 */
+  mode?: 'live' | 'rtc' | 'video'
+  /** 是否自动播放 */
+  autoPlay?: boolean
+  /** 是否启用 live-player */
+  enableLivePlayer?: boolean
+  /** 播放器类型 */
+  playerType?: 'live-player' | 'video'
+  /** 自定义上下文 */
+  customContext?: Partial<LivePlayerContext>
+  /** 组件实例（小程序端） */
+  componentInstance?: any
+}
+
+/**
  * 播放器错误类型
  */
-export interface PlayerError extends ErrorObject {
+export interface PlayerError {
   /** 错误代码 */
-  code: string
+  code: string | number
+  /** 错误消息 */
+  message?: string
+  /** 详细错误信息（小程序端） */
+  errMsg?: string
   /** 是否致命错误 */
   fatal?: boolean
+  /** 错误类型 */
+  type?: string
+  /** 错误详情 */
+  details?: string
+  /** 播放器类型 */
+  playerType?: 'live-player' | 'video' | PlayerType
+  /** 播放源 */
+  src?: string
   /** 错误上下文 */
   context?: PlayerErrorContext
+  /** 原始错误 */
+  error?: any
 }
 
 /**
@@ -441,7 +477,7 @@ export interface UsePlayerOptions {
   /** 播放结束回调 */
   onEnded?: () => void
   /** 错误回调 */
-  onError?: (error: PlayerError | ErrorObject) => void
+  onError?: (error: PlayerError | Error) => void
   /** 时间更新回调 */
   onTimeUpdate?: (currentTime: number, duration: number) => void
   /** 全屏切换回调 */

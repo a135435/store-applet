@@ -530,7 +530,7 @@ function handleMoreAction(type: 'share' | 'desc') {
   flex: 1;
   min-width: 0;
   min-height: 0;
-  padding: 0 12px;
+  padding: 0 24rpx;
   box-sizing: border-box;
   display: flex;
   align-items: flex-end;
@@ -601,12 +601,12 @@ function handleMoreAction(type: 'share' | 'desc') {
 
 .feature-entry__recommend--left {
   right: 50%;
-  transform: translateX(50%);
+  transform: translateX(74%);
 }
 
 .feature-entry__recommend--right {
   left: 50%;
-  transform: translateX(-50%);
+  transform: translateX(-74%);
 }
 
 .footer-wrapper {

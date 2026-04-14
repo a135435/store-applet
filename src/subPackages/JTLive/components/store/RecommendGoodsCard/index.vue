@@ -125,7 +125,7 @@ function formatNumber(value: number) {
 
 <style scoped lang="scss">
 .recommend-goods-card {
-  width: 230rpx;
+  width: 210rpx;
   padding: 8rpx;
   border-radius: 16rpx;
   background: #fff;
@@ -135,7 +135,7 @@ function formatNumber(value: number) {
 
 .recommend-goods-card__image {
   width: 100%;
-  height: 214rpx;
+  height: 194rpx;
   border-radius: 12rpx;
   background: #f5f5f5;
 }

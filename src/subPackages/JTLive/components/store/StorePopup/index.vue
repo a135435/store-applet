@@ -337,7 +337,17 @@ watch(
       return
     }
 
+    // 如果有商品详情数据，直接跳转到 GoodsDetail 页面
+    // 避免先显示 GoodsList 再跳转导致的闪烁
     if (pageContext.storePopupDetailGoods.value) {
+      const goods = pageContext.storePopupDetailGoods.value
+      const pageParams = buildDetailPageParams(goods)
+      if (pageParams) {
+        curPage.value = StorePageEnum.GOODSDETAIL
+        pageParamsMap.value = { ...initParams }
+        pageParamsMap.value[StorePageEnum.GOODSDETAIL] = pageParams
+        routeHistoryStocks.value = []
+      }
       return
     }
 

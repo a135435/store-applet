@@ -52,6 +52,7 @@ import { usePlayerStore } from '@/subPackages/JTLive/modules/player/store'
 import { PlayerStatus } from '@/subPackages/JTLive/modules/player/types'
 import { CourseStatusEnum } from '@/subPackages/JTLive/types/course'
 import type { JTLiveCourseDetail, JTLiveRoomConfig } from '@/subPackages/JTLive/types/room'
+import { usePlayerErrorHandler } from '@/subPackages/JTLive/modules/player/usePlayerErrorHandler'
 
 interface UseLiveRoomUIOptions {
   courseStatus: Ref<CourseStatusEnum>
@@ -64,6 +65,25 @@ interface UseLiveRoomUIOptions {
   handlePlayerPause: () => void
   handlePlayerEnded: () => void
   handlePlayerTimeUpdate: (currentTime?: number) => void
+  /** 错误处理配置（可选） */
+  errorHandling?: {
+    /** 推流开始重试期 */
+    isStreamStartRetryPeriod: Ref<boolean>
+    /** 推流结束确认期 */
+    isInConfirmPeriod: Ref<boolean>
+    /** 推流就绪等待期（可选） */
+    isStreamReadyWaitPeriod?: Ref<boolean>
+    /** 当前重试次数 */
+    retryCount: Ref<number>
+    /** 最大重试次数 */
+    maxRetryCount: number
+    /** 触发重试回调 */
+    onShouldRetry?: (error: any) => void
+    /** 错误去抖动器（可选，共享实例） */
+    errorDebouncer?: any
+    /** 致命错误追踪器（可选，共享实例） */
+    fatalErrorTracker?: any
+  }
 }
 
 export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
@@ -78,6 +98,7 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
     handlePlayerPause,
     handlePlayerEnded,
     handlePlayerTimeUpdate,
+    errorHandling,
   } = options
 
   const playerStore = usePlayerStore()
@@ -86,6 +107,30 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
   const playerId = ref('live-player-main')
   /** 评论输入内容（双向绑定） */
   const commentInput = ref('')
+
+  // ==================== 错误处理器初始化 ====================
+  // 默认值：无重试期、无确认期、无重试次数
+  const defaultIsStreamStartRetryPeriod = ref(false)
+  const defaultIsInConfirmPeriod = ref(false)
+  const defaultIsStreamReadyWaitPeriod = ref(false)
+  const defaultRetryCount = ref(0)
+
+  // 初始化错误处理器
+  const errorHandler = usePlayerErrorHandler({
+    isStreamStartRetryPeriod: errorHandling?.isStreamStartRetryPeriod ?? defaultIsStreamStartRetryPeriod,
+    isInConfirmPeriod: errorHandling?.isInConfirmPeriod ?? defaultIsInConfirmPeriod,
+    isStreamReadyWaitPeriod: errorHandling?.isStreamReadyWaitPeriod ?? defaultIsStreamReadyWaitPeriod,
+    retryCount: errorHandling?.retryCount ?? defaultRetryCount,
+    MAX_RETRY_COUNT: errorHandling?.maxRetryCount ?? 3,
+    onShowError: (error, message, isMaxRetries) => {
+      // 致命错误或达到最大重试次数：显示 Toast
+      uni.showToast({
+        title: message,
+        icon: 'none',
+      })
+    },
+    onShouldRetry: errorHandling?.onShouldRetry,
+  })
 
   /** 回放地址（用于录播课程） */
   const playbackUrl = computed(() => playerStore.playbackUrl)
@@ -253,20 +298,39 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
     handlePlayerTimeUpdate(currentTime)
   }
 
-  function handleError(error: any, options?: { silent?: boolean }) {
+  /**
+   * 处理播放器错误
+   * @param error 错误对象
+   * @param options 可选配置
+   * @returns 是否屏蔽了错误（true = IGNORE/SHIELD，不需要后续处理）
+   */
+  function handleError(error: any, options?: { silent?: boolean }): boolean {
+    // ✅ 使用错误处理器分类错误
+    const result = errorHandler.handleError(error)
+
+    // IGNORE/SHIELD 策略：正常错误或屏蔽错误，不处理
+    if (result.shouldSuppress) {
+      console.debug('[useLiveRoomUI] 错误已屏蔽:', error.errMsg || error.message)
+      return true // 返回 true 表示错误已屏蔽
+    }
+
+    // FATAL 策略或其他需要上报的错误
     console.error('[useLiveRoomUI] 播放器错误:', error)
     playerStore.setError({
       code: error?.code || 'UNKNOWN',
-      message: error?.errMsg || error?.message || '播放失败',
-      detail: error,
+      errMsg: result.userMessage || error?.errMsg || error?.message || '播放失败',
+      details: error,
     })
 
-    if (!options?.silent) {
+    // 如果有用户提示且未静默，显示 Toast
+    if (result.userMessage && !options?.silent) {
       uni.showToast({
-        title: '播放失败，请稍后重试',
+        title: result.userMessage,
         icon: 'none',
       })
     }
+
+    return false // 返回 false 表示错误未屏蔽，需要后续处理
   }
 
   /**

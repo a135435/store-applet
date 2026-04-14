@@ -171,6 +171,8 @@ watch(
 
     inputValue.value = ''
     emit('previewStatus', true)
+    // 发送成功后自动收起键盘，避免遮挡直播画面
+    uni.hideKeyboard()
     startCountdown()
   },
 )

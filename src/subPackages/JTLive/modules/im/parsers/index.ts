@@ -33,6 +33,7 @@ import type {
   TIMMessage,
 } from '../types'
 import { COMMENT_TYPE_MAP, CommentTypeEnum } from '../constants/comment'
+import { CommentUserEnum } from '@/services/api/S/comments'
 
 export type ParsedMessage = IMMessagePayload
 
@@ -133,8 +134,25 @@ export class MessageParser {
     const type = normalizeType(customData.type ?? customData.msgType ?? customData.messageType)
     const nickname = customData.nickName || customData.nickname || message.nick
     const memberId = String(customData.memberId || customData.sender || message.from || '')
-    const img = customData.img || customData.avatar || message.avatar
+    const img = (customData.img && customData.img !== '0')
+      ? customData.img
+      : (customData.avatar && customData.avatar !== '0')
+        ? customData.avatar
+        : (message.avatar && message.avatar !== '0')
+          ? message.avatar
+          : ''
     const comment = customData.comment || customData.text || customData.content || ''
+    // 支持两种字段名：groupMgrId 和 groupMgrId
+    const groupMgrId = customData.groupMgrId ?? customData.groupMgrId ?? customData.groupMgrID
+
+    // 根据 groupMgrId 计算 level（兼容旧逻辑）
+    // CommentUserEnum: Streamer=100, StreamMgr=200
+    const numericId = Number(groupMgrId)
+    const level = customData.level ?? (
+      numericId === CommentUserEnum.Streamer ? 0 : // 主播
+      numericId === CommentUserEnum.StreamMgr ? 2 : // 管理员
+      1 // 普通观众
+    )
 
     return [{
       ...payload,
@@ -145,6 +163,8 @@ export class MessageParser {
       memberId,
       nickname,
       img,
+      groupMgrId,
+      level,
       payloadData: customData,
       sender: {
         id: memberId,

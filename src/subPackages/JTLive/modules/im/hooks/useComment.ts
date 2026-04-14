@@ -33,6 +33,9 @@ import type { IMService } from '../core/service'
 import type { Comment } from '../types'
 import { storeToRefs } from 'pinia'
 import { useUserStoreWithoutSetup } from '@/stores/S/user'
+import { CommentUserEnum } from '@/services/api/S/comments'
+import { RoleTypeEnum } from '@/subPackages/JTLive/types/role'
+import { useLiveRoomPageContext } from '@/subPackages/JTLive/pages/index/hooks/useLiveRoomPageContext'
 
 import { getAdapter, ServiceLocator } from '../../../core/service-locator/locator'
 import { COMMENT_CONFIG, COMMENT_ERRORS, CommentTypeEnum } from '../constants/comment'
@@ -72,6 +75,7 @@ export interface UseCommentReturn {
 export function useComment(): UseCommentReturn {
   const commentStore = useCommentStore()
   const userStore = useUserStoreWithoutSetup()
+  const { liveRoomConfigReactive } = useLiveRoomPageContext()
 
   const {
     messages,
@@ -143,14 +147,29 @@ export function useComment(): UseCommentReturn {
 
     try {
       // 构造符合新协议的数据
-      // 协议格式: { id, comment, type, direction, nickName/name?, memberId?, ... }
-      // type: 1=观众, direction: 0=发送
+      // 协议格式: { id, comment, type, direction, nickName/name?, memberId?, groupMgrId?, level?, ... }
+      // groupMgrId: 100=主播(Streamer), 200=管理员(StreamMgr)
       const currentUser = userStore.userInfo || {}
+      const userRoleType = liveRoomConfigReactive?.roleType ?? RoleTypeEnum.Member
+
+      // 根据用户角色计算 groupMgrId
+      const groupMgrId = userRoleType === RoleTypeEnum.Streamer
+        ? CommentUserEnum.Streamer
+        : userRoleType === RoleTypeEnum.StreamMgr || userRoleType === RoleTypeEnum.Admin
+          ? CommentUserEnum.StreamMgr
+          : undefined
+
+      // 根据 groupMgrId 计算 level（兼容旧逻辑）
+      const level = groupMgrId === CommentUserEnum.Streamer ? 0
+        : groupMgrId === CommentUserEnum.StreamMgr ? 2
+        : 1
+
       const protocolData: Record<string, unknown> = {
         memberId: currentUser?.id || currentUser?.userId || '',
         comment: text,
         nickName: currentUser?.nickname || currentUser?.name || currentUser?.nickName || 'Guest',
-        level: 1, // 默认为观众
+        level,
+        groupMgrId,
         type: CommentTypeEnum.comment,
       }
 
@@ -178,6 +197,8 @@ export function useComment(): UseCommentReturn {
         comment: text,
         img: currentUser?.avatarImg || currentUser?.avatar || currentUser?.img || '',
         memberId: currentUser?.id || currentUser?.userId || '',
+        groupMgrId,
+        level,
         createTime: new Date().toISOString(),
         courseId: '',
         isDeleted: false,

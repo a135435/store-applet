@@ -689,10 +689,13 @@ export function useLiveStore(
       return
     }
 
-    closeStorePopup()
+    // 先关闭推送弹窗（不影响推荐卡片显示）
     closeGoodsPushPopup()
+    // 先设置商品详情数据，确保弹窗打开时直接跳转到 GoodsDetail 页面
     storePopupDetailGoods.value = normalizedGoods
+    // 再打开弹窗（避免先关闭再打开导致卡片闪烁）
     showStorePopup.value = true
+    // 最后加载商品列表（不影响弹窗显示）
     await loadGoodsList()
   }
 

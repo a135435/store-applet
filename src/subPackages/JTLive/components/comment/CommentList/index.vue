@@ -84,17 +84,18 @@
               </view>
 
               <view v-else class="user-msg-row">
+                <!-- 角色标识：在头像前面显示 -->
+                <text
+                  v-if="shouldShowRoleBadge(item)"
+                  :class="['role-badge', getRoleBadgeClass(item)]"
+                >
+                  {{ getRoleBadgeText(item) }}
+                </text>
                 <image
-                  v-if="item.img"
-                  :src="item.img||AvatarImgSrc"
+                  :src="(item.img && item.img !== '0') ? item.img : AvatarImgSrc"
                   mode="aspectFill"
                   class="user-avatar"
                 />
-                <view v-else class="user-avatar user-avatar--fallback">
-                  <text class="user-avatar__fallback">
-                    {{ getAvatarFallback(item.nickname || '') }}
-                  </text>
-                </view>
                 <view class="user-msg">
                   <template v-if="isImageComment(item)">
                     <text class="user-name">
@@ -182,6 +183,7 @@ import { useEventBus } from '@/subPackages/JTLive/core/event/bus'
 import { RoomEvents } from '@/subPackages/JTLive/core/event/types'
 import { useComment } from '@/subPackages/JTLive/modules/im/hooks/useComment'
 import { useLiveRoomPageContext } from '@/subPackages/JTLive/pages/index/hooks/useLiveRoomPageContext'
+import { CommentUserEnum } from '@/services/api/S/comments'
 import AvatarImgSrc from "@/static/images/user/defaultAvatar.jpg"
 
 const chat = useComment()
@@ -196,6 +198,9 @@ const { messages: comments, pinnedMessage } = chat
 
 const paging = ref<any>(null)
 const renderList = ref<any[]>([])
+
+console.log('🚀 ~ renderList:', renderList)
+
 const unreadCount = ref(0)
 const isAtBottom = ref(true)
 
@@ -289,6 +294,55 @@ function sanitizeComment(content: string): string {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#x27;')
+}
+
+/**
+ * 判断是否应显示角色标签
+ * @param item 评论消息
+ * @returns true=显示标签
+ */
+function shouldShowRoleBadge(item: any): boolean {
+  // 支持两种字段名：groupMgrId 和 groupMgrId（API返回的字段名）
+  const groupMgrId = item.groupMgrId ?? item.groupMgrId ?? item.customData?.groupMgrId ?? item.customData?.groupMgrId
+  // 比较时转换为数字（API返回字符串 "200"，枚举是数字 200）
+  const numericId = Number(groupMgrId)
+  return numericId === CommentUserEnum.Streamer || numericId === CommentUserEnum.StreamMgr
+}
+
+/**
+ * 获取角色标签样式类名
+ * @param item 评论消息
+ * @returns CSS 类名
+ */
+function getRoleBadgeClass(item: any): string {
+  // 支持两种字段名
+  const groupMgrId = item.groupMgrId ?? item.groupMgrId ?? item.customData?.groupMgrId ?? item.customData?.groupMgrId
+  const numericId = Number(groupMgrId)
+  if (numericId === CommentUserEnum.Streamer) {
+    return 'role-badge--streamer'
+  }
+  if (numericId === CommentUserEnum.StreamMgr) {
+    return 'role-badge--admin'
+  }
+  return ''
+}
+
+/**
+ * 获取角色标签文本
+ * @param item 评论消息
+ * @returns 标签文本
+ */
+function getRoleBadgeText(item: any): string {
+  // 支持两种字段名
+  const groupMgrId = item.groupMgrId ?? item.groupMgrId ?? item.customData?.groupMgrId ?? item.customData?.groupMgrId
+  const numericId = Number(groupMgrId)
+  if (numericId === CommentUserEnum.Streamer) {
+    return '主播'
+  }
+  if (numericId === CommentUserEnum.StreamMgr) {
+    return '管理员'
+  }
+  return ''
 }
 
 function formatPinnedMessageContent(item?: any): string {
@@ -429,8 +483,7 @@ defineExpose({
   flex: 1;
   min-height: 0;
   height: 100%;
-  width: 100vw;
-  padding: 0 12px;
+  width: 492rpx;
 }
 
 .comment-empty {
@@ -579,10 +632,33 @@ defineExpose({
     }
 
     .user-msg-row {
-      display: flex;
+      display: inline-flex;
       align-items: flex-start;
       gap: 12rpx;
       max-width: 100%;
+    }
+
+    .role-badge {
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
+      margin-right: 4rpx;
+      margin-top: 8rpx;
+      padding: 0 8rpx;
+      height: 36rpx;
+      border-radius: 8rpx;
+      font-weight: 500;
+      font-size: 20rpx;
+      color: #ffffff;
+      background-color: transparent;
+
+      &--streamer {
+        background-color: #FF4747;
+      }
+
+      &--admin {
+        background-color: #1677FF;
+      }
     }
 
     .user-avatar {

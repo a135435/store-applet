@@ -440,8 +440,10 @@ export function useIMConnect() {
       type: type ?? rawBusinessType ?? 0,
       comment: String(payload.comment || rawMessage.comment || payload.content || rawMessage.content || ''),
       nickname: String(payload.nickName || payload.nickname || rawMessage.nickName || rawMessage.nickname || rawMessage.nick || '匿名用户'),
-      img: String(payload.img || rawMessage.img || payload.avatar || rawMessage.avatar || ''),
+      img: String(payload.img || rawMessage.img || payload.avatar || rawMessage.avatar || '').replace(/^0$/, ''),
       memberId: String(payload.memberId || rawMessage.memberId || payload.sender || rawMessage.sender || rawMessage.from || ''),
+      // 支持两种字段名：groupMgrId 和 groupMgrId（API返回的字段名）
+      groupMgrId: payload.groupMgrId ?? rawMessage.groupMgrId ?? payload.groupMgrId ?? rawMessage.groupMgrId,
       createTime: String(createTime),
       imCommentId: imCommentId || messageId || undefined,
       customData: {
@@ -450,6 +452,8 @@ export function useIMConnect() {
         ...payload,
         ...rawMessage,
         level: payload.level ?? rawMessage.level ?? 1,
+        // 支持两种字段名
+        groupMgrId: payload.groupMgrId ?? rawMessage.groupMgrId ?? payload.groupMgrId ?? rawMessage.groupMgrId,
         contentType: payload.contentType ?? rawMessage.contentType,
         imageUrl: payload.imageUrl ?? rawMessage.imageUrl,
         messageID: imCommentId || messageId || '',
