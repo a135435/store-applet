@@ -36,7 +36,6 @@ import { useEventBus } from '@/subPackages/JTLive/core/event/bus'
 import { ProductEvents } from '@/subPackages/JTLive/core/event/types'
 import type { LiveGoodsItem } from '@/subPackages/JTLive/services/api/product'
 import { queryLiveGoodsList, queryLiveRecommendGoods, resolveLiveGoodsIntegralType } from '@/subPackages/JTLive/services/api/product'
-import { goodsDetail, goodsIntergralDetail } from '@/services/api/S/product'  // 🔧 新增：商品详情 API
 import type { JTLiveCourseDetail, JTLiveSystemVar } from '@/subPackages/JTLive/types/room'
 import { globalTimerRegistry, TimerNamespace, type TimerId } from '@/subPackages/JTLive/core/utils/timers/registry'
 
@@ -80,6 +79,32 @@ function mergeGoodsPayload(payload?: Record<string, any> | null) {
     ...payload,
     ...(payload.customData || {}),
   }
+}
+
+function hasReplayShelfRule(item?: Partial<LiveGoodsItem> | null) {
+  if (!item || typeof item !== 'object') {
+    return false
+  }
+
+  if (Array.isArray(item.productAutoConfigList) && item.productAutoConfigList.length > 0) {
+    return true
+  }
+
+  const ruleFields = [
+    'productShelfTime',
+    'productShelfDownTime',
+    'shelfDownType',
+    'isAutoShelf',
+    'isShelfDownTip',
+    'shelfDownTipTime',
+    'shelfDownTipType',
+    'shelfDownTipWord',
+  ] as const
+
+  return ruleFields.some((field) => {
+    const value = item[field]
+    return value !== undefined && value !== null && value !== ''
+  })
 }
 
 function normalizeLiveGoodsItem(source?: Record<string, any> | null): LiveGoodsItem | null {
@@ -239,6 +264,8 @@ export function useLiveStore(
       && !showStorePopup.value
   })
 
+  const isLiveCourseMode = computed(() => Number(liveCourseDetailReactive.playType || 0) === 1)
+
   function clearGoodsReloadTimer() {
     if (goodsReloadTimer) {
       globalTimerRegistry.clearTimeout(goodsReloadTimer)
@@ -353,23 +380,17 @@ export function useLiveStore(
   }
 
   /**
-   * 判断商品是否在当前时间点可见（统一逻辑，不再区分直播/录播）
-   *
-   * @description
-   * 状态收束后，商品可见性判断统一处理：
-   * - 所有模式都执行时间线可见性判断
-   * - 播放器层的伪直播差异处理（循环模式）不影响商品层
-   * - 第二轮伪直播跳过自动上下架（courseFirstFinishStatus）
+   * 伪直播商品可见性：按时间线规则自动上下架。
    */
-  function isGoodsVisibleByTimeline(item: LiveGoodsItem) {
+  function isReplayGoodsVisibleByTimeline(item: LiveGoodsItem) {
     if (toNumber(item.isPublish) === 0) {
       return false
     }
 
-    // S4: 第二轮伪直播（录播完播后自动重播）跳过自动上下架规则
+    // 第二轮轮播不再重新触发自动上架，带时间线规则的商品保持不再自动出现
     const firstFinishStatus = liveCourseDetailReactive.courseFirstFinishStatus
     if (firstFinishStatus === true || firstFinishStatus === 'true') {
-      return true
+      return !hasReplayShelfRule(item)
     }
 
     // S1: 兼容 productAutoConfigList 数组结构
@@ -413,6 +434,23 @@ export function useLiveStore(
     return currentSeconds < shelfDownSeconds
   }
 
+  /**
+   * 直播/伪直播商品可见性分流：
+   * - 直播：只认后端/IM 推送后的上下架状态，不走时间线
+   * - 伪直播：按时间线自动上下架
+   */
+  function isGoodsVisible(item: LiveGoodsItem) {
+    if (toNumber(item.isPublish) === 0) {
+      return false
+    }
+
+    if (isLiveCourseMode.value) {
+      return true
+    }
+
+    return isReplayGoodsVisibleByTimeline(item)
+  }
+
   // 推荐卡、商品详情弹层、上下架提示都依赖“当前可见商品”，因此每次时间线变化后都要同步一次。
   function syncTransientGoodsState() {
     if (storePopupDetailGoods.value) {
@@ -454,7 +492,7 @@ export function useLiveStore(
   }
 
   function applyGoodsVisibility() {
-    goodsList.value = allGoodsList.value.filter(item => isGoodsVisibleByTimeline(item))
+    goodsList.value = allGoodsList.value.filter(item => isGoodsVisible(item))
     hasReplayGoods.value = goodsList.value.length > 0
     syncTransientGoodsState()
   }
@@ -641,47 +679,11 @@ export function useLiveStore(
         return
       }
 
-      // 🔧 FIX: 批量查询商品详情，补充缺失的商品基本信息
+      // 使用列表接口返回数据，规范化后直接使用
       const rawRecords = Array.isArray(response?.records) ? response.records : []
       allGoodsList.value = rawRecords
         .map(item => normalizeLiveGoodsItem(item))
         .filter((item): item is LiveGoodsItem => !!item)
-
-      const productIds = allGoodsList.value
-        .map(item => resolveGoodsId(item))
-        .filter(id => !!id)
-
-      if (productIds.length > 0) {
-        // 并发查询所有商品详情
-        const detailPromises = productIds.map(productId => {
-          const goodsItem = allGoodsList.value.find(item => resolveGoodsId(item) === productId)
-          const productType = resolveLiveGoodsIntegralType(goodsItem)
-
-          // 根据商品类型选择 API
-          const api = productType === 2 ? goodsIntergralDetail : goodsDetail
-          return api(productId).catch(() => null)
-        })
-
-        const detailResults = await Promise.all(detailPromises)
-
-        // 合并商品详情数据到 allGoodsList
-        allGoodsList.value = allGoodsList.value.map((item) => {
-          const productId = resolveGoodsId(item)
-          const detailIndex = productIds.indexOf(productId)
-          const detailData = detailResults[detailIndex]
-
-          if (detailData && typeof detailData === 'object') {
-            return normalizeLiveGoodsItem({
-              ...detailData,  // 商品详情数据
-              ...item,        // 课程商品关联数据（保留 productAutoConfigList）
-              productId: detailData.productId || item.productId,
-              id: item.id,  // 课程商品关联 ID
-            })
-          }
-
-          return item
-        })
-      }
 
       applyGoodsVisibility()
       hasLoaded.value = true
@@ -705,7 +707,17 @@ export function useLiveStore(
   }
 
   async function loadRecommendGoods(force = false) {
-    if (!showProductEntry.value || !liveCourseDetailReactive.courseTplId) {
+    if (!canLoadGoods.value || !liveCourseDetailReactive.courseTplId) {
+      recommendGoods.value = null
+      hideRecommendGoodsCard()
+      return
+    }
+
+    if (!hasLoaded.value) {
+      await loadGoodsList(true)
+    }
+
+    if (!showProductEntry.value) {
       recommendGoods.value = null
       hideRecommendGoodsCard()
       return
@@ -975,12 +987,13 @@ export function useLiveStore(
         return
       }
 
-      if (liveCourseDetailReactive.playType === 1) {
-        void loadRecommendGoods(true)
-        return
-      }
+      void (async () => {
+        await loadGoodsList(true)
 
-      void loadGoodsList(true)
+        if (Number(liveCourseDetailReactive.playType || 0) === 1) {
+          await loadRecommendGoods(true)
+        }
+      })()
     },
     { immediate: true },
   )

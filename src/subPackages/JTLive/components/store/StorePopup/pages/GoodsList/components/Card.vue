@@ -57,6 +57,8 @@ import { contrastMinPriceSku, filterSkuMinIntegral } from "@/utils/S/storeUtils"
 import MaskBanner from "@/components/MaskBanner/index.vue";
 import IntegralContent from "@/pages/Category/components/IntegralContent.vue";
 import { GoodsExistIntegralEnum, TipTypeEnum } from "@/enum/goodsTypeEnum";
+import { isNullOrUnDef } from "@/utils/isUtils";
+import { useLiveRoomPageContext } from "@/subPackages/JTLive/pages/index/hooks/useLiveRoomPageContext";
 
 const props = withDefaults(defineProps<{
   cardInfo: any,
@@ -79,10 +81,15 @@ const emits = defineEmits<{
   Evbuy: [string],
   updateDown: [any],
 }>()
+const pageContext = useLiveRoomPageContext()
 
 const ruleInfo = ref<any>({})
 const tipTime = ref<number>(0)
 const isShowTip = ref<boolean>(false)
+const isReplaySecondRound = computed(() => {
+  const status = pageContext.liveCourseDetailReactive.courseFirstFinishStatus
+  return status === true || status === 'true'
+})
 const btnText = computed(() => {
   return props.existIntegral == GoodsExistIntegralEnum.Exist ? '立即兑换' : '立即购买'
 })
@@ -156,13 +163,28 @@ function resolveDownTime(rule: Record<string, any>) {
   return productShelfDownTime
 }
 
-function getGoodsRule() {
-  if (!Array.isArray(props.cardInfo.productAutoConfigList)) {
-    return null
+function resolveRuleList() {
+  if (Array.isArray(props.cardInfo.productAutoConfigList) && props.cardInfo.productAutoConfigList.length > 0) {
+    return props.cardInfo.productAutoConfigList
   }
 
+  const hasTopLevelRule = [
+    'productShelfTime',
+    'productShelfDownTime',
+    'shelfDownType',
+    'isAutoShelf',
+    'isShelfDownTip',
+    'shelfDownTipTime',
+    'shelfDownTipType',
+    'shelfDownTipWord',
+  ].some((key) => !isNullOrUnDef(props.cardInfo?.[key]) && props.cardInfo[key] !== '')
+
+  return hasTopLevelRule ? [props.cardInfo] : []
+}
+
+function getGoodsRule() {
   const nowTime = currentVideoTime.value
-  return props.cardInfo.productAutoConfigList.find((item: any) => {
+  return resolveRuleList().find((item: any) => {
     const productShelfTime = Number(item.productShelfTime) || 0
     const downTime = resolveDownTime(item)
 
@@ -179,14 +201,23 @@ function getGoodsRule() {
 }
 
 function handleUpdate() {
-  if (!Array.isArray(props.cardInfo.productAutoConfigList)) {
+  const ruleList = resolveRuleList()
+  if (!ruleList.length) {
     return
   }
 
   const nowTime = currentVideoTime.value
+  if (isReplaySecondRound.value) {
+    isShowTip.value = false
+    ruleInfo.value = {}
+    emitGoodsVisibleChange(false)
+    return
+  }
+
   if (!Object.keys(ruleInfo.value).length) {
     const goodsRuleInfo = getGoodsRule()
     if (!goodsRuleInfo) {
+      isShowTip.value = false
       emitGoodsVisibleChange(false)
       return
     }
@@ -213,6 +244,14 @@ function handleUpdate() {
   }
 
   if (ruleInfo.value.isAutoShelf == 0) {
+    const courseDuration = Math.max(0, Number(pageContext.liveCourseDetailReactive.duration || 0))
+    if (courseDuration > 0 && nowTime >= courseDuration) {
+      isShowTip.value = false
+      ruleInfo.value = {}
+      emitGoodsVisibleChange(false)
+      return
+    }
+
     return
   }
 

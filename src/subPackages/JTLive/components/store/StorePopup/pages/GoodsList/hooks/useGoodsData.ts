@@ -43,10 +43,10 @@
  * ```
  */
 
-import { ref, reactive, watch, computed } from "vue";
+import { ref, reactive, watch } from "vue";
 import type { Ref } from "vue";
 import { queryGoodslist } from "@/services/api/S/product";
-import { isNullOrUnDef, isArray } from "@/utils/isUtils";
+import { isNullOrUnDef } from "@/utils/isUtils";
 interface PageVo {
   current: number;
   size: number;
@@ -56,21 +56,15 @@ interface PageVo {
 interface UseGoodsDataOptions {
   roomGoodsList?: Ref<any[]>;
   roomGoodsLoading?: Ref<boolean>;
-  playType?: number;  // 0=录播，1=直播
 }
 
-/** 规范化商品列表数据 */
-function normalizeGoodsList(records: any[], playType?: number) {
-  return (records || []).map((item) => {
-    // 直播模式(playType === 1)默认显示所有商品
-    // 录播模式(playType === 0)有自动配置列表时默认不显示，由 Card 组件根据播放时间控制
-    const isShowDefault = playType === 1 ? true : !isArray(item.productAutoConfigList);
-    return {
-      ...item,
-      frontName: item.productName || item.frontName,
-      isShow: isShowDefault,
-    };
-  });
+/** 规范化商品列表数据（可见性由 useLiveStore 时间线过滤控制） */
+function normalizeGoodsList(records: any[]) {
+  return (records || []).map((item) => ({
+    ...item,
+    frontName: item.productName || item.frontName,
+    isShow: true,
+  }));
 }
 
 export function useGoodsData(modal: Ref<any>, options: UseGoodsDataOptions = {}) {
@@ -84,7 +78,6 @@ export function useGoodsData(modal: Ref<any>, options: UseGoodsDataOptions = {})
   const isPullLoadingRef = ref<boolean>(false);
   const listFinishedRef = ref<boolean>(false);
   const isLoading = ref<boolean>(false);
-  const playType = options.playType ?? 1;  // 默认直播模式
 
   /** 商品列表（过滤后） */
   const goodsList = ref<any[]>([]);
@@ -98,7 +91,7 @@ export function useGoodsData(modal: Ref<any>, options: UseGoodsDataOptions = {})
 
   /** 同步商品列表状态并提取分类 */
   const syncGoodsListState = (records: any[], callback?: () => void) => {
-    const normalizedList = normalizeGoodsList(records, playType);
+    const normalizedList = normalizeGoodsList(records);
 
     goodsList.value = normalizedList;
     tempGoodsList.value = normalizedList;
@@ -166,7 +159,7 @@ export function useGoodsData(modal: Ref<any>, options: UseGoodsDataOptions = {})
       let { records, total } = await queryGoodslist(params);
       //过滤非处方
       // records = records.filter(item => item.isPres == 0);
-      records = normalizeGoodsList(records, playType);
+      records = normalizeGoodsList(records);
       if (pageVo.current == 1) {
         goodsList.value = records;
       } else {
@@ -215,53 +208,45 @@ export function useGoodsData(modal: Ref<any>, options: UseGoodsDataOptions = {})
    *   - 'category': 按分类过滤
    */
   const filterGoodsList = (type: "keyword" | "category") => {
-    // 直播模式下默认显示，录播模式下检查是否有自动配置
-    const getIsShowDefault = () => playType === 1 ? true : false;
+    // 可见性由 useLiveStore 时间线过滤控制，此处仅处理搜索/分类筛选
 
     switch (type) {
       case "keyword":
         if (modal.value.keyword === "" && !modal.value.cateId) {
           goodsList.value.forEach((item) => {
-            item.isShow = playType === 1 ? true : !isArray(item.productAutoConfigList);
+            item.isShow = true;
           });
           return;
         }
         if (modal.value.keyword === "" && modal.value.cateId) {
           goodsList.value.forEach((item) => {
-            const baseShow = playType === 1 ? true : !isArray(item.productAutoConfigList);
-            item.isShow = item.cateId == modal.value.cateId && baseShow;
+            item.isShow = item.cateId == modal.value.cateId;
           });
           return;
         }
         if (modal.value.keyword && !modal.value.cateId) {
           goodsList.value.forEach((item) => {
-            const baseShow = playType === 1 ? true : !isArray(item.productAutoConfigList);
-            item.isShow = !isNullOrUnDef(item.frontName) && item.frontName.includes(modal.value.keyword) && baseShow;
+            item.isShow = !isNullOrUnDef(item.frontName) && item.frontName.includes(modal.value.keyword);
           });
           return;
         }
         goodsList.value.forEach((item) => {
-          const baseShow = playType === 1 ? true : !isArray(item.productAutoConfigList);
           item.isShow =
             !isNullOrUnDef(item.frontName) &&
             item.frontName.includes(modal.value.keyword) &&
-            item.cateId == modal.value.cateId &&
-            baseShow;
+            item.cateId == modal.value.cateId;
         });
         break;
       case "category":
         modal.value.keyword = "";
         if (!modal.value.cateId) {
           goodsList.value.forEach((item) => {
-            item.isShow = playType === 1 ? true : !isArray(item.productAutoConfigList);
+            item.isShow = true;
           });
           return;
         }
         goodsList.value.forEach((item) => {
-          const baseShow = playType === 1 ? true : !isArray(item.productAutoConfigList);
-          item.isShow =
-            item.cateId == modal.value.cateId &&
-            baseShow;
+          item.isShow = item.cateId == modal.value.cateId;
         });
         break;
     }

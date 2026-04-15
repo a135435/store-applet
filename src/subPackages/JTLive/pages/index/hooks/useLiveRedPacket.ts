@@ -323,19 +323,12 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
     isRedPacketLoading.value = true
     redPacketErrorMessage.value = ''
 
-    /**
-     * 红包列表加载（统一逻辑）
-     *
-     * @description
-     * 状态收束后，API 参数统一：
-     * - playType 固定为 1（直播），让后端统一处理
-     * - 功能入口不再区分直播/录播
-     */
     try {
+      const playType = Number(liveCourseDetailReactive.playType || 0) === 0 ? 0 : 1
       const response: any = await hbCountdownRequestPost({
         data: {
           courseId: liveCourseDetailReactive.id,
-          playType: 1,  // 统一按直播处理
+          playType,
         },
       })
 

@@ -14,12 +14,12 @@
                 说明书
             </view>
             <view class="header-btn" @click="onOpen">
-                <view class="text">查看详情</view>
+                <view class="text">查看更多</view>
                 <van-icon name="arrow" size="24rpx" />
             </view>
         </view>
         <view class="content-list">
-            <view class="content content-warp" v-for="(item, index) in list.slice(0, 2)" :key="index">
+            <view class="content content-warp" v-for="(item, index) in list.slice(0, 3)" :key="index">
                 <view class="content-left">{{ item.label }}</view>
                 <view class="content-right text-ellipsis">{{ item.value }}</view>
             </view>
