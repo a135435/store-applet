@@ -121,7 +121,7 @@
     >
       <view class="popup-content">
         <view class="popup-header">
-          <text class="popup-title">可领取优惠券</text>
+          <text class="popup-title">优惠券</text>
           <view class="popup-close" @tap="handleCouponPopupClose">
             <van-icon name="cross" size="20" color="#999999" />
           </view>
@@ -230,6 +230,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { JTLiveCouponItem } from '@/subPackages/JTLive/types/marketing'
+import { CouponType, CouponTypeLabel, DiscountType, DiscountTypeLabel } from '@/subPackages/JTLive/types/marketing'
 import { JT_LIVE_SIDE_ENTRY_INDEX, useLiveRoomPageContext, useLiveSideEntryStyle } from '@/subPackages/JTLive/pages/index/hooks/useLiveRoomPageContext'
 import CouponBtn from '@/static/images/opt/couponBtn.png'
 import CouponPopupBg from '@/static/images/opt/couponPopupBg.png'
@@ -300,7 +301,8 @@ function resolveCouponKey(item: JTLiveCouponItem) {
 }
 
 function isReceivedCoupon(item: JTLiveCouponItem) {
-  return String(item.isReceived || '') === 'true'
+  const val = item.isReceived
+  return val === 'true' || val === true || val === 1 || val === '1'
 }
 
 function isCouponCanReceive(item: JTLiveCouponItem) {
@@ -324,15 +326,13 @@ function resolveCouponItemBg(item: JTLiveCouponItem) {
 }
 
 function resolveCouponType(item: JTLiveCouponItem) {
-  return Number((item as JTLiveCouponItem & { couponType?: number | string }).couponType || 0) === 1
-    ? '通用券'
-    : '优惠券'
+  const type = Number(item.couponType || 0)
+  return CouponTypeLabel[type] || '优惠券'
 }
 
 function resolveDiscountType(item: JTLiveCouponItem) {
-  return Number((item as JTLiveCouponItem & { discountType?: number | string }).discountType || 0) === 1
-    ? '满减'
-    : '优惠'
+  const type = Number(item.discountType || 0)
+  return DiscountTypeLabel[type] || '优惠'
 }
 
 function formatAmount(value: string | number) {

@@ -33,12 +33,16 @@ import { computed, ref, watch } from 'vue'
 import type { PlayerError } from '@/subPackages/JTLive/modules/player/types'
 import { usePlayerRetry } from '@/subPackages/JTLive/modules/player/usePlayerRetry'
 import { isForceReloadError } from '@/subPackages/JTLive/modules/player/fatal-error'
+import { useLocalTimeCalibration } from '@/subPackages/JTLive/hooks/useLocalTimeCalibration'
 import { useLiveInit } from './useLiveInit'
 import { useLiveRoomFeatures } from './useLiveRoomFeatures'
 import { useLiveRoomPageSession } from './useLiveRoomPageSession'
 import { useLiveRoomUI } from './useLiveRoomUI'
 
 export function useLiveRoomPage() {
+  // ✅ 时间校准工具（用于录播伪直播进度同步）
+  const { getDateAfterCalibration } = useLocalTimeCalibration()
+
   const {
     initStatus,
     errorMessage,
@@ -61,6 +65,7 @@ export function useLiveRoomPage() {
     handlePlayerPlay,
     handlePlayerPause,
     handlePlayerEnded,
+    markCourseEnded,
     handlePlayerTimeUpdate,
     pauseForPageHide,
     resumeForPageShow,
@@ -123,6 +128,14 @@ export function useLiveRoomPage() {
         icon: 'none',
       })
     },
+    // 健康检查恢复完全失败回调：尝试切换回放或标记课程结束
+    onRecoveryFailed: () => {
+      console.warn('[useLiveRoomPage] 健康检查恢复失败，尝试切换回放')
+      if (!switchToLivePlayback()) {
+        console.warn('[useLiveRoomPage] 无回放地址，标记课程结束')
+        markCourseEnded()
+      }
+    },
     // 检查是否正在播放（健康检查用）
     isPlayingCheck: () => {
       // 通过 playerBridge 的 isPlaying 状态判断
@@ -174,10 +187,117 @@ export function useLiveRoomPage() {
   const pendingResumeSeekSeconds = ref(0)
   const appliedResumeSeekKey = ref('')
 
+  // ============================================
+  // ✅ 录播伪直播进度同步逻辑
+  // ============================================
+
+  /**
+   * 辅助函数：将日期字符串转换为时间戳（兼容多种格式）
+   */
+  function toTimestamp(dateTimeString: string): number {
+    if (!dateTimeString) return 0
+    // 尝试 ISO 格式解析
+    let isoString = dateTimeString.replace(' ', 'T')
+    if (!isoString.includes('.') && !isoString.includes('Z') && !isoString.includes('+')) {
+      isoString += '.000+08:00'
+    }
+    const timestamp = new Date(isoString).getTime()
+    // 如果解析失败，尝试直接解析
+    if (Number.isNaN(timestamp)) {
+      return new Date(dateTimeString).getTime() || 0
+    }
+    return timestamp
+  }
+
+  /**
+   * 判断当前时间是否在第一段播放周期
+   *
+   * @description
+   * - 第一段：当前时间 < (课程开始时间 + 视频时长)
+   * - 后续段：当前时间 >= (课程开始时间 + 视频时长)
+   *
+   * @returns true = 第一段（按时间同步），false = 后续段（从进度恢复）
+   */
+  function isInFirstChunk(): boolean {
+    if (!liveRoomConfigReactive.isStreamCycleMode) {
+      return true // 非循环模式，始终视为第一段
+    }
+
+    const playStartTime = liveCourseDetailReactive.playStartTime
+    const duration = Math.max(0, Number(liveCourseDetailReactive.duration || 0))
+
+    if (!playStartTime || duration <= 0) {
+      return true
+    }
+
+    const nowTimestamp = getDateAfterCalibration().getTime()
+    const startTimestamp = toTimestamp(playStartTime)
+    const firstChunkEndTime = startTimestamp + (duration * 1000)
+
+    return nowTimestamp < firstChunkEndTime
+  }
+
+  /**
+   * 根据时间同步播放进度（页面恢复专用）
+   *
+   * @description
+   * 此函数主要用于 iOS Safari 场景下的进度同步：
+   * - iOS Safari 在页面切换时会自动暂停视频
+   * - 返回页面时需要重新同步进度到当前时间点
+   *
+   * @remarks
+   * - 初始化时的进度恢复由 resolvePlayerResumeSeconds 统一处理
+   * - 此函数仅在页面恢复等特殊场景下调用
+   * - 仅处理第一段（时间同步），后续段已在初始化时处理
+   */
+  async function syncProgressByDate(): Promise<void> {
+    if (!liveRoomConfigReactive.isStreamCycleMode) {
+      return // 非录播伪直播模式，不处理
+    }
+
+    if (!isInFirstChunk()) {
+      // 后续段：进度恢复已在初始化时处理
+      return
+    }
+
+    // 第一段：按时间同步进度
+    const playStartTime = liveCourseDetailReactive.playStartTime
+    const duration = Math.max(0, Number(liveCourseDetailReactive.duration || 0))
+
+    if (!playStartTime || duration <= 0) {
+      return
+    }
+
+    const nowTimestamp = getDateAfterCalibration().getTime()
+    const startTimestamp = toTimestamp(playStartTime)
+    const progressSeconds = Math.floor((nowTimestamp - startTimestamp) / 1000)
+
+    // 边界检查
+    if (progressSeconds < 0 || progressSeconds >= duration) {
+      return
+    }
+
+    console.debug('[useLiveRoomPage] 页面恢复进度同步:', {
+      progressSeconds,
+      duration,
+      timeSinceStart: `${Math.floor((nowTimestamp - startTimestamp) / 1000)}s`,
+    })
+
+    try {
+      await playerBridge.seek(progressSeconds)
+    } catch (error) {
+      console.warn('[useLiveRoomPage] 进度同步失败:', error)
+    }
+  }
+
   /**
    * 计算录播课程的续播起始秒数
-   * - 优先使用 lastPosition（后端记录的上次位置）
-   * - 若存在 watchSec，则按循环模式或普通模式计算实际进度
+   *
+   * @description
+   * - 第一段（isInFirstChunk）：从课程开始时间计算进度
+   * - 后续段：
+   *   - 循环模式：使用 watchSec % duration
+   *   - 普通模式：使用 lastPosition 或 watchSec
    * - 避免跳转到视频末尾（距离结束 1 秒内时回退）
    */
   function resolvePlayerResumeSeconds() {
@@ -186,6 +306,25 @@ export function useLiveRoomPage() {
     }
 
     const duration = Math.max(0, Number(liveCourseDetailReactive.duration || 0))
+    const playStartTime = liveCourseDetailReactive.playStartTime
+
+    // ✅ 录播伪直播第一段：从课程开始时间计算进度
+    if (liveRoomConfigReactive.isStreamCycleMode && isInFirstChunk() && playStartTime && duration > 0) {
+      const nowTimestamp = getDateAfterCalibration().getTime()
+      const startTimestamp = toTimestamp(playStartTime)
+      const progressSeconds = Math.floor((nowTimestamp - startTimestamp) / 1000)
+
+      // 边界检查：进度在有效范围内
+      if (progressSeconds > 0 && progressSeconds < duration) {
+        // 避免跳转到视频末尾
+        if (duration - progressSeconds <= 1) {
+          return Math.max(duration - 1, 0)
+        }
+        return Math.min(progressSeconds, duration - 1)
+      }
+    }
+
+    // ✅ 后续段或非循环模式：从上次观看进度恢复
     const lastPosition = Math.max(0, Math.floor(Number(liveCourseDetailReactive.lastPosition || 0)))
     const watchSec = Math.max(0, Math.floor(Number(liveCourseDetailReactive.watchSec || 0)))
 
@@ -214,7 +353,53 @@ export function useLiveRoomPage() {
       liveCourseDetailReactive.mediaSrc,
       liveCourseDetailReactive.videoCode,
       liveCourseDetailReactive.playType,
+      liveRoomConfigReactive.isStreamCycleMode, // ✅ 新增：包含循环模式状态
     ].join('::')
+  })
+
+  /**
+   * 根据播放源 URL 和播放模式判断播放器类型
+   *
+   * @description
+   * - MP4 格式 → VIDEO（录播/回放）
+   * - M3U8 格式 → VIDEO（兼容性更好）
+   * - FLV 格式 + 非循环模式 → LIVE_PLAYER（直播）
+   * - 循环模式（录播伪直播/回放） → VIDEO
+   *
+   * @note
+   * ⚠️ 当前项目中直播 FLV 地址会被服务端强制转换为 M3U8 格式返回，
+   * 因此实际直播流 URL 可能是 M3U8 而非 FLV，导致下方 FLV 判断条件不生效。
+   * 如后续需要恢复 FLV 直播支持，请检查 mediaSrc 的实际 URL 格式。
+   * 若确认为原生 FLV 流，可将 M3U8 判断条件移除或调整优先级。
+   */
+  const resolvedPlayerType = computed(() => {
+    const src = liveCourseDetailReactive.mediaSrc || ''
+
+    // MP4 格式必须使用 video 组件
+    if (/\.mp4(?=([?#]|$))/i.test(src)) {
+      return PlayerType.VIDEO
+    }
+
+    // M3U8 格式使用 video 组件（兼容性更好）
+    // ⚠️ 注意：当前 FLV 直播流会被转换为 M3U8，所以这里会命中 M3U8 判断而非 FLV 判断
+    if (/\.m3u8(?=([?#]|$))/i.test(src)) {
+      return PlayerType.VIDEO
+    }
+
+    // 循环模式（录播伪直播或直播回放）使用 video 组件
+    if (liveRoomConfigReactive.isStreamCycleMode) {
+      return PlayerType.VIDEO
+    }
+
+    // FLV/RTMP 直播使用 live-player
+    // ⚠️ 注意：当前项目 FLV 地址会被转换为 M3U8，此条件可能不生效
+    // 若后续恢复 FLV 支持，请调整上方 M3U8 判断逻辑
+    if (/\.flv(?=([?#]|$))/i.test(src) || src.startsWith('rtmp://')) {
+      return PlayerType.LIVE_PLAYER
+    }
+
+    // 默认使用 VIDEO
+    return PlayerType.VIDEO
   })
 
   const enableProgressGesture = computed(() => {
@@ -222,6 +407,9 @@ export function useLiveRoomPage() {
   })
 
   const playerInitialTime = computed(() => pendingResumeSeekSeconds.value)
+
+  // ✅ 录播伪直播循环播放配置
+  const playerLoop = computed(() => liveRoomConfigReactive.isStreamCycleMode)
 
   watch(
     playerSourceKey,
@@ -277,14 +465,16 @@ export function useLiveRoomPage() {
    * - 状态码 2004（直播结束/断流）优先尝试回放接管
    */
   function handleStateChange(event: any) {
-    // 2004 是直播结束/断流常见状态码，这里和 ended 走同一套回放兜底。
-    if (event?.detail?.code === 2004 && switchToLivePlayback()) {
+    const code = event?.detail?.code
+
+    // 2004（直播结束）和 2006（连接断开）都是直播断流信号，优先尝试无感切到回放。
+    if ((code === 2004 || code === 2006) && switchToLivePlayback()) {
       return
     }
 
     ui.handleStateChange(event)
 
-    if (event?.detail?.code === 2004) {
+    if (code === 2004) {
       features.handleAnswerPlaybackEnded()
     }
   }
@@ -301,6 +491,7 @@ export function useLiveRoomPage() {
 
   function handleCanPlay() {
     tryApplyResumeSeek()
+    // ✅ 进度恢复逻辑已在 resolvePlayerResumeSeconds 中统一处理
   }
 
   function handleError(error: any) {
@@ -357,7 +548,12 @@ export function useLiveRoomPage() {
     playerId: ui.playerId,
     playbackUrl: ui.playbackUrl,
     playerInitialTime,
+    playerLoop,
+    playerType: resolvedPlayerType, // ✅ 新增：动态播放器类型
     enableProgressGesture,
+    // ✅ 新增：录播伪直播进度同步相关方法（用于页面恢复等场景）
+    isInFirstChunk,
+    syncProgressByDate,
     commentInput: ui.commentInput,
     showStatusView: ui.showStatusView,
     statusTitle: ui.statusTitle,

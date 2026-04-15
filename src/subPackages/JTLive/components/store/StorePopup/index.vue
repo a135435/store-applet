@@ -339,15 +339,18 @@ watch(
 
     // 如果有商品详情数据，直接跳转到 GoodsDetail 页面
     // 避免先显示 GoodsList 再跳转导致的闪烁
-    if (pageContext.storePopupDetailGoods.value) {
-      const goods = pageContext.storePopupDetailGoods.value
-      const pageParams = buildDetailPageParams(goods)
+    const pendingGoods = pageContext.storePopupDetailGoods.value
+    if (pendingGoods) {
+      const pageParams = buildDetailPageParams(pendingGoods)
       if (pageParams) {
         curPage.value = StorePageEnum.GOODSDETAIL
         pageParamsMap.value = { ...initParams }
         pageParamsMap.value[StorePageEnum.GOODSDETAIL] = pageParams
         routeHistoryStocks.value = []
       }
+      // 延迟清空，确保本 watcher 中不再依赖该值
+      await nextTick()
+      pageContext.clearStorePopupDetailGoods()
       return
     }
 
@@ -366,22 +369,6 @@ watch(
 
     await reload()
   },
-)
-
-watch(
-  () => pageContext.storePopupDetailGoods.value,
-  async (goods) => {
-    if (!goods) {
-      return
-    }
-
-    await openGoodsDetail(goods)
-    // 使用 nextTick 延迟清空，确保 popupShow watch 在商品存在时触发，
-    // 避免因商品先被清空导致 resetPageState() 将页面重置为商品列表
-    await nextTick()
-    pageContext.clearStorePopupDetailGoods()
-  },
-  { immediate: true },
 )
 
 defineExpose({

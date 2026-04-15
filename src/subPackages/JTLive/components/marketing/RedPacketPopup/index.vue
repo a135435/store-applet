@@ -444,7 +444,6 @@ const completionRewardData = computed<CompletionRewardData>(() => {
 const hasMoney = computed(() => Number(rewardData.value?.money || 0) > 0)
 const hasPoint = computed(() => Number(rewardData.value?.point || 0) > 0)
 const hasCompletePoint = computed(() => Number(rewardData.value?.completePoint || 0) > 0)
-const showPointEntryIcon = computed(() => hasPoint.value || hasCompletePoint.value)
 const showRedPacketIcon = computed(() => showEntryIcon.value && showRedPacketEntry.value && hasMoney.value)
 const showCompletionRewardPopup = computed(() => {
   return completionRewardPopupVisible.value && !showRedPacketEntry.value
@@ -453,16 +452,18 @@ const showMainRewardPopup = computed(() => {
   return redPacketPopupVisible.value || showCompletionRewardPopup.value
 })
 const showPointIcon = computed(() => {
-  if (!showEntryIcon.value) {
-    return false
-  }
+    if (!showEntryIcon.value) {
+      return false
+    }
 
-  if (showRedPacketEntry.value) {
-    return showPointEntryIcon.value
-  }
+    // 红包入口有积分数据时显示积分图标（对齐录播分包逻辑）
+    if (showRedPacketEntry.value && (hasPoint.value || hasCompletePoint.value)) {
+      return true
+    }
 
-  return showRewardEntry.value
-})
+    // 完播奖励入口存在时显示积分图标
+    return showRewardEntry.value
+  })
 const countDownIconStyle = useLiveSideEntryStyle(JT_LIVE_SIDE_ENTRY_INDEX.redPacket)
 const countDownPointIconStyle = useLiveSideEntryStyle(JT_LIVE_SIDE_ENTRY_INDEX.point)
 const countOrdersIconStyle = useLiveSideEntryStyle(JT_LIVE_SIDE_ENTRY_INDEX.order)
@@ -645,7 +646,13 @@ function closeMainRewardPopup() {
     return
   }
 
-  redPacketPopupVisible.value = false
+  // 先隐藏弹窗（不调整状态），避免视觉上先看到内容切换
+  pageContext.handleRedPacketPopupClosed()
+
+  // 延迟调整红包索引（如有下一个红包）
+  setTimeout(() => {
+    pageContext.handleRedPacketPopupVisibleChange(false)
+  }, 100)
 }
 
 function hideRedPacketEntry() {

@@ -186,9 +186,9 @@ export function useLiveInit() {
     liveCourseDetailReactive.hasLivePlayback = 1
     liveCourseDetailReactive.livePlaybackUrl = playbackUrl
 
-    if (isCourseEnded.value) {
-      switchToLivePlayback()
-    }
+    // ✅ 修复：收到回放生成通知后立即切换，不再等待直播结束
+    // 因为回放生成意味着直播录制已完成，可以无缝切换到回放源
+    switchToLivePlayback()
   }
 
   eventBus.on(RoomEvents.USER_KICKED_OUT, handleUserKickedOut)
@@ -228,13 +228,15 @@ export function useLiveInit() {
       return false
     }
 
-    // 切回放时继续复用当前直播页，不再走“直播结束”状态页，避免用户停留在最后一帧。
+    // 切回放时继续复用当前直播页，不再走”直播结束”状态页，避免用户停留在最后一帧。
     hasSwitchedToLivePlayback = true
     isCourseEnded.value = false
     businessMessage.value = ''
     liveCourseDetailReactive.playType = 0
     liveCourseDetailReactive.status = CourseStatusEnum.success
     liveCourseDetailReactive.mediaSrc = playbackUrl
+    // ✅ 切换到回放时启用循环模式配置
+    liveRoomConfigReactive.isStreamCycleMode = true
     stopCourseEndTimer()
     playerStore.setError(null)
     initPlayer(playbackUrl)
@@ -370,7 +372,11 @@ export function useLiveInit() {
         throw new Error('未获取到直播播放地址')
       }
 
-      if (!liveSystemVarReactive.allowAnswerAfterPlayEndTime && isCourseAlreadyEnded()) {
+      // ✅ 如果已切换到回放模式（playType === 0），跳过课程结束判断
+      // 回放模式下时间已过不影响播放
+      if (liveCourseDetailReactive.playType !== 0
+        && !liveSystemVarReactive.allowAnswerAfterPlayEndTime
+        && isCourseAlreadyEnded()) {
         markCourseEnded()
         initStatus.value = 'success'
         return info
@@ -682,6 +688,7 @@ export function useLiveInit() {
     handlePlayerPlay,
     handlePlayerPause,
     handlePlayerEnded,
+    markCourseEnded,
     handlePlayerTimeUpdate,
     pauseForPageHide: handlePageHide,
     resumeForPageShow: handlePageShow,

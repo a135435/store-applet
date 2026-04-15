@@ -121,6 +121,11 @@ const minSkuInfo = computed(() => {
   }
 })
 const totalStock = computed(() => {
+  // S6: 小程序商品（有 appId）库存最小值显示 99
+  if (props.cardInfo?.appId) {
+    return 99
+  }
+
   return skuList.value.reduce((pre, cur) => {
     return pre + (cur.availStocks || 0)
   }, 0)

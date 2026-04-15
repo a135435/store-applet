@@ -1,4 +1,49 @@
 /**
+ * 优惠券类型
+ */
+export const enum CouponType {
+  /** 通用商品券 */
+  GENERAL_GOODS = 1,
+}
+
+/**
+ * 优惠方式
+ */
+export const enum DiscountType {
+  /** 满减 */
+  FIXED_AMOUNT = 1,
+}
+
+/**
+ * 商品适用范围
+ */
+export const enum ProductScope {
+  /** 全部商品可用 */
+  ALL_PRODUCTS = 1,
+}
+
+/**
+ * 优惠券状态
+ */
+export const enum CouponStatus {
+  ALL_VALID = 0,
+  NOT_STARTED = 1,
+  IN_PROGRESS = 2,
+  EXPIRED = 3,
+  CLOSED = 4,
+}
+
+/** 优惠券类型名称映射 */
+export const CouponTypeLabel: Record<number, string> = {
+  [CouponType.GENERAL_GOODS]: '通用券',
+}
+
+/** 优惠方式名称映射 */
+export const DiscountTypeLabel: Record<number, string> = {
+  [DiscountType.FIXED_AMOUNT]: '满减',
+}
+
+/**
  * 直播优惠券数据。
  *
  * 这里只保留 JTLive 实际消费到的字段，避免继续依赖录播分包的重型类型。
@@ -10,6 +55,8 @@ export interface JTLiveCouponItem {
   courseTplCouponId?: string | number
   couponId?: string
   couponName?: string
+  couponType?: CouponType | number | string
+  discountType?: DiscountType | number | string
   discountAmount?: string | number
   useThreshold?: string | number
   courseName?: string
@@ -25,7 +72,7 @@ export interface JTLiveCouponItem {
   receivedNum?: string | number
   receivedQuantity?: string | number
   todayReceivedNum?: string | number
-  isReceived?: string
+  isReceived?: string | boolean | number
 }
 
 /**

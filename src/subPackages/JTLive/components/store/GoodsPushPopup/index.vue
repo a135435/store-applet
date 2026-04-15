@@ -101,6 +101,15 @@ const popupDescription = computed(() => {
     return '当前商品已下架，可在商品列表查看其他在售商品。'
   }
 
+  // S5: 支持自定义上架提示文案（参考文档 shelfTipWord）
+  const goods = popupGoods.value
+  const customTip = String(
+    (goods as Record<string, unknown> | undefined)?.shelfTipWord || '',
+  ).trim()
+  if (customTip) {
+    return customTip
+  }
+
   return isLiveIntegralGoods(popupGoods.value)
     ? '当前讲解商品支持积分兑换，点击查看兑换详情。'
     : '当前讲解商品已上架，点击可进入商品详情继续购买。'

@@ -42,10 +42,11 @@
         <BasePlayer
           :player-id="playerId"
           :src="playbackUrl"
-          :player-type="PlayerType.LIVE_PLAYER"
+          :player-type="resolvedPlayerType"
           :autoplay="true"
           :muted="false"
           :controls="false"
+          :loop="playerLoop"
           :show-center-play-btn="false"
           :show-play-btn="false"
           :show-fullscreen-btn="false"
@@ -230,6 +231,8 @@ const {
   playerId,
   playbackUrl,
   playerInitialTime,
+  playerLoop,
+  playerType: resolvedPlayerType, // ✅ 动态播放器类型
   enableProgressGesture,
   showStatusView,
   handlePlay: onPlayerPlay,
@@ -433,6 +436,8 @@ async function handleSendComment(value: string) {
   }
   catch (error) {
     console.error('[LiveRoomContent] 发送评论失败:', error)
+    // 发送失败时也收起键盘，避免遮挡直播画面
+    uni.hideKeyboard()
   }
   finally {
     isCommentSending.value = false

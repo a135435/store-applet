@@ -246,12 +246,15 @@ export function useIMConnect() {
   }
 
   function resolveStringControlType(message: CommentItem): string {
+    // ✅ 修复：优先从 customData 获取原始字符串类型
+    // 因为 normalizeIncomingMessage 中 toNumericMessageType 可能已将 message.type 转为 NaN
+    // 导致字符串控制类型（如 'live_record_generate_notify'）无法被识别
     const candidates = [
-      message.type,
-      message.customData?.type,
+      message.customData?.type,       // ← 原始类型（最高优先级）
       message.customData?.eventType,
       message.customData?.msgType,
       message.customData?.subType,
+      message.type,                   // ← 后备（可能已被转为数字或 NaN）
     ]
 
     return candidates.find((value) => {
@@ -359,11 +362,14 @@ export function useIMConnect() {
   }
 
   function resolvePlaybackUrl(message: Record<string, any>): string {
+    // ✅ 修复：后端返回的字段名是 m3u8Url，需要添加此字段检查
     return String(
       message.customData?.playbackUrl
+      || message.customData?.m3u8Url         // ← 新增：后端实际返回的字段名
       || message.customData?.livePlaybackUrl
       || message.customData?.playBackUrl
       || message.playbackUrl
+      || message.m3u8Url                     // ← 新增：顶层字段检查
       || message.livePlaybackUrl
       || '',
     ).trim()
@@ -759,30 +765,32 @@ export function useIMConnect() {
         }
 
         const messageKey = resolveMessageKey(normalizedMessage)
-        const messageType = toNumericMessageType(normalizedMessage.type)
-        const directInteractionType = resolveDirectInteractionType(normalizedMessage)
+
+        // ✅ 修复：优先检查字符串控制消息类型（如 'live_record_generate_notify'）
+        // 这类消息需要立即处理，不能等待数字类型转换
         const stringControlType = resolveStringControlType(normalizedMessage)
-
-        if (messageType == null && directInteractionType) {
+        if (stringControlType) {
           if (hasProcessedMessage(messageKey)) {
             return
           }
-
-          markProcessedMessage(messageKey)
-          emitDirectInteractionMessage(directInteractionType, normalizedMessage)
-          return
-        }
-
-        if (messageType == null && stringControlType) {
-          if (hasProcessedMessage(messageKey)) {
-            return
-          }
-
           markProcessedMessage(messageKey)
           emitStringControlMessage(stringControlType, normalizedMessage)
           return
         }
 
+        // ✅ 其次检查直接互动事件类型（非控制消息）
+        const directInteractionType = resolveDirectInteractionType(normalizedMessage)
+        if (directInteractionType) {
+          if (hasProcessedMessage(messageKey)) {
+            return
+          }
+          markProcessedMessage(messageKey)
+          emitDirectInteractionMessage(directInteractionType, normalizedMessage)
+          return
+        }
+
+        // ✅ 最后处理数字类型消息（评论、控制消息等）
+        const messageType = toNumericMessageType(normalizedMessage.type)
         if (messageType == null) {
           return
         }

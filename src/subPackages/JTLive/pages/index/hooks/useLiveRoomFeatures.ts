@@ -432,15 +432,20 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
   }
 
   /**
-   * 对齐 S/Demo：红包/签到等“播放后触发”的能力，不在初始化恢复进度时直接启动，
+   * 对齐 S/Demo：红包/签到等”播放后触发”的能力，不在初始化恢复进度时直接启动，
    * 仅在当前会话真实播放达到预热时长后再接入。
+   *
+   * 直播模式（playType=1）下 live-player 不持续触发 timeupdate，
+   * 因此只要收到一次 play 事件即视为预热通过。
    */
   function handlePlaybackWarmup(currentTime?: number) {
     if (hasPlaybackWarmupPassed.value) {
       return
     }
 
-    if (Number(currentTime || 0) < 3) {
+    // 直播模式下无需等待 3 秒，首次 play 即激活
+    const isLive = liveCourseDetailReactive.playType === 1
+    if (!isLive && Number(currentTime || 0) < 3) {
       return
     }
 
@@ -479,7 +484,7 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
   }
 
   function handleReloadCoupons() {
-    void liveCoupon.loadCouponList(true)
+    void liveCoupon.loadCouponList()
   }
 
   /**
@@ -598,6 +603,8 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     handleReloadGoods,
     handleGoodsAction: liveStore.handleGoodsAction,
     openCartPage: liveStore.openCartPage,
+    openOrderPage: liveStore.openOrderPage,
+    showOrderEntry: liveStore.showOrderEntry,
     closeGoodsPushPopup: liveStore.closeGoodsPushPopup,
     openCouponPopup,
     handleCouponPopupVisibleChange: (value: boolean) => {
@@ -621,6 +628,9 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
       }
 
       void openRedPacketPopup()
+    },
+    handleRedPacketPopupClosed: () => {
+      liveRedPacket.hideRedPacketPopup()
     },
     handleSystemPopupVisibleChange: liveSystemMessage.setSystemPopupVisible,
     handlePointsNoticeVisibleChange: livePointsNotice.setPointsNoticeVisible,

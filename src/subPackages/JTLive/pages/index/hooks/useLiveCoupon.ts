@@ -165,7 +165,6 @@ export function useLiveCoupon(liveCourseDetailReactive: JTLiveCourseDetail) {
   const isCouponLoading = ref(false)
   const couponErrorMessage = ref('')
   const couponList = ref<JTLiveCouponItem[]>([])
-  const hasLoaded = ref(false)
   const receivingCouponId = ref('')
   const currentCouponIssue = ref<JTLiveCouponIssueItem | null>(null)
   const couponIssueQueue = ref<JTLiveCouponIssueItem[]>([])
@@ -313,14 +312,13 @@ export function useLiveCoupon(liveCourseDetailReactive: JTLiveCourseDetail) {
     isCouponLoading.value = false
     couponErrorMessage.value = ''
     couponList.value = []
-    hasLoaded.value = false
     receivingCouponId.value = ''
     currentCouponIssue.value = null
     couponIssueQueue.value = []
     clearCouponIssueCloseTimer()
   }
 
-  async function loadCouponList(force = false) {
+  async function loadCouponList() {
     if (!showCouponEntry.value) {
       resetCouponState()
       return
@@ -329,11 +327,6 @@ export function useLiveCoupon(liveCourseDetailReactive: JTLiveCourseDetail) {
     if (!liveCourseDetailReactive.courseTplId) {
       couponList.value = []
       couponErrorMessage.value = '未获取到优惠券配置'
-      hasLoaded.value = false
-      return
-    }
-
-    if (hasLoaded.value && !force) {
       return
     }
 
@@ -346,12 +339,10 @@ export function useLiveCoupon(liveCourseDetailReactive: JTLiveCourseDetail) {
         : await getReplayCouponListRequest({ courseTplId: liveCourseDetailReactive.courseTplId })
 
       couponList.value = Array.isArray(response) ? response as JTLiveCouponItem[] : []
-      hasLoaded.value = true
     }
     catch (error) {
       couponList.value = []
       couponErrorMessage.value = error instanceof Error ? error.message : '优惠券加载失败'
-      hasLoaded.value = false
     }
     finally {
       isCouponLoading.value = false

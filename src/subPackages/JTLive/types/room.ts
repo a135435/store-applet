@@ -126,6 +126,8 @@ export interface JTLiveCourseDetail {
   videoEntityId: string
   videoCode: string
   lastPosition: number
+  /** 录播伪直播是否达到完播（第二轮回放时跳过自动上下架） */
+  courseFirstFinishStatus?: boolean | string
 }
 
 /**

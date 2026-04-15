@@ -619,6 +619,29 @@ export function useLiveBootstrap() {
       ? toSafeString(resp.playType === 0 ? resp.cdnMediaPath : resp.pullUrl)
       : ''
     liveCourseDetailReactive.playType = normalizeBinaryFlag(resp.playType, 1)
+
+    // ✅ 初始化时处理直播回放场景
+    // 如果是直播课程(playType === 1)且课程已结束，但有回放地址，则切换到回放模式
+    if (liveCourseDetailReactive.playType === 1
+      && liveCourseDetailReactive.hasLivePlayback === 1
+      && liveCourseDetailReactive.livePlaybackUrl) {
+      // 检查直播是否已结束（通过时间判断）
+      const endTimestamp = new Date(convertToISO8601CST(playEndTime)).getTime()
+      if (endTimestamp > 0 && nowTimestamp >= endTimestamp) {
+        console.log('[useLiveBootstrap] 直播已结束，初始化时切换到回放模式:', {
+          livePlaybackUrl: liveCourseDetailReactive.livePlaybackUrl,
+          endTime: playEndTime,
+          nowTime: new Date(nowTimestamp).toISOString(),
+        })
+        // 使用回放地址作为播放源
+        liveCourseDetailReactive.mediaSrc = liveCourseDetailReactive.livePlaybackUrl
+        // 回放模式视为录播（用于后续 isStreamCycleMode 计算）
+        liveCourseDetailReactive.playType = 0
+        // ✅ 设置回放模式配置
+        liveRoomConfigReactive.isStreamCycleMode = true
+      }
+    }
+
     liveCourseDetailReactive.playStartTime = toSafeString(playStartTime)
     liveCourseDetailReactive.playEndTime = toSafeString(playEndTime)
     liveCourseDetailReactive.duration = Number(resp.seconds || 0)
@@ -684,10 +707,17 @@ export function useLiveBootstrap() {
     liveRoomConfigReactive.periodPercent = Number(resp.periodPercent || 100)
     liveRoomConfigReactive.isLiveCycle = Number(resp.isLiveCycle || 0) as 0 | 1
     liveRoomConfigReactive.intervalTime = Number(resp.periodInterval ?? 600)
-    liveRoomConfigReactive.isStreamCycleMode = liveCourseDetailReactive.playType === 0
-      && liveRoomConfigReactive.roomStyle === RoomStyleEnum.stream
-      && liveRoomConfigReactive.isLiveCycle === 1
-      && liveRoomConfigReactive.roleType === RoleTypeEnum.Member
+
+    // ✅ isStreamCycleMode 计算逻辑：
+    // 1. 直播回放模式：已在前面设置（直播已结束时）
+    // 2. 录播伪直播模式：playType === 0 + stream风格 + isLiveCycle === 1
+    // 如果前面已设置为 true（回放模式），则不再覆盖
+    if (!liveRoomConfigReactive.isStreamCycleMode) {
+      liveRoomConfigReactive.isStreamCycleMode = liveCourseDetailReactive.playType === 0
+        && liveRoomConfigReactive.roomStyle === RoomStyleEnum.stream
+        && liveRoomConfigReactive.isLiveCycle === 1
+        && liveRoomConfigReactive.roleType === RoleTypeEnum.Member
+    }
 
     return liveCourseDetailReactive
   }

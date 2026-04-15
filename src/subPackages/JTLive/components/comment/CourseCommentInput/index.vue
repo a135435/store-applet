@@ -1,8 +1,8 @@
 <!--
  * @module components/comment/CourseCommentInput
- * @description 评论输入框组件
+ * @description 评论输入框组件 - 直播模式
  * @author JTLive Team
- * @date 2026-04-06
+ * @date 2026-04-14
  *
  * @description
  * 提供评论输入和发送功能，支持：
@@ -10,25 +10,20 @@
  * - 发送限制：冷却时间（默认 10 秒）
  * - 禁言处理：全员禁言或用户被禁言
  * - 发送状态：发送中显示加载状态
+ * - 键盘事件：支持键盘高度变化通知
  *
  * @props
  * - disabled: boolean - 是否禁用输入框
  * - maxLength: number - 最大输入长度（默认 200）
  * - disabledPlaceholder: string - 禁用时的提示文字
- * - sendInterval: number - 发送间隔（秒，默认 10）
- * - sending: boolean - 是否正在发送
- * - sendSuccessToken: number - 发送成功标识（用于重置状态）
+ * - sendInterval?: number - 发送间隔（秒，默认 10）
+ * - sending?: boolean - 是否正在发送
+ * - sendSuccessToken?: number - 发送成功标识（用于重置状态）
  *
  * @emits
  * - sendCourseComment: (value: string) - 发送评论事件
  * - previewStatus: (value: boolean) - 预览状态变化事件
- *
- * @features
- * - 自动聚焦：页面加载后自动聚焦
- * - 冷却倒计时：显示剩余冷却时间
- * - 注册式定时器：使用全局定时器注册表
- * - 发送节流：防止频繁发送
- * - 状态反馈：发送中显示加载状态
+ * - keyboardHeightChange: (value: number) - 键盘高度变化事件
  *
  * @example
  * ```vue
@@ -36,54 +31,63 @@
  *   :disabled="isMuted"
  *   :max-length="200"
  *   :sending="isSending"
+ *   :send-success-token="sendSuccessToken"
  *   @sendCourseComment="handleSendComment"
+ *   @previewStatus="handlePreviewStatus"
+ *   @keyboardHeightChange="handleKeyboardHeightChange"
  * />
  * ```
  -->
 <template>
-  <view class="input-area stream">
-    <view class="course-comment-input-wrapper">
-      <van-field
-        :maxlength="maxLength"
-        :value="inputValue"
-        autosize
-        :border="false"
-        :disabled="computedDisabled"
-        :adjust-position="false"
-        :cursor-spacing="commentCursorSpacing"
-        :confirm-hold="true"
-        :always-embed="true"
-        confirm-type="send"
-        :placeholder="computedPlaceholder"
-        @focus="handleFocus"
-        @blur="handleBlur"
-        @input="handleChange"
-        @confirm="handleSend"
-        @keyboardheightchange="handleKeyboardHeightChange"
+  <van-config-provider :theme-vars="themeVars">
+    <view class="input-area stream">
+      <view class="course-comment-input-wrapper stream">
+        <van-field
+          ref="inputRef"
+          :maxlength="props.maxLength"
+          :value="inputVal"
+          autosize
+          :border="false"
+          :disabled="computedDisabled"
+          :adjust-position="false"
+          :cursor-spacing="commentCursorSpacing"
+          :confirm-hold="true"
+          :always-embed="true"
+          confirm-type="send"
+          :placeholder="placeholderComputed"
+          placeholder-style="color: rgba(255, 255, 255, 0.58);"
+          :custom-style="vanFieldCustomStyle"
+          @focus="handleFocus"
+          @blur="handleBlur"
+          @change="handleChange"
+          @confirm="handleSend"
+          @keyboardheightchange="handleKeyboardHeightChange"
+        />
+      </view>
+      <!-- 发送中状态 -->
+      <view v-if="sending" class="countdown-btn">
+        <text>...</text>
+      </view>
+      <!-- 发送按钮 -->
+      <image
+        v-else-if="!props.disabled && props.maxLength !== 0 && !inputConfigReactive.disabled"
+        class="sendBtn stream"
+        :class="{ 'sendBtn--disabled': !canSend }"
+        :src="StreamCommentSendIconSrc"
+        mode="aspectFit"
+        @tap="handleSend"
       />
+      <!-- 冷却倒计时 -->
+      <view v-else-if="inputConfigReactive.disabled && countdown > 0" class="countdown-btn">
+        <text>{{ countdown }}s</text>
+      </view>
     </view>
-    <view v-if="sending" class="countdown-btn">
-      <text>...</text>
-    </view>
-    <image
-      v-else-if="!computedDisabled"
-      class="send-btn"
-      :class="{ 'send-btn--disabled': !canSend }"
-      :src="sendIcon"
-      mode="aspectFit"
-      @tap="handleSend"
-    />
-    <view v-else-if="countdown > 0" class="countdown-btn">
-      <text>{{ countdown }}s</text>
-    </view>
-  </view>
+  </van-config-provider>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
-import sendIcon from '@/static/images/course/streamCommentSend.png'
-import { TimerNamespace } from '@/subPackages/JTLive/core/utils'
-import { useRegisteredCountdown } from '@/subPackages/JTLive/hooks/useRegisteredCountdown'
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
+import StreamCommentSendIconSrc from '@/static/images/course/streamCommentSend.png'
 
 const props = withDefaults(
   defineProps<{
@@ -110,97 +114,131 @@ const emit = defineEmits<{
   (e: 'keyboardHeightChange', value: number): void
 }>()
 
-const inputValue = ref('')
+const inputVal = ref('')
+const inputRef = ref(null)
+const isShowPreviewRef = ref(true)
 const countdown = ref(0)
-// 小程序键盘抬起时给输入框预留一点光标安全距离，避免输入栏被系统键盘压住。
 const commentCursorSpacing = 30
-const {
-  startCountdown: startRegisteredCountdown,
-  stopCountdown: stopRegisteredCountdown,
-} = useRegisteredCountdown({
-  namespace: TimerNamespace.UI,
-  label: 'CourseCommentInput',
-})
 
-const isInCooldown = computed(() => countdown.value > 0)
+// Vant Field 自定义样式
+const vanFieldCustomStyle = 'background: transparent; color: #fff;'
 
-const computedPlaceholder = computed(() => {
-  if (props.disabled) {
-    return props.disabledPlaceholder || '当前不可评论'
-  }
+// 主题配置 - stream 模式
+const themeVars = computed(() => ({
+  fieldInputTextColor: '#fff',
+  cellVerticalPadding: '6px',
+}))
 
-  if (props.maxLength === 0) {
-    return '当前不可评论'
-  }
-
-  if (props.sending) {
-    return '发送中...'
-  }
-
-  if (isInCooldown.value) {
-    return `${countdown.value}秒后可再评论`
-  }
-
-  return '请输入'
+const inputConfigReactive = reactive({
+  disabled: false,
+  sendIntervalTime: props.sendInterval,
+  timer: null as ReturnType<typeof setInterval> | null,
 })
 
 const computedDisabled = computed(() => {
-  return props.disabled || props.maxLength === 0 || isInCooldown.value || props.sending
+  return props.disabled || props.maxLength === 0 || inputConfigReactive.disabled || props.sending
+})
+
+const placeholderComputed = computed(() => {
+  if (props.disabled) {
+    return props.disabledPlaceholder || '当前不可评论'
+  }
+  if (props.maxLength === 0) {
+    return '当前允许最大输入字数为0'
+  }
+  if (props.sending) {
+    return '发送中...'
+  }
+  if (inputConfigReactive.disabled && countdown.value > 0) {
+    return `${countdown.value}秒后可再评论`
+  }
+  return '请输入'
 })
 
 const canSend = computed(() => {
-  const content = inputValue.value.trim()
+  const content = inputVal.value.trim()
   return !!content && !computedDisabled.value
 })
 
+// 监听预览状态变化
+watch(isShowPreviewRef, (newVal) => {
+  if (!newVal) {
+    nextTick(() => {
+      inputRef.value?.focus()
+    })
+  }
+  emit('previewStatus', newVal)
+})
+
+// 监听禁用状态变化
 watch(
   () => props.disabled,
   (newVal) => {
     if (newVal) {
-      clearCountdown()
+      stopIntervalCountdown()
+      inputConfigReactive.disabled = false
+      countdown.value = 0
     }
   },
 )
 
+// 监听发送成功标识
 watch(
   () => props.sendSuccessToken,
   (newVal, oldVal) => {
-    if (newVal === oldVal) {
+    if (newVal === oldVal || newVal === 0) {
       return
     }
-
-    inputValue.value = ''
+    // 发送成功后清空输入框并收起键盘
+    inputVal.value = ''
+    isShowPreviewRef.value = true
     emit('previewStatus', true)
-    // 发送成功后自动收起键盘，避免遮挡直播画面
     uni.hideKeyboard()
+    // 开始冷却倒计时
     startCountdown()
   },
 )
 
+// 监听发送间隔变化
+watch(
+  () => props.sendInterval,
+  (newVal) => {
+    if (newVal && newVal > 0) {
+      inputConfigReactive.sendIntervalTime = newVal
+    }
+  },
+)
+
 function handleFocus() {
+  isShowPreviewRef.value = false
   emit('previewStatus', false)
 }
 
 function handleBlur() {
   emit('keyboardHeightChange', 0)
-
-  if (!inputValue.value.trim()) {
-    emit('previewStatus', true)
+  if (!inputVal.value.trim()) {
+    isShowPreviewRef.value = true
   }
 }
 
 function handleChange(event: any) {
   const value = event?.detail?.value ?? event?.detail ?? ''
-  inputValue.value = String(value).slice(0, props.maxLength)
+  inputVal.value = String(value).slice(0, props.maxLength)
 }
 
 function handleSend() {
-  const content = inputValue.value.trim()
+  const content = inputVal.value.trim()
   if (!content || computedDisabled.value) {
     return
   }
 
   emit('sendCourseComment', content)
+  // 发送后立即开始冷却（如果父组件没有通过 sendSuccessToken 控制）
+  if (!props.sendSuccessToken) {
+    inputVal.value = ''
+    isShowPreviewRef.value = true
+    startCountdown()
+  }
 }
 
 function handleKeyboardHeightChange(event: any) {
@@ -209,51 +247,72 @@ function handleKeyboardHeightChange(event: any) {
 }
 
 function startCountdown() {
-  clearCountdown()
-  startRegisteredCountdown({
-    seconds: props.sendInterval,
-    onTick: (remainingSeconds) => {
-      countdown.value = remainingSeconds
-    },
-    onFinished: () => {
-      countdown.value = 0
-    },
-  })
+  stopIntervalCountdown()
+  inputConfigReactive.disabled = true
+  countdown.value = inputConfigReactive.sendIntervalTime
+
+  inputConfigReactive.timer = setInterval(() => {
+    if (countdown.value > 0) {
+      countdown.value--
+    } else {
+      stopIntervalCountdown()
+      inputConfigReactive.disabled = false
+    }
+  }, 1000)
 }
 
-function clearCountdown() {
-  stopRegisteredCountdown()
-  countdown.value = 0
+function stopIntervalCountdown() {
+  if (inputConfigReactive.timer) {
+    clearInterval(inputConfigReactive.timer)
+    inputConfigReactive.timer = null
+  }
 }
+
+onMounted(() => {
+  inputConfigReactive.sendIntervalTime = props.sendInterval
+})
+
+onUnmounted(() => {
+  stopIntervalCountdown()
+})
 </script>
 
-<style scoped lang="scss">
+<style lang="scss">
 .input-area {
-  width: 100%;
-  min-height: 72rpx;
   display: flex;
   align-items: center;
+  width: 100%;
+  min-height: 72rpx;
   box-sizing: border-box;
   border-radius: 32rpx;
   overflow: hidden;
-  background: transparent;
-  --cell-background-color: transparent;
-  --field-input-text-color: #fff;
-  --field-placeholder-text-color: rgba(255, 255, 255, 0.58);
+  background-color: rgba(0, 0, 0, 0.4);
+
+  &.stream {
+    border-radius: 16px;
+  }
 }
 
 .course-comment-input-wrapper {
   flex: 1;
   min-width: 0;
+
+  &.stream {
+    overflow: hidden;
+  }
 }
 
-.send-btn {
+.sendBtn {
+  cursor: pointer;
   flex-shrink: 0;
-  width: 40rpx;
-  height: 40rpx;
-  margin: 0 16rpx 0 12rpx;
-  opacity: 1;
-  transition: opacity 0.2s ease;
+
+  &.stream {
+    height: 40rpx;
+    width: 40rpx;
+    margin: 0 16rpx 0 12rpx;
+    opacity: 1;
+    transition: opacity 0.2s ease;
+  }
 
   &--disabled {
     opacity: 0.4;
@@ -276,24 +335,5 @@ function clearCountdown() {
     font-size: 24rpx;
     color: rgba(255, 255, 255, 0.8);
   }
-}
-
-:deep(.van-cell) {
-  background: transparent;
-  padding: 10rpx 0 10rpx 24rpx;
-}
-
-:deep(.van-field__body) {
-  align-items: center;
-}
-
-:deep(.van-field__control) {
-  color: #fff !important;
-  font-size: 28rpx;
-  line-height: 40rpx;
-}
-
-:deep(.van-field__control::placeholder) {
-  color: rgba(255, 255, 255, 0.58);
 }
 </style>

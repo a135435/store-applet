@@ -327,6 +327,13 @@ export interface UsePlayerRetryOptions {
   onStopPlayer?: (message?: string) => void
 
   /**
+   * 健康检查恢复完全失败回调
+   * @description 当 play() 和 onReload() 都失败后触发，
+   * 可用于进入直播结束状态或切换到回放
+   */
+  onRecoveryFailed?: () => void
+
+  /**
    * 播放验证器
    * @description 用于验证播放是否真正成功（如检查 timeupdate）
    * @returns Promise<void>
@@ -664,7 +671,14 @@ export function usePlayerRetry(
         catch (e) {
           console.error('[HealthChecker] 恢复播放失败:', e)
           // 触发强制刷新
-          await options?.onReload?.()
+          try {
+            await options?.onReload?.()
+          }
+          catch (reloadError) {
+            console.error('[HealthChecker] 强制刷新失败:', reloadError)
+          }
+          // 两种恢复手段都失败，通知上层处理（如进入课程结束状态）
+          options?.onRecoveryFailed?.()
         }
       },
     )
@@ -728,6 +742,8 @@ export function usePlayerRetry(
 
   onMounted(() => {
     setupAppShowListener()
+    // 启动健康检查：定期检测播放器状态，自动恢复僵死/断流场景
+    startHealthCheck()
   })
 
   onUnmounted(() => {

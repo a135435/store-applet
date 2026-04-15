@@ -36,6 +36,7 @@ import { useEventBus } from '@/subPackages/JTLive/core/event/bus'
 import { ProductEvents } from '@/subPackages/JTLive/core/event/types'
 import type { LiveGoodsItem } from '@/subPackages/JTLive/services/api/product'
 import { queryLiveGoodsList, queryLiveRecommendGoods, resolveLiveGoodsIntegralType } from '@/subPackages/JTLive/services/api/product'
+import { goodsDetail, goodsIntergralDetail } from '@/services/api/S/product'  // 🔧 新增：商品详情 API
 import type { JTLiveCourseDetail, JTLiveSystemVar } from '@/subPackages/JTLive/types/room'
 import { globalTimerRegistry, TimerNamespace, type TimerId } from '@/subPackages/JTLive/core/utils/timers/registry'
 
@@ -156,6 +157,11 @@ export function useLiveStore(
   let goodsReloadPromise: Promise<void> | null = null
   let pendingGoodsReloadOptions: GoodsReloadOptions | null = null
 
+  // S2: 上下架弹窗频率限制（5 分钟内不重复播报）
+  const POPUP_GAP_TIME = 5 * 60 * 1000
+  let lastUpPopupTime = 0
+  let lastDownPopupTime = 0
+
   const productEntryBlocked = computed(() => {
     if (!liveSystemVarReactive.isOpenMall) {
       return true
@@ -209,6 +215,10 @@ export function useLiveStore(
       && !!recommendGoods.value
       && showProductEntry.value
       && !showStorePopup.value
+  })
+
+  const showOrderEntry = computed(() => {
+    return showProductEntry.value && !!liveCourseDetailReactive.courseTplId
   })
 
   const showGoodsPushPopup = computed(() => {
@@ -336,7 +346,37 @@ export function useLiveStore(
     }
 
     if (liveCourseDetailReactive.playType !== 0) {
+      // 直播模式：仅检查 isPublish，不过滤未设置自动上下架的商品
       return true
+    }
+
+    // S4: 第二轮伪直播（录播完播后自动重播）跳过自动上下架规则
+    const firstFinishStatus = liveCourseDetailReactive.courseFirstFinishStatus
+    if (firstFinishStatus === true || firstFinishStatus === 'true') {
+      return true
+    }
+
+    // S1: 兼容 productAutoConfigList 数组结构
+    const autoConfigs = item.productAutoConfigList
+    if (Array.isArray(autoConfigs) && autoConfigs.length > 0) {
+      const currentSeconds = resolveCurrentGoodsSeconds()
+      return autoConfigs.some((rule: Record<string, unknown>) => {
+        const shelfTime = Math.max(0, Number(toNumber(rule.productShelfTime) || 0))
+        if (currentSeconds < shelfTime) {
+          return false
+        }
+
+        if (toNumber(rule.isAutoShelf) !== 1) {
+          return true
+        }
+
+        const shelfDownSeconds = resolveGoodsShelfDownSeconds(rule as LiveGoodsItem)
+        if (shelfDownSeconds == null) {
+          return true
+        }
+
+        return currentSeconds < shelfDownSeconds
+      })
     }
 
     const currentSeconds = resolveCurrentGoodsSeconds()
@@ -475,6 +515,11 @@ export function useLiveStore(
       return
     }
 
+    // 过滤已下架商品，无论直播/录播模式
+    if (toNumber(item.isPublish) === 0) {
+      return
+    }
+
     const productId = resolveGoodsId(item)
     const visibleGoods = liveCourseDetailReactive.playType === 0 && productId
       ? findVisibleGoodsById(productId)
@@ -506,18 +551,35 @@ export function useLiveStore(
       return
     }
 
+    // S2: 频率限制 - 5 分钟内不重复播报同类型弹窗
+    const now = Date.now()
+    if (mode === 'up') {
+      if (lastUpPopupTime && now - lastUpPopupTime < POPUP_GAP_TIME) {
+        return
+      }
+      lastUpPopupTime = now
+    }
+    else {
+      if (lastDownPopupTime && now - lastDownPopupTime < POPUP_GAP_TIME) {
+        return
+      }
+      lastDownPopupTime = now
+    }
+
     goodsPushMode.value = mode
     goodsPushItem.value = item
     goodsPushVisible.value = true
     clearGoodsPushHideTimer()
 
+    // S3: 下架弹窗 60 秒自动关闭，上架弹窗 5 秒自动关闭
+    const hideDelay = mode === 'up' ? 5000 : 60000
     goodsPushHideTimer = globalTimerRegistry.setTimeout(
       TimerNamespace.UI,
       () => {
         goodsPushVisible.value = false
         goodsPushItem.value = null
       },
-      mode === 'up' ? 5000 : 3000,
+      hideDelay,
       'LiveStore - hideGoodsPush',
     )
   }
@@ -556,9 +618,48 @@ export function useLiveStore(
         return
       }
 
-      allGoodsList.value = (Array.isArray(response?.records) ? response.records : [])
+      // 🔧 FIX: 批量查询商品详情，补充缺失的商品基本信息
+      const rawRecords = Array.isArray(response?.records) ? response.records : []
+      allGoodsList.value = rawRecords
         .map(item => normalizeLiveGoodsItem(item))
         .filter((item): item is LiveGoodsItem => !!item)
+
+      const productIds = allGoodsList.value
+        .map(item => resolveGoodsId(item))
+        .filter(id => !!id)
+
+      if (productIds.length > 0) {
+        // 并发查询所有商品详情
+        const detailPromises = productIds.map(productId => {
+          const goodsItem = allGoodsList.value.find(item => resolveGoodsId(item) === productId)
+          const productType = resolveLiveGoodsIntegralType(goodsItem)
+
+          // 根据商品类型选择 API
+          const api = productType === 2 ? goodsIntergralDetail : goodsDetail
+          return api(productId).catch(() => null)
+        })
+
+        const detailResults = await Promise.all(detailPromises)
+
+        // 合并商品详情数据到 allGoodsList
+        allGoodsList.value = allGoodsList.value.map((item) => {
+          const productId = resolveGoodsId(item)
+          const detailIndex = productIds.indexOf(productId)
+          const detailData = detailResults[detailIndex]
+
+          if (detailData && typeof detailData === 'object') {
+            return normalizeLiveGoodsItem({
+              ...detailData,  // 商品详情数据
+              ...item,        // 课程商品关联数据（保留 productAutoConfigList）
+              productId: detailData.productId || item.productId,
+              id: item.id,  // 课程商品关联 ID
+            })
+          }
+
+          return item
+        })
+      }
+
       applyGoodsVisibility()
       hasLoaded.value = true
       syncRecommendGoods()
@@ -673,6 +774,15 @@ export function useLiveStore(
     })
   }
 
+  function openOrderPage() {
+    closeStorePopup()
+    closeGoodsPushPopup()
+
+    uni.navigateTo({
+      url: `/${RouteName.Order}`,
+    })
+  }
+
   function clearStorePopupDetailGoods() {
     storePopupDetailGoods.value = null
   }
@@ -712,6 +822,10 @@ export function useLiveStore(
     goodsReloadRunnerVersion += 1
     goodsReloadPromise = null
     pendingGoodsReloadOptions = null
+
+    // S2: 重置弹窗频率限制
+    lastUpPopupTime = 0
+    lastDownPopupTime = 0
 
     allGoodsList.value = []
     goodsList.value = []
@@ -882,6 +996,8 @@ export function useLiveStore(
     clearStorePopupDetailGoods,
     setStorePopupVisible,
     openCartPage,
+    openOrderPage,
+    showOrderEntry,
     closeGoodsPushPopup,
     handleGoodsAction,
   }

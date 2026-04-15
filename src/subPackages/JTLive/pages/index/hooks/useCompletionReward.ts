@@ -128,6 +128,16 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
 
   const showRewardEntry = computed(() => {
     if (!isRewardEnabled.value || courseStatus.value !== CourseStatusEnum.success) {
+      // 调试日志：帮助排查积分入口不显示的原因
+      if (!isRewardEnabled.value) {
+        console.debug('[useCompletionReward] isRewardEnabled=false, 原因:', {
+          isOpenMall: liveSystemVarReactive.isOpenMall,
+          roleType: liveRoomConfigReactive.roleType,
+          expectedRole: RoleTypeEnum.Member,
+          roleMatch: liveRoomConfigReactive.roleType === RoleTypeEnum.Member,
+          courseId: liveCourseDetailReactive.id,
+        })
+      }
       return false
     }
 

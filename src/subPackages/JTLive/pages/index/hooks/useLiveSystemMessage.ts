@@ -20,7 +20,7 @@
 import type { Ref } from 'vue'
 import { computed, ref, watch } from 'vue'
 import { useEventBus } from '@/subPackages/JTLive/core/event/bus'
-import { LiveEvents, RoomEvents } from '@/subPackages/JTLive/core/event/types'
+import { RoomEvents } from '@/subPackages/JTLive/core/event/types'
 
 /**
  * Hook 配置选项
@@ -38,15 +38,6 @@ interface UseLiveSystemMessageOptions {
 interface SystemPopupItem {
   title: string
   content: string
-}
-
-/**
- * 回放已生成通知模板
- * @description 当直播回放生成后显示的标准通知内容
- */
-const PLAYBACK_READY_NOTICE: SystemPopupItem = {
-  title: '回放已生成',
-  content: '直播回放已生成，可继续观看回放。',
 }
 
 /**
@@ -89,8 +80,6 @@ export function useLiveSystemMessage(options: UseLiveSystemMessageOptions) {
   const showSystemPopup = ref(false)
   /** 弹窗队列（FIFO） */
   const popupQueue = ref<SystemPopupItem[]>([])
-  /** 上次回放URL（用于重复过滤） */
-  const lastPlaybackUrl = ref('')
 
   /** 当前弹窗项（队列头部） */
   const currentSystemPopup = computed(() => popupQueue.value[0] || null)
@@ -169,24 +158,6 @@ export function useLiveSystemMessage(options: UseLiveSystemMessageOptions) {
       title: popupEvent?.title,
       content: popupEvent?.content,
     })
-  })
-
-  /**
-   * 监听回放生成事件
-   * @description 接收 PLAYBACK_READY 事件，过滤重复URL后加入队列
-   */
-  eventBus.on(LiveEvents.PLAYBACK_READY, (event) => {
-    const playbackEvent = event as { playbackUrl?: string } | undefined
-    const playbackUrl = String(playbackEvent?.playbackUrl || '').trim()
-
-    // 过滤空URL和重复URL
-    if (!playbackUrl || playbackUrl === lastPlaybackUrl.value) {
-      return
-    }
-
-    // 记录URL避免重复通知
-    lastPlaybackUrl.value = playbackUrl
-    enqueuePopup(PLAYBACK_READY_NOTICE)
   })
 
   // ==================== 阻塞状态监听 ====================
