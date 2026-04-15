@@ -87,6 +87,8 @@ export interface JTLiveRedPacketItem {
   completePoint: number
   completeDay: number
   tplLevelId: string
+  /** 是否已发放/已领取 */
+  isReceived: boolean
 }
 
 export const enum JTLivePointsNoticeType {

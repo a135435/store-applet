@@ -94,6 +94,15 @@ function hasReward(item: JTLiveRedPacketItem) {
   return item.money > 0 || item.point > 0 || item.completePoint > 0
 }
 
+function isReceivedValue(value: unknown): boolean {
+  if (value === true || value === 1) {
+    return true
+  }
+  // 兼容字符串 "true" / "1"
+  const str = String(value || '').trim().toLowerCase()
+  return str === 'true' || str === '1'
+}
+
 function normalizeRedPacketList(list: any[]) {
   if (!Array.isArray(list)) {
     return []
@@ -109,6 +118,8 @@ function normalizeRedPacketList(list: any[]) {
       completePoint: normalizeNumber(item?.completePoint),
       completeDay: normalizeNumber(item?.completeDay),
       tplLevelId: item?.tplLevelId == null ? '' : String(item.tplLevelId),
+      // 添加 isReceived 字段，兼容 boolean/number/string 多种后端返回格式
+      isReceived: isReceivedValue(item?.isReceived),
     }))
     .filter(item => item.isAvailability === 1 && hasReward(item))
     .sort((prev, next) => prev.hbReceiveTime - next.hbReceiveTime)
@@ -201,7 +212,19 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
   })
 
   const showRedPacketEntry = computed(() => {
-    return isRedPacketEnabled.value && !!currentRedPacket.value
+    // 排除已发放的红包
+    if (!isRedPacketEnabled.value || !currentRedPacket.value) {
+      return false
+    }
+
+    // 防御性检查：后端返回的 isReceived 状态
+    if (currentRedPacket.value.isReceived) {
+      return false
+    }
+
+    // 当前会话已发放的红包不显示入口
+    const packetKey = createPacketKey(currentRedPacket.value)
+    return !issuedPacketKeys.has(packetKey)
   })
 
   const redPacketEntryLabel = computed(() => {
@@ -300,11 +323,19 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
     isRedPacketLoading.value = true
     redPacketErrorMessage.value = ''
 
+    /**
+     * 红包列表加载（统一逻辑）
+     *
+     * @description
+     * 状态收束后，API 参数统一：
+     * - playType 固定为 1（直播），让后端统一处理
+     * - 功能入口不再区分直播/录播
+     */
     try {
       const response: any = await hbCountdownRequestPost({
         data: {
           courseId: liveCourseDetailReactive.id,
-          playType: liveCourseDetailReactive.playType,
+          playType: 1,  // 统一按直播处理
         },
       })
 
@@ -313,7 +344,17 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
         normalizeNumber(watchedSeconds.value),
       )
       redPacketList.value = normalizeRedPacketList(response?.hbTimeInfoList)
-      currentRedPacketIndex.value = 0
+      // 跳过已发放的红包，自动推进到下一个未发放的红包
+      currentRedPacketIndex.value = redPacketList.value.findIndex(
+        (item) => {
+          const key = createPacketKey(item)
+          return !issuedPacketKeys.has(key) && !item.isReceived
+        },
+      )
+      // 如果所有红包都已发放，索引设为超出范围
+      if (currentRedPacketIndex.value < 0) {
+        currentRedPacketIndex.value = redPacketList.value.length
+      }
       hasLoaded.value = true
 
       // 调试日志：记录红包数据加载结果
@@ -341,6 +382,17 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
     }
 
     issuedPacketKeys.add(packetKey)
+
+    // 标记当前红包为已发放状态
+    const index = redPacketList.value.findIndex(
+      item => createPacketKey(item) === packetKey,
+    )
+    if (index >= 0) {
+      redPacketList.value[index] = {
+        ...redPacketList.value[index],
+        isReceived: true,
+      }
+    }
 
     try {
       if (packet.hbType === 1) {

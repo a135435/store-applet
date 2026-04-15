@@ -432,23 +432,19 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
   }
 
   /**
-   * 对齐 S/Demo：红包/签到等”播放后触发”的能力，不在初始化恢复进度时直接启动，
-   * 仅在当前会话真实播放达到预热时长后再接入。
+   * 播放预热处理（统一逻辑）
    *
-   * 直播模式（playType=1）下 live-player 不持续触发 timeupdate，
-   * 因此只要收到一次 play 事件即视为预热通过。
+   * @description
+   * 状态收束后，预热逻辑统一：
+   * - 不再区分直播/录播的 3 秒差异
+   * - 首次 play 事件即激活所有活动流程
    */
   function handlePlaybackWarmup(currentTime?: number) {
     if (hasPlaybackWarmupPassed.value) {
       return
     }
 
-    // 直播模式下无需等待 3 秒，首次 play 即激活
-    const isLive = liveCourseDetailReactive.playType === 1
-    if (!isLive && Number(currentTime || 0) < 3) {
-      return
-    }
-
+    // 统一逻辑：首次 play 即激活（不再等待 3 秒）
     hasPlaybackWarmupPassed.value = true
     liveCheckIn.activateCheckInFlow()
     void liveRedPacket.activateRedPacketFlow()

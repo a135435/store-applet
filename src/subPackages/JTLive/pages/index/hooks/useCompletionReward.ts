@@ -84,6 +84,8 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
   const rewardErrorMessage = ref('')
   const rewardData = ref<CompletionRewardData>(initRewardData())
   const hasLoadedReward = ref(false)
+  // 弹窗打开时隐藏入口，弹窗关闭后根据领取状态决定是否恢复
+  const hideEntryForPopup = ref(false)
 
   const isRewardEnabled = computed(() => {
     return liveSystemVarReactive.isOpenMall
@@ -141,10 +143,19 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
       return false
     }
 
-    // 只要存在完播门槛，就先把入口露出来，纯积分房间不再等到直播结束后才出现入口。
+    // 弹窗打开时隐藏入口
+    if (hideEntryForPopup.value) {
+      return false
+    }
+
+    // 已领取积分奖励后隐藏入口（奖励值 > 0 表示已领取）
+    if (hasRewardValue.value) {
+      return false
+    }
+
+    // 只要存在完播门槛，就显示入口
     return completionThreshold.value > 0
       || isMediaCompleted.value
-      || hasRewardValue.value
       || !!rewardErrorMessage.value
   })
 
@@ -198,6 +209,7 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
     rewardErrorMessage.value = ''
     rewardData.value = initRewardData()
     hasLoadedReward.value = false
+    hideEntryForPopup.value = false
   }
 
   async function loadCompletionReward(force = false) {
@@ -213,6 +225,11 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
     }
 
     if (courseStatus.value !== CourseStatusEnum.success) {
+      return
+    }
+
+    // 防止重复请求：已在加载中或已加载完成（非强制刷新时）
+    if (isRewardLoading.value) {
       return
     }
 
@@ -270,6 +287,8 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
       return
     }
 
+    // 弹窗打开时隐藏入口
+    hideEntryForPopup.value = true
     showRewardPopup.value = true
     if (isMediaCompleted.value) {
       void loadCompletionReward()
@@ -278,6 +297,8 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
 
   function closeRewardPopup() {
     showRewardPopup.value = false
+    // 弹窗关闭后恢复入口显示（如果已领取积分，showRewardEntry 会自动返回 false）
+    hideEntryForPopup.value = false
   }
 
   function setRewardPopupVisible(value: boolean) {
@@ -291,14 +312,20 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
 
   watch(
     () => [liveCourseDetailReactive.id, liveCourseDetailReactive.videoEntityId],
-    resetState,
+    () => {
+      resetState()
+      // 初始化时，如果已达到完播条件，立即请求接口判断历史领取状态
+      // 这样已领取的积分不会显示入口
+      if (isRewardEnabled.value && isMediaCompleted.value && courseStatus.value === CourseStatusEnum.success) {
+        void loadCompletionReward()
+      }
+    },
   )
 
   watch(
     () => isMediaCompleted.value,
     (completed) => {
-      // 对齐 S/Demo：恢复历史完播状态时不在初始化阶段自动补拉奖励，
-      // 仅在当前会话内真实从未完播进入完播时触发。
+      // 当前会话内从未完播进入完播时触发积分领取
       if (completed) {
         void loadCompletionReward()
       }

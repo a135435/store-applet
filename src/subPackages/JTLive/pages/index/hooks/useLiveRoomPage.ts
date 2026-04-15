@@ -30,7 +30,7 @@
  */
 
 import { computed, ref, watch } from 'vue'
-import type { PlayerError } from '@/subPackages/JTLive/modules/player/types'
+import { PlayerType, type PlayerError } from '@/subPackages/JTLive/modules/player/types'
 import { usePlayerRetry } from '@/subPackages/JTLive/modules/player/usePlayerRetry'
 import { isForceReloadError } from '@/subPackages/JTLive/modules/player/fatal-error'
 import { useLocalTimeCalibration } from '@/subPackages/JTLive/hooks/useLocalTimeCalibration'
@@ -377,7 +377,7 @@ export function useLiveRoomPage() {
 
     // MP4 格式必须使用 video 组件
     if (/\.mp4(?=([?#]|$))/i.test(src)) {
-      return PlayerType.VIDEO
+      return PlayerType.VIDEO 
     }
 
     // M3U8 格式使用 video 组件（兼容性更好）

@@ -174,25 +174,37 @@ export function useLiveStore(
     return !!liveCourseDetailReactive.exclusiveLinkUrl && liveSystemVarReactive.isOpenExclusive
   })
 
+  /**
+   * 商品加载条件（统一逻辑）
+   *
+   * @description
+   * 状态收束后，不再区分直播/录播的加载条件：
+   * - 有 courseTplId + 商品开关启用即可加载
+   * - miniCartEnabled 作为场控开关对所有模式生效
+   */
   const canLoadGoods = computed(() => {
     if (!liveCourseDetailReactive.courseTplId || productEntryBlocked.value) {
       return false
     }
 
-    if (liveCourseDetailReactive.playType === 1) {
-      return miniCartEnabled.value
-    }
-
-    return true
+    return miniCartEnabled.value
   })
 
+  /**
+   * 商品入口显示条件（统一逻辑）
+   *
+   * @description
+   * 状态收束后，不再区分直播/录播的显示条件：
+   * - 商品开关启用 + miniCartEnabled + 有课程模板即可显示
+   * - hasReplayGoods 统一表示有可见商品
+   */
   const showProductEntry = computed(() => {
     if (productEntryBlocked.value) {
       return false
     }
 
-    if (liveCourseDetailReactive.playType === 1) {
-      return miniCartEnabled.value
+    if (!miniCartEnabled.value) {
+      return false
     }
 
     if (!liveCourseDetailReactive.courseTplId) {
@@ -340,14 +352,18 @@ export function useLiveStore(
     return Math.max(0, shelfDownTime)
   }
 
+  /**
+   * 判断商品是否在当前时间点可见（统一逻辑，不再区分直播/录播）
+   *
+   * @description
+   * 状态收束后，商品可见性判断统一处理：
+   * - 所有模式都执行时间线可见性判断
+   * - 播放器层的伪直播差异处理（循环模式）不影响商品层
+   * - 第二轮伪直播跳过自动上下架（courseFirstFinishStatus）
+   */
   function isGoodsVisibleByTimeline(item: LiveGoodsItem) {
     if (toNumber(item.isPublish) === 0) {
       return false
-    }
-
-    if (liveCourseDetailReactive.playType !== 0) {
-      // 直播模式：仅检查 isPublish，不过滤未设置自动上下架的商品
-      return true
     }
 
     // S4: 第二轮伪直播（录播完播后自动重播）跳过自动上下架规则
@@ -510,21 +526,28 @@ export function useLiveStore(
     })
   }
 
+  /**
+   * 展示推荐商品卡片（统一逻辑）
+   *
+   * @description
+   * 状态收束后，推荐商品可见性判断统一：
+   * - 所有模式都检查时间线可见性
+   * - 播放器层的伪直播差异处理不影响商品层
+   */
   function presentRecommendGoods(item: LiveGoodsItem | null) {
     if (!item || !showProductEntry.value) {
       return
     }
 
-    // 过滤已下架商品，无论直播/录播模式
+    // 过滤已下架商品（统一逻辑）
     if (toNumber(item.isPublish) === 0) {
       return
     }
 
     const productId = resolveGoodsId(item)
-    const visibleGoods = liveCourseDetailReactive.playType === 0 && productId
-      ? findVisibleGoodsById(productId)
-      : null
-    if (liveCourseDetailReactive.playType === 0 && productId && !visibleGoods) {
+    // 统一检查时间线可见性
+    const visibleGoods = productId ? findVisibleGoodsById(productId) : null
+    if (productId && !visibleGoods) {
       return
     }
 
@@ -694,6 +717,14 @@ export function useLiveStore(
 
     const requestVersion = ++recommendGoodsRequestVersion
 
+    /**
+     * 推荐商品加载（统一逻辑）
+     *
+     * @description
+     * 状态收束后，推荐商品可见性判断统一：
+     * - 所有模式都检查时间线可见性
+     * - 接口返回的推荐商品必须在当前时刻可见才展示
+     */
     try {
       const response = await queryLiveRecommendGoods(liveCourseDetailReactive.courseTplId)
       if (requestVersion !== recommendGoodsRequestVersion) {
@@ -701,13 +732,9 @@ export function useLiveStore(
       }
 
       const recommendFromApi = normalizeLiveGoodsItem(response)
-      // 录播态推荐卡必须服从时间线可见性，避免接口虽返回推荐商品，但当前时刻其实还没到上架时间。
+      // 统一检查时间线可见性，避免接口虽返回推荐商品，但当前时刻其实还没到上架时间
       const nextRecommendGoods = recommendFromApi
-        ? (
-            liveCourseDetailReactive.playType === 0
-              ? findVisibleGoodsById(resolveGoodsId(recommendFromApi))
-              : recommendFromApi
-          )
+        ? findVisibleGoodsById(resolveGoodsId(recommendFromApi))
         : null
 
       if (!nextRecommendGoods) {
@@ -958,14 +985,22 @@ export function useLiveStore(
     { immediate: true },
   )
 
+  /**
+   * 播放进度触发商品可见性更新（统一逻辑）
+   *
+   * @description
+   * 状态收束后，不再区分直播/录播的触发条件：
+   * - 所有模式在播放进度推进时都重新计算商品可见性
+   * - 直播模式下 watchedSeconds 通常不会更新（播放器特性），不影响判断
+   */
   watch(
     () => watchedSeconds.value,
     () => {
-      if (!hasLoaded.value || liveCourseDetailReactive.playType !== 0) {
+      if (!hasLoaded.value) {
         return
       }
 
-      // 录播播放进度每推进一次，都重新计算一次自动上下架结果。
+      // 播放进度每推进一次，都重新计算商品可见性（时间线上下架）
       applyGoodsVisibility()
     },
   )

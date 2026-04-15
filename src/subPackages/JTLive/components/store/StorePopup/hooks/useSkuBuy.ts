@@ -64,7 +64,7 @@ export function useSkuBuy(skuInfo: Ref<OptionAdd>) {
       });
       return false;
     }
-    if (!skuInfo.value.upper) {
+    if (skuInfo.value.upper > 0 && skuInfo.value.count > skuInfo.value.upper) {
       uni.showToast({
         title: `购买上限为${skuInfo.value.upper}，不能超过购买上限！`,
         icon: "none",
