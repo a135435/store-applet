@@ -16,6 +16,25 @@ const enum ProductApi {
   recommend = '/applet/mall/getRecommendProduct',
 }
 
+/** 录播模式下架提示（由 useLiveStore.applyGoodsVisibility 注入） */
+export interface ShelfDownTip {
+  isShowTip: boolean
+  tipTime: number
+  tipText: string
+}
+
+/** 单条自动上下架规则（productAutoConfigList 数组元素或顶层字段） */
+export interface ProductAutoConfig {
+  productShelfTime?: number | string
+  productShelfDownTime?: number | string
+  shelfDownType?: 0 | 1 | number | string
+  isAutoShelf?: 0 | 1 | number | string
+  isShelfDownTip?: 0 | 1 | number | string
+  shelfDownTipTime?: number | string
+  shelfDownTipType?: 0 | 1 | number | string
+  shelfDownTipWord?: string
+}
+
 export interface LiveGoodsItem {
   id?: string
   productId?: string
@@ -45,6 +64,15 @@ export interface LiveGoodsItem {
   shelfDownType?: 0 | 1 | number | string
   isAutoShelf?: 0 | 1 | number | string
   shelfTipWord?: string
+  /** 下架提示配置 */
+  isShelfDownTip?: 0 | 1 | number | string
+  shelfDownTipTime?: number | string
+  shelfDownTipType?: 0 | 1 | number | string
+  shelfDownTipWord?: string
+  /** 多条自动上下架规则 */
+  productAutoConfigList?: ProductAutoConfig[]
+  /** 录播模式下架提示（运行时注入，非接口字段） */
+  _shelfDownTip?: ShelfDownTip
   appletProductSpecDTOList?: Array<Record<string, unknown>>
   appletPointSpecDTOS?: Array<Record<string, unknown>>
   [key: string]: unknown

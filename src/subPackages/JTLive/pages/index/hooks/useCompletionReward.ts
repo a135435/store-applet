@@ -153,10 +153,18 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
       return false
     }
 
-    // 只要存在完播门槛，就显示入口
+    // 已完播后，只有“奖励加载中”或“加载失败可重试”才保留入口；
+    // 如果接口已明确返回 0 积分，则隐藏空入口。
+    if (isMediaCompleted.value) {
+      if (isRewardLoading.value || !hasLoadedReward.value) {
+        return true
+      }
+
+      return !!rewardErrorMessage.value
+    }
+
+    // 未完播时保留“待解锁”入口，用于展示完播进度和奖励预期。
     return completionThreshold.value > 0
-      || isMediaCompleted.value
-      || !!rewardErrorMessage.value
   })
 
   const rewardStatusTitle = computed(() => {

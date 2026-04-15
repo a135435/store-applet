@@ -452,18 +452,13 @@ const showMainRewardPopup = computed(() => {
   return redPacketPopupVisible.value || showCompletionRewardPopup.value
 })
 const showPointIcon = computed(() => {
-    if (!showEntryIcon.value) {
-      return false
-    }
+  if (!showEntryIcon.value) {
+    return false
+  }
 
-    // 红包入口有积分数据时显示积分图标（对齐录播分包逻辑）
-    if (showRedPacketEntry.value && (hasPoint.value || hasCompletePoint.value)) {
-      return true
-    }
-
-    // 完播奖励入口存在时显示积分图标
-    return showRewardEntry.value
-  })
+  // 积分入口仅跟随红包链路里的积分奖励显示，不再把完播奖励入口并入这个判断。
+  return showRedPacketEntry.value && (hasPoint.value || hasCompletePoint.value)
+})
 const countDownIconStyle = useLiveSideEntryStyle(JT_LIVE_SIDE_ENTRY_INDEX.redPacket)
 const countDownPointIconStyle = useLiveSideEntryStyle(JT_LIVE_SIDE_ENTRY_INDEX.point)
 const countOrdersIconStyle = useLiveSideEntryStyle(JT_LIVE_SIDE_ENTRY_INDEX.order)

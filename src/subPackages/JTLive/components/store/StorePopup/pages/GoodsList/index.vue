@@ -50,9 +50,9 @@
         </view>
         <scroll-view scroll-y class="content-wrapper" @scrolltolower="loadGoodsData">
             <view class="card-info" v-for="item in goodsList" @click="handleDetail(item)" :key="item.id">
-                <Card @updateDown="handleUpdateDown" :playType="playType" :cateId="modal.cateId"
-                    :keyword="modal.keyword" :exist-integral="convertIntegralType(item.productType)"
-                    :videoPlayTime="videoPlayTime" :card-info="item" @Evbuy="handleBuy" />
+                <Card :playType="playType"
+                    :exist-integral="convertIntegralType(item.productType)"
+                    :card-info="item" @Evbuy="handleBuy" />
             </view>
             <LoadLoading :show="isLoading" :status="loadStatus" />
         </scroll-view>
@@ -63,7 +63,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, inject, watch, nextTick, getCurrentInstance } from "vue";
+import { ref, onMounted } from "vue";
 import LoadLoading from "@/components/LoadLoading/index.vue";
 import GoodsSkuModal from "../../components/GoodsSkuModal/index.vue";
 import IntegralModal from "../../components/IntegralModal/index.vue";
@@ -72,10 +72,8 @@ import Card from "./components/Card.vue";
 import { useGoodsData } from "./hooks";
 import { useSkuBuy } from "../../hooks/useSkuBuy";
 import { StorePageEnum } from "@/enum/goodsTypeEnum";
-import { isArray } from "@/utils/isUtils";
 import { GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
 import { convertIntegralType } from "@/utils/S/storeUtils";
-import { isNullOrUnDef } from "@/utils/isUtils";
 import type { PageNums } from "../../types";
 import { useLiveRoomPageContext } from "@/subPackages/JTLive/pages/index/hooks/useLiveRoomPageContext";
 const props = withDefaults(defineProps<{
@@ -125,7 +123,6 @@ const {
 } = useGoodsData(modal, {
     roomGoodsList: pageContext.goodsList,
     roomGoodsLoading: pageContext.isStoreLoading,
-    playType: props.playType,
 })
 /** SKU 弹窗显示状态 */
 const showSku = ref<boolean>(false)
@@ -191,22 +188,13 @@ const handleBuy = (id: string) => {
         price: _sku.price,
         availStocks: _sku.availStocks,
         upper: _sku.upper,
+        isPublish: curGoods.isPublish,
         isDeleted: _sku.isDeleted,
         isIntegral: existIntegral,
         exchangePoints: _sku.exchangePoints || 0,
     }
     saveFn((info: any) => {
         handleRefresh(info)
-    })
-}
-/** 更新商品下架状态（保持筛选条件下的显示逻辑） */
-const handleUpdateDown = ({ id, isShow }) => {
-    goodsList.value.forEach(item => {
-        if (item.id == id && (modal.value.cateId === '' || modal.value.cateId == item.cateId)
-            && !isNullOrUnDef(item.frontName) && item.frontName.includes(modal.value.keyword)) {
-            // console.log(id, isShow, '修改显示隐藏')
-            item.isShow = isShow
-        }
     })
 }
 /** 点击分类标签切换 */

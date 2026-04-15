@@ -65,6 +65,52 @@ function convertToISO8601CST(dateTimeString: string) {
   return isoString
 }
 
+function toCourseTimeTimestamp(dateTimeString: string) {
+  if (!dateTimeString) {
+    return 0
+  }
+
+  return new Date(convertToISO8601CST(dateTimeString)).getTime()
+}
+
+function resolvePlaybackInitReason(params: {
+  playType: unknown
+  hasLivePlayback: unknown
+  livePlaybackUrl: unknown
+  playStartTime: string
+  playEndTime: string
+  linkExpireDate: string
+  nowTimestamp: number
+}) {
+  const playbackUrl = toSafeString(params.livePlaybackUrl).trim()
+  if (normalizeBinaryFlag(params.playType, 1) !== 1 || !playbackUrl) {
+    return ''
+  }
+
+  // 回放未就绪时不应切换到回放源
+  if (normalizeBinaryFlag(params.hasLivePlayback, 0) !== 1) {
+    return ''
+  }
+
+  const liveEndTimestamp = toCourseTimeTimestamp(params.playEndTime)
+  if (liveEndTimestamp > 0 && params.nowTimestamp >= liveEndTimestamp) {
+    return 'course-ended'
+  }
+
+  const liveStartTimestamp = toCourseTimeTimestamp(params.playStartTime)
+  const linkExpireTimestamp = dayjs(params.linkExpireDate).valueOf()
+  if (
+    liveStartTimestamp > 0
+    && params.nowTimestamp >= liveStartTimestamp
+    && linkExpireTimestamp > 0
+    && params.nowTimestamp >= linkExpireTimestamp
+  ) {
+    return 'live-link-expired'
+  }
+
+  return ''
+}
+
 const initSystemVar: JTLiveSystemVar = {
   maxResetCount: 3,
   canReset: false,
@@ -594,6 +640,17 @@ export function useLiveBootstrap() {
     const resolvedStatus = isMemberLoginBanned
       ? CourseStatusEnum.block
       : assignCourseStatus(resp.status, playStartTime, nowTimestamp)
+    const canUseMediaSource = resolvedStatus === CourseStatusEnum.success
+      || liveRoomConfigReactive.roleType !== RoleTypeEnum.Member
+    const playbackInitReason = resolvePlaybackInitReason({
+      playType: resp.playType,
+      hasLivePlayback: resp.hasLivePlayback,
+      livePlaybackUrl: resp.livePlaybackUrl,
+      playStartTime,
+      playEndTime,
+      linkExpireDate: toSafeString(resp.linkExpireDate),
+      nowTimestamp,
+    })
 
     liveCourseDetailReactive.id = toSafeString(resp.courseId || resp.id || courseId)
     liveCourseDetailReactive.title = toSafeString(resp.title)
@@ -614,32 +671,23 @@ export function useLiveBootstrap() {
     liveCourseDetailReactive.productPosition = normalizeBinaryFlag(resp.productPosition, 1)
     liveCourseDetailReactive.productShowTime = Number(resp.productShowTime || 5)
     liveCourseDetailReactive.status = resolvedStatus
-    liveCourseDetailReactive.mediaSrc = resolvedStatus === CourseStatusEnum.success
-      || liveRoomConfigReactive.roleType !== RoleTypeEnum.Member
+    liveCourseDetailReactive.mediaSrc = canUseMediaSource
       ? toSafeString(resp.playType === 0 ? resp.cdnMediaPath : resp.pullUrl)
       : ''
     liveCourseDetailReactive.playType = normalizeBinaryFlag(resp.playType, 1)
 
-    // ✅ 初始化时处理直播回放场景
-    // 如果是直播课程(playType === 1)且课程已结束，但有回放地址，则切换到回放模式
-    if (liveCourseDetailReactive.playType === 1
-      && liveCourseDetailReactive.hasLivePlayback === 1
-      && liveCourseDetailReactive.livePlaybackUrl) {
-      // 检查直播是否已结束（通过时间判断）
-      const endTimestamp = new Date(convertToISO8601CST(playEndTime)).getTime()
-      if (endTimestamp > 0 && nowTimestamp >= endTimestamp) {
-        console.log('[useLiveBootstrap] 直播已结束，初始化时切换到回放模式:', {
-          livePlaybackUrl: liveCourseDetailReactive.livePlaybackUrl,
-          endTime: playEndTime,
-          nowTime: new Date(nowTimestamp).toISOString(),
-        })
-        // 使用回放地址作为播放源
-        liveCourseDetailReactive.mediaSrc = liveCourseDetailReactive.livePlaybackUrl
-        // 回放模式视为录播（用于后续 isStreamCycleMode 计算）
-        liveCourseDetailReactive.playType = 0
-        // ✅ 设置回放模式配置
-        liveRoomConfigReactive.isStreamCycleMode = true
-      }
+    // 直播结束或直播流链接已过期时，如果回放地址已就绪，则初始化直接走回放源。
+    if (canUseMediaSource && playbackInitReason) {
+      console.log('[useLiveBootstrap] 初始化优先使用回放地址:', {
+        reason: playbackInitReason,
+        livePlaybackUrl: liveCourseDetailReactive.livePlaybackUrl,
+        linkExpireDate: resp.linkExpireDate,
+        endTime: playEndTime,
+        nowTime: new Date(nowTimestamp).toISOString(),
+      })
+      liveCourseDetailReactive.mediaSrc = liveCourseDetailReactive.livePlaybackUrl
+      liveCourseDetailReactive.playType = 0
+      liveRoomConfigReactive.isStreamCycleMode = true
     }
 
     liveCourseDetailReactive.playStartTime = toSafeString(playStartTime)
@@ -677,7 +725,15 @@ export function useLiveBootstrap() {
       }
     }
 
-    if (liveCourseDetailReactive.linkExpireDate && liveCourseDetailReactive.status === CourseStatusEnum.success) {
+    const isUsingLivePlayback = liveCourseDetailReactive.playType === 0
+      && liveCourseDetailReactive.hasLivePlayback === 1
+      && liveCourseDetailReactive.mediaSrc === liveCourseDetailReactive.livePlaybackUrl
+
+    if (
+      liveCourseDetailReactive.linkExpireDate
+      && liveCourseDetailReactive.status === CourseStatusEnum.success
+      && !isUsingLivePlayback
+    ) {
       const expireTimestamp = dayjs(liveCourseDetailReactive.linkExpireDate).valueOf()
       if (getDateAfterCalibration().valueOf() > expireTimestamp) {
         // 过期判断放在 watchSec 恢复之后，避免“已观看过”的用户被提前挡在状态页外。

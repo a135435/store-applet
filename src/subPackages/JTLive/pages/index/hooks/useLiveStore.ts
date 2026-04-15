@@ -34,7 +34,7 @@ import { RouteName } from '@/routes/enums/routeNameEnum'
 import { switchTab } from '@/routes/utils/navigateUtils'
 import { useEventBus } from '@/subPackages/JTLive/core/event/bus'
 import { ProductEvents } from '@/subPackages/JTLive/core/event/types'
-import type { LiveGoodsItem } from '@/subPackages/JTLive/services/api/product'
+import type { LiveGoodsItem, ProductAutoConfig, ShelfDownTip } from '@/subPackages/JTLive/services/api/product'
 import { queryLiveGoodsList, queryLiveRecommendGoods, resolveLiveGoodsIntegralType } from '@/subPackages/JTLive/services/api/product'
 import type { JTLiveCourseDetail, JTLiveSystemVar } from '@/subPackages/JTLive/types/room'
 import { globalTimerRegistry, TimerNamespace, type TimerId } from '@/subPackages/JTLive/core/utils/timers/registry'
@@ -79,6 +79,26 @@ function mergeGoodsPayload(payload?: Record<string, any> | null) {
     ...payload,
     ...(payload.customData || {}),
   }
+}
+
+// 仅用已定义字段覆盖旧值，避免推荐接口里的 undefined 把商品列表字段抹掉。
+function mergeDefinedValues<T extends Record<string, any>>(...sources: Array<Record<string, any> | null | undefined>) {
+  const merged: Record<string, any> = {}
+
+  sources.forEach((source) => {
+    if (!source || typeof source !== 'object') {
+      return
+    }
+
+    Object.keys(source).forEach((key) => {
+      const value = source[key]
+      if (value !== undefined) {
+        merged[key] = value
+      }
+    })
+  })
+
+  return merged as T
 }
 
 function hasReplayShelfRule(item?: Partial<LiveGoodsItem> | null) {
@@ -181,6 +201,11 @@ export function useLiveStore(
   let goodsReloadRunnerVersion = 0
   let goodsReloadPromise: Promise<void> | null = null
   let pendingGoodsReloadOptions: GoodsReloadOptions | null = null
+  // 伪直播时间线首次初始化时不触发上/下架弹层，避免进入页面即连续播报。
+  let hasInitializedReplayTimeline = false
+  // 用于判断伪直播推荐商品是否真的发生切换，避免同一商品重复弹推荐卡。
+  let lastReplayRecommendKey = ''
+  let replayRecommendSource: LiveGoodsItem | null = null
 
   // S2: 上下架弹窗频率限制（5 分钟内不重复播报）
   const POPUP_GAP_TIME = 5 * 60 * 1000
@@ -312,7 +337,7 @@ export function useLiveStore(
       await loadGoodsList(true)
 
       if (nextOptions?.refreshRecommend) {
-        await loadRecommendGoods(true)
+        await loadRecommendGoodsCompat(true)
       }
     })().finally(() => {
       if (goodsReloadRunnerVersion !== runnerVersion) {
@@ -380,6 +405,39 @@ export function useLiveStore(
   }
 
   /**
+   * 计算商品在伪直播时间线里的排序权重。
+   * @param item 商品数据，优先使用上架时间作为排序依据。
+   * @returns 权重值，值越大表示越接近当前时间线末端。
+   */
+  function resolveTimelineSortWeight(item?: Partial<LiveGoodsItem> | null) {
+    return Math.max(0, Number(toNumber(item?.productShelfTime) || 0))
+  }
+
+  /**
+   * 从一组商品里选出时间线位置最靠后的商品。
+   * @param items 候选商品列表，允许包含空值。
+   * @returns 当前时间线里最应优先展示/播报的商品。
+   */
+  function pickLatestTimelineGoods(items: Array<LiveGoodsItem | null | undefined>) {
+    let matchedGoods: LiveGoodsItem | null = null
+    let matchedWeight = -1
+
+    items.forEach((item) => {
+      if (!item) {
+        return
+      }
+
+      const weight = resolveTimelineSortWeight(item)
+      if (weight >= matchedWeight) {
+        matchedGoods = item
+        matchedWeight = weight
+      }
+    })
+
+    return matchedGoods
+  }
+
+  /**
    * 伪直播商品可见性：按时间线规则自动上下架。
    */
   function isReplayGoodsVisibleByTimeline(item: LiveGoodsItem) {
@@ -397,7 +455,7 @@ export function useLiveStore(
     const autoConfigs = item.productAutoConfigList
     if (Array.isArray(autoConfigs) && autoConfigs.length > 0) {
       const currentSeconds = resolveCurrentGoodsSeconds()
-      return autoConfigs.some((rule: Record<string, unknown>) => {
+      return autoConfigs.some((rule: ProductAutoConfig) => {
         const shelfTime = Math.max(0, Number(toNumber(rule.productShelfTime) || 0))
         if (currentSeconds < shelfTime) {
           return false
@@ -451,6 +509,134 @@ export function useLiveStore(
     return isReplayGoodsVisibleByTimeline(item)
   }
 
+  /**
+   * 解析商品的时间线规则列表（兼容数组结构与顶层字段）
+   */
+  function resolveItemRuleList(item: LiveGoodsItem): ProductAutoConfig[] {
+    if (Array.isArray(item.productAutoConfigList) && item.productAutoConfigList.length > 0) {
+      return item.productAutoConfigList
+    }
+
+    const ruleFields = [
+      'productShelfTime', 'productShelfDownTime', 'shelfDownType',
+      'isAutoShelf', 'isShelfDownTip', 'shelfDownTipTime',
+      'shelfDownTipType', 'shelfDownTipWord',
+    ] as const
+
+    const hasTopLevelRule = ruleFields.some((key) => {
+      const value = (item as any)[key]
+      return value !== undefined && value !== null && value !== ''
+    })
+
+    return hasTopLevelRule ? [item as unknown as ProductAutoConfig] : []
+  }
+
+  /**
+   * 解析商品在当前播放时刻真正生效的时间线规则。
+   * @param item 商品原始数据，可能同时包含顶层规则和 productAutoConfigList。
+   * @returns 合并当前生效规则后的商品；若当前时刻没有命中规则则返回 null。
+   */
+  function resolveReplayActiveRule(item: LiveGoodsItem) {
+    const ruleList = resolveItemRuleList(item)
+    if (!ruleList.length) {
+      return item
+    }
+
+    const currentSeconds = resolveCurrentGoodsSeconds()
+    let matchedRule: ProductAutoConfig | null = null
+    let matchedShelfTime = -1
+
+    ruleList.forEach((rule) => {
+      const shelfTime = Math.max(0, Number(toNumber(rule.productShelfTime) || 0))
+      if (currentSeconds < shelfTime) {
+        return
+      }
+
+      if (toNumber(rule.isAutoShelf) === 1) {
+        const downSeconds = resolveGoodsShelfDownSeconds(rule as unknown as LiveGoodsItem)
+        if (downSeconds != null && currentSeconds >= downSeconds) {
+          return
+        }
+      }
+
+      if (shelfTime >= matchedShelfTime) {
+        matchedRule = rule
+        matchedShelfTime = shelfTime
+      }
+    })
+
+    if (!matchedRule) {
+      return null
+    }
+
+    return normalizeLiveGoodsItem({
+      ...item,
+      ...matchedRule,
+    })
+  }
+
+  /**
+   * 计算录播模式下的下架提示信息
+   * @returns 提示信息对象，无提示时返回 null
+   */
+  function resolveShelfDownTipForItem(item: LiveGoodsItem): ShelfDownTip | null {
+    if (isLiveCourseMode.value) {
+      return null
+    }
+
+    const firstFinishStatus = liveCourseDetailReactive.courseFirstFinishStatus
+    if (firstFinishStatus === true || firstFinishStatus === 'true') {
+      return null
+    }
+
+    const ruleList = resolveItemRuleList(item)
+    if (!ruleList.length) {
+      return null
+    }
+
+    const currentSeconds = resolveCurrentGoodsSeconds()
+
+    // 匹配当前时间点生效的规则
+    const matchedRule = ruleList.find((rule: ProductAutoConfig) => {
+      const shelfTime = Math.max(0, Number(toNumber(rule.productShelfTime) || 0))
+      if (currentSeconds < shelfTime) return false
+
+      if (toNumber(rule.isAutoShelf) !== 1) return true
+
+      const downSeconds = resolveGoodsShelfDownSeconds(rule as unknown as LiveGoodsItem)
+      if (downSeconds == null) return true
+      return currentSeconds < downSeconds
+    })
+
+    if (!matchedRule) {
+      return null
+    }
+
+    // 仅自动上架 + 开启提示的规则才有下架提示
+    if (toNumber(matchedRule.isAutoShelf) !== 1 || toNumber(matchedRule.isShelfDownTip) !== 1) {
+      return null
+    }
+
+    const downTime = resolveGoodsShelfDownSeconds(matchedRule as unknown as LiveGoodsItem) || 0
+    const tipTimeSeconds = (Number(toNumber(matchedRule.shelfDownTipTime) || 0)) * 60
+    const downTimeTip = downTime - tipTimeSeconds
+
+    const isShowTip = currentSeconds >= downTimeTip && downTime > currentSeconds
+    const diffTime = downTime - currentSeconds
+    const tipMinutes = Math.floor(diffTime / 60) || 1
+
+    let tipText = ''
+    if (isShowTip) {
+      if (toNumber(matchedRule.shelfDownTipType) === 2) {
+        tipText = String(matchedRule.shelfDownTipWord || '')
+      } else {
+        tipText = `商品还有${tipMinutes}分钟下架，请尽快购买哦！`
+      }
+    }
+
+    return { isShowTip, tipTime: tipMinutes, tipText }
+  }
+
   // 推荐卡、商品详情弹层、上下架提示都依赖“当前可见商品”，因此每次时间线变化后都要同步一次。
   function syncTransientGoodsState() {
     if (storePopupDetailGoods.value) {
@@ -491,10 +677,165 @@ export function useLiveStore(
     }
   }
 
+  /**
+   * 在伪直播模式下按当前可见商品重新计算推荐商品。
+   * @returns 当前时刻最适合展示的推荐商品；无匹配时返回 null。
+   */
+  function resolveReplayRecommendGoods() {
+    if (isLiveCourseMode.value) {
+      return null
+    }
+
+    // 录播优先跟随后台显式配置的推荐商品，接口无结果时再回退到时间线里的 isRecommend。
+    const recommendFromSource = resolveReplayRecommendGoodsFromSource(replayRecommendSource)
+    if (recommendFromSource) {
+      return recommendFromSource
+    }
+
+    let matchedGoods: LiveGoodsItem | null = null
+    let matchedWeight = -1
+
+    allGoodsList.value.forEach((item) => {
+      if (toNumber(item.isRecommend) !== 1) {
+        return
+      }
+
+      const productId = resolveGoodsId(item)
+      if (!productId) {
+        return
+      }
+
+      const visibleGoods = findVisibleGoodsById(productId)
+      if (!visibleGoods) {
+        return
+      }
+
+      const activeRuleGoods = resolveReplayActiveRule(item)
+      const mergedGoods = normalizeLiveGoodsItem(mergeDefinedValues<LiveGoodsItem>(
+        visibleGoods,
+        activeRuleGoods,
+      ))
+
+      if (!mergedGoods) {
+        return
+      }
+
+      const weight = resolveTimelineSortWeight(mergedGoods)
+      if (weight >= matchedWeight) {
+        matchedGoods = mergedGoods
+        matchedWeight = weight
+      }
+    })
+
+    return matchedGoods
+  }
+
+  // 将推荐接口返回的商品与当前时间线生效规则合并，确保录播推荐既能命中指定商品，也不绕过上下架时间。
+  function resolveReplayRecommendGoodsFromSource(source?: LiveGoodsItem | null) {
+    const normalizedSource = normalizeLiveGoodsItem(source)
+    const productId = resolveGoodsId(normalizedSource)
+    if (!productId) {
+      return null
+    }
+
+    const visibleGoods = findVisibleGoodsById(productId)
+    if (!visibleGoods) {
+      return null
+    }
+
+    const sourceGoods = findGoodsById(productId) || visibleGoods
+    const activeRuleGoods = resolveReplayActiveRule(sourceGoods)
+    return normalizeLiveGoodsItem(mergeDefinedValues<LiveGoodsItem>(
+      visibleGoods,
+      activeRuleGoods,
+      normalizedSource,
+    ))
+  }
+
+  /**
+   * 生成伪直播推荐商品的唯一标识。
+   * @param item 推荐商品数据。
+   * @returns 由商品 ID 与时间线权重组成的 key，用于判断推荐卡是否需要重新弹出。
+   */
+  function resolveReplayRecommendKey(item?: LiveGoodsItem | null) {
+    const productId = resolveGoodsId(item)
+    if (!productId) {
+      return ''
+    }
+
+    return `${productId}:${resolveTimelineSortWeight(item)}`
+  }
+
+  /**
+   * 同步伪直播时间线衍生状态。
+   * @param previousVisibleItems 上一次可见商品列表，用于判断哪些商品刚上架/刚下架。
+   * @param nextVisibleItems 当前可见商品列表，用于刷新推荐商品与上/下架提示。
+   */
+  function syncReplayTimelineState(previousVisibleItems: LiveGoodsItem[], nextVisibleItems: LiveGoodsItem[]) {
+    const nextRecommendGoods = resolveReplayRecommendGoods()
+    const nextRecommendKey = resolveReplayRecommendKey(nextRecommendGoods)
+    const canEmitReplayTimelineEffects = hasInitializedReplayTimeline
+      && !(liveCourseDetailReactive.courseFirstFinishStatus === true || liveCourseDetailReactive.courseFirstFinishStatus === 'true')
+
+    recommendGoods.value = nextRecommendGoods
+    if (!nextRecommendGoods) {
+      hideRecommendGoodsCard()
+    }
+
+    if (canEmitReplayTimelineEffects) {
+      const previousIds = new Set(previousVisibleItems.map(item => resolveGoodsId(item)).filter(Boolean))
+      const nextIds = new Set(nextVisibleItems.map(item => resolveGoodsId(item)).filter(Boolean))
+
+      const upGoods = pickLatestTimelineGoods(
+        nextVisibleItems.filter(item => !previousIds.has(resolveGoodsId(item))),
+      )
+      const downGoods = pickLatestTimelineGoods(
+        previousVisibleItems.filter(item => !nextIds.has(resolveGoodsId(item))),
+      )
+
+      // 同一商品同时命中上架推送和推荐卡时，仅展示推荐卡，避免重复弹层
+      const upGoodsId = resolveGoodsId(upGoods)
+      const recommendGoodsId = resolveGoodsId(nextRecommendGoods)
+
+      if (upGoods && upGoodsId !== recommendGoodsId) {
+        presentGoodsPush(upGoods, 'up')
+      }
+      else if (downGoods) {
+        presentGoodsPush(downGoods, 'down')
+      }
+    }
+
+    if (nextRecommendGoods && nextRecommendKey !== lastReplayRecommendKey) {
+      presentRecommendGoods(nextRecommendGoods)
+    }
+
+    lastReplayRecommendKey = nextRecommendKey
+    hasInitializedReplayTimeline = true
+  }
+
+  /**
+   * 根据直播/伪直播规则重新计算当前可见商品，并同步所有依赖可见商品的临时 UI 状态。
+   */
   function applyGoodsVisibility() {
-    goodsList.value = allGoodsList.value.filter(item => isGoodsVisible(item))
-    hasReplayGoods.value = goodsList.value.length > 0
+    const previousVisibleItems = [...goodsList.value]
+    const visibleItems = allGoodsList.value.filter(item => isGoodsVisible(item))
+
+    // 录播模式注入下架提示数据，供 Card 组件直接读取
+    if (!isLiveCourseMode.value) {
+      goodsList.value = visibleItems.map(item => ({
+        ...item,
+        _shelfDownTip: resolveShelfDownTipForItem(item),
+      }))
+    } else {
+      goodsList.value = visibleItems
+    }
+
+    hasReplayGoods.value = visibleItems.length > 0
     syncTransientGoodsState()
+
+    if (!isLiveCourseMode.value) {
+      syncReplayTimelineState(previousVisibleItems, goodsList.value)
+    }
   }
 
   function syncGoodsListItem(item: LiveGoodsItem | null) {
@@ -708,6 +1049,7 @@ export function useLiveStore(
 
   async function loadRecommendGoods(force = false) {
     if (!canLoadGoods.value || !liveCourseDetailReactive.courseTplId) {
+      replayRecommendSource = null
       recommendGoods.value = null
       hideRecommendGoodsCard()
       return
@@ -718,6 +1060,7 @@ export function useLiveStore(
     }
 
     if (!showProductEntry.value) {
+      replayRecommendSource = null
       recommendGoods.value = null
       hideRecommendGoodsCard()
       return
@@ -745,15 +1088,21 @@ export function useLiveStore(
 
       const recommendFromApi = normalizeLiveGoodsItem(response)
       // 统一检查时间线可见性，避免接口虽返回推荐商品，但当前时刻其实还没到上架时间
-      const nextRecommendGoods = recommendFromApi
+      const matchedGoods = recommendFromApi
         ? findVisibleGoodsById(resolveGoodsId(recommendFromApi))
         : null
 
-      if (!nextRecommendGoods) {
+      if (!matchedGoods) {
         recommendGoods.value = null
         hideRecommendGoodsCard()
         return
       }
+
+      // 合并推荐API与商品列表数据：列表数据为基础，推荐API的 productShowTime 等字段覆盖补充
+      const nextRecommendGoods = normalizeLiveGoodsItem(mergeDefinedValues<LiveGoodsItem>(
+        matchedGoods,
+        recommendFromApi,
+      ))
 
       recommendGoods.value = nextRecommendGoods
       presentRecommendGoods(nextRecommendGoods)
@@ -763,6 +1112,69 @@ export function useLiveStore(
         return
       }
     }
+  }
+
+  // 统一兼容直播/录播推荐加载：直播保持原接口语义，录播改为“接口优先，时间线兜底”。
+  async function loadRecommendGoodsCompat(force = false) {
+    if (!isLiveCourseMode.value) {
+      if (!canLoadGoods.value || !liveCourseDetailReactive.courseTplId) {
+        replayRecommendSource = null
+        recommendGoods.value = null
+        hideRecommendGoodsCard()
+        return
+      }
+
+      if (!hasLoaded.value) {
+        await loadGoodsList(true)
+      }
+
+      if (!showProductEntry.value) {
+        replayRecommendSource = null
+        recommendGoods.value = null
+        hideRecommendGoodsCard()
+        return
+      }
+
+      if (!force && recommendGoods.value) {
+        return
+      }
+
+      const requestVersion = ++recommendGoodsRequestVersion
+
+      try {
+        const response = await queryLiveRecommendGoods(liveCourseDetailReactive.courseTplId)
+        if (requestVersion !== recommendGoodsRequestVersion) {
+          return
+        }
+
+        replayRecommendSource = normalizeLiveGoodsItem(response)
+      }
+      catch {
+        if (requestVersion !== recommendGoodsRequestVersion) {
+          return
+        }
+
+        replayRecommendSource = null
+      }
+
+      const replayRecommendGoods = resolveReplayRecommendGoods()
+      recommendGoods.value = replayRecommendGoods
+
+      if (!replayRecommendGoods) {
+        lastReplayRecommendKey = ''
+        hideRecommendGoodsCard()
+        return
+      }
+
+      const nextRecommendKey = resolveReplayRecommendKey(replayRecommendGoods)
+      if (nextRecommendKey !== lastReplayRecommendKey) {
+        presentRecommendGoods(replayRecommendGoods)
+      }
+      lastReplayRecommendKey = nextRecommendKey
+      return
+    }
+
+    await loadRecommendGoods(force)
   }
 
   function scheduleGoodsReload(options?: GoodsReloadOptions) {
@@ -865,6 +1277,9 @@ export function useLiveStore(
     // S2: 重置弹窗频率限制
     lastUpPopupTime = 0
     lastDownPopupTime = 0
+    hasInitializedReplayTimeline = false
+    lastReplayRecommendKey = ''
+    replayRecommendSource = null
 
     allGoodsList.value = []
     goodsList.value = []
@@ -990,9 +1405,13 @@ export function useLiveStore(
       void (async () => {
         await loadGoodsList(true)
 
-        if (Number(liveCourseDetailReactive.playType || 0) === 1) {
-          await loadRecommendGoods(true)
+        // 商品列表加载完成后统一补一次推荐初始化：
+        // 直播首屏避免漏掉后台推荐，录播首屏则优先尝试推荐接口并回退到时间线。
+        if (hasLoaded.value) {
+          await loadRecommendGoodsCompat(true)
         }
+
+        // // 直播场景保留首屏推荐商品初始化展示，避免后台已配置推荐商品但没有后续 IM 事件时首屏不展示。
       })()
     },
     { immediate: true },
@@ -1038,7 +1457,7 @@ export function useLiveStore(
     goodsPushMode,
     showGoodsPushPopup,
     loadGoodsList,
-    loadRecommendGoods,
+    loadRecommendGoods: loadRecommendGoodsCompat,
     openStorePopup,
     closeStorePopup,
     clearStorePopupDetailGoods,

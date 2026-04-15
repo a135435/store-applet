@@ -32,6 +32,8 @@ export interface OptionAdd {
   availStocks: number;
   price: number;
   upper: number;
+  // 直播间商品上下架状态，供单规格直购链路统一校验。
+  isPublish?: 0 | 1 | number | string;
   //积分
   exchangePoints: number;
   isIntegral: GoodsExistIntegralType;
@@ -39,7 +41,21 @@ export interface OptionAdd {
 export function useSkuBuy(skuInfo: Ref<OptionAdd>) {
   const isLoading = ref<boolean>(false);
   const cartNum = ref<number>(1);
+
+  /**
+   * 单规格直购前的统一校验。
+   * @param skuInfo 当前待下单的 SKU 信息，包含库存、上下架、限购等字段。
+   * @returns true 表示可以继续下单，false 表示当前需要拦截。
+   */
   const handleCheck = () => {
+    if (Number(skuInfo.value.isPublish ?? 1) === 0) {
+      uni.showToast({
+        title: `商品已下架！`,
+        icon: "none",
+        mask: true,
+      });
+      return false;
+    }
     if (!skuInfo.value.specId) {
       uni.showToast({
         title: `请选择规格！`,

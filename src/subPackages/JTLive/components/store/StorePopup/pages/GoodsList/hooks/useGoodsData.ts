@@ -305,6 +305,7 @@ export function useGoodsData(modal: Ref<any>, options: UseGoodsDataOptions = {})
    * 监听房间商品列表变化
    * - 当 loading 结束且有数据时同步
    */
+  // useLiveStore.applyGoodsVisibility 每次创建新数组，引用变化时浅比较即可触发，无需 deep
   watch(
     () => options.roomGoodsList?.value,
     (newList) => {
@@ -316,7 +317,6 @@ export function useGoodsData(modal: Ref<any>, options: UseGoodsDataOptions = {})
         syncRoomGoodsList();
       }
     },
-    { deep: true },
   );
 
   /**

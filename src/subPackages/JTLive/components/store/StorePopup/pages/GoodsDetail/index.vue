@@ -155,7 +155,7 @@
             </view>
             <view class="footer-box">
                 <van-button class="btn" round @click="handleShowModal('shop')" type="danger"
-                    custom-style="width:100%;" color="var(--error-color-gradient)" :disabled="false">{{ btnText
+                    custom-style="width:100%;" color="var(--error-color-gradient)" :disabled="isGoodsActionDisabled">{{ btnText
                     }}</van-button>
             </view>
         </view>
@@ -197,10 +197,12 @@ import "@/static/css/quill.snow.css"
 import { StorePageEnum, GoodsType, GoodsExistIntegralEnum, MediaTypeEnum } from "@/enum/goodsTypeEnum";
 import { useGoodsInfo, useCart,useCureInfo,usePreview } from "./hooks"
 import type { PageNums } from "../../types";
+import { useLiveRoomPageContext } from "@/subPackages/JTLive/pages/index/hooks/useLiveRoomPageContext";
 
 import { useSystemStoreWithoutSetup } from "@/stores/modules/system";
 
 const systemStore = useSystemStoreWithoutSetup();
+const pageContext = useLiveRoomPageContext()
 
 const props = withDefaults(defineProps<{
     pageParams: any,
@@ -220,6 +222,16 @@ const { handleSave, curSku, curGoodsInfo, discountPrice, isExistActivePrice, sku
 const { tagList, expressTagList, showExpressTip } = useCureInfo(tempGoodsInfo, curGoodsInfo)
 const { handleIntegralSaveOnly, handleSaveOnly } = useSkuBuy(skuInfo)
 const { showPreview, handleSwiperChange, handlePreview, playVideo, goodsVideoRef, previewList, curSwiperStatus, videoPlayStatus, closePreview } = usePreview(productImgDTOList)
+// 直播页上下文里的商品列表是“当前房间真实可买商品”的唯一来源。
+const roomGoodsList = computed<any[]>(() => pageContext.goodsList.value || [])
+// 房间商品还在同步时，详情页不应提前把商品判成下架。
+const isRoomGoodsPendingSync = computed(() => {
+    return pageContext.isStoreLoading.value && roomGoodsList.value.length === 0
+})
+// 统一控制详情页购买入口的禁用态：同步中或已下架都不可操作。
+const isGoodsActionDisabled = computed(() => {
+    return isRoomGoodsPendingSync.value || Number(tempGoodsInfo.value?.isPublish ?? 1) === 0
+})
 const containerStyle = computed<StyleValue>(() => {
     let result: StyleValue = {};
     if (isExistActivePrice.value) {
@@ -238,8 +250,33 @@ const handleRefresh = (info: any) => {
     emits('pushRouteStock', StorePageEnum.GOODSDETAIL)
     emits('update:curPage', StorePageEnum.CONFIRMORDER)
 }
+
+/**
+ * 校验详情页当前商品是否允许继续操作。
+ * @returns true 表示允许打开 SKU/继续购买；false 表示当前应拦截。
+ */
+const ensureGoodsActionAvailable = () => {
+    if (isRoomGoodsPendingSync.value) {
+        uni.showToast({
+            title: '商品信息同步中',
+            icon: 'none',
+        })
+        return false
+    }
+    if (Number(tempGoodsInfo.value?.isPublish ?? 1) === 0) {
+        uni.showToast({
+            title: '商品已下架！',
+            icon: 'none',
+        })
+        return false
+    }
+    return true
+}
 //单规格立即下单
 const handleClick = () => {
+    if (!ensureGoodsActionAvailable()) {
+        return
+    }
     if (!skuList.value.length) {
         return
     }
@@ -264,6 +301,8 @@ const handleClick = () => {
         price: _sku.price,
         availStocks: _sku.availStocks,
         upper: _sku.upper,
+        // 透传直播间上下架状态，供 useSkuBuy 做统一兜底校验。
+        isPublish: tempGoodsInfo.value.isPublish,
         isDeleted: _sku.isDeleted,
         isIntegral: existIntegral,
         exchangePoints: _sku.exchangePoints || 0,
@@ -275,6 +314,9 @@ const handleClick = () => {
 const handleShowModal = (type: 'sku' | 'shop') => {
     switch (type) {
         case 'sku':
+            if (!ensureGoodsActionAvailable()) {
+                return
+            }
             if (existIntegral.value == GoodsExistIntegralEnum.Exist) {
                 showIntegralModal.value = true
                 return
@@ -293,6 +335,42 @@ const changeSku = (item: any) => {
     curSku.value = item.id;
 };
 
+/**
+ * 用房间当前可见商品列表回写详情商品的上下架状态。
+ * 商品已经离开房间可见列表时，详情页同步改为下架，并关闭相关购买弹层。
+ */
+function syncRoomGoodsPublishState() {
+    const currentId = String(detailId.value || '')
+    if (!currentId || !tempGoodsInfo.value) {
+        return
+    }
+
+    if (isRoomGoodsPendingSync.value) {
+        return
+    }
+
+    const matchedRoomGoods = roomGoodsList.value.find((item: any) => {
+        return String(item?.productId || item?.id || '') === currentId
+    })
+
+    if (!matchedRoomGoods) {
+        if (tempGoodsInfo.value.isPublish !== 0) {
+            tempGoodsInfo.value = {
+                ...tempGoodsInfo.value,
+                isPublish: 0,
+            }
+        }
+        showSku.value = false
+        showIntegralModal.value = false
+        return
+    }
+
+    tempGoodsInfo.value = {
+        ...tempGoodsInfo.value,
+        isPublish: matchedRoomGoods.isPublish ?? tempGoodsInfo.value.isPublish,
+    }
+}
+
 //监听id变化
 watch(() => props.pageParams, (val) => {
     detailId.value = isObject(val) ? val?.id : val
@@ -306,10 +384,29 @@ watch(() => props.pageParams, (val) => {
         // setSkuInfo(val?.specId)
         curSku.value = ''
         setMinSkuData()
+        syncRoomGoodsPublishState()
     })
 }, {
     immediate: true
 })
+
+// useLiveStore.applyGoodsVisibility 每次创建新数组，引用变化即可触发
+watch(
+    () => pageContext.goodsList.value,
+    () => {
+        syncRoomGoodsPublishState()
+    }
+)
+
+watch(
+    () => pageContext.isStoreLoading.value,
+    (loading) => {
+        if (!loading) {
+            // 房间商品同步完成后再做一次回写，避免详情页初始阶段误判下架。
+            syncRoomGoodsPublishState()
+        }
+    }
+)
 </script>
 
 <style scoped lang="scss">

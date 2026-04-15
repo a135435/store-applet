@@ -10,9 +10,10 @@
 		</view>
 	</view>
 	<view class="countDownHB">
+		<!-- 兼容仅有完播积分的场景，入口仍按积分奖励入口展示 -->
 		<view
 			class="hb-icon"
-      v-if="isHBShow && (Number(currentHb?.point > 0 ) || Number(currentHb?.completePoint > 0))"
+      v-if="isHBShow && (Number(currentHb?.point || 0) > 0 || Number(currentHb?.completePoint || 0) > 0)"
 			:style="countDownPointIconStyle">
 			<view class="down-icon-wrapper">
 				<img :src="CountDownPoint" alt="" class="point-down-icon" @click="()=>{
