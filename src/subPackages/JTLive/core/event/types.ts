@@ -101,6 +101,8 @@ export enum LiveEvents {
   STREAM_END = 'live:stream-end',
   /** 直播回放已生成 */
   PLAYBACK_READY = 'live:playback-ready',
+  /** 回放数据刷新完成（商品/优惠券等需主动 reload） */
+  PLAYBACK_REFRESHED = 'live:playback-refreshed',
   /** 播放器重试 */
   PLAYER_RETRY = 'player:retry',
 }
@@ -256,6 +258,7 @@ export interface LiveCoreEventMap {
   [LiveEvents.STREAM_START]: void
   [LiveEvents.STREAM_END]: void
   [LiveEvents.PLAYBACK_READY]: { playbackUrl: string, data: any }
+  [LiveEvents.PLAYBACK_REFRESHED]: void
   [LiveEvents.PLAYER_RETRY]: { retryCount: number }
 
   // 房间模块事件

@@ -186,6 +186,16 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     { immediate: true },
   )
 
+  // 直播→回放切换时课程 ID 不变，需额外监听 hasLivePlayback 以重置预热
+  watch(
+    () => liveCourseDetailReactive.hasLivePlayback,
+    (newVal, oldVal) => {
+      if (newVal !== oldVal && oldVal !== undefined) {
+        hasPlaybackWarmupPassed.value = false
+      }
+    },
+  )
+
   watch(
     () => liveRedPacket.showRedPacketPopup.value,
     (value) => {

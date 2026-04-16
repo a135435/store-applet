@@ -275,6 +275,7 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
 
   function handlePlay() {
     playerStore.updatePlayState(PlayerStatus.PLAYING)
+    clearBufferTimeout()
     handlePlayerPlay()
   }
 
@@ -283,9 +284,35 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
     handlePlayerPause()
   }
 
+  /** 缓冲超时定时器 ID（弱网环境下超过阈值后暂停计时，避免观看时长虚高） */
+  let bufferTimeoutId: ReturnType<typeof setTimeout> | null = null
+
+  /**
+   * 播放器缓冲事件处理。
+   *
+   * @description
+   * 更新 UI 状态为 LOADING，但不立即暂停计时器——
+   * 短暂缓冲是正常行为，恢复后播放器会继续播放。
+   * 若缓冲超过阈值（3秒），则暂停计时器防止观看时长虚高。
+   * 播放恢复时由 handlePlay 清除超时定时器。
+   */
   function handleWaiting() {
     playerStore.updatePlayState(PlayerStatus.LOADING)
-    handlePlayerPause()
+    // 缓冲超过 3 秒后暂停计时，避免弱网环境下观看时长虚高
+    if (!bufferTimeoutId) {
+      bufferTimeoutId = setTimeout(() => {
+        bufferTimeoutId = null
+        handlePlayerPause()
+      }, 3000)
+    }
+  }
+
+  /** 清除缓冲超时定时器（播放恢复时调用） */
+  function clearBufferTimeout() {
+    if (bufferTimeoutId) {
+      clearTimeout(bufferTimeoutId)
+      bufferTimeoutId = null
+    }
   }
 
   function handleEnded() {
@@ -346,6 +373,7 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
     switch (code) {
       case 2007:
         playerStore.updatePlayState(PlayerStatus.PLAYING)
+        clearBufferTimeout()
         handlePlayerPlay()
         break
       case 2006:
@@ -354,6 +382,8 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
         break
       case 2003:
         playerStore.updatePlayState(PlayerStatus.LOADING)
+        // 断流重连进入加载态时恢复计时器，避免倒计时冻结
+        handlePlayerPlay()
         break
       case 2004:
         playerStore.updatePlayState(PlayerStatus.ENDED)
@@ -361,6 +391,7 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
         break
       case 2008:
         playerStore.updatePlayState(PlayerStatus.PLAYING)
+        clearBufferTimeout()
         handlePlayerPlay()
         break
     }

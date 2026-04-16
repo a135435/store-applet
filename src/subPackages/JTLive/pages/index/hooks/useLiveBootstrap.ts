@@ -108,7 +108,9 @@ function resolvePlaybackInitReason(params: {
     return 'live-link-expired'
   }
 
-  return ''
+  // 直播回放已就绪：服务端标记 hasLivePlayback=1 表示回放地址可用，
+  // 此时优先使用回放源，避免直播流不可用导致播放失败。
+  return 'playback-ready'
 }
 
 const initSystemVar: JTLiveSystemVar = {
@@ -653,23 +655,9 @@ export function useLiveBootstrap() {
     })
 
     liveCourseDetailReactive.id = toSafeString(resp.courseId || resp.id || courseId)
-    liveCourseDetailReactive.title = toSafeString(resp.title)
-    liveCourseDetailReactive.shareName = toSafeString(resp.shareName || '课程介绍')
-    liveCourseDetailReactive.img = toSafeString(resp.img)
-    liveCourseDetailReactive.shareDesc = toSafeString(resp.shareDesc)
-    liveCourseDetailReactive.isCorrect = !!resp.isCorrect
-    liveCourseDetailReactive.questionList = normalizeQuestionList(resp.appletQuestionDtos)
-    liveCourseDetailReactive.isOpenCoupon = Number(resp.isOpenCoupon ?? 0) as 0 | 1
-    liveCourseDetailReactive.hasLivePlayback = (resp.playType === 1 && resp.livePlaybackUrl) ? 1 : 0
-    liveCourseDetailReactive.livePlaybackUrl = toSafeString(resp.livePlaybackUrl)
-    liveCourseDetailReactive.frontSignIn = Number(resp.frontSignIn ?? 0) as 0 | 1
-    liveCourseDetailReactive.frontRandomSignInCount = Number(resp.frontRandomSignInCount || 0)
-    liveCourseDetailReactive.frontPopUpSignInCount = Number(resp.frontPopUpSignInCount || 0)
-    liveCourseDetailReactive.frontNowSignInCount = Number(resp.frontNowSignInCount || 0)
-    liveCourseDetailReactive.isShowProduct = normalizeBinaryFlag(resp.isShowProduct, 1)
-    liveCourseDetailReactive.productSwitch = normalizeBinaryFlag(resp.productSwitch, 0)
-    liveCourseDetailReactive.productPosition = normalizeBinaryFlag(resp.productPosition, 1)
-    liveCourseDetailReactive.productShowTime = Number(resp.productShowTime || 5)
+    // 公共字段映射（课程详情 + 房间配置）
+    applyCourseDetailFromResp(resp)
+    // 初始化阶段独有的字段（status / mediaSrc / playType 不走公共映射）
     liveCourseDetailReactive.status = resolvedStatus
     liveCourseDetailReactive.mediaSrc = canUseMediaSource
       ? toSafeString(resp.playType === 0 ? resp.cdnMediaPath : resp.pullUrl)
@@ -686,31 +674,14 @@ export function useLiveBootstrap() {
         nowTime: new Date(nowTimestamp).toISOString(),
       })
       liveCourseDetailReactive.mediaSrc = liveCourseDetailReactive.livePlaybackUrl
-      liveCourseDetailReactive.playType = 0
+      // playType 由服务端决定，客户端不应修改
       liveRoomConfigReactive.isStreamCycleMode = true
     }
 
-    liveCourseDetailReactive.playStartTime = toSafeString(playStartTime)
-    liveCourseDetailReactive.playEndTime = toSafeString(playEndTime)
-    liveCourseDetailReactive.duration = Number(resp.seconds || 0)
-    liveCourseDetailReactive.answerCount = Number(resp.answerCount ?? -1)
-    liveCourseDetailReactive.dealerId = toSafeString(resp.dealerId)
-    liveCourseDetailReactive.groupMgrId = toSafeString(resp.groupMgrId || socialUserStore.userInfo?.groupMgrId)
-    liveCourseDetailReactive.gmName = toSafeString(resp.gmName)
-    liveCourseDetailReactive.linkExpireDate = toSafeString(resp.linkExpireDate)
-    liveCourseDetailReactive.studioOperateInfoId = toSafeString(resp.studioOperateInfoId)
-    liveCourseDetailReactive.studioOperateInfoDTO = normalizeManagementInfo(resp.studioOperateInfoDTO)
-    liveCourseDetailReactive.shareId = toSafeString(resp.shareId)
-    liveCourseDetailReactive.courseTplId = toSafeString(resp.courseTplId)
-    liveCourseDetailReactive.exclusiveLinkUrl = toSafeString(resp.exclusiveLinkUrl)
-    liveCourseDetailReactive.imGroupId = toSafeString(resp.imGroupId || '0')
-    liveCourseDetailReactive.isMute = !!resp.isMute
-    liveCourseDetailReactive.isCloudStream = !!resp.isCloudStream
-    liveCourseDetailReactive.questionTriggerSeconds = resolveQuestionTriggerSeconds(resp)
-    liveCourseDetailReactive.completionTime = Number(resp.completionTime || 0)
-    liveCourseDetailReactive.videoEntityId = toSafeString(resp.videoEntityId)
-    liveCourseDetailReactive.videoCode = `${liveCourseDetailReactive.id}${liveCourseDetailReactive.videoEntityId}`
-    liveCourseDetailReactive.lastPosition = Number(resp.lastPositionSeconds || 0)
+    // 初始化阶段独有的后处理：groupMgrId 回退到用户信息
+    if (!liveCourseDetailReactive.groupMgrId) {
+      liveCourseDetailReactive.groupMgrId = toSafeString(socialUserStore.userInfo?.groupMgrId)
+    }
 
     if (liveRoomConfigReactive.roleType === RoleTypeEnum.Member && liveRoomConfigReactive.userId) {
       try {
@@ -725,8 +696,7 @@ export function useLiveBootstrap() {
       }
     }
 
-    const isUsingLivePlayback = liveCourseDetailReactive.playType === 0
-      && liveCourseDetailReactive.hasLivePlayback === 1
+    const isUsingLivePlayback = liveCourseDetailReactive.hasLivePlayback === 1
       && liveCourseDetailReactive.mediaSrc === liveCourseDetailReactive.livePlaybackUrl
 
     if (
@@ -752,21 +722,9 @@ export function useLiveBootstrap() {
       }
     }
 
-    liveRoomConfigReactive.roomStyle = Number(resp.frontStyle ?? RoomStyleEnum.stream) as RoomStyleEnum
-    liveRoomConfigReactive.enableComment = Number(resp.frontSupportReview ?? 1) as 0 | 1
-    liveRoomConfigReactive.displayCourseDetail = Number(resp.frontShowSummary ?? 0) as 0 | 1
-    liveRoomConfigReactive.frontSupportShareTop = Number(resp.frontSupportShareTop ?? 0) as 0 | 1
-    liveRoomConfigReactive.commentMaxLength = Number(resp.frontReviewWords || 50)
-    liveRoomConfigReactive.enablePause = Number(resp.frontPause ?? 0) as 0 | 1
-    liveRoomConfigReactive.displayProgress = Number(resp.frontProcess ?? 0) as 0 | 1
-    liveRoomConfigReactive.autoPlay = Number(resp.frontAutoplay ?? 1) as 0 | 1
-    liveRoomConfigReactive.periodPercent = Number(resp.periodPercent || 100)
-    liveRoomConfigReactive.isLiveCycle = Number(resp.isLiveCycle || 0) as 0 | 1
-    liveRoomConfigReactive.intervalTime = Number(resp.periodInterval ?? 600)
-
     // ✅ isStreamCycleMode 计算逻辑：
-    // 1. 直播回放模式：已在前面设置（直播已结束时）
-    // 2. 录播伪直播模式：playType === 0 + stream风格 + isLiveCycle === 1
+    // 1. 直播回放模式：已在前面的 playbackInitReason 分支设置（直播已结束时）
+    // 2. 录播/伪直播模式：playType === 0 + stream风格 + isLiveCycle === 1
     // 如果前面已设置为 true（回放模式），则不再覆盖
     if (!liveRoomConfigReactive.isStreamCycleMode) {
       liveRoomConfigReactive.isStreamCycleMode = liveCourseDetailReactive.playType === 0
@@ -779,12 +737,144 @@ export function useLiveBootstrap() {
   }
 
   /**
+   * 将后端课程详情响应映射到前端响应式对象。
+   *
+   * @description
+   * 被 loadLiveDetail（初始化）和 refreshLiveDetailForPlayback（回放刷新）共用，
+   * 通过 options 控制哪些字段需要跳过或覆盖。
+   *
+   * @param resp 后端课程详情原始数据
+   * @param options.skipPlaybackFields 跳过 mediaSrc/playType/status（回放刷新时由 applyPlaybackState 统一处理）
+   * @param options.skipProductFields 跳过 productSwitch/isShowProduct/isOpenCoupon（回放期间保持直播时的开关状态）
+   * @param options.forcePlayback 强制使用 IM 事件携带的回放地址（overrides.hasLivePlayback=1, livePlaybackUrl）
+   */
+  function applyCourseDetailFromResp(
+    resp: Record<string, any>,
+    options?: {
+      skipPlaybackFields?: boolean
+      skipProductFields?: boolean
+      forcePlayback?: { playbackUrl: string }
+    },
+  ) {
+    const playStartTime = resp.playType === 0 ? resp.playStartTime : resp.liveStreamingStart
+    const playEndTime = resp.playType === 0 ? resp.playEndTime : resp.liveStreamingEnd
+
+    // 课程基本信息
+    liveCourseDetailReactive.title = toSafeString(resp.title)
+    liveCourseDetailReactive.shareName = toSafeString(resp.shareName || '课程介绍')
+    liveCourseDetailReactive.img = toSafeString(resp.img)
+    liveCourseDetailReactive.shareDesc = toSafeString(resp.shareDesc)
+    liveCourseDetailReactive.isCorrect = !!resp.isCorrect
+    liveCourseDetailReactive.questionList = normalizeQuestionList(resp.appletQuestionDtos)
+    liveCourseDetailReactive.frontSignIn = Number(resp.frontSignIn ?? 0) as 0 | 1
+    liveCourseDetailReactive.frontRandomSignInCount = Number(resp.frontRandomSignInCount || 0)
+    liveCourseDetailReactive.frontPopUpSignInCount = Number(resp.frontPopUpSignInCount || 0)
+    liveCourseDetailReactive.frontNowSignInCount = Number(resp.frontNowSignInCount || 0)
+    liveCourseDetailReactive.productPosition = normalizeBinaryFlag(resp.productPosition, 1)
+    liveCourseDetailReactive.productShowTime = Number(resp.productShowTime || 5)
+    liveCourseDetailReactive.playStartTime = toSafeString(playStartTime)
+    liveCourseDetailReactive.playEndTime = toSafeString(playEndTime)
+    // 时长/答题次数等关键字段：仅在后端返回有效值时覆盖，防止回放接口数据缺失清空原有值
+    const newDuration = Number(resp.seconds || 0)
+    if (newDuration > 0) {
+      liveCourseDetailReactive.duration = newDuration
+    }
+    liveCourseDetailReactive.answerCount = Number(resp.answerCount ?? -1)
+    liveCourseDetailReactive.dealerId = toSafeString(resp.dealerId)
+    liveCourseDetailReactive.groupMgrId = toSafeString(resp.groupMgrId)
+    liveCourseDetailReactive.gmName = toSafeString(resp.gmName)
+    liveCourseDetailReactive.linkExpireDate = toSafeString(resp.linkExpireDate)
+    liveCourseDetailReactive.studioOperateInfoId = toSafeString(resp.studioOperateInfoId)
+    liveCourseDetailReactive.studioOperateInfoDTO = normalizeManagementInfo(resp.studioOperateInfoDTO)
+    liveCourseDetailReactive.shareId = toSafeString(resp.shareId)
+    // 身份标识字段：仅在后端返回有效值时覆盖，防止回放接口返回空值导致功能入口丢失
+    const newCourseTplId = toSafeString(resp.courseTplId)
+    if (newCourseTplId) {
+      liveCourseDetailReactive.courseTplId = newCourseTplId
+    }
+    liveCourseDetailReactive.exclusiveLinkUrl = toSafeString(resp.exclusiveLinkUrl)
+    const newImGroupId = toSafeString(resp.imGroupId || '')
+    if (newImGroupId) {
+      liveCourseDetailReactive.imGroupId = newImGroupId
+    }
+    liveCourseDetailReactive.isMute = !!resp.isMute
+    liveCourseDetailReactive.isCloudStream = !!resp.isCloudStream
+    liveCourseDetailReactive.questionTriggerSeconds = resolveQuestionTriggerSeconds(resp)
+    liveCourseDetailReactive.completionTime = Number(resp.completionTime || 0)
+    liveCourseDetailReactive.videoEntityId = toSafeString(resp.videoEntityId)
+    liveCourseDetailReactive.videoCode = `${liveCourseDetailReactive.id}${liveCourseDetailReactive.videoEntityId}`
+    liveCourseDetailReactive.lastPosition = Number(resp.lastPositionSeconds || 0)
+
+    // 商品/优惠券开关（回放期间可选跳过，保持直播时状态）
+    if (!options?.skipProductFields) {
+      liveCourseDetailReactive.isOpenCoupon = Number(resp.isOpenCoupon ?? 0) as 0 | 1
+      liveCourseDetailReactive.isShowProduct = normalizeBinaryFlag(resp.isShowProduct, 1)
+      liveCourseDetailReactive.productSwitch = normalizeBinaryFlag(resp.productSwitch, 0)
+    }
+
+    // 播放状态相关字段（回放刷新时由 applyPlaybackState 统一处理，可选跳过）
+    if (!options?.skipPlaybackFields) {
+      liveCourseDetailReactive.hasLivePlayback = (resp.playType === 1 && resp.livePlaybackUrl) ? 1 : 0
+      liveCourseDetailReactive.livePlaybackUrl = toSafeString(resp.livePlaybackUrl)
+    }
+
+    // 强制使用 IM 事件携带的回放地址（覆盖上方计算结果）
+    if (options?.forcePlayback) {
+      liveCourseDetailReactive.hasLivePlayback = 1
+      liveCourseDetailReactive.livePlaybackUrl = options.forcePlayback.playbackUrl
+    }
+
+    // 房间配置
+    liveRoomConfigReactive.roomStyle = Number(resp.frontStyle ?? RoomStyleEnum.stream) as RoomStyleEnum
+    liveRoomConfigReactive.enableComment = Number(resp.frontSupportReview ?? 1) as 0 | 1
+    liveRoomConfigReactive.displayCourseDetail = Number(resp.frontShowSummary ?? 0) as 0 | 1
+    liveRoomConfigReactive.frontSupportShareTop = Number(resp.frontSupportShareTop ?? 0) as 0 | 1
+    liveRoomConfigReactive.commentMaxLength = Number(resp.frontReviewWords || 50)
+    liveRoomConfigReactive.enablePause = Number(resp.frontPause ?? 0) as 0 | 1
+    liveRoomConfigReactive.displayProgress = Number(resp.frontProcess ?? 0) as 0 | 1
+    liveRoomConfigReactive.autoPlay = Number(resp.frontAutoplay ?? 1) as 0 | 1
+    liveRoomConfigReactive.periodPercent = Number(resp.periodPercent || 100)
+    liveRoomConfigReactive.isLiveCycle = Number(resp.isLiveCycle || 0) as 0 | 1
+    liveRoomConfigReactive.intervalTime = Number(resp.periodInterval ?? 600)
+  }
+
+  /**
    * 在页面退出或重试前重置 bootstrap 阶段的响应式状态。
    */
   function resetBootstrapState() {
     Object.assign(liveSystemVarReactive, initSystemVar)
     Object.assign(liveRoomConfigReactive, initRoomConfig)
     Object.assign(liveCourseDetailReactive, initCourseDetail)
+  }
+
+  /**
+   * 收到 IM 回放事件后，重新拉取课程详情刷新响应式状态。
+   *
+   * @description
+   * 与 loadLiveDetail 的区别：
+   * - 跳过：getWatchSeconds / checkMemberLoginBan / refreshCurrentUserIfNeeded / 系统变量
+   * - 跳过：mediaSrc / playType / status（由 applyPlaybackState 统一处理）
+   * - 跳过：productSwitch / isShowProduct / isOpenCoupon（回放期间保持直播时的功能开关状态）
+   * - 强制：hasLivePlayback = 1，livePlaybackUrl 使用 IM 事件携带的 URL
+   */
+  async function refreshLiveDetailForPlayback(courseId: string, playbackUrlFromIM: string): Promise<void> {
+    const rawData: Record<string, any> = await getLiveDetail(courseId)
+    const resp = rawData?.data || {}
+
+    calcDiff(Number(rawData?.timestamp || Date.now()))
+
+    applyCourseDetailFromResp(resp, {
+      skipPlaybackFields: true,
+      skipProductFields: true,
+      forcePlayback: { playbackUrl: playbackUrlFromIM },
+    })
+
+    console.log('[useLiveBootstrap] 回放数据刷新完成:', {
+      courseId,
+      playbackUrl: playbackUrlFromIM,
+      duration: liveCourseDetailReactive.duration,
+      productSwitch: liveCourseDetailReactive.productSwitch,
+    })
   }
 
   return {
@@ -794,6 +884,7 @@ export function useLiveBootstrap() {
     initSystemVar,
     resolveInitParams,
     loadLiveDetail,
+    refreshLiveDetailForPlayback,
     resetBootstrapState,
   }
 }

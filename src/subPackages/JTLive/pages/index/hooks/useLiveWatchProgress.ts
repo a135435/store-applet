@@ -73,6 +73,8 @@ function toTimestamp(value: string) {
 }
 
 const PROGRESS_CACHE_FLUSH_INTERVAL = 15 * 1000
+/** Watchdog 检测间隔：定时器应在运行但实际停滞时的自动恢复周期 */
+const WATCHDOG_INTERVAL = 5 * 1000
 
 export function useLiveWatchProgress() {
   const userStore = useUserStoreWithoutSetup()
@@ -83,6 +85,16 @@ export function useLiveWatchProgress() {
   const isWatchedStorage = createCacheStorage(CacheConfig.IsWatched)
   const stateCacheStorage = createCacheStorage(CacheConfig.State)
 
+  /**
+   * 判断当前是否为"回放类"模式（录播 或 直播回放）。
+   * 这类模式下进度由 timeupdate 事件驱动，tick 仅累加上报计时。
+   */
+  function isPlaybackLikeMode(): boolean {
+    if (!courseDetail) return false
+    return courseDetail.playType === 0
+      || (courseDetail.playType === 1 && courseDetail.hasLivePlayback === 1)
+  }
+
   const watchedSeconds = ref(0)
   const isMediaCompleted = ref(false)
 
@@ -90,6 +102,7 @@ export function useLiveWatchProgress() {
   let roomConfig: JTLiveRoomConfig | null = null
   let timer: TimerId | null = null
   let progressCacheTimer: TimerId | null = null
+  let watchdogTimer: TimerId | null = null
   let isPlaying = false
   let lastTickTimestamp = 0
   let pendingReportSeconds = 0
@@ -114,6 +127,34 @@ export function useLiveWatchProgress() {
     if (progressCacheTimer) {
       globalTimerRegistry.clearTimeout(progressCacheTimer)
       progressCacheTimer = null
+    }
+  }
+
+  /**
+   * 启动看护定时器：定期检测 isPlaying=true 但 timer 停滞的异常状态，
+   * 自动恢复计时器，防止倒计时因事件丢失而永久冻结。
+   */
+  function startWatchdog() {
+    if (watchdogTimer) return
+
+    watchdogTimer = globalTimerRegistry.setInterval(
+      TimerNamespace.ROOM,
+      () => {
+        if (isPlaying && !timer) {
+          console.warn('[useLiveWatchProgress] Watchdog 检测到 timer 停滞，自动恢复')
+          lastTickTimestamp = getDateAfterCalibration().getTime()
+          startTimer()
+        }
+      },
+      WATCHDOG_INTERVAL,
+      'LiveWatchProgress - watchdog',
+    )
+  }
+
+  function stopWatchdog() {
+    if (watchdogTimer) {
+      globalTimerRegistry.clearInterval(watchdogTimer)
+      watchdogTimer = null
     }
   }
 
@@ -269,6 +310,7 @@ export function useLiveWatchProgress() {
 
     syncProgressCache(true)
     syncCompletionState()
+    startWatchdog()
     if (baseWatchedSeconds > 0) {
       markAsWatched()
     }
@@ -365,8 +407,8 @@ export function useLiveWatchProgress() {
 
     lastTickTimestamp = nowTimestamp
 
-    // 录播模式：只累加上报计时，进度由 handleTimeUpdate 的 timeupdate 事件控制
-    if (courseDetail.playType === 0) {
+    // 录播模式和直播回放模式：只累加上报计时，进度由 handleTimeUpdate 的 timeupdate 事件控制
+    if (isPlaybackLikeMode()) {
       pendingReportSeconds += diffSeconds
       syncCompletionState()
       if (pendingReportSeconds >= Math.max(1, roomConfig.ongoingTimeSecond)) {
@@ -375,7 +417,7 @@ export function useLiveWatchProgress() {
       return
     }
 
-    // 直播模式：正常累加进度和上报计时
+    // 真直播模式：正常累加进度和上报计时
     sessionWatchedSeconds += diffSeconds
     pendingReportSeconds += diffSeconds
     watchedSeconds.value = baseWatchedSeconds + sessionWatchedSeconds
@@ -516,6 +558,7 @@ export function useLiveWatchProgress() {
     console.log('[useLiveWatchProgress] 页面隐藏，暂停计时')
     tick()
     stopTimer()
+    stopWatchdog()
     syncProgressCache(true)
     void pushVideoProcess(true)
   }
@@ -532,6 +575,7 @@ export function useLiveWatchProgress() {
     }
 
     console.log('[useLiveWatchProgress] 页面显示，恢复计时，isPlaying:', isPlaying)
+    startWatchdog()
     if (isPlaying) {
       lastTickTimestamp = getDateAfterCalibration().getTime()
       startTimer()
@@ -578,7 +622,8 @@ export function useLiveWatchProgress() {
     const normalizedTime = Math.max(0, Math.floor(Number(currentTime || 0)))
     lastKnownPosition = normalizedTime
 
-    if (courseDetail.playType === 0) {
+    // 录播模式(playType=0) 和 直播回放模式(playType=1 + hasLivePlayback=1) 都从播放器位置同步进度
+    if (isPlaybackLikeMode()) {
       const nextWatchedSeconds = Math.max(baseWatchedSeconds + sessionWatchedSeconds, normalizedTime)
       if (nextWatchedSeconds === watchedSeconds.value) {
         return
@@ -628,6 +673,7 @@ export function useLiveWatchProgress() {
    */
   async function cleanup() {
     stopTimer()
+    stopWatchdog()
     await syncWatchProgress(true, false)
     clearProgressCacheTimer()
 
@@ -652,6 +698,7 @@ export function useLiveWatchProgress() {
 
   function reset() {
     stopTimer()
+    stopWatchdog()
     clearProgressCacheTimer()
     courseDetail = null
     roomConfig = null

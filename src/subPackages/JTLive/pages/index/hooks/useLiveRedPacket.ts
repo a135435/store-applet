@@ -121,7 +121,17 @@ function normalizeRedPacketList(list: any[]) {
       // 添加 isReceived 字段，兼容 boolean/number/string 多种后端返回格式
       isReceived: isReceivedValue(item?.isReceived),
     }))
-    .filter(item => item.isAvailability === 1 && hasReward(item))
+    // 过滤条件：
+    // 1. isAvailability=1（可领取）
+    // 2. 有奖励值（money/point/completePoint > 0）
+    // 3. hbType !== 1（排除完播奖励，完播奖励由 useCompletionReward 独立处理）
+    .filter((item) => {
+      if (item.hbType === 1) {
+        console.debug('[useLiveRedPacket] 排除完播奖励红包，hbReceiveTime:', item.hbReceiveTime)
+        return false
+      }
+      return item.isAvailability === 1 && hasReward(item)
+    })
     .sort((prev, next) => prev.hbReceiveTime - next.hbReceiveTime)
 }
 
@@ -163,6 +173,7 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
 
   onBeforeUnmount(() => {
     eventBus.off(InteractionEvents.RED_PACKET, handleRedPacketPush)
+    clearNextPacketTimer()
   })
 
   const isRedPacketEnabled = computed(() => {
@@ -369,6 +380,22 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
     }
   }
 
+  /**
+   * 回滚红包发放状态，使该红包可被重试。
+   */
+  function rollbackIssuedPacket(packetKey: string) {
+    issuedPacketKeys.delete(packetKey)
+    const rollbackIndex = redPacketList.value.findIndex(
+      item => createPacketKey(item) === packetKey,
+    )
+    if (rollbackIndex >= 0) {
+      redPacketList.value[rollbackIndex] = {
+        ...redPacketList.value[rollbackIndex],
+        isReceived: false,
+      }
+    }
+  }
+
   async function issueCurrentRedPacket(packet: JTLiveRedPacketItem, packetKey: string) {
     if (issuedPacketKeys.has(packetKey)) {
       return
@@ -411,6 +438,9 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
     }
     catch (error) {
       console.error('[useLiveRedPacket] 红包奖励发放请求失败:', error)
+      // 回滚发放状态，允许下次重试
+      rollbackIssuedPacket(packetKey)
+      throw error
     }
   }
 
@@ -422,7 +452,13 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
       return
     }
 
-    await issueCurrentRedPacket(packet, packetKey)
+    try {
+      await issueCurrentRedPacket(packet, packetKey)
+    }
+    catch {
+      // 发放失败，不展示弹窗，已回滚的状态允许下次重试
+      return
+    }
 
     if (rewardPopupBlocked.value || presentedPacketKeys.has(packetKey)) {
       return

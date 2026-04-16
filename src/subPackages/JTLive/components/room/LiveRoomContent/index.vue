@@ -368,8 +368,11 @@ const footerWrapperStyle = computed(() => {
   }
 
   // 只抬底部输入区，不让整页跟着键盘重排，避免直播画面被顶上去。
+  // CONTENT_WRAPPER_BOTTOM_OFFSET 抵消 content-wrapper 的 bottom 偏移，使输入框紧贴键盘顶部
+  // 注意：此值需与 CSS 中 .content-wrapper 的 bottom 值保持一致
+  const CONTENT_WRAPPER_BOTTOM_OFFSET = 22
   return {
-    paddingBottom: `calc(${keyboardHeight}px + env(safe-area-inset-bottom) + 12px)`,
+    paddingBottom: `${Math.max(keyboardHeight - CONTENT_WRAPPER_BOTTOM_OFFSET, 0)}px`,
   }
 })
 
@@ -616,6 +619,7 @@ function handleMoreAction(type: 'share' | 'desc') {
 
 .footer-wrapper {
   width: 100%;
+  position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -624,7 +628,11 @@ function handleMoreAction(type: 'share' | 'desc') {
 }
 
 .footer-wrapper--keyboard-active {
-  padding-bottom: calc(env(safe-area-inset-bottom) + 12px);
+  .footer-actions {
+    position: absolute;
+    bottom: calc(env(safe-area-inset-bottom) + 12px);
+    right: 12px;
+  }
 }
 
 .footer-wrapper--actions-only {

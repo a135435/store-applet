@@ -27,7 +27,7 @@
  * ```
  */
 
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import {
   getLiveCouponListRequest,
   getReplayCouponListRequest,
@@ -35,7 +35,7 @@ import {
   receiveReplayCouponRequest,
 } from '@/services/api/S/stream'
 import { useEventBus } from '@/subPackages/JTLive/core/event/bus'
-import { InteractionEvents } from '@/subPackages/JTLive/core/event/types'
+import { InteractionEvents, LiveEvents } from '@/subPackages/JTLive/core/event/types'
 import { TimerNamespace } from '@/subPackages/JTLive/core/utils'
 import { useRegisteredCountdown } from '@/subPackages/JTLive/hooks/useRegisteredCountdown'
 import type { JTLiveCouponItem } from '@/subPackages/JTLive/types/marketing'
@@ -487,9 +487,18 @@ export function useLiveCoupon(liveCourseDetailReactive: JTLiveCourseDetail) {
     }
   }
 
-  eventBus.on(InteractionEvents.COUPON_ISSUE, (event) => {
+  const handleCouponIssue = (event: unknown) => {
     enqueueCouponIssue((event as { data?: Record<string, any> } | undefined)?.data || null)
-  })
+  }
+  eventBus.on(InteractionEvents.COUPON_ISSUE, handleCouponIssue)
+
+  // 回放切换后主动刷新优惠券数据
+  const handlePlaybackRefreshed = () => {
+    if (liveCourseDetailReactive.courseTplId && liveCourseDetailReactive.isOpenCoupon === 1) {
+      void loadCouponList()
+    }
+  }
+  eventBus.on(LiveEvents.PLAYBACK_REFRESHED, handlePlaybackRefreshed)
 
   watch(
     () => [
@@ -497,8 +506,17 @@ export function useLiveCoupon(liveCourseDetailReactive: JTLiveCourseDetail) {
       liveCourseDetailReactive.isOpenCoupon,
       liveCourseDetailReactive.playType,
       liveCourseDetailReactive.hasLivePlayback,
-    ],
-    resetCouponState,
+    ] as const,
+    ([newTplId, newOpen, newPlayType, newHasPlayback], [oldTplId, oldOpen, , oldHasPlayback]) => {
+      // 仅课程切换或开关变化时完全重置；模式切换（hasLivePlayback 变化）仅重载不重置列表
+      if (newTplId !== oldTplId || newOpen !== oldOpen) {
+        resetCouponState()
+      }
+      else if (newPlayType === 1 && newHasPlayback === 1 && oldHasPlayback !== 1) {
+        // 直播→回放模式切换，保留已有数据，仅刷新列表
+        void loadCouponList()
+      }
+    },
   )
 
   watch(
@@ -518,6 +536,11 @@ export function useLiveCoupon(liveCourseDetailReactive: JTLiveCourseDetail) {
       }
     },
   )
+
+  onBeforeUnmount(() => {
+    eventBus.off(InteractionEvents.COUPON_ISSUE, handleCouponIssue)
+    eventBus.off(LiveEvents.PLAYBACK_REFRESHED, handlePlaybackRefreshed)
+  })
 
   return {
     showCouponEntry,

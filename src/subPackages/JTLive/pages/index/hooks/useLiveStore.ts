@@ -29,11 +29,11 @@
  */
 
 import type { Ref } from 'vue'
-import { computed, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { RouteName } from '@/routes/enums/routeNameEnum'
-import { switchTab } from '@/routes/utils/navigateUtils'
+import { navigateTo, switchTab } from '@/routes/utils/navigateUtils'
 import { useEventBus } from '@/subPackages/JTLive/core/event/bus'
-import { ProductEvents } from '@/subPackages/JTLive/core/event/types'
+import { LiveEvents, ProductEvents } from '@/subPackages/JTLive/core/event/types'
 import type { LiveGoodsItem, ProductAutoConfig, ShelfDownTip } from '@/subPackages/JTLive/services/api/product'
 import { queryLiveGoodsList, queryLiveRecommendGoods, resolveLiveGoodsIntegralType } from '@/subPackages/JTLive/services/api/product'
 import type { JTLiveCourseDetail, JTLiveSystemVar } from '@/subPackages/JTLive/types/room'
@@ -244,9 +244,8 @@ export function useLiveStore(
    * 商品入口显示条件（统一逻辑）
    *
    * @description
-   * 状态收束后，不再区分直播/录播的显示条件：
-   * - 商品开关启用 + miniCartEnabled + 有课程模板即可显示
-   * - hasReplayGoods 统一表示有可见商品
+   * - 直播模式：开关启用即显示，不等商品数据加载完成（用户点击后触发加载）
+   * - 录播/回放模式：同样开关启用即显示，商品列表在 StorePopup 内按时间线过滤
    */
   const showProductEntry = computed(() => {
     if (productEntryBlocked.value) {
@@ -261,7 +260,7 @@ export function useLiveStore(
       return false
     }
 
-    return hasReplayGoods.value
+    return true
   })
 
   const productEntryLeft = computed(() => {
@@ -1229,9 +1228,7 @@ export function useLiveStore(
     closeStorePopup()
     closeGoodsPushPopup()
 
-    uni.navigateTo({
-      url: `/${RouteName.Order}`,
-    })
+    navigateTo({ url: RouteName.Order })
   }
 
   function clearStorePopupDetailGoods() {
@@ -1388,15 +1385,19 @@ export function useLiveStore(
     () => [
       liveCourseDetailReactive.courseTplId,
       liveCourseDetailReactive.playType,
+      liveCourseDetailReactive.hasLivePlayback,
       liveCourseDetailReactive.productSwitch,
       liveCourseDetailReactive.isShowProduct,
       liveCourseDetailReactive.exclusiveLinkUrl,
       liveSystemVarReactive.isOpenMall,
       liveSystemVarReactive.isOpenExclusive,
-    ],
-    () => {
-      // 切换课程或商品开关时重置整套商品态，避免上一场直播的推荐卡片、弹层和缓存列表残留。
-      resetStoreState()
+    ] as const,
+    ([newTplId, , , newProductSwitch, , , ,], [oldTplId, , , oldProductSwitch, , , ,]) => {
+      // 课程切换或商品开关变化时全量重置；其他字段（hasLivePlayback 等）变化仅触发刷新
+      const shouldReset = newTplId !== oldTplId || newProductSwitch !== oldProductSwitch
+      if (shouldReset) {
+        resetStoreState()
+      }
 
       if (!canLoadGoods.value) {
         return
@@ -1410,8 +1411,6 @@ export function useLiveStore(
         if (hasLoaded.value) {
           await loadRecommendGoodsCompat(true)
         }
-
-        // // 直播场景保留首屏推荐商品初始化展示，避免后台已配置推荐商品但没有后续 IM 事件时首屏不展示。
       })()
     },
     { immediate: true },
@@ -1437,7 +1436,7 @@ export function useLiveStore(
     },
   )
 
-  onUnmounted(() => {
+  onBeforeUnmount(() => {
     resetStoreState()
   })
 

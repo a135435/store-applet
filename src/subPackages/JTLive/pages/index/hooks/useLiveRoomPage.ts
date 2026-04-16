@@ -40,7 +40,7 @@ import { useLiveRoomPageSession } from './useLiveRoomPageSession'
 import { useLiveRoomUI } from './useLiveRoomUI'
 
 export function useLiveRoomPage() {
-  // ✅ 时间校准工具（用于录播伪直播进度同步）
+  // ✅ 时间校准工具（用于录播/伪直播进度同步和直播时间校准）
   const { getDateAfterCalibration } = useLocalTimeCalibration()
 
   const {
@@ -188,7 +188,7 @@ export function useLiveRoomPage() {
   const appliedResumeSeekKey = ref('')
 
   // ============================================
-  // ✅ 录播伪直播进度同步逻辑
+  // ✅ 循环模式进度同步逻辑（录播/伪直播 + 直播回放循环播放）
   // ============================================
 
   /**
@@ -252,7 +252,7 @@ export function useLiveRoomPage() {
    */
   async function syncProgressByDate(): Promise<void> {
     if (!liveRoomConfigReactive.isStreamCycleMode) {
-      return // 非录播伪直播模式，不处理
+      return // 非循环模式，不处理
     }
 
     if (!isInFirstChunk()) {
@@ -308,7 +308,7 @@ export function useLiveRoomPage() {
     const duration = Math.max(0, Number(liveCourseDetailReactive.duration || 0))
     const playStartTime = liveCourseDetailReactive.playStartTime
 
-    // ✅ 录播伪直播第一段：从课程开始时间计算进度
+    // ✅ 循环模式第一段：从课程开始时间计算进度（录播/伪直播专属，直播回放 playType=1 不走此分支）
     if (liveRoomConfigReactive.isStreamCycleMode && isInFirstChunk() && playStartTime && duration > 0) {
       const nowTimestamp = getDateAfterCalibration().getTime()
       const startTimestamp = toTimestamp(playStartTime)
@@ -364,7 +364,7 @@ export function useLiveRoomPage() {
    * - MP4 格式 → VIDEO（录播/回放）
    * - M3U8 格式 → VIDEO（兼容性更好）
    * - FLV 格式 + 非循环模式 → LIVE_PLAYER（直播）
-   * - 循环模式（录播伪直播/回放） → VIDEO
+   * - 循环模式（录播/伪直播、直播回放） → VIDEO
    *
    * @note
    * ⚠️ 当前项目中直播 FLV 地址会被服务端强制转换为 M3U8 格式返回，
@@ -386,7 +386,7 @@ export function useLiveRoomPage() {
       return PlayerType.VIDEO
     }
 
-    // 循环模式（录播伪直播或直播回放）使用 video 组件
+    // 循环模式（录播/伪直播、直播回放）使用 video 组件
     if (liveRoomConfigReactive.isStreamCycleMode) {
       return PlayerType.VIDEO
     }
@@ -408,7 +408,7 @@ export function useLiveRoomPage() {
 
   const playerInitialTime = computed(() => pendingResumeSeekSeconds.value)
 
-  // ✅ 录播伪直播循环播放配置
+  // ✅ 循环播放配置（录播/伪直播、直播回放均使用 isStreamCycleMode）
   const playerLoop = computed(() => liveRoomConfigReactive.isStreamCycleMode)
 
   watch(
@@ -551,7 +551,7 @@ export function useLiveRoomPage() {
     playerLoop,
     playerType: resolvedPlayerType, // ✅ 新增：动态播放器类型
     enableProgressGesture,
-    // ✅ 新增：录播伪直播进度同步相关方法（用于页面恢复等场景）
+    // ✅ 循环模式进度同步相关方法（录播/伪直播进度恢复、页面恢复等场景）
     isInFirstChunk,
     syncProgressByDate,
     commentInput: ui.commentInput,

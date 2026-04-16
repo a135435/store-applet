@@ -10,7 +10,9 @@
  * 初始化播放器和IM、进入/退出直播间。主链路顺序严格编排，确保初始化顺序正确。
  *
  * @features
- * - 主链路编排：登录校验 → 系统变量 → 参数解析 → 直播详情 → 播放器/IM
+ * - 主链路编排：登录校验 → 系统变量 → 参数解析 → 直播详情 → 策略分发
+ * - 初始化策略：initLiveStream(真直播) / initLivePlayback(直播回放) / initRecorded(录播预留)
+ * - 回放切换：applyPlaybackState 公共状态切换 / handlePlaybackReady IM 事件触发
  * - 状态管理：initStatus/errorMessage/courseStatus/businessMessage
  * - 进度恢复：setupWatchProgress 恢复观看进度
  * - 课程结束：markCourseEnded/switchToLivePlayback 回放切换
@@ -56,6 +58,7 @@ import {
   type LiveInfo,
 } from '@/subPackages/JTLive/services/api/live'
 import { CourseStatusEnum } from '@/subPackages/JTLive/types/course'
+import type { JTLiveCourseDetail } from '@/subPackages/JTLive/types/room'
 
 export type InitStatus = 'idle' | 'loading' | 'success' | 'error'
 
@@ -108,6 +111,7 @@ export function useLiveInit() {
     initSystemVar,
     resolveInitParams,
     loadLiveDetail,
+    refreshLiveDetailForPlayback,
     resetBootstrapState,
   } = useLiveBootstrap()
 
@@ -123,6 +127,8 @@ export function useLiveInit() {
   let hasEnteredRoom = false
   // 直播断流、播放结束、播放器 error 都可能命中回放兜底，只允许切一次避免重复重建播放器。
   let hasSwitchedToLivePlayback = false
+  // 同步锁：防止 handlePlaybackReady 并发执行（IM 可能快速发送多条回放通知）
+  let isPlaybackSwitching = false
 
   // 直达 JTLive index 且登录态失效时，优先复用当前入口携带的 state，其次再回退到与当前 liveId 对得上的缓存 state。
   function resolveLoginEntryState(
@@ -177,18 +183,82 @@ export function useLiveInit() {
     void disconnectIM()
   }
 
-  function handlePlaybackReady(event?: { playbackUrl?: string }) {
+  // ==================== 回放状态切换（公共） ====================
+
+  /**
+   * 公共回放状态切换逻辑。
+   *
+   * @description
+   * 被 switchToLivePlayback（课程结束触发）和 handlePlaybackReady（IM 事件触发）共用。
+   * 统一处理：状态标记、定时器停止、reactive 赋值、播放器重建、事件通知。
+   *
+   * 注意：不操作 IM 和观看进度，事件切换时保持两者继续运行。
+   */
+  function applyPlaybackState(playbackUrl: string) {
+    // 统一入口：标记回放切换已完成，防止 switchToLivePlayback / handlePlaybackReady 重复触发
+    hasSwitchedToLivePlayback = true
+    isCourseEnded.value = false
+    businessMessage.value = ''
+    stopCourseEndTimer()
+    playerStore.setError(null)
+
+    liveCourseDetailReactive.status = CourseStatusEnum.success
+    // 同步 ref，确保 useLiveRoomFeatures（红包/优惠券等子 hook）读到正确的课程状态
+    courseStatus.value = CourseStatusEnum.success
+    liveCourseDetailReactive.mediaSrc = playbackUrl
+    liveRoomConfigReactive.isStreamCycleMode = true
+
+    initPlayer(playbackUrl)
+
+    // 通知商品、优惠券等 hooks（当前通过 watch 响应式字段被动触发，
+    // 此事件预留为未来需要主动 reload 的场景）
+    eventBus.emit(LiveEvents.PLAYBACK_REFRESHED)
+  }
+
+  // ==================== IM 事件处理 ====================
+
+  /**
+   * 收到 IM 回放就绪事件（直播 → 直播回放）。
+   *
+   * @description
+   * 与初始化阶段 initLivePlayback 的区别：
+   * - 需要调用 refreshLiveDetailForPlayback 刷新接口数据
+   * - 不重新初始化 IM（保持当前连接）
+   * - 不重置观看进度（保持当前计时）
+   * - 优惠券/商品通过 watch hasLivePlayback/playType 变化自动 reload
+   */
+  async function handlePlaybackReady(event?: { playbackUrl?: string }) {
     const playbackUrl = String(event?.playbackUrl || '').trim()
-    if (!playbackUrl) {
+    if (!playbackUrl || hasSwitchedToLivePlayback || isPlaybackSwitching) {
       return
     }
+
+    isPlaybackSwitching = true
+    // 防止 switchToLivePlayback 在异步等待期间并发触发，
+    // 但不在最终 applyPlaybackState 成功前设置 hasSwitchedToLivePlayback，
+    // 以确保降级路径仍可生效。
 
     liveCourseDetailReactive.hasLivePlayback = 1
     liveCourseDetailReactive.livePlaybackUrl = playbackUrl
 
-    // ✅ 修复：收到回放生成通知后立即切换，不再等待直播结束
-    // 因为回放生成意味着直播录制已完成，可以无缝切换到回放源
-    switchToLivePlayback()
+    try {
+      showInitLoading()
+      const courseId = liveCourseDetailReactive.id
+      if (courseId) {
+        await refreshLiveDetailForPlayback(courseId, playbackUrl)
+      }
+      // refreshLiveDetailForPlayback 仅刷新业务数据（课程信息、房间配置等），
+      // 播放状态切换由下方 applyPlaybackState 统一处理。
+    }
+    catch (error) {
+      console.error('[useLiveInit] 刷新课程详情失败，降级走轻量切换:', error)
+    }
+    finally {
+      hideInitLoading()
+      isPlaybackSwitching = false
+    }
+
+    applyPlaybackState(playbackUrl)
   }
 
   eventBus.on(RoomEvents.USER_KICKED_OUT, handleUserKickedOut)
@@ -221,6 +291,7 @@ export function useLiveInit() {
     const playbackUrl = String(liveCourseDetailReactive.livePlaybackUrl || '').trim()
     if (
       hasSwitchedToLivePlayback
+      || isPlaybackSwitching
       || liveCourseDetailReactive.playType !== 1
       || liveCourseDetailReactive.hasLivePlayback !== 1
       || !playbackUrl
@@ -228,18 +299,8 @@ export function useLiveInit() {
       return false
     }
 
-    // 切回放时继续复用当前直播页，不再走”直播结束”状态页，避免用户停留在最后一帧。
-    hasSwitchedToLivePlayback = true
-    isCourseEnded.value = false
-    businessMessage.value = ''
-    liveCourseDetailReactive.playType = 0
-    liveCourseDetailReactive.status = CourseStatusEnum.success
-    liveCourseDetailReactive.mediaSrc = playbackUrl
-    // ✅ 切换到回放时启用循环模式配置
-    liveRoomConfigReactive.isStreamCycleMode = true
-    stopCourseEndTimer()
-    playerStore.setError(null)
-    initPlayer(playbackUrl)
+    // 课程结束触发回放切换，复用公共状态逻辑
+    applyPlaybackState(playbackUrl)
     return true
   }
 
@@ -279,7 +340,10 @@ export function useLiveInit() {
    * 2. 拉系统变量
    * 3. 解析入口参数
    * 4. 获取并填充直播详情
-   * 5. 根据课程状态决定是否继续初始化播放器/IM
+   * 5. 根据课程类型分发到对应策略函数：
+   *    - 真直播 (playType=1, hasLivePlayback≠1) → initLiveStream
+   *    - 直播回放 (playType=1, hasLivePlayback=1) → initLivePlayback
+   *    - 录播/伪直播 (playType=0) → initRecorded
    */
   async function initialize(
     liveId: string,
@@ -372,43 +436,27 @@ export function useLiveInit() {
         throw new Error('未获取到直播播放地址')
       }
 
-      // ✅ 如果已切换到回放模式（playType === 0），跳过课程结束判断
-      // 回放模式下时间已过不影响播放
-      if (liveCourseDetailReactive.playType !== 0
-        && !liveSystemVarReactive.allowAnswerAfterPlayEndTime
-        && isCourseAlreadyEnded()) {
-        markCourseEnded()
-        initStatus.value = 'success'
-        return info
+      // ==================== 策略分发 ====================
+      if (detail.playType === 1 && detail.hasLivePlayback === 1) {
+        await initLivePlayback(detail)
+      }
+      else if (detail.playType === 1) {
+        // 真直播：检查课程是否已自然结束（无回放可切时直接走结束态）
+        if (!liveSystemVarReactive.allowAnswerAfterPlayEndTime && isCourseAlreadyEnded()) {
+          markCourseEnded()
+          initStatus.value = 'success'
+          return info
+        }
+
+        await initLiveStream(detail)
+      }
+      else if (detail.playType === 0) {
+        await initRecorded(detail)
       }
 
-      console.log('[useLiveInit] 初始化播放器...')
-      initPlayer(detail.mediaSrc)
-
-      console.log('[useLiveInit] 初始化 IM...')
-      await initIM({
-        courseTplId: detail.courseTplId,
-        imGroupId: detail.imGroupId,
-        playEndTime: detail.playEndTime,
-        liveType: detail.playType,
-      })
-
-      console.log('[useLiveInit] 进入直播间...')
-      // 只有媒体地址和 IM 都准备完成后，才上报“进入直播间”，
-      // 避免把初始化失败的会话误记成有效观看。
-      await enterOrExitLive({
-        courseTplId: detail.courseTplId,
-        entryOrExit: 1,
-        isCloudStream: detail.isCloudStream,
-      })
-      hasEnteredRoom = true
-
-      // 当前页面暂未展示强依赖在线人数的实时数据，先保留轮询实现，默认不启用。
-      // startOnlineCountPolling(detail.imGroupId)
-      startCourseEndTimer()
-
       initStatus.value = 'success'
-      console.log('[useLiveInit] 直播间初始化成功')
+      console.log('[useLiveInit] 直播间初始化成功, playType:', detail.playType,
+        'hasLivePlayback:', detail.hasLivePlayback)
 
       return info
     }
@@ -422,6 +470,57 @@ export function useLiveInit() {
     finally {
       hideInitLoading()
     }
+  }
+
+  // ==================== 初始化策略函数 ====================
+
+  /**
+   * 通用初始化流程：播放器 → IM → 进入直播间。
+   * 所有模式（真直播/直播回放/录播）共用，通过 options 差异化。
+   */
+  async function initPlayerAndIM(
+    detail: JTLiveCourseDetail,
+    options?: { label?: string; startEndTimer?: boolean },
+  ): Promise<void> {
+    const label = options?.label || '未知模式'
+    console.log(`[useLiveInit] 初始化播放器（${label}）...`)
+    initPlayer(detail.mediaSrc)
+
+    console.log(`[useLiveInit] 初始化 IM（${label}）...`)
+    await initIM({
+      courseTplId: detail.courseTplId,
+      imGroupId: detail.imGroupId,
+      playEndTime: detail.playEndTime,
+      liveType: detail.playType,
+    })
+
+    console.log('[useLiveInit] 进入直播间...')
+    await enterOrExitLive({
+      courseTplId: detail.courseTplId,
+      entryOrExit: 1,
+      isCloudStream: detail.isCloudStream,
+    })
+    hasEnteredRoom = true
+
+    if (options?.startEndTimer) {
+      // 真直播需要课程结束定时器，结束时尝试切换到回放
+      startCourseEndTimer()
+    }
+  }
+
+  /** 真直播初始化（playType=1, hasLivePlayback≠1） */
+  async function initLiveStream(detail: JTLiveCourseDetail): Promise<void> {
+    await initPlayerAndIM(detail, { label: '真直播', startEndTimer: true })
+  }
+
+  /** 直播回放初始化（playType=1, hasLivePlayback=1） */
+  async function initLivePlayback(detail: JTLiveCourseDetail): Promise<void> {
+    await initPlayerAndIM(detail, { label: '直播回放' })
+  }
+
+  /** 录播/伪直播初始化（playType=0） */
+  async function initRecorded(detail: JTLiveCourseDetail): Promise<void> {
+    await initPlayerAndIM(detail, { label: '录播/伪直播' })
   }
 
   async function cleanup(): Promise<void> {

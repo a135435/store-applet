@@ -69,7 +69,6 @@ export const filterSkuMin = (list: any[]) => {
 
 /**过滤最低价格数据(对比活动价格) */
 export const contrastMinPriceSku = (list: any[]) => {
-  console.log(list,'_list')
   if (!isArray(list)) {
     throw new Error("It must be an array");
   }
@@ -87,7 +86,6 @@ export const contrastMinPriceSku = (list: any[]) => {
     }
   });
   const minPrice = Math.min(..._list.map(item => item.minPrice));
-  console.log(minPrice,'minPrice')
   return _list.find(item => item.minPrice === minPrice) || {};
 };
 
