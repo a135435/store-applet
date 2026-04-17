@@ -915,7 +915,7 @@ export function useIMConnect() {
       const memberId = String(currentUser.id || currentUser.userId || '')
       const nickname = String(currentUser.nickname || currentUser.name || currentUser.nickName || '游客')
       const img = String(currentUser.avatarImg || currentUser.avatar || currentUser.img || '')
-      const sentMessageId = normalizeMessageId(await imInstance.sendComment({
+      const sendResult = await imInstance.sendComment({
         id: '',
         comment: trimmedContent,
         type: commentType,
@@ -923,7 +923,14 @@ export function useIMConnect() {
         img,
         groupMgrId: '',
         nickName: nickname,
-      })) || `local-${Date.now()}`
+      })
+      // [DEBUG] 打印 sendComment 完整返回内容
+      console.log('[useIMConnect.sendComment] IM 发送返回:', {
+        sendResult,
+        resultType: typeof sendResult,
+        resultValue: sendResult,
+      })
+      const sentMessageId = normalizeMessageId(sendResult) || `local-${Date.now()}`
 
       const localComment: CommentItem = {
         id: sentMessageId,

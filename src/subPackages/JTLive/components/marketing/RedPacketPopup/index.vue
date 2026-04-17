@@ -626,6 +626,44 @@ watch(
   { immediate: true },
 )
 
+watch(
+  () => redPacketPopupVisible.value,
+  (visible) => {
+    if (!visible) {
+      return
+    }
+
+    // 主红包弹窗也可能由外部奖励链路直接拉起，这里统一回收积分倒计时弹窗，
+    // 避免倒计时结束后仍停留在旧弹层，造成“倒计时未执行”的错觉。
+    showPointCountdownPopup.value = false
+  },
+  { immediate: true },
+)
+
+watch(
+  () => [showPointCountdownPopup.value, remainingSeconds.value] as const,
+  ([showPointCountdown, seconds], [, previousSeconds]) => {
+    if (!showPointCountdown || seconds > 0 || previousSeconds <= 0) {
+      return
+    }
+
+    // 积分入口倒计时走的是红包奖励链路，倒计时结束后需要切回统一的奖励弹窗，
+    // 否则会停留在本地倒计时弹层，用户看起来像是没有继续执行。
+    openRedPacketPopup()
+  },
+)
+
+watch(
+  () => showRedPacketEntry.value,
+  (visible) => {
+    if (visible) {
+      return
+    }
+
+    showPointCountdownPopup.value = false
+  },
+)
+
 function openRedPacketPopup() {
   showPointCountdownPopup.value = false
   redPacketPopupVisible.value = true

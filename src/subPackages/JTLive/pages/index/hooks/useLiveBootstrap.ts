@@ -141,6 +141,7 @@ const initRoomConfig: JTLiveRoomConfig = {
   autoPlay: 0,
   displayProgress: 0,
   enablePause: 0,
+  randomPauseTime: 0,
   ongoingTimeSecond: 40,
   periodPercent: 100,
   isLiveCycle: 0,
@@ -831,6 +832,8 @@ export function useLiveBootstrap() {
     liveRoomConfigReactive.frontSupportShareTop = Number(resp.frontSupportShareTop ?? 0) as 0 | 1
     liveRoomConfigReactive.commentMaxLength = Number(resp.frontReviewWords || 50)
     liveRoomConfigReactive.enablePause = Number(resp.frontPause ?? 0) as 0 | 1
+    // 保留服务端下发的随机暂停配置，交给页面层在点播/回放场景消费。
+    liveRoomConfigReactive.randomPauseTime = Number(resp.frontRandomPauseCount ?? 0)
     liveRoomConfigReactive.displayProgress = Number(resp.frontProcess ?? 0) as 0 | 1
     liveRoomConfigReactive.autoPlay = Number(resp.frontAutoplay ?? 1) as 0 | 1
     liveRoomConfigReactive.periodPercent = Number(resp.periodPercent || 100)

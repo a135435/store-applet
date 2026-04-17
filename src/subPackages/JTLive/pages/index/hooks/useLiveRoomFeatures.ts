@@ -329,6 +329,11 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
       || liveCheckIn.showCheckInPopup.value
   })
 
+  const canAutoOpenAnswerPopup = computed(() => {
+    // 自动弹题仍然走状态驱动，但要让位给其他业务弹层，避免多个弹层抢占焦点。
+    return liveAnswer.shouldAutoOpenAnswerPopup.value && !featureOverlayVisible.value
+  })
+
   type OverlayName =
     | 'store'
     | 'coupon'
@@ -425,7 +430,7 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     liveWelfare.openWelfarePopup()
   }
 
-  function openAnswerPopup() {
+  function openAnswerPopup(options?: { showDisabledToast?: boolean }) {
     console.log('[JTLive][AnswerEntry] feature open request', {
       showAnswerEntry: liveAnswer.showAnswerEntry.value,
       questionCount: liveCourseDetailReactive.questionList.length,
@@ -435,10 +440,13 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
       showAnswerRewardPopup: liveAnswer.showAnswerRewardPopup.value,
     })
     hideFeatureOverlays('answer')
-    liveAnswer.openAnswerPopup()
+    // 答题入口和自动弹题复用同一条打开链路，避免出现两套校验规则。
+    const opened = liveAnswer.openAnswerPopup(options)
     console.log('[JTLive][AnswerEntry] feature open dispatched', {
       showAnswerPopup: liveAnswer.showAnswerPopup.value,
+      opened,
     })
+    return opened
   }
 
   /**
@@ -460,16 +468,26 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     void liveRedPacket.activateRedPacketFlow()
   }
 
-  /**
-   * 对齐 S/Demo：仅在播放结束时自动打开答题弹窗，不在进入页面时按可答状态自动弹出。
-   */
   function handleAnswerPlaybackEnded() {
-    if (!liveAnswer.showAnswerEntry.value || liveAnswer.showAnswerPopup.value) {
+    if (featureOverlayVisible.value) {
       return
     }
 
-    openAnswerPopup()
+    openAnswerPopup({ showDisabledToast: false })
   }
+
+  watch(
+    canAutoOpenAnswerPopup,
+    (value) => {
+      if (!value) {
+        return
+      }
+
+      // 条件满足后立即自动弹题；具体可答校验仍由 liveAnswer.openAnswerPopup 兜底。
+      openAnswerPopup({ showDisabledToast: false })
+    },
+    { immediate: true },
+  )
 
   function openRewardPopup() {
     hideFeatureOverlays('reward')

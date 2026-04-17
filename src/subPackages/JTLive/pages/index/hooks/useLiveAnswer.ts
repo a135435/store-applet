@@ -420,7 +420,8 @@ export function useLiveAnswer(options: UseLiveAnswerOptions) {
     })
   }
 
-  function openAnswerPopup() {
+  function openAnswerPopup(options?: { showDisabledToast?: boolean }) {
+    const showDisabledToast = options?.showDisabledToast !== false
     logAnswerPopupState('open request')
 
     if (!hasQuestions.value) {
@@ -431,15 +432,35 @@ export function useLiveAnswer(options: UseLiveAnswerOptions) {
         title: '当前暂无考核题目',
         icon: 'none',
       })
-      return
+      return false
+    }
+
+    if (answerDisabledReason.value) {
+      // 统一在弹窗打开前拦截不可答状态，避免出现“弹框已开但提交必失败”的割裂体验。
+      logAnswerPopupState('open blocked', {
+        reason: answerDisabledReason.value,
+      })
+      if (showDisabledToast) {
+        uni.showToast({
+          title: answerDisabledReason.value,
+          icon: 'none',
+        })
+      }
+      return false
     }
 
     if (!Object.keys(answerValueMap.value).length) {
       resetAnswerState()
     }
 
+    if (shouldAutoOpenAnswerPopup.value) {
+      // 自动弹题一旦成功落地，立刻标记已消费，避免同一轮条件反复触发。
+      markAnswerAutoOpenHandled()
+    }
+
     showAnswerPopup.value = true
     logAnswerPopupState('visible set true')
+    return true
   }
 
   function closeAnswerPopup() {
