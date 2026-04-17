@@ -257,25 +257,56 @@ export class IMLiveInstance extends IMSDK {
 
   /** 评论加工回显 */
   private messageProcessFn(data) {
+    // ✅ 兼容处理：支持两种传入格式
+    // 格式 1: 直接传入消息数组 [msg1, msg2, ...]
+    // 格式 2: 传入嵌套数组 [[msg1, msg2, ...]]（SDK 事件传递格式）
+    let messageList = data
+    if (Array.isArray(data) && data.length === 1 && Array.isArray(data[0])) {
+      messageList = data[0]
+    }
+
     const comment = []
-    data.forEach((item) => {
-      let newItem
-      // 评论相关
-      if (item.payload?.data) {
-        newItem = JSON.parse(item.payload.data)
-        comment.push({
-          ...newItem,
-          id: item.ID || newItem?.id || '',
-          imCommentId: newItem?.imCommentId || item.ID || newItem?.id || '',
-        })
+    messageList.forEach((item) => {
+      if (!item || typeof item !== 'object') {
+        return
       }
-      // 系统广播
+
+      let newItem
+      // ✅ 1. 优先处理 payload.data（TIM_CUSTOM_MSG 标准格式）
+      if (item.payload?.data) {
+        try {
+          newItem = JSON.parse(item.payload.data)
+          comment.push({
+            ...newItem,
+            id: item.ID || newItem?.id || '',
+            imCommentId: newItem?.imCommentId || item.ID || newItem?.id || '',
+          })
+        }
+        catch (e) {
+          console.warn('[IMLiveInstance] 解析 payload.data 失败:', e)
+        }
+      }
+      // ✅ 2. 处理 payload.userDefinedField（系统广播格式）
       else if (item.payload?.userDefinedField) {
-        newItem = JSON.parse(item.payload.userDefinedField)
+        try {
+          newItem = JSON.parse(item.payload.userDefinedField)
+          comment.push({
+            ...newItem,
+            id: item.ID || newItem?.id || '',
+            imCommentId: newItem?.imCommentId || item.ID || newItem?.id || '',
+          })
+        }
+        catch (e) {
+          console.warn('[IMLiveInstance] 解析 payload.userDefinedField 失败:', e)
+        }
+      }
+      // ✅ 3. 兜底：处理直接传递的消息对象（无 payload 包装）
+      // 兼容控制消息、部分特殊消息格式（如 type 22 商品上架提示）
+      else if (item.type !== undefined || item.ID || item.comment) {
         comment.push({
-          ...newItem,
-          id: item.ID || newItem?.id || '',
-          imCommentId: newItem?.imCommentId || item.ID || newItem?.id || '',
+          ...item,
+          id: item.ID || item.id || '',
+          imCommentId: item.imCommentId || item.ID || item.id || '',
         })
       }
     })

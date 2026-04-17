@@ -54,6 +54,8 @@ import { CourseStatusEnum } from '@/subPackages/JTLive/types/course'
 import { RoleTypeEnum } from '@/subPackages/JTLive/types/role'
 import type { JTLiveRedPacketItem } from '@/subPackages/JTLive/types/marketing'
 import type { JTLiveCourseDetail, JTLiveRoomConfig } from '@/subPackages/JTLive/types/room'
+import { useRegisteredCountdown } from '@/subPackages/JTLive/hooks/useRegisteredCountdown'
+import { TimerNamespace } from '@/subPackages/JTLive/core/utils'
 
 interface UseLiveRedPacketOptions {
   courseStatus: Ref<CourseStatusEnum>
@@ -157,6 +159,16 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
   const hasActivatedFlow = ref(false)
   let nextPacketTimer: ReturnType<typeof setTimeout> | null = null
 
+  // ✅ 独立倒计时定时器（直接更新 UI 显示值，不依赖 watchedSeconds 响应式链）
+  const {
+    countdownRemainingSeconds: redPacketRemainingSeconds,
+    startCountdownToTarget,
+    stopCountdown,
+  } = useRegisteredCountdown({
+    namespace: TimerNamespace.ROOM,
+    label: 'LiveRedPacket',
+  })
+
   const issuedPacketKeys = new Set<string>()
   const presentedPacketKeys = new Set<string>()
 
@@ -214,13 +226,71 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
     )
   })
 
-  const redPacketRemainingSeconds = computed(() => {
+  // ✅ 独立计算剩余秒数（用于判断红包是否可发放）
+  const redPacketLogicRemainingSeconds = computed(() => {
     if (!currentRedPacket.value) {
       return 0
     }
 
     return Math.max(0, Math.ceil(currentRedPacket.value.hbReceiveTime - currentWatchSeconds.value))
   })
+
+  // ✅ 独立倒计时定时器策略：
+  // - 只在红包变化时启动一次倒计时
+  // - 使用目标时间戳模式，让倒计时独立运行
+  // - UI 显示流畅更新，实际发放逻辑基于 watchedSeconds
+  let countdownTargetTimestamp = 0
+
+  function startRedPacketCountdown() {
+    if (!currentRedPacket.value) {
+      stopCountdown()
+      redPacketRemainingSeconds.value = 0
+      countdownTargetTimestamp = 0
+      return
+    }
+
+    const remaining = redPacketLogicRemainingSeconds.value
+    if (remaining <= 0) {
+      stopCountdown()
+      redPacketRemainingSeconds.value = 0
+      countdownTargetTimestamp = 0
+      return
+    }
+
+    // ✅ 计算目标解锁时间点（毫秒）
+    // 目标时间 = 当前时间 + 剩余秒数 * 1000
+    countdownTargetTimestamp = Date.now() + remaining * 1000
+
+    // ✅ 使用目标时间戳模式，让倒计时独立运行
+    // 不再因为观看时间变化而重启，确保 UI 流畅
+    startCountdownToTarget({
+      targetTimestamp: countdownTargetTimestamp,
+      onTick: (seconds) => {
+        redPacketRemainingSeconds.value = seconds
+      },
+      onFinished: () => {
+        redPacketRemainingSeconds.value = 0
+        countdownTargetTimestamp = 0
+      },
+    })
+  }
+
+  // ✅ 只监听红包变化，不监听观看时间变化
+  // 倒计时一旦启动就独立运行，直到红包变化才重启
+  watch(
+    () => currentRedPacketKey.value,
+    (packetKey) => {
+      if (!packetKey) {
+        stopCountdown()
+        redPacketRemainingSeconds.value = 0
+        countdownTargetTimestamp = 0
+        return
+      }
+
+      startRedPacketCountdown()
+    },
+    { immediate: true },
+  )
 
   const showRedPacketEntry = computed(() => {
     // 排除已发放的红包
@@ -243,6 +313,7 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
       return '红包'
     }
 
+    // ✅ 使用独立定时器更新的显示值
     if (redPacketRemainingSeconds.value > 0) {
       return formatCountdownLabel(redPacketRemainingSeconds.value)
     }

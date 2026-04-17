@@ -806,14 +806,22 @@ export function useIMConnect() {
    */
   function handleIMMessage(messages: any[]) {
     try {
-      if (!messages || messages.length === 0) {
+      // ✅ 兼容处理：支持两种传入格式
+      // 格式 1: 直接传入消息数组 [msg1, msg2, ...]
+      // 格式 2: 传入嵌套数组 [[msg1, msg2, ...]]（SDK 事件传递可能多包装一层）
+      let messageList = messages
+      if (Array.isArray(messages) && messages.length === 1 && Array.isArray(messages[0])) {
+        messageList = messages[0]
+      }
+
+      if (!messageList || messageList.length === 0) {
         return
       }
 
-      console.log('[useIMConnect] 收到消息:', messages.length, '条')
+      console.log('[useIMConnect] 收到消息:', messageList.length, '条')
       const commentMessages: CommentItem[] = []
 
-      messages.forEach((rawMessage) => {
+      messageList.forEach((rawMessage) => {
         const normalizedMessage = normalizeIncomingMessage(rawMessage as Record<string, any>)
         if (!normalizedMessage) {
           return

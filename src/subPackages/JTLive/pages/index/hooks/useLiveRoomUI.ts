@@ -52,7 +52,6 @@ import { usePlayerStore } from '@/subPackages/JTLive/modules/player/store'
 import { PlayerStatus } from '@/subPackages/JTLive/modules/player/types'
 import { CourseStatusEnum } from '@/subPackages/JTLive/types/course'
 import type { JTLiveCourseDetail, JTLiveRoomConfig } from '@/subPackages/JTLive/types/room'
-import { usePlayerErrorHandler } from '@/subPackages/JTLive/modules/player/usePlayerErrorHandler'
 
 interface UseLiveRoomUIOptions {
   courseStatus: Ref<CourseStatusEnum>
@@ -65,25 +64,6 @@ interface UseLiveRoomUIOptions {
   handlePlayerPause: () => void
   handlePlayerEnded: () => void
   handlePlayerTimeUpdate: (currentTime?: number) => void
-  /** 错误处理配置（可选） */
-  errorHandling?: {
-    /** 推流开始重试期 */
-    isStreamStartRetryPeriod: Ref<boolean>
-    /** 推流结束确认期 */
-    isInConfirmPeriod: Ref<boolean>
-    /** 推流就绪等待期（可选） */
-    isStreamReadyWaitPeriod?: Ref<boolean>
-    /** 当前重试次数 */
-    retryCount: Ref<number>
-    /** 最大重试次数 */
-    maxRetryCount: number
-    /** 触发重试回调 */
-    onShouldRetry?: (error: any) => void
-    /** 错误去抖动器（可选，共享实例） */
-    errorDebouncer?: any
-    /** 致命错误追踪器（可选，共享实例） */
-    fatalErrorTracker?: any
-  }
 }
 
 export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
@@ -98,7 +78,6 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
     handlePlayerPause,
     handlePlayerEnded,
     handlePlayerTimeUpdate,
-    errorHandling,
   } = options
 
   const playerStore = usePlayerStore()
@@ -108,29 +87,57 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
   /** 评论输入内容（双向绑定） */
   const commentInput = ref('')
 
-  // ==================== 错误处理器初始化 ====================
-  // 默认值：无重试期、无确认期、无重试次数
-  const defaultIsStreamStartRetryPeriod = ref(false)
-  const defaultIsInConfirmPeriod = ref(false)
-  const defaultIsStreamReadyWaitPeriod = ref(false)
-  const defaultRetryCount = ref(0)
+  // ==================== 播放器错误 UI 状态 ====================
+  /** 是否显示播放器错误覆盖层 */
+  const showPlayerErrorOverlay = ref(false)
+  /** 播放器错误提示文案 */
+  const playerErrorMessage = ref('')
 
-  // 初始化错误处理器
-  const errorHandler = usePlayerErrorHandler({
-    isStreamStartRetryPeriod: errorHandling?.isStreamStartRetryPeriod ?? defaultIsStreamStartRetryPeriod,
-    isInConfirmPeriod: errorHandling?.isInConfirmPeriod ?? defaultIsInConfirmPeriod,
-    isStreamReadyWaitPeriod: errorHandling?.isStreamReadyWaitPeriod ?? defaultIsStreamReadyWaitPeriod,
-    retryCount: errorHandling?.retryCount ?? defaultRetryCount,
-    MAX_RETRY_COUNT: errorHandling?.maxRetryCount ?? 3,
-    onShowError: (error, message, isMaxRetries) => {
-      // 致命错误或达到最大重试次数：显示 Toast
-      uni.showToast({
-        title: message,
-        icon: 'none',
-      })
-    },
-    onShouldRetry: errorHandling?.onShouldRetry,
-  })
+  /**
+   * 根据课程状态生成播放器错误提示文案
+   *
+   * @description
+   * - 直播未开始状态显示"直播未开始"
+   * - 其他错误显示"直播正在调整中，请稍后"
+   */
+  function getPlayerErrorDisplayMessage(status: CourseStatusEnum): string {
+    // 课程未开始（后端返回或前端判断）
+    if (status === CourseStatusEnum.courseNotStreaming || status === CourseStatusEnum.FECountDown) {
+      return '直播未开始'
+    }
+    // 其他错误状态
+    return '直播正在调整中，请稍后'
+  }
+
+  /**
+   * 显示播放器错误 UI（由外部调用）
+   *
+   * @description
+   * useLiveRoomPage 在检测到致命错误后调用此函数
+   */
+  function showPlayerError() {
+    showPlayerErrorOverlay.value = true
+    playerErrorMessage.value = getPlayerErrorDisplayMessage(courseStatus.value)
+  }
+
+  /**
+   * 隐藏播放器错误 UI（刷新按钮点击时调用）
+   *
+   * @description
+   * 刷新按钮点击时，需要：
+   * 1. 隐藏错误覆盖层
+   * 2. 清空错误消息
+   * 3. 清除播放器错误对象
+   * 4. 重置播放状态为 IDLE（关键！否则播放器仍处于 ERROR 状态无法重新播放）
+   */
+  function hidePlayerError() {
+    showPlayerErrorOverlay.value = false
+    playerErrorMessage.value = ''
+    playerStore.setError(null)
+    // ✅ 关键修复：重置播放状态为 IDLE，让播放器可以重新初始化
+    playerStore.updatePlayState(PlayerStatus.IDLE)
+    console.debug('[useLiveRoomUI] 播放器错误 UI 已隐藏，playState 已重置为 IDLE')
+  }
 
   /** 回放地址（用于录播课程） */
   const playbackUrl = computed(() => playerStore.playbackUrl)
@@ -275,44 +282,46 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
 
   function handlePlay() {
     playerStore.updatePlayState(PlayerStatus.PLAYING)
-    clearBufferTimeout()
+    // ✅ 播放恢复成功时，重置错误 UI 状态
+    if (showPlayerErrorOverlay.value) {
+      console.debug('[useLiveRoomUI] 播放恢复成功，隐藏错误 UI')
+      showPlayerErrorOverlay.value = false
+      playerErrorMessage.value = ''
+    }
     handlePlayerPlay()
   }
 
   function handlePause() {
-    playerStore.updatePlayState(PlayerStatus.PAUSED)
-    handlePlayerPause()
-  }
+    // ✅ 核心优化：只有播放器显示错误 UI 时才暂停计时器
+    // 正常的 pause 事件（播放器初始化、短暂暂停等）不应影响计时
+    // 这样确保计时器与播放器的"真实播放状态"关联，而不是依赖播放器事件
 
-  /** 缓冲超时定时器 ID（弱网环境下超过阈值后暂停计时，避免观看时长虚高） */
-  let bufferTimeoutId: ReturnType<typeof setTimeout> | null = null
+    // ✅ 检查播放器是否真的处于错误状态（错误 UI 显示）
+    if (showPlayerErrorOverlay.value) {
+      console.log('[useLiveRoomUI] 播放器错误 UI 显示，暂停计时器')
+      playerStore.updatePlayState(PlayerStatus.PAUSED)
+      handlePlayerPause()
+      return
+    }
+
+    // ✅ 没有错误 UI，只更新播放状态，不暂停计时器
+    // 播放器可能短暂暂停（初始化、切换源等），但计时器应继续运行
+    console.debug('[useLiveRoomUI] 收到 pause 事件，无错误 UI，仅更新状态不暂停计时器')
+    playerStore.updatePlayState(PlayerStatus.PAUSED)
+  }
 
   /**
    * 播放器缓冲事件处理。
    *
    * @description
-   * 更新 UI 状态为 LOADING，但不立即暂停计时器——
-   * 短暂缓冲是正常行为，恢复后播放器会继续播放。
-   * 若缓冲超过阈值（3秒），则暂停计时器防止观看时长虚高。
-   * 播放恢复时由 handlePlay 清除超时定时器。
+   * 更新 UI 状态为 LOADING，但不暂停计时器——
+   * 缓冲是正常行为，恢复后播放器会继续播放。
+   * 计时器暂停只受播放器错误 UI 控制。
+   * 播放恢复时由 handlePlay 触发。
    */
   function handleWaiting() {
     playerStore.updatePlayState(PlayerStatus.LOADING)
-    // 缓冲超过 3 秒后暂停计时，避免弱网环境下观看时长虚高
-    if (!bufferTimeoutId) {
-      bufferTimeoutId = setTimeout(() => {
-        bufferTimeoutId = null
-        handlePlayerPause()
-      }, 3000)
-    }
-  }
-
-  /** 清除缓冲超时定时器（播放恢复时调用） */
-  function clearBufferTimeout() {
-    if (bufferTimeoutId) {
-      clearTimeout(bufferTimeoutId)
-      bufferTimeoutId = null
-    }
+    // ✅ 计时器暂停只受播放器错误 UI 控制，缓冲是正常行为不应暂停计时
   }
 
   function handleEnded() {
@@ -326,38 +335,31 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
   }
 
   /**
-   * 处理播放器错误
-   * @param error 错误对象
-   * @param options 可选配置
-   * @returns 是否屏蔽了错误（true = IGNORE/SHIELD，不需要后续处理）
+   * 处理播放器错误（简化版）
+   *
+   * @description
+   * 只负责更新 playerStore 错误状态，错误分类逻辑已移至 useLiveRoomPage。
+   * useLiveRoomPage 调用此函数后，根据返回值决定后续处理。
+   *
+   * @param error - 错误对象
+   * @returns 始终返回 false（错误未屏蔽，需要后续处理）
+   *
+   * @note
+   * 错误分类由 useLiveRoomPage.handleError 执行：
+   * - 使用 errorDebouncer 去抖
+   * - 使用 fatalErrorTracker 追踪致命错误
+   * - 使用 usePlayerErrorHandler 分类错误
+   * - 根据分类结果调用 ui.showPlayerError() 或其他处理
    */
-  function handleError(error: any, options?: { silent?: boolean }): boolean {
-    // ✅ 使用错误处理器分类错误
-    const result = errorHandler.handleError(error)
-
-    // IGNORE/SHIELD 策略：正常错误或屏蔽错误，不处理
-    if (result.shouldSuppress) {
-      console.debug('[useLiveRoomUI] 错误已屏蔽:', error.errMsg || error.message)
-      return true // 返回 true 表示错误已屏蔽
-    }
-
-    // FATAL 策略或其他需要上报的错误
-    console.error('[useLiveRoomUI] 播放器错误:', error)
+  function handleError(error: any): boolean {
+    // 更新 playerStore 错误状态
     playerStore.setError({
       code: error?.code || 'UNKNOWN',
-      errMsg: result.userMessage || error?.errMsg || error?.message || '播放失败',
+      errMsg: error?.errMsg || error?.message || '播放失败',
       details: error,
     })
-
-    // 如果有用户提示且未静默，显示 Toast
-    if (result.userMessage && !options?.silent) {
-      uni.showToast({
-        title: result.userMessage,
-        icon: 'none',
-      })
-    }
-
-    return false // 返回 false 表示错误未屏蔽，需要后续处理
+    // 返回 false 表示错误未屏蔽，需要 useLiveRoomPage 后续处理
+    return false
   }
 
   /**
@@ -373,12 +375,19 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
     switch (code) {
       case 2007:
         playerStore.updatePlayState(PlayerStatus.PLAYING)
-        clearBufferTimeout()
         handlePlayerPlay()
         break
       case 2006:
+        // ✅ 核心优化：只有播放器显示错误 UI 时才暂停计时器
+        // 2006 状态码可能是播放器初始化、短暂暂停等，不应影响计时
+        if (showPlayerErrorOverlay.value) {
+          console.log('[useLiveRoomUI] 2006 状态码 + 错误 UI，暂停计时器')
+          playerStore.updatePlayState(PlayerStatus.PAUSED)
+          handlePlayerPause()
+          return
+        }
+        console.debug('[useLiveRoomUI] 收到 2006 状态码，无错误 UI，仅更新状态不暂停计时器')
         playerStore.updatePlayState(PlayerStatus.PAUSED)
-        handlePlayerPause()
         break
       case 2003:
         playerStore.updatePlayState(PlayerStatus.LOADING)
@@ -391,7 +400,6 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
         break
       case 2008:
         playerStore.updatePlayState(PlayerStatus.PLAYING)
-        clearBufferTimeout()
         handlePlayerPlay()
         break
     }
@@ -420,5 +428,10 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
     handleTimeUpdate,
     handleError,
     handleStateChange,
+    // ✅ 播放器错误 UI 状态（简化版，由 useLiveRoomPage 控制显示/隐藏）
+    showPlayerErrorOverlay,
+    playerErrorMessage,
+    showPlayerError, // 显示错误 UI
+    hidePlayerError, // 隐藏错误 UI
   }
 }

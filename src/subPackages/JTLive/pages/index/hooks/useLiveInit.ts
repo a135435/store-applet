@@ -409,6 +409,7 @@ export function useLiveInit() {
         streamerImg: '',
       }
       liveInfo.value = info
+
       setupWatchProgress(detail, liveRoomConfigReactive)
 
       if (resolvedParams.courseTplId && info.courseTplId && info.courseTplId !== resolvedParams.courseTplId) {

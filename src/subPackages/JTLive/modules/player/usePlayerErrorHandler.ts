@@ -1,35 +1,35 @@
 /**
  * @module modules/player/usePlayerErrorHandler
- * @description 播放器错误处理器 Hook
+ * @description 播放器错误处理器 Hook（精简版）
  * @author LiveCore Team
- * @date 2026-04-13
- * @version 2.0.0
+ * @date 2026-04-17
+ * @version 3.0.0
  *
  * @description
- * 统一管理播放器错误处理逻辑，包括：
+ * 统一管理播放器错误处理逻辑（精简版）：
  *
  * ## 核心功能
  *
  * 1. **错误分类** (Error Classification)
  *    - 正常错误（IGNORE）：播放器自动恢复，如 bufferStalledError
  *    - 屏蔽错误（SHIELD）：推流切换期间的预期错误
- *    - 可重试错误（RETRY）：网络波动、临时故障
- *    - 致命错误（FATAL）：解码失败、格式不支持
+ *    - 可重试错误（RETRY）：依赖 BasePlayer 原生恢复
+ *    - 致命错误（FATAL）：解码失败、格式不支持，显示用户提示
  *
  * 2. **错误屏蔽** (Error Shielding)
  *    - 推流开始期间（30秒）：屏蔽 404、网络错误
  *    - 推流结束期间（3分钟）：屏蔽所有播放错误
- *    - 推流就绪等待期（6秒）：屏蔽所有错误且不重试
  *    - 正常播放期间：不屏蔽任何错误
  *
- * 3. **重试策略** (Retry Strategy)
- *    - 最多重试 3 次
- *    - 指数退避：2s → 4s → 6s
- *    - 达到最大重试次数后显示用户提示
+ * 3. **用户提示** (User Feedback)
+ *    - 仅致命错误显示用户提示
+ *    - 可重试错误依赖 BasePlayer 原生恢复
  *
- * 4. **用户提示** (User Feedback)
- *    - 根据错误码生成友好的错误消息
- *    - 使用 Toast 显示提示
+ * @changes v3.0.0
+ *   - ❌ 删除：retryCount / MAX_RETRY_COUNT（无效的重试计数）
+ *   - ❌ 删除：onShouldRetry 回调（无效的业务层重试）
+ *   - ❌ 删除：getNextRetryDelay 函数
+ *   - ✅ 简化：RETRY 策略依赖 BasePlayer 原生恢复
  */
 
 import type { ComputedRef, Ref } from 'vue'
@@ -87,60 +87,50 @@ export interface ErrorHandlingResult {
   shouldSuppress: boolean
   /** 用户提示消息（仅致命错误） */
   userMessage?: string
-  /** 是否应该触发重试 */
-  shouldRetry?: boolean
+  /** 是否应该停止播放器（致命错误） */
+  shouldStopPlayer?: boolean
 }
 
 /**
- * Hook 选项
+ * Hook 选项（精简版）
  *
  * @description
  * 初始化错误处理器所需的配置选项
+ * 精简版：删除无效的重试相关配置
  */
 export interface UsePlayerErrorHandlerOptions {
-  /** 推流开始重试期（30秒静默重试） */
+  /** 推流开始重试期（30秒静默期） */
   isStreamStartRetryPeriod: ComputedRef<boolean> | Ref<boolean>
   /** 推流结束确认期（3分钟确认期） */
   isInConfirmPeriod: ComputedRef<boolean> | Ref<boolean>
   /** 推流就绪等待期（6秒等待期） */
   isStreamReadyWaitPeriod?: ComputedRef<boolean> | Ref<boolean>
-  /** 当前重试次数 */
-  retryCount: Ref<number>
-  /** 最大重试次数 */
-  MAX_RETRY_COUNT: number
-  /** 显示错误回调（致命错误或达到最大重试次数） */
-  onShowError?: (error: PlayerError, message: string, isMaxRetries: boolean) => void
-  /** 触发重试回调（可重试错误） */
-  onShouldRetry?: (error: PlayerError) => void
+  /** 显示错误回调（致命错误） */
+  onShowError?: (error: PlayerError, message: string) => void
 }
 
 /**
- * 播放器错误处理 Hook
+ * 播放器错误处理 Hook（精简版）
  *
  * @description
- * 统一管理播放器错误处理逻辑，包括：
+ * 统一管理播放器错误处理逻辑：
  *
  * ## 核心功能
  *
  * 1. **错误分类** (Error Classification)
  *    - 正常错误（IGNORE）：播放器自动恢复，如 bufferStalledError
  *    - 屏蔽错误（SHIELD）：推流切换期间的预期错误
- *    - 可重试错误（RETRY）：网络波动、临时故障
- *    - 致命错误（FATAL）：解码失败、格式不支持
+ *    - 可重试错误（RETRY）：依赖 BasePlayer 原生恢复
+ *    - 致命错误（FATAL）：解码失败、格式不支持，显示用户提示
  *
  * 2. **错误屏蔽** (Error Shielding)
  *    - 推流开始期间（30秒）：屏蔽 404、网络错误
  *    - 推流结束期间（3分钟）：屏蔽所有播放错误
  *    - 正常播放期间：不屏蔽任何错误
  *
- * 3. **重试策略** (Retry Strategy)
- *    - 最多重试 3 次
- *    - 指数退避：2s → 4s → 6s
- *    - 达到最大重试次数后显示用户提示
- *
- * 4. **用户提示** (User Feedback)
- *    - 根据错误码生成友好的错误消息
- *    - 使用 Toast 显示提示
+ * 3. **用户提示** (User Feedback)
+ *    - 仅致命错误显示用户提示
+ *    - 可重试错误依赖 BasePlayer HLS/FLV 原生恢复
  *
  * @param options - 配置选项
  * @returns 错误处理工具集合
@@ -314,39 +304,25 @@ export function usePlayerErrorHandler(options: UsePlayerErrorHandlerOptions) {
 
       case ErrorHandlingStrategy.FATAL: {
         const message = getUserMessage(error)
-        options.onShowError?.(error, message, false)
+        options.onShowError?.(error, message)
         // 隐藏全屏加载
         safeHideLoading()
         return {
           strategy: ErrorHandlingStrategy.FATAL,
           shouldSuppress: false,
           userMessage: message,
+          shouldStopPlayer: true,
         }
       }
 
       case ErrorHandlingStrategy.RETRY: {
-        const isMaxRetries = options.retryCount.value >= options.MAX_RETRY_COUNT
-
-        if (!isMaxRetries) {
-          // 触发重试
-          options.onShouldRetry?.(error)
-          return {
-            strategy: ErrorHandlingStrategy.RETRY,
-            shouldSuppress: true,
-            shouldRetry: true,
-          }
-        }
-        else {
-          // 达到最大重试次数，显示错误
-          const message = getUserMessage(error)
-          options.onShowError?.(error, message, true)
-          // 隐藏全屏加载
-          safeHideLoading()
-          return {
-            strategy: ErrorHandlingStrategy.FATAL,
-            shouldSuppress: false,
-            userMessage: message,
-          }
+        // ✅ 精简版：依赖 BasePlayer 的 HLS/FLV 原生恢复，不触发业务层重试
+        // 可重试错误：播放器会自动尝试恢复（HLS.startLoad / FLV.recoverMediaError）
+        // 业务层只需屏蔽错误，不显示用户提示
+        console.debug('[PlayerErrorHandler] 可重试错误，依赖 BasePlayer 原生恢复')
+        return {
+          strategy: ErrorHandlingStrategy.RETRY,
+          shouldSuppress: true, // 屏蔽错误，不向上传播
         }
       }
     }
@@ -356,26 +332,10 @@ export function usePlayerErrorHandler(options: UsePlayerErrorHandlerOptions) {
   // 4. 辅助函数
   // ============================================
 
-  /**
-   * 获取下次重试延迟（指数退避）
-   *
-   * @description
-   * 重试延迟策略：
-   * - 第 1 次重试：2 秒
-   * - 第 2 次重试：4 秒
-   * - 第 3 次重试：6 秒
-   *
-   * @returns 下次重试的延迟时间（毫秒）
-   */
-  function getNextRetryDelay(): number {
-    return (options.retryCount.value + 1) * 2000
-  }
-
   return {
     handleError,
     classifyError,
     getUserMessage,
-    getNextRetryDelay,
     safeHideLoading,
     ErrorHandlingStrategy,
   }

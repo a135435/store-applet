@@ -53,6 +53,7 @@ import {
 import { useUserStoreWithoutSetup } from '@/stores/S/user'
 import { useEventBus } from '@/subPackages/JTLive/core/event/bus'
 import { InteractionEvents } from '@/subPackages/JTLive/core/event/types'
+import { CourseStatusEnum } from '@/subPackages/JTLive/types/course'
 import { TimerNamespace } from '@/subPackages/JTLive/core/utils'
 import { useLocalTimeCalibration } from '@/subPackages/JTLive/hooks/useLocalTimeCalibration'
 import { useRegisteredCountdown } from '@/subPackages/JTLive/hooks/useRegisteredCountdown'
@@ -75,6 +76,7 @@ import { RoleTypeEnum } from '@/subPackages/JTLive/types/role'
 import type { JTLiveCourseDetail, JTLiveRoomConfig } from '@/subPackages/JTLive/types/room'
 
 interface UseLiveWelfareOptions {
+  courseStatus: Ref<CourseStatusEnum>
   popupBlocked: Ref<boolean>
   liveRoomConfigReactive: JTLiveRoomConfig
   liveCourseDetailReactive: JTLiveCourseDetail
@@ -261,6 +263,7 @@ function normalizeWinnerList(list: unknown) {
 
 export function useLiveWelfare(options: UseLiveWelfareOptions) {
   const {
+    courseStatus,
     popupBlocked,
     liveRoomConfigReactive,
     liveCourseDetailReactive,
@@ -296,6 +299,7 @@ export function useLiveWelfare(options: UseLiveWelfareOptions) {
 
   const showWelfareEntry = computed(() => {
     return liveRoomConfigReactive.roleType === RoleTypeEnum.Member
+      && courseStatus.value === CourseStatusEnum.success
       && !!welfareInfo.value?.lotteryId
       && welfareStatus.value !== JTLiveWelfareStatus.Finished
   })
@@ -528,6 +532,12 @@ export function useLiveWelfare(options: UseLiveWelfareOptions) {
   }
 
   async function restoreCurrentWelfare() {
+    // ✅ 业务状态检查：非成功状态下不加载福袋数据
+    if (courseStatus.value !== CourseStatusEnum.success) {
+      resetWelfareState()
+      return
+    }
+
     if (liveRoomConfigReactive.roleType !== RoleTypeEnum.Member || !liveCourseDetailReactive.courseTplId) {
       resetWelfareState()
       return
@@ -759,6 +769,11 @@ export function useLiveWelfare(options: UseLiveWelfareOptions) {
   }
 
   eventBus.on(InteractionEvents.WELFARE_ISSUE, (event) => {
+    // ✅ 业务状态检查：非成功状态下不处理福袋推送
+    if (courseStatus.value !== CourseStatusEnum.success) {
+      return
+    }
+
     const payload = (event as { data?: unknown } | undefined)?.data
     const sources = collectInteractionPayloadSources(payload)
     const typedPayload = findTypedPayload(
@@ -820,6 +835,7 @@ export function useLiveWelfare(options: UseLiveWelfareOptions) {
     () => [
       liveCourseDetailReactive.courseTplId,
       liveRoomConfigReactive.roleType,
+      courseStatus.value, // ✅ 新增：监听 courseStatus 变化，确保状态变为 success 时重新加载福袋
     ],
     () => {
       resetWelfareState()

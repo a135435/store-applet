@@ -113,7 +113,9 @@ export function useRegisteredCountdown(options: UseRegisteredCountdownOptions) {
   }
 
   function stopCountdown(reset = true) {
+    // ✅ 同时清除 interval 和 timeout，确保倒计时完全停止
     clearRegisteredInterval(COUNTDOWN_TIMER_KEY)
+    clearRegisteredTimeout(COUNTDOWN_TIMER_KEY)
 
     if (reset) {
       countdownRemainingSeconds.value = 0
@@ -123,7 +125,10 @@ export function useRegisteredCountdown(options: UseRegisteredCountdownOptions) {
   function startCountdown(options: StartCountdownOptions) {
     const normalizedSeconds = Math.max(0, Math.floor(options.seconds || 0))
 
-    stopCountdown(false)
+    // ✅ 停止之前的倒计时
+    clearRegisteredTimeout(COUNTDOWN_TIMER_KEY)
+    clearRegisteredInterval(COUNTDOWN_TIMER_KEY)
+
     updateCountdown(normalizedSeconds, options.onTick)
 
     if (normalizedSeconds <= 0) {
@@ -131,18 +136,44 @@ export function useRegisteredCountdown(options: UseRegisteredCountdownOptions) {
       return
     }
 
-    setRegisteredInterval(
-      COUNTDOWN_TIMER_KEY,
-      () => {
-        const nextSeconds = Math.max(0, countdownRemainingSeconds.value - 1)
-        updateCountdown(nextSeconds, options.onTick)
+    // ✅ 使用 setTimeout 递归模式替代 setInterval，确保稳定的每秒更新
+    let targetEndTime = Date.now() + normalizedSeconds * 1000
 
-        if (nextSeconds <= 0) {
-          stopCountdown(false)
-          options.onFinished?.()
-        }
-      },
-      1000,
+    function tick() {
+      const now = Date.now()
+      const remainingMs = Math.max(0, targetEndTime - now)
+      const remainingSeconds = Math.ceil(remainingMs / 1000)
+
+      updateCountdown(remainingSeconds, options.onTick)
+
+      if (remainingSeconds <= 0) {
+        clearRegisteredTimeout(COUNTDOWN_TIMER_KEY)
+        options.onFinished?.()
+        return
+      }
+
+      // ✅ 计算下一次执行的最佳延迟，确保在秒边界精确更新
+      const msToNextSecondBoundary = remainingMs % 1000
+      const optimalDelay = msToNextSecondBoundary > 0 ? msToNextSecondBoundary : 1000
+
+      setRegisteredTimeout(
+        COUNTDOWN_TIMER_KEY,
+        tick,
+        optimalDelay,
+        'Countdown.tick',
+      )
+    }
+
+    // ✅ 计算首次执行的延迟
+    const remainingMs = targetEndTime - Date.now()
+    const msToNextSecondBoundary = remainingMs % 1000
+    const initialDelay = msToNextSecondBoundary > 0 ? msToNextSecondBoundary : 1000
+
+    setRegisteredTimeout(
+      COUNTDOWN_TIMER_KEY,
+      tick,
+      initialDelay,
+      'Countdown.start',
     )
   }
 
@@ -152,26 +183,55 @@ export function useRegisteredCountdown(options: UseRegisteredCountdownOptions) {
       return Math.max(0, Math.ceil((options.targetTimestamp - getNow()) / 1000))
     }
 
-    stopCountdown(false)
-    updateCountdown(resolveRemainingSeconds(), options.onTick)
+    // ✅ 停止之前的倒计时（使用 setTimeout 递归模式替代 setInterval）
+    clearRegisteredTimeout(COUNTDOWN_TIMER_KEY)
 
-    if (countdownRemainingSeconds.value <= 0) {
+    const initialSeconds = resolveRemainingSeconds()
+    updateCountdown(initialSeconds, options.onTick)
+
+    if (initialSeconds <= 0) {
       options.onFinished?.()
       return
     }
 
-    setRegisteredInterval(
-      COUNTDOWN_TIMER_KEY,
-      () => {
-        const nextSeconds = resolveRemainingSeconds()
-        updateCountdown(nextSeconds, options.onTick)
+    // ✅ 使用 setTimeout 递归模式，动态调整延迟时间确保精确的每秒更新
+    // 优势：即使前一次执行延迟，下一次仍能在正确的时间点执行
+    function tick() {
+      const now = getNow()
+      const remainingMs = Math.max(0, options.targetTimestamp - now)
+      const remainingSeconds = Math.ceil(remainingMs / 1000)
 
-        if (nextSeconds <= 0) {
-          stopCountdown(false)
-          options.onFinished?.()
-        }
-      },
-      1000,
+      updateCountdown(remainingSeconds, options.onTick)
+
+      if (remainingSeconds <= 0) {
+        clearRegisteredTimeout(COUNTDOWN_TIMER_KEY)
+        options.onFinished?.()
+        return
+      }
+
+      // ✅ 计算下一次执行的最佳延迟：
+      // 如果当前时间距离下一个秒边界还有 X ms，就延迟 X ms
+      // 这样即使前一次执行延迟了，下一次仍能精确在秒边界更新
+      const msToNextSecondBoundary = remainingMs % 1000
+      const optimalDelay = msToNextSecondBoundary > 0 ? msToNextSecondBoundary : 1000
+
+      setRegisteredTimeout(
+        COUNTDOWN_TIMER_KEY,
+        tick,
+        optimalDelay,
+        `${options.label || 'Countdown'}.tick`,
+      )
+    }
+
+    // ✅ 计算首次执行的延迟，确保在下一个秒边界精确更新
+    const msToNextSecondBoundary = (options.targetTimestamp - getNow()) % 1000
+    const initialDelay = msToNextSecondBoundary > 0 ? msToNextSecondBoundary : 1000
+
+    setRegisteredTimeout(
+      COUNTDOWN_TIMER_KEY,
+      tick,
+      initialDelay,
+      `${options.label || 'Countdown'}.start`,
     )
   }
 

@@ -88,7 +88,7 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     sendComment,
   } = options
 
-  const liveStore = useLiveStore(liveCourseDetailReactive, liveSystemVarReactive, watchedSeconds)
+  const liveStore = useLiveStore(liveCourseDetailReactive, liveSystemVarReactive, watchedSeconds, courseStatus)
   const liveCoupon = useLiveCoupon(liveCourseDetailReactive)
   const showSystemPopupBridge = ref(false)
   const showPointsNoticeBridge = ref(false)
@@ -272,6 +272,7 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
   })
 
   const liveWelfare = useLiveWelfare({
+    courseStatus,
     popupBlocked: welfarePopupBlocked,
     liveRoomConfigReactive,
     liveCourseDetailReactive,

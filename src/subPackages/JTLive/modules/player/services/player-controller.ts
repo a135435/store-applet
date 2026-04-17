@@ -57,13 +57,16 @@ export class PlayerController {
    * 播放
    */
   async play(): Promise<void> {
+    console.log('[PlayerController] play() 被调用, context:', this.context.value ? '存在' : '不存在')
     if (!this.context.value) {
-      console.warn('[PlayerController] 播放器未初始化')
+      console.warn('[PlayerController] 播放器未初始化，无法播放')
       return
     }
 
     try {
+      console.log('[PlayerController] 调用 context.play()...')
       await this.context.value.play()
+      console.log('[PlayerController] context.play() 成功')
       this.playerStore.updatePlayState(PlayerStatus.PLAYING)
       this.error.value = null
     }

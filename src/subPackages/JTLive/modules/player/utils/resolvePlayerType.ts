@@ -1,0 +1,173 @@
+/**
+ * @module modules/player/utils/resolvePlayerType
+ * @description 播放器类型统一判断函数
+ * @author JTLive Team
+ * @date 2026-04-17
+ * @version 1.0.0
+ *
+ * @description
+ * 统一播放器类型判断逻辑，供各层复用：
+ * - useLiveInit: 初始化时判断
+ * - useLiveRoomPage: 页面层判断
+ * - BasePlayer: 组件层信任上层传入值
+ *
+ * @design
+ * 播放器类型判断优先级：
+ * 1. MP4 格式 → VIDEO（live-player 不支持 MP4）
+ * 2. M3U8 格式 → VIDEO（兼容性更好）
+ * 3. 真直播模式（playType=1 非循环）→ VIDEO（BasePlayer 会将 FLV 转换为 M3U8）
+ * 4. 循环模式 → VIDEO（支持 timeupdate 事件）
+ * 5. 默认 → VIDEO（安全选择）
+ *
+ * @note
+ * 当前项目中：
+ * - 直播 FLV 地址会被 BasePlayer 强制转换为 M3U8 格式
+ * - 实际上所有场景都使用 VIDEO 组件
+ * - LIVE_PLAYER 不支持 timeupdate 事件，无法用于进度跟踪
+ */
+
+import { PlayerType } from '../types'
+
+// ============================================
+// 静态正则表达式常量（避免重复创建）
+// ============================================
+
+/** MP4 格式正则 */
+const MP4_REGEX = /\.mp4(?=([?#]|$))/i
+/** M3U8 格式正则 */
+const M3U8_REGEX = /\.m3u8(?=([?#]|$))/i
+/** FLV 格式正则 */
+const FLV_REGEX = /\.flv(?=([?#]|$))/i
+
+/**
+ * 播放器类型判断参数
+ */
+export interface ResolvePlayerTypeOptions {
+  /** 媒体地址 */
+  mediaSrc: string
+  /** 播放类型（0=录播，1=直播） */
+  playType: number
+  /** 是否循环模式 */
+  isStreamCycleMode: boolean
+}
+
+/**
+ * 判断是否为 MP4 格式
+ *
+ * @param src - 媒体地址
+ * @returns 是否为 MP4 格式
+ */
+export function isMp4Src(src: string): boolean {
+  return MP4_REGEX.test((src || '').toLowerCase())
+}
+
+/**
+ * 判断是否为 M3U8 格式
+ *
+ * @param src - 媒体地址
+ * @returns 是否为 M3U8 格式
+ */
+export function isM3u8Src(src: string): boolean {
+  return M3U8_REGEX.test((src || '').toLowerCase())
+}
+
+/**
+ * 判断是否为 FLV 格式
+ *
+ * @param src - 媒体地址
+ * @returns 是否为 FLV 格式
+ */
+export function isFlvSrc(src: string): boolean {
+  return FLV_REGEX.test((src || '').toLowerCase())
+}
+
+/**
+ * 统一播放器类型判断函数
+ *
+ * @description
+ * 根据媒体地址格式和播放模式判断播放器类型。
+ * 所有场景都使用 VIDEO 组件，因为：
+ * 1. BasePlayer 内部会将 FLV 转换为 M3U8
+ * 2. LIVE_PLAYER 不支持 timeupdate 事件
+ * 3. VIDEO 兼容性更好
+ *
+ * @param options - 判断参数
+ * @returns 播放器类型
+ *
+ * @example
+ * ```typescript
+ * const playerType = resolvePlayerType({
+ *   mediaSrc: 'https://example.com/live.flv',
+ *   playType: 1,
+ *   isStreamCycleMode: false
+ * })
+ * // 返回 PlayerType.VIDEO
+ * ```
+ */
+export function resolvePlayerType(options: ResolvePlayerTypeOptions): PlayerType {
+  const { mediaSrc, playType, isStreamCycleMode } = options
+  const src = (mediaSrc || '').toLowerCase()
+
+  // ✅ 1. MP4 格式使用 VIDEO（live-player 不支持 MP4）
+  if (isMp4Src(src)) {
+    return PlayerType.VIDEO
+  }
+
+  // ✅ 2. M3U8 格式使用 VIDEO（兼容性更好）
+  if (isM3u8Src(src)) {
+    return PlayerType.VIDEO
+  }
+
+  // ✅ 3. 真直播模式（playType=1 非循环）：BasePlayer 会将 FLV 转换为 M3U8
+  // 实际使用 VIDEO 组件
+  if (playType === 1 && !isStreamCycleMode) {
+    return PlayerType.VIDEO
+  }
+
+  // ✅ 4. 循环模式使用 VIDEO（支持 timeupdate 事件）
+  if (isStreamCycleMode) {
+    return PlayerType.VIDEO
+  }
+
+  // ✅ 5. 默认使用 VIDEO（安全选择，支持所有场景）
+  return PlayerType.VIDEO
+}
+
+/**
+ * 判断当前是否为"回放类"模式（录播 或 直播回放）
+ *
+ * @description
+ * 这类模式下进度由 timeupdate 事件驱动，tick() 仅累加上报计时。
+ *
+ * @param playType - 播放类型
+ * @param hasLivePlayback - 是否有直播回放
+ * @returns 是否为回放类模式
+ */
+export function isPlaybackLikeMode(playType: number, hasLivePlayback: number): boolean {
+  // 录播（playType=0）
+  if (playType === 0) {
+    return true
+  }
+  // 直播回放（playType=1 + hasLivePlayback=1）
+  if (playType === 1 && hasLivePlayback === 1) {
+    return true
+  }
+  return false
+}
+
+/**
+ * 判断当前是否为真直播模式
+ *
+ * @description
+ * 真直播模式下：
+ * - 进度由 tick() 主定时器驱动
+ * - handleTimeUpdate 跳过处理
+ * - 播放器强制自动播放
+ *
+ * @param playType - 播放类型
+ * @param isStreamCycleMode - 是否循环模式
+ * @returns 是否为真直播模式
+ */
+export function isTrueLiveMode(playType: number, isStreamCycleMode: boolean): boolean {
+  return playType === 1 && !isStreamCycleMode
+}

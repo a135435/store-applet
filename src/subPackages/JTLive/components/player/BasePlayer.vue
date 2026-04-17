@@ -75,6 +75,7 @@
       :autoplay="autoplay"
       :muted="muted"
       :controls="controls"
+      :show-progress="showProgress"
       :loop="loop"
       :show-center-play-btn="showCenterPlayBtn"
       :show-play-btn="showPlayBtn"
@@ -134,6 +135,8 @@ interface BasePlayerProps {
 
   // ========== Video 专用 ==========
   controls?: boolean
+  /** 进度条展示与 controls 解耦，便于按房间配置分别控制“可见”和“可操作” */
+  showProgress?: boolean
   loop?: boolean
   showCenterPlayBtn?: boolean
   showPlayBtn?: boolean
@@ -162,6 +165,7 @@ const props = withDefaults(defineProps<BasePlayerProps>(), {
   soundMode: 'speaker',
   enableLivePlayer: true,
   controls: false,
+  showProgress: false,
   loop: false,
   showCenterPlayBtn: true,
   showPlayBtn: true,
@@ -198,6 +202,39 @@ const {
   isReady,
   isPlaying,
 } = playerBridge
+
+// ✅ 监听 src 变化，小程序环境下 key 变化可能不会触发组件重建
+// 当 src 变化时，重新初始化播放器并手动触发播放
+watch(
+  () => props.src,
+  (newSrc, oldSrc) => {
+    if (newSrc && newSrc !== oldSrc) {
+      console.log('[BasePlayer] src 变化:', {
+        oldSrc: oldSrc?.substring(0, 50),
+        newSrc: newSrc?.substring(0, 50),
+        autoplay: props.autoplay,
+      })
+
+      // ✅ 参考 RoomPlayer: 地址变化时手动调用 play 恢复播放
+      // 即使设置了 autoplay，小程序端可能需要手动触发
+      nextTick(async () => {
+        // 等待组件初始化
+        await new Promise(resolve => setTimeout(resolve, 200))
+
+        if (props.autoplay) {
+          console.log('[BasePlayer] src 变化后手动触发播放')
+          try {
+            await play()
+            console.log('[BasePlayer] src 变化后播放成功')
+            emit('ready')
+          } catch (e) {
+            console.error('[BasePlayer] src 变化后播放失败:', e)
+          }
+        }
+      })
+    }
+  },
+)
 
 // ========== 计算属性 ==========
 
@@ -1172,6 +1209,9 @@ function handleError(e: any) {
 const instance = getCurrentInstance()
 
 onMounted(async () => {
+  // ✅ 调试：确保 onMounted 被触发
+  console.log('[BasePlayer] onMounted 触发, playerKey:', props.playerId, 'src:', props.src?.substring(0, 50))
+
   const mediaType = isLiveMode.value ? 'live' : 'video'
 
   if (playbackSrc.value !== props.src) {

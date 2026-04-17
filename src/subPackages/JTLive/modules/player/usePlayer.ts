@@ -288,16 +288,23 @@ export function usePlayer(options?: {
           startNetworkWatch()
 
           // 3. 自动播放（如果需要）
+          console.log('[usePlayer] autoPlay 检查:', {
+            autoPlay: initOptions.autoPlay,
+            isInitialized: contextManager.isInitialized.value,
+          })
           if (initOptions.autoPlay) {
             // ✅ 修复：在播放前检查初始化状态，防止组件已销毁导致"播放器未初始化"错误
             if (!contextManager.isInitialized.value) {
               console.warn('[usePlayer] 播放器已销毁或未初始化，跳过自动播放')
               return
             }
+            console.log('[usePlayer] 开始自动播放...')
             await controller.play()
+            console.log('[usePlayer] 自动播放完成')
           }
           else {
             playerStore.updatePlayState(PlayerStatus.PAUSED)
+            console.log('[usePlayer] autoPlay=false，状态设置为 PAUSED')
           }
         },
         {

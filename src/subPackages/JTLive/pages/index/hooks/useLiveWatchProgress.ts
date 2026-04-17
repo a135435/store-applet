@@ -1,13 +1,19 @@
 /**
  * @module pages/index/hooks/useLiveWatchProgress
- * @description 直播观看进度 Hook - 独立管理观看进度恢复、缓存和上报
+ * @description 直播观看进度 Hook - 简化版（移除补偿轨道）
  * @author JTLive Team
- * @date 2026-04-06
- * @version 1.0.0
+ * @date 2026-04-17
+ * @version 2.0.0
  *
  * @description
  * 独立管理 JTLive 的观看进度恢复、缓存和上报逻辑。
- * 只保留直播页必需能力，不直接复制 S 分包的整套重型媒体逻辑。
+ *
+ * @design
+ * 计时模式分工：
+ * - 真直播（playType=1）：tick() 主定时器累加进度，每秒执行
+ * - 录播/回放（playType=0 或 playType=1 + hasLivePlayback=1）：
+ *   - 进度由 timeupdate 事件同步（从播放器 currentTime）
+ *   - tick() 仅累加上报计时
  *
  * @features
  * - 进度恢复：setup 从课程详情恢复观看进度
@@ -16,44 +22,7 @@
  * - 完播判断：syncCompletionState 判断是否达到完播阈值
  * - 播放事件：handlePlay/handlePause/handleEnded/handleTimeUpdate
  * - 页面生命周期：pauseForPageHide/resumeForPageShow
- * - 定时器管理：使用全局定时器注册表
- *
- * @function setup
- * - 用课程详情初始化当前会话的进度状态
- * - 恢复 baseWatchedSeconds、lastKnownPosition 等状态
- *
- * @function tick
- * - 每秒钟推进一次观看时长
- * - 直播模式：累加 watchedSeconds 和 pendingReportSeconds
- * - 录播模式：只累加 pendingReportSeconds
- *
- * @function pushVideoProcess
- * - 向后端上传观看进度
- * - force 参数忽略常规间隔限制
- *
- * @returns
- * - watchedSeconds: 已观看秒数 Ref
- * - isMediaCompleted: 是否完播 Ref
- * - setup/handlePlay/handlePause/handleEnded: 播放事件处理
- * - flush/cleanup/reset: 生命周期管理
- *
- * @example
- * ```ts
- * import { useLiveWatchProgress } from '@/subPackages/JTLive/pages/index/hooks/useLiveWatchProgress'
- *
- * const progress = useLiveWatchProgress()
- *
- * // 初始化
- * progress.setup(courseDetail, roomConfig)
- *
- * // 播放事件处理
- * onPlay(() => progress.handlePlay())
- * onPause(() => progress.handlePause())
- * onEnded(() => progress.handleEnded())
- *
- * // 页面卸载时清理
- * progress.cleanup()
- * ```
+ * - Watchdog：定时器停滞时自动恢复
  */
 
 import { ref } from 'vue'
@@ -67,13 +36,7 @@ import { RoleTypeEnum } from '@/subPackages/JTLive/types/role'
 import type { JTLiveCourseDetail, JTLiveRoomConfig } from '@/subPackages/JTLive/types/room'
 import { globalTimerRegistry, TimerNamespace, type TimerId } from '@/subPackages/JTLive/core/utils/timers/registry'
 
-function toTimestamp(value: string) {
-  const timestamp = new Date(value.replace(' ', 'T')).getTime()
-  return Number.isNaN(timestamp) ? 0 : timestamp
-}
-
 const PROGRESS_CACHE_FLUSH_INTERVAL = 15 * 1000
-/** Watchdog 检测间隔：定时器应在运行但实际停滞时的自动恢复周期 */
 const WATCHDOG_INTERVAL = 5 * 1000
 
 export function useLiveWatchProgress() {
@@ -85,18 +48,16 @@ export function useLiveWatchProgress() {
   const isWatchedStorage = createCacheStorage(CacheConfig.IsWatched)
   const stateCacheStorage = createCacheStorage(CacheConfig.State)
 
-  /**
-   * 判断当前是否为"回放类"模式（录播 或 直播回放）。
-   * 这类模式下进度由 timeupdate 事件驱动，tick 仅累加上报计时。
-   */
-  function isPlaybackLikeMode(): boolean {
-    if (!courseDetail) return false
-    return courseDetail.playType === 0
-      || (courseDetail.playType === 1 && courseDetail.hasLivePlayback === 1)
-  }
+  // ============================================
+  // 响应式状态
+  // ============================================
 
   const watchedSeconds = ref(0)
   const isMediaCompleted = ref(false)
+
+  // ============================================
+  // 内部状态
+  // ============================================
 
   let courseDetail: JTLiveCourseDetail | null = null
   let roomConfig: JTLiveRoomConfig | null = null
@@ -119,9 +80,27 @@ export function useLiveWatchProgress() {
   let hasMarkedWatched = false
   let hasPersistedCompletion = false
 
-  function isMemberRoom() {
+  // ============================================
+  // 模式判断函数
+  // ============================================
+
+  /**
+   * 判断当前是否为"回放类"模式（录播 或 直播回放）。
+   * 这类模式下进度由 timeupdate 事件驱动，tick 仅累加上报计时。
+   */
+  function isPlaybackLikeMode(): boolean {
+    if (!courseDetail) return false
+    return courseDetail.playType === 0
+      || (courseDetail.playType === 1 && courseDetail.hasLivePlayback === 1)
+  }
+
+  function isMemberRoom(): boolean {
     return roomConfig?.roleType === RoleTypeEnum.Member
   }
+
+  // ============================================
+  // 进度缓存管理
+  // ============================================
 
   function clearProgressCacheTimer() {
     if (progressCacheTimer) {
@@ -130,10 +109,92 @@ export function useLiveWatchProgress() {
     }
   }
 
-  /**
-   * 启动看护定时器：定期检测 isPlaying=true 但 timer 停滞的异常状态，
-   * 自动恢复计时器，防止倒计时因事件丢失而永久冻结。
-   */
+  function resolveProgressCacheValue(): number {
+    if (!roomConfig) return 0
+    if (roomConfig.roomStyle === RoomStyleEnum.stream && !roomConfig.isStreamCycleMode) {
+      return watchedSeconds.value
+    }
+    return 0
+  }
+
+  function markAsWatched() {
+    if (!courseDetail || hasMarkedWatched) return
+    isWatchedStorage.set(1, courseDetail.id)
+    hasMarkedWatched = true
+  }
+
+  function getCompletionThreshold(): number {
+    if (!courseDetail || !roomConfig) return 0
+    if (courseDetail.playType === 1) {
+      return Math.max(0, Number(courseDetail.completionTime || 0))
+    }
+    return Math.max(0, Math.ceil(courseDetail.duration * (roomConfig.periodPercent / 100)))
+  }
+
+  function syncCompletionState() {
+    if (!courseDetail) return
+    const threshold = getCompletionThreshold()
+    const completed = threshold > 0 && watchedSeconds.value >= threshold
+    isMediaCompleted.value = completed
+    if (completed && !hasPersistedCompletion) {
+      videoFinishedStorage.set(true, courseDetail.videoCode)
+      hasPersistedCompletion = true
+      markAsWatched()
+    }
+  }
+
+  function flushProgressCache() {
+    if (!courseDetail || !roomConfig) {
+      clearProgressCacheTimer()
+      hasPendingProgressCacheWrite = false
+      return
+    }
+
+    const nextValue = resolveProgressCacheValue()
+    const nextVideoCode = String(courseDetail.videoCode || '')
+    const hasChanged = nextValue !== lastPersistedProgressSeconds || nextVideoCode !== lastPersistedVideoCode
+
+    clearProgressCacheTimer()
+    if (!hasPendingProgressCacheWrite && !hasChanged) return
+
+    streamProcessSecStorage.set(nextValue, courseDetail.videoCode)
+    lastPersistedProgressSeconds = nextValue
+    lastPersistedVideoCode = nextVideoCode
+    hasPendingProgressCacheWrite = false
+  }
+
+  function syncProgressCache(force = false) {
+    if (!courseDetail || !roomConfig) return
+
+    const nextValue = resolveProgressCacheValue()
+    const nextVideoCode = String(courseDetail.videoCode || '')
+    const hasChanged = nextValue !== lastPersistedProgressSeconds || nextVideoCode !== lastPersistedVideoCode
+
+    if (!hasChanged && !hasPendingProgressCacheWrite) {
+      if (force) clearProgressCacheTimer()
+      return
+    }
+
+    hasPendingProgressCacheWrite = true
+    if (force) {
+      flushProgressCache()
+      return
+    }
+
+    if (progressCacheTimer) return
+
+    progressCacheTimer = globalTimerRegistry.setTimeout(
+      TimerNamespace.ROOM,
+      () => flushProgressCache(),
+      PROGRESS_CACHE_FLUSH_INTERVAL,
+      'LiveWatchProgress - flushProgressCache',
+    )
+  }
+
+  // ============================================
+  // Watchdog 定时器
+  // ============================================
+
   function startWatchdog() {
     if (watchdogTimer) return
 
@@ -158,135 +219,22 @@ export function useLiveWatchProgress() {
     }
   }
 
-  function resolveProgressCacheValue() {
-    if (!roomConfig) {
-      return 0
-    }
-
-    if (roomConfig.roomStyle === RoomStyleEnum.stream && !roomConfig.isStreamCycleMode) {
-      return watchedSeconds.value
-    }
-
-    return 0
-  }
-
-  function markAsWatched() {
-    if (!courseDetail || hasMarkedWatched) {
-      return
-    }
-
-    isWatchedStorage.set(1, courseDetail.id)
-    hasMarkedWatched = true
-  }
+  // ============================================
+  // 初始化
+  // ============================================
 
   /**
-   * 计算完播阈值。
+   * 初始化观看进度管理器
    *
    * @description
-   * - 直播：使用后端返回的 `completionTime`
-   * - 回放/录播：使用 `duration * periodPercent`
-   */
-  function getCompletionThreshold() {
-    if (!courseDetail || !roomConfig) {
-      return 0
-    }
-
-    if (courseDetail.playType === 1) {
-      return Math.max(0, Number(courseDetail.completionTime || 0))
-    }
-
-    return Math.max(0, Math.ceil(courseDetail.duration * (roomConfig.periodPercent / 100)))
-  }
-
-  /**
-   * 同步完播状态到响应式变量和本地缓存。
-   */
-  function syncCompletionState() {
-    if (!courseDetail) {
-      return
-    }
-
-    const completionThreshold = getCompletionThreshold()
-    const completed = completionThreshold > 0 && watchedSeconds.value >= completionThreshold
-    isMediaCompleted.value = completed
-
-    if (completed) {
-      if (!hasPersistedCompletion) {
-        videoFinishedStorage.set(true, courseDetail.videoCode)
-        hasPersistedCompletion = true
-      }
-      markAsWatched()
-    }
-  }
-
-  /**
-   * 把当前观看秒数节流写入本地缓存。
+   * 从课程详情恢复观看进度，启动 Watchdog 定时器。
    *
-   * @description
-   * 观看进度先保存在内存里，只在关键生命周期和固定节流窗口内落盘，
-   * 避免播放过程中每秒 tick 和回放 timeupdate 都走同步存储。
-   */
-  function flushProgressCache() {
-    if (!courseDetail || !roomConfig) {
-      clearProgressCacheTimer()
-      hasPendingProgressCacheWrite = false
-      return
-    }
-
-    const nextValue = resolveProgressCacheValue()
-    const nextVideoCode = String(courseDetail.videoCode || '')
-    const hasChanged = nextValue !== lastPersistedProgressSeconds || nextVideoCode !== lastPersistedVideoCode
-
-    clearProgressCacheTimer()
-    if (!hasPendingProgressCacheWrite && !hasChanged) {
-      return
-    }
-
-    streamProcessSecStorage.set(nextValue, courseDetail.videoCode)
-    lastPersistedProgressSeconds = nextValue
-    lastPersistedVideoCode = nextVideoCode
-    hasPendingProgressCacheWrite = false
-  }
-
-  function syncProgressCache(force = false) {
-    if (!courseDetail || !roomConfig) {
-      return
-    }
-
-    const nextValue = resolveProgressCacheValue()
-    const nextVideoCode = String(courseDetail.videoCode || '')
-    const hasChanged = nextValue !== lastPersistedProgressSeconds || nextVideoCode !== lastPersistedVideoCode
-
-    if (!hasChanged && !hasPendingProgressCacheWrite) {
-      if (force) {
-        clearProgressCacheTimer()
-      }
-      return
-    }
-
-    hasPendingProgressCacheWrite = true
-
-    if (force) {
-      flushProgressCache()
-      return
-    }
-
-    if (progressCacheTimer) {
-      return
-    }
-
-    progressCacheTimer = globalTimerRegistry.setTimeout(
-      TimerNamespace.ROOM,
-      () => {
-        flushProgressCache()
-      },
-      PROGRESS_CACHE_FLUSH_INTERVAL,
-      'LiveWatchProgress - flushProgressCache',
-    )
-  }
-
-  /**
-   * 用课程详情初始化当前会话的进度状态。
+   * @param detail - 课程详情（包含 playType, hasLivePlayback, watchSec 等）
+   * @param config - 房间配置（包含 periodPercent, ongoingTimeSecond 等）
+   *
+   * @note
+   * 当前版本所有模式统一使用 tick() 或 timeupdate 计时，
+   * 仅 playType 和 hasLivePlayback 决定计时模式。
    */
   function setup(detail: JTLiveCourseDetail, config: JTLiveRoomConfig) {
     courseDetail = detail
@@ -311,10 +259,15 @@ export function useLiveWatchProgress() {
     syncProgressCache(true)
     syncCompletionState()
     startWatchdog()
-    if (baseWatchedSeconds > 0) {
-      markAsWatched()
-    }
+    if (baseWatchedSeconds > 0) markAsWatched()
+
+    console.log('[useLiveWatchProgress] setup 完成, playType:', detail.playType,
+      'isPlaybackLike:', isPlaybackLikeMode())
   }
+
+  // ============================================
+  // 上报参数构建
+  // ============================================
 
   function buildVideoProcessParams(
     playFlag: VideoProcessPlayFlagEnum,
@@ -360,16 +313,16 @@ export function useLiveWatchProgress() {
     return params
   }
 
+  // ============================================
+  // 主定时器
+  // ============================================
+
   function startTimer() {
-    if (timer) {
-      return
-    }
+    if (timer) return
 
     timer = globalTimerRegistry.setInterval(
       TimerNamespace.ROOM,
-      () => {
-        tick()
-      },
+      () => tick(),
       1000,
       'LiveWatchProgress - tick',
     )
@@ -383,11 +336,11 @@ export function useLiveWatchProgress() {
   }
 
   /**
-   * 每秒钟推进一次观看时长，并在达到阈值时触发进度上报。
+   * 每秒钟推进一次观看时长。
    *
-   * @description
-   * - 直播模式：累加 watchedSeconds 和 pendingReportSeconds
-   * - 录播模式：只累加 pendingReportSeconds，watchedSeconds 由 handleTimeUpdate 控制
+   * @design
+   * - 真直播模式：累加 watchedSeconds 和 pendingReportSeconds
+   * - 录播/回放模式：只累加 pendingReportSeconds，进度由 handleTimeUpdate 控制
    */
   function tick() {
     if (!isPlaying || !courseDetail || !roomConfig || !isMemberRoom()) {
@@ -395,19 +348,22 @@ export function useLiveWatchProgress() {
     }
 
     const nowTimestamp = getDateAfterCalibration().getTime()
+
+    // ✅ 初始化基准时间（首次 tick 或从暂停恢复）
     if (!lastTickTimestamp) {
       lastTickTimestamp = nowTimestamp
+      console.debug('[useLiveWatchProgress] tick 初始化基准时间')
       return
     }
 
-    const diffSeconds = Math.max(0, Math.floor((nowTimestamp - lastTickTimestamp) / 1000))
-    if (diffSeconds <= 0) {
-      return
-    }
+    const elapsedMs = nowTimestamp - lastTickTimestamp
+    const diffSeconds = Math.max(0, Math.floor(elapsedMs / 1000))
+    if (diffSeconds <= 0) return
 
+    // ✅ 累加后重置基准时间，保持计时稳定
     lastTickTimestamp = nowTimestamp
 
-    // 录播模式和直播回放模式：只累加上报计时，进度由 handleTimeUpdate 的 timeupdate 事件控制
+    // 录播/回放模式：只累加上报计时
     if (isPlaybackLikeMode()) {
       pendingReportSeconds += diffSeconds
       syncCompletionState()
@@ -417,7 +373,7 @@ export function useLiveWatchProgress() {
       return
     }
 
-    // 真直播模式：正常累加进度和上报计时
+    // 真直播模式：累加进度和上报计时
     sessionWatchedSeconds += diffSeconds
     pendingReportSeconds += diffSeconds
     watchedSeconds.value = baseWatchedSeconds + sessionWatchedSeconds
@@ -431,24 +387,16 @@ export function useLiveWatchProgress() {
     }
   }
 
-  /**
-   * 向后端上传观看进度。
-   *
-   * @param force 为 `true` 时忽略常规间隔限制，常用于暂停/离开/播放结束时兜底上报
-   */
+  // ============================================
+  // 上报逻辑
+  // ============================================
+
   async function pushVideoProcess(force = false) {
-    if (!courseDetail || !roomConfig || !isMemberRoom() || isReporting) {
-      return
-    }
+    if (!courseDetail || !roomConfig || !isMemberRoom() || isReporting) return
 
     const durationTime = pendingReportSeconds
-    if (!force && durationTime < Math.max(1, roomConfig.ongoingTimeSecond)) {
-      return
-    }
-
-    if (durationTime <= 0) {
-      return
-    }
+    if (!force && durationTime < Math.max(1, roomConfig.ongoingTimeSecond)) return
+    if (durationTime <= 0) return
 
     const reportStart = reportWindowStart || getDateAfterCalibrationFormat(
       new Date(getDateAfterCalibration().getTime() - durationTime * 1000),
@@ -486,9 +434,7 @@ export function useLiveWatchProgress() {
       || courseDetail.playType !== 1
       || hasReportedInit
       || isInitReporting
-    ) {
-      return
-    }
+    ) return
 
     const reportTime = reportWindowStart || getDateAfterCalibrationFormat()
     const params = buildVideoProcessParams(
@@ -508,35 +454,43 @@ export function useLiveWatchProgress() {
     }
   }
 
-  /**
-   * 处理播放器开始播放事件。
-   */
+  // ============================================
+  // 播放事件处理
+  // ============================================
+
   function handlePlay() {
+    console.log('[useLiveWatchProgress] handlePlay 触发, courseDetail:', !!courseDetail, 'roomConfig:', !!roomConfig, 'isMemberRoom:', isMemberRoom())
+
     if (!courseDetail || !roomConfig || !isMemberRoom()) {
+      console.warn('[useLiveWatchProgress] handlePlay 被跳过，原因:', {
+        noCourseDetail: !courseDetail,
+        noRoomConfig: !roomConfig,
+        notMemberRoom: !isMemberRoom(),
+        roleType: roomConfig?.roleType,
+      })
       return
     }
 
     isPlaying = true
     lastTickTimestamp = getDateAfterCalibration().getTime()
+
     if (!reportWindowStart) {
       reportWindowStart = getDateAfterCalibrationFormat()
     }
 
     markAsWatched()
     startTimer()
+    console.log('[useLiveWatchProgress] 计时器已启动, watchedSeconds:', watchedSeconds.value)
 
     if (courseDetail.playType === 1) {
       void reportInitAnchor()
     }
   }
 
-  /**
-   * 处理播放器暂停事件。
-   */
   function handlePause() {
-    if (!courseDetail || !roomConfig || !isMemberRoom()) {
-      return
-    }
+    if (!courseDetail || !roomConfig || !isMemberRoom()) return
+
+    console.log('[useLiveWatchProgress] handlePause 触发')
 
     tick()
     isPlaying = false
@@ -544,59 +498,18 @@ export function useLiveWatchProgress() {
     syncProgressCache(true)
   }
 
-  /**
-   * 页面隐藏时暂停计时（不改变播放状态）。
-   *
-   * @description
-   * 用于 onHide 生命周期，暂停计时器并上报当前累积进度。
-   */
-  function pauseForPageHide() {
-    if (!courseDetail || !roomConfig || !isMemberRoom()) {
-      return
-    }
-
-    console.log('[useLiveWatchProgress] 页面隐藏，暂停计时')
-    tick()
-    stopTimer()
-    stopWatchdog()
-    syncProgressCache(true)
-    void pushVideoProcess(true)
-  }
-
-  /**
-   * 页面显示时恢复计时（不改变播放状态）。
-   *
-   * @description
-   * 用于 onShow 生命周期，如果之前正在播放则恢复计时器。
-   */
-  function resumeForPageShow() {
-    if (!courseDetail || !roomConfig || !isMemberRoom()) {
-      return
-    }
-
-    console.log('[useLiveWatchProgress] 页面显示，恢复计时，isPlaying:', isPlaying)
-    startWatchdog()
-    if (isPlaying) {
-      lastTickTimestamp = getDateAfterCalibration().getTime()
-      startTimer()
-    }
-  }
-
-  /**
-   * 处理播放器结束事件，并尽量补齐到完播阈值。
-   */
   function handleEnded() {
-    if (!courseDetail || !roomConfig || !isMemberRoom()) {
-      return
-    }
+    if (!courseDetail || !roomConfig || !isMemberRoom()) return
+
+    console.log('[useLiveWatchProgress] handleEnded 触发')
 
     tick()
     isPlaying = false
     stopTimer()
 
-    const completionThreshold = getCompletionThreshold()
-    if (completionThreshold > 0 && watchedSeconds.value < completionThreshold) {
-      const missingSeconds = completionThreshold - watchedSeconds.value
+    const threshold = getCompletionThreshold()
+    if (threshold > 0 && watchedSeconds.value < threshold) {
+      const missingSeconds = threshold - watchedSeconds.value
       sessionWatchedSeconds += missingSeconds
       pendingReportSeconds += missingSeconds
       watchedSeconds.value = baseWatchedSeconds + sessionWatchedSeconds
@@ -608,46 +521,69 @@ export function useLiveWatchProgress() {
     void pushVideoProcess(true)
   }
 
-  /**
-   * 处理播放器时间更新。
-   *
-   * @description
-   * 主要用于回放/录播模式下同步最后播放位置。
-   */
   function handleTimeUpdate(currentTime?: number) {
-    if (!courseDetail || !roomConfig || !isMemberRoom()) {
-      return
-    }
+    if (!courseDetail || !roomConfig || !isMemberRoom()) return
+
+    // ✅ 真直播模式直接跳过，由 tick() 主定时器控制进度
+    if (!isPlaybackLikeMode()) return
+
+    // ✅ 暂停状态下跳过进度同步，防止错误累加
+    if (!isPlaying) return
 
     const normalizedTime = Math.max(0, Math.floor(Number(currentTime || 0)))
     lastKnownPosition = normalizedTime
 
-    // 录播模式(playType=0) 和 直播回放模式(playType=1 + hasLivePlayback=1) 都从播放器位置同步进度
-    if (isPlaybackLikeMode()) {
-      const nextWatchedSeconds = Math.max(baseWatchedSeconds + sessionWatchedSeconds, normalizedTime)
-      if (nextWatchedSeconds === watchedSeconds.value) {
-        return
-      }
+    // 录播/回放模式：从播放器位置同步进度
+    const nextWatchedSeconds = Math.max(baseWatchedSeconds + sessionWatchedSeconds, normalizedTime)
+    if (nextWatchedSeconds === watchedSeconds.value) return
 
-      watchedSeconds.value = nextWatchedSeconds
-      sessionWatchedSeconds = Math.max(0, watchedSeconds.value - baseWatchedSeconds)
-      courseDetail.watchSec = watchedSeconds.value
-      syncProgressCache()
-      syncCompletionState()
+    watchedSeconds.value = nextWatchedSeconds
+    sessionWatchedSeconds = Math.max(0, watchedSeconds.value - baseWatchedSeconds)
+    courseDetail.watchSec = watchedSeconds.value
+    syncProgressCache()
+    syncCompletionState()
+  }
+
+  // ============================================
+  // 页面生命周期
+  // ============================================
+
+  function pauseForPageHide() {
+    if (!courseDetail || !roomConfig || !isMemberRoom()) return
+
+    console.log('[useLiveWatchProgress] 页面隐藏，暂停计时')
+    tick()
+    stopTimer()
+    stopWatchdog()
+    syncProgressCache(true)
+    void pushVideoProcess(true)
+  }
+
+  function resumeForPageShow() {
+    if (!courseDetail || !roomConfig || !isMemberRoom()) return
+
+    console.log('[useLiveWatchProgress] 页面显示，恢复计时，isPlaying:', isPlaying)
+    startWatchdog()
+    if (isPlaying) {
+      lastTickTimestamp = getDateAfterCalibration().getTime()
+      // ✅ 确保 reportWindowStart 有效，避免上报时间窗口丢失
+      if (!reportWindowStart) {
+        reportWindowStart = getDateAfterCalibrationFormat()
+      }
+      startTimer()
     }
   }
 
-  /**
-   * 在页面离开前强制刷新一次观看进度。
-   */
+  // ============================================
+  // 生命周期管理
+  // ============================================
+
   async function flush() {
     await syncWatchProgress(true)
   }
 
   async function syncWatchProgress(force = false, preservePlayingState = true) {
-    if (!courseDetail || !roomConfig || !isMemberRoom()) {
-      return
-    }
+    if (!courseDetail || !roomConfig || !isMemberRoom()) return
 
     const wasPlaying = isPlaying
     tick()
@@ -668,9 +604,6 @@ export function useLiveWatchProgress() {
     }
   }
 
-  /**
-   * 清理当前会话的观看进度上下文。
-   */
   async function cleanup() {
     stopTimer()
     stopWatchdog()
@@ -721,15 +654,9 @@ export function useLiveWatchProgress() {
     hasPersistedCompletion = false
   }
 
-  /**
-   * 判断课程是否已经自然结束。
-   */
-  function isCourseAlreadyEnded() {
-    if (!courseDetail?.playEndTime) {
-      return false
-    }
-
-    const endTimestamp = toTimestamp(courseDetail.playEndTime)
+  function isCourseAlreadyEnded(): boolean {
+    if (!courseDetail?.playEndTime) return false
+    const endTimestamp = new Date(courseDetail.playEndTime.replace(' ', 'T')).getTime()
     return endTimestamp > 0 && getDateAfterCalibration().getTime() >= endTimestamp
   }
 

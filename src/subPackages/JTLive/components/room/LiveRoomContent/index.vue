@@ -37,21 +37,26 @@
       class="live-room-content__loading-placeholder"
     />
 
-    <view v-else-if="!showStatusView" class="course-wrapper stream">
+    <!-- ✅ 重构：BasePlayer 始终渲染，状态视图作为覆盖层 -->
+    <!-- 这样 playerKey 变化时组件会被正确重建 -->
+    <view v-else class="course-wrapper" :class="roomStyleClass">
+      <!-- 播放器区域（始终渲染，不受 showStatusView 影响） -->
       <view class="room-stage__player">
         <BasePlayer
+          :key="playerKey"
           :player-id="playerId"
           :src="playbackUrl"
           :player-type="resolvedPlayerType"
           :autoplay="true"
           :muted="false"
           :controls="false"
+          :show-progress="playerShowProgress"
           :loop="playerLoop"
           :show-center-play-btn="false"
           :show-play-btn="false"
           :show-fullscreen-btn="false"
           :initial-time="playerInitialTime"
-          :enable-progress-gesture="enableProgressGesture"
+          :enable-progress-gesture="playerEnableProgressGesture"
           object-fit="contain"
           @play="onPlayerPlay"
           @pause="onPlayerPause"
@@ -64,14 +69,29 @@
           @canplay="onPlayerCanPlay"
         />
       </view>
+
+      <!-- ✅ 播放器错误覆盖层 -->
+      <PlayerErrorOverlay
+        :visible="showPlayerErrorOverlay"
+        :message="playerErrorMessage"
+        :course-status="courseStatus"
+        @refresh="handleRefreshPlayer"
+      />
+
+      <!-- 状态视图覆盖层（结束/未开始/无权限等） -->
+      <view v-if="showStatusView" class="status-view-overlay">
+        <view class="status-view-content">
+          <text class="status-view-title">{{ statusTitle }}</text>
+        </view>
+      </view>
       <AnnouncementWidget />
 
-      <view class="content-wrapper">
-        <view class="content-main">
+      <view class="content-wrapper" :class="{ 'content-wrapper--course': isCourseRoomStyle }">
+        <view class="content-main" :class="{ 'content-main--course': isCourseRoomStyle }">
           <view
             v-if="showCommentPanel"
             class="comment-area"
-            :class="{ 'comment-area--full': !showActionDock }"
+            :class="{ 'comment-area--full': !showActionDock || isCourseRoomStyle }"
           >
             <view class="comment-area__list">
               <CommentList />
@@ -83,6 +103,7 @@
           v-if="showCommentInput || showActionDock"
           class="footer-wrapper"
           :class="{
+            'footer-wrapper--course': isCourseRoomStyle,
             'footer-wrapper--actions-only': !showCommentInput,
             'footer-wrapper--keyboard-active': isCommentKeyboardVisible,
           }"
@@ -104,7 +125,11 @@
             </view>
           </view>
 
-          <view v-if="showActionDock" class="footer-actions">
+          <view
+            v-if="showActionDock"
+            class="footer-actions"
+            :class="{ 'footer-actions--course': isCourseRoomStyle }"
+          >
             <view
               v-if="showProductEntry && productEntryLeft"
               class="feature-entry feature-entry--product"
@@ -117,11 +142,18 @@
             <view
               v-if="showAnswerEntry"
               class="feature-entry feature-entry--answer"
+              :class="{ 'feature-entry--disabled': isAnswerEntryDisabled }"
               @tap="handleOpenAnswer"
             >
               <view class="feature-entry__bubble">
                 <image class="feature-entry__icon" :src="answerIcon" mode="aspectFit" />
               </view>
+              <text
+                class="feature-entry__label"
+                :class="{ 'feature-entry__label--disabled': isAnswerEntryDisabled }"
+              >
+                {{ answerEntryLabel }}
+              </text>
             </view>
 
             <view
@@ -188,9 +220,6 @@
       <AnswerResultNotice v-if="shouldRenderAnswerResultNotice" />
       <AnswerRewardPopup v-if="shouldRenderAnswerRewardPopup" />
     </view>
-
-    <!-- 状态弹窗时（权限问题、课程结束等）不渲染播放器 -->
-    <view v-else class="course-wrapper stream" />
   </view>
 </template>
 
@@ -210,6 +239,7 @@ import WelfarePopup from '@/subPackages/JTLive/components/marketing/WelfarePopup
 import ManagementInformation from '@/subPackages/JTLive/components/management/ManagementInformation/index.vue'
 import AnnouncementWidget from '@/subPackages/JTLive/components/player/AnnouncementWidget/index.vue'
 import BasePlayer from '@/subPackages/JTLive/components/player/BasePlayer.vue'
+import PlayerErrorOverlay from '@/subPackages/JTLive/components/player/PlayerErrorOverlay.vue'
 import JPopupNotice from '@/subPackages/JTLive/components/popup/JPopupNotice/index.vue'
 import { JPopupNoticeTypeEnum } from '@/subPackages/JTLive/components/popup/JPopupNotice/type'
 import DescPopup from '@/subPackages/JTLive/components/room/DescPopup/index.vue'
@@ -220,6 +250,7 @@ import RecommendGoodsCard from '@/subPackages/JTLive/components/store/RecommendG
 import StorePopup from '@/subPackages/JTLive/components/store/StorePopup/index.vue'
 import { useLiveRoomPageContext } from '@/subPackages/JTLive/pages/index/hooks/useLiveRoomPageContext'
 import { PlayerType } from '@/subPackages/JTLive/modules/player/types'
+import { RoomStyleEnum } from '@/subPackages/JTLive/types/course'
 import answerIcon from '@/static/images/stream/answerIcon.png'
 import moreIcon from '@/static/images/stream/more.png'
 import cartIcon from '@/static/images/cart/streamCart.png'
@@ -229,12 +260,20 @@ const pageContext = useLiveRoomPageContext()
 const {
   initStatus,
   playerId,
+  playerKey,
   playbackUrl,
   playerInitialTime,
   playerLoop,
-  playerType: resolvedPlayerType, // ✅ 动态播放器类型
+  playerType: resolvedPlayerType, // ✅ 动态播放器类型（使用共享函数）
+  isLiveMode, // ✅ 真直播模式判断（使用共享函数）
   enableProgressGesture,
   showStatusView,
+  statusTitle, // ✅ 状态视图标题
+  liveRoomConfigReactive,
+  liveCourseDetailReactive,
+  courseStatus,
+  showPlayerErrorOverlay,
+  playerErrorMessage,
   handlePlay: onPlayerPlay,
   handlePause: onPlayerPause,
   handleWaiting: onPlayerWaiting,
@@ -244,7 +283,16 @@ const {
   handleStateChange: onPlayerStateChange,
   handleLoadedMetadata: onPlayerLoadedMetadata,
   handleCanPlay: onPlayerCanPlay,
+  handleRefreshPlayer,
 } = pageContext
+
+// ✅ 调试：监听 playerKey 变化
+watch(playerKey, (newKey, oldKey) => {
+  console.log('[LiveRoomContent] playerKey 变化:', oldKey, '→', newKey)
+  console.log('[LiveRoomContent] showStatusView:', showStatusView.value)
+  console.log('[LiveRoomContent] playbackUrl:', playbackUrl.value)
+  console.log('[LiveRoomContent] courseStatus:', courseStatus.value)
+})
 
 const {
   commentMaxLength,
@@ -280,6 +328,7 @@ const {
   showPointsNotice,
   showCheckInPopup,
   showAnswerEntry,
+  answerEntryLabel,
   showAnswerPopup,
   showAnswerResultPopup,
   showAnswerRewardPopup,
@@ -295,6 +344,28 @@ const isCommentPreviewMode = ref(true)
 const isCommentSending = ref(false)
 const commentSendSuccessToken = ref(0)
 const commentKeyboardHeight = ref(0)
+// 页面展示层直接消费房间配置，避免模板中的硬编码把服务端下发开关覆盖掉。
+const isCourseRoomStyle = computed(() => liveRoomConfigReactive.roomStyle === RoomStyleEnum.course)
+const roomStyleClass = computed(() => (isCourseRoomStyle.value ? 'course' : 'stream'))
+const isVideoPlayer = computed(() => resolvedPlayerType.value === PlayerType.VIDEO)
+// ✅ 真直播模式强制自动播放，录播/回放模式依赖后端配置（isLiveMode 来自 pageContext）
+const playerAutoplay = computed(() => {
+  // 真直播模式强制自动播放
+  if (isLiveMode.value) {
+    return true
+  }
+  // 录播/回放模式依赖后端配置
+  return isVideoPlayer.value ? liveRoomConfigReactive.autoPlay === 1 : true
+})
+const playerShowProgress = computed(() => {
+  return isVideoPlayer.value && liveRoomConfigReactive.displayProgress === 1
+})
+
+const playerEnableProgressGesture = computed(() => {
+  return isVideoPlayer.value && enableProgressGesture.value && liveRoomConfigReactive.displayProgress === 1
+})
+// 入口标签与可答状态保持一致，用户在进入弹窗前就能感知当前限制。
+const isAnswerEntryDisabled = computed(() => answerEntryLabel.value !== '考核')
 
 function useLazyMount(source: Readonly<Ref<boolean>>) {
   const hasMounted = ref(source.value)
@@ -506,6 +577,10 @@ function handleMoreAction(type: 'share' | 'desc') {
   width: 100%;
   height: 100%;
 
+  &.course {
+    overflow: hidden;
+  }
+
   &.stream {
     overflow: hidden;
   }
@@ -534,6 +609,10 @@ function handleMoreAction(type: 'share' | 'desc') {
   color: #fff;
 }
 
+.content-wrapper--course {
+  height: 46%;
+}
+
 .content-main {
   flex: 1;
   min-width: 0;
@@ -543,6 +622,10 @@ function handleMoreAction(type: 'share' | 'desc') {
   display: flex;
   align-items: flex-end;
   position: relative;
+}
+
+.content-main--course {
+  align-items: stretch;
 }
 
 .comment-area {
@@ -577,6 +660,14 @@ function handleMoreAction(type: 'share' | 'desc') {
   justify-content: center;
 }
 
+.feature-entry--answer {
+  flex-direction: column;
+}
+
+.feature-entry--disabled {
+  opacity: 0.78;
+}
+
 .feature-entry__bubble {
   position: relative;
   width: 36px;
@@ -593,6 +684,19 @@ function handleMoreAction(type: 'share' | 'desc') {
   z-index: 1;
   width: 36px;
   height: 36px;
+}
+
+.feature-entry__label {
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 16px;
+  color: rgba(255, 255, 255, 0.92);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.feature-entry__label--disabled {
+  color: rgba(255, 255, 255, 0.66);
 }
 
 .feature-entry__product-button {
@@ -635,6 +739,20 @@ function handleMoreAction(type: 'share' | 'desc') {
   }
 }
 
+.footer-wrapper--course {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  padding-top: 12px;
+  background: linear-gradient(180deg, rgba(8, 12, 24, 0) 0%, rgba(8, 12, 24, 0.62) 28%, rgba(8, 12, 24, 0.9) 100%);
+
+  &.footer-wrapper--keyboard-active {
+    .footer-actions {
+      position: static;
+    }
+  }
+}
+
 .footer-wrapper--actions-only {
   justify-content: flex-end;
 }
@@ -657,6 +775,13 @@ function handleMoreAction(type: 'share' | 'desc') {
   gap: 6px;
 }
 
+.footer-actions--course {
+  width: 100%;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
 .input-area__field {
   flex: 1;
   min-width: 0;
@@ -676,5 +801,40 @@ function handleMoreAction(type: 'share' | 'desc') {
 
 .input-area__field :deep(.course-comment-input-wrapper) {
   min-width: 0;
+}
+
+.course-wrapper.course {
+  .feature-entry__bubble {
+    background: rgba(255, 255, 255, 0.16);
+  }
+}
+
+/* ✅ 状态视图覆盖层（结束/未开始/无权限等） */
+.status-view-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 15;
+}
+
+.status-view-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 40rpx;
+}
+
+.status-view-title {
+  font-size: 32rpx;
+  color: #fff;
+  font-weight: 500;
+  text-align: center;
+  line-height: 1.5;
 }
 </style>

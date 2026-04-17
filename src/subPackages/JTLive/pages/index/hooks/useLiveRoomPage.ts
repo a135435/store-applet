@@ -9,7 +9,7 @@
  * 1. 初始化总控（useLiveInit）：媒体源加载、IM 连接、观看进度
  * 2. 房间特性装配（useLiveRoomFeatures）：红包、优惠券、商品、完播奖励
  * 3. UI 状态管理（useLiveRoomUI）：播放器状态、评论输入、状态展示
- * 4. 播放器重试机制（usePlayerRetry）：错误去抖、致命错误追踪、健康检查
+ * 4. 错误辅助（usePlayerRetry）：错误去抖、致命错误追踪
  *
  * @features
  * - 播放进度恢复：录播课程自动跳转到上次观看位置
@@ -17,10 +17,9 @@
  * - 错误兜底：播放器错误时尝试回放接管，避免停留在错误态
  * - 循环模式处理：直播循环模式下特殊处理进度计算
  * - 页面会话管理：页面隐藏/显示时的播放器暂停/恢复
- * - 错误去抖动：防止重复处理相同错误
+ * - 错误去抖动：防止重复 Toast
  * - 致命错误追踪：连续致命错误自动停止播放器
- * - 健康检查：自动恢复播放器僵死状态
- * - App Show 恢复：从后台切换回前台时自动恢复播放
+ * - 播放器恢复依赖 BasePlayer 的 HLS/FLV 原生机制
  *
  * @example
  * ```typescript
@@ -30,14 +29,27 @@
  */
 
 import { computed, ref, watch } from 'vue'
-import { PlayerType, type PlayerError } from '@/subPackages/JTLive/modules/player/types'
+import { PlayerType } from '@/subPackages/JTLive/modules/player/types'
+import { resolvePlayerType, isTrueLiveMode } from '@/subPackages/JTLive/modules/player/utils/resolvePlayerType'
 import { usePlayerRetry } from '@/subPackages/JTLive/modules/player/usePlayerRetry'
-import { isForceReloadError } from '@/subPackages/JTLive/modules/player/fatal-error'
+import { usePlayerErrorHandler } from '@/subPackages/JTLive/modules/player/usePlayerErrorHandler'
 import { useLocalTimeCalibration } from '@/subPackages/JTLive/hooks/useLocalTimeCalibration'
+import { CourseStatusEnum } from '@/subPackages/JTLive/types/course'
 import { useLiveInit } from './useLiveInit'
 import { useLiveRoomFeatures } from './useLiveRoomFeatures'
 import { useLiveRoomPageSession } from './useLiveRoomPageSession'
 import { useLiveRoomUI } from './useLiveRoomUI'
+import { usePlayerStore } from '@/subPackages/JTLive/modules/player/store'
+import { PlayerStatus } from '@/subPackages/JTLive/modules/player/types'
+
+/**
+ * 播放地址转换：FLV → M3U8
+ * @description 小程序 live-player 不支持 FLV，需转换为 M3U8
+ */
+function normalizePlaybackSrc(src: string): string {
+  if (!src) return src
+  return src.replace(/\.flv(?=([?#]|$))/i, '.m3u8')
+}
 
 export function useLiveRoomPage() {
   // ✅ 时间校准工具（用于录播/伪直播进度同步和直播时间校准）
@@ -84,67 +96,33 @@ export function useLiveRoomPage() {
   })
 
   // ============================================
-  // 播放器重试机制
+  // 播放器错误辅助
   // ============================================
 
   /**
-   * 播放器重试 Hook
+   * 播放器错误辅助 Hook（精简版）
    *
    * @description
-   * 提供高级错误处理功能：
-   * - ErrorDebouncer：3 秒去抖，防止重复处理相同错误
+   * 只保留 UI 辅助机制，播放器恢复依赖 BasePlayer 的 HLS/FLV 原生机制：
+   * - ErrorDebouncer：3 秒去抖，防止重复 Toast
    * - FatalErrorTracker：连续致命错误追踪，达到阈值自动停止
-   * - HealthChecker：5 秒健康检查，自动恢复僵死状态
-   * - App Show 监听：从后台返回时自动恢复播放
+   * - isStreamStartRetryPeriod：推流状态（供 ErrorHandler 策略判断）
+   * - isPlayerStopped：播放器停止状态（供 UI 层判断）
    */
-  const playerRetry = usePlayerRetry(playerBridge, {
-    // 强制刷新回调：检测到顽固错误时重建播放器
-    onReload: async () => {
-      console.debug('[useLiveRoomPage] 检测到顽固错误，重建播放器')
-      // 通过 reset + play 触发播放器重建
-      playerBridge.reset()
-      // 等待一帧后重新播放
-      await new Promise(resolve => setTimeout(resolve, 100))
-      await playerBridge.play()
+  const playerRetry = usePlayerRetry()
+
+  // ✅ 播放器 Store（用于刷新时更新播放地址）
+  const playerStore = usePlayerStore()
+
+  // ✅ 错误处理器（在 useLiveRoomPage 中直接创建）
+  const errorHandler = usePlayerErrorHandler({
+    isStreamStartRetryPeriod: playerRetry.isStreamStartRetryPeriod,
+    isInConfirmPeriod: computed(() => false), // 当前项目未使用推流结束确认期
+    isStreamReadyWaitPeriod: computed(() => false), // 当前项目未使用推流就绪等待期
+    onShowError: (error, message) => {
+      // ✅ 致命错误：显示错误 UI
+      ui.showPlayerError()
     },
-    // 重试失败回调
-    onRetryError: (error: PlayerError, isMax: boolean) => {
-      if (isMax) {
-        console.error('[useLiveRoomPage] 达到最大重试次数:', error)
-      }
-      else {
-        console.warn('[useLiveRoomPage] 重试失败:', error)
-      }
-    },
-    // 重试成功回调
-    onRetrySuccess: () => {
-      console.debug('[useLiveRoomPage] 重试成功，播放恢复正常')
-    },
-    // 停止播放器回调（致命错误达到阈值）
-    onStopPlayer: (message?: string) => {
-      console.error('[useLiveRoomPage] 致命错误达到阈值，停止播放器')
-      uni.showToast({
-        title: message || '播放异常，请刷新页面重试',
-        icon: 'none',
-      })
-    },
-    // 健康检查恢复完全失败回调：尝试切换回放或标记课程结束
-    onRecoveryFailed: () => {
-      console.warn('[useLiveRoomPage] 健康检查恢复失败，尝试切换回放')
-      if (!switchToLivePlayback()) {
-        console.warn('[useLiveRoomPage] 无回放地址，标记课程结束')
-        markCourseEnded()
-      }
-    },
-    // 检查是否正在播放（健康检查用）
-    isPlayingCheck: () => {
-      // 通过 playerBridge 的 isPlaying 状态判断
-      return playerBridge.isPlaying?.value === true
-    },
-    // 是否正在推流（健康检查跳过条件）
-    isLiving: computed(() => liveCourseDetailReactive.playType !== 0),
-    // 是否有播放地址（健康检查跳过条件）
-    hasPlaybackUrl: computed(() => Boolean(liveCourseDetailReactive.mediaSrc)),
   })
 
   const ui = useLiveRoomUI({
@@ -158,34 +136,12 @@ export function useLiveRoomPage() {
     handlePlayerPause,
     handlePlayerEnded,
     handlePlayerTimeUpdate,
-    // ✅ 传递重试机制配置
-    errorHandling: {
-      isStreamStartRetryPeriod: playerRetry.isStreamStartRetryPeriod,
-      isInConfirmPeriod: computed(() => false), // 当前项目未使用推流结束确认期
-      isStreamReadyWaitPeriod: computed(() => false), // 当前项目未使用推流就绪等待期
-      retryCount: playerRetry.retryCount,
-      maxRetryCount: playerRetry.MAX_RETRY_COUNT,
-      // 触发重试回调
-      onShouldRetry: (error: PlayerError) => {
-        // 检查是否需要强制刷新组件
-        if (error && isForceReloadError(error)) {
-          console.debug('[useLiveRoomPage] 检测到顽固错误，安排快速重试')
-          playerRetry.scheduleQuickRetry()
-        }
-        else {
-          console.debug('[useLiveRoomPage] 检测到可重试错误，安排常规重试')
-          playerRetry.scheduleRetry(error)
-        }
-      },
-      // 错误去抖动器（共享实例）
-      errorDebouncer: playerRetry.errorDebouncer,
-      // 致命错误追踪器（共享实例）
-      fatalErrorTracker: playerRetry.fatalErrorTracker,
-    },
   })
 
   const pendingResumeSeekSeconds = ref(0)
   const appliedResumeSeekKey = ref('')
+  // ✅ 播放器组件重建 key（刷新按钮点击时更新，触发 BasePlayer 组件重新挂载）
+  const playerKey = ref(0)
 
   // ============================================
   // ✅ 循环模式进度同步逻辑（录播/伪直播 + 直播回放循环播放）
@@ -358,48 +314,35 @@ export function useLiveRoomPage() {
   })
 
   /**
-   * 根据播放源 URL 和播放模式判断播放器类型
+   * 播放器类型（使用共享判断函数）
    *
    * @description
-   * - MP4 格式 → VIDEO（录播/回放）
-   * - M3U8 格式 → VIDEO（兼容性更好）
-   * - FLV 格式 + 非循环模式 → LIVE_PLAYER（直播）
-   * - 循环模式（录播/伪直播、直播回放） → VIDEO
+   * 统一使用 resolvePlayerType 共享函数判断播放器类型。
+   * 所有场景都使用 VIDEO 组件，因为 BasePlayer 会将 FLV 转换为 M3U8。
    *
-   * @note
-   * ⚠️ 当前项目中直播 FLV 地址会被服务端强制转换为 M3U8 格式返回，
-   * 因此实际直播流 URL 可能是 M3U8 而非 FLV，导致下方 FLV 判断条件不生效。
-   * 如后续需要恢复 FLV 直播支持，请检查 mediaSrc 的实际 URL 格式。
-   * 若确认为原生 FLV 流，可将 M3U8 判断条件移除或调整优先级。
+   * @see resolvePlayerType
    */
   const resolvedPlayerType = computed(() => {
-    const src = liveCourseDetailReactive.mediaSrc || ''
+    return resolvePlayerType({
+      mediaSrc: liveCourseDetailReactive.mediaSrc,
+      playType: liveCourseDetailReactive.playType,
+      isStreamCycleMode: liveRoomConfigReactive.isStreamCycleMode,
+    })
+  })
 
-    // MP4 格式必须使用 video 组件
-    if (/\.mp4(?=([?#]|$))/i.test(src)) {
-      return PlayerType.VIDEO 
-    }
-
-    // M3U8 格式使用 video 组件（兼容性更好）
-    // ⚠️ 注意：当前 FLV 直播流会被转换为 M3U8，所以这里会命中 M3U8 判断而非 FLV 判断
-    if (/\.m3u8(?=([?#]|$))/i.test(src)) {
-      return PlayerType.VIDEO
-    }
-
-    // 循环模式（录播/伪直播、直播回放）使用 video 组件
-    if (liveRoomConfigReactive.isStreamCycleMode) {
-      return PlayerType.VIDEO
-    }
-
-    // FLV/RTMP 直播使用 live-player
-    // ⚠️ 注意：当前项目 FLV 地址会被转换为 M3U8，此条件可能不生效
-    // 若后续恢复 FLV 支持，请调整上方 M3U8 判断逻辑
-    if (/\.flv(?=([?#]|$))/i.test(src) || src.startsWith('rtmp://')) {
-      return PlayerType.LIVE_PLAYER
-    }
-
-    // 默认使用 VIDEO
-    return PlayerType.VIDEO
+  /**
+   * 是否为真直播模式（使用共享判断函数）
+   *
+   * @description
+   * 真直播模式下：
+   * - 进度由 tick() 主定时器驱动
+   * - handleTimeUpdate 跳过处理
+   * - 播放器强制自动播放
+   *
+   * @see isTrueLiveMode
+   */
+  const isLiveMode = computed(() => {
+    return isTrueLiveMode(liveCourseDetailReactive.playType, liveRoomConfigReactive.isStreamCycleMode)
   })
 
   const enableProgressGesture = computed(() => {
@@ -480,6 +423,11 @@ export function useLiveRoomPage() {
   }
 
   function handleTimeUpdate(event: any) {
+    // ✅ 真直播模式跳过 timeupdate 事件处理（由 tick() 主定时器驱动）
+    // 避免 250ms 高频调用对性能的影响
+    if (isLiveMode.value) {
+      return
+    }
     ui.handleTimeUpdate(event)
     const currentTime = Number(event?.detail?.currentTime || event?.currentTime || 0)
     features.handlePlaybackWarmup(currentTime)
@@ -494,36 +442,127 @@ export function useLiveRoomPage() {
     // ✅ 进度恢复逻辑已在 resolvePlayerResumeSeconds 中统一处理
   }
 
+  /**
+   * 播放器错误处理（统一入口）
+   *
+   * @description
+   * 错误处理流程：
+   * 1. 使用 errorDebouncer 去抖（防止重复处理）
+   * 2. 使用 errorHandler 分类错误
+   * 3. 根据分类结果执行相应处理：
+   *    - IGNORE/SHIELD：跳过处理
+   *    - FATAL：显示错误 UI，设置停止状态
+   *    - RETRY：尝试回放接管
+   *
+   * @param error - 错误对象
+   */
   function handleError(error: any) {
-    // ✅ 使用错误去抖动器防止重复处理
+    // ✅ 1. 使用错误去抖动器防止重复处理
     if (!playerRetry.errorDebouncer.shouldShowError(error)) {
       console.debug('[useLiveRoomPage] 错误已去抖，跳过处理')
       return
     }
 
-    // ✅ 调用 UI 层错误处理，返回是否屏蔽
-    const suppressed = ui.handleError(error, { silent: true })
+    // ✅ 2. 使用 errorHandler 分类错误
+    const result = errorHandler.handleError(error)
 
-    // ✅ 如果错误已屏蔽（bufferStalledError 等），不执行后续处理
-    if (suppressed) {
+    // ✅ 3. IGNORE/SHIELD 策略：正常错误或屏蔽错误，不处理
+    if (result.shouldSuppress) {
+      console.debug('[useLiveRoomPage] 错误已屏蔽:', error.errMsg || error.message)
       return
     }
 
-    // ✅ 检查播放器是否已停止（致命错误达到阈值）
+    // ✅ 4. 更新 UI 层错误状态
+    ui.handleError(error)
+
+    // ✅ 5. 检查播放器是否已停止（致命错误）
     if (playerRetry.isPlayerStopped.value) {
-      console.debug('[useLiveRoomPage] 播放器已停止，跳过错误处理')
+      console.debug('[useLiveRoomPage] 播放器已停止，错误 UI 已显示')
       return
     }
 
-    // 播放器 error 也先给回放一次接管机会，避免停在最后一帧错误态。
+    // ✅ 6. 致命错误：设置停止状态，尝试回放接管
+    if (result.shouldStopPlayer) {
+      console.error('[useLiveRoomPage] 播放器致命错误:', error)
+      playerRetry.isPlayerStopped.value = true
+
+      // 播放器 error 也先给回放一次接管机会，避免停在最后一帧错误态
+      if (switchToLivePlayback()) {
+        // 回放接管成功，重置停止状态
+        playerRetry.isPlayerStopped.value = false
+        ui.hidePlayerError()
+        return
+      }
+
+      // 无回放可切，错误 UI 已由 errorHandler.onShowError 显示
+      return
+    }
+
+    // ✅ 7. 可重试错误：尝试回放接管
+    // 播放器 error 也先给回放一次接管机会，避免停在最后一帧错误态
     if (switchToLivePlayback()) {
       return
     }
 
-    uni.showToast({
-      title: '播放失败，请稍后重试',
-      icon: 'none',
-    })
+    // ✅ 可重试错误依赖 BasePlayer 的 HLS/FLV 原生恢复
+    // 此处不再显示 Toast，避免重复提示
+  }
+
+  /**
+   * 刷新播放器（错误 UI 刷新按钮回调）
+   *
+   * @description
+   * 用户点击刷新按钮时：
+   * 1. 隐藏错误 UI
+   * 2. 选择正确的播放地址（回放优先）
+   * 3. 转换 FLV 到 M3U8
+   * 4. 更新 playerStore 播放地址
+   * 5. 重置播放器状态
+   * 6. 更新 playerKey 触发 BasePlayer 重新挂载
+   */
+  function handleRefreshPlayer() {
+    console.log('[useLiveRoomPage] 用户点击刷新按钮，重建播放器组件')
+
+    // 1. 隐藏错误 UI（同时重置 playState 为 IDLE）
+    ui.hidePlayerError()
+
+    // ✅ 关键：重置 courseStatus 为 success，确保 BasePlayer 能渲染
+    // 否则 showStatusView 为 true，BasePlayer 不会显示
+    if (courseStatus.value !== CourseStatusEnum.success) {
+      console.log('[useLiveRoomPage] courseStatus 当前:', courseStatus.value, '，重置为 success')
+      courseStatus.value = CourseStatusEnum.success
+    }
+
+    // 2. 选择正确的播放地址
+    // 优先级：回放地址 > 直播地址
+    // 条件：playType=1（直播）且有回放地址时使用回放地址
+    let rawUrl = liveCourseDetailReactive.mediaSrc || ''
+
+    // 如果是直播模式且有回放地址，优先使用回放地址
+    if (liveCourseDetailReactive.playType === 1 && liveCourseDetailReactive.livePlaybackUrl) {
+      rawUrl = liveCourseDetailReactive.livePlaybackUrl
+      console.log('[useLiveRoomPage] 使用回放地址:', rawUrl)
+    } else {
+      console.log('[useLiveRoomPage] 使用直播地址:', rawUrl)
+    }
+
+    // 3. 转换 FLV 到 M3U8
+    const normalizedUrl = normalizePlaybackSrc(rawUrl)
+    console.log('[useLiveRoomPage] 地址转换:', rawUrl, '→', normalizedUrl)
+
+    // 4. 更新 playerStore 播放地址和状态
+    playerStore.updatePlaybackUrl(normalizedUrl)
+    playerStore.updatePlayState(PlayerStatus.LOADING)
+
+    // 5. 重置播放器状态（错误追踪器等）
+    playerRetry.resetAll()
+
+    // 6. 更新 playerKey，触发 BasePlayer 组件重新挂载
+    playerKey.value += 1
+
+    console.log('[useLiveRoomPage] playerKey 已更新:', playerKey.value)
+    console.log('[useLiveRoomPage] playerStore.playbackUrl:', playerStore.playbackUrl)
+    console.log('[useLiveRoomPage] playerStore.playState:', playerStore.playState)
   }
 
   const pageSession = useLiveRoomPageSession({
@@ -538,6 +577,7 @@ export function useLiveRoomPage() {
     initStatus,
     errorMessage,
     liveInfo,
+    liveRoomConfigReactive,
     liveCourseDetailReactive,
     watchedSeconds,
     businessMessage,
@@ -546,10 +586,12 @@ export function useLiveRoomPage() {
     isCourseEnded,
     playerBridge,
     playerId: ui.playerId,
+    playerKey, // ✅ 播放器组件重建 key（刷新按钮触发更新）
     playbackUrl: ui.playbackUrl,
     playerInitialTime,
     playerLoop,
-    playerType: resolvedPlayerType, // ✅ 新增：动态播放器类型
+    playerType: resolvedPlayerType, // ✅ 动态播放器类型（使用共享函数）
+    isLiveMode, // ✅ 真直播模式判断（供外部使用）
     enableProgressGesture,
     // ✅ 循环模式进度同步相关方法（录播/伪直播进度恢复、页面恢复等场景）
     isInFirstChunk,
@@ -580,5 +622,9 @@ export function useLiveRoomPage() {
     handleCanPlay,
     handleError,
     handleStateChange,
+    // ✅ 播放器错误 UI 状态
+    showPlayerErrorOverlay: ui.showPlayerErrorOverlay,
+    playerErrorMessage: ui.playerErrorMessage,
+    handleRefreshPlayer, // ✅ 刷新播放器（由 useLiveRoomPage 处理）
   }
 }
