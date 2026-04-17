@@ -473,6 +473,11 @@ export function useLiveStore(
       })
     }
 
+    // 伪直播模式下，未配置任何上下架规则的商品不应自动出现（无手动上架时机）
+    if (!hasReplayShelfRule(item)) {
+      return false
+    }
+
     const currentSeconds = resolveCurrentGoodsSeconds()
     const shelfTime = Math.max(0, Number(toNumber(item.productShelfTime) || 0))
     if (currentSeconds < shelfTime) {
@@ -1092,6 +1097,14 @@ export function useLiveStore(
         : null
 
       if (!matchedGoods) {
+        recommendGoods.value = null
+        hideRecommendGoodsCard()
+        return
+      }
+
+      // 直播模式下，未配置任何上下架规则的商品不应被推荐
+      // （直播模式下无时间线自动上下架，这类商品没有手动上架时机）
+      if (isLiveCourseMode.value && !hasReplayShelfRule(matchedGoods)) {
         recommendGoods.value = null
         hideRecommendGoodsCard()
         return

@@ -199,10 +199,14 @@ const { messages: comments, pinnedMessage } = chat
 const paging = ref<any>(null)
 const renderList = ref<any[]>([])
 
-console.log('🚀 ~ renderList:', renderList)
-
 const unreadCount = ref(0)
 const isAtBottom = ref(true)
+/** 待逐条显示的消息队列 */
+const pendingMessages = ref<any[]>([])
+/** 逐条显示是否正在运行 */
+let isProcessingQueue = false
+/** 逐条显示定时器 ID */
+let processQueueTimerId: ReturnType<typeof setTimeout> | null = null
 
 function resolveVisibleComments(list: any[]) {
   if (!Array.isArray(list) || list.length === 0) {
@@ -377,8 +381,78 @@ function scrollToBottomVirtual() {
   }
 }
 
+/**
+ * 启动消息逐条显示队列
+ *
+ * 动态间隔策略：
+ * - 待处理 > 50 条：16ms 间隔，每次推送 5 条（~60fps 快速追赶）
+ * - 待处理 > 20 条：30ms 间隔，每次推送 2 条（加速模式）
+ * - 其他：100ms 间隔，每次推送 1 条（正常逐条显示）
+ */
+function startMessageQueue() {
+  if (isProcessingQueue) return
+  isProcessingQueue = true
+  processNext()
+}
+
+function processNext() {
+  if (pendingMessages.value.length === 0) {
+    isProcessingQueue = false
+    return
+  }
+
+  const pending = pendingMessages.value
+  let interval: number
+  let batchSize: number
+
+  if (pending.length > 50) {
+    interval = 16
+    batchSize = 5
+  }
+  else if (pending.length > 20) {
+    interval = 30
+    batchSize = 2
+  }
+  else {
+    interval = 100
+    batchSize = 1
+  }
+
+  // 从队列头部取 batchSize 条
+  const batch = pending.splice(0, batchSize)
+
+  // 通过 z-paging API 逐条/批量添加
+  if (paging.value) {
+    for (const item of batch) {
+      paging.value.addChatRecordData(item)
+    }
+  }
+
+  processQueueTimerId = setTimeout(() => {
+    processQueueTimerId = null
+    processNext()
+  }, interval)
+}
+
+function stopMessageQueue() {
+  isProcessingQueue = false
+  if (processQueueTimerId) {
+    clearTimeout(processQueueTimerId)
+    processQueueTimerId = null
+  }
+}
+
 function handleNewMessageClick() {
   isAtBottom.value = true
+  // 如果有待处理消息，立即全部 flush 到列表
+  if (pendingMessages.value.length > 0) {
+    const remaining = pendingMessages.value.splice(0)
+    if (paging.value) {
+      for (const item of remaining) {
+        paging.value.addChatRecordData(item)
+      }
+    }
+  }
   scrollToBottomVirtual()
 }
 
@@ -412,9 +486,9 @@ watch(commentsList, (newVal, oldVal) => {
     return
   }
 
-  renderList.value = [...newVal]
-
+  // 首次加载：直接赋值并滚动到底部
   if (!oldVal || oldVal.length === 0) {
+    renderList.value = newVal
     nextTick(() => {
       if (isAtBottom.value) {
         scrollToBottomVirtual()
@@ -423,6 +497,19 @@ watch(commentsList, (newVal, oldVal) => {
     return
   }
 
+  // 检测删除：新消息数少于旧消息数，可能有消息被删除
+  if (newVal.length < oldVal.length) {
+    // 同步清理 pending 中已删除的消息
+    if (pendingMessages.value.length > 0) {
+      const newIds = new Set(newVal.map(m => m.id).filter(Boolean))
+      pendingMessages.value = pendingMessages.value.filter(m => newIds.has(m.id))
+    }
+    // 直接全量同步（删除场景频率低，全量更新可接受）
+    renderList.value = newVal
+    return
+  }
+
+  // 使用 Set 差集比较识别新增消息（3 次遍历，不做整组拷贝）
   const oldIds = new Set<string>()
   for (let i = 0; i < oldVal.length; i++) {
     const id = oldVal[i].id
@@ -431,26 +518,31 @@ watch(commentsList, (newVal, oldVal) => {
     }
   }
 
-  let addedCount = 0
+  const addedMessages: any[] = []
   for (let i = 0; i < newVal.length; i++) {
     const message = newVal[i]
     if (message.id && !oldIds.has(message.id)) {
-      addedCount++
+      addedMessages.push(message)
     }
   }
 
-  if (addedCount > 0) {
-    if (!isAtBottom.value) {
-      unreadCount.value += addedCount
-      if (unreadCount.value > MAX_MESSAGE_LENGTH) {
-        unreadCount.value = MAX_MESSAGE_LENGTH
-      }
+  if (addedMessages.length === 0) {
+    return
+  }
+
+  // 推入逐条显示队列
+  pendingMessages.value.push(...addedMessages)
+
+  if (!isAtBottom.value) {
+    // 不在底部：累积未读数，不触发逐条显示
+    unreadCount.value += addedMessages.length
+    if (unreadCount.value > MAX_MESSAGE_LENGTH) {
+      unreadCount.value = MAX_MESSAGE_LENGTH
     }
-    else {
-      nextTick(() => {
-        scrollToBottomVirtual()
-      })
-    }
+  }
+  else {
+    // 在底部：启动逐条显示
+    startMessageQueue()
   }
 })
 
@@ -466,6 +558,8 @@ onMounted(() => {
 
 onUnmounted(() => {
   eventBus.off(RoomEvents.CHAT_SCROLL_TO_BOTTOM, handleForceScrollToBottom)
+  stopMessageQueue()
+  pendingMessages.value = []
   unreadCount.value = 0
 })
 

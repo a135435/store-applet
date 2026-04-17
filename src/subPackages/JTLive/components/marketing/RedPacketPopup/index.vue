@@ -456,8 +456,9 @@ const showPointIcon = computed(() => {
     return false
   }
 
-  // 积分入口仅跟随红包链路里的积分奖励显示，不再把完播奖励入口并入这个判断。
-  return showRedPacketEntry.value && (hasPoint.value || hasCompletePoint.value)
+  // 积分入口跟随红包链路里的积分奖励显示，同时也要展示完播奖励入口
+  return (showRedPacketEntry.value && (hasPoint.value || hasCompletePoint.value))
+    || showRewardEntry.value
 })
 const countDownIconStyle = useLiveSideEntryStyle(JT_LIVE_SIDE_ENTRY_INDEX.redPacket)
 const countDownPointIconStyle = useLiveSideEntryStyle(JT_LIVE_SIDE_ENTRY_INDEX.point)

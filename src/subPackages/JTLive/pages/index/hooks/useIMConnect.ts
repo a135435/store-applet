@@ -32,7 +32,7 @@
  * - sendComment: 发送评论
  */
 
-import { onBeforeUnmount, ref } from 'vue'
+import { onBeforeUnmount, ref, computed } from 'vue'
 import { useUserStoreWithoutSetup } from '@/stores/S/user'
 import { useEventBus } from '@/subPackages/JTLive/core/event/bus'
 import { IMEvents, InteractionEvents, LiveEvents, ProductEvents, RoomEvents } from '@/subPackages/JTLive/core/event/types'
@@ -41,6 +41,11 @@ import { IMLiveInstance } from '@/subPackages/JTLive/modules/im/legacy/useIMComm
 import { useCommentStore } from '@/subPackages/JTLive/modules/im/stores/comment'
 import type { CommentItem } from '@/subPackages/JTLive/modules/im/types'
 import { MessageDispatcher } from '@/subPackages/JTLive/modules/im/core/message-dispatcher'
+import {
+  ConnectionState,
+  ConnectionEvent,
+  ConnectionStateMachine,
+} from '@/subPackages/JTLive/modules/im/core/connection-state-machine'
 import {
   acquireExclusiveIMSession,
   createIMSessionOwnerId,
@@ -106,8 +111,36 @@ export function useIMConnect() {
   let shouldRestoreOnPageShow = false
   let operationQueue: Promise<void> = Promise.resolve()
 
-  /** IM 连接状态 */
-  const connectionStatus = ref<IMConnectionStatus>('disconnected')
+  /** IM 连接状态机 */
+  const stateMachine = new ConnectionStateMachine(5)
+
+  /** 状态机版本号（每次转换递增，驱动 computed 响应式更新） */
+  const fsmVersion = ref(0)
+
+  /** 状态机状态到连接状态的映射 */
+  const FSM_TO_STATUS_MAP: Record<ConnectionState, IMConnectionStatus> = {
+    [ConnectionState.IDLE]: 'disconnected',
+    [ConnectionState.CONNECTING]: 'connecting',
+    [ConnectionState.CONNECTED]: 'connected',
+    [ConnectionState.DISCONNECTED]: 'disconnected',
+    [ConnectionState.RECONNECTING]: 'connecting',
+    [ConnectionState.FAILED]: 'error',
+  }
+
+  /** 包装状态机转换，同时触发响应式更新 */
+  function fsmTransition(event: ConnectionEvent): boolean {
+    const result = stateMachine.transition(event)
+    if (result) {
+      fsmVersion.value++
+    }
+    return result
+  }
+
+  /** IM 连接状态（由状态机派生，通过 fsmVersion 驱动响应式） */
+  const connectionStatus = computed<IMConnectionStatus>(() => {
+    void fsmVersion.value // 触发依赖收集
+    return FSM_TO_STATUS_MAP[stateMachine.getState()] || 'disconnected'
+  })
 
   /** 最近一次连接错误信息 */
   const errorMessage = ref<string | null>(null)
@@ -412,7 +445,16 @@ export function useIMConnect() {
 
     const currentPinned = commentStore.pinnedMessage as CommentItem | null
     if (currentPinned?.id && currentPinned.id !== targetMessage.id) {
-      commentStore.showMessage(currentPinned.id)
+      const restored = commentStore.showMessage(currentPinned.id)
+      // 降级处理：原消息已被截断（超过上限被清理），将旧置顶消息转为普通消息重新插入列表
+      if (!restored) {
+        const normalMessage = {
+          ...currentPinned,
+          isPinned: false,
+          customData: { ...currentPinned.customData, isHidden: false },
+        }
+        commentStore.addMessages([normalMessage as CommentItem])
+      }
     }
 
     commentStore.hideMessage(targetMessage.id)
@@ -469,6 +511,15 @@ export function useIMConnect() {
     }
   }
 
+  /**
+   * 评论消息安全网去重
+   *
+   * 去重策略（双层防御）：
+   * 1. 第一层（主去重）：processedMessageIds LRU Map（5000条上限），基于消息ID/指纹去重
+   * 2. 第二层（安全网）：本函数，基于 Store 已有消息的多重 ID 交叉比对
+   *
+   * 正常情况下第一层已覆盖 99.9% 的去重，本函数仅作为边界场景的安全网。
+   */
   function filterDuplicateComments(messages: CommentItem[]): CommentItem[] {
     const seenKeys = new Set<string>()
     const existingMessages = commentStore.messages as CommentItem[]
@@ -681,9 +732,11 @@ export function useIMConnect() {
     try {
       lastConfig = nextConfig
       shouldRestoreOnPageShow = false
-      connectionStatus.value = 'connecting'
       errorMessage.value = null
       resetCommentSession()
+
+      // 状态机：发起连接
+      fsmTransition(ConnectionEvent.CONNECT)
 
       console.log('[useIMConnect] 开始初始化 IM 连接:', {
         courseTplId: nextConfig.courseTplId,
@@ -713,7 +766,8 @@ export function useIMConnect() {
       imInstance = nextInstance
       await nextInstance.waitUntilReady()
 
-      connectionStatus.value = 'connected'
+      // 状态机：连接成功
+      fsmTransition(ConnectionEvent.SUCCESS)
       console.log('[useIMConnect] IM 连接成功')
     }
     catch (error) {
@@ -731,7 +785,8 @@ export function useIMConnect() {
       }
 
       await releaseExclusiveIMSession(sessionOwnerId)
-      connectionStatus.value = 'error'
+      // 状态机：连接失败
+      fsmTransition(ConnectionEvent.FAIL)
       errorMessage.value = error instanceof Error ? error.message : 'IM 连接失败'
       console.error('[useIMConnect] IM 连接失败:', error)
       throw error
@@ -842,6 +897,12 @@ export function useIMConnect() {
       throw new Error('评论服务未准备完成，请稍后重试')
     }
 
+    // 状态机守卫：未连接时拒绝发送
+    if (stateMachine.getState() !== ConnectionState.CONNECTED) {
+      console.warn('[useIMConnect] IM 未连接，无法发送评论，当前状态:', stateMachine.getState())
+      throw new Error('评论服务未连接，请稍后重试')
+    }
+
     if (!content || !content.trim()) {
       console.warn('[useIMConnect] 评论内容为空')
       throw new Error('评论内容不能为空')
@@ -932,7 +993,8 @@ export function useIMConnect() {
         await releaseExclusiveIMSession(sessionOwnerId)
       }
       resetCommentSession()
-      connectionStatus.value = 'disconnected'
+      // 状态机：主动断开
+      fsmTransition(ConnectionEvent.DISCONNECT)
       errorMessage.value = null
       shouldRestoreOnPageShow = preserveReconnectOnPageShow && !!lastConfig
     }
@@ -950,31 +1012,57 @@ export function useIMConnect() {
    */
   async function reconnectIM(config: IMConnectConfig): Promise<void> {
     await enqueueOperation(async () => {
-      // reconnect 必须走同一条串行队列，避免“旧连接还没退完，新连接已经起来”。
+      // reconnect 必须走同一条串行队列，避免”旧连接还没退完，新连接已经起来”。
       await disconnectIMCore()
+      // 状态机：发起重连
+      fsmTransition(ConnectionEvent.START_RECONNECT)
       await initIMCore(config)
     })
   }
 
   async function restoreIMForPageShow(): Promise<void> {
     await enqueueOperation(async () => {
-      if (!shouldRestoreOnPageShow || !lastConfig || imInstance) {
+      // 场景 1：IM 会话被其他分包抢占，需要完整重连
+      if (shouldRestoreOnPageShow && !imInstance && lastConfig) {
+        try {
+          await initIMCore(lastConfig)
+        }
+        catch (error) {
+          shouldRestoreOnPageShow = true
+          console.error('[useIMConnect] 页面恢复 IM 失败:', error)
+        }
         return
       }
 
-      try {
-        // 只有被其它 owner 抢占过的场景才会在 onShow 补连，正常暂离不会主动断 IM。
-        await initIMCore(lastConfig)
-      }
-      catch (error) {
-        shouldRestoreOnPageShow = true
-        console.error('[useIMConnect] 页面恢复 IM 失败:', error)
+      // 场景 2：正常前后台切换，IM 实例仍存在但内部网络状态可能失效
+      if (imInstance) {
+        const currentState = stateMachine.getState()
+
+        if (currentState !== ConnectionState.CONNECTED) {
+          // 状态机非连接态，尝试重连
+          try {
+            console.log('[useIMConnect] 前后台切换，IM 状态异常，尝试重连:', currentState)
+            await disconnectIMCore()
+            fsmTransition(ConnectionEvent.START_RECONNECT)
+            await initIMCore(lastConfig!)
+          }
+          catch (error) {
+            console.error('[useIMConnect] 前后台切换 IM 重连失败:', error)
+          }
+        }
+        else {
+          // 状态机显示已连接，但 IMLiveInstance 内部 isNotNetwork 可能残留 true
+          // 重置网络标记，确保评论可正常发送
+          imInstance.resetNetworkState()
+        }
       }
     })
   }
 
   onBeforeUnmount(() => {
-    void disconnectIM()
+    void disconnectIM().finally(() => {
+      stateMachine.reset()
+    })
   })
 
   return {

@@ -13,11 +13,11 @@
       <view class="back-entry" @tap="handleBack">
         <van-icon name="arrow-left" size="22px" color="#fff" />
       </view>
-      <view v-if="userStore.userInfo" class="user-info">
-        <img class="avatar" :src="userStore.userInfo.avatarImg || defaultAvatar" mode="aspectFill" />
+      <view class="user-info">
+        <img class="avatar" :src="avatarUrl" mode="aspectFill" />
         <view class="info">
-          <text class="name">{{ userStore.userInfo.name || '' }}</text>
-          <text class="meta-row">ID {{ userStore.userInfo.number || '' }}</text>
+          <text class="name">{{ userName }}</text>
+          <text class="meta-row">ID {{ userIdText }}</text>
         </view>
       </view>
     </view>
@@ -95,6 +95,11 @@ import { useUserStoreWithoutSetup } from '@/stores/S/user'
 import { useManagementInfo } from './hooks/useManagementInfo'
 
 const userStore = useUserStoreWithoutSetup()
+
+// 使用 computed 确保响应式更新，避免首次进入时 userInfo 为 null 导致不渲染
+const avatarUrl = computed(() => userStore.userInfo?.avatarImg || defaultAvatar)
+const userName = computed(() => userStore.userInfo?.name || '')
+const userIdText = computed(() => userStore.userInfo?.number || '')
 
 const {
   showManagementInfoEntry,

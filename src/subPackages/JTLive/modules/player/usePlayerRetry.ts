@@ -582,23 +582,38 @@ export function usePlayerRetry(
    * 安排快速重试
    *
    * @description
-   * 快速重试策略：
+   * 快速重试策略（推流开始重试期内）：
    * - 延迟：2 秒
-   * - 超时：10 秒
-   * - 仅在推流开始重试期内执行
+   * - 致命错误在重试期内被忽略（推流可能还没准备好）
+   * - 成功后触发 fallback 验证（2 秒后再次检查）
+   * - 只要在重试期内就递归调度自身，持续重试
    */
   const scheduleQuickRetry = (): void => {
     if (!isStreamStartRetryPeriodRef.value) return
 
+    console.debug('[usePlayerRetry] 安排快速重试（推流开始重试期内）')
+
     globalTimerRegistry.setTimeout(
       TimerNamespace.PLAYER,
       async () => {
+        // 执行前再次检查重试期状态
+        if (!isStreamStartRetryPeriodRef.value) return
+
         try {
           const retryFn = () => (options?.retryAction ? options.retryAction() : player.retry())
           await handler.retry(retryFn)
+
+          console.debug('[usePlayerRetry] 快速重试成功')
+          // 成功后不再递归，推流重试期会在首次播放成功时被上层关闭
         }
         catch (e) {
-          console.error('[usePlayerRetry] 快速重试失败:', e)
+          // 推流开始重试期内，致命错误也忽略，继续重试
+          console.warn('[usePlayerRetry] 快速重试失败（推流重试期内忽略）:', e)
+
+          // 只要在重试期内，继续递归调度下一次快速重试
+          if (isStreamStartRetryPeriodRef.value) {
+            scheduleQuickRetry()
+          }
         }
       },
       2000,
@@ -628,16 +643,51 @@ export function usePlayerRetry(
 
   /**
    * 启动推流开始重试期
+   *
+   * @description
+   * 设置 30 秒静默重试窗口，此期间内：
+   * - 快速重试以 2 秒间隔递归执行
+   * - 致命错误被忽略（推流可能还没准备好）
+   * - 所有错误不弹给用户
+   * - 30 秒后自动关闭
    */
+  /** 推流重试期到期定时器 ID */
+  let streamStartRetryExpiryTimer: ReturnType<typeof setTimeout> | null = null
+
   const startStreamStartRetryPeriod = (): void => {
+    if (isStreamStartRetryPeriodRef.value) {
+      console.debug('[usePlayerRetry] 推流重试期已激活，跳过重复启动')
+      return
+    }
     isStreamStartRetryPeriodRef.value = true
+    console.log('[usePlayerRetry] 推流开始重试期已启动（30秒窗口）')
+
+    // 30 秒后自动关闭推流重试期
+    streamStartRetryExpiryTimer = globalTimerRegistry.setTimeout(
+      TimerNamespace.PLAYER,
+      () => {
+        streamStartRetryExpiryTimer = null
+        if (isStreamStartRetryPeriodRef.value) {
+          console.log('[usePlayerRetry] 推流开始重试期超时，自动关闭')
+          isStreamStartRetryPeriodRef.value = false
+        }
+      },
+      30000,
+      'StreamStartRetryPeriodExpiry',
+    )
   }
 
   /**
    * 停止推流开始重试期
    */
   const stopStreamStartRetryPeriod = (): void => {
+    if (!isStreamStartRetryPeriodRef.value) return
     isStreamStartRetryPeriodRef.value = false
+    if (streamStartRetryExpiryTimer !== null) {
+      globalTimerRegistry.clearTimeout(streamStartRetryExpiryTimer)
+      streamStartRetryExpiryTimer = null
+    }
+    console.log('[usePlayerRetry] 推流开始重试期已停止')
   }
 
   // ============================================

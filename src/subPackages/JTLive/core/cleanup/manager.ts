@@ -113,6 +113,12 @@ class CleanupManager {
   private handlers = new Map<CleanupPhase, ICleanupHandler[]>()
   private isCleaning = false
   private cleanupLockTimeout: ReturnType<typeof setTimeout> | null = null
+  /** 待移除的处理器 ID（清理进行中时的安全缓冲） */
+  private pendingUnregisters = new Set<string>()
+  /** 是否有等待中的清理请求 */
+  private pendingCleanup = false
+  /** 上次清理的上下文（用于触发等待中的清理） */
+  private lastCleanupContext: CleanupContext | null = null
 
   constructor(config: Partial<CleanupManagerConfig> = {}) {
     this.config = {
@@ -129,7 +135,17 @@ class CleanupManager {
       this.handlers.set(phase, [])
     }
     const handlers = this.handlers.get(phase)!
-    handlers.push(handler)
+
+    // 重复 ID 检查：已存在同 ID 则替换
+    const existingIndex = handlers.findIndex(h => h.id === handler.id)
+    if (existingIndex !== -1) {
+      console.warn(`[CleanupManager] 处理器 ${handler.id} 已存在于 ${phase}，替换`)
+      handlers[existingIndex] = handler
+    }
+    else {
+      handlers.push(handler)
+    }
+
     handlers.sort((a, b) => (a.priority || 100) - (b.priority || 100))
     console.debug(`[CleanupManager] 注册处理器: ${phase} / ${handler.id}`)
   }
@@ -145,7 +161,9 @@ class CleanupManager {
     }
 
     if (this.isCleaning) {
-      console.warn('[CleanupManager] 清理正在进行，跳过重复调用')
+      console.warn('[CleanupManager] 清理正在进行，记录等待请求')
+      this.pendingCleanup = true
+      this.lastCleanupContext = context
       return result
     }
 
@@ -182,6 +200,18 @@ class CleanupManager {
         this.cleanupLockTimeout = null
       }
       this.isCleaning = false
+
+      // 处理等待中的移除请求
+      this.flushPendingUnregisters()
+
+      // 处理等待中的清理请求
+      if (this.pendingCleanup && this.lastCleanupContext) {
+        const pendingContext = this.lastCleanupContext
+        this.pendingCleanup = false
+        this.lastCleanupContext = null
+        console.log('[CleanupManager] 执行等待中的清理请求')
+        void this.cleanup(pendingContext)
+      }
     }
   }
 
@@ -270,13 +300,39 @@ class CleanupManager {
   }
 
   unregister(phase: CleanupPhase, handlerId: string): void {
+    // 清理进行中时，标记到缓冲区，清理完成后统一处理
+    if (this.isCleaning) {
+      console.debug(`[CleanupManager] 清理进行中，延迟移除处理器: ${phase} / ${handlerId}`)
+      this.pendingUnregisters.add(`${phase}:${handlerId}`)
+      return
+    }
+    this.doUnregister(phase, handlerId)
+  }
+
+  /** 执行实际的移除操作 */
+  private doUnregister(phase: CleanupPhase, handlerId: string): void {
     const handlers = this.handlers.get(phase)
     if (handlers) {
       const index = handlers.findIndex(h => h.id === handlerId)
       if (index !== -1) {
         handlers.splice(index, 1)
+        console.debug(`[CleanupManager] 移除处理器: ${phase} / ${handlerId}`)
       }
     }
+  }
+
+  /** 清理完成后统一处理等待中的移除请求 */
+  private flushPendingUnregisters(): void {
+    if (this.pendingUnregisters.size === 0) return
+
+    for (const key of this.pendingUnregisters) {
+      const sepIndex = key.indexOf(':')
+      if (sepIndex === -1) continue
+      const phase = key.substring(0, sepIndex) as CleanupPhase
+      const handlerId = key.substring(sepIndex + 1)
+      this.doUnregister(phase, handlerId)
+    }
+    this.pendingUnregisters.clear()
   }
 
   clear(): void {

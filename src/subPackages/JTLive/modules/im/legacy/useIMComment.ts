@@ -108,6 +108,18 @@ export class IMLiveInstance extends IMSDK {
     return this.readyPromise
   }
 
+  /**
+   * 重置网络异常标记，用于前后台切换恢复时清除残留的网络错误状态。
+   * IM SDK 在小程序退到后台时可能触发 NET_STATE_DISCONNECTED 但不会触发 NET_STATE_CONNECTED，
+   * 导致 isNotNetwork 残留为 true，阻止评论发送。
+   */
+  resetNetworkState() {
+    if (isNotNetwork.value) {
+      isNotNetwork.value = false
+      console.log('[IMLiveInstance] 网络状态已重置（前后台切换恢复）')
+    }
+  }
+
   private resolveReadyOnce() {
     if (this.isReadySettled) {
       return
@@ -325,7 +337,14 @@ export class IMLiveInstance extends IMSDK {
   private async anewInit() {
     // 重新初始化
     try {
+      // logout() 会清空 eventMap，导致 onAddListener() 注册的自定义回调丢失
+      // 保存自定义监听器，在 _initIM() 后恢复，确保消息和状态回调不丢失
+      const savedListeners = new Map(this.eventMap)
       await this.logout()
+      // 恢复自定义监听器（logout 已清空 eventMap，但 _initIM 的 bindIMSDkEvent 会重新绑定 SDK 层事件）
+      savedListeners.forEach((callbacks, event) => {
+        this.eventMap.set(event, callbacks)
+      })
       await this._initIM()
     }
     catch (error) {

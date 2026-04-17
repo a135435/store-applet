@@ -64,7 +64,7 @@ export class IMSDK {
   /** SDK_ID */
   protected sdkConfig: SDKConfigType
   /** 自定义事件方法 */
-  private eventMap: Map<IMLiveEventEnum, Function[]>
+  protected eventMap: Map<IMLiveEventEnum, Function[]>
   /** 绑定的 SDK 事件处理器引用，用于正确移除监听 */
   private boundHandlers: {
     onSdkReady?: () => void
@@ -73,6 +73,8 @@ export class IMSDK {
     onKickedOut?: (event: any) => void
     onNetStateChange?: (event: any) => void
   } = {}
+  /** SDK 事件是否已绑定，防止重复绑定导致消息重复处理 */
+  private _isSDKEventsBound = false
 
   constructor(sdkConfig?: SDKConfigType) {
     if (sdkConfig?.imGroupId) {
@@ -153,6 +155,8 @@ export class IMSDK {
       this.eventMap.clear()
       // 清除绑定处理器引用
       this.boundHandlers = {}
+      // 重置 SDK 事件绑定标志
+      this._isSDKEventsBound = false
       this._instance = null
     }
     catch (err) {
@@ -204,6 +208,11 @@ export class IMSDK {
 
   /** 初始事件监听 */
   private bindIMSDkEvent() {
+    // 幂等保护：防止重复绑定 SDK 事件
+    if (this._isSDKEventsBound) {
+      console.log('[IMSDK] SDK 事件已绑定，跳过重复绑定')
+      return
+    }
     // 保存绑定引用以便正确移除
     this.boundHandlers.onSdkReady = () => {
       this.IMS_status.status = IMServiceStatusEnum.Ready
@@ -234,6 +243,7 @@ export class IMSDK {
     this._instance.on(this._tim.EVENT.MESSAGE_RECEIVED, this.boundHandlers.onMessageReceived)
     this._instance.on(this._tim.EVENT.KICKED_OUT, this.boundHandlers.onKickedOut)
     this._instance.on(this._tim.EVENT.NET_STATE_CHANGE, this.boundHandlers.onNetStateChange)
+    this._isSDKEventsBound = true
   }
 
   /** 添加事件监听 */
