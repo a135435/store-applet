@@ -59,10 +59,12 @@ import {
   getOnlineMemberNum,
   type LiveInfo,
 } from '@/subPackages/JTLive/services/api/live'
-import { CourseStatusEnum } from '@/subPackages/JTLive/types/course'
+import { CourseStatusEnum, isPlayableCourseStatus } from '@/subPackages/JTLive/types/course'
 import type { JTLiveCourseDetail } from '@/subPackages/JTLive/types/room'
 
 export type InitStatus = 'idle' | 'loading' | 'success' | 'error'
+
+// ==================== 常量与工具函数 ====================
 
 const MAX_TIMEOUT_DELAY = 2147483647
 
@@ -445,18 +447,42 @@ export function useLiveInit() {
         })
       }
 
-      if (detail.status !== CourseStatusEnum.success) {
-        // 非 success 的业务态只展示状态弹窗，不再继续初始化播放器和 IM。
+      // ==================== 状态守卫 ====================
+      // 状态不可播放时，停止所有后续初始化请求
+      if (!isPlayableCourseStatus(detail.status)) {
         initStatus.value = 'success'
-        console.log('[useLiveInit] 初始化完成，当前处于业务状态:', detail.status)
+        courseStatus.value = detail.status
+        businessMessage.value = getJTLiveStatusMessage(detail.status, detail)
+
+        // 停止所有定时器，防止后续无效请求
+        stopRoomTimers()
+
+        console.debug('[useLiveInit] 状态不可播放，停止后续初始化:', {
+          status: detail.status,
+        })
+
+        // 不执行：观看进度上报、播放器初始化、IM初始化、进入房间、商品加载、优惠券加载
         return info
       }
 
+      // 状态可播放，继续初始化流程
       if (!detail.mediaSrc) {
         throw new Error('未获取到直播播放地址')
       }
 
-      // ==================== 策略分发 ====================
+      // ==================== 未开播特殊处理 ====================
+      // courseNotStreaming（未开播）只初始化播放器展示开播倒计时，不初始化IM和业务数据
+      if (detail.status === CourseStatusEnum.courseNotStreaming) {
+        courseStatus.value = detail.status
+        console.debug('[useLiveInit] 课程未开播，仅初始化播放器展示倒计时')
+        initPlayer(detail.mediaSrc)
+        // 启动定时器，用于开播倒计时
+        startCourseEndTimer()
+        initStatus.value = 'success'
+        return info
+      }
+
+      // ==================== 策略分发（仅 success 状态） ====================
       if (detail.playType === 1 && detail.hasLivePlayback === 1) {
         await initLivePlayback(detail)
       }
@@ -839,3 +865,4 @@ export function useLiveInit() {
     resumeForPageShow: handlePageShow,
   }
 }
+

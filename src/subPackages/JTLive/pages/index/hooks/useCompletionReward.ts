@@ -44,12 +44,14 @@
  */
 
 import type { Ref } from 'vue'
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { liveCompletion, videoCompletion } from '@/services/api/S/points'
-import { CourseStatusEnum } from '@/subPackages/JTLive/types/course'
+import { CourseStatusEnum, isBusinessDataAllowed } from '@/subPackages/JTLive/types/course'
 import { RoleTypeEnum } from '@/subPackages/JTLive/types/role'
 import type { JTLiveCourseDetail, JTLiveRoomConfig, JTLiveSystemVar } from '@/subPackages/JTLive/types/room'
 import type { CompletionRewardData } from '@/subPackages/JTLive/types/reward'
+import { useRegisteredCountdown } from '@/subPackages/JTLive/hooks/useRegisteredCountdown'
+import { TimerNamespace } from '@/subPackages/JTLive/core/utils'
 
 interface UseCompletionRewardOptions {
   courseStatus: Ref<CourseStatusEnum>
@@ -84,8 +86,16 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
   const rewardErrorMessage = ref('')
   const rewardData = ref<CompletionRewardData>(initRewardData())
   const hasLoadedReward = ref(false)
-  // 弹窗打开时隐藏入口，弹窗关闭后根据领取状态决定是否恢复
-  const hideEntryForPopup = ref(false)
+
+  // ✅ 独立倒计时定时器（不依赖 watchedSeconds 的事件驱动更新）
+  const {
+    countdownRemainingSeconds: completionCountdownSeconds,
+    startCountdownToTarget: startCompletionCountdown,
+    stopCountdown: stopCompletionCountdown,
+  } = useRegisteredCountdown({
+    namespace: TimerNamespace.ROOM,
+    label: 'CompletionReward',
+  })
 
   const isRewardEnabled = computed(() => {
     return liveSystemVarReactive.isOpenMall
@@ -105,8 +115,52 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
     return Math.max(0, Math.ceil(liveCourseDetailReactive.duration * (liveRoomConfigReactive.periodPercent / 100)))
   })
 
+  // 逻辑计算值：用于判断完播条件和定时器启动
   const remainingCompletionSeconds = computed(() => {
     return Math.max(0, completionThreshold.value - Number(watchedSeconds.value || 0))
+  })
+
+  // 独立倒计时策略：只在阈值/状态变化时启动一次倒计时
+  // 使用目标时间戳模式，让倒计时独立运行，不依赖 watchedSeconds 实时更新
+  function refreshCompletionCountdown() {
+    // 先停止上一个倒计时，避免并发
+    stopCompletionCountdown()
+
+    if (isMediaCompleted.value || completionThreshold.value <= 0) {
+      completionCountdownSeconds.value = 0
+      return
+    }
+
+    const remaining = remainingCompletionSeconds.value
+    if (remaining <= 0) {
+      completionCountdownSeconds.value = 0
+      return
+    }
+
+    // 计算目标解锁时间点
+    const targetTimestamp = Date.now() + remaining * 1000
+    startCompletionCountdown({
+      targetTimestamp,
+      onTick: (seconds) => {
+        completionCountdownSeconds.value = seconds
+      },
+      onFinished: () => {
+        completionCountdownSeconds.value = 0
+      },
+    })
+  }
+
+  // 监听阈值/完播状态/观看时间变化，重启倒计时
+  watch(
+    () => [completionThreshold.value, isMediaCompleted.value] as const,
+    () => {
+      refreshCompletionCountdown()
+    },
+    { immediate: true },
+  )
+
+  onBeforeUnmount(() => {
+    stopCompletionCountdown()
   })
 
   const hasRewardValue = computed(() => {
@@ -129,22 +183,11 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
   })
 
   const showRewardEntry = computed(() => {
-    if (!isRewardEnabled.value || courseStatus.value !== CourseStatusEnum.success) {
-      // 调试日志：帮助排查积分入口不显示的原因
-      if (!isRewardEnabled.value) {
-        console.debug('[useCompletionReward] isRewardEnabled=false, 原因:', {
-          isOpenMall: liveSystemVarReactive.isOpenMall,
-          roleType: liveRoomConfigReactive.roleType,
-          expectedRole: RoleTypeEnum.Member,
-          roleMatch: liveRoomConfigReactive.roleType === RoleTypeEnum.Member,
-          courseId: liveCourseDetailReactive.id,
-        })
-      }
+    if (!isBusinessDataAllowed(courseStatus)) {
       return false
     }
 
-    // 弹窗打开时隐藏入口
-    if (hideEntryForPopup.value) {
+    if (!isRewardEnabled.value) {
       return false
     }
 
@@ -153,7 +196,7 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
       return false
     }
 
-    // 已完播后，只有“奖励加载中”或“加载失败可重试”才保留入口；
+    // 已完播后，只有”奖励加载中”或”加载失败可重试”才保留入口；
     // 如果接口已明确返回 0 积分，则隐藏空入口。
     if (isMediaCompleted.value) {
       if (isRewardLoading.value || !hasLoadedReward.value) {
@@ -163,7 +206,7 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
       return !!rewardErrorMessage.value
     }
 
-    // 未完播时保留“待解锁”入口，用于展示完播进度和奖励预期。
+    // 未完播时保留”待解锁”入口，用于展示完播进度和奖励预期。
     return completionThreshold.value > 0
   })
 
@@ -189,8 +232,12 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
     }
 
     if (!isMediaCompleted.value) {
-      return remainingCompletionSeconds.value > 0
-        ? `再观看 ${remainingCompletionSeconds.value} 秒即可解锁完播奖励`
+      // ✅ 使用独立定时器更新的显示值，实现流畅的每秒倒计时
+      const displaySeconds = completionCountdownSeconds.value > 0
+        ? completionCountdownSeconds.value
+        : remainingCompletionSeconds.value
+      return displaySeconds > 0
+        ? `再观看 ${displaySeconds} 秒即可解锁完播奖励`
         : '继续观看即可解锁完播奖励'
     }
 
@@ -217,7 +264,8 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
     rewardErrorMessage.value = ''
     rewardData.value = initRewardData()
     hasLoadedReward.value = false
-    hideEntryForPopup.value = false
+    stopCompletionCountdown()
+    completionCountdownSeconds.value = 0
   }
 
   async function loadCompletionReward(force = false) {
@@ -232,7 +280,8 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
       return
     }
 
-    if (courseStatus.value !== CourseStatusEnum.success) {
+    if (!isBusinessDataAllowed(courseStatus)) {
+      console.debug('[useCompletionReward] 状态不可播放，不加载奖励:', courseStatus.value)
       return
     }
 
@@ -295,8 +344,6 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
       return
     }
 
-    // 弹窗打开时隐藏入口
-    hideEntryForPopup.value = true
     showRewardPopup.value = true
     if (isMediaCompleted.value) {
       void loadCompletionReward()
@@ -305,8 +352,6 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
 
   function closeRewardPopup() {
     showRewardPopup.value = false
-    // 弹窗关闭后恢复入口显示（如果已领取积分，showRewardEntry 会自动返回 false）
-    hideEntryForPopup.value = false
   }
 
   function setRewardPopupVisible(value: boolean) {
@@ -322,6 +367,10 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
     () => [liveCourseDetailReactive.id, liveCourseDetailReactive.videoEntityId],
     () => {
       resetState()
+      // ✅ 重置后重新启动倒计时（修复倒计时卡在初始值的问题）
+      // resetState() 会 stopCompletionCountdown()，但课程切换后 completionThreshold 可能不变（值相同），
+      // 导致倒计时 watcher 不再触发。这里显式重启确保倒计时正确运行。
+      refreshCompletionCountdown()
       // 初始化时，如果已达到完播条件，立即请求接口判断历史领取状态
       // 这样已领取的积分不会显示入口
       if (isRewardEnabled.value && isMediaCompleted.value && courseStatus.value === CourseStatusEnum.success) {

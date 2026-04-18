@@ -53,7 +53,10 @@
     sub-content=""
   >
     <template v-if="isInitError" #btn>
-      <view class="retry-btn" @tap="retryRoom">重新加载</view>
+      <view class="error-actions">
+        <view class="back-home-btn" @tap="navigateBackHome">返回首页</view>
+        <view class="retry-btn" @tap="retryRoom">重新加载</view>
+      </view>
     </template>
   </JPopupNotice>
 </template>
@@ -231,6 +234,11 @@ const showLegacyStatusPopup = computed(() => {
 })
 
 const isInitError = computed(() => initStatus.value === 'error')
+
+/** 返回首页（tabBar 页面，使用 switchTab） */
+function navigateBackHome() {
+  uni.switchTab({ url: '/pages/Home/index' })
+}
 const statusPopupType = computed(() => statusPopupConfig.value.type)
 const statusPopupTitle = computed(() => statusPopupConfig.value.title)
 const statusPopupContent = computed(() => statusPopupConfig.value.content)
@@ -242,10 +250,16 @@ const statusPopupShowMgrInfo = computed(() => !!popupManagerName.value)
 </script>
 
 <style scoped lang="scss">
+.error-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20rpx;
+}
+
 .retry-btn {
   width: 220rpx;
   height: 76rpx;
-  margin: 0 auto;
   border-radius: 999rpx;
   display: flex;
   align-items: center;
@@ -255,5 +269,18 @@ const statusPopupShowMgrInfo = computed(() => !!popupManagerName.value)
   font-weight: 600;
   background: linear-gradient(90deg, #ff7f50 0%, #ff335f 100%);
   box-shadow: 0 8rpx 24rpx rgba(255, 51, 95, 0.3);
+}
+
+.back-home-btn {
+  width: 220rpx;
+  height: 76rpx;
+  border-radius: 999rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #666;
+  font-size: 28rpx;
+  font-weight: 600;
+  background: #f5f5f5;
 }
 </style>

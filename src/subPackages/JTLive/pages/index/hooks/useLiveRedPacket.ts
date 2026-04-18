@@ -50,7 +50,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { hbCountdownRequestPost, receiveTimeHbRequestPost } from '@/services/api/S/stream'
 import { useEventBus } from '@/subPackages/JTLive/core/event/bus'
 import { InteractionEvents } from '@/subPackages/JTLive/core/event/types'
-import { CourseStatusEnum } from '@/subPackages/JTLive/types/course'
+import { CourseStatusEnum, isBusinessDataAllowed } from '@/subPackages/JTLive/types/course'
 import { RoleTypeEnum } from '@/subPackages/JTLive/types/role'
 import type { JTLiveRedPacketItem } from '@/subPackages/JTLive/types/marketing'
 import type { JTLiveCourseDetail, JTLiveRoomConfig } from '@/subPackages/JTLive/types/room'
@@ -189,20 +189,19 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
   })
 
   const isRedPacketEnabled = computed(() => {
+    if (!isBusinessDataAllowed(courseStatus)) {
+      return false
+    }
     const result = liveRoomConfigReactive.roleType === RoleTypeEnum.Member
-      && courseStatus.value === CourseStatusEnum.success
       && !isCourseEnded.value
       && !!liveCourseDetailReactive.id
 
-    // 调试日志：帮助排查红包入口不显示的原因
     if (!result) {
       console.debug('[useLiveRedPacket] isRedPacketEnabled=false, 原因:', {
         roleType: liveRoomConfigReactive.roleType,
         expectedRole: RoleTypeEnum.Member,
         roleMatch: liveRoomConfigReactive.roleType === RoleTypeEnum.Member,
         courseStatus: courseStatus.value,
-        expectedStatus: CourseStatusEnum.success,
-        statusMatch: courseStatus.value === CourseStatusEnum.success,
         isCourseEnded: isCourseEnded.value,
         courseId: liveCourseDetailReactive.id,
       })

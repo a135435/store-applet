@@ -37,7 +37,7 @@ import { LiveEvents, ProductEvents } from '@/subPackages/JTLive/core/event/types
 import type { LiveGoodsItem, ProductAutoConfig, ShelfDownTip } from '@/subPackages/JTLive/services/api/product'
 import { queryLiveGoodsList, queryLiveRecommendGoods, resolveLiveGoodsIntegralType } from '@/subPackages/JTLive/services/api/product'
 import type { JTLiveCourseDetail, JTLiveSystemVar } from '@/subPackages/JTLive/types/room'
-import { CourseStatusEnum } from '@/subPackages/JTLive/types/course'
+import { CourseStatusEnum, canRequestBusinessData, isBusinessDataAllowed } from '@/subPackages/JTLive/types/course'
 import { globalTimerRegistry, TimerNamespace, type TimerId } from '@/subPackages/JTLive/core/utils/timers/registry'
 
 type GoodsPushMode = 'up' | 'down'
@@ -234,11 +234,10 @@ export function useLiveStore(
    * 状态收束后，不再区分直播/录播的加载条件：
    * - 有 courseTplId + 商品开关启用即可加载
    * - miniCartEnabled 作为场控开关对所有模式生效
-   * - ✅ 新增：courseStatus 必须为 success 才加载（避免业务状态时请求商品）
+   * - 状态守卫：非 success 状态时拦截（idle 豁免）
    */
   const canLoadGoods = computed(() => {
-    // ✅ 业务状态非 success 时不加载商品
-    if (courseStatus && courseStatus.value !== CourseStatusEnum.success) {
+    if (!isBusinessDataAllowed(courseStatus)) {
       return false
     }
 
@@ -1433,13 +1432,21 @@ export function useLiveStore(
       liveCourseDetailReactive.exclusiveLinkUrl,
       liveSystemVarReactive.isOpenMall,
       liveSystemVarReactive.isOpenExclusive,
+      // ✅ 使用 getter 函数包裹可选参数，确保 Vue 能正确追踪响应式依赖
+      courseStatus ? courseStatus.value : undefined,
     ] as const,
     (newValues, oldValues) => {
-      // ✅ 修复：immediate: true 时 oldValues 为 undefined，需要安全处理
       const newTplId = newValues[0]
       const newProductSwitch = newValues[3]
+      const newStatus = newValues[8] // courseStatus
       const oldTplId = oldValues?.[0]
       const oldProductSwitch = oldValues?.[3]
+
+      // 状态守卫：非 success 状态时拦截（idle/undefined 豁免）
+      if (newStatus !== undefined && newStatus !== CourseStatusEnum.idle
+        && !canRequestBusinessData(newStatus)) {
+        return
+      }
 
       // 课程切换或商品开关变化时全量重置；其他字段（hasLivePlayback 等）变化仅触发刷新
       const shouldReset = oldTplId !== undefined && (newTplId !== oldTplId || newProductSwitch !== oldProductSwitch)

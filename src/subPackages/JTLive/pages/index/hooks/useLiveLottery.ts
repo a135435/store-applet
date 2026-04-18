@@ -66,6 +66,7 @@ import {
   type JTLiveLotteryResult,
   type JTLiveLotteryWinner,
 } from '@/subPackages/JTLive/types/marketing'
+import { CourseStatusEnum, isBusinessDataAllowed } from '@/subPackages/JTLive/types/course'
 import { RoleTypeEnum } from '@/subPackages/JTLive/types/role'
 import type { JTLiveCourseDetail, JTLiveRoomConfig } from '@/subPackages/JTLive/types/room'
 
@@ -73,6 +74,7 @@ interface UseLiveLotteryOptions {
   popupBlocked: Ref<boolean>
   liveRoomConfigReactive: JTLiveRoomConfig
   liveCourseDetailReactive: JTLiveCourseDetail
+  courseStatus?: Ref<CourseStatusEnum>
 }
 
 type EditableLotteryField = JTLiveLotteryPrizeField & {
@@ -241,6 +243,7 @@ export function useLiveLottery(options: UseLiveLotteryOptions) {
     popupBlocked,
     liveRoomConfigReactive,
     liveCourseDetailReactive,
+    courseStatus,
   } = options
 
   const eventBus = useEventBus()
@@ -633,6 +636,11 @@ export function useLiveLottery(options: UseLiveLotteryOptions) {
   }
 
   async function participateLottery() {
+    if (!isBusinessDataAllowed(courseStatus)) {
+      console.debug('[useLiveLottery] 状态不可播放，不参与抽奖:', courseStatus!.value)
+      return false
+    }
+
     if (
       !lotteryInfo.value?.livePrizeId
       || lotteryStatus.value !== JTLiveLotteryStatus.NotParticipate

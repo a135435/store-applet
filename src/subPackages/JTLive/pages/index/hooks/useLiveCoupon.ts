@@ -27,6 +27,7 @@
  * ```
  */
 
+import type { Ref } from 'vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import {
   getLiveCouponListRequest,
@@ -38,6 +39,7 @@ import { useEventBus } from '@/subPackages/JTLive/core/event/bus'
 import { InteractionEvents, LiveEvents } from '@/subPackages/JTLive/core/event/types'
 import { TimerNamespace } from '@/subPackages/JTLive/core/utils'
 import { useRegisteredCountdown } from '@/subPackages/JTLive/hooks/useRegisteredCountdown'
+import { CourseStatusEnum, isBusinessDataAllowed } from '@/subPackages/JTLive/types/course'
 import type { JTLiveCouponItem } from '@/subPackages/JTLive/types/marketing'
 import type { JTLiveCourseDetail } from '@/subPackages/JTLive/types/room'
 
@@ -157,7 +159,10 @@ function normalizeCouponIssueItem(source?: Record<string, any> | null): JTLiveCo
   }
 }
 
-export function useLiveCoupon(liveCourseDetailReactive: JTLiveCourseDetail) {
+export function useLiveCoupon(
+  liveCourseDetailReactive: JTLiveCourseDetail,
+  courseStatus?: Ref<CourseStatusEnum>,
+) {
   const eventBus = useEventBus()
 
   const showCouponPopup = ref(false)
@@ -177,6 +182,9 @@ export function useLiveCoupon(liveCourseDetailReactive: JTLiveCourseDetail) {
   })
 
   const showCouponEntry = computed(() => {
+    if (!isBusinessDataAllowed(courseStatus)) {
+      return false
+    }
     return liveCourseDetailReactive.isOpenCoupon === 1 && !!liveCourseDetailReactive.courseTplId
   })
 
@@ -319,6 +327,12 @@ export function useLiveCoupon(liveCourseDetailReactive: JTLiveCourseDetail) {
   }
 
   async function loadCouponList() {
+    if (!isBusinessDataAllowed(courseStatus)) {
+      console.debug('[useLiveCoupon] 状态不可播放，不加载优惠券:', courseStatus!.value)
+      couponList.value = []
+      return
+    }
+
     if (!showCouponEntry.value) {
       resetCouponState()
       return

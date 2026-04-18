@@ -89,7 +89,8 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
   } = options
 
   const liveStore = useLiveStore(liveCourseDetailReactive, liveSystemVarReactive, watchedSeconds, courseStatus)
-  const liveCoupon = useLiveCoupon(liveCourseDetailReactive)
+  // ✅ 传入 courseStatus，用于状态守卫判断
+  const liveCoupon = useLiveCoupon(liveCourseDetailReactive, courseStatus)
   const showSystemPopupBridge = ref(false)
   const showPointsNoticeBridge = ref(false)
   const showRedPacketPopupBridge = ref(false)
@@ -246,6 +247,7 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     popupBlocked: lotteryPopupBlocked,
     liveRoomConfigReactive,
     liveCourseDetailReactive,
+    courseStatus,
   })
 
   watch(

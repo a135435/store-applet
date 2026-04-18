@@ -102,7 +102,7 @@
   >
     <view class="overlay-center">
       <view class="count-down-time-popup popup-container">
-        <template v-if="showCompletionRewardPopup">
+        <template v-if="displayCompletionRewardPopup">
           <view
             class="reward-container"
             :style="{
@@ -445,10 +445,19 @@ const hasMoney = computed(() => Number(rewardData.value?.money || 0) > 0)
 const hasPoint = computed(() => Number(rewardData.value?.point || 0) > 0)
 const hasCompletePoint = computed(() => Number(rewardData.value?.completePoint || 0) > 0)
 const showRedPacketIcon = computed(() => showEntryIcon.value && showRedPacketEntry.value && hasMoney.value)
+/** 完播奖励弹窗关闭动画时长（ms），需与 CSS transition-duration 保持同步 */
+const COMPLETION_REWARD_CLOSE_ANIMATION_MS = 300
+const isClosingCompletionReward = ref(false)
 const showCompletionRewardPopup = computed(() => {
   return completionRewardPopupVisible.value && !showRedPacketEntry.value
 })
+// 模板展示用：关闭动画期间保持内容可见，避免内容先于 overlay 消失
+const displayCompletionRewardPopup = computed(() => {
+  return showCompletionRewardPopup.value || isClosingCompletionReward.value
+})
 const showMainRewardPopup = computed(() => {
+  // 关闭动画期间：overlay 开始淡出（返回 false），但内容由 displayCompletionRewardPopup 保持
+  if (isClosingCompletionReward.value) return false
   return redPacketPopupVisible.value || showCompletionRewardPopup.value
 })
 const showPointIcon = computed(() => {
@@ -671,12 +680,20 @@ function openRedPacketPopup() {
 
 function openRewardPopup() {
   showPointCountdownPopup.value = false
+  isClosingCompletionReward.value = false
   pageContext.openRewardPopup()
 }
 
 function closeMainRewardPopup() {
   if (showCompletionRewardPopup.value) {
-    completionRewardPopupVisible.value = false
+    // ✅ 关闭时序：先启动 overlay 淡出（showMainRewardPopup=false），
+    // 同时 displayCompletionRewardPopup 保持 true 让内容在动画期间不消失。
+    // 动画结束后再清理状态。
+    isClosingCompletionReward.value = true
+    setTimeout(() => {
+      completionRewardPopupVisible.value = false
+      isClosingCompletionReward.value = false
+    }, COMPLETION_REWARD_CLOSE_ANIMATION_MS)
     return
   }
 

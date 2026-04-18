@@ -67,3 +67,53 @@ export const enum CourseStatusEnum {
   /** 课程还没开始 */
   FECountDown = 18,
 }
+
+// ==================== 状态守卫工具函数 ====================
+
+/**
+ * 可播放状态集合
+ *
+ * 这些状态下播放器可以正常渲染和运行：
+ * - success: 课程正常进行
+ * - courseNotStreaming: 直播未开始（等待开播，展示倒计时）
+ */
+const PLAYABLE_STATUSES: ReadonlySet<CourseStatusEnum> = new Set([
+  CourseStatusEnum.success,
+  CourseStatusEnum.courseNotStreaming,
+])
+
+/**
+ * 判断课程状态是否可播放
+ *
+ * 可播放状态允许初始化播放器和IM。
+ * 非 success 状态（如 courseNotStreaming）不请求商品、优惠券等业务数据。
+ */
+export function isPlayableCourseStatus(status: CourseStatusEnum): boolean {
+  return PLAYABLE_STATUSES.has(status)
+}
+
+/**
+ * 判断是否允许请求业务数据
+ *
+ * 仅 success 状态时允许请求商品、优惠券、完播奖励等业务数据。
+ * courseNotStreaming（未开播）不请求这些数据。
+ */
+export function canRequestBusinessData(status: CourseStatusEnum): boolean {
+  return status === CourseStatusEnum.success
+}
+
+/**
+ * 统一的业务数据请求守卫
+ *
+ * 封装了「idle 豁免 + 业务数据请求判定」的完整判断逻辑，
+ * 避免在每个 hook 中重复相同的守卫代码。
+ *
+ * @param courseStatus - 可选的 Ref<CourseStatusEnum>，未传入时不拦截
+ * @returns 是否允许请求业务数据
+ */
+export function isBusinessDataAllowed(courseStatus?: { value: CourseStatusEnum }): boolean {
+  if (!courseStatus) return true
+  // idle 表示初始化中，不拦截
+  if (courseStatus.value === CourseStatusEnum.idle) return true
+  return canRequestBusinessData(courseStatus.value)
+}

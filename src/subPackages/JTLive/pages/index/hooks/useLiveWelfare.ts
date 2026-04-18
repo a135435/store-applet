@@ -53,7 +53,7 @@ import {
 import { useUserStoreWithoutSetup } from '@/stores/S/user'
 import { useEventBus } from '@/subPackages/JTLive/core/event/bus'
 import { InteractionEvents } from '@/subPackages/JTLive/core/event/types'
-import { CourseStatusEnum } from '@/subPackages/JTLive/types/course'
+import { CourseStatusEnum, isBusinessDataAllowed } from '@/subPackages/JTLive/types/course'
 import { TimerNamespace } from '@/subPackages/JTLive/core/utils'
 import { useLocalTimeCalibration } from '@/subPackages/JTLive/hooks/useLocalTimeCalibration'
 import { useRegisteredCountdown } from '@/subPackages/JTLive/hooks/useRegisteredCountdown'
@@ -633,6 +633,11 @@ export function useLiveWelfare(options: UseLiveWelfareOptions) {
   }
 
   async function joinWelfare() {
+    if (!isBusinessDataAllowed(courseStatus)) {
+      console.debug('[useLiveWelfare] 状态不可播放，不参与福袋:', courseStatus!.value)
+      return false
+    }
+
     if (!welfareInfo.value?.lotteryId || !liveCourseDetailReactive.courseTplId || !liveCourseDetailReactive.id) {
       return false
     }
