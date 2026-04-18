@@ -60,7 +60,7 @@ interface UseLiveRoomUIOptions {
   liveRoomConfigReactive: JTLiveRoomConfig
   liveCourseDetailReactive: JTLiveCourseDetail
   sendComment: (content: string) => Promise<void>
-  handlePlayerPlay: () => void
+  handlePlayerPlay: () => Promise<void> | void
   handlePlayerPause: () => void
   handlePlayerEnded: () => void
   handlePlayerTimeUpdate: (currentTime?: number) => void
@@ -288,7 +288,8 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
       showPlayerErrorOverlay.value = false
       playerErrorMessage.value = ''
     }
-    handlePlayerPlay()
+    // init 上报不阻塞播放，显式忽略 Promise
+    void handlePlayerPlay()
   }
 
   function handlePause() {
@@ -375,7 +376,8 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
     switch (code) {
       case 2007:
         playerStore.updatePlayState(PlayerStatus.PLAYING)
-        handlePlayerPlay()
+        // init 上报不阻塞播放，显式忽略 Promise
+        void handlePlayerPlay()
         break
       case 2006:
         // ✅ 核心优化：只有播放器显示错误 UI 时才暂停计时器
@@ -392,7 +394,8 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
       case 2003:
         playerStore.updatePlayState(PlayerStatus.LOADING)
         // 断流重连进入加载态时恢复计时器，避免倒计时冻结
-        handlePlayerPlay()
+        // init 上报不阻塞播放，显式忽略 Promise
+        void handlePlayerPlay()
         break
       case 2004:
         playerStore.updatePlayState(PlayerStatus.ENDED)
@@ -400,7 +403,8 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
         break
       case 2008:
         playerStore.updatePlayState(PlayerStatus.PLAYING)
-        handlePlayerPlay()
+        // init 上报不阻塞播放，显式忽略 Promise
+        void handlePlayerPlay()
         break
     }
   }

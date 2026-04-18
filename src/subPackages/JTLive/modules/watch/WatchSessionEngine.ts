@@ -127,6 +127,7 @@ export class WatchSessionEngine {
       segmentStartedAt: null,
       lastReportedEffectiveSeconds: 0,
       finalReported: false,
+      initReported: false,
       statusConfirmed: false,
       pauseStartTime: null,
       accumulatedPauseDuration: 0,
@@ -427,6 +428,83 @@ export class WatchSessionEngine {
    */
   isFinalReported(): boolean {
     return this._data.finalReported
+  }
+
+  /**
+   * 标记初始播放上报完成
+   *
+   * @description
+   * init 上报成功后调用，设置 initReported = true。
+   */
+  markInitReported(): void {
+    this._data.initReported = true
+
+    if (this._config.debug) {
+      console.debug('[WatchSessionEngine] 标记初始播放上报完成')
+    }
+  }
+
+  /**
+   * 检查是否已初始播放上报
+   */
+  isInitReported(): boolean {
+    return this._data.initReported
+  }
+
+  // ============================================
+  // 进度恢复与外部同步
+  // ============================================
+
+  /**
+   * 从历史进度恢复
+   *
+   * @description
+   * setup 时调用，恢复上次观看进度。
+   * 用于初始化时从课程详情的 watchSec 字段恢复累计观看时长。
+   *
+   * @param watchSec 上次累计观看秒数
+   */
+  restoreProgress(watchSec: number): void {
+    if (watchSec > 0) {
+      this._data.accumulatedEffectiveSeconds = watchSec
+      this._data.lastReportedEffectiveSeconds = watchSec
+
+      if (this._config.debug) {
+        console.debug('[WatchSessionEngine] 进度已恢复:', {
+          watchSec,
+          accumulated: this._data.accumulatedEffectiveSeconds,
+          lastReported: this._data.lastReportedEffectiveSeconds,
+        })
+      }
+    }
+  }
+
+  /**
+   * 从外部同步进度（录播/回放模式）
+   *
+   * @description
+   * handleTimeUpdate 时调用，同步播放器位置到 Engine。
+   * 仅在 TRACKING 状态下有效，且 currentTime > 当前累计值时更新。
+   *
+   * @param currentTime 播放器当前位置（秒）
+   */
+  syncFromExternal(currentTime: number): void {
+    if (this._state !== WatchSessionState.TRACKING) return
+
+    const currentEffective = this.getEffectiveWatchSeconds()
+    if (currentTime > currentEffective) {
+      this._data.accumulatedEffectiveSeconds = currentTime
+      // 重置片段起点，避免 runningSegment 叠加导致超计时
+      this._data.segmentStartedAt = Date.now()
+
+      if (this._config.debug) {
+        console.debug('[WatchSessionEngine] 外部同步:', {
+          currentTime,
+          previousEffective: currentEffective,
+          newAccumulated: this._data.accumulatedEffectiveSeconds,
+        })
+      }
+    }
   }
 
   // ============================================

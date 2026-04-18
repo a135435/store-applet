@@ -85,7 +85,6 @@ export function useLiveRoomPage() {
     pauseForPageHide,
     resumeForPageShow,
     handlePlayerErrorForWatchSession,
-    handlePlayerRetrySuccessForWatchSession,
   } = useLiveInit()
 
   const features = useLiveRoomFeatures({
@@ -124,23 +123,16 @@ export function useLiveRoomPage() {
   // ✅ 播放器 Store（用于刷新时更新播放地址）
   const playerStore = usePlayerStore()
 
-  // ✅ 播放器错误辅助 Hook（精简版：保留错误分类能力）
-  // - ErrorDebouncer：3 秒去抖，防止重复 Toast
-  // - FatalErrorTracker：连续致命错误追踪，达到阈值自动停止
-  // - ⭐ 新增：重试成功时恢复观看计时（联动 useLiveWatchSession）
-  const playerRetry = usePlayerRetry({
-    onRetrySuccess: () => {
-      handlePlayerRetrySuccessForWatchSession()
-    },
-  })
+  // ✅ 播放器错误辅助 Hook
+  // - ErrorDebouncer：错误去抖（3秒内相同错误不重复显示）
+  // - FatalErrorTracker：连续致命错误追踪
+  // 注意：scheduleRetry 功能未使用，仅保留去抖和追踪功能
+  const playerRetry = usePlayerRetry()
 
   // ✅ 错误处理器
   const errorHandler = usePlayerErrorHandler({
     isInConfirmPeriod: computed(() => false), // 当前项目未使用推流结束确认期
-    onShowError: (error, message) => {
-      // 致命错误：显示错误 UI
-      ui.showPlayerError()
-    },
+    // 注意：onShowError 已移除，由 handleError 根据策略自行处理 UI
   })
 
   // ✅ 播放器组件重建 key（刷新按钮点击时更新，触发 BasePlayer 组件重新挂载）
@@ -170,31 +162,12 @@ export function useLiveRoomPage() {
   // ✅ 最后一次播放活跃时间（用于验证播放状态）- 借鉴 livecore-lite
   const lastActiveTime = ref(0)
 
-  // ✅ 播放器初始化状态引用（用于等待初始化完成）
-  const isPlayerInitialized = ref(false)
+  // ✅ 播放器刷新状态（防止重复点击）
   const isRefreshingPlayer = ref(false)
-  // ✅ 最近一次播放器错误时间（用于”PLAYING 但无 timeupdate”场景兜底）
+  // ✅ 最近一次播放器错误时间（用于判断刷新后是否有新错误）
   const lastPlaybackErrorAt = ref(0)
-  // ✅ 错误恢复检测定时器（用于”先显示 loading，再判断是否需要弹错”）
-  let recoverCheckTimer: ReturnType<typeof setTimeout> | null = null
-
-  // ✅ 恢复检测起始时间（用于判断恢复期间的”新”播放信号，而非错误前的旧信号）
-  let recoverCheckStartTime = 0
-
   // ✅ 错误弹窗已显示标志（显示后忽略后续错误，避免级联触发）
   const hasErrorOverlayShown = ref(false)
-
-  function clearRecoverCheckTimer() {
-    if (recoverCheckTimer) {
-      globalTimerRegistry.clearTimeout(recoverCheckTimer)
-      recoverCheckTimer = null
-    }
-  }
-
-  function hideErrorLoading() {
-    clearRecoverCheckTimer()
-    PlatformAdapter.hideLoading()
-  }
 
   function hasRecentPlaybackSignal(windowMs = 5000): boolean {
     if (lastActiveTime.value <= 0) {
@@ -203,104 +176,8 @@ export function useLiveRoomPage() {
     return Date.now() - lastActiveTime.value <= windowMs
   }
 
-  function isPlaybackRecovered(): boolean {
-    // ⭐ 核心修复：只检查恢复检测窗口内的"新"播放信号
-    // 不使用错误发生前的旧信号（避免误判）
-
-    // 如果没有设置恢复检测起始时间，说明没有在恢复检测中
-    if (recoverCheckStartTime <= 0) {
-      console.debug('[useLiveRoomPage] 未设置恢复检测起始时间，使用标准检测')
-      const hasPlaybackSignal = hasRecentPlaybackSignal()
-      const isPlayingState = playerStore.playState === PlayerStatus.PLAYING
-      return hasPlaybackSignal && isPlayingState
-    }
-
-    // ⭐ 关键判断：lastActiveTime 必须在恢复检测开始之后更新
-    // 这确保我们检测的是"恢复期间的新信号"，而非"错误前的旧信号"
-    const hasNewSignalInRecoveryWindow = lastActiveTime.value > recoverCheckStartTime
-
-    // 检查播放器状态是否为 PLAYING
-    const isPlayingState = playerStore.playState === PlayerStatus.PLAYING
-
-    // 额外检查：播放信号必须是"新鲜的"（在 2000ms 内）
-    const signalAge = Date.now() - lastActiveTime.value
-    const isSignalFresh = signalAge <= 2000
-
-    if (hasNewSignalInRecoveryWindow && isPlayingState && isSignalFresh) {
-      console.debug('[useLiveRoomPage] ✅ 播放已恢复（恢复窗口内的新信号）:', {
-        recoverCheckStartTime,
-        lastActiveTime: lastActiveTime.value,
-        signalAge: `${Math.floor(signalAge)}ms`,
-        isPlayingState,
-      })
-      return true
-    }
-    else {
-      console.debug('[useLiveRoomPage] ❌ 播放未恢复:', {
-        hasNewSignalInRecoveryWindow,
-        recoverCheckStartTime,
-        lastActiveTime: lastActiveTime.value,
-        signalAge: `${Math.floor(signalAge)}ms`,
-        isPlayingState,
-      })
-      return false
-    }
-  }
-
-  function showRecoveringLoading(error?: any) {
-    const errorMsg = error?.errMsg || error?.message || 'unknown'
-    console.debug('[useLiveRoomPage] 检测到播放异常，显示 loading:', errorMsg)
-    PlatformAdapter.showLoading('', true)
-  }
-
-  function scheduleRecoverCheck(error: any) {
-    clearRecoverCheckTimer()
-
-    // ⭐ 记录恢复检测起始时间（用于判断"新"播放信号）
-    recoverCheckStartTime = Date.now()
-
-    // ⭐ 根据错误类型调整恢复检测时间：
-    // - 初始化阶段（从未播放过）：缩短等待时间到 2 秒（快速提示用户）
-    // - 播放中发生错误：保持 4 秒等待（给 HLS 缓冲恢复时间）
-    const hasNeverPlayed = lastActiveTime.value <= 0
-    const isInitStageError = hasNeverPlayed && playerStore.playState === PlayerStatus.LOADING
-
-    const waitTime = isInitStageError ? 2000 : 4000 // ⭐ 初始化阶段 2 秒，播放中 4 秒
-
-    console.debug('[useLiveRoomPage] 开始恢复检测:', {
-      waitTime: `${waitTime}ms`,
-      isInitStageError,
-      hasNeverPlayed,
-      playState: playerStore.playState,
-      lastActiveTime: lastActiveTime.value,
-    })
-
-    // ⭐ 延长检测窗口
-    recoverCheckTimer = globalTimerRegistry.setTimeout(
-      TimerNamespace.PLAYER,
-      () => {
-        recoverCheckTimer = null
-        // 检查完成后清除恢复检测起始时间
-        const savedStartTime = recoverCheckStartTime
-        recoverCheckStartTime = 0
-
-        if (isPlaybackRecovered()) {
-          console.debug('[useLiveRoomPage] ✅ 播放器已自恢复（双重验证通过）')
-          PlatformAdapter.hideLoading()
-          return
-        }
-
-        console.warn('[useLiveRoomPage] ❌ 播放器未自恢复，显示错误弹层等待用户手动重试', {
-          savedStartTime,
-          lastActiveTime: lastActiveTime.value,
-          playState: playerStore.playState,
-        })
-        PlatformAdapter.hideLoading()
-        showErrorOverlayAndPausePlayer()
-      },
-      waitTime,
-      'player-recover-check',
-    )
+  function hideLoading(): void {
+    PlatformAdapter.hideLoading()
   }
 
   /**
@@ -717,9 +594,7 @@ export function useLiveRoomPage() {
 
     ui.handleStateChange(event)
 
-    if (code === 2007 || code === 2008) {
-      hideErrorLoading()
-    }
+    // 2007/2008 表示播放恢复，无需特殊处理
 
     if (code === 2004) {
       features.handleAnswerPlaybackEnded()
@@ -727,10 +602,8 @@ export function useLiveRoomPage() {
   }
 
   function handleTimeUpdate(event: any) {
-    // ⭐ 借鉴 livecore-lite：记录最后一次活跃时间，用于验证播放状态
-    // 这个必须在所有条件判断之前更新，否则验证器无法检测播放是否成功
+    // 记录最后一次活跃时间，用于验证播放状态
     lastActiveTime.value = Date.now()
-    hideErrorLoading()
 
     // ✅ 真直播模式跳过后续 timeupdate 事件处理（由 tick() 主定时器驱动）
     // 避免 250ms 高频调用对性能的影响
@@ -763,99 +636,77 @@ export function useLiveRoomPage() {
    *
    * @description
    * 错误处理流程：
-   * 1. ⭐ 检查错误弹窗是否已显示（已显示则忽略后续错误）
+   * 1. 检查错误弹窗是否已显示（防止级联触发）
    * 2. 检查播放器是否已因致命错误而停止
    * 3. 使用 errorDebouncer 去抖（防止重复处理）
    * 4. 使用 errorHandler 分类错误
    * 5. 根据分类结果执行相应处理：
    *    - IGNORE：跳过处理（播放器自动恢复）
    *    - SHIELD：跳过处理（推流期间预期错误）
-   *    - RETRY：先显示 loading 等待自恢复，失败则显示错误弹层
-   *    - FATAL：显示错误弹层并暂停播放器
+   *    - RETRY：跳过处理（等待播放器原生恢复）
+   *    - FORCE_RELOAD：显示错误弹层（用户手动刷新）
+   *    - FATAL：显示错误弹层（不可恢复）
    *
    * @param error - 错误对象
    */
   function handleError(error: any) {
     lastPlaybackErrorAt.value = Date.now()
 
-    // ⭐ 0. ⭐ 新增：检查错误弹窗是否已显示（已显示则忽略后续错误，防止级联触发）
+    // 1. 检查错误弹窗是否已显示（已显示则忽略后续错误，防止级联触发）
     if (hasErrorOverlayShown.value) {
       console.debug('[useLiveRoomPage] 错误弹窗已显示，忽略后续错误:', error.errMsg || error.message)
       return
     }
 
-    // ⭐ 0.5. 首先检查播放器是否已因致命错误而停止（借鉴 livecore-lite）
+    // 2. 检查播放器是否已因致命错误而停止
     if (playerRetry.fatalErrorTracker.getIsStopped()) {
       console.debug('[useLiveRoomPage] 播放器已停止，忽略错误事件')
       return
     }
 
-    // ⭐ 1. 使用错误去抖动器防止重复处理
+    // 3. 使用错误去抖动器防止重复处理
     if (!playerRetry.errorDebouncer.shouldShowError(error)) {
       console.debug('[useLiveRoomPage] 错误已去抖，跳过处理')
       return
     }
 
-    // ⭐ 1.5. ⭐ 新增：通知观看时长系统播放器错误（进入 PAUSED + 禁止上报）
+    // 4. 通知观看时长系统播放器错误
     handlePlayerErrorForWatchSession(error)
 
-    // ⭐ 2. 使用 errorHandler 分类错误
+    // 5. 使用 errorHandler 分类错误
     const result = errorHandler.handleError(error)
 
-    // ⭐ 3. ⭐ 改进：IGNORE 策略直接跳过，不显示 loading（播放器会自动恢复）
-    // bufferStalledError 等正常错误不需要任何 UI 反馈
+    // 6. IGNORE 策略：跳过处理（播放器会自动恢复）
     if (result.strategy === errorHandler.ErrorHandlingStrategy.IGNORE) {
       console.debug('[useLiveRoomPage] 正常错误（IGNORE），跳过处理:', error.errMsg || error.message)
-      // ⭐ 不显示 loading，不触发恢复检测，直接返回
       return
     }
 
-    // ⭐ 4. SHIELD 策略：确认期内屏蔽，不显示 loading
+    // 7. SHIELD 策略：确认期内屏蔽，跳过处理
     if (result.strategy === errorHandler.ErrorHandlingStrategy.SHIELD) {
       console.debug('[useLiveRoomPage] 确认期屏蔽错误（SHIELD），跳过处理:', error.errMsg || error.message)
       return
     }
 
-    // ⭐ 5. 对于 RETRY/FATAL 策略：先显示 loading，给播放器原生恢复机制一个窗口
-    showRecoveringLoading(error)
-
-    // ⭐ 6. RETRY 策略：显示 loading 后，观察是否自恢复
+    // 8. RETRY 策略：等待播放器原生恢复，不显示任何 UI
     if (result.strategy === errorHandler.ErrorHandlingStrategy.RETRY) {
-      console.debug('[useLiveRoomPage] 可重试错误（RETRY），等待自恢复:', error.errMsg || error.message)
-      scheduleRecoverCheck(error)
+      console.debug('[useLiveRoomPage] 可重试错误（RETRY），等待原生恢复:', error.errMsg || error.message)
       return
     }
 
-    // ⭐ 7. ⭐ 到这里只剩下 FATAL 策略，更新 UI 层错误状态
-    ui.handleError(error)
-
-    // ⭐ 8. 检查播放器是否已停止（致命错误）
-    if (playerRetry.isPlayerStopped.value) {
-      console.debug('[useLiveRoomPage] 播放器已停止，错误 UI 已显示')
-      hideErrorLoading()
-      return
-    }
-
-    // ⭐ 9. ⭐ 改进：致命错误 → 显示错误弹层并暂停播放器（防止级联错误）
-    if (result.shouldStopPlayer) {
-      console.warn('[useLiveRoomPage] 检测到致命错误，显示错误弹层并暂停播放器:', result.userMessage)
-      hideErrorLoading()
+    // 9. FORCE_RELOAD 策略：显示错误弹层（用户手动刷新重建播放器）
+    if (result.strategy === errorHandler.ErrorHandlingStrategy.FORCE_RELOAD) {
+      console.warn('[useLiveRoomPage] 强制刷新错误（FORCE_RELOAD），显示错误弹层:', error.errMsg || error.message)
       showErrorOverlayAndPausePlayer()
       return
     }
 
-    // ⭐ 10. 可恢复错误：尝试回放接管，失败后进入手动重试
-    // 播放器 error 也先给回放一次接管机会，避免停在最后一帧错误态
-    if (switchToLivePlayback()) {
-      console.debug('[useLiveRoomPage] 回放接管成功，跳过重试')
-      hideErrorLoading()
+    // 10. FATAL 策略：显示错误弹层（不可恢复）
+    if (result.strategy === errorHandler.ErrorHandlingStrategy.FATAL) {
+      console.warn('[useLiveRoomPage] 致命错误（FATAL），显示错误弹层:', result.userMessage)
+      showErrorOverlayAndPausePlayer()
       return
     }
-
-    // ⭐ 9. ⭐ 改进：可重试错误 → 显示错误弹层并暂停播放器（不再自动重试）
-    console.debug('[useLiveRoomPage] 可重试错误，关闭自动重试，等待用户手动刷新')
-    hideErrorLoading()
-    showErrorOverlayAndPausePlayer()
   }
 
   /**
@@ -887,12 +738,10 @@ export function useLiveRoomPage() {
     // ⭐ 重置所有状态
     playerRetry.resetAll()
     lastActiveTime.value = 0
-    // ⭐ ⭐ 新增：重置错误弹窗已显示标志（允许后续错误正常处理）
+    // 重置错误弹窗已显示标志（允许后续错误正常处理）
     hasErrorOverlayShown.value = false
-    // ⭐ 重置恢复检测起始时间
-    recoverCheckStartTime = 0
 
-    // ⭐ 新增：更新 retryKey，触发 URL 缓存清除（借鉴 RoomPlayer）
+    // 更新 retryKey，触发 URL 缓存清除
     retryKey.value += 1
     console.log('[useLiveRoomPage] retryKey 已更新:', retryKey.value, '，将生成带缓存清除参数的 URL')
 
@@ -953,14 +802,14 @@ export function useLiveRoomPage() {
       retryKey.value = 0
       console.log('[useLiveRoomPage] retryKey 已重置为 0')
 
-      hideErrorLoading()
+      hideLoading()
       console.log('[useLiveRoomPage] ✅ 刷新播放成功')
     }
     catch (err) {
       // 二次兜底：超时但收到过真实播放信号时，判定为恢复成功
       if (hasRecentPlaybackSignal()) {
         retryKey.value = 0 // 兜底成功也重置
-        hideErrorLoading()
+        hideLoading()
         console.warn('[useLiveRoomPage] refresh timeout fallback: detected playback signal, treat as success')
         return
       }
@@ -969,12 +818,12 @@ export function useLiveRoomPage() {
         && playerStore.playState === PlayerStatus.PLAYING
         && lastPlaybackErrorAt.value <= refreshStartAt) {
         retryKey.value = 0 // 兜底成功也重置
-        hideErrorLoading()
+        hideLoading()
         console.warn('[useLiveRoomPage] refresh timeout fallback: MP PLAYING without new errors, treat as success')
         return
       }
 
-      hideErrorLoading()
+      hideLoading()
       console.error('[useLiveRoomPage] 刷新播放失败:', err)
       ui.showPlayerError()
       // 如果播放失败，错误会在 handleError 中处理

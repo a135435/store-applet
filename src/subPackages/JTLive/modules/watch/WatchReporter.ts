@@ -89,7 +89,11 @@ export class WatchReporter {
 
   constructor(engine: WatchSessionEngine, config?: WatchReporterConfig) {
     this.engine = engine
-    this.config = config || { reportIntervalSeconds: 30, debug: false }
+    this.config = config || {
+      reportIntervalSeconds: 30,
+      maxDurationSeconds: 600,
+      debug: false,
+    }
     this.userStore = useUserStoreWithoutSetup()
     this.timeCalibration = useLocalTimeCalibration()
     this.progressCacheStorage = createCacheStorage(CacheConfig.StreamProcessSeconds)
@@ -98,6 +102,78 @@ export class WatchReporter {
   // ============================================
   // 区间上报
   // ============================================
+
+  /**
+   * 初始播放上报
+   *
+   * @description
+   * 用户开始播放时调用，上报 init 事件。
+   *
+   * 幂等机制：
+   * - initReported = true 后跳过重复上报
+   *
+   * @param courseDetail 课程详情
+   * @param roomConfig 房间配置
+   */
+  async reportInit(
+    courseDetail: JTLiveCourseDetail,
+    roomConfig: JTLiveRoomConfig,
+  ): Promise<void> {
+    // 1. 幂等检查
+    if (this.engine.isInitReported()) {
+      if (this.config.debug) {
+        console.warn('[WatchReporter] 已上报 init，跳过重复上报')
+      }
+      return
+    }
+
+    // 2. 检查上报锁
+    if (this.isReporting) {
+      if (this.config.debug) {
+        console.warn('[WatchReporter] 上报进行中，等待完成')
+      }
+      await this.waitForReportComplete()
+    }
+
+    // 3. 组包上报参数
+    const { getDateAfterCalibrationFormat } = this.timeCalibration
+    const reportTime = getDateAfterCalibrationFormat()
+    const effectiveWatchSeconds = this.engine.getEffectiveWatchSeconds()
+
+    const params = this.buildReportParams(
+      courseDetail,
+      roomConfig,
+      0, // init 上报 durationTime = 0
+      effectiveWatchSeconds,
+      VideoProcessPlayFlagEnum.init,
+    )
+
+    // 4. 执行上报
+    this.isReporting = true
+
+    if (this.config.debug) {
+      console.debug('[WatchReporter] 开始 init 上报:', {
+        sessionId: this.engine.data.sessionId,
+        effectiveSeconds: effectiveWatchSeconds,
+      })
+    }
+
+    try {
+      await postVideoProcess(params)
+
+      // 上报成功，标记 init 已完成
+      this.engine.markInitReported()
+
+      if (this.config.debug) {
+        console.debug('[WatchReporter] init 上报成功')
+      }
+    } catch (err) {
+      console.error('[WatchReporter] init 上报失败:', err)
+      throw err
+    } finally {
+      this.isReporting = false
+    }
+  }
 
   /**
    * 区间上报
@@ -145,23 +221,25 @@ export class WatchReporter {
       return
     }
 
-    // 4. 检查是否达到上报间隔
-    if (intervalSeconds < this.config.reportIntervalSeconds) {
+    // 4. 检查是否达到上报间隔（使用截断后的值判断）
+    const clampedDuration = this.clampDuration(intervalSeconds)
+    if (clampedDuration < this.config.reportIntervalSeconds) {
       if (this.config.debug) {
         console.debug('[WatchReporter] 未达到上报间隔，跳过:', {
           interval: intervalSeconds,
+          clamped: clampedDuration,
           required: this.config.reportIntervalSeconds,
         })
       }
       return
     }
 
-    // 5. 组包上报参数
+    // 5. 组包上报参数（使用截断后的时长）
     const effectiveWatchSeconds = this.engine.getEffectiveWatchSeconds()
     const params = this.buildReportParams(
       courseDetail,
       roomConfig,
-      intervalSeconds,
+      clampedDuration,
       effectiveWatchSeconds,
       VideoProcessPlayFlagEnum.ongoing,
     )
@@ -173,6 +251,7 @@ export class WatchReporter {
       console.debug('[WatchReporter] 开始区间上报:', {
         effectiveSeconds: effectiveWatchSeconds,
         intervalSeconds,
+        clampedDuration,
         sessionId: this.engine.data.sessionId,
       })
     }
@@ -181,10 +260,18 @@ export class WatchReporter {
       await postVideoProcess(params)
 
       // 上报成功，更新上次已上报秒数
-      this.engine.updateLastReportedSeconds()
+      // 注意：使用截断后的时长更新，保留截断部分用于下次上报
+      // 即 lastReported = lastReported + clampedDuration
+      const newLastReported = this.engine.data.lastReportedEffectiveSeconds + clampedDuration
+      this.engine.data.lastReportedEffectiveSeconds = newLastReported
 
       if (this.config.debug) {
-        console.debug('[WatchReporter] 区间上报成功')
+        console.debug('[WatchReporter] 区间上报成功，更新 lastReported:', {
+          previousLastReported: this.engine.data.lastReportedEffectiveSeconds - clampedDuration,
+          addedDuration: clampedDuration,
+          newLastReported,
+          remainingInterval: this.engine.getEffectiveWatchSeconds() - newLastReported,
+        })
       }
     } catch (err) {
       console.error('[WatchReporter] 区间上报失败:', err)
@@ -300,6 +387,34 @@ export class WatchReporter {
     while (this.isReporting) {
       await new Promise(resolve => setTimeout(resolve, 100))
     }
+  }
+
+  // ============================================
+  // 时长截断
+  // ============================================
+
+  /**
+   * 截断上报时长到上限
+   *
+   * @description
+   * 单次上报时长不超过 maxDurationSeconds（默认600秒）。
+   * 超出部分在下一次上报或最终上报中处理。
+   *
+   * @param duration 原始时长
+   * @returns 截断后的时长
+   */
+  private clampDuration(duration: number): number {
+    const maxDuration = this.config.maxDurationSeconds
+    if (duration > maxDuration) {
+      if (this.config.debug) {
+        console.warn('[WatchReporter] 上报时长超限，截断:', {
+          original: duration,
+          clamped: maxDuration,
+        })
+      }
+      return maxDuration
+    }
+    return duration
   }
 
   // ============================================

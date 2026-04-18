@@ -1,35 +1,30 @@
 /**
  * @module modules/player/usePlayerErrorHandler
- * @description 播放器错误处理器 Hook（借鉴 livecore-lite v4.0.0）
+ * @description 播放器错误处理器 Hook
  * @author LiveCore Team
  * @date 2026-04-18
- * @version 4.0.0
+ * @version 5.0.0
  *
  * @description
- * 统一管理播放器错误处理逻辑（借鉴 livecore-lite）：
+ * 统一管理播放器错误分类和处理逻辑：
  *
  * ## 核心功能
  *
  * 1. **错误分类** (Error Classification)
  *    - 正常错误（IGNORE）：播放器自动恢复，如 bufferStalledError
  *    - 屏蔽错误（SHIELD）：推流切换期间的预期错误
- *    - 可重试错误（RETRY）：触发自动重试（含 loading 管理）
+ *    - 可重试错误（RETRY）：等待播放器原生恢复机制
+ *    - 强制刷新错误（FORCE_RELOAD）：需要销毁重建，如 fragLoadTimeOut
  *    - 致命错误（FATAL）：解码失败、格式不支持，显示用户提示
  *
- * 2. **自动重试** (Auto Retry - 借鉴 livecore-lite)
- *    - RETRY 策略触发 retryHandler.scheduleRetry
- *    - 支持 retryAction（自定义重试动作）
- *    - 支持 validator（验证播放是否真正成功）
- *    - 延迟策略：2s, 4s, 6s
+ * 2. **用户提示** (User Feedback)
+ *    - FORCE_RELOAD/FATAL 策略返回 userMessage，上层自行决定 UI 处理
+ *    - RETRY 策略不显示任何 UI，依赖播放器原生恢复
  *
- * 3. **用户提示** (User Feedback)
- *    - 仅致命错误显示用户提示
- *    - 重试期间显示 loading（非错误提示）
- *
- * @changes v4.0.0
- *   - ✅ 借鉴：livecore-lite 的 retryHandler.scheduleRetry
- *   - ✅ 借鉴：livecore-lite 的 onShouldRetry 回调模式
- *   - ✅ 简化：移除推流状态检查
+ * @changes v5.0.0
+ *   - ✅ 新增：FORCE_RELOAD 策略（介于 RETRY 和 FATAL 之间）
+ *   - ✅ 简化：移除 handleError 内的 onShowError 调用
+ *   - ✅ 简化：移除 handleError 内的 onShouldRetry 调用
  */
 
 import type { ComputedRef, Ref } from 'vue'
@@ -68,7 +63,9 @@ export enum ErrorHandlingStrategy {
   IGNORE = 'ignore',
   /** 屏蔽：推流切换期间，不传播错误 */
   SHIELD = 'shield',
-  /** 重试：可重试错误，触发重试机制 */
+  /** 强制刷新：需要销毁播放器重建才能恢复（如 fragLoadTimeOut） */
+  FORCE_RELOAD = 'force_reload',
+  /** 重试：可重试错误，等待自恢复 */
   RETRY = 'retry',
   /** 致命：不可恢复，显示用户提示 */
   FATAL = 'fatal',
@@ -87,6 +84,8 @@ export interface ErrorHandlingResult {
   shouldSuppress: boolean
   /** 是否应该重试 */
   shouldRetry?: boolean
+  /** 是否需要强制刷新播放器（销毁重建） */
+  shouldForceReload?: boolean
   /** 用户提示消息（仅致命错误） */
   userMessage?: string
   /** 是否应该停止播放器（致命错误） */
@@ -94,7 +93,7 @@ export interface ErrorHandlingResult {
 }
 
 /**
- * Hook 选项（借鉴 livecore-lite）
+ * Hook 选项
  *
  * @description
  * 初始化错误处理器所需的配置选项
@@ -102,21 +101,21 @@ export interface ErrorHandlingResult {
 export interface UsePlayerErrorHandlerOptions {
   /** 推流结束确认期（3分钟确认期） */
   isInConfirmPeriod?: ComputedRef<boolean> | Ref<boolean>
-  /** 显示错误回调（致命错误） */
+  /** @deprecated 已弃用，上层根据策略自行处理 UI */
   onShowError?: (error: PlayerError, message: string) => void
   /** 重试计数器 */
   retryCount?: Ref<number>
   /** 最大重试次数 */
   MAX_RETRY_COUNT?: number
-  /** 安排重试回调（借鉴 livecore-lite） */
+  /** @deprecated 已弃用，RETRY 策略不再自动触发重试 */
   onShouldRetry?: (error: PlayerError) => void
 }
 
 /**
- * 播放器错误处理 Hook（借鉴 livecore-lite v4.0.0）
+ * 播放器错误处理 Hook
  *
  * @description
- * 统一管理播放器错误处理逻辑，集成自动重试和 loading 管理。
+ * 统一管理播放器错误分类和处理逻辑。
  *
  * @param options - 配置选项
  * @returns 错误处理工具集合
@@ -176,11 +175,12 @@ export function usePlayerErrorHandler(options: UsePlayerErrorHandlerOptions) {
    * @description
    * 根据错误类型和当前播放状态，确定错误的处理策略
    *
-   * 优先级顺序（借鉴 livecore-lite）：
+   * 优先级顺序：
    * 1. 正常错误忽略（最高优先级，如 bufferStalledError）
    * 2. 推流状态屏蔽（仅屏蔽临时性错误）
-   * 3. 致命错误处理（即使在不同时期，致命错误也应立即处理）
-   * 4. 其他错误重试
+   * 3. 强制刷新错误（可恢复但需销毁重建）
+   * 4. 致命错误处理（真正不可恢复）
+   * 5. 其他错误等待自恢复
    *
    * @param error - 错误对象
    * @returns 错误处理策略
@@ -198,13 +198,19 @@ export function usePlayerErrorHandler(options: UsePlayerErrorHandlerOptions) {
       return ErrorHandlingStrategy.SHIELD
     }
 
-    // 3. 检查致命错误
+    // 3. 检查强制刷新错误（可恢复但需销毁重建）
+    if (isForceReloadError(error)) {
+      console.warn('[PlayerErrorHandler] 检测到强制刷新错误:', error.errMsg || error.message)
+      return ErrorHandlingStrategy.FORCE_RELOAD
+    }
+
+    // 4. 检查致命错误（真正不可恢复）
     if (isFatalErrorLocal(error)) {
       console.warn('[PlayerErrorHandler] 检测到致命错误:', error.code, error.errMsg || error.message)
       return ErrorHandlingStrategy.FATAL
     }
 
-    // 4. 其他都是可重试错误
+    // 5. 其他错误等待自恢复
     return ErrorHandlingStrategy.RETRY
   }
 
@@ -282,8 +288,7 @@ export function usePlayerErrorHandler(options: UsePlayerErrorHandlerOptions) {
           : false
 
         const message = getUserMessage(error, isMaxRetriesReached)
-        options.onShowError?.(error, message)
-        // 隐藏全屏加载
+        // 隐藏全屏加载（如果有的话）
         safeHideLoading()
         return {
           strategy: ErrorHandlingStrategy.FATAL,
@@ -293,13 +298,21 @@ export function usePlayerErrorHandler(options: UsePlayerErrorHandlerOptions) {
         }
       }
 
-      case ErrorHandlingStrategy.RETRY: {
-        // ⭐ 借鉴 livecore-lite：如果有 onShouldRetry 回调，触发重试
-        if (options.onShouldRetry) {
-          console.debug('[PlayerErrorHandler] 触发自动重试')
-          options.onShouldRetry(error)
+      case ErrorHandlingStrategy.FORCE_RELOAD: {
+        // 强制刷新错误：需要销毁播放器重建才能恢复
+        // 上层会显示错误弹层，让用户手动点击刷新按钮
+        safeHideLoading()
+        return {
+          strategy: ErrorHandlingStrategy.FORCE_RELOAD,
+          shouldSuppress: false,
+          shouldForceReload: true,
+          userMessage: '播放遇到问题，请点击刷新按钮重试',
         }
+      }
 
+      case ErrorHandlingStrategy.RETRY: {
+        // 可重试错误：等待播放器原生恢复机制
+        // 不显示 loading，不触发错误弹层
         return {
           strategy: ErrorHandlingStrategy.RETRY,
           shouldSuppress: true, // 屏蔽错误，不向上传播

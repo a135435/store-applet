@@ -763,8 +763,8 @@ export function useLiveInit() {
     lastCommentTimestamp.value = now
   }
 
-  function handlePlayerPlay() {
-    handleProgressPlay()
+  async function handlePlayerPlay() {
+    await handleProgressPlay()
   }
 
   function handlePlayerPause() {

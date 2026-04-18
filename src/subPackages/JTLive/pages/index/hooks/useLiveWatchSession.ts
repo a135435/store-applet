@@ -161,6 +161,7 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
   // 上报器 Reporter
   const reporter = new WatchReporter(engine, {
     reportIntervalSeconds: 30,
+    maxDurationSeconds: 600,
     debug,
   })
 
@@ -332,12 +333,9 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
     orchestrator.setup(detail, config)
 
     // 设置初始观看秒数（从 detail.watchSec 恢复）
-    // 注意：Engine.setup() 会创建新的 sessionId，需要手动设置初始值
+    // 使用 Engine 提供的方法恢复进度，保持封装
     if (Number(detail.watchSec || 0) > 0) {
-      // 通过触发状态迁移来设置初始值
-      // 但这里不触发，而是在 Engine 中直接设置
-      engine.data.accumulatedEffectiveSeconds = Number(detail.watchSec || 0)
-      engine.data.lastReportedEffectiveSeconds = Number(detail.watchSec || 0)
+      engine.restoreProgress(Number(detail.watchSec || 0))
       watchedSeconds.value = Number(detail.watchSec || 0)
     }
 
@@ -374,7 +372,7 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
    * 由外部调用，触发 orchestrator.onPlayerPlay。
    * 注意：播放器状态变化监听也会自动触发。
    */
-  function handlePlay(): void {
+  async function handlePlay(): Promise<void> {
     if (!courseDetail || !roomConfig || !isMemberRoom()) {
       if (debug) {
         console.warn('[useLiveWatchSession] handlePlay 被跳过:', {
@@ -388,6 +386,18 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
 
     if (debug) {
       console.debug('[useLiveWatchSession] handlePlay 触发')
+    }
+
+    // 初始播放上报（幂等，仅首次播放时上报）
+    if (!engine.isInitReported()) {
+      try {
+        await reporter.reportInit(courseDetail, roomConfig)
+        if (debug) {
+          console.debug('[useLiveWatchSession] init 上报成功')
+        }
+      } catch (err) {
+        console.error('[useLiveWatchSession] init 上报失败:', err)
+      }
     }
 
     orchestrator.onPlayerPlay()
@@ -441,13 +451,10 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
     lastKnownPosition = normalizedTime
 
     // 录播/回放模式：从播放器位置同步进度
-    // 注意：这里需要更新 Engine 的 accumulatedEffectiveSeconds
+    // 使用 Engine 提供的方法同步，保持封装
     const currentEffective = engine.getEffectiveWatchSeconds()
     if (normalizedTime > currentEffective) {
-      // 更新累计有效时间
-      engine.data.accumulatedEffectiveSeconds = normalizedTime
-      // 回放模式按播放头同步进度后，重置片段起点，避免 runningSegment 叠加导致超计时
-      engine.data.segmentStartedAt = Date.now()
+      engine.syncFromExternal(normalizedTime)
       watchedSeconds.value = normalizedTime
 
       // 同步缓存

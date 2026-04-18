@@ -112,6 +112,9 @@ export interface WatchSessionData {
   /** 最终上报幂等标记 */
   finalReported: boolean
 
+  /** 初始播放上报幂等标记 */
+  initReported: boolean
+
   /** 恢复后状态确认标记 */
   statusConfirmed: boolean
 
@@ -146,6 +149,8 @@ export interface WatchSessionEngineConfig {
 export interface WatchReporterConfig {
   /** 上报间隔秒数 */
   reportIntervalSeconds: number
+  /** 单次上报最大时长秒数（默认600，对应 intervalTime） */
+  maxDurationSeconds: number
   /** 调试模式 */
   debug?: boolean
 }
