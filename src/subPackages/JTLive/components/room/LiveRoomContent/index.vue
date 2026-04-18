@@ -45,7 +45,7 @@
         <BasePlayer
           :key="playerKey"
           :player-id="playerId"
-          :src="playbackUrl"
+          :src="effectivePlaybackUrl"
           :player-type="resolvedPlayerType"
           :autoplay="true"
           :muted="false"
@@ -261,6 +261,7 @@ const {
   initStatus,
   playerId,
   playerKey,
+  effectivePlaybackUrl, // ⭐ 新增：带缓存清除参数的播放地址（借鉴 RoomPlayer）
   playbackUrl,
   playerInitialTime,
   playerLoop,
@@ -291,6 +292,7 @@ watch(playerKey, (newKey, oldKey) => {
   console.log('[LiveRoomContent] playerKey 变化:', oldKey, '→', newKey)
   console.log('[LiveRoomContent] showStatusView:', showStatusView.value)
   console.log('[LiveRoomContent] playbackUrl:', playbackUrl.value)
+  console.log('[LiveRoomContent] effectivePlaybackUrl:', effectivePlaybackUrl.value?.substring(0, 80))
   console.log('[LiveRoomContent] courseStatus:', courseStatus.value)
 })
 

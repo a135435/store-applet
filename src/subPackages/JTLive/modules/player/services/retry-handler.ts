@@ -1,56 +1,67 @@
 /**
  * @module modules/player/services/retry-handler
- * @description 播放器重试处理器
+ * @description 播放器重试处理器（借鉴 livecore-lite v4.0.0）
  * @author LiveCore Team
- * @date 2026-04-02
- * @version 1.0.0
+ * @date 2026-04-18
+ * @version 4.0.0
  *
  * @description
- * 处理播放器重试逻辑，支持指数退避策略和自动降级判断。
- * 用于播放失败时的自动重试和播放器类型降级决策。
+ * 借鉴 livecore-lite 的重试机制设计：
+ * - 支持 retryAction（自定义重试动作，Video模式强制刷新）
+ * - 支持 validator（验证播放是否真正成功）
+ * - 延迟策略：2s, 4s, 6s, 8s, 10s
+ * - executeRefreshAndRetry：强制刷新 + 超时控制 + 验证
  *
- * @features
- * - 重试执行：retry 方法支持最多 N 次重试
- * - 指数退避：calculateDelay 计算递增延迟时间
- * - 降级判断：shouldAttemptDowngrade 判断是否需要降级
- * - 配置管理：RetryConfig 支持自定义重试参数
- * - 结果追踪：RetryResult 记录重试结果和错误信息
- * - 计数管理：retryCount/getRetryCount/reset 方法
- *
- * @class PlayerRetryHandler
- * - constructor: 构造函数（可选 RetryConfig）
- * - retry: 执行重试（operation 函数）
- * - calculateDelay: 计算延迟时间（指数退避）
- * - shouldAttemptDowngrade: 判断是否应该降级
- * - reset: 重置重试计数
- * - getRetryCount: 获取当前重试次数
- *
- * @config RetryConfig
- * - maxRetries: 最大重试次数（默认 3）
- * - retryInterval: 重试间隔（默认 1000ms）
- * - backoffMultiplier: 退避倍数（默认 1.5）
- *
- * @result RetryResult
- * - success: 是否成功
- * - attempts: 重试次数
- * - lastError: 最后的错误
- *
- * @result DowngradeResult
- * - shouldDowngrade: 是否应该降级
- * - newPlayerType: 新播放器类型
- * - reason: 降级原因
+ * @changes v4.0.0
+ *   - ✅ 新增：retryAction 参数支持
+ *   - ✅ 新增：executeRefreshAndRetry 方法
+ *   - ✅ 新增：延迟策略（2s递增）
+ *   - ✅ 新增：setSafeTimer/clearSafeTimer 方法
+ *   - ✅ 保持：RetryHandlerCallbacks 接口
  */
 
 import type { Ref } from 'vue'
 import { ref } from 'vue'
+import { globalTimerRegistry, TimerNamespace } from '@/subPackages/JTLive/core/utils/timers/registry'
+import { isFatalError } from '../fatal-error'
+
+// ============================================
+// 类型定义
+// ============================================
 
 /**
  * 重试配置
  */
 export interface RetryConfig {
+  /** 最大重试次数 */
   maxRetries: number
+  /** 基础重试间隔（毫秒） */
   retryInterval: number
+  /** 退避倍数 */
   backoffMultiplier: number
+}
+
+/**
+ * 重试处理器回调接口
+ *
+ * @description
+ * 用于通知 UI 层重试状态变化，支持 loading 显示/隐藏
+ */
+export interface RetryHandlerCallbacks {
+  /** 重试开始回调（显示 loading） */
+  onRetryStart?: () => void
+  /** 重试成功回调（隐藏 loading） */
+  onRetrySuccess?: () => void
+  /** 重试失败回调（隐藏 loading，可能显示错误提示） */
+  onRetryError?: (error: any, isMax: boolean) => void
+  /** 重试结束回调（成功或达到最大次数） */
+  onRetryEnd?: () => void
+  /** 强制刷新播放器回调（销毁重建） */
+  onReload?: () => Promise<void>
+  /** 自定义重试动作（替代默认的 play()） */
+  retryAction?: (error?: any) => Promise<void>
+  /** 播放验证器（验证播放是否真正成功） */
+  validator?: () => Promise<void>
 }
 
 /**
@@ -62,117 +73,379 @@ export interface RetryResult {
   lastError?: Error
 }
 
-/**
- * 降级判断结果
- */
-export interface DowngradeResult {
-  shouldDowngrade: boolean
-  newPlayerType?: 'live-player' | 'video'
-  reason?: string
-}
+// ============================================
+// 常量配置
+// ============================================
+
+/** 常规重试超时（15秒）- 借鉴 livecore-lite */
+const REGULAR_RETRY_TIMEOUT = 15000
+
+/** 快速重试超时（10秒） */
+const QUICK_RETRY_TIMEOUT = 10000
+
+/** 验证器超时（8秒） */
+const VALIDATOR_TIMEOUT = 8000
+
+// ============================================
+// PlayerRetryHandler 类
+// ============================================
 
 /**
- * 重试处理器
+ * 播放器重试处理器（借鉴 livecore-lite v4.0.0）
+ *
+ * @example
+ * ```ts
+ * const handler = new PlayerRetryHandler({
+ *   onRetryStart: () => PlatformAdapter.showLoading('正在重试...'),
+ *   onRetrySuccess: () => PlatformAdapter.hideLoading(),
+ *   onRetryError: (error) => PlatformAdapter.hideLoading(),
+ *   onReload: async () => { playerKey.value++ },
+ *   retryAction: async (error) => {
+ *     // Video模式强制刷新
+ *     if (playerType === 'video') {
+ *       await handleReload()
+ *     } else {
+ *       await player.play()
+ *     }
+ *   },
+ *   validator: waitForPlayback,
+ * })
+ *
+ * // 安排重试（带延迟）
+ * handler.scheduleRetry(error)
+ * ```
  */
 export class PlayerRetryHandler {
-  private retryCount: Ref<number>
-  private config: RetryConfig
+  // ============================================
+  // 公共属性（供外部访问）
+  // ============================================
 
-  constructor(config?: Partial<RetryConfig>) {
+  /** 重试计数器（公开访问） */
+  public readonly retryCount: Ref<number>
+  /** 最大重试次数 */
+  public readonly MAX_RETRY_COUNT = 3
+  /** 重试状态（公开访问） */
+  public readonly isRetrying: Ref<boolean>
+
+  // ============================================
+  // 私有属性
+  // ============================================
+
+  /** 配置 */
+  private config: RetryConfig
+  /** 回调 */
+  private callbacks: RetryHandlerCallbacks
+  /** 当前重试定时器 ID */
+  private currentRetryTimer: ReturnType<typeof setTimeout> | null = null
+
+  // ============================================
+  // 构造函数
+  // ============================================
+
+  constructor(
+    config?: Partial<RetryConfig>,
+    callbacks?: RetryHandlerCallbacks,
+  ) {
     this.retryCount = ref(0)
+    this.isRetrying = ref(false)
+
     this.config = {
       maxRetries: config?.maxRetries ?? 3,
-      retryInterval: config?.retryInterval ?? 1000,
-      backoffMultiplier: config?.backoffMultiplier ?? 1.5,
+      retryInterval: config?.retryInterval ?? 2000,
+      backoffMultiplier: config?.backoffMultiplier ?? 2,
     }
+
+    this.callbacks = callbacks || {}
   }
 
+  // ============================================
+  // 统一重试逻辑（借鉴 livecore-lite）
+  // ============================================
+
   /**
-   * 执行重试
+   * 安排常规重试（带延迟策略）
+   *
+   * @param error 错误对象
+   *
+   * @description
+   * 重试策略（借鉴 livecore-lite）：
+   * - 第 1 次重试：2 秒延迟
+   * - 第 2 次重试：4 秒延迟
+   * - 第 3 次重试：6 秒延迟
+   * - 超时时间：15 秒
+   * - 致命错误也继续尝试重试（记录警告）
    */
-  async retry(operation: () => Promise<void>): Promise<RetryResult> {
-    let attempts = 0
-    let lastError: Error | undefined
+  scheduleRetry(error: any): void {
+    // 避免重复调度
+    if (this.isRetrying.value) {
+      console.debug('[PlayerRetryHandler] 正在重试中，跳过')
+      return
+    }
 
-    while (attempts < this.config.maxRetries) {
+    // 使用统一的致命错误判断工具
+    if (isFatalError(error)) {
+      const errorMsg = String(error?.errMsg || error?.message || '')
+      // ⭐ 借鉴 livecore-lite：致命错误不再停止重试，改为记录警告并继续
+      console.warn('[PlayerRetryHandler] 检测到致命错误，但继续尝试重试:', errorMsg)
+    }
+
+    // 增加重试计数
+    this.retryCount.value += 1
+    console.debug(`[PlayerRetryHandler] 安排重试 (${this.retryCount.value}/${this.MAX_RETRY_COUNT})...`)
+
+    // ⭐ 开始重试
+    this.isRetrying.value = true
+
+    // ⭐ 调用开始回调（显示 loading）
+    this.callbacks.onRetryStart?.()
+
+    // ⭐ 计算延迟（2s, 4s, 6s - 借鉴 livecore-lite）
+    const delay = this.retryCount.value * 2000
+    console.debug(`[PlayerRetryHandler] ${delay}ms 后执行重试...`)
+
+    // 设置定时器执行重试
+    this.currentRetryTimer = this.setSafeTimer(async () => {
       try {
-        await operation()
-        this.retryCount.value = attempts
-        return { success: true, attempts: attempts + 1 }
-      }
-      catch (error) {
-        attempts++
-        lastError = error instanceof Error ? error : new Error(String(error))
+        // ⭐ 使用 retryAction（如果提供了）
+        const retryFn = () =>
+          this.callbacks.retryAction
+            ? this.callbacks.retryAction(error)
+            : this.callbacks.onReload
+              ? this.callbacks.onReload()
+              : Promise.resolve()
 
-        if (attempts < this.config.maxRetries) {
-          const delay = this.calculateDelay(attempts)
-          await this.sleep(delay)
+        // ⭐ 借鉴 livecore-lite：executeRefreshAndRetry
+        await this.executeRefreshAndRetry(
+          retryFn,
+          REGULAR_RETRY_TIMEOUT,
+          '重试',
+          this.callbacks.validator,
+        )
+
+        console.debug('[PlayerRetryHandler] ✅ 重试成功')
+
+        // ⭐ 成功：重置状态
+        this.isRetrying.value = false
+        this.retryCount.value = 0
+        this.callbacks.onRetrySuccess?.()
+        this.callbacks.onRetryEnd?.()
+      }
+      catch (e: any) {
+        console.error('[PlayerRetryHandler] 重试失败:', e)
+
+        // ⭐ 失败：检查是否达到最大次数
+        if (this.retryCount.value >= this.MAX_RETRY_COUNT) {
+          this.isRetrying.value = false
+          this.callbacks.onRetryError?.(e, true)
+          this.callbacks.onRetryEnd?.()
+        } else {
+          // 未达最大次数，继续下一次重试
+          this.isRetrying.value = false
+          this.scheduleRetry(e) // ⭐ 递归调度下一次
         }
       }
-    }
-
-    this.retryCount.value = attempts
-    return { success: false, attempts, lastError }
+    }, delay)
   }
 
   /**
-   * 计算延迟时间（指数退避）
+   * 执行刷新和重试的通用逻辑（借鉴 livecore-lite）
+   *
+   * @param playFn 播放函数
+   * @param timeout 超时时间
+   * @param operationName 操作名称
+   * @param validator 验证函数（可选）
    */
-  private calculateDelay(attempt: number): number {
-    const baseDelay = this.config.retryInterval
-    const backoff = Math.pow(this.config.backoffMultiplier, attempt - 1)
-    return Math.min(baseDelay * backoff, 10000) // 最大 10 秒
+  async executeRefreshAndRetry<T>(
+    playFn: () => Promise<T>,
+    timeout: number,
+    operationName: string,
+    validator?: () => Promise<void>,
+  ): Promise<void> {
+    let timeoutId: ReturnType<typeof setTimeout> | null = null
+
+    // 创建超时 Promise
+    const timeoutPromise = new Promise<void>((_, reject) => {
+      timeoutId = globalTimerRegistry.setTimeout(
+        TimerNamespace.PLAYER,
+        () => reject(new Error(`${operationName}超时`)),
+        timeout,
+      )
+    })
+
+    try {
+      // 1. 带超时的重试 - 播放阶段
+      await Promise.race([
+        playFn(),
+        timeoutPromise,
+      ])
+
+      // 检查是否已被取消
+      if (!this.isRetrying.value) {
+        console.debug(`[PlayerRetryHandler] ${operationName}已被取消，跳过验证阶段`)
+        return
+      }
+
+      // 2. 验证阶段（如果提供了验证器）
+      if (validator) {
+        console.debug(`[PlayerRetryHandler] 开始验证${operationName}结果...`)
+
+        // 重新创建超时 Promise（验证阶段独立超时）
+        if (timeoutId) {
+          globalTimerRegistry.clearTimeout(timeoutId)
+        }
+
+        const validatorTimeoutPromise = new Promise<void>((_, reject) => {
+          timeoutId = globalTimerRegistry.setTimeout(
+            TimerNamespace.PLAYER,
+            () => reject(new Error(`${operationName}验证超时`)),
+            VALIDATOR_TIMEOUT,
+          )
+        })
+
+        await Promise.race([
+          validator(),
+          validatorTimeoutPromise,
+        ])
+
+        console.debug(`[PlayerRetryHandler] ✅ ${operationName}验证通过`)
+      }
+    }
+    finally {
+      // 确保清理超时定时器
+      if (timeoutId) {
+        globalTimerRegistry.clearTimeout(timeoutId)
+      }
+    }
+  }
+
+  // ============================================
+  // 定时器管理（借鉴 livecore-lite）
+  // ============================================
+
+  /**
+   * 安全设置定时器（借鉴 livecore-lite）
+   *
+   * @param callback 回调函数
+   * @param delay 延迟时间
+   * @param description 描述信息
+   * @returns 定时器 ID
+   */
+  setSafeTimer(callback: () => void, delay: number, description?: string): ReturnType<typeof setTimeout> {
+    return globalTimerRegistry.setTimeout(
+      TimerNamespace.PLAYER,
+      callback,
+      delay,
+      description || 'PlayerRetryHandler',
+    )
   }
 
   /**
-   * 判断是否应该尝试降级
+   * 安全清理定时器
+   *
+   * @param timerId 定时器 ID
+   */
+  clearSafeTimer(timerId: ReturnType<typeof setTimeout> | null): void {
+    if (timerId) {
+      globalTimerRegistry.clearTimeout(timerId)
+    }
+  }
+
+  // ============================================
+  // 降级判断（保留原有功能）
+  // ============================================
+
+  /**
+   * 判断是否需要降级
+   *
+   * @param options 降级选项
+   * @returns 是否需要降级
+   *
+   * @description
+   * 只有在 live-player 出错时才降级到 video
    */
   shouldAttemptDowngrade(options: {
     playSrc: string
-    error: { code: number; message: string }
+    error: { code: number, message: string }
     currentPlayerType: 'live-player' | 'video'
-  }): DowngradeResult {
-    const { error, currentPlayerType } = options
+  }): {
+    shouldDowngrade: boolean
+    newPlayerType?: 'live-player' | 'video'
+    reason?: string
+  } {
+    const { currentPlayerType, error } = options
+
+    // 早期返回：不符合降级条件
+    if (currentPlayerType !== 'live-player' || error.code === 0) {
+      return { shouldDowngrade: false }
+    }
 
     // 错误代码列表：需要降级
-    const downgradeErrorCodes = [
-      -2301, // FLV 解析错误
-      2101,  // 播放错误
-      2102,  // 网络错误
-    ]
+    const downgradeErrorCodes = [-2301, 2101, 2102]
 
     if (downgradeErrorCodes.includes(error.code)) {
-      // 如果是 live-player，降级到 video
-      if (currentPlayerType === 'live-player') {
-        return {
-          shouldDowngrade: true,
-          newPlayerType: 'video',
-          reason: `检测到错误 ${error.code}，建议降级到 video 播放器`,
-        }
+      return {
+        shouldDowngrade: true,
+        newPlayerType: 'video',
+        reason: `检测到错误 ${error.code}，建议降级到 video 播放器`,
       }
     }
 
     return { shouldDowngrade: false }
   }
 
+  // ============================================
+  // 状态管理
+  // ============================================
+
   /**
-   * 重置重试计数
+   * 重置重试状态
    */
   reset(): void {
+    this.isRetrying.value = false
     this.retryCount.value = 0
+    this.clearSafeTimer(this.currentRetryTimer)
+    this.currentRetryTimer = null
+    console.debug('[PlayerRetryHandler] 重试状态已重置')
   }
 
   /**
-   * 获取当前重试次数
+   * 取消所有重试任务
+   */
+  cancelAll(): void {
+    this.reset()
+    globalTimerRegistry.clearAll({ namespace: TimerNamespace.PLAYER })
+    console.debug('[PlayerRetryHandler] 所有重试任务已取消')
+  }
+
+  /**
+   * 获取重试次数
    */
   getRetryCount(): number {
     return this.retryCount.value
   }
 
   /**
-   * 延迟函数
+   * 销毁处理器
    */
-  private sleep(ms: number): Promise<void> {
-    return new Promise(resolve => setTimeout(resolve, ms))
+  destroy(): void {
+    this.cancelAll()
   }
+}
+
+// ============================================
+// 工厂函数
+// ============================================
+
+/**
+ * 创建播放器重试处理器
+ *
+ * @param config 配置选项
+ * @param callbacks 回调选项
+ * @returns 重试处理器实例
+ */
+export function createPlayerRetryHandler(
+  config?: Partial<RetryConfig>,
+  callbacks?: RetryHandlerCallbacks,
+): PlayerRetryHandler {
+  return new PlayerRetryHandler(config, callbacks)
 }

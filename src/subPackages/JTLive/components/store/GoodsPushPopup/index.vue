@@ -1,8 +1,8 @@
 <!--
  * @module components/store/GoodsPushPopup
- * @description 商品推送弹窗组件
+ * @description 商品推送弹窗组件（居中弹窗样式）
  * @author JTLive Team
- * @date 2026-04-06
+ * @date 2026-04-18
  *
  * @description
  * 显示主播讲解商品的推送通知弹窗，支持上架/下架两种模式。
@@ -10,10 +10,9 @@
  *
  * @features
  * - 双模式支持：上架模式（引导购买）和下架模式（提示已下架）
- * - 积分商品识别：自动识别积分兑换商品，显示不同文案
- * - 商品信息展示：图片、标题、价格、描述
- * - 快捷操作：点击可直接进入商品详情或关闭弹窗
- * - 动态位置：固定在直播画面右下角
+ * - 居中弹窗样式：使用 van-popup 实现
+ * - 商品信息展示：图片、标题、提示文案
+ * - 快捷操作：上架可跳转，下架仅提示
  *
  * @example
  * ```vue
@@ -21,50 +20,36 @@
  * ```
  -->
 <template>
-  <view
-    v-if="popupVisible && popupGoods"
-    class="goods-push-popup"
-    @tap.stop="handlePrimaryAction"
-  >
-    <view class="goods-push-popup__card">
-      <view class="goods-push-popup__badge" :class="`goods-push-popup__badge--${popupMode}`">
-        {{ popupMode === 'up' ? '商品上架' : '商品下架' }}
-      </view>
-      <view class="goods-push-popup__close" @tap.stop="closePopup">关闭</view>
-
-      <view class="goods-push-popup__body">
-        <image
-          v-if="popupImage"
-          class="goods-push-popup__image"
-          :src="popupImage"
-          mode="aspectFill"
-        />
-        <view v-else class="goods-push-popup__image goods-push-popup__image--empty">
-          <text>商品</text>
-        </view>
-
-        <view class="goods-push-popup__content">
-          <text class="goods-push-popup__title">{{ popupTitle }}</text>
-          <text class="goods-push-popup__desc">{{ popupDescription }}</text>
-          <view class="goods-push-popup__footer">
-            <text class="goods-push-popup__price">{{ popupPrice }}</text>
-            <view
-              class="goods-push-popup__button"
-              :class="{ 'goods-push-popup__button--secondary': popupMode === 'down' }"
-            >
-              {{ popupActionText }}
+  <van-popup round :show="popupVisible" :custom-style="customStyle">
+    <view class="popup-box" :style="popupBoxStyle">
+      <view class="popup-container">
+        <view class="content-box">
+          <view class="swiper-item">
+            <view class="goods-tip">
+              {{ goodsTipText }}
+            </view>
+            <image :src="popupImage" mode="aspectFill" />
+            <view class="goods-name">
+              {{ popupTitle }}
             </view>
           </view>
         </view>
+        <view class="goods-btn" @click="handleClick">
+          {{ popupActionText }}
+        </view>
+      </view>
+      <view class="close-icon" @click.stop="handleClose">
+        <van-icon name="close" size="30px" color="#fff" />
       </view>
     </view>
-  </view>
+  </van-popup>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, type StyleValue } from 'vue'
 import { useLiveRoomPageContext } from '@/subPackages/JTLive/pages/index/hooks/useLiveRoomPageContext'
 import { isLiveIntegralGoods } from '@/subPackages/JTLive/services/api/product'
+import shelvesBg from "@/static/images/common/shelves.png";
 
 const pageContext = useLiveRoomPageContext()
 
@@ -72,196 +57,208 @@ const popupVisible = computed(() => pageContext.showGoodsPushPopup.value)
 const popupGoods = computed(() => pageContext.goodsPushItem.value)
 const popupMode = computed(() => pageContext.goodsPushMode.value)
 
+// 解析 comment JSON 字符串（商品推送消息中商品数据在 comment 字段）
+function parseCommentData(goods: any): Record<string, any> | null {
+  if (!goods) return null
+
+  // comment 可能是顶层字段，也可能在 customData 中
+  const commentStr = goods.comment || goods.customData?.comment || ''
+
+  if (!commentStr || typeof commentStr !== 'string') return null
+
+  try {
+    return JSON.parse(commentStr)
+  } catch (e) {
+    console.warn('[GoodsPushPopup] 解析 comment 失败:', e)
+    return null
+  }
+}
+
+// 调试日志
+console.log('[GoodsPushPopup] popupVisible:', popupVisible.value, 'popupMode:', popupMode.value)
+
+// 弹窗容器样式
+const customStyle = computed<StyleValue>(() => {
+  return 'overflow: initial; background-color: transparent;'
+})
+
+// 弹窗主体样式（背景图）
+const popupBoxStyle = computed<StyleValue>(() => {
+  if (shelvesBg) {
+    return { backgroundImage: `url(${shelvesBg})` }
+  }
+  // 无背景图时使用渐变背景
+  if (popupMode.value === 'down') {
+    return { background: 'linear-gradient(135deg, #8d98a7 0%, #5b6470 50%, #6e7782 100%)' }
+  }
+  return { background: 'linear-gradient(135deg, #ff9a61 0%, #ff5b3d 50%, #ff7844 100%)' }
+})
+
+// 商品标题
 const popupTitle = computed(() => {
   const goods = popupGoods.value
-  return String(goods?.frontName || goods?.productName || goods?.goodsName || goods?.name || '商品动态')
+  // 尝试从 comment JSON 中解析
+  const commentData = parseCommentData(goods)
+  return String(commentData?.frontName || goods?.frontName || goods?.productName || goods?.goodsName || goods?.name || '商品动态')
 })
 
+// 商品图片（按 normalizeLiveGoodsItem 函数的字段填充优先级）
 const popupImage = computed(() => {
   const goods = popupGoods.value
-  return String(goods?.productImg || goods?.productImgUrl || goods?.img || goods?.firstImg || goods?.goodsImage || '')
+  // 尝试从 comment JSON 中解析
+  const commentData = parseCommentData(goods)
+  // 优先级：comment.firstImg > productImg > firstImg > productImgUrl > img > goodsImage
+  const image = commentData?.firstImg || goods?.productImg || goods?.firstImg || goods?.productImgUrl || goods?.img || goods?.goodsImage || ''
+  console.log('[GoodsPushPopup] popupImage:', image, 'commentData:', commentData)
+  return String(image || '')
 })
 
-const popupPrice = computed(() => {
+// 商品提示文案
+const goodsTipText = computed(() => {
   const goods = popupGoods.value
-  if (isLiveIntegralGoods(goods)) {
-    return '积分兑换'
-  }
+  // 尝试从 comment JSON 中解析
+  const commentData = parseCommentData(goods)
 
-  const price = Number(goods?.salePrice ?? goods?.price ?? goods?.marketPrice)
-  if (!Number.isFinite(price)) {
-    return '价格待确认'
-  }
-
-  return `¥${(price / 100).toFixed(2)}`
-})
-
-const popupDescription = computed(() => {
   if (popupMode.value === 'down') {
-    return '当前商品已下架，可在商品列表查看其他在售商品。'
+    // 下架模式：使用 shelfDownTipWord 或默认文案
+    const customTip = String(commentData?.shelfDownTipWord || goods?.shelfDownTipWord || '').trim()
+    return customTip || '商品即将下架，请尽快购买！'
   }
 
-  // S5: 支持自定义上架提示文案（参考文档 shelfTipWord）
-  const goods = popupGoods.value
-  const customTip = String(
-    (goods as Record<string, unknown> | undefined)?.shelfTipWord || '',
-  ).trim()
+  // 上架模式：使用 shelfTipWord 或默认文案
+  const customTip = String(commentData?.shelfTipWord || goods?.shelfTipWord || '').trim()
   if (customTip) {
     return customTip
   }
 
-  return isLiveIntegralGoods(popupGoods.value)
+  return isLiveIntegralGoods(goods)
     ? '当前讲解商品支持积分兑换，点击查看兑换详情。'
     : '当前讲解商品已上架，点击可进入商品详情继续购买。'
 })
 
+// 按钮文案
 const popupActionText = computed(() => {
-  if (popupMode.value === 'down') {
-    return '我知道了'
-  }
+  // if (popupMode.value === 'down') {
+  //   return '我知道了'
+  // }
 
-  return isLiveIntegralGoods(popupGoods.value) ? '去兑换' : '去看看'
+  return isLiveIntegralGoods(popupGoods.value) ? '去兑换' : '去购买'
 })
 
-function closePopup() {
+// 关闭弹窗
+function handleClose() {
+  console.log('[GoodsPushPopup] handleClose 被调用，原因追踪')
   pageContext.closeGoodsPushPopup()
 }
 
-function handlePrimaryAction() {
+// 弹窗显示状态变化（van-popup 关闭时触发）
+function handlePopupVisibleChange(value: boolean) {
+  console.log('[GoodsPushPopup] handlePopupVisibleChange:', value)
+  if (!value) {
+    handleClose()
+  }
+}
+
+// 按钮点击
+function handleClick() {
   if (!popupGoods.value || popupMode.value === 'down') {
-    closePopup()
+    handleClose()
     return
   }
 
+  handleClose()
   pageContext.handleGoodsAction(popupGoods.value)
 }
 </script>
 
-<style scoped lang="scss">
-.goods-push-popup {
-  position: absolute;
-  right: 24rpx;
-  bottom: calc(env(safe-area-inset-bottom) + 120rpx);
-  z-index: 24;
-  width: 330rpx;
+<style scoped lang="less">
+@import "@/styles/default.less";
+
+:deep(.van-swipe__indicators) {
+  bottom: 37px !important;
 }
 
-.goods-push-popup__card {
+.popup-box {
   position: relative;
-  padding: 16rpx;
-  border-radius: 28rpx;
-  background: rgba(255, 255, 255, 0.98);
-  box-shadow: 0 18rpx 40rpx rgba(0, 0, 0, 0.24);
-}
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  height: 430px;
+  width: 70vw;
 
-.goods-push-popup__badge {
-  position: absolute;
-  top: -16rpx;
-  left: 20rpx;
-  min-width: 120rpx;
-  height: 40rpx;
-  padding: 0 16rpx;
-  border-radius: 999rpx;
-  color: #fff;
-  font-size: 22rpx;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
+  .popup-container {
+    width: 100%;
+    height: 100%;
+    box-sizing: border-box;
+    padding: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-direction: column;
+    padding: 32px;
 
-.goods-push-popup__badge--up {
-  background: linear-gradient(90deg, #ff9a61 0%, #ff5b3d 100%);
-}
+    .content-box {
+      margin-top: 128px;
+      width: 100%;
 
-.goods-push-popup__badge--down {
-  background: linear-gradient(90deg, #8d98a7 0%, #5b6470 100%);
-}
+      .swiper-item {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        flex-direction: column;
+        padding: 5px;
+        box-sizing: border-box;
 
-.goods-push-popup__close {
-  display: flex;
-  justify-content: flex-end;
-  color: #9a9a9a;
-  font-size: 22rpx;
-}
+        .goods-tip {
+          text-align: center;
+          font-size: 14px;
+          font-weight: bold;
+          margin-bottom: 12px;
+          max-width: 100%;
+          display: -webkit-box;
+          -webkit-box-orient: vertical;
+          -webkit-line-clamp: 2;
+          overflow: hidden;
+        }
 
-.goods-push-popup__body {
-  display: flex;
-  margin-top: 8rpx;
-}
+        image {
+          border-radius: 8px;
+          width: 100%;
+          height: 104px;
+        }
 
-.goods-push-popup__image {
-  width: 112rpx;
-  height: 112rpx;
-  border-radius: 20rpx;
-  background: linear-gradient(135deg, #f7ede4 0%, #f0f0f0 100%);
-  flex-shrink: 0;
-}
+        .goods-name {
+          margin-top: 6px;
+          font-size: 12px;
+          color: #999999;
+          display: -webkit-box;
+          -webkit-box-orient: vertical;
+          -webkit-line-clamp: 2;
+          overflow: hidden;
+        }
+      }
+    }
 
-.goods-push-popup__image--empty {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #bc8d6a;
-  font-size: 22rpx;
-  font-weight: 600;
-}
+    .goods-btn {
+      // 橙色渐变按钮（上架模式）
+      background: linear-gradient(90deg, #FF8A00 0%, #FF4D00 100%);
+      border-radius: 40px;
+      padding: 10px 64px;
+      color: #fff;
+    }
 
-.goods-push-popup__content {
-  flex: 1;
-  min-width: 0;
-  margin-left: 16rpx;
-}
+    .goods-btn--down {
+      // 灰色渐变按钮（下架模式）
+      background: linear-gradient(90deg, #a8b0ba 0%, #6e7782 100%);
+    }
+  }
 
-.goods-push-popup__title {
-  display: -webkit-box;
-  overflow: hidden;
-  color: #222;
-  font-size: 24rpx;
-  font-weight: 600;
-  line-height: 1.5;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-}
-
-.goods-push-popup__desc {
-  margin-top: 8rpx;
-  color: #7a7a7a;
-  font-size: 20rpx;
-  line-height: 1.5;
-}
-
-.goods-push-popup__footer {
-  margin-top: 14rpx;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12rpx;
-}
-
-.goods-push-popup__price {
-  flex: 1;
-  min-width: 0;
-  color: #ff5a2f;
-  font-size: 26rpx;
-  font-weight: 700;
-}
-
-.goods-push-popup__button {
-  min-width: 104rpx;
-  height: 48rpx;
-  padding: 0 16rpx;
-  border-radius: 999rpx;
-  background: linear-gradient(90deg, #ff9b64 0%, #ff5a2f 100%);
-  color: #fff;
-  font-size: 22rpx;
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.goods-push-popup__button--secondary {
-  background: linear-gradient(90deg, #a8b0ba 0%, #6e7782 100%);
+  .close-icon {
+    position: absolute;
+    bottom: -37px;
+    left: 50%;
+    transform: translateX(-50%);
+    margin-top: 15px;
+  }
 }
 </style>

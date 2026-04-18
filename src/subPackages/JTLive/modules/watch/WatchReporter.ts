@@ -1,0 +1,438 @@
+/**
+ * @module modules/watch/WatchReporter
+ * @description 观看进度上报器
+ * @author JTLive Team
+ * @date 2026-04-18
+ * @version 1.0.0
+ *
+ * @description
+ * 统一管理观看进度上报逻辑：
+ *
+ * ## 核心职责
+ * 1. 组包上报参数
+ * 2. 区间上报：使用有效观看秒差（不含暂离）
+ * 3. 幂等最终上报：finalReported 标记防止重复
+ * 4. 上报前二次校验门禁
+ *
+ * ## 设计原则
+ * - 不维护时钟，只读取 Engine 的有效观看秒数
+ * - 单一上报入口，避免多入口竞态
+ * - 上报前校验状态，防止错误上报
+ * - 幂等最终上报，防止重复
+ *
+ * @example
+ * ```typescript
+ * const reporter = new WatchReporter(engine, { debug: true })
+ *
+ * // 区间上报
+ * await reporter.reportInterval(courseDetail, roomConfig)
+ *
+ * // 最终上报
+ * await reporter.finalReport(courseDetail, roomConfig)
+ * ```
+ */
+
+import type { JTLiveCourseDetail, JTLiveRoomConfig } from '../../types/room'
+import type { WatchReporterConfig } from './types'
+import { VideoProcessPlayFlagEnum, postVideoProcess, type NewVideoProcessParams } from '@/services/api/S/stream'
+import { createCacheStorage } from '@/utils/cache/storage'
+import { CacheConfig } from '@/utils/S/cache/config'
+import { useUserStoreWithoutSetup } from '@/stores/S/user'
+import { useLocalTimeCalibration } from '@/subPackages/JTLive/hooks/useLocalTimeCalibration'
+import { WatchSessionState } from './types'
+import { WatchSessionEngine } from './WatchSessionEngine'
+
+// ============================================
+// WatchReporter 类
+// ============================================
+
+/**
+ * 观看进度上报器
+ *
+ * @description
+ * 统一管理上报逻辑，不维护时钟，只读取 Engine 的有效观看秒数。
+ */
+export class WatchReporter {
+  // ============================================
+  // 公开属性
+  // ============================================
+
+  /** 配置（允许外部修改上报间隔） */
+  public config: WatchReporterConfig
+
+  // ============================================
+  // 私有属性
+  // ============================================
+
+  private engine: WatchSessionEngine
+  private userStore: ReturnType<typeof useUserStoreWithoutSetup>
+  private timeCalibration: ReturnType<typeof useLocalTimeCalibration>
+
+  /** 进度缓存 */
+  private progressCacheStorage: ReturnType<typeof createCacheStorage>
+
+  /** 上报锁（防止并发上报） */
+  private isReporting: boolean = false
+
+  /** 上次持久化的进度秒数 */
+  private lastPersistedProgressSeconds: number | null = null
+
+  /** 上次持久化的 videoCode */
+  private lastPersistedVideoCode: string = ''
+
+  /** 是否有待写入的进度缓存 */
+  private hasPendingProgressCacheWrite: boolean = false
+
+  // ============================================
+  // 构造函数
+  // ============================================
+
+  constructor(engine: WatchSessionEngine, config?: WatchReporterConfig) {
+    this.engine = engine
+    this.config = config || { reportIntervalSeconds: 30, debug: false }
+    this.userStore = useUserStoreWithoutSetup()
+    this.timeCalibration = useLocalTimeCalibration()
+    this.progressCacheStorage = createCacheStorage(CacheConfig.StreamProcessSeconds)
+  }
+
+  // ============================================
+  // 区间上报
+  // ============================================
+
+  /**
+   * 区间上报
+   *
+   * @description
+   * 上报当前观看进度区间（有效观看秒差）。
+   *
+   * 上报前校验：
+   * - FINALIZED 状态只允许最终上报
+   * - PAUSED 状态禁止区间上报
+   * - 状态未确认禁止上报
+   *
+   * @param courseDetail 课程详情
+   * @param roomConfig 房间配置
+   */
+  async reportInterval(
+    courseDetail: JTLiveCourseDetail,
+    roomConfig: JTLiveRoomConfig,
+  ): Promise<void> {
+    // 1. 上报前校验
+    if (!this.canReportInterval()) {
+      if (this.config.debug) {
+        console.debug('[WatchReporter] 当前不可区间上报:', {
+          state: this.engine.state,
+          statusConfirmed: this.engine.isStatusConfirmed(),
+        })
+      }
+      return
+    }
+
+    // 2. 检查上报锁
+    if (this.isReporting) {
+      if (this.config.debug) {
+        console.warn('[WatchReporter] 上报进行中，跳过本次上报')
+      }
+      return
+    }
+
+    // 3. 计算区间秒数
+    const intervalSeconds = this.engine.getIntervalSeconds()
+    if (intervalSeconds <= 0) {
+      if (this.config.debug) {
+        console.debug('[WatchReporter] 区间秒数为 0，跳过上报')
+      }
+      return
+    }
+
+    // 4. 检查是否达到上报间隔
+    if (intervalSeconds < this.config.reportIntervalSeconds) {
+      if (this.config.debug) {
+        console.debug('[WatchReporter] 未达到上报间隔，跳过:', {
+          interval: intervalSeconds,
+          required: this.config.reportIntervalSeconds,
+        })
+      }
+      return
+    }
+
+    // 5. 组包上报参数
+    const effectiveWatchSeconds = this.engine.getEffectiveWatchSeconds()
+    const params = this.buildReportParams(
+      courseDetail,
+      roomConfig,
+      intervalSeconds,
+      effectiveWatchSeconds,
+      VideoProcessPlayFlagEnum.ongoing,
+    )
+
+    // 6. 执行上报
+    this.isReporting = true
+
+    if (this.config.debug) {
+      console.debug('[WatchReporter] 开始区间上报:', {
+        effectiveSeconds: effectiveWatchSeconds,
+        intervalSeconds,
+        sessionId: this.engine.data.sessionId,
+      })
+    }
+
+    try {
+      await postVideoProcess(params)
+
+      // 上报成功，更新上次已上报秒数
+      this.engine.updateLastReportedSeconds()
+
+      if (this.config.debug) {
+        console.debug('[WatchReporter] 区间上报成功')
+      }
+    } catch (err) {
+      console.error('[WatchReporter] 区间上报失败:', err)
+      // 失败不更新 lastReported，下次重试
+      throw err
+    } finally {
+      this.isReporting = false
+    }
+  }
+
+  /**
+   * 检查是否可以区间上报
+   */
+  private canReportInterval(): boolean {
+    // FINALIZED 状态只允许最终上报
+    if (this.engine.state === WatchSessionState.FINALIZED) {
+      return false
+    }
+
+    // PAUSED 状态禁止区间上报
+    if (this.engine.state === WatchSessionState.PAUSED) {
+      return false
+    }
+
+    // 状态未确认禁止上报
+    if (!this.engine.isStatusConfirmed()) {
+      return false
+    }
+
+    return true
+  }
+
+  // ============================================
+  // 最终上报
+  // ============================================
+
+  /**
+   * 幂等最终上报
+   *
+   * @description
+   * 课程结束或离房时调用，上报累计有效观看时间。
+   *
+   * 幂等机制：
+   * - finalReported = true 后跳过重复上报
+   *
+   * @param courseDetail 课程详情
+   * @param roomConfig 房间配置
+   */
+  async finalReport(
+    courseDetail: JTLiveCourseDetail,
+    roomConfig: JTLiveRoomConfig,
+  ): Promise<void> {
+    // 1. 幂等检查
+    if (this.engine.isFinalReported()) {
+      if (this.config.debug) {
+        console.warn('[WatchReporter] 已最终上报，跳过重复上报')
+      }
+      return
+    }
+
+    // 2. 检查上报锁
+    if (this.isReporting) {
+      if (this.config.debug) {
+        console.warn('[WatchReporter] 上报进行中，等待完成')
+      }
+      // 等待当前上报完成
+      await this.waitForReportComplete()
+    }
+
+    // 3. 计算有效观看秒数（累计值，不含暂离）
+    const effectiveWatchSeconds = this.engine.getEffectiveWatchSeconds()
+
+    // 4. 组包上报参数
+    const params = this.buildReportParams(
+      courseDetail,
+      roomConfig,
+      effectiveWatchSeconds,
+      effectiveWatchSeconds,
+      VideoProcessPlayFlagEnum.finished,
+    )
+
+    // 5. 执行上报
+    this.isReporting = true
+
+    if (this.config.debug) {
+      console.debug('[WatchReporter] 开始最终上报:', {
+        effectiveSeconds: effectiveWatchSeconds,
+        sessionId: this.engine.data.sessionId,
+      })
+    }
+
+    try {
+      await postVideoProcess(params)
+
+      // 上报成功，标记最终上报完成
+      this.engine.markFinalReported()
+
+      if (this.config.debug) {
+        console.debug('[WatchReporter] 最终上报成功')
+      }
+    } catch (err) {
+      console.error('[WatchReporter] 最终上报失败:', err)
+      throw err
+    } finally {
+      this.isReporting = false
+    }
+  }
+
+  /**
+   * 等待当前上报完成
+   */
+  private async waitForReportComplete(): Promise<void> {
+    while (this.isReporting) {
+      await new Promise(resolve => setTimeout(resolve, 100))
+    }
+  }
+
+  // ============================================
+  // 参数组包
+  // ============================================
+
+  /**
+   * 组包上报参数
+   *
+   * @description
+   * 构建符合 postVideoProcess API 要求的参数对象。
+   */
+  private buildReportParams(
+    courseDetail: JTLiveCourseDetail,
+    roomConfig: JTLiveRoomConfig,
+    durationTime: number,
+    effectiveWatchSeconds: number,
+    playFlag: VideoProcessPlayFlagEnum,
+  ): NewVideoProcessParams {
+    const { getDateAfterCalibrationFormat } = this.timeCalibration
+
+    // 计算时间窗口
+    const reportStartTime = getDateAfterCalibrationFormat(
+      new Date(Date.now() - durationTime * 1000),
+    )
+    const reportEndTime = getDateAfterCalibrationFormat()
+
+    // 获取官方账号信息
+    const officialState = this.userStore.officialState
+    const wxappEntityId = String(officialState?.id || '')
+    const createBy = String(this.userStore.userInfo?.id || '')
+
+    const params: NewVideoProcessParams = {
+      courseId: courseDetail.id,
+      playFlag,
+      shareId: courseDetail.shareId,
+      wxappEntityId,
+      createBy,
+      groupMgrId: courseDetail.groupMgrId || createBy,
+      dealerId: courseDetail.dealerId,
+      videoPlayStartTime: reportStartTime,
+      videoPlayEndTime: reportEndTime,
+      courseStartDate: courseDetail.playStartTime,
+      courseEndDate: courseDetail.playEndTime,
+      isLiveCycle: roomConfig.isStreamCycleMode ? 1 : 0,
+      durationTime,
+      videoId: courseDetail.videoEntityId,
+      periodPercent: roomConfig.periodPercent,
+      periodInterval: roomConfig.intervalTime,
+      courseType: courseDetail.playType,
+      lastPosition: effectiveWatchSeconds,
+      lastPositionSeconds: effectiveWatchSeconds,
+    }
+
+    // 直播课程补充参数
+    if (courseDetail.playType === 1) {
+      params.completionSeconds = courseDetail.completionTime
+      params.liveStreamingStart = courseDetail.playStartTime
+      params.liveStreamingEnd = courseDetail.playEndTime
+    }
+
+    return params
+  }
+
+  // ============================================
+  // 进度缓存
+  // ============================================
+
+  /**
+   * 同步进度缓存
+   *
+   * @description
+   * 将有效观看秒数缓存到本地存储。
+   */
+  syncProgressCache(courseDetail: JTLiveCourseDetail, force = false): void {
+    const videoCode = String(courseDetail.videoCode || '')
+    const nextValue = this.engine.getEffectiveWatchSeconds()
+
+    // 检查是否有变化
+    const hasChanged = nextValue !== this.lastPersistedProgressSeconds
+      || videoCode !== this.lastPersistedVideoCode
+
+    if (!hasChanged && !this.hasPendingProgressCacheWrite) {
+      if (force) {
+        this.flushProgressCache(courseDetail, nextValue)
+      }
+      return
+    }
+
+    this.hasPendingProgressCacheWrite = true
+
+    if (force) {
+      this.flushProgressCache(courseDetail, nextValue)
+    }
+  }
+
+  /**
+   * 刷新进度缓存
+   */
+  private flushProgressCache(
+    courseDetail: JTLiveCourseDetail,
+    value: number,
+  ): void {
+    const videoCode = String(courseDetail.videoCode || '')
+
+    this.progressCacheStorage.set(value, videoCode)
+    this.lastPersistedProgressSeconds = value
+    this.lastPersistedVideoCode = videoCode
+    this.hasPendingProgressCacheWrite = false
+
+    if (this.config.debug) {
+      console.debug('[WatchReporter] 进度缓存已刷新:', {
+        videoCode,
+        value,
+      })
+    }
+  }
+
+  // ============================================
+  // 重置
+  // ============================================
+
+  /**
+   * 重置上报器状态
+   */
+  reset(): void {
+    this.isReporting = false
+    this.lastPersistedProgressSeconds = null
+    this.lastPersistedVideoCode = ''
+    this.hasPendingProgressCacheWrite = false
+
+    if (this.config.debug) {
+      console.debug('[WatchReporter] 已重置')
+    }
+  }
+}

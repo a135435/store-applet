@@ -60,10 +60,10 @@ import { PlayerNetworkMonitor } from './services/network-monitor'
 import { PlayerContextManager } from './services/player-context-manager'
 import { PlayerController } from './services/player-controller'
 import { QualityManager } from './services/quality-manager'
-import { PlayerRetryHandler } from './services/retry-handler'
 import { decidePlayerType } from './services/source-selector'
 import { usePlayerStore } from './store'
 import { PlayerStatus, PlayerType } from './types'
+import { usePlayerRetry } from './usePlayerRetry'
 
 /**
  * 创建播放器错误对象
@@ -94,11 +94,16 @@ function createPlayerError(
  * @description
  * v0.2.0 更新：扩展 BasePlayerHookReturn，消除跨文件重复代码
  * v0.3.0 更新：移除播放器层时长统计，统一由页面观看进度链路负责
+ * v3.0.0 更新：移除推流重试期相关属性，简化重试状态管理
  */
 export interface UsePlayerReturn extends BasePlayerHookReturn {
   // ==================== 额外状态 ====================
   /** 播放模式 */
   playMode: Ref<PlayMode>
+  /** 重试状态（供 UI 判断是否正在重试） */
+  isRetrying: Ref<boolean>
+  /** 重试处理器实例 */
+  retryHandler: import('./services/retry-handler').PlayerRetryHandler
 
   // ==================== 额外方法 ====================
   /** 设置播放模式（降级） */
@@ -129,6 +134,10 @@ export interface UsePlayerReturn extends BasePlayerHookReturn {
   switchPlayerType: (targetType: PlayerType, url?: string) => Promise<void>
   /** 获取播放器上下文管理器 */
   getContextManager: () => PlayerContextManager
+
+  // ==================== v3.0.0 新增方法 ====================
+  /** 取消所有重试任务 */
+  cancelAll: () => void
 }
 
 // ✅ 共享的 ContextManager 实例，确保 RoomPlayer 和 InternalLivePlayer 共享同一个播放器上下文
@@ -171,8 +180,13 @@ export function usePlayer(options?: {
   const enableAutoDowngrade = options?.enableAutoDowngrade !== false
   const enableNetworkWatch = options?.enableNetworkWatch !== false
 
-  // 创建服务实例
-  const retryHandler = new PlayerRetryHandler()
+  // ✅ v3.0.0：使用 usePlayerRetry hook（集成 loading 管理，移除推流重试期）
+  const {
+    retryHandler,
+    isRetrying,
+    resetAll: resetRetryAll,
+    cancelAll: cancelRetryAll,
+  } = usePlayerRetry()
 
   // ✅ 修复：使用共享的 ContextManager 实例
   // 如果实例不存在，则创建一个新的（通常是第一次调用时）
@@ -743,6 +757,9 @@ export function usePlayer(options?: {
     playMode,
     playbackUrl,
     error,
+    // ✅ v3.0.0：重试状态（移除推流重试期）
+    isRetrying,
+    retryHandler,
 
     // 方法
     initialize,
@@ -762,5 +779,7 @@ export function usePlayer(options?: {
     switchPlaybackSource, // ✨ v2.0.0: 智能切换播放源（支持动态播放器类型）
     switchPlayerType, // ✨ v2.0.0: 强制切换播放器类型
     getContextManager, // ✨ v2.0.0: 获取 ContextManager 实例
+    // ✅ v3.0.0：取消所有重试
+    cancelAll: cancelRetryAll,
   }
 }

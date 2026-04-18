@@ -1,0 +1,411 @@
+/**
+ * @module modules/watch/PlayerWatchGate
+ * @description 播放器门禁适配器
+ * @author JTLive Team
+ * @date 2026-04-18
+ * @version 1.0.0
+ *
+ * @description
+ * 轻量级适配器，复用现有播放器模块的状态和工具：
+ * - playerStore.playState：播放状态判断
+ * - usePlayerRetry.isRetrying：重试状态判断
+ * - fatal-error.ts：错误判断工具
+ *
+ * ## 核心职责
+ * 1. 输出统一「可计时播放态」信号
+ * 2. 检查恢复条件（播放器状态 + 重试状态）
+ * 3. 判断错误类型（致命/强制刷新）
+ *
+ * ## 设计原则
+ * - 不重复实现播放器状态管理逻辑
+ * - 复用现有模块，保持一致性
+ * - 职责清晰，仅做门禁判断
+ *
+ * @example
+ * ```typescript
+ * import { usePlayerStore } from '../player/store'
+ * import { usePlayerRetry } from '../player/usePlayerRetry'
+ *
+ * const playerStore = usePlayerStore()
+ * const { isRetrying } = usePlayerRetry()
+ *
+ * const gate = new PlayerWatchGate({ playerStore, isRetrying })
+ *
+ * // 检查可计时信号
+ * if (gate.canTrackSignal()) {
+ *   // 可以计时
+ * }
+ *
+ * // 检查恢复条件
+ * const result = await gate.checkCanResume()
+ * if (result.canResume) {
+ *   // 可以恢复计时
+ * }
+ * ```
+ */
+
+import type { ComputedRef, Ref } from 'vue'
+import type { PlayerError } from '../player/types'
+import { PlayerStatus } from '../player/types'
+import {
+  isFatalError,
+  isForceReloadError,
+  isBufferSeekOverHoleError,
+  isFragLoadTimeOutError,
+  isLevelLoadError,
+  isPipelineError,
+} from '../player/fatal-error'
+
+// ============================================
+// 配置接口
+// ============================================
+
+/**
+ * PlayerWatchGate 配置
+ */
+export interface PlayerWatchGateConfig {
+  /** 播放器 Store */
+  playerStore: {
+    playState: Ref<PlayerStatus> | ComputedRef<PlayerStatus>
+    isPlaying: Ref<boolean> | ComputedRef<boolean>
+    hasError: Ref<boolean> | ComputedRef<boolean>
+    error: Ref<PlayerError | null> | ComputedRef<PlayerError | null>
+  }
+
+  /** 是否正在重试（来自 usePlayerRetry） */
+  isRetrying: Ref<boolean> | ComputedRef<boolean>
+
+  /** 调试模式 */
+  debug?: boolean
+}
+
+/**
+ * 检查恢复结果
+ */
+export interface CheckCanResumeResult {
+  /** 是否可以恢复 */
+  canResume: boolean
+
+  /** 原因（不可恢复时） */
+  reason?: string
+
+  /** 播放器状态 */
+  playState?: PlayerStatus
+
+  /** 是否在重试中 */
+  isRetrying?: boolean
+}
+
+// ============================================
+// PlayerWatchGate 类
+// ============================================
+
+/**
+ * 播放器门禁适配器
+ *
+ * @description
+ * 轻量级适配器，复用现有播放器模块状态，输出统一可计时信号。
+ */
+export class PlayerWatchGate {
+  // ============================================
+  // 私有属性
+  // ============================================
+
+  private playerStore: PlayerWatchGateConfig['playerStore']
+  private isRetrying: PlayerWatchGateConfig['isRetrying']
+  private debug: boolean
+
+  // ============================================
+  // 构造函数
+  // ============================================
+
+  constructor(config: PlayerWatchGateConfig) {
+    this.playerStore = config.playerStore
+    this.isRetrying = config.isRetrying
+    this.debug = config.debug ?? false
+  }
+
+  // ============================================
+  // 可计时信号（核心方法）
+  // ============================================
+
+  /**
+   * 输出可计时信号
+   *
+   * @description
+   * 复用 playerStore 状态判断：
+   * - ERROR 状态 → 不可计时
+   * - LOADING 状态 → 不可计时
+   * - PAUSED 状态 → 不可计时
+   * - IDLE 状态 → 不可计时
+   * - 重试中 → 不可计时
+   * - 仅 PLAYING 状态可计时
+   *
+   * @returns 是否可以计时
+   */
+  canTrackSignal(): boolean {
+    const playState = this.playerStore.playState.value
+    const isRetrying = this.isRetrying.value
+
+    // 错误态 → 不可计时
+    if (playState === PlayerStatus.ERROR) {
+      if (this.debug) {
+        console.debug('[PlayerWatchGate] ERROR 状态，不可计时')
+      }
+      return false
+    }
+
+    // 加载态 → 不可计时
+    if (playState === PlayerStatus.LOADING) {
+      if (this.debug) {
+        console.debug('[PlayerWatchGate] LOADING 状态，不可计时')
+      }
+      return false
+    }
+
+    // 暂停态 → 不可计时
+    if (playState === PlayerStatus.PAUSED) {
+      if (this.debug) {
+        console.debug('[PlayerWatchGate] PAUSED 状态，不可计时')
+      }
+      return false
+    }
+
+    // 空闲态 → 不可计时
+    if (playState === PlayerStatus.IDLE) {
+      if (this.debug) {
+        console.debug('[PlayerWatchGate] IDLE 状态，不可计时')
+      }
+      return false
+    }
+
+    // 重试中 → 不可计时
+    if (isRetrying) {
+      if (this.debug) {
+        console.debug('[PlayerWatchGate] 重试中，不可计时')
+      }
+      return false
+    }
+
+    // 仅 PLAYING 状态可计时
+    const canTrack = playState === PlayerStatus.PLAYING
+
+    if (this.debug && canTrack) {
+      console.debug('[PlayerWatchGate] PLAYING 状态，可以计时')
+    }
+
+    return canTrack
+  }
+
+  // ============================================
+  // 恢复条件检查
+  // ============================================
+
+  /**
+   * 检查恢复条件
+   *
+   * @description
+   * 恢复门禁流程中的播放器检查步骤。
+   * 复用现有状态判断：
+   * - 播放器状态检查（非 ERROR/LOADING/PAUSED）
+   * - 重试状态检查（不在重试中）
+   * - 错误状态检查（无错误）
+   *
+   * @returns 检查结果
+   */
+  async checkCanResume(): Promise<CheckCanResumeResult> {
+    const playState = this.playerStore.playState.value
+    const isRetrying = this.isRetrying.value
+    const hasError = this.playerStore.hasError.value
+
+    // 1. 检查播放器状态
+    if (!this.canTrackSignal()) {
+      const reason = this.getPlayStateReason(playState, isRetrying)
+
+      if (this.debug) {
+        console.warn('[PlayerWatchGate] 播放器状态不可恢复:', reason)
+      }
+
+      return {
+        canResume: false,
+        reason,
+        playState,
+        isRetrying,
+      }
+    }
+
+    // 2. 检查是否在重试中
+    if (isRetrying) {
+      if (this.debug) {
+        console.warn('[PlayerWatchGate] 播放器正在重试中，不可恢复')
+      }
+
+      return {
+        canResume: false,
+        reason: '播放器正在重试中',
+        playState,
+        isRetrying: true,
+      }
+    }
+
+    // 3. 检查是否有错误
+    if (hasError) {
+      if (this.debug) {
+        console.warn('[PlayerWatchGate] 播放器有错误，不可恢复')
+      }
+
+      return {
+        canResume: false,
+        reason: '播放器有错误',
+        playState,
+        isRetrying,
+      }
+    }
+
+    // 4. 所有检查通过
+    if (this.debug) {
+      console.debug('[PlayerWatchGate] 检查通过，可以恢复计时')
+    }
+
+    return {
+      canResume: true,
+      playState,
+      isRetrying: false,
+    }
+  }
+
+  /**
+   * 获取播放状态原因描述
+   */
+  private getPlayStateReason(playState: PlayerStatus, isRetrying: boolean): string {
+    if (isRetrying) {
+      return '播放器正在重试中'
+    }
+
+    const stateMap: Partial<Record<PlayerStatus, string>> = {
+      [PlayerStatus.ERROR]: '播放器处于错误状态',
+      [PlayerStatus.LOADING]: '播放器正在加载',
+      [PlayerStatus.PAUSED]: '播放器已暂停',
+      [PlayerStatus.IDLE]: '播放器未初始化',
+    }
+
+    return stateMap[playState] ?? `播放器状态不可计时: ${playState}`
+  }
+
+  // ============================================
+  // 错误判断（复用 fatal-error.ts）
+  // ============================================
+
+  /**
+   * 判断是否为致命错误
+   *
+   * @description
+   * 复用 fatal-error.ts 的 isFatalError 工具。
+   */
+  isFatalError(error: PlayerError): boolean {
+    return isFatalError(error)
+  }
+
+  /**
+   * 判断是否需要强制刷新播放器
+   *
+   * @description
+   * 复用 fatal-error.ts 的 isForceReloadError 工具。
+   * 包括：bufferSeekOverHole、fragLoadTimeOut、levelLoadError、PIPELINE_ERROR
+   */
+  isForceReloadError(error: PlayerError): boolean {
+    return isForceReloadError(error)
+  }
+
+  /**
+   * 检查是否为 bufferSeekOverHole 错误
+   */
+  isBufferSeekOverHoleError(error: PlayerError): boolean {
+    return isBufferSeekOverHoleError(error)
+  }
+
+  /**
+   * 检查是否为 fragLoadTimeOut 错误
+   */
+  isFragLoadTimeOutError(error: PlayerError): boolean {
+    return isFragLoadTimeOutError(error)
+  }
+
+  /**
+   * 检查是否为 levelLoadError 错误
+   */
+  isLevelLoadError(error: PlayerError): boolean {
+    return isLevelLoadError(error)
+  }
+
+  /**
+   * 检查是否为 PIPELINE_ERROR
+   */
+  isPipelineError(error: PlayerError): boolean {
+    return isPipelineError(error)
+  }
+
+  // ============================================
+  // 状态获取
+  // ============================================
+
+  /**
+   * 获取当前播放状态
+   */
+  getPlayState(): PlayerStatus {
+    return this.playerStore.playState.value
+  }
+
+  /**
+   * 获取是否播放中
+   */
+  getIsPlaying(): boolean {
+    return this.playerStore.isPlaying.value
+  }
+
+  /**
+   * 获取是否有错误
+   */
+  getHasError(): boolean {
+    return this.playerStore.hasError.value
+  }
+
+  /**
+   * 获取错误对象
+   */
+  getError(): PlayerError | null {
+    return this.playerStore.error.value
+  }
+
+  /**
+   * 获取是否在重试中
+   */
+  getIsRetrying(): boolean {
+    return this.isRetrying.value
+  }
+
+  // ============================================
+  // 调试方法
+  // ============================================
+
+  /**
+   * 获取调试信息
+   */
+  getDebugInfo(): {
+    playState: PlayerStatus
+    isPlaying: boolean
+    hasError: boolean
+    isRetrying: boolean
+    canTrack: boolean
+    error: PlayerError | null
+  } {
+    return {
+      playState: this.playerStore.playState.value,
+      isPlaying: this.playerStore.isPlaying.value,
+      hasError: this.playerStore.hasError.value,
+      isRetrying: this.isRetrying.value,
+      canTrack: this.canTrackSignal(),
+      error: this.playerStore.error.value,
+    }
+  }
+}

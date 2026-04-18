@@ -43,12 +43,22 @@ export const FATAL_ERROR_PATTERNS = [
  * 即使匹配了致命错误模式，如果同时也匹配了以下模式，则视为非致命错误（可重试）：
  * - bufferseekoverhole: HLS 缓冲空洞，通常可以通过重试或 seek 恢复
  * - bufferstallederror: 缓冲停滞，播放器通常会自动恢复
+ * - levelloadtimeout: 播放列表加载超时，可通过重试恢复
+ * - levelloaderror: 播放列表加载错误，可通过重试恢复
+ * - manifestloadtimeout: 清单加载超时，可通过重试恢复
+ * - manifestloaderror: 清单加载错误，可通过重试恢复
+ * - fragloadtimeout: 分片加载超时，可通过重试恢复
  *
  * ⚠️ fragparsingerror 已移除 — 它是真正的解析失败，需要触发业务层重试或致命错误处理
  */
 export const NON_FATAL_PATTERNS = [
   'bufferseekoverhole',
   'bufferstallederror',
+  'levelloadtimeout',
+  'levelloaderror',
+  'manifestloadtimeout',
+  'manifestloaderror',
+  'fragloadtimeout',
 ] as const
 
 /**

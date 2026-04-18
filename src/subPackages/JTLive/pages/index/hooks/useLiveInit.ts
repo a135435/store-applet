@@ -32,13 +32,15 @@
  */
 
 import { onBeforeUnmount, ref } from 'vue'
+import { storeToRefs } from 'pinia'
 import { RouteName } from '@/routes/enums/routeNameEnum'
 import { redirectTo } from '@/routes/utils/navigateUtils'
 import { useUserStoreWithoutSetup } from '@/stores/S/user'
 import { useIMConnect } from './useIMConnect'
 import { usePlayerControl } from './usePlayerControl'
 import { useLiveBootstrap, getJTLiveStatusMessage } from './useLiveBootstrap'
-import { useLiveWatchProgress } from './useLiveWatchProgress'
+import { useLiveWatchSession } from './useLiveWatchSession'
+import { usePlayerRetry } from '@/subPackages/JTLive/modules/player/usePlayerRetry'
 import { useEventBus } from '@/subPackages/JTLive/core/event/bus'
 import { LiveEvents, RoomEvents } from '@/subPackages/JTLive/core/event/types'
 import {
@@ -87,22 +89,9 @@ export function useLiveInit() {
   const eventBus = useEventBus()
   const commentStore = useCommentStore()
   const playerStore = usePlayerStore()
+  const playerStoreRefs = storeToRefs(playerStore)
+  const playerRetry = usePlayerRetry()
   const timerManager = TimerManager.getInstance()
-  const {
-    watchedSeconds,
-    isMediaCompleted,
-    setup: setupWatchProgress,
-    handlePlay: handleProgressPlay,
-    handlePause: handleProgressPause,
-    handleEnded: handleProgressEnded,
-    handleTimeUpdate: handleProgressTimeUpdate,
-    flush: flushWatchProgress,
-    cleanup: cleanupWatchProgress,
-    reset: resetWatchProgress,
-    isCourseAlreadyEnded,
-    pauseForPageHide: pauseWatchProgressForPageHide,
-    resumeForPageShow: resumeWatchProgressForPageShow,
-  } = useLiveWatchProgress()
   const { getDateAfterCalibration } = useLocalTimeCalibration()
   const {
     liveSystemVarReactive,
@@ -114,6 +103,36 @@ export function useLiveInit() {
     refreshLiveDetailForPlayback,
     resetBootstrapState,
   } = useLiveBootstrap()
+  const {
+    watchedSeconds,
+    isMediaCompleted,
+    setup: setupWatchSession,
+    handlePlay: handleProgressPlay,
+    handlePause: handleProgressPause,
+    handleEnded: handleProgressEnded,
+    handleTimeUpdate: handleProgressTimeUpdate,
+    flush: flushWatchSession,
+    cleanup: cleanupWatchSession,
+    reset: resetWatchSession,
+    isCourseAlreadyEnded,
+    pauseForPageHide: pauseWatchSessionForPageHide,
+    resumeForPageShow: resumeWatchSessionForPageShow,
+    onPlayerError: handlePlayerErrorForWatchSession,
+    onPlayerRetrySuccess: handlePlayerRetrySuccessForWatchSession,
+  } = useLiveWatchSession({
+    playerStore: {
+      playState: playerStoreRefs.playState,
+      isPlaying: playerStoreRefs.isPlaying,
+      hasError: playerStoreRefs.hasError,
+      error: playerStoreRefs.error,
+    },
+    isRetrying: playerRetry.isRetrying,
+    refreshCourseDetail: async (courseId: string) => {
+      const detail = await loadLiveDetail(courseId)
+      return detail
+    },
+    debug: false,
+  })
 
   const initStatus = ref<InitStatus>('idle')
   const errorMessage = ref<string | null>(null)
@@ -314,12 +333,12 @@ export function useLiveInit() {
     stopRoomTimers()
     await disconnectIM()
     resetPlayer()
-    resetWatchProgress()
+    resetWatchSession()
     resetPageState()
   }
 
   async function handlePageShow(): Promise<void> {
-    resumeWatchProgressForPageShow()
+    resumeWatchSessionForPageShow()
     startCourseEndTimer()
     // 页面恢复只补观看态和被抢占后的 IM，不复用 cleanup 的离房语义。
     await restoreIMForPageShow()
@@ -328,7 +347,7 @@ export function useLiveInit() {
   function handlePageHide(): void {
     // 暂离页面只暂停观看计时，真正离房仍由 cleanup 统一处理。
     stopCourseEndTimer()
-    pauseWatchProgressForPageHide()
+    pauseWatchSessionForPageHide()
   }
 
   /**
@@ -410,7 +429,7 @@ export function useLiveInit() {
       }
       liveInfo.value = info
 
-      setupWatchProgress(detail, liveRoomConfigReactive)
+      setupWatchSession(detail, liveRoomConfigReactive)
 
       if (resolvedParams.courseTplId && info.courseTplId && info.courseTplId !== resolvedParams.courseTplId) {
         console.warn('[useLiveInit] courseTplId 不匹配', {
@@ -545,11 +564,11 @@ export function useLiveInit() {
       resetPlayer()
 
       try {
-        await cleanupWatchProgress()
+        await cleanupWatchSession()
       }
       catch (error) {
         console.error('[useLiveInit] 清理观看进度失败:', error)
-        resetWatchProgress()
+        resetWatchSession()
       }
 
       if (exitPayload) {
@@ -760,6 +779,29 @@ export function useLiveInit() {
     handleProgressTimeUpdate(currentTime)
   }
 
+  /**
+   * 手动重试前刷新播放源（避免重复使用过期签名 URL）。
+   *
+   * @returns 最新 mediaSrc，失败时返回空字符串
+   */
+  async function refreshPlaybackSourceForRetry(): Promise<string> {
+    const courseId = String(liveInfo.value?.liveId || '').trim()
+    if (!courseId) {
+      return ''
+    }
+
+    try {
+      const detail = await loadLiveDetail(courseId)
+      courseStatus.value = detail.status
+      businessMessage.value = getJTLiveStatusMessage(detail.status, detail)
+      return String(detail.mediaSrc || '').trim()
+    }
+    catch (error) {
+      console.warn('[useLiveInit] 刷新播放源失败，降级使用当前地址:', error)
+      return ''
+    }
+  }
+
   onBeforeUnmount(() => {
     eventBus.off(RoomEvents.USER_KICKED_OUT, handleUserKickedOut)
     eventBus.off(LiveEvents.PLAYBACK_READY, handlePlaybackReady)
@@ -783,13 +825,16 @@ export function useLiveInit() {
     initialize,
     cleanup,
     sendComment,
-    flushWatchProgress,
+    flushWatchSession,
+    handlePlayerErrorForWatchSession,
+    handlePlayerRetrySuccessForWatchSession,
     playerBridge,
     handlePlayerPlay,
     handlePlayerPause,
     handlePlayerEnded,
     markCourseEnded,
     handlePlayerTimeUpdate,
+    refreshPlaybackSourceForRetry,
     pauseForPageHide: handlePageHide,
     resumeForPageShow: handlePageShow,
   }

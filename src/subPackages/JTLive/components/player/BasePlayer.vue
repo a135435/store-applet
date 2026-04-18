@@ -1435,7 +1435,93 @@ onMounted(async () => {
   // #endif
 
   // #ifdef MP-WEIXIN
-  // 小程序端传入组件实例
+  // 小程序端：创建真实播放器上下文，避免 play() 走空实现
+  const uniAny = uni as any
+  const mpComponentInstance = (instance?.proxy || instance) as any
+  const mpContext = finalPlayerType === 'video'
+    ? uniAny.createVideoContext(props.playerId, mpComponentInstance)
+    : uniAny.createLivePlayerContext(props.playerId, mpComponentInstance)
+
+  const callMpContext = (method: string, options?: any, ...args: any[]) => {
+    return new Promise<void>((resolve, reject) => {
+      if (!mpContext || typeof mpContext[method] !== 'function') {
+        console.warn(`[BasePlayer] MP 上下文不支持方法: ${method}`)
+        options?.success?.()
+        resolve()
+        return
+      }
+
+      try {
+        // 小程序多数 context 方法为同步触发（无 success/fail 回调），调用成功即视为成功
+        const ret = mpContext[method](...args)
+
+        // 兼容极少数返回 Promise 的实现
+        if (ret && typeof ret.then === 'function') {
+          ret
+            .then(() => {
+              options?.success?.()
+              resolve()
+            })
+            .catch((err: any) => {
+              console.error(`[BasePlayer] MP context.${method}() 失败:`, err)
+              options?.fail?.(err)
+              reject(err)
+            })
+          return
+        }
+
+        options?.success?.()
+        resolve()
+      }
+      catch (err) {
+        console.error(`[BasePlayer] MP context.${method}() 异常:`, err)
+        options?.fail?.(err)
+        reject(err)
+      }
+    })
+  }
+
+  initOptions.customContext = {
+    play: (options: any) => callMpContext('play', options),
+    pause: (options: any) => callMpContext('pause', options),
+    stop: (options: any) => callMpContext('stop', options),
+    seek: (position: number, options: any) => callMpContext('seek', options, position),
+    setVolume: (volume: number) => {
+      // 微信小程序原生上下文无统一 setVolume 能力，这里保持兼容 no-op
+      console.debug('[BasePlayer] MP setVolume 暂不支持，忽略调用:', volume)
+    },
+    mute: (options: any) => {
+      // live-player 支持 mute，video context 不支持时退化为 no-op
+      if (mpContext && typeof mpContext.mute === 'function') {
+        callMpContext('mute', options, { muted: options?.muted !== false }).catch(() => {})
+        return
+      }
+      options?.success?.()
+    },
+    requestFullScreen: (options: any) => callMpContext('requestFullScreen', options),
+    exitFullScreen: (options: any) => callMpContext('exitFullScreen', options),
+    snapshot: (options: any) => {
+      if (mpContext && typeof mpContext.snapshot === 'function') {
+        try {
+          mpContext.snapshot({
+            success: (res: any) => options?.success?.(res),
+            fail: (err: any) => options?.fail?.(err),
+          })
+        }
+        catch (err) {
+          options?.fail?.(err)
+        }
+        return
+      }
+      options?.fail?.({ errMsg: 'Not supported' })
+    },
+  }
+  console.log('[BasePlayer] MP customContext 已绑定原生播放器上下文:', {
+    playerId: props.playerId,
+    playerType: finalPlayerType,
+  })
+
+  // 保留组件实例透传，便于后续排查与兼容处理
   initOptions.componentInstance = instance
   // #endif
 

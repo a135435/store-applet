@@ -198,6 +198,7 @@ export function useLiveStore(
   let goodsReloadTimer: TimerId | null = null
   let recommendHideTimer: TimerId | null = null
   let goodsPushHideTimer: TimerId | null = null
+  let goodsPushClearTimer: TimerId | null = null
   let goodsListRequestVersion = 0
   let recommendGoodsRequestVersion = 0
   let goodsReloadRunnerVersion = 0
@@ -319,6 +320,13 @@ export function useLiveStore(
     }
   }
 
+  function clearGoodsPushClearTimer() {
+    if (goodsPushClearTimer) {
+      globalTimerRegistry.clearTimeout(goodsPushClearTimer)
+      goodsPushClearTimer = null
+    }
+  }
+
   function mergeGoodsReloadOptions(current: GoodsReloadOptions | null, next?: GoodsReloadOptions) {
     if (!current && !next) {
       return null
@@ -360,8 +368,18 @@ export function useLiveStore(
 
   function closeGoodsPushPopup() {
     clearGoodsPushHideTimer()
+    clearGoodsPushClearTimer()
     goodsPushVisible.value = false
-    goodsPushItem.value = null
+    // 延迟清空数据，让弹窗关闭动画完成后再清空内容
+    goodsPushClearTimer = globalTimerRegistry.setTimeout(
+      TimerNamespace.UI,
+      () => {
+        goodsPushClearTimer = null
+        goodsPushItem.value = null
+      },
+      300,
+      'LiveStore - clearGoodsPushItem',
+    )
   }
 
   function hideRecommendGoodsCard() {
@@ -675,7 +693,9 @@ export function useLiveStore(
       }
     }
 
-    if (goodsPushMode.value === 'up' && goodsPushItem.value) {
+    // 上架弹窗（预告性质）不检查可见性，因为商品还没上架肯定不在列表中
+    // 只有下架弹窗需要同步状态（已在其他分支处理）
+    if (goodsPushMode.value === 'down' && goodsPushItem.value) {
       const visiblePushGoods = findVisibleGoodsById(resolveGoodsId(goodsPushItem.value))
       if (!visiblePushGoods) {
         closeGoodsPushPopup()
@@ -981,6 +1001,7 @@ export function useLiveStore(
     }
 
     goodsPushMode.value = mode
+    clearGoodsPushClearTimer()
     goodsPushItem.value = item
     goodsPushVisible.value = true
     clearGoodsPushHideTimer()
@@ -990,8 +1011,7 @@ export function useLiveStore(
     goodsPushHideTimer = globalTimerRegistry.setTimeout(
       TimerNamespace.UI,
       () => {
-        goodsPushVisible.value = false
-        goodsPushItem.value = null
+        closeGoodsPushPopup()
       },
       hideDelay,
       'LiveStore - hideGoodsPush',
@@ -1286,6 +1306,7 @@ export function useLiveStore(
     clearGoodsReloadTimer()
     clearRecommendHideTimer()
     clearGoodsPushHideTimer()
+    clearGoodsPushClearTimer()
     goodsListRequestVersion += 1
     recommendGoodsRequestVersion += 1
     goodsReloadRunnerVersion += 1
