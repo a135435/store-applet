@@ -8,7 +8,7 @@ import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user";
 import { isArray, isObject } from "@/utils/isUtils";
 import { CacheConfig } from "@/utils/S/cache/config";
 import { createCacheStorage } from "@/utils/S/cache/storage";
-import { onLoad, onShareAppMessage, onShow } from "@dcloudio/uni-app";
+import {onHide, onLoad, onShareAppMessage, onShow} from "@dcloudio/uni-app";
 import { ref, onMounted } from "vue";
 import { redirectTo, navigateTo } from "@/routes/utils/navigateUtils";
 import { RouteName } from "@/routes/enums/routeNameEnum";
@@ -73,8 +73,11 @@ onShareAppMessage(() => {
   })
   return { promise }
 })
-
+onHide( ()=> {
+  wx.setKeepScreenOn({ keepScreenOn: false }); // 页面隐藏时关闭，节省电量
+})
 onShow((options) => {
+  wx.setKeepScreenOn({ keepScreenOn: true });
   console.log('webview onShow')
   const appId = userStore.officialState.appId
   console.log(appId)
