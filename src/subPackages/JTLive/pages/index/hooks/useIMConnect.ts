@@ -1038,38 +1038,43 @@ export function useIMConnect() {
   async function restoreIMForPageShow(): Promise<void> {
     await enqueueOperation(async () => {
       // 场景 1：IM 会话被其他分包抢占，需要完整重连
+      // 这是唯一需要主动重连的场景（离开直播间后 IM 已被销毁）
       if (shouldRestoreOnPageShow && !imInstance && lastConfig) {
         try {
+          console.log('[useIMConnect] IM 会话被抢占，恢复时重连')
           await initIMCore(lastConfig)
         }
         catch (error) {
           shouldRestoreOnPageShow = true
-          console.error('[useIMConnect] 页面恢复 IM 失败:', error)
+          console.error('[useIMConnect] 页面恢复 IM 重连失败:', error)
         }
         return
       }
 
-      // 场景 2：正常前后台切换，IM 实例仍存在但内部网络状态可能失效
+      // 场景 2：暂离恢复（前后台切换），IM 实例仍存在
+      // 仅重置网络状态标记，不主动触发重连
       if (imInstance) {
-        const currentState = stateMachine.getState()
-
-        if (currentState !== ConnectionState.CONNECTED) {
-          // 状态机非连接态，尝试重连
-          try {
-            console.log('[useIMConnect] 前后台切换，IM 状态异常，尝试重连:', currentState)
-            await disconnectIMCore()
-            fsmTransition(ConnectionEvent.START_RECONNECT)
-            await initIMCore(lastConfig!)
-          }
-          catch (error) {
-            console.error('[useIMConnect] 前后台切换 IM 重连失败:', error)
-          }
-        }
-        else {
-          // 状态机显示已连接，但 IMLiveInstance 内部 isNotNetwork 可能残留 true
-          // 重置网络标记，确保评论可正常发送
-          imInstance.resetNetworkState()
-        }
+        /**
+         * 暂离恢复策略（保守）：
+         *
+         * @description
+         * 用户暂离（前后台切换）时，IM SDK 可能触发 NET_STATE_DISCONNECTED 但不会触发 NET_STATE_CONNECTED，
+         * 导致 isNotNetwork 残留为 true，阻止评论发送。
+         *
+         * **设计原则：**
+         * 暂离恢复不应该主动触发 IM 重连。让 IM SDK 自己恢复连接状态，
+         * 如果真的断开了，用户发送评论时会失败，此时可以提示用户或让 SDK 触发重连。
+         *
+         * **风险评估：**
+         * - 低风险：resetNetworkState 仅清除内部标记，不触发网络请求
+         * - 无副作用：不影响 IM SDK 内部连接状态，只是重置 UI 层的"无网络"标记
+         * - 边界情况：若真实网络断开，SDK 会在下一次发送时重新触发 NET_STATE_DISCONNECTED，
+         *   此时评论发送会失败，但这是预期的错误处理流程
+         *
+         * @see IMLiveInstance.resetNetworkState - 仅清除 isNotNetwork 标记
+         */
+        imInstance.resetNetworkState()
+        console.log('[useIMConnect] 暂离恢复，重置 IM 网络状态标记（不主动重连）')
       }
     })
   }

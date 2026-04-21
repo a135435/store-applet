@@ -448,8 +448,25 @@ const showRedPacketIcon = computed(() => showEntryIcon.value && showRedPacketEnt
 /** 完播奖励弹窗关闭动画时长（ms），需与 CSS transition-duration 保持同步 */
 const COMPLETION_REWARD_CLOSE_ANIMATION_MS = 300
 const isClosingCompletionReward = ref(false)
+
+/**
+ * 完播奖励弹窗显示条件
+ *
+ * @description
+ * 变更说明（v1.1.0）：
+ * 移除 `&& !showRedPacketEntry.value` 条件，允许完播奖励弹窗与红包入口同时显示。
+ *
+ * 原因：
+ * 1. 完播奖励弹窗是"领奖励"的主动操作，红包入口是"待开红包"的状态展示
+ * 2. 两者属于不同业务线，不存在 UI 冲突（弹窗层级高于入口图标）
+ * 3. 用户完播后可能同时有红包奖励和积分奖励，需要分别展示
+ *
+ * 交互逻辑：
+ * - 用户点击"领奖励"按钮 → 显示完播奖励弹窗
+ * - 红包入口图标不受影响，可独立触发红包弹窗
+ */
 const showCompletionRewardPopup = computed(() => {
-  return completionRewardPopupVisible.value && !showRedPacketEntry.value
+  return completionRewardPopupVisible.value
 })
 // 模板展示用：关闭动画期间保持内容可见，避免内容先于 overlay 消失
 const displayCompletionRewardPopup = computed(() => {

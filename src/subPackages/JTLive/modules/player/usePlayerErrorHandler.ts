@@ -131,14 +131,18 @@ export function usePlayerErrorHandler(options: UsePlayerErrorHandlerOptions) {
    * @description
    * 某些错误是播放器正常工作的一部分，会自动恢复：
    * - bufferStalledError：缓冲区停滞，播放器会自动恢复
+   * - bufferSeekOverHole：缓冲区跳洞，播放器通常会自动修复 seek 位置
+   * - bufferNudgeOnStall：缓冲微调，播放器会自动推进播放点
    *
    * @param error - 错误对象
    * @returns 是否为正常错误
    */
   function isNormalError(error: PlayerError): boolean {
     const msg = String(error.errMsg || error.message || '').toLowerCase()
-    // bufferStalledError: 播放器会自动恢复，无需业务层干预
+    // bufferStalledError / bufferSeekOverHole / bufferNudgeOnStall: 播放器可自恢复，无需业务层干预
     return msg.includes('bufferstallederror')
+      || msg.includes('bufferseekoverhole')
+      || msg.includes('buffernudgeonstall')
   }
 
   /**

@@ -68,6 +68,28 @@ export type InitStatus = 'idle' | 'loading' | 'success' | 'error'
 
 const MAX_TIMEOUT_DELAY = 2147483647
 
+/**
+ * 恢复状态确认阈值（毫秒）
+ *
+ * @description
+ * 暂离时间超过此值时，需要刷新课程状态确认是否可播放。
+ *
+ * @remarks
+ * **取值依据（5000ms）：**
+ * 1. **用户感知阈值**：暂离 5 秒内用户通常认为是"短暂离开"（如看通知、回复消息），
+ *    课程状态不太可能发生重大变化（如直播结束、切换回放等）
+ * 2. **网络延迟容忍**：API 请求约 200-500ms，状态刷新不会造成明显卡顿
+ * 3. **风险边界**：超过 5 秒的暂离可能涉及：
+ *    - 直播结束 → 需要切换回放或显示结束态
+ *    - 课程暂停/恢复 → 需要更新播放状态
+ *    - 主播离线 → 需要提示用户等待
+ *
+ * **与 livecore-lite 对齐**：该阈值已在 livecore-lite 中验证有效，保持一致性。
+ *
+ * @see livecore-lite - RecoveryManager.RECOVERY_REFRESH_THRESHOLD_MS
+ */
+const RECOVERY_REFRESH_THRESHOLD_MS = 5 * 1000
+
 function toTimestamp(value: string) {
   const timestamp = new Date(value.replace(' ', 'T')).getTime()
   return Number.isNaN(timestamp) ? 0 : timestamp
@@ -102,6 +124,7 @@ export function useLiveInit() {
     initSystemVar,
     resolveInitParams,
     loadLiveDetail,
+    refreshCourseStatus,
     refreshLiveDetailForPlayback,
     resetBootstrapState,
   } = useLiveBootstrap()
@@ -130,8 +153,9 @@ export function useLiveInit() {
     },
     isRetrying: playerRetry.isRetrying,
     refreshCourseDetail: async (courseId: string) => {
-      const detail = await loadLiveDetail(courseId)
-      return detail
+      // 使用轻量状态检查，避免 loadLiveDetail 全量覆写 reactive 字段导致级联 watcher 重置
+      const status = await refreshCourseStatus(courseId)
+      return { ...liveCourseDetailReactive, status } as JTLiveCourseDetail
     },
     debug: false,
   })
@@ -150,6 +174,8 @@ export function useLiveInit() {
   let hasSwitchedToLivePlayback = false
   // 同步锁：防止 handlePlaybackReady 并发执行（IM 可能快速发送多条回放通知）
   let isPlaybackSwitching = false
+  // ✅ 借鉴 livecore-lite：暂离时间戳（用于恢复时判断是否需要刷新状态）
+  let backgroundTimestamp: number | null = null
 
   // 直达 JTLive index 且登录态失效时，优先复用当前入口携带的 state，其次再回退到与当前 liveId 对得上的缓存 state。
   function resolveLoginEntryState(
@@ -339,14 +365,78 @@ export function useLiveInit() {
     resetPageState()
   }
 
+  /**
+   * 页面恢复处理
+   *
+   * @description
+   * 借鉴 livecore-lite 设计，添加状态确认机制：
+   * - 暂离时间 <5秒：信任本地 courseStatus 状态
+   * - 暂离时间 >5秒：刷新课程状态确认是否可播放
+   * - 状态确认失败：不阻断恢复流程，但记录警告
+   *
+   * @remarks
+   * **状态刷新后的播放器/UI同步策略：**
+   * - courseStatus 变化 → businessMessage 自动更新（computed 响应式）
+   * - UI 层通过 watch(courseStatus) 自动切换显示状态（播放/暂停/结束）
+   * - 播放器状态由 useLiveRoomPage 根据 courseStatus 决定是否需要重新初始化
+   * - **不在此处触发播放器重建**：避免竞态问题，播放器恢复由 resumeWatchSessionForPageShow 处理
+   *
+   * @version 1.1.0
+   */
   async function handlePageShow(): Promise<void> {
+    // ✅ 借鉴 livecore-lite：暂离时间判断
+    const awayMs = backgroundTimestamp ? Date.now() - backgroundTimestamp : Infinity
+    backgroundTimestamp = null
+
+    if (awayMs > RECOVERY_REFRESH_THRESHOLD_MS && liveInfo.value?.liveId) {
+      // 暂离超过 5秒，轻量刷新课程状态确认（不覆写业务数据，避免级联重置）
+      try {
+        console.log('[useLiveInit] 恢复前轻量刷新课程状态', {
+          liveId: liveInfo.value.liveId,
+          awayDuration: Math.floor(awayMs / 1000),
+        })
+
+        const newStatus = await refreshCourseStatus(liveInfo.value.liveId)
+
+        // 状态变化时更新
+        if (newStatus !== courseStatus.value) {
+          console.log('[useLiveInit] 课程状态已变化:', {
+            oldStatus: courseStatus.value,
+            newStatus,
+          })
+          courseStatus.value = newStatus
+          businessMessage.value = getJTLiveStatusMessage(newStatus, liveCourseDetailReactive)
+        }
+
+        // 课程结束状态同步
+        if (isCourseAlreadyEnded() && !isCourseEnded.value) {
+          isCourseEnded.value = true
+        }
+      }
+      catch (error) {
+        console.warn('[useLiveInit] 恢复前刷新状态失败，信任本地状态:', error)
+        // 不阻断恢复流程，信任本地状态继续
+      }
+    }
+    else {
+      console.log('[useLiveInit] 暂离时间极短，信任本地状态', {
+        awayDuration: Math.floor(awayMs / 1000),
+      })
+    }
+
+    // 恢复观看进度
     resumeWatchSessionForPageShow()
+
+    // 启动课程结束定时器
     startCourseEndTimer()
+
     // 页面恢复只补观看态和被抢占后的 IM，不复用 cleanup 的离房语义。
     await restoreIMForPageShow()
   }
 
   function handlePageHide(): void {
+    // ✅ 借鉴 livecore-lite：记录暂离时间（用于恢复时判断是否需要刷新状态）
+    backgroundTimestamp = Date.now()
     // 暂离页面只暂停观看计时，真正离房仍由 cleanup 统一处理。
     stopCourseEndTimer()
     pauseWatchSessionForPageHide()

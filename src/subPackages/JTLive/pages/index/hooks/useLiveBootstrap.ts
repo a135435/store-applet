@@ -880,6 +880,43 @@ export function useLiveBootstrap() {
     })
   }
 
+  /**
+   * 轻量课程状态刷新（页面恢复专用）
+   *
+   * @description
+   * 仅获取最新课程状态（status + playEndTime），不覆写其他 reactive 字段，
+   * 避免触发商品/优惠券/红包等功能 hooks 的级联 watcher 重置。
+   *
+   * 与 loadLiveDetail 的区别：
+   * - 不调用 applyCourseDetailFromResp（不覆写 reactive 字段）
+   * - 不调用 getWatchSeconds / checkMemberLoginBan / refreshCurrentUserIfNeeded
+   * - 只更新 liveCourseDetailReactive.status 和时间校准
+   *
+   * @param courseId 课程 ID
+   * @returns 最新课程状态枚举值
+   */
+  async function refreshCourseStatus(courseId: string): Promise<CourseStatusEnum> {
+    liveRoomConfigReactive.userId = toSafeString(socialUserStore.userInfo?.id)
+    liveRoomConfigReactive.roleType = normalizeRoleType(socialUserStore.userInfo?.type)
+
+    const rawData: any = await getLiveDetail(courseId)
+    const resp = rawData?.data || {}
+
+    calcDiff(Number(rawData?.timestamp || Date.now()))
+
+    const playStartTime = resp.playType === 0 ? resp.playStartTime : resp.liveStreamingStart
+    const playEndTime = resp.playType === 0 ? resp.playEndTime : resp.liveStreamingEnd
+    const nowTimestamp = getDateAfterCalibration().getTime()
+    const resolvedStatus = assignCourseStatus(resp.status, playStartTime, nowTimestamp)
+
+    // 只更新状态相关字段，不覆写商品/优惠券/红包等业务字段
+    liveCourseDetailReactive.status = resolvedStatus
+    liveCourseDetailReactive.playStartTime = toSafeString(playStartTime)
+    liveCourseDetailReactive.playEndTime = toSafeString(playEndTime)
+
+    return resolvedStatus
+  }
+
   return {
     liveSystemVarReactive,
     liveRoomConfigReactive,
@@ -887,6 +924,7 @@ export function useLiveBootstrap() {
     initSystemVar,
     resolveInitParams,
     loadLiveDetail,
+    refreshCourseStatus,
     refreshLiveDetailForPlayback,
     resetBootstrapState,
   }

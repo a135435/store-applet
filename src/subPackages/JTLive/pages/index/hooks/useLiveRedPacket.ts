@@ -389,6 +389,12 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
     }
 
     await loadRedPacketList(force)
+
+    // ✅ 新增：强制重启倒计时（页面恢复时）
+    // 解决暂离后红包数据已加载但 currentRedPacketKey 未变化导致倒计时不重启的问题
+    if (force && currentRedPacket.value) {
+      startRedPacketCountdown()
+    }
   }
 
   async function loadRedPacketList(force = false) {

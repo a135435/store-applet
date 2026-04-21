@@ -96,10 +96,71 @@ import { useManagementInfo } from './hooks/useManagementInfo'
 
 const userStore = useUserStoreWithoutSetup()
 
+/**
+ * 从候选值列表中解析有效文本
+ *
+ * @description
+ * 用于用户信息字段的兜底解析。后端返回的用户对象字段名不统一
+ * （如 avatarImg/avatar/avatarUrl 等），此函数尝试依次取值，
+ * 直到找到第一个有效值。
+ *
+ * @param values - 候选值列表（优先级从高到低）
+ * @returns 第一个有效值，若全部无效则返回空字符串
+ *
+ * @remarks
+ * **有效值判断规则：**
+ * - 非空字符串
+ * - 非 '0'（业务场景：用户 ID/name 不可能为纯数字 0）
+ * - 非 'null'/'undefined'（排除 JSON 序列化残留）
+ *
+ * **业务场景说明：**
+ * - 用户头像：后端可能返回 avatarImg/avatar/avatarUrl/img/headImg/headUrl 中的任意一个
+ * - 用户名称：可能返回 name/nickname/nickName
+ * - 用户 ID：可能返回 number/id
+ * - 排除 '0' 的原因：用户标识不可能为纯数字 0，且空值解析后的 String(0) === '0'
+ *   需要排除避免显示 "ID 0" 这种无效信息
+ *
+ * @example
+ * ```ts
+ * // 头像兜底
+ * resolveValidText(userInfo.avatarImg, userInfo.avatar, userInfo.avatarUrl) || defaultAvatar
+ *
+ * // 名称兜底
+ * resolveValidText(userInfo.name, userInfo.nickname) || '未知用户'
+ * ```
+ */
+function resolveValidText(...values: Array<unknown>) {
+  for (const value of values) {
+    const text = String(value ?? '').trim()
+    // 排除 '0': 用户标识不可能为纯数字 0，String(0) 会转为 '0'，需排除
+    // 排除 'null'/'undefined': JSON 序列化残留，非有效值
+    if (text && text !== '0' && text !== 'null' && text !== 'undefined') {
+      return text
+    }
+  }
+  return ''
+}
+
 // 使用 computed 确保响应式更新，避免首次进入时 userInfo 为 null 导致不渲染
-const avatarUrl = computed(() => userStore.userInfo?.avatarImg || defaultAvatar)
-const userName = computed(() => userStore.userInfo?.name || '')
-const userIdText = computed(() => userStore.userInfo?.number || '')
+const avatarUrl = computed(() => {
+  const userInfo = userStore.userInfo || {}
+  return resolveValidText(
+    userInfo.avatarImg,
+    userInfo.avatar,
+    userInfo.avatarUrl,
+    userInfo.img,
+    userInfo.headImg,
+    userInfo.headUrl,
+  ) || defaultAvatar
+})
+const userName = computed(() => {
+  const userInfo = userStore.userInfo || {}
+  return resolveValidText(userInfo.name, userInfo.nickname, userInfo.nickName)
+})
+const userIdText = computed(() => {
+  const userInfo = userStore.userInfo || {}
+  return resolveValidText(userInfo.number, userInfo.id)
+})
 
 const {
   showManagementInfoEntry,

@@ -192,13 +192,17 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
     }
 
     // 已领取积分奖励后隐藏入口（奖励值 > 0 表示已领取）
-    if (hasRewardValue.value) {
+    if (hasRewardValue.value && !isMediaCompleted.value) {
       return false
     }
 
     // 已完播后，只有”奖励加载中”或”加载失败可重试”才保留入口；
     // 如果接口已明确返回 0 积分，则隐藏空入口。
     if (isMediaCompleted.value) {
+      if (hasRewardValue.value) {
+        return true
+      }
+
       if (isRewardLoading.value || !hasLoadedReward.value) {
         return true
       }
@@ -405,5 +409,7 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
     closeRewardPopup,
     setRewardPopupVisible,
     loadCompletionReward,
+    // ✅ 新增导出：倒计时刷新方法（用于页面恢复时重启倒计时）
+    refreshCompletionCountdown,
   }
 }
