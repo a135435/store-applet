@@ -362,6 +362,18 @@ export function useLiveInit() {
     await disconnectIM()
     resetPlayer()
     resetWatchSession()
+
+    // 初始化失败时补发退出埋点，避免进入记录孤留
+    if (hasEnteredRoom && liveInfo.value) {
+      enterOrExitLive({
+        courseTplId: liveInfo.value.courseTplId,
+        entryOrExit: 0,
+        isCloudStream: liveCourseDetailReactive.isCloudStream,
+      }).catch((error) => {
+        console.error('[useLiveInit] 初始化失败后退出直播间埋点发送失败:', error)
+      })
+    }
+
     resetPageState()
   }
 
@@ -531,8 +543,6 @@ export function useLiveInit() {
       }
       liveInfo.value = info
 
-      setupWatchSession(detail, liveRoomConfigReactive)
-
       if (resolvedParams.courseTplId && info.courseTplId && info.courseTplId !== resolvedParams.courseTplId) {
         console.warn('[useLiveInit] courseTplId 不匹配', {
           expected: resolvedParams.courseTplId,
@@ -583,6 +593,9 @@ export function useLiveInit() {
       }
 
       // ==================== 策略分发（仅 success 状态） ====================
+      // 观看会话仅在 success 状态下初始化，非播放状态不启动进度追踪和上报
+      setupWatchSession(detail, liveRoomConfigReactive)
+
       if (detail.playType === 1 && detail.hasLivePlayback === 1) {
         await initLivePlayback(detail)
       }

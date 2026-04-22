@@ -105,15 +105,14 @@ export function canRequestBusinessData(status: CourseStatusEnum): boolean {
 /**
  * 统一的业务数据请求守卫
  *
- * 封装了「idle 豁免 + 业务数据请求判定」的完整判断逻辑，
- * 避免在每个 hook 中重复相同的守卫代码。
+ * 仅 success 状态允许请求商品、优惠券、完播奖励等业务数据。
+ * idle（初始化中）状态同样拦截，防止 Vue watch 在 courseStatus 设置前
+ * 因响应式时序漏洞提前触发业务请求。
  *
  * @param courseStatus - 可选的 Ref<CourseStatusEnum>，未传入时不拦截
  * @returns 是否允许请求业务数据
  */
 export function isBusinessDataAllowed(courseStatus?: { value: CourseStatusEnum }): boolean {
   if (!courseStatus) return true
-  // idle 表示初始化中，不拦截
-  if (courseStatus.value === CourseStatusEnum.idle) return true
   return canRequestBusinessData(courseStatus.value)
 }

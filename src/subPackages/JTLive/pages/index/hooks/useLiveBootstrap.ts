@@ -692,7 +692,10 @@ export function useLiveBootstrap() {
       liveCourseDetailReactive.groupMgrId = toSafeString(socialUserStore.userInfo?.groupMgrId)
     }
 
-    if (liveRoomConfigReactive.roleType === RoleTypeEnum.Member && liveRoomConfigReactive.userId) {
+    // 仅 success 状态恢复观看进度，非播放状态（未开播/无权限等）跳过，
+    // 同时消除 await 导致的 Vue flush 时序漏洞（避免 useLiveStore watch 在 courseStatus=idle 时提前触发）
+    if (resolvedStatus === CourseStatusEnum.success
+      && liveRoomConfigReactive.roleType === RoleTypeEnum.Member && liveRoomConfigReactive.userId) {
       try {
         const watchSec = await getWatchSeconds({
           createBy: liveRoomConfigReactive.userId,
