@@ -28,7 +28,7 @@
  * ```
  */
 
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, onScopeDispose, ref, watch } from 'vue'
 import { PlayerType } from '@/subPackages/JTLive/modules/player/types'
 import { resolvePlayerType, isTrueLiveMode } from '@/subPackages/JTLive/modules/player/utils/resolvePlayerType'
 import { usePlayerRetry } from '@/subPackages/JTLive/modules/player/usePlayerRetry'
@@ -143,21 +143,65 @@ export function useLiveRoomPage() {
   // 每次手动刷新时增加，生成带唯一时间戳的 URL 强制清除播放器缓存
   const retryKey = ref(0)
 
-  // ✅ 带缓存清除参数的播放地址（借鉴 RoomPlayer）
+  // ✅ Recovery 模式状态（播放器非致命错误恢复中）
+  // 当 IGNORE/RETRY 策略的错误发生时，进入 recovery 模式：
+  // - 显示 loading 等待播放器自恢复
+  // - 恢复后自动隐藏 loading
+  // - 超时未恢复则升级为错误弹窗
+  const isRecovering = ref(false)
+  let recoveryTimer: ReturnType<typeof globalTimerRegistry.setTimeout> | null = null
+  const RECOVERY_TIMEOUT_MS = 5000 // 5 秒未恢复则升级为错误弹窗（失败更快反馈）
+  const RETRY_PLAYBACK_VALIDATE_TIMEOUT_MS = 4000 // 手动重试后，4 秒未成功播放则判定失败
+  const IGNORE_STALL_GRACE_MS = 3000 // IGNORE 错误观察窗口：3 秒仍无播放信号则升级为恢复流程
+  // ✅ 新增：IGNORE 错误持续无进展超时（从错误发生时起持续无进展超过此值则升级）
+  const IGNORE_STALL_TIMEOUT_MS = 5000 // 5秒持续无进展则升级为 recovery
+
+  let ignoreStallRecheckTimer: ReturnType<typeof globalTimerRegistry.setTimeout> | null = null
+  // ✅ 新增：持续轮询检查定时器（用于 IGNORE 错误持续无进展检测）
+  let stallCheckIntervalId: ReturnType<typeof globalTimerRegistry.setInterval> | null = null
+  // ✅ 新增：错误发生时间锚点（用于判断"从错误发生时起持续无进展"）
+  let errorOccurTime = 0
+
+  // ✅ 干净源 URL（始终从课程详情获取，避免从 playerStore 获取已带参数的 URL）
+  // 【问题修复】原 effectivePlaybackUrl 使用 playerStore.playbackUrl 作为源，
+  // 刷新时会把带参数的 URL 写回 playerStore，下次重试时再追加参数导致重复
+  //
+  // 【优化】考虑回放地址优先：
+  // - 直播回放已就绪（playType=1 && hasLivePlayback=1）时使用回放地址
+  // - 其他场景使用 mediaSrc
+  //
+  // @see useLiveBootstrap.ts:824 - hasLivePlayback 由服务端返回计算
+  // @see useLiveInit.ts:463 - 直播回放初始化判断 playType=1 && hasLivePlayback=1
+  const rawSourceUrl = computed(() => {
+    // 直播回放已就绪：服务端标记 hasLivePlayback=1 表示回放地址可用，优先使用回放源
+    if (liveCourseDetailReactive.playType === 1
+      && liveCourseDetailReactive.hasLivePlayback === 1
+      && liveCourseDetailReactive.livePlaybackUrl) {
+      return liveCourseDetailReactive.livePlaybackUrl
+    }
+    // 其他场景：使用 mediaSrc（直播流或录播地址）
+    return liveCourseDetailReactive.mediaSrc || ''
+  })
+
+  // ✅ 带缓存清除参数的播放地址（改进版）
   // 仅在重试时（retryKey > 0）追加 `_t=${Date.now()}&_retry=N` 参数
+  // 【修复】使用 rawSourceUrl 而非 playerStore.playbackUrl，确保每次都从干净源计算
+  // 【优化】添加 FLV → M3U8 转换，确保传递给 BasePlayer 的地址格式正确
   const effectivePlaybackUrl = computed(() => {
-    // 优先使用 playerStore 中的地址（刷新时已更新），其次使用课程详情中的原始地址
-    const rawUrl = playerStore.playbackUrl || liveCourseDetailReactive.mediaSrc || ''
+    const rawUrl = rawSourceUrl.value // ← 使用干净源URL
     if (!rawUrl) return ''
+
+    // FLV → M3U8 转换（小程序 video 组件不支持 FLV）
+    const normalizedUrl = normalizePlaybackSrc(rawUrl)
 
     // 仅在重试时（retryKey > 0）追加缓存清除参数
     if (retryKey.value > 0) {
-      const separator = rawUrl.includes('?') ? '&' : '?'
+      const separator = normalizedUrl.includes('?') ? '&' : '?'
       // 使用时间戳确保每次重试都是唯一 URL，强制清除播放器缓存
-      return `${rawUrl}${separator}_t=${Date.now()}&_retry=${retryKey.value}`
+      return `${normalizedUrl}${separator}_t=${Date.now()}&_retry=${retryKey.value}`
     }
 
-    return rawUrl
+    return normalizedUrl
   })
 
   // ✅ 最后一次播放活跃时间（用于验证播放状态）- 借鉴 livecore-lite
@@ -179,6 +223,158 @@ export function useLiveRoomPage() {
 
   function hideLoading(): void {
     PlatformAdapter.hideLoading()
+  }
+
+  function clearIgnoreStallRecheckTimer(): void {
+    if (!ignoreStallRecheckTimer) return
+    globalTimerRegistry.clearTimeout(ignoreStallRecheckTimer)
+    ignoreStallRecheckTimer = null
+  }
+
+  // ✅ 新增：清理持续轮询定时器
+  function clearStallCheckInterval(): void {
+    if (!stallCheckIntervalId) return
+    globalTimerRegistry.clearInterval(stallCheckIntervalId)
+    stallCheckIntervalId = null
+  }
+
+  /**
+   * IGNORE 错误的持续轮询复检（改进版）
+   *
+   * @description
+   * 【问题修复】原实现只检查一次，可能导致”永远不升级”：
+   * - 原：setTimeout 3秒后检查一次 hasRecentPlaybackSignal(5秒窗口)
+   * - 问题：若刚好 timeupdate 在复检前触发，会误判”有信号”跳过，之后不再检查
+   *
+   * 【改进方案】持续轮询 + 错误时间锚点判断：
+   * - 记录 errorOccurTime（错误发生时间）
+   * - 每 500ms 轮询检查”从错误发生时起持续无进展”
+   * - 判断条件：errorOccurTime > 0 && lastActiveTime < errorOccurTime && elapsed >= IGNORE_STALL_TIMEOUT_MS
+   * - 有进展（lastActiveTime > errorOccurTime）时立即退出轮询
+   * - 超时后升级为 recovery 流程
+   *
+   * @example
+   * ```
+   * // 场景1：短暂抖动后恢复
+   * errorOccurTime = T0
+   * → 500ms: lastActiveTime > T0（有进展）→ 退出轮询，继续播放
+   *
+   * // 场景2：持续卡顿
+   * errorOccurTime = T0
+   * → 500ms, 1000ms, ... 5000ms: lastActiveTime < T0（无进展）
+   * → 5000ms: elapsed >= IGNORE_STALL_TIMEOUT_MS → enterRecoveryMode()
+   * ```
+   */
+  function scheduleIgnoreStallRecheck(): void {
+    // 清理之前的定时器
+    clearIgnoreStallRecheckTimer()
+    clearStallCheckInterval()
+
+    // 记录错误发生时间锚点
+    errorOccurTime = Date.now()
+
+    // 持续轮询检查（每500ms）
+    stallCheckIntervalId = globalTimerRegistry.setInterval(
+      TimerNamespace.PLAYER,
+      () => {
+        // 已显示错误弹窗或已在恢复模式，退出轮询
+        if (hasErrorOverlayShown.value || isRecovering.value) {
+          clearStallCheckInterval()
+          errorOccurTime = 0
+          return
+        }
+
+        const elapsedSinceError = Date.now() - errorOccurTime
+        // 判断：从错误发生时起是否有进展（lastActiveTime > errorOccurTime）
+        const hasProgressSinceError = lastActiveTime.value > errorOccurTime
+
+        // 有进展：立即退出轮询，恢复正常
+        if (hasProgressSinceError) {
+          clearStallCheckInterval()
+          errorOccurTime = 0
+          return
+        }
+
+        // 持续无进展超过阈值：升级为 recovery 流程
+        if (elapsedSinceError >= IGNORE_STALL_TIMEOUT_MS) {
+          console.warn('[useLiveRoomPage] IGNORE 错误持续无进展', {
+            elapsed: `${Math.floor(elapsedSinceError / 1000)}秒`,
+            errorOccurTime,
+            lastActiveTime: lastActiveTime.value,
+          })
+          clearStallCheckInterval()
+          errorOccurTime = 0
+          enterRecoveryMode()
+        }
+      },
+      500, // 500ms 检查间隔
+      'IgnoreStall-ContinuousCheck',
+    )
+  }
+
+  /**
+   * 进入恢复模式
+   *
+   * @description
+   * 当播放器出现可恢复错误（RETRY）时，显示 loading 等待自动恢复：
+   * - 显示 "正在恢复播放..." loading
+   * - 启动超时定时器，超时后升级为错误弹窗
+   * - 防重入：已在恢复模式时跳过
+   * - 保护：若当前已在播放，则不进入恢复模式（避免误判）
+   */
+  function enterRecoveryMode(): void {
+    if (isRecovering.value) return
+    if (playerStore.playState === PlayerStatus.PLAYING) return
+
+    isRecovering.value = true
+    // 使用播放器级 overlay 标志，不调用 uni.showLoading（避免阻塞整个界面干扰播放器恢复）
+
+    // 超时后升级为错误弹窗
+    if (recoveryTimer) {
+      globalTimerRegistry.clearTimeout(recoveryTimer)
+    }
+    recoveryTimer = globalTimerRegistry.setTimeout(
+      TimerNamespace.PLAYER,
+      () => {
+        if (!isRecovering.value) return
+        // 兜底：超时触发前再次确认是否已恢复播放，避免“仍在播放却弹错”
+        if (playerStore.playState === PlayerStatus.PLAYING || hasRecentPlaybackSignal()) {
+          exitRecoveryMode()
+          return
+        }
+        console.warn('[useLiveRoomPage] recovery 超时，升级为错误弹窗')
+        exitRecoveryMode()
+        showErrorOverlayAndPausePlayer()
+      },
+      RECOVERY_TIMEOUT_MS,
+      'RecoveryMode-Timeout',
+    )
+  }
+
+  /**
+   * 退出恢复模式
+   *
+   * @description
+   * 播放器恢复正常播放时调用：
+   * - 隐藏 loading
+   * - 清除超时定时器
+   * - 重置恢复状态
+   */
+  function exitRecoveryMode(): void {
+    if (!isRecovering.value) return
+
+    isRecovering.value = false
+    clearIgnoreStallRecheckTimer()
+    // ✅ 新增：清理持续轮询定时器
+    clearStallCheckInterval()
+    // ✅ 新增：重置错误时间锚点
+    errorOccurTime = 0
+
+    if (recoveryTimer) {
+      globalTimerRegistry.clearTimeout(recoveryTimer)
+      recoveryTimer = null
+    }
+    // 不再调用 PlatformAdapter.hideLoading()，改由播放器级 overlay 自动响应 isRecovering
   }
 
   /**
@@ -220,7 +416,10 @@ export function useLiveRoomPage() {
       }
     }
 
-    // ⭐ 4. 显示错误弹层
+    // ✅ 5. 停止观看计时（防止错误暂停时计时继续导致观看时长偏大）
+    handlePlayerErrorForWatchSession({ code: 'FATAL', message: '播放器致命错误，显示错误弹窗' })
+
+    // ⭐ 6. 显示错误弹层
     ui.showPlayerError()
   }
 
@@ -230,7 +429,7 @@ export function useLiveRoomPage() {
   function waitForPlayback(): Promise<void> {
     return new Promise<void>((resolve, reject) => {
       const startCheckTime = Date.now()
-      const VALIDATOR_TIMEOUT = 8000 // ⭐ 8秒超时
+      const VALIDATOR_TIMEOUT = RETRY_PLAYBACK_VALIDATE_TIMEOUT_MS
       const isMpEnv = isMiniProgramEnv()
 
       // ⭐ 记录验证开始时的状态（借鉴 RoomPlayer）
@@ -252,8 +451,9 @@ export function useLiveRoomPage() {
           const isPlayingState = playerStore.playState === PlayerStatus.PLAYING
 
           // ⭐ 检查 URL 是否正确加载（带缓存参数，仅在重试时验证）
+          // 【优化】只检查是否包含 _retry= 参数，不比较完整 URL（地址可能不同，如回放场景）
           const urlLoaded = retryKey.value > 0
-            ? playerStore.playbackUrl === effectivePlaybackUrl.value || playerStore.playbackUrl.includes('_retry=')
+            ? playerStore.playbackUrl.includes('_retry=')
             : true // 非重试时不验证 URL
 
           // ⭐ 综合判断：timeupdate + PLAYING 状态 + URL 正确加载
@@ -578,6 +778,12 @@ export function useLiveRoomPage() {
   function handleTimeUpdate(event: any) {
     // 记录最后一次活跃时间，用于验证播放状态
     lastActiveTime.value = Date.now()
+    clearIgnoreStallRecheckTimer()
+
+    // 播放器恢复正常，退出 recovery 模式
+    if (isRecovering.value) {
+      exitRecoveryMode()
+    }
 
     // ✅ 真直播模式跳过后续 timeupdate 事件处理（由 tick() 主定时器驱动）
     // 避免 250ms 高频调用对性能的影响
@@ -593,6 +799,11 @@ export function useLiveRoomPage() {
   function handlePlay() {
     // 记录真实播放信号：video 的 play 或 live-player 2007/2008 桥接都会走到这里
     lastActiveTime.value = Date.now()
+    clearIgnoreStallRecheckTimer()
+    // 播放器恢复正常，退出 recovery 模式
+    if (isRecovering.value) {
+      exitRecoveryMode()
+    }
     ui.handlePlay()
   }
 
@@ -615,9 +826,9 @@ export function useLiveRoomPage() {
    * 3. 使用 errorDebouncer 去抖（防止重复处理）
    * 4. 使用 errorHandler 分类错误
    * 5. 根据分类结果执行相应处理：
-   *    - IGNORE：跳过处理（播放器自动恢复）
+   *    - IGNORE：直接忽略（不进入 recovery，避免误判）
    *    - SHIELD：跳过处理（推流期间预期错误）
-   *    - RETRY：跳过处理（等待播放器原生恢复）
+   *    - RETRY：进入恢复模式（显示 loading 等待恢复）
    *    - FORCE_RELOAD：显示错误弹层（用户手动刷新）
    *    - FATAL：显示错误弹层（不可恢复）
    *
@@ -647,8 +858,9 @@ export function useLiveRoomPage() {
     // 5. 使用 errorHandler 分类错误
     const result = errorHandler.handleError(error)
 
-    // 6. IGNORE 策略：跳过处理（播放器会自动恢复）
+    // 6. IGNORE 策略：先忽略，但延迟复检“是否长时间卡顿”
     if (result.strategy === errorHandler.ErrorHandlingStrategy.IGNORE) {
+      scheduleIgnoreStallRecheck()
       return
     }
 
@@ -657,14 +869,16 @@ export function useLiveRoomPage() {
       return
     }
 
-    // 8. RETRY 策略：等待播放器原生恢复，不显示任何 UI
+    // 8. RETRY 策略：进入恢复模式（显示 loading 等待恢复）
     if (result.strategy === errorHandler.ErrorHandlingStrategy.RETRY) {
+      enterRecoveryMode()
       return
     }
 
     // 9. FORCE_RELOAD 策略：显示错误弹层（用户手动刷新重建播放器）
     if (result.strategy === errorHandler.ErrorHandlingStrategy.FORCE_RELOAD) {
       console.warn('[useLiveRoomPage] 强制刷新错误（FORCE_RELOAD），显示错误弹层:', error.errMsg || error.message)
+      exitRecoveryMode()
       showErrorOverlayAndPausePlayer()
       return
     }
@@ -672,6 +886,7 @@ export function useLiveRoomPage() {
     // 10. FATAL 策略：显示错误弹层（不可恢复）
     if (result.strategy === errorHandler.ErrorHandlingStrategy.FATAL) {
       console.warn('[useLiveRoomPage] 致命错误（FATAL），显示错误弹层:', result.userMessage)
+      exitRecoveryMode()
       showErrorOverlayAndPausePlayer()
       return
     }
@@ -696,7 +911,9 @@ export function useLiveRoomPage() {
     }
 
     isRefreshingPlayer.value = true
-    PlatformAdapter.showLoading('正在重试...', true)
+    // 退出 recovery 模式（清除 recovery 的 loading 和定时器）
+    exitRecoveryMode()
+    PlatformAdapter.showLoading('', true)
     const refreshStartAt = Date.now()
 
     // 1. 隐藏错误 UI（同时重置 playState 为 IDLE）
@@ -716,19 +933,9 @@ export function useLiveRoomPage() {
       courseStatus.value = CourseStatusEnum.success
     }
 
-    // 2. 选择正确的播放地址（回放优先）
-    let rawUrl = liveCourseDetailReactive.mediaSrc || ''
-    if (liveCourseDetailReactive.playType === 1 && liveCourseDetailReactive.livePlaybackUrl) {
-      rawUrl = liveCourseDetailReactive.livePlaybackUrl
-    } else {
-    }
-
-    // 3. 转换 FLV 到 M3U8
-    const normalizedUrl = normalizePlaybackSrc(rawUrl)
-
-    // 4. ⭐ 使用 effectivePlaybackUrl（带缓存清除参数）
-    // 注意：effectivePlaybackUrl 会自动在 URL 后追加 `_t=${Date.now()}&_retry=${retryKey.value}`
-    const urlWithCacheClear = effectivePlaybackUrl.value || normalizedUrl
+    // 2. ⭐ 使用 effectivePlaybackUrl（已包含回放优先、FLV转换、缓存参数）
+    // 【优化】effectivePlaybackUrl 现已考虑回放地址优先 + FLV转换，直接使用
+    const urlWithCacheClear = effectivePlaybackUrl.value
 
     // 更新 playerStore 播放地址和状态
     playerStore.updatePlaybackUrl(urlWithCacheClear)
@@ -789,7 +996,9 @@ export function useLiveRoomPage() {
 
       hideLoading()
       console.error('[useLiveRoomPage] 刷新播放失败:', err)
-      ui.showPlayerError()
+      // ✅ 统一入口：使用 showErrorOverlayAndPausePlayer 而非直接 ui.showPlayerError
+      // 确保 hasErrorOverlayShown 标志位正确同步，后续错误被正确拦截
+      showErrorOverlayAndPausePlayer()
       // 如果播放失败，错误会在 handleError 中处理
     }
     finally {
@@ -813,6 +1022,17 @@ export function useLiveRoomPage() {
       // ✅ 恢复所有活动倒计时（基于最新 watchedSeconds 重建目标时间戳）
       await features.restoreAllActivities()
     },
+  })
+
+  // ✅ 组件卸载时清理所有自身定时器（避免内存泄漏）
+  onScopeDispose(() => {
+    clearIgnoreStallRecheckTimer()
+    clearStallCheckInterval()
+    if (recoveryTimer) {
+      globalTimerRegistry.clearTimeout(recoveryTimer)
+      recoveryTimer = null
+    }
+    errorOccurTime = 0
   })
 
   return {
@@ -869,6 +1089,7 @@ export function useLiveRoomPage() {
     // ✅ 播放器错误 UI 状态
     showPlayerErrorOverlay: ui.showPlayerErrorOverlay,
     playerErrorMessage: ui.playerErrorMessage,
+    isRecovering, // ✅ 播放器恢复中状态（供 UI 层显示 player-level loading overlay）
     handleRefreshPlayer, // ✅ 刷新播放器（由 useLiveRoomPage 处理）
   }
 }

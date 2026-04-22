@@ -391,10 +391,10 @@ export function usePlayerRetry(options?: UsePlayerRetryOptions): UsePlayerRetryR
   })
 
   onUnmounted(() => {
-    // 取消所有重试
+    // ✅ 只取消自身的重试任务（不清理整个 namespace）
+    // 【问题修复】原实现清理整个 PLAYER namespace，可能影响其他播放器实例
     cancelAll()
-    // 清理所有 PLAYER 命名空间的定时器
-    globalTimerRegistry.clearAll({ namespace: TimerNamespace.PLAYER })
+    // 注意：不再清理整个 namespace，由各播放器实例自行管理自己的定时器
   })
 
   // ============================================

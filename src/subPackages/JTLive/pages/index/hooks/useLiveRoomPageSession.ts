@@ -138,14 +138,20 @@ export function useLiveRoomPageSession(options: UseLiveRoomPageSessionOptions) {
   })
 
   onUnload(() => {
+    // 页面卸载时取消常亮并清理资源
+    uni.setKeepScreenOn({ keepScreenOn: false })
     void cleanup()
   })
 
   onShow(() => {
+    // 直播页面可见时保持屏幕常亮，防止观看期间息屏
+    uni.setKeepScreenOn({ keepScreenOn: true })
     onPageShow?.()
   })
 
   onHide(() => {
+    // 页面隐藏时取消常亮，避免影响其他页面
+    uni.setKeepScreenOn({ keepScreenOn: false })
     onPageHide?.()
   })
 

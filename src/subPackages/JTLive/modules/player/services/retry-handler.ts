@@ -401,10 +401,15 @@ export class PlayerRetryHandler {
 
   /**
    * 取消所有重试任务
+   *
+   * @description
+   * 【修复】只清理自身持有的定时器，不清理整个 PLAYER namespace
+   * 避免影响同页面/同进程中的其他播放器实例
    */
   cancelAll(): void {
     this.reset()
-    globalTimerRegistry.clearAll({ namespace: TimerNamespace.PLAYER })
+    // ✅ 不再清理整个 namespace，只清理自身持有的定时器（由 reset() 处理）
+    // globalTimerRegistry.clearAll({ namespace: TimerNamespace.PLAYER })
   }
 
   /**
