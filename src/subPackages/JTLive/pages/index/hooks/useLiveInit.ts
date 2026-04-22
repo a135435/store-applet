@@ -152,11 +152,6 @@ export function useLiveInit() {
       error: playerStoreRefs.error,
     },
     isRetrying: playerRetry.isRetrying,
-    refreshCourseDetail: async (courseId: string) => {
-      // 使用轻量状态检查，避免 loadLiveDetail 全量覆写 reactive 字段导致级联 watcher 重置
-      const status = await refreshCourseStatus(courseId)
-      return { ...liveCourseDetailReactive, status } as JTLiveCourseDetail
-    },
     debug: false,
   })
 
@@ -174,6 +169,10 @@ export function useLiveInit() {
   let hasSwitchedToLivePlayback = false
   // 同步锁：防止 handlePlaybackReady 并发执行（IM 可能快速发送多条回放通知）
   let isPlaybackSwitching = false
+  // 初始化时 resolveInitParams 解析出的 state，用于恢复时以相同标识调用 API
+  // 当入口是 web course state 时，liveInfo.liveId 是后端返回的真实课程 ID，
+  // 但 API 需要用原始 state 调用才能得到正确结果
+  let resolvedInitState = ''
   // ✅ 借鉴 livecore-lite：暂离时间戳（用于恢复时判断是否需要刷新状态）
   let backgroundTimestamp: number | null = null
 
@@ -331,6 +330,7 @@ export function useLiveInit() {
     isCourseEnded.value = false
     hasEnteredRoom = false
     hasSwitchedToLivePlayback = false
+    resolvedInitState = ''
     resetBootstrapState()
   }
 
@@ -366,46 +366,51 @@ export function useLiveInit() {
   }
 
   /**
-   * 页面恢复处理
+   * 页面恢复处理（串行管线）
    *
    * @description
-   * 借鉴 livecore-lite 设计，添加状态确认机制：
-   * - 暂离时间 <5秒：信任本地 courseStatus 状态
-   * - 暂离时间 >5秒：刷新课程状态确认是否可播放
-   * - 状态确认失败：不阻断恢复流程，但记录警告
+   * 串行恢复管线，确保各阶段严格有序执行：
    *
-   * @remarks
-   * **状态刷新后的播放器/UI同步策略：**
-   * - courseStatus 变化 → businessMessage 自动更新（computed 响应式）
-   * - UI 层通过 watch(courseStatus) 自动切换显示状态（播放/暂停/结束）
-   * - 播放器状态由 useLiveRoomPage 根据 courseStatus 决定是否需要重新初始化
-   * - **不在此处触发播放器重建**：避免竞态问题，播放器恢复由 resumeWatchSessionForPageShow 处理
+   * **管线流程：**
+   * ① 暂离时间判断 → 预刷新（仅长暂离）
+   * ② 观看会话恢复（await，复用预刷新结果，不重复调 API）
+   * ③ 课程结束定时器（条件化，课程已结束则不启动）
+   * ④ IM 连接恢复
    *
-   * @version 1.1.0
+   * **优化点：**
+   * - 长暂离（>5s）：仅调一次 API，结果在外层和 Orchestrator 间共享
+   * - 短暂离（<5s）：不调 API，信任本地状态
+   * - resumeWatchSessionForPageShow 正确 await，消除竞态
+   * - startCourseEndTimer 条件化，课程已结束时不启动
+   *
+   * @version 2.0.0
    */
   async function handlePageShow(): Promise<void> {
     // ✅ 借鉴 livecore-lite：暂离时间判断
     const awayMs = backgroundTimestamp ? Date.now() - backgroundTimestamp : Infinity
     backgroundTimestamp = null
 
+    // ① 长暂离时预刷新课程状态（一次 API 调用，结果传递给 Orchestrator 复用）
+    let prefetchedStatus: CourseStatusEnum | undefined
+
     if (awayMs > RECOVERY_REFRESH_THRESHOLD_MS && liveInfo.value?.liveId) {
-      // 暂离超过 5秒，轻量刷新课程状态确认（不覆写业务数据，避免级联重置）
       try {
         console.log('[useLiveInit] 恢复前轻量刷新课程状态', {
           liveId: liveInfo.value.liveId,
+          initState: resolvedInitState || '(empty)',
           awayDuration: Math.floor(awayMs / 1000),
         })
 
-        const newStatus = await refreshCourseStatus(liveInfo.value.liveId)
+        prefetchedStatus = await refreshCourseStatus(liveInfo.value.liveId, resolvedInitState)
 
-        // 状态变化时更新
-        if (newStatus !== courseStatus.value) {
+        // 同步业务状态（courseStatus / businessMessage）
+        if (prefetchedStatus !== courseStatus.value) {
           console.log('[useLiveInit] 课程状态已变化:', {
             oldStatus: courseStatus.value,
-            newStatus,
+            newStatus: prefetchedStatus,
           })
-          courseStatus.value = newStatus
-          businessMessage.value = getJTLiveStatusMessage(newStatus, liveCourseDetailReactive)
+          courseStatus.value = prefetchedStatus
+          businessMessage.value = getJTLiveStatusMessage(prefetchedStatus, liveCourseDetailReactive)
         }
 
         // 课程结束状态同步
@@ -415,7 +420,7 @@ export function useLiveInit() {
       }
       catch (error) {
         console.warn('[useLiveInit] 恢复前刷新状态失败，信任本地状态:', error)
-        // 不阻断恢复流程，信任本地状态继续
+        // 不阻断恢复流程，Orchestrator 将信任本地状态继续
       }
     }
     else {
@@ -424,13 +429,15 @@ export function useLiveInit() {
       })
     }
 
-    // 恢复观看进度
-    resumeWatchSessionForPageShow()
+    // ② 观看会话恢复（串行等待，复用预刷新结果避免重复 API 调用）
+    const result = await resumeWatchSessionForPageShow(prefetchedStatus)
 
-    // 启动课程结束定时器
-    startCourseEndTimer()
+    // ③ 课程结束定时器（条件化：Orchestrator 检测到课程已结束时不启动）
+    if (!result?.courseEnded) {
+      startCourseEndTimer()
+    }
 
-    // 页面恢复只补观看态和被抢占后的 IM，不复用 cleanup 的离房语义。
+    // ④ IM 连接恢复
     await restoreIMForPageShow()
   }
 
@@ -497,6 +504,9 @@ export function useLiveInit() {
         endTime: extraParams?.endTime,
         state: extraParams?.state,
       })
+
+      // 存储解析后的 state，恢复时 refreshCourseStatus 需要以此标识调用 API
+      resolvedInitState = resolvedParams.state || ''
 
       console.log('[useLiveInit] 获取直播详情...')
       // bootstrap 阶段会把课程详情、房间配置、观看进度恢复字段一次性填充完成，

@@ -348,10 +348,7 @@ export function useLiveCoupon(
     couponErrorMessage.value = ''
 
     try {
-      const response = isLiveCouponMode.value
-        ? await getLiveCouponListRequest({ courseTplId: liveCourseDetailReactive.courseTplId })
-        : await getReplayCouponListRequest({ courseTplId: liveCourseDetailReactive.courseTplId })
-
+      const response =  await getLiveCouponListRequest({ courseTplId: liveCourseDetailReactive.courseTplId })
       couponList.value = Array.isArray(response) ? response as JTLiveCouponItem[] : []
     }
     catch (error) {

@@ -340,19 +340,20 @@ function syncOfficialState(officialState: any, resolvedState: string) {
 }
 
 async function checkCurrentMemberLoginBan() {
-  const currentUserInfo = socialUserStore.userInfo
-  if (normalizeRoleType(currentUserInfo?.type) !== RoleTypeEnum.Member) {
-    return false
-  }
+  // const currentUserInfo = socialUserStore.userInfo
+  // if (normalizeRoleType(currentUserInfo?.type) !== RoleTypeEnum.Member) {
+  //   return false
+  // }
 
-  try {
-    const ipInfo = await getUserIpInfo()
-    return await checkMemberLoginBan(currentUserInfo, ipInfo, true)
-  }
-  catch (error) {
-    console.warn('[useLiveBootstrap] 登录禁用校验失败，按不限制处理:', error)
-    return false
-  }
+  // try {
+  //   const ipInfo = await getUserIpInfo()
+  //   return await checkMemberLoginBan(currentUserInfo, ipInfo, true)
+  // }
+  // catch (error) {
+  //   console.warn('[useLiveBootstrap] 登录禁用校验失败，按不限制处理:', error)
+  //   return false
+  // }
+      return false
 }
 
 function resolveStateForOfficialLookup(state: string) {
@@ -892,14 +893,19 @@ export function useLiveBootstrap() {
    * - 不调用 getWatchSeconds / checkMemberLoginBan / refreshCurrentUserIfNeeded
    * - 只更新 liveCourseDetailReactive.status 和时间校准
    *
-   * @param courseId 课程 ID
+   * @param courseId 课程 ID（用于 fallback）
+   * @param state 初始化时使用的 state（可能是 web course state）
    * @returns 最新课程状态枚举值
    */
-  async function refreshCourseStatus(courseId: string): Promise<CourseStatusEnum> {
+  async function refreshCourseStatus(courseId: string, state?: string): Promise<CourseStatusEnum> {
     liveRoomConfigReactive.userId = toSafeString(socialUserStore.userInfo?.id)
     liveRoomConfigReactive.roleType = normalizeRoleType(socialUserStore.userInfo?.type)
 
-    const rawData: any = await getLiveDetail(courseId)
+    // 与 loadLiveDetail 保持一致：web course state 优先于 courseId
+    const webCourseState = isWebCourseState(state) ? toSafeString(state).trim() : ''
+    const rawData: any = webCourseState
+      ? await getLiveDetail(webCourseState)
+      : await getLiveDetail(courseId)
     const resp = rawData?.data || {}
 
     calcDiff(Number(rawData?.timestamp || Date.now()))

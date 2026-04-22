@@ -161,13 +161,14 @@ function handlePopupVisibleChange(value: boolean) {
 
 // 按钮点击
 function handleClick() {
-  if (!popupGoods.value || popupMode.value === 'down') {
+  if (!popupGoods.value) {
     handleClose()
     return
   }
 
+  // 上架模式：关闭推送弹窗，跳转商品详情
   handleClose()
-  pageContext.handleGoodsAction(popupGoods.value)
+  pageContext.openStorePopup()
 }
 </script>
 

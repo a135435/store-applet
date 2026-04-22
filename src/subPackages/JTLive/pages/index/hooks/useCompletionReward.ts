@@ -22,7 +22,6 @@
  * @param options.liveSystemVarReactive - 系统变量配置
  * @param options.liveRoomConfigReactive - 房间配置
  * @param options.liveCourseDetailReactive - 课程详情
- * @param options.flushWatchProgress - 同步观看进度函数
  *
  * @example
  * ```typescript
@@ -38,14 +37,13 @@
  *   liveSystemVarReactive,
  *   liveRoomConfigReactive,
  *   liveCourseDetailReactive,
- *   flushWatchProgress,
  * })
  * ```
  */
 
 import type { Ref } from 'vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { liveCompletion, videoCompletion } from '@/services/api/S/points'
+import { videoCompletion } from '@/services/api/S/points'
 import { CourseStatusEnum, isBusinessDataAllowed } from '@/subPackages/JTLive/types/course'
 import { RoleTypeEnum } from '@/subPackages/JTLive/types/role'
 import type { JTLiveCourseDetail, JTLiveRoomConfig, JTLiveSystemVar } from '@/subPackages/JTLive/types/room'
@@ -60,7 +58,6 @@ interface UseCompletionRewardOptions {
   liveSystemVarReactive: JTLiveSystemVar
   liveRoomConfigReactive: JTLiveRoomConfig
   liveCourseDetailReactive: JTLiveCourseDetail
-  flushWatchProgress: () => Promise<void>
 }
 
 const initRewardData = (): CompletionRewardData => ({
@@ -78,7 +75,6 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
     liveSystemVarReactive,
     liveRoomConfigReactive,
     liveCourseDetailReactive,
-    flushWatchProgress,
   } = options
 
   const showRewardPopup = ref(false)
@@ -120,6 +116,9 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
     return Math.max(0, completionThreshold.value - Number(watchedSeconds.value || 0))
   })
 
+  // 暂停时保存的剩余秒数，恢复时优先使用，避免倒计时从更早时间重启
+  let resumeRemainingSeconds = 0
+
   // 独立倒计时策略：只在阈值/状态变化时启动一次倒计时
   // 使用目标时间戳模式，让倒计时独立运行，不依赖 watchedSeconds 实时更新
   function refreshCompletionCountdown() {
@@ -128,10 +127,16 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
 
     if (isMediaCompleted.value || completionThreshold.value <= 0) {
       completionCountdownSeconds.value = 0
+      resumeRemainingSeconds = 0
       return
     }
 
-    const remaining = remainingCompletionSeconds.value
+    // 优先使用暂停时保存的值（页面恢复场景），否则从逻辑值重算
+    const remaining = resumeRemainingSeconds > 0
+      ? resumeRemainingSeconds
+      : remainingCompletionSeconds.value
+    resumeRemainingSeconds = 0
+
     if (remaining <= 0) {
       completionCountdownSeconds.value = 0
       return
@@ -146,6 +151,11 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
       },
       onFinished: () => {
         completionCountdownSeconds.value = 0
+        // 倒计时归零时直接触发奖励加载（跳过 isMediaCompleted 检查）
+        // 原因：墙钟倒计时比 watchedSeconds 先到，此时 isMediaCompleted 可能为 false
+        if (isRewardEnabled.value) {
+          void loadCompletionReward({ fromCountdownFinish: true })
+        }
       },
     })
   }
@@ -262,6 +272,19 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
     return '当前已达到完播条件，暂未获取到新的积分奖励'
   })
 
+  /**
+   * 暂停完播奖励倒计时（页面暂离时调用）
+   *
+   * @description
+   * 停止倒计时定时器，保留当前显示值，避免 UI 闪烁。
+   * 恢复时通过 refreshCompletionCountdown() 重建目标时间戳。
+   */
+  function pauseCountdown() {
+    // 保存当前剩余秒数，恢复时从此值继续，避免倒计时从逻辑值重启
+    resumeRemainingSeconds = completionCountdownSeconds.value
+    stopCompletionCountdown(false)
+  }
+
   function resetState() {
     showRewardPopup.value = false
     isRewardLoading.value = false
@@ -272,15 +295,12 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
     completionCountdownSeconds.value = 0
   }
 
-  async function loadCompletionReward(force = false) {
-    const isLiveCompletion = liveCourseDetailReactive.playType === 1
-      && liveCourseDetailReactive.hasLivePlayback !== 1
-
-    if (!isRewardEnabled.value || (!isLiveCompletion && !liveCourseDetailReactive.videoEntityId)) {
+  async function loadCompletionReward(options: { force?: boolean, fromCountdownFinish?: boolean } = {}) {
+    if (!isRewardEnabled.value || !liveCourseDetailReactive.videoEntityId) {
       return
     }
 
-    if (!isMediaCompleted.value) {
+    if (!options.fromCountdownFinish && !isMediaCompleted.value) {
       return
     }
 
@@ -294,7 +314,7 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
       return
     }
 
-    if (hasLoadedReward.value && !force) {
+    if (hasLoadedReward.value && !options.force) {
       return
     }
 
@@ -302,25 +322,10 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
     rewardErrorMessage.value = ''
 
     try {
-      if (isLiveCompletion) {
-        try {
-          await flushWatchProgress()
-        }
-        catch (error) {
-          console.warn('[useCompletionReward] 完播奖励前同步观看进度失败:', error)
-        }
-      }
-
-      const resp = isLiveCompletion
-        ? await liveCompletion({
-            liveId: liveCourseDetailReactive.id,
-            courseId: liveCourseDetailReactive.id,
-            watchTime: Math.max(0, Number(watchedSeconds.value || 0)),
-          })
-        : await videoCompletion({
-            courseId: liveCourseDetailReactive.id,
-            videoId: liveCourseDetailReactive.videoEntityId,
-          })
+      const resp = await videoCompletion({
+        courseId: liveCourseDetailReactive.id,
+        videoId: liveCourseDetailReactive.videoEntityId,
+      })
 
       if (typeof resp === 'string') {
         rewardErrorMessage.value = resp
@@ -411,5 +416,7 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
     loadCompletionReward,
     // ✅ 新增导出：倒计时刷新方法（用于页面恢复时重启倒计时）
     refreshCompletionCountdown,
+    // ✅ 新增导出：倒计时暂停方法（用于页面暂离时暂停倒计时）
+    pauseCountdown,
   }
 }

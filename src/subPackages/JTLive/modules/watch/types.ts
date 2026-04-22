@@ -155,16 +155,6 @@ export interface WatchReporterConfig {
   debug?: boolean
 }
 
-/**
- * WatchLifecycleOrchestrator 配置
- */
-export interface WatchLifecycleOrchestratorConfig {
-  /** 课程详情刷新接口 */
-  refreshCourseDetail?: (courseId: string) => Promise<JTLiveCourseDetail>
-  /** 调试模式 */
-  debug?: boolean
-}
-
 // ============================================
 // 回调接口
 // ============================================
@@ -218,4 +208,23 @@ export interface CompletionState {
   currentSeconds: number
   /** 距离完播还差多少秒 */
   remainingSeconds: number
+}
+
+// ============================================
+// Orchestrator 恢复结果
+// ============================================
+
+/**
+ * Orchestrator 恢复结果
+ *
+ * @description
+ * onShow() 的返回值，供外层判断恢复后的业务副作用：
+ * - resumed: Engine 是否成功恢复到 TRACKING 状态
+ * - courseEnded: 课程是否在恢复过程中被检测为已结束
+ */
+export interface OrchestratorResumeResult {
+  /** Engine 是否恢复到 TRACKING */
+  resumed: boolean
+  /** 课程是否已结束 */
+  courseEnded: boolean
 }

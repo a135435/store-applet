@@ -55,7 +55,7 @@ import { RoleTypeEnum } from '@/subPackages/JTLive/types/role'
 import type { JTLiveRedPacketItem } from '@/subPackages/JTLive/types/marketing'
 import type { JTLiveCourseDetail, JTLiveRoomConfig } from '@/subPackages/JTLive/types/room'
 import { useRegisteredCountdown } from '@/subPackages/JTLive/hooks/useRegisteredCountdown'
-import { TimerNamespace } from '@/subPackages/JTLive/core/utils'
+import { globalTimerRegistry, TimerNamespace, type TimerId } from '@/subPackages/JTLive/core/utils'
 
 interface UseLiveRedPacketOptions {
   courseStatus: Ref<CourseStatusEnum>
@@ -157,7 +157,7 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
   const syncedWatchSeconds = ref(0)
   const hasLoaded = ref(false)
   const hasActivatedFlow = ref(false)
-  let nextPacketTimer: ReturnType<typeof setTimeout> | null = null
+  let nextPacketTimerId: TimerId | null = null
 
   // ✅ 独立倒计时定时器（直接更新 UI 显示值，不依赖 watchedSeconds 响应式链）
   const {
@@ -355,12 +355,12 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
   })
 
   function clearNextPacketTimer() {
-    if (!nextPacketTimer) {
+    if (!nextPacketTimerId) {
       return
     }
 
-    clearTimeout(nextPacketTimer)
-    nextPacketTimer = null
+    globalTimerRegistry.clearTimeout(nextPacketTimerId)
+    nextPacketTimerId = null
   }
 
   function resetRedPacketState() {
@@ -375,6 +375,18 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
     hasActivatedFlow.value = false
     issuedPacketKeys.clear()
     presentedPacketKeys.clear()
+  }
+
+  /**
+   * 暂停红包倒计时（页面暂离时调用）
+   *
+   * @description
+   * 停止倒计时定时器和红包队列推进定时器，保留当前逻辑剩余秒数用于恢复时重建。
+   * 不重置 redPacketRemainingSeconds 为 0，避免 UI 闪烁。
+   */
+  function pauseCountdown() {
+    stopCountdown(false)
+    clearNextPacketTimer()
   }
 
   async function activateRedPacketFlow(force = false) {
@@ -564,10 +576,15 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
     }
 
     clearNextPacketTimer()
-    nextPacketTimer = setTimeout(() => {
-      nextPacketTimer = null
-      currentRedPacketIndex.value += 1
-    }, delay)
+    nextPacketTimerId = globalTimerRegistry.setTimeout(
+      TimerNamespace.ROOM,
+      () => {
+        nextPacketTimerId = null
+        currentRedPacketIndex.value += 1
+      },
+      delay,
+      'LiveRedPacket.nextPacket',
+    )
   }
 
   async function openRedPacketPopup() {
@@ -681,5 +698,6 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
     closeRedPacketPopup,
     hideRedPacketPopup,
     setRedPacketPopupVisible,
+    pauseCountdown,
   }
 }

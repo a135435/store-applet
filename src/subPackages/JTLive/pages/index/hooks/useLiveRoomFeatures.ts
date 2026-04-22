@@ -106,7 +106,6 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     liveSystemVarReactive,
     liveRoomConfigReactive,
     liveCourseDetailReactive,
-    flushWatchProgress,
   })
 
   const liveAnswer = useLiveAnswer({
@@ -515,14 +514,29 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
   }
 
   /**
+   * 统一暂停所有活动倒计时（页面暂离时调用）
+   *
+   * @description
+   * 由 useLiveRoomPage 的 onPageHide 回调统一调用，
+   * 停止红包倒计时和完播奖励倒计时，保留显示值避免 UI 闪烁。
+   * 抽奖和福袋的倒计时暂不处理（通过 watch 自动恢复）。
+   */
+  function pauseAllCountdowns() {
+    liveRedPacket.pauseCountdown()
+    completionReward.pauseCountdown()
+  }
+
+  /**
    * 统一恢复所有活动状态
    *
    * @description
    * 在页面恢复或课程切换时，统一调用各活动的恢复逻辑。
+   * 由 useLiveRoomPage 的 onPageShow 回调调用。
    * 抽奖和福袋已通过 watch 自动触发恢复，红包需要显式调用。
    */
   async function restoreAllActivities() {
     await liveRedPacket.activateRedPacketFlow(true)
+    completionReward.refreshCompletionCountdown()
   }
 
   return {
@@ -700,5 +714,6 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
       openRewardPopup()
     },
     restoreAllActivities,
+    pauseAllCountdowns,
   }
 }

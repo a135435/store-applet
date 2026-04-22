@@ -35,7 +35,6 @@
  * const session = useLiveWatchSession({
  *   playerStore,
  *   isRetrying,
- *   refreshCourseDetail,
  * })
  *
  * session.setup(courseDetail, roomConfig)
@@ -74,6 +73,8 @@ import {
   PlayerWatchGate,
   WatchSessionState,
 } from '@/subPackages/JTLive/modules/watch'
+import type { OrchestratorResumeResult } from '@/subPackages/JTLive/modules/watch'
+import { CourseStatusEnum } from '@/subPackages/JTLive/types/course'
 
 // ============================================
 // 配置接口
@@ -94,9 +95,6 @@ export interface UseLiveWatchSessionOptions {
   /** 是否正在重试（来自 usePlayerRetry） */
   isRetrying: Ref<boolean> | ComputedRef<boolean>
 
-  /** 课程详情刷新接口（用于恢复门禁） */
-  refreshCourseDetail?: (courseId: string) => Promise<JTLiveCourseDetail>
-
   /** 调试模式 */
   debug?: boolean
 }
@@ -112,7 +110,7 @@ export interface UseLiveWatchSessionOptions {
  * 借鉴 livecore-lite "Effective Watch Session" 设计，统一管理观看时长。
  */
 export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
-  const { playerStore, isRetrying, refreshCourseDetail, debug = false } = options
+  const { playerStore, isRetrying, debug = false } = options
 
   // ============================================
   // 时间校准工具
@@ -167,7 +165,6 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
 
   // 生命周期编排器 Orchestrator
   const orchestrator = new WatchLifecycleOrchestrator(engine, reporter, gate, {
-    refreshCourseDetail,
     debug,
   })
 
@@ -494,17 +491,20 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
    * @description
    * 触发 orchestrator.onShow（三阶段门禁）：
    * 1. generation 检查
-   * 2. 状态刷新
+   * 2. 状态确认（使用外部预刷新结果或信任本地状态）
    * 3. 播放器检查
+   *
+   * @param prefetchedStatus 外部已预刷新的课程状态，传给 Orchestrator 复用，避免重复 API 调用
+   * @returns 恢复结果，供外层判断课程是否已结束等业务副作用
    */
-  async function resumeForPageShow(): Promise<void> {
-    if (!courseDetail || !roomConfig || !isMemberRoom()) return
+  async function resumeForPageShow(prefetchedStatus?: CourseStatusEnum): Promise<OrchestratorResumeResult | null> {
+    if (!courseDetail || !roomConfig || !isMemberRoom()) return null
 
     if (debug) {
       console.debug('[useLiveWatchSession] 页面显示，恢复计时')
     }
 
-    await orchestrator.onShow()
+    return orchestrator.onShow(prefetchedStatus)
   }
 
   // ============================================

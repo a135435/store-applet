@@ -554,6 +554,29 @@ export class WatchSessionEngine {
     return this._data.statusConfirmed
   }
 
+  /**
+   * 确认状态有效性
+   *
+   * @description
+   * 恢复门禁通过后调用，标记状态已确认，允许恢复计时和上报。
+   * 封装 engine.data.statusConfirmed 的写操作，避免外部直接修改内部数据。
+   */
+  confirmStatus(): void {
+    this._data.statusConfirmed = true
+  }
+
+  /**
+   * 取消状态确认
+   *
+   * @description
+   * 暂离、播放器错误等场景调用，标记状态未确认，
+   * 恢复时必须重新刷新课程状态。
+   * 封装 engine.data.statusConfirmed 的写操作，避免外部直接修改内部数据。
+   */
+  unconfirmStatus(): void {
+    this._data.statusConfirmed = false
+  }
+
   // ============================================
   // 取消机制
   // ============================================

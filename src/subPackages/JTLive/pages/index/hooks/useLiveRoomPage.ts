@@ -837,8 +837,18 @@ export function useLiveRoomPage() {
     liveInfo,
     initialize,
     cleanup,
-    onPageHide: pauseForPageHide,
-    onPageShow: resumeForPageShow,
+    onPageHide: () => {
+      // ✅ 统一暂停所有活动倒计时（红包、完播奖励等）
+      features.pauseAllCountdowns()
+      // 暂停观看进度计时、记录暂离时间戳
+      pauseForPageHide()
+    },
+    onPageShow: async () => {
+      // 恢复观看进度、刷新课程状态、重启课程结束定时器、重连 IM
+      await resumeForPageShow()
+      // ✅ 恢复所有活动倒计时（基于最新 watchedSeconds 重建目标时间戳）
+      await features.restoreAllActivities()
+    },
   })
 
   return {

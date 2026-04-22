@@ -69,7 +69,7 @@ interface UseLiveRoomPageSessionOptions {
   /** 页面隐藏时暂停（如观看进度计时） */
   onPageHide?: () => void
   /** 页面显示时恢复（如观看进度计时） */
-  onPageShow?: () => void
+  onPageShow?: () => void | Promise<void>
 }
 
 /**

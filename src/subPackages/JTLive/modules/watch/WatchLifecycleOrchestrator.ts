@@ -19,7 +19,7 @@
  *
  * ## 三阶段恢复门禁
  * 1. generation 检查：确保恢复请求未被 cleanup 取消
- * 2. 状态刷新：调用 refreshCourseDetail 确认课程状态
+ * 2. 状态确认：使用外部预刷新结果或信任本地状态
  * 3. 播放器检查：通过 PlayerWatchGate 验证播放器状态
  *
  * ## 取消机制
@@ -55,7 +55,7 @@
  */
 
 import type { JTLiveCourseDetail, JTLiveRoomConfig } from '../../types/room'
-import type { WatchLifecycleOrchestratorConfig, WatchSessionData } from './types'
+import type { OrchestratorResumeResult, WatchSessionData } from './types'
 import type { PlayerError } from '../player/types'
 import { CourseStatusEnum } from '../../types/course'
 import { WatchSessionEvent, WatchSessionState } from './types'
@@ -81,7 +81,7 @@ export class WatchLifecycleOrchestrator {
   private engine: WatchSessionEngine
   private reporter: WatchReporter
   private gate: PlayerWatchGate
-  private config: WatchLifecycleOrchestratorConfig
+  private config: { debug?: boolean }
 
   /** 课程详情 */
   private courseDetail: JTLiveCourseDetail | null = null
@@ -103,7 +103,7 @@ export class WatchLifecycleOrchestrator {
     engine: WatchSessionEngine,
     reporter: WatchReporter,
     gate: PlayerWatchGate,
-    config?: WatchLifecycleOrchestratorConfig,
+    config?: { debug?: boolean },
   ) {
     this.engine = engine
     this.reporter = reporter
@@ -146,7 +146,7 @@ export class WatchLifecycleOrchestrator {
       )
 
       // 设置状态已确认
-      this.engine.data.statusConfirmed = true
+      this.engine.confirmStatus()
     }
 
     // 保存 generation
@@ -187,7 +187,7 @@ export class WatchLifecycleOrchestrator {
     // 1. 设置新 generation（取消机制）
     this.savedGeneration = this.engine.setNewGeneration()
     // onHide 后强制要求 onShow 二次确认课程状态
-    this.engine.data.statusConfirmed = false
+    this.engine.unconfirmStatus()
 
     // 2. Engine 进入 PAUSED
     this.engine.transition(WatchSessionState.PAUSED, WatchSessionEvent.APP_HIDE)
@@ -218,18 +218,24 @@ export class WatchLifecycleOrchestrator {
    * @description
    * 恢复时执行三阶段门禁检查：
    * 1. generation 检查：确保恢复请求未被 cleanup 取消
-   * 2. 状态刷新：调用 refreshCourseDetail 确认课程状态
+   * 2. 状态确认：使用外部预刷新结果或信任本地状态
    * 3. 播放器检查：通过 PlayerWatchGate 验证播放器状态
    *
-   * 任一阶段失败，阻断恢复。
+   * @param prefetchedStatus 外部已预刷新的课程状态。
+   *   - 有值：长暂离（>5s）外层已调 API，直接复用，不再重复请求
+   *   - 无值：短暂离（<5s）信任本地状态，直接确认
+   *
+   * @returns 恢复结果，供外层判断业务副作用
    */
-  async onShow(): Promise<void> {
+  async onShow(prefetchedStatus?: CourseStatusEnum): Promise<OrchestratorResumeResult> {
+    const emptyResult: OrchestratorResumeResult = { resumed: false, courseEnded: false }
+
     if (!this.courseDetail || !this.roomConfig) {
-      return
+      return emptyResult
     }
 
     if (this.config.debug) {
-      console.debug('[Orchestrator] onShow 触发')
+      console.debug('[Orchestrator] onShow 触发, prefetched:', prefetchedStatus)
     }
 
     // 阶段 1：generation 检查
@@ -240,7 +246,7 @@ export class WatchLifecycleOrchestrator {
           current: this.engine.data.currentGeneration,
         })
       }
-      return
+      return emptyResult
     }
 
     // 检查 Engine 是否可以恢复
@@ -251,55 +257,42 @@ export class WatchLifecycleOrchestrator {
           finalReported: this.engine.isFinalReported(),
         })
       }
-      return
+      return emptyResult
     }
 
-    // 阶段 2：刷新课程状态
-    try {
-      const latestDetail = await this.refreshCourseStatus()
+    // 阶段 2：状态确认
+    // 有预刷新结果 → 直接使用（外层已调 API，不重复请求）
+    // 无预刷新结果 → 信任本地状态（短暂离场景）
+    const effectiveStatus = prefetchedStatus ?? this.courseDetail.status
 
-      // 检查课程是否已结束
-      if (latestDetail && latestDetail.status !== CourseStatusEnum.success) {
-        if (this.config.debug) {
-          console.warn('[Orchestrator] 课程已结束，进入 FINALIZED')
-        }
-
-        // 先进入 PAUSED（触发片段累计）
-        if (this.engine.state === WatchSessionState.TRACKING) {
-          this.engine.transition(WatchSessionState.PAUSED, WatchSessionEvent.COURSE_NOT_STREAMING)
-        }
-
-        // 上报最后区间
-        try {
-          await this.reporter.reportInterval(this.courseDetail, this.roomConfig)
-        } catch (err) {
-          console.error('[Orchestrator] onShow 检测课程结束区间上报失败:', err)
-        }
-
-        // 再进入 FINALIZED
-        this.engine.transition(WatchSessionState.FINALIZED, WatchSessionEvent.COURSE_NOT_STREAMING)
-        await this.reporter.finalReport(this.courseDetail, this.roomConfig)
-
-        // 触发课程结束回调
-        this.onCourseEndedCallback?.()
-
-        return
-      }
-
-      // 设置状态已确认
-      this.engine.data.statusConfirmed = true
-    } catch (err) {
-      console.error('[Orchestrator] 状态刷新失败，阻断恢复:', err)
-
-      // ❌ 阻断恢复：刷新失败时不使用过时状态
-      this.engine.data.statusConfirmed = false
-
+    // 检查课程是否已结束
+    if (effectiveStatus !== CourseStatusEnum.success) {
       if (this.config.debug) {
-        console.warn('[Orchestrator] 恢复已阻断，保持 PAUSED 状态')
+        console.warn('[Orchestrator] 课程已结束，进入 FINALIZED:', effectiveStatus)
       }
 
-      return
+      // 先进入 PAUSED（触发片段累计）
+      if (this.engine.state === WatchSessionState.TRACKING) {
+        this.engine.transition(WatchSessionState.PAUSED, WatchSessionEvent.COURSE_NOT_STREAMING)
+      }
+
+      // 上报最后区间
+      try {
+        await this.reporter.reportInterval(this.courseDetail, this.roomConfig)
+      } catch (err) {
+        console.error('[Orchestrator] onShow 检测课程结束区间上报失败:', err)
+      }
+
+      // 再进入 FINALIZED
+      this.engine.transition(WatchSessionState.FINALIZED, WatchSessionEvent.COURSE_NOT_STREAMING)
+      await this.reporter.finalReport(this.courseDetail, this.roomConfig)
+
+      // 课程结束回调由 handleStateChange 统一触发，避免重复调用
+      return { resumed: false, courseEnded: true }
     }
+
+    // 确认状态有效
+    this.engine.confirmStatus()
 
     // 阶段 3：播放器状态检查
     const gateResult = await this.gate.checkCanResume()
@@ -309,7 +302,7 @@ export class WatchLifecycleOrchestrator {
       }
 
       // 保持 PAUSED 状态，等待播放器恢复
-      return
+      return emptyResult
     }
 
     // 所有检查通过，恢复计时
@@ -322,27 +315,8 @@ export class WatchLifecycleOrchestrator {
         pauseDuration: this.engine.getAccumulatedPauseSeconds(),
       })
     }
-  }
 
-  /**
-   * 刷新课程状态
-   */
-  private async refreshCourseStatus(): Promise<JTLiveCourseDetail | null> {
-    if (!this.courseDetail) {
-      return null
-    }
-
-    if (this.config.refreshCourseDetail) {
-      try {
-        const latestDetail = await this.config.refreshCourseDetail(this.courseDetail.id)
-        return latestDetail
-      } catch (err) {
-        throw err
-      }
-    }
-
-    // 如果没有提供刷新接口，返回当前详情
-    return this.courseDetail
+    return { resumed: true, courseEnded: false }
   }
 
   // ============================================
@@ -403,7 +377,7 @@ export class WatchLifecycleOrchestrator {
     this.engine.transition(WatchSessionState.PAUSED, WatchSessionEvent.PLAYER_ERROR)
 
     // 设置状态未确认
-    this.engine.data.statusConfirmed = false
+    this.engine.unconfirmStatus()
 
     if (this.config.debug) {
       console.debug('[Orchestrator] 已进入 PAUSED，禁止上报')
@@ -450,8 +424,7 @@ export class WatchLifecycleOrchestrator {
       this.engine.transition(WatchSessionState.FINALIZED, WatchSessionEvent.COURSE_ENDED)
       await this.reporter.finalReport(this.courseDetail, this.roomConfig)
 
-      this.onCourseEndedCallback?.()
-
+      // 课程结束回调由 handleStateChange 统一触发，避免重复调用
       return
     }
 
@@ -466,7 +439,7 @@ export class WatchLifecycleOrchestrator {
 
     // 3. 恢复计时
     // 设置状态已确认，允许上报
-    this.engine.data.statusConfirmed = true
+    this.engine.confirmStatus()
     this.engine.transition(WatchSessionState.TRACKING, WatchSessionEvent.PLAYER_RETRY_SUCCESS)
 
     if (this.config.debug) {

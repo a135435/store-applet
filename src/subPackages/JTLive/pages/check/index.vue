@@ -72,7 +72,7 @@ onLoad(async (options: any) => {
     await ensureCommunityToken(entryState)
 
     // ── Step 3: 会员区域限制检查 ──
-    await ensureMemberCanAccess()
+    // await ensureMemberCanAccess()
 
     // ── Step 4: 跳转到目标页面 ──
     await redirectToTarget(options)

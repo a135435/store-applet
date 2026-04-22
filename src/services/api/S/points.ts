@@ -10,8 +10,7 @@ const enum PointEnums {
     completePointTask = '/applet/live/completePointTask',
     getMallAppId = '/systemConfig/getMallAppId',
     pageMemberPointRecords = "/applet/mall/pageMemberPointRecords", // 积分获取明细
-    videoCompletion = '/applet/videoCompletion',
-    liveCompletion = '/applet/liveCompletion'
+    videoCompletion = '/applet/videoCompletion'
 }
 const systemStore = useSystemStoreWithoutSetup()
 
@@ -214,23 +213,6 @@ interface VideoCompletionParams{
 export function videoCompletion(params:VideoCompletionParams){
     return JRequest.post<VideoCompletionRewardResp | string>({
         url: sPlatformUrl(PointEnums.videoCompletion),
-        params:{
-            data:{
-                ...params
-            }
-        },
-    });
-}
-
-interface LiveCompletionParams{
-    liveId:string,
-    watchTime:number,
-    courseId?: string
-}
-
-export function liveCompletion(params:LiveCompletionParams){
-    return JRequest.post<VideoCompletionRewardResp | string>({
-        url: sPlatformUrl(PointEnums.liveCompletion),
         params:{
             data:{
                 ...params
