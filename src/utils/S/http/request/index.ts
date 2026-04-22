@@ -4,6 +4,7 @@ import { isObject, isArray, isNullOrUnDef } from "@/utils/S/isUtils";
 import { getBasicPlatformPrefix } from "@/utils/S/urlUtils";
 import type { RequestConfig } from "./type";
 import { encryption } from "@/utils/S/crypto";
+import { handleRequestFail } from "@/utils/http/handleRequestFail";
 //重写响应的key
 const tranfromKeyMap = {
   "request-no": "request-No",
@@ -141,7 +142,7 @@ export class Request {
           }
         },
         fail: (err) => {
-          reject(err);
+          reject(handleRequestFail(err));
         },
       });
     });

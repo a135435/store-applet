@@ -1,4 +1,5 @@
 import {createStorage} from "../cache/storage.js"
+import {handleRequestFail} from "../../http/handleRequestFail.ts"
 const baseUrlStorage = createStorage({key:"BASE_URL"})
 
 export class Request{
@@ -45,7 +46,7 @@ export class Request{
 					else resolve(res)
 				},
 				fail:(err)=>{
-					reject(err)
+					reject(handleRequestFail(err))
 				}																		
 			})	
 		})
