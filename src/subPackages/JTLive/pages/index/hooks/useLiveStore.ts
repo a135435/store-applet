@@ -1192,10 +1192,17 @@ export function useLiveStore(
         return
       }
 
-      // 推荐接口偶发返回脏数据时，兜底要求“接口或商品列表”至少一方明确标记为推荐。
+      // 推荐接口偶发返回脏数据时，兜底要求”接口或商品列表”至少一方明确标记为推荐。
+      // 注意：商品列表的 isRecommend 由前端同步维护（handleRecommendProductChange），
+      // 可能在取消推荐后被标记为 0，此时即使 API 返回旧数据也不应展示。
       const isApiRecommend = toNumber(recommendFromApi?.isRecommend) === 1
       const isListRecommend = toNumber(matchedGoods.isRecommend) === 1
       if (!isApiRecommend && !isListRecommend) {
+        clearRecommendGoodsState()
+        return
+      }
+      // 防御：商品列表中明确标记为非推荐（前端已同步取消推荐），即使 API 返回旧数据也忽略
+      if (toNumber(matchedGoods.isRecommend) === 0) {
         clearRecommendGoodsState()
         return
       }
@@ -1384,8 +1391,59 @@ export function useLiveStore(
     scheduleGoodsReload()
   }
 
-  function handleRecommendProductChange() {
+  function handleRecommendProductChange(eventData?: ProductEventPayload) {
+    // 从消息中提取商品数据，判断是"设置推荐"还是"取消推荐"
+    const payload = eventData?.data || {}
+    const mergedPayload = mergeGoodsPayload(payload)
+    const isRecommendFlag = mergedPayload.isRecommend
+    const productId = eventData?.productId || resolveGoodsId(mergedPayload)
+
+    // 明确取消推荐（isRecommend 不是 1）：直接清除推荐状态，不从 API 重新加载
+    if (productId && isRecommendFlag != null && toNumber(isRecommendFlag) !== 1) {
+      if (resolveGoodsId(recommendGoods.value) === productId) {
+        clearRecommendGoodsState()
+      }
+      // 同步更新商品列表中的 isRecommend 状态
+      syncGoodsRecommendFlag(productId, 0)
+      return
+    }
+
+    // 设置新推荐时，先清除其他商品的推荐标记（保证同时只有一个推荐商品）
+    if (productId && toNumber(isRecommendFlag) === 1) {
+      clearAllRecommendFlags()
+      syncGoodsRecommendFlag(productId, 1)
+    }
+
     scheduleGoodsReload({ refreshRecommend: true })
+  }
+
+  // 清除商品列表中所有商品的推荐标记
+  function clearAllRecommendFlags() {
+    const clearFlags = (list: LiveGoodsItem[]) => {
+      return list.map(item =>
+        toNumber(item.isRecommend) === 1
+          ? { ...item, isRecommend: 0 }
+          : item,
+      )
+    }
+    allGoodsList.value = clearFlags(allGoodsList.value)
+    goodsList.value = clearFlags(goodsList.value)
+  }
+
+  // 同步商品列表中指定商品的 isRecommend 标记
+  function syncGoodsRecommendFlag(productId: string, isRecommend: number) {
+    const updateGoods = (list: LiveGoodsItem[]) => {
+      const index = list.findIndex(item => resolveGoodsId(item) === productId)
+      if (index !== -1) {
+        const nextList = [...list]
+        nextList[index] = { ...nextList[index], isRecommend }
+        return nextList
+      }
+      return list
+    }
+
+    allGoodsList.value = updateGoods(allGoodsList.value)
+    goodsList.value = updateGoods(goodsList.value)
   }
 
   function handleProductUp(eventData?: ProductEventPayload) {

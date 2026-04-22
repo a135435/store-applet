@@ -170,6 +170,7 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
   // 延迟绑定：livePointsNotice 在 liveRedPacket 之后创建，
   // 但 ensureCompletionReward 是异步回调，执行时已绑定完毕
   let markRewardAsPresented: (() => void) | null = null
+  let dismissPointsNotices: (() => void) | null = null
 
   const liveRedPacket = useLiveRedPacket({
     courseStatus,
@@ -237,6 +238,7 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
 
   // 延迟绑定积分通知抑制方法
   markRewardAsPresented = livePointsNotice.markRewardAsPresented
+  dismissPointsNotices = livePointsNotice.dismissPointsNotice
 
   const lotteryPopupBlocked = computed(() => {
     return liveStore.showStorePopup.value
@@ -543,6 +545,23 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     await liveRedPacket.activateRedPacketFlow(true)
     completionReward.refreshCompletionCountdown()
   }
+
+  /**
+   * hbType=1 完播红包预抑制：红包出现时预先抑制积分通知，
+   * 避免积分通知在红包倒计时归零前提前弹出。
+   */
+  watch(
+    () => liveRedPacket.currentRedPacket.value?.hbType === 1,
+    (isCompletionRedPacket) => {
+      if (isCompletionRedPacket) {
+        // 预先抑制下一次奖励数据触发的积分通知
+        markRewardAsPresented?.()
+        // 清除已入队但尚未展示的积分通知
+        dismissPointsNotices?.()
+      }
+    },
+    { immediate: true },
+  )
 
   return {
     showProductEntry: liveStore.showProductEntry,

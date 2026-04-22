@@ -212,10 +212,10 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
     }
 
     // 已完播后，只有”奖励加载中”或”加载失败可重试”才保留入口；
-    // 如果接口已明确返回 0 积分，则隐藏空入口。
+    // 已领取（奖励值 > 0）或接口返回 0 积分时隐藏入口。
     if (isMediaCompleted.value) {
       if (hasRewardValue.value) {
-        return true
+        return false
       }
 
       if (isRewardLoading.value || !hasLoadedReward.value) {

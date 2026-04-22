@@ -250,11 +250,7 @@ export class WatchReporter {
       // 上报成功，生成下次上报间隔
       const currentInterval = this.config.reportIntervalSeconds
       this.config.reportIntervalSeconds = this.generateNextInterval()
-        本次间隔: `${currentInterval}s`,
-        下次间隔: `${this.config.reportIntervalSeconds}s`,
-        上报时长: `${clampedDuration}s`,
-        累计有效秒: newLastReported,
-      })
+
 
       if (this.config.debug) {
       }
@@ -490,11 +486,6 @@ export class WatchReporter {
     this.config.reportIntervalMin = Math.max(1, min)
     this.config.reportIntervalMax = Math.max(this.config.reportIntervalMin + 1, max)
     this.config.reportIntervalSeconds = this.generateNextInterval()
-
-      min: `${this.config.reportIntervalMin}s`,
-      max: `${this.config.reportIntervalMax}s`,
-      首次间隔: `${this.config.reportIntervalSeconds}s`,
-    })
   }
 
   /**

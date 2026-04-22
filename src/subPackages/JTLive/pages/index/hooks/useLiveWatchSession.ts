@@ -301,6 +301,7 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
 
         // 3. 诊断日志：每 30 秒输出一次进度（不受 debug 控制）
         if (tickCount % 30 === 0) {
+          console.info('[useLiveWatchSession] tick 诊断:', {
             已观看: `${watchedSeconds.value}s`,
             区间累计: `${intervalSeconds}s`,
             下次上报: `${targetInterval}s`,
