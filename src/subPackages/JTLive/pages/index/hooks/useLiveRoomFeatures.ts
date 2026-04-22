@@ -50,6 +50,7 @@ import { useLiveCheckIn } from './useLiveCheckIn'
 import { useCompletionReward } from './useCompletionReward'
 import { useLiveCoupon } from './useLiveCoupon'
 import { useLiveLottery } from './useLiveLottery'
+import { useLiveActivityRedPacket } from './useLiveActivityRedPacket'
 import { useLivePointsNotice } from './useLivePointsNotice'
 import { useLiveRedPacket } from './useLiveRedPacket'
 import { useLiveStore } from './useLiveStore'
@@ -247,6 +248,12 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     liveRoomConfigReactive,
     liveCourseDetailReactive,
     courseStatus,
+  })
+
+  const liveActivityRedPacket = useLiveActivityRedPacket({
+    courseStatus,
+    liveRoomConfigReactive,
+    liveCourseDetailReactive,
   })
 
   watch(
@@ -636,6 +643,10 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     rewardData: completionReward.rewardData,
     isRewardLoading: completionReward.isRewardLoading,
     showRewardPopup: completionReward.showRewardPopup,
+    showActivityRedPacketEntry: liveActivityRedPacket.showActivityRedPacketEntry,
+    activityRedPacketEntryLabel: liveActivityRedPacket.activityRedPacketEntryLabel,
+    isActivityRedPacketLoading: liveActivityRedPacket.isActivityRedPacketLoading,
+    isActivityRedPacketGrabbing: liveActivityRedPacket.isActivityRedPacketGrabbing,
     openStorePopup,
     closeStorePopup: liveStore.closeStorePopup,
     clearStorePopupDetailGoods: liveStore.clearStorePopupDetailGoods,
@@ -688,6 +699,7 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     handleSubmitWelfarePrize: liveWelfare.submitWelfarePrize,
     handleLoadWelfareWinners: liveWelfare.loadWelfareWinnerList,
     openAnswerPopup,
+    handleGrabActivityRedPacket: liveActivityRedPacket.grabActivityRedPacket,
     handleAnswerPopupVisibleChange: (value: boolean) => {
       if (!value) {
         liveAnswer.closeAnswerPopup()

@@ -184,6 +184,8 @@ const initCourseDetail: JTLiveCourseDetail = {
   studioOperateInfoId: '',
   studioOperateInfoDTO: null,
   shareId: '',
+  activityId: '',
+  campPeriodId: '',
   courseTplId: '',
   exclusiveLinkUrl: '',
   imGroupId: '',
@@ -789,6 +791,8 @@ export function useLiveBootstrap() {
     liveCourseDetailReactive.studioOperateInfoId = toSafeString(resp.studioOperateInfoId)
     liveCourseDetailReactive.studioOperateInfoDTO = normalizeManagementInfo(resp.studioOperateInfoDTO)
     liveCourseDetailReactive.shareId = toSafeString(resp.shareId)
+    liveCourseDetailReactive.activityId = toSafeString(resp.activityId)
+    liveCourseDetailReactive.campPeriodId = toSafeString(resp.campPeriodId || resp.periodId)
     // 身份标识字段：仅在后端返回有效值时覆盖，防止回放接口返回空值导致功能入口丢失
     const newCourseTplId = toSafeString(resp.courseTplId)
     if (newCourseTplId) {

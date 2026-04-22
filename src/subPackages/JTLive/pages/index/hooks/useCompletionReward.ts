@@ -44,6 +44,7 @@
 import type { Ref } from 'vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { PointRuleTypeEnum, videoCompletion } from '@/services/api/S/points'
+import { firstFinishRecordCourse } from '@/services/api/S/stream'
 import { CourseStatusEnum, isBusinessDataAllowed } from '@/subPackages/JTLive/types/course'
 import { RoleTypeEnum } from '@/subPackages/JTLive/types/role'
 import type { JTLiveCourseDetail, JTLiveRoomConfig, JTLiveSystemVar } from '@/subPackages/JTLive/types/room'
@@ -82,6 +83,7 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
   const rewardErrorMessage = ref('')
   const rewardData = ref<CompletionRewardData>(initRewardData())
   const hasLoadedReward = ref(false)
+  let hasReportedFirstFinish = false
 
   // ✅ 独立倒计时定时器（不依赖 watchedSeconds 的事件驱动更新）
   const {
@@ -291,8 +293,39 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
     rewardErrorMessage.value = ''
     rewardData.value = initRewardData()
     hasLoadedReward.value = false
+    hasReportedFirstFinish = false
     stopCompletionCountdown()
     completionCountdownSeconds.value = 0
+  }
+
+  async function reportFirstFinishIfNeeded() {
+    if (hasReportedFirstFinish) {
+      return
+    }
+
+    if (!isMediaCompleted.value || liveCourseDetailReactive.playType !== 0) {
+      return
+    }
+
+    const firstFinishStatus = liveCourseDetailReactive.courseFirstFinishStatus
+    if (firstFinishStatus === true || firstFinishStatus === 'true') {
+      hasReportedFirstFinish = true
+      return
+    }
+
+    if (!liveCourseDetailReactive.id) {
+      return
+    }
+
+    try {
+      // 录播首次完播标记：用于后续时间线与业务开关判定，避免重复触发。
+      await firstFinishRecordCourse(liveCourseDetailReactive.id)
+      hasReportedFirstFinish = true
+      liveCourseDetailReactive.courseFirstFinishStatus = true
+    }
+    catch (error) {
+      console.warn('[useCompletionReward] 首次完播标记上报失败:', error)
+    }
   }
 
   async function loadCompletionReward(options: { force?: boolean, fromCountdownFinish?: boolean } = {}) {
@@ -394,6 +427,7 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
     (completed) => {
       // 当前会话内从未完播进入完播时触发积分领取
       if (completed) {
+        void reportFirstFinishIfNeeded()
         void loadCompletionReward()
       }
     },

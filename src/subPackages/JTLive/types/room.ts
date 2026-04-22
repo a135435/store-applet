@@ -116,6 +116,8 @@ export interface JTLiveCourseDetail {
   studioOperateInfoId: string
   studioOperateInfoDTO: JTLiveManagementInfo | null
   shareId: string
+  activityId: string
+  campPeriodId: string
   courseTplId: string
   exclusiveLinkUrl: string
   imGroupId: string

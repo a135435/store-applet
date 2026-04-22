@@ -403,6 +403,7 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
 
     const userInfo = userStore.userInfo as Record<string, any> | null
     const rawFirstWatchReward = userInfo?.isFirstWatchReward
+    // 首次观看奖励仅请求一次 NEW_REGISTER 视图，后续走普通红包列表。
     return Number(rawFirstWatchReward ?? 1) === 0
   }
 
@@ -418,6 +419,7 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
       return
     }
 
+    // 同步写回用户态，避免当前会话内重复走首次观看奖励分支。
     userStore.setUserInfo({
       ...userInfo,
       isFirstWatchReward: 1,
@@ -566,6 +568,7 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
           return
         }
 
+        // hbType=3 对齐参考链路：通过 videoCompletion 触发首次观看积分发放。
         await videoCompletion({
           courseId: liveCourseDetailReactive.id,
           videoId: liveCourseDetailReactive.videoEntityId,

@@ -13,11 +13,14 @@
  * - show: boolean - 控制弹窗显示/隐藏
  * - showShare: boolean - 是否显示分享按钮
  * - showDesc: boolean - 是否显示介绍按钮
+ * - showActivity: boolean - 是否显示活动红包按钮
  * - descLabel: string - 介绍按钮的文字
+ * - activityLabel: string - 活动红包按钮文字
  *
  * @emits
  * - update:show: (value: boolean) - 更新显示状态
  * - emitBtn: (type: 'share' | 'desc') - 选择功能
+ * - emitBtn: (type: 'share' | 'desc' | 'activity') - 选择功能
  *
  * @features
  * - 微信分享：使用 open-type="share" 调用原生分享
@@ -72,6 +75,15 @@
           <text>{{ descLabel }}</text>
         </view>
 
+        <view
+          v-if="showActivity"
+          class="more-popup__action"
+          @tap="handleSelect('activity')"
+        >
+          <image class="more-popup__icon" :src="activityIcon" mode="aspectFit" />
+          <text>{{ activityLabel }}</text>
+        </view>
+
         </view>
     </view>
   </van-popup>
@@ -80,22 +92,27 @@
 <script setup lang="ts">
 import descIcon from '@/subPackages/JTLive/assets/image/stream/desc.png'
 import shareIcon from '@/static/images/stream/share.png'
+import redPacketIcon from '@/static/images/opt/countdownhb.png'
 
 interface Props {
   show: boolean
   showShare: boolean
   showDesc: boolean
+  showActivity: boolean
   descLabel: string
+  activityLabel: string
 }
 
 defineProps<Props>()
 
 const emit = defineEmits<{
   'update:show': [value: boolean]
-  emitBtn: [value: 'share' | 'desc']
+  emitBtn: [value: 'share' | 'desc' | 'activity']
 }>()
 
-function handleSelect(type: 'share' | 'desc') {
+const activityIcon = redPacketIcon
+
+function handleSelect(type: 'share' | 'desc' | 'activity') {
   emit('update:show', false)
   emit('emitBtn', type)
 }

@@ -185,7 +185,9 @@
         :show="showMorePanel && showMoreDockEntry"
         :show-share="showShareEntry"
         :show-desc="showDescEntry"
+        :show-activity="showActivityRedPacketEntry"
         :desc-label="descLabel"
+        :activity-label="activityRedPacketEntryLabel"
         @update:show="toggleMorePanel"
         @emitBtn="handleMoreAction"
       />
@@ -312,6 +314,8 @@ const {
 
 const {
   showRedPacketEntry,
+  showActivityRedPacketEntry,
+  activityRedPacketEntryLabel,
   showProductEntry,
   productEntryLeft,
   showCouponEntry,
@@ -337,6 +341,7 @@ const {
   showRewardPopup,
   openStorePopup,
   openAnswerPopup,
+  handleGrabActivityRedPacket,
   handleSystemPopupVisibleChange,
 } = pageContext
 
@@ -549,10 +554,13 @@ function handleOpenAnswer() {
   runWithMorePanelClosed(openAnswerPopup)
 }
 
-function handleMoreAction(type: 'share' | 'desc') {
+function handleMoreAction(type: 'share' | 'desc' | 'activity') {
   switch (type) {
     case 'desc':
       showDescPopup.value = true
+      break
+    case 'activity':
+      void handleGrabActivityRedPacket()
       break
     default:
       break
