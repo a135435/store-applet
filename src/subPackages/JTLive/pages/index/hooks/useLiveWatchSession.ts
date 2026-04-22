@@ -65,7 +65,8 @@ import { CacheConfig } from '@/utils/S/cache/config'
 import { useLocalTimeCalibration } from '@/subPackages/JTLive/hooks/useLocalTimeCalibration'
 import { RoleTypeEnum } from '@/subPackages/JTLive/types/role'
 import type { JTLiveCourseDetail, JTLiveRoomConfig } from '@/subPackages/JTLive/types/room'
-import type { PlayerError, PlayerStatus } from '@/subPackages/JTLive/modules/player/types'
+import type { PlayerError } from '@/subPackages/JTLive/modules/player/types'
+import { PlayerStatus } from '@/subPackages/JTLive/modules/player/types'
 import {
   WatchSessionEngine,
   WatchReporter,
@@ -75,6 +76,7 @@ import {
 } from '@/subPackages/JTLive/modules/watch'
 import type { OrchestratorResumeResult } from '@/subPackages/JTLive/modules/watch'
 import { CourseStatusEnum } from '@/subPackages/JTLive/types/course'
+import { globalTimerRegistry, TimerNamespace } from '@/subPackages/JTLive/core/utils'
 
 // ============================================
 // 配置接口
@@ -142,6 +144,11 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
   let hasPersistedCompletion = false
   let lastKnownPosition = 0
 
+  // tick 定时器 ID
+  let tickTimerId: ReturnType<typeof globalTimerRegistry.setInterval> | null = null
+  // tick 计数器（用于诊断日志节流）
+  let tickCount = 0
+
   // ============================================
   // 核心模块实例
   // ============================================
@@ -156,9 +163,11 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
     debug,
   })
 
-  // 上报器 Reporter
+  // 上报器 Reporter（min/max 由 setupIntervalConfig 在 setup 阶段设置）
   const reporter = new WatchReporter(engine, {
     reportIntervalSeconds: 30,
+    reportIntervalMin: 0,
+    reportIntervalMax: 0,
     maxDurationSeconds: 600,
     debug,
   })
@@ -249,6 +258,77 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
   }
 
   // ============================================
+  // tick 定时器（周期性驱动区间上报）
+  // ============================================
+
+  /**
+   * 启动 tick 定时器
+   *
+   * @description
+   * 每秒执行一次 tick：
+   * 1. 更新 watchedSeconds + 同步缓存 + 完播判断
+   * 2. 检查是否达到上报间隔，触发区间上报
+   */
+  function startTick(): void {
+    if (tickTimerId !== null) return
+
+    if (debug) {
+      console.debug('[useLiveWatchSession] 启动 tick 定时器')
+    }
+
+    tickTimerId = globalTimerRegistry.setInterval(
+      TimerNamespace.ROOM,
+      () => {
+        // 仅 TRACKING 状态下执行
+        if (engine.state !== WatchSessionState.TRACKING) return
+        if (!courseDetail || !roomConfig || !isMemberRoom()) return
+
+        tickCount++
+
+        // 1. 更新 watchedSeconds + 同步缓存 + 完播判断
+        watchedSeconds.value = engine.getEffectiveWatchSeconds()
+        syncProgressCacheToReporter()
+        syncCompletionState()
+
+        // 2. 检查是否达到上报间隔
+        const intervalSeconds = engine.getIntervalSeconds()
+        const targetInterval = reporter.config.reportIntervalSeconds
+        if (intervalSeconds >= targetInterval) {
+          // 异步上报，不阻塞 tick
+          reporter.reportInterval(courseDetail, roomConfig).catch((err) => {
+            console.error('[useLiveWatchSession] tick 区间上报失败:', err)
+          })
+        }
+
+        // 3. 诊断日志：每 30 秒输出一次进度（不受 debug 控制）
+        if (tickCount % 30 === 0) {
+          console.info('[useLiveWatchSession] tick 进度:', {
+            已观看: `${watchedSeconds.value}s`,
+            区间累计: `${intervalSeconds}s`,
+            下次上报: `${targetInterval}s`,
+            状态: engine.state,
+          })
+        }
+      },
+      1000,
+    )
+  }
+
+  /**
+   * 停止 tick 定时器
+   */
+  function stopTick(): void {
+    if (tickTimerId !== null) {
+      globalTimerRegistry.clearInterval(tickTimerId)
+      tickTimerId = null
+
+      if (debug) {
+        console.debug('[useLiveWatchSession] 停止 tick 定时器')
+      }
+    }
+  }
+
+  // ============================================
   // 状态变化监听
   // ============================================
 
@@ -256,17 +336,24 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
    * 注册 Engine 状态变化回调
    */
   engine.onStateChange((newState, oldState, event, data) => {
-    if (debug) {
-      console.debug('[useLiveWatchSession] 状态变化:', {
-        from: oldState,
-        to: newState,
-        event,
-        effectiveSeconds: engine.getEffectiveWatchSeconds(),
-      })
-    }
+    console.info('[useLiveWatchSession] 状态变化:', {
+      from: oldState,
+      to: newState,
+      event,
+      effectiveSeconds: engine.getEffectiveWatchSeconds(),
+    })
 
     // 更新 watchedSeconds
     watchedSeconds.value = engine.getEffectiveWatchSeconds()
+
+    // 根据状态自动启停 tick 定时器
+    if (newState === WatchSessionState.TRACKING) {
+      console.info('[useLiveWatchSession] 启动 tick (状态=TRACKING)')
+      startTick()
+    }
+    else if (newState === WatchSessionState.PAUSED || newState === WatchSessionState.FINALIZED) {
+      stopTick()
+    }
 
     // 同步缓存
     if (newState === WatchSessionState.TRACKING) {
@@ -288,24 +375,37 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
 
   /**
    * 监听播放器状态变化
-   * - PLAYING → 触发 onPlayerPlay
-   * - 非 PLAYING → 触发 onPlayerPause
+   *
+   * 简化策略：仅「会弹窗的错误」暂停计时，LOADING/缓冲等状态不影响计时。
+   * - PLAYING → 触发 onPlayerPlay（恢复/首次计时）
+   * - ERROR + 需弹窗（FATAL / FORCE_RELOAD）→ 触发 onPlayerPause
+   * - ERROR + 可自恢复（IGNORE / RETRY）→ 忽略
+   * - 其他状态（LOADING/IDLE/PAUSED）→ 忽略，保持当前计时状态
    */
   watch(
     () => playerStore.playState.value,
     (newState) => {
-      // 仅在 TRACKING 或 PAUSED 状态下响应
+      // FINALIZED 状态不再响应
       if (engine.state === WatchSessionState.FINALIZED) {
         return
       }
 
-      // 播放器 PLAYING 且不在重试中 → 尝试恢复计时
+      // ERROR 状态 → 仅需弹窗的错误暂停（与错误弹窗显示条件一致）
+      if (newState === PlayerStatus.ERROR) {
+        const error = playerStore.error.value
+        if (error && (gate.isFatalError(error) || gate.isForceReloadError(error))) {
+          console.info('[useLiveWatchSession] watcher: 需弹窗的错误，暂停计时')
+          orchestrator.onPlayerPause()
+        }
+        return
+      }
+
+      // PLAYING 且不在重试中 → 恢复计时
       if (gate.canTrackSignal()) {
         orchestrator.onPlayerPlay()
       }
-      else {
-        orchestrator.onPlayerPause()
-      }
+
+      // 其他状态（LOADING/IDLE/PAUSED）→ 不做处理，保持当前计时状态
     },
   )
 
@@ -371,19 +471,18 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
    */
   async function handlePlay(): Promise<void> {
     if (!courseDetail || !roomConfig || !isMemberRoom()) {
-      if (debug) {
-        console.warn('[useLiveWatchSession] handlePlay 被跳过:', {
-          noCourseDetail: !courseDetail,
-          noRoomConfig: !roomConfig,
-          notMemberRoom: !isMemberRoom(),
-        })
-      }
+      console.warn('[useLiveWatchSession] handlePlay 被跳过:', {
+        noCourseDetail: !courseDetail,
+        noRoomConfig: !roomConfig,
+        notMemberRoom: !isMemberRoom(),
+      })
       return
     }
 
-    if (debug) {
-      console.debug('[useLiveWatchSession] handlePlay 触发')
-    }
+    console.info('[useLiveWatchSession] handlePlay 触发:', {
+      engineState: engine.state,
+      initReported: engine.isInitReported(),
+    })
 
     // 初始播放上报（幂等，仅首次播放时上报）
     if (!engine.isInitReported()) {
@@ -515,15 +614,24 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
    * 播放器错误
    *
    * @description
-   * Engine 进入 PAUSED + 禁止上报。
+   * 仅「会弹出错误弹窗的错误」才暂停计时：
+   * - FATAL 策略（致命错误：解码失败等）
+   * - FORCE_RELOAD 策略（强制刷新：bufferSeekOverHole 等）
+   * 其他错误（IGNORE/SHIELD/RETRY）由播放器自动恢复，不影响计时。
    */
   function onPlayerError(error: any): void {
     if (!courseDetail || !roomConfig) return
 
-    if (debug) {
-      console.debug('[useLiveWatchSession] 播放器错误:', error.errMsg || error.message)
+    // 与错误弹窗显示条件一致：FATAL || FORCE_RELOAD
+    const needsPause = gate.isFatalError(error) || gate.isForceReloadError(error)
+    if (!needsPause) {
+      if (debug) {
+        console.debug('[useLiveWatchSession] 可自恢复错误，忽略:', error.errMsg || error.message)
+      }
+      return
     }
 
+    console.info('[useLiveWatchSession] 需弹窗的错误，暂停计时:', error.errMsg || error.message)
     orchestrator.onPlayerError(error)
   }
 
@@ -561,9 +669,25 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
   // ============================================
 
   /**
-   * 刷新进度缓存（强制）
+   * 刷新进度缓存（强制）+ 网络上报
+   *
+   * @description
+   * 先强制网络上报当前观看进度，再同步本地缓存。
+   * 用于奖励领取前确保服务端有最新观看时长数据。
+   * 使用 forceReportProgress 跳过状态/间隔/阈值检查，确保上报执行。
+   * 上报失败不阻断后续流程（降级继续）。
    */
   async function flush(): Promise<void> {
+    // 强制网络上报当前观看进度
+    if (courseDetail && roomConfig && isMemberRoom()) {
+      try {
+        await reporter.forceReportProgress(courseDetail, roomConfig)
+      }
+      catch (err) {
+        console.warn('[useLiveWatchSession] flush 进度上报失败，降级继续:', err)
+      }
+    }
+    // 同步本地缓存
     syncProgressCacheToReporter(true)
   }
 
@@ -581,6 +705,8 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
       console.debug('[useLiveWatchSession] 开始清理')
     }
 
+    stopTick()
+    tickCount = 0
     await orchestrator.cleanup()
 
     // 清空内部状态
@@ -601,6 +727,8 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
    * 重置状态
    */
   function reset(): void {
+    stopTick()
+    tickCount = 0
     engine.reset()
     reporter.reset()
     gate.getDebugInfo() // 保持 Gate 状态
@@ -646,6 +774,7 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
   // ============================================
 
   onUnmounted(() => {
+    stopTick()
     if (debug) {
       console.debug('[useLiveWatchSession] Hook 卸载')
     }

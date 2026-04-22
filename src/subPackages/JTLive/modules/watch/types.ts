@@ -147,8 +147,12 @@ export interface WatchSessionEngineConfig {
  * WatchReporter 配置
  */
 export interface WatchReporterConfig {
-  /** 上报间隔秒数 */
+  /** 上报间隔秒数（由 min/max 动态生成，每次上报后更新） */
   reportIntervalSeconds: number
+  /** 区间上报最小间隔（秒） */
+  reportIntervalMin: number
+  /** 区间上报最大间隔（秒） */
+  reportIntervalMax: number
   /** 单次上报最大时长秒数（默认600，对应 intervalTime） */
   maxDurationSeconds: number
   /** 调试模式 */

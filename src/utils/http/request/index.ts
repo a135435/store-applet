@@ -163,7 +163,6 @@ export class Request {
                 });
               }
             }
-            console.log('url', url);
             switch (realResponse.code) {
               case "200":
                 if(requestConfig.isReturnRawResponse){

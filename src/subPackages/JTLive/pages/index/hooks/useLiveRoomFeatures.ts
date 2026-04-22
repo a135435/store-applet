@@ -107,6 +107,7 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     liveSystemVarReactive,
     liveRoomConfigReactive,
     liveCourseDetailReactive,
+    flushWatchProgress,
   })
 
   const liveAnswer = useLiveAnswer({
@@ -166,6 +167,10 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
       || showWelfarePopupBridge.value
   })
 
+  // 延迟绑定：livePointsNotice 在 liveRedPacket 之后创建，
+  // 但 ensureCompletionReward 是异步回调，执行时已绑定完毕
+  let markRewardAsPresented: (() => void) | null = null
+
   const liveRedPacket = useLiveRedPacket({
     courseStatus,
     isCourseEnded,
@@ -175,6 +180,8 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     liveCourseDetailReactive,
     flushWatchProgress,
     ensureCompletionReward: async () => {
+      // 先标记抑制积分通知，避免红包弹窗和积分弹窗同时出现
+      markRewardAsPresented?.()
       await completionReward.loadCompletionReward()
     },
   })
@@ -227,6 +234,9 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     liveCourseDetailReactive,
     showState: showPointsNoticeBridge,
   })
+
+  // 延迟绑定积分通知抑制方法
+  markRewardAsPresented = livePointsNotice.markRewardAsPresented
 
   const lotteryPopupBlocked = computed(() => {
     return liveStore.showStorePopup.value

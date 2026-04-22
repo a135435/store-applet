@@ -39,6 +39,7 @@ import { createCacheStorage } from '@/utils/cache/storage'
 import { CacheConfig } from '@/utils/S/cache/config'
 import { useUserStoreWithoutSetup } from '@/stores/S/user'
 import { useLocalTimeCalibration } from '@/subPackages/JTLive/hooks/useLocalTimeCalibration'
+import { getRandomValByRange } from '@/utils/S/commonUtils'
 import { WatchSessionState } from './types'
 import { WatchSessionEngine } from './WatchSessionEngine'
 
@@ -91,6 +92,8 @@ export class WatchReporter {
     this.engine = engine
     this.config = config || {
       reportIntervalSeconds: 30,
+      reportIntervalMin: 0,
+      reportIntervalMax: 0,
       maxDurationSeconds: 600,
       debug: false,
     }
@@ -265,9 +268,19 @@ export class WatchReporter {
       const newLastReported = this.engine.data.lastReportedEffectiveSeconds + clampedDuration
       this.engine.data.lastReportedEffectiveSeconds = newLastReported
 
+      // 上报成功，生成下次上报间隔
+      const currentInterval = this.config.reportIntervalSeconds
+      this.config.reportIntervalSeconds = this.generateNextInterval()
+      console.info('[WatchReporter] 区间上报成功:', {
+        本次间隔: `${currentInterval}s`,
+        下次间隔: `${this.config.reportIntervalSeconds}s`,
+        上报时长: `${clampedDuration}s`,
+        累计有效秒: newLastReported,
+      })
+
       if (this.config.debug) {
-        console.debug('[WatchReporter] 区间上报成功，更新 lastReported:', {
-          previousLastReported: this.engine.data.lastReportedEffectiveSeconds - clampedDuration,
+        console.debug('[WatchReporter] 更新 lastReported:', {
+          previousLastReported: newLastReported - clampedDuration,
           addedDuration: clampedDuration,
           newLastReported,
           remainingInterval: this.engine.getEffectiveWatchSeconds() - newLastReported,
@@ -390,6 +403,85 @@ export class WatchReporter {
   }
 
   // ============================================
+  // 强制上报（奖励领取前使用）
+  // ============================================
+
+  /**
+   * 强制上报当前观看进度
+   *
+   * @description
+   * 用于奖励领取前确保服务端有最新观看时长数据。
+   * 跳过 reportInterval 的状态检查、间隔检查、阈值检查，
+   * 仅保留上报锁防止并发。
+   *
+   * 与 reportInterval 的区别：
+   * - 不检查 engine state（TRACKING/PAUSED 均可）
+   * - 不检查 statusConfirmed
+   * - 不检查 intervalSeconds 阈值
+   * - 不更新 reportIntervalSeconds（不影响周期上报节奏）
+   *
+   * @param courseDetail 课程详情
+   * @param roomConfig 房间配置
+   */
+  async forceReportProgress(
+    courseDetail: JTLiveCourseDetail,
+    roomConfig: JTLiveRoomConfig,
+  ): Promise<void> {
+    // 1. 已最终上报则跳过（会话已结束，无需再报）
+    if (this.engine.isFinalReported()) {
+      return
+    }
+
+    // 2. 检查上报锁（防止并发）
+    if (this.isReporting) {
+      await this.waitForReportComplete()
+    }
+
+    // 3. 计算上报时长
+    const effectiveWatchSeconds = this.engine.getEffectiveWatchSeconds()
+    const lastReported = this.engine.data.lastReportedEffectiveSeconds
+    const durationTime = Math.max(0, effectiveWatchSeconds - lastReported)
+
+    // 无新增进度则跳过（服务端已有最新数据）
+    if (durationTime <= 0) {
+      return
+    }
+
+    // 4. 截断并组包
+    const clampedDuration = this.clampDuration(durationTime)
+
+    const params = this.buildReportParams(
+      courseDetail,
+      roomConfig,
+      clampedDuration,
+      effectiveWatchSeconds,
+      VideoProcessPlayFlagEnum.ongoing,
+    )
+
+    // 5. 执行上报
+    this.isReporting = true
+
+    try {
+      await postVideoProcess(params)
+
+      // 更新已上报秒数
+      this.engine.data.lastReportedEffectiveSeconds = lastReported + clampedDuration
+
+      console.info('[WatchReporter] 强制上报成功（奖励领取前）:', {
+        上报时长: `${clampedDuration}s`,
+        累计有效秒: effectiveWatchSeconds,
+      })
+    }
+    catch (err) {
+      console.error('[WatchReporter] 强制上报失败:', err)
+      throw err
+    }
+    finally {
+      this.isReporting = false
+    }
+  }
+
+  // ============================================
   // 时长截断
   // ============================================
 
@@ -415,6 +507,47 @@ export class WatchReporter {
       return maxDuration
     }
     return duration
+  }
+
+  // ============================================
+  // 动态间隔管理
+  // ============================================
+
+  /**
+   * 初始化上报间隔配置
+   *
+   * @description
+   * 从 roomConfig 的 min/max 设置上报间隔范围，并生成首次间隔。
+   * 输出初始化日志（不受 debug 控制）。
+   *
+   * @param min 最小间隔（秒）
+   * @param max 最大间隔（秒）
+   */
+  setupIntervalConfig(min: number, max: number): void {
+    this.config.reportIntervalMin = Math.max(1, min)
+    this.config.reportIntervalMax = Math.max(this.config.reportIntervalMin + 1, max)
+    this.config.reportIntervalSeconds = this.generateNextInterval()
+
+    console.info('[WatchReporter] 上报间隔配置:', {
+      min: `${this.config.reportIntervalMin}s`,
+      max: `${this.config.reportIntervalMax}s`,
+      首次间隔: `${this.config.reportIntervalSeconds}s`,
+    })
+  }
+
+  /**
+   * 生成下一次上报间隔
+   *
+   * @description
+   * 使用 min/max 范围内的随机值作为下次上报间隔。
+   *
+   * @returns 随机间隔秒数
+   */
+  private generateNextInterval(): number {
+    const min = this.config.reportIntervalMin
+    const max = this.config.reportIntervalMax
+    if (min <= 0 || max <= 0) return 30
+    return getRandomValByRange(min, max)
   }
 
   // ============================================
@@ -545,9 +678,10 @@ export class WatchReporter {
     this.lastPersistedProgressSeconds = null
     this.lastPersistedVideoCode = ''
     this.hasPendingProgressCacheWrite = false
+    this.config.reportIntervalSeconds = this.generateNextInterval()
 
     if (this.config.debug) {
-      console.debug('[WatchReporter] 已重置')
+      console.debug('[WatchReporter] 已重置, 下次间隔:', `${this.config.reportIntervalSeconds}s`)
     }
   }
 }

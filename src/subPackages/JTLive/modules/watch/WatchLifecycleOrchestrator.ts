@@ -134,8 +134,11 @@ export class WatchLifecycleOrchestrator {
     // 初始化 Engine
     this.engine.setup()
 
-    // 设置上报间隔和最大时长
-    this.reporter.config.reportIntervalSeconds = Math.max(1, roomConfig.ongoingTimeSecond || 30)
+    // 设置上报间隔（min/max → 动态生成首次间隔）和最大时长
+    this.reporter.setupIntervalConfig(
+      roomConfig.ongoingTimeSecondMin || 30,
+      roomConfig.ongoingTimeSecondMax || 60,
+    )
     this.reporter.config.maxDurationSeconds = Math.max(60, roomConfig.intervalTime || 600)
 
     // 如果课程状态为 success，开始计时
@@ -152,13 +155,13 @@ export class WatchLifecycleOrchestrator {
     // 保存 generation
     this.savedGeneration = this.engine.data.currentGeneration
 
-    if (this.config.debug) {
-      console.debug('[Orchestrator] setup 完成:', {
-        sessionId: this.engine.data.sessionId,
-        generation: this.savedGeneration,
-        state: this.engine.state,
-      })
-    }
+    console.info('[Orchestrator] setup 完成:', {
+      courseStatus: courseDetail.status,
+      playType: courseDetail.playType,
+      hasLivePlayback: courseDetail.hasLivePlayback,
+      engineState: this.engine.state,
+      sessionId: this.engine.data.sessionId,
+    })
   }
 
   // ============================================
@@ -327,25 +330,34 @@ export class WatchLifecycleOrchestrator {
    * 播放器开始播放
    */
   onPlayerPlay(): void {
-    // 仅在 PAUSED 状态下响应
-    if (this.engine.state === WatchSessionState.PAUSED) {
+    const currentState = this.engine.state
+
+    console.info('[Orchestrator] onPlayerPlay 触发:', {
+      currentState,
+      statusConfirmed: this.engine.isStatusConfirmed(),
+    })
+
+    // IDLE → TRACKING：首次播放（回放/录播场景，setup 未自动进入 TRACKING）
+    if (currentState === WatchSessionState.IDLE) {
+      this.engine.transition(WatchSessionState.TRACKING, WatchSessionEvent.PLAYER_PLAYING)
+      this.engine.confirmStatus()
+      console.info('[Orchestrator] IDLE → TRACKING 完成, tick 应启动')
+      return
+    }
+
+    // PAUSED → TRACKING：恢复播放
+    if (currentState === WatchSessionState.PAUSED) {
       // 检查状态是否已确认
       if (!this.engine.isStatusConfirmed()) {
-        if (this.config.debug) {
-          console.warn('[Orchestrator] 状态未确认，忽略 play 事件')
-        }
+        console.warn('[Orchestrator] PAUSED 但状态未确认，忽略 play 事件')
         return
       }
 
-      // 检查播放器门禁
-      if (!this.gate.canTrackSignal()) {
-        if (this.config.debug) {
-          console.warn('[Orchestrator] 播放器状态不可计时，忽略 play 事件')
-        }
-        return
-      }
+      // 注意：不再做 gate.canTrackSignal() 二次检查
+      // 调用方（watcher / handlePlay）已做过门禁检查，二次检查在播放器状态快速变化时引入竞态
 
       this.engine.transition(WatchSessionState.TRACKING, WatchSessionEvent.PLAYER_PLAYING)
+      console.info('[Orchestrator] PAUSED → TRACKING 完成')
     }
   }
 

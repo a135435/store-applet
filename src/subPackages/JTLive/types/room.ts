@@ -39,6 +39,10 @@ export interface JTLiveRoomConfig {
   displayProgress: 0 | 1
   enablePause: 0 | 1
   ongoingTimeSecond: number
+  /** 区间上报最小间隔（秒） */
+  ongoingTimeSecondMin: number
+  /** 区间上报最大间隔（秒） */
+  ongoingTimeSecondMax: number
   periodPercent: number
   isLiveCycle: 0 | 1
   intervalTime: number
@@ -122,6 +126,8 @@ export interface JTLiveCourseDetail {
   exclusiveLinkUrl: string
   imGroupId: string
   isMute: boolean
+  /** 是否全体禁言 */
+  isAllMute: boolean
   isCloudStream: boolean
   questionTriggerSeconds: number
   completionTime: number

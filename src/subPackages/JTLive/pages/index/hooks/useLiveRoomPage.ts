@@ -85,6 +85,7 @@ export function useLiveRoomPage() {
     pauseForPageHide,
     resumeForPageShow,
     handlePlayerErrorForWatchSession,
+    handlePlayerRetrySuccessForWatchSession,
   } = useLiveInit()
 
   const features = useLiveRoomFeatures({
@@ -802,6 +803,9 @@ export function useLiveRoomPage() {
       retryKey.value = 0
       console.log('[useLiveRoomPage] retryKey 已重置为 0')
 
+      // ⭐ 通知观看时长系统恢复计时（确认状态 + 恢复 TRACKING）
+      await handlePlayerRetrySuccessForWatchSession()
+
       hideLoading()
       console.log('[useLiveRoomPage] ✅ 刷新播放成功')
     }
@@ -809,6 +813,7 @@ export function useLiveRoomPage() {
       // 二次兜底：超时但收到过真实播放信号时，判定为恢复成功
       if (hasRecentPlaybackSignal()) {
         retryKey.value = 0 // 兜底成功也重置
+        await handlePlayerRetrySuccessForWatchSession().catch(() => {})
         hideLoading()
         console.warn('[useLiveRoomPage] refresh timeout fallback: detected playback signal, treat as success')
         return
@@ -818,6 +823,7 @@ export function useLiveRoomPage() {
         && playerStore.playState === PlayerStatus.PLAYING
         && lastPlaybackErrorAt.value <= refreshStartAt) {
         retryKey.value = 0 // 兜底成功也重置
+        await handlePlayerRetrySuccessForWatchSession().catch(() => {})
         hideLoading()
         console.warn('[useLiveRoomPage] refresh timeout fallback: MP PLAYING without new errors, treat as success')
         return

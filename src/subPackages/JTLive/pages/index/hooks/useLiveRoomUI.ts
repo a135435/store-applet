@@ -212,7 +212,7 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
       return '请先登录后评论'
     }
 
-    if (commentStore.isGlobalMuted) {
+    if (commentStore.isGlobalMuted || liveCourseDetailReactive.isAllMute) {
       return '当前全员禁言中'
     }
 
@@ -237,7 +237,7 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
       return true
     }
 
-    return commentStore.isGlobalMuted
+    return commentStore.isGlobalMuted || liveCourseDetailReactive.isAllMute
       || !canInteract(liveCourseDetailReactive.isMute || commentStore.isSelfMuted)
   })
 

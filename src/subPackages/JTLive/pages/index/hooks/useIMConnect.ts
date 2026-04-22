@@ -39,6 +39,7 @@ import { IMEvents, InteractionEvents, LiveEvents, ProductEvents, RoomEvents } fr
 import { CommentTypeEnum, isCommentMessage, isControlMessage } from '@/subPackages/JTLive/modules/im/constants/comment'
 import { IMLiveInstance } from '@/subPackages/JTLive/modules/im/legacy/useIMComment'
 import { useCommentStore } from '@/subPackages/JTLive/modules/im/stores/comment'
+import type { JTLiveCourseDetail } from '@/subPackages/JTLive/types/room'
 import type { CommentItem } from '@/subPackages/JTLive/modules/im/types'
 import { MessageDispatcher } from '@/subPackages/JTLive/modules/im/core/message-dispatcher'
 import {
@@ -64,6 +65,8 @@ export interface IMConnectConfig {
   playEndTime: string
   /** 直播类型：0=录播，1=直播；当前 JTLive 正常场景为 1 */
   liveType: 0 | 1
+  /** 课程详情响应式对象（用于 IM 事件同步禁言状态） */
+  liveCourseDetailReactive?: JTLiveCourseDetail
 }
 
 /**
@@ -573,24 +576,39 @@ export function useIMConnect() {
         resolveDeleteTargetIds(message).forEach(removeCommentByAnyId)
         if (isCurrentUserTarget(message)) {
           commentStore.setSelfMuted(true)
+          if (lastConfig?.liveCourseDetailReactive) {
+            lastConfig.liveCourseDetailReactive.isMute = true
+          }
         }
         break
       case CommentTypeEnum.block:
         if (isCurrentUserTarget(message)) {
           commentStore.setSelfMuted(true)
+          if (lastConfig?.liveCourseDetailReactive) {
+            lastConfig.liveCourseDetailReactive.isMute = true
+          }
         }
         break
       case CommentTypeEnum.relieveMute:
         if (isCurrentUserTarget(message)) {
           commentStore.setSelfMuted(false)
+          if (lastConfig?.liveCourseDetailReactive) {
+            lastConfig.liveCourseDetailReactive.isMute = false
+          }
         }
         break
       case CommentTypeEnum.muteAll:
         commentStore.setGlobalMuted(true)
+        if (lastConfig?.liveCourseDetailReactive) {
+          lastConfig.liveCourseDetailReactive.isAllMute = true
+        }
         eventBus.emit(RoomEvents.ROOM_MUTE_ALL, { muteAll: true })
         break
       case CommentTypeEnum.relieveMuteAll:
         commentStore.setGlobalMuted(false)
+        if (lastConfig?.liveCourseDetailReactive) {
+          lastConfig.liveCourseDetailReactive.isAllMute = false
+        }
         eventBus.emit(RoomEvents.ROOM_UNMUTE_ALL)
         break
       case CommentTypeEnum.kickOff:

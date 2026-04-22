@@ -343,6 +343,13 @@ export function useLivePointsNotice(options: UseLivePointsNoticeOptions) {
         return
       }
 
+      // 被标记为抑制（如 hbType=1 完播红包已通过红包弹窗展示）
+      if (_suppressNextReward) {
+        _suppressNextReward = false
+        processedRewardKeys.add(rewardKey)
+        return
+      }
+
       processedRewardKeys.add(rewardKey)
 
       const pendingNotices = createNoticeQueue(normalizedRewardData)
@@ -368,6 +375,30 @@ export function useLivePointsNotice(options: UseLivePointsNoticeOptions) {
     { immediate: true },
   )
 
+  /**
+   * 标记当前奖励数据为已展示，跳过积分通知弹窗。
+   *
+   * @description
+   * 用于 hbType=1 完播红包场景：红包弹窗已展示奖励信息，
+   * 无需再弹积分通知弹窗。必须在 ensureCompletionReward 之前调用，
+   * 利用 Vue watch 异步刷新机制，标记会先于 watch 触发生效。
+   */
+  function markRewardAsPresented(): void {
+    const scopeKey = rewardScopeKey.value
+    if (!scopeKey || !hasLoadedReward.value) {
+      // 奖励尚未加载，标记后续加载的数据
+      _suppressNextReward = true
+      return
+    }
+
+    const normalizedRewardData = normalizeRewardData(rewardData.value)
+    const rewardKey = createRewardKey(scopeKey, normalizedRewardData)
+    processedRewardKeys.add(rewardKey)
+  }
+
+  /** 标记：抑制下一次奖励数据加载触发的积分通知 */
+  let _suppressNextReward = false
+
   return {
     showPointsNotice,
     currentPointsNotice,
@@ -375,5 +406,6 @@ export function useLivePointsNotice(options: UseLivePointsNoticeOptions) {
     dismissPointsNotice,
     hidePointsNotice,
     setPointsNoticeVisible,
+    markRewardAsPresented,
   }
 }

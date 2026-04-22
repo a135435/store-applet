@@ -638,6 +638,7 @@ export function useLiveInit() {
       imGroupId: detail.imGroupId,
       playEndTime: detail.playEndTime,
       liveType: detail.playType,
+      liveCourseDetailReactive,
     })
 
     console.log('[useLiveInit] 进入直播间...')
@@ -869,7 +870,7 @@ export function useLiveInit() {
       throw new Error('当前直播间未开启评论')
     }
 
-    if (commentStore.isGlobalMuted) {
+    if (commentStore.isGlobalMuted || liveCourseDetailReactive.isAllMute) {
       throw new Error('当前全员禁言中')
     }
 

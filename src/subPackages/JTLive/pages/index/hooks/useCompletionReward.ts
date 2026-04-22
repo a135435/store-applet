@@ -59,6 +59,8 @@ interface UseCompletionRewardOptions {
   liveSystemVarReactive: JTLiveSystemVar
   liveRoomConfigReactive: JTLiveRoomConfig
   liveCourseDetailReactive: JTLiveCourseDetail
+  /** 上报观看进度函数（领取前先确保服务端有最新时长数据） */
+  flushWatchProgress?: () => Promise<void>
 }
 
 const initRewardData = (): CompletionRewardData => ({
@@ -76,6 +78,7 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
     liveSystemVarReactive,
     liveRoomConfigReactive,
     liveCourseDetailReactive,
+    flushWatchProgress,
   } = options
 
   const showRewardPopup = ref(false)
@@ -355,6 +358,18 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
     rewardErrorMessage.value = ''
 
     try {
+      // 领取前先上报观看进度，等待服务端处理后领取
+      if (flushWatchProgress) {
+        try {
+          await flushWatchProgress()
+          // 等待服务端处理上报数据
+          await new Promise(resolve => setTimeout(resolve, 2000))
+        }
+        catch (error) {
+          console.warn('[useCompletionReward] 观看进度上报失败，降级继续:', error)
+        }
+      }
+
       const resp = await videoCompletion({
         courseId: liveCourseDetailReactive.id,
         videoId: liveCourseDetailReactive.videoEntityId,

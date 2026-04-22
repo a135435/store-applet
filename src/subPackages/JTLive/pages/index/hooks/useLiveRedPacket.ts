@@ -539,6 +539,22 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
     }
   }
 
+  /**
+   * 上报观看进度并等待服务端处理完成，再执行领取操作。
+   * 上报失败不阻断领取流程（降级继续）。
+   */
+  async function flushAndWait(): Promise<void> {
+    try {
+      await flushWatchProgress()
+    }
+    catch (error) {
+      console.warn('[useLiveRedPacket] 观看进度上报失败，降级继续:', error)
+      return
+    }
+    // 等待服务端处理上报数据
+    await new Promise(resolve => setTimeout(resolve, 2000))
+  }
+
   async function issueCurrentRedPacket(packet: JTLiveRedPacketItem, packetKey: string) {
     if (issuedPacketKeys.has(packetKey)) {
       return
@@ -559,6 +575,7 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
 
     try {
       if (packet.hbType === 1) {
+        await flushAndWait()
         await ensureCompletionReward()
         return
       }
@@ -567,6 +584,8 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
         if (!liveCourseDetailReactive.videoEntityId) {
           return
         }
+
+        await flushAndWait()
 
         // hbType=3 对齐参考链路：通过 videoCompletion 触发首次观看积分发放。
         await videoCompletion({
@@ -578,12 +597,7 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
       }
 
       if (packet.hbType === 2 || Number(packet.tplLevelId || 0) > 0) {
-        try {
-          await flushWatchProgress()
-        }
-        catch (error) {
-          console.warn('[useLiveRedPacket] 红包发放前同步观看进度失败:', error)
-        }
+        await flushAndWait()
 
         await receiveTimeHbRequestPost({
           data: {

@@ -143,6 +143,8 @@ const initRoomConfig: JTLiveRoomConfig = {
   enablePause: 0,
   randomPauseTime: 0,
   ongoingTimeSecond: 40,
+  ongoingTimeSecondMin: 30,
+  ongoingTimeSecondMax: 60,
   periodPercent: 100,
   isLiveCycle: 0,
   intervalTime: 600,
@@ -190,6 +192,7 @@ const initCourseDetail: JTLiveCourseDetail = {
   exclusiveLinkUrl: '',
   imGroupId: '',
   isMute: false,
+  isAllMute: false,
   isCloudStream: false,
   questionTriggerSeconds: 0,
   completionTime: 0,
@@ -461,6 +464,8 @@ export function useLiveBootstrap() {
       liveSystemVarReactive.ongoingUpdateTimeMin,
       liveSystemVarReactive.ongoingUpdateTimeMax,
     )
+    liveRoomConfigReactive.ongoingTimeSecondMin = liveSystemVarReactive.ongoingUpdateTimeMin
+    liveRoomConfigReactive.ongoingTimeSecondMax = liveSystemVarReactive.ongoingUpdateTimeMax
   }
 
   /**
@@ -804,6 +809,7 @@ export function useLiveBootstrap() {
       liveCourseDetailReactive.imGroupId = newImGroupId
     }
     liveCourseDetailReactive.isMute = !!resp.isMute
+    liveCourseDetailReactive.isAllMute = !!resp.isAllMute
     liveCourseDetailReactive.isCloudStream = !!resp.isCloudStream
     liveCourseDetailReactive.questionTriggerSeconds = resolveQuestionTriggerSeconds(resp)
     liveCourseDetailReactive.completionTime = Number(resp.completionTime || 0)

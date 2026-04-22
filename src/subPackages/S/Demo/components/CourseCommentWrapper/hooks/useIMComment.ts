@@ -83,7 +83,7 @@ export class IMLiveInstance extends IMSDK {
         })
         this.on(IMLiveEventEnum.SUCCEED_GROUP,()=>{
             console.log("登录成功并加入群聊"); 
-            this.initImSendComment()
+            // this.initImSendComment()
             this.getMessageList()
         })
         this.on(IMLiveEventEnum.NET_STATE_CHANGE,(event)=>{
