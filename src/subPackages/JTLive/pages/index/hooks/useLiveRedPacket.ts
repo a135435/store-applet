@@ -48,6 +48,8 @@
 import type { Ref } from 'vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { hbCountdownRequestPost, receiveTimeHbRequestPost } from '@/services/api/S/stream'
+import { PointRuleTypeEnum, videoCompletion } from '@/services/api/S/points'
+import { useUserStoreWithoutSetup } from '@/stores/S/user'
 import { useEventBus } from '@/subPackages/JTLive/core/event/bus'
 import { InteractionEvents } from '@/subPackages/JTLive/core/event/types'
 import { CourseStatusEnum, isBusinessDataAllowed } from '@/subPackages/JTLive/types/course'
@@ -126,14 +128,9 @@ function normalizeRedPacketList(list: any[]) {
     // 过滤条件：
     // 1. isAvailability=1（可领取）
     // 2. 有奖励值（money/point/completePoint > 0）
-    // 3. hbType !== 1（排除完播奖励，完播奖励由 useCompletionReward 独立处理）
-    .filter((item) => {
-      if (item.hbType === 1) {
-        console.debug('[useLiveRedPacket] 排除完播奖励红包，hbReceiveTime:', item.hbReceiveTime)
-        return false
-      }
-      return item.isAvailability === 1 && hasReward(item)
-    })
+    // 说明：保留 hbType=1，和外部参考项目的红包类型约定保持一致，
+    // 避免完播红包在红包队列阶段被提前过滤。
+    .filter(item => item.isAvailability === 1 && hasReward(item))
     .sort((prev, next) => prev.hbReceiveTime - next.hbReceiveTime)
 }
 
@@ -148,6 +145,7 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
     flushWatchProgress,
     ensureCompletionReward,
   } = options
+  const userStore = useUserStoreWithoutSetup()
 
   const showRedPacketPopup = ref(false)
   const isRedPacketLoading = ref(false)
@@ -171,6 +169,8 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
 
   const issuedPacketKeys = new Set<string>()
   const presentedPacketKeys = new Set<string>()
+  let hasRequestedNewRegisterViewType = false
+  let hasTriggeredCompletionFallbackRefresh = false
 
   // EventBus 监听红包推送消息
   const eventBus = useEventBus()
@@ -223,6 +223,18 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
       normalizeNumber(syncedWatchSeconds.value),
       normalizeNumber(watchedSeconds.value),
     )
+  })
+
+  const completionThreshold = computed(() => {
+    if (!liveCourseDetailReactive.id) {
+      return 0
+    }
+
+    if (liveCourseDetailReactive.playType === 1) {
+      return Math.max(0, Number(liveCourseDetailReactive.completionTime || 0))
+    }
+
+    return Math.max(0, Math.ceil(liveCourseDetailReactive.duration * (liveRoomConfigReactive.periodPercent / 100)))
   })
 
   // ✅ 独立计算剩余秒数（用于判断红包是否可发放）
@@ -375,6 +387,41 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
     hasActivatedFlow.value = false
     issuedPacketKeys.clear()
     presentedPacketKeys.clear()
+    hasRequestedNewRegisterViewType = false
+    hasTriggeredCompletionFallbackRefresh = false
+  }
+
+  function shouldRequestNewRegisterViewType() {
+    if (hasRequestedNewRegisterViewType) {
+      return false
+    }
+
+    const isMember = liveRoomConfigReactive.roleType === RoleTypeEnum.Member
+    if (!isMember) {
+      return false
+    }
+
+    const userInfo = userStore.userInfo as Record<string, any> | null
+    const rawFirstWatchReward = userInfo?.isFirstWatchReward
+    return Number(rawFirstWatchReward ?? 1) === 0
+  }
+
+  function markFirstWatchRewardRequested() {
+    hasRequestedNewRegisterViewType = true
+
+    const userInfo = userStore.userInfo as Record<string, any> | null
+    if (!userInfo) {
+      return
+    }
+
+    if (Number(userInfo.isFirstWatchReward ?? 1) !== 0) {
+      return
+    }
+
+    userStore.setUserInfo({
+      ...userInfo,
+      isFirstWatchReward: 1,
+    })
   }
 
   /**
@@ -424,12 +471,18 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
 
     try {
       const playType = Number(liveCourseDetailReactive.playType || 0) === 0 ? 0 : 1
+      const shouldUseNewRegisterViewType = shouldRequestNewRegisterViewType()
       const response: any = await hbCountdownRequestPost({
         data: {
           courseId: liveCourseDetailReactive.id,
           playType,
+          ...(shouldUseNewRegisterViewType ? { viewType: PointRuleTypeEnum.NEW_REGISTER } : {}),
         },
       })
+
+      if (shouldUseNewRegisterViewType) {
+        markFirstWatchRewardRequested()
+      }
 
       syncedWatchSeconds.value = Math.max(
         normalizeNumber(response?.watchTime),
@@ -505,6 +558,19 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
     try {
       if (packet.hbType === 1) {
         await ensureCompletionReward()
+        return
+      }
+
+      if (packet.hbType === 3) {
+        if (!liveCourseDetailReactive.videoEntityId) {
+          return
+        }
+
+        await videoCompletion({
+          courseId: liveCourseDetailReactive.id,
+          videoId: liveCourseDetailReactive.videoEntityId,
+          type: PointRuleTypeEnum.NEW_REGISTER,
+        })
         return
       }
 
@@ -645,6 +711,26 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
     ],
     () => {
       resetRedPacketState()
+    },
+    { immediate: true },
+  )
+
+  watch(
+    () => ([
+      currentWatchSeconds.value,
+      completionThreshold.value,
+      isRedPacketEnabled.value,
+    ] as const),
+    ([watchSecondsValue, threshold, enabled]) => {
+      if (!enabled || threshold <= 0 || hasTriggeredCompletionFallbackRefresh) {
+        return
+      }
+
+      // 参考链路：完播后 +300 秒做一次兜底刷新，防止弱网场景遗漏红包状态同步。
+      if (watchSecondsValue >= threshold + 300) {
+        hasTriggeredCompletionFallbackRefresh = true
+        void loadRedPacketList(true)
+      }
     },
     { immediate: true },
   )

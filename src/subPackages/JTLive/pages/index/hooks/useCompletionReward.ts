@@ -43,7 +43,7 @@
 
 import type { Ref } from 'vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { videoCompletion } from '@/services/api/S/points'
+import { PointRuleTypeEnum, videoCompletion } from '@/services/api/S/points'
 import { CourseStatusEnum, isBusinessDataAllowed } from '@/subPackages/JTLive/types/course'
 import { RoleTypeEnum } from '@/subPackages/JTLive/types/role'
 import type { JTLiveCourseDetail, JTLiveRoomConfig, JTLiveSystemVar } from '@/subPackages/JTLive/types/room'
@@ -325,6 +325,7 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
       const resp = await videoCompletion({
         courseId: liveCourseDetailReactive.id,
         videoId: liveCourseDetailReactive.videoEntityId,
+        type: PointRuleTypeEnum.EVERYDAY_COMPLETION,
       })
 
       if (typeof resp === 'string') {

@@ -50,13 +50,20 @@
  */
 
 import type { Ref } from 'vue'
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { useEventBus } from '@/subPackages/JTLive/core/event/bus'
+import { InteractionEvents } from '@/subPackages/JTLive/core/event/types'
 import { TimerNamespace } from '@/subPackages/JTLive/core/utils'
 import { useRegisteredCountdown } from '@/subPackages/JTLive/hooks/useRegisteredCountdown'
 import type { JTLiveCourseDetail } from '@/subPackages/JTLive/types/room'
 import type { CompletionRewardData } from '@/subPackages/JTLive/types/reward'
 import { JTLivePointsNoticeType } from '@/subPackages/JTLive/types/marketing'
 import type { JTLivePointsNoticeItem } from '@/subPackages/JTLive/types/marketing'
+import {
+  collectInteractionPayloadSources,
+  pickNumberFromSources,
+  pickStringFromSources,
+} from './interactionPayload'
 
 interface UseLivePointsNoticeOptions {
   rewardData: Ref<CompletionRewardData>
@@ -129,9 +136,11 @@ export function useLivePointsNotice(options: UseLivePointsNoticeOptions) {
     showState,
   } = options
 
+  const eventBus = useEventBus()
   const showPointsNotice = showState ?? ref(false)
   const noticeQueue = ref<JTLivePointsNoticeItem[]>([])
   const processedRewardKeys = new Set<string>()
+  const processedPointEventKeys = new Set<string>()
   const {
     setRegisteredTimeout,
     clearRegisteredTimeout,
@@ -192,6 +201,7 @@ export function useLivePointsNotice(options: UseLivePointsNoticeOptions) {
     showPointsNotice.value = false
     noticeQueue.value = []
     processedRewardKeys.clear()
+    processedPointEventKeys.clear()
   }
 
   function dismissPointsNotice() {
@@ -201,12 +211,23 @@ export function useLivePointsNotice(options: UseLivePointsNoticeOptions) {
   }
 
   function closePointsNotice() {
-    dismissPointsNotice()
+    clearOpenTimer()
+    showPointsNotice.value = false
+
+    // 关闭仅消费当前提示，保留后续队列继续展示，避免多奖励被一次性清空。
+    if (noticeQueue.value.length > 0) {
+      noticeQueue.value = noticeQueue.value.slice(1)
+    }
+
+    // 当前提示关闭后，如果还有待展示项，按原有延时策略继续弹出下一条。
+    if (noticeQueue.value.length > 0) {
+      scheduleOpenNotice()
+    }
   }
 
   function setPointsNoticeVisible(value: boolean) {
     if (!value) {
-      dismissPointsNotice()
+      closePointsNotice()
       return
     }
 
@@ -217,6 +238,84 @@ export function useLivePointsNotice(options: UseLivePointsNoticeOptions) {
     clearOpenTimer()
     showPointsNotice.value = false
   }
+
+  function resolveNoticeTypeFromRuleType(ruleType: string, continuousDay: number): JTLivePointsNoticeType {
+    const normalized = String(ruleType || '').toUpperCase()
+    if (normalized.includes('NEW_REGISTER') || normalized.includes('FIRST_WATCH')) {
+      return JTLivePointsNoticeType.FirstTimeViewing
+    }
+
+    if (normalized === 'DAY' || normalized.includes('CONTINUOUS') || continuousDay > 0) {
+      return JTLivePointsNoticeType.ContinuousCompletion
+    }
+
+    return JTLivePointsNoticeType.Completion
+  }
+
+  function buildNoticeByType(type: JTLivePointsNoticeType, points: number, continuousDay: number): JTLivePointsNoticeItem {
+    if (type === JTLivePointsNoticeType.FirstTimeViewing) {
+      return {
+        type,
+        label: '首次观看礼',
+        description: '积分已到账，可在个人中心或商城查看',
+        points,
+      }
+    }
+
+    if (type === JTLivePointsNoticeType.ContinuousCompletion) {
+      return {
+        type,
+        label: `连续完播 ${continuousDay || 0} 天`,
+        description: '连续完播奖励已到账，可在个人中心或商城查看',
+        points,
+      }
+    }
+
+    return {
+      type,
+      label: '今日完播',
+      description: '完播积分已到账，可在个人中心或商城查看',
+      points,
+    }
+  }
+
+  function handlePointsChangeEvent(event: unknown) {
+    const payload = (event as { data?: unknown } | undefined)?.data
+    const sources = collectInteractionPayloadSources(payload)
+    if (!sources.length) {
+      return
+    }
+
+    const points = Number(pickNumberFromSources(sources, ['points', 'point', 'integral']) || 0)
+    if (points <= 0) {
+      return
+    }
+
+    const continuousDay = Number(pickNumberFromSources(sources, ['continuousCompletionDay', 'dayNumber', 'completeDay']) || 0)
+    const ruleType = pickStringFromSources(sources, ['ruleType', 'pointRuleType']) || ''
+    const eventKey = [
+      rewardScopeKey.value,
+      ruleType,
+      points,
+      continuousDay,
+      pickStringFromSources(sources, ['messageID', 'id', 'imCommentId']) || '',
+    ].join('_')
+
+    if (processedPointEventKeys.has(eventKey)) {
+      return
+    }
+    processedPointEventKeys.add(eventKey)
+
+    const noticeType = resolveNoticeTypeFromRuleType(ruleType, continuousDay)
+    noticeQueue.value = [...noticeQueue.value, buildNoticeByType(noticeType, points, continuousDay)]
+    scheduleOpenNotice()
+  }
+
+  eventBus.on(InteractionEvents.POINTS_CHANGE, handlePointsChangeEvent)
+
+  onBeforeUnmount(() => {
+    eventBus.off(InteractionEvents.POINTS_CHANGE, handlePointsChangeEvent)
+  })
 
   watch(
     () => rewardScopeKey.value,
