@@ -188,7 +188,6 @@ export class MessageDispatcher {
 
     // 初始化消息解析器
     this.parser = new MessageParser()
-    console.debug('[MessageDispatcher] 消息解析器已初始化')
   }
 
   // ============================================
@@ -318,7 +317,6 @@ export class MessageDispatcher {
     // 监听消息事件（使用 IM 适配器的 onMessage 接口）
     if (this.imAdapter.onMessage && typeof this.imAdapter.onMessage === 'function') {
       this.imAdapter.onMessage(this.boundHandleMessageReceived!)
-      console.debug('[MessageDispatcher] 已初始化并监听消息事件')
     }
     else {
       console.warn('[MessageDispatcher] init: adapter 不支持 onMessage 接口')
@@ -360,7 +358,6 @@ export class MessageDispatcher {
     this.dependencies = deps
     // 注入依赖到解析器
     this.parser.setDependencies(deps)
-    console.debug('[MessageDispatcher] 依赖注入完成')
   }
 
   /**
@@ -377,7 +374,6 @@ export class MessageDispatcher {
    */
   public updateGroupId(groupId: string): void {
     // v3.2.0: 群组ID由依赖注入管理，此方法仅用于日志
-    console.debug('[MessageDispatcher] 群组ID已更新(通过依赖注入):', groupId)
   }
 
   // ============================================
@@ -403,12 +399,10 @@ export class MessageDispatcher {
     if (this.controlMessageQueue) {
       // 已存在，更新处理器
       this.controlMessageQueue.setHandler(handler)
-      console.debug('[MessageDispatcher] 控制消息队列处理器已更新')
       return
     }
 
     this.controlMessageQueue = new ControlMessageQueue(handler)
-    console.debug('[MessageDispatcher] 控制消息队列已初始化')
   }
 
   /**
@@ -420,7 +414,6 @@ export class MessageDispatcher {
   public clearControlQueue(): void {
     if (this.controlMessageQueue) {
       this.controlMessageQueue.clear()
-      console.debug('[MessageDispatcher] 控制消息队列已清空')
     }
   }
 
@@ -445,7 +438,6 @@ export class MessageDispatcher {
       try {
         if (this.imAdapter.offMessage && typeof this.imAdapter.offMessage === 'function') {
           this.imAdapter.offMessage(this.boundHandleMessageReceived)
-          console.debug('[MessageDispatcher] 已清理旧的事件监听器')
         }
       }
       catch (error) {
@@ -484,7 +476,6 @@ export class MessageDispatcher {
       try {
         if (this.imAdapter.offMessage && typeof this.imAdapter.offMessage === 'function') {
           this.imAdapter.offMessage(this.boundHandleMessageReceived)
-          console.debug('[MessageDispatcher] 已移除 IM 事件监听器')
         }
       }
       catch (error) {
@@ -496,7 +487,6 @@ export class MessageDispatcher {
     const handlerCount = this.handlers.size
     this.handlers.clear()
     if (handlerCount > 0) {
-      console.debug(`[MessageDispatcher] 已清理 ${handlerCount} 个消息处理器`)
     }
 
     // 3. 清理监听器引用
@@ -507,7 +497,6 @@ export class MessageDispatcher {
     this.messageIds.clear()
     this.knownMessageIds.clear() // v3.1.2: 清理 ID 快速检查集合
     if (dedupSize > 0) {
-      console.debug(`[MessageDispatcher] 清理去重集合: ${dedupSize} 个 ID`)
     }
 
     // 5. 清空控制消息队列
@@ -515,7 +504,6 @@ export class MessageDispatcher {
       const stats = this.controlMessageQueue.getStats()
       this.controlMessageQueue.clear()
       if (stats.queueLength > 0) {
-        console.debug(`[MessageDispatcher] 清空控制消息队列: ${stats.queueLength} 条待处理`)
       }
     }
 
@@ -529,7 +517,6 @@ export class MessageDispatcher {
     // 8. 标记为已销毁
     this.isDestroyed = true
 
-    console.debug('[MessageDispatcher] 已完整销毁所有资源')
   }
 
   /**
@@ -550,10 +537,8 @@ export class MessageDispatcher {
   public reset(): void {
     if (this.isDestroyed) {
       this.isDestroyed = false
-      console.debug('[MessageDispatcher] 已重置销毁状态')
     }
     else {
-      console.debug('[MessageDispatcher] reset: 当前未销毁，仅标记状态')
     }
 
     // ✅ 确保清理旧的适配器监听器（如果存在）
@@ -561,7 +546,6 @@ export class MessageDispatcher {
       try {
         if (this.imAdapter.offMessage && typeof this.imAdapter.offMessage === 'function') {
           this.imAdapter.offMessage(this.boundHandleMessageReceived)
-          console.debug('[MessageDispatcher] reset: 已清理旧的适配器监听器')
         }
       }
       catch (error) {
@@ -665,7 +649,6 @@ export class MessageDispatcher {
    */
   public clearHandlers(): void {
     this.handlers.clear()
-    console.debug('[MessageDispatcher] 清空所有处理器')
   }
 
   /**
@@ -745,7 +728,6 @@ export class MessageDispatcher {
         }
       })
 
-      console.debug(`[MessageDispatcher] 清理去重集合: ${idsToDelete.length} 个 ID + 关联复合键`)
     }
 
     // ✅ 优化：收集所有 payload 后批量分发
@@ -802,12 +784,6 @@ export class MessageDispatcher {
       }
     }
 
-    console.debug('[MessageDispatcher] dispatchMessages 完成:', {
-      totalCount: payloads.length,
-      typeBreakdown,
-      controlCount: controlPayloads.length,
-      commentCount: commentPayloads.length,
-    })
 
     // 1. 控制消息 → 独立队列（优先处理）
     if (controlPayloads.length > 0 && this.controlMessageQueue) {
@@ -841,13 +817,6 @@ export class MessageDispatcher {
       grouped.get(type)!.push(payload)
     })
 
-    console.debug('[MessageDispatcher] 评论消息分组结果:', {
-      groupCount: grouped.size,
-      groups: Array.from(grouped.entries()).map(([type, msgs]) => ({
-        type,
-        count: msgs.length,
-      })),
-    })
 
     // 批量调用处理器（按类型）
     grouped.forEach((typePayloads, type) => {

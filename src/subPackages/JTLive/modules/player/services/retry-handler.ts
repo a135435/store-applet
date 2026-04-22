@@ -178,7 +178,6 @@ export class PlayerRetryHandler {
   scheduleRetry(error: any): void {
     // 避免重复调度
     if (this.isRetrying.value) {
-      console.debug('[PlayerRetryHandler] 正在重试中，跳过')
       return
     }
 
@@ -191,7 +190,6 @@ export class PlayerRetryHandler {
 
     // 增加重试计数
     this.retryCount.value += 1
-    console.debug(`[PlayerRetryHandler] 安排重试 (${this.retryCount.value}/${this.MAX_RETRY_COUNT})...`)
 
     // ⭐ 开始重试
     this.isRetrying.value = true
@@ -201,7 +199,6 @@ export class PlayerRetryHandler {
 
     // ⭐ 计算延迟（2s, 4s, 6s - 借鉴 livecore-lite）
     const delay = this.retryCount.value * 2000
-    console.debug(`[PlayerRetryHandler] ${delay}ms 后执行重试...`)
 
     // 设置定时器执行重试
     this.currentRetryTimer = this.setSafeTimer(async () => {
@@ -221,8 +218,6 @@ export class PlayerRetryHandler {
           '重试',
           this.callbacks.validator,
         )
-
-        console.debug('[PlayerRetryHandler] ✅ 重试成功')
 
         // ⭐ 成功：重置状态
         this.isRetrying.value = false
@@ -281,13 +276,11 @@ export class PlayerRetryHandler {
 
       // 检查是否已被取消
       if (!this.isRetrying.value) {
-        console.debug(`[PlayerRetryHandler] ${operationName}已被取消，跳过验证阶段`)
         return
       }
 
       // 2. 验证阶段（如果提供了验证器）
       if (validator) {
-        console.debug(`[PlayerRetryHandler] 开始验证${operationName}结果...`)
 
         // 重新创建超时 Promise（验证阶段独立超时）
         if (timeoutId) {
@@ -307,7 +300,6 @@ export class PlayerRetryHandler {
           validatorTimeoutPromise,
         ])
 
-        console.debug(`[PlayerRetryHandler] ✅ ${operationName}验证通过`)
       }
     }
     finally {
@@ -405,7 +397,6 @@ export class PlayerRetryHandler {
     this.retryCount.value = 0
     this.clearSafeTimer(this.currentRetryTimer)
     this.currentRetryTimer = null
-    console.debug('[PlayerRetryHandler] 重试状态已重置')
   }
 
   /**
@@ -414,7 +405,6 @@ export class PlayerRetryHandler {
   cancelAll(): void {
     this.reset()
     globalTimerRegistry.clearAll({ namespace: TimerNamespace.PLAYER })
-    console.debug('[PlayerRetryHandler] 所有重试任务已取消')
   }
 
   /**

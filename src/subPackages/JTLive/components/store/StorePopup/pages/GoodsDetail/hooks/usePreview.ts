@@ -75,7 +75,6 @@ export default function usePreview(productImgDTOList: Ref<any[]>) {
     }
   };
   const closePreview = (params) => {
-    console.log(params);
   };
   watch(
     () => productImgDTOList.value,

@@ -39,7 +39,7 @@ export function useCateData(props: CateProps) {
         });
       }
     } catch (e) {
-      console.log(e);
+      console.warn(e);
     }
   };
 

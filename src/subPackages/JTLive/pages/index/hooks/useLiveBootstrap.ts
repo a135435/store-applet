@@ -355,7 +355,6 @@ async function checkCurrentMemberLoginBan() {
   //   return await checkMemberLoginBan(currentUserInfo, ipInfo, true)
   // }
   // catch (error) {
-  //   console.warn('[useLiveBootstrap] 登录禁用校验失败，按不限制处理:', error)
   //   return false
   // }
       return false
@@ -675,13 +674,6 @@ export function useLiveBootstrap() {
 
     // 直播结束或直播流链接已过期时，如果回放地址已就绪，则初始化直接走回放源。
     if (canUseMediaSource && playbackInitReason) {
-      console.log('[useLiveBootstrap] 初始化优先使用回放地址:', {
-        reason: playbackInitReason,
-        livePlaybackUrl: liveCourseDetailReactive.livePlaybackUrl,
-        linkExpireDate: resp.linkExpireDate,
-        endTime: playEndTime,
-        nowTime: new Date(nowTimestamp).toISOString(),
-      })
       liveCourseDetailReactive.mediaSrc = liveCourseDetailReactive.livePlaybackUrl
       // playType 由服务端决定，客户端不应修改
       liveRoomConfigReactive.isStreamCycleMode = true
@@ -886,12 +878,6 @@ export function useLiveBootstrap() {
       forcePlayback: { playbackUrl: playbackUrlFromIM },
     })
 
-    console.log('[useLiveBootstrap] 回放数据刷新完成:', {
-      courseId,
-      playbackUrl: playbackUrlFromIM,
-      duration: liveCourseDetailReactive.duration,
-      productSwitch: liveCourseDetailReactive.productSwitch,
-    })
   }
 
   /**

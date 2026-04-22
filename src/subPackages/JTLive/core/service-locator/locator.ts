@@ -121,7 +121,6 @@ export class ServiceLocator {
       createdAt: Date.now(),
     })
 
-    console.debug(`已注册服务: ${key}`)
   }
 
   /**
@@ -142,7 +141,6 @@ export class ServiceLocator {
     }
 
     this.aliases.set(alias, key)
-    console.debug(`已注册别名: ${alias} -> ${key}`)
   }
 
   /**
@@ -173,7 +171,6 @@ export class ServiceLocator {
 
     // 懒加载：如果实例不存在，创建它
     if (!metadata.instance) {
-      console.debug(`创建服务实例: ${actualKey}`)
       metadata.instance = metadata.factory()
     }
 
@@ -226,7 +223,6 @@ export class ServiceLocator {
     if (metadata.instance && metadata.destructor) {
       try {
         metadata.destructor(metadata.instance)
-        console.debug(`已调用析构函数: ${actualKey}`)
       }
       catch (error) {
         console.error(`析构函数执行失败 (${actualKey}):`, error)
@@ -235,7 +231,6 @@ export class ServiceLocator {
 
     // 清除实例
     metadata.instance = null
-    console.debug(`已销毁服务: ${actualKey}`)
   }
 
   /**
@@ -249,11 +244,6 @@ export class ServiceLocator {
   static destroyAll(): void {
     const keys = Array.from(this.services.keys())
 
-    console.debug(`销毁所有服务 (${keys.length} 个)`)
-
-    keys.forEach((key) => {
-      this.destroy(key)
-    })
   }
 
   /**
@@ -401,7 +391,6 @@ export class ServiceLocator {
       ServiceKeys.USER_STORE_ADAPTER,
     ]
     adapterKeys.forEach(key => this.destroy(key))
-    console.debug('已清空所有适配器')
   }
 }
 

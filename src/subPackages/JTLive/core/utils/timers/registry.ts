@@ -303,7 +303,6 @@ export class GlobalTimerRegistry {
     })
 
     if (debug) {
-      console.log(`[GlobalTimerRegistry] 清除了 ${clearedCount} 个定时器`)
     }
   }
 

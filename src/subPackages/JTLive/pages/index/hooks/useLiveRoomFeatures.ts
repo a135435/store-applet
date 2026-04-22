@@ -450,21 +450,9 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
   }
 
   function openAnswerPopup(options?: { showDisabledToast?: boolean }) {
-    console.log('[JTLive][AnswerEntry] feature open request', {
-      showAnswerEntry: liveAnswer.showAnswerEntry.value,
-      questionCount: liveCourseDetailReactive.questionList.length,
-      featureOverlayVisible: featureOverlayVisible.value,
-      showAnswerPopup: liveAnswer.showAnswerPopup.value,
-      showAnswerResultPopup: liveAnswer.showAnswerResultPopup.value,
-      showAnswerRewardPopup: liveAnswer.showAnswerRewardPopup.value,
-    })
     hideFeatureOverlays('answer')
     // 答题入口和自动弹题复用同一条打开链路，避免出现两套校验规则。
     const opened = liveAnswer.openAnswerPopup(options)
-    console.log('[JTLive][AnswerEntry] feature open dispatched', {
-      showAnswerPopup: liveAnswer.showAnswerPopup.value,
-      opened,
-    })
     return opened
   }
 

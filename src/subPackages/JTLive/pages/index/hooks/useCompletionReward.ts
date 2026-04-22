@@ -341,7 +341,6 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
     }
 
     if (!isBusinessDataAllowed(courseStatus)) {
-      console.debug('[useCompletionReward] 状态不可播放，不加载奖励:', courseStatus.value)
       return
     }
 

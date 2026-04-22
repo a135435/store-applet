@@ -85,7 +85,6 @@ export function usePlayerControl() {
     try {
       playerStore.updatePlaybackUrl(url)
       playerStore.updatePlayState(PlayerStatus.LOADING)
-      console.log('[usePlayerControl] 播放器初始化成功')
     }
     catch (error) {
       console.error('[usePlayerControl] 播放器初始化失败:', error)
@@ -124,7 +123,6 @@ export function usePlayerControl() {
   function reset(): void {
     playerBridge.destroy()
     playerStore.reset()
-    console.log('[usePlayerControl] 播放器已重置')
   }
 
   /**
@@ -132,7 +130,6 @@ export function usePlayerControl() {
    */
   function handlePlay(): void {
     playerStore.updatePlayState(PlayerStatus.PLAYING)
-    console.log('[usePlayerControl] 播放器开始播放')
   }
 
   /**
@@ -140,7 +137,6 @@ export function usePlayerControl() {
    */
   function handlePause(): void {
     playerStore.updatePlayState(PlayerStatus.PAUSED)
-    console.log('[usePlayerControl] 播放器已暂停')
   }
 
   /**

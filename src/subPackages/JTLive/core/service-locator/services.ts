@@ -59,7 +59,6 @@ import { ServiceKeys, ServiceLocator } from './locator'
  * ```
  */
 export function initServices(): void {
-  console.debug('开始初始化核心服务...')
 
   // ============================================
   // IM 服务
@@ -104,6 +103,5 @@ export function initServices(): void {
     },
   )
 
-  console.debug('核心服务初始化完成')
 }
 

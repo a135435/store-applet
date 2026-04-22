@@ -356,7 +356,7 @@ export function useJTLiveLogin() {
       // 商城 Token 过期，刷新后重试
       const msg = e instanceof Error ? e.message : String(e)
       if (isTokenExpiredError(msg)) {
-        console.log("[useJTLiveLogin] 商城 Token 已过期，重新获取")
+        console.warn("[useJTLiveLogin] 商城 Token 已过期，重新获取")
         storeUserInfo.setToken(null)
         await ensureMallToken()
         loginParams.token = storeUserInfo.token
@@ -504,7 +504,6 @@ export function useJTLiveLogin() {
     const authStorage = createCacheStorage(CacheConfig.Token)
     const _token = authStorage.get("value")
     if (_token && userStore.token && userStore.userInfo) {
-      console.log("[useJTLiveLogin] 已有社群用户信息，跳过登录")
       isShowCourseDetailRef.value = true
       return
     }

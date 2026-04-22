@@ -112,7 +112,6 @@ const handlePreviewImage = (index: number) => {
 	})
 }
 const handleSkuClick = (val: any) => {
-	console.log(val,'val');
 	curSku.value = val.id
 	emits('update:skuId', curSku.value)
 }

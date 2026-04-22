@@ -149,10 +149,6 @@ export class WatchSessionEngine {
     this._data.statusConfirmed = false
 
     if (this._config.debug) {
-      console.debug('[WatchSessionEngine] setup 完成:', {
-        sessionId: this._data.sessionId,
-        generation: this._data.currentGeneration,
-      })
     }
   }
 
@@ -205,12 +201,6 @@ export class WatchSessionEngine {
     this.notifyStateChange(newState, oldState, event)
 
     if (this._config.debug) {
-      console.debug('[WatchSessionEngine] 状态迁移成功:', {
-        from: oldState,
-        to: newState,
-        event,
-        effectiveSeconds: this.getEffectiveWatchSeconds(),
-      })
     }
 
     return true
@@ -272,10 +262,6 @@ export class WatchSessionEngine {
         this._data.accumulatedEffectiveSeconds += segmentDuration
 
         if (this._config.debug) {
-          console.debug('[WatchSessionEngine] 累计片段:', {
-            segmentDuration,
-            accumulated: this._data.accumulatedEffectiveSeconds,
-          })
         }
       }
 
@@ -300,10 +286,6 @@ export class WatchSessionEngine {
         this._data.accumulatedPauseDuration += pauseDuration
 
         if (this._config.debug) {
-          console.debug('[WatchSessionEngine] 累计暂停时长:', {
-            pauseDuration,
-            accumulatedPause: this._data.accumulatedPauseDuration,
-          })
         }
       }
 
@@ -403,9 +385,6 @@ export class WatchSessionEngine {
     this._data.lastReportedEffectiveSeconds = this.getEffectiveWatchSeconds()
 
     if (this._config.debug) {
-      console.debug('[WatchSessionEngine] 更新上次已上报秒数:', {
-        lastReported: this._data.lastReportedEffectiveSeconds,
-      })
     }
   }
 
@@ -419,7 +398,6 @@ export class WatchSessionEngine {
     this._data.finalReported = true
 
     if (this._config.debug) {
-      console.debug('[WatchSessionEngine] 标记最终上报完成')
     }
   }
 
@@ -440,7 +418,6 @@ export class WatchSessionEngine {
     this._data.initReported = true
 
     if (this._config.debug) {
-      console.debug('[WatchSessionEngine] 标记初始播放上报完成')
     }
   }
 
@@ -470,11 +447,6 @@ export class WatchSessionEngine {
       this._data.lastReportedEffectiveSeconds = watchSec
 
       if (this._config.debug) {
-        console.debug('[WatchSessionEngine] 进度已恢复:', {
-          watchSec,
-          accumulated: this._data.accumulatedEffectiveSeconds,
-          lastReported: this._data.lastReportedEffectiveSeconds,
-        })
       }
     }
   }
@@ -498,11 +470,6 @@ export class WatchSessionEngine {
       this._data.segmentStartedAt = Date.now()
 
       if (this._config.debug) {
-        console.debug('[WatchSessionEngine] 外部同步:', {
-          currentTime,
-          previousEffective: currentEffective,
-          newAccumulated: this._data.accumulatedEffectiveSeconds,
-        })
       }
     }
   }
@@ -593,10 +560,6 @@ export class WatchSessionEngine {
     this._data.currentGeneration = generateId()
 
     if (this._config.debug) {
-      console.debug('[WatchSessionEngine] 设置新 generation:', {
-        old: oldGeneration,
-        new: this._data.currentGeneration,
-      })
     }
 
     return this._data.currentGeneration
@@ -619,7 +582,6 @@ export class WatchSessionEngine {
     this._data.currentGeneration = ''
 
     if (this._config.debug) {
-      console.debug('[WatchSessionEngine] generation 已失效')
     }
   }
 
@@ -677,7 +639,6 @@ export class WatchSessionEngine {
     this._stateChangeCallbacks = []
 
     if (this._config.debug) {
-      console.debug('[WatchSessionEngine] 已重置')
     }
   }
 

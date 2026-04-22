@@ -104,11 +104,6 @@ export class ControlMessageQueue {
 
     this.queue.push(...payloads)
     this.scheduleProcess()
-
-    console.debug('[ControlMessageQueue] 批量入队:', {
-      count: payloads.length,
-      queueLength: this.queue.length,
-    })
   }
 
   /**
@@ -153,11 +148,6 @@ export class ControlMessageQueue {
     // 取出当前所有待处理消息（避免处理期间新消息被遗漏）
     const batch = this.queue.splice(0, this.queue.length)
 
-    console.debug('[ControlMessageQueue] 开始处理:', {
-      count: batch.length,
-      remaining: this.queue.length,
-    })
-
     // 逐条处理
     let successCount = 0
     let failCount = 0
@@ -175,12 +165,6 @@ export class ControlMessageQueue {
           id: payload.id,
         })
       }
-    })
-
-    console.debug('[ControlMessageQueue] 处理完成:', {
-      total: batch.length,
-      success: successCount,
-      fail: failCount,
     })
 
     this.processing = false
@@ -202,10 +186,6 @@ export class ControlMessageQueue {
     const clearedCount = this.queue.length
     this.queue = []
     this.scheduled = false
-
-    console.debug('[ControlMessageQueue] 队列已清空:', {
-      clearedCount,
-    })
   }
 
   /**
@@ -230,6 +210,5 @@ export class ControlMessageQueue {
    */
   setHandler(handler: ControlMessageHandler): void {
     this.handler = handler
-    console.debug('[ControlMessageQueue] 处理器已更新')
   }
 }

@@ -99,7 +99,6 @@ export function useLiveRoomPageSession(options: UseLiveRoomPageSessionOptions) {
         endTime: initialParams.value.endTime,
         state: initialParams.value.state,
       })
-      console.log('[useLiveRoomPageSession] 初始化成功')
     }
     catch (error) {
       console.error('[useLiveRoomPageSession] 初始化失败:', error)
@@ -121,8 +120,6 @@ export function useLiveRoomPageSession(options: UseLiveRoomPageSessionOptions) {
   }
 
   onLoad((options: any) => {
-    console.log('[useLiveRoomPageSession] 页面加载，参数:', options)
-
     const liveId = options?.liveId || options?.id
     initialParams.value = {
       liveId: liveId || '',
@@ -141,17 +138,14 @@ export function useLiveRoomPageSession(options: UseLiveRoomPageSessionOptions) {
   })
 
   onUnload(() => {
-    console.log('[useLiveRoomPageSession] 页面卸载')
     void cleanup()
   })
 
   onShow(() => {
-    console.log('[useLiveRoomPageSession] 页面显示')
     onPageShow?.()
   })
 
   onHide(() => {
-    console.log('[useLiveRoomPageSession] 页面隐藏')
     onPageHide?.()
   })
 

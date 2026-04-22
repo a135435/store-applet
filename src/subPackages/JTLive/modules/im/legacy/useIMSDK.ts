@@ -113,12 +113,10 @@ export class IMSDK {
     try {
       await this._instance.login({ userID, userSig })
       if (!this.sdkConfig.imGroupId) {
-        return console.log('imGroupId为空')
       }
       await this.joinGroup(this.sdkConfig.imGroupId)
     }
     catch (err) {
-      console.log('登录异常' + err)
       throw err instanceof Error ? err : new Error(String(err))
     }
   }
@@ -160,7 +158,6 @@ export class IMSDK {
       this._instance = null
     }
     catch (err) {
-      console.log('登出异常' + err)
     }
   }
 
@@ -174,7 +171,7 @@ export class IMSDK {
       this.emits(IMLiveEventEnum.SUCCEED_GROUP)
     }
     catch (e) {
-      console.log('加入群组失败' + e)
+      console.warn('加入群组失败' + e)
       throw e instanceof Error ? e : new Error(String(e))
     }
   }
@@ -210,7 +207,6 @@ export class IMSDK {
   private bindIMSDkEvent() {
     // 幂等保护：防止重复绑定 SDK 事件
     if (this._isSDKEventsBound) {
-      console.log('[IMSDK] SDK 事件已绑定，跳过重复绑定')
       return
     }
     // 保存绑定引用以便正确移除

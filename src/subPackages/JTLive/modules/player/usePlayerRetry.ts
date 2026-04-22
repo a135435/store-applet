@@ -132,7 +132,6 @@ export class FatalErrorTracker {
       globalTimerRegistry.clearTimeout(this.resetTimerId)
       this.resetTimerId = null
     }
-    console.debug('[FatalErrorTracker] 重置计数器')
   }
 
   /**
@@ -168,7 +167,6 @@ export class FatalErrorTracker {
       TimerNamespace.PLAYER,
       () => {
         this.reset()
-        console.debug('[FatalErrorTracker] 自动重置计数器（超时）')
       },
       this.resetTimeout,
       'FatalErrorTracker-Reset',
@@ -290,7 +288,6 @@ export function usePlayerRetry(options?: UsePlayerRetryOptions): UsePlayerRetryR
   const retryCallbacks: RetryHandlerCallbacks = {
     // ⭐ 重试开始：显示 loading
     onRetryStart: () => {
-      console.debug('[usePlayerRetry] 显示 loading')
       PlatformAdapter.showLoading('正在重试...', true)
 
       // 触发外部回调
@@ -301,7 +298,6 @@ export function usePlayerRetry(options?: UsePlayerRetryOptions): UsePlayerRetryR
 
     // ⭐ 重试成功：隐藏 loading
     onRetrySuccess: () => {
-      console.debug('[usePlayerRetry] 隐藏 loading（成功）')
       PlatformAdapter.hideLoading()
 
       // 重置致命错误计数器
@@ -316,7 +312,6 @@ export function usePlayerRetry(options?: UsePlayerRetryOptions): UsePlayerRetryR
 
     // ⭐ 重试失败：隐藏 loading
     onRetryError: (error, isMax) => {
-      console.debug('[usePlayerRetry] 隐藏 loading（失败）')
       PlatformAdapter.hideLoading()
 
       // 如果达到最大次数，记录致命错误
@@ -335,7 +330,6 @@ export function usePlayerRetry(options?: UsePlayerRetryOptions): UsePlayerRetryR
 
     // ⭐ 重试结束
     onRetryEnd: () => {
-      console.debug('[usePlayerRetry] 重试结束')
 
       if (options?.onRetryEnd) {
         options.onRetryEnd()
@@ -379,7 +373,6 @@ export function usePlayerRetry(options?: UsePlayerRetryOptions): UsePlayerRetryR
     fatalErrorTracker.reset()
     isPlayerStoppedRef.value = false
     retryHandler.reset()
-    console.debug('[usePlayerRetry] 所有状态已重置')
   }
 
   /**
@@ -388,7 +381,6 @@ export function usePlayerRetry(options?: UsePlayerRetryOptions): UsePlayerRetryR
   const cancelAll = (): void => {
     retryHandler.cancelAll()
     PlatformAdapter.hideLoading() // 确保隐藏 loading
-    console.debug('[usePlayerRetry] 所有重试已取消')
   }
 
   // ============================================
@@ -396,7 +388,6 @@ export function usePlayerRetry(options?: UsePlayerRetryOptions): UsePlayerRetryR
   // ============================================
 
   onMounted(() => {
-    console.debug('[usePlayerRetry] Hook 已挂载（借鉴 livecore-lite v4.0.0）')
   })
 
   onUnmounted(() => {
@@ -404,7 +395,6 @@ export function usePlayerRetry(options?: UsePlayerRetryOptions): UsePlayerRetryR
     cancelAll()
     // 清理所有 PLAYER 命名空间的定时器
     globalTimerRegistry.clearAll({ namespace: TimerNamespace.PLAYER })
-    console.debug('[usePlayerRetry] Hook 已卸载，清理完成')
   })
 
   // ============================================

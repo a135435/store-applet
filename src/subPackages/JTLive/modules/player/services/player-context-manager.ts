@@ -106,7 +106,6 @@ export class PlayerContextManager {
     }
 
     this.isInitialized.value = true
-    console.log('[PlayerContextManager] 初始化完成')
   }
 
   /**
@@ -182,6 +181,5 @@ export class PlayerContextManager {
    */
   destroy(): void {
     this.reset()
-    console.log('[PlayerContextManager] 已销毁')
   }
 }

@@ -136,7 +136,6 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
     playerStore.setError(null)
     // ✅ 关键修复：重置播放状态为 IDLE，让播放器可以重新初始化
     playerStore.updatePlayState(PlayerStatus.IDLE)
-    console.debug('[useLiveRoomUI] 播放器错误 UI 已隐藏，playState 已重置为 IDLE')
   }
 
   /** 回放地址（用于录播课程） */
@@ -284,7 +283,6 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
     playerStore.updatePlayState(PlayerStatus.PLAYING)
     // ✅ 播放恢复成功时，重置错误 UI 状态
     if (showPlayerErrorOverlay.value) {
-      console.debug('[useLiveRoomUI] 播放恢复成功，隐藏错误 UI')
       showPlayerErrorOverlay.value = false
       playerErrorMessage.value = ''
     }
@@ -299,7 +297,6 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
 
     // ✅ 检查播放器是否真的处于错误状态（错误 UI 显示）
     if (showPlayerErrorOverlay.value) {
-      console.log('[useLiveRoomUI] 播放器错误 UI 显示，暂停计时器')
       playerStore.updatePlayState(PlayerStatus.PAUSED)
       handlePlayerPause()
       return
@@ -307,7 +304,6 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
 
     // ✅ 没有错误 UI，只更新播放状态，不暂停计时器
     // 播放器可能短暂暂停（初始化、切换源等），但计时器应继续运行
-    console.debug('[useLiveRoomUI] 收到 pause 事件，无错误 UI，仅更新状态不暂停计时器')
     playerStore.updatePlayState(PlayerStatus.PAUSED)
   }
 
@@ -383,12 +379,10 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
         // ✅ 核心优化：只有播放器显示错误 UI 时才暂停计时器
         // 2006 状态码可能是播放器初始化、短暂暂停等，不应影响计时
         if (showPlayerErrorOverlay.value) {
-          console.log('[useLiveRoomUI] 2006 状态码 + 错误 UI，暂停计时器')
           playerStore.updatePlayState(PlayerStatus.PAUSED)
           handlePlayerPause()
           return
         }
-        console.debug('[useLiveRoomUI] 收到 2006 状态码，无错误 UI，仅更新状态不暂停计时器')
         playerStore.updatePlayState(PlayerStatus.PAUSED)
         break
       case 2003:

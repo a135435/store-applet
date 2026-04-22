@@ -150,7 +150,6 @@ export class PlayerWatchGate {
     // 错误态 → 不可计时
     if (playState === PlayerStatus.ERROR) {
       if (this.debug) {
-        console.debug('[PlayerWatchGate] ERROR 状态，不可计时')
       }
       return false
     }
@@ -158,7 +157,6 @@ export class PlayerWatchGate {
     // 加载态 → 不可计时
     if (playState === PlayerStatus.LOADING) {
       if (this.debug) {
-        console.debug('[PlayerWatchGate] LOADING 状态，不可计时')
       }
       return false
     }
@@ -166,7 +164,6 @@ export class PlayerWatchGate {
     // 暂停态 → 不可计时
     if (playState === PlayerStatus.PAUSED) {
       if (this.debug) {
-        console.debug('[PlayerWatchGate] PAUSED 状态，不可计时')
       }
       return false
     }
@@ -174,7 +171,6 @@ export class PlayerWatchGate {
     // 空闲态 → 不可计时
     if (playState === PlayerStatus.IDLE) {
       if (this.debug) {
-        console.debug('[PlayerWatchGate] IDLE 状态，不可计时')
       }
       return false
     }
@@ -182,7 +178,6 @@ export class PlayerWatchGate {
     // 重试中 → 不可计时
     if (isRetrying) {
       if (this.debug) {
-        console.debug('[PlayerWatchGate] 重试中，不可计时')
       }
       return false
     }
@@ -191,7 +186,6 @@ export class PlayerWatchGate {
     const canTrack = playState === PlayerStatus.PLAYING
 
     if (this.debug && canTrack) {
-      console.debug('[PlayerWatchGate] PLAYING 状态，可以计时')
     }
 
     return canTrack
@@ -264,7 +258,6 @@ export class PlayerWatchGate {
 
     // 4. 所有检查通过
     if (this.debug) {
-      console.debug('[PlayerWatchGate] 检查通过，可以恢复计时')
     }
 
     return {

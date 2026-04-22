@@ -273,7 +273,6 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
     if (tickTimerId !== null) return
 
     if (debug) {
-      console.debug('[useLiveWatchSession] 启动 tick 定时器')
     }
 
     tickTimerId = globalTimerRegistry.setInterval(
@@ -302,7 +301,6 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
 
         // 3. 诊断日志：每 30 秒输出一次进度（不受 debug 控制）
         if (tickCount % 30 === 0) {
-          console.info('[useLiveWatchSession] tick 进度:', {
             已观看: `${watchedSeconds.value}s`,
             区间累计: `${intervalSeconds}s`,
             下次上报: `${targetInterval}s`,
@@ -323,7 +321,6 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
       tickTimerId = null
 
       if (debug) {
-        console.debug('[useLiveWatchSession] 停止 tick 定时器')
       }
     }
   }
@@ -336,19 +333,12 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
    * 注册 Engine 状态变化回调
    */
   engine.onStateChange((newState, oldState, event, data) => {
-    console.info('[useLiveWatchSession] 状态变化:', {
-      from: oldState,
-      to: newState,
-      event,
-      effectiveSeconds: engine.getEffectiveWatchSeconds(),
-    })
 
     // 更新 watchedSeconds
     watchedSeconds.value = engine.getEffectiveWatchSeconds()
 
     // 根据状态自动启停 tick 定时器
     if (newState === WatchSessionState.TRACKING) {
-      console.info('[useLiveWatchSession] 启动 tick (状态=TRACKING)')
       startTick()
     }
     else if (newState === WatchSessionState.PAUSED || newState === WatchSessionState.FINALIZED) {
@@ -394,7 +384,6 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
       if (newState === PlayerStatus.ERROR) {
         const error = playerStore.error.value
         if (error && (gate.isFatalError(error) || gate.isForceReloadError(error))) {
-          console.info('[useLiveWatchSession] watcher: 需弹窗的错误，暂停计时')
           orchestrator.onPlayerPause()
         }
         return
@@ -448,13 +437,6 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
     }
 
     if (debug) {
-      console.debug('[useLiveWatchSession] setup 完成:', {
-        sessionId: engine.data.sessionId,
-        generation: engine.data.currentGeneration,
-        state: engine.state,
-        watchedSeconds: watchedSeconds.value,
-        isPlaybackLike: isPlaybackLikeMode(),
-      })
     }
   }
 
@@ -479,17 +461,12 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
       return
     }
 
-    console.info('[useLiveWatchSession] handlePlay 触发:', {
-      engineState: engine.state,
-      initReported: engine.isInitReported(),
-    })
 
     // 初始播放上报（幂等，仅首次播放时上报）
     if (!engine.isInitReported()) {
       try {
         await reporter.reportInit(courseDetail, roomConfig)
         if (debug) {
-          console.debug('[useLiveWatchSession] init 上报成功')
         }
       } catch (err) {
         console.error('[useLiveWatchSession] init 上报失败:', err)
@@ -507,7 +484,6 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
     if (!courseDetail || !roomConfig || !isMemberRoom()) return
 
     if (debug) {
-      console.debug('[useLiveWatchSession] handlePause 触发')
     }
 
     orchestrator.onPlayerPause()
@@ -520,7 +496,6 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
     if (!courseDetail || !roomConfig || !isMemberRoom()) return
 
     if (debug) {
-      console.debug('[useLiveWatchSession] handleEnded 触发')
     }
 
     // 课程结束处理
@@ -578,7 +553,6 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
     if (!courseDetail || !roomConfig || !isMemberRoom()) return
 
     if (debug) {
-      console.debug('[useLiveWatchSession] 页面隐藏，暂停计时')
     }
 
     await orchestrator.onHide()
@@ -600,7 +574,6 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
     if (!courseDetail || !roomConfig || !isMemberRoom()) return null
 
     if (debug) {
-      console.debug('[useLiveWatchSession] 页面显示，恢复计时')
     }
 
     return orchestrator.onShow(prefetchedStatus)
@@ -626,12 +599,10 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
     const needsPause = gate.isFatalError(error) || gate.isForceReloadError(error)
     if (!needsPause) {
       if (debug) {
-        console.debug('[useLiveWatchSession] 可自恢复错误，忽略:', error.errMsg || error.message)
       }
       return
     }
 
-    console.info('[useLiveWatchSession] 需弹窗的错误，暂停计时:', error.errMsg || error.message)
     orchestrator.onPlayerError(error)
   }
 
@@ -645,7 +616,6 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
     if (!courseDetail || !roomConfig) return
 
     if (debug) {
-      console.debug('[useLiveWatchSession] 播放器重试成功')
     }
 
     await orchestrator.onPlayerRetrySuccess()
@@ -702,7 +672,6 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
    */
   async function cleanup(): Promise<void> {
     if (debug) {
-      console.debug('[useLiveWatchSession] 开始清理')
     }
 
     stopTick()
@@ -719,7 +688,6 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
     isMediaCompleted.value = false
 
     if (debug) {
-      console.debug('[useLiveWatchSession] 清理完成')
     }
   }
 
@@ -742,7 +710,6 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
     lastKnownPosition = 0
 
     if (debug) {
-      console.debug('[useLiveWatchSession] 已重置')
     }
   }
 
@@ -776,7 +743,6 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
   onUnmounted(() => {
     stopTick()
     if (debug) {
-      console.debug('[useLiveWatchSession] Hook 卸载')
     }
     // 注意：不自动调用 cleanup，由外部控制
   })

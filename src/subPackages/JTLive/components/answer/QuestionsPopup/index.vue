@@ -97,10 +97,6 @@ const showNoticeText = computed(() => {
 })
 
 function handlePopupVisibleChange(value: boolean) {
-  console.log('[JTLive][AnswerPopup] update:show', {
-    visible: value,
-    questionCount: popupQuestionList.value.length,
-  })
   pageContext.handleAnswerPopupVisibleChange(value)
 }
 
@@ -109,43 +105,9 @@ function handleValueChange(value: Record<string, string[]>) {
 }
 
 function submitAnswer() {
-  console.log('[JTLive][AnswerPopup] submit click', {
-    questionCount: popupQuestionList.value.length,
-    submitDisabled: popupSubmitDisabled.value,
-  })
   pageContext.handleSubmitAnswer()
 }
 
-onMounted(() => {
-  console.log('[JTLive][AnswerPopup] mounted', {
-    visible: popupShow.value,
-    questionCount: popupQuestionList.value.length,
-  })
-})
-
-watch(
-  () => popupShow.value,
-  (value) => {
-    console.log('[JTLive][AnswerPopup] visible changed', {
-      visible: value,
-      questionCount: popupQuestionList.value.length,
-      disabled: popupDisabled.value,
-      submitDisabled: popupSubmitDisabled.value,
-    })
-  },
-  { immediate: true },
-)
-
-watch(
-  () => popupQuestionList.value.length,
-  (value) => {
-    console.log('[JTLive][AnswerPopup] question count changed', {
-      questionCount: value,
-      visible: popupShow.value,
-    })
-  },
-  { immediate: true },
-)
 </script>
 
 <style scoped lang="less">

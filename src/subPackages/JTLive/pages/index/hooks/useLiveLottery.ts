@@ -637,7 +637,6 @@ export function useLiveLottery(options: UseLiveLotteryOptions) {
 
   async function participateLottery() {
     if (!isBusinessDataAllowed(courseStatus)) {
-      console.debug('[useLiveLottery] 状态不可播放，不参与抽奖:', courseStatus!.value)
       return false
     }
 

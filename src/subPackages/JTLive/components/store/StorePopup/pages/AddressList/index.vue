@@ -80,7 +80,6 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {})
 
 
-
 // 触底加载
 const onReachBottom = () => {
     if (addressArr.value.length < page.total) {
@@ -137,7 +136,7 @@ const onChange = (e) => {
     defaultAddress(data).then(res => {
         radio.value = id
     }).catch(err => {
-        console.log(err);
+        console.warn(err);
     })
 }
 // 删除地址
@@ -168,7 +167,6 @@ const emits = defineEmits<{
 }>()
 
 const addAddress = (type: AddressTypeEnum, info: any = {}) => {
-    console.log(typePath.value, 'typePathtypePath', type);
     if (typePath.value === AddressTypeEnum.orderAdd && type === AddressTypeEnum.edit) {
         delete (info.createTime)
         props.pageParams.confirmParams.orderInfo.customerAddressDTO = info

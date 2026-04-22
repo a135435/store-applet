@@ -289,15 +289,6 @@ const {
   handleRefreshPlayer,
 } = pageContext
 
-// ✅ 调试：监听 playerKey 变化
-watch(playerKey, (newKey, oldKey) => {
-  console.log('[LiveRoomContent] playerKey 变化:', oldKey, '→', newKey)
-  console.log('[LiveRoomContent] showStatusView:', showStatusView.value)
-  console.log('[LiveRoomContent] playbackUrl:', playbackUrl.value)
-  console.log('[LiveRoomContent] effectivePlaybackUrl:', effectivePlaybackUrl.value?.substring(0, 80))
-  console.log('[LiveRoomContent] courseStatus:', courseStatus.value)
-})
-
 const {
   commentMaxLength,
   commentPlaceholder,

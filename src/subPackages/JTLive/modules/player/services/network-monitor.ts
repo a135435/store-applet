@@ -88,7 +88,6 @@ export class PlayerNetworkMonitor {
     })
 
     if (options.debug) {
-      console.log('[NetworkMonitor] 开始监控')
     }
   }
 
@@ -115,11 +114,6 @@ export class PlayerNetworkMonitor {
     this.lastNetworkType = currentType
 
     if (this.options?.debug) {
-      console.log('[NetworkMonitor] 网络状态变化:', {
-        from: this.lastNetworkType,
-        to: currentType,
-        isConnected: res.isConnected,
-      })
     }
 
     // 从离线恢复到在线
@@ -137,7 +131,6 @@ export class PlayerNetworkMonitor {
     const { isPlaying, isInitialized, onPlay, onPause, debug } = this.options
 
     if (debug) {
-      console.log('[NetworkMonitor] 网络恢复，尝试重连')
     }
 
     // 如果播放器已初始化且之前在播放，尝试恢复播放

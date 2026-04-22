@@ -155,13 +155,6 @@ export class WatchLifecycleOrchestrator {
     // 保存 generation
     this.savedGeneration = this.engine.data.currentGeneration
 
-    console.info('[Orchestrator] setup 完成:', {
-      courseStatus: courseDetail.status,
-      playType: courseDetail.playType,
-      hasLivePlayback: courseDetail.hasLivePlayback,
-      engineState: this.engine.state,
-      sessionId: this.engine.data.sessionId,
-    })
   }
 
   // ============================================
@@ -183,10 +176,6 @@ export class WatchLifecycleOrchestrator {
       return
     }
 
-    if (this.config.debug) {
-      console.debug('[Orchestrator] onHide 触发')
-    }
-
     // 1. 设置新 generation（取消机制）
     this.savedGeneration = this.engine.setNewGeneration()
     // onHide 后强制要求 onShow 二次确认课程状态
@@ -203,11 +192,6 @@ export class WatchLifecycleOrchestrator {
     }
 
     if (this.config.debug) {
-      console.debug('[Orchestrator] onHide 完成:', {
-        generation: this.engine.data.currentGeneration,
-        state: this.engine.state,
-        effectiveSeconds: this.engine.getEffectiveWatchSeconds(),
-      })
     }
   }
 
@@ -235,10 +219,6 @@ export class WatchLifecycleOrchestrator {
 
     if (!this.courseDetail || !this.roomConfig) {
       return emptyResult
-    }
-
-    if (this.config.debug) {
-      console.debug('[Orchestrator] onShow 触发, prefetched:', prefetchedStatus)
     }
 
     // 阶段 1：generation 检查
@@ -312,11 +292,6 @@ export class WatchLifecycleOrchestrator {
     this.engine.transition(WatchSessionState.TRACKING, WatchSessionEvent.APP_SHOW)
 
     if (this.config.debug) {
-      console.debug('[Orchestrator] onShow 完成，恢复计时:', {
-        state: this.engine.state,
-        effectiveSeconds: this.engine.getEffectiveWatchSeconds(),
-        pauseDuration: this.engine.getAccumulatedPauseSeconds(),
-      })
     }
 
     return { resumed: true, courseEnded: false }
@@ -332,16 +307,10 @@ export class WatchLifecycleOrchestrator {
   onPlayerPlay(): void {
     const currentState = this.engine.state
 
-    console.info('[Orchestrator] onPlayerPlay 触发:', {
-      currentState,
-      statusConfirmed: this.engine.isStatusConfirmed(),
-    })
-
     // IDLE → TRACKING：首次播放（回放/录播场景，setup 未自动进入 TRACKING）
     if (currentState === WatchSessionState.IDLE) {
       this.engine.transition(WatchSessionState.TRACKING, WatchSessionEvent.PLAYER_PLAYING)
       this.engine.confirmStatus()
-      console.info('[Orchestrator] IDLE → TRACKING 完成, tick 应启动')
       return
     }
 
@@ -357,7 +326,6 @@ export class WatchLifecycleOrchestrator {
       // 调用方（watcher / handlePlay）已做过门禁检查，二次检查在播放器状态快速变化时引入竞态
 
       this.engine.transition(WatchSessionState.TRACKING, WatchSessionEvent.PLAYER_PLAYING)
-      console.info('[Orchestrator] PAUSED → TRACKING 完成')
     }
   }
 
@@ -381,19 +349,12 @@ export class WatchLifecycleOrchestrator {
    * - 禁止上报
    */
   onPlayerError(error: PlayerError): void {
-    if (this.config.debug) {
-      console.debug('[Orchestrator] 播放器错误:', error.errMsg || error.message)
-    }
-
     // Engine 进入 PAUSED
     this.engine.transition(WatchSessionState.PAUSED, WatchSessionEvent.PLAYER_ERROR)
 
     // 设置状态未确认
     this.engine.unconfirmStatus()
 
-    if (this.config.debug) {
-      console.debug('[Orchestrator] 已进入 PAUSED，禁止上报')
-    }
   }
 
   /**
@@ -408,10 +369,6 @@ export class WatchLifecycleOrchestrator {
   async onPlayerRetrySuccess(): Promise<void> {
     if (!this.courseDetail || !this.roomConfig) {
       return
-    }
-
-    if (this.config.debug) {
-      console.debug('[Orchestrator] 播放器重试成功')
     }
 
     // 1. 课程状态二次确认
@@ -453,10 +410,6 @@ export class WatchLifecycleOrchestrator {
     // 设置状态已确认，允许上报
     this.engine.confirmStatus()
     this.engine.transition(WatchSessionState.TRACKING, WatchSessionEvent.PLAYER_RETRY_SUCCESS)
-
-    if (this.config.debug) {
-      console.debug('[Orchestrator] 重试成功，恢复计时')
-    }
   }
 
   // ============================================
@@ -480,10 +433,6 @@ export class WatchLifecycleOrchestrator {
       return
     }
 
-    if (this.config.debug) {
-      console.debug('[Orchestrator] 课程结束')
-    }
-
     // 1. 先进入 PAUSED（触发当前片段累计）
     if (this.engine.state === WatchSessionState.TRACKING) {
       this.engine.transition(WatchSessionState.PAUSED, WatchSessionEvent.COURSE_ENDED)
@@ -492,9 +441,6 @@ export class WatchLifecycleOrchestrator {
     // 2. 上报最后区间
     try {
       await this.reporter.reportInterval(this.courseDetail, this.roomConfig)
-      if (this.config.debug) {
-        console.debug('[Orchestrator] 课程结束区间上报成功')
-      }
     } catch (err) {
       console.error('[Orchestrator] 课程结束区间上报失败:', err)
     }
@@ -504,10 +450,6 @@ export class WatchLifecycleOrchestrator {
 
     // 4. 执行最终上报
     await this.reporter.finalReport(this.courseDetail, this.roomConfig)
-
-    if (this.config.debug) {
-      console.debug('[Orchestrator] 课程结束处理完成')
-    }
   }
 
   /**
@@ -527,10 +469,6 @@ export class WatchLifecycleOrchestrator {
       return
     }
 
-    if (this.config.debug) {
-      console.debug('[Orchestrator] 离开直播间')
-    }
-
     // 1. 先进入 PAUSED（触发当前片段累计）
     if (this.engine.state === WatchSessionState.TRACKING) {
       this.engine.transition(WatchSessionState.PAUSED, WatchSessionEvent.LEAVE_ROOM)
@@ -539,9 +477,6 @@ export class WatchLifecycleOrchestrator {
     // 2. 上报最后区间
     try {
       await this.reporter.reportInterval(this.courseDetail, this.roomConfig)
-      if (this.config.debug) {
-        console.debug('[Orchestrator] 离开直播间区间上报成功')
-      }
     } catch (err) {
       console.error('[Orchestrator] 离开直播间区间上报失败:', err)
     }
@@ -551,10 +486,6 @@ export class WatchLifecycleOrchestrator {
 
     // 4. 执行最终上报
     await this.reporter.finalReport(this.courseDetail, this.roomConfig)
-
-    if (this.config.debug) {
-      console.debug('[Orchestrator] 离开直播间处理完成')
-    }
   }
 
   // ============================================
@@ -573,10 +504,6 @@ export class WatchLifecycleOrchestrator {
    * @fix 清理时先上报最后区间，再最终上报
    */
   async cleanup(): Promise<void> {
-    if (this.config.debug) {
-      console.debug('[Orchestrator] 开始清理')
-    }
-
     // 1. 使 generation 失效
     this.engine.invalidateGeneration()
 
@@ -590,9 +517,6 @@ export class WatchLifecycleOrchestrator {
       // 上报最后区间
       try {
         await this.reporter.reportInterval(this.courseDetail, this.roomConfig)
-        if (this.config.debug) {
-          console.debug('[Orchestrator] cleanup 区间上报成功')
-        }
       } catch (err) {
         console.error('[Orchestrator] cleanup 区间上报失败:', err)
       }
@@ -613,10 +537,6 @@ export class WatchLifecycleOrchestrator {
     this.courseDetail = null
     this.roomConfig = null
     this.savedGeneration = ''
-
-    if (this.config.debug) {
-      console.debug('[Orchestrator] 清理完成')
-    }
   }
 
   // ============================================
@@ -632,16 +552,6 @@ export class WatchLifecycleOrchestrator {
     event: WatchSessionEvent,
     data: WatchSessionData,
   ): void {
-    if (this.config.debug) {
-      console.debug('[Orchestrator] 状态变化:', {
-        from: oldState,
-        to: newState,
-        event,
-        sessionId: data.sessionId,
-        effectiveSeconds: this.engine.getEffectiveWatchSeconds(),
-      })
-    }
-
     // 进入 FINALIZED 状态时触发课程结束回调
     if (newState === WatchSessionState.FINALIZED && oldState !== WatchSessionState.FINALIZED) {
       this.onCourseEndedCallback?.()

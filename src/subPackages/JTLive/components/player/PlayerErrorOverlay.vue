@@ -57,7 +57,6 @@ const emit = defineEmits<{
  * 刷新按钮点击
  */
 function handleRefresh() {
-  console.log('[PlayerErrorOverlay] 刷新按钮被点击')
   emit('refresh')
 }
 </script>

@@ -126,7 +126,6 @@ export class QualityManager {
       await this.options.play()
 
       this.currentQuality.value = quality
-      console.log('[QualityManager] 画质切换成功:', quality)
     }
     catch (error) {
       console.error('[QualityManager] 画质切换失败:', error)

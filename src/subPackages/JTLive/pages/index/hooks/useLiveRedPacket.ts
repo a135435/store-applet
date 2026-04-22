@@ -176,7 +176,6 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
   const eventBus = useEventBus()
 
   function handleRedPacketPush(event: unknown) {
-    console.log('[useLiveRedPacket] 收到红包推送消息，刷新红包列表')
     // 收到主播推送红包消息，强制刷新红包列表
     void loadRedPacketList(true)
   }
@@ -197,14 +196,6 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
       && !!liveCourseDetailReactive.id
 
     if (!result) {
-      console.debug('[useLiveRedPacket] isRedPacketEnabled=false, 原因:', {
-        roleType: liveRoomConfigReactive.roleType,
-        expectedRole: RoleTypeEnum.Member,
-        roleMatch: liveRoomConfigReactive.roleType === RoleTypeEnum.Member,
-        courseStatus: courseStatus.value,
-        isCourseEnded: isCourseEnded.value,
-        courseId: liveCourseDetailReactive.id,
-      })
     }
 
     return result
@@ -505,11 +496,6 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
       hasLoaded.value = true
 
       // 调试日志：记录红包数据加载结果
-      console.debug('[useLiveRedPacket] 红包列表加载完成:', {
-        count: redPacketList.value.length,
-        hasData: redPacketList.value.length > 0,
-        showEntry: redPacketList.value.length > 0 && isRedPacketEnabled.value,
-      })
     }
     catch (error) {
       redPacketList.value = []

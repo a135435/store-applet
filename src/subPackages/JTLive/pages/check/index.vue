@@ -55,7 +55,6 @@ errorInfoRef.value = "正在加载中..."
 // ---------------------------------------------------------------------------
 
 onLoad(async (options: any) => {
-  console.log("[JTLiveCheck] 页面加载，参数:", options)
 
   try {
     // ── Step 1: 解析入口 state ──
@@ -64,7 +63,6 @@ onLoad(async (options: any) => {
 
     // sgLogin 可能已处理跳转（短链登录时设置了 isShowCourseDetailRef=false）
     if (!isShowCourseDetailRef.value) {
-      console.log("[JTLiveCheck] sgLogin 已处理跳转，停止后续流程")
       return
     }
 

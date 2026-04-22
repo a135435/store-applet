@@ -756,11 +756,6 @@ export function useIMConnect() {
       // 状态机：发起连接
       fsmTransition(ConnectionEvent.CONNECT)
 
-      console.log('[useIMConnect] 开始初始化 IM 连接:', {
-        courseTplId: nextConfig.courseTplId,
-        imGroupId: nextConfig.imGroupId,
-        liveType: nextConfig.liveType,
-      })
 
       await acquireExclusiveIMSession({
         ownerId: sessionOwnerId,
@@ -786,7 +781,6 @@ export function useIMConnect() {
 
       // 状态机：连接成功
       fsmTransition(ConnectionEvent.SUCCESS)
-      console.log('[useIMConnect] IM 连接成功')
     }
     catch (error) {
       if (nextInstance) {
@@ -836,7 +830,6 @@ export function useIMConnect() {
         return
       }
 
-      console.log('[useIMConnect] 收到消息:', messageList.length, '条')
       const commentMessages: CommentItem[] = []
 
       messageList.forEach((rawMessage) => {
@@ -951,11 +944,6 @@ export function useIMConnect() {
         nickName: nickname,
       })
       // [DEBUG] 打印 sendComment 完整返回内容
-      console.log('[useIMConnect.sendComment] IM 发送返回:', {
-        sendResult,
-        resultType: typeof sendResult,
-        resultValue: sendResult,
-      })
       const sentMessageId = normalizeMessageId(sendResult) || `local-${Date.now()}`
 
       const localComment: CommentItem = {
@@ -979,7 +967,6 @@ export function useIMConnect() {
 
       markProcessedMessage(sentMessageId)
       commentStore.addMessage(localComment)
-      console.log('[useIMConnect] 评论发送成功', { messageId: sentMessageId })
     }
     catch (error) {
       console.error('[useIMConnect] 评论发送失败:', error)
@@ -1010,13 +997,11 @@ export function useIMConnect() {
       try {
         const dispatcher = MessageDispatcher.getInstance()
         dispatcher.destroy()
-        console.log('[useIMConnect] MessageDispatcher 已销毁')
       }
       catch (error) {
         console.warn('[useIMConnect] 清理 MessageDispatcher 失败:', error)
       }
 
-      console.log('[useIMConnect] IM 已断开')
     }
     catch (error) {
       console.error('[useIMConnect] 断开 IM 失败:', error)
@@ -1059,7 +1044,6 @@ export function useIMConnect() {
       // 这是唯一需要主动重连的场景（离开直播间后 IM 已被销毁）
       if (shouldRestoreOnPageShow && !imInstance && lastConfig) {
         try {
-          console.log('[useIMConnect] IM 会话被抢占，恢复时重连')
           await initIMCore(lastConfig)
         }
         catch (error) {
@@ -1092,7 +1076,6 @@ export function useIMConnect() {
          * @see IMLiveInstance.resetNetworkState - 仅清除 isNotNetwork 标记
          */
         imInstance.resetNetworkState()
-        console.log('[useIMConnect] 暂离恢复，重置 IM 网络状态标记（不主动重连）')
       }
     })
   }

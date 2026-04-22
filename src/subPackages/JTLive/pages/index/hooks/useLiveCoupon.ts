@@ -328,7 +328,6 @@ export function useLiveCoupon(
 
   async function loadCouponList() {
     if (!isBusinessDataAllowed(courseStatus)) {
-      console.debug('[useLiveCoupon] 状态不可播放，不加载优惠券:', courseStatus!.value)
       couponList.value = []
       return
     }
@@ -443,14 +442,6 @@ export function useLiveCoupon(
 
       // 添加调试日志便于排查（仅开发环境）
       if (import.meta.env.DEV) {
-        console.log('[useLiveCoupon] 领取优惠券请求参数:', {
-          couponId,
-          pushId: coupon.pushId,
-          couponPushId: coupon.couponPushId,
-          courseTplCouponId: coupon.courseTplCouponId,
-          id: requestParams.data.id,
-          isLiveCouponMode: isLiveCouponMode.value,
-        })
       }
 
       if (isLiveCouponMode.value) {

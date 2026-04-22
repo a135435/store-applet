@@ -202,22 +202,16 @@ export function useLiveRoomPage() {
     const currentPlayState = playerStore.playState
     const shouldPause = currentPlayState === PlayerStatus.PLAYING
 
-    console.debug('[useLiveRoomPage] 显示错误弹层前检查播放器状态:', {
-      playState: currentPlayState,
-      shouldPause,
-    })
 
     // ⭐ 3. 仅在 PLAYING 状态下暂停播放器（停止播放，防止级联错误）
     if (shouldPause) {
       try {
         await playerBridge.pause()
-        console.debug('[useLiveRoomPage] 播放器已暂停（错误弹层显示前）')
       }
       catch (err) {
         // 捕获 AbortError（play 被中断），这是预期行为，不需要警告
         const errMsg = String(err)
         if (errMsg.includes('AbortError') || errMsg.includes('interrupted')) {
-          console.debug('[useLiveRoomPage] play 被中断，忽略:', errMsg)
         }
         else {
           console.warn('[useLiveRoomPage] 暂停播放器失败:', err)
@@ -242,10 +236,6 @@ export function useLiveRoomPage() {
       // ⭐ 记录验证开始时的状态（借鉴 RoomPlayer）
       const initialRetryKey = retryKey.value
 
-      console.debug('[useLiveRoomPage] 开始验证播放状态...', {
-        retryKey: initialRetryKey,
-        effectiveUrlPreview: effectivePlaybackUrl.value?.substring(0, 50),
-      })
 
       // 使用全局定时器注册表
       const timer = globalTimerRegistry.setInterval(
@@ -268,14 +258,6 @@ export function useLiveRoomPage() {
 
           // ⭐ 综合判断：timeupdate + PLAYING 状态 + URL 正确加载
           if (hasTimeUpdate && isPlayingState && urlLoaded) {
-            console.debug('[useLiveRoomPage] ✅ 验证成功（双重验证通过）:', {
-              reason: 'timeupdate + PLAYING + urlLoaded',
-              hasTimeUpdate,
-              isPlayingState,
-              urlLoaded,
-              playState: playerStore.playState,
-              elapsed: `${Math.floor(elapsed / 1000)}秒`,
-            })
             globalTimerRegistry.clearInterval(timer)
             resolve()
             return
@@ -283,10 +265,6 @@ export function useLiveRoomPage() {
 
           // ⭐ PLAYING 但无 timeupdate：继续等待（可能正在缓冲）
           if (isPlayingState && !hasTimeUpdate) {
-            console.debug('[useLiveRoomPage] waitForPlayback: PLAYING without timeupdate, keep waiting', {
-              elapsed: `${Math.floor(elapsed / 1000)}秒`,
-              playState: playerStore.playState,
-            })
           }
 
           // ⭐ 超时处理
@@ -411,11 +389,6 @@ export function useLiveRoomPage() {
       return
     }
 
-    console.debug('[useLiveRoomPage] 页面恢复进度同步:', {
-      progressSeconds,
-      duration,
-      timeSinceStart: `${Math.floor((nowTimestamp - startTimestamp) / 1000)}s`,
-    })
 
     try {
       await playerBridge.seek(progressSeconds)
@@ -655,19 +628,16 @@ export function useLiveRoomPage() {
 
     // 1. 检查错误弹窗是否已显示（已显示则忽略后续错误，防止级联触发）
     if (hasErrorOverlayShown.value) {
-      console.debug('[useLiveRoomPage] 错误弹窗已显示，忽略后续错误:', error.errMsg || error.message)
       return
     }
 
     // 2. 检查播放器是否已因致命错误而停止
     if (playerRetry.fatalErrorTracker.getIsStopped()) {
-      console.debug('[useLiveRoomPage] 播放器已停止，忽略错误事件')
       return
     }
 
     // 3. 使用错误去抖动器防止重复处理
     if (!playerRetry.errorDebouncer.shouldShowError(error)) {
-      console.debug('[useLiveRoomPage] 错误已去抖，跳过处理')
       return
     }
 
@@ -679,19 +649,16 @@ export function useLiveRoomPage() {
 
     // 6. IGNORE 策略：跳过处理（播放器会自动恢复）
     if (result.strategy === errorHandler.ErrorHandlingStrategy.IGNORE) {
-      console.debug('[useLiveRoomPage] 正常错误（IGNORE），跳过处理:', error.errMsg || error.message)
       return
     }
 
     // 7. SHIELD 策略：确认期内屏蔽，跳过处理
     if (result.strategy === errorHandler.ErrorHandlingStrategy.SHIELD) {
-      console.debug('[useLiveRoomPage] 确认期屏蔽错误（SHIELD），跳过处理:', error.errMsg || error.message)
       return
     }
 
     // 8. RETRY 策略：等待播放器原生恢复，不显示任何 UI
     if (result.strategy === errorHandler.ErrorHandlingStrategy.RETRY) {
-      console.debug('[useLiveRoomPage] 可重试错误（RETRY），等待原生恢复:', error.errMsg || error.message)
       return
     }
 
@@ -729,7 +696,6 @@ export function useLiveRoomPage() {
     }
 
     isRefreshingPlayer.value = true
-    console.log('[useLiveRoomPage] 用户点击刷新按钮，重建播放器组件')
     PlatformAdapter.showLoading('正在重试...', true)
     const refreshStartAt = Date.now()
 
@@ -744,11 +710,9 @@ export function useLiveRoomPage() {
 
     // 更新 retryKey，触发 URL 缓存清除
     retryKey.value += 1
-    console.log('[useLiveRoomPage] retryKey 已更新:', retryKey.value, '，将生成带缓存清除参数的 URL')
 
     // ✅ 关键：重置 courseStatus 为 success，确保 BasePlayer 能渲染
     if (courseStatus.value !== CourseStatusEnum.success) {
-      console.log('[useLiveRoomPage] courseStatus 当前:', courseStatus.value, '，重置为 success')
       courseStatus.value = CourseStatusEnum.success
     }
 
@@ -756,9 +720,7 @@ export function useLiveRoomPage() {
     let rawUrl = liveCourseDetailReactive.mediaSrc || ''
     if (liveCourseDetailReactive.playType === 1 && liveCourseDetailReactive.livePlaybackUrl) {
       rawUrl = liveCourseDetailReactive.livePlaybackUrl
-      console.log('[useLiveRoomPage] 使用回放地址:', rawUrl)
     } else {
-      console.log('[useLiveRoomPage] 使用直播地址:', rawUrl)
     }
 
     // 3. 转换 FLV 到 M3U8
@@ -767,7 +729,6 @@ export function useLiveRoomPage() {
     // 4. ⭐ 使用 effectivePlaybackUrl（带缓存清除参数）
     // 注意：effectivePlaybackUrl 会自动在 URL 后追加 `_t=${Date.now()}&_retry=${retryKey.value}`
     const urlWithCacheClear = effectivePlaybackUrl.value || normalizedUrl
-    console.log('[useLiveRoomPage] 播放地址（带缓存清除）:', urlWithCacheClear.substring(0, 80))
 
     // 更新 playerStore 播放地址和状态
     playerStore.updatePlaybackUrl(urlWithCacheClear)
@@ -775,7 +736,6 @@ export function useLiveRoomPage() {
 
     // 5. ⭐ 更新 playerKey，触发 BasePlayer 组件重新挂载
     playerKey.value += 1
-    console.log('[useLiveRoomPage] playerKey 已更新:', playerKey.value)
 
     // ⭐ 借鉴 livecore-lite：等待组件重新挂载
     await nextTick()
@@ -801,13 +761,11 @@ export function useLiveRoomPage() {
 
       // ⭐ 验证成功：重置 retryKey（下次重试重新计数）
       retryKey.value = 0
-      console.log('[useLiveRoomPage] retryKey 已重置为 0')
 
       // ⭐ 通知观看时长系统恢复计时（确认状态 + 恢复 TRACKING）
       await handlePlayerRetrySuccessForWatchSession()
 
       hideLoading()
-      console.log('[useLiveRoomPage] ✅ 刷新播放成功')
     }
     catch (err) {
       // 二次兜底：超时但收到过真实播放信号时，判定为恢复成功

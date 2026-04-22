@@ -192,13 +192,11 @@ export function usePlayerErrorHandler(options: UsePlayerErrorHandlerOptions) {
   function classifyError(error: PlayerError): ErrorHandlingStrategy {
     // 1. 检查正常错误（自动恢复，最高优先级）
     if (isNormalError(error)) {
-      console.debug('[PlayerErrorHandler] 忽略正常错误:', error.errMsg || error.message)
       return ErrorHandlingStrategy.IGNORE
     }
 
     // 2. 检查推流结束确认期（屏蔽所有错误）
     if (options.isInConfirmPeriod?.value) {
-      console.debug('[PlayerErrorHandler] 推流结束确认期，屏蔽所有错误')
       return ErrorHandlingStrategy.SHIELD
     }
 

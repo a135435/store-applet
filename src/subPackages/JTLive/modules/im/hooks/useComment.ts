@@ -182,12 +182,6 @@ export function useComment(): UseCommentReturn {
       // 腾讯云 IM SDK 返回格式: { code: 0, data: { message: { ID: 'xxx' } } }
       const realMessageId = imResponse?.data?.message?.ID || String(Date.now())
 
-      console.log('[useComment] 评论发送成功', {
-        text,
-        protocolData,
-        hasCustomData: !!customData,
-        messageId: realMessageId,
-      })
 
       // 手动添加本地消息到列表，确保自己发送的消息立即可见
       const localComment: Comment = {

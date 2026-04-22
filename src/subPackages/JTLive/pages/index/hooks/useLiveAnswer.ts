@@ -404,20 +404,6 @@ export function useLiveAnswer(options: UseLiveAnswerOptions) {
   }
 
   function logAnswerPopupState(label: string, extra: Record<string, unknown> = {}) {
-    console.log(`[JTLive][AnswerPopup] ${label}`, {
-      courseId: liveCourseDetailReactive.id,
-      hasQuestions: hasQuestions.value,
-      questionCount: liveCourseDetailReactive.questionList.length,
-      showAnswerPopup: showAnswerPopup.value,
-      showAnswerResultPopup: showAnswerResultPopup.value,
-      showAnswerRewardPopup: showAnswerRewardPopup.value,
-      answerDisabledReason: answerDisabledReason.value,
-      isCheckInAllSuccess: isCheckInAllSuccess.value,
-      watchedSeconds: watchedSeconds.value,
-      answerTriggerThreshold: answerTriggerThreshold.value,
-      answerCompletionThreshold: answerCompletionThreshold.value,
-      ...extra,
-    })
   }
 
   function openAnswerPopup(options?: { showDisabledToast?: boolean }) {

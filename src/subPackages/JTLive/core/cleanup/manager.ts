@@ -127,7 +127,6 @@ class CleanupManager {
       verbose: true,
       ...config,
     }
-    console.debug('[CleanupManager] 初始化完成', this.config)
   }
 
   register(phase: CleanupPhase, handler: ICleanupHandler): void {
@@ -139,7 +138,6 @@ class CleanupManager {
     // 重复 ID 检查：已存在同 ID 则替换
     const existingIndex = handlers.findIndex(h => h.id === handler.id)
     if (existingIndex !== -1) {
-      console.warn(`[CleanupManager] 处理器 ${handler.id} 已存在于 ${phase}，替换`)
       handlers[existingIndex] = handler
     }
     else {
@@ -147,7 +145,6 @@ class CleanupManager {
     }
 
     handlers.sort((a, b) => (a.priority || 100) - (b.priority || 100))
-    console.debug(`[CleanupManager] 注册处理器: ${phase} / ${handler.id}`)
   }
 
   async cleanup(context: CleanupContext): Promise<CleanupResult> {
@@ -161,7 +158,6 @@ class CleanupManager {
     }
 
     if (this.isCleaning) {
-      console.warn('[CleanupManager] 清理正在进行，记录等待请求')
       this.pendingCleanup = true
       this.lastCleanupContext = context
       return result
@@ -170,7 +166,6 @@ class CleanupManager {
     this.isCleaning = true
     this.cleanupLockTimeout = setTimeout(() => {
       if (this.isCleaning) {
-        console.error('[CleanupManager] 清理超时，强制释放锁')
         this.isCleaning = false
       }
     }, 30000)
@@ -178,14 +173,12 @@ class CleanupManager {
     try {
       for (const phase of [CleanupPhase.PRE_STOP, CleanupPhase.STOP, CleanupPhase.RESET]) {
         const phaseStart = Date.now()
-        console.debug(`[CleanupManager] >>>>>>>>>>>>> ${phase}: 开始执行`)
         const phaseResult = await this.executePhase(phase, context)
         const phaseDuration = Date.now() - phaseStart
         result.phases!.push({ phase, ...phaseResult, duration: phaseDuration })
         result.success += phaseResult.success
         result.failed += phaseResult.failed
         result.errors.push(...phaseResult.errors)
-        console.debug(`[CleanupManager] ${phase}: 完成`, { success: phaseResult.success, failed: phaseResult.failed })
       }
       result.duration = Date.now() - startTime
       return result
@@ -209,7 +202,6 @@ class CleanupManager {
         const pendingContext = this.lastCleanupContext
         this.pendingCleanup = false
         this.lastCleanupContext = null
-        console.log('[CleanupManager] 执行等待中的清理请求')
         void this.cleanup(pendingContext)
       }
     }
@@ -285,16 +277,13 @@ class CleanupManager {
     try {
       await handler.cleanup(phase, context)
       if (timeoutState?.timedOut) {
-        console.warn(`[CleanupManager] ${phase}: ${handler.id} 执行完成但已被标记为超时`)
         return
       }
-      console.debug(`[CleanupManager] ${phase}: ${handler.id} 完成`)
     }
     catch (err) {
       if (err instanceof Error && err.name === 'AbortError') {
         throw err
       }
-      console.error(`[CleanupManager] ${phase}: ${handler.id} 失败:`, err)
       throw err
     }
   }
@@ -302,7 +291,6 @@ class CleanupManager {
   unregister(phase: CleanupPhase, handlerId: string): void {
     // 清理进行中时，标记到缓冲区，清理完成后统一处理
     if (this.isCleaning) {
-      console.debug(`[CleanupManager] 清理进行中，延迟移除处理器: ${phase} / ${handlerId}`)
       this.pendingUnregisters.add(`${phase}:${handlerId}`)
       return
     }
@@ -316,7 +304,6 @@ class CleanupManager {
       const index = handlers.findIndex(h => h.id === handlerId)
       if (index !== -1) {
         handlers.splice(index, 1)
-        console.debug(`[CleanupManager] 移除处理器: ${phase} / ${handlerId}`)
       }
     }
   }

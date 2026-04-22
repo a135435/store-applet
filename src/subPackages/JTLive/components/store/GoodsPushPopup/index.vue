@@ -74,9 +74,6 @@ function parseCommentData(goods: any): Record<string, any> | null {
   }
 }
 
-// 调试日志
-console.log('[GoodsPushPopup] popupVisible:', popupVisible.value, 'popupMode:', popupMode.value)
-
 // 弹窗容器样式
 const customStyle = computed<StyleValue>(() => {
   return 'overflow: initial; background-color: transparent;'
@@ -109,7 +106,6 @@ const popupImage = computed(() => {
   const commentData = parseCommentData(goods)
   // 优先级：comment.firstImg > productImg > firstImg > productImgUrl > img > goodsImage
   const image = commentData?.firstImg || goods?.productImg || goods?.firstImg || goods?.productImgUrl || goods?.img || goods?.goodsImage || ''
-  console.log('[GoodsPushPopup] popupImage:', image, 'commentData:', commentData)
   return String(image || '')
 })
 
@@ -147,13 +143,11 @@ const popupActionText = computed(() => {
 
 // 关闭弹窗
 function handleClose() {
-  console.log('[GoodsPushPopup] handleClose 被调用，原因追踪')
   pageContext.closeGoodsPushPopup()
 }
 
 // 弹窗显示状态变化（van-popup 关闭时触发）
 function handlePopupVisibleChange(value: boolean) {
-  console.log('[GoodsPushPopup] handlePopupVisibleChange:', value)
   if (!value) {
     handleClose()
   }

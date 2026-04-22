@@ -96,11 +96,6 @@ function handlePopupVisibleChange(value: boolean) {
 watch(
   () => popupShow.value,
   (value) => {
-    console.log('[JTLive][AnswerResultNotice] visible changed', {
-      visible: value,
-      type: popupType.value,
-      timestamp: popupTimestamp.value,
-    })
   },
   { immediate: true },
 )

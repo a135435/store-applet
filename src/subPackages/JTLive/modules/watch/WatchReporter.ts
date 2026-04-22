@@ -155,10 +155,6 @@ export class WatchReporter {
     this.isReporting = true
 
     if (this.config.debug) {
-      console.debug('[WatchReporter] 开始 init 上报:', {
-        sessionId: this.engine.data.sessionId,
-        effectiveSeconds: effectiveWatchSeconds,
-      })
     }
 
     try {
@@ -168,7 +164,6 @@ export class WatchReporter {
       this.engine.markInitReported()
 
       if (this.config.debug) {
-        console.debug('[WatchReporter] init 上报成功')
       }
     } catch (err) {
       console.error('[WatchReporter] init 上报失败:', err)
@@ -199,10 +194,6 @@ export class WatchReporter {
     // 1. 上报前校验
     if (!this.canReportInterval()) {
       if (this.config.debug) {
-        console.debug('[WatchReporter] 当前不可区间上报:', {
-          state: this.engine.state,
-          statusConfirmed: this.engine.isStatusConfirmed(),
-        })
       }
       return
     }
@@ -219,7 +210,6 @@ export class WatchReporter {
     const intervalSeconds = this.engine.getIntervalSeconds()
     if (intervalSeconds <= 0) {
       if (this.config.debug) {
-        console.debug('[WatchReporter] 区间秒数为 0，跳过上报')
       }
       return
     }
@@ -228,11 +218,6 @@ export class WatchReporter {
     const clampedDuration = this.clampDuration(intervalSeconds)
     if (clampedDuration < this.config.reportIntervalSeconds) {
       if (this.config.debug) {
-        console.debug('[WatchReporter] 未达到上报间隔，跳过:', {
-          interval: intervalSeconds,
-          clamped: clampedDuration,
-          required: this.config.reportIntervalSeconds,
-        })
       }
       return
     }
@@ -251,12 +236,6 @@ export class WatchReporter {
     this.isReporting = true
 
     if (this.config.debug) {
-      console.debug('[WatchReporter] 开始区间上报:', {
-        effectiveSeconds: effectiveWatchSeconds,
-        intervalSeconds,
-        clampedDuration,
-        sessionId: this.engine.data.sessionId,
-      })
     }
 
     try {
@@ -271,7 +250,6 @@ export class WatchReporter {
       // 上报成功，生成下次上报间隔
       const currentInterval = this.config.reportIntervalSeconds
       this.config.reportIntervalSeconds = this.generateNextInterval()
-      console.info('[WatchReporter] 区间上报成功:', {
         本次间隔: `${currentInterval}s`,
         下次间隔: `${this.config.reportIntervalSeconds}s`,
         上报时长: `${clampedDuration}s`,
@@ -279,12 +257,6 @@ export class WatchReporter {
       })
 
       if (this.config.debug) {
-        console.debug('[WatchReporter] 更新 lastReported:', {
-          previousLastReported: newLastReported - clampedDuration,
-          addedDuration: clampedDuration,
-          newLastReported,
-          remainingInterval: this.engine.getEffectiveWatchSeconds() - newLastReported,
-        })
       }
     } catch (err) {
       console.error('[WatchReporter] 区间上报失败:', err)
@@ -370,10 +342,6 @@ export class WatchReporter {
     this.isReporting = true
 
     if (this.config.debug) {
-      console.debug('[WatchReporter] 开始最终上报:', {
-        effectiveSeconds: effectiveWatchSeconds,
-        sessionId: this.engine.data.sessionId,
-      })
     }
 
     try {
@@ -383,7 +351,6 @@ export class WatchReporter {
       this.engine.markFinalReported()
 
       if (this.config.debug) {
-        console.debug('[WatchReporter] 最终上报成功')
       }
     } catch (err) {
       console.error('[WatchReporter] 最终上报失败:', err)
@@ -467,10 +434,6 @@ export class WatchReporter {
       // 更新已上报秒数
       this.engine.data.lastReportedEffectiveSeconds = lastReported + clampedDuration
 
-      console.info('[WatchReporter] 强制上报成功（奖励领取前）:', {
-        上报时长: `${clampedDuration}s`,
-        累计有效秒: effectiveWatchSeconds,
-      })
     }
     catch (err) {
       console.error('[WatchReporter] 强制上报失败:', err)
@@ -528,7 +491,6 @@ export class WatchReporter {
     this.config.reportIntervalMax = Math.max(this.config.reportIntervalMin + 1, max)
     this.config.reportIntervalSeconds = this.generateNextInterval()
 
-    console.info('[WatchReporter] 上报间隔配置:', {
       min: `${this.config.reportIntervalMin}s`,
       max: `${this.config.reportIntervalMax}s`,
       首次间隔: `${this.config.reportIntervalSeconds}s`,
@@ -659,10 +621,6 @@ export class WatchReporter {
     this.hasPendingProgressCacheWrite = false
 
     if (this.config.debug) {
-      console.debug('[WatchReporter] 进度缓存已刷新:', {
-        videoCode,
-        value,
-      })
     }
   }
 
@@ -681,7 +639,6 @@ export class WatchReporter {
     this.config.reportIntervalSeconds = this.generateNextInterval()
 
     if (this.config.debug) {
-      console.debug('[WatchReporter] 已重置, 下次间隔:', `${this.config.reportIntervalSeconds}s`)
     }
   }
 }

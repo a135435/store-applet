@@ -213,7 +213,6 @@ export const useCommentStore = defineStore('livecore-comment', () => {
    */
   function _clearAllTimers(): void {
     globalTimerRegistry.clearAll({ namespace: TimerNamespace.IM })
-    console.debug('[CommentStore] 所有定时器已清理')
   }
 
   /**
@@ -412,7 +411,6 @@ export const useCommentStore = defineStore('livecore-comment', () => {
     const priority = groupByPriority(messages)
 
 
-
     // 优先保留主播和管理员消息
     const result = [
       ...priority.streamer, // 全部保留主播消息
@@ -542,11 +540,9 @@ export const useCommentStore = defineStore('livecore-comment', () => {
       return // 避免重复启动
 
     _flushTimer = _setSafeInterval(() => {
-      console.debug('[CommentStore] 定时刷新触发')
       _flushMessages()
     }, FLUSH_INTERVAL.value)
 
-    console.debug('[CommentStore] 定时器已启动:', { interval: FLUSH_INTERVAL.value })
   }
 
   /**
@@ -555,7 +551,6 @@ export const useCommentStore = defineStore('livecore-comment', () => {
   function stopFlushTimer() {
     _clearSafeInterval(_flushTimer)
     _flushTimer = null
-    console.debug('[CommentStore] 定时器已停止')
   }
 
   /**
@@ -597,17 +592,9 @@ export const useCommentStore = defineStore('livecore-comment', () => {
       _messageBuffer = smartDiscardMessages(_messageBuffer, MAX_BUFFER_SIZE.value)
     }
 
-    console.debug('[CommentStore] 消息已添加到缓冲区:', {
-      bufferSize: _messageBuffer.length,
-      newMessageCount: newMessages.length,
-    })
 
     // 2. 定量阈值：缓冲区满时立即刷新
     if (_messageBuffer.length >= FLUSH_THRESHOLD.value) {
-      console.debug('[CommentStore] 缓冲区达到阈值，立即刷新:', {
-        bufferSize: _messageBuffer.length,
-        threshold: FLUSH_THRESHOLD.value,
-      })
       _flushMessages()
       return
     }
@@ -616,7 +603,6 @@ export const useCommentStore = defineStore('livecore-comment', () => {
     // ✅ v5.1.0 修复：无论定时器是否运行，只要缓冲区有消息就确保定时器启动
     if (!_flushTimer && _messageBuffer.length > 0) {
       startFlushTimer()
-      console.debug('[CommentStore] 定时器已启动（缓冲区有消息）')
     }
   }
 
@@ -672,7 +658,6 @@ export const useCommentStore = defineStore('livecore-comment', () => {
 
     // 欢迎消息延迟 800ms 处理（等待 z-paging 完全初始化）
     if (welcomeMessages.length > 0) {
-      console.debug('[CommentStore] 🔧 欢迎消息延迟处理:', welcomeMessages.length)
       const timerId = setTimeout(() => {
         _welcomeMessageTimers.delete(timerId)
         _processMessagesInternal(welcomeMessages)
@@ -712,10 +697,6 @@ export const useCommentStore = defineStore('livecore-comment', () => {
         m => m.type !== CommentTypeEnum.welcomeEnterRoom,
       )
 
-      console.debug('[CommentStore] 直接更新消息（未启用批处理）:', {
-        addedCount: throttled.length,
-        totalCount: messages.value.length,
-      })
       return
     }
 
@@ -798,10 +779,6 @@ export const useCommentStore = defineStore('livecore-comment', () => {
 
       messages.value = filtered
 
-      console.debug('[CommentStore] 消息刷新成功:', {
-        addedCount: newMessages.length,
-        totalCount: messages.value.length,
-      })
     }
     catch (error) {
       console.error('[CommentStore] 刷新消息失败:', error)
@@ -817,7 +794,6 @@ export const useCommentStore = defineStore('livecore-comment', () => {
         // 确保后续消息能正常处理，防止消息列表停止更新
         if (!_flushTimer) {
           startFlushTimer()
-          console.debug('[CommentStore] 错误恢复后定时器已重启')
         }
       }
 
@@ -979,7 +955,6 @@ export const useCommentStore = defineStore('livecore-comment', () => {
     stopFlushTimer()
     clearWelcomeMessageTimers()
 
-    console.debug('[CommentStore] 状态已重置')
   }
 
   /**
@@ -992,7 +967,6 @@ export const useCommentStore = defineStore('livecore-comment', () => {
   function $dispose() {
     _clearAllTimers()
     clearWelcomeMessageTimers()
-    console.debug('[CommentStore] Store 已销毁，清理所有定时器')
   }
 
   /**
@@ -1069,7 +1043,6 @@ export const useCommentStore = defineStore('livecore-comment', () => {
    */
   function setBatchProcessingEnabled(enabled: boolean) {
     isBatchProcessingEnabled.value = enabled
-    console.debug('[CommentStore] 批处理状态更新:', enabled)
   }
 
   /**
@@ -1078,7 +1051,6 @@ export const useCommentStore = defineStore('livecore-comment', () => {
    */
   function setBatchProcessingThreshold(threshold: number) {
     batchProcessingThreshold.value = threshold
-    console.debug('[CommentStore] 批处理阈值更新:', threshold)
   }
 
   // ============================================

@@ -209,11 +209,6 @@ watch(
   () => props.src,
   (newSrc, oldSrc) => {
     if (newSrc && newSrc !== oldSrc) {
-      console.log('[BasePlayer] src 变化:', {
-        oldSrc: oldSrc?.substring(0, 50),
-        newSrc: newSrc?.substring(0, 50),
-        autoplay: props.autoplay,
-      })
 
       // ✅ 参考 RoomPlayer: 地址变化时手动调用 play 恢复播放
       // 即使设置了 autoplay，小程序端可能需要手动触发
@@ -222,10 +217,8 @@ watch(
         await new Promise(resolve => setTimeout(resolve, 200))
 
         if (props.autoplay) {
-          console.log('[BasePlayer] src 变化后手动触发播放')
           try {
             await play()
-            console.log('[BasePlayer] src 变化后播放成功')
             emit('ready')
           } catch (e) {
             console.error('[BasePlayer] src 变化后播放失败:', e)
@@ -266,7 +259,6 @@ const resolvedPlayerType = computed(() => {
 
   // MP4 格式使用 video 组件（live-player 不支持 MP4）
   if (isMp4PlaybackSrc(playbackSrc.value)) {
-    console.log('[BasePlayer] 检测到 MP4 格式，自动切换到 video 组件')
     return PlayerType.VIDEO
   }
 
@@ -422,10 +414,6 @@ function createVideoElement() {
   const container = getContainer()
 
   if (!container) {
-    console.error('[BasePlayer] H5端: 无法获取容器DOM元素', {
-      ref: videoContainer.value,
-      id: containerId.value,
-    })
     handleError({
       code: 'UNKNOWN',
       message: '无法获取视频容器',
@@ -496,7 +484,6 @@ async function loadVideo(url: string) {
 
   // ✅ 如果组件已卸载，立即停止
   if (isComponentUnmounted) {
-    console.log('[BasePlayer] 组件已卸载，停止加载视频')
     return
   }
 
@@ -541,7 +528,6 @@ async function loadVideo(url: string) {
 function loadHlsVideo(url: string) {
   // ✅ 在函数开始就检查组件是否已卸载
   if (isComponentUnmounted) {
-    console.log('[BasePlayer] HLS: 组件已卸载，停止加载')
     return
   }
 
@@ -629,7 +615,6 @@ function loadHlsVideo(url: string) {
             }
           } else {
             // ✅ non-fatal 错误（如 bufferStalledError）仅记录，不上报
-            console.debug('[BasePlayer] HLS 非致命错误:', data.details)
           }
         },
       )
@@ -654,7 +639,6 @@ function loadHlsVideo(url: string) {
 async function loadFlvVideo(url: string) {
   // ✅ 在函数开始就检查组件是否已卸载
   if (isComponentUnmounted) {
-    console.log('[BasePlayer] FLV: 组件已卸载，停止加载')
     return
   }
 
@@ -671,18 +655,15 @@ async function loadFlvVideo(url: string) {
   // ⚡ 优化：参考 aoen-video-player.vue，使用简单轮询机制
   // 配合应用启动时的预加载，通常第一次就成功
   if (!(window as any).flvjs) {
-    console.log('[BasePlayer] flv.js 未就绪，开始轮询等待...')
 
     // 轮询等待 flv.js 加载完成（最多30秒）
     // 参考 aoen-video-player.vue 的实现
     const checkFlv = () => {
       if ((window as any).flvjs && (window as any).flvjs.isSupported()) {
-        console.log('[BasePlayer] flv.js 轮询成功（可能是预加载的）')
         return
       }
 
       if (isComponentUnmounted) {
-        console.log('[BasePlayer] FLV: 组件已卸载，停止轮询')
         return
       }
 
@@ -699,7 +680,7 @@ async function loadFlvVideo(url: string) {
     }
     catch (err) {
       // 本地加载失败，依赖轮询等待预加载
-      console.log('[BasePlayer] 本地加载 flv.js 失败，依赖预加载...')
+      console.warn('[BasePlayer] 本地加载 flv.js 失败，依赖预加载...')
     }
   }
 
@@ -771,7 +752,6 @@ async function loadFlvVideo(url: string) {
           console.warn('[BasePlayer] H5端: MSE错误，尝试恢复')
           try {
             flvPlayer.value?.recoverMediaError()
-            console.log('[BasePlayer] H5端: MSE恢复成功')
           }
           catch (e) {
             console.error('[BasePlayer] H5端: MSE恢复失败', e)
@@ -826,7 +806,6 @@ async function loadFlvVideo(url: string) {
 function loadNormalVideo(url: string) {
   // ✅ 在函数开始就检查组件是否已卸载
   if (isComponentUnmounted) {
-    console.log('[BasePlayer] Normal: 组件已卸载，停止加载')
     return
   }
 
@@ -861,7 +840,6 @@ function loadNormalVideo(url: string) {
   catch (error) {
     // ✅ 如果组件已卸载，不抛出错误
     if (isComponentUnmounted) {
-      console.log('[BasePlayer] Normal: 组件已卸载，忽略加载错误')
       return
     }
     console.error('[BasePlayer] Normal Video 加载失败:', error)
@@ -896,7 +874,6 @@ function destroyVideo() {
 function loadHlsScript() {
   return new Promise<void>((resolve, reject) => {
     if ((window as any).Hls) {
-      console.log('[BasePlayer] hls.js 已预加载或已存在')
       return resolve()
     }
 
@@ -905,7 +882,6 @@ function loadHlsScript() {
     const checkPreload = setInterval(() => {
       if ((window as any).Hls) {
         clearInterval(checkPreload)
-        console.log('[BasePlayer] hls.js 预加载完成')
         resolve()
       }
     }, 50)
@@ -914,7 +890,7 @@ function loadHlsScript() {
     setTimeout(() => {
       clearInterval(checkPreload)
       if (!(window as any).Hls) {
-        console.log('[BasePlayer] hls.js 预加载超时，使用本地加载')
+        console.warn('[BasePlayer] hls.js 预加载超时，使用本地加载')
 
         // ✅ 优化：优先使用本地脚本，失败后使用 CDN
         const script = document.createElement('script')
@@ -947,7 +923,6 @@ function loadHlsScript() {
 function loadFlvScript() {
   return new Promise<void>((resolve, reject) => {
     if ((window as any).flvjs) {
-      console.log('[BasePlayer] flv.js 已存在')
       return resolve()
     }
 
@@ -957,7 +932,6 @@ function loadFlvScript() {
     // 主：国内 CDN（bootcdn）- 平均加载时间 50-100ms
     script.src = 'https://cdn.bootcdn.net/ajax/libs/flv.js/1.6.2/flv.min.js'
     script.onload = () => {
-      console.log('[BasePlayer] flv.js 加载成功（国内 CDN）')
       resolve()
     }
     script.onerror = () => {
@@ -966,7 +940,6 @@ function loadFlvScript() {
       const cdnScript = document.createElement('script')
       cdnScript.src = 'https://unpkg.com/flv.js@1.6.2/dist/flv.min.js'
       cdnScript.onload = () => {
-        console.log('[BasePlayer] flv.js 加载成功（unpkg CDN）')
         resolve()
       }
       cdnScript.onerror = () => {
@@ -976,7 +949,6 @@ function loadFlvScript() {
         retryScript.src
           = 'https://cdn.jsdelivr.net/npm/flv.js@1.6.2/dist/flv.min.js'
         retryScript.onload = () => {
-          console.log('[BasePlayer] flv.js 加载成功（jsdelivr CDN）')
           resolve()
         }
         retryScript.onerror = () => {
@@ -1012,12 +984,10 @@ function handleStateChange(e: any) {
   const code = e.detail.code
 
   // ✅ 增强日志：记录所有状态变化，帮助调试黑屏问题
-  console.log('[BasePlayer] 播放器状态变化:', code)
 
   // ✅ 播放状态码映射（v1.1.0 新增）
   switch (code) {
     case 2007: // PLAY - 播放开始
-      console.debug('[BasePlayer] live-player 播放开始 (code: 2007)')
       emit('play')
       // ✅ 修复：live-player 没有时间更新机制，通过播放状态更新活跃时间
       // 这样 waitForPlayback 验证器可以正确判断播放状态
@@ -1025,28 +995,23 @@ function handleStateChange(e: any) {
       return
 
     case 2006: // PAUSE - 暂停
-      console.debug('[BasePlayer] live-player 暂停 (code: 2006)')
       emit('pause')
       return
 
     case 2004: // ENDED - 播放结束
-      console.debug('[BasePlayer] live-player 播放结束 (code: 2004)')
       emit('ended')
       return
 
     case 2001: // CONNECTING - 连接服务器
-      console.debug('[BasePlayer] live-player 连接服务器 (code: 2001)')
       return
 
     case 2003: // BUFFERING - 缓冲中
-      console.debug('[BasePlayer] live-player 缓冲中 (code: 2003)')
       // ✅ 修复：桥接 waiting 事件，统一缓冲状态处理
       // 这样 RoomPlayer 和其他组件可以统一处理缓冲状态（如显示加载动画）
       emit('waiting', { code: 2003, message: '缓冲中', detail: e.detail })
       return
 
     case 2008: // 恢复播放
-      console.debug('[BasePlayer] live-player 恢复播放 (code: 2008)')
       // ✅ 修复：恢复播放时同步 emit play，确保 Store 中 isPlaying 状态正确更新
       // 否则 useLiveRoomBoot 的 watch(player.isPlaying) 不会触发恢复逻辑（如 watchDurationManager.resume）
       emit('play')
@@ -1058,7 +1023,6 @@ function handleStateChange(e: any) {
   const criticalErrorCodes = [-2301, 2101, 2102, 3001, 3002, 3003, 3005]
 
   if (criticalErrorCodes.includes(code)) {
-    console.warn(`[BasePlayer] 检测到严重状态码 ${code}，转换为错误事件`)
     console.warn('[BasePlayer] 详细信息:', {
       code,
       detail: e.detail,
@@ -1109,7 +1073,6 @@ function handlePlay() {
  * 处理暂停
  */
 function handlePause() {
-  console.log('[BasePlayer] handlePause triggered')
   emit('pause')
 }
 
@@ -1172,7 +1135,6 @@ function showFlvWarningOverlay() {
 function handleError(e: any) {
   // ✅ 如果组件已卸载，忽略错误处理（防止旧组件日志污染）
   if (isComponentUnmounted) {
-    console.log('[BasePlayer] 组件已卸载，忽略错误')
     return
   }
 
@@ -1210,7 +1172,6 @@ const instance = getCurrentInstance()
 
 onMounted(async () => {
   // ✅ 调试：确保 onMounted 被触发
-  console.log('[BasePlayer] onMounted 触发, playerKey:', props.playerId, 'src:', props.src?.substring(0, 50))
 
   const mediaType = isLiveMode.value ? 'live' : 'video'
 
@@ -1222,16 +1183,6 @@ onMounted(async () => {
   }
 
   // ✅ 增强初始化日志
-  console.log('[BasePlayer] 播放器初始化:', {
-    playerId: props.playerId,
-    src: playbackSrc.value,
-    originalSrc: props.src,
-    playerType: resolvedPlayerType.value,
-    isLiveMode: isLiveMode.value,
-    mediaType,
-    autoplay: props.autoplay,
-    enableLivePlayer: props.enableLivePlayer,
-  })
 
   // #ifdef H5
   // H5端: 加载依赖脚本并初始化
@@ -1257,7 +1208,6 @@ onMounted(async () => {
   // #ifndef MP
   // H5 和 APP 环境：强制使用 video
   finalPlayerType = 'video'
-  console.log('[BasePlayer] 非小程序环境，强制使用 video 播放器')
   // #endif
 
   const initOptions: any = {
@@ -1488,7 +1438,6 @@ onMounted(async () => {
     seek: (position: number, options: any) => callMpContext('seek', options, position),
     setVolume: (volume: number) => {
       // 微信小程序原生上下文无统一 setVolume 能力，这里保持兼容 no-op
-      console.debug('[BasePlayer] MP setVolume 暂不支持，忽略调用:', volume)
     },
     mute: (options: any) => {
       // live-player 支持 mute，video context 不支持时退化为 no-op
@@ -1516,10 +1465,6 @@ onMounted(async () => {
       options?.fail?.({ errMsg: 'Not supported' })
     },
   }
-  console.log('[BasePlayer] MP customContext 已绑定原生播放器上下文:', {
-    playerId: props.playerId,
-    playerType: finalPlayerType,
-  })
 
   // 保留组件实例透传，便于后续排查与兼容处理
   initOptions.componentInstance = instance
@@ -1527,7 +1472,6 @@ onMounted(async () => {
 
   initPlayer(initOptions)
     .then(() => {
-      console.log('[BasePlayer] 播放器初始化成功')
       emit('ready')
     })
     .catch((err) => {
@@ -1538,7 +1482,6 @@ onMounted(async () => {
 onUnmounted(() => {
   // ✅ 设置组件卸载标志，停止所有异步操作
   isComponentUnmounted = true
-  console.log('[BasePlayer] 组件卸载，停止所有异步操作')
 
   // #ifdef H5
   destroyVideo()
@@ -1840,15 +1783,11 @@ export default {
 
         // ✅ 防止并发初始化：如果有正在进行的初始化，等待它完成
         if (globalInitLock && globalInitPromise) {
-          console.log('APP端renderjs: 检测到并发初始化，等待前一次完成...')
           try {
             await globalInitPromise
-            console.log('APP端renderjs: 前一次初始化完成，继续')
             // 检查是否已经有了videoElement
             if (data.videoElement) {
-              console.log('APP端renderjs: 前一次初始化已创建videoElement，跳过重复初始化')
             } else {
-              console.log('APP端renderjs: 前一次初始化未创建videoElement，继续初始化')
             }
           } catch (err) {
             console.error('APP端renderjs: 前一次初始化失败:', err)
@@ -1857,7 +1796,6 @@ export default {
 
         // ✅ 如果 videoElement 未初始化，先初始化（增加重试机制）
         if (!data.videoElement) {
-          console.log('APP端renderjs: videoElement 未初始化，尝试初始化')
 
           // 设置初始化锁
           globalInitLock = true
@@ -1870,7 +1808,6 @@ export default {
               // ✅ 增加重试机制：容器可能还未渲染
               let retries = 5
               while (!container && retries > 0) {
-                console.log(`APP端renderjs: 容器未找到，重试中... (${5 - retries + 1}/5)`)
                 // 使用 setTimeout 异步等待
                 const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms))
                 await wait(20) // 等待 20ms
@@ -1963,11 +1900,9 @@ export default {
         const shouldLoadVideo = url && url !== currentSrc && url !== lastLoadedUrl
 
         if (shouldLoadVideo) {
-          console.log('APP端renderjs: 需要加载视频:', url)
           data.lastLoadedUrl = url  // 记录已加载的 URL
           this.loadVideo(url, autoplay, isLive)
         } else {
-          console.log('APP端renderjs: 跳过重复加载，当前 URL:', url)
         }
       },
 
@@ -2127,7 +2062,6 @@ export default {
                   }
                 } else {
                   // ✅ non-fatal 错误（如 bufferStalledError）仅记录，不上报
-                  console.debug('APP端renderjs: HLS 非致命错误:', errorData.details)
                 }
               })
             } catch (error) {
@@ -2208,7 +2142,6 @@ export default {
             data.flvPlayer.attachMediaElement(data.videoElement)
             data.flvPlayer.load()
 
-            console.log('APP端renderjs: FLV播放器创建成功')
 
             // 监听错误事件
             data.flvPlayer.on(window.flvjs.Events.ERROR, (errorType, errorDetail, errorInfo) => {
@@ -2219,7 +2152,6 @@ export default {
                 console.warn('APP端renderjs: MSE错误，尝试恢复')
                 try {
                   data.flvPlayer?.recoverMediaError()
-                  console.log('APP端renderjs: MSE恢复成功')
                 } catch (e) {
                   console.error('APP端renderjs: MSE恢复失败', e)
                   // 只有恢复失败才上报错误
@@ -2244,7 +2176,6 @@ export default {
 
             // 监听加载完成事件
             data.flvPlayer.on(window.flvjs.Events.LOADING_COMPLETE, () => {
-              console.log('APP端renderjs: FLV加载完成')
               if (autoplay && data.videoElement) {
                 data.videoElement.play().catch(err => {
                   // ✅ 区分自动播放被拦截和其他错误
@@ -2646,7 +2577,6 @@ export default {
 
         // ✅ 释放初始化锁（如果当前实例持有锁）
         if (globalInitLock && globalInitPromise) {
-          console.log('APP端renderjs: destroy时释放初始化锁')
           globalInitLock = false
           globalInitPromise = null
         }

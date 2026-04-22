@@ -270,12 +270,10 @@ export function usePlayer(options?: {
               initOptions.mode || 'live',
               initOptions.enableLivePlayer !== false,
             )
-            console.debug('[usePlayer] 小程序环境，使用判断结果:', finalPlayerType)
           }
           else {
             // H5 和 APP 环境：强制使用 video
             finalPlayerType = PlayerType.VIDEO
-            console.debug('[usePlayer] 非小程序环境（H5/APP），强制使用 video 播放器')
           }
 
           // 强制指定最终类型，防止 contextManager 重新检测
@@ -284,12 +282,6 @@ export function usePlayer(options?: {
           // 同步更新 store，确保类型一致性
           playerStore.setPlayerType(finalPlayerType)
 
-          console.debug('[usePlayer] 播放器类型已确定:', {
-            url: initOptions.url,
-            playerType: finalPlayerType,
-            mode: initOptions.mode,
-            platform: isMiniProgram ? 'mini-program' : 'other',
-          })
 
           // 1. 使用 ContextManager 初始化
           await contextManager.initialize(initOptions)
@@ -302,23 +294,16 @@ export function usePlayer(options?: {
           startNetworkWatch()
 
           // 3. 自动播放（如果需要）
-          console.log('[usePlayer] autoPlay 检查:', {
-            autoPlay: initOptions.autoPlay,
-            isInitialized: contextManager.isInitialized.value,
-          })
           if (initOptions.autoPlay) {
             // ✅ 修复：在播放前检查初始化状态，防止组件已销毁导致"播放器未初始化"错误
             if (!contextManager.isInitialized.value) {
               console.warn('[usePlayer] 播放器已销毁或未初始化，跳过自动播放')
               return
             }
-            console.log('[usePlayer] 开始自动播放...')
             await controller.play()
-            console.log('[usePlayer] 自动播放完成')
           }
           else {
             playerStore.updatePlayState(PlayerStatus.PAUSED)
-            console.log('[usePlayer] autoPlay=false，状态设置为 PAUSED')
           }
         },
         {
@@ -398,7 +383,6 @@ export function usePlayer(options?: {
     })
 
     if (downgradeResult.shouldDowngrade && downgradeResult.newPlayerType) {
-      console.debug('[usePlayer] 执行降级:', downgradeResult.reason)
 
       // 更新播放器类型
       playerStore.setPlayerType(downgradeResult.newPlayerType as PlayerType)
@@ -488,12 +472,10 @@ export function usePlayer(options?: {
     stopNetworkWatch()
 
     controller.exitFullScreen().catch((err) => {
-      console.debug('[usePlayer] 退出全屏失败（已忽略）:', err)
     })
 
     contextManager.reset()
     error.value = null
-    console.debug('[usePlayer] 播放器已重置')
   }
 
   /**
@@ -502,7 +484,6 @@ export function usePlayer(options?: {
   const destroy = (): void => {
     // 🔧 防止重复销毁
     if (isDestroyed) {
-      console.debug('[usePlayer] 播放器已销毁，跳过')
       return
     }
 
@@ -511,14 +492,12 @@ export function usePlayer(options?: {
 
     if (playerContext.value) {
       controller.exitFullScreen().catch((err) => {
-        console.debug('[usePlayer] 销毁前退出全屏失败（已忽略）:', err)
       })
       // 停止播放（使用安全执行，避免抛出错误）
       stop()
     }
 
     contextManager.destroy()
-    console.debug('[usePlayer] 播放器已销毁')
   }
 
   /**
@@ -530,7 +509,6 @@ export function usePlayer(options?: {
       return
     }
 
-    console.debug('[usePlayer] 重试播放')
     error.value = null
 
     try {
@@ -568,7 +546,6 @@ export function usePlayer(options?: {
   async function quickSwitch(url: string, autoPlay = true): Promise<void> {
     // 如果播放器未预热或未初始化，降级到普通初始化
     if (!playerContext.value) {
-      console.debug('[usePlayer] 播放器未预热，降级到普通初始化')
       return initialize({
         id: `stream-${Date.now()}`,
         url,
@@ -591,7 +568,6 @@ export function usePlayer(options?: {
         await controller.play()
       }
 
-      console.debug('[usePlayer] 快速切换完成')
     }
     catch (err) {
       console.error('[usePlayer] 快速切换失败，降级到重建:', err)
@@ -645,11 +621,6 @@ export function usePlayer(options?: {
         // 2. 切换播放器类型
         const newType = await contextManager.switchPlayerType(newUrl)
 
-        console.debug('[usePlayer] 播放器类型已切换:', {
-          oldType,
-          newType,
-          url: newUrl,
-        })
 
         // 3. 播放器组件会自动重建（通过 playerKey 变化）
         // 外部（RoomPlayer）会监听 playerType 变化并重建组件
@@ -665,10 +636,6 @@ export function usePlayer(options?: {
         // 4. 仅更新播放地址
         playerStore.updatePlaybackUrl(newUrl)
 
-        console.debug('[usePlayer] 播放地址已更新（播放器类型不变）:', {
-          playerType: oldType,
-          url: newUrl,
-        })
 
         return {
           success: true,
@@ -730,10 +697,6 @@ export function usePlayer(options?: {
     // 重建播放器上下文
     contextManager.updatePlayerContext(targetType)
 
-    console.debug('[usePlayer] 播放器类型已强制切换:', {
-      playerType: targetType,
-      url: targetUrl,
-    })
   }
 
   /**

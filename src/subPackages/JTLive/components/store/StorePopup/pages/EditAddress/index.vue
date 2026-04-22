@@ -358,7 +358,6 @@ const onCancel = () => {
 // 保存
 const confirm = () => {
     // 判断必须条件
-    console.log(form, 'form');
     if (isEmpty(form.name) || isEmpty(form.mobile) || isEmpty(form.province) || isEmpty(form.address)) {
         uni.showToast({
             title: '请填写完整信息',

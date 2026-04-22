@@ -161,7 +161,6 @@ export class ConnectionStateMachine {
     // 记录转换日志
     this._addLogEntry({ from, event, to: targetState, timestamp: Date.now() })
 
-    console.log(`[IM-FSM] ${from} -> ${targetState} (${event})`)
     return true
   }
 

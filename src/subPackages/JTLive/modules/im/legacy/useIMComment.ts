@@ -116,7 +116,6 @@ export class IMLiveInstance extends IMSDK {
   resetNetworkState() {
     if (isNotNetwork.value) {
       isNotNetwork.value = false
-      console.log('[IMLiveInstance] 网络状态已重置（前后台切换恢复）')
     }
   }
 
@@ -164,15 +163,12 @@ export class IMLiveInstance extends IMSDK {
 
   onAddListener() {
     this.on(IMLiveEventEnum.MESSAGE_RECEIVED, (event) => {
-      console.log(event, "新的消息触发")
       this.messageProcessFn(event)
     })
     this.on(IMLiveEventEnum.KICKED_OUT, () => {
-      console.log("账号登出")
       this.logout()
     })
     this.on(IMLiveEventEnum.SUCCEED_GROUP, () => {
-      console.log("登录成功并加入群聊")
       void this.initImSendComment()
       void this.getMessageList()
       this.resolveReadyOnce()
@@ -206,7 +202,6 @@ export class IMLiveInstance extends IMSDK {
       await imSendComment(params)
     }
     catch (e) {
-      console.log("存储异常" + e)
     }
   }
 
@@ -379,7 +374,7 @@ export class IMLiveInstance extends IMSDK {
       await this._initIM()
     }
     catch (error) {
-      console.log(error)
+      console.warn(error)
       createMessageError(error)
     }
   }

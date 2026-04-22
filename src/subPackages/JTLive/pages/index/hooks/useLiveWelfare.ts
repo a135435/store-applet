@@ -634,7 +634,6 @@ export function useLiveWelfare(options: UseLiveWelfareOptions) {
 
   async function joinWelfare() {
     if (!isBusinessDataAllowed(courseStatus)) {
-      console.debug('[useLiveWelfare] 状态不可播放，不参与福袋:', courseStatus!.value)
       return false
     }
 

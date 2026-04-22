@@ -68,7 +68,6 @@ export class CommentManager {
     } = {},
   ): Promise<void> {
     Object.assign(this.config, options)
-    console.debug('[CommentManager] 服务已初始化 (v3.0.0 架构)')
   }
 
   /**
@@ -101,12 +100,6 @@ export class CommentManager {
 
     // 2. 检查禁言状态
     this.checkMutedStatus(options)
-    console.debug('[CommentManager] 准备发送评论:', {
-      text,
-      length: text.length,
-      trimmed: text.trim().length,
-      hasCustomData: !!customData,
-    })
 
     // 4. 通过 IM 发送
     const result = await this.sendViaIM(imService, customData)
@@ -246,7 +239,6 @@ export class CommentManager {
    * v3.0.0: 简化清理逻辑
    */
   clearMessages(): void {
-    console.debug('[CommentManager] 资源已清空')
   }
 
   /**
@@ -260,7 +252,6 @@ export class CommentManager {
     this.lastSendTime = 0
     this.onSuccess = undefined
     this.lastEchoComment = null
-    console.debug('[CommentManager] 服务已销毁 (v3.0.0)')
   }
 }
 

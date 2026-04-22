@@ -407,20 +407,11 @@ export function useLiveInit() {
 
     if (awayMs > RECOVERY_REFRESH_THRESHOLD_MS && liveInfo.value?.liveId) {
       try {
-        console.log('[useLiveInit] 恢复前轻量刷新课程状态', {
-          liveId: liveInfo.value.liveId,
-          initState: resolvedInitState || '(empty)',
-          awayDuration: Math.floor(awayMs / 1000),
-        })
 
         prefetchedStatus = await refreshCourseStatus(liveInfo.value.liveId, resolvedInitState)
 
         // 同步业务状态（courseStatus / businessMessage）
         if (prefetchedStatus !== courseStatus.value) {
-          console.log('[useLiveInit] 课程状态已变化:', {
-            oldStatus: courseStatus.value,
-            newStatus: prefetchedStatus,
-          })
           courseStatus.value = prefetchedStatus
           businessMessage.value = getJTLiveStatusMessage(prefetchedStatus, liveCourseDetailReactive)
         }
@@ -436,9 +427,6 @@ export function useLiveInit() {
       }
     }
     else {
-      console.log('[useLiveInit] 暂离时间极短，信任本地状态', {
-        awayDuration: Math.floor(awayMs / 1000),
-      })
     }
 
     // ② 观看会话恢复（串行等待，复用预刷新结果避免重复 API 调用）
@@ -493,7 +481,6 @@ export function useLiveInit() {
       errorMessage.value = null
       showInitLoading()
 
-      console.log('[useLiveInit] 开始初始化直播间:', liveId, '额外参数:', extraParams)
 
       if (!isLoggedIn.value) {
         const entryState = resolveLoginEntryState(liveId, extraParams)
@@ -505,10 +492,8 @@ export function useLiveInit() {
         throw new Error('登录状态已失效，请从直播链接重新进入')
       }
 
-      console.log('[useLiveInit] 获取系统变量...')
       await initSystemVar()
 
-      console.log('[useLiveInit] 解析初始化参数...')
       const resolvedParams = await resolveInitParams({
         liveId,
         courseTplId: extraParams?.courseTplId,
@@ -520,7 +505,6 @@ export function useLiveInit() {
       // 存储解析后的 state，恢复时 refreshCourseStatus 需要以此标识调用 API
       resolvedInitState = resolvedParams.state || ''
 
-      console.log('[useLiveInit] 获取直播详情...')
       // bootstrap 阶段会把课程详情、房间配置、观看进度恢复字段一次性填充完成，
       // 后续页面层只消费这些响应式对象，不再重复请求详情接口。
       const detail = await loadLiveDetail(resolvedParams.liveId, resolvedParams.state)
@@ -567,9 +551,6 @@ export function useLiveInit() {
         // 停止所有定时器，防止后续无效请求
         stopRoomTimers()
 
-        console.debug('[useLiveInit] 状态不可播放，停止后续初始化:', {
-          status: detail.status,
-        })
 
         // 不执行：观看进度上报、播放器初始化、IM初始化、进入房间、商品加载、优惠券加载
         return info
@@ -584,7 +565,6 @@ export function useLiveInit() {
       // courseNotStreaming（未开播）只初始化播放器展示开播倒计时，不初始化IM和业务数据
       if (detail.status === CourseStatusEnum.courseNotStreaming) {
         courseStatus.value = detail.status
-        console.debug('[useLiveInit] 课程未开播，仅初始化播放器展示倒计时')
         initPlayer(detail.mediaSrc)
         // 启动定时器，用于开播倒计时
         startCourseEndTimer()
@@ -614,8 +594,6 @@ export function useLiveInit() {
       }
 
       initStatus.value = 'success'
-      console.log('[useLiveInit] 直播间初始化成功, playType:', detail.playType,
-        'hasLivePlayback:', detail.hasLivePlayback)
 
       return info
     }
@@ -642,19 +620,9 @@ export function useLiveInit() {
     options?: { label?: string; startEndTimer?: boolean },
   ): Promise<void> {
     const label = options?.label || '未知模式'
-    console.log(`[useLiveInit] 初始化播放器（${label}）...`)
     initPlayer(detail.mediaSrc)
 
-    console.log(`[useLiveInit] 初始化 IM（${label}）...`)
-    await initIM({
-      courseTplId: detail.courseTplId,
-      imGroupId: detail.imGroupId,
-      playEndTime: detail.playEndTime,
-      liveType: detail.playType,
-      liveCourseDetailReactive,
-    })
 
-    console.log('[useLiveInit] 进入直播间...')
     await enterOrExitLive({
       courseTplId: detail.courseTplId,
       entryOrExit: 1,
@@ -689,7 +657,6 @@ export function useLiveInit() {
     }
 
     cleanupPromise = (async () => {
-      console.log('[useLiveInit] 开始清理资源...')
       hideInitLoading()
 
       const exitPayload = hasEnteredRoom && liveInfo.value
@@ -725,7 +692,6 @@ export function useLiveInit() {
       errorMessage.value = null
       resetPageState()
 
-      console.log('[useLiveInit] 资源清理完成')
     })().finally(() => {
       cleanupPromise = null
     })
@@ -747,7 +713,6 @@ export function useLiveInit() {
       30000,
       'LiveInit.onlineCountPolling',
     )
-    console.log('[useLiveInit] 在线人数轮询已启动')
   }
 
   async function fetchOnlineCount(groupId: string) {
@@ -768,7 +733,6 @@ export function useLiveInit() {
     if (onlineCountTimer) {
       globalTimerRegistry.clearInterval(onlineCountTimer)
       onlineCountTimer = null
-      console.log('[useLiveInit] 在线人数轮询已停止')
     }
   }
 
