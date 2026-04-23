@@ -9,7 +9,6 @@ export function handleRequestFail(err: any): any {
       err.errno === 600001
     ) {
       err.errMsg = "当前网络不稳定，请稍后再试";
-      err.message = "当前网络不稳定，请稍后再试";
     }
   }
   return err;
