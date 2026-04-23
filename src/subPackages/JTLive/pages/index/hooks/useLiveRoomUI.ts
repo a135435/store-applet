@@ -45,11 +45,13 @@
  */
 
 import type { Ref } from 'vue'
-import { computed, ref } from 'vue'
+import { computed, onScopeDispose, ref, watch } from 'vue'
 import { usePermission } from '@/subPackages/JTLive/hooks/usePermission'
+import { useLocalTimeCalibration } from '@/subPackages/JTLive/hooks/useLocalTimeCalibration'
 import { useCommentStore } from '@/subPackages/JTLive/modules/im/stores/comment'
 import { usePlayerStore } from '@/subPackages/JTLive/modules/player/store'
 import { PlayerStatus } from '@/subPackages/JTLive/modules/player/types'
+import { globalTimerRegistry, TimerNamespace } from '@/subPackages/JTLive/core/utils/timers/registry'
 import { CourseStatusEnum } from '@/subPackages/JTLive/types/course'
 import type { JTLiveCourseDetail, JTLiveRoomConfig } from '@/subPackages/JTLive/types/room'
 
@@ -64,6 +66,8 @@ interface UseLiveRoomUIOptions {
   handlePlayerPause: () => void
   handlePlayerEnded: () => void
   handlePlayerTimeUpdate: (currentTime?: number) => void
+  /** 倒计时归零回调（由 useLiveInit 提供） */
+  onCountdownFinished?: () => Promise<void>
 }
 
 export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
@@ -83,9 +87,163 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
   const playerStore = usePlayerStore()
   const commentStore = useCommentStore()
   const { isLoggedIn, canSpeak, canInteract } = usePermission()
+  const { getDateAfterCalibration } = useLocalTimeCalibration()
   const playerId = ref('live-player-main')
   /** 评论输入内容（双向绑定） */
   const commentInput = ref('')
+
+  // ==================== 开播倒计时 ====================
+
+  /** 倒计时文本（HH:MM:SS 或 X天 HH:MM:SS） */
+  const countdownText = ref('')
+  /** 倒计时定时器 ID */
+  let countdownTimerId: ReturnType<typeof globalTimerRegistry.setInterval> | null = null
+  /** 未开始自动轮询定时器 ID */
+  let notStartedPollingTimerId: ReturnType<typeof globalTimerRegistry.setTimeout> | null = null
+
+  /** 是否为"未开始"状态 */
+  const isNotStarted = computed(() => {
+    return courseStatus.value === CourseStatusEnum.FECountDown
+      || courseStatus.value === CourseStatusEnum.courseNotStreaming
+  })
+
+  /** 是否显示倒计时（有有效的开播时间且在未来） */
+  const showCountdown = computed(() => {
+    if (!isNotStarted.value) return false
+    const startMs = toStartTimestamp()
+    if (startMs <= 0) return false
+    return startMs > getDateAfterCalibration().getTime()
+  })
+
+  function toStartTimestamp(): number {
+    const raw = liveCourseDetailReactive.playStartTime
+    if (!raw) return 0
+    const ts = new Date(raw.replace(' ', 'T')).getTime()
+    return Number.isNaN(ts) ? 0 : ts
+  }
+
+  /** 格式化剩余毫秒为可读文本 */
+  function formatCountdown(remainingMs: number): string {
+    if (remainingMs <= 0) return '00:00:00'
+    const totalSec = Math.floor(remainingMs / 1000)
+    const h = Math.floor(totalSec / 3600)
+    const m = Math.floor((totalSec % 3600) / 60)
+    const s = totalSec % 60
+    const pad = (n: number) => String(n).padStart(2, '0')
+    if (h >= 24) {
+      const d = Math.floor(h / 24)
+      return `${d}天 ${pad(h % 24)}:${pad(m)}:${pad(s)}`
+    }
+    return `${pad(h)}:${pad(m)}:${pad(s)}`
+  }
+
+  function startCountdownTimer() {
+    stopCountdownTimer()
+    const targetMs = toStartTimestamp()
+    if (targetMs <= 0) return
+
+    // 立即计算一次
+    const diff = targetMs - getDateAfterCalibration().getTime()
+    if (diff <= 0) {
+      countdownText.value = '00:00:00'
+      void handleCountdownTrigger()
+      return
+    }
+    countdownText.value = formatCountdown(diff)
+
+    countdownTimerId = globalTimerRegistry.setInterval(
+      TimerNamespace.ROOM,
+      () => {
+        const remaining = targetMs - getDateAfterCalibration().getTime()
+        if (remaining <= 0) {
+          countdownText.value = '00:00:00'
+          stopCountdownTimer()
+          void handleCountdownTrigger()
+          return
+        }
+        countdownText.value = formatCountdown(remaining)
+      },
+      1000,
+      'LiveRoomUI.countdownTimer'
+    )
+  }
+
+  function stopCountdownTimer() {
+    if (countdownTimerId) {
+      globalTimerRegistry.clearInterval(countdownTimerId)
+      countdownTimerId = null
+    }
+  }
+
+  /** 无倒计时目标时，每 30 秒轮询课程状态 */
+  function startNotStartedPolling() {
+    stopNotStartedPolling()
+    notStartedPollingTimerId = globalTimerRegistry.setTimeout(
+      TimerNamespace.ROOM,
+      () => {
+        notStartedPollingTimerId = null
+        if (isNotStarted.value) {
+          void handleCountdownTrigger()
+        }
+      },
+      30_000,
+      'LiveRoomUI.notStartedPolling'
+    )
+  }
+
+  function stopNotStartedPolling() {
+    if (notStartedPollingTimerId) {
+      globalTimerRegistry.clearTimeout(notStartedPollingTimerId)
+      notStartedPollingTimerId = null
+    }
+  }
+
+  /**
+   * 统一的倒计时/轮询触发入口。
+   *
+   * @description
+   * 倒计时归零或轮询到期时调用 onCountdownFinished。
+   * 若回调后状态仍为未开始（courseStatus 未变化），watcher 不会重新触发，
+   * 此时需手动重启对应的定时器。
+   */
+  async function handleCountdownTrigger() {
+    const prevStatus = courseStatus.value
+    await options.onCountdownFinished?.()
+    // 回调后状态未变 → 手动重启定时器
+    if (courseStatus.value === prevStatus && isNotStarted.value) {
+      if (showCountdown.value) {
+        startCountdownTimer()
+      } else {
+        startNotStartedPolling()
+      }
+    }
+  }
+
+  // 监听 courseStatus 变化，自动启停倒计时
+  watch(
+    () => courseStatus.value,
+    (status) => {
+      const notStarted = status === CourseStatusEnum.FECountDown
+        || status === CourseStatusEnum.courseNotStreaming
+
+      if (notStarted) {
+        if (showCountdown.value) {
+          startCountdownTimer()
+        } else {
+          startNotStartedPolling()
+        }
+      } else {
+        stopCountdownTimer()
+        stopNotStartedPolling()
+      }
+    },
+    { immediate: true }
+  )
+
+  onScopeDispose(() => {
+    stopCountdownTimer()
+    stopNotStartedPolling()
+  })
 
   // ==================== 播放器错误 UI 状态 ====================
   /** 是否显示播放器错误覆盖层 */
@@ -201,6 +359,10 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
   const commentPlaceholder = computed(() => {
     if (isCourseEnded.value) {
       return '直播已结束'
+    }
+
+    if (isNotStarted.value) {
+      return '课程尚未开始...'
     }
 
     if (courseStatus.value !== CourseStatusEnum.success) {
@@ -423,10 +585,14 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
     handleTimeUpdate,
     handleError,
     handleStateChange,
-    // ✅ 播放器错误 UI 状态（简化版，由 useLiveRoomPage 控制显示/隐藏）
+    // 播放器错误 UI 状态
     showPlayerErrorOverlay,
     playerErrorMessage,
-    showPlayerError, // 显示错误 UI
-    hidePlayerError, // 隐藏错误 UI
+    showPlayerError,
+    hidePlayerError,
+    // 开播倒计时
+    countdownText,
+    showCountdown,
+    isNotStarted,
   }
 }

@@ -32,71 +32,28 @@
 
     <!-- APP 端 -->
     <!-- #ifdef APP-PLUS -->
-    <view
-      :id="videoContainerId"
-      class="video-container"
-      :change:prop="renderVideo.updateVideo"
-      :prop="videoConfig"
-    />
+    <view :id="videoContainerId" class="video-container" :change:prop="renderVideo.updateVideo" :prop="videoConfig" />
     <!-- #endif -->
 
     <!-- 小程序端 -->
     <!-- #ifdef MP-WEIXIN -->
     <!-- 直播播放器 -->
-    <live-player
-      v-if="isLiveMode"
-      :id="playerId"
-      class="internal-live-player"
-      :src="playbackSrc"
-      :mode="liveMode"
-      :autoplay="autoplay"
-      :muted="muted"
-      :orientation="orientation"
-      :object-fit="objectFit"
-      :min-bitrate="minBitrate"
-      :max-bitrate="maxBitrate"
-      :sound-mode="soundMode"
-      :enable-auto-mute="enableAutoMute"
-      :auto-pause-if-navigate="autoPauseIfNavigate"
-      :auto-pause-if-open-native="autoPauseIfOpenNative"
-      :picture-in-picture-show="pictureInPictureShow"
-      @statechange="handleStateChange"
-      @fullscreenchange="handleFullscreenChange"
-      @audiovolumenotify="handleAudioVolumeNotify"
-      @error="handleError"
-    />
+    <live-player v-if="isLiveMode" :id="playerId" class="internal-live-player" :src="playbackSrc" :mode="liveMode"
+      :autoplay="autoplay" :muted="muted" :orientation="orientation" :object-fit="objectFit" :min-bitrate="minBitrate"
+      :max-bitrate="maxBitrate" :sound-mode="soundMode" :enable-auto-mute="enableAutoMute"
+      :auto-pause-if-navigate="autoPauseIfNavigate" :auto-pause-if-open-native="autoPauseIfOpenNative"
+      :picture-in-picture-show="pictureInPictureShow" @statechange="handleStateChange"
+      @fullscreenchange="handleFullscreenChange" @audiovolumenotify="handleAudioVolumeNotify" @error="handleError" />
 
     <!-- 录播播放器 -->
-    <video
-      v-else
-      :id="playerId"
-      class="internal-video-player"
-      :src="playbackSrc"
-      :autoplay="autoplay"
-      :muted="muted"
-      :controls="controls"
-      :show-progress="showProgress"
-      :loop="loop"
-      :show-center-play-btn="showCenterPlayBtn"
-      :show-play-btn="showPlayBtn"
-      :show-fullscreen-btn="showFullscreenBtn"
-      :object-fit="videoObjectFit"
-      :poster="poster"
-      :enable-progress-gesture="enableProgressGesture"
-      :auto-pause-if-navigate="autoPauseIfNavigate"
-      :auto-pause-if-open-native="autoPauseIfOpenNative"
-      :initial-time="initialTime"
-      @play="handlePlay"
-      @pause="handlePause"
-      @ended="handleEnded"
-      @timeupdate="handleTimeUpdate"
-      @fullscreenchange="handleFullscreenChange"
-      @waiting="handleWaiting"
-      @error="handleError"
-      @progress="handleProgress"
-      @loadedmetadata="handleLoadedMetadata"
-      @canplay="handleCanPlay"
-    />
+    <video v-else :id="playerId" class="internal-video-player" :src="playbackSrc" :autoplay="autoplay" :muted="muted"
+      :controls="controls" :show-progress="showProgress" :loop="loop" :show-center-play-btn="showCenterPlayBtn"
+      :show-play-btn="showPlayBtn" :show-fullscreen-btn="showFullscreenBtn" :object-fit="videoObjectFit"
+      :poster="poster" :enable-progress-gesture="enableProgressGesture" :auto-pause-if-navigate="autoPauseIfNavigate"
+      :auto-pause-if-open-native="autoPauseIfOpenNative" :initial-time="initialTime" @play="handlePlay"
+      @pause="handlePause" @ended="handleEnded" @timeupdate="handleTimeUpdate"
+      @fullscreenchange="handleFullscreenChange" @waiting="handleWaiting" @error="handleError"
+      @progress="handleProgress" @loadedmetadata="handleLoadedMetadata" @canplay="handleCanPlay" />
     <!-- #endif -->
   </view>
 </template>

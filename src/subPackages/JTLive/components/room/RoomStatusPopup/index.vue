@@ -218,6 +218,12 @@ const showNewStatusPopup = computed(() => {
     return false
   }
 
+  // 未开始状态由 LiveRoomContent 倒计时覆盖层处理，不弹弹窗
+  const status = courseStatus.value
+  if (status === CourseStatusEnum.FECountDown || status === CourseStatusEnum.courseNotStreaming) {
+    return false
+  }
+
   return showStatusView.value && statusPopupConfig.value.useNewPopup
 })
 
@@ -228,6 +234,12 @@ const showLegacyStatusPopup = computed(() => {
 
   if (initStatus.value === 'error') {
     return true
+  }
+
+  // 未开始状态由 LiveRoomContent 倒计时覆盖层处理，不弹弹窗
+  const status = courseStatus.value
+  if (status === CourseStatusEnum.FECountDown || status === CourseStatusEnum.courseNotStreaming) {
+    return false
   }
 
   return showStatusView.value && !statusPopupConfig.value.useNewPopup

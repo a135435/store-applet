@@ -60,6 +60,17 @@ export type InitStatus = 'idle' | 'loading' | 'success' | 'error';
 const MAX_TIMEOUT_DELAY = 2147483647;
 
 /**
+ * 初始化总超时（毫秒）
+ *
+ * @description
+ * 真机弱网下 IM SDK login/joinGroup 等操作可能永久挂起，
+ * 超过此时长后强制走 error 流程，确保 initStatus 不会永远卡在 loading。
+ *
+ * 取值 20s：IM 超时 10s + enterOrExitLive 等后续请求余量。
+ */
+const INIT_TOTAL_TIMEOUT_MS = 20 * 1000;
+
+/**
  * 恢复状态确认阈值（毫秒）
  *
  * @description
@@ -539,28 +550,37 @@ export function useLiveInit() {
         return info;
       }
 
-      // 状态可播放，继续初始化流程
-      if (!detail.mediaSrc) {
-        throw new Error('未获取到直播播放地址');
-      }
-
       // ==================== 未开播特殊处理 ====================
-      // courseNotStreaming（未开播）只初始化播放器展示开播倒计时，不初始化IM和业务数据
+      // courseNotStreaming（未开播）不需要播放器、IM、业务数据，仅等待开播。
+      // 注意：必须在 mediaSrc 检查之前，因为会员的 mediaSrc 此时为空。
       if (detail.status === CourseStatusEnum.courseNotStreaming) {
         courseStatus.value = detail.status;
-        initPlayer(detail.mediaSrc);
-        // 启动定时器，用于开播倒计时
+        // mediaSrc 可能为空（会员角色），有源时才初始化播放器
+        if (detail.mediaSrc) {
+          initPlayer(detail.mediaSrc);
+        }
         startCourseEndTimer();
         initStatus.value = 'success';
         return info;
+      }
+
+      // 状态可播放，继续初始化流程
+      if (!detail.mediaSrc) {
+        throw new Error('未获取到直播播放地址');
       }
 
       // ==================== 策略分发（仅 success 状态） ====================
       // 观看会话仅在 success 状态下初始化，非播放状态不启动进度追踪和上报
       setupWatchSession(detail, liveRoomConfigReactive);
 
+      // 超时兜底：initPlayerAndIM 中的 IM SDK 或网络请求在真机弱网下可能永久挂起，
+      // 超时后强制走 error 流程，防止 initStatus 永久卡在 loading 导致黑屏。
+      const initTimeout = new Promise<never>((_, reject) => {
+        setTimeout(() => reject(new Error('初始化超时，请检查网络后重试')), INIT_TOTAL_TIMEOUT_MS)
+      })
+
       if (detail.playType === 1 && detail.hasLivePlayback === 1) {
-        await initLivePlayback(detail);
+        await Promise.race([initLivePlayback(detail), initTimeout])
       } else if (detail.playType === 1) {
         // 真直播：检查课程是否已自然结束（无回放可切时直接走结束态）
         if (!liveSystemVarReactive.allowAnswerAfterPlayEndTime && isCourseAlreadyEnded()) {
@@ -569,9 +589,9 @@ export function useLiveInit() {
           return info;
         }
 
-        await initLiveStream(detail);
+        await Promise.race([initLiveStream(detail), initTimeout])
       } else if (detail.playType === 0) {
-        await initRecorded(detail);
+        await Promise.race([initRecorded(detail), initTimeout])
       }
 
       initStatus.value = 'success';
@@ -585,6 +605,54 @@ export function useLiveInit() {
       throw error;
     } finally {
       hideInitLoading();
+    }
+  }
+
+  // ==================== 开播倒计时结束处理 ====================
+
+  /**
+   * 倒计时归零或未开始轮询触发。
+   *
+   * @description
+   * 刷新课程状态，若变为可播放则补充初始化 IM、观看进度、业务数据。
+   * 仍为未开始时，UI 层 watcher 会自动重启倒计时/轮询。
+   */
+  async function handleCountdownFinished(): Promise<void> {
+    const courseId = String(liveInfo.value?.liveId || '').trim();
+    if (!courseId) return;
+
+    try {
+      const newStatus = await refreshCourseStatus(courseId, resolvedInitState);
+      courseStatus.value = newStatus;
+      businessMessage.value = getJTLiveStatusMessage(newStatus, liveCourseDetailReactive);
+
+      // 仍为未开始 → UI 层自动重启倒计时，无需额外处理
+      if (!isPlayableCourseStatus(newStatus)) return;
+
+      // 状态变为可播放 → 补充初始化
+      const detail = liveCourseDetailReactive;
+      if (!detail.mediaSrc) return;
+
+      // 停止旧的未开播定时器
+      stopCourseEndTimer();
+
+      // 初始化观看进度
+      setupWatchSession(detail, liveRoomConfigReactive);
+
+      // 按课程类型分发初始化
+      if (detail.playType === 1 && detail.hasLivePlayback === 1) {
+        await initLivePlayback(detail);
+      } else if (detail.playType === 1) {
+        if (!liveSystemVarReactive.allowAnswerAfterPlayEndTime && isCourseAlreadyEnded()) {
+          markCourseEnded();
+          return;
+        }
+        await initLiveStream(detail);
+      } else if (detail.playType === 0) {
+        await initRecorded(detail);
+      }
+    } catch (error) {
+      console.error('[useLiveInit] 倒计时结束刷新失败:', error);
     }
   }
 
@@ -928,6 +996,7 @@ export function useLiveInit() {
     handlePlayerTimeUpdate,
     refreshPlaybackSourceForRetry,
     pauseForPageHide: handlePageHide,
-    resumeForPageShow: handlePageShow
+    resumeForPageShow: handlePageShow,
+    handleCountdownFinished
   };
 }

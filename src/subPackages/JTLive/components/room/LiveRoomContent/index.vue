@@ -48,19 +48,39 @@
           @loadedmetadata="onPlayerLoadedMetadata" @canplay="onPlayerCanPlay" />
       </view>
 
-      <!-- ✅ 播放器错误覆盖层 -->
-      <PlayerErrorOverlay :visible="showPlayerErrorOverlay" :message="playerErrorMessage" :course-status="courseStatus"
-        @refresh="handleRefreshPlayer" />
+      <!-- ✅ 播放器错误覆盖层（未开始状态下不显示，避免无播放源时报错） -->
+      <PlayerErrorOverlay v-if="!isNotStarted" :visible="showPlayerErrorOverlay" :message="playerErrorMessage"
+        :course-status="courseStatus" @refresh="handleRefreshPlayer" />
 
       <!-- 状态视图覆盖层（结束/未开始/无权限等） -->
-      <view v-if="showStatusView" class="status-view-overlay">
+      <!-- 未开始 + 有倒计时：显示封面 + 倒计时条 -->
+      <view v-if="isNotStarted && showCountdown" class="status-view-overlay status-view-overlay--countdown">
+        <image v-if="liveCourseDetailReactive.img" class="status-view-cover" :src="liveCourseDetailReactive.img"
+          mode="aspectFill" />
+        <view class="status-view-content">
+          <view class="countdown-bar">
+            <text class="countdown-bar__text">直播倒计时: {{ countdownText }}</text>
+          </view>
+        </view>
+      </view>
+      <!-- 未开始 + 无倒计时：静态提示 -->
+      <view v-else-if="isNotStarted" class="status-view-overlay">
+        <image v-if="liveCourseDetailReactive.img" class="status-view-cover" :src="liveCourseDetailReactive.img"
+          mode="aspectFill" />
+        <view class="status-view-content">
+          <text class="status-view-title">直播暂未开始</text>
+        </view>
+      </view>
+      <!-- 其他状态（已结束/无权限等） -->
+      <view v-else-if="showStatusView" class="status-view-overlay">
         <view class="status-view-content">
           <text class="status-view-title">{{ statusTitle }}</text>
         </view>
       </view>
       <AnnouncementWidget />
 
-      <view class="content-wrapper" :class="{ 'content-wrapper--course': isCourseRoomStyle }">
+      <!-- 未开始状态下隐藏所有底部交互区域（评论、购物车、积分等），仅显示倒计时 -->
+      <view v-if="!isNotStarted" class="content-wrapper" :class="{ 'content-wrapper--course': isCourseRoomStyle }">
         <view class="content-main" :class="{ 'content-main--course': isCourseRoomStyle }">
           <view v-if="showCommentPanel" class="comment-area"
             :class="{ 'comment-area--full': !showActionDock || isCourseRoomStyle }">
@@ -79,9 +99,9 @@
             <view class="input-area__field">
               <CourseCommentInput class="comment-input" :disabled="commentInputDisabled" :max-length="commentMaxLength"
                 :sending="isCommentSending" :send-success-token="commentSendSuccessToken"
-                :send-interval="commentSendInterval"
-                :disabled-placeholder="commentInputPlaceholder" @sendCourseComment="handleSendComment"
-                @previewStatus="handleCommentPreviewStatus" @keyboardHeightChange="handleCommentKeyboardHeightChange" />
+                :send-interval="commentSendInterval" :disabled-placeholder="commentInputPlaceholder"
+                @sendCourseComment="handleSendComment" @previewStatus="handleCommentPreviewStatus"
+                @keyboardHeightChange="handleCommentKeyboardHeightChange" />
             </view>
           </view>
 
@@ -118,29 +138,29 @@
         </view>
       </view>
 
-      <GoodsPushPopup />
+      <GoodsPushPopup v-if="!isNotStarted" />
 
-      <MorePopup :show="showMorePanel && showMoreDockEntry" :show-share="showShareEntry" :show-desc="showDescEntry"
-        :show-activity="showActivityRedPacketEntry" :desc-label="descLabel"
+      <MorePopup v-if="!isNotStarted" :show="showMorePanel && showMoreDockEntry" :show-share="showShareEntry"
+        :show-desc="showDescEntry" :show-activity="showActivityRedPacketEntry" :desc-label="descLabel"
         :activity-label="activityRedPacketEntryLabel" @update:show="toggleMorePanel" @emitBtn="handleMoreAction" />
 
-      <DescPopup v-if="showDescPopup" :show="showDescPopup" :title="descLabel" :content="descContent"
+      <DescPopup v-if="!isNotStarted && showDescPopup" :show="showDescPopup" :title="descLabel" :content="descContent"
         @update:show="showDescPopup = $event" />
 
       <ManagementInformation />
-      <StorePopup v-if="shouldRenderStorePopup" />
-      <CouponPopup v-if="shouldRenderCouponPopup" />
-      <RedPacketPopup v-if="shouldRenderRedPacketPopup" />
-      <LotteryPopup v-if="shouldRenderLotteryPopup" />
-      <WelfarePopup v-if="shouldRenderWelfarePopup" />
-      <PointsNotice v-if="shouldRenderPointsNotice" />
-      <JPopupNotice v-if="showSystemPopup" :show="showSystemPopup" :type="JPopupNoticeTypeEnum.primary"
+      <StorePopup v-if="!isNotStarted && shouldRenderStorePopup" />
+      <CouponPopup v-if="!isNotStarted && shouldRenderCouponPopup" />
+      <RedPacketPopup v-if="!isNotStarted && shouldRenderRedPacketPopup" />
+      <LotteryPopup v-if="!isNotStarted && shouldRenderLotteryPopup" />
+      <WelfarePopup v-if="!isNotStarted && shouldRenderWelfarePopup" />
+      <PointsNotice v-if="!isNotStarted && shouldRenderPointsNotice" />
+      <JPopupNotice v-if="!isNotStarted && showSystemPopup" :show="showSystemPopup" :type="JPopupNoticeTypeEnum.primary"
         :is-can-close="true" :title="systemPopupTitle" :content="systemPopupContent" sub-content=""
         @update:show="handleSystemPopupVisibleChange" />
-      <CourseCheckInPopup v-if="shouldRenderCheckInPopup" />
-      <QuestionsPopup v-if="shouldRenderQuestionsPopup" />
-      <AnswerResultNotice v-if="shouldRenderAnswerResultNotice" />
-      <AnswerRewardPopup v-if="shouldRenderAnswerRewardPopup" />
+      <CourseCheckInPopup v-if="!isNotStarted && shouldRenderCheckInPopup" />
+      <QuestionsPopup v-if="!isNotStarted && shouldRenderQuestionsPopup" />
+      <AnswerResultNotice v-if="!isNotStarted && shouldRenderAnswerResultNotice" />
+      <AnswerRewardPopup v-if="!isNotStarted && shouldRenderAnswerRewardPopup" />
     </view>
   </view>
 </template>
@@ -192,6 +212,9 @@ const {
   enableProgressGesture,
   showStatusView,
   statusTitle, // ✅ 状态视图标题
+  countdownText,
+  showCountdown,
+  isNotStarted,
   liveSystemVarReactive,
   liveRoomConfigReactive,
   liveCourseDetailReactive,
@@ -752,11 +775,25 @@ function handleMoreAction(type: 'share' | 'desc' | 'activity') {
   z-index: 15;
 }
 
+.status-view-overlay--countdown {
+  background-color: rgba(0, 0, 0, 0.6);
+}
+
+.status-view-cover {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.4;
+}
+
 .status-view-content {
   display: flex;
   flex-direction: column;
   align-items: center;
   padding: 40rpx;
+  z-index: 1;
 }
 
 .status-view-title {
@@ -765,5 +802,19 @@ function handleMoreAction(type: 'share' | 'desc' | 'activity') {
   font-weight: 500;
   text-align: center;
   line-height: 1.5;
+}
+
+/* 倒计时条：橙渐变背景 */
+.countdown-bar {
+  background: linear-gradient(90deg, #FF8A00 0%, #FF4D00 100%);
+  border-radius: 48rpx;
+  padding: 16rpx 32rpx;
+}
+
+.countdown-bar__text {
+  font-size: 30rpx;
+  color: #FFFFFF;
+  font-weight: 600;
+  line-height: 1.4;
 }
 </style>
