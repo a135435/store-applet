@@ -3,6 +3,7 @@ export function handleRequestFail(err: any): any {
     const msg = err.errMsg || err.message || "";
     if (
       msg.includes("timeout") ||
+      msg.includes("time out") ||
       msg.includes("ERR_CONNECTION_TIMED_OUT") ||
       msg.includes("ECONNABORTED") ||
       err.errno === 600001
