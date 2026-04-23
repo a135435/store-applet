@@ -474,6 +474,30 @@ export class WatchSessionEngine {
     }
   }
 
+  /**
+   * 确保当前 TRACKING 片段已经建立。
+   *
+   * @description
+   * 恢复链路里偶发会出现“状态已经是 TRACKING，但片段起点没有重新立起来”的情况。
+   * 这时有效观看秒数不会继续增长，区间上报也会一直停在 0。
+   *
+   * 该方法只在 segmentStartedAt 为空时补一个起点，避免覆盖正常播放中的片段时间。
+   *
+   * @param now 片段起点时间戳，默认使用当前时间
+   * @returns 是否实际补写了片段起点
+   */
+  ensureTrackingSegmentStarted(now: number = Date.now()): boolean {
+    if (this._state !== WatchSessionState.TRACKING) return false
+    if (this._data.segmentStartedAt !== null) return false
+
+    this._data.segmentStartedAt = now
+
+    if (this._config.debug) {
+    }
+
+    return true
+  }
+
   // ============================================
   // 状态检查
   // ============================================

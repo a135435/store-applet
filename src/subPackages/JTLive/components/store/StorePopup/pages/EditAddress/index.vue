@@ -22,12 +22,12 @@
                             :maxlength="11">
                     </view>
                 </template>
-            </van-field> -->
-            <van-field :border="false" :value="form.mobile" label="手机号码" title-width="150rpx" required placeholder="输入号码"
-                :error-message="errors.mobile"  >
+</van-field> -->
+            <van-field :border="false" :value="form.mobile" label="手机号码" title-width="150rpx" required
+                placeholder="输入号码" :error-message="errors.mobile">
                 <view slot="input" class="phoneInput">
                     <view>+86</view>
-                    <input type="number" placeholder="输入号码" v-model="form.mobile" @input="mobileBlur" maxlength="11" >
+                    <input type="number" placeholder="输入号码" v-model="form.mobile" @input="mobileBlur" maxlength="11">
                 </view>
             </van-field>
             <!-- <van-field :border="false" label="所在地区" title-width="150rpx" required @click-input="showPopupFn"
@@ -37,7 +37,8 @@
                     <input type="text" readonly v-model="region" placeholder="省、市、区、街道">
                 </template>
             </van-field> -->
-            <van-field :border="false" label="所在地区" title-width="150rpx" required @click-input="showPopupFn" @click-icon="showPopupFn" >
+            <van-field :border="false" label="所在地区" title-width="150rpx" required @click-input="showPopupFn"
+                @click-icon="showPopupFn">
                 <view slot="right-icon"><van-icon name="arrow" /></view>
                 <view slot="input" class="selectAddress">
                     <input type="text" disabled="false" v-model="region" placeholder="省、市、区、街道">
@@ -585,7 +586,7 @@ const confirm = () => {
 .footerBtn {
     width: 100%;
     box-sizing: border-box;
-    padding: 0px 0px 20rpx 0px;
+    padding: 0px 0px 20rpx 68rpx;
     position: fixed;
     bottom: 0px;
     left: 0px;

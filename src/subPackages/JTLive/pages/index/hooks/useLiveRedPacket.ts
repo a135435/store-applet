@@ -254,6 +254,15 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
   let countdownTargetTimestamp = 0
 
   function startRedPacketCountdown() {
+    // 未进入有效计时状态时，不启动倒计时
+    // 等播放成功后 isTracking 变 true 时，isTracking watcher 会自动触发重启
+    if (!isTracking.value) {
+      stopCountdown()
+      redPacketRemainingSeconds.value = 0
+      countdownTargetTimestamp = 0
+      return
+    }
+
     if (!currentRedPacket.value) {
       stopCountdown()
       redPacketRemainingSeconds.value = 0

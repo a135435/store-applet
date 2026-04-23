@@ -349,7 +349,7 @@ const jumpTo = (type: AddressTypeEnum, data: {}) => {
         width: 100%;
         background: #fff;
         box-sizing: border-box;
-        padding: 20rpx;
+        padding: 20rpx 20rpx 68rpx;
 
         ::v-deep button {
             width: 100%;

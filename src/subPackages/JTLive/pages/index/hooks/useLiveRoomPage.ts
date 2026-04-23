@@ -242,14 +242,16 @@ export function useLiveRoomPage() {
   // 追踪所有活跃的中断源，确保：
   // - 暂停操作仅在首个源触发时执行一次（幂等）
   // - 恢复操作仅在所有源清除后执行（避免部分恢复）
-  type InterruptionSource = 'page-hide' | 'audio-interruption' | 'network-down';
+  type InterruptionSource = 'page-hide' | 'audio-interruption' | 'network-down' | 'player-error';
   const activeInterruptionSources = new Set<InterruptionSource>();
 
   /** 恢复原因 → 对应的暂停源映射 */
-  const resumeToPauseMap: Record<string, InterruptionSource> = {
+  type ResumeReason = 'page-show' | 'audio-end' | 'network-up' | 'error-cleared';
+  const resumeToPauseMap: Record<ResumeReason, InterruptionSource> = {
     'page-show': 'page-hide',
     'audio-end': 'audio-interruption',
     'network-up': 'network-down',
+    'error-cleared': 'player-error',
   };
 
   function hasRecentPlaybackSignal(windowMs = 5000): boolean {
@@ -365,7 +367,7 @@ export function useLiveRoomPage() {
    *
    * 恢复操作通过 Promise 锁防止并发重复执行。
    */
-  async function resumePageActivities(reason: 'page-show' | 'audio-end' | 'network-up'): Promise<void> {
+  async function resumePageActivities(reason: ResumeReason): Promise<void> {
     const source = resumeToPauseMap[reason];
     activeInterruptionSources.delete(source);
 
@@ -413,7 +415,7 @@ export function useLiveRoomPage() {
       return;
     }
 
-    if (!isNetworkAvailable.value || hasErrorOverlayShown.value) {
+    if (!isNetworkAvailable.value || hasErrorOverlayShown.value || activeInterruptionSources.size > 0) {
       return;
     }
 
@@ -656,7 +658,7 @@ export function useLiveRoomPage() {
    * 所有恢复路径（自动恢复 / 手动重试）都必须通过此函数关闭弹窗，
    * 避免两个 ref 不同步导致状态泄漏。
    */
-  function hideErrorOverlay(): void {
+  function hideErrorOverlay(options?: { releaseInterruption?: boolean }): void {
     clearWaitingObserveTimer();
     if (!hasErrorOverlayShown.value) return;
     hasErrorOverlayShown.value = false;
@@ -668,6 +670,10 @@ export function useLiveRoomPage() {
     // 场景：播放器自恢复（2007/2008/timeupdate/handlePlay）关闭错误弹窗时，
     // 若不 confirmStatus，后续 onPlayerPlay 因 statusConfirmed=false 被忽略
     prepareRetryForWatchSession();
+
+    if (options?.releaseInterruption !== false) {
+      void resumePageActivities('error-cleared');
+    }
   }
 
   /**
@@ -703,6 +709,9 @@ export function useLiveRoomPage() {
       });
       return;
     }
+
+    // 将播放器致命错误纳入统一中断源管理，避免与 onHide/network/audio 的暂停逻辑分叉。
+    pausePageActivities('player-error');
 
     // ⭐ 1. 设置错误弹窗已显示标志（后续错误将被忽略）
     hasErrorOverlayShown.value = true;
@@ -1398,7 +1407,7 @@ export function useLiveRoomPage() {
     // ✅ 显示 loading 提示（使用明确文字，让用户知道正在重试）
     PlatformAdapter.showLoading('正在重试...', true);
     // 1. 统一关闭错误弹层（联动重置 hasErrorOverlayShown + showPlayerErrorOverlay + playerStore 错误状态）
-    hideErrorOverlay();
+    hideErrorOverlay({ releaseInterruption: false });
 
     // ⭐ 重置所有状态
     playerRetry.resetAll();

@@ -243,6 +243,10 @@ export function useLiveInit() {
     businessMessage.value = '';
     stopCourseEndTimer();
     playerStore.setError(null);
+    // 恢复 Engine 状态确认，确保回放播放器 play 事件能正确恢复计时
+    // 修复：直播停止→播放器错误→IM回放切换时，因 statusConfirmed=false 导致 play 事件被忽略，
+    // Engine 停留 PAUSED，观看计时/红包/完播倒计时不恢复
+    prepareRetryForWatchSession();
 
     liveCourseDetailReactive.status = CourseStatusEnum.success;
     // 同步 ref，确保 useLiveRoomFeatures（红包/优惠券等子 hook）读到正确的课程状态
@@ -426,6 +430,16 @@ export function useLiveInit() {
     } else {
     }
 
+    // ①.5 播放器状态预同步（必须在 ② 之前，否则 gate.checkCanResume 会拒绝恢复）
+    // 场景：音频中断（电话）后 OS 自动恢复播放，但未触发 play 事件，
+    // playerStore 仍为 PAUSED，导致 Orchestrator 三阶段门禁阻断恢复。
+    if (playerStore.playState === PlayerStatus.PAUSED
+      && isPlayableCourseStatus(courseStatus.value)
+      && !isCourseEnded.value) {
+      playerStore.updatePlayState(PlayerStatus.PLAYING);
+      console.log('[useLiveInit] 恢复前预同步播放器状态（PAUSED → PLAYING）');
+    }
+
     // ② 观看会话恢复（串行等待，复用预刷新结果避免重复 API 调用）
     const result = await resumeWatchSessionForPageShow(prefetchedStatus);
 
@@ -436,15 +450,6 @@ export function useLiveInit() {
 
     // ④ IM 连接恢复
     await restoreIMForPageShow();
-
-    // ⑤ 播放器状态校验：如果 store 标记 PAUSED 但课程仍在播放中，强制同步
-    // 场景：音频中断（电话）后 OS 自动恢复播放，但未触发 play 事件
-    if (playerStore.playState === PlayerStatus.PAUSED
-      && isPlayableCourseStatus(courseStatus.value)
-      && !isCourseEnded.value) {
-      playerStore.updatePlayState(PlayerStatus.PLAYING);
-      console.log('[useLiveInit] 恢复后检测到状态脱节（PAUSED 但课程可播放），强制同步为 PLAYING');
-    }
   }
 
   function handlePageHide(): void {
