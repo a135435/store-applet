@@ -58,25 +58,25 @@
  * ```
  */
 
-import type { ComputedRef, Ref } from 'vue'
-import { onUnmounted, ref, watch } from 'vue'
-import { createCacheStorage } from '@/utils/cache/storage'
-import { CacheConfig } from '@/utils/S/cache/config'
-import { useLocalTimeCalibration } from '@/subPackages/JTLive/hooks/useLocalTimeCalibration'
-import { RoleTypeEnum } from '@/subPackages/JTLive/types/role'
-import type { JTLiveCourseDetail, JTLiveRoomConfig } from '@/subPackages/JTLive/types/room'
-import type { PlayerError } from '@/subPackages/JTLive/modules/player/types'
-import { PlayerStatus } from '@/subPackages/JTLive/modules/player/types'
+import type { ComputedRef, Ref } from 'vue';
+import { onUnmounted, ref, watch } from 'vue';
+import { createCacheStorage } from '@/utils/cache/storage';
+import { CacheConfig } from '@/utils/S/cache/config';
+import { useLocalTimeCalibration } from '@/subPackages/JTLive/hooks/useLocalTimeCalibration';
+import { RoleTypeEnum } from '@/subPackages/JTLive/types/role';
+import type { JTLiveCourseDetail, JTLiveRoomConfig } from '@/subPackages/JTLive/types/room';
+import type { PlayerError } from '@/subPackages/JTLive/modules/player/types';
+import { PlayerStatus } from '@/subPackages/JTLive/modules/player/types';
 import {
   WatchSessionEngine,
   WatchReporter,
   WatchLifecycleOrchestrator,
   PlayerWatchGate,
-  WatchSessionState,
-} from '@/subPackages/JTLive/modules/watch'
-import type { OrchestratorResumeResult } from '@/subPackages/JTLive/modules/watch'
-import { CourseStatusEnum } from '@/subPackages/JTLive/types/course'
-import { globalTimerRegistry, TimerNamespace } from '@/subPackages/JTLive/core/utils'
+  WatchSessionState
+} from '@/subPackages/JTLive/modules/watch';
+import type { OrchestratorResumeResult } from '@/subPackages/JTLive/modules/watch';
+import { CourseStatusEnum } from '@/subPackages/JTLive/types/course';
+import { globalTimerRegistry, TimerNamespace } from '@/subPackages/JTLive/core/utils';
 
 // ============================================
 // 配置接口
@@ -88,17 +88,17 @@ import { globalTimerRegistry, TimerNamespace } from '@/subPackages/JTLive/core/u
 export interface UseLiveWatchSessionOptions {
   /** 播放器 Store */
   playerStore: {
-    playState: Ref<PlayerStatus> | ComputedRef<PlayerStatus>
-    isPlaying: Ref<boolean> | ComputedRef<boolean>
-    hasError: Ref<boolean> | ComputedRef<boolean>
-    error: Ref<PlayerError | null> | ComputedRef<PlayerError | null>
-  }
+    playState: Ref<PlayerStatus> | ComputedRef<PlayerStatus>;
+    isPlaying: Ref<boolean> | ComputedRef<boolean>;
+    hasError: Ref<boolean> | ComputedRef<boolean>;
+    error: Ref<PlayerError | null> | ComputedRef<PlayerError | null>;
+  };
 
   /** 是否正在重试（来自 usePlayerRetry） */
-  isRetrying: Ref<boolean> | ComputedRef<boolean>
+  isRetrying: Ref<boolean> | ComputedRef<boolean>;
 
   /** 调试模式 */
-  debug?: boolean
+  debug?: boolean;
 }
 
 // ============================================
@@ -112,56 +112,58 @@ export interface UseLiveWatchSessionOptions {
  * 借鉴 livecore-lite "Effective Watch Session" 设计，统一管理观看时长。
  */
 export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
-  const { playerStore, isRetrying, debug = false } = options
+  const { playerStore, isRetrying, debug = false } = options;
 
   // ============================================
   // 时间校准工具
   // ============================================
 
-  const { getDateAfterCalibration } = useLocalTimeCalibration()
+  const { getDateAfterCalibration } = useLocalTimeCalibration();
 
   // ============================================
   // 缓存存储
   // ============================================
 
-  const videoFinishedStorage = createCacheStorage(CacheConfig.VideoFinished)
-  const isWatchedStorage = createCacheStorage(CacheConfig.IsWatched)
+  const videoFinishedStorage = createCacheStorage(CacheConfig.VideoFinished);
+  const isWatchedStorage = createCacheStorage(CacheConfig.IsWatched);
 
   // ============================================
   // 响应式状态
   // ============================================
 
-  const watchedSeconds = ref(0)
-  const isMediaCompleted = ref(false)
+  const watchedSeconds = ref(0);
+  const isMediaCompleted = ref(false);
+  /** 引擎是否在有效计时中（供外部 hooks 同步暂停/恢复倒计时） */
+  const isTracking = ref(false);
 
   // ============================================
   // 内部状态
   // ============================================
 
-  let courseDetail: JTLiveCourseDetail | null = null
-  let roomConfig: JTLiveRoomConfig | null = null
-  let hasMarkedWatched = false
-  let hasPersistedCompletion = false
-  let lastKnownPosition = 0
+  let courseDetail: JTLiveCourseDetail | null = null;
+  let roomConfig: JTLiveRoomConfig | null = null;
+  let hasMarkedWatched = false;
+  let hasPersistedCompletion = false;
+  let lastKnownPosition = 0;
 
   // tick 定时器 ID
-  let tickTimerId: ReturnType<typeof globalTimerRegistry.setInterval> | null = null
+  let tickTimerId: ReturnType<typeof globalTimerRegistry.setInterval> | null = null;
   // tick 计数器（用于诊断日志节流）
-  let tickCount = 0
+  let tickCount = 0;
 
   // ============================================
   // 核心模块实例
   // ============================================
 
   // 状态机 Engine
-  const engine = new WatchSessionEngine({ debug })
+  const engine = new WatchSessionEngine({ debug });
 
   // 播放器门禁 Gate
   const gate = new PlayerWatchGate({
     playerStore,
     isRetrying,
-    debug,
-  })
+    debug
+  });
 
   // 上报器 Reporter（min/max 由 setupIntervalConfig 在 setup 阶段设置）
   const reporter = new WatchReporter(engine, {
@@ -169,13 +171,13 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
     reportIntervalMin: 0,
     reportIntervalMax: 0,
     maxDurationSeconds: 600,
-    debug,
-  })
+    debug
+  });
 
   // 生命周期编排器 Orchestrator
   const orchestrator = new WatchLifecycleOrchestrator(engine, reporter, gate, {
-    debug,
-  })
+    debug
+  });
 
   // ============================================
   // 模式判断函数
@@ -186,16 +188,15 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
    * 这类模式下进度由 timeupdate 事件驱动，tick 仅累加上报计时
    */
   function isPlaybackLikeMode(): boolean {
-    if (!courseDetail) return false
-    return courseDetail.playType === 0
-      || (courseDetail.playType === 1 && courseDetail.hasLivePlayback === 1)
+    if (!courseDetail) return false;
+    return courseDetail.playType === 0 || (courseDetail.playType === 1 && courseDetail.hasLivePlayback === 1);
   }
 
   /**
    * 判断是否为学员房间
    */
   function isMemberRoom(): boolean {
-    return roomConfig?.roleType === RoleTypeEnum.Member
+    return roomConfig?.roleType === RoleTypeEnum.Member;
   }
 
   // ============================================
@@ -206,28 +207,28 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
    * 获取完播阈值
    */
   function getCompletionThreshold(): number {
-    if (!courseDetail || !roomConfig) return 0
+    if (!courseDetail || !roomConfig) return 0;
     if (courseDetail.playType === 1) {
-      return Math.max(0, Number(courseDetail.completionTime || 0))
+      return Math.max(0, Number(courseDetail.completionTime || 0));
     }
-    return Math.max(0, Math.ceil(courseDetail.duration * (roomConfig.periodPercent / 100)))
+    return Math.max(0, Math.ceil(courseDetail.duration * (roomConfig.periodPercent / 100)));
   }
 
   /**
    * 同步完播状态
    */
   function syncCompletionState(): void {
-    if (!courseDetail) return
-    const threshold = getCompletionThreshold()
-    const currentSeconds = engine.getEffectiveWatchSeconds()
-    const completed = threshold > 0 && currentSeconds >= threshold
+    if (!courseDetail) return;
+    const threshold = getCompletionThreshold();
+    const currentSeconds = engine.getEffectiveWatchSeconds();
+    const completed = threshold > 0 && currentSeconds >= threshold;
 
-    isMediaCompleted.value = completed
+    isMediaCompleted.value = completed;
 
     if (completed && !hasPersistedCompletion) {
-      videoFinishedStorage.set(true, courseDetail.videoCode)
-      hasPersistedCompletion = true
-      markAsWatched()
+      videoFinishedStorage.set(true, courseDetail.videoCode);
+      hasPersistedCompletion = true;
+      markAsWatched();
     }
   }
 
@@ -235,9 +236,9 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
    * 标记已观看
    */
   function markAsWatched(): void {
-    if (!courseDetail || hasMarkedWatched) return
-    isWatchedStorage.set(1, courseDetail.id)
-    hasMarkedWatched = true
+    if (!courseDetail || hasMarkedWatched) return;
+    isWatchedStorage.set(1, courseDetail.id);
+    hasMarkedWatched = true;
   }
 
   // ============================================
@@ -248,13 +249,13 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
    * 同步进度缓存到 Reporter
    */
   function syncProgressCacheToReporter(force = false): void {
-    if (!courseDetail || !roomConfig) return
+    if (!courseDetail || !roomConfig) return;
 
     // 同步有效观看秒数到 watchedSeconds
-    watchedSeconds.value = engine.getEffectiveWatchSeconds()
+    watchedSeconds.value = engine.getEffectiveWatchSeconds();
 
     // 同步到 Reporter 的缓存
-    reporter.syncProgressCache(courseDetail, force)
+    reporter.syncProgressCache(courseDetail, force);
   }
 
   // ============================================
@@ -270,7 +271,7 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
    * 2. 检查是否达到上报间隔，触发区间上报
    */
   function startTick(): void {
-    if (tickTimerId !== null) return
+    if (tickTimerId !== null) return;
 
     if (debug) {
     }
@@ -279,24 +280,24 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
       TimerNamespace.ROOM,
       () => {
         // 仅 TRACKING 状态下执行
-        if (engine.state !== WatchSessionState.TRACKING) return
-        if (!courseDetail || !roomConfig || !isMemberRoom()) return
+        if (engine.state !== WatchSessionState.TRACKING) return;
+        if (!courseDetail || !roomConfig || !isMemberRoom()) return;
 
-        tickCount++
+        tickCount++;
 
         // 1. 更新 watchedSeconds + 同步缓存 + 完播判断
-        watchedSeconds.value = engine.getEffectiveWatchSeconds()
-        syncProgressCacheToReporter()
-        syncCompletionState()
+        watchedSeconds.value = engine.getEffectiveWatchSeconds();
+        syncProgressCacheToReporter();
+        syncCompletionState();
 
         // 2. 检查是否达到上报间隔
-        const intervalSeconds = engine.getIntervalSeconds()
-        const targetInterval = reporter.config.reportIntervalSeconds
+        const intervalSeconds = engine.getIntervalSeconds();
+        const targetInterval = reporter.config.reportIntervalSeconds;
         if (intervalSeconds >= targetInterval) {
           // 异步上报，不阻塞 tick
           reporter.reportInterval(courseDetail, roomConfig).catch((err) => {
-            console.error('[useLiveWatchSession] tick 区间上报失败:', err)
-          })
+            console.error('[useLiveWatchSession] tick 区间上报失败:', err);
+          });
         }
 
         // 3. 诊断日志：每 30 秒输出一次进度（不受 debug 控制）
@@ -305,12 +306,17 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
             已观看: `${watchedSeconds.value}s`,
             区间累计: `${intervalSeconds}s`,
             下次上报: `${targetInterval}s`,
-            状态: engine.state,
-          })
+            状态: engine.state
+          });
+          //DEBUG
+          uni.showToast({
+            title: `已观看: ${watchedSeconds.value}s,区间累计: ${intervalSeconds}s`,
+            icon: 'none'
+          });
         }
       },
-      1000,
-    )
+      1000
+    );
   }
 
   /**
@@ -318,8 +324,8 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
    */
   function stopTick(): void {
     if (tickTimerId !== null) {
-      globalTimerRegistry.clearInterval(tickTimerId)
-      tickTimerId = null
+      globalTimerRegistry.clearInterval(tickTimerId);
+      tickTimerId = null;
 
       if (debug) {
       }
@@ -334,31 +340,32 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
    * 注册 Engine 状态变化回调
    */
   engine.onStateChange((newState, oldState, event, data) => {
-
     // 更新 watchedSeconds
-    watchedSeconds.value = engine.getEffectiveWatchSeconds()
+    watchedSeconds.value = engine.getEffectiveWatchSeconds();
+
+    // 同步 isTracking 状态（供外部 hooks 监听）
+    isTracking.value = newState === WatchSessionState.TRACKING;
 
     // 根据状态自动启停 tick 定时器
     if (newState === WatchSessionState.TRACKING) {
-      startTick()
-    }
-    else if (newState === WatchSessionState.PAUSED || newState === WatchSessionState.FINALIZED) {
-      stopTick()
+      startTick();
+    } else if (newState === WatchSessionState.PAUSED || newState === WatchSessionState.FINALIZED) {
+      stopTick();
     }
 
     // 同步缓存
     if (newState === WatchSessionState.TRACKING) {
-      syncProgressCacheToReporter()
+      syncProgressCacheToReporter();
     }
 
     // 暂离/结束时强制刷新缓存
     if (newState === WatchSessionState.PAUSED || newState === WatchSessionState.FINALIZED) {
-      syncProgressCacheToReporter(true)
+      syncProgressCacheToReporter(true);
     }
 
     // 同步完播状态
-    syncCompletionState()
-  })
+    syncCompletionState();
+  });
 
   // ============================================
   // 播放器状态监听（自动触发 Engine 状态变化）
@@ -378,26 +385,26 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
     (newState) => {
       // FINALIZED 状态不再响应
       if (engine.state === WatchSessionState.FINALIZED) {
-        return
+        return;
       }
 
       // ERROR 状态 → 仅需弹窗的错误暂停（与错误弹窗显示条件一致）
       if (newState === PlayerStatus.ERROR) {
-        const error = playerStore.error.value
+        const error = playerStore.error.value;
         if (error && (gate.isFatalError(error) || gate.isForceReloadError(error))) {
-          orchestrator.onPlayerPause()
+          orchestrator.onPlayerPause();
         }
-        return
+        return;
       }
 
       // PLAYING 且不在重试中 → 恢复计时
       if (gate.canTrackSignal()) {
-        orchestrator.onPlayerPlay()
+        orchestrator.onPlayerPlay();
       }
 
       // 其他状态（LOADING/IDLE/PAUSED）→ 不做处理，保持当前计时状态
-    },
-  )
+    }
+  );
 
   // ============================================
   // 初始化
@@ -410,31 +417,31 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
    * 从课程详情恢复观看进度，启动生命周期编排。
    */
   function setup(detail: JTLiveCourseDetail, config: JTLiveRoomConfig): void {
-    courseDetail = detail
-    roomConfig = config
-    lastKnownPosition = Number(detail.lastPosition || 0)
-    hasMarkedWatched = false
-    hasPersistedCompletion = false
+    courseDetail = detail;
+    roomConfig = config;
+    lastKnownPosition = Number(detail.lastPosition || 0);
+    hasMarkedWatched = false;
+    hasPersistedCompletion = false;
 
     // 初始化编排器
-    orchestrator.setup(detail, config)
+    orchestrator.setup(detail, config);
 
     // 设置初始观看秒数（从 detail.watchSec 恢复）
     // 使用 Engine 提供的方法恢复进度，保持封装
     if (Number(detail.watchSec || 0) > 0) {
-      engine.restoreProgress(Number(detail.watchSec || 0))
-      watchedSeconds.value = Number(detail.watchSec || 0)
+      engine.restoreProgress(Number(detail.watchSec || 0));
+      watchedSeconds.value = Number(detail.watchSec || 0);
     }
 
     // 同步缓存
-    syncProgressCacheToReporter(true)
+    syncProgressCacheToReporter(true);
 
     // 同步完播状态
-    syncCompletionState()
+    syncCompletionState();
 
     // 标记已观看（如果有历史进度）
     if (Number(detail.watchSec || 0) > 0) {
-      markAsWatched()
+      markAsWatched();
     }
 
     if (debug) {
@@ -457,50 +464,49 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
       console.warn('[useLiveWatchSession] handlePlay 被跳过:', {
         noCourseDetail: !courseDetail,
         noRoomConfig: !roomConfig,
-        notMemberRoom: !isMemberRoom(),
-      })
-      return
+        notMemberRoom: !isMemberRoom()
+      });
+      return;
     }
-
 
     // 初始播放上报（幂等，仅首次播放时上报）
     if (!engine.isInitReported()) {
       try {
-        await reporter.reportInit(courseDetail, roomConfig)
+        await reporter.reportInit(courseDetail, roomConfig);
         if (debug) {
         }
       } catch (err) {
-        console.error('[useLiveWatchSession] init 上报失败:', err)
+        console.error('[useLiveWatchSession] init 上报失败:', err);
       }
     }
 
-    orchestrator.onPlayerPlay()
-    markAsWatched()
+    orchestrator.onPlayerPlay();
+    markAsWatched();
   }
 
   /**
    * 播放器暂停
    */
   function handlePause(): void {
-    if (!courseDetail || !roomConfig || !isMemberRoom()) return
+    if (!courseDetail || !roomConfig || !isMemberRoom()) return;
 
     if (debug) {
     }
 
-    orchestrator.onPlayerPause()
+    orchestrator.onPlayerPause();
   }
 
   /**
    * 播放器结束
    */
   function handleEnded(): void {
-    if (!courseDetail || !roomConfig || !isMemberRoom()) return
+    if (!courseDetail || !roomConfig || !isMemberRoom()) return;
 
     if (debug) {
     }
 
     // 课程结束处理
-    orchestrator.onCourseEnded()
+    orchestrator.onCourseEnded();
   }
 
   /**
@@ -510,30 +516,30 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
    * 仅录播/回放模式使用，真直播模式由 Engine 自动计时。
    */
   function handleTimeUpdate(currentTime?: number): void {
-    if (!courseDetail || !roomConfig || !isMemberRoom()) return
+    if (!courseDetail || !roomConfig || !isMemberRoom()) return;
 
     // 真直播模式跳过，由 Engine 自动计时
-    if (!isPlaybackLikeMode()) return
+    if (!isPlaybackLikeMode()) return;
 
     // 暂停状态下跳过
-    if (engine.state !== WatchSessionState.TRACKING) return
+    if (engine.state !== WatchSessionState.TRACKING) return;
 
     // 更新最后位置
-    const normalizedTime = Math.max(0, Math.floor(Number(currentTime || 0)))
-    lastKnownPosition = normalizedTime
+    const normalizedTime = Math.max(0, Math.floor(Number(currentTime || 0)));
+    lastKnownPosition = normalizedTime;
 
     // 录播/回放模式：从播放器位置同步进度
     // 使用 Engine 提供的方法同步，保持封装
-    const currentEffective = engine.getEffectiveWatchSeconds()
+    const currentEffective = engine.getEffectiveWatchSeconds();
     if (normalizedTime > currentEffective) {
-      engine.syncFromExternal(normalizedTime)
-      watchedSeconds.value = normalizedTime
+      engine.syncFromExternal(normalizedTime);
+      watchedSeconds.value = normalizedTime;
 
       // 同步缓存
-      syncProgressCacheToReporter()
+      syncProgressCacheToReporter();
 
       // 同步完播状态
-      syncCompletionState()
+      syncCompletionState();
     }
   }
 
@@ -551,12 +557,12 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
    * 3. 上报当前区间
    */
   async function pauseForPageHide(): Promise<void> {
-    if (!courseDetail || !roomConfig || !isMemberRoom()) return
+    if (!courseDetail || !roomConfig || !isMemberRoom()) return;
 
     if (debug) {
     }
 
-    await orchestrator.onHide()
+    await orchestrator.onHide();
   }
 
   /**
@@ -572,12 +578,12 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
    * @returns 恢复结果，供外层判断课程是否已结束等业务副作用
    */
   async function resumeForPageShow(prefetchedStatus?: CourseStatusEnum): Promise<OrchestratorResumeResult | null> {
-    if (!courseDetail || !roomConfig || !isMemberRoom()) return null
+    if (!courseDetail || !roomConfig || !isMemberRoom()) return null;
 
     if (debug) {
     }
 
-    return orchestrator.onShow(prefetchedStatus)
+    return orchestrator.onShow(prefetchedStatus);
   }
 
   // ============================================
@@ -594,17 +600,30 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
    * 其他错误（IGNORE/SHIELD/RETRY）由播放器自动恢复，不影响计时。
    */
   function onPlayerError(error: any): void {
-    if (!courseDetail || !roomConfig) return
+    if (!courseDetail || !roomConfig) return;
 
     // 与错误弹窗显示条件一致：FATAL || FORCE_RELOAD
-    const needsPause = gate.isFatalError(error) || gate.isForceReloadError(error)
+    const needsPause = gate.isFatalError(error) || gate.isForceReloadError(error);
     if (!needsPause) {
       if (debug) {
       }
-      return
+      return;
     }
 
-    orchestrator.onPlayerError(error)
+    orchestrator.onPlayerError(error);
+  }
+
+  /**
+   * 准备重试（预确认状态）
+   *
+   * @description
+   * 在调用 player.play() 之前调用，预确认状态，
+   * 让后续的 play 事件不会被忽略。
+   *
+   * @see WatchLifecycleOrchestrator.prepareRetry
+   */
+  function prepareRetry(): void {
+    orchestrator.prepareRetry();
   }
 
   /**
@@ -614,12 +633,12 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
    * 课程二次确认 + 恢复计时。
    */
   async function onPlayerRetrySuccess(): Promise<void> {
-    if (!courseDetail || !roomConfig) return
+    if (!courseDetail || !roomConfig) return;
 
     if (debug) {
     }
 
-    await orchestrator.onPlayerRetrySuccess()
+    await orchestrator.onPlayerRetrySuccess();
   }
 
   // ============================================
@@ -630,9 +649,9 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
    * 判断课程是否已结束
    */
   function isCourseAlreadyEnded(): boolean {
-    if (!courseDetail?.playEndTime) return false
-    const endTimestamp = new Date(courseDetail.playEndTime.replace(' ', 'T')).getTime()
-    return endTimestamp > 0 && getDateAfterCalibration().getTime() >= endTimestamp
+    if (!courseDetail?.playEndTime) return false;
+    const endTimestamp = new Date(courseDetail.playEndTime.replace(' ', 'T')).getTime();
+    return endTimestamp > 0 && getDateAfterCalibration().getTime() >= endTimestamp;
   }
 
   // ============================================
@@ -652,14 +671,13 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
     // 强制网络上报当前观看进度
     if (courseDetail && roomConfig && isMemberRoom()) {
       try {
-        await reporter.forceReportProgress(courseDetail, roomConfig)
-      }
-      catch (err) {
-        console.warn('[useLiveWatchSession] flush 进度上报失败，降级继续:', err)
+        await reporter.forceReportProgress(courseDetail, roomConfig);
+      } catch (err) {
+        console.warn('[useLiveWatchSession] flush 进度上报失败，降级继续:', err);
       }
     }
     // 同步本地缓存
-    syncProgressCacheToReporter(true)
+    syncProgressCacheToReporter(true);
   }
 
   /**
@@ -675,18 +693,19 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
     if (debug) {
     }
 
-    stopTick()
-    tickCount = 0
-    await orchestrator.cleanup()
+    stopTick();
+    tickCount = 0;
+    await orchestrator.cleanup();
 
     // 清空内部状态
-    courseDetail = null
-    roomConfig = null
-    hasMarkedWatched = false
-    hasPersistedCompletion = false
-    lastKnownPosition = 0
-    watchedSeconds.value = 0
-    isMediaCompleted.value = false
+    courseDetail = null;
+    roomConfig = null;
+    hasMarkedWatched = false;
+    hasPersistedCompletion = false;
+    lastKnownPosition = 0;
+    watchedSeconds.value = 0;
+    isMediaCompleted.value = false;
+    isTracking.value = false;
 
     if (debug) {
     }
@@ -696,19 +715,20 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
    * 重置状态
    */
   function reset(): void {
-    stopTick()
-    tickCount = 0
-    engine.reset()
-    reporter.reset()
-    gate.getDebugInfo() // 保持 Gate 状态
+    stopTick();
+    tickCount = 0;
+    engine.reset();
+    reporter.reset();
+    gate.getDebugInfo(); // 保持 Gate 状态
 
-    courseDetail = null
-    roomConfig = null
-    watchedSeconds.value = 0
-    isMediaCompleted.value = false
-    hasMarkedWatched = false
-    hasPersistedCompletion = false
-    lastKnownPosition = 0
+    courseDetail = null;
+    roomConfig = null;
+    watchedSeconds.value = 0;
+    isMediaCompleted.value = false;
+    isTracking.value = false;
+    hasMarkedWatched = false;
+    hasPersistedCompletion = false;
+    lastKnownPosition = 0;
 
     if (debug) {
     }
@@ -722,19 +742,19 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
    * 获取调试信息
    */
   function getDebugInfo(): {
-    engine: ReturnType<WatchSessionEngine['getDebugInfo']>
-    gate: ReturnType<PlayerWatchGate['getDebugInfo']>
-    orchestrator: ReturnType<WatchLifecycleOrchestrator['getDebugInfo']>
-    courseDetail: JTLiveCourseDetail | null
-    roomConfig: JTLiveRoomConfig | null
+    engine: ReturnType<WatchSessionEngine['getDebugInfo']>;
+    gate: ReturnType<PlayerWatchGate['getDebugInfo']>;
+    orchestrator: ReturnType<WatchLifecycleOrchestrator['getDebugInfo']>;
+    courseDetail: JTLiveCourseDetail | null;
+    roomConfig: JTLiveRoomConfig | null;
   } {
     return {
       engine: engine.getDebugInfo(),
       gate: gate.getDebugInfo(),
       orchestrator: orchestrator.getDebugInfo(),
       courseDetail,
-      roomConfig,
-    }
+      roomConfig
+    };
   }
 
   // ============================================
@@ -742,11 +762,11 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
   // ============================================
 
   onUnmounted(() => {
-    stopTick()
+    stopTick();
     if (debug) {
     }
     // 注意：不自动调用 cleanup，由外部控制
-  })
+  });
 
   // ============================================
   // 返回值
@@ -756,6 +776,7 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
     // 响应式状态
     watchedSeconds,
     isMediaCompleted,
+    isTracking,
 
     // 初始化
     setup,
@@ -772,6 +793,7 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
 
     // 播放器错误/重试
     onPlayerError,
+    prepareRetry, // ✅ 新增：准备重试（预确认状态）
     onPlayerRetrySuccess,
 
     // 课程结束判断
@@ -789,6 +811,6 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
     engine,
     gate,
     reporter,
-    orchestrator,
-  }
+    orchestrator
+  };
 }

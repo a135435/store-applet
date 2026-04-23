@@ -62,6 +62,8 @@ interface UseLiveRoomFeaturesOptions {
   isCourseEnded: Ref<boolean>
   watchedSeconds: Ref<number>
   isMediaCompleted: Ref<boolean>
+  /** 引擎是否在有效计时中 */
+  isTracking: Ref<boolean>
   liveSystemVarReactive: JTLiveSystemVar
   liveRoomConfigReactive: JTLiveRoomConfig
   liveCourseDetailReactive: JTLiveCourseDetail
@@ -82,6 +84,7 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     isCourseEnded,
     watchedSeconds,
     isMediaCompleted,
+    isTracking,
     liveSystemVarReactive,
     liveRoomConfigReactive,
     liveCourseDetailReactive,
@@ -104,6 +107,7 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     courseStatus,
     isMediaCompleted,
     watchedSeconds,
+    isTracking,
     liveSystemVarReactive,
     liveRoomConfigReactive,
     liveCourseDetailReactive,
@@ -176,6 +180,7 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     courseStatus,
     isCourseEnded,
     watchedSeconds,
+    isTracking,
     rewardPopupBlocked: redPacketPopupBlocked,
     liveRoomConfigReactive,
     liveCourseDetailReactive,

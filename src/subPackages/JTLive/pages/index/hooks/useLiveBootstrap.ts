@@ -914,10 +914,15 @@ export function useLiveBootstrap() {
     const nowTimestamp = getDateAfterCalibration().getTime()
     const resolvedStatus = assignCourseStatus(resp.status, playStartTime, nowTimestamp)
 
-    // 只更新状态相关字段，不覆写商品/优惠券/红包等业务字段
+    // 参考 refreshLiveDetailForPlayback，复用 applyCourseDetailFromResp
+    // 传入 skipProductFields: true 避免商品/优惠券闪烁
+    // 不传 skipPlaybackFields，让它自动更新 hasLivePlayback、livePlaybackUrl 以及禁言等业务字段
+    applyCourseDetailFromResp(resp, {
+      skipProductFields: true,
+    })
+
+    // status 属于前端推导的特殊状态，不包含在公共映射中，需单独赋值
     liveCourseDetailReactive.status = resolvedStatus
-    liveCourseDetailReactive.playStartTime = toSafeString(playStartTime)
-    liveCourseDetailReactive.playEndTime = toSafeString(playEndTime)
 
     return resolvedStatus
   }

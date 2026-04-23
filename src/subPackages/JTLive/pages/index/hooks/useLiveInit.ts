@@ -131,6 +131,7 @@ export function useLiveInit() {
   const {
     watchedSeconds,
     isMediaCompleted,
+    isTracking,
     setup: setupWatchSession,
     handlePlay: handleProgressPlay,
     handlePause: handleProgressPause,
@@ -144,6 +145,7 @@ export function useLiveInit() {
     resumeForPageShow: resumeWatchSessionForPageShow,
     onPlayerError: handlePlayerErrorForWatchSession,
     onPlayerRetrySuccess: handlePlayerRetrySuccessForWatchSession,
+    prepareRetry: prepareRetryForWatchSession,
   } = useLiveWatchSession({
     playerStore: {
       playState: playerStoreRefs.playState,
@@ -420,6 +422,12 @@ export function useLiveInit() {
         if (isCourseAlreadyEnded() && !isCourseEnded.value) {
           isCourseEnded.value = true
         }
+
+        // 如果刷新后发现回放地址已就绪，触发回放切换逻辑
+        // (switchToLivePlayback 内部已自带防重入和播放器重建逻辑)
+        if (liveCourseDetailReactive.hasLivePlayback === 1 && liveCourseDetailReactive.livePlaybackUrl) {
+          switchToLivePlayback()
+        }
       }
       catch (error) {
         console.warn('[useLiveInit] 恢复前刷新状态失败，信任本地状态:', error)
@@ -622,6 +630,13 @@ export function useLiveInit() {
     const label = options?.label || '未知模式'
     initPlayer(detail.mediaSrc)
 
+    await initIM({
+      courseTplId: detail.courseTplId,
+      imGroupId: detail.imGroupId,
+      playEndTime: detail.playEndTime,
+      liveType: detail.playType,
+      liveCourseDetailReactive,
+    })
 
     await enterOrExitLive({
       courseTplId: detail.courseTplId,
@@ -922,6 +937,7 @@ export function useLiveInit() {
     onlineCount,
     watchedSeconds,
     isMediaCompleted,
+    isTracking,
     courseStatus,
     businessMessage,
     isCourseEnded,
@@ -932,6 +948,7 @@ export function useLiveInit() {
     flushWatchSession,
     handlePlayerErrorForWatchSession,
     handlePlayerRetrySuccessForWatchSession,
+    prepareRetryForWatchSession, // ✅ 新增：准备重试（预确认状态）
     playerBridge,
     handlePlayerPlay,
     handlePlayerPause,

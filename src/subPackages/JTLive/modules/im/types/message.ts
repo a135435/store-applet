@@ -127,10 +127,10 @@ export interface CommentItem {
   isDeleted?: boolean
   /** 更新时间 */
   updateTime?: string
-  /** 群管 ID */
-  groupMgrId?: string
   /** 是否置顶 */
   isPinned?: boolean
+  /** 是否当前用户自己发送的消息（豁免限流，100% 保留） */
+  isOwn?: boolean
   /** 管理员角色标识: 100=主播(Streamer), 200=管理员(StreamMgr) */
   groupMgrId?: number | string
   /** 用户角色级别: 0=主播, 1=观众, 2=管理员（兼容旧字段） */

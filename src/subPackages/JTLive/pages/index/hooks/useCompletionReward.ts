@@ -56,6 +56,8 @@ interface UseCompletionRewardOptions {
   courseStatus: Ref<CourseStatusEnum>
   isMediaCompleted: Ref<boolean>
   watchedSeconds: Ref<number>
+  /** 引擎是否在有效计时中（非 TRACKING 时暂停倒计时） */
+  isTracking: Ref<boolean>
   liveSystemVarReactive: JTLiveSystemVar
   liveRoomConfigReactive: JTLiveRoomConfig
   liveCourseDetailReactive: JTLiveCourseDetail
@@ -75,6 +77,7 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
     courseStatus,
     isMediaCompleted,
     watchedSeconds,
+    isTracking,
     liveSystemVarReactive,
     liveRoomConfigReactive,
     liveCourseDetailReactive,
@@ -164,6 +167,21 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
       },
     })
   }
+
+  // ✅ 监听引擎计时状态：非 TRACKING 时暂停倒计时，恢复时重启
+  // 确保播放器暂停/错误等场景下完播倒计时与观看时间同步
+  watch(
+    () => isTracking.value,
+    (tracking) => {
+      if (!tracking) {
+        // 引擎暂停 → 暂停完播倒计时（保留显示值）
+        pauseCountdown()
+      } else {
+        // 引擎恢复 → 基于保存的剩余秒数重启倒计时
+        refreshCompletionCountdown()
+      }
+    },
+  )
 
   // 监听阈值/完播状态/观看时间变化，重启倒计时
   watch(

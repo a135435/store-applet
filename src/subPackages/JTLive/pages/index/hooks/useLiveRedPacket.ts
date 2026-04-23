@@ -63,6 +63,8 @@ interface UseLiveRedPacketOptions {
   courseStatus: Ref<CourseStatusEnum>
   isCourseEnded: Ref<boolean>
   watchedSeconds: Ref<number>
+  /** 引擎是否在有效计时中（非 TRACKING 时暂停倒计时） */
+  isTracking: Ref<boolean>
   rewardPopupBlocked: Ref<boolean>
   liveRoomConfigReactive: JTLiveRoomConfig
   liveCourseDetailReactive: JTLiveCourseDetail
@@ -139,6 +141,7 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
     courseStatus,
     isCourseEnded,
     watchedSeconds,
+    isTracking,
     rewardPopupBlocked,
     liveRoomConfigReactive,
     liveCourseDetailReactive,
@@ -234,7 +237,14 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
       return 0
     }
 
-    return Math.max(0, Math.ceil(currentRedPacket.value.hbReceiveTime - currentWatchSeconds.value))
+    // 完播红包（hbType=1）使用完播阈值计算剩余时间，
+    // 与 useCompletionReward 的倒计时保持一致，
+    // 避免后端 hbReceiveTime 与实际完播阈值不一致导致倒计时偏差。
+    const effectiveTarget = currentRedPacket.value.hbType === 1
+      ? completionThreshold.value
+      : currentRedPacket.value.hbReceiveTime
+
+    return Math.max(0, Math.ceil(effectiveTarget - currentWatchSeconds.value))
   })
 
   // ✅ 独立倒计时定时器策略：
@@ -276,6 +286,21 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
       },
     })
   }
+
+  // ✅ 监听引擎计时状态：非 TRACKING 时暂停倒计时，恢复时重启
+  // 确保播放器暂停/错误等场景下红包倒计时与观看时间同步
+  watch(
+    () => isTracking.value,
+    (tracking) => {
+      if (!tracking) {
+        // 引擎暂停 → 暂停红包倒计时（保留显示值，避免 UI 闪烁）
+        pauseCountdown()
+      } else if (currentRedPacket.value) {
+        // 引擎恢复 → 基于当前剩余秒数重启倒计时
+        startRedPacketCountdown()
+      }
+    },
+  )
 
   // ✅ 只监听红包变化，不监听观看时间变化
   // 倒计时一旦启动就独立运行，直到红包变化才重启

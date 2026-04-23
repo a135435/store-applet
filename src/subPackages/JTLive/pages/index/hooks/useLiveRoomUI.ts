@@ -281,11 +281,8 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
 
   function handlePlay() {
     playerStore.updatePlayState(PlayerStatus.PLAYING)
-    // ✅ 播放恢复成功时，重置错误 UI 状态
-    if (showPlayerErrorOverlay.value) {
-      showPlayerErrorOverlay.value = false
-      playerErrorMessage.value = ''
-    }
+    // 注意：错误弹窗关闭已统一由 useLiveRoomPage.hideErrorOverlay() 管理，
+    // 不在此处自行清除 showPlayerErrorOverlay，避免两个 ref 不同步。
     // init 上报不阻塞播放，显式忽略 Promise
     void handlePlayerPlay()
   }

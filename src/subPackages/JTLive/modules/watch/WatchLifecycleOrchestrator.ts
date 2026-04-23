@@ -358,6 +358,31 @@ export class WatchLifecycleOrchestrator {
   }
 
   /**
+   * 准备重试（预确认状态）
+   *
+   * @description
+   * 在调用 player.play() 之前调用，用于：
+   * - 确认状态（让 Engine 从 unconfirmed 变为 confirmed）
+   * - 这样后续的 play 事件不会被忽略
+   *
+   * @remarks
+   * 解决的问题：
+   * 1. onPlayerError 调用 unconfirmStatus()
+   * 2. 重试时调用 play()，触发 play 事件
+   * 3. onPlayerPlay 检查 statusConfirmed (false) → 忽略 play 事件
+   * 4. 导致播放器播放但计时系统没有响应
+   *
+   * 解决方案：
+   * 1. 在 play() 之前调用 prepareRetry()
+   * 2. 确认状态，允许 play 事件通过
+   * 3. 验证成功后调用 onPlayerRetrySuccess() 完成恢复
+   */
+  prepareRetry(): void {
+    // 确认状态，允许后续 play 事件通过
+    this.engine.confirmStatus()
+  }
+
+  /**
    * 播放器重试成功
    *
    * @description

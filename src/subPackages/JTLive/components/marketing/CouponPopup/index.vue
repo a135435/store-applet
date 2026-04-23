@@ -20,32 +20,17 @@
  *-->
 <template>
   <view class="coupon-btn">
-    <view
-      v-if="showCouponEntry"
-      class="coupon-icon"
-      :style="couponEntryStyle"
-    >
+    <view v-if="showCouponEntry" class="coupon-icon" :style="couponEntryStyle">
       <view class="down-icon-wrapper">
         <view class="coupon-font" @tap.stop="openCouponList">优惠券</view>
-        <image
-          :src="CouponBtn"
-          mode="aspectFit"
-          class="down-icon"
-          @tap.stop="openCouponList"
-        />
+        <image :src="CouponBtn" mode="aspectFit" class="down-icon" @tap.stop="openCouponList" />
       </view>
     </view>
 
-    <van-overlay
-      :show="couponIssuePopupVisible"
-      z-index="999"
-    >
+    <van-overlay :show="couponIssuePopupVisible" z-index="999">
       <view class="overlay-center">
         <view class="count-down-time-popup popup-container coupon-popup">
-          <view
-            class="coupon-popup-content"
-            :style="{ backgroundImage: `url(${CouponPopupBg})` }"
-          >
+          <view class="coupon-popup-content" :style="{ backgroundImage: `url(${CouponPopupBg})` }">
             <view class="coupon-popup-main">
               <view class="coupon-name-section">
                 <text class="coupon-name-text">
@@ -70,39 +55,26 @@
             </view>
 
             <view class="coupon-button-section">
-              <view
-                v-if="currentIssueCoupon && ['立即领取', '重新领取'].includes(currentIssueCoupon.couponStatus || '')"
-                class="claim-button-container"
-              >
+              <view v-if="currentIssueCoupon && ['立即领取', '重新领取'].includes(currentIssueCoupon.couponStatus || '')"
+                class="claim-button-container">
                 <view class="claim-button-text" @tap.stop="receiveIssueCoupon">
                   {{ currentIssueCoupon?.couponStatus }}
                 </view>
               </view>
-              <view
-                v-else-if="currentIssueCoupon?.couponStatus === '领取中'"
-                class="claim-button-container"
-              >
+              <view v-else-if="currentIssueCoupon?.couponStatus === '领取中'" class="claim-button-container">
                 <view class="claim-button-text">领取中</view>
               </view>
-              <view
-                v-else-if="currentIssueCoupon?.couponStatus === '已领取'"
-                class="claimed-button-container"
-              >
+              <view v-else-if="currentIssueCoupon?.couponStatus === '已领取'" class="claimed-button-container">
                 <view class="claimed-button-text">已领取</view>
               </view>
             </view>
 
             <view class="clearable1-icon">
-              <image
-                class="clearable1-icon-img"
-                :src="ClearableIcon1Src"
-                mode="aspectFit"
-                @tap.stop="handleCouponIssuePopupClose"
-              />
+              <image class="clearable1-icon-img" :src="ClearableIcon1Src" mode="aspectFit"
+                @tap.stop="handleCouponIssuePopupClose" />
               <view
                 v-if="currentIssueCoupon?.couponStatus === '已领取' && Number(currentIssueCoupon?.closeCountdown || 0) > 0"
-                class="clearable1-icon__countdown"
-              >
+                class="clearable1-icon__countdown">
                 {{ `${currentIssueCoupon?.closeCountdown}秒后自动关闭` }}
               </view>
             </view>
@@ -111,14 +83,8 @@
       </view>
     </van-overlay>
 
-    <van-popup
-      v-model:show="couponListPopupVisible"
-      position="bottom"
-      round
-      class="available-coupon-popup"
-      :close-on-click-overlay="true"
-      @close="handleCouponPopupClose"
-    >
+    <van-popup v-model:show="couponListPopupVisible" position="bottom" round class="available-coupon-popup"
+      :close-on-click-overlay="true" @close="handleCouponPopupClose">
       <view class="popup-content">
         <view class="popup-header">
           <text class="popup-title">优惠券</text>
@@ -133,45 +99,25 @@
             <view class="coupon-state__button" @tap="reloadCoupons">重新加载</view>
           </view>
 
-          <view
-            v-else-if="popupCouponList.length === 0"
-            class="coupon-empty"
-          >
+          <view v-else-if="popupCouponList.length === 0" class="coupon-empty">
             <van-loading v-if="popupLoading" color="#1989fa" />
-            <van-empty
-              v-else
-              description="暂无优惠券"
-              :image="EmptyCoupon"
-              :image-size="[148, 120]"
-            />
+            <van-empty v-else description="暂无优惠券" :image="EmptyCoupon" :image-size="[148, 120]" />
           </view>
 
           <template v-else>
-            <view
-              v-for="item in popupCouponList"
-              :key="resolveCouponKey(item)"
-              class="coupon-item"
-              :style="{
+            <view v-for="item in popupCouponList" :key="resolveCouponKey(item)" class="coupon-item" :style="{
                 backgroundImage: `url(${resolveCouponItemBg(item)})`,
                 backgroundSize: '100% 100%',
-              }"
-              :class="{ 'coupon-item-disabled': !isCouponCanReceive(item) }"
-            >
+              }" :class="{ 'coupon-item-disabled': !isCouponCanReceive(item) }">
               <view class="coupon-left">
                 <view class="coupon-type" :style="{ background: isCouponCanReceive(item) ? '#FE2B54' : '#A7ACB6' }">
                   {{ resolveCouponType(item) }}
                 </view>
                 <view class="coupon-amount">
-                  <text
-                    class="amount-yuan"
-                    :style="{ color: isCouponCanReceive(item) ? '#FF4D6A' : '#A7ACB6' }"
-                  >
+                  <text class="amount-yuan" :style="{ color: isCouponCanReceive(item) ? '#FF4D6A' : '#A7ACB6' }">
                     ￥
                   </text>
-                  <text
-                    class="amount-number"
-                    :style="{ color: isCouponCanReceive(item) ? '#FF4D6A' : '#A7ACB6' }"
-                  >
+                  <text class="amount-number" :style="{ color: isCouponCanReceive(item) ? '#FF4D6A' : '#A7ACB6' }">
                     {{ formatAmount(item.discountAmount || 0) }}
                   </text>
                 </view>
@@ -190,32 +136,21 @@
                 <view class="coupon-validity" :style="{ color: isCouponCanReceive(item) ? '#FE2B54' : '#A7ACB6' }">
                   有效期
                   {{
-                    Number(item.validityType || 0) === 1
-                      ? `${formatDateOnly(item.startDate)} ~ ${formatDateOnly(item.endDate)}`
-                      : `领券${item.validityDays || 1}天后失效`
+                  Number(item.validityType || 0) === 1
+                  ? `${formatDateOnly(item.startDate)} ~ ${formatDateOnly(item.endDate)}`
+                  : `领券${item.validityDays || 1}天后失效`
                   }}
                 </view>
               </view>
 
               <view class="coupon-action">
-                <button
-                  v-if="isCouponCanReceive(item)"
-                  class="action-btn"
-                  @tap.stop="receiveCoupon(item)"
-                >
+                <button v-if="isCouponCanReceive(item)" class="action-btn" @tap.stop="receiveCoupon(item)">
                   去领取
                 </button>
-                <button
-                  v-else-if="isReceivedCoupon(item)"
-                  class="disabled-btn"
-                >
+                <button v-else-if="isReceivedCoupon(item)" class="disabled-btn">
                   已领取
                 </button>
-                <button
-                  v-else
-                  class="disabled-btn"
-                  style="display: none;"
-                >
+                <button v-else class="disabled-btn" style="display: none;">
                   已抢完
                 </button>
               </view>
@@ -310,7 +245,11 @@ function isCouponCanReceive(item: JTLiveCouponItem) {
     return false
   }
 
-  if (pageContext.liveCourseDetailReactive.playType === 1 && Number(item.pushStatus || 1) === 0) {
+  if (pageContext.liveCourseDetailReactive.playType === 1 && Number(item.pushStatus ?? 1) === 0) {
+    return false
+  }
+
+  if (item.status && (Number(item.status) === 3 || Number(item.status) === 4)) {
     return false
   }
 
@@ -510,8 +449,7 @@ function formatDateOnly(value?: string) {
   overflow: hidden;
 }
 
-.coupon-item-disabled {
-}
+.coupon-item-disabled {}
 
 .coupon-left {
   display: flex;

@@ -957,6 +957,7 @@ export function useIMConnect() {
         createTime: new Date().toISOString(),
         imCommentId: sentMessageId,
         isDeleted: false,
+        isOwn: true,
         customData: {
           messageID: sentMessageId,
           hideColon: false,

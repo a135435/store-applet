@@ -196,6 +196,7 @@ export function useComment(): UseCommentReturn {
         createTime: new Date().toISOString(),
         courseId: '',
         isDeleted: false,
+        isOwn: true,
         customData,
       }
       commentStore.addMessage(localComment)

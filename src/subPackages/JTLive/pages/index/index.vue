@@ -38,10 +38,20 @@ import FeedbackButton from '@/subPackages/JTLive/components/feedback/FeedbackBut
 import RoomStatusPopup from '@/subPackages/JTLive/components/room/RoomStatusPopup/index.vue'
 import { useLiveRoomPage } from './hooks/useLiveRoomPage'
 import { provideLiveRoomPageContext } from './hooks/useLiveRoomPageContext'
+// import { useChatMock } from './mock/useChatMock'
 
 const page = useLiveRoomPage()
 
 provideLiveRoomPageContext(page)
+
+// 聊天 Mock：模拟大量消息，autoStart 自动启动，onUnmounted 自动清理
+// const chatMock = useChatMock({
+//   autoStart: true,
+//   duration: 70, // 无限运行
+//   interval: 500, // 每 500ms 一批
+//   minMessages: 8,
+//   maxMessages: 15,
+// })
 </script>
 
 <style lang="scss" scoped>

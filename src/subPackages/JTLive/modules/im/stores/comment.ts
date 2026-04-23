@@ -21,10 +21,10 @@
  * - 定时器管理：使用全局注册表管理定时器
  *
  * @config
- * - FLUSH_INTERVAL: 刷新间隔（默认 400ms）
+ * - FLUSH_INTERVAL: 刷新间隔（默认 500ms）
  * - FLUSH_THRESHOLD: 刷新阈值（默认 20 条）
  * - MAX_BUFFER_SIZE: 最大缓冲区大小（默认 150 条）
- * - THROTTLE_TARGET_PER_SECOND: 每秒显示条数（默认 6 条）
+ * - THROTTLE_TARGET_PER_SECOND: 每秒显示条数（默认 2 条）
  *
  * @state CommentState
  * - messages: 消息列表
@@ -152,7 +152,7 @@ export const useCommentStore = defineStore('livecore-comment', () => {
   /**
    * 配置参数（v4.3.0 优化：从统一配置读取）
    */
-  const FLUSH_INTERVAL = computed(() => getCommentConfig().flushInterval || 400)
+  const FLUSH_INTERVAL = computed(() => getCommentConfig().flushInterval || 500)
   const FLUSH_THRESHOLD = computed(() => getCommentConfig().flushThreshold || 20)
   const MAX_BUFFER_SIZE = computed(() => getCommentConfig().maxBufferSize || 150)
 
@@ -164,7 +164,7 @@ export const useCommentStore = defineStore('livecore-comment', () => {
    * 目标每秒显示条数（限流）
    * @default 从配置读取，默认 6
    */
-  const THROTTLE_TARGET_PER_SECOND = computed(() => getCommentConfig().targetPerSecond || 6)
+  const THROTTLE_TARGET_PER_SECOND = computed(() => getCommentConfig().targetPerSecond || 2)
 
   /**
    * 每批显示条数（自动计算）
@@ -258,6 +258,7 @@ export const useCommentStore = defineStore('livecore-comment', () => {
   interface PriorityGroups {
     streamer: Comment[] // 主播 level=0
     admin: Comment[] // 管理员 level=2
+    own: Comment[] // 本人发送的消息 isOwn=true
     normal: Comment[] // 普通用户 level=1
   }
 
@@ -268,6 +269,7 @@ export const useCommentStore = defineStore('livecore-comment', () => {
    * v5.3.0 新增：提取公共分组逻辑，消除重复代码
    * - 主播消息（level=0）：100% 保留
    * - 管理员消息（level=2）：100% 保留
+   * - 本人消息（isOwn=true）：100% 保留
    * - 普通用户消息（level=1）：可限流
    *
    * @param messages - 待分组的消息列表
@@ -277,19 +279,25 @@ export const useCommentStore = defineStore('livecore-comment', () => {
     const priority: PriorityGroups = {
       streamer: [],
       admin: [],
+      own: [],
       normal: [],
     }
 
     for (const msg of messages) {
-      const level = msg.customData?.level ?? (msg as any).level
-      if (level === 0) {
-        priority.streamer.push(msg)
-      }
-      else if (level === 2) {
-        priority.admin.push(msg)
+      if (msg.isOwn) {
+        priority.own.push(msg)
       }
       else {
-        priority.normal.push(msg)
+        const level = msg.customData?.level ?? (msg as any).level
+        if (level === 0) {
+          priority.streamer.push(msg)
+        }
+        else if (level === 2) {
+          priority.admin.push(msg)
+        }
+        else {
+          priority.normal.push(msg)
+        }
       }
     }
 
@@ -389,8 +397,8 @@ export const useCommentStore = defineStore('livecore-comment', () => {
    *
    * @description
    * 所有场景统一控制在 TARGET_PER_BATCH 条/批
-   * - 优先级：主播 > 管理员 > 普通用户
-   * - 目标：每秒显示 TARGET_PER_SECOND 条（默认6条）
+   * - 优先级：主播 > 管理员 > 本人 > 普通用户
+   * - 目标：每秒显示 TARGET_PER_SECOND 条（默认2条）
    *
    * v5.0.3 修复：更正 level 字段定义
    * - 主播: level = 0 ✅
@@ -411,10 +419,11 @@ export const useCommentStore = defineStore('livecore-comment', () => {
     const priority = groupByPriority(messages)
 
 
-    // 优先保留主播和管理员消息
+    // 优先保留主播、管理员和本人消息
     const result = [
       ...priority.streamer, // 全部保留主播消息
       ...priority.admin, // 全部保留管理员消息
+      ...priority.own, // 全部保留本人消息
     ]
 
     // ✅ v5.2.0 优化：普通用户消息去重 + 按热度截取
@@ -459,7 +468,7 @@ export const useCommentStore = defineStore('livecore-comment', () => {
     const priority = groupByPriority(messages)
 
     // 计算普通用户可保留数量
-    const keepNormalCount = Math.max(0, maxSize - priority.streamer.length - priority.admin.length)
+    const keepNormalCount = Math.max(0, maxSize - priority.streamer.length - priority.admin.length - priority.own.length)
 
     // ✅ v5.2.0 优化：去重 + 按热度截取
     const dedupedNormal = dedupeWithHeat(priority.normal)
@@ -468,6 +477,7 @@ export const useCommentStore = defineStore('livecore-comment', () => {
     const result = [
       ...priority.streamer, // 全部保留主播消息
       ...priority.admin, // 全部保留管理员消息
+      ...priority.own, // 全部保留本人消息
       ...slicedNormal, // 保留热度最高的普通用户消息
     ]
 
@@ -478,6 +488,7 @@ export const useCommentStore = defineStore('livecore-comment', () => {
       丢弃率: `${((messages.length - result.length) / messages.length * 100).toFixed(1)}%`,
       主播消息: priority.streamer.length,
       管理员消息: priority.admin.length,
+      本人消息: priority.own.length,
       普通用户消息: priority.normal.length,
       实际保留普通用户: keepNormalCount,
     })
@@ -685,10 +696,10 @@ export const useCommentStore = defineStore('livecore-comment', () => {
       // ✅ z-paging 聊天模式：新消息在数组开头，翻转后显示在底部
       const merged = [...throttled, ...messages.value]
 
-      // 3. 截断（✅ 优化：先截断再过滤，减少数组操作）
+      // 3. 截断（超过上限时删除末尾旧消息）
       if (merged.length > maxMessages.value) {
         const removeCount = merged.length - maxMessages.value
-        merged.splice(-removeCount) // 删除末尾的旧消息
+        merged.splice(-removeCount)
       }
 
       // 4. 过滤 WELCOME_ENTER_ROOM（✅ 统一在此处处理）
@@ -762,13 +773,10 @@ export const useCommentStore = defineStore('livecore-comment', () => {
       // ✅ z-paging 聊天模式：新消息在数组开头，翻转后显示在底部
       const merged = [...newMessages, ...messages.value]
 
-      // 2. 限制显示数量（不保留所有历史消息在内存中）
-      // 注意：这里使用 maxMessages.value (默认 120) 而不是 MAX_RENDER_COUNT (200)
-      // MAX_RENDER_COUNT 只是当初设计批处理时为了极端性能限制的，
-      // 但真正的业务上限应该由 maxMessages.value 决定
+      // 2. 截断（超过上限时删除末尾旧消息）
       if (merged.length > maxMessages.value) {
         const removeCount = merged.length - maxMessages.value
-        merged.splice(-removeCount) // 删除末尾的旧消息
+        merged.splice(-removeCount)
       }
 
       // 3. 过滤 WELCOME_ENTER_ROOM（✅ v5.0.5 统一在此处处理）

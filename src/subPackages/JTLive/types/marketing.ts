@@ -65,6 +65,7 @@ export interface JTLiveCouponItem {
   playEnd?: string
   pushQuantity?: string | number
   pushStatus?: string | number
+  status?: string | number
   startDate?: string
   endDate?: string
   validityType?: number

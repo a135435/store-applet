@@ -39,7 +39,7 @@
       <view class="container-header">
         <view class="header-left">
           <!-- <view v-if="curPage === StorePageEnum.GOODSLIST" class="order" @click="jumpOrder">我的订单</view> -->
-          <view  class="back" @click="handleBack">
+          <view v-if="curPage !== StorePageEnum.GOODSLIST" class="back" @click="handleBack">
             <van-icon name="arrow-left" size="40rpx" color="#999999" />
           </view>
         </view>
