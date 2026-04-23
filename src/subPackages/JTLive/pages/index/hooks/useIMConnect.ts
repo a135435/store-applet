@@ -777,7 +777,16 @@ export function useIMConnect() {
         handleIMMessage,
       )
       imInstance = nextInstance
-      await nextInstance.waitUntilReady()
+
+      // 超时保护：IM SDK joinGroup/login 在真机弱网下可能永久挂起，
+      // 10s 未就绪则 reject，避免 initStatus 永久卡在 loading 导致黑屏。
+      const IM_READY_TIMEOUT_MS = 10 * 1000
+      await Promise.race([
+        nextInstance.waitUntilReady(),
+        new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error('IM 连接超时，请检查网络后重试')), IM_READY_TIMEOUT_MS)
+        ),
+      ])
 
       // 状态机：连接成功
       fsmTransition(ConnectionEvent.SUCCESS)

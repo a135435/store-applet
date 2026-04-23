@@ -120,7 +120,7 @@ export function useLiveRoomPage() {
     handlePlayerPause,
     handlePlayerEnded,
     handlePlayerTimeUpdate,
-    onCountdownFinished: handleCountdownFinished,
+    onCountdownFinished: handleCountdownFinished
   });
 
   // ============================================
@@ -988,8 +988,10 @@ export function useLiveRoomPage() {
 
     // 播放器活跃播放中且处于 recovery 或 PLAYING 状态：说明播放器自恢复成功，关闭错误弹层
     // 仅在确认播放器真正恢复时才关闭，避免致命错误后播放器仍产出 timeupdate 导致弹窗被反复关闭
-    if (hasErrorOverlayShown.value &&
-      (isRecovering.value || (playerStore.playState as PlayerStatus) === PlayerStatus.PLAYING)) {
+    if (
+      hasErrorOverlayShown.value &&
+      (isRecovering.value || (playerStore.playState as PlayerStatus) === PlayerStatus.PLAYING)
+    ) {
       hideErrorOverlay();
     }
 
@@ -1151,12 +1153,16 @@ export function useLiveRoomPage() {
     if (isPlaying || hasSignal) {
       console.warn('[useLiveRoomPage] 快速路径: 播放器活跃中，跳过重建', {
         playState: playerStore.playState,
-        lastActiveAge: Date.now() - lastActiveTime.value,
+        lastActiveAge: Date.now() - lastActiveTime.value
       });
       hideErrorOverlay();
       playerRetry.resetAll();
       prepareRetryForWatchSession();
-      try { await handlePlayerRetrySuccessForWatchSession(); } catch { /* 恢复失败不阻塞 */ }
+      try {
+        await handlePlayerRetrySuccessForWatchSession();
+      } catch {
+        /* 恢复失败不阻塞 */
+      }
       isRefreshingPlayer.value = false;
       startPostSessionHealthWatch();
       return;
@@ -1274,7 +1280,9 @@ export function useLiveRoomPage() {
 
   // ✅ 回放就绪时清理错误弹窗状态（IM PLAYBACK_READY 事件触发 applyPlaybackState 重建播放器，
   // 但不会清理 hasErrorOverlayShown / showPlayerErrorOverlay，需要在此处联动）
-  const onPlaybackRefreshed = (): void => { hideErrorOverlay(); };
+  const onPlaybackRefreshed = (): void => {
+    hideErrorOverlay();
+  };
   globalBus.on(LiveEvents.PLAYBACK_REFRESHED, onPlaybackRefreshed);
 
   // ✅ 组件卸载时清理所有自身定时器（避免内存泄漏）

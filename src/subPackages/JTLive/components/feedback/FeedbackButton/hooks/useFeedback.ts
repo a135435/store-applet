@@ -132,6 +132,7 @@ export function useFeedback() {
     liveInfo,
     liveCourseDetailReactive,
     showStatusView,
+    initStatus,
   } = useLiveRoomPageContext()
 
   const userStore = useUserStoreWithoutSetup()
@@ -150,7 +151,9 @@ export function useFeedback() {
   const customerCsAppId = ref('')
 
   const showFeedbackEntry = computed(() => {
-    return !showStatusView.value && !!(liveCourseDetailReactive.id || liveInfo.value?.liveId)
+    // initStatus 守卫：防止初始化未完成时（loading）因 courseStatus 已被设置
+    // 导致 showStatusView=false 而错误显示反馈按钮
+    return initStatus.value === 'success' && !showStatusView.value && !!(liveCourseDetailReactive.id || liveInfo.value?.liveId)
   })
 
   const feedbackIconStyle = useLiveSideEntryStyle(JT_LIVE_SIDE_ENTRY_INDEX.feedback)
