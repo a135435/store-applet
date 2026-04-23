@@ -31,42 +31,33 @@
  * - playerBridge: 播放器桥接
  */
 
-import { onBeforeUnmount, ref } from 'vue'
-import { storeToRefs } from 'pinia'
-import { RouteName } from '@/routes/enums/routeNameEnum'
-import { redirectTo } from '@/routes/utils/navigateUtils'
-import { useUserStoreWithoutSetup } from '@/stores/S/user'
-import { useIMConnect } from './useIMConnect'
-import { usePlayerControl } from './usePlayerControl'
-import { useLiveBootstrap, getJTLiveStatusMessage } from './useLiveBootstrap'
-import { useLiveWatchSession } from './useLiveWatchSession'
-import { usePlayerRetry } from '@/subPackages/JTLive/modules/player/usePlayerRetry'
-import { useEventBus } from '@/subPackages/JTLive/core/event/bus'
-import { LiveEvents, RoomEvents } from '@/subPackages/JTLive/core/event/types'
-import {
-  globalTimerRegistry,
-  type IntervalId,
-  type TimerId,
-  TimerNamespace,
-} from '@/subPackages/JTLive/core/utils'
-import { useLocalTimeCalibration } from '@/subPackages/JTLive/hooks/useLocalTimeCalibration'
-import { usePermission } from '@/subPackages/JTLive/hooks/usePermission'
-import { useCommentStore } from '@/subPackages/JTLive/modules/im/stores/comment'
-import { usePlayerStore } from '@/subPackages/JTLive/modules/player/store'
-import { TimerManager } from '@/subPackages/JTLive/modules/room/timer'
-import {
-  enterOrExitLive,
-  getOnlineMemberNum,
-  type LiveInfo,
-} from '@/subPackages/JTLive/services/api/live'
-import { CourseStatusEnum, isPlayableCourseStatus } from '@/subPackages/JTLive/types/course'
-import type { JTLiveCourseDetail } from '@/subPackages/JTLive/types/room'
+import { onBeforeUnmount, ref } from 'vue';
+import { storeToRefs } from 'pinia';
+import { RouteName } from '@/routes/enums/routeNameEnum';
+import { redirectTo } from '@/routes/utils/navigateUtils';
+import { useUserStoreWithoutSetup } from '@/stores/S/user';
+import { useIMConnect } from './useIMConnect';
+import { usePlayerControl } from './usePlayerControl';
+import { useLiveBootstrap, getJTLiveStatusMessage } from './useLiveBootstrap';
+import { useLiveWatchSession } from './useLiveWatchSession';
+import { usePlayerRetry } from '@/subPackages/JTLive/modules/player/usePlayerRetry';
+import { useEventBus } from '@/subPackages/JTLive/core/event/bus';
+import { LiveEvents, RoomEvents } from '@/subPackages/JTLive/core/event/types';
+import { globalTimerRegistry, type IntervalId, type TimerId, TimerNamespace } from '@/subPackages/JTLive/core/utils';
+import { useLocalTimeCalibration } from '@/subPackages/JTLive/hooks/useLocalTimeCalibration';
+import { usePermission } from '@/subPackages/JTLive/hooks/usePermission';
+import { useCommentStore } from '@/subPackages/JTLive/modules/im/stores/comment';
+import { usePlayerStore } from '@/subPackages/JTLive/modules/player/store';
+import { TimerManager } from '@/subPackages/JTLive/modules/room/timer';
+import { enterOrExitLive, getOnlineMemberNum, type LiveInfo } from '@/subPackages/JTLive/services/api/live';
+import { CourseStatusEnum, isPlayableCourseStatus } from '@/subPackages/JTLive/types/course';
+import type { JTLiveCourseDetail } from '@/subPackages/JTLive/types/room';
 
-export type InitStatus = 'idle' | 'loading' | 'success' | 'error'
+export type InitStatus = 'idle' | 'loading' | 'success' | 'error';
 
 // ==================== 常量与工具函数 ====================
 
-const MAX_TIMEOUT_DELAY = 2147483647
+const MAX_TIMEOUT_DELAY = 2147483647;
 
 /**
  * 恢复状态确认阈值（毫秒）
@@ -88,35 +79,30 @@ const MAX_TIMEOUT_DELAY = 2147483647
  *
  * @see livecore-lite - RecoveryManager.RECOVERY_REFRESH_THRESHOLD_MS
  */
-const RECOVERY_REFRESH_THRESHOLD_MS = 5 * 1000
+const RECOVERY_REFRESH_THRESHOLD_MS = 5 * 1000;
 
 function toTimestamp(value: string) {
-  const timestamp = new Date(value.replace(' ', 'T')).getTime()
-  return Number.isNaN(timestamp) ? 0 : timestamp
+  const timestamp = new Date(value.replace(' ', 'T')).getTime();
+  return Number.isNaN(timestamp) ? 0 : timestamp;
 }
 
 // redirectTo 成功后当前页面会被替换，这里用一个永不 resolve 的 Promise 中断后续初始化流程。
 function waitForRedirect(): Promise<never> {
-  return new Promise(() => {})
+  return new Promise(() => {});
 }
 
 export function useLiveInit() {
-  const socialUserStore = useUserStoreWithoutSetup()
-  const {
-    initIM,
-    disconnectIM,
-    restoreIMForPageShow,
-    sendComment: sendIMComment,
-  } = useIMConnect()
-  const { initPlayer, reset: resetPlayer, playerBridge } = usePlayerControl()
-  const { isLoggedIn, canInteract } = usePermission()
-  const eventBus = useEventBus()
-  const commentStore = useCommentStore()
-  const playerStore = usePlayerStore()
-  const playerStoreRefs = storeToRefs(playerStore)
-  const playerRetry = usePlayerRetry()
-  const timerManager = TimerManager.getInstance()
-  const { getDateAfterCalibration } = useLocalTimeCalibration()
+  const socialUserStore = useUserStoreWithoutSetup();
+  const { initIM, disconnectIM, restoreIMForPageShow, sendComment: sendIMComment } = useIMConnect();
+  const { initPlayer, reset: resetPlayer, playerBridge } = usePlayerControl();
+  const { isLoggedIn, canInteract } = usePermission();
+  const eventBus = useEventBus();
+  const commentStore = useCommentStore();
+  const playerStore = usePlayerStore();
+  const playerStoreRefs = storeToRefs(playerStore);
+  const playerRetry = usePlayerRetry();
+  const timerManager = TimerManager.getInstance();
+  const { getDateAfterCalibration } = useLocalTimeCalibration();
   const {
     liveSystemVarReactive,
     liveRoomConfigReactive,
@@ -126,8 +112,8 @@ export function useLiveInit() {
     loadLiveDetail,
     refreshCourseStatus,
     refreshLiveDetailForPlayback,
-    resetBootstrapState,
-  } = useLiveBootstrap()
+    resetBootstrapState
+  } = useLiveBootstrap();
   const {
     watchedSeconds,
     isMediaCompleted,
@@ -145,90 +131,86 @@ export function useLiveInit() {
     resumeForPageShow: resumeWatchSessionForPageShow,
     onPlayerError: handlePlayerErrorForWatchSession,
     onPlayerRetrySuccess: handlePlayerRetrySuccessForWatchSession,
-    prepareRetry: prepareRetryForWatchSession,
+    prepareRetry: prepareRetryForWatchSession
   } = useLiveWatchSession({
     playerStore: {
       playState: playerStoreRefs.playState,
       isPlaying: playerStoreRefs.isPlaying,
       hasError: playerStoreRefs.hasError,
-      error: playerStoreRefs.error,
+      error: playerStoreRefs.error
     },
     isRetrying: playerRetry.isRetrying,
-    debug: false,
-  })
+    debug: false
+  });
 
-  const initStatus = ref<InitStatus>('idle')
-  const errorMessage = ref<string | null>(null)
-  const liveInfo = ref<LiveInfo | null>(null)
-  const onlineCount = ref(0)
-  const lastCommentTimestamp = ref(0)
-  const courseStatus = ref<CourseStatusEnum>(CourseStatusEnum.idle)
-  const businessMessage = ref('')
-  const isCourseEnded = ref(false)
-  let cleanupPromise: Promise<void> | null = null
-  let hasEnteredRoom = false
+  const initStatus = ref<InitStatus>('idle');
+  const errorMessage = ref<string | null>(null);
+  const liveInfo = ref<LiveInfo | null>(null);
+  const onlineCount = ref(0);
+  const lastCommentTimestamp = ref(0);
+  const courseStatus = ref<CourseStatusEnum>(CourseStatusEnum.idle);
+  const businessMessage = ref('');
+  const isCourseEnded = ref(false);
+  let cleanupPromise: Promise<void> | null = null;
+  let hasEnteredRoom = false;
   // 直播断流、播放结束、播放器 error 都可能命中回放兜底，只允许切一次避免重复重建播放器。
-  let hasSwitchedToLivePlayback = false
+  let hasSwitchedToLivePlayback = false;
   // 同步锁：防止 handlePlaybackReady 并发执行（IM 可能快速发送多条回放通知）
-  let isPlaybackSwitching = false
+  let isPlaybackSwitching = false;
   // 初始化时 resolveInitParams 解析出的 state，用于恢复时以相同标识调用 API
   // 当入口是 web course state 时，liveInfo.liveId 是后端返回的真实课程 ID，
   // 但 API 需要用原始 state 调用才能得到正确结果
-  let resolvedInitState = ''
+  let resolvedInitState = '';
   // ✅ 借鉴 livecore-lite：暂离时间戳（用于恢复时判断是否需要刷新状态）
-  let backgroundTimestamp: number | null = null
+  let backgroundTimestamp: number | null = null;
 
   // 直达 JTLive index 且登录态失效时，优先复用当前入口携带的 state，其次再回退到与当前 liveId 对得上的缓存 state。
   function resolveLoginEntryState(
     liveId: string,
     extraParams?: {
-      courseTplId?: string
-      imGroupId?: string
-      endTime?: string
-      state?: string
-    },
+      courseTplId?: string;
+      imGroupId?: string;
+      endTime?: string;
+      state?: string;
+    }
   ) {
-    const explicitState = String(extraParams?.state || '').trim()
+    const explicitState = String(extraParams?.state || '').trim();
     if (explicitState) {
-      return explicitState
+      return explicitState;
     }
 
-    const cachedCourseId = String(socialUserStore.officialState?.courseDto?.id || '').trim()
-    const currentLiveId = String(liveId || '').trim()
-    const canUseCachedState = !currentLiveId || !cachedCourseId || cachedCourseId === currentLiveId
+    const cachedCourseId = String(socialUserStore.officialState?.courseDto?.id || '').trim();
+    const currentLiveId = String(liveId || '').trim();
+    const canUseCachedState = !currentLiveId || !cachedCourseId || cachedCourseId === currentLiveId;
     if (!canUseCachedState) {
-      return ''
+      return '';
     }
 
-    return String(
-      socialUserStore.officialState?.state
-        || socialUserStore.miniProgramState
-        || '',
-    ).trim()
+    return String(socialUserStore.officialState?.state || socialUserStore.miniProgramState || '').trim();
   }
 
   // 未登录但还能确定入口 state 时，统一回到 JTLiveCheck 补登录，避免 index 页直接初始化失败。
   async function redirectToLoginCheck(entryState: string) {
     if (!entryState) {
-      return false
+      return false;
     }
 
-    initStatus.value = 'idle'
-    errorMessage.value = null
-    hideInitLoading()
+    initStatus.value = 'idle';
+    errorMessage.value = null;
+    hideInitLoading();
 
     await redirectTo({
       url: RouteName.JTLiveCheck,
-      props: { state: entryState },
-    })
+      props: { state: entryState }
+    });
 
-    return true
+    return true;
   }
 
   function handleUserKickedOut(event?: { content?: string }) {
-    businessMessage.value = event?.content || '您已被移出当前直播间'
-    courseStatus.value = CourseStatusEnum.kickoff
-    void disconnectIM()
+    businessMessage.value = event?.content || '您已被移出当前直播间';
+    courseStatus.value = CourseStatusEnum.kickoff;
+    void disconnectIM();
   }
 
   // ==================== 回放状态切换（公共） ====================
@@ -244,23 +226,23 @@ export function useLiveInit() {
    */
   function applyPlaybackState(playbackUrl: string) {
     // 统一入口：标记回放切换已完成，防止 switchToLivePlayback / handlePlaybackReady 重复触发
-    hasSwitchedToLivePlayback = true
-    isCourseEnded.value = false
-    businessMessage.value = ''
-    stopCourseEndTimer()
-    playerStore.setError(null)
+    hasSwitchedToLivePlayback = true;
+    isCourseEnded.value = false;
+    businessMessage.value = '';
+    stopCourseEndTimer();
+    playerStore.setError(null);
 
-    liveCourseDetailReactive.status = CourseStatusEnum.success
+    liveCourseDetailReactive.status = CourseStatusEnum.success;
     // 同步 ref，确保 useLiveRoomFeatures（红包/优惠券等子 hook）读到正确的课程状态
-    courseStatus.value = CourseStatusEnum.success
-    liveCourseDetailReactive.mediaSrc = playbackUrl
-    liveRoomConfigReactive.isStreamCycleMode = true
+    courseStatus.value = CourseStatusEnum.success;
+    liveCourseDetailReactive.mediaSrc = playbackUrl;
+    liveRoomConfigReactive.isStreamCycleMode = true;
 
-    initPlayer(playbackUrl)
+    initPlayer(playbackUrl);
 
     // 通知商品、优惠券等 hooks（当前通过 watch 响应式字段被动触发，
     // 此事件预留为未来需要主动 reload 的场景）
-    eventBus.emit(LiveEvents.PLAYBACK_REFRESHED)
+    eventBus.emit(LiveEvents.PLAYBACK_REFRESHED);
   }
 
   // ==================== IM 事件处理 ====================
@@ -276,107 +258,105 @@ export function useLiveInit() {
    * - 优惠券/商品通过 watch hasLivePlayback/playType 变化自动 reload
    */
   async function handlePlaybackReady(event?: { playbackUrl?: string }) {
-    const playbackUrl = String(event?.playbackUrl || '').trim()
+    const playbackUrl = String(event?.playbackUrl || '').trim();
     if (!playbackUrl || hasSwitchedToLivePlayback || isPlaybackSwitching) {
-      return
+      return;
     }
 
-    isPlaybackSwitching = true
+    isPlaybackSwitching = true;
     // 防止 switchToLivePlayback 在异步等待期间并发触发，
     // 但不在最终 applyPlaybackState 成功前设置 hasSwitchedToLivePlayback，
     // 以确保降级路径仍可生效。
 
-    liveCourseDetailReactive.hasLivePlayback = 1
-    liveCourseDetailReactive.livePlaybackUrl = playbackUrl
+    liveCourseDetailReactive.hasLivePlayback = 1;
+    liveCourseDetailReactive.livePlaybackUrl = playbackUrl;
 
     try {
-      showInitLoading()
-      const courseId = liveCourseDetailReactive.id
+      showInitLoading();
+      const courseId = liveCourseDetailReactive.id;
       if (courseId) {
-        await refreshLiveDetailForPlayback(courseId, playbackUrl)
+        await refreshLiveDetailForPlayback(courseId, playbackUrl);
       }
       // refreshLiveDetailForPlayback 仅刷新业务数据（课程信息、房间配置等），
       // 播放状态切换由下方 applyPlaybackState 统一处理。
-    }
-    catch (error) {
-      console.error('[useLiveInit] 刷新课程详情失败，降级走轻量切换:', error)
-    }
-    finally {
-      hideInitLoading()
-      isPlaybackSwitching = false
+    } catch (error) {
+      console.error('[useLiveInit] 刷新课程详情失败，降级走轻量切换:', error);
+    } finally {
+      hideInitLoading();
+      isPlaybackSwitching = false;
     }
 
-    applyPlaybackState(playbackUrl)
+    applyPlaybackState(playbackUrl);
   }
 
-  eventBus.on(RoomEvents.USER_KICKED_OUT, handleUserKickedOut)
-  eventBus.on(LiveEvents.PLAYBACK_READY, handlePlaybackReady)
+  eventBus.on(RoomEvents.USER_KICKED_OUT, handleUserKickedOut);
+  eventBus.on(LiveEvents.PLAYBACK_READY, handlePlaybackReady);
 
   function showInitLoading() {
     uni.showLoading({
       title: '加载中',
-      mask: true,
-    })
+      mask: true
+    });
   }
 
   function hideInitLoading() {
-    uni.hideLoading()
+    uni.hideLoading();
   }
 
   function resetPageState() {
-    liveInfo.value = null
-    onlineCount.value = 0
-    lastCommentTimestamp.value = 0
-    courseStatus.value = CourseStatusEnum.idle
-    businessMessage.value = ''
-    isCourseEnded.value = false
-    hasEnteredRoom = false
-    hasSwitchedToLivePlayback = false
-    resolvedInitState = ''
-    resetBootstrapState()
+    liveInfo.value = null;
+    onlineCount.value = 0;
+    lastCommentTimestamp.value = 0;
+    courseStatus.value = CourseStatusEnum.idle;
+    businessMessage.value = '';
+    isCourseEnded.value = false;
+    hasEnteredRoom = false;
+    hasSwitchedToLivePlayback = false;
+    resolvedInitState = '';
+    resetBootstrapState();
   }
 
   function switchToLivePlayback() {
-    const playbackUrl = String(liveCourseDetailReactive.livePlaybackUrl || '').trim()
+    const playbackUrl = String(liveCourseDetailReactive.livePlaybackUrl || '').trim();
     if (
-      hasSwitchedToLivePlayback
-      || isPlaybackSwitching
-      || liveCourseDetailReactive.playType !== 1
-      || liveCourseDetailReactive.hasLivePlayback !== 1
-      || !playbackUrl
+      hasSwitchedToLivePlayback ||
+      isPlaybackSwitching ||
+      liveCourseDetailReactive.playType !== 1 ||
+      liveCourseDetailReactive.hasLivePlayback !== 1 ||
+      !playbackUrl
     ) {
-      return false
+      return false;
     }
 
     // 课程结束触发回放切换，复用公共状态逻辑
-    applyPlaybackState(playbackUrl)
-    return true
+    applyPlaybackState(playbackUrl);
+    return true;
   }
 
   function stopRoomTimers() {
-    stopOnlineCountPolling()
-    stopCourseEndTimer()
-    timerManager.stopAll()
+    stopOnlineCountPolling();
+    stopCourseEndTimer();
+    timerManager.stopAll();
   }
 
   async function resetRuntimeStateAfterInitFailure() {
-    stopRoomTimers()
-    await disconnectIM()
-    resetPlayer()
-    resetWatchSession()
+    stopRoomTimers();
+    await disconnectIM();
+    resetPlayer();
+    resetWatchSession();
 
     // 初始化失败时补发退出埋点，避免进入记录孤留
     if (hasEnteredRoom && liveInfo.value) {
       enterOrExitLive({
         courseTplId: liveInfo.value.courseTplId,
         entryOrExit: 0,
-        isCloudStream: liveCourseDetailReactive.isCloudStream,
+        isCloudStream: liveCourseDetailReactive.isCloudStream
       }).catch((error) => {
-        console.error('[useLiveInit] 初始化失败后退出直播间埋点发送失败:', error)
-      })
+        console.error('[useLiveInit] 初始化失败后退出直播间埋点发送失败:', error);
+      });
     }
 
-    resetPageState()
+    resetPageState();
   }
 
   /**
@@ -401,60 +381,57 @@ export function useLiveInit() {
    */
   async function handlePageShow(): Promise<void> {
     // ✅ 借鉴 livecore-lite：暂离时间判断
-    const awayMs = backgroundTimestamp ? Date.now() - backgroundTimestamp : Infinity
-    backgroundTimestamp = null
+    const awayMs = backgroundTimestamp ? Date.now() - backgroundTimestamp : Infinity;
+    backgroundTimestamp = null;
 
     // ① 长暂离时预刷新课程状态（一次 API 调用，结果传递给 Orchestrator 复用）
-    let prefetchedStatus: CourseStatusEnum | undefined
+    let prefetchedStatus: CourseStatusEnum | undefined;
 
     if (awayMs > RECOVERY_REFRESH_THRESHOLD_MS && liveInfo.value?.liveId) {
       try {
-
-        prefetchedStatus = await refreshCourseStatus(liveInfo.value.liveId, resolvedInitState)
+        prefetchedStatus = await refreshCourseStatus(liveInfo.value.liveId, resolvedInitState);
 
         // 同步业务状态（courseStatus / businessMessage）
         if (prefetchedStatus !== courseStatus.value) {
-          courseStatus.value = prefetchedStatus
-          businessMessage.value = getJTLiveStatusMessage(prefetchedStatus, liveCourseDetailReactive)
+          courseStatus.value = prefetchedStatus;
+          businessMessage.value = getJTLiveStatusMessage(prefetchedStatus, liveCourseDetailReactive);
         }
 
         // 课程结束状态同步
         if (isCourseAlreadyEnded() && !isCourseEnded.value) {
-          isCourseEnded.value = true
+          isCourseEnded.value = true;
         }
 
         // 如果刷新后发现回放地址已就绪，触发回放切换逻辑
         // (switchToLivePlayback 内部已自带防重入和播放器重建逻辑)
         if (liveCourseDetailReactive.hasLivePlayback === 1 && liveCourseDetailReactive.livePlaybackUrl) {
-          switchToLivePlayback()
+          switchToLivePlayback();
         }
-      }
-      catch (error) {
-        console.warn('[useLiveInit] 恢复前刷新状态失败，信任本地状态:', error)
+      } catch (error) {
+        console.warn('[useLiveInit] 恢复前刷新状态失败，信任本地状态:', error);
         // 不阻断恢复流程，Orchestrator 将信任本地状态继续
       }
-    }
-    else {
+    } else {
     }
 
     // ② 观看会话恢复（串行等待，复用预刷新结果避免重复 API 调用）
-    const result = await resumeWatchSessionForPageShow(prefetchedStatus)
+    const result = await resumeWatchSessionForPageShow(prefetchedStatus);
 
     // ③ 课程结束定时器（条件化：Orchestrator 检测到课程已结束时不启动）
     if (!result?.courseEnded) {
-      startCourseEndTimer()
+      startCourseEndTimer();
     }
 
     // ④ IM 连接恢复
-    await restoreIMForPageShow()
+    await restoreIMForPageShow();
   }
 
   function handlePageHide(): void {
     // ✅ 借鉴 livecore-lite：记录暂离时间（用于恢复时判断是否需要刷新状态）
-    backgroundTimestamp = Date.now()
+    backgroundTimestamp = Date.now();
     // 暂离页面只暂停观看计时，真正离房仍由 cleanup 统一处理。
-    stopCourseEndTimer()
-    pauseWatchSessionForPageHide()
+    stopCourseEndTimer();
+    pauseWatchSessionForPageHide();
   }
 
   /**
@@ -474,51 +451,50 @@ export function useLiveInit() {
   async function initialize(
     liveId: string,
     extraParams?: {
-      courseTplId?: string
-      imGroupId?: string
-      endTime?: string
-      state?: string
-    },
+      courseTplId?: string;
+      imGroupId?: string;
+      endTime?: string;
+      state?: string;
+    }
   ): Promise<LiveInfo> {
     try {
       // 重置全局 Store 状态，防止切换直播间时状态残留
-      commentStore.reset()
-      playerStore.reset()
+      commentStore.reset();
+      playerStore.reset();
 
-      initStatus.value = 'loading'
-      errorMessage.value = null
-      showInitLoading()
-
+      initStatus.value = 'loading';
+      errorMessage.value = null;
+      showInitLoading();
 
       if (!isLoggedIn.value) {
-        const entryState = resolveLoginEntryState(liveId, extraParams)
+        const entryState = resolveLoginEntryState(liveId, extraParams);
         // 分享回流或缓存恢复时可能直接落到 index 页，这里先回跳承接页补登录，再继续进入直播间。
         if (await redirectToLoginCheck(entryState)) {
-          return await waitForRedirect()
+          return await waitForRedirect();
         }
 
-        throw new Error('登录状态已失效，请从直播链接重新进入')
+        throw new Error('登录状态已失效，请从直播链接重新进入');
       }
 
-      await initSystemVar()
+      await initSystemVar();
 
       const resolvedParams = await resolveInitParams({
         liveId,
         courseTplId: extraParams?.courseTplId,
         imGroupId: extraParams?.imGroupId,
         endTime: extraParams?.endTime,
-        state: extraParams?.state,
-      })
+        state: extraParams?.state
+      });
 
       // 存储解析后的 state，恢复时 refreshCourseStatus 需要以此标识调用 API
-      resolvedInitState = resolvedParams.state || ''
+      resolvedInitState = resolvedParams.state || '';
 
       // bootstrap 阶段会把课程详情、房间配置、观看进度恢复字段一次性填充完成，
       // 后续页面层只消费这些响应式对象，不再重复请求详情接口。
-      const detail = await loadLiveDetail(resolvedParams.liveId, resolvedParams.state)
-      courseStatus.value = detail.status
-      businessMessage.value = getJTLiveStatusMessage(detail.status, detail)
-      isCourseEnded.value = false
+      const detail = await loadLiveDetail(resolvedParams.liveId, resolvedParams.state);
+      courseStatus.value = detail.status;
+      businessMessage.value = getJTLiveStatusMessage(detail.status, detail);
+      isCourseEnded.value = false;
 
       const info: LiveInfo = {
         liveId: detail.id || resolvedParams.liveId,
@@ -531,89 +507,84 @@ export function useLiveInit() {
         endTime: detail.playEndTime,
         streamerId: detail.groupMgrId,
         streamerName: detail.gmName,
-        streamerImg: '',
-      }
-      liveInfo.value = info
+        streamerImg: ''
+      };
+      liveInfo.value = info;
 
       if (resolvedParams.courseTplId && info.courseTplId && info.courseTplId !== resolvedParams.courseTplId) {
         console.warn('[useLiveInit] courseTplId 不匹配', {
           expected: resolvedParams.courseTplId,
-          actual: info.courseTplId,
-        })
+          actual: info.courseTplId
+        });
       }
 
       if (resolvedParams.imGroupId && info.imGroupId && info.imGroupId !== resolvedParams.imGroupId) {
         console.warn('[useLiveInit] imGroupId 不匹配', {
           expected: resolvedParams.imGroupId,
-          actual: info.imGroupId,
-        })
+          actual: info.imGroupId
+        });
       }
 
       // ==================== 状态守卫 ====================
       // 状态不可播放时，停止所有后续初始化请求
       if (!isPlayableCourseStatus(detail.status)) {
-        initStatus.value = 'success'
-        courseStatus.value = detail.status
-        businessMessage.value = getJTLiveStatusMessage(detail.status, detail)
+        initStatus.value = 'success';
+        courseStatus.value = detail.status;
+        businessMessage.value = getJTLiveStatusMessage(detail.status, detail);
 
         // 停止所有定时器，防止后续无效请求
-        stopRoomTimers()
-
+        stopRoomTimers();
 
         // 不执行：观看进度上报、播放器初始化、IM初始化、进入房间、商品加载、优惠券加载
-        return info
+        return info;
       }
 
       // 状态可播放，继续初始化流程
       if (!detail.mediaSrc) {
-        throw new Error('未获取到直播播放地址')
+        throw new Error('未获取到直播播放地址');
       }
 
       // ==================== 未开播特殊处理 ====================
       // courseNotStreaming（未开播）只初始化播放器展示开播倒计时，不初始化IM和业务数据
       if (detail.status === CourseStatusEnum.courseNotStreaming) {
-        courseStatus.value = detail.status
-        initPlayer(detail.mediaSrc)
+        courseStatus.value = detail.status;
+        initPlayer(detail.mediaSrc);
         // 启动定时器，用于开播倒计时
-        startCourseEndTimer()
-        initStatus.value = 'success'
-        return info
+        startCourseEndTimer();
+        initStatus.value = 'success';
+        return info;
       }
 
       // ==================== 策略分发（仅 success 状态） ====================
       // 观看会话仅在 success 状态下初始化，非播放状态不启动进度追踪和上报
-      setupWatchSession(detail, liveRoomConfigReactive)
+      setupWatchSession(detail, liveRoomConfigReactive);
 
       if (detail.playType === 1 && detail.hasLivePlayback === 1) {
-        await initLivePlayback(detail)
-      }
-      else if (detail.playType === 1) {
+        await initLivePlayback(detail);
+      } else if (detail.playType === 1) {
         // 真直播：检查课程是否已自然结束（无回放可切时直接走结束态）
         if (!liveSystemVarReactive.allowAnswerAfterPlayEndTime && isCourseAlreadyEnded()) {
-          markCourseEnded()
-          initStatus.value = 'success'
-          return info
+          markCourseEnded();
+          initStatus.value = 'success';
+          return info;
         }
 
-        await initLiveStream(detail)
-      }
-      else if (detail.playType === 0) {
-        await initRecorded(detail)
+        await initLiveStream(detail);
+      } else if (detail.playType === 0) {
+        await initRecorded(detail);
       }
 
-      initStatus.value = 'success'
+      initStatus.value = 'success';
 
-      return info
-    }
-    catch (error) {
-      await resetRuntimeStateAfterInitFailure()
-      initStatus.value = 'error'
-      errorMessage.value = error instanceof Error ? error.message : '初始化失败'
-      console.error('[useLiveInit] 初始化失败:', error)
-      throw error
-    }
-    finally {
-      hideInitLoading()
+      return info;
+    } catch (error) {
+      await resetRuntimeStateAfterInitFailure();
+      initStatus.value = 'error';
+      errorMessage.value = error instanceof Error ? error.message : '初始化失败';
+      console.error('[useLiveInit] 初始化失败:', error);
+      throw error;
+    } finally {
+      hideInitLoading();
     }
   }
 
@@ -625,129 +596,125 @@ export function useLiveInit() {
    */
   async function initPlayerAndIM(
     detail: JTLiveCourseDetail,
-    options?: { label?: string; startEndTimer?: boolean },
+    options?: { label?: string; startEndTimer?: boolean }
   ): Promise<void> {
-    const label = options?.label || '未知模式'
-    initPlayer(detail.mediaSrc)
+    const label = options?.label || '未知模式';
+    initPlayer(detail.mediaSrc);
 
     await initIM({
       courseTplId: detail.courseTplId,
       imGroupId: detail.imGroupId,
       playEndTime: detail.playEndTime,
       liveType: detail.playType,
-      liveCourseDetailReactive,
-    })
+      liveCourseDetailReactive
+    });
 
     await enterOrExitLive({
       courseTplId: detail.courseTplId,
       entryOrExit: 1,
-      isCloudStream: detail.isCloudStream,
-    })
-    hasEnteredRoom = true
+      isCloudStream: detail.isCloudStream
+    });
+    hasEnteredRoom = true;
 
     if (options?.startEndTimer) {
       // 真直播需要课程结束定时器，结束时尝试切换到回放
-      startCourseEndTimer()
+      startCourseEndTimer();
     }
   }
 
   /** 真直播初始化（playType=1, hasLivePlayback≠1） */
   async function initLiveStream(detail: JTLiveCourseDetail): Promise<void> {
-    await initPlayerAndIM(detail, { label: '真直播', startEndTimer: true })
+    await initPlayerAndIM(detail, { label: '真直播', startEndTimer: true });
   }
 
   /** 直播回放初始化（playType=1, hasLivePlayback=1） */
   async function initLivePlayback(detail: JTLiveCourseDetail): Promise<void> {
-    await initPlayerAndIM(detail, { label: '直播回放' })
+    await initPlayerAndIM(detail, { label: '直播回放' });
   }
 
   /** 录播/伪直播初始化（playType=0） */
   async function initRecorded(detail: JTLiveCourseDetail): Promise<void> {
-    await initPlayerAndIM(detail, { label: '录播/伪直播' })
+    await initPlayerAndIM(detail, { label: '录播/伪直播' });
   }
 
   async function cleanup(): Promise<void> {
     if (cleanupPromise) {
-      return cleanupPromise
+      return cleanupPromise;
     }
 
     cleanupPromise = (async () => {
-      hideInitLoading()
+      hideInitLoading();
 
-      const exitPayload = hasEnteredRoom && liveInfo.value
-        ? {
-            courseTplId: liveInfo.value.courseTplId,
-            isCloudStream: liveCourseDetailReactive.isCloudStream,
-          }
-        : null
+      const exitPayload =
+        hasEnteredRoom && liveInfo.value
+          ? {
+              courseTplId: liveInfo.value.courseTplId,
+              isCloudStream: liveCourseDetailReactive.isCloudStream
+            }
+          : null;
 
-      stopRoomTimers()
-      await disconnectIM()
-      resetPlayer()
+      stopRoomTimers();
+      await disconnectIM();
+      resetPlayer();
 
       try {
-        await cleanupWatchSession()
-      }
-      catch (error) {
-        console.error('[useLiveInit] 清理观看进度失败:', error)
-        resetWatchSession()
+        await cleanupWatchSession();
+      } catch (error) {
+        console.error('[useLiveInit] 清理观看进度失败:', error);
+        resetWatchSession();
       }
 
       if (exitPayload) {
         enterOrExitLive({
           courseTplId: exitPayload.courseTplId,
           entryOrExit: 0,
-          isCloudStream: exitPayload.isCloudStream,
+          isCloudStream: exitPayload.isCloudStream
         }).catch((error) => {
-          console.error('[useLiveInit] 退出直播间失败:', error)
-        })
+          console.error('[useLiveInit] 退出直播间失败:', error);
+        });
       }
 
-      initStatus.value = 'idle'
-      errorMessage.value = null
-      resetPageState()
-
+      initStatus.value = 'idle';
+      errorMessage.value = null;
+      resetPageState();
     })().finally(() => {
-      cleanupPromise = null
-    })
+      cleanupPromise = null;
+    });
 
-    return cleanupPromise
+    return cleanupPromise;
   }
 
-  let onlineCountTimer: IntervalId | null = null
-  let courseEndTimer: TimerId | null = null
+  let onlineCountTimer: IntervalId | null = null;
+  let courseEndTimer: TimerId | null = null;
 
   function startOnlineCountPolling(groupId: string) {
-    stopOnlineCountPolling()
-    void fetchOnlineCount(groupId)
+    stopOnlineCountPolling();
+    void fetchOnlineCount(groupId);
     onlineCountTimer = globalTimerRegistry.setInterval(
       TimerNamespace.ROOM,
       () => {
-        void fetchOnlineCount(groupId)
+        void fetchOnlineCount(groupId);
       },
       30000,
-      'LiveInit.onlineCountPolling',
-    )
+      'LiveInit.onlineCountPolling'
+    );
   }
 
   async function fetchOnlineCount(groupId: string) {
     try {
-      const res = await getOnlineMemberNum(groupId)
-      const count = typeof res === 'number'
-        ? res
-        : Number(res?.onlineNumber ?? res?.count ?? 0)
+      const res = await getOnlineMemberNum(groupId);
+      const count = typeof res === 'number' ? res : Number(res?.onlineNumber ?? res?.count ?? 0);
 
-      onlineCount.value = Number.isFinite(count) ? count : 0
-    }
-    catch (error) {
-      console.error('[useLiveInit] 获取在线人数失败:', error)
+      onlineCount.value = Number.isFinite(count) ? count : 0;
+    } catch (error) {
+      console.error('[useLiveInit] 获取在线人数失败:', error);
     }
   }
 
   function stopOnlineCountPolling() {
     if (onlineCountTimer) {
-      globalTimerRegistry.clearInterval(onlineCountTimer)
-      onlineCountTimer = null
+      globalTimerRegistry.clearInterval(onlineCountTimer);
+      onlineCountTimer = null;
     }
   }
 
@@ -756,61 +723,61 @@ export function useLiveInit() {
    */
   function resolveCourseEndDelay() {
     if (hasSwitchedToLivePlayback || liveCourseDetailReactive.playType === 0) {
-      return null
+      return null;
     }
 
     if (liveSystemVarReactive.allowAnswerAfterPlayEndTime || !liveCourseDetailReactive.playEndTime) {
-      return null
+      return null;
     }
 
-    const endTimestamp = toTimestamp(liveCourseDetailReactive.playEndTime)
+    const endTimestamp = toTimestamp(liveCourseDetailReactive.playEndTime);
     if (endTimestamp <= 0) {
-      return null
+      return null;
     }
 
-    return endTimestamp - getDateAfterCalibration().getTime()
+    return endTimestamp - getDateAfterCalibration().getTime();
   }
 
   function scheduleCourseEnd(delay: number) {
-    const timeoutDelay = Math.min(delay, MAX_TIMEOUT_DELAY)
+    const timeoutDelay = Math.min(delay, MAX_TIMEOUT_DELAY);
 
     courseEndTimer = globalTimerRegistry.setTimeout(
       TimerNamespace.ROOM,
       () => {
-        courseEndTimer = null
+        courseEndTimer = null;
 
         if (isCourseAlreadyEnded()) {
-          markCourseEnded()
-          return
+          markCourseEnded();
+          return;
         }
 
-        startCourseEndTimer()
+        startCourseEndTimer();
       },
       timeoutDelay,
-      'LiveInit.courseEndTimer',
-    )
+      'LiveInit.courseEndTimer'
+    );
   }
 
   function startCourseEndTimer() {
-    stopCourseEndTimer()
+    stopCourseEndTimer();
 
-    const delay = resolveCourseEndDelay()
+    const delay = resolveCourseEndDelay();
     if (delay == null) {
-      return
+      return;
     }
 
     if (delay <= 0) {
-      markCourseEnded()
-      return
+      markCourseEnded();
+      return;
     }
 
-    scheduleCourseEnd(delay)
+    scheduleCourseEnd(delay);
   }
 
   function stopCourseEndTimer() {
     if (courseEndTimer) {
-      globalTimerRegistry.clearTimeout(courseEndTimer)
-      courseEndTimer = null
+      globalTimerRegistry.clearTimeout(courseEndTimer);
+      courseEndTimer = null;
     }
   }
 
@@ -822,25 +789,25 @@ export function useLiveInit() {
    */
   function markCourseEnded() {
     if (isCourseEnded.value) {
-      return
+      return;
     }
 
     if (hasSwitchedToLivePlayback) {
-      stopCourseEndTimer()
-      return
+      stopCourseEndTimer();
+      return;
     }
 
     if (switchToLivePlayback()) {
-      stopCourseEndTimer()
-      return
+      stopCourseEndTimer();
+      return;
     }
 
     // 结束态只切换当前页的展示状态，由页面层决定是否提示、是否允许其它互动入口继续展示。
-    isCourseEnded.value = true
-    businessMessage.value = '直播已结束'
-    stopCourseEndTimer()
+    isCourseEnded.value = true;
+    businessMessage.value = '直播已结束';
+    stopCourseEndTimer();
     // stopOnlineCountPolling()
-    handleProgressPause()
+    handleProgressPause();
   }
 
   /**
@@ -851,51 +818,56 @@ export function useLiveInit() {
    */
   async function sendComment(content: string): Promise<void> {
     if (!liveInfo.value) {
-      throw new Error('直播间尚未初始化完成')
+      throw new Error('直播间尚未初始化完成');
     }
 
     if (isCourseEnded.value) {
-      throw new Error('直播已结束')
+      throw new Error('直播已结束');
     }
 
     if (liveRoomConfigReactive.enableComment !== 1) {
-      throw new Error('当前直播间未开启评论')
+      throw new Error('当前直播间未开启评论');
     }
 
     if (commentStore.isGlobalMuted || liveCourseDetailReactive.isAllMute) {
-      throw new Error('当前全员禁言中')
+      throw new Error('当前全员禁言中');
     }
 
     if (!canInteract(liveCourseDetailReactive.isMute || commentStore.isSelfMuted)) {
-      throw new Error(liveCourseDetailReactive.isMute || commentStore.isSelfMuted ? '当前已被禁言' : '当前无发言权限')
+      throw new Error(liveCourseDetailReactive.isMute || commentStore.isSelfMuted ? '当前已被禁言' : '当前无发言权限');
     }
 
-    const intervalSeconds = Math.max(1, Number(liveSystemVarReactive.liveCommentSendIntervalTime || 10))
-    const now = Date.now()
-    const elapsed = now - lastCommentTimestamp.value
-    if (lastCommentTimestamp.value && elapsed < intervalSeconds * 1000) {
-      const waitSeconds = Math.ceil((intervalSeconds * 1000 - elapsed) / 1000)
-      throw new Error(`发送过于频繁，请${waitSeconds}秒后再试`)
+    const intervalSeconds = liveCourseDetailReactive.isCloudStream
+      ? liveCourseDetailReactive.cloudStreamSendInterval
+      : (liveSystemVarReactive.liveCommentSendIntervalTime ?? 10);
+
+    const now = Date.now();
+    if (intervalSeconds > 0) {
+      const elapsed = now - lastCommentTimestamp.value;
+      if (lastCommentTimestamp.value && elapsed < intervalSeconds * 1000) {
+        const waitSeconds = Math.ceil((intervalSeconds * 1000 - elapsed) / 1000);
+        throw new Error(`发送过于频繁，请${waitSeconds}秒后再试`);
+      }
     }
 
-    await sendIMComment(content)
-    lastCommentTimestamp.value = now
+    await sendIMComment(content);
+    lastCommentTimestamp.value = now;
   }
 
   async function handlePlayerPlay() {
-    await handleProgressPlay()
+    await handleProgressPlay();
   }
 
   function handlePlayerPause() {
-    handleProgressPause()
+    handleProgressPause();
   }
 
   function handlePlayerEnded() {
-    handleProgressEnded()
+    handleProgressEnded();
   }
 
   function handlePlayerTimeUpdate(currentTime?: number) {
-    handleProgressTimeUpdate(currentTime)
+    handleProgressTimeUpdate(currentTime);
   }
 
   /**
@@ -904,28 +876,27 @@ export function useLiveInit() {
    * @returns 最新 mediaSrc，失败时返回空字符串
    */
   async function refreshPlaybackSourceForRetry(): Promise<string> {
-    const courseId = String(liveInfo.value?.liveId || '').trim()
+    const courseId = String(liveInfo.value?.liveId || '').trim();
     if (!courseId) {
-      return ''
+      return '';
     }
 
     try {
-      const detail = await loadLiveDetail(courseId)
-      courseStatus.value = detail.status
-      businessMessage.value = getJTLiveStatusMessage(detail.status, detail)
-      return String(detail.mediaSrc || '').trim()
-    }
-    catch (error) {
-      console.warn('[useLiveInit] 刷新播放源失败，降级使用当前地址:', error)
-      return ''
+      const detail = await loadLiveDetail(courseId);
+      courseStatus.value = detail.status;
+      businessMessage.value = getJTLiveStatusMessage(detail.status, detail);
+      return String(detail.mediaSrc || '').trim();
+    } catch (error) {
+      console.warn('[useLiveInit] 刷新播放源失败，降级使用当前地址:', error);
+      return '';
     }
   }
 
   onBeforeUnmount(() => {
-    eventBus.off(RoomEvents.USER_KICKED_OUT, handleUserKickedOut)
-    eventBus.off(LiveEvents.PLAYBACK_READY, handlePlaybackReady)
-    void cleanup()
-  })
+    eventBus.off(RoomEvents.USER_KICKED_OUT, handleUserKickedOut);
+    eventBus.off(LiveEvents.PLAYBACK_READY, handlePlaybackReady);
+    void cleanup();
+  });
 
   return {
     initStatus,
@@ -957,7 +928,6 @@ export function useLiveInit() {
     handlePlayerTimeUpdate,
     refreshPlaybackSourceForRetry,
     pauseForPageHide: handlePageHide,
-    resumeForPageShow: handlePageShow,
-  }
+    resumeForPageShow: handlePageShow
+  };
 }
-

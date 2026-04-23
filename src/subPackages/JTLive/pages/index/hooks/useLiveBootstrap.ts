@@ -29,88 +29,87 @@
  * - getJTLiveStatusMessage: 获取状态文案
  */
 
-import dayjs from 'dayjs'
-import { reactive } from 'vue'
-import { SystemVarEnum } from '@/enum/S/systemVar'
-import { getSystemVarValueByList, getUserIpInfo } from '@/services/api/S/system'
-import { getActualState, getOfficialState, refreshUserInfo } from '@/services/api/S/account'
-import { getLiveDetail, getWatchSeconds } from '@/services/api/S/stream'
-import { useUserStoreWithoutSetup } from '@/stores/S/user'
-import { createCacheStorage } from '@/utils/cache/storage'
-import { getRandomValByRange } from '@/utils/S/commonUtils'
-import { CacheConfig } from '@/utils/S/cache/config'
-import { checkMemberLoginBan } from '@/utils/S/memberLoginBanUtils'
-import { CourseStatusEnum, RoomStyleEnum } from '@/subPackages/JTLive/types/course'
-import { RoleTypeEnum } from '@/subPackages/JTLive/types/role'
+import dayjs from 'dayjs';
+import { reactive } from 'vue';
+import { SystemVarEnum } from '@/enum/S/systemVar';
+import { getSystemVarValueByList, getUserIpInfo } from '@/services/api/S/system';
+import { getActualState, getOfficialState, refreshUserInfo } from '@/services/api/S/account';
+import { getLiveDetail, getWatchSeconds } from '@/services/api/S/stream';
+import { useUserStoreWithoutSetup } from '@/stores/S/user';
+import { createCacheStorage } from '@/utils/cache/storage';
+import { getRandomValByRange } from '@/utils/S/commonUtils';
+import { CacheConfig } from '@/utils/S/cache/config';
+import { checkMemberLoginBan } from '@/utils/S/memberLoginBanUtils';
+import { CourseStatusEnum, RoomStyleEnum } from '@/subPackages/JTLive/types/course';
+import { RoleTypeEnum } from '@/subPackages/JTLive/types/role';
 import type {
   JTLiveCourseDetail,
   JTLiveManagementInfo,
   JTLiveResolvedParams,
   JTLiveRoomConfig,
-  JTLiveSystemVar,
-} from '@/subPackages/JTLive/types/room'
-import { useLocalTimeCalibration } from '@/subPackages/JTLive/hooks/useLocalTimeCalibration'
-import { normalizeQuestionList, resolveQuestionTriggerSeconds } from '@/subPackages/JTLive/utils/question'
-import { isShortLinkState, isWebCourseState } from '@/utils/JTLive/state'
+  JTLiveSystemVar
+} from '@/subPackages/JTLive/types/room';
+import { useLocalTimeCalibration } from '@/subPackages/JTLive/hooks/useLocalTimeCalibration';
+import { normalizeQuestionList, resolveQuestionTriggerSeconds } from '@/subPackages/JTLive/utils/question';
+import { isShortLinkState, isWebCourseState } from '@/utils/JTLive/state';
 
 function convertToISO8601CST(dateTimeString: string) {
-  if (!dateTimeString)
-    return ''
+  if (!dateTimeString) return '';
 
-  let isoString = dateTimeString.replace(' ', 'T')
+  let isoString = dateTimeString.replace(' ', 'T');
   if (!isoString.includes('.')) {
-    isoString += '.000'
+    isoString += '.000';
   }
-  isoString += '+08:00'
-  return isoString
+  isoString += '+08:00';
+  return isoString;
 }
 
 function toCourseTimeTimestamp(dateTimeString: string) {
   if (!dateTimeString) {
-    return 0
+    return 0;
   }
 
-  return new Date(convertToISO8601CST(dateTimeString)).getTime()
+  return new Date(convertToISO8601CST(dateTimeString)).getTime();
 }
 
 function resolvePlaybackInitReason(params: {
-  playType: unknown
-  hasLivePlayback: unknown
-  livePlaybackUrl: unknown
-  playStartTime: string
-  playEndTime: string
-  linkExpireDate: string
-  nowTimestamp: number
+  playType: unknown;
+  hasLivePlayback: unknown;
+  livePlaybackUrl: unknown;
+  playStartTime: string;
+  playEndTime: string;
+  linkExpireDate: string;
+  nowTimestamp: number;
 }) {
-  const playbackUrl = toSafeString(params.livePlaybackUrl).trim()
+  const playbackUrl = toSafeString(params.livePlaybackUrl).trim();
   if (normalizeBinaryFlag(params.playType, 1) !== 1 || !playbackUrl) {
-    return ''
+    return '';
   }
 
   // 回放未就绪时不应切换到回放源
   if (normalizeBinaryFlag(params.hasLivePlayback, 0) !== 1) {
-    return ''
+    return '';
   }
 
-  const liveEndTimestamp = toCourseTimeTimestamp(params.playEndTime)
+  const liveEndTimestamp = toCourseTimeTimestamp(params.playEndTime);
   if (liveEndTimestamp > 0 && params.nowTimestamp >= liveEndTimestamp) {
-    return 'course-ended'
+    return 'course-ended';
   }
 
-  const liveStartTimestamp = toCourseTimeTimestamp(params.playStartTime)
-  const linkExpireTimestamp = dayjs(params.linkExpireDate).valueOf()
+  const liveStartTimestamp = toCourseTimeTimestamp(params.playStartTime);
+  const linkExpireTimestamp = dayjs(params.linkExpireDate).valueOf();
   if (
-    liveStartTimestamp > 0
-    && params.nowTimestamp >= liveStartTimestamp
-    && linkExpireTimestamp > 0
-    && params.nowTimestamp >= linkExpireTimestamp
+    liveStartTimestamp > 0 &&
+    params.nowTimestamp >= liveStartTimestamp &&
+    linkExpireTimestamp > 0 &&
+    params.nowTimestamp >= linkExpireTimestamp
   ) {
-    return 'live-link-expired'
+    return 'live-link-expired';
   }
 
   // 直播回放已就绪：服务端标记 hasLivePlayback=1 表示回放地址可用，
   // 此时优先使用回放源，避免直播流不可用导致播放失败。
-  return 'playback-ready'
+  return 'playback-ready';
 }
 
 const initSystemVar: JTLiveSystemVar = {
@@ -127,8 +126,8 @@ const initSystemVar: JTLiveSystemVar = {
   liveCommentSendIntervalTime: 10,
   isShowHbAmount: true,
   limitMemberMoney: false,
-  memberMoneyUpperLimit: 0,
-}
+  memberMoneyUpperLimit: 0
+};
 
 const initRoomConfig: JTLiveRoomConfig = {
   userId: '',
@@ -148,8 +147,8 @@ const initRoomConfig: JTLiveRoomConfig = {
   periodPercent: 100,
   isLiveCycle: 0,
   intervalTime: 600,
-  isStreamCycleMode: false,
-}
+  isStreamCycleMode: false
+};
 
 const initCourseDetail: JTLiveCourseDetail = {
   id: '',
@@ -194,98 +193,98 @@ const initCourseDetail: JTLiveCourseDetail = {
   isMute: false,
   isAllMute: false,
   isCloudStream: false,
+  cloudStreamSendInterval: 10,
   questionTriggerSeconds: 0,
   completionTime: 0,
   videoEntityId: '',
   videoCode: '',
-  lastPosition: 0,
-}
+  lastPosition: 0
+};
 
-const liveSystemVarReactive = reactive<JTLiveSystemVar>({ ...initSystemVar })
-const liveRoomConfigReactive = reactive<JTLiveRoomConfig>({ ...initRoomConfig })
-const liveCourseDetailReactive = reactive<JTLiveCourseDetail>({ ...initCourseDetail })
+const liveSystemVarReactive = reactive<JTLiveSystemVar>({ ...initSystemVar });
+const liveRoomConfigReactive = reactive<JTLiveRoomConfig>({ ...initRoomConfig });
+const liveCourseDetailReactive = reactive<JTLiveCourseDetail>({ ...initCourseDetail });
 
-const socialUserStore = useUserStoreWithoutSetup()
+const socialUserStore = useUserStoreWithoutSetup();
 
 function normalizeBoolean(value: unknown) {
   if (typeof value === 'boolean') {
-    return value
+    return value;
   }
 
   if (typeof value === 'number') {
-    return value === 1
+    return value === 1;
   }
 
   if (typeof value === 'string') {
-    const normalizedValue = value.trim().toLowerCase()
-    return normalizedValue === 'true'
-      || normalizedValue === '1'
-      || normalizedValue === 'yes'
-      || normalizedValue === 'on'
+    const normalizedValue = value.trim().toLowerCase();
+    return (
+      normalizedValue === 'true' || normalizedValue === '1' || normalizedValue === 'yes' || normalizedValue === 'on'
+    );
   }
 
-  return false
+  return false;
 }
 
 function normalizeBinaryFlag(value: unknown, defaultValue: 0 | 1 = 0): 0 | 1 {
   if (typeof value === 'boolean') {
-    return value ? 1 : 0
+    return value ? 1 : 0;
   }
 
   if (typeof value === 'number') {
     if (Number.isNaN(value)) {
-      return defaultValue
+      return defaultValue;
     }
 
-    return value === 1 ? 1 : 0
+    return value === 1 ? 1 : 0;
   }
 
   if (typeof value === 'string') {
-    const normalizedValue = value.trim().toLowerCase()
+    const normalizedValue = value.trim().toLowerCase();
 
     if (!normalizedValue) {
-      return defaultValue
+      return defaultValue;
     }
 
     if (
-      normalizedValue === '1'
-      || normalizedValue === 'true'
-      || normalizedValue === 'yes'
-      || normalizedValue === 'on'
+      normalizedValue === '1' ||
+      normalizedValue === 'true' ||
+      normalizedValue === 'yes' ||
+      normalizedValue === 'on'
     ) {
-      return 1
+      return 1;
     }
 
     if (
-      normalizedValue === '0'
-      || normalizedValue === 'false'
-      || normalizedValue === 'no'
-      || normalizedValue === 'off'
+      normalizedValue === '0' ||
+      normalizedValue === 'false' ||
+      normalizedValue === 'no' ||
+      normalizedValue === 'off'
     ) {
-      return 0
+      return 0;
     }
 
-    const numericValue = Number(normalizedValue)
+    const numericValue = Number(normalizedValue);
     if (!Number.isNaN(numericValue)) {
-      return numericValue === 1 ? 1 : 0
+      return numericValue === 1 ? 1 : 0;
     }
   }
 
-  return defaultValue
+  return defaultValue;
 }
 
 function toSafeString(value: unknown) {
-  return value == null ? '' : String(value)
+  return value == null ? '' : String(value);
 }
 
 function normalizeRoleType(value: unknown) {
-  const roleType = Number(value || RoleTypeEnum.Member)
-  return Number.isFinite(roleType) ? roleType as RoleTypeEnum : RoleTypeEnum.Member
+  const roleType = Number(value || RoleTypeEnum.Member);
+  return Number.isFinite(roleType) ? (roleType as RoleTypeEnum) : RoleTypeEnum.Member;
 }
 
 function normalizeManagementInfo(value: any): JTLiveManagementInfo | null {
   if (!value || typeof value !== 'object') {
-    return null
+    return null;
   }
 
   return {
@@ -296,12 +295,12 @@ function normalizeManagementInfo(value: any): JTLiveManagementInfo | null {
     provinceCode: toSafeString(value.provinceCode),
     cityCode: toSafeString(value.cityCode),
     districtCode: toSafeString(value.districtCode),
-    detailAddress: toSafeString(value.detailAddress),
-  }
+    detailAddress: toSafeString(value.detailAddress)
+  };
 }
 
 function shouldUseFrontCountDown(rawStatus: number) {
-  return rawStatus === CourseStatusEnum.success || rawStatus === CourseStatusEnum.courseNotStreaming
+  return rawStatus === CourseStatusEnum.success || rawStatus === CourseStatusEnum.courseNotStreaming;
 }
 
 /**
@@ -314,34 +313,34 @@ function shouldUseFrontCountDown(rawStatus: number) {
  */
 function assignCourseStatus(rawStatus: number, playStartTime: string, nowTimestamp: number) {
   if (rawStatus === CourseStatusEnum.noAuth && socialUserStore.userInfo?.status === 4) {
-    return CourseStatusEnum.notConfirm
+    return CourseStatusEnum.notConfirm;
   }
 
   if (
-    shouldUseFrontCountDown(rawStatus)
-    && normalizeRoleType(socialUserStore.userInfo?.type) === RoleTypeEnum.Member
-    && playStartTime
-    && new Date(convertToISO8601CST(playStartTime)).getTime() > nowTimestamp
+    shouldUseFrontCountDown(rawStatus) &&
+    normalizeRoleType(socialUserStore.userInfo?.type) === RoleTypeEnum.Member &&
+    playStartTime &&
+    new Date(convertToISO8601CST(playStartTime)).getTime() > nowTimestamp
   ) {
-    return CourseStatusEnum.FECountDown
+    return CourseStatusEnum.FECountDown;
   }
 
-  return rawStatus as CourseStatusEnum
+  return rawStatus as CourseStatusEnum;
 }
 
 function syncOfficialState(officialState: any, resolvedState: string) {
   if (!officialState || typeof officialState !== 'object') {
-    return
+    return;
   }
 
-  const currentOfficialState: any = socialUserStore.officialState || {}
+  const currentOfficialState: any = socialUserStore.officialState || {};
   socialUserStore.setOfficialState({
     ...currentOfficialState,
     ...officialState,
     appId: toSafeString(officialState.wxappid || currentOfficialState.appId).trim(),
-    state: resolvedState,
-  } as any)
-  socialUserStore.setCourseState(resolvedState)
+    state: resolvedState
+  } as any);
+  socialUserStore.setCourseState(resolvedState);
 }
 
 async function checkCurrentMemberLoginBan() {
@@ -357,53 +356,53 @@ async function checkCurrentMemberLoginBan() {
   // catch (error) {
   //   return false
   // }
-      return false
+  return false;
 }
 
 function resolveStateForOfficialLookup(state: string) {
   if (state.startsWith('QrLink_')) {
-    const dpStorage = createCacheStorage(CacheConfig.DPConfig)
-    const dpConfig = dpStorage.get() || {}
-    return toSafeString(dpConfig.state)
+    const dpStorage = createCacheStorage(CacheConfig.DPConfig);
+    const dpConfig = dpStorage.get() || {};
+    return toSafeString(dpConfig.state);
   }
 
-  return state
+  return state;
 }
 
 export function getJTLiveStatusMessage(status: CourseStatusEnum, detail = liveCourseDetailReactive) {
   switch (status) {
     case CourseStatusEnum.success:
-      return ''
+      return '';
     case CourseStatusEnum.FECountDown:
     case CourseStatusEnum.courseNotStreaming:
-      return detail.playStartTime ? `直播暂未开始，开始时间：${detail.playStartTime}` : '直播暂未开始'
+      return detail.playStartTime ? `直播暂未开始，开始时间：${detail.playStartTime}` : '直播暂未开始';
     case CourseStatusEnum.noAuth:
       return liveSystemVarReactive.isShowExamMgrInfo && detail.gmName
         ? `当前无观看权限，请联系 ${detail.gmName}`
-        : '当前无观看权限'
+        : '当前无观看权限';
     case CourseStatusEnum.notConfirm:
-      return '当前账号待审核，暂时无法观看'
+      return '当前账号待审核，暂时无法观看';
     case CourseStatusEnum.block:
-      return '当前账号已被限制观看'
+      return '当前账号已被限制观看';
     case CourseStatusEnum.kickoff:
-      return '您已被移出当前直播间'
+      return '您已被移出当前直播间';
     case CourseStatusEnum.FEExpriration:
     case CourseStatusEnum.expriration:
     case CourseStatusEnum.linkFail:
-      return '当前链接已过期'
+      return '当前链接已过期';
     case CourseStatusEnum.groupMgrDeleted:
-      return '当前客服关系已失效，请联系管理员'
+      return '当前客服关系已失效，请联系管理员';
     case CourseStatusEnum.notMember:
-      return '当前账号无权观看该直播'
+      return '当前账号无权观看该直播';
     case CourseStatusEnum.notAvaiable:
-      return '当前链接仅限指定会员观看'
+      return '当前链接仅限指定会员观看';
     default:
-      return '直播初始化失败，请稍后重试'
+      return '直播初始化失败，请稍后重试';
   }
 }
 
 export function useLiveBootstrap() {
-  const { calcDiff, getDateAfterCalibration } = useLocalTimeCalibration()
+  const { calcDiff, getDateAfterCalibration } = useLocalTimeCalibration();
 
   /**
    * 获取初始化阶段需要的系统变量。
@@ -426,7 +425,7 @@ export function useLiveBootstrap() {
       commentIntervalResp,
       isShowHbAmountResp,
       limitMemberMoneyResp,
-      memberMoneyUpperLimitResp,
+      memberMoneyUpperLimitResp
     ] = await getSystemVarValueByList([
       SystemVarEnum.ErrorAnswerMaxCount,
       SystemVarEnum.IsCanExamResetByMaxTime,
@@ -441,30 +440,30 @@ export function useLiveBootstrap() {
       SystemVarEnum.liveCommentSendIntervalTime,
       SystemVarEnum.isShowHbAmount,
       SystemVarEnum.limitMemberMoney,
-      SystemVarEnum.memberMoneyUpperLimit,
-    ])
+      SystemVarEnum.memberMoneyUpperLimit
+    ]);
 
-    liveSystemVarReactive.maxResetCount = Number(maxCountResp?.value || 3)
-    liveSystemVarReactive.canReset = normalizeBoolean(canResetResp?.value)
-    liveSystemVarReactive.ongoingUpdateTimeMin = Number(minResp?.value || 30)
-    liveSystemVarReactive.ongoingUpdateTimeMax = Number(maxResp?.value || 60)
-    liveSystemVarReactive.isCanAnswerWhenCompleted = normalizeBoolean(canAnswerWhenCompletedResp?.value)
-    liveSystemVarReactive.isShowExamMgrInfo = normalizeBoolean(showMgrResp?.value)
-    liveSystemVarReactive.allowAnswerAfterPlayEndTime = normalizeBoolean(allowAfterEndResp?.value)
-    liveSystemVarReactive.isCanEnterCourseWhenExpired = normalizeBoolean(canEnterExpiredResp?.value)
-    liveSystemVarReactive.isOpenMall = normalizeBoolean(isOpenMallResp?.value)
-    liveSystemVarReactive.isOpenExclusive = normalizeBoolean(isOpenExclusiveResp?.value)
-    liveSystemVarReactive.liveCommentSendIntervalTime = Number(commentIntervalResp?.value || 10)
-    liveSystemVarReactive.isShowHbAmount = normalizeBoolean(isShowHbAmountResp?.value)
-    liveSystemVarReactive.limitMemberMoney = normalizeBoolean(limitMemberMoneyResp?.value)
-    liveSystemVarReactive.memberMoneyUpperLimit = Number(memberMoneyUpperLimitResp?.value || 0)
+    liveSystemVarReactive.maxResetCount = Number(maxCountResp?.value || 3);
+    liveSystemVarReactive.canReset = normalizeBoolean(canResetResp?.value);
+    liveSystemVarReactive.ongoingUpdateTimeMin = Number(minResp?.value || 30);
+    liveSystemVarReactive.ongoingUpdateTimeMax = Number(maxResp?.value || 60);
+    liveSystemVarReactive.isCanAnswerWhenCompleted = normalizeBoolean(canAnswerWhenCompletedResp?.value);
+    liveSystemVarReactive.isShowExamMgrInfo = normalizeBoolean(showMgrResp?.value);
+    liveSystemVarReactive.allowAnswerAfterPlayEndTime = normalizeBoolean(allowAfterEndResp?.value);
+    liveSystemVarReactive.isCanEnterCourseWhenExpired = normalizeBoolean(canEnterExpiredResp?.value);
+    liveSystemVarReactive.isOpenMall = normalizeBoolean(isOpenMallResp?.value);
+    liveSystemVarReactive.isOpenExclusive = normalizeBoolean(isOpenExclusiveResp?.value);
+    liveSystemVarReactive.liveCommentSendIntervalTime = Number(commentIntervalResp?.value ?? 10);
+    liveSystemVarReactive.isShowHbAmount = normalizeBoolean(isShowHbAmountResp?.value);
+    liveSystemVarReactive.limitMemberMoney = normalizeBoolean(limitMemberMoneyResp?.value);
+    liveSystemVarReactive.memberMoneyUpperLimit = Number(memberMoneyUpperLimitResp?.value || 0);
 
     liveRoomConfigReactive.ongoingTimeSecond = getRandomValByRange(
       liveSystemVarReactive.ongoingUpdateTimeMin,
-      liveSystemVarReactive.ongoingUpdateTimeMax,
-    )
-    liveRoomConfigReactive.ongoingTimeSecondMin = liveSystemVarReactive.ongoingUpdateTimeMin
-    liveRoomConfigReactive.ongoingTimeSecondMax = liveSystemVarReactive.ongoingUpdateTimeMax
+      liveSystemVarReactive.ongoingUpdateTimeMax
+    );
+    liveRoomConfigReactive.ongoingTimeSecondMin = liveSystemVarReactive.ongoingUpdateTimeMin;
+    liveRoomConfigReactive.ongoingTimeSecondMax = liveSystemVarReactive.ongoingUpdateTimeMax;
   }
 
   /**
@@ -477,61 +476,57 @@ export function useLiveBootstrap() {
    * 3. 直接传入的 liveId（兜底）
    */
   async function resolveInitParams(params: JTLiveResolvedParams): Promise<JTLiveResolvedParams> {
-    const normalizedState = toSafeString(params.state).trim()
-    const previousMiniProgramState = toSafeString(socialUserStore.miniProgramState)
-    const previousOfficialState = toSafeString(socialUserStore.officialState?.state)
+    const normalizedState = toSafeString(params.state).trim();
+    const previousMiniProgramState = toSafeString(socialUserStore.miniProgramState);
+    const previousOfficialState = toSafeString(socialUserStore.officialState?.state);
     if (normalizedState) {
-      socialUserStore.setMiniProgramState(normalizedState)
+      socialUserStore.setMiniProgramState(normalizedState);
     }
 
-    const cachedCourseDto = socialUserStore.officialState?.courseDto
+    const cachedCourseDto = socialUserStore.officialState?.courseDto;
     if (isWebCourseState(normalizedState)) {
-      return createWebStateResolvedParams(cachedCourseDto, params, normalizedState)
+      return createWebStateResolvedParams(cachedCourseDto, params, normalizedState);
     }
 
-    const isMatchedCachedState = normalizedState
-      && (
-        previousMiniProgramState === normalizedState
-        || previousOfficialState === normalizedState
-      )
-    const preferredCachedState = resolvePreferredState(normalizedState, previousOfficialState)
+    const isMatchedCachedState =
+      normalizedState && (previousMiniProgramState === normalizedState || previousOfficialState === normalizedState);
+    const preferredCachedState = resolvePreferredState(normalizedState, previousOfficialState);
 
     if (isMatchedCachedState && cachedCourseDto?.id) {
       if (isWebCourseState(preferredCachedState)) {
-        return createWebStateResolvedParams(cachedCourseDto, params, preferredCachedState)
+        return createWebStateResolvedParams(cachedCourseDto, params, preferredCachedState);
       }
 
-      return createResolvedParams(cachedCourseDto, params, preferredCachedState)
+      return createResolvedParams(cachedCourseDto, params, preferredCachedState);
     }
 
     if (isShortLinkState(normalizedState)) {
-      let actualState = normalizedState
+      let actualState = normalizedState;
       if (normalizedState.startsWith('sg_')) {
-        const actualStateResp: any = await getActualState(normalizedState)
-        actualState = actualStateResp?.state || ''
-      }
-      else {
-        actualState = resolveStateForOfficialLookup(normalizedState)
+        const actualStateResp: any = await getActualState(normalizedState);
+        actualState = actualStateResp?.state || '';
+      } else {
+        actualState = resolveStateForOfficialLookup(normalizedState);
       }
 
       if (!actualState) {
-        throw new Error('无法解析直播链接')
+        throw new Error('无法解析直播链接');
       }
 
-      const officialState: any = await getOfficialState(actualState)
-      const courseDto = officialState?.courseDto
+      const officialState: any = await getOfficialState(actualState);
+      const courseDto = officialState?.courseDto;
 
       if (!courseDto?.id) {
-        throw new Error('直播参数缺失，请重新进入')
+        throw new Error('直播参数缺失，请重新进入');
       }
 
-      syncOfficialState(officialState, actualState)
+      syncOfficialState(officialState, actualState);
 
       if (isWebCourseState(actualState)) {
-        return createWebStateResolvedParams(courseDto, params, actualState)
+        return createWebStateResolvedParams(courseDto, params, actualState);
       }
 
-      return createResolvedParams(courseDto, params, normalizedState)
+      return createResolvedParams(courseDto, params, normalizedState);
     }
 
     if (params.liveId) {
@@ -540,47 +535,47 @@ export function useLiveBootstrap() {
         courseTplId: toSafeString(params.courseTplId),
         imGroupId: toSafeString(params.imGroupId),
         endTime: toSafeString(params.endTime),
-        state: normalizedState,
-      }
+        state: normalizedState
+      };
     }
 
-    throw new Error('缺少直播ID，请从正确入口进入')
+    throw new Error('缺少直播ID，请从正确入口进入');
   }
 
   function createWebStateResolvedParams(
     courseDto: Record<string, any> | undefined,
     params: JTLiveResolvedParams,
-    state: string,
+    state: string
   ): JTLiveResolvedParams {
     return {
       liveId: state,
       courseTplId: toSafeString(courseDto?.courseTplId || params.courseTplId),
       imGroupId: toSafeString(courseDto?.imGroupId || params.imGroupId),
       endTime: toSafeString(courseDto?.endTime || params.endTime),
-      state,
-    }
+      state
+    };
   }
 
   function resolvePreferredState(currentState: string, fallbackState: string) {
     if (isShortLinkState(currentState) && isWebCourseState(fallbackState)) {
-      return fallbackState
+      return fallbackState;
     }
 
-    return currentState
+    return currentState;
   }
 
   function createResolvedParams(
     courseDto: Record<string, any>,
     params: JTLiveResolvedParams,
-    state: string,
+    state: string
   ): JTLiveResolvedParams {
     return {
       liveId: toSafeString(courseDto.id || params.liveId),
       courseTplId: toSafeString(courseDto.courseTplId || params.courseTplId),
       imGroupId: toSafeString(courseDto.imGroupId || params.imGroupId),
       endTime: toSafeString(courseDto.endTime || params.endTime),
-      state,
-    }
+      state
+    };
   }
 
   /**
@@ -591,30 +586,30 @@ export function useLiveBootstrap() {
    * 及时把最新的会员/群管关系同步到本地 Store。
    */
   async function refreshCurrentUserIfNeeded(status: CourseStatusEnum) {
-    const currentUserInfo = socialUserStore.userInfo || {}
-    const isMember = normalizeRoleType(currentUserInfo.type) === RoleTypeEnum.Member
-    const noGroupMgr = !currentUserInfo.groupMgrId || currentUserInfo.groupMgrId == 1000
+    const currentUserInfo = socialUserStore.userInfo || {};
+    const isMember = normalizeRoleType(currentUserInfo.type) === RoleTypeEnum.Member;
+    const noGroupMgr = !currentUserInfo.groupMgrId || currentUserInfo.groupMgrId == 1000;
 
     if (!isMember) {
-      return
+      return;
     }
 
     if (status === CourseStatusEnum.noAuth || noGroupMgr) {
-      const latestUserInfo: any = await refreshUserInfo()
+      const latestUserInfo: any = await refreshUserInfo();
       if (latestUserInfo?.token) {
         socialUserStore.setToken(
           latestUserInfo.token,
-          (socialUserStore.officialState?.corpId && socialUserStore.officialState?.agentId)
+          socialUserStore.officialState?.corpId && socialUserStore.officialState?.agentId
             ? socialUserStore.officialState.corpId
             : socialUserStore.officialState?.appId
-        )
+        );
       }
       socialUserStore.setUserInfo({
         ...currentUserInfo,
         ...latestUserInfo,
         name: latestUserInfo?.nickName ?? currentUserInfo.name,
-        avatarImg: latestUserInfo?.img ?? currentUserInfo.avatarImg,
-      })
+        avatarImg: latestUserInfo?.img ?? currentUserInfo.avatarImg
+      });
     }
   }
 
@@ -628,30 +623,28 @@ export function useLiveBootstrap() {
    * - 进度恢复所需字段
    */
   async function loadLiveDetail(courseId: string, state?: string) {
-    liveRoomConfigReactive.userId = toSafeString(socialUserStore.userInfo?.id)
-    liveRoomConfigReactive.roleType = normalizeRoleType(socialUserStore.userInfo?.type)
+    liveRoomConfigReactive.userId = toSafeString(socialUserStore.userInfo?.id);
+    liveRoomConfigReactive.roleType = normalizeRoleType(socialUserStore.userInfo?.type);
 
-    const webCourseState = isWebCourseState(state) ? toSafeString(state).trim() : ''
-    const rawData: any = webCourseState
-      ? await getLiveDetail(webCourseState)
-      : await getLiveDetail(courseId)
-    const resp = rawData?.data || {}
+    const webCourseState = isWebCourseState(state) ? toSafeString(state).trim() : '';
+    const rawData: any = webCourseState ? await getLiveDetail(webCourseState) : await getLiveDetail(courseId);
+    const resp = rawData?.data || {};
 
-    calcDiff(Number(rawData?.timestamp || Date.now()))
-    await refreshCurrentUserIfNeeded(resp.status as CourseStatusEnum)
-    liveRoomConfigReactive.userId = toSafeString(socialUserStore.userInfo?.id)
-    liveRoomConfigReactive.roleType = normalizeRoleType(socialUserStore.userInfo?.type)
-    const isMemberLoginBanned = await checkCurrentMemberLoginBan()
+    calcDiff(Number(rawData?.timestamp || Date.now()));
+    await refreshCurrentUserIfNeeded(resp.status as CourseStatusEnum);
+    liveRoomConfigReactive.userId = toSafeString(socialUserStore.userInfo?.id);
+    liveRoomConfigReactive.roleType = normalizeRoleType(socialUserStore.userInfo?.type);
+    const isMemberLoginBanned = await checkCurrentMemberLoginBan();
 
-    const playStartTime = resp.playType === 0 ? resp.playStartTime : resp.liveStreamingStart
-    const playEndTime = resp.playType === 0 ? resp.playEndTime : resp.liveStreamingEnd
-    const nowTimestamp = getDateAfterCalibration().getTime()
+    const playStartTime = resp.playType === 0 ? resp.playStartTime : resp.liveStreamingStart;
+    const playEndTime = resp.playType === 0 ? resp.playEndTime : resp.liveStreamingEnd;
+    const nowTimestamp = getDateAfterCalibration().getTime();
     // 页面最终消费的是“前端归一化状态”，这里把登录限制、前端倒计时等规则一次性叠加完成。
     const resolvedStatus = isMemberLoginBanned
       ? CourseStatusEnum.block
-      : assignCourseStatus(resp.status, playStartTime, nowTimestamp)
-    const canUseMediaSource = resolvedStatus === CourseStatusEnum.success
-      || liveRoomConfigReactive.roleType !== RoleTypeEnum.Member
+      : assignCourseStatus(resp.status, playStartTime, nowTimestamp);
+    const canUseMediaSource =
+      resolvedStatus === CourseStatusEnum.success || liveRoomConfigReactive.roleType !== RoleTypeEnum.Member;
     const playbackInitReason = resolvePlaybackInitReason({
       playType: resp.playType,
       hasLivePlayback: resp.hasLivePlayback,
@@ -659,69 +652,71 @@ export function useLiveBootstrap() {
       playStartTime,
       playEndTime,
       linkExpireDate: toSafeString(resp.linkExpireDate),
-      nowTimestamp,
-    })
+      nowTimestamp
+    });
 
-    liveCourseDetailReactive.id = toSafeString(resp.courseId || resp.id || courseId)
+    liveCourseDetailReactive.id = toSafeString(resp.courseId || resp.id || courseId);
     // 公共字段映射（课程详情 + 房间配置）
-    applyCourseDetailFromResp(resp)
+    applyCourseDetailFromResp(resp);
     // 初始化阶段独有的字段（status / mediaSrc / playType 不走公共映射）
-    liveCourseDetailReactive.status = resolvedStatus
+    liveCourseDetailReactive.status = resolvedStatus;
     liveCourseDetailReactive.mediaSrc = canUseMediaSource
       ? toSafeString(resp.playType === 0 ? resp.cdnMediaPath : resp.pullUrl)
-      : ''
-    liveCourseDetailReactive.playType = normalizeBinaryFlag(resp.playType, 1)
+      : '';
+    liveCourseDetailReactive.playType = normalizeBinaryFlag(resp.playType, 1);
 
     // 直播结束或直播流链接已过期时，如果回放地址已就绪，则初始化直接走回放源。
     if (canUseMediaSource && playbackInitReason) {
-      liveCourseDetailReactive.mediaSrc = liveCourseDetailReactive.livePlaybackUrl
+      liveCourseDetailReactive.mediaSrc = liveCourseDetailReactive.livePlaybackUrl;
       // playType 由服务端决定，客户端不应修改
-      liveRoomConfigReactive.isStreamCycleMode = true
+      liveRoomConfigReactive.isStreamCycleMode = true;
     }
 
     // 初始化阶段独有的后处理：groupMgrId 回退到用户信息
     if (!liveCourseDetailReactive.groupMgrId) {
-      liveCourseDetailReactive.groupMgrId = toSafeString(socialUserStore.userInfo?.groupMgrId)
+      liveCourseDetailReactive.groupMgrId = toSafeString(socialUserStore.userInfo?.groupMgrId);
     }
 
     // 仅 success 状态恢复观看进度，非播放状态（未开播/无权限等）跳过，
     // 同时消除 await 导致的 Vue flush 时序漏洞（避免 useLiveStore watch 在 courseStatus=idle 时提前触发）
-    if (resolvedStatus === CourseStatusEnum.success
-      && liveRoomConfigReactive.roleType === RoleTypeEnum.Member && liveRoomConfigReactive.userId) {
+    if (
+      resolvedStatus === CourseStatusEnum.success &&
+      liveRoomConfigReactive.roleType === RoleTypeEnum.Member &&
+      liveRoomConfigReactive.userId
+    ) {
       try {
         const watchSec = await getWatchSeconds({
           createBy: liveRoomConfigReactive.userId,
-          courseId: liveCourseDetailReactive.id,
-        })
-        liveCourseDetailReactive.watchSec = Number(watchSec || 0)
-      }
-      catch {
-        liveCourseDetailReactive.watchSec = 0
+          courseId: liveCourseDetailReactive.id
+        });
+        liveCourseDetailReactive.watchSec = Number(watchSec || 0);
+      } catch {
+        liveCourseDetailReactive.watchSec = 0;
       }
     }
 
-    const isUsingLivePlayback = liveCourseDetailReactive.hasLivePlayback === 1
-      && liveCourseDetailReactive.mediaSrc === liveCourseDetailReactive.livePlaybackUrl
+    const isUsingLivePlayback =
+      liveCourseDetailReactive.hasLivePlayback === 1 &&
+      liveCourseDetailReactive.mediaSrc === liveCourseDetailReactive.livePlaybackUrl;
 
     if (
-      liveCourseDetailReactive.linkExpireDate
-      && liveCourseDetailReactive.status === CourseStatusEnum.success
-      && !isUsingLivePlayback
+      liveCourseDetailReactive.linkExpireDate &&
+      liveCourseDetailReactive.status === CourseStatusEnum.success &&
+      !isUsingLivePlayback
     ) {
-      const expireTimestamp = dayjs(liveCourseDetailReactive.linkExpireDate).valueOf()
+      const expireTimestamp = dayjs(liveCourseDetailReactive.linkExpireDate).valueOf();
       if (getDateAfterCalibration().valueOf() > expireTimestamp) {
         // 过期判断放在 watchSec 恢复之后，避免“已观看过”的用户被提前挡在状态页外。
         if (liveSystemVarReactive.isCanEnterCourseWhenExpired) {
-          const watchedStorage = createCacheStorage(CacheConfig.IsWatched)
-          const watched = watchedStorage.get(liveCourseDetailReactive.id)
+          const watchedStorage = createCacheStorage(CacheConfig.IsWatched);
+          const watched = watchedStorage.get(liveCourseDetailReactive.id);
           if (!watched && !liveCourseDetailReactive.watchSec) {
-            liveCourseDetailReactive.status = CourseStatusEnum.FEExpriration
-            liveCourseDetailReactive.mediaSrc = ''
+            liveCourseDetailReactive.status = CourseStatusEnum.FEExpriration;
+            liveCourseDetailReactive.mediaSrc = '';
           }
-        }
-        else {
-          liveCourseDetailReactive.status = CourseStatusEnum.FEExpriration
-          liveCourseDetailReactive.mediaSrc = ''
+        } else {
+          liveCourseDetailReactive.status = CourseStatusEnum.FEExpriration;
+          liveCourseDetailReactive.mediaSrc = '';
         }
       }
     }
@@ -731,13 +726,14 @@ export function useLiveBootstrap() {
     // 2. 录播/伪直播模式：playType === 0 + stream风格 + isLiveCycle === 1
     // 如果前面已设置为 true（回放模式），则不再覆盖
     if (!liveRoomConfigReactive.isStreamCycleMode) {
-      liveRoomConfigReactive.isStreamCycleMode = liveCourseDetailReactive.playType === 0
-        && liveRoomConfigReactive.roomStyle === RoomStyleEnum.stream
-        && liveRoomConfigReactive.isLiveCycle === 1
-        && liveRoomConfigReactive.roleType === RoleTypeEnum.Member
+      liveRoomConfigReactive.isStreamCycleMode =
+        liveCourseDetailReactive.playType === 0 &&
+        liveRoomConfigReactive.roomStyle === RoomStyleEnum.stream &&
+        liveRoomConfigReactive.isLiveCycle === 1 &&
+        liveRoomConfigReactive.roleType === RoleTypeEnum.Member;
     }
 
-    return liveCourseDetailReactive
+    return liveCourseDetailReactive;
   }
 
   /**
@@ -755,105 +751,106 @@ export function useLiveBootstrap() {
   function applyCourseDetailFromResp(
     resp: Record<string, any>,
     options?: {
-      skipPlaybackFields?: boolean
-      skipProductFields?: boolean
-      forcePlayback?: { playbackUrl: string }
-    },
+      skipPlaybackFields?: boolean;
+      skipProductFields?: boolean;
+      forcePlayback?: { playbackUrl: string };
+    }
   ) {
-    const playStartTime = resp.playType === 0 ? resp.playStartTime : resp.liveStreamingStart
-    const playEndTime = resp.playType === 0 ? resp.playEndTime : resp.liveStreamingEnd
+    const playStartTime = resp.playType === 0 ? resp.playStartTime : resp.liveStreamingStart;
+    const playEndTime = resp.playType === 0 ? resp.playEndTime : resp.liveStreamingEnd;
 
     // 课程基本信息
-    liveCourseDetailReactive.title = toSafeString(resp.title)
-    liveCourseDetailReactive.shareName = toSafeString(resp.shareName || '课程介绍')
-    liveCourseDetailReactive.img = toSafeString(resp.img)
-    liveCourseDetailReactive.shareDesc = toSafeString(resp.shareDesc)
-    liveCourseDetailReactive.isCorrect = !!resp.isCorrect
-    liveCourseDetailReactive.questionList = normalizeQuestionList(resp.appletQuestionDtos)
-    liveCourseDetailReactive.frontSignIn = Number(resp.frontSignIn ?? 0) as 0 | 1
-    liveCourseDetailReactive.frontRandomSignInCount = Number(resp.frontRandomSignInCount || 0)
-    liveCourseDetailReactive.frontPopUpSignInCount = Number(resp.frontPopUpSignInCount || 0)
-    liveCourseDetailReactive.frontNowSignInCount = Number(resp.frontNowSignInCount || 0)
-    liveCourseDetailReactive.productPosition = normalizeBinaryFlag(resp.productPosition, 1)
-    liveCourseDetailReactive.productShowTime = Number(resp.productShowTime || 5)
-    liveCourseDetailReactive.playStartTime = toSafeString(playStartTime)
-    liveCourseDetailReactive.playEndTime = toSafeString(playEndTime)
+    liveCourseDetailReactive.title = toSafeString(resp.title);
+    liveCourseDetailReactive.shareName = toSafeString(resp.shareName || '课程介绍');
+    liveCourseDetailReactive.img = toSafeString(resp.img);
+    liveCourseDetailReactive.shareDesc = toSafeString(resp.shareDesc);
+    liveCourseDetailReactive.isCorrect = !!resp.isCorrect;
+    liveCourseDetailReactive.questionList = normalizeQuestionList(resp.appletQuestionDtos);
+    liveCourseDetailReactive.frontSignIn = Number(resp.frontSignIn ?? 0) as 0 | 1;
+    liveCourseDetailReactive.frontRandomSignInCount = Number(resp.frontRandomSignInCount || 0);
+    liveCourseDetailReactive.frontPopUpSignInCount = Number(resp.frontPopUpSignInCount || 0);
+    liveCourseDetailReactive.frontNowSignInCount = Number(resp.frontNowSignInCount || 0);
+    liveCourseDetailReactive.productPosition = normalizeBinaryFlag(resp.productPosition, 1);
+    liveCourseDetailReactive.productShowTime = Number(resp.productShowTime || 5);
+    liveCourseDetailReactive.playStartTime = toSafeString(playStartTime);
+    liveCourseDetailReactive.playEndTime = toSafeString(playEndTime);
     // 时长/答题次数等关键字段：仅在后端返回有效值时覆盖，防止回放接口数据缺失清空原有值
-    const newDuration = Number(resp.seconds || 0)
+    const newDuration = Number(resp.seconds || 0);
     if (newDuration > 0) {
-      liveCourseDetailReactive.duration = newDuration
+      liveCourseDetailReactive.duration = newDuration;
     }
-    liveCourseDetailReactive.answerCount = Number(resp.answerCount ?? -1)
-    liveCourseDetailReactive.dealerId = toSafeString(resp.dealerId)
-    liveCourseDetailReactive.groupMgrId = toSafeString(resp.groupMgrId)
-    liveCourseDetailReactive.gmName = toSafeString(resp.gmName)
-    liveCourseDetailReactive.linkExpireDate = toSafeString(resp.linkExpireDate)
-    liveCourseDetailReactive.studioOperateInfoId = toSafeString(resp.studioOperateInfoId)
-    liveCourseDetailReactive.studioOperateInfoDTO = normalizeManagementInfo(resp.studioOperateInfoDTO)
-    liveCourseDetailReactive.shareId = toSafeString(resp.shareId)
-    liveCourseDetailReactive.activityId = toSafeString(resp.activityId)
-    liveCourseDetailReactive.campPeriodId = toSafeString(resp.campPeriodId || resp.periodId)
+    liveCourseDetailReactive.answerCount = Number(resp.answerCount ?? -1);
+    liveCourseDetailReactive.dealerId = toSafeString(resp.dealerId);
+    liveCourseDetailReactive.groupMgrId = toSafeString(resp.groupMgrId);
+    liveCourseDetailReactive.gmName = toSafeString(resp.gmName);
+    liveCourseDetailReactive.linkExpireDate = toSafeString(resp.linkExpireDate);
+    liveCourseDetailReactive.studioOperateInfoId = toSafeString(resp.studioOperateInfoId);
+    liveCourseDetailReactive.studioOperateInfoDTO = normalizeManagementInfo(resp.studioOperateInfoDTO);
+    liveCourseDetailReactive.shareId = toSafeString(resp.shareId);
+    liveCourseDetailReactive.activityId = toSafeString(resp.activityId);
+    liveCourseDetailReactive.campPeriodId = toSafeString(resp.campPeriodId || resp.periodId);
     // 身份标识字段：仅在后端返回有效值时覆盖，防止回放接口返回空值导致功能入口丢失
-    const newCourseTplId = toSafeString(resp.courseTplId)
+    const newCourseTplId = toSafeString(resp.courseTplId);
     if (newCourseTplId) {
-      liveCourseDetailReactive.courseTplId = newCourseTplId
+      liveCourseDetailReactive.courseTplId = newCourseTplId;
     }
-    liveCourseDetailReactive.exclusiveLinkUrl = toSafeString(resp.exclusiveLinkUrl)
-    const newImGroupId = toSafeString(resp.imGroupId || '')
+    liveCourseDetailReactive.exclusiveLinkUrl = toSafeString(resp.exclusiveLinkUrl);
+    const newImGroupId = toSafeString(resp.imGroupId || '');
     if (newImGroupId) {
-      liveCourseDetailReactive.imGroupId = newImGroupId
+      liveCourseDetailReactive.imGroupId = newImGroupId;
     }
-    liveCourseDetailReactive.isMute = !!resp.isMute
-    liveCourseDetailReactive.isAllMute = !!resp.isAllMute
-    liveCourseDetailReactive.isCloudStream = !!resp.isCloudStream
-    liveCourseDetailReactive.questionTriggerSeconds = resolveQuestionTriggerSeconds(resp)
-    liveCourseDetailReactive.completionTime = Number(resp.completionTime || 0)
-    liveCourseDetailReactive.videoEntityId = toSafeString(resp.videoEntityId)
-    liveCourseDetailReactive.videoCode = `${liveCourseDetailReactive.id}${liveCourseDetailReactive.videoEntityId}`
-    liveCourseDetailReactive.lastPosition = Number(resp.lastPositionSeconds || 0)
+    liveCourseDetailReactive.isMute = !!resp.isMute;
+    liveCourseDetailReactive.isAllMute = !!resp.isAllMute;
+    liveCourseDetailReactive.isCloudStream = !!resp.isCloudStream;
+    liveCourseDetailReactive.cloudStreamSendInterval = Number(resp.sendIntervalTime ?? 10);
+    liveCourseDetailReactive.questionTriggerSeconds = resolveQuestionTriggerSeconds(resp);
+    liveCourseDetailReactive.completionTime = Number(resp.completionTime || 0);
+    liveCourseDetailReactive.videoEntityId = toSafeString(resp.videoEntityId);
+    liveCourseDetailReactive.videoCode = `${liveCourseDetailReactive.id}${liveCourseDetailReactive.videoEntityId}`;
+    liveCourseDetailReactive.lastPosition = Number(resp.lastPositionSeconds || 0);
 
     // 商品/优惠券开关（回放期间可选跳过，保持直播时状态）
     if (!options?.skipProductFields) {
-      liveCourseDetailReactive.isOpenCoupon = Number(resp.isOpenCoupon ?? 0) as 0 | 1
-      liveCourseDetailReactive.isShowProduct = normalizeBinaryFlag(resp.isShowProduct, 1)
-      liveCourseDetailReactive.productSwitch = normalizeBinaryFlag(resp.productSwitch, 0)
+      liveCourseDetailReactive.isOpenCoupon = Number(resp.isOpenCoupon ?? 0) as 0 | 1;
+      liveCourseDetailReactive.isShowProduct = normalizeBinaryFlag(resp.isShowProduct, 1);
+      liveCourseDetailReactive.productSwitch = normalizeBinaryFlag(resp.productSwitch, 0);
     }
 
     // 播放状态相关字段（回放刷新时由 applyPlaybackState 统一处理，可选跳过）
     if (!options?.skipPlaybackFields) {
-      liveCourseDetailReactive.hasLivePlayback = (resp.playType === 1 && resp.livePlaybackUrl) ? 1 : 0
-      liveCourseDetailReactive.livePlaybackUrl = toSafeString(resp.livePlaybackUrl)
+      liveCourseDetailReactive.hasLivePlayback = resp.playType === 1 && resp.livePlaybackUrl ? 1 : 0;
+      liveCourseDetailReactive.livePlaybackUrl = toSafeString(resp.livePlaybackUrl);
     }
 
     // 强制使用 IM 事件携带的回放地址（覆盖上方计算结果）
     if (options?.forcePlayback) {
-      liveCourseDetailReactive.hasLivePlayback = 1
-      liveCourseDetailReactive.livePlaybackUrl = options.forcePlayback.playbackUrl
+      liveCourseDetailReactive.hasLivePlayback = 1;
+      liveCourseDetailReactive.livePlaybackUrl = options.forcePlayback.playbackUrl;
     }
 
     // 房间配置
-    liveRoomConfigReactive.roomStyle = Number(resp.frontStyle ?? RoomStyleEnum.stream) as RoomStyleEnum
-    liveRoomConfigReactive.enableComment = Number(resp.frontSupportReview ?? 1) as 0 | 1
-    liveRoomConfigReactive.displayCourseDetail = Number(resp.frontShowSummary ?? 0) as 0 | 1
-    liveRoomConfigReactive.frontSupportShareTop = Number(resp.frontSupportShareTop ?? 0) as 0 | 1
-    liveRoomConfigReactive.commentMaxLength = Number(resp.frontReviewWords || 50)
-    liveRoomConfigReactive.enablePause = Number(resp.frontPause ?? 0) as 0 | 1
+    liveRoomConfigReactive.roomStyle = Number(resp.frontStyle ?? RoomStyleEnum.stream) as RoomStyleEnum;
+    liveRoomConfigReactive.enableComment = Number(resp.frontSupportReview ?? 1) as 0 | 1;
+    liveRoomConfigReactive.displayCourseDetail = Number(resp.frontShowSummary ?? 0) as 0 | 1;
+    liveRoomConfigReactive.frontSupportShareTop = Number(resp.frontSupportShareTop ?? 0) as 0 | 1;
+    liveRoomConfigReactive.commentMaxLength = Number(resp.frontReviewWords || 50);
+    liveRoomConfigReactive.enablePause = Number(resp.frontPause ?? 0) as 0 | 1;
     // 保留服务端下发的随机暂停配置，交给页面层在点播/回放场景消费。
-    liveRoomConfigReactive.randomPauseTime = Number(resp.frontRandomPauseCount ?? 0)
-    liveRoomConfigReactive.displayProgress = Number(resp.frontProcess ?? 0) as 0 | 1
-    liveRoomConfigReactive.autoPlay = Number(resp.frontAutoplay ?? 1) as 0 | 1
-    liveRoomConfigReactive.periodPercent = Number(resp.periodPercent || 100)
-    liveRoomConfigReactive.isLiveCycle = Number(resp.isLiveCycle || 0) as 0 | 1
-    liveRoomConfigReactive.intervalTime = Number(resp.periodInterval ?? 600)
+    liveRoomConfigReactive.randomPauseTime = Number(resp.frontRandomPauseCount ?? 0);
+    liveRoomConfigReactive.displayProgress = Number(resp.frontProcess ?? 0) as 0 | 1;
+    liveRoomConfigReactive.autoPlay = Number(resp.frontAutoplay ?? 1) as 0 | 1;
+    liveRoomConfigReactive.periodPercent = Number(resp.periodPercent || 100);
+    liveRoomConfigReactive.isLiveCycle = Number(resp.isLiveCycle || 0) as 0 | 1;
+    liveRoomConfigReactive.intervalTime = Number(resp.periodInterval ?? 600);
   }
 
   /**
    * 在页面退出或重试前重置 bootstrap 阶段的响应式状态。
    */
   function resetBootstrapState() {
-    Object.assign(liveSystemVarReactive, initSystemVar)
-    Object.assign(liveRoomConfigReactive, initRoomConfig)
-    Object.assign(liveCourseDetailReactive, initCourseDetail)
+    Object.assign(liveSystemVarReactive, initSystemVar);
+    Object.assign(liveRoomConfigReactive, initRoomConfig);
+    Object.assign(liveCourseDetailReactive, initCourseDetail);
   }
 
   /**
@@ -867,17 +864,16 @@ export function useLiveBootstrap() {
    * - 强制：hasLivePlayback = 1，livePlaybackUrl 使用 IM 事件携带的 URL
    */
   async function refreshLiveDetailForPlayback(courseId: string, playbackUrlFromIM: string): Promise<void> {
-    const rawData: Record<string, any> = await getLiveDetail(courseId)
-    const resp = rawData?.data || {}
+    const rawData: Record<string, any> = await getLiveDetail(courseId);
+    const resp = rawData?.data || {};
 
-    calcDiff(Number(rawData?.timestamp || Date.now()))
+    calcDiff(Number(rawData?.timestamp || Date.now()));
 
     applyCourseDetailFromResp(resp, {
       skipPlaybackFields: true,
       skipProductFields: true,
-      forcePlayback: { playbackUrl: playbackUrlFromIM },
-    })
-
+      forcePlayback: { playbackUrl: playbackUrlFromIM }
+    });
   }
 
   /**
@@ -897,34 +893,32 @@ export function useLiveBootstrap() {
    * @returns 最新课程状态枚举值
    */
   async function refreshCourseStatus(courseId: string, state?: string): Promise<CourseStatusEnum> {
-    liveRoomConfigReactive.userId = toSafeString(socialUserStore.userInfo?.id)
-    liveRoomConfigReactive.roleType = normalizeRoleType(socialUserStore.userInfo?.type)
+    liveRoomConfigReactive.userId = toSafeString(socialUserStore.userInfo?.id);
+    liveRoomConfigReactive.roleType = normalizeRoleType(socialUserStore.userInfo?.type);
 
     // 与 loadLiveDetail 保持一致：web course state 优先于 courseId
-    const webCourseState = isWebCourseState(state) ? toSafeString(state).trim() : ''
-    const rawData: any = webCourseState
-      ? await getLiveDetail(webCourseState)
-      : await getLiveDetail(courseId)
-    const resp = rawData?.data || {}
+    const webCourseState = isWebCourseState(state) ? toSafeString(state).trim() : '';
+    const rawData: any = webCourseState ? await getLiveDetail(webCourseState) : await getLiveDetail(courseId);
+    const resp = rawData?.data || {};
 
-    calcDiff(Number(rawData?.timestamp || Date.now()))
+    calcDiff(Number(rawData?.timestamp || Date.now()));
 
-    const playStartTime = resp.playType === 0 ? resp.playStartTime : resp.liveStreamingStart
-    const playEndTime = resp.playType === 0 ? resp.playEndTime : resp.liveStreamingEnd
-    const nowTimestamp = getDateAfterCalibration().getTime()
-    const resolvedStatus = assignCourseStatus(resp.status, playStartTime, nowTimestamp)
+    const playStartTime = resp.playType === 0 ? resp.playStartTime : resp.liveStreamingStart;
+    const playEndTime = resp.playType === 0 ? resp.playEndTime : resp.liveStreamingEnd;
+    const nowTimestamp = getDateAfterCalibration().getTime();
+    const resolvedStatus = assignCourseStatus(resp.status, playStartTime, nowTimestamp);
 
     // 参考 refreshLiveDetailForPlayback，复用 applyCourseDetailFromResp
     // 传入 skipProductFields: true 避免商品/优惠券闪烁
     // 不传 skipPlaybackFields，让它自动更新 hasLivePlayback、livePlaybackUrl 以及禁言等业务字段
     applyCourseDetailFromResp(resp, {
-      skipProductFields: true,
-    })
+      skipProductFields: true
+    });
 
     // status 属于前端推导的特殊状态，不包含在公共映射中，需单独赋值
-    liveCourseDetailReactive.status = resolvedStatus
+    liveCourseDetailReactive.status = resolvedStatus;
 
-    return resolvedStatus
+    return resolvedStatus;
   }
 
   return {
@@ -936,6 +930,6 @@ export function useLiveBootstrap() {
     loadLiveDetail,
     refreshCourseStatus,
     refreshLiveDetailForPlayback,
-    resetBootstrapState,
-  }
+    resetBootstrapState
+  };
 }

@@ -88,7 +88,8 @@ export function useLiveRoomPage() {
     resumeForPageShow,
     handlePlayerErrorForWatchSession,
     handlePlayerRetrySuccessForWatchSession,
-    prepareRetryForWatchSession // ✅ 新增：准备重试（预确认状态）
+    prepareRetryForWatchSession, // ✅ 新增：准备重试（预确认状态）
+    handleCountdownFinished
   } = useLiveInit();
 
   const features = useLiveRoomFeatures({
@@ -118,7 +119,8 @@ export function useLiveRoomPage() {
     handlePlayerPlay,
     handlePlayerPause,
     handlePlayerEnded,
-    handlePlayerTimeUpdate
+    handlePlayerTimeUpdate,
+    onCountdownFinished: handleCountdownFinished,
   });
 
   // ============================================
@@ -520,7 +522,8 @@ export function useLiveRoomPage() {
     }
 
     // ✅ 5. 停止观看计时（防止错误暂停时计时继续导致观看时长偏大）
-    handlePlayerErrorForWatchSession({ code: 'FATAL', message: '播放器致命错误，显示错误弹窗' });
+    // 【修复】添加 fatal: true 标记，确保 WatchSessionEngine 识别为致命错误并暂停计时
+    handlePlayerErrorForWatchSession({ code: 'FATAL', message: '播放器致命错误，显示错误弹窗', fatal: true });
 
     // ⭐ 6. 显示错误弹层
     ui.showPlayerError();
@@ -1293,6 +1296,7 @@ export function useLiveRoomPage() {
     initStatus,
     errorMessage,
     liveInfo,
+    liveSystemVarReactive,
     liveRoomConfigReactive,
     liveCourseDetailReactive,
     watchedSeconds,
@@ -1330,6 +1334,10 @@ export function useLiveRoomPage() {
     sendDisabled: ui.sendDisabled,
     updateCommentInput: ui.updateCommentInput,
     handleSendComment: ui.handleSendComment,
+    // 开播倒计时
+    countdownText: ui.countdownText,
+    showCountdown: ui.showCountdown,
+    isNotStarted: ui.isNotStarted,
     handleRetry: pageSession.handleRetry,
     handlePlay,
     handlePause: ui.handlePause,

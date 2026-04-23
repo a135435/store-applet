@@ -310,7 +310,7 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
           });
           //DEBUG
           uni.showToast({
-            title: `已观看: ${watchedSeconds.value}s,区间累计: ${intervalSeconds}s`,
+            title: `已观看: ${watchedSeconds.value}s,下次上报: ${targetInterval}s`,
             icon: 'none'
           });
         }
@@ -602,8 +602,9 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
   function onPlayerError(error: any): void {
     if (!courseDetail || !roomConfig) return;
 
-    // 与错误弹窗显示条件一致：FATAL || FORCE_RELOAD
-    const needsPause = gate.isFatalError(error) || gate.isForceReloadError(error);
+    // 与错误弹窗显示条件一致：FATAL || FORCE_RELOAD || 显式 fatal 标记
+    // 【修复】增加 error?.fatal === true 兜底，确保合成致命错误也能暂停计时
+    const needsPause = gate.isFatalError(error) || gate.isForceReloadError(error) || error?.fatal === true;
     if (!needsPause) {
       if (debug) {
       }

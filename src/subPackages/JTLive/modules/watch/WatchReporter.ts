@@ -239,12 +239,6 @@ export class WatchReporter {
     // 7. 执行上报
     this.isReporting = true;
 
-    //DEBUG
-    uni.showToast({
-      title: `上报区间：${intervalSeconds} 秒，截断后上报时长：${totalDuration} 秒`,
-      icon: 'none'
-    });
-
     try {
       await postVideoProcess(params);
 
@@ -257,6 +251,11 @@ export class WatchReporter {
       // 上报成功，生成下次上报间隔
       const currentInterval = this.config.reportIntervalSeconds;
       this.config.reportIntervalSeconds = this.generateNextInterval();
+      //DEBUG
+      uni.showToast({
+        title: `上报区间：${intervalSeconds} 秒，下次上报：${this.config.reportIntervalSeconds} 秒`,
+        icon: 'none'
+      });
 
       // 队列中超出 clamp 的部分需要保留（totalDuration 被 clamp 截断的部分）
       if (queueTotal > 0 && totalDuration < clampedDuration + queueTotal) {

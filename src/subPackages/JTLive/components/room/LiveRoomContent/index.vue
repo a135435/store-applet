@@ -32,51 +32,25 @@
  -->
 <template>
   <view class="live-room-content">
-    <view
-      v-if="initStatus === 'idle' || initStatus === 'loading'"
-      class="live-room-content__loading-placeholder"
-    />
+    <view v-if="initStatus === 'idle' || initStatus === 'loading'" class="live-room-content__loading-placeholder" />
 
     <!-- ✅ 重构：BasePlayer 始终渲染，状态视图作为覆盖层 -->
     <!-- 这样 playerKey 变化时组件会被正确重建 -->
     <view v-else class="course-wrapper" :class="roomStyleClass">
       <!-- 播放器区域（始终渲染，不受 showStatusView 影响） -->
       <view class="room-stage__player">
-        <BasePlayer
-          :key="playerKey"
-          :player-id="playerId"
-          :src="effectivePlaybackUrl"
-          :player-type="resolvedPlayerType"
-          :autoplay="true"
-          :muted="false"
-          :controls="false"
-          :show-progress="playerShowProgress"
-          :loop="playerLoop"
-          :show-center-play-btn="false"
-          :show-play-btn="false"
-          :show-fullscreen-btn="false"
-          :initial-time="playerInitialTime"
-          :enable-progress-gesture="playerEnableProgressGesture"
-          object-fit="contain"
-          @play="onPlayerPlay"
-          @pause="onPlayerPause"
-          @waiting="onPlayerWaiting"
-          @ended="onPlayerEnded"
-          @timeupdate="onPlayerTimeUpdate"
-          @error="onPlayerError"
-          @statechange="onPlayerStateChange"
-          @loadedmetadata="onPlayerLoadedMetadata"
-          @canplay="onPlayerCanPlay"
-        />
+        <BasePlayer :key="playerKey" :player-id="playerId" :src="effectivePlaybackUrl" :player-type="resolvedPlayerType"
+          :autoplay="true" :muted="false" :controls="false" :show-progress="playerShowProgress" :loop="playerLoop"
+          :show-center-play-btn="false" :show-play-btn="false" :show-fullscreen-btn="false"
+          :initial-time="playerInitialTime" :enable-progress-gesture="playerEnableProgressGesture" object-fit="contain"
+          @play="onPlayerPlay" @pause="onPlayerPause" @waiting="onPlayerWaiting" @ended="onPlayerEnded"
+          @timeupdate="onPlayerTimeUpdate" @error="onPlayerError" @statechange="onPlayerStateChange"
+          @loadedmetadata="onPlayerLoadedMetadata" @canplay="onPlayerCanPlay" />
       </view>
 
       <!-- ✅ 播放器错误覆盖层 -->
-      <PlayerErrorOverlay
-        :visible="showPlayerErrorOverlay"
-        :message="playerErrorMessage"
-        :course-status="courseStatus"
-        @refresh="handleRefreshPlayer"
-      />
+      <PlayerErrorOverlay :visible="showPlayerErrorOverlay" :message="playerErrorMessage" :course-status="courseStatus"
+        @refresh="handleRefreshPlayer" />
 
       <!-- 状态视图覆盖层（结束/未开始/无权限等） -->
       <view v-if="showStatusView" class="status-view-overlay">
@@ -88,88 +62,53 @@
 
       <view class="content-wrapper" :class="{ 'content-wrapper--course': isCourseRoomStyle }">
         <view class="content-main" :class="{ 'content-main--course': isCourseRoomStyle }">
-          <view
-            v-if="showCommentPanel"
-            class="comment-area"
-            :class="{ 'comment-area--full': !showActionDock || isCourseRoomStyle }"
-          >
+          <view v-if="showCommentPanel" class="comment-area"
+            :class="{ 'comment-area--full': !showActionDock || isCourseRoomStyle }">
             <view class="comment-area__list">
               <CommentList />
             </view>
           </view>
         </view>
 
-        <view
-          v-if="showCommentInput || showActionDock"
-          class="footer-wrapper"
-          :class="{
+        <view v-if="showCommentInput || showActionDock" class="footer-wrapper" :class="{
             'footer-wrapper--course': isCourseRoomStyle,
             'footer-wrapper--actions-only': !showCommentInput,
             'footer-wrapper--keyboard-active': isCommentKeyboardVisible,
-          }"
-          :style="footerWrapperStyle"
-        >
+          }" :style="footerWrapperStyle">
           <view v-if="showCommentInput" class="input-area">
             <view class="input-area__field">
-              <CourseCommentInput
-                class="comment-input"
-                :disabled="commentInputDisabled"
-                :max-length="commentMaxLength"
-                :sending="isCommentSending"
-                :send-success-token="commentSendSuccessToken"
-                :disabled-placeholder="commentInputPlaceholder"
-                @sendCourseComment="handleSendComment"
-                @previewStatus="handleCommentPreviewStatus"
-                @keyboardHeightChange="handleCommentKeyboardHeightChange"
-              />
+              <CourseCommentInput class="comment-input" :disabled="commentInputDisabled" :max-length="commentMaxLength"
+                :sending="isCommentSending" :send-success-token="commentSendSuccessToken"
+                :send-interval="commentSendInterval"
+                :disabled-placeholder="commentInputPlaceholder" @sendCourseComment="handleSendComment"
+                @previewStatus="handleCommentPreviewStatus" @keyboardHeightChange="handleCommentKeyboardHeightChange" />
             </view>
           </view>
 
-          <view
-            v-if="showActionDock"
-            class="footer-actions"
-            :class="{ 'footer-actions--course': isCourseRoomStyle }"
-          >
-            <view
-              v-if="showProductEntry && productEntryLeft"
-              class="feature-entry feature-entry--product"
-              @tap="handleOpenStore"
-            >
+          <view v-if="showActionDock" class="footer-actions" :class="{ 'footer-actions--course': isCourseRoomStyle }">
+            <view v-if="showProductEntry && productEntryLeft" class="feature-entry feature-entry--product"
+              @tap="handleOpenStore">
               <image class="feature-entry__product-button" :src="cartIcon" mode="aspectFit" />
               <RecommendGoodsCard class="feature-entry__recommend feature-entry__recommend--left" />
             </view>
 
-            <view
-              v-if="showAnswerEntry"
-              class="feature-entry feature-entry--answer"
-              :class="{ 'feature-entry--disabled': isAnswerEntryDisabled }"
-              @tap="handleOpenAnswer"
-            >
+            <view v-if="showAnswerEntry" class="feature-entry feature-entry--answer"
+              :class="{ 'feature-entry--disabled': isAnswerEntryDisabled }" @tap="handleOpenAnswer">
               <view class="feature-entry__bubble">
                 <image class="feature-entry__icon" :src="answerIcon" mode="aspectFit" />
               </view>
-              <text
-                class="feature-entry__label"
-                :class="{ 'feature-entry__label--disabled': isAnswerEntryDisabled }"
-              >
+              <text class="feature-entry__label" :class="{ 'feature-entry__label--disabled': isAnswerEntryDisabled }">
                 {{ answerEntryLabel }}
               </text>
             </view>
 
-            <view
-              v-if="showProductEntry && !productEntryLeft"
-              class="feature-entry feature-entry--product"
-              @tap="handleOpenStore"
-            >
+            <view v-if="showProductEntry && !productEntryLeft" class="feature-entry feature-entry--product"
+              @tap="handleOpenStore">
               <image class="feature-entry__product-button" :src="cartIcon" mode="aspectFit" />
               <RecommendGoodsCard class="feature-entry__recommend feature-entry__recommend--right" />
             </view>
 
-            <view
-              v-if="showMoreDockEntry"
-              class="feature-entry feature-entry--more"
-              @tap="toggleMorePanel(true)"
-            >
+            <view v-if="showMoreDockEntry" class="feature-entry feature-entry--more" @tap="toggleMorePanel(true)">
               <view class="feature-entry__bubble">
                 <image class="feature-entry__icon" :src="moreIcon" mode="aspectFit" />
               </view>
@@ -181,24 +120,12 @@
 
       <GoodsPushPopup />
 
-      <MorePopup
-        :show="showMorePanel && showMoreDockEntry"
-        :show-share="showShareEntry"
-        :show-desc="showDescEntry"
-        :show-activity="showActivityRedPacketEntry"
-        :desc-label="descLabel"
-        :activity-label="activityRedPacketEntryLabel"
-        @update:show="toggleMorePanel"
-        @emitBtn="handleMoreAction"
-      />
+      <MorePopup :show="showMorePanel && showMoreDockEntry" :show-share="showShareEntry" :show-desc="showDescEntry"
+        :show-activity="showActivityRedPacketEntry" :desc-label="descLabel"
+        :activity-label="activityRedPacketEntryLabel" @update:show="toggleMorePanel" @emitBtn="handleMoreAction" />
 
-      <DescPopup
-        v-if="showDescPopup"
-        :show="showDescPopup"
-        :title="descLabel"
-        :content="descContent"
-        @update:show="showDescPopup = $event"
-      />
+      <DescPopup v-if="showDescPopup" :show="showDescPopup" :title="descLabel" :content="descContent"
+        @update:show="showDescPopup = $event" />
 
       <ManagementInformation />
       <StorePopup v-if="shouldRenderStorePopup" />
@@ -207,16 +134,9 @@
       <LotteryPopup v-if="shouldRenderLotteryPopup" />
       <WelfarePopup v-if="shouldRenderWelfarePopup" />
       <PointsNotice v-if="shouldRenderPointsNotice" />
-      <JPopupNotice
-        v-if="showSystemPopup"
-        :show="showSystemPopup"
-        :type="JPopupNoticeTypeEnum.primary"
-        :is-can-close="true"
-        :title="systemPopupTitle"
-        :content="systemPopupContent"
-        sub-content=""
-        @update:show="handleSystemPopupVisibleChange"
-      />
+      <JPopupNotice v-if="showSystemPopup" :show="showSystemPopup" :type="JPopupNoticeTypeEnum.primary"
+        :is-can-close="true" :title="systemPopupTitle" :content="systemPopupContent" sub-content=""
+        @update:show="handleSystemPopupVisibleChange" />
       <CourseCheckInPopup v-if="shouldRenderCheckInPopup" />
       <QuestionsPopup v-if="shouldRenderQuestionsPopup" />
       <AnswerResultNotice v-if="shouldRenderAnswerResultNotice" />
@@ -272,6 +192,7 @@ const {
   enableProgressGesture,
   showStatusView,
   statusTitle, // ✅ 状态视图标题
+  liveSystemVarReactive,
   liveRoomConfigReactive,
   liveCourseDetailReactive,
   courseStatus,
@@ -409,6 +330,13 @@ const showCommentInput = computed(() => !showStatusView.value)
 
 const commentInputDisabled = computed(() => {
   return commentDisabled.value || !showCommentPanel.value
+})
+
+// 评论发送间隔（秒），0 表示不限制
+const commentSendInterval = computed(() => {
+  return liveCourseDetailReactive.isCloudStream
+    ? liveCourseDetailReactive.cloudStreamSendInterval
+    : liveSystemVarReactive.liveCommentSendIntervalTime
 })
 
 const commentInputPlaceholder = computed(() => {
@@ -763,7 +691,7 @@ function handleMoreAction(type: 'share' | 'desc' | 'activity') {
   min-width: 0;
   display: flex;
   align-items: center;
-  background-color: rgba(0,0,0,.4);
+  background-color: rgba(0, 0, 0, .4);
   border-radius: 32rpx;
 }
 

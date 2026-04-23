@@ -199,11 +199,11 @@ watch(
   },
 )
 
-// 监听发送间隔变化
+// 监听发送间隔变化（0 = 不限制）
 watch(
   () => props.sendInterval,
   (newVal) => {
-    if (newVal && newVal > 0) {
+    if (typeof newVal === 'number') {
       inputConfigReactive.sendIntervalTime = newVal
     }
   },
@@ -247,6 +247,11 @@ function handleKeyboardHeightChange(event: any) {
 }
 
 function startCountdown() {
+  // 间隔为 0 表示不限制，跳过倒计时
+  if (!inputConfigReactive.sendIntervalTime || inputConfigReactive.sendIntervalTime <= 0) {
+    return
+  }
+
   stopIntervalCountdown()
   inputConfigReactive.disabled = true
   countdown.value = inputConfigReactive.sendIntervalTime
