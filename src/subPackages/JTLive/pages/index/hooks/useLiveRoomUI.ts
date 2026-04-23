@@ -245,6 +245,26 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
     stopNotStartedPolling()
   })
 
+  /**
+   * 手动重启倒计时/轮询定时器。
+   *
+   * @description
+   * 用于音频中断恢复、onShow 恢复等场景，
+   * 当定时器可能被 OS 挂起或 GC 后需要强制重启时调用。
+   * 内部会先 stop 再根据当前 courseStatus 决定启动哪个定时器。
+   */
+  function restartTimers() {
+    stopCountdownTimer()
+    stopNotStartedPolling()
+    if (isNotStarted.value) {
+      if (showCountdown.value) {
+        startCountdownTimer()
+      } else {
+        startNotStartedPolling()
+      }
+    }
+  }
+
   // ==================== 播放器错误 UI 状态 ====================
   /** 是否显示播放器错误覆盖层 */
   const showPlayerErrorOverlay = ref(false)
@@ -594,5 +614,7 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
     countdownText,
     showCountdown,
     isNotStarted,
+    // 定时器重启（音频中断恢复用）
+    restartTimers,
   }
 }

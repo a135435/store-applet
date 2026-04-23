@@ -70,6 +70,10 @@ interface UseLiveRoomPageSessionOptions {
   onPageHide?: () => void
   /** 页面显示时恢复（如观看进度计时） */
   onPageShow?: () => void | Promise<void>
+  /** 音频中断开始回调（电话、闹钟等），小程序专用 */
+  onAudioInterruptionBegin?: () => void
+  /** 音频中断结束回调，小程序专用 */
+  onAudioInterruptionEnd?: () => void | Promise<void>
 }
 
 /**
@@ -86,6 +90,8 @@ export function useLiveRoomPageSession(options: UseLiveRoomPageSessionOptions) {
     cleanup,
     onPageHide,
     onPageShow,
+    onAudioInterruptionBegin,
+    onAudioInterruptionEnd,
   } = options
 
   const userStore = useUserStoreWithoutSetup()
@@ -140,6 +146,11 @@ export function useLiveRoomPageSession(options: UseLiveRoomPageSessionOptions) {
   onUnload(() => {
     // 页面卸载时取消常亮并清理资源
     uni.setKeepScreenOn({ keepScreenOn: false })
+    // 移除音频中断监听
+    // #ifdef MP-WEIXIN
+    uni.offAudioInterruptionBegin(handleAudioInterruptionBegin)
+    uni.offAudioInterruptionEnd(handleAudioInterruptionEnd)
+    // #endif
     void cleanup()
   })
 
@@ -154,6 +165,29 @@ export function useLiveRoomPageSession(options: UseLiveRoomPageSessionOptions) {
     uni.setKeepScreenOn({ keepScreenOn: false })
     onPageHide?.()
   })
+
+  // ==================== 音频中断监听（小程序专用） ====================
+  // #ifdef MP-WEIXIN
+  /** 标记是否处于音频中断状态（防重入：避免 onShow 和 onAudioInterruptionEnd 同时触发） */
+  let isAudioInterrupted = false
+
+  const handleAudioInterruptionBegin = () => {
+    if (isAudioInterrupted) return
+    isAudioInterrupted = true
+    console.log('[PageSession] 音频中断开始（电话/闹钟等）')
+    onAudioInterruptionBegin?.()
+  }
+
+  const handleAudioInterruptionEnd = () => {
+    if (!isAudioInterrupted) return
+    isAudioInterrupted = false
+    console.log('[PageSession] 音频中断结束，恢复播放状态')
+    onAudioInterruptionEnd?.()
+  }
+
+  uni.onAudioInterruptionBegin(handleAudioInterruptionBegin)
+  uni.onAudioInterruptionEnd(handleAudioInterruptionEnd)
+  // #endif
 
   onShareAppMessage(() => {
     const courseDto = userStore.officialState?.courseDto

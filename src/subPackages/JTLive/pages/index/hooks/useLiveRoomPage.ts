@@ -234,6 +234,23 @@ export function useLiveRoomPage() {
   const isPostSessionMonitoring = ref(false);
   const initSessionArmed = ref(false);
   const initSessionRunning = ref(false);
+  const isNetworkAvailable = ref(true);
+  let resumePageFlowPromise: Promise<void> | null = null;
+  let isRecoveringTrackingFromVideoProgress = false;
+
+  // ==================== 中断源追踪 ====================
+  // 追踪所有活跃的中断源，确保：
+  // - 暂停操作仅在首个源触发时执行一次（幂等）
+  // - 恢复操作仅在所有源清除后执行（避免部分恢复）
+  type InterruptionSource = 'page-hide' | 'audio-interruption' | 'network-down';
+  const activeInterruptionSources = new Set<InterruptionSource>();
+
+  /** 恢复原因 → 对应的暂停源映射 */
+  const resumeToPauseMap: Record<string, InterruptionSource> = {
+    'page-show': 'page-hide',
+    'audio-end': 'audio-interruption',
+    'network-up': 'network-down',
+  };
 
   function hasRecentPlaybackSignal(windowMs = 5000): boolean {
     if (lastActiveTime.value <= 0) {
@@ -309,6 +326,108 @@ export function useLiveRoomPage() {
 
   function hideLoading(): void {
     PlatformAdapter.hideLoading();
+  }
+
+  /**
+   * 统一暂停页面级活动（中断源追踪版）。
+   *
+   * @description
+   * 使用 Set 追踪所有活跃的中断源，确保：
+   * - 首个源触发时执行暂停操作（仅一次）
+   * - 后续源叠加时跳过（已暂停）
+   *
+   * 中断源：page-hide（页面隐藏）、audio-interruption（电话/闹钟）、network-down（断网）
+   */
+  function pausePageActivities(source: InterruptionSource): void {
+    const wasEmpty = activeInterruptionSources.size === 0;
+    activeInterruptionSources.add(source);
+
+    if (source === 'network-down') {
+      isNetworkAvailable.value = false;
+    }
+
+    // 仅首个中断源触发时执行暂停（幂等保护）
+    if (!wasEmpty) return;
+
+    console.log('[useLiveRoomPage] 暂停页面活动，中断源:', source, '当前活跃源:', [...activeInterruptionSources]);
+    features.pauseAllCountdowns();
+    pauseForPageHide();
+  }
+
+  /**
+   * 统一恢复页面级活动（中断源追踪版）。
+   *
+   * @description
+   * 清除对应的中断源，仅当所有源都清除后才执行恢复：
+   * - page-show 清除 page-hide
+   * - audio-end 清除 audio-interruption
+   * - network-up 清除 network-down
+   *
+   * 恢复操作通过 Promise 锁防止并发重复执行。
+   */
+  async function resumePageActivities(reason: 'page-show' | 'audio-end' | 'network-up'): Promise<void> {
+    const source = resumeToPauseMap[reason];
+    activeInterruptionSources.delete(source);
+
+    if (reason === 'network-up') {
+      isNetworkAvailable.value = true;
+    }
+
+    // 仍有活跃中断源 → 不恢复
+    if (activeInterruptionSources.size > 0) {
+      console.log('[useLiveRoomPage] 恢复请求被挂起，仍有活跃中断源:', [...activeInterruptionSources]);
+      return;
+    }
+
+    // Promise 锁防重入（onShow、audioEnd、networkUp 可能同时触发）
+    if (resumePageFlowPromise) {
+      return resumePageFlowPromise;
+    }
+
+    console.log('[useLiveRoomPage] 执行恢复，恢复原因:', reason);
+    resumePageFlowPromise = (async () => {
+      try {
+        await resumeForPageShow();
+        if (isTracking.value) {
+          await features.restoreAllActivities();
+        }
+        // 重启倒计时等 UI 定时器（OS 挂起/电话中断期间 setInterval 可能已失效）
+        ui.restartTimers();
+      } finally {
+        resumePageFlowPromise = null;
+      }
+    })();
+
+    return resumePageFlowPromise;
+  }
+
+  /**
+   * 基于 video 真实进度推进恢复观看计时。
+   *
+   * @description
+   * 微信小程序真机接打电话返回后，video 可能已经继续播放，但不会重新派发 play。
+   * 这里以 currentTime 持续推进作为“已恢复播放”的事实信号，补触发观看计时恢复。
+   */
+  async function recoverTrackingFromVideoProgress(): Promise<void> {
+    if (isLiveMode.value || isTracking.value || isRecoveringTrackingFromVideoProgress) {
+      return;
+    }
+
+    if (!isNetworkAvailable.value || hasErrorOverlayShown.value) {
+      return;
+    }
+
+    isRecoveringTrackingFromVideoProgress = true;
+    try {
+      await handlePlayerPlay();
+      if (isTracking.value) {
+        await features.restoreAllActivities();
+      }
+    } catch (error) {
+      console.warn('[useLiveRoomPage] 基于 video 进度恢复观看计时失败:', error);
+    } finally {
+      isRecoveringTrackingFromVideoProgress = false;
+    }
   }
 
   /**
@@ -1078,6 +1197,11 @@ export function useLiveRoomPage() {
       lastVideoCurrentTime.value = currentTime;
     }
 
+    if (hasVideoProgress) {
+      // 真机电话返回场景下，video 可能“已续播但没发 play”，这里用进度推进做自愈恢复。
+      void recoverTrackingFromVideoProgress();
+    }
+
     // video 仅在 currentTime 连续推进时才视为真正恢复，避免停流后残留 timeupdate 误关错误态。
     // live-player 仍保持原有基于 timeupdate/state 的恢复判定。
     if (
@@ -1360,21 +1484,53 @@ export function useLiveRoomPage() {
     initialize,
     cleanup,
     onPageHide: () => {
-      // ✅ 统一暂停所有活动倒计时（红包、完播奖励等）
-      features.pauseAllCountdowns();
-      // 暂停观看进度计时、记录暂离时间戳
-      pauseForPageHide();
+      // 页面暂离与网络中断复用同一暂停入口，避免计时语义分叉。
+      pausePageActivities('page-hide');
     },
     onPageShow: async () => {
-      // 恢复观看进度、刷新课程状态、重启课程结束定时器、重连 IM
-      await resumeForPageShow();
-      // ✅ 仅在观看计时成功恢复后才恢复活动倒计时
-      // 避免播放器仍处于错误状态时，倒计时启动后立即被 isTracking watcher 暂停
-      if (isTracking.value) {
-        await features.restoreAllActivities();
-      }
-    }
+      // 页面恢复统一走恢复管线，确保课程状态、观看计时、活动倒计时按顺序拉起。
+      await resumePageActivities('page-show');
+    },
+    // 音频中断回调（仅在 MP-WEIXIN 下由 useLiveRoomPageSession 内部调用）
+    onAudioInterruptionBegin: () => {
+      pausePageActivities('audio-interruption');
+    },
+    onAudioInterruptionEnd: async () => {
+      await resumePageActivities('audio-end');
+    },
   });
+
+  // #ifdef MP-WEIXIN
+  /**
+   * 小程序网络状态兜底。
+   *
+   * @description
+   * 真机弱网/断网时，video 不一定可靠派发 pause/error；
+   * 这里直接以网络状态作为页面级暂停/恢复信号，避免断网期间观看时长继续累计。
+   */
+  const handleNetworkStatusChange = (res: { isConnected?: boolean }) => {
+    const isConnected = res?.isConnected !== false;
+
+    if (!isConnected) {
+      pausePageActivities('network-down');
+      return;
+    }
+
+    void resumePageActivities('network-up');
+  };
+
+  uni.getNetworkType({
+    success: (res: any) => {
+      const networkType = String(res?.networkType || '').toLowerCase();
+      const isConnected = networkType !== '' && networkType !== 'none' && networkType !== 'unknown';
+      isNetworkAvailable.value = isConnected;
+      if (!isConnected) {
+        activeInterruptionSources.add('network-down');
+      }
+    },
+  });
+  uni.onNetworkStatusChange(handleNetworkStatusChange);
+  // #endif
 
   // ✅ 回放就绪时清理错误弹窗状态（IM PLAYBACK_READY 事件触发 applyPlaybackState 重建播放器，
   // 但不会清理 hasErrorOverlayShown / showPlayerErrorOverlay，需要在此处联动）
@@ -1395,6 +1551,9 @@ export function useLiveRoomPage() {
       globalTimerRegistry.clearTimeout(recoveryTimer);
       recoveryTimer = null;
     }
+    // #ifdef MP-WEIXIN
+    uni.offNetworkStatusChange(handleNetworkStatusChange);
+    // #endif
     // 清理事件监听
     globalBus.off(LiveEvents.PLAYBACK_REFRESHED, onPlaybackRefreshed);
   });

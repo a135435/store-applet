@@ -42,41 +42,22 @@
   <van-config-provider :theme-vars="themeVars">
     <view class="input-area stream">
       <view class="course-comment-input-wrapper stream">
-        <van-field
-          ref="inputRef"
-          :maxlength="props.maxLength"
-          :value="inputVal"
-          autosize
-          :border="false"
-          :disabled="computedDisabled"
-          :adjust-position="false"
-          :cursor-spacing="commentCursorSpacing"
-          :confirm-hold="true"
-          :always-embed="true"
-          confirm-type="send"
-          :placeholder="placeholderComputed"
-          placeholder-style="color: rgba(255, 255, 255, 0.58);"
-          :custom-style="vanFieldCustomStyle"
-          @focus="handleFocus"
-          @blur="handleBlur"
-          @change="handleChange"
-          @confirm="handleSend"
-          @keyboardheightchange="handleKeyboardHeightChange"
-        />
+        <van-field ref="inputRef" :maxlength="props.maxLength" :value="inputVal" autosize :border="false"
+          :disabled="computedDisabled" :adjust-position="false" :cursor-spacing="commentCursorSpacing"
+          :confirm-hold="true" :always-embed="true" confirm-type="send" :placeholder="placeholderComputed"
+          placeholder-style="color: rgba(255, 255, 255, 0.58);" :custom-style="vanFieldCustomStyle" @focus="handleFocus"
+          @blur="handleBlur" @change="handleChange" @confirm="handleSend"
+          @keyboardheightchange="handleKeyboardHeightChange" />
       </view>
       <!-- 发送中状态 -->
       <view v-if="sending" class="countdown-btn">
         <text>...</text>
       </view>
       <!-- 发送按钮 -->
-      <image
-        v-else-if="!props.disabled && props.maxLength !== 0 && !inputConfigReactive.disabled"
-        class="sendBtn stream"
-        :class="{ 'sendBtn--disabled': !canSend }"
-        :src="StreamCommentSendIconSrc"
-        mode="aspectFit"
-        @tap="handleSend"
-      />
+      <view v-else-if="!props.disabled && props.maxLength !== 0 && !inputConfigReactive.disabled"
+        class="send-btn-wrapper stream" :class="{ 'send-btn-wrapper--disabled': !canSend }" @tap="handleSend">
+        <image class="sendBtn stream" :src="StreamCommentSendIconSrc" mode="aspectFit" />
+      </view>
       <!-- 冷却倒计时 -->
       <view v-else-if="inputConfigReactive.disabled && countdown > 0" class="countdown-btn">
         <text>{{ countdown }}s</text>
@@ -307,20 +288,32 @@ onUnmounted(() => {
   }
 }
 
-.sendBtn {
+.send-btn-wrapper {
   cursor: pointer;
   flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 
   &.stream {
-    height: 40rpx;
-    width: 40rpx;
-    margin: 0 16rpx 0 12rpx;
+    height: 72rpx;
+    width: 72rpx;
+    margin: 0 0 0 -4rpx;
     opacity: 1;
     transition: opacity 0.2s ease;
   }
 
   &--disabled {
     opacity: 0.4;
+  }
+}
+
+.sendBtn {
+  flex-shrink: 0;
+
+  &.stream {
+    height: 40rpx;
+    width: 40rpx;
   }
 }
 

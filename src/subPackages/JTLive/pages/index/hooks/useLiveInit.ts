@@ -48,6 +48,7 @@ import { useLocalTimeCalibration } from '@/subPackages/JTLive/hooks/useLocalTime
 import { usePermission } from '@/subPackages/JTLive/hooks/usePermission';
 import { useCommentStore } from '@/subPackages/JTLive/modules/im/stores/comment';
 import { usePlayerStore } from '@/subPackages/JTLive/modules/player/store';
+import { PlayerStatus } from '@/subPackages/JTLive/modules/player/types';
 import { TimerManager } from '@/subPackages/JTLive/modules/room/timer';
 import { enterOrExitLive, getOnlineMemberNum, type LiveInfo } from '@/subPackages/JTLive/services/api/live';
 import { CourseStatusEnum, isPlayableCourseStatus } from '@/subPackages/JTLive/types/course';
@@ -435,6 +436,15 @@ export function useLiveInit() {
 
     // ④ IM 连接恢复
     await restoreIMForPageShow();
+
+    // ⑤ 播放器状态校验：如果 store 标记 PAUSED 但课程仍在播放中，强制同步
+    // 场景：音频中断（电话）后 OS 自动恢复播放，但未触发 play 事件
+    if (playerStore.playState === PlayerStatus.PAUSED
+      && isPlayableCourseStatus(courseStatus.value)
+      && !isCourseEnded.value) {
+      playerStore.updatePlayState(PlayerStatus.PLAYING);
+      console.log('[useLiveInit] 恢复后检测到状态脱节（PAUSED 但课程可播放），强制同步为 PLAYING');
+    }
   }
 
   function handlePageHide(): void {
