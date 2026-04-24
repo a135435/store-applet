@@ -224,6 +224,11 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
   })
 
   const showRewardEntry = computed(() => {
+    // 有观看进度才显示入口（未开播/未播放成功时 watchedSeconds=0，不显示）
+    if (watchedSeconds.value <= 0) {
+      return false
+    }
+
     if (!isBusinessDataAllowed(courseStatus)) {
       return false
     }

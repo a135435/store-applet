@@ -16,8 +16,15 @@
         <text class="icon-text">{{ isLiveNotStarted ? '⏰' : '⚠️' }}</text>
       </view> -->
       <view class="error-text">
-        {{ message }}
+        {{ '直播回放正在生成中' }}
       </view>
+      <view class="error-text">
+        {{ '生成后会自动播放' }}
+      </view>
+      <!-- 自动重试提示（静默重试进行中） -->
+      <!-- <view v-if="isAutoRetrying" class="retry-hint">
+        正在尝试恢复...
+      </view> -->
       <!-- 刷新按钮（直播未开始时不显示） -->
       <view class="refresh-btn-wrapper">
         <button class="refresh-btn" @click="handleRefresh">
@@ -42,11 +49,14 @@ interface PlayerErrorOverlayProps {
   message: string
   /** 课程状态（用于判断是否为直播未开始） */
   courseStatus?: CourseStatusEnum
+  /** 是否正在自动重试中 */
+  isAutoRetrying?: boolean
 }
 
 const props = withDefaults(defineProps<PlayerErrorOverlayProps>(), {
   visible: false,
-  message: '直播正在调整中，请稍后',
+  message: '直播回放正在生成中',
+  isAutoRetrying: false,
 })
 
 const emit = defineEmits<{
@@ -114,6 +124,13 @@ function handleRefresh() {
 
 .refresh-btn:active {
   background-color: #f5f5f5;
+}
+
+.retry-hint {
+  font-size: 24rpx;
+  color: rgba(255, 255, 255, 0.6);
+  text-align: center;
+  margin-top: 8rpx;
 }
 
 .waiting-text {

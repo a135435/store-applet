@@ -304,9 +304,11 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
       if (!tracking) {
         // 引擎暂停 → 暂停红包倒计时（保留显示值，避免 UI 闪烁）
         pauseCountdown()
-      } else if (currentRedPacket.value) {
-        // 引擎恢复 → 基于当前剩余秒数重启倒计时
-        startRedPacketCountdown()
+      } else {
+        if (currentRedPacket.value) {
+          // 引擎恢复 → 基于当前剩余秒数重启倒计时
+          startRedPacketCountdown()
+        }
       }
     },
   )
@@ -329,6 +331,11 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
   )
 
   const showRedPacketEntry = computed(() => {
+    // 有观看进度才显示入口（未开播/未播放成功时 watchedSeconds=0，不显示）
+    if (watchedSeconds.value <= 0) {
+      return false
+    }
+
     // 排除已发放的红包
     if (!isRedPacketEnabled.value || !currentRedPacket.value) {
       return false
@@ -797,6 +804,12 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
     ] as const),
     ([packetKey, remainingSeconds, blocked]) => {
       if (!packetKey || remainingSeconds > 0 || blocked) {
+        return
+      }
+
+      // 倒计时未启动时 watchedSeconds=0，remainingSeconds 为初始值 0，
+      // 不应触发自动发放。仅观看进度开始后倒计时正常归零才发放。
+      if (watchedSeconds.value <= 0) {
         return
       }
 

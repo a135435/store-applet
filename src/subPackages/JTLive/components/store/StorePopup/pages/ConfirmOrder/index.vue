@@ -482,11 +482,16 @@ const orderCode = ref('')
 const liveStreamRouteParams = {
     isLiveStream: 1,
 }
+
+function closePopupAndJumpToUrl(type: 'Pay' | 'OrderDetail', params: Record<string, any>) {
+    emits('closePopup')
+    jumpToUrl(type, params)
+}
 // 会员创建订单
 const memberCreateOrder = (createOrderData) => {
     CreateOrder(createOrderData, requestNo.value).then((res) => {
-        // 跳转到收银台页面	
-        jumpToUrl('Pay', { orderCode: res, ...liveStreamRouteParams })
+        // 跳转到收银台前先收起直播间下单半屏，避免支付完成返回直播间后仍然展开
+        closePopupAndJumpToUrl('Pay', { orderCode: res, ...liveStreamRouteParams })
         isLoading.value = false
     }).catch((err) => {
         isTwo409(err)
@@ -499,7 +504,7 @@ const createPlaceOrder = (createOrderData) => { }
 const integralGoodsOrder = (createOrderData) => {
     CreatePointOrder(createOrderData, requestNo.value).then(res => {
         const url = res.payType == 4 ? 'OrderDetail' : 'Pay'
-        jumpToUrl(url, { orderCode: res.code, isIntegral: GoodsExistIntegralEnum.Exist, ...liveStreamRouteParams })
+        closePopupAndJumpToUrl(url, { orderCode: res.code, isIntegral: GoodsExistIntegralEnum.Exist, ...liveStreamRouteParams })
         isLoading.value = false
     }).catch(err => {
         isTwo409(err)
