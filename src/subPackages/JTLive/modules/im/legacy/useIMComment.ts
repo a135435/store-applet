@@ -76,6 +76,10 @@ export class IMLiveInstance extends IMSDK {
   private resolveReady!: () => void;
   private rejectReady!: (reason?: unknown) => void;
   private isReadySettled: boolean;
+  /** 当前实例是否已被页面层放弃（超时/离房/重进） */
+  private isDisposed: boolean;
+  /** 调试实例编号，便于串联一次 IM 生命周期 */
+  private readonly instanceDebugId: string;
 
   constructor(
     courseTplId: string,
@@ -86,6 +90,8 @@ export class IMLiveInstance extends IMSDK {
   ) {
     super();
     this.isReadySettled = false;
+    this.isDisposed = false;
+    this.instanceDebugId = `IMLiveInstance:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`;
     this.readyPromise = new Promise((resolve, reject) => {
       this.resolveReady = resolve;
       this.rejectReady = reject;
@@ -95,14 +101,57 @@ export class IMLiveInstance extends IMSDK {
     this.playEndTime = playEndTime;
     this.liveType = liveType;
     this.getIMComment = getIMComment;
+    console.log('[IMLiveInstance] 创建实例', this.getDebugMeta());
     this.onAddListener();
     void this.initAccount().catch((error) => {
       this.rejectReadyOnce(error);
     });
   }
 
+  protected override isLifecycleCancelled(): boolean {
+    return this.isDisposed;
+  }
+
   waitUntilReady() {
     return this.readyPromise;
+  }
+
+  private getDebugMeta() {
+    return {
+      instanceDebugId: this.instanceDebugId,
+      courseTplId: this.courseTplId,
+      imGroupId: this.imGroupId,
+      playEndTime: this.playEndTime,
+      liveType: this.liveType,
+      isDisposed: this.isDisposed,
+      isReadySettled: this.isReadySettled,
+    };
+  }
+
+  /**
+   * 标记当前实例已失效。
+   *
+   * @description
+   * 用于初始化超时、页面离开、重进直播间等场景。
+   * 仅依赖 logout() 不足以覆盖“SDK 实例尚未创建，但异步 initAccount 仍在继续”的情况，
+   * 因此需要额外的失效标记阻断后续 login / joinGroup 成功回调。
+   */
+  dispose(reason = 'IM 实例已销毁') {
+    if (this.isDisposed) {
+      console.warn('[IMLiveInstance] 重复 dispose，已忽略', {
+        ...this.getDebugMeta(),
+        reason,
+      });
+      return;
+    }
+
+    this.isDisposed = true;
+    this.resetNetworkState();
+    console.warn('[IMLiveInstance] 实例已标记失效', {
+      ...this.getDebugMeta(),
+      reason,
+    });
+    this.rejectReadyOnce(new Error(reason));
   }
 
   /**
@@ -117,11 +166,17 @@ export class IMLiveInstance extends IMSDK {
   }
 
   private resolveReadyOnce() {
+    if (this.isDisposed) {
+      console.warn('[IMLiveInstance] 实例已失效，忽略 ready 回调', this.getDebugMeta());
+      return;
+    }
+
     if (this.isReadySettled) {
       return;
     }
 
     this.isReadySettled = true;
+    console.log('[IMLiveInstance] readyPromise resolved', this.getDebugMeta());
     this.resolveReady();
   }
 
@@ -131,6 +186,10 @@ export class IMLiveInstance extends IMSDK {
     }
 
     this.isReadySettled = true;
+    console.warn('[IMLiveInstance] readyPromise rejected', {
+      ...this.getDebugMeta(),
+      error,
+    });
     this.rejectReady(error instanceof Error ? error : new Error(String(error)));
   }
 
@@ -140,16 +199,27 @@ export class IMLiveInstance extends IMSDK {
    */
   private async initAccount(isSdkid: boolean = true) {
     try {
+      console.log('[IMLiveInstance] 开始初始化账号', {
+        ...this.getDebugMeta(),
+        isSdkid,
+      });
       const params: SDKConfigType = this.sdkConfig;
       params.imGroupId = this.imGroupId;
       if (isSdkid) {
         params.SDK_APP_ID = await this.getAppIdInfo();
+        this.assertLifecycleAvailable('after_get_app_info');
       }
       const { imUserId, userSig } = await this.getGenUserSign();
+      this.assertLifecycleAvailable('after_get_user_sig');
       params.userID = imUserId;
       params.userSig = userSig;
       params.imGroupId = this.imGroupId;
       this.sdkConfigSet(params);
+      console.log('[IMLiveInstance] 账号参数准备完成，开始初始化 SDK', {
+        ...this.getDebugMeta(),
+        sdkAppId: params.SDK_APP_ID,
+        imUserId,
+      });
       await this._initIM();
     } catch (error) {
       this.rejectReadyOnce(error);
@@ -162,14 +232,31 @@ export class IMLiveInstance extends IMSDK {
       this.messageProcessFn(event);
     });
     this.on(IMLiveEventEnum.KICKED_OUT, () => {
+      console.warn('[IMLiveInstance] 收到踢出事件，准备登出', this.getDebugMeta());
       this.logout();
     });
     this.on(IMLiveEventEnum.SUCCEED_GROUP, () => {
+      if (this.isDisposed) {
+        console.warn('[IMLiveInstance] 已失效实例收到加群成功事件，忽略后续处理', this.getDebugMeta());
+        return;
+      }
+      console.log('[IMLiveInstance] 加群成功，开始拉取初始化消息', this.getDebugMeta());
       void this.initImSendComment();
       void this.getMessageList();
       this.resolveReadyOnce();
     });
     this.on(IMLiveEventEnum.NET_STATE_CHANGE, (event) => {
+      if (this.isDisposed) {
+        console.warn('[IMLiveInstance] 已失效实例收到网络事件，忽略处理', {
+          ...this.getDebugMeta(),
+          event,
+        });
+        return;
+      }
+      console.log('[IMLiveInstance] 网络状态变化', {
+        ...this.getDebugMeta(),
+        event,
+      });
       // 没有网络
       if (event == IMNetworkStateEnum.NET_STATE_DISCONNECTED) {
         isNotNetwork.value = true;
@@ -344,6 +431,7 @@ export class IMLiveInstance extends IMSDK {
   private async anewInit() {
     // 重新初始化
     try {
+      console.warn('[IMLiveInstance] 触发 IM 重新初始化', this.getDebugMeta());
       // logout() 会清空 eventMap，导致 onAddListener() 注册的自定义回调丢失
       // 保存自定义监听器，在 _initIM() 后恢复，确保消息和状态回调不丢失
       const savedListeners = new Map(this.eventMap);

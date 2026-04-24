@@ -94,13 +94,49 @@ export class IMSDK {
     this.eventMap = new Map()
   }
 
+  /**
+   * 当前生命周期是否已被上层取消。
+   *
+   * @description
+   * 默认返回 false，子类可覆盖此钩子，在异步初始化链路中注入“已销毁/已放弃”判定。
+   * 典型场景：弱网超时后页面已放弃当前 IM 会话，但底层 login / joinGroup Promise 可能在网络恢复后继续完成。
+   */
+  protected isLifecycleCancelled(): boolean {
+    return false
+  }
+
+  protected assertLifecycleAvailable(stage: string): void {
+    if (this.isLifecycleCancelled()) {
+      console.warn('[IMSDK] 生命周期已取消，终止后续初始化链路', {
+        stage,
+        sdkAppId: this.sdkConfig.SDK_APP_ID,
+        userID: this.sdkConfig.userID,
+        imGroupId: this.sdkConfig.imGroupId,
+      })
+      throw new Error(`IM 会话已失效（${stage}）`)
+    }
+  }
+
   /** 初始化 */
   protected async _initIM() {
+    this.assertLifecycleAvailable('before_load_sdk')
+    console.log('[IMSDK] 开始加载腾讯 IM SDK', {
+      sdkAppId: this.sdkConfig.SDK_APP_ID,
+      userID: this.sdkConfig.userID,
+      imGroupId: this.sdkConfig.imGroupId,
+    })
     this.IMS_status = { status: IMServiceStatusEnum.isNotReady }
     this._tim = await loadIMSDK()
+    this.assertLifecycleAvailable('after_load_sdk')
+    console.log('[IMSDK] 腾讯 IM SDK 加载完成，开始创建实例', {
+      sdkAppId: this.sdkConfig.SDK_APP_ID,
+      userID: this.sdkConfig.userID,
+      imGroupId: this.sdkConfig.imGroupId,
+    })
     this._instance = this._tim.create({ SDKAppID: this.sdkConfig.SDK_APP_ID })
     // this._instance.registerPlugin({'tim-upload-plugin': TIMUploadPlugin})
     this.bindIMSDkEvent()
+    this.assertLifecycleAvailable('before_login')
     await this.login(this.sdkConfig.userID, this.sdkConfig.userSig)
   }
 
@@ -111,7 +147,17 @@ export class IMSDK {
    */
   async login(userID, userSig) {
     try {
+      this.assertLifecycleAvailable('before_sdk_login')
+      console.log('[IMSDK] 开始执行 SDK login', {
+        userID,
+        imGroupId: this.sdkConfig.imGroupId,
+      })
       await this._instance.login({ userID, userSig })
+      this.assertLifecycleAvailable('after_sdk_login')
+      console.log('[IMSDK] SDK login 成功，准备 joinGroup', {
+        userID,
+        imGroupId: this.sdkConfig.imGroupId,
+      })
       if (!this.sdkConfig.imGroupId) {
       }
       await this.joinGroup(this.sdkConfig.imGroupId)
@@ -131,6 +177,10 @@ export class IMSDK {
     if (!this._tim || !this._instance)
       return
     try {
+      console.log('[IMSDK] 开始销毁 SDK 实例', {
+        userID: this.sdkConfig.userID,
+        imGroupId: this.sdkConfig.imGroupId,
+      })
       // 使用保存的引用正确移除事件监听
       if (this.boundHandlers.onSdkReady) {
         this._instance.off(this._tim.EVENT.SDK_READY, this.boundHandlers.onSdkReady)
@@ -156,8 +206,17 @@ export class IMSDK {
       // 重置 SDK 事件绑定标志
       this._isSDKEventsBound = false
       this._instance = null
+      console.log('[IMSDK] SDK 实例销毁完成', {
+        userID: this.sdkConfig.userID,
+        imGroupId: this.sdkConfig.imGroupId,
+      })
     }
     catch (err) {
+      console.warn('[IMSDK] SDK 实例销毁失败', {
+        userID: this.sdkConfig.userID,
+        imGroupId: this.sdkConfig.imGroupId,
+        err,
+      })
     }
   }
 
@@ -167,7 +226,17 @@ export class IMSDK {
    */
   async joinGroup(groupID) {
     try {
+      this.assertLifecycleAvailable('before_join_group')
+      console.log('[IMSDK] 开始 joinGroup', {
+        userID: this.sdkConfig.userID,
+        groupID,
+      })
       await this._instance.joinGroup({ groupID })
+      this.assertLifecycleAvailable('after_join_group')
+      console.log('[IMSDK] joinGroup 成功', {
+        userID: this.sdkConfig.userID,
+        groupID,
+      })
       this.emits(IMLiveEventEnum.SUCCEED_GROUP)
     }
     catch (e) {

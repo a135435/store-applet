@@ -99,6 +99,12 @@ export function useLiveRoomPageSession(options: UseLiveRoomPageSessionOptions) {
 
   async function runInitialize() {
     try {
+      console.log('[useLiveRoomPageSession] 触发页面初始化', {
+        liveId: initialParams.value.liveId,
+        courseTplId: initialParams.value.courseTplId,
+        imGroupId: initialParams.value.imGroupId,
+        state: initialParams.value.state,
+      })
       await initialize(initialParams.value.liveId, {
         courseTplId: initialParams.value.courseTplId,
         imGroupId: initialParams.value.imGroupId,
@@ -121,6 +127,12 @@ export function useLiveRoomPageSession(options: UseLiveRoomPageSessionOptions) {
       return
     }
 
+    console.warn('[useLiveRoomPageSession] 用户触发重试', {
+      liveId: initialParams.value.liveId,
+      courseTplId: initialParams.value.courseTplId,
+      imGroupId: initialParams.value.imGroupId,
+      state: initialParams.value.state,
+    })
     await cleanup()
     await runInitialize()
   }
@@ -135,6 +147,14 @@ export function useLiveRoomPageSession(options: UseLiveRoomPageSessionOptions) {
       state: options?.state,
     }
 
+    console.log('[useLiveRoomPageSession] 页面 onLoad', {
+      liveId: initialParams.value.liveId,
+      courseTplId: initialParams.value.courseTplId,
+      imGroupId: initialParams.value.imGroupId,
+      state: initialParams.value.state,
+      rawOptions: options,
+    })
+
     if (!initialParams.value.liveId && !initialParams.value.state) {
       uni.showToast({ title: '缺少必要参数', icon: 'none' })
       return
@@ -144,6 +164,10 @@ export function useLiveRoomPageSession(options: UseLiveRoomPageSessionOptions) {
   })
 
   onUnload(() => {
+    console.log('[useLiveRoomPageSession] 页面 onUnload，开始清理资源', {
+      liveId: initialParams.value.liveId,
+      state: initialParams.value.state,
+    })
     // 页面卸载时取消常亮并清理资源
     uni.setKeepScreenOn({ keepScreenOn: false })
     // 移除音频中断监听
@@ -155,12 +179,20 @@ export function useLiveRoomPageSession(options: UseLiveRoomPageSessionOptions) {
   })
 
   onShow(() => {
+    console.log('[useLiveRoomPageSession] 页面 onShow', {
+      liveId: initialParams.value.liveId,
+      state: initialParams.value.state,
+    })
     // 直播页面可见时保持屏幕常亮，防止观看期间息屏
     uni.setKeepScreenOn({ keepScreenOn: true })
     onPageShow?.()
   })
 
   onHide(() => {
+    console.log('[useLiveRoomPageSession] 页面 onHide', {
+      liveId: initialParams.value.liveId,
+      state: initialParams.value.state,
+    })
     // 页面隐藏时取消常亮，避免影响其他页面
     uni.setKeepScreenOn({ keepScreenOn: false })
     onPageHide?.()

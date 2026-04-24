@@ -383,8 +383,17 @@ export function useLiveRoomPage() {
    */
   function isPlaybackSessionConfirmed(windowMs = 3000): boolean {
     if (isLiveMode.value || isM3u8LiveStream()) {
+      const canUseEarlyCanPlayConfirmation
+        = isM3u8LiveStream()
+          && healthMonitor.state.value === HealthState.STREAM_PENDING
+          && retryKey.value > 0
+          && hasRecentPlaybackSignal(Math.min(windowMs, 1500));
+
       return playerStore.playState === PlayerStatus.PLAYING
-        && hasRecentStrongPlaybackSignal(windowMs);
+        && (
+          hasRecentStrongPlaybackSignal(windowMs)
+          || canUseEarlyCanPlayConfirmation
+        );
     }
 
     return isPlaybackActuallyActive(windowMs);
@@ -408,8 +417,18 @@ export function useLiveRoomPage() {
   function onPlaybackSignal(signal: 'play' | 'timeupdate' | 'canplay' | 'loadedmetadata'): void {
     // 小程序 video + m3u8 直播场景下，play/canplay/loadedmetadata 都可能早于真实出流，
     // 甚至在后续被 pause()/AbortError 立即打断。
-    // 因此对“播放器已活跃”的判定仅认 timeupdate。
-    if (isM3u8LiveStream() && signal !== 'timeupdate') {
+    // 默认仅认 timeupdate。
+    //
+    // 但在 STREAM_PENDING 自动恢复阶段，若播放器已重建且 canplay 到达，
+    // 通常代表 manifest/首片段已经具备可播放条件。这里允许 canplay 作为“弱确认”提前唤醒健康态，
+    // 以减少“实际已恢复但还要再等几秒 timeupdate”的体感延迟。
+    const allowEarlyPlaybackSignalDuringPendingRecovery
+      = isM3u8LiveStream()
+        && (signal === 'canplay' || signal === 'play')
+        && healthMonitor.state.value === HealthState.STREAM_PENDING
+        && retryKey.value > 0;
+
+    if (isM3u8LiveStream() && signal !== 'timeupdate' && !allowEarlyPlaybackSignalDuringPendingRecovery) {
       return;
     }
 
@@ -675,7 +694,12 @@ export function useLiveRoomPage() {
 
   // ✅ 会话级播放验证器（初始化/重试共用）
   // 成功条件：PLAYING 且存在近期播放活跃信号（避免 play() 伪成功）
-  function startPlaybackSession(scene: 'init' | 'retry'): Promise<void> {
+  function startPlaybackSession(
+    scene: 'init' | 'retry',
+    options?: {
+      skipExplicitPlay?: boolean;
+    },
+  ): Promise<void> {
     return new Promise<void>((resolve, reject) => {
       supersedeActivePlaybackSession('Playback session superseded by newer session');
       const sessionId = ++activePlaybackSessionId;
@@ -693,7 +717,7 @@ export function useLiveRoomPage() {
         timeoutMs: sessionTimeout
       });
 
-      if (scene === 'retry') {
+      if (scene === 'retry' && !options?.skipExplicitPlay) {
         // retry 场景显式调用 play()，init 场景只做会话验证避免重复触发
         playerBridge.play().catch((playErr) => {
           const errMsg = String(playErr);
@@ -1164,6 +1188,12 @@ export function useLiveRoomPage() {
     waitInitAttempts?: number;
     waitInitIntervalMs?: number;
   }): Promise<void> {
+    const runtimeProfile = getPlaybackRuntimeProfile();
+    const shouldRelyOnAutoplayAfterReload
+      = runtimeProfile.platform === 'mp-weixin'
+        && runtimeProfile.playerKind === 'video'
+        && runtimeProfile.streamFormat === 'm3u8';
+
     resetPlaybackTracking();
     retryKey.value += 1;
 
@@ -1191,6 +1221,18 @@ export function useLiveRoomPage() {
 
     if (!initialized) {
       console.warn('[useLiveRoomPage] 自动恢复时播放器未在预期时间内初始化完成，继续尝试 play');
+    }
+
+    // 小程序 video + m3u8 重建后组件本身会基于 autoplay 自动拉起播放。
+    // 若此处再显式调用 play()，容易与旧实例销毁期的 pause() 交叉，触发：
+    // “The play() request was interrupted by a call to pause()”
+    // 因此自动重试链路优先依赖 autoplay，仅在初始化未完成时保留显式 play 兜底。
+    if (shouldRelyOnAutoplayAfterReload && initialized) {
+      console.log('[useLiveRoomPage] 自动重建后依赖 autoplay 恢复播放，跳过显式 play()', {
+        playerKind: runtimeProfile.playerKind,
+        streamFormat: runtimeProfile.streamFormat,
+      });
+      return;
     }
 
     try {
@@ -1663,7 +1705,9 @@ export function useLiveRoomPage() {
       prepareRetryForWatchSession();
 
       // 6. 统一播放会话验证（8秒超时，成功条件=真实播放信号）
-      await startPlaybackSession('retry');
+      await startPlaybackSession('retry', {
+        skipExplicitPlay: shouldRelyOnAutoplayAfterReload && initialized,
+      });
 
       // ⭐ 验证成功：重置 retryKey（下次重试重新计数）
       retryKey.value = 0;

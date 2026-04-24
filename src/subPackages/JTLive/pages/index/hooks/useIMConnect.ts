@@ -113,6 +113,7 @@ export function useIMConnect() {
   let lastConfig: IMConnectConfig | null = null
   let shouldRestoreOnPageShow = false
   let operationQueue: Promise<void> = Promise.resolve()
+  let connectAttemptId = 0
 
   /** IM 连接状态机 */
   const stateMachine = new ConnectionStateMachine(5)
@@ -733,6 +734,18 @@ export function useIMConnect() {
     commentStore.reset()
   }
 
+  function buildIMDebugMeta(config?: Partial<IMConnectConfig> | null) {
+    return {
+      sessionOwnerId,
+      courseTplId: String(config?.courseTplId || lastConfig?.courseTplId || ''),
+      imGroupId: String(config?.imGroupId || lastConfig?.imGroupId || ''),
+      liveType: config?.liveType ?? lastConfig?.liveType ?? '',
+      hasInstance: !!imInstance,
+      shouldRestoreOnPageShow,
+      fsmState: stateMachine.getState(),
+    }
+  }
+
   function enqueueOperation<T>(task: () => Promise<T>): Promise<T> {
     const nextOperation = operationQueue.then(task, task)
     operationQueue = nextOperation.then(() => undefined, () => undefined)
@@ -749,6 +762,8 @@ export function useIMConnect() {
   async function initIMCore(config: IMConnectConfig): Promise<void> {
     const nextConfig: IMConnectConfig = { ...config }
     let nextInstance: IMLiveInstance | null = null
+    const attemptId = ++connectAttemptId
+    const scope = `JTLive:${nextConfig.courseTplId}:${nextConfig.imGroupId}`
 
     try {
       lastConfig = nextConfig
@@ -756,20 +771,37 @@ export function useIMConnect() {
       errorMessage.value = null
       resetCommentSession()
 
+      console.log('[useIMConnect] 开始初始化 IM', {
+        attemptId,
+        ...buildIMDebugMeta(nextConfig),
+        scope,
+      })
+
       // 状态机：发起连接
       fsmTransition(ConnectionEvent.CONNECT)
 
 
       await acquireExclusiveIMSession({
         ownerId: sessionOwnerId,
-        scope: `JTLive:${nextConfig.courseTplId}:${nextConfig.imGroupId}`,
+        scope,
         release: async () => {
+          console.warn('[useIMConnect] 当前 IM 会话被抢占，准备释放旧实例', {
+            attemptId,
+            ...buildIMDebugMeta(nextConfig),
+            scope,
+          })
           // 直播页被别的分包抢占时，只释放 IM，不把“回到页面后自动补连”语义丢掉。
           await disconnectIMCore({
             releaseSession: false,
             preserveReconnectOnPageShow: true,
           })
         },
+      })
+
+      console.log('[useIMConnect] 已获取 IM 独占会话', {
+        attemptId,
+        ...buildIMDebugMeta(nextConfig),
+        scope,
       })
 
       nextInstance = new IMLiveInstance(
@@ -793,10 +825,22 @@ export function useIMConnect() {
 
       // 状态机：连接成功
       fsmTransition(ConnectionEvent.SUCCESS)
+      console.log('[useIMConnect] IM 初始化完成', {
+        attemptId,
+        ...buildIMDebugMeta(nextConfig),
+        scope,
+      })
     }
     catch (error) {
+      console.error('[useIMConnect] IM 初始化失败，进入回收流程', {
+        attemptId,
+        ...buildIMDebugMeta(nextConfig),
+        scope,
+        error,
+      })
       if (nextInstance) {
         try {
+          nextInstance.dispose('IM 初始化失败，实例已废弃')
           await nextInstance.logout()
         }
         catch (logoutError) {
@@ -1001,8 +1045,16 @@ export function useIMConnect() {
     const currentInstance = imInstance
     imInstance = null
 
+    console.log('[useIMConnect] 开始断开 IM', {
+      ...buildIMDebugMeta(),
+      releaseSession,
+      preserveReconnectOnPageShow,
+      hasCurrentInstance: !!currentInstance,
+    })
+
     try {
       if (currentInstance) {
+        currentInstance.dispose('IM 会话已断开')
         await currentInstance.logout()
       }
 
@@ -1028,6 +1080,11 @@ export function useIMConnect() {
       fsmTransition(ConnectionEvent.DISCONNECT)
       errorMessage.value = null
       shouldRestoreOnPageShow = preserveReconnectOnPageShow && !!lastConfig
+      console.log('[useIMConnect] IM 断开完成', {
+        ...buildIMDebugMeta(),
+        releaseSession,
+        preserveReconnectOnPageShow,
+      })
     }
   }
 
@@ -1043,6 +1100,7 @@ export function useIMConnect() {
    */
   async function reconnectIM(config: IMConnectConfig): Promise<void> {
     await enqueueOperation(async () => {
+      console.log('[useIMConnect] 开始重连 IM', buildIMDebugMeta(config))
       // reconnect 必须走同一条串行队列，避免”旧连接还没退完，新连接已经起来”。
       await disconnectIMCore()
       // 状态机：发起重连
@@ -1053,10 +1111,12 @@ export function useIMConnect() {
 
   async function restoreIMForPageShow(): Promise<void> {
     await enqueueOperation(async () => {
+      console.log('[useIMConnect] 页面恢复，检查 IM 恢复策略', buildIMDebugMeta())
       // 场景 1：IM 会话被其他分包抢占，需要完整重连
       // 这是唯一需要主动重连的场景（离开直播间后 IM 已被销毁）
       if (shouldRestoreOnPageShow && !imInstance && lastConfig) {
         try {
+          console.log('[useIMConnect] 页面恢复触发 IM 重连', buildIMDebugMeta(lastConfig))
           await initIMCore(lastConfig)
         }
         catch (error) {
@@ -1069,6 +1129,7 @@ export function useIMConnect() {
       // 场景 2：暂离恢复（前后台切换），IM 实例仍存在
       // 仅重置网络状态标记，不主动触发重连
       if (imInstance) {
+        console.log('[useIMConnect] 页面恢复复用现有 IM 实例，仅重置网络标记', buildIMDebugMeta())
         /**
          * 暂离恢复策略（保守）：
          *
