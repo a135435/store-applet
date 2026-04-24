@@ -1,32 +1,24 @@
 /**
  * @module modules/player/usePlayerRetry
- * @description 播放器错误辅助 Hook（借鉴 livecore-lite v4.0.0）
- * @author LiveCore Team
- * @date 2026-04-18
- * @version 4.0.0
+ * @description 播放器错误辅助 Hook
+ * @author JTLive Team
+ * @date 2026-04-24
+ * @version 5.1.0
  *
  * @description
- * 借鉴 livecore-lite 的重试机制设计：
- * - 支持 retryAction（自定义重试动作）
- * - 支持 validator（验证播放是否真正成功）
- * - 完整回调链：onRetryStart → onRetrySuccess/onRetryError → onRetryEnd
- * - ErrorDebouncer：错误去抖
+ * v5.1.0 修复：恢复 PlayerRetryHandler 向后兼容导出。
+ * - ErrorDebouncer：错误去抖（3秒内相同错误不重复显示）
  * - FatalErrorTracker：连续致命错误追踪
+ * - PlayerRetryHandler：保留实例化，供 usePlayer 等模块使用
  *
- * @changes v4.0.0
- *   - ✅ 借鉴：livecore-lite 的 scheduleRetry 延迟策略
- *   - ✅ 借鉴：livecore-lite 的 retryAction 支持
- *   - ✅ 借鉴：livecore-lite 的 validator 支持
- *   - ✅ 保持：ErrorDebouncer、FatalErrorTracker、isPlayerStopped
+ * 页面级重试/恢复/超时逻辑由 PlayerHealthMonitor 管理，
+ * PlayerRetryHandler 仍用于播放器模块级重试（retryInitialize、降级等）。
  */
 
-import type { Ref } from 'vue'
+import { ref } from 'vue'
 import type { PlayerError } from './types'
-import type { PlayerRetryHandler, RetryHandlerCallbacks } from './services/retry-handler'
-import { onMounted, onUnmounted, ref } from 'vue'
-import { PlatformAdapter } from '@/subPackages/JTLive/core/adapters/platform-adapter'
+import { PlayerRetryHandler } from './services/retry-handler'
 import { globalTimerRegistry, TimerNamespace } from '@/subPackages/JTLive/core/utils/timers/registry'
-import { createPlayerRetryHandler } from './services/retry-handler'
 
 // ============================================
 // 错误去抖动管理器
@@ -179,48 +171,28 @@ export class FatalErrorTracker {
 // ============================================
 
 /**
- * Hook 配置选项（借鉴 livecore-lite）
- */
-export interface UsePlayerRetryOptions {
-  /** 强制刷新播放器回调（销毁重建） */
-  onReload?: () => Promise<void>
-  /** 自定义重试动作（替代默认的 play()） */
-  retryAction?: (error?: any) => Promise<void>
-  /** 播放验证器（验证播放是否真正成功） */
-  validator?: () => Promise<void>
-  /** 重试开始回调 */
-  onRetryStart?: () => void
-  /** 重试成功回调 */
-  onRetrySuccess?: () => void
-  /** 重试失败回调 */
-  onRetryError?: (error: any, isMax: boolean) => void
-  /** 重试结束回调（成功或达到最大次数） */
-  onRetryEnd?: () => void
-}
-
-/**
  * Hook 返回值
+ *
+ * @description
+ * 保留 v4.x 兼容字段（retryHandler、isRetrying、cancelAll），
+ * 同时新增 ErrorDebouncer 和 FatalErrorTracker。
  */
 export interface UsePlayerRetryReturn {
-  /** 重试处理器实例 */
-  retryHandler: PlayerRetryHandler
-  /** 重试状态（供 UI 判断） */
-  isRetrying: Ref<boolean>
-  /** 重试计数器 */
-  retryCount: Ref<number>
-  /** 最大重试次数 */
-  MAX_RETRY_COUNT: number
   /** 错误去抖动器 */
   errorDebouncer: ErrorDebouncer
   /** 致命错误追踪器 */
   fatalErrorTracker: FatalErrorTracker
   /** 是否已停止播放器（致命错误） */
   isPlayerStopped: Ref<boolean>
-  /** 安排重试 */
-  scheduleRetry: (error: any) => void
   /** 重置所有状态 */
   resetAll: () => void
-  /** 取消所有重试 */
+
+  // ---- 向后兼容字段（供 usePlayer / useLiveInit 等消费方解构） ----
+  /** 重试处理器实例（播放器模块级重试） */
+  retryHandler: PlayerRetryHandler
+  /** 是否正在重试中 */
+  isRetrying: Ref<boolean>
+  /** 取消所有重试任务 */
   cancelAll: () => void
 }
 
@@ -229,141 +201,21 @@ export interface UsePlayerRetryReturn {
 // ============================================
 
 /**
- * 播放器错误辅助 Hook（借鉴 livecore-lite v4.0.0）
+ * 播放器错误辅助 Hook（v5.1.0）
  *
  * @description
- * 借鉴 livecore-lite 的重试机制设计，支持完整的重试流程。
+ * 保留 PlayerRetryHandler 实例供 usePlayer 等模块使用，
+ * 同时提供 ErrorDebouncer 和 FatalErrorTracker 工具类。
  *
- * @param options 配置选项
- * @returns 辅助工具集合
+ * 页面级重试/恢复/超时逻辑由 PlayerHealthMonitor 管理。
  *
- * @example
- * ```ts
- * const retryControl = usePlayerRetry({
- *   onReload: async () => { playerKey.value++ },
- *   retryAction: async (error) => {
- *     if (playerType === 'video' || isForceReloadError(error)) {
- *       await handleReload()
- *     } else {
- *       await player.play()
- *     }
- *   },
- *   validator: waitForPlayback,
- *   onRetrySuccess: () => {
- *     fatalErrorTracker.reset()
- *     schedulePlayStatusCheck()
- *   },
- *   onRetryError: (error, isMax) => {
- *     if (isMax) {
- *       showErrorMessage(error)
- *     }
- *   },
- * })
- *
- * // 安排重试
- * retryControl.scheduleRetry(error)
- * ```
+ * @returns 辅助工具集合 + 向后兼容的 retryHandler
  */
-export function usePlayerRetry(options?: UsePlayerRetryOptions): UsePlayerRetryReturn {
-  // ============================================
-  // 状态和实例
-  // ============================================
-
-  // 播放器停止状态（致命错误）
+export function usePlayerRetry(): UsePlayerRetryReturn {
   const isPlayerStoppedRef = ref(false)
-
-  // 错误去抖动器实例
   const errorDebouncer = new ErrorDebouncer()
-
-  // 致命错误追踪器实例
   const fatalErrorTracker = new FatalErrorTracker()
-
-  // ============================================
-  // 创建 RetryHandler（借鉴 livecore-lite）
-  // ============================================
-
-  /**
-   * 重试回调：自动管理 loading 状态
-   */
-  const retryCallbacks: RetryHandlerCallbacks = {
-    // ⭐ 重试开始：显示 loading
-    onRetryStart: () => {
-      PlatformAdapter.showLoading('正在重试...', true)
-
-      // 触发外部回调
-      if (options?.onRetryStart) {
-        options.onRetryStart()
-      }
-    },
-
-    // ⭐ 重试成功：隐藏 loading
-    onRetrySuccess: () => {
-      PlatformAdapter.hideLoading()
-
-      // 重置致命错误计数器
-      fatalErrorTracker.reset()
-      isPlayerStoppedRef.value = false
-
-      // 触发外部回调
-      if (options?.onRetrySuccess) {
-        options.onRetrySuccess()
-      }
-    },
-
-    // ⭐ 重试失败：隐藏 loading
-    onRetryError: (error, isMax) => {
-      PlatformAdapter.hideLoading()
-
-      // 如果达到最大次数，记录致命错误
-      if (isMax) {
-        const shouldStop = fatalErrorTracker.recordFatalError()
-        if (shouldStop) {
-          isPlayerStoppedRef.value = true
-        }
-      }
-
-      // 触发外部回调
-      if (options?.onRetryError) {
-        options.onRetryError(error, isMax)
-      }
-    },
-
-    // ⭐ 重试结束
-    onRetryEnd: () => {
-
-      if (options?.onRetryEnd) {
-        options.onRetryEnd()
-      }
-    },
-
-    // ⭐ 强制刷新播放器
-    onReload: options?.onReload,
-
-    // ⭐ 自定义重试动作
-    retryAction: options?.retryAction,
-
-    // ⭐ 播放验证器
-    validator: options?.validator,
-  }
-
-  const retryHandler = createPlayerRetryHandler({}, retryCallbacks)
-
-  // ============================================
-  // scheduleRetry（便捷方法）
-  // ============================================
-
-  /**
-   * 安排重试（便捷方法）
-   *
-   * @param error 错误对象
-   */
-  const scheduleRetry = (error: any): void => {
-    retryHandler.scheduleRetry(error)
-  }
-
-  // ============================================
-  // 重置所有状态
-  // ============================================
+  const retryHandler = new PlayerRetryHandler()
 
   /**
    * 重置所有状态
@@ -371,46 +223,25 @@ export function usePlayerRetry(options?: UsePlayerRetryOptions): UsePlayerRetryR
   const resetAll = (): void => {
     errorDebouncer.reset()
     fatalErrorTracker.reset()
-    isPlayerStoppedRef.value = false
     retryHandler.reset()
+    isPlayerStoppedRef.value = false
   }
 
   /**
-   * 取消所有重试
+   * 取消所有重试任务
    */
   const cancelAll = (): void => {
     retryHandler.cancelAll()
-    PlatformAdapter.hideLoading() // 确保隐藏 loading
   }
 
-  // ============================================
-  // 生命周期管理
-  // ============================================
-
-  onMounted(() => {
-  })
-
-  onUnmounted(() => {
-    // ✅ 只取消自身的重试任务（不清理整个 namespace）
-    // 【问题修复】原实现清理整个 PLAYER namespace，可能影响其他播放器实例
-    cancelAll()
-    // 注意：不再清理整个 namespace，由各播放器实例自行管理自己的定时器
-  })
-
-  // ============================================
-  // 返回值
-  // ============================================
-
   return {
-    retryHandler,
-    isRetrying: retryHandler.isRetrying,
-    retryCount: retryHandler.retryCount,
-    MAX_RETRY_COUNT: retryHandler.MAX_RETRY_COUNT,
     errorDebouncer,
     fatalErrorTracker,
     isPlayerStopped: isPlayerStoppedRef,
-    scheduleRetry,
     resetAll,
+    // 向后兼容
+    retryHandler,
+    isRetrying: retryHandler.isRetrying,
     cancelAll,
   }
 }

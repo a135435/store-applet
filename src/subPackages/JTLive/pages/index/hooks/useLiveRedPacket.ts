@@ -60,6 +60,8 @@ import { useRegisteredCountdown } from '@/subPackages/JTLive/hooks/useRegistered
 import { globalTimerRegistry, TimerNamespace, type TimerId } from '@/subPackages/JTLive/core/utils'
 
 interface UseLiveRedPacketOptions {
+  allowRewardPresentation: Ref<boolean>
+  ignoreHistoricalRewardProgress: Ref<boolean>
   courseStatus: Ref<CourseStatusEnum>
   isCourseEnded: Ref<boolean>
   watchedSeconds: Ref<number>
@@ -138,6 +140,8 @@ function normalizeRedPacketList(list: any[]) {
 
 export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
   const {
+    allowRewardPresentation,
+    ignoreHistoricalRewardProgress,
     courseStatus,
     isCourseEnded,
     watchedSeconds,
@@ -213,6 +217,10 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
   })
 
   const currentWatchSeconds = computed(() => {
+    if (ignoreHistoricalRewardProgress.value) {
+      return normalizeNumber(watchedSeconds.value)
+    }
+
     return Math.max(
       normalizeNumber(syncedWatchSeconds.value),
       normalizeNumber(watchedSeconds.value),
@@ -331,6 +339,9 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
   )
 
   const showRedPacketEntry = computed(() => {
+    if (!allowRewardPresentation.value) {
+      return false
+    }
     // 有观看进度才显示入口。
     // 这里要消费“本地进度 + 服务端回传进度”的合并值：
     // - 首次扫码进入直播回放时，本地 watchedSeconds 可能仍为 0
@@ -521,10 +532,12 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
         markFirstWatchRewardRequested()
       }
 
-      syncedWatchSeconds.value = Math.max(
-        normalizeNumber(response?.watchTime),
-        normalizeNumber(watchedSeconds.value),
-      )
+      syncedWatchSeconds.value = ignoreHistoricalRewardProgress.value
+        ? normalizeNumber(watchedSeconds.value)
+        : Math.max(
+            normalizeNumber(response?.watchTime),
+            normalizeNumber(watchedSeconds.value),
+          )
       redPacketList.value = normalizeRedPacketList(response?.hbTimeInfoList)
       // 跳过已发放的红包，自动推进到下一个未发放的红包
       currentRedPacketIndex.value = redPacketList.value.findIndex(
@@ -646,6 +659,11 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
   }
 
   async function activateCurrentRedPacket() {
+    if (!allowRewardPresentation.value) {
+      console.log('[useLiveRedPacket] 奖励展示未开放，跳过自动发放/弹窗')
+      return
+    }
+
     const packet = currentRedPacket.value
     const packetKey = currentRedPacketKey.value
 
@@ -701,6 +719,11 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
   }
 
   async function openRedPacketPopup() {
+    if (!allowRewardPresentation.value) {
+      console.log('[useLiveRedPacket] 奖励展示未开放，忽略红包弹窗打开')
+      return
+    }
+
     if (!isRedPacketEnabled.value) {
       return
     }
@@ -800,13 +823,23 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
   )
 
   watch(
+    () => allowRewardPresentation.value,
+    (allowed) => {
+      if (!allowed) {
+        hideRedPacketPopup()
+      }
+    },
+  )
+
+  watch(
     () => ([
       currentRedPacketKey.value,
       redPacketRemainingSeconds.value,
       rewardPopupBlocked.value,
+      allowRewardPresentation.value,
     ] as const),
-    ([packetKey, remainingSeconds, blocked]) => {
-      if (!packetKey || remainingSeconds > 0 || blocked) {
+    ([packetKey, remainingSeconds, blocked, allowPresentation]) => {
+      if (!allowPresentation || !packetKey || remainingSeconds > 0 || blocked) {
         return
       }
 

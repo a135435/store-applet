@@ -102,11 +102,58 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
   const showWelfarePopupBridge = ref(false)
   const isCheckInAllSuccessBridge = ref(liveCourseDetailReactive.frontSignIn !== 1)
   const hasPlaybackWarmupPassed = ref(false)
+  const rewardPresentationUnlocked = ref(false)
+
+  const isTrueLiveRewardScene = computed(() => {
+    return liveCourseDetailReactive.playType === 1
+      && liveCourseDetailReactive.hasLivePlayback !== 1
+  })
+  const rewardWatchBaselineSeconds = ref(0)
+
+  const allowRewardPresentation = computed(() => {
+    return !isTrueLiveRewardScene.value || rewardPresentationUnlocked.value
+  })
+  const rewardWatchSeconds = computed(() => {
+    if (!isTrueLiveRewardScene.value) {
+      return watchedSeconds.value
+    }
+
+    return Math.max(0, Number(watchedSeconds.value || 0) - rewardWatchBaselineSeconds.value)
+  })
+
+  watch(
+    () => [
+      liveCourseDetailReactive.id,
+      liveCourseDetailReactive.playType,
+      liveCourseDetailReactive.hasLivePlayback,
+    ] as const,
+    () => {
+      rewardPresentationUnlocked.value = !isTrueLiveRewardScene.value
+      rewardWatchBaselineSeconds.value = 0
+    },
+    { immediate: true },
+  )
+
+  watch(
+    () => isTracking.value,
+    (tracking) => {
+      if (!tracking || !isTrueLiveRewardScene.value || rewardPresentationUnlocked.value) {
+        return
+      }
+
+      rewardPresentationUnlocked.value = true
+      rewardWatchBaselineSeconds.value = Number(watchedSeconds.value || 0)
+      console.log('[useLiveRoomFeatures] 真实播放已确认，开放奖励展示/领取链路')
+    },
+    { immediate: true },
+  )
 
   const completionReward = useCompletionReward({
+    allowRewardPresentation,
+    ignoreHistoricalRewardProgress: isTrueLiveRewardScene,
     courseStatus,
     isMediaCompleted,
-    watchedSeconds,
+    watchedSeconds: rewardWatchSeconds,
     isTracking,
     liveSystemVarReactive,
     liveRoomConfigReactive,
@@ -177,9 +224,11 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
   let dismissPointsNotices: (() => void) | null = null
 
   const liveRedPacket = useLiveRedPacket({
+    allowRewardPresentation,
+    ignoreHistoricalRewardProgress: isTrueLiveRewardScene,
     courseStatus,
     isCourseEnded,
-    watchedSeconds,
+    watchedSeconds: rewardWatchSeconds,
     isTracking,
     rewardPopupBlocked: redPacketPopupBlocked,
     liveRoomConfigReactive,
@@ -234,6 +283,7 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
   })
 
   const livePointsNotice = useLivePointsNotice({
+    allowRewardPresentation,
     rewardData: completionReward.rewardData,
     hasLoadedReward: completionReward.hasLoadedReward,
     blocked: pointsNoticeBlocked,

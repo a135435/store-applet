@@ -37,6 +37,7 @@ import {
   isLevelLoadError,
   isPipelineError,
   isForceReloadError,
+  isGenericNetworkError,
 } from '@/subPackages/JTLive/modules/player/fatal-error'
 
 // 重新导出供外部使用
@@ -46,6 +47,7 @@ export {
   isLevelLoadError,
   isPipelineError,
   isForceReloadError,
+  isGenericNetworkError,
 }
 
 // ============================================
@@ -67,8 +69,33 @@ export enum ErrorHandlingStrategy {
   FORCE_RELOAD = 'force_reload',
   /** 重试：可重试错误，等待自恢复 */
   RETRY = 'retry',
+  /** 轮询重试：推流未就绪，周期性重试等待流准备 */
+  POLLING_RETRY = 'polling_retry',
   /** 致命：不可恢复，显示用户提示 */
   FATAL = 'fatal',
+}
+
+export type PlayerOverlayMode = 'none' | 'stream_pending' | 'recovering' | 'fatal'
+
+export type RetryMode = 'none' | 'play' | 'reload' | 'polling'
+
+export interface PlaybackRuntimeProfile {
+  /** 运行平台 */
+  platform: 'mp-weixin' | 'app' | 'h5' | 'unknown'
+  /** 当前播放器形态 */
+  playerKind: 'video' | 'live-player'
+  /** 当前流格式 */
+  streamFormat: 'm3u8' | 'flv' | 'mp4' | 'unknown'
+  /** 是否直播场景 */
+  isLive: boolean
+  /** 是否优先走重建式重试 */
+  preferReloadRetry: boolean
+  /** 是否支持首播未就绪轮询 */
+  supportsPendingPolling: boolean
+  /** 是否存在端内/原生恢复机制 */
+  hasInnerNativeRecovery: boolean
+  /** 播放中更可能出现误报/告警型错误 */
+  falseErrorWhilePlayingLikely: boolean
 }
 
 /**
@@ -80,8 +107,14 @@ export enum ErrorHandlingStrategy {
 export interface ErrorHandlingResult {
   /** 使用的处理策略 */
   strategy: ErrorHandlingStrategy
+  /** UI 覆盖层模式 */
+  overlayMode: PlayerOverlayMode
+  /** 恢复动作模式 */
+  retryMode: RetryMode
   /** 是否应该屏蔽错误（不向上传播） */
   shouldSuppress: boolean
+  /** 是否影响观看会话/需要暂停埋点 */
+  affectsWatchSession: boolean
   /** 是否应该重试 */
   shouldRetry?: boolean
   /** 是否需要强制刷新播放器（销毁重建） */
@@ -90,6 +123,8 @@ export interface ErrorHandlingResult {
   userMessage?: string
   /** 是否应该停止播放器（致命错误） */
   shouldStopPlayer?: boolean
+  /** 是否应该暂停播放器 */
+  shouldPausePlayer: boolean
 }
 
 /**
@@ -109,6 +144,24 @@ export interface UsePlayerErrorHandlerOptions {
   MAX_RETRY_COUNT?: number
   /** @deprecated 已弃用，RETRY 策略不再自动触发重试 */
   onShouldRetry?: (error: PlayerError) => void
+}
+
+/**
+ * 错误上下文（用于上下文感知分类）
+ *
+ * @description
+ * 提供播放器当前状态信息，用于更准确地判断错误严重程度。
+ * 由 useLiveRoomPage 在调用 handleError 时传入。
+ */
+export interface ErrorContext {
+  /** 播放器当前是否活跃（近期有播放信号） */
+  isPlaybackActive: boolean
+  /** 距上次播放信号的时间（毫秒） */
+  timeSinceLastSignal: number
+  /** 是否处于推流刚开始阶段 */
+  isStreamStartPhase: boolean
+  /** 当前运行时画像 */
+  runtimeProfile?: PlaybackRuntimeProfile
 }
 
 /**
@@ -174,22 +227,27 @@ export function usePlayerErrorHandler(options: UsePlayerErrorHandlerOptions) {
   }
 
   /**
-   * 错误分类主函数
+   * 错误分类主函数（上下文感知版）
    *
    * @description
-   * 根据错误类型和当前播放状态，确定错误的处理策略
+   * 根据错误类型和当前播放状态，确定错误的处理策略。
+   * 核心改进：播放中感知 + 推流阶段感知。
    *
    * 优先级顺序：
    * 1. 正常错误忽略（最高优先级，如 bufferStalledError）
    * 2. 推流状态屏蔽（仅屏蔽临时性错误）
-   * 3. 强制刷新错误（可恢复但需销毁重建）
-   * 4. 致命错误处理（真正不可恢复）
-   * 5. 其他错误等待自恢复
+   * 3. 通用网络错误降级（网络波动不判致命）
+   * 4. 播放中保护（正在播放时降级 FATAL/FORCE_RELOAD）
+   * 5. 强制刷新错误（可恢复但需销毁重建）
+   * 6. 致命错误处理（真正不可恢复）
+   * 7. 推流开始阶段 → POLLING_RETRY
+   * 8. 其他错误等待自恢复
    *
    * @param error - 错误对象
+   * @param context - 错误上下文（可选，不传则使用旧逻辑）
    * @returns 错误处理策略
    */
-  function classifyError(error: PlayerError): ErrorHandlingStrategy {
+  function classifyError(error: PlayerError, context?: ErrorContext): ErrorHandlingStrategy {
     // 1. 检查正常错误（自动恢复，最高优先级）
     if (isNormalError(error)) {
       return ErrorHandlingStrategy.IGNORE
@@ -200,19 +258,57 @@ export function usePlayerErrorHandler(options: UsePlayerErrorHandlerOptions) {
       return ErrorHandlingStrategy.SHIELD
     }
 
-    // 3. 检查强制刷新错误（可恢复但需销毁重建）
+    // 3. 通用网络错误降级
+    // 直播中 HTTP 超时、连接重置等 networkError 本质上可重试
+    if (isGenericNetworkError(error)) {
+      // 推流开始阶段 → 轮询重试
+      if (context?.isStreamStartPhase) {
+        return ErrorHandlingStrategy.POLLING_RETRY
+      }
+      // 正在播放中 → 仅重试，不判致命
+      return ErrorHandlingStrategy.RETRY
+    }
+
+    // 4. 播放中保护：正在播放时的瞬态错误降级
+    if (
+      context?.isPlaybackActive
+      && context.timeSinceLastSignal < 5000
+      && (context.runtimeProfile?.falseErrorWhilePlayingLikely ?? true)
+    ) {
+      // 强制刷新错误降级为普通重试（播放器可能自行恢复）
+      if (isForceReloadError(error)) {
+        console.warn('[PlayerErrorHandler] 播放中感知: FORCE_RELOAD 降级为 RETRY')
+        return ErrorHandlingStrategy.RETRY
+      }
+      // 致命错误降级为重试（解码/格式错误除外）
+      if (isFatalErrorLocal(error)) {
+        const msg = String(error.errMsg || error.message || '').toLowerCase()
+        const isDecodeOrFormat = msg.includes('decodeerror') || msg.includes('formaterror')
+        if (!isDecodeOrFormat) {
+          console.warn('[PlayerErrorHandler] 播放中感知: FATAL 降级为 RETRY')
+          return ErrorHandlingStrategy.RETRY
+        }
+      }
+    }
+
+    // 5. 检查强制刷新错误（可恢复但需销毁重建）
     if (isForceReloadError(error)) {
       console.warn('[PlayerErrorHandler] 检测到强制刷新错误:', error.errMsg || error.message)
       return ErrorHandlingStrategy.FORCE_RELOAD
     }
 
-    // 4. 检查致命错误（真正不可恢复）
+    // 6. 检查致命错误（真正不可恢复）
     if (isFatalErrorLocal(error)) {
       console.warn('[PlayerErrorHandler] 检测到致命错误:', error.code, error.errMsg || error.message)
       return ErrorHandlingStrategy.FATAL
     }
 
-    // 5. 其他错误等待自恢复
+    // 7. 推流开始阶段 → 轮询重试
+    if (context?.isStreamStartPhase) {
+      return ErrorHandlingStrategy.POLLING_RETRY
+    }
+
+    // 8. 其他错误等待自恢复
     return ErrorHandlingStrategy.RETRY
   }
 
@@ -255,33 +351,47 @@ export function usePlayerErrorHandler(options: UsePlayerErrorHandlerOptions) {
   // ============================================
 
   /**
-   * 处理播放器错误
+   * 处理播放器错误（上下文感知版）
    *
    * @description
-   * 统一的错误处理入口，根据错误分类执行相应的处理策略
-   *
-   * 处理流程（借鉴 livecore-lite）：
-   * 1. 分类错误
-   * 2. 根据策略执行操作
-   * 3. 返回处理结果
+   * 统一的错误处理入口，根据错误分类执行相应的处理策略。
    *
    * @param error - 错误对象
+   * @param context - 错误上下文（可选）
    * @returns 错误处理结果
    */
-  function handleError(error: PlayerError): ErrorHandlingResult {
-    const strategy = classifyError(error)
+  function handleError(error: PlayerError, context?: ErrorContext): ErrorHandlingResult {
+    const strategy = classifyError(error, context)
+    const runtimeProfile = context?.runtimeProfile
+    const retryMode: RetryMode = strategy === ErrorHandlingStrategy.POLLING_RETRY
+      ? 'polling'
+      : strategy === ErrorHandlingStrategy.RETRY
+        ? runtimeProfile?.preferReloadRetry
+          ? 'reload'
+          : 'play'
+        : strategy === ErrorHandlingStrategy.FORCE_RELOAD
+          ? 'reload'
+          : 'none'
 
     switch (strategy) {
       case ErrorHandlingStrategy.IGNORE:
         return {
           strategy: ErrorHandlingStrategy.IGNORE,
+          overlayMode: 'none',
+          retryMode: 'none',
           shouldSuppress: true,
+          affectsWatchSession: false,
+          shouldPausePlayer: false,
         }
 
       case ErrorHandlingStrategy.SHIELD:
         return {
           strategy: ErrorHandlingStrategy.SHIELD,
+          overlayMode: 'none',
+          retryMode: 'none',
           shouldSuppress: true,
+          affectsWatchSession: false,
+          shouldPausePlayer: false,
         }
 
       case ErrorHandlingStrategy.FATAL: {
@@ -294,9 +404,13 @@ export function usePlayerErrorHandler(options: UsePlayerErrorHandlerOptions) {
         safeHideLoading()
         return {
           strategy: ErrorHandlingStrategy.FATAL,
+          overlayMode: 'fatal',
+          retryMode: 'none',
           shouldSuppress: false,
+          affectsWatchSession: true,
           userMessage: message,
           shouldStopPlayer: true,
+          shouldPausePlayer: true,
         }
       }
 
@@ -306,9 +420,26 @@ export function usePlayerErrorHandler(options: UsePlayerErrorHandlerOptions) {
         safeHideLoading()
         return {
           strategy: ErrorHandlingStrategy.FORCE_RELOAD,
+          overlayMode: 'fatal',
+          retryMode: 'reload',
           shouldSuppress: false,
+          affectsWatchSession: true,
           shouldForceReload: true,
           userMessage: '播放遇到问题，请点击刷新按钮重试',
+          shouldPausePlayer: true,
+        }
+      }
+
+      case ErrorHandlingStrategy.POLLING_RETRY: {
+        // 推流未就绪：轮询式重试
+        return {
+          strategy: ErrorHandlingStrategy.POLLING_RETRY,
+          overlayMode: 'stream_pending',
+          retryMode,
+          shouldSuppress: true,
+          affectsWatchSession: false,
+          shouldRetry: true,
+          shouldPausePlayer: false,
         }
       }
 
@@ -317,8 +448,26 @@ export function usePlayerErrorHandler(options: UsePlayerErrorHandlerOptions) {
         // 不显示 loading，不触发错误弹层
         return {
           strategy: ErrorHandlingStrategy.RETRY,
+          overlayMode: 'none',
+          retryMode,
           shouldSuppress: true, // 屏蔽错误，不向上传播
+          affectsWatchSession: false,
           shouldRetry: true,
+          shouldPausePlayer: false,
+        }
+      }
+
+      default: {
+        // 未知策略：保守处理为可重试
+        console.warn('[ErrorHandler] 未知错误策略，默认按 RETRY 处理:', strategy)
+        return {
+          strategy: ErrorHandlingStrategy.RETRY,
+          overlayMode: 'none',
+          retryMode: runtimeProfile?.preferReloadRetry ? 'reload' : 'play',
+          shouldSuppress: true,
+          affectsWatchSession: false,
+          shouldRetry: true,
+          shouldPausePlayer: false,
         }
       }
     }
@@ -335,4 +484,6 @@ export function usePlayerErrorHandler(options: UsePlayerErrorHandlerOptions) {
     safeHideLoading,
     ErrorHandlingStrategy,
   }
+
+  // 注意：ErrorContext 类型通过顶层 export 导出
 }

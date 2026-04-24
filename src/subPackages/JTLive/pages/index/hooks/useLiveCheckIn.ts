@@ -157,6 +157,13 @@ export function useLiveCheckIn(options: UseLiveCheckInOptions) {
   const isSocketCheckInActive = computed(() => {
     return !!socketCheckInInfo.value?.checkInId
   })
+  const currentWatchSeconds = computed(() => {
+    return Math.max(
+      0,
+      Math.floor(Number(watchedSeconds.value || 0)),
+      Math.floor(Number(liveCourseDetailReactive.watchSec || 0)),
+    )
+  })
   const activeCheckInId = computed(() => socketCheckInInfo.value?.checkInId || '')
   const checkInRewardPoints = computed(() => Number(socketCheckInInfo.value?.rewardPoints || 0))
   const checkInParticipantsCount = computed(() => Number(socketCheckInInfo.value?.participantsCount || 0))
@@ -230,7 +237,7 @@ export function useLiveCheckIn(options: UseLiveCheckInOptions) {
       return []
     }
 
-    const watchedStart = Math.max(0, Math.floor(Number(watchedSeconds.value || liveCourseDetailReactive.watchSec || 0)))
+    const watchedStart = currentWatchSeconds.value
     const startTime = Math.min(duration, watchedStart)
     const periodPercentDuration = Math.max(
       0,
@@ -295,7 +302,7 @@ export function useLiveCheckIn(options: UseLiveCheckInOptions) {
 
     hasActivatedFlow.value = true
     checkInPoints.value = buildCheckInPoints()
-    collectReadyCheckInPoints(watchedSeconds.value)
+    collectReadyCheckInPoints(currentWatchSeconds.value)
   }
 
   function collectReadyCheckInPoints(currentSeconds: number) {
@@ -436,7 +443,7 @@ export function useLiveCheckIn(options: UseLiveCheckInOptions) {
   )
 
   watch(
-    watchedSeconds,
+    () => currentWatchSeconds.value,
     (currentSeconds) => {
       if (!hasActivatedFlow.value) {
         return

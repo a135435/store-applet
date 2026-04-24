@@ -53,6 +53,8 @@ import { useRegisteredCountdown } from '@/subPackages/JTLive/hooks/useRegistered
 import { TimerNamespace } from '@/subPackages/JTLive/core/utils'
 
 interface UseCompletionRewardOptions {
+  allowRewardPresentation: Ref<boolean>
+  ignoreHistoricalRewardProgress: Ref<boolean>
   courseStatus: Ref<CourseStatusEnum>
   isMediaCompleted: Ref<boolean>
   watchedSeconds: Ref<number>
@@ -74,6 +76,8 @@ const initRewardData = (): CompletionRewardData => ({
 
 export function useCompletionReward(options: UseCompletionRewardOptions) {
   const {
+    allowRewardPresentation,
+    ignoreHistoricalRewardProgress,
     courseStatus,
     isMediaCompleted,
     watchedSeconds,
@@ -120,11 +124,24 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
   })
 
   const currentWatchSeconds = computed(() => {
+    if (ignoreHistoricalRewardProgress.value) {
+      return Math.max(0, Number(watchedSeconds.value || 0))
+    }
+
     return Math.max(
       0,
       Number(watchedSeconds.value || 0),
       Number(liveCourseDetailReactive.watchSec || 0),
     )
+  })
+
+  const effectiveMediaCompleted = computed(() => {
+    if (ignoreHistoricalRewardProgress.value) {
+      return completionThreshold.value > 0
+        && currentWatchSeconds.value >= completionThreshold.value
+    }
+
+    return isMediaCompleted.value
   })
 
   // 逻辑计算值：用于判断完播条件和定时器启动
@@ -149,7 +166,7 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
       return
     }
 
-    if (isMediaCompleted.value || completionThreshold.value <= 0) {
+    if (effectiveMediaCompleted.value || completionThreshold.value <= 0) {
       completionCountdownSeconds.value = 0
       resumeRemainingSeconds = 0
       return
@@ -201,7 +218,7 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
 
   // 监听阈值/完播状态/观看时间变化，重启倒计时
   watch(
-    () => [completionThreshold.value, isMediaCompleted.value] as const,
+    () => [completionThreshold.value, effectiveMediaCompleted.value] as const,
     () => {
       refreshCompletionCountdown()
     },
@@ -224,7 +241,7 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
       return '已奖励'
     }
 
-    if (isMediaCompleted.value) {
+    if (effectiveMediaCompleted.value) {
       return '领奖励'
     }
 
@@ -232,6 +249,9 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
   })
 
   const showRewardEntry = computed(() => {
+    if (!allowRewardPresentation.value) {
+      return false
+    }
     // 有观看进度才显示入口。
     // 这里统一消费“本地 watchedSeconds + 课程详情恢复的 watchSec”，避免
     // 首次进入回放时本地进度尚未回灌、但服务端已恢复历史进度时入口短暂不显示。
@@ -248,13 +268,13 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
     }
 
     // 已领取积分奖励后隐藏入口（奖励值 > 0 表示已领取）
-    if (hasRewardValue.value && !isMediaCompleted.value) {
+    if (hasRewardValue.value && !effectiveMediaCompleted.value) {
       return false
     }
 
     // 已完播后，只有”奖励加载中”或”加载失败可重试”才保留入口；
     // 已领取（奖励值 > 0）或接口返回 0 积分时隐藏入口。
-    if (isMediaCompleted.value) {
+    if (effectiveMediaCompleted.value) {
       if (hasRewardValue.value) {
         return false
       }
@@ -275,7 +295,7 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
       return '奖励同步失败'
     }
 
-    if (!isMediaCompleted.value) {
+    if (!effectiveMediaCompleted.value) {
       return '尚未达到完播条件'
     }
 
@@ -291,7 +311,7 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
       return rewardErrorMessage.value
     }
 
-    if (!isMediaCompleted.value) {
+    if (!effectiveMediaCompleted.value) {
       // ✅ 使用独立定时器更新的显示值，实现流畅的每秒倒计时
       const displaySeconds = completionCountdownSeconds.value > 0
         ? completionCountdownSeconds.value
@@ -373,11 +393,16 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
   }
 
   async function loadCompletionReward(options: { force?: boolean, fromCountdownFinish?: boolean } = {}) {
+    if (!allowRewardPresentation.value) {
+      console.log('[useCompletionReward] 奖励展示未开放，跳过完播奖励加载')
+      return
+    }
+
     if (!isRewardEnabled.value || !liveCourseDetailReactive.videoEntityId) {
       return
     }
 
-    if (!options.fromCountdownFinish && !isMediaCompleted.value) {
+    if (!options.fromCountdownFinish && !effectiveMediaCompleted.value) {
       return
     }
 
@@ -438,12 +463,17 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
   }
 
   function openRewardPopup() {
+    if (!allowRewardPresentation.value) {
+      console.log('[useCompletionReward] 奖励展示未开放，忽略完播奖励弹窗')
+      return
+    }
+
     if (!showRewardEntry.value) {
       return
     }
 
     showRewardPopup.value = true
-    if (isMediaCompleted.value) {
+    if (effectiveMediaCompleted.value) {
       void loadCompletionReward()
     }
   }
@@ -471,20 +501,42 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
       refreshCompletionCountdown()
       // 初始化时，如果已达到完播条件，立即请求接口判断历史领取状态
       // 这样已领取的积分不会显示入口
-      if (isRewardEnabled.value && isMediaCompleted.value && courseStatus.value === CourseStatusEnum.success) {
+      if (
+        allowRewardPresentation.value
+        && isRewardEnabled.value
+        && effectiveMediaCompleted.value
+        && courseStatus.value === CourseStatusEnum.success
+      ) {
         void loadCompletionReward()
       }
     },
   )
 
   watch(
-    () => isMediaCompleted.value,
+    () => effectiveMediaCompleted.value,
     (completed) => {
       // 当前会话内从未完播进入完播时触发积分领取
-      if (completed) {
+      if (completed && allowRewardPresentation.value) {
         void reportFirstFinishIfNeeded()
         void loadCompletionReward()
       }
+    },
+  )
+
+  watch(
+    () => allowRewardPresentation.value,
+    (allowed) => {
+      if (!allowed) {
+        closeRewardPopup()
+        return
+      }
+
+      if (!effectiveMediaCompleted.value || !isRewardEnabled.value) {
+        return
+      }
+
+      void reportFirstFinishIfNeeded()
+      void loadCompletionReward()
     },
   )
 

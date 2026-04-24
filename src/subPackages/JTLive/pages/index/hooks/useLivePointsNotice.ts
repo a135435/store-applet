@@ -66,6 +66,7 @@ import {
 } from './interactionPayload'
 
 interface UseLivePointsNoticeOptions {
+  allowRewardPresentation: Ref<boolean>
   rewardData: Ref<CompletionRewardData>
   hasLoadedReward: Ref<boolean>
   blocked: Ref<boolean>
@@ -129,6 +130,7 @@ function createNoticeQueue(rewardData: CompletionRewardData) {
 
 export function useLivePointsNotice(options: UseLivePointsNoticeOptions) {
   const {
+    allowRewardPresentation,
     rewardData,
     hasLoadedReward,
     blocked,
@@ -179,14 +181,14 @@ export function useLivePointsNotice(options: UseLivePointsNoticeOptions) {
   function scheduleOpenNotice() {
     clearOpenTimer()
 
-    if (blocked.value || showPointsNotice.value || !currentPointsNotice.value) {
+    if (!allowRewardPresentation.value || blocked.value || showPointsNotice.value || !currentPointsNotice.value) {
       return
     }
 
     setRegisteredTimeout(
       'open',
       () => {
-        if (blocked.value || showPointsNotice.value || !currentPointsNotice.value) {
+        if (!allowRewardPresentation.value || blocked.value || showPointsNotice.value || !currentPointsNotice.value) {
           return
         }
 
@@ -280,6 +282,11 @@ export function useLivePointsNotice(options: UseLivePointsNoticeOptions) {
   }
 
   function handlePointsChangeEvent(event: unknown) {
+    if (!allowRewardPresentation.value) {
+      console.log('[useLivePointsNotice] 奖励展示未开放，忽略积分到账通知')
+      return
+    }
+
     const payload = (event as { data?: unknown } | undefined)?.data
     const sources = collectInteractionPayloadSources(payload)
     if (!sources.length) {
@@ -323,7 +330,17 @@ export function useLivePointsNotice(options: UseLivePointsNoticeOptions) {
   )
 
   watch(
+    () => allowRewardPresentation.value,
+    (allowed) => {
+      if (!allowed) {
+        dismissPointsNotice()
+      }
+    },
+  )
+
+  watch(
     () => ([
+      allowRewardPresentation.value,
       hasLoadedReward.value,
       rewardScopeKey.value,
       rewardData.value.firstTimeViewingPoint,
@@ -331,8 +348,8 @@ export function useLivePointsNotice(options: UseLivePointsNoticeOptions) {
       rewardData.value.continuousCompletionPoint,
       rewardData.value.continuousCompletionDay,
     ] as const),
-    ([loaded, scopeKey]) => {
-      if (!loaded || !scopeKey) {
+    ([allowPresentation, loaded, scopeKey]) => {
+      if (!allowPresentation || !loaded || !scopeKey) {
         return
       }
 
@@ -364,9 +381,9 @@ export function useLivePointsNotice(options: UseLivePointsNoticeOptions) {
   )
 
   watch(
-    () => [blocked.value, noticeQueue.value.length] as const,
-    ([isBlocked, queueLength]) => {
-      if (isBlocked || queueLength === 0) {
+    () => [allowRewardPresentation.value, blocked.value, noticeQueue.value.length] as const,
+    ([allowPresentation, isBlocked, queueLength]) => {
+      if (!allowPresentation || isBlocked || queueLength === 0) {
         return
       }
 

@@ -61,6 +61,9 @@ export const NON_FATAL_PATTERNS = [
   'manifestloadtimeout',
   'manifestloaderror',
   'fragloadtimeout',
+  // v1.1.0 新增：直播场景常见瞬态错误
+  'fragloaderror', // 单个分片加载失败，可重试
+  'sourcebuffer', // SourceBuffer 操作失败，可重试
 ] as const
 
 /**
@@ -370,6 +373,49 @@ export function isPipelineError(error: { code?: string | number, errMsg?: string
   const code = Number(error.code)
   const msg = String(error.errMsg || error.message || '').toUpperCase()
   return code === 4 || msg.includes('PIPELINE_ERROR_EXTERNAL_RENDERER_FAILED')
+}
+
+/**
+ * 判断是否为通用网络波动错误（非真正的致命错误）
+ *
+ * @description
+ * 直播场景中，短暂的 HTTP 超时、连接重置等都会产生 networkError，
+ * 但它们本质上可通过重试恢复。只有真正的解码/格式错误才不可恢复。
+ *
+ * 判定规则：
+ * - 包含 networkError 但不包含 decodeerror/formaterror → 网络波动
+ * - 纯超时（timeout 但无具体解析错误） → 网络波动
+ * - HTTP 状态码类错误（404、502、503 等）→ 网络波动
+ *
+ * @param error - 错误对象
+ * @returns 是否为通用网络波动错误
+ */
+export function isGenericNetworkError(error: { errMsg?: string, message?: string, details?: string, code?: string | number }): boolean {
+  const msg = String(error.errMsg || error.message || '').toLowerCase()
+  const details = String(error.details || '').toLowerCase()
+  const fullText = `${msg} ${details}`
+
+  // 解码/格式错误不是网络波动
+  if (fullText.includes('decodeerror') || fullText.includes('formaterror') || fullText.includes('fragparsingerror')) {
+    return false
+  }
+
+  // 包含 networkError 但不含解码/格式错误 → 网络波动
+  if (fullText.includes('networkerror')) {
+    return true
+  }
+
+  // 纯超时类错误
+  if (fullText.includes('timeout') && !fullText.includes('decode')) {
+    return true
+  }
+
+  // HTTP 状态码类错误（仅在 response/status 上下文中匹配，避免误匹配错误码如 -45001）
+  if (/["'\s:](4\d\d|5\d\d)\b/.test(fullText)) {
+    return true
+  }
+
+  return false
 }
 
 /**

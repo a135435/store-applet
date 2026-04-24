@@ -390,6 +390,47 @@ export class PlayerRetryHandler {
   // ============================================
 
   /**
+   * 执行带重试的异步操作
+   *
+   * @description
+   * 接收一个 async fn，立即执行。如果失败，
+   * 按 retryInterval 延迟重试，最多 maxRetries 次。
+   *
+   * @param fn - 需要执行的异步操作
+   * @returns Promise<void>
+   * @throws 重试耗尽后抛出最后一次错误
+   */
+  async retry(fn: () => Promise<void>): Promise<void> {
+    let lastError: any = null
+    for (let attempt = 0; attempt <= this.config.maxRetries; attempt++) {
+      try {
+        this.isRetrying.value = attempt > 0
+        this.retryCount.value = attempt
+        await fn()
+        this.isRetrying.value = false
+        this.retryCount.value = 0
+        return
+      }
+      catch (err) {
+        lastError = err
+        if (attempt < this.config.maxRetries) {
+          const delay = this.config.retryInterval * Math.pow(this.config.backoffMultiplier, attempt)
+          await new Promise<void>(resolve => {
+            this.currentRetryTimer = globalTimerRegistry.setTimeout(
+              TimerNamespace.PLAYER,
+              () => { this.currentRetryTimer = null; resolve() },
+              delay,
+              'PlayerRetryHandler-RetryDelay',
+            )
+          })
+        }
+      }
+    }
+    this.isRetrying.value = false
+    throw lastError
+  }
+
+  /**
    * 重置重试状态
    */
   reset(): void {

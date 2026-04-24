@@ -293,9 +293,9 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
    * @description
    * useLiveRoomPage 在检测到致命错误后调用此函数
    */
-  function showPlayerError() {
+  function showPlayerError(message?: string) {
     showPlayerErrorOverlay.value = true
-    playerErrorMessage.value = getPlayerErrorDisplayMessage(courseStatus.value)
+    playerErrorMessage.value = message || getPlayerErrorDisplayMessage(courseStatus.value)
   }
 
   /**

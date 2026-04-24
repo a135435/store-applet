@@ -175,6 +175,20 @@ export function useLiveInit() {
   let resolvedInitState = '';
   // ✅ 借鉴 livecore-lite：暂离时间戳（用于恢复时判断是否需要刷新状态）
   let backgroundTimestamp: number | null = null;
+  let initAttemptId = 0;
+
+  function getInitDebugMeta() {
+    return {
+      initAttemptId,
+      liveId: String(liveInfo.value?.liveId || ''),
+      courseTplId: String(liveInfo.value?.courseTplId || ''),
+      imGroupId: String(liveInfo.value?.imGroupId || ''),
+      courseStatus: courseStatus.value,
+      initStatus: initStatus.value,
+      hasEnteredRoom,
+      resolvedInitState,
+    };
+  }
 
   // 直达 JTLive index 且登录态失效时，优先复用当前入口携带的 state，其次再回退到与当前 liveId 对得上的缓存 state。
   function resolveLoginEntryState(
@@ -356,6 +370,7 @@ export function useLiveInit() {
   }
 
   async function resetRuntimeStateAfterInitFailure() {
+    console.warn('[useLiveInit] 初始化失败，开始回收页面运行时状态', getInitDebugMeta());
     stopRoomTimers();
     await disconnectIM();
     resetPlayer();
@@ -373,6 +388,7 @@ export function useLiveInit() {
     }
 
     resetPageState();
+    console.log('[useLiveInit] 初始化失败后的运行时状态回收完成', getInitDebugMeta());
   }
 
   /**
@@ -483,6 +499,13 @@ export function useLiveInit() {
       state?: string;
     }
   ): Promise<LiveInfo> {
+    initAttemptId += 1;
+    console.log('[useLiveInit] 开始初始化直播间', {
+      initAttemptId,
+      liveId,
+      extraParams,
+    });
+
     try {
       // 重置全局 Store 状态，防止切换直播间时状态残留
       commentStore.reset();
@@ -512,6 +535,15 @@ export function useLiveInit() {
         state: extraParams?.state
       });
 
+      console.log('[useLiveInit] 初始化参数解析完成', {
+        initAttemptId,
+        liveId,
+        resolvedLiveId: resolvedParams.liveId,
+        resolvedState: resolvedParams.state,
+        courseTplId: resolvedParams.courseTplId,
+        imGroupId: resolvedParams.imGroupId,
+      });
+
       // 存储解析后的 state，恢复时 refreshCourseStatus 需要以此标识调用 API
       resolvedInitState = resolvedParams.state || '';
 
@@ -521,6 +553,17 @@ export function useLiveInit() {
       courseStatus.value = detail.status;
       businessMessage.value = getJTLiveStatusMessage(detail.status, detail);
       isCourseEnded.value = false;
+
+      console.log('[useLiveInit] 直播详情加载完成', {
+        initAttemptId,
+        detailLiveId: detail.id || resolvedParams.liveId,
+        detailStatus: detail.status,
+        playType: detail.playType,
+        hasLivePlayback: detail.hasLivePlayback,
+        courseTplId: detail.courseTplId,
+        imGroupId: detail.imGroupId,
+        hasMediaSrc: !!detail.mediaSrc,
+      });
 
       const info: LiveInfo = {
         liveId: detail.id || resolvedParams.liveId,
@@ -554,6 +597,11 @@ export function useLiveInit() {
       // ==================== 状态守卫 ====================
       // 状态不可播放时，停止所有后续初始化请求
       if (!isPlayableCourseStatus(detail.status)) {
+        console.warn('[useLiveInit] 当前课程状态不可播放，初始化提前结束', {
+          initAttemptId,
+          detailStatus: detail.status,
+          businessMessage: businessMessage.value,
+        });
         initStatus.value = 'success';
         courseStatus.value = detail.status;
         businessMessage.value = getJTLiveStatusMessage(detail.status, detail);
@@ -570,6 +618,11 @@ export function useLiveInit() {
       // 注意：必须在 mediaSrc 检查之前，因为会员的 mediaSrc 此时为空。
       if (detail.status === CourseStatusEnum.courseNotStreaming
         || detail.status === CourseStatusEnum.FECountDown) {
+        console.log('[useLiveInit] 课程尚未开始，进入待开播态', {
+          initAttemptId,
+          detailStatus: detail.status,
+          playStartTime: detail.playStartTime,
+        });
         courseStatus.value = detail.status;
         // 未开播状态不初始化播放器：主播尚未推流，播放器会因无法拉流而触发
         // waiting → error → 自动重试的死循环。播放器由 handleCountdownFinished()
@@ -595,6 +648,7 @@ export function useLiveInit() {
       })
 
       if (detail.playType === 1 && detail.hasLivePlayback === 1) {
+        console.log('[useLiveInit] 初始化策略：直播回放', { initAttemptId, ...getInitDebugMeta() });
         await Promise.race([initLivePlayback(detail), initTimeout])
       } else if (detail.playType === 1) {
         // 真直播：检查课程是否已自然结束（无回放可切时直接走结束态）
@@ -604,12 +658,15 @@ export function useLiveInit() {
           return info;
         }
 
+        console.log('[useLiveInit] 初始化策略：真实直播', { initAttemptId, ...getInitDebugMeta() });
         await Promise.race([initLiveStream(detail), initTimeout])
       } else if (detail.playType === 0) {
+        console.log('[useLiveInit] 初始化策略：录播/伪直播', { initAttemptId, ...getInitDebugMeta() });
         await Promise.race([initRecorded(detail), initTimeout])
       }
 
       initStatus.value = 'success';
+      console.log('[useLiveInit] 直播间初始化成功', getInitDebugMeta());
 
       return info;
     } catch (error) {
@@ -682,6 +739,15 @@ export function useLiveInit() {
     options?: { label?: string; startEndTimer?: boolean }
   ): Promise<void> {
     const label = options?.label || '未知模式';
+    console.log('[useLiveInit] 开始初始化播放器与 IM', {
+      initAttemptId,
+      label,
+      courseTplId: detail.courseTplId,
+      imGroupId: detail.imGroupId,
+      playType: detail.playType,
+      hasMediaSrc: !!detail.mediaSrc,
+      startEndTimer: !!options?.startEndTimer,
+    });
     initPlayer(detail.mediaSrc);
 
     await initIM({
@@ -698,6 +764,11 @@ export function useLiveInit() {
       isCloudStream: detail.isCloudStream
     });
     hasEnteredRoom = true;
+    console.log('[useLiveInit] 播放器、IM、进房埋点初始化完成', {
+      initAttemptId,
+      label,
+      ...getInitDebugMeta(),
+    });
 
     if (options?.startEndTimer) {
       // 真直播需要课程结束定时器，结束时尝试切换到回放
@@ -726,6 +797,7 @@ export function useLiveInit() {
     }
 
     cleanupPromise = (async () => {
+      console.log('[useLiveInit] 开始清理直播间页面资源', getInitDebugMeta());
       hideInitLoading();
 
       const exitPayload =
@@ -760,6 +832,7 @@ export function useLiveInit() {
       initStatus.value = 'idle';
       errorMessage.value = null;
       resetPageState();
+      console.log('[useLiveInit] 直播间页面资源清理完成', getInitDebugMeta());
     })().finally(() => {
       cleanupPromise = null;
     });

@@ -141,14 +141,16 @@ export class WatchLifecycleOrchestrator {
     )
     this.reporter.config.maxDurationSeconds = Math.max(60, roomConfig.intervalTime || 600)
 
-    // 如果课程状态为 success，开始计时
+    // 如果课程状态为 success，仅确认“课程已开播”事实，
+    // 不在 setup 阶段直接进入 TRACKING。
+    //
+    // 原因：
+    // 1. 直播状态 success 只代表服务端判定“已开播”，不代表播放器已经真正出流。
+    // 2. 小程序 video + m3u8 在流未就绪时，课程状态可能已 success，但播放器仍未真正播放。
+    // 3. 若这里直接进入 TRACKING，会导致观看埋点、红包倒计时在“未真正播放”时提前启动。
+    //
+    // 真正进入 TRACKING 必须等待播放器 play / retry-success 等真实播放信号。
     if (courseDetail.status === CourseStatusEnum.success) {
-      this.engine.transition(
-        WatchSessionState.TRACKING,
-        WatchSessionEvent.COURSE_CONFIRMED_STREAMING,
-      )
-
-      // 设置状态已确认
       this.engine.confirmStatus()
     }
 

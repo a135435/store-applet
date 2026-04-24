@@ -145,6 +145,7 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
   let hasMarkedWatched = false;
   let hasPersistedCompletion = false;
   let lastKnownPosition = 0;
+  let isConfirmingLivePlaybackFromTimeUpdate = false;
 
   // tick 定时器 ID
   let tickTimerId: ReturnType<typeof globalTimerRegistry.setInterval> | null = null;
@@ -190,6 +191,19 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
   function isPlaybackLikeMode(): boolean {
     if (!courseDetail) return false;
     return courseDetail.playType === 0 || (courseDetail.playType === 1 && courseDetail.hasLivePlayback === 1);
+  }
+
+  async function reportInitIfNeeded(): Promise<void> {
+    if (!courseDetail || !roomConfig) return
+    if (engine.isInitReported()) return
+
+    try {
+      await reporter.reportInit(courseDetail, roomConfig);
+      if (debug) {
+      }
+    } catch (err) {
+      console.error('[useLiveWatchSession] init 上报失败:', err);
+    }
   }
 
   /**
@@ -397,6 +411,13 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
         return;
       }
 
+      // 真直播场景：不要因为单次 play 事件就进入 TRACKING。
+      // 小程序 video + m3u8 在流未真正就绪时，也可能短暂出现 PLAYING / play 事件，
+      // 必须等待后续 timeupdate 作为“真正播起来”的确认信号。
+      if (!isPlaybackLikeMode()) {
+        return;
+      }
+
       // PLAYING 且不在重试中 → 恢复计时
       if (gate.canTrackSignal()) {
         orchestrator.onPlayerPlay();
@@ -469,17 +490,14 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
       return;
     }
 
-    // 初始播放上报（幂等，仅首次播放时上报）
-    if (!engine.isInitReported()) {
-      try {
-        await reporter.reportInit(courseDetail, roomConfig);
-        if (debug) {
-        }
-      } catch (err) {
-        console.error('[useLiveWatchSession] init 上报失败:', err);
-      }
+    // 真直播场景：play 事件可能早于真实出流，不在这里直接启动 TRACKING，
+    // 等待后续 timeupdate 再确认真实播放。
+    if (!isPlaybackLikeMode()) {
+      return;
     }
 
+    // 初始播放上报（幂等，仅首次播放时上报）
+    await reportInitIfNeeded()
     orchestrator.onPlayerPlay();
     markAsWatched();
   }
@@ -518,8 +536,22 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
   function handleTimeUpdate(currentTime?: number): void {
     if (!courseDetail || !roomConfig || !isMemberRoom()) return;
 
-    // 真直播模式跳过，由 Engine 自动计时
-    if (!isPlaybackLikeMode()) return;
+    // 真直播模式：使用 timeupdate 作为“真实播放已建立”的确认信号。
+    if (!isPlaybackLikeMode()) {
+      if (
+        engine.state !== WatchSessionState.TRACKING
+        && gate.canTrackSignal()
+        && !isConfirmingLivePlaybackFromTimeUpdate
+      ) {
+        isConfirmingLivePlaybackFromTimeUpdate = true
+        void reportInitIfNeeded().finally(() => {
+          orchestrator.onPlayerPlay();
+          markAsWatched();
+          isConfirmingLivePlaybackFromTimeUpdate = false
+        })
+      }
+      return;
+    }
 
     // 暂停状态下跳过
     if (engine.state !== WatchSessionState.TRACKING) return;

@@ -37,8 +37,9 @@
     <!-- ✅ 重构：BasePlayer 始终渲染，状态视图作为覆盖层 -->
     <!-- 这样 playerKey 变化时组件会被正确重建 -->
     <view v-else class="course-wrapper" :class="roomStyleClass">
-      <!-- 播放器区域（始终渲染，不受 showStatusView 影响） -->
-      <view class="room-stage__player">
+      <!-- 播放器区域：仅在有播放源时渲染，未开播时 effectivePlaybackUrl 为空，
+           避免 live-player 组件创建后触发 play/waiting/error 事件 -->
+      <view v-if="effectivePlaybackUrl" class="room-stage__player">
         <BasePlayer :key="playerKey" :player-id="playerId" :src="effectivePlaybackUrl" :player-type="resolvedPlayerType"
           :autoplay="true" :muted="false" :controls="false" :show-progress="playerShowProgress" :loop="playerLoop"
           :show-center-play-btn="false" :show-play-btn="false" :show-fullscreen-btn="false"
@@ -49,8 +50,9 @@
       </view>
 
       <!-- ✅ 播放器错误覆盖层（未开始状态下不显示，避免无播放源时报错） -->
-      <PlayerErrorOverlay v-if="!isNotStarted" :visible="showPlayerErrorOverlay" :message="playerErrorMessage"
-        :course-status="courseStatus" :is-auto-retrying="isAutoRetrying" @refresh="handleRefreshPlayer" />
+      <PlayerErrorOverlay v-if="!isNotStarted" :visible="showPlayerErrorOverlay" :mode="playerOverlayMode"
+        :message="playerErrorMessage" :is-auto-retrying="isAutoRetrying"
+        :show-refresh-button="showPlayerRefreshButton" @refresh="handleRefreshPlayer" />
 
       <!-- 状态视图覆盖层（结束/未开始/无权限等） -->
       <!-- 未开始 + 有倒计时：显示封面 + 倒计时条 -->
@@ -76,16 +78,6 @@
         <view class="status-view-content">
           <text class="status-view-title">{{ statusTitle }}</text>
         </view>
-      </view>
-
-      <!-- 虚拟在线人数（仅直播模式 + 配置了虚拟人数范围 + 非未开始状态） -->
-      <view
-        v-if="shouldShowVirtualNumber && !isNotStarted"
-        class="virtual-number-badge"
-      >
-        <text class="virtual-number-badge__icon">&#x1F525;</text>
-        <text class="virtual-number-badge__label">在线人数</text>
-        <text class="virtual-number-badge__count">{{ virtualUserCount }}</text>
       </view>
 
       <AnnouncementWidget />
@@ -159,6 +151,15 @@
         @update:show="showDescPopup = $event" />
 
       <ManagementInformation />
+
+      <!-- 虚拟在线人数（经营信息下方，需考虑状态栏和经营信息高度） -->
+      <view v-if="shouldShowVirtualNumber && !isNotStarted" class="virtual-number-badge"
+        :style="virtualNumberBadgeStyle">
+        <text class="virtual-number-badge__icon">&#x1F525;</text>
+        <text class="virtual-number-badge__label">在线人数</text>
+        <text class="virtual-number-badge__count">{{ virtualUserCount }}</text>
+      </view>
+
       <StorePopup v-if="!isNotStarted && shouldRenderStorePopup" />
       <CouponPopup v-if="!isNotStarted && shouldRenderCouponPopup" />
       <RedPacketPopup v-if="!isNotStarted && shouldRenderRedPacketPopup" />
@@ -232,8 +233,10 @@ const {
   liveCourseDetailReactive,
   courseStatus,
   showPlayerErrorOverlay,
+  playerOverlayMode,
   playerErrorMessage,
   isAutoRetrying,
+  showPlayerRefreshButton,
   handlePlay: onPlayerPlay,
   handlePause: onPlayerPause,
   handleWaiting: onPlayerWaiting,
@@ -310,6 +313,24 @@ const {
   () => liveCourseDetailReactive.minVirtualNum,
   () => liveCourseDetailReactive.maxVirtualNum,
 )
+
+// 虚拟人数定位：状态栏高度 + 经营信息区域高度
+const virtualNumberBadgeStyle = computed(() => {
+  const statusBarHeight = (() => {
+    try {
+      const systemInfo = uni.getSystemInfoSync()
+      return Number(systemInfo.statusBarHeight || systemInfo.safeAreaInsets?.top || 0)
+    }
+    catch {
+      return 0
+    }
+  })()
+  // 经营信息区域：user-card(56px + 12px margin-bottom) + 经营信息按钮(26px, 仅有时显示)
+  const hasManagementInfoEntry = !!(liveCourseDetailReactive.studioOperateInfoId || liveCourseDetailReactive.studioOperateInfoDTO)
+  const managementInfoHeight = 68 + (hasManagementInfoEntry ? 26 : 0)
+  const topOffset = statusBarHeight + managementInfoHeight + 8 // 8px 间距
+  return { top: `${topOffset}px` }
+})
 
 // 页面展示层直接消费房间配置，避免模板中的硬编码把服务端下发开关覆盖掉。
 const isCourseRoomStyle = computed(() => liveRoomConfigReactive.roomStyle === RoomStyleEnum.course)
@@ -861,36 +882,36 @@ function handleMoreAction(type: 'share' | 'desc' | 'activity') {
   line-height: 1.4;
 }
 
-/* 虚拟在线人数胶囊 */
+/* 虚拟在线人数胶囊（fixed 定位，与经营信息组件对齐） */
 .virtual-number-badge {
-  position: absolute;
-  top: 24rpx;
-  left: 20rpx;
-  z-index: 25;
+  position: fixed;
+  left: 0;
+  z-index: 21;
   display: inline-flex;
   align-items: center;
-  height: 44rpx;
-  padding: 0 14rpx;
-  background: rgba(0, 0, 0, 0.6);
-  border-radius: 100rpx;
+  height: 26px;
+  padding: 0 10px;
+  background: rgba(0, 0, 0, 0.3);
+  border-radius: 0 12px 12px 0;
+  box-sizing: border-box;
 
   &__icon {
-    font-size: 22rpx;
-    margin-right: 4rpx;
+    font-size: 13px;
+    margin-right: 3px;
   }
 
   &__label {
-    font-size: 22rpx;
-    color: rgba(255, 255, 255, 0.85);
-    line-height: 44rpx;
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.7);
+    line-height: 26px;
   }
 
   &__count {
-    margin-left: 6rpx;
-    font-size: 22rpx;
+    margin-left: 4px;
+    font-size: 13px;
     font-weight: 600;
-    color: #ffffff;
-    line-height: 44rpx;
+    color: #fff;
+    line-height: 26px;
   }
 }
 </style>

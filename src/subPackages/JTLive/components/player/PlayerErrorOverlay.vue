@@ -4,59 +4,71 @@
  * @Features:
  *   - 显示错误提示文案
  *   - 提供刷新按钮重试播放
- *   - 区分"直播未开始"和"播放错误"两种状态
+ *   - 区分"推流未就绪（轮询中）"和"播放错误"两种状态
+ *   - 推流未就绪时显示等待提示 + 轮询指示器，不显示刷新按钮
  * @Date: 2026-04-17
- * @Version: 1.0.0
+ * @Version: 2.0.0
 -->
 <template>
   <view v-if="visible" class="player-error-overlay">
     <view class="error-content">
-      <!-- 错误提示文案 -->
-      <!-- <view class="error-icon">
-        <text class="icon-text">{{ isLiveNotStarted ? '⏰' : '⚠️' }}</text>
-      </view> -->
-      <view class="error-text">
-        {{ '直播回放正在生成中' }}
-      </view>
-      <view class="error-text">
-        {{ '生成后会自动播放' }}
-      </view>
-      <!-- 自动重试提示（静默重试进行中） -->
-      <!-- <view v-if="isAutoRetrying" class="retry-hint">
-        正在尝试恢复...
-      </view> -->
-      <!-- 刷新按钮（直播未开始时不显示） -->
-      <view class="refresh-btn-wrapper">
+      <!-- 推流未就绪：等待提示 -->
+      <template v-if="mode === 'stream_pending'">
+        <view class="error-text">
+          等待直播流准备就绪...
+        </view>
+        <!-- <view class="retry-hint">
+          正在自动重连中
+        </view> -->
+      </template>
+
+      <!-- <template v-else-if="mode === 'recovering'">
+        <view class="error-text">
+          直播回放正在生成中
+        </view>
+        <view class="error-text">
+          生成后会自动播放
+        </view>
+      </template> -->
+
+      <!-- 播放错误：刷新按钮 -->
+      <template v-else>
+        <view class="error-text">
+          直播回放正在生成中
+        </view>
+        <view class="error-text">
+          生成后会自动播放
+        </view>
+      </template>
+      <view v-if="showRefreshButton" class="refresh-btn-wrapper">
         <button class="refresh-btn" @click="handleRefresh">
           刷新
         </button>
       </view>
-      <!-- 直播未开始提示 -->
-      <!-- <view v-else class="waiting-text">
-        请稍后等待直播开始
-      </view> -->
     </view>
   </view>
 </template>
 
 <script setup lang="ts">
-import { CourseStatusEnum } from '@/subPackages/JTLive/types/course'
-
 interface PlayerErrorOverlayProps {
   /** 显示状态 */
   visible: boolean
+  /** 覆盖层模式 */
+  mode?: 'none' | 'stream_pending' | 'recovering' | 'fatal'
   /** 错误提示文案 */
   message: string
-  /** 课程状态（用于判断是否为直播未开始） */
-  courseStatus?: CourseStatusEnum
   /** 是否正在自动重试中 */
   isAutoRetrying?: boolean
+  /** 是否显示手动刷新按钮 */
+  showRefreshButton?: boolean
 }
 
 const props = withDefaults(defineProps<PlayerErrorOverlayProps>(), {
   visible: false,
-  message: '直播回放正在生成中',
+  mode: 'fatal',
+  message: '直播正在调整中，请稍后',
   isAutoRetrying: false,
+  showRefreshButton: true,
 })
 
 const emit = defineEmits<{
@@ -90,32 +102,30 @@ function handleRefresh() {
   flex-direction: column;
   align-items: center;
   padding: 40rpx;
-}
-
-.error-icon {
-  margin-bottom: 24rpx;
-}
-
-.icon-text {
-  font-size: 80rpx;
+  min-width: 440rpx;
+  max-width: 560rpx;
+  box-sizing: border-box;
+  background: rgba(255, 255, 255, 1);
+  border: 1px solid rgba(255, 255, 255, 1);
+  border-radius: 24rpx;
+  box-shadow: 0 16rpx 48rpx rgba(0, 0, 0, 0.28);
 }
 
 .error-text {
   font-size: 32rpx;
-  color: #fff;
+  color: #1f2937;
   font-weight: 500;
   text-align: center;
-  margin-bottom: 32rpx;
   line-height: 1.5;
 }
 
 .refresh-btn-wrapper {
-  margin-top: 16rpx;
+  margin-top: 32rpx;
 }
 
 .refresh-btn {
-  background-color: #fff;
-  color: #333;
+  background-color: #61a0ff;
+  color: #fff;
   font-size: 28rpx;
   border-radius: 48rpx;
   border: none;
@@ -123,20 +133,13 @@ function handleRefresh() {
 }
 
 .refresh-btn:active {
-  background-color: #f5f5f5;
+  background-color: #374151;
 }
 
 .retry-hint {
   font-size: 24rpx;
-  color: rgba(255, 255, 255, 0.6);
+  color: rgba(31, 41, 55, 0.65);
   text-align: center;
   margin-top: 8rpx;
-}
-
-.waiting-text {
-  font-size: 26rpx;
-  color: rgba(255, 255, 255, 0.7);
-  text-align: center;
-  margin-top: 16rpx;
 }
 </style>

@@ -105,6 +105,14 @@ export enum LiveEvents {
   PLAYBACK_REFRESHED = 'live:playback-refreshed',
   /** 播放器重试 */
   PLAYER_RETRY = 'player:retry',
+  /** 播放器静默自动重试开始 */
+  PLAYER_SILENT_RETRY_START = 'player:silent-retry:start',
+  /** 播放器静默自动重试成功 */
+  PLAYER_SILENT_RETRY_SUCCESS = 'player:silent-retry:success',
+  /** 播放器静默自动重试耗尽 */
+  PLAYER_SILENT_RETRY_EXHAUSTED = 'player:silent-retry:exhausted',
+  /** 播放器错误已对用户可见 */
+  PLAYER_USER_VISIBLE_FATAL = 'player:user-visible-fatal',
 }
 
 // ============================================
@@ -234,6 +242,29 @@ export const LiveCoreEvents = {
 
 export type LiveCoreEventType = typeof LiveCoreEvents[keyof typeof LiveCoreEvents]
 
+export type PlayerSilentRetryPhase = 'recovering' | 'fatal' | 'stream_pending'
+
+export interface PlayerSilentRetryEventPayload {
+  phase: PlayerSilentRetryPhase
+  attempt: number
+  maxAttempts?: number
+  elapsedMs: number
+  platform: string
+  playerKind: 'live-player' | 'video'
+  streamFormat: 'm3u8' | 'flv' | 'other' | 'unknown'
+}
+
+export interface PlayerUserVisibleFatalEventPayload {
+  reason?: string
+  phase?: PlayerSilentRetryPhase
+  attempt?: number
+  maxAttempts?: number
+  elapsedMs?: number
+  platform: string
+  playerKind: 'live-player' | 'video'
+  streamFormat: 'm3u8' | 'flv' | 'other' | 'unknown'
+}
+
 // ============================================
 // 事件数据类型映射
 // ============================================
@@ -260,6 +291,10 @@ export interface LiveCoreEventMap {
   [LiveEvents.PLAYBACK_READY]: { playbackUrl: string, data: any }
   [LiveEvents.PLAYBACK_REFRESHED]: void
   [LiveEvents.PLAYER_RETRY]: { retryCount: number }
+  [LiveEvents.PLAYER_SILENT_RETRY_START]: PlayerSilentRetryEventPayload
+  [LiveEvents.PLAYER_SILENT_RETRY_SUCCESS]: PlayerSilentRetryEventPayload
+  [LiveEvents.PLAYER_SILENT_RETRY_EXHAUSTED]: PlayerSilentRetryEventPayload
+  [LiveEvents.PLAYER_USER_VISIBLE_FATAL]: PlayerUserVisibleFatalEventPayload
 
   // 房间模块事件
   [RoomEvents.USER_KICKED_OUT]: { content: string, reason?: string }
