@@ -190,6 +190,9 @@ export class MessageParser {
       couponId: customData.couponId,
       welfareId: customData.welfareId,
       points: customData.points,
+      // 评论引用字段
+      atReceiver: customData.atReceiver,
+      atContent: customData.atContent,
     }]
   }
 

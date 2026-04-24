@@ -497,6 +497,9 @@ export function useIMConnect() {
       groupMgrId: payload.groupMgrId ?? rawMessage.groupMgrId ?? payload.groupMgrId ?? rawMessage.groupMgrId,
       createTime: String(createTime),
       imCommentId: imCommentId || messageId || undefined,
+      // 评论引用字段
+      atReceiver: payload.atReceiver || rawMessage.atReceiver || undefined,
+      atContent: payload.atContent || rawMessage.atContent || undefined,
       customData: {
         ...(payload.customData || {}),
         ...(rawMessage.customData || {}),

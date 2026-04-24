@@ -198,7 +198,9 @@ const initCourseDetail: JTLiveCourseDetail = {
   completionTime: 0,
   videoEntityId: '',
   videoCode: '',
-  lastPosition: 0
+  lastPosition: 0,
+  minVirtualNum: 0,
+  maxVirtualNum: 0
 };
 
 const liveSystemVarReactive = reactive<JTLiveSystemVar>({ ...initSystemVar });
@@ -808,6 +810,8 @@ export function useLiveBootstrap() {
     liveCourseDetailReactive.videoEntityId = toSafeString(resp.videoEntityId);
     liveCourseDetailReactive.videoCode = `${liveCourseDetailReactive.id}${liveCourseDetailReactive.videoEntityId}`;
     liveCourseDetailReactive.lastPosition = Number(resp.lastPositionSeconds || 0);
+    liveCourseDetailReactive.minVirtualNum = Number(resp.minVirtualNum || 0);
+    liveCourseDetailReactive.maxVirtualNum = Number(resp.maxVirtualNum || 0);
 
     // 商品/优惠券开关（回放期间可选跳过，保持直播时状态）
     if (!options?.skipProductFields) {

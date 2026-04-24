@@ -26,13 +26,8 @@
       <text class="manage-info-text">经营信息</text>
     </view>
   </view>
-  <van-popup
-    v-model:show="isManagementInfoShow"
-    position="bottom"
-    round
-    class="management-info-popup"
-    :close-on-click-overlay="true"
-  >
+  <van-popup v-model:show="isManagementInfoShow" position="bottom" round class="management-info-popup"
+    :close-on-click-overlay="true">
     <view class="management-info-content">
       <view class="management-info-header">
         <text class="management-info-title">经营信息</text>
@@ -45,10 +40,8 @@
         <view v-if="isLoading" style="height: 300px; display: flex; align-items: center; justify-content: center;">
           <van-loading color="#1989fa" />
         </view>
-        <view
-          v-else-if="!managementInfo"
-          style="height: 300px; display: flex; align-items: center; justify-content: center;"
-        >
+        <view v-else-if="!managementInfo"
+          style="height: 300px; display: flex; align-items: center; justify-content: center;">
           <van-empty description="暂无经营信息" :image="FailureImg" image-size="160" />
         </view>
         <template v-else>
@@ -192,7 +185,7 @@ const fullAddress = computed(() => {
 .manager-info-box {
   position: fixed;
   left: 0;
-  z-index: 9;
+  z-index: 21;
   max-width: 300px;
   display: flex;
   flex-direction: column;

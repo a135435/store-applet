@@ -137,6 +137,10 @@ export interface JTLiveCourseDetail {
   lastPosition: number;
   /** 录播伪直播是否达到完播（第二轮回放时跳过自动上下架） */
   courseFirstFinishStatus?: boolean | string;
+  /** 最小虚拟人数（PC端课程设置中配置） */
+  minVirtualNum: number;
+  /** 最大虚拟人数（PC端课程设置中配置） */
+  maxVirtualNum: number;
 }
 
 /**

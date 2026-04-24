@@ -50,7 +50,7 @@
 
       <!-- ✅ 播放器错误覆盖层（未开始状态下不显示，避免无播放源时报错） -->
       <PlayerErrorOverlay v-if="!isNotStarted" :visible="showPlayerErrorOverlay" :message="playerErrorMessage"
-        :course-status="courseStatus" @refresh="handleRefreshPlayer" />
+        :course-status="courseStatus" :is-auto-retrying="isAutoRetrying" @refresh="handleRefreshPlayer" />
 
       <!-- 状态视图覆盖层（结束/未开始/无权限等） -->
       <!-- 未开始 + 有倒计时：显示封面 + 倒计时条 -->
@@ -77,6 +77,17 @@
           <text class="status-view-title">{{ statusTitle }}</text>
         </view>
       </view>
+
+      <!-- 虚拟在线人数（仅直播模式 + 配置了虚拟人数范围 + 非未开始状态） -->
+      <view
+        v-if="shouldShowVirtualNumber && !isNotStarted"
+        class="virtual-number-badge"
+      >
+        <text class="virtual-number-badge__icon">&#x1F525;</text>
+        <text class="virtual-number-badge__label">在线人数</text>
+        <text class="virtual-number-badge__count">{{ virtualUserCount }}</text>
+      </view>
+
       <AnnouncementWidget />
 
       <!-- 未开始状态下隐藏所有底部交互区域（评论、购物车、积分等），仅显示倒计时 -->
@@ -167,7 +178,7 @@
 
 <script setup lang="ts">
 import type { Ref } from 'vue'
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import AnswerResultNotice from '@/subPackages/JTLive/components/answer/AnswerResultNotice/index.vue'
 import QuestionsPopup from '@/subPackages/JTLive/components/answer/QuestionsPopup/index.vue'
 import CourseCheckInPopup from '@/subPackages/JTLive/components/checkin/CourseCheckInPopup/index.vue'
@@ -191,6 +202,7 @@ import GoodsPushPopup from '@/subPackages/JTLive/components/store/GoodsPushPopup
 import RecommendGoodsCard from '@/subPackages/JTLive/components/store/RecommendGoodsCard/index.vue'
 import StorePopup from '@/subPackages/JTLive/components/store/StorePopup/index.vue'
 import { useLiveRoomPageContext } from '@/subPackages/JTLive/pages/index/hooks/useLiveRoomPageContext'
+import { useVirtualNumber } from '@/subPackages/JTLive/hooks/useVirtualNumber'
 import { PlayerType } from '@/subPackages/JTLive/modules/player/types'
 import { RoomStyleEnum } from '@/subPackages/JTLive/types/course'
 import answerIcon from '@/static/images/stream/answerIcon.png'
@@ -221,6 +233,7 @@ const {
   courseStatus,
   showPlayerErrorOverlay,
   playerErrorMessage,
+  isAutoRetrying,
   handlePlay: onPlayerPlay,
   handlePause: onPlayerPause,
   handleWaiting: onPlayerWaiting,
@@ -286,6 +299,18 @@ const isCommentPreviewMode = ref(true)
 const isCommentSending = ref(false)
 const commentSendSuccessToken = ref(0)
 const commentKeyboardHeight = ref(0)
+
+// 虚拟人数
+const {
+  randomUserCount: virtualUserCount,
+  shouldShow: shouldShowVirtualNumber,
+  start: startVirtualNumber,
+  stop: stopVirtualNumber,
+} = useVirtualNumber(
+  () => liveCourseDetailReactive.minVirtualNum,
+  () => liveCourseDetailReactive.maxVirtualNum,
+)
+
 // 页面展示层直接消费房间配置，避免模板中的硬编码把服务端下发开关覆盖掉。
 const isCourseRoomStyle = computed(() => liveRoomConfigReactive.roomStyle === RoomStyleEnum.course)
 const roomStyleClass = computed(() => (isCourseRoomStyle.value ? 'course' : 'stream'))
@@ -415,6 +440,24 @@ const shouldResetUIState = computed(() => {
     || showAnswerResultPopup.value
     || showAnswerRewardPopup.value
     || showRewardPopup.value
+})
+
+// 监听初始化状态，启动/停止虚拟人数定时器
+watch(
+  initStatus,
+  (status) => {
+    if (status === 'success') {
+      startVirtualNumber()
+    }
+    else {
+      stopVirtualNumber()
+    }
+  },
+  { immediate: true },
+)
+
+onBeforeUnmount(() => {
+  stopVirtualNumber()
 })
 
 watch(
@@ -816,5 +859,38 @@ function handleMoreAction(type: 'share' | 'desc' | 'activity') {
   color: #FFFFFF;
   font-weight: 600;
   line-height: 1.4;
+}
+
+/* 虚拟在线人数胶囊 */
+.virtual-number-badge {
+  position: absolute;
+  top: 24rpx;
+  left: 20rpx;
+  z-index: 25;
+  display: inline-flex;
+  align-items: center;
+  height: 44rpx;
+  padding: 0 14rpx;
+  background: rgba(0, 0, 0, 0.6);
+  border-radius: 100rpx;
+
+  &__icon {
+    font-size: 22rpx;
+    margin-right: 4rpx;
+  }
+
+  &__label {
+    font-size: 22rpx;
+    color: rgba(255, 255, 255, 0.85);
+    line-height: 44rpx;
+  }
+
+  &__count {
+    margin-left: 6rpx;
+    font-size: 22rpx;
+    font-weight: 600;
+    color: #ffffff;
+    line-height: 44rpx;
+  }
 }
 </style>

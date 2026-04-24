@@ -120,6 +120,13 @@
                       {{ sanitizeComment(item.comment || '') }}
                     </text>
                   </text>
+                  <!-- 评论引用区块 -->
+                  <view
+                    v-if="getQuoteReceiver(item) && getQuoteContent(item)"
+                    class="atInfo"
+                  >
+                    <text user-select>{{ sanitizeComment(getQuoteReceiver(item)) + '：' + sanitizeComment(getQuoteContent(item)) }}</text>
+                  </view>
                 </view>
               </view>
             </view>
@@ -265,6 +272,16 @@ function previewImage(url: string) {
 
 function isImageComment(item: any) {
   return item?.customData?.contentType === 'image'
+}
+
+/** 获取引用用户昵称（兼容顶层字段和 customData） */
+function getQuoteReceiver(item: any): string {
+  return item?.atReceiver || item?.customData?.atReceiver || ''
+}
+
+/** 获取引用评论内容（兼容顶层字段和 customData） */
+function getQuoteContent(item: any): string {
+  return item?.atContent || item?.customData?.atContent || ''
 }
 
 function maskNickname(name: string, item?: any): string {
@@ -834,6 +851,19 @@ defineExpose({
         font-size: 32rpx;
         color: #ffffff;
         line-height: 44rpx;
+        word-break: break-all;
+        white-space: pre-wrap;
+      }
+
+      .atInfo {
+        margin-top: 6rpx;
+        padding: 4rpx 10rpx;
+        background-color: rgba(82, 82, 82, 0.6);
+        color: #c7c7c7;
+        display: inline-block;
+        border-radius: 8rpx;
+        font-size: 24rpx;
+        line-height: 34rpx;
         word-break: break-all;
         white-space: pre-wrap;
       }

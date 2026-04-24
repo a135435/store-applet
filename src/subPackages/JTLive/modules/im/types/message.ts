@@ -135,6 +135,10 @@ export interface CommentItem {
   groupMgrId?: number | string
   /** 用户角色级别: 0=主播, 1=观众, 2=管理员（兼容旧字段） */
   level?: number
+  /** 被引用的用户昵称 */
+  atReceiver?: string
+  /** 被引用的评论原文内容 */
+  atContent?: string
   /** 自定义数据 */
   customData?: {
     /** 内容类型 */

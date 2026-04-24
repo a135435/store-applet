@@ -586,7 +586,7 @@ const confirm = () => {
 .footerBtn {
     width: 100%;
     box-sizing: border-box;
-    padding: 0px 0px 20rpx 68rpx;
+    padding: 0px 0px 68rpx;
     position: fixed;
     bottom: 0px;
     left: 0px;
