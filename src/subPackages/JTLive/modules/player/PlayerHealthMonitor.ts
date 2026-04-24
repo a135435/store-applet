@@ -60,8 +60,8 @@ export interface SilentRetrySnapshot {
 /** DEGRADED 观察窗口：卡顿/缓冲后等待自恢复的时间 */
 const DEGRADED_OBSERVE_MS = 8000
 
-/** RECOVERING 单次重试间隔 */
-const RECOVERY_RETRY_INTERVAL_MS = 3000
+/** RECOVERING / FATAL 自动静默重试间隔 */
+const RECOVERY_RETRY_INTERVAL_MS = 8000
 
 /** RECOVERING play() 后等待恢复确认窗口 */
 const RECOVERY_CONFIRM_MS = 2000
@@ -69,8 +69,8 @@ const RECOVERY_CONFIRM_MS = 2000
 /** RECOVERING 成功判定窗口（严格：要求当前仍在活跃） */
 const RECOVERY_ACTIVE_MS = 1000
 
-/** RECOVERING 最大重试次数 */
-const RECOVERY_RETRY_MAX = 3
+/** RECOVERING / FATAL 自动静默重试总次数 */
+const RECOVERY_RETRY_MAX = 5
 
 /** STREAM_PENDING 轮询间隔 */
 const STREAM_PENDING_INTERVAL_MS = 5000
@@ -269,6 +269,11 @@ export class PlayerHealthMonitor {
         // 可重试错误：进入恢复
         // 允许在 FATAL 之后被更精确的可恢复分类纠正，避免：
         // watchdog 先把状态推进到 FATAL，随后播放器再上报“其实是流未就绪/可重试”的错误时被永久拦截。
+        // 但一旦致命错误弹层已经真正对用户可见，就不应再被后台错误重新拉回恢复态，
+        // 否则会出现“弹层先消失，随后又重新出现”的闪烁问题。
+        if (this.state.value === HealthState.FATAL && this.fatalOverlayVisible) {
+          return
+        }
         if (isStreamStartPhase) {
           this.transitionTo(HealthState.STREAM_PENDING)
         } else {
@@ -280,6 +285,10 @@ export class PlayerHealthMonitor {
         // 推流未就绪：进入轮询等待
         // 允许覆盖当前 FATAL，避免“先 watchdog 升级 fatal，后收到 manifestLoadError/polling_retry”
         // 时仍停留在 fatal，导致日志与真实策略不一致。
+        // 但如果致命错误弹层已经展示，说明本轮静默恢复已结束，不应被新的后台错误重新打断。
+        if (this.state.value === HealthState.FATAL && this.fatalOverlayVisible) {
+          return
+        }
         this.transitionTo(HealthState.STREAM_PENDING)
         break
 
@@ -541,12 +550,11 @@ export class PlayerHealthMonitor {
 
   private onEnterFatal(): void {
     this.callbacks.onFatalStop()
-    // 进入 FATAL 后先保持静默自动重试；仅在重试彻底耗尽后才展示弹层
-    const preserveStartedAt = this.activeSilentRetry?.phase === 'stream_pending'
-      ? this.activeSilentRetry.startedAt
-      : undefined
-    this.recoveryRetryCount = 0
-    this.startSilentRetry('fatal', RECOVERY_RETRY_MAX, preserveStartedAt)
+    // 进入 FATAL 后复用当前静默重试上下文。
+    // 若此前已在 RECOVERING 中耗尽总次数，则此处直接展示弹层，不再开启第二轮重试。
+    // 若是直接 fatal/force_reload 进入，则仍允许在 FATAL 内执行本轮静默重试。
+    const preserveStartedAt = this.activeSilentRetry?.startedAt
+    this.startSilentRetry('fatal', RECOVERY_RETRY_MAX, preserveStartedAt, this.recoveryRetryCount)
     this.scheduleNextRecoveryRetry()
   }
 
@@ -557,8 +565,8 @@ export class PlayerHealthMonitor {
   private scheduleNextRecoveryRetry(): void {
     if (this.recoveryRetryCount >= RECOVERY_RETRY_MAX) {
       if (this.state.value === HealthState.RECOVERING) {
-        // RECOVERING 重试用尽 → 升级为 FATAL，并继续静默自动重试
-        console.warn('[HealthMonitor] RECOVERING 重试耗尽，升级 FATAL（保持静默自动重试）')
+        // RECOVERING 重试用尽 → 升级为 FATAL，交由 FATAL 阶段决定最终展示
+        console.warn('[HealthMonitor] RECOVERING 重试耗尽，升级 FATAL')
         this.transitionTo(HealthState.FATAL)
         return
       }
@@ -733,10 +741,11 @@ export class PlayerHealthMonitor {
     phase: SilentRetryPhase,
     maxAttempts?: number,
     preserveStartedAt?: number,
+    initialAttempt = 0,
   ): void {
     this.activeSilentRetry = {
       phase,
-      attempt: 0,
+      attempt: initialAttempt,
       maxAttempts,
       startedAt: preserveStartedAt ?? Date.now(),
     }

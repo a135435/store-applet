@@ -204,6 +204,11 @@ const onLoad = () => {
     isCoursePageLoadingFinishRef.value = false;
 };
 
+defineExpose({
+    onLoad,
+    onReast
+});
+
 // 生命周期
 onMounted(() => {
     // 相当于原来的created钩子

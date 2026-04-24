@@ -144,6 +144,7 @@ const emit = defineEmits<{
   (e: 'canplay', event: any): void
   (e: 'loadedmetadata', event: any): void
   (e: 'ready'): void
+  (e: 'showFlvWarningOverlay'): void
 }>()
 
 const { playerBridge } = useLiveRoomPageContext()

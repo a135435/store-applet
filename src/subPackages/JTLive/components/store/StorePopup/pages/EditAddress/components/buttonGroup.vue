@@ -17,7 +17,12 @@
 </template>
 
 <script lang="ts" setup>
-import { computed, defineProps } from 'vue'
+import { computed } from 'vue'
+
+defineEmits<{
+    (e: 'cancel'): void;
+    (e: 'confirm'): void;
+}>()
 
 // 距离底部距离
 const customStyle = computed(() => {

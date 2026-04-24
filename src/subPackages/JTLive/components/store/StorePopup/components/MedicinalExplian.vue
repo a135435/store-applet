@@ -70,9 +70,6 @@ const props = withDefaults(defineProps<{
 }>(), {
     state: () => ({})
 })
-const emits = defineEmits<{
-    (e: 'update:show', val: boolean): void;
-}>()
 const show = ref<boolean>(false)
 const topicalMap = {
     0: "否",

@@ -45,7 +45,7 @@
           :show-center-play-btn="false" :show-play-btn="false" :show-fullscreen-btn="false"
           :initial-time="playerInitialTime" :enable-progress-gesture="playerEnableProgressGesture" object-fit="contain"
           @play="onPlayerPlay" @pause="onPlayerPause" @waiting="onPlayerWaiting" @ended="onPlayerEnded"
-          @timeupdate="onPlayerTimeUpdate" @error="onPlayerError" @statechange="onPlayerStateChange"
+          @timeupdate="onPlayerTimeUpdate" @progress="onPlayerProgress" @error="onPlayerError" @statechange="onPlayerStateChange"
           @loadedmetadata="onPlayerLoadedMetadata" @canplay="onPlayerCanPlay" />
       </view>
 
@@ -80,7 +80,13 @@
         </view>
       </view>
 
-      <AnnouncementWidget />
+      <!--
+        顶部信息条：
+        - 在线人数与公告统一交给 AnnouncementWidget 处理
+        - 有在线人数时，公告自动显示在下一行
+        - 无在线人数时，公告占用在线人数原位置
+      -->
+      <AnnouncementWidget :show-online-badge="shouldShowVirtualNumber && !isNotStarted" :online-count="virtualUserCount" />
 
       <!-- 未开始状态下隐藏所有底部交互区域（评论、购物车、积分等），仅显示倒计时 -->
       <view v-if="!isNotStarted" class="content-wrapper" :class="{ 'content-wrapper--course': isCourseRoomStyle }">
@@ -152,13 +158,6 @@
 
       <ManagementInformation />
 
-      <!-- 虚拟在线人数（经营信息下方，需考虑状态栏和经营信息高度） -->
-      <view v-if="shouldShowVirtualNumber && !isNotStarted" class="virtual-number-badge"
-        :style="virtualNumberBadgeStyle">
-        <text class="virtual-number-badge__icon">&#x1F525;</text>
-        <text class="virtual-number-badge__label">在线人数</text>
-        <text class="virtual-number-badge__count">{{ virtualUserCount }}</text>
-      </view>
 
       <StorePopup v-if="!isNotStarted && shouldRenderStorePopup" />
       <CouponPopup v-if="!isNotStarted && shouldRenderCouponPopup" />
@@ -242,6 +241,7 @@ const {
   handleWaiting: onPlayerWaiting,
   handleEnded: onPlayerEnded,
   handleTimeUpdate: onPlayerTimeUpdate,
+  handleProgress: onPlayerProgress,
   handleError: onPlayerError,
   handleStateChange: onPlayerStateChange,
   handleLoadedMetadata: onPlayerLoadedMetadata,
@@ -313,24 +313,6 @@ const {
   () => liveCourseDetailReactive.minVirtualNum,
   () => liveCourseDetailReactive.maxVirtualNum,
 )
-
-// 虚拟人数定位：状态栏高度 + 经营信息区域高度
-const virtualNumberBadgeStyle = computed(() => {
-  const statusBarHeight = (() => {
-    try {
-      const systemInfo = uni.getSystemInfoSync()
-      return Number(systemInfo.statusBarHeight || systemInfo.safeAreaInsets?.top || 0)
-    }
-    catch {
-      return 0
-    }
-  })()
-  // 经营信息区域：user-card(56px + 12px margin-bottom) + 经营信息按钮(26px, 仅有时显示)
-  const hasManagementInfoEntry = !!(liveCourseDetailReactive.studioOperateInfoId || liveCourseDetailReactive.studioOperateInfoDTO)
-  const managementInfoHeight = 68 + (hasManagementInfoEntry ? 26 : 0)
-  const topOffset = statusBarHeight + managementInfoHeight + 8 // 8px 间距
-  return { top: `${topOffset}px` }
-})
 
 // 页面展示层直接消费房间配置，避免模板中的硬编码把服务端下发开关覆盖掉。
 const isCourseRoomStyle = computed(() => liveRoomConfigReactive.roomStyle === RoomStyleEnum.course)
@@ -882,36 +864,4 @@ function handleMoreAction(type: 'share' | 'desc' | 'activity') {
   line-height: 1.4;
 }
 
-/* 虚拟在线人数胶囊（fixed 定位，与经营信息组件对齐） */
-.virtual-number-badge {
-  position: fixed;
-  left: 0;
-  z-index: 21;
-  display: inline-flex;
-  align-items: center;
-  height: 26px;
-  padding: 0 10px;
-  background: rgba(0, 0, 0, 0.3);
-  border-radius: 0 12px 12px 0;
-  box-sizing: border-box;
-
-  &__icon {
-    font-size: 13px;
-    margin-right: 3px;
-  }
-
-  &__label {
-    font-size: 13px;
-    color: rgba(255, 255, 255, 0.7);
-    line-height: 26px;
-  }
-
-  &__count {
-    margin-left: 4px;
-    font-size: 13px;
-    font-weight: 600;
-    color: #fff;
-    line-height: 26px;
-  }
-}
 </style>

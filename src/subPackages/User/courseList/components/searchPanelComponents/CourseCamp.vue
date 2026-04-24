@@ -30,7 +30,7 @@ const props = defineProps({
         default: () => []
     },
     currentStatusKey: {
-        type: [String, Number, null],
+        type: [String, Number],
         default: ''
     },
     currentStatusName: {
