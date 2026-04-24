@@ -331,8 +331,11 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
   )
 
   const showRedPacketEntry = computed(() => {
-    // 有观看进度才显示入口（未开播/未播放成功时 watchedSeconds=0，不显示）
-    if (watchedSeconds.value <= 0) {
+    // 有观看进度才显示入口。
+    // 这里要消费“本地进度 + 服务端回传进度”的合并值：
+    // - 首次扫码进入直播回放时，本地 watchedSeconds 可能仍为 0
+    // - 但接口已返回 watchTime / 锚点数据，红包入口应立即展示
+    if (currentWatchSeconds.value <= 0) {
       return false
     }
 
@@ -808,8 +811,9 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
       }
 
       // 倒计时未启动时 watchedSeconds=0，remainingSeconds 为初始值 0，
-      // 不应触发自动发放。仅观看进度开始后倒计时正常归零才发放。
-      if (watchedSeconds.value <= 0) {
+      // 不应触发自动发放。这里同样使用合并后的进度值，避免首进回放时
+      // 服务端已有 watchTime，但本地尚未开始 tick 导致奖励链路被错误拦截。
+      if (currentWatchSeconds.value <= 0) {
         return
       }
 

@@ -160,6 +160,14 @@ export function useLiveAnswer(options: UseLiveAnswerOptions) {
     return liveSystemVarReactive.isCanAnswerWhenCompleted ? answerCompletionThreshold.value : 0;
   });
 
+  const currentWatchSeconds = computed(() => {
+    return Math.max(
+      0,
+      Number(watchedSeconds.value || 0),
+      Number(liveCourseDetailReactive.watchSec || 0),
+    );
+  });
+
   const isAnswerCountAvailable = computed(() => {
     if (!hasQuestions.value) {
       return false;
@@ -191,7 +199,7 @@ export function useLiveAnswer(options: UseLiveAnswerOptions) {
       return true;
     }
 
-    return isMediaCompleted.value || watchedSeconds.value >= answerCompletionThreshold.value;
+    return isMediaCompleted.value || currentWatchSeconds.value >= answerCompletionThreshold.value;
   });
 
   const hasMetAnswerTriggerRequirement = computed(() => {
@@ -199,7 +207,7 @@ export function useLiveAnswer(options: UseLiveAnswerOptions) {
       return true;
     }
 
-    return isMediaCompleted.value || watchedSeconds.value >= answerTriggerThreshold.value;
+    return isMediaCompleted.value || currentWatchSeconds.value >= answerTriggerThreshold.value;
   });
 
   const answerDisabledReason = computed(() => {
@@ -236,7 +244,7 @@ export function useLiveAnswer(options: UseLiveAnswerOptions) {
     }
 
     if (!hasMetAnswerWatchRequirement.value) {
-      const remainingSeconds = Math.max(0, answerCompletionThreshold.value - watchedSeconds.value);
+      const remainingSeconds = Math.max(0, answerCompletionThreshold.value - currentWatchSeconds.value);
       return remainingSeconds > 0 ? `需再观看 ${remainingSeconds} 秒后才能提交` : '需完成观看后才能提交';
     }
 

@@ -90,8 +90,8 @@ import { formatTimeToCommentDisplay } from "@/utils/S/dateUtils";
 import { RoleTypeEnum } from "@/enum/S/role";
 import { useExamDetail } from "@/hooks/S/useExamDeatil";
 import { isArray } from "@/utils/isUtils";
-const props = defineProps()
-const emits = defineEmits()
+const props = defineProps<CommentProps>()
+const emits = defineEmits<CommentEmits>()
 const {courseDetailReactive} = useExamDetail()
 const userStore = useUserStore()
 const actionSheetShowRef = ref(false)

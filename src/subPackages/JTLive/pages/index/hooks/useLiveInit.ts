@@ -566,14 +566,14 @@ export function useLiveInit() {
       }
 
       // ==================== 未开播特殊处理 ====================
-      // courseNotStreaming（未开播）不需要播放器、IM、业务数据，仅等待开播。
+      // courseNotStreaming（未开播）和 FECountDown（前端倒计时）不需要播放器、IM、业务数据，仅等待开播。
       // 注意：必须在 mediaSrc 检查之前，因为会员的 mediaSrc 此时为空。
-      if (detail.status === CourseStatusEnum.courseNotStreaming) {
+      if (detail.status === CourseStatusEnum.courseNotStreaming
+        || detail.status === CourseStatusEnum.FECountDown) {
         courseStatus.value = detail.status;
-        // mediaSrc 可能为空（会员角色），有源时才初始化播放器
-        if (detail.mediaSrc) {
-          initPlayer(detail.mediaSrc);
-        }
+        // 未开播状态不初始化播放器：主播尚未推流，播放器会因无法拉流而触发
+        // waiting → error → 自动重试的死循环。播放器由 handleCountdownFinished()
+        // 在课程状态变为 success 后按完整链路初始化。
         startCourseEndTimer();
         initStatus.value = 'success';
         return info;

@@ -57,8 +57,8 @@ import { nextTick } from "vue";
 import { useExamDetail } from "@/hooks/S/useExamDeatil";
 const userStore = useUserStore()
 const {courseDetailReactive} = useExamDetail()
-const props = defineProps()
-const emits = defineEmits()
+const props = defineProps<CommentProps>()
+const emits = defineEmits<CommentEmits>()
 const commentWrapperRef = ref(null)
 const actionSheetShowRef = ref(false)
 const scrollTopRef = ref(0)

@@ -119,9 +119,17 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
     return Math.max(0, Math.ceil(liveCourseDetailReactive.duration * (liveRoomConfigReactive.periodPercent / 100)))
   })
 
+  const currentWatchSeconds = computed(() => {
+    return Math.max(
+      0,
+      Number(watchedSeconds.value || 0),
+      Number(liveCourseDetailReactive.watchSec || 0),
+    )
+  })
+
   // 逻辑计算值：用于判断完播条件和定时器启动
   const remainingCompletionSeconds = computed(() => {
-    return Math.max(0, completionThreshold.value - Number(watchedSeconds.value || 0))
+    return Math.max(0, completionThreshold.value - currentWatchSeconds.value)
   })
 
   // 暂停时保存的剩余秒数，恢复时优先使用，避免倒计时从更早时间重启
@@ -224,8 +232,10 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
   })
 
   const showRewardEntry = computed(() => {
-    // 有观看进度才显示入口（未开播/未播放成功时 watchedSeconds=0，不显示）
-    if (watchedSeconds.value <= 0) {
+    // 有观看进度才显示入口。
+    // 这里统一消费“本地 watchedSeconds + 课程详情恢复的 watchSec”，避免
+    // 首次进入回放时本地进度尚未回灌、但服务端已恢复历史进度时入口短暂不显示。
+    if (currentWatchSeconds.value <= 0) {
       return false
     }
 
