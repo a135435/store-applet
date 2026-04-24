@@ -142,6 +142,7 @@ export function useLiveInit() {
     pauseForPageHide: pauseWatchSessionForPageHide,
     resumeForPageShow: resumeWatchSessionForPageShow,
     onPlayerError: handlePlayerErrorForWatchSession,
+    pauseForPlaybackInterruption: pauseWatchSessionForPlaybackInterruption,
     onPlayerRetrySuccess: handlePlayerRetrySuccessForWatchSession,
     prepareRetry: prepareRetryForWatchSession
   } = useLiveWatchSession({
@@ -1074,6 +1075,7 @@ export function useLiveInit() {
     sendComment,
     flushWatchSession,
     handlePlayerErrorForWatchSession,
+    pauseWatchSessionForPlaybackInterruption,
     handlePlayerRetrySuccessForWatchSession,
     prepareRetryForWatchSession, // ✅ 新增：准备重试（预确认状态）
     playerBridge,

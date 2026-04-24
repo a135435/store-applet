@@ -174,6 +174,28 @@ export interface ErrorContext {
  * @returns 错误处理工具集合
  */
 export function usePlayerErrorHandler(options: UsePlayerErrorHandlerOptions) {
+  /**
+   * 播放活跃保护窗口。
+   *
+   * @description
+   * 在播放器刚刚确认活跃的一小段时间内，网络抖动、HLS/原生内核的瞬态错误
+   * 更可能是“误报”而不是真正的播放失败。此时优先降级为 IGNORE，仅进入观察期，
+   * 避免误触发自动重试、重建播放器或用户可见错误弹层。
+   */
+  const PLAYBACK_ACTIVE_PROTECTION_MS = 8000
+
+  function isUnderPlaybackActiveProtection(context?: ErrorContext): boolean {
+    if (!context?.isPlaybackActive) {
+      return false
+    }
+
+    if (context.timeSinceLastSignal >= PLAYBACK_ACTIVE_PROTECTION_MS) {
+      return false
+    }
+
+    return context.runtimeProfile?.falseErrorWhilePlayingLikely ?? true
+  }
+
   // ============================================
   // 1. 错误分类器
   // ============================================
@@ -248,6 +270,8 @@ export function usePlayerErrorHandler(options: UsePlayerErrorHandlerOptions) {
    * @returns 错误处理策略
    */
   function classifyError(error: PlayerError, context?: ErrorContext): ErrorHandlingStrategy {
+    const playbackProtected = isUnderPlaybackActiveProtection(context)
+
     // 1. 检查正常错误（自动恢复，最高优先级）
     if (isNormalError(error)) {
       return ErrorHandlingStrategy.IGNORE
@@ -261,6 +285,11 @@ export function usePlayerErrorHandler(options: UsePlayerErrorHandlerOptions) {
     // 3. 通用网络错误降级
     // 直播中 HTTP 超时、连接重置等 networkError 本质上可重试
     if (isGenericNetworkError(error)) {
+      // 播放活跃时优先进入观察期，避免网络抖动误触发重试/重建
+      if (playbackProtected) {
+        console.warn('[PlayerErrorHandler] 播放活跃保护: network error 降级为 IGNORE')
+        return ErrorHandlingStrategy.IGNORE
+      }
       // 推流开始阶段 → 轮询重试
       if (context?.isStreamStartPhase) {
         return ErrorHandlingStrategy.POLLING_RETRY
@@ -270,23 +299,19 @@ export function usePlayerErrorHandler(options: UsePlayerErrorHandlerOptions) {
     }
 
     // 4. 播放中保护：正在播放时的瞬态错误降级
-    if (
-      context?.isPlaybackActive
-      && context.timeSinceLastSignal < 5000
-      && (context.runtimeProfile?.falseErrorWhilePlayingLikely ?? true)
-    ) {
-      // 强制刷新错误降级为普通重试（播放器可能自行恢复）
+    if (playbackProtected) {
+      // 强制刷新错误降级为忽略观察（播放器大概率仍在正常播）
       if (isForceReloadError(error)) {
-        console.warn('[PlayerErrorHandler] 播放中感知: FORCE_RELOAD 降级为 RETRY')
-        return ErrorHandlingStrategy.RETRY
+        console.warn('[PlayerErrorHandler] 播放活跃保护: FORCE_RELOAD 降级为 IGNORE')
+        return ErrorHandlingStrategy.IGNORE
       }
-      // 致命错误降级为重试（解码/格式错误除外）
+      // 致命错误降级为忽略观察（解码/格式错误除外）
       if (isFatalErrorLocal(error)) {
         const msg = String(error.errMsg || error.message || '').toLowerCase()
         const isDecodeOrFormat = msg.includes('decodeerror') || msg.includes('formaterror')
         if (!isDecodeOrFormat) {
-          console.warn('[PlayerErrorHandler] 播放中感知: FATAL 降级为 RETRY')
-          return ErrorHandlingStrategy.RETRY
+          console.warn('[PlayerErrorHandler] 播放活跃保护: FATAL 降级为 IGNORE')
+          return ErrorHandlingStrategy.IGNORE
         }
       }
     }

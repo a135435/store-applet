@@ -66,6 +66,15 @@ interface UseLiveRoomUIOptions {
   handlePlayerPause: () => void
   handlePlayerEnded: () => void
   handlePlayerTimeUpdate: (currentTime?: number) => void
+  /**
+   * 是否允许将本次 timeupdate 继续下传到业务层。
+   *
+   * @description
+   * 页面层会基于统一的“稳定正常播放”判断决定：
+   * - 仅更新 UI / playerStore 状态
+   * - 还是把 timeupdate 作为“业务恢复信号”继续传递给观看计时与奖励链路。
+   */
+  shouldHandlePlayerTimeUpdate?: (currentTime?: number) => boolean
   /** 倒计时归零回调（由 useLiveInit 提供） */
   onCountdownFinished?: () => Promise<void>
 }
@@ -82,6 +91,7 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
     handlePlayerPause,
     handlePlayerEnded,
     handlePlayerTimeUpdate,
+    shouldHandlePlayerTimeUpdate,
   } = options
 
   const playerStore = usePlayerStore()
@@ -507,6 +517,29 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
 
   function handleTimeUpdate(event: any) {
     const currentTime = Number(event?.detail?.currentTime || event?.currentTime || 0)
+    const previousPlayState = playerStore.playState
+
+    // timeupdate 是最强的“真实在播”信号之一：
+    // - 尤其是 mp-weixin video + m3u8 直播恢复场景，组件可能已经开始持续派发 timeupdate，
+    //   但 play/statechange(2007/2008) 事件仍然滞后，导致播放器状态长期卡在 LOADING。
+    // - 这会进一步让上层恢复确认逻辑误判“尚未恢复”，最终把已经播起来的流继续重试到耗尽。
+    //
+    // 因此这里在收到 timeupdate 时，将 LOADING/PAUSED 等非终态统一拉回 PLAYING。
+    // 终态 ENDED 不改写，避免结束后残留事件污染状态。
+    if (previousPlayState !== PlayerStatus.PLAYING && previousPlayState !== PlayerStatus.ENDED) {
+      console.log('[useLiveRoomUI] timeupdate 纠正播放状态为 PLAYING', {
+        previousPlayState,
+        currentTime,
+      })
+      playerStore.updatePlayState(PlayerStatus.PLAYING)
+    }
+
+    // timeupdate 先统一完成 UI 层状态纠偏，再由页面层决定这次信号
+    // 是否已经足够稳定，可以继续驱动观看时长/奖励恢复。
+    if (shouldHandlePlayerTimeUpdate?.(currentTime) === false) {
+      return
+    }
+
     handlePlayerTimeUpdate(currentTime)
   }
 

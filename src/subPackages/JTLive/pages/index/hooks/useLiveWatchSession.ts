@@ -647,6 +647,25 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
   }
 
   /**
+   * 播放链路进入“非正常播放但仍可能自恢复”的阶段时，静默暂停观看计时。
+   *
+   * @description
+   * 与 onPlayerError 的区别：
+   * 1. 不要求错误已经被分类为 fatal / force_reload。
+   * 2. 仅将 Engine 从 TRACKING 拉回 PAUSED，避免恢复链路期间继续累计观看时长。
+   * 3. 不清空课程状态确认，后续真实播放信号（play / timeupdate）可直接自动恢复计时。
+   *
+   * 适用场景：
+   * - HealthMonitor 进入 RECOVERING / STREAM_PENDING
+   * - 页面层基于统一“是否正常播放”判定确认当前不应继续计时
+   */
+  function pauseForPlaybackInterruption(): void {
+    if (!courseDetail || !roomConfig || !isMemberRoom()) return;
+
+    orchestrator.onPlayerPause();
+  }
+
+  /**
    * 准备重试（预确认状态）
    *
    * @description
@@ -826,6 +845,7 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
 
     // 播放器错误/重试
     onPlayerError,
+    pauseForPlaybackInterruption,
     prepareRetry, // ✅ 新增：准备重试（预确认状态）
     onPlayerRetrySuccess,
 

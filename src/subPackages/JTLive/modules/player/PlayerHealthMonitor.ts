@@ -73,7 +73,10 @@ const RECOVERY_ACTIVE_MS = 1000
 const RECOVERY_RETRY_MAX = 5
 
 /** STREAM_PENDING 轮询间隔 */
-const STREAM_PENDING_INTERVAL_MS = 5000
+const STREAM_PENDING_INTERVAL_MS = 3000
+
+/** STREAM_PENDING 首次轮询延迟：首播未就绪场景优先尽快再试一次 */
+const STREAM_PENDING_INITIAL_RETRY_MS = 1000
 
 /** STREAM_PENDING 轮询间隔上限（指数退避） */
 const STREAM_PENDING_INTERVAL_MAX_MS = 30000
@@ -83,6 +86,9 @@ const STREAM_PENDING_MAX_DURATION_MS = 300000
 
 /** HEALTHY 状态下健康哨兵窗口（滑动窗口） */
 const HEALTH_WATCHDOG_MS = 5000
+
+/** 从故障恢复到 HEALTHY 后，需要持续稳定多长时间才重置重试预算 */
+const HEALTHY_STABLE_RESET_MS = 15000
 
 // ============================================
 // 回调接口
@@ -145,6 +151,7 @@ export class PlayerHealthMonitor {
   private recoveryWaitResolve: (() => void) | null = null
   private streamPendingTimer: ReturnType<typeof setTimeout> | null = null
   private watchdogTimer: ReturnType<typeof setTimeout> | null = null
+  private healthyStableTimer: ReturnType<typeof setTimeout> | null = null
 
   // ---------- 计数器 ----------
   private recoveryRetryCount = 0
@@ -195,8 +202,13 @@ export class PlayerHealthMonitor {
         break
 
       case HealthState.DEGRADED:
-        // 观察期内恢复 → 直接回健康态
-        this.transitionTo(HealthState.HEALTHY)
+        // 观察期内收到单个弱信号并不等于“已经稳定恢复”。
+        // 尤其是 mp-weixin video + m3u8 直播场景，错误后可能只抖出一次 timeupdate，
+        // 随后又立刻断流；若这里直接回 HEALTHY，会让上层过早恢复计时/奖励，
+        // 然后再被 watchdog 打回 DEGRADED，形成“恢复又回退”的抖动。
+        if (this.isPlaybackConfirmed(RECOVERY_ACTIVE_MS)) {
+          this.transitionTo(HealthState.HEALTHY)
+        }
         break
 
       case HealthState.RECOVERING:
@@ -207,8 +219,10 @@ export class PlayerHealthMonitor {
         break
 
       case HealthState.STREAM_PENDING:
-        // 推流轮询期间收到信号 + 确认活跃 → 恢复
-        if (this.isPlaybackConfirmed(RECOVERY_ACTIVE_MS)) {
+        // 推流轮询阶段必须拿到更强的真实播放信号才算恢复。
+        // play/canplay 在 m3u8 首播场景下可能只是播放器重建后的早到事件，
+        // 若在这里直接转为 HEALTHY，会被后续 watchdog 再次打回 DEGRADED/RECOVERING。
+        if (signal === 'timeupdate' && this.isPlaybackConfirmed(RECOVERY_ACTIVE_MS)) {
           this.transitionTo(HealthState.HEALTHY)
         }
         break
@@ -501,11 +515,11 @@ export class PlayerHealthMonitor {
   }
 
   private onEnterHealthy(_fromState: HealthState): void {
-    this.recoveryRetryCount = 0
     this.streamPendingRetryCount = 0
     this.streamPendingInterval = STREAM_PENDING_INTERVAL_MS
     this.fatalOverlayVisible = false
     this.reportSilentRetrySuccess(_fromState)
+    this.scheduleHealthyBudgetReset(_fromState)
     // 启动健康哨兵（滑动窗口）
     this.restartWatchdog()
   }
@@ -518,10 +532,14 @@ export class PlayerHealthMonitor {
       () => {
         this.degradedObserveTimer = null
         if (this.state.value !== HealthState.DEGRADED) return
-        // 观察期内是否有播放信号
-        if (this.lastSignalTime > observeStartAt || this.isPlaybackConfirmed(3000)) {
+        // 观察期结束时仍然只认“已确认恢复”，不再因为单次弱信号直接回健康态。
+        // 这样可以避免恢复期内的瞬态 timeupdate 把状态误抬回 HEALTHY。
+        if (this.isPlaybackConfirmed(3000)) {
           this.transitionTo(HealthState.HEALTHY)
           return
+        }
+        if (this.lastSignalTime > observeStartAt) {
+          console.warn('[HealthMonitor] DEGRADED 观察期内仅收到弱信号，继续进入 RECOVERING')
         }
         // 观察超时 → 进入恢复
         console.warn('[HealthMonitor] DEGRADED 观察超时，进入 RECOVERING')
@@ -533,8 +551,7 @@ export class PlayerHealthMonitor {
   }
 
   private onEnterRecovering(): void {
-    this.recoveryRetryCount = 0
-    this.startSilentRetry('recovering', RECOVERY_RETRY_MAX)
+    this.startSilentRetry('recovering', RECOVERY_RETRY_MAX, undefined, this.recoveryRetryCount)
     this.callbacks.onShowRecovery()
     this.scheduleNextRecoveryRetry()
   }
@@ -545,7 +562,7 @@ export class PlayerHealthMonitor {
     this.streamPendingInterval = STREAM_PENDING_INTERVAL_MS
     this.startSilentRetry('stream_pending')
     this.callbacks.onShowStreamPending()
-    this.scheduleNextStreamPendingRetry()
+    this.scheduleNextStreamPendingRetry(STREAM_PENDING_INITIAL_RETRY_MS)
   }
 
   private onEnterFatal(): void {
@@ -595,6 +612,14 @@ export class PlayerHealthMonitor {
         try {
           await this.callbacks.onRetryPlay()
 
+          // onRetryPlay 期间状态可能已被新的播放信号改写为 HEALTHY/IDLE。
+          // 旧的静默重试回调此时必须直接退出，避免恢复成功后继续挂 recoveryConfirmTimer
+          // 或安排下一轮重试，造成“已恢复后仍继续 _retry 请求”的残留竞态。
+          const stateAfterRetryInvoke = this.state.value
+          if (stateAfterRetryInvoke !== HealthState.RECOVERING && stateAfterRetryInvoke !== HealthState.FATAL) {
+            return
+          }
+
           // play() 后等待恢复确认
           await new Promise<void>((resolve) => {
             this.recoveryWaitResolve = resolve
@@ -607,6 +632,14 @@ export class PlayerHealthMonitor {
           })
 
           if (this.isDestroyed) return
+
+          // 可能是 exitState(clearRecoveryTimers) 主动 resolve 了上面的等待。
+          // 若此时状态已经离开 RECOVERING/FATAL，说明新一轮播放事实已经接管，
+          // 旧回调不能再继续调度后续重试。
+          const stateAfterConfirmWait = this.state.value
+          if (stateAfterConfirmWait !== HealthState.RECOVERING && stateAfterConfirmWait !== HealthState.FATAL) {
+            return
+          }
 
           // 确认是否真正恢复
           if (this.isPlaybackConfirmed(RECOVERY_ACTIVE_MS)) {
@@ -631,7 +664,7 @@ export class PlayerHealthMonitor {
   // STREAM_PENDING：轮询等待推流
   // ============================================
 
-  private scheduleNextStreamPendingRetry(): void {
+  private scheduleNextStreamPendingRetry(delayOverrideMs?: number): void {
     const elapsed = Date.now() - this.streamPendingStartTime
     if (elapsed >= STREAM_PENDING_MAX_DURATION_MS) {
       console.warn('[HealthMonitor] STREAM_PENDING 超时（5分钟），升级 FATAL')
@@ -660,6 +693,12 @@ export class PlayerHealthMonitor {
           // play() 失败不中断轮询
         }
 
+        // STREAM_PENDING 轮询期间也可能已被新的播放信号切回 HEALTHY。
+        // 这里需要在安排下一轮轮询前再次确认当前状态，避免恢复成功后旧轮询残留。
+        if (this.state.value !== HealthState.STREAM_PENDING) {
+          return
+        }
+
         // 指数退避
         this.streamPendingInterval = Math.min(
           this.streamPendingInterval * 1.5,
@@ -668,7 +707,7 @@ export class PlayerHealthMonitor {
 
         this.scheduleNextStreamPendingRetry()
       },
-      this.streamPendingInterval,
+      delayOverrideMs ?? this.streamPendingInterval,
       'HealthMonitor-StreamPending',
     )
   }
@@ -718,6 +757,7 @@ export class PlayerHealthMonitor {
         this.clearStreamPendingTimer()
         break
       case HealthState.HEALTHY:
+        this.clearHealthyStableTimer()
         this.clearWatchdog()
         break
     }
@@ -727,7 +767,34 @@ export class PlayerHealthMonitor {
     this.clearDegradedTimer()
     this.clearRecoveryTimers()
     this.clearStreamPendingTimer()
+    this.clearHealthyStableTimer()
     this.clearWatchdog()
+  }
+
+  private scheduleHealthyBudgetReset(fromState: HealthState): void {
+    this.clearHealthyStableTimer()
+
+    // 初始进入健康态、手动刷新后重建成功、或推流等待成功恢复时，直接清空重试预算。
+    if (
+      fromState === HealthState.IDLE
+      || fromState === HealthState.STREAM_PENDING
+    ) {
+      this.recoveryRetryCount = 0
+      return
+    }
+
+    // 从 RECOVERING / FATAL / DEGRADED 短暂恢复到健康态时，先保留累计重试次数。
+    // 只有真正稳定一段时间后才重置，避免 “recovering → healthy → degraded” 循环中永远不弹错。
+    this.healthyStableTimer = globalTimerRegistry.setTimeout(
+      TimerNamespace.PLAYER,
+      () => {
+        this.healthyStableTimer = null
+        if (this.isDestroyed || this.state.value !== HealthState.HEALTHY) return
+        this.recoveryRetryCount = 0
+      },
+      HEALTHY_STABLE_RESET_MS,
+      'HealthMonitor-HealthyStableReset',
+    )
   }
 
   private revealFatalOverlay(): void {
@@ -820,6 +887,13 @@ export class PlayerHealthMonitor {
     if (this.watchdogTimer) {
       globalTimerRegistry.clearTimeout(this.watchdogTimer)
       this.watchdogTimer = null
+    }
+  }
+
+  private clearHealthyStableTimer(): void {
+    if (this.healthyStableTimer) {
+      globalTimerRegistry.clearTimeout(this.healthyStableTimer)
+      this.healthyStableTimer = null
     }
   }
 }
