@@ -32,6 +32,7 @@ import { globalTimerRegistry, TimerNamespace } from '@/subPackages/JTLive/core/u
  * - DEGRADED:       短暂卡顿/缓冲（观察期，等待自恢复）
  * - RECOVERING:     自动恢复中（重试 play）
  * - STREAM_PENDING: 推流未就绪（轮询等待中）
+ * - VIDEO_STALLED:  ✅ v2.0.0 新增：画面停滞（声音继续但画面卡住）
  * - FATAL:          不可恢复（显示错误弹窗）
  */
 export enum HealthState {
@@ -40,6 +41,7 @@ export enum HealthState {
   DEGRADED = 'degraded',
   RECOVERING = 'recovering',
   STREAM_PENDING = 'stream_pending',
+  VIDEO_STALLED = 'video_stalled', // ✅ v2.0.0 新增：画面停滞状态
   FATAL = 'fatal',
 }
 
@@ -90,10 +92,16 @@ const STREAM_PENDING_MAX_DURATION_MS = 300000
 /** HEALTHY 状态下健康哨兵窗口（滑动窗口） */
 const HEALTH_WATCHDOG_MS = 5000
 
+/** 播放信号检查的 grace 时间（真机环境下额外缓冲） */
+const PLAYBACK_SIGNAL_GRACE_MS = 3000
+
 const MAX_DEGRADED_RECOVERY_DEFERRALS = 2
 
 /** 从故障恢复到 HEALTHY 后，需要持续稳定多长时间才重置重试预算 */
 const HEALTHY_STABLE_RESET_MS = 15000
+
+/** ✅ v2.0.0 新增：VIDEO_STALLED 画面停滞超时（声音继续但画面卡住） */
+const VIDEO_STALLED_TIMEOUT_MS = 5000
 
 // ============================================
 // 回调接口
@@ -135,6 +143,8 @@ export interface HealthMonitorCallbacks {
   shouldDeferRecovery?: () => boolean
   /** 静默重试阶段开始 */
   onSilentRetryStart?: (snapshot: SilentRetrySnapshot) => void
+  /** 静默重试实际发起尝试 */
+  onSilentRetryAttempt?: (snapshot: SilentRetrySnapshot) => void
   /** 静默重试恢复成功 */
   onSilentRetrySuccess?: (snapshot: SilentRetrySnapshot) => void
   /** 静默重试彻底耗尽 */
@@ -185,6 +195,14 @@ export class PlayerHealthMonitor {
   private fatalOverlayVisible = false
   /** 当前静默重试上下文 */
   private activeSilentRetry: Omit<SilentRetrySnapshot, 'elapsedMs'> | null = null
+
+  // ✅ v2.0.0 新增：画面停滞追踪
+  /** 上次 timeupdate 的播放时间（用于检测画面停滞） */
+  private lastCurrentTime = -1
+  /** 画面停滞开始时间 */
+  private videoStalledStartTime = 0
+  /** 画面停滞定时器 */
+  private videoStalledTimer: ReturnType<typeof setTimeout> | null = null
 
   constructor(callbacks: HealthMonitorCallbacks) {
     this.callbacks = callbacks
@@ -255,6 +273,13 @@ export class PlayerHealthMonitor {
         }
         break
 
+      case HealthState.VIDEO_STALLED:
+        // ✅ v2.0.0 新增：画面停滞状态下的恢复
+        if (signal === 'timeupdate' && this.canRecoverByTimeupdate()) {
+          this.transitionTo(HealthState.HEALTHY)
+        }
+        break
+
       case HealthState.HEALTHY:
         // 重置健康哨兵（滑动窗口）
         this.restartWatchdog()
@@ -279,6 +304,69 @@ export class PlayerHealthMonitor {
     if (this.isDestroyed) return
     if (this.state.value === HealthState.HEALTHY) {
       this.transitionTo(HealthState.DEGRADED)
+    }
+  }
+
+  /**
+   * ✅ v2.0.0 新增：带播放时间的 timeupdate 入口
+   *
+   * @description
+   * 检测画面停滞情况（声音继续但画面卡住）。
+   * 当 currentTime 连续多次不变时，进入 VIDEO_STALLED 状态。
+   *
+   * @param currentTime - 当前播放时间（秒）
+   */
+  onTimeUpdateWithCurrentTime(currentTime: number): void {
+    if (this.isDestroyed) return
+
+    // 仅在 HEALTHY 状态下检测画面停滞
+    if (this.state.value !== HealthState.HEALTHY) {
+      // 其他状态下重置追踪
+      this.lastCurrentTime = currentTime
+      this.clearVideoStalledTimer()
+      return
+    }
+
+    // 检测 currentTime 是否变化
+    const currentTimeChanged = currentTime !== this.lastCurrentTime
+    this.lastCurrentTime = currentTime
+
+    if (currentTimeChanged) {
+      // currentTime 变化：画面正常推进，重置停滞追踪
+      this.clearVideoStalledTimer()
+      this.videoStalledStartTime = 0
+    } else {
+      // currentTime 不变：画面可能停滞
+      if (this.videoStalledStartTime === 0) {
+        // 开始追踪停滞
+        this.videoStalledStartTime = Date.now()
+        this.scheduleVideoStalledTimeout()
+      }
+      // 已在追踪中，不重复调度
+    }
+  }
+
+  /**
+   * ✅ v2.0.0 新增：调度画面停滞超时
+   */
+  private scheduleVideoStalledTimeout(): void {
+    this.clearVideoStalledTimer()
+    this.videoStalledTimer = setTimeout(() => {
+      if (this.state.value === HealthState.HEALTHY && this.videoStalledStartTime > 0) {
+        // 停滞超时：进入 VIDEO_STALLED 状态
+        console.warn('[HealthMonitor] 画面停滞超时，进入 VIDEO_STALLED 状态')
+        this.transitionTo(HealthState.VIDEO_STALLED)
+      }
+    }, VIDEO_STALLED_TIMEOUT_MS)
+  }
+
+  /**
+   * ✅ v2.0.0 新增：清理画面停滞定时器
+   */
+  private clearVideoStalledTimer(): void {
+    if (this.videoStalledTimer) {
+      clearTimeout(this.videoStalledTimer)
+      this.videoStalledTimer = null
     }
   }
 
@@ -372,6 +460,7 @@ export class PlayerHealthMonitor {
       case HealthState.DEGRADED:
       case HealthState.RECOVERING:
       case HealthState.STREAM_PENDING:
+      case HealthState.VIDEO_STALLED: // ✅ v2.0.0 新增：画面停滞状态也可以恢复
       case HealthState.FATAL:
         this.transitionTo(HealthState.HEALTHY)
         break
@@ -492,6 +581,10 @@ export class PlayerHealthMonitor {
       case HealthState.STREAM_PENDING:
         this.onEnterStreamPending()
         break
+      case HealthState.VIDEO_STALLED:
+        // ✅ v2.0.0 新增：画面停滞状态
+        this.onEnterVideoStalled()
+        break
       case HealthState.FATAL:
         this.onEnterFatal()
         break
@@ -524,6 +617,11 @@ export class PlayerHealthMonitor {
         break
       case HealthState.STREAM_PENDING:
         this.callbacks.onHideStreamPending()
+        break
+      case HealthState.VIDEO_STALLED:
+        // ✅ v2.0.0 新增：离开画面停滞状态时清理定时器
+        this.clearVideoStalledTimer()
+        this.callbacks.onHideRecovery()
         break
     }
   }
@@ -630,6 +728,23 @@ export class PlayerHealthMonitor {
     this.scheduleNextStreamPendingRetry(STREAM_PENDING_INITIAL_RETRY_MS)
   }
 
+  /**
+   * ✅ v2.0.0 新增：进入画面停滞状态
+   *
+   * @description
+   * 当 currentTime 连续不变超过 VIDEO_STALLED_TIMEOUT_MS 时进入此状态。
+   * 场景：声音继续播放但画面卡住（常见于网络波动/解码问题）。
+   * 行为：显示恢复中提示，启动自动重试机制。
+   */
+  private onEnterVideoStalled(): void {
+    this.degradedRecoveryDeferralCount = 0
+    this.videoStalledStartTime = 0 // 重置追踪时间
+    // 复用 RECOVERING 的重试机制
+    this.startSilentRetry('recovering', RECOVERY_RETRY_MAX, undefined, this.recoveryRetryCount)
+    this.callbacks.onShowRecovery()
+    this.scheduleNextRecoveryRetry()
+  }
+
   private onEnterFatal(): void {
     this.degradedRecoveryDeferralCount = 0
     this.callbacks.onFatalStop()
@@ -673,6 +788,7 @@ export class PlayerHealthMonitor {
         if (this.activeSilentRetry) {
           this.activeSilentRetry.attempt = this.recoveryRetryCount
         }
+        this.callbacks.onSilentRetryAttempt?.(this.getSilentRetrySnapshot())
         console.log(`[HealthMonitor] 自动静默重试 (${this.recoveryRetryCount}/${RECOVERY_RETRY_MAX})`)
 
         try {
@@ -803,8 +919,9 @@ export class PlayerHealthMonitor {
     // - 导致误判"无播放信号"进入 DEGRADED
     //
     // 解决方案：使用 callbacks.getWatchdogDelay 获取完整的延迟时间（含 grace）
+    // 若外部未提供，使用默认值：基础窗口 + 确认窗口 + grace
     const watchdogDelayMs = this.callbacks.getWatchdogDelay?.()
-      ?? HEALTH_WATCHDOG_MS + RECOVERY_ACTIVE_MS
+      ?? HEALTH_WATCHDOG_MS + RECOVERY_ACTIVE_MS + PLAYBACK_SIGNAL_GRACE_MS
 
     // 检查窗口使用基础值，由 callbacks.isPlaybackActive 内部决定是否加 grace
     const watchdogCheckWindowMs = HEALTH_WATCHDOG_MS + RECOVERY_ACTIVE_MS

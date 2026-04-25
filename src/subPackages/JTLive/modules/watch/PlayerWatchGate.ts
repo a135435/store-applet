@@ -75,8 +75,22 @@ export interface PlayerWatchGateConfig {
   /** 是否正在重试（来自 usePlayerRetry） */
   isRetrying: Ref<boolean> | ComputedRef<boolean>
 
+  /** 外部统一恢复门禁（可选，由页面层注入统一播放判定） */
+  getExternalResumeCheckResult?: (() => ExternalResumeCheckResult | null | undefined) | null
+
   /** 调试模式 */
   debug?: boolean
+}
+
+/**
+ * 外部统一恢复门禁结果
+ */
+export interface ExternalResumeCheckResult {
+  /** 是否允许恢复 */
+  canResume: boolean
+
+  /** 原因 */
+  reason?: string
 }
 
 /**
@@ -113,6 +127,7 @@ export class PlayerWatchGate {
 
   private playerStore: PlayerWatchGateConfig['playerStore']
   private isRetrying: PlayerWatchGateConfig['isRetrying']
+  private getExternalResumeCheckResult: NonNullable<PlayerWatchGateConfig['getExternalResumeCheckResult']> | null
   private debug: boolean
 
   // ============================================
@@ -122,6 +137,7 @@ export class PlayerWatchGate {
   constructor(config: PlayerWatchGateConfig) {
     this.playerStore = config.playerStore
     this.isRetrying = config.isRetrying
+    this.getExternalResumeCheckResult = config.getExternalResumeCheckResult ?? null
     this.debug = config.debug ?? false
   }
 
@@ -210,6 +226,35 @@ export class PlayerWatchGate {
   async checkCanResume(): Promise<CheckCanResumeResult> {
     const playState = this.playerStore.playState.value
     const isRetrying = this.isRetrying.value
+    const externalResumeCheckResult = this.getExternalResumeCheckResult?.()
+
+    // 优先使用页面层注入的统一恢复判定。
+    // 这样 watch 恢复门禁与页面层“稳定正常播放”判定完全同源，避免分叉。
+    if (externalResumeCheckResult) {
+      if (!externalResumeCheckResult.canResume) {
+        if (this.debug) {
+          console.warn('[PlayerWatchGate] 外部统一恢复门禁未通过:', externalResumeCheckResult.reason)
+        }
+
+        return {
+          canResume: false,
+          reason: externalResumeCheckResult.reason || 'external-resume-check-blocked',
+          playState,
+          isRetrying,
+        }
+      }
+
+      if (this.debug) {
+      }
+
+      return {
+        canResume: true,
+        reason: externalResumeCheckResult.reason || 'external-resume-check-passed',
+        playState,
+        isRetrying,
+      }
+    }
+
     const hasError = this.playerStore.hasError.value
 
     // 1. 检查播放器状态
@@ -390,6 +435,7 @@ export class PlayerWatchGate {
     hasError: boolean
     isRetrying: boolean
     canTrack: boolean
+    hasExternalResumeCheck: boolean
     error: PlayerError | null
   } {
     return {
@@ -398,6 +444,7 @@ export class PlayerWatchGate {
       hasError: this.playerStore.hasError.value,
       isRetrying: this.isRetrying.value,
       canTrack: this.canTrackSignal(),
+      hasExternalResumeCheck: !!this.getExternalResumeCheckResult,
       error: this.playerStore.error.value,
     }
   }

@@ -231,4 +231,16 @@ export interface OrchestratorResumeResult {
   resumed: boolean
   /** 课程是否已结束 */
   courseEnded: boolean
+  /** 当前 tracking 状态 */
+  trackingState: WatchSessionState
+  /** 未恢复原因 */
+  reason?: string
 }
+
+/**
+ * Watch 重试/恢复结果
+ *
+ * @description
+ * 用于页面层判断“播放恢复成功”与“观看统计恢复成功”是否一致。
+ */
+export interface WatchResumeResult extends OrchestratorResumeResult {}

@@ -218,10 +218,10 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
   })
 
   const currentWatchSeconds = computed(() => {
-    if (ignoreHistoricalRewardProgress.value) {
-      return normalizeNumber(watchedSeconds.value)
-    }
-
+    // ✅ 统一使用"本地进度 + 服务端进度"的合并值
+    // 说明：直播场景下，接口返回的 watchTime 代表用户已观看时长，
+    // 应纳入倒计时计算，避免"倒计时从原始值开始"的问题。
+    // syncedWatchSeconds 在 loadRedPacketList 中已正确合并 watchTime。
     return Math.max(
       normalizeNumber(syncedWatchSeconds.value),
       normalizeNumber(watchedSeconds.value),
@@ -486,17 +486,37 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
   }
 
   async function activateRedPacketFlow(force = false) {
+    console.log('[useLiveRedPacket] activateRedPacketFlow 被调用:', {
+      force,
+      hasActivatedFlow: hasActivatedFlow.value,
+      isRedPacketEnabled: isRedPacketEnabled.value,
+      courseStatus: courseStatus.value,
+      roleType: liveRoomConfigReactive.roleType,
+      isCourseEnded: isCourseEnded.value,
+      courseId: liveCourseDetailReactive.id,
+      watchedSeconds: watchedSeconds.value,
+    })
+
     if (!force && hasActivatedFlow.value) {
+      console.log('[useLiveRedPacket] 非强制激活且已激活过，跳过')
       return
     }
 
     hasActivatedFlow.value = true
 
     if (!isRedPacketEnabled.value) {
+      console.log('[useLiveRedPacket] 红包功能未启用，跳过激活')
       return
     }
 
     await loadRedPacketList(force)
+
+    console.log('[useLiveRedPacket] 红包列表加载完成:', {
+      hasLoaded: hasLoaded.value,
+      redPacketListLength: redPacketList.value.length,
+      currentRedPacketIndex: currentRedPacketIndex.value,
+      currentRedPacket: currentRedPacket.value,
+    })
 
     // ✅ 新增：强制重启倒计时（页面恢复时）
     // 解决暂离后红包数据已加载但 currentRedPacketKey 未变化导致倒计时不重启的问题
@@ -533,12 +553,12 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
         markFirstWatchRewardRequested()
       }
 
-      syncedWatchSeconds.value = ignoreHistoricalRewardProgress.value
-        ? normalizeNumber(watchedSeconds.value)
-        : Math.max(
-            normalizeNumber(response?.watchTime),
-            normalizeNumber(watchedSeconds.value),
-          )
+      // ✅ 统一合并服务端进度和本地进度
+      // 直播场景：用户刷新页面后，服务端已有 watchTime，应纳入倒计时计算
+      syncedWatchSeconds.value = Math.max(
+        normalizeNumber(response?.watchTime),
+        normalizeNumber(watchedSeconds.value),
+      )
       redPacketList.value = normalizeRedPacketList(response?.hbTimeInfoList)
       // 跳过已发放的红包，自动推进到下一个未发放的红包
       currentRedPacketIndex.value = redPacketList.value.findIndex(
@@ -750,12 +770,20 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
       return
     }
 
-    if (redPacketRemainingSeconds.value > 0) {
-      showRedPacketPopup.value = false
-      return
-    }
+    const packetKey = createPacketKey(currentRedPacket.value)
+    const isIssued = issuedPacketKeys.has(packetKey)
 
-    scheduleNextRedPacket()
+    // ✅ 修复：只有红包已发放才推进索引
+    // 区分两种场景：
+    // 1. 倒计时期间关闭：红包未发放，只关闭弹窗，保留入口继续倒计时
+    // 2. 红包已发放关闭：推进索引，显示下一个红包入口或消失
+    if (isIssued) {
+      showRedPacketPopup.value = false
+      scheduleNextRedPacket()
+    } else {
+      // 红包未发放，只关闭弹窗
+      showRedPacketPopup.value = false
+    }
   }
 
   function hideRedPacketPopup() {

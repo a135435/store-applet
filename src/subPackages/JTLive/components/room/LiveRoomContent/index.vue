@@ -50,9 +50,14 @@
       </view>
 
       <!-- ✅ 播放器错误覆盖层（未开始状态下不显示，避免无播放源时报错） -->
+      <!-- ✅ v2.1.0 修改：新增 isActuallyPlaying 和 hasVideoFrame props -->
+      <!-- 弹层仅在播放器未真正播放时显示 -->
       <PlayerErrorOverlay v-if="!isNotStarted" :visible="showPlayerErrorOverlay" :mode="playerOverlayMode"
         :message="playerErrorMessage" :is-auto-retrying="isAutoRetrying"
-        :show-refresh-button="showPlayerRefreshButton" @refresh="handleRefreshPlayer" />
+        :show-refresh-button="showPlayerRefreshButton"
+        :is-actually-playing="isActuallyPlaying"
+        :has-video-frame="hasVideoFrame"
+        @refresh="handleRefreshPlayer" />
 
       <!-- 状态视图覆盖层（结束/未开始/无权限等） -->
       <!-- 未开始 + 有倒计时：显示封面 + 倒计时条 -->
@@ -236,6 +241,9 @@ const {
   playerErrorMessage,
   isAutoRetrying,
   showPlayerRefreshButton,
+  // ✅ v2.0.0 新增：播放状态感知
+  isActuallyPlaying,
+  hasVideoFrame,
   handlePlay: onPlayerPlay,
   handlePause: onPlayerPause,
   handleWaiting: onPlayerWaiting,

@@ -55,7 +55,7 @@
  */
 
 import type { JTLiveCourseDetail, JTLiveRoomConfig } from '../../types/room'
-import type { OrchestratorResumeResult, WatchSessionData } from './types'
+import type { OrchestratorResumeResult, WatchResumeResult, WatchSessionData } from './types'
 import type { PlayerError } from '../player/types'
 import { CourseStatusEnum } from '../../types/course'
 import { WatchSessionEvent, WatchSessionState } from './types'
@@ -239,10 +239,15 @@ export class WatchLifecycleOrchestrator {
    * @returns 恢复结果，供外层判断业务副作用
    */
   async onShow(prefetchedStatus?: CourseStatusEnum): Promise<OrchestratorResumeResult> {
-    const emptyResult: OrchestratorResumeResult = { resumed: false, courseEnded: false }
+    const emptyResult = (reason?: string): OrchestratorResumeResult => ({
+      resumed: false,
+      courseEnded: false,
+      trackingState: this.engine.state,
+      reason,
+    })
 
     if (!this.courseDetail || !this.roomConfig) {
-      return emptyResult
+      return emptyResult('missing-course-context')
     }
 
     // 阶段 1：generation 检查
@@ -253,7 +258,7 @@ export class WatchLifecycleOrchestrator {
           current: this.engine.data.currentGeneration,
         })
       }
-      return emptyResult
+      return emptyResult('generation-mismatch')
     }
 
     // 检查 Engine 是否可以恢复
@@ -264,7 +269,7 @@ export class WatchLifecycleOrchestrator {
           finalReported: this.engine.isFinalReported(),
         })
       }
-      return emptyResult
+      return emptyResult(`engine-state-${this.engine.state}`)
     }
 
     // 阶段 2：状态确认
@@ -291,7 +296,12 @@ export class WatchLifecycleOrchestrator {
       await this.reporter.finalReport(this.courseDetail, this.roomConfig)
 
       // 课程结束回调由 handleStateChange 统一触发，避免重复调用
-      return { resumed: false, courseEnded: true }
+      return {
+        resumed: false,
+        courseEnded: true,
+        trackingState: this.engine.state,
+        reason: `course-status-${effectiveStatus}`,
+      }
     }
 
     // 确认状态有效
@@ -305,7 +315,7 @@ export class WatchLifecycleOrchestrator {
       }
 
       // 保持 PAUSED 状态，等待播放器恢复
-      return emptyResult
+      return emptyResult(gateResult.reason || 'player-gate-blocked')
     }
 
     // 所有检查通过，恢复计时
@@ -314,7 +324,11 @@ export class WatchLifecycleOrchestrator {
     if (this.config.debug) {
     }
 
-    return { resumed: true, courseEnded: false }
+    return {
+      resumed: true,
+      courseEnded: false,
+      trackingState: this.engine.state,
+    }
   }
 
   // ============================================
@@ -411,9 +425,16 @@ export class WatchLifecycleOrchestrator {
    * 2. 播放器状态检查
    * 3. 恢复计时
    */
-  async onPlayerRetrySuccess(): Promise<void> {
+  async onPlayerRetrySuccess(): Promise<WatchResumeResult> {
+    const buildResult = (overrides?: Partial<WatchResumeResult>): WatchResumeResult => ({
+      resumed: false,
+      courseEnded: false,
+      trackingState: this.engine.state,
+      ...overrides,
+    })
+
     if (!this.courseDetail || !this.roomConfig) {
-      return
+      return buildResult({ reason: 'missing-course-context' })
     }
 
     // 1. 课程状态二次确认
@@ -435,7 +456,10 @@ export class WatchLifecycleOrchestrator {
       await this.reporter.finalReport(this.courseDetail, this.roomConfig)
 
       // 课程结束回调由 handleStateChange 统一触发，避免重复调用
-      return
+      return buildResult({
+        courseEnded: true,
+        reason: 'course-ended',
+      })
     }
 
     // 2. 播放器状态检查
@@ -444,13 +468,19 @@ export class WatchLifecycleOrchestrator {
       if (this.config.debug) {
         console.warn('[Orchestrator] 播放器状态不可恢复:', gateResult.reason)
       }
-      return
+      return buildResult({
+        reason: gateResult.reason || 'player-gate-blocked',
+      })
     }
 
     // 3. 恢复计时
     // 设置状态已确认，允许上报
     this.engine.confirmStatus()
     this.engine.transition(WatchSessionState.TRACKING, WatchSessionEvent.PLAYER_RETRY_SUCCESS)
+    return buildResult({
+      resumed: true,
+      trackingState: this.engine.state,
+    })
   }
 
   // ============================================

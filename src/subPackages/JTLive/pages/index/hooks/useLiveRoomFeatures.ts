@@ -250,11 +250,31 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
   )
 
   // 直播→回放切换时课程 ID 不变，需额外监听 hasLivePlayback 以重置预热
+  // ✅ 修复：回放切换后主动激活红包流程，避免因 timeupdate 延迟导致入口不显示
   watch(
     () => liveCourseDetailReactive.hasLivePlayback,
     (newVal, oldVal) => {
       if (newVal !== oldVal && oldVal !== undefined) {
         hasPlaybackWarmupPassed.value = false
+
+        // 回放切换（从 0 变为 1）时，延迟激活红包流程
+        // 延迟 1 秒等待播放器重建完成并开始播放
+        if (newVal === 1) {
+          setTimeout(() => {
+            // ✅ 诊断日志：检查激活前的状态
+            console.log('[useLiveRoomFeatures] 回放切换后激活红包流程，状态诊断:', {
+              courseStatus: courseStatus.value,
+              isCourseEnded: isCourseEnded.value,
+              watchedSeconds: watchedSeconds.value,
+              rewardWatchSeconds: rewardWatchSeconds.value,
+              isTrueLiveRewardScene: isTrueLiveRewardScene.value,
+              allowRewardPresentation: allowRewardPresentation.value,
+              roleType: liveRoomConfigReactive.roleType,
+              courseId: liveCourseDetailReactive.id,
+            })
+            void liveRedPacket.activateRedPacketFlow(true)
+          }, 1000)
+        }
       }
     },
   )

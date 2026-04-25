@@ -57,6 +57,7 @@ const enum StreamApi {
     receiveTimeHb = '/applet/receiveTimeHb', // 领取时长红包
     firstFinish = '/applet/course/fakeLive/firstFinish', // 录播时，如果首次达到完播条件，则请求该接口
     descUrl = '/info/descUrl', // 加密h5 url 参数
+    getLiveAnnouncement = '/liveConfig/get', // 获取直播公告
 }
 export function getDealerConfig(dealerId: string) {
     let _dealerId
@@ -1028,5 +1029,29 @@ export function receiveReplayCouponRequest(params) {
     return JRequest.post({
         url: sPlatformUrl(StreamCouponApi.receiveReplayCoupon),
         params
+    });
+}
+
+/** 直播公告 API */
+const enum LiveAnnouncementApi {
+    getAnnouncement = '/liveConfig/get',
+}
+
+interface GetLiveAnnouncementResponse {
+    content: string
+}
+
+/**
+ * 获取直播公告
+ * @param courseTplId 课程模板ID
+ */
+export function getLiveAnnouncement(courseTplId: string) {
+    return JRequest.post<GetLiveAnnouncementResponse>({
+        url: sPlatformUrl(LiveAnnouncementApi.getAnnouncement),
+        params: {
+            data: {
+                courseTplId
+            }
+        }
     });
 }

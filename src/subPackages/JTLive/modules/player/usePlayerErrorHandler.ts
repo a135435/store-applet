@@ -162,6 +162,10 @@ export interface ErrorContext {
   isStreamStartPhase: boolean
   /** 当前运行时画像 */
   runtimeProfile?: PlaybackRuntimeProfile
+  /** ✅ v2.0.0 新增：画面是否已显示（用于检测"声音有画面无"情况） */
+  hasVideoFrame?: boolean
+  /** ✅ v2.0.0 新增：播放器是否真正在播放（playState=PLAYING 且无错误） */
+  isActuallyPlaying?: boolean
 }
 
 /**
@@ -190,6 +194,19 @@ export function usePlayerErrorHandler(options: UsePlayerErrorHandlerOptions) {
     }
 
     if (context.timeSinceLastSignal >= PLAYBACK_ACTIVE_PROTECTION_MS) {
+      return false
+    }
+
+    // ✅ v2.0.0 新增：画面未显示时，保护窗口失效
+    // 场景：m3u8 首帧延迟，播放器 emit play 事件但画面未渲染
+    // 此时错误应正常处理，而非被保护窗口降级为 IGNORE
+    if (context.hasVideoFrame === false) {
+      return false
+    }
+
+    // ✅ v2.0.0 新增：非真实播放状态时，保护窗口失效
+    // 场景：播放器 playState=LOADING/ERROR，但 isPlaybackActive 因放宽窗口返回 true
+    if (context.isActuallyPlaying === false) {
       return false
     }
 

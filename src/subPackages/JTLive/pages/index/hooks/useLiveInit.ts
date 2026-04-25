@@ -53,8 +53,14 @@ import { TimerManager } from '@/subPackages/JTLive/modules/room/timer';
 import { enterOrExitLive, getOnlineMemberNum, type LiveInfo } from '@/subPackages/JTLive/services/api/live';
 import { CourseStatusEnum, isPlayableCourseStatus } from '@/subPackages/JTLive/types/course';
 import type { JTLiveCourseDetail } from '@/subPackages/JTLive/types/room';
+import type { ExternalResumeCheckResult } from '@/subPackages/JTLive/modules/watch';
 
 export type InitStatus = 'idle' | 'loading' | 'success' | 'error';
+
+export interface UseLiveInitOptions {
+  /** 页面层注入的统一播放恢复判定 */
+  getWatchExternalResumeCheckResult?: (() => ExternalResumeCheckResult | null | undefined) | null;
+}
 
 // ==================== 常量与工具函数 ====================
 
@@ -103,7 +109,7 @@ function waitForRedirect(): Promise<never> {
   return new Promise(() => {});
 }
 
-export function useLiveInit() {
+export function useLiveInit(options: UseLiveInitOptions = {}) {
   const socialUserStore = useUserStoreWithoutSetup();
   const { initIM, disconnectIM, restoreIMForPageShow, sendComment: sendIMComment } = useIMConnect();
   const { initPlayer, reset: resetPlayer, playerBridge } = usePlayerControl();
@@ -153,6 +159,7 @@ export function useLiveInit() {
       error: playerStoreRefs.error
     },
     isRetrying: playerRetry.isRetrying,
+    getExternalResumeCheckResult: options.getWatchExternalResumeCheckResult,
     debug: false
   });
 

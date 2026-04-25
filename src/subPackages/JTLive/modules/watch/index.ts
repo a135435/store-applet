@@ -14,6 +14,7 @@ export { WatchSessionEngine } from './WatchSessionEngine'
 
 // 播放器门禁适配器
 export { PlayerWatchGate } from './PlayerWatchGate'
+export type { ExternalResumeCheckResult } from './PlayerWatchGate'
 
 // 上报器
 export { WatchReporter } from './WatchReporter'

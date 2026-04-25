@@ -74,7 +74,11 @@ import {
   PlayerWatchGate,
   WatchSessionState
 } from '@/subPackages/JTLive/modules/watch';
-import type { OrchestratorResumeResult } from '@/subPackages/JTLive/modules/watch';
+import type {
+  ExternalResumeCheckResult,
+  OrchestratorResumeResult,
+  WatchResumeResult
+} from '@/subPackages/JTLive/modules/watch';
 import { CourseStatusEnum } from '@/subPackages/JTLive/types/course';
 import { globalTimerRegistry, TimerNamespace } from '@/subPackages/JTLive/core/utils';
 
@@ -97,6 +101,9 @@ export interface UseLiveWatchSessionOptions {
   /** 是否正在重试（来自 usePlayerRetry） */
   isRetrying: Ref<boolean> | ComputedRef<boolean>;
 
+  /** 页面层注入的统一播放恢复判定 */
+  getExternalResumeCheckResult?: (() => ExternalResumeCheckResult | null | undefined) | null;
+
   /** 调试模式 */
   debug?: boolean;
 }
@@ -112,7 +119,7 @@ export interface UseLiveWatchSessionOptions {
  * 借鉴 livecore-lite "Effective Watch Session" 设计，统一管理观看时长。
  */
 export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
-  const { playerStore, isRetrying, debug = false } = options;
+  const { playerStore, isRetrying, getExternalResumeCheckResult = null, debug = false } = options;
 
   // ============================================
   // 时间校准工具
@@ -163,6 +170,7 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
   const gate = new PlayerWatchGate({
     playerStore,
     isRetrying,
+    getExternalResumeCheckResult,
     debug
   });
 
@@ -684,13 +692,13 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
    * @description
    * 课程二次确认 + 恢复计时。
    */
-  async function onPlayerRetrySuccess(): Promise<void> {
-    if (!courseDetail || !roomConfig) return;
+  async function onPlayerRetrySuccess(): Promise<WatchResumeResult | null> {
+    if (!courseDetail || !roomConfig) return null;
 
     if (debug) {
     }
 
-    await orchestrator.onPlayerRetrySuccess();
+    return orchestrator.onPlayerRetrySuccess();
   }
 
   // ============================================

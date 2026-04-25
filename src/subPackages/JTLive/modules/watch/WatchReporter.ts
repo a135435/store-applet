@@ -265,12 +265,23 @@ export class WatchReporter {
       });
     } catch (err) {
       console.error('[WatchReporter] 区间上报失败:', err);
-      // 失败：只将本次 durationTime 存入补偿队列，队列原数据保持不变
+
+      // 失败：将本次 durationTime 存入补偿队列
       this.failedQueue.push(clampedDuration);
-      console.warn('[WatchReporter] 区间上报失败数据已入补偿队列:', {
+
+      // 【关键修复】推进基准值，恢复正常轮询节奏
+      // 与成功时逻辑一致：更新 lastReportedEffectiveSeconds
+      const newLastReported = this.engine.data.lastReportedEffectiveSeconds + clampedDuration;
+      this.engine.data.lastReportedEffectiveSeconds = newLastReported;
+
+      // 【关键修复】生成下次上报间隔，等待新轮询周期
+      this.config.reportIntervalSeconds = this.generateNextInterval();
+
+      console.warn('[WatchReporter] 区间上报失败，已推进基准值等待下次轮询:', {
         current: clampedDuration,
-        queueTotal,
-        queueLength: this.failedQueue.length
+        queueTotal: this.failedQueue.reduce((sum, d) => sum + d, 0),
+        queueLength: this.failedQueue.length,
+        nextIntervalSeconds: this.config.reportIntervalSeconds
       });
     } finally {
       this.isReporting = false;
@@ -455,8 +466,18 @@ export class WatchReporter {
       });
     } catch (err) {
       console.error('[WatchReporter] 强制上报失败:', err);
-      // 失败：只将本次 durationTime 存入补偿队列，队列原数据保持不变
+
+      // 失败：将本次 durationTime 存入补偿队列
       this.failedQueue.push(clampedDuration);
+
+      // 【关键修复】推进基准值，保持与 reportInterval 一致
+      this.engine.data.lastReportedEffectiveSeconds = lastReported + clampedDuration;
+
+      console.warn('[WatchReporter] 强制上报失败，已推进基准值:', {
+        current: clampedDuration,
+        queueLength: this.failedQueue.length
+      });
+
       throw err;
     } finally {
       this.isReporting = false;

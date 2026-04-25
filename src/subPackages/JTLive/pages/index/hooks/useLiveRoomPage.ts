@@ -111,7 +111,19 @@ export function useLiveRoomPage() {
     prepareRetryForWatchSession, // ✅ 新增：准备重试（预确认状态）
     resumeWatchSessionForPageShow, // ✅ 页面恢复时统一恢复 watch session
     handleCountdownFinished
-  } = useLiveInit();
+  } = useLiveInit({
+    getWatchExternalResumeCheckResult: () => {
+      const playbackGuard = getPlaybackDecision('session', 5000);
+      const canResume = isStableNormalPlayback(playbackGuard.windowMs, playbackGuard);
+
+      return {
+        canResume,
+        reason: canResume
+          ? `page-session-ready:${playbackGuard.reason}`
+          : `page-session-blocked:${playbackGuard.reason}`
+      };
+    }
+  });
 
   const features = useLiveRoomFeatures({
     courseStatus,
@@ -138,6 +150,10 @@ export function useLiveRoomPage() {
   const pendingPlayerErrorMessage = ref('');
   const hasConfirmedPlaybackOnce = ref(false);
   const initialPendingPollingGraceUntil = ref(0);
+
+  // ✅ v2.0.0 新增：画面显示追踪（用于检测"声音有画面无"情况）
+  // loadedmetadata 事件表示视频元数据已加载，画面帧已准备好渲染
+  const hasVideoFrame = ref(false);
 
   // ============================================
   // ✅ UI 状态管理（需要先初始化，供 errorHandler 使用）
@@ -234,9 +250,17 @@ export function useLiveRoomPage() {
     isInConfirmPeriod: computed(() => false)
   });
 
-  const REAL_DEVICE_RELAXED_PLAYABLE_WINDOW_MS = 20000;
-  const REAL_DEVICE_HEALTH_MONITOR_PLAYABLE_WINDOW_MS = 45000;
-  const REAL_DEVICE_DEGRADED_RECOVERY_DEFER_WINDOW_MS = 45000;
+  // ✅ 真机放宽窗口配置（根据播放阶段动态调整）
+  // 首播阶段：弱网下首帧可能延迟，给予更长等待时间
+  const REAL_DEVICE_FIRST_PLAY_WINDOW_MS = 30000;
+  // 稳定阶段：已确认播放后，更快检测异常
+  const REAL_DEVICE_STABLE_WINDOW_MS = 15000;
+  // 恢复阶段：平衡恢复时间和检测灵敏度
+  const REAL_DEVICE_RECOVERY_WINDOW_MS = 25000;
+  // HealthMonitor 专用：更宽容的窗口，避免误进 DEGRADED
+  const REAL_DEVICE_HEALTH_MONITOR_WINDOW_MS = 45000;
+  // 兜底默认值（非真机 m3u8 场景）
+  const REAL_DEVICE_DEFAULT_WINDOW_MS = 20000;
 
   function isRealDeviceMiniProgramM3u8Live(): boolean {
     const platform = PlatformAdapter.getPlatform();
@@ -253,13 +277,37 @@ export function useLiveRoomPage() {
   }
 
   function getRelaxedPlayableSignalWindow(options?: { forHealthMonitor?: boolean }): number {
+    // 非 true-live m3u8 场景：使用默认窗口
     if (!isRealDeviceMiniProgramM3u8Live()) {
-      return REAL_DEVICE_RELAXED_PLAYABLE_WINDOW_MS;
+      return REAL_DEVICE_DEFAULT_WINDOW_MS;
     }
 
-    return options?.forHealthMonitor
-      ? REAL_DEVICE_HEALTH_MONITOR_PLAYABLE_WINDOW_MS
-      : REAL_DEVICE_RELAXED_PLAYABLE_WINDOW_MS;
+    // HealthMonitor 专用：使用最宽容的窗口
+    if (options?.forHealthMonitor) {
+      return REAL_DEVICE_HEALTH_MONITOR_WINDOW_MS;
+    }
+
+    // ✅ 根据播放阶段动态调整窗口
+    const isConfirmed = hasConfirmedPlaybackOnce.value;
+    const healthState = healthMonitor.state.value;
+    const isRecoveryPhase =
+      healthState === HealthState.DEGRADED ||
+      healthState === HealthState.RECOVERING ||
+      healthState === HealthState.FATAL ||
+      healthState === HealthState.STREAM_PENDING;
+
+    // 首播阶段（未确认）：给予最长等待时间
+    if (!isConfirmed) {
+      return REAL_DEVICE_FIRST_PLAY_WINDOW_MS;
+    }
+
+    // 恢复阶段：中等窗口
+    if (isRecoveryPhase) {
+      return REAL_DEVICE_RECOVERY_WINDOW_MS;
+    }
+
+    // 稳定阶段（已确认 + HEALTHY）：较快检测异常
+    return REAL_DEVICE_STABLE_WINDOW_MS;
   }
 
   /**
@@ -313,8 +361,19 @@ export function useLiveRoomPage() {
     },
     onShowRecovery: () => {},
     onHideRecovery: () => {},
-    onShowStreamPending: () => {},
-    onHideStreamPending: () => {},
+    // ✅ v2.1.0 修复：STREAM_PENDING 状态需要显示"等待推流"弹窗，而不是一直 loading
+    onShowStreamPending: () => {
+      // 隐藏 loading（用户看到弹窗而非 loading）
+      hideLoading();
+      // 显示错误弹窗（mode='stream_pending'）
+      ui.showPlayerError('等待直播流准备就绪...');
+      console.log('[useLiveRoomPage] STREAM_PENDING: 显示等待推流弹窗');
+    },
+    onHideStreamPending: () => {
+      // 隐藏错误弹窗
+      ui.showPlayerErrorOverlay.value = false;
+      console.log('[useLiveRoomPage] STREAM_PENDING 结束: 隐藏等待推流弹窗');
+    },
     onRetryPlay: () => executeAutoRetryAction(),
     onFatalStop: () => playerRetry.fatalErrorTracker.forceStop(),
     // 统一从播放判定入口取值，避免 HealthMonitor 再单独拼接底层活跃/确认条件。
@@ -339,6 +398,23 @@ export function useLiveRoomPage() {
     },
     onSilentRetryStart: (snapshot) => {
       emitSilentRetryEvent(LiveEvents.PLAYER_SILENT_RETRY_START, snapshot);
+    },
+    onSilentRetryAttempt: (snapshot) => {
+      if (snapshot.phase !== 'recovering') {
+        return;
+      }
+
+      hideLoading();
+      if (activeInterruptionSources.delete('player-error')) {
+        console.log('[useLiveRoomPage] 自动静默重试开始：清理遗留 player-error 中断源');
+      }
+      if (!ui.showPlayerErrorOverlay.value) {
+        console.warn('[useLiveRoomPage] 自动静默重试开始：取消 loading，展示错误弹窗', {
+          attempt: snapshot.attempt,
+          maxAttempts: snapshot.maxAttempts
+        });
+        showRecoveringOverlay();
+      }
     },
     onSilentRetrySuccess: (snapshot) => {
       playerRetry.fatalErrorTracker.reset();
@@ -371,14 +447,22 @@ export function useLiveRoomPage() {
   // ✅ 旧 ref → computed 派生（保持 20+ 消费点兼容）
   const hasErrorOverlayShown = computed(() => healthMonitor.isErrorOverlayVisible || ui.showPlayerErrorOverlay.value);
   const isRecovering = computed(() => healthMonitor.isRecovering);
+  // ✅ v2.1.1 修复：STREAM_PENDING 也是自动重试状态，应包含在内
+  // 原逻辑只包含 RECOVERING 和 FATAL，导致 STREAM_PENDING 时 URL watcher 未被拦截
   const isAutoRetrying = computed(
     () =>
       healthMonitor.state.value === HealthState.RECOVERING ||
+      healthMonitor.state.value === HealthState.STREAM_PENDING || // ✅ 新增：推流轮询也是自动重试
       (healthMonitor.state.value === HealthState.FATAL && !healthMonitor.isErrorOverlayVisible)
   );
   const playerOverlayMode = computed<PlayerOverlayMode>(() => {
-    if (hasErrorOverlayShown.value) return 'fatal';
     const hs = healthMonitor.state.value;
+    if (ui.showPlayerErrorOverlay.value) {
+      if (hs === HealthState.RECOVERING) return 'recovering';
+      if (hs === HealthState.STREAM_PENDING) return 'stream_pending';
+      return 'fatal';
+    }
+    if (healthMonitor.isErrorOverlayVisible) return 'fatal';
     if (hs === HealthState.STREAM_PENDING) return 'stream_pending';
     if (hs === HealthState.RECOVERING) return 'recovering';
     if (hs === HealthState.FATAL && !healthMonitor.isErrorOverlayVisible) return 'recovering';
@@ -474,12 +558,14 @@ export function useLiveRoomPage() {
   let playbackSessionPoller: ReturnType<typeof globalTimerRegistry.setInterval> | null = null;
   let delayedHealthyResumeTimer: ReturnType<typeof globalTimerRegistry.setTimeout> | null = null;
   let deferredResumePoller: ReturnType<typeof globalTimerRegistry.setInterval> | null = null;
+  let trackingConsistencyRepairTimer: ReturnType<typeof globalTimerRegistry.setTimeout> | null = null;
   let deferredResumePollerDeadline = 0;
   let activePlaybackSessionReject: ((reason: Error) => void) | null = null;
   const PLAYBACK_STATUS_NORMAL_LOG_THROTTLE_MS = 10000;
   const PLAYBACK_STATUS_ABNORMAL_LOG_THROTTLE_MS = 3000;
   const PLAYBACK_EVENT_DEBUG_THROTTLE_MS = 3000;
   const HEALTH_MONITOR_DEBUG_THROTTLE_MS = 3000;
+  const TRACKING_CONSISTENCY_REPAIR_DELAY_MS = 2500;
   let lastPlaybackStatusDebugAt = 0;
   let lastPlaybackStatusDebugSignature = '';
   const playbackEventDebugAtByType: Record<string, number> = {};
@@ -493,6 +579,11 @@ export function useLiveRoomPage() {
   let lastPlaybackInterruptionResumeReason = '';
   let lastPlaybackInterruptionAt = 0; // 最近一次播放中断的时间戳，用于稳定窗口判断
   const LIVE_STABLE_RECOVERY_MS = 2000; // 直播/m3u8 恢复后最小稳定持续时间
+  const UNEXPECTED_PAUSE_RECOVERY_DELAY_MS = 1800;
+  const UNEXPECTED_PAUSE_RECOVERY_SIGNAL_MAX_AGE_MS = 8000;
+  const UNEXPECTED_PAUSE_RECOVERY_COOLDOWN_MS = 10000;
+  let unexpectedPauseRecoveryTimer: ReturnType<typeof globalTimerRegistry.setTimeout> | null = null;
+  let lastUnexpectedPauseRecoveryAt = 0;
 
   // ==================== 中断源追踪 ====================
   // 追踪所有活跃的中断源，确保：
@@ -657,6 +748,146 @@ export function useLiveRoomPage() {
     deferredResumePoller = null;
   }
 
+  function clearTrackingConsistencyRepairTimer(): void {
+    if (!trackingConsistencyRepairTimer) {
+      return;
+    }
+
+    globalTimerRegistry.clearTimeout(trackingConsistencyRepairTimer);
+    trackingConsistencyRepairTimer = null;
+  }
+
+  function shouldScheduleTrackingConsistencyRepair(): boolean {
+    if (scopeDisposed) return false;
+    if (isTracking.value) return false;
+    if (isRefreshingPlayer.value) return false;
+    if (hasErrorOverlayShown.value) return false;
+    if (activeInterruptionSources.size > 0) return false;
+    if (!isNetworkAvailable.value) return false;
+    if (healthMonitor.state.value !== HealthState.HEALTHY) return false;
+
+    const playbackGuard = getPlaybackDecision('session', 5000);
+    return isStableNormalPlayback(playbackGuard.windowMs, playbackGuard);
+  }
+
+  function scheduleTrackingConsistencyRepair(reason: string): void {
+    clearTrackingConsistencyRepairTimer();
+
+    if (!shouldScheduleTrackingConsistencyRepair()) {
+      return;
+    }
+
+    console.warn('[Recovery][Consistency] 检测到播放已恢复但观看统计未恢复，准备执行一致性自愈', {
+      reason,
+      playState: playerStore.playState,
+      healthState: healthMonitor.state.value,
+      isTracking: isTracking.value
+    });
+
+    trackingConsistencyRepairTimer = globalTimerRegistry.setTimeout(
+      TimerNamespace.PLAYER,
+      async () => {
+        trackingConsistencyRepairTimer = null;
+
+        if (!shouldScheduleTrackingConsistencyRepair()) {
+          return;
+        }
+
+        try {
+          const repaired = await resumePlaybackRelatedActivities(
+            `tracking-consistency-repair:${reason}`,
+            getPlaybackDecision('session', 5000)
+          );
+
+          if (!repaired && shouldScheduleTrackingConsistencyRepair()) {
+            scheduleTrackingConsistencyRepair(`${reason}:retry`);
+          }
+        } catch (error) {
+          console.warn('[Recovery][Consistency] 一致性自愈执行失败:', error);
+          if (shouldScheduleTrackingConsistencyRepair()) {
+            scheduleTrackingConsistencyRepair(`${reason}:retry-error`);
+          }
+        }
+      },
+      TRACKING_CONSISTENCY_REPAIR_DELAY_MS,
+      'UseLiveRoomPage-TrackingConsistencyRepair'
+    );
+  }
+
+  type WatchResumeLikeResult =
+    | {
+        resumed?: boolean;
+        courseEnded?: boolean;
+        trackingState?: string;
+        reason?: string;
+      }
+    | null
+    | undefined;
+
+  function hasTrackingRecoveredAfterWatchResume(
+    result: WatchResumeLikeResult,
+    reason: string,
+    options?: { restoreWatchSession?: boolean }
+  ): boolean {
+    if (options?.restoreWatchSession === false) {
+      if (isTracking.value) {
+        return true;
+      }
+
+      console.warn('[Recovery][Watch] 页面层判定播放稳定，但观看统计仍未恢复到 TRACKING', {
+        reason,
+        resumed: result?.resumed,
+        trackingState: result?.trackingState,
+        resultReason: result?.reason,
+        playState: playerStore.playState,
+        healthState: healthMonitor.state.value,
+        isTracking: isTracking.value
+      });
+      return false;
+    }
+
+    if (result?.resumed === true && isTracking.value) {
+      return true;
+    }
+
+    console.warn('[Recovery][Watch] 观看统计恢复未完成，保持暂停态', {
+      reason,
+      resumed: result?.resumed,
+      courseEnded: result?.courseEnded,
+      trackingState: result?.trackingState,
+      resultReason: result?.reason,
+      playState: playerStore.playState,
+      healthState: healthMonitor.state.value,
+      isTracking: isTracking.value
+    });
+    return false;
+  }
+
+  function hasBackgroundInterruptedRecoveryEvidence(windowMs = 3000): boolean {
+    const evidenceWindowMs = Math.max(windowMs, LIVE_STABLE_RECOVERY_MS, 3000);
+    return (
+      hasRecentStrongPlaybackSignal(evidenceWindowMs) ||
+      hasRecentProgressSignal(evidenceWindowMs) ||
+      hasRecentVideoProgress(evidenceWindowMs)
+    );
+  }
+
+  function isStablePlaybackAfterBackgroundInterruption(windowMs = 3000, playbackGuard?: PlaybackGuardResult): boolean {
+    const guard = playbackGuard ?? getPlaybackDecision('session', windowMs);
+    if (!isStableNormalPlayback(windowMs, guard)) {
+      return false;
+    }
+
+    if (!(isTrueLivePlaybackFlow.value || isM3u8LiveStream())) {
+      return true;
+    }
+
+    // 后台打断发生在“异常已开始、但尚未真正进入用户可见错误态”的窗口时，
+    // 不能再信任 hide 前遗留的 playable 弱信号；否则恢复后可能实际上仍在卡顿，
+    // 却因为旧信号命中放宽窗口而误判为“已恢复正常”。
+    return hasBackgroundInterruptedRecoveryEvidence(windowMs);
+  }
+
   function armDeferredResumePoller(triggerReason: ResumeReason): void {
     clearDeferredResumePoller();
 
@@ -679,6 +910,13 @@ export function useLiveRoomPage() {
         }
 
         if (Date.now() >= deferredResumePollerDeadline) {
+          const interruptedRetrySnapshot = backgroundInterruptedRetrySnapshot.value;
+          if (interruptedRetrySnapshot) {
+            clearDeferredResumePoller();
+            downgradeToManualRetryAfterResume(interruptedRetrySnapshot.message);
+            return;
+          }
+
           console.warn('[useLiveRoomPage] 延迟恢复轮询超时，保持当前暂停态', {
             triggerReason,
             playState: playerStore.playState,
@@ -689,7 +927,12 @@ export function useLiveRoomPage() {
         }
 
         const playbackGuard = getPlaybackDecision('session', 3000);
-        if (!isStableNormalPlayback(playbackGuard.windowMs, playbackGuard)) {
+        const interruptedRetrySnapshot = backgroundInterruptedRetrySnapshot.value;
+        const canResume = interruptedRetrySnapshot
+          ? isStablePlaybackAfterBackgroundInterruption(playbackGuard.windowMs, playbackGuard)
+          : isStableNormalPlayback(playbackGuard.windowMs, playbackGuard);
+
+        if (!canResume) {
           return;
         }
 
@@ -697,6 +940,12 @@ export function useLiveRoomPage() {
           .then((resumed) => {
             if (resumed) {
               clearDeferredResumePoller();
+              return;
+            }
+
+            if (interruptedRetrySnapshot) {
+              clearDeferredResumePoller();
+              downgradeToManualRetryAfterResume(interruptedRetrySnapshot.message);
             }
           })
           .catch((error) => {
@@ -704,14 +953,11 @@ export function useLiveRoomPage() {
           });
       },
       500,
-      'UseLiveRoomPage-DeferredResumePoller',
+      'UseLiveRoomPage-DeferredResumePoller'
     );
   }
 
-  function tryReleaseRecoveredPlayerErrorInterruption(
-    trigger: string,
-    playbackGuard?: PlaybackGuardResult
-  ): boolean {
+  function tryReleaseRecoveredPlayerErrorInterruption(trigger: string, playbackGuard?: PlaybackGuardResult): boolean {
     if (!activeInterruptionSources.has('player-error')) {
       return false;
     }
@@ -737,33 +983,91 @@ export function useLiveRoomPage() {
     return true;
   }
 
+  function tryHideRecoveredErrorOverlay(trigger: string, playbackGuard?: PlaybackGuardResult): boolean {
+    if (!hasErrorOverlayShown.value) {
+      return false;
+    }
+
+    if (activeInterruptionSources.has('network-down')) {
+      return false;
+    }
+
+    const healthState = healthMonitor.state.value;
+    if (
+      healthState === HealthState.RECOVERING ||
+      healthState === HealthState.FATAL ||
+      healthState === HealthState.STREAM_PENDING
+    ) {
+      return false;
+    }
+
+    const guard = playbackGuard ?? getPlaybackDecision('overlay-hide', 3000);
+    if (!guard.shouldHideOverlay) {
+      return false;
+    }
+
+    const hasRecoveryEvidence =
+      guard.playState === PlayerStatus.PLAYING ||
+      hasRecentStrongPlaybackSignal(5000) ||
+      hasRecentProgressSignal(3000) ||
+      hasRecentVideoProgress(3000);
+
+    if (!hasRecoveryEvidence) {
+      return false;
+    }
+
+    console.log('[useLiveRoomPage] 播放已恢复，关闭遗留错误弹窗', {
+      trigger,
+      playState: guard.playState,
+      healthState,
+      decisionReason: guard.reason,
+      activeInterruptionSources: [...activeInterruptionSources]
+    });
+
+    hideErrorOverlay({
+      skipHealthReset: true,
+      skipPlayStateReset: true
+    });
+    return true;
+  }
+
   function resumePlaybackActivitiesAfterHealthy(reason: string): void {
     clearDelayedHealthyResumeTimer();
     clearDeferredResumePoller();
+    clearTrackingConsistencyRepairTimer();
     tryReleaseRecoveredPlayerErrorInterruption(`health:${reason}`, getPlaybackDecision('session', 5000));
 
     if (hasErrorOverlayShown.value || activeInterruptionSources.size > 0) {
-      logHealthMonitorDecisionDebug('health-recovered-resume-skipped', '恢复为 HEALTHY，但当前仍不满足恢复业务计时条件', {
-        reason
-      }, { throttleMs: 0 });
+      logHealthMonitorDecisionDebug(
+        'health-recovered-resume-skipped',
+        '恢复为 HEALTHY，但当前仍不满足恢复业务计时条件',
+        {
+          reason
+        },
+        { throttleMs: 0 }
+      );
       return;
     }
 
     const isLiveLikePlayback = isTrueLivePlaybackFlow.value || isM3u8LiveStream();
-    const elapsedSinceInterruption = lastPlaybackInterruptionAt > 0
-      ? Date.now() - lastPlaybackInterruptionAt
-      : Infinity;
+    const elapsedSinceInterruption =
+      lastPlaybackInterruptionAt > 0 ? Date.now() - lastPlaybackInterruptionAt : Infinity;
     const remainingStableWindowMs = isLiveLikePlayback
       ? Math.max(LIVE_STABLE_RECOVERY_MS - elapsedSinceInterruption, 0)
       : 0;
 
     if (remainingStableWindowMs > 0) {
-      logHealthMonitorDecisionDebug('health-recovered-resume-deferred', '恢复为 HEALTHY，但仍处于稳定观察窗口，延后恢复业务计时', {
-        reason,
-        elapsedSinceInterruption,
-        remainingStableWindowMs,
-        stableWindowMs: LIVE_STABLE_RECOVERY_MS
-      }, { throttleMs: 0 });
+      logHealthMonitorDecisionDebug(
+        'health-recovered-resume-deferred',
+        '恢复为 HEALTHY，但仍处于稳定观察窗口，延后恢复业务计时',
+        {
+          reason,
+          elapsedSinceInterruption,
+          remainingStableWindowMs,
+          stableWindowMs: LIVE_STABLE_RECOVERY_MS
+        },
+        { throttleMs: 0 }
+      );
 
       delayedHealthyResumeTimer = globalTimerRegistry.setTimeout(
         TimerNamespace.PLAYER,
@@ -771,24 +1075,34 @@ export function useLiveRoomPage() {
           delayedHealthyResumeTimer = null;
 
           if (healthMonitor.state.value !== HealthState.HEALTHY) {
-            logHealthMonitorDecisionDebug('health-recovered-resume-cancelled', '延后恢复业务计时已取消：HealthMonitor 已离开 HEALTHY', {
-              reason,
-              healthState: healthMonitor.state.value
-            }, { throttleMs: 0 });
+            logHealthMonitorDecisionDebug(
+              'health-recovered-resume-cancelled',
+              '延后恢复业务计时已取消：HealthMonitor 已离开 HEALTHY',
+              {
+                reason,
+                healthState: healthMonitor.state.value
+              },
+              { throttleMs: 0 }
+            );
             return;
           }
 
           if (hasErrorOverlayShown.value || activeInterruptionSources.size > 0) {
-            logHealthMonitorDecisionDebug('health-recovered-resume-recheck-skipped', '延后恢复业务计时时仍存在弹层或中断源，跳过恢复', {
-              reason
-            }, { throttleMs: 0 });
+            logHealthMonitorDecisionDebug(
+              'health-recovered-resume-recheck-skipped',
+              '延后恢复业务计时时仍存在弹层或中断源，跳过恢复',
+              {
+                reason
+              },
+              { throttleMs: 0 }
+            );
             return;
           }
 
           void resumePlaybackRelatedActivities('health-recovered-delayed', getPlaybackDecision('session', 5000));
         },
         remainingStableWindowMs,
-        'UseLiveRoomPage-DelayedHealthyResume',
+        'UseLiveRoomPage-DelayedHealthyResume'
       );
       return;
     }
@@ -810,20 +1124,20 @@ export function useLiveRoomPage() {
     }
 
     const playState = playerStore.playState;
-    const isPlayingOrLoading =
-      playState === PlayerStatus.PLAYING || playState === PlayerStatus.LOADING;
+    const isPlayingOrLoading = playState === PlayerStatus.PLAYING || playState === PlayerStatus.LOADING;
     if (!isPlayingOrLoading) {
       return false;
     }
 
     const lastPlayableSignalAge = getSignalAge(lastPlayableSignalAt.value);
-    const shouldDefer = lastPlayableSignalAge <= REAL_DEVICE_DEGRADED_RECOVERY_DEFER_WINDOW_MS;
+    // 使用恢复阶段窗口，判断是否应延迟进入 RECOVERING
+    const shouldDefer = lastPlayableSignalAge <= REAL_DEVICE_RECOVERY_WINDOW_MS;
 
     if (shouldDefer) {
       logHealthMonitorDecisionDebug('hm-defer-recovery', 'HealthMonitor 命中轻微卡顿兜底，延后进入 RECOVERING', {
         playState,
         lastPlayableSignalAge,
-        deferWindowMs: REAL_DEVICE_DEGRADED_RECOVERY_DEFER_WINDOW_MS
+        deferWindowMs: REAL_DEVICE_RECOVERY_WINDOW_MS
       });
     }
 
@@ -831,8 +1145,7 @@ export function useLiveRoomPage() {
   }
 
   function hasHealthMonitorRecoveryEvidence(windowMs = 5000): boolean {
-    return hasRecentStrongPlaybackSignal(windowMs)
-      || hasRecentProgressSignal(windowMs);
+    return hasRecentStrongPlaybackSignal(windowMs) || hasRecentProgressSignal(windowMs);
   }
 
   /**
@@ -1188,12 +1501,10 @@ export function useLiveRoomPage() {
     const playbackGuard = getPlaybackDecision('session', windowMs);
     const isHealthMonitorRecoveryPhase =
       options?.forHealthMonitor &&
-      (
-        healthMonitor.state.value === HealthState.DEGRADED ||
+      (healthMonitor.state.value === HealthState.DEGRADED ||
         healthMonitor.state.value === HealthState.RECOVERING ||
         healthMonitor.state.value === HealthState.FATAL ||
-        healthMonitor.state.value === HealthState.STREAM_PENDING
-      );
+        healthMonitor.state.value === HealthState.STREAM_PENDING);
     const hasRecoveryEvidence = hasHealthMonitorRecoveryEvidence(Math.max(windowMs, 3000));
 
     // ✅ 真机健康哨兵兜底：
@@ -1235,14 +1546,18 @@ export function useLiveRoomPage() {
           lastPlayableSignalAt.value > 0 ? Date.now() - lastPlayableSignalAt.value : Infinity;
         if (lastPlayableSignalAge <= extendedPlayableWindow) {
           if (options?.forHealthMonitor && isHealthMonitorRecoveryPhase && !hasRecoveryEvidence) {
-            logHealthMonitorDecisionDebug('hm-confirmed-relaxed-window-blocked', 'HealthMonitor 恢复确认命中放宽窗口，但缺少强/进度信号，拒绝提前判定恢复成功', {
-              windowMs,
-              extendedPlayableWindow,
-              lastPlayableSignalAge,
-              hasRecoveryEvidence,
-              lastStrongSignalAge: getSignalAge(lastStrongPlaybackSignalAt.value),
-              lastProgressSignalAge: getSignalAge(lastProgressSignalAt.value)
-            });
+            logHealthMonitorDecisionDebug(
+              'hm-confirmed-relaxed-window-blocked',
+              'HealthMonitor 恢复确认命中放宽窗口，但缺少强/进度信号，拒绝提前判定恢复成功',
+              {
+                windowMs,
+                extendedPlayableWindow,
+                lastPlayableSignalAge,
+                hasRecoveryEvidence,
+                lastStrongSignalAge: getSignalAge(lastStrongPlaybackSignalAt.value),
+                lastProgressSignalAge: getSignalAge(lastProgressSignalAt.value)
+              }
+            );
           } else {
             if (options?.forHealthMonitor) {
               logHealthMonitorDecisionDebug('hm-confirmed-relaxed-window', 'HealthMonitor 确认判定命中真机放宽窗口', {
@@ -1360,10 +1675,14 @@ export function useLiveRoomPage() {
     // 否则轮询重建后抛出的 play/canplay 会把状态误抬到 HEALTHY，
     // 随后又因没有持续播放信号被 watchdog 打回 DEGRADED/RECOVERING。
     if (isM3u8LiveStream() && signal !== 'timeupdate') {
-      logPlaybackEventDebug(`signal-${signal}-weak-only`, {
-        skippedHealthMonitorSync: true,
-        reason: 'm3u8-live-non-timeupdate'
-      }, { throttleMs: 0 });
+      logPlaybackEventDebug(
+        `signal-${signal}-weak-only`,
+        {
+          skippedHealthMonitorSync: true,
+          reason: 'm3u8-live-non-timeupdate'
+        },
+        { throttleMs: 0 }
+      );
       return;
     }
 
@@ -1454,6 +1773,118 @@ export function useLiveRoomPage() {
     });
   }
 
+  function clearUnexpectedPauseRecoveryProbe(reason: string): void {
+    if (!unexpectedPauseRecoveryTimer) {
+      return;
+    }
+
+    globalTimerRegistry.clearTimeout(unexpectedPauseRecoveryTimer);
+    unexpectedPauseRecoveryTimer = null;
+    console.log('[useLiveRoomPage] 清理非预期暂停自动恢复探测', {
+      reason,
+      playState: playerStore.playState,
+      healthState: healthMonitor.state.value
+    });
+  }
+
+  function getUnexpectedPauseRecoveryBlockReason(): string | null {
+    if (!isRealDeviceMiniProgramM3u8Live()) return 'not-real-device-mini-program-m3u8-live';
+    if (!hasConfirmedPlaybackOnce.value) return 'playback-not-confirmed';
+    if (!playerStore.initialized) return 'player-not-initialized';
+    if (playerStore.playState !== PlayerStatus.PAUSED) return `playstate-${playerStore.playState}`;
+    if (courseStatus.value !== CourseStatusEnum.success || isCourseEnded.value) return 'course-not-active';
+    if (!isNetworkAvailable.value) return 'network-unavailable';
+    if (hasErrorOverlayShown.value) return 'overlay-visible';
+    if (isRefreshingPlayer.value) return 'refreshing-player';
+    if (healthMonitor.state.value !== HealthState.HEALTHY) return `health-${healthMonitor.state.value}`;
+    if (activeInterruptionSources.size > 0) return `interrupted-${[...activeInterruptionSources].join(',')}`;
+
+    const timeSinceLastActivity = getTimeSinceLatestPlaybackActivity();
+    if (timeSinceLastActivity > UNEXPECTED_PAUSE_RECOVERY_SIGNAL_MAX_AGE_MS) {
+      return `stale-signal-${timeSinceLastActivity}`;
+    }
+
+    if (Date.now() - lastUnexpectedPauseRecoveryAt < UNEXPECTED_PAUSE_RECOVERY_COOLDOWN_MS) {
+      return 'cooldown';
+    }
+
+    return null;
+  }
+
+  function scheduleUnexpectedPauseRecoveryProbe(): void {
+    clearUnexpectedPauseRecoveryProbe('reschedule');
+
+    const blockReason = getUnexpectedPauseRecoveryBlockReason();
+    if (blockReason) {
+      return;
+    }
+
+    console.log('[useLiveRoomPage] 检测到非预期暂停候选，准备自动恢复探测', {
+      delayMs: UNEXPECTED_PAUSE_RECOVERY_DELAY_MS,
+      playState: playerStore.playState,
+      healthState: healthMonitor.state.value,
+      timeSinceLastActivity: getTimeSinceLatestPlaybackActivity()
+    });
+
+    unexpectedPauseRecoveryTimer = globalTimerRegistry.setTimeout(
+      TimerNamespace.PLAYER,
+      () => {
+        unexpectedPauseRecoveryTimer = null;
+
+        const latestBlockReason = getUnexpectedPauseRecoveryBlockReason();
+        if (latestBlockReason) {
+          console.log('[useLiveRoomPage] 非预期暂停自动恢复已取消', {
+            reason: latestBlockReason,
+            playState: playerStore.playState,
+            healthState: healthMonitor.state.value
+          });
+          return;
+        }
+
+        lastUnexpectedPauseRecoveryAt = Date.now();
+        console.warn('[useLiveRoomPage] 检测到播放器非预期暂停，触发自动恢复', {
+          playState: playerStore.playState,
+          healthState: healthMonitor.state.value,
+          timeSinceLastActivity: getTimeSinceLatestPlaybackActivity()
+        });
+
+        void handleRefreshPlayer().catch((error) => {
+          console.warn('[useLiveRoomPage] 非预期暂停自动恢复失败:', error);
+        });
+      },
+      UNEXPECTED_PAUSE_RECOVERY_DELAY_MS,
+      'UseLiveRoomPage-UnexpectedPauseRecovery'
+    );
+  }
+
+  function isRecoverableIgnoredStallError(error: any): boolean {
+    const message = String(error?.errMsg || error?.message || '').toLowerCase();
+    return (
+      message.includes('bufferstallederror') ||
+      message.includes('bufferseekoverhole') ||
+      message.includes('buffernudgeonstall')
+    );
+  }
+
+  function shouldPromoteIgnoredErrorToEarlyDegraded(
+    error: any,
+    options?: { preErrorPlayState?: PlayerStatus; preErrorIsActive?: boolean }
+  ): boolean {
+    if (!isRealDeviceMiniProgramM3u8Live()) return false;
+    if (!hasConfirmedPlaybackOnce.value) return false;
+    if (healthMonitor.state.value !== HealthState.HEALTHY) return false;
+    if (hasErrorOverlayShown.value) return false;
+    if (activeInterruptionSources.size > 0) return false;
+    if (!isRecoverableIgnoredStallError(error)) return false;
+
+    const preErrorPlayState = options?.preErrorPlayState;
+    const hasWaitingLikeSignal =
+      preErrorPlayState === PlayerStatus.LOADING ||
+      (preErrorPlayState === PlayerStatus.PLAYING && options?.preErrorIsActive === true);
+
+    return hasWaitingLikeSignal;
+  }
+
   /**
    * 统一暂停页面级活动（中断源追踪版）。
    *
@@ -1510,6 +1941,10 @@ export function useLiveRoomPage() {
     let mode: BackgroundInterruptedRetryMode | null = null;
     if (healthState === HealthState.FATAL || hasUiErrorOverlay) {
       mode = 'fatal';
+    } else if (healthState === HealthState.DEGRADED) {
+      // 用户可能在 DEGRADED -> RECOVERING/FATAL 之前就切后台，
+      // 这时若直接 reset 恢复链路，会丢失后续升级到手动恢复入口的机会。
+      mode = 'recovering';
     } else if (healthState === HealthState.RECOVERING) {
       mode = 'recovering';
     } else if (healthState === HealthState.STREAM_PENDING) {
@@ -1538,6 +1973,11 @@ export function useLiveRoomPage() {
   }
 
   function showManualRetryOverlayAfterResume(message: string): void {
+    if (isRefreshingPlayer.value) {
+      console.warn('[useLiveRoomPage] 手动刷新进行中，跳过恢复后手动重试弹层降级');
+      return;
+    }
+
     const finalMessage =
       String(message || resolveManualRetryMessage('recovering')).trim() || '当前播放异常，请点击重试';
     const manualRetryError: PlayerError = {
@@ -1573,6 +2013,7 @@ export function useLiveRoomPage() {
    * 统一暂停页面级活动（中断源追踪版）。
    */
   function pausePageActivities(source: InterruptionSource): void {
+    clearUnexpectedPauseRecoveryProbe(`pause-page:${source}`);
     const wasEmpty = activeInterruptionSources.size === 0;
     activeInterruptionSources.add(source);
 
@@ -1587,6 +2028,9 @@ export function useLiveRoomPage() {
 
     console.log('[useLiveRoomPage] 暂停页面活动，中断源:', source, '当前活跃源:', [...activeInterruptionSources]);
     features.pauseAllCountdowns();
+    if (source === 'player-error') {
+      return;
+    }
     // 页面暂停时统一清理所有恢复/重试状态（避免后台无效重试）
     resetAllRecoveryState();
     pauseForPageHide();
@@ -1613,7 +2057,12 @@ export function useLiveRoomPage() {
 
     tryReleaseRecoveredPlayerErrorInterruption(`resume-page:${reason}`);
 
-    // 仍有活跃中断源 → 不恢复
+    // ✅ 开播倒计时优先恢复：不依赖中断源状态和播放验证
+    // 原因：开播倒计时是 UI 层状态，与播放状态无关，应立即恢复
+    // 修复：小窗口恢复后倒计时不恢复的问题
+    ui.restartTimers();
+
+    // 仍有活跃中断源 → 不恢复播放相关活动（观看计时、奖励倒计时）
     if (activeInterruptionSources.size > 0) {
       console.log('[useLiveRoomPage] 恢复请求被挂起，仍有活跃中断源:', [...activeInterruptionSources]);
       return;
@@ -1638,9 +2087,13 @@ export function useLiveRoomPage() {
         const playbackGuard = getPlaybackDecision('session', 3000);
         const canResumeNormally = isStableNormalPlayback(playbackGuard.windowMs, playbackGuard);
         const interruptedRetrySnapshot = backgroundInterruptedRetrySnapshot.value;
+        const canResumeAfterInterruptedRetry = interruptedRetrySnapshot
+          ? isStablePlaybackAfterBackgroundInterruption(playbackGuard.windowMs, playbackGuard)
+          : canResumeNormally;
 
-        if (interruptedRetrySnapshot && !canResumeNormally) {
-          downgradeToManualRetryAfterResume(interruptedRetrySnapshot.message);
+        if (interruptedRetrySnapshot && !canResumeAfterInterruptedRetry) {
+          armDeferredResumePoller(reason);
+          ui.restartTimers();
           return;
         }
 
@@ -1661,7 +2114,8 @@ export function useLiveRoomPage() {
           if (resumed) {
             clearBackgroundInterruptedRetrySnapshot(`resume:${reason}`);
           } else {
-            downgradeToManualRetryAfterResume(interruptedRetrySnapshot.message);
+            armDeferredResumePoller(reason);
+            ui.restartTimers();
             return;
           }
         }
@@ -1873,34 +2327,52 @@ export function useLiveRoomPage() {
       return false;
     }
 
-    if (signature === lastPlaybackInterruptionResumeReason) {
+    if (signature === lastPlaybackInterruptionResumeReason && isTracking.value) {
       return true;
     }
 
+    let watchResumeResult: WatchResumeLikeResult;
     if (options?.restoreWatchSession !== false) {
       try {
         // 页面恢复场景：使用 resumeWatchSessionForPageShow（带三阶段门禁和课程状态刷新）
         // 普通恢复场景：使用 handlePlayerRetrySuccessForWatchSession（轻量级重试恢复）
         if (options?.pageResumeStatus !== undefined) {
-          await resumeWatchSessionForPageShow(options.pageResumeStatus);
+          watchResumeResult = await resumeWatchSessionForPageShow(options.pageResumeStatus);
         } else {
-          await handlePlayerRetrySuccessForWatchSession();
+          watchResumeResult = await handlePlayerRetrySuccessForWatchSession();
         }
       } catch (error) {
         console.warn('[useLiveRoomPage] 恢复观看计时失败，保留暂停态:', error);
+        scheduleTrackingConsistencyRepair(`watch-resume-exception:${reason}`);
         return false;
       }
+
+      if (!hasTrackingRecoveredAfterWatchResume(watchResumeResult, reason, options)) {
+        scheduleTrackingConsistencyRepair(`watch-not-resumed:${reason}`);
+        return false;
+      }
+    } else if (!hasTrackingRecoveredAfterWatchResume(undefined, reason, options)) {
+      scheduleTrackingConsistencyRepair(`tracking-not-ready:${reason}`);
+      return false;
     }
 
-    await features.restoreAllActivities();
+    try {
+      await features.restoreAllActivities();
+    } catch (error) {
+      console.warn('[Recovery][Feature] 活动倒计时恢复失败，保留暂停态:', error);
+      scheduleTrackingConsistencyRepair(`feature-restore-failed:${reason}`);
+      return false;
+    }
+
     activeInterruptionSources.delete('player-error');
     clearDelayedHealthyResumeTimer();
     clearDeferredResumePoller();
+    clearTrackingConsistencyRepairTimer();
     lastPlaybackInterruptionPauseReason = '';
     lastPlaybackInterruptionResumeReason = signature;
     lastPlaybackInterruptionAt = 0; // 恢复成功，清除中断时间戳
 
-    console.log('[useLiveRoomPage] 恢复观看计时与奖励倒计时: 已判定为稳定正常播放', {
+    console.log('[Recovery][Feature] 观看统计与活动倒计时恢复成功', {
       reason,
       playState: guard.playState,
       healthState: healthMonitor.state.value,
@@ -1937,6 +2409,7 @@ export function useLiveRoomPage() {
 
     clearDelayedHealthyResumeTimer();
     clearDeferredResumePoller();
+    clearTrackingConsistencyRepairTimer();
     pauseWatchSessionForPlaybackInterruption();
     features.pauseAllCountdowns();
     lastPlaybackInterruptionResumeReason = '';
@@ -2026,8 +2499,17 @@ export function useLiveRoomPage() {
    */
   async function showErrorOverlayAndPausePlayer(
     message?: string,
-    options?: { skipWatchSessionPause?: boolean; reportUserVisibleFatal?: boolean }
+    options?: {
+      skipWatchSessionPause?: boolean;
+      reportUserVisibleFatal?: boolean;
+      allowWhileRefreshing?: boolean;
+    }
   ): Promise<void> {
+    if (isRefreshingPlayer.value && !options?.allowWhileRefreshing) {
+      console.warn('[useLiveRoomPage] 手动刷新进行中，跳过错误弹层展示');
+      return;
+    }
+
     // 安全检查：若播放器仍处于持续活跃状态，则不展示用户可见错误弹层。
     // 这里使用比“会话确认”更宽松的活跃判定，避免直播持续有画面/声音时被瞬态错误误伤。
     const playbackGuard = getPlaybackDecision('overlay-show', 5000);
@@ -2075,6 +2557,11 @@ export function useLiveRoomPage() {
       emitUserVisibleFatalEvent(message);
     }
     ui.showPlayerError(message);
+  }
+
+  function showRecoveringOverlay(message?: string): void {
+    pendingPlayerErrorMessage.value = message || pendingPlayerErrorMessage.value || '';
+    ui.showPlayerError(message || pendingPlayerErrorMessage.value || '');
   }
 
   // ✅ 会话级播放验证器（初始化/重试共用）
@@ -2829,6 +3316,7 @@ export function useLiveRoomPage() {
    * - 回放接管失败时才进入页面结束态
    */
   function handleEnded() {
+    clearUnexpectedPauseRecoveryProbe('ended');
     // 直播流自然结束时，优先尝试无感切到回放，其次才进入页面结束态。
     if (switchToLivePlayback()) {
       return;
@@ -2843,6 +3331,7 @@ export function useLiveRoomPage() {
    * - 状态码 2004（直播结束/断流）优先尝试回放接管
    */
   function handleStateChange(event: any) {
+    clearUnexpectedPauseRecoveryProbe(`statechange:${event?.detail?.code ?? 'unknown'}`);
     const code = event?.detail?.code;
 
     // 2004（直播结束）和 2006（连接断开）都是直播断流信号，优先尝试无感切到回放。
@@ -2855,9 +3344,7 @@ export function useLiveRoomPage() {
     // 2007/2008 = 播放恢复信号：若错误弹窗曾显示但播放器自行恢复，统一关闭弹层
     if ((code === 2007 || code === 2008) && hasErrorOverlayShown.value) {
       const playbackGuard = getPlaybackDecision('overlay-hide', 3000);
-      if (playbackGuard.shouldHideOverlay) {
-        hideErrorOverlay();
-      }
+      tryHideRecoveredErrorOverlay(`statechange:${code}`, playbackGuard);
     }
 
     if (code === 2004) {
@@ -2866,6 +3353,7 @@ export function useLiveRoomPage() {
   }
 
   function handleTimeUpdate(event: any) {
+    clearUnexpectedPauseRecoveryProbe('timeupdate');
     const currentTime = Number(event?.detail?.currentTime || event?.currentTime || 0);
     const hasVideoProgress = !isTrueLivePlaybackFlow.value && currentTime > lastVideoCurrentTime.value + 0.05;
 
@@ -2894,6 +3382,9 @@ export function useLiveRoomPage() {
     //      3. UI 状态纠正（此时 isActive 检查用的是最新信号）
     //
     onPlaybackSignal('timeupdate');
+    // ✅ v2.0.0 新增：检测画面停滞（currentTime 不变）
+    // 仅在 HEALTHY 状态下检测，检测到停滞时进入 VIDEO_STALLED 状态
+    healthMonitor.onTimeUpdateWithCurrentTime(currentTime);
     ui.handleTimeUpdate(event);
 
     if (hasVideoProgress) {
@@ -2932,17 +3423,24 @@ export function useLiveRoomPage() {
   }
 
   function handlePlay() {
+    clearUnexpectedPauseRecoveryProbe('play');
     onPlaybackSignal('play');
     ui.handlePlay();
     // ✅ 统一规则：play 事件确认活跃后由 HealthMonitor 决定是否关闭弹窗
     // 不再区分 isLiveMode，因为 m3u8 直播也使用 video 组件
     const playbackGuard = getPlaybackDecision('overlay-hide', 3000);
-    if (hasErrorOverlayShown.value && playbackGuard.shouldHideOverlay) {
-      hideErrorOverlay();
-    }
+    tryHideRecoveredErrorOverlay('play', playbackGuard);
+  }
+
+  function handlePause() {
+    ui.handlePause();
+    scheduleUnexpectedPauseRecoveryProbe();
   }
 
   function handleLoadedMetadata() {
+    // ✅ v2.0.0 新增：loadedmetadata 表示视频元数据已加载，画面帧已准备好渲染
+    // 这是判断"画面是否已显示"的关键信号
+    hasVideoFrame.value = true;
     onPlaybackSignal('loadedmetadata');
     tryApplyResumeSeek();
   }
@@ -2955,12 +3453,17 @@ export function useLiveRoomPage() {
 
   function handleProgress(event?: any) {
     void event;
+    clearUnexpectedPauseRecoveryProbe('progress');
     const now = Date.now();
     lastPlayableSignalAt.value = now;
     lastProgressSignalAt.value = now;
-    logPlaybackEventDebug('progress', {
-      timeSinceStrongSignal: getSignalAge(lastStrongPlaybackSignalAt.value)
-    }, { throttleMs: 5000 });
+    logPlaybackEventDebug(
+      'progress',
+      {
+        timeSinceStrongSignal: getSignalAge(lastStrongPlaybackSignalAt.value)
+      },
+      { throttleMs: 5000 }
+    );
 
     // ✅ 真机 m3u8 直播特殊处理：
     // 真机小程序 video + m3u8 直播可能正常播放但 timeupdate 信号不稳定
@@ -2970,6 +3473,11 @@ export function useLiveRoomPage() {
     if (isRealDevice && (isTrueLivePlaybackFlow.value || isM3u8LiveStream())) {
       // 更新 lastActiveTime，作为活跃信号（用于 watchdog 检查）
       lastActiveTime.value = now;
+
+      if (hasErrorOverlayShown.value) {
+        const playbackGuard = getPlaybackDecision('overlay-hide', 3000);
+        tryHideRecoveredErrorOverlay('progress', playbackGuard);
+      }
 
       // ✅ 节流：使用 lastPlayableSignalAt 判断距离上次 progress 的时间
       // progress 可能高频触发（每秒多次），但传递给 HealthMonitor 需要节流
@@ -3000,6 +3508,7 @@ export function useLiveRoomPage() {
    */
   function handleWaiting(event?: any) {
     void event;
+    clearUnexpectedPauseRecoveryProbe('waiting');
     ui.handleWaiting();
     logPlaybackEventDebug('waiting', undefined, { throttleMs: 0 });
     // 已进入致命错误态时不再进入停播观察流程
@@ -3037,6 +3546,14 @@ export function useLiveRoomPage() {
       case errorHandler.ErrorHandlingStrategy.IGNORE:
         // IGNORE：完全静默忽略，不影响埋点，不弹 UI，不触发健康状态转换
         // 已知的无害错误（如 bufferStalledError）不应污染 playState 和 HealthMonitor
+        if (shouldPromoteIgnoredErrorToEarlyDegraded(error, options)) {
+          console.warn('[useLiveRoomPage] IGNORE 可恢复卡顿：提前进入 DEGRADED 观察态并展示 loading', {
+            playState: options?.preErrorPlayState,
+            healthState: healthMonitor.state.value,
+            errorMessage: error?.errMsg || error?.message || ''
+          });
+          healthMonitor.onWaiting();
+        }
         clearRecoverablePlayerError('ignore', {
           restorePlayState: recoverablePlayState
         });
@@ -3164,6 +3681,7 @@ export function useLiveRoomPage() {
    * @param error - 错误对象
    */
   function handleError(error: any) {
+    clearUnexpectedPauseRecoveryProbe('error');
     // 1. 检查错误弹窗是否已显示（已显示则忽略后续错误，防止级联触发）
     if (hasErrorOverlayShown.value) {
       return;
@@ -3192,12 +3710,18 @@ export function useLiveRoomPage() {
     const playbackGuard = getPlaybackDecision('error', 5000);
 
     // 6. 构建错误上下文（播放中感知）
-    //    这里统一使用“报错前快照”参与分类，避免被 store 内的 error 状态污染。
+    //    这里统一使用”报错前快照”参与分类，避免被 store 内的 error 状态污染。
     const errorContext: ErrorContext = {
       isPlaybackActive: playbackGuardBeforeStoreError.isActive,
       timeSinceLastSignal: playbackGuardBeforeStoreError.timeSinceLastActivity,
       isStreamStartPhase: isStreamStartPhase(),
-      runtimeProfile
+      runtimeProfile,
+      // ✅ v2.0.0 新增：画面是否已显示（用于检测”声音有画面无”情况）
+      // loadedmetadata 事件触发后才为 true
+      hasVideoFrame: hasVideoFrame.value,
+      // ✅ v2.0.0 新增：播放器是否真正在播放（playState=PLAYING 且无错误）
+      // 使用报错前的 playState 判断，避免被当前错误污染
+      isActuallyPlaying: playbackGuardBeforeStoreError.playState === PlayerStatus.PLAYING
     };
 
     // 7. 使用 errorHandler 分类错误（上下文感知版）
@@ -3281,6 +3805,9 @@ export function useLiveRoomPage() {
    * 6. ⭐ 显式调用 play() 开始播放
    */
   async function handleRefreshPlayer() {
+    clearUnexpectedPauseRecoveryProbe('refresh-player');
+    clearDeferredResumePoller();
+    clearDelayedHealthyResumeTimer();
     clearBackgroundInterruptedRetrySnapshot('manual-refresh');
     const runtimeProfile = getPlaybackRuntimeProfile();
 
@@ -3426,7 +3953,10 @@ export function useLiveRoomPage() {
       console.error('[useLiveRoomPage] 刷新播放失败:', err);
       // ✅ 统一入口：使用 showErrorOverlayAndPausePlayer 而非直接 ui.showPlayerError
       // 确保 hasErrorOverlayShown 标志位正确同步，后续错误被正确拦截
-      showErrorOverlayAndPausePlayer();
+      isRefreshingPlayer.value = false;
+      showErrorOverlayAndPausePlayer(undefined, {
+        allowWhileRefreshing: true
+      });
       // 如果播放失败，错误会在 handleError 中处理
     } finally {
       isRefreshingPlayer.value = false;
@@ -3488,7 +4018,51 @@ export function useLiveRoomPage() {
 
   watch(
     () => healthMonitor.state.value,
-    (state) => {
+    (state, previousState) => {
+      const preserveBackgroundRetrySnapshot =
+        activeInterruptionSources.has('page-hide') || activeInterruptionSources.has('audio-interruption');
+      const enteringRecovering = state === HealthState.RECOVERING && previousState !== HealthState.RECOVERING;
+      const leavingRecoveringOrFatal =
+        (previousState === HealthState.RECOVERING || previousState === HealthState.FATAL) &&
+        state !== HealthState.RECOVERING &&
+        state !== HealthState.FATAL;
+
+      if (!hasErrorOverlayShown.value && !isRefreshingPlayer.value) {
+        if (state === HealthState.DEGRADED || state === HealthState.RECOVERING) {
+          PlatformAdapter.showLoading('', true);
+        } else if (state === HealthState.STREAM_PENDING) {
+          PlatformAdapter.showLoading('', true);
+        } else {
+          hideLoading();
+        }
+      } else if (state !== HealthState.DEGRADED && state !== HealthState.STREAM_PENDING) {
+        hideLoading();
+      }
+
+      if (enteringRecovering) {
+        if (activeInterruptionSources.delete('player-error')) {
+          console.log('[useLiveRoomPage] HealthMonitor 进入 RECOVERING：清理遗留 player-error 中断源');
+        }
+      } else if (leavingRecoveringOrFatal && ui.showPlayerErrorOverlay.value) {
+        console.log('[useLiveRoomPage] HealthMonitor 已离开恢复/致命阶段，关闭错误弹窗', {
+          previousState,
+          state
+        });
+        hideErrorOverlay({
+          skipHealthReset: true,
+          preserveBackgroundRetrySnapshot,
+          skipPlayStateReset: true
+        });
+
+        if (!isRefreshingPlayer.value) {
+          if (state === HealthState.DEGRADED) {
+            PlatformAdapter.showLoading('', true);
+          } else if (state === HealthState.STREAM_PENDING) {
+            PlatformAdapter.showLoading('', true);
+          }
+        }
+      }
+
       // HealthMonitor 的恢复态转换并不一定来自 handleError；
       // 例如健康哨兵可直接把 HEALTHY -> DEGRADED -> RECOVERING。
       // 因此这里补一层状态监听，确保“播放不正常时暂停观看计时/奖励倒计时”
@@ -3506,6 +4080,26 @@ export function useLiveRoomPage() {
     }
   );
 
+  watch(
+    () => [
+      healthMonitor.state.value,
+      hasErrorOverlayShown.value,
+      activeInterruptionSources.size,
+      isTracking.value,
+      playerStore.playState,
+      isRefreshingPlayer.value,
+      isNetworkAvailable.value
+    ],
+    () => {
+      if (shouldScheduleTrackingConsistencyRepair()) {
+        scheduleTrackingConsistencyRepair('reactive-watch');
+        return;
+      }
+
+      clearTrackingConsistencyRepairTimer();
+    }
+  );
+
   // ✅ 回放就绪时清理错误弹窗状态（IM PLAYBACK_READY 事件触发 applyPlaybackState 重建播放器，
   // 但不会清理 hasErrorOverlayShown / showPlayerErrorOverlay，需要在此处联动）
   const onPlaybackRefreshed = (): void => {
@@ -3518,12 +4112,15 @@ export function useLiveRoomPage() {
   onScopeDispose(() => {
     clearDelayedHealthyResumeTimer();
     clearDeferredResumePoller();
+    clearTrackingConsistencyRepairTimer();
     scopeDisposed = true;
     supersedeActivePlaybackSession('Scope disposed');
     // 统一清理所有恢复/重试/观察状态
     resetAllRecoveryState();
     clearBackgroundInterruptedRetrySnapshot('scope-dispose');
     healthMonitor.destroy();
+    clearUnexpectedPauseRecoveryProbe('scope-dispose');
+    hideLoading();
     // ✅ 清理 iOS 静音恢复管理器
     iosMutedRecovery.destroy();
     // #ifdef MP-WEIXIN
@@ -3581,7 +4178,7 @@ export function useLiveRoomPage() {
     isNotStarted: ui.isNotStarted,
     handleRetry: pageSession.handleRetry,
     handlePlay,
-    handlePause: ui.handlePause,
+    handlePause,
     handleWaiting,
     handleEnded,
     handleTimeUpdate,
@@ -3591,13 +4188,16 @@ export function useLiveRoomPage() {
     handleError,
     handleStateChange,
     // ✅ 播放器错误 UI 状态
-    showPlayerErrorOverlay: computed(() => playerOverlayMode.value !== 'none'), // 仅 fatal + stream_pending 显示覆盖层，recovering 保持静默
+    showPlayerErrorOverlay: computed(() => ui.showPlayerErrorOverlay.value || healthMonitor.isErrorOverlayVisible),
     playerOverlayMode,
     playerErrorMessage: ui.playerErrorMessage,
     isRecovering, // ✅ 播放器恢复中状态（computed 派生自 HealthMonitor）
     isAutoRetrying, // ✅ 致命错误后自动静默重试中（computed 派生自 HealthMonitor）
     showPlayerRefreshButton, // ✅ 仅在自动重试彻底耗尽且错误弹层真正可见时显示手动刷新按钮
     isStreamPending: computed(() => healthMonitor.isStreamPending), // ✅ 推流未就绪轮询中
+    // ✅ v2.0.0 新增：播放状态感知（用于弹层显示条件）
+    isActuallyPlaying: computed(() => playerStore.playState === PlayerStatus.PLAYING),
+    hasVideoFrame, // ✅ v2.0.0 新增：画面显示状态
     handleRefreshPlayer // ✅ 刷新播放器（由 useLiveRoomPage 处理）
   };
 }
