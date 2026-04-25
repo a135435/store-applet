@@ -866,9 +866,17 @@ export function useLiveBootstrap() {
    * - 跳过：mediaSrc / playType / status（由 applyPlaybackState 统一处理）
    * - 跳过：productSwitch / isShowProduct / isOpenCoupon（回放期间保持直播时的功能开关状态）
    * - 强制：hasLivePlayback = 1，livePlaybackUrl 使用 IM 事件携带的 URL
+   *
+   * @param courseIdOrState 课程 ID 或 web course state（优先使用 state）
+   * @param playbackUrlFromIM IM 事件携带的回放地址
    */
-  async function refreshLiveDetailForPlayback(courseId: string, playbackUrlFromIM: string): Promise<void> {
-    const rawData: Record<string, any> = await getLiveDetail(courseId);
+  async function refreshLiveDetailForPlayback(courseIdOrState: string, playbackUrlFromIM: string): Promise<void> {
+    // ✅ 与 loadLiveDetail 保持一致：优先使用 web course state
+    // 解决回放切换后红包/优惠券数据不一致问题
+    const webCourseState = isWebCourseState(courseIdOrState) ? toSafeString(courseIdOrState).trim() : '';
+    const requestParam = webCourseState || courseIdOrState;
+
+    const rawData: Record<string, any> = await getLiveDetail(requestParam);
     const resp = rawData?.data || {};
 
     calcDiff(Number(rawData?.timestamp || Date.now()));

@@ -311,9 +311,11 @@ export function useLiveInit(options: UseLiveInitOptions = {}) {
 
     try {
       showInitLoading();
-      const courseId = liveCourseDetailReactive.id;
-      if (courseId) {
-        await refreshLiveDetailForPlayback(courseId, playbackUrl);
+      // ✅ 优先使用初始化时保存的 state（web course state），确保红包/优惠券数据一致
+      // 如果没有 state，才使用课程 ID
+      const courseIdOrState = resolvedInitState || liveCourseDetailReactive.id;
+      if (courseIdOrState) {
+        await refreshLiveDetailForPlayback(courseIdOrState, playbackUrl);
       }
       // refreshLiveDetailForPlayback 仅刷新业务数据（课程信息、房间配置等），
       // 播放状态切换由下方 applyPlaybackState 统一处理。

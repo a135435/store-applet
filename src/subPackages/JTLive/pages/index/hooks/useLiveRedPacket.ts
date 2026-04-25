@@ -51,7 +51,7 @@ import { hbCountdownRequestPost, receiveTimeHbRequestPost } from '@/services/api
 import { PointRuleTypeEnum, videoCompletion } from '@/services/api/S/points'
 import { useUserStoreWithoutSetup } from '@/stores/S/user'
 import { useEventBus } from '@/subPackages/JTLive/core/event/bus'
-import { InteractionEvents } from '@/subPackages/JTLive/core/event/types'
+import { InteractionEvents, LiveEvents } from '@/subPackages/JTLive/core/event/types'
 import { formatRemainingDuration } from '@/subPackages/JTLive/core/utils'
 import { CourseStatusEnum, isBusinessDataAllowed } from '@/subPackages/JTLive/types/course'
 import { RoleTypeEnum } from '@/subPackages/JTLive/types/role'
@@ -164,6 +164,12 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
   const hasLoaded = ref(false)
   const hasActivatedFlow = ref(false)
   let nextPacketTimerId: TimerId | null = null
+  // ✅ 防重入锁：避免并发调用时重复触发 API 请求
+  let activationInProgress = false
+  // ✅ 冷却时间窗口：强制刷新后的3秒内跳过重复调用
+  // 解决初始化阶段多个恢复链路（init-confirmed/health-recovered/timeupdate-stable）并发触发问题
+  let lastForceActivationTime = 0
+  const FORCE_ACTIVATION_COOLDOWN_MS = 3000 // 3秒冷却期
 
   // ✅ 独立倒计时定时器（直接更新 UI 显示值，不依赖 watchedSeconds 响应式链）
   const {
@@ -184,14 +190,30 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
   const eventBus = useEventBus()
 
   function handleRedPacketPush(event: unknown) {
-    // 收到主播推送红包消息，强制刷新红包列表
-    void loadRedPacketList(true)
+    // ✅ 收到IM红包推送事件，完全重置后强制刷新
+    // 使用 activateRedPacketFlow(true) 统一处理，
+    // 自动清除本地标记并重新加载红包列表
+    console.log('[useLiveRedPacket] 收到IM红包推送事件，触发强制刷新')
+    void activateRedPacketFlow(true)
+  }
+
+  // ✅ 监听回放切换事件：回放生成后强制刷新红包数据
+  // 解决 hasLivePlayback watcher 在直播回放模式下不触发的问题
+  function handlePlaybackRefreshed() {
+    console.log('[useLiveRedPacket] 收到 PLAYBACK_REFRESHED 事件，延迟激活红包流程')
+    // 延迟 1 秒等待播放器重建完成并开始播放
+    setTimeout(() => {
+      console.log('[useLiveRedPacket] PLAYBACK_REFRESHED 延迟激活红包流程')
+      void activateRedPacketFlow(true)
+    }, 1000)
   }
 
   eventBus.on(InteractionEvents.RED_PACKET, handleRedPacketPush)
+  eventBus.on(LiveEvents.PLAYBACK_REFRESHED, handlePlaybackRefreshed)
 
   onBeforeUnmount(() => {
     eventBus.off(InteractionEvents.RED_PACKET, handleRedPacketPush)
+    eventBus.off(LiveEvents.PLAYBACK_REFRESHED, handlePlaybackRefreshed)
     clearNextPacketTimer()
   })
 
@@ -263,9 +285,24 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
   let countdownTargetTimestamp = 0
 
   function startRedPacketCountdown() {
+    console.log('[useLiveRedPacket] 🔍 startRedPacketCountdown 被调用:', {
+      isTracking: isTracking.value,
+      currentRedPacket: currentRedPacket.value ? {
+        hbType: currentRedPacket.value.hbType,
+        hbReceiveTime: currentRedPacket.value.hbReceiveTime,
+        money: currentRedPacket.value.money,
+        point: currentRedPacket.value.point,
+      } : null,
+      redPacketLogicRemainingSeconds: redPacketLogicRemainingSeconds.value,
+      completionThreshold: completionThreshold.value,
+      currentWatchSeconds: currentWatchSeconds.value,
+      watchedSeconds: watchedSeconds.value,
+    })
+
     // 未进入有效计时状态时，不启动倒计时
     // 等播放成功后 isTracking 变 true 时，isTracking watcher 会自动触发重启
     if (!isTracking.value) {
+      console.log('[useLiveRedPacket] ⚠️ 未进入有效计时状态，不启动倒计时')
       stopCountdown()
       redPacketRemainingSeconds.value = 0
       countdownTargetTimestamp = 0
@@ -273,6 +310,7 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
     }
 
     if (!currentRedPacket.value) {
+      console.log('[useLiveRedPacket] ⚠️ 无当前红包，不启动倒计时')
       stopCountdown()
       redPacketRemainingSeconds.value = 0
       countdownTargetTimestamp = 0
@@ -281,11 +319,24 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
 
     const remaining = redPacketLogicRemainingSeconds.value
     if (remaining <= 0) {
+      console.log('[useLiveRedPacket] ⚠️ 剩余时间为0或负数，不启动倒计时:', {
+        remaining,
+        completionThreshold: completionThreshold.value,
+        currentWatchSeconds: currentWatchSeconds.value,
+      })
       stopCountdown()
       redPacketRemainingSeconds.value = 0
       countdownTargetTimestamp = 0
       return
     }
+
+    console.log('[useLiveRedPacket] ✅ 启动倒计时:', {
+      remainingSeconds: remaining,
+      targetTimestamp: Date.now() + remaining * 1000,
+      effectiveTarget: currentRedPacket.value.hbType === 1
+        ? 'completionThreshold=' + completionThreshold.value
+        : 'hbReceiveTime=' + currentRedPacket.value.hbReceiveTime,
+    })
 
     // ✅ 计算目标解锁时间点（毫秒）
     // 目标时间 = 当前时间 + 剩余秒数 * 1000
@@ -299,6 +350,17 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
         redPacketRemainingSeconds.value = seconds
       },
       onFinished: () => {
+        console.log('[useLiveRedPacket] 🎯 倒计时归零:', {
+          currentRedPacket: currentRedPacket.value ? {
+            hbType: currentRedPacket.value.hbType,
+            money: currentRedPacket.value.money,
+            point: currentRedPacket.value.point,
+          } : null,
+          currentWatchSeconds: currentWatchSeconds.value,
+          completionThreshold: completionThreshold.value,
+          redPacketLogicRemainingSeconds: redPacketLogicRemainingSeconds.value,
+          watchedSeconds: watchedSeconds.value,
+        })
         redPacketRemainingSeconds.value = 0
         countdownTargetTimestamp = 0
       },
@@ -486,9 +548,15 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
   }
 
   async function activateRedPacketFlow(force = false) {
+    const now = Date.now()
+    const timeSinceLastForce = now - lastForceActivationTime
+
     console.log('[useLiveRedPacket] activateRedPacketFlow 被调用:', {
       force,
       hasActivatedFlow: hasActivatedFlow.value,
+      activationInProgress,
+      timeSinceLastForceMs: force ? timeSinceLastForce : 'N/A',
+      cooldownRemainingMs: force ? Math.max(0, FORCE_ACTIVATION_COOLDOWN_MS - timeSinceLastForce) : 'N/A',
       isRedPacketEnabled: isRedPacketEnabled.value,
       courseStatus: courseStatus.value,
       roleType: liveRoomConfigReactive.roleType,
@@ -497,31 +565,70 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
       watchedSeconds: watchedSeconds.value,
     })
 
+    // ✅ 防重入：如果已有激活任务在执行，直接返回等待
+    if (activationInProgress) {
+      console.log('[useLiveRedPacket] 激活任务正在执行，跳过并发调用')
+      return
+    }
+
+    // ✅ 冷却时间窗口：强制刷新后3秒内跳过重复调用
+    // 解决初始化阶段多个恢复链路（init-confirmed/health-recovered/timeupdate-stable）并发触发问题
+    // 仅对 force=true 场景生效（回放切换、IM推送、恢复链路）
+    if (force && timeSinceLastForce < FORCE_ACTIVATION_COOLDOWN_MS) {
+      console.log('[useLiveRedPacket] 强制刷新冷却期内，跳过重复调用:', {
+        timeSinceLastForce,
+        cooldownMs: FORCE_ACTIVATION_COOLDOWN_MS,
+      })
+      return
+    }
+
+    // ✅ 强制刷新时完全重置状态（回放切换、IM推送等场景）
+    // 清除所有本地标记，确保新红包数据能够正确显示入口和倒计时
+    if (force) {
+      console.log('[useLiveRedPacket] 强制刷新，清除所有本地标记')
+      issuedPacketKeys.clear()
+      presentedPacketKeys.clear()
+      hasLoaded.value = false
+      redPacketList.value = []
+      currentRedPacketIndex.value = 0
+      syncedWatchSeconds.value = 0
+      // ✅ 记录本次强制刷新时间，用于冷却窗口计算
+      lastForceActivationTime = now
+    }
+
     if (!force && hasActivatedFlow.value) {
       console.log('[useLiveRedPacket] 非强制激活且已激活过，跳过')
       return
     }
 
+    activationInProgress = true
     hasActivatedFlow.value = true
 
     if (!isRedPacketEnabled.value) {
+      activationInProgress = false
       console.log('[useLiveRedPacket] 红包功能未启用，跳过激活')
       return
     }
 
-    await loadRedPacketList(force)
+    try {
+      await loadRedPacketList(force)
 
-    console.log('[useLiveRedPacket] 红包列表加载完成:', {
-      hasLoaded: hasLoaded.value,
-      redPacketListLength: redPacketList.value.length,
-      currentRedPacketIndex: currentRedPacketIndex.value,
-      currentRedPacket: currentRedPacket.value,
-    })
+      console.log('[useLiveRedPacket] 红包列表加载完成:', {
+        hasLoaded: hasLoaded.value,
+        redPacketListLength: redPacketList.value.length,
+        currentRedPacketIndex: currentRedPacketIndex.value,
+        currentRedPacket: currentRedPacket.value,
+      })
 
-    // ✅ 新增：强制重启倒计时（页面恢复时）
-    // 解决暂离后红包数据已加载但 currentRedPacketKey 未变化导致倒计时不重启的问题
-    if (force && currentRedPacket.value) {
-      startRedPacketCountdown()
+      // ✅ 强制重启倒计时
+      // 解决回放切换后 currentRedPacketKey 未变化导致倒计时不重启的问题
+      if (force && currentRedPacket.value) {
+        countdownTargetTimestamp = 0
+        startRedPacketCountdown()
+        console.log('[useLiveRedPacket] 强制重启倒计时完成')
+      }
+    } finally {
+      activationInProgress = false
     }
   }
 
@@ -620,7 +727,18 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
   }
 
   async function issueCurrentRedPacket(packet: JTLiveRedPacketItem, packetKey: string) {
+    console.log('[useLiveRedPacket] 🔍 issueCurrentRedPacket 开始:', {
+      packetKey,
+      issuedPacketKeys: Array.from(issuedPacketKeys),
+      hasIssued: issuedPacketKeys.has(packetKey),
+      hbType: packet.hbType,
+      tplLevelId: packet.tplLevelId,
+      courseId: liveCourseDetailReactive.id,
+      videoEntityId: liveCourseDetailReactive.videoEntityId,
+    })
+
     if (issuedPacketKeys.has(packetKey)) {
+      console.log('[useLiveRedPacket] ⚠️ 红包已发放，跳过:', { packetKey })
       return
     }
 
@@ -637,42 +755,70 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
       }
     }
 
+    console.log('[useLiveRedPacket] 🔍 红包类型判断:', {
+      hbType: packet.hbType,
+      isCompletionRedPacket: packet.hbType === 1,
+      isFirstWatchRedPacket: packet.hbType === 3,
+      isNormalRedPacket: packet.hbType === 2 || Number(packet.tplLevelId || 0) > 0,
+    })
+
     try {
       if (packet.hbType === 1) {
+        console.log('[useLiveRedPacket] ✅ 完播红包(hbType=1)，调用 ensureCompletionReward')
+        console.log('[useLiveRedPacket] 🔍 flushAndWait 前:', {
+          watchedSeconds: watchedSeconds.value,
+          syncedWatchSeconds: syncedWatchSeconds.value,
+        })
         await flushAndWait()
+        console.log('[useLiveRedPacket] ✅ flushAndWait 完成，开始调用 ensureCompletionReward')
         await ensureCompletionReward()
+        console.log('[useLiveRedPacket] ✅ ensureCompletionReward 完成')
         return
       }
 
       if (packet.hbType === 3) {
+        console.log('[useLiveRedPacket] ✅ 首次观看红包(hbType=3)')
         if (!liveCourseDetailReactive.videoEntityId) {
+          console.log('[useLiveRedPacket] ⚠️ videoEntityId为空，跳过')
           return
         }
 
         await flushAndWait()
 
         // hbType=3 对齐参考链路：通过 videoCompletion 触发首次观看积分发放。
+        console.log('[useLiveRedPacket] 🔍 调用 videoCompletion:', {
+          courseId: liveCourseDetailReactive.id,
+          videoId: liveCourseDetailReactive.videoEntityId,
+          type: PointRuleTypeEnum.NEW_REGISTER,
+        })
         await videoCompletion({
           courseId: liveCourseDetailReactive.id,
           videoId: liveCourseDetailReactive.videoEntityId,
           type: PointRuleTypeEnum.NEW_REGISTER,
         })
+        console.log('[useLiveRedPacket] ✅ videoCompletion 完成')
         return
       }
 
       if (packet.hbType === 2 || Number(packet.tplLevelId || 0) > 0) {
+        console.log('[useLiveRedPacket] ✅ 普通红包(hbType=2)，调用 receiveTimeHbRequestPost')
         await flushAndWait()
 
+        console.log('[useLiveRedPacket] 🔍 调用 receiveTimeHbRequestPost:', {
+          courseId: liveCourseDetailReactive.id,
+          tplLevelId: packet.tplLevelId || undefined,
+        })
         await receiveTimeHbRequestPost({
           data: {
             courseId: liveCourseDetailReactive.id,
             tplLevelId: packet.tplLevelId || undefined,
           },
         })
+        console.log('[useLiveRedPacket] ✅ receiveTimeHbRequestPost 完成')
       }
     }
     catch (error) {
-      console.error('[useLiveRedPacket] 红包奖励发放请求失败:', error)
+      console.error('[useLiveRedPacket] ❌ 红包奖励发放请求失败:', error)
       // 回滚发放状态，允许下次重试
       rollbackIssuedPacket(packetKey)
       throw error
@@ -680,8 +826,18 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
   }
 
   async function activateCurrentRedPacket() {
+    console.log('[useLiveRedPacket] 🔍 activateCurrentRedPacket 被调用:', {
+      allowRewardPresentation: allowRewardPresentation.value,
+      currentRedPacket: currentRedPacket.value,
+      packetKey: currentRedPacketKey.value,
+      hbType: currentRedPacket.value?.hbType,
+      issuedPacketKeys: Array.from(issuedPacketKeys),
+      presentedPacketKeys: Array.from(presentedPacketKeys),
+      rewardPopupBlocked: rewardPopupBlocked.value,
+    })
+
     if (!allowRewardPresentation.value) {
-      console.log('[useLiveRedPacket] 奖励展示未开放，跳过自动发放/弹窗')
+      console.log('[useLiveRedPacket] ⚠️ 奖励展示未开放，跳过自动发放/弹窗')
       return
     }
 
@@ -689,21 +845,43 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
     const packetKey = currentRedPacketKey.value
 
     if (!packet || !packetKey) {
+      console.log('[useLiveRedPacket] ⚠️ 无当前红包或packetKey，跳过')
       return
     }
 
+    console.log('[useLiveRedPacket] ✅ 开始发放红包:', {
+      hbType: packet.hbType,
+      money: packet.money,
+      point: packet.point,
+      completePoint: packet.completePoint,
+      packetKey,
+    })
+
     try {
       await issueCurrentRedPacket(packet, packetKey)
+      console.log('[useLiveRedPacket] ✅ 红包发放请求完成')
     }
-    catch {
+    catch (error) {
+      console.log('[useLiveRedPacket] ⚠️ 红包发放失败:', error)
       // 发放失败，不展示弹窗，已回滚的状态允许下次重试
       return
     }
 
+    console.log('[useLiveRedPacket] 🔍 检查弹窗展示条件:', {
+      rewardPopupBlocked: rewardPopupBlocked.value,
+      presentedPacketKeys: Array.from(presentedPacketKeys),
+      hasPacketKey: presentedPacketKeys.has(packetKey),
+    })
+
     if (rewardPopupBlocked.value || presentedPacketKeys.has(packetKey)) {
+      console.log('[useLiveRedPacket] ⚠️ 弹窗被阻塞或已展示过，跳过:', {
+        blocked: rewardPopupBlocked.value,
+        presented: presentedPacketKeys.has(packetKey),
+      })
       return
     }
 
+    console.log('[useLiveRedPacket] ✅ 展示红包弹窗')
     presentedPacketKeys.add(packetKey)
     showRedPacketPopup.value = true
   }
@@ -860,6 +1038,7 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
     },
   )
 
+  // 🔍 诊断日志：发放触发 watcher
   watch(
     () => ([
       currentRedPacketKey.value,
@@ -868,10 +1047,31 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
       allowRewardPresentation.value,
     ] as const),
     ([packetKey, logicRemainingSeconds, blocked, allowPresentation]) => {
+      // ✅ 诊断日志：完整输出发放条件检查
+      console.log('[useLiveRedPacket] 🔍 发放条件检查:', {
+        packetKey,
+        logicRemainingSeconds,
+        blocked,
+        allowPresentation,
+        currentWatchSeconds: currentWatchSeconds.value,
+        completionThreshold: completionThreshold.value,
+        hbType: currentRedPacket.value?.hbType,
+        hbReceiveTime: currentRedPacket.value?.hbReceiveTime,
+        isTracking: isTracking.value,
+        watchedSeconds: watchedSeconds.value,
+        syncedWatchSeconds: syncedWatchSeconds.value,
+      })
+
       // 恢复倒计时时，UI 展示用的 redPacketRemainingSeconds 可能会在重建目标时间戳前短暂为 0，
-      // 如果直接消费这个值，会把“尚未到点的下一个红包”误判成可自动发放。
+      // 如果直接消费这个值，会把”尚未到点的下一个红包”误判成可自动发放。
       // 这里统一改为消费业务口径的逻辑剩余时长，避免恢复场景误弹奖励弹窗。
       if (!allowPresentation || !packetKey || logicRemainingSeconds > 0 || blocked) {
+        console.log('[useLiveRedPacket] ⚠️ 发放条件不满足，跳过:', {
+          reason: !allowPresentation ? 'allowPresentation=false'
+            : !packetKey ? 'packetKey空'
+            : logicRemainingSeconds > 0 ? `剩余${logicRemainingSeconds}秒`
+            : blocked ? '弹窗阻塞' : '未知',
+        })
         return
       }
 
@@ -879,9 +1079,11 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
       // 不应触发自动发放。这里同样使用合并后的进度值，避免首进回放时
       // 服务端已有 watchTime，但本地尚未开始 tick 导致奖励链路被错误拦截。
       if (currentWatchSeconds.value <= 0) {
+        console.log('[useLiveRedPacket] ⚠️ 观看时长为0，跳过发放')
         return
       }
 
+      console.log('[useLiveRedPacket] ✅ 发放条件满足，触发发放')
       void activateCurrentRedPacket()
     },
     { immediate: true },

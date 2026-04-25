@@ -268,7 +268,19 @@ export class PlayerHealthMonitor {
         break
 
       case HealthState.STREAM_PENDING:
+        // ✅ v2.1.2 修复：STREAM_PENDING 恢复放宽
+        // 真机环境下 timeupdate 不稳定，需要支持 play/canplay/progress 信号也能触发恢复
+        // 场景：初始化阶段推流未就绪 → STREAM_PENDING → 推流开始 → play/canplay 派发
+        //      但 timeupdate 不派发 → 无法恢复到 HEALTHY
         if (signal === 'timeupdate' && this.canRecoverByTimeupdate()) {
+          this.transitionTo(HealthState.HEALTHY)
+        } else if (
+          (signal === 'play' || signal === 'canplay' || signal === 'loadedmetadata')
+          && this.isPlaybackActive(RECOVERY_ACTIVE_MS)
+        ) {
+          // ✅ v2.1.2 新增：play/canplay/loadedmetadata + 活跃判定 → 恢复
+          // 真机可能派发 play/canplay 但不派发 timeupdate，需要额外恢复路径
+          console.log('[HealthMonitor] STREAM_PENDING 恢复: 收到', signal, '信号 + 活跃判定')
           this.transitionTo(HealthState.HEALTHY)
         }
         break

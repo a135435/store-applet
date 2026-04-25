@@ -257,8 +257,10 @@ export function useLiveRoomPage() {
   const REAL_DEVICE_STABLE_WINDOW_MS = 15000;
   // 恢复阶段：平衡恢复时间和检测灵敏度
   const REAL_DEVICE_RECOVERY_WINDOW_MS = 25000;
-  // HealthMonitor 专用：更宽容的窗口，避免误进 DEGRADED
-  const REAL_DEVICE_HEALTH_MONITOR_WINDOW_MS = 45000;
+  // ✅ v2.1.2 修复：HealthMonitor 窗口从 45秒降到 25秒
+  // 45秒太长，导致推流停止后长时间无信号仍判定活跃，不进入错误处理
+  // 场景：推流停止 → playableSignal 27-36秒前 → 放宽判定生效（27<45）→ 状态健康 ❌
+  const REAL_DEVICE_HEALTH_MONITOR_WINDOW_MS = 25000;
   // 兜底默认值（非真机 m3u8 场景）
   const REAL_DEVICE_DEFAULT_WINDOW_MS = 20000;
 
@@ -1181,6 +1183,7 @@ export function useLiveRoomPage() {
     //      - 导致 watchdog 检查时信号窗口过期，误判进入 DEGRADED
     //
     // 解决：真机环境下放宽判定，不依赖 iOS 专属
+    // ✅ v2.1.2 修复：检测假信号模式（playableSignal 短 + strongSignal 长）
     if (isTrueLivePlaybackFlow.value || isM3u8LiveStream()) {
       const weakSignalWindow = Math.max(Math.min(windowMs, 4000), 1500);
       const hasWeakSignal = hasRecentPlayableSignal(weakSignalWindow);
@@ -1193,20 +1196,49 @@ export function useLiveRoomPage() {
       // 1. playState 不能是 ERROR（播放器明确报错时不应放宽）
       // 2. initialized = true（播放器确实在工作）
       // 3. lastPlayableSignalAt 在扩展窗口内（有信号证据）
+      // 4. ✅ v2.1.2 新增：不能是假信号模式
       const isRealDevice = platform.isIOS || platform.isAndroid;
       if (isRealDevice && !isError && (isLoading || isPlaying) && playerStore.initialized) {
-        // 播放器已初始化 + 有 playableSignal 在扩展窗口内，视为正常活跃
-        // 扩展窗口 20 秒：原日志显示 timeSinceLastActivity: 17154（17秒）
-        const extendedPlayableWindow = getRelaxedPlayableSignalWindow();
-        const lastPlayableSignalAge =
+        // ✅ v2.1.2 新增：检测假信号模式
+        // playableSignal 很短（< 5秒）但 strongSignal 很长（> 10秒），说明 progress 事件是假信号
+        const lastPlayableAge =
           lastPlayableSignalAt.value > 0 ? Date.now() - lastPlayableSignalAt.value : Infinity;
+        const lastStrongAge =
+          lastStrongPlaybackSignalAt.value > 0 ? Date.now() - lastStrongPlaybackSignalAt.value : Infinity;
 
-        if (lastPlayableSignalAge <= extendedPlayableWindow) {
+        // 假信号模式：playableSignal 近期存在，但 strongSignal（timeupdate）很久没派发
+        const isFakeSignalPattern = lastPlayableAge < 5000 && lastStrongAge > 10000;
+
+        // ✅ v2.1.2 新增：信号过期模式
+        // playableSignal 很久前（> 15秒）且从未有过 strongSignal（Infinity）
+        // 场景：推流停止 → playableSignal 27-36秒前 → strongSignal 从未有过
+        // 这种情况说明播放器早已停止播放，只是残留了一个旧的 playableSignal
+        const isSignalExpiredPattern =
+          lastPlayableAge > REAL_DEVICE_STABLE_WINDOW_MS && lastStrongAge === Infinity;
+
+        if (isFakeSignalPattern || isSignalExpiredPattern) {
+          // 检测到假信号或信号过期，拒绝放宽判定
+          console.warn('[useLiveRoomPage] 检测到假信号/信号过期模式，拒绝放宽判定', {
+            lastPlayableAge,
+            lastStrongAge,
+            isFakeSignalPattern,
+            isSignalExpiredPattern,
+            playState: playerStore.playState,
+            pattern: isFakeSignalPattern ? 'fake-signal' : 'signal-expired'
+          });
+          return false;
+        }
+
+        // 正常放宽判定
+        const extendedPlayableWindow = getRelaxedPlayableSignalWindow();
+
+        if (lastPlayableAge <= extendedPlayableWindow) {
           console.log('[useLiveRoomPage] 真机放宽判定生效', {
             platform: platform.platform,
             playState: playerStore.playState,
             initialized: playerStore.initialized,
-            lastPlayableSignalAge,
+            lastPlayableAge,
+            lastStrongAge,
             extendedPlayableWindow
           });
           return true;
@@ -1430,9 +1462,10 @@ export function useLiveRoomPage() {
 
     // ✅ 真机健康哨兵兜底：
     // 小程序真机 live/m3u8 场景下，播放器可能持续处于 PLAYING，但 timeupdate/progress 长时间不派发。
-    // 此时仅依赖“最近信号时间”会把 HEALTHY 误判成 DEGRADED。
+    // 此时仅依赖”最近信号时间”会把 HEALTHY 误判成 DEGRADED。
     // 对 HealthMonitor 单独放宽：只要已经完成过首播确认、当前仍是 PLAYING、且没有显式错误弹层/中断，
-    // 就继续视为活跃播放，避免无意义地进入静默重试。
+    // ✅ v2.1.2 修复：必须要求有 playableSignal（progress/playable 信号）才放宽
+    // 真机播放器可能 emit play 但实际没播放（无 timeupdate/progress），不能只依赖 playState
     if (
       options?.forHealthMonitor &&
       isRealDeviceMiniProgramM3u8Live() &&
@@ -1442,11 +1475,53 @@ export function useLiveRoomPage() {
       !hasErrorOverlayShown.value &&
       activeInterruptionSources.size === 0
     ) {
-      logHealthMonitorDecisionDebug('hm-active-playing-fallback', 'HealthMonitor 活跃判定命中 PLAYING 兜底', {
+      // ✅ v2.1.2 新增：检查 playableSignal 是否存在
+      // playableSignal（progress/playable 事件）表示播放器正在缓冲/加载，是真实播放的证据
+      const lastPlayableAge =
+        lastPlayableSignalAt.value > 0 ? Date.now() - lastPlayableSignalAt.value : Infinity;
+      const lastStrongAge =
+        lastStrongPlaybackSignalAt.value > 0 ? Date.now() - lastStrongPlaybackSignalAt.value : Infinity;
+      const playableWindow = getRelaxedPlayableSignalWindow({ forHealthMonitor: true });
+
+      // ✅ v2.1.2 新增：检测信号过期模式
+      // playableSignal 很久前（> 15秒）且从未有过 strongSignal（Infinity）
+      // 场景：推流停止 → playableSignal 27-36秒前 → strongSignal 从未有过
+      const isSignalExpiredPattern =
+        lastPlayableAge > REAL_DEVICE_STABLE_WINDOW_MS && lastStrongAge === Infinity;
+
+      if (isSignalExpiredPattern) {
+        logHealthMonitorDecisionDebug('hm-active-signal-expired', 'HealthMonitor 活跃判定拒绝（信号过期模式）', {
+          windowMs,
+          lastPlayableAge,
+          lastStrongAge,
+          playableWindow,
+          decision: 'signal-expired-rejected',
+          decisionReason: 'playableSignal-expired-no-strongSignal'
+        });
+        return false;  // 拒绝放宽，让 watchdog 检查超时进入 DEGRADED
+      }
+
+      if (lastPlayableAge <= playableWindow) {
+        logHealthMonitorDecisionDebug('hm-active-playing-fallback', 'HealthMonitor 活跃判定命中 PLAYING 兜底（有 playableSignal）', {
+          windowMs,
+          lastPlayableAge,
+          lastStrongAge,
+          playableWindow,
+          decision: 'playing-fallback-active'
+        });
+        return true;
+      }
+
+      // ✅ v2.1.2 新增：无 playableSignal 时拒绝放宽
+      // playState=PLAYING 但 playableSignal 超时，说明播放器假播放
+      logHealthMonitorDecisionDebug('hm-active-playing-fallback-rejected', 'HealthMonitor 活跃判定拒绝 PLAYING 兜底（无 playableSignal）', {
         windowMs,
-        decision: 'playing-fallback-active'
+        lastPlayableAge,
+        lastStrongAge,
+        playableWindow,
+        decision: 'playing-fallback-rejected',
+        decisionReason: 'no-playable-signal'
       });
-      return true;
     }
 
     // ✅ 真机放宽判定（与 isPlaybackActuallyActive 保持完全一致的条件）
@@ -1463,12 +1538,32 @@ export function useLiveRoomPage() {
         });
         const lastPlayableSignalAge =
           lastPlayableSignalAt.value > 0 ? Date.now() - lastPlayableSignalAt.value : Infinity;
+        // ✅ v2.1.2 修复：检测信号过期模式（与 isPlaybackActuallyActive 保持一致）
+        const lastStrongSignalAge =
+          lastStrongPlaybackSignalAt.value > 0 ? Date.now() - lastStrongPlaybackSignalAt.value : Infinity;
+
+        // 信号过期模式：playableSignal 很久前（> 15秒）且从未有过 strongSignal
+        const isSignalExpiredPattern =
+          lastPlayableSignalAge > REAL_DEVICE_STABLE_WINDOW_MS && lastStrongSignalAge === Infinity;
+
+        if (isSignalExpiredPattern) {
+          logHealthMonitorDecisionDebug('hm-active-relaxed-window-expired', 'HealthMonitor 放宽窗口判定拒绝（信号过期）', {
+            windowMs,
+            extendedPlayableWindow,
+            lastPlayableSignalAge,
+            lastStrongSignalAge,
+            decision: 'signal-expired-rejected'
+          });
+          return false;  // 拒绝放宽
+        }
+
         if (lastPlayableSignalAge <= extendedPlayableWindow) {
           if (options?.forHealthMonitor) {
             logHealthMonitorDecisionDebug('hm-active-relaxed-window', 'HealthMonitor 活跃判定命中真机放宽窗口', {
               windowMs,
               extendedPlayableWindow,
               lastPlayableSignalAge,
+              lastStrongSignalAge,
               decision: 'relaxed-playable-window-active'
             });
           }
@@ -1509,8 +1604,9 @@ export function useLiveRoomPage() {
 
     // ✅ 真机健康哨兵兜底：
     // 对 HealthMonitor 而言，已经确认过且当前稳定处于 PLAYING 的真机小程序直播，
-    // 比“最近是否收到 timeupdate/progress”更可靠。
+    // 比”最近是否收到 timeupdate/progress”更可靠。
     // 仅在 HealthMonitor 消费该判断时放宽，避免误进 DEGRADED/RECOVERING。
+    // ✅ v2.1.2 修复：必须要求有 playableSignal 才放宽
     if (
       options?.forHealthMonitor &&
       isRealDeviceMiniProgramM3u8Live() &&
@@ -1521,14 +1617,33 @@ export function useLiveRoomPage() {
       !hasErrorOverlayShown.value &&
       activeInterruptionSources.size === 0
     ) {
-      logHealthMonitorDecisionDebug('hm-confirmed-playing-fallback', 'HealthMonitor 确认判定命中 PLAYING 兜底', {
+      // ✅ v2.1.2 新增：检查 playableSignal
+      const lastPlayableAge =
+        lastPlayableSignalAt.value > 0 ? Date.now() - lastPlayableSignalAt.value : Infinity;
+      const playableWindow = getRelaxedPlayableSignalWindow({ forHealthMonitor: true });
+
+      if (lastPlayableAge <= playableWindow) {
+        logHealthMonitorDecisionDebug('hm-confirmed-playing-fallback', 'HealthMonitor 确认判定命中 PLAYING 兜底（有 playableSignal）', {
+          windowMs,
+          lastPlayableAge,
+          playableWindow,
+          decision: isHealthMonitorRecoveryPhase
+            ? 'playing-fallback-confirmed-with-recovery-evidence'
+            : 'playing-fallback-confirmed',
+          hasRecoveryEvidence
+        });
+        return true;
+      }
+
+      // ✅ v2.1.2 新增：无 playableSignal 时拒绝放宽
+      logHealthMonitorDecisionDebug('hm-confirmed-playing-fallback-rejected', 'HealthMonitor 确认判定拒绝 PLAYING 兜底（无 playableSignal）', {
         windowMs,
-        decision: isHealthMonitorRecoveryPhase
-          ? 'playing-fallback-confirmed-with-recovery-evidence'
-          : 'playing-fallback-confirmed',
+        lastPlayableAge,
+        playableWindow,
+        decision: 'playing-fallback-rejected',
+        decisionReason: 'no-playable-signal',
         hasRecoveryEvidence
       });
-      return true;
     }
 
     // ✅ 真机放宽判定（与 isPlaybackSessionConfirmed 保持完全一致的条件）
@@ -1544,6 +1659,25 @@ export function useLiveRoomPage() {
         });
         const lastPlayableSignalAge =
           lastPlayableSignalAt.value > 0 ? Date.now() - lastPlayableSignalAt.value : Infinity;
+        // ✅ v2.1.2 修复：检测信号过期模式
+        const lastStrongSignalAge =
+          lastStrongPlaybackSignalAt.value > 0 ? Date.now() - lastStrongPlaybackSignalAt.value : Infinity;
+
+        // 信号过期模式：playableSignal 很久前（> 15秒）且从未有过 strongSignal
+        const isSignalExpiredPattern =
+          lastPlayableSignalAge > REAL_DEVICE_STABLE_WINDOW_MS && lastStrongSignalAge === Infinity;
+
+        if (isSignalExpiredPattern) {
+          logHealthMonitorDecisionDebug('hm-confirmed-relaxed-window-expired', 'HealthMonitor 确认判定拒绝（信号过期）', {
+            windowMs,
+            extendedPlayableWindow,
+            lastPlayableSignalAge,
+            lastStrongSignalAge,
+            decision: 'signal-expired-rejected'
+          });
+          return false;  // 拒绝放宽
+        }
+
         if (lastPlayableSignalAge <= extendedPlayableWindow) {
           if (options?.forHealthMonitor && isHealthMonitorRecoveryPhase && !hasRecoveryEvidence) {
             logHealthMonitorDecisionDebug(
@@ -1553,8 +1687,8 @@ export function useLiveRoomPage() {
                 windowMs,
                 extendedPlayableWindow,
                 lastPlayableSignalAge,
+                lastStrongSignalAge,
                 hasRecoveryEvidence,
-                lastStrongSignalAge: getSignalAge(lastStrongPlaybackSignalAt.value),
                 lastProgressSignalAge: getSignalAge(lastProgressSignalAt.value)
               }
             );
@@ -1564,6 +1698,7 @@ export function useLiveRoomPage() {
                 windowMs,
                 extendedPlayableWindow,
                 lastPlayableSignalAge,
+                lastStrongSignalAge,
                 decision: 'relaxed-playable-window-confirmed'
               });
             }
@@ -2357,7 +2492,7 @@ export function useLiveRoomPage() {
     }
 
     try {
-      await features.restoreAllActivities();
+      await features.restoreAllActivities({ reason });
     } catch (error) {
       console.warn('[Recovery][Feature] 活动倒计时恢复失败，保留暂停态:', error);
       scheduleTrackingConsistencyRepair(`feature-restore-failed:${reason}`);
@@ -3098,7 +3233,36 @@ export function useLiveRoomPage() {
   }
 
   async function executeAutoRetryAction(): Promise<void> {
-    const playbackGuard = getPlaybackDecision('retry', 3000);
+    let playbackGuard = getPlaybackDecision('retry', 3000);
+
+    // ✅ v2.1.2 新增：真机环境下强制清除旧信号后再判断
+    // 真机播放失败时 progress/playable 可能持续派发（残留信号），误导活跃判断
+    // 在重试前清除信号，让判断基于"重试后的真实信号"
+    const platform = PlatformAdapter.getPlatform();
+    const isRealDevice = platform.isIOS || platform.isAndroid;
+    if (isRealDevice && (isTrueLivePlaybackFlow.value || isM3u8LiveStream())) {
+      // 清除旧信号，避免残留 playableSignal 误导
+      const lastPlayableAge =
+        lastPlayableSignalAt.value > 0 ? Date.now() - lastPlayableSignalAt.value : Infinity;
+
+      // 如果 playableSignal 很短（< 5秒），但 strongSignal 很长（> 10秒），说明是假信号
+      const lastStrongAge =
+        lastStrongPlaybackSignalAt.value > 0 ? Date.now() - lastStrongPlaybackSignalAt.value : Infinity;
+
+      if (lastPlayableAge < 5000 && lastStrongAge > 10000) {
+        // ✅ v2.1.2 新增：检测到假信号模式，清除 playableSignal
+        console.warn('[useLiveRoomPage] 检测到假信号模式，清除 playableSignal 后重新判断', {
+          lastPlayableAge,
+          lastStrongAge,
+          playState: playbackGuard.playState
+        });
+        lastPlayableSignalAt.value = 0;
+        lastProgressSignalAt.value = 0;
+        // 重新获取判断结果
+        playbackGuard = getPlaybackDecision('retry', 3000);
+      }
+    }
+
     if (playbackGuard.shouldSkipRetry) {
       console.warn('[useLiveRoomPage] auto retry 跳过: 播放器仍处于活跃状态', {
         playState: playbackGuard.playState,
@@ -3455,12 +3619,22 @@ export function useLiveRoomPage() {
     void event;
     clearUnexpectedPauseRecoveryProbe('progress');
     const now = Date.now();
-    lastPlayableSignalAt.value = now;
+    // ✅ v2.1.2 修复：progress 事件不能无条件更新 playableSignal
+    // 真机播放失败时仍派发 progress，需要检查是否有 buffered 数据
+    // 如果有 buffered 且 buffered.length > 0，才更新 playableSignal
+    const bufferedInfo = event?.detail?.buffered || event?.buffered;
+    const hasBufferedData = bufferedInfo && bufferedInfo.length > 0;
+
+    // 只有有 buffered 数据时才更新 playableSignal
+    if (hasBufferedData || !isRealDeviceMiniProgramM3u8Live()) {
+      lastPlayableSignalAt.value = now;
+    }
     lastProgressSignalAt.value = now;
     logPlaybackEventDebug(
       'progress',
       {
-        timeSinceStrongSignal: getSignalAge(lastStrongPlaybackSignalAt.value)
+        timeSinceStrongSignal: getSignalAge(lastStrongPlaybackSignalAt.value),
+        hasBufferedData
       },
       { throttleMs: 5000 }
     );
@@ -3468,34 +3642,51 @@ export function useLiveRoomPage() {
     // ✅ 真机 m3u8 直播特殊处理：
     // 真机小程序 video + m3u8 直播可能正常播放但 timeupdate 信号不稳定
     // progress 事件表示播放器正在加载/缓冲数据，也应被视为播放活跃信号
+    // ✅ v2.1.2 修复：必须有 buffered 数据才更新 lastActiveTime
     const platform = PlatformAdapter.getPlatform();
     const isRealDevice = platform.isIOS || platform.isAndroid;
     if (isRealDevice && (isTrueLivePlaybackFlow.value || isM3u8LiveStream())) {
-      // 更新 lastActiveTime，作为活跃信号（用于 watchdog 检查）
-      lastActiveTime.value = now;
+      // ✅ v2.1.2 新增：只有有 buffered 数据才更新 lastActiveTime
+      // 无 buffered 数据的 progress 是假信号，播放器实际没加载
+      if (hasBufferedData) {
+        // 更新 lastActiveTime，作为活跃信号（用于 watchdog 检查）
+        lastActiveTime.value = now;
 
-      if (hasErrorOverlayShown.value) {
-        const playbackGuard = getPlaybackDecision('overlay-hide', 3000);
-        tryHideRecoveredErrorOverlay('progress', playbackGuard);
-      }
-
-      // ✅ 节流：使用 lastPlayableSignalAt 判断距离上次 progress 的时间
-      // progress 可能高频触发（每秒多次），但传递给 HealthMonitor 需要节流
-      // 只有当距离上次传递给 HealthMonitor >= 2 秒时才传递
-      if (healthMonitor.state.value === HealthState.HEALTHY) {
-        // 检查距离上次强信号（timeupdate）的时间
-        // 如果没有强信号（lastStrongPlaybackSignalAt = 0），每次 progress 都传递
-        // 如果有强信号，距离 >= 2 秒才传递，避免高频
-        const lastStrongTime = lastStrongPlaybackSignalAt.value || 0;
-        const timeSinceStrongSignal = now - lastStrongTime;
-
-        // 节流条件：
-        // 1. 从未有过强信号（真机不派发 timeupdate）：每次 progress 都传递
-        // 2. 有强信号但距上次 >= 2 秒：传递（补充维持活跃）
-        // 3. 有强信号且距上次 < 2 秒：跳过（已有其他信号维持）
-        if (lastStrongTime === 0 || timeSinceStrongSignal >= 2000) {
-          healthMonitor.onPlaybackSignal('timeupdate');
+        if (hasErrorOverlayShown.value) {
+          const playbackGuard = getPlaybackDecision('overlay-hide', 3000);
+          tryHideRecoveredErrorOverlay('progress', playbackGuard);
         }
+
+        // ✅ 节流：使用 lastPlayableSignalAt 判断距离上次 progress 的时间
+        // progress 可能高频触发（每秒多次），但传递给 HealthMonitor 需要节流
+        // 只有当距离上次传递给 HealthMonitor >= 2 秒时才传递
+        const hmState = healthMonitor.state.value;
+        // ✅ v2.1.2 修复：扩展到 HEALTHY + STREAM_PENDING 状态
+        // STREAM_PENDING 状态下也需要接收 progress 信号，以便恢复到 HEALTHY
+        if (hmState === HealthState.HEALTHY || hmState === HealthState.STREAM_PENDING) {
+          // 检查距离上次强信号（timeupdate）的时间
+          // 如果没有强信号（lastStrongPlaybackSignalAt = 0），每次 progress 都传递
+          // 如果有强信号，距离 >= 2 秒才传递，避免高频
+          const lastStrongTime = lastStrongPlaybackSignalAt.value || 0;
+          const timeSinceStrongSignal = now - lastStrongTime;
+
+          // 节流条件：
+          // 1. 从未有过强信号（真机不派发 timeupdate）：每次 progress 都传递
+          // 2. 有强信号但距上次 >= 2 秒：传递（补充维持活跃）
+          // 3. 有强信号且距上次 < 2 秒：跳过（已有其他信号维持）
+          // ✅ v2.1.2 修复：STREAM_PENDING 状态下不节流，尽快恢复
+          const shouldPass =
+            hmState === HealthState.STREAM_PENDING || // STREAM_PENDING 不节流
+            lastStrongTime === 0 ||
+            timeSinceStrongSignal >= 2000;
+
+          if (shouldPass) {
+            healthMonitor.onPlaybackSignal('timeupdate');
+          }
+        }
+      } else {
+        // ✅ v2.1.2 新增：无 buffered 数据的 progress，记录但不更新活跃信号
+        console.warn('[useLiveRoomPage] progress 无 buffered 数据，跳过活跃信号更新');
       }
     }
   }

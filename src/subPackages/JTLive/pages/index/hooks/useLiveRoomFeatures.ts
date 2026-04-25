@@ -254,6 +254,12 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
   watch(
     () => liveCourseDetailReactive.hasLivePlayback,
     (newVal, oldVal) => {
+      console.log('[useLiveRoomFeatures] hasLivePlayback watcher 触发:', {
+        newVal,
+        oldVal,
+        willActivate: newVal !== oldVal && oldVal !== undefined && newVal === 1,
+      })
+
       if (newVal !== oldVal && oldVal !== undefined) {
         hasPlaybackWarmupPassed.value = false
 
@@ -615,8 +621,27 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
    * 在页面恢复或课程切换时，统一调用各活动的恢复逻辑。
    * 由 useLiveRoomPage 的 onPageShow 回调调用。
    * 抽奖和福袋已通过 watch 自动触发恢复，红包需要显式调用。
+   *
+   * @param options.reason - 恢复原因，用于区分场景
+   *   - 'init-confirmed': 初始化首播确认，红包已激活，跳过强制刷新
+   *   - 'health-recovered': 错误恢复后 HealthMonitor 恢复，强制激活
+   *   - 'timeupdate-stable': 播放稳定检测，红包已激活，跳过强制刷新
+   *   - 'page-show' / 'retry-*': 页面恢复/重试恢复，强制激活
    */
-  async function restoreAllActivities() {
+  async function restoreAllActivities(options?: { reason?: string }) {
+    const reason = options?.reason || ''
+
+    // ✅ 初始化阶段的恢复链路（init-confirmed/timeupdate-stable）
+    // 红包已在初始化时通过 activateRedPacketFlow 激活，无需再次强制刷新
+    // 仅刷新完播奖励倒计时（该逻辑需要持续校正）
+    if (reason === 'init-confirmed' || reason === 'timeupdate-stable') {
+      console.log('[useLiveRoomFeatures] 初始化阶段恢复，跳过红包强制刷新:', { reason })
+      completionReward.refreshCompletionCountdown()
+      return
+    }
+
+    // ✅ 错误恢复、页面恢复、重试恢复等场景：强制激活红包
+    console.log('[useLiveRoomFeatures] 恢复场景，强制激活红包:', { reason })
     await liveRedPacket.activateRedPacketFlow(true)
     completionReward.refreshCompletionCountdown()
   }
