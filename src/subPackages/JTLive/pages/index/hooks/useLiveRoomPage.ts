@@ -29,7 +29,7 @@
  */
 
 import { computed, nextTick, onScopeDispose, ref, watch } from 'vue';
-import { PlayerType } from '@/subPackages/JTLive/modules/player/types';
+import { PlayerType, PlayerStatus, type PlayerError } from '@/subPackages/JTLive/modules/player/types';
 import {
   resolvePlayerType,
   isPlaybackLikeMode,
@@ -55,7 +55,6 @@ import { useLiveRoomFeatures } from './useLiveRoomFeatures';
 import { useLiveRoomPageSession } from './useLiveRoomPageSession';
 import { useLiveRoomUI } from './useLiveRoomUI';
 import { usePlayerStore } from '@/subPackages/JTLive/modules/player/store';
-import { PlayerStatus } from '@/subPackages/JTLive/modules/player/types';
 import { globalTimerRegistry, TimerNamespace } from '@/subPackages/JTLive/core/utils/timers/registry';
 import { PlatformAdapter } from '@/subPackages/JTLive/core/adapters/platform-adapter';
 import { getPlatform } from '@/subPackages/JTLive/core/utils/env';
@@ -239,7 +238,11 @@ export function useLiveRoomPage() {
       });
     },
     onHideErrorOverlay: () => {
-      hideErrorOverlay({ skipHealthReset: true });
+      hideErrorOverlay({
+        skipHealthReset: true,
+        preserveBackgroundRetrySnapshot:
+          activeInterruptionSources.has('page-hide') || activeInterruptionSources.has('audio-interruption')
+      });
     },
     onShowRecovery: () => {},
     onHideRecovery: () => {},
@@ -405,7 +408,14 @@ export function useLiveRoomPage() {
   // - 暂停操作仅在首个源触发时执行一次（幂等）
   // - 恢复操作仅在所有源清除后执行（避免部分恢复）
   type InterruptionSource = 'page-hide' | 'audio-interruption' | 'network-down' | 'player-error';
+  type BackgroundInterruptedRetryMode = 'fatal' | 'recovering' | 'stream_pending';
+  interface BackgroundInterruptedRetrySnapshot {
+    mode: BackgroundInterruptedRetryMode;
+    message: string;
+    capturedAt: number;
+  }
   const activeInterruptionSources = new Set<InterruptionSource>();
+  const backgroundInterruptedRetrySnapshot = ref<BackgroundInterruptedRetrySnapshot | null>(null);
 
   /** 恢复原因 → 对应的暂停源映射 */
   type ResumeReason = 'page-show' | 'audio-end' | 'network-up' | 'error-cleared';
@@ -460,7 +470,7 @@ export function useLiveRoomPage() {
   }
 
   function hasMeaningfulPlaybackSince(sinceAt: number, windowMs = 5000): boolean {
-    if (isLiveMode.value) {
+    if (isTrueLivePlaybackFlow.value) {
       return lastActiveTime.value > sinceAt || hasRecentPlaybackSignal(windowMs);
     }
 
@@ -475,17 +485,19 @@ export function useLiveRoomPage() {
    * 不允许仅凭 PLAYING 状态判定活跃——播放器可能 report PLAYING 但无实际流数据
    * （如直播未开始、空源播放），导致恢复/重试误判。
    *
-   * ✅ v2.0.0 修复：m3u8 直播使用 video 组件时，currentTime 可能长时间为 0，
-   * 因此 m3u8 直播场景优先使用 hasRecentPlaybackSignal 而非 hasRecentVideoProgress。
+   * ✅ v2.0.0 修复：
+   * - 真直播播放链路（含 m3u8 直播）使用 video 组件时，currentTime 可能长时间为 0，
+   *   因此优先使用播放信号而非 video 进度推进；
+   * - 回放/点播（含直播回放 mp4）仍按 currentTime / progress 推进判断活跃。
    */
   function isPlaybackActuallyActive(windowMs = 3000): boolean {
     const isPlaying = playerStore.playState === PlayerStatus.PLAYING;
     const isLoading = playerStore.playState === PlayerStatus.LOADING;
     const hasSignal = hasRecentPlaybackSignal(windowMs);
 
-    // ✅ 修复：m3u8 直播（video 组件）也使用信号判定，而非依赖 currentTime 推进
-    // 因为 HLS live 模式下 currentTime 可能长时间为 0
-    if (isLiveMode.value || isM3u8LiveStream()) {
+    // ✅ 真直播播放链路（尤其 m3u8 live）使用信号判定，而非依赖 currentTime 推进，
+    // 因为 HLS live 模式下 currentTime 可能长时间为 0。
+    if (isTrueLivePlaybackFlow.value || isM3u8LiveStream()) {
       const weakSignalWindow = Math.max(Math.min(windowMs, 4000), 1500);
       const hasWeakSignal = hasRecentPlayableSignal(weakSignalWindow);
       return (isPlaying || isLoading) && (hasSignal || hasWeakSignal);
@@ -499,12 +511,13 @@ export function useLiveRoomPage() {
    *
    * @description
    * 比 isPlaybackActuallyActive 更严格：
-   * - 小程序 video + m3u8 直播场景下，loadedmetadata/canplay + loading 只能说明“开始拉流”，
+   * - 真直播播放链路下，loadedmetadata/canplay + loading 只能说明“开始拉流”，
    *   不能说明“已经真正播起来”
    * - 因此 init/retry 会话成功判定必须至少看到 play/timeupdate 这类强播放信号
+   * - 回放/点播（含直播回放 mp4）仍复用较宽松的 VOD 判定
    */
   function isPlaybackSessionConfirmed(windowMs = 3000): boolean {
-    if (isLiveMode.value || isM3u8LiveStream()) {
+    if (isTrueLivePlaybackFlow.value || isM3u8LiveStream()) {
       const canUseWeakInitConfirmation = (() => {
         const runtimeProfile = getPlaybackRuntimeProfile();
         return (
@@ -726,11 +739,16 @@ export function useLiveRoomPage() {
   }
 
   /**
-   * 判断是否为 m3u8 直播流（使用 video 组件播放）
+   * 判断是否为 m3u8 真直播流（使用 video 组件播放）
+   *
+   * @description
+   * 明确排除直播回放：
+   * - 真直播 m3u8：走直播恢复 / 稳定窗口 / 推流观察链路
+   * - 直播回放 m3u8/mp4：统一按回放/点播链路处理
    */
   function isM3u8LiveStream(): boolean {
     return (
-      isTrueLiveMode(liveCourseDetailReactive.playType, liveRoomConfigReactive.isStreamCycleMode) &&
+      isTrueLivePlaybackFlow.value &&
       /\.m3u8/i.test(effectivePlaybackUrl.value || '')
     );
   }
@@ -747,7 +765,7 @@ export function useLiveRoomPage() {
       lastPlayableSignalAt.value = Date.now();
     }
 
-    // 小程序 video + m3u8 直播场景下，play/canplay/loadedmetadata 都可能早于真实出流，
+    // 小程序 video + m3u8 真直播场景下，play/canplay/loadedmetadata 都可能早于真实出流，
     // 甚至在后续被 pause()/AbortError 立即打断。
     // 首播 STREAM_PENDING 轮询阶段必须继续只认 timeupdate，
     // 否则轮询重建后抛出的 play/canplay 会把状态误抬到 HEALTHY，
@@ -847,6 +865,116 @@ export function useLiveRoomPage() {
    *
    * 中断源：page-hide（页面隐藏）、audio-interruption（电话/闹钟）、network-down（断网）
    */
+  // 后台打断后的手动重试态快照：仅用于 page-hide / audio-interruption 场景。
+  function clearBackgroundInterruptedRetrySnapshot(reason: string): void {
+    if (!backgroundInterruptedRetrySnapshot.value) {
+      return;
+    }
+
+    console.log('[useLiveRoomPage] 清理后台打断的手动重试快照', {
+      reason,
+      mode: backgroundInterruptedRetrySnapshot.value.mode,
+      capturedAt: backgroundInterruptedRetrySnapshot.value.capturedAt
+    });
+    backgroundInterruptedRetrySnapshot.value = null;
+  }
+
+  function resolveManualRetryMessage(mode: BackgroundInterruptedRetryMode): string {
+    const existingMessage = String(
+      pendingPlayerErrorMessage.value
+      || playerStore.error?.message
+      || playerStore.error?.errMsg
+      || ''
+    ).trim();
+
+    if (existingMessage) {
+      return existingMessage;
+    }
+
+    if (mode === 'stream_pending') {
+      return '直播流恢复已中断，请点击重试';
+    }
+
+    if (mode === 'recovering') {
+      return '播放恢复已中断，请点击重试';
+    }
+
+    return '当前播放异常，请点击重试';
+  }
+
+  function captureBackgroundInterruptedRetrySnapshot(source: InterruptionSource): void {
+    if (source !== 'page-hide' && source !== 'audio-interruption') {
+      return;
+    }
+
+    const healthState = healthMonitor.state.value;
+    const hasUiErrorOverlay = ui.showPlayerErrorOverlay.value;
+    const isPlayerError = playerStore.playState === PlayerStatus.ERROR;
+
+    let mode: BackgroundInterruptedRetryMode | null = null;
+    if (healthState === HealthState.FATAL || hasUiErrorOverlay) {
+      mode = 'fatal';
+    } else if (healthState === HealthState.RECOVERING) {
+      mode = 'recovering';
+    } else if (healthState === HealthState.STREAM_PENDING) {
+      mode = 'stream_pending';
+    } else if (isPlayerError) {
+      mode = 'recovering';
+    }
+
+    if (!mode) {
+      clearBackgroundInterruptedRetrySnapshot(`skip-capture:${source}`);
+      return;
+    }
+
+    backgroundInterruptedRetrySnapshot.value = {
+      mode,
+      message: resolveManualRetryMessage(mode),
+      capturedAt: Date.now()
+    };
+
+    console.log('[useLiveRoomPage] 记录后台打断的手动重试快照', {
+      source,
+      mode,
+      playState: playerStore.playState,
+      healthState
+    });
+  }
+
+  function showManualRetryOverlayAfterResume(message: string): void {
+    const finalMessage = String(message || resolveManualRetryMessage('recovering')).trim() || '当前播放异常，请点击重试';
+    const manualRetryError: PlayerError = {
+      code: 'BACKGROUND_INTERRUPTED_RETRY',
+      message: finalMessage,
+      errMsg: finalMessage,
+      fatal: true,
+      type: 'background-interrupted-retry',
+      playerType: resolvedPlayerType.value,
+      src: effectivePlaybackUrl.value || rawSourceUrl.value
+    };
+
+    resetPlaybackTracking();
+    pendingPlayerErrorMessage.value = finalMessage;
+    playerStore.setError(manualRetryError);
+    playerStore.updatePlayState(PlayerStatus.ERROR);
+    ui.showPlayerError(finalMessage);
+
+    console.warn('[useLiveRoomPage] 页面恢复后降级为手动重试态', {
+      message: finalMessage,
+      healthState: healthMonitor.state.value
+    });
+  }
+
+  function downgradeToManualRetryAfterResume(message: string): void {
+    features.pauseAllCountdowns();
+    showManualRetryOverlayAfterResume(message);
+    // 重启页面级 UI 定时器（仅未开播倒计时/轮询），不恢复业务计时器
+    ui.restartTimers();
+  }
+
+  /**
+   * 统一暂停页面级活动（中断源追踪版）。
+   */
   function pausePageActivities(source: InterruptionSource): void {
     const wasEmpty = activeInterruptionSources.size === 0;
     activeInterruptionSources.add(source);
@@ -854,6 +982,8 @@ export function useLiveRoomPage() {
     if (source === 'network-down') {
       isNetworkAvailable.value = false;
     }
+
+    captureBackgroundInterruptedRetrySnapshot(source);
 
     // 仅首个中断源触发时执行暂停（幂等保护）
     if (!wasEmpty) return;
@@ -906,10 +1036,44 @@ export function useLiveRoomPage() {
         // watch session 和奖励恢复统一依赖 isStableNormalPlayback() 判断：
         // - restoreWatchSession: true（默认）恢复 watch session
         // - pageResumeStatus: 传入时使用 resumeWatchSessionForPageShow（带三阶段门禁）
-        await resumePlaybackRelatedActivities(`page-${reason}`, getPlaybackDecision('session', 3000), {
+        const playbackGuard = getPlaybackDecision('session', 3000);
+        const canResumeNormally = isStableNormalPlayback(playbackGuard.windowMs, playbackGuard);
+        const interruptedRetrySnapshot = backgroundInterruptedRetrySnapshot.value;
+
+        if (interruptedRetrySnapshot && !canResumeNormally) {
+          downgradeToManualRetryAfterResume(interruptedRetrySnapshot.message);
+          return;
+        }
+
+        if (reason === 'network-up' && !canResumeNormally && !interruptedRetrySnapshot) {
+          const isPlayerError = playerStore.playState === PlayerStatus.ERROR;
+          if (isPlayerError) {
+            downgradeToManualRetryAfterResume('当前播放异常，请点击重试');
+            return;
+          }
+        }
+
+        const resumed = await resumePlaybackRelatedActivities(`page-${reason}`, playbackGuard, {
           restoreWatchSession: true,
           pageResumeStatus
         });
+
+        if (interruptedRetrySnapshot) {
+          if (resumed) {
+            clearBackgroundInterruptedRetrySnapshot(`resume:${reason}`);
+          } else {
+            downgradeToManualRetryAfterResume(interruptedRetrySnapshot.message);
+            return;
+          }
+        }
+
+        if (reason === 'network-up' && !interruptedRetrySnapshot && !resumed) {
+          const isPlayerError = playerStore.playState === PlayerStatus.ERROR;
+          if (isPlayerError) {
+            downgradeToManualRetryAfterResume('当前播放异常，请点击重试');
+            return;
+          }
+        }
         // 重启倒计时等 UI 定时器（OS 挂起/电话中断期间 setInterval 可能已失效）
         ui.restartTimers();
       } finally {
@@ -926,9 +1090,10 @@ export function useLiveRoomPage() {
    * @description
    * 微信小程序真机接打电话返回后，video 可能已经继续播放，但不会重新派发 play。
    * 这里以 currentTime 持续推进作为“已恢复播放”的事实信号，补触发观看计时恢复。
+   * 仅用于回放/点播链路（含直播回放 mp4）；真直播播放链路仍以播放信号为准。
    */
   async function recoverTrackingFromVideoProgress(): Promise<void> {
-    if (isLiveMode.value || isTracking.value || isRecoveringTrackingFromVideoProgress) {
+    if (isTrueLivePlaybackFlow.value || isTracking.value || isRecoveringTrackingFromVideoProgress) {
       return;
     }
 
@@ -996,6 +1161,7 @@ export function useLiveRoomPage() {
   function markPlaybackConfirmed(): void {
     initialPendingPollingGraceUntil.value = 0;
     hasConfirmedPlaybackOnce.value = true;
+    clearBackgroundInterruptedRetrySnapshot('playback-confirmed');
     healthMonitor.onSessionConfirmed();
   }
 
@@ -1009,11 +1175,11 @@ export function useLiveRoomPage() {
    * @description
    * 与普通 isActive 的区别：
    * - 这里不接受单个弱信号直接恢复业务；
-   * - 直播/m3u8：要求 isConfirmed 且自最近一次中断后至少经过 LIVE_STABLE_RECOVERY_MS；
+   * - 真直播播放链路 / m3u8 真直播：要求 isConfirmed 且自最近一次中断后至少经过 LIVE_STABLE_RECOVERY_MS；
    * - 点播/回放：允许在明确的连续进度推进后恢复，避免把正常 seek/恢复也卡死。
    *
    * 稳定窗口设计意图：
-   * - 直播/m3u8 的 timeupdate 可能在中断恢复后立即触发（播放器内部状态），
+   * - 真直播播放链路 / m3u8 真直播的 timeupdate 可能在中断恢复后立即触发（播放器内部状态），
    *   单次 timeupdate 不代表真正的稳定播放；
    * - 要求至少 LIVE_STABLE_RECOVERY_MS 的持续时间，确保播放已经稳定下来。
    */
@@ -1022,8 +1188,8 @@ export function useLiveRoomPage() {
     // 避免在 timeupdate 热路径里重复执行 getPlaybackDecision()。
     const guard = playbackGuard ?? getPlaybackDecision('session', windowMs);
 
-    if (isLiveMode.value || isM3u8LiveStream()) {
-      // 直播/m3u8：要求 isConfirmed + 自最近中断后至少经过稳定窗口
+    if (isTrueLivePlaybackFlow.value || isM3u8LiveStream()) {
+      // 真直播播放链路 / m3u8 真直播：要求 isConfirmed + 自最近中断后至少经过稳定窗口
       if (!guard.isConfirmed) {
         return false;
       }
@@ -1176,12 +1342,18 @@ export function useLiveRoomPage() {
   function hideErrorOverlay(options?: {
     releaseInterruption?: boolean;
     skipHealthReset?: boolean;
+    preserveBackgroundRetrySnapshot?: boolean;
     /** 快速路径场景：播放器仍活跃，不应重置 playState */
     skipPlayStateReset?: boolean;
   }): void {
     const hasUiOverlay = ui.showPlayerErrorOverlay.value;
     const hasHealthOverlay = healthMonitor.isErrorOverlayVisible;
-    if (!hasUiOverlay && !hasHealthOverlay) return;
+    if (!hasUiOverlay && !hasHealthOverlay) {
+      if (!options?.preserveBackgroundRetrySnapshot) {
+        clearBackgroundInterruptedRetrySnapshot('hide-error-overlay-no-overlay');
+      }
+      return;
+    }
     videoProgressStreak.value = 0;
     lastVideoProgressAt.value = 0;
     pendingPlayerErrorMessage.value = '';
@@ -1191,6 +1363,9 @@ export function useLiveRoomPage() {
     }
     if (!options?.skipHealthReset) {
       healthMonitor.reset();
+    }
+    if (!options?.preserveBackgroundRetrySnapshot) {
+      clearBackgroundInterruptedRetrySnapshot('hide-error-overlay');
     }
     lastPlaybackInterruptionPauseReason = '';
     lastPlaybackInterruptionResumeReason = '';
@@ -1682,6 +1857,10 @@ export function useLiveRoomPage() {
    * 是否为真直播模式（使用共享判断函数）
    *
    * @description
+   * 这是业务语义上的“直播课模式”判断，不直接等价于播放恢复链路。
+   * 直播回放（playType=1 + hasLivePlayback=1）在业务上仍属于直播课，
+   * 但播放状态 / 重试 / 计时恢复等链路应改走回放逻辑。
+   *
    * 真直播模式下：
    * - 进度由 tick() 主定时器驱动
    * - handleTimeUpdate 跳过处理
@@ -1691,6 +1870,12 @@ export function useLiveRoomPage() {
    */
   const isLiveMode = computed(() => {
     return isTrueLiveMode(liveCourseDetailReactive.playType, liveRoomConfigReactive.isStreamCycleMode);
+  });
+
+  // 仅用于播放链路：直播回放（playType=1 + hasLivePlayback=1）按回放/点播处理，
+  // 不再走真直播的恢复、稳定窗口、推流轮询等分支。
+  const isTrueLivePlaybackFlow = computed(() => {
+    return isLiveMode.value && liveCourseDetailReactive.hasLivePlayback !== 1;
   });
 
   const enableProgressGesture = computed(() => {
@@ -1716,7 +1901,8 @@ export function useLiveRoomPage() {
 
     const platform = getPlatform();
     const playerKind = resolvedPlayerType.value === PlayerType.LIVE_PLAYER ? 'live-player' : 'video';
-    const isLive = isLiveMode.value || isM3u8LiveStream();
+    // 注意：这里的 isLive 服务于播放器恢复策略，而不是课程业务语义。
+    const isLive = isTrueLivePlaybackFlow.value || isM3u8LiveStream();
 
     return {
       platform,
@@ -1946,6 +2132,8 @@ export function useLiveRoomPage() {
       // 此时覆盖层应完全由 HealthMonitor 状态驱动，不应在 watcher 中额外清空，
       // 否则会出现“弹窗被隐藏一下又重新显示”的闪烁/错乱。
       if (isAutoRetrying.value) return;
+      // 只要已切到新的有效播放地址，旧的后台中断快照就不应再污染新播放上下文。
+      clearBackgroundInterruptedRetrySnapshot('playback-url-changed');
       // 没有错误弹窗或自动重试，无需处理
       if (!hasErrorOverlayShown.value && !isAutoRetrying.value) return;
 
@@ -2034,9 +2222,9 @@ export function useLiveRoomPage() {
 
   function handleTimeUpdate(event: any) {
     const currentTime = Number(event?.detail?.currentTime || event?.currentTime || 0);
-    const hasVideoProgress = !isLiveMode.value && currentTime > lastVideoCurrentTime.value + 0.05;
+    const hasVideoProgress = !isTrueLivePlaybackFlow.value && currentTime > lastVideoCurrentTime.value + 0.05;
 
-    if (!isLiveMode.value) {
+    if (!isTrueLivePlaybackFlow.value) {
       if (hasVideoProgress) {
         videoProgressStreak.value += 1;
         lastVideoProgressAt.value = Date.now();
@@ -2044,7 +2232,7 @@ export function useLiveRoomPage() {
       lastVideoCurrentTime.value = currentTime;
     }
 
-    // timeupdate 是”当前是否已经真实播起来”的关键事实信号。
+    // timeupdate 是“当前是否已经真实播起来”的关键事实信号。
     // 这里统一打印诊断日志，方便直接区分：
     // - 正常播放：最近拿到了真实播放信号，且未进入 fatal / 错误覆盖层。
     // - 播放异常：当前仍没有拿到真实播放信号，或者已经进入错误态。
@@ -2064,7 +2252,8 @@ export function useLiveRoomPage() {
     ui.handleTimeUpdate(event);
 
     if (hasVideoProgress) {
-      // 真机电话返回场景下，video 可能”已续播但没发 play”，这里用进度推进做自愈恢复。
+      // 回放/点播链路下，真机电话返回后 video 可能“已续播但没发 play”，
+      // 这里用进度推进做自愈恢复。
       // 放到 UI 状态纠偏和 HealthMonitor 信号同步之后，确保恢复链路看到的是同一份最新播放事实。
       void recoverTrackingFromVideoProgress();
     }
@@ -2073,7 +2262,7 @@ export function useLiveRoomPage() {
     logPlaybackStatusDebug('timeupdate', playbackGuard, {
       currentTime,
       hasVideoProgress,
-      streamType: isLiveMode.value ? 'live' : 'vod'
+      streamType: isTrueLivePlaybackFlow.value ? 'live' : 'vod'
     });
 
     if (isStableNormalPlayback(playbackGuard.windowMs, playbackGuard)) {
@@ -2089,9 +2278,9 @@ export function useLiveRoomPage() {
     // 然后通过 exitState → onHideErrorOverlay → hideErrorOverlay({skipHealthReset:true}) 关闭弹窗。
     // 不再在此处独立调用 hideErrorOverlay()，避免绕过 HealthMonitor 的正常状态转换流程。
 
-    // ✅ 真直播模式跳过后续 timeupdate 事件处理（由 tick() 主定时器驱动）
+    // ✅ 真直播播放链路跳过后续 timeupdate 事件处理（由 tick() 主定时器驱动）
     // 避免 250ms 高频调用对性能的影响
-    if (isLiveMode.value) {
+    if (isTrueLivePlaybackFlow.value) {
       return;
     }
     features.handlePlaybackWarmup(currentTime);
@@ -2247,13 +2436,14 @@ export function useLiveRoomPage() {
    *
    * @description
    * 课程状态为 success 且距开播时间较近（< 120s）时视为推流刚开始阶段。
-   * 此时 m3u8 流可能尚未就绪，错误应降级为轮询重试。
+   * 此时 m3u8 真直播流可能尚未就绪，错误应降级为轮询重试。
+   * 直播回放 / 录播 / 点播不应进入该分支。
    */
   function isStreamStartPhase(): boolean {
     if (courseStatus.value !== CourseStatusEnum.success) return false;
     if (hasConfirmedPlaybackOnce.value) return false;
-    // 录播/伪直播无推流概念，不应进入 STREAM_PENDING 轮询
-    if (!isLiveMode.value) return false;
+    // 非真直播播放链路无推流概念，不应进入 STREAM_PENDING 轮询
+    if (!isTrueLivePlaybackFlow.value) return false;
     const nowTimestamp = getDateAfterCalibration().getTime();
 
     // 初始化播放会话仍在进行中：即便直播开始时间已超过 2 分钟，也应继续按“首播未确认”处理。
@@ -2411,6 +2601,7 @@ export function useLiveRoomPage() {
    * 6. ⭐ 显式调用 play() 开始播放
    */
   async function handleRefreshPlayer() {
+    clearBackgroundInterruptedRetrySnapshot('manual-refresh');
     const runtimeProfile = getPlaybackRuntimeProfile();
 
     if (runtimeProfile.platform === 'app') {
@@ -2638,6 +2829,7 @@ export function useLiveRoomPage() {
   // ✅ 回放就绪时清理错误弹窗状态（IM PLAYBACK_READY 事件触发 applyPlaybackState 重建播放器，
   // 但不会清理 hasErrorOverlayShown / showPlayerErrorOverlay，需要在此处联动）
   const onPlaybackRefreshed = (): void => {
+    clearBackgroundInterruptedRetrySnapshot('playback-refreshed');
     hideErrorOverlay();
   };
   globalBus.on(LiveEvents.PLAYBACK_REFRESHED, onPlaybackRefreshed);
@@ -2648,6 +2840,7 @@ export function useLiveRoomPage() {
     supersedeActivePlaybackSession('Scope disposed');
     // 统一清理所有恢复/重试/观察状态
     resetAllRecoveryState();
+    clearBackgroundInterruptedRetrySnapshot('scope-dispose');
     healthMonitor.destroy();
     // #ifdef MP-WEIXIN
     uni.offNetworkStatusChange(handleNetworkStatusChange);
