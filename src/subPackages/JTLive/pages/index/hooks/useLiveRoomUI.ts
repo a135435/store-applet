@@ -70,11 +70,22 @@ interface UseLiveRoomUIOptions {
    * 是否允许将本次 timeupdate 继续下传到业务层。
    *
    * @description
-   * 页面层会基于统一的“稳定正常播放”判断决定：
+   * 页面层会基于统一的”稳定正常播放”判断决定：
    * - 仅更新 UI / playerStore 状态
-   * - 还是把 timeupdate 作为“业务恢复信号”继续传递给观看计时与奖励链路。
+   * - 还是把 timeupdate 作为”业务恢复信号”继续传递给观看计时与奖励链路。
    */
   shouldHandlePlayerTimeUpdate?: (currentTime?: number) => boolean
+  /**
+   * 是否允许通过 timeupdate 纠正播放状态（非 PLAYING → PLAYING）。
+   *
+   * @description
+   * 与 shouldHandlePlayerTimeUpdate 分离，避免过度耦合：
+   * - 首播阶段：允许纠正状态（帮助 init 会话确认成功）
+   * - 错误恢复窗口：需要严格门禁（防止残留 timeupdate 绕过 HealthMonitor）
+   *
+   * @returns true = 允许纠正状态；false = 阻止纠正
+   */
+  shouldCorrectStateByTimeUpdate?: (currentTime?: number) => boolean
   /** 倒计时归零回调（由 useLiveInit 提供） */
   onCountdownFinished?: () => Promise<void>
 }
@@ -92,6 +103,7 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
     handlePlayerEnded,
     handlePlayerTimeUpdate,
     shouldHandlePlayerTimeUpdate,
+    shouldCorrectStateByTimeUpdate,
   } = options
 
   const playerStore = usePlayerStore()
@@ -317,13 +329,18 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
    * 2. 清空错误消息
    * 3. 清除播放器错误对象
    * 4. 重置播放状态为 IDLE（关键！否则播放器仍处于 ERROR 状态无法重新播放）
+   *
+   * @param skipPlayStateReset 快速路径场景：播放器仍活跃，不重置 playState
    */
-  function hidePlayerError() {
+  function hidePlayerError(skipPlayStateReset?: boolean) {
     showPlayerErrorOverlay.value = false
     playerErrorMessage.value = ''
     playerStore.setError(null)
     // ✅ 关键修复：重置播放状态为 IDLE，让播放器可以重新初始化
-    playerStore.updatePlayState(PlayerStatus.IDLE)
+    // 但快速路径场景（播放器仍活跃）不应重置，避免打断正在进行的播放
+    if (!skipPlayStateReset) {
+      playerStore.updatePlayState(PlayerStatus.IDLE)
+    }
   }
 
   /** 回放地址（用于录播课程） */
@@ -519,14 +536,23 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
     const currentTime = Number(event?.detail?.currentTime || event?.currentTime || 0)
     const previousPlayState = playerStore.playState
 
-    // timeupdate 是最强的“真实在播”信号之一：
+    // timeupdate 是最强的”真实在播”信号之一：
     // - 尤其是 mp-weixin video + m3u8 直播恢复场景，组件可能已经开始持续派发 timeupdate，
     //   但 play/statechange(2007/2008) 事件仍然滞后，导致播放器状态长期卡在 LOADING。
-    // - 这会进一步让上层恢复确认逻辑误判“尚未恢复”，最终把已经播起来的流继续重试到耗尽。
+    // - 这会进一步让上层恢复确认逻辑误判”尚未恢复”，最终把已经播起来的流继续重试到耗尽。
     //
-    // 因此这里在收到 timeupdate 时，将 LOADING/PAUSED 等非终态统一拉回 PLAYING。
-    // 终态 ENDED 不改写，避免结束后残留事件污染状态。
-    if (previousPlayState !== PlayerStatus.PLAYING && previousPlayState !== PlayerStatus.ENDED) {
+    // ⚠️ 状态纠正分两层门禁：
+    // 1. shouldCorrectStateByTimeUpdate：页面层区分场景
+    //    - 首播阶段：放行（帮助 init 会话确认成功）
+    //    - 错误恢复窗口：严格（防止残留 timeupdate 绕过 HealthMonitor）
+    // 2. 业务层传递：shouldHandlePlayerTimeUpdate（稳定播放判定）
+
+    const canCorrectState = shouldCorrectStateByTimeUpdate?.(currentTime) !== false
+    if (
+      canCorrectState
+      && previousPlayState !== PlayerStatus.PLAYING
+      && previousPlayState !== PlayerStatus.ENDED
+    ) {
       console.log('[useLiveRoomUI] timeupdate 纠正播放状态为 PLAYING', {
         previousPlayState,
         currentTime,
@@ -534,8 +560,7 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
       playerStore.updatePlayState(PlayerStatus.PLAYING)
     }
 
-    // timeupdate 先统一完成 UI 层状态纠偏，再由页面层决定这次信号
-    // 是否已经足够稳定，可以继续驱动观看时长/奖励恢复。
+    // 业务层传递：由页面层决定是否继续驱动观看时长/奖励恢复
     if (shouldHandlePlayerTimeUpdate?.(currentTime) === false) {
       return
     }

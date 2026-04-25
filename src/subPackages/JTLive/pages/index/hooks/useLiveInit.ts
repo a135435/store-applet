@@ -412,7 +412,7 @@ export function useLiveInit() {
    *
    * @version 2.0.0
    */
-  async function handlePageShow(): Promise<void> {
+  async function handlePageShow(): Promise<{ prefetchedStatus?: CourseStatusEnum; courseEnded?: boolean }> {
     // ✅ 借鉴 livecore-lite：暂离时间判断
     const awayMs = backgroundTimestamp ? Date.now() - backgroundTimestamp : Infinity;
     backgroundTimestamp = null;
@@ -447,7 +447,7 @@ export function useLiveInit() {
     } else {
     }
 
-    // ①.5 播放器状态预同步（必须在 ② 之前，否则 gate.checkCanResume 会拒绝恢复）
+    // ①.5 播放器状态预同步（必须在 watch session 恢复之前，否则 gate.checkCanResume 会拒绝恢复）
     // 场景：音频中断（电话）后 OS 自动恢复播放，但未触发 play 事件，
     // playerStore 仍为 PAUSED，导致 Orchestrator 三阶段门禁阻断恢复。
     if (playerStore.playState === PlayerStatus.PAUSED
@@ -457,16 +457,18 @@ export function useLiveInit() {
       console.log('[useLiveInit] 恢复前预同步播放器状态（PAUSED → PLAYING）');
     }
 
-    // ② 观看会话恢复（串行等待，复用预刷新结果避免重复 API 调用）
-    const result = await resumeWatchSessionForPageShow(prefetchedStatus);
+    // ② 观看会话恢复已移至页面层 resumePlaybackRelatedActivities，
+    // 统一依赖 isStableNormalPlayback() 判断，避免 watch session 先于稳定播放被恢复。
+    // prefetchedStatus 将传递给外层，由 resumePlaybackRelatedActivities 在适当时机恢复。
+    console.log('[useLiveInit] 页面恢复：状态刷新+预同步完成，watch session 由页面层统一恢复');
 
-    // ③ 课程结束定时器（条件化：Orchestrator 检测到课程已结束时不启动）
-    if (!result?.courseEnded) {
-      startCourseEndTimer();
-    }
+    // ③ 课程结束定时器（页面恢复后立即重启，不依赖 watch session 状态）
+    startCourseEndTimer();
 
     // ④ IM 连接恢复
     await restoreIMForPageShow();
+
+    return { prefetchedStatus, courseEnded: isCourseEnded.value };
   }
 
   function handlePageHide(): void {
@@ -1078,6 +1080,7 @@ export function useLiveInit() {
     pauseWatchSessionForPlaybackInterruption,
     handlePlayerRetrySuccessForWatchSession,
     prepareRetryForWatchSession, // ✅ 新增：准备重试（预确认状态）
+    resumeWatchSessionForPageShow, // ✅ 暴露给页面层，用于统一恢复管线
     playerBridge,
     handlePlayerPlay,
     handlePlayerPause,

@@ -69,6 +69,9 @@ const RECOVERY_CONFIRM_MS = 2000
 /** RECOVERING 成功判定窗口（严格：要求当前仍在活跃） */
 const RECOVERY_ACTIVE_MS = 1000
 
+/** RECOVERING / DEGRADED 下 timeupdate 连续判定窗口 */
+const RECOVERY_TIMEUPDATE_STREAK_WINDOW_MS = 1500
+
 /** RECOVERING / FATAL 自动静默重试总次数 */
 const RECOVERY_RETRY_MAX = 5
 
@@ -122,6 +125,8 @@ export interface HealthMonitorCallbacks {
   isPlaybackActive: (windowMs: number) => boolean
   /** 判断播放器是否已被更严格地确认恢复/真正播放 */
   isPlaybackConfirmed?: (windowMs: number) => boolean
+  /** 获取 watchdog 的实际延迟时间（含 grace） */
+  getWatchdogDelay?: () => number
   /** 静默重试阶段开始 */
   onSilentRetryStart?: (snapshot: SilentRetrySnapshot) => void
   /** 静默重试恢复成功 */
@@ -130,6 +135,8 @@ export interface HealthMonitorCallbacks {
   onSilentRetryExhausted?: (snapshot: SilentRetrySnapshot) => void
   /** 致命错误弹层已对用户可见 */
   onFatalOverlayVisible?: (snapshot: SilentRetrySnapshot | null) => void
+  /** 从 STREAM_PENDING 恢复成功（需要标记播放已确认） */
+  onRecoveredFromStreamPending?: () => void
 }
 
 // ============================================
@@ -158,9 +165,13 @@ export class PlayerHealthMonitor {
   private streamPendingRetryCount = 0
   private streamPendingStartTime = 0
   private streamPendingInterval = STREAM_PENDING_INTERVAL_MS
+  /** watchdog 版本号：每次 restartWatchdog 增加，用于阻止已入队列的旧回调执行 */
+  private watchdogVersion = 0
 
   // ---------- 信号追踪 ----------
   private lastSignalTime = 0
+  private lastTimeupdateSignalTime = 0
+  private recoveryTimeupdateStreak = 0
   /** FATAL 状态下是否已真正展示错误弹层 */
   private fatalOverlayVisible = false
   /** 当前静默重试上下文 */
@@ -168,6 +179,10 @@ export class PlayerHealthMonitor {
 
   constructor(callbacks: HealthMonitorCallbacks) {
     this.callbacks = callbacks
+  }
+
+  private isPlaybackActive(windowMs: number): boolean {
+    return this.callbacks.isPlaybackActive(windowMs)
   }
 
   private isPlaybackConfirmed(windowMs: number): boolean {
@@ -192,7 +207,15 @@ export class PlayerHealthMonitor {
    */
   onPlaybackSignal(signal: 'play' | 'timeupdate' | 'canplay' | 'loadedmetadata'): void {
     if (this.isDestroyed) return
-    this.lastSignalTime = Date.now()
+    const now = Date.now()
+    this.lastSignalTime = now
+
+    if (signal === 'timeupdate') {
+      this.recoveryTimeupdateStreak = now - this.lastTimeupdateSignalTime <= RECOVERY_TIMEUPDATE_STREAK_WINDOW_MS
+        ? this.recoveryTimeupdateStreak + 1
+        : 1
+      this.lastTimeupdateSignalTime = now
+    }
 
     const current = this.state.value
 
@@ -202,27 +225,23 @@ export class PlayerHealthMonitor {
         break
 
       case HealthState.DEGRADED:
-        // 观察期内收到单个弱信号并不等于“已经稳定恢复”。
-        // 尤其是 mp-weixin video + m3u8 直播场景，错误后可能只抖出一次 timeupdate，
-        // 随后又立刻断流；若这里直接回 HEALTHY，会让上层过早恢复计时/奖励，
-        // 然后再被 watchdog 打回 DEGRADED，形成“恢复又回退”的抖动。
-        if (this.isPlaybackConfirmed(RECOVERY_ACTIVE_MS)) {
+        // 恢复期不能让单个残留 timeupdate 自证“已恢复”。
+        // 至少要求连续 timeupdate，避免：
+        // 1. 单次残留 timeupdate → recovering/degraded 直接回 healthy
+        // 2. 随后真实流并未稳定，watchdog 又立刻打回 degraded
+        if (signal === 'timeupdate' && this.canRecoverByTimeupdate()) {
           this.transitionTo(HealthState.HEALTHY)
         }
         break
 
       case HealthState.RECOVERING:
-        // 仅在确认活跃后才算恢复成功
-        if (this.isPlaybackConfirmed(RECOVERY_ACTIVE_MS)) {
+        if (signal === 'timeupdate' && this.canRecoverByTimeupdate()) {
           this.transitionTo(HealthState.HEALTHY)
         }
         break
 
       case HealthState.STREAM_PENDING:
-        // 推流轮询阶段必须拿到更强的真实播放信号才算恢复。
-        // play/canplay 在 m3u8 首播场景下可能只是播放器重建后的早到事件，
-        // 若在这里直接转为 HEALTHY，会被后续 watchdog 再次打回 DEGRADED/RECOVERING。
-        if (signal === 'timeupdate' && this.isPlaybackConfirmed(RECOVERY_ACTIVE_MS)) {
+        if (signal === 'timeupdate' && this.canRecoverByTimeupdate()) {
           this.transitionTo(HealthState.HEALTHY)
         }
         break
@@ -233,8 +252,7 @@ export class PlayerHealthMonitor {
         break
 
       case HealthState.FATAL:
-        // FATAL 状态下收到播放信号 + 确认活跃 → 播放器自恢复
-        if (this.isPlaybackConfirmed(3000)) {
+        if (signal === 'timeupdate' && this.canRecoverByTimeupdate()) {
           this.transitionTo(HealthState.HEALTHY)
         }
         break
@@ -270,14 +288,10 @@ export class PlayerHealthMonitor {
 
     switch (strategy) {
       case 'ignore':
-        // IGNORE 错误：仅启动观察期
-        if (this.state.value === HealthState.FATAL) {
-          return
-        }
-        if (this.state.value === HealthState.HEALTHY) {
-          this.transitionTo(HealthState.DEGRADED)
-        }
-        break
+        // IGNORE 错误：完全静默忽略，不触发任何状态转换
+        // IGNORE 策略用于已知的无害错误（如 bufferStalledError、网络瞬断恢复后的重复上报），
+        // 这些错误不应污染健康状态机，避免 HEALTHY → DEGRADED 的误转换。
+        return
 
       case 'retry':
         // 可重试错误：进入恢复
@@ -443,6 +457,10 @@ export class PlayerHealthMonitor {
 
     console.log(`[HealthMonitor] ${oldState} → ${newState}`)
 
+    if (newState !== HealthState.HEALTHY) {
+      this.resetRecoverySignalTracking()
+    }
+
     // 退出旧状态：先清理定时器和 UI
     this.exitState(oldState, newState)
 
@@ -510,8 +528,19 @@ export class PlayerHealthMonitor {
     this.streamPendingRetryCount = 0
     this.streamPendingInterval = STREAM_PENDING_INTERVAL_MS
     this.lastSignalTime = 0
+    this.resetRecoverySignalTracking()
     this.fatalOverlayVisible = false
     this.activeSilentRetry = null
+  }
+
+  private resetRecoverySignalTracking(): void {
+    this.lastTimeupdateSignalTime = 0
+    this.recoveryTimeupdateStreak = 0
+  }
+
+  private canRecoverByTimeupdate(): boolean {
+    return this.recoveryTimeupdateStreak >= 2
+      && this.isPlaybackActive(RECOVERY_ACTIVE_MS)
   }
 
   private onEnterHealthy(_fromState: HealthState): void {
@@ -522,6 +551,12 @@ export class PlayerHealthMonitor {
     this.scheduleHealthyBudgetReset(_fromState)
     // 启动健康哨兵（滑动窗口）
     this.restartWatchdog()
+
+    // 从 STREAM_PENDING 恢复：通知 useLiveRoomPage 标记播放已确认
+    // 这样 isStableNormalPlayback() 才能返回 true，恢复业务计时
+    if (_fromState === HealthState.STREAM_PENDING) {
+      this.callbacks.onRecoveredFromStreamPending?.()
+    }
   }
 
   private onEnterDegraded(): void {
@@ -718,24 +753,62 @@ export class PlayerHealthMonitor {
 
   private restartWatchdog(): void {
     this.clearWatchdog()
+    // ✅ 版本号机制：每次重启增加版本号，用于阻止已入事件队列的旧回调执行。
+    // 原因：clearTimeout 只能阻止未触发的定时器，无法阻止已入事件队列的回调。
+    // 竞态场景：
+    // 1. 旧 watchdog 定时器到期，回调已入队列但尚未执行
+    // 2. timeupdate 信号到达 → restartWatchdog() 清除旧定时器，设置新定时器
+    // 3. 事件循环执行队列中的旧回调 → 误判"无播放信号"
+    // 解决：回调执行时检查版本号是否匹配当前版本，不匹配则跳过。
+    const currentVersion = ++this.watchdogVersion
+
+    // ✅ 关键修复：watchdog 定时器延迟必须 >= isPlaybackActive 检查窗口
+    // 否则会出现"定时器触发时信号窗口还没过期，但因为 playState 变成 ERROR 而判定 inactive"的问题。
+    //
+    // m3u8 直播场景下：
+    // - isPlaybackActive(6000) 实际检查窗口 = 6000 + grace(3000) = 9000ms
+    // - 如果 watchdog 定时器只有 6000ms，会在信号窗口过期前触发
+    // - 此时如果 playState = ERROR（因为网络错误），isActive 会返回 false
+    // - 导致误判"无播放信号"进入 DEGRADED
+    //
+    // 解决方案：使用 callbacks.getWatchdogDelay 获取完整的延迟时间（含 grace）
+    const watchdogDelayMs = this.callbacks.getWatchdogDelay?.()
+      ?? HEALTH_WATCHDOG_MS + RECOVERY_ACTIVE_MS
+
+    // 检查窗口使用基础值，由 callbacks.isPlaybackActive 内部决定是否加 grace
+    const watchdogCheckWindowMs = HEALTH_WATCHDOG_MS + RECOVERY_ACTIVE_MS
+
     this.watchdogTimer = globalTimerRegistry.setTimeout(
       TimerNamespace.PLAYER,
       () => {
         this.watchdogTimer = null
+        // ✅ 版本号检查：阻止已入队列的旧回调执行
+        if (currentVersion !== this.watchdogVersion) {
+          console.log('[HealthMonitor] 健康哨兵: 版本号不匹配，跳过旧回调', {
+            currentVersion,
+            latestVersion: this.watchdogVersion,
+          })
+          return
+        }
         if (this.state.value !== HealthState.HEALTHY) return
 
         // 哨兵触发：检查是否有近期信号
-        if (this.callbacks.isPlaybackActive(HEALTH_WATCHDOG_MS)) {
+        // 窗口由 callbacks.isPlaybackActive 决定，在 m3u8 直播场景会额外加 grace
+        if (this.isPlaybackActive(watchdogCheckWindowMs)) {
           // 仍在活跃，重启哨兵
           this.restartWatchdog()
           return
         }
 
         // 无信号 → 降级
-        console.warn('[HealthMonitor] 健康哨兵: 无播放信号，进入 DEGRADED')
+        console.warn('[HealthMonitor] 健康哨兵: 无播放信号，进入 DEGRADED', {
+          watchdogDelayMs,
+          watchdogCheckWindowMs,
+          watchdogVersion: currentVersion,
+        })
         this.transitionTo(HealthState.DEGRADED)
       },
-      HEALTH_WATCHDOG_MS,
+      watchdogDelayMs,
       'HealthMonitor-Watchdog',
     )
   }
