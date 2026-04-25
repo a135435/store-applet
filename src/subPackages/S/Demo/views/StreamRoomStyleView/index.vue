@@ -1,16 +1,16 @@
 <template>
     <view class="course-wrapper stream" :style="`height:calc(100% - ${0}px)`">
         <!-- <WXOfficalStatus></WXOfficalStatus> -->
-        <!-- <VirtualNumber 
+        <VirtualNumber 
             v-if="!isShowAnnouncementRef"
             displayUserInfo
             style="
                 margin-bottom: 5px; 
-                position: absolute;
-                top: 15px;
-                left: 10px;z-index: 20;
+                position: fixed;
+                top: 135px;
+                left: 10px;z-index: 9999;
             "
-        /> -->
+        />
 <!--            <view :style="{-->
 <!--                position: 'absolute',-->
 <!--                right:'10px',-->
@@ -197,7 +197,7 @@ import { convertToISO8601CST } from "@/utils/S/dateUtils";
 import { RoomStyleEnum } from "../../type";
 import { useAnswerStatus } from "../../hooks/useAnswerStatus";
 import { useExamSystemVar } from "../../hooks/useExamSystemVar";
-// import VirtualNumber from "@/pages/S/Demo/components/VirtualNumber/index.vue"
+
 import { useExamStat } from "@/subPackages/S/components/JMedia/hooks/useExamState";
 import JMedia from "@/subPackages/S/components/JMedia/index.vue"
 import StorePopup from "@/subPackages/S/Demo/views/StreamRoomStyleView/components/StorePopup/index.vue";
@@ -210,6 +210,7 @@ import { CacheConfig } from "@/utils/S/cache/config";
 // import GoodsUpModal from "@/subPackages/S/Demo/views/StreamRoomStyleView/components/StorePopup/components/GoodsUpModal/index.vue";
 import { useStoreAutoDownUp } from "@/subPackages/S/Demo/hooks/useStoreAutoDownUp";
 import ManagementInformation from "@/subPackages/S/Demo/components/ManagementInformation/index.vue";
+import VirtualNumber from "@/subPackages/S/Demo/components/VirtualNumber/index.vue";
 interface CourseStreamRoomStyleViewProps{
     examAnswerStatus?:ExamAnswerStatus,
     isNoAuthComputed?:boolean,
