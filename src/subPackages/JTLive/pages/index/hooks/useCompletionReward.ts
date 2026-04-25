@@ -45,6 +45,7 @@ import type { Ref } from 'vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { PointRuleTypeEnum, videoCompletion } from '@/services/api/S/points'
 import { firstFinishRecordCourse } from '@/services/api/S/stream'
+import { formatRemainingDuration } from '@/subPackages/JTLive/core/utils'
 import { CourseStatusEnum, isBusinessDataAllowed } from '@/subPackages/JTLive/types/course'
 import { RoleTypeEnum } from '@/subPackages/JTLive/types/role'
 import type { JTLiveCourseDetail, JTLiveRoomConfig, JTLiveSystemVar } from '@/subPackages/JTLive/types/room'
@@ -317,7 +318,7 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
         ? completionCountdownSeconds.value
         : remainingCompletionSeconds.value
       return displaySeconds > 0
-        ? `再观看 ${displaySeconds} 秒即可解锁完播奖励`
+        ? `再观看 ${formatRemainingDuration(displaySeconds)}即可解锁完播奖励`
         : '继续观看即可解锁完播奖励'
     }
 

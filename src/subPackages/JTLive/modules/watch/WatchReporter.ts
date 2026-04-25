@@ -190,16 +190,18 @@ export class WatchReporter {
   async reportInterval(courseDetail: JTLiveCourseDetail, roomConfig: JTLiveRoomConfig): Promise<void> {
     // 1. 上报前校验
     if (!this.canReportInterval()) {
-      if (this.config.debug) {
-      }
+      console.info('[WatchReporter] 跳过区间上报: 状态门禁未通过', {
+        state: this.engine.state,
+        statusConfirmed: this.engine.isStatusConfirmed(),
+        finalReported: this.engine.isFinalReported(),
+        intervalSeconds: this.engine.getIntervalSeconds()
+      });
       return;
     }
 
     // 2. 检查上报锁
     if (this.isReporting) {
-      if (this.config.debug) {
-        console.warn('[WatchReporter] 上报进行中，跳过本次上报');
-      }
+      console.info('[WatchReporter] 跳过区间上报: 当前已有上报进行中');
       return;
     }
 
@@ -250,6 +252,12 @@ export class WatchReporter {
 
       // 上报成功，生成下次上报间隔
       this.config.reportIntervalSeconds = this.generateNextInterval();
+      console.info('[WatchReporter] 区间上报成功:', {
+        durationTime: totalDuration,
+        effectiveWatchSeconds,
+        nextIntervalSeconds: this.config.reportIntervalSeconds,
+        state: this.engine.state
+      });
       //DEBUG
       uni.showToast({
         title: `上报区间：${intervalSeconds} 秒，下次上报：${this.config.reportIntervalSeconds} 秒`,
@@ -440,6 +448,11 @@ export class WatchReporter {
 
       // 更新已上报秒数
       this.engine.data.lastReportedEffectiveSeconds = lastReported + totalDuration;
+      console.info('[WatchReporter] 强制进度上报成功:', {
+        durationTime: totalDuration,
+        effectiveWatchSeconds,
+        state: this.engine.state
+      });
     } catch (err) {
       console.error('[WatchReporter] 强制上报失败:', err);
       // 失败：只将本次 durationTime 存入补偿队列，队列原数据保持不变

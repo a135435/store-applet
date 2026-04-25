@@ -95,6 +95,29 @@ export class WatchLifecycleOrchestrator {
   /** 课程结束回调 */
   private onCourseEndedCallback?: () => void
 
+  /**
+   * 强制刷新当前累计进度。
+   *
+   * @description
+   * 仅用于真正的终态场景（如课程结束 / 离房 / cleanup）。
+   * 这些场景通常已经把 Engine 切到 PAUSED，常规 reportInterval 会因为状态门禁被跳过，
+   * 因此这里统一走 forceReportProgress，确保最后一段累计时长不会丢失。
+   *
+   * 注意：暂停/恢复链路（如息屏、来电、断网）不能调用这里，
+   * 否则会提前推进 lastReportedEffectiveSeconds，导致恢复后随机区间不再“接着原区间继续累计”。
+   */
+  private async flushCurrentProgress(scene: string): Promise<void> {
+    if (!this.courseDetail || !this.roomConfig) {
+      return
+    }
+
+    try {
+      await this.reporter.forceReportProgress(this.courseDetail, this.roomConfig)
+    } catch (err) {
+      console.error(`[Orchestrator] ${scene} 强制进度上报失败:`, err)
+    }
+  }
+
   // ============================================
   // 构造函数
   // ============================================
@@ -170,7 +193,7 @@ export class WatchLifecycleOrchestrator {
    * 暂离时执行：
    * 1. 设置新 generation（取消机制）
    * 2. Engine 进入 PAUSED
-   * 3. 上报当前区间
+   * 3. 保留当前区间累计，等待恢复后继续按原随机周期上报
    * 4. 标记状态未确认
    */
   async onHide(): Promise<void> {
@@ -186,12 +209,11 @@ export class WatchLifecycleOrchestrator {
     // 2. Engine 进入 PAUSED
     this.engine.transition(WatchSessionState.PAUSED, WatchSessionEvent.APP_HIDE)
 
-    // 3. 上报当前区间
-    try {
-      await this.reporter.reportInterval(this.courseDetail, this.roomConfig)
-    } catch (err) {
-      console.error('[Orchestrator] onHide 上报失败:', err)
-    }
+    // 3. 暂停场景不主动上报：
+    // - onHide 同时承载 page-hide / audio-interruption / network-down 统一暂停入口
+    // - 若这里强制上报，会直接重置随机区间基线
+    // - 恢复后用户看到的就不是“继续原区间累计”，而是“从 0 重新计随机间隔”
+    // 因此这里仅暂停，不推进 lastReportedEffectiveSeconds
 
     if (this.config.debug) {
     }
@@ -262,11 +284,7 @@ export class WatchLifecycleOrchestrator {
       }
 
       // 上报最后区间
-      try {
-        await this.reporter.reportInterval(this.courseDetail, this.roomConfig)
-      } catch (err) {
-        console.error('[Orchestrator] onShow 检测课程结束区间上报失败:', err)
-      }
+      await this.flushCurrentProgress('onShow-课程结束')
 
       // 再进入 FINALIZED
       this.engine.transition(WatchSessionState.FINALIZED, WatchSessionEvent.COURSE_NOT_STREAMING)
@@ -410,11 +428,7 @@ export class WatchLifecycleOrchestrator {
       }
 
       // 上报最后区间
-      try {
-        await this.reporter.reportInterval(this.courseDetail, this.roomConfig)
-      } catch (err) {
-        console.error('[Orchestrator] onPlayerRetrySuccess 检测课程结束区间上报失败:', err)
-      }
+      await this.flushCurrentProgress('onPlayerRetrySuccess-课程结束')
 
       // 再进入 FINALIZED
       this.engine.transition(WatchSessionState.FINALIZED, WatchSessionEvent.COURSE_ENDED)
@@ -466,11 +480,7 @@ export class WatchLifecycleOrchestrator {
     }
 
     // 2. 上报最后区间
-    try {
-      await this.reporter.reportInterval(this.courseDetail, this.roomConfig)
-    } catch (err) {
-      console.error('[Orchestrator] 课程结束区间上报失败:', err)
-    }
+    await this.flushCurrentProgress('onCourseEnded')
 
     // 3. 再进入 FINALIZED
     this.engine.transition(WatchSessionState.FINALIZED, WatchSessionEvent.COURSE_ENDED)
@@ -502,11 +512,7 @@ export class WatchLifecycleOrchestrator {
     }
 
     // 2. 上报最后区间
-    try {
-      await this.reporter.reportInterval(this.courseDetail, this.roomConfig)
-    } catch (err) {
-      console.error('[Orchestrator] 离开直播间区间上报失败:', err)
-    }
+    await this.flushCurrentProgress('onLeaveRoom')
 
     // 3. 再进入 FINALIZED
     this.engine.transition(WatchSessionState.FINALIZED, WatchSessionEvent.LEAVE_ROOM)
@@ -542,11 +548,7 @@ export class WatchLifecycleOrchestrator {
       }
 
       // 上报最后区间
-      try {
-        await this.reporter.reportInterval(this.courseDetail, this.roomConfig)
-      } catch (err) {
-        console.error('[Orchestrator] cleanup 区间上报失败:', err)
-      }
+      await this.flushCurrentProgress('cleanup')
 
       // 最终上报
       try {

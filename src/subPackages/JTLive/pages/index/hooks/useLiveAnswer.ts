@@ -53,6 +53,7 @@ import { computed, ref, watch } from 'vue';
 import { answerQuestions, type AnswerQuestionsParams } from '@/services/api/S/stream';
 import { useUserStoreWithoutSetup } from '@/stores/S/user';
 import { JPopupNoticeTypeEnum } from '@/subPackages/JTLive/components/popup/JPopupNotice/type';
+import { formatRemainingDuration } from '@/subPackages/JTLive/core/utils';
 import { CourseStatusEnum } from '@/subPackages/JTLive/types/course';
 import { RoleTypeEnum } from '@/subPackages/JTLive/types/role';
 import type {
@@ -245,7 +246,7 @@ export function useLiveAnswer(options: UseLiveAnswerOptions) {
 
     if (!hasMetAnswerWatchRequirement.value) {
       const remainingSeconds = Math.max(0, answerCompletionThreshold.value - currentWatchSeconds.value);
-      return remainingSeconds > 0 ? `需再观看 ${remainingSeconds} 秒后才能提交` : '需完成观看后才能提交';
+      return remainingSeconds > 0 ? `需再观看 ${formatRemainingDuration(remainingSeconds)}后才能提交` : '需完成观看后才能提交';
     }
 
     return '';

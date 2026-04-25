@@ -46,3 +46,6 @@ export * from './error'
 
 // 定时器
 export * from './timers/registry'
+
+// 时间格式化
+export * from './time'

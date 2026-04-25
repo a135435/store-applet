@@ -382,6 +382,7 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { formatCountdownParts } from '@/subPackages/JTLive/core/utils'
 import type { JTLiveRedPacketItem } from '@/subPackages/JTLive/types/marketing'
 import type { CompletionRewardData } from '@/subPackages/JTLive/types/reward'
 import { JT_LIVE_SIDE_ENTRY_INDEX, useLiveRoomPageContext, useLiveSideEntryStyle } from '@/subPackages/JTLive/pages/index/hooks/useLiveRoomPageContext'
@@ -500,12 +501,14 @@ const redPacketPopupVisible = computed({
   },
 })
 
+const countdownParts = computed(() => formatCountdownParts(remainingSeconds.value))
+
 const countdownMinutes = computed(() => {
-  return String(Math.floor(remainingSeconds.value / 60)).padStart(2, '0')
+  return countdownParts.value.major
 })
 
 const countdownSeconds = computed(() => {
-  return String(remainingSeconds.value % 60).padStart(2, '0')
+  return countdownParts.value.minor
 })
 
 const countdownDescription = computed(() => {

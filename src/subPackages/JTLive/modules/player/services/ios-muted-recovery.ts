@@ -32,6 +32,13 @@ import { ref, watch, onScopeDispose } from 'vue'
 import { PlatformAdapter } from '@/subPackages/JTLive/core/adapters/platform-adapter'
 
 // ============================================
+// 常量配置
+// ============================================
+
+/** 播放恢复后取消静音的延迟时间（毫秒） */
+const RESTORE_DELAY_MS = 500
+
+// ============================================
 // 类型定义
 // ============================================
 
@@ -278,7 +285,7 @@ export class IOSMutedRecoveryManager implements IOSMutedRecoveryReturn {
         })
       }
       this.restoreTimer = null
-    }, 500)
+    }, RESTORE_DELAY_MS)
   }
 }
 

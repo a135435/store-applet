@@ -52,6 +52,7 @@ import { PointRuleTypeEnum, videoCompletion } from '@/services/api/S/points'
 import { useUserStoreWithoutSetup } from '@/stores/S/user'
 import { useEventBus } from '@/subPackages/JTLive/core/event/bus'
 import { InteractionEvents } from '@/subPackages/JTLive/core/event/types'
+import { formatRemainingDuration } from '@/subPackages/JTLive/core/utils'
 import { CourseStatusEnum, isBusinessDataAllowed } from '@/subPackages/JTLive/types/course'
 import { RoleTypeEnum } from '@/subPackages/JTLive/types/role'
 import type { JTLiveRedPacketItem } from '@/subPackages/JTLive/types/marketing'
@@ -401,8 +402,8 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
 
     if (redPacketRemainingSeconds.value > 0) {
       return currentRedPacket.value.money > 0
-        ? `继续观看 ${redPacketRemainingSeconds.value} 秒后，红包将自动发放`
-        : `继续观看 ${redPacketRemainingSeconds.value} 秒后，积分奖励将自动发放`
+        ? `继续观看 ${formatRemainingDuration(redPacketRemainingSeconds.value)}后，红包将自动发放`
+        : `继续观看 ${formatRemainingDuration(redPacketRemainingSeconds.value)}后，积分奖励将自动发放`
     }
 
     if (currentRedPacket.value.money > 0) {
@@ -834,12 +835,15 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
   watch(
     () => ([
       currentRedPacketKey.value,
-      redPacketRemainingSeconds.value,
+      redPacketLogicRemainingSeconds.value,
       rewardPopupBlocked.value,
       allowRewardPresentation.value,
     ] as const),
-    ([packetKey, remainingSeconds, blocked, allowPresentation]) => {
-      if (!allowPresentation || !packetKey || remainingSeconds > 0 || blocked) {
+    ([packetKey, logicRemainingSeconds, blocked, allowPresentation]) => {
+      // 恢复倒计时时，UI 展示用的 redPacketRemainingSeconds 可能会在重建目标时间戳前短暂为 0，
+      // 如果直接消费这个值，会把“尚未到点的下一个红包”误判成可自动发放。
+      // 这里统一改为消费业务口径的逻辑剩余时长，避免恢复场景误弹奖励弹窗。
+      if (!allowPresentation || !packetKey || logicRemainingSeconds > 0 || blocked) {
         return
       }
 

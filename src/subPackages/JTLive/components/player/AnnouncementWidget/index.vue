@@ -13,7 +13,7 @@
     <text class="online-count-badge__label">在线人数</text>
     <text class="online-count-badge__count">{{ onlineCountText }}</text>
   </view>
-  <!-- 公告：固定单行展示，超出后省略，保证图标与文案在同一行 -->
+  <!-- 公告：允许多行换行，避免长文案超出容器 -->
   <view v-if="isShowAnnouncement" class="announcement-wrapper" :style="announcementStyle">
     <view class="announcement-main">
       <view class="announcement-icon">
@@ -242,13 +242,13 @@ onUnmounted(() => {
   }
 }
 
-/* 公告容器：固定宽度 600rpx，整体紧凑，保持单行展示 */
+/* 公告容器：固定宽度 600rpx，允许内容自然换行 */
 .announcement-wrapper {
   position: fixed;
   left: 0;
   z-index: 21;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   width: 600rpx;
   min-height: 52rpx;
   padding: 10rpx 20rpx;
@@ -263,7 +263,7 @@ onUnmounted(() => {
   flex: 1;
   min-width: 0;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
 }
 
 .announcement-icon {
@@ -287,24 +287,26 @@ onUnmounted(() => {
   min-width: 0;
 }
 
-/* 单行公告文案：超出后省略，避免撑高整条公告 */
+/* 公告文案：允许多行换行，避免长文案横向溢出 */
 .announcement-content__text {
+  display: block;
   font-size: 24rpx;
-  line-height: 24rpx;
+  line-height: 32rpx;
   color: #1677FF;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  word-break: break-all;
 }
 
 .announcement-close {
   display: flex;
   align-items: center;
   justify-content: center;
+  align-self: flex-start;
   flex-shrink: 0;
   width: 24rpx;
   height: 24rpx;
   margin-left: 12rpx;
+  margin-top: 4rpx;
 }
 
 .announcement-close__image {

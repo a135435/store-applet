@@ -90,6 +90,8 @@ const STREAM_PENDING_MAX_DURATION_MS = 300000
 /** HEALTHY 状态下健康哨兵窗口（滑动窗口） */
 const HEALTH_WATCHDOG_MS = 5000
 
+const MAX_DEGRADED_RECOVERY_DEFERRALS = 2
+
 /** 从故障恢复到 HEALTHY 后，需要持续稳定多长时间才重置重试预算 */
 const HEALTHY_STABLE_RESET_MS = 15000
 
@@ -127,6 +129,10 @@ export interface HealthMonitorCallbacks {
   isPlaybackConfirmed?: (windowMs: number) => boolean
   /** 获取 watchdog 的实际延迟时间（含 grace） */
   getWatchdogDelay?: () => number
+  /** 获取播放器诊断快照（用于 watchdog / 恢复日志排查） */
+  getPlaybackDebugSnapshot?: () => Record<string, unknown>
+  /** 是否应继续留在 DEGRADED 观察，避免轻微卡顿被过早升级为 RECOVERING */
+  shouldDeferRecovery?: () => boolean
   /** 静默重试阶段开始 */
   onSilentRetryStart?: (snapshot: SilentRetrySnapshot) => void
   /** 静默重试恢复成功 */
@@ -135,6 +141,8 @@ export interface HealthMonitorCallbacks {
   onSilentRetryExhausted?: (snapshot: SilentRetrySnapshot) => void
   /** 致命错误弹层已对用户可见 */
   onFatalOverlayVisible?: (snapshot: SilentRetrySnapshot | null) => void
+  /** 从 RECOVERING / DEGRADED / FATAL 回到 HEALTHY（用于业务计时恢复兜底） */
+  onRecoveredToHealthy?: (fromState: HealthState) => void
   /** 从 STREAM_PENDING 恢复成功（需要标记播放已确认） */
   onRecoveredFromStreamPending?: () => void
 }
@@ -165,6 +173,7 @@ export class PlayerHealthMonitor {
   private streamPendingRetryCount = 0
   private streamPendingStartTime = 0
   private streamPendingInterval = STREAM_PENDING_INTERVAL_MS
+  private degradedRecoveryDeferralCount = 0
   /** watchdog 版本号：每次 restartWatchdog 增加，用于阻止已入队列的旧回调执行 */
   private watchdogVersion = 0
 
@@ -524,6 +533,7 @@ export class PlayerHealthMonitor {
   // ============================================
 
   private onEnterIdle(): void {
+    this.degradedRecoveryDeferralCount = 0
     this.recoveryRetryCount = 0
     this.streamPendingRetryCount = 0
     this.streamPendingInterval = STREAM_PENDING_INTERVAL_MS
@@ -544,6 +554,7 @@ export class PlayerHealthMonitor {
   }
 
   private onEnterHealthy(_fromState: HealthState): void {
+    this.degradedRecoveryDeferralCount = 0
     this.streamPendingRetryCount = 0
     this.streamPendingInterval = STREAM_PENDING_INTERVAL_MS
     this.fatalOverlayVisible = false
@@ -556,6 +567,11 @@ export class PlayerHealthMonitor {
     // 这样 isStableNormalPlayback() 才能返回 true，恢复业务计时
     if (_fromState === HealthState.STREAM_PENDING) {
       this.callbacks.onRecoveredFromStreamPending?.()
+      return
+    }
+
+    if (_fromState !== HealthState.IDLE) {
+      this.callbacks.onRecoveredToHealthy?.(_fromState)
     }
   }
 
@@ -576,6 +592,18 @@ export class PlayerHealthMonitor {
         if (this.lastSignalTime > observeStartAt) {
           console.warn('[HealthMonitor] DEGRADED 观察期内仅收到弱信号，继续进入 RECOVERING')
         }
+        if (
+          this.degradedRecoveryDeferralCount < MAX_DEGRADED_RECOVERY_DEFERRALS &&
+          this.callbacks.shouldDeferRecovery?.()
+        ) {
+          this.degradedRecoveryDeferralCount += 1
+          console.warn('[HealthMonitor] DEGRADED 观察超时，但命中轻微卡顿兜底，继续留在 DEGRADED 观察', {
+            deferralCount: this.degradedRecoveryDeferralCount,
+            ...(this.callbacks.getPlaybackDebugSnapshot?.() ?? {}),
+          })
+          this.onEnterDegraded()
+          return
+        }
         // 观察超时 → 进入恢复
         console.warn('[HealthMonitor] DEGRADED 观察超时，进入 RECOVERING')
         this.transitionTo(HealthState.RECOVERING)
@@ -586,12 +614,14 @@ export class PlayerHealthMonitor {
   }
 
   private onEnterRecovering(): void {
+    this.degradedRecoveryDeferralCount = 0
     this.startSilentRetry('recovering', RECOVERY_RETRY_MAX, undefined, this.recoveryRetryCount)
     this.callbacks.onShowRecovery()
     this.scheduleNextRecoveryRetry()
   }
 
   private onEnterStreamPending(): void {
+    this.degradedRecoveryDeferralCount = 0
     this.streamPendingRetryCount = 0
     this.streamPendingStartTime = Date.now()
     this.streamPendingInterval = STREAM_PENDING_INTERVAL_MS
@@ -601,6 +631,7 @@ export class PlayerHealthMonitor {
   }
 
   private onEnterFatal(): void {
+    this.degradedRecoveryDeferralCount = 0
     this.callbacks.onFatalStop()
     // 进入 FATAL 后复用当前静默重试上下文。
     // 若此前已在 RECOVERING 中耗尽总次数，则此处直接展示弹层，不再开启第二轮重试。
@@ -805,6 +836,7 @@ export class PlayerHealthMonitor {
           watchdogDelayMs,
           watchdogCheckWindowMs,
           watchdogVersion: currentVersion,
+          ...(this.callbacks.getPlaybackDebugSnapshot?.() ?? {}),
         })
         this.transitionTo(HealthState.DEGRADED)
       },
