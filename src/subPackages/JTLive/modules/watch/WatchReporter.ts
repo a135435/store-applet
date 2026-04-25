@@ -78,9 +78,6 @@ export class WatchReporter {
   /** 上报失败补偿队列（存储失败的 durationTime） */
   private failedQueue: number[] = [];
 
-  /** 补偿队列最大累积次数（防止 overflow 回填导致队列永远不空） */
-  private static readonly MAX_QUEUE_ACCUMULATIONS = 5;
-
   /** 上次持久化的进度秒数 */
   private lastPersistedProgressSeconds: number | null = null;
 
@@ -222,8 +219,8 @@ export class WatchReporter {
       return;
     }
 
-    // 5. 聚合补偿队列数据
-    const queueTotal = this.flushFailedQueue();
+    // 5. 先计算补偿队列总和（不清空队列，成功后才清空）
+    const queueTotal = this.failedQueue.reduce((sum, d) => sum + d, 0);
     const totalDuration = this.clampDuration(clampedDuration + queueTotal);
 
     // 6. 组包上报参数（使用截断后的时长）
@@ -242,6 +239,9 @@ export class WatchReporter {
     try {
       await postVideoProcess(params);
 
+      // 上报成功，清空补偿队列
+      this.failedQueue = [];
+
       // 上报成功，更新上次已上报秒数
       // 注意：使用截断后的时长更新，保留截断部分用于下次上报
       // 即 lastReported = lastReported + totalDuration
@@ -249,30 +249,16 @@ export class WatchReporter {
       this.engine.data.lastReportedEffectiveSeconds = newLastReported;
 
       // 上报成功，生成下次上报间隔
-      const currentInterval = this.config.reportIntervalSeconds;
       this.config.reportIntervalSeconds = this.generateNextInterval();
       //DEBUG
       uni.showToast({
         title: `上报区间：${intervalSeconds} 秒，下次上报：${this.config.reportIntervalSeconds} 秒`,
         icon: 'none'
       });
-
-      // 队列中超出 clamp 的部分需要保留（totalDuration 被 clamp 截断的部分）
-      if (queueTotal > 0 && totalDuration < clampedDuration + queueTotal) {
-        const overflow = clampedDuration + queueTotal - totalDuration;
-        this.failedQueue.push(overflow);
-      }
-
-      if (this.config.debug) {
-      }
     } catch (err) {
       console.error('[WatchReporter] 区间上报失败:', err);
-      // 失败：将本次 durationTime 存入补偿队列，静默降级
+      // 失败：只将本次 durationTime 存入补偿队列，队列原数据保持不变
       this.failedQueue.push(clampedDuration);
-      // 将之前聚合的队列数据也重新放回
-      if (queueTotal > 0) {
-        this.failedQueue.push(queueTotal);
-      }
       console.warn('[WatchReporter] 区间上报失败数据已入补偿队列:', {
         current: clampedDuration,
         queueTotal,
@@ -344,7 +330,7 @@ export class WatchReporter {
 
     // 3.5 清空补偿队列（finalReport 上报的是累计总值 effectiveWatchSeconds，
     // 队列中的增量数据已包含在 Engine 累计值中，此处仅清空防残留）
-    this.flushFailedQueue();
+    this.failedQueue = [];
 
     // 4. 组包上报参数
     const params = this.buildReportParams(
@@ -431,8 +417,8 @@ export class WatchReporter {
     // 4. 截断并组包
     const clampedDuration = this.clampDuration(durationTime);
 
-    // 4.5 聚合补偿队列数据
-    const queueTotal = this.flushFailedQueue();
+    // 4.5 先计算补偿队列总和（不清空队列，成功后才清空）
+    const queueTotal = this.failedQueue.reduce((sum, d) => sum + d, 0);
     const totalDuration = this.clampDuration(clampedDuration + queueTotal);
 
     const params = this.buildReportParams(
@@ -449,23 +435,15 @@ export class WatchReporter {
     try {
       await postVideoProcess(params);
 
+      // 上报成功，清空补偿队列
+      this.failedQueue = [];
+
       // 更新已上报秒数
       this.engine.data.lastReportedEffectiveSeconds = lastReported + totalDuration;
-
-      // 队列中超出 clamp 的部分需要保留
-      if (queueTotal > 0 && totalDuration < clampedDuration + queueTotal) {
-        const overflow = clampedDuration + queueTotal - totalDuration;
-        this.failedQueue.push(overflow);
-      }
     } catch (err) {
       console.error('[WatchReporter] 强制上报失败:', err);
-      // 失败：将数据存入补偿队列，供下次区间上报或 reset 前的最后一次重试补偿。
-      // 注意：forceReport 的调用方若不重试，队列数据会在 reset() 时丢失——
-      // 这是可接受的，因为页面销毁意味着观看会话结束，丢失少量增量数据优于阻塞关闭。
+      // 失败：只将本次 durationTime 存入补偿队列，队列原数据保持不变
       this.failedQueue.push(clampedDuration);
-      if (queueTotal > 0) {
-        this.failedQueue.push(queueTotal);
-      }
       throw err;
     } finally {
       this.isReporting = false;
@@ -663,29 +641,6 @@ export class WatchReporter {
   // ============================================
   // 补偿队列
   // ============================================
-
-  /**
-   * 刷出补偿队列中的数据，返回队列中所有 durationTime 之和
-   *
-   * @description
-   * 成功上报前调用，将之前失败的 durationTime 聚合到本次上报中。
-   * 调用后队列清空。
-   *
-   * 溢出保护：队列累积次数超过 MAX_QUEUE_ACCUMULATIONS 时，
-   * 丢弃剩余数据并 warn，防止 overflow 回填导致队列永远不消化。
-   */
-  private flushFailedQueue(): number {
-    if (this.failedQueue.length === 0) return 0;
-    if (this.failedQueue.length > WatchReporter.MAX_QUEUE_ACCUMULATIONS) {
-      console.warn('[WatchReporter] 补偿队列溢出，丢弃多余数据:', {
-        queueLength: this.failedQueue.length,
-        maxAllowed: WatchReporter.MAX_QUEUE_ACCUMULATIONS
-      });
-    }
-    const total = this.failedQueue.reduce((sum, d) => sum + d, 0);
-    this.failedQueue = [];
-    return total;
-  }
 
   /**
    * 检查是否有待补偿的上报数据

@@ -36,6 +36,7 @@ import {
   isTrueLiveMode
 } from '@/subPackages/JTLive/modules/player/utils/resolvePlayerType';
 import { usePlayerRetry } from '@/subPackages/JTLive/modules/player/usePlayerRetry';
+import { IOSMutedRecoveryManager, createIOSMutedRecovery } from '@/subPackages/JTLive/modules/player/services/ios-muted-recovery';
 import {
   usePlayerErrorHandler,
   type ErrorContext,
@@ -189,6 +190,21 @@ export function useLiveRoomPage() {
   // - ErrorDebouncer：错误去抖（3秒内相同错误不重复显示）
   // - FatalErrorTracker：连续致命错误追踪
   const playerRetry = usePlayerRetry();
+
+  // ✅ iOS 静音恢复管理器
+  // iOS 自动播放政策：静音状态下允许自动播放
+  // 重试时临时静音，播放恢复后自动取消静音
+  const iosIsPlaying = computed(() => playerStore.playState === PlayerStatus.PLAYING);
+  const iosMutedRecovery = createIOSMutedRecovery({
+    playerBridge,
+    isPlaying: iosIsPlaying,
+    onRestored: () => {
+      console.log('[useLiveRoomPage] iOS 临时静音已自动恢复');
+    },
+    onRestoreFailed: (error) => {
+      console.warn('[useLiveRoomPage] iOS 静音恢复失败:', error.message);
+    }
+  });
 
   // ✅ 错误处理器（上下文感知版）
   const errorHandler = usePlayerErrorHandler({
@@ -2019,6 +2035,11 @@ export function useLiveRoomPage() {
     const runtimeProfile = getPlaybackRuntimeProfile();
     const relyOnAutoplayAfterReload = shouldRelyOnAutoplayAfterReload(runtimeProfile);
 
+    // ✅ iOS 静音恢复：重试前标记临时静音
+    // iOS 自动播放政策：静音状态下允许自动播放
+    // 播放恢复后 IOSMutedRecoveryManager 会自动取消静音
+    iosMutedRecovery.markTempMuted();
+
     resetPlaybackTracking();
     retryKey.value += 1;
 
@@ -2842,6 +2863,8 @@ export function useLiveRoomPage() {
     resetAllRecoveryState();
     clearBackgroundInterruptedRetrySnapshot('scope-dispose');
     healthMonitor.destroy();
+    // ✅ 清理 iOS 静音恢复管理器
+    iosMutedRecovery.destroy();
     // #ifdef MP-WEIXIN
     uni.offNetworkStatusChange(handleNetworkStatusChange);
     // #endif
