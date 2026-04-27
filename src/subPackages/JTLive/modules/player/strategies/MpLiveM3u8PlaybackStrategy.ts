@@ -3,6 +3,27 @@
  * @description 小程序直播 m3u8 播放策略
  * @author JTLive Team
  * @date 2026-04-26
+ *
+ * @description
+ * 基于真机验证 Demo (M3u8PlayerDemo/index.vue) 的结论：
+ *
+ * 【真机可靠事件】仅依赖这些事件驱动状态：
+ * - play：播放开始
+ * - pause：播放暂停（进入 buffering）
+ * - waiting：播放卡顿（进入 buffering）
+ * - ended：播放结束/推流断开
+ * - error：播放错误
+ *
+ * 【真机不可靠事件】仅做日志，不参与状态判断：
+ * - timeupdate：可能不触发，不能作为恢复依据
+ * - progress：可能不触发，不能作为活跃信号
+ * - loadedmetadata：可能缺失或时机漂移
+ * - canplay：仅表示"可尝试播"，不等于真正播起
+ *
+ * 【核心原则】
+ * 不依赖 currentTime 推进判定播放正常
+ * 不依赖 buffered 数据判定活跃状态
+ * 卡顿恢复走"短观察窗 → probe → play → 恢复确认"链路
  */
 
 import type { PlaybackSignalContext, PlaybackSignalDecision, PlaybackStrategy } from './types';
@@ -11,12 +32,6 @@ const WEAK_SIGNAL_DECISION: PlaybackSignalDecision = {
   markPlayable: true,
   markStrong: false,
   syncHealthMonitor: false,
-};
-
-const STRONG_SIGNAL_DECISION: PlaybackSignalDecision = {
-  markPlayable: true,
-  markStrong: true,
-  syncHealthMonitor: true,
 };
 
 const IGNORE_SIGNAL_DECISION: PlaybackSignalDecision = {
@@ -34,7 +49,7 @@ export const MpLiveM3u8PlaybackStrategy: PlaybackStrategy = {
   supportsPendingPolling: true,
   shouldClearWeakSignalsBeforeRetry: true,
   usesTimeupdateAsPrimaryEvidence: false,
-  usesProgressAsLiveActiveSignal: true,
+  usesProgressAsLiveActiveSignal: false, // Demo 验证：progress 不可靠，仅日志
   usesWaitingAsCoreRiskSignal: true,
   resolveAutoRecoveryAction(context) {
     if (context.platform === 'app') {
@@ -56,36 +71,35 @@ export const MpLiveM3u8PlaybackStrategy: PlaybackStrategy = {
   getSignalDecision(signal) {
     switch (signal) {
       case 'timeupdate':
-        // m3u8 直播下 timeupdate 在真机上“不稳定”，
-        // 但一旦真的收到了，仍然说明播放器已产生强播放事实。
-        return STRONG_SIGNAL_DECISION;
+        // Demo 验证：timeupdate 在真机上可能不触发，仅日志，不参与状态判断
+        return IGNORE_SIGNAL_DECISION;
       case 'play':
-      case 'canplay':
-        // play / canplay 只能说明“播放器尝试开始工作”，
-        // 不能直接说明真机直播画面已稳定恢复，因此只记弱信号。
+        // play 是可靠事件，但仅表示”播放器尝试开始”
+        // 实际是否稳定播放需等待后续 probe/play 确认
         return WEAK_SIGNAL_DECISION;
+      case 'canplay':
+        // Demo 验证：canplay 仅表示”可尝试播”，不等于真正播起
+        // 仅日志，不参与状态判断
+        return IGNORE_SIGNAL_DECISION;
       case 'loadedmetadata':
-        // m3u8 真机下 loadedmetadata 经常缺失或时机漂移，
-        // 不能作为恢复成功依据，直接忽略。
+        // Demo 验证：loadedmetadata 可能缺失或时机漂移
+        // 仅日志，不参与状态判断
         return IGNORE_SIGNAL_DECISION;
       default:
         return IGNORE_SIGNAL_DECISION;
     }
   },
-  shouldAcceptProgressAsPlayableSignal(context: PlaybackSignalContext): boolean {
-    // 直播 m3u8 下 progress 只有在 buffered 真正存在时才有意义，
-    // 否则可能只是播放器残留派发的假信号。
-    return !!context.hasBufferedData;
+  shouldAcceptProgressAsPlayableSignal(_context: PlaybackSignalContext): boolean {
+    // Demo 验证：progress 不可靠，仅日志，不参与状态判断
+    return false;
   },
-  shouldSyncHealthMonitorFromProgress(context: PlaybackSignalContext): boolean {
-    // 仅把“有缓存数据”的 progress 传给 HealthMonitor，
-    // 用来维持真机直播活跃度，避免 timeupdate 缺失时误判掉线。
-    return !!context.hasBufferedData;
+  shouldSyncHealthMonitorFromProgress(_context: PlaybackSignalContext): boolean {
+    // Demo 验证：progress 不可靠，不同步 HealthMonitor
+    return false;
   },
-  shouldTreatProgressAsActiveSignal(context: PlaybackSignalContext): boolean {
-    // 该放宽只给真机：
-    // 开发者工具里 progress 噪音更大，真机才需要它来弥补 timeupdate 缺失。
-    return context.isRealDevice && !!context.hasBufferedData;
+  shouldTreatProgressAsActiveSignal(_context: PlaybackSignalContext): boolean {
+    // Demo 验证：progress 不可靠，不作为活跃信号
+    return false;
   },
   shouldTreatCurrentTimeAdvanceAsVideoProgress(): boolean {
     // 真直播不依赖 currentTime 推进判定播放正常。

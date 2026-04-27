@@ -541,6 +541,33 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
     },
   )
 
+  // ============================================
+  // 统一领域动作接口（与 useLiveRedPacket 保持一致）
+  // ============================================
+
+  /**
+   * 统一暂停奖励活动（领域动作别名）
+   *
+   * @description
+   * 与 useLiveRedPacket 保持接口一致性，
+   * 让 features 层只需调用 pauseActivity 而无需感知内部实现细节。
+   */
+  function pauseActivity(): void {
+    pauseCountdown()
+  }
+
+  /**
+   * 统一恢复奖励活动（领域动作别名）
+   *
+   * @description
+   * 完播奖励恢复策略统一：刷新倒计时显示与完播状态。
+   *
+   * @param _reason 恢复原因（完播奖励不区分场景，统一处理）
+   */
+  function resumeActivity(_reason?: string): void {
+    refreshCompletionCountdown()
+  }
+
   return {
     showRewardEntry,
     showRewardPopup,
@@ -561,5 +588,8 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
     refreshCompletionCountdown,
     // ✅ 新增导出：倒计时暂停方法（用于页面暂离时暂停倒计时）
     pauseCountdown,
+    // ✅ 统一领域动作接口
+    pauseActivity,
+    resumeActivity,
   }
 }

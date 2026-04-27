@@ -610,11 +610,13 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
    * - 完播奖励倒计时
    *
    * 这里统一暴露领域动作，而不是把页面层绑定到具体实现细节：
-   * 页面层只关心“暂停奖励活动”，不关心内部到底暂停了哪些倒计时实例。
+   * 页面层只关心”暂停奖励活动”，不关心内部到底暂停了哪些倒计时实例。
+   *
+   * ✅ 改用统一接口 pauseActivity，不再直接调用 pauseCountdown。
    */
   function pauseRewardActivities() {
-    liveRedPacket.pauseCountdown()
-    completionReward.pauseCountdown()
+    liveRedPacket.pauseActivity()
+    completionReward.pauseActivity()
   }
 
   /**
@@ -624,9 +626,8 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
    * 在页面恢复、重试恢复、课程切换等场景下，
    * 统一调用奖励活动的恢复逻辑。
    *
-   * 当前恢复策略：
-   * - 红包：必要时强制重新激活奖励链路
-   * - 完播奖励：刷新局部倒计时显示与完播奖励状态
+   * ✅ 改用统一接口 resumeActivity，恢复策略差异已封装在各自模块内部。
+   * features 层不再需要感知红包/完播奖励的恢复细节。
    *
    * 抽奖和福袋仍保持原有 watch 自动恢复策略，不纳入本次统一接口。
    *
@@ -639,20 +640,10 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
   async function resumeRewardActivities(options?: { reason?: string }) {
     const reason = options?.reason || ''
 
-    // ✅ 初始化阶段的恢复链路（init-confirmed/timeupdate-stable）
-    // 红包已在初始化时通过 activateRedPacketFlow 激活，无需再次强制刷新
-    // 仅刷新完播奖励倒计时（该逻辑需要持续校正），避免重复触发红包激活副作用。
-    if (reason === 'init-confirmed' || reason === 'timeupdate-stable') {
-      console.log('[useLiveRoomFeatures] 初始化阶段恢复，跳过红包强制刷新:', { reason })
-      completionReward.refreshCompletionCountdown()
-      return
-    }
-
-    // ✅ 错误恢复、页面恢复、重试恢复等场景：强制激活红包，
-    // 确保红包/积分链路在真正恢复播放后重新对齐服务端状态。
-    console.log('[useLiveRoomFeatures] 恢复场景，强制激活红包:', { reason })
-    await liveRedPacket.activateRedPacketFlow(true)
-    completionReward.refreshCompletionCountdown()
+    // ✅ 恢复策略差异已封装在各自模块的 resumeActivity 内部
+    // features 层只需调用统一接口，不再需要感知具体恢复逻辑
+    await liveRedPacket.resumeActivity(reason)
+    completionReward.resumeActivity(reason)
   }
 
   /**

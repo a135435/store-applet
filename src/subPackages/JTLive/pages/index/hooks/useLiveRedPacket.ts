@@ -1089,6 +1089,42 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
     { immediate: true },
   )
 
+  // ============================================
+  // 统一领域动作接口（与 useCompletionReward 保持一致）
+  // ============================================
+
+  /**
+   * 统一暂停奖励活动（领域动作别名）
+   *
+   * @description
+   * 与 useCompletionReward 保持接口一致性，
+   * 让 features 层只需调用 pauseActivity 而无需感知内部实现细节。
+   */
+  function pauseActivity(): void {
+    pauseCountdown()
+  }
+
+  /**
+   * 统一恢复奖励活动（领域动作别名）
+   *
+   * @description
+   * 内部封装恢复策略差异：
+   * - init-confirmed/timeupdate-stable：轻量恢复（红包已激活，跳过强制刷新）
+   * - 其他场景：强制激活红包链路
+   *
+   * @param reason 恢复原因，用于区分场景
+   */
+  async function resumeActivity(reason?: string): Promise<void> {
+    if (reason === 'init-confirmed' || reason === 'timeupdate-stable') {
+      // 初始化阶段恢复：红包已通过 activateRedPacketFlow 激活
+      // 仅重启倒计时，避免重复触发 API 副作用
+      startRedPacketCountdown()
+    } else {
+      // 其他场景恢复：强制激活红包链路
+      await activateRedPacketFlow(true)
+    }
+  }
+
   return {
     showRedPacketEntry,
     redPacketEntryLabel,
@@ -1106,5 +1142,8 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
     hideRedPacketPopup,
     setRedPacketPopupVisible,
     pauseCountdown,
+    // ✅ 统一领域动作接口
+    pauseActivity,
+    resumeActivity,
   }
 }
