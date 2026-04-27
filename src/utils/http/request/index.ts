@@ -8,7 +8,6 @@ import { useUserStoreWithoutSetup } from "@/stores/S/user";
 import { encryption } from "@/utils/S/crypto";
 import { getLoginCode } from "@/utils/wxSdkUtils/account";
 import { accountLogin } from "@/services/api/account";
-import { handleRequestFail } from "@/utils/http/handleRequestFail";
 //重写响应的key
 const tranfromKeyMap = {
   "request-no": "request-No",
@@ -205,7 +204,7 @@ export class Request {
           }
         },
         fail: (err) => {
-          reject(handleRequestFail(err));
+          reject(err);
         },
       });
     });
