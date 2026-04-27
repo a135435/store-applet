@@ -1,29 +1,30 @@
 /**
  * @module modules/player/utils/resolvePlayerType
- * @description 播放器类型统一判断函数
+ * @description 播放器能力类型统一判断函数
  * @author JTLive Team
  * @date 2026-04-17
  * @version 1.0.0
  *
  * @description
- * 统一播放器类型判断逻辑，供各层复用：
+ * 统一播放器能力判断逻辑，供各层复用：
  * - useLiveInit: 初始化时判断
  * - useLiveRoomPage: 页面层判断
- * - BasePlayer: 组件层信任上层传入值
+ * - LiveRoomContent: 页面层组件分流前的能力判断
  *
  * @design
  * 播放器类型判断优先级：
- * 1. MP4 格式 → VIDEO（live-player 不支持 MP4）
- * 2. M3U8 格式 → VIDEO（兼容性更好）
- * 3. 真直播模式（playType=1 非循环）→ VIDEO（BasePlayer 会将 FLV 转换为 M3U8）
- * 4. 循环模式 → VIDEO（支持 timeupdate 事件）
+ * 1. MP4 格式 → VIDEO（小程序页面层再分流到 Mp4PlaybackPlayer）
+ * 2. M3U8 格式 → VIDEO（小程序直播依赖 video 承载）
+ * 3. 真直播模式（playType=1 非循环）→ VIDEO（小程序直播链路仍是 video-based）
+ * 4. 循环模式 → VIDEO（回放链路需要 video 事件能力）
  * 5. 默认 → VIDEO（安全选择）
  *
  * @note
  * 当前项目中：
- * - 直播 FLV 地址会被 BasePlayer 强制转换为 M3U8 格式
- * - 实际上所有场景都使用 VIDEO 组件
- * - LIVE_PLAYER 不支持 timeupdate 事件，无法用于进度跟踪
+ * - 小程序直播 FLV 地址会在组件层转换为 M3U8 承载
+ * - 小程序直播与 mp4 回放都依赖 `<video>` 能力，但页面层组件已拆分
+ * - BasePlayer 负责直播链路，Mp4PlaybackPlayer 负责 mp4 回放链路
+ * - LIVE_PLAYER 不支持完整的回放进度事件，不适合作为当前主链路
  */
 
 import { PlayerType } from '../types'
@@ -82,14 +83,14 @@ export function isFlvSrc(src: string): boolean {
 }
 
 /**
- * 统一播放器类型判断函数
+ * 统一播放器能力判断函数
  *
  * @description
- * 根据媒体地址格式和播放模式判断播放器类型。
- * 所有场景都使用 VIDEO 组件，因为：
- * 1. BasePlayer 内部会将 FLV 转换为 M3U8
- * 2. LIVE_PLAYER 不支持 timeupdate 事件
- * 3. VIDEO 兼容性更好
+ * 根据媒体地址格式和播放模式判断播放器能力类型。
+ * 当前函数只负责判断应否走 VIDEO 能力，不负责页面层最终组件分流：
+ * 1. 小程序直播 m3u8 仍需 VIDEO 承载
+ * 2. mp4 回放也需 VIDEO 事件能力，但最终由 Mp4PlaybackPlayer 接管
+ * 3. LIVE_PLAYER 不适合作为当前主链路的默认能力
  *
  * @param options - 判断参数
  * @returns 播放器类型
@@ -118,8 +119,7 @@ export function resolvePlayerType(options: ResolvePlayerTypeOptions): PlayerType
     return PlayerType.VIDEO
   }
 
-  // ✅ 3. 真直播模式（playType=1 非循环）：BasePlayer 会将 FLV 转换为 M3U8
-  // 实际使用 VIDEO 组件
+  // ✅ 3. 真直播模式（playType=1 非循环）：小程序直播链路仍以 VIDEO 能力为主
   if (playType === 1 && !isStreamCycleMode) {
     return PlayerType.VIDEO
   }

@@ -1,10 +1,10 @@
 <!--
  * @Component: BasePlayer
- * @Description: 统一播放器组件（合并 Live 和 Video）
+ * @Description: 直播播放器组件（小程序直播 m3u8 仍依赖 video 承载）
  * @Features:
- *   - 通过 props 控制渲染 live-player 或 video
- *   - 统一错误处理逻辑
- *   - 支持直播和录播两种模式
+ *   - 面向直播链路承接跨端播放器外壳
+ *   - 小程序端为直播 m3u8 保留 video 承载能力
+ *   - mp4 回放职责已拆分到 Mp4PlaybackPlayer，小程序端这里仅保留兼容兜底
  * @Date: 2026-02-25
  * @Version: 1.0.0
 -->
@@ -45,7 +45,7 @@
       :picture-in-picture-show="pictureInPictureShow" @statechange="handleStateChange"
       @fullscreenchange="handleFullscreenChange" @audiovolumenotify="handleAudioVolumeNotify" @error="handleError" />
 
-    <!-- 录播播放器 -->
+    <!-- video 承载播放器（小程序直播 m3u8 / 兼容兜底 mp4） -->
     <video v-else :id="playerId" class="internal-video-player" :src="playbackSrc" :autoplay="autoplay" :muted="muted"
       :controls="controls" :show-progress="showProgress" :loop="loop" :show-center-play-btn="showCenterPlayBtn"
       :show-play-btn="showPlayBtn" :show-fullscreen-btn="showFullscreenBtn" :object-fit="videoObjectFit"
@@ -63,6 +63,7 @@
 import type { PlayerError } from '@/subPackages/JTLive/core/types/player'
 import { PlayerType } from '@/subPackages/JTLive/core/constants/player'
 import { useLiveRoomPageContext } from '@/subPackages/JTLive/pages/index/hooks/useLiveRoomPageContext'
+import { createMiniProgramCustomContext } from '@/subPackages/JTLive/components/player/utils/createMiniProgramCustomContext'
 import {
   computed,
   getCurrentInstance,
@@ -90,7 +91,7 @@ interface BasePlayerProps {
   enableAutoMute?: boolean
   pictureInPictureShow?: boolean
 
-  // ========== Video 专用 ==========
+  // ========== video 承载专用 ==========
   controls?: boolean
   /** 进度条展示与 controls 解耦，便于按房间配置分别控制“可见”和“可操作” */
   showProgress?: boolean
@@ -202,7 +203,7 @@ function isM3u8PlaybackSrc(src: string) {
 
 /**
  * 检测是否为 MP4 格式视频源
- * @description live-player 不支持 MP4 格式，需要使用 video 组件
+ * @description 仅用于小程序组件分流缺失时的兼容兜底与职责边界告警
  */
 function isMp4PlaybackSrc(src: string) {
   return /\.mp4(?=([?#]|$))/i.test(src)
@@ -211,11 +212,11 @@ function isMp4PlaybackSrc(src: string) {
 const playbackSrc = computed(() => normalizePlaybackSrc(props.src))
 
 const resolvedPlayerType = computed(() => {
-  // M3U8 格式使用 video 组件
+  // 小程序直播 m3u8 走 video 承载
   if (isM3u8PlaybackSrc(playbackSrc.value))
     return PlayerType.VIDEO
 
-  // MP4 格式使用 video 组件（live-player 不支持 MP4）
+  // mp4 回放理论上应由 Mp4PlaybackPlayer 接管，这里只保留兼容兜底
   if (isMp4PlaybackSrc(playbackSrc.value)) {
     return PlayerType.VIDEO
   }
@@ -243,15 +244,14 @@ const videoObjectFit = computed(() => {
 })
 
 /**
- * 直播模式（用于 live-player 的 mode 属性）
+ * live-player 模式（仅在真正走 live-player 分支时生效）
  *
  * @description
- * ✅ 修复: 动态判断播放模式，根据 URL 格式选择合适的模式
- * - M3U8 格式应该使用 video 组件，不应该使用 live-player
- * - FLV 格式才使用 live-player
+ * - m3u8 直播在小程序端应走 video 承载，不应落到 live-player
+ * - 非 m3u8 / mp4 的直播流仍允许沿用 live-player / RTC 能力
  */
 const liveMode = computed(() => {
-  // 如果是 M3U8 格式，强制使用 video 模式（实际上会切换到 video 组件）
+  // 如果是 M3U8 格式，说明当前应已切换到 video 承载分支
   if (isM3u8PlaybackSrc(playbackSrc.value)) {
     console.warn(
       '[BasePlayer] 检测到 M3U8 格式，应使用 video 组件而非 live-player',
@@ -1140,6 +1140,15 @@ onMounted(async () => {
     })
   }
 
+  // #ifdef MP-WEIXIN
+  if (isMp4PlaybackSrc(playbackSrc.value)) {
+    console.warn('[BasePlayer] 检测到 mp4 回放源仍进入 BasePlayer，说明小程序组件分流未命中，建议改用 Mp4PlaybackPlayer', {
+      playerId: props.playerId,
+      src: playbackSrc.value,
+    })
+  }
+  // #endif
+
   // ✅ 增强初始化日志
 
   // #ifdef H5
@@ -1156,7 +1165,9 @@ onMounted(async () => {
   // #endif
 
   // 初始化选项
-  // ✅ 确定最终播放器类型（非小程序环境强制使用 video）
+  // ✅ 确定最终播放器类型
+  // - 小程序：尊重当前分支是 live-player 还是 video 承载
+  // - H5 / APP：继续沿用 video 承载，避免跨端行为突变
   let finalPlayerType: 'live-player' | 'video'
 
   // #ifdef MP
@@ -1343,86 +1354,14 @@ onMounted(async () => {
   // #endif
 
   // #ifdef MP-WEIXIN
-  // 小程序端：创建真实播放器上下文，避免 play() 走空实现
-  const uniAny = uni as any
   const mpComponentInstance = (instance?.proxy || instance) as any
-  const mpContext = finalPlayerType === 'video'
-    ? uniAny.createVideoContext(props.playerId, mpComponentInstance)
-    : uniAny.createLivePlayerContext(props.playerId, mpComponentInstance)
-
-  const callMpContext = (method: string, options?: any, ...args: any[]) => {
-    return new Promise<void>((resolve, reject) => {
-      if (!mpContext || typeof mpContext[method] !== 'function') {
-        console.warn(`[BasePlayer] MP 上下文不支持方法: ${method}`)
-        options?.success?.()
-        resolve()
-        return
-      }
-
-      try {
-        // 小程序多数 context 方法为同步触发（无 success/fail 回调），调用成功即视为成功
-        const ret = mpContext[method](...args)
-
-        // 兼容极少数返回 Promise 的实现
-        if (ret && typeof ret.then === 'function') {
-          ret
-            .then(() => {
-              options?.success?.()
-              resolve()
-            })
-            .catch((err: any) => {
-              console.error(`[BasePlayer] MP context.${method}() 失败:`, err)
-              options?.fail?.(err)
-              reject(err)
-            })
-          return
-        }
-
-        options?.success?.()
-        resolve()
-      }
-      catch (err) {
-        console.error(`[BasePlayer] MP context.${method}() 异常:`, err)
-        options?.fail?.(err)
-        reject(err)
-      }
-    })
-  }
-
-  initOptions.customContext = {
-    play: (options: any) => callMpContext('play', options),
-    pause: (options: any) => callMpContext('pause', options),
-    stop: (options: any) => callMpContext('stop', options),
-    seek: (position: number, options: any) => callMpContext('seek', options, position),
-    setVolume: (volume: number) => {
-      // 微信小程序原生上下文无统一 setVolume 能力，这里保持兼容 no-op
-    },
-    mute: (options: any) => {
-      // live-player 支持 mute，video context 不支持时退化为 no-op
-      if (mpContext && typeof mpContext.mute === 'function') {
-        callMpContext('mute', options, { muted: options?.muted !== false }).catch(() => {})
-        return
-      }
-      options?.success?.()
-    },
-    requestFullScreen: (options: any) => callMpContext('requestFullScreen', options),
-    exitFullScreen: (options: any) => callMpContext('exitFullScreen', options),
-    snapshot: (options: any) => {
-      if (mpContext && typeof mpContext.snapshot === 'function') {
-        try {
-          mpContext.snapshot({
-            success: (res: any) => options?.success?.(res),
-            fail: (err: any) => options?.fail?.(err),
-          })
-        }
-        catch (err) {
-          options?.fail?.(err)
-        }
-        return
-      }
-      options?.fail?.({ errMsg: 'Not supported' })
-    },
-  }
+  // 小程序端：直播组件仍通过统一桥接创建原生上下文
+  initOptions.customContext = createMiniProgramCustomContext({
+    playerId: props.playerId,
+    componentInstance: mpComponentInstance,
+    playerType: finalPlayerType,
+    logPrefix: 'BasePlayer'
+  })
 
   // 保留组件实例透传，便于后续排查与兼容处理
   initOptions.componentInstance = instance

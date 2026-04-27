@@ -34,17 +34,14 @@
   <view class="live-room-content">
     <view v-if="initStatus === 'idle' || initStatus === 'loading'" class="live-room-content__loading-placeholder" />
 
-    <!-- ✅ 重构：BasePlayer 始终渲染，状态视图作为覆盖层 -->
-    <!-- 这样 playerKey 变化时组件会被正确重建 -->
+    <!-- ✅ 重构：播放器区域始终渲染，状态视图作为覆盖层 -->
+    <!-- 这样 playerKey 变化时，BasePlayer / Mp4PlaybackPlayer 都会被正确重建 -->
     <view v-else class="course-wrapper" :class="roomStyleClass">
       <!-- 播放器区域：仅在有播放源时渲染，未开播时 effectivePlaybackUrl 为空，
            避免 live-player 组件创建后触发 play/waiting/error 事件 -->
       <view v-if="effectivePlaybackUrl" class="room-stage__player">
-        <BasePlayer :key="playerKey" :player-id="playerId" :src="effectivePlaybackUrl" :player-type="resolvedPlayerType"
-          :autoplay="true" :muted="false" :controls="false" :show-progress="playerShowProgress" :loop="playerLoop"
-          :show-center-play-btn="false" :show-play-btn="false" :show-fullscreen-btn="false"
-          :initial-time="playerInitialTime" :enable-progress-gesture="playerEnableProgressGesture" object-fit="contain"
-          @play="onPlayerPlay" @pause="onPlayerPause" @waiting="onPlayerWaiting" @ended="onPlayerEnded"
+        <component :is="activePlayerComponent" :key="playerKey" v-bind="playerProps" @play="onPlayerPlay"
+          @pause="onPlayerPause" @waiting="onPlayerWaiting" @ended="onPlayerEnded"
           @timeupdate="onPlayerTimeUpdate" @progress="onPlayerProgress" @error="onPlayerError" @statechange="onPlayerStateChange"
           @loadedmetadata="onPlayerLoadedMetadata" @canplay="onPlayerCanPlay" />
       </view>
@@ -197,6 +194,7 @@ import WelfarePopup from '@/subPackages/JTLive/components/marketing/WelfarePopup
 import ManagementInformation from '@/subPackages/JTLive/components/management/ManagementInformation/index.vue'
 import AnnouncementWidget from '@/subPackages/JTLive/components/player/AnnouncementWidget/index.vue'
 import BasePlayer from '@/subPackages/JTLive/components/player/BasePlayer.vue'
+import Mp4PlaybackPlayer from '@/subPackages/JTLive/components/player/Mp4PlaybackPlayer.vue'
 import PlayerErrorOverlay from '@/subPackages/JTLive/components/player/PlayerErrorOverlay.vue'
 import JPopupNotice from '@/subPackages/JTLive/components/popup/JPopupNotice/index.vue'
 import { JPopupNoticeTypeEnum } from '@/subPackages/JTLive/components/popup/JPopupNotice/type'
@@ -341,6 +339,39 @@ const playerShowProgress = computed(() => {
 
 const playerEnableProgressGesture = computed(() => {
   return isVideoPlayer.value && enableProgressGesture.value && liveRoomConfigReactive.displayProgress === 1
+})
+
+// 组件分流只看“最终播放地址是什么格式”，不再看课程业务语义：
+// - 直播回放只要落到 mp4，就交给 Mp4PlaybackPlayer
+// - 其它直播链路（含 m3u8 / flv -> m3u8）继续交给 BasePlayer
+const isMp4PlaybackSource = computed(() => {
+  return /\.mp4(?=([?#]|$))/i.test(effectivePlaybackUrl.value || '')
+})
+
+const activePlayerComponent = computed(() => {
+  return isMp4PlaybackSource.value ? Mp4PlaybackPlayer : BasePlayer
+})
+
+const playerProps = computed(() => {
+  // 两个组件保留尽量一致的 props 形状：
+  // 页面层只负责“选择组件 + 传入统一参数”，
+  // 不再把直播 / 回放的底层播放细节散落到模板中。
+  return {
+    playerId: playerId.value,
+    src: effectivePlaybackUrl.value,
+    playerType: resolvedPlayerType.value,
+    autoplay: playerAutoplay.value,
+    muted: false,
+    controls: false,
+    showProgress: playerShowProgress.value,
+    loop: playerLoop.value,
+    showCenterPlayBtn: false,
+    showPlayBtn: false,
+    showFullscreenBtn: false,
+    initialTime: playerInitialTime.value,
+    enableProgressGesture: playerEnableProgressGesture.value,
+    objectFit: 'contain' as const,
+  }
 })
 // 入口标签与可答状态保持一致，用户在进入弹窗前就能感知当前限制。
 const isAnswerEntryDisabled = computed(() => answerEntryLabel.value !== '考核')
