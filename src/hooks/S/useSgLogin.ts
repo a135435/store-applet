@@ -274,7 +274,7 @@ export function useSgLogin() {
       storeUserInfo.setUnionId(userInfo.encryptUnionId)
       storeUserInfo.setToken(userInfo.token)
     } catch (error) {
-      throw new Error(`获取商城token失败: ${error instanceof Error ? error.message : String(error)}`)
+      throw (`获取商城token失败: ${JSON.stringify(error)}`)
     }
   }
   async function convertActualState(miniProgramState: string) {
