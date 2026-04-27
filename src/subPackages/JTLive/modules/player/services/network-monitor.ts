@@ -35,16 +35,21 @@ import { ref } from 'vue'
 
 /**
  * 网络监控选项
+ *
+ * @description
+ * v3.1.0 更新：onPlay/onPause 支持 Promise 返回值
  */
 export interface NetworkMonitorOptions {
   /** 是否正在播放 */
   isPlaying: Ref<boolean>
   /** 是否已初始化 */
   isInitialized: Ref<boolean>
-  /** 播放回调 */
-  onPlay: () => void
-  /** 暂停回调 */
-  onPause: () => void
+  /** @deprecated 已弃用，使用 onNetworkRecovery 替代（v3.1.0: 支持 Promise） */
+  onPlay?: () => void | Promise<void>
+  /** @deprecated 已弃用，使用 onNetworkRecovery 替代（v3.1.0: 支持 Promise） */
+  onPause?: () => void | Promise<void>
+  /** ✅ 统一网络恢复回调：触发页面层统一恢复链路 */
+  onNetworkRecovery: () => void
   /** 调试模式 */
   debug?: boolean
 }
@@ -124,21 +129,32 @@ export class PlayerNetworkMonitor {
 
   /**
    * 处理网络恢复
+   *
+   * @description
+   * 网络恢复时触发统一恢复链路（resumePageActivities），由页面层统一处理：
+   * - 播放恢复（HealthMonitor 状态同步）
+   * - 观看计时恢复
+   * - 奖励倒计时恢复
+   *
+   * v3.1.1 修复：放宽触发条件，仅检查 `isInitialized`，不检查 `isPlaying`。
+   * 原因：网络断开期间播放器可能已停止，`isPlaying` 为 `false`，
+   * 导致网络恢复后不会触发 `onNetworkRecovery`，播放器无法恢复。
+   *
+   * 这样可以避免网络恢复与页面恢复并发，确保恢复链路串行执行。
    */
   private handleNetworkRecovery(): void {
     if (!this.options) return
 
-    const { isPlaying, isInitialized, onPlay, onPause, debug } = this.options
+    const { isInitialized, onNetworkRecovery, debug } = this.options
 
     if (debug) {
+      console.log('[PlayerNetworkMonitor] 网络恢复，触发统一恢复链路')
     }
 
-    // 如果播放器已初始化且之前在播放，尝试恢复播放
-    if (isInitialized.value && isPlaying.value) {
-      onPause() // 先暂停
-      setTimeout(() => {
-        onPlay() // 重新播放
-      }, 500)
+    // ✅ v3.1.1 修复：放宽条件，仅检查 isInitialized，不检查 isPlaying
+    // 原因：网络断开期间播放器可能已停止，但网络恢复后仍应尝试恢复播放
+    if (isInitialized.value) {
+      onNetworkRecovery()
     }
   }
 }

@@ -96,6 +96,10 @@ export type ResumeCheckScene =
   | 'network-up'
   | 'audio-end'
   | 'playback-stable'
+  | 'timeupdate-stable'
+  | 'probe-verified'
+  | 'init-confirmed'
+  | 'force-activation'
 
 /**
  * 恢复检查原因码。
@@ -110,9 +114,13 @@ export type ResumeCheckCode =
   | 'player-retrying'
   | 'player-error'
   | 'playback-not-stable'
+  | 'playback-not-confirmed'
+  | 'signal-expired'
+  | 'probe-failed'
   | 'course-ended'
   | 'engine-not-resumable'
   | 'generation-mismatch'
+  | 'reward-disabled'
   | 'unknown'
 
 /**

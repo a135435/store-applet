@@ -39,6 +39,40 @@ export const MANAGED_PLAYBACK_PAUSE_INTERRUPTTION_SOURCES: InterruptionSource[] 
   InterruptionSource.NetworkDown,
 ];
 
+// ==================== 策略感知暂停常量 ====================
+
+/**
+ * mp4 回放策略需要暂停播放器的中断源列表
+ *
+ * @description
+ * mp4 回放策略下，这些中断源应触发 player.pause()：
+ * - 页面隐藏：后台播放浪费资源，恢复时从暂停位置继续
+ * - 网络断开：防止网络恢复后跳帧
+ * - 音频打断：音频中断期间应停止播放
+ *
+ * 注意：PlayerError 由 HealthMonitor 统一管理，不在此列表中
+ */
+export const MP4_PAUSE_INTERRUPTION_SOURCES: InterruptionSource[] = [
+  InterruptionSource.PageHide,
+  InterruptionSource.NetworkDown,
+  InterruptionSource.AudioInterruption,
+];
+
+/**
+ * m3u8 真直播策略应跳过暂停的中断源列表
+ *
+ * @description
+ * m3u8 真直播策略下，这些中断源不应触发 player.pause()：
+ * - 页面隐藏：推流仍在进行，暂停可能导致断流，恢复延迟高
+ * - 音频打断：小程序可能自动恢复，暂停可能导致推流断开
+ *
+ * 网络断开时：依赖 M3u8ActiveProbeRecovery 自动恢复，不主动暂停
+ */
+export const M3U8_SKIP_PAUSE_INTERRUPTION_SOURCES: InterruptionSource[] = [
+  InterruptionSource.PageHide,
+  InterruptionSource.AudioInterruption,
+];
+
 // ==================== 恢复原因枚举 ====================
 
 /**

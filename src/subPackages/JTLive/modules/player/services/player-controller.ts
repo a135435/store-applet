@@ -75,38 +75,66 @@ export class PlayerController {
 
   /**
    * 暂停
+   *
+   * @description
+   * v3.1.0 更新：将回调风格 API 封装为 Promise<void>
+   * uni-app VideoContext.pause() 是回调风格，需要转换为 Promise
    */
-  pause(): void {
+  pause(): Promise<void> {
     if (!this.context.value) {
       console.warn('[PlayerController] 播放器未初始化')
-      return
+      return Promise.resolve()
     }
 
-    try {
-      this.context.value.pause()
-      this.playerStore.updatePlayState(PlayerStatus.PAUSED)
-    }
-    catch (err) {
-      console.error('[PlayerController] 暂停失败:', err)
-    }
+    return new Promise<void>((resolve, reject) => {
+      try {
+        this.context.value!.pause({
+          success: () => {
+            this.playerStore.updatePlayState(PlayerStatus.PAUSED)
+            resolve()
+          },
+          fail: (err: PlayerError) => {
+            console.error('[PlayerController] 暂停失败:', err)
+            reject(err)
+          }
+        })
+      } catch (err) {
+        console.error('[PlayerController] 暂停异常:', err)
+        reject(err)
+      }
+    })
   }
 
   /**
    * 停止
+   *
+   * @description
+   * v3.1.0 更新：将回调风格 API 封装为 Promise<void>
+   * uni-app VideoContext.stop() 是回调风格，需要转换为 Promise
    */
-  stop(): void {
+  stop(): Promise<void> {
     if (!this.context.value) {
       console.warn('[PlayerController] 播放器未初始化')
-      return
+      return Promise.resolve()
     }
 
-    try {
-      this.context.value.stop()
-      this.playerStore.updatePlayState(PlayerStatus.IDLE)
-    }
-    catch (err) {
-      console.error('[PlayerController] 停止失败:', err)
-    }
+    return new Promise<void>((resolve, reject) => {
+      try {
+        this.context.value!.stop({
+          success: () => {
+            this.playerStore.updatePlayState(PlayerStatus.IDLE)
+            resolve()
+          },
+          fail: (err: PlayerError) => {
+            console.error('[PlayerController] 停止失败:', err)
+            reject(err)
+          }
+        })
+      } catch (err) {
+        console.error('[PlayerController] 停止异常:', err)
+        reject(err)
+      }
+    })
   }
 
   /**

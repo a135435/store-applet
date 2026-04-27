@@ -85,6 +85,9 @@ export const PLAYBACK_ACTIVE_PROTECTION_MS = 8000
 /** 播放会话确认窗口：isPlaybackConfirmed 检查用 */
 export const PLAYBACK_CONFIRM_WINDOW_MS = 3000
 
+/** ✅ v2.1.3 新增：STREAM_PENDING 延迟恢复确认窗口 */
+export const STREAM_PENDING_RECOVERY_DELAY_MS = 2000
+
 // ============================================
 // 重试策略配置
 // ============================================

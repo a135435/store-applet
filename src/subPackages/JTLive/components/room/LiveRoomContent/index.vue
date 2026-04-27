@@ -40,7 +40,12 @@
       <!-- 播放器区域：仅在有播放源时渲染，未开播时 effectivePlaybackUrl 为空，
            避免 live-player 组件创建后触发 play/waiting/error 事件 -->
       <view v-if="effectivePlaybackUrl" class="room-stage__player">
-        <component :is="activePlayerComponent" :key="playerKey" v-bind="playerProps" @play="onPlayerPlay"
+        <!-- ✅ Skyline 兼容：使用 v-if 条件渲染替代 <component :is=""> -->
+        <BasePlayer v-if="!isMp4PlaybackSource" :key="playerKey" v-bind="playerProps" @play="onPlayerPlay"
+          @pause="onPlayerPause" @waiting="onPlayerWaiting" @ended="onPlayerEnded"
+          @timeupdate="onPlayerTimeUpdate" @progress="onPlayerProgress" @error="onPlayerError" @statechange="onPlayerStateChange"
+          @loadedmetadata="onPlayerLoadedMetadata" @canplay="onPlayerCanPlay" />
+        <Mp4PlaybackPlayer v-else :key="'mp4-' + playerKey" v-bind="playerProps" @play="onPlayerPlay"
           @pause="onPlayerPause" @waiting="onPlayerWaiting" @ended="onPlayerEnded"
           @timeupdate="onPlayerTimeUpdate" @progress="onPlayerProgress" @error="onPlayerError" @statechange="onPlayerStateChange"
           @loadedmetadata="onPlayerLoadedMetadata" @canplay="onPlayerCanPlay" />
@@ -348,9 +353,8 @@ const isMp4PlaybackSource = computed(() => {
   return /\.mp4(?=([?#]|$))/i.test(effectivePlaybackUrl.value || '')
 })
 
-const activePlayerComponent = computed(() => {
-  return isMp4PlaybackSource.value ? Mp4PlaybackPlayer : BasePlayer
-})
+// activePlayerComponent 已移除：Skyline 不支持 <component :is="">，
+// 改为模板中 v-if 条件渲染 BasePlayer / Mp4PlaybackPlayer
 
 const playerProps = computed(() => {
   // 两个组件保留尽量一致的 props 形状：

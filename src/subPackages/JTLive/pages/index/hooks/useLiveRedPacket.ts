@@ -1122,6 +1122,28 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
   async function resumeActivity(reason?: string): Promise<void> {
     // ✅ 使用枚举判断函数，避免字符串硬编码
     if (isRedPacketLightweightResume(reason || '')) {
+      // ✅ 门禁检查：轻量恢复前验证播放状态
+      // 防止倒计时过早启动（播放未稳定）
+      if (!isTracking.value) {
+        console.log('[useLiveRedPacket] 轻量恢复跳过：未进入有效计时状态', { reason })
+        // ✅ v3.1.1 修复：记录延迟恢复请求，等待 isTracking 变为 true 时 watcher 自动触发
+        if (countdownTargetTimestamp > 0) {
+          pendingResumeReason = reason || 'lightweight-resume-pending'
+          console.log('[useLiveRedPacket] 记录延迟恢复请求，等待 isTracking 变为 true', { pendingResumeReason })
+        }
+        return
+      }
+
+      // ✅ 防重入：检查倒计时是否已在运行
+      // 通过检查 countdownTargetTimestamp 和剩余秒数判断
+      if (countdownTargetTimestamp > 0 && redPacketRemainingSeconds.value > 0) {
+        console.log('[useLiveRedPacket] 轻量恢复跳过：倒计时已在运行', {
+          remainingSeconds: redPacketRemainingSeconds.value,
+          reason
+        })
+        return
+      }
+
       // 轻量恢复场景：红包已通过 activateRedPacketFlow 激活
       // 仅重启倒计时，避免重复触发 API 副作用
       startRedPacketCountdown()
@@ -1130,6 +1152,43 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
       await activateRedPacketFlow(true)
     }
   }
+
+  // ==================== v3.1.1 新增：isTracking 变化后自动恢复 ====================
+  /**
+   * 延迟恢复请求记录
+   *
+   * @description
+   * 当轻量恢复因 isTracking=false 被跳过时，记录恢复请求。
+   * watcher 监听 isTracking 变化后自动执行恢复。
+   */
+  let pendingResumeReason: string | null = null
+
+  /**
+   * 监听 isTracking 变化，当它变为 true 时自动恢复延迟的倒计时
+   *
+   * @description
+   * 解决问题 3：小窗口恢复后奖励倒计时不恢复
+   * 场景：页面恢复时 isTracking 暂时为 false（等待播放验证），导致 resumeActivity 跳过恢复
+   * 当播放稳定后 isTracking 变为 true，需要自动恢复倒计时
+   */
+  watch(
+    () => isTracking.value,
+    (tracking, prevTracking) => {
+      // 从 false 变为 true 且有延迟恢复请求
+      if (tracking && !prevTracking && pendingResumeReason) {
+        console.log('[useLiveRedPacket] isTracking 变为 true，执行延迟恢复', {
+          reason: pendingResumeReason
+        })
+
+        // 检查倒计时是否需要启动
+        if (countdownTargetTimestamp > 0 && redPacketRemainingSeconds.value <= 0) {
+          startRedPacketCountdown()
+        }
+
+        pendingResumeReason = null
+      }
+    }
+  )
 
   return {
     showRedPacketEntry,

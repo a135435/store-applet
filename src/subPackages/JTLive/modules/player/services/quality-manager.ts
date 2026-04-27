@@ -68,13 +68,19 @@ export interface QualityOption {
 
 /**
  * 画质管理器选项
+ *
+ * @description
+ * v3.1.0 更新：pause/play/seek 返回 Promise<void>
  */
 export interface QualityManagerOptions {
   playerStore: any
   playerContext: Ref<any>
-  pause: () => void
-  play: () => void
-  seek: (time: number) => void
+  /** 暂停（v3.1.0: 返回 Promise<void>） */
+  pause: () => void | Promise<void>
+  /** 播放（v3.1.0: 返回 Promise<void>） */
+  play: () => void | Promise<void>
+  /** 跳转（v3.1.0: 返回 Promise<void>） */
+  seek: (time: number) => void | Promise<void>
 }
 
 /**
@@ -107,6 +113,9 @@ export class QualityManager {
 
   /**
    * 切换画质
+   *
+   * @description
+   * v3.1.0 更新：await pause() 确保暂停完成后再切换
    */
   async switchQuality(quality: string): Promise<void> {
     const targetOption = this.qualityOptions.value.find(q => q.value === quality)
@@ -116,8 +125,8 @@ export class QualityManager {
     }
 
     try {
-      // 暂停当前播放
-      this.options.pause()
+      // ✅ v3.1.0: await pause() 确保暂停完成
+      await this.options.pause()
 
       // 更新播放地址
       this.options.playerStore.updatePlaybackUrl(targetOption.url)

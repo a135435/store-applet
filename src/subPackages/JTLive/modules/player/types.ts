@@ -95,9 +95,15 @@ export type PlayState = PlayerStatus
 
 /**
  * 播放模式类型
- * 兼容旧代码中的 PlayMode 类型
+ *
+ * @description
+ * 统一播放模式类型定义，兼容多种来源：
+ * - live-player 专用：RTC, live, HD
+ * - video 组件通用：rtc, video, flv, hls, webrtc
+ *
+ * @note v2.1.5 修复：添加 'live' | 'HD' | 'hd' 以兼容 PlayerInitOptions.mode
  */
-export type PlayMode = 'rtc' | 'video' | 'flv' | 'hls' | 'webrtc'
+export type PlayMode = 'rtc' | 'video' | 'flv' | 'hls' | 'webrtc' | 'live' | 'HD' | 'hd'
 
 /**
  * 播放器事件枚举
@@ -423,10 +429,18 @@ export interface BasePlayerHookReturn {
   initialize: (options: PlayerInitOptions) => Promise<void>
   /** 播放 */
   play: () => Promise<void>
-  /** 暂停 */
-  pause: () => void
-  /** 停止 */
-  stop: () => void
+  /** 暂停
+   *
+   * @description
+   * v3.1.0 更新：返回 Promise<void> 以支持 .catch() 错误处理
+   */
+  pause: () => Promise<void>
+  /** 停止
+   *
+   * @description
+   * v3.1.0 更新：返回 Promise<void> 以支持 .catch() 错误处理
+   */
+  stop: () => Promise<void>
   /** 跳转 */
   seek: (time: number) => Promise<void>
   /** 重试 */

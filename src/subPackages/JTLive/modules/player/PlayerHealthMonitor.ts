@@ -3,7 +3,7 @@
  * @description 播放器健康状态机 - 统一管理播放器超时/重试/恢复逻辑
  * @author JTLive Team
  * @date 2026-04-24
- * @version 2.0.0
+ * @version 2.1.5
  *
  * @description
  * 替代 useLiveRoomPage 中分散的 5 套超时/重试机制：
@@ -14,6 +14,14 @@
  * - post-session health sentinel (POST_SESSION_STALL_MS)
  *
  * 状态转换驱动所有行为，避免多套定时器互相竞争。
+ *
+ * @changes v2.1.5
+ *   - ✅ 新增策略感知恢复：m3u8/mp4 策略差异化恢复路径
+ *   - ✅ m3u8 策略：play 信号 + 宽窗口活跃判定即可恢复（单次）
+ *   - ✅ mp4 策略：保持原有 timeupdate 连续信号恢复
+ *   - ✅ 新增 getStrategyKind callback
+ *   - ✅ 新增 probeSourceForRecovery callback（可选补充）
+ *   - ✅ 移除无效的 recoveryPlayableSignalStreak 计数逻辑
  *
  * @changes v2.0.0
  *   - ✅ 使用统一常量配置 playerConstants
@@ -39,6 +47,7 @@ import {
   HEALTHY_STABLE_RESET_MS,
   VIDEO_STALLED_TIMEOUT_MS,
   PLAYBACK_CONFIRM_WINDOW_MS,
+  STREAM_PENDING_RECOVERY_DELAY_MS,
 } from './playerConstants'
 
 // ============================================
@@ -140,6 +149,10 @@ export interface HealthMonitorCallbacks {
   isPlaybackActive: (windowMs: number) => boolean
   /** 判断播放器是否已被更严格地确认恢复/真正播放 */
   isPlaybackConfirmed?: (windowMs: number) => boolean
+  /** ✅ v2.1.5 新增：获取播放策略类型（用于策略感知恢复） */
+  getStrategyKind?: () => 'mp-live-m3u8' | 'mp-live-replay-mp4' | 'generic-video-playback'
+  /** ✅ v2.1.5 新增：probe 验证（用于信号可疑时的补充判断） */
+  probeSourceForRecovery?: () => Promise<boolean>
   /** 获取 watchdog 的实际延迟时间（含 grace） */
   getWatchdogDelay?: () => number
   /** 获取播放器诊断快照（用于 watchdog / 恢复日志排查） */
@@ -209,6 +222,9 @@ export class PlayerHealthMonitor {
   /** 画面停滞定时器 */
   private videoStalledTimer: ReturnType<typeof setTimeout> | null = null
 
+  /** ✅ v2.1.3 新增：STREAM_PENDING 延迟恢复确认定时器 */
+  private streamPendingRecoveryTimer: ReturnType<typeof setTimeout> | null = null
+
   constructor(callbacks: HealthMonitorCallbacks) {
     this.callbacks = callbacks
   }
@@ -250,6 +266,9 @@ export class PlayerHealthMonitor {
     }
 
     const current = this.state.value
+    // ✅ v2.1.5 新增：策略感知恢复
+    const strategy = this.callbacks.getStrategyKind?.()
+    const isM3u8Live = strategy === 'mp-live-m3u8'
 
     switch (current) {
       case HealthState.IDLE:
@@ -257,43 +276,69 @@ export class PlayerHealthMonitor {
         break
 
       case HealthState.DEGRADED:
-        // 恢复期不能让单个残留 timeupdate 自证“已恢复”。
-        // 至少要求连续 timeupdate，避免：
-        // 1. 单次残留 timeupdate → recovering/degraded 直接回 healthy
-        // 2. 随后真实流并未稳定，watchdog 又立刻打回 degraded
-        if (signal === 'timeupdate' && this.canRecoverByTimeupdate()) {
-          this.transitionTo(HealthState.HEALTHY)
-        }
-        break
-
       case HealthState.RECOVERING:
-        if (signal === 'timeupdate' && this.canRecoverByTimeupdate()) {
-          this.transitionTo(HealthState.HEALTHY)
+        // ✅ v2.1.5 重构：策略感知恢复
+        if (isM3u8Live) {
+          // m3u8 策略：play 信号 + 宽窗口活跃判定（单次即可恢复）
+          // 理由：timeupdate 被 IGNORE，play 是唯一可靠信号
+          if (signal === 'play' && this.isPlaybackActive(PLAYBACK_CONFIRM_WINDOW_MS)) {
+            console.log(`[HealthMonitor] ${current} 恢复: m3u8策略 play信号 + 活跃判定`)
+            this.transitionTo(HealthState.HEALTHY)
+          }
+        } else {
+          // mp4 策略：保持原有 timeupdate 连续信号恢复
+          if (signal === 'timeupdate' && this.canRecoverByTimeupdate()) {
+            console.log(`[HealthMonitor] ${current} 恢复: mp4策略 timeupdate连续信号`)
+            this.transitionTo(HealthState.HEALTHY)
+          }
         }
         break
 
       case HealthState.STREAM_PENDING:
-        // ✅ v2.1.2 修复：STREAM_PENDING 恢复放宽
-        // 真机环境下 timeupdate 不稳定，需要支持 play/canplay/progress 信号也能触发恢复
-        // 场景：初始化阶段推流未就绪 → STREAM_PENDING → 推流开始 → play/canplay 派发
-        //      但 timeupdate 不派发 → 无法恢复到 HEALTHY
+        // ✅ v2.1.3 改进：进一步放宽 STREAM_PENDING 恢复条件
+        // 真机 m3u8 直播场景下，首帧信号可能不稳定，需要更宽松的恢复条件
+
+        // 方案 A：timeupdate 连续信号恢复（mp4 策略）
         if (signal === 'timeupdate' && this.canRecoverByTimeupdate()) {
           this.transitionTo(HealthState.HEALTHY)
-        } else if (
-          (signal === 'play' || signal === 'canplay' || signal === 'loadedmetadata')
-          && this.isPlaybackActive(RECOVERY_ACTIVE_MS)
-        ) {
-          // ✅ v2.1.2 新增：play/canplay/loadedmetadata + 活跃判定 → 恢复
-          // 真机可能派发 play/canplay 但不派发 timeupdate，需要额外恢复路径
-          console.log('[HealthMonitor] STREAM_PENDING 恢复: 收到', signal, '信号 + 活跃判定')
+          break
+        }
+
+        // 方案 A2：play 信号恢复（m3u8 策略）
+        if (isM3u8Live && signal === 'play' && this.isPlaybackActive(PLAYBACK_CONFIRM_WINDOW_MS)) {
+          console.log('[HealthMonitor] STREAM_PENDING 恢复: m3u8策略 play信号 + 活跃判定')
           this.transitionTo(HealthState.HEALTHY)
+          break
+        }
+
+        // 方案 B：play/canplay/loadedmetadata + 宽窗口活跃判定（通用兜底）
+        if (
+          (signal === 'play' || signal === 'canplay' || signal === 'loadedmetadata')
+          && this.isPlaybackActive(PLAYBACK_CONFIRM_WINDOW_MS)
+        ) {
+          console.log('[HealthMonitor] STREAM_PENDING 恢复: 收到', signal, '信号 + 宽窗口活跃判定')
+          this.transitionTo(HealthState.HEALTHY)
+          break
+        }
+
+        // 方案 C - 信号触发 + 延迟确认
+        // 场景：play 信号触发但 isPlaybackActive 暂不满足，延迟检查恢复
+        if (signal === 'play' || signal === 'canplay') {
+          this.scheduleStreamPendingRecoveryConfirm(signal)
         }
         break
 
       case HealthState.VIDEO_STALLED:
-        // ✅ v2.0.0 新增：画面停滞状态下的恢复
-        if (signal === 'timeupdate' && this.canRecoverByTimeupdate()) {
-          this.transitionTo(HealthState.HEALTHY)
+        // ✅ v2.1.5 重构：策略感知恢复
+        if (isM3u8Live) {
+          if (signal === 'play' && this.isPlaybackActive(PLAYBACK_CONFIRM_WINDOW_MS)) {
+            console.log('[HealthMonitor] VIDEO_STALLED 恢复: m3u8策略 play信号')
+            this.transitionTo(HealthState.HEALTHY)
+          }
+        } else {
+          if (signal === 'timeupdate' && this.canRecoverByTimeupdate()) {
+            this.transitionTo(HealthState.HEALTHY)
+          }
         }
         break
 
@@ -303,8 +348,16 @@ export class PlayerHealthMonitor {
         break
 
       case HealthState.FATAL:
-        if (signal === 'timeupdate' && this.canRecoverByTimeupdate()) {
-          this.transitionTo(HealthState.HEALTHY)
+        // ✅ v2.1.5 重构：策略感知恢复
+        if (isM3u8Live) {
+          if (signal === 'play' && this.isPlaybackActive(PLAYBACK_CONFIRM_WINDOW_MS)) {
+            console.log('[HealthMonitor] FATAL 恢复: m3u8策略 play信号')
+            this.transitionTo(HealthState.HEALTHY)
+          }
+        } else {
+          if (signal === 'timeupdate' && this.canRecoverByTimeupdate()) {
+            this.transitionTo(HealthState.HEALTHY)
+          }
         }
         break
     }
@@ -384,6 +437,42 @@ export class PlayerHealthMonitor {
     if (this.videoStalledTimer) {
       clearTimeout(this.videoStalledTimer)
       this.videoStalledTimer = null
+    }
+  }
+
+  /**
+   * ✅ v2.1.3 新增：延迟恢复确认
+   *
+   * @description
+   * STREAM_PENDING 状态下收到 play/canplay 信号，但 isPlaybackActive 暂不满足时，
+   * 延迟一段时间后再检查恢复条件。避免首帧延迟导致的误判。
+   *
+   * @param trigger 触发信号类型
+   */
+  private scheduleStreamPendingRecoveryConfirm(trigger: string): void {
+    this.clearStreamPendingRecoveryTimer()
+
+    this.streamPendingRecoveryTimer = setTimeout(() => {
+      this.streamPendingRecoveryTimer = null
+
+      // 状态已变化则中止
+      if (this.state.value !== HealthState.STREAM_PENDING) return
+
+      // 延迟后再次检查活跃状态（使用宽窗口）
+      if (this.isPlaybackActive(PLAYBACK_CONFIRM_WINDOW_MS)) {
+        console.log('[HealthMonitor] STREAM_PENDING 延迟恢复成功:', { trigger })
+        this.transitionTo(HealthState.HEALTHY)
+      }
+    }, STREAM_PENDING_RECOVERY_DELAY_MS)
+  }
+
+  /**
+   * ✅ v2.1.3 新增：清理 STREAM_PENDING 延迟恢复定时器
+   */
+  private clearStreamPendingRecoveryTimer(): void {
+    if (this.streamPendingRecoveryTimer) {
+      clearTimeout(this.streamPendingRecoveryTimer)
+      this.streamPendingRecoveryTimer = null
     }
   }
 
@@ -994,6 +1083,7 @@ export class PlayerHealthMonitor {
         break
       case HealthState.STREAM_PENDING:
         this.clearStreamPendingTimer()
+        this.clearStreamPendingRecoveryTimer() // ✅ v2.1.3 新增
         break
       case HealthState.HEALTHY:
         this.clearHealthyStableTimer()
@@ -1006,8 +1096,10 @@ export class PlayerHealthMonitor {
     this.clearDegradedTimer()
     this.clearRecoveryTimers()
     this.clearStreamPendingTimer()
+    this.clearStreamPendingRecoveryTimer() // ✅ v2.1.3 新增
     this.clearHealthyStableTimer()
     this.clearWatchdog()
+    this.clearVideoStalledTimer() // ✅ v2.0.0 新增
   }
 
   private scheduleHealthyBudgetReset(fromState: HealthState): void {

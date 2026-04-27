@@ -156,6 +156,8 @@ export function usePlayer(options?: {
   enableAutoDowngrade?: boolean
   /** 是否启用网络监听 */
   enableNetworkWatch?: boolean
+  /** ✅ 网络恢复回调：触发页面层统一恢复链路 */
+  onNetworkRecovery?: () => void
 }): UsePlayerReturn {
   // 🔧 防重复销毁标志位
   let isDestroyed = false
@@ -222,19 +224,43 @@ export function usePlayer(options?: {
   /**
    * 启动网络监听
    *
-   * 优化：直接使用已解构的 isPlaying ref，避免创建新的 computed
+   * @description
+   * 网络恢复时触发统一恢复链路：
+   * - 如果提供了 onNetworkRecovery，使用页面层统一恢复
+   * - 否则使用播放器层基础恢复（仅 play）
    */
   function startNetworkWatch() {
     if (!enableNetworkWatch || networkMonitor.monitoring)
       return
 
-    networkMonitor.start({
-      isPlaying, // 直接使用已解构的 ref
-      isInitialized,
-      onPlay: () => controller.play().catch(err => console.warn('[usePlayer] 自动播放失败:', err)),
-      onPause: () => controller.pause(),
-      debug: false,
-    })
+    // ✅ 如果页面层提供了统一恢复回调，使用它
+    // 否则使用播放器层基础恢复（仅 play）
+    if (options?.onNetworkRecovery) {
+      networkMonitor.start({
+        isPlaying, // 直接使用已解构的 ref
+        isInitialized,
+        onNetworkRecovery: options.onNetworkRecovery,
+        debug: false,
+      })
+    } else {
+      // 降级方案：播放器层基础恢复
+      networkMonitor.start({
+        isPlaying,
+        isInitialized,
+        onPlay: () => controller.play().catch(err => console.warn('[usePlayer] 自动播放失败:', err)),
+        // ✅ v3.1.0: 添加 .catch() 处理 Promise rejection
+        onPause: () => controller.pause().catch(err => console.warn('[usePlayer] 自动暂停失败:', err)),
+        onNetworkRecovery: () => {
+          // 默认恢复逻辑：先暂停再播放
+          // ✅ v3.1.0: 添加 .catch() 处理
+          controller.pause().catch(err => console.warn('[usePlayer] 网络恢复暂停失败:', err))
+          setTimeout(() => {
+            controller.play().catch(err => console.warn('[usePlayer] 网络恢复播放失败:', err))
+          }, 500)
+        },
+        debug: false,
+      })
+    }
   }
 
   /**
@@ -411,16 +437,22 @@ export function usePlayer(options?: {
 
   /**
    * 暂停
+   *
+   * @description
+   * v3.1.0 更新：返回 Promise<void> 以支持 .catch() 错误处理
    */
-  const pause = (): void => {
-    controller.pause()
+  async function pause(): Promise<void> {
+    return controller.pause()
   }
 
   /**
    * 停止
+   *
+   * @description
+   * v3.1.0 更新：返回 Promise<void> 以支持 .catch() 错误处理
    */
-  const stop = (): void => {
-    controller.stop()
+  async function stop(): Promise<void> {
+    return controller.stop()
   }
 
   /**
