@@ -3,6 +3,7 @@
  * @description 小程序直播 m3u8 播放策略
  * @author JTLive Team
  * @date 2026-04-26
+ * @version 2.0.0
  *
  * @description
  * 基于真机验证 Demo (M3u8PlayerDemo/index.vue) 的结论：
@@ -18,15 +19,24 @@
  * - timeupdate：可能不触发，不能作为恢复依据
  * - progress：可能不触发，不能作为活跃信号
  * - loadedmetadata：可能缺失或时机漂移
- * - canplay：仅表示"可尝试播"，不等于真正播起
+ * - canplay：仅表示”可尝试播”，不等于真正播起
  *
  * 【核心原则】
  * 不依赖 currentTime 推进判定播放正常
  * 不依赖 buffered 数据判定活跃状态
- * 卡顿恢复走"短观察窗 → probe → play → 恢复确认"链路
+ * 卡顿恢复走”短观察窗 → probe → play → 恢复确认”链路
+ *
+ * @changes v2.0.0
+ *   - ✅ 使用常量对象 Values 替代硬编码字符串
  */
 
 import type { PlaybackSignalContext, PlaybackSignalDecision, PlaybackStrategy } from './types';
+import {
+  PlaybackStrategyKindValues,
+  PlaybackRecoveryActionValues,
+  PlaybackSignalTypeValues,
+  StreamFormatValues,
+} from './types';
 
 const WEAK_SIGNAL_DECISION: PlaybackSignalDecision = {
   markPlayable: true,
@@ -41,10 +51,10 @@ const IGNORE_SIGNAL_DECISION: PlaybackSignalDecision = {
 };
 
 export const MpLiveM3u8PlaybackStrategy: PlaybackStrategy = {
-  kind: 'mp-live-m3u8',
+  kind: PlaybackStrategyKindValues.MP_LIVE_M3U8,
   label: '小程序直播 m3u8',
   isLiveLike: true,
-  streamFormat: 'm3u8',
+  streamFormat: StreamFormatValues.M3U8,
   preferReloadRetry: true,
   supportsPendingPolling: true,
   shouldClearWeakSignalsBeforeRetry: true,
@@ -53,35 +63,35 @@ export const MpLiveM3u8PlaybackStrategy: PlaybackStrategy = {
   usesWaitingAsCoreRiskSignal: true,
   resolveAutoRecoveryAction(context) {
     if (context.platform === 'app') {
-      return 'soft-recover';
+      return PlaybackRecoveryActionValues.SOFT_RECOVER;
     }
 
-    return 'reload';
+    return PlaybackRecoveryActionValues.RELOAD;
   },
   resolveManualRefreshAction(context) {
     if (context.platform === 'app') {
-      return 'soft-recover';
+      return PlaybackRecoveryActionValues.SOFT_RECOVER;
     }
 
-    return 'reload';
+    return PlaybackRecoveryActionValues.RELOAD;
   },
   resolveHealthErrorStrategy(context) {
     return context.errorStrategy;
   },
   getSignalDecision(signal) {
     switch (signal) {
-      case 'timeupdate':
+      case PlaybackSignalTypeValues.TIMEUPDATE:
         // Demo 验证：timeupdate 在真机上可能不触发，仅日志，不参与状态判断
         return IGNORE_SIGNAL_DECISION;
-      case 'play':
+      case PlaybackSignalTypeValues.PLAY:
         // play 是可靠事件，但仅表示”播放器尝试开始”
         // 实际是否稳定播放需等待后续 probe/play 确认
         return WEAK_SIGNAL_DECISION;
-      case 'canplay':
+      case PlaybackSignalTypeValues.CANPLAY:
         // Demo 验证：canplay 仅表示”可尝试播”，不等于真正播起
         // 仅日志，不参与状态判断
         return IGNORE_SIGNAL_DECISION;
-      case 'loadedmetadata':
+      case PlaybackSignalTypeValues.LOADEDMETADATA:
         // Demo 验证：loadedmetadata 可能缺失或时机漂移
         // 仅日志，不参与状态判断
         return IGNORE_SIGNAL_DECISION;

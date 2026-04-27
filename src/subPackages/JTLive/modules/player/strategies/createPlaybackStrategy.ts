@@ -3,6 +3,10 @@
  * @description 播放场景策略工厂
  * @author JTLive Team
  * @date 2026-04-26
+ * @version 2.0.0
+ *
+ * @changes v2.0.0
+ *   - ✅ 使用常量对象 Values 替代硬编码字符串
  */
 
 import { MpLiveM3u8PlaybackStrategy } from './MpLiveM3u8PlaybackStrategy';
@@ -12,6 +16,14 @@ import type {
   PlaybackSignalContext,
   PlaybackSignalDecision,
   PlaybackStrategy,
+} from './types';
+import {
+  PlaybackStrategyKindValues,
+  PlaybackRecoveryActionValues,
+  PlaybackHealthErrorStrategyValues,
+  PlaybackSignalTypeValues,
+  PlaybackRetryModeValues,
+  StreamFormatValues,
 } from './types';
 
 const MP4_REGEX = /\.mp4(?=([?#]|$))/i;
@@ -30,11 +42,17 @@ const DEFAULT_VIDEO_STRONG_SIGNAL_DECISION: PlaybackSignalDecision = {
   syncHealthMonitor: true,
 };
 
+const IGNORE_SIGNAL_DECISION: PlaybackSignalDecision = {
+  markPlayable: false,
+  markStrong: false,
+  syncHealthMonitor: false,
+};
+
 const GenericVideoPlaybackStrategy: PlaybackStrategy = {
-  kind: 'generic-video-playback',
+  kind: PlaybackStrategyKindValues.GENERIC_VIDEO_PLAYBACK,
   label: '通用 video 回放',
   isLiveLike: false,
-  streamFormat: 'unknown',
+  streamFormat: StreamFormatValues.UNKNOWN,
   preferReloadRetry: false,
   supportsPendingPolling: false,
   shouldClearWeakSignalsBeforeRetry: false,
@@ -43,39 +61,37 @@ const GenericVideoPlaybackStrategy: PlaybackStrategy = {
   usesWaitingAsCoreRiskSignal: false,
   resolveAutoRecoveryAction(context) {
     if (context.platform === 'app') {
-      return 'soft-recover';
+      return PlaybackRecoveryActionValues.SOFT_RECOVER;
     }
 
-    return context.retryMode === 'reload' ? 'reload' : 'play';
+    return context.retryMode === PlaybackRetryModeValues.RELOAD
+      ? PlaybackRecoveryActionValues.RELOAD
+      : PlaybackRecoveryActionValues.PLAY;
   },
   resolveManualRefreshAction(context) {
     if (context.platform === 'app') {
-      return 'soft-recover';
+      return PlaybackRecoveryActionValues.SOFT_RECOVER;
     }
 
-    return 'reload';
+    return PlaybackRecoveryActionValues.RELOAD;
   },
   resolveHealthErrorStrategy(context) {
-    if (context.errorStrategy === 'polling_retry') {
-      return 'retry';
+    if (context.errorStrategy === PlaybackHealthErrorStrategyValues.POLLING_RETRY) {
+      return PlaybackHealthErrorStrategyValues.RETRY;
     }
 
     return context.errorStrategy;
   },
   getSignalDecision(signal) {
     switch (signal) {
-      case 'timeupdate':
+      case PlaybackSignalTypeValues.TIMEUPDATE:
         return DEFAULT_VIDEO_STRONG_SIGNAL_DECISION;
-      case 'play':
-      case 'canplay':
-      case 'loadedmetadata':
+      case PlaybackSignalTypeValues.PLAY:
+      case PlaybackSignalTypeValues.CANPLAY:
+      case PlaybackSignalTypeValues.LOADEDMETADATA:
         return DEFAULT_VIDEO_SIGNAL_DECISION;
       default:
-        return {
-          markPlayable: false,
-          markStrong: false,
-          syncHealthMonitor: false,
-        };
+        return IGNORE_SIGNAL_DECISION;
     }
   },
   shouldAcceptProgressAsPlayableSignal(): boolean {
@@ -122,7 +138,7 @@ export function createPlaybackStrategy(options: CreatePlaybackStrategyOptions): 
   if (isMp4) {
     return {
       ...GenericVideoPlaybackStrategy,
-      streamFormat: 'mp4',
+      streamFormat: StreamFormatValues.MP4,
     };
   }
 
@@ -131,7 +147,7 @@ export function createPlaybackStrategy(options: CreatePlaybackStrategyOptions): 
   if (isM3u8 && !isTrueLive) {
     return {
       ...GenericVideoPlaybackStrategy,
-      streamFormat: 'm3u8',
+      streamFormat: StreamFormatValues.M3U8,
       label: '通用 m3u8 回放',
     };
   }

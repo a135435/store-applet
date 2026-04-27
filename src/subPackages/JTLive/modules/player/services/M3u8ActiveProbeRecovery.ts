@@ -3,23 +3,69 @@
  * @description 小程序直播 m3u8 主动探测恢复编排
  * @author JTLive Team
  * @date 2026-04-26
+ * @version 2.0.0
  *
  * @description
- * 参考真机验证 Demo，把“短观察窗 -> probe -> play 恢复 -> 恢复超时升级”的链路
+ * 参考真机验证 Demo，把”短观察窗 -> probe -> play 恢复 -> 恢复超时升级”的链路
  * 从页面层抽出来，避免 waiting / pause / retry 前置探测逻辑继续膨胀在 useLiveRoomPage.ts 中。
+ *
+ * @changes v2.0.0
+ *   - ✅ 将 type union 转换为 enum
+ *   - ✅ 使用统一常量配置 playerConstants
  */
 
 import { globalTimerRegistry, TimerNamespace } from '@/subPackages/JTLive/core/utils/timers/registry';
 import { probeSource } from './sourceProbe';
+import {
+  M3U8_PROBE_TIMEOUT_MS,
+  M3U8_OBSERVE_WINDOW_MS,
+  M3U8_RECOVERY_CONFIRM_MS,
+} from '../playerConstants';
 
+// ============================================
+// 主动探测触发类型常量
+// ============================================
+
+/**
+ * 主动探测触发类型常量值
+ */
+export const ActiveProbeRecoveryTriggerValues = {
+  WAITING: 'waiting',
+  PAUSE: 'pause',
+  INIT_SESSION_PREFLIGHT: 'init-session-preflight',
+  RETRY_SESSION_PREFLIGHT: 'retry-session-preflight',
+  AUTO_RETRY: 'auto-retry',
+} as const
+
+/**
+ * 主动探测触发类型
+ * 保持字符串 union 类型，确保向后兼容
+ */
 export type ActiveProbeRecoveryTrigger =
   | 'waiting'
   | 'pause'
   | 'init-session-preflight'
   | 'retry-session-preflight'
-  | 'auto-retry';
+  | 'auto-retry'
+  | string
 
-export type ActiveProbeEscalateMode = 'retry' | 'polling_retry';
+// ============================================
+// 升级模式常量
+// ============================================
+
+/**
+ * 升级模式常量值
+ */
+export const ActiveProbeEscalateModeValues = {
+  RETRY: 'retry',
+  POLLING_RETRY: 'polling_retry',
+} as const
+
+/**
+ * 升级模式
+ * 保持字符串 union 类型，确保向后兼容
+ */
+export type ActiveProbeEscalateMode = 'retry' | 'polling_retry'
 
 export interface M3u8ActiveProbeRecoveryOptions {
   getSourceUrl: () => string;
@@ -52,9 +98,9 @@ export class M3u8ActiveProbeRecovery {
   private lastProbeFailureMessage = '';
 
   constructor(private readonly options: M3u8ActiveProbeRecoveryOptions) {
-    this.timeoutMs = options.timeoutMs ?? 8000;
-    this.observeMs = options.observeMs ?? 1000;
-    this.recoveryMs = options.recoveryMs ?? 3000;
+    this.timeoutMs = options.timeoutMs ?? M3U8_PROBE_TIMEOUT_MS;
+    this.observeMs = options.observeMs ?? M3U8_OBSERVE_WINDOW_MS;
+    this.recoveryMs = options.recoveryMs ?? M3U8_RECOVERY_CONFIRM_MS;
     this.logPrefix = options.logPrefix ?? '[M3u8ActiveProbeRecovery]';
   }
 
@@ -128,7 +174,7 @@ export class M3u8ActiveProbeRecovery {
   }
 
   /**
-   * waiting / pause 后拉起“短观察窗 -> probe -> play -> 恢复超时升级”链路。
+   * waiting / pause 后拉起”短观察窗 -> probe -> play -> 恢复超时升级”链路。
    *
    * @description
    * 同一时间仅保留一条恢复会话；重入时会先 cancel 旧会话，再启动新会话。
@@ -160,7 +206,9 @@ export class M3u8ActiveProbeRecovery {
 
         if (!probeOk) {
           this.options.onEscalate({
-            mode: this.options.isStreamStartPhase() ? 'polling_retry' : 'retry',
+            mode: this.options.isStreamStartPhase()
+              ? ActiveProbeEscalateModeValues.POLLING_RETRY
+              : ActiveProbeEscalateModeValues.RETRY,
             trigger,
             reason: this.lastProbeFailureMessage || 'probe-failed'
           });
@@ -189,7 +237,9 @@ export class M3u8ActiveProbeRecovery {
             }
 
             this.options.onEscalate({
-              mode: this.options.isStreamStartPhase() ? 'polling_retry' : 'retry',
+              mode: this.options.isStreamStartPhase()
+                ? ActiveProbeEscalateModeValues.POLLING_RETRY
+                : ActiveProbeEscalateModeValues.RETRY,
               trigger,
               reason: 'probe-recovery-timeout'
             });

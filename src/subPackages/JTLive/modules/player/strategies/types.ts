@@ -3,13 +3,58 @@
  * @description 小程序播放场景策略类型定义
  * @author JTLive Team
  * @date 2026-04-26
+ * @version 2.0.0
+ *
+ * @changes v2.0.0
+ *   - ✅ 新增 const object 常量定义，便于 switch case 和常量引用
+ *   - ✅ 保持原有字符串 union 类型，确保向后兼容
  */
 
+// ============================================
+// 播放策略类型常量
+// ============================================
+
+/**
+ * 播放策略类型常量值
+ */
+export const PlaybackStrategyKindValues = {
+  MP_LIVE_M3U8: 'mp-live-m3u8',
+  MP_LIVE_REPLAY_MP4: 'mp-live-replay-mp4',
+  GENERIC_VIDEO_PLAYBACK: 'generic-video-playback',
+} as const
+
+/**
+ * 播放策略类型
+ * 保持字符串 union 类型，确保向后兼容
+ */
 export type PlaybackStrategyKind =
   | 'mp-live-m3u8'
   | 'mp-live-replay-mp4'
-  | 'generic-video-playback';
+  | 'generic-video-playback'
 
+// ============================================
+// 播放信号类型常量
+// ============================================
+
+/**
+ * 播放信号类型常量值
+ */
+export const PlaybackSignalTypeValues = {
+  PLAY: 'play',
+  PAUSE: 'pause',
+  TIMEUPDATE: 'timeupdate',
+  PROGRESS: 'progress',
+  CANPLAY: 'canplay',
+  LOADEDMETADATA: 'loadedmetadata',
+  WAITING: 'waiting',
+  ENDED: 'ended',
+  ERROR: 'error',
+} as const
+
+/**
+ * 播放信号类型
+ * 保持字符串 union 类型，确保向后兼容
+ */
 export type PlaybackSignalType =
   | 'play'
   | 'pause'
@@ -19,18 +64,91 @@ export type PlaybackSignalType =
   | 'loadedmetadata'
   | 'waiting'
   | 'ended'
-  | 'error';
+  | 'error'
 
-export type PlaybackRetryMode = 'none' | 'play' | 'reload' | 'polling';
+// ============================================
+// 重试模式常量
+// ============================================
 
-export type PlaybackRecoveryAction = 'play' | 'soft-recover' | 'reload';
+/**
+ * 重试模式常量值
+ */
+export const PlaybackRetryModeValues = {
+  NONE: 'none',
+  PLAY: 'play',
+  RELOAD: 'reload',
+  POLLING: 'polling',
+} as const
 
+/**
+ * 重试模式
+ * 保持字符串 union 类型，确保向后兼容
+ */
+export type PlaybackRetryMode = 'none' | 'play' | 'reload' | 'polling'
+
+// ============================================
+// 恢复动作常量
+// ============================================
+
+/**
+ * 恢复动作常量值
+ */
+export const PlaybackRecoveryActionValues = {
+  PLAY: 'play',
+  SOFT_RECOVER: 'soft-recover',
+  RELOAD: 'reload',
+} as const
+
+/**
+ * 恢复动作
+ * 保持字符串 union 类型，确保向后兼容
+ */
+export type PlaybackRecoveryAction = 'play' | 'soft-recover' | 'reload'
+
+// ============================================
+// 错误处理策略常量
+// ============================================
+
+/**
+ * 错误处理策略常量值
+ */
+export const PlaybackHealthErrorStrategyValues = {
+  IGNORE: 'ignore',
+  RETRY: 'retry',
+  POLLING_RETRY: 'polling_retry',
+  FORCE_RELOAD: 'force_reload',
+  FATAL: 'fatal',
+} as const
+
+/**
+ * 错误处理策略
+ * 保持字符串 union 类型，确保向后兼容
+ */
 export type PlaybackHealthErrorStrategy =
   | 'ignore'
   | 'retry'
   | 'polling_retry'
   | 'force_reload'
-  | 'fatal';
+  | 'fatal'
+
+// ============================================
+// 流格式常量
+// ============================================
+
+/**
+ * 流格式常量值
+ */
+export const StreamFormatValues = {
+  M3U8: 'm3u8',
+  MP4: 'mp4',
+  UNKNOWN: 'unknown',
+} as const
+
+/**
+ * 流格式
+ * 保持字符串 union 类型，确保向后兼容
+ */
+export type StreamFormat = 'm3u8' | 'mp4' | 'unknown'
 
 export interface PlaybackSignalContext {
   isRealDevice: boolean;
@@ -52,7 +170,7 @@ export interface PlaybackStrategy {
   kind: PlaybackStrategyKind;
   label: string;
   isLiveLike: boolean;
-  streamFormat: 'm3u8' | 'mp4' | 'unknown';
+  streamFormat: StreamFormat;
   /** 是否优先使用重建式重试 */
   preferReloadRetry: boolean;
   /** 是否支持首播未就绪轮询 */
@@ -74,7 +192,7 @@ export interface PlaybackStrategy {
     platform: string;
     retryMode?: PlaybackRetryMode;
   }): PlaybackRecoveryAction;
-  /** 手动点击“重试/刷新”时的恢复动作 */
+  /** 手动点击”重试/刷新”时的恢复动作 */
   resolveManualRefreshAction(context: {
     platform: string;
   }): PlaybackRecoveryAction;

@@ -1,6 +1,6 @@
 # JTLive 直播分包
 
-> 最后更新: 2026-04-06
+> 最后更新: 2026-04-26
 >
 > 说明:
 > 1. 本文基于 `src/subPackages/JTLive` 当前仓库代码做静态梳理。
@@ -15,7 +15,7 @@
   -> pages/index/index.vue
   -> pages/index/hooks/useLiveRoomPage.ts
   -> useLiveInit + useLiveBootstrap
-  -> usePlayerControl + BasePlayer
+  -> usePlayerControl + LiveRoomContent（BasePlayer / Mp4PlaybackPlayer）
   -> useIMConnect + legacy/useIMComment + src/utils/im-session-registry.ts
   -> useLiveRoomFeatures
   -> LiveRoomContent + 各业务弹层
@@ -176,7 +176,8 @@
 | `components/marketing/CouponPopup/index.vue` | 优惠券弹层 |
 | `components/marketing/PointsNotice/index.vue` | 积分提示弹层 |
 | `components/marketing/RedPacketPopup/index.vue` | 红包弹层 |
-| `components/player/BasePlayer.vue` | 跨端统一播放器组件，兼容 `live-player`、`video`、H5 和 App |
+| `components/player/BasePlayer.vue` | 直播播放器组件；小程序直播 m3u8 走 `video` 承载，H5 / App 继续承接直播链路 |
+| `components/player/Mp4PlaybackPlayer.vue` | mp4 回放播放器组件；小程序端独立承接直播回放 / 点播进度事件与恢复逻辑 |
 | `components/popup/JPopupNotice/index.vue` | 旧版业务状态弹层 |
 | `components/popup/JPopupNotice/type.ts` | 旧版业务状态弹层类型 |
 | `components/popup/JPopupNoticeNew/index.vue` | 新版业务状态弹层 |

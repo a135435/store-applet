@@ -3,9 +3,21 @@
  * @description 小程序直播回放 mp4 播放策略
  * @author JTLive Team
  * @date 2026-04-26
+ * @version 2.0.0
+ *
+ * @changes v2.0.0
+ *   - ✅ 使用常量对象 Values 替代硬编码字符串
  */
 
 import type { PlaybackSignalContext, PlaybackSignalDecision, PlaybackStrategy } from './types';
+import {
+  PlaybackStrategyKindValues,
+  PlaybackRecoveryActionValues,
+  PlaybackHealthErrorStrategyValues,
+  PlaybackSignalTypeValues,
+  StreamFormatValues,
+  PlaybackRetryModeValues,
+} from './types';
 
 const STANDARD_SIGNAL_DECISION: PlaybackSignalDecision = {
   markPlayable: true,
@@ -26,10 +38,10 @@ const IGNORE_SIGNAL_DECISION: PlaybackSignalDecision = {
 };
 
 export const MpLiveReplayMp4PlaybackStrategy: PlaybackStrategy = {
-  kind: 'mp-live-replay-mp4',
+  kind: PlaybackStrategyKindValues.MP_LIVE_REPLAY_MP4,
   label: '小程序直播回放 mp4',
   isLiveLike: false,
-  streamFormat: 'mp4',
+  streamFormat: StreamFormatValues.MP4,
   preferReloadRetry: false,
   supportsPendingPolling: false,
   shouldClearWeakSignalsBeforeRetry: false,
@@ -38,35 +50,37 @@ export const MpLiveReplayMp4PlaybackStrategy: PlaybackStrategy = {
   usesWaitingAsCoreRiskSignal: false,
   resolveAutoRecoveryAction(context) {
     if (context.platform === 'app') {
-      return 'soft-recover';
+      return PlaybackRecoveryActionValues.SOFT_RECOVER;
     }
 
-    return context.retryMode === 'reload' ? 'reload' : 'play';
+    return context.retryMode === PlaybackRetryModeValues.RELOAD
+      ? PlaybackRecoveryActionValues.RELOAD
+      : PlaybackRecoveryActionValues.PLAY;
   },
   resolveManualRefreshAction(context) {
     if (context.platform === 'app') {
-      return 'soft-recover';
+      return PlaybackRecoveryActionValues.SOFT_RECOVER;
     }
 
-    return 'reload';
+    return PlaybackRecoveryActionValues.RELOAD;
   },
   resolveHealthErrorStrategy(context) {
-    if (context.errorStrategy === 'polling_retry') {
-      // mp4 回放不是“等推流”的问题，不能继续走 STREAM_PENDING 轮询，
+    if (context.errorStrategy === PlaybackHealthErrorStrategyValues.POLLING_RETRY) {
+      // mp4 回放不是”等推流”的问题，不能继续走 STREAM_PENDING 轮询，
       // 需要退回到普通 retry。
-      return 'retry';
+      return PlaybackHealthErrorStrategyValues.RETRY;
     }
 
     return context.errorStrategy;
   },
   getSignalDecision(signal) {
     switch (signal) {
-      case 'timeupdate':
+      case PlaybackSignalTypeValues.TIMEUPDATE:
         return STRONG_SIGNAL_DECISION;
-      case 'play':
-      case 'canplay':
-      case 'loadedmetadata':
-        // mp4 回放下这些事件虽然不是“绝对强事实”，
+      case PlaybackSignalTypeValues.PLAY:
+      case PlaybackSignalTypeValues.CANPLAY:
+      case PlaybackSignalTypeValues.LOADEDMETADATA:
+        // mp4 回放下这些事件虽然不是”绝对强事实”，
         // 但足以说明资源和播放器已经进入可工作状态。
         return STANDARD_SIGNAL_DECISION;
       default:

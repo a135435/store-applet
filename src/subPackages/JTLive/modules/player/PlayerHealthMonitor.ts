@@ -3,7 +3,7 @@
  * @description 播放器健康状态机 - 统一管理播放器超时/重试/恢复逻辑
  * @author JTLive Team
  * @date 2026-04-24
- * @version 1.0.0
+ * @version 2.0.0
  *
  * @description
  * 替代 useLiveRoomPage 中分散的 5 套超时/重试机制：
@@ -14,17 +14,60 @@
  * - post-session health sentinel (POST_SESSION_STALL_MS)
  *
  * 状态转换驱动所有行为，避免多套定时器互相竞争。
+ *
+ * @changes v2.0.0
+ *   - ✅ 使用统一常量配置 playerConstants
+ *   - ✅ 移除本地硬编码常量定义
  */
 
 import { ref, type Ref } from 'vue'
 import { globalTimerRegistry, TimerNamespace } from '@/subPackages/JTLive/core/utils/timers/registry'
+import {
+  DEGRADED_OBSERVE_MS,
+  RECOVERY_RETRY_INTERVAL_MS,
+  RECOVERY_CONFIRM_MS,
+  RECOVERY_ACTIVE_MS,
+  RECOVERY_TIMEUPDATE_STREAK_WINDOW_MS,
+  RECOVERY_RETRY_MAX,
+  STREAM_PENDING_INTERVAL_MS,
+  STREAM_PENDING_INITIAL_RETRY_MS,
+  STREAM_PENDING_INTERVAL_MAX_MS,
+  STREAM_PENDING_MAX_DURATION_MS,
+  HEALTH_WATCHDOG_MS,
+  PLAYBACK_SIGNAL_GRACE_MS,
+  MAX_DEGRADED_RECOVERY_DEFERRALS,
+  HEALTHY_STABLE_RESET_MS,
+  VIDEO_STALLED_TIMEOUT_MS,
+  PLAYBACK_CONFIRM_WINDOW_MS,
+} from './playerConstants'
+
+// ============================================
+// 常量配置（已迁移到 playerConstants.ts）
+// ============================================
+
+// 所有常量已从 playerConstants.ts 导入，保留此注释作为历史参考
+// - DEGRADED_OBSERVE_MS = 8000
+// - RECOVERY_RETRY_INTERVAL_MS = 8000
+// - RECOVERY_CONFIRM_MS = 2000
+// - RECOVERY_ACTIVE_MS = 1000
+// - RECOVERY_TIMEUPDATE_STREAK_WINDOW_MS = 1500
+// - RECOVERY_RETRY_MAX = 5
+// - STREAM_PENDING_INTERVAL_MS = 3000
+// - STREAM_PENDING_INITIAL_RETRY_MS = 1000
+// - STREAM_PENDING_INTERVAL_MAX_MS = 30000
+// - STREAM_PENDING_MAX_DURATION_MS = 300000
+// - HEALTH_WATCHDOG_MS = 5000
+// - PLAYBACK_SIGNAL_GRACE_MS = 3000
+// - MAX_DEGRADED_RECOVERY_DEFERRALS = 2
+// - HEALTHY_STABLE_RESET_MS = 15000
+// - VIDEO_STALLED_TIMEOUT_MS = 5000
 
 // ============================================
 // 健康状态枚举
 // ============================================
 
 /**
- * 播放器健康状态
+ * 播放器健康状态枚举
  *
  * @description
  * - IDLE:           初始态/重置后
@@ -32,7 +75,7 @@ import { globalTimerRegistry, TimerNamespace } from '@/subPackages/JTLive/core/u
  * - DEGRADED:       短暂卡顿/缓冲（观察期，等待自恢复）
  * - RECOVERING:     自动恢复中（重试 play）
  * - STREAM_PENDING: 推流未就绪（轮询等待中）
- * - VIDEO_STALLED:  ✅ v2.0.0 新增：画面停滞（声音继续但画面卡住）
+ * - VIDEO_STALLED:  画面停滞（声音继续但画面卡住）
  * - FATAL:          不可恢复（显示错误弹窗）
  */
 export enum HealthState {
@@ -41,12 +84,22 @@ export enum HealthState {
   DEGRADED = 'degraded',
   RECOVERING = 'recovering',
   STREAM_PENDING = 'stream_pending',
-  VIDEO_STALLED = 'video_stalled', // ✅ v2.0.0 新增：画面停滞状态
+  VIDEO_STALLED = 'video_stalled',
   FATAL = 'fatal',
 }
 
+// ============================================
+// 静默重试类型
+// ============================================
+
+/**
+ * 静默重试阶段类型
+ */
 export type SilentRetryPhase = 'recovering' | 'fatal' | 'stream_pending'
 
+/**
+ * 静默重试快照
+ */
 export interface SilentRetrySnapshot {
   phase: SilentRetryPhase
   attempt: number
@@ -54,54 +107,6 @@ export interface SilentRetrySnapshot {
   startedAt: number
   elapsedMs: number
 }
-
-// ============================================
-// 常量配置
-// ============================================
-
-/** DEGRADED 观察窗口：卡顿/缓冲后等待自恢复的时间 */
-const DEGRADED_OBSERVE_MS = 8000
-
-/** RECOVERING / FATAL 自动静默重试间隔 */
-const RECOVERY_RETRY_INTERVAL_MS = 8000
-
-/** RECOVERING play() 后等待恢复确认窗口 */
-const RECOVERY_CONFIRM_MS = 2000
-
-/** RECOVERING 成功判定窗口（严格：要求当前仍在活跃） */
-const RECOVERY_ACTIVE_MS = 1000
-
-/** RECOVERING / DEGRADED 下 timeupdate 连续判定窗口 */
-const RECOVERY_TIMEUPDATE_STREAK_WINDOW_MS = 1500
-
-/** RECOVERING / FATAL 自动静默重试总次数 */
-const RECOVERY_RETRY_MAX = 5
-
-/** STREAM_PENDING 轮询间隔 */
-const STREAM_PENDING_INTERVAL_MS = 3000
-
-/** STREAM_PENDING 首次轮询延迟：首播未就绪场景优先尽快再试一次 */
-const STREAM_PENDING_INITIAL_RETRY_MS = 1000
-
-/** STREAM_PENDING 轮询间隔上限（指数退避） */
-const STREAM_PENDING_INTERVAL_MAX_MS = 30000
-
-/** STREAM_PENDING 最大持续时间（5 分钟） */
-const STREAM_PENDING_MAX_DURATION_MS = 300000
-
-/** HEALTHY 状态下健康哨兵窗口（滑动窗口） */
-const HEALTH_WATCHDOG_MS = 5000
-
-/** 播放信号检查的 grace 时间（真机环境下额外缓冲） */
-const PLAYBACK_SIGNAL_GRACE_MS = 3000
-
-const MAX_DEGRADED_RECOVERY_DEFERRALS = 2
-
-/** 从故障恢复到 HEALTHY 后，需要持续稳定多长时间才重置重试预算 */
-const HEALTHY_STABLE_RESET_MS = 15000
-
-/** ✅ v2.0.0 新增：VIDEO_STALLED 画面停滞超时（声音继续但画面卡住） */
-const VIDEO_STALLED_TIMEOUT_MS = 5000
 
 // ============================================
 // 回调接口
@@ -693,9 +698,9 @@ export class PlayerHealthMonitor {
       () => {
         this.degradedObserveTimer = null
         if (this.state.value !== HealthState.DEGRADED) return
-        // 观察期结束时仍然只认“已确认恢复”，不再因为单次弱信号直接回健康态。
+        // 观察期结束时仍然只认”已确认恢复”，不再因为单次弱信号直接回健康态。
         // 这样可以避免恢复期内的瞬态 timeupdate 把状态误抬回 HEALTHY。
-        if (this.isPlaybackConfirmed(3000)) {
+        if (this.isPlaybackConfirmed(PLAYBACK_CONFIRM_WINDOW_MS)) {
           this.transitionTo(HealthState.HEALTHY)
           return
         }

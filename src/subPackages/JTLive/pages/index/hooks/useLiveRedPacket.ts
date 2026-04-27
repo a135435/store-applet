@@ -59,6 +59,8 @@ import type { JTLiveRedPacketItem } from '@/subPackages/JTLive/types/marketing'
 import type { JTLiveCourseDetail, JTLiveRoomConfig } from '@/subPackages/JTLive/types/room'
 import { useRegisteredCountdown } from '@/subPackages/JTLive/hooks/useRegisteredCountdown'
 import { globalTimerRegistry, TimerNamespace, type TimerId } from '@/subPackages/JTLive/core/utils'
+import { isRedPacketLightweightResume, ResumeScene } from '@/subPackages/JTLive/types/resume'
+import { FORCE_ACTIVATION_COOLDOWN_MS } from '@/subPackages/JTLive/constants/timing'
 
 interface UseLiveRedPacketOptions {
   allowRewardPresentation: Ref<boolean>
@@ -166,10 +168,10 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
   let nextPacketTimerId: TimerId | null = null
   // ✅ 防重入锁：避免并发调用时重复触发 API 请求
   let activationInProgress = false
-  // ✅ 冷却时间窗口：强制刷新后的3秒内跳过重复调用
-  // 解决初始化阶段多个恢复链路（init-confirmed/health-recovered/timeupdate-stable）并发触发问题
+  // ✅ 冷却时间窗口：强制刷新后的冷却期内跳过重复调用
+  // 解决初始化阶段多个恢复链路并发触发问题
+  // 常量值从 constants/timing.ts 导入
   let lastForceActivationTime = 0
-  const FORCE_ACTIVATION_COOLDOWN_MS = 3000 // 3秒冷却期
 
   // ✅ 独立倒计时定时器（直接更新 UI 显示值，不依赖 watchedSeconds 响应式链）
   const {
@@ -1109,14 +1111,18 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
    *
    * @description
    * 内部封装恢复策略差异：
-   * - init-confirmed/timeupdate-stable：轻量恢复（红包已激活，跳过强制刷新）
+   * - 轻量恢复场景（init-confirmed/timeupdate-stable）：仅重启倒计时
    * - 其他场景：强制激活红包链路
+   *
+   * 使用 isRedPacketLightweightResume 工具函数判断场景，
+   * 避免字符串硬编码比较。
    *
    * @param reason 恢复原因，用于区分场景
    */
   async function resumeActivity(reason?: string): Promise<void> {
-    if (reason === 'init-confirmed' || reason === 'timeupdate-stable') {
-      // 初始化阶段恢复：红包已通过 activateRedPacketFlow 激活
+    // ✅ 使用枚举判断函数，避免字符串硬编码
+    if (isRedPacketLightweightResume(reason || '')) {
+      // 轻量恢复场景：红包已通过 activateRedPacketFlow 激活
       // 仅重启倒计时，避免重复触发 API 副作用
       startRedPacketCountdown()
     } else {

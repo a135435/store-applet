@@ -3,7 +3,7 @@
  * @description 播放器错误处理器 Hook
  * @author LiveCore Team
  * @date 2026-04-18
- * @version 5.0.0
+ * @version 6.0.0
  *
  * @description
  * 统一管理播放器错误分类和处理逻辑：
@@ -21,10 +21,9 @@
  *    - FORCE_RELOAD/FATAL 策略返回 userMessage，上层自行决定 UI 处理
  *    - RETRY 策略不显示任何 UI，依赖播放器原生恢复
  *
- * @changes v5.0.0
- *   - ✅ 新增：FORCE_RELOAD 策略（介于 RETRY 和 FATAL 之间）
- *   - ✅ 简化：移除 handleError 内的 onShowError 调用
- *   - ✅ 简化：移除 handleError 内的 onShouldRetry 调用
+ * @changes v6.0.0
+ *   - ✅ 将 PlayerOverlayMode 和 RetryMode 转换为 enum
+ *   - ✅ 使用统一常量配置 playerConstants
  */
 
 import type { ComputedRef, Ref } from 'vue'
@@ -39,6 +38,10 @@ import {
   isForceReloadError,
   isGenericNetworkError,
 } from '@/subPackages/JTLive/modules/player/fatal-error'
+import {
+  PLAYBACK_ACTIVE_PROTECTION_MS,
+  DEFAULT_MAX_RETRY_COUNT,
+} from './playerConstants'
 
 // 重新导出供外部使用
 export {
@@ -51,7 +54,7 @@ export {
 }
 
 // ============================================
-// 错误处理策略
+// 错误处理策略枚举
 // ============================================
 
 /**
@@ -75,8 +78,44 @@ export enum ErrorHandlingStrategy {
   FATAL = 'fatal',
 }
 
+// ============================================
+// UI 覆盖层模式常量
+// ============================================
+
+/**
+ * UI 覆盖层模式常量值
+ */
+export const PlayerOverlayModeValues = {
+  NONE: 'none',
+  STREAM_PENDING: 'stream_pending',
+  RECOVERING: 'recovering',
+  FATAL: 'fatal',
+} as const
+
+/**
+ * UI 覆盖层模式
+ * 保持字符串 union 类型，确保向后兼容
+ */
 export type PlayerOverlayMode = 'none' | 'stream_pending' | 'recovering' | 'fatal'
 
+// ============================================
+// 重试模式常量
+// ============================================
+
+/**
+ * 重试模式常量值
+ */
+export const RetryModeValues = {
+  NONE: 'none',
+  PLAY: 'play',
+  RELOAD: 'reload',
+  POLLING: 'polling',
+} as const
+
+/**
+ * 重试模式
+ * 保持字符串 union 类型，确保向后兼容
+ */
 export type RetryMode = 'none' | 'play' | 'reload' | 'polling'
 
 export interface PlaybackRuntimeProfile {
@@ -179,14 +218,15 @@ export interface ErrorContext {
  */
 export function usePlayerErrorHandler(options: UsePlayerErrorHandlerOptions) {
   /**
-   * 播放活跃保护窗口。
+   * 检查是否处于播放活跃保护窗口内。
    *
    * @description
    * 在播放器刚刚确认活跃的一小段时间内，网络抖动、HLS/原生内核的瞬态错误
-   * 更可能是“误报”而不是真正的播放失败。此时优先降级为 IGNORE，仅进入观察期，
+   * 更可能是”误报”而不是真正的播放失败。此时优先降级为 IGNORE，仅进入观察期，
    * 避免误触发自动重试、重建播放器或用户可见错误弹层。
+   *
+   * 保护窗口时长由 playerConstants.PLAYBACK_ACTIVE_PROTECTION_MS 定义。
    */
-  const PLAYBACK_ACTIVE_PROTECTION_MS = 8000
 
   function isUnderPlaybackActiveProtection(context?: ErrorContext): boolean {
     if (!context?.isPlaybackActive) {
@@ -406,21 +446,21 @@ export function usePlayerErrorHandler(options: UsePlayerErrorHandlerOptions) {
     const strategy = classifyError(error, context)
     const runtimeProfile = context?.runtimeProfile
     const retryMode: RetryMode = strategy === ErrorHandlingStrategy.POLLING_RETRY
-      ? 'polling'
+      ? RetryModeValues.POLLING
       : strategy === ErrorHandlingStrategy.RETRY
         ? runtimeProfile?.preferReloadRetry
-          ? 'reload'
-          : 'play'
+          ? RetryModeValues.RELOAD
+          : RetryModeValues.PLAY
         : strategy === ErrorHandlingStrategy.FORCE_RELOAD
-          ? 'reload'
-          : 'none'
+          ? RetryModeValues.RELOAD
+          : RetryModeValues.NONE
 
     switch (strategy) {
       case ErrorHandlingStrategy.IGNORE:
         return {
           strategy: ErrorHandlingStrategy.IGNORE,
-          overlayMode: 'none',
-          retryMode: 'none',
+          overlayMode: PlayerOverlayModeValues.NONE,
+          retryMode: RetryModeValues.NONE,
           shouldSuppress: true,
           affectsWatchSession: false,
           shouldPausePlayer: false,
@@ -429,8 +469,8 @@ export function usePlayerErrorHandler(options: UsePlayerErrorHandlerOptions) {
       case ErrorHandlingStrategy.SHIELD:
         return {
           strategy: ErrorHandlingStrategy.SHIELD,
-          overlayMode: 'none',
-          retryMode: 'none',
+          overlayMode: PlayerOverlayModeValues.NONE,
+          retryMode: RetryModeValues.NONE,
           shouldSuppress: true,
           affectsWatchSession: false,
           shouldPausePlayer: false,
@@ -446,8 +486,8 @@ export function usePlayerErrorHandler(options: UsePlayerErrorHandlerOptions) {
         safeHideLoading()
         return {
           strategy: ErrorHandlingStrategy.FATAL,
-          overlayMode: 'fatal',
-          retryMode: 'none',
+          overlayMode: PlayerOverlayModeValues.FATAL,
+          retryMode: RetryModeValues.NONE,
           shouldSuppress: false,
           affectsWatchSession: true,
           userMessage: message,
@@ -462,8 +502,8 @@ export function usePlayerErrorHandler(options: UsePlayerErrorHandlerOptions) {
         safeHideLoading()
         return {
           strategy: ErrorHandlingStrategy.FORCE_RELOAD,
-          overlayMode: 'fatal',
-          retryMode: 'reload',
+          overlayMode: PlayerOverlayModeValues.FATAL,
+          retryMode: RetryModeValues.RELOAD,
           shouldSuppress: false,
           affectsWatchSession: true,
           shouldForceReload: true,
@@ -476,7 +516,7 @@ export function usePlayerErrorHandler(options: UsePlayerErrorHandlerOptions) {
         // 推流未就绪：轮询式重试
         return {
           strategy: ErrorHandlingStrategy.POLLING_RETRY,
-          overlayMode: 'stream_pending',
+          overlayMode: PlayerOverlayModeValues.STREAM_PENDING,
           retryMode,
           shouldSuppress: true,
           affectsWatchSession: false,
@@ -490,7 +530,7 @@ export function usePlayerErrorHandler(options: UsePlayerErrorHandlerOptions) {
         // 不显示 loading，不触发错误弹层
         return {
           strategy: ErrorHandlingStrategy.RETRY,
-          overlayMode: 'none',
+          overlayMode: PlayerOverlayModeValues.NONE,
           retryMode,
           shouldSuppress: true, // 屏蔽错误，不向上传播
           affectsWatchSession: false,
@@ -504,8 +544,8 @@ export function usePlayerErrorHandler(options: UsePlayerErrorHandlerOptions) {
         console.warn('[ErrorHandler] 未知错误策略，默认按 RETRY 处理:', strategy)
         return {
           strategy: ErrorHandlingStrategy.RETRY,
-          overlayMode: 'none',
-          retryMode: runtimeProfile?.preferReloadRetry ? 'reload' : 'play',
+          overlayMode: PlayerOverlayModeValues.NONE,
+          retryMode: runtimeProfile?.preferReloadRetry ? RetryModeValues.RELOAD : RetryModeValues.PLAY,
           shouldSuppress: true,
           affectsWatchSession: false,
           shouldRetry: true,

@@ -1,18 +1,23 @@
 # JTLive 组件说明
 
-> 最后更新: 2026-04-03
+> 最后更新: 2026-04-26
 
 ## 1. 播放器组件
 
 ### 1.1 BasePlayer (`components/player/BasePlayer.vue`)
 
-统一播放器组件，支持 live-player 和 video 两种模式。
+直播播放器组件，负责直播链路的跨端承载。
 
 **特性：**
-- 通过 props 控制渲染 live-player 或 video
-- 统一错误处理逻辑
-- 支持直播和录播两种模式
+- 小程序直播 m3u8 走 `video` 承载
+- 非 m3u8 的直播流仍可走 `live-player` / RTC 能力
+- 统一直播链路错误处理逻辑
 - 多端适配（小程序、H5、APP）
+
+**职责边界：**
+- 负责：直播链路、流媒体承载、直播恢复动作接入
+- 不负责：mp4 回放主链路
+- `mp4` 回放已拆分到 `Mp4PlaybackPlayer`
 
 **Props：**
 
@@ -33,6 +38,20 @@
 | ended | 播放结束 |
 | error | 播放错误 |
 | timeupdate | 时间更新 |
+
+### 1.2 Mp4PlaybackPlayer (`components/player/Mp4PlaybackPlayer.vue`)
+
+mp4 回放播放器组件，负责小程序 `video + mp4` 的独立承载。
+
+**特性：**
+- 独立处理 `timeupdate + currentTime` 进度推进
+- 独立处理 `progress / loadedmetadata / canplay / ended / error`
+- 与直播 m3u8 链路分离，避免误复用直播状态判断
+- 小程序端已独立实现；H5 / APP 当前仍复用 `BasePlayer`
+
+**职责边界：**
+- 负责：直播回放 / 点播型 mp4 播放
+- 不负责：m3u8 直播流活跃性判断
 
 ## 2. 评论组件
 

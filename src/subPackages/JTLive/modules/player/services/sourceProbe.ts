@@ -3,12 +3,18 @@
  * @description 播放源主动探测
  * @author JTLive Team
  * @date 2026-04-26
+ * @version 2.0.0
  *
  * @description
- * 当前仅用于小程序直播 m3u8 链路的“源可达性”判断：
+ * 当前仅用于小程序直播 m3u8 链路的”源可达性”判断：
  * - 探测成功 ≠ 已经开始播放
- * - 探测失败可作为“暂不适合继续 play/reload”的前置信号
+ * - 探测失败可作为”暂不适合继续 play/reload”的前置信号
+ *
+ * @changes v2.0.0
+ *   - ✅ 使用统一常量配置 playerConstants
  */
+
+import { M3U8_PROBE_TIMEOUT_MS } from '../playerConstants';
 
 export interface SourceProbeOptions {
   url: string;
@@ -25,15 +31,15 @@ export interface SourceProbeResult {
 }
 
 /**
- * 主动探测播放源是否“当前可达”。
+ * 主动探测播放源是否”当前可达”。
  *
  * @description
- * 这里只回答“源此刻能否访问”，不回答“播放器是否已经真正恢复播放”。
+ * 这里只回答”源此刻能否访问”，不回答”播放器是否已经真正恢复播放”。
  * 因此它适合作为 m3u8 直播恢复前的前置探测，而不是最终播放成功依据。
  */
 export function probeSource(options: SourceProbeOptions): Promise<SourceProbeResult> {
   const url = String(options.url || '').trim();
-  const timeoutMs = options.timeoutMs ?? 8000;
+  const timeoutMs = options.timeoutMs ?? M3U8_PROBE_TIMEOUT_MS;
   const method = options.method ?? 'HEAD';
 
   if (!url) {

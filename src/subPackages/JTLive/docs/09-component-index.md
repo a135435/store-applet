@@ -15,11 +15,17 @@
 ### 1. 核心组件（Core Components）
 
 #### 1.1 播放器组件
-- **BasePlayer** - 基础播放器组件
+- **BasePlayer** - 直播播放器组件
   - 路径：`components/player/BasePlayer.vue`
-  - 功能：视频播放器，支持直播和录播
+  - 功能：直播播放器组件，承接直播链路；小程序直播 m3u8 走 `video` 承载
   - Props：playerId, src, playerType, autoplay, muted, controls
   - Events：play, pause, waiting, ended, timeupdate, error, statechange
+
+- **Mp4PlaybackPlayer** - mp4 回放播放器组件
+  - 路径：`components/player/Mp4PlaybackPlayer.vue`
+  - 功能：承接小程序 `video + mp4` 回放链路，独立处理进度与恢复
+  - Props：playerId, src, autoplay, muted, controls, initialTime
+  - Events：play, pause, waiting, ended, timeupdate, progress, loadedmetadata, canplay, error
 
 #### 1.2 评论组件
 - **CommentList** - 评论列表组件
