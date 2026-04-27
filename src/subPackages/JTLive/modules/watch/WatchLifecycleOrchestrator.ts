@@ -308,7 +308,8 @@ export class WatchLifecycleOrchestrator {
     this.engine.confirmStatus()
 
     // 阶段 3：播放器状态检查
-    const gateResult = await this.gate.checkCanResume()
+    // page-show：页面前后台切换后的恢复检查，复用页面层的 session 稳定性口径。
+    const gateResult = await this.gate.checkCanResume('page-show')
     if (!gateResult.canResume) {
       if (this.config.debug) {
         console.warn('[Orchestrator] 播放器状态不可恢复:', gateResult.reason)
@@ -463,7 +464,8 @@ export class WatchLifecycleOrchestrator {
     }
 
     // 2. 播放器状态检查
-    const gateResult = await this.gate.checkCanResume()
+    // retry-success：播放器重试成功后的恢复检查，复用页面层 retry 口径。
+    const gateResult = await this.gate.checkCanResume('retry-success')
     if (!gateResult.canResume) {
       if (this.config.debug) {
         console.warn('[Orchestrator] 播放器状态不可恢复:', gateResult.reason)

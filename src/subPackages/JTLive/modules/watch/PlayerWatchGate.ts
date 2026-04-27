@@ -76,22 +76,63 @@ export interface PlayerWatchGateConfig {
   isRetrying: Ref<boolean> | ComputedRef<boolean>
 
   /** 外部统一恢复门禁（可选，由页面层注入统一播放判定） */
-  getExternalResumeCheckResult?: (() => ExternalResumeCheckResult | null | undefined) | null
+  getExternalResumeCheckResult?: ((scene: ResumeCheckScene) => ResumeCheckResult | null | undefined) | null
 
   /** 调试模式 */
   debug?: boolean
 }
 
 /**
+ * 恢复检查场景。
+ *
+ * @description
+ * 该枚举描述“这次恢复判定是由什么业务场景触发的”，
+ * 便于页面层、watch session、后续奖励活动恢复共用同一套结构化结果。
+ */
+export type ResumeCheckScene =
+  | 'page-show'
+  | 'retry-success'
+  | 'health-recovered'
+  | 'network-up'
+  | 'audio-end'
+  | 'playback-stable'
+
+/**
+ * 恢复检查原因码。
+ *
+ * @description
+ * 相比仅返回 reason 字符串，code 更适合作为稳定分支判断依据，
+ * 避免后续调用方依赖字符串 contains 做逻辑判断。
+ */
+export type ResumeCheckCode =
+  | 'ok'
+  | 'player-not-playing'
+  | 'player-retrying'
+  | 'player-error'
+  | 'playback-not-stable'
+  | 'course-ended'
+  | 'engine-not-resumable'
+  | 'generation-mismatch'
+  | 'unknown'
+
+/**
  * 外部统一恢复门禁结果
  */
-export interface ExternalResumeCheckResult {
+export interface ResumeCheckResult {
   /** 是否允许恢复 */
   canResume: boolean
+
+  /** 稳定原因码，供分支判断使用 */
+  code: ResumeCheckCode
+
+  /** 当前恢复场景 */
+  scene: ResumeCheckScene
 
   /** 原因 */
   reason?: string
 }
+
+export type ExternalResumeCheckResult = ResumeCheckResult
 
 /**
  * 检查恢复结果
@@ -100,8 +141,14 @@ export interface CheckCanResumeResult {
   /** 是否可以恢复 */
   canResume: boolean
 
+  /** 稳定原因码 */
+  code: ResumeCheckCode
+
   /** 原因（不可恢复时） */
   reason?: string
+
+  /** 当前恢复场景 */
+  scene: ResumeCheckScene
 
   /** 播放器状态 */
   playState?: PlayerStatus
@@ -223,13 +270,14 @@ export class PlayerWatchGate {
    *
    * @returns 检查结果
    */
-  async checkCanResume(): Promise<CheckCanResumeResult> {
+  async checkCanResume(scene: ResumeCheckScene = 'playback-stable'): Promise<CheckCanResumeResult> {
     const playState = this.playerStore.playState.value
     const isRetrying = this.isRetrying.value
-    const externalResumeCheckResult = this.getExternalResumeCheckResult?.()
+    const externalResumeCheckResult = this.getExternalResumeCheckResult?.(scene)
 
     // 优先使用页面层注入的统一恢复判定。
     // 这样 watch 恢复门禁与页面层“稳定正常播放”判定完全同源，避免分叉。
+    // scene 由上层显式传入，用于区分 page-show / retry-success 等不同恢复来源。
     if (externalResumeCheckResult) {
       if (!externalResumeCheckResult.canResume) {
         if (this.debug) {
@@ -238,7 +286,9 @@ export class PlayerWatchGate {
 
         return {
           canResume: false,
+          code: externalResumeCheckResult.code,
           reason: externalResumeCheckResult.reason || 'external-resume-check-blocked',
+          scene: externalResumeCheckResult.scene,
           playState,
           isRetrying,
         }
@@ -249,7 +299,9 @@ export class PlayerWatchGate {
 
       return {
         canResume: true,
+        code: externalResumeCheckResult.code,
         reason: externalResumeCheckResult.reason || 'external-resume-check-passed',
+        scene: externalResumeCheckResult.scene,
         playState,
         isRetrying,
       }
@@ -267,7 +319,9 @@ export class PlayerWatchGate {
 
       return {
         canResume: false,
+        code: this.getPlayStateCode(playState, isRetrying),
         reason,
+        scene,
         playState,
         isRetrying,
       }
@@ -281,7 +335,9 @@ export class PlayerWatchGate {
 
       return {
         canResume: false,
+        code: 'player-retrying',
         reason: '播放器正在重试中',
+        scene,
         playState,
         isRetrying: true,
       }
@@ -295,7 +351,9 @@ export class PlayerWatchGate {
 
       return {
         canResume: false,
+        code: 'player-error',
         reason: '播放器有错误',
+        scene,
         playState,
         isRetrying,
       }
@@ -307,6 +365,8 @@ export class PlayerWatchGate {
 
     return {
       canResume: true,
+      code: 'ok',
+      scene,
       playState,
       isRetrying: false,
     }
@@ -328,6 +388,33 @@ export class PlayerWatchGate {
     }
 
     return stateMap[playState] ?? `播放器状态不可计时: ${playState}`
+  }
+
+  /**
+   * 获取播放器状态对应的恢复检查原因码
+   *
+   * @description
+   * 这里只处理 Gate 自身基于播放器状态能直接得出的原因码；
+   * 更高层的“播放尚未稳定”由页面层统一返回 playback-not-stable。
+   */
+  private getPlayStateCode(playState: PlayerStatus, isRetrying: boolean): ResumeCheckCode {
+    if (isRetrying) {
+      return 'player-retrying'
+    }
+
+    if (playState === PlayerStatus.ERROR) {
+      return 'player-error'
+    }
+
+    if (
+      playState === PlayerStatus.LOADING
+      || playState === PlayerStatus.PAUSED
+      || playState === PlayerStatus.IDLE
+    ) {
+      return 'player-not-playing'
+    }
+
+    return 'unknown'
   }
 
   // ============================================

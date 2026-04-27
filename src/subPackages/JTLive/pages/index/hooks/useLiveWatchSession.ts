@@ -77,6 +77,7 @@ import {
 import type {
   ExternalResumeCheckResult,
   OrchestratorResumeResult,
+  ResumeCheckScene,
   WatchResumeResult
 } from '@/subPackages/JTLive/modules/watch';
 import { CourseStatusEnum } from '@/subPackages/JTLive/types/course';
@@ -102,7 +103,7 @@ export interface UseLiveWatchSessionOptions {
   isRetrying: Ref<boolean> | ComputedRef<boolean>;
 
   /** 页面层注入的统一播放恢复判定 */
-  getExternalResumeCheckResult?: (() => ExternalResumeCheckResult | null | undefined) | null;
+  getExternalResumeCheckResult?: ((scene: ResumeCheckScene) => ExternalResumeCheckResult | null | undefined) | null;
 
   /** 调试模式 */
   debug?: boolean;

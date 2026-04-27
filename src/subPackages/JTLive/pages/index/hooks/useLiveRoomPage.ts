@@ -826,6 +826,11 @@ export function useLiveRoomPage() {
   }
   const activeInterruptionSources = new Set<InterruptionSource>();
   const backgroundInterruptedRetrySnapshot = ref<BackgroundInterruptedRetrySnapshot | null>(null);
+  const managedPlaybackPauseInterruptionSources: InterruptionSource[] = [
+    'page-hide',
+    'audio-interruption',
+    'network-down'
+  ];
 
   /** 恢复原因 → 对应的暂停源映射 */
   type ResumeReason = 'page-show' | 'audio-end' | 'network-up' | 'error-cleared';
@@ -835,6 +840,26 @@ export function useLiveRoomPage() {
     'network-up': 'network-down',
     'error-cleared': 'player-error'
   };
+
+  /**
+   * 当前 pause / waiting 是否属于“页面层已接管”的外部中断。
+   *
+   * @description
+   * 页面 hide、音频打断、断网这三类场景，已经由 pausePageActivities()/resumePageActivities()
+   * 统一管理 watch session、奖励活动以及后续恢复。
+   *
+   * 因此若播放器随后再补发 pause/waiting 事件，不应再次拉起：
+   * - m3u8 主动 probe 恢复
+   * - 非 m3u8 的非预期暂停自愈
+   *
+   * 否则容易在后台/断网阶段触发无效 play()、无效自动恢复，干扰页面级恢复编排。
+   *
+   * 注意：这里只拦截“恢复编排”，不拦截 runtime state 记录；
+   * pause / waiting 事件本身仍然应该先写入播放运行态，方便排查真实事件顺序。
+   */
+  function hasManagedPlaybackPauseInterruption(): boolean {
+    return managedPlaybackPauseInterruptionSources.some((source) => activeInterruptionSources.has(source));
+  }
 
   /**
    * 根据当前 overlay 模式反推“后台打断后应恢复到什么重试态”。
@@ -2559,6 +2584,47 @@ export function useLiveRoomPage() {
   }
 
   /**
+   * 统一暂停“播放相关业务活动”。
+   *
+   * @description
+   * 页面层只表达：
+   * - watch session 应按哪种语义暂停
+   * - 奖励活动应统一暂停
+   *
+   * 具体是页面 hide 语义，还是播放异常语义，交由参数决定：
+   * - `page-hide`：按页面进入后台处理，清理恢复/重试状态并暂停 watch session
+   * - `playback-interruption`：按播放中断处理，仅暂停 watch session 并保留后续恢复编排
+   * - `none`：仅暂停奖励活动，不触碰 watch session（例如 player-error 已由其它链路接管）
+   *
+   * 这样可以避免 pausePageActivities() 与 pausePlaybackRelatedActivities()
+   * 在页面层继续散落重复的暂停动作。
+   */
+  function pausePlaybackBusinessActivities(options: {
+    watchSessionPause: 'page-hide' | 'playback-interruption' | 'none';
+  }): void {
+    // 页面层统一只表达“暂停奖励活动”，不再关心内部是红包还是完播奖励倒计时。
+    features.pauseRewardActivities();
+
+    if (options.watchSessionPause === 'none') {
+      return;
+    }
+
+    if (options.watchSessionPause === 'page-hide') {
+      // 页面暂停时统一清理所有恢复/重试状态，避免后台阶段仍继续尝试自动恢复。
+      resetAllRecoveryState();
+      pauseForPageHide();
+      return;
+    }
+
+    clearDelayedHealthyResumeTimer();
+    clearDeferredResumePoller();
+    clearTrackingConsistencyRepairTimer();
+    pauseWatchSessionForPlaybackInterruption();
+    lastPlaybackInterruptionResumeReason = '';
+    lastPlaybackInterruptionAt = Date.now(); // 记录中断时刻，用于稳定窗口判断
+  }
+
+  /**
    * 统一暂停页面级活动（中断源追踪版）。
    */
   function pausePageActivities(source: InterruptionSource): void {
@@ -2576,14 +2642,11 @@ export function useLiveRoomPage() {
     if (!wasEmpty) return;
 
     console.log('[useLiveRoomPage] 暂停页面活动，中断源:', source, '当前活跃源:', [...activeInterruptionSources]);
-    // 页面层统一只表达“暂停奖励活动”，不再关心内部是红包还是完播奖励倒计时。
-    features.pauseRewardActivities();
-    if (source === 'player-error') {
-      return;
-    }
-    // 页面暂停时统一清理所有恢复/重试状态（避免后台无效重试）
-    resetAllRecoveryState();
-    pauseForPageHide();
+    // player-error 只需要暂停奖励活动；
+    // watch session 的暂停/恢复由播放异常链路统一管理，避免和页面 hide 语义重复叠加。
+    pausePlaybackBusinessActivities({
+      watchSessionPause: source === 'player-error' ? 'none' : 'page-hide'
+    });
   }
 
   /**
@@ -2860,6 +2923,7 @@ export function useLiveRoomPage() {
   ): Promise<boolean> {
     const guard = playbackGuard ?? getPlaybackDecision('session', 3000);
     const isStable = isStableNormalPlayback(guard.windowMs, guard);
+    // 记录本次恢复判断快照，避免同一份稳定播放事实在短时间内重复触发恢复。
     const signature = `${reason}|${guard.playState}|${guard.reason}|${String(guard.isConfirmed)}|${String(guard.isActive)}`;
 
     if (!isStable) {
@@ -2960,14 +3024,9 @@ export function useLiveRoomPage() {
       return;
     }
 
-    clearDelayedHealthyResumeTimer();
-    clearDeferredResumePoller();
-    clearTrackingConsistencyRepairTimer();
-    pauseWatchSessionForPlaybackInterruption();
-    // 播放异常暂停与页面 hide 暂停共用同一套奖励活动暂停入口，保持页面层语义一致。
-    features.pauseRewardActivities();
-    lastPlaybackInterruptionResumeReason = '';
-    lastPlaybackInterruptionAt = Date.now(); // 记录中断时刻，用于稳定窗口判断
+    pausePlaybackBusinessActivities({
+      watchSessionPause: 'playback-interruption'
+    });
 
     const signature = `${reason}|${guard.playState}|${guard.reason}`;
     if (signature === lastPlaybackInterruptionPauseReason) {
@@ -4106,7 +4165,15 @@ export function useLiveRoomPage() {
 
   function handlePause() {
     ui.handlePause();
+    // 先记录 runtime state，再判断是否跳过恢复编排。
+    // 这样即使事件最终被页面级中断门禁拦下，也能保留真实的播放器事件轨迹，方便排查时序问题。
     updateM3u8LiveRuntimeState('pause', 'video-pause-event');
+    if (hasManagedPlaybackPauseInterruption()) {
+      logPlaybackEventDebug('pause-skip-managed-interruption', {
+        activeInterruptionSources: [...activeInterruptionSources]
+      });
+      return;
+    }
     if (shouldUseActiveSourceProbe()) {
       armActiveSourceProbeRecovery('pause');
       return;
@@ -4223,8 +4290,16 @@ export function useLiveRoomPage() {
     void event;
     clearUnexpectedPauseRecoveryProbe('waiting');
     ui.handleWaiting();
+    // 与 pause 保持一致：先写 runtime state / debug，再决定是否跳过恢复编排。
+    // waiting 在后台切换、断网恢复等阶段常常是“补发事件”，保留轨迹比直接 return 更利于定位问题。
     updateM3u8LiveRuntimeState('waiting', 'video-waiting-event');
     logPlaybackEventDebug('waiting', undefined, { throttleMs: 0 });
+    if (hasManagedPlaybackPauseInterruption()) {
+      logPlaybackEventDebug('waiting-skip-managed-interruption', {
+        activeInterruptionSources: [...activeInterruptionSources]
+      });
+      return;
+    }
     // 已进入致命错误态时不再进入停播观察流程
     if (hasErrorOverlayShown.value) return;
     // 直播持续有画面/声音时，video 仍可能偶发 waiting。

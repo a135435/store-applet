@@ -53,13 +53,13 @@ import { TimerManager } from '@/subPackages/JTLive/modules/room/timer';
 import { enterOrExitLive, getOnlineMemberNum, type LiveInfo } from '@/subPackages/JTLive/services/api/live';
 import { CourseStatusEnum, isPlayableCourseStatus } from '@/subPackages/JTLive/types/course';
 import type { JTLiveCourseDetail } from '@/subPackages/JTLive/types/room';
-import type { ExternalResumeCheckResult } from '@/subPackages/JTLive/modules/watch';
+import type { ExternalResumeCheckResult, ResumeCheckScene } from '@/subPackages/JTLive/modules/watch';
 
 export type InitStatus = 'idle' | 'loading' | 'success' | 'error';
 
 export interface UseLiveInitOptions {
   /** 页面层注入的统一播放恢复判定 */
-  getWatchExternalResumeCheckResult?: (() => ExternalResumeCheckResult | null | undefined) | null;
+  getWatchExternalResumeCheckResult?: ((scene: ResumeCheckScene) => ExternalResumeCheckResult | null | undefined) | null;
 }
 
 // ==================== 常量与工具函数 ====================
