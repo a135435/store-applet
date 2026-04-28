@@ -54,6 +54,7 @@ onLoad(async (options) => {
         }
         catch(e){
             errorInfoRef.value = `${e}`;
+            isShowCourseDetailRef.value = false;
         }
         if (!isShowCourseDetailRef.value){
           return
@@ -65,7 +66,8 @@ onLoad(async (options) => {
             await sgLogin(options.scene);
         }
         catch(e){
-            errorInfoRef.value = `${e}`;    
+            errorInfoRef.value = `${e}`;
+            isShowCourseDetailRef.value = false;
         }
         if (!isShowCourseDetailRef.value){
           return
