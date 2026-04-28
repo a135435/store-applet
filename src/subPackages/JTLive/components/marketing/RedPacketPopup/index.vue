@@ -426,7 +426,7 @@ const navigationOverallHeight = (() => {
 const showRedPacketEntry = computed(() => pageContext.showRedPacketEntry.value)
 const showRewardEntry = computed(() => pageContext.showRewardEntry.value)
 const showOrderEntry = computed(() => pageContext.showOrderEntry.value)
-const remainingSeconds = computed(() => Math.max(0, Math.floor(pageContext.redPacketRemainingSeconds.value || 0)))
+const remainingSeconds = computed(() => Math.max(0, Math.floor(pageContext.redPacketLogicRemainingSeconds?.value || 0)))
 const rewardData = computed<JTLiveRedPacketItem | null>(() => pageContext.redPacketData.value)
 const completionRewardPopupVisible = computed({
   get: () => pageContext.showRewardPopup.value,

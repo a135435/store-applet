@@ -941,6 +941,7 @@ export function useLiveRoomPage() {
   const isNetworkAvailable = ref(true);
   let resumePageFlowPromise: Promise<void> | null = null;
   let isRecoveringTrackingFromVideoProgress = false;
+  let lastRecoverTrackingFailureAt = 0;
   let lastPlaybackInterruptionPauseReason = '';
   let lastPlaybackInterruptionResumeReason = '';
   let lastPlaybackInterruptionAt = 0; // 最近一次播放中断的时间戳，用于稳定窗口判断
@@ -1752,6 +1753,22 @@ export function useLiveRoomPage() {
       return hasRecentPlayableSignal(getRelaxedPlayableSignalWindow({ baseWindowMs: windowMs }));
     }
 
+    // v2.1.8 修复：mp4 首播 paused 态（loadedmetadata 后 autoplay 未立即生效）
+    // 此时有 loadedmetadata 信号但无 timeupdate，playState=PAUSED。
+    // loadedmetadata 是 STANDARD_SIGNAL_DECISION（markPlayable=true），
+    // 所以 lastPlayableSignalAt 已更新，但 hasRecentVideoProgress 依赖
+    // lastVideoProgressAt（需 timeupdate），首播暂停态无 timeupdate 会返回 false。
+    // 修复：首播暂停态用 hasRecentPlayableSignal 检查 loadedmetadata 是否在窗口内。
+    const isPausedButInitialized =
+      !isPlaying && !isLoading && !isError &&
+      playerStore.playState === PlayerStatus.PAUSED &&
+      playerStore.initialized &&
+      !hasConfirmedPlaybackOnce.value;
+
+    if (isPausedButInitialized && hasRecentPlayableSignal(windowMs)) {
+      return true;
+    }
+
     return hasRecentVideoProgress(windowMs) && (isPlaying || isLoading);
   }
 
@@ -1780,6 +1797,17 @@ export function useLiveRoomPage() {
       }
 
       return hasRecentPlayableSignal(getRelaxedPlayableSignalWindow({ baseWindowMs: windowMs }));
+    }
+
+    // v2.1.8 修复：mp4 首播 paused 态（loadedmetadata 后 autoplay 未立即生效）
+    // isPlaybackActuallyActive 会视为 active（用于 session resolve），
+    // 但 isConfirmed 需要更严格：必须有 play/timeupdate 等强播放信号，
+    // playState=PAUSED 不满足"已确认"条件，应走 active-fallback 路径。
+    if (
+      playerStore.playState === PlayerStatus.PAUSED &&
+      !hasConfirmedPlaybackOnce.value
+    ) {
+      return false;
     }
 
     return isPlaybackActuallyActive(windowMs);
@@ -2815,17 +2843,27 @@ export function useLiveRoomPage() {
       return;
     }
 
+    // 失败冷却期：3 秒内不重试，避免缓冲期间高频触发恢复检查与 warn 日志
+    const now = Date.now();
+    if (lastRecoverTrackingFailureAt > 0 && now - lastRecoverTrackingFailureAt < 3000) {
+      return;
+    }
+
     if (!isNetworkAvailable.value || hasErrorOverlayShown.value || activeInterruptionSources.size > 0) {
       return;
     }
 
     isRecoveringTrackingFromVideoProgress = true;
     try {
-      await resumePlaybackRelatedActivities(
+      const result = await resumePlaybackRelatedActivities(
         ResumeScene.VideoProgress,
         getPlaybackDecision(PlaybackGuardScene.Session, 3000)
       );
+      if (!result) {
+        lastRecoverTrackingFailureAt = Date.now();
+      }
     } catch (error) {
+      lastRecoverTrackingFailureAt = Date.now();
       console.warn('[useLiveRoomPage] 基于 video 进度恢复观看计时失败:', error);
     } finally {
       isRecoveringTrackingFromVideoProgress = false;
@@ -2984,7 +3022,8 @@ export function useLiveRoomPage() {
     const signature = `${reason}|${guard.playState}|${guard.reason}|${String(guard.isConfirmed)}|${String(guard.isActive)}`;
 
     if (!isStable) {
-      console.warn('[useLiveRoomPage] 跳过恢复观看计时与奖励倒计时: 播放尚未达到稳定正常播放', {
+      // 降级为 debug：缓冲期间此分支为正常高频路径，warn 级别会导致日志刷屏
+      console.debug('[useLiveRoomPage] 跳过恢复观看计时: 播放尚未达到稳定正常播放', {
         reason,
         playState: guard.playState,
         healthState: healthMonitor.state.value,
@@ -3510,6 +3549,28 @@ export function useLiveRoomPage() {
           return;
         }
 
+        // v2.1.8 修复：mp4 首播 paused 态（autoplay 未生效）
+        // loadedmetadata 已到达但 playState 仍为 PAUSED，说明 autoplay 未触发。
+        // 显式调用 play() 启动播放。
+        // iOS 不允许非静音 autoplay，需要先静音再 play，
+        // 播放成功后 IOSMutedRecoveryManager 会自动取消静音。
+        if (
+          playbackStrategy.value.kind === 'mp-live-replay-mp4' &&
+          playerStore.playState === PlayerStatus.PAUSED &&
+          playerStore.initialized
+        ) {
+          console.warn('[useLiveRoomPage] mp4 首播 paused 态，显式触发 play()', {
+            playState: playerStore.playState,
+            initialized: playerStore.initialized
+          });
+          iosMutedRecovery.markTempMuted();
+          playerBridge.setMute(true).then(() => {
+            return playerBridge.play();
+          }).catch((playErr) => {
+            console.warn('[useLiveRoomPage] mp4 显式 play 失败:', playErr);
+          });
+        }
+
         console.warn('[useLiveRoomPage] init 会话仅命中活跃兜底，保留首播轮询资格', {
           reason: playbackGuard.reason,
           playState: playbackGuard.playState,
@@ -3528,17 +3589,25 @@ export function useLiveRoomPage() {
         console.warn('[useLiveRoomPage] init 播放会话失败:', err);
         const errorMessage = String(err instanceof Error ? err.message : err || '').toLowerCase();
         const isProbeFailure = errorMessage.includes('source probe failed');
+        const isSessionTimeout = errorMessage.includes('playback session timeout');
+        const strategyKind = playbackStrategy.value.kind;
+
+        // m3u8: probe 失败或推流未开始 → 自动重试
+        // mp4: session timeout（瞬态网络问题，重试通常能成功）→ 自动重试
         const shouldAutoRetryInitFailure =
-          playbackStrategy.value.kind === 'mp-live-m3u8' &&
-          (isProbeFailure ||
-            playbackStrategy.value.shouldEnterPendingPollingOnInitFailure({
-              errorMessage,
-              isStreamStartPhase: isStreamStartPhase()
-            }));
+          (strategyKind === 'mp-live-m3u8' &&
+            (isProbeFailure ||
+              playbackStrategy.value.shouldEnterPendingPollingOnInitFailure({
+                errorMessage,
+                isStreamStartPhase: isStreamStartPhase()
+              }))) ||
+          (strategyKind === 'mp-live-replay-mp4' && isSessionTimeout);
 
         if (shouldAutoRetryInitFailure) {
-          console.warn('[useLiveRoomPage] init 会话失败进入 RECOVERING 自动重试，跳过 STREAM_PENDING 轮询');
-          pendingPlayerErrorMessage.value = '直播连接中，请稍候';
+          console.warn(`[useLiveRoomPage] init 会话失败(${strategyKind})进入 RECOVERING 自动重试`);
+          pendingPlayerErrorMessage.value = strategyKind === 'mp-live-replay-mp4'
+            ? '加载中，请稍候'
+            : '直播连接中，请稍候';
           // init 失败说明流不可达，清理残留信号防止后续 playbackGuard 误判
           resetPlaybackTracking();
           healthMonitor.onError('retry', false);

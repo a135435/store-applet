@@ -3,7 +3,7 @@
  * @description 播放器健康状态机 - 统一管理播放器超时/重试/恢复逻辑
  * @author JTLive Team
  * @date 2026-04-24
- * @version 2.1.5
+ * @version 2.1.9
  *
  * @description
  * 替代 useLiveRoomPage 中分散的 5 套超时/重试机制：
@@ -14,6 +14,12 @@
  * - post-session health sentinel (POST_SESSION_STALL_MS)
  *
  * 状态转换驱动所有行为，避免多套定时器互相竞争。
+ *
+ * @changes v2.1.9
+ *   - ✅ m3u8 onWaiting 不再直接进 RECOVERING，改为 startStallCheck 模式（对齐 Demo）
+ *   - ✅ 新增 startStallCheck: waiting → 1s观察 → probe → play() → 3s确认 → 决定
+ *   - ✅ 检测期间保持 HEALTHY 状态，不影响业务计时（红包/积分/观看倒计时）
+ *   - ✅ play GOLD 信号自动取消卡顿检测（对齐 Demo: play 事件取消所有检测）
  *
  * @changes v2.1.5
  *   - ✅ 新增策略感知恢复：m3u8/mp4 策略差异化恢复路径
@@ -50,6 +56,7 @@ import {
   MAX_AUTO_RETRY,
   RETRY_DELAYS_MS,
   STALL_CONFIRM_MS,
+  STALL_RECOVERY_WAIT_MS,
   STREAM_PENDING_RECOVERY_DELAY_MS,
 } from './playerConstants'
 
@@ -232,6 +239,10 @@ export class PlayerHealthMonitor {
   /** ✅ v2.1.3 新增：STREAM_PENDING 延迟恢复确认定时器 */
   private streamPendingRecoveryTimer: ReturnType<typeof setTimeout> | null = null
 
+  /** ✅ v2.1.9 新增：m3u8 卡顿检测定时器（对齐 Demo startStallCheck） */
+  private stallCheckObserveTimer: ReturnType<typeof setTimeout> | null = null
+  private stallCheckConfirmTimer: ReturnType<typeof setTimeout> | null = null
+
   constructor(callbacks: HealthMonitorCallbacks) {
     this.callbacks = callbacks
   }
@@ -279,6 +290,7 @@ export class PlayerHealthMonitor {
     // ✅ m3u8 策略：play 信号是 GOLD（对齐 Demo）
     // 从任何非 IDLE 状态直接恢复到 HEALTHY，无条件清除所有恢复定时器
     if (isM3u8Live && signal === 'play' && current !== HealthState.IDLE) {
+      this.clearStallCheckTimers() // 取消卡顿检测（对齐 Demo: play 事件取消所有检测）
       console.log(`[HealthMonitor] m3u8 GOLD play信号: ${current} → HEALTHY`)
       this.transitionTo(HealthState.HEALTHY)
       return
@@ -356,10 +368,12 @@ export class PlayerHealthMonitor {
     const isM3u8Live = strategy === 'mp-live-m3u8'
 
     if (isM3u8Live) {
-      // m3u8 策略：HEALTHY → RECOVERING 直接（对齐 Demo，跳过 DEGRADED 8s 观察）
+      // m3u8 策略：对齐 Demo 的 enterBuffering + startStallCheck 模式
+      // waiting → 保持 HEALTHY + 启动卡顿检测 → 1s观察 → probe → 决定是否进入 RECOVERING
+      // 期间 play GOLD 信号会自动取消检测
       if (current === HealthState.HEALTHY) {
-        console.log('[HealthMonitor] m3u8 waiting: HEALTHY → RECOVERING（跳过 DEGRADED）')
-        this.transitionTo(HealthState.RECOVERING)
+        console.log('[HealthMonitor] m3u8 waiting: 启动卡顿检测（1s观察 → probe → 决定）')
+        this.startStallCheck()
       }
       // RECOVERING/FATAL 等状态下的 waiting 不做处理（play GOLD 信号负责恢复）
     } else {
@@ -463,6 +477,88 @@ export class PlayerHealthMonitor {
     if (this.videoStalledTimer) {
       clearTimeout(this.videoStalledTimer)
       this.videoStalledTimer = null
+    }
+  }
+
+  /**
+   * ✅ v2.1.9 新增：m3u8 卡顿检测（对齐 Demo startStallCheck）
+   *
+   * @description
+   * waiting 后先等 1s 观察是否自动恢复（play GOLD 信号会取消本检测），
+   * 若未恢复则 probe 探测源，根据探测结果决定是否进入 RECOVERING。
+   * 整个检测期间 HealthMonitor 保持 HEALTHY 状态，不影响业务计时。
+   *
+   * 对齐 M3u8PlayerDemo startStallCheck：
+   *   阶段1: 1s 观察（RECOVERY_WAIT）→ 检查自动恢复
+   *   阶段2: probe 探测源 → 失败则 RECOVERING
+   *   阶段3: probe 成功 → play() 恢复
+   *   阶段4: 3s 确认（STALL_INTERVAL）→ 未恢复则 RECOVERING
+   *   任何阶段 play GOLD 信号到达 → 自动取消检测
+   */
+  private startStallCheck(): void {
+    this.clearStallCheckTimers()
+
+    // 阶段1：1s 观察窗（对齐 Demo RECOVERY_WAIT = 1000ms）
+    this.stallCheckObserveTimer = setTimeout(async () => {
+      this.stallCheckObserveTimer = null
+      if (this.isDestroyed) return
+      if (this.state.value !== HealthState.HEALTHY) return
+
+      // 安全检查：观察期内是否收到 play 信号
+      // 正常情况下 play GOLD 信号会通过 clearStallCheckTimers 取消定时器，此为兜底
+      if (this.isPlaybackActive(STALL_RECOVERY_WAIT_MS + 500)) {
+        console.log('[HealthMonitor] m3u8 stallCheck: 自动恢复，跳过探测')
+        return
+      }
+
+      // 阶段2：probe 探测源（对齐 Demo probe）
+      console.log('[HealthMonitor] m3u8 stallCheck: 未自动恢复，开始探测...')
+      const probeOk = this.callbacks.probeSourceForRecovery
+        ? await this.callbacks.probeSourceForRecovery()
+        : false
+
+      if (this.isDestroyed) return
+      if (this.state.value !== HealthState.HEALTHY) return
+
+      if (!probeOk) {
+        console.warn('[HealthMonitor] m3u8 stallCheck: probe 失败，进入 RECOVERING')
+        this.transitionTo(HealthState.RECOVERING)
+        return
+      }
+
+      // 阶段3：probe 成功 → 尝试 play() 恢复（对齐 Demo）
+      console.log('[HealthMonitor] m3u8 stallCheck: probe 成功，尝试恢复播放')
+      try {
+        await this.callbacks.onRetryPlay()
+      } catch {}
+
+      if (this.isDestroyed) return
+      if (this.state.value !== HealthState.HEALTHY) return
+
+      // 阶段4：等待 3s 确认恢复（对齐 Demo STALL_INTERVAL = 3000ms）
+      this.stallCheckConfirmTimer = setTimeout(() => {
+        this.stallCheckConfirmTimer = null
+        if (this.isDestroyed) return
+        if (this.state.value !== HealthState.HEALTHY) return
+
+        // play GOLD 信号会清除定时器，到这里说明 play() 后仍未恢复
+        console.warn('[HealthMonitor] m3u8 stallCheck: play() 后 3s 未恢复，进入 RECOVERING')
+        this.transitionTo(HealthState.RECOVERING)
+      }, STALL_CONFIRM_MS)
+    }, STALL_RECOVERY_WAIT_MS)
+  }
+
+  /**
+   * ✅ v2.1.9 新增：清理卡顿检测定时器
+   */
+  private clearStallCheckTimers(): void {
+    if (this.stallCheckObserveTimer) {
+      clearTimeout(this.stallCheckObserveTimer)
+      this.stallCheckObserveTimer = null
+    }
+    if (this.stallCheckConfirmTimer) {
+      clearTimeout(this.stallCheckConfirmTimer)
+      this.stallCheckConfirmTimer = null
     }
   }
 
@@ -1135,6 +1231,7 @@ export class PlayerHealthMonitor {
       case HealthState.HEALTHY:
         this.clearHealthyStableTimer()
         this.clearWatchdog()
+        this.clearStallCheckTimers() // ✅ v2.1.9 新增：清理卡顿检测
         break
     }
   }
@@ -1147,6 +1244,7 @@ export class PlayerHealthMonitor {
     this.clearHealthyStableTimer()
     this.clearWatchdog()
     this.clearVideoStalledTimer() // ✅ v2.0.0 新增
+    this.clearStallCheckTimers() // ✅ v2.1.9 新增
   }
 
   /**

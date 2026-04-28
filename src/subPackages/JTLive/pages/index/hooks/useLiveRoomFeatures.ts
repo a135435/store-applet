@@ -702,7 +702,7 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     showRedPacketPopup: liveRedPacket.showRedPacketPopup,
     redPacketStatusTitle: liveRedPacket.redPacketStatusTitle,
     redPacketStatusText: liveRedPacket.redPacketStatusText,
-    redPacketRemainingSeconds: liveRedPacket.redPacketRemainingSeconds,
+    redPacketLogicRemainingSeconds: liveRedPacket.redPacketLogicRemainingSeconds,
     redPacketData: liveRedPacket.currentRedPacket,
     showLotteryEntry: liveLottery.showLotteryEntry,
     lotteryEntryLabel: liveLottery.lotteryEntryLabel,

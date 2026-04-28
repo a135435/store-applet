@@ -57,9 +57,7 @@ import { CourseStatusEnum, isBusinessDataAllowed } from '@/subPackages/JTLive/ty
 import { RoleTypeEnum } from '@/subPackages/JTLive/types/role';
 import type { JTLiveRedPacketItem } from '@/subPackages/JTLive/types/marketing';
 import type { JTLiveCourseDetail, JTLiveRoomConfig } from '@/subPackages/JTLive/types/room';
-import { useRegisteredCountdown } from '@/subPackages/JTLive/hooks/useRegisteredCountdown';
 import { globalTimerRegistry, TimerNamespace, type TimerId } from '@/subPackages/JTLive/core/utils';
-import { isRedPacketLightweightResume } from '@/subPackages/JTLive/types/resume';
 import { FORCE_ACTIVATION_COOLDOWN_MS } from '@/subPackages/JTLive/constants/timing';
 
 interface UseLiveRedPacketOptions {
@@ -182,16 +180,6 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
   // 常量值从 constants/timing.ts 导入
   let lastForceActivationTime = 0;
 
-  // ✅ 独立倒计时定时器（直接更新 UI 显示值，不依赖 watchedSeconds 响应式链）
-  const {
-    countdownRemainingSeconds: redPacketRemainingSeconds,
-    startCountdownToTarget,
-    stopCountdown
-  } = useRegisteredCountdown({
-    namespace: TimerNamespace.ROOM,
-    label: 'LiveRedPacket'
-  });
-
   const issuedPacketKeys = new Set<string>();
   const presentedPacketKeys = new Set<string>();
   let hasRequestedNewRegisterViewType = false;
@@ -293,134 +281,6 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
     return Math.max(0, Math.ceil(effectiveTarget - currentWatchSeconds.value));
   });
 
-  // ✅ 独立倒计时定时器策略：
-  // - 只在红包变化时启动一次倒计时
-  // - 使用目标时间戳模式，让倒计时独立运行
-  // - UI 显示流畅更新，实际发放逻辑基于 watchedSeconds
-  let countdownTargetTimestamp = 0;
-
-  function startRedPacketCountdown() {
-    console.log('[useLiveRedPacket] 🔍 startRedPacketCountdown 被调用:', {
-      isTracking: isTracking.value,
-      currentRedPacket: currentRedPacket.value
-        ? {
-            hbType: currentRedPacket.value.hbType,
-            hbReceiveTime: currentRedPacket.value.hbReceiveTime,
-            money: currentRedPacket.value.money,
-            point: currentRedPacket.value.point
-          }
-        : null,
-      redPacketLogicRemainingSeconds: redPacketLogicRemainingSeconds.value,
-      completionThreshold: completionThreshold.value,
-      currentWatchSeconds: currentWatchSeconds.value,
-      watchedSeconds: watchedSeconds.value
-    });
-
-    // 未进入有效计时状态时，不启动倒计时
-    // 等播放成功后 isTracking 变 true 时，isTracking watcher 会自动触发重启
-    if (!isTracking.value) {
-      console.log('[useLiveRedPacket] ⚠️ 未进入有效计时状态，不启动倒计时');
-      stopCountdown();
-      redPacketRemainingSeconds.value = 0;
-      countdownTargetTimestamp = 0;
-      return;
-    }
-
-    if (!currentRedPacket.value) {
-      console.log('[useLiveRedPacket] ⚠️ 无当前红包，不启动倒计时');
-      stopCountdown();
-      redPacketRemainingSeconds.value = 0;
-      countdownTargetTimestamp = 0;
-      return;
-    }
-
-    const remaining = redPacketLogicRemainingSeconds.value;
-    if (remaining <= 0) {
-      console.log('[useLiveRedPacket] ⚠️ 剩余时间为0或负数，不启动倒计时:', {
-        remaining,
-        completionThreshold: completionThreshold.value,
-        currentWatchSeconds: currentWatchSeconds.value
-      });
-      stopCountdown();
-      redPacketRemainingSeconds.value = 0;
-      countdownTargetTimestamp = 0;
-      return;
-    }
-
-    console.log('[useLiveRedPacket] ✅ 启动倒计时:', {
-      remainingSeconds: remaining,
-      targetTimestamp: Date.now() + remaining * 1000,
-      effectiveTarget:
-        currentRedPacket.value.hbType === 1
-          ? 'completionThreshold=' + completionThreshold.value
-          : 'hbReceiveTime=' + currentRedPacket.value.hbReceiveTime
-    });
-
-    // ✅ 计算目标解锁时间点（毫秒）
-    // 目标时间 = 当前时间 + 剩余秒数 * 1000
-    countdownTargetTimestamp = Date.now() + remaining * 1000;
-
-    // ✅ 使用目标时间戳模式，让倒计时独立运行
-    // 不再因为观看时间变化而重启，确保 UI 流畅
-    startCountdownToTarget({
-      targetTimestamp: countdownTargetTimestamp,
-      onTick: (seconds) => {
-        redPacketRemainingSeconds.value = seconds;
-      },
-      onFinished: () => {
-        console.log('[useLiveRedPacket] 🎯 倒计时归零:', {
-          currentRedPacket: currentRedPacket.value
-            ? {
-                hbType: currentRedPacket.value.hbType,
-                money: currentRedPacket.value.money,
-                point: currentRedPacket.value.point
-              }
-            : null,
-          currentWatchSeconds: currentWatchSeconds.value,
-          completionThreshold: completionThreshold.value,
-          redPacketLogicRemainingSeconds: redPacketLogicRemainingSeconds.value,
-          watchedSeconds: watchedSeconds.value
-        });
-        redPacketRemainingSeconds.value = 0;
-        countdownTargetTimestamp = 0;
-      }
-    });
-  }
-
-  // ✅ 监听引擎计时状态：非 TRACKING 时暂停倒计时，恢复时重启
-  // 确保播放器暂停/错误等场景下红包倒计时与观看时间同步
-  watch(
-    () => isTracking.value,
-    (tracking) => {
-      if (!tracking) {
-        // 引擎暂停 → 暂停红包倒计时（保留显示值，避免 UI 闪烁）
-        pauseCountdown();
-      } else {
-        if (currentRedPacket.value) {
-          // 引擎恢复 → 基于当前剩余秒数重启倒计时
-          startRedPacketCountdown();
-        }
-      }
-    }
-  );
-
-  // ✅ 只监听红包变化，不监听观看时间变化
-  // 倒计时一旦启动就独立运行，直到红包变化才重启
-  watch(
-    () => currentRedPacketKey.value,
-    (packetKey) => {
-      if (!packetKey) {
-        stopCountdown();
-        redPacketRemainingSeconds.value = 0;
-        countdownTargetTimestamp = 0;
-        return;
-      }
-
-      startRedPacketCountdown();
-    },
-    { immediate: true }
-  );
-
   const showRedPacketEntry = computed(() => {
     if (!allowRewardPresentation.value) {
       return false;
@@ -453,9 +313,10 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
       return '红包';
     }
 
-    // ✅ 使用独立定时器更新的显示值
-    if (redPacketRemainingSeconds.value > 0) {
-      return formatCountdownLabel(redPacketRemainingSeconds.value);
+    // ✅ 单一数据源：直接使用逻辑剩余时间
+    // 倒计时随观看进度自然变化，观看暂停则倒计时暂停
+    if (redPacketLogicRemainingSeconds.value > 0) {
+      return formatCountdownLabel(redPacketLogicRemainingSeconds.value);
     }
 
     if (currentRedPacket.value.money > 0) {
@@ -470,7 +331,8 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
       return '观看奖励';
     }
 
-    if (redPacketRemainingSeconds.value > 0) {
+    // ✅ 使用逻辑剩余时间判断状态
+    if (redPacketLogicRemainingSeconds.value > 0) {
       return currentRedPacket.value.money > 0 ? '红包解锁中' : '积分解锁中';
     }
 
@@ -482,10 +344,11 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
       return '当前暂无可领取的观看奖励';
     }
 
-    if (redPacketRemainingSeconds.value > 0) {
+    // ✅ 使用逻辑剩余时间判断状态
+    if (redPacketLogicRemainingSeconds.value > 0) {
       return currentRedPacket.value.money > 0
-        ? `继续观看 ${formatRemainingDuration(redPacketRemainingSeconds.value)}后，红包将自动发放`
-        : `继续观看 ${formatRemainingDuration(redPacketRemainingSeconds.value)}后，积分奖励将自动发放`;
+        ? `继续观看 ${formatRemainingDuration(redPacketLogicRemainingSeconds.value)}后，红包将自动发放`
+        : `继续观看 ${formatRemainingDuration(redPacketLogicRemainingSeconds.value)}后，积分奖励将自动发放`;
     }
 
     if (currentRedPacket.value.money > 0) {
@@ -554,18 +417,6 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
       ...userInfo,
       isFirstWatchReward: 1
     });
-  }
-
-  /**
-   * 暂停红包倒计时（页面暂离时调用）
-   *
-   * @description
-   * 停止倒计时定时器和红包队列推进定时器，保留当前逻辑剩余秒数用于恢复时重建。
-   * 不重置 redPacketRemainingSeconds 为 0，避免 UI 闪烁。
-   */
-  function pauseCountdown() {
-    stopCountdown(false);
-    clearNextPacketTimer();
   }
 
   async function activateRedPacketFlow(force = false) {
@@ -641,13 +492,8 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
         currentRedPacket: currentRedPacket.value
       });
 
-      // ✅ 强制重启倒计时
-      // 解决回放切换后 currentRedPacketKey 未变化导致倒计时不重启的问题
-      if (force && currentRedPacket.value) {
-        countdownTargetTimestamp = 0;
-        startRedPacketCountdown();
-        console.log('[useLiveRedPacket] 强制重启倒计时完成');
-      }
+      // 强制刷新后无需手动重启倒计时
+      // redPacketLogicRemainingSeconds 是 computed，随数据变化自动更新
     } finally {
       activationInProgress = false;
     }
@@ -1086,9 +932,8 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
         });
       }
 
-      // 恢复倒计时时，UI 展示用的 redPacketRemainingSeconds 可能会在重建目标时间戳前短暂为 0，
-      // 如果直接消费这个值，会把”尚未到点的下一个红包”误判成可自动发放。
-      // 这里统一改为消费业务口径的逻辑剩余时长，避免恢复场景误弹奖励弹窗。
+      // 使用 redPacketLogicRemainingSeconds（业务口径的逻辑剩余时长）
+      // 作为唯一数据源判断发放条件，避免恢复场景误弹奖励弹窗。
       if (!allowPresentation || !packetKey || logicRemainingSeconds > 0 || blocked) {
         // ✅ 节流日志：只在状态变化时输出
         // if (shouldLog || lastLoggedRemainingSeconds <= 0) {
@@ -1139,108 +984,33 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
    * 统一暂停奖励活动（领域动作别名）
    *
    * @description
-   * 与 useCompletionReward 保持接口一致性，
-   * 让 features 层只需调用 pauseActivity 而无需感知内部实现细节。
+   * 无需手动暂停倒计时：redPacketLogicRemainingSeconds 是 computed，
+   * 当观看进度（watchedSeconds）暂停时自动停止递减。
+   * 仅清理下一个红包推进定时器。
    */
   function pauseActivity(): void {
-    pauseCountdown();
-  }
-
-  function resumePausedCountdownIfNeeded(reason: string): void {
-    if (!isTracking.value) {
-      console.log('[useLiveRedPacket] 恢复倒计时跳过：未进入有效计时状态', { reason });
-      if (countdownTargetTimestamp > 0) {
-        pendingResumeReason = reason;
-        console.log('[useLiveRedPacket] 记录延迟恢复请求，等待 isTracking 变为 true', { pendingResumeReason });
-      }
-      return;
-    }
-
-    if (!currentRedPacket.value) {
-      console.log('[useLiveRedPacket] 恢复倒计时跳过：当前无待处理红包', {
-        reason,
-        hasLoaded: hasLoaded.value
-      });
-      return;
-    }
-
-    if (countdownTargetTimestamp > 0 && redPacketRemainingSeconds.value > 0) {
-      console.log('[useLiveRedPacket] 恢复倒计时跳过：倒计时已在运行', {
-        remainingSeconds: redPacketRemainingSeconds.value,
-        reason
-      });
-      return;
-    }
-
-    startRedPacketCountdown();
+    clearNextPacketTimer();
   }
 
   /**
    * 统一恢复奖励活动（领域动作别名）
    *
    * @description
-   * 除初始化兜底外，恢复场景只恢复“暂停态”倒计时，
-   * 不再做强制刷新，避免错误恢复/页面恢复时清空本地已发放标记，
-   * 导致同一红包被重复发放或重复弹窗。
+   * 无需手动恢复倒计时：redPacketLogicRemainingSeconds 是 computed，
+   * 当观看进度（watchedSeconds）恢复时自动继续递减。
+   * 仅处理未加载场景的初始化兜底。
    *
    * @param reason 恢复原因，用于诊断日志
    */
   async function resumeActivity(reason?: string): Promise<void> {
-    const resolvedReason = reason || 'resume-activity';
-
     if (!hasLoaded.value) {
       console.log('[useLiveRedPacket] 恢复时红包列表尚未加载，执行非强制激活', {
-        reason: resolvedReason
+        reason: reason || 'resume-activity'
       });
       await activateRedPacketFlow();
-      return;
     }
-
-    if (!isRedPacketLightweightResume(resolvedReason)) {
-      console.log('[useLiveRedPacket] 非初始化恢复场景，仅恢复暂停态，不强制刷新红包链路', {
-        reason: resolvedReason
-      });
-    }
-
-    resumePausedCountdownIfNeeded(resolvedReason);
+    // redPacketLogicRemainingSeconds 是 computed，无需手动恢复
   }
-
-  // ==================== v3.1.1 新增：isTracking 变化后自动恢复 ====================
-  /**
-   * 延迟恢复请求记录
-   *
-   * @description
-   * 当恢复因 isTracking=false 被跳过时，记录恢复请求。
-   * watcher 监听 isTracking 变化后自动执行恢复。
-   */
-  let pendingResumeReason: string | null = null;
-
-  /**
-   * 监听 isTracking 变化，当它变为 true 时自动恢复延迟的倒计时
-   *
-   * @description
-   * 解决问题 3：小窗口恢复后奖励倒计时不恢复
-   * 场景：页面恢复时 isTracking 暂时为 false（等待播放验证），导致 resumeActivity 跳过恢复
-   * 当播放稳定后 isTracking 变为 true，需要自动恢复倒计时
-   */
-  watch(
-    () => isTracking.value,
-    (tracking, prevTracking) => {
-      // 从 false 变为 true 且有延迟恢复请求
-      if (tracking && !prevTracking && pendingResumeReason) {
-        console.log('[useLiveRedPacket] isTracking 变为 true，执行延迟恢复', {
-          reason: pendingResumeReason
-        });
-
-        // 检查倒计时是否需要启动
-        if (countdownTargetTimestamp > 0 && redPacketRemainingSeconds.value <= 0) {
-          startRedPacketCountdown();
-        }
-
-        pendingResumeReason = null;
-      }
-    }
-  );
 
   return {
     showRedPacketEntry,
@@ -1249,7 +1019,7 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
     isRedPacketLoading,
     redPacketErrorMessage,
     currentRedPacket,
-    redPacketRemainingSeconds,
+    redPacketLogicRemainingSeconds,
     redPacketStatusTitle,
     redPacketStatusText,
     activateRedPacketFlow,
@@ -1258,7 +1028,6 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
     closeRedPacketPopup,
     hideRedPacketPopup,
     setRedPacketPopupVisible,
-    pauseCountdown,
     // ✅ 统一领域动作接口
     pauseActivity,
     resumeActivity
