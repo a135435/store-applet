@@ -8,7 +8,7 @@
  * @description
  * 借鉴 livecore-lite "Effective Watch Session" 设计，统一管理观看时长：
  * - WatchSessionEngine：状态机（IDLE → TRACKING → PAUSED → FINALIZED）
- * - PlayerWatchGate：播放器门禁（复用 playerStore 和 usePlayerRetry）
+ * - PlayerWatchGate：播放器门禁（统一复用 playerStore.playState）
  * - WatchReporter：上报器（区间上报 + 幂等最终上报）
  * - WatchLifecycleOrchestrator：生命周期编排（三阶段恢复门禁）
  *
@@ -34,7 +34,6 @@
  * ```ts
  * const session = useLiveWatchSession({
  *   playerStore,
- *   isRetrying,
  * })
  *
  * session.setup(courseDetail, roomConfig)
@@ -99,11 +98,17 @@ export interface UseLiveWatchSessionOptions {
     error: Ref<PlayerError | null> | ComputedRef<PlayerError | null>;
   };
 
-  /** 是否正在重试（来自 usePlayerRetry） */
-  isRetrying: Ref<boolean> | ComputedRef<boolean>;
-
   /** 页面层注入的统一播放恢复判定 */
   getExternalResumeCheckResult?: ((scene: ResumeCheckScene) => ExternalResumeCheckResult | null | undefined) | null;
+
+  /**
+   * ✅ v2.2.1 新增：首播确认状态（用于 playState watcher 检查）
+   * @description
+   * 防止播放器短暂进入 PLAYING 就触发计时，需要等待首播确认后再启动。
+   * - true: 播放已稳定确认过至少一次
+   * - false: 播放尚未确认，可能处于不稳定状态
+   */
+  hasConfirmedPlaybackOnce?: Ref<boolean> | ComputedRef<boolean>;
 
   /** 调试模式 */
   debug?: boolean;
@@ -120,7 +125,12 @@ export interface UseLiveWatchSessionOptions {
  * 借鉴 livecore-lite "Effective Watch Session" 设计，统一管理观看时长。
  */
 export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
-  const { playerStore, isRetrying, getExternalResumeCheckResult = null, debug = false } = options;
+  const {
+    playerStore,
+    getExternalResumeCheckResult = null,
+    hasConfirmedPlaybackOnce = null,
+    debug = false
+  } = options;
 
   // ============================================
   // 时间校准工具
@@ -153,7 +163,6 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
   let hasMarkedWatched = false;
   let hasPersistedCompletion = false;
   let lastKnownPosition = 0;
-  let isConfirmingLivePlaybackFromTimeUpdate = false;
 
   // tick 定时器 ID
   let tickTimerId: ReturnType<typeof globalTimerRegistry.setInterval> | null = null;
@@ -170,7 +179,6 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
   // 播放器门禁 Gate
   const gate = new PlayerWatchGate({
     playerStore,
-    isRetrying,
     getExternalResumeCheckResult,
     debug
   });
@@ -499,8 +507,8 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
       return;
     }
 
-    // 真直播场景：play 事件可能早于真实出流，不在这里直接启动 TRACKING，
-    // 等待后续 timeupdate 再确认真实播放。
+    // 真直播场景：不再依赖 timeupdate 确认播放。
+    // 统一由页面层的 playableSignal 会话确认 + playState watcher / 恢复编排拉起 TRACKING。
     if (!isPlaybackLikeMode()) {
       return;
     }
@@ -540,25 +548,13 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
    * 播放器时间更新
    *
    * @description
-   * 仅录播/回放模式使用，真直播模式由 Engine 自动计时。
+   * 仅录播/回放模式使用，真直播模式不再消费 timeupdate 作为恢复/确认信号。
    */
   function handleTimeUpdate(currentTime?: number): void {
     if (!courseDetail || !roomConfig || !isMemberRoom()) return;
 
-    // 真直播模式：使用 timeupdate 作为“真实播放已建立”的确认信号。
+    // 真直播模式：m3u8 不再依赖 timeupdate。
     if (!isPlaybackLikeMode()) {
-      if (
-        engine.state !== WatchSessionState.TRACKING
-        && gate.canTrackSignal()
-        && !isConfirmingLivePlaybackFromTimeUpdate
-      ) {
-        isConfirmingLivePlaybackFromTimeUpdate = true
-        void reportInitIfNeeded().finally(() => {
-          orchestrator.onPlayerPlay();
-          markAsWatched();
-          isConfirmingLivePlaybackFromTimeUpdate = false
-        })
-      }
       return;
     }
 
@@ -817,6 +813,76 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
       roomConfig
     };
   }
+
+  // ============================================
+  // v2.2.0 新增：播放状态变化监听
+  // ============================================
+
+  /**
+   * 监听 playState 变化，当播放器进入 PLAYING 状态时自动触发观看计时
+   *
+   * @description
+   * 解决问题：真直播场景下，handlePlay 不直接启动 TRACKING，依赖 timeupdate 确认。
+   * 但如果播放器快速从 loading 进入 playing，timeupdate 可能错过这个时机。
+   * 通过监听 playState 变化，确保播放器进入 PLAYING 状态时能正确触发观看计时。
+   *
+   * ✅ v2.2.1 新增：首播确认检查
+   * 防止播放器短暂进入 PLAYING 就触发计时，需要等待首播确认后再启动。
+   *
+   * 触发条件：
+   * 1. 真直播模式（非录播/回放）
+   * 2. Engine 状态不是 TRACKING
+   * 3. Gate 检查通过（playState === PLAYING）
+   * 4. courseDetail 和 roomConfig 已设置
+   * 5. 是学员房间
+   * 6. ✅ v2.2.1 新增：首播已确认（hasConfirmedPlaybackOnce 为 true 或未配置）
+   */
+  watch(
+    () => playerStore.playState.value,
+    (newState, oldState) => {
+      // 仅在真直播模式下处理
+      if (isPlaybackLikeMode()) return;
+
+      // 仅在进入 PLAYING 状态时触发
+      if (newState !== PlayerStatus.PLAYING) return;
+
+      // 仅在 Engine 未进入 TRACKING 状态时触发
+      if (engine.state === WatchSessionState.TRACKING) return;
+
+      // 检查前置条件
+      if (!courseDetail || !roomConfig || !isMemberRoom()) return;
+
+      // ✅ v2.2.1 新增：首播确认检查
+      // 防止播放器短暂进入 PLAYING 就触发计时（播放可能不稳定）
+      if (hasConfirmedPlaybackOnce && !hasConfirmedPlaybackOnce.value) {
+        if (debug) {
+          console.log('[useLiveWatchSession] playState 变化为 PLAYING，但首播未确认，跳过计时触发', {
+            oldState,
+            newState,
+            engineState: engine.state,
+            hasConfirmedPlaybackOnce: hasConfirmedPlaybackOnce.value
+          });
+        }
+        return;
+      }
+
+      // Gate 检查（canTrackSignal 需要 playState === PLAYING，此时已满足）
+      if (!gate.canTrackSignal()) return;
+
+      console.log('[useLiveWatchSession] playState 变化为 PLAYING，自动触发观看计时', {
+        oldState,
+        newState,
+        engineState: engine.state,
+        hasConfirmedPlaybackOnce: hasConfirmedPlaybackOnce?.value ?? 'N/A'
+      });
+
+      // 触发观看计时
+      void reportInitIfNeeded().finally(() => {
+        orchestrator.onPlayerPlay();
+        markAsWatched();
+      });
+    }
+  );
 
   // ============================================
   // 生命周期钩子

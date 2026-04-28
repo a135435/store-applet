@@ -7,8 +7,7 @@
  *
  * @description
  * 轻量级适配器，复用现有播放器模块的状态和工具：
- * - playerStore.playState：播放状态判断
- * - usePlayerRetry.isRetrying：重试状态判断
+ * - playerStore.playState：统一播放状态判断（含 retrying / buffering）
  * - fatal-error.ts：错误判断工具
  *
  * ## 核心职责
@@ -24,12 +23,9 @@
  * @example
  * ```typescript
  * import { usePlayerStore } from '../player/store'
- * import { usePlayerRetry } from '../player/usePlayerRetry'
- *
  * const playerStore = usePlayerStore()
- * const { isRetrying } = usePlayerRetry()
  *
- * const gate = new PlayerWatchGate({ playerStore, isRetrying })
+ * const gate = new PlayerWatchGate({ playerStore })
  *
  * // 检查可计时信号
  * if (gate.canTrackSignal()) {
@@ -46,7 +42,7 @@
 
 import type { ComputedRef, Ref } from 'vue'
 import type { PlayerError } from '../player/types'
-import { PlayerStatus } from '../player/types'
+import { isPlaybackStateConfirmed, PlayerStatus } from '../player/types'
 import {
   isFatalError,
   isForceReloadError,
@@ -71,10 +67,6 @@ export interface PlayerWatchGateConfig {
     hasError: Ref<boolean> | ComputedRef<boolean>
     error: Ref<PlayerError | null> | ComputedRef<PlayerError | null>
   }
-
-  /** 是否正在重试（来自 usePlayerRetry） */
-  isRetrying: Ref<boolean> | ComputedRef<boolean>
-
   /** 外部统一恢复门禁（可选，由页面层注入统一播放判定） */
   getExternalResumeCheckResult?: ((scene: ResumeCheckScene) => ResumeCheckResult | null | undefined) | null
 
@@ -181,7 +173,6 @@ export class PlayerWatchGate {
   // ============================================
 
   private playerStore: PlayerWatchGateConfig['playerStore']
-  private isRetrying: PlayerWatchGateConfig['isRetrying']
   private getExternalResumeCheckResult: NonNullable<PlayerWatchGateConfig['getExternalResumeCheckResult']> | null
   private debug: boolean
 
@@ -191,7 +182,6 @@ export class PlayerWatchGate {
 
   constructor(config: PlayerWatchGateConfig) {
     this.playerStore = config.playerStore
-    this.isRetrying = config.isRetrying
     this.getExternalResumeCheckResult = config.getExternalResumeCheckResult ?? null
     this.debug = config.debug ?? false
   }
@@ -216,7 +206,7 @@ export class PlayerWatchGate {
    */
   canTrackSignal(): boolean {
     const playState = this.playerStore.playState.value
-    const isRetrying = this.isRetrying.value
+    const isRetrying = playState === PlayerStatus.RETRYING
 
     // 错误态 → 不可计时
     if (playState === PlayerStatus.ERROR) {
@@ -280,7 +270,7 @@ export class PlayerWatchGate {
    */
   async checkCanResume(scene: ResumeCheckScene = 'playback-stable'): Promise<CheckCanResumeResult> {
     const playState = this.playerStore.playState.value
-    const isRetrying = this.isRetrying.value
+    const isRetrying = playState === PlayerStatus.RETRYING
     const externalResumeCheckResult = this.getExternalResumeCheckResult?.(scene)
 
     // 优先使用页面层注入的统一恢复判定。
@@ -318,7 +308,7 @@ export class PlayerWatchGate {
     const hasError = this.playerStore.hasError.value
 
     // 1. 检查播放器状态
-    if (!this.canTrackSignal()) {
+    if (!isPlaybackStateConfirmed(playState)) {
       const reason = this.getPlayStateReason(playState, isRetrying)
 
       if (this.debug) {
@@ -393,6 +383,7 @@ export class PlayerWatchGate {
       [PlayerStatus.LOADING]: '播放器正在加载',
       [PlayerStatus.PAUSED]: '播放器已暂停',
       [PlayerStatus.IDLE]: '播放器未初始化',
+      [PlayerStatus.BUFFERING]: '播放器缓冲中',
     }
 
     return stateMap[playState] ?? `播放器状态不可计时: ${playState}`
@@ -514,7 +505,7 @@ export class PlayerWatchGate {
    * 获取是否在重试中
    */
   getIsRetrying(): boolean {
-    return this.isRetrying.value
+    return this.playerStore.playState.value === PlayerStatus.RETRYING
   }
 
   // ============================================
@@ -537,7 +528,7 @@ export class PlayerWatchGate {
       playState: this.playerStore.playState.value,
       isPlaying: this.playerStore.isPlaying.value,
       hasError: this.playerStore.hasError.value,
-      isRetrying: this.isRetrying.value,
+      isRetrying: this.playerStore.playState.value === PlayerStatus.RETRYING,
       canTrack: this.canTrackSignal(),
       hasExternalResumeCheck: !!this.getExternalResumeCheckResult,
       error: this.playerStore.error.value,

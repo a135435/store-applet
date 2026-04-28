@@ -224,3 +224,107 @@ export interface CreatePlaybackStrategyOptions {
   hasLivePlayback: number;
   mediaSrc: string;
 }
+
+// ============================================
+// v3.0.0 可执行策略接口
+// ============================================
+
+/**
+ * 策略上下文：传递给策略方法的运行时信息
+ */
+export interface StrategyContext {
+  /** 当前播放源 URL */
+  src: string
+  /** 当前播放状态 */
+  playState: string
+  /** 当前重试计数 */
+  retryCount: number
+  /** 最大重试次数 */
+  maxRetry: number
+  /** 是否真机环境 */
+  isRealDevice: boolean
+  /** 执行 probe 探测 */
+  probeSource: (url: string) => Promise<{ ok: boolean; statusCode: number; message: string }>
+  /** 执行 play() */
+  playVideo: () => Promise<void>
+  /** 重建播放器（reload src） */
+  reloadVideo: (src: string) => Promise<void>
+  /** 停止播放器 */
+  stopVideo: () => void
+}
+
+/** waiting 处理结果 */
+export interface WaitingResult {
+  /** 状态迁移目标 */
+  nextState: 'playing' | 'buffering' | 'retrying' | 'failed'
+  /** 是否需要启动观察/恢复定时器 */
+  shouldObserve: boolean
+  /** 原因描述 */
+  reason: string
+}
+
+/** error 处理结果 */
+export interface StrategyErrorResult {
+  /** 错误级别 */
+  level: 'ignore' | 'retry' | 'fatal'
+  /** 状态迁移目标 */
+  nextState: 'playing' | 'retrying' | 'failed'
+  /** 用户消息（fatal 时） */
+  userMessage?: string
+  /** 原因描述 */
+  reason: string
+}
+
+/** 自动重试结果 */
+export interface AutoRetryResult {
+  /** 是否发起重试 */
+  retried: boolean
+  /** 重试方式 */
+  method: 'reload' | 'play' | 'none'
+  /** 当前重试计数 */
+  attempt: number
+  /** 延迟时间（ms） */
+  delayMs: number
+  /** 原因描述 */
+  reason: string
+}
+
+/**
+ * 可执行播放策略接口（v3.0.0）
+ *
+ * 在原有 PlaybackStrategy 基础上新增可执行方法，
+ * 策略自行决定恢复行为，不再依赖外部 HealthMonitor 驱动。
+ */
+export interface ExecutablePlaybackStrategy extends PlaybackStrategy {
+  /**
+   * 处理 waiting 事件
+   * m3u8: 延迟 1s → probe → play → 确认
+   * mp4: 直接 buffering，等 timeupdate 恢复
+   */
+  handleWaiting(ctx: StrategyContext): Promise<WaitingResult>
+
+  /**
+   * 处理 error 事件
+   * @param error - 错误对象
+   */
+  handleError(ctx: StrategyContext, error: { code?: string | number; message?: string; errMsg?: string }): StrategyErrorResult
+
+  /**
+   * 判断信号是否能恢复播放
+   * m3u8: play 信号直接恢复
+   * mp4: timeupdate 连续 3 次恢复
+   */
+  canRecoverFromSignal(signal: PlaybackSignalType, extra?: { streak?: number }): boolean
+
+  /**
+   * 执行自动重试
+   * m3u8: 指数退避 reload
+   * mp4: seek + play
+   */
+  executeAutoRetry(ctx: StrategyContext): Promise<AutoRetryResult>
+
+  /**
+   * 手动重试（用户点击重试按钮）
+   */
+  executeManualRetry(ctx: StrategyContext): Promise<AutoRetryResult>
+}

@@ -81,9 +81,13 @@ export enum PlayerStatus {
   PLAYING = 'playing',
   /** 暂停 */
   PAUSED = 'paused',
+  /** 缓冲中（替代原 healthState.degraded + runtimeState.buffering） */
+  BUFFERING = 'buffering',
+  /** 重试中（替代原 healthState.recovering + runtimeState.retrying） */
+  RETRYING = 'retrying',
   /** 播放结束 */
   ENDED = 'ended',
-  /** 错误 */
+  /** 错误/失败（替代原 healthState.fatal + runtimeState.failed） */
   ERROR = 'error',
 }
 
@@ -92,6 +96,43 @@ export enum PlayerStatus {
  * 兼容旧代码中的 PlayState 类型
  */
 export type PlayState = PlayerStatus
+
+/**
+ * 判断播放状态是否属于"正常播放"范畴
+ * playing / buffering 都属于正常播放（buffering 是暂时的缓冲波动）
+ */
+export function isPlaybackNormalState(state: PlayState): boolean {
+  return state === PlayerStatus.PLAYING || state === PlayerStatus.BUFFERING
+}
+
+/**
+ * 判断播放器是否仍处于“有效播放链路”中。
+ *
+ * @description
+ * 用于恢复流程/播放器链路判定：
+ * - loading：正在建链或重载后等待起播
+ * - playing：稳定播放中
+ * - buffering：播放中短暂卡顿
+ * - retrying：正在静默恢复
+ */
+export function isPlaybackStateActive(state: PlayState): boolean {
+  return state === PlayerStatus.LOADING
+    || state === PlayerStatus.PLAYING
+    || state === PlayerStatus.BUFFERING
+    || state === PlayerStatus.RETRYING
+}
+
+/**
+ * 判断播放器是否处于“业务可认为已恢复/已确认”的状态。
+ *
+ * @description
+ * 用于观看计时、奖励恢复、会话确认等业务判定：
+ * - playing：稳定播放
+ * - buffering：稳定播放后的短暂波动
+ */
+export function isPlaybackStateConfirmed(state: PlayState): boolean {
+  return state === PlayerStatus.PLAYING || state === PlayerStatus.BUFFERING
+}
 
 /**
  * 播放模式类型

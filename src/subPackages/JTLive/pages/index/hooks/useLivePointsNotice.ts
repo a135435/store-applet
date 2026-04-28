@@ -143,6 +143,9 @@ export function useLivePointsNotice(options: UseLivePointsNoticeOptions) {
   const noticeQueue = ref<JTLivePointsNoticeItem[]>([])
   const processedRewardKeys = new Set<string>()
   const processedPointEventKeys = new Set<string>()
+  // 标记完播奖励是否由本会话内完播触发（非页面加载恢复触发）
+  // 仅本会话内实时完播产生的积分通知才入队弹窗
+  let rewardFromSessionCompletion = false
   const {
     setRegisteredTimeout,
     clearRegisteredTimeout,
@@ -204,6 +207,15 @@ export function useLivePointsNotice(options: UseLivePointsNoticeOptions) {
     noticeQueue.value = []
     processedRewardKeys.clear()
     processedPointEventKeys.clear()
+    rewardFromSessionCompletion = false
+  }
+
+  /**
+   * 标记本次完播奖励来源于本会话内实时完播（非页面加载恢复）
+   * 应在 effectiveMediaCompleted 从 false 变 true 时调用
+   */
+  function markRewardFromSessionCompletion() {
+    rewardFromSessionCompletion = true
   }
 
   function dismissPointsNotice() {
@@ -367,6 +379,13 @@ export function useLivePointsNotice(options: UseLivePointsNoticeOptions) {
         return
       }
 
+      // 仅本会话内产生的完播奖励才入队弹出
+      // 非会话触发（页面加载恢复历史进度）仅静默填充数据，不弹窗
+      if (!rewardFromSessionCompletion) {
+        processedRewardKeys.add(rewardKey)
+        return
+      }
+
       processedRewardKeys.add(rewardKey)
 
       const pendingNotices = createNoticeQueue(normalizedRewardData)
@@ -424,5 +443,6 @@ export function useLivePointsNotice(options: UseLivePointsNoticeOptions) {
     hidePointsNotice,
     setPointsNoticeVisible,
     markRewardAsPresented,
+    markRewardFromSessionCompletion,
   }
 }

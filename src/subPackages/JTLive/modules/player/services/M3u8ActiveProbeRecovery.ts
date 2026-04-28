@@ -206,9 +206,8 @@ export class M3u8ActiveProbeRecovery {
 
         if (!probeOk) {
           this.options.onEscalate({
-            mode: this.options.isStreamStartPhase()
-              ? ActiveProbeEscalateModeValues.POLLING_RETRY
-              : ActiveProbeEscalateModeValues.RETRY,
+            // 直播分包已弃用 STREAM_PENDING 轮询，统一升级到自动重试链路。
+            mode: ActiveProbeEscalateModeValues.RETRY,
             trigger,
             reason: this.lastProbeFailureMessage || 'probe-failed'
           });
@@ -237,9 +236,8 @@ export class M3u8ActiveProbeRecovery {
             }
 
             this.options.onEscalate({
-              mode: this.options.isStreamStartPhase()
-                ? ActiveProbeEscalateModeValues.POLLING_RETRY
-                : ActiveProbeEscalateModeValues.RETRY,
+              // 直播分包已弃用 STREAM_PENDING 轮询，统一升级到自动重试链路。
+              mode: ActiveProbeEscalateModeValues.RETRY,
               trigger,
               reason: 'probe-recovery-timeout'
             });

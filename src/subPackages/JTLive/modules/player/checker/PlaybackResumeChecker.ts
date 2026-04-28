@@ -26,6 +26,7 @@ import type {
 } from './types'
 
 import type { PlaybackStrategyKind } from '../strategies/types'
+import { PlayerStatus, isPlaybackStateActive, isPlaybackStateConfirmed } from '../types'
 
 // ============================================
 // 常量定义
@@ -240,7 +241,13 @@ export class PlaybackResumeChecker {
    * m3u8 策略稳定播放判断
    *
    * @description
-   * m3u8 真直播策略下 timeupdate 被 IGNORE，仅依赖 playableSignal（play 事件）。
+   * v3.0.0 重构：m3u8 策略直接依赖状态流转，不依赖信号时间窗口。
+   * 策略设计明确 progress/timeupdate 不可靠，仅依赖 play/pause/waiting/error 可靠事件。
+   *
+   * 判断逻辑：
+   * - 只依赖统一 playState
+   * - 恢复链路认为 loading/playing/buffering/retrying 仍处于可恢复播放链路
+   * - 业务确认认为 playing/buffering 才属于已恢复正常播放
    */
   private checkM3u8Stable(
     playState: string,
@@ -248,32 +255,25 @@ export class PlaybackResumeChecker {
     playableWindow: number,
     detail: ResumeCheckDetail
   ): { isStable: boolean; code: ResumeCheckCode; reason: string; detail?: ResumeCheckDetail } {
-    // playState 必须是 PLAYING 或 LOADING
-    if (playState !== 'playing' && playState !== 'loading') {
+    const healthState = this.deps.getHealthState()
+    const normalizedPlayState = playState as PlayerStatus
+
+    if (!isPlaybackStateActive(normalizedPlayState)) {
       return {
         isStable: false,
         code: 'player-not-playing',
-        reason: 'm3u8策略：播放器未处于播放/加载状态',
-        detail
+        reason: 'm3u8策略：播放器未处于有效播放链路中',
+        detail: { ...detail, healthState }
       }
     }
 
-    // playableSignal 必须在窗口内
-    if (lastPlayableAge > playableWindow) {
-      return {
-        isStable: false,
-        code: 'signal-expired',
-        reason: `m3u8策略：play信号过期（${lastPlayableAge}ms > ${playableWindow}ms）`,
-        detail
-      }
-    }
-
-    // 通过
     return {
       isStable: true,
       code: 'ok',
-      reason: 'm3u8策略：play信号活跃',
-      detail
+      reason: isPlaybackStateConfirmed(normalizedPlayState)
+        ? 'm3u8策略：playState=playing/buffering'
+        : 'm3u8策略：playState 仍处于 loading/retrying 恢复链路',
+      detail: { ...detail, healthState }
     }
   }
 

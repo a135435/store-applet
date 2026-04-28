@@ -59,6 +59,7 @@
         :show-refresh-button="showPlayerRefreshButton"
         :is-actually-playing="isActuallyPlaying"
         :has-video-frame="hasVideoFrame"
+        :has-playback-history="hasConfirmedPlaybackOnce"
         @refresh="handleRefreshPlayer" />
 
       <!-- 状态视图覆盖层（结束/未开始/无权限等） -->
@@ -247,6 +248,7 @@ const {
   // ✅ v2.0.0 新增：播放状态感知
   isActuallyPlaying,
   hasVideoFrame,
+  hasConfirmedPlaybackOnce,
   handlePlay: onPlayerPlay,
   handlePause: onPlayerPause,
   handleWaiting: onPlayerWaiting,

@@ -44,9 +44,12 @@ import {
   HEALTH_WATCHDOG_MS,
   PLAYBACK_SIGNAL_GRACE_MS,
   MAX_DEGRADED_RECOVERY_DEFERRALS,
-  HEALTHY_STABLE_RESET_MS,
   VIDEO_STALLED_TIMEOUT_MS,
   PLAYBACK_CONFIRM_WINDOW_MS,
+  // 新常量（Demo 对齐）
+  MAX_AUTO_RETRY,
+  RETRY_DELAYS_MS,
+  STALL_CONFIRM_MS,
   STREAM_PENDING_RECOVERY_DELAY_MS,
 } from './playerConstants'
 
@@ -214,6 +217,10 @@ export class PlayerHealthMonitor {
   /** 当前静默重试上下文 */
   private activeSilentRetry: Omit<SilentRetrySnapshot, 'elapsedMs'> | null = null
 
+  // ✅ v2.1.7 新增：恢复期 play 信号追踪
+  /** RECOVERING 期间是否收到过 play 信号（用于恢复确认） */
+  private receivedPlaySignalInRecovery = false
+
   // ✅ v2.0.0 新增：画面停滞追踪
   /** 上次 timeupdate 的播放时间（用于检测画面停滞） */
   private lastCurrentTime = -1
@@ -266,9 +273,16 @@ export class PlayerHealthMonitor {
     }
 
     const current = this.state.value
-    // ✅ v2.1.5 新增：策略感知恢复
     const strategy = this.callbacks.getStrategyKind?.()
     const isM3u8Live = strategy === 'mp-live-m3u8'
+
+    // ✅ m3u8 策略：play 信号是 GOLD（对齐 Demo）
+    // 从任何非 IDLE 状态直接恢复到 HEALTHY，无条件清除所有恢复定时器
+    if (isM3u8Live && signal === 'play' && current !== HealthState.IDLE) {
+      console.log(`[HealthMonitor] m3u8 GOLD play信号: ${current} → HEALTHY`)
+      this.transitionTo(HealthState.HEALTHY)
+      return
+    }
 
     switch (current) {
       case HealthState.IDLE:
@@ -276,88 +290,47 @@ export class PlayerHealthMonitor {
         break
 
       case HealthState.DEGRADED:
+        // mp4 策略：保持原有 timeupdate 连续信号恢复
+        if (signal === 'timeupdate' && this.canRecoverByTimeupdate()) {
+          console.log(`[HealthMonitor] DEGRADED 恢复: mp4策略 timeupdate连续信号`)
+          this.transitionTo(HealthState.HEALTHY)
+        }
+        break
+
       case HealthState.RECOVERING:
-        // ✅ v2.1.5 重构：策略感知恢复
-        if (isM3u8Live) {
-          // m3u8 策略：play 信号 + 宽窗口活跃判定（单次即可恢复）
-          // 理由：timeupdate 被 IGNORE，play 是唯一可靠信号
-          if (signal === 'play' && this.isPlaybackActive(PLAYBACK_CONFIRM_WINDOW_MS)) {
-            console.log(`[HealthMonitor] ${current} 恢复: m3u8策略 play信号 + 活跃判定`)
-            this.transitionTo(HealthState.HEALTHY)
-          }
-        } else {
-          // mp4 策略：保持原有 timeupdate 连续信号恢复
-          if (signal === 'timeupdate' && this.canRecoverByTimeupdate()) {
-            console.log(`[HealthMonitor] ${current} 恢复: mp4策略 timeupdate连续信号`)
-            this.transitionTo(HealthState.HEALTHY)
-          }
+        // mp4 策略：解除恢复确认等待
+        if (signal === 'timeupdate' && this.canRecoverByTimeupdate()) {
+          console.log('[HealthMonitor] RECOVERING 恢复: mp4策略 timeupdate连续信号')
+          this.resolveRecoveryWait()
         }
         break
 
       case HealthState.STREAM_PENDING:
-        // ✅ v2.1.3 改进：进一步放宽 STREAM_PENDING 恢复条件
-        // 真机 m3u8 直播场景下，首帧信号可能不稳定，需要更宽松的恢复条件
-
-        // 方案 A：timeupdate 连续信号恢复（mp4 策略）
         if (signal === 'timeupdate' && this.canRecoverByTimeupdate()) {
           this.transitionTo(HealthState.HEALTHY)
           break
         }
-
-        // 方案 A2：play 信号恢复（m3u8 策略）
-        if (isM3u8Live && signal === 'play' && this.isPlaybackActive(PLAYBACK_CONFIRM_WINDOW_MS)) {
-          console.log('[HealthMonitor] STREAM_PENDING 恢复: m3u8策略 play信号 + 活跃判定')
+        if ((signal === 'play' || signal === 'canplay' || signal === 'loadedmetadata')
+          && this.isPlaybackActive(PLAYBACK_CONFIRM_WINDOW_MS)) {
+          console.log('[HealthMonitor] STREAM_PENDING 恢复: 收到', signal, '信号 + 活跃判定')
           this.transitionTo(HealthState.HEALTHY)
           break
-        }
-
-        // 方案 B：play/canplay/loadedmetadata + 宽窗口活跃判定（通用兜底）
-        if (
-          (signal === 'play' || signal === 'canplay' || signal === 'loadedmetadata')
-          && this.isPlaybackActive(PLAYBACK_CONFIRM_WINDOW_MS)
-        ) {
-          console.log('[HealthMonitor] STREAM_PENDING 恢复: 收到', signal, '信号 + 宽窗口活跃判定')
-          this.transitionTo(HealthState.HEALTHY)
-          break
-        }
-
-        // 方案 C - 信号触发 + 延迟确认
-        // 场景：play 信号触发但 isPlaybackActive 暂不满足，延迟检查恢复
-        if (signal === 'play' || signal === 'canplay') {
-          this.scheduleStreamPendingRecoveryConfirm(signal)
         }
         break
 
       case HealthState.VIDEO_STALLED:
-        // ✅ v2.1.5 重构：策略感知恢复
-        if (isM3u8Live) {
-          if (signal === 'play' && this.isPlaybackActive(PLAYBACK_CONFIRM_WINDOW_MS)) {
-            console.log('[HealthMonitor] VIDEO_STALLED 恢复: m3u8策略 play信号')
-            this.transitionTo(HealthState.HEALTHY)
-          }
-        } else {
-          if (signal === 'timeupdate' && this.canRecoverByTimeupdate()) {
-            this.transitionTo(HealthState.HEALTHY)
-          }
+        if (signal === 'timeupdate' && this.canRecoverByTimeupdate()) {
+          this.transitionTo(HealthState.HEALTHY)
         }
         break
 
       case HealthState.HEALTHY:
-        // 重置健康哨兵（滑动窗口）
         this.restartWatchdog()
         break
 
       case HealthState.FATAL:
-        // ✅ v2.1.5 重构：策略感知恢复
-        if (isM3u8Live) {
-          if (signal === 'play' && this.isPlaybackActive(PLAYBACK_CONFIRM_WINDOW_MS)) {
-            console.log('[HealthMonitor] FATAL 恢复: m3u8策略 play信号')
-            this.transitionTo(HealthState.HEALTHY)
-          }
-        } else {
-          if (signal === 'timeupdate' && this.canRecoverByTimeupdate()) {
-            this.transitionTo(HealthState.HEALTHY)
-          }
+        if (signal === 'timeupdate' && this.canRecoverByTimeupdate()) {
+          this.transitionTo(HealthState.HEALTHY)
         }
         break
     }
@@ -372,8 +345,28 @@ export class PlayerHealthMonitor {
    */
   onWaiting(): void {
     if (this.isDestroyed) return
-    if (this.state.value === HealthState.HEALTHY) {
-      this.transitionTo(HealthState.DEGRADED)
+    const current = this.state.value
+
+    if (current === HealthState.IDLE) {
+      console.log('[HealthMonitor] IDLE 状态忽略 waiting 信号，等待首次 play 信号初始化')
+      return
+    }
+
+    const strategy = this.callbacks.getStrategyKind?.()
+    const isM3u8Live = strategy === 'mp-live-m3u8'
+
+    if (isM3u8Live) {
+      // m3u8 策略：HEALTHY → RECOVERING 直接（对齐 Demo，跳过 DEGRADED 8s 观察）
+      if (current === HealthState.HEALTHY) {
+        console.log('[HealthMonitor] m3u8 waiting: HEALTHY → RECOVERING（跳过 DEGRADED）')
+        this.transitionTo(HealthState.RECOVERING)
+      }
+      // RECOVERING/FATAL 等状态下的 waiting 不做处理（play GOLD 信号负责恢复）
+    } else {
+      // mp4 策略：保持原有 DEGRADED 观察
+      if (current === HealthState.HEALTHY) {
+        this.transitionTo(HealthState.DEGRADED)
+      }
     }
   }
 
@@ -421,11 +414,44 @@ export class PlayerHealthMonitor {
    */
   private scheduleVideoStalledTimeout(): void {
     this.clearVideoStalledTimer()
-    this.videoStalledTimer = setTimeout(() => {
+    this.videoStalledTimer = setTimeout(async () => {
       if (this.state.value === HealthState.HEALTHY && this.videoStalledStartTime > 0) {
-        // 停滞超时：进入 VIDEO_STALLED 状态
-        console.warn('[HealthMonitor] 画面停滞超时，进入 VIDEO_STALLED 状态')
-        this.transitionTo(HealthState.VIDEO_STALLED)
+        const strategy = this.callbacks.getStrategyKind?.()
+        const shouldProbeBeforeRecovering =
+          strategy === 'mp-live-m3u8' && !!this.callbacks.probeSourceForRecovery
+
+        // 对齐 M3u8PlayerDemo：
+        // 真直播 m3u8 出现“疑似异常”时，先做一次主动探测判断是否真异常。
+        // - probe 成功：说明流当前仍可达，优先判为瞬态/假异常，忽略本轮恢复；
+        // - probe 失败：再进入统一恢复链路。
+        if (shouldProbeBeforeRecovering) {
+          try {
+            const probeOk = await this.callbacks.probeSourceForRecovery?.()
+            if (this.isDestroyed) return
+            if (this.state.value !== HealthState.HEALTHY || this.videoStalledStartTime <= 0) {
+              return
+            }
+
+            if (probeOk) {
+              console.log('[HealthMonitor] 画面停滞超时前置探测成功，判定为非真异常，忽略本轮恢复')
+              return
+            }
+
+            console.warn('[HealthMonitor] 画面停滞超时前置探测失败，判定为真异常，进入 RECOVERING')
+          }
+          catch (error) {
+            console.warn('[HealthMonitor] 画面停滞前置探测异常，按真异常处理:', error)
+            if (this.isDestroyed) return
+            if (this.state.value !== HealthState.HEALTHY || this.videoStalledStartTime <= 0) {
+              return
+            }
+          }
+        }
+
+        // 停滞超时：直接进入 RECOVERING。
+        // 对齐 Demo：video stalled 只是进入恢复链路的原因，而不是独立业务状态。
+        console.warn('[HealthMonitor] 画面停滞超时，进入 RECOVERING 自动恢复链路')
+        this.transitionTo(HealthState.RECOVERING)
       }
     }, VIDEO_STALLED_TIMEOUT_MS)
   }
@@ -480,52 +506,29 @@ export class PlayerHealthMonitor {
    * 错误事件入口
    *
    * @description
-   * 根据错误策略决定状态转换：
-   * - IGNORE → DEGRADED（启动观察期）
+   * 根据错误策略决定状态转换（简化版，对齐 Demo 三级分类）：
+   * - IGNORE → 不触发状态转换
    * - RETRY → RECOVERING（自动重试）
-   * - POLLING_RETRY → STREAM_PENDING（轮询等待）
-   * - FORCE_RELOAD / FATAL → FATAL（致命弹层）
+   * - FATAL → FATAL（致命弹层）
    */
-  onError(strategy: string, isStreamStartPhase: boolean): void {
+  onError(strategy: string, _isStreamStartPhase?: boolean): void {
     if (this.isDestroyed) return
 
     switch (strategy) {
       case 'ignore':
-        // IGNORE 错误：完全静默忽略，不触发任何状态转换
-        // IGNORE 策略用于已知的无害错误（如 bufferStalledError、网络瞬断恢复后的重复上报），
-        // 这些错误不应污染健康状态机，避免 HEALTHY → DEGRADED 的误转换。
+        // IGNORE 错误：完全静默，不触发状态转换（对齐 Demo）
         return
 
       case 'retry':
         // 可重试错误：进入恢复
-        // 允许在 FATAL 之后被更精确的可恢复分类纠正，避免：
-        // watchdog 先把状态推进到 FATAL，随后播放器再上报“其实是流未就绪/可重试”的错误时被永久拦截。
-        // 但一旦致命错误弹层已经真正对用户可见，就不应再被后台错误重新拉回恢复态，
-        // 否则会出现“弹层先消失，随后又重新出现”的闪烁问题。
         if (this.state.value === HealthState.FATAL && this.fatalOverlayVisible) {
           return
         }
-        if (isStreamStartPhase) {
-          this.transitionTo(HealthState.STREAM_PENDING)
-        } else {
-          this.transitionTo(HealthState.RECOVERING)
-        }
+        this.transitionTo(HealthState.RECOVERING)
         break
 
-      case 'polling_retry':
-        // 推流未就绪：进入轮询等待
-        // 允许覆盖当前 FATAL，避免“先 watchdog 升级 fatal，后收到 manifestLoadError/polling_retry”
-        // 时仍停留在 fatal，导致日志与真实策略不一致。
-        // 但如果致命错误弹层已经展示，说明本轮静默恢复已结束，不应被新的后台错误重新打断。
-        if (this.state.value === HealthState.FATAL && this.fatalOverlayVisible) {
-          return
-        }
-        this.transitionTo(HealthState.STREAM_PENDING)
-        break
-
-      case 'force_reload':
       case 'fatal':
-        // 致命/强制刷新：直接弹层
+        // 致命错误：直接弹层
         if (this.state.value === HealthState.FATAL) {
           return
         }
@@ -558,11 +561,22 @@ export class PlayerHealthMonitor {
     if (this.isDestroyed) return
 
     const current = this.state.value
+
+    // ✅ IDLE 状态直接转 HEALTHY，与 onPlaybackSignal 保持一致
+    // 解决 m3u8 策略 syncHealthMonitor=false 导致播放信号不传递的死锁：
+    // - m3u8 策略所有信号 syncHealthMonitor=false → HealthMonitor 收不到 onPlaybackSignal
+    // - init session active-fallback → 调用 onSessionConfirmed
+    // - 如果 IDLE 也要 isPlaybackConfirmed，而 isPlaybackConfirmed 要求 hasConfirmedPlaybackOnce=true
+    // - 但 hasConfirmedPlaybackOnce 只能由 markPlaybackConfirmed 设置 → 死锁
+    if (current === HealthState.IDLE) {
+      this.transitionTo(HealthState.HEALTHY)
+      return
+    }
+
     const isActive = this.isPlaybackConfirmed(RECOVERY_ACTIVE_MS)
     if (!isActive) return
 
     switch (current) {
-      case HealthState.IDLE:
       case HealthState.DEGRADED:
       case HealthState.RECOVERING:
       case HealthState.STREAM_PENDING:
@@ -640,6 +654,7 @@ export class PlayerHealthMonitor {
    * 替代原 resetAllRecoveryState()，8 个调用点统一委托此方法。
    */
   reset(): void {
+    this.receivedPlaySignalInRecovery = false
     this.transitionTo(HealthState.IDLE)
   }
 
@@ -759,11 +774,19 @@ export class PlayerHealthMonitor {
 
   private onEnterHealthy(_fromState: HealthState): void {
     this.degradedRecoveryDeferralCount = 0
+    this.receivedPlaySignalInRecovery = false
+    // ✅ v2.1.8 修复：立即重置重试计数，而非延迟重置
+    // 旧逻辑：从 RECOVERING/FATAL 恢复时保留计数，等 15 秒稳定后才重置。
+    // 问题：HEALTHY → DEGRADED 在 15 秒内发生时，healthyStableTimer 被清除，
+    //       导致 recoveryRetryCount 永远不重置，后续重试从残余计数继续，
+    //       可能跳过有效重试直接进入 FATAL。
+    // 修复：参考 Demo 设计，恢复即代表新一轮，立即重置计数。
+    this.recoveryRetryCount = 0
+    this.clearHealthyStableTimer()
     this.streamPendingRetryCount = 0
     this.streamPendingInterval = STREAM_PENDING_INTERVAL_MS
     this.fatalOverlayVisible = false
     this.reportSilentRetrySuccess(_fromState)
-    this.scheduleHealthyBudgetReset(_fromState)
     // 启动健康哨兵（滑动窗口）
     this.restartWatchdog()
 
@@ -819,6 +842,7 @@ export class PlayerHealthMonitor {
 
   private onEnterRecovering(): void {
     this.degradedRecoveryDeferralCount = 0
+    this.receivedPlaySignalInRecovery = false
     this.startSilentRetry('recovering', RECOVERY_RETRY_MAX, undefined, this.recoveryRetryCount)
     this.callbacks.onShowRecovery()
     this.scheduleNextRecoveryRetry()
@@ -867,44 +891,60 @@ export class PlayerHealthMonitor {
   // ============================================
 
   private scheduleNextRecoveryRetry(): void {
-    if (this.recoveryRetryCount >= RECOVERY_RETRY_MAX) {
+    // 检测是否为 m3u8 策略
+    const strategy = this.callbacks.getStrategyKind?.()
+    const isM3u8Live = strategy === 'mp-live-m3u8'
+    const maxRetry = isM3u8Live ? MAX_AUTO_RETRY : RECOVERY_RETRY_MAX
+
+    if (this.recoveryRetryCount >= maxRetry) {
       if (this.state.value === HealthState.RECOVERING) {
-        // RECOVERING 重试用尽 → 升级为 FATAL，交由 FATAL 阶段决定最终展示
         console.warn('[HealthMonitor] RECOVERING 重试耗尽，升级 FATAL')
         this.transitionTo(HealthState.FATAL)
         return
       }
-      // FATAL 重试用尽 → 此时才真正展示错误弹层，等待用户手动刷新
+      // FATAL 重试用尽 → 展示错误弹层
       console.warn('[HealthMonitor] 自动静默重试已达上限，展示错误弹层等待用户操作')
       this.callbacks.onSilentRetryExhausted?.(this.getSilentRetrySnapshot())
       this.revealFatalOverlay()
       return
     }
 
+    // m3u8：指数退避 2/4/8s；其他：固定间隔
+    const delayMs = isM3u8Live
+      ? RETRY_DELAYS_MS[Math.min(this.recoveryRetryCount, RETRY_DELAYS_MS.length - 1)]
+      : RECOVERY_RETRY_INTERVAL_MS
+
+    // m3u8：确认窗口使用 STALL_CONFIRM_MS（3s）；其他：RECOVERY_CONFIRM_MS（2s）
+    const confirmMs = isM3u8Live ? STALL_CONFIRM_MS : RECOVERY_CONFIRM_MS
+
     this.recoveryScheduleTimer = globalTimerRegistry.setTimeout(
       TimerNamespace.PLAYER,
       async () => {
         this.recoveryScheduleTimer = null
         if (this.isDestroyed) return
-        // 状态已变化则中止
         const currentState = this.state.value
-        if (currentState !== HealthState.RECOVERING && currentState !== HealthState.FATAL) return
+        if (
+          currentState !== HealthState.RECOVERING
+          && currentState !== HealthState.FATAL
+          && currentState !== HealthState.VIDEO_STALLED
+        ) return
 
         this.recoveryRetryCount++
         if (this.activeSilentRetry) {
           this.activeSilentRetry.attempt = this.recoveryRetryCount
         }
         this.callbacks.onSilentRetryAttempt?.(this.getSilentRetrySnapshot())
-        console.log(`[HealthMonitor] 自动静默重试 (${this.recoveryRetryCount}/${RECOVERY_RETRY_MAX})`)
+        console.log(`[HealthMonitor] 自动静默重试 (${this.recoveryRetryCount}/${maxRetry})，delay=${delayMs}ms`)
 
         try {
           await this.callbacks.onRetryPlay()
 
-          // onRetryPlay 期间状态可能已被新的播放信号改写为 HEALTHY/IDLE。
-          // 旧的静默重试回调此时必须直接退出，避免恢复成功后继续挂 recoveryConfirmTimer
-          // 或安排下一轮重试，造成“已恢复后仍继续 _retry 请求”的残留竞态。
           const stateAfterRetryInvoke = this.state.value
-          if (stateAfterRetryInvoke !== HealthState.RECOVERING && stateAfterRetryInvoke !== HealthState.FATAL) {
+          if (
+            stateAfterRetryInvoke !== HealthState.RECOVERING
+            && stateAfterRetryInvoke !== HealthState.FATAL
+            && stateAfterRetryInvoke !== HealthState.VIDEO_STALLED
+          ) {
             return
           }
 
@@ -914,36 +954,44 @@ export class PlayerHealthMonitor {
             this.recoveryConfirmTimer = globalTimerRegistry.setTimeout(
               TimerNamespace.PLAYER,
               () => { this.recoveryConfirmTimer = null; this.recoveryWaitResolve = null; resolve() },
-              RECOVERY_CONFIRM_MS,
+              confirmMs,
               'HealthMonitor-RecoveryConfirm',
             )
           })
 
           if (this.isDestroyed) return
 
-          // 可能是 exitState(clearRecoveryTimers) 主动 resolve 了上面的等待。
-          // 若此时状态已经离开 RECOVERING/FATAL，说明新一轮播放事实已经接管，
-          // 旧回调不能再继续调度后续重试。
           const stateAfterConfirmWait = this.state.value
-          if (stateAfterConfirmWait !== HealthState.RECOVERING && stateAfterConfirmWait !== HealthState.FATAL) {
+          if (
+            stateAfterConfirmWait !== HealthState.RECOVERING
+            && stateAfterConfirmWait !== HealthState.FATAL
+            && stateAfterConfirmWait !== HealthState.VIDEO_STALLED
+          ) {
             return
           }
 
-          // 确认是否真正恢复
-          if (this.isPlaybackConfirmed(RECOVERY_ACTIVE_MS)) {
-            this.transitionTo(HealthState.HEALTHY)
-            return
+          // m3u8 策略：play GOLD 信号已在 onPlaybackSignal 中直接转 HEALTHY，
+          // 此处只需检查是否已恢复（GOLD 信号会清除所有恢复定时器并转 HEALTHY）
+          if (isM3u8Live) {
+            // m3u8 play GOLD 已在 onPlaybackSignal 处理，到这里说明未收到 play 信号
+            console.log(`[HealthMonitor] m3u8 重试后 ${confirmMs}ms 未收到 play 信号，继续下一轮`)
+            this.scheduleNextRecoveryRetry()
+          } else {
+            // mp4 策略：使用 timeupdate 连续信号确认恢复
+            if (this.receivedPlaySignalInRecovery) {
+              console.log('[HealthMonitor] 恢复确认通过：play 信号后无 waiting 事件')
+              this.transitionTo(HealthState.HEALTHY)
+              return
+            }
+            this.scheduleNextRecoveryRetry()
           }
-
-          // 未恢复，继续下一次
-          this.scheduleNextRecoveryRetry()
         }
         catch (err) {
-          console.warn(`[HealthMonitor] 重试 play() 失败 (${this.recoveryRetryCount}/${RECOVERY_RETRY_MAX}):`, err)
+          console.warn(`[HealthMonitor] 重试 play() 失败 (${this.recoveryRetryCount}/${maxRetry}):`, err)
           this.scheduleNextRecoveryRetry()
         }
       },
-      RECOVERY_RETRY_INTERVAL_MS,
+      delayMs,
       'HealthMonitor-RecoverySchedule',
     )
   }
@@ -1004,32 +1052,31 @@ export class PlayerHealthMonitor {
   // HEALTHY：健康哨兵（滑动窗口）
   // ============================================
 
+  private shouldEnableWatchdog(): boolean {
+    const strategy = this.callbacks.getStrategyKind?.()
+    // 直播分包 m3u8 已有 waiting / pause / error + 主动探测 恢复链路，
+    // 不再需要额外的“无信号 watchdog”降级，否则容易与会话确认成功后的 loading 态冲突并误伤。
+    return strategy !== 'mp-live-m3u8'
+  }
+
   private restartWatchdog(): void {
     this.clearWatchdog()
+    if (!this.shouldEnableWatchdog()) {
+      console.log('[HealthMonitor] m3u8策略跳过健康哨兵：改由主动探测与可靠事件驱动恢复')
+      return
+    }
+
     // ✅ 版本号机制：每次重启增加版本号，用于阻止已入事件队列的旧回调执行。
-    // 原因：clearTimeout 只能阻止未触发的定时器，无法阻止已入事件队列的回调。
-    // 竞态场景：
-    // 1. 旧 watchdog 定时器到期，回调已入队列但尚未执行
-    // 2. timeupdate 信号到达 → restartWatchdog() 清除旧定时器，设置新定时器
-    // 3. 事件循环执行队列中的旧回调 → 误判"无播放信号"
-    // 解决：回调执行时检查版本号是否匹配当前版本，不匹配则跳过。
     const currentVersion = ++this.watchdogVersion
 
-    // ✅ 关键修复：watchdog 定时器延迟必须 >= isPlaybackActive 检查窗口
-    // 否则会出现"定时器触发时信号窗口还没过期，但因为 playState 变成 ERROR 而判定 inactive"的问题。
-    //
-    // m3u8 直播场景下：
-    // - isPlaybackActive(6000) 实际检查窗口 = 6000 + grace(3000) = 9000ms
-    // - 如果 watchdog 定时器只有 6000ms，会在信号窗口过期前触发
-    // - 此时如果 playState = ERROR（因为网络错误），isActive 会返回 false
-    // - 导致误判"无播放信号"进入 DEGRADED
-    //
-    // 解决方案：使用 callbacks.getWatchdogDelay 获取完整的延迟时间（含 grace）
-    // 若外部未提供，使用默认值：基础窗口 + 确认窗口 + grace
+    // ✅ v3.0.0 重构：watchdog 统一复用外部 isPlaybackActive callback
+    // mp4 / 其他策略继续依赖 timeupdate / currentTime 推进；
+    // m3u8 已在 shouldEnableWatchdog() 中禁用。
     const watchdogDelayMs = this.callbacks.getWatchdogDelay?.()
       ?? HEALTH_WATCHDOG_MS + RECOVERY_ACTIVE_MS + PLAYBACK_SIGNAL_GRACE_MS
 
-    // 检查窗口使用基础值，由 callbacks.isPlaybackActive 内部决定是否加 grace
+    // 非 m3u8 策略，检查窗口使用基础值（依赖 timeupdate 信号窗口）
+    const strategy = this.callbacks.getStrategyKind?.()
     const watchdogCheckWindowMs = HEALTH_WATCHDOG_MS + RECOVERY_ACTIVE_MS
 
     this.watchdogTimer = globalTimerRegistry.setTimeout(
@@ -1046,9 +1093,9 @@ export class PlayerHealthMonitor {
         }
         if (this.state.value !== HealthState.HEALTHY) return
 
-        // 哨兵触发：检查是否有近期信号
-        // 窗口由 callbacks.isPlaybackActive 决定，在 m3u8 直播场景会额外加 grace
-        if (this.isPlaybackActive(watchdogCheckWindowMs)) {
+        const isActive = this.isPlaybackActive(watchdogCheckWindowMs)
+
+        if (isActive) {
           // 仍在活跃，重启哨兵
           this.restartWatchdog()
           return
@@ -1102,30 +1149,14 @@ export class PlayerHealthMonitor {
     this.clearVideoStalledTimer() // ✅ v2.0.0 新增
   }
 
-  private scheduleHealthyBudgetReset(fromState: HealthState): void {
+  /**
+   * @deprecated v2.1.8 已弃用。恢复计数现在在 onEnterHealthy 中立即重置。
+   * 保留方法体供未来可能的重试预算策略参考。
+   */
+  private scheduleHealthyBudgetReset(_fromState: HealthState): void {
     this.clearHealthyStableTimer()
-
-    // 初始进入健康态、手动刷新后重建成功、或推流等待成功恢复时，直接清空重试预算。
-    if (
-      fromState === HealthState.IDLE
-      || fromState === HealthState.STREAM_PENDING
-    ) {
-      this.recoveryRetryCount = 0
-      return
-    }
-
-    // 从 RECOVERING / FATAL / DEGRADED 短暂恢复到健康态时，先保留累计重试次数。
-    // 只有真正稳定一段时间后才重置，避免 “recovering → healthy → degraded” 循环中永远不弹错。
-    this.healthyStableTimer = globalTimerRegistry.setTimeout(
-      TimerNamespace.PLAYER,
-      () => {
-        this.healthyStableTimer = null
-        if (this.isDestroyed || this.state.value !== HealthState.HEALTHY) return
-        this.recoveryRetryCount = 0
-      },
-      HEALTHY_STABLE_RESET_MS,
-      'HealthMonitor-HealthyStableReset',
-    )
+    // 已在 onEnterHealthy 中直接重置 recoveryRetryCount = 0
+    return
   }
 
   private revealFatalOverlay(): void {
@@ -1189,6 +1220,25 @@ export class PlayerHealthMonitor {
     if (this.degradedObserveTimer) {
       globalTimerRegistry.clearTimeout(this.degradedObserveTimer)
       this.degradedObserveTimer = null
+    }
+  }
+
+  /**
+   * ✅ v2.1.7 新增：解除恢复确认等待
+   *
+   * 在 RECOVERING 状态下，play 信号不直接跳 HEALTHY，
+   * 而是解除 recoveryConfirmTimer 等待，让 scheduleNextRecoveryRetry
+   * 中的恢复确认做最终验证。
+   */
+  private resolveRecoveryWait(): void {
+    this.receivedPlaySignalInRecovery = true
+    if (this.recoveryConfirmTimer) {
+      globalTimerRegistry.clearTimeout(this.recoveryConfirmTimer)
+      this.recoveryConfirmTimer = null
+    }
+    if (this.recoveryWaitResolve) {
+      this.recoveryWaitResolve()
+      this.recoveryWaitResolve = null
     }
   }
 

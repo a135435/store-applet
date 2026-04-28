@@ -15,14 +15,14 @@
   <!-- visible=false 时立即隐藏，避免 mode 变化导致内容先切换 -->
   <view v-if="shouldDisplay" class="player-error-overlay">
     <view class="error-content">
-      <!-- 推流未就绪：等待提示 -->
-      <template v-if="mode === 'stream_pending'">
+      <!-- 初始化未成功：等待提示 -->
+      <template v-if="mode === 'stream_pending' || !hasPlaybackHistory">
         <view class="error-text">
           等待直播流准备就绪...
         </view>
       </template>
 
-      <!-- 播放错误：刷新按钮 -->
+      <!-- 播放过程中出错 -->
       <template v-else>
         <view class="error-text">
           直播回放正在生成中
@@ -60,6 +60,8 @@ interface PlayerErrorOverlayProps {
   isActuallyPlaying?: boolean
   /** ✅ 画面是否已显示 */
   hasVideoFrame?: boolean
+  /** ✅ 是否曾经成功播放过（区分初始化失败和播放中断） */
+  hasPlaybackHistory?: boolean
 }
 
 const props = withDefaults(defineProps<PlayerErrorOverlayProps>(), {
@@ -70,6 +72,7 @@ const props = withDefaults(defineProps<PlayerErrorOverlayProps>(), {
   showRefreshButton: true,
   isActuallyPlaying: false,
   hasVideoFrame: false,
+  hasPlaybackHistory: false,
 })
 
 const emit = defineEmits<{

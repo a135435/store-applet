@@ -43,7 +43,7 @@ import type { PlayerError, PlayMode, PlayState } from './types'
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { isMiniProgramEnv } from '../../core/utils/env'
-import { PlayerStatus, PlayerType } from './types'
+import { isPlaybackNormalState, PlayerStatus, PlayerType } from './types'
 
 /**
  * 播放器 Store
@@ -59,6 +59,10 @@ export const usePlayerStore = defineStore('livecore-player', () => {
   const initialized = ref(false)
   const error = ref<PlayerError | null>(null)
   const playerId = ref('')
+
+  // ✅ 统一播放状态：替代 healthState + runtimeState
+  const retryCount = ref(0)
+  const lastStateTransitionAt = ref(0)
 
   // ✅ 优化：根据环境初始化默认播放器类型
   // 只有小程序支持 live-player，H5/App 统一默认为 video
@@ -89,6 +93,15 @@ export const usePlayerStore = defineStore('livecore-player', () => {
   /** 是否有错误 */
   const hasError = computed(() => playState.value === 'error' || error.value !== null)
 
+  /** 是否处于正常播放状态（playing / buffering） */
+  const isPlaybackNormal = computed(() => isPlaybackNormalState(playState.value))
+
+  /** 是否正在重试 */
+  const isRetrying = computed(() => playState.value === PlayerStatus.RETRYING)
+
+  /** 是否已失败 */
+  const isFailed = computed(() => playState.value === PlayerStatus.ERROR)
+
   // ============================================
   // Actions
   // ============================================
@@ -98,6 +111,27 @@ export const usePlayerStore = defineStore('livecore-player', () => {
    */
   function updatePlayState(state: PlayState) {
     playState.value = state
+  }
+
+  /**
+   * 带日志和跟踪的状态迁移（替代 healthState/runtimeState 的所有状态变更）
+   */
+  function transitionTo(state: PlayState, reason?: string) {
+    const old = playState.value
+    if (old === state) return
+    console.log(`[PlayerStore] ${old} → ${state}${reason ? ` (${reason})` : ''}`)
+    playState.value = state
+    lastStateTransitionAt.value = Date.now()
+  }
+
+  /** 重置重试计数 */
+  function resetRetryCount() {
+    retryCount.value = 0
+  }
+
+  /** 递增重试计数 */
+  function incrementRetryCount() {
+    retryCount.value++
   }
 
   /**
@@ -156,6 +190,8 @@ export const usePlayerStore = defineStore('livecore-player', () => {
     error.value = null
     playerId.value = ''
     playerType.value = getDefaultPlayerType()
+    retryCount.value = 0
+    lastStateTransitionAt.value = 0
   }
 
   // ============================================
@@ -171,15 +207,23 @@ export const usePlayerStore = defineStore('livecore-player', () => {
     error,
     playerId,
     playerType,
+    retryCount,
+    lastStateTransitionAt,
 
     // Getters
     isPlaying,
     isPaused,
     isLoading,
     hasError,
+    isPlaybackNormal,
+    isRetrying,
+    isFailed,
 
     // Actions
     updatePlayState,
+    transitionTo,
+    resetRetryCount,
+    incrementRetryCount,
     updatePlayMode,
     updatePlaybackUrl,
     setError,

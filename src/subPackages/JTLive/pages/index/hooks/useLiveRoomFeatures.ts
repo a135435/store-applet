@@ -632,10 +632,9 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
    * 抽奖和福袋仍保持原有 watch 自动恢复策略，不纳入本次统一接口。
    *
    * @param options.reason - 恢复原因，用于区分场景
-   *   - 'init-confirmed': 初始化首播确认，红包已激活，跳过强制刷新
-   *   - 'health-recovered': 错误恢复后 HealthMonitor 恢复，强制激活
-   *   - 'timeupdate-stable': 播放稳定检测，红包已激活，跳过强制刷新
-   *   - 'page-show' / 'retry-*': 页面恢复/重试恢复，强制激活
+   *   - 'init-confirmed' / 'timeupdate-stable': 仅恢复暂停态倒计时
+   *   - 其他恢复场景：默认也仅恢复暂停态；真正需要刷新红包数据的场景
+   *     由初始化、回放切换、IM 推送等显式入口单独触发
    */
   async function resumeRewardActivities(options?: { reason?: string }) {
     const reason = options?.reason || ''
@@ -661,6 +660,17 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
       }
     },
     { immediate: true },
+  )
+
+  // 会话完播感知：当 effectiveMediaCompleted 从 false 变 true 时，
+  // 通知积分通知模块本次奖励来源于本会话实时完播（非页面加载恢复）
+  watch(
+    () => isMediaCompleted.value,
+    (completed, prev) => {
+      if (completed && !prev) {
+        livePointsNotice.markRewardFromSessionCompletion()
+      }
+    },
   )
 
   return {

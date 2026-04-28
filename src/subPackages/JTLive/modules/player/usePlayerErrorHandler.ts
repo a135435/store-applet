@@ -35,11 +35,8 @@ import {
   isFragLoadTimeOutError,
   isLevelLoadError,
   isPipelineError,
-  isForceReloadError,
-  isGenericNetworkError,
 } from '@/subPackages/JTLive/modules/player/fatal-error'
 import {
-  PLAYBACK_ACTIVE_PROTECTION_MS,
   DEFAULT_MAX_RETRY_COUNT,
 } from './playerConstants'
 
@@ -49,8 +46,6 @@ export {
   isFragLoadTimeOutError,
   isLevelLoadError,
   isPipelineError,
-  isForceReloadError,
-  isGenericNetworkError,
 }
 
 // ============================================
@@ -66,14 +61,8 @@ export {
 export enum ErrorHandlingStrategy {
   /** 忽略：正常错误，播放器会自动恢复 */
   IGNORE = 'ignore',
-  /** 屏蔽：推流切换期间，不传播错误 */
-  SHIELD = 'shield',
-  /** 强制刷新：需要销毁播放器重建才能恢复（如 fragLoadTimeOut） */
-  FORCE_RELOAD = 'force_reload',
-  /** 重试：可重试错误，等待自恢复 */
+  /** 重试：可重试错误，进入自动重试 */
   RETRY = 'retry',
-  /** 轮询重试：推流未就绪，周期性重试等待流准备 */
-  POLLING_RETRY = 'polling_retry',
   /** 致命：不可恢复，显示用户提示 */
   FATAL = 'fatal',
 }
@@ -201,10 +190,6 @@ export interface ErrorContext {
   isStreamStartPhase: boolean
   /** 当前运行时画像 */
   runtimeProfile?: PlaybackRuntimeProfile
-  /** ✅ v2.0.0 新增：画面是否已显示（用于检测"声音有画面无"情况） */
-  hasVideoFrame?: boolean
-  /** ✅ v2.0.0 新增：播放器是否真正在播放（playState=PLAYING 且无错误） */
-  isActuallyPlaying?: boolean
 }
 
 /**
@@ -217,42 +202,6 @@ export interface ErrorContext {
  * @returns 错误处理工具集合
  */
 export function usePlayerErrorHandler(options: UsePlayerErrorHandlerOptions) {
-  /**
-   * 检查是否处于播放活跃保护窗口内。
-   *
-   * @description
-   * 在播放器刚刚确认活跃的一小段时间内，网络抖动、HLS/原生内核的瞬态错误
-   * 更可能是”误报”而不是真正的播放失败。此时优先降级为 IGNORE，仅进入观察期，
-   * 避免误触发自动重试、重建播放器或用户可见错误弹层。
-   *
-   * 保护窗口时长由 playerConstants.PLAYBACK_ACTIVE_PROTECTION_MS 定义。
-   */
-
-  function isUnderPlaybackActiveProtection(context?: ErrorContext): boolean {
-    if (!context?.isPlaybackActive) {
-      return false
-    }
-
-    if (context.timeSinceLastSignal >= PLAYBACK_ACTIVE_PROTECTION_MS) {
-      return false
-    }
-
-    // ✅ v2.0.0 新增：画面未显示时，保护窗口失效
-    // 场景：m3u8 首帧延迟，播放器 emit play 事件但画面未渲染
-    // 此时错误应正常处理，而非被保护窗口降级为 IGNORE
-    if (context.hasVideoFrame === false) {
-      return false
-    }
-
-    // ✅ v2.0.0 新增：非真实播放状态时，保护窗口失效
-    // 场景：播放器 playState=LOADING/ERROR，但 isPlaybackActive 因放宽窗口返回 true
-    if (context.isActuallyPlaying === false) {
-      return false
-    }
-
-    return context.runtimeProfile?.falseErrorWhilePlayingLikely ?? true
-  }
-
   // ============================================
   // 1. 错误分类器
   // ============================================
@@ -271,10 +220,26 @@ export function usePlayerErrorHandler(options: UsePlayerErrorHandlerOptions) {
    */
   function isNormalError(error: PlayerError): boolean {
     const msg = String(error.errMsg || error.message || '').toLowerCase()
-    // bufferStalledError / bufferSeekOverHole / bufferNudgeOnStall: 播放器可自恢复，无需业务层干预
+    // 参考 M3u8PlayerDemo: HLS 正常缓冲波动，播放器可自恢复，无需业务层干预
+    // - bufferStalledError: 缓冲停滞
+    // - bufferAppendError: 缓冲追加失败
+    // - bufferFullError: 缓冲区满
+    // - bufferSeekOverHole: 缓冲空洞
+    // - bufferNudgeOnStall: 缓冲微调
+    // - levelLoadTimeOut: 播放列表加载超时（常见于网络波动，可自恢复）
+    // - levelLoadError: 播放列表加载失败（常见于网络瞬断，HLS 内部机制可重试）
+    // - fragLoadTimeOut: 分片加载超时（常见于网络波动，可自恢复）
+    // - fragLoadError: 分片加载失败（常见于网络瞬断，HLS 内部机制可重试）
     return msg.includes('bufferstallederror')
       || msg.includes('bufferseekoverhole')
       || msg.includes('buffernudgeonstall')
+      || msg.includes('bufferappenderror')
+      || msg.includes('bufferfullerror')
+      || msg.includes('levelloadtimeout')  // ✅ 播放列表加载超时
+      || msg.includes('levelloaderror')    // ✅ 新增：播放列表加载失败（网络瞬态）
+      || msg.includes('manifestloaderror') // ✅ 新增：清单加载失败（同 levelLoadError）
+      || msg.includes('fragloadtimeout')   // ✅ 分片加载超时
+      || msg.includes('fragloaderror')     // ✅ 新增：分片加载失败（网络瞬态）
   }
 
   /**
@@ -306,91 +271,30 @@ export function usePlayerErrorHandler(options: UsePlayerErrorHandlerOptions) {
   }
 
   /**
-   * 错误分类主函数（上下文感知版）
+   * 错误分类主函数（简化版，对齐 M3u8PlayerDemo）
    *
    * @description
-   * 根据错误类型和当前播放状态，确定错误的处理策略。
-   * 核心改进：播放中感知 + 推流阶段感知。
-   *
-   * 优先级顺序：
-   * 1. 正常错误忽略（最高优先级，如 bufferStalledError）
-   * 2. 推流状态屏蔽（仅屏蔽临时性错误）
-   * 3. 通用网络错误降级（网络波动不判致命）
-   * 4. 播放中保护（正在播放时降级 FATAL/FORCE_RELOAD）
-   * 5. 强制刷新错误（可恢复但需销毁重建）
-   * 6. 致命错误处理（真正不可恢复）
-   * 7. 推流开始阶段 → POLLING_RETRY
-   * 8. 其他错误等待自恢复
+   * 三级分类（参考 Demo 的 classifyM3u8Error + onVideoError）：
+   * 1. 正常错误 → IGNORE（HLS 缓冲波动，播放器自恢复）
+   * 2. 致命错误 → FATAL（解码/格式错误，不可恢复）
+   * 3. 其他错误 → RETRY（网络/未知错误，可重试）
    *
    * @param error - 错误对象
-   * @param context - 错误上下文（可选，不传则使用旧逻辑）
    * @returns 错误处理策略
    */
-  function classifyError(error: PlayerError, context?: ErrorContext): ErrorHandlingStrategy {
-    const playbackProtected = isUnderPlaybackActiveProtection(context)
-
-    // 1. 检查正常错误（自动恢复，最高优先级）
+  function classifyError(error: PlayerError): ErrorHandlingStrategy {
+    // 1. 正常错误（自动恢复，最高优先级）
     if (isNormalError(error)) {
       return ErrorHandlingStrategy.IGNORE
     }
 
-    // 2. 检查推流结束确认期（屏蔽所有错误）
-    if (options.isInConfirmPeriod?.value) {
-      return ErrorHandlingStrategy.SHIELD
-    }
-
-    // 3. 通用网络错误降级
-    // 直播中 HTTP 超时、连接重置等 networkError 本质上可重试
-    if (isGenericNetworkError(error)) {
-      // 播放活跃时优先进入观察期，避免网络抖动误触发重试/重建
-      if (playbackProtected) {
-        console.warn('[PlayerErrorHandler] 播放活跃保护: network error 降级为 IGNORE')
-        return ErrorHandlingStrategy.IGNORE
-      }
-      // 推流开始阶段 → 轮询重试
-      if (context?.isStreamStartPhase) {
-        return ErrorHandlingStrategy.POLLING_RETRY
-      }
-      // 正在播放中 → 仅重试，不判致命
-      return ErrorHandlingStrategy.RETRY
-    }
-
-    // 4. 播放中保护：正在播放时的瞬态错误降级
-    if (playbackProtected) {
-      // 强制刷新错误降级为忽略观察（播放器大概率仍在正常播）
-      if (isForceReloadError(error)) {
-        console.warn('[PlayerErrorHandler] 播放活跃保护: FORCE_RELOAD 降级为 IGNORE')
-        return ErrorHandlingStrategy.IGNORE
-      }
-      // 致命错误降级为忽略观察（解码/格式错误除外）
-      if (isFatalErrorLocal(error)) {
-        const msg = String(error.errMsg || error.message || '').toLowerCase()
-        const isDecodeOrFormat = msg.includes('decodeerror') || msg.includes('formaterror')
-        if (!isDecodeOrFormat) {
-          console.warn('[PlayerErrorHandler] 播放活跃保护: FATAL 降级为 IGNORE')
-          return ErrorHandlingStrategy.IGNORE
-        }
-      }
-    }
-
-    // 5. 检查强制刷新错误（可恢复但需销毁重建）
-    if (isForceReloadError(error)) {
-      console.warn('[PlayerErrorHandler] 检测到强制刷新错误:', error.errMsg || error.message)
-      return ErrorHandlingStrategy.FORCE_RELOAD
-    }
-
-    // 6. 检查致命错误（真正不可恢复）
+    // 2. 致命错误（不可恢复）
     if (isFatalErrorLocal(error)) {
       console.warn('[PlayerErrorHandler] 检测到致命错误:', error.code, error.errMsg || error.message)
       return ErrorHandlingStrategy.FATAL
     }
 
-    // 7. 推流开始阶段 → 轮询重试
-    if (context?.isStreamStartPhase) {
-      return ErrorHandlingStrategy.POLLING_RETRY
-    }
-
-    // 8. 其他错误等待自恢复
+    // 3. 其他错误 → 可重试
     return ErrorHandlingStrategy.RETRY
   }
 
@@ -442,33 +346,13 @@ export function usePlayerErrorHandler(options: UsePlayerErrorHandlerOptions) {
    * @param context - 错误上下文（可选）
    * @returns 错误处理结果
    */
-  function handleError(error: PlayerError, context?: ErrorContext): ErrorHandlingResult {
-    const strategy = classifyError(error, context)
-    const runtimeProfile = context?.runtimeProfile
-    const retryMode: RetryMode = strategy === ErrorHandlingStrategy.POLLING_RETRY
-      ? RetryModeValues.POLLING
-      : strategy === ErrorHandlingStrategy.RETRY
-        ? runtimeProfile?.preferReloadRetry
-          ? RetryModeValues.RELOAD
-          : RetryModeValues.PLAY
-        : strategy === ErrorHandlingStrategy.FORCE_RELOAD
-          ? RetryModeValues.RELOAD
-          : RetryModeValues.NONE
+  function handleError(error: PlayerError): ErrorHandlingResult {
+    const strategy = classifyError(error)
 
     switch (strategy) {
       case ErrorHandlingStrategy.IGNORE:
         return {
           strategy: ErrorHandlingStrategy.IGNORE,
-          overlayMode: PlayerOverlayModeValues.NONE,
-          retryMode: RetryModeValues.NONE,
-          shouldSuppress: true,
-          affectsWatchSession: false,
-          shouldPausePlayer: false,
-        }
-
-      case ErrorHandlingStrategy.SHIELD:
-        return {
-          strategy: ErrorHandlingStrategy.SHIELD,
           overlayMode: PlayerOverlayModeValues.NONE,
           retryMode: RetryModeValues.NONE,
           shouldSuppress: true,
@@ -482,7 +366,6 @@ export function usePlayerErrorHandler(options: UsePlayerErrorHandlerOptions) {
           : false
 
         const message = getUserMessage(error, isMaxRetriesReached)
-        // 隐藏全屏加载（如果有的话）
         safeHideLoading()
         return {
           strategy: ErrorHandlingStrategy.FATAL,
@@ -496,56 +379,13 @@ export function usePlayerErrorHandler(options: UsePlayerErrorHandlerOptions) {
         }
       }
 
-      case ErrorHandlingStrategy.FORCE_RELOAD: {
-        // 强制刷新错误：需要销毁播放器重建才能恢复
-        // 上层会显示错误弹层，让用户手动点击刷新按钮
-        safeHideLoading()
-        return {
-          strategy: ErrorHandlingStrategy.FORCE_RELOAD,
-          overlayMode: PlayerOverlayModeValues.FATAL,
-          retryMode: RetryModeValues.RELOAD,
-          shouldSuppress: false,
-          affectsWatchSession: true,
-          shouldForceReload: true,
-          userMessage: '播放遇到问题，请点击刷新按钮重试',
-          shouldPausePlayer: true,
-        }
-      }
-
-      case ErrorHandlingStrategy.POLLING_RETRY: {
-        // 推流未就绪：轮询式重试
-        return {
-          strategy: ErrorHandlingStrategy.POLLING_RETRY,
-          overlayMode: PlayerOverlayModeValues.STREAM_PENDING,
-          retryMode,
-          shouldSuppress: true,
-          affectsWatchSession: false,
-          shouldRetry: true,
-          shouldPausePlayer: false,
-        }
-      }
-
-      case ErrorHandlingStrategy.RETRY: {
-        // 可重试错误：等待播放器原生恢复机制
-        // 不显示 loading，不触发错误弹层
-        return {
-          strategy: ErrorHandlingStrategy.RETRY,
-          overlayMode: PlayerOverlayModeValues.NONE,
-          retryMode,
-          shouldSuppress: true, // 屏蔽错误，不向上传播
-          affectsWatchSession: false,
-          shouldRetry: true,
-          shouldPausePlayer: false,
-        }
-      }
-
+      case ErrorHandlingStrategy.RETRY:
       default: {
-        // 未知策略：保守处理为可重试
-        console.warn('[ErrorHandler] 未知错误策略，默认按 RETRY 处理:', strategy)
+        // 可重试错误（对齐 Demo：不显示 loading，不触发错误弹层）
         return {
           strategy: ErrorHandlingStrategy.RETRY,
           overlayMode: PlayerOverlayModeValues.NONE,
-          retryMode: runtimeProfile?.preferReloadRetry ? RetryModeValues.RELOAD : RetryModeValues.PLAY,
+          retryMode: RetryModeValues.RELOAD,
           shouldSuppress: true,
           affectsWatchSession: false,
           shouldRetry: true,

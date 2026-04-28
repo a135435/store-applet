@@ -489,7 +489,7 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
   }
 
   function handlePlay() {
-    playerStore.updatePlayState(PlayerStatus.PLAYING)
+    playerStore.transitionTo(PlayerStatus.PLAYING, 'ui:play')
     // 注意：错误弹窗关闭已统一由 useLiveRoomPage.hideErrorOverlay() 管理，
     // 不在此处自行清除 showPlayerErrorOverlay，避免两个 ref 不同步。
     // init 上报不阻塞播放，显式忽略 Promise
@@ -503,32 +503,32 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
 
     // ✅ 检查播放器是否真的处于错误状态（错误 UI 显示）
     if (showPlayerErrorOverlay.value) {
-      playerStore.updatePlayState(PlayerStatus.PAUSED)
+      playerStore.transitionTo(PlayerStatus.PAUSED, 'ui:pause:error-overlay')
       handlePlayerPause()
       return
     }
 
     // ✅ 没有错误 UI，只更新播放状态，不暂停计时器
     // 播放器可能短暂暂停（初始化、切换源等），但计时器应继续运行
-    playerStore.updatePlayState(PlayerStatus.PAUSED)
+    playerStore.transitionTo(PlayerStatus.PAUSED, 'ui:pause')
   }
 
   /**
    * 播放器缓冲事件处理。
    *
    * @description
-   * 更新 UI 状态为 LOADING，但不暂停计时器——
+   * 更新 UI 状态为 BUFFERING，但不暂停计时器——
    * 缓冲是正常行为，恢复后播放器会继续播放。
    * 计时器暂停只受播放器错误 UI 控制。
    * 播放恢复时由 handlePlay 触发。
    */
   function handleWaiting() {
-    playerStore.updatePlayState(PlayerStatus.LOADING)
+    playerStore.transitionTo(PlayerStatus.BUFFERING, 'ui:waiting')
     // ✅ 计时器暂停只受播放器错误 UI 控制，缓冲是正常行为不应暂停计时
   }
 
   function handleEnded() {
-    playerStore.updatePlayState(PlayerStatus.ENDED)
+    playerStore.transitionTo(PlayerStatus.ENDED, 'ui:ended')
     handlePlayerEnded()
   }
 
@@ -557,7 +557,7 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
         previousPlayState,
         currentTime,
       })
-      playerStore.updatePlayState(PlayerStatus.PLAYING)
+      playerStore.transitionTo(PlayerStatus.PLAYING, 'ui:timeupdate-corrected')
     }
 
     // 业务层传递：由页面层决定是否继续驱动观看时长/奖励恢复
@@ -608,7 +608,7 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
 
     switch (code) {
       case 2007:
-        playerStore.updatePlayState(PlayerStatus.PLAYING)
+        playerStore.transitionTo(PlayerStatus.PLAYING, 'ui:statechange:2007')
         // init 上报不阻塞播放，显式忽略 Promise
         void handlePlayerPlay()
         break
@@ -616,24 +616,29 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
         // ✅ 核心优化：只有播放器显示错误 UI 时才暂停计时器
         // 2006 状态码可能是播放器初始化、短暂暂停等，不应影响计时
         if (showPlayerErrorOverlay.value) {
-          playerStore.updatePlayState(PlayerStatus.PAUSED)
+          playerStore.transitionTo(PlayerStatus.PAUSED, 'ui:statechange:2006:error-overlay')
           handlePlayerPause()
           return
         }
-        playerStore.updatePlayState(PlayerStatus.PAUSED)
+        playerStore.transitionTo(PlayerStatus.PAUSED, 'ui:statechange:2006')
         break
       case 2003:
-        playerStore.updatePlayState(PlayerStatus.LOADING)
+        playerStore.transitionTo(
+          playerStore.playState === PlayerStatus.PLAYING || playerStore.playState === PlayerStatus.BUFFERING
+            ? PlayerStatus.BUFFERING
+            : PlayerStatus.LOADING,
+          'ui:statechange:2003',
+        )
         // 断流重连进入加载态时恢复计时器，避免倒计时冻结
         // init 上报不阻塞播放，显式忽略 Promise
         void handlePlayerPlay()
         break
       case 2004:
-        playerStore.updatePlayState(PlayerStatus.ENDED)
+        playerStore.transitionTo(PlayerStatus.ENDED, 'ui:statechange:2004')
         handlePlayerEnded()
         break
       case 2008:
-        playerStore.updatePlayState(PlayerStatus.PLAYING)
+        playerStore.transitionTo(PlayerStatus.PLAYING, 'ui:statechange:2008')
         // init 上报不阻塞播放，显式忽略 Promise
         void handlePlayerPlay()
         break

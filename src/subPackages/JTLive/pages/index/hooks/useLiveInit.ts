@@ -31,7 +31,7 @@
  * - playerBridge: 播放器桥接
  */
 
-import { onBeforeUnmount, ref } from 'vue';
+import { onBeforeUnmount, ref, type Ref } from 'vue';
 import { storeToRefs } from 'pinia';
 import { RouteName } from '@/routes/enums/routeNameEnum';
 import { redirectTo } from '@/routes/utils/navigateUtils';
@@ -60,6 +60,13 @@ export type InitStatus = 'idle' | 'loading' | 'success' | 'error';
 export interface UseLiveInitOptions {
   /** 页面层注入的统一播放恢复判定 */
   getWatchExternalResumeCheckResult?: ((scene: ResumeCheckScene) => ExternalResumeCheckResult | null | undefined) | null;
+
+  /**
+   * ✅ v2.2.1 新增：首播确认状态（用于 playState watcher 检查）
+   * @description
+   * 防止播放器短暂进入 PLAYING 就触发计时，需要等待首播确认后再启动。
+   */
+  hasConfirmedPlaybackOnce?: Ref<boolean>;
 }
 
 // ==================== 常量与工具函数 ====================
@@ -110,6 +117,7 @@ function waitForRedirect(): Promise<never> {
 }
 
 export function useLiveInit(options: UseLiveInitOptions = {}) {
+  const { getWatchExternalResumeCheckResult, hasConfirmedPlaybackOnce } = options;
   const socialUserStore = useUserStoreWithoutSetup();
   const { initIM, disconnectIM, restoreIMForPageShow, sendComment: sendIMComment } = useIMConnect();
   const { initPlayer, reset: resetPlayer, playerBridge } = usePlayerControl();
@@ -158,8 +166,8 @@ export function useLiveInit(options: UseLiveInitOptions = {}) {
       hasError: playerStoreRefs.hasError,
       error: playerStoreRefs.error
     },
-    isRetrying: playerRetry.isRetrying,
-    getExternalResumeCheckResult: options.getWatchExternalResumeCheckResult,
+    getExternalResumeCheckResult: getWatchExternalResumeCheckResult,
+    hasConfirmedPlaybackOnce: hasConfirmedPlaybackOnce, // ✅ v2.2.1 新增：首播确认检查
     debug: false
   });
 

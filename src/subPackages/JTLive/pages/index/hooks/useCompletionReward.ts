@@ -95,6 +95,9 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
   const rewardData = ref<CompletionRewardData>(initRewardData())
   const hasLoadedReward = ref(false)
   let hasReportedFirstFinish = false
+  // 会话完播守卫：仅当本会话内 effectiveMediaCompleted 从 false 变为 true 时标记
+  // 页面加载时已完播的情况仅静默查询领取状态，不弹窗
+  let hasCompletedInCurrentSession = false
 
   // ✅ 独立倒计时定时器（不依赖 watchedSeconds 的事件驱动更新）
   const {
@@ -361,6 +364,7 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
     hasReportedFirstFinish = false
     stopCompletionCountdown()
     completionCountdownSeconds.value = 0
+    hasCompletedInCurrentSession = false
   }
 
   async function reportFirstFinishIfNeeded() {
@@ -393,7 +397,7 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
     }
   }
 
-  async function loadCompletionReward(options: { force?: boolean, fromCountdownFinish?: boolean } = {}) {
+  async function loadCompletionReward(options: { force?: boolean, fromCountdownFinish?: boolean, silent?: boolean } = {}) {
     if (!allowRewardPresentation.value) {
       console.log('[useCompletionReward] 奖励展示未开放，跳过完播奖励加载')
       return
@@ -454,6 +458,12 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
         continuousCompletionDay: Number(resp.continuousCompletionDay || 0),
       }
       hasLoadedReward.value = true
+
+      // silent 模式：页面加载时已完播的场景，仅静默查询领取状态填充数据，不弹窗
+      // 弹窗应仅由本会话内的实时完播触发
+      if (options.silent && !hasCompletedInCurrentSession) {
+        return
+      }
     }
     catch (error) {
       rewardErrorMessage.value = error instanceof Error ? error.message : '奖励同步失败，请稍后重试'
@@ -502,13 +512,14 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
       refreshCompletionCountdown()
       // 初始化时，如果已达到完播条件，立即请求接口判断历史领取状态
       // 这样已领取的积分不会显示入口
+      // 使用 silent 模式：页面加载时已完播仅静默查询，不弹窗
       if (
         allowRewardPresentation.value
         && isRewardEnabled.value
         && effectiveMediaCompleted.value
         && courseStatus.value === CourseStatusEnum.success
       ) {
-        void loadCompletionReward()
+        void loadCompletionReward({ silent: true })
       }
     },
   )
@@ -518,6 +529,7 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
     (completed) => {
       // 当前会话内从未完播进入完播时触发积分领取
       if (completed && allowRewardPresentation.value) {
+        hasCompletedInCurrentSession = true
         void reportFirstFinishIfNeeded()
         void loadCompletionReward()
       }
