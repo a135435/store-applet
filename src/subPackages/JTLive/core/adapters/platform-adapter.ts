@@ -44,6 +44,17 @@ export interface PlatformConfig {
 export class PlatformAdapter {
   private static cachedPlatform: PlatformConfig | null = null
 
+  private static isIgnorableHideLoadingError(error: unknown): boolean {
+    const message = typeof error === 'string'
+      ? error
+      : (error as { errMsg?: string; message?: string } | null)?.errMsg
+        || (error as { message?: string } | null)?.message
+        || ''
+
+    return message.includes('hideLoading:fail toast can\'t be found')
+      || message.includes('toast can\'t be found')
+  }
+
   /**
    * 获取平台信息
    *
@@ -180,7 +191,20 @@ export class PlatformAdapter {
    * 隐藏加载提示
    */
   static hideLoading() {
-    uni.hideLoading()
+    try {
+      const result = (uni.hideLoading as unknown as () => unknown)()
+      if (result && typeof (result as PromiseLike<unknown>).then === 'function') {
+        void Promise.resolve(result).catch((error) => {
+          if (!this.isIgnorableHideLoadingError(error)) {
+            console.warn('[PlatformAdapter] hideLoading 失败:', error)
+          }
+        })
+      }
+    } catch (error) {
+      if (!this.isIgnorableHideLoadingError(error)) {
+        console.warn('[PlatformAdapter] hideLoading 失败:', error)
+      }
+    }
   }
 
   /**

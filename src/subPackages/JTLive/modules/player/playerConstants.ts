@@ -27,10 +27,10 @@ export const STALL_CONFIRM_MS = 3000
 // ============================================
 
 /** 最大自动重试次数 */
-export const MAX_AUTO_RETRY = 3
+export const MAX_AUTO_RETRY = 5
 
-/** 指数退避延迟序列（2s / 4s / 8s） */
-export const RETRY_DELAYS_MS = [2000, 4000, 8000]
+/** 指数退避延迟序列（2s / 4s / 8s / 16s / 20s，整轮约 65s） */
+export const RETRY_DELAYS_MS = [2000, 4000, 8000, 16000, 20000]
 
 // ============================================
 // sourceProbe 探测配置

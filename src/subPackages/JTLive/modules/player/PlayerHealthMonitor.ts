@@ -939,7 +939,7 @@ export class PlayerHealthMonitor {
   private onEnterRecovering(): void {
     this.degradedRecoveryDeferralCount = 0
     this.receivedPlaySignalInRecovery = false
-    this.startSilentRetry('recovering', RECOVERY_RETRY_MAX, undefined, this.recoveryRetryCount)
+    this.startSilentRetry('recovering', this.getRecoveryRetryBudget(), undefined, this.recoveryRetryCount)
     this.callbacks.onShowRecovery()
     this.scheduleNextRecoveryRetry()
   }
@@ -966,7 +966,7 @@ export class PlayerHealthMonitor {
     this.degradedRecoveryDeferralCount = 0
     this.videoStalledStartTime = 0 // 重置追踪时间
     // 复用 RECOVERING 的重试机制
-    this.startSilentRetry('recovering', RECOVERY_RETRY_MAX, undefined, this.recoveryRetryCount)
+    this.startSilentRetry('recovering', this.getRecoveryRetryBudget(), undefined, this.recoveryRetryCount)
     this.callbacks.onShowRecovery()
     this.scheduleNextRecoveryRetry()
   }
@@ -978,7 +978,7 @@ export class PlayerHealthMonitor {
     // 若此前已在 RECOVERING 中耗尽总次数，则此处直接展示弹层，不再开启第二轮重试。
     // 若是直接 fatal/force_reload 进入，则仍允许在 FATAL 内执行本轮静默重试。
     const preserveStartedAt = this.activeSilentRetry?.startedAt
-    this.startSilentRetry('fatal', RECOVERY_RETRY_MAX, preserveStartedAt, this.recoveryRetryCount)
+    this.startSilentRetry('fatal', this.getRecoveryRetryBudget(), preserveStartedAt, this.recoveryRetryCount)
     this.scheduleNextRecoveryRetry()
   }
 
@@ -986,11 +986,20 @@ export class PlayerHealthMonitor {
   // RECOVERING / FATAL：自动重试
   // ============================================
 
+  private getRecoveryRetryBudget(): number {
+    const strategy = this.callbacks.getStrategyKind?.()
+    if (strategy === 'mp-live-m3u8') {
+      return Math.max(MAX_AUTO_RETRY, RETRY_DELAYS_MS.length)
+    }
+
+    return RECOVERY_RETRY_MAX
+  }
+
   private scheduleNextRecoveryRetry(): void {
     // 检测是否为 m3u8 策略
     const strategy = this.callbacks.getStrategyKind?.()
     const isM3u8Live = strategy === 'mp-live-m3u8'
-    const maxRetry = isM3u8Live ? MAX_AUTO_RETRY : RECOVERY_RETRY_MAX
+    const maxRetry = this.getRecoveryRetryBudget()
 
     if (this.recoveryRetryCount >= maxRetry) {
       if (this.state.value === HealthState.RECOVERING) {

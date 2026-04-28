@@ -156,6 +156,14 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
   // 暂停时保存的剩余秒数，恢复时优先使用，避免倒计时从更早时间重启
   let resumeRemainingSeconds = 0
 
+  // 奖励数据是否有值（已领取）：需在 refreshCompletionCountdown 之前声明
+  const hasRewardValue = computed(() => {
+    const current = rewardData.value
+    return Number(current.firstTimeViewingPoint || 0) > 0
+      || Number(current.completionPoint || 0) > 0
+      || Number(current.continuousCompletionPoint || 0) > 0
+  })
+
   // 独立倒计时策略：只在阈值/状态变化时启动一次倒计时
   // 使用目标时间戳模式，让倒计时独立运行，不依赖 watchedSeconds 实时更新
   function refreshCompletionCountdown() {
@@ -170,7 +178,7 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
       return
     }
 
-    if (effectiveMediaCompleted.value || completionThreshold.value <= 0) {
+    if (effectiveMediaCompleted.value || completionThreshold.value <= 0 || hasRewardValue.value) {
       completionCountdownSeconds.value = 0
       resumeRemainingSeconds = 0
       return
@@ -220,9 +228,9 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
     },
   )
 
-  // 监听阈值/完播状态/观看时间变化，重启倒计时
+  // 监听阈值/完播状态/奖励数据变化，重启倒计时
   watch(
-    () => [completionThreshold.value, effectiveMediaCompleted.value] as const,
+    () => [completionThreshold.value, effectiveMediaCompleted.value, hasRewardValue.value] as const,
     () => {
       refreshCompletionCountdown()
     },
@@ -231,13 +239,6 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
 
   onBeforeUnmount(() => {
     stopCompletionCountdown()
-  })
-
-  const hasRewardValue = computed(() => {
-    const current = rewardData.value
-    return Number(current.firstTimeViewingPoint || 0) > 0
-      || Number(current.completionPoint || 0) > 0
-      || Number(current.continuousCompletionPoint || 0) > 0
   })
 
   const rewardEntryLabel = computed(() => {
@@ -407,7 +408,9 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
       return
     }
 
-    if (!options.fromCountdownFinish && !effectiveMediaCompleted.value) {
+    // silent 模式允许绕过 effectiveMediaCompleted 检查，
+    // 用于页面重入时查询历史领取状态（真直播基线扣减后 effectiveMediaCompleted 可能为 false）
+    if (!options.silent && !options.fromCountdownFinish && !effectiveMediaCompleted.value) {
       return
     }
 
@@ -429,7 +432,8 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
 
     try {
       // 领取前先上报观看进度，等待服务端处理后领取
-      if (flushWatchProgress) {
+      // silent 模式仅查询历史领取状态，无需上报进度
+      if (flushWatchProgress && !options.silent) {
         try {
           await flushWatchProgress()
           // 等待服务端处理上报数据
@@ -457,7 +461,11 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
         continuousCompletionPoint: Number(resp.continuousCompletionPoint || 0),
         continuousCompletionDay: Number(resp.continuousCompletionDay || 0),
       }
-      hasLoadedReward.value = true
+      // silent 模式仅查询历史状态填充数据，不标记为已加载
+      // 避免阻断后续倒计时归零或用户主动触发时的正常领取流程
+      if (!options.silent) {
+        hasLoadedReward.value = true
+      }
 
       // silent 模式：页面加载时已完播的场景，仅静默查询领取状态填充数据，不弹窗
       // 弹窗应仅由本会话内的实时完播触发
@@ -510,13 +518,13 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
       // resetState() 会 stopCompletionCountdown()，但课程切换后 completionThreshold 可能不变（值相同），
       // 导致倒计时 watcher 不再触发。这里显式重启确保倒计时正确运行。
       refreshCompletionCountdown()
-      // 初始化时，如果已达到完播条件，立即请求接口判断历史领取状态
-      // 这样已领取的积分不会显示入口
-      // 使用 silent 模式：页面加载时已完播仅静默查询，不弹窗
+      // 初始化时，始终请求接口判断历史领取状态
+      // 真直播重入场景：基线扣减后 currentWatchSeconds=0，effectiveMediaCompleted=false，
+      // 但奖励可能已被领取。silent 模式会在 loadCompletionReward 内部绕过 effectiveMediaCompleted 检查
       if (
         allowRewardPresentation.value
         && isRewardEnabled.value
-        && effectiveMediaCompleted.value
+        && liveCourseDetailReactive.videoEntityId
         && courseStatus.value === CourseStatusEnum.success
       ) {
         void loadCompletionReward({ silent: true })
@@ -542,6 +550,12 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
       if (!allowed) {
         closeRewardPopup()
         return
+      }
+
+      // 真直播重入：allowRewardPresentation 延迟开放，课程 ID watcher 触发时它尚为 false，
+      // 此处补充静默查询历史领取状态，防止已领取奖励的倒计时重新启动
+      if (!hasLoadedReward.value && isRewardEnabled.value && liveCourseDetailReactive.videoEntityId) {
+        void loadCompletionReward({ silent: true })
       }
 
       if (!effectiveMediaCompleted.value || !isRewardEnabled.value) {
