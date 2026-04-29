@@ -424,6 +424,9 @@ const navigationOverallHeight = (() => {
 })()
 
 const showRedPacketEntry = computed(() => pageContext.showRedPacketEntry.value)
+const showWatchingRewardEntry = computed(() => pageContext.showWatchingRewardEntry?.value ?? false)
+const hasPendingMoneyReward = computed(() => pageContext.hasPendingMoneyReward?.value ?? false)
+const hasPendingPointReward = computed(() => pageContext.hasPendingPointReward?.value ?? false)
 const showRewardEntry = computed(() => pageContext.showRewardEntry.value)
 const showOrderEntry = computed(() => pageContext.showOrderEntry.value)
 const remainingSeconds = computed(() => Math.max(0, Math.floor(pageContext.redPacketLogicRemainingSeconds?.value || 0)))
@@ -445,7 +448,9 @@ const completionRewardData = computed<CompletionRewardData>(() => {
 const hasMoney = computed(() => Number(rewardData.value?.money || 0) > 0)
 const hasPoint = computed(() => Number(rewardData.value?.point || 0) > 0)
 const hasCompletePoint = computed(() => Number(rewardData.value?.completePoint || 0) > 0)
-const showRedPacketIcon = computed(() => showEntryIcon.value && showRedPacketEntry.value && hasMoney.value)
+const showRedPacketIcon = computed(() => {
+  return showEntryIcon.value && showRedPacketEntry.value && hasPendingMoneyReward.value
+})
 /** 完播奖励弹窗关闭动画时长（ms），需与 CSS transition-duration 保持同步 */
 const COMPLETION_REWARD_CLOSE_ANIMATION_MS = 300
 const isClosingCompletionReward = ref(false)
@@ -478,14 +483,19 @@ const showMainRewardPopup = computed(() => {
   if (isClosingCompletionReward.value) return false
   return redPacketPopupVisible.value || showCompletionRewardPopup.value
 })
+const isRedPacketLoading = computed(() => pageContext.isRedPacketLoading?.value ?? false)
+
 const showPointIcon = computed(() => {
   if (!showEntryIcon.value) {
     return false
   }
 
-  // 积分入口跟随红包链路里的积分奖励显示，同时也要展示完播奖励入口
-  return (showRedPacketEntry.value && (hasPoint.value || hasCompletePoint.value))
-    || showRewardEntry.value
+  // 观看奖励链路中的积分奖励入口，与红包入口分开投影：
+  // 不再只依赖当前奖励项，避免队列里后续还有积分/红包时入口错误消失。
+  const fromWatchingReward = showWatchingRewardEntry.value && hasPendingPointReward.value
+  const fromCompletionReward = showRewardEntry.value
+
+  return fromWatchingReward || fromCompletionReward
 })
 const countDownIconStyle = useLiveSideEntryStyle(JT_LIVE_SIDE_ENTRY_INDEX.redPacket)
 const countDownPointIconStyle = useLiveSideEntryStyle(JT_LIVE_SIDE_ENTRY_INDEX.point)
@@ -646,9 +656,9 @@ const completionRewardBodyHeight = computed(() => {
 })
 
 watch(
-  () => [showRedPacketEntry.value, showRewardEntry.value] as const,
-  ([showRedPacket, showReward]) => {
-    if (showRedPacket || showReward) {
+  () => [hasPendingMoneyReward.value, hasPendingPointReward.value, showRewardEntry.value] as const,
+  ([showMoneyReward, showPointReward, showReward]) => {
+    if (showMoneyReward || showPointReward || showReward) {
       showEntryIcon.value = true
     }
   },
@@ -683,9 +693,9 @@ watch(
 )
 
 watch(
-  () => showRedPacketEntry.value,
-  (visible) => {
-    if (visible) {
+  () => [showWatchingRewardEntry.value, hasPendingPointReward.value] as const,
+  ([visible, hasPointReward]) => {
+    if (visible && hasPointReward) {
       return
     }
 
@@ -717,13 +727,7 @@ function closeMainRewardPopup() {
     return
   }
 
-  // 先隐藏弹窗（不调整状态），避免视觉上先看到内容切换
-  pageContext.handleRedPacketPopupClosed()
-
-  // 延迟调整红包索引（如有下一个红包）
-  setTimeout(() => {
-    pageContext.handleRedPacketPopupVisibleChange(false)
-  }, 100)
+  pageContext.handleRedPacketPopupVisibleChange(false)
 }
 
 function hideRedPacketEntry() {
@@ -731,7 +735,7 @@ function hideRedPacketEntry() {
 }
 
 function handleOpenPointPopup() {
-  if (showRedPacketEntry.value) {
+  if (showWatchingRewardEntry.value && hasPendingPointReward.value) {
     if (remainingSeconds.value > 0) {
       showPointCountdownPopup.value = true
       return

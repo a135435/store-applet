@@ -57,7 +57,7 @@ import { CourseStatusEnum, isBusinessDataAllowed } from '@/subPackages/JTLive/ty
 import { RoleTypeEnum } from '@/subPackages/JTLive/types/role';
 import type { JTLiveRedPacketItem } from '@/subPackages/JTLive/types/marketing';
 import type { JTLiveCourseDetail, JTLiveRoomConfig } from '@/subPackages/JTLive/types/room';
-import { globalTimerRegistry, TimerNamespace, type TimerId } from '@/subPackages/JTLive/core/utils';
+import { globalTimerRegistry, type TimerId } from '@/subPackages/JTLive/core/utils';
 import { FORCE_ACTIVATION_COOLDOWN_MS } from '@/subPackages/JTLive/constants/timing';
 
 interface UseLiveRedPacketOptions {
@@ -181,6 +181,8 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
   let lastForceActivationTime = 0;
 
   const issuedPacketKeys = new Set<string>();
+  const consumedPacketKeys = new Set<string>();
+  const serverReceivedPacketKeys = new Set<string>();
   const presentedPacketKeys = new Set<string>();
   let hasRequestedNewRegisterViewType = false;
   let hasTriggeredCompletionFallbackRefresh = false;
@@ -247,11 +249,15 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
   });
 
   const currentWatchSeconds = computed(() => {
-    // ✅ 统一使用"本地进度 + 服务端进度"的合并值
-    // 说明：直播场景下，接口返回的 watchTime 代表用户已观看时长，
-    // 应纳入倒计时计算，避免"倒计时从原始值开始"的问题。
-    // syncedWatchSeconds 在 loadRedPacketList 中已正确合并 watchTime。
-    return Math.max(normalizeNumber(syncedWatchSeconds.value), normalizeNumber(watchedSeconds.value));
+    // 奖励观看进度 = 历史基线 + 当前会话增量
+    // 不能直接做 max(history, session)，否则刷新重进后历史值会压住实时增量，
+    // 导致观看秒数在走，但奖励倒计时卡住不动。
+    const baseWatchSeconds = Math.max(
+      normalizeNumber(syncedWatchSeconds.value),
+      normalizeNumber(liveCourseDetailReactive.watchSec),
+    );
+
+    return Math.max(0, baseWatchSeconds + normalizeNumber(watchedSeconds.value));
   });
 
   const completionThreshold = computed(() => {
@@ -281,31 +287,63 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
     return Math.max(0, Math.ceil(effectiveTarget - currentWatchSeconds.value));
   });
 
-  const showRedPacketEntry = computed(() => {
+  function isPacketConsumed(packet: JTLiveRedPacketItem) {
+    return consumedPacketKeys.has(createPacketKey(packet));
+  }
+
+  function isPacketServerReceived(packet: JTLiveRedPacketItem) {
+    return serverReceivedPacketKeys.has(createPacketKey(packet));
+  }
+
+  function canStayInRewardQueue(packet: JTLiveRedPacketItem) {
+    return !isPacketConsumed(packet) && !isPacketServerReceived(packet);
+  }
+
+  function normalizeCurrentRedPacketPointer() {
+    if (!redPacketList.value.length) {
+      currentRedPacketIndex.value = 0;
+      return;
+    }
+
+    const currentPacket = redPacketList.value[currentRedPacketIndex.value];
+    if (currentPacket && canStayInRewardQueue(currentPacket)) {
+      return;
+    }
+
+    const nextIndex = redPacketList.value.findIndex(packet => canStayInRewardQueue(packet));
+    currentRedPacketIndex.value = nextIndex >= 0 ? nextIndex : redPacketList.value.length;
+  }
+
+  const remainingRewardQueue = computed(() => {
+    return redPacketList.value.filter(packet => canStayInRewardQueue(packet));
+  });
+
+  const showWatchingRewardEntry = computed(() => {
     if (!allowRewardPresentation.value) {
       return false;
     }
-    // 有观看进度才显示入口。
-    // 这里要消费“本地进度 + 服务端回传进度”的合并值：
-    // - 首次扫码进入直播回放时，本地 watchedSeconds 可能仍为 0
-    // - 但接口已返回 watchTime / 锚点数据，红包入口应立即展示
+
     if (currentWatchSeconds.value <= 0) {
       return false;
     }
 
-    // 排除已发放的红包
-    if (!isRedPacketEnabled.value || !currentRedPacket.value) {
+    if (!isRedPacketEnabled.value) {
       return false;
     }
 
-    // 防御性检查：后端返回的 isReceived 状态
-    if (currentRedPacket.value.isReceived) {
-      return false;
-    }
+    return remainingRewardQueue.value.length > 0;
+  });
 
-    // 当前会话已发放的红包不显示入口
-    const packetKey = createPacketKey(currentRedPacket.value);
-    return !issuedPacketKeys.has(packetKey);
+  const hasPendingMoneyReward = computed(() => {
+    return remainingRewardQueue.value.some(packet => packet.money > 0);
+  });
+
+  const hasPendingPointReward = computed(() => {
+    return remainingRewardQueue.value.some(packet => packet.point > 0 || packet.completePoint > 0);
+  });
+
+  const showRedPacketEntry = computed(() => {
+    return showWatchingRewardEntry.value && hasPendingMoneyReward.value;
   });
 
   const redPacketEntryLabel = computed(() => {
@@ -378,6 +416,8 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
     hasLoaded.value = false;
     hasActivatedFlow.value = false;
     issuedPacketKeys.clear();
+    consumedPacketKeys.clear();
+    serverReceivedPacketKeys.clear();
     presentedPacketKeys.clear();
     hasRequestedNewRegisterViewType = false;
     hasTriggeredCompletionFallbackRefresh = false;
@@ -459,6 +499,8 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
     if (force) {
       console.log('[useLiveRedPacket] 强制刷新，清除所有本地标记');
       issuedPacketKeys.clear();
+      consumedPacketKeys.clear();
+      serverReceivedPacketKeys.clear();
       presentedPacketKeys.clear();
       hasLoaded.value = false;
       redPacketList.value = [];
@@ -527,19 +569,18 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
         markFirstWatchRewardRequested();
       }
 
-      // ✅ 统一合并服务端进度和本地进度
-      // 直播场景：用户刷新页面后，服务端已有 watchTime，应纳入倒计时计算
-      syncedWatchSeconds.value = Math.max(normalizeNumber(response?.watchTime), normalizeNumber(watchedSeconds.value));
+      syncedWatchSeconds.value = Math.max(
+        normalizeNumber(response?.watchTime),
+        normalizeNumber(liveCourseDetailReactive.watchSec),
+      );
       redPacketList.value = normalizeRedPacketList(response?.hbTimeInfoList);
-      // 跳过已发放的红包，自动推进到下一个未发放的红包
-      currentRedPacketIndex.value = redPacketList.value.findIndex((item) => {
-        const key = createPacketKey(item);
-        return !issuedPacketKeys.has(key) && !item.isReceived;
+      serverReceivedPacketKeys.clear();
+      redPacketList.value.forEach((item) => {
+        if (item.isReceived) {
+          serverReceivedPacketKeys.add(createPacketKey(item));
+        }
       });
-      // 如果所有红包都已发放，索引设为超出范围
-      if (currentRedPacketIndex.value < 0) {
-        currentRedPacketIndex.value = redPacketList.value.length;
-      }
+      normalizeCurrentRedPacketPointer();
       hasLoaded.value = true;
 
       // 调试日志：记录红包数据加载结果
@@ -559,13 +600,6 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
    */
   function rollbackIssuedPacket(packetKey: string) {
     issuedPacketKeys.delete(packetKey);
-    const rollbackIndex = redPacketList.value.findIndex((item) => createPacketKey(item) === packetKey);
-    if (rollbackIndex >= 0) {
-      redPacketList.value[rollbackIndex] = {
-        ...redPacketList.value[rollbackIndex],
-        isReceived: false
-      };
-    }
   }
 
   /**
@@ -600,15 +634,6 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
     }
 
     issuedPacketKeys.add(packetKey);
-
-    // 标记当前红包为已发放状态
-    const index = redPacketList.value.findIndex((item) => createPacketKey(item) === packetKey);
-    if (index >= 0) {
-      redPacketList.value[index] = {
-        ...redPacketList.value[index],
-        isReceived: true
-      };
-    }
 
     console.log('[useLiveRedPacket] 🔍 红包类型判断:', {
       hbType: packet.hbType,
@@ -739,35 +764,18 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
     showRedPacketPopup.value = true;
   }
 
-  function moveToNextRedPacket() {
+  function consumeCurrentRedPacket() {
     clearNextPacketTimer();
-    showRedPacketPopup.value = false;
 
     if (!currentRedPacket.value) {
+      showRedPacketPopup.value = false;
+      normalizeCurrentRedPacketPointer();
       return;
     }
 
-    currentRedPacketIndex.value += 1;
-  }
-
-  function scheduleNextRedPacket(delay = 500) {
+    consumedPacketKeys.add(createPacketKey(currentRedPacket.value));
     showRedPacketPopup.value = false;
-
-    if (!currentRedPacket.value) {
-      clearNextPacketTimer();
-      return;
-    }
-
-    clearNextPacketTimer();
-    nextPacketTimerId = globalTimerRegistry.setTimeout(
-      TimerNamespace.ROOM,
-      () => {
-        nextPacketTimerId = null;
-        currentRedPacketIndex.value += 1;
-      },
-      delay,
-      'LiveRedPacket.nextPacket'
-    );
+    normalizeCurrentRedPacketPointer();
   }
 
   async function openRedPacketPopup() {
@@ -783,6 +791,7 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
     clearNextPacketTimer();
     await activateRedPacketFlow();
     await loadRedPacketList();
+    normalizeCurrentRedPacketPointer();
 
     if (!currentRedPacket.value) {
       uni.showToast({
@@ -798,6 +807,7 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
   function closeRedPacketPopup() {
     if (!currentRedPacket.value) {
       showRedPacketPopup.value = false;
+      normalizeCurrentRedPacketPointer();
       return;
     }
 
@@ -809,8 +819,7 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
     // 1. 倒计时期间关闭：红包未发放，只关闭弹窗，保留入口继续倒计时
     // 2. 红包已发放关闭：推进索引，显示下一个红包入口或消失
     if (isIssued) {
-      showRedPacketPopup.value = false;
-      scheduleNextRedPacket();
+      consumeCurrentRedPacket();
     } else {
       // 红包未发放，只关闭弹窗
       showRedPacketPopup.value = false;
@@ -1003,6 +1012,18 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
    * @param reason 恢复原因，用于诊断日志
    */
   async function resumeActivity(reason?: string): Promise<void> {
+    console.log('[useLiveRedPacket] resumeActivity 被调用', {
+      reason: reason || 'resume-activity',
+      hasLoaded: hasLoaded.value,
+      currentRedPacket: currentRedPacket.value ? {
+        hbType: currentRedPacket.value.hbType,
+        money: currentRedPacket.value.money,
+        key: currentRedPacketKey.value
+      } : null,
+      logicRemainingSeconds: redPacketLogicRemainingSeconds.value,
+      isTracking: isTracking.value,
+      watchedSeconds: watchedSeconds.value
+    });
     if (!hasLoaded.value) {
       console.log('[useLiveRedPacket] 恢复时红包列表尚未加载，执行非强制激活', {
         reason: reason || 'resume-activity'
@@ -1019,6 +1040,9 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
     isRedPacketLoading,
     redPacketErrorMessage,
     currentRedPacket,
+    showWatchingRewardEntry,
+    hasPendingMoneyReward,
+    hasPendingPointReward,
     redPacketLogicRemainingSeconds,
     redPacketStatusTitle,
     redPacketStatusText,
@@ -1026,6 +1050,7 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
     loadRedPacketList,
     openRedPacketPopup,
     closeRedPacketPopup,
+    consumeCurrentRedPacket,
     hideRedPacketPopup,
     setRedPacketPopupVisible,
     // ✅ 统一领域动作接口

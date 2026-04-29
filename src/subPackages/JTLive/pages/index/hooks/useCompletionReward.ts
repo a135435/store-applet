@@ -45,6 +45,7 @@ import type { Ref } from 'vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { PointRuleTypeEnum, videoCompletion } from '@/services/api/S/points'
 import { firstFinishRecordCourse } from '@/services/api/S/stream'
+import { useUserStoreWithoutSetup } from '@/stores/S/user'
 import { formatRemainingDuration } from '@/subPackages/JTLive/core/utils'
 import { CourseStatusEnum, isBusinessDataAllowed } from '@/subPackages/JTLive/types/course'
 import { RoleTypeEnum } from '@/subPackages/JTLive/types/role'
@@ -57,6 +58,7 @@ interface UseCompletionRewardOptions {
   allowRewardPresentation: Ref<boolean>
   ignoreHistoricalRewardProgress: Ref<boolean>
   courseStatus: Ref<CourseStatusEnum>
+  isCourseEnded: Ref<boolean>
   isMediaCompleted: Ref<boolean>
   watchedSeconds: Ref<number>
   /** 引擎是否在有效计时中（非 TRACKING 时暂停倒计时） */
@@ -80,6 +82,7 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
     allowRewardPresentation,
     ignoreHistoricalRewardProgress,
     courseStatus,
+    isCourseEnded,
     isMediaCompleted,
     watchedSeconds,
     isTracking,
@@ -88,6 +91,7 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
     liveCourseDetailReactive,
     flushWatchProgress,
   } = options
+  const userStore = useUserStoreWithoutSetup()
 
   const showRewardPopup = ref(false)
   const isRewardLoading = ref(false)
@@ -110,9 +114,20 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
   })
 
   const isRewardEnabled = computed(() => {
-    return liveSystemVarReactive.isOpenMall
-      && liveRoomConfigReactive.roleType === RoleTypeEnum.Member
-      && !!liveCourseDetailReactive.id
+    if (!liveSystemVarReactive.isOpenMall) return false
+    if (liveRoomConfigReactive.roleType !== RoleTypeEnum.Member) return false
+    if (!liveCourseDetailReactive.id) return false
+    if (isCourseEnded.value) return false
+    // 对齐 useLiveRedPacket：groupMgrId 必须匹配
+    const userInfo = userStore.userInfo as Record<string, any> | null
+    if (
+      userInfo?.groupMgrId
+      && liveCourseDetailReactive.groupMgrId
+      && String(userInfo.groupMgrId) !== String(liveCourseDetailReactive.groupMgrId)
+    ) {
+      return false
+    }
+    return true
   })
 
   const completionThreshold = computed(() => {
@@ -173,12 +188,22 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
     // 未进入有效计时状态时，不启动倒计时
     // 等播放成功后 isTracking 变 true 时，isTracking watcher 会自动触发重启
     if (!isTracking.value) {
+      console.warn('[CompletionReward] refreshCompletionCountdown: isTracking=false，跳过启动', {
+        resumeRemainingSeconds,
+        completionThreshold: completionThreshold.value,
+        remainingCompletionSeconds: remainingCompletionSeconds.value
+      });
       completionCountdownSeconds.value = 0
       resumeRemainingSeconds = 0
       return
     }
 
     if (effectiveMediaCompleted.value || completionThreshold.value <= 0 || hasRewardValue.value) {
+      console.warn('[CompletionReward] refreshCompletionCountdown: 条件不满足，跳过启动', {
+        effectiveMediaCompleted: effectiveMediaCompleted.value,
+        completionThreshold: completionThreshold.value,
+        hasRewardValue: hasRewardValue.value
+      });
       completionCountdownSeconds.value = 0
       resumeRemainingSeconds = 0
       return
@@ -191,9 +216,20 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
     resumeRemainingSeconds = 0
 
     if (remaining <= 0) {
+      console.warn('[CompletionReward] refreshCompletionCountdown: remaining<=0，跳过启动', {
+        resumeRemainingSeconds,
+        remainingCompletionSeconds: remainingCompletionSeconds.value,
+        currentWatchSeconds: currentWatchSeconds.value,
+        completionThreshold: completionThreshold.value
+      });
       completionCountdownSeconds.value = 0
       return
     }
+
+    console.log('[CompletionReward] refreshCompletionCountdown: 启动倒计时', {
+      remaining,
+      targetTimestamp: new Date(Date.now() + remaining * 1000).toISOString()
+    });
 
     // 计算目标解锁时间点
     const targetTimestamp = Date.now() + remaining * 1000

@@ -581,6 +581,7 @@ export function useLiveRoomPage() {
       emitUserVisibleFatalEvent(playerErrorMessage.value || pendingPlayerErrorMessage.value, snapshot);
     },
     onRecoveredToHealthy: (fromState) => {
+      lastHealthyRecoveryAt = Date.now();
       updateM3u8LiveRuntimeState('play', `healthy-from-${fromState}`);
       console.log('[useLiveRoomPage] HealthMonitor 恢复为 HEALTHY，尝试恢复业务计时', {
         fromState
@@ -602,6 +603,7 @@ export function useLiveRoomPage() {
       resumePlaybackActivitiesAfterHealthy(`healthy-from-${fromState}`);
     },
     onRecoveredFromStreamPending: () => {
+      lastHealthyRecoveryAt = Date.now();
       if (isPlaybackStateConfirmed(playerStore.playState)) {
         console.log('[useLiveRoomPage] 从 STREAM_PENDING 恢复成功，满足确认播放态，标记播放已确认', {
           playState: playerStore.playState
@@ -728,6 +730,9 @@ export function useLiveRoomPage() {
 
   /** legacy overlay 是否可见。 */
   function hasLegacyPlayerOverlayVisible(): boolean {
+    // 确保 healthMonitor.state 变化时触发 computed 重新求值
+    // （fatalOverlayVisible 是非响应式私有字段，仅通过 state 间接追踪）
+    void healthMonitor.state.value;
     return ui.showPlayerErrorOverlay.value || healthMonitor.isErrorOverlayVisible;
   }
 
@@ -824,10 +829,19 @@ export function useLiveRoomPage() {
   });
   const showPlayerRefreshButton = computed(() => {
     if (shouldUseActiveSourceProbe()) {
-      return playerStore.playState === PlayerStatus.ERROR;
+      return playerOverlayMode.value === 'fatal' && !isAutoRetrying.value;
     }
 
     return playerOverlayMode.value === 'fatal' && !isAutoRetrying.value;
+  });
+  const isActuallyPlaying = computed(() => {
+    // 错误/恢复覆盖层可见时，即使底层因残留事件把 playState 回写成 PLAYING，
+    // 也不能把当前态视为“实际正常播放”，否则会把 fatal overlay 连同重试按钮一起隐藏。
+    if (showPlayerErrorOverlay.value) {
+      return false;
+    }
+
+    return playerStore.playState === PlayerStatus.PLAYING;
   });
 
   // ✅ 统一重置入口（签名不变，8 个调用点无需改动）
@@ -909,6 +923,9 @@ export function useLiveRoomPage() {
   const lastVideoCurrentTime = ref(0);
   const videoProgressStreak = ref(0);
   const lastVideoProgressAt = ref(0);
+  // HealthMonitor 从 RECOVERING/FATAL 恢复到 HEALTHY 的时间戳，
+  // 用于 handleWaiting 冷却：恢复后短时间内跳过 stallCheck，避免瞬态 waiting 触发不必要的重载。
+  let lastHealthyRecoveryAt = 0;
 
   // ✅ 播放器刷新状态（防止重复点击）
   const isRefreshingPlayer = ref(false);
@@ -2764,7 +2781,71 @@ export function useLiveRoomPage() {
             console.warn('[useLiveRoomPage] mp4恢复播放器失败:', e);
           }
         } else if (reason !== ResumeReason.ErrorCleared) {
-          console.log('[useLiveRoomPage] m3u8策略：依赖自动恢复链路，恢复原因:', reason);
+          // ✅ v2.2.3 修复：m3u8 策略页面恢复统一先探测流源再决定恢复路径
+          // 覆盖三种场景：
+          // A. 自动重试中隐藏 → 探测成功则重试，失败则弹窗
+          // B. 手动重试弹窗中隐藏 → 探测成功则重试，失败则恢复弹窗
+          // C. 正常播放隐藏期间流断 → 探测验证后再同步 HealthMonitor，避免盲信残留 playState
+          // 根因：原 isM3u8Playing 盲信残留 playState=PLAYING，不验证实际流源可达性，
+          // 导致恢复后漏检（场景 C）或无恢复动作（场景 A/B）
+          if (shouldUseActiveSourceProbe()) {
+            const resumeSnapshot = backgroundInterruptedRetrySnapshot.value;
+            console.log('[useLiveRoomPage] m3u8策略：恢复前探测流源', {
+              reason,
+              playState: playerStore.playState,
+              healthState: healthMonitor.state.value,
+              hasSnapshot: !!resumeSnapshot,
+              snapshotMode: resumeSnapshot?.mode ?? null
+            });
+
+            const probeOk = await m3u8ActiveProbeRecovery.preflight('page-resume-recovery');
+
+            if (probeOk) {
+              // 探测成功：流源可达，尝试恢复播放
+              try {
+                await playerBridge.play();
+              } catch (e) {
+                console.warn('[useLiveRoomPage] m3u8策略：探测成功但 play() 失败:', e);
+              }
+              const now = Date.now();
+              lastActiveTime.value = now;
+              lastPlayableSignalAt.value = now;
+              // 同步 HealthMonitor 到 HEALTHY，确保后续 stallCheck 能检测卡顿（场景 C 兜底）
+              if (healthMonitor.state.value !== HealthState.HEALTHY) {
+                healthMonitor.onSessionConfirmed();
+              }
+              // 清理快照（探测成功说明流源已恢复）
+              if (resumeSnapshot) {
+                clearBackgroundInterruptedRetrySnapshot('page-resume-probe-success');
+              }
+            } else {
+              // 探测失败：流源不可达，统一降级到手动重试弹窗
+              const snapshotMessage = resumeSnapshot?.message || '当前播放异常，请点击重试';
+              console.log('[useLiveRoomPage] m3u8策略：探测失败，降级到手动重试弹窗', {
+                snapshotMode: resumeSnapshot?.mode ?? null,
+                playState: playerStore.playState
+              });
+              downgradeToManualRetryAfterResume(snapshotMessage);
+              if (resumeSnapshot) {
+                clearBackgroundInterruptedRetrySnapshot('page-resume-probe-fail');
+              }
+              return;
+            }
+          } else {
+            // 非 mp-weixin 平台回退：保留原有盲信逻辑
+            const isM3u8Playing =
+              playbackStrategy.value.kind === 'mp-live-m3u8' &&
+              playerStore.playState === PlayerStatus.PLAYING &&
+              playerStore.initialized;
+            if (isM3u8Playing) {
+              const now = Date.now();
+              lastActiveTime.value = now;
+              lastPlayableSignalAt.value = now;
+              if (healthMonitor.state.value !== HealthState.HEALTHY) {
+                healthMonitor.onSessionConfirmed();
+              }
+            }
+          }
         }
 
         if (reason !== ResumeReason.ErrorCleared) {
@@ -2781,7 +2862,14 @@ export function useLiveRoomPage() {
           ? isStablePlaybackAfterBackgroundInterruption(playbackGuard.windowMs, playbackGuard)
           : canResumeNormally;
 
-        if (interruptedRetrySnapshot && !canResumeAfterInterruptedRetry) {
+        // ✅ v2.2.2 修复：HealthMonitor 已恢复为 HEALTHY 时，不要求额外的后台恢复证据
+        // 原因：isStablePlaybackAfterBackgroundInterruption() 额外要求 hasBackgroundInterruptedRecoveryEvidence()，
+        // 但页面刚从后台恢复时 m3u8 直播流可能还在重连中，没有近期新的播放信号，导致该函数返回 false。
+        // 而上游已对 m3u8 playing 状态主动同步了播放信号和 HealthMonitor（HEALTHY），
+        // 此时说明播放链路确实已恢复正常，应信任该判定直接恢复倒计时。
+        // 修复场景：隐藏页面/接听电话/网络异常恢复后，观看倒计时和红包/完播奖励倒计时不启动
+        const shouldTrustHealthMonitorRecovery = healthMonitor.state.value === HealthState.HEALTHY;
+        if (interruptedRetrySnapshot && !canResumeAfterInterruptedRetry && !shouldTrustHealthMonitorRecovery) {
           armDeferredResumePoller(reason);
           ui.restartTimers();
           return;
@@ -3878,6 +3966,30 @@ export function useLiveRoomPage() {
         resetPlaybackTracking();
         // 清理 player-error 中断源（新策略重新判断）
         activeInterruptionSources.delete(InterruptionSource.PlayerError);
+        // ✅ 重置 HealthMonitor：m3u8 阶段 HealthMonitor 可能仍处于 FATAL/RECOVERING，
+        // 切换策略后必须重置，否则 fatalOverlayVisible 残留导致 hasErrorOverlayShown 持续为 true，
+        // 后续所有"正常播放"判定都会因 hasErrorOverlayShown=true 而失败。
+        healthMonitor.onUrlChange();
+        // ✅ 清理错误弹层状态：m3u8 阶段的 overlay 由 m3u8RuntimeOverlayVisible 驱动，
+        // 策略切换后该 computed 自动归 false，但 legacy 路径的 healthMonitor.isErrorOverlayVisible
+        // 依赖上述 onUrlChange 清理 fatalOverlayVisible；这里联动清理 overlay 消息和重试状态。
+        hideErrorOverlay({ skipHealthReset: true, releaseInterruption: false });
+        // ✅ 重置播放器重试/错误辅助状态
+        playerRetry.resetAll();
+        // ✅ 重置 playerStore 错误状态：m3u8 阶段的 playState 可能仍为 ERROR/RETRYING，
+        // hideErrorOverlay → clearLegacyPlayerOverlay 因 ui.showPlayerErrorOverlay=false（m3u8 不走 legacy）
+        // 而提前返回，不会重置 playState。必须手动清理，否则后续恢复链路判定异常。
+        if (
+          playerStore.playState === PlayerStatus.ERROR ||
+          playerStore.playState === PlayerStatus.RETRYING
+        ) {
+          playerStore.setError(null);
+          playerStore.updatePlayState(PlayerStatus.IDLE);
+        }
+        // ✅ 清理 overlay 文案缓存，避免旧错误文案污染新策略的 overlay
+        clearOverlayMessageState();
+        // ✅ 重置首播确认状态：旧策略的确认不应沿用到新策略，新播放器需重新走确认流程
+        hasConfirmedPlaybackOnce.value = false;
       }
 
       // 非 m3u8 直播策略：确保运行时状态为 idle
@@ -4247,8 +4359,31 @@ export function useLiveRoomPage() {
   function handleEnded() {
     clearUnexpectedPauseRecoveryProbe('ended');
     cancelActiveSourceProbeRecovery('ended');
+
+    // HealthMonitor 重试期间忽略 ended 事件。
+    // 重试期间播放器会经历 stop → reload → play，期间可能触发 ended，
+    // 且 hasErrorOverlayShown 可能为 true（重试过程中 FATAL 弹层残留标志），
+    // 会导致下方 isM3u8LiveStream() && !hasErrorOverlayShown 守卫失效，
+    // 直接走到 ui.handleEnded() 写入 ENDED 终态，打断重试链路。
+    if (playerStore.playState === PlayerStatus.RETRYING) {
+      logPlaybackEventDebug('ended-ignore-retrying', {
+        healthState: healthMonitor.state.value,
+        hasErrorOverlayShown: hasErrorOverlayShown.value
+      });
+      return;
+    }
+
     // 直播流自然结束时，优先尝试无感切到回放，其次才进入页面结束态。
     if (switchToLivePlayback()) {
+      return;
+    }
+
+    // m3u8 直播流断开：走 HealthMonitor 自动重试，而非直接进入 ENDED 终态。
+    // 断流 ended 与课程真正结束（有回放 URL 可切换）不同，
+    // 此处 switchToLivePlayback() 已失败，说明是异常断流，应尝试重连。
+    if (isM3u8LiveStream() && !hasErrorOverlayShown.value) {
+      updateM3u8LiveRuntimeState('ended-retry', 'live-stream-ended-retry');
+      healthMonitor.onError('retry', false);
       return;
     }
 
@@ -4405,6 +4540,17 @@ export function useLiveRoomPage() {
     // 先记录 runtime state，再判断是否跳过恢复编排。
     // 这样即使事件最终被页面级中断门禁拦下，也能保留真实的播放器事件轨迹，方便排查时序问题。
     updateM3u8LiveRuntimeState('pause', 'video-pause-event');
+
+    // HealthMonitor 重试期间忽略 pause 事件，避免干扰重试链路的状态一致性。
+    // 重试期间播放器会经历 stop → reload → play，期间可能触发 pause，
+    // 若写入 PAUSED 会打断 RECOVERING 的恢复确认流程。
+    if (previousPlayState === PlayerStatus.RETRYING) {
+      logPlaybackEventDebug('pause-ignore-retrying', {
+        healthState: healthMonitor.state.value
+      });
+      return;
+    }
+
     if (hasManagedPlaybackPauseInterruption()) {
       logPlaybackEventDebug('pause-skip-managed-interruption', {
         activeInterruptionSources: [...activeInterruptionSources]
@@ -4531,6 +4677,9 @@ export function useLiveRoomPage() {
   function handleWaiting(event?: any) {
     void event;
     clearUnexpectedPauseRecoveryProbe('waiting');
+    // 快照迁移前状态，避免 ui.handleWaiting() 将状态改为 BUFFERING 后，
+    // 后续 playState !== PLAYING 判断恒为 true，导致 healthMonitor.onWaiting() 永远不执行。
+    const previousPlayState = playerStore.playState;
     ui.handleWaiting();
     // 与 pause 保持一致：先写 runtime state / debug，再决定是否跳过恢复编排。
     // waiting 在后台切换、断网恢复等阶段常常是”补发事件”，保留轨迹比直接 return 更利于定位问题。
@@ -4550,7 +4699,16 @@ export function useLiveRoomPage() {
 
     // 对齐 Demo：仅 playState=PLAYING && healthState=HEALTHY 时响应 waiting
     // Demo 的 enterBuffering 只在 playStatus==='playing' 时触发
-    if (playerStore.playState !== PlayerStatus.PLAYING) {
+    if (previousPlayState !== PlayerStatus.PLAYING) {
+      return;
+    }
+
+    // 冷却期：刚从 RECOVERING 恢复到 HEALTHY 后 5s 内跳过 stallCheck。
+    // 恢复后播放器短暂缓冲是正常现象，不应触发重载。
+    if (lastHealthyRecoveryAt > 0 && Date.now() - lastHealthyRecoveryAt < 5000) {
+      logPlaybackEventDebug('waiting-skip-recent-recovery', {
+        elapsedSinceRecoveryMs: Date.now() - lastHealthyRecoveryAt
+      });
       return;
     }
 
@@ -5133,11 +5291,28 @@ export function useLiveRoomPage() {
     }
   );
 
-  // ✅ 回放就绪时清理错误弹窗状态（IM PLAYBACK_READY 事件触发 applyPlaybackState 重建播放器，
-  // 但不会清理 hasErrorOverlayShown / showPlayerErrorOverlay，需要在此处联动）
+  // ✅ 回放就绪时清理错误弹窗状态并重置播放会话，确保倒计时恢复
+  // 问题：applyPlaybackState() 重建播放器后，initSessionArmed 仍为 false（已被首轮 init 消费），
+  // hasConfirmedPlaybackOnce 仍为 true（来自直播阶段），导致新回放播放器不会走首播确认流程，
+  // isTracking 不恢复，红包/完播/积分倒计时不重启。
+  // 修复：重置播放会话和恢复状态，让新回放走完整的确认→恢复链路。
   const onPlaybackRefreshed = (): void => {
     clearBackgroundInterruptedRetrySnapshot('playback-refreshed');
     hideErrorOverlay();
+
+    // 重置所有恢复/重试/观察状态（含 HealthMonitor）
+    resetAllRecoveryState();
+    // 重置中断恢复去重状态
+    resetOverlayRecoveryState();
+    // 清除所有中断源（直播结束可能残留 PlayerError 等中断标记）
+    activeInterruptionSources.clear();
+    // 重置播放活跃信号追踪，避免旧信号干扰新回放的恢复判定
+    resetPlaybackTracking();
+    // 重置首播确认标记，让新回放走完整的确认流程
+    hasConfirmedPlaybackOnce.value = false;
+    // 重新武装首播会话，确保 startInitPlaybackSessionIfNeeded 能为回放执行
+    initSessionArmed.value = true;
+    initSessionRunning.value = false;
   };
   globalBus.on(LiveEvents.PLAYBACK_REFRESHED, onPlaybackRefreshed);
 
@@ -5272,7 +5447,7 @@ export function useLiveRoomPage() {
     showPlayerRefreshButton, // ✅ 仅在自动重试彻底耗尽且错误弹层真正可见时显示手动刷新按钮
     isStreamPending: computed(() => healthMonitor.isStreamPending), // ✅ 推流未就绪轮询中
     // ✅ v2.0.0 新增：播放状态感知（用于弹层显示条件）
-    isActuallyPlaying: computed(() => playerStore.playState === PlayerStatus.PLAYING),
+    isActuallyPlaying,
     hasVideoFrame, // ✅ v2.0.0 新增：画面显示状态
     hasConfirmedPlaybackOnce, // ✅ 是否曾经成功播放过（区分初始化失败和播放中断的文案）
     handleRefreshPlayer, // ✅ 刷新播放器（由 useLiveRoomPage 处理）
