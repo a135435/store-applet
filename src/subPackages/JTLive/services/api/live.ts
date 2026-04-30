@@ -18,6 +18,8 @@ const enum LiveApi {
   enterOrExitLive = '/applet/live/enterOrExitLive',
   /** 云直播进出房间 */
   enterOrExitCloudLive = '/liveVisitorEntity/enterOrExitLive',
+  /** 直播公告 */
+  getAnnouncement = '/liveConfig/get',
 }
 
 /**
@@ -90,5 +92,29 @@ export const enterOrExitLive = (params: EnterOrExitLiveParams) => {
 export const getOnlineMemberNum = (groupId: string) => {
   return JRequest.get<number | { onlineNumber?: number; count?: number }>({
     url: sPlatformUrl(`/applet/im/getOnlineMemberNum?groupId=${encodeURIComponent(groupId)}`),
+  })
+}
+
+/**
+ * 直播公告响应
+ */
+export interface LiveAnnouncementInfo {
+  /** 公告内容 */
+  content: string
+}
+
+/**
+ * 获取直播公告。
+ *
+ * @param courseTplId 课程模板 ID
+ */
+export const getLiveAnnouncement = (courseTplId: string) => {
+  return JRequest.post<LiveAnnouncementInfo>({
+    url: sPlatformUrl(LiveApi.getAnnouncement),
+    params: {
+      data: {
+        courseTplId,
+      },
+    },
   })
 }

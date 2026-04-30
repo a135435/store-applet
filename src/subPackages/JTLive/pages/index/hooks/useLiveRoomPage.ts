@@ -253,7 +253,14 @@ export function useLiveRoomPage() {
         // 首播期仅允许从 LOADING / READY 被 timeupdate 兜底纠偏，
         // 避免重试重建后的残留 timeupdate 把新会话提前判成 PLAYING。
         if (!hasConfirmedPlaybackOnce.value) {
-          return playerStore.playState === PlayerStatus.LOADING || playerStore.playState === PlayerStatus.READY;
+          return (
+            playerStore.playState === PlayerStatus.LOADING ||
+            playerStore.playState === PlayerStatus.READY ||
+            // init 首播阶段允许从 BUFFERING 被 timeupdate 纠偏回播放态：
+            // - 解决首帧 play 后立刻 waiting、但后续只补 timeupdate 不再补 play 的真机链路；
+            // - 仅限 initSessionRunning，避免放宽到 retry/重建阶段，被旧实例残留 timeupdate 污染。
+            (initSessionRunning.value && playerStore.playState === PlayerStatus.BUFFERING)
+          );
         }
       }
 
@@ -3515,11 +3522,7 @@ export function useLiveRoomPage() {
         const sessionTimeout = scene === 'init' ? SESSION_TIMEOUT_MS : SESSION_TIMEOUT_RETRY_MS;
         const runtimeProfile = getPlaybackRuntimeProfile();
         const shouldRequireStrictConfirmationForInit =
-          scene === 'init' &&
-          runtimeProfile.platform === 'mp-weixin' &&
-          runtimeProfile.playerKind === 'video' &&
-          runtimeProfile.streamFormat === 'm3u8' &&
-          runtimeProfile.isLive;
+          scene === 'init' && shouldRequireStrictInitPlaybackConfirmation(runtimeProfile);
         activePlaybackSessionScene = scene;
         activePlaybackSessionSawGoldPlay = false;
         activePlaybackSessionResolve = () => {
@@ -3590,7 +3593,7 @@ export function useLiveRoomPage() {
               shouldUseActiveSourceProbe() && activePlaybackSessionScene === scene && activePlaybackSessionSawGoldPlay;
             const weakRetrySessionResolved = scene === 'retry' && shouldResolveRetrySessionByWeakEvidence();
             const shouldResolveSession = shouldRequireStrictConfirmationForInit
-              ? playbackGuard.isConfirmed || goldPlayResolved
+              ? playbackGuard.isConfirmed
               : playbackGuard.shouldResolveSession || weakRetrySessionResolved;
             if (shouldResolveSession) {
               console.warn('[PlaybackSession] session_timeout_but_active', {
@@ -3655,7 +3658,7 @@ export function useLiveRoomPage() {
               shouldUseActiveSourceProbe() && activePlaybackSessionScene === scene && activePlaybackSessionSawGoldPlay;
             const weakRetrySessionResolved = scene === 'retry' && shouldResolveRetrySessionByWeakEvidence();
             const shouldResolveSession = shouldRequireStrictConfirmationForInit
-              ? playbackGuard.isConfirmed || goldPlayResolved
+              ? playbackGuard.isConfirmed
               : playbackGuard.shouldResolveSession || weakRetrySessionResolved;
             if (shouldResolveSession) {
               clearPlaybackSessionTimers();
@@ -3708,11 +3711,12 @@ export function useLiveRoomPage() {
       .then(async () => {
         initSessionArmed.value = false;
         const playbackGuard = getPlaybackDecision(PlaybackGuardScene.Session, 3000);
-        const shouldTreatInitAsConfirmed =
-          playbackGuard.isConfirmed ||
-          (shouldUseActiveSourceProbe() &&
-            isPlaybackStateConfirmed(playerStore.playState) &&
-            !hasErrorOverlayShown.value);
+        const shouldTreatInitAsConfirmed = shouldRequireStrictInitPlaybackConfirmation()
+          ? playbackGuard.isConfirmed
+          : playbackGuard.isConfirmed ||
+            (shouldUseActiveSourceProbe() &&
+              isPlaybackStateConfirmed(playerStore.playState) &&
+              !hasErrorOverlayShown.value);
 
         // 只有严格确认成功，才认为”首播已真正建立”。
         // active-fallback 仅说明当前存在弱活跃迹象，不能剥夺后续首播失败进入 STREAM_PENDING 的资格。
@@ -4141,6 +4145,17 @@ export function useLiveRoomPage() {
     runtimeProfile: PlaybackRuntimeProfile = getPlaybackRuntimeProfile()
   ): boolean {
     return runtimeProfile.preferReloadRetry;
+  }
+
+  function shouldRequireStrictInitPlaybackConfirmation(
+    runtimeProfile: PlaybackRuntimeProfile = getPlaybackRuntimeProfile()
+  ): boolean {
+    return (
+      runtimeProfile.platform === 'mp-weixin' &&
+      runtimeProfile.playerKind === 'video' &&
+      runtimeProfile.streamFormat === 'm3u8' &&
+      runtimeProfile.isLive
+    );
   }
 
   function syncPendingRecoveryAction(retryMode?: PlaybackRetryMode | null): void {
@@ -4602,7 +4617,9 @@ export function useLiveRoomPage() {
 
     if (shouldUseActiveSourceProbe() && activePlaybackSessionScene) {
       activePlaybackSessionSawGoldPlay = true;
-      if (activePlaybackSessionResolve) {
+      const shouldResolveSessionOnGoldPlay =
+        activePlaybackSessionScene !== 'init' || !shouldRequireStrictInitPlaybackConfirmation();
+      if (activePlaybackSessionResolve && shouldResolveSessionOnGoldPlay) {
         console.warn('[PlaybackSession] session_success', {
           sessionId: activePlaybackSessionId,
           scene: activePlaybackSessionScene,
@@ -4802,6 +4819,18 @@ export function useLiveRoomPage() {
     if (lastHealthyRecoveryAt > 0 && Date.now() - lastHealthyRecoveryAt < 5000) {
       logPlaybackEventDebug('waiting-skip-recent-recovery', {
         elapsedSinceRecoveryMs: Date.now() - lastHealthyRecoveryAt
+      });
+      return;
+    }
+
+    // 首播尚未确认时，瞬时 waiting 仍属于初始化判定窗口。
+    // 此阶段应由 init playback session 统一决定“确认成功 / pending / 初始化失败”，
+    // 避免 HealthMonitor 过早触发自动重试，导致先播放一下再闪烁重建。
+    if (shouldUseActiveSourceProbe() && !hasConfirmedPlaybackOnce.value) {
+      logPlaybackEventDebug('waiting-skip-unconfirmed-init', {
+        initSessionRunning: initSessionRunning.value,
+        initSessionArmed: initSessionArmed.value,
+        isStreamStartPhase: isStreamStartPhase()
       });
       return;
     }
@@ -5255,6 +5284,14 @@ export function useLiveRoomPage() {
     onPageShow: async () => {
       // 页面恢复统一走恢复管线，确保课程状态、观看计时、活动倒计时按顺序拉起。
       await resumePageActivities(ResumeReason.PageShow);
+    },
+    onMiniProgramHide: async () => {
+      // 小程序直接进入后台/被系统回收前的兜底上报。
+      // 注意：
+      // 1. 这里补的是“当前尚未落库的一段增量”；
+      // 2. 若后续 onUnload/cleanup 还能继续执行，cleanup 内的 forceReportProgress
+      //    会因为基线已推进而跳过重复增量，只保留最终态 finalReport。
+      await flushWatchSession();
     },
     // 音频中断回调（仅在 MP-WEIXIN 下由 useLiveRoomPageSession 内部调用）
     onAudioInterruptionBegin: () => {

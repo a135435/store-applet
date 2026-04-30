@@ -725,9 +725,12 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
    * 上报失败不阻断后续流程（降级继续）。
    */
   async function flush(): Promise<void> {
-    // 强制网络上报当前观看进度
+    // 强制网络上报当前观看进度。
+    // 注意：该方法会推进“已上报基线”，因此适合退出前兜底/奖励前同步等终态或准终态场景；
+    // 若用于普通短暂前后台切换，会打断原本的随机上报间隔连续性。
     if (courseDetail && roomConfig && isMemberRoom()) {
       try {
+        await reportInitIfNeeded();
         await reporter.forceReportProgress(courseDetail, roomConfig);
       } catch (err) {
         console.warn('[useLiveWatchSession] flush 进度上报失败，降级继续:', err);

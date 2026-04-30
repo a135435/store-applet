@@ -98,6 +98,13 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
   const rewardErrorMessage = ref('')
   const rewardData = ref<CompletionRewardData>(initRewardData())
   const hasLoadedReward = ref(false)
+  // 红包弹窗已代为展示当前完播奖励时，不再重复亮起完播积分入口。
+  const hasRewardPresentationHandled = ref(false)
+  // 红包链路触发完播奖励同步时，加载阶段也要抑制入口闪现。
+  const suppressRewardEntryDuringHandledLoad = ref(false)
+  // 红包链路要求“代为处理完播奖励”时，若恰好撞上普通查询进行中，
+  // 需要把这次 handled 意图暂存下来，等当前查询成功后再落到正式标记上。
+  const pendingRewardPresentationHandled = ref(false)
   /**
    * 是否已经同步过一次真实奖励状态。
    *
@@ -308,6 +315,12 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
     if (!allowRewardPresentation.value) {
       return false
     }
+
+    // 完播红包链路已代为展示当前完播奖励时，完播积分入口需整体抑制，
+    // 不能再依赖 effectiveMediaCompleted 的时序结果，否则会在状态尚未追平时误亮入口。
+    if (hasRewardPresentationHandled.value || suppressRewardEntryDuringHandledLoad.value) {
+      return false
+    }
     // 有观看进度才显示入口。
     // 这里统一消费“本地 watchedSeconds + 课程详情恢复的 watchSec”，避免
     // 首次进入回放时本地进度尚未回灌、但服务端已恢复历史进度时入口短暂不显示。
@@ -417,11 +430,42 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
     stopCompletionCountdown(false)
   }
 
-  function resetState() {
+  function logRewardEntryDebugState(tag: string, extra: Record<string, unknown> = {}) {
+    console.log('[useCompletionReward][debug]', tag, {
+      courseId: liveCourseDetailReactive.id,
+      videoEntityId: liveCourseDetailReactive.videoEntityId,
+      showRewardEntry: showRewardEntry.value,
+      allowRewardPresentation: allowRewardPresentation.value,
+      effectiveMediaCompleted: effectiveMediaCompleted.value,
+      currentWatchSeconds: currentWatchSeconds.value,
+      completionThreshold: completionThreshold.value,
+      hasRewardPresentationHandled: hasRewardPresentationHandled.value,
+      suppressRewardEntryDuringHandledLoad: suppressRewardEntryDuringHandledLoad.value,
+      pendingRewardPresentationHandled: pendingRewardPresentationHandled.value,
+      hasRewardValue: hasRewardValue.value,
+      hasLoadedReward: hasLoadedReward.value,
+      hasResolvedRewardStatus: hasResolvedRewardStatus.value,
+      isRewardLoading: isRewardLoading.value,
+      rewardErrorMessage: rewardErrorMessage.value,
+      rewardData: {
+        firstTimeViewingPoint: Number(rewardData.value.firstTimeViewingPoint || 0),
+        completionPoint: Number(rewardData.value.completionPoint || 0),
+        continuousCompletionPoint: Number(rewardData.value.continuousCompletionPoint || 0),
+        continuousCompletionDay: Number(rewardData.value.continuousCompletionDay || 0),
+      },
+      ...extra,
+    })
+  }
+
+  function resetState(reason = 'unknown') {
+    logRewardEntryDebugState('resetState:before', { reason })
     showRewardPopup.value = false
     isRewardLoading.value = false
     rewardErrorMessage.value = ''
     rewardData.value = initRewardData()
+    hasRewardPresentationHandled.value = false
+    suppressRewardEntryDuringHandledLoad.value = false
+    pendingRewardPresentationHandled.value = false
     // 重置时清掉恢复秒数，避免入口关闭后再次开启仍沿用旧倒计时进度
     resumeRemainingSeconds = 0
     hasLoadedReward.value = false
@@ -430,6 +474,7 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
     stopCompletionCountdown()
     completionCountdownSeconds.value = 0
     hasCompletedInCurrentSession = false
+    logRewardEntryDebugState('resetState:after', { reason })
   }
 
   /**
@@ -476,7 +521,16 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
     }
   }
 
-  async function loadCompletionReward(options: { force?: boolean, fromCountdownFinish?: boolean, silent?: boolean } = {}) {
+  /**
+   * 加载完播积分奖励。
+   *
+   * @param options.presentationHandled
+   * 当本次查询是由“完播红包链路代为兜底触发”时传入 true。
+   * 此时需要在加载中和加载完成后都抑制独立积分入口，
+   * 避免出现“红包已经处理完，但积分入口又单独亮起”的重复展示。
+   */
+  async function loadCompletionReward(options: { force?: boolean, fromCountdownFinish?: boolean, silent?: boolean, presentationHandled?: boolean } = {}) {
+    logRewardEntryDebugState('loadCompletionReward:start', { options })
     if (!allowRewardPresentation.value) {
       console.log('[useCompletionReward] 奖励展示未开放，跳过完播奖励加载')
       return
@@ -496,17 +550,31 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
       return
     }
 
+    if (options.presentationHandled) {
+      pendingRewardPresentationHandled.value = true
+      suppressRewardEntryDuringHandledLoad.value = true
+      logRewardEntryDebugState('loadCompletionReward:registerHandledIntent', { options })
+    }
+
     // 防止重复请求：已在加载中或已加载完成（非强制刷新时）
     if (isRewardLoading.value) {
+      logRewardEntryDebugState('loadCompletionReward:return:isRewardLoading', { options })
       return
     }
 
     if (hasLoadedReward.value && !options.force) {
+      if (pendingRewardPresentationHandled.value && !rewardErrorMessage.value) {
+        hasRewardPresentationHandled.value = true
+        pendingRewardPresentationHandled.value = false
+      }
+      suppressRewardEntryDuringHandledLoad.value = pendingRewardPresentationHandled.value
+      logRewardEntryDebugState('loadCompletionReward:return:hasLoadedReward', { options })
       return
     }
 
     isRewardLoading.value = true
     rewardErrorMessage.value = ''
+    logRewardEntryDebugState('loadCompletionReward:markSuppressDuringHandledLoad', { options })
     // 固化本次请求上下文，异步返回时再校验，避免旧请求污染新课/新视频状态
     const requestVersion = ++rewardLoadVersion
     const requestCourseId = String(liveCourseDetailReactive.id || '')
@@ -552,6 +620,11 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
         continuousCompletionPoint: Number(resp.continuousCompletionPoint || 0),
         continuousCompletionDay: Number(resp.continuousCompletionDay || 0),
       }
+      if (options.presentationHandled || pendingRewardPresentationHandled.value) {
+        hasRewardPresentationHandled.value = true
+        pendingRewardPresentationHandled.value = false
+        logRewardEntryDebugState('loadCompletionReward:markHandled', { options })
+      }
       // 只要接口成功返回，不论是静默同步还是正式领取，
       // 都说明“当前有没有新的积分奖励”已经被确认过。
       hasResolvedRewardStatus.value = true
@@ -566,6 +639,16 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
       if (options.silent && !hasCompletedInCurrentSession) {
         return
       }
+
+      logRewardEntryDebugState('loadCompletionReward:success', {
+        options,
+        responseReward: {
+          firstTimeViewingPoint: Number(resp.firstTimeViewingPoint || 0),
+          completionPoint: Number(resp.completionPoint || 0),
+          continuousCompletionPoint: Number(resp.continuousCompletionPoint || 0),
+          continuousCompletionDay: Number(resp.continuousCompletionDay || 0),
+        },
+      })
     }
     catch (error) {
       // 错误态同样只处理当前上下文，避免旧请求把新状态误置为失败
@@ -578,11 +661,18 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
       }
 
       rewardErrorMessage.value = error instanceof Error ? error.message : '奖励同步失败，请稍后重试'
+      pendingRewardPresentationHandled.value = false
+      logRewardEntryDebugState('loadCompletionReward:error', {
+        options,
+        error: rewardErrorMessage.value,
+      })
     }
     finally {
       // 仅允许最后一次请求关闭 loading，避免旧请求提前结束导致界面状态闪动
       if (requestVersion === rewardLoadVersion) {
         isRewardLoading.value = false
+        suppressRewardEntryDuringHandledLoad.value = pendingRewardPresentationHandled.value
+        logRewardEntryDebugState('loadCompletionReward:finally', { options })
       }
     }
   }
@@ -619,7 +709,7 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
   watch(
     () => [liveCourseDetailReactive.id, liveCourseDetailReactive.videoEntityId],
     () => {
-      resetState()
+      resetState('course-or-video-changed')
       // ✅ 重置后重新启动倒计时（修复倒计时卡在初始值的问题）
       // resetState() 会 stopCompletionCountdown()，但课程切换后 completionThreshold 可能不变（值相同），
       // 导致倒计时 watcher 不再触发。这里显式重启确保倒计时正确运行。
@@ -678,10 +768,38 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
     (enabled) => {
       if (!enabled) {
         // 开关关闭后立即回收奖励入口/弹窗/倒计时，避免展示上一轮已解析出的奖励状态
-        resetState()
+        resetState('reward-disabled')
       }
     },
     { immediate: true },
+  )
+
+  watch(
+    () => showRewardEntry.value,
+    (value, previousValue) => {
+      logRewardEntryDebugState('showRewardEntry:changed', {
+        previousValue,
+        value,
+      })
+    },
+    { immediate: true },
+  )
+
+  watch(
+    () => [
+      hasRewardPresentationHandled.value,
+      suppressRewardEntryDuringHandledLoad.value,
+      effectiveMediaCompleted.value,
+      hasLoadedReward.value,
+      hasResolvedRewardStatus.value,
+      isRewardLoading.value,
+    ] as const,
+    (current, previous) => {
+      logRewardEntryDebugState('rewardEntryDependencies:changed', {
+        previous,
+        current,
+      })
+    },
   )
 
   // ============================================

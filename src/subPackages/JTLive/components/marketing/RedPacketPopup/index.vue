@@ -72,10 +72,10 @@
             <view class="hb_count_down" style="margin-bottom: 5px">
               <view class="count-down-time-minutes">
                 <view class="count-down-time-minutes-wrapper">
-                  <text class="count-down-time-minutes-text">{{ countdownMinutes }}</text>
+                  <text class="count-down-time-minutes-text">{{ pointCountdownMinutes }}</text>
                 </view>
                 <view class="count-down-time-seconds-wrapper">
-                  <text class="count-down-time-minutes-text">{{ countdownSeconds }}</text>
+                  <text class="count-down-time-minutes-text">{{ pointCountdownSeconds }}</text>
                 </view>
                 <view class="count-down-time-middle"></view>
                 <view class="count-down-time-middle"></view>
@@ -440,6 +440,12 @@ const hasPendingPointReward = computed(() => pageContext.hasPendingPointReward?.
 const showRewardEntry = computed(() => pageContext.showRewardEntry.value)
 const showOrderEntry = computed(() => pageContext.showOrderEntry.value)
 const remainingSeconds = computed(() => Math.max(0, Math.floor(pageContext.redPacketLogicRemainingSeconds?.value || 0)))
+// point 入口倒计时使用独立秒数来源：
+// 这里只做展示，不应该为了预览积分奖励而改写红包主链路的 currentRedPacket。
+const pointRemainingSeconds = computed(() => Math.max(
+  0,
+  Math.floor(pageContext.pointRewardLogicRemainingSeconds?.value ?? remainingSeconds.value),
+))
 const rewardData = computed<JTLiveRedPacketItem | null>(() => pageContext.redPacketData.value)
 const completionRewardPopupVisible = computed({
   get: () => pageContext.showRewardPopup.value,
@@ -544,6 +550,7 @@ const redPacketPopupVisible = computed({
 })
 
 const countdownParts = computed(() => formatCountdownParts(remainingSeconds.value))
+const pointCountdownParts = computed(() => formatCountdownParts(pointRemainingSeconds.value))
 
 const countdownMinutes = computed(() => {
   return countdownParts.value.major
@@ -551,6 +558,14 @@ const countdownMinutes = computed(() => {
 
 const countdownSeconds = computed(() => {
   return countdownParts.value.minor
+})
+
+const pointCountdownMinutes = computed(() => {
+  return pointCountdownParts.value.major
+})
+
+const pointCountdownSeconds = computed(() => {
+  return pointCountdownParts.value.minor
 })
 
 const countdownDescription = computed(() => {
@@ -714,7 +729,7 @@ watch(
 )
 
 watch(
-  () => [showPointCountdownPopup.value, remainingSeconds.value] as const,
+  () => [showPointCountdownPopup.value, pointRemainingSeconds.value] as const,
   ([showPointCountdown, seconds], [, previousSeconds]) => {
     if (!showPointCountdown || seconds > 0 || previousSeconds <= 0) {
       return
@@ -722,7 +737,7 @@ watch(
 
     // 积分入口倒计时走的是红包奖励链路，倒计时结束后需要切回统一的奖励弹窗，
     // 否则会停留在本地倒计时弹层，用户看起来像是没有继续执行。
-    openRedPacketPopup()
+    openRedPacketPopup('point')
   },
 )
 
@@ -737,9 +752,9 @@ watch(
   },
 )
 
-function openRedPacketPopup() {
+function openRedPacketPopup(type: 'current' | 'money' | 'point' = 'money') {
   showPointCountdownPopup.value = false
-  redPacketPopupVisible.value = true
+  pageContext.openRedPacketPopup(type)
 }
 
 function openRewardPopup() {
@@ -776,12 +791,14 @@ function hideRedPacketEntry() {
 
 function handleOpenPointPopup() {
   if (showWatchingRewardEntry.value && hasPendingPointReward.value) {
-    if (remainingSeconds.value > 0) {
+    // 先按 point 专属剩余时间决定是展示“倒计时预览”还是直接进入奖励弹窗，
+    // 整个判断过程不切换红包主指针，避免影响现金红包入口/弹窗/自动发放顺序。
+    if (pointRemainingSeconds.value > 0) {
       showPointCountdownPopup.value = true
       return
     }
 
-    openRedPacketPopup()
+    openRedPacketPopup('point')
     return
   }
 

@@ -30,12 +30,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch, withDefaults } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useEventBus } from '@/subPackages/JTLive/core/event/bus'
 import { RoomEvents } from '@/subPackages/JTLive/core/event/types'
 import { useLiveRoomPageContext } from '@/subPackages/JTLive/pages/index/hooks/useLiveRoomPageContext'
+import { getLiveAnnouncement } from '@/subPackages/JTLive/services/api/live'
 import { useCommentStore } from '@/subPackages/JTLive/modules/im/stores/comment'
 import { CommentTypeEnum } from '@/subPackages/JTLive/modules/im/constants/comment'
+import { isNullStringOrNullOrUnDef } from '@/utils/isUtils'
 import announcementIconSrc from '@/static/images/player/announcement.png'
 import closeIconSrc from '@/static/images/opt/clearable.png'
 
@@ -64,6 +66,10 @@ const announcementContent = ref('')
 const isShowAnnouncement = ref(false)
 /** 首屏兜底公告的短延时定时器，避免详情数据尚未同步完成时直接读取为空 */
 let announcementTimer: ReturnType<typeof setTimeout> | null = null
+/** 初始化阶段是否已经消费过实时公告，避免接口返回覆盖实时消息 */
+let hasHandledRealtimeAnnouncement = false
+/** 已发起初始化公告拉取的课程模板 ID，避免重复请求 */
+let initializedAnnouncementCourseTplId = ''
 
 /** 状态栏高度：作为顶部 fixed 组件的定位基准 */
 const statusBarHeight = (() => {
@@ -137,12 +143,47 @@ function syncAnnouncement(content?: string) {
 }
 
 /**
+ * 获取直播公告：
+ * 首屏优先调用 API 获取公告；
+ * advertising 仅作为接口失败或空内容时的兜底。
+ */
+async function fetchAnnouncement() {
+  const courseTplId = String(liveCourseDetailReactive.courseTplId || '').trim()
+  if (!isLiveMode.value || !courseTplId) {
+    return
+  }
+
+  try {
+    const resp = await getLiveAnnouncement(courseTplId)
+    if (hasHandledRealtimeAnnouncement) {
+      return
+    }
+
+    if (!isNullStringOrNullOrUnDef(resp?.content)) {
+      syncAnnouncement(resp.content)
+      return
+    }
+
+    if (!isNullStringOrNullOrUnDef(liveCourseDetailReactive.advertising)) {
+      syncAnnouncement(liveCourseDetailReactive.advertising)
+    }
+  }
+  catch (error) {
+    if (!hasHandledRealtimeAnnouncement && !isNullStringOrNullOrUnDef(liveCourseDetailReactive.advertising)) {
+      syncAnnouncement(liveCourseDetailReactive.advertising)
+    }
+    console.warn('[AnnouncementWidget] fetchAnnouncement error:', error)
+  }
+}
+
+/**
  * 首屏公告兜底：
  * 优先走房间事件 / 评论公告；
- * 若首屏尚未收到实时消息，则回退到课程详情 advertising。
+ * 若首屏尚未收到实时消息，则调用公告接口拉取。
  */
 function getAnnouncement() {
-  if (!isLiveMode.value) {
+  const courseTplId = String(liveCourseDetailReactive.courseTplId || '').trim()
+  if (!isLiveMode.value || !courseTplId) {
     return
   }
 
@@ -153,7 +194,7 @@ function getAnnouncement() {
     }
 
     announcementTimer = setTimeout(() => {
-      syncAnnouncement(liveCourseDetailReactive.advertising)
+      void fetchAnnouncement()
     }, 200)
   }
   catch (error) {
@@ -168,7 +209,8 @@ function handleClose() {
 
 /** 处理房间公告事件：空内容视为撤销公告 */
 function handleRoomNotice(event?: { content?: string }) {
-  const content = event?.content
+  hasHandledRealtimeAnnouncement = true
+  const content = String(event?.content || '').trim()
   if (content) {
     syncAnnouncement(content)
     return
@@ -182,8 +224,23 @@ watch(
   latestNoticeMessage,
   (newMsg) => {
     if (newMsg?.comment) {
+      hasHandledRealtimeAnnouncement = true
       syncAnnouncement(newMsg.comment)
     }
+  },
+  { immediate: true },
+)
+
+watch(
+  () => `${Number(liveCourseDetailReactive.playType || 0)}:${String(liveCourseDetailReactive.courseTplId || '').trim()}`,
+  (key) => {
+    const [playType, courseTplId] = key.split(':')
+    if (playType !== '1' || !courseTplId || initializedAnnouncementCourseTplId === courseTplId) {
+      return
+    }
+
+    initializedAnnouncementCourseTplId = courseTplId
+    getAnnouncement()
   },
   { immediate: true },
 )
@@ -191,7 +248,6 @@ watch(
 /** 建立房间公告订阅，并在挂载时执行一次首屏兜底读取 */
 onMounted(() => {
   eventBus.on(RoomEvents.ROOM_NOTICE, handleRoomNotice)
-  getAnnouncement()
 })
 
 /** 页面离开时清理事件与定时器，避免残留状态污染下一次进入 */
@@ -203,6 +259,8 @@ onUnmounted(() => {
     announcementTimer = null
   }
 
+  hasHandledRealtimeAnnouncement = false
+  initializedAnnouncementCourseTplId = ''
   announcementContent.value = ''
   isShowAnnouncement.value = false
 })

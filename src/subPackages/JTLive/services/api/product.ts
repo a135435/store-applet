@@ -58,6 +58,8 @@ export interface LiveGoodsItem {
   isRecommend?: 0 | 1 | number | string
   isPublish?: 0 | 1 | number | string
   productShowTime?: number | string
+  /** 推荐讲解卡片展示到期时间；当前时间必须早于该时间才允许初始化展示 */
+  productShowEndTime?: string
   productPosition?: 0 | 1 | number | string
   productShelfTime?: number | string
   productShelfDownTime?: number | string

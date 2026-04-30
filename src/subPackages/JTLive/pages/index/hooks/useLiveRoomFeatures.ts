@@ -239,7 +239,11 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     ensureCompletionReward: async () => {
       // 先标记抑制积分通知，避免红包弹窗和积分弹窗同时出现
       markRewardAsPresented?.()
-      await completionReward.loadCompletionReward()
+      // ✅ 修复：传入 fromCountdownFinish 绕过 effectiveMediaCompleted 检查
+      // hbType=1 完播红包触发时，useLiveRedPacket 已确认观看达标，
+      // 但 useCompletionReward 的 currentWatchSeconds 可能因计算差异尚未追上，
+      // 导致 loadCompletionReward 被跳过 → hasLoadedReward 不更新 → showRewardEntry 误显
+      await completionReward.loadCompletionReward({ fromCountdownFinish: true, presentationHandled: true })
     },
   })
 
@@ -519,9 +523,9 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     await liveCoupon.openCouponPopup()
   }
 
-  async function openRedPacketPopup() {
+  async function openRedPacketPopup(type: 'current' | 'money' | 'point' = 'current') {
     hideFeatureOverlays('redPacket')
-    await liveRedPacket.openRedPacketPopup()
+    await liveRedPacket.openRedPacketPopup(type)
   }
 
   function openLotteryPopup() {
@@ -708,6 +712,9 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     redPacketStatusTitle: liveRedPacket.redPacketStatusTitle,
     redPacketStatusText: liveRedPacket.redPacketStatusText,
     redPacketLogicRemainingSeconds: liveRedPacket.redPacketLogicRemainingSeconds,
+    // 暴露给 point 入口独立使用的倒计时：
+    // 只负责“积分入口预览”的秒数展示，不参与红包主指针选择。
+    pointRewardLogicRemainingSeconds: liveRedPacket.pointRewardLogicRemainingSeconds,
     redPacketData: liveRedPacket.currentRedPacket,
     isRedPacketLoading: liveRedPacket.isRedPacketLoading,
     showLotteryEntry: liveLottery.showLotteryEntry,

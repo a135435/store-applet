@@ -77,6 +77,8 @@ interface UseLiveRedPacketOptions {
   ensureCompletionReward: () => Promise<void>;
 }
 
+type WatchingRewardPacketType = 'current' | 'money' | 'point'
+
 function normalizeNumber(value: unknown) {
   const result = Number(value || 0);
   return Number.isFinite(result) ? result : 0;
@@ -103,6 +105,36 @@ function formatCountdownLabel(seconds: number) {
 
 function hasReward(item: JTLiveRedPacketItem) {
   return item.money > 0 || item.point > 0 || item.completePoint > 0;
+}
+
+function isMoneyRewardPacket(item: JTLiveRedPacketItem) {
+  return item.money > 0
+}
+
+function isPointRewardPacket(item: JTLiveRedPacketItem) {
+  return item.point > 0 || item.completePoint > 0
+}
+
+/**
+ * 获取奖励项的业务目标时长。
+ *
+ * @description
+ * - 完播红包（hbType=1）统一使用完播阈值；
+ * - 其余观看奖励继续使用服务端下发的 hbReceiveTime。
+ *
+ * 这样可以保证：
+ * 1. 红包主弹窗与完播奖励链路使用同一套时间口径；
+ * 2. point 入口单独预览倒计时时，也能复用同一份目标时长计算。
+ */
+function getPacketEffectiveTarget(
+  packet: JTLiveRedPacketItem | null | undefined,
+  completionThreshold: number,
+) {
+  if (!packet) {
+    return 0
+  }
+
+  return packet.hbType === 1 ? completionThreshold : packet.hbReceiveTime
 }
 
 function isReceivedValue(value: unknown): boolean {
@@ -187,6 +219,9 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
   const consumedPacketKeys = new Set<string>();
   const serverReceivedPacketKeys = new Set<string>();
   const presentedPacketKeys = new Set<string>();
+  // ✅ 响应式版本号：consumedPacketKeys / serverReceivedPacketKeys 变更时递增，
+  // 驱动 remainingRewardQueue 重新计算，确保积分/红包领取后入口图标及时消失。
+  const rewardQueueVersion = ref(0);
   let hasRequestedNewRegisterViewType = false;
   let hasTriggeredCompletionFallbackRefresh = false;
   // 请求版本号：用于丢弃课程切换、播放类型切换后的旧响应，避免旧数据把新状态覆盖回去
@@ -295,17 +330,8 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
 
   // ✅ 独立计算剩余秒数（用于判断红包是否可发放）
   const redPacketLogicRemainingSeconds = computed(() => {
-    if (!currentRedPacket.value) {
-      return 0;
-    }
-
-    // 完播红包（hbType=1）使用完播阈值计算剩余时间，
-    // 与 useCompletionReward 的倒计时保持一致，
-    // 避免后端 hbReceiveTime 与实际完播阈值不一致导致倒计时偏差。
-    const effectiveTarget =
-      currentRedPacket.value.hbType === 1 ? completionThreshold.value : currentRedPacket.value.hbReceiveTime;
-
-    return Math.max(0, Math.ceil(effectiveTarget - currentWatchSeconds.value));
+    const effectiveTarget = getPacketEffectiveTarget(currentRedPacket.value, completionThreshold.value)
+    return Math.max(0, Math.ceil(effectiveTarget - currentWatchSeconds.value))
   });
 
   function isPacketConsumed(packet: JTLiveRedPacketItem) {
@@ -320,24 +346,75 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
     return !isPacketConsumed(packet) && !isPacketServerReceived(packet);
   }
 
+  function findRewardPacketIndex(type: WatchingRewardPacketType) {
+    if (type === 'current') {
+      const currentPacket = redPacketList.value[currentRedPacketIndex.value]
+      if (currentPacket && canStayInRewardQueue(currentPacket)) {
+        return currentRedPacketIndex.value
+      }
+
+      return redPacketList.value.findIndex(packet => canStayInRewardQueue(packet))
+    }
+
+    const matcher = type === 'money' ? isMoneyRewardPacket : isPointRewardPacket
+    return redPacketList.value.findIndex(packet => canStayInRewardQueue(packet) && matcher(packet))
+  }
+
+  /**
+   * 将“当前奖励指针”切换到指定类型的奖励项。
+   *
+   * @description
+   * 这是一个会影响红包主链路的显式动作：
+   * - 会改写 currentRedPacket；
+   * - 会连带影响主弹窗内容、自动发放和关闭后的队列推进。
+   *
+   * 因此它只应在“真正打开某类奖励弹窗”时调用，
+   * 不能用于积分入口的被动预览/倒计时展示。
+   */
+  function selectRewardPacket(type: WatchingRewardPacketType = 'current') {
+    const nextIndex = findRewardPacketIndex(type)
+    if (nextIndex < 0) {
+      if (type === 'current') {
+        currentRedPacketIndex.value = redPacketList.value.length
+      }
+      return false
+    }
+
+    currentRedPacketIndex.value = nextIndex
+    return true
+  }
+
   function normalizeCurrentRedPacketPointer() {
     if (!redPacketList.value.length) {
       currentRedPacketIndex.value = 0;
       return;
     }
 
-    const currentPacket = redPacketList.value[currentRedPacketIndex.value];
-    if (currentPacket && canStayInRewardQueue(currentPacket)) {
-      return;
-    }
-
-    const nextIndex = redPacketList.value.findIndex(packet => canStayInRewardQueue(packet));
-    currentRedPacketIndex.value = nextIndex >= 0 ? nextIndex : redPacketList.value.length;
+    selectRewardPacket('current')
   }
 
   const remainingRewardQueue = computed(() => {
+    // ✅ 依赖 rewardQueueVersion：当 consumedPacketKeys / serverReceivedPacketKeys
+    // 变更时版本号递增，确保此 computed 重新执行 filter，排除已领取/已接收的奖励。
+    void rewardQueueVersion.value;
     return redPacketList.value.filter(packet => canStayInRewardQueue(packet));
   });
+
+  const currentMoneyRewardPacket = computed(() => {
+    return remainingRewardQueue.value.find(packet => isMoneyRewardPacket(packet)) || null;
+  });
+
+  const currentPointRewardPacket = computed(() => {
+    return remainingRewardQueue.value.find(packet => isPointRewardPacket(packet)) || null;
+  });
+
+  // point 入口自己的倒计时口径：
+  // 仅用于“积分入口 / 积分倒计时弹层”的展示，不改动红包主指针，
+  // 避免用户只是看积分倒计时，就把 currentRedPacket 切到 point 奖励上。
+  const pointRewardLogicRemainingSeconds = computed(() => {
+    const effectiveTarget = getPacketEffectiveTarget(currentPointRewardPacket.value, completionThreshold.value)
+    return Math.max(0, Math.ceil(effectiveTarget - currentWatchSeconds.value))
+  })
 
   const showWatchingRewardEntry = computed(() => {
     if (!allowRewardPresentation.value) {
@@ -356,11 +433,14 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
   });
 
   const hasPendingMoneyReward = computed(() => {
-    return remainingRewardQueue.value.some(packet => packet.money > 0);
+    // 红包入口与积分入口解耦：只要剩余队列里仍有现金奖励，就允许保留红包入口。
+    // 入口展示不再依赖当前指针，避免积分奖励存在时把红包入口挤掉。
+    return !!currentMoneyRewardPacket.value;
   });
 
   const hasPendingPointReward = computed(() => {
-    return remainingRewardQueue.value.some(packet => packet.point > 0 || packet.completePoint > 0);
+    // 同上：积分入口也按“剩余队列是否仍有积分奖励”独立展示。
+    return !!currentPointRewardPacket.value;
   });
 
   const showRedPacketEntry = computed(() => {
@@ -716,6 +796,7 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
           rollbackIssuedPacket(packetKey);
           // ✅ 标记 consumed 防止 normalizeCurrentRedPacketPointer 不断指向该奖励
           consumedPacketKeys.add(packetKey);
+          rewardQueueVersion.value++;
           return;
         }
 
@@ -831,6 +912,7 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
 
     const key = createPacketKey(currentRedPacket.value);
     consumedPacketKeys.add(key);
+    rewardQueueVersion.value++;
     showRedPacketPopup.value = false;
 
     // ✅ 延迟推进指针到下一帧，避免关闭动画期间弹窗内容闪切到下一个红包
@@ -839,7 +921,7 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
     });
   }
 
-  async function openRedPacketPopup() {
+  async function openRedPacketPopup(type: WatchingRewardPacketType = 'current') {
     if (!allowRewardPresentation.value) {
       console.log('[useLiveRedPacket] 奖励展示未开放，忽略红包弹窗打开');
       return;
@@ -852,7 +934,9 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
     clearNextPacketTimer();
     await activateRedPacketFlow();
     await loadRedPacketList();
-    normalizeCurrentRedPacketPointer();
+    if (!selectRewardPacket(type)) {
+      normalizeCurrentRedPacketPointer();
+    }
 
     if (!currentRedPacket.value) {
       // 所有红包已领取完毕，不再弹出提示 toast，入口通过 computed 自动隐藏
@@ -1031,10 +1115,14 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
         return;
       }
 
-      // 倒计时未启动时 watchedSeconds=0，remainingSeconds 为初始值 0，
-      // 不应触发自动发放。这里同样使用合并后的进度值，避免首进回放时
-      // 服务端已有 watchTime，但本地尚未开始 tick 导致奖励链路被错误拦截。
-      if (currentWatchSeconds.value <= 0) {
+      // 对于 hbType=3 / target<=0 这类“即时发放”的奖励，不要求当前观看秒数必须 > 0，
+      // 否则首次观看积分会在播放器刚启动时被错误拦截，只能等用户手动点开。
+      const effectiveTarget = currentRedPacket.value?.hbType === 1
+        ? completionThreshold.value
+        : (currentRedPacket.value?.hbReceiveTime ?? 0);
+      const allowImmediateIssueAtZeroWatch = effectiveTarget <= 0;
+
+      if (currentWatchSeconds.value <= 0 && !allowImmediateIssueAtZeroWatch) {
         console.log('[useLiveRedPacket] ⚠️ 观看时长为0，跳过发放');
         return;
       }
@@ -1050,9 +1138,6 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
       // 例外：目标时间为 0 的奖励（如首次观看 hbType=3），无需等待倒计时归零，
       // 因为其 hbReceiveTime=0，倒计时从未为正数，不应被守卫拦截
       if (!hasCountdownExpiredInSession.value) {
-        const effectiveTarget = currentRedPacket.value?.hbType === 1
-          ? completionThreshold.value
-          : (currentRedPacket.value?.hbReceiveTime ?? 0);
         if (effectiveTarget > 0) {
           if (shouldLog) {
             console.log('[useLiveRedPacket] ⚠️ 非本会话倒计时归零，跳过发放');
@@ -1153,10 +1238,12 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
     hasPendingMoneyReward,
     hasPendingPointReward,
     redPacketLogicRemainingSeconds,
+    pointRewardLogicRemainingSeconds,
     redPacketStatusTitle,
     redPacketStatusText,
     activateRedPacketFlow,
     loadRedPacketList,
+    selectRewardPacket,
     openRedPacketPopup,
     closeRedPacketPopup,
     consumeCurrentRedPacket,
@@ -1167,3 +1254,4 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
     resumeActivity
   };
 }
+

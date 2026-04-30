@@ -70,6 +70,8 @@ interface UseLiveRoomPageSessionOptions {
   onPageHide?: () => void
   /** 页面显示时恢复（如观看进度计时） */
   onPageShow?: () => void | Promise<void>
+  /** 小程序进入后台/被直接关闭时的兜底回调（仅 MP-WEIXIN） */
+  onMiniProgramHide?: () => void | Promise<void>
   /** 音频中断开始回调（电话、闹钟等），小程序专用 */
   onAudioInterruptionBegin?: () => void
   /** 音频中断结束回调，小程序专用 */
@@ -90,6 +92,7 @@ export function useLiveRoomPageSession(options: UseLiveRoomPageSessionOptions) {
     cleanup,
     onPageHide,
     onPageShow,
+    onMiniProgramHide,
     onAudioInterruptionBegin,
     onAudioInterruptionEnd,
   } = options
@@ -174,6 +177,7 @@ export function useLiveRoomPageSession(options: UseLiveRoomPageSessionOptions) {
     // #ifdef MP-WEIXIN
     uni.offAudioInterruptionBegin(handleAudioInterruptionBegin)
     uni.offAudioInterruptionEnd(handleAudioInterruptionEnd)
+    uni.offAppHide?.(handleMiniProgramHide)
     // #endif
     void cleanup()
   })
@@ -183,6 +187,9 @@ export function useLiveRoomPageSession(options: UseLiveRoomPageSessionOptions) {
       liveId: initialParams.value.liveId,
       state: initialParams.value.state,
     })
+    // #ifdef MP-WEIXIN
+    hasHandledMiniProgramHide = false
+    // #endif
     // 直播页面可见时保持屏幕常亮，防止观看期间息屏
     uni.setKeepScreenOn({ keepScreenOn: true })
     onPageShow?.()
@@ -202,6 +209,14 @@ export function useLiveRoomPageSession(options: UseLiveRoomPageSessionOptions) {
   // #ifdef MP-WEIXIN
   /** 标记是否处于音频中断状态（防重入：避免 onShow 和 onAudioInterruptionEnd 同时触发） */
   let isAudioInterrupted = false
+  /**
+   * 一次前后台切换周期内，AppHide 兜底只执行一次。
+   *
+   * 原因：
+   * 1. onAppHide 可能与 onHide / onUnload 相邻触发；
+   * 2. 兜底上报只需要调度一次，避免同一轮后台切换重复触发 flush。
+   */
+  let hasHandledMiniProgramHide = false
 
   const handleAudioInterruptionBegin = () => {
     if (isAudioInterrupted) return
@@ -217,8 +232,16 @@ export function useLiveRoomPageSession(options: UseLiveRoomPageSessionOptions) {
     onAudioInterruptionEnd?.()
   }
 
+  const handleMiniProgramHide = () => {
+    if (hasHandledMiniProgramHide) return
+    hasHandledMiniProgramHide = true
+    console.log('[PageSession] 小程序进入后台，触发观看埋点兜底上报')
+    void onMiniProgramHide?.()
+  }
+
   uni.onAudioInterruptionBegin(handleAudioInterruptionBegin)
   uni.onAudioInterruptionEnd(handleAudioInterruptionEnd)
+  uni.onAppHide(handleMiniProgramHide)
   // #endif
 
   onShareAppMessage(() => {
