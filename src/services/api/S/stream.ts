@@ -9,6 +9,7 @@ import { createPoolLink, judgeExpireSecond } from "@/utils/poolUtils-stream";
 import { convertToISO8601CST } from "@/utils/dateUtil";
 import { useUserStoreWithoutSetup } from "@/stores/S/user";
 import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user";
+import { CourseStatusEnum } from "@/subPackages/JTLive/types/course";
 
 const userStore = useUserStoreWithoutSetup()
 const user_Store = useUserInfoStoreWithoutSetup();
@@ -349,6 +350,7 @@ interface GetLiveDetailResponse {
     shareId: string,
     status: CourseStatusEnum,
     answerCount: number,
+    advertising: string,
     dealerId: string,
     groupMgrId: string,
     timeChunks: Array<{

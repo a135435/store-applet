@@ -440,9 +440,19 @@ export function useLiveRoomPage() {
     // 确认判定
     isPlaybackConfirmed: (ms) => isPlaybackConfirmedByDecision(ms),
     // playableSignal 年龄
-    getLastPlayableAge: () => (lastPlayableSignalAt.value > 0 ? Date.now() - lastPlayableSignalAt.value : Infinity),
+    getLastPlayableAge: () => getSignalAge(lastPlayableSignalAt.value),
     // strongSignal 年龄（mp4 场景）
-    getLastStrongAge: () => Infinity, // m3u8 直播无 strongSignal 概念
+    // 回放链路（页面恢复 / 电话恢复 / 网络恢复 / 播放错误恢复）最终都会收敛到 resumeChecker，
+    // 而 mp4 策略的恢复门禁依赖最近一次 timeupdate 形成的 strongSignal：
+    // - 有近期 strongSignal：认为回放已经重新稳定播放，可以恢复观看计时与奖励倒计时
+    // - 没有近期 strongSignal：继续保持暂停态，等待后续真实播放信号
+    //
+    // 这里必须返回真实信号年龄，不能写死 Infinity；
+    // 否则 mp4 回放场景会被永久判定为 signal-expired，导致页面恢复后 watch session、
+    // 红包、积分、完播奖励都无法继续恢复。
+    //
+    // m3u8 直播策略不会消费该字段，因此返回真实年龄不会影响直播恢复链路。
+    getLastStrongAge: () => getSignalAge(lastStrongPlaybackSignalAt.value),
     // 放宽信号窗口
     getRelaxedPlayableSignalWindow: (opts) => getRelaxedPlayableSignalWindow(opts),
     // 真机 m3u8 直播检查
@@ -938,6 +948,11 @@ export function useLiveRoomPage() {
   let delayedHealthyResumeTimer: ReturnType<typeof globalTimerRegistry.setTimeout> | null = null;
   let deferredResumePoller: ReturnType<typeof globalTimerRegistry.setInterval> | null = null;
   let trackingConsistencyRepairTimer: ReturnType<typeof globalTimerRegistry.setTimeout> | null = null;
+  // 当前已入队的一致性自愈原因。
+  // 作用：
+  // 1. 对高频 timeupdate/progress 触发做幂等保护；
+  // 2. 排查时可明确“当前挂起的是哪一轮自愈任务”。
+  let trackingConsistencyRepairPendingReason = '';
   let deferredResumePollerDeadline = 0;
   let activePlaybackSessionScene: 'init' | 'retry' | null = null;
   let activePlaybackSessionSawGoldPlay = false;
@@ -1331,13 +1346,62 @@ export function useLiveRoomPage() {
     deferredResumePoller = null;
   }
 
+  /**
+   * 清理一致性自愈延迟任务。
+   *
+   * @description
+   * timer 与 pending reason 必须同步清理，
+   * 否则后续调度会误以为仍有旧任务在排队。
+   */
   function clearTrackingConsistencyRepairTimer(): void {
     if (!trackingConsistencyRepairTimer) {
+      trackingConsistencyRepairPendingReason = '';
       return;
     }
 
     globalTimerRegistry.clearTimeout(trackingConsistencyRepairTimer);
     trackingConsistencyRepairTimer = null;
+    trackingConsistencyRepairPendingReason = '';
+  }
+
+  /**
+   * 统一判定当前是否仍处于“业务计时不可恢复”的阻塞态。
+   *
+   * @description
+   * 这里显式把播放器 retry/error 与 HealthMonitor recovering/fatal/stream_pending
+   * 收敛为同一套事实来源，避免 pause 链路、resume 链路、自愈链路各自判断，
+   * 导致“恢复中已误恢复倒计时”的状态分裂。
+   */
+  function isPlaybackBusinessResumeBlocked(
+    playState: PlayerStatus = playerStore.playState as PlayerStatus,
+    healthState: HealthState = healthMonitor.state.value
+  ): boolean {
+    return (
+      playState === PlayerStatus.RETRYING ||
+      playState === PlayerStatus.ERROR ||
+      healthState === HealthState.RECOVERING ||
+      healthState === HealthState.FATAL ||
+      healthState === HealthState.STREAM_PENDING
+    );
+  }
+
+  /**
+   * 判定是否允许清理“最近一次播放中断”观察窗口。
+   *
+   * @description
+   * 只有真正退出恢复阻塞态后，才允许清理 lastPlaybackInterruptionAt；
+   * 避免在 recovering / retrying 过程中，因为 playState 短暂回到可播放态而过早清零，
+   * 进而让后续稳定播放判定提前放行。
+   */
+  function canClearPlaybackInterruptionWindow(
+    playState: PlayerStatus = playerStore.playState as PlayerStatus,
+    healthState: HealthState = healthMonitor.state.value
+  ): boolean {
+    if (isPlaybackBusinessResumeBlocked(playState, healthState)) {
+      return false;
+    }
+
+    return isPlaybackStateConfirmed(playState) || playState === PlayerStatus.IDLE;
   }
 
   function shouldScheduleTrackingConsistencyRepair(): boolean {
@@ -1349,15 +1413,36 @@ export function useLiveRoomPage() {
     if (!isNetworkAvailable.value) return false;
 
     const playbackGuard = getPlaybackDecision(PlaybackGuardScene.Session, 5000);
+    // 恢复中/重试中不允许触发一致性自愈，否则会把“本应继续暂停”的 tracking 提前拉起。
+    if (isPlaybackBusinessResumeBlocked(playbackGuard.playState)) {
+      return false;
+    }
+
     return isStableNormalPlayback(playbackGuard.windowMs, playbackGuard);
   }
 
   function scheduleTrackingConsistencyRepair(reason: string): void {
-    clearTrackingConsistencyRepairTimer();
-
     if (!shouldScheduleTrackingConsistencyRepair()) {
       return;
     }
+
+    // 幂等保护：
+    // timeupdate / progress 是高频事件，若每次都 clear + reschedule，
+    // 会导致 2.5s 的自愈任务永远无法真正执行，只剩下控制台刷屏。
+    // 已存在待执行任务时，直接复用当前调度，等待其落地执行即可。
+    // 同一原因已经在队列中：直接复用当前任务。
+    if (trackingConsistencyRepairTimer && trackingConsistencyRepairPendingReason === reason) {
+      return;
+    }
+
+    // 不同原因也不抢占当前任务：
+    // 先让首个已调度任务真正执行完，再由失败分支决定是否补排下一轮。
+    // 这样可以避免高频事件持续重置 timer，导致任务永远无法落地。
+    if (trackingConsistencyRepairTimer) {
+      return;
+    }
+
+    trackingConsistencyRepairPendingReason = reason;
 
     console.warn('[Recovery][Consistency] 检测到播放已恢复但观看统计未恢复，准备执行一致性自愈', {
       reason,
@@ -1370,6 +1455,7 @@ export function useLiveRoomPage() {
       TimerNamespace.PLAYER,
       async () => {
         trackingConsistencyRepairTimer = null;
+        trackingConsistencyRepairPendingReason = '';
 
         if (!shouldScheduleTrackingConsistencyRepair()) {
           return;
@@ -1555,11 +1641,7 @@ export function useLiveRoomPage() {
       return false;
     }
 
-    if (
-      playerStore.playState === PlayerStatus.RETRYING ||
-      playerStore.playState === PlayerStatus.ERROR ||
-      healthMonitor.state.value === HealthState.STREAM_PENDING
-    ) {
+    if (isPlaybackBusinessResumeBlocked()) {
       return false;
     }
 
@@ -1786,7 +1868,10 @@ export function useLiveRoomPage() {
       return true;
     }
 
-    return hasRecentVideoProgress(windowMs) && (isPlaying || isLoading);
+    // mp4 / 点播链路下，timeupdate / progress 是可信强信号。
+    // 这里只要最近存在真实进度推进，且播放器仍处于“有效播放链路”中，
+    // 就应视为 active，避免 buffering / retrying 被误判为异常。
+    return hasRecentVideoProgress(windowMs) && isPlaybackStateActive(playerStore.playState);
   }
 
   /**
@@ -3042,6 +3127,11 @@ export function useLiveRoomPage() {
     // 避免在 timeupdate 热路径里重复执行 getPlaybackDecision()。
     const guard = playbackGuard ?? getPlaybackDecision(PlaybackGuardScene.Session, windowMs);
 
+    // 恢复阻塞态下一票否决：此时即使存在弱播放信号，也不能视为“业务可恢复”。
+    if (isPlaybackBusinessResumeBlocked(guard.playState)) {
+      return false;
+    }
+
     // ✅ 真机放宽：优先检查真机放宽条件，与 isPlaybackActuallyActive 保持一致
     const platform = PlatformAdapter.getPlatform();
     const isRealDevice = platform.isIOS || platform.isAndroid;
@@ -3210,15 +3300,19 @@ export function useLiveRoomPage() {
    */
   function pausePlaybackRelatedActivities(reason: string, playbackGuard?: PlaybackGuardResult): void {
     const guard = playbackGuard ?? getPlaybackDecision(PlaybackGuardScene.Error, 3000);
+    const healthState = healthMonitor.state.value;
+    // ✅ 关键修复：HealthMonitor 已进入 recovering/fatal 等阻塞态时，
+    // 即使播放器短暂回到 PLAYING/active，也必须继续保持业务计时暂停。
+    const shouldForcePause = isPlaybackBusinessResumeBlocked(guard.playState, healthState);
 
     // ✅ v3.0.0 一票否决：playState=PLAYING 时绝不暂停业务计时
     // 原因：healthState 可能是 RECOVERING/DEGRADED 但播放实际正常（HLS bufferStalledError 场景）
     // video 组件的 play 事件是最权威的"正在播放"信号
-    if (playerStore.playState === PlayerStatus.PLAYING) {
+    if (playerStore.playState === PlayerStatus.PLAYING && !shouldForcePause) {
       return;
     }
 
-    if (guard.isConfirmed || guard.isActive) {
+    if ((guard.isConfirmed || guard.isActive) && !shouldForcePause) {
       return;
     }
 
@@ -3235,7 +3329,7 @@ export function useLiveRoomPage() {
     console.warn('[useLiveRoomPage] 暂停观看计时与奖励倒计时: 播放已判定为非正常播放', {
       reason,
       playState: guard.playState,
-      healthState: healthMonitor.state.value,
+      healthState,
       isConfirmed: guard.isConfirmed,
       isActive: guard.isActive,
       timeSinceLastActivity: guard.timeSinceLastActivity,
@@ -4382,7 +4476,7 @@ export function useLiveRoomPage() {
     // 断流 ended 与课程真正结束（有回放 URL 可切换）不同，
     // 此处 switchToLivePlayback() 已失败，说明是异常断流，应尝试重连。
     if (isM3u8LiveStream() && !hasErrorOverlayShown.value) {
-      updateM3u8LiveRuntimeState('ended-retry', 'live-stream-ended-retry');
+      updateM3u8LiveRuntimeState('retry-start', 'live-stream-ended-retry');
       healthMonitor.onError('retry', false);
       return;
     }
@@ -5255,16 +5349,16 @@ export function useLiveRoomPage() {
       // 因此这里补一层状态监听，确保“播放不正常时暂停观看计时/奖励倒计时”
       // 始终复用同一套最新播放判定，而不是只覆盖播放器 error 事件链路。
       if (
-        playState === PlayerStatus.RETRYING ||
-        playState === PlayerStatus.ERROR ||
-        state === HealthState.STREAM_PENDING
+        isPlaybackBusinessResumeBlocked(playState, state)
       ) {
         const scene = state === HealthState.STREAM_PENDING ? PlaybackGuardScene.Waiting : PlaybackGuardScene.Error;
         pausePlaybackRelatedActivities(`health-${state}`, getPlaybackDecision(scene, 5000));
         return;
       }
 
-      if (isPlaybackStateConfirmed(playState) || playState === PlayerStatus.IDLE) {
+      // 只有真正退出恢复阻塞态后，才允许清理中断观察窗口；
+      // 否则 retrying/recovering 中的瞬态 PLAYING 会导致稳定窗口被提前跳过。
+      if (canClearPlaybackInterruptionWindow(playState, state)) {
         lastPlaybackInterruptionPauseReason = '';
         lastPlaybackInterruptionAt = 0;
       }
@@ -5316,41 +5410,6 @@ export function useLiveRoomPage() {
   };
   globalBus.on(LiveEvents.PLAYBACK_REFRESHED, onPlaybackRefreshed);
 
-  // ==================== MOCK：模拟回放切换（调试用，上线前删除） ====================
-  let mockPlaybackTimer: ReturnType<typeof globalTimerRegistry.setTimeout> | null = null;
-
-  /**
-   * 10 秒后模拟进入回放模式，将当前直播流切换为指定 MP4 回放地址。
-   * 所有 mock 代码集中在此方法，清理时删除本方法及调用即可。
-   */
-  function setupMockPlaybackSwitch(): void {
-    const MOCK_PLAYBACK_URL =
-      'https://heave.jmzqoto.cn/live/sg-live-test-push.jiuwei.cloud/test/xoEOCwIpxnMgRUPa/1835270613428182820-115e4ea0f06e4a02a3722203c68f75b6/423769/2026-04-27-19-03-27_transcode_1686382.mp4';
-    const MOCK_DELAY_MS = 10_000;
-
-    console.log(`[MockPlayback] 将在 ${MOCK_DELAY_MS / 1000}s 后模拟切换到回放模式`);
-
-    mockPlaybackTimer = globalTimerRegistry.setTimeout(
-      TimerNamespace.PLAYER,
-      () => {
-        mockPlaybackTimer = null;
-        console.log('[MockPlayback] 触发回放切换:', MOCK_PLAYBACK_URL);
-
-        // 设置回放标记，触发 rawSourceUrl 计算属性切换到回放地址
-        liveCourseDetailReactive.hasLivePlayback = 1;
-        liveCourseDetailReactive.livePlaybackUrl = MOCK_PLAYBACK_URL;
-
-        console.log('[MockPlayback] 回放状态已写入 liveCourseDetailReactive，等待 rawSourceUrl 响应式切换');
-      },
-      MOCK_DELAY_MS,
-      'mock-playback-switch'
-    );
-  }
-
-  // 启用 mock（调试完毕后注释或删除下行即可）
-  // setupMockPlaybackSwitch();
-  // ==================== END MOCK ====================
-
   // ✅ 组件卸载时清理所有自身定时器（避免内存泄漏）
   onScopeDispose(() => {
     m3u8ActiveProbeRecovery.destroy();
@@ -5372,11 +5431,6 @@ export function useLiveRoomPage() {
     // #endif
     // 清理事件监听
     globalBus.off(LiveEvents.PLAYBACK_REFRESHED, onPlaybackRefreshed);
-    // MOCK 清理
-    if (mockPlaybackTimer !== null) {
-      globalTimerRegistry.clearTimeout(mockPlaybackTimer);
-      mockPlaybackTimer = null;
-    }
   });
 
   return {

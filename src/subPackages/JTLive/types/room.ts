@@ -92,6 +92,8 @@ export interface JTLiveCourseDetail {
   shareName: string;
   img: string;
   shareDesc: string;
+  /** 直播公告兜底文案：首屏未收到实时公告时，回退消费详情接口 advertising */
+  advertising: string;
   isCorrect: boolean;
   questionList: JTLiveQuestionGroup[];
   isOpenCoupon: 0 | 1;

@@ -180,8 +180,9 @@
           </view>
         </template>
 
+        <template v-else-if="displayRedPacketPopup">
         <view
-          v-else-if="remainingSeconds > 0"
+          v-if="remainingSeconds > 0"
           class="HB-money-count-container"
           :style="{ backgroundImage: `url(${imgSrc})` }"
         >
@@ -210,7 +211,7 @@
         </view>
 
         <view
-          v-else
+          v-else-if="!remainingSeconds"
           class="reward-container"
           :style="{
             backgroundImage: `url(${imgSrc})`,
@@ -375,6 +376,7 @@
             </view>
           </template>
         </view>
+        </template>
       </view>
     </view>
   </van-overlay>
@@ -398,7 +400,15 @@ import LiveBgHbV4 from '@/static/images/opt/liveBgHb_V4.png'
 const pageContext = useLiveRoomPageContext()
 
 const showPointCountdownPopup = ref(false)
-const showEntryIcon = ref(true)
+/**
+ * 奖励入口是否被用户手动隐藏。
+ *
+ * @description
+ * 右上角入口需要默认跟随真实奖励状态自动显隐；
+ * 只有用户主动点了关闭按钮时，才在“本轮奖励仍存在”期间保持隐藏。
+ * 当全部奖励入口自然消失后，重置该标记，下一轮新奖励可重新展示。
+ */
+const isEntryIconManuallyHidden = ref(false)
 const navigationOverallHeight = (() => {
   try {
     const systemInfo = uni.getSystemInfoSync()
@@ -448,12 +458,25 @@ const completionRewardData = computed<CompletionRewardData>(() => {
 const hasMoney = computed(() => Number(rewardData.value?.money || 0) > 0)
 const hasPoint = computed(() => Number(rewardData.value?.point || 0) > 0)
 const hasCompletePoint = computed(() => Number(rewardData.value?.completePoint || 0) > 0)
+// 入口除了依赖 pending 标记，还要确认当前奖励项真实存在，避免“领完后入口残留”
+const hasCurrentWatchingReward = computed(() => !!rewardData.value)
+const hasAnyRewardEntrySource = computed(() => {
+  return hasPendingMoneyReward.value || hasPendingPointReward.value || showRewardEntry.value
+})
+const showEntryIcon = computed(() => {
+  return hasAnyRewardEntrySource.value && !isEntryIconManuallyHidden.value
+})
 const showRedPacketIcon = computed(() => {
-  return showEntryIcon.value && showRedPacketEntry.value && hasPendingMoneyReward.value
+  // 红包入口需要同时满足“配置开启 + 当前奖励项存在 + 仍有待领现金奖励”
+  return showEntryIcon.value
+    && hasCurrentWatchingReward.value
+    && showRedPacketEntry.value
+    && hasPendingMoneyReward.value
 })
 /** 完播奖励弹窗关闭动画时长（ms），需与 CSS transition-duration 保持同步 */
 const COMPLETION_REWARD_CLOSE_ANIMATION_MS = 300
 const isClosingCompletionReward = ref(false)
+const isClosingRedPacket = ref(false)
 
 /**
  * 完播奖励弹窗显示条件
@@ -478,9 +501,13 @@ const showCompletionRewardPopup = computed(() => {
 const displayCompletionRewardPopup = computed(() => {
   return showCompletionRewardPopup.value || isClosingCompletionReward.value
 })
+// 红包弹窗内容展示控制：关闭动画期间保持内容可见，避免状态推进导致内容闪切
+const displayRedPacketPopup = computed(() => {
+  return (redPacketPopupVisible.value || isClosingRedPacket.value) && !showCompletionRewardPopup.value
+})
 const showMainRewardPopup = computed(() => {
-  // 关闭动画期间：overlay 开始淡出（返回 false），但内容由 displayCompletionRewardPopup 保持
-  if (isClosingCompletionReward.value) return false
+  // 关闭动画期间：overlay 开始淡出（返回 false），但内容由 displayXxxPopup 保持
+  if (isClosingCompletionReward.value || isClosingRedPacket.value) return false
   return redPacketPopupVisible.value || showCompletionRewardPopup.value
 })
 const isRedPacketLoading = computed(() => pageContext.isRedPacketLoading?.value ?? false)
@@ -490,12 +517,17 @@ const showPointIcon = computed(() => {
     return false
   }
 
-  // 观看奖励链路中的积分奖励入口，与红包入口分开投影：
-  // 不再只依赖当前奖励项，避免队列里后续还有积分/红包时入口错误消失。
+  // 对齐录播：当前奖励队列存在时，积分入口只跟随当前队列里的真实积分奖励显示，
+  // 不能因为“存在完播奖励流程”就额外亮一个积分入口，否则会出现“只配了完播红包也显示积分入口”。
+  // 仅当当前奖励队列不存在时，才回退到完播积分入口自身的展示逻辑。
   const fromWatchingReward = showWatchingRewardEntry.value && hasPendingPointReward.value
   const fromCompletionReward = showRewardEntry.value
 
-  return fromWatchingReward || fromCompletionReward
+  if (showWatchingRewardEntry.value) {
+    return hasCurrentWatchingReward.value && fromWatchingReward
+  }
+
+  return fromCompletionReward
 })
 const countDownIconStyle = useLiveSideEntryStyle(JT_LIVE_SIDE_ENTRY_INDEX.redPacket)
 const countDownPointIconStyle = useLiveSideEntryStyle(JT_LIVE_SIDE_ENTRY_INDEX.point)
@@ -656,10 +688,12 @@ const completionRewardBodyHeight = computed(() => {
 })
 
 watch(
-  () => [hasPendingMoneyReward.value, hasPendingPointReward.value, showRewardEntry.value] as const,
-  ([showMoneyReward, showPointReward, showReward]) => {
-    if (showMoneyReward || showPointReward || showReward) {
-      showEntryIcon.value = true
+  () => hasAnyRewardEntrySource.value,
+  (hasSource) => {
+    // 当本轮奖励全部消失后，重置手动隐藏状态，
+    // 确保下一轮新奖励到来时入口可以重新出现。
+    if (!hasSource) {
+      isEntryIconManuallyHidden.value = false
     }
   },
   { immediate: true },
@@ -727,11 +761,17 @@ function closeMainRewardPopup() {
     return
   }
 
-  pageContext.handleRedPacketPopupVisibleChange(false)
+  // ✅ 红包弹窗关闭动画：先淡出 overlay，延迟到动画结束后再变更状态，
+  // 避免 consumeCurrentRedPacket 推进指针导致弹窗内容闪切到下一个红包。
+  isClosingRedPacket.value = true
+  setTimeout(() => {
+    pageContext.handleRedPacketPopupVisibleChange(false)
+    isClosingRedPacket.value = false
+  }, COMPLETION_REWARD_CLOSE_ANIMATION_MS)
 }
 
 function hideRedPacketEntry() {
-  showEntryIcon.value = false
+  isEntryIconManuallyHidden.value = true
 }
 
 function handleOpenPointPopup() {

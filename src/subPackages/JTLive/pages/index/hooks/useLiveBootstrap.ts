@@ -156,6 +156,7 @@ const initCourseDetail: JTLiveCourseDetail = {
   shareName: '课程介绍',
   img: '',
   shareDesc: '',
+  advertising: '',
   isCorrect: false,
   questionList: [],
   isOpenCoupon: 0,
@@ -766,6 +767,7 @@ export function useLiveBootstrap() {
     liveCourseDetailReactive.shareName = toSafeString(resp.shareName || '课程介绍');
     liveCourseDetailReactive.img = toSafeString(resp.img);
     liveCourseDetailReactive.shareDesc = toSafeString(resp.shareDesc);
+    liveCourseDetailReactive.advertising = toSafeString(resp.advertising);
     liveCourseDetailReactive.isCorrect = !!resp.isCorrect;
     liveCourseDetailReactive.questionList = normalizeQuestionList(resp.appletQuestionDtos);
     liveCourseDetailReactive.frontSignIn = Number(resp.frontSignIn ?? 0) as 0 | 1;

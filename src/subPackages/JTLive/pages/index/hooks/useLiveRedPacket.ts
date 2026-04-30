@@ -46,7 +46,7 @@
  */
 
 import type { Ref } from 'vue';
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { hbCountdownRequestPost, receiveTimeHbRequestPost } from '@/services/api/S/stream';
 import { PointRuleTypeEnum, videoCompletion } from '@/services/api/S/points';
 import { useUserStoreWithoutSetup } from '@/stores/S/user';
@@ -56,7 +56,7 @@ import { formatRemainingDuration } from '@/subPackages/JTLive/core/utils';
 import { CourseStatusEnum, isBusinessDataAllowed } from '@/subPackages/JTLive/types/course';
 import { RoleTypeEnum } from '@/subPackages/JTLive/types/role';
 import type { JTLiveRedPacketItem } from '@/subPackages/JTLive/types/marketing';
-import type { JTLiveCourseDetail, JTLiveRoomConfig } from '@/subPackages/JTLive/types/room';
+import type { JTLiveCourseDetail, JTLiveRoomConfig, JTLiveSystemVar } from '@/subPackages/JTLive/types/room';
 import { globalTimerRegistry, type TimerId } from '@/subPackages/JTLive/core/utils';
 import { FORCE_ACTIVATION_COOLDOWN_MS } from '@/subPackages/JTLive/constants/timing';
 
@@ -71,6 +71,8 @@ interface UseLiveRedPacketOptions {
   rewardPopupBlocked: Ref<boolean>;
   liveRoomConfigReactive: JTLiveRoomConfig;
   liveCourseDetailReactive: JTLiveCourseDetail;
+  /** 系统变量（含 isOpenMall 等全局开关） */
+  liveSystemVarReactive: JTLiveSystemVar;
   flushWatchProgress: () => Promise<void>;
   ensureCompletionReward: () => Promise<void>;
 }
@@ -156,6 +158,7 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
     rewardPopupBlocked,
     liveRoomConfigReactive,
     liveCourseDetailReactive,
+    liveSystemVarReactive,
     flushWatchProgress,
     ensureCompletionReward
   } = options;
@@ -186,6 +189,8 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
   const presentedPacketKeys = new Set<string>();
   let hasRequestedNewRegisterViewType = false;
   let hasTriggeredCompletionFallbackRefresh = false;
+  // 请求版本号：用于丢弃课程切换、播放类型切换后的旧响应，避免旧数据把新状态覆盖回去
+  let redPacketLoadVersion = 0;
 
   // EventBus 监听红包推送消息
   const eventBus = useEventBus();
@@ -219,6 +224,10 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
   });
 
   const isRedPacketEnabled = computed(() => {
+    // 对齐录播和完播奖励：isOpenMall 未开启时隐藏红包/积分入口
+    if (!liveSystemVarReactive.isOpenMall) {
+      return false;
+    }
     if (!isBusinessDataAllowed(courseStatus)) {
       return false;
     }
@@ -249,15 +258,27 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
   });
 
   const currentWatchSeconds = computed(() => {
-    // 奖励观看进度 = 历史基线 + 当前会话增量
-    // 不能直接做 max(history, session)，否则刷新重进后历史值会压住实时增量，
-    // 导致观看秒数在走，但奖励倒计时卡住不动。
-    const baseWatchSeconds = Math.max(
+    // 模式感知的时间计算：
+    // - 真直播：rewardWatchSeconds 是纯会话增量（已减 baseline）
+    //   使用 base + increment，避免刷新后历史值压住实时增量
+    // - 录播/回放：rewardWatchSeconds = 原始 watchedSeconds，已包含历史
+    //   使用 max 避免双算（base 的值已包含在 watchedSeconds 中）
+    const isTrueLive = liveCourseDetailReactive.playType === 1
+      && liveCourseDetailReactive.hasLivePlayback !== 1;
+
+    if (isTrueLive) {
+      const baseWatchSeconds = Math.max(
+        normalizeNumber(syncedWatchSeconds.value),
+        normalizeNumber(liveCourseDetailReactive.watchSec),
+      );
+      return Math.max(0, baseWatchSeconds + normalizeNumber(watchedSeconds.value));
+    }
+
+    return Math.max(
       normalizeNumber(syncedWatchSeconds.value),
       normalizeNumber(liveCourseDetailReactive.watchSec),
+      normalizeNumber(watchedSeconds.value),
     );
-
-    return Math.max(0, baseWatchSeconds + normalizeNumber(watchedSeconds.value));
   });
 
   const completionThreshold = computed(() => {
@@ -498,6 +519,8 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
     // 清除所有本地标记，确保新红包数据能够正确显示入口和倒计时
     if (force) {
       console.log('[useLiveRedPacket] 强制刷新，清除所有本地标记');
+      // ✅ 强制刷新前先关闭弹窗，避免数据清空后弹窗短暂渲染"暂无奖励"
+      showRedPacketPopup.value = false;
       issuedPacketKeys.clear();
       consumedPacketKeys.clear();
       serverReceivedPacketKeys.clear();
@@ -553,9 +576,13 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
 
     isRedPacketLoading.value = true;
     redPacketErrorMessage.value = '';
+    // 固化本次请求上下文，返回时再二次比对，避免异步回包落到错误的直播/录播上下文
+    const requestVersion = ++redPacketLoadVersion;
+    const requestCourseId = String(liveCourseDetailReactive.id || '');
+    const requestPlayType = Number(liveCourseDetailReactive.playType || 0) === 0 ? 0 : 1;
 
     try {
-      const playType = Number(liveCourseDetailReactive.playType || 0) === 0 ? 0 : 1;
+      const playType = requestPlayType;
       const shouldUseNewRegisterViewType = shouldRequestNewRegisterViewType();
       const response: any = await hbCountdownRequestPost({
         data: {
@@ -565,6 +592,16 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
         }
       });
 
+      const currentPlayType = Number(liveCourseDetailReactive.playType || 0) === 0 ? 0 : 1;
+      // 课程切换、播放类型切换、总开关关闭后，旧请求结果直接丢弃
+      if (
+        !isRedPacketEnabled.value
+        || requestCourseId !== String(liveCourseDetailReactive.id || '')
+        || requestPlayType !== currentPlayType
+      ) {
+        return;
+      }
+
       if (shouldUseNewRegisterViewType) {
         markFirstWatchRewardRequested();
       }
@@ -573,6 +610,8 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
         normalizeNumber(response?.watchTime),
         normalizeNumber(liveCourseDetailReactive.watchSec),
       );
+      // ✅ 数据替换前先关闭弹窗，防止完播兜底刷新等场景中弹窗短暂渲染空状态
+      showRedPacketPopup.value = false;
       redPacketList.value = normalizeRedPacketList(response?.hbTimeInfoList);
       serverReceivedPacketKeys.clear();
       redPacketList.value.forEach((item) => {
@@ -585,13 +624,27 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
 
       // 调试日志：记录红包数据加载结果
     } catch (error) {
+      const currentPlayType = Number(liveCourseDetailReactive.playType || 0) === 0 ? 0 : 1;
+      // 错误态同样只处理当前上下文，避免旧请求把新页面清空
+      if (
+        !isRedPacketEnabled.value
+        || requestCourseId !== String(liveCourseDetailReactive.id || '')
+        || requestPlayType !== currentPlayType
+      ) {
+        return;
+      }
+
+      showRedPacketPopup.value = false;
       redPacketList.value = [];
       currentRedPacketIndex.value = 0;
       hasLoaded.value = false;
       redPacketErrorMessage.value = error instanceof Error ? error.message : '红包奖励加载失败';
       console.error('[useLiveRedPacket] 红包奖励加载失败:', error);
     } finally {
-      isRedPacketLoading.value = false;
+      // 仅允许最后一次请求关闭 loading，避免旧请求提前收口造成界面闪动
+      if (requestVersion === redPacketLoadVersion) {
+        isRedPacketLoading.value = false;
+      }
     }
   }
 
@@ -659,7 +712,10 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
       if (packet.hbType === 3) {
         console.log('[useLiveRedPacket] ✅ 首次观看红包(hbType=3)');
         if (!liveCourseDetailReactive.videoEntityId) {
-          console.log('[useLiveRedPacket] ⚠️ videoEntityId为空，跳过');
+          console.log('[useLiveRedPacket] ⚠️ videoEntityId为空，回滚发放状态并跳过');
+          rollbackIssuedPacket(packetKey);
+          // ✅ 标记 consumed 防止 normalizeCurrentRedPacketPointer 不断指向该奖励
+          consumedPacketKeys.add(packetKey);
           return;
         }
 
@@ -773,9 +829,14 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
       return;
     }
 
-    consumedPacketKeys.add(createPacketKey(currentRedPacket.value));
+    const key = createPacketKey(currentRedPacket.value);
+    consumedPacketKeys.add(key);
     showRedPacketPopup.value = false;
-    normalizeCurrentRedPacketPointer();
+
+    // ✅ 延迟推进指针到下一帧，避免关闭动画期间弹窗内容闪切到下一个红包
+    nextTick(() => {
+      normalizeCurrentRedPacketPointer();
+    });
   }
 
   async function openRedPacketPopup() {
@@ -794,10 +855,18 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
     normalizeCurrentRedPacketPointer();
 
     if (!currentRedPacket.value) {
-      uni.showToast({
-        title: redPacketErrorMessage.value || '当前暂无红包奖励',
-        icon: 'none'
-      });
+      // 所有红包已领取完毕，不再弹出提示 toast，入口通过 computed 自动隐藏
+      // 对齐录播：红包领完后入口消失，而非点击后提示"暂无红包奖励"
+      console.log('[useLiveRedPacket] 无当前红包，静默返回');
+      return;
+    }
+
+    // 当当前奖励已就绪（倒计时已归零），走领取+弹窗流程
+    // 解决：手动点击入口时，如果 remainingSeconds <= 0，
+    // 仅 showRedPacketPopup 不会触发 issueCurrentRedPacket，
+    // 导致弹窗显示"已到账"文案但实际未调用领取 API
+    if (redPacketLogicRemainingSeconds.value <= 0) {
+      await activateCurrentRedPacket();
       return;
     }
 
@@ -884,6 +953,12 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
   watch(
     () => [isRedPacketEnabled.value, liveCourseDetailReactive.id, liveCourseDetailReactive.playType] as const,
     ([enabled, courseId]) => {
+      if (!enabled) {
+        // 开关关闭后立即清空本地入口/弹窗状态，避免沿用上一门课或上一轮请求的残留数据
+        resetRedPacketState();
+        return;
+      }
+
       if (!enabled || !courseId) {
         return;
       }
@@ -967,16 +1042,23 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
       // 已发放/已展示的红包直接跳过，避免错误恢复后 flushWatchProgress
       // 更新 watchedSeconds 触发响应式依赖循环导致反复调用 activateCurrentRedPacket
       if (issuedPacketKeys.has(packetKey) || presentedPacketKeys.has(packetKey)) {
-        return
+        return;
       }
 
       // 倒计时零点守卫：必须本会话内倒计时经历过从正数到<=0的过程才允许自动发放
       // 避免观看时长从服务端恢复后立即满足条件而误弹窗
+      // 例外：目标时间为 0 的奖励（如首次观看 hbType=3），无需等待倒计时归零，
+      // 因为其 hbReceiveTime=0，倒计时从未为正数，不应被守卫拦截
       if (!hasCountdownExpiredInSession.value) {
-        if (shouldLog) {
-          console.log('[useLiveRedPacket] ⚠️ 非本会话倒计时归零，跳过发放');
+        const effectiveTarget = currentRedPacket.value?.hbType === 1
+          ? completionThreshold.value
+          : (currentRedPacket.value?.hbReceiveTime ?? 0);
+        if (effectiveTarget > 0) {
+          if (shouldLog) {
+            console.log('[useLiveRedPacket] ⚠️ 非本会话倒计时归零，跳过发放');
+          }
+          return;
         }
-        return;
       }
 
       console.log('[useLiveRedPacket] ✅ 发放条件满足，触发发放');
@@ -999,6 +1081,23 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
    */
   function pauseActivity(): void {
     clearNextPacketTimer();
+  }
+
+  /**
+   * 判断本次恢复是否需要补一次服务端状态同步。
+   *
+   * @description
+   * iOS 小程序从隐藏页恢复时，奖励入口和倒计时可能落后于服务端最新状态：
+   * - 本地倒计时暂停期间，服务端可能已经推进了奖励状态；
+   * - 仅依赖本地 watchedSeconds 恢复，可能出现“入口还在 / 倒计时没恢复”的错觉。
+   *
+   * 这里仅在页面级恢复场景补一次轻量刷新，避免把初始化、IM 推送等其它链路都放大成强制重置。
+   */
+  function shouldSyncRewardStateOnResume(reason?: string): boolean {
+    const normalizedReason = String(reason || '').toLowerCase();
+    return normalizedReason.includes('page-show')
+      || normalizedReason.includes('audio-end')
+      || normalizedReason.includes('network-up');
   }
 
   /**
@@ -1029,8 +1128,18 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
         reason: reason || 'resume-activity'
       });
       await activateRedPacketFlow();
+      return;
     }
-    // redPacketLogicRemainingSeconds 是 computed，无需手动恢复
+
+    // redPacketLogicRemainingSeconds 虽然是 computed，
+    // 但页面恢复后仍需要补一次服务端状态同步，确保：
+    // 1. 当前红包指针重新对齐到最新可处理奖励；
+    // 2. 已经失效/已领取的入口及时消失；
+    // 3. iOS 隐藏页恢复后，红包/积分倒计时能继续按最新状态展示。
+    if (shouldSyncRewardStateOnResume(reason)) {
+      await loadRedPacketList(true);
+      normalizeCurrentRedPacketPointer();
+    }
   }
 
   return {

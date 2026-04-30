@@ -234,6 +234,7 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     rewardPopupBlocked: redPacketPopupBlocked,
     liveRoomConfigReactive,
     liveCourseDetailReactive,
+    liveSystemVarReactive,
     flushWatchProgress,
     ensureCompletionReward: async () => {
       // 先标记抑制积分通知，避免红包弹窗和积分弹窗同时出现

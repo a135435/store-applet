@@ -98,7 +98,18 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
   const rewardErrorMessage = ref('')
   const rewardData = ref<CompletionRewardData>(initRewardData())
   const hasLoadedReward = ref(false)
+  /**
+   * 是否已经同步过一次真实奖励状态。
+   *
+   * @description
+   * 静默查询不会把 hasLoadedReward 置为 true，
+   * 但它依然能够告诉我们“当前有没有新的积分奖励”。
+   * 单独维护该标记，可避免入口在“已确认无奖励”后继续显示。
+   */
+  const hasResolvedRewardStatus = ref(false)
   let hasReportedFirstFinish = false
+  // 请求版本号：用于丢弃课程/视频切换后的旧响应，避免旧奖励状态回写到新页面
+  let rewardLoadVersion = 0
   // 会话完播守卫：仅当本会话内 effectiveMediaCompleted 从 false 变为 true 时标记
   // 页面加载时已完播的情况仅静默查询领取状态，不弹窗
   let hasCompletedInCurrentSession = false
@@ -144,7 +155,11 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
 
   const currentWatchSeconds = computed(() => {
     if (ignoreHistoricalRewardProgress.value) {
-      return Math.max(0, Number(watchedSeconds.value || 0))
+      // 真直播场景：watchedSeconds（rewardWatchSeconds）是本会话增量（从 0 起），
+      // 需要加上课程详情中的历史观看时长（watchSec）得到总观看时长。
+      // 刷新后 watchSec 已有历史值，rewardWatchSeconds 从 0 重计，
+      // 两者相加才能正确反映用户实际观看进度，避免倒计时归零后重置为完整阈值。
+      return Math.max(0, Number(liveCourseDetailReactive.watchSec || 0) + Number(watchedSeconds.value || 0))
     }
 
     return Math.max(
@@ -320,7 +335,17 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
         return false
       }
 
-      if (isRewardLoading.value || !hasLoadedReward.value) {
+      if (isRewardLoading.value) {
+        return true
+      }
+
+      // 静默/正式查询已经确认“当前没有新的积分奖励”时，
+      // 直接隐藏入口，避免用户点开后才看到空态提示。
+      if (hasResolvedRewardStatus.value && !rewardErrorMessage.value) {
+        return false
+      }
+
+      if (!hasLoadedReward.value) {
         return true
       }
 
@@ -397,11 +422,28 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
     isRewardLoading.value = false
     rewardErrorMessage.value = ''
     rewardData.value = initRewardData()
+    // 重置时清掉恢复秒数，避免入口关闭后再次开启仍沿用旧倒计时进度
+    resumeRemainingSeconds = 0
     hasLoadedReward.value = false
+    hasResolvedRewardStatus.value = false
     hasReportedFirstFinish = false
     stopCompletionCountdown()
     completionCountdownSeconds.value = 0
     hasCompletedInCurrentSession = false
+  }
+
+  /**
+   * 判断本次恢复是否属于页面级恢复场景。
+   *
+   * @description
+   * 仅在页面显隐/音频中断/网络恢复这类场景补状态同步，
+   * 避免把普通倒计时刷新放大成额外的奖励查询。
+   */
+  function shouldSyncRewardStatusOnResume(reason?: string): boolean {
+    const normalizedReason = String(reason || '').toLowerCase()
+    return normalizedReason.includes('page-show')
+      || normalizedReason.includes('audio-end')
+      || normalizedReason.includes('network-up')
   }
 
   async function reportFirstFinishIfNeeded() {
@@ -465,6 +507,10 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
 
     isRewardLoading.value = true
     rewardErrorMessage.value = ''
+    // 固化本次请求上下文，异步返回时再校验，避免旧请求污染新课/新视频状态
+    const requestVersion = ++rewardLoadVersion
+    const requestCourseId = String(liveCourseDetailReactive.id || '')
+    const requestVideoId = String(liveCourseDetailReactive.videoEntityId || '')
 
     try {
       // 领取前先上报观看进度，等待服务端处理后领取
@@ -486,6 +532,15 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
         type: PointRuleTypeEnum.EVERYDAY_COMPLETION,
       })
 
+      // 课程切换、视频切换、总开关关闭后，旧请求结果直接丢弃
+      if (
+        !isRewardEnabled.value
+        || requestCourseId !== String(liveCourseDetailReactive.id || '')
+        || requestVideoId !== String(liveCourseDetailReactive.videoEntityId || '')
+      ) {
+        return
+      }
+
       if (typeof resp === 'string') {
         rewardErrorMessage.value = resp
         return
@@ -497,6 +552,9 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
         continuousCompletionPoint: Number(resp.continuousCompletionPoint || 0),
         continuousCompletionDay: Number(resp.continuousCompletionDay || 0),
       }
+      // 只要接口成功返回，不论是静默同步还是正式领取，
+      // 都说明“当前有没有新的积分奖励”已经被确认过。
+      hasResolvedRewardStatus.value = true
       // silent 模式仅查询历史状态填充数据，不标记为已加载
       // 避免阻断后续倒计时归零或用户主动触发时的正常领取流程
       if (!options.silent) {
@@ -510,10 +568,22 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
       }
     }
     catch (error) {
+      // 错误态同样只处理当前上下文，避免旧请求把新状态误置为失败
+      if (
+        !isRewardEnabled.value
+        || requestCourseId !== String(liveCourseDetailReactive.id || '')
+        || requestVideoId !== String(liveCourseDetailReactive.videoEntityId || '')
+      ) {
+        return
+      }
+
       rewardErrorMessage.value = error instanceof Error ? error.message : '奖励同步失败，请稍后重试'
     }
     finally {
-      isRewardLoading.value = false
+      // 仅允许最后一次请求关闭 loading，避免旧请求提前结束导致界面状态闪动
+      if (requestVersion === rewardLoadVersion) {
+        isRewardLoading.value = false
+      }
     }
   }
 
@@ -603,6 +673,17 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
     },
   )
 
+  watch(
+    () => isRewardEnabled.value,
+    (enabled) => {
+      if (!enabled) {
+        // 开关关闭后立即回收奖励入口/弹窗/倒计时，避免展示上一轮已解析出的奖励状态
+        resetState()
+      }
+    },
+    { immediate: true },
+  )
+
   // ============================================
   // 统一领域动作接口（与 useLiveRedPacket 保持一致）
   // ============================================
@@ -628,6 +709,18 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
    */
   function resumeActivity(_reason?: string): void {
     refreshCompletionCountdown()
+
+    // iOS 隐藏页恢复后，完播积分入口可能仍停留在恢复前的未知状态。
+    // 若当前已达到完播条件、但正式奖励结果尚未确认，则补一次静默同步，
+    // 及时回收“实际上没有新积分奖励”的入口。
+    if (
+      shouldSyncRewardStatusOnResume(_reason)
+      && effectiveMediaCompleted.value
+      && !hasLoadedReward.value
+      && !isRewardLoading.value
+    ) {
+      void loadCompletionReward({ force: true, silent: true })
+    }
   }
 
   return {

@@ -278,6 +278,8 @@ const {
 
 const {
   showRedPacketEntry,
+  showWatchingRewardEntry,
+  hasPendingPointReward,
   showActivityRedPacketEntry,
   activityRedPacketEntryLabel,
   showProductEntry,
@@ -406,7 +408,9 @@ const shouldRenderCouponPopup = useLazyMount(computed(() => {
   return showCouponEntry.value || showCouponPopup.value || showCouponIssuePopup.value
 }))
 const shouldRenderRedPacketPopup = useLazyMount(computed(() => {
+  // 仅积分观看奖励时也要提前挂载组件，否则入口存在但弹窗上下文尚未建立
   return showRedPacketEntry.value
+    || (showWatchingRewardEntry.value && hasPendingPointReward.value)
     || showRewardEntry.value
     || showRedPacketPopup.value
     || showRewardPopup.value
