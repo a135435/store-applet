@@ -1026,12 +1026,21 @@ export function useLiveStore(
       return
     }
 
-    recommendGoods.value = visibleGoods || item
+    // 以可见商品为基础，同时保留讲解/推荐链路里带回来的 productShowTime 等字段，
+    // 避免 `visibleGoods || item` 把接口返回的 productShowTime=0 丢掉导致回退到默认 5 秒。
+    const nextRecommendGoods = normalizeLiveGoodsItem(mergeDefinedValues<LiveGoodsItem>(
+      visibleGoods || {},
+      item || {},
+    ))
+    if (!nextRecommendGoods) {
+      return
+    }
+    recommendGoods.value = nextRecommendGoods
     recommendCardVisible.value = true
     clearRecommendHideTimer()
 
     // 只有当 showSeconds 有值时才启动定时器隐藏（null 表示一直显示）
-    const showSeconds = resolveRecommendShowSeconds(item)
+    const showSeconds = resolveRecommendShowSeconds(nextRecommendGoods)
     if (showSeconds != null) {
       recommendHideTimer = globalTimerRegistry.setTimeout(
         TimerNamespace.UI,

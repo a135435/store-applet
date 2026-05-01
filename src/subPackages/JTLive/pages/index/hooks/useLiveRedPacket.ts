@@ -74,7 +74,7 @@ interface UseLiveRedPacketOptions {
   /** 系统变量（含 isOpenMall 等全局开关） */
   liveSystemVarReactive: JTLiveSystemVar;
   flushWatchProgress: () => Promise<void>;
-  ensureCompletionReward: () => Promise<void>;
+  ensureCompletionReward: () => Promise<{ isTerminalState: boolean }>;
 }
 
 type WatchingRewardPacketType = 'current' | 'money' | 'point'
@@ -344,6 +344,40 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
 
   function canStayInRewardQueue(packet: JTLiveRedPacketItem) {
     return !isPacketConsumed(packet) && !isPacketServerReceived(packet);
+  }
+
+  /**
+   * 将已被统一业务接口处理过的奖励项批量标记为"服务端已接收"。
+   *
+   * @description
+   * 某些积分奖励并不是通过红包链路自己的 receive API 逐条领取，
+   * 而是由统一积分接口一次性完成发放（例如：
+   * - hbType=1 完播积分；
+   * - hbType=3 首次观看积分）。
+   *
+   * 这类奖励在红包队列里可能仍保留一条 point 项。
+   * 若不在本地同步标记为已接收，红包关闭后积分入口还会继续残留显示。
+   */
+  function markServerReceivedRewards(matcher: (packet: JTLiveRedPacketItem) => boolean) {
+    let changed = false
+
+    redPacketList.value.forEach((item) => {
+      if (!matcher(item)) {
+        return
+      }
+
+      const key = createPacketKey(item)
+      if (serverReceivedPacketKeys.has(key)) {
+        return
+      }
+
+      serverReceivedPacketKeys.add(key)
+      changed = true
+    })
+
+    if (changed) {
+      rewardQueueVersion.value++
+    }
   }
 
   function findRewardPacketIndex(type: WatchingRewardPacketType) {
@@ -784,8 +818,15 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
         });
         await flushAndWait();
         console.log('[useLiveRedPacket] ✅ flushAndWait 完成，开始调用 ensureCompletionReward');
-        await ensureCompletionReward();
+        const completionRewardResult = await ensureCompletionReward();
         console.log('[useLiveRedPacket] ✅ ensureCompletionReward 完成');
+
+        // 仅当完播积分链路已明确进入终态时，才回收队列中的同类 point 项。
+        // 避免弱网/接口异常时，用户实际未领取成功，但前端已提前把入口吞掉。
+        if (completionRewardResult.isTerminalState) {
+          markServerReceivedRewards(item => item.hbType === 1 && isPointRewardPacket(item))
+        }
+
         return;
       }
 
@@ -808,12 +849,19 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
           videoId: liveCourseDetailReactive.videoEntityId,
           type: PointRuleTypeEnum.NEW_REGISTER
         });
-        await videoCompletion({
+        const resp = await videoCompletion({
           courseId: liveCourseDetailReactive.id,
           videoId: liveCourseDetailReactive.videoEntityId,
           type: PointRuleTypeEnum.NEW_REGISTER
         });
         console.log('[useLiveRedPacket] ✅ videoCompletion 完成');
+
+        // 仅明确成功返回奖励对象时，才认为该积分链路已进入终态。
+        // string 文案沿用项目既有语义，仍按业务/异常提示处理，保留后续重试机会。
+        if (resp != null && typeof resp !== 'string') {
+          markServerReceivedRewards(item => item.hbType === 3 && isPointRewardPacket(item))
+        }
+
         return;
       }
 

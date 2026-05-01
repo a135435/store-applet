@@ -70,12 +70,36 @@ interface UseCompletionRewardOptions {
   flushWatchProgress?: () => Promise<void>
 }
 
+interface LoadCompletionRewardResult {
+  isTerminalState: boolean
+  hasRewardValue: boolean
+  errorMessage: string
+}
+
 const initRewardData = (): CompletionRewardData => ({
   firstTimeViewingPoint: 0,
   completionPoint: 0,
   continuousCompletionPoint: 0,
   continuousCompletionDay: 0,
 })
+
+function isTerminalRewardMessage(message: string) {
+  const normalized = String(message || '').trim()
+  if (!normalized) {
+    return false
+  }
+
+  return [
+    '已领取',
+    '已经领取',
+    '已到账',
+    '已发放',
+    '已获得',
+    '无奖励',
+    '没有奖励',
+    '无需重复领取',
+  ].some(keyword => normalized.includes(keyword))
+}
 
 export function useCompletionReward(options: UseCompletionRewardOptions) {
   const {
@@ -102,16 +126,19 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
   const hasRewardPresentationHandled = ref(false)
   // 红包链路触发完播奖励同步时，加载阶段也要抑制入口闪现。
   const suppressRewardEntryDuringHandledLoad = ref(false)
-  // 红包链路要求“代为处理完播奖励”时，若恰好撞上普通查询进行中，
+  // 红包链路要求"代为处理完播奖励"时，若恰好撞上普通查询进行中，
   // 需要把这次 handled 意图暂存下来，等当前查询成功后再落到正式标记上。
   const pendingRewardPresentationHandled = ref(false)
+  // 历史已完播页面初始化时，后台静默同步失败不应该额外亮起积分入口，
+  // 否则会出现"当前没有任何奖励，但刷新后凭空冒出一个积分入口"的误导。
+  const hasSilentHistoricalSyncFailed = ref(false)
   /**
    * 是否已经同步过一次真实奖励状态。
    *
    * @description
    * 静默查询不会把 hasLoadedReward 置为 true，
-   * 但它依然能够告诉我们“当前有没有新的积分奖励”。
-   * 单独维护该标记，可避免入口在“已确认无奖励”后继续显示。
+   * 但它依然能够告诉我们"当前有没有新的积分奖励"。
+   * 单独维护该标记，可避免入口在"已确认无奖励"后继续显示。
    */
   const hasResolvedRewardStatus = ref(false)
   let hasReportedFirstFinish = false
@@ -322,7 +349,7 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
       return false
     }
     // 有观看进度才显示入口。
-    // 这里统一消费“本地 watchedSeconds + 课程详情恢复的 watchSec”，避免
+    // 这里统一消费"本地 watchedSeconds + 课程详情恢复的 watchSec"，避免
     // 首次进入回放时本地进度尚未回灌、但服务端已恢复历史进度时入口短暂不显示。
     if (currentWatchSeconds.value <= 0) {
       return false
@@ -341,7 +368,7 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
       return false
     }
 
-    // 已完播后，只有”奖励加载中”或”加载失败可重试”才保留入口；
+    // 已完播后，只有"奖励加载中"或"加载失败可重试"才保留入口；
     // 已领取（奖励值 > 0）或接口返回 0 积分时隐藏入口。
     if (effectiveMediaCompleted.value) {
       if (hasRewardValue.value) {
@@ -352,9 +379,15 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
         return true
       }
 
-      // 静默/正式查询已经确认“当前没有新的积分奖励”时，
+      // 静默/正式查询已经确认"当前没有新的积分奖励"时，
       // 直接隐藏入口，避免用户点开后才看到空态提示。
       if (hasResolvedRewardStatus.value && !rewardErrorMessage.value) {
+        return false
+      }
+
+      // 历史已完播刷新场景下，如果只是后台静默同步失败，先隐藏入口。
+      // 否则用户会在"当前并无奖励"的情况下看到一个伪积分入口。
+      if (hasSilentHistoricalSyncFailed.value && !hasCompletedInCurrentSession) {
         return false
       }
 
@@ -365,7 +398,7 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
       return !!rewardErrorMessage.value
     }
 
-    // 未完播时保留”待解锁”入口，用于展示完播进度和奖励预期。
+    // 未完播时保留"待解锁"入口，用于展示完播进度和奖励预期。
     return completionThreshold.value > 0
   })
 
@@ -466,6 +499,7 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
     hasRewardPresentationHandled.value = false
     suppressRewardEntryDuringHandledLoad.value = false
     pendingRewardPresentationHandled.value = false
+    hasSilentHistoricalSyncFailed.value = false
     // 重置时清掉恢复秒数，避免入口关闭后再次开启仍沿用旧倒计时进度
     resumeRemainingSeconds = 0
     hasLoadedReward.value = false
@@ -525,41 +559,88 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
    * 加载完播积分奖励。
    *
    * @param options.presentationHandled
-   * 当本次查询是由“完播红包链路代为兜底触发”时传入 true。
+   * 当本次查询是由"完播红包链路代为兜底触发"时传入 true。
    * 此时需要在加载中和加载完成后都抑制独立积分入口，
-   * 避免出现“红包已经处理完，但积分入口又单独亮起”的重复展示。
+   * 避免出现"红包已经处理完，但积分入口又单独亮起"的重复展示。
    */
-  async function loadCompletionReward(options: { force?: boolean, fromCountdownFinish?: boolean, silent?: boolean, presentationHandled?: boolean } = {}) {
-    logRewardEntryDebugState('loadCompletionReward:start', { options })
+  async function loadCompletionReward(options: { force?: boolean, fromCountdownFinish?: boolean, silent?: boolean, presentationHandled?: boolean } = {}): Promise<LoadCompletionRewardResult> {
+    // ✅ presentationHandled 标记必须尽早设置，即使后续条件检查（如 videoEntityId 为空）
+    // 导致提前返回，也要确保积分入口被正确抑制。否则红包链路代为领取完播积分后，
+    // 积分入口仍可能因 hasRewardPresentationHandled 未设置而误显。
+    if (options.presentationHandled) {
+      pendingRewardPresentationHandled.value = true
+      suppressRewardEntryDuringHandledLoad.value = true
+    }
+
+    if (!options.silent) {
+      hasSilentHistoricalSyncFailed.value = false
+    }
+
     if (!allowRewardPresentation.value) {
       console.log('[useCompletionReward] 奖励展示未开放，跳过完播奖励加载')
-      return
+      // ✅ presentationHandled 已注册但无法执行加载，直接标记为已处理，
+      // 避免积分入口在红包链路代为处理后误显
+      if (pendingRewardPresentationHandled.value) {
+        hasRewardPresentationHandled.value = true
+        pendingRewardPresentationHandled.value = false
+        suppressRewardEntryDuringHandledLoad.value = false
+      }
+      return {
+        isTerminalState: false,
+        hasRewardValue: false,
+        errorMessage: '',
+      }
     }
 
     if (!isRewardEnabled.value || !liveCourseDetailReactive.videoEntityId) {
-      return
+      if (pendingRewardPresentationHandled.value) {
+        hasRewardPresentationHandled.value = true
+        pendingRewardPresentationHandled.value = false
+        suppressRewardEntryDuringHandledLoad.value = false
+      }
+      return {
+        isTerminalState: false,
+        hasRewardValue: false,
+        errorMessage: '',
+      }
     }
 
     // silent 模式允许绕过 effectiveMediaCompleted 检查，
     // 用于页面重入时查询历史领取状态（真直播基线扣减后 effectiveMediaCompleted 可能为 false）
     if (!options.silent && !options.fromCountdownFinish && !effectiveMediaCompleted.value) {
-      return
+      if (pendingRewardPresentationHandled.value) {
+        hasRewardPresentationHandled.value = true
+        pendingRewardPresentationHandled.value = false
+        suppressRewardEntryDuringHandledLoad.value = false
+      }
+      return {
+        isTerminalState: false,
+        hasRewardValue: false,
+        errorMessage: '',
+      }
     }
 
     if (!isBusinessDataAllowed(courseStatus)) {
-      return
-    }
-
-    if (options.presentationHandled) {
-      pendingRewardPresentationHandled.value = true
-      suppressRewardEntryDuringHandledLoad.value = true
-      logRewardEntryDebugState('loadCompletionReward:registerHandledIntent', { options })
+      if (pendingRewardPresentationHandled.value) {
+        hasRewardPresentationHandled.value = true
+        pendingRewardPresentationHandled.value = false
+        suppressRewardEntryDuringHandledLoad.value = false
+      }
+      return {
+        isTerminalState: false,
+        hasRewardValue: false,
+        errorMessage: '',
+      }
     }
 
     // 防止重复请求：已在加载中或已加载完成（非强制刷新时）
     if (isRewardLoading.value) {
       logRewardEntryDebugState('loadCompletionReward:return:isRewardLoading', { options })
-      return
+      return {
+        isTerminalState: false,
+        hasRewardValue: hasRewardValue.value,
+        errorMessage: rewardErrorMessage.value,
+      }
     }
 
     if (hasLoadedReward.value && !options.force) {
@@ -569,7 +650,11 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
       }
       suppressRewardEntryDuringHandledLoad.value = pendingRewardPresentationHandled.value
       logRewardEntryDebugState('loadCompletionReward:return:hasLoadedReward', { options })
-      return
+      return {
+        isTerminalState: hasResolvedRewardStatus.value && !rewardErrorMessage.value,
+        hasRewardValue: hasRewardValue.value,
+        errorMessage: rewardErrorMessage.value,
+      }
     }
 
     isRewardLoading.value = true
@@ -606,12 +691,45 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
         || requestCourseId !== String(liveCourseDetailReactive.id || '')
         || requestVideoId !== String(liveCourseDetailReactive.videoEntityId || '')
       ) {
-        return
+        return {
+          isTerminalState: false,
+          hasRewardValue: false,
+          errorMessage: '',
+        }
       }
 
       if (typeof resp === 'string') {
-        rewardErrorMessage.value = resp
-        return
+        const isTerminalMessage = isTerminalRewardMessage(resp)
+
+        // 静默模式 + 非本会话完播 + 非终态消息：属于历史页面刷新后服务端返回异常文案，
+        // 不应亮起积分入口，静默标记失败即可
+        if (options.silent && !hasCompletedInCurrentSession && !isTerminalMessage) {
+          hasSilentHistoricalSyncFailed.value = true
+          rewardErrorMessage.value = ''
+          hasResolvedRewardStatus.value = false
+          return {
+            isTerminalState: false,
+            hasRewardValue: false,
+            errorMessage: '',
+          }
+        }
+
+        // 终态消息（已领取/无奖励等）：确认奖励状态已终结，隐藏入口
+        rewardErrorMessage.value = isTerminalMessage ? '' : resp
+        hasResolvedRewardStatus.value = isTerminalMessage
+        if (!options.silent && isTerminalMessage) {
+          hasLoadedReward.value = true
+        }
+        logRewardEntryDebugState('loadCompletionReward:stringResp', {
+          options,
+          resp,
+          isTerminalMessage,
+        })
+        return {
+          isTerminalState: isTerminalMessage,
+          hasRewardValue: false,
+          errorMessage: rewardErrorMessage.value,
+        }
       }
 
       rewardData.value = {
@@ -625,8 +743,9 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
         pendingRewardPresentationHandled.value = false
         logRewardEntryDebugState('loadCompletionReward:markHandled', { options })
       }
+      hasSilentHistoricalSyncFailed.value = false
       // 只要接口成功返回，不论是静默同步还是正式领取，
-      // 都说明“当前有没有新的积分奖励”已经被确认过。
+      // 都说明"当前有没有新的积分奖励"已经被确认过。
       hasResolvedRewardStatus.value = true
       // silent 模式仅查询历史状态填充数据，不标记为已加载
       // 避免阻断后续倒计时归零或用户主动触发时的正常领取流程
@@ -637,7 +756,11 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
       // silent 模式：页面加载时已完播的场景，仅静默查询领取状态填充数据，不弹窗
       // 弹窗应仅由本会话内的实时完播触发
       if (options.silent && !hasCompletedInCurrentSession) {
-        return
+        return {
+          isTerminalState: true,
+          hasRewardValue: hasRewardValue.value,
+          errorMessage: '',
+        }
       }
 
       logRewardEntryDebugState('loadCompletionReward:success', {
@@ -649,6 +772,12 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
           continuousCompletionDay: Number(resp.continuousCompletionDay || 0),
         },
       })
+
+      return {
+        isTerminalState: true,
+        hasRewardValue: hasRewardValue.value,
+        errorMessage: '',
+      }
     }
     catch (error) {
       // 错误态同样只处理当前上下文，避免旧请求把新状态误置为失败
@@ -657,15 +786,39 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
         || requestCourseId !== String(liveCourseDetailReactive.id || '')
         || requestVideoId !== String(liveCourseDetailReactive.videoEntityId || '')
       ) {
-        return
+        return {
+          isTerminalState: false,
+          hasRewardValue: false,
+          errorMessage: '',
+        }
+      }
+
+      // 静默模式 + 非本会话完播：同步失败不应亮起积分入口
+      if (options.silent && !hasCompletedInCurrentSession) {
+        hasSilentHistoricalSyncFailed.value = true
+        rewardErrorMessage.value = ''
+        hasResolvedRewardStatus.value = false
+        pendingRewardPresentationHandled.value = false
+        return {
+          isTerminalState: false,
+          hasRewardValue: false,
+          errorMessage: '',
+        }
       }
 
       rewardErrorMessage.value = error instanceof Error ? error.message : '奖励同步失败，请稍后重试'
       pendingRewardPresentationHandled.value = false
+      // 正式请求异常仍保留当前会话内的重试入口，因此不把状态标记为"已确认"
+      hasResolvedRewardStatus.value = false
       logRewardEntryDebugState('loadCompletionReward:error', {
         options,
         error: rewardErrorMessage.value,
       })
+      return {
+        isTerminalState: false,
+        hasRewardValue: false,
+        errorMessage: rewardErrorMessage.value,
+      }
     }
     finally {
       // 仅允许最后一次请求关闭 loading，避免旧请求提前结束导致界面状态闪动
@@ -830,7 +983,7 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
 
     // iOS 隐藏页恢复后，完播积分入口可能仍停留在恢复前的未知状态。
     // 若当前已达到完播条件、但正式奖励结果尚未确认，则补一次静默同步，
-    // 及时回收“实际上没有新积分奖励”的入口。
+    // 及时回收"实际上没有新积分奖励"的入口。
     if (
       shouldSyncRewardStatusOnResume(_reason)
       && effectiveMediaCompleted.value

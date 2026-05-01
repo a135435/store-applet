@@ -243,7 +243,7 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
       // hbType=1 完播红包触发时，useLiveRedPacket 已确认观看达标，
       // 但 useCompletionReward 的 currentWatchSeconds 可能因计算差异尚未追上，
       // 导致 loadCompletionReward 被跳过 → hasLoadedReward 不更新 → showRewardEntry 误显
-      await completionReward.loadCompletionReward({ fromCountdownFinish: true, presentationHandled: true })
+      return completionReward.loadCompletionReward({ fromCountdownFinish: true, presentationHandled: true })
     },
   })
 
