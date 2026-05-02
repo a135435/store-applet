@@ -147,6 +147,8 @@ export interface HealthMonitorCallbacks {
   onShowRecovery: () => void
   /** 隐藏恢复中提示 */
   onHideRecovery: () => void
+  /** probe 成功后的轻量恢复（仅 play()，不重建组件） */
+  onSoftRecover?: () => Promise<void>
   /** 显示推流等待提示 */
   onShowStreamPending: () => void
   /** 隐藏推流等待提示 */
@@ -243,6 +245,11 @@ export class PlayerHealthMonitor {
   private stallCheckObserveTimer: ReturnType<typeof setTimeout> | null = null
   private stallCheckConfirmTimer: ReturnType<typeof setTimeout> | null = null
 
+  /** 连续卡顿检测频率追踪：30s 窗口内的 stallCheck 时间戳 */
+  private recentStallCheckTimestamps: number[] = []
+  /** 是否处于连续卡顿模式（30s 内 ≥3 次 stallCheck，降级为 soft recover） */
+  private isConsecutiveStallMode = false
+
   constructor(callbacks: HealthMonitorCallbacks) {
     this.callbacks = callbacks
   }
@@ -291,6 +298,16 @@ export class PlayerHealthMonitor {
     // 从任何非 IDLE 状态直接恢复到 HEALTHY，无条件清除所有恢复定时器
     if (isM3u8Live && signal === 'play' && current !== HealthState.IDLE) {
       this.clearStallCheckTimers() // 取消卡顿检测（对齐 Demo: play 事件取消所有检测）
+      // 连续卡顿模式下，play GOLD 信号重置连续模式（说明播放已恢复）
+      if (this.isConsecutiveStallMode && this.recentStallCheckTimestamps.length > 0) {
+        const stableMs = Date.now() - this.recentStallCheckTimestamps[0]
+        // 仅当距离首次 stallCheck >10s 时才重置，避免短暂恢复立即重置
+        if (stableMs > 10000) {
+          console.log('[HealthMonitor] m3u8 GOLD play信号: 连续卡顿模式重置（稳定播放 >10s）')
+          this.isConsecutiveStallMode = false
+          this.recentStallCheckTimestamps = []
+        }
+      }
       console.log(`[HealthMonitor] m3u8 GOLD play信号: ${current} → HEALTHY`)
       this.transitionTo(HealthState.HEALTHY)
       return
@@ -498,6 +515,47 @@ export class PlayerHealthMonitor {
   private startStallCheck(): void {
     this.clearStallCheckTimers()
 
+    const now = Date.now()
+    const STALL_FREQUENCY_WINDOW_MS = 30000
+    const STALL_SOFT_RECOVER_THRESHOLD = 2
+    const STALL_SKIP_THRESHOLD = 3
+
+    // 清理窗口外的时间戳
+    this.recentStallCheckTimestamps = this.recentStallCheckTimestamps.filter(
+      t => now - t < STALL_FREQUENCY_WINDOW_MS
+    )
+    this.recentStallCheckTimestamps.push(now)
+
+    const recentCount = this.recentStallCheckTimestamps.length
+
+    // ≥3 次/30s：连续卡顿模式，跳过本轮（给播放器自然恢复的时间）
+    if (recentCount >= STALL_SKIP_THRESHOLD) {
+      this.isConsecutiveStallMode = true
+      console.warn('[HealthMonitor] m3u8 stallCheck: 连续卡顿模式（%d次/30s），跳过本轮等待自然恢复', recentCount)
+      return
+    }
+
+    // ≥2 次/30s：降级为 soft recover（仅 play()，不进入完整 stallCheck 链路）
+    if (recentCount >= STALL_SOFT_RECOVER_THRESHOLD) {
+      console.warn('[HealthMonitor] m3u8 stallCheck: 短间隔连续卡顿（%d次/30s），降级 soft recover', recentCount)
+      // 延迟 2s 后尝试一次 play()，给播放器缓冲恢复的时间
+      this.stallCheckObserveTimer = setTimeout(async () => {
+        this.stallCheckObserveTimer = null
+        if (this.isDestroyed) return
+        if (this.state.value !== HealthState.HEALTHY) return
+
+        try {
+          if (this.callbacks.onSoftRecover) {
+            await this.callbacks.onSoftRecover()
+          } else {
+            await this.callbacks.onRetryPlay()
+          }
+        } catch {}
+      }, 2000)
+      return
+    }
+
+    // 首次 stallCheck：走完整流程
     // 阶段1：1s 观察窗（对齐 Demo RECOVERY_WAIT = 1000ms）
     this.stallCheckObserveTimer = setTimeout(async () => {
       this.stallCheckObserveTimer = null
@@ -526,24 +584,53 @@ export class PlayerHealthMonitor {
         return
       }
 
-      // 阶段3：probe 成功 → 尝试 play() 恢复（对齐 Demo）
-      console.log('[HealthMonitor] m3u8 stallCheck: probe 成功，尝试恢复播放')
+      // 阶段3：probe 成功 → 源可达，仅需轻量 play() 恢复，无需重建组件
+      // probe 成功说明流正常，waiting 只是网络缓冲，play() 让播放器继续即可
+      console.log('[HealthMonitor] m3u8 stallCheck: probe 成功，轻量 play() 恢复')
       try {
-        await this.callbacks.onRetryPlay()
+        if (this.callbacks.onSoftRecover) {
+          await this.callbacks.onSoftRecover()
+        } else {
+          await this.callbacks.onRetryPlay()
+        }
       } catch {}
 
       if (this.isDestroyed) return
       if (this.state.value !== HealthState.HEALTHY) return
 
-      // 阶段4：等待 3s 确认恢复（对齐 Demo STALL_INTERVAL = 3000ms）
-      this.stallCheckConfirmTimer = setTimeout(() => {
+      // 阶段4：等待 3s 后二次 probe 确认
+      // play GOLD 信号会提前清除定时器，到这里说明 play() 后未自然恢复。
+      // 二次 probe：如果源仍可达，说明是播放器侧缓冲问题，给一次 play() 机会；
+      // 如果源不可达，说明流断了，升级到 RECOVERING 走完整重试。
+      this.stallCheckConfirmTimer = setTimeout(async () => {
         this.stallCheckConfirmTimer = null
         if (this.isDestroyed) return
         if (this.state.value !== HealthState.HEALTHY) return
 
-        // play GOLD 信号会清除定时器，到这里说明 play() 后仍未恢复
-        console.warn('[HealthMonitor] m3u8 stallCheck: play() 后 3s 未恢复，进入 RECOVERING')
-        this.transitionTo(HealthState.RECOVERING)
+        // 二次 probe 确认
+        const secondProbeOk = this.callbacks.probeSourceForRecovery
+          ? await this.callbacks.probeSourceForRecovery()
+          : false
+
+        if (this.isDestroyed) return
+        if (this.state.value !== HealthState.HEALTHY) return
+
+        if (secondProbeOk) {
+          // 源仍可达，播放器侧问题，再尝试一次 soft recover
+          console.warn('[HealthMonitor] m3u8 stallCheck: 3s 未恢复但二次 probe 成功，再尝试 play()')
+          try {
+            if (this.callbacks.onSoftRecover) {
+              await this.callbacks.onSoftRecover()
+            } else {
+              await this.callbacks.onRetryPlay()
+            }
+          } catch {}
+          // 这次 play 后不再设确认定时器，交给 play GOLD 信号或下一轮 waiting 处理
+        } else {
+          // 源不可达，流断了，升级到完整重试
+          console.warn('[HealthMonitor] m3u8 stallCheck: 3s 未恢复且二次 probe 失败，进入 RECOVERING')
+          this.transitionTo(HealthState.RECOVERING)
+        }
       }, STALL_CONFIRM_MS)
     }, STALL_RECOVERY_WAIT_MS)
   }
@@ -751,6 +838,8 @@ export class PlayerHealthMonitor {
    */
   reset(): void {
     this.receivedPlaySignalInRecovery = false
+    this.isConsecutiveStallMode = false
+    this.recentStallCheckTimestamps = []
     this.transitionTo(HealthState.IDLE)
   }
 

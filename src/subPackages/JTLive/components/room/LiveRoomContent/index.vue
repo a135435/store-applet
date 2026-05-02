@@ -292,6 +292,7 @@ const {
   showCouponIssuePopup,
   showRedPacketPopup,
   showRewardEntry,
+  showPointsEntry,
   showLotteryPopup,
   showWelfarePopup,
   showSystemPopup,
@@ -408,12 +409,10 @@ const shouldRenderCouponPopup = useLazyMount(computed(() => {
   return showCouponEntry.value || showCouponPopup.value || showCouponIssuePopup.value
 }))
 const shouldRenderRedPacketPopup = useLazyMount(computed(() => {
-  // 仅积分观看奖励时也要提前挂载组件，否则入口存在但弹窗上下文尚未建立
+  // 双轨道架构：任一入口或弹窗可见时提前挂载组件
   return showRedPacketEntry.value
-    || (showWatchingRewardEntry.value && hasPendingPointReward.value)
-    || showRewardEntry.value
+    || showPointsEntry.value
     || showRedPacketPopup.value
-    || showRewardPopup.value
 }))
 const shouldRenderLotteryPopup = useLazyMount(computed(() => {
   return showLotteryEntry.value || showLotteryPopup.value

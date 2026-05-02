@@ -9,42 +9,29 @@
  -->
 <template>
   <view>
-    <van-popup
-      :show="props.show"
-      round
-      :close-on-click-overlay="false"
-      teleport="body"
-      custom-style="background-color: transparent; max-height: 90vh;"
-    >
+    <van-popup :show="props.show" round :close-on-click-overlay="false" teleport="body"
+      custom-style="background-color: transparent; max-height: 90vh;">
       <view class="notice-container">
-        <view
-          :class="[
+        <view :class="[
             'notice-bg',
             {'notice-bg--primary': isPrimaryType},
             {'notice-bg--warming': isWarmingType},
-          ]"
-        >
+          ]">
           <!-- 头部 -->
           <view class="notice-header">
-            <image
-              class="notice-header__bg"
-              :src="isPrimaryType ? PrimaryHeaderBgSrc : WarmingHeaderBgSrc"
-              mode="widthFix"
-            />
+            <image class="notice-header__bg" :src="isPrimaryType ? PrimaryHeaderBgSrc : WarmingHeaderBgSrc"
+              mode="widthFix" />
             <view class="notice-header__title">{{ props.mainHeader }}</view>
           </view>
 
           <!-- 内容区 -->
-          <view
-            :class="[
+          <view :class="[
               'notice-body',
               {'notice-body--primary': isPrimaryType},
               {'notice-body--warming': isWarmingType},
-            ]"
-            :style="{
+            ]" :style="{
               backgroundImage: `url(${isPrimaryType ? PrimaryMiddleBgSrc : WarmingMiddleBgSrc})`,
-            }"
-          >
+            }">
             <view class="notice-body__title">
               {{ props.title || Notice_Map[props.type]?.title }}
             </view>
@@ -55,27 +42,21 @@
               </view>
               <view class="notice-avatar__name">{{ userStore.userInfo.name }}</view>
               <view class="notice-avatar__id">
-                <image
-                  class="notice-avatar__icon"
-                  :src="isPrimaryType ? PrimaryIdIconSrc : WarmingIdIconSrc"
-                  mode="widthFix"
-                />
+                <image class="notice-avatar__icon" :src="isPrimaryType ? PrimaryIdIconSrc : WarmingIdIconSrc"
+                  mode="widthFix" />
                 <text>ID: {{ userStore.userInfo.number || userStore.userInfo.id }}</text>
               </view>
             </view>
           </view>
 
           <!-- 底部信息 -->
-          <view
-            :class="[
+          <view :class="[
               'notice-footer',
               {'notice-footer--primary': isPrimaryType},
               {'notice-footer--warming': isWarmingType},
-            ]"
-            :style="{
+            ]" :style="{
               backgroundImage: `url(${isPrimaryType ? PrimaryFooterBgSrc : WarmingFooterBgSrc})`,
-            }"
-          >
+            }">
             <view class="notice-footer__item">
               <text class="notice-footer__label">当前时间</text>
               <text class="notice-footer__value">{{ dayjs().format('YYYY-MM-DD HH:mm:ss') }}</text>
@@ -84,26 +65,17 @@
             <view v-if="props.isShowMgrInfo" class="notice-footer__item">
               <text class="notice-footer__label">会员归属客服</text>
               <text class="notice-footer__value">{{ userBelongMgrText }}</text>
-              <text
-                v-if="props.linkInfo?.userBelondMgrQRCode"
-                class="notice-footer__btn"
-                @click="openQRCodeModal(props.linkInfo?.userBelondMgrQRCode)"
-              >
+              <text v-if="props.linkInfo?.userBelondMgrQRCode" class="notice-footer__btn"
+                @click="openQRCodeModal(props.linkInfo?.userBelondMgrQRCode)">
                 二维码
               </text>
             </view>
 
-            <view
-              v-if="props.isShowMgrInfo && props.linkInfo?.linkBelongMgrName"
-              class="notice-footer__item"
-            >
+            <view v-if="props.isShowMgrInfo && props.linkInfo?.linkBelongMgrName" class="notice-footer__item">
               <text class="notice-footer__label">链接所属客服</text>
               <text class="notice-footer__value">{{ props.linkInfo?.linkBelongMgrName }}</text>
-              <text
-                v-if="props.linkInfo?.linkBelongMgrQRCode"
-                class="notice-footer__btn"
-                @click="openQRCodeModal(props.linkInfo?.linkBelongMgrQRCode)"
-              >
+              <text v-if="props.linkInfo?.linkBelongMgrQRCode" class="notice-footer__btn"
+                @click="openQRCodeModal(props.linkInfo?.linkBelongMgrQRCode)">
                 二维码
               </text>
             </view>
@@ -251,22 +223,25 @@ function openQRCodeModal(src: string) {
   max-height: 80vh;
   border-radius: 24rpx;
   overflow: hidden;
-  background-color: #fff;
 
   &--primary {
     .notice-footer {
       border-color: #a3c8fa;
     }
+
     .notice-footer__item {
       color: #7e96b9;
     }
+
     .notice-footer__value {
       color: #5579ac;
     }
+
     .notice-footer__btn {
       background-color: #d0e5ff;
       color: #61a0ff;
     }
+
     .notice-body__title,
     .notice-avatar__name,
     .notice-avatar__id {
@@ -278,16 +253,20 @@ function openQRCodeModal(src: string) {
     .notice-footer {
       border-color: #fab8a3;
     }
+
     .notice-footer__item {
       color: #cf926f;
     }
+
     .notice-footer__value {
       color: #e88256;
     }
+
     .notice-footer__btn {
       background-color: #ffe6c8;
       color: #ffad4b;
     }
+
     .notice-body__title,
     .notice-avatar__name,
     .notice-avatar__id {

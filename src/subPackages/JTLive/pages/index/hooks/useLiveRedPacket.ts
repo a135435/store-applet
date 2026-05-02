@@ -57,7 +57,7 @@ import { CourseStatusEnum, isBusinessDataAllowed } from '@/subPackages/JTLive/ty
 import { RoleTypeEnum } from '@/subPackages/JTLive/types/role';
 import type { JTLiveRedPacketItem } from '@/subPackages/JTLive/types/marketing';
 import type { JTLiveCourseDetail, JTLiveRoomConfig, JTLiveSystemVar } from '@/subPackages/JTLive/types/room';
-import { globalTimerRegistry, type TimerId } from '@/subPackages/JTLive/core/utils';
+import { globalTimerRegistry, TimerNamespace, type TimerId } from '@/subPackages/JTLive/core/utils';
 import { FORCE_ACTIVATION_COOLDOWN_MS } from '@/subPackages/JTLive/constants/timing';
 
 interface UseLiveRedPacketOptions {
@@ -204,6 +204,9 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
   const syncedWatchSeconds = ref(0);
   const hasLoaded = ref(false);
   const hasActivatedFlow = ref(false);
+  // 暂停冻结：页面暂离时冻结 currentWatchSeconds，防止恢复时服务端同步导致倒计时跳变
+  let isPausedForPageHide = false;
+  let frozenCurrentWatchSeconds = 0;
   // 会话内倒计时零点守卫：仅当本会话内 logicRemainingSeconds 从正数变为 <=0 时为 true
   // 防止页面加载时观看时长从服务端恢复导致误触发自动发放弹窗
   const hasCountdownExpiredInSession = ref(false);
@@ -293,6 +296,11 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
   });
 
   const currentWatchSeconds = computed(() => {
+    // ✅ 暂停冻结：页面暂离期间返回冻结值，防止 base 值被外部更新导致倒计时跳变
+    if (isPausedForPageHide) {
+      return frozenCurrentWatchSeconds;
+    }
+
     // 模式感知的时间计算：
     // - 真直播：rewardWatchSeconds 是纯会话增量（已减 baseline）
     //   使用 base + increment，避免刷新后历史值压住实时增量
@@ -733,6 +741,15 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
           serverReceivedPacketKeys.add(createPacketKey(item));
         }
       });
+      // 防御：如果所有奖励均已被服务端标记为已领取，强制将所有条目加入 serverReceivedPacketKeys
+      // 避免后端返回 isReceived=true 但 isAvailability=1 导致 normalizeRedPacketList 仍保留条目
+      const hasAnyUnreceived = redPacketList.value.some(item => !serverReceivedPacketKeys.has(createPacketKey(item)));
+      if (!hasAnyUnreceived && redPacketList.value.length > 0) {
+        redPacketList.value.forEach((item) => {
+          serverReceivedPacketKeys.add(createPacketKey(item));
+        });
+        rewardQueueVersion.value++;
+      }
       normalizeCurrentRedPacketPointer();
       hasLoaded.value = true;
 
@@ -937,10 +954,26 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
     });
 
     if (rewardPopupBlocked.value || presentedPacketKeys.has(packetKey)) {
-      console.log('[useLiveRedPacket] ⚠️ 弹窗被阻塞或已展示过，跳过:', {
+      console.log('[useLiveRedPacket] ⚠️ 弹窗被阻塞或已展示过:', {
         blocked: rewardPopupBlocked.value,
         presented: presentedPacketKeys.has(packetKey)
       });
+      // 弹窗被阻塞但奖励已发放（如：刚关闭上一个红包弹窗，关闭动画期间触发了下一个发放）
+      // 延迟重试展示，确保用户能看到奖励结果
+      if (rewardPopupBlocked.value && !presentedPacketKeys.has(packetKey)) {
+        presentedPacketKeys.add(packetKey);
+        globalTimerRegistry.setTimeout(
+          TimerNamespace.ROOM,
+          () => {
+            if (!rewardPopupBlocked.value && currentRedPacketKey.value === packetKey) {
+              console.log('[useLiveRedPacket] ✅ 延迟展示红包弹窗（阻塞已解除）');
+              showRedPacketPopup.value = true;
+            }
+          },
+          500,
+          'delayed-red-packet-popup',
+        );
+      }
       return;
     }
 
@@ -1213,6 +1246,9 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
    * 仅清理下一个红包推进定时器。
    */
   function pauseActivity(): void {
+    // 冻结当前观看秒数，防止暂停期间 base 值外部更新导致倒计时跳变
+    frozenCurrentWatchSeconds = currentWatchSeconds.value;
+    isPausedForPageHide = true;
     clearNextPacketTimer();
   }
 
@@ -1256,6 +1292,10 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
       isTracking: isTracking.value,
       watchedSeconds: watchedSeconds.value
     });
+
+    // 先解冻 currentWatchSeconds，恢复实时计算
+    isPausedForPageHide = false;
+
     if (!hasLoaded.value) {
       console.log('[useLiveRedPacket] 恢复时红包列表尚未加载，执行非强制激活', {
         reason: reason || 'resume-activity'
@@ -1270,7 +1310,22 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
     // 2. 已经失效/已领取的入口及时消失；
     // 3. iOS 隐藏页恢复后，红包/积分倒计时能继续按最新状态展示。
     if (shouldSyncRewardStateOnResume(reason)) {
+      // ✅ 保留弹窗状态：loadRedPacketList 内部会关闭弹窗，恢复时应还原
+      const wasPopupVisible = showRedPacketPopup.value;
+      // ✅ 保留 syncedWatchSeconds：服务端返回的 watchTime 包含暂停期间的时间增量，
+      // 直接使用会导致 currentWatchSeconds 跳升，倒计时减少。
+      // 恢复时用本地冻结前的值，倒计时从暂停点继续。
+      const savedSyncedWatchSeconds = syncedWatchSeconds.value;
+
       await loadRedPacketList(true);
+
+      // 还原 syncedWatchSeconds，让倒计时从暂停点继续而非跳变
+      syncedWatchSeconds.value = savedSyncedWatchSeconds;
+      // 还原弹窗
+      if (wasPopupVisible) {
+        showRedPacketPopup.value = true;
+      }
+
       normalizeCurrentRedPacketPointer();
     }
   }

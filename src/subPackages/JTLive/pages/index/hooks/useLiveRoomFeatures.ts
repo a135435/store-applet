@@ -1,44 +1,9 @@
 /**
  * @module pages/index/hooks/useLiveRoomFeatures
  * @description 直播间附属能力装配层 Hook
- * @author JTLive Team
- * @date 2026-04-06
  *
- * @description
  * 直播间附属能力装配层，统一接线商品、领券、红包、积分提示、答题、完播奖励等房间特性。
  * 让页面总装配 Hook 只保留页面编排职责，降低页面复杂度。
- *
- * @features
- * - 商品能力：商品入口、推荐商品、商品推送、商品详情跳转
- * - 优惠券能力：优惠券列表、场控推券、领取状态
- * - 红包能力：观看奖励倒计时、自动发放、状态展示
- * - 积分通知：积分变动实时提示
- * - 答题能力：答题入口、答题弹窗、答题结果、答题奖励
- * - 签到能力：直播间签到、签到奖励
- * - 完播奖励：观看完成后的积分奖励
- * - 系统消息：系统弹窗通知、回放生成通知
- * - 弹窗互斥：统一管理业务弹层显隐，避免弹层并存
- *
- * @example
- * ```typescript
- * const features = useLiveRoomFeatures({
- *   courseStatus,
- *   isCourseEnded,
- *   watchedSeconds,
- *   isMediaCompleted,
- *   liveSystemVarReactive,
- *   liveRoomConfigReactive,
- *   liveCourseDetailReactive,
- *   flushWatchProgress,
- *   sendComment,
- * })
- *
- * // 使用商品能力
- * features.openStorePopup()
- *
- * // 使用红包能力
- * features.openRedPacketPopup()
- * ```
  */
 
 import type { Ref } from 'vue'
@@ -47,22 +12,22 @@ import type { CourseStatusEnum } from '@/subPackages/JTLive/types/course'
 import type { JTLiveCourseDetail, JTLiveRoomConfig, JTLiveSystemVar } from '@/subPackages/JTLive/types/room'
 import { useLiveAnswer } from './useLiveAnswer'
 import { useLiveCheckIn } from './useLiveCheckIn'
-import { useCompletionReward } from './useCompletionReward'
 import { useLiveCoupon } from './useLiveCoupon'
 import { useLiveLottery } from './useLiveLottery'
 import { useLiveActivityRedPacket } from './useLiveActivityRedPacket'
 import { useLivePointsNotice } from './useLivePointsNotice'
-import { useLiveRedPacket } from './useLiveRedPacket'
 import { useLiveStore } from './useLiveStore'
 import { useLiveSystemMessage } from './useLiveSystemMessage'
 import { useLiveWelfare } from './useLiveWelfare'
+import { useRewardData } from './useRewardData'
+import { useRewardTracks } from './useRewardTracks'
+import { RewardPopupType } from './rewardTypes'
 
 interface UseLiveRoomFeaturesOptions {
   courseStatus: Ref<CourseStatusEnum>
   isCourseEnded: Ref<boolean>
   watchedSeconds: Ref<number>
   isMediaCompleted: Ref<boolean>
-  /** 引擎是否在有效计时中 */
   isTracking: Ref<boolean>
   liveSystemVarReactive: JTLiveSystemVar
   liveRoomConfigReactive: JTLiveRoomConfig
@@ -71,13 +36,6 @@ interface UseLiveRoomFeaturesOptions {
   sendComment: (content: string) => Promise<void>
 }
 
-/**
- * 直播间附属能力装配层。
- *
- * @description
- * 统一接线商品、领券、红包、积分提示、答题、完播奖励等房间特性，
- * 让页面总装配 Hook 只保留页面编排职责。
- */
 export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
   const {
     courseStatus,
@@ -93,11 +51,9 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
   } = options
 
   const liveStore = useLiveStore(liveCourseDetailReactive, liveSystemVarReactive, watchedSeconds, courseStatus)
-  // ✅ 传入 courseStatus，用于状态守卫判断
   const liveCoupon = useLiveCoupon(liveCourseDetailReactive, courseStatus)
   const showSystemPopupBridge = ref(false)
   const showPointsNoticeBridge = ref(false)
-  const showRedPacketPopupBridge = ref(false)
   const showLotteryPopupBridge = ref(false)
   const showWelfarePopupBridge = ref(false)
   const isCheckInAllSuccessBridge = ref(liveCourseDetailReactive.frontSignIn !== 1)
@@ -117,16 +73,11 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     if (!isTrueLiveRewardScene.value) {
       return watchedSeconds.value
     }
-
     return Math.max(0, Number(watchedSeconds.value || 0) - rewardWatchBaselineSeconds.value)
   })
 
   watch(
-    () => [
-      liveCourseDetailReactive.id,
-      liveCourseDetailReactive.playType,
-      liveCourseDetailReactive.hasLivePlayback,
-    ] as const,
+    () => [liveCourseDetailReactive.id, liveCourseDetailReactive.playType, liveCourseDetailReactive.hasLivePlayback] as const,
     () => {
       rewardPresentationUnlocked.value = !isTrueLiveRewardScene.value
       rewardWatchBaselineSeconds.value = 0
@@ -137,30 +88,12 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
   watch(
     () => isTracking.value,
     (tracking) => {
-      if (!tracking || !isTrueLiveRewardScene.value || rewardPresentationUnlocked.value) {
-        return
-      }
-
+      if (!tracking || !isTrueLiveRewardScene.value || rewardPresentationUnlocked.value) return
       rewardPresentationUnlocked.value = true
       rewardWatchBaselineSeconds.value = Number(watchedSeconds.value || 0)
-      console.log('[useLiveRoomFeatures] 真实播放已确认，开放奖励展示/领取链路')
     },
     { immediate: true },
   )
-
-  const completionReward = useCompletionReward({
-    allowRewardPresentation,
-    ignoreHistoricalRewardProgress: isTrueLiveRewardScene,
-    courseStatus,
-    isCourseEnded,
-    isMediaCompleted,
-    watchedSeconds: rewardWatchSeconds,
-    isTracking,
-    liveSystemVarReactive,
-    liveRoomConfigReactive,
-    liveCourseDetailReactive,
-    flushWatchProgress,
-  })
 
   const liveAnswer = useLiveAnswer({
     courseStatus,
@@ -174,6 +107,44 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     flushWatchProgress,
   })
 
+  // ─── 奖励数据层 ───
+  const rewardDataLayer = useRewardData({
+    courseStatus,
+    isCourseEnded,
+    isTracking,
+    liveSystemVarReactive,
+    liveRoomConfigReactive,
+    liveCourseDetailReactive,
+  })
+
+  // ─── 弹窗阻塞计算（需在 rewardTracks 之前声明） ───
+  const rewardPopupBlocked = computed(() => {
+    return liveStore.showStorePopup.value
+      || liveCoupon.showCouponPopup.value
+      || liveCoupon.showCouponIssuePopup.value
+      || liveAnswer.showAnswerPopup.value
+      || liveAnswer.showAnswerResultPopup.value
+      || liveAnswer.showAnswerRewardPopup.value
+      || showSystemPopupBridge.value
+      || showPointsNoticeBridge.value
+      || showLotteryPopupBridge.value
+      || showWelfarePopupBridge.value
+  })
+
+  // ─── 双轨道 + 协调器 ───
+  const rewardTracks = useRewardTracks({
+    allowRewardPresentation,
+    watchedSeconds: rewardWatchSeconds,
+    isTracking,
+    liveSystemVarReactive,
+    liveRoomConfigReactive,
+    liveCourseDetailReactive,
+    flushWatchProgress,
+    rewardPopupBlocked,
+    dataLayer: rewardDataLayer,
+  })
+
+  // ─── 签到 ───
   const checkInPopupBlocked = computed(() => {
     return liveStore.showStorePopup.value
       || liveCoupon.showCouponPopup.value
@@ -181,10 +152,9 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
       || liveAnswer.showAnswerPopup.value
       || liveAnswer.showAnswerResultPopup.value
       || liveAnswer.showAnswerRewardPopup.value
-      || completionReward.showRewardPopup.value
+      || rewardTracks.showRewardPopup.value
       || showSystemPopupBridge.value
       || showPointsNoticeBridge.value
-      || showRedPacketPopupBridge.value
       || showLotteryPopupBridge.value
       || showWelfarePopupBridge.value
   })
@@ -198,116 +168,27 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
 
   watch(
     () => liveCheckIn.isCheckInAllSuccess.value,
-    (value) => {
-      isCheckInAllSuccessBridge.value = value
-    },
+    (value) => { isCheckInAllSuccessBridge.value = value },
     { immediate: true },
   )
-
-  const redPacketPopupBlocked = computed(() => {
-    return liveStore.showStorePopup.value
-      || liveCoupon.showCouponPopup.value
-      || liveCoupon.showCouponIssuePopup.value
-      || liveAnswer.showAnswerPopup.value
-      || liveAnswer.showAnswerResultPopup.value
-      || liveAnswer.showAnswerRewardPopup.value
-      || completionReward.showRewardPopup.value
-      || showSystemPopupBridge.value
-      || showPointsNoticeBridge.value
-      || liveCheckIn.showCheckInPopup.value
-      || showLotteryPopupBridge.value
-      || showWelfarePopupBridge.value
-  })
-
-  // 延迟绑定：livePointsNotice 在 liveRedPacket 之后创建，
-  // 但 ensureCompletionReward 是异步回调，执行时已绑定完毕
-  let markRewardAsPresented: (() => void) | null = null
-  let dismissPointsNotices: (() => void) | null = null
-
-  const liveRedPacket = useLiveRedPacket({
-    allowRewardPresentation,
-    ignoreHistoricalRewardProgress: isTrueLiveRewardScene,
-    courseStatus,
-    isCourseEnded,
-    watchedSeconds: rewardWatchSeconds,
-    isTracking,
-    rewardPopupBlocked: redPacketPopupBlocked,
-    liveRoomConfigReactive,
-    liveCourseDetailReactive,
-    liveSystemVarReactive,
-    flushWatchProgress,
-    ensureCompletionReward: async () => {
-      // 先标记抑制积分通知，避免红包弹窗和积分弹窗同时出现
-      markRewardAsPresented?.()
-      // ✅ 修复：传入 fromCountdownFinish 绕过 effectiveMediaCompleted 检查
-      // hbType=1 完播红包触发时，useLiveRedPacket 已确认观看达标，
-      // 但 useCompletionReward 的 currentWatchSeconds 可能因计算差异尚未追上，
-      // 导致 loadCompletionReward 被跳过 → hasLoadedReward 不更新 → showRewardEntry 误显
-      return completionReward.loadCompletionReward({ fromCountdownFinish: true, presentationHandled: true })
-    },
-  })
 
   watch(
     () => liveCourseDetailReactive.id,
-    () => {
-      hasPlaybackWarmupPassed.value = false
-    },
+    () => { hasPlaybackWarmupPassed.value = false },
     { immediate: true },
   )
 
-  // 直播→回放切换时课程 ID 不变，需额外监听 hasLivePlayback 以重置预热
-  // ✅ 修复：回放切换后主动激活红包流程，避免因 timeupdate 延迟导致入口不显示
-  watch(
-    () => liveCourseDetailReactive.hasLivePlayback,
-    (newVal, oldVal) => {
-      console.log('[useLiveRoomFeatures] hasLivePlayback watcher 触发:', {
-        newVal,
-        oldVal,
-        willActivate: newVal !== oldVal && oldVal !== undefined && newVal === 1,
-      })
-
-      if (newVal !== oldVal && oldVal !== undefined) {
-        hasPlaybackWarmupPassed.value = false
-
-        // 回放切换（从 0 变为 1）时，延迟激活红包流程
-        // 延迟 1 秒等待播放器重建完成并开始播放
-        if (newVal === 1) {
-          setTimeout(() => {
-            // ✅ 诊断日志：检查激活前的状态
-            console.log('[useLiveRoomFeatures] 回放切换后激活红包流程，状态诊断:', {
-              courseStatus: courseStatus.value,
-              isCourseEnded: isCourseEnded.value,
-              watchedSeconds: watchedSeconds.value,
-              rewardWatchSeconds: rewardWatchSeconds.value,
-              isTrueLiveRewardScene: isTrueLiveRewardScene.value,
-              allowRewardPresentation: allowRewardPresentation.value,
-              roleType: liveRoomConfigReactive.roleType,
-              courseId: liveCourseDetailReactive.id,
-            })
-            void liveRedPacket.activateRedPacketFlow(true)
-          }, 1000)
-        }
-      }
-    },
-  )
-
-  watch(
-    () => liveRedPacket.showRedPacketPopup.value,
-    (value) => {
-      showRedPacketPopupBridge.value = value
-    },
-    { immediate: true },
-  )
+  // ─── 积分通知 ───
+  let markRewardAsPresented: (() => void) | null = null
 
   const pointsNoticeBlocked = computed(() => {
     return liveStore.showStorePopup.value
       || liveCoupon.showCouponPopup.value
       || liveCoupon.showCouponIssuePopup.value
-      || liveRedPacket.showRedPacketPopup.value
+      || rewardTracks.showRewardPopup.value
       || liveAnswer.showAnswerPopup.value
       || liveAnswer.showAnswerResultPopup.value
       || liveAnswer.showAnswerRewardPopup.value
-      || completionReward.showRewardPopup.value
       || showSystemPopupBridge.value
       || liveCheckIn.showCheckInPopup.value
       || showLotteryPopupBridge.value
@@ -316,26 +197,32 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
 
   const livePointsNotice = useLivePointsNotice({
     allowRewardPresentation,
-    rewardData: completionReward.rewardData,
-    hasLoadedReward: completionReward.hasLoadedReward,
+    rewardData: rewardTracks.completionRewardData,
+    hasLoadedReward: rewardTracks.hasLoadedCompletionReward,
     blocked: pointsNoticeBlocked,
     liveCourseDetailReactive,
     showState: showPointsNoticeBridge,
   })
 
-  // 延迟绑定积分通知抑制方法
   markRewardAsPresented = livePointsNotice.markRewardAsPresented
-  dismissPointsNotices = livePointsNotice.dismissPointsNotice
 
+  // 完播奖励弹窗展示时抑制积分通知重复弹窗
+  watch(
+    () => rewardTracks.hasLoadedCompletionReward.value,
+    (loaded) => {
+      if (loaded && markRewardAsPresented) markRewardAsPresented()
+    },
+  )
+
+  // ─── 抽奖 ───
   const lotteryPopupBlocked = computed(() => {
     return liveStore.showStorePopup.value
       || liveCoupon.showCouponPopup.value
       || liveCoupon.showCouponIssuePopup.value
-      || liveRedPacket.showRedPacketPopup.value
+      || rewardTracks.showRewardPopup.value
       || liveAnswer.showAnswerPopup.value
       || liveAnswer.showAnswerResultPopup.value
       || liveAnswer.showAnswerRewardPopup.value
-      || completionReward.showRewardPopup.value
       || showSystemPopupBridge.value
       || showPointsNoticeBridge.value
       || liveCheckIn.showCheckInPopup.value
@@ -357,21 +244,19 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
 
   watch(
     () => liveLottery.showLotteryPopup.value,
-    (value) => {
-      showLotteryPopupBridge.value = value
-    },
+    (value) => { showLotteryPopupBridge.value = value },
     { immediate: true },
   )
 
+  // ─── 福袋 ───
   const welfarePopupBlocked = computed(() => {
     return liveStore.showStorePopup.value
       || liveCoupon.showCouponPopup.value
       || liveCoupon.showCouponIssuePopup.value
-      || liveRedPacket.showRedPacketPopup.value
+      || rewardTracks.showRewardPopup.value
       || liveAnswer.showAnswerPopup.value
       || liveAnswer.showAnswerResultPopup.value
       || liveAnswer.showAnswerRewardPopup.value
-      || completionReward.showRewardPopup.value
       || showSystemPopupBridge.value
       || showPointsNoticeBridge.value
       || liveCheckIn.showCheckInPopup.value
@@ -388,36 +273,30 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
 
   watch(
     () => liveWelfare.showWelfarePopup.value,
-    (value) => {
-      showWelfarePopupBridge.value = value
-    },
+    (value) => { showWelfarePopupBridge.value = value },
     { immediate: true },
   )
 
+  // ─── 系统消息 ───
   const systemPopupBlocked = computed(() => {
     return liveStore.showStorePopup.value
       || liveCoupon.showCouponPopup.value
       || liveCoupon.showCouponIssuePopup.value
-      || liveRedPacket.showRedPacketPopup.value
+      || rewardTracks.showRewardPopup.value
       || liveLottery.showLotteryPopup.value
       || liveWelfare.showWelfarePopup.value
       || liveAnswer.showAnswerPopup.value
       || liveAnswer.showAnswerResultPopup.value
       || liveAnswer.showAnswerRewardPopup.value
-      || completionReward.showRewardPopup.value
       || showPointsNoticeBridge.value
       || liveCheckIn.showCheckInPopup.value
   })
 
-  const liveSystemMessage = useLiveSystemMessage({
-    blocked: systemPopupBlocked,
-  })
+  const liveSystemMessage = useLiveSystemMessage({ blocked: systemPopupBlocked })
 
   watch(
     () => liveSystemMessage.showSystemPopup.value,
-    (value) => {
-      showSystemPopupBridge.value = value
-    },
+    (value) => { showSystemPopupBridge.value = value },
     { immediate: true },
   )
 
@@ -425,261 +304,115 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     return liveStore.showStorePopup.value
       || liveCoupon.showCouponPopup.value
       || liveCoupon.showCouponIssuePopup.value
-      || liveRedPacket.showRedPacketPopup.value
+      || rewardTracks.showRewardPopup.value
       || liveLottery.showLotteryPopup.value
       || liveWelfare.showWelfarePopup.value
       || liveAnswer.showAnswerPopup.value
       || liveAnswer.showAnswerResultPopup.value
       || liveAnswer.showAnswerRewardPopup.value
-      || completionReward.showRewardPopup.value
       || showSystemPopupBridge.value
       || showPointsNoticeBridge.value
       || liveCheckIn.showCheckInPopup.value
   })
 
   const canAutoOpenAnswerPopup = computed(() => {
-    // 自动弹题仍然走状态驱动，但要让位给其他业务弹层，避免多个弹层抢占焦点。
     return liveAnswer.shouldAutoOpenAnswerPopup.value && !featureOverlayVisible.value
   })
 
   type OverlayName =
-    | 'store'
-    | 'coupon'
-    | 'redPacket'
-    | 'checkIn'
-    | 'answer'
-    | 'answerResult'
-    | 'answerReward'
-    | 'reward'
-    | 'system'
-    | 'pointsNotice'
-    | 'lottery'
-    | 'welfare'
+    | 'store' | 'coupon' | 'redPacket' | 'checkIn'
+    | 'answer' | 'answerResult' | 'answerReward' | 'reward'
+    | 'system' | 'pointsNotice' | 'lottery' | 'welfare'
 
-  /**
-   * 统一收口业务弹层显隐，避免多条页面私有链路各自改 ref 导致弹层并存。
-   */
   function hideFeatureOverlays(preserve?: OverlayName) {
     liveStore.closeGoodsPushPopup()
-
-    if (preserve !== 'store') {
-      liveStore.closeStorePopup()
-    }
-
-    if (preserve !== 'coupon') {
-      liveCoupon.closeCouponPopup()
-      liveCoupon.closeCouponIssuePopup()
-    }
-
-    if (preserve !== 'redPacket') {
-      liveRedPacket.hideRedPacketPopup()
-    }
-
-    if (preserve !== 'lottery') {
-      liveLottery.closeLotteryPopup()
-    }
-
-    if (preserve !== 'welfare') {
-      liveWelfare.closeWelfarePopup()
-    }
-
-    if (preserve !== 'checkIn') {
-      liveCheckIn.setCheckInPopupVisible(false)
-    }
-
-    if (preserve !== 'answer') {
-      liveAnswer.closeAnswerPopup()
-    }
-
-    if (preserve !== 'answerResult') {
-      liveAnswer.closeAnswerResultPopup()
-    }
-
-    if (preserve !== 'answerReward') {
-      liveAnswer.closeAnswerRewardPopup()
-    }
-
-    if (preserve !== 'reward') {
-      completionReward.closeRewardPopup()
-    }
-
-    if (preserve !== 'system') {
-      liveSystemMessage.closeSystemPopup()
-    }
-
-    if (preserve !== 'pointsNotice') {
-      livePointsNotice.dismissPointsNotice()
-    }
+    if (preserve !== 'store') liveStore.closeStorePopup()
+    if (preserve !== 'coupon') { liveCoupon.closeCouponPopup(); liveCoupon.closeCouponIssuePopup() }
+    if (preserve !== 'redPacket' && preserve !== 'reward') rewardTracks.hideRewardPopup()
+    if (preserve !== 'lottery') liveLottery.closeLotteryPopup()
+    if (preserve !== 'welfare') liveWelfare.closeWelfarePopup()
+    if (preserve !== 'checkIn') liveCheckIn.setCheckInPopupVisible(false)
+    if (preserve !== 'answer') liveAnswer.closeAnswerPopup()
+    if (preserve !== 'answerResult') liveAnswer.closeAnswerResultPopup()
+    if (preserve !== 'answerReward') liveAnswer.closeAnswerRewardPopup()
+    if (preserve !== 'system') liveSystemMessage.closeSystemPopup()
+    if (preserve !== 'pointsNotice') livePointsNotice.dismissPointsNotice()
   }
 
-  async function openStorePopup() {
-    hideFeatureOverlays('store')
-    await liveStore.openStorePopup()
-  }
-
-  async function openCouponPopup() {
-    hideFeatureOverlays('coupon')
-    liveCoupon.closeCouponIssuePopup()
-    await liveCoupon.openCouponPopup()
-  }
+  async function openStorePopup() { hideFeatureOverlays('store'); await liveStore.openStorePopup() }
+  async function openCouponPopup() { hideFeatureOverlays('coupon'); liveCoupon.closeCouponIssuePopup(); await liveCoupon.openCouponPopup() }
 
   async function openRedPacketPopup(type: 'current' | 'money' | 'point' = 'current') {
     hideFeatureOverlays('redPacket')
-    await liveRedPacket.openRedPacketPopup(type)
+    if (type === 'point') {
+      await rewardTracks.openPointsPopup()
+    } else {
+      await rewardTracks.openRedPacketPopup()
+    }
   }
 
-  function openLotteryPopup() {
-    hideFeatureOverlays('lottery')
-    liveLottery.openLotteryPopup()
-  }
-
-  function openWelfarePopup() {
-    hideFeatureOverlays('welfare')
-    liveWelfare.openWelfarePopup()
-  }
+  function openLotteryPopup() { hideFeatureOverlays('lottery'); liveLottery.openLotteryPopup() }
+  function openWelfarePopup() { hideFeatureOverlays('welfare'); liveWelfare.openWelfarePopup() }
 
   function openAnswerPopup(options?: { showDisabledToast?: boolean }) {
     hideFeatureOverlays('answer')
-    // 答题入口和自动弹题复用同一条打开链路，避免出现两套校验规则。
-    const opened = liveAnswer.openAnswerPopup(options)
-    return opened
+    return liveAnswer.openAnswerPopup(options)
   }
 
-  /**
-   * 播放预热处理（统一逻辑）
-   *
-   * @description
-   * 状态收束后，预热逻辑统一：
-   * - 不再区分直播/录播的 3 秒差异
-   * - 首次 play 事件即激活所有活动流程
-   */
-  function handlePlaybackWarmup(currentTime?: number) {
-    if (hasPlaybackWarmupPassed.value) {
-      return
-    }
-
-    // 统一逻辑：首次 play 即激活（不再等待 3 秒）
+  function handlePlaybackWarmup() {
+    if (hasPlaybackWarmupPassed.value) return
     hasPlaybackWarmupPassed.value = true
     liveCheckIn.activateCheckInFlow()
-    void liveRedPacket.activateRedPacketFlow()
+    void rewardTracks.activateRewardFlow()
   }
 
   function handleAnswerPlaybackEnded() {
-    if (featureOverlayVisible.value) {
-      return
-    }
-
+    if (featureOverlayVisible.value) return
     openAnswerPopup({ showDisabledToast: false })
   }
 
-  watch(
-    canAutoOpenAnswerPopup,
-    (value) => {
-      if (!value) {
-        return
-      }
+  watch(canAutoOpenAnswerPopup, (value) => {
+    if (value) openAnswerPopup({ showDisabledToast: false })
+  }, { immediate: true })
 
-      // 条件满足后立即自动弹题；具体可答校验仍由 liveAnswer.openAnswerPopup 兜底。
-      openAnswerPopup({ showDisabledToast: false })
-    },
-    { immediate: true },
-  )
-
-  function openRewardPopup() {
-    hideFeatureOverlays('reward')
-    completionReward.openRewardPopup()
-  }
+  function openRewardPopup() { hideFeatureOverlays('reward'); void rewardTracks.openPointsPopup() }
 
   function handleStorePopupVisibleChange(value: boolean) {
-    if (!value) {
-      liveStore.closeStorePopup()
-      return
-    }
-
+    if (!value) { liveStore.closeStorePopup(); return }
     void openStorePopup()
   }
 
-  function handleReloadGoods() {
-    void liveStore.loadGoodsList(true)
-  }
+  function handleReloadGoods() { void liveStore.loadGoodsList(true) }
+  function handleReloadCoupons() { void liveCoupon.loadCouponList() }
 
-  function handleReloadCoupons() {
-    void liveCoupon.loadCouponList()
-  }
-
-  /**
-   * 统一暂停奖励活动。
-   *
-   * @description
-   * 当前主要包含：
-   * - 红包/积分奖励倒计时
-   * - 完播奖励倒计时
-   *
-   * 这里统一暴露领域动作，而不是把页面层绑定到具体实现细节：
-   * 页面层只关心”暂停奖励活动”，不关心内部到底暂停了哪些倒计时实例。
-   *
-   * ✅ 改用统一接口 pauseActivity，不再直接调用 pauseCountdown。
-   */
   function pauseRewardActivities() {
-    liveRedPacket.pauseActivity()
-    completionReward.pauseActivity()
+    rewardTracks.pauseActivity()
   }
 
-  /**
-   * 统一恢复奖励活动。
-   *
-   * @description
-   * 在页面恢复、重试恢复、课程切换等场景下，
-   * 统一调用奖励活动的恢复逻辑。
-   *
-   * ✅ 改用统一接口 resumeActivity，恢复策略差异已封装在各自模块内部。
-   * features 层不再需要感知红包/完播奖励的恢复细节。
-   *
-   * 抽奖和福袋仍保持原有 watch 自动恢复策略，不纳入本次统一接口。
-   *
-   * @param options.reason - 恢复原因，用于区分场景
-   *   - 'init-confirmed' / 'timeupdate-stable': 仅恢复暂停态倒计时
-   *   - 其他恢复场景：默认也仅恢复暂停态；真正需要刷新红包数据的场景
-   *     由初始化、回放切换、IM 推送等显式入口单独触发
-   */
   async function resumeRewardActivities(options?: { reason?: string }) {
     const reason = options?.reason || ''
+    await rewardTracks.resumeActivity(reason)
 
-    // ✅ 恢复策略差异已封装在各自模块的 resumeActivity 内部
-    // features 层只需调用统一接口，不再需要感知具体恢复逻辑
-    await liveRedPacket.resumeActivity(reason)
-    completionReward.resumeActivity(reason)
+    // 锚点补偿：remaining 在 [0, 5] 区间也需要补偿（移除 > 0 过滤）
+    const ANCHOR_THRESHOLD = 5
+    const rpRemain = rewardTracks.redPacketRemainingSeconds.value
+    const ptRemain = rewardTracks.pointsRemainingSeconds.value
+    const needsAnchor = (rpRemain >= 0 && rpRemain <= ANCHOR_THRESHOLD && rewardTracks.hasPendingMoneyReward.value)
+      || (ptRemain >= 0 && ptRemain <= ANCHOR_THRESHOLD && rewardTracks.hasPendingPointReward.value)
+
+    if (needsAnchor) {
+      console.log('[resumeRewardActivities] 锚点补偿：距最近奖励 ≤5s，强制上报进度')
+      try { await flushWatchProgress() } catch (err) { console.warn('[resumeRewardActivities] 锚点补偿上报失败:', err) }
+    }
   }
 
-  /**
-   * hbType=1 完播红包预抑制：红包出现时预先抑制积分通知，
-   * 避免积分通知在红包倒计时归零前提前弹出。
-   */
-  watch(
-    () => liveRedPacket.currentRedPacket.value?.hbType === 1,
-    (isCompletionRedPacket) => {
-      if (isCompletionRedPacket) {
-        // 预先抑制下一次奖励数据触发的积分通知
-        markRewardAsPresented?.()
-        // 清除已入队但尚未展示的积分通知
-        dismissPointsNotices?.()
-      }
-    },
-    { immediate: true },
-  )
-
-  // 会话完播感知：当 effectiveMediaCompleted 从 false 变 true 时，
-  // 通知积分通知模块本次奖励来源于本会话实时完播（非页面加载恢复）
-  watch(
-    () => isMediaCompleted.value,
-    (completed, prev) => {
-      if (completed && !prev) {
-        livePointsNotice.markRewardFromSessionCompletion()
-      }
-    },
-  )
+  // 会话完播感知
+  watch(() => isMediaCompleted.value, (completed, prev) => {
+    if (completed && !prev) livePointsNotice.markRewardFromSessionCompletion()
+  })
 
   return {
+    // 商品
     showProductEntry: liveStore.showProductEntry,
     productEntryLeft: liveStore.productEntryLeft,
     productEntryLabel: liveStore.productEntryLabel,
@@ -694,6 +427,7 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     goodsPushItem: liveStore.goodsPushItem,
     goodsPushMode: liveStore.goodsPushMode,
     showGoodsPushPopup: liveStore.showGoodsPushPopup,
+    // 优惠券
     showCouponEntry: liveCoupon.showCouponEntry,
     couponEntryLabel: liveCoupon.couponEntryLabel,
     showCouponPopup: liveCoupon.showCouponPopup,
@@ -703,20 +437,26 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     couponErrorMessage: liveCoupon.couponErrorMessage,
     couponReceivingId: liveCoupon.receivingCouponId,
     currentCouponIssue: liveCoupon.currentCouponIssue,
-    showWatchingRewardEntry: liveRedPacket.showWatchingRewardEntry,
-    showRedPacketEntry: liveRedPacket.showRedPacketEntry,
-    hasPendingMoneyReward: liveRedPacket.hasPendingMoneyReward,
-    hasPendingPointReward: liveRedPacket.hasPendingPointReward,
-    redPacketEntryLabel: liveRedPacket.redPacketEntryLabel,
-    showRedPacketPopup: liveRedPacket.showRedPacketPopup,
-    redPacketStatusTitle: liveRedPacket.redPacketStatusTitle,
-    redPacketStatusText: liveRedPacket.redPacketStatusText,
-    redPacketLogicRemainingSeconds: liveRedPacket.redPacketLogicRemainingSeconds,
-    // 暴露给 point 入口独立使用的倒计时：
-    // 只负责“积分入口预览”的秒数展示，不参与红包主指针选择。
-    pointRewardLogicRemainingSeconds: liveRedPacket.pointRewardLogicRemainingSeconds,
-    redPacketData: liveRedPacket.currentRedPacket,
-    isRedPacketLoading: liveRedPacket.isRedPacketLoading,
+    // 红包/积分双轨道
+    showWatchingRewardEntry: rewardTracks.showWatchingRewardEntry,
+    showRedPacketEntry: rewardTracks.showRedPacketEntry,
+    hasPendingMoneyReward: rewardTracks.hasPendingMoneyReward,
+    hasPendingPointReward: rewardTracks.hasPendingPointReward,
+    redPacketEntryLabel: rewardTracks.redPacketEntryLabel,
+    showRedPacketPopup: rewardTracks.showRewardPopup,
+    redPacketStatusTitle: rewardTracks.redPacketStatusTitle,
+    redPacketStatusText: rewardTracks.redPacketStatusText,
+    redPacketLogicRemainingSeconds: rewardTracks.redPacketRemainingSeconds,
+    pointRewardLogicRemainingSeconds: rewardTracks.pointsRemainingSeconds,
+    redPacketData: rewardTracks.redPacketData,
+    isRedPacketLoading: rewardTracks.isRedPacketLoading,
+    // 新增：双轨道独立入口
+    showPointsEntry: rewardTracks.showPointsEntry,
+    pointsEntryLabel: rewardTracks.pointsEntryLabel,
+    activePopupType: rewardTracks.activePopupType,
+    completionRewardData: rewardTracks.completionRewardData,
+    pointsItemData: rewardTracks.pointsItemData,
+    // 抽奖
     showLotteryEntry: liveLottery.showLotteryEntry,
     lotteryEntryLabel: liveLottery.lotteryEntryLabel,
     showLotteryPopup: liveLottery.showLotteryPopup,
@@ -731,6 +471,7 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     isLotteryResolving: liveLottery.isLotteryResolving,
     isLotterySubmitting: liveLottery.isLotterySubmitting,
     isLotteryWinnerListLoading: liveLottery.isLotteryWinnerListLoading,
+    // 福袋
     showWelfareEntry: liveWelfare.showWelfareEntry,
     welfareEntryLabel: liveWelfare.welfareEntryLabel,
     showWelfarePopup: liveWelfare.showWelfarePopup,
@@ -744,11 +485,14 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     isWelfareJoining: liveWelfare.isWelfareJoining,
     isWelfareSubmitting: liveWelfare.isWelfareSubmitting,
     isWelfareWinnerListLoading: liveWelfare.isWelfareWinnerListLoading,
+    // 系统消息
     showSystemPopup: liveSystemMessage.showSystemPopup,
     systemPopupTitle: liveSystemMessage.systemPopupTitle,
     systemPopupContent: liveSystemMessage.systemPopupContent,
+    // 积分通知
     showPointsNotice: livePointsNotice.showPointsNotice,
     pointsNoticeData: livePointsNotice.currentPointsNotice,
+    // 答题
     showAnswerEntry: liveAnswer.showAnswerEntry,
     answerEntryLabel: liveAnswer.answerEntryLabel,
     answerStatusMessage: liveAnswer.answerStatusMessage,
@@ -769,6 +513,7 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     answerRewardStatusTitle: liveAnswer.answerRewardStatusTitle,
     answerRewardStatusText: liveAnswer.answerRewardStatusText,
     answerRewardData: liveAnswer.answerRewardResult,
+    // 签到
     showCheckInPopup: liveCheckIn.showCheckInPopup,
     activeCheckInId: liveCheckIn.activeCheckInId,
     checkInCountdownSeconds: liveCheckIn.checkInCountdownSeconds,
@@ -776,17 +521,20 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     checkInParticipantsCount: liveCheckIn.checkInParticipantsCount,
     checkInSuccessCount: liveCheckIn.checkInSuccessCount,
     isCheckInAllSuccess: liveCheckIn.isCheckInAllSuccess,
-    showRewardEntry: completionReward.showRewardEntry,
-    rewardEntryLabel: completionReward.rewardEntryLabel,
-    rewardStatusTitle: completionReward.rewardStatusTitle,
-    rewardStatusText: completionReward.rewardStatusText,
-    rewardData: completionReward.rewardData,
-    isRewardLoading: completionReward.isRewardLoading,
-    showRewardPopup: completionReward.showRewardPopup,
+    // 完播奖励（兼容旧接口，已合并到双轨道）
+    showRewardEntry: computed(() => false),
+    rewardEntryLabel: computed(() => ''),
+    rewardStatusTitle: computed(() => ''),
+    rewardStatusText: computed(() => ''),
+    rewardData: rewardTracks.completionRewardData,
+    isRewardLoading: rewardTracks.isRedPacketLoading,
+    showRewardPopup: computed(() => false),
+    // 活动红包
     showActivityRedPacketEntry: liveActivityRedPacket.showActivityRedPacketEntry,
     activityRedPacketEntryLabel: liveActivityRedPacket.activityRedPacketEntryLabel,
     isActivityRedPacketLoading: liveActivityRedPacket.isActivityRedPacketLoading,
     isActivityRedPacketGrabbing: liveActivityRedPacket.isActivityRedPacketGrabbing,
+    // 操作方法
     openStorePopup,
     closeStorePopup: liveStore.closeStorePopup,
     clearStorePopupDetailGoods: liveStore.clearStorePopupDetailGoods,
@@ -800,11 +548,7 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     closeGoodsPushPopup: liveStore.closeGoodsPushPopup,
     openCouponPopup,
     handleCouponPopupVisibleChange: (value: boolean) => {
-      if (!value) {
-        liveCoupon.closeCouponPopup()
-        return
-      }
-
+      if (!value) { liveCoupon.closeCouponPopup(); return }
       void openCouponPopup()
     },
     handleCouponPopupClosed: liveCoupon.handleCouponPopupClosed,
@@ -814,17 +558,11 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     handleCouponIssuePopupClosed: liveCoupon.handleCouponIssuePopupClosed,
     openRedPacketPopup,
     handleRedPacketPopupVisibleChange: (value: boolean) => {
-      if (!value) {
-        liveRedPacket.closeRedPacketPopup()
-        return
-      }
-
+      if (!value) { rewardTracks.closeRewardPopup(); return }
       void openRedPacketPopup()
     },
-    handleRedPacketPopupClosed: () => {
-      liveRedPacket.hideRedPacketPopup()
-    },
-    consumeCurrentRedPacket: liveRedPacket.consumeCurrentRedPacket,
+    handleRedPacketPopupClosed: () => { rewardTracks.hideRewardPopup() },
+    consumeCurrentRedPacket: rewardTracks.closeRewardPopup,
     handleSystemPopupVisibleChange: liveSystemMessage.setSystemPopupVisible,
     handlePointsNoticeVisibleChange: livePointsNotice.setPointsNoticeVisible,
     openLotteryPopup,
@@ -842,11 +580,7 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     openAnswerPopup,
     handleGrabActivityRedPacket: liveActivityRedPacket.grabActivityRedPacket,
     handleAnswerPopupVisibleChange: (value: boolean) => {
-      if (!value) {
-        liveAnswer.closeAnswerPopup()
-        return
-      }
-
+      if (!value) { liveAnswer.closeAnswerPopup(); return }
       openAnswerPopup()
     },
     handleAnswerResultPopupVisibleChange: liveAnswer.setAnswerResultPopupVisible,
@@ -859,14 +593,12 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     handleCheckInSuccess: liveCheckIn.handleCheckInSuccess,
     openRewardPopup,
     handleRewardPopupVisibleChange: (value: boolean) => {
-      if (!value) {
-        completionReward.closeRewardPopup()
-        return
-      }
-
-      openRewardPopup()
+      if (!value) { rewardTracks.closeRewardPopup(); return }
+      void openRewardPopup()
     },
     resumeRewardActivities,
     pauseRewardActivities,
+    unfreezeCountdownDisplay: rewardTracks.unfreezeCountdownDisplay,
+    rewardResumeVersion: rewardTracks.rewardResumeVersion,
   }
 }

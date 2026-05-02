@@ -48,23 +48,16 @@
  -->
 <template>
   <view>
-    <van-popup
-      :show="props.show"
-      round
-      :close-on-click-overlay="false"
-      :root-portal="true"
-      custom-style="background-color: transparent; max-height: 90vh;"
-    >
+    <van-popup :show="props.show" round :close-on-click-overlay="false" :root-portal="true"
+      custom-style="background-color: transparent; max-height: 90vh;">
       <view class="notice-container">
-        <view
-          :class="[
+        <view :class="[
             'notice-bg',
             {'normalBg': isNoramlNoticeMode},
             {'answerSuccessBg': props.type === JPopupNoticeTypeEnum.answerSuccess},
             {'answerErrorBg': props.type === JPopupNoticeTypeEnum.answerError},
             {'hbAlreadyGetBg': props.type === JPopupNoticeTypeEnum.alreadyGetHBToday || props.type === JPopupNoticeTypeEnum.answerSuccessNoHB},
-          ]"
-        >
+          ]">
           <!-- 普通通知模式 -->
           <view v-if="isNoramlNoticeMode" class="normal-notice">
             <view class="normal-notice__icon">
@@ -93,21 +86,17 @@
               <text>{{ dayjs(props.timestamp).format('YYYY-MM-DD HH:mm') }} {{ userStore.userInfo.name }}</text>
               <text>{{ userStore.userInfo.id }}</text>
             </view>
-            <p
-              :class="[
+            <p :class="[
                 'answer-notice__title',
                 {'answer-notice__title--success': isAnswerSuccess},
                 {'answer-notice__title--error': props.type === JPopupNoticeTypeEnum.answerError}
-              ]"
-            >
+              ]">
               {{ Notice_Map[props.type].title }}
             </p>
-            <p
-              :class="[
+            <p :class="[
                 'answer-notice__content',
                 {'answer-notice__content--success': isAnswerSuccess}
-              ]"
-            >
+              ]">
               {{ props.content || Notice_Map[props.type].content }}
             </p>
             <p class="answer-notice__sub">{{ props.subContent || Notice_Map[props.type].subContent }}</p>
@@ -317,7 +306,6 @@ function closePopup(){
   max-height: 80vh;
   border-radius: 24rpx;
   background-size: 100% 100%;
-  background-color: #fff;
   display: flex;
   flex-direction: column;
   overflow: hidden;

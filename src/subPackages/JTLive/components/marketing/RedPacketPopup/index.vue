@@ -1,35 +1,19 @@
 <!--
  * @module components/marketing/RedPacketPopup
- * @description 直播红包/积分奖励弹窗组件
- * @author JTLive Team
- * @date 2026-04-06
+ * @description 直播红包/积分奖励统一弹窗组件（双轨道架构）
  *
- * @description
- * 直播间红包和积分奖励的统一入口和弹窗管理组件，支持：
+ * 支持：
  * 1. 红包入口按钮（侧边栏，显示倒计时）
- * 2. 积分入口按钮（侧边栏，显示奖励状态）
+ * 2. 积分入口按钮（侧边栏，显示倒计时）
  * 3. 订单入口按钮（侧边栏，快捷进入订单页）
- * 4. 红包倒计时弹窗（等待奖励发放）
- * 5. 红包/积分奖励结果弹窗（显示发放金额）
- * 6. 完播奖励弹窗（首次观看/今日完播/连续完播）
- *
- * @features
- * - 多入口按钮：红包、积分、订单三种侧边栏入口
- * - 动态背景：根据奖励数量自动切换背景图（V2/V3/V4）
- * - 倒计时展示：红包发放前的倒计时等待
- * - 奖励组合：红包+积分+完播积分的多种组合展示
- * - 入口隐藏：支持手动隐藏入口图标
- * - 弹窗切换：红包弹窗与完播奖励弹窗智能切换
- * - 自适应高度：根据奖励项数量动态调整弹窗高度
- * - 金额格式化：大金额自动缩小字体显示
- *
- * @state-flow
- * 1. 入口显示：根据后端数据判断显示红包/积分入口
- * 2. 点击入口：打开对应弹窗（倒计时/结果）
- * 3. 倒计时结束：自动切换为结果展示
- * 4. 点击收下：关闭弹窗，继续观看
+ * 4. 统一奖励弹窗：根据 activePopupType 展示不同内容
+ *    - RED_PACKET: 红包倒计时/结果
+ *    - POINTS: 积分倒计时/结果
+ *    - COMBINED: 红包+积分合并结果
+ *    - COMPLETION_DETAIL: 完播奖励详情（videoCompletion 返回的多项积分）
  -->
 <template>
+  <!-- 红包入口 -->
   <view
     v-if="showRedPacketIcon"
     class="hb-icon"
@@ -41,6 +25,7 @@
     </view>
   </view>
 
+  <!-- 积分入口 -->
   <view
     v-if="showPointIcon"
     class="hb-icon"
@@ -51,6 +36,7 @@
     </view>
   </view>
 
+  <!-- 订单入口 -->
   <view
     v-if="showOrderEntry"
     class="order-entry"
@@ -60,49 +46,16 @@
     <image :src="OrdersIconSrc" mode="aspectFit" class="order-entry__icon" />
   </view>
 
+  <!-- 统一奖励弹窗 -->
   <van-overlay
-    :show="showPointCountdownPopup"
+    :show="isOverlayVisible"
     z-index="999"
   >
     <view class="overlay-center">
       <view class="count-down-time-popup popup-container">
-        <view class="HB-money-count-container" :style="{ backgroundImage: `url(${LiveBgHbV2})` }">
-          <view class="hb_tit">积分奖励</view>
-          <view class="hb_get">
-            <view class="hb_count_down" style="margin-bottom: 5px">
-              <view class="count-down-time-minutes">
-                <view class="count-down-time-minutes-wrapper">
-                  <text class="count-down-time-minutes-text">{{ pointCountdownMinutes }}</text>
-                </view>
-                <view class="count-down-time-seconds-wrapper">
-                  <text class="count-down-time-minutes-text">{{ pointCountdownSeconds }}</text>
-                </view>
-                <view class="count-down-time-middle"></view>
-                <view class="count-down-time-middle"></view>
-              </view>
-            </view>
-            <view class="hb_get_info">
-              积分奖励将在倒计时结束后自动发放至您的账户上，可在个人中心或商城的积分兑换查询
-            </view>
-          </view>
-          <view class="konw">
-            <view class="knowBtn" @tap.stop="showPointCountdownPopup = false">继续观看</view>
-          </view>
-        </view>
-        <view class="clearable1-icon">
-          <image class="clearable1-icon-img" :src="ClearableIcon1Src" mode="aspectFit" @tap="showPointCountdownPopup = false" />
-        </view>
-      </view>
-    </view>
-  </van-overlay>
 
-  <van-overlay
-    :show="showMainRewardPopup"
-    z-index="999"
-  >
-    <view class="overlay-center">
-      <view class="count-down-time-popup popup-container">
-        <template v-if="displayCompletionRewardPopup">
+        <!-- ═══ 完播奖励详情 ═══ -->
+        <template v-if="isDisplayContentVisible && isCompletionDetail">
           <view
             class="reward-container"
             :style="{
@@ -111,25 +64,23 @@
               height: completionRewardHeight,
             }"
           >
-            <template v-if="completionRewardLoading">
+            <template v-if="isRewardLoading">
               <view class="hb_tit">观看奖励</view>
               <view class="hb_get">
                 <view class="hb_get_info reward-empty">奖励同步中...</view>
               </view>
               <view class="konw">
-                <view class="knowBtn" @tap.stop="closeMainRewardPopup">继续观看</view>
+                <view class="knowBtn" @tap.stop="closeRewardPopup">继续观看</view>
               </view>
             </template>
 
             <template v-else-if="!completionRewardRows.length">
               <view class="hb_tit">观看奖励</view>
               <view class="hb_get">
-                <view class="hb_get_info reward-empty">
-                  {{ completionRewardStatusText }}
-                </view>
+                <view class="hb_get_info reward-empty">{{ statusText }}</view>
               </view>
               <view class="konw">
-                <view class="knowBtn" @tap.stop="closeMainRewardPopup">继续观看</view>
+                <view class="knowBtn" @tap.stop="closeRewardPopup">继续观看</view>
               </view>
             </template>
 
@@ -143,7 +94,7 @@
                 </view>
               </view>
               <view class="konw">
-                <view class="knowBtn" @tap.stop="closeMainRewardPopup">开心收下</view>
+                <view class="knowBtn" @tap.stop="closeRewardPopup">开心收下</view>
               </view>
             </template>
 
@@ -170,213 +121,221 @@
                 </view>
               </view>
               <view class="konw">
-                <view class="knowBtn" @tap.stop="closeMainRewardPopup">开心收下</view>
+                <view class="knowBtn" @tap.stop="closeRewardPopup">开心收下</view>
               </view>
             </template>
           </view>
 
           <view class="clearable1-icon">
-            <image class="clearable1-icon-img" :src="ClearableIcon1Src" mode="aspectFit" @tap="closeMainRewardPopup" />
+            <image class="clearable1-icon-img" :src="ClearableIcon1Src" mode="aspectFit" @tap="closeRewardPopup" />
           </view>
         </template>
 
-        <template v-else-if="displayRedPacketPopup">
-        <view
-          v-if="remainingSeconds > 0"
-          class="HB-money-count-container"
-          :style="{ backgroundImage: `url(${imgSrc})` }"
-        >
-          <view class="hb_tit">观看奖励</view>
-          <view class="hb_get">
-            <view class="hb_count_down">
-              <view class="count-down-time-minutes">
-                <view class="count-down-time-minutes-wrapper">
-                  <text class="count-down-time-minutes-text">{{ countdownMinutes }}</text>
+        <!-- ═══ 倒计时阶段 ═══ -->
+        <template v-else-if="isDisplayContentVisible && isCountdownPhase">
+          <view
+            class="HB-money-count-container"
+            :style="{ backgroundImage: `url(${LiveBgHbV2})` }"
+          >
+            <view class="hb_tit">{{ isPointsPopup ? '积分奖励' : '观看奖励' }}</view>
+            <view class="hb_get">
+              <view class="hb_count_down">
+                <view class="count-down-time-minutes">
+                  <view class="count-down-time-minutes-wrapper">
+                    <text class="count-down-time-minutes-text">{{ countdownMinutes }}</text>
+                  </view>
+                  <view class="count-down-time-seconds-wrapper">
+                    <text class="count-down-time-minutes-text">{{ countdownSeconds }}</text>
+                  </view>
+                  <view class="count-down-time-middle"></view>
+                  <view class="count-down-time-middle"></view>
                 </view>
-                <view class="count-down-time-seconds-wrapper">
-                  <text class="count-down-time-minutes-text">{{ countdownSeconds }}</text>
-                </view>
-                <view class="count-down-time-middle"></view>
-                <view class="count-down-time-middle"></view>
               </view>
+              <view class="hb_get_info">{{ countdownDescription }}</view>
             </view>
-            <view class="hb_get_info">{{ countdownDescription }}</view>
+            <view class="konw">
+              <view class="knowBtn" @tap.stop="closeRewardPopup">继续观看</view>
+            </view>
+            <view class="clearable1-icon">
+              <image class="clearable1-icon-img" :src="ClearableIcon1Src" mode="aspectFit" @tap="closeRewardPopup" />
+            </view>
           </view>
-          <view class="konw">
-            <view class="knowBtn" @tap.stop="closeMainRewardPopup">继续观看</view>
-          </view>
-          <view class="clearable1-icon">
-            <image class="clearable1-icon-img" :src="ClearableIcon1Src" mode="aspectFit" @tap="closeMainRewardPopup" />
-          </view>
-        </view>
-
-        <view
-          v-else-if="!remainingSeconds"
-          class="reward-container"
-          :style="{
-            backgroundImage: `url(${imgSrc})`,
-            backgroundSize: '100% 100%',
-            height: imgHeight,
-          }"
-        >
-          <template v-if="!rewardData">
-            <view class="hb_tit">观看奖励</view>
-            <view class="hb_get">
-              <view class="hb_get_info reward-empty">
-                {{ pageContext.redPacketStatusText.value || '红包奖励将自动发放至您的微信零钱' }}
-              </view>
-            </view>
-            <view class="konw">
-              <view class="knowBtn" @tap.stop="closeMainRewardPopup">继续观看</view>
-            </view>
-          </template>
-
-          <template v-else-if="hasMoney && !hasPoint && !hasCompletePoint">
-            <view class="hb_tit">观看奖励</view>
-            <view class="hb_get">
-              <view class="hb_get_info">恭喜您获得红包</view>
-              <view class="hb_get_money">
-                <text class="money-amount" :style="{ fontSize: moneyFontSize }">{{ rewardData.money }}</text>
-                <text class="hb_get_money_unit">元</text>
-              </view>
-            </view>
-            <view class="konw">
-              <view class="knowBtn" @tap.stop="closeMainRewardPopup">开心收下</view>
-            </view>
-          </template>
-
-          <template v-else-if="hasMoney && hasPoint && !hasCompletePoint">
-            <view class="hb_tit">观看奖励</view>
-            <view class="hb_get">
-              <view class="hb_get_info">恭喜您获得观看奖励</view>
-              <view class="hb-detail-container1">
-                <view class="hb-detail-wrapper">
-                  <view class="hb-detail-money">
-                    <text class="hb-detail-money-unit">￥</text>
-                    <text class="hb-detial-money-number">{{ rewardData.money || 0 }}</text>
-                  </view>
-                  <view class="hb-detail-money-desc">
-                    <text class="hb-detail-money-desc-text">红包会在稍后直接发到您的微信零钱</text>
-                  </view>
-                </view>
-                <view class="hb-detail-wrapper" style="margin-top: 6px;">
-                  <view class="hb-detail-money">
-                    <text class="hb-detial-money-number">{{ rewardData.point || 0 }}</text>
-                    <text class="hb-detail-money-point">积分</text>
-                  </view>
-                  <view class="hb-detail-money-desc">
-                    <text class="hb-detail-money-desc-text">积分可前往个人中心/商城进行查看</text>
-                  </view>
-                </view>
-              </view>
-            </view>
-            <view class="konw">
-              <view class="knowBtn" @tap.stop="closeMainRewardPopup">开心收下</view>
-            </view>
-          </template>
-
-          <template v-else-if="hasMoney && (hasPoint || hasCompletePoint)">
-            <view class="hb_tit">观看奖励</view>
-            <view class="hb_get" style="height: 220px">
-              <view class="hb_get_info">恭喜您获得观看奖励</view>
-              <view class="hb-detail-container1" style="margin-top: 10px;">
-                <view class="hb-detail-wrapper">
-                  <view class="hb-detail-money">
-                    <text class="hb-detail-money-unit">￥</text>
-                    <text class="hb-detial-money-number">{{ rewardData.money || 0 }}</text>
-                  </view>
-                  <view class="hb-detail-money-desc">
-                    <text class="hb-detail-money-desc-text">红包会在稍后直接发到您的微信零钱</text>
-                  </view>
-                </view>
-                <view v-if="hasPoint" class="hb-detail-wrapper" style="margin-top: 11px;">
-                  <view class="hb-detail-money">
-                    <text class="hb-detial-money-number">{{ rewardData.point || 0 }}</text>
-                    <text class="hb-detail-money-point">积分</text>
-                  </view>
-                  <view class="hb-detail-money-point-desc">
-                    <text class="hb-detail-money-point-desc-text">今日完播</text>
-                    <text class="hb-detail-money-desc-text">积分可前往个人中心/商城进行查看</text>
-                  </view>
-                </view>
-                <view v-if="hasCompletePoint" class="hb-detail-wrapper" style="margin-top: 11px;">
-                  <view class="hb-detail-money">
-                    <text class="hb-detial-money-number">{{ rewardData.completePoint || 0 }}</text>
-                    <text class="hb-detail-money-point">积分</text>
-                  </view>
-                  <view class="hb-detail-money-point-desc">
-                    <text class="hb-detail-money-point-desc-text">连续完播{{ rewardData.completeDay || 0 }}天</text>
-                    <text class="hb-detail-money-desc-text">积分可前往个人中心/商城进行查看</text>
-                  </view>
-                </view>
-              </view>
-            </view>
-            <view class="konw">
-              <view class="knowBtn" @tap.stop="closeMainRewardPopup">开心收下</view>
-            </view>
-          </template>
-
-          <template v-else-if="hasPoint && hasCompletePoint">
-            <view class="hb_tit">积分奖励</view>
-            <view class="hb_get">
-              <view class="hb_get_info">恭喜您获得积分奖励</view>
-              <view class="hb-detail-container1">
-                <view class="hb-detail-wrapper" style="margin-top: 0;">
-                  <view class="hb-detail-money">
-                    <text class="hb-detial-money-number">{{ rewardData.point || 0 }}</text>
-                    <text class="hb-detail-money-point">积分</text>
-                  </view>
-                  <view class="hb-detail-money-point-desc">
-                    <text class="hb-detail-money-point-desc-text">今日完播</text>
-                    <text class="hb-detail-money-desc-text">积分可前往个人中心/商城进行查看</text>
-                  </view>
-                </view>
-                <view class="hb-detail-wrapper" style="margin-top: 11px;">
-                  <view class="hb-detail-money">
-                    <text class="hb-detial-money-number">{{ rewardData.completePoint || 0 }}</text>
-                    <text class="hb-detail-money-point">积分</text>
-                  </view>
-                  <view class="hb-detail-money-point-desc">
-                    <text class="hb-detail-money-point-desc-text">连续完播{{ rewardData.completeDay || 0 }}天</text>
-                    <text class="hb-detail-money-desc-text">积分可前往个人中心/商城进行查看</text>
-                  </view>
-                </view>
-              </view>
-            </view>
-            <view class="konw">
-              <view class="knowBtn" @tap.stop="closeMainRewardPopup">开心收下</view>
-            </view>
-          </template>
-
-          <template v-else-if="hasCompletePoint">
-            <view class="hb_tit">观看奖励</view>
-            <view class="hb_get">
-              <view class="hb_get_info">恭喜您获得连续完播{{ rewardData.completeDay || 0 }}天积分</view>
-              <view class="hb_get_money">
-                <text class="money-amount">{{ rewardData.completePoint || 0 }}</text>
-                <text class="hb_get_money_unit">积分</text>
-              </view>
-            </view>
-            <view class="konw">
-              <view class="knowBtn" @tap.stop="closeMainRewardPopup">开心收下</view>
-            </view>
-          </template>
-
-          <template v-else-if="hasPoint">
-            <view class="hb_tit">观看奖励</view>
-            <view class="hb_get">
-              <view class="hb_get_info">{{ pointRewardTitle }}</view>
-              <view class="hb_get_money">
-                <text class="money-amount">{{ rewardData.point || 0 }}</text>
-                <text class="hb_get_money_unit">积分</text>
-              </view>
-            </view>
-            <view class="konw">
-              <view class="knowBtn" @tap.stop="closeMainRewardPopup">开心收下</view>
-            </view>
-          </template>
-        </view>
         </template>
+
+        <!-- ═══ 结果展示阶段 ═══ -->
+        <template v-else-if="isDisplayContentVisible">
+          <view
+            class="reward-container"
+            :style="{
+              backgroundImage: `url(${resultBg})`,
+              backgroundSize: '100% 100%',
+              height: resultHeight,
+            }"
+          >
+            <!-- 无数据：状态提示 -->
+            <template v-if="!resultHasAnyData">
+              <view class="hb_tit">观看奖励</view>
+              <view class="hb_get">
+                <view class="hb_get_info reward-empty">{{ statusText }}</view>
+              </view>
+              <view class="konw">
+                <view class="knowBtn" @tap.stop="closeRewardPopup">继续观看</view>
+              </view>
+            </template>
+
+            <!-- 仅红包 -->
+            <template v-else-if="resultHasMoney && !resultHasPoint && !resultHasCompletePoint">
+              <view class="hb_tit">观看奖励</view>
+              <view class="hb_get">
+                <view class="hb_get_info">恭喜您获得红包</view>
+                <view class="hb_get_money">
+                  <text class="money-amount" :style="{ fontSize: moneyFontSize }">{{ displayMoney }}</text>
+                  <text class="hb_get_money_unit">元</text>
+                </view>
+              </view>
+              <view class="konw">
+                <view class="knowBtn" @tap.stop="closeRewardPopup">开心收下</view>
+              </view>
+            </template>
+
+            <!-- 红包 + 单项积分 -->
+            <template v-else-if="resultHasMoney && resultHasPoint && !resultHasCompletePoint">
+              <view class="hb_tit">观看奖励</view>
+              <view class="hb_get">
+                <view class="hb_get_info">恭喜您获得观看奖励</view>
+                <view class="hb-detail-container1">
+                  <view class="hb-detail-wrapper">
+                    <view class="hb-detail-money">
+                      <text class="hb-detail-money-unit">￥</text>
+                      <text class="hb-detial-money-number">{{ displayMoney }}</text>
+                    </view>
+                    <view class="hb-detail-money-desc">
+                      <text class="hb-detail-money-desc-text">红包会在稍后直接发到您的微信零钱</text>
+                    </view>
+                  </view>
+                  <view class="hb-detail-wrapper" style="margin-top: 6px;">
+                    <view class="hb-detail-money">
+                      <text class="hb-detial-money-number">{{ displayPoint }}</text>
+                      <text class="hb-detail-money-point">积分</text>
+                    </view>
+                    <view class="hb-detail-money-desc">
+                      <text class="hb-detail-money-desc-text">积分可前往个人中心/商城进行查看</text>
+                    </view>
+                  </view>
+                </view>
+              </view>
+              <view class="konw">
+                <view class="knowBtn" @tap.stop="closeRewardPopup">开心收下</view>
+              </view>
+            </template>
+
+            <!-- 红包 + 多项积分（含完播） -->
+            <template v-else-if="resultHasMoney && (resultHasPoint || resultHasCompletePoint)">
+              <view class="hb_tit">观看奖励</view>
+              <view class="hb_get" style="height: 220px">
+                <view class="hb_get_info">恭喜您获得观看奖励</view>
+                <view class="hb-detail-container1" style="margin-top: 10px;">
+                  <view class="hb-detail-wrapper">
+                    <view class="hb-detail-money">
+                      <text class="hb-detail-money-unit">￥</text>
+                      <text class="hb-detial-money-number">{{ displayMoney }}</text>
+                    </view>
+                    <view class="hb-detail-money-desc">
+                      <text class="hb-detail-money-desc-text">红包会在稍后直接发到您的微信零钱</text>
+                    </view>
+                  </view>
+                  <view v-if="resultHasPoint" class="hb-detail-wrapper" style="margin-top: 11px;">
+                    <view class="hb-detail-money">
+                      <text class="hb-detial-money-number">{{ displayPoint }}</text>
+                      <text class="hb-detail-money-point">积分</text>
+                    </view>
+                    <view class="hb-detail-money-point-desc">
+                      <text class="hb-detail-money-point-desc-text">今日完播</text>
+                      <text class="hb-detail-money-desc-text">积分可前往个人中心/商城进行查看</text>
+                    </view>
+                  </view>
+                  <view v-if="resultHasCompletePoint" class="hb-detail-wrapper" style="margin-top: 11px;">
+                    <view class="hb-detail-money">
+                      <text class="hb-detial-money-number">{{ displayCompletePoint }}</text>
+                      <text class="hb-detail-money-point">积分</text>
+                    </view>
+                    <view class="hb-detail-money-point-desc">
+                      <text class="hb-detail-money-point-desc-text">连续完播{{ displayCompleteDay }}天</text>
+                      <text class="hb-detail-money-desc-text">积分可前往个人中心/商城进行查看</text>
+                    </view>
+                  </view>
+                </view>
+              </view>
+              <view class="konw">
+                <view class="knowBtn" @tap.stop="closeRewardPopup">开心收下</view>
+              </view>
+            </template>
+
+            <!-- 多项积分（无红包，含完播） -->
+            <template v-else-if="resultHasPoint && resultHasCompletePoint">
+              <view class="hb_tit">积分奖励</view>
+              <view class="hb_get">
+                <view class="hb_get_info">恭喜您获得积分奖励</view>
+                <view class="hb-detail-container1">
+                  <view class="hb-detail-wrapper" style="margin-top: 0;">
+                    <view class="hb-detail-money">
+                      <text class="hb-detial-money-number">{{ displayPoint }}</text>
+                      <text class="hb-detail-money-point">积分</text>
+                    </view>
+                    <view class="hb-detail-money-point-desc">
+                      <text class="hb-detail-money-point-desc-text">今日完播</text>
+                      <text class="hb-detail-money-desc-text">积分可前往个人中心/商城进行查看</text>
+                    </view>
+                  </view>
+                  <view class="hb-detail-wrapper" style="margin-top: 11px;">
+                    <view class="hb-detail-money">
+                      <text class="hb-detial-money-number">{{ displayCompletePoint }}</text>
+                      <text class="hb-detail-money-point">积分</text>
+                    </view>
+                    <view class="hb-detail-money-point-desc">
+                      <text class="hb-detail-money-point-desc-text">连续完播{{ displayCompleteDay }}天</text>
+                      <text class="hb-detail-money-desc-text">积分可前往个人中心/商城进行查看</text>
+                    </view>
+                  </view>
+                </view>
+              </view>
+              <view class="konw">
+                <view class="knowBtn" @tap.stop="closeRewardPopup">开心收下</view>
+              </view>
+            </template>
+
+            <!-- 仅完播积分 -->
+            <template v-else-if="resultHasCompletePoint">
+              <view class="hb_tit">观看奖励</view>
+              <view class="hb_get">
+                <view class="hb_get_info">恭喜您获得连续完播{{ displayCompleteDay }}天积分</view>
+                <view class="hb_get_money">
+                  <text class="money-amount">{{ displayCompletePoint }}</text>
+                  <text class="hb_get_money_unit">积分</text>
+                </view>
+              </view>
+              <view class="konw">
+                <view class="knowBtn" @tap.stop="closeRewardPopup">开心收下</view>
+              </view>
+            </template>
+
+            <!-- 仅普通积分 -->
+            <template v-else-if="resultHasPoint">
+              <view class="hb_tit">观看奖励</view>
+              <view class="hb_get">
+                <view class="hb_get_info">{{ pointRewardTitle }}</view>
+                <view class="hb_get_money">
+                  <text class="money-amount">{{ displayPoint }}</text>
+                  <text class="hb_get_money_unit">积分</text>
+                </view>
+              </view>
+              <view class="konw">
+                <view class="knowBtn" @tap.stop="closeRewardPopup">开心收下</view>
+              </view>
+            </template>
+          </view>
+        </template>
+
       </view>
     </view>
   </van-overlay>
@@ -385,7 +344,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { formatCountdownParts } from '@/subPackages/JTLive/core/utils'
-import type { JTLiveRedPacketItem } from '@/subPackages/JTLive/types/marketing'
+import { RewardPopupType } from '@/subPackages/JTLive/pages/index/hooks/rewardTypes'
+import type { RewardItem } from '@/subPackages/JTLive/pages/index/hooks/rewardTypes'
 import type { CompletionRewardData } from '@/subPackages/JTLive/types/reward'
 import { JT_LIVE_SIDE_ENTRY_INDEX, useLiveRoomPageContext, useLiveSideEntryStyle } from '@/subPackages/JTLive/pages/index/hooks/useLiveRoomPageContext'
 import CountDownHB from '@/static/images/opt/countdownhb.png'
@@ -399,219 +359,122 @@ import LiveBgHbV4 from '@/static/images/opt/liveBgHb_V4.png'
 
 const pageContext = useLiveRoomPageContext()
 
-const showPointCountdownPopup = ref(false)
-/**
- * 奖励入口是否被用户手动隐藏。
- *
- * @description
- * 右上角入口需要默认跟随真实奖励状态自动显隐；
- * 只有用户主动点了关闭按钮时，才在“本轮奖励仍存在”期间保持隐藏。
- * 当全部奖励入口自然消失后，重置该标记，下一轮新奖励可重新展示。
- */
+// ─── 常量 ───
+const CLOSE_ANIMATION_MS = 300
+
+// ─── 状态 ───
 const isEntryIconManuallyHidden = ref(false)
-const navigationOverallHeight = (() => {
-  try {
-    const systemInfo = uni.getSystemInfoSync()
-    const statusBarHeight = Number(systemInfo.statusBarHeight || systemInfo.safeAreaInsets?.top || 0)
+const isClosingPopup = ref(false)
 
-    if (typeof uni.getMenuButtonBoundingClientRect === 'function') {
-      const menuRect = uni.getMenuButtonBoundingClientRect()
-      const menuHeight = Number(menuRect?.height || 0)
-      const menuTop = Number(menuRect?.top || 0)
-      const menuGap = Math.max(0, menuTop - statusBarHeight)
+// ─── 弹窗状态（来自 hooks 层） ───
+const activePopupType = computed(() => pageContext.activePopupType?.value)
+const showRewardPopup = computed(() => pageContext.showRedPacketPopup.value)
+const rewardData = computed<RewardItem | null>(() => pageContext.redPacketData.value as RewardItem | null)
+const pointsItemData = computed<RewardItem | null>(() => pageContext.pointsItemData?.value as RewardItem | null ?? null)
+const completionData = computed<CompletionRewardData>(() => pageContext.completionRewardData?.value as CompletionRewardData)
+const isRewardLoading = computed(() => pageContext.isRedPacketLoading?.value ?? false)
 
-      if (menuHeight > 0) {
-        return statusBarHeight + menuHeight + menuGap * 2
-      }
-    }
+// ─── 倒计时 ───
+const redPacketRemaining = computed(() => Math.max(0, Math.floor(pageContext.redPacketLogicRemainingSeconds?.value || 0)))
+const pointsRemaining = computed(() => Math.max(0, Math.floor(pageContext.pointRewardLogicRemainingSeconds?.value || 0)))
 
-    return statusBarHeight + 44
-  }
-  catch (error) {
-    console.error('[RedPacketPopup] 获取导航高度失败:', error)
-    return 44
-  }
-})()
-
+// ─── 入口显示 ───
 const showRedPacketEntry = computed(() => pageContext.showRedPacketEntry.value)
-const showWatchingRewardEntry = computed(() => pageContext.showWatchingRewardEntry?.value ?? false)
-const hasPendingMoneyReward = computed(() => pageContext.hasPendingMoneyReward?.value ?? false)
-const hasPendingPointReward = computed(() => pageContext.hasPendingPointReward?.value ?? false)
-const showRewardEntry = computed(() => pageContext.showRewardEntry.value)
+const showPointsEntry = computed(() => pageContext.showPointsEntry?.value ?? false)
 const showOrderEntry = computed(() => pageContext.showOrderEntry.value)
-const remainingSeconds = computed(() => Math.max(0, Math.floor(pageContext.redPacketLogicRemainingSeconds?.value || 0)))
-// point 入口倒计时使用独立秒数来源：
-// 这里只做展示，不应该为了预览积分奖励而改写红包主链路的 currentRedPacket。
-const pointRemainingSeconds = computed(() => Math.max(
-  0,
-  Math.floor(pageContext.pointRewardLogicRemainingSeconds?.value ?? remainingSeconds.value),
-))
-const rewardData = computed<JTLiveRedPacketItem | null>(() => pageContext.redPacketData.value)
-const completionRewardPopupVisible = computed({
-  get: () => pageContext.showRewardPopup.value,
-  set: (value: boolean) => {
-    pageContext.handleRewardPopupVisibleChange(value)
-  },
-})
-const completionRewardLoading = computed(() => pageContext.isRewardLoading.value)
-const completionRewardStatusText = computed(() => {
-  return pageContext.rewardStatusText.value || '当前暂无新的积分奖励'
-})
-const completionRewardData = computed<CompletionRewardData>(() => {
-  return pageContext.rewardData.value
+
+const hasAnyRewardEntrySource = computed(() => showRedPacketEntry.value || showPointsEntry.value)
+const showEntryIcon = computed(() => hasAnyRewardEntrySource.value && !isEntryIconManuallyHidden.value)
+const showRedPacketIcon = computed(() => showEntryIcon.value && showRedPacketEntry.value)
+const showPointIcon = computed(() => showEntryIcon.value && showPointsEntry.value)
+
+// ─── 弹窗内容类型 ───
+const isCompletionDetail = computed(() => activePopupType.value === RewardPopupType.COMPLETION_DETAIL)
+const isRedPacketPopup = computed(() => activePopupType.value === RewardPopupType.RED_PACKET)
+const isPointsPopup = computed(() => activePopupType.value === RewardPopupType.POINTS)
+const isCombinedPopup = computed(() => activePopupType.value === RewardPopupType.COMBINED)
+
+const isCountdownPhase = computed(() => {
+  if (isRedPacketPopup.value) return redPacketRemaining.value > 0
+  if (isPointsPopup.value) return pointsRemaining.value > 0
+  return false
 })
 
-const hasMoney = computed(() => Number(rewardData.value?.money || 0) > 0)
-const hasPoint = computed(() => Number(rewardData.value?.point || 0) > 0)
-const hasCompletePoint = computed(() => Number(rewardData.value?.completePoint || 0) > 0)
-// 入口除了依赖 pending 标记，还要确认当前奖励项真实存在，避免“领完后入口残留”
-const hasCurrentWatchingReward = computed(() => !!rewardData.value)
-const hasAnyRewardEntrySource = computed(() => {
-  return hasPendingMoneyReward.value || hasPendingPointReward.value || showRewardEntry.value
-})
-const showEntryIcon = computed(() => {
-  return hasAnyRewardEntrySource.value && !isEntryIconManuallyHidden.value
-})
-const showRedPacketIcon = computed(() => {
-  // 红包入口需要同时满足“配置开启 + 当前奖励项存在 + 仍有待领现金奖励”
-  return showEntryIcon.value
-    && hasCurrentWatchingReward.value
-    && showRedPacketEntry.value
-    && hasPendingMoneyReward.value
-})
-/** 完播奖励弹窗关闭动画时长（ms），需与 CSS transition-duration 保持同步 */
-const COMPLETION_REWARD_CLOSE_ANIMATION_MS = 300
-const isClosingCompletionReward = ref(false)
-const isClosingRedPacket = ref(false)
-
-/**
- * 完播奖励弹窗显示条件
- *
- * @description
- * 变更说明（v1.1.0）：
- * 移除 `&& !showRedPacketEntry.value` 条件，允许完播奖励弹窗与红包入口同时显示。
- *
- * 原因：
- * 1. 完播奖励弹窗是"领奖励"的主动操作，红包入口是"待开红包"的状态展示
- * 2. 两者属于不同业务线，不存在 UI 冲突（弹窗层级高于入口图标）
- * 3. 用户完播后可能同时有红包奖励和积分奖励，需要分别展示
- *
- * 交互逻辑：
- * - 用户点击"领奖励"按钮 → 显示完播奖励弹窗
- * - 红包入口图标不受影响，可独立触发红包弹窗
- */
-const showCompletionRewardPopup = computed(() => {
-  return completionRewardPopupVisible.value
-})
-// 模板展示用：关闭动画期间保持内容可见，避免内容先于 overlay 消失
-const displayCompletionRewardPopup = computed(() => {
-  return showCompletionRewardPopup.value || isClosingCompletionReward.value
-})
-// 红包弹窗内容展示控制：关闭动画期间保持内容可见，避免状态推进导致内容闪切
-const displayRedPacketPopup = computed(() => {
-  return (redPacketPopupVisible.value || isClosingRedPacket.value) && !showCompletionRewardPopup.value
-})
-const showMainRewardPopup = computed(() => {
-  // 关闭动画期间：overlay 开始淡出（返回 false），但内容由 displayXxxPopup 保持
-  if (isClosingCompletionReward.value || isClosingRedPacket.value) return false
-  return redPacketPopupVisible.value || showCompletionRewardPopup.value
-})
-const isRedPacketLoading = computed(() => pageContext.isRedPacketLoading?.value ?? false)
-
-const showPointIcon = computed(() => {
-  if (!showEntryIcon.value) {
-    return false
-  }
-
-  // 对齐录播：当前奖励队列存在时，积分入口只跟随当前队列里的真实积分奖励显示，
-  // 不能因为“存在完播奖励流程”就额外亮一个积分入口，否则会出现“只配了完播红包也显示积分入口”。
-  // 仅当当前奖励队列不存在时，才回退到完播积分入口自身的展示逻辑。
-  const fromWatchingReward = showWatchingRewardEntry.value && hasPendingPointReward.value
-  const fromCompletionReward = showRewardEntry.value
-
-  if (showWatchingRewardEntry.value) {
-    return hasCurrentWatchingReward.value && fromWatchingReward
-  }
-
-  return fromCompletionReward
-})
-const countDownIconStyle = useLiveSideEntryStyle(JT_LIVE_SIDE_ENTRY_INDEX.redPacket)
-const countDownPointIconStyle = useLiveSideEntryStyle(JT_LIVE_SIDE_ENTRY_INDEX.point)
-const countOrdersIconStyle = useLiveSideEntryStyle(JT_LIVE_SIDE_ENTRY_INDEX.order)
-
-const redPacketPopupVisible = computed({
-  get: () => pageContext.showRedPacketPopup.value,
-  set: (value: boolean) => {
-    if (value) {
-      showPointCountdownPopup.value = false
-    }
-    pageContext.handleRedPacketPopupVisibleChange(value)
-  },
+// ─── Overlay 控制 ───
+const isOverlayVisible = computed(() => {
+  if (isClosingPopup.value) return false
+  return showRewardPopup.value
 })
 
-const countdownParts = computed(() => formatCountdownParts(remainingSeconds.value))
-const pointCountdownParts = computed(() => formatCountdownParts(pointRemainingSeconds.value))
+// 关闭动画期间保持内容可见
+const isDisplayContentVisible = computed(() => showRewardPopup.value || isClosingPopup.value)
 
-const countdownMinutes = computed(() => {
-  return countdownParts.value.major
-})
-
-const countdownSeconds = computed(() => {
-  return countdownParts.value.minor
-})
-
-const pointCountdownMinutes = computed(() => {
-  return pointCountdownParts.value.major
-})
-
-const pointCountdownSeconds = computed(() => {
-  return pointCountdownParts.value.minor
-})
-
+// ─── 倒计时显示 ───
+const currentRemaining = computed(() => isPointsPopup.value ? pointsRemaining.value : redPacketRemaining.value)
+const countdownParts = computed(() => formatCountdownParts(currentRemaining.value))
+const countdownMinutes = computed(() => countdownParts.value.major)
+const countdownSeconds = computed(() => countdownParts.value.minor)
 const countdownDescription = computed(() => {
-  if (hasMoney.value) {
+  if (isPointsPopup.value) {
+    return '积分奖励将在倒计时结束后自动发放至您的账户上，可在个人中心或商城查看'
+  }
+  if (Number(rewardData.value?.money || 0) > 0) {
     return '红包奖励将在倒计时结束后自动发放至您的微信零钱包'
   }
-
   return '积分奖励将在倒计时结束后自动发放至您的账户上，可在个人中心或商城查看'
 })
 
-const pointRewardTitle = computed(() => {
-  return rewardData.value?.hbType === 3
-    ? '恭喜您获得首次观看礼积分'
-    : '恭喜您获得积分奖励'
+// ─── 结果数据（根据弹窗类型选择数据源） ───
+const resultHasMoney = computed(() => {
+  if (isPointsPopup.value) return false
+  return Number(rewardData.value?.money || 0) > 0
 })
 
-const imgSrc = computed(() => {
-  if (remainingSeconds.value > 0 || !rewardData.value) {
-    return LiveBgHbV2
+const resultHasPoint = computed(() => {
+  if (isPointsPopup.value || isCombinedPopup.value) {
+    return Number(pointsItemData.value?.point || 0) > 0
   }
+  return Number(rewardData.value?.point || 0) > 0
+})
 
-  if (hasMoney.value && !hasPoint.value && !hasCompletePoint.value) {
-    return LiveBgHbV2
+const resultHasCompletePoint = computed(() => {
+  if (isPointsPopup.value || isCombinedPopup.value) {
+    return Number(pointsItemData.value?.completePoint || 0) > 0
   }
+  return Number(rewardData.value?.completePoint || 0) > 0
+})
 
-  if (hasMoney.value && hasPoint.value && !hasCompletePoint.value) {
-    return LiveBgHbV3
-  }
+const resultHasAnyData = computed(() => resultHasMoney.value || resultHasPoint.value || resultHasCompletePoint.value)
 
-  if (hasMoney.value && hasCompletePoint.value) {
-    return LiveBgHbV4
-  }
+const displayMoney = computed(() => rewardData.value?.money || 0)
+const displayPoint = computed(() => {
+  if (isPointsPopup.value || isCombinedPopup.value) return pointsItemData.value?.point || 0
+  return rewardData.value?.point || 0
+})
+const displayCompletePoint = computed(() => {
+  if (isPointsPopup.value || isCombinedPopup.value) return pointsItemData.value?.completePoint || 0
+  return rewardData.value?.completePoint || 0
+})
+const displayCompleteDay = computed(() => {
+  if (isPointsPopup.value || isCombinedPopup.value) return pointsItemData.value?.completeDay || 0
+  return rewardData.value?.completeDay || 0
+})
 
-  if (!hasMoney.value && hasPoint.value && hasCompletePoint.value) {
-    return LiveBgHbV3
-  }
+const pointRewardTitle = computed(() => {
+  const hbType = isPointsPopup.value ? pointsItemData.value?.hbType : rewardData.value?.hbType
+  return hbType === 3 ? '恭喜您获得首次观看礼积分' : '恭喜您获得积分奖励'
+})
 
+// ─── 背景图和高度 ───
+const resultBg = computed(() => {
+  if (!resultHasMoney.value && resultHasPoint.value && resultHasCompletePoint.value) return LiveBgHbV3
+  if (resultHasMoney.value && resultHasCompletePoint.value) return LiveBgHbV4
+  if (resultHasMoney.value && resultHasPoint.value && !resultHasCompletePoint.value) return LiveBgHbV3
   return LiveBgHbV2
 })
 
-const imgHeight = computed(() => {
-  if (remainingSeconds.value > 0) {
-    return '294px'
-  }
-
-  return hasMoney.value && hasCompletePoint.value ? '365px' : '294px'
+const resultHeight = computed(() => {
+  return resultHasMoney.value && resultHasCompletePoint.value ? '365px' : '294px'
 })
 
 const moneyFontSize = computed(() => {
@@ -619,193 +482,93 @@ const moneyFontSize = computed(() => {
   return length >= 3 ? '40px' : '64px'
 })
 
+const statusText = computed(() => pageContext.redPacketStatusText?.value || '当前暂无可领取的观看奖励')
+
+// ─── 完播奖励详情 ───
 const completionRewardRows = computed(() => {
-  const data = completionRewardData.value
-  const result: Array<{
-    label: string
-    value: number
-    description: string
-    first: boolean
-  }> = []
+  const data = completionData.value
+  const result: Array<{ label: string; value: number; description: string; first: boolean }> = []
 
   if (Number(data.firstTimeViewingPoint || 0) > 0) {
-    result.push({
-      label: '首次观看礼',
-      value: Number(data.firstTimeViewingPoint || 0),
-      description: '积分可前往个人中心/商城进行查看',
-      first: result.length === 0,
-    })
+    result.push({ label: '首次观看礼', value: Number(data.firstTimeViewingPoint || 0), description: '积分可前往个人中心/商城进行查看', first: result.length === 0 })
   }
-
   if (Number(data.completionPoint || 0) > 0) {
-    result.push({
-      label: '今日完播',
-      value: Number(data.completionPoint || 0),
-      description: '积分可前往个人中心/商城进行查看',
-      first: result.length === 0,
-    })
+    result.push({ label: '今日完播', value: Number(data.completionPoint || 0), description: '积分可前往个人中心/商城进行查看', first: result.length === 0 })
   }
-
   if (Number(data.continuousCompletionPoint || 0) > 0) {
-    result.push({
-      label: `连续完播${Number(data.continuousCompletionDay || 0)}天`,
-      value: Number(data.continuousCompletionPoint || 0),
-      description: '积分可前往个人中心/商城进行查看',
-      first: result.length === 0,
-    })
+    result.push({ label: `连续完播${Number(data.continuousCompletionDay || 0)}天`, value: Number(data.continuousCompletionPoint || 0), description: '积分可前往个人中心/商城进行查看', first: result.length === 0 })
   }
 
-  return result.map((item, index) => ({
-    ...item,
-    first: index === 0,
-  }))
+  return result.map((item, index) => ({ ...item, first: index === 0 }))
 })
 
 const singleCompletionRewardNotice = computed(() => {
   const [firstRow] = completionRewardRows.value
-  if (!firstRow) {
-    return '恭喜您获得积分奖励'
-  }
-
-  if (firstRow.label === '首次观看礼') {
-    return '恭喜您获得首次观看礼积分'
-  }
-
-  if (firstRow.label.startsWith('连续完播')) {
-    return `恭喜您获得${firstRow.label}积分`
-  }
-
+  if (!firstRow) return '恭喜您获得积分奖励'
+  if (firstRow.label === '首次观看礼') return '恭喜您获得首次观看礼积分'
+  if (firstRow.label.startsWith('连续完播')) return `恭喜您获得${firstRow.label}积分`
   return '恭喜您获得积分奖励'
 })
 
 const completionRewardBg = computed(() => {
-  if (completionRewardLoading.value || completionRewardRows.value.length <= 1) {
-    return LiveBgHbV2
-  }
-
-  if (completionRewardRows.value.length === 2) {
-    return LiveBgHbV3
-  }
-
+  if (isRewardLoading.value || completionRewardRows.value.length <= 1) return LiveBgHbV2
+  if (completionRewardRows.value.length === 2) return LiveBgHbV3
   return LiveBgHbV4
 })
 
-const completionRewardHeight = computed(() => {
-  if (completionRewardRows.value.length >= 3) {
-    return '365px'
-  }
+const completionRewardHeight = computed(() => completionRewardRows.value.length >= 3 ? '365px' : '294px')
+const completionRewardBodyHeight = computed(() => completionRewardRows.value.length >= 3 ? '240px' : '220px')
 
-  return '294px'
-})
+// ─── 侧边入口样式 ───
+const countDownIconStyle = useLiveSideEntryStyle(JT_LIVE_SIDE_ENTRY_INDEX.redPacket)
+const countDownPointIconStyle = useLiveSideEntryStyle(JT_LIVE_SIDE_ENTRY_INDEX.point)
+const countOrdersIconStyle = useLiveSideEntryStyle(JT_LIVE_SIDE_ENTRY_INDEX.order)
 
-const completionRewardBodyHeight = computed(() => {
-  return completionRewardRows.value.length >= 3 ? '240px' : '220px'
-})
-
-watch(
-  () => hasAnyRewardEntrySource.value,
-  (hasSource) => {
-    // 当本轮奖励全部消失后，重置手动隐藏状态，
-    // 确保下一轮新奖励到来时入口可以重新出现。
-    if (!hasSource) {
-      isEntryIconManuallyHidden.value = false
-    }
-  },
-  { immediate: true },
-)
-
-watch(
-  () => redPacketPopupVisible.value,
-  (visible) => {
-    if (!visible) {
-      return
-    }
-
-    // 主红包弹窗也可能由外部奖励链路直接拉起，这里统一回收积分倒计时弹窗，
-    // 避免倒计时结束后仍停留在旧弹层，造成“倒计时未执行”的错觉。
-    showPointCountdownPopup.value = false
-  },
-  { immediate: true },
-)
-
-watch(
-  () => [showPointCountdownPopup.value, pointRemainingSeconds.value] as const,
-  ([showPointCountdown, seconds], [, previousSeconds]) => {
-    if (!showPointCountdown || seconds > 0 || previousSeconds <= 0) {
-      return
-    }
-
-    // 积分入口倒计时走的是红包奖励链路，倒计时结束后需要切回统一的奖励弹窗，
-    // 否则会停留在本地倒计时弹层，用户看起来像是没有继续执行。
-    openRedPacketPopup('point')
-  },
-)
-
-watch(
-  () => [showWatchingRewardEntry.value, hasPendingPointReward.value] as const,
-  ([visible, hasPointReward]) => {
-    if (visible && hasPointReward) {
-      return
-    }
-
-    showPointCountdownPopup.value = false
-  },
-)
-
-function openRedPacketPopup(type: 'current' | 'money' | 'point' = 'money') {
-  showPointCountdownPopup.value = false
-  pageContext.openRedPacketPopup(type)
+// ─── 方法 ───
+function openRedPacketPopup() {
+  pageContext.openRedPacketPopup('money')
 }
 
-function openRewardPopup() {
-  showPointCountdownPopup.value = false
-  isClosingCompletionReward.value = false
-  pageContext.openRewardPopup()
+function handleOpenPointPopup() {
+  pageContext.openRedPacketPopup('point')
 }
 
-function closeMainRewardPopup() {
-  if (showCompletionRewardPopup.value) {
-    // ✅ 关闭时序：先启动 overlay 淡出（showMainRewardPopup=false），
-    // 同时 displayCompletionRewardPopup 保持 true 让内容在动画期间不消失。
-    // 动画结束后再清理状态。
-    isClosingCompletionReward.value = true
-    setTimeout(() => {
-      completionRewardPopupVisible.value = false
-      isClosingCompletionReward.value = false
-    }, COMPLETION_REWARD_CLOSE_ANIMATION_MS)
-    return
-  }
-
-  // ✅ 红包弹窗关闭动画：先淡出 overlay，延迟到动画结束后再变更状态，
-  // 避免 consumeCurrentRedPacket 推进指针导致弹窗内容闪切到下一个红包。
-  isClosingRedPacket.value = true
+function closeRewardPopup() {
+  isClosingPopup.value = true
   setTimeout(() => {
     pageContext.handleRedPacketPopupVisibleChange(false)
-    isClosingRedPacket.value = false
-  }, COMPLETION_REWARD_CLOSE_ANIMATION_MS)
+    isClosingPopup.value = false
+  }, CLOSE_ANIMATION_MS)
 }
 
 function hideRedPacketEntry() {
   isEntryIconManuallyHidden.value = true
 }
 
-function handleOpenPointPopup() {
-  if (showWatchingRewardEntry.value && hasPendingPointReward.value) {
-    // 先按 point 专属剩余时间决定是展示“倒计时预览”还是直接进入奖励弹窗，
-    // 整个判断过程不切换红包主指针，避免影响现金红包入口/弹窗/自动发放顺序。
-    if (pointRemainingSeconds.value > 0) {
-      showPointCountdownPopup.value = true
-      return
-    }
+// ─── Watchers ───
+watch(
+  () => hasAnyRewardEntrySource.value,
+  (hasSource) => {
+    if (!hasSource) isEntryIconManuallyHidden.value = false
+  },
+  { immediate: true },
+)
 
-    openRedPacketPopup('point')
-    return
-  }
+// 弹窗自动弹出时重置入口隐藏状态
+watch(
+  () => showRewardPopup.value,
+  (visible) => {
+    if (visible) isEntryIconManuallyHidden.value = false
+  },
+)
 
-  if (showRewardEntry.value) {
-    openRewardPopup()
-  }
-}
+// 页面恢复时重置入口隐藏状态
+watch(
+  () => pageContext.rewardResumeVersion?.value,
+  () => {
+    isEntryIconManuallyHidden.value = false
+  },
+)
 </script>
 
 <style scoped lang="less">

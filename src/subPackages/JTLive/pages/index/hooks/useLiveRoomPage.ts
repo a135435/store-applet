@@ -142,6 +142,9 @@ export function useLiveRoomPage() {
   // ✅ v2.2.1 提前声明：首播确认状态（需在 useLiveInit 之前声明，供 playState watcher 检查）
   const hasConfirmedPlaybackOnce = ref(false);
 
+  // 首播确认延迟定时器：PLAYING 持续 ≥3s 才真正确认，防止 Android 短暂虚假 PLAYING 提前触发倒计时
+  let playbackConfirmTimer: ReturnType<typeof setTimeout> | null = null;
+
   const {
     initStatus,
     errorMessage,
@@ -527,6 +530,8 @@ export function useLiveRoomPage() {
       console.log('[useLiveRoomPage] STREAM_PENDING 结束: 隐藏等待推流弹窗');
     },
     onRetryPlay: () => executeAutoRetryAction(),
+    // probe 成功后的轻量恢复：源可达说明流正常，waiting 只是缓冲，play() 即可，无需重建组件
+    onSoftRecover: async () => { await playerBridge.play(); },
     onFatalStop: () => playerRetry.fatalErrorTracker.forceStop(),
     // 统一从播放判定入口取值，避免 HealthMonitor 再单独拼接底层活跃/确认条件。
     // HealthMonitor 仍然复用统一播放判定，只是在 mp-weixin m3u8 直播场景下
@@ -596,6 +601,8 @@ export function useLiveRoomPage() {
       playerStore.transitionTo(PlayerStatus.ERROR, `fatal-overlay:${snapshot?.phase || 'unknown'}`);
       updateM3u8LiveRuntimeState('fatal', `fatal-overlay:${snapshot?.phase || 'unknown'}`);
       emitUserVisibleFatalEvent(playerErrorMessage.value || pendingPlayerErrorMessage.value, snapshot);
+      // 自动重试耗尽，显示手动恢复按钮时，强制上报当前观看进度保障直播分数据
+      flushWatchSession();
     },
     onRecoveredToHealthy: (fromState) => {
       lastHealthyRecoveryAt = Date.now();
@@ -608,24 +615,25 @@ export function useLiveRoomPage() {
       // 解决：恢复后 errorDebouncer 残留导致后续相同错误被误过滤、
       //       fatalErrorTracker 残留计数导致误判达到最大致命错误次数
       playerRetry.resetAll();
-      // ✅ 首次确认只以唯一权威状态机 playState 为准：
-      // HealthMonitor 可以作为恢复信号来源，但不能单独宣布“已确认播放”。
+      // ✅ 首播确认改为延迟确认：不再直接调 markPlaybackConfirmed，
+      // 而是启动 3s 确认定时器，PLAYING 持续稳定后才确认。
+      // 解决：Android m3u8 短暂 PLAYING 导致过早确认 → 倒计时提前启动。
       if (!hasConfirmedPlaybackOnce.value && isPlaybackStateConfirmed(playerStore.playState)) {
-        console.log('[useLiveRoomPage] 首次恢复后满足确认播放态，标记播放已确认', {
-          fromState,
-          playState: playerStore.playState
-        });
-        markPlaybackConfirmed();
+        startPlaybackConfirmation(`healthy-from-${fromState}`);
       }
       resumePlaybackActivitiesAfterHealthy(`healthy-from-${fromState}`);
     },
     onRecoveredFromStreamPending: () => {
       lastHealthyRecoveryAt = Date.now();
       if (isPlaybackStateConfirmed(playerStore.playState)) {
-        console.log('[useLiveRoomPage] 从 STREAM_PENDING 恢复成功，满足确认播放态，标记播放已确认', {
-          playState: playerStore.playState
-        });
-        markPlaybackConfirmed();
+        // 同样改为延迟确认，避免 STREAM_PENDING 恢复时的短暂 PLAYING 导致过早确认
+        if (!hasConfirmedPlaybackOnce.value) {
+          startPlaybackConfirmation('stream-pending-recovered');
+        } else {
+          console.log('[useLiveRoomPage] 从 STREAM_PENDING 恢复成功，已确认过首播', {
+            playState: playerStore.playState
+          });
+        }
       }
       // ✅ v2.1.8 修复：与 onRecoveredToHealthy 保持一致，重置全部重试/错误状态
       playerRetry.resetAll();
@@ -2737,21 +2745,28 @@ export function useLiveRoomPage() {
    * 这样可以避免 pausePageActivities() 与 pausePlaybackRelatedActivities()
    * 在页面层继续散落重复的暂停动作。
    */
-  function pausePlaybackBusinessActivities(options: { watchSessionPause: WatchSessionPauseSemantic }): void {
-    // 页面层统一只表达“暂停奖励活动”，不再关心内部是红包还是完播奖励倒计时。
-    features.pauseRewardActivities();
-
+  async function pausePlaybackBusinessActivities(options: { watchSessionPause: WatchSessionPauseSemantic }): Promise<void> {
+    // PlayerError 分支：仅暂停奖励活动，watch session 由播放异常链路独立管理
     if (options.watchSessionPause === 'none') {
+      features.pauseRewardActivities();
       return;
     }
 
     if (options.watchSessionPause === WatchSessionPauseSemantic.PageHide) {
       // 页面暂停时统一清理所有恢复/重试状态，避免后台阶段仍继续尝试自动恢复。
       resetAllRecoveryState();
-      pauseForPageHide();
+      // ✅ 先停观看 tick（await 确保 engine 进入 PAUSED → isTracking=false），
+      // 再停奖励定时器，消除 tick 仍在运行期间 watcher 重启倒计时的竞态窗口。
+      try {
+        await pauseForPageHide();
+      } finally {
+        features.pauseRewardActivities();
+      }
       return;
     }
 
+    // PlaybackInterruption 分支：无 await，同步执行
+    features.pauseRewardActivities();
     clearDelayedHealthyResumeTimer();
     clearDeferredResumePoller();
     clearTrackingConsistencyRepairTimer();
@@ -2768,7 +2783,7 @@ export function useLiveRoomPage() {
    * - mp4 回放策略：主动调用 player.pause()，减少后台资源消耗
    * - m3u8 直播策略：保持推流，不暂停播放器（依赖 HealthMonitor 自动恢复）
    */
-  function pausePageActivities(source: InterruptionSource): void {
+  async function pausePageActivities(source: InterruptionSource): Promise<void> {
     clearUnexpectedPauseRecoveryProbe(`pause-page:${source}`);
     const wasEmpty = activeInterruptionSources.size === 0;
     activeInterruptionSources.add(source);
@@ -2801,7 +2816,7 @@ export function useLiveRoomPage() {
 
     // player-error 只需要暂停奖励活动；
     // watch session 的暂停/恢复由播放异常链路统一管理，避免和页面 hide 语义重复叠加。
-    pausePlaybackBusinessActivities({
+    await pausePlaybackBusinessActivities({
       watchSessionPause:
         source === InterruptionSource.PlayerError ? WatchSessionPauseSemantic.None : WatchSessionPauseSemantic.PageHide
     });
@@ -2832,6 +2847,8 @@ export function useLiveRoomPage() {
     // 原因：开播倒计时是 UI 层状态，与播放状态无关，应立即恢复
     // 修复：小窗口恢复后倒计时不恢复的问题
     ui.restartTimers();
+    // 立即解冻奖励倒计时显示，不等待播放器确认（Issues 3,6）
+    features.unfreezeCountdownDisplay();
 
     // 仍有活跃中断源 → 不恢复播放相关活动（观看计时、奖励倒计时）
     if (activeInterruptionSources.size > 0) {
@@ -3099,6 +3116,7 @@ export function useLiveRoomPage() {
     videoProgressStreak.value = 0;
     lastVideoProgressAt.value = 0;
     lastPlaybackInterruptionAt = 0;
+    clearPlaybackConfirmTimer();
   }
 
   function markPlaybackConfirmed(): void {
@@ -3109,6 +3127,48 @@ export function useLiveRoomPage() {
     // ✅ v2.1.7：首播确认时清除残留的 deferred poller（init 前 page-show 创建的无效轮询）
     clearDeferredResumePoller();
     healthMonitor.onSessionConfirmed();
+  }
+
+  /**
+   * 延迟首播确认：PLAYING 持续 ≥3s 后才调 markPlaybackConfirmed
+   *
+   * 防止 Android m3u8 初始化时播放器短暂进入 PLAYING 后立即报错，
+   * HealthMonitor play GOLD 信号过早触发 onRecoveredToHealthy → hasConfirmedPlaybackOnce = true，
+   * 导致观看计时和奖励倒计时在未真正播放时启动。
+   */
+  function startPlaybackConfirmation(source: string): void {
+    if (hasConfirmedPlaybackOnce.value) return;
+    if (playbackConfirmTimer) return; // 已在确认中
+
+    console.log('[useLiveRoomPage] 启动首播确认延迟（3s），等待 PLAYING 稳定', { source });
+
+    playbackConfirmTimer = setTimeout(() => {
+      playbackConfirmTimer = null;
+      if (hasConfirmedPlaybackOnce.value) return;
+
+      // 确认时仍需满足：PLAYING 状态 + 无错误弹窗
+      if (!isPlaybackStateConfirmed(playerStore.playState)) {
+        console.warn('[useLiveRoomPage] 首播确认到期但 playState 不稳定，放弃确认', {
+          playState: playerStore.playState
+        });
+        return;
+      }
+
+      if (hasErrorOverlayShown.value) {
+        console.warn('[useLiveRoomPage] 首播确认到期但有错误弹窗，放弃确认');
+        return;
+      }
+
+      console.log('[useLiveRoomPage] 首播确认延迟到期，PLAYING 持续稳定，标记确认', { source });
+      markPlaybackConfirmed();
+    }, 3000);
+  }
+
+  function clearPlaybackConfirmTimer(): void {
+    if (playbackConfirmTimer) {
+      clearTimeout(playbackConfirmTimer);
+      playbackConfirmTimer = null;
+    }
   }
 
   function markPlaybackActiveWithoutConfirmation(): void {
@@ -4599,7 +4659,7 @@ export function useLiveRoomPage() {
     if (isTrueLivePlaybackFlow.value) {
       return;
     }
-    features.handlePlaybackWarmup(currentTime);
+    features.handlePlaybackWarmup();
   }
 
   function handlePlay() {
@@ -5453,6 +5513,7 @@ export function useLiveRoomPage() {
     clearDelayedHealthyResumeTimer();
     clearDeferredResumePoller();
     clearTrackingConsistencyRepairTimer();
+    clearPlaybackConfirmTimer();
     scopeDisposed = true;
     supersedeActivePlaybackSession('Scope disposed');
     // 统一清理所有恢复/重试/观察状态

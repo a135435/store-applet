@@ -579,10 +579,16 @@ export class WatchLifecycleOrchestrator {
         this.engine.transition(WatchSessionState.PAUSED, WatchSessionEvent.LEAVE_ROOM)
       }
 
-      // 上报最后区间
-      await this.flushCurrentProgress('cleanup')
+      // 实际观看时长守卫：有效观看 <2s 视为虚假 TRACKING（如 Android 短暂 PLAYING 误入 TRACKING），
+      // 跳过 forceReportProgress 避免上报未实际播放的"锚点"数据。
+      const effectiveSeconds = this.engine.getEffectiveWatchSeconds()
+      if (effectiveSeconds >= 2) {
+        await this.flushCurrentProgress('cleanup')
+      } else {
+        console.warn('[Orchestrator] cleanup: 有效观看时长不足，跳过 forceReportProgress', { effectiveSeconds })
+      }
 
-      // 最终上报
+      // 最终上报（上报终态标记，即使观看时长为 0 也是合法的终态）
       try {
         await this.reporter.finalReport(this.courseDetail, this.roomConfig)
       } catch (err) {

@@ -42,6 +42,7 @@ import { globalTimerRegistry, TimerNamespace, type TimerId } from '@/subPackages
 
 type GoodsPushMode = 'up' | 'down'
 interface GoodsReloadOptions {
+  refreshList?: boolean
   refreshRecommend?: boolean
 }
 
@@ -331,6 +332,7 @@ export function useLiveStore(
 
   const isLiveCourseMode = computed(() => Number(liveCourseDetailReactive.playType || 0) === 1)
 
+  /** 清除商品列表防抖重载定时器 */
   function clearGoodsReloadTimer() {
     if (goodsReloadTimer) {
       globalTimerRegistry.clearTimeout(goodsReloadTimer)
@@ -338,6 +340,7 @@ export function useLiveStore(
     }
   }
 
+  /** 清除推荐商品卡片自动隐藏定时器 */
   function clearRecommendHideTimer() {
     if (recommendHideTimer) {
       globalTimerRegistry.clearTimeout(recommendHideTimer)
@@ -345,6 +348,7 @@ export function useLiveStore(
     }
   }
 
+  /** 清除商品推送弹窗自动隐藏定时器 */
   function clearGoodsPushHideTimer() {
     if (goodsPushHideTimer) {
       globalTimerRegistry.clearTimeout(goodsPushHideTimer)
@@ -352,6 +356,7 @@ export function useLiveStore(
     }
   }
 
+  /** 清除商品推送弹窗延迟清空数据定时器 */
   function clearGoodsPushClearTimer() {
     if (goodsPushClearTimer) {
       globalTimerRegistry.clearTimeout(goodsPushClearTimer)
@@ -359,16 +364,24 @@ export function useLiveStore(
     }
   }
 
+  /**
+   * 合并两次防抖窗口内的重载选项，OR 语义：任一方需要刷新则刷新。
+   * 单侧为 null 时直接返回另一侧，保留精确意图。
+   */
   function mergeGoodsReloadOptions(current: GoodsReloadOptions | null, next?: GoodsReloadOptions) {
     if (!current && !next) {
       return null
     }
+    if (!current) return next!
+    if (!next) return current
 
     return {
-      refreshRecommend: !!current?.refreshRecommend || !!next?.refreshRecommend,
+      refreshList: (current.refreshList ?? true) || (next.refreshList ?? true),
+      refreshRecommend: !!current.refreshRecommend || !!next.refreshRecommend,
     }
   }
 
+  /** 执行商品重载：按 options 控制刷新列表和/或推荐接口，运行中合并后续请求 */
   function queueGoodsReload(options?: GoodsReloadOptions) {
     pendingGoodsReloadOptions = mergeGoodsReloadOptions(pendingGoodsReloadOptions, options)
 
@@ -381,7 +394,9 @@ export function useLiveStore(
     const runnerVersion = ++goodsReloadRunnerVersion
 
     goodsReloadPromise = (async () => {
-      await loadGoodsList(true)
+      if (nextOptions?.refreshList !== false) {
+        await loadGoodsList(true)
+      }
 
       if (nextOptions?.refreshRecommend) {
         await loadRecommendGoodsCompat(true)
@@ -398,6 +413,7 @@ export function useLiveStore(
     })
   }
 
+  /** 关闭商品推送弹窗，延迟清空数据以完成关闭动画 */
   function closeGoodsPushPopup() {
     clearGoodsPushHideTimer()
     clearGoodsPushClearTimer()
@@ -414,24 +430,25 @@ export function useLiveStore(
     )
   }
 
+  /** 隐藏推荐商品卡片（仅隐藏 UI，不清除推荐数据） */
   function hideRecommendGoodsCard() {
     clearRecommendHideTimer()
     recommendCardVisible.value = false
   }
 
-  // 【优化-步骤1】统一推荐态清理，避免各分支重复写 null + hide 组合。
+  /** 统一清理推荐商品状态：清除数据 + 隐藏卡片 */
   function clearRecommendGoodsState() {
     recommendGoods.value = null
     hideRecommendGoodsCard()
   }
 
-  // 【优化-步骤1】录播推荐源与推荐展示需要一起清理，收敛为单入口。
+  /** 录播模式推荐清理：同时清除推荐源缓存和推荐展示状态 */
   function clearReplayRecommendGoodsState() {
     replayRecommendSource = null
     clearRecommendGoodsState()
   }
 
-  // 【优化-步骤2】直播/录播推荐加载前置条件统一收敛，保证校验与清理行为一致。
+  /** 推荐加载前置校验：检查商品开关、课程ID、列表就绪、入口可见性 */
   async function ensureRecommendLoadReady(force = false) {
     if (!canLoadGoods.value || !liveCourseDetailReactive.courseTplId) {
       clearReplayRecommendGoodsState()
@@ -464,6 +481,7 @@ export function useLiveStore(
     return seconds > 0 ? seconds : null
   }
 
+  /** 在指定商品列表中按 productId 查找商品 */
   function findGoodsById(productId: string, sourceList = allGoodsList.value) {
     if (!productId) {
       return null
@@ -472,14 +490,17 @@ export function useLiveStore(
     return sourceList.find(item => resolveGoodsId(item) === productId) || null
   }
 
+  /** 在当前可见商品列表中按 productId 查找商品 */
   function findVisibleGoodsById(productId: string) {
     return findGoodsById(productId, goodsList.value)
   }
 
+  /** 获取当前播放进度（秒），用于时间线商品可见性判断 */
   function resolveCurrentGoodsSeconds() {
     return Math.max(0, Number(watchedSeconds.value || 0))
   }
 
+  /** 计算商品的自动下架时间点（秒），根据 shelfDownType 区分相对/绝对时间 */
   function resolveGoodsShelfDownSeconds(item: LiveGoodsItem) {
     const shelfTime = Math.max(0, Number(toNumber(item.productShelfTime) || 0))
     const shelfDownTime = toNumber(item.productShelfDownTime)
@@ -735,6 +756,7 @@ export function useLiveStore(
   }
 
   // 推荐卡、商品详情弹层、上下架提示都依赖“当前可见商品”，因此每次时间线变化后都要同步一次。
+  /** 时间线变化后同步瞬态商品状态（详情弹层、推荐卡、推送弹窗）到当前可见商品 */
   function syncTransientGoodsState() {
     if (storePopupDetailGoods.value) {
       const visibleDetailGoods = findVisibleGoodsById(resolveGoodsId(storePopupDetailGoods.value))
@@ -827,7 +849,7 @@ export function useLiveStore(
     return matchedGoods
   }
 
-  // 将推荐接口返回的商品与当前时间线生效规则合并，确保录播推荐既能命中指定商品，也不绕过上下架时间。
+  /** 将推荐接口返回的商品与时间线规则合并，确保录播推荐不绕过上下架时间 */
   function resolveReplayRecommendGoodsFromSource(source?: LiveGoodsItem | null) {
     const normalizedSource = normalizeLiveGoodsItem(source)
     const productId = resolveGoodsId(normalizedSource)
@@ -935,6 +957,7 @@ export function useLiveStore(
     }
   }
 
+  /** 将商品数据同步到列表中（已存在则合并更新，不存在则插入头部）并刷新可见性 */
   function syncGoodsListItem(item: LiveGoodsItem | null) {
     if (!item) {
       return
@@ -961,6 +984,7 @@ export function useLiveStore(
     applyGoodsVisibility()
   }
 
+  /** 商品列表刷新后同步推荐商品数据，若推荐商品已不可见则清除推荐状态 */
   function syncRecommendGoods() {
     if (!recommendGoods.value) {
       return
@@ -983,6 +1007,7 @@ export function useLiveStore(
     }
   }
 
+  /** 从 IM 消息 payload 构建商品数据，优先合并本地列表已有数据 */
   function buildGoodsFromPayload(payload?: Record<string, any>) {
     // 商品上下架消息中，商品信息可能位于 payload.customData（normalizeIncomingMessage 后）
     // 也可能直接在 payload 顶层（原始 IM 消息格式）
@@ -1053,6 +1078,7 @@ export function useLiveStore(
     }
   }
 
+  /** 展示商品上架/下架推送弹窗，5 分钟内同类型弹窗不重复播报 */
   function presentGoodsPush(item: LiveGoodsItem | null, mode: GoodsPushMode) {
     if (!item) {
       return
@@ -1091,8 +1117,8 @@ export function useLiveStore(
     )
   }
 
+  /** 加载商品列表接口，支持并发去重和版本号淘汰 */
   async function loadGoodsList(force = false) {
-
     if (!canLoadGoods.value) {
       allGoodsList.value = []
       goodsList.value = []
@@ -1232,7 +1258,7 @@ export function useLiveStore(
     }
   }
 
-  // 统一兼容直播/录播推荐加载：直播保持原接口语义，录播改为“接口优先，时间线兜底”。
+  /** 统一兼容直播/录播推荐加载：直播调推荐接口，录播”接口优先+时间线兜底” */
   async function loadRecommendGoodsCompat(force = false) {
     if (!isLiveCourseMode.value) {
       // 【优化-步骤2】复用与直播一致的前置校验，避免双分支逻辑漂移。
@@ -1267,6 +1293,7 @@ export function useLiveStore(
     await loadRecommendGoods(force)
   }
 
+  /** 200ms 防抖后执行商品重载，合并快速连续的 IM 事件 */
   function scheduleGoodsReload(options?: GoodsReloadOptions) {
     clearGoodsReloadTimer()
 
@@ -1280,6 +1307,7 @@ export function useLiveStore(
     )
   }
 
+  /** 打开商店弹窗，强制刷新商品列表确保数据最新 */
   async function openStorePopup() {
     if (!showProductEntry.value) {
       return
@@ -1292,11 +1320,13 @@ export function useLiveStore(
     await loadGoodsList(true)
   }
 
+  /** 关闭商店弹窗并清空商品详情数据 */
   function closeStorePopup() {
     showStorePopup.value = false
     storePopupDetailGoods.value = null
   }
 
+  /** 设置商店弹窗可见性 */
   function setStorePopupVisible(value: boolean) {
     if (!value) {
       closeStorePopup()
@@ -1306,6 +1336,7 @@ export function useLiveStore(
     void openStorePopup()
   }
 
+  /** 跳转购物车页面 */
   function openCartPage() {
     closeStorePopup()
     closeGoodsPushPopup()
@@ -1315,6 +1346,7 @@ export function useLiveStore(
     })
   }
 
+  /** 跳转订单页面 */
   function openOrderPage() {
     closeStorePopup()
     closeGoodsPushPopup()
@@ -1322,10 +1354,12 @@ export function useLiveStore(
     navigateTo({ url: RouteName.Order })
   }
 
+  /** 清空商店弹窗中正在查看的商品详情数据 */
   function clearStorePopupDetailGoods() {
     storePopupDetailGoods.value = null
   }
 
+  /** 打开商品详情页：关闭推送弹窗 → 设置详情数据 → 打开商店弹窗 */
   async function openGoodsDetail(item: LiveGoodsItem) {
     const normalizedGoods = normalizeLiveGoodsItem(item)
     const productId = resolveGoodsId(normalizedGoods)
@@ -1348,10 +1382,12 @@ export function useLiveStore(
     await loadGoodsList(false)
   }
 
+  /** 商品点击事件处理入口 */
   function handleGoodsAction(item: LiveGoodsItem) {
     void openGoodsDetail(item)
   }
 
+  /** 重置所有商品相关状态：清除定时器、请求版本号、列表数据、弹窗状态 */
   function resetStoreState() {
     clearGoodsReloadTimer()
     clearRecommendHideTimer()
@@ -1389,10 +1425,12 @@ export function useLiveStore(
     goodsPushVisible.value = false
   }
 
+  /** IM: 商品排序变更 — 刷新商品列表 */
   function handleProductSortChange() {
     scheduleGoodsReload()
   }
 
+  /** IM: 推荐商品变更 — 取消推荐则清除状态，设置推荐则仅刷新推荐接口 */
   function handleRecommendProductChange(eventData?: ProductEventPayload) {
     // 从消息中提取商品数据，判断是"设置推荐"还是"取消推荐"
     const payload = eventData?.data || {}
@@ -1409,10 +1447,11 @@ export function useLiveStore(
       return
     }
 
-    // 设置推荐或无法从消息判断：从 API 重新加载
-    scheduleGoodsReload({ refreshRecommend: true })
+    // 设置推荐或无法从消息判断：仅刷新推荐接口，列表内容未变无需重载
+    scheduleGoodsReload({ refreshList: false, refreshRecommend: true })
   }
 
+  /** IM: 商品上架 — 本地同步商品+弹推送弹窗，刷新列表确保一致性 */
   function handleProductUp(eventData?: ProductEventPayload) {
     const goods = buildGoodsFromPayload(eventData?.data || {})
     if (goods) {
@@ -1423,9 +1462,10 @@ export function useLiveStore(
       }
     }
 
-    scheduleGoodsReload({ refreshRecommend: true })
+    scheduleGoodsReload()
   }
 
+  /** IM: 商品下架 — 本地移除+清除推荐+弹推送弹窗，刷新列表 */
   function handleProductDown(eventData?: ProductEventPayload) {
     const payload = eventData?.data || {}
     const productId = eventData?.productId || resolveGoodsId(mergeGoodsPayload(payload))
@@ -1451,6 +1491,7 @@ export function useLiveStore(
     scheduleGoodsReload()
   }
 
+  /** IM: 商品讲解开始 — 展示推荐卡，payload 不足时 fallback 刷新列表+推荐 */
   function handleProductExplain(eventData?: ProductEventPayload) {
     const goods = buildGoodsFromPayload(eventData?.data || {})
     if (goods) {
@@ -1461,21 +1502,25 @@ export function useLiveStore(
     scheduleGoodsReload({ refreshRecommend: true })
   }
 
+  /** IM: 商品讲解结束 — 清除推荐商品状态 */
   function handleProductExplainEnd() {
     clearRecommendGoodsState()
   }
 
+  /** IM: 小黄车开启 */
   function handleMiniCartEnabled() {
     miniCartEnabled.value = true
   }
 
+  /** IM: 小黄车关闭，关闭弹窗 */
   function handleMiniCartDisabled() {
     miniCartEnabled.value = false
     closeStorePopup()
   }
 
+  /** IM: 价格显示/售罄/热卖等属性变更 — 仅刷新商品列表 */
   function handleProductRefresh() {
-    scheduleGoodsReload({ refreshRecommend: true })
+    scheduleGoodsReload()
   }
 
   eventBus.on(ProductEvents.PRODUCT_SORT_CHANGE, handleProductSortChange)

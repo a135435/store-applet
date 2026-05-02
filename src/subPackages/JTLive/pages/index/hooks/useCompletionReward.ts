@@ -141,6 +141,8 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
    * 单独维护该标记，可避免入口在"已确认无奖励"后继续显示。
    */
   const hasResolvedRewardStatus = ref(false)
+  // silent 查询进行中标记：防止 silent 查询完成前 showRewardEntry 短暂闪现
+  const isSilentQuerying = ref(false)
   let hasReportedFirstFinish = false
   // 请求版本号：用于丢弃课程/视频切换后的旧响应，避免旧奖励状态回写到新页面
   let rewardLoadVersion = 0
@@ -314,9 +316,12 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
   )
 
   // 监听阈值/完播状态/奖励数据变化，重启倒计时
+  // ✅ 加 isTracking 前置守卫：暂停态下阻止 refreshCompletionCountdown 重启倒计时，
+  // 消除 tick 仍在运行时 effectiveMediaCompleted 翻转导致倒计时被意外重启的竞态。
   watch(
     () => [completionThreshold.value, effectiveMediaCompleted.value, hasRewardValue.value] as const,
     () => {
+      if (!isTracking.value) return
       refreshCompletionCountdown()
     },
     { immediate: true },
@@ -346,6 +351,10 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
     // 完播红包链路已代为展示当前完播奖励时，完播积分入口需整体抑制，
     // 不能再依赖 effectiveMediaCompleted 的时序结果，否则会在状态尚未追平时误亮入口。
     if (hasRewardPresentationHandled.value || suppressRewardEntryDuringHandledLoad.value) {
+      return false
+    }
+    // silent 查询进行中时抑制入口展示，防止刷新后已领取奖励的入口短暂闪现
+    if (isSilentQuerying.value) {
       return false
     }
     // 有观看进度才显示入口。
@@ -504,6 +513,7 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
     resumeRemainingSeconds = 0
     hasLoadedReward.value = false
     hasResolvedRewardStatus.value = false
+    isSilentQuerying.value = false
     hasReportedFirstFinish = false
     stopCompletionCountdown()
     completionCountdownSeconds.value = 0
@@ -574,6 +584,9 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
 
     if (!options.silent) {
       hasSilentHistoricalSyncFailed.value = false
+    } else {
+      // silent 查询进行中，抑制 showRewardEntry 闪现
+      isSilentQuerying.value = true
     }
 
     if (!allowRewardPresentation.value) {
@@ -585,6 +598,7 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
         pendingRewardPresentationHandled.value = false
         suppressRewardEntryDuringHandledLoad.value = false
       }
+      isSilentQuerying.value = false
       return {
         isTerminalState: false,
         hasRewardValue: false,
@@ -598,6 +612,7 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
         pendingRewardPresentationHandled.value = false
         suppressRewardEntryDuringHandledLoad.value = false
       }
+      isSilentQuerying.value = false
       return {
         isTerminalState: false,
         hasRewardValue: false,
@@ -626,6 +641,7 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
         pendingRewardPresentationHandled.value = false
         suppressRewardEntryDuringHandledLoad.value = false
       }
+      isSilentQuerying.value = false
       return {
         isTerminalState: false,
         hasRewardValue: false,
@@ -636,6 +652,7 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
     // 防止重复请求：已在加载中或已加载完成（非强制刷新时）
     if (isRewardLoading.value) {
       logRewardEntryDebugState('loadCompletionReward:return:isRewardLoading', { options })
+      isSilentQuerying.value = false
       return {
         isTerminalState: false,
         hasRewardValue: hasRewardValue.value,
@@ -649,6 +666,7 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
         pendingRewardPresentationHandled.value = false
       }
       suppressRewardEntryDuringHandledLoad.value = pendingRewardPresentationHandled.value
+      isSilentQuerying.value = false
       logRewardEntryDebugState('loadCompletionReward:return:hasLoadedReward', { options })
       return {
         isTerminalState: hasResolvedRewardStatus.value && !rewardErrorMessage.value,
@@ -824,6 +842,7 @@ export function useCompletionReward(options: UseCompletionRewardOptions) {
       // 仅允许最后一次请求关闭 loading，避免旧请求提前结束导致界面状态闪动
       if (requestVersion === rewardLoadVersion) {
         isRewardLoading.value = false
+        isSilentQuerying.value = false
         suppressRewardEntryDuringHandledLoad.value = pendingRewardPresentationHandled.value
         logRewardEntryDebugState('loadCompletionReward:finally', { options })
       }

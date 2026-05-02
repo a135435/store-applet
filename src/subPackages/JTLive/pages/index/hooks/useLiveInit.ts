@@ -452,6 +452,22 @@ export function useLiveInit(options: UseLiveInitOptions = {}) {
           isCourseEnded.value = true;
         }
 
+        // 非正常状态（无权限、已拉黑、被踢出等）停止播放器
+        if (!isPlayableCourseStatus(prefetchedStatus) || isCourseEnded.value) {
+          console.log('[useLiveInit] 页面恢复：状态异常，停止播放器', {
+            prefetchedStatus,
+            isCourseEnded: isCourseEnded.value,
+            isAlreadyEnded: isCourseAlreadyEnded(),
+          });
+          if (playerBridge) {
+            playerBridge.stop().catch((e) => {
+              console.warn('[useLiveInit] 页面恢复：停止播放器失败:', e);
+            });
+          }
+          stopRoomTimers();
+          return { prefetchedStatus, courseEnded: isCourseEnded.value };
+        }
+
         // 如果刷新后发现回放地址已就绪，触发回放切换逻辑
         // (switchToLivePlayback 内部已自带防重入和播放器重建逻辑)
         if (liveCourseDetailReactive.hasLivePlayback === 1 && liveCourseDetailReactive.livePlaybackUrl) {
@@ -469,7 +485,8 @@ export function useLiveInit(options: UseLiveInitOptions = {}) {
     // playerStore 仍为 PAUSED，导致 Orchestrator 三阶段门禁阻断恢复。
     if (playerStore.playState === PlayerStatus.PAUSED
       && isPlayableCourseStatus(courseStatus.value)
-      && !isCourseEnded.value) {
+      && !isCourseEnded.value
+      && !isCourseAlreadyEnded()) {
       playerStore.updatePlayState(PlayerStatus.PLAYING);
       console.log('[useLiveInit] 恢复前预同步播放器状态（PAUSED → PLAYING）');
     }
@@ -657,6 +674,16 @@ export function useLiveInit(options: UseLiveInitOptions = {}) {
         throw new Error('未获取到直播播放地址');
       }
 
+      // ==================== 统一课程结束拦截 ====================
+      // 所有 playType 分支在策略分发前统一检查课程是否已自然结束，
+      // 避免播放器初始化后播放已结束的流
+      if (isCourseAlreadyEnded()) {
+        console.log('[useLiveInit] 课程已结束，跳过播放器初始化', { initAttemptId, playType: detail.playType });
+        markCourseEnded();
+        initStatus.value = 'success';
+        return info;
+      }
+
       // ==================== 策略分发（仅 success 状态） ====================
       // 观看会话仅在 success 状态下初始化，非播放状态不启动进度追踪和上报
       setupWatchSession(detail, liveRoomConfigReactive);
@@ -671,13 +698,6 @@ export function useLiveInit(options: UseLiveInitOptions = {}) {
         console.log('[useLiveInit] 初始化策略：直播回放', { initAttemptId, ...getInitDebugMeta() });
         await Promise.race([initLivePlayback(detail), initTimeout])
       } else if (detail.playType === 1) {
-        // 真直播：检查课程是否已自然结束（无回放可切时直接走结束态）
-        if (!liveSystemVarReactive.allowAnswerAfterPlayEndTime && isCourseAlreadyEnded()) {
-          markCourseEnded();
-          initStatus.value = 'success';
-          return info;
-        }
-
         console.log('[useLiveInit] 初始化策略：真实直播', { initAttemptId, ...getInitDebugMeta() });
         await Promise.race([initLiveStream(detail), initTimeout])
       } else if (detail.playType === 0) {
@@ -982,7 +1002,13 @@ export function useLiveInit(options: UseLiveInitOptions = {}) {
     isCourseEnded.value = true;
     businessMessage.value = '直播已结束';
     stopCourseEndTimer();
-    // stopOnlineCountPolling()
+
+    // 课程已结束且无回放可切，停止播放器防止继续播放已结束的流
+    if (playerBridge) {
+      playerBridge.stop().catch((e) => {
+        console.warn('[useLiveInit] markCourseEnded 停止播放器失败:', e);
+      });
+    }
     handleProgressPause();
   }
 
