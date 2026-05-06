@@ -106,9 +106,7 @@ mp4 回放播放器组件，负责小程序 `video + mp4` 的独立承载。
 
 答题奖励弹窗，展示答题获得的奖励。
 
-### 5.2 CompletionRewardPopup (`components/reward/CompletionRewardPopup/index.vue`)
-
-完播奖励弹窗，展示完播获得的奖励。
+> 注：完播奖励弹窗(CompletionRewardPopup)功能已合并到 `RedPacketPopup` 组件。
 
 ## 6. 答题组件
 

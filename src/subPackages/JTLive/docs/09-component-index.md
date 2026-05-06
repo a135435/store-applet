@@ -193,9 +193,7 @@
 
 - **AnswerRewardPopup** - 答题奖励弹窗
   - 路径：`components/reward/AnswerRewardPopup/index.vue`
-
-- **CompletionRewardPopup** - 完成奖励弹窗
-  - 路径：`components/reward/CompletionRewardPopup/index.vue`
+  - 注：完播奖励弹窗功能已合并到 `components/marketing/RedPacketPopup`
 
 ---
 

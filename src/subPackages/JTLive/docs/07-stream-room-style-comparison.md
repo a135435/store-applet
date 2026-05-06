@@ -155,7 +155,7 @@ JTLive：
 
 - 红包：`RedPacketPopup`
 - 积分：`PointsNotice`
-- 完播奖励：`CompletionRewardPopup`
+- 完播奖励：`RedPacketPopup`（已合并原 CompletionRewardPopup 功能）
 
 结论：
 

@@ -69,6 +69,7 @@ interface UseLivePointsNoticeOptions {
   allowRewardPresentation: Ref<boolean>
   rewardData: Ref<CompletionRewardData>
   hasLoadedReward: Ref<boolean>
+  enableRewardDataAutoNotice?: boolean
   blocked: Ref<boolean>
   liveCourseDetailReactive: JTLiveCourseDetail
   showState?: Ref<boolean>
@@ -133,6 +134,7 @@ export function useLivePointsNotice(options: UseLivePointsNoticeOptions) {
     allowRewardPresentation,
     rewardData,
     hasLoadedReward,
+    enableRewardDataAutoNotice = true,
     blocked,
     liveCourseDetailReactive,
     showState,
@@ -361,6 +363,10 @@ export function useLivePointsNotice(options: UseLivePointsNoticeOptions) {
       rewardData.value.continuousCompletionDay,
     ] as const),
     ([allowPresentation, loaded, scopeKey]) => {
+      if (!enableRewardDataAutoNotice) {
+        return
+      }
+
       if (!allowPresentation || !loaded || !scopeKey) {
         return
       }

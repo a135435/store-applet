@@ -60,27 +60,14 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
   const hasPlaybackWarmupPassed = ref(false)
   const rewardPresentationUnlocked = ref(false)
 
-  const isTrueLiveRewardScene = computed(() => {
-    return liveCourseDetailReactive.playType === 1
-      && liveCourseDetailReactive.hasLivePlayback !== 1
-  })
-  const rewardWatchBaselineSeconds = ref(0)
-
   const allowRewardPresentation = computed(() => {
-    return !isTrueLiveRewardScene.value || rewardPresentationUnlocked.value
-  })
-  const rewardWatchSeconds = computed(() => {
-    if (!isTrueLiveRewardScene.value) {
-      return watchedSeconds.value
-    }
-    return Math.max(0, Number(watchedSeconds.value || 0) - rewardWatchBaselineSeconds.value)
+    return liveCourseDetailReactive.playType !== 1 || rewardPresentationUnlocked.value
   })
 
   watch(
     () => [liveCourseDetailReactive.id, liveCourseDetailReactive.playType, liveCourseDetailReactive.hasLivePlayback] as const,
     () => {
-      rewardPresentationUnlocked.value = !isTrueLiveRewardScene.value
-      rewardWatchBaselineSeconds.value = 0
+      rewardPresentationUnlocked.value = liveCourseDetailReactive.playType !== 1
     },
     { immediate: true },
   )
@@ -88,9 +75,8 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
   watch(
     () => isTracking.value,
     (tracking) => {
-      if (!tracking || !isTrueLiveRewardScene.value || rewardPresentationUnlocked.value) return
+      if (!tracking || liveCourseDetailReactive.playType !== 1 || rewardPresentationUnlocked.value) return
       rewardPresentationUnlocked.value = true
-      rewardWatchBaselineSeconds.value = Number(watchedSeconds.value || 0)
     },
     { immediate: true },
   )
@@ -134,7 +120,7 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
   // ─── 双轨道 + 协调器 ───
   const rewardTracks = useRewardTracks({
     allowRewardPresentation,
-    watchedSeconds: rewardWatchSeconds,
+    watchedSeconds,
     isTracking,
     liveSystemVarReactive,
     liveRoomConfigReactive,
@@ -179,8 +165,6 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
   )
 
   // ─── 积分通知 ───
-  let markRewardAsPresented: (() => void) | null = null
-
   const pointsNoticeBlocked = computed(() => {
     return liveStore.showStorePopup.value
       || liveCoupon.showCouponPopup.value
@@ -199,20 +183,11 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     allowRewardPresentation,
     rewardData: rewardTracks.completionRewardData,
     hasLoadedReward: rewardTracks.hasLoadedCompletionReward,
+    enableRewardDataAutoNotice: false,
     blocked: pointsNoticeBlocked,
     liveCourseDetailReactive,
     showState: showPointsNoticeBridge,
   })
-
-  markRewardAsPresented = livePointsNotice.markRewardAsPresented
-
-  // 完播奖励弹窗展示时抑制积分通知重复弹窗
-  watch(
-    () => rewardTracks.hasLoadedCompletionReward.value,
-    (loaded) => {
-      if (loaded && markRewardAsPresented) markRewardAsPresented()
-    },
-  )
 
   // ─── 抽奖 ───
   const lotteryPopupBlocked = computed(() => {
@@ -392,15 +367,11 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
   async function resumeRewardActivities(options?: { reason?: string }) {
     const reason = options?.reason || ''
     await rewardTracks.resumeActivity(reason)
+    if (false) { // legacy outer anchor compensation removed
+
 
     // 锚点补偿：remaining 在 [0, 5] 区间也需要补偿（移除 > 0 过滤）
-    const ANCHOR_THRESHOLD = 5
-    const rpRemain = rewardTracks.redPacketRemainingSeconds.value
-    const ptRemain = rewardTracks.pointsRemainingSeconds.value
-    const needsAnchor = (rpRemain >= 0 && rpRemain <= ANCHOR_THRESHOLD && rewardTracks.hasPendingMoneyReward.value)
-      || (ptRemain >= 0 && ptRemain <= ANCHOR_THRESHOLD && rewardTracks.hasPendingPointReward.value)
 
-    if (needsAnchor) {
       console.log('[resumeRewardActivities] 锚点补偿：距最近奖励 ≤5s，强制上报进度')
       try { await flushWatchProgress() } catch (err) { console.warn('[resumeRewardActivities] 锚点补偿上报失败:', err) }
     }

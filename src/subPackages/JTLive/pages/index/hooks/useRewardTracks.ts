@@ -370,10 +370,10 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
         ? currentRedPacketItem.value?.key
         : currentPointsItem.value?.key
       if (key && !dataLayer.isPresented(key)) {
-        dataLayer.markPresented(key)
-        globalTimerRegistry.setTimeout(
+        nextTimerId = nextTimerId || globalTimerRegistry.setTimeout(
           TimerNamespace.ROOM,
           () => {
+            nextTimerId = null
             if (!rewardPopupBlocked.value && !isClaimInProgress) {
               void tryClaimAndShowPopup(trackType)
             }

@@ -182,7 +182,6 @@
 | `components/popup/JPopupNotice/type.ts` | 旧版业务状态弹层类型 |
 | `components/popup/JPopupNoticeNew/index.vue` | 新版业务状态弹层 |
 | `components/reward/AnswerRewardPopup/index.vue` | 答题奖励弹层 |
-| `components/reward/CompletionRewardPopup/index.vue` | 完播奖励弹层 |
 | `components/room/DescPopup/index.vue` | 课程介绍弹层 |
 | `components/room/LiveRoomContent/index.vue` | 直播主舞台内容组件，承载播放器、评论区、功能入口和业务弹层 |
 | `components/store/GoodsPushPopup/index.vue` | 商品上架 / 下架推送浮层 |
