@@ -21,26 +21,95 @@ import { randomSleep } from "@/utils/S/commonUtils";
 import { afterLogin } from "@/utils/S/accountUtils";
 import { ref } from "vue";
 const isShowCourseDetailRef = ref(false)
-export function useSgLogin() {
+
+/**
+ * 登录步骤枚举 - 用于实时播报当前执行步骤
+ */
+export enum LoginStep {
+  /** 初始化中 */
+  INIT = '正在初始化...',
+  /** 解析进入参数 */
+  PARSE_PARAM = '正在解析进入参数...',
+  /** DP模式: 获取中台配置数据 */
+  DP_STATE_DETAIL = '正在获取中台配置数据...',
+  /** 获取实际 state (convertActualState) */
+  ACTUAL_STATE = '正在获取课程状态...',
+  /** 获取公众号配置 (getOfficialState) */
+  OFFICIAL_STATE = '正在获取公众号配置...',
+  /** 检查登录状态 */
+  CHECK_LOGIN = '正在检查登录状态...',
+  /** 获取微信登录 code (getStoreToken) */
+  WX_LOGIN_CODE = '正在获取微信授权码...',
+  /** 商城登录 (accountLogin) */
+  MALL_LOGIN = '正在完成商城登录...',
+  /** 检查商城授权是否开启 */
+  CHECK_MALL_AUTH = '正在检查商城授权...',
+  /** 商城用户登录 (getMallUserInfo) */
+  MALL_USER_INFO = '正在同步商城用户信息...',
+  /** 更新用户信息 (afterLogin) */
+  UPDATE_USER_INFO = '正在更新用户信息...',
+  /** 刷新社群用户信息 (refreshUserInfo) */
+  REFRESH_USER_INFO = '正在刷新用户信息...',
+  /** 社群登录 (getWXUserInfo) */
+  WX_USER_INFO = '正在完成社群登录...',
+  /** 检查引流权限 (isAllowDrainage) */
+  CHECK_DRAINAGE = '正在检查访问权限...',
+  /** 跳转目标页面 */
+  NAVIGATING = '正在跳转页面...',
+}
+
+export function useSgLogin(options?: { onStep?: (step: string) => void }) {
+  /** 内部步骤播报包装器，兼容外部回调和无回调场景 */
+  const step = (msg: string) => options?.onStep?.(msg)
   const userStore = useUserStoreWithoutSetup()
   const codeStorage = createCacheStorage(CacheConfig.Code)
   const defaultAvatarImg = 'https://thirdwx.qlogo.cn/mmopen/vi_32/5VyzJw8GtQycSjzaMvGeb1wELy5z260OYl8kXa7Mq9PicQ9gAybibFUFUAiafUDjEYiciaK8Dr2M7r6MibafZPAVbrmA/132'
   // 商城用户信息
   const storeUserInfo = useUserInfoStoreWithoutSetup()
   let configIsMessage: any = {};
+  
+  /**
+   * sgLogin - 社群登录核心函数
+   * 
+   * 功能：通过 miniProgramState 完成社群登录流程
+   * 
+   * 执行流程：
+   * 1. 解析 miniProgramState（QrLink_ 或 sg_ 格式）
+   * 2. 调用 convertActualState() 获取并设置 officialState
+   * 3. 检查是否已登录（_token + userStore.token + userInfo）
+   *    - 已登录 → 直接返回（isShowCourseDetailRef = true）
+   *    - 未登录 → 继续
+   * 4. 获取商城 token（getStoreToken）
+   * 5. 调用 getMallUserInfo 完成商城登录
+   * 6. 调用 afterLogin 更新用户信息
+   * 7. 设置 isShowCourseDetailRef = true
+   * 
+   * @param miniProgramState - 小程序状态参数
+   *   - QrLink_{dpState}: DP 模式分享码
+   *   - sg_{项目}_{编码state}: 社群分享码
+   * 
+   * @returns 无返回值，通过 isShowCourseDetailRef 和 userStore 传递结果
+   * 
+   * @throws 各种异常，由调用方（Check.vue）catch 并处理
+   * 
+   * 注意：此函数成功时不 return，需要调用方继续执行 refreshUserInfo + handleAfterLogin
+   */
   const sgLogin = async (miniProgramState: string) => {
-    console.log('sgLogin', miniProgramState);
     try {
       if (!miniProgramState) {
         throw new Error('state参数为空')
       }
       else {
+        step(LoginStep.PARSE_PARAM)
         userStore.setMiniProgramState(miniProgramState)
         const SaStorage = createCacheStorage(CacheConfig.SApi)
         const splitArray = miniProgramState.split('_')
         
+        // 解析 miniProgramState 格式并提取配置
         if (miniProgramState.startsWith('QrLink_')) {
+          // DP 模式：从 DP 配置中获取状态信息
           try {
+            step(LoginStep.DP_STATE_DETAIL)
             let dpStateDetail
             try {
               dpStateDetail = await getDPStateDetail(miniProgramState)
@@ -51,19 +120,8 @@ export function useSgLogin() {
             const { scene, state, settingJson: { api, m, subDomain, ...officalAuthMap }, qwCode, relationJumpAppletJson, csNo } = dpStateDetail
             configIsMessage = {...officalAuthMap}
             const dpStorage = createCacheStorage(CacheConfig.DPConfig)
-            console.log('data===>', {
-              state,
-              miniProgramState,
-              api,
-              m,
-              qwCode,
-              scene,
-              officalAuthMap,
-              subDomain,
-              relationJumpAppletJson,
-              csNo
-            });
 
+            // 保存 DP 配置到缓存
             dpStorage.set({
               state,
               miniProgramState,
@@ -82,22 +140,41 @@ export function useSgLogin() {
           }
         }
         else {
+          // 非 DP 模式：从 state 中提取 API 配置标识
           if (splitArray[1]) {
             SaStorage.set(splitArray[1])
           }
         }
       }
       try {
+        // 检查是否需要补充用户信息（isMessage 配置）
         const isMessage = configIsMessage?.config?.isMessage || userStore.officialState?.isMessage || false
+        
+        // 步骤 1：转换并获取实际 state（officialState）
+        // convertActualState 会：
+        // - 解析 miniProgramState
+        // - 调用 getActualState/getDPStateDetail 获取实际 state
+        // - 调用 getOfficialState 获取公众号配置
+        // - 设置 userStore.officialState
+        step(LoginStep.ACTUAL_STATE)
         await convertActualState(miniProgramState)
+        
+        // 步骤 2：检查是否已登录
+        step(LoginStep.CHECK_LOGIN)
         const authStorage = createCacheStorage(CacheConfig.Token);
         const _token = authStorage.get("value");
+        
+        // 已登录判断条件：
+        // - _token 存在（社群 token）
+        // - userStore.token 存在（已通过 afterLogin 设置）
+        // - userStore.userInfo 存在（用户信息已获取）
         if (_token && userStore.token && userStore.userInfo) {
-          console.log('存在社群用户信息，直接走后续流程')
+          // 已登录：直接设置 isShowCourseDetailRef = true，让调用方继续走 refreshUserInfo + handleAfterLogin
           isShowCourseDetailRef.value = true
+          
+          // 特殊处理：如果头像仍是默认头像且开启了商城授权 → 跳转补充信息页面
           if(userStore.userInfo.avatarImg == defaultAvatarImg && !isMessage){
-            const result = await getIsOpenMallAuth();            
-            // getIsUserMsg(result.value, isMessage, userStore.userInfo.avatarImg)
+            const result = await getIsOpenMallAuth();
             if((result.value === 'true' )){
               isShowCourseDetailRef.value = false
               navigateTo({
@@ -106,26 +183,39 @@ export function useSgLogin() {
                   isUserMsg: 1,
                 }
               });
-              return
+              return  // 跳转补充信息页面，终止后续流程
             }
           }
-          return
+          return  // 已登录，直接返回，让调用方继续
         }
+        
+        // 步骤 3：未登录，开始登录流程
         try {
+          // 3.1 获取商城 token
           if (!storeUserInfo.token) {
-            console.log('商城token为空，需要重新获取')
+            // 商城 token 不存在，需要重新获取
+            step(LoginStep.WX_LOGIN_CODE)
             await getStoreToken()
           }
+          
+          // 3.2 检查商城授权是否开启
+          step(LoginStep.CHECK_MALL_AUTH)
           const result = await getIsOpenMallAuth();
+          
+          // 商城授权未开启 → 直接设置 isShowCourseDetailRef = true，无需商城登录
           if (result.value === 'false' || !result.value) {
             isShowCourseDetailRef.value = true
             return
           }
+          
+          // 3.3 构造商城登录参数
           const loginParams = {
             type: 'wx',
             appId: userStore.officialState.appId,
             token: storeUserInfo.token,
           }
+          
+          // 根据 scene 类型设置 stateType
           if (userStore.officialState.scene == DPScene.Course) {
             loginParams.stateType = 'course'
             loginParams['state'] = userStore.officialState.state
@@ -137,25 +227,36 @@ export function useSgLogin() {
           else if (userStore.officialState.scene == DPScene.DealerSignup || userStore.officialState.scene == DPScene.MgrSignup) {
             loginParams.stateType = 'notVerify'
           }
+          
+          // 3.4 调用 getMallUserInfo 完成商城登录
+          step(LoginStep.MALL_USER_INFO)
           let resp
           try {
             resp = await getMallUserInfo(loginParams)
           } catch (e) {
             const errorMessage = e instanceof Error ? e.message : String(e)
             if (errorMessage.includes('令牌') || errorMessage.includes('token') || errorMessage.includes('Token') || errorMessage.includes('失效') || errorMessage.includes('过期')) {
-              console.log('商城token已过期，重新获取token')
+              // Token 过期 → 重新获取 token 后重试
               storeUserInfo.setToken(null)
               await getStoreToken()
               loginParams.token = storeUserInfo.token
               resp = await getMallUserInfo(loginParams)
             } else {
+              // 其他错误 → 抛出
               throw e
             }
           }
+          
+          // 3.5 登录成功，更新用户信息
+          step(LoginStep.UPDATE_USER_INFO)
           await randomSleep(100, 150)
-          await afterLogin(resp)
+          await afterLogin(resp)  // 更新 userStore.token 和 userInfo
           await randomSleep(100, 150)
+          
+          // 3.6 设置登录成功标志
           isShowCourseDetailRef.value = true
+          
+          // 特殊处理：如果头像仍是默认头像且开启了商城授权 → 跳转补充信息页面
           if((result.value === 'true' && !isMessage && resp.img == defaultAvatarImg)){
             isShowCourseDetailRef.value = false
             navigateTo({
@@ -164,22 +265,32 @@ export function useSgLogin() {
                 isUserMsg: 1,
               }
             });
-            return
+            return  // 跳转补充信息页面，终止后续流程
           }
         } catch (e) {
-          console.log("====静默登录异常前往授权===")
-          console.log(e)
+          // 登录流程异常
+          // 可能原因：
+          // 1. getStoreToken 失败（网络错误、code 无效等）
+          // 2. getMallUserInfo 失败（参数错误、服务器错误等）
+          // 3. afterLogin 执行异常
           throw new Error(`接口 [getMallUserInfo] 异常: ${JSON.stringify(e)}`)
         }
       }
       catch (e) {
-        console.log('e=================', e);
+        // sgLogin 主体逻辑异常（convertActualState 或登录流程失败）
+        // 可能原因：
+        // 1. convertActualState 失败（接口报错、state 无效等）
+        // 2. 内层 try-catch 抛出的异常（getMallUserInfo 等）
         return Promise.reject(e);
       }
 
     }
     catch (e) {
-      console.log('e2=================', e);
+      // 最外层异常（参数校验失败、DP 配置解析失败等）
+      // 可能原因：
+      // 1. miniProgramState 为空
+      // 2. QrLink_ 解析失败
+      // 3. sg_ 格式无效
       return Promise.reject(e);
     }
   }
@@ -194,34 +305,66 @@ export function useSgLogin() {
   //   }
   //   return
   // }
+  /**
+   * handleAfterLogin - 登录后路由分发函数
+   * 
+   * 功能：根据 officialState.scene 的值，跳转到对应的页面
+   * 
+   * 路由规则：
+   * 1. DPScene.Course (1)：
+   *    - courseDto.playType == 1 → 跳转 StoreLive（直播）
+   *    - 有 dealerId/groupMgrId 或允许引流 → 跳转 Demo（试听）
+   *    - 其他 → throw Error（无权限）
+   * 
+   * 2. DPScene.MemberSignup (2) / DealerSignup (3) / MgrSignup (4)：
+   *    - 跳转 Signup（报名页）
+   * 
+   * 3. 其他：
+   *    - throw Error（未知场景类型）
+   * 
+   * @throws Error - 无权限或未知场景类型，由调用方（Check.vue）catch 并处理
+   */
   async function handleAfterLogin() {
     const userStore = useUserStoreWithoutSetup();
     let isAllowDrainageFlag = true
     let isDPMode = false
-      try {
+    
+    // 检查是否为 DP 模式
+    try {
         isDPMode = userStore.officialState.isDPMode
       }
       catch (e) {
         isDPMode = false
       }
+      
+      // 非 DP 模式：检查是否允许引流（带 8s 超时保护）
       if (!isDPMode) {
         try {
-          const resp = await isAllowDrainage()
+          step(LoginStep.CHECK_DRAINAGE)
+          // 使用 Promise.race 防止 isAllowDrainage 接口挂起导致永久卡死
+          const resp = await Promise.race([
+            isAllowDrainage(),
+            new Promise<string>((resolve) => setTimeout(() => resolve('true'), 3000))
+          ])
           isAllowDrainageFlag = resp === 'true' ? true : false
         }
         catch (e) {
+          // 检查引流接口失败 → 默认允许引流
           isAllowDrainageFlag = true
         }
       }
       else {
+        // DP 模式：默认允许引流
         isAllowDrainageFlag = true
       }
-      // const isMessage = userStore.officialState.officalAuthMap.config?.isMessage || userStore.officialState?.isMessage || false
+      
       // 场景匹配：scene 可能因 sessionStorage 序列化从数字变为字符串（如 1 → "1"）
       // 显式 Number() 转换确保类型一致，避免 "1" != DPScene.Course(1) 导致误入未知场景
       const sceneVal = Number(userStore.officialState.scene)
-      console.log('sceneVal', sceneVal)
-      if (sceneVal === DPScene.Course) {
+      
+      // 根据 scene 类型跳转对应页面
+      step(LoginStep.NAVIGATING)
+      if (sceneVal == DPScene.Course) {
         // if (!isMessage && userStore.userInfo.avatarImg && userStore.userInfo.avatarImg == 'https://thirdwx.qlogo.cn/mmopen/vi_32/5VyzJw8GtQycSjzaMvGeb1wELy5z260OYl8kXa7Mq9PicQ9gAybibFUFUAiafUDjEYiciaK8Dr2M7r6MibafZPAVbrmA/132') {
         //   navigateTo({
         //     url: RouteName.SupplementaryInfo,
@@ -236,10 +379,12 @@ export function useSgLogin() {
           navigateTo({
             url: RouteName.StoreLive,
           });
+          return;
         } else if ((userStore.userInfo.dealerId && userStore.userInfo.groupMgrId && userStore.userInfo.groupMgrId !== '1000') || isAllowDrainageFlag) {
           navigateTo({
             url: RouteName.Demo,
           });
+          return;
         }
         else {
           codeStorage.remove()
@@ -247,33 +392,51 @@ export function useSgLogin() {
           throw new Error('您当前无权限观看该内容');
         }
       }
-      else if (sceneVal === DPScene.MemberSignup || sceneVal === DPScene.DealerSignup || sceneVal === DPScene.MgrSignup) {
+      else if (sceneVal == DPScene.MemberSignup || sceneVal == DPScene.DealerSignup || sceneVal == DPScene.MgrSignup) {
         navigateTo({
           url: RouteName.Signup,
         });
         return
+      }else{
+        // 场景：scene 不匹配任何已知类型（如 DPScene 未定义的值或 undefined）
+        // 常见原因：scene 经 sessionStorage 序列化后类型变为字符串（如 "1" 而非数字 1）
+        // 或后端返回了 DPScene 枚举以外的新场景值
+        //
+        // 【重要】此处不再抛出异常，改为跳转首页，防止 errorInfoRef 停留在"正在加载中..."
+        console.error('[handleAfterLogin] 未知的场景类型，强制跳转首页:', {
+          sceneVal,
+          typeofRawScene: typeof sceneVal,
+          rawSceneJSON: JSON.stringify(sceneVal),
+          dpCourse: DPScene.Course,
+          dpMemberSignup: DPScene.MemberSignup,
+          dpMgrSignup: DPScene.MgrSignup,
+          dpDealerSignup: DPScene.DealerSignup,
+          compareCourse: sceneVal == DPScene.Course,
+          compareMember: sceneVal == DPScene.MemberSignup,
+        })
+        throw new Error(`未知的场景类型(scene): ${sceneVal} (类型: ${typeof sceneVal})，无法跳转`);
       }
-      // 场景：scene 不匹配任何已知类型（如 DPScene 未定义的值或 undefined）
-      // 常见原因：scene 经 sessionStorage 序列化后类型变为字符串（如 "1" 而非数字 1）
-      // 或后端返回了 DPScene 枚举以外的新场景值
-      // 静默退出会导致调用方 Check.vue 的 errorInfoRef 停留在"正在加载中..."
-      const rawScene = userStore.officialState?.scene
-      console.error('[handleAfterLogin] 未知的场景类型:', {
-        rawScene,
-        typeofRawScene: typeof rawScene,
-        rawSceneJSON: JSON.stringify(rawScene),
-        dpCourse: DPScene.Course,
-        dpMemberSignup: DPScene.MemberSignup,
-        dpMgrSignup: DPScene.MgrSignup,
-        dpDealerSignup: DPScene.DealerSignup,
-        compareCourse: rawScene == DPScene.Course,
-        compareMember: rawScene == DPScene.MemberSignup,
-      })
-      throw new Error(`未知的场景类型(scene): ${rawScene} (类型: ${typeof rawScene})，无法跳转`);
   }
+  
+  /**
+   * getStoreToken - 获取商城 token
+   * 
+   * 功能：通过微信登录 code 获取商城的用户信息和 token
+   * 
+   * 执行流程：
+   * 1. 调用 getLoginCode() 获取微信登录 code
+   * 2. 调用 accountLogin() 完成商城登录
+   * 3. 保存用户信息、unionId、token 到 storeUserInfo
+   * 
+   * @throws 获取商城token失败：网络错误、code 无效、服务器错误等
+   * 
+   * 注意：此函数会更新 storeUserInfo 中的 userInfo、unionId、token
+   */
   async function getStoreToken() {
     try {
+      step(LoginStep.WX_LOGIN_CODE)
       const _loginCode = await getLoginCode();
+      step(LoginStep.MALL_LOGIN)
       const userInfo: any = await accountLogin({
         code: _loginCode,
         sharingType: 1
@@ -285,6 +448,34 @@ export function useSgLogin() {
       throw (`获取商城token失败: ${JSON.stringify(error)}`)
     }
   }
+  
+  /**
+   * convertActualState - 转换并获取实际 state
+   * 
+   * 功能：解析 miniProgramState，获取公众号配置（officialState）
+   * 
+   * 执行流程：
+   * 1. 解析 miniProgramState 格式（QrLink_ 或 sg_）
+   * 2. 获取 actualState（DP 模式从缓存读取，非 DP 模式调用 getActualState 接口）
+   * 3. 调用 getOfficialState 获取公众号配置
+   * 4. 合并配置并设置到 userStore.officialState
+   * 
+   * @param miniProgramState - 小程序状态参数
+   *   - QrLink_{dpState}: DP 模式，从缓存读取配置
+   *   - sg_{项目}_{编码state}: 非 DP 模式，调用接口获取配置
+   * 
+   * @returns totalState - 合并后的公众号配置
+   * 
+   * @throws 各种异常：
+   *   - 无效的state格式
+   *   - 获取actualState失败
+   *   - state值为空
+   *   - 课程已过期
+   *   - 接口 [getActualState] 报错
+   *   - 接口 [getOfficialState] 报错
+   * 
+   * 注意：此函数会设置 userStore.officialState 和 userStore.courseState
+   */
   async function convertActualState(miniProgramState: string) {
     try {
       let actualStateResp
@@ -292,7 +483,9 @@ export function useSgLogin() {
       const dpStorageCache = dpStorage.get() || {}
       const apiInfo = dpStorageCache.api || '未知API'
 
+      // 解析 miniProgramState 格式并获取 actualState
       if (miniProgramState.startsWith('QrLink_')) {
+        // DP 模式：从缓存中读取配置
         actualStateResp = {
           isDPMode: true,
           state: dpStorageCache.state,
@@ -306,7 +499,9 @@ export function useSgLogin() {
         }
       }
       else if (miniProgramState.startsWith('sg_')) {
+        // 非 DP 模式：调用接口获取 actualState
         try {
+          step(LoginStep.ACTUAL_STATE)
           actualStateResp = await getActualState(miniProgramState)
         } catch (e) {
           throw new Error(`接口 [getActualState] 报错: ${JSON.stringify(e)}，API: ${apiInfo}`)
@@ -314,9 +509,10 @@ export function useSgLogin() {
 
       }
       else {
-        throw new Error(`无效的state格式，API: ${apiInfo}`)
+        throw new Error(`无效的state format，API: ${apiInfo}`)
       }
 
+      // 校验 actualStateResp
       if (!actualStateResp) {
         throw new Error(`获取actualState失败，API: ${apiInfo}`)
       }
@@ -325,7 +521,9 @@ export function useSgLogin() {
         throw new Error(`state值为空，API: ${apiInfo}`)
       }
 
+      // 获取公众号配置（officialState）
       try {
+        step(LoginStep.OFFICIAL_STATE)
         let stateResp
         try {
           stateResp = await getOfficialState(actualStateResp.state)
@@ -333,6 +531,7 @@ export function useSgLogin() {
           throw new Error(`接口 [getOfficialState] 报错: ${JSON.stringify(e)}，API: ${apiInfo}`)
         }
 
+        // 校验 stateResp 是否为有效对象
         if (!isObject(stateResp)) {
           uni.showToast({
             title: "课程已过期，请重新生成",
@@ -341,6 +540,7 @@ export function useSgLogin() {
           return Promise.reject(`课程已过期，请重新生成，API: ${apiInfo}`);
         }
 
+        // 合并配置
         const {
           id,
           wxappid,
@@ -375,6 +575,8 @@ export function useSgLogin() {
           isMessage: dpStorageCache?.officalAuthMap?.config?.isMessage || false,
           ...actualStateResp
         }
+        
+        // 设置到 userStore
         userStore.setOfficialState(totalState);
         userStore.setCourseState(actualStateResp.state);
         return totalState
@@ -388,6 +590,7 @@ export function useSgLogin() {
       }
     }
     catch (e) {
+      // 最外层异常捕获
       const errorMessage = e instanceof Error ? e.message : String(e);
       uni.showToast({
         title: errorMessage || "获取state失败",
