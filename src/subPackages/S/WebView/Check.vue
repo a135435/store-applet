@@ -11,8 +11,9 @@
 </template>
 <script setup lang="ts">
 import { useUserStoreWithoutSetup } from "@/stores/S/user";
-import { CacheConfig } from "@/utils/S/cache/config";
+import { CacheConfig as SCacheConfig } from "@/utils/S/cache/config";
 import { createCacheStorage } from "@/utils/S/cache/storage";
+import { CacheConfig as MallCacheConfig } from "@/utils/cache/config";
 import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
 import {navigateBack, navigateTo, switchTab} from "@/routes/utils/navigateUtils";
 import { RouteName } from "@/routes/enums/routeNameEnum";
@@ -43,10 +44,11 @@ const userStore = useUserStoreWithoutSetup()
 // 商城用户信息
 const storeUserInfo = useUserInfoStoreWithoutSetup()
 // const { changeOpenLoginDialogShow } = useOpenLoginDialog()
-const codeStorage = createCacheStorage(CacheConfig.Code)
+const codeStorage = createCacheStorage(SCacheConfig.Code)
 
 onLoad(async (options) => {
     console.log(options,'options=====')
+    try { // 顶层 try/catch 兜底：防止未捕获的同步异常导致 errorInfoRef 永远停留在"正在加载中..."
     if (options.state) {
         try{
             await sgLogin(options.state);
@@ -78,7 +80,7 @@ onLoad(async (options) => {
 
     // changeOpenLoginDialogShow(false)
 
-    const authStorage = createCacheStorage(CacheConfig.Token);
+    const authStorage = createCacheStorage(SCacheConfig.Token);
     const _token = authStorage.get("value");
     const _wxappid = authStorage.get("wxappId");
 
@@ -143,11 +145,18 @@ onLoad(async (options) => {
                   await switchTab({
                     url: RouteName.User,
                   });
+                  // 场景：refreshUserInfo 异常后重试 sgLogin 成功且已 switchTab
+                  // 如果 switchTab 未生效（如页面配置问题），下方兜底会捕获
+                  return
                 }else{
                   await handleAfterLogin()
+                  // 场景：refreshUserInfo 异常后重试 sgLogin + handleAfterLogin 均成功
+                  // handleAfterLogin 内部应已 navigateTo，若未跳转则可能是静默成功
+                  return
                 }
               }
               catch(e){
+                // 场景：refreshUserInfo 失败清除 token 后，重试 sgLogin 或 handleAfterLogin 抛异常
                 errorInfoRef.value = `${e}`;
               }
             }
@@ -252,15 +261,57 @@ onLoad(async (options) => {
                   await switchTab({
                     url: RouteName.User,
                   });
+                  // 场景：无 code 无 token，通过 sgLogin 完成登录后 switchTab
+                  return
                 }else{
                   await handleAfterLogin()
+                  // 场景：无 code 无 token，sgLogin + handleAfterLogin 均成功
+                  // handleAfterLogin 内部应已 navigateTo
+                  return
                 }
               }
               catch(e){
+                // 场景：无 code 无 token 路径下 sgLogin 或 handleAfterLogin 抛异常
                 errorInfoRef.value = `${e}`;
               }
             }
         }
+    }
+    // 常见原因：handleAfterLogin 内部 navigateTo 目标页面不存在/路由未配置
+    // 或 sgLogin 成功后二次流程（refreshUserInfo/handleAfterLogin）正常结束但无跳转
+    if (errorInfoRef.value === '正在加载中...') {
+      // 清除社群用户信息及登录链条缓存
+      userStore.clearLoginStatus()
+      // 清除社群 additional 缓存（officialState/courseState/miniProgramState）
+      const officialStateStorage = createCacheStorage(SCacheConfig.State)
+      const courseStateStorage = createCacheStorage(SCacheConfig.CourseState)
+      const miniProgramStateStorage = createCacheStorage(SCacheConfig.MiniProgramState)
+      officialStateStorage.remove()
+      courseStateStorage.remove()
+      miniProgramStateStorage.remove()
+
+      // 清除商城用户信息及缓存
+      storeUserInfo.$reset()
+      const mallTokenStorage = createCacheStorage(MallCacheConfig.Token)
+      const mallUserInfoStorage = createCacheStorage(MallCacheConfig.UserInfo)
+      const unionIdStorage = createCacheStorage(MallCacheConfig.UnionId)
+      const openIdStorage = createCacheStorage(MallCacheConfig.OpenId)
+      const isPaidMemberStorage = createCacheStorage(MallCacheConfig.isPaidMember)
+      mallTokenStorage.remove()
+      mallUserInfoStorage.remove()
+      unionIdStorage.remove()
+      openIdStorage.remove()
+      isPaidMemberStorage.remove()
+
+      // 清除登录 code 缓存 & 社群 token 缓存
+      codeStorage.remove()
+      authStorage.remove()
+
+      errorInfoRef.value = '加载异常请点击右上角...重新进入小程序';
+    }
+    } catch (e) {
+      console.error('onLoad 未捕获异常:', e);
+      errorInfoRef.value = `加载异常: ${e}`;
     }
 })
 

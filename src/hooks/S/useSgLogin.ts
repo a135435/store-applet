@@ -27,7 +27,6 @@ export function useSgLogin() {
   const defaultAvatarImg = 'https://thirdwx.qlogo.cn/mmopen/vi_32/5VyzJw8GtQycSjzaMvGeb1wELy5z260OYl8kXa7Mq9PicQ9gAybibFUFUAiafUDjEYiciaK8Dr2M7r6MibafZPAVbrmA/132'
   // 商城用户信息
   const storeUserInfo = useUserInfoStoreWithoutSetup()
-  const errorInfoRef = ref<string | null>('正在加载中...');
   let configIsMessage: any = {};
   const sgLogin = async (miniProgramState: string) => {
     console.log('sgLogin', miniProgramState);
@@ -196,10 +195,9 @@ export function useSgLogin() {
   //   return
   // }
   async function handleAfterLogin() {
-    try {
-      const userStore = useUserStoreWithoutSetup();
-      let isAllowDrainageFlag = true
-      let isDPMode = false
+    const userStore = useUserStoreWithoutSetup();
+    let isAllowDrainageFlag = true
+    let isDPMode = false
       try {
         isDPMode = userStore.officialState.isDPMode
       }
@@ -219,7 +217,11 @@ export function useSgLogin() {
         isAllowDrainageFlag = true
       }
       // const isMessage = userStore.officialState.officalAuthMap.config?.isMessage || userStore.officialState?.isMessage || false
-      if (userStore.officialState.scene == DPScene.Course) {
+      // 场景匹配：scene 可能因 sessionStorage 序列化从数字变为字符串（如 1 → "1"）
+      // 显式 Number() 转换确保类型一致，避免 "1" != DPScene.Course(1) 导致误入未知场景
+      const sceneVal = Number(userStore.officialState.scene)
+      console.log('sceneVal', sceneVal)
+      if (sceneVal === DPScene.Course) {
         // if (!isMessage && userStore.userInfo.avatarImg && userStore.userInfo.avatarImg == 'https://thirdwx.qlogo.cn/mmopen/vi_32/5VyzJw8GtQycSjzaMvGeb1wELy5z260OYl8kXa7Mq9PicQ9gAybibFUFUAiafUDjEYiciaK8Dr2M7r6MibafZPAVbrmA/132') {
         //   navigateTo({
         //     url: RouteName.SupplementaryInfo,
@@ -240,28 +242,34 @@ export function useSgLogin() {
           });
         }
         else {
-          uni.showToast({
-            title: `您当前无权限观看该内容`,
-            icon: "none",
-          });
           codeStorage.remove()
-          // changeOpenLoginDialogShow(false)
-          errorInfoRef.value = '您当前无权限观看该内容';
-          // navigateTo({
-          //     url: RouteName.Home,
-          // });
+          // 无权限 → throw 让调用方（Check.vue 的 onLoad）catch 并更新其 errorInfoRef
+          throw new Error('您当前无权限观看该内容');
         }
       }
-      else if (userStore.officialState.scene == DPScene.MemberSignup || userStore.officialState.scene == DPScene.DealerSignup || userStore.officialState.scene == DPScene.MgrSignup) {
+      else if (sceneVal === DPScene.MemberSignup || sceneVal === DPScene.DealerSignup || sceneVal === DPScene.MgrSignup) {
         navigateTo({
           url: RouteName.Signup,
         });
         return
       }
-    }
-    catch (e) {
-
-    }
+      // 场景：scene 不匹配任何已知类型（如 DPScene 未定义的值或 undefined）
+      // 常见原因：scene 经 sessionStorage 序列化后类型变为字符串（如 "1" 而非数字 1）
+      // 或后端返回了 DPScene 枚举以外的新场景值
+      // 静默退出会导致调用方 Check.vue 的 errorInfoRef 停留在"正在加载中..."
+      const rawScene = userStore.officialState?.scene
+      console.error('[handleAfterLogin] 未知的场景类型:', {
+        rawScene,
+        typeofRawScene: typeof rawScene,
+        rawSceneJSON: JSON.stringify(rawScene),
+        dpCourse: DPScene.Course,
+        dpMemberSignup: DPScene.MemberSignup,
+        dpMgrSignup: DPScene.MgrSignup,
+        dpDealerSignup: DPScene.DealerSignup,
+        compareCourse: rawScene == DPScene.Course,
+        compareMember: rawScene == DPScene.MemberSignup,
+      })
+      throw new Error(`未知的场景类型(scene): ${rawScene} (类型: ${typeof rawScene})，无法跳转`);
   }
   async function getStoreToken() {
     try {
