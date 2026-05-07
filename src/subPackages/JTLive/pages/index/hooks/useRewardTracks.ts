@@ -54,6 +54,8 @@ function hasPoint(item: RewardItem): boolean {
   return item.point > 0 || item.completePoint > 0
 }
 
+const MAX_REWARD_ACTIVATION_RETRY_COUNT = 3
+
 // ═══════════════════════════════════════════════════════════
 // Options
 // ═══════════════════════════════════════════════════════════
@@ -110,6 +112,7 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
   // ─── 会话守卫 ───
   let hasActivatedFlow = false
   let retryTimerId: TimerId | null = null
+  let activationRetryCount = 0
 
   // ─── 锚点补偿标记 ───
   let hasTriggeredCompletionAnchor = false
@@ -152,7 +155,11 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
 
   const showRewardEntry = computed(() => {
     if (!allowRewardPresentation.value) return false
-    if (currentWatchSeconds.value <= 0) return false
+    // 未开播到点后，Android m3u8 可能先恢复 isTracking，
+    // watchedSeconds 下一拍才从 0 开始递增。
+    // 入口展示应以“观看统计已恢复”为事实源，而不是强依赖当前秒数已经大于 0；
+    // 否则会出现日志已提示“观看统计与活动倒计时恢复成功”，但红包/积分图标仍被 0 秒门禁挡住。
+    if (!isTracking.value && currentWatchSeconds.value <= 0) return false
     if (!dataLayer.isRewardEnabled.value) return false
     return !!currentItem.value
   })
@@ -325,6 +332,28 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
     }
   }
 
+  function scheduleActivationRetry(reason: string) {
+    if (retryTimerId || activationRetryCount >= MAX_REWARD_ACTIVATION_RETRY_COUNT) return
+    if (!isTracking.value || !allowRewardPresentation.value) return
+
+    activationRetryCount++
+    retryTimerId = globalTimerRegistry.setTimeout(
+      TimerNamespace.ROOM,
+      () => {
+        retryTimerId = null
+        console.warn('[useRewardTracks] 奖励激活失败后重试', {
+          reason,
+          activationRetryCount,
+          isTracking: isTracking.value,
+          allowRewardPresentation: allowRewardPresentation.value,
+        })
+        void activateRewardFlow(false)
+      },
+      2000,
+      'reward-activation-retry',
+    )
+  }
+
   /** 自动领取并弹窗 */
   async function tryClaimAndShow() {
     if (!allowRewardPresentation.value || isClaimInProgress || showRewardPopup.value) return
@@ -412,13 +441,23 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
   // 激活流程
   // ═══════════════════════════════════════════════════════════
 
-  async function activateRewardFlow(force = false) {
+  async function activateRewardFlow(force = false): Promise<boolean> {
     if (!force && liveCourseDetailReactive.playType === 1 && !isTracking.value) {
-      return
+      return false
     }
-    if (!force && hasActivatedFlow) return
-    hasActivatedFlow = true
-    await dataLayer.activateRewardFlow(force)
+    if (!force && hasActivatedFlow) return true
+
+    const activated = await dataLayer.activateRewardFlow(force)
+    // 只有数据层真正激活成功后才标记 hasActivatedFlow。
+    // 场景：未开播到点/Android 自动重试恢复时，courseStatus、IM、奖励接口可能存在短暂竞态；
+    // 如果第一次激活失败却提前置 true，后续 isTracking 已恢复也不会再拉取红包/积分数据，入口自然不显示。
+    if (activated) {
+      hasActivatedFlow = true
+      activationRetryCount = 0
+    } else if (!force) {
+      scheduleActivationRetry('activate-failed')
+    }
+    return activated
   }
 
   // ═══════════════════════════════════════════════════════════
@@ -429,9 +468,11 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
   watch(
     () => [liveCourseDetailReactive.id, liveCourseDetailReactive.playType, liveRoomConfigReactive.roleType],
     () => {
+      clearRetryTimer()
       dataLayer.resetState()
       showRewardPopup.value = false
       hasActivatedFlow = false
+      activationRetryCount = 0
       completionRewardData.value = { firstTimeViewingPoint: 0, completionPoint: 0, continuousCompletionPoint: 0, continuousCompletionDay: 0 }
       hasLoadedCompletionReward.value = false
       claimedItemKey = null
@@ -460,6 +501,38 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
       void tryClaimAndShow()
     },
     { immediate: true },
+  )
+
+  // 倒计时弹窗内自动领取：当弹窗处于 COUNTDOWN 状态且倒计时归零时，
+  // 直接在已打开的弹窗内领取并切换为结果展示，避免关闭后再弹一次
+  watch(
+    () => [showRewardPopup.value, activePopupType.value, remainingSeconds.value] as const,
+    ([showing, popupType, remaining]) => {
+      if (!showing || remaining > 0) return
+      if (popupType !== RewardPopupType.COUNTDOWN) return
+      const item = currentItem.value
+      if (!item) return
+      if (isClaimInProgress || dataLayer.isPresented(item.key)) return
+
+      void (async () => {
+        isClaimInProgress = true
+        try {
+          dataLayer.markPresented(item.key)
+          const result = await claimItem(item)
+          if (!result.success) return
+          claimedItemKey = item.key
+
+          if (hasLoadedCompletionReward.value) {
+            activePopupType.value = RewardPopupType.COMPLETION_DETAIL
+            onCompletionRewardClaimed?.()
+          } else {
+            activePopupType.value = RewardPopupType.REWARD
+          }
+        } finally {
+          isClaimInProgress = false
+        }
+      })()
+    },
   )
 
   // 完播后兜底刷新
@@ -501,7 +574,17 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
     }
   }
 
-  watch(() => isTracking.value, (tracking) => { if (tracking) tryTriggerCompletionAnchor() })
+  watch(() => isTracking.value, (tracking) => {
+    if (!tracking) return
+    tryTriggerCompletionAnchor()
+    if (allowRewardPresentation.value) {
+      // 播放恢复链路和奖励数据刷新存在先后顺序差异：
+      // - 自动/手动重试成功后，isTracking 可能先于奖励列表恢复；
+      // - IM 回放切换后，奖励列表可能先于新播放器确认恢复。
+      // 这里用 isTracking 恢复做兜底触发，确保入口和倒计时重新对齐。
+      void resumeActivity('tracking-resumed')
+    }
+  })
   watch(
     () => [currentItem.value?.key, remainingSeconds.value] as const,
     () => { tryTriggerCompletionAnchor() },
@@ -531,6 +614,20 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
   function handlePlaybackRefreshed() {
     clearPlaybackRefreshTimers()
     const versionSnapshot = rewardResumeVersion.value
+    // 回放切换代表播放器即将进入新的可观看链路。
+    // 先清理断流/页面隐藏遗留的冻结态，避免红包/积分入口显示了但倒计时仍停在旧快照。
+    isPausedForPageHide = false
+    dataLayer.resumeDataSync()
+    // 强制刷新奖励数据：断流期间后端 watchTime / 已领取状态可能已变化；
+    // 同时覆盖“首播异常未加载奖励列表，收到 IM 回放后仍无入口”的场景。
+    void (async () => {
+      await activateRewardFlow(true)
+      if (isTracking.value && rewardResumeVersion.value === versionSnapshot) {
+        // 如果观看会话已经恢复，立即恢复奖励倒计时；
+        // 否则交给 isTracking watcher 在稍后恢复时兜底处理。
+        await resumeActivity('playback-refreshed')
+      }
+    })()
 
     playbackRefreshUnfreezeTimer = globalTimerRegistry.setTimeout(
       TimerNamespace.ROOM,

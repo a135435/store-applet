@@ -1927,11 +1927,16 @@ export function useLiveRoomPage() {
   function isPlaybackActuallyActive(windowMs = 3000): boolean {
     const isPlaying = playerStore.playState === PlayerStatus.PLAYING;
     const isLoading = playerStore.playState === PlayerStatus.LOADING;
+    const isBuffering = playerStore.playState === PlayerStatus.BUFFERING;
     const isError = playerStore.playState === PlayerStatus.ERROR;
     const isM3u8LiveStrategy = playbackStrategy.value.kind === 'mp-live-m3u8';
 
     if (isM3u8LiveStrategy) {
-      if (isError || !playerStore.initialized || (!isPlaying && !isLoading)) {
+      // m3u8 真直播在 Android 小程序上，恢复成功后可能短暂落在 BUFFERING。
+      // BUFFERING 在播放器状态定义中属于“正常播放后的短暂波动”，
+      // 不能在这里排除，否则 HealthMonitor 已判定 healthy 后，
+      // 业务恢复链路仍会因 session-not-ready 拒绝恢复观看统计和红包/积分倒计时。
+      if (isError || !playerStore.initialized || (!isPlaying && !isLoading && !isBuffering)) {
         return false;
       }
 
@@ -1986,7 +1991,11 @@ export function useLiveRoomPage() {
     if (isM3u8LiveStrategy) {
       const isLoading = playerStore.playState === PlayerStatus.LOADING;
       const isPlaying = playerStore.playState === PlayerStatus.PLAYING;
-      if (isError || !playerStore.initialized || (!isLoading && !isPlaying)) {
+      const isBuffering = playerStore.playState === PlayerStatus.BUFFERING;
+      // 与 isPlaybackActuallyActive 保持一致：
+      // m3u8 真直播恢复确认后，BUFFERING 可视为已进入有效播放链路。
+      // 实际是否可信仍由最近 playable/play 信号窗口约束，避免空源误恢复。
+      if (isError || !playerStore.initialized || (!isLoading && !isPlaying && !isBuffering)) {
         return false;
       }
 
@@ -3297,6 +3306,13 @@ export function useLiveRoomPage() {
 
       console.log('[useLiveRoomPage] 首播确认延迟到期，PLAYING 持续稳定，标记确认', { source });
       markPlaybackConfirmed();
+      // m3u8 重试恢复链路中，HealthMonitor 会先进入 healthy，再等待本延迟确认窗口。
+      // 如果只标记 confirmed，不继续走统一恢复入口，观看统计和红包/积分倒计时仍可能停留在暂停态。
+      // 因此确认成功后立即尝试恢复业务活动；若此时仍不满足门禁，内部会安排一致性修复兜底。
+      void resumePlaybackRelatedActivities(
+        `playback-confirmed-${source}`,
+        getPlaybackDecision(PlaybackGuardScene.Session, 3000)
+      );
     }, 3000);
   }
 

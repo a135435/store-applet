@@ -40,6 +40,11 @@ import { useLocalTimeCalibration } from '@/subPackages/JTLive/hooks/useLocalTime
 import { getRandomValByRange } from '@/utils/S/commonUtils';
 import { WatchSessionState } from './types';
 import { WatchSessionEngine } from './WatchSessionEngine';
+import {
+  enqueuePendingWatchReport,
+  isWatchReportRetryQueueEnabled,
+  removePendingWatchReport
+} from '@/services/api/S/watchReportRetryQueue';
 
 // ============================================
 // WatchReporter 类
@@ -443,11 +448,24 @@ export class WatchReporter {
       VideoProcessPlayFlagEnum.ongoing
     );
 
+    // 小程序后台/被系统回收时，网络请求可能被中断。
+    // 开关开启时：先把本次强制上报参数写入本地队列，成功后再移除；
+    // 开关关闭时：pendingReportId 为空，后续逻辑退化为原有直接上报行为。
+    const pendingReportId = isWatchReportRetryQueueEnabled()
+      ? enqueuePendingWatchReport(params)
+      : '';
+
     // 5. 执行上报
     this.isReporting = true;
 
     try {
       await postVideoProcess(params);
+
+      // 只有成功完成接口请求后才删除本地待补偿记录。
+      // 如果小程序在请求过程中被杀，记录会保留到下次 onLaunch/onShow 补传。
+      if (pendingReportId) {
+        removePendingWatchReport(pendingReportId);
+      }
 
       // 上报成功，清空补偿队列
       this.failedQueue = [];

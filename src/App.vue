@@ -20,6 +20,7 @@ import { useRoute } from "./hooks/useRoute";
 import { useTabbar } from "@/components/Tabbar/hooks/useTabbar";
 import { getIsPayMember } from "@/services/api/user";
 import { useSgLogin } from "./hooks/S/useSgLogin";
+import { drainPendingWatchReportQueue } from "@/services/api/S/watchReportRetryQueue";
 /** 社群相关 */
 import {
   getInfoLogin,
@@ -74,6 +75,9 @@ const distributionStore = useDistributionStoreWithoutSetup();
 const {init} = useRoute()
 onLaunch(async(options) => {
   console.log("App Launch");
+  // 观看埋点补偿队列：仅在开关开启时内部才会补传。
+  // 用于处理小程序后台被系统回收后，上一轮强制上报请求未完成的场景。
+  void drainPendingWatchReportQueue();
   bootstrap()
   try{
     await checkState()
@@ -87,6 +91,8 @@ onLaunch(async(options) => {
 
 onShow(async(options) => {
   init()
+  // 前台恢复也尝试补传一次；内部有并发锁和功能开关，不会阻塞正常 onShow 流程。
+  void drainPendingWatchReportQueue();
   console.log(options,'APPonShow-验证H5开放标签跳转功能-extra-data参数');
   const {sgLogin} = useSgLogin();
   const payUrl = routesMap[RouteName.Pay].path

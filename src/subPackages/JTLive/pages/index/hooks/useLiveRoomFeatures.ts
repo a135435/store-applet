@@ -67,7 +67,11 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
   watch(
     () => [liveCourseDetailReactive.id, liveCourseDetailReactive.playType, liveCourseDetailReactive.hasLivePlayback] as const,
     () => {
+      // 直播回放已生成后，不再等待首播追踪信号解锁奖励入口。
+      // 场景：直播首播异常导致 isTracking 未启动，但随后收到 IM 回放事件。
+      // 此时红包/积分入口应随回放状态恢复展示，避免被真直播首播门禁永久锁住。
       rewardPresentationUnlocked.value = liveCourseDetailReactive.playType !== 1
+        || liveCourseDetailReactive.hasLivePlayback === 1
     },
     { immediate: true },
   )
@@ -75,8 +79,17 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
   watch(
     () => isTracking.value,
     (tracking) => {
-      if (!tracking || liveCourseDetailReactive.playType !== 1 || rewardPresentationUnlocked.value) return
-      rewardPresentationUnlocked.value = true
+      if (!tracking) return
+
+      if (liveCourseDetailReactive.playType === 1 && !rewardPresentationUnlocked.value) {
+        rewardPresentationUnlocked.value = true
+      }
+
+      // 真直播 m3u8 在部分 Android 机型上 timeupdate 不稳定，
+      // 页面层可能提前 return 而不触发 handlePlaybackWarmup。
+      // 以 isTracking 恢复作为统一事实源，确保自动重试/手动重试/到点开播成功后，
+      // 红包、积分等奖励入口能被激活。
+      handlePlaybackWarmup()
     },
     { immediate: true },
   )
