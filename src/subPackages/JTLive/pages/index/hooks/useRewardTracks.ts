@@ -29,13 +29,6 @@ import type { UseRewardDataReturn } from './useRewardData'
 // 工具函数
 // ═══════════════════════════════════════════════════════════
 
-function formatCountdownLabel(seconds: number): string {
-  const normalized = Math.max(0, Math.floor(seconds))
-  const minutes = Math.floor(normalized / 60)
-  const remainSeconds = normalized % 60
-  return `${String(minutes).padStart(2, '0')}:${String(remainSeconds).padStart(2, '0')}`
-}
-
 /** 获取当前项的有效目标时间（秒） */
 function getEffectiveTarget(item: RewardTrackItem | null, completionThreshold: number): number {
   if (!item) return 0
@@ -105,6 +98,8 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
   })
   const hasLoadedCompletionReward = ref(false)
   const popupData = ref<RewardItem | null>(null)
+  // Keep the popup bound to the entry the user tapped; the queue head can advance while the popup is open.
+  const popupItem = ref<RewardTrackItem | null>(null)
 
   // ─── 暂停冻结 ───
   let isPausedForPageHide = false
@@ -142,12 +137,21 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
   const threshold = computed(() => dataLayer.completionThreshold.value)
 
   const currentItem = computed<RewardTrackItem | null>(() => dataLayer.currentItem.value)
+  // A reward item that contains money and points is one aggregate reward.
+  // It should expose both side entries, but either entry opens the same combined popup.
+  const currentMoneyItem = computed<RewardTrackItem | null>(() => dataLayer.pendingList.value.find(t => hasMoney(t.raw)) || null)
+  const currentPointItem = computed<RewardTrackItem | null>(() => dataLayer.pendingList.value.find(t => hasPoint(t.raw)) || null)
+
+  function getItemRemainingSeconds(item: RewardTrackItem | null): number {
+    const target = getEffectiveTarget(item, threshold.value)
+    return Math.max(0, Math.ceil(target - currentWatchSeconds.value))
+  }
 
   /** 当前项剩余秒数 */
-  const remainingSeconds = computed(() => {
-    const target = getEffectiveTarget(currentItem.value, threshold.value)
-    return Math.max(0, Math.ceil(target - currentWatchSeconds.value))
-  })
+  const remainingSeconds = computed(() => getItemRemainingSeconds(currentItem.value))
+  const redPacketRemainingSeconds = computed(() => getItemRemainingSeconds(currentMoneyItem.value))
+  const pointsRemainingSeconds = computed(() => getItemRemainingSeconds(currentPointItem.value))
+  const popupRemainingSeconds = computed(() => getItemRemainingSeconds(popupItem.value || currentItem.value))
 
   // ═══════════════════════════════════════════════════════════
   // 入口显示
@@ -166,23 +170,21 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
 
   const showRedPacketEntry = computed(() => {
     if (!showRewardEntry.value) return false
-    return dataLayer.pendingList.value.some(t => hasMoney(t.raw))
+    return !!currentMoneyItem.value
   })
 
   const showPointsEntry = computed(() => {
     if (!showRewardEntry.value) return false
-    return dataLayer.pendingList.value.some(t => hasPoint(t.raw))
+    return !!currentPointItem.value
   })
 
   const redPacketEntryLabel = computed(() => {
-    if (remainingSeconds.value > 0) return formatCountdownLabel(remainingSeconds.value)
-    if (currentItem.value && hasMoney(currentItem.value.raw)) return '拆红包'
+    if (currentMoneyItem.value) return '拆红包'
     return '红包'
   })
 
   const pointsEntryLabel = computed(() => {
-    if (remainingSeconds.value > 0) return formatCountdownLabel(remainingSeconds.value)
-    if (currentItem.value && hasPoint(currentItem.value.raw)) return '领取'
+    if (currentPointItem.value) return '领取'
     return '积分'
   })
 
@@ -346,6 +348,15 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
           activationRetryCount,
           isTracking: isTracking.value,
           allowRewardPresentation: allowRewardPresentation.value,
+          isRewardEnabled: dataLayer.isRewardEnabled.value,
+          hasLoaded: dataLayer.hasLoaded.value,
+          rewardListLength: dataLayer.rewardList.value.length,
+          pendingListLength: dataLayer.pendingList.value.length,
+          currentWatchSeconds: currentWatchSeconds.value,
+          threshold: threshold.value,
+          courseId: liveCourseDetailReactive.id,
+          playType: liveCourseDetailReactive.playType,
+          roleType: liveRoomConfigReactive.roleType,
         })
         void activateRewardFlow(false)
       },
@@ -355,21 +366,23 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
   }
 
   /** 自动领取并弹窗 */
-  async function tryClaimAndShow() {
+  async function tryClaimAndShow(targetItem?: RewardTrackItem | null) {
     if (!allowRewardPresentation.value || isClaimInProgress || showRewardPopup.value) return
-    const item = currentItem.value
-    if (!item || remainingSeconds.value > 0) return
+    const item = targetItem || currentItem.value
+    if (!item || getItemRemainingSeconds(item) > 0) return
     if (dataLayer.isPresented(item.key)) return
 
     isClaimInProgress = true
     try {
       // 冻结弹窗快照
       popupData.value = item.raw
+      popupItem.value = item
       dataLayer.markPresented(item.key)
 
       const result = await claimItem(item)
       if (!result.success) {
         popupData.value = null
+        popupItem.value = null
         return
       }
 
@@ -397,17 +410,25 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
       dataLayer.markConsumed(claimedItemKey)
       claimedItemKey = null
     }
+    popupItem.value = null
   }
 
   /** 手动打开弹窗 */
-  async function openPopup() {
+  async function openPopup(preferredType: 'current' | 'money' | 'point' = 'current') {
     if (!allowRewardPresentation.value || !dataLayer.isRewardEnabled.value) return
     clearRetryTimer()
     claimedItemKey = null
+    popupItem.value = null
     await dataLayer.activateRewardFlow()
     await dataLayer.loadRewardData()
 
-    if (!currentItem.value) {
+    const targetItem = preferredType === 'money'
+      ? currentMoneyItem.value
+      : preferredType === 'point'
+        ? currentPointItem.value
+        : currentItem.value
+
+    if (!targetItem) {
       // 没有待领项，回退到完播奖励
       if (hasLoadedCompletionReward.value) {
         activePopupType.value = RewardPopupType.COMPLETION_DETAIL
@@ -416,10 +437,11 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
       return
     }
 
-    popupData.value = currentItem.value.raw
+    popupData.value = targetItem.raw
+    popupItem.value = targetItem
 
-    if (remainingSeconds.value <= 0) {
-      await tryClaimAndShow()
+    if (getItemRemainingSeconds(targetItem) <= 0) {
+      await tryClaimAndShow(targetItem)
       return
     }
 
@@ -477,6 +499,7 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
       hasLoadedCompletionReward.value = false
       claimedItemKey = null
       popupData.value = null
+      popupItem.value = null
       hasTriggeredCompletionAnchor = false
     },
     { immediate: true },
@@ -506,17 +529,19 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
   // 倒计时弹窗内自动领取：当弹窗处于 COUNTDOWN 状态且倒计时归零时，
   // 直接在已打开的弹窗内领取并切换为结果展示，避免关闭后再弹一次
   watch(
-    () => [showRewardPopup.value, activePopupType.value, remainingSeconds.value] as const,
+    () => [showRewardPopup.value, activePopupType.value, popupRemainingSeconds.value, popupItem.value?.key] as const,
     ([showing, popupType, remaining]) => {
       if (!showing || remaining > 0) return
       if (popupType !== RewardPopupType.COUNTDOWN) return
-      const item = currentItem.value
+      const item = popupItem.value || currentItem.value
       if (!item) return
       if (isClaimInProgress || dataLayer.isPresented(item.key)) return
 
       void (async () => {
         isClaimInProgress = true
         try {
+          popupData.value = item.raw
+          popupItem.value = item
           dataLayer.markPresented(item.key)
           const result = await claimItem(item)
           if (!result.success) return
@@ -708,27 +733,43 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
 
   async function resumeActivity(reason?: string) {
     clearPlaybackRefreshTimers()
+    const normalizedReason = String(reason || '').toLowerCase()
 
     const hadPreResumeCompletionItem = isCompletionItem(currentItem.value)
+    // 恢复链路已确认观看倒计时运行，但奖励列表可能因到点开播瞬间的接口/状态竞态加载为空。
+    // 只在 rewardList 为空时补拉，避免“奖励已领完但 pendingList 为空”的正常状态被强制重置。
+    const hadEmptyLoadedRewardList = dataLayer.hasLoaded.value && dataLayer.rewardList.value.length === 0
 
     isPausedForPageHide = false
     dataLayer.resumeDataSync()
     rewardResumeVersion.value++
 
     if (!dataLayer.hasLoaded.value) {
+      if (
+        normalizedReason.includes('init-confirmed') ||
+        normalizedReason.includes('tracking-resumed') ||
+        normalizedReason.includes('playback-confirmed')
+      ) {
+        // 首播确认/观看恢复是未开播到开播链路的确定里程碑。
+        // Android 真机场景下，前 3 次激活重试可能都发生在 courseStatus 仍是未开播时；
+        // 此处只在这些收敛入口重置重试窗口，避免播放已确认后奖励入口仍没有后续激活机会。
+        activationRetryCount = 0
+        clearRetryTimer()
+      }
       await activateRewardFlow()
       if (hadPreResumeCompletionItem) tryTriggerCompletionAnchor()
       return
     }
 
-    const normalizedReason = String(reason || '').toLowerCase()
     const shouldSync = normalizedReason.includes('page-show')
       || normalizedReason.includes('audio-end')
       || normalizedReason.includes('network-up')
       || normalizedReason.includes('init-confirmed')
+      || normalizedReason.includes('tracking-resumed')
+      || normalizedReason.includes('playback-confirmed')
       || normalizedReason.includes('playback-refreshed-fallback')
 
-    if (shouldSync) {
+    if (shouldSync || hadEmptyLoadedRewardList) {
       const wasPopupVisible = showRewardPopup.value
       claimedItemKey = null
       await dataLayer.loadRewardData(true)
@@ -748,6 +789,9 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
 
     // 倒计时
     remainingSeconds,
+    redPacketRemainingSeconds,
+    pointsRemainingSeconds,
+    popupRemainingSeconds,
 
     // 入口
     showRewardEntry,
@@ -755,8 +799,8 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
     showPointsEntry,
     redPacketEntryLabel,
     pointsEntryLabel,
-    hasPendingMoneyReward: computed(() => dataLayer.pendingList.value.some(t => hasMoney(t.raw))),
-    hasPendingPointReward: computed(() => dataLayer.pendingList.value.some(t => hasPoint(t.raw))),
+    hasPendingMoneyReward: computed(() => !!currentMoneyItem.value),
+    hasPendingPointReward: computed(() => !!currentPointItem.value),
 
     // 状态文案
     redPacketStatusTitle,

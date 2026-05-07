@@ -995,7 +995,19 @@ export function useLiveBootstrap() {
     const playStartTime = resp.playType === 0 ? resp.playStartTime : resp.liveStreamingStart;
     const playEndTime = resp.playType === 0 ? resp.playEndTime : resp.liveStreamingEnd;
     const nowTimestamp = getDateAfterCalibration().getTime();
-    const resolvedStatus = assignCourseStatus(resp.status, playStartTime, nowTimestamp);
+    let resolvedStatus = assignCourseStatus(resp.status, playStartTime, nowTimestamp);
+    const refreshedMediaSrc = toSafeString(resp.playType === 0 ? resp.cdnMediaPath : resp.pullUrl);
+    if (
+      resolvedStatus === CourseStatusEnum.courseNotStreaming &&
+      playStartTime &&
+      new Date(convertToISO8601CST(playStartTime)).getTime() <= nowTimestamp &&
+      refreshedMediaSrc
+    ) {
+      // 倒计时归零后，后端课程状态可能仍短暂停留在“未开播”，但推流地址已经可用。
+      // 这里仅在“已到开播时间 + 有播放源”的刷新链路归一为 success，保证播放器、观看统计和红包/积分入口一起启动；
+      // 未到开播时间的 FECountDown 仍保持等待态，避免提前启动业务数据。
+      resolvedStatus = CourseStatusEnum.success;
+    }
 
     // 参考 refreshLiveDetailForPlayback，复用 applyCourseDetailFromResp
     // 传入 skipProductFields: true 避免商品/优惠券闪烁
@@ -1011,9 +1023,8 @@ export function useLiveBootstrap() {
     const canUseMediaSource = resolvedStatus === CourseStatusEnum.success
       || liveRoomConfigReactive.roleType !== RoleTypeEnum.Member;
     if (canUseMediaSource) {
-      const newMediaSrc = toSafeString(resp.playType === 0 ? resp.cdnMediaPath : resp.pullUrl);
-      if (newMediaSrc) {
-        liveCourseDetailReactive.mediaSrc = newMediaSrc;
+      if (refreshedMediaSrc) {
+        liveCourseDetailReactive.mediaSrc = refreshedMediaSrc;
       }
     }
 

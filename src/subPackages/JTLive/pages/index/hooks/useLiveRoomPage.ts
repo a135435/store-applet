@@ -506,8 +506,16 @@ export function useLiveRoomPage() {
     isTracking: () => isTracking.value,
     // generation（使用播放会话 ID 作为版本号）
     getGeneration: () => activePlaybackSessionId,
-    // 活跃中断源数量
-    getActiveInterruptionCount: () => activeInterruptionSources.size,
+    // 活跃中断源数量。
+    // PlayerError 是“播放异常恢复链路自身”的中断源：自动重试成功 / HealthMonitor 恢复 HEALTHY 后，
+    // 它可能仍短暂残留，等待统一恢复成功后在 resumePlaybackRelatedActivities() 末尾清理。
+    // 如果这里把仅剩 PlayerError 也报给 watch gate，会导致：
+    // - playState watcher 已把 watch tick 拉起；
+    // - handlePlayerRetrySuccessForWatchSession() 却因 checker 拒绝恢复；
+    // - features.resumeRewardActivities() 不执行，红包/积分倒计时不恢复。
+    // 页面隐藏、音频打断、网络断开仍会计入阻断，不影响 m3u8 的外部中断保护。
+    getActiveInterruptionCount: () =>
+      Array.from(activeInterruptionSources).filter((source) => source !== InterruptionSource.PlayerError).length,
     // 错误弹层显示
     hasErrorOverlayShown: () => hasErrorOverlayShown.value,
     // probe 验证
@@ -1462,6 +1470,13 @@ export function useLiveRoomPage() {
     playState: PlayerStatus = playerStore.playState as PlayerStatus,
     healthState: HealthState = healthMonitor.state.value
   ): boolean {
+    // mp4 回放的连续 currentTime 推进是业务恢复的强证据。
+    // Android 小程序在网络抖动后可能画面已恢复，但 HealthMonitor 仍滞留在 recovering/fatal。
+    // 此时继续把 healthState 当作一票否决，会导致观看计时和红包倒计时长期暂停。
+    if (hasStableMp4ProgressForBusinessRecovery(playState)) {
+      return false;
+    }
+
     return (
       playState === PlayerStatus.RETRYING ||
       playState === PlayerStatus.ERROR ||
@@ -1469,6 +1484,31 @@ export function useLiveRoomPage() {
       healthState === HealthState.FATAL ||
       healthState === HealthState.STREAM_PENDING
     );
+  }
+
+  function hasBlockingBusinessInterruptionSource(): boolean {
+    return Array.from(activeInterruptionSources).some((source) => source !== InterruptionSource.PlayerError);
+  }
+
+  /**
+   * mp4 回放业务恢复强证据。
+   *
+   * 只服务 `mp-live-replay-mp4`：
+   * - m3u8 真直播继续走 play GOLD / HealthMonitor / active source probe 链路；
+   * - 这里不读取 m3u8 的 timeupdate 作为恢复依据，避免影响直播恢复策略。
+   */
+  function hasStableMp4ProgressForBusinessRecovery(
+    playState: PlayerStatus = playerStore.playState as PlayerStatus,
+    windowMs = 5000
+  ): boolean {
+    if (playbackStrategy.value.kind !== 'mp-live-replay-mp4') return false;
+    if (playState !== PlayerStatus.PLAYING) return false;
+    if (videoProgressStreak.value < 2) return false;
+    if (!hasRecentVideoProgress(windowMs)) return false;
+    if (hasErrorOverlayShown.value || showPlayerErrorOverlay.value) return false;
+    if (!isNetworkAvailable.value || isRefreshingPlayer.value) return false;
+
+    return !hasBlockingBusinessInterruptionSource();
   }
 
   /**
@@ -1495,7 +1535,12 @@ export function useLiveRoomPage() {
     if (isTracking.value) return false;
     if (isRefreshingPlayer.value) return false;
     if (hasErrorOverlayShown.value) return false;
-    if (activeInterruptionSources.size > 0) return false;
+    if (
+      activeInterruptionSources.size > 0 &&
+      !hasStableMp4ProgressForBusinessRecovery()
+    ) {
+      return false;
+    }
     if (!isNetworkAvailable.value) return false;
 
     const playbackGuard = getPlaybackDecision(PlaybackGuardScene.Session, 5000);
@@ -1779,12 +1824,16 @@ export function useLiveRoomPage() {
       getPlaybackDecision(PlaybackGuardScene.Session, 5000)
     );
 
-    if (hasErrorOverlayShown.value || activeInterruptionSources.size > 0) {
+    // HealthMonitor 已恢复 HEALTHY 时，PlayerError 中断源可能还在等待稳定窗口后释放。
+    // 这里不能因为仅剩 PlayerError 就直接 return，否则会出现 watch tick 已恢复，
+    // 但红包/积分倒计时没有机会进入延迟恢复或最终恢复。
+    if (hasErrorOverlayShown.value || hasBlockingHealthMonitorRecoveryInterruption()) {
       logHealthMonitorDecisionDebug(
         'health-recovered-resume-skipped',
         '恢复为 HEALTHY，但当前仍不满足恢复业务计时条件',
         {
-          reason
+          reason,
+          activeInterruptionSources: [...activeInterruptionSources]
         },
         { throttleMs: 0 }
       );
@@ -1830,12 +1879,13 @@ export function useLiveRoomPage() {
             return;
           }
 
-          if (hasErrorOverlayShown.value || activeInterruptionSources.size > 0) {
+          if (hasErrorOverlayShown.value || hasBlockingHealthMonitorRecoveryInterruption()) {
             logHealthMonitorDecisionDebug(
               'health-recovered-resume-recheck-skipped',
               '延后恢复业务计时时仍存在弹层或中断源，跳过恢复',
               {
-                reason
+                reason,
+                activeInterruptionSources: [...activeInterruptionSources]
               },
               { throttleMs: 0 }
             );
@@ -2448,7 +2498,11 @@ export function useLiveRoomPage() {
     const isM3u8Live = playbackStrategy.value.kind === 'mp-live-m3u8';
     const isM3u8LivePlaying = isM3u8Live && isPlaybackStateConfirmed(playbackGuard.playState);
 
+    // mp4 回放诊断补偿：只在 hasStableMp4ProgressForBusinessRecovery 内部的
+    // `kind === mp-live-replay-mp4` 分支生效，不改变 m3u8 的诊断口径。
+    const isStableMp4Playback = hasStableMp4ProgressForBusinessRecovery(playbackGuard.playState);
     const isNormalPlaying =
+      isStableMp4Playback ||
       isM3u8LivePlaying ||
       ((playbackGuard.isConfirmed || playbackGuard.isActive) &&
         !hasErrorOverlayShown.value &&
@@ -2494,6 +2548,7 @@ export function useLiveRoomPage() {
       legacyOverlayVisible: healthMonitor.isErrorOverlayVisible,
       timeSinceLastActivity: playbackGuard.timeSinceLastActivity,
       reason: playbackGuard.reason,
+      isStableMp4Playback,
       ...extra
     });
   }
@@ -3144,7 +3199,13 @@ export function useLiveRoomPage() {
       return;
     }
 
-    if (!isNetworkAvailable.value || hasErrorOverlayShown.value || activeInterruptionSources.size > 0) {
+    // 仅 mp4 稳定进度允许穿透遗留 PlayerError 中断源；
+    // m3u8 真直播不会进入 hasStableMp4ProgressForBusinessRecovery，仍按原中断源门禁返回。
+    if (
+      !isNetworkAvailable.value ||
+      hasErrorOverlayShown.value ||
+      (activeInterruptionSources.size > 0 && !hasStableMp4ProgressForBusinessRecovery())
+    ) {
       return;
     }
 
@@ -3182,7 +3243,7 @@ export function useLiveRoomPage() {
       return;
     }
 
-    if (hasErrorOverlayShown.value || activeInterruptionSources.size > 0 || !isNetworkAvailable.value) {
+    if (hasErrorOverlayShown.value || hasBlockingBusinessInterruptionSource() || !isNetworkAvailable.value) {
       return;
     }
 
@@ -3195,9 +3256,7 @@ export function useLiveRoomPage() {
         isConfirmed: playbackGuard.isConfirmed,
         isActive: playbackGuard.isActive
       });
-      void resumePlaybackRelatedActivities(`mp4-${trigger}-assist`, playbackGuard, {
-        restoreWatchSession: false
-      });
+      void resumePlaybackRelatedActivities(`mp4-${trigger}-assist`, playbackGuard);
       return;
     }
 
@@ -3268,6 +3327,14 @@ export function useLiveRoomPage() {
     initialPendingPollingGraceUntil.value = 0;
     pendingRecoveryAction.value = null;
     hasConfirmedPlaybackOnce.value = true;
+    if (
+      courseStatus.value === CourseStatusEnum.FECountDown ||
+      courseStatus.value === CourseStatusEnum.courseNotStreaming
+    ) {
+      // 未开播倒计时结束后，任一首播确认入口都可能先于课程详情刷新到达。
+      // 奖励/观看业务数据只允许 success 状态请求；这里仅收敛未开播态，不影响无权限、过期等异常状态。
+      courseStatus.value = CourseStatusEnum.success;
+    }
     clearBackgroundInterruptedRetrySnapshot('playback-confirmed');
     // ✅ v2.1.7：首播确认时清除残留的 deferred poller（init 前 page-show 创建的无效轮询）
     clearDeferredResumePoller();
@@ -3347,6 +3414,9 @@ export function useLiveRoomPage() {
     const guard = playbackGuard ?? getPlaybackDecision(PlaybackGuardScene.Session, windowMs);
 
     // 恢复阻塞态下一票否决：此时即使存在弱播放信号，也不能视为“业务可恢复”。
+    // mp4 回放例外由 isPlaybackBusinessResumeBlocked 内部处理：
+    // 连续真实进度推进时，优先信任 video timeupdate，避免 health 状态残留卡住红包倒计时。
+    // m3u8 不进入该例外，仍要求原有 HealthMonitor / play GOLD 恢复链路收敛。
     if (isPlaybackBusinessResumeBlocked(guard.playState)) {
       return false;
     }
@@ -3524,9 +3594,17 @@ export function useLiveRoomPage() {
     // 即使播放器短暂回到 PLAYING/active，也必须继续保持业务计时暂停。
     const shouldForcePause = isPlaybackBusinessResumeBlocked(guard.playState, healthState);
 
-    // ✅ v3.0.0 一票否决：playState=PLAYING 时绝不暂停业务计时
-    // 原因：healthState 可能是 RECOVERING/DEGRADED 但播放实际正常（HLS bufferStalledError 场景）
-    // video 组件的 play 事件是最权威的"正在播放"信号
+    // mp4 回放连续进度推进时，不允许 health 残留状态继续暂停业务计时。
+    // 该分支由 hasStableMp4ProgressForBusinessRecovery 限定策略类型；
+    // m3u8 仍按 shouldForcePause 与 HealthMonitor 状态处理。
+    if (hasStableMp4ProgressForBusinessRecovery(guard.playState)) {
+      tryReleaseRecoveredPlayerErrorInterruption(`stable-mp4-progress:${reason}`, guard);
+      scheduleTrackingConsistencyRepair(`stable-mp4-progress:${reason}`);
+      return;
+    }
+
+    // playState=PLAYING 且未命中强制暂停时，不暂停业务计时。
+    // healthState 可能短暂处于 DEGRADED，但播放实际正常。
     if (playerStore.playState === PlayerStatus.PLAYING && !shouldForcePause) {
       return;
     }

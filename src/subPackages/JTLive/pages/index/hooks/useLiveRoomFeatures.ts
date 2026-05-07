@@ -58,6 +58,7 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
   const showWelfarePopupBridge = ref(false)
   const isCheckInAllSuccessBridge = ref(liveCourseDetailReactive.frontSignIn !== 1)
   const hasPlaybackWarmupPassed = ref(false)
+  let isPlaybackWarmupActivating = false
   const rewardPresentationUnlocked = ref(false)
 
   const allowRewardPresentation = computed(() => {
@@ -337,9 +338,9 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
   async function openStorePopup() { hideFeatureOverlays('store'); await liveStore.openStorePopup() }
   async function openCouponPopup() { hideFeatureOverlays('coupon'); liveCoupon.closeCouponIssuePopup(); await liveCoupon.openCouponPopup() }
 
-  async function openRedPacketPopup(_type?: 'current' | 'money' | 'point') {
+  async function openRedPacketPopup(type: 'current' | 'money' | 'point' = 'current') {
     hideFeatureOverlays('redPacket')
-    await rewardTracks.openPopup()
+    await rewardTracks.openPopup(type)
   }
 
   function openLotteryPopup() { hideFeatureOverlays('lottery'); liveLottery.openLotteryPopup() }
@@ -353,9 +354,20 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
   function handlePlaybackWarmup() {
     if (!isTracking.value) return
     if (hasPlaybackWarmupPassed.value) return
-    hasPlaybackWarmupPassed.value = true
+    if (isPlaybackWarmupActivating) return
+    isPlaybackWarmupActivating = true
     liveCheckIn.activateCheckInFlow()
+    // 只有奖励数据层确认激活成功后才锁定 warmup。
+    // Android 到点开播时 courseStatus / hbCountdown 可能短暂落后，过早置位会让红包和积分入口失去后续补拉机会。
     void rewardTracks.activateRewardFlow()
+      .then((activated) => {
+        if (activated) {
+          hasPlaybackWarmupPassed.value = true
+        }
+      })
+      .finally(() => {
+        isPlaybackWarmupActivating = false
+      })
   }
 
   function handleAnswerPlaybackEnded() {
@@ -426,7 +438,9 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     showRedPacketPopup: rewardTracks.showRewardPopup,
     redPacketStatusTitle: rewardTracks.redPacketStatusTitle,
     redPacketStatusText: rewardTracks.redPacketStatusText,
-    rewardLogicRemainingSeconds: rewardTracks.remainingSeconds,
+    rewardLogicRemainingSeconds: rewardTracks.popupRemainingSeconds,
+    redPacketRemainingSeconds: rewardTracks.redPacketRemainingSeconds,
+    pointsRemainingSeconds: rewardTracks.pointsRemainingSeconds,
     redPacketData: rewardTracks.popupData,
     isRedPacketLoading: rewardTracks.isRedPacketLoading,
     // 积分入口
@@ -537,7 +551,7 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     openRedPacketPopup,
     handleRedPacketPopupVisibleChange: (value: boolean) => {
       if (!value) { rewardTracks.closeRewardPopup(); return }
-      void rewardTracks.openPopup()
+      void rewardTracks.openPopup('current')
     },
     handleRedPacketPopupClosed: () => { rewardTracks.hideRewardPopup() },
     consumeCurrentRedPacket: rewardTracks.closeRewardPopup,

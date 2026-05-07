@@ -416,6 +416,7 @@ const isDisplayContentVisible = computed(() => showRewardPopup.value || isClosin
 const countdownParts = computed(() => formatCountdownParts(remainingSeconds.value))
 const countdownMinutes = computed(() => countdownParts.value.major)
 const countdownSeconds = computed(() => countdownParts.value.minor)
+const isPointsPopup = computed(() => !itemHasMoney.value && (itemHasPoint.value || itemHasCompletePoint.value))
 const countdownDescription = computed(() => {
   if (Number(rewardData.value?.money || 0) > 0) {
     return '红包奖励将在倒计时结束后自动发放至您的微信零钱包'
@@ -427,6 +428,9 @@ const countdownDescription = computed(() => {
 const itemHasMoney = computed(() => Number(rewardData.value?.money || 0) > 0)
 const itemHasPoint = computed(() => Number(rewardData.value?.point || 0) > 0)
 const itemHasCompletePoint = computed(() => Number(rewardData.value?.completePoint || 0) > 0)
+// Template aliases keep the aggregate reward branches readable without changing the existing display rules.
+const resultHasPoint = itemHasPoint
+const resultHasCompletePoint = itemHasCompletePoint
 const resultHasAnyData = computed(() => itemHasMoney.value || itemHasPoint.value || itemHasCompletePoint.value)
 
 const displayMoney = computed(() => rewardData.value?.money || 0)
