@@ -267,8 +267,13 @@ export function useLiveInit(options: UseLiveInitOptions = {}) {
    * 注意：不操作 IM 和观看进度，事件切换时保持两者继续运行。
    */
   function applyPlaybackState(playbackUrl: string) {
+    if (hasSwitchedToLivePlayback) {
+      return false;
+    }
+
     // 统一入口：标记回放切换已完成，防止 switchToLivePlayback / handlePlaybackReady 重复触发
     hasSwitchedToLivePlayback = true;
+    isPlaybackSwitching = false;
     isCourseEnded.value = false;
     businessMessage.value = '';
     stopCourseEndTimer();
@@ -289,6 +294,7 @@ export function useLiveInit(options: UseLiveInitOptions = {}) {
     // 通知商品、优惠券等 hooks（当前通过 watch 响应式字段被动触发，
     // 此事件预留为未来需要主动 reload 的场景）
     eventBus.emit(LiveEvents.PLAYBACK_REFRESHED);
+    return true;
   }
 
   // ==================== IM 事件处理 ====================
@@ -331,7 +337,9 @@ export function useLiveInit(options: UseLiveInitOptions = {}) {
       console.error('[useLiveInit] 刷新课程详情失败，降级走轻量切换:', error);
     } finally {
       hideInitLoading();
-      isPlaybackSwitching = false;
+      if (!hasSwitchedToLivePlayback) {
+        isPlaybackSwitching = false;
+      }
     }
 
     applyPlaybackState(playbackUrl);
@@ -360,6 +368,7 @@ export function useLiveInit(options: UseLiveInitOptions = {}) {
     isCourseEnded.value = false;
     hasEnteredRoom = false;
     hasSwitchedToLivePlayback = false;
+    isPlaybackSwitching = false;
     resolvedInitState = '';
     resetBootstrapState();
   }
@@ -376,9 +385,14 @@ export function useLiveInit(options: UseLiveInitOptions = {}) {
       return false;
     }
 
+    isPlaybackSwitching = true;
+
     // 课程结束触发回放切换，复用公共状态逻辑
-    applyPlaybackState(playbackUrl);
-    return true;
+    return applyPlaybackState(playbackUrl);
+  }
+
+  function isPlaybackSwitchingToLivePlayback() {
+    return isPlaybackSwitching;
   }
 
   function stopRoomTimers() {
@@ -1114,6 +1128,7 @@ export function useLiveInit(options: UseLiveInitOptions = {}) {
     courseStatus,
     businessMessage,
     isCourseEnded,
+    isPlaybackSwitchingToLivePlayback,
     switchToLivePlayback,
     initialize,
     cleanup,

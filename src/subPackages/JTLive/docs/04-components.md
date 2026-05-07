@@ -1,6 +1,6 @@
 # JTLive 组件说明
 
-> 最后更新: 2026-04-26
+> 最后更新: 2026-05-05
 
 ## 1. 播放器组件
 
@@ -52,6 +52,23 @@ mp4 回放播放器组件，负责小程序 `video + mp4` 的独立承载。
 **职责边界：**
 - 负责：直播回放 / 点播型 mp4 播放
 - 不负责：m3u8 直播流活跃性判断
+
+### 1.3 PlayerErrorOverlay (`components/player/PlayerErrorOverlay.vue`)
+
+播放器错误状态覆盖层，在播放器异常时展示全屏错误提示。
+
+**特性：**
+- 覆盖播放器区域，展示错误状态
+- 提供重试操作入口
+- 与播放器错误事件联动
+
+### 1.4 AnnouncementWidget (`components/player/AnnouncementWidget/index.vue`)
+
+直播间顶部公告/信息条组件，展示直播间公告内容。
+
+### 1.5 createMiniProgramCustomContext (`components/player/utils/createMiniProgramCustomContext.ts`)
+
+小程序原生播放器上下文桥接工具，封装小程序 `VideoContext` 的创建与跨端桥接逻辑。
 
 ## 2. 评论组件
 
@@ -119,6 +136,14 @@ mp4 回放播放器组件，负责小程序 `video + mp4` 的独立承载。
 ### 7.1 StorePopup (`components/store/StorePopup/index.vue`)
 
 商品弹窗，展示直播间商品列表。
+
+### 7.2 buttonGroup (`components/store/StorePopup/pages/EditAddress/components/buttonGroup.vue`)
+
+地址编辑页按钮组子组件，承载编辑地址表单底部的操作按钮。
+
+### 7.3 Card (`components/store/StorePopup/pages/GoodsList/components/Card.vue`)
+
+商品列表卡片子组件，展示单个商品的缩略信息。
 
 ---
 

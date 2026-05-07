@@ -35,8 +35,6 @@
 import type { JTLiveCourseDetail, JTLiveRoomConfig } from '../../types/room';
 import type { WatchReporterConfig } from './types';
 import { VideoProcessPlayFlagEnum, postVideoProcess, type NewVideoProcessParams } from '@/services/api/S/stream';
-import { createCacheStorage } from '@/utils/cache/storage';
-import { CacheConfig } from '@/utils/S/cache/config';
 import { useUserStoreWithoutSetup } from '@/stores/S/user';
 import { useLocalTimeCalibration } from '@/subPackages/JTLive/hooks/useLocalTimeCalibration';
 import { getRandomValByRange } from '@/utils/S/commonUtils';
@@ -69,23 +67,11 @@ export class WatchReporter {
   private userStore: ReturnType<typeof useUserStoreWithoutSetup>;
   private timeCalibration: ReturnType<typeof useLocalTimeCalibration>;
 
-  /** 进度缓存 */
-  private progressCacheStorage: ReturnType<typeof createCacheStorage>;
-
   /** 上报锁（防止并发上报） */
   private isReporting: boolean = false;
 
   /** 上报失败补偿队列（存储失败的 durationTime） */
   private failedQueue: number[] = [];
-
-  /** 上次持久化的进度秒数 */
-  private lastPersistedProgressSeconds: number | null = null;
-
-  /** 上次持久化的 videoCode */
-  private lastPersistedVideoCode: string = '';
-
-  /** 是否有待写入的进度缓存 */
-  private hasPendingProgressCacheWrite: boolean = false;
 
   // ============================================
   // 构造函数
@@ -102,7 +88,6 @@ export class WatchReporter {
     };
     this.userStore = useUserStoreWithoutSetup();
     this.timeCalibration = useLocalTimeCalibration();
-    this.progressCacheStorage = createCacheStorage(CacheConfig.StreamProcessSeconds);
   }
 
   // ============================================
@@ -412,7 +397,7 @@ export class WatchReporter {
    * @param courseDetail 课程详情
    * @param roomConfig 房间配置
    */
-  async forceReportProgress(courseDetail: JTLiveCourseDetail, roomConfig: JTLiveRoomConfig): Promise<void> {
+  async forceReportProgress(courseDetail: JTLiveCourseDetail, roomConfig: JTLiveRoomConfig, extraSeconds = 0): Promise<void> {
     // 1. 已最终上报则跳过（会话已结束，无需再报）
     if (this.engine.isFinalReported()) {
       return;
@@ -424,12 +409,22 @@ export class WatchReporter {
     }
 
     // 3. 计算上报时长
-    const effectiveWatchSeconds = this.engine.getEffectiveWatchSeconds();
+    // extraSeconds: 完播锚点补偿虚拟时长（默认300秒），加在 effectiveWatchSeconds 上
+    // 使服务端认为用户已观看更长时间，确保完播奖励判定通过
+    const rawEffectiveSeconds = this.engine.getEffectiveWatchSeconds();
+    const effectiveWatchSeconds = rawEffectiveSeconds + extraSeconds;
     const lastReported = this.engine.data.lastReportedEffectiveSeconds;
     const durationTime = Math.max(0, effectiveWatchSeconds - lastReported);
 
     // 无新增进度则跳过（服务端已有最新数据）
     if (durationTime <= 0) {
+      console.info('[WatchReporter] 强制上报跳过：无新增进度', {
+        rawEffectiveSeconds,
+        effectiveWatchSeconds,
+        lastReported,
+        durationTime,
+        extraSeconds,
+      });
       return;
     }
 
@@ -462,6 +457,8 @@ export class WatchReporter {
       console.info('[WatchReporter] 强制进度上报成功:', {
         durationTime: totalDuration,
         effectiveWatchSeconds,
+        rawEffectiveSeconds,
+        extraSeconds,
         state: this.engine.state
       });
     } catch (err) {
@@ -608,52 +605,6 @@ export class WatchReporter {
   }
 
   // ============================================
-  // 进度缓存
-  // ============================================
-
-  /**
-   * 同步进度缓存
-   *
-   * @description
-   * 将有效观看秒数缓存到本地存储。
-   */
-  syncProgressCache(courseDetail: JTLiveCourseDetail, force = false): void {
-    const videoCode = String(courseDetail.videoCode || '');
-    const nextValue = this.engine.getEffectiveWatchSeconds();
-
-    // 检查是否有变化
-    const hasChanged = nextValue !== this.lastPersistedProgressSeconds || videoCode !== this.lastPersistedVideoCode;
-
-    if (!hasChanged && !this.hasPendingProgressCacheWrite) {
-      if (force) {
-        this.flushProgressCache(courseDetail, nextValue);
-      }
-      return;
-    }
-
-    this.hasPendingProgressCacheWrite = true;
-
-    if (force) {
-      this.flushProgressCache(courseDetail, nextValue);
-    }
-  }
-
-  /**
-   * 刷新进度缓存
-   */
-  private flushProgressCache(courseDetail: JTLiveCourseDetail, value: number): void {
-    const videoCode = String(courseDetail.videoCode || '');
-
-    this.progressCacheStorage.set(value, videoCode);
-    this.lastPersistedProgressSeconds = value;
-    this.lastPersistedVideoCode = videoCode;
-    this.hasPendingProgressCacheWrite = false;
-
-    if (this.config.debug) {
-    }
-  }
-
-  // ============================================
   // 重置
   // ============================================
 
@@ -663,9 +614,6 @@ export class WatchReporter {
   reset(): void {
     this.isReporting = false;
     this.failedQueue = [];
-    this.lastPersistedProgressSeconds = null;
-    this.lastPersistedVideoCode = '';
-    this.hasPendingProgressCacheWrite = false;
     this.config.reportIntervalSeconds = this.generateNextInterval();
 
     if (this.config.debug) {

@@ -80,6 +80,7 @@ export const enum CourseStatusEnum {
 const PLAYABLE_STATUSES: ReadonlySet<CourseStatusEnum> = new Set([
   CourseStatusEnum.success,
   CourseStatusEnum.courseNotStreaming,
+  CourseStatusEnum.FECountDown,
 ])
 
 /**

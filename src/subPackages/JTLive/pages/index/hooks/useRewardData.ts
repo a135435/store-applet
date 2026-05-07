@@ -139,8 +139,20 @@ export function useRewardData(options: UseRewardDataOptions) {
       && !!liveCourseDetailReactive.id
   })
 
-  // ─── 拆分列表 ───
-  /** 积分列表：isAvailability=1 且 point>0 */
+  // ─── 统一待领列表 ───
+  /** 待领取列表：isAvailability=1 且有奖励值且未被消费/已领取 */
+  const pendingList = computed<RewardTrackItem[]>(() => {
+    void queueVersion.value
+    return rewardList.value
+      .map((raw, index) => ({ raw, sourceIndex: index, key: createItemKey(raw) }))
+      .filter(t => t.raw.isAvailability === 1 && hasRewardValue(t.raw) && !consumedKeys.has(t.key) && !serverReceivedKeys.has(t.key))
+  })
+
+  /** 当前待领项（队列头部） */
+  const currentItem = computed<RewardTrackItem | null>(() => pendingList.value[0] || null)
+
+  // ─── 按类型拆分的列表（deprecated，保留兼容） ───
+  /** @deprecated 使用 pendingList 代替 */
   const pointsList = computed<RewardTrackItem[]>(() => {
     void queueVersion.value
     return rewardList.value
@@ -148,7 +160,7 @@ export function useRewardData(options: UseRewardDataOptions) {
       .filter(t => t.raw.isAvailability === 1 && hasPoints(t.raw) && !consumedKeys.has(t.key) && !serverReceivedKeys.has(t.key))
   })
 
-  /** 红包列表：isAvailability=1 且 money>0 */
+  /** @deprecated 使用 pendingList 代替 */
   const redPacketList = computed<RewardTrackItem[]>(() => {
     void queueVersion.value
     return rewardList.value
@@ -309,9 +321,12 @@ export function useRewardData(options: UseRewardDataOptions) {
     if (force && now - lastForceActivationTime < FORCE_ACTIVATION_COOLDOWN_MS) return false
 
     let preservedSyncedWatchSeconds = 0
+    let preservedWatchSecBaseline = 0
     if (force) {
       // 保存当前观看秒数基线，防止回放切换时丢失（Issue 5）
       preservedSyncedWatchSeconds = syncedWatchSeconds.value
+      // Bug 6 修复：保存课程详情中的历史观看时长，防止回放重入时基线丢失
+      preservedWatchSecBaseline = Number(liveCourseDetailReactive.watchSec || 0)
       issuedKeys.clear()
       consumedKeys.clear()
       serverReceivedKeys.clear()
@@ -333,6 +348,12 @@ export function useRewardData(options: UseRewardDataOptions) {
         syncedWatchSeconds.value = Math.max(
           syncedWatchSeconds.value,
           preservedSyncedWatchSeconds,
+          preservedWatchSecBaseline,
+        )
+      } else if (force && preservedWatchSecBaseline > 0) {
+        syncedWatchSeconds.value = Math.max(
+          syncedWatchSeconds.value,
+          preservedWatchSecBaseline,
         )
       }
       return result
@@ -370,6 +391,8 @@ export function useRewardData(options: UseRewardDataOptions) {
   return {
     // 状态
     rewardList,
+    pendingList,
+    currentItem,
     pointsList,
     redPacketList,
     syncedWatchSeconds,

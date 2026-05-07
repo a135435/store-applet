@@ -38,6 +38,8 @@ export interface JTLiveRoomConfig {
   autoPlay: 0 | 1;
   displayProgress: 0 | 1;
   enablePause: 0 | 1;
+  /** 点播/回放随机暂停次数（前端消费用） */
+  randomPauseTime: number;
   ongoingTimeSecond: number;
   /** 区间上报最小间隔（秒） */
   ongoingTimeSecondMin: number;

@@ -22,7 +22,7 @@
  *
  * @features
  * - 进度恢复：setup 从课程详情恢复观看进度
- * - 本地缓存：节流写入进度到本地存储（与 Reporter.syncProgressCache 集成）
+ * - 进度恢复：setup 完全信任接口返回的 watchSec 作为基线
  * - 进度上报：区间上报 + 最终上报（幂等）
  * - 完播判断：syncCompletionState 判断是否达到完播阈值
  * - 播放事件：handlePlay/handlePause/handleEnded/handleTimeUpdate
@@ -210,6 +210,30 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
     return courseDetail.playType === 0 || (courseDetail.playType === 1 && courseDetail.hasLivePlayback === 1);
   }
 
+  function hasStablePlaybackConfirmation(): boolean {
+    if (!hasConfirmedPlaybackOnce) return true;
+    return hasConfirmedPlaybackOnce.value === true;
+  }
+
+  function canForceFlushProgress(detail: JTLiveCourseDetail | null, config: JTLiveRoomConfig | null): boolean {
+    if (!detail || !config || !isMemberRoom()) return false;
+
+    const effectiveSeconds = engine.getEffectiveWatchSeconds();
+    if (effectiveSeconds < 2) {
+      return false;
+    }
+
+    // 未通过稳定播放确认时，说明当前很可能仍处于假播放/未推流/未真正起播阶段，
+    // 退出兜底不应上传锚点补偿数据。
+    // 但如果有效观看时长已超过 30s，即使未通过 3s 首播确认（如刷新时机恰好在窗口内），
+    // 也应允许上传——时长本身已是"确实在观看"的有力证据。
+    if (!hasStablePlaybackConfirmation() && effectiveSeconds < 30) {
+      return false;
+    }
+
+    return true;
+  }
+
   async function reportInitIfNeeded(): Promise<void> {
     if (!courseDetail || !roomConfig) return
     if (engine.isInitReported()) return
@@ -277,16 +301,10 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
   // ============================================
 
   /**
-   * 同步进度缓存到 Reporter
+   * 同步引擎有效观看秒数到 watchedSeconds
    */
-  function syncProgressCacheToReporter(force = false): void {
-    if (!courseDetail || !roomConfig) return;
-
-    // 同步有效观看秒数到 watchedSeconds
+  function syncWatchedSeconds(): void {
     watchedSeconds.value = engine.getEffectiveWatchSeconds();
-
-    // 同步到 Reporter 的缓存
-    reporter.syncProgressCache(courseDetail, force);
   }
 
   // ============================================
@@ -298,7 +316,7 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
    *
    * @description
    * 每秒执行一次 tick：
-   * 1. 更新 watchedSeconds + 同步缓存 + 完播判断
+   * 1. 更新 watchedSeconds + 完播判断
    * 2. 检查是否达到上报间隔，触发区间上报
    */
   function startTick(): void {
@@ -316,9 +334,8 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
 
         tickCount++;
 
-        // 1. 更新 watchedSeconds + 同步缓存 + 完播判断
-        watchedSeconds.value = engine.getEffectiveWatchSeconds();
-        syncProgressCacheToReporter();
+        // 1. 更新 watchedSeconds + 完播判断
+        syncWatchedSeconds();
         syncCompletionState();
 
         // 2. 检查是否达到上报间隔
@@ -384,14 +401,14 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
       stopTick();
     }
 
-    // 同步缓存
+    // 同步观看秒数
     if (newState === WatchSessionState.TRACKING) {
-      syncProgressCacheToReporter();
+      syncWatchedSeconds();
     }
 
-    // 暂离/结束时强制刷新缓存
+    // 暂离/结束时同步
     if (newState === WatchSessionState.PAUSED || newState === WatchSessionState.FINALIZED) {
-      syncProgressCacheToReporter(true);
+      syncWatchedSeconds();
     }
 
     // 同步完播状态
@@ -455,6 +472,7 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
    * 从课程详情恢复观看进度，启动生命周期编排。
    */
   function setup(detail: JTLiveCourseDetail, config: JTLiveRoomConfig): void {
+    const previousCourseId = String(courseDetail?.id || '');
     courseDetail = detail;
     roomConfig = config;
     lastKnownPosition = Number(detail.lastPosition || 0);
@@ -464,21 +482,28 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
     // 初始化编排器
     orchestrator.setup(detail, config);
 
-    // 设置初始观看秒数（从 detail.watchSec 恢复）
-    // 使用 Engine 提供的方法恢复进度，保持封装
-    if (Number(detail.watchSec || 0) > 0) {
-      engine.restoreProgress(Number(detail.watchSec || 0));
-      watchedSeconds.value = Number(detail.watchSec || 0);
+    // 完全信任接口返回的 watchSec 作为进度基线，不使用本地缓存
+    const serverWatchSec = Math.max(0, Number(detail.watchSec || 0));
+    const restoredWatchSec = serverWatchSec;
+
+    if (restoredWatchSec > 0) {
+      console.log('[useLiveWatchSession] setup 恢复观看进度基线', {
+        courseId: String(detail.id || ''),
+        serverWatchSec,
+        restoredWatchSec,
+      });
+      engine.restoreProgress(restoredWatchSec);
+      watchedSeconds.value = restoredWatchSec;
     }
 
-    // 同步缓存
-    syncProgressCacheToReporter(true);
+    // 同步观看秒数
+    syncWatchedSeconds();
 
     // 同步完播状态
     syncCompletionState();
 
     // 标记已观看（如果有历史进度）
-    if (Number(detail.watchSec || 0) > 0) {
+    if (restoredWatchSec > 0) {
       markAsWatched();
     }
 
@@ -572,8 +597,8 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
       engine.syncFromExternal(normalizedTime);
       watchedSeconds.value = normalizedTime;
 
-      // 同步缓存
-      syncProgressCacheToReporter();
+      // 同步观看秒数
+      syncWatchedSeconds();
 
       // 同步完播状态
       syncCompletionState();
@@ -716,28 +741,38 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
   // ============================================
 
   /**
-   * 刷新进度缓存（强制）+ 网络上报
+   * 刷新观看进度（强制网络上报）
    *
    * @description
-   * 先强制网络上报当前观看进度，再同步本地缓存。
+   * 强制网络上报当前观看进度。
    * 用于奖励领取前确保服务端有最新观看时长数据。
    * 使用 forceReportProgress 跳过状态/间隔/阈值检查，确保上报执行。
    * 上报失败不阻断后续流程（降级继续）。
+   *
+   * @param extraSeconds 锚点补偿虚拟时长（完播奖励前5秒触发时传300）
    */
-  async function flush(): Promise<void> {
+  async function flush(extraSeconds = 0): Promise<void> {
     // 强制网络上报当前观看进度。
-    // 注意：该方法会推进“已上报基线”，因此适合退出前兜底/奖励前同步等终态或准终态场景；
+    // 注意：该方法会推进”已上报基线”，因此适合退出前兜底/奖励前同步等终态或准终态场景；
     // 若用于普通短暂前后台切换，会打断原本的随机上报间隔连续性。
-    if (courseDetail && roomConfig && isMemberRoom()) {
+    if (canForceFlushProgress(courseDetail, roomConfig)) {
       try {
         await reportInitIfNeeded();
-        await reporter.forceReportProgress(courseDetail, roomConfig);
+        await reporter.forceReportProgress(courseDetail, roomConfig, extraSeconds);
       } catch (err) {
         console.warn('[useLiveWatchSession] flush 进度上报失败，降级继续:', err);
       }
+    } else if (courseDetail && roomConfig && isMemberRoom()) {
+      console.warn('[useLiveWatchSession] flush 跳过进度上报：播放尚未稳定确认或有效观看不足', {
+        courseId: String(courseDetail.id || ''),
+        playType: courseDetail.playType,
+        hasLivePlayback: courseDetail.hasLivePlayback,
+        effectiveWatchSeconds: engine.getEffectiveWatchSeconds(),
+        hasConfirmedPlaybackOnce: hasStablePlaybackConfirmation(),
+      });
     }
-    // 同步本地缓存
-    syncProgressCacheToReporter(true);
+    // 同步观看秒数
+    syncWatchedSeconds();
   }
 
   /**

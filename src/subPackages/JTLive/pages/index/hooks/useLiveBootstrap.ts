@@ -112,6 +112,78 @@ function resolvePlaybackInitReason(params: {
   return 'playback-ready';
 }
 
+async function restoreWatchSecIfNeeded(params: {
+  resolvedStatus: CourseStatusEnum;
+  roleType: RoleTypeEnum;
+  userId: string;
+  courseId: string;
+  currentWatchSec: number;
+  force?: boolean;
+}) {
+  const {
+    resolvedStatus,
+    roleType,
+    userId,
+    courseId,
+    currentWatchSec,
+    force = false,
+  } = params;
+
+  if (
+    resolvedStatus !== CourseStatusEnum.success
+    || roleType !== RoleTypeEnum.Member
+    || !userId
+    || !courseId
+  ) {
+    console.log('[useLiveBootstrap] 跳过 watchSec 恢复：当前状态不需要恢复', {
+      resolvedStatus,
+      roleType,
+      hasUserId: !!userId,
+      hasCourseId: !!courseId,
+      currentWatchSec,
+    });
+    return Math.max(0, Number(currentWatchSec || 0));
+  }
+
+  const normalizedCurrentWatchSec = Math.max(0, Number(currentWatchSec || 0));
+  if (!force && normalizedCurrentWatchSec > 0) {
+    console.log('[useLiveBootstrap] 复用现有 watchSec 基线，跳过远端恢复', {
+      courseId,
+      currentWatchSec: normalizedCurrentWatchSec,
+    });
+    return normalizedCurrentWatchSec;
+  }
+
+  try {
+    const watchSec = await getWatchSeconds({
+      createBy: userId,
+      courseId
+    });
+
+    const restoredWatchSec = Math.max(
+      normalizedCurrentWatchSec,
+      Math.max(0, Number(watchSec || 0))
+    );
+
+    console.log('[useLiveBootstrap] watchSec 恢复完成', {
+      courseId,
+      force,
+      currentWatchSec: normalizedCurrentWatchSec,
+      serverWatchSec: Math.max(0, Number(watchSec || 0)),
+      restoredWatchSec,
+    });
+
+    return restoredWatchSec;
+  } catch {
+    console.warn('[useLiveBootstrap] watchSec 恢复失败，回退到当前基线', {
+      courseId,
+      force,
+      currentWatchSec: normalizedCurrentWatchSec,
+    });
+    return normalizedCurrentWatchSec;
+  }
+}
+
 const initSystemVar: JTLiveSystemVar = {
   maxResetCount: 3,
   canReset: false,
@@ -680,23 +752,16 @@ export function useLiveBootstrap() {
       liveCourseDetailReactive.groupMgrId = toSafeString(socialUserStore.userInfo?.groupMgrId);
     }
 
-    // 仅 success 状态恢复观看进度，非播放状态（未开播/无权限等）跳过，
-    // 同时消除 await 导致的 Vue flush 时序漏洞（避免 useLiveStore watch 在 courseStatus=idle 时提前触发）
-    if (
-      resolvedStatus === CourseStatusEnum.success &&
-      liveRoomConfigReactive.roleType === RoleTypeEnum.Member &&
-      liveRoomConfigReactive.userId
-    ) {
-      try {
-        const watchSec = await getWatchSeconds({
-          createBy: liveRoomConfigReactive.userId,
-          courseId: liveCourseDetailReactive.id
-        });
-        liveCourseDetailReactive.watchSec = Number(watchSec || 0);
-      } catch {
-        liveCourseDetailReactive.watchSec = 0;
-      }
-    }
+    // 仅 success 状态恢复观看进度，非播放状态（未开播/无权限等）跳过。
+    // 使用 max(已有值, 服务端值) 保底，避免回放切换/重进时基线被旧值覆盖回退。
+    liveCourseDetailReactive.watchSec = await restoreWatchSecIfNeeded({
+      resolvedStatus,
+      roleType: liveRoomConfigReactive.roleType,
+      userId: liveRoomConfigReactive.userId,
+      courseId: liveCourseDetailReactive.id,
+      currentWatchSec: liveCourseDetailReactive.watchSec,
+      force: true,
+    });
 
     const isUsingLivePlayback =
       liveCourseDetailReactive.hasLivePlayback === 1 &&
@@ -864,7 +929,7 @@ export function useLiveBootstrap() {
    *
    * @description
    * 与 loadLiveDetail 的区别：
-   * - 跳过：getWatchSeconds / checkMemberLoginBan / refreshCurrentUserIfNeeded / 系统变量
+   * - 跳过：checkMemberLoginBan / refreshCurrentUserIfNeeded / 系统变量
    * - 跳过：mediaSrc / playType / status（由 applyPlaybackState 统一处理）
    * - 跳过：productSwitch / isShowProduct / isOpenCoupon（回放期间保持直播时的功能开关状态）
    * - 强制：hasLivePlayback = 1，livePlaybackUrl 使用 IM 事件携带的 URL
@@ -888,6 +953,15 @@ export function useLiveBootstrap() {
       skipProductFields: true,
       forcePlayback: { playbackUrl: playbackUrlFromIM }
     });
+
+    liveCourseDetailReactive.watchSec = await restoreWatchSecIfNeeded({
+      resolvedStatus: CourseStatusEnum.success,
+      roleType: liveRoomConfigReactive.roleType,
+      userId: liveRoomConfigReactive.userId,
+      courseId: liveCourseDetailReactive.id,
+      currentWatchSec: liveCourseDetailReactive.watchSec,
+      force: true,
+    });
   }
 
   /**
@@ -899,8 +973,9 @@ export function useLiveBootstrap() {
    *
    * 与 loadLiveDetail 的区别：
    * - 不调用 applyCourseDetailFromResp（不覆写 reactive 字段）
-   * - 不调用 getWatchSeconds / checkMemberLoginBan / refreshCurrentUserIfNeeded
-   * - 只更新 liveCourseDetailReactive.status 和时间校准
+   * - 不调用 checkMemberLoginBan / refreshCurrentUserIfNeeded
+   * - 仅在 success 状态下按需补拉 watchSec，避免未开播→可播放时基线丢失
+   * - 只更新轻量播放态字段，避免触发商品/优惠券/红包等功能 hooks 的级联 watcher 重置
    *
    * @param courseId 课程 ID（用于 fallback）
    * @param state 初始化时使用的 state（可能是 web course state）
@@ -941,6 +1016,15 @@ export function useLiveBootstrap() {
         liveCourseDetailReactive.mediaSrc = newMediaSrc;
       }
     }
+
+    liveCourseDetailReactive.watchSec = await restoreWatchSecIfNeeded({
+      resolvedStatus,
+      roleType: liveRoomConfigReactive.roleType,
+      userId: liveRoomConfigReactive.userId,
+      courseId: liveCourseDetailReactive.id,
+      currentWatchSec: liveCourseDetailReactive.watchSec,
+      force: liveCourseDetailReactive.hasLivePlayback === 1 || Number(liveCourseDetailReactive.watchSec || 0) <= 0,
+    });
 
     return resolvedStatus;
   }

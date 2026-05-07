@@ -1,10 +1,11 @@
 # JTLive 直播分包
 
-> 最后更新: 2026-04-26
+> 最后更新: 2026-05-05
 >
 > 说明:
 > 1. 本文基于 `src/subPackages/JTLive` 当前仓库代码做静态梳理。
 > 2. 2026-04-06 已清理未使用文件（9个文件，约650行代码）。
+> 3. 2026-05-05 完成文档与代码全量对齐更新。
 
 ## 1. 当前主链路
 
@@ -42,6 +43,11 @@
 | [docs/06-room-ui-alignment.md](./docs/06-room-ui-alignment.md) | 直播间 UI 对齐与状态弹层整理说明 |
 | [docs/07-stream-room-style-comparison.md](./docs/07-stream-room-style-comparison.md) | 直播间样式差异与房间风格对照 |
 | [docs/08-time-governance-and-timer-optimization.md](./docs/08-time-governance-and-timer-optimization.md) | JTLive 时间治理分层、优先级与定时器优化任务拆分 |
+| [docs/09-component-index.md](./docs/09-component-index.md) | 全量组件索引 |
+| [docs/10-api-reference.md](./docs/10-api-reference.md) | API 接口参考手册 |
+| [docs/11-hooks-reference.md](./docs/11-hooks-reference.md) | Hooks 参考手册 |
+| [docs/12-watch-session-and-reward-countdown-analysis.md](./docs/12-watch-session-and-reward-countdown-analysis.md) | 观看计时与红包/积分倒计时统一管理分析 |
+| [docs/13-watch-session-minimal-refactor-plan.md](./docs/13-watch-session-minimal-refactor-plan.md) | 观看计时最小改造方案 |
 | [../../../docs/exam-live-analysis/JTLive-录播跨分包IM会话治理跟踪.md](../../../docs/exam-live-analysis/JTLive-%E5%BD%95%E6%92%AD%E8%B7%A8%E5%88%86%E5%8C%85IM%E4%BC%9A%E8%AF%9D%E6%B2%BB%E7%90%86%E8%B7%9F%E8%B8%AA.md) | 直播/录播跨分包 IM 唯一会话、销毁与恢复专项治理记录 |
 
 ## 2.1 近期专项治理（2026-04-05）
@@ -76,8 +82,13 @@
 | `pages/index/hooks/useLiveRoomPageSession.ts` | 页面参数解析、初始化触发、`onHide/onShow` 页面会话回调、卸载清理和分享参数组装 |
 | `pages/index/hooks/useLiveRoomUI.ts` | 页面显示态、评论输入态和播放器事件到 UI 的映射 |
 | `pages/index/hooks/useLiveStore.ts` | 商品入口、推荐商品卡、小黄车推送和商品详情弹层联动 |
-| `pages/index/hooks/useLiveWatchProgress.ts` | 观看时长累计、进度上报、完播判定、已结束判断，以及页面暂离/恢复时的计时暂停与恢复 |
+| `pages/index/hooks/useLiveWatchSession.ts` | 观看计时唯一真实时间源，维护 watchedSeconds / isTracking / isMediaCompleted |
 | `pages/index/hooks/usePlayerControl.ts` | 页面层播放器轻桥接，负责把页面初始化状态写入 Player Store |
+| `pages/index/hooks/useLiveSystemMessage.ts` | 系统消息处理 |
+| `pages/index/hooks/useLiveActivityRedPacket.ts` | 活动红包处理（区别于普通红包） |
+| `pages/index/hooks/useLiveWelfare.ts` | 福袋弹层和福袋倒计时管理 |
+| `pages/index/hooks/useRewardData.ts` | 奖励数据管理 |
+| `pages/index/hooks/useRewardTracks.ts` | 奖励轨道追踪管理 |
 
 ### 3.2 跨页 Hooks / Services / Utils / Types
 
@@ -87,6 +98,8 @@
 | `hooks/useJTLiveLogin.ts` | JTLive 登录流程封装，负责 sg 登录与登录后跳转衔接 |
 | `hooks/useLocalTimeCalibration.ts` | 本地时间与服务端时间差校准 |
 | `hooks/usePermission.ts` | 登录态、互动权限、发言权限和禁言能力判断 |
+| `hooks/useRegisteredCountdown.ts` | 注册式倒计时 Hook，使用全局定时器注册表，统一 UI 短生命周期 timer |
+| `hooks/useVirtualNumber.ts` | 虚拟人数 Hook，根据配置在范围内随机波动展示在线人数 |
 | `services/api/comments.ts` | 旧评论轮询与发送接口封装，当前更偏历史遗留 |
 | `services/api/im.ts` | IM 相关接口，包含历史评论、发言签名、禁言名单等 |
 | `services/api/live.ts` | 直播间进出房、签到、在线人数与轻量直播接口封装 |

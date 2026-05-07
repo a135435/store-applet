@@ -96,6 +96,20 @@ function createRewardKey(scopeKey: string, rewardData: CompletionRewardData) {
   ].join('_')
 }
 
+function createPointNoticeSuppressKey(
+  scopeKey: string,
+  type: JTLivePointsNoticeType,
+  points: number,
+  continuousDay: number,
+) {
+  return [
+    scopeKey,
+    type,
+    points,
+    continuousDay,
+  ].join('_')
+}
+
 function createNoticeQueue(rewardData: CompletionRewardData) {
   const notices: JTLivePointsNoticeItem[] = []
 
@@ -129,6 +143,11 @@ function createNoticeQueue(rewardData: CompletionRewardData) {
   return notices
 }
 
+function isSameNotice(left: JTLivePointsNoticeItem | null | undefined, right: JTLivePointsNoticeItem) {
+  if (!left) return false
+  return left.type === right.type && left.points === right.points && left.label === right.label
+}
+
 export function useLivePointsNotice(options: UseLivePointsNoticeOptions) {
   const {
     allowRewardPresentation,
@@ -145,6 +164,7 @@ export function useLivePointsNotice(options: UseLivePointsNoticeOptions) {
   const noticeQueue = ref<JTLivePointsNoticeItem[]>([])
   const processedRewardKeys = new Set<string>()
   const processedPointEventKeys = new Set<string>()
+  const suppressedPointNoticeKeys = new Set<string>()
   // 标记完播奖励是否由本会话内完播触发（非页面加载恢复触发）
   // 仅本会话内实时完播产生的积分通知才入队弹窗
   let rewardFromSessionCompletion = false
@@ -209,6 +229,7 @@ export function useLivePointsNotice(options: UseLivePointsNoticeOptions) {
     noticeQueue.value = []
     processedRewardKeys.clear()
     processedPointEventKeys.clear()
+    suppressedPointNoticeKeys.clear()
     rewardFromSessionCompletion = false
   }
 
@@ -253,6 +274,28 @@ export function useLivePointsNotice(options: UseLivePointsNoticeOptions) {
   function hidePointsNotice() {
     clearOpenTimer()
     showPointsNotice.value = false
+  }
+
+  function clearQueuedRewardNotices(targetNotices: JTLivePointsNoticeItem[]) {
+    if (!targetNotices.length || noticeQueue.value.length === 0) {
+      return
+    }
+
+    const currentNotice = currentPointsNotice.value
+    const shouldDismissCurrent = targetNotices.some(notice => isSameNotice(currentNotice, notice))
+
+    clearOpenTimer()
+    noticeQueue.value = noticeQueue.value.filter(
+      notice => !targetNotices.some(target => isSameNotice(notice, target)),
+    )
+
+    if (shouldDismissCurrent) {
+      showPointsNotice.value = false
+    }
+
+    if (!shouldDismissCurrent && noticeQueue.value.length > 0) {
+      scheduleOpenNotice()
+    }
   }
 
   function resolveNoticeTypeFromRuleType(ruleType: string, continuousDay: number): JTLivePointsNoticeType {
@@ -314,6 +357,27 @@ export function useLivePointsNotice(options: UseLivePointsNoticeOptions) {
 
     const continuousDay = Number(pickNumberFromSources(sources, ['continuousCompletionDay', 'dayNumber', 'completeDay']) || 0)
     const ruleType = pickStringFromSources(sources, ['ruleType', 'pointRuleType']) || ''
+    const noticeType = resolveNoticeTypeFromRuleType(ruleType, continuousDay)
+    const suppressKey = createPointNoticeSuppressKey(
+      rewardScopeKey.value,
+      noticeType,
+      points,
+      continuousDay,
+    )
+
+    // 仅精确抑制“已由完播奖励弹窗展示过”的同一笔积分通知，避免按 points 相等误杀后续通知。
+    if (suppressedPointNoticeKeys.has(suppressKey)) {
+      suppressedPointNoticeKeys.delete(suppressKey)
+      console.log('[useLivePointsNotice] 精确抑制重复积分通知', {
+        suppressKey,
+        rewardScopeKey: rewardScopeKey.value,
+        noticeType,
+        points,
+        continuousDay,
+      })
+      return
+    }
+
     const eventKey = [
       rewardScopeKey.value,
       ruleType,
@@ -327,7 +391,6 @@ export function useLivePointsNotice(options: UseLivePointsNoticeOptions) {
     }
     processedPointEventKeys.add(eventKey)
 
-    const noticeType = resolveNoticeTypeFromRuleType(ruleType, continuousDay)
     noticeQueue.value = [...noticeQueue.value, buildNoticeByType(noticeType, points, continuousDay)]
     scheduleOpenNotice()
   }
@@ -429,13 +492,46 @@ export function useLivePointsNotice(options: UseLivePointsNoticeOptions) {
     const scopeKey = rewardScopeKey.value
     if (!scopeKey || !hasLoadedReward.value) {
       // 奖励尚未加载，标记后续加载的数据
+      console.log('[useLivePointsNotice] 奖励数据尚未加载，挂起下一次积分通知抑制', {
+        scopeKey,
+        hasLoadedReward: hasLoadedReward.value,
+      })
       _suppressNextReward = true
       return
     }
 
     const normalizedRewardData = normalizeRewardData(rewardData.value)
     const rewardKey = createRewardKey(scopeKey, normalizedRewardData)
+
+    // 幂等检查：同一 rewardKey 已处理过则跳过，避免多处调用方重复执行
+    if (processedRewardKeys.has(rewardKey)) {
+      return
+    }
     processedRewardKeys.add(rewardKey)
+    console.log('[useLivePointsNotice] 标记完播奖励已由主弹窗展示，抑制后续重复积分通知', {
+      scopeKey,
+      rewardKey,
+      rewardData: normalizedRewardData,
+    })
+
+    const rewardNotices = createNoticeQueue(normalizedRewardData)
+
+    rewardNotices.forEach((notice) => {
+      suppressedPointNoticeKeys.add(
+        createPointNoticeSuppressKey(
+          scopeKey,
+          notice.type,
+          notice.points,
+          notice.type === JTLivePointsNoticeType.ContinuousCompletion
+            ? normalizedRewardData.continuousCompletionDay
+          : 0,
+        ),
+      )
+    })
+
+    // 主奖励弹窗已接管展示时，需要同步清理已经入队/正在显示的旧积分通知，
+    // 避免弹窗关闭后再被历史队列覆盖。
+    clearQueuedRewardNotices(rewardNotices)
   }
 
   /** 标记：抑制下一次奖励数据加载触发的积分通知 */

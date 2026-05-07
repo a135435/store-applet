@@ -1,7 +1,7 @@
 # JTLive Hooks 参考手册
 
 > 创建时间：2026-04-06
-> 最后更新：2026-04-06
+> 最后更新：2026-05-05
 > 维护者：JTLive Team
 
 ## 📋 概述
@@ -12,7 +12,7 @@
 
 ## 🎯 Hooks 分类
 
-### 1. 核心层 Hooks（core/hooks）
+### 1. 核心层 Hooks（hooks/）
 
 #### 1.1 useRegisteredCountdown
 ```typescript
@@ -52,6 +52,31 @@ startCountdown(10)
 // 停止倒计时
 stopCountdown()
 ```
+
+#### 1.2 useJTLiveLogin
+
+**功能**：JTLive 登录流程封装，负责短链 state 解析、Token 获取、登录后跳转衔接
+**路径**：`hooks/useJTLiveLogin.ts`
+
+#### 1.3 usePermission
+
+**功能**：登录态、互动权限、发言权限和禁言能力判断
+**路径**：`hooks/usePermission.ts`
+
+#### 1.4 useLocalTimeCalibration
+
+**功能**：本地时间与服务端时间差校准（@copyFrom S 分包）
+**路径**：`hooks/useLocalTimeCalibration.ts`
+
+#### 1.5 useVirtualNumber
+
+**功能**：虚拟人数 Hook，根据配置在范围内随机波动展示在线人数
+**路径**：`hooks/useVirtualNumber.ts`
+
+#### 1.6 config
+
+**功能**：评论模块等基础配置读取入口（IM/评论/播放器配置）
+**路径**：`hooks/config.ts`
 
 ---
 
@@ -142,113 +167,131 @@ pause()
 
 ### 4. 页面层 Hooks（pages/index/hooks）
 
+> 2026-05-05 更新：补充 16 个缺失的页面层 Hooks，修正 useLiveWatchProgress → useLiveWatchSession
+
 #### 4.1 useLiveRoomPage
-```typescript
-useLiveRoomPage(): {
-  initStatus: Ref<InitStatus>
-  courseStatus: Ref<CourseStatusEnum>
-  liveCourseDetail: Ref<LiveCourseDetail>
-  initRoom: (courseId: string) => Promise<void>
-  destroyRoom: () => void
-}
-```
 
-**功能**：直播间页面主 Hook
+**功能**：页面组合 Hook，统一拼装初始化、会话、UI 与业务特性输出；唯一页面级暂停/恢复编排层
+**路径**：`pages/index/hooks/useLiveRoomPage.ts`
 
-**返回值**：
-- `initStatus`：初始化状态
-- `courseStatus`：课程状态
-- `liveCourseDetail`：课程详情
-- `initRoom`：初始化房间
-- `destroyRoom`：销毁房间
+#### 4.2 useLiveRoomPageContext
 
-#### 4.2 useLiveStore
-```typescript
-useLiveStore(): {
-  store: LiveStore
-  products: Ref<Product[]>
-  currentProduct: Ref<Product | null>
-  loadProducts: () => Promise<void>
-  openStore: () => void
-  closeStore: () => void
-}
-```
+**功能**：页面上下文的 provide/inject 封装
+**路径**：`pages/index/hooks/useLiveRoomPageContext.ts`
 
-**功能**：商店管理 Hook
+#### 4.3 useLiveRoomPageSession
 
-#### 4.3 useLiveAnswer
-```typescript
-useLiveAnswer(): {
-  questions: Ref<Question[]>
-  currentQuestion: Ref<Question | null>
-  answerQuestion: (questionId: string, answer: string) => Promise<void>
-  openAnswer: () => void
-  closeAnswer: () => void
-}
-```
+**功能**：页面参数解析、初始化触发、onHide/onShow 回调、卸载清理、分享参数组装
+**路径**：`pages/index/hooks/useLiveRoomPageSession.ts`
 
-**功能**：问答管理 Hook
+#### 4.4 useLiveInit
 
-#### 4.4 useLiveLottery
-```typescript
-useLiveLottery(): {
-  lotteryInfo: Ref<LotteryInfo | null>
-  participateLottery: () => Promise<void>
-  openLottery: () => void
-  closeLottery: () => void
-}
-```
+**功能**：页面初始化总控，串联权限、详情、播放器、IM、进出房和清理流程；区分"暂离恢复"与"真正离房"
+**路径**：`pages/index/hooks/useLiveInit.ts`
 
-**功能**：抽奖管理 Hook
+#### 4.5 useLiveBootstrap
 
-#### 4.5 useLiveCoupon
-```typescript
-useLiveCoupon(): {
-  coupons: Ref<Coupon[]>
-  receiveCoupon: (couponId: string) => Promise<void>
-  openCoupon: () => void
-  closeCoupon: () => void
-}
-```
+**功能**：初始化前置数据装配，负责系统变量、state 解析、直播详情和状态归一化
+**路径**：`pages/index/hooks/useLiveBootstrap.ts`
 
-**功能**：优惠券管理 Hook
+#### 4.6 usePlayerControl
 
-#### 4.6 useLiveRedPacket
-```typescript
-useLiveRedPacket(): {
-  redPacketInfo: Ref<RedPacketInfo | null>
-  grabRedPacket: () => Promise<void>
-  openRedPacket: () => void
-  closeRedPacket: () => void
-}
-```
+**功能**：页面层播放器轻桥接，负责把页面初始化状态写入 Player Store
+**路径**：`pages/index/hooks/usePlayerControl.ts`
 
-**功能**：红包管理 Hook
+#### 4.7 useIMConnect
 
-#### 4.7 useLiveCheckIn
-```typescript
-useLiveCheckIn(): {
-  checkInInfo: Ref<CheckInInfo | null>
-  checkIn: () => Promise<void>
-  openCheckIn: () => void
-  closeCheckIn: () => void
-}
-```
+**功能**：页面侧 IM 连接桥接层，负责唯一会话抢占、严格串行的连接/断开/重连、消息归一化和评论发送
+**路径**：`pages/index/hooks/useIMConnect.ts`
 
-**功能**：签到管理 Hook
+#### 4.8 useLiveRoomFeatures
 
-#### 4.8 useLiveWatchProgress
-```typescript
-useLiveWatchProgress(): {
-  progress: Ref<number>
-  duration: Ref<number>
-  reportProgress: () => void
-  startWatch: () => void
-  stopWatch: () => void
-}
-```
+**功能**：业务能力总装配层，组合商品、红包、优惠券、签到、答题、完播奖励等功能
+**路径**：`pages/index/hooks/useLiveRoomFeatures.ts`
 
-**功能**：观看进度管理 Hook
+#### 4.9 useLiveRoomUI
+
+**功能**：页面显示态、评论输入态和播放器事件到 UI 的映射
+**路径**：`pages/index/hooks/useLiveRoomUI.ts`
+
+#### 4.10 useLiveWatchSession
+
+**功能**：观看计时唯一真实时间源，维护 watchedSeconds / isTracking / isMediaCompleted
+**路径**：`pages/index/hooks/useLiveWatchSession.ts`
+> 注：前身为 `useLiveWatchProgress`，已重命名为 `useLiveWatchSession` 以区分 modules/watch 下的会话引擎
+
+#### 4.11 useLiveStore
+
+**功能**：商品入口、推荐商品卡、小黄车推送、商品详情弹层联动
+**路径**：`pages/index/hooks/useLiveStore.ts`
+
+#### 4.12 useLiveRedPacket
+
+**功能**：红包入口、红包弹层、倒计时与奖励联动管理
+**路径**：`pages/index/hooks/useLiveRedPacket.ts`
+
+#### 4.13 useLiveCoupon
+
+**功能**：优惠券列表、发券弹层和领券动作管理
+**路径**：`pages/index/hooks/useLiveCoupon.ts`
+
+#### 4.14 useLiveAnswer
+
+**功能**：答题入口、答题校验、答题奖励结果与自动弹出逻辑
+**路径**：`pages/index/hooks/useLiveAnswer.ts`
+
+#### 4.15 useLiveCheckIn
+
+**功能**：课程签到时机判断、签到弹窗展示与签到结果状态
+**路径**：`pages/index/hooks/useLiveCheckIn.ts`
+
+#### 4.16 useCompletionReward
+
+**功能**：完播奖励入口、奖励拉取和奖励弹层状态管理
+**路径**：`pages/index/hooks/useCompletionReward.ts`
+
+#### 4.17 useLiveLottery
+
+**功能**：抽奖弹层和抽奖结果管理
+**路径**：`pages/index/hooks/useLiveLottery.ts`
+
+#### 4.18 useLiveWelfare
+
+**功能**：福袋弹层和福袋倒计时管理
+**路径**：`pages/index/hooks/useLiveWelfare.ts`
+
+#### 4.19 useLivePointsNotice
+
+**功能**：积分提示弹层和积分提醒展示时机控制
+**路径**：`pages/index/hooks/useLivePointsNotice.ts`
+
+#### 4.20 useLiveSystemMessage
+
+**功能**：系统消息处理
+**路径**：`pages/index/hooks/useLiveSystemMessage.ts`
+
+#### 4.21 useLiveActivityRedPacket
+
+**功能**：活动红包处理（区别于 useLiveRedPacket 的普通红包）
+**路径**：`pages/index/hooks/useLiveActivityRedPacket.ts`
+
+#### 4.22 useRewardData
+
+**功能**：奖励数据管理
+**路径**：`pages/index/hooks/useRewardData.ts`
+
+#### 4.23 useRewardTracks
+
+**功能**：奖励轨道追踪管理
+**路径**：`pages/index/hooks/useRewardTracks.ts`
+
+#### 辅助文件（非 Hook）
+
+| 文件 | 功能 |
+|------|------|
+| `pages/index/hooks/interactionPayload.ts` | 交互载荷工具 |
+| `pages/index/hooks/rewardTypes.ts` | 奖励相关类型定义 |
+| `pages/index/hooks/watch/` | 观看相关辅助目录 |
 
 ---
 
@@ -376,18 +419,23 @@ useCateData(): {
 **功能**：分类数据 Hook
 **路径**：`components/store/StorePopup/pages/GoodsList/hooks/useCateData.ts`
 
+#### 5.11 usePreview
+
+**功能**：商品图/视频预览逻辑
+**路径**：`components/store/StorePopup/pages/GoodsDetail/hooks/usePreview.ts`
+
 ---
 
 ## 📊 Hooks 统计
 
 | 类别 | 数量 | 路径 |
 |------|------|------|
-| 核心层 Hooks | 1 | `hooks/` |
+| 核心层 Hooks + 配置 | 6 | `hooks/` |
 | 评论模块 Hooks | 1 | `modules/im/hooks/` |
 | 播放器模块 Hooks | 1 | `modules/player/` |
-| 页面层 Hooks | 9 | `pages/index/hooks/` |
-| 组件层 Hooks | 10 | `components/*/hooks/` |
-| **总计** | **22** | - |
+| 页面层 Hooks | 23 | `pages/index/hooks/` |
+| 组件层 Hooks | 11 | `components/*/hooks/` |
+| **总计** | **42** | - |
 
 ---
 

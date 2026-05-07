@@ -48,12 +48,10 @@ export interface RewardTrackItem {
 
 /** 弹窗展示类型 */
 export const enum RewardPopupType {
-  /** 仅红包 */
-  RED_PACKET = 'redPacket',
-  /** 仅积分 */
-  POINTS = 'points',
-  /** 红包 + 积分合并展示 */
-  COMBINED = 'combined',
+  /** 倒计时中 */
+  COUNTDOWN = 'countdown',
+  /** 领取结果（根据 item 数据自动展示积分/红包/聚合） */
+  REWARD = 'reward',
   /** 完播奖励详细展示（videoCompletion 返回的多项积分） */
   COMPLETION_DETAIL = 'completionDetail',
 }
@@ -69,10 +67,4 @@ export interface RewardClaimResult {
     continuousCompletionDay: number
   }
   errorMessage?: string
-}
-
-/** 轨道类型标记 */
-export const enum TrackType {
-  POINTS = 'points',
-  RED_PACKET = 'redPacket',
 }

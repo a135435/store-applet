@@ -155,6 +155,7 @@ export function useLiveRoomPage() {
     courseStatus,
     businessMessage,
     isCourseEnded,
+    isPlaybackSwitchingToLivePlayback,
     switchToLivePlayback,
     initialize,
     cleanup,
@@ -242,6 +243,9 @@ export function useLiveRoomPage() {
     shouldHandlePlayerTimeUpdate: () => isStableNormalPlayback(3000),
     // 状态纠正门禁：区分首播阶段与错误恢复窗口
     shouldCorrectStateByTimeUpdate: () => {
+      // Bug 3 修复：策略切换去抖窗口内忽略旧策略残留的 timeupdate
+      if (Date.now() < strategySwitchDebounceUntil) return false;
+
       // 对齐 Demo：m3u8 恢复窗口内只信任 play GOLD 信号，
       // 不能让残留 timeupdate 把 RETRYING / ERROR 直接抬回 PLAYING。
       if (isM3u8LiveStream()) {
@@ -431,6 +435,31 @@ export function useLiveRoomPage() {
   const retryKey = ref(0);
   const m3u8LiveRuntimeState = ref<M3u8LiveRuntimeState>('idle');
   const m3u8LiveRuntimeReason = ref('initial');
+
+  // Bug 3 修复：策略切换去抖窗口，防止 Android 上回放切换时旧策略残留信号触发重复初始化
+  let strategySwitchDebounceUntil = 0
+  let strategySwitchRetryTimer: ReturnType<typeof globalTimerRegistry.setTimeout> | null = null
+
+  function clearStrategySwitchRetryTimer(): void {
+    if (strategySwitchRetryTimer) {
+      globalTimerRegistry.clearTimeout(strategySwitchRetryTimer);
+      strategySwitchRetryTimer = null;
+    }
+  }
+
+  function armStrategySwitchRetry(): void {
+    clearStrategySwitchRetryTimer();
+    const delay = Math.max(strategySwitchDebounceUntil - Date.now(), 0);
+    strategySwitchRetryTimer = globalTimerRegistry.setTimeout(
+      TimerNamespace.ROOM,
+      () => {
+        strategySwitchRetryTimer = null;
+        startInitPlaybackSessionIfNeeded();
+      },
+      delay,
+      'strategy-switch-init-retry'
+    );
+  }
 
   // ==================== 播放器会话验证 ====================
   // 会话超时常量已迁移至 constants/timing.ts：SESSION_TIMEOUT_MS / SESSION_TIMEOUT_RETRY_MS
@@ -1213,6 +1242,48 @@ export function useLiveRoomPage() {
     return hasRecentPlayableSignal(getRelaxedPlayableSignalWindow());
   }
 
+  function shouldResolveMp4InitSessionByWeakEvidence(windowMs: number): boolean {
+    if (playbackStrategy.value.kind !== 'mp-live-replay-mp4') {
+      return false;
+    }
+
+    if (hasConfirmedPlaybackOnce.value || hasErrorOverlayShown.value || activeInterruptionSources.size > 0) {
+      return false;
+    }
+
+    if (!playerStore.initialized) {
+      return false;
+    }
+
+    // v2.1.10 修复：回放首播 BUFFERING 态直接接受弱证据 resolve
+    // 场景：回放初始化 seek 到恢复位置时，播放器进入 BUFFERING 等待数据，
+    //       loadedmetadata 已触发（initialized=true）但 timeupdate 尚未到来，
+    //       8s init session 会超时并触发 RECOVERING。
+    //
+    // BUFFERING + initialized=true 已是充分证据：
+    //   - initialized=true 保证 loadedmetadata 已触发（源有效、元数据已解析）
+    //   - playState=BUFFERING 说明播放器正在尝试播放但等待数据
+    //   - 无需额外检查 hasRecentPlayableSignal：
+    //     loadedmetadata 可能在 init 早期就触发（设置 playableSignal），
+    //     但 session 要等到 initStatus='success'（IM连接、数据加载完成）才启动，
+    //     此时信号可能已远超 windowMs。这属于正常的 init 流程延迟，不应视为异常。
+    //
+    // 安全性：
+    //   - active-fallback 不设置 hasConfirmedPlaybackOnce，watchdog BUFFERING 保护继续生效
+    //   - 业务计时（红包/积分倒计时）仍需等待真实 timeupdate 才恢复
+    //   - 真正的播放失败（无 loadedmetadata → initialized=false、error 事件）不会命中此路径
+    //   - PLAYING 态仍保留 hasRecentPlayableSignal 检查，避免短暂假 PLAYING 误判
+    if (playerStore.playState === PlayerStatus.BUFFERING) {
+      return true;
+    }
+
+    if (playerStore.playState === PlayerStatus.PLAYING) {
+      return hasRecentPlayableSignal(windowMs);
+    }
+
+    return false;
+  }
+
   function markActiveSourceProbeRecovered(trigger: string): void {
     m3u8ActiveProbeRecovery.markRecovered(trigger);
   }
@@ -1873,6 +1944,12 @@ export function useLiveRoomPage() {
     // 所以 lastPlayableSignalAt 已更新，但 hasRecentVideoProgress 依赖
     // lastVideoProgressAt（需 timeupdate），首播暂停态无 timeupdate 会返回 false。
     // 修复：首播暂停态用 hasRecentPlayableSignal 检查 loadedmetadata 是否在窗口内。
+    //
+    // 注意：首播 BUFFERING 态不在本层处理。
+    // 原因：isPlaybackActuallyActive 被 PlaybackSession 轮询消费，
+    //       若 BUFFERING 返回 true 会导致 session 过早确认（playState 仍为 buffering），
+    //       使 hasConfirmedPlaybackOnce 过早置 true，反而使上层 BUFFERING 保护失效。
+    //       HealthMonitor watchdog 的 BUFFERING 保护由上层 isPlaybackActiveByDecision 负责。
     const isPausedButInitialized =
       !isPlaying && !isLoading && !isError &&
       playerStore.playState === PlayerStatus.PAUSED &&
@@ -2200,19 +2277,31 @@ export function useLiveRoomPage() {
     //       但播放器已建立有效会话，不应被 HealthMonitor 视为不活跃。
     // 判定：playState=PAUSED + initialized + hasConfirmedPlaybackOnce=false + 无错误/中断
     //       → 视为活跃，阻止 DEGRADED 级联。
+    //
+    // v2.1.10 修复：mp4 首播阶段 buffering 也不应触发 DEGRADED
+    // 场景：回放初始化时播放器进入 buffering 等待首帧数据（尤其 seek 到恢复位置时），
+    //       此时无 timeupdate 进度信号，watchdog 会误判为不活跃并触发 DEGRADED→RECOVERING。
+    // 判定：playState=BUFFERING + initialized + hasConfirmedPlaybackOnce=false + 无错误/中断
+    //       → 视为活跃，与 PAUSED 首播保护逻辑对称。
     if (strategy === 'mp-live-replay-mp4') {
-      const isPausedButInitialized =
-        playState === PlayerStatus.PAUSED &&
+      const isFirstPlayNotYetConfirmed =
         playerStore.initialized &&
         !hasConfirmedPlaybackOnce.value &&
         !hasErrorOverlayShown.value &&
         activeInterruptionSources.size === 0;
 
-      if (isPausedButInitialized) {
+      const isPausedButInitialized =
+        playState === PlayerStatus.PAUSED && isFirstPlayNotYetConfirmed;
+
+      const isBufferingButInitialized =
+        playState === PlayerStatus.BUFFERING && isFirstPlayNotYetConfirmed;
+
+      if (isPausedButInitialized || isBufferingButInitialized) {
+        const label = isPausedButInitialized ? '首播暂停态' : '首播缓冲态';
         if (options?.forHealthMonitor) {
           logHealthMonitorDecisionDebug(
-            'hm-active-mp4-paused-init',
-            'mp4策略：首播暂停态视为活跃（避免DEGRADED级联）',
+            'hm-active-mp4-first-play-init',
+            `mp4策略：${label}视为活跃（避免DEGRADED级联）`,
             {
               windowMs,
               playState,
@@ -3068,6 +3157,53 @@ export function useLiveRoomPage() {
   }
 
   /**
+   * mp4 回放弱恢复辅助器。
+   *
+   * @description
+   * Android 小程序 `<video>` 在回放切换或异常恢复后，`play/canplay/progress`
+   * 往往会早于稳定 `timeupdate` 到来。这里不直接放宽“业务已恢复”的判定，
+   * 只负责更早挂起恢复检查或 deferred poller，等稳定信号出现后由统一门禁接管。
+   */
+  function assistMp4TrackingRecovery(trigger: 'play' | 'canplay' | 'progress'): void {
+    if (playbackStrategy.value.kind !== 'mp-live-replay-mp4') {
+      return;
+    }
+
+    if (isTracking.value || isTrueLivePlaybackFlow.value) {
+      return;
+    }
+
+    if (hasErrorOverlayShown.value || activeInterruptionSources.size > 0 || !isNetworkAvailable.value) {
+      return;
+    }
+
+    const playbackGuard = getPlaybackDecision(PlaybackGuardScene.Session, 3000);
+    if (isStableNormalPlayback(playbackGuard.windowMs, playbackGuard)) {
+      console.log('[useLiveRoomPage] mp4 回放恢复辅助：命中稳定播放，尝试恢复业务计时', {
+        trigger,
+        playState: playbackGuard.playState,
+        decisionReason: playbackGuard.reason,
+        isConfirmed: playbackGuard.isConfirmed,
+        isActive: playbackGuard.isActive
+      });
+      void resumePlaybackRelatedActivities(`mp4-${trigger}-assist`, playbackGuard, {
+        restoreWatchSession: false
+      });
+      return;
+    }
+
+    console.log('[useLiveRoomPage] mp4 回放恢复辅助：尚未稳定，挂起延迟恢复轮询', {
+      trigger,
+      playState: playbackGuard.playState,
+      decisionReason: playbackGuard.reason,
+      isConfirmed: playbackGuard.isConfirmed,
+      isActive: playbackGuard.isActive,
+      videoProgressStreak: videoProgressStreak.value
+    });
+    armDeferredResumePoller(ResumeReason.NetworkUp);
+  }
+
+  /**
    * 清理当前播放会话的 timeout/poller
    *
    * @description
@@ -3652,9 +3788,14 @@ export function useLiveRoomPage() {
             const goldPlayResolved =
               shouldUseActiveSourceProbe() && activePlaybackSessionScene === scene && activePlaybackSessionSawGoldPlay;
             const weakRetrySessionResolved = scene === 'retry' && shouldResolveRetrySessionByWeakEvidence();
+            // mp4 回放 init 额外弱证据：
+            // 仅用于“避免把已播起来的 Android 真机误打成 init timeout”，
+            // 不代表已经拿到了后续观看时长所需的真实进度证据。
+            const weakMp4InitSessionResolved =
+              scene === 'init' && shouldResolveMp4InitSessionByWeakEvidence(sessionTimeout);
             const shouldResolveSession = shouldRequireStrictConfirmationForInit
               ? playbackGuard.isConfirmed
-              : playbackGuard.shouldResolveSession || weakRetrySessionResolved;
+              : playbackGuard.shouldResolveSession || weakRetrySessionResolved || weakMp4InitSessionResolved;
             if (shouldResolveSession) {
               console.warn('[PlaybackSession] session_timeout_but_active', {
                 sessionId,
@@ -3664,8 +3805,11 @@ export function useLiveRoomPage() {
                 goldPlayResolved,
                 active: playbackGuard.isActive,
                 weakRetrySessionResolved,
+                weakMp4InitSessionResolved,
                 reason: goldPlayResolved
                   ? 'm3u8-gold-play'
+                  : weakMp4InitSessionResolved
+                    ? 'mp4-playable-signal'
                   : shouldRequireStrictConfirmationForInit && !playbackGuard.isConfirmed
                     ? 'strict-confirmation-required'
                     : weakRetrySessionResolved
@@ -3717,9 +3861,13 @@ export function useLiveRoomPage() {
             const goldPlayResolved =
               shouldUseActiveSourceProbe() && activePlaybackSessionScene === scene && activePlaybackSessionSawGoldPlay;
             const weakRetrySessionResolved = scene === 'retry' && shouldResolveRetrySessionByWeakEvidence();
+            // 与 timeout 分支保持一致：poller 也允许 mp4 init 以弱证据提前结束会话，
+            // 但业务恢复仍交给后续 timeupdate-progress 分支。
+            const weakMp4InitSessionResolved =
+              scene === 'init' && shouldResolveMp4InitSessionByWeakEvidence(sessionTimeout);
             const shouldResolveSession = shouldRequireStrictConfirmationForInit
               ? playbackGuard.isConfirmed
-              : playbackGuard.shouldResolveSession || weakRetrySessionResolved;
+              : playbackGuard.shouldResolveSession || weakRetrySessionResolved || weakMp4InitSessionResolved;
             if (shouldResolveSession) {
               clearPlaybackSessionTimers();
               activePlaybackSessionReject = null;
@@ -3733,8 +3881,11 @@ export function useLiveRoomPage() {
                 goldPlayResolved,
                 active: playbackGuard.isActive,
                 weakRetrySessionResolved,
+                weakMp4InitSessionResolved,
                 reason: goldPlayResolved
                   ? 'm3u8-gold-play'
+                  : weakMp4InitSessionResolved
+                    ? 'mp4-playable-signal'
                   : shouldRequireStrictConfirmationForInit && !playbackGuard.isConfirmed
                     ? 'strict-confirmation-required'
                     : weakRetrySessionResolved
@@ -3762,6 +3913,8 @@ export function useLiveRoomPage() {
     if (!initSessionArmed.value || initSessionRunning.value) return;
     if (isRefreshingPlayer.value || hasErrorOverlayShown.value) return;
     if (initStatus.value !== 'success') return;
+    // Bug 3 修复：策略切换去抖窗口内跳过初始化，防止 Android 上多次重复初始化
+    if (Date.now() < strategySwitchDebounceUntil) return;
     // 首播 8 秒超时应从“初始化成功且播放地址就绪”开始算，
     // 不应再被底层播放器 initialized 门禁延后，否则会出现体感上远超 8 秒才进入轮询。
     if (!effectivePlaybackUrl.value) return;
@@ -3814,6 +3967,26 @@ export function useLiveRoomPage() {
             return playerBridge.play();
           }).catch((playErr) => {
             console.warn('[useLiveRoomPage] mp4 显式 play 失败:', playErr);
+          });
+        }
+
+        // v2.1.10 修复：mp4 首播 buffering 态（回放 seek 后卡住不播放）
+        // 场景：loadedmetadata 已触发（initialized=true），播放器有画面但停在 buffering，
+        //       autoplay 未能让播放器真正进入 PLAYING 状态。
+        // 原因：回放恢复位置 seek 后，播放器进入 BUFFERING 等待数据；
+        //       某些情况下 autoplay 未实际触发 play()，导致一直停在 buffering。
+        // 修复：与 PAUSED 态对称，显式调用 play() 启动播放。
+        if (
+          playbackStrategy.value.kind === 'mp-live-replay-mp4' &&
+          playerStore.playState === PlayerStatus.BUFFERING &&
+          playerStore.initialized
+        ) {
+          console.warn('[useLiveRoomPage] mp4 首播 buffering 态，显式触发 play()', {
+            playState: playerStore.playState,
+            initialized: playerStore.initialized
+          });
+          playerBridge.play().catch((playErr) => {
+            console.warn('[useLiveRoomPage] mp4 buffering 态显式 play 失败:', playErr);
           });
         }
 
@@ -4110,6 +4283,12 @@ export function useLiveRoomPage() {
   watch(
     () => playbackStrategy.value.kind,
     (newKind, oldKind) => {
+      // Bug 3 修复：策略切换时设置去抖窗口，防止旧策略残留信号触发重复初始化
+      if (newKind !== oldKind && oldKind !== undefined) {
+        strategySwitchDebounceUntil = Date.now() + 1500
+        armStrategySwitchRetry()
+      }
+
       // 策略切换：从 m3u8 直播切换到其他策略时，清理所有 m3u8 专属状态
       if (oldKind === 'mp-live-m3u8' && newKind !== 'mp-live-m3u8') {
         console.log('[useLiveRoomPage] 播放策略切换：清理 m3u8 直播专属状态', {
@@ -4547,6 +4726,14 @@ export function useLiveRoomPage() {
       return;
     }
 
+    if (isPlaybackSwitchingToLivePlayback()) {
+      logPlaybackEventDebug('ended-ignore-playback-switching', {
+        healthState: healthMonitor.state.value,
+        hasErrorOverlayShown: hasErrorOverlayShown.value
+      });
+      return;
+    }
+
     // m3u8 直播流断开：走 HealthMonitor 自动重试，而非直接进入 ENDED 终态。
     // 断流 ended 与课程真正结束（有回放 URL 可切换）不同，
     // 此处 switchToLivePlayback() 已失败，说明是异常断流，应尝试重连。
@@ -4570,6 +4757,15 @@ export function useLiveRoomPage() {
 
     // 2004（直播结束）和 2006（连接断开）都是直播断流信号，优先尝试无感切到回放。
     if ((code === 2004 || code === 2006) && switchToLivePlayback()) {
+      return;
+    }
+
+    if ((code === 2004 || code === 2006) && isPlaybackSwitchingToLivePlayback()) {
+      logPlaybackEventDebug('statechange-ignore-playback-switching', {
+        code,
+        healthState: healthMonitor.state.value,
+        hasErrorOverlayShown: hasErrorOverlayShown.value
+      });
       return;
     }
 
@@ -4629,6 +4825,33 @@ export function useLiveRoomPage() {
     ui.handleTimeUpdate(event);
 
     if (hasVideoProgress) {
+      // 真实进度已经出现，优先尝试关闭“自动重试期间遗留”的错误弹层。
+      // 否则后续首播确认 / watch 恢复会被 hasErrorOverlayShown 门禁继续拦住，
+      // 形成“明明已经播了，但观看时长起不来”的假阻塞。
+      if (!isM3u8Live && hasErrorOverlayShown.value) {
+        const playbackGuard = getPlaybackDecision(PlaybackGuardScene.OverlayHide, 3000);
+        tryHideRecoveredErrorOverlay('timeupdate-progress', playbackGuard);
+      }
+
+      // mp4 回放补确认：
+      // 当 init 会话已通过“弱证据”结束，但首个/前几个 timeupdate 来得较晚时，
+      // hasConfirmedPlaybackOnce 仍可能是 false。
+      // 这里要求出现连续真实进度（streak>=2）后再补做 confirmed，
+      // 让 watch gate、观看时长与奖励恢复都能重新通过统一门禁。
+      if (
+        !isM3u8Live &&
+        !hasConfirmedPlaybackOnce.value &&
+        !hasErrorOverlayShown.value &&
+        playerStore.playState === PlayerStatus.PLAYING &&
+        videoProgressStreak.value >= 2
+      ) {
+        console.warn('[useLiveRoomPage] mp4 回放已出现连续真实进度，补做首播确认', {
+          currentTime,
+          videoProgressStreak: videoProgressStreak.value
+        });
+        markPlaybackConfirmed();
+      }
+
       void recoverTrackingFromVideoProgress();
     }
 
@@ -4667,12 +4890,22 @@ export function useLiveRoomPage() {
     markActiveSourceProbeRecovered('play');
     updateM3u8LiveRuntimeState('play', 'video-play-event');
 
+    // m3u8 RECOVERING 期间 play 事件来自重试 video.play()，非真实恢复。
+    // HealthMonitor 已延迟 HEALTHY 转换（设 receivedPlaySignalInRecovery=true），
+    // playState 也应保持 retrying，避免短暂 “playing” 导致业务逻辑误触发
+    // 以及 “live-stream-ended-retry” 无意义回退。
+    const currentHealthState = healthMonitor.state.value;
+    if (isM3u8LiveStream() && currentHealthState === HealthState.RECOVERING) {
+      onPlaybackSignal('play');
+      return;
+    }
+
     // 先同步页面层 playState，再通知 HealthMonitor / 会话成功链路。
     // 原因：
     // - HealthMonitor.onPlaybackSignal('play') 可能同步触发 recovering -> healthy；
     // - 其回调里会立即尝试恢复观看计时、积分、红包倒计时；
     // - 若此时 playerStore 仍停留在 buffering，恢复门禁会被误拦截，
-    //   只能落到后续 consistency repair，体感上表现为“播放正常后奖励/观看计时没启动”。
+    //   只能落到后续 consistency repair，体感上表现为”播放正常后奖励/观看计时没启动”。
     ui.handlePlay();
 
     if (shouldUseActiveSourceProbe() && activePlaybackSessionScene) {
@@ -4696,7 +4929,11 @@ export function useLiveRoomPage() {
 
     onPlaybackSignal('play');
 
-    if (isM3u8LiveStream() && hasErrorOverlayShown.value) {
+    // m3u8 play GOLD 信号关闭错误弹窗，但仅在 HealthMonitor 非 RECOVERING/FATAL 时生效。
+    // 重试期间的 play 事件已被 HealthMonitor defer，此时关闭弹窗会导致闪烁。
+    const healthState = healthMonitor.state.value;
+    if (isM3u8LiveStream() && hasErrorOverlayShown.value
+      && healthState !== HealthState.RECOVERING && healthState !== HealthState.FATAL) {
       console.log('[useLiveRoomPage] m3u8 play GOLD 信号，直接关闭错误弹窗');
       hideErrorOverlay({ skipHealthReset: true, skipPlayStateReset: true });
       return;
@@ -4704,6 +4941,7 @@ export function useLiveRoomPage() {
 
     const playbackGuard = getPlaybackDecision(PlaybackGuardScene.OverlayHide, 3000);
     tryHideRecoveredErrorOverlay('play', playbackGuard);
+    assistMp4TrackingRecovery('play');
   }
 
   function handlePause() {
@@ -4761,6 +4999,7 @@ export function useLiveRoomPage() {
   function handleCanPlay() {
     onPlaybackSignal('canplay');
     tryApplyResumeSeek();
+    assistMp4TrackingRecovery('canplay');
     // ✅ 进度恢复逻辑已在 resolvePlayerResumeSeconds 中统一处理
   }
 
@@ -4835,6 +5074,8 @@ export function useLiveRoomPage() {
             healthMonitor.onPlaybackSignal('timeupdate');
           }
         }
+
+        assistMp4TrackingRecovery('progress');
       }
     }
   }
@@ -5490,6 +5731,9 @@ export function useLiveRoomPage() {
   const onPlaybackRefreshed = (): void => {
     clearBackgroundInterruptedRetrySnapshot('playback-refreshed');
     hideErrorOverlay();
+    // Bug 3 修复：设置去抖窗口，防止回放切换时旧播放器残留信号触发重复初始化
+    strategySwitchDebounceUntil = Date.now() + 1500;
+    armStrategySwitchRetry();
 
     // 重置所有恢复/重试/观察状态（含 HealthMonitor）
     resetAllRecoveryState();
@@ -5513,6 +5757,7 @@ export function useLiveRoomPage() {
     clearDelayedHealthyResumeTimer();
     clearDeferredResumePoller();
     clearTrackingConsistencyRepairTimer();
+    clearStrategySwitchRetryTimer();
     clearPlaybackConfirmTimer();
     scopeDisposed = true;
     supersedeActivePlaybackSession('Scope disposed');

@@ -1,7 +1,7 @@
 # JTLive 组件索引
 
 > 创建时间：2026-04-06
-> 最后更新：2026-04-06
+> 最后更新：2026-05-05
 > 维护者：JTLive Team
 
 ## 📋 概述
@@ -26,6 +26,18 @@
   - 功能：承接小程序 `video + mp4` 回放链路，独立处理进度与恢复
   - Props：playerId, src, autoplay, muted, controls, initialTime
   - Events：play, pause, waiting, ended, timeupdate, progress, loadedmetadata, canplay, error
+
+- **PlayerErrorOverlay** - 播放器错误覆盖层
+  - 路径：`components/player/PlayerErrorOverlay.vue`
+  - 功能：播放器异常时展示错误状态覆盖层，提供重试入口
+
+- **AnnouncementWidget** - 直播间公告/顶部信息条
+  - 路径：`components/player/AnnouncementWidget/index.vue`
+  - 功能：直播间顶部公告信息展示组件
+
+- **createMiniProgramCustomContext** - 小程序原生播放器上下文桥接
+  - 路径：`components/player/utils/createMiniProgramCustomContext.ts`
+  - 功能：封装小程序原生播放器上下文的创建与桥接逻辑
 
 #### 1.2 评论组件
 - **CommentList** - 评论列表组件
@@ -121,19 +133,10 @@
   - 路径：`components/store/StorePopup/components/GoodsSkuModal/index.vue`
   - Hooks：useCart（购物车逻辑）
 
-- **GoodsShelveModal** - 商品上架模态框
-  - 路径：`components/store/StorePopup/components/GoodsShelveModal/index.vue`
-
-- **GoodsUpModal** - 商品上架提示
-  - 路径：`components/store/StorePopup/components/GoodsUpModal/index.vue`
-
 #### 5.4 积分相关
 - **IntegralModal** - 积分模态框
   - 路径：`components/store/StorePopup/components/IntegralModal/index.vue`
   - Hooks：useIntegral（积分逻辑）
-
-- **IntegralContent** - 积分内容
-  - 路径：`components/store/StorePopup/components/IntegralContent.vue`
 
 #### 5.5 辅助组件
 - **ExpressTipModal** - 快递提示模态框
@@ -163,8 +166,10 @@
 
 - **EditAddress** - 编辑地址
   - 路径：`components/store/StorePopup/pages/EditAddress/index.vue`
-  - Components：buttonGroup
   - Hooks：useEditAddress, classPY（地区分类）
+  - 子组件：
+    - **buttonGroup** - 地址编辑页按钮组
+      - 路径：`components/store/StorePopup/pages/EditAddress/components/buttonGroup.vue`
 
 - **GoodsDetail** - 商品详情
   - 路径：`components/store/StorePopup/pages/GoodsDetail/index.vue`
@@ -172,8 +177,10 @@
 
 - **GoodsList** - 商品列表
   - 路径：`components/store/StorePopup/pages/GoodsList/index.vue`
-  - Components：Card
   - Hooks：useGoodsData, useCateData
+  - 子组件：
+    - **Card** - 商品列表卡片
+      - 路径：`components/store/StorePopup/pages/GoodsList/components/Card.vue`
 
 ---
 
@@ -216,15 +223,16 @@
 
 | 类别 | 组件数量 | 文件数 |
 |------|---------|--------|
-| 核心组件 | 3 | 3 |
+| 核心组件（播放器） | 5 | 6 |
+| 核心组件（评论） | 2 | 2 |
 | 房间组件 | 4 | 4 |
 | 问答组件 | 4 | 5 |
 | 营销组件 | 5 | 5 |
-| 商店组件 | 20 | 35 |
+| 商店组件 | 18 | 31 |
 | 弹窗组件 | 2 | 4 |
-| 奖励组件 | 2 | 2 |
+| 奖励组件 | 1 | 1 |
 | 其他组件 | 3 | 4 |
-| **总计** | **43** | **62** |
+| **总计** | **44** | **62** |
 
 ---
 
@@ -264,4 +272,4 @@
 
 ---
 
-**文档维护**：本文档由 AI 自动生成（2026-04-06），请根据项目变化及时更新。
+**文档维护**：本文档由 AI 自动生成（2026-04-06），请根据项目变化及时更新。最近更新：2026-05-05（补充 PlayerErrorOverlay/AnnouncementWidget/createMiniProgramCustomContext/buttonGroup/Card，移除已清理的 GoodsShelveModal/GoodsUpModal/IntegralContent）。

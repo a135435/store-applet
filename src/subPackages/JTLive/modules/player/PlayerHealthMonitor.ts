@@ -230,6 +230,9 @@ export class PlayerHealthMonitor {
   /** RECOVERING 期间是否收到过 play 信号（用于恢复确认） */
   private receivedPlaySignalInRecovery = false
 
+  /** 是否处于重试周期内（用于区分重试 play 与自发 play） */
+  private isRecoveryRetryInProgress = false
+
   // ✅ v2.0.0 新增：画面停滞追踪
   /** 上次 timeupdate 的播放时间（用于检测画面停滞） */
   private lastCurrentTime = -1
@@ -307,6 +310,12 @@ export class PlayerHealthMonitor {
           this.isConsecutiveStallMode = false
           this.recentStallCheckTimestamps = []
         }
+      }
+      // 重试周期内的 play 信号不无条件跳 HEALTHY，交给 confirm 窗口验证
+      if (this.isRecoveryRetryInProgress) {
+        this.receivedPlaySignalInRecovery = true
+        console.log('[HealthMonitor] m3u8 play 信号在重试中收到，等待 confirm 窗口验证')
+        return
       }
       console.log(`[HealthMonitor] m3u8 GOLD play信号: ${current} → HEALTHY`)
       this.transitionTo(HealthState.HEALTHY)
@@ -707,6 +716,10 @@ export class PlayerHealthMonitor {
         if (this.state.value === HealthState.FATAL && this.fatalOverlayVisible) {
           return
         }
+        if (this.state.value === HealthState.RECOVERING) {
+          // 已在 RECOVERING 中，transitionTo 是 no-op，需显式重置 play 信号标记
+          this.receivedPlaySignalInRecovery = false
+        }
         this.transitionTo(HealthState.RECOVERING)
         break
 
@@ -838,6 +851,7 @@ export class PlayerHealthMonitor {
    */
   reset(): void {
     this.receivedPlaySignalInRecovery = false
+    this.isRecoveryRetryInProgress = false
     this.isConsecutiveStallMode = false
     this.recentStallCheckTimestamps = []
     this.transitionTo(HealthState.IDLE)
@@ -960,6 +974,7 @@ export class PlayerHealthMonitor {
   private onEnterHealthy(_fromState: HealthState): void {
     this.degradedRecoveryDeferralCount = 0
     this.receivedPlaySignalInRecovery = false
+    this.isRecoveryRetryInProgress = false
     // ✅ v2.1.8 修复：立即重置重试计数，而非延迟重置
     // 旧逻辑：从 RECOVERING/FATAL 恢复时保留计数，等 15 秒稳定后才重置。
     // 问题：HEALTHY → DEGRADED 在 15 秒内发生时，healthyStableTimer 被清除，
@@ -1028,6 +1043,7 @@ export class PlayerHealthMonitor {
   private onEnterRecovering(): void {
     this.degradedRecoveryDeferralCount = 0
     this.receivedPlaySignalInRecovery = false
+    this.isRecoveryRetryInProgress = true
     this.startSilentRetry('recovering', this.getRecoveryRetryBudget(), undefined, this.recoveryRetryCount)
     this.callbacks.onShowRecovery()
     this.scheduleNextRecoveryRetry()
@@ -1164,10 +1180,15 @@ export class PlayerHealthMonitor {
             return
           }
 
-          // m3u8 策略：play GOLD 信号已在 onPlaybackSignal 中直接转 HEALTHY，
-          // 此处只需检查是否已恢复（GOLD 信号会清除所有恢复定时器并转 HEALTHY）
+          // m3u8 策略：重试中 play 信号已 defer 到此 confirm 窗口，
+          // 通过 receivedPlaySignalInRecovery 判断是否收到过稳定 play 信号
           if (isM3u8Live) {
-            // m3u8 play GOLD 已在 onPlaybackSignal 处理，到这里说明未收到 play 信号
+            // m3u8 策略：重试中 play 信号已 defer，此处检查 confirm 窗口验证结果
+            if (this.receivedPlaySignalInRecovery) {
+              console.log('[HealthMonitor] m3u8 恢复确认通过：重试 play 信号在 confirm 窗口内稳定')
+              this.transitionTo(HealthState.HEALTHY)
+              return
+            }
             console.log(`[HealthMonitor] m3u8 重试后 ${confirmMs}ms 未收到 play 信号，继续下一轮`)
             this.scheduleNextRecoveryRetry()
           } else {

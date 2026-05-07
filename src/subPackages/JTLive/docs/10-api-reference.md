@@ -1,7 +1,7 @@
 # JTLive API 参考手册
 
 > 创建时间：2026-04-06
-> 最后更新：2026-04-06
+> 最后更新：2026-05-05
 > 维护者：JTLive Team
 
 ## 📋 概述
@@ -12,82 +12,11 @@
 
 ## 🎯 API 模块分类
 
-### 1. 评论相关接口（comments.ts）
+> ⚠️ 2026-05-05 更新：`services/api/comments.ts` 已于 2026-04-06 清理，评论功能已集成到 IM 模块（`modules/im`）中。
 
-#### 1.1 获取历史评论
-```typescript
-getCommentList(params: {
-  courseId: string
-  pageSize?: number
-  lastId?: string
-}): Promise<CommentListResponse>
-```
+### 1. IM 相关接口（im.ts）
 
-**功能**：拉取历史评论列表
-
-**参数**：
-- `courseId`：课程 ID（必填）
-- `pageSize`：每页数量（可选，默认 100）
-- `lastId`：最后一条评论 ID（可选，用于分页）
-
-**返回值**：
-```typescript
-interface CommentListResponse {
-  list: Comment[]
-  hasMore: boolean
-  total: number
-}
-```
-
-#### 1.2 发送评论
-```typescript
-sendComment(params: {
-  courseId: string
-  content: string
-  type?: number
-}): Promise<SendCommentResponse>
-```
-
-**功能**：发送课程评论
-
-**参数**：
-- `courseId`：课程 ID（必填）
-- `content`：评论内容（必填）
-- `type`：评论类型（可选，默认为 1）
-
-**返回值**：
-```typescript
-interface SendCommentResponse {
-  commentId: string
-  timestamp: number
-}
-```
-
-#### 1.3 轮询最新评论标记
-```typescript
-getLatestCommentMarker(params: {
-  courseId: string
-}): Promise<LatestMarkerResponse>
-```
-
-**功能**：获取最新评论标记（用于增量更新）
-
-**参数**：
-- `courseId`：课程 ID（必填）
-
-**返回值**：
-```typescript
-interface LatestMarkerResponse {
-  marker: string
-  timestamp: number
-}
-```
-
----
-
-### 2. IM 相关接口（im.ts）
-
-#### 2.1 获取 IM 配置
+#### 1.1 获取 IM 配置
 ```typescript
 getIMConfig(params: {
   courseId: string
@@ -111,9 +40,9 @@ interface IMConfigResponse {
 
 ---
 
-### 3. 直播相关接口（live.ts）
+### 2. 直播相关接口（live.ts）
 
-#### 3.1 获取直播课程详情
+#### 2.1 获取直播课程详情
 ```typescript
 getLiveCourseDetail(params: {
   courseId: string
@@ -139,7 +68,7 @@ interface LiveCourseDetailResponse {
 }
 ```
 
-#### 3.2 获取直播观看进度
+#### 2.2 获取直播观看进度
 ```typescript
 getLiveWatchProgress(params: {
   courseId: string
@@ -160,7 +89,7 @@ interface WatchProgressResponse {
 }
 ```
 
-#### 3.3 上报观看进度
+#### 2.3 上报观看进度
 ```typescript
 reportWatchProgress(params: {
   courseId: string
@@ -186,9 +115,9 @@ interface BaseResponse {
 
 ---
 
-### 4. 商品相关接口（product.ts）
+### 3. 商品相关接口（product.ts）
 
-#### 4.1 获取商品列表
+#### 3.1 获取商品列表
 ```typescript
 getProductList(params: {
   courseId: string
@@ -220,7 +149,7 @@ interface Product {
 }
 ```
 
-#### 4.2 获取商品详情
+#### 3.2 获取商品详情
 ```typescript
 getProductDetail(params: {
   productId: string
@@ -250,47 +179,16 @@ interface ProductDetailResponse {
 
 | 模块 | 接口数量 | 文件路径 |
 |------|---------|---------|
-| 评论模块 | 3 | `services/api/comments.ts` |
 | IM 模块 | 1 | `services/api/im.ts` |
 | 直播模块 | 3 | `services/api/live.ts` |
 | 商品模块 | 2 | `services/api/product.ts` |
-| **总计** | **9** | - |
+| **总计** | **6** | - |
 
 ---
 
 ## 🔧 使用示例
 
-### 示例 1：获取评论列表
-
-```typescript
-import { getCommentList } from '@/subPackages/JTLive/services/api/comments'
-
-// 获取第一页评论
-const result = await getCommentList({
-  courseId: 'course-123',
-  pageSize: 50
-})
-
-console.log('评论列表:', result.list)
-console.log('是否有更多:', result.hasMore)
-```
-
-### 示例 2：发送评论
-
-```typescript
-import { sendComment } from '@/subPackages/JTLive/services/api/comments'
-
-// 发送文本评论
-const result = await sendComment({
-  courseId: 'course-123',
-  content: '老师讲得真好！',
-  type: 1
-})
-
-console.log('评论 ID:', result.commentId)
-```
-
-### 示例 3：获取 IM 配置
+### 示例 1：获取 IM 配置
 
 ```typescript
 import { getIMConfig } from '@/subPackages/JTLive/services/api/im'
