@@ -12,7 +12,7 @@ import {
  * - 只按路径规则判断是否需要替换
  */
 export function transformImageUrl(prefix?: string): Plugin {
-  const cdnPrefix = prefix || "https://paint.olynez.cn";
+  const cdnPrefix = prefix || "https://zkkomgt.w3ixwf.cn";
 
   return {
     name: "vite-plugin-transform",

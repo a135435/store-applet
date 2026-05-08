@@ -1,10 +1,15 @@
+/*
+ * @Date: 2026-04-21 12:04:04
+ * @Author: yuancheng
+ * @LastEditors: yuancheng
+ * @LastEditTime: 2026-05-08 16:44:43
+ */
 import { defineConfig, loadEnv } from "vite";
 import uni from "@dcloudio/vite-plugin-uni";
 import { transformImageUrl } from "./scripts/plugins/transform";
+import { replaceManifestAppid } from "./scripts/plugins/manifestEnv";
 import AutoImport from "unplugin-auto-import/vite";
 import path from "node:path";
-
-const HTTPURLPREFIX = "https://paint.olynez.cn";
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
@@ -12,15 +17,16 @@ export default defineConfig(({ mode }) => {
   const {
     VITE_DELETE_CONSOLE,
     VITE_SHOW_SOURCEMAP,
-    VITE_CDN_URL,
+    VITE_CDN_URL: imageCdnPrefix,
+    VITE_WX_APPID,
   } = env;
-  const imageCdnPrefix = VITE_CDN_URL || HTTPURLPREFIX;
 
   console.log("vite mode ->", mode);
   console.log("vite env ->", env);
 
   const plugins: Array<any> = [
     transformImageUrl(imageCdnPrefix),
+    replaceManifestAppid(VITE_WX_APPID),
     AutoImport({
       imports: ["vue", "uni-app"],
       dts: "src/types/auto-import.d.ts",
@@ -32,6 +38,13 @@ export default defineConfig(({ mode }) => {
   return {
     envDir: "./env", // 自定义 env 目录
     plugins,
+    css: {
+      preprocessorOptions: {
+        scss: {
+          additionalData: `$cdn-url: '${imageCdnPrefix}';`,
+        },
+      },
+    },
     resolve: {
       alias: {
         "@": path.resolve(process.cwd(), "./src"),

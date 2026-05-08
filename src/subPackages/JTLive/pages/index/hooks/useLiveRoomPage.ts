@@ -674,12 +674,9 @@ export function useLiveRoomPage() {
       }
       // ✅ v2.1.8 修复：与 onRecoveredToHealthy 保持一致，重置全部重试/错误状态
       playerRetry.resetAll();
-      if (!hasErrorOverlayShown.value && activeInterruptionSources.size === 0) {
-        void resumePlaybackRelatedActivities(
-          ResumeScene.StreamPendingRecovered,
-          getPlaybackDecision(PlaybackGuardScene.Session, 5000)
-        );
-      }
+      // STREAM_PENDING 回到可播放态后复用 HEALTHY 恢复管线，
+      // 保证 PlayerError 残留、稳定窗口、watch session 与奖励倒计时恢复口径一致。
+      resumePlaybackActivitiesAfterHealthy(ResumeScene.StreamPendingRecovered);
     }
   });
 
@@ -1906,6 +1903,71 @@ export function useLiveRoomPage() {
     void resumePlaybackRelatedActivities(
       ResumeScene.HealthRecovered,
       getPlaybackDecision(PlaybackGuardScene.Session, 5000)
+    );
+  }
+
+  function scheduleDelayedPlaybackRelatedActivitiesResume(
+    reason: string,
+    playbackGuard: PlaybackGuardResult
+  ): void {
+    // 共用 delayedHealthyResumeTimer 做单飞保护：同一段稳定观察期内只需要一个延迟复检。
+    // HealthMonitor 真正发生新的状态迁移时会先 clear，不会阻塞新一轮恢复。
+    if (delayedHealthyResumeTimer) {
+      return;
+    }
+
+    // 该兜底只解决直播链路已恢复但缺少后续事件驱动的情况。
+    // mp4/点播依赖 timeupdate 连续进度信号，由 recoverTrackingFromVideoProgress/armDeferredResumePoller 接管，
+    // 避免无进度信号时被这里周期性重试影响回放业务。
+    if (!playbackStrategy.value.isLiveLike) {
+      return;
+    }
+
+    // 还处于 loading/retrying/error 时不挂起兜底复检，等 HealthMonitor / retry 链路继续收敛。
+    if (!isPlaybackStateConfirmed(playbackGuard.playState)) {
+      return;
+    }
+
+    if (
+      hasErrorOverlayShown.value ||
+      hasBlockingHealthMonitorRecoveryInterruption() ||
+      !isNetworkAvailable.value ||
+      isRefreshingPlayer.value
+    ) {
+      return;
+    }
+
+    const elapsedSinceInterruption =
+      lastPlaybackInterruptionAt > 0 ? Date.now() - lastPlaybackInterruptionAt : Infinity;
+    const remainingStableWindowMs =
+      playbackStrategy.value.isLiveLike && lastPlaybackInterruptionAt > 0
+        ? Math.max(LIVE_STABLE_RECOVERY_MS - elapsedSinceInterruption, 0)
+        : 0;
+    const confirmationWaitMs =
+      isPlaybackStateConfirmed(playbackGuard.playState) && !hasConfirmedPlaybackOnce.value ? 3200 : 0;
+    const retryDelayMs = Math.max(remainingStableWindowMs, confirmationWaitMs, 800);
+
+    // 延迟到稳定窗口或首播确认窗口之后再复检。
+    // 这里不直接恢复业务，仍回到 resumePlaybackRelatedActivities 统一门禁。
+    delayedHealthyResumeTimer = globalTimerRegistry.setTimeout(
+      TimerNamespace.PLAYER,
+      () => {
+        delayedHealthyResumeTimer = null;
+
+        if (
+          hasErrorOverlayShown.value ||
+          hasBlockingHealthMonitorRecoveryInterruption() ||
+          !isNetworkAvailable.value ||
+          isRefreshingPlayer.value
+        ) {
+          return;
+        }
+
+        const nextGuard = getPlaybackDecision(PlaybackGuardScene.Session, 5000);
+        void resumePlaybackRelatedActivities(`${reason}:delayed-recheck`, nextGuard);
+      },
+      retryDelayMs,
+      'UseLiveRoomPage-DelayedBusinessResume'
     );
   }
 
@@ -3502,6 +3564,10 @@ export function useLiveRoomPage() {
         isLiveMode: isLiveMode.value,
         isM3u8Live: isM3u8LiveStream()
       });
+      // 小程序直播恢复可能只补一次 HEALTHY/PLAYING 信号，
+      // 若此时被稳定窗口拦下，后续没有新事件时红包/观看计时会一直暂停。
+      // 这里仅挂起直播链路的一次延迟复检，复检时仍走同一稳定门禁。
+      scheduleDelayedPlaybackRelatedActivitiesResume(reason, guard);
       return false;
     }
 

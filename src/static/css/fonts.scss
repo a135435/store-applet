@@ -1,13 +1,12 @@
-$font-url: 'https://paint.olynez.cn';
 @font-face {
     font-family: "yousheziti";
-    src: url("#{$font-url}/fonts/YouSheBiaoTiHei-2.ttf");
+    src: url("#{$cdn-url}/fonts/YouSheBiaoTiHei-2.ttf");
 }
 @font-face {
     font-family: "DINPro";
-    src: url("#{$font-url}/fonts/DINPro.ttf");
+    src: url("#{$cdn-url}/fonts/DINPro.ttf");
 }
 @font-face {
     font-family: "DINProBold";
-    src: url("#{$font-url}/fonts/DINProBold.otf");
+    src: url("#{$cdn-url}/fonts/DINProBold.otf");
 }

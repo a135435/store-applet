@@ -6,7 +6,7 @@ const SRC_DIR = path.join(ROOT_DIR, "src");
 const DEFAULT_OUTPUT_DIR = path.join(ROOT_DIR, "static-server", "web", "static");
 const DEFAULT_MANIFEST_PATH = path.join(ROOT_DIR, "static-server", "cdn-images.manifest.json");
 const DEFAULT_UPLOAD_PATHS_PATH = path.join(ROOT_DIR, "static-server", "cdn-upload-paths.txt");
-const DEFAULT_CDN_PREFIX = "https://paint.olynez.cn";
+const DEFAULT_CDN_PREFIX = "https://zkkomgt.w3ixwf.cn";
 const SUPPORTED_IMAGE_EXTENSIONS = new Set([
   ".png",
   ".jpg",
