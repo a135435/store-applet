@@ -78,6 +78,15 @@ function hasMoney(item: RewardItem): boolean {
   return item.money > 0
 }
 
+function normalizeGroupMgrId(value: unknown): string {
+  return String(value ?? '').trim()
+}
+
+function isUnboundGroupMgrId(value: unknown): boolean {
+  const id = normalizeGroupMgrId(value)
+  return !id || id === '1000'
+}
+
 // ═══════════════════════════════════════════════════════════
 // Options
 // ═══════════════════════════════════════════════════════════
@@ -129,11 +138,12 @@ export function useRewardData(options: UseRewardDataOptions) {
   const isRewardEnabled = computed(() => {
     if (!liveSystemVarReactive.isOpenMall) return false
     if (!isBusinessDataAllowed(courseStatus)) return false
-    const userInfo = userStore.userInfo as Record<string, any> | null
+    const userGroupMgrId = normalizeGroupMgrId(userStore.userInfo?.groupMgrId)
+    const courseGroupMgrId = normalizeGroupMgrId(liveCourseDetailReactive.groupMgrId)
     if (
-      userInfo?.groupMgrId
-      && liveCourseDetailReactive.groupMgrId
-      && String(userInfo.groupMgrId) !== String(liveCourseDetailReactive.groupMgrId)
+      !isUnboundGroupMgrId(userGroupMgrId)
+      && courseGroupMgrId
+      && userGroupMgrId !== courseGroupMgrId
     ) return false
     return liveRoomConfigReactive.roleType === RoleTypeEnum.Member
       && !!liveCourseDetailReactive.id

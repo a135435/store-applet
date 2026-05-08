@@ -757,7 +757,14 @@ export function useLiveInit(options: UseLiveInitOptions = {}) {
 
       // 状态变为可播放 → 补充初始化
       const detail = liveCourseDetailReactive;
-      if (!detail.mediaSrc) return;
+      if (!detail.mediaSrc) {
+        // At the start boundary, status can flip to success before pullUrl is ready.
+        // Keep the room in the waiting state so the countdown/polling path keeps retrying.
+        courseStatus.value = CourseStatusEnum.courseNotStreaming;
+        liveCourseDetailReactive.status = CourseStatusEnum.courseNotStreaming;
+        businessMessage.value = getJTLiveStatusMessage(CourseStatusEnum.courseNotStreaming, liveCourseDetailReactive);
+        return;
+      }
 
       // 停止旧的未开播定时器
       stopCourseEndTimer();

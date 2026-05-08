@@ -115,6 +115,15 @@ function isPointRewardPacket(item: JTLiveRedPacketItem) {
   return item.point > 0 || item.completePoint > 0
 }
 
+function normalizeGroupMgrId(value: unknown): string {
+  return String(value ?? '').trim()
+}
+
+function isUnboundGroupMgrId(value: unknown): boolean {
+  const id = normalizeGroupMgrId(value)
+  return !id || id === '1000'
+}
+
 /**
  * 获取奖励项的业务目标时长。
  *
@@ -269,12 +278,13 @@ export function useLiveRedPacket(options: UseLiveRedPacketOptions) {
     if (!isBusinessDataAllowed(courseStatus)) {
       return false;
     }
-    // 对齐录播：groupMgrId 必须匹配
-    const userInfo = userStore.userInfo as Record<string, any> | null;
+    // 对齐录播：绑定会员按 groupMgrId 匹配，未绑定会员不拦截
+    const userGroupMgrId = normalizeGroupMgrId(userStore.userInfo?.groupMgrId);
+    const courseGroupMgrId = normalizeGroupMgrId(liveCourseDetailReactive.groupMgrId);
     if (
-      userInfo?.groupMgrId &&
-      liveCourseDetailReactive.groupMgrId &&
-      String(userInfo.groupMgrId) !== String(liveCourseDetailReactive.groupMgrId)
+      !isUnboundGroupMgrId(userGroupMgrId) &&
+      courseGroupMgrId &&
+      userGroupMgrId !== courseGroupMgrId
     ) {
       return false;
     }

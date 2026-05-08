@@ -118,6 +118,7 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
 
   /** 倒计时文本（HH:MM:SS 或 X天 HH:MM:SS） */
   const countdownText = ref('')
+  const countdownReachedStartBoundary = ref(false)
   /** 倒计时定时器 ID */
   let countdownTimerId: ReturnType<typeof globalTimerRegistry.setInterval> | null = null
   /** 未开始自动轮询定时器 ID */
@@ -132,6 +133,7 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
   /** 是否显示倒计时（有有效的开播时间且在未来） */
   const showCountdown = computed(() => {
     if (!isNotStarted.value) return false
+    if (countdownReachedStartBoundary.value) return false
     const startMs = toStartTimestamp()
     if (startMs <= 0) return false
     return startMs > getDateAfterCalibration().getTime()
@@ -167,10 +169,12 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
     // 立即计算一次
     const diff = targetMs - getDateAfterCalibration().getTime()
     if (diff <= 0) {
-      countdownText.value = '00:00:00'
+      countdownReachedStartBoundary.value = true
+      countdownText.value = ''
       void handleCountdownTrigger()
       return
     }
+    countdownReachedStartBoundary.value = false
     countdownText.value = formatCountdown(diff)
 
     countdownTimerId = globalTimerRegistry.setInterval(
@@ -178,7 +182,8 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
       () => {
         const remaining = targetMs - getDateAfterCalibration().getTime()
         if (remaining <= 0) {
-          countdownText.value = '00:00:00'
+          countdownReachedStartBoundary.value = true
+          countdownText.value = ''
           stopCountdownTimer()
           void handleCountdownTrigger()
           return
@@ -260,6 +265,14 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
       }
     },
     { immediate: true }
+  )
+
+  watch(
+    () => [liveCourseDetailReactive.id, liveCourseDetailReactive.playStartTime] as const,
+    () => {
+      countdownReachedStartBoundary.value = false
+      restartTimers()
+    },
   )
 
   onScopeDispose(() => {

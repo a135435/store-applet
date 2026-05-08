@@ -398,7 +398,7 @@ export class PlayerHealthMonitor {
       // waiting → 保持 HEALTHY + 启动卡顿检测 → 1s观察 → probe → 决定是否进入 RECOVERING
       // 期间 play GOLD 信号会自动取消检测
       if (current === HealthState.HEALTHY) {
-        console.log('[HealthMonitor] m3u8 waiting: 启动卡顿检测（1s观察 → probe → 决定）')
+        console.log('[HealthMonitor] m3u8 waiting: 启动卡顿检测（3s观察 → probe → 决定）')
         this.startStallCheck()
       }
       // RECOVERING/FATAL 等状态下的 waiting 不做处理（play GOLD 信号负责恢复）

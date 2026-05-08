@@ -8,7 +8,7 @@
 
 import type { Ref } from 'vue'
 import { computed, ref, watch } from 'vue'
-import type { CourseStatusEnum } from '@/subPackages/JTLive/types/course'
+import { CourseStatusEnum } from '@/subPackages/JTLive/types/course'
 import type { JTLiveCourseDetail, JTLiveRoomConfig, JTLiveSystemVar } from '@/subPackages/JTLive/types/room'
 import { useLiveAnswer } from './useLiveAnswer'
 import { useLiveCheckIn } from './useLiveCheckIn'
@@ -88,9 +88,8 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
 
       // 真直播 m3u8 在部分 Android 机型上 timeupdate 不稳定，
       // 页面层可能提前 return 而不触发 handlePlaybackWarmup。
-      // 以 isTracking 恢复作为统一事实源，确保自动重试/手动重试/到点开播成功后，
-      // 红包、积分等奖励入口能被激活。
-      handlePlaybackWarmup()
+      // 这里先解锁奖励展示门禁；真正的奖励 warmup 在 rewardTracks/liveCheckIn
+      // 创建完成后统一注册，避免初始化阶段引用未创建的 composable。
     },
     { immediate: true },
   )
@@ -169,6 +168,28 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     liveRoomConfigReactive,
     liveCourseDetailReactive,
   })
+
+  watch(
+    () => isTracking.value,
+    (tracking) => {
+      if (!tracking) return
+      handlePlaybackWarmup()
+    },
+    { immediate: true },
+  )
+
+  watch(
+    () => courseStatus.value,
+    (status) => {
+      if (status !== CourseStatusEnum.success || hasPlaybackWarmupPassed.value) return
+      if (isTracking.value) {
+        handlePlaybackWarmup()
+        return
+      }
+      void rewardTracks.activateRewardFlow(true)
+    },
+    { immediate: true },
+  )
 
   watch(
     () => liveCheckIn.isCheckInAllSuccess.value,
@@ -351,17 +372,20 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     return liveAnswer.openAnswerPopup(options)
   }
 
-  function handlePlaybackWarmup() {
-    if (!isTracking.value) return
-    if (hasPlaybackWarmupPassed.value) return
+  function handlePlaybackWarmup(forceRewardWarmup = false) {
+    if (!isTracking.value && !forceRewardWarmup) return
+    if (hasPlaybackWarmupPassed.value && !forceRewardWarmup) return
     if (isPlaybackWarmupActivating) return
     isPlaybackWarmupActivating = true
-    liveCheckIn.activateCheckInFlow()
+    if (isTracking.value) {
+      liveCheckIn.activateCheckInFlow()
+    }
     // 只有奖励数据层确认激活成功后才锁定 warmup。
-    // Android 到点开播时 courseStatus / hbCountdown 可能短暂落后，过早置位会让红包和积分入口失去后续补拉机会。
-    void rewardTracks.activateRewardFlow()
+    // Android 到点开播或新会员首次进房时，courseStatus / hbCountdown / isTracking
+    // 可能短暂不同步；这里先允许预热奖励数据，再在进入 tracking 后补一次强激活。
+    void rewardTracks.activateRewardFlow(forceRewardWarmup)
       .then((activated) => {
-        if (activated) {
+        if (activated && isTracking.value) {
           hasPlaybackWarmupPassed.value = true
         }
       })

@@ -103,8 +103,8 @@ export const HEALTH_MONITOR_SIGNAL_GRACE_MS = 3000;
 /** 活动源探测超时（毫秒）- 初始化前快速失败，尽快进入自动恢复链路 */
 export const ACTIVE_SOURCE_PROBE_TIMEOUT_MS = 3000;
 
-/** 活动源探测观察窗口（毫秒） */
-export const ACTIVE_SOURCE_PROBE_OBSERVE_MS = 1000;
+/** 活动源探测观察窗口（毫秒）- 同步 STALL_RECOVERY_WAIT_MS = 3000 */
+export const ACTIVE_SOURCE_PROBE_OBSERVE_MS = 3000;
 
 /** 活动源探测恢复窗口（毫秒） */
 export const ACTIVE_SOURCE_PROBE_RECOVERY_MS = 3000;

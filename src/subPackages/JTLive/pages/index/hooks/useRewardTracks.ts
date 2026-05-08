@@ -49,6 +49,10 @@ function hasPoint(item: RewardItem): boolean {
 
 const MAX_REWARD_ACTIVATION_RETRY_COUNT = 3
 
+function logRewardDebug(event: string, payload: Record<string, unknown>) {
+  console.warn('[JTLiveRewardDebug]', event, payload)
+}
+
 // ═══════════════════════════════════════════════════════════
 // Options
 // ═══════════════════════════════════════════════════════════
@@ -464,11 +468,36 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
   // ═══════════════════════════════════════════════════════════
 
   async function activateRewardFlow(force = false): Promise<boolean> {
+    logRewardDebug('tracks.activateRewardFlow:start', {
+      force,
+      hasActivatedFlow,
+      isTracking: isTracking.value,
+      allowRewardPresentation: allowRewardPresentation.value,
+      isRewardEnabled: dataLayer.isRewardEnabled.value,
+      currentItemKey: currentItem.value?.key,
+      pendingListLength: dataLayer.pendingList.value.length,
+      watchedSeconds: watchedSeconds.value,
+      currentWatchSeconds: currentWatchSeconds.value,
+      courseStatus: liveCourseDetailReactive.status,
+      playType: liveCourseDetailReactive.playType,
+    })
     if (!force && liveCourseDetailReactive.playType === 1 && !isTracking.value) {
+      logRewardDebug('tracks.activateRewardFlow:skip-tracking', {
+        force,
+        isTracking: isTracking.value,
+        playType: liveCourseDetailReactive.playType,
+      })
       return false
     }
-    if (!force && hasActivatedFlow) return true
-
+    if (!force && hasActivatedFlow) {
+      logRewardDebug('tracks.activateRewardFlow:skip-activated', {
+        force,
+        hasActivatedFlow,
+        currentItemKey: currentItem.value?.key,
+        pendingListLength: dataLayer.pendingList.value.length,
+      })
+      return true
+    }
     const activated = await dataLayer.activateRewardFlow(force)
     // 只有数据层真正激活成功后才标记 hasActivatedFlow。
     // 场景：未开播到点/Android 自动重试恢复时，courseStatus、IM、奖励接口可能存在短暂竞态；
@@ -479,6 +508,15 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
     } else if (!force) {
       scheduleActivationRetry('activate-failed')
     }
+    logRewardDebug('tracks.activateRewardFlow:done', {
+      force,
+      activated,
+      hasActivatedFlow,
+      isRewardEnabled: dataLayer.isRewardEnabled.value,
+      currentItemKey: currentItem.value?.key,
+      pendingListLength: dataLayer.pendingList.value.length,
+      currentWatchSeconds: currentWatchSeconds.value,
+    })
     return activated
   }
 

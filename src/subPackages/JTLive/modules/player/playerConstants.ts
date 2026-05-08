@@ -16,8 +16,8 @@
 // 卡顿检测与恢复配置（参考 M3u8PlayerDemo）
 // ============================================
 
-/** waiting 后短观察窗：先等 1s 观察是否自动恢复 */
-export const STALL_RECOVERY_WAIT_MS = 1000
+/** waiting 后短观察窗：先等 3s 观察是否自动恢复（m3u8 短暂缓冲常见，避免误触发恢复流程） */
+export const STALL_RECOVERY_WAIT_MS = 3000
 
 /** probe 成功后 play 恢复确认超时 */
 export const STALL_CONFIRM_MS = 3000
@@ -125,7 +125,7 @@ export const PLAYBACK_CONFIRM_WINDOW_MS = 3000
 /** @deprecated */
 export const STREAM_PENDING_RECOVERY_DELAY_MS = 2000
 /** @deprecated 使用 STALL_RECOVERY_WAIT_MS */
-export const M3U8_OBSERVE_WINDOW_MS = 1000
+export const M3U8_OBSERVE_WINDOW_MS = 3000
 /** @deprecated 使用 STALL_CONFIRM_MS */
 export const M3U8_RECOVERY_CONFIRM_MS = 3000
 
