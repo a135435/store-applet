@@ -354,7 +354,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { formatCountdownParts } from '@/subPackages/JTLive/core/utils'
 import { RewardPopupType } from '@/subPackages/JTLive/pages/index/hooks/rewardTypes'
 import type { RewardItem } from '@/subPackages/JTLive/pages/index/hooks/rewardTypes'
@@ -376,7 +376,9 @@ const CLOSE_ANIMATION_MS = 300
 
 // ─── 状态 ───
 const isEntryIconManuallyHidden = ref(false)
+// 仅用于关闭动画过渡，不代表业务层弹窗是否可见。
 const isClosingPopup = ref(false)
+let closePopupTimer: ReturnType<typeof setTimeout> | null = null
 
 // ─── 弹窗状态（来自 hooks 层） ───
 const activePopupType = computed(() => pageContext.activePopupType?.value)
@@ -521,19 +523,36 @@ const countDownPointIconStyle = useLiveSideEntryStyle(JT_LIVE_SIDE_ENTRY_INDEX.p
 const countOrdersIconStyle = useLiveSideEntryStyle(JT_LIVE_SIDE_ENTRY_INDEX.order)
 
 // ─── 方法 ───
+function clearClosePopupTimer() {
+  if (!closePopupTimer) return
+  clearTimeout(closePopupTimer)
+  closePopupTimer = null
+}
+
+function cancelClosingPopup() {
+  // 用户重新点击入口时，先取消上一轮关闭动画，避免旧定时器把新打开的弹窗再次关掉。
+  clearClosePopupTimer()
+  isClosingPopup.value = false
+}
+
 function openRedPacketPopup() {
+  cancelClosingPopup()
   pageContext.openRedPacketPopup('money')
 }
 
 function handleOpenPointPopup() {
+  cancelClosingPopup()
   pageContext.openRedPacketPopup('point')
 }
 
 function closeRewardPopup() {
+  clearClosePopupTimer()
   isClosingPopup.value = true
-  setTimeout(() => {
-    pageContext.handleRedPacketPopupVisibleChange(false)
+  // 业务状态立即关闭，动画只保留在本地视图层收尾，防止入口点击窗口期被旧状态覆盖。
+  pageContext.handleRedPacketPopupVisibleChange(false)
+  closePopupTimer = setTimeout(() => {
     isClosingPopup.value = false
+    closePopupTimer = null
   }, CLOSE_ANIMATION_MS)
 }
 
@@ -553,7 +572,10 @@ watch(
 watch(
   () => showRewardPopup.value,
   (visible) => {
-    if (visible) isEntryIconManuallyHidden.value = false
+    if (visible) {
+      cancelClosingPopup()
+      isEntryIconManuallyHidden.value = false
+    }
   },
 )
 
@@ -563,6 +585,10 @@ watch(
     isEntryIconManuallyHidden.value = false
   },
 )
+
+onBeforeUnmount(() => {
+  clearClosePopupTimer()
+})
 </script>
 
 <style scoped lang="less">
