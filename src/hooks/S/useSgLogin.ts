@@ -189,7 +189,7 @@ export function useSgLogin(options?: { onStep?: (step: string) => void }) {
           
           // 特殊处理：如果头像仍是默认头像且开启了商城授权 → 跳转补充信息页面
           if(userStore.userInfo.avatarImg == defaultAvatarImg && !isMessage){
-            const result = await withTimeout(getIsOpenMallAuth(), 5000, '检查商城授权超时');
+            const result = await withTimeout(getIsOpenMallAuth(), 10000, '检查商城授权超时');
             if((result.value === 'true' )){
               isShowCourseDetailRef.value = false
               await navigateTo({
@@ -215,7 +215,7 @@ export function useSgLogin(options?: { onStep?: (step: string) => void }) {
           
           // 3.2 检查商城授权是否开启
           step(LoginStep.CHECK_MALL_AUTH)
-          const result = await withTimeout(getIsOpenMallAuth(), 5000, '检查商城授权超时');
+          const result = await withTimeout(getIsOpenMallAuth(), 10000, '检查商城授权超时');
           
           // 商城授权未开启 → 直接设置 isShowCourseDetailRef = true，无需商城登录
           if (result.value === 'false' || !result.value) {
@@ -483,13 +483,13 @@ export function useSgLogin(options?: { onStep?: (step: string) => void }) {
     try {
       step(LoginStep.WX_LOGIN_CODE)
       // wx.login() 在某些 iOS 场景下可能不返回，增加 15s 超时保护
-      const _loginCode = await withTimeout(getLoginCodeWithRetry(), 5000, '获取微信登录码超时');
+      const _loginCode = await withTimeout(getLoginCodeWithRetry(), 10000, '获取微信登录码超时');
       step(LoginStep.MALL_LOGIN)
       // accountLogin 接口挂起保护，10s 超时
       const userInfo: any = await withTimeout(accountLogin({
         code: _loginCode,
         sharingType: 1
-      }), 5000, '商城登录接口超时')
+      }), 10000, '商城登录接口超时')
       storeUserInfo.setUserInfo(userInfo)
       storeUserInfo.setUnionId(userInfo.encryptUnionId)
       storeUserInfo.setToken(userInfo.token)
