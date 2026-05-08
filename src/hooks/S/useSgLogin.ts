@@ -60,7 +60,7 @@ export enum LoginStep {
 
 /**
  * withTimeout - 为异步操作添加超时保护
- * 
+ *
  * 用法：const result = await withTimeout(apiCall(), 10000, { value: 'false' })
  * 超时时返回 defaultValue，避免接口挂起导致永久卡住
  */
@@ -433,6 +433,38 @@ export function useSgLogin(options?: { onStep?: (step: string) => void }) {
       }
   }
   
+  async function getLoginCodeWithRetry(maxRetries = 2): Promise<string> {
+    for (let i = 1; i <= maxRetries; i++) {
+      try {
+        return await getLoginCode();
+      } catch (error) {
+        console.log(`getLoginCode 第${i}次调用失败`, error)
+        if (i < maxRetries) {
+          await new Promise(r => setTimeout(r, 1000))
+        }
+      }
+    }
+    // 自动重试都失败，弹窗让用户手动重试
+    return new Promise((resolve, reject) => {
+      uni.showModal({
+        title: '提示',
+        content: '登录凭证获取失败，请点击重试',
+        confirmText: '重试',
+        showCancel: false,
+        success: async (res) => {
+          if (res.confirm) {
+            try {
+              const code = await getLoginCode()
+              resolve(code)
+            } catch (error) {
+              reject(`获取登录凭证失败: ${JSON.stringify(error)}`)
+            }
+          }
+        },
+      })
+    })
+  }
+
   /**
    * getStoreToken - 获取商城 token
    * 
@@ -451,7 +483,7 @@ export function useSgLogin(options?: { onStep?: (step: string) => void }) {
     try {
       step(LoginStep.WX_LOGIN_CODE)
       // wx.login() 在某些 iOS 场景下可能不返回，增加 15s 超时保护
-      const _loginCode = await withTimeout(getLoginCode(), 5000, '获取微信登录码超时');
+      const _loginCode = await withTimeout(getLoginCodeWithRetry(), 5000, '获取微信登录码超时');
       step(LoginStep.MALL_LOGIN)
       // accountLogin 接口挂起保护，10s 超时
       const userInfo: any = await withTimeout(accountLogin({
