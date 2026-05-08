@@ -418,6 +418,38 @@ export function useSgLogin(options?: { onStep?: (step: string) => void }) {
       }
   }
   
+  async function getLoginCodeWithRetry(maxRetries = 2): Promise<string> {
+    for (let i = 1; i <= maxRetries; i++) {
+      try {
+        return await getLoginCode();
+      } catch (error) {
+        console.log(`getLoginCode 第${i}次调用失败`, error)
+        if (i < maxRetries) {
+          await new Promise(r => setTimeout(r, 1000))
+        }
+      }
+    }
+    // 自动重试都失败，弹窗让用户手动重试
+    return new Promise((resolve, reject) => {
+      uni.showModal({
+        title: '提示',
+        content: '登录凭证获取失败，请点击重试',
+        confirmText: '重试',
+        showCancel: false,
+        success: async (res) => {
+          if (res.confirm) {
+            try {
+              const code = await getLoginCode()
+              resolve(code)
+            } catch (error) {
+              reject(`获取登录凭证失败: ${JSON.stringify(error)}`)
+            }
+          }
+        },
+      })
+    })
+  }
+
   /**
    * getStoreToken - 获取商城 token
    * 
@@ -435,7 +467,7 @@ export function useSgLogin(options?: { onStep?: (step: string) => void }) {
   async function getStoreToken() {
     try {
       step(LoginStep.WX_LOGIN_CODE)
-      const _loginCode = await getLoginCode();
+      const _loginCode = await getLoginCodeWithRetry();
       step(LoginStep.MALL_LOGIN)
       const userInfo: any = await accountLogin({
         code: _loginCode,
