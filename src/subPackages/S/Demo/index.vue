@@ -188,7 +188,7 @@ import {JAnswerPointAndHbTypeEnum} from "@/subPackages/S/components/JAnswerPoint
 /** 相关组件 */
 import {JPointsNoticeV2TypeEnum} from "@/subPackages/S/components/JPointNoticeV2/type";
 import { isAfterCourseSyncReturn, isAlreadyGetHBTodayReturn, isHBAndPointsReturn, isNewHBRulesBanedReturn, isOldHBRulesBanedReturn } from './utils/answerReturnAssert';
-import { onShareAppMessage,onShow } from "@dcloudio/uni-app";
+import {onHide, onShareAppMessage, onShow} from "@dcloudio/uni-app";
 import { useStorePopup } from "@/subPackages/S/Demo/hooks/useStorePopup";
 import { useDemoShareStateState } from "@/subPackages/S/components/DemoShareBtn/useDemoShareStateState";
 const activitityOperationRef = ref()
@@ -1298,8 +1298,12 @@ onShareAppMessage(()=>{
   }
 })
 onShow(()=>{
-    setStorePopupShowStatus(false)
-    void createCommentEvent()
+  setStorePopupShowStatus(false)
+  void createCommentEvent()
+  wx.setKeepScreenOn({ keepScreenOn: true });
+})
+onHide( ()=> {
+  wx.setKeepScreenOn({ keepScreenOn: false }); // 页面隐藏时关闭，节省电量
 })
 </script>
 <style scoped lang="less">

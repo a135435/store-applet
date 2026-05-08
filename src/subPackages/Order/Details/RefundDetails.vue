@@ -40,7 +40,7 @@
         </view>
       </view>
       <view class="info info-select">
-        <van-cell title="退款金额" center :label="order.status == 2?'金额不可修改':`如退货，最多可退 ￥${order.money / 100}`" data-name="2">
+        <van-cell title="退款金额" center :label="refundAmountReadonlyLabel" data-name="2">
           <van-field
               :border="false"
               precision="2"
@@ -53,7 +53,7 @@
               :error-message="!errors.refundAmount?'':'请输入正确的退款金额'"
               error-message-align="right"
               input-align="right"
-              :readonly="order.status == 2"
+              :readonly="isRefundAmountReadonly"
               placeholder="请填写退款金额"
           />
         </van-cell>
@@ -229,6 +229,12 @@ const showList = ref<any>({
 const imgIndex = ref<number>(0)
 // 从上一页带入的订单简要信息（用于计算默认退款金额等）
 const order = ref<any>(refundObj)
+const isAllocationOrder = computed(() => Number(order.value?.allocationState) === 1)
+const isRefundAmountReadonly = computed(() => order.value?.status == 2 || isAllocationOrder.value)
+const refundAmountReadonlyLabel = computed(() => {
+  if (isRefundAmountReadonly.value || isAllocationOrder.value) return '金额不可修改'
+  return `如退货，最多可退 ￥${order.value.money / 100}`
+})
 
 	// 退货退款选项是否可展示（与模板 v-if 保持一致）
 	const canShowReturnRefund = computed(() => {
@@ -323,6 +329,7 @@ const inputChange = (key: string | number, e: { detail: any; })=>{
     const phoneReg = /^1[3456789]\d{9}$/
     errors.value.mobile = !phoneReg.test(form.value[key]);
   }else if (key == 'refundAmount'){
+    if (isRefundAmountReadonly.value) return
     form.value[key] = e.detail?.value??e.detail.replace('￥','')
     let refundAmountReg = /^[0-9]+(.[0-9]{1,2})?$/
     errors.value.refundAmount = !refundAmountReg.test(form.value[key]);
@@ -397,6 +404,8 @@ const save = () => {
     mask: true,
     icon: "none",
   });
+  const systemRefundAmount = Number(refund_Status(form.value.type, order.value) || 0)
+  const submitRefundAmount = isAllocationOrder.value ? systemRefundAmount : Number(form.value.refundAmount.replace('￥', ''))
   RefundAfterSale({
     data: {
       ...form.value,
@@ -404,8 +413,8 @@ const save = () => {
       type: Number(form.value.type),
       reason: Number(form.value.reason),
       // 是否部分退款：只要用户改过退款金额就传 1，否则传 0
-      isPartRefund: isRefundAmountChanged.value ? 1 : 0,
-      refundAmount: Number(((form.value.refundAmount.replace('￥', '')) * 100).toFixed(2)),
+      isPartRefund: isAllocationOrder.value ? 0 : (isRefundAmountChanged.value ? 1 : 0),
+      refundAmount: Number((submitRefundAmount * 100).toFixed(2)),
       refund:order.value.status == 3 || order.value.status == 4 ? 1 : 0
     }
   }).then(e=>{
@@ -445,7 +454,10 @@ const save = () => {
 
 // 页面入参携带订单简要数据，初始化默认值并拉取订单详情（用于优惠券/商品列表展示）
 onLoad(e=>{
-  order.value = JSON.parse(decodeURIComponent(e.data));
+  order.value = {
+    ...refundObj,
+    ...JSON.parse(decodeURIComponent(e.data))
+  };
   console.log(order,'order');
   
   getMyMobile().then(e=>{
@@ -516,6 +528,13 @@ async function fetchOrderCoupons() {
   try {
     if (!order.value?.code) return
     const res: any = await GetOrder({ orderCode: order.value.code })
+    if (!isNullOrUnDef(res?.allocationState)) {
+      order.value.allocationState = res.allocationState
+      if (Number(res.allocationState) === 1) {
+        setRefundAmountBySystem(refund_Status(form.value.type, order.value))
+        errors.value.refundAmount = false
+      }
+    }
     orderCouponList.value = Array.isArray(res?.couponManageDTOList) ? res.couponManageDTOList : []
     orderGoodsList.value = Array.isArray(res?.orderItemDTOList) ? res.orderItemDTOList : []
   } catch (e) {

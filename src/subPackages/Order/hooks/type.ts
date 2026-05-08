@@ -7,6 +7,7 @@ export interface card_list {
     orderItemDTOList: AppletOrderItemDTO[];
     presId: string;
     status: number;
+    allocationState?: number;
     customerName:string;
     customerNickname:string;
     fromType:number;
@@ -152,6 +153,7 @@ interface CustomerAddressDTO {
 
 interface OrderEntityDTO {
     addrId?: number | null;
+    allocationState?: number | null;
     afterSaleState?: number | null;
     cancelTime?: null | string;
     cashOnDelivery?: number | null;

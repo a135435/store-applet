@@ -60,15 +60,29 @@
                             position: 'relative'
                         }"
                         :object-fit="examRoomConfigReactive.roomStyle  == RoomStyleEnum.stream && videoMode == 'vertical' ? 'cover' : 'contain'"
-                        @timeupdate="updateNowTime"
+                        @timeupdate="onVideoTimeUpdate"
                         @waiting="videoWaiting"
                         @progress="videoSeeking"
                         @play="videoPlaying"
                         @ended="onEnd"
                         @loadedmetadata="videoLoadedmetadata"
+                        @loadstart="videoLoadStart"
+                        @loadeddata="videoLoadedData"
+                        @error="videoError"
                     >
 
                     </vision-player>
+                    <!-- 点播视频错误展示：捕获 @error 事件后显示，避免黑屏无提示 -->
+                    <view
+                        v-if="vodErrorInfoRef.code && vodErrorInfoRef.message"
+                        class='stream-notice'
+                        style="position:absolute; top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,0.7);z-index:10;"
+                    >
+                        <p style="color:#fff;margin-bottom:16px;font-size:14px;">{{ vodErrorInfoRef.message }}</p>
+                        <van-button size="small" round type="primary" @click="retryPlayVod">
+                            <p style="padding:0px 16px;color:#fff;">重新播放</p>
+                        </van-button>
+                    </view>
 <!--                    <video -->
 <!--                        id="media-player" -->
 <!--                        :src="mediaSrcRef" -->
@@ -89,13 +103,21 @@
 <!--                        @ended="onEnd"-->
 <!--                    ></video>-->
                     <view 
-                        v-if="courseDetailReactive.playType === CoursePlayType.Record"
+                        v-if="courseDetailReactive.playType === CoursePlayType.Record && isVideoReadyRef"
                         :class="['status-icon-wrapper',{isPause:playStatusReactive.status!=='play'}]" 
                         @click.stop="handlePlayStatusBtnChange"
                     >
                         <image :src="PlayIconSrc" :style="{
                             padding:(!props.examMode || examRoomConfigReactive.displayProgress)?'30px 5px':'10px'
                         }"></image>
+                    </view>
+                    <!-- 视频未就绪时显示加载提示，防止用户点击播放按钮导致黑屏 -->
+                    <view
+                        v-else-if="courseDetailReactive.playType === CoursePlayType.Record && !isVideoReadyRef && !vodErrorInfoRef.code"
+                        class='stream-notice'
+                        style="position:absolute; top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,0.5);z-index:9;"
+                    >
+                        <text style="color:#fff;font-size:14px;">视频加载中...</text>
                     </view>
                     <template v-if='isAudioRef'>
                         <view class="audio-wave-wrapper" v-show="playStatusReactive.status=='play'">
@@ -290,6 +312,8 @@ const autoPauseCount = ref<number>(-1)
 const isFullScreenRef = ref<boolean>(false)
 const isHorizontalRef = ref(true)
 const isVideoWaitingRef = ref<boolean>(false)
+/** 视频资源是否已加载就绪（canplay/loadedmetadata 已触发） */
+const isVideoReadyRef = ref<boolean>(false)
 const isAudioRef = ref(props.src.indexOf('mp3') !=-1 || props.src.indexOf('wav') !=-1 || props.src.indexOf('MP3') !=-1 || props.src.indexOf('WAV') !=-1)
 const isFinishedRef = ref(false)
 
@@ -301,6 +325,12 @@ const isSyncStreamRef = ref(false)
 const videoHeightRef = ref(230)
 
 const streamErrorInfoRef = ref({
+    code:0,
+    message:''
+})
+
+/** 点播（VOD）视频加载/播放错误信息 */
+const vodErrorInfoRef = ref({
     code:0,
     message:''
 })
@@ -328,15 +358,63 @@ const jMediaFSClassComputed = computed(()=>{
     return  `${isFullScreenRef.value?`fs-media-${isHorizontalRef.value?'horizontal':'vertical'}`:'exit-fs-media'}`
 })
 
+/** 插件实例轮询定时器（模块级变量，支持跨调用清除旧定时器） */
+let _pluginPollTimer: ReturnType<typeof setInterval> | null = null
+const PLUGIN_POLL_TIMEOUT_MS = 10000
+const {
+  playStatusReactive,
+  totalTimeFormatRef,
+  nowTimeFormatRef,
+  changePlayStatus,
+  stopMedia,
+  changeTime,
+  changeTotalTime,
+  pauseMedia,
+  playMedia,
+  updateNowTime,
+  updateTotalTime,
+  onEnd,
+  videoPlaying,
+  videoWaiting,
+  videoSeeking,
+  videoPlay,
+  videoPause,
+  videoMode,
+  videoLoadedmetadata,
+  resetMediaReady
+} = useMedia({
+  mediaDomRef:vePlayerRawVideoElRef,
+  eventCallBack:callBack,
+  examRoomConfig:examRoomConfigReactive,
+  playerRef:vePlayerRawVideoElRef
+})
+
 watch(()=>[props.src,courseDetailReactive.vodFileId],(newVal)=>{
-    let timer
+    // 清除旧的轮询定时器，防止 src/vodFileId 变化时泄漏
+    if (_pluginPollTimer) {
+        clearInterval(_pluginPollTimer)
+        _pluginPollTimer = null
+    }
+    // src 变化时重置视频就绪状态，防止旧的就绪标志误导
+    isVideoReadyRef.value = false
+    resetMediaReady()
+    vodErrorInfoRef.value = { code: 0, message: '' }
     mediaSrcRef.value = newVal[0]
+    // 超时保护：超过 PLUGIN_POLL_TIMEOUT_MS 后自动停止轮询
+    const startTime = Date.now()
     nextTick(()=>{
-        timer = setInterval(()=>{
+        _pluginPollTimer = setInterval(()=>{
+            if (Date.now() - startTime > PLUGIN_POLL_TIMEOUT_MS) {
+                console.warn('[JMedia] 插件实例轮询超时，已停止')
+                clearInterval(_pluginPollTimer!)
+                _pluginPollTimer = null
+                return
+            }
             const plugin = requirePlugin("wx42a6c7531985ecf1");
             vePlayerRawVideoElRef.value = plugin.getContext("media-player");
-              if(vePlayerRawVideoElRef.value){
-                clearInterval(timer)
+            if(vePlayerRawVideoElRef.value){
+                clearInterval(_pluginPollTimer)
+                _pluginPollTimer = null
             }
         },1000)
     })
@@ -367,33 +445,62 @@ const {
     timeChunks:courseDetailReactive.timeChunks,
     courseId:courseDetailReactive.id
 })
-const {
-    playStatusReactive,
-    totalTimeFormatRef,
-    nowTimeFormatRef,
-    changePlayStatus,
-    stopMedia,
-    changeTime,
-    changeTotalTime,
-    pauseMedia,
-    playMedia,
-    updateNowTime,
-    updateTotalTime,
-    onEnd,
-    videoPlaying,
-    videoWaiting,
-    videoSeeking,
-    videoPlay,
-    videoPause,
-    videoCanPlay,
-    videoMode,
-    videoLoadedmetadata
-} = useMedia({
-    mediaDomRef:vePlayerRawVideoElRef,
-    eventCallBack:callBack,
-    examRoomConfig:examRoomConfigReactive,
-    playerRef:vePlayerRawVideoElRef
-})
+
+
+/**
+ * 视频错误处理：捕获 vision-player 的 @error 事件
+ * 常见场景：视频 URL 无效、CDN 加载失败、网络中断、格式不支持等
+ */
+function videoError(e: any) {
+    console.error('[JMedia] 视频播放错误:', e)
+    isVideoReadyRef.value = false  // 错误时标记为未就绪
+    resetMediaReady()
+    const errMsg = e?.detail?.errMsg || e?.detail?.message || JSON.stringify(e?.detail) || '视频加载失败，请检查网络后重试'
+    vodErrorInfoRef.value = {
+        code: e?.detail?.code || -1,
+        message: errMsg
+    }
+}
+
+/** 重试点播播放：清除错误状态后重新触发 play */
+function retryPlayVod() {
+    vodErrorInfoRef.value = { code: 0, message: '' }
+    // 通过重新赋值 src 触发 vision-player 重新加载
+    const currentSrc = mediaSrcRef.value
+    mediaSrcRef.value = ''
+    nextTick(() => {
+        mediaSrcRef.value = currentSrc
+    })
+}
+
+/** 视频开始加载：记录加载开始时间，用于超时判断 */
+function videoLoadStart(e: any) {
+    console.log('[JMedia] videoLoadStart 触发, src:', mediaSrcRef.value?.substring(0, 100))
+}
+
+/** 视频数据加载：首帧数据到达，作为 loadedmetadata 的 fallback */
+function videoLoadedData(e: any) {
+    console.log('[JMedia] videoLoadedData 触发')
+    if (!isVideoReadyRef.value) {
+        console.warn('[JMedia] loadeddata 在 loadedmetadata 之前触发，标记为已就绪（fallback）')
+        isVideoReadyRef.value = true
+        resetMediaReady()
+        callBack(MediaEventEnum.ready)
+    }
+}
+
+/** timeupdate 包装器：增加 fallback 逻辑 — 如果视频已在播放但 loadedmetadata 未触发，强制标记 ready */
+function onVideoTimeUpdate(e: any) {
+    updateNowTime(e)
+    // fallback：timeupdate 触发说明视频数据已经在解码播放了
+    // 若此时 isVideoReadyRef 仍为 false，说明 loadedmetadata/loadeddata 都没正常触发
+    if (!isVideoReadyRef.value && !vodErrorInfoRef.code) {
+        console.warn('[JMedia] timeupdate fallback: 视频已在播放但未收到 loadedmetadata/loadeddata，强制标记为已就绪')
+        isVideoReadyRef.value = true
+        resetMediaReady()
+        callBack(MediaEventEnum.ready)
+    }
+}
 
 // const mediaDomRef = ref()
 // watch(mediaDomRef,(newVAl)=>{
@@ -801,7 +908,6 @@ let _isIOSSyncTimestamp = 0
 // })
 
 function syncProgressByDate() {
-    debugger
     _isIOSSyncFlag = false
     const nowSec = Math.floor(playStatusReactive.nowTime)
     const nowTimestamp = getDateAfterCalibration().getTime()
@@ -1132,6 +1238,8 @@ function callBack(type:MediaEventEnum,value?:string){
         isVideoWaitingRef.value = false
     }
     else if(type == MediaEventEnum.ready){
+        // 视频资源就绪：允许播放按钮显示和播放操作
+        isVideoReadyRef.value = true
         try{
             if(courseDetailReactive.playType === CoursePlayType.Record && vePlayerRawVideoElRef.value && mediaWrapperRef.value && examRoomConfigReactive.roomStyle == RoomStyleEnum.course){
             if(!vePlayerRawVideoElRef.value.video.videoWidth || !vePlayerRawVideoElRef.value.video.videoHeight){
@@ -1219,6 +1327,11 @@ function changeFSDirection(){
 
 onBeforeUnmount(()=>{
     streamPlayerInstance && streamPlayerInstance.destroy()
+    // 清除插件实例轮询定时器，防止组件卸载后继续执行
+    if (_pluginPollTimer) {
+        clearInterval(_pluginPollTimer)
+        _pluginPollTimer = null
+    }
     // deleteStreamPlayerFSHorizonStyle()
 })
 </script>

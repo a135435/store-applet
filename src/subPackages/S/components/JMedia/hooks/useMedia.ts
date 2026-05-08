@@ -33,6 +33,14 @@ export type PlayStatus={
 
 let last_second = 0
 let isChangePlayStatusByControl = false
+/** play/pause 防抖锁：防止 enablePause=false 时 videoPlay/videoPause 死循环互相触发 */
+let _lastToggleTimestamp = 0
+const TOGGLE_DEBOUNCE_MS = 500
+/** seek 操作锁：防止 seek 本身触发的 timeupdate/seeking 导致二次回跳 */
+let _isSeekingBack = false
+/** 视频资源就绪标志（canplay/loadedmetadata 已触发），防止未加载完就播放导致黑屏 */
+let _isMediaReady = false
+
 export const useMedia = (props: MediaProps) => {
     const {mediaDomRef,playerRef} = props;
     //横批 竖屏
@@ -63,9 +71,9 @@ export const useMedia = (props: MediaProps) => {
     })
 
     function isMediaCanPlay(){
-        // const readyState = mediaDomRef.value?.readyState
-        // return readyState != 0
-        return true
+        // 检查视频资源是否已就绪 + mediaDomRef 实例是否可用
+        // 防止用户在视频未加载完成时点击播放按钮导致黑屏
+        return _isMediaReady && !!mediaDomRef.value
     }
 
     function changePlayStatus(){       
@@ -140,9 +148,19 @@ export const useMedia = (props: MediaProps) => {
         const {currentTime} = e.detail
         updateTotalTime(e)
         playStatusReactive.nowTime = currentTime
+        // seek 回跳期间跳过检测，避免 seek 操作本身触发的 timeupdate 导致二次回跳
+        if (_isSeekingBack) {
+            _isSeekingBack = false  // 首次 timeupdate 到来说明 seek 已完成，解锁
+            last_second = currentTime
+            return
+        }
         if(!props.examRoomConfig.isCanSeek && props.examRoomConfig.roleType == RoleTypeEnum.Member && currentTime != 0){
-            if(Math.abs(last_second - currentTime)>1){
-                console.log(`changeTime ${currentTime} last_second ${last_second}`)
+            // 允许正常播放的时间递增（正向容差），只在倒退或大幅前跳时回跳
+            // 容差从 1s 提高到 3s，适应网络不稳定场景下 timeupdate 的间隔波动
+            const diff = currentTime - last_second
+            if(diff < -2 || diff > 3){
+                console.log(`[防拖拽] changeTime ${currentTime} last_second ${last_second} diff=${diff}`)
+                _isSeekingBack = true
                 mediaDomRef.value.seek(last_second)
             }
             else{
@@ -179,15 +197,24 @@ export const useMedia = (props: MediaProps) => {
     function videoSeeking(e){
         const {currentTime} = e.detail
         if(currentTime == 0) return
+        // seek 回跳期间跳过检测，避免二次回跳
+        if (_isSeekingBack) return
         if(!props.examRoomConfig.isCanSeek && props.examRoomConfig.roleType == RoleTypeEnum.Member){
-            if(Math.abs(last_second - currentTime)>0.1){
+            // 容差从 0.1s 放宽到 0.5s，避免正常播放微小抖动被误判为拖拽
+            if(Math.abs(last_second - currentTime)>0.5){
+                console.log(`[防拖拽] seeking ${currentTime} last_second ${last_second}`)
+                _isSeekingBack = true
                 mediaDomRef.value.seek(last_second)
             }
         }
     }
 
     function videoPlay(){
+        // 防抖检查：如果距离上次切换太短，忽略本次事件（打破死循环）
+        const now = Date.now()
+        if (now - _lastToggleTimestamp < TOGGLE_DEBOUNCE_MS) return
         if(!props.examRoomConfig.enablePause && props.examRoomConfig.roleType == RoleTypeEnum.Member && !isChangePlayStatusByControl){
+            _lastToggleTimestamp = now
             mediaDomRef.value?.pause();
             isChangePlayStatusByControl = true
         }
@@ -197,7 +224,11 @@ export const useMedia = (props: MediaProps) => {
        
     }
     function videoPause(){
+        // 防抖检查：如果距离上次切换太短，忽略本次事件（打破死循环）
+        const now = Date.now()
+        if (now - _lastToggleTimestamp < TOGGLE_DEBOUNCE_MS) return
         if(!props.examRoomConfig.enablePause && props.examRoomConfig.roleType == RoleTypeEnum.Member && !isChangePlayStatusByControl && Math.floor(playStatusReactive.nowTime) != Math.floor(playStatusReactive.totalTime)){
+            _lastToggleTimestamp = now
             mediaDomRef.value?.play();
             isChangePlayStatusByControl = true
         }
@@ -206,11 +237,16 @@ export const useMedia = (props: MediaProps) => {
         }
        
     }
-    function videoCanPlay(){
-        isFunction(props.eventCallBack) && props.eventCallBack(MediaEventEnum.ready)
+
+    /** 重置视频就绪状态（src 变化或 error 时调用） */
+    function resetMediaReady() {
+        _isMediaReady = false
     }
 
     function videoLoadedmetadata(e) {
+        // 视频元数据加载完成，标记为已就绪（允许播放操作）
+        _isMediaReady = true
+        isFunction(props.eventCallBack) && props.eventCallBack(MediaEventEnum.ready)
         const { width, height } = e.detail
         console.log(e)
         if(width<height){
@@ -265,7 +301,7 @@ export const useMedia = (props: MediaProps) => {
         videoSeeking,
         videoPlay,
         videoPause,
-        videoCanPlay,
-        videoLoadedmetadata
+        videoLoadedmetadata,
+        resetMediaReady
     }
 }
