@@ -291,6 +291,7 @@ const {
   showCouponPopup,
   showCouponIssuePopup,
   showRedPacketPopup,
+  showOrderEntry,
   showRewardEntry,
   showPointsEntry,
   showLotteryPopup,
@@ -409,9 +410,10 @@ const shouldRenderCouponPopup = useLazyMount(computed(() => {
   return showCouponEntry.value || showCouponPopup.value || showCouponIssuePopup.value
 }))
 const shouldRenderRedPacketPopup = useLazyMount(computed(() => {
-  // 双轨道架构：任一入口或弹窗可见时提前挂载组件
+  // 红包、积分和订单入口共用侧边悬浮组件，任一入口或弹窗可见时都要挂载。
   return showRedPacketEntry.value
     || showPointsEntry.value
+    || showOrderEntry.value
     || showRedPacketPopup.value
 }))
 const shouldRenderLotteryPopup = useLazyMount(computed(() => {
