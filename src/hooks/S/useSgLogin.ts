@@ -1,7 +1,7 @@
 
 import { createCacheStorage } from "@/utils/cache/storage";
 import { CacheConfig } from "@/utils/S/cache/config";
-import { navigateTo, switchTab } from "@/routes/utils/navigateUtils";
+import { navigateTo, switchTab , reLaunch} from "@/routes/utils/navigateUtils";
 import { RouteName } from "@/routes/enums/routeNameEnum";
 import {
   getActualState,
@@ -56,6 +56,8 @@ export enum LoginStep {
   CHECK_DRAINAGE = '正在检查访问权限...',
   /** 跳转目标页面 */
   NAVIGATING = '正在跳转页面...',
+  /** 跳转登录授权 */
+  WX_LOGIN_OFFICIAL = '正在跳转公众号登录授权...',
 }
 
 /**
@@ -433,6 +435,8 @@ export function useSgLogin(options?: { onStep?: (step: string) => void }) {
       }
   }
   
+  const H5_LOGIN = "isH5Login"
+  const isH5Login = ref(false)
   async function getLoginCodeWithRetry(maxRetries = 2): Promise<string> {
     for (let i = 1; i <= maxRetries; i++) {
       try {
@@ -441,28 +445,11 @@ export function useSgLogin(options?: { onStep?: (step: string) => void }) {
         console.log(`getLoginCode 第${i}次调用失败`, error)
         if (i < maxRetries) {
           await new Promise(r => setTimeout(r, 1000))
+        } else {
+          return H5_LOGIN
         }
       }
     }
-    // 自动重试都失败，弹窗让用户手动重试
-    return new Promise((resolve, reject) => {
-      uni.showModal({
-        title: '提示',
-        content: '登录凭证获取失败，请点击重试',
-        confirmText: '重试',
-        showCancel: false,
-        success: async (res) => {
-          if (res.confirm) {
-            try {
-              const code = await getLoginCode()
-              resolve(code)
-            } catch (error) {
-              reject(`获取登录凭证失败: ${JSON.stringify(error)}`)
-            }
-          }
-        },
-      })
-    })
   }
 
   /**
@@ -484,6 +471,18 @@ export function useSgLogin(options?: { onStep?: (step: string) => void }) {
       step(LoginStep.WX_LOGIN_CODE)
       // wx.login() 在某些 iOS 场景下可能不返回，增加 15s 超时保护
       const _loginCode = await withTimeout(getLoginCodeWithRetry(), 10000, '获取微信登录码超时');
+      if (_loginCode === H5_LOGIN && !isH5Login.value){
+        isShowCourseDetailRef.value = false
+        isH5Login.value = true
+        reLaunch({
+          url: RouteName.SWebView,
+          props: {
+            isUserMsg: 1,
+          }
+        });
+        step(LoginStep.WX_LOGIN_OFFICIAL) 
+        return
+      }
       step(LoginStep.MALL_LOGIN)
       // accountLogin 接口挂起保护，10s 超时
       const userInfo: any = await withTimeout(accountLogin({
