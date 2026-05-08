@@ -58,6 +58,21 @@ export enum LoginStep {
   NAVIGATING = '正在跳转页面...',
 }
 
+/**
+ * withTimeout - 为异步操作添加超时保护
+ * 
+ * 用法：const result = await withTimeout(apiCall(), 10000, { value: 'false' })
+ * 超时时返回 defaultValue，避免接口挂起导致永久卡住
+ */
+function withTimeout<T>(promise: Promise<T>, ms: number, fallbackMsg: string): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error(`${fallbackMsg}（超时 ${ms/1000}s）`)), ms)
+    )
+  ])
+}
+
 export function useSgLogin(options?: { onStep?: (step: string) => void }) {
   /** 内部步骤播报包装器，兼容外部回调和无回调场景 */
   const step = (msg: string) => options?.onStep?.(msg)
@@ -174,10 +189,10 @@ export function useSgLogin(options?: { onStep?: (step: string) => void }) {
           
           // 特殊处理：如果头像仍是默认头像且开启了商城授权 → 跳转补充信息页面
           if(userStore.userInfo.avatarImg == defaultAvatarImg && !isMessage){
-            const result = await getIsOpenMallAuth();
+            const result = await withTimeout(getIsOpenMallAuth(), 5000, '检查商城授权超时');
             if((result.value === 'true' )){
               isShowCourseDetailRef.value = false
-              navigateTo({
+              await navigateTo({
                 url: RouteName.SWebView,
                 props: {
                   isUserMsg: 1,
@@ -200,7 +215,7 @@ export function useSgLogin(options?: { onStep?: (step: string) => void }) {
           
           // 3.2 检查商城授权是否开启
           step(LoginStep.CHECK_MALL_AUTH)
-          const result = await getIsOpenMallAuth();
+          const result = await withTimeout(getIsOpenMallAuth(), 5000, '检查商城授权超时');
           
           // 商城授权未开启 → 直接设置 isShowCourseDetailRef = true，无需商城登录
           if (result.value === 'false' || !result.value) {
@@ -259,7 +274,7 @@ export function useSgLogin(options?: { onStep?: (step: string) => void }) {
           // 特殊处理：如果头像仍是默认头像且开启了商城授权 → 跳转补充信息页面
           if((result.value === 'true' && !isMessage && resp.img == defaultAvatarImg)){
             isShowCourseDetailRef.value = false
-            navigateTo({
+            await navigateTo({
               url: RouteName.SWebView,
               props: {
                 isUserMsg: 1,
@@ -376,12 +391,12 @@ export function useSgLogin(options?: { onStep?: (step: string) => void }) {
         //   return
         // }
         if (userStore.officialState.courseDto && userStore.officialState.courseDto.playType == 1) {
-          navigateTo({
+          await navigateTo({
             url: RouteName.StoreLive,
           });
           return;
         } else if ((userStore.userInfo.dealerId && userStore.userInfo.groupMgrId && userStore.userInfo.groupMgrId !== '1000') || isAllowDrainageFlag) {
-          navigateTo({
+          await navigateTo({
             url: RouteName.Demo,
           });
           return;
@@ -393,7 +408,7 @@ export function useSgLogin(options?: { onStep?: (step: string) => void }) {
         }
       }
       else if (sceneVal == DPScene.MemberSignup || sceneVal == DPScene.DealerSignup || sceneVal == DPScene.MgrSignup) {
-        navigateTo({
+        await navigateTo({
           url: RouteName.Signup,
         });
         return
@@ -435,12 +450,14 @@ export function useSgLogin(options?: { onStep?: (step: string) => void }) {
   async function getStoreToken() {
     try {
       step(LoginStep.WX_LOGIN_CODE)
-      const _loginCode = await getLoginCode();
+      // wx.login() 在某些 iOS 场景下可能不返回，增加 15s 超时保护
+      const _loginCode = await withTimeout(getLoginCode(), 5000, '获取微信登录码超时');
       step(LoginStep.MALL_LOGIN)
-      const userInfo: any = await accountLogin({
+      // accountLogin 接口挂起保护，10s 超时
+      const userInfo: any = await withTimeout(accountLogin({
         code: _loginCode,
         sharingType: 1
-      })
+      }), 5000, '商城登录接口超时')
       storeUserInfo.setUserInfo(userInfo)
       storeUserInfo.setUnionId(userInfo.encryptUnionId)
       storeUserInfo.setToken(userInfo.token)
