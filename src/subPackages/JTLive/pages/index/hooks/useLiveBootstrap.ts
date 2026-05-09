@@ -471,8 +471,12 @@ export function getJTLiveStatusMessage(status: CourseStatusEnum, detail = liveCo
       return '当前账号无权观看该直播';
     case CourseStatusEnum.notAvaiable:
       return '当前链接仅限指定会员观看';
+    case CourseStatusEnum.notFound:
+      return '当前课程不存在或已删除';
+    case CourseStatusEnum.closeRegister:
+      return '当前课程报名已截止';
     default:
-      return '直播初始化失败，请稍后重试';
+      return '当前课程状态不可播放，请稍后重试';
   }
 }
 

@@ -13,11 +13,7 @@
  -->
 <template>
   <!-- 红包入口 -->
-  <view
-    v-if="showRedPacketIcon"
-    class="hb-icon"
-    :style="countDownIconStyle"
-  >
+  <view v-if="showRedPacketIcon" class="hb-icon" :style="countDownIconStyle">
     <view class="down-icon-wrapper">
       <image :src="CountDownHB" mode="aspectFit" class="down-icon" @tap="openRedPacketPopup" />
       <image :src="ClearableIconSrc" mode="aspectFit" class="clearable-icon" @tap.stop="hideRedPacketEntry" />
@@ -25,44 +21,29 @@
   </view>
 
   <!-- 积分入口 -->
-  <view
-    v-if="showPointIcon"
-    class="hb-icon"
-    :style="countDownPointIconStyle"
-  >
+  <view v-if="showPointIcon" class="hb-icon" :style="countDownPointIconStyle">
     <view class="down-icon-wrapper">
       <image :src="CountDownPoint" mode="aspectFit" class="point-down-icon" @tap="handleOpenPointPopup" />
     </view>
   </view>
 
   <!-- 订单入口 -->
-  <view
-    v-if="showOrderEntry"
-    class="order-entry"
-    :style="countOrdersIconStyle"
-    @tap.stop="pageContext.openOrderPage()"
-  >
+  <view v-if="showOrderEntry" class="order-entry" :style="countOrdersIconStyle" @tap.stop="pageContext.openOrderPage()">
     <image :src="OrdersIconSrc" mode="aspectFit" class="order-entry__icon" />
   </view>
 
   <!-- 统一奖励弹窗 -->
-  <van-overlay
-    :show="isOverlayVisible"
-    z-index="999"
-  >
+  <van-overlay :show="isOverlayVisible" z-index="999">
     <view class="overlay-center">
       <view class="count-down-time-popup popup-container">
 
         <!-- ═══ 完播奖励详情 ═══ -->
         <template v-if="isDisplayContentVisible && isCompletionDetail">
-          <view
-            class="reward-container"
-            :style="{
+          <view class="reward-container" :style="{
               backgroundImage: `url(${completionRewardBg})`,
               backgroundSize: '100% 100%',
               height: completionRewardHeight,
-            }"
-          >
+            }">
             <template v-if="isRewardLoading">
               <view class="hb_tit">观看奖励</view>
               <view class="hb_get">
@@ -101,12 +82,9 @@
               <view class="hb_tit">观看奖励</view>
               <view class="hb_get" :style="{ height: completionRewardBodyHeight }">
                 <view class="hb_get_info">{{ completionDetailTitle }}</view>
-                <view class="hb-detail-container1" :style="{ marginTop: completionRewardRows.length >= 3 ? '10px' : '5px' }">
-                  <view
-                    v-if="completionHasMoney"
-                    class="hb-detail-wrapper"
-                    :style="{ marginTop: '0' }"
-                  >
+                <view class="hb-detail-container1"
+                  :style="{ marginTop: completionRewardRows.length >= 3 ? '10px' : '5px' }">
+                  <view v-if="completionHasMoney" class="hb-detail-wrapper" :style="{ marginTop: '0' }">
                     <view class="hb-detail-money">
                       <text class="hb-detail-money-unit">￥</text>
                       <text class="hb-detial-money-number">{{ displayMoney }}</text>
@@ -115,12 +93,8 @@
                       <text class="hb-detail-money-desc-text">红包会在稍后直接发到您的微信零钱</text>
                     </view>
                   </view>
-                  <view
-                    v-for="item in completionRewardRows"
-                    :key="item.label"
-                    class="hb-detail-wrapper"
-                    :style="{ marginTop: completionHasMoney || !item.first ? '11px' : '0' }"
-                  >
+                  <view v-for="item in completionRewardRows" :key="item.label" class="hb-detail-wrapper"
+                    :style="{ marginTop: completionHasMoney || !item.first ? '11px' : '0' }">
                     <view class="hb-detail-money">
                       <text class="hb-detial-money-number">{{ item.value }}</text>
                       <text class="hb-detail-money-point">积分</text>
@@ -145,10 +119,7 @@
 
         <!-- ═══ 倒计时阶段 ═══ -->
         <template v-else-if="isDisplayContentVisible && isCountdownPhase">
-          <view
-            class="HB-money-count-container"
-            :style="{ backgroundImage: `url(${LiveBgHbV2})` }"
-          >
+          <view class="HB-money-count-container" :style="{ backgroundImage: `url(${LiveBgHbV2})` }">
             <view class="hb_tit">{{ isPointsPopup ? '积分奖励' : '观看奖励' }}</view>
             <view class="hb_get">
               <view class="hb_count_down">
@@ -176,14 +147,11 @@
 
         <!-- ═══ 结果展示阶段 ═══ -->
         <template v-else-if="isDisplayContentVisible">
-          <view
-            class="reward-container"
-            :style="{
+          <view class="reward-container" :style="{
               backgroundImage: `url(${resultBg})`,
               backgroundSize: '100% 100%',
               height: resultHeight,
-            }"
-          >
+            }">
             <!-- 无数据：状态提示 -->
             <template v-if="!resultHasAnyData">
               <view class="hb_tit">观看奖励</view>
@@ -514,7 +482,7 @@ const completionRewardHeight = computed(() => {
 })
 const completionRewardBodyHeight = computed(() => {
   const rowCount = completionRewardRows.value.length + (completionHasMoney.value ? 1 : 0)
-  return rowCount >= 3 ? '240px' : '220px'
+  return rowCount >= 3 ? '200px' : '180px'
 })
 
 // ─── 侧边入口样式 ───
