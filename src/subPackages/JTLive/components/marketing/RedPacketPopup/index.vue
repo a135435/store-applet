@@ -45,7 +45,7 @@
               height: completionRewardHeight,
             }">
             <template v-if="isRewardLoading">
-              <view class="hb_tit">观看奖励</view>
+              <view class="hb_tit">{{ completionDetailTitleText }}</view>
               <view class="hb_get">
                 <view class="hb_get_info reward-empty">奖励同步中...</view>
               </view>
@@ -55,7 +55,7 @@
             </template>
 
             <template v-else-if="!completionRewardRows.length">
-              <view class="hb_tit">观看奖励</view>
+              <view class="hb_tit">{{ completionDetailTitleText }}</view>
               <view class="hb_get">
                 <view class="hb_get_info reward-empty">{{ statusText }}</view>
               </view>
@@ -65,7 +65,7 @@
             </template>
 
             <template v-else-if="completionRewardRows.length === 1 && !completionHasMoney">
-              <view class="hb_tit">观看奖励</view>
+              <view class="hb_tit">积分奖励</view>
               <view class="hb_get">
                 <view class="hb_get_info">{{ singleCompletionRewardNotice }}</view>
                 <view class="hb_get_money">
@@ -79,7 +79,7 @@
             </template>
 
             <template v-else>
-              <view class="hb_tit">观看奖励</view>
+              <view class="hb_tit">{{ completionDetailTitleText }}</view>
               <view class="hb_get" :style="{ height: completionRewardBodyHeight }">
                 <view class="hb_get_info">{{ completionDetailTitle }}</view>
                 <view class="hb-detail-container1"
@@ -286,7 +286,7 @@
 
             <!-- 仅完播积分 -->
             <template v-else-if="itemHasCompletePoint">
-              <view class="hb_tit">观看奖励</view>
+              <view class="hb_tit">积分奖励</view>
               <view class="hb_get">
                 <view class="hb_get_info">恭喜您获得连续完播{{ displayCompleteDay }}天积分</view>
                 <view class="hb_get_money">
@@ -301,7 +301,7 @@
 
             <!-- 仅普通积分 -->
             <template v-else-if="itemHasPoint">
-              <view class="hb_tit">观看奖励</view>
+              <view class="hb_tit">积分奖励</view>
               <view class="hb_get">
                 <view class="hb_get_info">{{ pointRewardTitle }}</view>
                 <view class="hb_get_money">
@@ -346,6 +346,8 @@ const CLOSE_ANIMATION_MS = 300
 const isEntryIconManuallyHidden = ref(false)
 // 仅用于关闭动画过渡，不代表业务层弹窗是否可见。
 const isClosingPopup = ref(false)
+// 记录用户点击的入口类型，用于聚合奖励时区分红包/积分文案
+const popupEntryMode = ref<'money' | 'point'>('money')
 let closePopupTimer: ReturnType<typeof setTimeout> | null = null
 
 // ─── 弹窗状态（来自 hooks 层） ───
@@ -386,12 +388,15 @@ const isDisplayContentVisible = computed(() => showRewardPopup.value || isClosin
 const countdownParts = computed(() => formatCountdownParts(remainingSeconds.value))
 const countdownMinutes = computed(() => countdownParts.value.major)
 const countdownSeconds = computed(() => countdownParts.value.minor)
-const isPointsPopup = computed(() => !itemHasMoney.value && (itemHasPoint.value || itemHasCompletePoint.value))
+const isPointsPopup = computed(() => {
+  if (popupEntryMode.value === 'point') return true
+  return !itemHasMoney.value && (itemHasPoint.value || itemHasCompletePoint.value)
+})
 const countdownDescription = computed(() => {
-  if (Number(rewardData.value?.money || 0) > 0) {
-    return '红包奖励将在倒计时结束后自动发放至您的微信零钱包'
+  if (popupEntryMode.value === 'point') {
+    return '积分奖励将在倒计时结束后自动发放至您的账户上，可在个人中心或商城查看'
   }
-  return '积分奖励将在倒计时结束后自动发放至您的账户上，可在个人中心或商城查看'
+  return '红包奖励将在倒计时结束后自动发放至您的微信零钱包'
 })
 
 // ─── 结果数据（单数据源） ───
@@ -451,6 +456,8 @@ const completionRewardRows = computed(() => {
 
 const completionHasMoney = computed(() => Number(rewardData.value?.money || 0) > 0)
 
+const completionDetailTitleText = computed(() => completionHasMoney.value ? '观看奖励' : '积分奖励')
+
 const completionDetailTitle = computed(() => {
   if (completionHasMoney.value && completionRewardRows.value.length > 0) {
     return '恭喜您获得观看奖励'
@@ -505,11 +512,13 @@ function cancelClosingPopup() {
 
 function openRedPacketPopup() {
   cancelClosingPopup()
+  popupEntryMode.value = 'money'
   pageContext.openRedPacketPopup('money')
 }
 
 function handleOpenPointPopup() {
   cancelClosingPopup()
+  popupEntryMode.value = 'point'
   pageContext.openRedPacketPopup('point')
 }
 
