@@ -437,6 +437,7 @@ export function useSgLogin(options?: { onStep?: (step: string) => void }) {
   
   const H5_LOGIN = "isH5Login"
   const isH5Login = ref(false)
+  const delay = (ms: number) => new Promise(r => setTimeout(r, ms));
   async function getLoginCodeWithRetry(maxRetries = 2): Promise<string> {
     for (let i = 1; i <= maxRetries; i++) {
       try {
@@ -444,8 +445,9 @@ export function useSgLogin(options?: { onStep?: (step: string) => void }) {
       } catch (error) {
         console.log(`getLoginCode 第${i}次调用失败`, error)
         if (i < maxRetries) {
-          await new Promise(r => setTimeout(r, 1000))
+          await delay(1000);
         } else {
+          await delay(1000);
           return H5_LOGIN
         }
       }
@@ -470,19 +472,19 @@ export function useSgLogin(options?: { onStep?: (step: string) => void }) {
     try {
       step(LoginStep.WX_LOGIN_CODE)
       // wx.login() 在某些 iOS 场景下可能不返回，增加 15s 超时保护
-      const _loginCode = await withTimeout(getLoginCode(), 10000, '获取微信登录码超时');
-      // if (_loginCode === H5_LOGIN && !isH5Login.value){
-      //   isShowCourseDetailRef.value = false
-      //   isH5Login.value = true
-      //   reLaunch({
-      //     url: RouteName.SWebView,
-      //     props: {
-      //       isUserMsg: 1,
-      //     }
-      //   });
-      //   step(LoginStep.WX_LOGIN_OFFICIAL) 
-      //   return
-      // }
+      const _loginCode = await withTimeout(getLoginCodeWithRetry(), 10000, '获取微信登录码超时');
+      if (_loginCode === H5_LOGIN && !isH5Login.value){
+        isShowCourseDetailRef.value = false
+        isH5Login.value = true
+        reLaunch({
+          url: RouteName.SWebView,
+          props: {
+            isUserMsg: 1,
+          }
+        });
+        step(LoginStep.WX_LOGIN_OFFICIAL) 
+        return
+      }
       step(LoginStep.MALL_LOGIN)
       // accountLogin 接口挂起保护，10s 超时
       const userInfo: any = await withTimeout(accountLogin({
