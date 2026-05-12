@@ -247,7 +247,7 @@ export function useSgLogin(options?: { onStep?: (step: string) => void }) {
           step(LoginStep.MALL_USER_INFO)
           let resp
           try {
-            resp = await getMallUserInfo(loginParams)
+            resp = await withTimeout(getMallUserInfo(loginParams), 10000, '商城用户信息接口超时')
           } catch (e) {
             const errorMessage = e instanceof Error ? e.message : String(e)
             if (errorMessage.includes('令牌') || errorMessage.includes('token') || errorMessage.includes('Token') || errorMessage.includes('失效') || errorMessage.includes('过期')) {
@@ -551,7 +551,7 @@ export function useSgLogin(options?: { onStep?: (step: string) => void }) {
         // 非 DP 模式：调用接口获取 actualState
         try {
           step(LoginStep.ACTUAL_STATE)
-          actualStateResp = await getActualState(miniProgramState)
+          actualStateResp = await withTimeout(getActualState(miniProgramState), 10000, '获取课程状态接口超时')
         } catch (e) {
           throw new Error(`接口 [getActualState] 报错: ${JSON.stringify(e)}，API: ${apiInfo}`)
         }
@@ -575,7 +575,7 @@ export function useSgLogin(options?: { onStep?: (step: string) => void }) {
         step(LoginStep.OFFICIAL_STATE)
         let stateResp
         try {
-          stateResp = await getOfficialState(actualStateResp.state)
+          stateResp = await withTimeout(getOfficialState(actualStateResp.state), 10000, '获取公众号配置接口超时')
         } catch (e) {
           throw new Error(`接口 [getOfficialState] 报错: ${JSON.stringify(e)}，API: ${apiInfo}`)
         }

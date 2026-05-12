@@ -68,7 +68,10 @@ export async function afterLogin(resp) {
         }
 
       const _dealerId = isEmpty(dealerId) || dealerId === '1000' ? userStore.officialState.dealerId : dealerId
-      resp = await getDealerConfig(_dealerId)
+      resp = await Promise.race([
+        getDealerConfig(_dealerId),
+        new Promise<any>((_, reject) => setTimeout(() => reject(new Error('getDealerConfig 超时(8s)')), 8000))
+      ])
       dealerConfig.shareNewMemberView = resp.shareNewMemberView
       dealerConfig.isExamine = resp.isExamine
       dealerConfig.linkRelay = resp.linkRelay
@@ -105,7 +108,10 @@ export async function afterLogin(resp) {
     userStore.setUserInfo(userInfo)
     if (type === 2 && (!userStore.officialState?.listColumnName || userStore.officialState.listColumnName.length < 1)){
       try {
-        const data = await getListColumnName()
+        const data = await Promise.race([
+          getListColumnName(),
+          new Promise<any>((_, reject) => setTimeout(() => reject(new Error('getListColumnName 超时(8s)')), 8000))
+        ])
         userStore.officialState.listColumnName = data.wxappList
         userStore.officialState.domain = data.domain
       }catch (e) {

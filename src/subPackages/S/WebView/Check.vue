@@ -432,8 +432,17 @@ onLoad(async (options) => {
         }
     }
     // ========== 兜底逻辑：所有路径都未正常跳转 ==========
-    // 触发条件：errorInfoRef 仍为初始值（说明没有进入任何分支或所有步骤都卡住了）
-    if (errorInfoRef.value === LoginStep.INIT) {
+    // 触发条件：
+    // 1. errorInfoRef 仍为初始值（说明没有进入任何分支）
+    // 2. 或者停留在某个加载中的中间步骤（说明异步操作卡住且超时后未被正确处理）
+    const terminalStates = [
+      '加载异常请点击右上角...重新进入小程序',  // 兜底自身设置的值
+    ]
+    const loadingKeywords = ['正在', '获取', '检查', '登录', '同步', '更新', '刷新', '跳转', '访问']
+    const isTerminalState = terminalStates.some(s => errorInfoRef.value?.includes(s))
+    const isLoadingState = loadingKeywords.some(kw => errorInfoRef.value?.includes(kw))
+    
+    if (!isTerminalState && (errorInfoRef.value === LoginStep.INIT || isLoadingState)) {
       // 清除社群用户信息及登录链条缓存
       userStore.clearLoginStatus()
       // 清除社群 additional 缓存（officialState/courseState/miniProgramState）
