@@ -265,9 +265,12 @@ export function useLiveInit(options: UseLiveInitOptions = {}) {
    * 统一处理：状态标记、定时器停止、reactive 赋值、播放器重建、事件通知。
    *
    * 注意：不操作 IM 和观看进度，事件切换时保持两者继续运行。
+   *
+   * 支持回放 URL 更新：当已处于回放模式但收到不同 URL 时（如转码后的回放地址），
+   * 允许重新切换；同一 URL 不重复触发。
    */
   function applyPlaybackState(playbackUrl: string) {
-    if (hasSwitchedToLivePlayback) {
+    if (hasSwitchedToLivePlayback && liveCourseDetailReactive.mediaSrc === playbackUrl) {
       return false;
     }
 
@@ -300,7 +303,7 @@ export function useLiveInit(options: UseLiveInitOptions = {}) {
   // ==================== IM 事件处理 ====================
 
   /**
-   * 收到 IM 回放就绪事件（直播 → 直播回放）。
+   * 收到 IM 回放就绪事件（直播 → 直播回放，或回放 URL 更新）。
    *
    * @description
    * 与初始化阶段 initLivePlayback 的区别：
@@ -308,10 +311,13 @@ export function useLiveInit(options: UseLiveInitOptions = {}) {
    * - 不重新初始化 IM（保持当前连接）
    * - 不重置观看进度（保持当前计时）
    * - 优惠券/商品通过 watch hasLivePlayback/playType 变化自动 reload
+   *
+   * 支持回放中 URL 更新：直播结束后先生成原始回放，约 3 分钟后生成转码回放，
+   * IM 再次推送 PLAYBACK_READY 事件，此时需要切换到新的转码地址。
    */
   async function handlePlaybackReady(event?: { playbackUrl?: string }) {
     const playbackUrl = String(event?.playbackUrl || '').trim();
-    if (!playbackUrl || hasSwitchedToLivePlayback || isPlaybackSwitching) {
+    if (!playbackUrl || isPlaybackSwitching) {
       return;
     }
 
@@ -337,9 +343,9 @@ export function useLiveInit(options: UseLiveInitOptions = {}) {
       console.error('[useLiveInit] 刷新课程详情失败，降级走轻量切换:', error);
     } finally {
       hideInitLoading();
-      if (!hasSwitchedToLivePlayback) {
-        isPlaybackSwitching = false;
-      }
+      // 无论是否已处于回放模式，都需要在异步操作完成后释放并发锁。
+      // applyPlaybackState 内部也会重置 isPlaybackSwitching，此处作为兜底确保锁不泄漏。
+      isPlaybackSwitching = false;
     }
 
     applyPlaybackState(playbackUrl);
