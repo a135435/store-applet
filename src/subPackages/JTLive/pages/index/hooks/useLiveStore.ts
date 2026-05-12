@@ -1603,12 +1603,6 @@ export function useLiveStore(
 
       void (async () => {
         await loadGoodsList(true)
-
-        // 商品列表加载完成后统一补一次推荐初始化：
-        // 直播首屏避免漏掉后台推荐，录播首屏则优先尝试推荐接口并回退到时间线。
-        if (hasLoaded.value) {
-          await loadRecommendGoodsCompat(true)
-        }
       })()
     },
     { immediate: true },
