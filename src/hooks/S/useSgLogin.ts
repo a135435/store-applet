@@ -1,7 +1,7 @@
 
 import { createCacheStorage } from "@/utils/cache/storage";
 import { CacheConfig } from "@/utils/S/cache/config";
-import { navigateTo, switchTab } from "@/routes/utils/navigateUtils";
+import { navigateTo, switchTab , reLaunch} from "@/routes/utils/navigateUtils";
 import { RouteName } from "@/routes/enums/routeNameEnum";
 import {
   getActualState,
@@ -58,6 +58,8 @@ export enum LoginStep {
   CHECK_DRAINAGE = '正在检查访问权限...',
   /** 跳转目标页面 */
   NAVIGATING = '正在跳转页面...',
+  /** 跳转登录授权 */
+  WX_LOGIN_OFFICIAL = '正在跳转公众号登录授权...',
 }
 
 /**
@@ -249,7 +251,7 @@ export function useSgLogin(options?: { onStep?: (step: string) => void }) {
           step(LoginStep.MALL_USER_INFO)
           let resp
           try {
-            resp = await getMallUserInfo(loginParams)
+            resp = await withTimeout(getMallUserInfo(loginParams), 10000, '商城用户信息接口超时')
           } catch (e) {
             const errorMessage = e instanceof Error ? e.message : String(e)
             if (errorMessage.includes('令牌') || errorMessage.includes('token') || errorMessage.includes('Token') || errorMessage.includes('失效') || errorMessage.includes('过期')) {
@@ -451,6 +453,9 @@ export function useSgLogin(options?: { onStep?: (step: string) => void }) {
       }
   }
   
+  const H5_LOGIN = "isH5Login"
+  const isH5Login = ref(false)
+  const delay = (ms: number) => new Promise(r => setTimeout(r, ms));
   async function getLoginCodeWithRetry(maxRetries = 2): Promise<string> {
     for (let i = 1; i <= maxRetries; i++) {
       try {
@@ -458,29 +463,13 @@ export function useSgLogin(options?: { onStep?: (step: string) => void }) {
       } catch (error) {
         console.log(`getLoginCode 第${i}次调用失败`, error)
         if (i < maxRetries) {
-          await new Promise(r => setTimeout(r, 1000))
+          await delay(1000);
+        } else {
+          await delay(1000);
+          return H5_LOGIN
         }
       }
     }
-    // 自动重试都失败，弹窗让用户手动重试
-    return new Promise((resolve, reject) => {
-      uni.showModal({
-        title: '提示',
-        content: '登录凭证获取失败，请点击重试',
-        confirmText: '重试',
-        showCancel: false,
-        success: async (res) => {
-          if (res.confirm) {
-            try {
-              const code = await getLoginCode()
-              resolve(code)
-            } catch (error) {
-              reject(`获取登录凭证失败: ${JSON.stringify(error)}`)
-            }
-          }
-        },
-      })
-    })
   }
 
   /**
@@ -502,6 +491,18 @@ export function useSgLogin(options?: { onStep?: (step: string) => void }) {
       step(LoginStep.WX_LOGIN_CODE)
       // wx.login() 在某些 iOS 场景下可能不返回，增加 15s 超时保护
       const _loginCode = await withTimeout(getLoginCodeWithRetry(), 10000, '获取微信登录码超时');
+      if (_loginCode === H5_LOGIN && !isH5Login.value){
+        isShowCourseDetailRef.value = false
+        isH5Login.value = true
+        reLaunch({
+          url: RouteName.SWebView,
+          props: {
+            isUserMsg: 1,
+          }
+        });
+        step(LoginStep.WX_LOGIN_OFFICIAL) 
+        return
+      }
       step(LoginStep.MALL_LOGIN)
       // accountLogin 接口挂起保护，10s 超时
       const userInfo: any = await withTimeout(accountLogin({
@@ -569,7 +570,7 @@ export function useSgLogin(options?: { onStep?: (step: string) => void }) {
         // 非 DP 模式：调用接口获取 actualState
         try {
           step(LoginStep.ACTUAL_STATE)
-          actualStateResp = await getActualState(miniProgramState)
+          actualStateResp = await withTimeout(getActualState(miniProgramState), 10000, '获取课程状态接口超时')
         } catch (e) {
           throw new Error(`接口 [getActualState] 报错: ${JSON.stringify(e)}，API: ${apiInfo}`)
         }
@@ -593,7 +594,7 @@ export function useSgLogin(options?: { onStep?: (step: string) => void }) {
         step(LoginStep.OFFICIAL_STATE)
         let stateResp
         try {
-          stateResp = await getOfficialState(actualStateResp.state)
+          stateResp = await withTimeout(getOfficialState(actualStateResp.state), 10000, '获取公众号配置接口超时')
         } catch (e) {
           throw new Error(`接口 [getOfficialState] 报错: ${JSON.stringify(e)}，API: ${apiInfo}`)
         }

@@ -71,6 +71,9 @@ export const useUserStore = defineStore(StoreName.User, {
           state._userInfo = _userInfoCache;
         } catch (e) {
           console.error(e,'获取用户信息失败');
+          // 防御性赋值：标记为已读取（避免反复尝试解析损坏数据）
+          // 使用空对象而非 null/undefined，确保后续访问不会再次进入此分支
+          state._userInfo = {};
         }
       }
       return state._userInfo;
@@ -83,6 +86,8 @@ export const useUserStore = defineStore(StoreName.User, {
           state._token = _tokenCache;
         } catch (e) {
           console.error(e);
+          // 防御性赋值：标记为已读取
+          state._token = '';
         }
       }
       return state._token;
@@ -95,6 +100,7 @@ export const useUserStore = defineStore(StoreName.User, {
           state._courseState = _courseStateCache;
         } catch (e) {
           console.error(e);
+          state._courseState = '';
         }
       }
       return state._courseState;
@@ -107,6 +113,8 @@ export const useUserStore = defineStore(StoreName.User, {
           state._officialState = _officialStateCache;
         } catch (e) {
           console.error(e);
+          // 防御性赋值：使用空对象保持类型一致（OfficialState 类型）
+          state._officialState = {} as OfficialState;
         }
       }
       return state._officialState;
@@ -120,6 +128,7 @@ export const useUserStore = defineStore(StoreName.User, {
           state._routeConfig = _routeConfigCache;
         } catch (e) {
           console.error(e);
+          state._routeConfig = [];
         }
       }
       return state._routeConfig;
@@ -132,6 +141,7 @@ export const useUserStore = defineStore(StoreName.User, {
           state._miniProgramState = _miniProgramStateCache;
         } catch (e) {
           console.error(e);
+          state._miniProgramState = '';
         }
       }
       return state._miniProgramState;
