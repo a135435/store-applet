@@ -131,6 +131,7 @@ export function useRewardData(options: UseRewardDataOptions) {
   // ─── 防重入 ───
   let activationInProgress = false
   let lastForceActivationTime = 0
+  let lastLoadCompleteTime = 0
   let hasRequestedNewRegisterViewType = false
   let hasTriggeredCompletionFallbackRefresh = false
 
@@ -248,12 +249,18 @@ export function useRewardData(options: UseRewardDataOptions) {
     presentedKeys.clear()
     hasRequestedNewRegisterViewType = false
     hasTriggeredCompletionFallbackRefresh = false
+    lastLoadCompleteTime = 0
     queueVersion.value++
   }
 
   async function loadRewardData(force = false): Promise<boolean> {
     if (!isRewardEnabled.value) { resetState(); return false }
     if (hasLoaded.value && !force) return true
+    // 防御性 cooldown：已加载后 5 秒内拒绝重复 force reload，
+    // 防止多个 watcher/事件在同一次初始化中触发冗余请求。
+    if (force && hasLoaded.value && Date.now() - lastLoadCompleteTime < 5000) {
+      return true
+    }
 
     isRewardLoading.value = true
     const version = ++loadVersion
@@ -310,6 +317,7 @@ export function useRewardData(options: UseRewardDataOptions) {
 
       queueVersion.value++
       hasLoaded.value = true
+      lastLoadCompleteTime = Date.now()
       return true
     } catch (error) {
       const curPlayType = Number(liveCourseDetailReactive.playType || 0) === 0 ? 0 : 1

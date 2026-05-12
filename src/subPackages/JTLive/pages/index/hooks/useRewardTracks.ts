@@ -640,11 +640,10 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
   watch(() => isTracking.value, (tracking) => {
     if (!tracking) return
     tryTriggerCompletionAnchor()
-    if (allowRewardPresentation.value) {
-      // 播放恢复链路和奖励数据刷新存在先后顺序差异：
-      // - 自动/手动重试成功后，isTracking 可能先于奖励列表恢复；
-      // - IM 回放切换后，奖励列表可能先于新播放器确认恢复。
-      // 这里用 isTracking 恢复做兜底触发，确保入口和倒计时重新对齐。
+    if (allowRewardPresentation.value && hasActivatedFlow) {
+      // 仅在首次激活完成后才走 resume 刷新链路。
+      // 初始化阶段数据由 courseStatus watcher / handlePlaybackWarmup 统一加载，
+      // 此处跳过避免冗余 force reload；真正的暂停恢复（重连、页面切回）才需要兜底同步。
       void resumeActivity('tracking-resumed')
     }
   })
@@ -682,13 +681,17 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
     isPausedForPageHide = false
     dataLayer.resumeDataSync()
     // 强制刷新奖励数据：断流期间后端 watchTime / 已领取状态可能已变化；
-    // 同时覆盖“首播异常未加载奖励列表，收到 IM 回放后仍无入口”的场景。
+    // 同时覆盖”首播异常未加载奖励列表，收到 IM 回放后仍无入口”的场景。
+    // 仅此处调一次 activateRewardFlow(true)，不再通过 resumeActivity 二次 loadRewardData。
     void (async () => {
       await activateRewardFlow(true)
       if (isTracking.value && rewardResumeVersion.value === versionSnapshot) {
-        // 如果观看会话已经恢复，立即恢复奖励倒计时；
-        // 否则交给 isTracking watcher 在稍后恢复时兜底处理。
-        await resumeActivity('playback-refreshed')
+        // 观看会话已恢复时，仅做轻量显示恢复（不触发 loadRewardData），
+        // 数据已由上方 activateRewardFlow(true) 刷新完成。
+        isPausedForPageHide = false
+        dataLayer.resumeDataSync()
+        rewardResumeVersion.value++
+        tryTriggerCompletionAnchor()
       }
     })()
 
@@ -704,13 +707,17 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
       'playback-refresh-unfreeze',
     )
 
+    // 4 秒兜底：仅做轻量显示恢复，不再调 resumeActivity 触发二次 API 请求。
     playbackRefreshResumeTimer = globalTimerRegistry.setTimeout(
       TimerNamespace.ROOM,
       () => {
         playbackRefreshResumeTimer = null
         if (!isTracking.value) return
         if (rewardResumeVersion.value === versionSnapshot) {
-          void resumeActivity('playback-refreshed-fallback')
+          isPausedForPageHide = false
+          dataLayer.resumeDataSync()
+          rewardResumeVersion.value++
+          tryTriggerCompletionAnchor()
         }
       },
       4000,

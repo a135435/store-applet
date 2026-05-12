@@ -1034,21 +1034,21 @@ export function useLiveStore(
    * - 所有模式都检查时间线可见性
    * - 播放器层的伪直播差异处理不影响商品层
    */
-  function presentRecommendGoods(item: LiveGoodsItem | null) {
+  function presentRecommendGoods(item: LiveGoodsItem | null): boolean {
     if (!item || !showProductEntry.value) {
-      return
+      return false
     }
 
     // 过滤已下架商品（统一逻辑）
     if (toNumber(item.isPublish) === 0) {
-      return
+      return false
     }
 
     const productId = resolveGoodsId(item)
     // 统一检查时间线可见性
     const visibleGoods = productId ? findVisibleGoodsById(productId) : null
     if (productId && !visibleGoods) {
-      return
+      return false
     }
 
     // 以可见商品为基础，同时保留讲解/推荐链路里带回来的 productShowTime 等字段，
@@ -1058,7 +1058,7 @@ export function useLiveStore(
       item || {},
     ))
     if (!nextRecommendGoods) {
-      return
+      return false
     }
     recommendGoods.value = nextRecommendGoods
     recommendCardVisible.value = true
@@ -1076,6 +1076,7 @@ export function useLiveStore(
         'LiveStore - hideRecommendCard',
       )
     }
+    return true
   }
 
   /** 展示商品上架/下架推送弹窗，5 分钟内同类型弹窗不重复播报 */
@@ -1491,15 +1492,21 @@ export function useLiveStore(
     scheduleGoodsReload()
   }
 
-  /** IM: 商品讲解开始 — 展示推荐卡，payload 不足时 fallback 刷新列表+推荐 */
+  /** IM: 商品讲解开始 — 展示推荐卡，payload 不足或商品不可见时 fallback 推荐 */
   function handleProductExplain(eventData?: ProductEventPayload) {
     const goods = buildGoodsFromPayload(eventData?.data || {})
     if (goods) {
-      presentRecommendGoods(goods)
-      return
+      const shown = presentRecommendGoods(goods)
+      if (shown) {
+        return
+      }
+      console.log('[useLiveStore] 商品讲解：推荐卡未展示，直接请求推荐接口', {
+        productId: resolveGoodsId(goods),
+        hasLoaded: hasLoaded.value,
+      })
     }
 
-    scheduleGoodsReload({ refreshRecommend: true })
+    void loadRecommendGoodsCompat(true)
   }
 
   /** IM: 商品讲解结束 — 清除推荐商品状态 */
