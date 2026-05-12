@@ -42,26 +42,15 @@ function padTimeUnit(value: number) {
 
 /**
  * 将秒数格式化为倒计时弹窗使用的双段显示。
- * - 小于 1 小时：显示 MM:SS
- * - 大于等于 1 小时：显示 HH:MM，避免分钟位出现 3 位以上数字
+ * 始终显示 总分钟:秒（如 75:30），不切换为小时格式，避免 UI 缺少小时标识时产生歧义。
  */
 export function formatCountdownParts(seconds: number) {
   const safeSeconds = Math.max(0, Math.floor(seconds || 0))
-  const hours = Math.floor(safeSeconds / 3600)
-  const minutes = Math.floor((safeSeconds % 3600) / 60)
+  const totalMinutes = Math.floor(safeSeconds / 60)
   const remainSeconds = safeSeconds % 60
 
-  if (hours > 0) {
-    return {
-      major: padTimeUnit(hours),
-      minor: padTimeUnit(minutes),
-      majorUnit: '时',
-      minorUnit: '分',
-    }
-  }
-
   return {
-    major: padTimeUnit(minutes),
+    major: padTimeUnit(totalMinutes),
     minor: padTimeUnit(remainSeconds),
     majorUnit: '分',
     minorUnit: '秒',
