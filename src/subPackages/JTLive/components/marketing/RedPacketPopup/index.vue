@@ -54,13 +54,27 @@
               </view>
             </template>
 
-            <template v-else-if="!completionRewardRows.length">
+            <template v-else-if="!completionRewardRows.length && !completionHasMoney">
               <view class="hb_tit">{{ completionDetailTitleText }}</view>
               <view class="hb_get">
                 <view class="hb_get_info reward-empty">{{ statusText }}</view>
               </view>
               <view class="konw">
                 <view class="knowBtn" @tap.stop="closeRewardPopup">继续观看</view>
+              </view>
+            </template>
+
+            <template v-else-if="!completionRewardRows.length && completionHasMoney">
+              <view class="hb_tit">观看奖励</view>
+              <view class="hb_get">
+                <view class="hb_get_info">恭喜您获得红包</view>
+                <view class="hb_get_money">
+                  <text class="money-amount" :style="{ fontSize: moneyFontSize }">{{ displayMoney }}</text>
+                  <text class="hb_get_money_unit">元</text>
+                </view>
+              </view>
+              <view class="konw">
+                <view class="knowBtn" @tap.stop="closeRewardPopup">开心收下</view>
               </view>
             </template>
 
