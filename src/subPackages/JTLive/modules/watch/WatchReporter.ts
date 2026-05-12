@@ -248,11 +248,6 @@ export class WatchReporter {
         nextIntervalSeconds: this.config.reportIntervalSeconds,
         state: this.engine.state
       });
-      //DEBUG
-      uni.showToast({
-        title: `上报区间：${intervalSeconds} 秒，下次上报：${this.config.reportIntervalSeconds} 秒`,
-        icon: 'none'
-      });
     } catch (err) {
       console.error('[WatchReporter] 区间上报失败:', err);
 

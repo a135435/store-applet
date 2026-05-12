@@ -356,11 +356,6 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
             下次上报: `${targetInterval}s`,
             状态: engine.state
           });
-          //DEBUG
-          uni.showToast({
-            title: `已观看: ${watchedSeconds.value}s,下次上报: ${targetInterval}s`,
-            icon: 'none'
-          });
         }
       },
       1000
