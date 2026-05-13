@@ -38,11 +38,34 @@ import FeedbackButton from '@/subPackages/JTLive/components/feedback/FeedbackBut
 import RoomStatusPopup from '@/subPackages/JTLive/components/room/RoomStatusPopup/index.vue'
 import { useLiveRoomPage } from './hooks/useLiveRoomPage'
 import { provideLiveRoomPageContext } from './hooks/useLiveRoomPageContext'
+import { onShareAppMessage } from '@dcloudio/uni-app'
+import { useUserStoreWithoutSetup } from '@/stores/S/user'
+import { isWebCourseState } from '@/utils/JTLive/state'
 // import { useChatMock } from './mock/useChatMock'
 
 const page = useLiveRoomPage()
 
 provideLiveRoomPageContext(page)
+
+const userStore = useUserStoreWithoutSetup()
+
+onShareAppMessage(() => {
+  const courseDto = userStore.officialState?.courseDto
+  const actualState = userStore.officialState?.state
+  const shareState = isWebCourseState(actualState)
+    ? actualState
+    : userStore.miniProgramState
+
+  const sharePath = shareState
+    ? `/subPackages/JTLive/pages/check/index?state=${shareState}`
+    : `/subPackages/JTLive/pages/index/index?liveId=${page.liveInfo.value?.liveId || ''}`
+
+  return {
+    title: courseDto?.title || page.liveInfo.value?.title || '直播课程',
+    path: sharePath,
+    imageUrl: courseDto?.img || page.liveInfo.value?.cover || '',
+  }
+})
 
 // 聊天 Mock：模拟大量消息，autoStart 自动启动，onUnmounted 自动清理
 // const chatMock = useChatMock({
