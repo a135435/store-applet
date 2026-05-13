@@ -46,10 +46,8 @@
 
 import type { Ref } from 'vue'
 import { ref } from 'vue'
-import { onHide, onLoad, onShareAppMessage, onShow, onUnload } from '@dcloudio/uni-app'
-import { useUserStoreWithoutSetup } from '@/stores/S/user'
+import { onHide, onLoad, onShow, onUnload } from '@dcloudio/uni-app'
 import type { LiveInfo } from '@/subPackages/JTLive/services/api/live'
-import { isWebCourseState } from '@/utils/JTLive/state'
 
 interface InitialParams {
   liveId: string
@@ -97,7 +95,6 @@ export function useLiveRoomPageSession(options: UseLiveRoomPageSessionOptions) {
     onAudioInterruptionEnd,
   } = options
 
-  const userStore = useUserStoreWithoutSetup()
   const initialParams = ref<InitialParams>({ liveId: '' })
 
   async function runInitialize() {
@@ -244,22 +241,8 @@ export function useLiveRoomPageSession(options: UseLiveRoomPageSessionOptions) {
   uni.onAppHide(handleMiniProgramHide)
   // #endif
 
-  onShareAppMessage(() => {
-    const courseDto = userStore.officialState?.courseDto
-    const actualState = userStore.officialState?.state
-    const entryState = isWebCourseState(actualState)
-      ? actualState
-      : userStore.miniProgramState || initialParams.value.state
-    const sharePath = entryState
-      ? `/subPackages/JTLive/pages/check/index?state=${entryState}`
-      : `/subPackages/JTLive/pages/index/index?liveId=${liveInfo.value?.liveId || initialParams.value.liveId}`
-
-    return {
-      title: courseDto?.title || liveInfo.value?.title || '直播课程',
-      path: sharePath,
-      imageUrl: courseDto?.img || liveInfo.value?.cover || '',
-    }
-  })
+  // onShareAppMessage 已移至 pages/index/index.vue 页面文件中直接注册
+  // 原因：uni-app 页面生命周期钩子在深层 composable 中无法被框架正确识别
 
   return {
     handleRetry,
