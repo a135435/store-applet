@@ -144,6 +144,7 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
 
   const videoFinishedStorage = createCacheStorage(CacheConfig.VideoFinished);
   const isWatchedStorage = createCacheStorage(CacheConfig.IsWatched);
+  const positionStorage = createCacheStorage(CacheConfig.PlaybackPosition);
 
   // ============================================
   // 响应式状态
@@ -252,6 +253,45 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
    */
   function isMemberRoom(): boolean {
     return roomConfig?.roleType === RoleTypeEnum.Member;
+  }
+
+  /** 过期阈值：30 天（毫秒） */
+  const POSITION_EXPIRE_MS = 30 * 24 * 60 * 60 * 1000;
+  const MAX_PLAYBACK_SYNC_DRIFT_SECONDS = 5;
+
+  /**
+   * 清理本地缓存中超过 30 天的旧条目
+   */
+  function pruneExpiredPositions(): void {
+    const all = positionStorage.get();
+    if (!all || typeof all !== 'object') return;
+    const now = Date.now();
+    const keys = Object.keys(all);
+    let changed = false;
+    for (const key of keys) {
+      const entry = all[key];
+      if (entry && typeof entry === 'object' && typeof entry.savedAt === 'number') {
+        if (now - entry.savedAt > POSITION_EXPIRE_MS) {
+          delete all[key];
+          changed = true;
+        }
+      }
+    }
+    if (changed) {
+      positionStorage.set(all);
+    }
+  }
+
+  /**
+   * 将当前播放位置保存到本地缓存（仅回放模式）
+   */
+  function savePlaybackPosition(): void {
+    if (!courseDetail || !isPlaybackLikeMode()) return;
+    if (lastKnownPosition <= 0) return;
+    positionStorage.set(
+      { position: lastKnownPosition, savedAt: Date.now() },
+      String(courseDetail.id),
+    );
   }
 
   // ============================================
@@ -474,10 +514,13 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
     hasMarkedWatched = false;
     hasPersistedCompletion = false;
 
+    // 清理超过 30 天的旧缓存条目
+    pruneExpiredPositions();
+
     // 初始化编排器
     orchestrator.setup(detail, config);
 
-    // 完全信任接口返回的 watchSec 作为进度基线，不使用本地缓存
+    // 完全信任接口返回的 watchSec 作为观看计时基线；本地 PlaybackPosition 只用于播放器 seek。
     const serverWatchSec = Math.max(0, Number(detail.watchSec || 0));
     const restoredWatchSec = serverWatchSec;
 
@@ -588,7 +631,8 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
     // 录播/回放模式：从播放器位置同步进度
     // 使用 Engine 提供的方法同步，保持封装
     const currentEffective = engine.getEffectiveWatchSeconds();
-    if (normalizedTime > currentEffective) {
+    const driftSeconds = normalizedTime - currentEffective;
+    if (driftSeconds > 0 && driftSeconds <= MAX_PLAYBACK_SYNC_DRIFT_SECONDS) {
       engine.syncFromExternal(normalizedTime);
       watchedSeconds.value = normalizedTime;
 
@@ -619,6 +663,7 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
     if (debug) {
     }
 
+    savePlaybackPosition();
     await orchestrator.onHide();
   }
 
@@ -783,6 +828,7 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
     if (debug) {
     }
 
+    savePlaybackPosition();
     stopTick();
     tickCount = 0;
     await orchestrator.cleanup();

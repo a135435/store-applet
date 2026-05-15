@@ -153,5 +153,11 @@ export const CacheConfig = {
     key: Cache_Key.DpCosDomainApi,
     type: StorageType.SESSION,
     hasEncrypt:false,
+  },
+  PlaybackPosition:{
+    key: Cache_Key.PlaybackPosition,
+    type: StorageType.LOCAL,
+    hasEncrypt:false,
+    expire:60*60*24*31,
   }
 };

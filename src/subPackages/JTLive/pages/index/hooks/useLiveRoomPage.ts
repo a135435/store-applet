@@ -125,6 +125,8 @@ import { PlatformAdapter } from '@/subPackages/JTLive/core/adapters/platform-ada
 import { getPlatform } from '@/subPackages/JTLive/core/utils/env';
 import { globalBus } from '@/subPackages/JTLive/core/event/bus';
 import { LiveEvents, type PlayerSilentRetryEventPayload } from '@/subPackages/JTLive/core/event/types';
+import { createCacheStorage } from '@/utils/cache/storage';
+import { CacheConfig } from '@/utils/S/cache/config';
 
 /**
  * 播放地址转换：FLV → M3U8
@@ -4346,7 +4348,24 @@ export function useLiveRoomPage() {
       }
     }
 
-    // ✅ 后续段或非循环模式：从上次观看进度恢复
+    // ✅ 后续段或非循环模式：本地缓存位置优先，其次从服务端进度恢复
+    const playbackPositionStorage = createCacheStorage(CacheConfig.PlaybackPosition);
+    const localEntry = playbackPositionStorage.get(String(liveCourseDetailReactive.id));
+    const POSITION_EXPIRE_MS = 30 * 24 * 60 * 60 * 1000;
+    const localPosition = (
+      localEntry && typeof localEntry === 'object' && typeof localEntry.position === 'number' && localEntry.position > 0
+      && (Date.now() - localEntry.savedAt <= POSITION_EXPIRE_MS)
+    ) ? localEntry.position : 0;
+    if (localPosition > 0) {
+      if (duration > 0) {
+        if (duration - localPosition <= 1) {
+          return Math.max(duration - 1, 0);
+        }
+        return Math.min(localPosition, duration - 1);
+      }
+      return localPosition;
+    }
+
     const lastPosition = Math.max(0, Math.floor(Number(liveCourseDetailReactive.lastPosition || 0)));
     const watchSec = Math.max(0, Math.floor(Number(liveCourseDetailReactive.watchSec || 0)));
 
