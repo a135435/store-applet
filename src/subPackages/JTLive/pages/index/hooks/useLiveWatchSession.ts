@@ -489,6 +489,7 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
 
       // PLAYING 且不在重试中 → 恢复计时
       if (gate.canTrackSignal()) {
+        isMediaCompleted.value = false;
         orchestrator.onPlayerPlay();
       }
 
@@ -578,6 +579,7 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
 
     // 初始播放上报（幂等，仅首次播放时上报）
     await reportInitIfNeeded()
+    isMediaCompleted.value = false;
     orchestrator.onPlayerPlay();
     markAsWatched();
   }
@@ -601,6 +603,14 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
     if (!courseDetail || !roomConfig || !isMemberRoom()) return;
 
     if (debug) {
+    }
+
+    if (isPlaybackLikeMode()) {
+      savePlaybackPosition();
+      orchestrator.onPlayerPause();
+      syncCompletionState();
+      void flush();
+      return;
     }
 
     // 课程结束处理
@@ -957,6 +967,7 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
 
       // 触发观看计时
       void reportInitIfNeeded().finally(() => {
+        isMediaCompleted.value = false;
         orchestrator.onPlayerPlay();
         markAsWatched();
       });
