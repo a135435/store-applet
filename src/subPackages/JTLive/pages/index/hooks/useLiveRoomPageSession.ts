@@ -65,7 +65,7 @@ interface UseLiveRoomPageSessionOptions {
   ) => Promise<LiveInfo>
   cleanup: () => Promise<void>
   /** 页面隐藏时暂停（如观看进度计时） */
-  onPageHide?: () => void
+  onPageHide?: () => void | Promise<void>
   /** 页面显示时恢复（如观看进度计时） */
   onPageShow?: () => void | Promise<void>
   /** 小程序进入后台/被直接关闭时的兜底回调（仅 MP-WEIXIN） */
@@ -96,6 +96,7 @@ export function useLiveRoomPageSession(options: UseLiveRoomPageSessionOptions) {
   } = options
 
   const initialParams = ref<InitialParams>({ liveId: '' })
+  let pageHideTask: Promise<void> | null = null
 
   async function runInitialize() {
     try {
@@ -179,7 +180,7 @@ export function useLiveRoomPageSession(options: UseLiveRoomPageSessionOptions) {
     void cleanup()
   })
 
-  onShow(() => {
+  onShow(async () => {
     console.log('[useLiveRoomPageSession] 页面 onShow', {
       liveId: initialParams.value.liveId,
       state: initialParams.value.state,
@@ -189,7 +190,15 @@ export function useLiveRoomPageSession(options: UseLiveRoomPageSessionOptions) {
     // #endif
     // 直播页面可见时保持屏幕常亮，防止观看期间息屏
     uni.setKeepScreenOn({ keepScreenOn: true })
-    onPageShow?.()
+    if (pageHideTask) {
+      try {
+        await pageHideTask
+      }
+      catch (error) {
+        console.warn('[useLiveRoomPageSession] 等待页面隐藏收尾失败，继续执行恢复:', error)
+      }
+    }
+    await onPageShow?.()
   })
 
   onHide(() => {
@@ -199,7 +208,18 @@ export function useLiveRoomPageSession(options: UseLiveRoomPageSessionOptions) {
     })
     // 页面隐藏时取消常亮，避免影响其他页面
     uni.setKeepScreenOn({ keepScreenOn: false })
-    onPageHide?.()
+    let task: Promise<void>
+    task = Promise.resolve(onPageHide?.())
+      .catch((error) => {
+        console.warn('[useLiveRoomPageSession] 页面隐藏收尾失败:', error)
+      })
+      .finally(() => {
+        if (pageHideTask === task) {
+          pageHideTask = null
+        }
+      })
+    pageHideTask = task
+    void pageHideTask
   })
 
   // ==================== 音频中断监听（小程序专用） ====================

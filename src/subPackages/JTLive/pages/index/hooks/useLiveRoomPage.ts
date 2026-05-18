@@ -3068,8 +3068,11 @@ export function useLiveRoomPage() {
     features.unfreezeCountdownDisplay();
 
     // 仍有活跃中断源 → 不恢复播放相关活动（观看计时、奖励倒计时）
-    if (activeInterruptionSources.size > 0) {
-      console.log('[useLiveRoomPage] 恢复请求被挂起，仍有活跃中断源:', [...activeInterruptionSources]);
+    // PlayerError 不阻塞 page-show 恢复管线，后续由 resumePlaybackRelatedActivities 成功后清理
+    const hasBlockingExternalSource = Array.from(activeInterruptionSources)
+      .some(s => s !== InterruptionSource.PlayerError);
+    if (hasBlockingExternalSource) {
+      console.log('[useLiveRoomPage] 恢复请求被挂起，仍有活跃外部中断源:', [...activeInterruptionSources]);
       return;
     }
 
@@ -3101,8 +3104,13 @@ export function useLiveRoomPage() {
           try {
             await playerBridge.play();
             // 主动恢复成功，更新播放活跃信号
-            lastActiveTime.value = Date.now();
-            lastPlayableSignalAt.value = Date.now();
+            const now = Date.now();
+            lastActiveTime.value = now;
+            lastPlayableSignalAt.value = now;
+            // 同步更新 strongSignal，使 resumeChecker.checkMp4Stable 在
+            // PageShow 恢复时不会因 signal-expired 拒绝观看统计/奖励倒计时恢复。
+            // mp4 play() 主动恢复等同于"已确认播放"，应视为强信号。
+            lastStrongPlaybackSignalAt.value = now;
           } catch (e) {
             console.warn('[useLiveRoomPage] mp4恢复播放器失败:', e);
           }
@@ -3211,7 +3219,8 @@ export function useLiveRoomPage() {
 
         const resumed = await resumePlaybackRelatedActivities(`page-${reason}`, playbackGuard, {
           restoreWatchSession: true,
-          pageResumeStatus
+          pageResumeStatus,
+          skipStableCheck: reason === ResumeReason.PageShow,
         });
 
         if (interruptedRetrySnapshot) {
@@ -3545,10 +3554,16 @@ export function useLiveRoomPage() {
   async function resumePlaybackRelatedActivities(
     reason: string,
     playbackGuard?: PlaybackGuardResult,
-    options?: { restoreWatchSession?: boolean; pageResumeStatus?: CourseStatusEnum }
+    options?: { restoreWatchSession?: boolean; pageResumeStatus?: CourseStatusEnum; skipStableCheck?: boolean }
   ): Promise<boolean> {
     const guard = playbackGuard ?? getPlaybackDecision(PlaybackGuardScene.Session, 3000);
-    const isStable = isStableNormalPlayback(guard.windowMs, guard);
+    const canSkipStableCheck =
+      options?.skipStableCheck === true &&
+      options.pageResumeStatus !== undefined &&
+      reason.startsWith('page-');
+    const isStable = canSkipStableCheck
+      ? true
+      : isStableNormalPlayback(guard.windowMs, guard);
     // 记录本次恢复判断快照，避免同一份稳定播放事实在短时间内重复触发恢复。
     const signature = `${reason}|${guard.playState}|${guard.reason}|${String(guard.isConfirmed)}|${String(guard.isActive)}`;
 
@@ -4163,6 +4178,9 @@ export function useLiveRoomPage() {
           graceWindowMs: Math.max(initialPendingPollingGraceUntil.value - getDateAfterCalibration().getTime(), 0)
         });
         markPlaybackActiveWithoutConfirmation();
+        // 回放 active-fallback 只说明播放器存在弱活跃迹象，不能直接恢复观看统计/奖励倒计时。
+        // MP4 回放业务恢复继续交给 timeupdate -> recoverTrackingFromVideoProgress()，
+        // 确保拿到真实进度推进后再恢复。
       })
       .catch((err) => {
         initSessionArmed.value = false;
