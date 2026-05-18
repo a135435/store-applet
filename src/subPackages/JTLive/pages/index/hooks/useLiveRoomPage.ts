@@ -286,6 +286,17 @@ export function useLiveRoomPage() {
         return false;
       }
 
+      // ENDED + 真实进度推进 = 矛盾状态，直接允许纠正。
+      // 场景：iOS mp4 回放视频自然结束后重新轮播，旧 "ended" 事件将 playState 设为 ENDED，
+      // 但 timeupdate 持续报告推进的 currentTime，说明视频实际仍在播放。
+      // 真正结束的视频不会产生推进的 timeupdate，所以这是安全的纠正。
+      // 注意：不能用 playbackGuard.isActive 判断，因为它内部调用 isPlaybackStateActive(ENDED)=false，
+      // 会形成 ENDED → isActive=false → 不纠正 → ENDED 的自锁循环。
+      // 直接使用 hasRecentVideoProgress 绕过 playState 检查。
+      if (playerStore.playState === PlayerStatus.ENDED && hasRecentVideoProgress(5000)) {
+        return true;
+      }
+
       // 中断恢复后至少经过稳定窗口，才允许 timeupdate 把 UI 状态纠正成 PLAYING。
       // 这里故意不直接依赖 isStableNormalPlayback()：
       // live/m3u8 场景下它要求 playState 已经是 PLAYING，若这里也要求它会形成自锁。
@@ -4921,6 +4932,20 @@ export function useLiveRoomPage() {
       return;
     }
 
+    // 回放模式下忽略 ended 事件。
+    // iOS 上 IM 回放切换后旧播放器组件销毁时会持续触发 "ended" 事件，
+    // 而回放模式下视频本身支持循环播放，不应将 playState 设为 ENDED 终态。
+    // isStreamCycleMode = true 表示已切换到回放（applyPlaybackState 设置），
+    // 此时 ended 来自旧播放器或新回放视频的自然结束（应由轮播机制处理）。
+    if (!isM3u8LiveStream() && liveRoomConfigReactive.isStreamCycleMode) {
+      logPlaybackEventDebug('ended-ignore-playback-mode', {
+        healthState: healthMonitor.state.value,
+        isStreamCycleMode: liveRoomConfigReactive.isStreamCycleMode,
+        playState: playerStore.playState,
+      });
+      return;
+    }
+
     // 直播流自然结束时，优先尝试无感切到回放，其次才进入页面结束态。
     if (switchToLivePlayback()) {
       return;
@@ -4969,7 +4994,19 @@ export function useLiveRoomPage() {
       return;
     }
 
-    // 对齐 Demo：m3u8 直播里的 2006 更接近“短暂中断/等待恢复”，
+    // 回放模式下忽略 2004（直播结束）状态码。
+    // 与 handleEnded 同理：iOS 上旧播放器组件销毁时会触发 2004，
+    // 回放模式下不应将 playState 设为 ENDED。
+    if (code === 2004 && !isM3u8LiveStream() && liveRoomConfigReactive.isStreamCycleMode) {
+      logPlaybackEventDebug('statechange:2004-ignore-playback-mode', {
+        healthState: healthMonitor.state.value,
+        isStreamCycleMode: liveRoomConfigReactive.isStreamCycleMode,
+        playState: playerStore.playState,
+      });
+      return;
+    }
+
+    // 对齐 Demo：m3u8 直播里的 2006 更接近”短暂中断/等待恢复”，
     // 不应直接把唯一权威状态机写成 PAUSED。
     if (code === 2006 && isM3u8LiveStream() && !hasErrorOverlayShown.value) {
       if (hasManagedPlaybackPauseInterruption()) {
