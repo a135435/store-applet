@@ -467,6 +467,7 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     pointsRemainingSeconds: rewardTracks.pointsRemainingSeconds,
     redPacketData: rewardTracks.popupData,
     isRedPacketLoading: rewardTracks.isRedPacketLoading,
+    isRewardPaused: rewardTracks.isPaused,
     // 积分入口
     showPointsEntry: rewardTracks.showPointsEntry,
     pointsEntryLabel: rewardTracks.pointsEntryLabel,

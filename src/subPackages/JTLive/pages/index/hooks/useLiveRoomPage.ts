@@ -2966,6 +2966,9 @@ export function useLiveRoomPage() {
     // PlayerError 分支：仅暂停奖励活动，watch session 由播放异常链路独立管理
     if (options.watchSessionPause === 'none') {
       features.pauseRewardActivities();
+      // ✅ 记录中断时刻，即使不暂停 watch session 也要留下“痕迹”，
+      // 确保后续 resumePlaybackRelatedActivities 的去重门禁能正确通过。
+      lastPlaybackInterruptionAt = Date.now();
       return;
     }
 
@@ -3595,7 +3598,7 @@ export function useLiveRoomPage() {
 
     // ✅ 去重：isTracking 已为 true 时，说明观看计时和奖励活动已在运行，
     // 不同 reason 的重复恢复没有实际意义（如 init-confirmed 后又来 timeupdate-stable）
-    if (isTracking.value && lastPlaybackInterruptionAt <= 0) {
+    if (isTracking.value && lastPlaybackInterruptionAt <= 0 && !features.isRewardPaused.value) {
       return true;
     }
 
@@ -5047,6 +5050,9 @@ export function useLiveRoomPage() {
           videoProgressStreak: videoProgressStreak.value
         });
         markPlaybackConfirmed();
+        // ✅ 补做首播确认后，显式触发一次奖励恢复。
+        // 场景：首播异常期间奖励被暂停，此时 isTracking 虽已为 true，但奖励仍处于暂停态。
+        void features.resumeRewardActivities({ reason: 'playback-confirmed' });
       }
 
       void recoverTrackingFromVideoProgress();
@@ -5945,6 +5951,11 @@ export function useLiveRoomPage() {
     // 重新武装首播会话，确保 startInitPlaybackSessionIfNeeded 能为回放执行
     initSessionArmed.value = true;
     initSessionRunning.value = false;
+    // 重置 playState：防止旧播放器的 "ended" 事件导致 playState 卡死在 ENDED。
+    // 新播放器加载后会通过 play/statechange 事件设置正确的状态。
+    if (playerStore.playState === PlayerStatus.ENDED) {
+      playerStore.transitionTo(PlayerStatus.LOADING, 'playback-refreshed');
+    }
   };
   globalBus.on(LiveEvents.PLAYBACK_REFRESHED, onPlaybackRefreshed);
 

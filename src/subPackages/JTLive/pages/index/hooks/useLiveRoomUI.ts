@@ -561,10 +561,12 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
     // 2. 业务层传递：shouldHandlePlayerTimeUpdate（稳定播放判定）
 
     const canCorrectState = shouldCorrectStateByTimeUpdate?.(currentTime) !== false
+    // ENDED 状态纠正：移除硬排除，由页面层 shouldCorrectStateByTimeUpdate 统一决策。
+    // 修复 iOS IM 回放切换后旧播放器误发 "ended" 导致 playState 卡死在 ENDED 的问题。
+    // 页面层回调已正确区分：m3u8 ENDED = 断流（不允许纠正），mp4 ENDED = 误报（允许纠正）。
     if (
       canCorrectState
       && previousPlayState !== PlayerStatus.PLAYING
-      && previousPlayState !== PlayerStatus.ENDED
     ) {
       console.log('[useLiveRoomUI] timeupdate 纠正播放状态为 PLAYING', {
         previousPlayState,

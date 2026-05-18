@@ -106,7 +106,6 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
   const popupItem = ref<RewardTrackItem | null>(null)
 
   // ─── 暂停冻结 ───
-  let isPausedForPageHide = false
   let frozenCurrentWatchSeconds = 0
   // ─── 会话守卫 ───
   let hasActivatedFlow = false
@@ -120,13 +119,14 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
   let claimedItemKey: string | null = null
   let isClaimInProgress = false
   const rewardResumeVersion = ref(0)
+  const isPaused = ref(false)
 
   // ═══════════════════════════════════════════════════════════
   // 观看时间计算
   // ═══════════════════════════════════════════════════════════
 
   const currentWatchSeconds = computed(() => {
-    if (isPausedForPageHide) return frozenCurrentWatchSeconds
+    if (isPaused.value) return frozenCurrentWatchSeconds
     return Math.max(
       Number(dataLayer.syncedWatchSeconds.value || 0),
       Number(liveCourseDetailReactive.watchSec || 0),
@@ -678,7 +678,7 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
     const versionSnapshot = rewardResumeVersion.value
     // 回放切换代表播放器即将进入新的可观看链路。
     // 先清理断流/页面隐藏遗留的冻结态，避免红包/积分入口显示了但倒计时仍停在旧快照。
-    isPausedForPageHide = false
+    isPaused.value = false
     dataLayer.resumeDataSync()
     // 强制刷新奖励数据：断流期间后端 watchTime / 已领取状态可能已变化；
     // 同时覆盖”首播异常未加载奖励列表，收到 IM 回放后仍无入口”的场景。
@@ -688,7 +688,7 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
       if (isTracking.value && rewardResumeVersion.value === versionSnapshot) {
         // 观看会话已恢复时，仅做轻量显示恢复（不触发 loadRewardData），
         // 数据已由上方 activateRewardFlow(true) 刷新完成。
-        isPausedForPageHide = false
+        isPaused.value = false
         dataLayer.resumeDataSync()
         rewardResumeVersion.value++
         tryTriggerCompletionAnchor()
@@ -699,7 +699,7 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
       TimerNamespace.ROOM,
       () => {
         playbackRefreshUnfreezeTimer = null
-        if (isTracking.value) isPausedForPageHide = false
+        if (isTracking.value) isPaused.value = false
         dataLayer.resumeDataSync()
         tryTriggerCompletionAnchor()
       },
@@ -714,7 +714,7 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
         playbackRefreshResumeTimer = null
         if (!isTracking.value) return
         if (rewardResumeVersion.value === versionSnapshot) {
-          isPausedForPageHide = false
+          isPaused.value = false
           dataLayer.resumeDataSync()
           rewardResumeVersion.value++
           tryTriggerCompletionAnchor()
@@ -738,7 +738,7 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
           TimerNamespace.ROOM,
           () => {
             hasLivePlaybackUnfreezeTimer = null
-            if (isTracking.value) isPausedForPageHide = false
+            if (isTracking.value) isPaused.value = false
             dataLayer.resumeDataSync()
             tryTriggerCompletionAnchor()
           },
@@ -767,13 +767,13 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
 
   function pauseActivity() {
     frozenCurrentWatchSeconds = currentWatchSeconds.value
-    isPausedForPageHide = true
+    isPaused.value = true
     dataLayer.pauseDataSync()
     clearRetryTimer()
   }
 
   function unfreezeCountdownDisplay() {
-    isPausedForPageHide = false
+    isPaused.value = false
   }
 
   async function resumeActivity(reason?: string) {
@@ -785,7 +785,7 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
     // 只在 rewardList 为空时补拉，避免“奖励已领完但 pendingList 为空”的正常状态被强制重置。
     const hadEmptyLoadedRewardList = dataLayer.hasLoaded.value && dataLayer.rewardList.value.length === 0
 
-    isPausedForPageHide = false
+    isPaused.value = false
     dataLayer.resumeDataSync()
     rewardResumeVersion.value++
 
@@ -872,6 +872,7 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
     resumeActivity,
     unfreezeCountdownDisplay,
     rewardResumeVersion,
+    isPaused,
   }
 }
 
