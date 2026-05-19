@@ -314,8 +314,9 @@ export class IMLiveInstance extends IMSDK {
     });
   }
 
-  /** 初始化评论 */
+  /** 初始化评论（已屏蔽历史评论拉取） */
   private async getMessageList() {
+    return;
     try {
       const resp = await getHistoryComment(this.courseTplId, this.sdkConfig.imGroupId);
       const _temp = resp.filter((item) => item.type == CommentTypeEnum.comment && !item.isDeleted && item.comment);
