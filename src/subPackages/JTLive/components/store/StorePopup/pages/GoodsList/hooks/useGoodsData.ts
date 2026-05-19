@@ -98,6 +98,8 @@ export function useGoodsData(modal: Ref<any>, options: UseGoodsDataOptions = {})
     pageVo.current = 1;
     pageVo.total = normalizedList.length;
     listFinishedRef.value = true;
+    isLoading.value = true;
+    loadStatus.value = "noData";
     getCateListData();
     callback && callback();
   };
@@ -138,8 +140,6 @@ export function useGoodsData(modal: Ref<any>, options: UseGoodsDataOptions = {})
           return;
         }
 
-        isLoading.value = false;
-        loadStatus.value = "noData";
         syncRoomGoodsList(callback);
         return;
       }

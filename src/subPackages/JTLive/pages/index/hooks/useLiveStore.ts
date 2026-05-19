@@ -71,14 +71,43 @@ function resolveGoodsId(item?: Partial<LiveGoodsItem> | null): string {
   return String(item.productId || item.id || '')
 }
 
+function parseGoodsPayloadString(value: unknown): Record<string, any> {
+  if (typeof value !== 'string') {
+    return {}
+  }
+
+  const text = value.trim()
+  if (!text || !text.startsWith('{')) {
+    return {}
+  }
+
+  try {
+    const parsed = JSON.parse(text)
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+      ? parsed as Record<string, any>
+      : {}
+  }
+  catch {
+    return {}
+  }
+}
+
 function mergeGoodsPayload(payload?: Record<string, any> | null) {
   if (!payload || typeof payload !== 'object') {
     return {}
   }
 
+  // payload 是 normalized message，包含 id（消息ID）、type、courseId 等非商品字段，
+  // 直接展开会污染商品的 id/productId，导致后续 resolveGoodsId 取到消息 ID 而非商品 ID。
+  // 因此只合并 customData 和 comment/content 中解析出的商品数据。
+  const customData = payload.customData || {}
+  const commentPayload = parseGoodsPayloadString(payload.comment || customData.comment)
+  const contentPayload = parseGoodsPayloadString(payload.content || customData.content)
+
   return {
-    ...payload,
-    ...(payload.customData || {}),
+    ...customData,
+    ...contentPayload,
+    ...commentPayload,
   }
 }
 
@@ -200,7 +229,6 @@ export function useLiveStore(
   let goodsPushHideTimer: TimerId | null = null
   let goodsPushClearTimer: TimerId | null = null
   let goodsListRequestVersion = 0
-  let recommendGoodsRequestVersion = 0
   let goodsReloadRunnerVersion = 0
   let goodsReloadPromise: Promise<void> | null = null
   let goodsListLoadingPromise: Promise<void> | null = null
@@ -930,21 +958,33 @@ export function useLiveStore(
 
   /** 从 IM 消息 payload 构建商品数据，优先合并本地列表已有数据 */
   function buildGoodsFromPayload(payload?: Record<string, any>) {
-    // 商品上下架消息中，商品信息可能位于 payload.customData（normalizeIncomingMessage 后）
-    // 也可能直接在 payload 顶层（原始 IM 消息格式）
     const mergedPayload = mergeGoodsPayload(payload)
     const normalizedGoods = normalizeLiveGoodsItem(mergedPayload)
     const productId = resolveGoodsId(normalizedGoods)
     const goodsInList = productId ? findGoodsById(productId) : null
 
     if (!goodsInList && !normalizedGoods) {
+      console.log('[JTLive][Recommend] build goods failed: no local goods and payload insufficient', {
+        productId,
+        mergedPayloadKeys: Object.keys(mergedPayload),
+        hasNormalizedGoods: !!normalizedGoods,
+        hasGoodsInList: !!goodsInList,
+      })
       return null
     }
 
-    return normalizeLiveGoodsItem({
+    const result = normalizeLiveGoodsItem({
       ...(goodsInList || {}),
       ...(normalizedGoods || {}),
     })
+
+    console.log('[JTLive][Recommend] build goods from payload', {
+      productId: resolveGoodsId(result),
+      source: goodsInList ? 'local+IM' : 'IM-only',
+      hasGoodsInList: !!goodsInList,
+    })
+
+    return result
   }
 
   /**
@@ -1118,13 +1158,6 @@ export function useLiveStore(
     return goodsListLoadingPromise
   }
 
-  /**
-   * 推荐商品不再主动请求接口。
-   * 当前推荐卡只由 IM 事件驱动：21 推荐商品变动、商品讲解、上架消息里携带的商品 payload。
-   * 保留这个空函数是为了兼容页面上下文里已有的 loadRecommendGoods 暴露字段。
-   */
-  async function loadRecommendGoods() {}
-
   function scheduleGoodsReload(options?: GoodsReloadOptions) {
     clearGoodsReloadTimer()
 
@@ -1225,7 +1258,6 @@ export function useLiveStore(
     clearGoodsPushHideTimer()
     clearGoodsPushClearTimer()
     goodsListRequestVersion += 1
-    recommendGoodsRequestVersion += 1
     goodsReloadRunnerVersion += 1
     goodsReloadPromise = null
     goodsListLoadingPromise = null
@@ -1258,33 +1290,50 @@ export function useLiveStore(
     scheduleGoodsReload()
   }
 
-  /** IM: 推荐商品变更 — 取消推荐则清除状态，设置推荐则仅刷新推荐接口 */
+  /** IM: 推荐商品变更 — 取消推荐则清除状态，设置推荐则展示推荐卡 */
   function handleRecommendProductChange(eventData?: ProductEventPayload) {
-    // 从消息中提取商品数据，判断是"设置推荐"还是"取消推荐"
     const payload = eventData?.data || {}
     const mergedPayload = mergeGoodsPayload(payload)
     const isRecommendFlag = mergedPayload.isRecommend
     const productId = eventData?.productId || resolveGoodsId(mergedPayload)
+    const currentRecommendId = resolveGoodsId(recommendGoods.value)
 
-    // 明确取消推荐（isRecommend 不是 1）：直接清除推荐状态，不从 API 重新加载
-    // 这样可以防止 API 返回旧的推荐商品数据
+    console.log('[JTLive][Recommend] IM 21 resolved', {
+      productId,
+      isRecommendFlag,
+      currentRecommendId,
+      mergedPayload,
+      mergedPayloadKeys: Object.keys(mergedPayload),
+      resolvedFromEvent: !!eventData?.productId,
+      resolvedFromPayload: !eventData?.productId,
+    })
+
+    // 明确取消推荐（isRecommend 不是 1）：直接清除推荐状态
+    // 不再校验 productId 是否与当前推荐一致——单推荐体系下，
+    // 后端发了取消就意味着推荐卡应消失；ID 不匹配说明之前的 set-recommend 被静默跳过，
+    // 当前推荐是脏数据，更应清除。
     if (productId && isRecommendFlag != null && toNumber(isRecommendFlag) !== 1) {
-      if (resolveGoodsId(recommendGoods.value) === productId) {
-        clearRecommendGoodsState()
-      }
+      console.log('[JTLive][Recommend] cancel recommend', { productId, currentRecommendId, matched: currentRecommendId === productId })
+      clearRecommendGoodsState()
       return
     }
 
-    // 设置推荐或无法从消息判断：仅刷新推荐接口，列表内容未变无需重载
+    // 设置推荐：IM 21 已携带推荐卡所需商品数据，直接展示。
     if (isRecommendFlag != null && toNumber(isRecommendFlag) === 1) {
-      // IM 21 已携带推荐卡所需商品数据，直接展示；这里禁止再请求 getRecommendProduct。
       const goods = buildGoodsFromPayload(payload)
       if (goods) {
-        presentRecommendGoods(goods)
+        const shown = presentRecommendGoods(goods)
+        console.log('[JTLive][Recommend] set recommend', {
+          productId: resolveGoodsId(goods),
+          shown,
+        })
+      } else {
+        console.log('[JTLive][Recommend] set recommend: build goods failed', { mergedPayload })
       }
       return
     }
 
+    console.log('[JTLive][Recommend] unknown recommend flag, clear state', { productId, isRecommendFlag })
     clearRecommendGoodsState()
   }
 
@@ -1329,10 +1378,19 @@ export function useLiveStore(
   }
 
   function handleProductExplain(eventData?: ProductEventPayload) {
-    // 商品讲解也必须以 IM payload 为准；payload 不足时直接忽略，不再兜底调推荐接口。
+    // 商品讲解以 IM payload 为准，不再兜底调推荐接口
     const goods = buildGoodsFromPayload(eventData?.data || {})
     if (goods) {
-      presentRecommendGoods(goods)
+      const shown = presentRecommendGoods(goods)
+      console.log('[JTLive][Recommend] product explain', {
+        productId: resolveGoodsId(goods),
+        shown,
+      })
+    } else {
+      console.log('[JTLive][Recommend] product explain: build goods failed', {
+        hasEventData: !!eventData,
+        mergedPayload: mergeGoodsPayload(eventData?.data || {}),
+      })
     }
   }
 
@@ -1474,7 +1532,6 @@ export function useLiveStore(
     goodsPushMode,
     showGoodsPushPopup,
     loadGoodsList,
-    loadRecommendGoods,
     openStorePopup,
     closeStorePopup,
     clearStorePopupDetailGoods,

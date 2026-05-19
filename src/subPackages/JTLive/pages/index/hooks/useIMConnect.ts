@@ -230,6 +230,27 @@ export function useIMConnect() {
     return {}
   }
 
+  function parseJsonObject(value: unknown): Record<string, any> {
+    if (typeof value !== 'string') {
+      return {}
+    }
+
+    const text = value.trim()
+    if (!text || !text.startsWith('{')) {
+      return {}
+    }
+
+    try {
+      const parsed = JSON.parse(text)
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+        ? parsed as Record<string, any>
+        : {}
+    }
+    catch {
+      return {}
+    }
+  }
+
   function createMessageFingerprint(message: Record<string, any>): string {
     return [
       toNumericMessageType(message.type) ?? '',
@@ -363,12 +384,16 @@ export function useIMConnect() {
     // 2. payload.customData：goodsId, productId（normalizeIncomingMessage 后的商品字段）
     // 3. payload.comment 或 payload.content（部分旧消息格式）
     const customData = payload?.customData || {}
+    const commentGoods = parseJsonObject(payload.comment || customData.comment)
+    const contentGoods = parseJsonObject(payload.content || customData.content)
     const productId = payload.goodsId
       || payload.productId
       || customData.goodsId
       || customData.productId
-      || payload.comment
-      || payload.content
+      || commentGoods.goodsId
+      || commentGoods.productId
+      || contentGoods.goodsId
+      || contentGoods.productId
       || ''
     return String(productId || '')
   }
@@ -888,7 +913,7 @@ export function useIMConnect() {
 
       const commentMessages: CommentItem[] = []
 
-      messageList.forEach((rawMessage) => {
+      messageList.forEach((rawMessage, idx) => {
         const normalizedMessage = normalizeIncomingMessage(rawMessage as Record<string, any>)
         if (!normalizedMessage) {
           return

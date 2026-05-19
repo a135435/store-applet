@@ -8,7 +8,6 @@ const enum ProductApiEnum {
   list = "/applet/mall/getProductList",
   createOrder = "/applet/sg/order/createOrder",
   dosageForm = "/product/manage/get/dosageForm",
-  getRecommendProduct = "/applet/mall/getRecommendProduct",
   pointProduct = "/applet/pointProduct/get",
   integralConfirmOrder = "/applet/sg/order/confirmPointOrder",
 }
@@ -77,17 +76,6 @@ export async function queryDosageForm(params = {}) {
   return JRequest.post({
     url: ProductApiEnum.dosageForm,
     params,
-  });
-}
-
-export async function getRecommendProduct(courseId: string) {
-  return JRequest.post({
-    url: sPlatformUrl(ProductApiEnum.getRecommendProduct),
-    params: {
-      data: {
-        courseId,
-      },
-    },
   });
 }
 
