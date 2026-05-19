@@ -5,7 +5,6 @@ export enum IMCommentApi{
     // genUserSign='/applet/live/im/genUserSign',
     genUserSign='/applet/live/im/genUserSign/v3',
     // getOnlineMemberNum = '/applet/live/im/getOnlineMemberNum', //获取在线用户人数
-    getBannedMemberList = '/courseLive/im/getBannedMemberList', //禁言列表
     imSendComment = '/courseLive/imSendComment', //评论相关操作
     getAppInfo = '/im/getAppInfo', //获取sdkappID
     // bindUserId = '/applet/live/im/bindUserId', //绑定IM账号
@@ -102,16 +101,7 @@ export function getAppInfo() {
 //     params: _params,
 //   })
 // };
-//禁言会员列表
-export function getBannedMemberList(courseTplId:string,liveType:number) {
-  return JRequest.get({
-    url: sPlatformUrl(IMCommentApi.getBannedMemberList),
-    params:{
-      courseTplId,
-      liveType
-    }
-  });
-}
+
 //绑定IM账号
 // export function bindUserId(imUserId:string,liveType:number) {
 //   return JRequest.post({

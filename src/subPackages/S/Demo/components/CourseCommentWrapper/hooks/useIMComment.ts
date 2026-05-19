@@ -4,7 +4,6 @@ import { CommentTypeEnum,CommentUserEnum} from "@/services/api/S/comments"
 import { genUserSign,
     imSendComment,
     getAppInfo,
-    getBannedMemberList,
     // bindUserId,
     IMLiveEventEnum,
     IMNetworkStateEnum 
@@ -234,15 +233,7 @@ export class IMLiveInstance extends IMSDK {
     //         createMessageError(error)
     //     }
     // }
-    /** 获取禁言成员列表 */
-    async getMuteStatusByUserIdList(){
-        try {
-            const resp = await getBannedMemberList(this.courseTplId,this.liveType)
-            return resp
-        } catch (error) {
-            throw new Error(error);
-        }
-    }
+
     /**重新初始化IM账号
      * @param isout? 是否要走退出 
      * **/

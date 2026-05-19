@@ -18,8 +18,6 @@ export { IMLiveEventEnum, IMNetworkStateEnum, IMServiceStatusEnum } from '@/subP
 export enum IMCommentApi {
   /** 生成用户签名 - v3 版本 */
   genUserSign = '/applet/live/im/genUserSign/v3',
-  /** 获取禁言列表 */
-  getBannedMemberList = '/courseLive/im/getBannedMemberList',
   /** 发送评论 */
   imSendComment = '/courseLive/imSendComment',
   /** 获取 SDK AppID */
@@ -72,20 +70,5 @@ export function imSendComment(params: IMSendCommentType) {
 export function getAppInfo() {
   return JRequest.post({
     url: sPlatformUrl(IMCommentApi.getAppInfo),
-  })
-}
-
-/**
- * 获取禁言会员列表
- * @param courseTplId 课程模板 ID
- * @param liveType 直播类型
- */
-export function getBannedMemberList(courseTplId: string, liveType: number) {
-  return JRequest.get({
-    url: sPlatformUrl(IMCommentApi.getBannedMemberList),
-    params: {
-      courseTplId,
-      liveType,
-    },
   })
 }

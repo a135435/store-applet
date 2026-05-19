@@ -24,7 +24,6 @@
  * - waitUntilReady: 等待就绪
  * - sendComment: 发送评论
  * - operateIMSendComment: 操作功能（删除/禁言）
- * - getMuteStatusByUserIdList: 获取禁言列表
  */
 
 import type { Ref } from 'vue';
@@ -34,7 +33,6 @@ import {
   genUserSign,
   imSendComment,
   getAppInfo,
-  getBannedMemberList,
   IMLiveEventEnum,
   IMNetworkStateEnum
 } from '@/subPackages/JTLive/services/api/im';
@@ -412,16 +410,6 @@ export class IMLiveInstance extends IMSDK {
         reject(error);
       }
     });
-  }
-
-  /** 获取禁言成员列表 */
-  async getMuteStatusByUserIdList() {
-    try {
-      const resp = await getBannedMemberList(this.courseTplId, this.liveType);
-      return resp;
-    } catch (error) {
-      throw new Error(error);
-    }
   }
 
   /**

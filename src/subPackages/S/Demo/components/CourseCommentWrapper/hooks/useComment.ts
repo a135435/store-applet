@@ -396,11 +396,11 @@ export function useComment(){
                             isUserBlockedRef.value = true
                         }
                         else if (item.type == CommentTypeEnum.relieveMuteAll) {
-                            const resp =  await imLiveInstance.getMuteStatusByUserIdList()
-                            const exists = resp.some(user => user.id === userStore.userInfo.id);
-                            if (!exists) {
-                                isUserBlockedRef.value = false
-                            }
+                            // const resp =  await imLiveInstance.getMuteStatusByUserIdList()
+                            // const exists = resp.some(user => user.id === userStore.userInfo.id);
+                            // if (!exists) {
+                            //     isUserBlockedRef.value = false
+                            // }
                         }
                         else if(item.type == CommentTypeEnum.kickOff && item.comment == userStore.userInfo.id){
                             void destroyCommentSession({ resetBlockedState: false })
