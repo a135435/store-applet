@@ -18,8 +18,6 @@ export { IMLiveEventEnum, IMNetworkStateEnum, IMServiceStatusEnum } from '@/subP
 export enum IMCommentApi {
   /** 生成用户签名 - v3 版本 */
   genUserSign = '/applet/live/im/genUserSign/v3',
-  /** 获取历史评论 */
-  getHistoryComment = '/courseLive/im/getHistoryComment',
   /** 获取禁言列表 */
   getBannedMemberList = '/courseLive/im/getBannedMemberList',
   /** 发送评论 */
@@ -28,20 +26,6 @@ export enum IMCommentApi {
   getAppInfo = '/im/getAppInfo',
 }
 
-/**
- * 获取 IM 历史评论
- * @param courseTplId 课程模板 ID
- * @param groupId 群组 ID
- */
-export function getHistoryComment(courseTplId: string, groupId: string) {
-  return JRequest.get({
-    url: sPlatformUrl(IMCommentApi.getHistoryComment),
-    params: {
-      courseTplId,
-      groupId,
-    },
-  })
-}
 
 /**
  * 获取 IM 账号密钥

@@ -2,7 +2,6 @@
 import { ref } from "vue"
 import { CommentTypeEnum,CommentUserEnum} from "@/services/api/S/comments"
 import { genUserSign,
-    getHistoryComment,
     imSendComment,
     getAppInfo,
     getBannedMemberList,
@@ -84,7 +83,7 @@ export class IMLiveInstance extends IMSDK {
         this.on(IMLiveEventEnum.SUCCEED_GROUP,()=>{
             console.log("登录成功并加入群聊"); 
             // this.initImSendComment()
-            this.getMessageList()
+            // this.getMessageList()
         })
         this.on(IMLiveEventEnum.NET_STATE_CHANGE,(event)=>{
             // 没有网络
@@ -145,15 +144,15 @@ export class IMLiveInstance extends IMSDK {
         })  
     }
     /**初始化评论 ***/
-    private async getMessageList() {
-        try {
-            const resp = await getHistoryComment(this.courseTplId,this.sdkConfig.imGroupId);
-            const _temp = resp.filter(item => item.type == CommentTypeEnum.comment && !item.isDeleted && item.comment)
-            this.getIMComment(_temp)
-        } catch (error) {
-            createMessageError("获取评论异常"+error) 
-        }
-    }
+    // private async getMessageList() {
+    //     try {
+    //         const resp = await getHistoryComment(this.courseTplId,this.sdkConfig.imGroupId);
+    //         const _temp = resp.filter(item => item.type == CommentTypeEnum.comment && !item.isDeleted && item.comment)
+    //         this.getIMComment(_temp)
+    //     } catch (error) {
+    //         createMessageError("获取评论异常"+error) 
+    //     }
+    // }
     /** 评论加工回显*/
     private messageProcessFn(data) {
         let comment = []

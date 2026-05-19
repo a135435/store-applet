@@ -4,7 +4,6 @@ import { CommentTypeEnum} from "../../../../services/api/S/comments"
 export enum IMCommentApi{
     // genUserSign='/applet/live/im/genUserSign',
     genUserSign='/applet/live/im/genUserSign/v3',
-    getHistoryComment = '/courseLive/im/getHistoryComment', //获取历史评论
     // getOnlineMemberNum = '/applet/live/im/getOnlineMemberNum', //获取在线用户人数
     getBannedMemberList = '/courseLive/im/getBannedMemberList', //禁言列表
     imSendComment = '/courseLive/imSendComment', //评论相关操作
@@ -41,16 +40,6 @@ export const enum IMServiceStatusEnum{
     Ready
 }
 
-/** IM获取历史评论 */
-export function getHistoryComment(courseTplId:string,groupId:string) {
-    return JRequest.get({
-      url: sPlatformUrl(IMCommentApi.getHistoryComment),
-      params:{
-        courseTplId,
-        groupId
-      }
-    })
-  }
 /**获取IM账号密钥 */
 export function genUserSign(liveType = 0){
     return JRequest.get({

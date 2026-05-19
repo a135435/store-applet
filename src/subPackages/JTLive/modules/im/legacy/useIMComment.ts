@@ -32,7 +32,6 @@ import { ref } from 'vue';
 import { CommentTypeEnum, CommentUserEnum } from '@/services/api/S/comments';
 import {
   genUserSign,
-  getHistoryComment,
   imSendComment,
   getAppInfo,
   getBannedMemberList,
@@ -242,7 +241,7 @@ export class IMLiveInstance extends IMSDK {
       }
       console.log('[IMLiveInstance] 加群成功，开始拉取初始化消息', this.getDebugMeta());
       void this.initImSendComment();
-      void this.getMessageList();
+      // void this.getMessageList();
       this.resolveReadyOnce();
     });
     this.on(IMLiveEventEnum.NET_STATE_CHANGE, (event) => {
@@ -315,16 +314,16 @@ export class IMLiveInstance extends IMSDK {
   }
 
   /** 初始化评论（已屏蔽历史评论拉取） */
-  private async getMessageList() {
-    return;
-    try {
-      const resp = await getHistoryComment(this.courseTplId, this.sdkConfig.imGroupId);
-      const _temp = resp.filter((item) => item.type == CommentTypeEnum.comment && !item.isDeleted && item.comment);
-      this.getIMComment(_temp);
-    } catch (error) {
-      createMessageError('获取评论异常' + error);
-    }
-  }
+  // private async getMessageList() {
+  //   return;
+  //   try {
+  //     const resp = await getHistoryComment(this.courseTplId, this.sdkConfig.imGroupId);
+  //     const _temp = resp.filter((item) => item.type == CommentTypeEnum.comment && !item.isDeleted && item.comment);
+  //     this.getIMComment(_temp);
+  //   } catch (error) {
+  //     createMessageError('获取评论异常' + error);
+  //   }
+  // }
 
   /** 评论加工回显 */
   private messageProcessFn(data) {
