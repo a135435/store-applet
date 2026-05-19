@@ -35,7 +35,7 @@ import { navigateTo, switchTab } from '@/routes/utils/navigateUtils'
 import { useEventBus } from '@/subPackages/JTLive/core/event/bus'
 import { ProductEvents } from '@/subPackages/JTLive/core/event/types'
 import type { LiveGoodsItem, ProductAutoConfig, ShelfDownTip } from '@/subPackages/JTLive/services/api/product'
-import { queryLiveGoodsList, queryLiveRecommendGoods, resolveLiveGoodsIntegralType } from '@/subPackages/JTLive/services/api/product'
+import { queryLiveGoodsList, resolveLiveGoodsIntegralType } from '@/subPackages/JTLive/services/api/product'
 import type { JTLiveCourseDetail, JTLiveSystemVar } from '@/subPackages/JTLive/types/room'
 import { CourseStatusEnum, canRequestBusinessData, isBusinessDataAllowed } from '@/subPackages/JTLive/types/course'
 import { globalTimerRegistry, TimerNamespace, type TimerId } from '@/subPackages/JTLive/core/utils/timers/registry'
@@ -43,7 +43,6 @@ import { globalTimerRegistry, TimerNamespace, type TimerId } from '@/subPackages
 type GoodsPushMode = 'up' | 'down'
 interface GoodsReloadOptions {
   refreshList?: boolean
-  refreshRecommend?: boolean
 }
 
 interface ProductEventPayload {
@@ -206,44 +205,11 @@ export function useLiveStore(
   let goodsReloadPromise: Promise<void> | null = null
   let goodsListLoadingPromise: Promise<void> | null = null
   let goodsListLoadingCourseTplId = ''
-  let recommendSourceLoadingPromise: Promise<LiveGoodsItem | null> | null = null
-  let recommendSourceLoadingCourseTplId = ''
   let pendingGoodsReloadOptions: GoodsReloadOptions | null = null
   // 伪直播时间线首次初始化时不触发上/下架弹层，避免进入页面即连续播报。
   let hasInitializedReplayTimeline = false
   // 用于判断伪直播推荐商品是否真的发生切换，避免同一商品重复弹推荐卡。
   let lastReplayRecommendKey = ''
-  let replayRecommendSource: LiveGoodsItem | null = null
-
-  async function fetchRecommendSourceFromApi() {
-    const currentCourseTplId = String(liveCourseDetailReactive.courseTplId || '')
-    if (!currentCourseTplId) {
-      return null
-    }
-
-    if (recommendSourceLoadingPromise && recommendSourceLoadingCourseTplId === currentCourseTplId) {
-      return recommendSourceLoadingPromise
-    }
-
-    recommendSourceLoadingCourseTplId = currentCourseTplId
-    recommendSourceLoadingPromise = (async () => {
-      try {
-        const response = await queryLiveRecommendGoods(currentCourseTplId)
-        const normalized = normalizeLiveGoodsItem(response)
-        return normalized
-      }
-      catch (error) {
-        return null
-      }
-      finally {
-        recommendSourceLoadingPromise = null
-        recommendSourceLoadingCourseTplId = ''
-      }
-    })()
-
-    return recommendSourceLoadingPromise
-  }
-
   // S2: 上下架弹窗频率限制（5 分钟内不重复播报）
   const POPUP_GAP_TIME = 5 * 60 * 1000
   let lastUpPopupTime = 0
@@ -306,6 +272,11 @@ export function useLiveStore(
   })
 
   const productEntryLeft = computed(() => {
+    const recommendPosition = toNumber(recommendGoods.value?.productPosition)
+    if (recommendCardVisible.value && recommendPosition != null) {
+      return recommendPosition === 0
+    }
+
     return liveCourseDetailReactive.productPosition === 0
   })
 
@@ -377,7 +348,6 @@ export function useLiveStore(
 
     return {
       refreshList: (current.refreshList ?? true) || (next.refreshList ?? true),
-      refreshRecommend: !!current.refreshRecommend || !!next.refreshRecommend,
     }
   }
 
@@ -396,10 +366,6 @@ export function useLiveStore(
     goodsReloadPromise = (async () => {
       if (nextOptions?.refreshList !== false) {
         await loadGoodsList(true)
-      }
-
-      if (nextOptions?.refreshRecommend) {
-        await loadRecommendGoodsCompat(true)
       }
     })().finally(() => {
       if (goodsReloadRunnerVersion !== runnerVersion) {
@@ -443,34 +409,7 @@ export function useLiveStore(
   }
 
   /** 录播模式推荐清理：同时清除推荐源缓存和推荐展示状态 */
-  function clearReplayRecommendGoodsState() {
-    replayRecommendSource = null
-    clearRecommendGoodsState()
-  }
-
   /** 推荐加载前置校验：检查商品开关、课程ID、列表就绪、入口可见性 */
-  async function ensureRecommendLoadReady(force = false) {
-    if (!canLoadGoods.value || !liveCourseDetailReactive.courseTplId) {
-      clearReplayRecommendGoodsState()
-      return false
-    }
-
-    if (!hasLoaded.value) {
-      await loadGoodsList(true)
-    }
-
-    if (!showProductEntry.value) {
-      clearReplayRecommendGoodsState()
-      return false
-    }
-
-    if (!force && recommendGoods.value) {
-      return false
-    }
-
-    return true
-  }
-
   /**
    * 计算推荐商品卡片显示秒数
    * @returns number 表示显示秒数，null 表示一直显示（不启动定时器）
@@ -769,9 +708,13 @@ export function useLiveStore(
     }
 
     if (recommendGoods.value) {
-      const visibleRecommendGoods = findVisibleGoodsById(resolveGoodsId(recommendGoods.value))
+      const recommendProductId = resolveGoodsId(recommendGoods.value)
+      const visibleRecommendGoods = findVisibleGoodsById(recommendProductId)
+      const shouldRequireVisibleGoods = !isLiveCourseMode.value || !!findGoodsById(recommendProductId)
       if (!visibleRecommendGoods) {
-        clearRecommendGoodsState()
+        if (shouldRequireVisibleGoods) {
+          clearRecommendGoodsState()
+        }
       }
       else {
         recommendGoods.value = {
@@ -806,11 +749,6 @@ export function useLiveStore(
     }
 
     // 录播优先跟随后台显式配置的推荐商品，接口无结果时再回退到时间线里的 isRecommend。
-    const recommendFromSource = resolveReplayRecommendGoodsFromSource(replayRecommendSource)
-    if (recommendFromSource) {
-      return recommendFromSource
-    }
-
     let matchedGoods: LiveGoodsItem | null = null
     let matchedWeight = -1
 
@@ -850,27 +788,6 @@ export function useLiveStore(
   }
 
   /** 将推荐接口返回的商品与时间线规则合并，确保录播推荐不绕过上下架时间 */
-  function resolveReplayRecommendGoodsFromSource(source?: LiveGoodsItem | null) {
-    const normalizedSource = normalizeLiveGoodsItem(source)
-    const productId = resolveGoodsId(normalizedSource)
-    if (!productId) {
-      return null
-    }
-
-    const visibleGoods = findVisibleGoodsById(productId)
-    if (!visibleGoods) {
-      return null
-    }
-
-    const sourceGoods = findGoodsById(productId) || visibleGoods
-    const activeRuleGoods = resolveReplayActiveRule(sourceGoods)
-    return normalizeLiveGoodsItem(mergeDefinedValues<LiveGoodsItem>(
-      visibleGoods,
-      activeRuleGoods,
-      normalizedSource,
-    ))
-  }
-
   /**
    * 生成伪直播推荐商品的唯一标识。
    * @param item 推荐商品数据。
@@ -997,6 +914,10 @@ export function useLiveStore(
 
     const latestGoods = findVisibleGoodsById(productId)
     if (!latestGoods) {
+      const shouldRequireVisibleGoods = !isLiveCourseMode.value || !!findGoodsById(productId)
+      if (!shouldRequireVisibleGoods) {
+        return
+      }
       clearRecommendGoodsState()
       return
     }
@@ -1047,7 +968,8 @@ export function useLiveStore(
     const productId = resolveGoodsId(item)
     // 统一检查时间线可见性
     const visibleGoods = productId ? findVisibleGoodsById(productId) : null
-    if (productId && !visibleGoods) {
+    const shouldRequireVisibleGoods = !isLiveCourseMode.value || !!findGoodsById(productId)
+    if (productId && shouldRequireVisibleGoods && !visibleGoods) {
       return false
     }
 
@@ -1196,105 +1118,13 @@ export function useLiveStore(
     return goodsListLoadingPromise
   }
 
-  async function loadRecommendGoods(force = false) {
-    // 【优化-步骤2】公共前置校验（商品开关、课程ID、首屏加载、入口可见性、force 语义）
-    if (!(await ensureRecommendLoadReady(force))) {
-      return
-    }
+  /**
+   * 推荐商品不再主动请求接口。
+   * 当前推荐卡只由 IM 事件驱动：21 推荐商品变动、商品讲解、上架消息里携带的商品 payload。
+   * 保留这个空函数是为了兼容页面上下文里已有的 loadRecommendGoods 暴露字段。
+   */
+  async function loadRecommendGoods() {}
 
-    const requestVersion = ++recommendGoodsRequestVersion
-
-    /**
-     * 推荐商品加载（统一逻辑）
-     *
-     * @description
-     * 状态收束后，推荐商品可见性判断统一：
-     * - 所有模式都检查时间线可见性
-     * - 接口返回的推荐商品必须在当前时刻可见才展示
-     */
-    try {
-      const recommendFromApi = await fetchRecommendSourceFromApi()
-      if (requestVersion !== recommendGoodsRequestVersion) {
-        return
-      }
-
-      // 统一检查时间线可见性，避免接口虽返回推荐商品，但当前时刻其实还没到上架时间
-      const matchedGoods = recommendFromApi
-        ? findVisibleGoodsById(resolveGoodsId(recommendFromApi))
-        : null
-
-      if (!matchedGoods) {
-        clearRecommendGoodsState()
-        return
-      }
-
-      // 推荐接口偶发返回脏数据时，兜底要求”接口或商品列表”至少一方明确标记为推荐。
-      const isApiRecommend = toNumber(recommendFromApi?.isRecommend) === 1
-      const isListRecommend = toNumber(matchedGoods.isRecommend) === 1
-      if (!isApiRecommend && !isListRecommend) {
-        clearRecommendGoodsState()
-        return
-      }
-
-      // 直播模式下，未配置任何上下架规则的商品不应被推荐
-      // （直播模式下无时间线自动上下架，这类商品没有手动上架时机）
-      if (isLiveCourseMode.value && !hasReplayShelfRule(matchedGoods)) {
-        clearRecommendGoodsState()
-        return
-      }
-
-      // 合并推荐API与商品列表数据：列表数据为基础，推荐API的 productShowTime 等字段覆盖补充
-      const nextRecommendGoods = normalizeLiveGoodsItem(mergeDefinedValues<LiveGoodsItem>(
-        matchedGoods,
-        recommendFromApi,
-      ))
-
-      recommendGoods.value = nextRecommendGoods
-      presentRecommendGoods(nextRecommendGoods)
-    }
-    catch {
-      if (requestVersion !== recommendGoodsRequestVersion) {
-        return
-      }
-    }
-  }
-
-  /** 统一兼容直播/录播推荐加载：直播调推荐接口，录播”接口优先+时间线兜底” */
-  async function loadRecommendGoodsCompat(force = false) {
-    if (!isLiveCourseMode.value) {
-      // 【优化-步骤2】复用与直播一致的前置校验，避免双分支逻辑漂移。
-      if (!(await ensureRecommendLoadReady(force))) {
-        return
-      }
-
-      const requestVersion = ++recommendGoodsRequestVersion
-
-      replayRecommendSource = await fetchRecommendSourceFromApi()
-      if (requestVersion !== recommendGoodsRequestVersion) {
-        return
-      }
-
-      const replayRecommendGoods = resolveReplayRecommendGoods()
-      recommendGoods.value = replayRecommendGoods
-
-      if (!replayRecommendGoods) {
-        lastReplayRecommendKey = ''
-        hideRecommendGoodsCard()
-        return
-      }
-
-      const nextRecommendKey = resolveReplayRecommendKey(replayRecommendGoods)
-      if (nextRecommendKey !== lastReplayRecommendKey) {
-        presentRecommendGoods(replayRecommendGoods)
-      }
-      lastReplayRecommendKey = nextRecommendKey
-      return
-    }
-
-    await loadRecommendGoods(force)
-  }
-
-  /** 200ms 防抖后执行商品重载，合并快速连续的 IM 事件 */
   function scheduleGoodsReload(options?: GoodsReloadOptions) {
     clearGoodsReloadTimer()
 
@@ -1400,8 +1230,6 @@ export function useLiveStore(
     goodsReloadPromise = null
     goodsListLoadingPromise = null
     goodsListLoadingCourseTplId = ''
-    recommendSourceLoadingPromise = null
-    recommendSourceLoadingCourseTplId = ''
     pendingGoodsReloadOptions = null
 
     // S2: 重置弹窗频率限制
@@ -1409,7 +1237,6 @@ export function useLiveStore(
     lastDownPopupTime = 0
     hasInitializedReplayTimeline = false
     lastReplayRecommendKey = ''
-    replayRecommendSource = null
 
     allGoodsList.value = []
     goodsList.value = []
@@ -1449,7 +1276,16 @@ export function useLiveStore(
     }
 
     // 设置推荐或无法从消息判断：仅刷新推荐接口，列表内容未变无需重载
-    scheduleGoodsReload({ refreshList: false, refreshRecommend: true })
+    if (isRecommendFlag != null && toNumber(isRecommendFlag) === 1) {
+      // IM 21 已携带推荐卡所需商品数据，直接展示；这里禁止再请求 getRecommendProduct。
+      const goods = buildGoodsFromPayload(payload)
+      if (goods) {
+        presentRecommendGoods(goods)
+      }
+      return
+    }
+
+    clearRecommendGoodsState()
   }
 
   /** IM: 商品上架 — 本地同步商品+弹推送弹窗，刷新列表确保一致性 */
@@ -1492,24 +1328,14 @@ export function useLiveStore(
     scheduleGoodsReload()
   }
 
-  /** IM: 商品讲解开始 — 展示推荐卡，payload 不足或商品不可见时 fallback 推荐 */
   function handleProductExplain(eventData?: ProductEventPayload) {
+    // 商品讲解也必须以 IM payload 为准；payload 不足时直接忽略，不再兜底调推荐接口。
     const goods = buildGoodsFromPayload(eventData?.data || {})
     if (goods) {
-      const shown = presentRecommendGoods(goods)
-      if (shown) {
-        return
-      }
-      console.log('[useLiveStore] 商品讲解：推荐卡未展示，直接请求推荐接口', {
-        productId: resolveGoodsId(goods),
-        hasLoaded: hasLoaded.value,
-      })
+      presentRecommendGoods(goods)
     }
-
-    void loadRecommendGoodsCompat(true)
   }
 
-  /** IM: 商品讲解结束 — 清除推荐商品状态 */
   function handleProductExplainEnd() {
     clearRecommendGoodsState()
   }
@@ -1648,7 +1474,7 @@ export function useLiveStore(
     goodsPushMode,
     showGoodsPushPopup,
     loadGoodsList,
-    loadRecommendGoods: loadRecommendGoodsCompat,
+    loadRecommendGoods,
     openStorePopup,
     closeStorePopup,
     clearStorePopupDetailGoods,

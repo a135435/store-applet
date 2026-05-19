@@ -13,7 +13,6 @@ import { sPlatformUrl } from '@/utils/S/urlUtils'
 
 const enum ProductApi {
   list = '/applet/mall/getProductList',
-  recommend = '/applet/mall/getRecommendProduct',
 }
 
 /** 录播模式下架提示（由 useLiveStore.applyGoodsVisibility 注入） */
@@ -132,13 +131,3 @@ export function queryLiveGoodsList(params: QueryLiveGoodsListParams) {
   })
 }
 
-export function queryLiveRecommendGoods(courseTplId: string) {
-  return JRequest.post<LiveGoodsItem | null>({
-    url: sPlatformUrl(ProductApi.recommend),
-    params: {
-      data: {
-        courseId: courseTplId,
-      },
-    },
-  })
-}
