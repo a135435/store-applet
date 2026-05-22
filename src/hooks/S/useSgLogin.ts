@@ -550,7 +550,7 @@ export function useSgLogin(options?: { onStep?: (step: string) => void }) {
       if (_loginCode === H5_LOGIN && !isH5Login.value){
         isShowCourseDetailRef.value = false
         isH5Login.value = true
-        reLaunch({
+        navigateTo({
           url: RouteName.SWebView,
           props: {
             isUserMsg: 1,
