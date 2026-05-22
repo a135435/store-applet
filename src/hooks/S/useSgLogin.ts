@@ -22,7 +22,7 @@ import { randomSleep } from "@/utils/S/commonUtils";
 import { afterLogin } from "@/utils/S/accountUtils";
 import { isWebCourseState } from "@/utils/JTLive/state";
 import { ref } from "vue";
-const isShowCourseDetailRef = ref(false)
+
 
 /**
  * 登录步骤枚举 - 用于实时播报当前执行步骤
@@ -133,6 +133,7 @@ function withTimeout<T>(promise: Promise<T>, ms: number, fallbackMsg: string): P
 }
 
 export function useSgLogin(options?: { onStep?: (step: string) => void }) {
+  const isShowCourseDetailRef = ref(false)
   /** 内部步骤播报包装器，兼容外部回调和无回调场景 */
   const step = (msg: string) => options?.onStep?.(msg)
   const userStore = useUserStoreWithoutSetup()
@@ -251,7 +252,7 @@ export function useSgLogin(options?: { onStep?: (step: string) => void }) {
             const result = await withTimeout(getIsOpenMallAuth(), 10000, '检查商城授权超时');
             if((result.value === 'true' )){
               isShowCourseDetailRef.value = false
-              await redirectTo({
+              await navigateTo({
                 url: RouteName.SWebView,
                 props: {
                   isUserMsg: 1,
@@ -333,7 +334,7 @@ export function useSgLogin(options?: { onStep?: (step: string) => void }) {
           // 特殊处理：如果头像仍是默认头像且开启了商城授权 → 跳转补充信息页面
           if((result.value === 'true' && !isMessage && resp.img == defaultAvatarImg)){
             isShowCourseDetailRef.value = false
-            await redirectTo({
+            await navigateTo({
               url: RouteName.SWebView,
               props: {
                 isUserMsg: 1,
