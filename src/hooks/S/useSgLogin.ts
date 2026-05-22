@@ -61,21 +61,61 @@ export enum LoginStep {
   /** 跳转登录授权 */
   WX_LOGIN_OFFICIAL = '正在跳转公众号登录授权...',
 }
-/** 安全提取错误信息：防止 Error 对象/HTTP 响应对象等被模板字符串转为 [object Object] */
+/**
+ * 安全提取错误信息：确保任何类型都能转为可读字符串，绝不显示 [object Object]
+ */
 function extractErrorMsg(e: any): string {
-  if (!e) return '未知错误';
-  if (typeof e === 'string') return e;
+  if (e == null) return '未知错误';
+  const t = typeof e;
+  if (t === 'string') return e || '空字符串';
+  if (t !== 'object') return String(e);
   // eslint-disable-next-line no-instanceof/no-instanceof
-  if (e instanceof Error) return e.message || String(e);
-  // Alova 错误对象 / HTTP 响应对象 / 其他对象
-  if (typeof e === 'object') {
-    const msg = (e as any).message || (e as any).msg || (e as any).error?.message || (e as any).data?.message || '';
-    if (msg && typeof msg === 'string') return msg;
+  if (e instanceof Error) return e.message || '未知异常（空 Error）';
+
+  try {
+    // 按优先级提取常见字段：覆盖 Alova/axios/微信小程序
+    for (const [obj, keys] of <Array<[any, string[]]>>[
+      [e, ['message', 'msg', 'errorMessage', 'errorMsg', 'errMsg', 'reason', 'detail']],
+      [(e as any).error, ['message', 'msg']],
+      [(e as any).data, ['message', 'msg', 'errorMsg', 'errMsg']],
+      [(e as any).body, ['message', 'msg', 'error']],
+      [(e as any).response?.data, ['message', 'msg', 'errorMsg', 'errMsg']],
+      [(e as any).response, ['statusText']],
+    ]) {
+      if (obj && typeof obj === 'object') {
+        for (const key of keys) {
+          const v = obj[key];
+          if (v != null && (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean')) return String(v);
+        }
+      }
+    }
+    // 提取 code/status 辅助信息
+    const codes: string[] = [];
+    for (const k of ['code', 'statusCode', 'status', 'errno']) { // eslint-disable-line
+      if ((e as any)[k] !== undefined) codes.push(`${k}:${(e as any)[k]}`);
+    }
+    // 安全序列化（处理循环引用/Symbol/Error）
+    let json = '';
     try {
-      return JSON.stringify(e).slice(0, 300);
+      json = JSON.stringify(e, (_, v) => {
+        if (typeof v === 'function') return '[Fn]';
+        if (v instanceof Error) return v.message || '[Error]';
+        return v;
+      }).slice(0, 300);
     } catch { /* ignore */ }
-  }
-  return String(e);
+    if (json && json !== '{}') return codes.length ? `${codes.join(', ')} | ${json}` : json;
+    if (codes.length) return codes.join(', ');
+    // 遍历前 3 个属性兜底
+    const props = Object.entries(e).filter(([, v]) => v != null && typeof v !== 'function').slice(0, 3);
+    if (props.length) return props.map(([k, v]) => `${k}:${typeof v === 'object' ? '[Obj]' : v}`).join(' ');
+  } catch { /* Proxy 等极端情况 */ }
+
+  // 终极过滤
+  try {
+    const fb = String(e);
+    if (!fb.startsWith('[object ') && fb) return fb;
+  } catch { /* ignore */ }
+  return '未知异常';
 }
 /**
  * withTimeout - 为异步操作添加超时保护
@@ -587,7 +627,7 @@ export function useSgLogin(options?: { onStep?: (step: string) => void }) {
           step(LoginStep.ACTUAL_STATE)
           actualStateResp = await withTimeout(getActualState(miniProgramState), 10000, '获取课程状态接口超时')
         } catch (e) {
-          throw new Error(`接口 [getActualState] 报错: ${JSON.stringify(e)}，API: ${apiInfo}`)
+          throw new Error(`接口 [getActualState] 报错: ${extractErrorMsg(e)}，API: ${apiInfo}`)
         }
 
       }
@@ -611,7 +651,7 @@ export function useSgLogin(options?: { onStep?: (step: string) => void }) {
         try {
           stateResp = await withTimeout(getOfficialState(actualStateResp.state), 10000, '获取公众号配置接口超时')
         } catch (e) {
-          throw new Error(`接口 [getOfficialState] 报错: ${JSON.stringify(e)}，API: ${apiInfo}`)
+          throw new Error(`接口 [getOfficialState] 报错: ${extractErrorMsg(e)}，API: ${apiInfo}`)
         }
 
         // 校验 stateResp 是否为有效对象
