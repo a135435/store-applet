@@ -61,7 +61,22 @@ export enum LoginStep {
   /** 跳转登录授权 */
   WX_LOGIN_OFFICIAL = '正在跳转公众号登录授权...',
 }
-
+/** 安全提取错误信息：防止 Error 对象/HTTP 响应对象等被模板字符串转为 [object Object] */
+function extractErrorMsg(e: any): string {
+  if (!e) return '未知错误';
+  if (typeof e === 'string') return e;
+  // eslint-disable-next-line no-instanceof/no-instanceof
+  if (e instanceof Error) return e.message || String(e);
+  // Alova 错误对象 / HTTP 响应对象 / 其他对象
+  if (typeof e === 'object') {
+    const msg = (e as any).message || (e as any).msg || (e as any).error?.message || (e as any).data?.message || '';
+    if (msg && typeof msg === 'string') return msg;
+    try {
+      return JSON.stringify(e).slice(0, 300);
+    } catch { /* ignore */ }
+  }
+  return String(e);
+}
 /**
  * withTimeout - 为异步操作添加超时保护
  *
@@ -651,24 +666,24 @@ export function useSgLogin(options?: { onStep?: (step: string) => void }) {
       }
       catch (e) {
         uni.showToast({
-          title: e || "转换实际state失败",
+          title: extractErrorMsg(e) || "转换实际state失败",
           icon: "none",
         });
-        throw e
+        throw new Error(`转换实际state失败: ${extractErrorMsg(e)}`)
       }
     }
     catch (e) {
       // 最外层异常捕获
-      const errorMessage = e instanceof Error ? e.message : String(e);
       uni.showToast({
-        title: errorMessage || "获取state失败",
+        title: extractErrorMsg(e) || "获取state失败",
         icon: "none",
       });
-      throw new Error(`获取state失败: ${errorMessage}`)
+      throw new Error(`获取state失败: ${extractErrorMsg(e)}`)
     }
   }
 
   return {
+    extractErrorMsg,
     sgLogin,
     getStoreToken,
     handleAfterLogin,

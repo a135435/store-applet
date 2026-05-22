@@ -62,10 +62,11 @@ import { isObject,isString,isEmpty } from "@/utils/isUtils";
 import { randomSleep } from "@/utils/S/commonUtils";
 import { useSgLogin, LoginStep } from "@/hooks/S/useSgLogin";
 import { DPScene } from "@/services/api/S/dp";
-const { sgLogin,  getStoreToken, handleAfterLogin, isShowCourseDetailRef} = useSgLogin({
+const { sgLogin,  getStoreToken, handleAfterLogin, isShowCourseDetailRef,extractErrorMsg} = useSgLogin({
   onStep: (step: string) => { errorInfoRef.value = step; }
 });
 const errorInfoRef = ref<string | null>(LoginStep.INIT);
+
 // 社群用户信息
 const userStore = useUserStoreWithoutSetup()
 // 商城用户信息
@@ -115,8 +116,7 @@ onLoad(async (options) => {
             // 3. getActualState 接口报错（sg_ 格式）
             // 4. getOfficialState 接口报错或返回非对象
             // 5. getMallUserInfo 接口报错且非 token 过期
-            // 6. 商城 token 获取失败
-            errorInfoRef.value = `${e}`;
+            errorInfoRef.value = extractErrorMsg(e);
             isShowCourseDetailRef.value = false;
         }
         // sgLogin 失败 → 显示错误信息和"重新进入小程序"按钮
@@ -138,8 +138,7 @@ onLoad(async (options) => {
             // 同 state 分支，sgLogin 成功不 return
         }
         catch(e){
-            // 同 state 分支的错误原因
-            errorInfoRef.value = `${e}`;
+            errorInfoRef.value = extractErrorMsg(e);
             isShowCourseDetailRef.value = false;
         }
         if (!isShowCourseDetailRef.value){
@@ -270,7 +269,7 @@ onLoad(async (options) => {
               catch(e){
                 // sgLogin 或 handleAfterLogin 也失败 → 显示错误
                 // 可能原因：miniProgramState 无效、网络错误等
-                errorInfoRef.value = `${e}`;
+                errorInfoRef.value = extractErrorMsg(e);
               }
             }
         }
@@ -374,12 +373,12 @@ onLoad(async (options) => {
                 // 3. handleAfterLogin 内部跳转失败
                 codeStorage.remove()
                 uni.showToast({
-                    title: `err:${e}`,
+                    title: `err: ${extractErrorMsg(e)}`,
                     icon: "none",
                 });
                 console.log(e, "登录失败");
                 // changeOpenLoginDialogShow(false)
-                errorInfoRef.value = `登录异常，请刷新小程序重试:${e}`;
+                errorInfoRef.value = `登录异常，请刷新小程序重试: ${extractErrorMsg(e)}`;
                 // navigateTo({
                 //     url: RouteName.Home,
                 // });
@@ -426,7 +425,7 @@ onLoad(async (options) => {
                 // 1. miniProgramState 无效或为空
                 // 2. getMallUserInfo 接口报错
                 // 3. 未知场景类型
-                errorInfoRef.value = `${e}`;
+                errorInfoRef.value = extractErrorMsg(e);
               }
             }
         }
@@ -474,7 +473,7 @@ onLoad(async (options) => {
     }
     } catch (e) {
       console.error('onLoad 未捕获异常:', e);
-      errorInfoRef.value = `加载异常: ${e}`;
+      errorInfoRef.value = `加载异常: ${extractErrorMsg(e)}`;
     }
 })
 
