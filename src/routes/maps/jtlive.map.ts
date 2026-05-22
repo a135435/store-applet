@@ -1,3 +1,9 @@
+/*
+ * @Date: 2026-04-07 16:29:05
+ * @Author: yuancheng
+ * @LastEditors: yuancheng
+ * @LastEditTime: 2026-05-22 16:31:00
+ */
 import { RouteName } from "../enums/routeNameEnum"
 
 export const JTLive = {
@@ -13,6 +19,7 @@ export const JTLive = {
     style: {
       navigationStyle: "custom" as const,
       navigationBarTitleText: "直播间",
+      navigationBarTextStyle: "white",
       enablePullDownRefresh: false,
       backgroundColor: "#000000",
       // 微信小程序独有配置
