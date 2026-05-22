@@ -1,7 +1,7 @@
 
 import { createCacheStorage } from "@/utils/cache/storage";
 import { CacheConfig } from "@/utils/S/cache/config";
-import { navigateTo, switchTab , reLaunch} from "@/routes/utils/navigateUtils";
+import { navigateTo, switchTab , reLaunch, redirectTo } from "@/routes/utils/navigateUtils";
 import { RouteName } from "@/routes/enums/routeNameEnum";
 import {
   getActualState,
@@ -196,7 +196,7 @@ export function useSgLogin(options?: { onStep?: (step: string) => void }) {
             const result = await withTimeout(getIsOpenMallAuth(), 10000, '检查商城授权超时');
             if((result.value === 'true' )){
               isShowCourseDetailRef.value = false
-              await navigateTo({
+              await redirectTo({
                 url: RouteName.SWebView,
                 props: {
                   isUserMsg: 1,
@@ -278,7 +278,7 @@ export function useSgLogin(options?: { onStep?: (step: string) => void }) {
           // 特殊处理：如果头像仍是默认头像且开启了商城授权 → 跳转补充信息页面
           if((result.value === 'true' && !isMessage && resp.img == defaultAvatarImg)){
             isShowCourseDetailRef.value = false
-            await navigateTo({
+            await redirectTo({
               url: RouteName.SWebView,
               props: {
                 isUserMsg: 1,
