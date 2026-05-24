@@ -591,7 +591,7 @@ export class WatchReporter {
       shareId: courseDetail.shareId,
       wxappEntityId,
       createBy,
-      groupMgrId: courseDetail.groupMgrId || createBy,
+      groupMgrId: courseDetail.groupMgrId || String(this.userStore.userInfo?.groupMgrId || ''),
       dealerId: courseDetail.dealerId,
       videoPlayStartTime: reportStartTime,
       videoPlayEndTime: reportEndTime,
