@@ -17,7 +17,7 @@ import { getRandomValByRange } from "@/utils/S/commonUtils";
 import { encode as base64Encode } from 'js-base64'
 import { completeUserInfoV2 } from "@/services/api/S";
 import { useSgLogin } from "@/hooks/S/useSgLogin";
-const { handleAfterLogin, isShowCourseDetailRef} = useSgLogin();
+const { handleAfterLogin, isShowCourseDetailRef, isSupplementaryUserFlow, resetSupplementaryUserFlow } = useSgLogin();
 let srcRef = ref('')
 const userStore = useUserStoreWithoutSetup()
 const userColumn = ref('')
@@ -30,7 +30,7 @@ async function handleMessage(e) {
     if (data.type === 'login') {
       const codeStorage = createCacheStorage(CacheConfig.Code)
       codeStorage.set(data.code)
-        if(isUserMsg.value == 1){
+        if(isUserMsg.value == 1 || isSupplementaryUserFlow.value){
         // console.log('通过code请求更新数据');
         try {
           // console.log(userStore.officialState.appId,data.code,userStore.token);
@@ -45,6 +45,7 @@ async function handleMessage(e) {
           });
           console.log('更新信息成功',res);
           isShowCourseDetailRef.value = true
+          resetSupplementaryUserFlow()
           await handleAfterLogin()
           return
         } catch (error) {
@@ -57,6 +58,7 @@ async function handleMessage(e) {
           throw new Error(`接口 [completeUserInfoV2] 异常: ${JSON.stringify(error)}`)
         }finally{
           isShowCourseDetailRef.value = true
+          resetSupplementaryUserFlow()
         }
       }
       redirectTo({

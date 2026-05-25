@@ -23,6 +23,20 @@ import { afterLogin } from "@/utils/S/accountUtils";
 import { isWebCourseState } from "@/utils/JTLive/state";
 import { ref } from "vue";
 
+/**
+ * 模块级标记：标识当前是"补充用户信息"流程跳转到 WebView
+ * 
+ * 背景：navigateTo 的 props 在极个别客户端上会丢失，导致 WebView 误判流程。
+ * 使用模块级 ref 作为可靠的后备判断。
+ */
+const isSupplementaryUserFlow = ref(false)
+
+/**
+ * 重置补充信息流程标记（授权完成/失败后清理）
+ */
+function resetSupplementaryUserFlow() {
+  isSupplementaryUserFlow.value = false
+}
 
 /**
  * 登录步骤枚举 - 用于实时播报当前执行步骤
@@ -252,6 +266,7 @@ export function useSgLogin(options?: { onStep?: (step: string) => void }) {
             const result = await withTimeout(getIsOpenMallAuth(), 10000, '检查商城授权超时');
             if((result.value === 'true' )){
               isShowCourseDetailRef.value = false
+              isSupplementaryUserFlow.value = true
               await navigateTo({
                 url: RouteName.SWebView,
                 props: {
@@ -334,6 +349,7 @@ export function useSgLogin(options?: { onStep?: (step: string) => void }) {
           // 特殊处理：如果头像仍是默认头像且开启了商城授权 → 跳转补充信息页面
           if((result.value === 'true' && !isMessage && resp.img == defaultAvatarImg)){
             isShowCourseDetailRef.value = false
+            isSupplementaryUserFlow.value = true
             await navigateTo({
               url: RouteName.SWebView,
               props: {
@@ -550,6 +566,7 @@ export function useSgLogin(options?: { onStep?: (step: string) => void }) {
       if (_loginCode === H5_LOGIN && !isH5Login.value){
         isShowCourseDetailRef.value = false
         isH5Login.value = true
+        isSupplementaryUserFlow.value = true
         navigateTo({
           url: RouteName.SWebView,
           props: {
@@ -728,6 +745,8 @@ export function useSgLogin(options?: { onStep?: (step: string) => void }) {
     sgLogin,
     getStoreToken,
     handleAfterLogin,
-    isShowCourseDetailRef
+    isShowCourseDetailRef,
+    isSupplementaryUserFlow,
+    resetSupplementaryUserFlow
   }
 }
