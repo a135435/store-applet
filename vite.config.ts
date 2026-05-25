@@ -36,6 +36,11 @@ export default defineConfig(({ mode }) => {
   ];
 
   return {
+    define: {
+      "import.meta.env.VITE_BUILD_DATE": JSON.stringify(
+        new Date().toISOString().slice(0, 10).replace(/-/g, ".")
+      ),
+    },
     envDir: "./env", // 自定义 env 目录
     plugins,
     css: {
