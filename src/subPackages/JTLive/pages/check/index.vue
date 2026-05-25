@@ -43,6 +43,7 @@ const {
   sgLogin,
   isShowCourseDetailRef,
   errorInfoRef,
+  extractErrorMsg
 } = useJTLiveLogin()
 
 const userStore = useUserStoreWithoutSetup()
@@ -234,11 +235,11 @@ async function redirectToTarget(options: any) {
 // ---------------------------------------------------------------------------
 
 function handleError(error: unknown) {
-  const message = error instanceof Error ? error.message : String(error)
+  const message = extractErrorMsg(error)
   console.error("[JTLiveCheck] 错误:", message)
 
-  errorInfoRef.value = message
-  uni.showToast({ title: message, icon: "none", duration: 3000 })
+  errorInfoRef.value = `"[JTLiveCheck] 错误: ${message}`
+  uni.showToast({ title: errorInfoRef.value, icon: "none", duration: 3000 })
 }
 </script>
 

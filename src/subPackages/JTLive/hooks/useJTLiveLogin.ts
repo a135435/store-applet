@@ -520,6 +520,63 @@ export function useJTLiveLogin() {
     await ensureMallToken()
   }
 
+  /**
+   * 安全提取错误信息：确保任何类型都能转为可读字符串，绝不显示 [object Object]
+   */
+  function extractErrorMsg(e: any): string {
+    if (e == null) return '未知错误';
+    const t = typeof e;
+    if (t === 'string') return e || '空字符串';
+    if (t !== 'object') return String(e);
+    // eslint-disable-next-line no-instanceof/no-instanceof
+    if (e instanceof Error) return e.message || '未知异常（空 Error）';
+
+    try {
+      // 按优先级提取常见字段：覆盖 Alova/axios/微信小程序
+      for (const [obj, keys] of <Array<[any, string[]]>>[
+        [e, ['message', 'msg', 'errorMessage', 'errorMsg', 'errMsg', 'reason', 'detail']],
+        [(e as any).error, ['message', 'msg']],
+        [(e as any).data, ['message', 'msg', 'errorMsg', 'errMsg']],
+        [(e as any).body, ['message', 'msg', 'error']],
+        [(e as any).response?.data, ['message', 'msg', 'errorMsg', 'errMsg']],
+        [(e as any).response, ['statusText']],
+      ]) {
+        if (obj && typeof obj === 'object') {
+          for (const key of keys) {
+            const v = obj[key];
+            if (v != null && (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean')) return String(v);
+          }
+        }
+      }
+      // 提取 code/status 辅助信息
+      const codes: string[] = [];
+      for (const k of ['code', 'statusCode', 'status', 'errno']) { // eslint-disable-line
+        if ((e as any)[k] !== undefined) codes.push(`${k}:${(e as any)[k]}`);
+      }
+      // 安全序列化（处理循环引用/Symbol/Error）
+      let json = '';
+      try {
+        json = JSON.stringify(e, (_, v) => {
+          if (typeof v === 'function') return '[Fn]';
+          if (v instanceof Error) return v.message || '[Error]';
+          return v;
+        }).slice(0, 300);
+      } catch { /* ignore */ }
+      if (json && json !== '{}') return codes.length ? `${codes.join(', ')} | ${json}` : json;
+      if (codes.length) return codes.join(', ');
+      // 遍历前 3 个属性兜底
+      const props = Object.entries(e).filter(([, v]) => v != null && typeof v !== 'function').slice(0, 3);
+      if (props.length) return props.map(([k, v]) => `${k}:${typeof v === 'object' ? '[Obj]' : v}`).join(' ');
+    } catch { /* Proxy 等极端情况 */ }
+
+    // 终极过滤
+    try {
+      const fb = String(e);
+      if (!fb.startsWith('[object ') && fb) return fb;
+    } catch { /* ignore */ }
+    return '未知异常';
+  }
+
   return {
     // 新接口（推荐）
     resolveShortLinkState,
@@ -533,5 +590,6 @@ export function useJTLiveLogin() {
     // 状态
     isShowCourseDetailRef,
     errorInfoRef,
+    extractErrorMsg
   }
 }
