@@ -525,24 +525,7 @@ export function useSgLogin(options?: { onStep?: (step: string) => void }) {
       }
   }
   
-  const H5_LOGIN = "isH5Login"
-  const isH5Login = ref(false)
   const delay = (ms: number) => new Promise(r => setTimeout(r, ms));
-  async function getLoginCodeWithRetry(maxRetries = 2): Promise<string> {
-    for (let i = 1; i <= maxRetries; i++) {
-      try {
-        return await getLoginCode();
-      } catch (error) {
-        console.log(`getLoginCode 第${i}次调用失败`, error)
-        if (i < maxRetries) {
-          await delay(1000);
-        } else {
-          await delay(1000);
-          return H5_LOGIN
-        }
-      }
-    }
-  }
 
   /**
    * getStoreToken - 获取商城 token
@@ -558,24 +541,11 @@ export function useSgLogin(options?: { onStep?: (step: string) => void }) {
    * 
    * 注意：此函数会更新 storeUserInfo 中的 userInfo、unionId、token
    */
-  async function getStoreToken() {
+  async function getStoreToken(retryCount = 0) {
     try {
       step(LoginStep.WX_LOGIN_CODE)
       // wx.login() 在某些 iOS 场景下可能不返回，增加 15s 超时保护
-      const _loginCode = await withTimeout(getLoginCodeWithRetry(), 10000, '获取微信登录码超时');
-      if (_loginCode === H5_LOGIN && !isH5Login.value){
-        isShowCourseDetailRef.value = false
-        isH5Login.value = true
-        isSupplementaryUserFlow.value = true
-        navigateTo({
-          url: RouteName.SWebView,
-          props: {
-            isUserMsg: 1,
-          }
-        });
-        step(LoginStep.WX_LOGIN_OFFICIAL) 
-        return
-      }
+      const _loginCode = await withTimeout(getLoginCode(), 10000, '获取微信登录码超时');
       step(LoginStep.MALL_LOGIN)
       // accountLogin 接口挂起保护，10s 超时
       const userInfo: any = await withTimeout(accountLogin({
@@ -586,7 +556,34 @@ export function useSgLogin(options?: { onStep?: (step: string) => void }) {
       storeUserInfo.setUnionId(userInfo.encryptUnionId)
       storeUserInfo.setToken(userInfo.token)
     } catch (error) {
-      throw (`获取商城token失败: ${JSON.stringify(error)}`)
+      const errorMsg = extractErrorMsg(error)
+      // 只处理异常（ERR_CERT_AUTHORITY_INVALID），其他错误照常抛出 
+      // 微信小程序登录登录出错 重试一次
+      if (errorMsg.includes('ERR_CERT_AUTHORITY_INVALID') || errorMsg.includes('微信小程序登录登录出错')){
+        // 首次遇到 → 重试一次
+        if (retryCount < 1) {
+          await delay(1000)
+          return getStoreToken(retryCount + 1)
+        }
+        // 只有ERR_CERT_AUTHORITY_INVALID 才进入授权，其余是第二次任何正常抛异常
+        if(errorMsg.includes('ERR_CERT_AUTHORITY_INVALID')){
+          // 重试后仍失败 → 跳转公众号授权页面
+          isShowCourseDetailRef.value = false
+          isSupplementaryUserFlow.value = true
+          navigateTo({
+            url: RouteName.SWebView,
+            props: {
+              isUserMsg: 1,
+            }
+          });
+          step(LoginStep.WX_LOGIN_OFFICIAL)
+          return
+        }else{
+          throw (`获取商城token失败: ${errorMsg}`)
+        }
+      }
+      //正常抛出
+      throw (`获取商城token失败: ${errorMsg}`)
     }
   }
   
