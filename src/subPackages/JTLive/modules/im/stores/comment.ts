@@ -12,7 +12,7 @@
  * @features
  * - 消息列表：shallowRef 优化响应式性能
  * - 批量更新：定时器批量合并更新策略
- * - 智能限流：优先级分组（主播 > 管理员 > 普通用户）
+ * - 智能限流：优先级分组（主播 > 管理员 > 本人 > 普通用户 > 签到包含 > 签到精确）
  * - 热度去重：相同内容消息去重并记录热度
  * - 智能丢弃：缓冲区溢出时智能保留重要消息
  * - 禁言管理：全员禁言、个人禁言、禁言用户集合
@@ -259,7 +259,9 @@ export const useCommentStore = defineStore('livecore-comment', () => {
     streamer: Comment[] // 主播 level=0
     admin: Comment[] // 管理员 level=2
     own: Comment[] // 本人发送的消息 isOwn=true
-    normal: Comment[] // 普通用户 level=1
+    normal: Comment[] // 普通用户 level=1（与签到无关）
+    checkinFuzzy: Comment[] // 包含"签到"但不完全是"签到"（次优先丢弃）
+    checkinExact: Comment[] // 内容恰好为"签到"（最先丢弃）
   }
 
   /**
@@ -270,17 +272,30 @@ export const useCommentStore = defineStore('livecore-comment', () => {
    * - 主播消息（level=0）：100% 保留
    * - 管理员消息（level=2）：100% 保留
    * - 本人消息（isOwn=true）：100% 保留
-   * - 普通用户消息（level=1）：可限流
+   * - 普通用户消息（level=1，与签到无关）：可限流
+   * - 签到模糊匹配（包含"签到"但不完全是）：次优先丢弃
+   * - 签到精确匹配（内容恰好为"签到"）：最先丢弃
    *
    * @param messages - 待分组的消息列表
    * @returns 分组后的消息对象
    */
+  /** 签到内容匹配 */
+  const CHECKIN_KEYWORD = '签到'
+  function isCheckinExact(content: string): boolean {
+    return (content || '').trim() === CHECKIN_KEYWORD
+  }
+  function isCheckinFuzzy(content: string): boolean {
+    return !isCheckinExact(content) && (content || '').includes(CHECKIN_KEYWORD)
+  }
+
   function groupByPriority(messages: Comment[]): PriorityGroups {
     const priority: PriorityGroups = {
       streamer: [],
       admin: [],
       own: [],
       normal: [],
+      checkinFuzzy: [],
+      checkinExact: [],
     }
 
     for (const msg of messages) {
@@ -294,6 +309,12 @@ export const useCommentStore = defineStore('livecore-comment', () => {
         }
         else if (level === 2) {
           priority.admin.push(msg)
+        }
+        else if (isCheckinExact(msg.comment)) {
+          priority.checkinExact.push(msg)
+        }
+        else if (isCheckinFuzzy(msg.comment)) {
+          priority.checkinFuzzy.push(msg)
         }
         else {
           priority.normal.push(msg)
@@ -397,7 +418,7 @@ export const useCommentStore = defineStore('livecore-comment', () => {
    *
    * @description
    * 所有场景统一控制在 TARGET_PER_BATCH 条/批
-   * - 优先级：主播 > 管理员 > 本人 > 普通用户
+   * - 优先级：主播 > 管理员 > 本人 > 普通用户 > 签到(包含) > 签到(精确)
    * - 目标：每秒显示 TARGET_PER_SECOND 条（默认2条）
    *
    * v5.0.3 修复：更正 level 字段定义
@@ -415,26 +436,41 @@ export const useCommentStore = defineStore('livecore-comment', () => {
       return messages
 
     const targetPerBatch = THROTTLE_TARGET_PER_BATCH.value
-    // ✅ v5.3.0 优化：使用公共分组函数
     const priority = groupByPriority(messages)
-
 
     // 优先保留主播、管理员和本人消息
     const result = [
-      ...priority.streamer, // 全部保留主播消息
-      ...priority.admin, // 全部保留管理员消息
-      ...priority.own, // 全部保留本人消息
+      ...priority.streamer,
+      ...priority.admin,
+      ...priority.own,
     ]
 
-    // ✅ v5.2.0 优化：普通用户消息去重 + 按热度截取
-    // - 相同内容只保留第一条（保持时间顺序）
-    // - 按热度（重复次数）优先截取，热度相同随机
+    // 普通用户消息（非签到）去重 + 按热度截取
     const dedupedNormal = dedupeWithHeat(priority.normal)
     const normalKeepCount = dedupedNormal.length > 0
       ? Math.max(1, targetPerBatch - result.length)
       : 0
     const slicedNormal = sliceByHeat(dedupedNormal, normalKeepCount)
     result.push(...slicedNormal)
+
+    // 签到模糊匹配（包含"签到"）：有剩余配额时保留，次优先丢弃
+    if (priority.checkinFuzzy.length > 0) {
+      const remaining = targetPerBatch - result.length
+      if (remaining > 0) {
+        const deduped = dedupeWithHeat(priority.checkinFuzzy)
+        result.push(...sliceByHeat(deduped, remaining))
+      }
+    }
+
+    // 签到精确匹配（恰好"签到"）：有剩余配额时保留，最先丢弃
+    if (priority.checkinExact.length > 0) {
+      const remaining = targetPerBatch - result.length
+      if (remaining > 0) {
+        const deduped = dedupeWithHeat(priority.checkinExact)
+        result.push(...sliceByHeat(deduped, remaining))
+      }
+    }
+
     return result
   }
 
@@ -446,6 +482,8 @@ export const useCommentStore = defineStore('livecore-comment', () => {
    * - 主播消息（level=0）：100%保留 ✅
    * - 管理员消息（level=2）：100%保留 ✅
    * - 普通用户消息（level=1）：按比例保留（使用 Fisher-Yates 洗牌算法公平采样）✅
+   * - 签到消息（包含"签到"）：次优先丢弃 ✅
+   * - 签到消息（恰好"签到"）：最先丢弃 ✅
    *
    * v5.0.0 优化：使用 Fisher-Yates 洗牌算法替代硬截断
    * - 确保公平性：普通用户消息被保留的概率相等
@@ -464,22 +502,38 @@ export const useCommentStore = defineStore('livecore-comment', () => {
     if (messages.length <= maxSize)
       return messages
 
-    // ✅ v5.3.0 优化：使用公共分组函数
     const priority = groupByPriority(messages)
 
-    // 计算普通用户可保留数量
+    // 计算普通用户可保留数量（不含签到）
     const keepNormalCount = Math.max(0, maxSize - priority.streamer.length - priority.admin.length - priority.own.length)
 
-    // ✅ v5.2.0 优化：去重 + 按热度截取
     const dedupedNormal = dedupeWithHeat(priority.normal)
     const slicedNormal = sliceByHeat(dedupedNormal, keepNormalCount)
 
     const result = [
-      ...priority.streamer, // 全部保留主播消息
-      ...priority.admin, // 全部保留管理员消息
-      ...priority.own, // 全部保留本人消息
-      ...slicedNormal, // 保留热度最高的普通用户消息
+      ...priority.streamer,
+      ...priority.admin,
+      ...priority.own,
+      ...slicedNormal,
     ]
+
+    // 签到模糊匹配（包含"签到"）：有剩余空间时保留，次优先丢弃
+    if (priority.checkinFuzzy.length > 0) {
+      const remaining = maxSize - result.length
+      if (remaining > 0) {
+        const deduped = dedupeWithHeat(priority.checkinFuzzy)
+        result.push(...sliceByHeat(deduped, remaining))
+      }
+    }
+
+    // 签到精确匹配（恰好"签到"）：有剩余空间时保留，最先丢弃
+    if (priority.checkinExact.length > 0) {
+      const remaining = maxSize - result.length
+      if (remaining > 0) {
+        const deduped = dedupeWithHeat(priority.checkinExact)
+        result.push(...sliceByHeat(deduped, remaining))
+      }
+    }
 
     console.warn('[CommentStore] 缓冲区溢出，智能丢弃:', {
       原始数量: messages.length,
@@ -490,6 +544,8 @@ export const useCommentStore = defineStore('livecore-comment', () => {
       管理员消息: priority.admin.length,
       本人消息: priority.own.length,
       普通用户消息: priority.normal.length,
+      签到包含: priority.checkinFuzzy.length,
+      签到精确: priority.checkinExact.length,
       实际保留普通用户: keepNormalCount,
     })
 
