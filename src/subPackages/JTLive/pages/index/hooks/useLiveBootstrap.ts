@@ -224,6 +224,7 @@ const initRoomConfig: JTLiveRoomConfig = {
 
 const initCourseDetail: JTLiveCourseDetail = {
   id: '',
+  courseId: '',
   title: '',
   shareName: '课程介绍',
   img: '',
@@ -248,6 +249,8 @@ const initCourseDetail: JTLiveCourseDetail = {
   playType: 1,
   playStartTime: '',
   playEndTime: '',
+  liveStreamingStart: '',
+  liveStreamingEnd: '',
   duration: 0,
   answerCount: -1,
   watchSec: 0,
@@ -735,6 +738,7 @@ export function useLiveBootstrap() {
     });
 
     liveCourseDetailReactive.id = toSafeString(resp.courseId || resp.id || courseId);
+    liveCourseDetailReactive.courseId = liveCourseDetailReactive.id;
     // 公共字段映射（课程详情 + 房间配置）
     applyCourseDetailFromResp(resp);
     // 初始化阶段独有的字段（status / mediaSrc / playType 不走公共映射）
@@ -828,8 +832,8 @@ export function useLiveBootstrap() {
       forcePlayback?: { playbackUrl: string };
     }
   ) {
-    const playStartTime = resp.playType === 0 ? resp.playStartTime : resp.liveStreamingStart;
-    const playEndTime = resp.playType === 0 ? resp.playEndTime : resp.liveStreamingEnd;
+    const playStartTime = resp.playStartTime;
+    const playEndTime = resp.playEndTime;
 
     // 课程基本信息
     liveCourseDetailReactive.title = toSafeString(resp.title);
@@ -847,6 +851,8 @@ export function useLiveBootstrap() {
     liveCourseDetailReactive.productShowTime = Number(resp.productShowTime || 5);
     liveCourseDetailReactive.playStartTime = toSafeString(playStartTime);
     liveCourseDetailReactive.playEndTime = toSafeString(playEndTime);
+    liveCourseDetailReactive.liveStreamingStart = toSafeString(resp.liveStreamingStart);
+    liveCourseDetailReactive.liveStreamingEnd = toSafeString(resp.liveStreamingEnd);
     // 时长/答题次数等关键字段：仅在后端返回有效值时覆盖，防止回放接口数据缺失清空原有值
     const newDuration = Number(resp.seconds || 0);
     if (newDuration > 0) {

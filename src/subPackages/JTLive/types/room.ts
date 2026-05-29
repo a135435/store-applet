@@ -90,6 +90,8 @@ export interface JTLiveManagementInfo {
  */
 export interface JTLiveCourseDetail {
   id: string;
+  /** 上报用课程 ID，独立于 id，避免被重置 */
+  courseId: string;
   title: string;
   shareName: string;
   img: string;
@@ -114,6 +116,10 @@ export interface JTLiveCourseDetail {
   playType: 0 | 1;
   playStartTime: string;
   playEndTime: string;
+  /** 直播实际开始时间（仅直播课程 playType=1） */
+  liveStreamingStart: string;
+  /** 直播实际结束时间（仅直播课程 playType=1） */
+  liveStreamingEnd: string;
   duration: number;
   answerCount: number;
   watchSec: number;

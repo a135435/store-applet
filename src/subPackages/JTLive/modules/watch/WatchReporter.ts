@@ -598,7 +598,7 @@ export class WatchReporter {
     const createBy = String(this.userStore.userInfo?.id || '');
 
     const params: NewVideoProcessParams = {
-      courseId: courseDetail.id,
+      courseId: courseDetail.courseId || courseDetail.id,
       playFlag,
       shareId: courseDetail.shareId,
       wxappEntityId,
@@ -622,8 +622,8 @@ export class WatchReporter {
     // 直播课程补充参数
     if (courseDetail.playType === 1) {
       params.completionSeconds = courseDetail.completionTime;
-      params.liveStreamingStart = courseDetail.playStartTime;
-      params.liveStreamingEnd = courseDetail.playEndTime;
+      params.liveStreamingStart = courseDetail.liveStreamingStart;
+      params.liveStreamingEnd = courseDetail.liveStreamingEnd;
     }
 
     return params;
