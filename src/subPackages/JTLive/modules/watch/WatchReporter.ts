@@ -141,6 +141,9 @@ export class WatchReporter {
       VideoProcessPlayFlagEnum.init
     );
 
+    // 3.5 参数校验
+    if (!this.validateReportParams(params)) return;
+
     // 4. 执行上报
     this.isReporting = true;
 
@@ -224,6 +227,9 @@ export class WatchReporter {
       effectiveWatchSeconds,
       VideoProcessPlayFlagEnum.ongoing
     );
+
+    // 6.5 参数校验
+    if (!this.validateReportParams(params)) return;
 
     // 7. 执行上报
     this.isReporting = true;
@@ -342,8 +348,11 @@ export class WatchReporter {
       roomConfig,
       effectiveWatchSeconds,
       effectiveWatchSeconds,
-      VideoProcessPlayFlagEnum.finished
+      VideoProcessPlayFlagEnum.ongoing
     );
+
+    // 4.5 参数校验
+    if (!this.validateReportParams(params)) return;
 
     // 5. 执行上报
     this.isReporting = true;
@@ -442,6 +451,9 @@ export class WatchReporter {
       effectiveWatchSeconds,
       VideoProcessPlayFlagEnum.ongoing
     );
+
+    // 4.6 参数校验
+    if (!this.validateReportParams(params)) return;
 
     // 小程序后台/被系统回收时，网络请求可能被中断。
     // 开关开启时：先把本次强制上报参数写入本地队列，成功后再移除；
@@ -615,6 +627,65 @@ export class WatchReporter {
     }
 
     return params;
+  }
+
+  // ============================================
+  // 参数校验
+  // ============================================
+
+  /**
+   * 校验上报参数的关键 ID 字段
+   *
+   * @description
+   * 通用必填字段（courseId/createBy/dealerId/videoId/shareId）为空时跳过请求。
+   * 直播场景（courseType=1）额外校验 liveStreamingStart/liveStreamingEnd。
+   *
+   * @returns 校验通过返回 true，否则 false
+   */
+  private validateReportParams(params: NewVideoProcessParams): boolean {
+    const requiredFields: Array<{ key: keyof NewVideoProcessParams; label: string }> = [
+      { key: 'courseId', label: '课程ID' },
+      { key: 'createBy', label: '用户ID' },
+      { key: 'dealerId', label: '经销商ID' },
+      { key: 'videoId', label: '视频ID' },
+      { key: 'shareId', label: '分享ID' },
+    ]
+
+    for (const { key, label } of requiredFields) {
+      const value = params[key]
+      if (value === undefined || value === null || value === '') {
+        console.warn('[WatchReporter] 上报参数校验失败，跳过请求:', {
+          field: key,
+          label,
+          value,
+          courseId: params.courseId,
+          playFlag: params.playFlag,
+        })
+        return false
+      }
+    }
+
+    // 直播场景额外校验
+    if (params.courseType === 1) {
+      const liveRequired: Array<{ key: keyof NewVideoProcessParams; label: string }> = [
+        { key: 'liveStreamingStart', label: '直播开始时间' },
+        { key: 'liveStreamingEnd', label: '直播结束时间' },
+      ]
+      for (const { key, label } of liveRequired) {
+        const value = params[key]
+        if (value === undefined || value === null || value === '') {
+          console.warn('[WatchReporter] 直播上报参数校验失败，跳过请求:', {
+            field: key,
+            label,
+            value,
+            courseId: params.courseId,
+          })
+          return false
+        }
+      }
+    }
+
+    return true
   }
 
   // ============================================

@@ -91,6 +91,31 @@ export async function drainPendingWatchReportQueue(): Promise<void> {
   try {
     for (const item of queue) {
       try {
+        // 关键字段校验：任一为空则跳过本条，移出队列
+        const p = item.params
+        if (!p.courseId || !p.createBy || !p.dealerId || !p.videoId || !p.shareId) {
+          console.warn('[WatchReportRetryQueue] 参数校验失败，丢弃本条:', {
+            id: item.id,
+            courseId: p.courseId,
+            createBy: p.createBy,
+            dealerId: p.dealerId,
+            videoId: p.videoId,
+            shareId: p.shareId,
+          })
+          removePendingWatchReport(item.id)
+          continue
+        }
+        // 直播场景额外校验
+        if (p.courseType === 1 && (!p.liveStreamingStart || !p.liveStreamingEnd)) {
+          console.warn('[WatchReportRetryQueue] 直播参数校验失败，丢弃本条:', {
+            id: item.id,
+            liveStreamingStart: p.liveStreamingStart,
+            liveStreamingEnd: p.liveStreamingEnd,
+          })
+          removePendingWatchReport(item.id)
+          continue
+        }
+
         await postVideoProcess(item.params)
         removePendingWatchReport(item.id)
         console.info('[WatchReportRetryQueue] 待补偿观看埋点上报成功:', {

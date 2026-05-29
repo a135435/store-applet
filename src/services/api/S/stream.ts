@@ -478,7 +478,7 @@ export function answerQuestions(params: AnswerQuestionsParams) {
 export const enum VideoProcessPlayFlagEnum {
     //初始播放
     init = 0,
-    // 完整播放
+    /** @deprecated V3 接口不再使用，请使用 ongoing */
     finished = 1,
     //视频时长类型
     ongoing = 2,
@@ -495,7 +495,7 @@ export interface VideoProcessParams {
 }
 export interface NewVideoProcessParams {
     courseId: string,
-    playFlag: 0 | 1 | 2,
+    playFlag: 0 | 2,
     shareId: string,
     wxappEntityId: string,
     createBy: string,
