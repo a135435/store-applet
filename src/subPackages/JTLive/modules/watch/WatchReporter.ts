@@ -306,18 +306,22 @@ export class WatchReporter {
   // ============================================
 
   /**
-   * 幂等最终上报
+   * 幂等最终处理
    *
    * @description
-   * 课程结束或离房时调用，上报累计有效观看时间。
+   * 课程结束或离房时调用，只标记会话已结束，不再发起观看时长接口请求。
+   *
+   * 观看时长接口的 durationTime 语义是区间增量，终态前的
+   * forceReportProgress() 已负责补齐最后一段增量。这里如果再用累计有效观看秒数上报，
+   * 会让后端把已上报区间重复累加一次。
    *
    * 幂等机制：
-   * - finalReported = true 后跳过重复上报
+   * - finalReported = true 后跳过重复处理
    *
-   * @param courseDetail 课程详情
-   * @param roomConfig 房间配置
+   * @param _courseDetail 课程详情（保留签名，兼容调用方）
+   * @param _roomConfig 房间配置（保留签名，兼容调用方）
    */
-  async finalReport(courseDetail: JTLiveCourseDetail, roomConfig: JTLiveRoomConfig): Promise<void> {
+  async finalReport(_courseDetail: JTLiveCourseDetail, _roomConfig: JTLiveRoomConfig): Promise<void> {
     // 1. 幂等检查
     if (this.engine.isFinalReported()) {
       if (this.config.debug) {
@@ -326,53 +330,19 @@ export class WatchReporter {
       return;
     }
 
-    // 2. 检查上报锁
+    // 2. 等待当前区间/强制上报结束，避免在最后一段增量请求未完成前就进入终态。
     if (this.isReporting) {
       if (this.config.debug) {
         console.warn('[WatchReporter] 上报进行中，等待完成');
       }
-      // 等待当前上报完成
       await this.waitForReportComplete();
     }
 
-    // 3. 计算有效观看秒数（累计值，不含暂离）
-    const effectiveWatchSeconds = this.engine.getEffectiveWatchSeconds();
-
-    // 3.5 清空补偿队列（finalReport 上报的是累计总值 effectiveWatchSeconds，
-    // 队列中的增量数据已包含在 Engine 累计值中，此处仅清空防残留）
-    this.failedQueue = [];
-
-    // 4. 组包上报参数
-    const params = this.buildReportParams(
-      courseDetail,
-      roomConfig,
-      effectiveWatchSeconds,
-      effectiveWatchSeconds,
-      VideoProcessPlayFlagEnum.ongoing
-    );
-
-    // 4.5 参数校验
-    if (!this.validateReportParams(params)) return;
-
-    // 5. 执行上报
-    this.isReporting = true;
+    // 3. 不再执行最终时长接口上报，避免 durationTime 使用累计值造成重复统计。
+    this.engine.markFinalReported();
 
     if (this.config.debug) {
-    }
-
-    try {
-      await postVideoProcess(params);
-
-      // 上报成功，标记最终上报完成
-      this.engine.markFinalReported();
-
-      if (this.config.debug) {
-      }
-    } catch (err) {
-      console.error('[WatchReporter] 最终上报失败:', err);
-      throw err;
-    } finally {
-      this.isReporting = false;
+      console.info('[WatchReporter] 最终处理完成：已跳过累计时长上报');
     }
   }
 
