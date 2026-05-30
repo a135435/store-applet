@@ -29,7 +29,7 @@ const MAX_QUEUE_SIZE = 10
  * 1. 该开关只影响补偿队列，不影响正常观看中的 reportInterval 周期上报。
  * 2. 如果后端未做幂等去重，建议灰度验证后再保持开启。
  */
-export const ENABLE_WATCH_REPORT_RETRY_QUEUE = true
+export const ENABLE_WATCH_REPORT_RETRY_QUEUE = false
 
 export function isWatchReportRetryQueueEnabled(): boolean {
   return ENABLE_WATCH_REPORT_RETRY_QUEUE
@@ -50,6 +50,14 @@ function writeQueue(queue: PendingWatchReport[]): void {
     uni.setStorageSync(STORAGE_KEY, queue.slice(-MAX_QUEUE_SIZE))
   } catch (error) {
     console.warn('[WatchReportRetryQueue] 写入队列失败:', error)
+  }
+}
+
+function clearQueue(): void {
+  try {
+    uni.removeStorageSync(STORAGE_KEY)
+  } catch (error) {
+    console.warn('[WatchReportRetryQueue] 清空队列失败:', error)
   }
 }
 
@@ -80,8 +88,11 @@ export function removePendingWatchReport(id: string): void {
 let isDraining = false
 
 export async function drainPendingWatchReportQueue(): Promise<void> {
-  // 开关关闭时不做冷启动/前台恢复补传，避免影响现网正常埋点链路。
-  if (!isWatchReportRetryQueueEnabled()) return
+  // 开关关闭时清理历史残留，避免旧版本写入的 600s 补偿数据在未来重新补传。
+  if (!isWatchReportRetryQueueEnabled()) {
+    clearQueue()
+    return
+  }
   if (isDraining) return
 
   const queue = readQueue()
