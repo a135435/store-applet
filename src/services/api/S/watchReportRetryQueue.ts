@@ -16,6 +16,7 @@ interface PendingWatchReport {
 
 const STORAGE_KEY = 'JTLive:PendingWatchReports'
 const MAX_QUEUE_SIZE = 10
+const MAX_REPORT_AGE_MS = 10 * 60 * 1000
 
 /**
  * 是否启用“观看埋点本地补偿队列”。
@@ -61,6 +62,26 @@ function clearQueue(): void {
   }
 }
 
+function isExpiredReport(item: PendingWatchReport, now = Date.now()): boolean {
+  return typeof item.createdAt !== 'number'
+    || !Number.isFinite(item.createdAt)
+    || now - item.createdAt > MAX_REPORT_AGE_MS
+    || item.createdAt > now + 60 * 1000
+}
+
+function pruneExpiredReports(): PendingWatchReport[] {
+  const now = Date.now()
+  const queue = readQueue()
+  if (!queue.length) return []
+
+  const validQueue = queue.filter((item) => !isExpiredReport(item, now))
+  if (validQueue.length !== queue.length) {
+    writeQueue(validQueue)
+  }
+
+  return validQueue
+}
+
 export function enqueuePendingWatchReport(params: NewVideoProcessParams): string {
   // 开关关闭时不写本地队列，保持原有“直接请求”行为。
   if (!isWatchReportRetryQueueEnabled()) {
@@ -95,7 +116,7 @@ export async function drainPendingWatchReportQueue(): Promise<void> {
   }
   if (isDraining) return
 
-  const queue = readQueue()
+  const queue = pruneExpiredReports()
   if (!queue.length) return
 
   isDraining = true

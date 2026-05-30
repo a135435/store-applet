@@ -78,6 +78,12 @@ export class WatchReporter {
   /** 上报失败补偿队列（存储失败的 durationTime） */
   private failedQueue: number[] = [];
 
+  /** 补偿队列最大累计秒数（防雪球：即使极端情况也不会 inflate 到 600） */
+  private static readonly MAX_FAILED_QUEUE_TOTAL = 120;
+
+  /** 补偿队列最大条目数 */
+  private static readonly MAX_FAILED_QUEUE_LENGTH = 4;
+
   // ============================================
   // 构造函数
   // ============================================
@@ -215,7 +221,7 @@ export class WatchReporter {
     }
 
     // 5. 先计算补偿队列总和（不清空队列，成功后才清空）
-    const queueTotal = this.failedQueue.reduce((sum, d) => sum + d, 0);
+    const queueTotal = this.getCappedQueueTotal();
     const totalDuration = this.clampDuration(clampedDuration + queueTotal);
 
     // 6. 组包上报参数（使用截断后的时长）
@@ -257,8 +263,8 @@ export class WatchReporter {
     } catch (err) {
       console.error('[WatchReporter] 区间上报失败:', err);
 
-      // 失败：将本次 durationTime 存入补偿队列
-      this.failedQueue.push(clampedDuration);
+      // 失败：将本次 durationTime 存入补偿队列（带上限保护）
+      this.pushToFailedQueue(clampedDuration);
 
       // 【关键修复】推进基准值，恢复正常轮询节奏
       // 与成功时逻辑一致：更新 lastReportedEffectiveSeconds
@@ -270,7 +276,7 @@ export class WatchReporter {
 
       console.warn('[WatchReporter] 区间上报失败，已推进基准值等待下次轮询:', {
         current: clampedDuration,
-        queueTotal: this.failedQueue.reduce((sum, d) => sum + d, 0),
+        queueTotal: this.getCappedQueueTotal(),
         queueLength: this.failedQueue.length,
         nextIntervalSeconds: this.config.reportIntervalSeconds
       });
@@ -411,7 +417,7 @@ export class WatchReporter {
     const clampedDuration = this.clampDuration(durationTime);
 
     // 4.5 先计算补偿队列总和（不清空队列，成功后才清空）
-    const queueTotal = this.failedQueue.reduce((sum, d) => sum + d, 0);
+    const queueTotal = this.getCappedQueueTotal();
     const totalDuration = this.clampDuration(clampedDuration + queueTotal);
 
     const params = this.buildReportParams(
@@ -459,8 +465,8 @@ export class WatchReporter {
     } catch (err) {
       console.error('[WatchReporter] 强制上报失败:', err);
 
-      // 失败：将本次 durationTime 存入补偿队列
-      this.failedQueue.push(clampedDuration);
+      // 失败：将本次 durationTime 存入补偿队列（带上限保护）
+      this.pushToFailedQueue(clampedDuration);
 
       // 【关键修复】推进基准值，保持与 reportInterval 一致
       this.engine.data.lastReportedEffectiveSeconds = lastReported + clampedDuration;
@@ -473,6 +479,38 @@ export class WatchReporter {
       throw err;
     } finally {
       this.isReporting = false;
+    }
+  }
+
+  /**
+   * 获取带上限的补偿队列累计秒数
+   *
+   * 防止极端情况下 failedQueue 滚雪球导致 totalDuration 被 inflate 到 600。
+   */
+  private getCappedQueueTotal(): number {
+    const rawTotal = this.failedQueue.reduce((sum, d) => sum + d, 0);
+    if (rawTotal > WatchReporter.MAX_FAILED_QUEUE_TOTAL) {
+      console.warn('[WatchReporter] 补偿队列累计秒数超限，已截断:', {
+        rawTotal,
+        capped: WatchReporter.MAX_FAILED_QUEUE_TOTAL,
+        queueLength: this.failedQueue.length,
+      });
+    }
+    return Math.min(rawTotal, WatchReporter.MAX_FAILED_QUEUE_TOTAL);
+  }
+
+  /**
+   * 向补偿队列推入一条记录（带上限保护）
+   */
+  private pushToFailedQueue(duration: number): void {
+    this.failedQueue.push(duration);
+    if (this.failedQueue.length > WatchReporter.MAX_FAILED_QUEUE_LENGTH) {
+      const dropped = this.failedQueue.length - WatchReporter.MAX_FAILED_QUEUE_LENGTH;
+      this.failedQueue = this.failedQueue.slice(-WatchReporter.MAX_FAILED_QUEUE_LENGTH);
+      console.warn('[WatchReporter] 补偿队列条目超限，已截断:', {
+        dropped,
+        kept: this.failedQueue.length,
+      });
     }
   }
 
@@ -554,7 +592,7 @@ export class WatchReporter {
     roomConfig: JTLiveRoomConfig,
     durationTime: number,
     effectiveWatchSeconds: number,
-    playFlag: VideoProcessPlayFlagEnum
+    playFlag: NewVideoProcessParams['playFlag']
   ): NewVideoProcessParams {
     const { getDateAfterCalibrationFormat } = this.timeCalibration;
 
