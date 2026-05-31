@@ -104,8 +104,11 @@ export function probeSource(options: SourceProbeOptions): Promise<SourceProbeRes
   const startedAt = Date.now();
   const getRemainingTimeout = () => Math.max(1, timeoutMs - (Date.now() - startedAt));
 
+  // HEAD 使用较短超时，避免部分 CDN 对 HEAD 不返回导致耗尽总预算后 GET 无机会执行
+  const headTimeoutMs = Math.min(1000, Math.floor(timeoutMs / 2));
+
   // HEAD → 失败时降级 GET，共用同一个总超时预算
-  return singleProbe(url, 'HEAD', timeoutMs).then((result) => {
+  return singleProbe(url, 'HEAD', headTimeoutMs).then((result) => {
     if (result.ok) return result;
 
     const remainingTimeoutMs = getRemainingTimeout();

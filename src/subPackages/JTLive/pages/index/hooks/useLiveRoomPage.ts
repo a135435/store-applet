@@ -3491,6 +3491,7 @@ export function useLiveRoomPage() {
     if (!isRealDeviceMiniProgramM3u8Live()) return false;
     if (initStatus.value !== 'success') return false;
     if (courseStatus.value !== CourseStatusEnum.success) return false;
+    if (isCourseEnded.value) return false;
     if (!effectivePlaybackUrl.value || !playerStore.initialized) return false;
     if (hasErrorOverlayShown.value || isRefreshingPlayer.value) return false;
     if (playerStore.playState !== PlayerStatus.PLAYING) return false;
