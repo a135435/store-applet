@@ -143,10 +143,10 @@ export class WatchSessionEngine {
    * 设置 sessionId 和 generation，准备开始计时。
    */
   setup(): void {
+    this._data = this.createInitialData()
     this._data.sessionId = generateId()
     this._data.currentGeneration = generateId()
     this._state = WatchSessionState.IDLE
-    this._data.statusConfirmed = false
 
     if (this._config.debug) {
     }

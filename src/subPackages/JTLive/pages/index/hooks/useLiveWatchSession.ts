@@ -782,7 +782,11 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
     if (debug) {
     }
 
-    return orchestrator.onPlayerRetrySuccess();
+    const result = await orchestrator.onPlayerRetrySuccess();
+    if (result.resumed) {
+      void reportInitIfNeeded();
+    }
+    return result;
   }
 
   // ============================================
