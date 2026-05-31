@@ -319,6 +319,7 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
         return { success: true }
       }
 
+      dataLayer.rollbackIssued(key)
       return { success: false, errorMessage: '未知红包类型' }
     } catch (error) {
       dataLayer.rollbackIssued(key)
@@ -369,9 +370,13 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
     )
   }
 
-  /** 自动领取并弹窗 */
-  async function tryClaimAndShow(targetItem?: RewardTrackItem | null) {
-    if (!allowRewardPresentation.value || isClaimInProgress || showRewardPopup.value) return
+  /** 领取并展示结果；倒计时弹窗内领取时允许弹窗已处于打开状态。 */
+  async function tryClaimAndShow(
+    targetItem?: RewardTrackItem | null,
+    options?: { allowVisiblePopup?: boolean },
+  ) {
+    if (!allowRewardPresentation.value || isClaimInProgress) return
+    if (showRewardPopup.value && !options?.allowVisiblePopup) return
     const item = targetItem || currentItem.value
     if (!item || getItemRemainingSeconds(item) > 0) return
     if (dataLayer.isPresented(item.key)) return
@@ -381,7 +386,6 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
       // 冻结弹窗快照
       popupData.value = item.raw
       popupItem.value = item
-      dataLayer.markPresented(item.key)
 
       const result = await claimItem(item)
       if (!result.success) {
@@ -391,9 +395,10 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
       }
 
       claimedItemKey = item.key
+      dataLayer.markPresented(item.key)
       activePopupType.value = RewardPopupType.REWARD
 
-      if (hasLoadedCompletionReward.value) {
+      if (result.completionRewardData) {
         activePopupType.value = RewardPopupType.COMPLETION_DETAIL
         // 完播领取后再次触发抑制（防双重触发场景）
         onCompletionRewardClaimed?.()
@@ -420,6 +425,7 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
   /** 手动打开弹窗 */
   async function openPopup(preferredType: 'current' | 'money' | 'point' = 'current') {
     if (!allowRewardPresentation.value || !dataLayer.isRewardEnabled.value) return
+    if (showRewardPopup.value) return
     clearRetryTimer()
     claimedItemKey = null
     popupItem.value = null
@@ -441,14 +447,13 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
       return
     }
 
-    popupData.value = targetItem.raw
-    popupItem.value = targetItem
-
     if (getItemRemainingSeconds(targetItem) <= 0) {
       await tryClaimAndShow(targetItem)
       return
     }
 
+    popupData.value = targetItem.raw
+    popupItem.value = targetItem
     activePopupType.value = RewardPopupType.COUNTDOWN
     showRewardPopup.value = true
   }
@@ -456,6 +461,11 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
   function hideRewardPopup() {
     clearRetryTimer()
     showRewardPopup.value = false
+    if (claimedItemKey) {
+      dataLayer.markConsumed(claimedItemKey)
+      claimedItemKey = null
+    }
+    popupItem.value = null
   }
 
   function setRewardPopupVisible(value: boolean) {
@@ -573,28 +583,7 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
       if (popupType !== RewardPopupType.COUNTDOWN) return
       const item = popupItem.value || currentItem.value
       if (!item) return
-      if (isClaimInProgress || dataLayer.isPresented(item.key)) return
-
-      void (async () => {
-        isClaimInProgress = true
-        try {
-          popupData.value = item.raw
-          popupItem.value = item
-          dataLayer.markPresented(item.key)
-          const result = await claimItem(item)
-          if (!result.success) return
-          claimedItemKey = item.key
-
-          if (hasLoadedCompletionReward.value) {
-            activePopupType.value = RewardPopupType.COMPLETION_DETAIL
-            onCompletionRewardClaimed?.()
-          } else {
-            activePopupType.value = RewardPopupType.REWARD
-          }
-        } finally {
-          isClaimInProgress = false
-        }
-      })()
+      void tryClaimAndShow(item, { allowVisiblePopup: true })
     },
   )
 
