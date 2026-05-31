@@ -71,6 +71,7 @@ import {
   WatchReporter,
   WatchLifecycleOrchestrator,
   PlayerWatchGate,
+  WatchSessionEvent,
   WatchSessionState
 } from '@/subPackages/JTLive/modules/watch';
 import type {
@@ -214,6 +215,17 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
   function hasStablePlaybackConfirmation(): boolean {
     if (!hasConfirmedPlaybackOnce) return true;
     return hasConfirmedPlaybackOnce.value === true;
+  }
+
+  function canAutoConfirmPlaybackRecovery(): boolean {
+    return engine.state === WatchSessionState.PAUSED
+      && !engine.isStatusConfirmed()
+      && engine.data.pauseReason === WatchSessionEvent.PLAYER_ERROR
+      && playerStore.playState.value === PlayerStatus.PLAYING
+      && !playerStore.hasError.value
+      && courseDetail?.status === CourseStatusEnum.success
+      && !isCourseAlreadyEnded()
+      && hasStablePlaybackConfirmation();
   }
 
   function canForceFlushProgress(detail: JTLiveCourseDetail | null, config: JTLiveRoomConfig | null): boolean {
@@ -964,6 +976,11 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
         engineState: engine.state,
         hasConfirmedPlaybackOnce: hasConfirmedPlaybackOnce?.value ?? 'N/A'
       });
+
+      // 仅播放器错误后的自恢复允许自动确认，避免绕过 page-show / 课程结束等状态复核。
+      if (canAutoConfirmPlaybackRecovery()) {
+        orchestrator.prepareRetry();
+      }
 
       // 触发观看计时
       void reportInitIfNeeded().finally(() => {

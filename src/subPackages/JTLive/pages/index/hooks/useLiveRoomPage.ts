@@ -1010,6 +1010,7 @@ export function useLiveRoomPage() {
   let delayedHealthyResumeTimer: ReturnType<typeof globalTimerRegistry.setTimeout> | null = null;
   let deferredResumePoller: ReturnType<typeof globalTimerRegistry.setInterval> | null = null;
   let trackingConsistencyRepairTimer: ReturnType<typeof globalTimerRegistry.setTimeout> | null = null;
+  let m3u8PlaybackConfirmedFallbackTimer: ReturnType<typeof globalTimerRegistry.setTimeout> | null = null;
   // 当前已入队的一致性自愈原因。
   // 作用：
   // 1. 对高频 timeupdate/progress 触发做幂等保护；
@@ -3408,6 +3409,7 @@ export function useLiveRoomPage() {
     lastVideoProgressAt.value = 0;
     lastPlaybackInterruptionAt = 0;
     clearPlaybackConfirmTimer();
+    clearM3u8PlaybackConfirmedFallbackTimer();
   }
 
   function markPlaybackConfirmed(): void {
@@ -3475,6 +3477,58 @@ export function useLiveRoomPage() {
       clearTimeout(playbackConfirmTimer);
       playbackConfirmTimer = null;
     }
+  }
+
+  function clearM3u8PlaybackConfirmedFallbackTimer(): void {
+    if (m3u8PlaybackConfirmedFallbackTimer) {
+      globalTimerRegistry.clearTimeout(m3u8PlaybackConfirmedFallbackTimer);
+      m3u8PlaybackConfirmedFallbackTimer = null;
+    }
+  }
+
+  function canArmM3u8PlaybackConfirmedFallback(): boolean {
+    if (hasConfirmedPlaybackOnce.value) return false;
+    if (!isRealDeviceMiniProgramM3u8Live()) return false;
+    if (initStatus.value !== 'success') return false;
+    if (courseStatus.value !== CourseStatusEnum.success) return false;
+    if (!effectivePlaybackUrl.value || !playerStore.initialized) return false;
+    if (hasErrorOverlayShown.value || isRefreshingPlayer.value) return false;
+    if (playerStore.playState !== PlayerStatus.PLAYING) return false;
+    if (healthMonitor.state.value !== HealthState.IDLE && healthMonitor.state.value !== HealthState.HEALTHY) return false;
+
+    return Array.from(activeInterruptionSources)
+      .every((source) => source === InterruptionSource.PlayerError);
+  }
+
+  function armM3u8PlaybackConfirmedFallback(): void {
+    if (m3u8PlaybackConfirmedFallbackTimer || !canArmM3u8PlaybackConfirmedFallback()) {
+      return;
+    }
+
+    m3u8PlaybackConfirmedFallbackTimer = globalTimerRegistry.setTimeout(
+      TimerNamespace.ROOM,
+      () => {
+        m3u8PlaybackConfirmedFallbackTimer = null;
+        if (!canArmM3u8PlaybackConfirmedFallback()) {
+          return;
+        }
+
+        console.warn('[useLiveRoomPage] m3u8 PLAYING 稳定但首播未确认，执行观看统计兜底恢复', {
+          playState: playerStore.playState,
+          healthState: healthMonitor.state.value,
+          initialized: playerStore.initialized,
+          courseStatus: courseStatus.value,
+        });
+
+        markPlaybackConfirmed();
+        void resumePlaybackRelatedActivities(
+          'm3u8-playing-confirmed-fallback',
+          getPlaybackDecision(PlaybackGuardScene.Session, 3000)
+        );
+      },
+      3000,
+      'm3u8-playback-confirmed-fallback'
+    );
   }
 
   function markPlaybackActiveWithoutConfirmation(): void {
@@ -4849,6 +4903,28 @@ export function useLiveRoomPage() {
     { immediate: true }
   );
 
+  watch(
+    [
+      () => playerStore.playState,
+      () => playerStore.initialized,
+      () => initStatus.value,
+      () => courseStatus.value,
+      () => effectivePlaybackUrl.value,
+      () => hasErrorOverlayShown.value,
+      () => isRefreshingPlayer.value,
+      () => healthMonitor.state.value,
+      () => hasConfirmedPlaybackOnce.value,
+    ],
+    () => {
+      if (canArmM3u8PlaybackConfirmedFallback()) {
+        armM3u8PlaybackConfirmedFallback();
+      } else {
+        clearM3u8PlaybackConfirmedFallbackTimer();
+      }
+    },
+    { immediate: true }
+  );
+
   // ==================== 未开播→直播中 播放源切换时清理错误状态 ====================
   // 场景：未开播阶段播放器以空/无效 src 挂载，可能因无源报错进入致命错误弹窗。
   // 当倒计时归零后 handleCountdownFinished 写入新 mediaSrc，effectivePlaybackUrl 变化，
@@ -6004,6 +6080,7 @@ export function useLiveRoomPage() {
     clearTrackingConsistencyRepairTimer();
     clearStrategySwitchRetryTimer();
     clearPlaybackConfirmTimer();
+    clearM3u8PlaybackConfirmedFallbackTimer();
     scopeDisposed = true;
     supersedeActivePlaybackSession('Scope disposed');
     // 统一清理所有恢复/重试/观察状态

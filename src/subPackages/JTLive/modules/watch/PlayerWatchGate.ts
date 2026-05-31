@@ -243,7 +243,7 @@ export class PlayerWatchGate {
       return false
     }
 
-    // 仅 PLAYING 状态可计时
+    // 仅 PLAYING 状态可主动拉起计时；已在 TRACKING 中的短暂 BUFFERING 不会触发暂停
     const canTrack = playState === PlayerStatus.PLAYING
 
     if (this.debug && canTrack) {

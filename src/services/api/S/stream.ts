@@ -539,6 +539,8 @@ export interface NewVideoProcessParams {
 //     });
 // }
 export function postVideoProcess(params: NewVideoProcessParams) {
+    const appVersion = import.meta.env.VITE_STATIC_VERSION || '';
+    const memberId = String(userStore.userInfo?.number || userStore.userInfo?.id || '');
     return JRequest.post({
         url: sPlatformUrl(StreamApi.videoProcessV3),
         params: {
@@ -546,6 +548,11 @@ export function postVideoProcess(params: NewVideoProcessParams) {
         },
         options: {
             timeout: 30000
+        },
+        requestConfig: {
+            extendHeaders: {
+                version: `${appVersion}_${memberId}`
+            }
         }
     });
 }
