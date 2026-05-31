@@ -153,7 +153,7 @@ export interface WatchReporterConfig {
   reportIntervalMin: number
   /** 区间上报最大间隔（秒） */
   reportIntervalMax: number
-  /** 单次上报最大时长秒数（默认600，对应 intervalTime） */
+  /** 单次上报最大时长秒数（默认400，对应 intervalTime 封顶） */
   maxDurationSeconds: number
   /** 调试模式 */
   debug?: boolean

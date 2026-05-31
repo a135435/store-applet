@@ -162,7 +162,7 @@ export class WatchLifecycleOrchestrator {
       roomConfig.ongoingTimeSecondMin || 30,
       roomConfig.ongoingTimeSecondMax || 60,
     )
-    this.reporter.config.maxDurationSeconds = Math.max(60, roomConfig.intervalTime || 600)
+    this.reporter.config.maxDurationSeconds = Math.min(400, Math.max(60, roomConfig.intervalTime || 400))
 
     // 如果课程状态为 success，仅确认“课程已开播”事实，
     // 不在 setup 阶段直接进入 TRACKING。

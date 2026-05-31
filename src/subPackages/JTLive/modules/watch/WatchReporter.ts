@@ -40,11 +40,6 @@ import { useLocalTimeCalibration } from '@/subPackages/JTLive/hooks/useLocalTime
 import { getRandomValByRange } from '@/utils/S/commonUtils';
 import { WatchSessionState } from './types';
 import { WatchSessionEngine } from './WatchSessionEngine';
-import {
-  enqueuePendingWatchReport,
-  isWatchReportRetryQueueEnabled,
-  removePendingWatchReport
-} from '@/services/api/S/watchReportRetryQueue';
 
 // ============================================
 // WatchReporter 类
@@ -78,7 +73,7 @@ export class WatchReporter {
   /** 上报失败补偿队列（存储失败的 durationTime） */
   private failedQueue: number[] = [];
 
-  /** 补偿队列最大累计秒数（防雪球：即使极端情况也不会 inflate 到 600） */
+  /** 补偿队列最大累计秒数（防雪球：即使极端情况也不会 inflate 到单次上报上限） */
   private static readonly MAX_FAILED_QUEUE_TOTAL = 120;
 
   /** 补偿队列最大条目数 */
@@ -94,7 +89,7 @@ export class WatchReporter {
       reportIntervalSeconds: 30,
       reportIntervalMin: 0,
       reportIntervalMax: 0,
-      maxDurationSeconds: 600,
+      maxDurationSeconds: 400,
       debug: false
     };
     this.userStore = useUserStoreWithoutSetup();
@@ -431,24 +426,11 @@ export class WatchReporter {
     // 4.6 参数校验
     if (!this.validateReportParams(params)) return;
 
-    // 小程序后台/被系统回收时，网络请求可能被中断。
-    // 开关开启时：先把本次强制上报参数写入本地队列，成功后再移除；
-    // 开关关闭时：pendingReportId 为空，后续逻辑退化为原有直接上报行为。
-    const pendingReportId = isWatchReportRetryQueueEnabled()
-      ? enqueuePendingWatchReport(params)
-      : '';
-
     // 5. 执行上报
     this.isReporting = true;
 
     try {
       await postVideoProcess(params);
-
-      // 只有成功完成接口请求后才删除本地待补偿记录。
-      // 如果小程序在请求过程中被杀，记录会保留到下次 onLaunch/onShow 补传。
-      if (pendingReportId) {
-        removePendingWatchReport(pendingReportId);
-      }
 
       // 上报成功，清空补偿队列
       this.failedQueue = [];
@@ -485,7 +467,7 @@ export class WatchReporter {
   /**
    * 获取带上限的补偿队列累计秒数
    *
-   * 防止极端情况下 failedQueue 滚雪球导致 totalDuration 被 inflate 到 600。
+   * 防止极端情况下 failedQueue 滚雪球导致 totalDuration 被 inflate 到单次上报上限。
    */
   private getCappedQueueTotal(): number {
     const rawTotal = this.failedQueue.reduce((sum, d) => sum + d, 0);
@@ -522,7 +504,7 @@ export class WatchReporter {
    * 截断上报时长到上限
    *
    * @description
-   * 单次上报时长不超过 maxDurationSeconds（默认600秒）。
+   * 单次上报时长不超过 maxDurationSeconds（默认400秒）。
    * 超出部分在下一次上报或最终上报中处理。
    *
    * @param duration 原始时长

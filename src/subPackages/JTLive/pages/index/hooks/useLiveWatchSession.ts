@@ -189,7 +189,7 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
     reportIntervalSeconds: 30,
     reportIntervalMin: 0,
     reportIntervalMax: 0,
-    maxDurationSeconds: 600,
+    maxDurationSeconds: 400,
     debug
   });
 
