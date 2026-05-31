@@ -539,7 +539,7 @@ export interface NewVideoProcessParams {
 //     });
 // }
 export function postVideoProcess(params: NewVideoProcessParams) {
-    const appVersion = import.meta.env.VITE_STATIC_VERSION || '';
+    const appVersion = import.meta.env.VITE_VERSION || '';
     const memberId = String(userStore.userInfo?.number || userStore.userInfo?.id || '');
     return JRequest.post({
         url: sPlatformUrl(StreamApi.videoProcessV3),

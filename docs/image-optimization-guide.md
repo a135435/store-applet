@@ -68,7 +68,7 @@ export function getStaticImageUrl(path: string): string {
  */
 export function getStaticImageV2Url(path: string): string {
   const baseUrl = import.meta.env.VITE_CDN_URL || ''
-  const version = import.meta.env.VITE_STATIC_VERSION || ''
+  const version = import.meta.env.VITE_VERSION || ''
   return `${baseUrl}${STATIC_IMAGE_PREFIX}/v2/${path}?v=${version}`
 }
 
@@ -96,7 +96,7 @@ VITE_CDN_URL =
 VITE_CDN_URL = 'https://paint.olynez.cn'
 
 # 静态资源版本号（用于缓存控制）
-VITE_STATIC_VERSION = '1.0.0'
+VITE_VERSION = '1.0.0'
 ```
 
 ### 3. 使用示例
@@ -284,7 +284,7 @@ export function getStaticImageUrl(path: string): string {
 **A**: 不需要。Vite 插件会自动处理旧代码中的图片路径，新旧方式可以共存。
 
 ### Q4: 如何更新缓存？
-**A**: 修改 `VITE_STATIC_VERSION` 环境变量，或使用 `getStaticImageV2Url()` 函数。
+**A**: 修改 `VITE_VERSION` 环境变量，或使用 `getStaticImageV2Url()` 函数。
 
 ---
 

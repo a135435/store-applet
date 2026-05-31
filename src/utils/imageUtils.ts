@@ -59,7 +59,7 @@ export function getStaticImageV2Url(path: string): string {
 
   // 获取 CDN 基础地址和版本号
   const baseUrl = import.meta.env.VITE_CDN_URL || ''
-  const version = import.meta.env.VITE_STATIC_VERSION || ''
+  const version = import.meta.env.VITE_VERSION || ''
 
   // 拼接完整 URL
   const url = `${baseUrl}${STATIC_IMAGE_PREFIX}/v2/${normalizedPath}`
