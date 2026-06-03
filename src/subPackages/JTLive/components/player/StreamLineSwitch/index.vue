@@ -6,7 +6,10 @@
 -->
 <template>
   <view v-if="visible" class="stream-line-switch" :style="positionStyle" @tap.stop="openSheet">
-    <text class="stream-line-switch__label">切换线路</text>
+    <text class="stream-line-switch__label">当前线路：{{ currentLabel }}</text>
+    <view class="stream-line-switch__icon">
+      <van-icon name="arrow-down" size="12px" color="#fff" />
+    </view>
   </view>
 
   <view v-if="showSheet" class="stream-line-sheet-mask" :class="{ 'stream-line-sheet-mask--show': sheetVisible }" @tap.stop="closeSheet">
@@ -48,6 +51,12 @@ const sheetVisible = ref(false)
 /** 仅真直播 + 多线路 + 已开播时显示 */
 const visible = computed(() => {
   return isLiveMode.value && hasMultipleLines.value && !isNotStarted.value
+})
+
+/** 当前线路标签 */
+const currentLabel = computed(() => {
+  const idx = currentLineIndex.value
+  return streamLines.value[idx]?.label ?? '线路'
 })
 
 /**
@@ -123,6 +132,14 @@ async function handleSelect(idx: number) {
     color: #fff;
     line-height: 13px;
     white-space: nowrap;
+    margin-right: 2px;
+  }
+
+  &__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 26px;
   }
 }
 
