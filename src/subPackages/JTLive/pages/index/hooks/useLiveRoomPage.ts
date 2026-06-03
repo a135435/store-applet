@@ -118,6 +118,7 @@ import { useLiveInit } from './useLiveInit';
 import { useLiveRoomFeatures } from './useLiveRoomFeatures';
 import { useLiveRoomPageSession } from './useLiveRoomPageSession';
 import { useLiveRoomUI } from './useLiveRoomUI';
+import { useStreamLineSwitch } from '@/subPackages/JTLive/hooks/useStreamLineSwitch';
 import type { ResumeCheckCode, ResumeCheckScene } from '@/subPackages/JTLive/modules/watch';
 import { usePlayerStore } from '@/subPackages/JTLive/modules/player/store';
 import { globalTimerRegistry, TimerNamespace } from '@/subPackages/JTLive/core/utils/timers/registry';
@@ -207,6 +208,14 @@ export function useLiveRoomPage() {
     liveCourseDetailReactive,
     flushWatchProgress: flushWatchSession,
     sendComment
+  });
+
+  // ============================================
+  // ✅ 直播线路切换（注入 playerBridge.quickSwitch 实现 stop→play 显式控制）
+  // ============================================
+  const streamLineSwitch = useStreamLineSwitch({
+    doSwitch: (url: string) => playerBridge.quickSwitch(url, true),
+    updateMediaSrc: (url: string) => { liveCourseDetailReactive.mediaSrc = url },
   });
 
   // ============================================
@@ -3200,6 +3209,9 @@ export function useLiveRoomPage() {
         if (reason !== ResumeReason.ErrorCleared) {
           const pageResult = await resumeForPageShow();
           pageResumeStatus = pageResult?.prefetchedStatus;
+          // refreshCourseStatus 可能用原始详情地址覆盖 mediaSrc，
+          // 线路已初始化时需回写为当前线路地址，确保后续重试/恢复使用正确线路
+          streamLineSwitch.restoreCurrentLineUrl();
         }
         // watch session 和奖励恢复统一依赖 isStableNormalPlayback() 判断：
         // - restoreWatchSession: true（默认）恢复 watch session
@@ -6073,6 +6085,20 @@ export function useLiveRoomPage() {
   };
   globalBus.on(LiveEvents.PLAYBACK_REFRESHED, onPlaybackRefreshed);
 
+  // ✅ 初始化完成后加载线路数据（仅真直播模式，回放模式不触发，courseTplId 为空则跳过）
+  const stopStreamLineWatch = watch(initStatus, (status) => {
+    if (status !== 'success') return
+    stopStreamLineWatch()
+    // 真直播：playType=1 且非回放（hasLivePlayback !== 1）
+    const isLive = Number(liveCourseDetailReactive.playType || 0) === 1
+      && liveCourseDetailReactive.hasLivePlayback !== 1
+    const courseTplId = liveCourseDetailReactive.courseTplId
+    console.log('[useLiveRoomPage] streamLine init check:', { isLive, courseTplId, playType: liveCourseDetailReactive.playType, hasLivePlayback: liveCourseDetailReactive.hasLivePlayback })
+    if (isLive && courseTplId) {
+      streamLineSwitch.init(courseTplId)
+    }
+  })
+
   // ✅ 组件卸载时清理所有自身定时器（避免内存泄漏）
   onScopeDispose(() => {
     m3u8ActiveProbeRecovery.destroy();
@@ -6097,6 +6123,8 @@ export function useLiveRoomPage() {
     // #endif
     // 清理事件监听
     globalBus.off(LiveEvents.PLAYBACK_REFRESHED, onPlaybackRefreshed);
+    // 清理线路切换状态
+    streamLineSwitch.reset();
   });
 
   return {
@@ -6172,6 +6200,11 @@ export function useLiveRoomPage() {
     hasConfirmedPlaybackOnce, // ✅ 是否曾经成功播放过（区分初始化失败和播放中断的文案）
     handleRefreshPlayer, // ✅ 刷新播放器（由 useLiveRoomPage 处理）
     // ✅ Phase 3 新增：统一恢复检查器
-    resumeChecker
+    resumeChecker,
+    // ✅ 直播线路切换
+    streamLines: streamLineSwitch.streamLines,
+    streamLineCurrentIndex: streamLineSwitch.currentLineIndex,
+    hasMultipleLines: streamLineSwitch.hasMultipleLines,
+    streamLineSwitchTo: streamLineSwitch.switchLine,
   };
 }

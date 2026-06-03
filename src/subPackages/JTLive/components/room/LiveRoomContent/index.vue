@@ -96,6 +96,9 @@
       -->
       <AnnouncementWidget :show-online-badge="shouldShowVirtualNumber && !isNotStarted" :online-count="virtualUserCount" />
 
+      <!-- 直播线路切换（仅直播模式 + 多线路时显示） -->
+      <StreamLineSwitch />
+
       <!-- 未开始状态下隐藏所有底部交互区域（评论、购物车、积分等），仅显示倒计时 -->
       <view v-if="!isNotStarted" class="content-wrapper" :class="{ 'content-wrapper--course': isCourseRoomStyle }">
         <view class="content-main" :class="{ 'content-main--course': isCourseRoomStyle }">
@@ -202,6 +205,7 @@ import AnnouncementWidget from '@/subPackages/JTLive/components/player/Announcem
 import BasePlayer from '@/subPackages/JTLive/components/player/BasePlayer.vue'
 import Mp4PlaybackPlayer from '@/subPackages/JTLive/components/player/Mp4PlaybackPlayer.vue'
 import PlayerErrorOverlay from '@/subPackages/JTLive/components/player/PlayerErrorOverlay.vue'
+import StreamLineSwitch from '@/subPackages/JTLive/components/player/StreamLineSwitch/index.vue'
 import JPopupNotice from '@/subPackages/JTLive/components/popup/JPopupNotice/index.vue'
 import { JPopupNoticeTypeEnum } from '@/subPackages/JTLive/components/popup/JPopupNotice/type'
 import DescPopup from '@/subPackages/JTLive/components/room/DescPopup/index.vue'
