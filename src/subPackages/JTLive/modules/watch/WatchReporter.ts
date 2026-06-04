@@ -82,9 +82,6 @@ export class WatchReporter {
   /** 补偿队列最大条目数 */
   private static readonly MAX_FAILED_QUEUE_LENGTH = 4;
 
-  /** 完播锚点上报最大秒数：300 秒锚点补偿需要绕过普通随机区间上限 */
-  private static readonly MAX_ANCHOR_REPORT_DURATION = 400;
-
   // ============================================
   // 构造函数
   // ============================================
@@ -433,19 +430,13 @@ export class WatchReporter {
     }
 
     // 4. 截断并组包
-    const maxReportDuration = isAnchorFlush
-      ? WatchReporter.MAX_ANCHOR_REPORT_DURATION
-      : this.config.maxDurationSeconds;
-    const clampedDuration = isAnchorFlush
-      ? Math.min(durationTime, maxReportDuration)
-      : this.clampDuration(durationTime);
+    const maxReportDuration = this.config.maxDurationSeconds;
+    const clampedDuration = isAnchorFlush ? durationTime : this.clampDuration(durationTime);
 
     // 4.5 先计算本次可消费的补偿队列总和（不清空队列，成功后才消费）。
     // 完播锚点请求固定上报 300 秒奖励同步增量，不叠加历史补偿，避免 300 + pending/queue 膨胀。
     const queueTotal = isAnchorFlush ? 0 : this.getCappedQueueTotal(maxReportDuration - clampedDuration);
-    const totalDuration = isAnchorFlush
-      ? Math.min(clampedDuration + queueTotal, maxReportDuration)
-      : this.clampDuration(clampedDuration + queueTotal);
+    const totalDuration = isAnchorFlush ? clampedDuration : this.clampDuration(clampedDuration + queueTotal);
 
     const params = this.buildReportParams(
       courseDetail,
