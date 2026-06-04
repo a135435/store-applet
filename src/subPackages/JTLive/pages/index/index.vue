@@ -41,6 +41,9 @@ import { provideLiveRoomPageContext } from './hooks/useLiveRoomPageContext'
 import { onShareAppMessage } from '@dcloudio/uni-app'
 import { useUserStoreWithoutSetup } from '@/stores/S/user'
 import { isWebCourseState } from '@/utils/JTLive/state'
+
+import { createCacheStorage } from "@/utils/cache/storage";
+import { CacheConfig } from "@/utils/S/cache/config";
 // import { useChatMock } from './mock/useChatMock'
 
 const page = useLiveRoomPage()
@@ -69,12 +72,15 @@ const userStore = useUserStoreWithoutSetup()
 
 // 修改分享事件，添加校验码逻辑
 onShareAppMessage(() => {
-  const promise = new Promise((resolve, reject) => {
-    // 校验通过，执行分享
+  const promise = new Promise((resolve) => {
+    const dpStorage = createCacheStorage(CacheConfig.DPConfig)
+    const dpStorageCache = dpStorage.get() || {}
+    const miniProgramState = dpStorageCache.miniProgramState || ''
+    const courseDto = userStore.officialState?.courseDto
     const shareData = {
-      title: userStore.officialState?.courseDto?.title,
-      imageUrl: userStore.officialState?.courseDto?.img,
-      path: `subPackages/S/WebView/Check?state=${userStore.miniProgramState}`,
+      title: courseDto?.title || page.liveInfo.value?.title || '直播课程',
+      imageUrl: courseDto?.img || page.liveInfo.value?.cover || '',
+      path: `subPackages/S/WebView/Check?state=${miniProgramState}`,
     }
     resolve(shareData)
   })
