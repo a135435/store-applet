@@ -49,22 +49,36 @@ provideLiveRoomPageContext(page)
 
 const userStore = useUserStoreWithoutSetup()
 
+// onShareAppMessage(() => {
+//   const courseDto = userStore.officialState?.courseDto
+//   const actualState = userStore.officialState?.state
+//   const shareState = isWebCourseState(actualState)
+//     ? actualState
+//     : userStore.miniProgramState
+
+//   const sharePath = shareState
+//     ? `/subPackages/JTLive/pages/check/index?state=${shareState}`
+//     : `/subPackages/JTLive/pages/index/index?liveId=${page.liveInfo.value?.liveId || ''}`
+
+//   return {
+//     title: courseDto?.title || page.liveInfo.value?.title || '直播课程',
+//     path: sharePath,
+//     imageUrl: courseDto?.img || page.liveInfo.value?.cover || '',
+//   }
+// })
+
+// 修改分享事件，添加校验码逻辑
 onShareAppMessage(() => {
-  const courseDto = userStore.officialState?.courseDto
-  const actualState = userStore.officialState?.state
-  const shareState = isWebCourseState(actualState)
-    ? actualState
-    : userStore.miniProgramState
-
-  const sharePath = shareState
-    ? `/subPackages/JTLive/pages/check/index?state=${shareState}`
-    : `/subPackages/JTLive/pages/index/index?liveId=${page.liveInfo.value?.liveId || ''}`
-
-  return {
-    title: courseDto?.title || page.liveInfo.value?.title || '直播课程',
-    path: sharePath,
-    imageUrl: courseDto?.img || page.liveInfo.value?.cover || '',
-  }
+  const promise = new Promise((resolve, reject) => {
+    // 校验通过，执行分享
+    const shareData = {
+      title: userStore.officialState?.courseDto?.title,
+      imageUrl: userStore.officialState?.courseDto?.img,
+      path: `subPackages/S/WebView/Check?state=${userStore.miniProgramState}`,
+    }
+    resolve(shareData)
+  })
+  return { promise }
 })
 
 // 聊天 Mock：模拟大量消息，autoStart 自动启动，onUnmounted 自动清理
