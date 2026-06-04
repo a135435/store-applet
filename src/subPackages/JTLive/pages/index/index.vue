@@ -75,7 +75,13 @@ onShareAppMessage(() => {
   const promise = new Promise((resolve) => {
     const dpStorage = createCacheStorage(CacheConfig.DPConfig)
     const dpStorageCache = dpStorage.get() || {}
-    const miniProgramState = dpStorageCache.miniProgramState || ''
+    // 优先 dpStorageCache → 兜底 rawMiniProgramState
+    const miniProgramState =
+      dpStorageCache.miniProgramState ||
+      userStore.rawMiniProgramState ||
+      ''
+    console.log(`dpStorageCache.miniProgramState:${dpStorageCache.miniProgramState}`,`userStore.rawMiniProgramState:${userStore.rawMiniProgramState}`);
+    
     const courseDto = userStore.officialState?.courseDto
     const shareData = {
       title: courseDto?.title || page.liveInfo.value?.title || '直播课程',
