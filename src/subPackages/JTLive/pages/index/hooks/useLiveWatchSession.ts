@@ -1002,23 +1002,11 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
       // 检查前置条件
       if (!courseDetail || !roomConfig || !isMemberRoom()) return;
 
-      // ✅ v2.2.1 新增：首播确认检查
-      // 防止播放器短暂进入 PLAYING 就触发计时（播放可能不稳定）
-      if (hasConfirmedPlaybackOnce && !hasConfirmedPlaybackOnce.value) {
-        if (debug) {
-          console.log('[useLiveWatchSession] playState 变化为 PLAYING，但首播未确认，跳过计时触发', {
-            oldState,
-            newState,
-            engineState: engine.state,
-            hasConfirmedPlaybackOnce: hasConfirmedPlaybackOnce.value
-          });
-        }
-        return;
-      }
-
       // Gate 检查（canTrackSignal 需要 playState === PLAYING，此时已满足）
       if (!gate.canTrackSignal()) return;
 
+      // 首播确认已不再作为追踪启动的门禁（奖励发放由 useLiveRoomFeatures 单独门控）。
+      // PLAYING → LOADING 跳变时 Engine 自动 PAUSED，最多多计 1-2 秒，服务端可去重。
       console.log('[useLiveWatchSession] playState 变化为 PLAYING，自动触发观看计时', {
         oldState,
         newState,

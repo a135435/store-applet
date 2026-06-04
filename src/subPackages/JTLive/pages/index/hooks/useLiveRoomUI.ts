@@ -66,6 +66,8 @@ interface UseLiveRoomUIOptions {
   handlePlayerPause: () => void
   handlePlayerEnded: () => void
   handlePlayerTimeUpdate: (currentTime?: number) => void
+  /** 是否需要将普通 pause 事件下传到观看计时/奖励链路 */
+  shouldPauseBusinessOnPlayerPause?: () => boolean
   /**
    * 是否允许将本次 timeupdate 继续下传到业务层。
    *
@@ -102,6 +104,7 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
     handlePlayerPause,
     handlePlayerEnded,
     handlePlayerTimeUpdate,
+    shouldPauseBusinessOnPlayerPause,
     shouldHandlePlayerTimeUpdate,
     shouldCorrectStateByTimeUpdate,
   } = options
@@ -510,20 +513,19 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
   }
 
   function handlePause() {
-    // ✅ 核心优化：只有播放器显示错误 UI 时才暂停计时器
-    // 正常的 pause 事件（播放器初始化、短暂暂停等）不应影响计时
-    // 这样确保计时器与播放器的"真实播放状态"关联，而不是依赖播放器事件
+    // pause 代表当前没有新画面推进，观看计时与奖励倒计时需要暂停。
+    // 恢复仍由 play/timeupdate 的稳定播放门控统一拉起。
 
-    // ✅ 检查播放器是否真的处于错误状态（错误 UI 显示）
     if (showPlayerErrorOverlay.value) {
       playerStore.transitionTo(PlayerStatus.PAUSED, 'ui:pause:error-overlay')
       handlePlayerPause()
       return
     }
 
-    // ✅ 没有错误 UI，只更新播放状态，不暂停计时器
-    // 播放器可能短暂暂停（初始化、切换源等），但计时器应继续运行
     playerStore.transitionTo(PlayerStatus.PAUSED, 'ui:pause')
+    if (shouldPauseBusinessOnPlayerPause?.() !== false) {
+      handlePlayerPause()
+    }
   }
 
   /**

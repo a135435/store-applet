@@ -110,7 +110,9 @@ export const usePlayerStore = defineStore('livecore-player', () => {
    * 更新播放状态
    */
   function updatePlayState(state: PlayState) {
+    if (playState.value === state) return
     playState.value = state
+    lastStateTransitionAt.value = Date.now()
   }
 
   /**
