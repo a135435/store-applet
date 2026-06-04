@@ -82,6 +82,9 @@ export class WatchReporter {
   /** 补偿队列最大条目数 */
   private static readonly MAX_FAILED_QUEUE_LENGTH = 4;
 
+  /** 完播锚点上报最大秒数：300 秒锚点补偿需要绕过普通随机区间上限 */
+  private static readonly MAX_ANCHOR_REPORT_DURATION = 400;
+
   // ============================================
   // 构造函数
   // ============================================
@@ -407,20 +410,21 @@ export class WatchReporter {
     }
 
     // 3. 计算上报时长
-    // extraSeconds 只用于完播奖励锚点位置，不计入 durationTime。
-    // durationTime 是后端按区间累加的真实观看增量；把锚点补偿混进去会把
-    // 奖励同步请求记成 300/400 秒观看时长，导致埋点时长虚高。
+    // extraSeconds 用于完播奖励锚点补偿。后端完播奖励依赖这笔
+    // videoProcess 上报把 lastPositionSeconds 和 durationTime 一起前推。
     const rawEffectiveSeconds = this.engine.getEffectiveWatchSeconds();
-    const anchorPositionSeconds = rawEffectiveSeconds + extraSeconds;
+    const anchorSeconds = Math.max(0, Math.floor(extraSeconds));
+    const isAnchorFlush = anchorSeconds > 0;
+    const effectiveWatchSeconds = rawEffectiveSeconds + anchorSeconds;
     const lastReported = this.engine.data.lastReportedEffectiveSeconds;
-    const durationTime = Math.max(0, rawEffectiveSeconds - lastReported);
+    const rawIntervalSeconds = Math.max(0, rawEffectiveSeconds - lastReported);
+    const durationTime = isAnchorFlush ? anchorSeconds : rawIntervalSeconds;
 
-    // 无真实增量则跳过。extraSeconds 只能补偿 lastPosition 锚点，
-    // 不能制造 durationTime=0 的 ongoing 请求。
+    // 无新增进度则跳过（服务端已有最新数据）。
     if (durationTime <= 0) {
       console.info('[WatchReporter] 强制上报跳过：无新增进度', {
         rawEffectiveSeconds,
-        anchorPositionSeconds,
+        effectiveWatchSeconds,
         lastReported,
         durationTime,
         extraSeconds,
@@ -429,17 +433,25 @@ export class WatchReporter {
     }
 
     // 4. 截断并组包
-    const clampedDuration = this.clampDuration(durationTime);
+    const maxReportDuration = isAnchorFlush
+      ? WatchReporter.MAX_ANCHOR_REPORT_DURATION
+      : this.config.maxDurationSeconds;
+    const clampedDuration = isAnchorFlush
+      ? Math.min(durationTime, maxReportDuration)
+      : this.clampDuration(durationTime);
 
-    // 4.5 先计算本次可消费的补偿队列总和（不清空队列，成功后才消费）
-    const queueTotal = this.getCappedQueueTotal(this.config.maxDurationSeconds - clampedDuration);
-    const totalDuration = this.clampDuration(clampedDuration + queueTotal);
+    // 4.5 先计算本次可消费的补偿队列总和（不清空队列，成功后才消费）。
+    // 完播锚点请求固定上报 300 秒奖励同步增量，不叠加历史补偿，避免 300 + pending/queue 膨胀。
+    const queueTotal = isAnchorFlush ? 0 : this.getCappedQueueTotal(maxReportDuration - clampedDuration);
+    const totalDuration = isAnchorFlush
+      ? Math.min(clampedDuration + queueTotal, maxReportDuration)
+      : this.clampDuration(clampedDuration + queueTotal);
 
     const params = this.buildReportParams(
       courseDetail,
       roomConfig,
       totalDuration,
-      anchorPositionSeconds,
+      effectiveWatchSeconds,
       VideoProcessPlayFlagEnum.ongoing
     );
 
@@ -452,18 +464,21 @@ export class WatchReporter {
     try {
       await postVideoProcess(params);
 
-      // 上报成功，只消费本次实际带上的补偿队列。
-      this.consumeFailedQueue(queueTotal);
+      if (!isAnchorFlush) {
+        // 上报成功，只消费本次实际带上的补偿队列。
+        this.consumeFailedQueue(queueTotal);
 
-      // 更新已上报秒数。
-      // 失败补偿区间在失败时已经推进过本地基线，这里只能推进本次新增区间。
-      this.engine.advanceLastReportedSeconds(clampedDuration);
+        // 更新已上报秒数。
+        // 失败补偿区间在失败时已经推进过本地基线，这里只能推进本次新增区间。
+        this.engine.advanceLastReportedSeconds(clampedDuration);
+      }
+
       console.info('[WatchReporter] 强制进度上报成功:', {
         durationTime: totalDuration,
         currentDuration: clampedDuration,
         compensatedDuration: queueTotal,
         remainingQueueTotal: this.getCappedQueueTotal(),
-        anchorPositionSeconds,
+        effectiveWatchSeconds,
         rawEffectiveSeconds,
         extraSeconds,
         state: this.engine.state
@@ -471,6 +486,16 @@ export class WatchReporter {
       return true;
     } catch (err) {
       console.error('[WatchReporter] 强制上报失败:', err);
+
+      if (isAnchorFlush) {
+        console.warn('[WatchReporter] 完播锚点上报失败，不影响正常埋点基线与补偿队列:', {
+          current: clampedDuration,
+          effectiveWatchSeconds,
+          rawEffectiveSeconds,
+          extraSeconds,
+        });
+        throw err;
+      }
 
       // 失败：将本次 durationTime 存入补偿队列（带上限保护）
       this.pushToFailedQueue(clampedDuration);
