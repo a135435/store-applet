@@ -3,6 +3,7 @@ import {StoreName} from "@/enum/S/stores";
 import {stores} from "@/stores";
 import {createCacheStorage} from "@/utils/cache/storage";
 import {CacheConfig} from "@/utils/S/cache/config";
+import { isShortLinkState } from "@/utils/JTLive/state";
 interface ListColumnName {
   id:any,
   name:any,
@@ -56,7 +57,9 @@ export const useUserStore = defineStore(StoreName.User, {
       _courseState:null,
       /** 公众号state */
       _officialState:{} as OfficialState,
-      _miniProgramState:null
+      _miniProgramState:null,
+      /** 原始短链（QrLink_/sg_），不被解析后的 state 覆盖，用于分享等场景 */
+      _rawMiniProgramState:null
     };
   },
   getters: {
@@ -146,7 +149,11 @@ export const useUserStore = defineStore(StoreName.User, {
       }
       return state._miniProgramState;
     },
-    
+    /** 获取原始短链（QrLink_/sg_），不被解析后的 state 覆盖（仅内存，刷新丢失） */
+    rawMiniProgramState: state => {
+      return state._rawMiniProgramState || '';
+    },
+
   },
   actions: {
     setRedirectUrl(url: string) {
@@ -191,6 +198,10 @@ export const useUserStore = defineStore(StoreName.User, {
       this._miniProgramState = miniProgramState;
       const miniProgramStateStorage = createCacheStorage(CacheConfig.MiniProgramState);
       miniProgramStateStorage.set(miniProgramState);
+      // 如果是短链格式（QrLink_/sg_），额外保存到内存，不被后续覆盖
+      if (isShortLinkState(miniProgramState)) {
+        this._rawMiniProgramState = miniProgramState;
+      }
     },
   },
 });
