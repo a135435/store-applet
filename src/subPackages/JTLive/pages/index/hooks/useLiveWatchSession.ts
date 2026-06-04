@@ -249,6 +249,18 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
     return true;
   }
 
+  function canForceFlushAnchorProgress(detail: JTLiveCourseDetail | null, config: JTLiveRoomConfig | null): boolean {
+    if (!detail || !config || !isMemberRoom()) return false;
+    if (engine.state !== WatchSessionState.TRACKING) return false;
+
+    const effectiveSeconds = engine.getEffectiveWatchSeconds();
+    if (effectiveSeconds < 2) return false;
+
+    // 锚点补偿会额外上报虚拟时长，必须比普通退出兜底更保守：
+    // 只有播放稳定确认通过后，才允许触发 300 秒补偿。
+    return hasStablePlaybackConfirmation();
+  }
+
   async function reportInitIfNeeded(): Promise<void> {
     if (!courseDetail || !roomConfig) return
     if (engine.isInitReported()) return
@@ -827,9 +839,13 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
     // 强制网络上报当前观看进度。
     // 注意：该方法会推进”已上报基线”，因此适合退出前兜底/奖励前同步等终态或准终态场景；
     // 若用于普通短暂前后台切换，会打断原本的随机上报间隔连续性。
-    if (canForceFlushProgress(courseDetail, roomConfig)) {
+    const isAnchorFlush = extraSeconds > 0;
+    const canFlush = isAnchorFlush
+      ? canForceFlushAnchorProgress(courseDetail, roomConfig)
+      : canForceFlushProgress(courseDetail, roomConfig);
+
+    if (canFlush) {
       const now = Date.now();
-      const isAnchorFlush = extraSeconds > 0;
       const pendingDurationSeconds = engine.getIntervalSeconds();
       if (pendingDurationSeconds <= 0 && !isAnchorFlush) {
         console.info('[useLiveWatchSession] flush 跳过：无新增观看增量', {
@@ -853,15 +869,17 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
         syncWatchedSeconds();
         return false;
       }
-      if (isAnchorFlush) {
-        lastAnchorFlushAt = now;
-      } else {
-        lastForceFlushAt = now;
-      }
 
       try {
         await reportInitIfNeeded();
         const reported = await reporter.forceReportProgress(courseDetail, roomConfig, extraSeconds);
+        if (reported) {
+          if (isAnchorFlush) {
+            lastAnchorFlushAt = now;
+          } else {
+            lastForceFlushAt = now;
+          }
+        }
         syncWatchedSeconds();
         return reported;
       } catch (err) {
@@ -875,6 +893,8 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
         hasLivePlayback: courseDetail.hasLivePlayback,
         effectiveWatchSeconds: engine.getEffectiveWatchSeconds(),
         hasConfirmedPlaybackOnce: hasStablePlaybackConfirmation(),
+        isAnchorFlush,
+        engineState: engine.state,
       });
     }
     // 同步观看秒数
