@@ -41,6 +41,9 @@ import { provideLiveRoomPageContext } from './hooks/useLiveRoomPageContext'
 import { onShareAppMessage } from '@dcloudio/uni-app'
 import { useUserStoreWithoutSetup } from '@/stores/S/user'
 import { isWebCourseState } from '@/utils/JTLive/state'
+
+import { createCacheStorage } from "@/utils/cache/storage";
+import { CacheConfig } from "@/utils/S/cache/config";
 // import { useChatMock } from './mock/useChatMock'
 
 const page = useLiveRoomPage()
@@ -49,22 +52,39 @@ provideLiveRoomPageContext(page)
 
 const userStore = useUserStoreWithoutSetup()
 
+// onShareAppMessage(() => {
+//   const courseDto = userStore.officialState?.courseDto
+//   const actualState = userStore.officialState?.state
+//   const shareState = isWebCourseState(actualState)
+//     ? actualState
+//     : userStore.miniProgramState
+
+//   const sharePath = shareState
+//     ? `/subPackages/JTLive/pages/check/index?state=${shareState}`
+//     : `/subPackages/JTLive/pages/index/index?liveId=${page.liveInfo.value?.liveId || ''}`
+
+//   return {
+//     title: courseDto?.title || page.liveInfo.value?.title || '直播课程',
+//     path: sharePath,
+//     imageUrl: courseDto?.img || page.liveInfo.value?.cover || '',
+//   }
+// })
+
+// 修改分享事件，添加校验码逻辑
 onShareAppMessage(() => {
-  const courseDto = userStore.officialState?.courseDto
-  const actualState = userStore.officialState?.state
-  const shareState = isWebCourseState(actualState)
-    ? actualState
-    : userStore.miniProgramState
-
-  const sharePath = shareState
-    ? `/subPackages/JTLive/pages/check/index?state=${shareState}`
-    : `/subPackages/JTLive/pages/index/index?liveId=${page.liveInfo.value?.liveId || ''}`
-
-  return {
-    title: courseDto?.title || page.liveInfo.value?.title || '直播课程',
-    path: sharePath,
-    imageUrl: courseDto?.img || page.liveInfo.value?.cover || '',
-  }
+  const promise = new Promise((resolve) => {
+    const dpStorage = createCacheStorage(CacheConfig.DPConfig)
+    const dpStorageCache = dpStorage.get() || {}
+    const miniProgramState = dpStorageCache.miniProgramState || ''
+    const courseDto = userStore.officialState?.courseDto
+    const shareData = {
+      title: courseDto?.title || page.liveInfo.value?.title || '直播课程',
+      imageUrl: courseDto?.img || page.liveInfo.value?.cover || '',
+      path: `subPackages/S/WebView/Check?state=${miniProgramState}`,
+    }
+    resolve(shareData)
+  })
+  return { promise }
 })
 
 // 聊天 Mock：模拟大量消息，autoStart 自动启动，onUnmounted 自动清理
