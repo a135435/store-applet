@@ -114,6 +114,7 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
 
   // ─── 锚点补偿标记 ───
   let triggeredCompletionAnchorKey = ''
+  let completionAnchorInFlightKey = ''
 
   // ─── 弹窗已领取追踪 ───
   let claimedItemKey: string | null = null
@@ -549,6 +550,7 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
       popupData.value = null
       popupItem.value = null
       triggeredCompletionAnchorKey = ''
+      completionAnchorInFlightKey = ''
     },
     { immediate: true },
   )
@@ -603,16 +605,21 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
 
   // ─── 锚点补偿 ───
   // 使用 watchedSeconds（引擎本地计时）计算剩余时间，
-  // 不使用 currentWatchSeconds（含 API 同步数据，可能虚高导致首次观看提前触发）
+  // 不使用 currentWatchSeconds（含 API 同步数据，可能虚高导致首次观看提前触发）。
+  // 300 秒埋点是完播进度锚点，基于课程详情 completionTime 触发，
+  // 不依赖 hbCountdown 接口是否返回 hbType=1 完播奖励项。
   function tryTriggerCompletionAnchor() {
     if (!isTracking.value) return
-    const item = currentItem.value
-    if (!item || !isCompletionItem(item)) return
-    const anchorKey = `${String(liveCourseDetailReactive.id || '')}:${item.key}`
+    const target = threshold.value
+    if (target <= 0) return
+
+    const anchorKey = `completion-threshold:${Math.floor(target)}`
     if (triggeredCompletionAnchorKey === anchorKey) return
-    const target = getEffectiveTarget(item, threshold.value)
+    if (completionAnchorInFlightKey === anchorKey) return
+
     const engineRemaining = Math.max(0, Math.ceil(target - watchedSeconds.value))
     if (engineRemaining <= 5) {
+      completionAnchorInFlightKey = anchorKey
       console.log('[useRewardTracks] completion-anchor-triggered', {
         reason: 'engine-remaining-le-5',
         isTracking: isTracking.value,
@@ -620,13 +627,16 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
         watchedSeconds: watchedSeconds.value,
         currentWatchSeconds: currentWatchSeconds.value,
         threshold: threshold.value,
-        itemKey: item.key,
         anchorKey,
         anchorExtraSeconds: 300,
       })
       void flushWatchProgress(300).then((flushed) => {
         if (flushed) {
           triggeredCompletionAnchorKey = anchorKey
+        }
+      }).finally(() => {
+        if (completionAnchorInFlightKey === anchorKey) {
+          completionAnchorInFlightKey = ''
         }
       })
     }
@@ -644,6 +654,10 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
   })
   watch(
     () => [currentItem.value?.key, remainingSeconds.value] as const,
+    () => { tryTriggerCompletionAnchor() },
+  )
+  watch(
+    () => [watchedSeconds.value, threshold.value, isTracking.value] as const,
     () => { tryTriggerCompletionAnchor() },
   )
   watch(() => dataLayer.hasLoaded.value, (loaded) => { if (loaded) tryTriggerCompletionAnchor() })
