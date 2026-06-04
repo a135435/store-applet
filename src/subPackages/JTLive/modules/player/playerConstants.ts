@@ -36,8 +36,8 @@ export const RETRY_DELAYS_MS = [2000, 4000, 8000, 16000, 20000]
 // sourceProbe 探测配置
 // ============================================
 
-/** 主动探测超时时间 */
-export const M3U8_PROBE_TIMEOUT_MS = 3000
+/** 主动探测超时时间（5s：弱网用户需要更多余量完成 HEAD→GET 降级探测） */
+export const M3U8_PROBE_TIMEOUT_MS = 5000
 
 // ============================================
 // 错误处理配置

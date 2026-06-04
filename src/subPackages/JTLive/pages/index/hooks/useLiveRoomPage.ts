@@ -1012,6 +1012,9 @@ export function useLiveRoomPage() {
   const isRefreshingPlayer = ref(false);
   // ✅ 作用域销毁标志（用于中断 handleRefreshPlayer 中的异步轮询）
   let scopeDisposed = false;
+  // ✅ 手动刷新触发自动重试时跳过 probe 前置检查
+  // 用户主动操作表明尝试意愿，不应被 probe 拦截
+  let skipNextAutoRetryProbe = false;
   // ✅ 播放会话管理（避免旧会话回调污染新会话）
   let activePlaybackSessionId = 0;
   let playbackSessionTimeout: ReturnType<typeof globalTimerRegistry.setTimeout> | null = null;
@@ -3953,6 +3956,7 @@ export function useLiveRoomPage() {
     options?: {
       skipExplicitPlay?: boolean;
       skipSourceProbe?: boolean;
+      forceExplicitPlayAfterProbe?: boolean;
     }
   ): Promise<void> {
     return (async () => {
@@ -4157,6 +4161,29 @@ export function useLiveRoomPage() {
           200,
           'playback-session-poller'
         );
+
+        if (scene === 'init' && options?.forceExplicitPlayAfterProbe) {
+          void (async () => {
+            const initialized = await waitForPlayerInitialized(10, 200);
+            if (
+              !initialized ||
+              sessionId !== activePlaybackSessionId ||
+              activePlaybackSessionScene !== scene ||
+              scopeDisposed
+            ) {
+              return;
+            }
+            await new Promise((resolve) => setTimeout(resolve, 200));
+            if (
+              sessionId !== activePlaybackSessionId ||
+              activePlaybackSessionScene !== scene ||
+              scopeDisposed
+            ) {
+              return;
+            }
+            await triggerExplicitPlayForUnconfirmedM3u8('init-session');
+          })();
+        }
       });
     })();
   }
@@ -4178,7 +4205,9 @@ export function useLiveRoomPage() {
     if (!effectivePlaybackUrl.value) return;
 
     initSessionRunning.value = true;
-    startPlaybackSession('init')
+    startPlaybackSession('init', {
+      forceExplicitPlayAfterProbe: shouldForceExplicitPlayForUnconfirmedM3u8(),
+    })
       .then(async () => {
         initSessionArmed.value = false;
         const playbackGuard = getPlaybackDecision(PlaybackGuardScene.Session, 3000);
@@ -4664,6 +4693,38 @@ export function useLiveRoomPage() {
     return runtimeProfile.preferReloadRetry;
   }
 
+  function shouldForceExplicitPlayForUnconfirmedM3u8(
+    runtimeProfile: PlaybackRuntimeProfile = getPlaybackRuntimeProfile()
+  ): boolean {
+    return (
+      runtimeProfile.platform === 'mp-weixin' &&
+      runtimeProfile.playerKind === 'video' &&
+      runtimeProfile.streamFormat === 'm3u8' &&
+      runtimeProfile.isLive &&
+      !hasConfirmedPlaybackOnce.value
+    );
+  }
+
+  async function triggerExplicitPlayForUnconfirmedM3u8(reason: string): Promise<void> {
+    if (!shouldForceExplicitPlayForUnconfirmedM3u8()) return;
+    if (scopeDisposed || hasErrorOverlayShown.value) return;
+
+    try {
+      console.warn('[useLiveRoomPage] m3u8 首播未确认，显式触发 play()', {
+        reason,
+        playState: playerStore.playState,
+        initialized: playerStore.initialized,
+        hasConfirmedPlaybackOnce: hasConfirmedPlaybackOnce.value
+      });
+      await playerBridge.play();
+    } catch (error) {
+      const errMsg = String(error);
+      if (!errMsg.includes('AbortError') && !errMsg.includes('interrupted')) {
+        console.warn('[useLiveRoomPage] m3u8 首播显式 play 失败:', error);
+      }
+    }
+  }
+
   function shouldRequireStrictInitPlaybackConfirmation(
     runtimeProfile: PlaybackRuntimeProfile = getPlaybackRuntimeProfile()
   ): boolean {
@@ -4763,7 +4824,10 @@ export function useLiveRoomPage() {
     updateM3u8LiveRuntimeState('retry-start', 'execute-auto-retry');
 
     cancelActiveSourceProbeRecovery('auto-retry-start');
-    if (shouldUseActiveSourceProbe()) {
+    // ✅ 手动刷新触发的自动重试跳过 probe，避免弱网用户被 probe 拦截无法恢复
+    const shouldSkipProbe = skipNextAutoRetryProbe;
+    skipNextAutoRetryProbe = false;
+    if (shouldUseActiveSourceProbe() && !shouldSkipProbe) {
       const probeOk = await runActiveSourceProbe('auto-retry');
       if (!probeOk) {
         // probe 失败说明流不可达，不再"降级放行"继续 reload 浪费重试次数。
@@ -4850,12 +4914,19 @@ export function useLiveRoomPage() {
     // 小程序 video + m3u8 重建后组件本身会基于 autoplay 自动拉起播放。
     // 若此处再显式调用 play()，容易与旧实例销毁期的 pause() 交叉，触发：
     // “The play() request was interrupted by a call to pause()”
-    // 因此自动重试链路优先依赖 autoplay，仅在初始化未完成时保留显式 play 兜底。
-    if (relyOnAutoplayAfterReload && initialized) {
+    // 因此自动重试链路优先依赖 autoplay；但首播从未确认的 m3u8 需要显式 play
+    // 打破“autoplay 未生效 -> 重建后继续依赖 autoplay”的失败循环。
+    const shouldForceExplicitPlay = shouldForceExplicitPlayForUnconfirmedM3u8(runtimeProfile);
+    if (relyOnAutoplayAfterReload && initialized && !shouldForceExplicitPlay) {
       console.log('[useLiveRoomPage] 自动重建后依赖 autoplay 恢复播放，跳过显式 play()', {
         playerKind: runtimeProfile.playerKind,
         streamFormat: runtimeProfile.streamFormat
       });
+      return;
+    }
+
+    if (shouldForceExplicitPlay) {
+      await triggerExplicitPlayForUnconfirmedM3u8('auto-reload-retry');
       return;
     }
 
@@ -5712,6 +5783,8 @@ export function useLiveRoomPage() {
       playerRetry.resetAll();
       resetPlaybackTracking();
       healthMonitor.reset();
+      // ✅ 手动刷新触发自动重试时跳过 probe 前置检查
+      skipNextAutoRetryProbe = true;
       enterRetrying('manual-refresh-restart-silent-retry', {
         runtimeEvent: 'recovering',
         message: pendingPlayerErrorMessage.value,
@@ -5855,8 +5928,12 @@ export function useLiveRoomPage() {
       prepareRetryForWatchSession();
 
       // 6. 统一播放会话验证（8秒超时，成功条件=真实播放信号）
+      // ✅ 手动重试跳过 probe preflight：用户主动操作表明尝试意愿，
+      // 不应被 3~5 秒 probe 拦截，直接交给会话超时判断结果
+      const shouldForceExplicitPlay = shouldForceExplicitPlayForUnconfirmedM3u8(runtimeProfile);
       await startPlaybackSession('retry', {
-        skipExplicitPlay: relyOnAutoplayAfterReload && initialized
+        skipExplicitPlay: relyOnAutoplayAfterReload && initialized && !shouldForceExplicitPlay,
+        skipSourceProbe: true,
       });
 
       // ⭐ 验证成功：重置 retryKey（下次重试重新计数）

@@ -154,12 +154,43 @@ export class M3u8ActiveProbeRecovery {
       return true;
     }
 
-    this.lastProbeFailureMessage = probeResult.message;
-    console.warn(`${this.logPrefix} 主动探测失败`, {
+    // 首次探测失败：等待 1s 后用 GET 重试 1 次，覆盖瞬态网络抖动和 CDN 不支持 HEAD 的场景
+    if (this.options.isDisposed()) {
+      this.lastProbeFailureMessage = probeResult.message;
+      return false;
+    }
+
+    console.log(`${this.logPrefix} 首次探测失败，1s 后 GET 重试`, {
       trigger,
-      statusCode: probeResult.statusCode,
-      message: probeResult.message,
-      url: probeUrl
+      firstMessage: probeResult.message,
+    });
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    if (this.options.isDisposed()) return false;
+
+    const retryResult = await probeSource({
+      url: probeUrl,
+      timeoutMs: this.timeoutMs,
+      method: 'GET'
+    });
+
+    this.lastProbeAt = retryResult.checkedAt;
+    if (retryResult.ok) {
+      this.lastProbeSuccessAt = retryResult.checkedAt;
+      this.lastProbeFailureMessage = '';
+      console.log(`${this.logPrefix} GET 重试探测成功`, {
+        trigger,
+        statusCode: retryResult.statusCode,
+        url: probeUrl,
+      });
+      return true;
+    }
+
+    this.lastProbeFailureMessage = retryResult.message;
+    console.warn(`${this.logPrefix} GET 重试探测也失败`, {
+      trigger,
+      statusCode: retryResult.statusCode,
+      message: retryResult.message,
+      url: probeUrl,
     });
     return false;
   }

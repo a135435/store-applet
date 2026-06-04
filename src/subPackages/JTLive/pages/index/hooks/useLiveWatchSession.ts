@@ -165,6 +165,8 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
   let hasMarkedWatched = false;
   let hasPersistedCompletion = false;
   let lastKnownPosition = 0;
+  let lastForceFlushAt = 0;
+  let lastAnchorFlushAt = 0;
 
   // tick 定时器 ID
   let tickTimerId: ReturnType<typeof globalTimerRegistry.setInterval> | null = null;
@@ -526,6 +528,10 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
     lastKnownPosition = Number(detail.lastPosition || 0);
     hasMarkedWatched = false;
     hasPersistedCompletion = false;
+    if (previousCourseId !== String(detail.id || '')) {
+      lastForceFlushAt = 0;
+      lastAnchorFlushAt = 0;
+    }
 
     // 清理超过 30 天的旧缓存条目
     pruneExpiredPositions();
@@ -817,16 +823,50 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
    *
    * @param extraSeconds 锚点补偿虚拟时长（完播奖励前5秒触发时传300）
    */
-  async function flush(extraSeconds = 0): Promise<void> {
+  async function flush(extraSeconds = 0): Promise<boolean> {
     // 强制网络上报当前观看进度。
     // 注意：该方法会推进”已上报基线”，因此适合退出前兜底/奖励前同步等终态或准终态场景；
     // 若用于普通短暂前后台切换，会打断原本的随机上报间隔连续性。
     if (canForceFlushProgress(courseDetail, roomConfig)) {
+      const now = Date.now();
+      const isAnchorFlush = extraSeconds > 0;
+      const pendingDurationSeconds = engine.getIntervalSeconds();
+      if (pendingDurationSeconds <= 0 && !isAnchorFlush) {
+        console.info('[useLiveWatchSession] flush 跳过：无新增观看增量', {
+          courseId: String(courseDetail?.id || ''),
+          extraSeconds,
+          effectiveWatchSeconds: engine.getEffectiveWatchSeconds(),
+        });
+        syncWatchedSeconds();
+        return false;
+      }
+
+      const cooldownMs = isAnchorFlush ? 30000 : 5000;
+      const lastFlushAt = isAnchorFlush ? lastAnchorFlushAt : lastForceFlushAt;
+      if (now - lastFlushAt < cooldownMs) {
+        console.warn('[useLiveWatchSession] flush 冷却中，跳过重复强制上报:', {
+          courseId: String(courseDetail?.id || ''),
+          extraSeconds,
+          elapsedMs: now - lastFlushAt,
+          cooldownMs,
+        });
+        syncWatchedSeconds();
+        return false;
+      }
+      if (isAnchorFlush) {
+        lastAnchorFlushAt = now;
+      } else {
+        lastForceFlushAt = now;
+      }
+
       try {
         await reportInitIfNeeded();
-        await reporter.forceReportProgress(courseDetail, roomConfig, extraSeconds);
+        const reported = await reporter.forceReportProgress(courseDetail, roomConfig, extraSeconds);
+        syncWatchedSeconds();
+        return reported;
       } catch (err) {
         console.warn('[useLiveWatchSession] flush 进度上报失败，降级继续:', err);
+        return false;
       }
     } else if (courseDetail && roomConfig && isMemberRoom()) {
       console.warn('[useLiveWatchSession] flush 跳过进度上报：播放尚未稳定确认或有效观看不足', {
@@ -839,6 +879,7 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
     }
     // 同步观看秒数
     syncWatchedSeconds();
+    return false;
   }
 
   /**
@@ -865,6 +906,8 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
     hasMarkedWatched = false;
     hasPersistedCompletion = false;
     lastKnownPosition = 0;
+    lastForceFlushAt = 0;
+    lastAnchorFlushAt = 0;
     watchedSeconds.value = 0;
     isMediaCompleted.value = false;
     isTracking.value = false;
@@ -891,6 +934,8 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
     hasMarkedWatched = false;
     hasPersistedCompletion = false;
     lastKnownPosition = 0;
+    lastForceFlushAt = 0;
+    lastAnchorFlushAt = 0;
 
     if (debug) {
     }

@@ -64,7 +64,7 @@ export interface UseRewardTracksOptions {
   liveSystemVarReactive: JTLiveSystemVar
   liveRoomConfigReactive: JTLiveRoomConfig
   liveCourseDetailReactive: JTLiveCourseDetail
-  flushWatchProgress: (extraSeconds?: number) => Promise<void>
+  flushWatchProgress: (extraSeconds?: number) => Promise<boolean | void>
   rewardPopupBlocked: Ref<boolean>
   /** 数据层实例 */
   dataLayer: UseRewardDataReturn
@@ -113,7 +113,7 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
   let activationRetryCount = 0
 
   // ─── 锚点补偿标记 ───
-  let hasTriggeredCompletionAnchor = false
+  let triggeredCompletionAnchorKey = ''
 
   // ─── 弹窗已领取追踪 ───
   let claimedItemKey: string | null = null
@@ -548,7 +548,7 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
       claimedItemKey = null
       popupData.value = null
       popupItem.value = null
-      hasTriggeredCompletionAnchor = false
+      triggeredCompletionAnchorKey = ''
     },
     { immediate: true },
   )
@@ -605,13 +605,14 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
   // 使用 watchedSeconds（引擎本地计时）计算剩余时间，
   // 不使用 currentWatchSeconds（含 API 同步数据，可能虚高导致首次观看提前触发）
   function tryTriggerCompletionAnchor() {
-    if (hasTriggeredCompletionAnchor || !isTracking.value) return
+    if (!isTracking.value) return
     const item = currentItem.value
     if (!item || !isCompletionItem(item)) return
+    const anchorKey = `${String(liveCourseDetailReactive.id || '')}:${item.key}`
+    if (triggeredCompletionAnchorKey === anchorKey) return
     const target = getEffectiveTarget(item, threshold.value)
     const engineRemaining = Math.max(0, Math.ceil(target - watchedSeconds.value))
     if (engineRemaining <= 5) {
-      hasTriggeredCompletionAnchor = true
       console.log('[useRewardTracks] completion-anchor-triggered', {
         reason: 'engine-remaining-le-5',
         isTracking: isTracking.value,
@@ -620,9 +621,14 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
         currentWatchSeconds: currentWatchSeconds.value,
         threshold: threshold.value,
         itemKey: item.key,
+        anchorKey,
         anchorExtraSeconds: 300,
       })
-      void flushWatchProgress(300)
+      void flushWatchProgress(300).then((flushed) => {
+        if (flushed) {
+          triggeredCompletionAnchorKey = anchorKey
+        }
+      })
     }
   }
 

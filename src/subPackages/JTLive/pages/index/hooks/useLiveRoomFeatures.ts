@@ -32,7 +32,7 @@ interface UseLiveRoomFeaturesOptions {
   liveSystemVarReactive: JTLiveSystemVar
   liveRoomConfigReactive: JTLiveRoomConfig
   liveCourseDetailReactive: JTLiveCourseDetail
-  flushWatchProgress: (extraSeconds?: number) => Promise<void>
+  flushWatchProgress: (extraSeconds?: number) => Promise<boolean | void>
   sendComment: (content: string) => Promise<void>
 }
 
@@ -49,6 +49,10 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     flushWatchProgress,
     sendComment,
   } = options
+
+  const flushWatchProgressVoid = async () => {
+    await flushWatchProgress()
+  }
 
   const liveStore = useLiveStore(liveCourseDetailReactive, liveSystemVarReactive, watchedSeconds, courseStatus)
   const liveCoupon = useLiveCoupon(liveCourseDetailReactive, courseStatus)
@@ -103,7 +107,7 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     liveSystemVarReactive,
     liveRoomConfigReactive,
     liveCourseDetailReactive,
-    flushWatchProgress,
+    flushWatchProgress: flushWatchProgressVoid,
   })
 
   // ─── 奖励数据层 ───

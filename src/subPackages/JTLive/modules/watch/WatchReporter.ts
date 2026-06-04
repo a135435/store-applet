@@ -70,6 +70,9 @@ export class WatchReporter {
   /** 上报锁（防止并发上报） */
   private isReporting: boolean = false;
 
+  /** 上次区间上报完成时间戳（ms），用于冷却保护防连发 */
+  private lastIntervalReportAt: number = 0;
+
   /** 上报失败补偿队列（存储失败的 durationTime） */
   private failedQueue: number[] = [];
 
@@ -199,6 +202,20 @@ export class WatchReporter {
       return;
     }
 
+    // 2.5 冷却保护：两次区间上报之间至少间隔 reportIntervalMin 秒，
+    // 防止 accumulated 远超 lastReported 时（如 syncFromExternal 跳跃）
+    // 在每个 tick（1s）连续触发上报。
+    const cooldownMs = (this.config.reportIntervalMin || 30) * 1000;
+    if (Date.now() - this.lastIntervalReportAt < cooldownMs) {
+      if (this.config.debug) {
+        console.info('[WatchReporter] 区间上报冷却中，跳过', {
+          elapsedMs: Date.now() - this.lastIntervalReportAt,
+          cooldownMs,
+        });
+      }
+      return;
+    }
+
     // 3. 计算区间秒数
     const intervalSeconds = this.engine.getIntervalSeconds();
     if (intervalSeconds <= 0) {
@@ -277,6 +294,7 @@ export class WatchReporter {
       });
     } finally {
       this.isReporting = false;
+      this.lastIntervalReportAt = Date.now();
     }
   }
 
@@ -377,10 +395,10 @@ export class WatchReporter {
    * @param courseDetail 课程详情
    * @param roomConfig 房间配置
    */
-  async forceReportProgress(courseDetail: JTLiveCourseDetail, roomConfig: JTLiveRoomConfig, extraSeconds = 0): Promise<void> {
+  async forceReportProgress(courseDetail: JTLiveCourseDetail, roomConfig: JTLiveRoomConfig, extraSeconds = 0): Promise<boolean> {
     // 1. 已最终上报则跳过（会话已结束，无需再报）
     if (this.engine.isFinalReported()) {
-      return;
+      return false;
     }
 
     // 2. 检查上报锁（防止并发）
@@ -389,23 +407,25 @@ export class WatchReporter {
     }
 
     // 3. 计算上报时长
-    // extraSeconds: 完播锚点补偿虚拟时长（默认300秒），加在 effectiveWatchSeconds 上
-    // 使服务端认为用户已观看更长时间，确保完播奖励判定通过
+    // extraSeconds 只用于完播奖励锚点位置，不计入 durationTime。
+    // durationTime 是后端按区间累加的真实观看增量；把锚点补偿混进去会把
+    // 奖励同步请求记成 300/400 秒观看时长，导致埋点时长虚高。
     const rawEffectiveSeconds = this.engine.getEffectiveWatchSeconds();
-    const effectiveWatchSeconds = rawEffectiveSeconds + extraSeconds;
+    const anchorPositionSeconds = rawEffectiveSeconds + extraSeconds;
     const lastReported = this.engine.data.lastReportedEffectiveSeconds;
-    const durationTime = Math.max(0, effectiveWatchSeconds - lastReported);
+    const durationTime = Math.max(0, rawEffectiveSeconds - lastReported);
 
-    // 无新增进度则跳过（服务端已有最新数据）
+    // 无真实增量则跳过。extraSeconds 只能补偿 lastPosition 锚点，
+    // 不能制造 durationTime=0 的 ongoing 请求。
     if (durationTime <= 0) {
       console.info('[WatchReporter] 强制上报跳过：无新增进度', {
         rawEffectiveSeconds,
-        effectiveWatchSeconds,
+        anchorPositionSeconds,
         lastReported,
         durationTime,
         extraSeconds,
       });
-      return;
+      return false;
     }
 
     // 4. 截断并组包
@@ -419,12 +439,12 @@ export class WatchReporter {
       courseDetail,
       roomConfig,
       totalDuration,
-      effectiveWatchSeconds,
+      anchorPositionSeconds,
       VideoProcessPlayFlagEnum.ongoing
     );
 
     // 4.6 参数校验
-    if (!this.validateReportParams(params)) return;
+    if (!this.validateReportParams(params)) return false;
 
     // 5. 执行上报
     this.isReporting = true;
@@ -435,15 +455,16 @@ export class WatchReporter {
       // 上报成功，清空补偿队列
       this.failedQueue = [];
 
-      // 更新已上报秒数
+      // 更新已上报秒数。
       this.engine.data.lastReportedEffectiveSeconds = lastReported + totalDuration;
       console.info('[WatchReporter] 强制进度上报成功:', {
         durationTime: totalDuration,
-        effectiveWatchSeconds,
+        anchorPositionSeconds,
         rawEffectiveSeconds,
         extraSeconds,
         state: this.engine.state
       });
+      return true;
     } catch (err) {
       console.error('[WatchReporter] 强制上报失败:', err);
 
@@ -453,7 +474,7 @@ export class WatchReporter {
       // 【关键修复】推进基准值，保持与 reportInterval 一致
       this.engine.data.lastReportedEffectiveSeconds = lastReported + clampedDuration;
 
-      console.warn('[WatchReporter] 强制上报失败，已推进基准值:', {
+      console.warn('[WatchReporter] 强制上报失败:', {
         current: clampedDuration,
         queueLength: this.failedQueue.length
       });
@@ -688,6 +709,7 @@ export class WatchReporter {
   reset(): void {
     this.isReporting = false;
     this.failedQueue = [];
+    this.lastIntervalReportAt = 0;
     this.config.reportIntervalSeconds = this.generateNextInterval();
 
     if (this.config.debug) {

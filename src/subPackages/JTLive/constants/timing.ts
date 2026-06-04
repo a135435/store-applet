@@ -100,8 +100,8 @@ export const RECOVERY_ACTIVE_MS = 1000;
 /** 健康监视信号容差（毫秒） - m3u8 直播场景信号抖动缓冲 */
 export const HEALTH_MONITOR_SIGNAL_GRACE_MS = 3000;
 
-/** 活动源探测超时（毫秒）- 初始化前快速失败，尽快进入自动恢复链路 */
-export const ACTIVE_SOURCE_PROBE_TIMEOUT_MS = 3000;
+/** 活动源探测超时（毫秒）- 弱网用户需要更多余量完成 HEAD→GET 降级探测 */
+export const ACTIVE_SOURCE_PROBE_TIMEOUT_MS = 5000;
 
 /** 活动源探测观察窗口（毫秒）- 同步 STALL_RECOVERY_WAIT_MS = 3000 */
 export const ACTIVE_SOURCE_PROBE_OBSERVE_MS = 3000;

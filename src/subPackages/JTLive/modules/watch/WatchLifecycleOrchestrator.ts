@@ -162,7 +162,16 @@ export class WatchLifecycleOrchestrator {
       roomConfig.ongoingTimeSecondMin || 30,
       roomConfig.ongoingTimeSecondMax || 60,
     )
-    this.reporter.config.maxDurationSeconds = Math.min(400, Math.max(60, roomConfig.intervalTime || 400))
+    // maxDurationSeconds 对齐到实际上报间隔上限（ongoingTimeSecondMax），
+    // 而非 periodInterval（intervalTime）。intervalTime 是服务端期望的单次最大时长，
+    // 但实际上报节奏由 ongoingTimeSecondMin/Max 驱动；若 maxDuration 远大于上报间隔，
+    // 当 accumulated 远超 lastReported 时（如 syncFromExternal 跳跃），
+    // 每次 report 只消耗 maxDuration 秒，剩余大 interval 在下一 tick（1s 后）立即重触发，
+    // 形成"N 次 × maxDuration"的连发上报。
+    this.reporter.config.maxDurationSeconds = Math.min(
+      400,
+      Math.max(60, roomConfig.ongoingTimeSecondMax || roomConfig.intervalTime || 400),
+    )
 
     // 如果课程状态为 success，仅确认“课程已开播”事实，
     // 不在 setup 阶段直接进入 TRACKING。
