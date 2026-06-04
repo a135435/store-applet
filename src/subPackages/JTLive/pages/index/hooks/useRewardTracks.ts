@@ -146,7 +146,6 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
   // It should expose both side entries, but either entry opens the same combined popup.
   const currentMoneyItem = computed<RewardTrackItem | null>(() => dataLayer.pendingList.value.find(t => hasMoney(t.raw)) || null)
   const currentPointItem = computed<RewardTrackItem | null>(() => dataLayer.pendingList.value.find(t => hasPoint(t.raw)) || null)
-  const completionAnchorItem = computed<RewardTrackItem | null>(() => dataLayer.pendingList.value.find(t => isCompletionItem(t)) || null)
 
   function getItemRemainingSeconds(item: RewardTrackItem | null): number {
     const target = getEffectiveTarget(item, threshold.value)
@@ -607,17 +606,14 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
   // ─── 锚点补偿 ───
   // 使用 watchedSeconds（引擎本地计时）计算剩余时间，
   // 不使用 currentWatchSeconds（含 API 同步数据，可能虚高导致首次观看提前触发）。
-  // 300 秒埋点是完播奖励的进度锚点，只在奖励数据确认存在未领取完播项后触发。
+  // 300 秒埋点是完播进度锚点，基于课程详情 completionTime 触发，
+  // 不依赖 hbCountdown 接口是否返回 hbType=1 完播奖励项。
   function tryTriggerCompletionAnchor() {
     if (!isTracking.value) return
-    if (!dataLayer.isRewardEnabled.value || !dataLayer.hasLoaded.value) return
     const target = threshold.value
     if (target <= 0) return
 
-    const item = completionAnchorItem.value
-    if (!item) return
-
-    const anchorKey = `${String(liveCourseDetailReactive.id || '')}:${item.key}`
+    const anchorKey = `completion-threshold:${Math.floor(target)}`
     if (triggeredCompletionAnchorKey === anchorKey) return
     if (completionAnchorInFlightKey === anchorKey) return
 
@@ -631,9 +627,6 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
         watchedSeconds: watchedSeconds.value,
         currentWatchSeconds: currentWatchSeconds.value,
         threshold: threshold.value,
-        itemKey: item.key,
-        hasCompletionRewardItem: true,
-        isRewardEnabled: dataLayer.isRewardEnabled.value,
         anchorKey,
         anchorExtraSeconds: 300,
       })

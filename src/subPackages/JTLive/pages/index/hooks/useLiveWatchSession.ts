@@ -258,7 +258,11 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
 
     // 锚点补偿会额外上报虚拟时长，必须比普通退出兜底更保守：
     // 只有播放稳定确认通过后，才允许触发 300 秒补偿。
-    return hasStablePlaybackConfirmation();
+    // 但如果有效观看时长已超过 30s，时长本身已是"确实在观看"的有力证据，
+    // 允许绕过确认标记触发（与普通 flush 门禁保持一致）。
+    if (!hasStablePlaybackConfirmation() && effectiveSeconds < 30) return false;
+
+    return true;
   }
 
   async function reportInitIfNeeded(): Promise<void> {
