@@ -608,10 +608,16 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
   // 不使用 currentWatchSeconds（含 API 同步数据，可能虚高导致首次观看提前触发）。
   // 300 秒埋点是完播进度锚点，基于课程详情 completionTime 触发，
   // 不依赖 hbCountdown 接口是否返回 hbType=1 完播奖励项。
+  // 通过 hbCountdown 返回的 watchTime（syncedWatchSeconds）判断是否已上报过，
+  // 防止重新进入直播间时因 watchSec 恢复导致重复触发。
   function tryTriggerCompletionAnchor() {
     if (!isTracking.value) return
+    if (!dataLayer.hasLoaded.value) return
     const target = threshold.value
     if (target <= 0) return
+
+    // 服务端已确认的观看时长已达阈值，锚点已在之前的会话中上报过
+    if (dataLayer.syncedWatchSeconds.value >= target) return
 
     const anchorKey = `completion-threshold:${Math.floor(target)}`
     if (triggeredCompletionAnchorKey === anchorKey) return
@@ -625,7 +631,7 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
         isTracking: isTracking.value,
         engineRemaining,
         watchedSeconds: watchedSeconds.value,
-        currentWatchSeconds: currentWatchSeconds.value,
+        syncedWatchSeconds: dataLayer.syncedWatchSeconds.value,
         threshold: threshold.value,
         anchorKey,
         anchorExtraSeconds: 300,
