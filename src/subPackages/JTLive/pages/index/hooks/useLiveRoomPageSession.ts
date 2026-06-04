@@ -253,7 +253,23 @@ export function useLiveRoomPageSession(options: UseLiveRoomPageSessionOptions) {
     if (hasHandledMiniProgramHide) return
     hasHandledMiniProgramHide = true
     console.log('[PageSession] 小程序进入后台，触发观看埋点兜底上报')
-    void onMiniProgramHide?.()
+    const previousTask = pageHideTask
+    let task: Promise<void>
+    task = Promise.resolve(previousTask)
+      .catch((error) => {
+        console.warn('[PageSession] 等待页面隐藏收尾失败，继续执行后台兜底:', error)
+      })
+      .then(() => onMiniProgramHide?.())
+      .catch((error) => {
+        console.warn('[PageSession] 小程序后台兜底上报失败:', error)
+      })
+      .finally(() => {
+        if (pageHideTask === task) {
+          pageHideTask = null
+        }
+      })
+    pageHideTask = task
+    void pageHideTask
   }
 
   uni.onAudioInterruptionBegin(handleAudioInterruptionBegin)

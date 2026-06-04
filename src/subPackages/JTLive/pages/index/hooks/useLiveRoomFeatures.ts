@@ -6,7 +6,7 @@
  * 让页面总装配 Hook 只保留页面编排职责，降低页面复杂度。
  */
 
-import type { Ref } from 'vue'
+import type { ComputedRef, Ref } from 'vue'
 import { computed, ref, watch } from 'vue'
 import { CourseStatusEnum } from '@/subPackages/JTLive/types/course'
 import type { JTLiveCourseDetail, JTLiveRoomConfig, JTLiveSystemVar } from '@/subPackages/JTLive/types/room'
@@ -34,6 +34,8 @@ interface UseLiveRoomFeaturesOptions {
   liveCourseDetailReactive: JTLiveCourseDetail
   flushWatchProgress: (extraSeconds?: number) => Promise<boolean | void>
   sendComment: (content: string) => Promise<void>
+  /** 首播确认状态，用于奖励发放门禁（真直播需 3 秒确认后才解锁奖励） */
+  hasConfirmedPlaybackOnce?: Ref<boolean> | ComputedRef<boolean>
 }
 
 export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
@@ -48,6 +50,7 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     liveCourseDetailReactive,
     flushWatchProgress,
     sendComment,
+    hasConfirmedPlaybackOnce,
   } = options
 
   const flushWatchProgressVoid = async () => {
@@ -82,11 +85,14 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
   )
 
   watch(
-    () => isTracking.value,
-    (tracking) => {
+    () => [isTracking.value, hasConfirmedPlaybackOnce?.value] as const,
+    ([tracking, confirmed]) => {
       if (!tracking) return
 
       if (liveCourseDetailReactive.playType === 1 && !rewardPresentationUnlocked.value) {
+        // 真直播奖励发放需首播确认通过后才解锁，防止虚假播放触发奖励。
+        // 追踪（埋点/倒计时）已在 useLiveWatchSession 中提前启动，不受此门禁影响。
+        if (hasConfirmedPlaybackOnce && !confirmed) return
         rewardPresentationUnlocked.value = true
       }
 

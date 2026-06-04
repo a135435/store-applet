@@ -208,7 +208,8 @@ export function useLiveRoomPage() {
     liveRoomConfigReactive,
     liveCourseDetailReactive,
     flushWatchProgress: flushWatchSession,
-    sendComment
+    sendComment,
+    hasConfirmedPlaybackOnce,
   });
 
   // [隐藏] 多线路切换功能 — 恢复时取消注释 ↓
@@ -249,6 +250,7 @@ export function useLiveRoomPage() {
     handlePlayerPause,
     handlePlayerEnded,
     handlePlayerTimeUpdate,
+    shouldPauseBusinessOnPlayerPause: () => !isM3u8LiveStream(),
     // 业务层传递：稳定播放判定（观看时长/奖励恢复）
     shouldHandlePlayerTimeUpdate: () => isStableNormalPlayback(3000),
     // 状态纠正门禁：区分首播阶段与错误恢复窗口
@@ -1206,6 +1208,9 @@ export function useLiveRoomPage() {
 
     playerStore.transitionTo(PlayerStatus.RETRYING, reason);
     updateM3u8LiveRuntimeState(options?.runtimeEvent ?? 'retry-start', reason);
+    void pausePlaybackBusinessActivities({
+      watchSessionPause: WatchSessionPauseSemantic.PlaybackInterruption
+    });
 
     if (options?.showOverlay) {
       presentPlayerOverlay('recovering', message || pendingPlayerErrorMessage.value);

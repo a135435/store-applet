@@ -389,6 +389,18 @@ export class WatchSessionEngine {
   }
 
   /**
+   * 按增量推进已上报基线。
+   *
+   * @description
+   * Reporter 在失败补偿场景下会把失败区间先计入本地基线，
+   * 后续成功请求只应继续推进当前新增区间，避免把补偿秒数重复计入基线。
+   */
+  advanceLastReportedSeconds(duration: number): void {
+    if (duration <= 0) return
+    this._data.lastReportedEffectiveSeconds += Math.floor(duration)
+  }
+
+  /**
    * 标记最终上报完成
    *
    * @description
