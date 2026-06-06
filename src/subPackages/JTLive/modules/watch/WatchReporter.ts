@@ -206,8 +206,6 @@ export class WatchReporter {
       console.info('[WatchReporter] 跳过区间上报: 当前已有上报进行中');
       return;
     }
-    void this.drainDueTasks({ limit: 3, reason: 'before-interval' });
-
     // 2.5 冷却保护：两次区间上报之间至少间隔 reportIntervalMin 秒，
     // 防止 accumulated 远超 lastReported 时（如 syncFromExternal 跳跃）
     // 在每个 tick（1s）连续触发上报。
@@ -423,11 +421,16 @@ export class WatchReporter {
     const baseline = this.engine.data.lastReportedEffectiveSeconds;
     if (baseline <= 0) return tasks;
 
+    const currentSessionId = this.engine.data.sessionId;
+    const now = Date.now();
+    const freshTaskGraceMs = WatchReporter.RETRY_WORKER_IDLE_DELAY_MS;
     const alive: WatchReportTask[] = [];
     const stale: WatchReportTask[] = [];
 
     for (const task of tasks) {
-      if (task.effectiveWatchSeconds > baseline) {
+      const isCurrentSessionTask = task.sessionId === currentSessionId;
+      const isFreshTask = now - task.createdAt < freshTaskGraceMs;
+      if (isCurrentSessionTask || isFreshTask || task.effectiveWatchSeconds > baseline) {
         alive.push(task);
       } else {
         stale.push(task);
@@ -532,7 +535,8 @@ export class WatchReporter {
     }
 
     try {
-      await postVideoProcess(this.buildUploadParams(lockedTask));
+      const uploadParams = this.buildUploadParams(lockedTask);
+      await postVideoProcess(uploadParams);
       this.queue.completeTask(lockedTask.eventId);
       if (
         lockedTask.source === 'init'
@@ -559,7 +563,7 @@ export class WatchReporter {
   }
 
   private buildUploadParams(task: WatchReportTask): NewVideoProcessParams {
-    return { ...task.params };
+    return this.withValidationKey(task.params, task.eventId);
   }
 
   // ============================================
@@ -660,7 +664,9 @@ export class WatchReporter {
 
     try {
       if (isAnchorFlush) {
-        await postVideoProcess(anchorParams!);
+        const anchorEventId = this.createEventId();
+        const anchorUploadParams = this.withValidationKey(anchorParams!, anchorEventId);
+        await postVideoProcess(anchorUploadParams);
       } else {
         const queuedTasks = tasks.map((task) => {
           const { task: queuedTask } = this.queue.enqueue(task);
@@ -787,20 +793,22 @@ export class WatchReporter {
   ): WatchReportTask {
     const now = Date.now();
     const sessionId = this.engine.data.sessionId;
+    const eventId = this.createEventId();
+    const taskParams = this.withValidationKey(params, eventId);
     return {
-      eventId: this.createEventId(),
+      eventId,
       sessionId,
       status: 'pending',
-      playFlag: params.playFlag,
-      params,
-      durationTime: Math.max(0, Math.floor(Number(params.durationTime || 0))),
+      playFlag: taskParams.playFlag,
+      params: taskParams,
+      durationTime: Math.max(0, Math.floor(Number(taskParams.durationTime || 0))),
       effectiveWatchSeconds,
       createdAt: now,
       updatedAt: now,
       retryCount: 0,
       nextRetryAt: now,
       source,
-      dedupeKey: this.buildDedupeKey(params, source, sessionId),
+      dedupeKey: this.buildDedupeKey(taskParams, source, sessionId),
     };
   }
 
@@ -858,15 +866,18 @@ export class WatchReporter {
   }
 
   private createEventId(): string {
-    const cryptoObj = typeof globalThis !== 'undefined'
-      ? (globalThis as any).crypto
-      : null;
+    const timestamp = Date.now().toString(36);
+    const randomPart = Math.random().toString(36).slice(2, 10);
+    return `${timestamp}_${randomPart}`;
+  }
 
-    if (cryptoObj?.randomUUID) {
-      return cryptoObj.randomUUID();
-    }
-
-    return `watch_${Date.now()}_${Math.random().toString(16).slice(2)}`;
+  private withValidationKey(params: NewVideoProcessParams, eventId: string): NewVideoProcessParams {
+    const createBy = String(params.createBy || this.getCurrentUserId());
+    const normalizedValidationKey = String(params.validationKey || '').trim();
+    return {
+      ...params,
+      validationKey: normalizedValidationKey || `${createBy}_${eventId}`,
+    };
   }
 
   private async isNetworkAvailable(): Promise<boolean> {

@@ -1037,8 +1037,17 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
       // Gate 检查（canTrackSignal 需要 playState === PLAYING，此时已满足）
       if (!gate.canTrackSignal()) return;
 
-      // 首播确认已不再作为追踪启动的门禁（奖励发放由 useLiveRoomFeatures 单独门控）。
-      // PLAYING → LOADING 跳变时 Engine 自动 PAUSED，最多多计 1-2 秒，服务端可去重。
+      const canAutoConfirmRecovery = canAutoConfirmPlaybackRecovery();
+      if (!hasStablePlaybackConfirmation() && !canAutoConfirmRecovery) {
+        console.warn('[useLiveWatchSession] 真直播 PLAYING 但首播尚未确认，跳过观看计时启动', {
+          oldState,
+          newState,
+          engineState: engine.state,
+          hasConfirmedPlaybackOnce: hasConfirmedPlaybackOnce?.value ?? 'N/A',
+        });
+        return;
+      }
+
       console.log('[useLiveWatchSession] playState 变化为 PLAYING，自动触发观看计时', {
         oldState,
         newState,
@@ -1047,7 +1056,7 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
       });
 
       // 仅播放器错误后的自恢复允许自动确认，避免绕过 page-show / 课程结束等状态复核。
-      if (canAutoConfirmPlaybackRecovery()) {
+      if (canAutoConfirmRecovery) {
         orchestrator.prepareRetry();
       }
 

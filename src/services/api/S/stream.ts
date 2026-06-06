@@ -515,7 +515,8 @@ export interface NewVideoProcessParams {
     lastPositionSeconds?: number,
     completionSeconds?: number,
     liveStreamingStart?: string,
-    liveStreamingEnd?: string
+    liveStreamingEnd?: string,
+    validationKey?: string
 }
 
 // export function postVideoProcess(params:VideoProcessParams){
@@ -541,6 +542,7 @@ export interface NewVideoProcessParams {
 export function postVideoProcess(params: NewVideoProcessParams) {
     const appVersion = import.meta.env.VITE_VERSION || '';
     const memberId = String(userStore.userInfo?.id || '');
+    console.info('[postVideoProcess] 加密前参数:', params);
     return JRequest.post({
         url: sPlatformUrl(StreamApi.videoProcessV3),
         params: {
