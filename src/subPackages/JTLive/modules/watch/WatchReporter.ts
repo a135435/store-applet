@@ -514,12 +514,12 @@ export class WatchReporter {
 
     const isOnline = await this.isNetworkAvailable();
     if (!isOnline) {
-      if (this.config.debug) {
-        console.info('[WatchReporter] 网络不可用，跳过任务上传，等待恢复后重试:', {
-          eventId: task.eventId,
-          reason,
-        });
-      }
+      console.info('[WatchReporter] 网络不可用，任务已保留队列，等待重试:', {
+        eventId: task.eventId,
+        reason,
+        queue: this.getQueueDebugInfo(),
+      });
+      this.scheduleRetryWorker(true);
       return false;
     }
 
@@ -819,27 +819,34 @@ export class WatchReporter {
     source: WatchReportTaskSource
   ): WatchReportTask[] {
     const segments = this.engine.getReportSegments(maxDurationSeconds);
+    if (segments.length <= 0) return [];
+
     const reportedBase = this.engine.data.lastReportedEffectiveSeconds;
-    let reportedOffset = 0;
-    const tasks: WatchReportTask[] = [];
+    const totalDuration = segments.reduce((sum, s) => sum + s.durationSeconds, 0);
+    if (totalDuration <= 0) return [];
 
-    for (const segment of segments) {
-      reportedOffset += segment.durationSeconds;
-      const effectiveWatchSeconds = reportedBase + reportedOffset;
-      const params = this.buildReportParams(
-        courseDetail,
-        roomConfig,
-        segment.durationSeconds,
-        effectiveWatchSeconds,
-        VideoProcessPlayFlagEnum.ongoing,
-        segment
-      );
+    const effectiveWatchSeconds = reportedBase + totalDuration;
+    const lastSegment = segments[segments.length - 1];
+    const reportEndAt = lastSegment.endedAt;
 
-      if (!this.validateReportParams(params)) return [];
-      tasks.push(this.buildReportTask(params, effectiveWatchSeconds, source));
-    }
+    // 多片段合并为单 task，durationTime 仍只使用有效观看秒数。
+    const mergedSegment = {
+      startedAt: reportEndAt - totalDuration * 1000,
+      endedAt: reportEndAt,
+      durationSeconds: totalDuration,
+    };
 
-    return tasks;
+    const params = this.buildReportParams(
+      courseDetail,
+      roomConfig,
+      totalDuration,
+      effectiveWatchSeconds,
+      VideoProcessPlayFlagEnum.ongoing,
+      mergedSegment
+    );
+
+    if (!this.validateReportParams(params)) return [];
+    return [this.buildReportTask(params, effectiveWatchSeconds, source)];
   }
 
   private buildDedupeKey(
