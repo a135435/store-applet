@@ -571,6 +571,7 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
 
     // 同步观看秒数
     syncWatchedSeconds();
+    void reporter.drainDueTasks({ limit: 3, reason: 'watch-session-setup' });
 
     // 同步完播状态
     syncCompletionState();
@@ -672,13 +673,11 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
     const normalizedTime = Math.max(0, Math.floor(Number(currentTime || 0)));
     lastKnownPosition = normalizedTime;
 
-    // 录播/回放模式：从播放器位置同步进度
-    // 使用 Engine 提供的方法同步，保持封装
+    // 录播/回放模式：播放器位置只用于播放进度恢复，观看统计仍以真实 TRACKING 时间为准。
     const currentEffective = engine.getEffectiveWatchSeconds();
     const driftSeconds = normalizedTime - currentEffective;
     if (driftSeconds > 0 && driftSeconds <= MAX_PLAYBACK_SYNC_DRIFT_SECONDS) {
       engine.syncFromExternal(normalizedTime);
-      watchedSeconds.value = normalizedTime;
 
       // 同步观看秒数
       syncWatchedSeconds();
@@ -729,7 +728,9 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
     if (debug) {
     }
 
-    return orchestrator.onShow(prefetchedStatus);
+    const result = await orchestrator.onShow(prefetchedStatus);
+    void reporter.drainDueTasks({ limit: 3, reason: 'page-show' });
+    return result;
   }
 
   // ============================================
@@ -807,6 +808,7 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
     const result = await orchestrator.onPlayerRetrySuccess();
     if (result.resumed) {
       void reportInitIfNeeded();
+      void reporter.drainDueTasks({ limit: 3, reason: 'retry-success' });
     }
     return result;
   }
@@ -906,6 +908,10 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
     return false;
   }
 
+  function drainReportQueue(reason = 'manual'): void {
+    void reporter.drainDueTasks({ limit: 3, reason });
+  }
+
   /**
    * 清理资源
    *
@@ -976,6 +982,7 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
     engine: ReturnType<WatchSessionEngine['getDebugInfo']>;
     gate: ReturnType<PlayerWatchGate['getDebugInfo']>;
     orchestrator: ReturnType<WatchLifecycleOrchestrator['getDebugInfo']>;
+    reportQueue: ReturnType<WatchReporter['getQueueDebugInfo']>;
     courseDetail: JTLiveCourseDetail | null;
     roomConfig: JTLiveRoomConfig | null;
   } {
@@ -983,6 +990,7 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
       engine: engine.getDebugInfo(),
       gate: gate.getDebugInfo(),
       orchestrator: orchestrator.getDebugInfo(),
+      reportQueue: reporter.getQueueDebugInfo(),
       courseDetail,
       roomConfig
     };
@@ -1029,8 +1037,17 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
       // Gate 检查（canTrackSignal 需要 playState === PLAYING，此时已满足）
       if (!gate.canTrackSignal()) return;
 
-      // 首播确认已不再作为追踪启动的门禁（奖励发放由 useLiveRoomFeatures 单独门控）。
-      // PLAYING → LOADING 跳变时 Engine 自动 PAUSED，最多多计 1-2 秒，服务端可去重。
+      const canAutoConfirmRecovery = canAutoConfirmPlaybackRecovery();
+      if (!hasStablePlaybackConfirmation() && !canAutoConfirmRecovery) {
+        console.warn('[useLiveWatchSession] 真直播 PLAYING 但首播尚未确认，跳过观看计时启动', {
+          oldState,
+          newState,
+          engineState: engine.state,
+          hasConfirmedPlaybackOnce: hasConfirmedPlaybackOnce?.value ?? 'N/A',
+        });
+        return;
+      }
+
       console.log('[useLiveWatchSession] playState 变化为 PLAYING，自动触发观看计时', {
         oldState,
         newState,
@@ -1039,7 +1056,7 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
       });
 
       // 仅播放器错误后的自恢复允许自动确认，避免绕过 page-show / 课程结束等状态复核。
-      if (canAutoConfirmPlaybackRecovery()) {
+      if (canAutoConfirmRecovery) {
         orchestrator.prepareRetry();
       }
 
@@ -1097,6 +1114,7 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
 
     // 生命周期管理
     flush,
+    drainReportQueue,
     cleanup,
     reset,
 
