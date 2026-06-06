@@ -169,6 +169,7 @@ export function useLiveRoomPage() {
     isMediaCompleted,
     isTracking,
     flushWatchSession,
+    drainWatchReportQueue,
     playerBridge,
     handlePlayerPlay,
     handlePlayerPause,
@@ -6030,6 +6031,7 @@ export function useLiveRoomPage() {
     }
 
     void resumePageActivities(ResumeReason.NetworkUp);
+    drainWatchReportQueue('network-up');
   };
 
   uni.getNetworkType({

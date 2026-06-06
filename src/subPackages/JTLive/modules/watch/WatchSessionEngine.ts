@@ -45,6 +45,7 @@
  */
 
 import type {
+  WatchReportSegment,
   WatchSessionData,
   WatchSessionEngineConfig,
   WatchStateChangeCallback,
@@ -125,6 +126,7 @@ export class WatchSessionEngine {
       sessionId: '',
       accumulatedEffectiveSeconds: 0,
       segmentStartedAt: null,
+      pendingReportSegments: [],
       lastReportedEffectiveSeconds: 0,
       finalReported: false,
       initReported: false,
@@ -256,14 +258,7 @@ export class WatchSessionEngine {
 
     // TRACKING → PAUSED：累计当前片段，记录暂停开始时间
     if (oldState === WatchSessionState.TRACKING && newState === WatchSessionState.PAUSED) {
-      // 累计当前片段
-      if (this._data.segmentStartedAt !== null) {
-        const segmentDuration = (now - this._data.segmentStartedAt) / 1000
-        this._data.accumulatedEffectiveSeconds += segmentDuration
-
-        if (this._config.debug) {
-        }
-      }
+      this.closeCurrentSegment(now)
 
       // 清空片段起点
       this._data.segmentStartedAt = null
@@ -303,9 +298,8 @@ export class WatchSessionEngine {
     // * → FINALIZED：清空片段起点
     if (newState === WatchSessionState.FINALIZED) {
       // 如果还在 TRACKING，先累计当前片段
-      if (oldState === WatchSessionState.TRACKING && this._data.segmentStartedAt !== null) {
-        const segmentDuration = (now - this._data.segmentStartedAt) / 1000
-        this._data.accumulatedEffectiveSeconds += segmentDuration
+      if (oldState === WatchSessionState.TRACKING) {
+        this.closeCurrentSegment(now)
       }
 
       this._data.segmentStartedAt = null
@@ -371,6 +365,33 @@ export class WatchSessionEngine {
     return Math.floor(this._data.accumulatedPauseDuration / 1000)
   }
 
+  closeCurrentSegmentForReport(now = Date.now()): void {
+    if (this._state !== WatchSessionState.TRACKING) return
+    this.closeCurrentSegment(now)
+    this._data.segmentStartedAt = now
+  }
+
+  getReportSegments(maxDurationSeconds: number): WatchReportSegment[] {
+    let remaining = Math.max(0, Math.floor(maxDurationSeconds))
+    if (remaining <= 0) return []
+
+    const segments: WatchReportSegment[] = []
+    for (const segment of this._data.pendingReportSegments) {
+      if (remaining <= 0) break
+      const durationSeconds = Math.min(segment.durationSeconds, remaining)
+      if (durationSeconds <= 0) continue
+
+      segments.push({
+        startedAt: segment.startedAt,
+        endedAt: segment.startedAt + durationSeconds * 1000,
+        durationSeconds,
+      })
+      remaining -= durationSeconds
+    }
+
+    return segments
+  }
+
   // ============================================
   // 上报相关
   // ============================================
@@ -397,7 +418,46 @@ export class WatchSessionEngine {
    */
   advanceLastReportedSeconds(duration: number): void {
     if (duration <= 0) return
-    this._data.lastReportedEffectiveSeconds += Math.floor(duration)
+    const consumedDuration = Math.floor(duration)
+    this._data.lastReportedEffectiveSeconds += consumedDuration
+    this.consumeReportSegments(consumedDuration)
+  }
+
+  private closeCurrentSegment(now: number): void {
+    const startedAt = this._data.segmentStartedAt
+    if (startedAt === null || now <= startedAt) return
+
+    const durationSeconds = Math.floor((now - startedAt) / 1000)
+    if (durationSeconds <= 0) return
+
+    const endedAt = startedAt + durationSeconds * 1000
+    this._data.accumulatedEffectiveSeconds += durationSeconds
+    this._data.pendingReportSegments.push({
+      startedAt,
+      endedAt,
+      durationSeconds,
+    })
+
+    if (this._config.debug) {
+    }
+  }
+
+  private consumeReportSegments(duration: number): void {
+    let remaining = Math.max(0, Math.floor(duration))
+    if (remaining <= 0) return
+
+    while (remaining > 0 && this._data.pendingReportSegments.length > 0) {
+      const segment = this._data.pendingReportSegments[0]
+      if (segment.durationSeconds <= remaining) {
+        remaining -= segment.durationSeconds
+        this._data.pendingReportSegments.shift()
+        continue
+      }
+
+      segment.startedAt += remaining * 1000
+      segment.durationSeconds -= remaining
+      remaining = 0
+    }
   }
 
   /**
@@ -467,18 +527,15 @@ export class WatchSessionEngine {
    * 从外部同步进度（录播/回放模式）
    *
    * @description
-   * handleTimeUpdate 时调用，同步播放器位置到 Engine。
-   * 仅在 TRACKING 状态下有效，且 currentTime > 当前累计值时更新。
+   * handleTimeUpdate 时调用，仅确保 TRACKING 片段存在。
+   * 播放器位置可能因为 seek、倍速、缓冲恢复等原因跳变，不能直接作为真实观看秒数。
    *
    * @param currentTime 播放器当前位置（秒）
    */
-  syncFromExternal(currentTime: number): void {
+  syncFromExternal(_currentTime: number): void {
     if (this._state !== WatchSessionState.TRACKING) return
 
-    const currentEffective = this.getEffectiveWatchSeconds()
-    if (currentTime > currentEffective) {
-      this._data.accumulatedEffectiveSeconds = currentTime
-      // 重置片段起点，避免 runningSegment 叠加导致超计时
+    if (this._data.segmentStartedAt === null) {
       this._data.segmentStartedAt = Date.now()
 
       if (this._config.debug) {

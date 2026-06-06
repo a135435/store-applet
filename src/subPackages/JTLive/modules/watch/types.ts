@@ -106,6 +106,9 @@ export interface WatchSessionData {
   /** 当前有效片段起点时间戳（毫秒），仅 TRACKING 状态有值 */
   segmentStartedAt: number | null
 
+  /** 待上报的真实连续观看片段 */
+  pendingReportSegments: WatchReportSegment[]
+
   /** 上次已上报的有效观看秒数 */
   lastReportedEffectiveSeconds: number
 
@@ -129,6 +132,12 @@ export interface WatchSessionData {
 
   /** 暂停原因（用于日志和调试） */
   pauseReason: WatchSessionEvent | null
+}
+
+export interface WatchReportSegment {
+  startedAt: number
+  endedAt: number
+  durationSeconds: number
 }
 
 // ============================================

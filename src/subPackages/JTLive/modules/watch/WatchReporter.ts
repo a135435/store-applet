@@ -38,8 +38,9 @@ import { VideoProcessPlayFlagEnum, postVideoProcess, type NewVideoProcessParams 
 import { useUserStoreWithoutSetup } from '@/stores/S/user';
 import { useLocalTimeCalibration } from '@/subPackages/JTLive/hooks/useLocalTimeCalibration';
 import { getRandomValByRange } from '@/utils/S/commonUtils';
-import { WatchSessionState } from './types';
+import { WatchSessionState, type WatchReportSegment } from './types';
 import { WatchSessionEngine } from './WatchSessionEngine';
+import { WatchReportQueue, type WatchReportTask, type WatchReportTaskSource } from './WatchReportQueue';
 
 // ============================================
 // WatchReporter 类
@@ -66,21 +67,20 @@ export class WatchReporter {
   private engine: WatchSessionEngine;
   private userStore: ReturnType<typeof useUserStoreWithoutSetup>;
   private timeCalibration: ReturnType<typeof useLocalTimeCalibration>;
+  private queue: WatchReportQueue;
 
   /** 上报锁（防止并发上报） */
   private isReporting: boolean = false;
+  private isDraining: boolean = false;
+  private retryTimer: ReturnType<typeof setTimeout> | null = null;
+  private retryWorkerEnabled: boolean = false;
 
   /** 上次区间上报完成时间戳（ms），用于冷却保护防连发 */
   private lastIntervalReportAt: number = 0;
 
-  /** 上报失败补偿队列（存储失败的 durationTime） */
-  private failedQueue: number[] = [];
-
-  /** 补偿队列最大累计秒数（防雪球：即使极端情况也不会 inflate 到单次上报上限） */
-  private static readonly MAX_FAILED_QUEUE_TOTAL = 120;
-
-  /** 补偿队列最大条目数 */
-  private static readonly MAX_FAILED_QUEUE_LENGTH = 4;
+  private static readonly RETRY_WORKER_LIMIT = 3;
+  private static readonly RETRY_WORKER_IDLE_DELAY_MS = 5000;
+  private static readonly RETRY_WORKER_MAX_DELAY_MS = 60000;
 
   // ============================================
   // 构造函数
@@ -97,6 +97,7 @@ export class WatchReporter {
     };
     this.userStore = useUserStoreWithoutSetup();
     this.timeCalibration = useLocalTimeCalibration();
+    this.queue = new WatchReportQueue();
   }
 
   // ============================================
@@ -132,9 +133,9 @@ export class WatchReporter {
       await this.waitForReportComplete();
     }
 
+    void this.drainDueTasks({ limit: 3, reason: 'before-init' });
+
     // 3. 组包上报参数
-    const { getDateAfterCalibrationFormat } = this.timeCalibration;
-    const reportTime = getDateAfterCalibrationFormat();
     const effectiveWatchSeconds = this.engine.getEffectiveWatchSeconds();
 
     const params = this.buildReportParams(
@@ -148,14 +149,18 @@ export class WatchReporter {
     // 3.5 参数校验
     if (!this.validateReportParams(params)) return;
 
-    // 4. 执行上报
+    const task = this.buildReportTask(params, effectiveWatchSeconds, 'init');
+
+    // 4. 入队后执行上报
     this.isReporting = true;
 
     if (this.config.debug) {
     }
 
     try {
-      await postVideoProcess(params);
+      const { task: queuedTask } = this.queue.enqueue(task);
+      const uploaded = await this.uploadTask(queuedTask, 'init-current');
+      if (!uploaded) return;
 
       // 上报成功，标记 init 已完成
       this.engine.markInitReported();
@@ -201,6 +206,7 @@ export class WatchReporter {
       console.info('[WatchReporter] 跳过区间上报: 当前已有上报进行中');
       return;
     }
+    void this.drainDueTasks({ limit: 3, reason: 'before-interval' });
 
     // 2.5 冷却保护：两次区间上报之间至少间隔 reportIntervalMin 秒，
     // 防止 accumulated 远超 lastReported 时（如 syncFromExternal 跳跃）
@@ -215,6 +221,8 @@ export class WatchReporter {
       }
       return;
     }
+
+    this.engine.closeCurrentSegmentForReport();
 
     // 3. 计算区间秒数
     const intervalSeconds = this.engine.getIntervalSeconds();
@@ -232,64 +240,61 @@ export class WatchReporter {
       return;
     }
 
-    // 5. 先计算本次可消费的补偿队列总和（不清空队列，成功后才消费）
-    const queueTotal = this.getCappedQueueTotal(this.config.maxDurationSeconds - clampedDuration);
-    const totalDuration = this.clampDuration(clampedDuration + queueTotal);
+    // 5. 组包上报任务（只使用真实连续观看片段，不合并历史失败时长）
+    const tasks = this.buildSegmentReportTasks(courseDetail, roomConfig, clampedDuration, 'interval');
+    if (tasks.length <= 0) {
+      console.warn('[WatchReporter] 区间上报跳过：没有可上报的真实观看片段', {
+        intervalSeconds,
+        clampedDuration,
+        state: this.engine.state,
+      });
+      return;
+    }
 
-    // 6. 组包上报参数（使用截断后的时长）
-    const effectiveWatchSeconds = this.engine.getEffectiveWatchSeconds();
-    const params = this.buildReportParams(
-      courseDetail,
-      roomConfig,
-      totalDuration,
-      effectiveWatchSeconds,
-      VideoProcessPlayFlagEnum.ongoing
-    );
-
-    // 6.5 参数校验
-    if (!this.validateReportParams(params)) return;
-
-    // 7. 执行上报
+    // 6. 入队后推进基线并执行单任务上报
     this.isReporting = true;
+    const enqueuedEventIds: string[] = [];
+    const totalDuration = tasks.reduce((sum, task) => sum + task.durationTime, 0);
 
     try {
-      await postVideoProcess(params);
+      const queuedTasks = tasks.map((task) => {
+        const { task: queuedTask } = this.queue.enqueue(task);
+        enqueuedEventIds.push(queuedTask.eventId);
+        return queuedTask;
+      });
 
-      // 上报成功，只消费本次实际带上的补偿队列。
-      this.consumeFailedQueue(queueTotal);
-
-      // 上报成功，更新上次已上报秒数
-      // 注意：失败队列在失败时已经推进过本地基线，这里只能推进本次新增区间。
-      this.engine.advanceLastReportedSeconds(clampedDuration);
+      // 任务已本地持久化，推进本次新增区间基线；失败任务由队列独立重试。
+      this.engine.advanceLastReportedSeconds(totalDuration);
+      for (const queuedTask of queuedTasks) {
+        const uploaded = await this.uploadTask(queuedTask, 'interval-current');
+        if (!uploaded) {
+          console.info('[WatchReporter] 区间上报任务未立即上传，等待后续 drain:', {
+            eventId: queuedTask.eventId,
+          });
+          return;
+        }
+      }
 
       // 上报成功，生成下次上报间隔
       this.config.reportIntervalSeconds = this.generateNextInterval();
       console.info('[WatchReporter] 区间上报成功:', {
+        eventIds: enqueuedEventIds,
         durationTime: totalDuration,
-        currentDuration: clampedDuration,
-        compensatedDuration: queueTotal,
-        remainingQueueTotal: this.getCappedQueueTotal(),
-        effectiveWatchSeconds,
+        taskCount: queuedTasks.length,
         nextIntervalSeconds: this.config.reportIntervalSeconds,
         state: this.engine.state
       });
     } catch (err) {
       console.error('[WatchReporter] 区间上报失败:', err);
 
-      // 失败：将本次 durationTime 存入补偿队列（带上限保护）
-      this.pushToFailedQueue(clampedDuration);
-
-      // 【关键修复】推进本次新增区间基准值，恢复正常轮询节奏。
-      // 失败区间会留在补偿队列，后续成功请求带上补偿秒数，但不能再次推进基线。
-      this.engine.advanceLastReportedSeconds(clampedDuration);
-
-      // 【关键修复】生成下次上报间隔，等待新轮询周期
+      // 失败任务已经保留在持久化队列，等待独立重试；下一次正常上报不再合并本次时长。
       this.config.reportIntervalSeconds = this.generateNextInterval();
 
-      console.warn('[WatchReporter] 区间上报失败，已推进基准值等待下次轮询:', {
+      console.warn('[WatchReporter] 区间上报失败:', {
         current: clampedDuration,
-        queueTotal: this.getCappedQueueTotal(),
-        queueLength: this.failedQueue.length,
+        taskPersisted: enqueuedEventIds.length > 0,
+        eventIds: enqueuedEventIds,
+        queue: this.getQueueDebugInfo(),
         nextIntervalSeconds: this.config.reportIntervalSeconds
       });
     } finally {
@@ -365,13 +370,196 @@ export class WatchReporter {
     }
   }
 
+  private static readonly WAIT_REPORT_TIMEOUT_MS = 30_000;
+
   /**
-   * 等待当前上报完成
+   * 等待当前上报完成（含超时保护）
    */
   private async waitForReportComplete(): Promise<void> {
+    const deadline = Date.now() + WatchReporter.WAIT_REPORT_TIMEOUT_MS;
     while (this.isReporting) {
+      if (Date.now() >= deadline) {
+        console.warn('[WatchReporter] 等待上报完成超时，强制重置 isReporting');
+        this.isReporting = false;
+        break;
+      }
       await new Promise((resolve) => setTimeout(resolve, 100));
     }
+  }
+
+  async drainDueTasks(options: { limit?: number; reason?: string } = {}): Promise<void> {
+    if (this.isDraining) return;
+
+    this.isDraining = true;
+    const limit = Math.max(1, options.limit || 3);
+    const reason = options.reason || 'manual';
+
+    try {
+      const isOnline = await this.isNetworkAvailable();
+      if (!isOnline) return;
+
+      this.queue.resetUploadLocks();
+      let dueTasks = this.queue.getDueTasks(limit, Date.now(), (task) => this.canUploadTaskForCurrentUser(task));
+      dueTasks = this.pruneStaleDrainTasks(dueTasks, reason);
+      for (const task of dueTasks) {
+        try {
+          await this.uploadTask(task, `drain:${reason}`);
+        } catch (error) {
+          console.warn('[WatchReporter] 历史任务重试失败:', {
+            eventId: task.eventId,
+            dedupeKey: task.dedupeKey,
+            reason,
+            error,
+          });
+        }
+      }
+    } finally {
+      this.isDraining = false;
+      this.scheduleRetryWorker();
+    }
+  }
+
+  private pruneStaleDrainTasks(tasks: WatchReportTask[], reason: string): WatchReportTask[] {
+    const baseline = this.engine.data.lastReportedEffectiveSeconds;
+    if (baseline <= 0) return tasks;
+
+    const alive: WatchReportTask[] = [];
+    const stale: WatchReportTask[] = [];
+
+    for (const task of tasks) {
+      if (task.effectiveWatchSeconds > baseline) {
+        alive.push(task);
+      } else {
+        stale.push(task);
+      }
+    }
+
+    for (const task of stale) {
+      console.info('[WatchReporter] 跳过过期的历史上报任务:', {
+        eventId: task.eventId,
+        dedupeKey: task.dedupeKey,
+        source: task.source,
+        taskEffectiveWatchSeconds: task.effectiveWatchSeconds,
+        currentBaseline: baseline,
+        reason,
+      });
+    }
+    if (stale.length > 0) {
+      this.queue.completeTasks(stale.map((task) => task.eventId));
+    }
+
+    return alive;
+  }
+
+  startRetryWorker(reason = 'manual'): void {
+    this.retryWorkerEnabled = true;
+    if (this.config.debug) {
+      console.info('[WatchReporter] 启动观看上报重试 worker:', { reason });
+    }
+    this.scheduleRetryWorker(true);
+  }
+
+  stopRetryWorker(reason = 'manual'): void {
+    this.retryWorkerEnabled = false;
+    if (this.retryTimer) {
+      clearTimeout(this.retryTimer);
+      this.retryTimer = null;
+    }
+
+    if (this.config.debug) {
+      console.info('[WatchReporter] 停止观看上报重试 worker:', { reason });
+    }
+  }
+
+  private scheduleRetryWorker(runDueSoon = false): void {
+    if (!this.retryWorkerEnabled) return;
+
+    if (this.retryTimer) {
+      clearTimeout(this.retryTimer);
+      this.retryTimer = null;
+    }
+
+    const now = Date.now();
+    const debugInfo = this.queue.getDebugInfo(now, (task) => this.canUploadTaskForCurrentUser(task));
+    if (debugInfo.total <= 0 || debugInfo.nextRetryAt === null) return;
+
+    const rawDelay = runDueSoon
+      ? Math.max(0, debugInfo.nextRetryAt - now)
+      : Math.max(WatchReporter.RETRY_WORKER_IDLE_DELAY_MS, debugInfo.nextRetryAt - now);
+    const delay = Math.min(rawDelay, WatchReporter.RETRY_WORKER_MAX_DELAY_MS);
+
+    this.retryTimer = setTimeout(() => {
+      this.retryTimer = null;
+      void this.drainDueTasks({
+        limit: WatchReporter.RETRY_WORKER_LIMIT,
+        reason: 'retry-worker',
+      });
+    }, delay);
+  }
+
+  private async uploadTask(task: WatchReportTask, reason: string): Promise<boolean> {
+    if (!this.canUploadTaskForCurrentUser(task)) {
+      console.warn('[WatchReporter] 跳过非当前用户的观看上报任务:', {
+        eventId: task.eventId,
+        source: task.source,
+        taskCreateBy: task.params.createBy,
+        currentUserId: this.getCurrentUserId(),
+        reason,
+      });
+      return false;
+    }
+
+    const isOnline = await this.isNetworkAvailable();
+    if (!isOnline) {
+      if (this.config.debug) {
+        console.info('[WatchReporter] 网络不可用，跳过任务上传，等待恢复后重试:', {
+          eventId: task.eventId,
+          reason,
+        });
+      }
+      return false;
+    }
+
+    const lockedTask = this.queue.lockTask(task.eventId, reason);
+    if (!lockedTask) {
+      if (this.config.debug) {
+        console.info('[WatchReporter] 任务正在上传，跳过重复上传:', {
+          eventId: task.eventId,
+          reason,
+        });
+      }
+      return false;
+    }
+
+    try {
+      await postVideoProcess(this.buildUploadParams(lockedTask));
+      this.queue.completeTask(lockedTask.eventId);
+      if (
+        lockedTask.source === 'init'
+        && lockedTask.sessionId === this.engine.data.sessionId
+        && !this.engine.isInitReported()
+      ) {
+        this.engine.markInitReported();
+      }
+      return true;
+    } catch (error) {
+      this.queue.markFailed(lockedTask.eventId, error);
+      this.scheduleRetryWorker(true);
+      throw error;
+    }
+  }
+
+  private canUploadTaskForCurrentUser(task: WatchReportTask): boolean {
+    const currentUserId = this.getCurrentUserId();
+    return currentUserId !== '' && String(task.params.createBy || '') === currentUserId;
+  }
+
+  private getCurrentUserId(): string {
+    return String(this.userStore.userInfo?.id || '');
+  }
+
+  private buildUploadParams(task: WatchReportTask): NewVideoProcessParams {
+    return { ...task.params };
   }
 
   // ============================================
@@ -384,13 +572,14 @@ export class WatchReporter {
    * @description
    * 用于奖励领取前确保服务端有最新观看时长数据。
    * 跳过 reportInterval 的状态检查、间隔检查、阈值检查，
-   * 仅保留上报锁防止并发。
+   * 普通 flush 会先落本地队列，再执行单任务上传。
    *
    * 与 reportInterval 的区别：
    * - 不检查 engine state（TRACKING/PAUSED 均可）
    * - 不检查 statusConfirmed
    * - 不检查 intervalSeconds 阈值
    * - 不更新 reportIntervalSeconds（不影响周期上报节奏）
+   * - 普通 flush 失败后独立重试，不合并到下一次 interval
    *
    * @param courseDetail 课程详情
    * @param roomConfig 房间配置
@@ -405,13 +594,18 @@ export class WatchReporter {
     if (this.isReporting) {
       await this.waitForReportComplete();
     }
+    void this.drainDueTasks({ limit: 3, reason: 'before-force-flush' });
 
     // 3. 计算上报时长
     // extraSeconds 用于完播奖励锚点补偿。后端完播奖励依赖这笔
     // videoProcess 上报把 lastPositionSeconds 和 durationTime 一起前推。
-    const rawEffectiveSeconds = this.engine.getEffectiveWatchSeconds();
     const anchorSeconds = Math.max(0, Math.floor(extraSeconds));
     const isAnchorFlush = anchorSeconds > 0;
+    if (!isAnchorFlush) {
+      this.engine.closeCurrentSegmentForReport();
+    }
+
+    const rawEffectiveSeconds = this.engine.getEffectiveWatchSeconds();
     const effectiveWatchSeconds = rawEffectiveSeconds + anchorSeconds;
     const lastReported = this.engine.data.lastReportedEffectiveSeconds;
     const rawIntervalSeconds = Math.max(0, rawEffectiveSeconds - lastReported);
@@ -430,45 +624,60 @@ export class WatchReporter {
     }
 
     // 4. 截断并组包
-    const maxReportDuration = this.config.maxDurationSeconds;
     const clampedDuration = isAnchorFlush ? durationTime : this.clampDuration(durationTime);
 
-    // 4.5 先计算本次可消费的补偿队列总和（不清空队列，成功后才消费）。
-    // 完播锚点请求固定上报 300 秒奖励同步增量，不叠加历史补偿，避免 300 + pending/queue 膨胀。
-    const queueTotal = isAnchorFlush ? 0 : this.getCappedQueueTotal(maxReportDuration - clampedDuration);
-    const totalDuration = isAnchorFlush ? clampedDuration : this.clampDuration(clampedDuration + queueTotal);
+    const anchorParams = isAnchorFlush
+      ? this.buildReportParams(
+        courseDetail,
+        roomConfig,
+        clampedDuration,
+        effectiveWatchSeconds,
+        VideoProcessPlayFlagEnum.ongoing
+      )
+      : null;
 
-    const params = this.buildReportParams(
-      courseDetail,
-      roomConfig,
-      totalDuration,
-      effectiveWatchSeconds,
-      VideoProcessPlayFlagEnum.ongoing
-    );
+    const tasks = isAnchorFlush
+      ? []
+      : this.buildSegmentReportTasks(courseDetail, roomConfig, clampedDuration, 'flush');
 
-    // 4.6 参数校验
-    if (!this.validateReportParams(params)) return false;
+    if (isAnchorFlush) {
+      if (!anchorParams || !this.validateReportParams(anchorParams)) return false;
+    } else if (tasks.length <= 0) {
+      console.warn('[WatchReporter] 强制上报跳过：没有可上报的真实观看片段', {
+        rawEffectiveSeconds,
+        lastReported,
+        clampedDuration,
+      });
+      return false;
+    }
 
     // 5. 执行上报
     this.isReporting = true;
+    const enqueuedEventIds: string[] = [];
+    const totalDuration = isAnchorFlush
+      ? clampedDuration
+      : tasks.reduce((sum, task) => sum + task.durationTime, 0);
 
     try {
-      await postVideoProcess(params);
+      if (isAnchorFlush) {
+        await postVideoProcess(anchorParams!);
+      } else {
+        const queuedTasks = tasks.map((task) => {
+          const { task: queuedTask } = this.queue.enqueue(task);
+          enqueuedEventIds.push(queuedTask.eventId);
+          return queuedTask;
+        });
 
-      if (!isAnchorFlush) {
-        // 上报成功，只消费本次实际带上的补偿队列。
-        this.consumeFailedQueue(queueTotal);
-
-        // 更新已上报秒数。
-        // 失败补偿区间在失败时已经推进过本地基线，这里只能推进本次新增区间。
-        this.engine.advanceLastReportedSeconds(clampedDuration);
+        // 任务已本地持久化，推进本次新增区间基线；失败任务由队列独立重试。
+        this.engine.advanceLastReportedSeconds(totalDuration);
+        for (const queuedTask of queuedTasks) {
+          const uploaded = await this.uploadTask(queuedTask, 'flush-current');
+          if (!uploaded) return false;
+        }
       }
 
       console.info('[WatchReporter] 强制进度上报成功:', {
         durationTime: totalDuration,
-        currentDuration: clampedDuration,
-        compensatedDuration: queueTotal,
-        remainingQueueTotal: this.getCappedQueueTotal(),
         effectiveWatchSeconds,
         rawEffectiveSeconds,
         extraSeconds,
@@ -479,7 +688,7 @@ export class WatchReporter {
       console.error('[WatchReporter] 强制上报失败:', err);
 
       if (isAnchorFlush) {
-        console.warn('[WatchReporter] 完播锚点上报失败，不影响正常埋点基线与补偿队列:', {
+        console.warn('[WatchReporter] 完播锚点上报失败，不影响正常埋点基线与持久化上报队列:', {
           current: clampedDuration,
           effectiveWatchSeconds,
           rawEffectiveSeconds,
@@ -488,73 +697,16 @@ export class WatchReporter {
         throw err;
       }
 
-      // 失败：将本次 durationTime 存入补偿队列（带上限保护）
-      this.pushToFailedQueue(clampedDuration);
-
-      // 【关键修复】推进基准值，保持与 reportInterval 一致
-      this.engine.advanceLastReportedSeconds(clampedDuration);
-
       console.warn('[WatchReporter] 强制上报失败:', {
         current: clampedDuration,
-        queueLength: this.failedQueue.length
+        taskPersisted: enqueuedEventIds.length > 0,
+        eventIds: enqueuedEventIds,
+        queue: this.getQueueDebugInfo(),
       });
 
       throw err;
     } finally {
       this.isReporting = false;
-    }
-  }
-
-  /**
-   * 获取带上限的补偿队列累计秒数
-   *
-   * 防止极端情况下 failedQueue 滚雪球导致 totalDuration 被 inflate 到单次上报上限。
-   */
-  private getCappedQueueTotal(limit = WatchReporter.MAX_FAILED_QUEUE_TOTAL): number {
-    const rawTotal = this.failedQueue.reduce((sum, d) => sum + d, 0);
-    const cappedLimit = Math.max(0, Math.min(limit, WatchReporter.MAX_FAILED_QUEUE_TOTAL));
-    if (rawTotal > cappedLimit) {
-      console.warn('[WatchReporter] 补偿队列累计秒数超限，已截断:', {
-        rawTotal,
-        capped: cappedLimit,
-        queueLength: this.failedQueue.length,
-      });
-    }
-    return Math.min(rawTotal, cappedLimit);
-  }
-
-  /**
-   * 消费已成功补偿的队列秒数，未消费完的部分保留到下次上报。
-   */
-  private consumeFailedQueue(duration: number): void {
-    let remaining = Math.max(0, Math.floor(duration));
-    if (remaining <= 0) return;
-
-    while (remaining > 0 && this.failedQueue.length > 0) {
-      const head = this.failedQueue[0];
-      if (head <= remaining) {
-        remaining -= head;
-        this.failedQueue.shift();
-        continue;
-      }
-
-      this.failedQueue[0] = head - remaining;
-      remaining = 0;
-    }
-  }
-
-  /**
-   * 向补偿队列推入一条记录（带上限保护）
-   */
-  private pushToFailedQueue(duration: number): void {
-    this.failedQueue.push(duration);
-    if (this.failedQueue.length > WatchReporter.MAX_FAILED_QUEUE_LENGTH) {
-      const dropped = this.failedQueue.length - WatchReporter.MAX_FAILED_QUEUE_LENGTH;
-      this.failedQueue = this.failedQueue.slice(-WatchReporter.MAX_FAILED_QUEUE_LENGTH);
-      console.warn('[WatchReporter] 补偿队列条目超限，已截断:', {
-        dropped,
-        kept: this.failedQueue.length,
-      });
     }
   }
 
@@ -604,6 +756,9 @@ export class WatchReporter {
     this.config.reportIntervalMin = Math.max(1, min);
     this.config.reportIntervalMax = Math.max(this.config.reportIntervalMin + 1, max);
     this.config.reportIntervalSeconds = this.generateNextInterval();
+    this.queue.resetUploadLocks();
+    this.startRetryWorker('setup-interval');
+    void this.drainDueTasks({ limit: 3, reason: 'setup-interval' });
   }
 
   /**
@@ -625,6 +780,111 @@ export class WatchReporter {
   // 参数组包
   // ============================================
 
+  private buildReportTask(
+    params: NewVideoProcessParams,
+    effectiveWatchSeconds: number,
+    source: WatchReportTaskSource
+  ): WatchReportTask {
+    const now = Date.now();
+    const sessionId = this.engine.data.sessionId;
+    return {
+      eventId: this.createEventId(),
+      sessionId,
+      status: 'pending',
+      playFlag: params.playFlag,
+      params,
+      durationTime: Math.max(0, Math.floor(Number(params.durationTime || 0))),
+      effectiveWatchSeconds,
+      createdAt: now,
+      updatedAt: now,
+      retryCount: 0,
+      nextRetryAt: now,
+      source,
+      dedupeKey: this.buildDedupeKey(params, source, sessionId),
+    };
+  }
+
+  private buildSegmentReportTasks(
+    courseDetail: JTLiveCourseDetail,
+    roomConfig: JTLiveRoomConfig,
+    maxDurationSeconds: number,
+    source: WatchReportTaskSource
+  ): WatchReportTask[] {
+    const segments = this.engine.getReportSegments(maxDurationSeconds);
+    const reportedBase = this.engine.data.lastReportedEffectiveSeconds;
+    let reportedOffset = 0;
+    const tasks: WatchReportTask[] = [];
+
+    for (const segment of segments) {
+      reportedOffset += segment.durationSeconds;
+      const effectiveWatchSeconds = reportedBase + reportedOffset;
+      const params = this.buildReportParams(
+        courseDetail,
+        roomConfig,
+        segment.durationSeconds,
+        effectiveWatchSeconds,
+        VideoProcessPlayFlagEnum.ongoing,
+        segment
+      );
+
+      if (!this.validateReportParams(params)) return [];
+      tasks.push(this.buildReportTask(params, effectiveWatchSeconds, source));
+    }
+
+    return tasks;
+  }
+
+  private buildDedupeKey(
+    params: NewVideoProcessParams,
+    source: WatchReportTaskSource,
+    sessionId: string
+  ): string {
+    const base = [
+      sessionId,
+      params.createBy,
+      params.courseId,
+      params.videoId,
+      params.playFlag,
+      params.durationTime,
+      params.lastPositionSeconds ?? params.lastPosition,
+      source,
+    ];
+
+    if (source !== 'init') {
+      base.push(params.videoPlayStartTime, params.videoPlayEndTime);
+    }
+
+    return base.map((item) => String(item ?? '')).join('|');
+  }
+
+  private createEventId(): string {
+    const cryptoObj = typeof globalThis !== 'undefined'
+      ? (globalThis as any).crypto
+      : null;
+
+    if (cryptoObj?.randomUUID) {
+      return cryptoObj.randomUUID();
+    }
+
+    return `watch_${Date.now()}_${Math.random().toString(16).slice(2)}`;
+  }
+
+  private async isNetworkAvailable(): Promise<boolean> {
+    return new Promise((resolve) => {
+      try {
+        uni.getNetworkType({
+          success: (res: any) => {
+            const networkType = String(res?.networkType || '').toLowerCase();
+            resolve(networkType !== '' && networkType !== 'none' && networkType !== 'unknown');
+          },
+          fail: () => resolve(true),
+        });
+      } catch {
+        resolve(true);
+      }
+    });
+  }
+
   /**
    * 组包上报参数
    *
@@ -636,13 +896,18 @@ export class WatchReporter {
     roomConfig: JTLiveRoomConfig,
     durationTime: number,
     effectiveWatchSeconds: number,
-    playFlag: NewVideoProcessParams['playFlag']
+    playFlag: NewVideoProcessParams['playFlag'],
+    reportSegment?: Pick<WatchReportSegment, 'startedAt' | 'endedAt'>
   ): NewVideoProcessParams {
     const { getDateAfterCalibrationFormat } = this.timeCalibration;
 
     // 计算时间窗口
-    const reportStartTime = getDateAfterCalibrationFormat(new Date(Date.now() - durationTime * 1000));
-    const reportEndTime = getDateAfterCalibrationFormat();
+    const reportStartTime = reportSegment
+      ? getDateAfterCalibrationFormat(new Date(reportSegment.startedAt))
+      : getDateAfterCalibrationFormat(new Date(Date.now() - durationTime * 1000));
+    const reportEndTime = reportSegment
+      ? getDateAfterCalibrationFormat(new Date(reportSegment.endedAt))
+      : getDateAfterCalibrationFormat();
 
     // 获取官方账号信息
     const officialState = this.userStore.officialState;
@@ -748,8 +1013,10 @@ export class WatchReporter {
    * 重置上报器状态
    */
   reset(): void {
+    this.stopRetryWorker('reset');
     this.isReporting = false;
-    this.failedQueue = [];
+    this.isDraining = false;
+    this.queue.resetUploadLocks();
     this.lastIntervalReportAt = 0;
     this.config.reportIntervalSeconds = this.generateNextInterval();
 
@@ -758,13 +1025,17 @@ export class WatchReporter {
   }
 
   // ============================================
-  // 补偿队列
+  // 持久化上报队列
   // ============================================
 
   /**
    * 检查是否有待补偿的上报数据
    */
   hasFailedData(): boolean {
-    return this.failedQueue.length > 0;
+    return this.queue.hasRetryableTasks(Date.now(), (task) => this.canUploadTaskForCurrentUser(task));
+  }
+
+  getQueueDebugInfo(): ReturnType<WatchReportQueue['getDebugInfo']> {
+    return this.queue.getDebugInfo(Date.now(), (task) => this.canUploadTaskForCurrentUser(task));
   }
 }

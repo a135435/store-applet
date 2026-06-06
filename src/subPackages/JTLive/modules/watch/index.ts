@@ -23,6 +23,13 @@ export type {
 
 // 上报器
 export { WatchReporter } from './WatchReporter'
+export { WatchReportQueue } from './WatchReportQueue'
+export type {
+  WatchReportTask,
+  WatchReportTaskSource,
+  WatchReportTaskStatus,
+  WatchReportStorage,
+} from './WatchReportQueue'
 
 // 编排器
 export { WatchLifecycleOrchestrator } from './WatchLifecycleOrchestrator'
