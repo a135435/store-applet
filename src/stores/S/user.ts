@@ -4,6 +4,7 @@ import {stores} from "@/stores";
 import {createCacheStorage} from "@/utils/cache/storage";
 import {CacheConfig} from "@/utils/S/cache/config";
 import { isShortLinkState } from "@/utils/JTLive/state";
+import { setAegisUserId } from "@/utils/monitor";
 interface ListColumnName {
   id:any,
   name:any,
@@ -159,10 +160,15 @@ export const useUserStore = defineStore(StoreName.User, {
     setRedirectUrl(url: string) {
       this._redirectUrl = url;
     },
-    setUserInfo(userInfo: object) {
+    setUserInfo(userInfo: any) {
       const userConfigStorage = createCacheStorage(CacheConfig.UserInfo);
       userConfigStorage.set(userInfo);
       this._userInfo = userInfo;
+      // 社群登录后关联 Aegis 用户身份（优先 id，兜底 number）
+      const aegisUid = userInfo?.id || userInfo?.number
+      if (aegisUid) {
+        setAegisUserId(String(aegisUid));
+      }
     },
     setToken(token: string,wxappid:string) {
       this._token = token;

@@ -39,7 +39,8 @@ import {
 import {
   resolvePlayerType,
   isPlaybackLikeMode,
-  isTrueLiveMode
+  isTrueLiveMode,
+  normalizePlaybackSrc
 } from '@/subPackages/JTLive/modules/player/utils/resolvePlayerType';
 import { createPlaybackStrategy } from '@/subPackages/JTLive/modules/player/strategies/createPlaybackStrategy';
 import {
@@ -125,19 +126,11 @@ import { usePlayerStore } from '@/subPackages/JTLive/modules/player/store';
 import { globalTimerRegistry, TimerNamespace } from '@/subPackages/JTLive/core/utils/timers/registry';
 import { PlatformAdapter } from '@/subPackages/JTLive/core/adapters/platform-adapter';
 import { getPlatform } from '@/subPackages/JTLive/core/utils/env';
+import { reportPlayerStall, reportRoomEvent } from '@/subPackages/JTLive/modules/player/liveMonitor';
 import { globalBus } from '@/subPackages/JTLive/core/event/bus';
 import { LiveEvents, type PlayerSilentRetryEventPayload } from '@/subPackages/JTLive/core/event/types';
 import { createCacheStorage } from '@/utils/cache/storage';
 import { CacheConfig } from '@/utils/S/cache/config';
-
-/**
- * 播放地址转换：FLV → M3U8
- * @description 小程序 live-player 不支持 FLV，需转换为 M3U8
- */
-function normalizePlaybackSrc(src: string): string {
-  if (!src) return src;
-  return src.replace(/\.flv(?=([?#]|$))/i, '.m3u8');
-}
 
 export function useLiveRoomPage() {
   // ✅ 时间校准工具（用于录播/伪直播进度同步和直播时间校准）
@@ -972,22 +965,18 @@ export function useLiveRoomPage() {
   // ✅ 带缓存清除参数的播放地址（改进版）
   // 仅在重试时（retryKey > 0）追加 `_t=${Date.now()}&_retry=N` 参数
   // 【修复】使用 rawSourceUrl 而非 playerStore.playbackUrl，确保每次都从干净源计算
-  // 【优化】添加 FLV → M3U8 转换，确保传递给 BasePlayer 的地址格式正确
   const effectivePlaybackUrl = computed(() => {
-    const rawUrl = rawSourceUrl.value; // ← 使用干净源URL
+    const rawUrl = normalizePlaybackSrc(rawSourceUrl.value); // ← 使用干净源URL
     if (!rawUrl) return '';
-
-    // FLV → M3U8 转换（小程序 video 组件不支持 FLV）
-    const normalizedUrl = normalizePlaybackSrc(rawUrl);
 
     // 仅在重试时（retryKey > 0）追加缓存清除参数
     if (retryKey.value > 0) {
-      const separator = normalizedUrl.includes('?') ? '&' : '?';
+      const separator = rawUrl.includes('?') ? '&' : '?';
       // 使用时间戳确保每次重试都是唯一 URL，强制清除播放器缓存
-      return `${normalizedUrl}${separator}_t=${Date.now()}&_retry=${retryKey.value}`;
+      return `${rawUrl}${separator}_t=${Date.now()}&_retry=${retryKey.value}`;
     }
 
-    return normalizedUrl;
+    return rawUrl;
   });
 
   // ✅ 最后一次播放活跃时间（用于验证播放状态）- 借鉴 livecore-lite
@@ -1009,6 +998,7 @@ export function useLiveRoomPage() {
   // HealthMonitor 从 RECOVERING/FATAL 恢复到 HEALTHY 的时间戳，
   // 用于 handleWaiting 冷却：恢复后短时间内跳过 stallCheck，避免瞬态 waiting 触发不必要的重载。
   let lastHealthyRecoveryAt = 0;
+  let playerStallReportCount = 0;
 
   // ✅ 播放器刷新状态（防止重复点击）
   const isRefreshingPlayer = ref(false);
@@ -1219,7 +1209,7 @@ export function useLiveRoomPage() {
   }
 
   function getActiveSourceProbeUrl(): string {
-    return normalizePlaybackSrc(rawSourceUrl.value || effectivePlaybackUrl.value || '');
+    return effectivePlaybackUrl.value || normalizePlaybackSrc(rawSourceUrl.value) || '';
   }
 
   const m3u8ActiveProbeRecovery = new M3u8ActiveProbeRecovery({
@@ -4662,15 +4652,15 @@ export function useLiveRoomPage() {
   const playerLoop = computed(() => liveRoomConfigReactive.isStreamCycleMode);
 
   function getPlaybackRuntimeProfile(): PlaybackRuntimeProfile {
-    const normalizedUrl = normalizePlaybackSrc(rawSourceUrl.value || '');
+    const sourceUrl = effectivePlaybackUrl.value || normalizePlaybackSrc(rawSourceUrl.value) || '';
     let streamFormat: PlaybackRuntimeProfile['streamFormat'] =
       playbackStrategy.value.streamFormat === 'unknown' ? 'unknown' : playbackStrategy.value.streamFormat;
 
-    if (streamFormat === 'unknown' && /\.m3u8(?=([?#]|$))/i.test(normalizedUrl)) {
+    if (streamFormat === 'unknown' && /\.m3u8(?=([?#]|$))/i.test(sourceUrl)) {
       streamFormat = 'm3u8';
-    } else if (/\.flv(?=([?#]|$))/i.test(rawSourceUrl.value || '')) {
+    } else if (/\.flv(?=([?#]|$))/i.test(sourceUrl)) {
       streamFormat = 'flv';
-    } else if (streamFormat === 'unknown' && /\.mp4(?=([?#]|$))/i.test(normalizedUrl)) {
+    } else if (streamFormat === 'unknown' && /\.mp4(?=([?#]|$))/i.test(sourceUrl)) {
       streamFormat = 'mp4';
     }
 
@@ -5502,6 +5492,25 @@ export function useLiveRoomPage() {
     // waiting 在后台切换、断网恢复等阶段常常是”补发事件”，保留轨迹比直接 return 更利于定位问题。
     updateM3u8LiveRuntimeState('waiting', 'video-waiting-event');
     logPlaybackEventDebug('waiting', undefined, { throttleMs: 0 });
+    try {
+      playerStallReportCount += 1;
+      const runtimeProfile = getPlaybackRuntimeProfile();
+      reportPlayerStall({
+        stallCount: playerStallReportCount,
+        courseTplId: String(liveCourseDetailReactive.courseTplId || liveInfo.value?.courseTplId || ''),
+        playerKind: runtimeProfile.playerKind,
+        streamFormat: runtimeProfile.streamFormat,
+        playState: previousPlayState,
+        healthState: String(healthMonitor.state.value),
+        strategy: playbackStrategy.value.kind,
+        confirmed: hasConfirmedPlaybackOnce.value,
+        interruptionSources: [...activeInterruptionSources],
+        timestamp: new Date().toISOString(),
+      });
+    }
+    catch (_e) {
+      // 上报失败不影响播放恢复流程
+    }
 
     // 页面隐藏/音频中断期间的 waiting 不处理
     if (hasManagedPlaybackPauseInterruption()) {
@@ -5991,6 +6000,11 @@ export function useLiveRoomPage() {
     cleanup,
     onPageHide: () => {
       // 页面暂离与网络中断复用同一暂停入口，避免计时语义分叉。
+      reportRoomEvent({
+        eventType: 'hide',
+        courseTplId: String(liveInfo.value?.courseTplId || ''),
+        timestamp: new Date().toISOString(),
+      });
       pausePageActivities(InterruptionSource.PageHide);
     },
     onPageShow: async () => {
@@ -5998,15 +6012,26 @@ export function useLiveRoomPage() {
       await resumePageActivities(ResumeReason.PageShow);
     },
     onMiniProgramHide: async () => {
+      // Aegis 上报必须在 flushWatchSession 之前，避免异步等待导致上报延迟
+      reportRoomEvent({
+        eventType: 'mp_background',
+        courseTplId: String(liveInfo.value?.courseTplId || ''),
+        timestamp: new Date().toISOString(),
+      });
       // 小程序直接进入后台/被系统回收前的兜底上报。
       // 注意：
-      // 1. 这里补的是“当前尚未落库的一段增量”；
+      // 1. 这里补的是”当前尚未落库的一段增量”；
       // 2. 若后续 onUnload/cleanup 还能继续执行，cleanup 内的 forceReportProgress
       //    会因为基线已推进而跳过重复增量，只保留最终态 finalReport。
       await flushWatchSession();
     },
     // 音频中断回调（仅在 MP-WEIXIN 下由 useLiveRoomPageSession 内部调用）
     onAudioInterruptionBegin: () => {
+      reportRoomEvent({
+        eventType: 'screen_off',
+        courseTplId: String(liveInfo.value?.courseTplId || ''),
+        timestamp: new Date().toISOString(),
+      });
       pausePageActivities(InterruptionSource.AudioInterruption);
     },
     onAudioInterruptionEnd: async () => {

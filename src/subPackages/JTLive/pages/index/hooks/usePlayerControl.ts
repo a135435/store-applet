@@ -48,6 +48,7 @@ import { ref, computed } from 'vue'
 import { usePlayer } from '@/subPackages/JTLive/modules/player/usePlayer'
 import { usePlayerStore } from '@/subPackages/JTLive/modules/player/store'
 import { PlayerStatus } from '@/subPackages/JTLive/modules/player/types'
+import { reportPlayerError } from '@/subPackages/JTLive/modules/player/liveMonitor'
 
 /**
  * 播放器控制 Hook
@@ -150,6 +151,11 @@ export function usePlayerControl() {
       message: error.message || '播放器错误',
       detail: error,
     })
+
+    try {
+      reportPlayerError(error, 'page-level', { source: 'usePlayerControl' })
+    }
+    catch (_e) { /* 上报失败不影响主流程 */ }
   }
 
   return {

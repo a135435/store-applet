@@ -20,6 +20,7 @@ import { InteractionEvents, LiveEvents } from '@/subPackages/JTLive/core/event/t
 import { formatRemainingDuration } from '@/subPackages/JTLive/core/utils'
 import { globalTimerRegistry, TimerNamespace, type TimerId } from '@/subPackages/JTLive/core/utils'
 import type { JTLiveCourseDetail, JTLiveRoomConfig, JTLiveSystemVar } from '@/subPackages/JTLive/types/room'
+import { reportRedPacketEntry } from '@/subPackages/JTLive/modules/player/liveMonitor'
 import type { CompletionRewardData } from '@/subPackages/JTLive/types/reward'
 import { HbType, RewardPopupType } from './rewardTypes'
 import type { RewardItem, RewardTrackItem, RewardClaimResult } from './rewardTypes'
@@ -191,6 +192,71 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
   const pointsEntryLabel = computed(() => {
     if (currentPointItem.value) return '领取'
     return '积分'
+  })
+
+  // ═══════════════════════════════════════════════════════════
+  // Aegis：红包入口可见性监控
+  // ═══════════════════════════════════════════════════════════
+
+  let redPacketEntryReported = false
+  let redPacketEntryTimeoutTimer: TimerId | null = null
+
+  function clearRedPacketEntryTimeout() {
+    if (redPacketEntryTimeoutTimer) {
+      globalTimerRegistry.clearTimeout(redPacketEntryTimeoutTimer)
+      redPacketEntryTimeoutTimer = null
+    }
+  }
+
+  function armRedPacketEntryTimeout() {
+    clearRedPacketEntryTimeout()
+    redPacketEntryTimeoutTimer = globalTimerRegistry.setTimeout(
+      TimerNamespace.ROOM,
+      () => {
+        redPacketEntryTimeoutTimer = null
+        if (!redPacketEntryReported && !showRedPacketEntry.value) {
+          reportRedPacketEntryStatus()
+        }
+      },
+      30000,
+      'RewardTracks.redPacketEntryTimeout'
+    )
+  }
+
+  function getRedPacketHiddenReason(): string {
+    if (!allowRewardPresentation.value) return 'reward_blocked'
+    if (!isTracking.value && currentWatchSeconds.value <= 0) return 'not_tracking'
+    if (!dataLayer.isRewardEnabled.value) return 'reward_disabled'
+    if (!currentItem.value) return 'no_reward_item'
+    if (!currentMoneyItem.value) return 'no_money_item'
+    return 'unknown'
+  }
+
+  function reportRedPacketEntryStatus() {
+    const visible = showRedPacketEntry.value
+    const moneyItem = currentMoneyItem.value
+    reportRedPacketEntry({
+      visible,
+      reason: visible ? undefined : getRedPacketHiddenReason(),
+      courseTplId: String(liveCourseDetailReactive.courseTplId || ''),
+      itemKey: moneyItem?.key,
+      hbType: moneyItem?.raw.hbType,
+      remainingSeconds: redPacketRemainingSeconds.value,
+      watchSeconds: currentWatchSeconds.value,
+      isTracking: isTracking.value,
+      rewardEnabled: dataLayer.isRewardEnabled.value,
+      timestamp: new Date().toISOString(),
+    })
+    redPacketEntryReported = true
+  }
+
+  watch(showRedPacketEntry, (visible) => {
+    if (visible) {
+      clearRedPacketEntryTimeout()
+      if (!redPacketEntryReported) {
+        reportRedPacketEntryStatus()
+      }
+    }
   })
 
   // ═══════════════════════════════════════════════════════════
@@ -543,6 +609,8 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
       dataLayer.resetState()
       showRewardPopup.value = false
       hasActivatedFlow = false
+      redPacketEntryReported = false
+      armRedPacketEntryTimeout()
       activationRetryCount = 0
       completionRewardData.value = { firstTimeViewingPoint: 0, completionPoint: 0, continuousCompletionPoint: 0, continuousCompletionDay: 0 }
       hasLoadedCompletionReward.value = false
@@ -774,6 +842,7 @@ export function useRewardTracks(options: UseRewardTracksOptions) {
     eventBus.off(LiveEvents.PLAYBACK_REFRESHED, handlePlaybackRefreshed)
     clearRetryTimer()
     clearPlaybackRefreshTimers()
+    clearRedPacketEntryTimeout()
   })
 
   // ═══════════════════════════════════════════════════════════

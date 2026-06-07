@@ -32,6 +32,7 @@
 
 import type { Ref } from 'vue'
 import { ref } from 'vue'
+import { reportViewException } from '../liveMonitor'
 
 /**
  * 网络监控选项
@@ -68,6 +69,7 @@ export class PlayerNetworkMonitor {
 
   private options: NetworkMonitorOptions | null = null
   private lastNetworkType: NetworkType = 'unknown'
+  private _boundHandleNetworkChange: ((res: UniApp.OnNetworkStatusChangeSuccess) => void) | null = null
 
   constructor() {
     this.monitoring = ref(false)
@@ -81,8 +83,9 @@ export class PlayerNetworkMonitor {
     this.options = options
     this.monitoring.value = true
 
-    // 监听网络状态变化
-    uni.onNetworkStatusChange(this.handleNetworkChange.bind(this))
+    // 监听网络状态变化（保存绑定引用，确保 stop 时能正确移除）
+    this._boundHandleNetworkChange = this.handleNetworkChange.bind(this)
+    uni.onNetworkStatusChange(this._boundHandleNetworkChange)
 
     // 获取初始网络状态
     uni.getNetworkType({
@@ -104,7 +107,10 @@ export class PlayerNetworkMonitor {
     this.options = null
 
     // 移除网络状态监听
-    uni.offNetworkStatusChange(this.handleNetworkChange.bind(this))
+    if (this._boundHandleNetworkChange) {
+      uni.offNetworkStatusChange(this._boundHandleNetworkChange)
+      this._boundHandleNetworkChange = null
+    }
   }
 
   /**
@@ -114,6 +120,18 @@ export class PlayerNetworkMonitor {
     const currentType = res.networkType as NetworkType
     const wasOffline = this.lastNetworkType === 'none'
     const isNowOnline = currentType !== 'none'
+    const isNowOffline = currentType === 'none'
+    const prevType = this.lastNetworkType
+
+    // 上报网络状态变化（在更新 lastNetworkType 之前）
+    try {
+      if (isNowOffline) {
+        reportViewException('network_offline', `was:${prevType}`)
+      } else if (wasOffline && isNowOnline) {
+        reportViewException('network_recovery', `to:${currentType}`)
+      }
+    }
+    catch (_e) { /* 上报失败不影响主流程 */ }
 
     this.networkType.value = currentType
     this.lastNetworkType = currentType
