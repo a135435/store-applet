@@ -41,6 +41,7 @@ import { getRandomValByRange } from '@/utils/S/commonUtils';
 import { WatchSessionState, type WatchReportSegment } from './types';
 import { WatchSessionEngine } from './WatchSessionEngine';
 import { WatchReportQueue, type WatchReportTask, type WatchReportTaskSource } from './WatchReportQueue';
+import { reportWatchReport } from '@/subPackages/JTLive/modules/player/liveMonitor';
 
 // ============================================
 // WatchReporter 类
@@ -665,8 +666,24 @@ export class WatchReporter {
     try {
       if (isAnchorFlush) {
         const anchorEventId = this.createEventId();
-        const anchorUploadParams = this.withValidationKey(anchorParams!, anchorEventId);
+        const anchorUploadParams: NewVideoProcessParams = this.withValidationKey(anchorParams!, anchorEventId);
         await postVideoProcess(anchorUploadParams);
+
+        try {
+          reportWatchReport({
+            reportType: 'flush',
+            courseTplId: String(courseDetail?.courseTplId || ''),
+            startSeconds: Number(anchorUploadParams.videoPlayStartTime),
+            endSeconds: Number(anchorUploadParams.videoPlayEndTime),
+            durationTime: anchorParams.durationTime,
+            isRetry: false,
+            result: 'success',
+          });
+        } catch (err) {
+          console.error('[WatchReporter] 强制上报日记失败:', err);
+        }
+
+
       } else {
         const queuedTasks = tasks.map((task) => {
           const { task: queuedTask } = this.queue.enqueue(task);
@@ -689,6 +706,9 @@ export class WatchReporter {
         extraSeconds,
         state: this.engine.state
       });
+
+
+
       return true;
     } catch (err) {
       console.error('[WatchReporter] 强制上报失败:', err);
