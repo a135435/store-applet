@@ -33,6 +33,12 @@ function safeStr(val: any, maxLen = 200): string {
   return s.length > maxLen ? s.slice(0, maxLen) : s
 }
 
+function reportJsonEvent(name: string, payload: Record<string, unknown>): void {
+  reportAegisEvent(name, {
+    ext1: JSON.stringify(payload),
+  })
+}
+
 function errorCode(err: PlayerError): string {
   return safeStr(err.code || 'UNKNOWN')
 }
@@ -51,11 +57,11 @@ export function reportPlayerError(
   strategy: string,
   extra?: Record<string, string | number | boolean>,
 ): void {
-  reportAegisEvent(EVT_ERROR, {
-    ext1: errorCode(error),
-    ext2: strategy,
-    ext3: errorMsg(error),
-    trace: JSON.stringify(extra ?? {}),
+  reportJsonEvent(EVT_ERROR, {
+    code: errorCode(error),
+    strategy,
+    message: errorMsg(error),
+    extra: extra ?? {},
   })
 }
 
@@ -70,15 +76,13 @@ export function reportPlayerFatal(
     streamFormat?: string
   },
 ): void {
-  reportAegisEvent(EVT_FATAL, {
-    ext1: safeStr(reason, 300),
-    ext2: snapshot?.playerKind ?? '',
-    ext3: snapshot?.streamFormat ?? '',
-    trace: JSON.stringify({
-      attempt: snapshot?.attempt,
-      maxAttempts: snapshot?.maxAttempts,
-      elapsedMs: snapshot?.elapsedMs,
-    }),
+  reportJsonEvent(EVT_FATAL, {
+    reason: safeStr(reason, 300),
+    attempt: snapshot?.attempt,
+    maxAttempts: snapshot?.maxAttempts,
+    elapsedMs: snapshot?.elapsedMs,
+    playerKind: snapshot?.playerKind,
+    streamFormat: snapshot?.streamFormat,
   })
 }
 
@@ -95,20 +99,7 @@ export function reportPlayerStall(payload: {
   interruptionSources?: string[]
   timestamp?: string
 }): void {
-  reportAegisEvent(EVT_STALL, {
-    ext1: String(payload.stallCount),
-    ext2: safeStr(payload.playState || ''),
-    ext3: safeStr(payload.healthState || ''),
-    trace: JSON.stringify({
-      courseTplId: payload.courseTplId,
-      playerKind: payload.playerKind,
-      streamFormat: payload.streamFormat,
-      strategy: payload.strategy,
-      confirmed: payload.confirmed,
-      interruptionSources: payload.interruptionSources,
-      timestamp: payload.timestamp,
-    }),
-  })
+  reportJsonEvent(EVT_STALL, payload)
 }
 
 // ============================================
@@ -123,9 +114,9 @@ export function reportInitFail(
   phase: 'login' | 'bootstrap' | 'player' | 'timeout' | 'im',
   message: string,
 ): void {
-  reportAegisEvent(EVT_INIT_FAIL, {
-    ext1: phase,
-    ext2: safeStr(message, 300),
+  reportJsonEvent(EVT_INIT_FAIL, {
+    phase,
+    message: safeStr(message, 300),
   })
 }
 
@@ -141,9 +132,9 @@ export function reportViewException(
   type: 'im_fail' | 'im_timeout' | 'network_offline' | 'network_recovery',
   detail: string,
 ): void {
-  reportAegisEvent(EVT_VIEW_EXCEPTION, {
-    ext1: type,
-    ext2: safeStr(detail, 300),
+  reportJsonEvent(EVT_VIEW_EXCEPTION, {
+    type,
+    detail: safeStr(detail, 300),
   })
 }
 
@@ -163,11 +154,9 @@ export function reportWatchReport(payload: {
   result: 'success' | 'fail'
   failReason?: string
 }): void {
-  reportAegisEvent(EVT_WATCH_REPORT, {
-    ext1: payload.reportType,
-    ext2: payload.result,
-    ext3: safeStr(payload.failReason || ''),
-    trace: JSON.stringify(payload),
+  reportJsonEvent(EVT_WATCH_REPORT, {
+    ...payload,
+    failReason: safeStr(payload.failReason || ''),
   })
 }
 
@@ -183,15 +172,7 @@ export function reportRoomEvent(payload: {
   durationSeconds?: number
   timestamp: string
 }): void {
-  reportAegisEvent(EVT_ROOM_EVENT, {
-    ext1: payload.eventType,
-    ext2: safeStr(payload.courseTplId),
-    ext3: safeStr(payload.timestamp),
-    trace: JSON.stringify({
-      durationSeconds: payload.durationSeconds,
-      timestamp: payload.timestamp,
-    }),
-  })
+  reportJsonEvent(EVT_ROOM_EVENT, payload)
 }
 
 // ============================================
@@ -212,18 +193,9 @@ export function reportRedPacketEntry(payload: {
   rewardEnabled?: boolean
   timestamp: string
 }): void {
-  reportAegisEvent(EVT_REDPACKET_ENTRY, {
-    ext1: String(payload.visible),
-    ext2: safeStr(payload.reason || ''),
-    ext3: safeStr(payload.courseTplId || ''),
-    trace: JSON.stringify({
-      itemKey: payload.itemKey,
-      hbType: payload.hbType,
-      remainingSeconds: payload.remainingSeconds,
-      watchSeconds: payload.watchSeconds,
-      isTracking: payload.isTracking,
-      rewardEnabled: payload.rewardEnabled,
-      timestamp: payload.timestamp,
-    }),
+  reportJsonEvent(EVT_REDPACKET_ENTRY, {
+    ...payload,
+    reason: safeStr(payload.reason || ''),
+    courseTplId: safeStr(payload.courseTplId || ''),
   })
 }

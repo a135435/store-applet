@@ -44,12 +44,5 @@ export interface ApiErrorInfo {
  * 自定义事件扩展参数
  */
 export interface ReportEventExt {
-  productId?: string
-  productName?: string
-  skuId?: string
-  count?: string | number
   ext1?: string
-  ext2?: string
-  ext3?: string
-  trace?: string
 }
