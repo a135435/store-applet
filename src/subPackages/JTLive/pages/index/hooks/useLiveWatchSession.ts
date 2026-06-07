@@ -82,6 +82,7 @@ import type {
 } from '@/subPackages/JTLive/modules/watch';
 import { CourseStatusEnum } from '@/subPackages/JTLive/types/course';
 import { globalTimerRegistry, TimerNamespace } from '@/subPackages/JTLive/core/utils';
+import { reportWatchReport } from '@/subPackages/JTLive/modules/player/liveMonitor';
 
 // ============================================
 // 配置接口
@@ -271,9 +272,26 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
 
     try {
       await reporter.reportInit(courseDetail, roomConfig);
-      if (debug) {
-      }
+      reportWatchReport({
+        reportType: 'init',
+        courseTplId: String(courseDetail.courseTplId || ''),
+        startSeconds: 0,
+        endSeconds: engine.getEffectiveWatchSeconds(),
+        durationTime: 0,
+        isRetry: false,
+        result: 'success',
+      });
     } catch (err) {
+      reportWatchReport({
+        reportType: 'init',
+        courseTplId: String(courseDetail.courseTplId || ''),
+        startSeconds: 0,
+        endSeconds: engine.getEffectiveWatchSeconds(),
+        durationTime: 0,
+        isRetry: false,
+        result: 'fail',
+        failReason: err instanceof Error ? err.message : String(err),
+      });
       console.error('[useLiveWatchSession] init 上报失败:', err);
     }
   }
@@ -413,7 +431,32 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
         const targetInterval = reporter.config.reportIntervalSeconds;
         if (intervalSeconds >= targetInterval) {
           // 异步上报，不阻塞 tick
-          reporter.reportInterval(courseDetail, roomConfig).catch((err) => {
+          const ewBefore = engine.getEffectiveWatchSeconds();
+          const lastReportedBefore = engine.data.lastReportedEffectiveSeconds;
+          reporter.reportInterval(courseDetail, roomConfig).then(() => {
+            // reportInterval 内部 try-catch 不 re-throw，通过基线是否推进判断成功
+            const success = engine.data.lastReportedEffectiveSeconds > lastReportedBefore;
+            reportWatchReport({
+              reportType: 'interval',
+              courseTplId: String(courseDetail?.courseTplId || ''),
+              startSeconds: lastReportedBefore,
+              endSeconds: ewBefore,
+              durationTime: ewBefore - lastReportedBefore,
+              isRetry: false,
+              result: success ? 'success' : 'fail',
+              failReason: success ? undefined : 'interval_report_skipped_or_failed',
+            });
+          }).catch((err) => {
+            reportWatchReport({
+              reportType: 'interval',
+              courseTplId: String(courseDetail?.courseTplId || ''),
+              startSeconds: lastReportedBefore,
+              endSeconds: ewBefore,
+              durationTime: ewBefore - lastReportedBefore,
+              isRetry: false,
+              result: 'fail',
+              failReason: err instanceof Error ? err.message : String(err),
+            });
             console.error('[useLiveWatchSession] tick 区间上报失败:', err);
           });
         }
@@ -878,6 +921,8 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
 
       try {
         await reportInitIfNeeded();
+        const ewBefore = engine.getEffectiveWatchSeconds();
+        const lastReportedBefore = engine.data.lastReportedEffectiveSeconds;
         const reported = await reporter.forceReportProgress(courseDetail, roomConfig, extraSeconds);
         if (reported) {
           if (isAnchorFlush) {
@@ -885,10 +930,31 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
           } else {
             lastForceFlushAt = now;
           }
+          reportWatchReport({
+            reportType: 'flush',
+            courseTplId: String(courseDetail?.courseTplId || ''),
+            startSeconds: lastReportedBefore,
+            endSeconds: ewBefore,
+            durationTime: ewBefore - lastReportedBefore,
+            isRetry: false,
+            result: 'success',
+          });
         }
         syncWatchedSeconds();
         return reported;
       } catch (err) {
+        const ewBefore = engine.getEffectiveWatchSeconds();
+        const lastReportedBefore = engine.data.lastReportedEffectiveSeconds;
+        reportWatchReport({
+          reportType: 'flush',
+          courseTplId: String(courseDetail?.courseTplId || ''),
+          startSeconds: lastReportedBefore,
+          endSeconds: ewBefore,
+          durationTime: ewBefore - lastReportedBefore,
+          isRetry: false,
+          result: 'fail',
+          failReason: err instanceof Error ? err.message : String(err),
+        });
         console.warn('[useLiveWatchSession] flush 进度上报失败，降级继续:', err);
         return false;
       }

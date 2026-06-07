@@ -39,6 +39,7 @@ import {
 import {
   DEFAULT_MAX_RETRY_COUNT,
 } from './playerConstants'
+import { reportPlayerError, reportPlayerFatal } from './liveMonitor'
 
 // 重新导出供外部使用
 export {
@@ -349,6 +350,17 @@ export function usePlayerErrorHandler(options: UsePlayerErrorHandlerOptions) {
   function handleError(error: PlayerError): ErrorHandlingResult {
     const strategy = classifyError(error)
 
+    // 上报播放器错误到 Aegis（仅 RETRY 和 FATAL 策略上报，IGNORE 跳过减少噪音）
+    if (strategy !== ErrorHandlingStrategy.IGNORE) {
+      try {
+        const retryCountVal = options.retryCount?.value ?? 0
+        reportPlayerError(error, strategy, { retryCount: retryCountVal })
+      }
+      catch (_e) {
+        // 上报失败不影响主流程
+      }
+    }
+
     switch (strategy) {
       case ErrorHandlingStrategy.IGNORE:
         return {
@@ -366,6 +378,15 @@ export function usePlayerErrorHandler(options: UsePlayerErrorHandlerOptions) {
           : false
 
         const message = getUserMessage(error, isMaxRetriesReached)
+        try {
+          reportPlayerFatal(message, {
+            attempt: options.retryCount?.value,
+            maxAttempts: options.MAX_RETRY_COUNT,
+          })
+        }
+        catch (_e) {
+          // 上报失败不影响主流程
+        }
         safeHideLoading()
         return {
           strategy: ErrorHandlingStrategy.FATAL,

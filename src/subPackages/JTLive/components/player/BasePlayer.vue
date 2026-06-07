@@ -64,6 +64,7 @@ import type { PlayerError } from '@/subPackages/JTLive/core/types/player'
 import { PlayerType } from '@/subPackages/JTLive/core/constants/player'
 import { useLiveRoomPageContext } from '@/subPackages/JTLive/pages/index/hooks/useLiveRoomPageContext'
 import { createMiniProgramCustomContext } from '@/subPackages/JTLive/components/player/utils/createMiniProgramCustomContext'
+import { normalizePlaybackSrc } from '@/subPackages/JTLive/modules/player/utils/resolvePlayerType'
 import {
   computed,
   getCurrentInstance,
@@ -189,13 +190,6 @@ watch(
 )
 
 // ========== 计算属性 ==========
-
-function normalizePlaybackSrc(src: string) {
-  if (!src)
-    return src
-
-  return src.replace(/\.flv(?=([?#]|$))/i, '.m3u8')
-}
 
 function isM3u8PlaybackSrc(src: string) {
   return /\.m3u8(?=([?#]|$))/i.test(src)
@@ -1132,13 +1126,6 @@ onMounted(async () => {
   // ✅ 调试：确保 onMounted 被触发
 
   const mediaType = isLiveMode.value ? 'live' : 'video'
-
-  if (playbackSrc.value !== props.src) {
-    console.warn('[BasePlayer] 临时兼容：FLV 地址已转换为 M3U8 地址', {
-      originalSrc: props.src,
-      convertedSrc: playbackSrc.value,
-    })
-  }
 
   // #ifdef MP-WEIXIN
   if (isMp4PlaybackSrc(playbackSrc.value)) {

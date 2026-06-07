@@ -54,6 +54,8 @@ import { enterOrExitLive, getOnlineMemberNum, type LiveInfo } from '@/subPackage
 import { CourseStatusEnum, isPlayableCourseStatus } from '@/subPackages/JTLive/types/course';
 import type { JTLiveCourseDetail } from '@/subPackages/JTLive/types/room';
 import type { ExternalResumeCheckResult, ResumeCheckScene } from '@/subPackages/JTLive/modules/watch';
+import { reportRoomEvent, reportInitFail } from '@/subPackages/JTLive/modules/player/liveMonitor';
+import { setAegisUserId } from '@/utils/monitor';
 
 export type InitStatus = 'idle' | 'loading' | 'success' | 'error';
 
@@ -182,6 +184,7 @@ export function useLiveInit(options: UseLiveInitOptions = {}) {
   const isCourseEnded = ref(false);
   let cleanupPromise: Promise<void> | null = null;
   let hasEnteredRoom = false;
+  let liveRoomEnteredAt = 0;
   // 直播断流、播放结束、播放器 error 都可能命中回放兜底，只允许切一次避免重复重建播放器。
   let hasSwitchedToLivePlayback = false;
   // 同步锁：防止 handlePlaybackReady 并发执行（IM 可能快速发送多条回放通知）
@@ -735,6 +738,16 @@ export function useLiveInit(options: UseLiveInitOptions = {}) {
       initStatus.value = 'error';
       errorMessage.value = error instanceof Error ? error.message : '初始化失败';
       console.error('[useLiveInit] 初始化失败:', error);
+      try {
+        const msg = error instanceof Error ? error.message : String(error)
+        const phase = msg.includes('登录') ? 'login'
+          : msg.includes('超时') ? 'timeout'
+          : msg.includes('IM') || msg.includes('im') ? 'im'
+          : msg.includes('播放') || msg.includes('player') ? 'player'
+          : 'bootstrap'
+        reportInitFail(phase, msg)
+      }
+      catch (_e) { /* 上报失败不影响主流程 */ }
       throw error;
     } finally {
       hideInitLoading();
@@ -831,7 +844,16 @@ export function useLiveInit(options: UseLiveInitOptions = {}) {
       entryOrExit: 1,
       isCloudStream: detail.isCloudStream
     });
+    if (liveRoomConfigReactive.userId) {
+      setAegisUserId(String(liveRoomConfigReactive.userId));
+    }
     hasEnteredRoom = true;
+    liveRoomEnteredAt = Date.now();
+    reportRoomEvent({
+      eventType: 'enter',
+      courseTplId: detail.courseTplId,
+      timestamp: new Date().toISOString(),
+    });
     console.log('[useLiveInit] 播放器、IM、进房埋点初始化完成', {
       initAttemptId,
       label,
@@ -888,6 +910,14 @@ export function useLiveInit(options: UseLiveInitOptions = {}) {
       }
 
       if (exitPayload) {
+        reportRoomEvent({
+          eventType: 'exit',
+          courseTplId: exitPayload.courseTplId,
+          durationSeconds: liveRoomEnteredAt > 0
+            ? Math.max(0, Math.floor((Date.now() - liveRoomEnteredAt) / 1000))
+            : undefined,
+          timestamp: new Date().toISOString(),
+        });
         enterOrExitLive({
           courseTplId: exitPayload.courseTplId,
           entryOrExit: 0,
@@ -899,6 +929,7 @@ export function useLiveInit(options: UseLiveInitOptions = {}) {
 
       initStatus.value = 'idle';
       errorMessage.value = null;
+      liveRoomEnteredAt = 0;
       resetPageState();
       console.log('[useLiveInit] 直播间页面资源清理完成', getInitDebugMeta());
     })().finally(() => {

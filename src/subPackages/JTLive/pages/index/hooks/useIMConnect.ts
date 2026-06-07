@@ -42,6 +42,7 @@ import { useCommentStore } from '@/subPackages/JTLive/modules/im/stores/comment'
 import type { JTLiveCourseDetail } from '@/subPackages/JTLive/types/room'
 import type { CommentItem } from '@/subPackages/JTLive/modules/im/types'
 import { MessageDispatcher } from '@/subPackages/JTLive/modules/im/core/message-dispatcher'
+import { reportInitFail, reportViewException } from '@/subPackages/JTLive/modules/player/liveMonitor'
 import {
   ConnectionState,
   ConnectionEvent,
@@ -882,6 +883,17 @@ export function useIMConnect() {
       fsmTransition(ConnectionEvent.FAIL)
       errorMessage.value = error instanceof Error ? error.message : 'IM 连接失败'
       console.error('[useIMConnect] IM 连接失败:', error)
+      try {
+        const imMsg = error instanceof Error ? error.message : String(error)
+        const isTimeout = imMsg.includes('超时')
+        if (isTimeout) {
+          reportInitFail('im', imMsg)
+          reportViewException('im_timeout', imMsg)
+        } else {
+          reportViewException('im_fail', imMsg)
+        }
+      }
+      catch (_e) { /* 上报失败不影响主流程 */ }
       throw error
     }
   }

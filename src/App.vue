@@ -31,6 +31,7 @@ import { CacheConfig } from "./utils/S/cache/config";
 import { afterLogin, miniAppLoginFn } from "./utils/S/accountUtils";
 import { useUserStoreWithoutSetup } from "./stores/S/user";
 import {getDPStateDetail} from "@/services/api/S/dp";
+import { initAegis } from "@/utils/monitor";
 // #ifdef MP-WEIXIN
 const updateManager = wx.getUpdateManager()
 
@@ -74,6 +75,7 @@ const distributionStore = useDistributionStoreWithoutSetup();
 const {init} = useRoute()
 onLaunch(async(options) => {
   console.log("App Launch");
+  initAegis();
   bootstrap()
   try{
     await checkState()

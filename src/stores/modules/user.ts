@@ -5,6 +5,7 @@ import { createCacheStorage } from "@/utils/cache/storage";
 import { CacheConfig } from "@/utils/cache/config";
 import { UserType, IsDistributor, isBindPhysType } from "@/enum/userTypeEnum";
 import { getIsPayMember } from "@/services/api/user";
+import { setAegisUserId } from "@/utils/monitor";
 
 // ==================== 接口定义 ====================
 export interface UserInfoInterface {
@@ -202,6 +203,10 @@ export const userInfoStore = defineStore(StoreNamesEnum.userInfo, {
       this.userInfo = data;
       const userInfoStorage = createCacheStorage(CacheConfig.UserInfo);
       userInfoStorage.set(data);
+      // 登录成功后关联 Aegis 用户身份
+      if (data.id) {
+        setAegisUserId(String(data.id));
+      }
     },
 
     /**

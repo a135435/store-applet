@@ -21,7 +21,7 @@
  *
  * @note
  * 当前项目中：
- * - 小程序直播 FLV 地址会在组件层转换为 M3U8 承载
+ * - 播放器层默认将 FLV 直播地址规范化为 M3U8，不再通过环境变量配置
  * - 小程序直播与 mp4 回放都依赖 `<video>` 能力，但页面层组件已拆分
  * - BasePlayer 负责直播链路，Mp4PlaybackPlayer 负责 mp4 回放链路
  * - LIVE_PLAYER 不支持完整的回放进度事件，不适合作为当前主链路
@@ -80,6 +80,15 @@ export function isM3u8Src(src: string): boolean {
  */
 export function isFlvSrc(src: string): boolean {
   return FLV_REGEX.test((src || '').toLowerCase())
+}
+
+/**
+ * 规范化播放地址。
+ *
+ * 当前直播主链路默认将 FLV 地址切换到同路径 M3U8，保留 query/hash。
+ */
+export function normalizePlaybackSrc(src: string): string {
+  return (src || '').replace(FLV_REGEX, '.m3u8')
 }
 
 /**
