@@ -45,4 +45,5 @@ export interface ApiErrorInfo {
  */
 export interface ReportEventExt {
   ext1?: string
+  ext2?: string
 }

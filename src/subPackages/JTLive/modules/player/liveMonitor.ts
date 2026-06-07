@@ -33,9 +33,20 @@ function safeStr(val: any, maxLen = 200): string {
   return s.length > maxLen ? s.slice(0, maxLen) : s
 }
 
-function reportJsonEvent(name: string, payload: Record<string, unknown>): void {
+function formatTimeText(date = new Date()): string {
+  const pad = (num: number) => String(num).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(
+    date.getMinutes()
+  )}:${pad(date.getSeconds())}`
+}
+
+function reportJsonEvent(name: string, payload: Record<string, unknown>, summary: string): void {
   reportAegisEvent(name, {
-    ext1: JSON.stringify(payload),
+    ext1: JSON.stringify({
+      timeText: formatTimeText(),
+      ...payload,
+    }),
+    ext2: summary,
   })
 }
 
@@ -45,6 +56,35 @@ function errorCode(err: PlayerError): string {
 
 function errorMsg(err: PlayerError): string {
   return safeStr(err.errMsg || err.message || '', 300)
+}
+
+const INIT_PHASE_TEXT: Record<'login' | 'bootstrap' | 'player' | 'timeout' | 'im', string> = {
+  login: '登录',
+  bootstrap: '基础数据',
+  player: '播放器',
+  timeout: '初始化超时',
+  im: 'IM',
+}
+
+const VIEW_EXCEPTION_TEXT: Record<'im_fail' | 'im_timeout' | 'network_offline' | 'network_recovery', string> = {
+  im_fail: 'IM 连接失败',
+  im_timeout: 'IM 连接超时',
+  network_offline: '网络断开',
+  network_recovery: '网络恢复',
+}
+
+const WATCH_REPORT_TEXT: Record<'init' | 'interval' | 'flush', string> = {
+  init: '初始化观看上报',
+  interval: '周期观看上报',
+  flush: '兜底观看上报',
+}
+
+const ROOM_EVENT_TEXT: Record<'enter' | 'exit' | 'hide' | 'screen_off' | 'mp_background', string> = {
+  enter: '进入直播间',
+  exit: '退出直播间',
+  hide: '页面隐藏',
+  screen_off: '音频中断/息屏',
+  mp_background: '小程序进入后台',
 }
 
 // ============================================
@@ -62,7 +102,7 @@ export function reportPlayerError(
     strategy,
     message: errorMsg(error),
     extra: extra ?? {},
-  })
+  }, `播放器错误，策略：${strategy}，错误码：${errorCode(error)}，信息：${errorMsg(error) || '无'}`)
 }
 
 /** 上报致命错误（用户可见） */
@@ -83,7 +123,9 @@ export function reportPlayerFatal(
     elapsedMs: snapshot?.elapsedMs,
     playerKind: snapshot?.playerKind,
     streamFormat: snapshot?.streamFormat,
-  })
+  }, `播放器致命错误，原因：${safeStr(reason, 300) || '未知'}，播放器：${snapshot?.playerKind || '未知'}，格式：${
+    snapshot?.streamFormat || '未知'
+  }`)
 }
 
 /** 上报播放卡顿（waiting 事件） */
@@ -99,7 +141,11 @@ export function reportPlayerStall(payload: {
   interruptionSources?: string[]
   timestamp?: string
 }): void {
-  reportJsonEvent(EVT_STALL, payload)
+  reportJsonEvent(
+    EVT_STALL,
+    payload,
+    `播放器卡顿，第 ${payload.stallCount} 次，播放状态：${payload.playState || '未知'}，健康状态：${payload.healthState || '未知'}，格式：${payload.streamFormat || '未知'}`
+  )
 }
 
 // ============================================
@@ -117,7 +163,7 @@ export function reportInitFail(
   reportJsonEvent(EVT_INIT_FAIL, {
     phase,
     message: safeStr(message, 300),
-  })
+  }, `直播间初始化失败，阶段：${INIT_PHASE_TEXT[phase]}，原因：${safeStr(message, 300) || '未知'}`)
 }
 
 // ============================================
@@ -135,7 +181,7 @@ export function reportViewException(
   reportJsonEvent(EVT_VIEW_EXCEPTION, {
     type,
     detail: safeStr(detail, 300),
-  })
+  }, `观看异常：${VIEW_EXCEPTION_TEXT[type]}，详情：${safeStr(detail, 300) || '无'}`)
 }
 
 // ============================================
@@ -157,7 +203,9 @@ export function reportWatchReport(payload: {
   reportJsonEvent(EVT_WATCH_REPORT, {
     ...payload,
     failReason: safeStr(payload.failReason || ''),
-  })
+  }, `${WATCH_REPORT_TEXT[payload.reportType]}${payload.result === 'success' ? '成功' : '失败'}，课程：${
+    payload.courseTplId
+  }，时长：${payload.durationTime} 秒${payload.failReason ? `，原因：${safeStr(payload.failReason, 120)}` : ''}`)
 }
 
 // ============================================
@@ -172,7 +220,11 @@ export function reportRoomEvent(payload: {
   durationSeconds?: number
   timestamp: string
 }): void {
-  reportJsonEvent(EVT_ROOM_EVENT, payload)
+  reportJsonEvent(
+    EVT_ROOM_EVENT,
+    payload,
+    `${ROOM_EVENT_TEXT[payload.eventType]}，课程：${payload.courseTplId || '未知'}${payload.durationSeconds !== undefined ? `，停留：${payload.durationSeconds} 秒` : ''}`
+  )
 }
 
 // ============================================
@@ -197,5 +249,7 @@ export function reportRedPacketEntry(payload: {
     ...payload,
     reason: safeStr(payload.reason || ''),
     courseTplId: safeStr(payload.courseTplId || ''),
-  })
+  }, `红包入口${payload.visible ? '已显示' : '未显示'}，课程：${payload.courseTplId || '未知'}${
+    payload.reason ? `，原因：${safeStr(payload.reason, 120)}` : ''
+  }${payload.watchSeconds !== undefined ? `，观看：${payload.watchSeconds} 秒` : ''}`)
 }
