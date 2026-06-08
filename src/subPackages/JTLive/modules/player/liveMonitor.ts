@@ -79,6 +79,21 @@ const WATCH_REPORT_TEXT: Record<'init' | 'interval' | 'flush', string> = {
   flush: '兜底观看上报',
 }
 
+const WATCH_REPORT_REASON_TEXT: Record<string, string> = {
+  state_finalized: '会话已结束',
+  state_paused: '观看会话暂停中',
+  status_unconfirmed: '观看状态未确认',
+  reporting_locked: '已有上报进行中',
+  cooldown: '区间上报冷却中',
+  interval_not_positive: '没有新增观看时长',
+  duration_not_enough_after_clamp: '截断后时长不足',
+  no_pending_report_segments: '没有待上报观看片段',
+  segment_duration_not_positive: '观看片段时长无效',
+  invalid_report_params: '观看上报参数缺失',
+  upload_deferred: '任务已入队等待重试',
+  interval_report_skipped_or_failed: '区间上报跳过或未推进',
+}
+
 const ROOM_EVENT_TEXT: Record<'enter' | 'exit' | 'hide' | 'screen_off' | 'mp_background', string> = {
   enter: '进入直播间',
   exit: '退出直播间',
@@ -199,13 +214,17 @@ export function reportWatchReport(payload: {
   isRetry: boolean
   result: 'success' | 'fail'
   failReason?: string
+  reportStatus?: 'uploaded' | 'queued' | 'skipped' | 'failed'
+  reportDetails?: Record<string, unknown>
 }): void {
+  const reasonText = payload.failReason ? WATCH_REPORT_REASON_TEXT[payload.failReason] || payload.failReason : ''
   reportJsonEvent(EVT_WATCH_REPORT, {
     ...payload,
     failReason: safeStr(payload.failReason || ''),
+    failReasonText: reasonText,
   }, `${WATCH_REPORT_TEXT[payload.reportType]}${payload.result === 'success' ? '成功' : '失败'}，课程：${
     payload.courseTplId
-  }，时长：${payload.durationTime} 秒${payload.failReason ? `，原因：${safeStr(payload.failReason, 120)}` : ''}`)
+  }，时长：${payload.durationTime} 秒${reasonText ? `，原因：${safeStr(reasonText, 120)}` : ''}`)
 }
 
 // ============================================
