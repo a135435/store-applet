@@ -51,6 +51,8 @@ import type {
   WatchStateChangeCallback,
 } from './types'
 import { WatchSessionEvent, WatchSessionState } from './types'
+import { reportWatchStatusConfirm } from '../player/liveMonitor'
+
 
 // ============================================
 // 工具函数
@@ -292,7 +294,8 @@ export class WatchSessionEngine {
       this._data.segmentStartedAt = now
 
       // 设置状态已确认
-      this._data.statusConfirmed = true
+      this.confirmStatus('processTransition:PAUSED_TO_TRACKING')
+
     }
 
     // * → FINALIZED：清空片段起点
@@ -621,8 +624,9 @@ export class WatchSessionEngine {
    * 恢复门禁通过后调用，标记状态已确认，允许恢复计时和上报。
    * 封装 engine.data.statusConfirmed 的写操作，避免外部直接修改内部数据。
    */
-  confirmStatus(): void {
+  confirmStatus(scene: string = 'unknown'): void {
     this._data.statusConfirmed = true
+    this.reportStatusConfirmLog('confirm', scene)
   }
 
   /**
@@ -633,9 +637,31 @@ export class WatchSessionEngine {
    * 恢复时必须重新刷新课程状态。
    * 封装 engine.data.statusConfirmed 的写操作，避免外部直接修改内部数据。
    */
-  unconfirmStatus(): void {
+  unconfirmStatus(scene: string = 'unknown'): void {
     this._data.statusConfirmed = false
+    this.reportStatusConfirmLog('unconfirm', scene)
   }
+
+  /**
+   * 上报状态确认日志（腾讯 Aegis）
+   */
+  private reportStatusConfirmLog(action: 'confirm' | 'unconfirm', scene: string): void {
+    try {
+      reportWatchStatusConfirm({
+        action,
+        scene,
+        sessionId: this._data.sessionId,
+        state: this._state,
+        pauseReason: this._data.pauseReason || '',
+        statusConfirmed: this._data.statusConfirmed,
+      })
+    } catch (err) {
+      if (this._config.debug) {
+        console.warn('[WatchSessionEngine] 状态确认日志上报失败:', err)
+      }
+    }
+  }
+
 
   // ============================================
   // 取消机制

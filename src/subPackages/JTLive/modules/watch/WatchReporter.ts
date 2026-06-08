@@ -43,6 +43,29 @@ import { WatchSessionEngine } from './WatchSessionEngine';
 import { WatchReportQueue, type WatchReportTask, type WatchReportTaskSource } from './WatchReportQueue';
 import { reportWatchReport } from '@/subPackages/JTLive/modules/player/liveMonitor';
 
+export type IntervalReportResultCode =
+  | 'reported'
+  | 'blocked_finalized'
+  | 'blocked_paused'
+  | 'blocked_unconfirmed'
+  | 'blocked_reporting_lock'
+  | 'blocked_cooldown'
+  | 'blocked_no_interval'
+  | 'blocked_under_threshold'
+  | 'blocked_no_segments'
+  | 'queued_for_retry'
+  | 'failed_exception';
+
+export interface IntervalReportResult {
+  success: boolean;
+  code: IntervalReportResultCode;
+  reason?: string;
+  state: WatchSessionState;
+  intervalSeconds?: number;
+  durationTime?: number;
+}
+
+
 // ============================================
 // WatchReporter 类
 // ============================================
@@ -190,35 +213,56 @@ export class WatchReporter {
    * @param courseDetail 课程详情
    * @param roomConfig 房间配置
    */
-  async reportInterval(courseDetail: JTLiveCourseDetail, roomConfig: JTLiveRoomConfig): Promise<void> {
+  async reportInterval(courseDetail: JTLiveCourseDetail, roomConfig: JTLiveRoomConfig): Promise<IntervalReportResult> {
+    const gateReason = this.getIntervalGateBlockReason();
+
     // 1. 上报前校验
-    if (!this.canReportInterval()) {
+    if (gateReason) {
+      const intervalSeconds = this.engine.getIntervalSeconds();
       console.info('[WatchReporter] 跳过区间上报: 状态门禁未通过', {
         state: this.engine.state,
         statusConfirmed: this.engine.isStatusConfirmed(),
         finalReported: this.engine.isFinalReported(),
-        intervalSeconds: this.engine.getIntervalSeconds()
+        intervalSeconds,
+        reason: this.getIntervalReasonText(gateReason),
       });
-      return;
+      return {
+        success: false,
+        code: gateReason,
+        reason: gateReason,
+        state: this.engine.state,
+        intervalSeconds,
+      };
     }
 
     // 2. 检查上报锁
     if (this.isReporting) {
       console.info('[WatchReporter] 跳过区间上报: 当前已有上报进行中');
-      return;
+      return {
+        success: false,
+        code: 'blocked_reporting_lock',
+        reason: '跳过区间上报: 当前已有上报进行中',
+        state: this.engine.state,
+      };
     }
     // 2.5 冷却保护：两次区间上报之间至少间隔 reportIntervalMin 秒，
     // 防止 accumulated 远超 lastReported 时（如 syncFromExternal 跳跃）
     // 在每个 tick（1s）连续触发上报。
     const cooldownMs = (this.config.reportIntervalMin || 30) * 1000;
-    if (Date.now() - this.lastIntervalReportAt < cooldownMs) {
+    const elapsedMs = Date.now() - this.lastIntervalReportAt;
+    if (elapsedMs < cooldownMs) {
       if (this.config.debug) {
         console.info('[WatchReporter] 区间上报冷却中，跳过', {
-          elapsedMs: Date.now() - this.lastIntervalReportAt,
+          elapsedMs,
           cooldownMs,
         });
       }
-      return;
+      return {
+        success: false,
+        code: 'blocked_cooldown',
+        reason: `区间上报冷却中，跳过:${elapsedMs}/${cooldownMs}`,
+        state: this.engine.state,
+      };
     }
 
     this.engine.closeCurrentSegmentForReport();
@@ -226,17 +270,29 @@ export class WatchReporter {
     // 3. 计算区间秒数
     const intervalSeconds = this.engine.getIntervalSeconds();
     if (intervalSeconds <= 0) {
-      if (this.config.debug) {
-      }
-      return;
+      return {
+        success: false,
+        code: 'blocked_no_interval',
+        reason: 'blocked_no_interval',
+        state: this.engine.state,
+        intervalSeconds,
+      };
     }
 
     // 4. 检查是否达到上报间隔（使用截断后的值判断）
     const clampedDuration = this.clampDuration(intervalSeconds);
     if (clampedDuration < this.config.reportIntervalSeconds) {
-      if (this.config.debug) {
-      }
-      return;
+      return {
+        success: false,
+        code: 'blocked_under_threshold',
+        reason: this.getIntervalReasonText('blocked_under_threshold', {
+          clampedDuration,
+          targetInterval: this.config.reportIntervalSeconds,
+        }),
+        state: this.engine.state,
+        intervalSeconds,
+        durationTime: clampedDuration,
+      };
     }
 
     // 5. 组包上报任务（只使用真实连续观看片段，不合并历史失败时长）
@@ -247,7 +303,14 @@ export class WatchReporter {
         clampedDuration,
         state: this.engine.state,
       });
-      return;
+      return {
+        success: false,
+        code: 'blocked_no_segments',
+        reason: this.getIntervalReasonText('blocked_no_segments'),
+        state: this.engine.state,
+        intervalSeconds,
+        durationTime: clampedDuration,
+      };
     }
 
     // 6. 入队后推进基线并执行单任务上报
@@ -270,7 +333,14 @@ export class WatchReporter {
           console.info('[WatchReporter] 区间上报任务未立即上传，等待后续 drain:', {
             eventId: queuedTask.eventId,
           });
-          return;
+          return {
+            success: false,
+            code: 'queued_for_retry',
+            reason: 'queued_for_retry',
+            state: this.engine.state,
+            intervalSeconds,
+            durationTime: totalDuration,
+          };
         }
       }
 
@@ -283,6 +353,14 @@ export class WatchReporter {
         nextIntervalSeconds: this.config.reportIntervalSeconds,
         state: this.engine.state
       });
+      return {
+        success: true,
+        code: 'reported',
+        reason: 'reported',
+        state: this.engine.state,
+        intervalSeconds,
+        durationTime: totalDuration,
+      };
     } catch (err) {
       console.error('[WatchReporter] 区间上报失败:', err);
 
@@ -296,37 +374,89 @@ export class WatchReporter {
         queue: this.getQueueDebugInfo(),
         nextIntervalSeconds: this.config.reportIntervalSeconds
       });
+      return {
+        success: false,
+        code: 'failed_exception',
+        reason: this.getIntervalReasonText('failed_exception', {
+          errorMessage: err instanceof Error ? err.message : String(err),
+        }),
+        state: this.engine.state,
+        intervalSeconds,
+        durationTime: clampedDuration,
+      };
     } finally {
       this.isReporting = false;
       this.lastIntervalReportAt = Date.now();
     }
   }
 
+
   /**
    * 检查是否可以区间上报
    */
-  private canReportInterval(): boolean {
+  private getIntervalGateBlockReason(): Extract<IntervalReportResultCode,
+    'blocked_finalized' | 'blocked_paused' | 'blocked_unconfirmed'> | null {
     // FINALIZED 状态只允许最终上报
     if (this.engine.state === WatchSessionState.FINALIZED) {
-      return false;
+      return 'blocked_finalized';
     }
 
     // PAUSED 状态禁止区间上报
     if (this.engine.state === WatchSessionState.PAUSED) {
-      return false;
+      return 'blocked_paused';
     }
 
     // 状态未确认禁止上报
     if (!this.engine.isStatusConfirmed()) {
-      return false;
+      return 'blocked_unconfirmed';
     }
 
-    return true;
+    return null;
   }
+
+  private getIntervalReasonText(
+    code: IntervalReportResultCode,
+    details: {
+      elapsedMs?: number;
+      cooldownMs?: number;
+      clampedDuration?: number;
+      targetInterval?: number;
+      errorMessage?: string;
+    } = {},
+  ): string {
+    switch (code) {
+      case 'reported':
+        return '区间上报成功';
+      case 'blocked_finalized':
+        return '已进入最终态，区间上报已关闭';
+      case 'blocked_paused':
+        return '当前处于暂停态，跳过区间上报';
+      case 'blocked_unconfirmed':
+        return '状态未确认，跳过区间上报';
+      case 'blocked_reporting_lock':
+        return '已有上报进行中，跳过本次区间上报';
+      case 'blocked_cooldown':
+        return `区间上报冷却中（已过 ${details.elapsedMs ?? 0}ms / 需 ${details.cooldownMs ?? 0}ms）`;
+      case 'blocked_no_interval':
+        return '暂无新增观看区间，跳过上报';
+      case 'blocked_under_threshold':
+        return `区间时长未达阈值（${details.clampedDuration ?? 0}s < ${details.targetInterval ?? 0}s）`;
+      case 'blocked_no_segments':
+        return '无可上报的真实观看片段';
+      case 'queued_for_retry':
+        return '任务已入队，等待后续重试上传';
+      case 'failed_exception':
+        return `区间上报异常：${details.errorMessage || '未知错误'}`;
+      default:
+        return code;
+    }
+  }
+
 
   // ============================================
   // 最终上报
   // ============================================
+
 
   /**
    * 幂等最终处理
@@ -977,9 +1107,12 @@ export class WatchReporter {
     // 直播课程补充参数
     if (courseDetail.playType === 1) {
       params.completionSeconds = courseDetail.completionTime;
-      params.liveStreamingStart = courseDetail.liveStreamingStart;
-      params.liveStreamingEnd = courseDetail.liveStreamingEnd;
+      // 真直播进行中时，后端可能尚未返回 liveStreamingEnd；
+      // 使用课程计划时间兜底，避免参数校验失败导致区间上报长期被跳过。
+      params.liveStreamingStart = String(courseDetail.liveStreamingStart || courseDetail.playStartTime || '');
+      params.liveStreamingEnd = String(courseDetail.liveStreamingEnd || courseDetail.playEndTime || '');
     }
+
 
     return params;
   }

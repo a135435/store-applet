@@ -433,9 +433,8 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
           // 异步上报，不阻塞 tick
           const ewBefore = engine.getEffectiveWatchSeconds();
           const lastReportedBefore = engine.data.lastReportedEffectiveSeconds;
-          reporter.reportInterval(courseDetail, roomConfig).then(() => {
-            // reportInterval 内部 try-catch 不 re-throw，通过基线是否推进判断成功
-            const success = engine.data.lastReportedEffectiveSeconds > lastReportedBefore;
+          reporter.reportInterval(courseDetail, roomConfig).then((reportResult) => {
+            const success = reportResult.success;
             reportWatchReport({
               reportType: 'interval',
               courseTplId: String(courseDetail?.courseTplId || ''),
@@ -444,9 +443,10 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
               durationTime: ewBefore - lastReportedBefore,
               isRetry: false,
               result: success ? 'success' : 'fail',
-              failReason: success ? undefined : 'interval_report_skipped_or_failed',
+              failReason: success ? undefined : reportResult.reason || reportResult.code,
             });
           }).catch((err) => {
+
             reportWatchReport({
               reportType: 'interval',
               courseTplId: String(courseDetail?.courseTplId || ''),
@@ -959,14 +959,36 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
         return false;
       }
     } else if (courseDetail && roomConfig && isMemberRoom()) {
+      const statusConfirmed = engine.isStatusConfirmed();
+      const failReason = {
+        type: 'force_flush_blocked',
+        isAnchorFlush,
+        engineState: String(engine.state),
+        statusConfirmed,
+        effectiveWatchSeconds: engine.getEffectiveWatchSeconds(),
+        hasConfirmedPlaybackOnce: hasStablePlaybackConfirmation(),
+      };
+
       console.warn('[useLiveWatchSession] flush 跳过进度上报：播放尚未稳定确认或有效观看不足', {
         courseId: String(courseDetail.id || ''),
         playType: courseDetail.playType,
         hasLivePlayback: courseDetail.hasLivePlayback,
         effectiveWatchSeconds: engine.getEffectiveWatchSeconds(),
         hasConfirmedPlaybackOnce: hasStablePlaybackConfirmation(),
+        statusConfirmed,
         isAnchorFlush,
         engineState: engine.state,
+      });
+
+      reportWatchReport({
+        reportType: 'flush',
+        courseTplId: String(courseDetail.courseTplId || ''),
+        startSeconds: engine.data.lastReportedEffectiveSeconds,
+        endSeconds: engine.getEffectiveWatchSeconds(),
+        durationTime: 0,
+        isRetry: false,
+        result: 'fail',
+        failReason,
       });
     }
     // 同步观看秒数

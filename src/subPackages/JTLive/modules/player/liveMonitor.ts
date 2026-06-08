@@ -103,6 +103,15 @@ const WATCH_REPORT_TEXT: Record<'init' | 'interval' | 'flush', string> = {
   flush: '兜底观看上报',
 }
 
+const WATCH_STATUS_CONFIRM_TEXT: Record<'confirm' | 'unconfirm' | 'cancel' | 'no_permission', string> = {
+  confirm: '确认状态',
+  unconfirm: '取消确认',
+  cancel: '取消确认',
+  no_permission: '无权限确认',
+}
+
+
+
 const ROOM_EVENT_TEXT: Record<'enter' | 'exit' | 'hide' | 'screen_off' | 'mp_background', string> = {
   enter: '进入直播间',
   exit: '退出直播间',
@@ -168,7 +177,7 @@ export function reportPlayerStall(payload: {
   reportJsonEvent(
     EVT_STALL,
     payload,
-    `播放器卡顿，第 ${payload.stallCount} 次，播放状态：${payload.playState || '未知'}，健康状态：${payload.healthState || '未知'}，格式：${payload.streamFormat || '未知'}`
+    `播放器waiting 事件，第 ${payload.stallCount} 次，播放状态：${payload.playState || '未知'}，健康状态：${payload.healthState || '未知'}，格式：${payload.streamFormat || '未知'}`
   )
 }
 
@@ -231,6 +240,27 @@ export function reportWatchReport(payload: {
     payload.courseTplId
   }，时长：${payload.durationTime} 秒${payload.failReason ? `，原因：${safeStr(payload.failReason, 120)}` : ''}`)
 }
+
+const EVT_WATCH_STATUS_CONFIRM = 'jtlive_watch_status_confirm'
+
+export function reportWatchStatusConfirm(payload: {
+  action: 'confirm' | 'unconfirm' | 'no_permission'
+  scene?: string
+  sessionId?: string
+  state?: string
+  pauseReason?: string
+  statusConfirmed: boolean
+}): void {
+
+  reportJsonEvent(EVT_WATCH_STATUS_CONFIRM, {
+    ...payload,
+    scene: safeStr(payload.scene || ''),
+    sessionId: safeStr(payload.sessionId || ''),
+    state: safeStr(payload.state || ''),
+    pauseReason: safeStr(payload.pauseReason || ''),
+  }, `观看状态${WATCH_STATUS_CONFIRM_TEXT[payload.action]}，场景：${safeStr(payload.scene || 'unknown', 120)}，状态：${safeStr(payload.state || 'unknown', 60)}，已确认：${payload.statusConfirmed ? '是' : '否'}`)
+}
+
 
 // ============================================
 // 进离房事件

@@ -62,6 +62,8 @@ import { WatchSessionEvent, WatchSessionState } from './types'
 import { WatchSessionEngine } from './WatchSessionEngine'
 import { WatchReporter } from './WatchReporter'
 import { PlayerWatchGate } from './PlayerWatchGate'
+import { reportWatchStatusConfirm } from '../player/liveMonitor'
+
 
 // ============================================
 // WatchLifecycleOrchestrator 类
@@ -183,8 +185,21 @@ export class WatchLifecycleOrchestrator {
     //
     // 真正进入 TRACKING 必须等待播放器 play / retry-success 等真实播放信号。
     if (courseDetail.status === CourseStatusEnum.success) {
-      this.engine.confirmStatus()
+      this.engine.confirmStatus('setup:course-status-success')
+    } else {
+      reportWatchStatusConfirm({
+        action: 'no_permission',
+        scene: `setup:course-status-not-success:${String(courseDetail.status)}`,
+        sessionId: this.engine.data.sessionId,
+        state: this.engine.state,
+        pauseReason: this.engine.data.pauseReason || '',
+        statusConfirmed: this.engine.isStatusConfirmed(),
+      })
+
     }
+
+
+
 
     // 保存 generation
     this.savedGeneration = this.engine.data.currentGeneration
@@ -213,7 +228,8 @@ export class WatchLifecycleOrchestrator {
     // 1. 设置新 generation（取消机制）
     this.savedGeneration = this.engine.setNewGeneration()
     // onHide 后强制要求 onShow 二次确认课程状态
-    this.engine.unconfirmStatus()
+    this.engine.unconfirmStatus('onHide')
+
 
     // 2. Engine 进入 PAUSED
     this.engine.transition(WatchSessionState.PAUSED, WatchSessionEvent.APP_HIDE)
@@ -314,9 +330,10 @@ export class WatchLifecycleOrchestrator {
     }
 
     // 确认状态有效
-    this.engine.confirmStatus()
+    this.engine.confirmStatus('onShow:status-confirmed')
 
     // 阶段 3：播放器状态检查
+
     // page-show：页面前后台切换后的恢复检查，复用页面层的 session 稳定性口径。
     const gateResult = await this.gate.checkCanResume('page-show')
     if (!gateResult.canResume) {
@@ -354,16 +371,38 @@ export class WatchLifecycleOrchestrator {
     // IDLE → TRACKING：首次播放（回放/录播场景，setup 未自动进入 TRACKING）
     if (currentState === WatchSessionState.IDLE) {
       this.engine.transition(WatchSessionState.TRACKING, WatchSessionEvent.PLAYER_PLAYING)
-      this.engine.confirmStatus()
+      this.engine.confirmStatus('onPlayerPlay:idle-to-tracking')
       return
     }
 
+
     // PAUSED → TRACKING：恢复播放
     if (currentState === WatchSessionState.PAUSED) {
-      // 检查状态是否已确认
+      // 检查状态是否已确认。
+      // 兜底：仅当“播放器错误后恢复”且当前播放信号稳定时，允许自动确认，
+      // 避免 play 事件被吞掉导致会话长期卡在 PAUSED。
       if (!this.engine.isStatusConfirmed()) {
-        console.warn('[Orchestrator] PAUSED 但状态未确认，忽略 play 事件')
-        return
+        const pausedByPlayerError = this.engine.data.pauseReason === WatchSessionEvent.PLAYER_ERROR
+        const canAutoConfirmFromPlay = pausedByPlayerError
+          && this.courseDetail?.status === CourseStatusEnum.success
+          && this.gate.canTrackSignal()
+          && !this.gate.getHasError()
+          && !this.gate.getIsRetrying()
+
+        if (!canAutoConfirmFromPlay) {
+          console.warn('[Orchestrator] PAUSED 但状态未确认，忽略 play 事件', {
+            pauseReason: this.engine.data.pauseReason,
+            playState: this.gate.getPlayState(),
+            hasError: this.gate.getHasError(),
+            isRetrying: this.gate.getIsRetrying(),
+            courseStatus: this.courseDetail?.status,
+          })
+          return
+        }
+
+        this.engine.confirmStatus('onPlayerPlay:auto-confirm-after-player-error')
+        console.warn('[Orchestrator] PAUSED 未确认但满足播放器错误恢复条件，自动确认并恢复计时')
+
       }
 
       // 注意：不再做 gate.canTrackSignal() 二次检查
@@ -371,6 +410,7 @@ export class WatchLifecycleOrchestrator {
 
       this.engine.transition(WatchSessionState.TRACKING, WatchSessionEvent.PLAYER_PLAYING)
     }
+
   }
 
   /**
@@ -397,7 +437,8 @@ export class WatchLifecycleOrchestrator {
     this.engine.transition(WatchSessionState.PAUSED, WatchSessionEvent.PLAYER_ERROR)
 
     // 设置状态未确认
-    this.engine.unconfirmStatus()
+    this.engine.unconfirmStatus('onPlayerError')
+
 
   }
 
@@ -423,8 +464,9 @@ export class WatchLifecycleOrchestrator {
    */
   prepareRetry(): void {
     // 确认状态，允许后续 play 事件通过
-    this.engine.confirmStatus()
+    this.engine.confirmStatus('prepareRetry')
   }
+
 
   /**
    * 播放器重试成功
@@ -486,8 +528,9 @@ export class WatchLifecycleOrchestrator {
 
     // 3. 恢复计时
     // 设置状态已确认，允许上报
-    this.engine.confirmStatus()
+    this.engine.confirmStatus('onPlayerRetrySuccess')
     this.engine.transition(WatchSessionState.TRACKING, WatchSessionEvent.PLAYER_RETRY_SUCCESS)
+
     return buildResult({
       resumed: true,
       trackingState: this.engine.state,
