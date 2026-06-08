@@ -23,17 +23,9 @@
         <scroll-view class="content-warp" scroll-y @scrolltolower="loadGoodsData">
             <view class="bg-box" :style="[customContentBgStyle,customContentStyle]">
                 <!-- 资质展示 -->
-                <Qualification />
-                <view class="search-box" :style="{ height: `${rectInfo.rectbtnHeight}px` }">
-                    <view class="share">
-                        <image class="customer-icon" :src="customerIcon" mode="aspectFit"></image>
-                        <button open-type="contact" @contact="contactUs"></button>
-                    </view>
-                    <view class="search-input" @click="jumpToUrl('Search')">
-                        <image class="customer-icon" :src="searchIcon" mode="aspectFit"></image>
-                        <view class="input-warp">商品名称</view>
-                    </view>
-                </view>
+                <BannerContainer custom-style="margin-top: 16rpx;" :is-show-title="false">
+                  <CategoryBanner :isShowCard="true" />
+                </BannerContainer>
                 <swiper v-if="swiperData.length" class="warp-swiper" :autoplay="true" circular :indicator-dots="true"
                     indicator-active-color="#fff" :interval="3000">
                     <swiper-item v-for="(item, index) in swiperData" :key="item.id">
@@ -42,9 +34,6 @@
                         </view>
                     </swiper-item>
                 </swiper>
-                <BannerContainer custom-style="margin-top: 16rpx;" :is-show-title="false">
-                    <CategoryBanner :isShowCard="true" />
-                </BannerContainer>
                 <BannerContainer v-if="getStoreType" custom-style="margin-top: 16rpx;" title="健康服务">
                     <template #icon>
                         <image :src="serviceLogo" mode="aspectFit" style="width: 48rpx; height: 48rpx"></image>
@@ -72,6 +61,17 @@
                   <van-empty description="暂无文章" v-if="!ContentArticleDate.length" :image="goodsEmpty" />
                   <LoadLoading :show="ContentArticleloading" />
                 </BannerContainer>
+              <Qualification />
+              <view class="search-box" :style="{ height: `${rectInfo.rectbtnHeight}px` }">
+                <view class="share">
+                  <image class="customer-icon" :src="customerIcon" mode="aspectFit"></image>
+                  <button open-type="contact" @contact="contactUs"></button>
+                </view>
+                <view class="search-input" @click="jumpToUrl('Search')">
+                  <image class="customer-icon" :src="searchIcon" mode="aspectFit"></image>
+                  <view class="input-warp">商品名称</view>
+                </view>
+              </view>
                 <view class="goods-box" v-if="getHomepageDisplayContent.includes('0')">
                     <OtcBanner :goodsList="goodsList" />
                     <van-empty description="暂无商品" :image="goodsEmpty" v-if="!goodsList.length" />

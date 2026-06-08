@@ -6,7 +6,7 @@
                 <view class="cate-name text-ellipsis">{{ item.name }}</view>
             </view>
         </view>
-        <view class="card-list" v-if="isShowCard">
+        <view class="card-list" v-if="false">
             <view class="card-item" @click="handleNav(item.key)" v-for="(item, index) in catePannelData"
                 :key="item.key">
                 <view class="card-warp">
@@ -59,7 +59,7 @@ const props = withDefaults(
         isShowCard: boolean;
     }>(),
     {
-        isShowCard: true
+        isShowCard: false
     }
 );
 const catePannelData = ref<Pannel[]>([
