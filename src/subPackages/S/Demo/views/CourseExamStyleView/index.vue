@@ -8,6 +8,7 @@
             ref="JCoursePanelRef"
             v-model:value="answerValueRef"
             @playEventChange="handlePlayStatusChange"
+            @toShowPopupFeedback="emits('toShowPopupFeedback')"
             :disabled="props.isNoAuthComputed || props.isCommitLoadingRef"
             :useVideoProcessCache="true"
             :examMode="examRoomConfigReactive.roleType == RoleTypeEnum.Member ?true :false"
@@ -79,6 +80,7 @@ interface CourseExamStyleViewProps{
 interface CourseExamStyleViewEmits{
     (e:'onPlayStatusChange',type:MediaEventEnum,value?:string):void
     (e:'answerSubmit',value:{}):void
+    (e:'toShowPopupFeedback'): void
 }
 
 

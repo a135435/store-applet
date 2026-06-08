@@ -1,30 +1,30 @@
 <template>
-    <div class="visitor-info-wrapper">
-        <div class="info-wrapper">
-            <image class='user-avatar' :src="userStore.userInfo.avatarImg" alt=""></image>
-            <div>
-                <div class="user-info">
-                    <p class="user-name">{{ userStore.userInfo.name }}</p>
-                    <p class="user-id"> ID:{{ userStore.userInfo.number || userStore.userInfo.id}}</p>
-                </div>
-            </div>
-        </div>
-        <div class="statistics-wrapper">
-            <div v-if="courseMinVirtualNum && courseMaxVirtualNum" class="statistics-label" style='background: #ECEEFF;'>
-                <image :src="CountSrc" alt=""></image>
-                <p>{{ randomUserCountRef }}</p>
-            </div>
-        </div>
-      <view class='btn-wrapper'>
-        <DemoShareBtn v-if='isShowShareBtnComputed'/>
+  <view class="visitor-info-wrapper">
+    <view class="info-wrapper">
+      <image class='user-avatar' :src="userStore.userInfo.avatarImg" alt=""></image>
+      <view>
+        <view class="user-info">
+          <text class="user-name">{{ userStore.userInfo.name }}</text>
+          <text class="user-id"> ID:{{ userStore.userInfo.number || userStore.userInfo.id }}</text>
+        </view>
       </view>
-    </div>
+    </view>
+    <view class="statistics-wrapper">
+      <view v-if="courseMinVirtualNum && courseMaxVirtualNum" class="statistics-label" style='background: #ECEEFF;'>
+        <image :src="CountSrc" alt=""></image>
+        <text>{{ randomUserCountRef }}</text>
+      </view>
+    </view>
+    <view class='btn-wrapper'>
+      <DemoShareBtn v-if='isShowShareBtnComputed' />
+    </view>
+  </view>
 </template>
 
 <script setup lang="ts">
 import { useUserStore } from '@/stores/S/user';
 import { useCourseVirtualNumber } from '@/subPackages/S/Demo/components/VirtualNumber/hooks/useCourseVirtualNumber';
-import { computed,onBeforeUnmount, onMounted } from 'vue';
+import { computed, onBeforeUnmount, onMounted } from 'vue';
 import DemoShareBtn from '@/subPackages/S/components/DemoShareBtn/index.vue'
 import CountSrc from "@/static/images/course/count.png"
 import { RoleTypeEnum } from '@/enum/S/role';
@@ -32,25 +32,25 @@ import { createCacheStorage } from '@/utils/S/cache/storage';
 import { CacheConfig } from '@/utils/S/cache/config';
 const userStore = useUserStore()
 const {
-    startCalcCourseVirtualNumberTimer,
-    stopCalcCourseVirtualNumberTimer,
-    randomUserCountRef,
-    courseMinVirtualNum,
-    courseMaxVirtualNum
+  startCalcCourseVirtualNumberTimer,
+  stopCalcCourseVirtualNumberTimer,
+  randomUserCountRef,
+  courseMinVirtualNum,
+  courseMaxVirtualNum
 } = useCourseVirtualNumber()
-onMounted(()=>{
-    startCalcCourseVirtualNumberTimer()
+onMounted(() => {
+  startCalcCourseVirtualNumberTimer()
 })
-onBeforeUnmount(()=>{
-    stopCalcCourseVirtualNumberTimer()
+onBeforeUnmount(() => {
+  stopCalcCourseVirtualNumberTimer()
 })
 const stateCacheStorage = createCacheStorage(CacheConfig.State);
 const stateCache = stateCacheStorage.get()
-const isShowShareBtnComputed = computed(()=>{
-  if(userStore.officialState.createType == 'qw'){
+const isShowShareBtnComputed = computed(() => {
+  if (userStore.officialState.createType == 'qw') {
     return true
   }
-  else{
+  else {
     return userStore.userInfo.type == RoleTypeEnum.Admin && userStore.userInfo.id == stateCache.gmId
   }
 })
@@ -58,59 +58,66 @@ const isShowShareBtnComputed = computed(()=>{
 </script>
 
 <style scoped lang="less">
- .visitor-info-wrapper {
+.visitor-info-wrapper {
+  display: flex;
+  margin: 0 20rpx 20rpx 24rpx;
+  justify-content: space-between;
+  align-items: center;
+
+  .info-wrapper {
     display: flex;
-    margin-bottom: 12px;
-    justify-content: space-between;
-    align-items: center;
-    .info-wrapper {
-        display: flex;
-        .user-avatar {
-            width: 32px;
-            height: 32px;
-            border-radius: 50%;
-            margin-right: 8px;
-        }
-        .user-info {
-            line-height: 24px;
-            .user-name {
-                color: #333333;
-                font-size: 14px;
-                font-weight: 600;
-                line-height: 18px;
-            }
-            .user-id {
-                color: #999999;
-                font-size: 10px;
-                line-height: 14px;
-            }
-        }
+    gap: 12rpx;
+
+    .user-avatar {
+      width: 48rpx;
+      height: 48rpx;
+      border-radius: 50%;
     }
-    .statistics-wrapper{
-        .statistics-label{
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            min-width: 52px;
-            height: 20px;
-            border-radius: 43px;
-            padding: 0px 6px;
-            font-size: 12px;
-            image{
-                width: 16px;
-                height: 16px;
-                margin-right: 5px;
-            }
-            p{
-                font-size: 10px;
-                font-weight: 400;
-                color: #4051FF;
-                line-height: 16px;
-                margin-left: 4px;
-            }
-        }
+
+    .user-info {
+      line-height: 24px;
+      display: flex;
+      gap: 12rpx;
+
+      .user-name {
+        font-weight: 500;
+        font-size: 28rpx;
+        color: #666666;
+      }
+
+      .user-id {
+        font-weight: 400;
+        font-size: 22rpx;
+        color: #999999;
+      }
     }
+  }
+
+  .statistics-wrapper {
+    .statistics-label {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 52px;
+      height: 20px;
+      border-radius: 43px;
+      padding: 0px 6px;
+      font-size: 12px;
+
+      image {
+        width: 16px;
+        height: 16px;
+        margin-right: 5px;
+      }
+
+      text {
+        font-size: 20rpx;
+        font-weight: 400;
+        color: #4051FF;
+        line-height: 16px;
+        margin-left: 8rpx;
+      }
+    }
+  }
 }
-
-
 </style>

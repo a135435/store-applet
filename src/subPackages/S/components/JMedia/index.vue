@@ -150,7 +150,7 @@
                 <image 
                     v-if='props.isFullScreen' 
                     class="opt play" 
-                    :src="isFullScreenRef?ExitFsIconSrc:FsIconSrc" 
+                    :src="isFullScreenRef?fullScreen:fullScreen" 
                     @click="handleFS"
                 ></image>
             </view>
@@ -201,6 +201,7 @@ import PauseIconSrc from "@/static/images/player/pause.png"
 import ProgressIconSrc from "@/static/images/player/progressIcon.png"
 import ProgressIconExamSrc from "@/static/images/player/progressExamIcon.png"
 import FsIconSrc from "@/static/images/player/fs.png"
+import fullScreen from "@/static/images/player/full-screen.png"
 import ExitFsIconSrc from "@/static/images/player/exitFs.png"
 import HorizonalIconSrc from "@/static/images/player/horizonal.png"
 import VercitalIconSrc from "@/static/images/player/vercital.png"
@@ -1317,8 +1318,8 @@ audio{
         margin:0px 5px
     }
     .play{
-        width: 24px;
-        height: 24px;
+        width: 26rpx;
+        height: 26rpx;
     }
     .duration{
         font-size: 13px;
@@ -1467,8 +1468,8 @@ audio{
 }
 
 .speed-picker-item.active {
-    color: #1677ff;
-    background-color: #f0f7ff;
+    color: #ffa600;
+    background-color: #ffeac3;
 }
 
 .speed-picker-footer {
@@ -1478,7 +1479,7 @@ audio{
 
 .speed-picker-confirm {
     width: 50%;
-    background-color: #1677ff;
+    background-color: #ffa600;
     color: #fff;
     border: none;
     border-radius: 8px;
@@ -1487,7 +1488,7 @@ audio{
 }
 
 .speed-picker-confirm:active {
-    background-color: #096dd9;
+    background-color: #ffa600;
 }
 @keyframes audioWaveIconGif {
   0% {

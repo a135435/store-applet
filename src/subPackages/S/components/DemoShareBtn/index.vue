@@ -1,6 +1,6 @@
 <template>
     <template v-if="isQWCourseComputed">
-      <van-button v-if='isQWCodeAuthRef!= 1' block round :color='props.primaryColor' size="small" @click="openAuthPopup">分享视频</van-button>
+      <van-button v-if='isQWCodeAuthRef!= 1' block round color='#ffa600' size="small" @click="openAuthPopup">分享视频</van-button>
       <van-button v-else round :color='props.primaryColor' block size="small" open-type="share">分享视频</van-button>
     </template>
     <van-button 

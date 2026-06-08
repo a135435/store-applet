@@ -126,6 +126,8 @@
             :answerBtnTextComputed="btnTextComputed"
             @onPlayStatusChange="handlePlayStatusChange"
             @answerSubmit="answerSubmit"
+            @toShowPopupFeedback="toShowPopupFeedback"
+            
         />
         <StreamRoomStyleView
             v-if="examRoomConfigReactive.roomStyle !== RoomStyleEnum.course && examRoomConfigReactive.roomStyle !== RoomStyleEnum.NotReady && isCanShowExamDetailRef"
@@ -140,7 +142,7 @@
             @answerSubmit="answerSubmit"
         />
     </div>
-    <ComplainBtn />
+    <ComplainBtn :showPopup="showPopup" :isShowFeedBack="isShowFeedBack" @closeFeedbackPopup="showPopup = false"/>
     </JLoadingWrapper>
     <JAnswerPointAndHbPopup ref="JAnswerPointAndHbPopupRef" />
     <view
@@ -219,6 +221,13 @@ const JPointsNoticeV2Reactive = reactive({
       continuousCompletionDay: 0,
     }
 })
+
+const showPopup = ref(false)
+const isShowFeedBack = ref(false)
+
+const toShowPopupFeedback = ()=>{
+    showPopup.value = true
+}
 
 
 

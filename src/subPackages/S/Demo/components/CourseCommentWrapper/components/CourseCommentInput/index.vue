@@ -16,22 +16,23 @@
                     :maxlength='props.maxLength' 
                     :value="inputVal" 
                     @change="onChange"
+                    custom-style="background: #F8F8F8 !important;border-radius: 81rpx !important;"
                     autosize 
                     :disabled="props.disabled || props.maxLength == 0 || inputConfigReactive.disabled"
                     :placeholder="placeholderComputed" 
                 ></van-field>
             </view>
-            <img 
+            <image 
                 v-if='(!props.disabled || props.maxLength !== 0) && !inputConfigReactive.disabled' 
                 :class="[
                     'sendBtn',
                     {'course':examRoomConfigReactive.roomStyle == RoomStyleEnum.course},
                     {'stream':examRoomConfigReactive.roomStyle == RoomStyleEnum.stream}
                 ]"
-                :src="examRoomConfigReactive.roomStyle == RoomStyleEnum.course?CommentSendIconSrc:StreamCommentSendIconSrc" 
+                :src="examRoomConfigReactive.roomStyle == RoomStyleEnum.course?send:StreamCommentSendIconSrc" 
                 alt="" 
                 @click="commentSendHanlder"
-            >
+            />
         </view>
     </van-config-provider>
 </template>
@@ -43,7 +44,7 @@ import { onMounted } from 'vue';
 import { ref,reactive,watch,nextTick } from 'vue';
 import CommentSendIconSrc from "@/static/images/course/commentSend.png"
 import StreamCommentSendIconSrc from "@/static/images/course/streamCommentSend.png"
-
+import send from "@/static/images/opt/send.png"
 import { useMessages } from '@/hooks/S/useMessage';
 import { useExamDetail} from "@/hooks/S/useExamDeatil"
 import { RoomStyleEnum } from '@/subPackages/S/Demo/type';
@@ -185,10 +186,11 @@ onMounted(()=>{
 .input-area{
     display:flex;
     align-items:center;
+    gap: 28rpx;
     &.course{
-        border-radius: 20px 27px 27px 10px;
-        border: 1px solid #7D88FF;
-        padding: 0px 1px;
+        // border-radius: 20px 27px 27px 10px;
+        // border: 1px solid #7D88FF;
+        padding: 0px 2rpx;
         box-sizing: border-box;
         height: 38px;
     }
@@ -212,7 +214,7 @@ onMounted(()=>{
         height: 32px;
         width: 32px;
         // margin-left:8px;
-        border-radius: 50%;
+        // border-radius: 50%;
     }
     &.stream{
         height: 20px;

@@ -3,17 +3,19 @@ import type {RoutesMap} from "@/routes/types";
 
 export const S:RoutesMap = {
     [RouteName.Demo]:{
-        "path": "subPackages/S/Demo/index",
-        "style": {
-            "navigationBarTitleText": "内容详情",
-            "enablePullDownRefresh": false,
-            "mp-weixin": {
-                "usingComponents": {
-                    "vod-player": "plugin://vodPlugin/player"
-                }
+    "path": "subPackages/S/Demo/index",
+    "style": {
+        "navigationBarTitleText": "内容详情",
+        "navigationBarBackgroundColor": "#ffa600",
+        "navigationBarTextStyle": "white",
+        "enablePullDownRefresh": false,
+        "mp-weixin": {
+            "usingComponents": {
+                "vod-player": "plugin://vodPlugin/player"
             }
         }
-    },
+    }
+},
     [RouteName.SWebView]:{
         "path": "subPackages/S/WebView/index",
         "style": {
