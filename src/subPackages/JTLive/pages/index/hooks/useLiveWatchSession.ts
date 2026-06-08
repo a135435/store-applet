@@ -290,7 +290,7 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
         durationTime: 0,
         isRetry: false,
         result: 'fail',
-        failReason: err instanceof Error ? err.message : String(err),
+        failReason: err,
       });
       console.error('[useLiveWatchSession] init 上报失败:', err);
     }
@@ -455,7 +455,7 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
               durationTime: ewBefore - lastReportedBefore,
               isRetry: false,
               result: 'fail',
-              failReason: err instanceof Error ? err.message : String(err),
+              failReason: err,
             });
             console.error('[useLiveWatchSession] tick 区间上报失败:', err);
           });
@@ -953,7 +953,7 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
           durationTime: ewBefore - lastReportedBefore,
           isRetry: false,
           result: 'fail',
-          failReason: err instanceof Error ? err.message : String(err),
+          failReason: err,
         });
         console.warn('[useLiveWatchSession] flush 进度上报失败，降级继续:', err);
         return false;
