@@ -328,7 +328,7 @@ export function postVideoProcessReport(payload: {
       },
       `${payload.result === "success" ? "成功" : "失败"}，课程：${
         processParams.courseId
-      }，观看时长：${processParams?.durationTime} 秒 ${
+      }，锚点validationKey: ${processParams.validationKey} 观看时长：${processParams?.durationTime} 秒 ${
         payload.failReason ? `，原因：${safeStr(payload.failReason, 120)}` : ""
       }`
     );
