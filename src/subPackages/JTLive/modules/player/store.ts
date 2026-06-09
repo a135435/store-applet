@@ -44,6 +44,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { isMiniProgramEnv } from '../../core/utils/env'
 import { isPlaybackNormalState, PlayerStatus, PlayerType } from './types'
+import { reportPlaybackStateTransition } from './liveMonitor'
 
 /**
  * 播放器 Store
@@ -124,6 +125,18 @@ export const usePlayerStore = defineStore('livecore-player', () => {
     console.log(`[PlayerStore] ${old} → ${state}${reason ? ` (${reason})` : ''}`)
     playState.value = state
     lastStateTransitionAt.value = Date.now()
+    try {
+      reportPlaybackStateTransition({
+        fromState: old,
+        toState: state,
+        reason,
+        retryCount: retryCount.value,
+        playerKind: playerType.value,
+      })
+    }
+    catch (_e) {
+      // 监控失败不影响播放状态迁移
+    }
   }
 
   /** 重置重试计数 */

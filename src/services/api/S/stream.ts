@@ -929,7 +929,7 @@ export async function getAppletLinkV4(params) {
         },
     })
 }
-export async function getInfoLogin(params) {
+export async function getInfoLogin(params?: unknown) {
     return JRequest.get({
         url: getDPUrl(StreamApi.getInfoLogin),
         requestConfig: {

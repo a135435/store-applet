@@ -1,3 +1,9 @@
+/*
+ * @Date: 2026-05-22 12:13:02
+ * @Author: yuancheng
+ * @LastEditors: yuancheng
+ * @LastEditTime: 2026-05-22 14:27:24
+ */
 /**
  * 直播配置
  *
@@ -71,5 +77,13 @@ export const PlayerConfig = {
 
   /** 重试间隔（毫秒） */
   RETRY_INTERVAL: 1000,
+
+  /**
+   * 是否强制将 FLV 转换为 M3U8
+   * - true: FLV→M3U8，使用 <video> 播放
+   * - false: 保留原始 FLV，使用 <live-player> 播放（低延迟，需具备直播组件资质）
+   * 由环境变量 VITE_FORCE_CONVERT_FLV_TO_M3U8 控制，默认 true
+   */
+  FORCE_CONVERT_FLV_TO_M3U8: import.meta.env.VITE_FORCE_CONVERT_FLV_TO_M3U8 !== 'false',
 }
 

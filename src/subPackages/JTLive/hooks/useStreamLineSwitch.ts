@@ -14,6 +14,7 @@
 import { computed, ref, shallowRef } from 'vue'
 import type { StreamLine } from '@/subPackages/JTLive/services/api/streamLine'
 import { fetchStreamLines } from '@/subPackages/JTLive/services/api/streamLine'
+import { reportLineSwitch } from '@/subPackages/JTLive/modules/player/liveMonitor'
 
 export interface StreamLineSwitchOptions {
   /** 切源回调，由外部注入 playerBridge.quickSwitch */
@@ -51,7 +52,15 @@ export function useStreamLineSwitch(options: StreamLineSwitchOptions) {
 
     try {
       const lines = await fetchStreamLines(courseTplId)
-      if (lines.length === 0) return
+      if (lines.length === 0) {
+        reportLineSwitch({
+          action: 'init',
+          result: 'skip',
+          courseTplId,
+          failReason: 'empty_lines',
+        })
+        return
+      }
 
       streamLines.value = lines
       const defaultIdx = lines.findIndex(l => l.isDefault)
@@ -63,10 +72,24 @@ export function useStreamLineSwitch(options: StreamLineSwitchOptions) {
       if (defaultUrl) {
         await options.doSwitch(defaultUrl)
         options.updateMediaSrc(defaultUrl)
+        reportLineSwitch({
+          action: 'init',
+          result: 'success',
+          courseTplId,
+          toLineIndex: currentLineIndex.value,
+          toLineId: lines[currentLineIndex.value].lineId,
+          toLineLabel: lines[currentLineIndex.value].label,
+        })
       }
     }
     catch (e) {
       console.warn('[useStreamLineSwitch] 获取线路数据失败，保持原始播放地址:', e)
+      reportLineSwitch({
+        action: 'init',
+        result: 'fail',
+        courseTplId,
+        failReason: e instanceof Error ? e.message : String(e),
+      })
       // 不写入任何数据，mediaSrc 保持 answerDetail 返回的原始地址
     }
   }
@@ -84,17 +107,39 @@ export function useStreamLineSwitch(options: StreamLineSwitchOptions) {
     switching.value = true
     const targetLine = lines[index]
     const prevIndex = currentLineIndex.value
+    const prevLine = lines[prevIndex]
     currentLineIndex.value = index
 
     try {
       await options.doSwitch(targetLine.url)
       options.updateMediaSrc(targetLine.url)
       console.log(`[useStreamLineSwitch] 切换到 ${targetLine.label}`, targetLine.url)
+      reportLineSwitch({
+        action: 'switch',
+        result: 'success',
+        fromLineIndex: prevIndex,
+        toLineIndex: index,
+        fromLineId: prevLine?.lineId,
+        toLineId: targetLine.lineId,
+        fromLineLabel: prevLine?.label,
+        toLineLabel: targetLine.label,
+      })
     }
     catch (e) {
       // 切源失败，回滚索引以保持 UI 与实际播放一致
       currentLineIndex.value = prevIndex
       console.error('[useStreamLineSwitch] 切换线路失败:', e)
+      reportLineSwitch({
+        action: 'switch',
+        result: 'fail',
+        fromLineIndex: prevIndex,
+        toLineIndex: index,
+        fromLineId: prevLine?.lineId,
+        toLineId: targetLine.lineId,
+        fromLineLabel: prevLine?.label,
+        toLineLabel: targetLine.label,
+        failReason: e instanceof Error ? e.message : String(e),
+      })
     }
     finally {
       switching.value = false

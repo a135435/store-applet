@@ -1,162 +1,51 @@
 /**
  * @module modules/player/strategies/MpLiveReplayMp4PlaybackStrategy
- * @description 小程序直播回放 mp4 播放策略（v3.0.0 可执行版）
- * @author JTLive Team
- * @date 2026-04-27
- * @version 3.0.0
+ * @description 小程序直播回放 mp4 播放策略（v4.0.0）
+ * @date 2026-05-24
  *
- * @changes v3.0.0
- *   - 实现 ExecutablePlaybackStrategy 可执行方法
- *   - handleWaiting：直接 buffering，等 timeupdate 连续推进恢复
- *   - handleError：IGNORE / RETRY / FATAL
- *   - canRecoverFromSignal：timeupdate 连续信号恢复
- *   - executeAutoRetry：seek + play
+ * mp4 回放特点：
+ * - timeupdate 连续 3 次为恢复信号
+ * - waiting 直接进入 buffering，等 timeupdate 恢复
+ * - 重试：play()（静态源不需要 probe）
  */
 
 import type {
-  ExecutablePlaybackStrategy,
-  PlaybackSignalContext,
-  PlaybackSignalDecision,
   PlaybackStrategy,
   StrategyContext,
   StrategyErrorResult,
   WaitingResult,
   AutoRetryResult,
+  PlaybackSignalDecision,
+  PlaybackRecoveryAction,
 } from './types'
 import {
   PlaybackStrategyKindValues,
-  PlaybackRecoveryActionValues,
-  PlaybackHealthErrorStrategyValues,
   PlaybackSignalTypeValues,
-  PlaybackRetryModeValues,
   StreamFormatValues,
 } from './types'
+import { classifyMp4Error } from './classifyPlaybackError'
 import {
-  MAX_AUTO_RETRY,
   MP4_TIMEUPDATE_RECOVERY_STREAK,
   RETRY_DELAYS_MS,
 } from '../playerConstants'
 
 // ============================================
-// 信号判定常量
-// ============================================
-
-const STANDARD_SIGNAL_DECISION: PlaybackSignalDecision = {
-  markPlayable: true,
-  markStrong: false,
-  syncHealthMonitor: true,
-}
-
-const STRONG_SIGNAL_DECISION: PlaybackSignalDecision = {
-  markPlayable: true,
-  markStrong: true,
-  syncHealthMonitor: true,
-}
-
-const IGNORE_SIGNAL_DECISION: PlaybackSignalDecision = {
-  markPlayable: false,
-  markStrong: false,
-  syncHealthMonitor: false,
-}
-
-// ============================================
-// 错误分级（mp4 场景）
-// ============================================
-
-function classifyMp4Error(error: { code?: string | number; message?: string; errMsg?: string }): 'ignore' | 'retry' | 'fatal' {
-  const code = error.code
-  const msg = String(error.message || error.errMsg || '').toLowerCase()
-
-  // mp4 缓冲波动较少见，但仍忽略
-  if (
-    msg.includes('bufferstallederror')
-    || msg.includes('bufferseekoverhole')
-    || msg.includes('buffernudgeonstall')
-  ) {
-    return 'ignore'
-  }
-
-  // 不可恢复
-  if (
-    code === 3 || code === 4 || code === '3' || code === '4'
-    || msg.includes('decode') || msg.includes('format')
-    || msg.includes('src_not_supported') || msg.includes('not_supported')
-  ) {
-    return 'fatal'
-  }
-
-  return 'retry'
-}
-
-// ============================================
 // 策略对象
 // ============================================
 
-export const MpLiveReplayMp4PlaybackStrategy: ExecutablePlaybackStrategy = {
-  // ---------- 基础属性 ----------
+export const MpLiveReplayMp4PlaybackStrategy: PlaybackStrategy = {
   kind: PlaybackStrategyKindValues.MP_LIVE_REPLAY_MP4,
-  label: '小程序直播回放 mp4',
-  isLiveLike: false,
   streamFormat: StreamFormatValues.MP4,
-  preferReloadRetry: false,
-  supportsPendingPolling: false,
-  shouldClearWeakSignalsBeforeRetry: false,
-  usesTimeupdateAsPrimaryEvidence: true,
-  usesProgressAsLiveActiveSignal: false,
-  usesWaitingAsCoreRiskSignal: false,
 
-  // ---------- 旧接口（保留兼容） ----------
-  resolveAutoRecoveryAction(context) {
-    return context.retryMode === PlaybackRetryModeValues.RELOAD
-      ? PlaybackRecoveryActionValues.RELOAD
-      : PlaybackRecoveryActionValues.PLAY
-  },
-  resolveManualRefreshAction() {
-    return PlaybackRecoveryActionValues.RELOAD
-  },
-  resolveHealthErrorStrategy(context) {
-    if (context.errorStrategy === PlaybackHealthErrorStrategyValues.POLLING_RETRY) {
-      return PlaybackHealthErrorStrategyValues.RETRY
+  canRecoverFromSignal(signal, extra): boolean {
+    if (signal === PlaybackSignalTypeValues.TIMEUPDATE) {
+      return (extra?.streak ?? 0) >= MP4_TIMEUPDATE_RECOVERY_STREAK
     }
-    return context.errorStrategy
-  },
-  getSignalDecision(signal) {
-    switch (signal) {
-      case PlaybackSignalTypeValues.TIMEUPDATE:
-        return STRONG_SIGNAL_DECISION
-      case PlaybackSignalTypeValues.PLAY:
-      case PlaybackSignalTypeValues.CANPLAY:
-      case PlaybackSignalTypeValues.LOADEDMETADATA:
-        return STANDARD_SIGNAL_DECISION
-      default:
-        return IGNORE_SIGNAL_DECISION
-    }
-  },
-  shouldAcceptProgressAsPlayableSignal(): boolean {
-    return true
-  },
-  shouldSyncHealthMonitorFromProgress(): boolean {
-    return false
-  },
-  shouldTreatProgressAsActiveSignal(): boolean {
-    return false
-  },
-  shouldTreatCurrentTimeAdvanceAsVideoProgress(context: PlaybackSignalContext): boolean {
-    const currentTime = Number(context.currentTime || 0)
-    const lastCurrentTime = Number(context.lastCurrentTime || 0)
-    return currentTime > lastCurrentTime + 0.05
-  },
-  shouldEnterPendingPollingOnInitFailure(): boolean {
-    return false
+    return signal === PlaybackSignalTypeValues.PLAY
+      || signal === PlaybackSignalTypeValues.CANPLAY
   },
 
-  // ---------- v3.0.0 可执行方法 ----------
-
-  /**
-   * mp4 waiting 处理：直接 buffering，等 timeupdate 连续推进恢复
-   * mp4 场景不需要 probe，因为源通常是静态文件
-   */
-  async handleWaiting(ctx: StrategyContext): Promise<WaitingResult> {
+  async handleWaiting(_ctx): Promise<WaitingResult> {
     return {
       nextState: 'buffering',
       shouldObserve: true,
@@ -164,20 +53,12 @@ export const MpLiveReplayMp4PlaybackStrategy: ExecutablePlaybackStrategy = {
     }
   },
 
-  /**
-   * mp4 error 处理
-   */
   handleError(ctx, error): StrategyErrorResult {
     const level = classifyMp4Error(error)
 
     if (level === 'ignore') {
-      return {
-        level: 'ignore',
-        nextState: ctx.playState as 'playing',
-        reason: 'mp4 缓冲波动，忽略',
-      }
+      return { level: 'ignore', nextState: ctx.playState as 'playing', reason: 'mp4 缓冲波动，忽略' }
     }
-
     if (level === 'fatal') {
       return {
         level: 'fatal',
@@ -186,76 +67,82 @@ export const MpLiveReplayMp4PlaybackStrategy: ExecutablePlaybackStrategy = {
         reason: `不可恢复: ${error.message || error.errMsg}`,
       }
     }
-
-    return {
-      level: 'retry',
-      nextState: 'retrying',
-      reason: `mp4 播放错误 (${error.code ?? 'unknown'})`,
-    }
+    return { level: 'retry', nextState: 'retrying', reason: `mp4 播放错误 (${error.code ?? 'unknown'})` }
   },
 
-  /**
-   * mp4 策略：timeupdate 连续信号恢复
-   */
-  canRecoverFromSignal(signal, extra): boolean {
-    if (signal === PlaybackSignalTypeValues.TIMEUPDATE) {
-      return (extra?.streak ?? 0) >= MP4_TIMEUPDATE_RECOVERY_STREAK
-    }
-    // play 信号也可以恢复
-    return signal === PlaybackSignalTypeValues.PLAY
-      || signal === PlaybackSignalTypeValues.CANPLAY
-  },
-
-  /**
-   * mp4 自动重试：seek + play
-   */
-  async executeAutoRetry(ctx: StrategyContext): Promise<AutoRetryResult> {
-    const attempt = ctx.retryCount
-
-    if (attempt >= ctx.maxRetry) {
-      return {
-        retried: false,
-        method: 'none',
-        attempt,
-        delayMs: 0,
-        reason: `已达最大重试次数 (${ctx.maxRetry})`,
-      }
+  async executeAutoRetry(ctx): Promise<AutoRetryResult> {
+    if (ctx.retryCount > ctx.maxRetry) {
+      return { retried: false, method: 'none', attempt: ctx.retryCount, delayMs: 0, reason: `已达最大重试次数 (${ctx.maxRetry})` }
     }
 
-    const delayMs = RETRY_DELAYS_MS[Math.min(attempt, RETRY_DELAYS_MS.length - 1)]
-    console.log(`[mp4Strategy] 自动重试 (${attempt + 1}/${ctx.maxRetry})，${delayMs / 1000}s 后执行`)
-
+    const delayMs = RETRY_DELAYS_MS[Math.min(Math.max(ctx.retryCount - 1, 0), RETRY_DELAYS_MS.length - 1)]
     await new Promise(resolve => setTimeout(resolve, delayMs))
 
-    // mp4 重试：seek 到上次位置 + play
     try {
       await ctx.playVideo()
     } catch {
       // play 失败
     }
 
-    return {
-      retried: true,
-      method: 'play',
-      attempt: attempt + 1,
-      delayMs,
-      reason: `play 重试 (${attempt + 1}/${ctx.maxRetry})`,
+    return { retried: true, method: 'play', attempt: ctx.retryCount, delayMs, reason: `play 重试 (${ctx.retryCount}/${ctx.maxRetry})` }
+  },
+
+  async executeManualRetry(ctx): Promise<AutoRetryResult> {
+    ctx.stopVideo()
+    await ctx.reloadVideo(ctx.src)
+    return { retried: true, method: 'reload', attempt: 0, delayMs: 0, reason: '手动重试' }
+  },
+
+  // --- 查询属性 ---
+
+  isLiveLike: false,
+  preferReloadRetry: false,
+  supportsPendingPolling: false,
+  usesWaitingAsCoreRiskSignal: false,
+  usesTimeupdateAsPrimaryEvidence: true,
+
+  // --- 查询方法 ---
+
+  getSignalDecision(signal): PlaybackSignalDecision {
+    switch (signal) {
+      case PlaybackSignalTypeValues.PLAY:
+        return { markPlayable: true, syncHealthMonitor: true, markStrong: true }
+      case PlaybackSignalTypeValues.TIMEUPDATE:
+        return { markPlayable: true, syncHealthMonitor: true, markStrong: false }
+      case PlaybackSignalTypeValues.CANPLAY:
+        return { markPlayable: true, syncHealthMonitor: true, markStrong: false }
+      default:
+        return { markPlayable: false, syncHealthMonitor: false, markStrong: false }
     }
   },
 
-  /**
-   * mp4 手动重试：reload
-   */
-  async executeManualRetry(ctx: StrategyContext): Promise<AutoRetryResult> {
-    ctx.stopVideo()
-    await ctx.reloadVideo(ctx.src)
+  resolveAutoRecoveryAction(_ctx): PlaybackRecoveryAction {
+    return { method: 'play' }
+  },
 
-    return {
-      retried: true,
-      method: 'reload',
-      attempt: 0,
-      delayMs: 0,
-      reason: '手动重试',
-    }
+  resolveManualRefreshAction(_ctx): PlaybackRecoveryAction {
+    return { method: 'reload' }
+  },
+
+  shouldEnterPendingPollingOnInitFailure(_ctx): boolean {
+    return false
+  },
+
+  shouldTreatCurrentTimeAdvanceAsVideoProgress(ctx): boolean {
+    // mp4 回放总是在真机运行，isRealDevice 未传时默认 true
+    const isReal = ctx.isRealDevice !== false
+    return isReal && ctx.currentTime > ctx.lastCurrentTime
+  },
+
+  shouldSyncHealthMonitorFromProgress(ctx): boolean {
+    return ctx.isRealDevice !== false
+  },
+
+  shouldAcceptProgressAsPlayableSignal(ctx): boolean {
+    return ctx.isRealDevice !== false && ctx.hasBufferedData !== false
+  },
+
+  shouldTreatProgressAsActiveSignal(ctx): boolean {
+    return ctx.isRealDevice !== false && ctx.hasBufferedData !== false
   },
 }

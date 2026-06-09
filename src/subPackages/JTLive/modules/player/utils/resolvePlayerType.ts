@@ -15,16 +15,16 @@
  * 播放器类型判断优先级：
  * 1. MP4 格式 → VIDEO（小程序页面层再分流到 Mp4PlaybackPlayer）
  * 2. M3U8 格式 → VIDEO（小程序直播依赖 video 承载）
- * 3. 真直播模式（playType=1 非循环）→ VIDEO（小程序直播链路仍是 video-based）
- * 4. 循环模式 → VIDEO（回放链路需要 video 事件能力）
- * 5. 默认 → VIDEO（安全选择）
+ * 3. FLV 格式 + enableFlvLivePlayer → LIVE_PLAYER（由 FORCE_CONVERT_FLV_TO_M3U8 配置控制）
+ * 4. 真直播模式（playType=1 非循环）→ VIDEO（小程序直播链路仍是 video-based）
+ * 5. 循环模式 → VIDEO（回放链路需要 video 事件能力）
+ * 6. 默认 → VIDEO（安全选择）
  *
  * @note
  * 当前项目中：
- * - 播放器层默认将 FLV 直播地址规范化为 M3U8，不再通过环境变量配置
- * - 小程序直播与 mp4 回放都依赖 `<video>` 能力，但页面层组件已拆分
+ * - FORCE_CONVERT_FLV_TO_M3U8=true（默认）: FLV→M3U8，使用 <video> 播放
+ * - FORCE_CONVERT_FLV_TO_M3U8=false: 保留 FLV，使用 <live-player> 播放（低延迟，需资质）
  * - BasePlayer 负责直播链路，Mp4PlaybackPlayer 负责 mp4 回放链路
- * - LIVE_PLAYER 不支持完整的回放进度事件，不适合作为当前主链路
  */
 
 import { PlayerType } from '../types'
@@ -50,6 +50,8 @@ export interface ResolvePlayerTypeOptions {
   playType: number
   /** 是否循环模式 */
   isStreamCycleMode: boolean
+  /** 是否启用 FLV live-player 模式（由 FORCE_CONVERT_FLV_TO_M3U8 配置取反） */
+  enableFlvLivePlayer?: boolean
 }
 
 /**
@@ -83,12 +85,15 @@ export function isFlvSrc(src: string): boolean {
 }
 
 /**
- * 规范化播放地址。
+ * 播放地址格式转换：FLV → M3U8
  *
- * 当前直播主链路默认将 FLV 地址切换到同路径 M3U8，保留 query/hash。
+ * @param src - 原始播放地址
+ * @param forceConvert - 是否强制转换，默认 true
+ * @returns 转换后的地址（forceConvert 为 false 时原样返回）
  */
-export function normalizePlaybackSrc(src: string): string {
-  return (src || '').replace(FLV_REGEX, '.m3u8')
+export function normalizePlaybackSrc(src: string, forceConvert: boolean = true): string {
+  if (!src || !forceConvert) return src
+  return src.replace(/\.flv(?=([?#]|$))/i, '.m3u8')
 }
 
 /**
@@ -115,7 +120,7 @@ export function normalizePlaybackSrc(src: string): string {
  * ```
  */
 export function resolvePlayerType(options: ResolvePlayerTypeOptions): PlayerType {
-  const { mediaSrc, playType, isStreamCycleMode } = options
+  const { mediaSrc, playType, isStreamCycleMode, enableFlvLivePlayer } = options
   const src = (mediaSrc || '').toLowerCase()
 
   // ✅ 1. MP4 格式使用 VIDEO（live-player 不支持 MP4）
@@ -128,17 +133,22 @@ export function resolvePlayerType(options: ResolvePlayerTypeOptions): PlayerType
     return PlayerType.VIDEO
   }
 
-  // ✅ 3. 真直播模式（playType=1 非循环）：小程序直播链路仍以 VIDEO 能力为主
+  // ✅ 3. FLV 格式 + 启用 live-player 模式 → LIVE_PLAYER
+  if (isFlvSrc(src) && enableFlvLivePlayer) {
+    return PlayerType.LIVE_PLAYER
+  }
+
+  // ✅ 4. 真直播模式（playType=1 非循环）：小程序直播链路仍以 VIDEO 能力为主
   if (playType === 1 && !isStreamCycleMode) {
     return PlayerType.VIDEO
   }
 
-  // ✅ 4. 循环模式使用 VIDEO（支持 timeupdate 事件）
+  // ✅ 5. 循环模式使用 VIDEO（支持 timeupdate 事件）
   if (isStreamCycleMode) {
     return PlayerType.VIDEO
   }
 
-  // ✅ 5. 默认使用 VIDEO（安全选择，支持所有场景）
+  // ✅ 6. 默认使用 VIDEO（安全选择，支持所有场景）
   return PlayerType.VIDEO
 }
 

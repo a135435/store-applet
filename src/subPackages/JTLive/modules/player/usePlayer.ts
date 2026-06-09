@@ -202,7 +202,6 @@ export function usePlayer(options?: {
   // 优化：直接使用 store.error，避免创建额外的响应式引用
   const controller = new PlayerController(
     contextManager.playerContext,
-    playerStore,
     error,
   )
 

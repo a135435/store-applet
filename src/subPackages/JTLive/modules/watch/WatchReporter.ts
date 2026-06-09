@@ -41,6 +41,11 @@ import { getRandomValByRange } from '@/utils/S/commonUtils';
 import { WatchSessionState, type WatchReportSegment } from './types';
 import { WatchSessionEngine } from './WatchSessionEngine';
 import { WatchReportQueue, type WatchReportTask, type WatchReportTaskSource } from './WatchReportQueue';
+import {
+  enqueuePendingWatchReport,
+  isWatchReportRetryQueueEnabled,
+  removePendingWatchReport,
+} from '@/services/api/S/watchReportRetryQueue';
 
 export interface WatchIntervalReportResult {
   status: 'uploaded' | 'queued' | 'skipped' | 'failed'
@@ -762,7 +767,13 @@ export class WatchReporter {
       if (isAnchorFlush) {
         const anchorEventId = this.createEventId();
         const anchorUploadParams = this.withValidationKey(anchorParams!, anchorEventId);
+        const pendingReportId = isWatchReportRetryQueueEnabled()
+          ? enqueuePendingWatchReport(anchorUploadParams)
+          : '';
         await postVideoProcess(anchorUploadParams);
+        if (pendingReportId) {
+          removePendingWatchReport(pendingReportId);
+        }
       } else {
         const queuedTasks = tasks.map((task) => {
           const { task: queuedTask } = this.queue.enqueue(task);

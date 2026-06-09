@@ -3,27 +3,19 @@
  * @description 播放器控制器
  * @author LiveCore Team
  * @date 2026-04-02
- * @version 1.0.0
+ * @version 1.1.0
  *
  * @description
  * 提供播放器控制方法，封装 live-player 和 video 播放器的通用控制接口。
  * 支持播放、暂停、停止、跳转、音量、静音、全屏等操作。
  *
- * @features
- * - 播放控制：play/pause/stop 方法
- * - 跳转功能：seek 方法支持跳转到指定时间点
- * - 音量控制：setVolume 方法设置播放音量
- * - 静音控制：setMute 方法设置静音状态
- * - 全屏控制：requestFullScreen/exitFullScreen 方法
- * - 状态同步：操作成功后同步更新 PlayerStore 状态
- * - 错误处理：捕获并记录操作错误
- * - 未初始化检测：播放器未初始化时的安全处理
+ * v1.1.0 变更：play/pause/stop 不再修改 playState，状态由 PlaybackController 统一管理。
  *
  * @class PlayerController
- * - constructor: 构造函数（context, playerStore, error）
- * - play: 播放
- * - pause: 暂停
- * - stop: 停止
+ * - constructor: 构造函数（context, error）
+ * - play: 播放（仅控制视频元素）
+ * - pause: 暂停（仅控制视频元素）
+ * - stop: 停止（仅控制视频元素）
  * - seek: 跳转到指定时间
  * - setVolume: 设置音量
  * - setMute: 设置静音
@@ -32,24 +24,23 @@
  */
 
 import type { Ref } from 'vue'
-import type { IPlayerStore, LivePlayerContext, PlayerError } from '../types'
-import { PlayerStatus } from '../types'
+import type { LivePlayerContext, PlayerError } from '../types'
 
 /**
  * 播放器控制器
+ *
+ * 职责：仅封装 VideoContext/live-player API，不管理 playState。
+ * 状态由 PlaybackController 统一管理。
  */
 export class PlayerController {
   private context: Ref<LivePlayerContext | null>
-  private playerStore: IPlayerStore
   private error: Ref<PlayerError | null>
 
   constructor(
     context: Ref<LivePlayerContext | null>,
-    playerStore: IPlayerStore,
     error: Ref<PlayerError | null>,
   ) {
     this.context = context
-    this.playerStore = playerStore
     this.error = error
   }
 
@@ -64,7 +55,6 @@ export class PlayerController {
 
     try {
       await this.context.value.play()
-      this.playerStore.updatePlayState(PlayerStatus.PLAYING)
       this.error.value = null
     }
     catch (err) {
@@ -76,9 +66,8 @@ export class PlayerController {
   /**
    * 暂停
    *
-   * @description
-   * v3.1.0 更新：将回调风格 API 封装为 Promise<void>
-   * uni-app VideoContext.pause() 是回调风格，需要转换为 Promise
+   * 仅暂停视频元素，不修改 playState。
+   * 状态由 PlaybackController 统一管理。
    */
   pause(): Promise<void> {
     if (!this.context.value) {
@@ -90,7 +79,6 @@ export class PlayerController {
       try {
         this.context.value!.pause({
           success: () => {
-            this.playerStore.updatePlayState(PlayerStatus.PAUSED)
             resolve()
           },
           fail: (err: PlayerError) => {
@@ -108,9 +96,8 @@ export class PlayerController {
   /**
    * 停止
    *
-   * @description
-   * v3.1.0 更新：将回调风格 API 封装为 Promise<void>
-   * uni-app VideoContext.stop() 是回调风格，需要转换为 Promise
+   * 仅停止视频元素，不修改 playState。
+   * 状态由 PlaybackController 统一管理。
    */
   stop(): Promise<void> {
     if (!this.context.value) {
@@ -122,7 +109,6 @@ export class PlayerController {
       try {
         this.context.value!.stop({
           success: () => {
-            this.playerStore.updatePlayState(PlayerStatus.IDLE)
             resolve()
           },
           fail: (err: PlayerError) => {

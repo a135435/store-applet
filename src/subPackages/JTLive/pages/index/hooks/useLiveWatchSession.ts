@@ -174,6 +174,10 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
   // tick 计数器（用于诊断日志节流）
   let tickCount = 0;
 
+  // BUFFERING 超时保护：播放器长时间缓冲时暂停观看计时
+  let bufferingSince: number | null = null;
+  const BUFFERING_TIMEOUT_MS = 15000;
+
   // ============================================
   // 核心模块实例
   // ============================================
@@ -421,6 +425,26 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
         if (!courseDetail || !roomConfig || !isMemberRoom()) return;
 
         tickCount++;
+
+        // BUFFERING 超时保护仅用于回放类模式。
+        // 真直播的恢复由页面层 HealthMonitor / 恢复编排接管，避免这里暂停后缺少 PLAYING watcher 恢复入口。
+        if (isPlaybackLikeMode()) {
+          const playState = playerStore.playState.value;
+          if (playState === PlayerStatus.BUFFERING) {
+            if (bufferingSince === null) {
+              bufferingSince = Date.now();
+            } else if (Date.now() - bufferingSince > BUFFERING_TIMEOUT_MS) {
+              console.warn('[useLiveWatchSession] BUFFERING 超时（15s），暂停观看计时');
+              orchestrator.onPlayerPause();
+              bufferingSince = null;
+              return;
+            }
+          } else {
+            bufferingSince = null;
+          }
+        } else {
+          bufferingSince = null;
+        }
 
         // 1. 更新 watchedSeconds + 完播判断
         syncWatchedSeconds();
@@ -995,6 +1019,7 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
     savePlaybackPosition();
     stopTick();
     tickCount = 0;
+    bufferingSince = null;
     await orchestrator.cleanup();
 
     // 清空内部状态

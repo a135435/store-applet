@@ -22,6 +22,9 @@ const EVT_FATAL = 'jtlive_player_fatal'
 const EVT_STALL = 'jtlive_player_stall'
 const EVT_INIT_FAIL = 'jtlive_init_fail'
 const EVT_VIEW_EXCEPTION = 'jtlive_view_exception'
+const EVT_PLAYBACK_STATE_TRANSITION = 'jtlive_playback_state_transition'
+const EVT_LINE_SWITCH = 'jtlive_line_switch'
+const EVT_WATCH_REPORT_QUEUE = 'jtlive_watch_report_queue'
 
 // ============================================
 // 辅助
@@ -33,6 +36,16 @@ function safeStr(val: any, maxLen = 200): string {
   return s.length > maxLen ? s.slice(0, maxLen) : s
 }
 
+function hashText(value?: string): string {
+  const text = safeStr(value || '', 500)
+  if (!text) return ''
+  let hash = 0
+  for (let i = 0; i < text.length; i++) {
+    hash = ((hash << 5) - hash + text.charCodeAt(i)) | 0
+  }
+  return Math.abs(hash).toString(36)
+}
+
 function formatTimeText(date = new Date()): string {
   const pad = (num: number) => String(num).padStart(2, '0')
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(
@@ -40,10 +53,31 @@ function formatTimeText(date = new Date()): string {
   )}:${pad(date.getSeconds())}`
 }
 
+function getMiniProgramSdkVersion(): string {
+  // #ifdef MP-WEIXIN
+  try {
+    const info = uni.getSystemInfoSync()
+    return safeStr((info as any)?.SDKVersion || '')
+  }
+  catch (_e) {
+    return ''
+  }
+  // #endif
+  return ''
+}
+
+function getMonitorBaseContext(): Record<string, unknown> {
+  return {
+    platform: 'mp-weixin',
+    miniProgramSdkVersion: getMiniProgramSdkVersion(),
+  }
+}
+
 function reportJsonEvent(name: string, payload: Record<string, unknown>, summary: string): void {
   reportAegisEvent(name, {
     ext1: JSON.stringify({
       timeText: formatTimeText(),
+      ...getMonitorBaseContext(),
       ...payload,
     }),
     ext2: summary,
@@ -144,7 +178,7 @@ export function reportPlayerFatal(
 }
 
 /** 上报播放卡顿（waiting 事件） */
-export function reportPlayerStall(payload: {
+export function reportPlayerStall(payloadOrCount: number | {
   stallCount: number
   courseTplId?: string
   playerKind?: string
@@ -152,15 +186,87 @@ export function reportPlayerStall(payload: {
   playState?: string
   healthState?: string
   strategy?: string
+  strategyKind?: string
+  retryCount?: number
+  maxRetry?: number
   confirmed?: boolean
   interruptionSources?: string[]
   timestamp?: string
 }): void {
+  const payload = typeof payloadOrCount === 'number'
+    ? { stallCount: payloadOrCount }
+    : payloadOrCount
+  const playState = payload.playState || payload.healthState || ''
   reportJsonEvent(
     EVT_STALL,
-    payload,
-    `播放器卡顿，第 ${payload.stallCount} 次，播放状态：${payload.playState || '未知'}，健康状态：${payload.healthState || '未知'}，格式：${payload.streamFormat || '未知'}`
+    {
+      ...payload,
+      playState,
+      healthState: playState,
+    },
+    `播放器卡顿，第 ${payload.stallCount} 次，播放状态：${playState || '未知'}，格式：${payload.streamFormat || '未知'}`
   )
+}
+
+export function reportPlaybackStateTransition(payload: {
+  fromState: string
+  toState: string
+  reason?: string
+  retryCount?: number
+  playerKind?: string
+  streamFormat?: string
+  strategyKind?: string
+}): void {
+  reportJsonEvent(EVT_PLAYBACK_STATE_TRANSITION, {
+    ...payload,
+    playState: payload.toState,
+    healthState: payload.toState,
+    reason: safeStr(payload.reason || '', 200),
+  }, `播放状态变化：${payload.fromState} -> ${payload.toState}${payload.reason ? `，原因：${safeStr(payload.reason, 120)}` : ''}`)
+}
+
+export function reportLineSwitch(payload: {
+  action: 'init' | 'switch'
+  result: 'success' | 'fail' | 'skip'
+  courseTplId?: string
+  fromLineIndex?: number
+  toLineIndex?: number
+  fromLineId?: string
+  toLineId?: string
+  fromLineLabel?: string
+  toLineLabel?: string
+  streamFormat?: string
+  failReason?: string
+}): void {
+  const fromLineHash = hashText(payload.fromLineId)
+  const toLineHash = hashText(payload.toLineId)
+  reportJsonEvent(EVT_LINE_SWITCH, {
+    ...payload,
+    fromLineId: undefined,
+    toLineId: undefined,
+    fromLineHash,
+    toLineHash,
+    failReason: safeStr(payload.failReason || '', 300),
+  }, `直播线路${payload.action === 'init' ? '初始化' : '切换'}${payload.result === 'success' ? '成功' : payload.result === 'fail' ? '失败' : '跳过'}${
+    payload.toLineLabel ? `，目标：${safeStr(payload.toLineLabel, 80)}` : ''
+  }`)
+}
+
+export function reportWatchReportQueue(payload: {
+  queueType: 'normal' | 'anchor_pending'
+  action: 'enqueue' | 'remove' | 'drain_start' | 'drain_success' | 'drain_fail'
+  taskId?: string
+  courseId?: string | number
+  playFlag?: string | number
+  durationTime?: number
+  queueSize?: number
+  result?: 'success' | 'fail'
+  failReason?: string
+}): void {
+  reportJsonEvent(EVT_WATCH_REPORT_QUEUE, {
+    ...payload,
+    failReason: safeStr(payload.failReason || '', 300),
+  }, `观看上报队列：${payload.queueType}/${payload.action}${payload.result ? `/${payload.result}` : ''}`)
 }
 
 // ============================================
@@ -215,6 +321,11 @@ export function reportWatchReport(payload: {
   result: 'success' | 'fail'
   failReason?: string
   reportStatus?: 'uploaded' | 'queued' | 'skipped' | 'failed'
+  queueType?: 'normal' | 'anchor_pending'
+  watchState?: string
+  playState?: string
+  effectiveWatchSeconds?: number
+  lastReportedEffectiveSeconds?: number
   reportDetails?: Record<string, unknown>
 }): void {
   const reasonText = payload.failReason ? WATCH_REPORT_REASON_TEXT[payload.failReason] || payload.failReason : ''
