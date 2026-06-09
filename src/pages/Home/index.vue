@@ -273,10 +273,9 @@ $banner-radius: 16rpx;
                 width: 100%;
                 display: flex;
                 align-items: center;
-                margin-bottom: 16rpx;
                 position: relative;
                 box-sizing: border-box;
-    
+                margin: 20rpx 0;
                 .share {
                     position: relative;
                     margin-right: 10rpx;
@@ -329,7 +328,7 @@ $banner-radius: 16rpx;
     .warp-swiper {
         width: 100%;
         height: 240rpx;
-
+        padding: 20rpx 0;
         .swiper-item {
             width: 100%;
             height: 100%;
