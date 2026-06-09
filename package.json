@@ -54,6 +54,8 @@
     "build:mp-qq": "uni build -p mp-qq",
     "build:mp-toutiao": "uni build -p mp-toutiao",
     "build:mp-weixin": "cross-env NODE_ENV=production node ./scripts/build.wx.js",
+    "build:mp-weixin:meixuan25200": "cross-env NODE_ENV=production node ./scripts/build.wx.js --mode meixuan25200",
+    "build:mp-weixin:test": "cross-env NODE_ENV=production node ./scripts/build.wx.js --mode test",
     "build:mp-weixin:uat": "cross-env NODE_ENV=production node ./scripts/build.wx.js --mode uat",
     "build:quickapp-webview": "uni build -p quickapp-webview",
     "build:quickapp-webview-huawei": "uni build -p quickapp-webview-huawei",

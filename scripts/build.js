@@ -29,7 +29,7 @@ function execPromise(command) {
   });
 }
 
-exports.build = async (isDev) => {
+exports.build = async (isDev, cliArgs = process.argv.slice(2)) => {
   try {
     await cleanupByDirectory(PREBUILD_DIRECTORY);
     await execPromise("npx tsc --project pre_build_tsconfig.json");
@@ -40,7 +40,11 @@ exports.build = async (isDev) => {
       JSON.stringify(prodConfig)
     );
 
-    await execPromise(isDev ? "npx uni -p mp-weixin" : "npx uni build -p mp-weixin");
+    const baseCommand = isDev ? "npx uni -p mp-weixin" : "npx uni build -p mp-weixin";
+    const args = Array.isArray(cliArgs) ? cliArgs.filter(Boolean) : [];
+    const uniCommand = args.length ? `${baseCommand} ${args.join(" ")}` : baseCommand;
+
+    await execPromise(uniCommand);
   } catch (e) {
     console.log(`build error: ${e}`);
   }
