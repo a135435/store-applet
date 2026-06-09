@@ -177,7 +177,7 @@ export function reportPlayerStall(payload: {
   reportJsonEvent(
     EVT_STALL,
     payload,
-    `播放器waiting 事件，第 ${payload.stallCount} 次，播放状态：${payload.playState || '未知'}，健康状态：${payload.healthState || '未知'}，格式：${payload.streamFormat || '未知'}`
+    `播放器卡顿，第 ${payload.stallCount} 次，播放状态：${payload.playState || '未知'}，健康状态：${payload.healthState || '未知'}，格式：${payload.streamFormat || '未知'}`
   )
 }
 
