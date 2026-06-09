@@ -7,9 +7,11 @@
  * 每种播放策略（m3u8/FLV/mp4）拥有独立的判定逻辑，消除 if-else 散布。
  *
  * 职责：
- * - 信号追踪（play/timeupdate/canplay/loadedmetadata/progress 的时间戳）
  * - 策略驱动的活跃性/确认性/稳定性判定
  * - PlaybackGuard 场景策略派生
+ *
+ * 信号追踪已委托给 PlaybackSignalTracker（通过 SignalQueryProvider 注入），
+ * 不再在本引擎内部维护时间戳，消除双写问题。
  */
 
 import type { PlaybackStrategyKind } from './strategies/types'
@@ -18,6 +20,18 @@ import type { PlayerStatus } from './types'
 import { isPlaybackStateActive, isPlaybackStateConfirmed } from './types'
 import { PlaybackGuardScene } from '../../types/resume'
 import { LIVE_STABLE_RECOVERY_MS } from '../../constants/timing'
+
+// ============================================
+// 信号查询接口（由 PlaybackSignalTracker 实现）
+// ============================================
+
+export interface SignalQueryProvider {
+  hasRecentPlaybackSignal(windowMs?: number): boolean
+  hasRecentPlayableSignal(windowMs?: number): boolean
+  hasRecentVideoProgress(windowMs?: number): boolean
+  hasRecentProgressSignal(windowMs?: number): boolean
+  getTimeSinceLatestPlaybackActivity(): number
+}
 
 // ============================================
 // 导出类型
@@ -70,8 +84,8 @@ export interface DecisionContext {
   hasRecentStrongSignal: boolean
   hasRecentProgressSignal: boolean
   windowMs: number
-  /** 是否为 HealthMonitor/恢复回调的宽松判定 */
-  forHealthMonitor: boolean
+  /** 是否为恢复编排器/宽松判定 */
+  forRecoveryGuard: boolean
   /** 真设备 m3u8 放宽窗口判定 */
   realDeviceM3u8Relaxed: boolean
 }
@@ -139,18 +153,12 @@ class Mp4DecisionStrategy implements DecisionStrategy {
 export class PlaybackDecisionEngine {
   private strategy: DecisionStrategy
   private strategyKind: PlaybackStrategyKind
+  private signalProvider: SignalQueryProvider
 
-  // 信号追踪时间戳
-  private lastActiveAt = 0
-  private lastStrongSignalAt = 0
-  private lastPlayableSignalAt = 0
-  private lastProgressSignalAt = 0
-  private lastVideoCurrentTime = 0
-  private lastVideoProgressAt = 0
-
-  constructor(strategyKind: PlaybackStrategyKind) {
+  constructor(strategyKind: PlaybackStrategyKind, signalProvider: SignalQueryProvider) {
     this.strategyKind = strategyKind
     this.strategy = this.createStrategy(strategyKind)
+    this.signalProvider = signalProvider
   }
 
   // ============================================
@@ -175,79 +183,6 @@ export class PlaybackDecisionEngine {
   }
 
   // ============================================
-  // 信号更新
-  // ============================================
-
-  updateSignal(
-    signal: 'play' | 'timeupdate' | 'canplay' | 'loadedmetadata' | 'progress',
-    timestamp?: number,
-  ): void {
-    const now = timestamp ?? Date.now()
-
-    switch (signal) {
-      case 'play':
-        this.lastActiveAt = now
-        this.lastStrongSignalAt = now
-        this.lastPlayableSignalAt = now
-        break
-      case 'timeupdate':
-        this.lastActiveAt = now
-        this.lastProgressSignalAt = now
-        break
-      case 'canplay':
-        this.lastPlayableSignalAt = now
-        break
-      case 'loadedmetadata':
-        this.lastPlayableSignalAt = now
-        break
-      case 'progress':
-        this.lastProgressSignalAt = now
-        break
-    }
-  }
-
-  updateVideoProgress(currentTime: number, timestamp?: number): void {
-    const now = timestamp ?? Date.now()
-    this.lastVideoCurrentTime = currentTime
-
-    // 仅在 currentTime 实际推进时更新
-    if (currentTime > 0) {
-      this.lastVideoProgressAt = now
-    }
-  }
-
-  // ============================================
-  // 信号查询
-  // ============================================
-
-  hasRecentPlaybackSignal(windowMs = 5000): boolean {
-    return this.lastActiveAt > 0 && Date.now() - this.lastActiveAt <= windowMs
-  }
-
-  hasRecentPlayableSignal(windowMs = 5000): boolean {
-    return this.lastPlayableSignalAt > 0 && Date.now() - this.lastPlayableSignalAt <= windowMs
-  }
-
-  hasRecentVideoProgress(windowMs = 5000): boolean {
-    return this.lastVideoProgressAt > 0 && Date.now() - this.lastVideoProgressAt <= windowMs
-  }
-
-  hasRecentProgressSignal(windowMs = 5000): boolean {
-    return this.lastProgressSignalAt > 0 && Date.now() - this.lastProgressSignalAt <= windowMs
-  }
-
-  getTimeSinceLatestActivity(): number {
-    const latestAt = Math.max(
-      this.lastActiveAt || 0,
-      this.lastStrongSignalAt || 0,
-      this.lastPlayableSignalAt || 0,
-      this.lastProgressSignalAt || 0,
-      this.lastVideoProgressAt || 0,
-    )
-    return latestAt > 0 ? Math.max(Date.now() - latestAt, 0) : Number.POSITIVE_INFINITY
-  }
-
-  // ============================================
   // 核心判定
   // ============================================
 
@@ -263,12 +198,12 @@ export class PlaybackDecisionEngine {
       relaxedWindowMs?: number
     },
     windowMs = 3000,
-    forHealthMonitor = false,
+    forRecoveryGuard = false,
   ): boolean {
-    const ctx = this.buildContext(deps, windowMs, forHealthMonitor)
+    const ctx = this.buildContext(deps, windowMs, forRecoveryGuard)
 
-    if (forHealthMonitor) {
-      return this.isHealthyMonitorActive(ctx)
+    if (forRecoveryGuard) {
+      return this.isRecoveryGuardActive(ctx)
     }
 
     return this.strategy.isActive(ctx)
@@ -286,12 +221,12 @@ export class PlaybackDecisionEngine {
       relaxedWindowMs?: number
     },
     windowMs = 3000,
-    forHealthMonitor = false,
+    forRecoveryGuard = false,
   ): boolean {
-    const ctx = this.buildContext(deps, windowMs, forHealthMonitor)
+    const ctx = this.buildContext(deps, windowMs, forRecoveryGuard)
 
-    if (forHealthMonitor) {
-      return this.isHealthyMonitorConfirmed(ctx)
+    if (forRecoveryGuard) {
+      return this.isRecoveryGuardConfirmed(ctx)
     }
 
     return this.strategy.isConfirmed(ctx)
@@ -326,7 +261,7 @@ export class PlaybackDecisionEngine {
       relaxedWindowMs?: number
     },
     windowMs: number,
-    forHealthMonitor: boolean,
+    forRecoveryGuard: boolean,
   ): DecisionContext {
     const effectiveWindowMs = deps.relaxedWindowMs ?? windowMs
 
@@ -340,18 +275,18 @@ export class PlaybackDecisionEngine {
         deps.lastPlaybackInterruptionAt > 0
           ? Math.max(Date.now() - deps.lastPlaybackInterruptionAt, 0)
           : Number.POSITIVE_INFINITY,
-      hasRecentPlayableSignal: this.hasRecentPlayableSignal(effectiveWindowMs),
-      hasRecentVideoProgress: this.hasRecentVideoProgress(effectiveWindowMs),
-      hasRecentStrongSignal: this.hasRecentPlaybackSignal(effectiveWindowMs),
-      hasRecentProgressSignal: this.hasRecentProgressSignal(effectiveWindowMs),
+      hasRecentPlayableSignal: this.signalProvider.hasRecentPlayableSignal(effectiveWindowMs),
+      hasRecentVideoProgress: this.signalProvider.hasRecentVideoProgress(effectiveWindowMs),
+      hasRecentStrongSignal: this.signalProvider.hasRecentPlaybackSignal(effectiveWindowMs),
+      hasRecentProgressSignal: this.signalProvider.hasRecentProgressSignal(effectiveWindowMs),
       windowMs: effectiveWindowMs,
-      forHealthMonitor,
+      forRecoveryGuard,
       realDeviceM3u8Relaxed: deps.realDeviceM3u8Relaxed ?? false,
     }
   }
 
-  /** HealthMonitor 宽松活跃判定（避免循环依赖） */
-  private isHealthyMonitorActive(ctx: DecisionContext): boolean {
+  /** 恢复编排器宽松活跃判定 */
+  private isRecoveryGuardActive(ctx: DecisionContext): boolean {
     const stateActive = isPlaybackStateActive(ctx.playState)
     const signalActive = this.strategy.isActive(ctx)
 
@@ -366,8 +301,8 @@ export class PlaybackDecisionEngine {
     return base
   }
 
-  /** HealthMonitor 宽松确认判定（避免循环依赖） */
-  private isHealthyMonitorConfirmed(ctx: DecisionContext): boolean {
+  /** 恢复编排器宽松确认判定 */
+  private isRecoveryGuardConfirmed(ctx: DecisionContext): boolean {
     const stateConfirmed = isPlaybackStateConfirmed(ctx.playState)
     const signalConfirmed = this.strategy.isConfirmed(ctx)
 
@@ -390,7 +325,7 @@ export class PlaybackDecisionEngine {
       windowMs,
       isActive: this.isActive(deps, windowMs),
       isConfirmed: this.isConfirmed(deps, windowMs),
-      timeSinceLastActivity: this.getTimeSinceLatestActivity(),
+      timeSinceLastActivity: this.signalProvider.getTimeSinceLatestPlaybackActivity(),
       playState: deps.playState,
       strategyKind: this.strategyKind,
     }
@@ -481,23 +416,6 @@ export class PlaybackDecisionEngine {
   // ============================================
 
   reset(): void {
-    this.lastActiveAt = 0
-    this.lastStrongSignalAt = 0
-    this.lastPlayableSignalAt = 0
-    this.lastProgressSignalAt = 0
-    this.lastVideoCurrentTime = 0
-    this.lastVideoProgressAt = 0
-  }
-
-  /** 调试快照 */
-  getDebugSnapshot(): Record<string, unknown> {
-    return {
-      strategyKind: this.strategyKind,
-      lastActiveAt: this.lastActiveAt,
-      lastPlayableSignalAt: this.lastPlayableSignalAt,
-      lastProgressSignalAt: this.lastProgressSignalAt,
-      lastVideoProgressAt: this.lastVideoProgressAt,
-      lastVideoCurrentTime: this.lastVideoCurrentTime,
-    }
+    // 信号追踪已委托给 signalProvider（PlaybackSignalTracker），由其统一管理 reset
   }
 }

@@ -66,7 +66,7 @@ export const MP4_PAUSE_INTERRUPTION_SOURCES: InterruptionSource[] = [
  * - 页面隐藏：推流仍在进行，暂停可能导致断流，恢复延迟高
  * - 音频打断：小程序可能自动恢复，暂停可能导致推流断开
  *
- * 网络断开时：依赖 M3u8ActiveProbeRecovery 自动恢复，不主动暂停
+ * 网络断开时：依赖 PlaybackController 策略层自动恢复，不主动暂停
  */
 export const M3U8_SKIP_PAUSE_INTERRUPTION_SOURCES: InterruptionSource[] = [
   InterruptionSource.PageHide,
