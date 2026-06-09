@@ -469,7 +469,6 @@ export function useLiveRoomPage() {
   }) as any, {
     onShowErrorOverlay: (message) => {
       showErrorOverlayAndPausePlayer(message || pendingPlayerErrorMessage.value, {
-        skipWatchSessionPause: true,
         reportUserVisibleFatal: false
       });
     },

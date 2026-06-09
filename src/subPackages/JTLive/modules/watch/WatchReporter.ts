@@ -883,10 +883,17 @@ export class WatchReporter {
    * @returns 随机间隔秒数
    */
   private generateNextInterval(): number {
-    const min = this.config.reportIntervalMin;
-    const max = this.config.reportIntervalMax;
-    if (min <= 0 || max <= 0) return 30;
-    return getRandomValByRange(min, max);
+    const maxDuration = Math.max(1, Math.floor(this.config.maxDurationSeconds || 400));
+    const min = Math.min(
+      Math.max(1, Math.floor(this.config.reportIntervalMin || 30)),
+      maxDuration,
+    );
+    const maxExclusive = Math.min(
+      Math.max(min + 1, Math.floor(this.config.reportIntervalMax || 60)),
+      maxDuration + 1,
+    );
+
+    return getRandomValByRange(min, maxExclusive);
   }
 
   // ============================================

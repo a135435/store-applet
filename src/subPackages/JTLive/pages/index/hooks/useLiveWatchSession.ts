@@ -168,6 +168,7 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
   let lastKnownPosition = 0;
   let lastForceFlushAt = 0;
   let lastAnchorFlushAt = 0;
+  let lastSuccessfulAnchorFlushKey = '';
 
   // tick 定时器 ID
   let tickTimerId: ReturnType<typeof globalTimerRegistry.setInterval> | null = null;
@@ -555,11 +556,12 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
   /**
    * 监听播放器状态变化
    *
-   * 简化策略：仅「会弹窗的错误」暂停计时，LOADING/缓冲等状态不影响计时。
+   * 简化策略：明确非播放/重试/错误态暂停计时，短暂 BUFFERING 仍交由超时保护或页面恢复编排处理。
    * - PLAYING → 触发 onPlayerPlay（恢复/首次计时）
-   * - ERROR + 需弹窗（FATAL / FORCE_RELOAD）→ 触发 onPlayerPause
+   * - ERROR + 需弹窗（FATAL / FORCE_RELOAD）→ 触发 onPlayerError
+   * - RETRYING/LOADING/READY/PAUSED/ENDED/IDLE → 暂停计时
    * - ERROR + 可自恢复（IGNORE / RETRY）→ 忽略
-   * - 其他状态（LOADING/IDLE/PAUSED）→ 忽略，保持当前计时状态
+   * - BUFFERING → 保持当前计时状态，由上层播放恢复编排决定是否升级为中断
    */
   watch(
     () => playerStore.playState.value,
@@ -572,9 +574,25 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
       // ERROR 状态 → 仅需弹窗的错误暂停（与错误弹窗显示条件一致）
       if (newState === PlayerStatus.ERROR) {
         const error = playerStore.error.value;
-        if (error && (gate.isFatalError(error) || gate.isForceReloadError(error))) {
-          orchestrator.onPlayerPause();
+        if (!error || gate.isFatalError(error) || gate.isForceReloadError(error) || error?.fatal === true) {
+          orchestrator.onPlayerError(error || {
+            code: 'PLAYER_ERROR',
+            message: '播放器进入错误状态',
+            fatal: true,
+          });
         }
+        return;
+      }
+
+      if (
+        newState === PlayerStatus.RETRYING
+        || newState === PlayerStatus.LOADING
+        || newState === PlayerStatus.READY
+        || newState === PlayerStatus.PAUSED
+        || newState === PlayerStatus.ENDED
+        || newState === PlayerStatus.IDLE
+      ) {
+        orchestrator.onPlayerPause();
         return;
       }
 
@@ -607,14 +625,19 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
    */
   function setup(detail: JTLiveCourseDetail, config: JTLiveRoomConfig): void {
     const previousCourseId = String(courseDetail?.id || '');
+    const previousVideoId = String(courseDetail?.videoEntityId || '');
     courseDetail = detail;
     roomConfig = config;
     lastKnownPosition = Number(detail.lastPosition || 0);
     hasMarkedWatched = false;
     hasPersistedCompletion = false;
-    if (previousCourseId !== String(detail.id || '')) {
+    if (
+      previousCourseId !== String(detail.id || '')
+      || previousVideoId !== String(detail.videoEntityId || '')
+    ) {
       lastForceFlushAt = 0;
       lastAnchorFlushAt = 0;
+      lastSuccessfulAnchorFlushKey = '';
     }
 
     // 清理超过 30 天的旧缓存条目
@@ -920,6 +943,23 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
 
     if (canFlush) {
       const now = Date.now();
+      const anchorFlushKey = isAnchorFlush
+        ? [
+            courseDetail?.id,
+            courseDetail?.videoEntityId,
+            Math.floor(extraSeconds),
+          ].map((item) => String(item || '')).join('|')
+        : '';
+      if (isAnchorFlush && anchorFlushKey && lastSuccessfulAnchorFlushKey === anchorFlushKey) {
+        console.info('[useLiveWatchSession] flush 跳过：锚点补偿已成功上报过', {
+          courseId: String(courseDetail?.id || ''),
+          videoEntityId: String(courseDetail?.videoEntityId || ''),
+          extraSeconds,
+        });
+        syncWatchedSeconds();
+        return false;
+      }
+
       const pendingDurationSeconds = engine.getIntervalSeconds();
       if (pendingDurationSeconds <= 0 && !isAnchorFlush) {
         console.info('[useLiveWatchSession] flush 跳过：无新增观看增量', {
@@ -952,6 +992,7 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
         if (reported) {
           if (isAnchorFlush) {
             lastAnchorFlushAt = now;
+            lastSuccessfulAnchorFlushKey = anchorFlushKey;
           } else {
             lastForceFlushAt = now;
           }
@@ -1030,6 +1071,7 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
     lastKnownPosition = 0;
     lastForceFlushAt = 0;
     lastAnchorFlushAt = 0;
+    lastSuccessfulAnchorFlushKey = '';
     watchedSeconds.value = 0;
     isMediaCompleted.value = false;
     isTracking.value = false;
@@ -1058,6 +1100,7 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
     lastKnownPosition = 0;
     lastForceFlushAt = 0;
     lastAnchorFlushAt = 0;
+    lastSuccessfulAnchorFlushKey = '';
 
     if (debug) {
     }
