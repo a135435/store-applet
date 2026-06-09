@@ -42,6 +42,7 @@ import { WatchSessionState, type WatchReportSegment } from './types';
 import { WatchSessionEngine } from './WatchSessionEngine';
 import { WatchReportQueue, type WatchReportTask, type WatchReportTaskSource } from './WatchReportQueue';
 import { postVideoProcessReport } from '@/subPackages/JTLive/modules/player/liveMonitor';
+import { safeToString } from '../../utils/string';
 
 export type IntervalReportResultCode =
   | 'reported'
@@ -378,7 +379,7 @@ export class WatchReporter {
         success: false,
         code: 'failed_exception',
         reason: this.getIntervalReasonText('failed_exception', {
-          errorMessage: err instanceof Error ? err.message : String(err),
+          errorMessage: safeToString(err),
         }),
         state: this.engine.state,
         intervalSeconds,
