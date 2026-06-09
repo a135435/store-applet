@@ -12,6 +12,7 @@
 
 import { reportAegisEvent } from '@/utils/monitor'
 import type { PlayerError } from './types'
+import { NewVideoProcessParams } from '@/services/api/S'
 
 // ============================================
 // 事件名常量
@@ -241,6 +242,7 @@ export function reportWatchReport(payload: {
   }，时长：${payload.durationTime} 秒${payload.failReason ? `，原因：${safeStr(payload.failReason, 120)}` : ''}`)
 }
 
+
 const EVT_WATCH_STATUS_CONFIRM = 'jtlive_watch_status_confirm'
 
 export function reportWatchStatusConfirm(payload: {
@@ -306,4 +308,31 @@ export function reportRedPacketEntry(payload: {
   }, `红包入口${payload.visible ? '已显示' : '未显示'}，课程：${payload.courseTplId || '未知'}${
     payload.reason ? `，原因：${safeStr(payload.reason, 120)}` : ''
   }${payload.watchSeconds !== undefined ? `，观看：${payload.watchSeconds} 秒` : ''}`)
+}
+
+
+const  EVT_WATCH_PROCESS = 'jtlive_postVideoProcess'
+
+export function postVideoProcessReport(payload: {
+  data: NewVideoProcessParams;
+  result: string;
+  failReason: unknown;
+}): void {
+  let processParams = payload?.data;
+  try {
+    reportJsonEvent(
+      EVT_WATCH_PROCESS,
+      {
+        ...payload,
+        failReason: safeStr(payload.failReason || ""),
+      },
+      `${payload.result === "success" ? "成功" : "失败"}，课程：${
+        processParams.courseId
+      }，观看时长：${processParams?.durationTime} 秒 ${
+        payload.failReason ? `，原因：${safeStr(payload.failReason, 120)}` : ""
+      }`
+    );
+  } catch (err) {
+    console.error(err);
+  }
 }

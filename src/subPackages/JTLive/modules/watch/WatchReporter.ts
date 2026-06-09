@@ -41,7 +41,7 @@ import { getRandomValByRange } from '@/utils/S/commonUtils';
 import { WatchSessionState, type WatchReportSegment } from './types';
 import { WatchSessionEngine } from './WatchSessionEngine';
 import { WatchReportQueue, type WatchReportTask, type WatchReportTaskSource } from './WatchReportQueue';
-import { reportWatchReport } from '@/subPackages/JTLive/modules/player/liveMonitor';
+import { postVideoProcessReport } from '@/subPackages/JTLive/modules/player/liveMonitor';
 
 export type IntervalReportResultCode =
   | 'reported'
@@ -667,7 +667,25 @@ export class WatchReporter {
 
     try {
       const uploadParams = this.buildUploadParams(lockedTask);
-      await postVideoProcess(uploadParams);
+
+      try {
+        await postVideoProcess(uploadParams);
+
+        postVideoProcessReport({
+          data: uploadParams,
+          result: "success",
+          failReason: "",
+        });
+      } catch (_err) {
+        console.error("[WatchReporter] 日记上报失败:", _err);
+
+        postVideoProcessReport({
+          data: uploadParams,
+          result: "failed",
+          failReason: _err,
+        });
+      }
+
       this.queue.completeTask(lockedTask.eventId);
       if (
         lockedTask.source === 'init'
@@ -797,20 +815,24 @@ export class WatchReporter {
       if (isAnchorFlush) {
         const anchorEventId = this.createEventId();
         const anchorUploadParams: NewVideoProcessParams = this.withValidationKey(anchorParams!, anchorEventId);
-        await postVideoProcess(anchorUploadParams);
-
+       
         try {
-          reportWatchReport({
-            reportType: 'flush',
-            courseTplId: String(courseDetail?.courseTplId || ''),
-            startSeconds: Number(anchorUploadParams.videoPlayStartTime),
-            endSeconds: Number(anchorUploadParams.videoPlayEndTime),
-            durationTime: anchorParams.durationTime,
-            isRetry: false,
-            result: 'success',
+          await postVideoProcess(anchorUploadParams);
+          postVideoProcessReport({
+            data: anchorUploadParams,
+            result: "success",
+            failReason: "",
           });
-        } catch (err) {
-          console.error('[WatchReporter] 强制上报日记失败:', err);
+        } catch (_err) {
+          console.error("[WatchReporter] 日记上报失败:", _err);
+
+          postVideoProcessReport({
+            data: anchorUploadParams,
+            result: "failed",
+            failReason: _err,
+          });
+
+          throw _err;
         }
 
 
@@ -842,6 +864,7 @@ export class WatchReporter {
       return true;
     } catch (err) {
       console.error('[WatchReporter] 强制上报失败:', err);
+
 
       if (isAnchorFlush) {
         console.warn('[WatchReporter] 完播锚点上报失败，不影响正常埋点基线与持久化上报队列:', {
