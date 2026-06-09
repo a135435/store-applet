@@ -458,7 +458,7 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
           const ewBefore = engine.getEffectiveWatchSeconds();
           const lastReportedBefore = engine.data.lastReportedEffectiveSeconds;
           reporter.reportInterval(courseDetail, roomConfig).then((reportResult) => {
-            const success = reportResult.status === 'uploaded' || engine.data.lastReportedEffectiveSeconds > lastReportedBefore;
+            const success = reportResult.status === 'uploaded';
             reportWatchReport({
               reportType: 'interval',
               courseTplId: String(courseDetail?.courseTplId || ''),
