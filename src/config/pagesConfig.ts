@@ -17,7 +17,7 @@ function getSubPackagesUrl(pageConfigs: Page[]) {
 export const prodConfig: PagesConfig = {
   pages: [
     routesMap[RouteName.Home],
-    routesMap[RouteName.Inquiry],
+    // routesMap[RouteName.Inquiry],
     routesMap[RouteName.Search],
     routesMap[RouteName.Cate],
     routesMap[RouteName.Login],
@@ -30,11 +30,11 @@ export const prodConfig: PagesConfig = {
     // routesMap[RouteName.PointsRecord],
     // routesMap[RouteName.PointsExchange],
     routesMap[RouteName.jtLogin],
-    routesMap[RouteName.Video],
-    routesMap[RouteName.CollectionVideoDetail],
-    routesMap[RouteName.VideoMyPage],
-    routesMap[RouteName.Stream],
-    routesMap[RouteName.Message],
+    // routesMap[RouteName.Video],
+    // routesMap[RouteName.CollectionVideoDetail],
+    // routesMap[RouteName.VideoMyPage],
+    // routesMap[RouteName.Stream],
+    // routesMap[RouteName.Message],
   ],
   subPackages: [
     {
@@ -48,13 +48,13 @@ export const prodConfig: PagesConfig = {
         routesMap[RouteName.UserVerifyResult],
         routesMap[RouteName.UserBuyerList],
         routesMap[RouteName.UserBuyerEdit],
-        routesMap[RouteName.PrescriptionList],
-        routesMap[RouteName.PrescriptionDetail],
-        routesMap[RouteName.ListOfMedicalConsultations],
-        routesMap[RouteName.MedicalConsultationFormDetail],
-        routesMap[RouteName.MyDoctorList],
-        routesMap[RouteName.MyAppointment],
-        routesMap[RouteName.AppointmentForMedicalConsultation],
+        // routesMap[RouteName.PrescriptionList],
+        // routesMap[RouteName.PrescriptionDetail],
+        // routesMap[RouteName.ListOfMedicalConsultations],
+        // routesMap[RouteName.MedicalConsultationFormDetail],
+        // routesMap[RouteName.MyDoctorList],
+        // routesMap[RouteName.MyAppointment],
+        // routesMap[RouteName.AppointmentForMedicalConsultation],
         routesMap[RouteName.Balance],
         routesMap[RouteName.BusinessQualification],
         routesMap[RouteName.AboutUs],
@@ -94,17 +94,17 @@ export const prodConfig: PagesConfig = {
         routesMap[RouteName.DistributeInvite],
       ]),
     },
-    {
-      root: "subPackages/Prescription",
-      /** 处方相关 */
-      pages: getSubPackagesUrl([
-        routesMap[RouteName.Prescription],
-        routesMap[RouteName.PrescriptionPlaceOrder],
-        routesMap[RouteName.PrescriptionForm],
-        routesMap[RouteName.ListOfPrescriptions],
-        routesMap[RouteName.PrescriptionFormDetail],
-      ]),
-    },
+    // {
+    //   root: "subPackages/Prescription",
+    //   /** 处方相关 */
+    //   pages: getSubPackagesUrl([
+    //     routesMap[RouteName.Prescription],
+    //     routesMap[RouteName.PrescriptionPlaceOrder],
+    //     routesMap[RouteName.PrescriptionForm],
+    //     routesMap[RouteName.ListOfPrescriptions],
+    //     routesMap[RouteName.PrescriptionFormDetail],
+    //   ]),
+    // },
     {
       root: "subPackages/GoodsDetail",
       /** 商品详情 */
@@ -130,25 +130,25 @@ export const prodConfig: PagesConfig = {
         routesMap[RouteName.RewardCenter],
       ]),
     },
-    {
-      root: "subPackages/Inquiry",
-      /** 问诊相关 */
-      pages: getSubPackagesUrl([
-        routesMap[RouteName.InquiryDoctorList],
-        routesMap[RouteName.InquiryDoctorSearch],
-        routesMap[RouteName.InquiryDoctorDetail],
-        routesMap[RouteName.InquirySymptomDescription],
-        routesMap[RouteName.InquiryPending],
-        routesMap[RouteName.InquiryChat],
-      ]),
-    },
-    {
-      root: "subPackages/Live",
-      /** 直播相关 */
-      pages: getSubPackagesUrl([
-        routesMap[RouteName.Live],
-      ]),
-    }
+    // {
+    //   root: "subPackages/Inquiry",
+    //   /** 问诊相关 */
+    //   pages: getSubPackagesUrl([
+    //     routesMap[RouteName.InquiryDoctorList],
+    //     routesMap[RouteName.InquiryDoctorSearch],
+    //     routesMap[RouteName.InquiryDoctorDetail],
+    //     routesMap[RouteName.InquirySymptomDescription],
+    //     routesMap[RouteName.InquiryPending],
+    //     routesMap[RouteName.InquiryChat],
+    //   ]),
+    // },
+    // {
+    //   root: "subPackages/Live",
+    //   /** 直播相关 */
+    //   pages: getSubPackagesUrl([
+    //     routesMap[RouteName.Live],
+    //   ]),
+    // }
   ],
   // "easycom": {
   // 	"autoscan": true,
@@ -242,42 +242,42 @@ export const prodConfig: PagesConfig = {
         iconPath: "static/images/tabbar/home.png",
         selectedIconPath: "static/images/tabbar/home-selected.png",
       },
-      {
-        pagePath: routesMap[RouteName.Therapy].path,
-        text: "健康疗法",
-        iconPath: "static/images/tabbar/home.png",
-        selectedIconPath: "static/images/tabbar/home-selected.png",
-      },
-      {
-        pagePath: routesMap[RouteName.Cate].path,
-        text: "健康商城",
-        iconPath: "static/images/tabbar/home.png",
-        selectedIconPath: "static/images/tabbar/home-selected.png",
-      },
+      // {
+      //   pagePath: routesMap[RouteName.Therapy].path,
+      //   text: "健康疗法",
+      //   iconPath: "static/images/tabbar/home.png",
+      //   selectedIconPath: "static/images/tabbar/home-selected.png",
+      // },
+      // {
+      //   pagePath: routesMap[RouteName.Cate].path,
+      //   text: "健康商城",
+      //   iconPath: "static/images/tabbar/home.png",
+      //   selectedIconPath: "static/images/tabbar/home-selected.png",
+      // },
       // {
       //   pagePath: routesMap[RouteName.Video].path,
       //   text: "视频",
       //   iconPath: "static/images/tabbar/home.png",
       //   selectedIconPath: "static/images/tabbar/home-selected.png",
       // },
-      {
-        pagePath: routesMap[RouteName.Inquiry].path,
-        text: "问诊",
-        iconPath: "static/images/tabbar/inquiry.png",
-        selectedIconPath: "static/images/tabbar/inquiry-selected.png",
-      },
-      {
-        pagePath: routesMap[RouteName.Message].path,
-        text: "消息",
-        iconPath: "static/images/tabbar/message.png",
-        selectedIconPath: "static/images/tabbar/message-selected.png",
-      },
-      {
-        pagePath: routesMap[RouteName.Stream].path,
-        text: "直播",
-        iconPath: "static/images/tabbar/stream.png",
-        selectedIconPath: "static/images/tabbar/stream-setected.png",
-      },
+      // {
+      //   pagePath: routesMap[RouteName.Inquiry].path,
+      //   text: "问诊",
+      //   iconPath: "static/images/tabbar/inquiry.png",
+      //   selectedIconPath: "static/images/tabbar/inquiry-selected.png",
+      // },
+      // {
+      //   pagePath: routesMap[RouteName.Message].path,
+      //   text: "消息",
+      //   iconPath: "static/images/tabbar/message.png",
+      //   selectedIconPath: "static/images/tabbar/message-selected.png",
+      // },
+      // {
+      //   pagePath: routesMap[RouteName.Stream].path,
+      //   text: "直播",
+      //   iconPath: "static/images/tabbar/stream.png",
+      //   selectedIconPath: "static/images/tabbar/stream-setected.png",
+      // },
     ],
   },
 };
