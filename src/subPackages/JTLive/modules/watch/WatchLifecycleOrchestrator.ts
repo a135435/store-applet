@@ -417,10 +417,11 @@ export class WatchLifecycleOrchestrator {
    * 播放器暂停
    */
   onPlayerPause(): void {
+    // 只要拉流成功就可以上报 播放器暂停 不停止上报
     // 仅在 TRACKING 状态下响应
-    if (this.engine.state === WatchSessionState.TRACKING) {
-      this.engine.transition(WatchSessionState.PAUSED, WatchSessionEvent.PLAYER_NOT_PLAYING)
-    }
+    // if (this.engine.state === WatchSessionState.TRACKING) {
+    //   this.engine.transition(WatchSessionState.PAUSED, WatchSessionEvent.PLAYER_NOT_PLAYING)
+    // }
   }
 
   /**
@@ -433,11 +434,11 @@ export class WatchLifecycleOrchestrator {
    * - 禁止上报
    */
   onPlayerError(error: PlayerError): void {
+    // 只要拉流成功就可以上报 播放器暂停 不停止上报
     // Engine 进入 PAUSED
-    this.engine.transition(WatchSessionState.PAUSED, WatchSessionEvent.PLAYER_ERROR)
-
-    // 设置状态未确认
-    this.engine.unconfirmStatus('onPlayerError')
+    // this.engine.transition(WatchSessionState.PAUSED, WatchSessionEvent.PLAYER_ERROR)
+    // // 设置状态未确认
+    // this.engine.unconfirmStatus('onPlayerError')
 
 
   }
