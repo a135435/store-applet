@@ -23,10 +23,12 @@ import {useTrace} from "@/hooks/S/useTrace";
 import {getLoginCode} from "./wxSdkUtils/account";
 import {getAuditMode, miniAppLogin} from "@/services/api/S/account";
 
-import {getDealerConfig} from "@/services/api/S";
+import {getDealerConfig, refreshUserInfo} from "@/services/api/S";
 import {isEmpty} from "../isUtils";
 import {getListColumnName} from "@/services/api/S/stream";
 import {useUserStoreWithoutSetup} from "@/stores/S/user";
+import {createCacheStorage} from "@/utils/cache/storage";
+import {CacheConfig} from "@/utils/S/cache/config";
 
 export function afterLogout() {
   clearLoginStatus()
@@ -133,6 +135,58 @@ export async function afterLogin(resp) {
   else {
     throw new Error('no token return')
   }
+}
+
+/**
+ * validateCommunityToken - 验证社群 Token 有效性
+ *
+ * @description
+ * 通过 refreshUserInfo API 验证缓存的社群 Token 是否真正有效。
+ * - Token 有效：调用 afterLogin 更新用户信息，返回 true
+ * - Token 过期/无效：清除 code 和 token 缓存，返回 false
+ *
+ * @returns true=Token 有效且已刷新用户信息；false=Token 无效已清除缓存，需重新登录
+ */
+export async function validateCommunityToken(): Promise<boolean> {
+  const userStore = useUserStoreWithoutSetup()
+  const authStorage = createCacheStorage(CacheConfig.Token)
+  const codeStorage = createCacheStorage(CacheConfig.Code)
+  const _token = authStorage.get("value")
+  const _wxappid = authStorage.get("wxappId")
+
+  if (!_token || _wxappid !== userStore.officialState.appId) {
+    return false
+  }
+
+  const MAX_RETRIES = 3
+  let lastError: any
+
+  for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+    try {
+      const resp = await refreshUserInfo()
+      await afterLogin(resp)
+      return true
+    } catch (e) {
+      lastError = e
+      const errorMsg = e instanceof Error ? e.message : String(e)
+      // Token 过期/无效类错误 → 不重试，直接清除缓存
+      if (errorMsg.includes('令牌') || errorMsg.includes('token') || errorMsg.includes('Token')
+        || errorMsg.includes('失效') || errorMsg.includes('过期') || errorMsg.includes('no token')) {
+        break
+      }
+      // 网络抖动等瞬态异常 → 重试一次
+      if (attempt < MAX_RETRIES) {
+        console.warn(`[validateCommunityToken] 第${attempt + 1}次验证失败，正在重试:`, e)
+        continue
+      }
+    }
+  }
+
+  // 所有重试耗尽或 Token 确认无效
+  console.warn("[validateCommunityToken] 社群 Token 无效，已清除缓存:", lastError)
+  codeStorage.remove()
+  authStorage.remove()
+  return false
 }
 
 export function logoutHandler(resp) {

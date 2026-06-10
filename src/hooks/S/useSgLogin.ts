@@ -19,7 +19,7 @@ import { getLoginCode } from "@/utils/wxSdkUtils/account";
 import { accountLogin } from "@/services/api/account";
 import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user";
 import { randomSleep } from "@/utils/S/commonUtils";
-import { afterLogin } from "@/utils/S/accountUtils";
+import { afterLogin, validateCommunityToken } from "@/utils/S/accountUtils";
 import { isWebCourseState } from "@/utils/JTLive/state";
 import { ref } from "vue";
 
@@ -250,17 +250,12 @@ export function useSgLogin(options?: { onStep?: (step: string) => void }) {
         
         // 步骤 2：检查是否已登录
         step(LoginStep.CHECK_LOGIN)
-        const authStorage = createCacheStorage(CacheConfig.Token);
-        const _token = authStorage.get("value");
         
-        // 已登录判断条件：
-        // - _token 存在（社群 token）
-        // - userStore.token 存在（已通过 afterLogin 设置）
-        // - userStore.userInfo 存在（用户信息已获取）
-        if (_token && userStore.token && userStore.userInfo) {
-          // 已登录：直接设置 isShowCourseDetailRef = true，让调用方继续走 refreshUserInfo + handleAfterLogin
+        // 已有社群 Token → 通过 API 验证是否真正有效
+        if (await validateCommunityToken()) {
+          step(LoginStep.REFRESH_USER_INFO)
           isShowCourseDetailRef.value = true
-          
+
           // 特殊处理：如果头像仍是默认头像且开启了商城授权 → 跳转补充信息页面
           if(userStore.userInfo.avatarImg == defaultAvatarImg && !isMessage){
             const result = await withTimeout(getIsOpenMallAuth(), 10000, '检查商城授权超时');
@@ -276,7 +271,7 @@ export function useSgLogin(options?: { onStep?: (step: string) => void }) {
               return  // 跳转补充信息页面，终止后续流程
             }
           }
-          return  // 已登录，直接返回，让调用方继续
+          return  // Token 有效，直接返回
         }
         
         // 步骤 3：未登录，开始登录流程

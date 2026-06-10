@@ -24,7 +24,6 @@ import {
   getMallUserInfo,
   getOfficialState,
   isAllowDrainage,
-  refreshUserInfo,
   type GetUserInfoParams,
   getWXUserInfo,
 } from "@/services/api/S"
@@ -34,7 +33,7 @@ import { useUserStoreWithoutSetup } from "@/stores/S/user"
 import { getLoginCode } from "@/utils/wxSdkUtils/account"
 import { accountLogin } from "@/services/api/account"
 import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user"
-import { afterLogin } from "@/utils/S/accountUtils"
+import { afterLogin, validateCommunityToken } from "@/utils/S/accountUtils"
 import { ref } from "vue"
 import { isWebCourseState } from "@/utils/JTLive/state"
 
@@ -261,22 +260,9 @@ export function useJTLiveLogin() {
    * getMallUserInfo Token 过期时自动重试一次。
    */
   async function ensureCommunityToken(state?: string) {
-    const authStorage = createCacheStorage(CacheConfig.Token)
-    const _token = authStorage.get("value")
-    const _wxappid = authStorage.get("wxappId")
-
-    // 路径 1: 已有社群 Token，刷新用户信息
-    if (_token && _wxappid === userStore.officialState.appId) {
-      try {
-        const resp = await refreshUserInfo()
-        await afterLogin(resp)
-        return
-      } catch (e) {
-        console.warn("[useJTLiveLogin] refreshUserInfo 失败，清除缓存重新登录:", e)
-        codeStorage.remove()
-        authStorage.remove()
-        // 继续走下面的路径
-      }
+    // 路径 1: 已有社群 Token，验证有效性并刷新用户信息
+    if (await validateCommunityToken()) {
+      return
     }
 
     // 路径 2: 缓存有 code，用 code 换社群用户信息
@@ -495,15 +481,14 @@ export function useJTLiveLogin() {
    * @description
    * 保持 sgLogin 名称不变，但内部流程已拆分为：
    * 1. resolveShortLinkState — 短链解析
-   * 2. ensureCommunityToken — Token 获取
+   * 2. Token 有效性验证 — refreshUserInfo API 校验，过期则自动降级
+   * 3. loginWithMallToken — 商城 Token 换取社群 Token
    */
   async function sgLogin(miniProgramState: string) {
     await resolveShortLinkState(miniProgramState)
 
-    // 检查是否已有有效的社群用户信息
-    const authStorage = createCacheStorage(CacheConfig.Token)
-    const _token = authStorage.get("value")
-    if (_token && userStore.token && userStore.userInfo) {
+    // 已有社群 Token → 通过 API 验证是否真正有效
+    if (await validateCommunityToken()) {
       isShowCourseDetailRef.value = true
       return
     }

@@ -35,7 +35,7 @@ onLoad((options) => {
   }
 
   redirectTo({
-    url: RouteName.JTLive,
+    url: RouteName.JTLiveCheck,
     props: state ? { state } : { liveId },
   });
 });

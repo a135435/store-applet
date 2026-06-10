@@ -192,20 +192,31 @@ onLoad(async (options) => {
     // - _token 存在（用户已登录过）
     // - _wxappid == userStore.officialState.appId（token 属于当前公众号）
     // 
-    // 执行流程：
-    // 1. refreshUserInfo()：刷新社群用户信息
-    // 2. afterLogin(resp)：更新 userStore 中的用户信息
-    // 3. handleAfterLogin()：根据 scene 跳转到目标页面
+    // 注意：如果 sgLogin 已成功（分支1/2），validateCommunityToken 内部
+    // 已调用 refreshUserInfo + afterLogin，此处只需 handleAfterLogin 跳转，
+    // 无需重复 refreshUserInfo。
     // 
-    // 可能异常：
-    // - refreshUserInfo 接口报错（token 过期、网络错误等）
-    // - handleAfterLogin 内部 navigateTo 失败（路由不存在等）
+    // 如果没有经过 sgLogin（无 state/scene 或非短链场景），
+    // 此分支是唯一的 Token 验证点，必须 refreshUserInfo。
     if (_token && _wxappid == userStore.officialState.appId) {
         try {
+            // sgLogin 已验证过 Token → 跳过 refreshUserInfo，直接跳转
+            if (isShowCourseDetailRef.value) {
+              // 特殊场景：如果从"个人中心"入口进来（userColumn=true），直接跳转 Tab
+              if (options.userColumn === 'true'){
+                await switchTab({
+                  url: RouteName.User,
+                });
+              }else{
+                await handleAfterLogin()
+              }
+              return
+            }
+
+            // 未经 sgLogin → 必须通过 refreshUserInfo 验证 Token 有效性
             errorInfoRef.value = LoginStep.REFRESH_USER_INFO
             const resp = await refreshUserInfo()
             await afterLogin(resp)
-            // await updateMemberIpInfo()
             
             // 特殊场景：如果从"个人中心"入口进来（userColumn=true），直接跳转 Tab
             if (options.userColumn === 'true'){
