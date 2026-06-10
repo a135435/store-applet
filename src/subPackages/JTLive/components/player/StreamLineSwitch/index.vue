@@ -48,9 +48,12 @@ const liveCourseDetailReactive = pageContext.liveCourseDetailReactive
 const showSheet = ref(false)
 const sheetVisible = ref(false)
 
-/** 仅真直播 + 多线路 + 已开播时显示 */
+/** 环境变量开关：是否启用线路切换组件 */
+const ENABLE_STREAM_LINE_SWITCH = import.meta.env.VITE_ENABLE_STREAM_LINE_SWITCH !== 'false'
+
+/** 仅真直播 + 多线路 + 已开播时显示，且开关开启 */
 const visible = computed(() => {
-  return isLiveMode.value && hasMultipleLines.value && !isNotStarted.value
+  return ENABLE_STREAM_LINE_SWITCH && isLiveMode.value && hasMultipleLines.value && !isNotStarted.value
 })
 
 /** 当前线路标签 */
