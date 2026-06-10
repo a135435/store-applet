@@ -49,14 +49,12 @@
     </view>
 
     <view ref="courseWrapperDomRef" class="course-wrapper backgroundDefault">
-      <view
+      <view class="scroll-box"
         v-if="!examRoomConfigReactive.enableComment && !examRoomConfigReactive.displayCourseDetail && !examRoomConfigReactive.frontSupportShareTop"
         :style="{
-          // height:`${tabContentWrapperHeightRef+44}px`,
           height: 'auto',
           position: 'relative',
-          // paddingBottom:`${btnWrapperHeightRef}px`,
-          // boxSizing:'border-box'
+          overflowY: 'auto',
         }">
         <CourseTitleWrapper>
           <p>{{ courseDetailReactive.questionList.length ? '考核' : courseDetailReactive.shareName }}</p>
@@ -75,7 +73,7 @@
         <slot v-if="courseDetailReactive.questionList.length" name="courseExtra" :slotStyle="{
           // bottom: isOlderSystemVersion()?'0px':'calc(env(safe-area-inset-bottom))',
           // position:isOlderSystemVersion()?'absolute':'fixed'
-        }"></slot> 
+        }"></slot>
       </view>
 
       <van-config-provider v-else :theme-vars="themeVars" style="width:100%">
@@ -83,7 +81,10 @@
 
           <template v-if="courseDetailReactive.playType == 0">
             <van-tab v-if="courseDetailReactive.questionList.length" title='考核' :name='TabsNameEnum.Answer'>
-              <view id="exam-question-wrapper" style="display:flex;flex-wrap:wrap;width:100%;box-sizing:border-box">
+              <view id="exam-question-wrapper"
+                class="scroll-box"
+                style="display:flex;flex-wrap:wrap;width:100%;box-sizing:border-box;overflow-y:auto;"
+                :style="{ height: tabContentHeight + 'px' }">
                 <view style="width: 100%;">
                   <CourseQuestionsWrapper :questionList='courseDetailReactive.questionList' :value="props.value"
                     :examMode="props.examMode" :disabled="props.disabled"
@@ -119,14 +120,9 @@
 
           <template v-if="courseDetailReactive.playType == 1">
             <van-tab v-if="courseDetailReactive.questionList.length" title='考核' :name='TabsNameEnum.Answer'>
-              <view id="exam-question-wrapper" style='
-                                display: flex;
-                                flex-wrap: wrap;
-                                width: 100%;
-                                height: auto;
-                                overflow: auto;
-                                box-sizing: border-box
-                            '>
+              <view id="exam-question-wrapper" :style="{ height: tabContentHeight + 'px' }"
+                class="scroll-box"
+                style='display:flex;flex-wrap:wrap;width:100%;overflow-y:auto;box-sizing:border-box'>
                 <view style="width: 100%;">
                   <CourseQuestionsWrapper :questionList='courseDetailReactive.questionList' :value="props.value"
                     :examMode="props.examMode" :disabled="props.disabled"
@@ -331,6 +327,17 @@ function toggleTitleDetail() {
   background: #F8F8F8;
 }
 
+.scroll-box::-webkit-scrollbar {
+  display: none;
+  /* Chrome Safari */
+  width: 0 !important;
+  /* 强行把宽度设为 0 */
+  height: 0 !important;
+  /* 强行把高度设为 0（针对横向滚动条） */
+  color: transparent;
+  /* 设为透明 */
+}
+
 .j-course-panel-wrapper {
   // padding: @default-padding;
   // background-color: #fff;
@@ -367,6 +374,7 @@ function toggleTitleDetail() {
         font-size: 28rpx;
         color: #000000;
       }
+
       .content {
         font-weight: 400;
         font-size: 24rpx;
@@ -553,11 +561,11 @@ function toggleTitleDetail() {
   :deep(.van-tabs__content) {
     flex: 1;
     min-height: 0;
-    overflow: hidden;
   }
 
   :deep(.van-tab__panel) {
     height: 100%;
+    overflow: hidden;
   }
 }
 
