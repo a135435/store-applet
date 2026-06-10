@@ -149,9 +149,6 @@ export class WatchSessionEngine {
     this._data.sessionId = generateId()
     this._data.currentGeneration = generateId()
     this._state = WatchSessionState.IDLE
-
-    if (this._config.debug) {
-    }
   }
 
   // ============================================
@@ -201,9 +198,6 @@ export class WatchSessionEngine {
 
     // 4. 通知状态变化
     this.notifyStateChange(newState, oldState, event)
-
-    if (this._config.debug) {
-    }
 
     return true
   }
@@ -280,8 +274,6 @@ export class WatchSessionEngine {
         const pauseDuration = now - this._data.pauseStartTime
         this._data.accumulatedPauseDuration += pauseDuration
 
-        if (this._config.debug) {
-        }
       }
 
       // 清空暂停时间
@@ -404,9 +396,6 @@ export class WatchSessionEngine {
    */
   updateLastReportedSeconds(): void {
     this._data.lastReportedEffectiveSeconds = this.getEffectiveWatchSeconds()
-
-    if (this._config.debug) {
-    }
   }
 
   /**
@@ -437,9 +426,6 @@ export class WatchSessionEngine {
       endedAt,
       durationSeconds,
     })
-
-    if (this._config.debug) {
-    }
   }
 
   private consumeReportSegments(duration: number): void {
@@ -468,9 +454,6 @@ export class WatchSessionEngine {
    */
   markFinalReported(): void {
     this._data.finalReported = true
-
-    if (this._config.debug) {
-    }
   }
 
   /**
@@ -488,9 +471,6 @@ export class WatchSessionEngine {
    */
   markInitReported(): void {
     this._data.initReported = true
-
-    if (this._config.debug) {
-    }
   }
 
   /**
@@ -517,9 +497,6 @@ export class WatchSessionEngine {
     if (watchSec > 0) {
       this._data.accumulatedEffectiveSeconds = watchSec
       this._data.lastReportedEffectiveSeconds = watchSec
-
-      if (this._config.debug) {
-      }
     }
   }
 
@@ -537,9 +514,6 @@ export class WatchSessionEngine {
 
     if (this._data.segmentStartedAt === null) {
       this._data.segmentStartedAt = Date.now()
-
-      if (this._config.debug) {
-      }
     }
   }
 
@@ -560,9 +534,6 @@ export class WatchSessionEngine {
     if (this._data.segmentStartedAt !== null) return false
 
     this._data.segmentStartedAt = now
-
-    if (this._config.debug) {
-    }
 
     return true
   }
@@ -649,11 +620,7 @@ export class WatchSessionEngine {
    * 恢复时检查 generation 是否匹配。
    */
   setNewGeneration(): string {
-    const oldGeneration = this._data.currentGeneration
     this._data.currentGeneration = generateId()
-
-    if (this._config.debug) {
-    }
 
     return this._data.currentGeneration
   }
@@ -673,9 +640,6 @@ export class WatchSessionEngine {
    */
   invalidateGeneration(): void {
     this._data.currentGeneration = ''
-
-    if (this._config.debug) {
-    }
   }
 
   // ============================================
@@ -724,15 +688,13 @@ export class WatchSessionEngine {
    * 重置所有状态和数据
    *
    * @description
-   * cleanup 时调用，清空所有数据。
+   * cleanup 时调用，清空会话状态数据。
+   * 状态变化回调属于实例级订阅，页面重试/重新 setup 会复用同一个 Engine 实例，
+   * 这里不能清空，否则 isTracking、tick 和奖励倒计时等外部业务不会再收到状态变化。
    */
   reset(): void {
     this._state = WatchSessionState.IDLE
     this._data = this.createInitialData()
-    this._stateChangeCallbacks = []
-
-    if (this._config.debug) {
-    }
   }
 
   // ============================================

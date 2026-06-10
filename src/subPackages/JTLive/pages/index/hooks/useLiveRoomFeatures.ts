@@ -29,13 +29,13 @@ interface UseLiveRoomFeaturesOptions {
   watchedSeconds: Ref<number>
   isMediaCompleted: Ref<boolean>
   isTracking: Ref<boolean>
+  /** 奖励展示是否就绪（由 useLiveWatchSession 统一就绪度评估驱动） */
+  rewardReady: Ref<boolean>
   liveSystemVarReactive: JTLiveSystemVar
   liveRoomConfigReactive: JTLiveRoomConfig
   liveCourseDetailReactive: JTLiveCourseDetail
   flushWatchProgress: (extraSeconds?: number) => Promise<boolean | void>
   sendComment: (content: string) => Promise<void>
-  /** 首播确认状态，用于奖励发放门禁（真直播需 3 秒确认后才解锁奖励） */
-  hasConfirmedPlaybackOnce?: Ref<boolean> | ComputedRef<boolean>
 }
 
 export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
@@ -45,12 +45,12 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     watchedSeconds,
     isMediaCompleted,
     isTracking,
+    rewardReady,
     liveSystemVarReactive,
     liveRoomConfigReactive,
     liveCourseDetailReactive,
     flushWatchProgress,
     sendComment,
-    hasConfirmedPlaybackOnce,
   } = options
 
   const flushWatchProgressVoid = async () => {
@@ -84,22 +84,16 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     { immediate: true },
   )
 
+  // 奖励展示就绪监听：由 useLiveWatchSession 的统一就绪度评估驱动。
+  // rewardReady = isTracking + 首播确认（真直播）或 isTracking（录播/回放）。
   watch(
-    () => [isTracking.value, hasConfirmedPlaybackOnce?.value] as const,
-    ([tracking, confirmed]) => {
-      if (!tracking) return
+    () => rewardReady.value,
+    (ready) => {
+      if (!ready) return
 
       if (liveCourseDetailReactive.playType === 1 && !rewardPresentationUnlocked.value) {
-        // 真直播奖励发放需首播确认通过后才解锁，防止虚假播放触发奖励。
-        // 追踪（埋点/倒计时）已在 useLiveWatchSession 中提前启动，不受此门禁影响。
-        if (hasConfirmedPlaybackOnce && !confirmed) return
         rewardPresentationUnlocked.value = true
       }
-
-      // 真直播 m3u8 在部分 Android 机型上 timeupdate 不稳定，
-      // 页面层可能提前 return 而不触发 handlePlaybackWarmup。
-      // 这里先解锁奖励展示门禁；真正的奖励 warmup 在 rewardTracks/liveCheckIn
-      // 创建完成后统一注册，避免初始化阶段引用未创建的 composable。
     },
     { immediate: true },
   )

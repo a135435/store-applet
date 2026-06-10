@@ -156,6 +156,8 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
   const isMediaCompleted = ref(false);
   /** 引擎是否在有效计时中（供外部 hooks 同步暂停/恢复倒计时） */
   const isTracking = ref(false);
+  /** 奖励展示是否就绪（isTracking + 首播确认通过） */
+  const rewardReady = ref(false);
 
   // ============================================
   // 内部状态
@@ -204,7 +206,13 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
 
   // 生命周期编排器 Orchestrator
   const orchestrator = new WatchLifecycleOrchestrator(engine, reporter, gate, {
-    debug
+    debug,
+    getPlaybackConfirmedOnce: () => hasConfirmedPlaybackOnce?.value ?? true,
+    getBufferingSince: () => bufferingSince,
+    getMode: () => {
+      if (!courseDetail) return null;
+      return isPlaybackLikeMode() ? 'replay' : 'live';
+    },
   });
 
   // ============================================
@@ -236,39 +244,18 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
       && hasStablePlaybackConfirmation();
   }
 
-  function canForceFlushProgress(detail: JTLiveCourseDetail | null, config: JTLiveRoomConfig | null): boolean {
-    if (!detail || !config || !isMemberRoom()) return false;
-
-    const effectiveSeconds = engine.getEffectiveWatchSeconds();
-    if (effectiveSeconds < 2) {
-      return false;
-    }
-
-    // 未通过稳定播放确认时，说明当前很可能仍处于假播放/未推流/未真正起播阶段，
-    // 退出兜底不应上传锚点补偿数据。
-    // 但如果有效观看时长已超过 30s，即使未通过 3s 首播确认（如刷新时机恰好在窗口内），
-    // 也应允许上传——时长本身已是"确实在观看"的有力证据。
-    if (!hasStablePlaybackConfirmation() && effectiveSeconds < 30) {
-      return false;
-    }
-
-    return true;
+  function canForceFlushProgress(_detail: JTLiveCourseDetail | null, _config: JTLiveRoomConfig | null): boolean {
+    if (!_detail || !_config || !isMemberRoom()) return false;
+    return orchestrator.evaluateWatchReadiness('force_flush', {
+      effectiveSeconds: engine.getEffectiveWatchSeconds(),
+    }).ready;
   }
 
-  function canForceFlushAnchorProgress(detail: JTLiveCourseDetail | null, config: JTLiveRoomConfig | null): boolean {
-    if (!detail || !config || !isMemberRoom()) return false;
-    if (engine.state !== WatchSessionState.TRACKING) return false;
-
-    const effectiveSeconds = engine.getEffectiveWatchSeconds();
-    if (effectiveSeconds < 2) return false;
-
-    // 锚点补偿会额外上报虚拟时长，必须比普通退出兜底更保守：
-    // 只有播放稳定确认通过后，才允许触发 300 秒补偿。
-    // 但如果有效观看时长已超过 30s，时长本身已是"确实在观看"的有力证据，
-    // 允许绕过确认标记触发（与普通 flush 门禁保持一致）。
-    if (!hasStablePlaybackConfirmation() && effectiveSeconds < 30) return false;
-
-    return true;
+  function canForceFlushAnchorProgress(_detail: JTLiveCourseDetail | null, _config: JTLiveRoomConfig | null): boolean {
+    if (!_detail || !_config || !isMemberRoom()) return false;
+    return orchestrator.evaluateWatchReadiness('anchor_flush', {
+      effectiveSeconds: engine.getEffectiveWatchSeconds(),
+    }).ready;
   }
 
   async function reportInitIfNeeded(): Promise<void> {
@@ -400,6 +387,15 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
     watchedSeconds.value = engine.getEffectiveWatchSeconds();
   }
 
+  function syncRewardReady(): void {
+    if (engine.state !== WatchSessionState.TRACKING) {
+      rewardReady.value = false;
+      return;
+    }
+
+    rewardReady.value = orchestrator.evaluateWatchReadiness('reward_unlock').ready;
+  }
+
   // ============================================
   // tick 定时器（周期性驱动区间上报）
   // ============================================
@@ -414,9 +410,6 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
    */
   function startTick(): void {
     if (tickTimerId !== null) return;
-
-    if (debug) {
-    }
 
     tickTimerId = globalTimerRegistry.setInterval(
       TimerNamespace.ROOM,
@@ -508,9 +501,6 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
     if (tickTimerId !== null) {
       globalTimerRegistry.clearInterval(tickTimerId);
       tickTimerId = null;
-
-      if (debug) {
-      }
     }
   }
 
@@ -527,6 +517,9 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
 
     // 同步 isTracking 状态（供外部 hooks 监听）
     isTracking.value = newState === WatchSessionState.TRACKING;
+
+    // 同步 rewardReady（统一就绪度评估）
+    syncRewardReady();
 
     // 根据状态自动启停 tick 定时器
     if (newState === WatchSessionState.TRACKING) {
@@ -548,6 +541,13 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
     // 同步完播状态
     syncCompletionState();
   });
+
+  watch(
+    () => [hasConfirmedPlaybackOnce?.value, playerStore.playState.value] as const,
+    () => {
+      syncRewardReady();
+    }
+  );
 
   // ============================================
   // 播放器状态监听（自动触发 Engine 状态变化）
@@ -672,8 +672,6 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
       markAsWatched();
     }
 
-    if (debug) {
-    }
   }
 
   // ============================================
@@ -716,9 +714,6 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
   function handlePause(): void {
     if (!courseDetail || !roomConfig || !isMemberRoom()) return;
 
-    if (debug) {
-    }
-
     orchestrator.onPlayerPause();
   }
 
@@ -727,9 +722,6 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
    */
   function handleEnded(): void {
     if (!courseDetail || !roomConfig || !isMemberRoom()) return;
-
-    if (debug) {
-    }
 
     if (isPlaybackLikeMode()) {
       savePlaybackPosition();
@@ -789,13 +781,10 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
    * 触发 orchestrator.onHide：
    * 1. 设置新 generation
    * 2. Engine 进入 PAUSED
-   * 3. 上报当前区间
+   * 3. 保留当前区间累计，恢复后继续按原随机周期上报
    */
   async function pauseForPageHide(): Promise<void> {
     if (!courseDetail || !roomConfig || !isMemberRoom()) return;
-
-    if (debug) {
-    }
 
     savePlaybackPosition();
     await orchestrator.onHide();
@@ -815,9 +804,6 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
    */
   async function resumeForPageShow(prefetchedStatus?: CourseStatusEnum): Promise<OrchestratorResumeResult | null> {
     if (!courseDetail || !roomConfig || !isMemberRoom()) return null;
-
-    if (debug) {
-    }
 
     const result = await orchestrator.onShow(prefetchedStatus);
     void reporter.drainDueTasks({ limit: 3, reason: 'page-show' });
@@ -844,8 +830,6 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
     // 【修复】增加 error?.fatal === true 兜底，确保合成致命错误也能暂停计时
     const needsPause = gate.isFatalError(error) || gate.isForceReloadError(error) || error?.fatal === true;
     if (!needsPause) {
-      if (debug) {
-      }
       return;
     }
 
@@ -892,9 +876,6 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
    */
   async function onPlayerRetrySuccess(): Promise<WatchResumeResult | null> {
     if (!courseDetail || !roomConfig) return null;
-
-    if (debug) {
-    }
 
     const result = await orchestrator.onPlayerRetrySuccess();
     if (result.resumed) {
@@ -1054,9 +1035,6 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
    * 3. 重置 Engine 和 Reporter
    */
   async function cleanup(): Promise<void> {
-    if (debug) {
-    }
-
     savePlaybackPosition();
     stopTick();
     tickCount = 0;
@@ -1075,9 +1053,7 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
     watchedSeconds.value = 0;
     isMediaCompleted.value = false;
     isTracking.value = false;
-
-    if (debug) {
-    }
+    rewardReady.value = false;
   }
 
   /**
@@ -1088,22 +1064,19 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
     tickCount = 0;
     engine.reset();
     reporter.reset();
-    gate.getDebugInfo(); // 保持 Gate 状态
 
     courseDetail = null;
     roomConfig = null;
     watchedSeconds.value = 0;
     isMediaCompleted.value = false;
     isTracking.value = false;
+    rewardReady.value = false;
     hasMarkedWatched = false;
     hasPersistedCompletion = false;
     lastKnownPosition = 0;
     lastForceFlushAt = 0;
     lastAnchorFlushAt = 0;
     lastSuccessfulAnchorFlushKey = '';
-
-    if (debug) {
-    }
   }
 
   // ============================================
@@ -1172,15 +1145,24 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
       // Gate 检查（canTrackSignal 需要 playState === PLAYING，此时已满足）
       if (!gate.canTrackSignal()) return;
 
-      const canAutoConfirmRecovery = canAutoConfirmPlaybackRecovery();
-      if (!hasStablePlaybackConfirmation() && !canAutoConfirmRecovery) {
-        console.warn('[useLiveWatchSession] 真直播 PLAYING 但首播尚未确认，跳过观看计时启动', {
-          oldState,
-          newState,
-          engineState: engine.state,
-          hasConfirmedPlaybackOnce: hasConfirmedPlaybackOnce?.value ?? 'N/A',
-        });
-        return;
+      // 统一就绪度评估：start_tracking
+      const readiness = orchestrator.evaluateWatchReadiness('start_tracking');
+      if (!readiness.ready) {
+        // 评估拒绝时，检查是否可通过自动确认恢复（播放器错误后自恢复场景）
+        const canAutoConfirmRecovery = canAutoConfirmPlaybackRecovery();
+        if (readiness.reason === 'playback_not_confirmed' && canAutoConfirmRecovery) {
+          // 自动确认恢复有副作用（prepareRetry），需单独调用
+          orchestrator.prepareRetry();
+        } else {
+          console.warn('[useLiveWatchSession] 真直播 PLAYING 但就绪度评估未通过', {
+            reason: readiness.reason,
+            oldState,
+            newState,
+            engineState: engine.state,
+            details: readiness.details,
+          });
+          return;
+        }
       }
 
       console.log('[useLiveWatchSession] playState 变化为 PLAYING，自动触发观看计时', {
@@ -1191,7 +1173,7 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
       });
 
       // 仅播放器错误后的自恢复允许自动确认，避免绕过 page-show / 课程结束等状态复核。
-      if (canAutoConfirmRecovery) {
+      if (canAutoConfirmPlaybackRecovery()) {
         orchestrator.prepareRetry();
       }
 
@@ -1210,8 +1192,6 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
 
   onUnmounted(() => {
     stopTick();
-    if (debug) {
-    }
     // 注意：不自动调用 cleanup，由外部控制
   });
 
@@ -1224,6 +1204,7 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
     watchedSeconds,
     isMediaCompleted,
     isTracking,
+    rewardReady,
 
     // 初始化
     setup,

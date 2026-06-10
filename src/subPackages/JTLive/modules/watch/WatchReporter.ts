@@ -165,9 +165,6 @@ export class WatchReporter {
     // 4. 入队后执行上报
     this.isReporting = true;
 
-    if (this.config.debug) {
-    }
-
     try {
       const { task: queuedTask } = this.queue.enqueue(task);
       const uploaded = await this.uploadTask(queuedTask, 'init-current');
@@ -175,9 +172,6 @@ export class WatchReporter {
 
       // 上报成功，标记 init 已完成
       this.engine.markInitReported();
-
-      if (this.config.debug) {
-      }
     } catch (err) {
       console.error('[WatchReporter] init 上报失败:', err);
       throw err;
@@ -254,8 +248,6 @@ export class WatchReporter {
     // 3. 计算区间秒数
     const intervalSeconds = this.engine.getIntervalSeconds();
     if (intervalSeconds <= 0) {
-      if (this.config.debug) {
-      }
       return {
         status: 'skipped',
         reason: 'interval_not_positive',
@@ -266,8 +258,6 @@ export class WatchReporter {
     // 4. 检查是否达到上报间隔（使用截断后的值判断）
     const clampedDuration = this.clampDuration(intervalSeconds);
     if (clampedDuration < this.config.reportIntervalSeconds) {
-      if (this.config.debug) {
-      }
       return {
         status: 'skipped',
         reason: 'duration_not_enough_after_clamp',
@@ -383,13 +373,6 @@ export class WatchReporter {
       this.isReporting = false;
       this.lastIntervalReportAt = Date.now();
     }
-  }
-
-  /**
-   * 检查是否可以区间上报
-   */
-  private canReportInterval(): boolean {
-    return this.getIntervalGateBlockReason() === ''
   }
 
   private getIntervalGateBlockReason(): string {
@@ -1204,9 +1187,6 @@ export class WatchReporter {
     this.queue.resetUploadLocks();
     this.lastIntervalReportAt = 0;
     this.config.reportIntervalSeconds = this.generateNextInterval();
-
-    if (this.config.debug) {
-    }
   }
 
   // ============================================
