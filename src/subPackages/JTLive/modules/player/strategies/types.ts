@@ -1,44 +1,36 @@
 /**
  * @module modules/player/strategies/types
- * @description 小程序播放场景策略类型定义
- * @author JTLive Team
- * @date 2026-04-26
- * @version 2.0.0
+ * @description 播放策略精简类型定义（v4.0.0）
+ * @date 2026-05-24
  *
- * @changes v2.0.0
- *   - ✅ 新增 const object 常量定义，便于 switch case 和常量引用
- *   - ✅ 保持原有字符串 union 类型，确保向后兼容
+ * @changes v4.0.0
+ *   - 删除旧 PlaybackStrategy 接口（10+ 方法）
+ *   - 策略接口精简为 5 个核心方法
+ *   - 新增 MP_LIVE_FLV 策略类型
+ *   - 删除 PlaybackSignalDecision / PlaybackSignalContext 等中间类型
  */
 
 // ============================================
-// 播放策略类型常量
+// 策略类型
 // ============================================
 
-/**
- * 播放策略类型常量值
- */
 export const PlaybackStrategyKindValues = {
   MP_LIVE_M3U8: 'mp-live-m3u8',
+  MP_LIVE_FLV: 'mp-live-flv',
   MP_LIVE_REPLAY_MP4: 'mp-live-replay-mp4',
   GENERIC_VIDEO_PLAYBACK: 'generic-video-playback',
 } as const
 
-/**
- * 播放策略类型
- * 保持字符串 union 类型，确保向后兼容
- */
 export type PlaybackStrategyKind =
   | 'mp-live-m3u8'
+  | 'mp-live-flv'
   | 'mp-live-replay-mp4'
   | 'generic-video-playback'
 
 // ============================================
-// 播放信号类型常量
+// 信号类型
 // ============================================
 
-/**
- * 播放信号类型常量值
- */
 export const PlaybackSignalTypeValues = {
   PLAY: 'play',
   PAUSE: 'pause',
@@ -51,10 +43,6 @@ export const PlaybackSignalTypeValues = {
   ERROR: 'error',
 } as const
 
-/**
- * 播放信号类型
- * 保持字符串 union 类型，确保向后兼容
- */
 export type PlaybackSignalType =
   | 'play'
   | 'pause'
@@ -67,182 +55,46 @@ export type PlaybackSignalType =
   | 'error'
 
 // ============================================
-// 重试模式常量
+// 重试模式
 // ============================================
 
-/**
- * 重试模式常量值
- */
 export const PlaybackRetryModeValues = {
   NONE: 'none',
   PLAY: 'play',
   RELOAD: 'reload',
-  POLLING: 'polling',
 } as const
 
-/**
- * 重试模式
- * 保持字符串 union 类型，确保向后兼容
- */
-export type PlaybackRetryMode = 'none' | 'play' | 'reload' | 'polling'
+export type PlaybackRetryMode = 'none' | 'play' | 'reload'
 
 // ============================================
-// 恢复动作常量
+// 流格式
 // ============================================
 
-/**
- * 恢复动作常量值
- */
-export const PlaybackRecoveryActionValues = {
-  PLAY: 'play',
-  SOFT_RECOVER: 'soft-recover',
-  RELOAD: 'reload',
-} as const
-
-/**
- * 恢复动作
- * 保持字符串 union 类型，确保向后兼容
- */
-export type PlaybackRecoveryAction = 'play' | 'soft-recover' | 'reload'
-
-// ============================================
-// 错误处理策略常量
-// ============================================
-
-/**
- * 错误处理策略常量值
- */
-export const PlaybackHealthErrorStrategyValues = {
-  IGNORE: 'ignore',
-  RETRY: 'retry',
-  POLLING_RETRY: 'polling_retry',
-  FORCE_RELOAD: 'force_reload',
-  FATAL: 'fatal',
-} as const
-
-/**
- * 错误处理策略
- * 保持字符串 union 类型，确保向后兼容
- */
-export type PlaybackHealthErrorStrategy =
-  | 'ignore'
-  | 'retry'
-  | 'polling_retry'
-  | 'force_reload'
-  | 'fatal'
-
-// ============================================
-// 流格式常量
-// ============================================
-
-/**
- * 流格式常量值
- */
 export const StreamFormatValues = {
   M3U8: 'm3u8',
+  FLV: 'flv',
   MP4: 'mp4',
   UNKNOWN: 'unknown',
 } as const
 
-/**
- * 流格式
- * 保持字符串 union 类型，确保向后兼容
- */
-export type StreamFormat = 'm3u8' | 'mp4' | 'unknown'
-
-export interface PlaybackSignalContext {
-  isRealDevice: boolean;
-  hasBufferedData?: boolean;
-  currentTime?: number;
-  lastCurrentTime?: number;
-}
-
-export interface PlaybackSignalDecision {
-  /** 是否记为可播放弱信号 */
-  markPlayable: boolean;
-  /** 是否记为强播放事实（可用于 confirmed / healthy 恢复判断） */
-  markStrong: boolean;
-  /** 是否同步给 HealthMonitor（避免页面层重复写事件差异） */
-  syncHealthMonitor: boolean;
-}
-
-export interface PlaybackStrategy {
-  kind: PlaybackStrategyKind;
-  label: string;
-  isLiveLike: boolean;
-  streamFormat: StreamFormat;
-  /** 是否优先使用重建式重试 */
-  preferReloadRetry: boolean;
-  /** 是否支持首播未就绪轮询 */
-  supportsPendingPolling: boolean;
-  /** 重试前是否需要清理残留弱信号 */
-  shouldClearWeakSignalsBeforeRetry: boolean;
-  /** timeupdate 是否是核心播放事实 */
-  usesTimeupdateAsPrimaryEvidence: boolean;
-  /** progress 是否可作为直播活跃补充信号 */
-  usesProgressAsLiveActiveSignal: boolean;
-  /** waiting 是否应视为核心风险信号 */
-  usesWaitingAsCoreRiskSignal: boolean;
-  /**
-   * 自动恢复动作：
-   * - m3u8 直播更偏向 reload
-   * - mp4 回放更偏向 play
-   */
-  resolveAutoRecoveryAction(context: {
-    platform: string;
-    retryMode?: PlaybackRetryMode;
-  }): PlaybackRecoveryAction;
-  /** 手动点击”重试/刷新”时的恢复动作 */
-  resolveManualRefreshAction(context: {
-    platform: string;
-  }): PlaybackRecoveryAction;
-  /** HealthMonitor 给出的错误策略是否需要按场景降级/改写 */
-  resolveHealthErrorStrategy(context: {
-    errorStrategy: PlaybackHealthErrorStrategy;
-    retryMode?: PlaybackRetryMode;
-  }): PlaybackHealthErrorStrategy;
-  /** 非 progress 信号的统一判定入口 */
-  getSignalDecision(signal: Exclude<PlaybackSignalType, 'progress'>): PlaybackSignalDecision;
-  /** progress 是否能被记为“可播放弱信号” */
-  shouldAcceptProgressAsPlayableSignal(context: PlaybackSignalContext): boolean;
-  /** progress 是否值得同步给 HealthMonitor */
-  shouldSyncHealthMonitorFromProgress(context: PlaybackSignalContext): boolean;
-  /** progress 是否能补充“当前仍在活跃播放”的事实 */
-  shouldTreatProgressAsActiveSignal(context: PlaybackSignalContext): boolean;
-  /** currentTime 推进是否能被当作真实视频进度 */
-  shouldTreatCurrentTimeAdvanceAsVideoProgress(context: PlaybackSignalContext): boolean;
-  /** init 失败时，是否允许进入 STREAM_PENDING 轮询等待 */
-  shouldEnterPendingPollingOnInitFailure(context: {
-    errorMessage: string;
-    isStreamStartPhase: boolean;
-  }): boolean;
-}
-
-export interface CreatePlaybackStrategyOptions {
-  platform: string;
-  playType: number;
-  hasLivePlayback: number;
-  mediaSrc: string;
-}
+export type StreamFormat = 'm3u8' | 'flv' | 'mp4' | 'unknown'
 
 // ============================================
-// v3.0.0 可执行策略接口
+// 策略上下文
 // ============================================
 
-/**
- * 策略上下文：传递给策略方法的运行时信息
- */
+/** 传递给策略方法的运行时信息 */
 export interface StrategyContext {
   /** 当前播放源 URL */
   src: string
   /** 当前播放状态 */
   playState: string
+  /** 获取最新播放状态（异步恢复流程中避免使用过期快照） */
+  getPlayState: () => string
   /** 当前重试计数 */
   retryCount: number
   /** 最大重试次数 */
   maxRetry: number
-  /** 是否真机环境 */
-  isRealDevice: boolean
   /** 执行 probe 探测 */
   probeSource: (url: string) => Promise<{ ok: boolean; statusCode: number; message: string }>
   /** 执行 play() */
@@ -253,11 +105,15 @@ export interface StrategyContext {
   stopVideo: () => void
 }
 
+// ============================================
+// 策略返回类型
+// ============================================
+
 /** waiting 处理结果 */
 export interface WaitingResult {
   /** 状态迁移目标 */
   nextState: 'playing' | 'buffering' | 'retrying' | 'failed'
-  /** 是否需要启动观察/恢复定时器 */
+  /** 是否需要启动恢复确认定时器 */
   shouldObserve: boolean
   /** 原因描述 */
   reason: string
@@ -275,10 +131,12 @@ export interface StrategyErrorResult {
   reason: string
 }
 
-/** 自动重试结果 */
+/** 重试结果 */
 export interface AutoRetryResult {
   /** 是否发起重试 */
   retried: boolean
+  /** 未发起重试时，是否允许继续下一轮自动重试 */
+  retryable?: boolean
   /** 重试方式 */
   method: 'reload' | 'play' | 'none'
   /** 当前重试计数 */
@@ -289,42 +147,114 @@ export interface AutoRetryResult {
   reason: string
 }
 
+// ============================================
+// 策略查询返回类型
+// ============================================
+
+/** 信号决策结果 */
+export interface PlaybackSignalDecision {
+  markPlayable: boolean
+  syncHealthMonitor: boolean
+  markStrong: boolean
+}
+
+/** 恢复动作 */
+export interface PlaybackRecoveryAction {
+  method: 'play' | 'reload' | 'soft-recover' | 'none'
+}
+
+// ============================================
+// 策略接口（核心方法 + 查询属性）
+// ============================================
+
 /**
- * 可执行播放策略接口（v3.0.0）
+ * 播放策略接口（v4.0.0）
  *
- * 在原有 PlaybackStrategy 基础上新增可执行方法，
- * 策略自行决定恢复行为，不再依赖外部 HealthMonitor 驱动。
+ * 每种播放方式（m3u8/FLV/mp4）实现各自的恢复逻辑。
+ * PlaybackController 通过核心方法委托状态机行为；
+ * 查询属性/方法供页面层做分支判断。
  */
-export interface ExecutablePlaybackStrategy extends PlaybackStrategy {
-  /**
-   * 处理 waiting 事件
-   * m3u8: 延迟 1s → probe → play → 确认
-   * mp4: 直接 buffering，等 timeupdate 恢复
-   */
-  handleWaiting(ctx: StrategyContext): Promise<WaitingResult>
+export interface PlaybackStrategy {
+  /** 策略标识 */
+  kind: PlaybackStrategyKind
+  /** 流格式 */
+  streamFormat: StreamFormat
 
-  /**
-   * 处理 error 事件
-   * @param error - 错误对象
-   */
-  handleError(ctx: StrategyContext, error: { code?: string | number; message?: string; errMsg?: string }): StrategyErrorResult
+  // --- 核心方法（PlaybackController 状态机使用） ---
 
-  /**
-   * 判断信号是否能恢复播放
-   * m3u8: play 信号直接恢复
-   * mp4: timeupdate 连续 3 次恢复
-   */
+  /** 信号能否恢复播放 */
   canRecoverFromSignal(signal: PlaybackSignalType, extra?: { streak?: number }): boolean
 
-  /**
-   * 执行自动重试
-   * m3u8: 指数退避 reload
-   * mp4: seek + play
-   */
+  /** 处理 waiting 事件 */
+  handleWaiting(ctx: StrategyContext): Promise<WaitingResult>
+
+  /** 处理 error 事件 */
+  handleError(ctx: StrategyContext, error: { code?: string | number; message?: string; errMsg?: string }): StrategyErrorResult
+
+  /** 执行自动重试 */
   executeAutoRetry(ctx: StrategyContext): Promise<AutoRetryResult>
 
-  /**
-   * 手动重试（用户点击重试按钮）
-   */
+  /** 手动重试 */
   executeManualRetry(ctx: StrategyContext): Promise<AutoRetryResult>
+
+  // --- 查询属性（只读配置，页面层分支判断） ---
+
+  /** 是否为直播类播放（m3u8/FLV = true, mp4 回放 = false） */
+  readonly isLiveLike: boolean
+
+  /** 自动重试是否优先 reload（FLV/m3u8 = true, mp4 = false） */
+  readonly preferReloadRetry: boolean
+
+  /** 是否支持推流轮询等待（直播流可能尚未就绪） */
+  readonly supportsPendingPolling: boolean
+
+  /** waiting 是否作为核心风险信号（m3u8/FLV = true, mp4 = false） */
+  readonly usesWaitingAsCoreRiskSignal: boolean
+
+  /** timeupdate 是否作为主要播放证据（mp4 = true, m3u8/FLV = false） */
+  readonly usesTimeupdateAsPrimaryEvidence: boolean
+
+  // --- 查询方法（决策辅助） ---
+
+  /** 解析播放信号的决策 */
+  getSignalDecision(signal: PlaybackSignalType): PlaybackSignalDecision
+
+  /** 解析自动恢复动作 */
+  resolveAutoRecoveryAction(ctx: { platform: string; retryMode: PlaybackRetryMode }): PlaybackRecoveryAction
+
+  /** 解析手动刷新动作 */
+  resolveManualRefreshAction(ctx: { platform: string }): PlaybackRecoveryAction
+
+  /** 初始化失败时是否进入推流轮询等待 */
+  shouldEnterPendingPollingOnInitFailure(ctx: { errorMessage: string; isStreamStartPhase: boolean }): boolean
+
+  /** currentTime 推进是否视为视频播放进度（mp4 = true, m3u8/FLV = false） */
+  shouldTreatCurrentTimeAdvanceAsVideoProgress(ctx: { isRealDevice: boolean; currentTime: number; lastCurrentTime: number }): boolean
+
+  /** 是否根据 progress 事件同步 HealthMonitor 状态 */
+  shouldSyncHealthMonitorFromProgress(ctx: { isRealDevice: boolean; hasBufferedData: boolean }): boolean
+
+  /** progress 事件是否可作为可播放信号 */
+  shouldAcceptProgressAsPlayableSignal(ctx: { isRealDevice: boolean; hasBufferedData: boolean }): boolean
+
+  /** progress 事件是否应视为活跃播放信号 */
+  shouldTreatProgressAsActiveSignal(ctx: { isRealDevice: boolean; hasBufferedData: boolean }): boolean
 }
+
+// ============================================
+// 工厂选项
+// ============================================
+
+export interface CreatePlaybackStrategyOptions {
+  platform: string
+  playType: number
+  hasLivePlayback: number
+  mediaSrc: string
+}
+
+// ============================================
+// 向后兼容类型别名
+// ============================================
+
+/** @deprecated 使用 PlaybackStrategy */
+export type ExecutablePlaybackStrategy = PlaybackStrategy

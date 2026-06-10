@@ -59,7 +59,7 @@
         :show-refresh-button="showPlayerRefreshButton"
         :is-actually-playing="isActuallyPlaying"
         :has-video-frame="hasVideoFrame"
-        :has-playback-history="hasConfirmedPlaybackOnce"
+        :has-playback-history="hasPlayerOverlayPlaybackHistory"
         @refresh="handleRefreshPlayer" />
 
       <!-- 状态视图覆盖层（结束/未开始/无权限等） -->
@@ -96,8 +96,8 @@
       -->
       <AnnouncementWidget :show-online-badge="shouldShowVirtualNumber && !isNotStarted" :online-count="virtualUserCount" />
 
-      <!-- 直播线路切换（仅直播模式 + 多线路时显示） — 暂时隐藏 -->
-      <!-- <StreamLineSwitch /> -->
+      <!-- 直播线路切换（仅直播模式 + 多线路时显示） -->
+      <StreamLineSwitch />
 
       <!-- 未开始状态下隐藏所有底部交互区域（评论、购物车、积分等），仅显示倒计时 -->
       <view v-if="!isNotStarted" class="content-wrapper" :class="{ 'content-wrapper--course': isCourseRoomStyle }">
@@ -205,8 +205,7 @@ import AnnouncementWidget from '@/subPackages/JTLive/components/player/Announcem
 import BasePlayer from '@/subPackages/JTLive/components/player/BasePlayer.vue'
 import Mp4PlaybackPlayer from '@/subPackages/JTLive/components/player/Mp4PlaybackPlayer.vue'
 import PlayerErrorOverlay from '@/subPackages/JTLive/components/player/PlayerErrorOverlay.vue'
-// [隐藏] 多线路切换功能 — 恢复时取消注释
-// import StreamLineSwitch from '@/subPackages/JTLive/components/player/StreamLineSwitch/index.vue'
+import StreamLineSwitch from '@/subPackages/JTLive/components/player/StreamLineSwitch/index.vue'
 import JPopupNotice from '@/subPackages/JTLive/components/popup/JPopupNotice/index.vue'
 import { JPopupNoticeTypeEnum } from '@/subPackages/JTLive/components/popup/JPopupNotice/type'
 import DescPopup from '@/subPackages/JTLive/components/room/DescPopup/index.vue'
@@ -253,6 +252,7 @@ const {
   // ✅ v2.0.0 新增：播放状态感知
   isActuallyPlaying,
   hasVideoFrame,
+  hasPlayerOverlayPlaybackHistory,
   hasConfirmedPlaybackOnce,
   handlePlay: onPlayerPlay,
   handlePause: onPlayerPause,
@@ -340,14 +340,13 @@ const {
 const isCourseRoomStyle = computed(() => liveRoomConfigReactive.roomStyle === RoomStyleEnum.course)
 const roomStyleClass = computed(() => (isCourseRoomStyle.value ? 'course' : 'stream'))
 const isVideoPlayer = computed(() => resolvedPlayerType.value === PlayerType.VIDEO)
-// ✅ 真直播模式强制自动播放，录播/回放模式依赖后端配置（isLiveMode 来自 pageContext）
+// ✅ 真直播模式强制自动播放，录播/回放模式后端未明确关闭时默认自动播放
 const playerAutoplay = computed(() => {
-  // 真直播模式强制自动播放
   if (isLiveMode.value) {
     return true
   }
-  // 录播/回放模式依赖后端配置
-  return isVideoPlayer.value ? liveRoomConfigReactive.autoPlay === 1 : true
+  // 非真直播模式：autoPlay 未配置(undefined)或为 1 时自动播放，仅明确设为 0 时关闭
+  return isVideoPlayer.value ? liveRoomConfigReactive.autoPlay !== 0 : true
 })
 const playerShowProgress = computed(() => {
   return isVideoPlayer.value && liveRoomConfigReactive.displayProgress === 1

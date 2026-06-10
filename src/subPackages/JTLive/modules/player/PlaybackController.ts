@@ -1,112 +1,110 @@
 /**
  * @module modules/player/PlaybackController
- * @description 统一播放状态编排器（v3.0.0）
- * @author JTLive Team
- * @date 2026-04-27
- * @version 3.0.0
+ * @description 统一播放状态编排器（v4.0.0）
+ * @date 2026-05-24
  *
- * @description
  * 替代 PlayerHealthMonitor + M3u8LiveRuntimeState + M3u8ActiveProbeRecovery + PlaybackResumeChecker。
  *
- * 核心设计：
- * - 不维护独立状态，所有状态写回 store.playState
- * - 策略模式决定行为差异（m3u8 vs mp4）
- * - sourceProbe 作为恢复前验证
- * - 参考 M3u8PlayerDemo 的简洁状态机：idle → loading → playing ⇄ buffering → retrying → failed
+ * 设计原则：
+ * - 所有状态写回 store.playState，不维护独立状态
+ * - 策略模式决定 m3u8/FLV/mp4 行为差异
+ * - 简洁状态机：idle → loading → playing ⇄ buffering → retrying → error
+ * - canResume() 合并 PlaybackResumeChecker 的核心检查逻辑
  *
- * 状态机驱动规则：
- * - play 信号 → playing（m3u8 黄金信号）
- * - waiting/pause 信号 → 策略 handleWaiting 决定
- * - error → 策略 handleError 决定
- * - 重试耗尽 → failed
- * - 手动重试 → loading
+ * 实际职责范围（v4.0.0）：
+ * - onPlaySignal：播放信号恢复（play/timeupdate/canplay）
+ * - onWaiting：卡顿检测 → 策略恢复 → 确认定时器 → 自动重试
+ * - canResume：业务恢复检查（观看计时、奖励倒计时）
+ * - 错误/ended/pause/手动重试由页面层 useLiveRoomPage 直接编排，不经过本 Controller
  */
 
-import type { ExecutablePlaybackStrategy, StrategyContext } from './strategies/types'
-import type { PlayerError } from './types'
+import type { PlaybackStrategy, StrategyContext } from './strategies/types'
 import { usePlayerStore } from './store'
 import { PlayerStatus } from './types'
 import { probeSource } from './services/sourceProbe'
 import {
   MAX_AUTO_RETRY,
   STALL_CONFIRM_MS,
+  FLV_LOADING_CONFIRM_MS,
 } from './playerConstants'
-import { globalTimerRegistry, TimerNamespace } from '../../core/utils/timers/registry'
+import { PlaybackStrategyKindValues } from './strategies/types'
+import { globalTimerRegistry, TimerNamespace, type TimerId } from '../../core/utils/timers/registry'
+import { reportPlayerFatal, reportPlayerStall } from './liveMonitor'
 
 // ============================================
 // 回调接口
 // ============================================
 
 export interface PlaybackControllerCallbacks {
-  /** 显示致命错误弹层 */
   onShowErrorOverlay: (message: string) => void
-  /** 隐藏致命错误弹层 */
   onHideErrorOverlay: () => void
-  /** 显示恢复中提示 */
   onShowRecovery: () => void
-  /** 隐藏恢复中提示 */
   onHideRecovery: () => void
-  /** 执行 play() */
   onPlayVideo: () => Promise<void>
-  /** 重建播放器（reload src） */
   onReloadVideo: (src: string) => Promise<void>
-  /** 停止播放器 */
   onStopVideo: () => void
-  /** 播放恢复到正常时通知业务层 */
   onPlaybackRecovered: () => void
-  /** 播放失败时通知业务层 */
   onPlaybackFailed: (message: string) => void
+  /** 返回经过 FLV→M3U8 归一化后的实际播放地址 */
+  resolvePlaybackUrl?: () => string
 }
 
 // ============================================
-// PlaybackController 类
+// 恢复检查结果
+// ============================================
+
+export interface ResumeCheckResult {
+  canResume: boolean
+  reason: string
+}
+
+// ============================================
+// PlaybackController
 // ============================================
 
 export class PlaybackController {
-  private strategy: ExecutablePlaybackStrategy
+  private strategy: PlaybackStrategy
   private callbacks: PlaybackControllerCallbacks
-  /** 会话 ID，用于废弃过期异步回调 */
   private sessionId = 0
   private isDestroyed = false
-  /** timeupdate 连续计数（mp4 用） */
+  private recoveryConfirmTimerId: TimerId | null = null
+  private activeRetryStartedAt = 0
+
+  // mp4 timeupdate 连续计数
   private timeupdateStreak = 0
   private lastTimeupdateAt = 0
 
-  constructor(
-    strategy: ExecutablePlaybackStrategy,
-    callbacks: PlaybackControllerCallbacks,
-  ) {
+  // 卡顿计数（每次 waiting 递增，恢复时清零）
+  private stallCount = 0
+
+  // waiting 去抖：短时间内连续 waiting 不重复触发恢复编排
+  private lastWaitingAt = 0
+  private static readonly WAITING_DEBOUNCE_MS = 2000
+
+  // 错误覆盖层可见性
+  private _errorOverlayVisible = false
+
+  constructor(strategy: PlaybackStrategy, callbacks: PlaybackControllerCallbacks) {
     this.strategy = strategy
     this.callbacks = callbacks
   }
 
   // ============================================
-  // 公共 API：事件入口
+  // 事件入口
   // ============================================
 
-  /**
-   * 播放信号入口
-   *
-   * 处理 play/timeupdate/canplay/loadedmetadata 信号。
-   * 策略决定哪些信号可以恢复播放。
-   */
+  /** 播放信号：play / timeupdate / canplay / loadedmetadata */
   onPlaySignal(signal: 'play' | 'timeupdate' | 'canplay' | 'loadedmetadata'): void {
     if (this.isDestroyed) return
     const store = usePlayerStore()
 
-    // m3u8 策略：play 信号是黄金恢复信号
+    // 直接判定（m3u8/FLV: play 即恢复）
     if (this.strategy.canRecoverFromSignal(signal)) {
-      if (store.playState !== PlayerStatus.PLAYING) {
-        store.transitionTo(PlayerStatus.PLAYING, `signal:${signal}`)
-        store.resetRetryCount()
-        this.callbacks.onHideRecovery()
-        this.callbacks.onHideErrorOverlay()
-        this.callbacks.onPlaybackRecovered()
-      }
+      this.recoverToPlaying(`signal:${signal}`)
       return
     }
 
-    // mp4 策略：timeupdate 连续信号恢复
+    // mp4 timeupdate 连续信号判定
     if (signal === 'timeupdate') {
       const now = Date.now()
       this.timeupdateStreak = now - this.lastTimeupdateAt <= 1500
@@ -115,170 +113,161 @@ export class PlaybackController {
       this.lastTimeupdateAt = now
 
       if (this.strategy.canRecoverFromSignal(signal, { streak: this.timeupdateStreak })) {
-        if (store.playState !== PlayerStatus.PLAYING) {
-          store.transitionTo(PlayerStatus.PLAYING, `timeupdate-streak:${this.timeupdateStreak}`)
-          store.resetRetryCount()
-          this.callbacks.onHideRecovery()
-          this.callbacks.onHideErrorOverlay()
-          this.callbacks.onPlaybackRecovered()
-        }
+        this.recoverToPlaying(`timeupdate-streak:${this.timeupdateStreak}`)
       }
     }
   }
 
-  /**
-   * waiting 事件入口
-   *
-   * m3u8：延迟 1s → probe → play → 确认
-   * mp4：直接 buffering
-   */
+  /** waiting 事件 */
   onWaiting(): void {
     if (this.isDestroyed) return
     const store = usePlayerStore()
 
-    // playing 状态下才响应 waiting
-    if (store.playState !== PlayerStatus.PLAYING) return
+    // 允许 PLAYING 和 BUFFERING 两种状态：
+    // 页面层 useLiveRoomUI.handleWaiting() 会先将状态设为 BUFFERING，
+    // 然后才调用本方法。若仅允许 PLAYING，恢复逻辑永远不会执行。
+    if (store.playState !== PlayerStatus.PLAYING && store.playState !== PlayerStatus.BUFFERING) return
+
+    // 去抖：m3u8 分片加载期间 waiting 频繁触发，短时间内不重复执行恢复编排
+    const now = Date.now()
+    if (now - this.lastWaitingAt < PlaybackController.WAITING_DEBOUNCE_MS) return
+    this.lastWaitingAt = now
 
     const sid = ++this.sessionId
-    const ctx = this.createContext()
-
-    // 先标记 buffering
+    this.stallCount++
     store.transitionTo(PlayerStatus.BUFFERING, 'waiting')
 
-    // 策略处理
-    this.strategy.handleWaiting(ctx).then((result) => {
+    try {
+      reportPlayerStall({
+        stallCount: this.stallCount,
+        playState: store.playState,
+        playerKind: store.playerType,
+        streamFormat: this.strategy.streamFormat,
+        strategyKind: this.strategy.kind,
+        retryCount: store.retryCount,
+        maxRetry: MAX_AUTO_RETRY,
+      })
+    }
+    catch (_e) { /* 上报失败不影响主流程 */ }
+
+    // 根据策略类型选择恢复确认超时
+    const confirmTimeout = this.strategy.kind === PlaybackStrategyKindValues.MP_LIVE_FLV
+      ? FLV_LOADING_CONFIRM_MS
+      : STALL_CONFIRM_MS
+
+    this.strategy.handleWaiting(this.createContext()).then((result) => {
       if (sid !== this.sessionId || this.isDestroyed) return
 
       if (result.nextState === 'playing') {
-        // 自动恢复
-        store.transitionTo(PlayerStatus.PLAYING, 'auto-recovered')
-        this.callbacks.onHideRecovery()
+        this.recoverToPlaying(`auto-recovered:${result.reason}`)
       } else if (result.nextState === 'retrying') {
-        // 需要重试
         this.startAutoRetry(result.reason)
       } else if (result.shouldObserve) {
-        // 等待恢复确认（m3u8 probe 后等待 play 信号）
-        this.scheduleRecoveryConfirm()
+        this.scheduleRecoveryConfirm(confirmTimeout)
       }
     }).catch((err) => {
       console.error('[PlaybackController] handleWaiting error:', err)
     })
   }
 
-  /**
-   * pause 事件入口（非用户主动暂停时）
-   *
-   * m3u8 真直播下，意外 pause 视为 buffering
-   */
-  onPause(isUserInitiated: boolean): void {
-    if (this.isDestroyed) return
-    const store = usePlayerStore()
-
-    if (isUserInitiated) return
-    if (store.playState === PlayerStatus.PLAYING) {
-      store.transitionTo(PlayerStatus.BUFFERING, 'unexpected-pause')
-    }
-  }
-
-  /**
-   * ended 事件入口
-   *
-   * 直播流 ended = 推流断开，进入重试
-   */
-  onEnded(): void {
-    if (this.isDestroyed) return
-    this.startAutoRetry('推流已断开')
-  }
-
-  /**
-   * error 事件入口
-   */
-  onError(error: PlayerError): void {
-    if (this.isDestroyed) return
-    const store = usePlayerStore()
-    const ctx = this.createContext()
-
-    const result = this.strategy.handleError(ctx, error)
-
-    console.log(`[PlaybackController] error classified: ${result.level}, next: ${result.nextState}, reason: ${result.reason}`)
-
-    if (result.level === 'ignore') {
-      // 忽略，不改变状态
-      return
-    }
-
-    if (result.level === 'fatal') {
-      store.transitionTo(PlayerStatus.ERROR, result.reason)
-      store.setError(error)
-      this.callbacks.onShowErrorOverlay(result.userMessage || '播放失败')
-      this.callbacks.onPlaybackFailed(result.userMessage || '播放失败')
-      return
-    }
-
-    // retry
-    this.startAutoRetry(result.reason)
-  }
-
   // ============================================
   // 自动重试
   // ============================================
 
-  /**
-   * 启动自动重试流程
-   */
   private startAutoRetry(reason: string): void {
     const store = usePlayerStore()
-    const sid = ++this.sessionId
+    ++this.sessionId
+    this.clearRecoveryConfirmTimer()
+    if (store.playState !== PlayerStatus.RETRYING) {
+      this.activeRetryStartedAt = Date.now()
+    }
+
+    console.warn('[PlaybackController] start auto retry:', {
+      reason,
+      retryCount: store.retryCount,
+      maxRetry: MAX_AUTO_RETRY,
+      strategy: this.strategy.kind,
+      playState: store.playState,
+    })
 
     store.transitionTo(PlayerStatus.RETRYING, reason)
-    store.incrementRetryCount()
     this.callbacks.onShowRecovery()
 
-    const ctx = this.createContext()
+    this.runRetryLoop()
+  }
 
-    this.strategy.executeAutoRetry(ctx).then((result) => {
+  /** 执行自动重试循环（递增计数 + 调用策略 + 处理结果） */
+  private runRetryLoop(): void {
+    const store = usePlayerStore()
+    const sid = this.sessionId
+
+    if (store.retryCount >= MAX_AUTO_RETRY) {
+      this.enterFatal(`自动重试已达上限 (${MAX_AUTO_RETRY})`)
+      return
+    }
+
+    store.incrementRetryCount()
+    const attempt = store.retryCount
+
+    console.warn('[PlaybackController] execute auto retry:', {
+      attempt,
+      maxRetry: MAX_AUTO_RETRY,
+      strategy: this.strategy.kind,
+      playState: store.playState,
+    })
+
+    this.strategy.executeAutoRetry(this.createContext()).then((result) => {
       if (sid !== this.sessionId || this.isDestroyed) return
 
+      console.warn('[PlaybackController] auto retry result:', result)
+
       if (!result.retried) {
-        // 重试耗尽
-        store.transitionTo(PlayerStatus.ERROR, `重试耗尽: ${result.reason}`)
-        this.callbacks.onShowErrorOverlay('播放失败，请点击重试')
-        this.callbacks.onPlaybackFailed('播放失败，请点击重试')
+        if (result.retryable && store.retryCount < MAX_AUTO_RETRY) {
+          this.continueAutoRetry(result.reason)
+          return
+        }
+        this.enterFatal(`重试耗尽: ${result.reason}`)
         return
       }
 
-      console.log(`[PlaybackController] 重试已执行: ${result.reason}`)
-      // 等待 play 信号恢复（onPlaySignal 会处理）
+      const confirmTimeout = this.strategy.kind === PlaybackStrategyKindValues.MP_LIVE_FLV
+        ? FLV_LOADING_CONFIRM_MS
+        : STALL_CONFIRM_MS
+      this.scheduleRecoveryConfirm(confirmTimeout)
     }).catch((err) => {
       console.error('[PlaybackController] executeAutoRetry error:', err)
-      if (sid === this.sessionId) {
-        store.transitionTo(PlayerStatus.ERROR, `重试异常: ${err}`)
-        this.callbacks.onPlaybackFailed('播放失败')
+      if (sid !== this.sessionId || this.isDestroyed) return
+      if (store.retryCount < MAX_AUTO_RETRY) {
+        this.continueAutoRetry(`重试异常: ${err}`)
+        return
       }
+      this.enterFatal(`重试异常: ${err}`)
     })
   }
 
-  /**
-   * 手动重试（用户点击重试按钮）
-   */
-  manualRetry(): void {
+  private continueAutoRetry(reason: string): void {
     if (this.isDestroyed) return
     const store = usePlayerStore()
+    if (store.retryCount >= MAX_AUTO_RETRY) {
+      this.enterFatal(`自动重试已耗尽: ${reason}`)
+      return
+    }
 
-    ++this.sessionId
-    store.resetRetryCount()
-    this.callbacks.onHideErrorOverlay()
-    store.transitionTo(PlayerStatus.LOADING, 'manual-retry')
+    if (store.playState !== PlayerStatus.RETRYING) {
+      this.activeRetryStartedAt = Date.now()
+      store.transitionTo(PlayerStatus.RETRYING, reason)
+      this.callbacks.onShowRecovery()
+    }
 
-    const ctx = this.createContext()
-
-    this.strategy.executeManualRetry(ctx).then((result) => {
-      if (this.isDestroyed) return
-      console.log(`[PlaybackController] 手动重试: ${result.reason}`)
-      // 等待 play 信号
-    }).catch((err) => {
-      console.error('[PlaybackController] manualRetry error:', err)
+    console.warn('[PlaybackController] continue auto retry:', {
+      reason,
+      nextAttempt: store.retryCount + 1,
+      maxRetry: MAX_AUTO_RETRY,
+      strategy: this.strategy.kind,
+      playState: store.playState,
     })
+
+    this.runRetryLoop()
   }
 
   // ============================================
@@ -286,50 +275,159 @@ export class PlaybackController {
   // ============================================
 
   /**
-   * m3u8 probe 成功后 play，等待 play 信号确认恢复
-   * 如果超时未收到 play 信号，判定卡死，进入重试
+   * m3u8 probe 后等待 play 信号 / FLV 2007 后等待 2004/2008
+   * 超时未恢复则判定卡死，进入重试
    */
-  private scheduleRecoveryConfirm(): void {
+  private scheduleRecoveryConfirm(timeoutMs: number): void {
+    this.clearRecoveryConfirmTimer()
     const sid = this.sessionId
     const store = usePlayerStore()
 
-    globalTimerRegistry.setTimeout(
+    this.recoveryConfirmTimerId = globalTimerRegistry.setTimeout(
       TimerNamespace.PLAYER,
       () => {
+        this.recoveryConfirmTimerId = null
         if (sid !== this.sessionId || this.isDestroyed) return
         if (store.playState !== PlayerStatus.PLAYING) {
-          console.warn('[PlaybackController] 恢复确认超时，播放器卡死')
-          this.startAutoRetry('播放器无响应')
+          console.warn('[PlaybackController] recovery confirm timeout:', {
+            timeoutMs,
+            playState: store.playState,
+            retryCount: store.retryCount,
+            maxRetry: MAX_AUTO_RETRY,
+          })
+          if (store.retryCount >= MAX_AUTO_RETRY) {
+            this.enterFatal('恢复确认超时，自动重试已耗尽')
+            return
+          }
+          this.continueAutoRetry('恢复确认超时，播放器无响应')
+        } else {
+          this.recoverToPlaying('recovery-confirmed-playing')
         }
       },
-      STALL_CONFIRM_MS,
+      timeoutMs,
     )
+  }
+
+  private clearRecoveryConfirmTimer(): void {
+    if (this.recoveryConfirmTimerId !== null) {
+      globalTimerRegistry.clearTimeout(this.recoveryConfirmTimerId)
+      this.recoveryConfirmTimerId = null
+    }
+  }
+
+  // ============================================
+  // 恢复检查（合并 PlaybackResumeChecker 核心逻辑）
+  // ============================================
+
+  /**
+   * 检查当前是否可以恢复业务计时（观看时长、红包倒计时等）
+   *
+   * 替代 PlaybackResumeChecker.check() 的核心判定：
+   * 1. error/retrying → 不可恢复
+   * 2. playing/buffering → 可恢复
+   * 3. loading → page-show 场景可恢复，其他不可
+   */
+  canResume(scene: string): ResumeCheckResult {
+    const store = usePlayerStore()
+    const state = store.playState
+
+    if (state === PlayerStatus.ERROR) {
+      return { canResume: false, reason: 'player-error' }
+    }
+    if (state === PlayerStatus.RETRYING) {
+      return { canResume: false, reason: 'player-retrying' }
+    }
+    if (state === PlayerStatus.PLAYING) {
+      return { canResume: true, reason: 'ok' }
+    }
+    if (state === PlayerStatus.BUFFERING) {
+      if (this.strategy.kind === PlaybackStrategyKindValues.MP_LIVE_FLV) {
+        return { canResume: false, reason: 'flv-buffering-awaiting-recovery-signal' }
+      }
+      return { canResume: true, reason: 'ok' }
+    }
+    if (state === PlayerStatus.LOADING) {
+      // page-show / force-activation 允许在 loading 状态恢复
+      if (scene === 'page-show' || scene === 'force-activation') {
+        return { canResume: true, reason: 'loading-allowed' }
+      }
+      return { canResume: false, reason: 'player-loading' }
+    }
+
+    return { canResume: false, reason: `unknown-state:${state}` }
+  }
+
+  // ============================================
+  // 页面层错误入口（替代 healthMonitor.onError）
+  // ============================================
+
+  /** 进入重试状态并启动自动重试循环 */
+  enterRetry(reason: string): void {
+    if (this.isDestroyed) return
+    ++this.sessionId
+    this.clearRecoveryConfirmTimer()
+    const store = usePlayerStore()
+    store.transitionTo(PlayerStatus.RETRYING, reason)
+    this.activeRetryStartedAt = Date.now()
+    this._errorOverlayVisible = false
+    this.callbacks.onHideErrorOverlay()
+    this.callbacks.onShowRecovery()
+
+    this.runRetryLoop()
+  }
+
+  /** 进入致命错误状态（递增 sessionId 防竞态） */
+  enterFatal(reason: string, message?: string): void {
+    if (this.isDestroyed) return
+    ++this.sessionId
+    this.clearRecoveryConfirmTimer()
+    const store = usePlayerStore()
+    store.transitionTo(PlayerStatus.ERROR, reason)
+    this.activeRetryStartedAt = 0
+    this._errorOverlayVisible = true
+    const msg = message || '播放失败，请点击重试'
+    this.callbacks.onShowErrorOverlay(msg)
+    this.callbacks.onPlaybackFailed(msg)
+
+    try {
+      reportPlayerFatal(reason, { attempt: store.retryCount, maxAttempts: MAX_AUTO_RETRY })
+    }
+    catch (_e) { /* 上报失败不影响主流程 */ }
+  }
+
+  /** 通知恢复成功（替代 healthMonitor.onSessionConfirmed） */
+  confirmRecovery(): void {
+    if (this.isDestroyed) return
+    const store = usePlayerStore()
+    if (store.playState !== PlayerStatus.PLAYING) {
+      store.transitionTo(PlayerStatus.PLAYING, 'confirmed-recovery')
+    }
+    this.reset()
   }
 
   // ============================================
   // 状态查询
   // ============================================
 
-  /** 当前是否正在重试 */
   get isRetrying(): boolean {
-    const store = usePlayerStore()
-    return store.playState === PlayerStatus.RETRYING
+    return usePlayerStore().playState === PlayerStatus.RETRYING
   }
 
-  /** 当前是否已失败 */
   get isFailed(): boolean {
-    const store = usePlayerStore()
-    return store.playState === PlayerStatus.ERROR
+    return usePlayerStore().playState === PlayerStatus.ERROR
   }
 
-  /** 当前是否正常播放（playing / buffering） */
   get isPlaybackNormal(): boolean {
-    const store = usePlayerStore()
-    return store.playState === PlayerStatus.PLAYING
-      || store.playState === PlayerStatus.BUFFERING
+    const state = usePlayerStore().playState
+    return state === PlayerStatus.PLAYING || state === PlayerStatus.BUFFERING
   }
 
-  /** 获取重试快照（向后兼容） */
+  /** 错误覆盖层是否可见（替代 healthMonitor.isErrorOverlayVisible） */
+  get errorOverlayVisible(): boolean {
+    return this._errorOverlayVisible
+  }
+
+  /** 获取静默重试快照（向后兼容事件发射） */
   getSilentRetrySnapshot() {
     const store = usePlayerStore()
     return {
@@ -338,23 +436,54 @@ export class PlaybackController {
         : 'recovering' as const,
       attempt: store.retryCount,
       maxAttempts: MAX_AUTO_RETRY,
-      startedAt: store.lastStateTransitionAt,
-      elapsedMs: Date.now() - store.lastStateTransitionAt,
+      startedAt: this.activeRetryStartedAt || store.lastStateTransitionAt,
+      elapsedMs: Date.now() - (this.activeRetryStartedAt || store.lastStateTransitionAt),
     }
   }
 
   // ============================================
-  // 工具方法
+  // 内部方法
   // ============================================
+
+  private recoverToPlaying(reason: string): void {
+    const store = usePlayerStore()
+    const shouldFinalizeRecovery =
+      store.retryCount > 0 ||
+      this._errorOverlayVisible ||
+      this.recoveryConfirmTimerId !== null ||
+      store.playState !== PlayerStatus.PLAYING
+
+    if (!shouldFinalizeRecovery) return
+
+    console.log('[PlaybackController] recovered to playing:', {
+      reason,
+      retryCount: store.retryCount,
+      strategy: this.strategy.kind,
+      playState: store.playState,
+    })
+
+    if (store.playState !== PlayerStatus.PLAYING) {
+      store.transitionTo(PlayerStatus.PLAYING, reason)
+    }
+
+    store.resetRetryCount()
+    this.clearRecoveryConfirmTimer()
+    this._errorOverlayVisible = false
+    this.callbacks.onHideRecovery()
+    this.callbacks.onHideErrorOverlay()
+    this.callbacks.onPlaybackRecovered()
+    this.stallCount = 0
+    this.activeRetryStartedAt = 0
+  }
 
   private createContext(): StrategyContext {
     const store = usePlayerStore()
     return {
-      src: store.playbackUrl,
+      src: this.callbacks.resolvePlaybackUrl?.() || store.playbackUrl,
       playState: store.playState,
+      getPlayState: () => usePlayerStore().playState,
       retryCount: store.retryCount,
       maxRetry: MAX_AUTO_RETRY,
-      isRealDevice: true,
       probeSource: (url: string) => probeSource({ url }),
       playVideo: () => this.callbacks.onPlayVideo(),
       reloadVideo: (src: string) => this.callbacks.onReloadVideo(src),
@@ -366,22 +495,40 @@ export class PlaybackController {
   // 生命周期
   // ============================================
 
-  /** 重置所有状态 */
   reset(): void {
     ++this.sessionId
+    this.clearRecoveryConfirmTimer()
     this.timeupdateStreak = 0
     this.lastTimeupdateAt = 0
-    const store = usePlayerStore()
-    store.resetRetryCount()
+    this.stallCount = 0
+    this.lastWaitingAt = 0
+    this._errorOverlayVisible = false
+    this.activeRetryStartedAt = 0
+    usePlayerStore().resetRetryCount()
     this.callbacks.onHideRecovery()
     this.callbacks.onHideErrorOverlay()
   }
 
-  /** 销毁 */
+  /** 更换策略（切换播放源时） */
+  setStrategy(strategy: PlaybackStrategy): void {
+    this.strategy = strategy
+    ++this.sessionId
+    this.clearRecoveryConfirmTimer()
+    this.timeupdateStreak = 0
+    this.lastTimeupdateAt = 0
+    this.lastWaitingAt = 0
+    this._errorOverlayVisible = false
+    this.activeRetryStartedAt = 0
+  }
+
   destroy(): void {
     this.isDestroyed = true
     ++this.sessionId
+    this.clearRecoveryConfirmTimer()
     this.timeupdateStreak = 0
     this.lastTimeupdateAt = 0
+    this.stallCount = 0
+    this.lastWaitingAt = 0
+    this._errorOverlayVisible = false
   }
 }

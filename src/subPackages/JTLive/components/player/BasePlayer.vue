@@ -63,8 +63,9 @@
 import type { PlayerError } from '@/subPackages/JTLive/core/types/player'
 import { PlayerType } from '@/subPackages/JTLive/core/constants/player'
 import { useLiveRoomPageContext } from '@/subPackages/JTLive/pages/index/hooks/useLiveRoomPageContext'
-import { createMiniProgramCustomContext } from '@/subPackages/JTLive/components/player/utils/createMiniProgramCustomContext'
 import { normalizePlaybackSrc } from '@/subPackages/JTLive/modules/player/utils/resolvePlayerType'
+import { PlayerConfig } from '@/subPackages/JTLive/hooks/config'
+import { createMiniProgramCustomContext } from '@/subPackages/JTLive/components/player/utils/createMiniProgramCustomContext'
 import {
   computed,
   getCurrentInstance,
@@ -203,7 +204,7 @@ function isMp4PlaybackSrc(src: string) {
   return /\.mp4(?=([?#]|$))/i.test(src)
 }
 
-const playbackSrc = computed(() => normalizePlaybackSrc(props.src))
+const playbackSrc = computed(() => normalizePlaybackSrc(props.src, PlayerConfig.FORCE_CONVERT_FLV_TO_M3U8))
 
 const resolvedPlayerType = computed(() => {
   // 小程序直播 m3u8 走 video 承载
@@ -924,9 +925,10 @@ function loadFlvScript() {
  * @description
  * live-player 通过 @statechange 事件报告状态变化
  * 需要将特定状态码转换为标准事件：
- * - 2007 (PLAY) → play 事件
+ * - 2003 (FIRST_FRAME) → play 事件
+ * - 2004 (PLAY) → play 事件
  * - 2006 (PAUSE) → pause 事件
- * - 2004 (ENDED) → ended 事件
+ * - 2007 (LOADING) → waiting 事件
  * - 严重错误码 → error 事件
  *
  * @param e 状态变化事件
@@ -939,7 +941,8 @@ function handleStateChange(e: any) {
 
   // ✅ 播放状态码映射（v1.1.0 新增）
   switch (code) {
-    case 2007: // PLAY - 播放开始
+    case 2003: // FIRST_FRAME - 视频首帧渲染
+    case 2004: // PLAY - 视频播放开始
       emit('play')
       // ✅ 修复：live-player 没有时间更新机制，通过播放状态更新活跃时间
       // 这样 waitForPlayback 验证器可以正确判断播放状态
@@ -950,17 +953,7 @@ function handleStateChange(e: any) {
       emit('pause')
       return
 
-    case 2004: // ENDED - 播放结束
-      emit('ended')
-      return
-
     case 2001: // CONNECTING - 连接服务器
-      return
-
-    case 2003: // BUFFERING - 缓冲中
-      // ✅ 修复：桥接 waiting 事件，统一缓冲状态处理
-      // 这样 RoomPlayer 和其他组件可以统一处理缓冲状态（如显示加载动画）
-      emit('waiting', { code: 2003, message: '缓冲中', detail: e.detail })
       return
 
     case 2008: // 恢复播放
@@ -968,6 +961,10 @@ function handleStateChange(e: any) {
       // 否则 useLiveRoomBoot 的 watch(player.isPlaying) 不会触发恢复逻辑（如 watchDurationManager.resume）
       emit('play')
       emit('timeupdate', { currentTime: 0, duration: 0 })
+      return
+
+    case 2007: // LOADING - 视频播放 Loading
+      emit('waiting', { code: 2007, message: '加载中', detail: e.detail })
       return
   }
 

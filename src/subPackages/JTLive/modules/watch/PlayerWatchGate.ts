@@ -105,6 +105,8 @@ export type ResumeCheckCode =
   | 'player-not-playing'
   | 'player-retrying'
   | 'player-error'
+  | 'player-loading'
+  | 'loading-allowed'
   | 'playback-not-stable'
   | 'playback-not-confirmed'
   | 'signal-expired'

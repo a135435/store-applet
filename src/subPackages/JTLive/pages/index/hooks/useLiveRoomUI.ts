@@ -317,12 +317,13 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
    * - 其他错误显示"直播正在调整中，请稍后"
    */
   function getPlayerErrorDisplayMessage(status: CourseStatusEnum): string {
+    const isLive = liveCourseDetailReactive.playType === 1
     // 课程未开始（后端返回或前端判断）
     if (status === CourseStatusEnum.courseNotStreaming || status === CourseStatusEnum.FECountDown) {
-      return '直播未开始'
+      return isLive ? '直播未开始' : '课程未开始'
     }
     // 其他错误状态
-    return '直播正在调整中，请稍后'
+    return isLive ? '直播正在调整中，请稍后' : '视频加载中，请稍后'
   }
 
   /**
@@ -369,14 +370,16 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
 
   /** 状态视图标题（根据课程状态生成） */
   const statusTitle = computed(() => {
+    const isLive = liveCourseDetailReactive.playType === 1
+
     if (isCourseEnded.value) {
-      return '直播已结束'
+      return isLive ? '直播已结束' : '课程已结束'
     }
 
     switch (courseStatus.value) {
       case CourseStatusEnum.FECountDown:
       case CourseStatusEnum.courseNotStreaming:
-        return '直播暂未开始'
+        return isLive ? '直播暂未开始' : '课程暂未开始'
       case CourseStatusEnum.noAuth:
       case CourseStatusEnum.notMember:
       case CourseStatusEnum.notAvaiable:
@@ -420,8 +423,10 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
 
   /** 评论输入框占位提示（多层级判断） */
   const commentPlaceholder = computed(() => {
+    const isLive = liveCourseDetailReactive.playType === 1
+
     if (isCourseEnded.value) {
-      return '直播已结束'
+      return isLive ? '直播已结束' : '课程已结束'
     }
 
     if (isNotStarted.value) {
@@ -614,50 +619,54 @@ export function useLiveRoomUI(options: UseLiveRoomUIOptions) {
   }
 
   /**
-   * 播放器状态变化事件处理
-   * - 2007/2008: 开始播放
-   * - 2006: 暂停
-   * - 2003: 加载中
-   * - 2004: 结束
+   * 播放器状态变化事件处理（live-player statechange）
+   *
+   * 状态码定义（来源：微信 live-player 组件文档）：
+   * - 2003: 拉流：视频首帧渲染事件
+   * - 2004: 拉流：视频播放开始
+   * - 2007: 拉流：视频播放Loading
+   * - 2008: 拉流：视频解码器启动
+   * - 2103: 拉流：网络连不上，自动重连事件
+   * - 2104: 拉流：网络来包不稳
+   * - 2105: 拉流：当前视频播放出现卡顿
+   * - 2006: 暂停（文档未列出，保留兼容处理）
    */
   function handleStateChange(event: any) {
     const code = event?.detail?.code
 
     switch (code) {
-      case 2007:
-        playerStore.transitionTo(PlayerStatus.PLAYING, 'ui:statechange:2007')
+      // 播放开始信号组：首帧渲染 / 播放开始 / 解码器启动
+      case 2003:
+      case 2004:
+        playerStore.transitionTo(PlayerStatus.PLAYING, `ui:statechange:${code}`)
         // init 上报不阻塞播放，显式忽略 Promise
         void handlePlayerPlay()
         break
+      case 2008:
+        playerStore.transitionTo(PlayerStatus.PLAYING, 'ui:statechange:2008')
+        // init 上报不阻塞播放，显式忽略 Promise
+        void handlePlayerPlay()
+        break
+      // Loading / 卡顿 / 重连信号组
+      case 2007:
+      case 2103:
+      case 2104:
+      case 2105:
+        playerStore.transitionTo(
+          playerStore.playState === PlayerStatus.PLAYING || playerStore.playState === PlayerStatus.BUFFERING
+            ? PlayerStatus.BUFFERING
+            : PlayerStatus.LOADING,
+          `ui:statechange:${code}`,
+        )
+        break
+      // 暂停（文档未列出，保留兼容处理）
       case 2006:
-        // ✅ 核心优化：只有播放器显示错误 UI 时才暂停计时器
-        // 2006 状态码可能是播放器初始化、短暂暂停等，不应影响计时
         if (showPlayerErrorOverlay.value) {
           playerStore.transitionTo(PlayerStatus.PAUSED, 'ui:statechange:2006:error-overlay')
           handlePlayerPause()
           return
         }
         playerStore.transitionTo(PlayerStatus.PAUSED, 'ui:statechange:2006')
-        break
-      case 2003:
-        playerStore.transitionTo(
-          playerStore.playState === PlayerStatus.PLAYING || playerStore.playState === PlayerStatus.BUFFERING
-            ? PlayerStatus.BUFFERING
-            : PlayerStatus.LOADING,
-          'ui:statechange:2003',
-        )
-        // 断流重连进入加载态时恢复计时器，避免倒计时冻结
-        // init 上报不阻塞播放，显式忽略 Promise
-        void handlePlayerPlay()
-        break
-      case 2004:
-        playerStore.transitionTo(PlayerStatus.ENDED, 'ui:statechange:2004')
-        handlePlayerEnded()
-        break
-      case 2008:
-        playerStore.transitionTo(PlayerStatus.PLAYING, 'ui:statechange:2008')
-        // init 上报不阻塞播放，显式忽略 Promise
-        void handlePlayerPlay()
         break
     }
   }

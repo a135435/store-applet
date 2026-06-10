@@ -11,7 +11,7 @@
  * - FatalErrorTracker：连续致命错误追踪
  * - PlayerRetryHandler：保留实例化，供 usePlayer 等模块使用
  *
- * 页面级重试/恢复/超时逻辑由 PlayerHealthMonitor 管理，
+ * 页面级重试/恢复/超时逻辑由 PlaybackController（v4.0.0）统一管理，
  * PlayerRetryHandler 仍用于播放器模块级重试（retryInitialize、降级等）。
  */
 
@@ -207,7 +207,7 @@ export interface UsePlayerRetryReturn {
  * 保留 PlayerRetryHandler 实例供 usePlayer 等模块使用，
  * 同时提供 ErrorDebouncer 和 FatalErrorTracker 工具类。
  *
- * 页面级重试/恢复/超时逻辑由 PlayerHealthMonitor 管理。
+ * 页面级重试/恢复/超时逻辑由 PlaybackController（v4.0.0）统一管理。
  *
  * @returns 辅助工具集合 + 向后兼容的 retryHandler
  */

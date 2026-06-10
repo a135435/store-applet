@@ -41,31 +41,17 @@ import { getRandomValByRange } from '@/utils/S/commonUtils';
 import { WatchSessionState, type WatchReportSegment } from './types';
 import { WatchSessionEngine } from './WatchSessionEngine';
 import { WatchReportQueue, type WatchReportTask, type WatchReportTaskSource } from './WatchReportQueue';
-import { postVideoProcessReport } from '@/subPackages/JTLive/modules/player/liveMonitor';
-import { safeToString } from '../../utils/string';
+import {
+  enqueuePendingWatchReport,
+  isWatchReportRetryQueueEnabled,
+  removePendingWatchReport,
+} from '@/services/api/S/watchReportRetryQueue';
 
-export type IntervalReportResultCode =
-  | 'reported'
-  | 'blocked_finalized'
-  | 'blocked_paused'
-  | 'blocked_unconfirmed'
-  | 'blocked_reporting_lock'
-  | 'blocked_cooldown'
-  | 'blocked_no_interval'
-  | 'blocked_under_threshold'
-  | 'blocked_no_segments'
-  | 'queued_for_retry'
-  | 'failed_exception';
-
-export interface IntervalReportResult {
-  success: boolean;
-  code: IntervalReportResultCode;
-  reason?: string;
-  state: WatchSessionState;
-  intervalSeconds?: number;
-  durationTime?: number;
+export interface WatchIntervalReportResult {
+  status: 'uploaded' | 'queued' | 'skipped' | 'failed'
+  reason?: string
+  details?: Record<string, unknown>
 }
-
 
 // ============================================
 // WatchReporter 类
@@ -214,25 +200,21 @@ export class WatchReporter {
    * @param courseDetail 课程详情
    * @param roomConfig 房间配置
    */
-  async reportInterval(courseDetail: JTLiveCourseDetail, roomConfig: JTLiveRoomConfig): Promise<IntervalReportResult> {
-    const gateReason = this.getIntervalGateBlockReason();
-
+  async reportInterval(courseDetail: JTLiveCourseDetail, roomConfig: JTLiveRoomConfig): Promise<WatchIntervalReportResult> {
     // 1. 上报前校验
-    if (gateReason) {
-      const intervalSeconds = this.engine.getIntervalSeconds();
+    const gateBlockReason = this.getIntervalGateBlockReason();
+    if (gateBlockReason) {
       console.info('[WatchReporter] 跳过区间上报: 状态门禁未通过', {
+        reason: gateBlockReason,
         state: this.engine.state,
         statusConfirmed: this.engine.isStatusConfirmed(),
         finalReported: this.engine.isFinalReported(),
-        intervalSeconds,
-        reason: this.getIntervalReasonText(gateReason),
+        intervalSeconds: this.engine.getIntervalSeconds()
       });
       return {
-        success: false,
-        code: gateReason,
-        reason: gateReason,
-        state: this.engine.state,
-        intervalSeconds,
+        status: 'skipped',
+        reason: gateBlockReason,
+        details: this.getIntervalDebugDetails(),
       };
     }
 
@@ -240,29 +222,30 @@ export class WatchReporter {
     if (this.isReporting) {
       console.info('[WatchReporter] 跳过区间上报: 当前已有上报进行中');
       return {
-        success: false,
-        code: 'blocked_reporting_lock',
-        reason: '跳过区间上报: 当前已有上报进行中',
-        state: this.engine.state,
+        status: 'skipped',
+        reason: 'reporting_locked',
+        details: this.getIntervalDebugDetails(),
       };
     }
     // 2.5 冷却保护：两次区间上报之间至少间隔 reportIntervalMin 秒，
     // 防止 accumulated 远超 lastReported 时（如 syncFromExternal 跳跃）
     // 在每个 tick（1s）连续触发上报。
     const cooldownMs = (this.config.reportIntervalMin || 30) * 1000;
-    const elapsedMs = Date.now() - this.lastIntervalReportAt;
-    if (elapsedMs < cooldownMs) {
+    if (Date.now() - this.lastIntervalReportAt < cooldownMs) {
       if (this.config.debug) {
         console.info('[WatchReporter] 区间上报冷却中，跳过', {
-          elapsedMs,
+          elapsedMs: Date.now() - this.lastIntervalReportAt,
           cooldownMs,
         });
       }
       return {
-        success: false,
-        code: 'blocked_cooldown',
-        reason: `区间上报冷却中，跳过:${elapsedMs}/${cooldownMs}`,
-        state: this.engine.state,
+        status: 'skipped',
+        reason: 'cooldown',
+        details: {
+          ...this.getIntervalDebugDetails(),
+          elapsedMs: Date.now() - this.lastIntervalReportAt,
+          cooldownMs,
+        },
       };
     }
 
@@ -271,46 +254,52 @@ export class WatchReporter {
     // 3. 计算区间秒数
     const intervalSeconds = this.engine.getIntervalSeconds();
     if (intervalSeconds <= 0) {
+      if (this.config.debug) {
+      }
       return {
-        success: false,
-        code: 'blocked_no_interval',
-        reason: 'blocked_no_interval',
-        state: this.engine.state,
-        intervalSeconds,
+        status: 'skipped',
+        reason: 'interval_not_positive',
+        details: this.getIntervalDebugDetails(),
       };
     }
 
     // 4. 检查是否达到上报间隔（使用截断后的值判断）
     const clampedDuration = this.clampDuration(intervalSeconds);
     if (clampedDuration < this.config.reportIntervalSeconds) {
+      if (this.config.debug) {
+      }
       return {
-        success: false,
-        code: 'blocked_under_threshold',
-        reason: this.getIntervalReasonText('blocked_under_threshold', {
+        status: 'skipped',
+        reason: 'duration_not_enough_after_clamp',
+        details: {
+          ...this.getIntervalDebugDetails(),
+          intervalSeconds,
           clampedDuration,
           targetInterval: this.config.reportIntervalSeconds,
-        }),
-        state: this.engine.state,
-        intervalSeconds,
-        durationTime: clampedDuration,
+        },
       };
     }
 
     // 5. 组包上报任务（只使用真实连续观看片段，不合并历史失败时长）
-    const tasks = this.buildSegmentReportTasks(courseDetail, roomConfig, clampedDuration, 'interval');
+    const segmentResult = this.buildSegmentReportTaskResult(courseDetail, roomConfig, clampedDuration, 'interval');
+    const tasks = segmentResult.tasks;
     if (tasks.length <= 0) {
       console.warn('[WatchReporter] 区间上报跳过：没有可上报的真实观看片段', {
+        reason: segmentResult.reason,
+        details: segmentResult.details,
         intervalSeconds,
         clampedDuration,
         state: this.engine.state,
       });
       return {
-        success: false,
-        code: 'blocked_no_segments',
-        reason: this.getIntervalReasonText('blocked_no_segments'),
-        state: this.engine.state,
-        intervalSeconds,
-        durationTime: clampedDuration,
+        status: 'skipped',
+        reason: segmentResult.reason || 'no_report_segments',
+        details: {
+          ...this.getIntervalDebugDetails(),
+          ...segmentResult.details,
+          intervalSeconds,
+          clampedDuration,
+        },
       };
     }
 
@@ -335,12 +324,14 @@ export class WatchReporter {
             eventId: queuedTask.eventId,
           });
           return {
-            success: false,
-            code: 'queued_for_retry',
-            reason: 'queued_for_retry',
-            state: this.engine.state,
-            intervalSeconds,
-            durationTime: totalDuration,
+            status: 'queued',
+            reason: 'upload_deferred',
+            details: {
+              ...this.getIntervalDebugDetails(),
+              eventIds: enqueuedEventIds,
+              totalDuration,
+              taskCount: queuedTasks.length,
+            },
           };
         }
       }
@@ -355,12 +346,13 @@ export class WatchReporter {
         state: this.engine.state
       });
       return {
-        success: true,
-        code: 'reported',
-        reason: 'reported',
-        state: this.engine.state,
-        intervalSeconds,
-        durationTime: totalDuration,
+        status: 'uploaded',
+        details: {
+          ...this.getIntervalDebugDetails(),
+          eventIds: enqueuedEventIds,
+          totalDuration,
+          taskCount: queuedTasks.length,
+        },
       };
     } catch (err) {
       console.error('[WatchReporter] 区间上报失败:', err);
@@ -376,14 +368,16 @@ export class WatchReporter {
         nextIntervalSeconds: this.config.reportIntervalSeconds
       });
       return {
-        success: false,
-        code: 'failed_exception',
-        reason: this.getIntervalReasonText('failed_exception', {
-          errorMessage: safeToString(err),
-        }),
-        state: this.engine.state,
-        intervalSeconds,
-        durationTime: clampedDuration,
+        status: 'failed',
+        reason: err instanceof Error ? err.message : String(err),
+        details: {
+          ...this.getIntervalDebugDetails(),
+          current: clampedDuration,
+          taskPersisted: enqueuedEventIds.length > 0,
+          eventIds: enqueuedEventIds,
+          queue: this.getQueueDebugInfo(),
+          nextIntervalSeconds: this.config.reportIntervalSeconds,
+        },
       };
     } finally {
       this.isReporting = false;
@@ -391,73 +385,48 @@ export class WatchReporter {
     }
   }
 
-
   /**
    * 检查是否可以区间上报
    */
-  private getIntervalGateBlockReason(): Extract<IntervalReportResultCode,
-    'blocked_finalized' | 'blocked_paused' | 'blocked_unconfirmed'> | null {
+  private canReportInterval(): boolean {
+    return this.getIntervalGateBlockReason() === ''
+  }
+
+  private getIntervalGateBlockReason(): string {
     // FINALIZED 状态只允许最终上报
     if (this.engine.state === WatchSessionState.FINALIZED) {
-      return 'blocked_finalized';
+      return 'state_finalized';
     }
 
     // PAUSED 状态禁止区间上报
     if (this.engine.state === WatchSessionState.PAUSED) {
-      return 'blocked_paused';
+      return 'state_paused';
     }
 
     // 状态未确认禁止上报
     if (!this.engine.isStatusConfirmed()) {
-      return 'blocked_unconfirmed';
+      return 'status_unconfirmed';
     }
 
-    return null;
+    return '';
   }
 
-  private getIntervalReasonText(
-    code: IntervalReportResultCode,
-    details: {
-      elapsedMs?: number;
-      cooldownMs?: number;
-      clampedDuration?: number;
-      targetInterval?: number;
-      errorMessage?: string;
-    } = {},
-  ): string {
-    switch (code) {
-      case 'reported':
-        return '区间上报成功';
-      case 'blocked_finalized':
-        return '已进入最终态，区间上报已关闭';
-      case 'blocked_paused':
-        return '当前处于暂停态，跳过区间上报';
-      case 'blocked_unconfirmed':
-        return '状态未确认，跳过区间上报';
-      case 'blocked_reporting_lock':
-        return '已有上报进行中，跳过本次区间上报';
-      case 'blocked_cooldown':
-        return `区间上报冷却中（已过 ${details.elapsedMs ?? 0}ms / 需 ${details.cooldownMs ?? 0}ms）`;
-      case 'blocked_no_interval':
-        return '暂无新增观看区间，跳过上报';
-      case 'blocked_under_threshold':
-        return `区间时长未达阈值（${details.clampedDuration ?? 0}s < ${details.targetInterval ?? 0}s）`;
-      case 'blocked_no_segments':
-        return '无可上报的真实观看片段';
-      case 'queued_for_retry':
-        return '任务已入队，等待后续重试上传';
-      case 'failed_exception':
-        return `区间上报异常：${details.errorMessage || '未知错误'}`;
-      default:
-        return code;
-    }
+  private getIntervalDebugDetails(): Record<string, unknown> {
+    return {
+      state: this.engine.state,
+      statusConfirmed: this.engine.isStatusConfirmed(),
+      finalReported: this.engine.isFinalReported(),
+      effectiveWatchSeconds: this.engine.getEffectiveWatchSeconds(),
+      lastReportedEffectiveSeconds: this.engine.data.lastReportedEffectiveSeconds,
+      intervalSeconds: this.engine.getIntervalSeconds(),
+      targetInterval: this.config.reportIntervalSeconds,
+      lastIntervalReportAt: this.lastIntervalReportAt,
+    };
   }
-
 
   // ============================================
   // 最终上报
   // ============================================
-
 
   /**
    * 幂等最终处理
@@ -668,25 +637,7 @@ export class WatchReporter {
 
     try {
       const uploadParams = this.buildUploadParams(lockedTask);
-
-      try {
         await postVideoProcess(uploadParams);
-
-        postVideoProcessReport({
-          data: uploadParams,
-          result: "success",
-          failReason: "",
-        });
-      } catch (_err) {
-        console.error("[WatchReporter] 日记上报失败:", _err);
-
-        postVideoProcessReport({
-          data: uploadParams,
-          result: "failed",
-          failReason: _err,
-        });
-      }
-
       this.queue.completeTask(lockedTask.eventId);
       if (
         lockedTask.source === 'init'
@@ -815,28 +766,14 @@ export class WatchReporter {
     try {
       if (isAnchorFlush) {
         const anchorEventId = this.createEventId();
-        const anchorUploadParams: NewVideoProcessParams = this.withValidationKey(anchorParams!, anchorEventId);
-       
-        try {
-          await postVideoProcess(anchorUploadParams);
-          postVideoProcessReport({
-            data: anchorUploadParams,
-            result: "success",
-            failReason: "",
-          });
-        } catch (_err) {
-          console.error("[WatchReporter] 日记上报失败:", _err);
-
-          postVideoProcessReport({
-            data: anchorUploadParams,
-            result: "failed",
-            failReason: _err,
-          });
-
-          throw _err;
+        const anchorUploadParams = this.withValidationKey(anchorParams!, anchorEventId);
+        const pendingReportId = isWatchReportRetryQueueEnabled()
+          ? enqueuePendingWatchReport(anchorUploadParams)
+          : '';
+        await postVideoProcess(anchorUploadParams);
+        if (pendingReportId) {
+          removePendingWatchReport(pendingReportId);
         }
-
-
       } else {
         const queuedTasks = tasks.map((task) => {
           const { task: queuedTask } = this.queue.enqueue(task);
@@ -859,13 +796,9 @@ export class WatchReporter {
         extraSeconds,
         state: this.engine.state
       });
-
-
-
       return true;
     } catch (err) {
       console.error('[WatchReporter] 强制上报失败:', err);
-
 
       if (isAnchorFlush) {
         console.warn('[WatchReporter] 完播锚点上报失败，不影响正常埋点基线与持久化上报队列:', {
@@ -950,10 +883,17 @@ export class WatchReporter {
    * @returns 随机间隔秒数
    */
   private generateNextInterval(): number {
-    const min = this.config.reportIntervalMin;
-    const max = this.config.reportIntervalMax;
-    if (min <= 0 || max <= 0) return 30;
-    return getRandomValByRange(min, max);
+    const maxDuration = Math.max(1, Math.floor(this.config.maxDurationSeconds || 400));
+    const min = Math.min(
+      Math.max(1, Math.floor(this.config.reportIntervalMin || 30)),
+      maxDuration,
+    );
+    const maxExclusive = Math.min(
+      Math.max(min + 1, Math.floor(this.config.reportIntervalMax || 60)),
+      maxDuration + 1,
+    );
+
+    return getRandomValByRange(min, maxExclusive);
   }
 
   // ============================================
@@ -992,12 +932,40 @@ export class WatchReporter {
     maxDurationSeconds: number,
     source: WatchReportTaskSource
   ): WatchReportTask[] {
+    return this.buildSegmentReportTaskResult(courseDetail, roomConfig, maxDurationSeconds, source).tasks;
+  }
+
+  private buildSegmentReportTaskResult(
+    courseDetail: JTLiveCourseDetail,
+    roomConfig: JTLiveRoomConfig,
+    maxDurationSeconds: number,
+    source: WatchReportTaskSource
+  ): { tasks: WatchReportTask[]; reason?: string; details?: Record<string, unknown> } {
     const segments = this.engine.getReportSegments(maxDurationSeconds);
-    if (segments.length <= 0) return [];
+    if (segments.length <= 0) {
+      return {
+        tasks: [],
+        reason: 'no_pending_report_segments',
+        details: {
+          maxDurationSeconds,
+          pendingSegmentCount: this.engine.data.pendingReportSegments.length,
+        },
+      };
+    }
 
     const reportedBase = this.engine.data.lastReportedEffectiveSeconds;
     const totalDuration = segments.reduce((sum, s) => sum + s.durationSeconds, 0);
-    if (totalDuration <= 0) return [];
+    if (totalDuration <= 0) {
+      return {
+        tasks: [],
+        reason: 'segment_duration_not_positive',
+        details: {
+          maxDurationSeconds,
+          segmentCount: segments.length,
+          totalDuration,
+        },
+      };
+    }
 
     const effectiveWatchSeconds = reportedBase + totalDuration;
     const lastSegment = segments[segments.length - 1];
@@ -1019,8 +987,29 @@ export class WatchReporter {
       mergedSegment
     );
 
-    if (!this.validateReportParams(params)) return [];
-    return [this.buildReportTask(params, effectiveWatchSeconds, source)];
+    const validationFailure = this.getReportParamValidationFailure(params);
+    if (validationFailure) {
+      return {
+        tasks: [],
+        reason: 'invalid_report_params',
+        details: {
+          ...validationFailure,
+          maxDurationSeconds,
+          segmentCount: segments.length,
+          totalDuration,
+          effectiveWatchSeconds,
+        },
+      };
+    }
+    return {
+      tasks: [this.buildReportTask(params, effectiveWatchSeconds, source)],
+      details: {
+        maxDurationSeconds,
+        segmentCount: segments.length,
+        totalDuration,
+        effectiveWatchSeconds,
+      },
+    };
   }
 
   private buildDedupeKey(
@@ -1131,12 +1120,9 @@ export class WatchReporter {
     // 直播课程补充参数
     if (courseDetail.playType === 1) {
       params.completionSeconds = courseDetail.completionTime;
-      // 真直播进行中时，后端可能尚未返回 liveStreamingEnd；
-      // 使用课程计划时间兜底，避免参数校验失败导致区间上报长期被跳过。
-      params.liveStreamingStart = String(courseDetail.liveStreamingStart || courseDetail.playStartTime || '');
-      params.liveStreamingEnd = String(courseDetail.liveStreamingEnd || courseDetail.playEndTime || '');
+      params.liveStreamingStart = courseDetail.liveStreamingStart;
+      params.liveStreamingEnd = courseDetail.liveStreamingEnd;
     }
-
 
     return params;
   }
@@ -1155,6 +1141,10 @@ export class WatchReporter {
    * @returns 校验通过返回 true，否则 false
    */
   private validateReportParams(params: NewVideoProcessParams): boolean {
+    return this.getReportParamValidationFailure(params) === null
+  }
+
+  private getReportParamValidationFailure(params: NewVideoProcessParams): { field: string; label: string; value: unknown } | null {
     const requiredFields: Array<{ key: keyof NewVideoProcessParams; label: string }> = [
       { key: 'courseId', label: '课程ID' },
       { key: 'createBy', label: '用户ID' },
@@ -1173,7 +1163,7 @@ export class WatchReporter {
           courseId: params.courseId,
           playFlag: params.playFlag,
         })
-        return false
+        return { field: String(key), label, value }
       }
     }
 
@@ -1192,12 +1182,12 @@ export class WatchReporter {
             value,
             courseId: params.courseId,
           })
-          return false
+          return { field: String(key), label, value }
         }
       }
     }
 
-    return true
+    return null
   }
 
   // ============================================

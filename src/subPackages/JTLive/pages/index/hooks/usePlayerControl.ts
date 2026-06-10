@@ -128,28 +128,35 @@ export function usePlayerControl() {
 
   /**
    * 处理播放器 `play` 事件。
+   *
+   * @note 当前模板链路通过 useLiveRoomUI.handlePlay → transitionTo 管理，
+   * 本方法仅作为 hook 接口保留。使用 transitionTo 保证状态转换一致性。
    */
   function handlePlay(): void {
-    playerStore.updatePlayState(PlayerStatus.PLAYING)
+    playerStore.transitionTo(PlayerStatus.PLAYING, 'usePlayerControl:handlePlay')
   }
 
   /**
    * 处理播放器 `pause` 事件。
+   *
+   * @note 同 handlePlay，当前模板链路未使用本方法。
    */
   function handlePause(): void {
-    playerStore.updatePlayState(PlayerStatus.PAUSED)
+    playerStore.transitionTo(PlayerStatus.PAUSED, 'usePlayerControl:handlePause')
   }
 
   /**
    * 处理播放器原始错误并转成 Store 错误对象。
-   * 统一收敛后，页面就能复用同一套错误展示逻辑。
+   *
+   * @note 当前模板链路通过 useLiveRoomPage.handleError 统一处理错误，
+   * 本方法仅作为 hook 接口保留。
    */
   function handleError(error: any): void {
     console.error('[usePlayerControl] 播放器错误:', error)
     playerStore.setError({
       code: error.code || 'UNKNOWN',
       message: error.message || '播放器错误',
-      detail: error,
+      details: error?.errMsg || error?.message || String(error),
     })
 
     try {

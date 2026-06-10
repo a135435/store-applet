@@ -1029,10 +1029,13 @@ export function useLiveBootstrap() {
     // status 属于前端推导的特殊状态，不包含在公共映射中，需单独赋值
     liveCourseDetailReactive.status = resolvedStatus;
 
-    // 刷新 mediaSrc：直播状态变更（未开播→直播中）时需要更新播放地址
+    // 刷新 mediaSrc：直播状态变更（未开播→直播中）时需要更新播放地址。
+    // 仅直播回放已切换时保护回放地址；伪直播/循环流仍需要接收最新播放源。
     const canUseMediaSource = resolvedStatus === CourseStatusEnum.success
       || liveRoomConfigReactive.roleType !== RoleTypeEnum.Member;
-    if (canUseMediaSource) {
+    const shouldPreservePlaybackMediaSrc =
+      liveRoomConfigReactive.isStreamCycleMode && liveCourseDetailReactive.hasLivePlayback === 1;
+    if (canUseMediaSource && !shouldPreservePlaybackMediaSrc) {
       if (refreshedMediaSrc) {
         liveCourseDetailReactive.mediaSrc = refreshedMediaSrc;
       }

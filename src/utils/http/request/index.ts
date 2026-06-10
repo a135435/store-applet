@@ -163,7 +163,7 @@ export class Request {
                 });
               }
             }
-            switch (realResponse.code) {
+            switch (String(realResponse.code)) {
               case "200":
                 if(requestConfig.isReturnRawResponse){
                   resolve(realResponse)
@@ -174,7 +174,7 @@ export class Request {
                 break;
               case "1001":
                 console.log();
-                
+
                 if (requestConfig.enableTokenRefresh !== false) {
                     this.handleTokenExpired(type, url, data, options, requestConfig)
                     .then(resolve)
@@ -193,7 +193,7 @@ export class Request {
                   reject(realResponse.message || realResponse.data);
                   break;
                 }
-                
+
                 if (requestConfig.enableTokenRefresh !== false) {
                     this.handleTokenExpired(type, url, data, options, requestConfig)
                       .then(resolve)
