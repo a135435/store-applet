@@ -299,6 +299,43 @@ export type WatchReadinessReason =
   | 'course_not_streaming'              // 课程未推流
 
 /**
+ * 观看上报失败分类
+ *
+ * @description
+ * 用于区分“为什么没发出去 / 为什么被丢弃”，便于监控聚合。
+ */
+export type WatchReportFailureReason =
+  | 'network_unavailable'
+  | 'server_failed'
+  | 'params_invalid'
+  | 'queue_overflow'
+  | 'queue_expired'
+  | 'queue_corrupt'
+  | 'current_user_mismatch'
+  | 'no_report_segments'
+  | 'upload_lock'
+  | 'queue_not_found'
+  | 'queue_read_error'
+
+/**
+ * 观看上报处理阶段
+ *
+ * @description
+ * 用于标识失败发生在上传、排队、补捞还是队列恢复阶段。
+ */
+export type WatchReportStage =
+  | 'init'
+  | 'interval'
+  | 'flush'
+  | 'final'
+  | 'drain'
+  | 'retry_worker'
+  | 'queue'
+  | 'queue_recover'
+  | 'validation'
+  | 'upload'
+
+/**
  * 评估上下文
  */
 export interface WatchReadinessContext {

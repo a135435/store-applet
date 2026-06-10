@@ -449,33 +449,15 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
         const targetInterval = reporter.config.reportIntervalSeconds;
         if (intervalSeconds >= targetInterval) {
           // 异步上报，不阻塞 tick
-          const ewBefore = engine.getEffectiveWatchSeconds();
-          const lastReportedBefore = engine.data.lastReportedEffectiveSeconds;
           reporter.reportInterval(courseDetail, roomConfig).then((reportResult) => {
-            const success = reportResult.status === 'uploaded';
-            reportWatchReport({
-              reportType: 'interval',
-              courseTplId: String(courseDetail?.courseTplId || ''),
-              startSeconds: lastReportedBefore,
-              endSeconds: ewBefore,
-              durationTime: ewBefore - lastReportedBefore,
-              isRetry: false,
-              result: success ? 'success' : 'fail',
-              failReason: success ? undefined : (reportResult.reason || 'interval_report_skipped_or_failed'),
-              reportStatus: reportResult.status,
-              reportDetails: reportResult.details,
-            });
+            if (reportResult.status !== 'uploaded' && debug) {
+              console.info('[useLiveWatchSession] tick 区间上报未立即上传:', {
+                status: reportResult.status,
+                reason: reportResult.reason,
+                details: reportResult.details,
+              });
+            }
           }).catch((err) => {
-            reportWatchReport({
-              reportType: 'interval',
-              courseTplId: String(courseDetail?.courseTplId || ''),
-              startSeconds: lastReportedBefore,
-              endSeconds: ewBefore,
-              durationTime: ewBefore - lastReportedBefore,
-              isRetry: false,
-              result: 'fail',
-              failReason: err instanceof Error ? err.message : String(err),
-            });
             console.error('[useLiveWatchSession] tick 区间上报失败:', err);
           });
         }
@@ -662,7 +644,7 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
 
     // 同步观看秒数
     syncWatchedSeconds();
-    void reporter.drainDueTasks({ limit: 3, reason: 'watch-session-setup' });
+    drainReportQueue('watch-session-setup');
 
     // 同步完播状态
     syncCompletionState();
@@ -806,7 +788,7 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
     if (!courseDetail || !roomConfig || !isMemberRoom()) return null;
 
     const result = await orchestrator.onShow(prefetchedStatus);
-    void reporter.drainDueTasks({ limit: 3, reason: 'page-show' });
+    drainReportQueue('page-show');
     return result;
   }
 
@@ -880,7 +862,7 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
     const result = await orchestrator.onPlayerRetrySuccess();
     if (result.resumed) {
       void reportInitIfNeeded();
-      void reporter.drainDueTasks({ limit: 3, reason: 'retry-success' });
+      drainReportQueue('retry-success');
     }
     return result;
   }
@@ -1022,6 +1004,7 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
   }
 
   function drainReportQueue(reason = 'manual'): void {
+    // 页面层只做“主动捞一次”的轻量协调；失败任务的持续重试由 WatchReporter 的独立 worker 接管。
     void reporter.drainDueTasks({ limit: 3, reason });
   }
 

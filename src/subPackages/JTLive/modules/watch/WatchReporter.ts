@@ -38,7 +38,7 @@ import { VideoProcessPlayFlagEnum, postVideoProcess, type NewVideoProcessParams 
 import { useUserStoreWithoutSetup } from '@/stores/S/user';
 import { useLocalTimeCalibration } from '@/subPackages/JTLive/hooks/useLocalTimeCalibration';
 import { getRandomValByRange } from '@/utils/S/commonUtils';
-import { WatchSessionState, type WatchReportSegment } from './types';
+import { WatchSessionState, type WatchReportSegment, type WatchReportFailureReason, type WatchReportStage } from './types';
 import { WatchSessionEngine } from './WatchSessionEngine';
 import { WatchReportQueue, type WatchReportTask, type WatchReportTaskSource } from './WatchReportQueue';
 import {
@@ -46,6 +46,7 @@ import {
   isWatchReportRetryQueueEnabled,
   removePendingWatchReport,
 } from '@/services/api/S/watchReportRetryQueue';
+import { reportWatchReport, reportWatchReportQueue } from '@/subPackages/JTLive/modules/player/liveMonitor';
 
 export interface WatchIntervalReportResult {
   status: 'uploaded' | 'queued' | 'skipped' | 'failed'
@@ -111,6 +112,96 @@ export class WatchReporter {
     this.queue = new WatchReportQueue();
   }
 
+  private emitReportMonitor(payload: {
+    reportType: 'init' | 'interval' | 'flush'
+    result: 'success' | 'fail' | 'skipped' | 'queued'
+    courseTplId?: string
+    startSeconds?: number
+    endSeconds?: number
+    durationTime?: number
+    stage?: WatchReportStage
+    reportStatus?: 'uploaded' | 'queued' | 'skipped' | 'failed'
+    queueType?: 'normal' | 'anchor_pending'
+    failureCategory?: WatchReportFailureReason
+    failureReason?: string
+    failReason?: string
+    details?: Record<string, unknown>
+    isRetry?: boolean
+    watchState?: string
+    playState?: string
+  }): void {
+    reportWatchReport({
+      reportType: payload.reportType,
+      courseTplId: payload.courseTplId || '',
+      startSeconds: payload.startSeconds ?? 0,
+      endSeconds: payload.endSeconds ?? 0,
+      durationTime: payload.durationTime ?? 0,
+      isRetry: payload.isRetry ?? false,
+      result: payload.result === 'success' ? 'success' : 'fail',
+      failReason: payload.failReason || payload.failureCategory || '',
+      reportStatus: payload.reportStatus,
+      queueType: payload.queueType,
+      stage: payload.stage,
+      failureReason: payload.failureReason,
+      failureCategory: payload.failureCategory,
+      watchState: payload.watchState,
+      playState: payload.playState,
+      reportDetails: payload.details,
+    })
+  }
+
+  private emitQueueMonitor(payload: {
+    action: 'enqueue' | 'remove' | 'drain_start' | 'drain_success' | 'drain_fail' | 'retry_scheduled' | 'drop' | 'recover' | 'read_fail' | 'lock' | 'lock_fail'
+    task?: WatchReportTask
+    queueSize?: number
+    reason?: string
+    failureReason?: string
+    failureCategory?: WatchReportFailureReason
+    stage?: WatchReportStage
+    retryCount?: number
+    nextRetryAt?: number
+    ageMs?: number
+    currentUserId?: string
+    taskUserId?: string
+  }): void {
+    reportWatchReportQueue({
+      queueType: payload.task?.source === 'cleanup' ? 'anchor_pending' : 'normal',
+      action: payload.action,
+      taskId: payload.task?.eventId,
+      courseId: payload.task?.params.courseId,
+      playFlag: payload.task?.params.playFlag,
+      durationTime: Number(payload.task?.durationTime || 0),
+      queueSize: payload.queueSize,
+      result: payload.action === 'enqueue' || payload.action === 'recover' || payload.action === 'retry_scheduled' || payload.action === 'lock'
+        ? 'success'
+        : payload.action === 'drop' || payload.action === 'drain_fail' || payload.action === 'read_fail' || payload.action === 'lock_fail'
+          ? 'fail'
+          : undefined,
+      failReason: payload.failureReason,
+      failureReason: payload.failureReason,
+      failureCategory: payload.failureCategory,
+      stage: payload.stage,
+      retryCount: payload.retryCount ?? payload.task?.retryCount,
+      nextRetryAt: payload.nextRetryAt ?? payload.task?.nextRetryAt,
+      ageMs: payload.ageMs,
+      currentUserId: payload.currentUserId,
+      taskUserId: payload.taskUserId,
+      taskSource: payload.task?.source,
+      lockedReason: payload.task?.lockedReason,
+    })
+  }
+
+  private classifyUploadFailure(error: unknown): WatchReportFailureReason {
+    const message = error instanceof Error ? error.message.toLowerCase() : String(error || '').toLowerCase()
+    if (message.includes('parameter') || message.includes('validation') || message.includes('invalid')) {
+      return 'params_invalid'
+    }
+    if (message.includes('network') || message.includes('offline') || message.includes('timeout')) {
+      return 'network_unavailable'
+    }
+    return 'server_failed'
+  }
+
   // ============================================
   // 区间上报
   // ============================================
@@ -158,7 +249,23 @@ export class WatchReporter {
     );
 
     // 3.5 参数校验
-    if (!this.validateReportParams(params)) return;
+    const validationFailure = this.getReportParamValidationFailure(params)
+    if (validationFailure) {
+      this.emitReportMonitor({
+        reportType: 'init',
+        courseTplId: String(courseDetail.courseTplId || ''),
+        startSeconds: 0,
+        endSeconds: effectiveWatchSeconds,
+        durationTime: 0,
+        result: 'fail',
+        reportStatus: 'skipped',
+        stage: 'validation',
+        failureCategory: 'params_invalid',
+        failureReason: `field:${validationFailure.field};label:${validationFailure.label}`,
+        details: validationFailure,
+      })
+      return
+    }
 
     const task = this.buildReportTask(params, effectiveWatchSeconds, 'init');
 
@@ -274,16 +381,37 @@ export class WatchReporter {
     const segmentResult = this.buildSegmentReportTaskResult(courseDetail, roomConfig, clampedDuration, 'interval');
     const tasks = segmentResult.tasks;
     if (tasks.length <= 0) {
+      const noSegmentReason = segmentResult.reason || 'no_report_segments'
       console.warn('[WatchReporter] 区间上报跳过：没有可上报的真实观看片段', {
-        reason: segmentResult.reason,
+        reason: noSegmentReason,
         details: segmentResult.details,
         intervalSeconds,
         clampedDuration,
         state: this.engine.state,
       });
+      this.emitReportMonitor({
+        reportType: 'interval',
+        courseTplId: String(courseDetail.courseTplId || ''),
+        startSeconds: this.engine.data.lastReportedEffectiveSeconds,
+        endSeconds: this.engine.data.lastReportedEffectiveSeconds + clampedDuration,
+        durationTime: clampedDuration,
+        result: 'skipped',
+        reportStatus: 'skipped',
+        stage: 'validation',
+        failureCategory: 'no_report_segments',
+        failureReason: noSegmentReason,
+        failReason: noSegmentReason,
+        watchState: this.engine.state,
+        details: {
+          ...this.getIntervalDebugDetails(),
+          ...segmentResult.details,
+          intervalSeconds,
+          clampedDuration,
+        },
+      })
       return {
         status: 'skipped',
-        reason: segmentResult.reason || 'no_report_segments',
+        reason: noSegmentReason,
         details: {
           ...this.getIntervalDebugDetails(),
           ...segmentResult.details,
@@ -335,6 +463,22 @@ export class WatchReporter {
         nextIntervalSeconds: this.config.reportIntervalSeconds,
         state: this.engine.state
       });
+      this.emitReportMonitor({
+        reportType: 'interval',
+        courseTplId: String(courseDetail.courseTplId || ''),
+        startSeconds: this.engine.data.lastReportedEffectiveSeconds - totalDuration,
+        endSeconds: this.engine.data.lastReportedEffectiveSeconds,
+        durationTime: totalDuration,
+        result: 'success',
+        reportStatus: 'uploaded',
+        stage: 'upload',
+        watchState: this.engine.state,
+        details: {
+          eventIds: enqueuedEventIds,
+          totalDuration,
+          taskCount: queuedTasks.length,
+        },
+      })
       return {
         status: 'uploaded',
         details: {
@@ -349,6 +493,27 @@ export class WatchReporter {
 
       // 失败任务已经保留在持久化队列，等待独立重试；下一次正常上报不再合并本次时长。
       this.config.reportIntervalSeconds = this.generateNextInterval();
+      const failureCategory = this.classifyUploadFailure(err)
+      this.emitReportMonitor({
+        reportType: 'interval',
+        courseTplId: String(courseDetail.courseTplId || ''),
+        startSeconds: this.engine.data.lastReportedEffectiveSeconds,
+        endSeconds: this.engine.data.lastReportedEffectiveSeconds + clampedDuration,
+        durationTime: clampedDuration,
+        result: 'fail',
+        reportStatus: 'failed',
+        stage: 'upload',
+        failureCategory,
+        failureReason: err instanceof Error ? err.message : String(err),
+        watchState: this.engine.state,
+        details: {
+          current: clampedDuration,
+          taskPersisted: enqueuedEventIds.length > 0,
+          eventIds: enqueuedEventIds,
+          queue: this.getQueueDebugInfo(),
+          nextIntervalSeconds: this.config.reportIntervalSeconds,
+        },
+      })
 
       console.warn('[WatchReporter] 区间上报失败:', {
         current: clampedDuration,
@@ -585,14 +750,27 @@ export class WatchReporter {
   }
 
   private async uploadTask(task: WatchReportTask, reason: string): Promise<boolean> {
+    const currentUserId = this.getCurrentUserId();
+    const taskUserId = String(task.params.createBy || '');
     if (!this.canUploadTaskForCurrentUser(task)) {
       console.warn('[WatchReporter] 跳过非当前用户的观看上报任务:', {
         eventId: task.eventId,
         source: task.source,
-        taskCreateBy: task.params.createBy,
-        currentUserId: this.getCurrentUserId(),
+        taskCreateBy: taskUserId,
+        currentUserId,
         reason,
       });
+      this.emitQueueMonitor({
+        action: 'drain_fail',
+        task,
+        reason,
+        stage: 'upload',
+        failureCategory: 'current_user_mismatch',
+        failureReason: 'current_user_mismatch',
+        queueSize: this.getQueueDebugInfo().total,
+        currentUserId,
+        taskUserId,
+      })
       return false;
     }
 
@@ -603,6 +781,17 @@ export class WatchReporter {
         reason,
         queue: this.getQueueDebugInfo(),
       });
+      this.emitQueueMonitor({
+        action: 'drain_fail',
+        task,
+        reason,
+        stage: 'upload',
+        failureCategory: 'network_unavailable',
+        failureReason: 'network_unavailable',
+        queueSize: this.getQueueDebugInfo().total,
+        currentUserId,
+        taskUserId,
+      })
       this.scheduleRetryWorker(true);
       return false;
     }
@@ -631,7 +820,10 @@ export class WatchReporter {
       }
       return true;
     } catch (error) {
-      this.queue.markFailed(lockedTask.eventId, error);
+      this.queue.markFailed(lockedTask.eventId, error, Date.now(), {
+        stage: 'upload',
+        reason,
+      });
       this.scheduleRetryWorker(true);
       throw error;
     }
@@ -729,7 +921,32 @@ export class WatchReporter {
       : this.buildSegmentReportTasks(courseDetail, roomConfig, clampedDuration, 'flush');
 
     if (isAnchorFlush) {
-      if (!anchorParams || !this.validateReportParams(anchorParams)) return false;
+      const anchorValidationFailure = anchorParams ? this.getReportParamValidationFailure(anchorParams) : { field: 'anchorParams', label: '锚点上报参数', value: null }
+      if (!anchorParams || anchorValidationFailure) {
+        this.emitReportMonitor({
+          reportType: 'flush',
+          courseTplId: String(courseDetail.courseTplId || ''),
+          startSeconds: lastReported,
+          endSeconds: effectiveWatchSeconds,
+          durationTime: clampedDuration,
+          result: 'fail',
+          reportStatus: 'skipped',
+          stage: 'validation',
+          queueType: 'anchor_pending',
+          failureCategory: 'params_invalid',
+          failureReason: !anchorParams
+            ? 'anchor_params_missing'
+            : `field:${anchorValidationFailure.field};label:${anchorValidationFailure.label}`,
+          watchState: this.engine.state,
+          details: {
+            anchorValidationFailure,
+            anchorSeconds,
+            effectiveWatchSeconds,
+            rawEffectiveSeconds,
+          },
+        })
+        return false
+      }
     } else if (tasks.length <= 0) {
       console.warn('[WatchReporter] 强制上报跳过：没有可上报的真实观看片段', {
         rawEffectiveSeconds,

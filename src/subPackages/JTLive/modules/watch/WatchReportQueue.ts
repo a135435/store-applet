@@ -1,4 +1,5 @@
 import type { NewVideoProcessParams } from '@/services/api/S/stream'
+import { reportWatchReportQueue } from '@/subPackages/JTLive/modules/player/liveMonitor'
 
 export type WatchReportTaskStatus = 'pending' | 'retrying' | 'uploading'
 export type WatchReportTaskSource = 'init' | 'interval' | 'flush' | 'cleanup'
@@ -83,11 +84,23 @@ export class WatchReportQueue {
     const tasks = this.getTasks()
     const existing = tasks.find((item) => item.dedupeKey === task.dedupeKey)
     if (existing) {
+      this.reportQueueEvent({
+        action: 'enqueue',
+        task: existing,
+        created: false,
+        queueSize: tasks.length,
+      })
       return { task: existing, created: false }
     }
 
     const nextTasks = this.pruneTasks([...tasks, task])
     this.saveTasks(nextTasks)
+    this.reportQueueEvent({
+      action: 'enqueue',
+      task,
+      created: true,
+      queueSize: nextTasks.length,
+    })
     return { task, created: true }
   }
 
@@ -97,6 +110,14 @@ export class WatchReportQueue {
     if (!task) return null
 
     if (task.status === 'uploading' && !this.isUploadLockExpired(task, now)) {
+      this.reportQueueEvent({
+        action: 'lock_fail',
+        task,
+        reason,
+        failureReason: 'upload_lock',
+        failureCategory: 'upload_lock',
+        queueSize: tasks.length,
+      })
       return null
     }
 
@@ -105,6 +126,12 @@ export class WatchReportQueue {
     task.lockedReason = reason
     task.updatedAt = now
     this.saveTasks(tasks)
+    this.reportQueueEvent({
+      action: 'lock',
+      task,
+      reason,
+      queueSize: tasks.length,
+    })
     return task
   }
 
@@ -120,13 +147,25 @@ export class WatchReportQueue {
     this.saveTasks(tasks)
   }
 
-  markFailed(eventId: string, error: unknown, now = Date.now()): WatchReportTask | null {
+  markFailed(eventId: string, error: unknown, now = Date.now(), context?: { stage?: string; reason?: string }): WatchReportTask | null {
     const tasks = this.getTasks()
     const task = tasks.find((item) => item.eventId === eventId)
     if (!task) return null
 
     const retryCount = task.retryCount + 1
     if (retryCount >= this.maxRetryCount || now - task.createdAt > this.maxTaskAgeMs) {
+      const failureCategory = now - task.createdAt > this.maxTaskAgeMs ? 'queue_expired' : 'queue_overflow'
+      this.reportQueueEvent({
+        action: 'drop',
+        task,
+        stage: context?.stage || 'upload',
+        reason: context?.reason,
+        failureReason: failureCategory,
+        failureCategory,
+        retryCount,
+        ageMs: now - task.createdAt,
+        queueSize: Math.max(0, tasks.length - 1),
+      })
       this.saveTasks(tasks.filter((item) => item.eventId !== eventId))
       console.warn('[WatchReportQueue] 任务重试超限或过期，已丢弃:', {
         eventId: task.eventId,
@@ -146,6 +185,17 @@ export class WatchReportQueue {
     task.lockedReason = undefined
     task.lastError = this.stringifyError(error)
     this.saveTasks(tasks)
+    this.reportQueueEvent({
+      action: 'retry_scheduled',
+      task,
+      stage: context?.stage || 'upload',
+      reason: context?.reason,
+      failureReason: this.stringifyError(error),
+      failureCategory: this.classifyError(error),
+      retryCount,
+      nextRetryAt: task.nextRetryAt,
+      queueSize: tasks.length,
+    })
     return task
   }
 
@@ -204,6 +254,12 @@ export class WatchReportQueue {
       return this.pruneTasks(state.tasks)
     } catch (error) {
       console.warn('[WatchReportQueue] 读取队列失败，已重置:', error)
+      this.reportQueueEvent({
+        action: 'read_fail',
+        failureReason: this.stringifyError(error),
+        failureCategory: 'queue_corrupt',
+        queueSize: 0,
+      })
       this.backupCorruptState(raw)
       this.saveTasks([])
       return []
@@ -237,6 +293,14 @@ export class WatchReportQueue {
     if (aliveTasks.length > this.maxTasks) {
       const droppedTasks = aliveTasks.slice(0, aliveTasks.length - this.maxTasks)
       for (const task of droppedTasks) {
+        this.reportQueueEvent({
+          action: 'drop',
+          task,
+          failureReason: 'queue_overflow',
+          failureCategory: 'queue_overflow',
+          ageMs: now - Number(task.createdAt || 0),
+          queueSize: this.maxTasks,
+        })
         console.warn('[WatchReportQueue] 队列容量超限，已丢弃旧任务:', {
           eventId: task.eventId,
           dedupeKey: task.dedupeKey,
@@ -258,6 +322,14 @@ export class WatchReportQueue {
       task.lockedReason = undefined
       task.updatedAt = now
       task.nextRetryAt = Math.min(task.nextRetryAt || now, now)
+      this.reportQueueEvent({
+        action: 'recover',
+        task,
+        failureReason: 'upload_lock',
+        failureCategory: 'upload_lock',
+        ageMs: now - Number(task.createdAt || 0),
+        queueSize: tasks.length,
+      })
     }
     return tasks
   }
@@ -280,6 +352,59 @@ export class WatchReportQueue {
     } catch {
       return String(error)
     }
+  }
+
+  private classifyError(error: unknown): string {
+    if (error instanceof Error) {
+      const message = error.message.toLowerCase()
+      if (message.includes('parameter') || message.includes('validation') || message.includes('invalid')) {
+        return 'params_invalid'
+      }
+      if (message.includes('network') || message.includes('timeout') || message.includes('offline')) {
+        return 'network_unavailable'
+      }
+      return 'server_failed'
+    }
+    return 'server_failed'
+  }
+
+  private reportQueueEvent(payload: {
+    action: 'enqueue' | 'remove' | 'drain_start' | 'drain_success' | 'drain_fail' | 'retry_scheduled' | 'drop' | 'recover' | 'read_fail' | 'lock' | 'lock_fail'
+    task?: WatchReportTask
+    queueSize?: number
+    reason?: string
+    failureReason?: string
+    failureCategory?: string
+    stage?: string
+    retryCount?: number
+    nextRetryAt?: number
+    ageMs?: number
+    created?: boolean
+  }): void {
+    reportWatchReportQueue({
+      queueType: 'normal',
+      action: payload.action,
+      taskId: payload.task?.eventId,
+      courseId: payload.task?.params.courseId,
+      playFlag: payload.task?.params.playFlag,
+      durationTime: Number(payload.task?.durationTime || 0),
+      queueSize: payload.queueSize,
+      result: payload.action === 'enqueue' || payload.action === 'recover' || payload.action === 'retry_scheduled' || payload.action === 'lock'
+        ? 'success'
+        : payload.action === 'drop' || payload.action === 'drain_fail' || payload.action === 'read_fail' || payload.action === 'lock_fail'
+          ? 'fail'
+          : undefined,
+      failReason: payload.failureReason,
+      failureReason: payload.failureReason,
+      failureCategory: payload.failureCategory,
+      stage: payload.stage,
+      retryCount: payload.retryCount ?? payload.task?.retryCount,
+      nextRetryAt: payload.nextRetryAt ?? payload.task?.nextRetryAt,
+      ageMs: payload.ageMs,
+      created: payload.created,
+      taskSource: payload.task?.source,
+      lockedReason: payload.task?.lockedReason,
+    })
   }
 
   private backupCorruptState(raw: unknown): void {
