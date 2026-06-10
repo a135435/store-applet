@@ -40,7 +40,7 @@ import { CacheConfig as SCacheConfig } from "@/utils/S/cache/config";
 import { createCacheStorage } from "@/utils/S/cache/storage";
 import { CacheConfig as MallCacheConfig } from "@/utils/cache/config";
 import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user';
-import {navigateBack, navigateTo, switchTab} from "@/routes/utils/navigateUtils";
+import {navigateBack, navigateTo, redirectTo, switchTab} from "@/routes/utils/navigateUtils";
 import { RouteName } from "@/routes/enums/routeNameEnum";
 import { getLoginCode } from '@/utils/wxSdkUtils/account';
 import { accountLogin } from '@/services/api/account';
@@ -256,7 +256,7 @@ onLoad(async (options) => {
             
             // 商城授权未开启 → 直接跳转 WebView（无需商城登录）
             if (result.value === 'false' || !result.value) {
-              navigateTo({
+              redirectTo({
                   url: RouteName.SWebView,
               });
             }else{
@@ -409,7 +409,7 @@ onLoad(async (options) => {
               new Promise<{ value: string }>((resolve) => setTimeout(() => resolve({ value: 'false' }), 10000))
             ]);
             if (result.value === 'false' || !result.value) {
-              navigateTo({
+              redirectTo({
                 url: RouteName.SWebView,
               });
             }else{

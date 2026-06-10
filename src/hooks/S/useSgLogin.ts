@@ -477,13 +477,13 @@ export function useSgLogin(options?: { onStep?: (step: string) => void }) {
             throw new Error('直播参数缺失，请重试');
           }
 
-          await navigateTo({
+          await redirectTo({
             url: RouteName.JTLive,
             props: state ? { state } : { liveId },
           });
           return;
         } else if ((userStore.userInfo.dealerId && userStore.userInfo.groupMgrId && userStore.userInfo.groupMgrId !== '1000') || isAllowDrainageFlag) {
-          await navigateTo({
+          await redirectTo({
             url: RouteName.Demo,
           });
           return;
@@ -495,7 +495,7 @@ export function useSgLogin(options?: { onStep?: (step: string) => void }) {
         }
       }
       else if (sceneVal == DPScene.MemberSignup || sceneVal == DPScene.DealerSignup || sceneVal == DPScene.MgrSignup) {
-        await navigateTo({
+        await redirectTo({
           url: RouteName.Signup,
         });
         return

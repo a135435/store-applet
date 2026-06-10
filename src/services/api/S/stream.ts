@@ -539,6 +539,11 @@ export interface NewVideoProcessParams {
 //         }
 //     });
 // }
+/**
+ * 上报直播锚点
+ * @param params 
+ * @returns 
+ */
 export function postVideoProcess(params: NewVideoProcessParams) {
     const appVersion = import.meta.env.VITE_VERSION || '';
     const memberId = String(userStore.userInfo?.id || '');
