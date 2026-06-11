@@ -16,6 +16,12 @@ const tranfromKeyMap = {
 const cryptoKey = '39fac687b17446f88de6f7cd395f47ca'
 const cryptoIV = "5ad1ff0d20074e65"
 const tranfromKeys = Reflect.ownKeys(tranfromKeyMap);
+/** 定义白名单接口 */
+const whiteList = [
+  '/applet/video/page/login/recommend',
+  '/applet/globalConfigs/getCommentConfigs',
+  '/customerFollower/isFollow'
+];
 
 // 请求队列管理
 interface PendingRequest {
@@ -136,25 +142,23 @@ export class Request {
         success: (res) => {
           const { statusCode, header } = res;
 
-          /** 统一的 token 失效处理：尝试刷新 → 失败则登出 */
-          const handleTokenInvalid = (logMsg: string, rejectMsg: string) => {
-            console.log(`[Request] ${logMsg}: ${url}`);
+          // HTTP 401 → 触发token刷新（区分平台自动选择刷新策略）
+          if (statusCode === 401) {
+            console.log(`[Request] HTTP 401: ${url}`);
             if (requestConfig.enableTokenRefresh !== false) {
               this.handleTokenExpired(type, url, data, options, requestConfig)
                 .then(resolve)
-                .catch((err: unknown) => {
-                  console.log('handleTokenExpired err', err);
-                  _logoutHandler();
-                  reject(rejectMsg);
+                .catch((err) => {
+                  console.log('handleTokenExpired err',err)
+                  // _logoutHandler();
+                  reject('HTTP 401: token已失效');
                 });
             } else {
               _logoutHandler();
-              reject(`${rejectMsg}（禁用刷新）`);
+              reject('HTTP 401: token已失效（禁用刷新）');
             }
-          };
-
-          // HTTP 401 → token 刷新
-          if (statusCode === 401) { handleTokenInvalid('HTTP 401', 'HTTP 401: token已失效'); return; }
+            return;
+          }
 
           // 非200且非401 → 直接reject（403/500等）
           if (statusCode != 200) { reject(res); return; }
@@ -177,12 +181,25 @@ export class Request {
             }
           }
 
-          // 业务 code=400 且包含"令牌无效" → token 刷新
-          if (
-            String(realResponse.code) === "400"
-            && realResponse.message
-            && String(realResponse.message).includes("令牌无效")
-          ) { handleTokenInvalid('业务码400-令牌无效', '令牌无效：token已失效'); return; }
+          // HTTP 401 → 触发token刷新（区分平台自动选择刷新策略）
+          if (realResponse.code === '200' && realResponse.message.includes('令牌无效')) {
+            if (requestConfig.enableTokenRefresh !== false) {
+              this.handleTokenExpired(type, url, data, options, requestConfig)
+                .then(resolve)
+                .catch((err) => {
+                  console.log('handleTokenExpired err',err)
+                  // _logoutHandler();
+                  reject('HTTP 401: token已失效');
+                });
+            } else {
+              _logoutHandler();
+              reject('HTTP 401: token已失效（禁用刷新）');
+            }
+            return;
+          }
+
+
+
           switch (String(realResponse.code)) {
             case "200":
               if(requestConfig.isReturnRawResponse){
@@ -193,14 +210,47 @@ export class Request {
               }
               break;
             case "1001":
-              handleTokenInvalid('业务码1001', realResponse.message || realResponse.data);
+              console.log();
+
+              if (requestConfig.enableTokenRefresh !== false) {
+                  this.handleTokenExpired(type, url, data, options, requestConfig)
+                  .then(resolve)
+                  .catch(() => {
+                    // 刷新失败，执行登出逻辑
+                    _logoutHandler();
+                    reject(realResponse.message || realResponse.data);
+                  });
+              }else{
+                _logoutHandler();
+                reject(realResponse.message || realResponse.data);
+              }
               break;
-            case "2002": {
-              const msg = String(realResponse.message || '');
-              if (!msg.includes('令牌过期')) { reject(realResponse.message || realResponse.data); break; }
-              handleTokenInvalid(`业务码2002-${msg}`, realResponse.message || realResponse.data);
+            case "2002":
+              if (!realResponse.message.includes("令牌过期")) {
+                reject(realResponse.message || realResponse.data);
+                break;
+              }
+
+              if (requestConfig.enableTokenRefresh !== false) {
+                  this.handleTokenExpired(type, url, data, options, requestConfig)
+                    .then(resolve)
+                    .catch(() => {
+                      // 刷新失败，执行登出逻辑
+                      _logoutHandler();
+                      reject(realResponse.message || realResponse.data);
+                    });
+                }
+                else{
+                  if (whiteList.some(substring => url.includes(substring))) {
+                    console.log(`请求 ${url} 是白名单接口，跳过重定向`);
+                    _logoutHandler(false);
+                    resolve(realResponse.data); // 返回数据，不重定向
+                  }else{
+                    _logoutHandler();
+                    reject(realResponse.message || realResponse.data);
+                  }
+                }
               break;
-            }
             default:
               reject(realResponse.message || realResponse.data);
           }
