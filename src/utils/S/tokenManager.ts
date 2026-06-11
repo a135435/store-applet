@@ -50,12 +50,6 @@ export async function ensureMallToken(retryCount = 0): Promise<string> {
 
   const storeUserInfo = useUserInfoStoreWithoutSetup();
 
-  // 已有商城 token 且用户 id 有效 → 直接返回（跳过网络请求）
-  if (!isEmpty(storeUserInfo.info?.id) && storeUserInfo.token) {
-    console.log('[SgTokenManager] 商城 token 已存在，直接复用 | userId=', storeUserInfo.info.id);
-    return storeUserInfo.token;
-  }
-
   try {
     console.log('[SgTokenManager] 正在获取微信登录 code...');
     const loginCode = await withTimeout(getLoginCode(), 10000, '获取微信登录码超时');
@@ -197,11 +191,8 @@ export async function refreshSgToken(existingMallToken?: string): Promise<any> {
   console.log('[SgTokenManager] ===== refreshSgToken 开始 =====');
 
   try {
-    // Step 1: 确保商城 token 可用
-    let mallToken = existingMallToken;
-    if (!mallToken) {
-      mallToken = await ensureMallToken();
-    }
+    // Step 1: 确保商城 也需要更新，以防商城 token 过期
+    let mallToken  = await ensureMallToken();
 
     // Step 2: 用商城 token 换取社群 token
     const resp = await exchangeForSgToken(mallToken);
