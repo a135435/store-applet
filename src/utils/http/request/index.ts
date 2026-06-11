@@ -280,7 +280,10 @@ export class Request {
         await this.refreshBasicToken();
       }
 
-      console.log(`[handleTokenExpired] [Request] token刷新成功，准备重试原始请求 | url=${url} | pendingCount=${this.pendingRequests.length}`);
+      // 数据已经是加密过的，不需要再加密
+      requestConfig.skipCrypto = true
+      
+      console.log(`[handleTokenExpired] [Request] token刷新成功，准备重试原始请求 | url=${url} | type=${type} | data=${JSON.stringify(data)} | options=${JSON.stringify(options)} | requestConfig=${JSON.stringify(requestConfig)} | pendingCount=${this.pendingRequests.length}`);
       // 刷新成功，重新执行原请求
       const result = await this.request<T>(type, url, data, options, requestConfig);
       console.log(`[handleTokenExpired] [Request] 原始请求重试成功 | url=${url}`);
