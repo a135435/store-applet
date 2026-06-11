@@ -250,6 +250,163 @@ export interface OrchestratorResumeResult {
  * Watch 重试/恢复结果
  *
  * @description
- * 用于页面层判断“播放恢复成功”与“观看统计恢复成功”是否一致。
+ * 用于页面层判断”播放恢复成功”与”观看统计恢复成功”是否一致。
  */
 export interface WatchResumeResult extends OrchestratorResumeResult {}
+
+// ============================================
+// 观看就绪度评估
+// ============================================
+
+/**
+ * 观看就绪度评估用途
+ *
+ * @description
+ * 不同业务动作对”播放是否就绪”的判定标准不同。
+ * purpose 用于选择对应的评估链路，避免一刀切。
+ */
+export type WatchReadinessPurpose =
+  | 'start_tracking'      // 启动观看计时（真直播 PLAYING watcher / 录播 handlePlay）
+  | 'resume_tracking'     // 恢复观看计时（onShow / retrySuccess）
+  | 'report_interval'     // 区间上报
+  | 'force_flush'         // 退出兜底强制上报
+  | 'anchor_flush'        // 完播锚点补偿上报（300s 虚拟时长）
+  | 'reward_unlock'       // 解锁奖励展示
+
+/**
+ * 观看就绪度原因码
+ *
+ * @description
+ * 结构化原因码，供日志/调试/监控使用。
+ * 每个拒绝路径对应唯一 reason，避免消费方依赖字符串匹配。
+ */
+export type WatchReadinessReason =
+  | 'ready'                              // 就绪
+  | 'player_not_playing'                 // 非 PLAYING
+  | 'player_buffering_replay_timeout'    // 回放模式 BUFFERING 超 15s
+  | 'player_error'                       // 播放器错误
+  | 'player_retrying'                    // 重试中
+  | 'player_loading'                     // 加载中
+  | 'player_paused'                      // 暂停
+  | 'player_idle'                        // 空闲
+  | 'engine_not_tracking'               // 引擎不在 TRACKING（用于 flush/上报）
+  | 'engine_paused'                      // 引擎在 PAUSED
+  | 'engine_finalized'                   // 引擎已终态
+  | 'status_unconfirmed'                // 状态未确认（APP_HIDE 后未刷新）
+  | 'playback_not_confirmed'            // 首播未确认（真直播 3s 门禁）
+  | 'watch_time_insufficient'           // 有效观看不足（<2s 或 <30s）
+  | 'external_blocked'                  // 外部恢复判定拒绝
+  | 'course_not_streaming'              // 课程未推流
+
+/**
+ * 观看上报失败分类
+ *
+ * @description
+ * 用于区分“为什么没发出去 / 为什么被丢弃”，便于监控聚合。
+ */
+export type WatchReportFailureReason =
+  | 'network_unavailable'
+  | 'server_failed'
+  | 'params_invalid'
+  | 'queue_overflow'
+  | 'queue_expired'
+  | 'queue_corrupt'
+  | 'current_user_mismatch'
+  | 'no_report_segments'
+  | 'upload_lock'
+  | 'queue_not_found'
+  | 'queue_read_error'
+
+/**
+ * 观看上报处理阶段
+ *
+ * @description
+ * 用于标识失败发生在上传、排队、补捞还是队列恢复阶段。
+ */
+export type WatchReportStage =
+  | 'init'
+  | 'interval'
+  | 'flush'
+  | 'final'
+  | 'drain'
+  | 'retry_worker'
+  | 'queue'
+  | 'queue_recover'
+  | 'validation'
+  | 'upload'
+
+/**
+ * 评估上下文
+ */
+export interface WatchReadinessContext {
+  /** 当前有效观看秒数（force_flush / anchor_flush 用） */
+  effectiveSeconds?: number
+}
+
+/**
+ * 观看就绪度评估结果
+ */
+export interface WatchReadinessResult {
+  /** 是否就绪 */
+  ready: boolean
+  /** 原因码 */
+  reason: WatchReadinessReason
+  /** 评估用途 */
+  purpose: WatchReadinessPurpose
+  /** 各子条件快照（调试用） */
+  details: {
+    playState: import('../player/types').PlayerStatus
+    engineState: WatchSessionState
+    statusConfirmed: boolean
+    playbackConfirmedOnce: boolean
+    hasError: boolean
+    isRetrying: boolean
+    effectiveSeconds: number
+    bufferingDurationMs: number | null
+  }
+}
+
+/**
+ * 播放稳定性评估结果（面向 useLiveRoomPage）
+ *
+ * @description
+ * 替代散布在 useLiveRoomPage 中的三条件 AND 模式：
+ * hasConfirmedPlaybackOnce && isPlaybackStateConfirmed && !hasErrorOverlay
+ */
+export interface PlaybackStabilityResult {
+  /** 播放是否稳定（三条件 AND） */
+  stable: boolean
+  /** 首播是否已确认 */
+  confirmed: boolean
+  /** 当前播放状态 */
+  playState: import('../player/types').PlayerStatus
+  /** 是否有播放器错误 */
+  hasError: boolean
+  /** 是否显示了错误覆盖层 */
+  hasErrorOverlay: boolean
+}
+
+/**
+ * 播放器状态评估结果（PlayerWatchGate.evaluatePlayerState 返回类型）
+ */
+export interface PlayerStateEvaluation {
+  canStartTracking: boolean
+  canResumeTracking: boolean
+  reason: WatchReadinessReason
+  playState: import('../player/types').PlayerStatus
+  hasError: boolean
+  isRetrying: boolean
+}
+
+/**
+ * Orchestrator 配置接口
+ */
+export interface OrchestratorConfig {
+  debug?: boolean
+  /** 页面层：首播确认状态回调 */
+  getPlaybackConfirmedOnce?: () => boolean
+  /** 页面层：BUFFERING 起始时间回调（用于评估 BUFFERING 持续时长） */
+  getBufferingSince?: () => number | null
+  /** 页面层：当前播放模式回调 */
+  getMode?: () => 'live' | 'replay' | null
+}

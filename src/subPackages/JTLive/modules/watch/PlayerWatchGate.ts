@@ -43,6 +43,7 @@
 import type { ComputedRef, Ref } from 'vue'
 import type { PlayerError } from '../player/types'
 import { isPlaybackStateConfirmed, PlayerStatus } from '../player/types'
+import type { PlayerStateEvaluation, WatchReadinessReason } from './types'
 import {
   isFatalError,
   isForceReloadError,
@@ -175,7 +176,7 @@ export class PlayerWatchGate {
   // ============================================
 
   private playerStore: PlayerWatchGateConfig['playerStore']
-  private getExternalResumeCheckResult: NonNullable<PlayerWatchGateConfig['getExternalResumeCheckResult']> | null
+  getExternalResumeCheckResult: NonNullable<PlayerWatchGateConfig['getExternalResumeCheckResult']> | null
   private debug: boolean
 
   // ============================================
@@ -212,46 +213,76 @@ export class PlayerWatchGate {
 
     // 错误态 → 不可计时
     if (playState === PlayerStatus.ERROR) {
-      if (this.debug) {
-      }
       return false
     }
 
     // 加载态 → 不可计时
     if (playState === PlayerStatus.LOADING) {
-      if (this.debug) {
-      }
       return false
     }
 
     // 暂停态 → 不可计时
     if (playState === PlayerStatus.PAUSED) {
-      if (this.debug) {
-      }
       return false
     }
 
     // 空闲态 → 不可计时
     if (playState === PlayerStatus.IDLE) {
-      if (this.debug) {
-      }
       return false
     }
 
     // 重试中 → 不可计时
     if (isRetrying) {
-      if (this.debug) {
-      }
       return false
     }
 
     // 仅 PLAYING 状态可主动拉起计时；已在 TRACKING 中的短暂 BUFFERING 不会触发暂停
     const canTrack = playState === PlayerStatus.PLAYING
 
-    if (this.debug && canTrack) {
+    return canTrack
+  }
+
+  /**
+   * 结构化播放器状态评估
+   *
+   * @description
+   * 返回播放器层面的就绪状态 + 原因码，供 Orchestrator 的 evaluateWatchReadiness() 组合使用。
+   * 与 canTrackSignal() 的区别：返回结构化结果而非 boolean，区分 canStartTracking 和 canResumeTracking。
+   */
+  evaluatePlayerState(): PlayerStateEvaluation {
+    const playState = this.playerStore.playState.value
+    const hasError = this.playerStore.hasError.value
+    const isRetrying = playState === PlayerStatus.RETRYING
+    let reason: WatchReadinessReason = 'player_not_playing'
+
+    if (hasError || playState === PlayerStatus.ERROR) {
+      reason = 'player_error'
+    } else if (isRetrying) {
+      reason = 'player_retrying'
+    } else if (playState === PlayerStatus.LOADING) {
+      reason = 'player_loading'
+    } else if (playState === PlayerStatus.PAUSED) {
+      reason = 'player_paused'
+    } else if (playState === PlayerStatus.IDLE) {
+      reason = 'player_idle'
     }
 
-    return canTrack
+    const canStartTracking = playState === PlayerStatus.PLAYING && !isRetrying && !hasError
+    const canResumeTracking = isPlaybackStateConfirmed(playState) && !isRetrying && !hasError
+
+    // PLAYING / 短暂 BUFFERING 可视为已确认播放态；启动计时仍只允许 PLAYING。
+    if (canResumeTracking) {
+      reason = 'ready'
+    }
+
+    return {
+      canStartTracking,
+      canResumeTracking,
+      reason,
+      playState,
+      hasError,
+      isRetrying,
+    }
   }
 
   // ============================================
@@ -292,9 +323,6 @@ export class PlayerWatchGate {
           playState,
           isRetrying,
         }
-      }
-
-      if (this.debug) {
       }
 
       return {
@@ -357,10 +385,6 @@ export class PlayerWatchGate {
         playState,
         isRetrying,
       }
-    }
-
-    // 4. 所有检查通过
-    if (this.debug) {
     }
 
     return {
@@ -525,6 +549,7 @@ export class PlayerWatchGate {
     canTrack: boolean
     hasExternalResumeCheck: boolean
     error: PlayerError | null
+    readiness: PlayerStateEvaluation
   } {
     return {
       playState: this.playerStore.playState.value,
@@ -532,6 +557,7 @@ export class PlayerWatchGate {
       hasError: this.playerStore.hasError.value,
       isRetrying: this.playerStore.playState.value === PlayerStatus.RETRYING,
       canTrack: this.canTrackSignal(),
+      readiness: this.evaluatePlayerState(),
       hasExternalResumeCheck: !!this.getExternalResumeCheckResult,
       error: this.playerStore.error.value,
     }
