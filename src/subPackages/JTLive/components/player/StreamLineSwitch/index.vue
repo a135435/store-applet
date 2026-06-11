@@ -126,7 +126,7 @@ async function handleSelect(idx: number) {
   height: 26px;
   padding: 0 8px;
   background: rgba(0, 0, 0, 0.3);
-  border-radius: 0 12px 12px 0;
+  border-radius: 12px;
   box-sizing: border-box;
 
   &__label {
