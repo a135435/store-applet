@@ -233,7 +233,7 @@ const customStyle = computed(() => {
 });
 
 // 打包日期（版本号），格式：YYYY.MM.DD
-const $buildDate = `${import.meta.env.VITE_VERSION}-${import.meta.env.VITE_BUILD_DATE}`;
+const $buildDate = `${import.meta.env.VITE_VERSION}`;
 
 
 const orderCount = reactive({
