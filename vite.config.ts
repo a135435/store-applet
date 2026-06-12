@@ -10,6 +10,7 @@ import { transformImageUrl } from "./scripts/plugins/transform";
 import { replaceManifestAppid } from "./scripts/plugins/manifestEnv";
 import AutoImport from "unplugin-auto-import/vite";
 import path from "node:path";
+import pkg from "./package.json" assert { type: "json" };
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
@@ -40,6 +41,7 @@ export default defineConfig(({ mode }) => {
       "import.meta.env.VITE_BUILD_DATE": JSON.stringify(
         new Date().toISOString().slice(0, 10).replace(/-/g, ".")
       ),
+      "import.meta.env.VITE_VERSION": JSON.stringify(pkg.version),
     },
     envDir: "./env", // 自定义 env 目录
     plugins,
