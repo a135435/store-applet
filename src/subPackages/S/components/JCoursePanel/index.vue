@@ -110,8 +110,9 @@
           <van-tab v-if='examRoomConfigReactive.displayCourseDetail' :title='courseDetailReactive.shareName'
             :name='TabsNameEnum.Desc'>
             <view :style="{
-              height: `${tabContentWrapperHeightRef}px`,
-              boxSizing: `border-box`
+              height: `${tabContentHeight}px`,
+              boxSizing: `border-box`,
+              overflow: `hidden`
             }">
               <CourseDescWrapper :desc="courseDetailReactive.shareDesc" />
             </view>
@@ -233,9 +234,6 @@ function calcTabContentHeight() {
       })
   })
 }
-// const { calcTabWrapperHeight, tabContentWrapperHeightRef } = useTabWrapperHeight({
-//     courseInfoDomRef: courseInfoDomRef
-// })
 const { btnWrapperHeightRef } = useBtnWrapperHeight()
 const { courseDetailReactive, examRoomConfigReactive } = useExamDetail()
 const activeRef = ref(getInitTabName())
