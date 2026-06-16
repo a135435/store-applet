@@ -272,6 +272,28 @@ const {createMessageError} = useMessages()
 // })
 
 const userStore = useUserStore()
+// 分享信息快照 + 就绪锁：防止 courseDetailReactive 模块级单例竞态导致读到旧课程数据
+const shareInfoRef = ref({
+    title: '',
+    path: '',
+    imageUrl: ''
+})
+/** 分享信息是否已就绪（当前课程的 getExamDetail 已完成） */
+const shareReadyRef = ref(false)
+/** 重置分享状态（进入新课程时调用） */
+function resetShareState() {
+    shareReadyRef.value = false
+    shareInfoRef.value = { title: '', path: '', imageUrl: '' }
+}
+/** 更新分享快照并标记为就绪，应在 getExamDetail 完成后调用 */
+function updateShareInfo() {
+    shareInfoRef.value = {
+        title: courseDetailReactive.title || '课程分享',
+        path: `/subPackages/S/WebView/Check?state=${userStore.miniProgramState}`,
+        imageUrl: courseDetailReactive.img || ''
+    }
+    shareReadyRef.value = true
+}
 const isAnswerCorrectRef = ref(false)
 const videoCacheStorage = createCacheStorage(CacheConfig.VideoProcess)
 const streamProcessSecStorage = createCacheStorage(CacheConfig.StreamProcessSeconds)
@@ -407,7 +429,10 @@ onMounted(async ()=>{
         console.log('获取参数异常',e);
     }
     console.log('here');
+    resetShareState()
     await getExamDetail({id:courseId})
+    // 课程数据加载完成后更新分享快照，避免 courseDetailReactive 模块级单例竞态导致分享卡片显示错误课程信息
+    updateShareInfo()
     createCommentEvent()
     // if(isWXEnv()){
     //     createCommentEvent()
@@ -1227,70 +1252,16 @@ function scrollToBottom(){
 }
 onShareAppMessage(()=>{
   const _promise = new Promise((resolve,reject)=>{
-    // if(!isQWCourseComputed.value){
-    //   if (userStore.userInfo.id == stateCache.gmId) {
-    //     if(isSetActiveIdRef.value){
-    //       resolve({
-    //         title:courseDetailReactive.title,
-    //         path:`/subPackages/S/WebView/Check?state=${userStore.miniProgramState}`,
-    //         imageUrl:courseDetailReactive.img
-    //       })
-    //     }
-    //     else{
-    //       uni.showToast({
-    //         title:'正在设置私密消息，请稍后重试',
-    //         icon:'none'
-    //       })
-    //       updateShareActivityId()
-    //       reject()
-    //     }
-    //
-    //   }
-    //   else{
-    //     uni.showToast({
-    //       title:'无分享权限！',
-    //       icon:'none'
-    //     })
-    //     reject()
-    //   }
-    // }
-    // else{
-    //   if(isQWCodeAuthRef.value == -1){
-    //     uni.showToast({
-    //       title:'请先验证分享校验码',
-    //       icon:'none'
-    //     })
-    //     reject()
-    //   }
-    //   else if(isQWCodeAuthRef.value == 0 ){
-    //     uni.showToast({
-    //       title:'分享校验码校验失败，无分享权限',
-    //       icon:'none'
-    //     })
-    //     reject()
-    //   }
-    //   else{
-    //     if(isSetActiveIdRef.value){
-    //       resolve({
-    //         title:courseDetailReactive.title,
-    //         path:`/subPackages/S/WebView/Check?state=${userStore.miniProgramState}`,
-    //         imageUrl:courseDetailReactive.img
-    //       })
-    //     }
-    //     else{
-    //       uni.showToast({
-    //         title:'正在设置私密消息，请稍后重试',
-    //         icon:'none'
-    //       })
-    //       updateShareActivityId()
-    //       reject()
-    //     }
-    //   }
-    // }
+    if (!shareReadyRef.value) {
+      uni.showToast({ title: '分享信息加载中', icon: 'none' })
+      reject()
+      return
+    }
+    const { title, path, imageUrl } = shareInfoRef.value
     resolve({
-      title:courseDetailReactive.title,
-      path:`/subPackages/S/WebView/Check?state=${userStore.miniProgramState}`,
-      imageUrl:courseDetailReactive.img
+      title,
+      path,
+      imageUrl
     })
   })
   return {
