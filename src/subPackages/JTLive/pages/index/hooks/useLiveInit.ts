@@ -161,7 +161,8 @@ export function useLiveInit(options: UseLiveInitOptions = {}) {
     onPlayerError: handlePlayerErrorForWatchSession,
     pauseForPlaybackInterruption: pauseWatchSessionForPlaybackInterruption,
     onPlayerRetrySuccess: handlePlayerRetrySuccessForWatchSession,
-    prepareRetry: prepareRetryForWatchSession
+    prepareRetry: prepareRetryForWatchSession,
+    rewardReady
   } = useLiveWatchSession({
     playerStore: {
       playState: playerStoreRefs.playState,
@@ -1170,6 +1171,7 @@ export function useLiveInit(options: UseLiveInitOptions = {}) {
     watchedSeconds,
     isMediaCompleted,
     isTracking,
+    rewardReady,
     courseStatus,
     businessMessage,
     isCourseEnded,

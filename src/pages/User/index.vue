@@ -19,7 +19,7 @@
 <!--        <view class="info-tab">-->
 <!--          <UserColumn v-if="sUserStore.userInfo?.officialState?.listColumnName?.length > 0" ref="column" style="width: 100%; font-size: 24rpx;"/>-->
 <!--        </view>-->
-        <view style="font-size: 24rpx;">sp.{{ $buildDate }}</view>
+        <view style="font-size: 24rpx;">{{ $buildDate }}</view>
         <!-- <view class="info-id">{{ userInfo.id }}</view> -->
       </view>
       <view class="header-contact">
@@ -233,7 +233,7 @@ const customStyle = computed(() => {
 });
 
 // 打包日期（版本号），格式：YYYY.MM.DD
-const $buildDate = import.meta.env.VITE_BUILD_DATE;
+const $buildDate = `${import.meta.env.VITE_VERSION}`;
 
 
 const orderCount = reactive({

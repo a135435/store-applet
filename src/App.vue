@@ -25,12 +25,9 @@ import {
   getInfoLogin,
   getListColumnName,
 } from "./services/api/S";
-import { useOpenLoginDialog } from "@/components/S/OpenLoginDialog/hooks/useOpenLoginDialog";
 import { createCacheStorage } from "./utils/S/cache/storage";
 import { CacheConfig } from "./utils/S/cache/config";
-import { afterLogin, miniAppLoginFn } from "./utils/S/accountUtils";
 import { useUserStoreWithoutSetup } from "./stores/S/user";
-import {getDPStateDetail} from "@/services/api/S/dp";
 import { initAegis } from "@/utils/monitor";
 // #ifdef MP-WEIXIN
 const updateManager = wx.getUpdateManager()

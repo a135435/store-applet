@@ -50,6 +50,17 @@ export function useStreamLineSwitch(options: StreamLineSwitchOptions) {
   async function init(courseTplId: string): Promise<void> {
     if (initialized.value || !courseTplId) return
 
+    /** 功能开关：未启用则跳过接口调用 */
+    if (import.meta.env.VITE_ENABLE_STREAM_LINE_SWITCH !== 'true') {
+      reportLineSwitch({
+        action: 'init',
+        result: 'skip',
+        courseTplId,
+        failReason: 'feature_disabled',
+      })
+      return
+    }
+
     try {
       const lines = await fetchStreamLines(courseTplId)
       if (lines.length === 0) {

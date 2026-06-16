@@ -121,6 +121,7 @@ import { useLiveRoomPageSession } from './useLiveRoomPageSession';
 import { useLiveRoomUI } from './useLiveRoomUI';
 import { useStreamLineSwitch } from '@/subPackages/JTLive/hooks/useStreamLineSwitch';
 import type { ResumeCheckCode, ResumeCheckScene } from '@/subPackages/JTLive/modules/watch';
+import type { PlaybackStabilityResult } from '@/subPackages/JTLive/modules/watch/types';
 import { usePlayerStore } from '@/subPackages/JTLive/modules/player/store';
 import { globalTimerRegistry, TimerNamespace } from '@/subPackages/JTLive/core/utils/timers/registry';
 import { PlatformAdapter } from '@/subPackages/JTLive/core/adapters/platform-adapter';
@@ -159,6 +160,7 @@ export function useLiveRoomPage() {
     watchedSeconds,
     isMediaCompleted,
     isTracking,
+    rewardReady,
     flushWatchSession,
     playerBridge,
     handlePlayerPlay,
@@ -196,6 +198,7 @@ export function useLiveRoomPage() {
     watchedSeconds,
     isMediaCompleted,
     isTracking,
+    rewardReady,
     liveSystemVarReactive,
     liveRoomConfigReactive,
     liveCourseDetailReactive,
@@ -691,6 +694,28 @@ export function useLiveRoomPage() {
   // ✅ 旧 ref → computed 派生（保持 20+ 消费点兼容）
   const hasErrorOverlayShown = computed(() => showPlayerErrorOverlay.value);
   const isRecovering = computed(() => playerStore.playState === PlayerStatus.RETRYING);
+
+  /**
+   * 统一播放稳定性评估
+   *
+   * @description
+   * 替代散布在本文件中的三条件 AND 模式：
+   * hasConfirmedPlaybackOnce && isPlaybackStateConfirmed(playState) && !hasErrorOverlay
+   *
+   * 仅替换语义完全等价的重复模式（L2197-2200, L4882）。
+   * 其他不完全匹配的位置保留原样。
+   */
+  function evaluatePlaybackStability(): PlaybackStabilityResult {
+    return {
+      stable: hasConfirmedPlaybackOnce.value
+        && isPlaybackStateConfirmed(playerStore.playState)
+        && !hasErrorOverlayShown.value,
+      confirmed: hasConfirmedPlaybackOnce.value,
+      playState: playerStore.playState,
+      hasError: playerStore.hasError,
+      hasErrorOverlay: hasErrorOverlayShown.value,
+    };
+  }
 
   // ✅ 统一以 playState.RETRYING 作为自动重试中的唯一权威判定
   const isAutoRetrying = computed(() => playerStore.playState === PlayerStatus.RETRYING || playerStore.retryCount > 0);
@@ -2192,10 +2217,7 @@ export function useLiveRoomPage() {
 
     // 非 play 信号 + syncRecoveryGuard（原 syncHealthMonitor）=false：跳过 PlaybackController 同步
     if (!signalDecision.syncHealthMonitor) {
-      const isStablePlayback =
-        hasConfirmedPlaybackOnce.value &&
-        isPlaybackStateConfirmed(playerStore.playState) &&
-        !hasErrorOverlayShown.value;
+      const isStablePlayback = evaluatePlaybackStability().stable;
       if (!isStablePlayback) {
         logPlaybackEventDebug(`signal-${signal}-weak-only`, {
           skippedRecoverySync: true,
@@ -4878,8 +4900,7 @@ export function useLiveRoomPage() {
     lastProgressSignalAt.value = now;
     // v4.0.0: 信号追踪已统一由 signalTracker 管理，DecisionEngine 不再需要手动同步
     // ✅ m3u8 稳定播放时跳过 progress 日志（策略已明确 progress 不可靠，稳定后无诊断价值）
-    const isProgressStablePlayback =
-      hasConfirmedPlaybackOnce.value && isPlaybackStateConfirmed(playerStore.playState) && !hasErrorOverlayShown.value;
+    const isProgressStablePlayback = evaluatePlaybackStability().stable;
     if (!isProgressStablePlayback) {
       logPlaybackEventDebug(
         'progress',

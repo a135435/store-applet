@@ -59,6 +59,7 @@ import type { OrchestratorResumeResult, WatchResumeResult, WatchSessionData } fr
 import type { PlayerError } from '../player/types'
 import { CourseStatusEnum } from '../../types/course'
 import { WatchSessionEvent, WatchSessionState } from './types'
+import type { OrchestratorConfig, WatchReadinessContext, WatchReadinessPurpose, WatchReadinessReason, WatchReadinessResult } from './types'
 import { WatchSessionEngine } from './WatchSessionEngine'
 import { WatchReporter } from './WatchReporter'
 import { PlayerWatchGate } from './PlayerWatchGate'
@@ -83,7 +84,7 @@ export class WatchLifecycleOrchestrator {
   private engine: WatchSessionEngine
   private reporter: WatchReporter
   private gate: PlayerWatchGate
-  private config: { debug?: boolean }
+  private config: OrchestratorConfig
 
   /** 课程详情 */
   private courseDetail: JTLiveCourseDetail | null = null
@@ -128,7 +129,7 @@ export class WatchLifecycleOrchestrator {
     engine: WatchSessionEngine,
     reporter: WatchReporter,
     gate: PlayerWatchGate,
-    config?: { debug?: boolean },
+    config?: OrchestratorConfig,
   ) {
     this.engine = engine
     this.reporter = reporter
@@ -239,9 +240,6 @@ export class WatchLifecycleOrchestrator {
     // - 若这里强制上报，会直接重置随机区间基线
     // - 恢复后用户看到的就不是“继续原区间累计”，而是“从 0 重新计随机间隔”
     // 因此这里仅暂停，不推进 lastReportedEffectiveSeconds
-
-    if (this.config.debug) {
-    }
   }
 
   // ============================================
@@ -348,9 +346,6 @@ export class WatchLifecycleOrchestrator {
     // 所有检查通过，恢复计时
     this.engine.transition(WatchSessionState.TRACKING, WatchSessionEvent.APP_SHOW)
 
-    if (this.config.debug) {
-    }
-
     return {
       resumed: true,
       courseEnded: false,
@@ -417,11 +412,10 @@ export class WatchLifecycleOrchestrator {
    * 播放器暂停
    */
   onPlayerPause(): void {
-    // 只要拉流成功就可以上报 播放器暂停 不停止上报
     // 仅在 TRACKING 状态下响应
-    // if (this.engine.state === WatchSessionState.TRACKING) {
-    //   this.engine.transition(WatchSessionState.PAUSED, WatchSessionEvent.PLAYER_NOT_PLAYING)
-    // }
+    if (this.engine.state === WatchSessionState.TRACKING) {
+      this.engine.transition(WatchSessionState.PAUSED, WatchSessionEvent.PLAYER_NOT_PLAYING)
+    }
   }
 
   /**
@@ -434,11 +428,10 @@ export class WatchLifecycleOrchestrator {
    * - 禁止上报
    */
   onPlayerError(error: PlayerError): void {
-    // 只要拉流成功就可以上报 播放器暂停 不停止上报
     // Engine 进入 PAUSED
-    // this.engine.transition(WatchSessionState.PAUSED, WatchSessionEvent.PLAYER_ERROR)
+    this.engine.transition(WatchSessionState.PAUSED, WatchSessionEvent.PLAYER_ERROR)
     // // 设置状态未确认
-    // this.engine.unconfirmStatus('onPlayerError')
+    this.engine.unconfirmStatus('onPlayerError')
 
 
   }
@@ -706,6 +699,127 @@ export class WatchLifecycleOrchestrator {
   }
 
   /**
+   * 统一观看就绪度评估
+   *
+   * @description
+   * 根据 purpose 按优先级检查各条件，返回结构化结果。
+   * 消费方（useLiveWatchSession / useLiveRoomFeatures）不再各自散布条件判断。
+   *
+   * 评估链（按优先级）：
+   * 1. engine FINALIZED → engine_finalized
+   * 2. engine state 对 purpose 的要求
+   * 3. player state（via gate.evaluatePlayerState()）
+   * 4. statusConfirmed 检查（report_interval 专用）
+   * 5. playbackConfirmedOnce 检查（按 purpose）
+   * 6. effectiveSeconds 阈值（force_flush / anchor_flush）
+   * 7. BUFFERING 超时（replay 模式，start_tracking 专用）
+   * 8. external resume check（resume_tracking 专用）
+   *
+   * 注意：此方法在 setup 前调用可能因 courseDetail 为 null 导致 getMode 返回 null，
+   * 默认按 live 模式处理。
+   */
+  evaluateWatchReadiness(
+    purpose: WatchReadinessPurpose,
+    context?: WatchReadinessContext,
+  ): WatchReadinessResult {
+    const effectiveSeconds = context?.effectiveSeconds ?? this.engine.getEffectiveWatchSeconds()
+    const playbackConfirmedOnce = this.config.getPlaybackConfirmedOnce?.() ?? true
+    const bufferingSince = this.config.getBufferingSince?.() ?? null
+    const mode = this.config.getMode?.() ?? 'live'
+    const engineState = this.engine.state
+    const statusConfirmed = this.engine.isStatusConfirmed()
+    const playerState = this.gate.evaluatePlayerState()
+    const bufferingDurationMs = bufferingSince !== null ? Date.now() - bufferingSince : null
+
+    const buildResult = (ready: boolean, reason: WatchReadinessReason): WatchReadinessResult => ({
+      ready,
+      reason,
+      purpose,
+      details: {
+        playState: playerState.playState,
+        engineState,
+        statusConfirmed,
+        playbackConfirmedOnce,
+        hasError: playerState.hasError,
+        isRetrying: playerState.isRetrying,
+        effectiveSeconds,
+        bufferingDurationMs,
+      },
+    })
+
+    // 1. engine FINALIZED → 一律拒绝
+    if (engineState === WatchSessionState.FINALIZED) {
+      return buildResult(false, 'engine_finalized')
+    }
+
+    // 2. engine state 对 purpose 的要求
+    const requiresTracking = purpose === 'report_interval'
+      || purpose === 'anchor_flush'
+      || purpose === 'reward_unlock'
+    const requiresPaused = purpose === 'resume_tracking'
+
+    if (requiresTracking && engineState !== WatchSessionState.TRACKING) {
+      return buildResult(false, engineState === WatchSessionState.PAUSED ? 'engine_paused' : 'engine_not_tracking')
+    }
+    if (requiresPaused && engineState !== WatchSessionState.PAUSED && engineState !== WatchSessionState.IDLE) {
+      return buildResult(false, 'engine_not_tracking')
+    }
+
+    // 3. player state 检查
+    if (purpose !== 'force_flush' && purpose !== 'anchor_flush') {
+      const requiresPlaying = purpose === 'start_tracking'
+      const requiresConfirmed = purpose === 'resume_tracking' || purpose === 'report_interval' || purpose === 'reward_unlock'
+
+      if (requiresPlaying && !playerState.canStartTracking) {
+        return buildResult(false, playerState.reason === 'ready' ? 'player_not_playing' : playerState.reason)
+      }
+      if (requiresConfirmed && !playerState.canResumeTracking) {
+        return buildResult(false, playerState.reason === 'ready' ? 'player_not_playing' : playerState.reason)
+      }
+    }
+
+    // 4. statusConfirmed 检查（仅 report_interval）
+    if (purpose === 'report_interval' && !statusConfirmed) {
+      return buildResult(false, 'status_unconfirmed')
+    }
+
+    // 5. playbackConfirmedOnce 检查（按 purpose）
+    if (mode === 'live') {
+      if (purpose === 'start_tracking' && !playbackConfirmedOnce) {
+        return buildResult(false, 'playback_not_confirmed')
+      }
+      if (purpose === 'reward_unlock' && !playbackConfirmedOnce) {
+        return buildResult(false, 'playback_not_confirmed')
+      }
+      if ((purpose === 'force_flush' || purpose === 'anchor_flush') && !playbackConfirmedOnce && effectiveSeconds < 30) {
+        return buildResult(false, 'watch_time_insufficient')
+      }
+    }
+
+    // 6. effectiveSeconds 阈值
+    if ((purpose === 'force_flush' || purpose === 'anchor_flush') && effectiveSeconds < 2) {
+      return buildResult(false, 'watch_time_insufficient')
+    }
+
+    // 7. BUFFERING 超时（仅 replay 模式 + start_tracking / resume_tracking）
+    if (mode === 'replay' && playerState.playState === 'buffering' && bufferingDurationMs !== null && bufferingDurationMs > 15000) {
+      if (purpose === 'start_tracking' || purpose === 'resume_tracking') {
+        return buildResult(false, 'player_buffering_replay_timeout')
+      }
+    }
+
+    // 8. external resume check（仅 resume_tracking）
+    if (purpose === 'resume_tracking') {
+      const externalResult = this.gate.getExternalResumeCheckResult?.('playback-stable')
+      if (externalResult && !externalResult.canResume) {
+        return buildResult(false, 'external_blocked')
+      }
+    }
+
+    return buildResult(true, 'ready')
+  }
+
+  /**
    * 获取调试信息
    */
   getDebugInfo(): {
@@ -714,6 +828,7 @@ export class WatchLifecycleOrchestrator {
     courseDetail: JTLiveCourseDetail | null
     roomConfig: JTLiveRoomConfig | null
     savedGeneration: string
+    readiness: WatchReadinessResult
   } {
     return {
       engine: this.engine.getDebugInfo(),
@@ -721,6 +836,7 @@ export class WatchLifecycleOrchestrator {
       courseDetail: this.courseDetail,
       roomConfig: this.roomConfig,
       savedGeneration: this.savedGeneration,
+      readiness: this.evaluateWatchReadiness('start_tracking'),
     }
   }
 }

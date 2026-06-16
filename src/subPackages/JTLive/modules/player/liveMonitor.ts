@@ -288,7 +288,7 @@ export function reportLineSwitch(payload: {
 
 export function reportWatchReportQueue(payload: {
   queueType: 'normal' | 'anchor_pending'
-  action: 'enqueue' | 'remove' | 'drain_start' | 'drain_success' | 'drain_fail'
+  action: 'enqueue' | 'remove' | 'drain_start' | 'drain_success' | 'drain_fail' | 'retry_scheduled' | 'drop' | 'recover' | 'read_fail' | 'lock' | 'lock_fail'
   taskId?: string
   courseId?: string | number
   playFlag?: string | number
@@ -296,10 +296,25 @@ export function reportWatchReportQueue(payload: {
   queueSize?: number
   result?: 'success' | 'fail'
   failReason?: string
+  failureReason?: string
+  failureCategory?: string
+  stage?: string
+  retryCount?: number
+  nextRetryAt?: number
+  ageMs?: number
+  created?: boolean
+  currentUserId?: string
+  taskUserId?: string
+  taskSource?: string
+  lockedReason?: string
 }): void {
   reportJsonEvent(EVT_WATCH_REPORT_QUEUE, {
     ...payload,
     failReason: safeStr(payload.failReason || '', 300),
+    failureReason: safeStr(payload.failureReason || '', 300),
+    failureCategory: safeStr(payload.failureCategory || '', 120),
+    stage: safeStr(payload.stage || '', 80),
+    lockedReason: safeStr(payload.lockedReason || '', 120),
   }, `观看上报队列：${payload.queueType}/${payload.action}${payload.result ? `/${payload.result}` : ''}`)
 }
 
@@ -356,6 +371,9 @@ export function reportWatchReport(payload: {
   failReason?: string
   reportStatus?: 'uploaded' | 'queued' | 'skipped' | 'failed'
   queueType?: 'normal' | 'anchor_pending'
+  stage?: string
+  failureReason?: string
+  failureCategory?: string
   watchState?: string
   playState?: string
   effectiveWatchSeconds?: number
@@ -367,6 +385,9 @@ export function reportWatchReport(payload: {
     ...payload,
     failReason: safeStr(payload.failReason || ''),
     failReasonText: reasonText,
+    stage: safeStr(payload.stage || '', 80),
+    failureReason: safeStr(payload.failureReason || '', 300),
+    failureCategory: safeStr(payload.failureCategory || '', 120),
   }, `${WATCH_REPORT_TEXT[payload.reportType]}${payload.result === 'success' ? '成功' : '失败'}，课程：${
     payload.courseTplId
   }，时长：${payload.durationTime} 秒${reasonText ? `，原因：${safeStr(reasonText, 120)}` : ''}`)
