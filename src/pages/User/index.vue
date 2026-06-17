@@ -93,8 +93,8 @@
               <image src="../../static/images/user/drugTaker.png" mode="scaleToFill" />
             </view>
             <view class="item-info">课程列表</view>
-          </view>
-        </view> -->
+          </view>-->
+        </view> 
       </view>
       <!-- 关于更多 -->
       <view class="myOrder">
