@@ -95,13 +95,9 @@ async function checkCartDisplay() {
         }
         else {
             const params: any = {
-                data: {
-                    courseId: courseDetailReactive.courseTplId,
-                },
-                pageVO: {
-                    current: 1,
-                    size: 200,
-                },
+                courseId: courseDetailReactive.courseTplId,
+                current: 1,
+                size: 200,
             };
             try {
                 const { total } = await queryGoodslist(params);

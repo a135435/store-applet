@@ -147,14 +147,9 @@ export function useGoodsData(modal: Ref<any>, options: UseGoodsDataOptions = {})
       isLoading.value = true;
       loadStatus.value = "loading";
       const params: any = {
-        data: {
-          // productName: modal.value.keyword,
-          courseId: modal.value.courseTplId,
-        },
-        pageVO: {
-          current: pageVo.current,
-          size: pageVo.size,
-        },
+        courseId: modal.value.courseTplId,
+        current: pageVo.current,
+        size: pageVo.size,
       };
       let { records, total } = await queryGoodslist(params);
       //过滤非处方

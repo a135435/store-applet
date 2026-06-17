@@ -12,7 +12,7 @@ import { JRequest } from '@/services'
 import { sPlatformUrl } from '@/utils/S/urlUtils'
 
 const enum ProductApi {
-  list = '/applet/mall/getProductList',
+  list = '/applet/mall/getProductListV2',
 }
 
 /** 录播模式下架提示（由 useLiveStore.applyGoodsVisibility 注入） */
@@ -117,16 +117,15 @@ export interface QueryLiveGoodsListResponse {
 }
 
 export function queryLiveGoodsList(params: QueryLiveGoodsListParams) {
-  return JRequest.post<QueryLiveGoodsListResponse>({
+  return JRequest.get<QueryLiveGoodsListResponse>({
     url: sPlatformUrl(ProductApi.list),
     params: {
-      data: {
-        courseId: params.courseTplId,
-      },
-      pageVO: {
-        current: params.current || 1,
-        size: params.size || 50,
-      },
+      courseId: params.courseTplId,
+      current: params.current || 1,
+      size: params.size || 50,
+    },
+    requestConfig: {
+      isQueryParams: true,
     },
   })
 }

@@ -5,7 +5,7 @@ const enum ProductApiEnum {
   nonPres = "/applet/sg/order/confirmOrder",
   countPrice = "/applet/cartItem/countPrice",
   category = "/applet/product/cate/list",
-  list = "/applet/mall/getProductList",
+  list = "/applet/mall/getProductListV2",
   createOrder = "/applet/sg/order/createOrder",
   dosageForm = "/product/manage/get/dosageForm",
   pointProduct = "/applet/pointProduct/get",
@@ -42,9 +42,12 @@ export async function queryCategoryList(params = {}) {
 }
 
 export async function queryGoodslist(params = {}) {
-  return JRequest.post({
+  return JRequest.get({
     url: sPlatformUrl(ProductApiEnum.list),
     params,
+    requestConfig: {
+      isQueryParams: true,
+    },
   });
 }
 
