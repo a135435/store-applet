@@ -108,25 +108,25 @@ export async function afterLogin(resp) {
       ...dealerConfig
     }
     userStore.setUserInfo(userInfo)
-    if (type === 2 && (!userStore.officialState?.listColumnName || userStore.officialState.listColumnName.length < 1)){
-      try {
-        const data = await Promise.race([
-          getListColumnName(),
-          new Promise<any>((_, reject) => setTimeout(() => reject(new Error('getListColumnName 超时(8s)')), 8000))
-        ])
-        userStore.officialState.listColumnName = data.wxappList
-        userStore.officialState.domain = data.domain
-      }catch (e) {
-        console.log("课程列表接口报错:", e)
-      }
-    }
-    if (userStore.officialState?.listColumnName?.length > 0){
-      userStore.officialState.listColumnName.forEach(e=>{
-        if (e.wxappid === userStore.officialState.appId){
-          e.token = token
-        }
-      })
-    }
+    // if (type === 2 && (!userStore.officialState?.listColumnName || userStore.officialState.listColumnName.length < 1)){
+    //   try {
+    //     const data = await Promise.race([
+    //       getListColumnName(),
+    //       new Promise<any>((_, reject) => setTimeout(() => reject(new Error('getListColumnName 超时(8s)')), 8000))
+    //     ])
+    //     userStore.officialState.listColumnName = data.wxappList
+    //     userStore.officialState.domain = data.domain
+    //   }catch (e) {
+    //     console.log("课程列表接口报错:", e)
+    //   }
+    // }
+    // if (userStore.officialState?.listColumnName?.length > 0){
+    //   userStore.officialState.listColumnName.forEach(e=>{
+    //     if (e.wxappid === userStore.officialState.appId){
+    //       e.token = token
+    //     }
+    //   })
+    // }
     traceInstance?.setConfig({
       uin: resp.id
     });

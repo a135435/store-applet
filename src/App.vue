@@ -289,19 +289,19 @@ async function getGlobalConfigsFn() {
     systemStore.setHomepageDisplayContent(res.homepageDisplayContent)
     systemStore.setIsProductSalesDisplay(res?.isProductSalesDisplay ?? true)// 默认显示销售价
 		systemStore.setIsDeliveryRefundOnlyEnabled(res?.isDeliveryRefundOnlyEnabled)
-    try {
-      const data = await getListColumnName()
-      sgUserStore.officialState.listColumnName = data.wxappList
-      sgUserStore.officialState.domain = data.domain
-      const {api,config,...officalAuthMap} = await getInfoLogin()
-      sgUserStore.officialState.officalAuthMap = officalAuthMap
-      dpStorage.set({
-        api,
-        officalAuthMap
-      })
-    }catch (e) {
-      console.log("课程列表接口报错:", e)
-    }
+    // try {
+    //   const data = await getListColumnName()
+    //   sgUserStore.officialState.listColumnName = data.wxappList
+    //   sgUserStore.officialState.domain = data.domain
+    //   const {api,config,...officalAuthMap} = await getInfoLogin()
+    //   sgUserStore.officialState.officalAuthMap = officalAuthMap
+    //   dpStorage.set({
+    //     api,
+    //     officalAuthMap
+    //   })
+    // }catch (e) {
+    //   console.log("课程列表接口报错:", e)
+    // }
     // 是否启用付费会员
     systemStore.setIsPayMemberEnabled(res.isPayMemberEnabled ?? false)
     // 设置商品价格是否仅会员可见
