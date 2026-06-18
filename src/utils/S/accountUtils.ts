@@ -163,7 +163,12 @@ export async function validateCommunityToken(): Promise<boolean> {
 
   for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
     try {
-      const resp = await refreshUserInfo()
+      const resp = await Promise.race([
+        refreshUserInfo(),
+        new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error('刷新用户信息超时(10s)')), 10000)
+        )
+      ])
       await afterLogin(resp)
       return true
     } catch (e) {
