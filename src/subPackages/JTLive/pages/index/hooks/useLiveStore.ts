@@ -1242,8 +1242,6 @@ export function useLiveStore(
     storePopupDetailGoods.value = normalizedGoods
     // 再打开弹窗（避免先关闭再打开导致卡片闪烁）
     showStorePopup.value = true
-    // 最后加载商品列表（不影响弹窗显示）
-    await loadGoodsList(false)
   }
 
   /** 商品点击事件处理入口 */
