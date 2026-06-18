@@ -158,7 +158,7 @@ export async function validateCommunityToken(): Promise<boolean> {
     return false
   }
 
-  const MAX_RETRIES = 3
+  const MAX_RETRIES = 1
   let lastError: any
 
   for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
