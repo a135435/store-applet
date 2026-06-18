@@ -34,7 +34,7 @@ const props = withDefaults(defineProps<{
 const typeMap = {
     [StreamEnum.LIVE]: {
         img: liveIcon,
-        name:'直播中'
+        name:'进行中'
     },
     [StreamEnum.REPLAY]: {
         img: playIcon,

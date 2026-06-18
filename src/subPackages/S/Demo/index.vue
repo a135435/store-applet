@@ -826,7 +826,7 @@ const btnTextComputed = computed(()=>{
     //     return '会员可领取红包金额已达上限'
     // }
     else if(examAnswerStatusReactive.isGroupMgrDeleted){
-        return '您要观看的直播已下架，谢谢'
+        return '您要观看的内容已下架，谢谢'
     }
     else if(!isCanAnswerByAnswerCount(courseDetailReactive.answerCount)){
         return `已提交过 ${examAnswerStatusReactive.answerMaxCount} 次，无法提交了哦!`
@@ -885,7 +885,7 @@ watch(()=>courseDetailReactive.status,(newVal)=>{
             popupStatusReactive.type = JPopupNoticeTypeEnum.primary
             popupStatusReactive.content = examSystemVarReactive.isShowExamMgrInfo?`请联系客服[ ${userStore.userInfo.gmName} ]解除限制!`:''
             // popupStatusReactive.show = true
-            popupStatusReactive.title=`您已被踢出当前直播间，请联系系统人员解除限制`
+            popupStatusReactive.title=`您已被踢出，请联系系统人员解除限制`
             newPopupReactive.show = true
             break;
         case CourseStatusEnum.block:
@@ -1237,7 +1237,7 @@ async function answerSubmit(valueMap){
         if(e == '已经提交过'){
             setExamAnswerStatusVal('isAlreadyAnswer',true)
         }
-        else if(e == '您要观看的直播已下架，谢谢'){
+        else if(e == '您要观看的内容已下架，谢谢'){
             setExamAnswerStatusVal('isGroupMgrDeleted',true)
             popupStatusReactive.isCanClose = false
             popupStatusReactive.type = JPopupNoticeTypeEnum.groupMgrDeleted

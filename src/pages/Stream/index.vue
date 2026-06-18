@@ -22,15 +22,15 @@
                             <StreamCard :cardInfo="item"></StreamCard>
                         </view>
                     </view>
-                    <van-empty description="暂无直播" v-else :image="liveEmpty" />
+                    <van-empty description="暂无内容" v-else :image="liveEmpty" />
                     <LoadLoading :show="isLoading" />
-                    <div class="tip" v-if="liveData.length">只展示最近7天观看过的直播</div>
+                    <div class="tip" v-if="liveData.length">只展示最近7天观看过的内容</div>
                 </scroll-view>
             </view>
         </template>
         <!-- 无栏目 -->
         <div class="empty" v-else>
-            <van-empty description="请联系客服绑定栏目后观看直播" :image="wxappEmpty" />
+            <van-empty description="请联系客服绑定栏目后观看内容" :image="wxappEmpty" />
         </div>
         <Tabbar />
     </view>
@@ -80,7 +80,7 @@ const handleProgramaChange = (item) => {
 const handleClick = (item) => {
     if(item.playStatus == 2){
         uni.showToast({
-            title: '直播已结束',
+            title: '内容已结束',
             icon: 'none',
             mask: true,
         })

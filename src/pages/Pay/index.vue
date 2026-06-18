@@ -306,8 +306,8 @@ const tipShowNum = ref<number>(0)
 watch(()=>showBackDialog.value,(newV)=>{
     console.log(newV,'newVWatch');
     if (newV) {
-        tipContext.value = '支付完成,返回直播间';
-        dialogBtnText.value = '返回直播间';
+        tipContext.value = '支付完成,返回';
+        dialogBtnText.value = '返回';
         tipShow.value = true;
     }
 })

@@ -9,10 +9,10 @@
       </GoodsTitle>
       <view class="content-footer">
         <view class="footer-left">
-          <IntegralContent :numFontSize="36" :is-prefix="true" prefix="直播价" :skuInfo="minSkuInfo"
+          <IntegralContent :numFontSize="36" :is-prefix="true" prefix="购买价" :skuInfo="minSkuInfo"
             v-if="existIntegral == GoodsExistIntegralEnum.Exist">
           </IntegralContent>
-          <PriceContent v-else :is-prefix="true" prefix="直播价" :price="minSkuInfo.minPrice" />
+          <PriceContent v-else :is-prefix="true" prefix="购买价" :price="minSkuInfo.minPrice" />
         </view>
         <view @click.stop="handleClick">
           <van-button class="footer-right" :disabled="totalStock == 0" color="var(--error-color-gradient)" type="danger"

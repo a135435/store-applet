@@ -18,11 +18,11 @@ const emits = defineEmits<{
 }>()
 const tabs = [
     {
-        name: '推荐直播',
+        name: '推荐内容',
         value: TabEnum.Recommend
     },
     {
-        name: '看过的直播',
+        name: '看过的内容',
         value: TabEnum.Watch
     }
 ]

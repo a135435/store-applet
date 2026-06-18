@@ -24,8 +24,8 @@
             </view>
             <view v-if="isFinishedRef && examRoomConfigReactive.roomStyle == RoomStyleEnum.stream" class="video-countdown-tips">
                 <view class="countdown-wrapper">
-                    <text v-if="courseDetailReactive.status == 7"> {{examRoomConfigReactive.isStreamCycleMode?'本轮课程尚未开始':'直播课程未开始'}}</text>
-                    <text v-else> {{examRoomConfigReactive.isStreamCycleMode?'直播已结束，刷新页面可看回放':'直播课程已结束'}}</text>
+                    <text v-if="courseDetailReactive.status == 7"> {{examRoomConfigReactive.isStreamCycleMode?'本轮课程尚未开始':'课程未开始'}}</text>
+                    <text v-else> {{examRoomConfigReactive.isStreamCycleMode?'内容已结束，刷新页面可看回放':'课程已结束'}}</text>
                 </view>
             </view>
                 <view 
@@ -40,7 +40,7 @@
                             <view style="text-align: center;">
                                 <image :src="PlayIconSrc" alt=""></image>
                             </view>
-                            <p style="margin-bottom: 10px;">点击播放可观看直播</p>
+                            <p style="margin-bottom: 10px;">点击播放可观看内容</p>
                        </view>
                        <template v-else>
                             <p style="margin-bottom: 10px;">{{ streamErrorInfoRef.message }}</p>

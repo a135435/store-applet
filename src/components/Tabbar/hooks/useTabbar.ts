@@ -104,7 +104,7 @@ export const navigationMap = {
   },
   [navigationPageEnum[11]]: {
     pagePath: routesMap[RouteName.Stream].path,
-    text: "直播",
+    text: "内容",
     iconPath: "/static/images/tabbar/stream.png",
     selectedIconPath: "/static/images/tabbar/stream-selected.png",
   },

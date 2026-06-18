@@ -70,7 +70,7 @@ const props = withDefaults(defineProps<{
 	suffix: '起',
 	isSuffix: false,
 	isPrefix: false,
-	prefix: "直播价",
+	prefix: "购买价",
 	usePriceSlot: false,
 	priceKey: 'price'
 })
