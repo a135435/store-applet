@@ -208,6 +208,8 @@ import useCommon from "@/hooks/useCommon";
 import { AddressTypeEnum } from '@/enum/userTypeEnum'
 import addressIcon from '@/static/images/cart/addressIcon.png';
 import { CreateOrder, GetRequestNo, GetOrderAmount, QueryOrderPayment, CreatePointOrder,refreshOrder } from "@/services/api/S/confirmOrder";
+import { sendOrderNotify } from "@/services/api/S/stream";
+import { useLiveRoomPageContext } from "@/subPackages/JTLive/pages/index/hooks/useLiveRoomPageContext";
 import { GetPresctiptDetail } from '@/services/api/S/confirmOrder';
 import { GoodsType, PayTypeEnum, PayStatusEnum } from "./type";
 import JLoadingWrapper from "@/components/JLoadingWrapper/index.vue"
@@ -218,6 +220,7 @@ import { useUserStoreWithoutSetup } from "@/stores/S/user";
 import { useSystemStoreWithoutSetup } from "@/stores/modules/system";
 const userStore = useUserStoreWithoutSetup();
 const systemStore = useSystemStoreWithoutSetup();
+const pageContext = useLiveRoomPageContext();
 import type { PageNums } from "../../types";
 import { StorePageEnum, GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
 const { jumpToUrl, redirectToUrl } = useCommon();
@@ -483,6 +486,22 @@ const liveStreamRouteParams = {
     isLiveStream: 1,
 }
 
+/** 推送下单通知到直播间 */
+function notifyOrderToLiveRoom() {
+    const imGroupId = pageContext.liveCourseDetailReactive?.imGroupId
+    if (!imGroupId) return
+    const firstGoods = goodsData.value?.[0]
+    let params = {
+        amount: money.value,  // 分
+        groupId: String(imGroupId),
+        productName: firstGoods?.productName || firstGoods?.productFrontName || '',
+    }
+    console.log('推送下单通知到直播间2 notifyOrderToLiveRoom', params)
+    sendOrderNotify({
+        data: params,
+    }).catch(() => { /* 通知推送失败不影响下单主流程 */ })
+}
+
 function closePopupAndJumpToUrl(type: 'Pay' | 'OrderDetail', params: Record<string, any>) {
     emits('closePopup')
     jumpToUrl(type, params)
@@ -490,6 +509,7 @@ function closePopupAndJumpToUrl(type: 'Pay' | 'OrderDetail', params: Record<stri
 // 会员创建订单
 const memberCreateOrder = (createOrderData) => {
     CreateOrder(createOrderData, requestNo.value).then((res) => {
+        notifyOrderToLiveRoom()
         // 跳转到收银台前先收起直播间下单半屏，避免支付完成返回直播间后仍然展开
         closePopupAndJumpToUrl('Pay', { orderCode: res, ...liveStreamRouteParams })
         isLoading.value = false
@@ -503,6 +523,7 @@ const createPlaceOrder = (createOrderData) => { }
 // 积分商品订单
 const integralGoodsOrder = (createOrderData) => {
     CreatePointOrder(createOrderData, requestNo.value).then(res => {
+        notifyOrderToLiveRoom()
         const url = res.payType == 4 ? 'OrderDetail' : 'Pay'
         closePopupAndJumpToUrl(url, { orderCode: res.code, isIntegral: GoodsExistIntegralEnum.Exist, ...liveStreamRouteParams })
         isLoading.value = false

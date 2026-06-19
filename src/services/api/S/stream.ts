@@ -59,6 +59,7 @@ const enum StreamApi {
     firstFinish = '/applet/course/fakeLive/firstFinish', // 录播时，如果首次达到完播条件，则请求该接口
     descUrl = '/info/descUrl', // 加密h5 url 参数
     getLiveAnnouncement = '/liveConfig/get', // 获取直播公告
+    sendOrderNotify = '/applet/live/im/sendOrderNotify', // 推送下单通知到直播间
 }
 export function getDealerConfig(dealerId: string) {
     let _dealerId
@@ -1069,5 +1070,29 @@ export function getLiveAnnouncement(courseTplId: string) {
                 courseTplId
             }
         }
+    });
+}
+
+/** 推送下单通知到直播间 */
+export interface LiveOrderNotifyVO {
+    /** 金额（元） */
+    amount?: number;
+    /** IM群组ID（直播间ID） */
+    groupId?: string;
+    /** 商品名称 */
+    productName?: string;
+}
+
+export interface SendOrderNotifyParams {
+    data: LiveOrderNotifyVO;
+}
+
+/**
+ * 推送下单通知到直播间
+ */
+export function sendOrderNotify(params: SendOrderNotifyParams) {
+    return JRequest.post<string>({
+        url: sPlatformUrl(StreamApi.sendOrderNotify),
+        params,
     });
 }
