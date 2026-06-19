@@ -443,6 +443,7 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     isStoreLoading: liveStore.isStoreLoading,
     storeErrorMessage: liveStore.storeErrorMessage,
     recommendGoods: liveStore.recommendGoods,
+    mergeGoodsPayloadInfo: liveStore.mergeGoodsPayloadInfo,
     showRecommendGoodsCard: liveStore.showRecommendGoodsCard,
     goodsPushItem: liveStore.goodsPushItem,
     goodsPushMode: liveStore.goodsPushMode,

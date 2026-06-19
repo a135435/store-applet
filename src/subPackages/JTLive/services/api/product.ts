@@ -22,6 +22,98 @@ export interface ShelfDownTip {
   tipText: string
 }
 
+/** SKU 规格项（appletProductSpecDTOList 数组元素） */
+export interface ProductSpecItem {
+  id?: string
+  name?: string
+  price?: number | string
+  version?: string
+  availStocks?: number | string
+  upper?: number | string
+  isDeleted?: number
+  createTime?: string
+  updateTime?: string
+}
+
+/**
+ * 推荐商品 IM 消息 payload 类型
+ * 来自 PRODUCT_EXPLAIN / RECOMMEND_PRODUCT_CHANGE 事件的完整数据
+ */
+export interface RecommendGoodsPayload {
+  // === 消息标识 ===
+  /** 消息 ID */
+  id?: string
+  /** IM 评论 ID */
+  imCommentId?: string
+  /** 消息唯一标识 */
+  messageID?: string
+  
+  // === 课程关联 ===
+  /** 课程 ID */
+  courseId?: string
+  /** 课程模板 ID */
+  courseTplId?: number | string
+  
+  // === 商品核心信息 ===
+  /** 商品 ID */
+  productId?: string
+  /** 商品名称 */
+  name?: string
+  /** 商品展示名 */
+  frontName?: string
+  /** 主图 URL */
+  firstImg?: string
+  /** 图片标记 */
+  img?: string
+  /** 是否推荐 */
+  isRecommend?: 0 | 1 | number
+  
+  // === 分类 ===
+  /** 分类 ID */
+  cateId?: string
+  /** 分类名称 */
+  cateName?: string
+  
+  // === 属性状态 ===
+  /** 商品类型 */
+  type?: number
+  productType?: number
+  /** 是否预售 */
+  isPres?: 0 | 1 | number
+  /** 是否虚拟商品 */
+  isVirtual?: 0 | 1 | number
+  
+  // === SKU 规格 ===
+  appletProductSpecDTOList?: ProductSpecItem[]
+  
+  // === 推荐卡片配置 ===
+  /** 卡片位置 0=左侧 1=右侧 */
+  productPosition?: 0 | 1 | number
+  /** 卡片显示时长(秒)，<=0 表示常驻 */
+  productShowTime?: number
+  
+  // === 上下架提示 ===
+  shelfDownTipType?: 0 | 1 | number
+  shelfDownTipWord?: string
+  shelfTipType?: 0 | 1 | number
+  shelfTipWord?: string
+  
+  // === IM 原始数据 ===
+  /** JSON 字符串，包含完整商品信息 */
+  comment?: string
+  /** 消息内容 */
+  contentType?: string
+  imageUrl?: string
+  
+  // === 排序与时间 ===
+  sort?: number
+  status?: number
+  createTime?: string
+  updateTime?: string
+  
+  [key: string]: unknown
+}
+
 /** 单条自动上下架规则（productAutoConfigList 数组元素或顶层字段） */
 export interface ProductAutoConfig {
   productShelfTime?: number | string

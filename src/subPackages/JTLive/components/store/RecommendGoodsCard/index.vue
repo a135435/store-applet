@@ -62,15 +62,31 @@ const pageContext = useLiveRoomPageContext()
 
 const recommendVisible = computed(() => pageContext.showRecommendGoodsCard.value)
 const recommendGoods = computed(() => pageContext.recommendGoods.value)
+const mergeGoodsPayloadInfo = computed(() => pageContext.mergeGoodsPayloadInfo.value)
 
 const recommendTitle = computed(() => {
   const goods = recommendGoods.value
   return String(goods?.frontName || goods?.productName || goods?.goodsName || '推荐商品')
 })
 
+// 是否图片地址
+const isImageUrl = (url: string) => {
+  return /^(https?:\/\/|data:image\/)/.test(url)
+}
+
 const recommendImage = computed(() => {
   const goods = recommendGoods.value
-  return String(goods?.productImg || goods?.productImgUrl || goods?.img || goods?.firstImg || '')
+  console.log('oukeye goods', goods)
+  console.log('oukeye mergeGoodsPayloadInfo', mergeGoodsPayloadInfo.value)
+  let productImg = isImageUrl(goods?.productImg) ? goods?.productImg : ''
+  let productImgUrl = isImageUrl(goods?.productImgUrl) ? goods?.productImgUrl : ''
+  let img = isImageUrl(goods?.img) ? goods?.img : ''
+  let firstImg = isImageUrl(goods?.firstImg) ? goods?.firstImg : ''
+  let mergeFirstImg = isImageUrl(mergeGoodsPayloadInfo.value.firstImg) ? mergeGoodsPayloadInfo.value.firstImg : ''
+
+  const url =  String(productImg || productImgUrl || img || firstImg || mergeFirstImg || '')
+  console.log('oukeye url', url)
+  return url
 })
 
 const isIntegralGoods = computed(() => isLiveIntegralGoods(recommendGoods.value))
