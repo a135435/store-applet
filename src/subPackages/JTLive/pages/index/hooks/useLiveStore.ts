@@ -34,7 +34,7 @@ import { RouteName } from '@/routes/enums/routeNameEnum'
 import { navigateTo, switchTab } from '@/routes/utils/navigateUtils'
 import { useEventBus } from '@/subPackages/JTLive/core/event/bus'
 import { ProductEvents } from '@/subPackages/JTLive/core/event/types'
-import type { LiveGoodsItem, ProductAutoConfig, ShelfDownTip } from '@/subPackages/JTLive/services/api/product'
+import type { LiveGoodsItem, ProductAutoConfig, RecommendGoodsPayload, ShelfDownTip } from '@/subPackages/JTLive/services/api/product'
 import { queryLiveGoodsList, resolveLiveGoodsIntegralType } from '@/subPackages/JTLive/services/api/product'
 import type { JTLiveCourseDetail, JTLiveSystemVar } from '@/subPackages/JTLive/types/room'
 import { CourseStatusEnum, canRequestBusinessData, isBusinessDataAllowed } from '@/subPackages/JTLive/types/course'
@@ -96,6 +96,8 @@ function mergeGoodsPayload(payload?: Record<string, any> | null) {
   if (!payload || typeof payload !== 'object') {
     return {}
   }
+
+  console.log('[JTLive][Recommend] mergeGoodsPayload' ,payload)
 
   // payload 是 normalized message，包含 id（消息ID）、type、courseId 等非商品字段，
   // 直接展开会污染商品的 id/productId，导致后续 resolveGoodsId 取到消息 ID 而非商品 ID。
@@ -223,6 +225,11 @@ export function useLiveStore(
   const goodsPushMode = ref<GoodsPushMode>('up')
   const recommendCardVisible = ref(false)
   const goodsPushVisible = ref(false)
+
+/**
+ * 推荐的商品信息 IM 数据
+ */
+const mergeGoodsPayloadInfo = ref<RecommendGoodsPayload | null>(null)
 
   let goodsReloadTimer: TimerId | null = null
   let recommendHideTimer: TimerId | null = null
@@ -457,7 +464,7 @@ export function useLiveStore(
     return sourceList.find(item => resolveGoodsId(item) === productId) || null
   }
 
-  /** 在当前可见商品列表中按 productId 查找商品 */
+  /** 在当前可见商品列表中按 productId 查找商品 为什么需要在列表里找 -by oukeye */
   function findVisibleGoodsById(productId: string) {
     return findGoodsById(productId, goodsList.value)
   }
@@ -963,6 +970,8 @@ export function useLiveStore(
     const productId = resolveGoodsId(normalizedGoods)
     const goodsInList = productId ? findGoodsById(productId) : null
 
+    mergeGoodsPayloadInfo.value = mergedPayload
+
     if (!goodsInList && !normalizedGoods) {
       console.log('[JTLive][Recommend] build goods failed: no local goods and payload insufficient', {
         productId,
@@ -1292,6 +1301,7 @@ export function useLiveStore(
   function handleRecommendProductChange(eventData?: ProductEventPayload) {
     const payload = eventData?.data || {}
     const mergedPayload = mergeGoodsPayload(payload)
+
     const isRecommendFlag = mergedPayload.isRecommend
     const productId = eventData?.productId || resolveGoodsId(mergedPayload)
     const currentRecommendId = resolveGoodsId(recommendGoods.value)
@@ -1376,6 +1386,7 @@ export function useLiveStore(
   }
 
   function handleProductExplain(eventData?: ProductEventPayload) {
+    console.log('[JTLive][Recommend] product explain', { eventData })
     // 商品讲解以 IM payload 为准，不再兜底调推荐接口
     const goods = buildGoodsFromPayload(eventData?.data || {})
     if (goods) {
@@ -1383,6 +1394,7 @@ export function useLiveStore(
       console.log('[JTLive][Recommend] product explain', {
         productId: resolveGoodsId(goods),
         shown,
+        goods
       })
     } else {
       console.log('[JTLive][Recommend] product explain: build goods failed', {
@@ -1525,6 +1537,7 @@ export function useLiveStore(
     storeErrorMessage,
     goodsList,
     recommendGoods,
+    mergeGoodsPayloadInfo,
     showRecommendGoodsCard,
     goodsPushItem,
     goodsPushMode,
