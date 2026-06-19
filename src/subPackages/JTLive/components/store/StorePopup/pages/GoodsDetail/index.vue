@@ -222,15 +222,11 @@ const { handleSave, curSku, curGoodsInfo, discountPrice, isExistActivePrice, sku
 const { tagList, expressTagList, showExpressTip } = useCureInfo(tempGoodsInfo, curGoodsInfo)
 const { handleIntegralSaveOnly, handleSaveOnly } = useSkuBuy(skuInfo)
 const { showPreview, handleSwiperChange, handlePreview, playVideo, goodsVideoRef, previewList, curSwiperStatus, videoPlayStatus, closePreview } = usePreview(productImgDTOList)
-// 直播页上下文里的商品列表是“当前房间真实可买商品”的唯一来源。
+// 直播页上下文里的商品列表是"当前房间真实可买商品"的唯一来源。
 const roomGoodsList = computed<any[]>(() => pageContext.goodsList.value || [])
-// 房间商品还在同步时，详情页不应提前把商品判成下架。
-const isRoomGoodsPendingSync = computed(() => {
-    return pageContext.isStoreLoading.value && roomGoodsList.value.length === 0
-})
-// 统一控制详情页购买入口的禁用态：同步中或已下架都不可操作。
+// 统一控制详情页购买入口的禁用态：仅根据商品上下架状态判断。
 const isGoodsActionDisabled = computed(() => {
-    return isRoomGoodsPendingSync.value || Number(tempGoodsInfo.value?.isPublish ?? 1) === 0
+    return Number(tempGoodsInfo.value?.isPublish ?? 1) === 0
 })
 const containerStyle = computed<StyleValue>(() => {
     let result: StyleValue = {};
@@ -256,13 +252,6 @@ const handleRefresh = (info: any) => {
  * @returns true 表示允许打开 SKU/继续购买；false 表示当前应拦截。
  */
 const ensureGoodsActionAvailable = () => {
-    if (isRoomGoodsPendingSync.value) {
-        uni.showToast({
-            title: '商品信息同步中',
-            icon: 'none',
-        })
-        return false
-    }
     if (Number(tempGoodsInfo.value?.isPublish ?? 1) === 0) {
         uni.showToast({
             title: '商品已下架！',
@@ -342,10 +331,6 @@ const changeSku = (item: any) => {
 function syncRoomGoodsPublishState() {
     const currentId = String(detailId.value || '')
     if (!currentId || !tempGoodsInfo.value) {
-        return
-    }
-
-    if (isRoomGoodsPendingSync.value) {
         return
     }
 
