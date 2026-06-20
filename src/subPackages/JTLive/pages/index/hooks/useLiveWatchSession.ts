@@ -83,6 +83,7 @@ import type {
 import { CourseStatusEnum } from '@/subPackages/JTLive/types/course';
 import { globalTimerRegistry, TimerNamespace } from '@/subPackages/JTLive/core/utils';
 import { reportWatchReport } from '@/subPackages/JTLive/modules/player/liveMonitor';
+import { reportAegisEventCustom } from '@/utils/monitor';
 
 // ============================================
 // 配置接口
@@ -262,25 +263,27 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
     if (!courseDetail || !roomConfig) return
     if (engine.isInitReported()) return
 
+    const initReportBase = {
+      reportType: 'init' as const,
+      courseTplId: String(courseDetail.courseTplId || ''),
+      startSeconds: 0,
+      endSeconds: engine.getEffectiveWatchSeconds(),
+      durationTime: 0,
+      isRetry: false,
+      reportDetails: {
+        dealerId: courseDetail.dealerId,
+        courseId: courseDetail.courseId,
+        videoId: courseDetail.videoEntityId,
+        shareId: courseDetail.shareId,
+      },
+    };
+
     try {
       await reporter.reportInit(courseDetail, roomConfig);
-      reportWatchReport({
-        reportType: 'init',
-        courseTplId: String(courseDetail.courseTplId || ''),
-        startSeconds: 0,
-        endSeconds: engine.getEffectiveWatchSeconds(),
-        durationTime: 0,
-        isRetry: false,
-        result: 'success',
-      });
+      reportWatchReport({ ...initReportBase, result: 'success' });
     } catch (err) {
       reportWatchReport({
-        reportType: 'init',
-        courseTplId: String(courseDetail.courseTplId || ''),
-        startSeconds: 0,
-        endSeconds: engine.getEffectiveWatchSeconds(),
-        durationTime: 0,
-        isRetry: false,
+        ...initReportBase,
         result: 'fail',
         failReason: err instanceof Error ? err.message : String(err),
       });
@@ -610,6 +613,23 @@ export function useLiveWatchSession(options: UseLiveWatchSessionOptions) {
     const previousVideoId = String(courseDetail?.videoEntityId || '');
     courseDetail = detail;
     roomConfig = config;
+
+    // 诊断日志：记录 setup 时课程关键字段，辅助排查 dealerId 等参数缺失
+    try {
+      reportAegisEventCustom('jtlive_watch_session_setup', {
+        courseId: detail?.courseId || detail?.id,
+        courseTplId: detail?.courseTplId,
+        dealerId: detail?.dealerId,
+        videoId: detail?.videoEntityId,
+        shareId: detail?.shareId,
+        playType: detail?.playType,
+        watchSec: detail?.watchSec,
+        isCourseChanged: previousCourseId !== String(detail?.id || ''),
+      }, `观看会话初始化：courseId=${detail?.courseId || detail?.id}`);
+    } catch (_e) {
+      // 静默失败，不影响主流程
+    }
+
     lastKnownPosition = Number(detail.lastPosition || 0);
     hasMarkedWatched = false;
     hasPersistedCompletion = false;
