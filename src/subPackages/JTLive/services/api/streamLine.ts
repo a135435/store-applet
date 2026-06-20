@@ -38,6 +38,20 @@ export interface StreamLine {
 }
 
 /**
+ * 根据线路名称解析显示标签
+ * - mx1（不区分大小写）→ 超清
+ * - mx  （不区分大小写）→ 高清
+ * - 其他 → 原名称或默认"线路"
+ */
+function getStreamLineLabel(name?: string): string {
+  if (!name) return '线路'
+  const lower = name.toLowerCase()
+  if (lower.includes('mx1')) return '超清'
+  if (lower.includes('mx')) return '高清'
+  return name
+}
+
+/**
  * 获取直播课程的多拉流线路列表。
  *
  * @param courseTplId 课程模板 ID（来自 answerDetail 响应）
@@ -57,7 +71,7 @@ export async function fetchStreamLines(courseTplId: string): Promise<StreamLine[
     .filter(item => item.pullUrl)
     .map(item => ({
       lineId: item.pullUrl!,
-      label: item.name || '线路',
+      label: getStreamLineLabel(item.name),
       url: item.pullUrl!,
       isDefault: item.isDefault === 1,
     }))
