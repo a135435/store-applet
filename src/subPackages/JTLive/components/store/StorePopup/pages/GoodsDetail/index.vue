@@ -342,7 +342,7 @@ function syncRoomGoodsPublishState() {
         if (tempGoodsInfo.value.isPublish !== 0) {
             tempGoodsInfo.value = {
                 ...tempGoodsInfo.value,
-                isPublish: 0,
+                // isPublish: 0, 不需要使用商品列表 的 来判断下架
             }
         }
         showSku.value = false
