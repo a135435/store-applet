@@ -52,6 +52,7 @@ import type {
 import { useLocalTimeCalibration } from '@/subPackages/JTLive/hooks/useLocalTimeCalibration';
 import { normalizeQuestionList, resolveQuestionTriggerSeconds } from '@/subPackages/JTLive/utils/question';
 import { isShortLinkState, isWebCourseState } from '@/utils/JTLive/state';
+import { reportAegisEventCustom } from '@/utils/monitor';
 
 function convertToISO8601CST(dateTimeString: string) {
   if (!dateTimeString) return '';
@@ -860,6 +861,24 @@ export function useLiveBootstrap() {
     }
     liveCourseDetailReactive.answerCount = Number(resp.answerCount ?? -1);
     liveCourseDetailReactive.dealerId = toSafeString(resp.dealerId);
+
+    // 【关键日志】检测经销商 ID 是否缺失，用于排查锚点上报失败
+    if (!liveCourseDetailReactive.dealerId) {
+      try {
+        reportAegisEventCustom('jtlive_dealer_id_missing', {
+          courseId: resp.courseId || resp.id,
+          courseTplId: resp.courseTplId,
+          playType: resp.playType,
+          dealerId_from_backend: resp.dealerId,  // 后端原始值（可能是 null/undefined/空字符串）
+          dealerId_type: typeof resp.dealerId,
+          source: options?.forcePlayback ? 'playback_im' : options?.skipProductFields ? 'playback_refresh' : 'initial_load',
+          timestamp: Date.now(),
+        }, `⚠️ 课程详情缺少 dealerId，可能影响观看上报和完播奖励领取`);
+      } catch (e) {
+        console.error('上报腾讯云日记：dealerId 缺失诊断失败', e);
+      }
+    }
+
     liveCourseDetailReactive.groupMgrId = toSafeString(resp.groupMgrId);
     liveCourseDetailReactive.gmName = toSafeString(resp.gmName);
     liveCourseDetailReactive.linkExpireDate = toSafeString(resp.linkExpireDate);

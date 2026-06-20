@@ -45,3 +45,11 @@ export function reportAegisEvent(name: string, ext?: ReportEventExt): void {
   AegisMonitor.getInstance().reportEvent(name, ext)
   // #endif
 }
+
+/** 上报自定义事件 */
+export function reportAegisEventCustom(name: string, ext1: Record<string, unknown>, summary: string): void {
+  reportAegisEvent(name, {
+    ext1: JSON.stringify(ext1),
+    ext2: summary,
+  })
+}
