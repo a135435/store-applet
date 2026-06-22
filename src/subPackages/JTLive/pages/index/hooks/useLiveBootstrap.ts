@@ -860,7 +860,20 @@ export function useLiveBootstrap() {
       liveCourseDetailReactive.duration = newDuration;
     }
     liveCourseDetailReactive.answerCount = Number(resp.answerCount ?? -1);
-    liveCourseDetailReactive.dealerId = toSafeString(resp.dealerId);
+    // 经销商 ID：仅在后端返回有效值时覆盖，防止回放/刷新接口返回空值清空原有值
+    const backendDealerId = toSafeString(resp.dealerId);
+    if (backendDealerId) {
+      liveCourseDetailReactive.dealerId = backendDealerId;
+    } else if (!liveCourseDetailReactive.dealerId) {
+      // 后端未返回且当前为空时，尝试从用户信息获取兜底
+      liveCourseDetailReactive.dealerId = toSafeString(socialUserStore.userInfo?.dealerId);
+      if (liveCourseDetailReactive.dealerId) {
+        console.warn('[useLiveBootstrap] 后端未返回 dealerId，使用 userInfo 兜底:', {
+          courseId: resp.courseId || resp.id,
+          fallback_dealerId: liveCourseDetailReactive.dealerId,
+        });
+      }
+    }
 
     // 【关键日志】检测经销商 ID 是否缺失，用于排查锚点上报失败
     if (!liveCourseDetailReactive.dealerId) {
