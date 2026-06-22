@@ -19,7 +19,7 @@ const color = '#999'
 const navCateTypeMap: Record<number, { key: JumpSwitchType, type: GoodsType }> = {
   4: {
     key: 'Cate',
-    type: GoodsType.OTC_DRUG
+    type: GoodsType.COMMON_GOODS
   },
   5: {
     key: 'Therapy',
@@ -27,7 +27,7 @@ const navCateTypeMap: Record<number, { key: JumpSwitchType, type: GoodsType }> =
   },
   6: {
     key: 'Cate',
-    type: GoodsType.COMMON_GOODS
+    type: GoodsType.OTC_DRUG
   }
 }
 function switchTab(item) {

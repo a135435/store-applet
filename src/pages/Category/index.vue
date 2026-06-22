@@ -27,12 +27,12 @@
 				swipeable
 			>
 				<van-tab
-					:name="GoodsType.COMMON_GOODS"
+					:name="GoodsType.OTC_DRUG"
 					title="商品"
 				>
 				</van-tab>
 				<van-tab
-					:name="GoodsType.OTC_DRUG"
+					:name="GoodsType.COMMON_GOODS"
 					title="药品"
 				>
 				</van-tab>
@@ -169,7 +169,7 @@ onLoad(({ id, parentId, placeOrder, type, isIntegral, backUrl }) => {
 	if (existIntegral.value == GoodsExistIntegralEnum.Exist) {
 		modal.value.type = 4
 	}else if (distributionStore.isDistributionScene) {
-		modal.value.type = 3
+		modal.value.type = 1
 	} else {
 		modal.value.type = type
 	}
@@ -194,7 +194,7 @@ onHide(() => {
 	setTabbarDisplay(true);
 });
 
-const tabsActive = ref<GoodsType>(GoodsType.COMMON_GOODS);
+const tabsActive = ref<GoodsType>(GoodsType.OTC_DRUG);
 const tabsChange = (e)=>{
 	tempCateInfo.patentId = ""
 	tempCateInfo.childId = ""

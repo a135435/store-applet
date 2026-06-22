@@ -7,11 +7,11 @@
         </view>
         <div class="card-footer">
             <view class="content-box">
-                <GoodsTitle :state="cardInfo" :custom-style="{ fontSize: '28rpx',fontWeight:'normal' }"></GoodsTitle>
+                <GoodsTitle :state="cardInfo" :custom-style="{ fontSize: '28rpx',fontWeight:'bold' }"></GoodsTitle>
             </view>
             <view class="footer-box">
                 <PriceContent :sku-info="curGoodsInfo" />
-                <view class="sale">已售<text>{{ saleCount }}</text></view>
+                <!-- <view class="sale">已售<text>{{ saleCount }}</text></view> -->
             </view>
         </div>
     </view>
@@ -77,7 +77,7 @@ const saleCount = computed<string>(() => {
 
         .footer-box {
             display: flex;
-            justify-content: space-between;
+            justify-content: flex-end;
             align-items: center;
             font-size: 20rpx;
 
