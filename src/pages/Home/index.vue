@@ -89,10 +89,10 @@
             </view>
         </scroll-view>
         <!-- 右下角悬浮购物车 -->
-        <view class="cart-icon" @click="handleCartIconClick">
-            <image :src="cartIcon" mode="aspectFit"></image>
-            <view class="cart-badge" v-if="cartBadgeCount > 0">{{ cartBadgeCount > 99 ? '99+' : cartBadgeCount }}</view>
-        </view>
+<!--        <view class="cart-icon" @click="handleCartIconClick">-->
+<!--            <image :src="cartIcon" mode="aspectFit"></image>-->
+<!--            <view class="cart-badge" v-if="cartBadgeCount > 0">{{ cartBadgeCount > 99 ? '99+' : cartBadgeCount }}</view>-->
+<!--        </view>-->
         <!-- 底部导航栏 -->
         <Tabbar />
     </view>

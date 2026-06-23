@@ -205,6 +205,14 @@ export default function ({
   };
   //立即购买添加购物车
   const handleCartPreOrderAdd = async (callback?: () => void) => {
+    // 下单拦截：因微信小程序限制，保健品等商品禁止线上交易
+    uni.showModal({
+      title: '提示',
+      content: '仅供商品展示，如需购物请前往线下门店购买',
+      showCancel: false,
+      confirmText: '我知道了'
+    });
+    return;
     try {
       uni.showLoading({ title: "", mask: true });
       const info: CartAddParams = {

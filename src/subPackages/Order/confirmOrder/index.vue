@@ -333,6 +333,14 @@ const checkIdCard = ()=>{
 }
 
 const payFn = async () => {
+	// 下单拦截：因微信小程序限制，保健品等商品禁止线上交易
+	uni.showModal({
+		title: '提示',
+		content: '仅供商品展示，如需购物请前往线下门店购买',
+		showCancel: false,
+		confirmText: '我知道了'
+	});
+	return;
 	if (needIdCard.value && !checkIdCard()) {
 		await uni.showToast({ title: `请输入正确的身份证号码`, mask: true, icon: "none", });
 		return;
