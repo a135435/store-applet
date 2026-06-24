@@ -24,7 +24,7 @@
  * - FLUSH_INTERVAL: 刷新间隔（默认 500ms）
  * - FLUSH_THRESHOLD: 刷新阈值（默认 20 条）
  * - MAX_BUFFER_SIZE: 最大缓冲区大小（默认 150 条）
- * - THROTTLE_TARGET_PER_SECOND: 每秒显示条数（默认 2 条）
+ * - THROTTLE_TARGET_PER_SECOND: 每秒显示条数（默认 4 条）
  *
  * @state CommentState
  * - messages: 消息列表
@@ -162,9 +162,9 @@ export const useCommentStore = defineStore('livecore-comment', () => {
 
   /**
    * 目标每秒显示条数（限流）
-   * @default 从配置读取，默认 6
+   * @default 从配置读取，默认 4
    */
-  const THROTTLE_TARGET_PER_SECOND = computed(() => getCommentConfig().targetPerSecond || 2)
+  const THROTTLE_TARGET_PER_SECOND = computed(() => getCommentConfig().targetPerSecond || 4)
 
   /**
    * 每批显示条数（自动计算）
@@ -419,7 +419,7 @@ export const useCommentStore = defineStore('livecore-comment', () => {
    * @description
    * 所有场景统一控制在 TARGET_PER_BATCH 条/批
    * - 优先级：主播 > 管理员 > 本人 > 普通用户 > 签到(包含) > 签到(精确)
-   * - 目标：每秒显示 TARGET_PER_SECOND 条（默认2条）
+   * - 目标：每秒显示 TARGET_PER_SECOND 条（默认4条）
    *
    * v5.0.3 修复：更正 level 字段定义
    * - 主播: level = 0 ✅
