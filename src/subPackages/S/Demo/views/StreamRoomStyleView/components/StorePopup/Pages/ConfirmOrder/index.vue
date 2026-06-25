@@ -339,7 +339,15 @@ watch(() => props.pageParams, (e) => {
 }, { immediate: true })
 
 const payFn = () => {
-    if (goodsData.value[0]?.isVirtual == 1) {
+	// 下单拦截：因微信小程序限制，保健品等商品禁止线上交易
+	uni.showModal({
+		title: '提示',
+		content: '仅供商品展示，如需购物请前往线下门店购买',
+		showCancel: false,
+		confirmText: '我知道了'
+	});
+	return;
+	if (goodsData.value[0]?.isVirtual == 1) {
         if (!defaultAddress.name || !defaultAddress.csWxNickname || !defaultAddress.mobile) {
             form_static.value = false;
             uni.showToast({

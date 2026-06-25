@@ -58,13 +58,13 @@ export default function () {
     if(headerInfo.value.homeImgPath){
       result['backgroundImage'] = `url(${headerInfo.value.homeImgPath})`
     }else{
-      result['backgroundColor'] = '#4bb0ff'
+      result['backgroundColor'] = 'rgb(244, 239, 227)'
     }
     return result
   })
   const customContentBgStyle = computed<StyleValue>(() => {
     const result:StyleValue = {
-      'backgroundImage':'linear-gradient(180deg, #4bb0ff 10%, #F8F8F8 90%)',
+      'backgroundImage':'linear-gradient(180deg, rgb(244, 239, 227) 0%, rgb(244, 239, 227) 25%, rgb(250, 250, 250) 30%)',
       'background-size':'100% auto',
       'background-repeat':'no-repeat'
     }

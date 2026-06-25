@@ -27,6 +27,8 @@
 import { ref, onMounted } from "vue";
 import Group_prefer from "@/static/images/home/Group_prefer.png";
 import Group_integral from "@/static/images/home/Group_integral.png";
+import Group_prefer_Yang from "@/static/images/home/Group_prefer_Yang.png";
+import Group_integral_Yang from "@/static/images/home/Group_integral_Yang.png";
 import perferentail from "@/static/images/home/perferentail.png";
 import integral from "@/static/images/home/integral.png";
 import { useCommon } from "@/hooks";
@@ -68,7 +70,7 @@ const catePannelData = ref<Pannel[]>([
         name: "积分换购",
         subName: "好物不贵",
         icon: integral,
-        bgUrl: Group_integral,
+        bgUrl: Group_integral_Yang,
         color: 'rgba(252, 154, 59, 0.7)'
     },
     {
@@ -76,7 +78,7 @@ const catePannelData = ref<Pannel[]>([
         name: "我的订单",
         subName: "在这买真省钱",
         icon: perferentail,
-        bgUrl: Group_prefer,
+        bgUrl: Group_prefer_Yang,
         color: 'rgba(248, 81, 88, 0.7)'
     },
 ]);
@@ -159,7 +161,7 @@ onMounted(() => {
 
             .card-warp {
                 display: flex;
-                padding: 12rpx 24rpx;
+                padding: 12rpx 24rpx 12rpx 36rpx;
                 justify-content: space-between;
                 align-items: center;
                 width: 100%;
@@ -185,11 +187,12 @@ onMounted(() => {
 
                     .card-title {
                         margin-bottom: 4rpx;
-                        font-size: 28rpx;
+                        font-size: 32rpx;
                         font-weight: bold;
                     }
 
                     .card-desc {
+                        margin-top: 6rpx;
                         color: #999;
                         font-size: 24rpx;
                     }
