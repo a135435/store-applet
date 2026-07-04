@@ -24,7 +24,7 @@
  * - FLUSH_INTERVAL: 刷新间隔（默认 250ms）
  * - FLUSH_THRESHOLD: 刷新阈值（默认 20 条）
  * - MAX_BUFFER_SIZE: 最大缓冲区大小（默认 150 条）
- * - THROTTLE_TARGET_PER_SECOND: 每秒显示条数（默认 4 条）
+ * - THROTTLE_TARGET_PER_SECOND: 每秒显示条数（默认 16）
  *
  * @state CommentState
  * - messages: 消息列表
@@ -162,9 +162,9 @@ export const useCommentStore = defineStore('livecore-comment', () => {
 
   /**
    * 目标每秒显示条数（限流）
-   * @default 从配置读取，默认 4
+   * @default 从配置读取，默认 16
    */
-  const THROTTLE_TARGET_PER_SECOND = computed(() => getCommentConfig().targetPerSecond || 4)
+  const THROTTLE_TARGET_PER_SECOND = computed(() => getCommentConfig().targetPerSecond || 16)
 
   /**
    * 每批显示条数（自动计算）
