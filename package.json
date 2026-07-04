@@ -1,6 +1,6 @@
 {
   "name": "jw-store-mp",
-  "version": "1.4.5.34",
+  "version": "1.4.5.35",
   "engines": {
     "node": ">=20",
     "pnpm": ">=9"
