@@ -152,7 +152,7 @@ export const useCommentStore = defineStore('livecore-comment', () => {
   /**
    * 配置参数（v4.3.0 优化：从统一配置读取）
    */
-  const FLUSH_INTERVAL = computed(() => getCommentConfig().flushInterval || 500)
+  const FLUSH_INTERVAL = computed(() => getCommentConfig().flushInterval || 300)
   const FLUSH_THRESHOLD = computed(() => getCommentConfig().flushThreshold || 20)
   const MAX_BUFFER_SIZE = computed(() => getCommentConfig().maxBufferSize || 150)
 
