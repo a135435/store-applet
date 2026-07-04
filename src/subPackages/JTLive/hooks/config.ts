@@ -54,10 +54,10 @@ export const CommentConfig = {
   MAX_CACHE_COUNT: 100,
 
   /** 刷新间隔（毫秒） */
-  flushInterval: 500,
+  flushInterval: 250,
 
   /** 每秒目标上屏条数（限流） */
-  targetPerSecond: 8,
+  targetPerSecond: 4,
 
   /** 评论类型 */
   TYPE: {

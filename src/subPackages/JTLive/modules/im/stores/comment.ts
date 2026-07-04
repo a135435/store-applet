@@ -21,7 +21,7 @@
  * - 定时器管理：使用全局注册表管理定时器
  *
  * @config
- * - FLUSH_INTERVAL: 刷新间隔（默认 500ms）
+ * - FLUSH_INTERVAL: 刷新间隔（默认 250ms）
  * - FLUSH_THRESHOLD: 刷新阈值（默认 20 条）
  * - MAX_BUFFER_SIZE: 最大缓冲区大小（默认 150 条）
  * - THROTTLE_TARGET_PER_SECOND: 每秒显示条数（默认 4 条）
@@ -152,7 +152,7 @@ export const useCommentStore = defineStore('livecore-comment', () => {
   /**
    * 配置参数（v4.3.0 优化：从统一配置读取）
    */
-  const FLUSH_INTERVAL = computed(() => getCommentConfig().flushInterval || 500)
+  const FLUSH_INTERVAL = computed(() => getCommentConfig().flushInterval || 250)
   const FLUSH_THRESHOLD = computed(() => getCommentConfig().flushThreshold || 20)
   const MAX_BUFFER_SIZE = computed(() => getCommentConfig().maxBufferSize || 150)
 
