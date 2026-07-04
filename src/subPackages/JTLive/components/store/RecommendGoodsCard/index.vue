@@ -57,6 +57,7 @@ import cartBg from '@/static/images/cart/cartBg.png'
 import { useLiveRoomPageContext } from '@/subPackages/JTLive/pages/index/hooks/useLiveRoomPageContext'
 import { contrastMinPriceSku } from '@/utils/S/storeUtils'
 import { isLiveIntegralGoods } from '@/subPackages/JTLive/services/api/product'
+import { reportAegisEvent } from '@/utils/monitor'
 
 const pageContext = useLiveRoomPageContext()
 
@@ -98,9 +99,25 @@ const recommendPrice = computed(() => {
 })
 
 function handleClick() {
+
+  // 上报商品卡片点击
+  try {
+    reportAegisEvent('jtlive_recommend_goods_click', {
+      ext1: JSON.stringify({
+        goodsId: recommendGoods.value?.id || '',
+        goodsName: recommendGoods.value?.frontName || recommendGoods.value?.productName || recommendGoods.value?.goodsName || '',
+      }),
+    })
+  }
+  catch (e) {
+    console.warn('[RecommendGoodsCard]上报失败:', e)
+  }
+
+
   if (!recommendGoods.value) {
     return
   }
+
 
   pageContext.handleGoodsAction(recommendGoods.value)
 }

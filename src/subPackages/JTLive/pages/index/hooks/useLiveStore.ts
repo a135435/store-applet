@@ -39,6 +39,7 @@ import { queryLiveGoodsList, resolveLiveGoodsIntegralType } from '@/subPackages/
 import type { JTLiveCourseDetail, JTLiveSystemVar } from '@/subPackages/JTLive/types/room'
 import { CourseStatusEnum, canRequestBusinessData, isBusinessDataAllowed } from '@/subPackages/JTLive/types/course'
 import { globalTimerRegistry, TimerNamespace, type TimerId } from '@/subPackages/JTLive/core/utils/timers/registry'
+import { reportAegisEvent } from '@/utils/monitor'
 
 type GoodsPushMode = 'up' | 'down'
 interface GoodsReloadOptions {
@@ -1237,6 +1238,20 @@ const mergeGoodsPayloadInfo = ref<RecommendGoodsPayload | null>(null)
     const normalizedGoods = normalizeLiveGoodsItem(item)
     const productId = resolveGoodsId(normalizedGoods)
 
+    // 上报商品详情打开
+    try {
+      reportAegisEvent('jtlive_recommend_goods_open', {
+        ext1: JSON.stringify({
+          productId,
+          goodsId: normalizedGoods?.id || '',
+          goodsName: normalizedGoods?.frontName || normalizedGoods?.productName || normalizedGoods?.goodsName || '',
+        }),
+      })
+    }
+    catch (e) {
+      console.warn('[useLiveStore] 商品详情打开上报失败:', e)
+    }
+
     if (!productId) {
       uni.showToast({
         title: '未获取到商品信息',
@@ -1244,6 +1259,7 @@ const mergeGoodsPayloadInfo = ref<RecommendGoodsPayload | null>(null)
       })
       return
     }
+
 
     // 先关闭推送弹窗（不影响推荐卡片显示）
     closeGoodsPushPopup()
