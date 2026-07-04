@@ -57,7 +57,7 @@ export const CommentConfig = {
   flushInterval: 300,
 
   /** 每秒目标上屏条数（限流） */
-  targetPerSecond: 14,
+  targetPerSecond: 4,
 
   /** 评论类型 */
   TYPE: {
