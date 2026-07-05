@@ -19,7 +19,11 @@ export interface PlatformConfig {
   isIOS: boolean
   /** 是否为 Android */
   isAndroid: boolean
-  /** 平台名称：ios、android、mp-weixin 等 */
+  /** 是否为鸿蒙系统（HarmonyOS / OpenHarmony） */
+  isHarmony: boolean
+  /** 是否为真设备（iOS/Android/鸿蒙，排除开发工具与 H5） */
+  isRealDevice: boolean
+  /** 平台名称：ios、android、harmony、mp-weixin 等 */
   platform: string
 }
 
@@ -69,11 +73,19 @@ export class PlatformAdapter {
     const platform = (systemInfo?.platform || 'unknown') as string
     const uniPlatform = (systemInfo?.uniPlatform || 'unknown') as string
 
+    // 鸿蒙系统 platform 可能返回 'harmony' 或 'ohos'（OpenHarmony）
+    const isIOS = platform === 'ios'
+    const isAndroid = platform === 'android'
+    const isHarmony = platform === 'harmony' || platform === 'ohos'
+
     this.cachedPlatform = {
       isWechat: uniPlatform === 'mp-weixin',
       isAPP: uniPlatform === 'app',
-      isIOS: platform === 'ios',
-      isAndroid: platform === 'android',
+      isIOS,
+      isAndroid,
+      isHarmony,
+      // 真设备 = iOS / Android / 鸿蒙，排除开发工具与 H5
+      isRealDevice: isIOS || isAndroid || isHarmony,
       platform,
     }
 
@@ -573,16 +585,6 @@ export class PlatformAdapter {
     }
 
     return timeout
-  }
-
-  /**
-   * 判断是否需要用户交互才能自动播放
-   *
-   * @returns true 表示需要用户交互
-   */
-  static needUserInteractionForAutoplay(): boolean {
-    const platform = this.getPlatform()
-    return platform.isIOS || platform.isAndroid
   }
 
   /**

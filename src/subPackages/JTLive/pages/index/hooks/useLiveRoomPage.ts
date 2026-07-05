@@ -314,7 +314,7 @@ export function useLiveRoomPage() {
     // 真机 m3u8 直播放宽：LOADING 状态 + initialized + playableSignal 存在也视为播放
     // 安全约束：排除 ERROR 状态
     const platform = PlatformAdapter.getPlatform();
-    const isRealDevice = platform.isIOS || platform.isAndroid;
+    const isRealDevice = platform.isRealDevice;
     const isError = playState === PlayerStatus.ERROR;
     if (isRealDevice && !isError && playbackStrategy?.value?.kind === 'mp-live-m3u8') {
       if (playState === PlayerStatus.LOADING && playerStore.initialized) {
@@ -353,7 +353,7 @@ export function useLiveRoomPage() {
 
   function isRealDeviceMiniProgramM3u8Live(): boolean {
     const platform = PlatformAdapter.getPlatform();
-    const isRealDevice = platform.isIOS || platform.isAndroid;
+    const isRealDevice = platform.isRealDevice;
 
     return (
       isRealDevice &&
@@ -1888,7 +1888,7 @@ export function useLiveRoomPage() {
     const timeSinceLastActivity = getTimeSinceLatestPlaybackActivity();
     const playState = playerStore.playState as PlayerStatus;
     const platform = PlatformAdapter.getPlatform();
-    const isRealDevice = platform.isIOS || platform.isAndroid;
+    const isRealDevice = platform.isRealDevice;
     const isLiveM3u8RelaxedStrategy = playbackStrategy.value.kind === 'mp-live-m3u8';
     const isRealDeviceRelaxedActive = isRealDevice && isLiveM3u8RelaxedStrategy && isActive && playerStore.initialized;
 
@@ -3126,7 +3126,7 @@ export function useLiveRoomPage() {
 
     // ✅ 真机放宽：优先检查真机放宽条件，与 isPlaybackActuallyActive 保持一致
     const platform = PlatformAdapter.getPlatform();
-    const isRealDevice = platform.isIOS || platform.isAndroid;
+    const isRealDevice = platform.isRealDevice;
     const isError = playerStore.playState === PlayerStatus.ERROR;
     if (isRealDevice && playbackStrategy.value.kind === 'mp-live-m3u8' && !isError && playerStore.initialized) {
       const isLoading = playerStore.playState === PlayerStatus.LOADING;
@@ -4669,7 +4669,7 @@ export function useLiveRoomPage() {
     const currentTime = Number(event?.detail?.currentTime || event?.currentTime || 0);
     const isM3u8Live = isM3u8LiveStream();
     const hasVideoProgress = playbackStrategy.value.shouldTreatCurrentTimeAdvanceAsVideoProgress({
-      isRealDevice: PlatformAdapter.getPlatform().isIOS || PlatformAdapter.getPlatform().isAndroid,
+      isRealDevice: PlatformAdapter.getPlatform().isRealDevice,
       currentTime,
       lastCurrentTime: lastVideoCurrentTime.value
     });
@@ -4887,7 +4887,7 @@ export function useLiveRoomPage() {
     const bufferedInfo = event?.detail?.buffered || event?.buffered;
     const hasBufferedData = bufferedInfo && bufferedInfo.length > 0;
     const platform = PlatformAdapter.getPlatform();
-    const isRealDevice = platform.isIOS || platform.isAndroid;
+    const isRealDevice = platform.isRealDevice;
     const progressContext = {
       isRealDevice,
       hasBufferedData
