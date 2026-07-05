@@ -733,7 +733,10 @@ const mergeGoodsPayloadInfo = ref<RecommendGoodsPayload | null>(null)
   // 推荐卡、商品详情弹层、上下架提示都依赖“当前可见商品”，因此每次时间线变化后都要同步一次。
   /** 时间线变化后同步瞬态商品状态（详情弹层、推荐卡、推送弹窗）到当前可见商品 */
   function syncTransientGoodsState() {
-    if (storePopupDetailGoods.value) {
+    // 弹窗显示期间保留用户正在查看的详情数据：列表刷新（如 loadGoodsList 完成）不应清空
+    // 已打开的详情，避免点击讲解卡片后弹窗落回商品列表。
+    // 商品真下架由 handleProductDown 单独清空，closeStorePopup 也会清空，此处无需兜底。
+    if (storePopupDetailGoods.value && !showStorePopup.value) {
       const visibleDetailGoods = findVisibleGoodsById(resolveGoodsId(storePopupDetailGoods.value))
       if (!visibleDetailGoods) {
         storePopupDetailGoods.value = null
@@ -1406,6 +1409,10 @@ const mergeGoodsPayloadInfo = ref<RecommendGoodsPayload | null>(null)
     // 商品讲解以 IM payload 为准，不再兜底调推荐接口
     const goods = buildGoodsFromPayload(eventData?.data || {})
     if (goods) {
+      // 讲解商品同步入列表，避免后续 loadGoodsList 刷新触发 syncTransientGoodsState
+      // 因查不到商品而清空 storePopupDetailGoods，导致点击讲解卡片无法打开详情。
+      // 与 handleProductUp 行为对齐。
+      syncGoodsListItem(goods)
       const shown = presentRecommendGoods(goods)
       console.log('[JTLive][Recommend] product explain', {
         productId: resolveGoodsId(goods),
