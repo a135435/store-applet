@@ -434,12 +434,14 @@ export const useCommentStore = defineStore('livecore-comment', () => {
 
     const seenContents = new Set<string>()
     const selected = new Set<Comment>()
+    const skippedDuplicates: Comment[] = []
 
     for (let i = messages.length - 1; i >= 0; i--) {
       const msg = messages[i]
       const content = (msg.comment || '').trim()
       const dedupeKey = content || msg.id || `${msg.memberId}-${msg.createTime}`
       if (seenContents.has(dedupeKey)) {
+        skippedDuplicates.push(msg)
         continue
       }
 
@@ -451,6 +453,13 @@ export const useCommentStore = defineStore('livecore-comment', () => {
       }
     }
 
+    for (const msg of skippedDuplicates) {
+      if (selected.size >= keepCount) {
+        break
+      }
+      selected.add(msg)
+    }
+
     return messages.filter(msg => selected.has(msg))
   }
 
@@ -458,9 +467,9 @@ export const useCommentStore = defineStore('livecore-comment', () => {
    * 统一限流策略（v5.0.0：从 UI 层迁移）
    *
    * @description
-   * 单批超过阈值时控制在 keepCount 条左右
+   * 单批达到限流阈值时控制在 keepCount 条左右
    * - 优先级：主播 > 管理员 > 本人 > 普通用户 > 签到(包含) > 签到(精确)
-   * - 目标：生产 IM 每秒 1 批时，超过阈值后保留 targetPerSecond 条左右
+   * - 目标：生产 IM 每秒 1 批时，达到阈值后保留 targetPerSecond 条左右
    *
    * v5.0.3 修复：更正 level 字段定义
    * - 主播: level = 0 ✅
@@ -783,11 +792,11 @@ export const useCommentStore = defineStore('livecore-comment', () => {
     const newMessages = incomingMessages
 
     // ✅ v6.1.0 优化：条件限流（enableThrottle + throttleThreshold）
-    // - 未超过阈值：消息全量上屏，不按内容去重、不主动丢弃
-    // - 超过阈值：启用优先级限流，目标保留 targetPerSecond 条左右
+    // - 未达到阈值：消息全量上屏，不按内容去重、不主动丢弃
+    // - 达到阈值：启用优先级限流，目标保留 targetPerSecond 条左右
     // - 缓冲区溢出时的智能丢弃（smartDiscardMessages）不受此开关影响，作为极端高峰兜底始终保留
     const enableThrottle = getCommentConfig().enableThrottle === true
-    const shouldThrottle = enableThrottle && newMessages.length > THROTTLE_THRESHOLD.value
+    const shouldThrottle = enableThrottle && newMessages.length >= THROTTLE_THRESHOLD.value
     const processed = shouldThrottle
       ? throttleMessagesCore(newMessages, THROTTLE_TARGET_PER_SECOND.value)
       : newMessages

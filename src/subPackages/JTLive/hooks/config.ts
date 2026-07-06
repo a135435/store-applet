@@ -48,8 +48,8 @@ export const IMConfig = {
  *
  * @description
  * 后续调优优先改这里，派生配置会自动匹配：
- * - Store 层负责“收多少”：按 enableThrottle/throttleThreshold/targetPerSecond 做条件限流
- * - UI 层负责“怎么显示”：按 uiDisplayPerSecond 恒定速度滚动，pending 超出阈值后做渲染兜底裁剪
+ * - Store 层负责“粗限流”：按 enableThrottle/throttleThreshold/targetPerSecond 先削峰
+ * - UI 层负责“最终展示”：按 uiDisplayPerSecond 恒定速度滚动，pending 超出阈值后去重并裁剪
  * - 生产 IM 当前按每秒 1 批推送，通常 20~50 条/批
  */
 const CommentRatePolicy = {
@@ -62,8 +62,9 @@ const CommentRatePolicy = {
 
   /**
    * 触发限流后的目标保留条数。
-   * - 仅在 enableThrottle=true 且单批数量 > throttleThreshold 时生效
-   * - 生产每秒 1 批时，可近似理解为“限流后的每秒上屏目标”
+   * - 仅在 enableThrottle=true 且单批数量 >= throttleThreshold 时生效
+   * - 生产每秒 1 批时，可近似理解为 Store 层削峰后的每秒保留量
+   * - 该值不是 UI 最终显示速度；最终显示速度由 uiDisplayPerSecond 控制
    * - 重点消息（本人/主播/管理员）优先保留，数量可能让最终结果略超过该值
    * - 想大流量时显示更少：调小；想保留更多普通评论：调大
    */
@@ -73,32 +74,33 @@ const CommentRatePolicy = {
    * UI 恒定上屏速度（条/秒）。
    * - CommentList 会按该速度逐条 addChatRecordData，不再随单批数量动态加速
    * - 当 pending 超过裁剪阈值时，普通评论会被丢弃，避免 UI 为追赶积压而加速
-   * - 当前 16 条/秒约等于 62ms/条，比 40 条/秒输入慢 2 倍以上
+   * - 当前 8 条/秒约等于 125ms/条，比 40 条/秒输入慢 5 倍
    * - 想更慢：调小；想更快：调大
    */
   uiDisplayPerSecond: 8,
 
   /**
    * 主动限流触发阈值。
-   * - 单批 <= 该值：全量上屏，不去重、不丢弃
-   * - 单批 > 该值：启用优先级限流，普通评论最新优先去重后保留
-   * - 当前 40 表示：20~40 条/秒完整展示，超过 40 才压到 targetPerSecond 附近
+   * - 单批 < 该值：Store 层全量接收，不去重、不丢弃
+   * - 单批 >= 该值：Store 层启用优先级限流，普通评论最新优先去重后保留
+   * - 当前 40 表示：40 条及以上先压到 targetPerSecond 附近
+   * - UI 最终是否裁剪，仍由 uiDisplayPerSecond/uiOverflowBuffer 决定
    */
   throttleThreshold: 40,
 
   /**
    * UI 待上屏队列额外缓冲量。
-   * - UI 裁剪阈值 = max(targetPerSecond, uiDisplayPerSecond) + uiOverflowBuffer
-   * - UI 裁剪后保留量 = max(targetPerSecond, uiDisplayPerSecond)
-   * - 用于给 CommentList 一点消化余量，避免刚超过服务端阈值就裁剪
-   * - 当前 10 表示 pending 超过 30 才做 UI 兜底丢弃，裁剪后保留 20
+   * - UI 裁剪阈值 = uiDisplayPerSecond + uiOverflowBuffer
+   * - UI 裁剪后保留量 = uiDisplayPerSecond
+   * - 用于给 CommentList 一点消化余量，避免刚超过 UI 展示速度就裁剪
+   * - 当前 12 表示 pending 超过 20 才做 UI 兜底处理，裁剪后至少保留 8
    * - 低端机卡顿明显可调小；想减少丢 UI 待展示消息可调大
    */
-  uiOverflowBuffer: 10,
+  uiOverflowBuffer: 12,
 
   /**
    * 是否启用 Store 层主动限流。
-   * - true：超过 throttleThreshold 后按 targetPerSecond 做条件限流
+   * - true：达到 throttleThreshold 后按 targetPerSecond 做条件限流
    * - false：Store 全量接收，仅保留 maxBufferSize 溢出和 UI pending 裁剪兜底
    */
   enableThrottle: true,
@@ -115,12 +117,12 @@ function toPositiveInteger(value: number, fallback: number): number {
 function createCommentConfig() {
   const batchWindowMs = toPositiveInteger(CommentRatePolicy.batchWindowMs, 1000)
   const targetPerSecond = toPositiveInteger(CommentRatePolicy.targetPerSecond, 20)
-  const uiDisplayPerSecond = toPositiveInteger(CommentRatePolicy.uiDisplayPerSecond, 16)
+  const uiDisplayPerSecond = toPositiveInteger(CommentRatePolicy.uiDisplayPerSecond, 8)
   const throttleThreshold = toPositiveInteger(CommentRatePolicy.throttleThreshold, 40)
   const uiOverflowBuffer = Math.max(0, Math.floor(CommentRatePolicy.uiOverflowBuffer || 0))
   const enableThrottle = CommentRatePolicy.enableThrottle === true
 
-  const uiPendingKeepCount = Math.max(targetPerSecond, uiDisplayPerSecond)
+  const uiPendingKeepCount = uiDisplayPerSecond
   const uiPendingDropThreshold = uiPendingKeepCount + uiOverflowBuffer
   const uiDisplayInterval = Math.max(16, Math.ceil(1000 / uiDisplayPerSecond))
 
@@ -134,14 +136,15 @@ function createCommentConfig() {
     /**
      * 是否启用主动限流。
      * - false：不限流，消息全量上屏（仅极端高峰缓冲区溢出兜底）
-     * - true：单批超过 throttleThreshold 后启用优先级限流
+     * - true：单批达到 throttleThreshold 后启用优先级限流
      */
     enableThrottle,
 
     /**
      * 触发限流后的目标保留条数。
-     * - 生产 IM 每秒 1 批，此值可近似理解为每秒目标上屏条数
-     * - 低于 throttleThreshold 时此值不生效，消息全量上屏
+     * - 生产 IM 每秒 1 批，此值可近似理解为 Store 层削峰后的每秒保留量
+     * - UI 最终显示速度由 uiDisplayPerSecond 控制
+     * - 单批低于 throttleThreshold 时此值不生效，消息全量上屏
      */
     targetPerSecond,
 
@@ -153,8 +156,8 @@ function createCommentConfig() {
 
     /**
      * 主动限流触发阈值。
-     * - 单批 <= throttleThreshold：全量上屏，不去重、不丢弃
-     * - 单批 > throttleThreshold：启用优先级限流，目标保留 targetPerSecond 条左右
+     * - 单批 < throttleThreshold：Store 层全量接收，不去重、不丢弃
+     * - 单批 >= throttleThreshold：Store 层启用优先级限流，目标保留 targetPerSecond 条左右
      */
     throttleThreshold,
 
@@ -178,13 +181,13 @@ function createCommentConfig() {
 
     /**
      * UI 待上屏队列裁剪阈值（自动推导）。
-     * 默认比 throttleThreshold 多 uiOverflowBuffer 条，给 UI 一点消化余量。
+     * 默认比裁剪后保留量多 uiOverflowBuffer 条，给 UI 一点消化余量。
      */
     uiPendingDropThreshold,
 
     /**
      * UI 裁剪后最多保留的待上屏消息数（自动推导）。
-     * 默认回落到 max(targetPerSecond, uiDisplayPerSecond)，避免刚裁剪完仍贴近溢出线。
+     * 默认等于 uiDisplayPerSecond，保证高流量时至少保留 1 秒可展示量。
      */
     uiPendingKeepCount,
 
@@ -234,4 +237,3 @@ export const PlayerConfig = {
    */
   FORCE_CONVERT_FLV_TO_M3U8: import.meta.env.VITE_FORCE_CONVERT_FLV_TO_M3U8 !== 'false',
 }
-

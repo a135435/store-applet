@@ -213,9 +213,9 @@ const isAtBottom = ref(true)
 /** 待逐条显示的消息队列 */
 const pendingMessages = ref<any[]>([])
 const commentUiConfig = (getConfig() as any).comment || {}
-/** 待上屏队列超过该值时，允许丢弃普通评论 */
+/** 待上屏队列超过该值时，才允许为 UI 恒定速度做去重/丢弃 */
 const PENDING_DROP_THRESHOLD = Number(commentUiConfig.uiPendingDropThreshold ?? 50)
-/** 丢弃后保留的最大待上屏数量 */
+/** 裁剪后保留的最大待上屏数量，默认等于 1 秒 UI 可展示量 */
 const PENDING_KEEP_COUNT = Number(commentUiConfig.uiPendingKeepCount ?? PENDING_DROP_THRESHOLD)
 /** UI 单条消息恒定展示间隔（毫秒） */
 const UI_DISPLAY_INTERVAL = Number(commentUiConfig.uiDisplayInterval ?? 63)
@@ -413,6 +413,50 @@ function isPriorityPendingMessage(item: any): boolean {
     || item.type === 9
 }
 
+function getPendingDedupeKey(item: any): string {
+  const content = String(item?.comment || '').trim()
+  if (content) {
+    return content
+  }
+
+  return item?.id || `${item?.memberId || ''}-${item?.createTime || ''}`
+}
+
+function sliceLatestUniquePendingMessages(messages: any[], keepCount: number): any[] {
+  if (keepCount <= 0 || messages.length === 0) {
+    return []
+  }
+
+  const seen = new Set<string>()
+  const selected = new Set<any>()
+  const skippedDuplicates: any[] = []
+
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const message = messages[i]
+    const dedupeKey = getPendingDedupeKey(message)
+    if (seen.has(dedupeKey)) {
+      skippedDuplicates.push(message)
+      continue
+    }
+
+    seen.add(dedupeKey)
+    selected.add(message)
+
+    if (selected.size >= keepCount) {
+      break
+    }
+  }
+
+  for (const message of skippedDuplicates) {
+    if (selected.size >= keepCount) {
+      break
+    }
+    selected.add(message)
+  }
+
+  return messages.filter(message => selected.has(message))
+}
+
 function trimPendingMessagesIfNeeded() {
   const pending = pendingMessages.value
   if (pending.length <= PENDING_DROP_THRESHOLD) {
@@ -431,13 +475,15 @@ function trimPendingMessagesIfNeeded() {
     }
   }
 
-  const keepNormalCount = Math.max(0, PENDING_KEEP_COUNT - priorityMessages.length)
-  const keptNormalMessages = keepNormalCount > 0
-    ? normalMessages.slice(-keepNormalCount)
+  const keepPriorityCount = Math.min(priorityMessages.length, PENDING_KEEP_COUNT)
+  const keepNormalCount = Math.max(0, PENDING_KEEP_COUNT - keepPriorityCount)
+  const keptPriorityMessages = keepPriorityCount > 0
+    ? priorityMessages.slice(-keepPriorityCount)
     : []
-  const keptMessages = new Set([...priorityMessages, ...keptNormalMessages])
+  const keptNormalMessages = sliceLatestUniquePendingMessages(normalMessages, keepNormalCount)
+  const keptMessages = new Set([...keptPriorityMessages, ...keptNormalMessages])
 
-  pendingMessages.value = pending.filter(item => keptMessages.has(item)).slice(-PENDING_KEEP_COUNT)
+  pendingMessages.value = pending.filter(item => keptMessages.has(item))
 }
 
 function formatPinnedMessageContent(item?: any): string {
@@ -626,12 +672,19 @@ watch(commentsList, (newVal, oldVal) => {
   }
 
   // 推入逐条显示队列
+  const pendingBeforeAdd = new Set(pendingMessages.value)
   pendingMessages.value.push(...addedMessages)
   trimPendingMessagesIfNeeded()
+  const pendingAfterTrim = new Set(pendingMessages.value)
+  const retainedAddedCount = addedMessages.reduce((count, message) => {
+    return !pendingBeforeAdd.has(message) && pendingAfterTrim.has(message)
+      ? count + 1
+      : count
+  }, 0)
 
   if (!isAtBottom.value) {
     // 不在底部：累积未读数，不触发逐条显示
-    unreadCount.value += addedMessages.length
+    unreadCount.value += retainedAddedCount
     if (unreadCount.value > MAX_MESSAGE_LENGTH) {
       unreadCount.value = MAX_MESSAGE_LENGTH
     }
