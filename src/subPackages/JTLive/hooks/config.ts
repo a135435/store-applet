@@ -2,7 +2,7 @@
  * @Date: 2026-05-22 12:13:02
  * @Author: yuancheng
  * @LastEditors: yuancheng
- * @LastEditTime: 2026-07-06 11:13:21
+ * @LastEditTime: 2026-07-06 16:17:35
  */
 /**
  * 直播配置
@@ -44,56 +44,171 @@ export const IMConfig = {
 }
 
 /**
+ * 评论速率基础策略。
+ *
+ * @description
+ * 后续调优优先改这里，派生配置会自动匹配：
+ * - Store 层负责“收多少”：按 enableThrottle/throttleThreshold/targetPerSecond 做条件限流
+ * - UI 层负责“怎么显示”：按 uiDisplayPerSecond 恒定速度滚动，pending 超出阈值后做渲染兜底裁剪
+ * - 生产 IM 当前按每秒 1 批推送，通常 20~50 条/批
+ */
+const CommentRatePolicy = {
+  /**
+   * 生产 IM 批次窗口（毫秒）。
+   * - 当前生产模型：每 1000ms 推 1 批评论
+   * - 只影响 Store 刷新节奏等生产批次相关推导，不直接决定 UI 滚动速度
+   */
+  batchWindowMs: 1000,
+
+  /**
+   * 触发限流后的目标保留条数。
+   * - 仅在 enableThrottle=true 且单批数量 > throttleThreshold 时生效
+   * - 生产每秒 1 批时，可近似理解为“限流后的每秒上屏目标”
+   * - 重点消息（本人/主播/管理员）优先保留，数量可能让最终结果略超过该值
+   * - 想大流量时显示更少：调小；想保留更多普通评论：调大
+   */
+  targetPerSecond: 20,
+
+  /**
+   * UI 恒定上屏速度（条/秒）。
+   * - CommentList 会按该速度逐条 addChatRecordData，不再随单批数量动态加速
+   * - 当 pending 超过裁剪阈值时，普通评论会被丢弃，避免 UI 为追赶积压而加速
+   * - 当前 16 条/秒约等于 62ms/条，比 40 条/秒输入慢 2 倍以上
+   * - 想更慢：调小；想更快：调大
+   */
+  uiDisplayPerSecond: 8,
+
+  /**
+   * 主动限流触发阈值。
+   * - 单批 <= 该值：全量上屏，不去重、不丢弃
+   * - 单批 > 该值：启用优先级限流，普通评论最新优先去重后保留
+   * - 当前 40 表示：20~40 条/秒完整展示，超过 40 才压到 targetPerSecond 附近
+   */
+  throttleThreshold: 40,
+
+  /**
+   * UI 待上屏队列额外缓冲量。
+   * - UI 裁剪阈值 = max(targetPerSecond, uiDisplayPerSecond) + uiOverflowBuffer
+   * - UI 裁剪后保留量 = max(targetPerSecond, uiDisplayPerSecond)
+   * - 用于给 CommentList 一点消化余量，避免刚超过服务端阈值就裁剪
+   * - 当前 10 表示 pending 超过 30 才做 UI 兜底丢弃，裁剪后保留 20
+   * - 低端机卡顿明显可调小；想减少丢 UI 待展示消息可调大
+   */
+  uiOverflowBuffer: 10,
+
+  /**
+   * 是否启用 Store 层主动限流。
+   * - true：超过 throttleThreshold 后按 targetPerSecond 做条件限流
+   * - false：Store 全量接收，仅保留 maxBufferSize 溢出和 UI pending 裁剪兜底
+   */
+  enableThrottle: true,
+}
+
+function toPositiveInteger(value: number, fallback: number): number {
+  if (!Number.isFinite(value)) {
+    return fallback
+  }
+
+  return Math.max(1, Math.floor(value))
+}
+
+function createCommentConfig() {
+  const batchWindowMs = toPositiveInteger(CommentRatePolicy.batchWindowMs, 1000)
+  const targetPerSecond = toPositiveInteger(CommentRatePolicy.targetPerSecond, 20)
+  const uiDisplayPerSecond = toPositiveInteger(CommentRatePolicy.uiDisplayPerSecond, 16)
+  const throttleThreshold = toPositiveInteger(CommentRatePolicy.throttleThreshold, 40)
+  const uiOverflowBuffer = Math.max(0, Math.floor(CommentRatePolicy.uiOverflowBuffer || 0))
+  const enableThrottle = CommentRatePolicy.enableThrottle === true
+
+  const uiPendingKeepCount = Math.max(targetPerSecond, uiDisplayPerSecond)
+  const uiPendingDropThreshold = uiPendingKeepCount + uiOverflowBuffer
+  const uiDisplayInterval = Math.max(16, Math.ceil(1000 / uiDisplayPerSecond))
+
+  return {
+    /**
+     * 生产 IM 批次窗口（毫秒）。
+     * 当前生产模型是每秒 1 批，20~50 条/批。
+     */
+    batchWindowMs,
+
+    /**
+     * 是否启用主动限流。
+     * - false：不限流，消息全量上屏（仅极端高峰缓冲区溢出兜底）
+     * - true：单批超过 throttleThreshold 后启用优先级限流
+     */
+    enableThrottle,
+
+    /**
+     * 触发限流后的目标保留条数。
+     * - 生产 IM 每秒 1 批，此值可近似理解为每秒目标上屏条数
+     * - 低于 throttleThreshold 时此值不生效，消息全量上屏
+     */
+    targetPerSecond,
+
+    /**
+     * UI 恒定上屏速度（条/秒）。
+     * 超过该速度的积压由 CommentList pending 裁剪兜底处理。
+     */
+    uiDisplayPerSecond,
+
+    /**
+     * 主动限流触发阈值。
+     * - 单批 <= throttleThreshold：全量上屏，不去重、不丢弃
+     * - 单批 > throttleThreshold：启用优先级限流，目标保留 targetPerSecond 条左右
+     */
+    throttleThreshold,
+
+    /** 列表最大保留消息数（超出删除最旧消息，仅保留可见窗口附近的数据） */
+    maxMessages: 180,
+
+    /** 缓冲区上限（仅极端高峰/页面卡顿导致积压时触发智能丢弃） */
+    maxBufferSize: 220,
+
+    /**
+     * Store 缓冲区刷新间隔（自动推导）。
+     * batchWindowMs / 5 表示每个批次窗口最多 5 次响应式合并。
+     */
+    flushInterval: Math.max(100, Math.floor(batchWindowMs / 5)),
+
+    /**
+     * 缓冲区立即刷新阈值（自动推导）。
+     * 与 targetPerSecond 对齐：达到目标展示量时立即 flush，低频仍可即时上屏。
+     */
+    flushThreshold: targetPerSecond,
+
+    /**
+     * UI 待上屏队列裁剪阈值（自动推导）。
+     * 默认比 throttleThreshold 多 uiOverflowBuffer 条，给 UI 一点消化余量。
+     */
+    uiPendingDropThreshold,
+
+    /**
+     * UI 裁剪后最多保留的待上屏消息数（自动推导）。
+     * 默认回落到 max(targetPerSecond, uiDisplayPerSecond)，避免刚裁剪完仍贴近溢出线。
+     */
+    uiPendingKeepCount,
+
+    /** UI 单条消息恒定展示间隔（毫秒，自动推导）。 */
+    uiDisplayInterval,
+
+    /** 评论类型 */
+    TYPE: {
+      COMMENT: 1,
+      DELETE: 2,
+      BLOCK: 3,
+      UNBLOCK: 4,
+    },
+  }
+}
+
+/**
  * 评论配置
  *
  * @description
- * v2.0.0 调整：放开限流以适配生产环境 ~40 条/秒的真实流量
- * - enableThrottle 默认 false：消息全量上屏，不再按 targetPerSecond 削减
- * - 仅在极端高峰触发缓冲区溢出时（smartDiscardMessages）做保护性丢弃
- * - 需要恢复限流时，置 enableThrottle=true 并调整 targetPerSecond 即可
+ * 条件限流以适配生产环境 20~50 条/秒的真实流量。
+ * 常规调参只改 CommentRatePolicy，联动字段由 createCommentConfig 自动推导。
  */
-export const CommentConfig = {
-  /**
-   * 缓冲区刷新间隔（毫秒）
-   * - CommentStore 每 flushInterval 毫秒把缓冲区合并到消息列表（赋值 shallowRef 触发响应式）
-   * - 当前 IM 实时推送架构下消息由 onMessageReceived 驱动，无需轮询拉取
-   * - 250ms = 每秒 4 批：40 条/秒输入下每批 ~10 条全量放行，上屏延迟 ≤ 250ms
-   * - 取舍：改小（如 100ms）延迟更低但响应式触发更频繁、CPU 开销上升；
-   *        改大（如 500ms）延迟感明显；250ms 为延迟与开销的平衡点
-   */
-  flushInterval: 250,
-
-  /**
-   * 每秒目标上屏条数（仅在 enableThrottle=true 时生效）
-   * - 用于 throttleMessagesCore 计算每批放行条数
-   * - enableThrottle=false 时此值不生效，消息全量上屏
-   */
-  targetPerSecond: 50,
-
-  /**
-   * 是否启用主动限流
-   * - false（默认）：不限流，消息全量上屏（仅极端高峰缓冲区溢出兜底）
-   * - true：启用优先级限流（主播/管理员/本人 100% 保留，普通用户按热度采样）
-   */
-  enableThrottle: false,
-
-  /** 列表最大保留消息数（超出删除最旧消息） */
-  maxMessages: 180,
-
-  /** 缓冲区上限（极端高峰触发智能丢弃） */
-  maxBufferSize: 220,
-
-  /** 缓冲区立即刷新阈值（低于此值视为低频，立即推送保证实时性） */
-  flushThreshold: 15,
-
-  /** 评论类型 */
-  TYPE: {
-    COMMENT: 1,
-    DELETE: 2,
-    BLOCK: 3,
-    UNBLOCK: 4,
-  },
-}
+export const CommentConfig = createCommentConfig()
 
 /**
  * 播放器配置

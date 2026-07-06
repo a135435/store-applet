@@ -70,6 +70,7 @@ interface CommentStoreConfig {
   flushInterval?: number
   maxBufferSize?: number
   targetPerSecond?: number
+  throttleThreshold?: number
   /** 是否启用主动限流（默认 false，全量上屏） */
   enableThrottle?: boolean
   /** 列表最大保留消息数 */
@@ -127,6 +128,7 @@ export const useCommentStore = defineStore('livecore-comment', () => {
       flushInterval: commentConfig.flushInterval,
       maxBufferSize: commentConfig.maxBufferSize,
       targetPerSecond: commentConfig.targetPerSecond,
+      throttleThreshold: commentConfig.throttleThreshold,
       enableThrottle: commentConfig.enableThrottle,
       maxMessages: commentConfig.maxMessages,
     }
@@ -140,10 +142,10 @@ export const useCommentStore = defineStore('livecore-comment', () => {
 
   /**
    * 批处理触发阈值（当缓冲区消息数量超过此值时启用定时器批处理，否则立即刷新）
-   * @default 从配置读取，默认 20
-   * @description 与 FLUSH_THRESHOLD 保持一致，与 UI 层限流阈值协调
-   * - 低频（< 20条/秒）：立即推送，实时性高
-   * - 高频（≥ 20条/秒）：批处理，性能优
+   * @default 从配置读取，默认等于 targetPerSecond
+   * @description 与 FLUSH_THRESHOLD 保持一致，达到目标展示量时立即 flush。
+   * - 低于阈值：立即推送，保证实时性
+   * - 达到阈值：立即 flush，避免等待定时器造成批次堆积
    */
   const batchProcessingThreshold = ref(getCommentConfig().flushThreshold ?? 15)
 
@@ -168,19 +170,16 @@ export const useCommentStore = defineStore('livecore-comment', () => {
   // ============================================
 
   /**
-   * 目标每秒显示条数（限流，仅 enableThrottle=true 时生效）
-   * @default 从配置读取，默认 50
+   * 触发限流后的目标保留条数（生产 IM 每秒 1 批时，可近似理解为每秒目标上屏条数）
+   * @default 从配置读取，默认 20
    */
-  const THROTTLE_TARGET_PER_SECOND = computed(() => getCommentConfig().targetPerSecond || 50)
+  const THROTTLE_TARGET_PER_SECOND = computed(() => getCommentConfig().targetPerSecond || 20)
 
   /**
-   * 每批显示条数（自动计算）
-   * @description 根据 FLUSH_INTERVAL 和 THROTTLE_TARGET_PER_SECOND 自动计算
+   * 主动限流触发阈值
+   * @default 从配置读取，默认 40
    */
-  const THROTTLE_TARGET_PER_BATCH = computed(() => {
-    const batchesPerSecond = Math.ceil(1000 / FLUSH_INTERVAL.value)
-    return Math.ceil(THROTTLE_TARGET_PER_SECOND.value / batchesPerSecond)
-  })
+  const THROTTLE_THRESHOLD = computed(() => getCommentConfig().throttleThreshold || 40)
 
   /**
    * 定时器引用
@@ -421,12 +420,47 @@ export const useCommentStore = defineStore('livecore-comment', () => {
   }
 
   /**
+   * 最新优先去重截取。
+   *
+   * @description
+   * 用于主动限流场景：保留更接近当前直播滚动状态的普通评论。
+   * - 从后往前扫描，同内容只保留最后一条
+   * - 最终仍按原始到达顺序返回，避免显示顺序跳变
+   */
+  function sliceLatestUnique(messages: Comment[], keepCount: number): Comment[] {
+    if (keepCount <= 0 || messages.length === 0) {
+      return []
+    }
+
+    const seenContents = new Set<string>()
+    const selected = new Set<Comment>()
+
+    for (let i = messages.length - 1; i >= 0; i--) {
+      const msg = messages[i]
+      const content = (msg.comment || '').trim()
+      const dedupeKey = content || msg.id || `${msg.memberId}-${msg.createTime}`
+      if (seenContents.has(dedupeKey)) {
+        continue
+      }
+
+      seenContents.add(dedupeKey)
+      selected.add(msg)
+
+      if (selected.size >= keepCount) {
+        break
+      }
+    }
+
+    return messages.filter(msg => selected.has(msg))
+  }
+
+  /**
    * 统一限流策略（v5.0.0：从 UI 层迁移）
    *
    * @description
-   * 所有场景统一控制在 TARGET_PER_BATCH 条/批
+   * 单批超过阈值时控制在 keepCount 条左右
    * - 优先级：主播 > 管理员 > 本人 > 普通用户 > 签到(包含) > 签到(精确)
-   * - 目标：每秒显示 TARGET_PER_SECOND 条（默认4条）
+   * - 目标：生产 IM 每秒 1 批时，超过阈值后保留 targetPerSecond 条左右
    *
    * v5.0.3 修复：更正 level 字段定义
    * - 主播: level = 0 ✅
@@ -436,49 +470,47 @@ export const useCommentStore = defineStore('livecore-comment', () => {
    * v5.3.0 优化：使用 groupByPriority 减少重复代码
    *
    * @param messages - 待处理的消息列表
+   * @param keepCount - 目标保留数量
    * @returns 限流后的消息列表
    */
-  function throttleMessagesCore(messages: Comment[]): Comment[] {
+  function throttleMessagesCore(messages: Comment[], keepCount: number): Comment[] {
     if (messages.length === 0)
       return messages
 
-    const targetPerBatch = THROTTLE_TARGET_PER_BATCH.value
+    const targetPerBatch = Math.max(1, keepCount)
     const priority = groupByPriority(messages)
 
     // 优先保留主播、管理员和本人消息
-    const result = [
+    const priorityMessages = [
       ...priority.streamer,
       ...priority.admin,
       ...priority.own,
     ]
+    const keptMessages = new Set<Comment>(priorityMessages)
 
-    // 普通用户消息（非签到）去重 + 按热度截取
-    const dedupedNormal = dedupeWithHeat(priority.normal)
-    const normalKeepCount = dedupedNormal.length > 0
-      ? Math.max(1, targetPerBatch - result.length)
+    // 普通用户消息（非签到）：最新优先去重截取，并保持原始显示顺序
+    const normalKeepCount = priority.normal.length > 0
+      ? Math.max(0, targetPerBatch - keptMessages.size)
       : 0
-    const slicedNormal = sliceByHeat(dedupedNormal, normalKeepCount)
-    result.push(...slicedNormal)
+    sliceLatestUnique(priority.normal, normalKeepCount).forEach(msg => keptMessages.add(msg))
 
     // 签到模糊匹配（包含"签到"）：有剩余配额时保留，次优先丢弃
     if (priority.checkinFuzzy.length > 0) {
-      const remaining = targetPerBatch - result.length
+      const remaining = targetPerBatch - keptMessages.size
       if (remaining > 0) {
-        const deduped = dedupeWithHeat(priority.checkinFuzzy)
-        result.push(...sliceByHeat(deduped, remaining))
+        sliceLatestUnique(priority.checkinFuzzy, remaining).forEach(msg => keptMessages.add(msg))
       }
     }
 
     // 签到精确匹配（恰好"签到"）：有剩余配额时保留，最先丢弃
     if (priority.checkinExact.length > 0) {
-      const remaining = targetPerBatch - result.length
+      const remaining = targetPerBatch - keptMessages.size
       if (remaining > 0) {
-        const deduped = dedupeWithHeat(priority.checkinExact)
-        result.push(...sliceByHeat(deduped, remaining))
+        sliceLatestUnique(priority.checkinExact, remaining).forEach(msg => keptMessages.add(msg))
       }
     }
 
-    return result
+    return messages.filter(msg => keptMessages.has(msg))
   }
 
   /**
@@ -750,12 +782,15 @@ export const useCommentStore = defineStore('livecore-comment', () => {
 
     const newMessages = incomingMessages
 
-    // ✅ v6.0.0 优化：限流开关化（enableThrottle）
-    // - false（默认）：消息全量上屏，跳过 throttleMessagesCore，适配 ~40 条/秒真实流量
-    // - true：启用优先级限流（主播/管理员/本人 100% 保留，普通用户按热度采样）
-    // 注意：缓冲区溢出时的智能丢弃（smartDiscardMessages）不受此开关影响，作为极端高峰兜底始终保留
+    // ✅ v6.1.0 优化：条件限流（enableThrottle + throttleThreshold）
+    // - 未超过阈值：消息全量上屏，不按内容去重、不主动丢弃
+    // - 超过阈值：启用优先级限流，目标保留 targetPerSecond 条左右
+    // - 缓冲区溢出时的智能丢弃（smartDiscardMessages）不受此开关影响，作为极端高峰兜底始终保留
     const enableThrottle = getCommentConfig().enableThrottle === true
-    const processed = enableThrottle ? throttleMessagesCore(newMessages) : newMessages
+    const shouldThrottle = enableThrottle && newMessages.length > THROTTLE_THRESHOLD.value
+    const processed = shouldThrottle
+      ? throttleMessagesCore(newMessages, THROTTLE_TARGET_PER_SECOND.value)
+      : newMessages
 
     // ✅ v5.0.0 优化：未启用批处理时，直接更新（不经过缓冲区）
     if (!isBatchProcessingEnabled.value) {

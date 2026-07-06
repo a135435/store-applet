@@ -10,6 +10,9 @@
  * @since 2026-03-18
  */
 
+import type { UseCommentStoreReturn } from '@/subPackages/JTLive/modules/im/stores/comment'
+import type { Comment } from '@/subPackages/JTLive/modules/im/types'
+
 /**
  * Mock 配置接口
  */
@@ -72,9 +75,9 @@ export class CommentMock {
     // 默认配置
     this.config = {
       duration: 120, // 120 秒
-      interval: 1000, // 每秒 1 次
-      minMessages: 2, // 2-15 条/秒
-      maxMessages: 15,
+      interval: 1000, // 每秒 1 批，模拟生产 IM 批量推送
+      minMessages: 20, // 20-50 条/秒
+      maxMessages: 50,
       enableLog: true,
       ...config
     };
@@ -118,7 +121,7 @@ export class CommentMock {
       // 递增序号
       this.globalMessageIndex++;
 
-      messages.push({
+      const message: Comment = {
         id: `mock_msg_${batchIndex}_${i}_${Date.now()}`,
         courseId: 'mock_course',
         comment: `${baseComment} #${this.globalMessageIndex}`, // ✅ 添加序号
@@ -130,7 +133,9 @@ export class CommentMock {
         customData: {
           mockIndex: this.globalMessageIndex // 附加序号到 customData
         }
-      } as Comment);
+      }
+
+      messages.push(message);
     }
 
     return messages;

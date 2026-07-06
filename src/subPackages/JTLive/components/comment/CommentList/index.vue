@@ -189,7 +189,9 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useEventBus } from '@/subPackages/JTLive/core/event/bus'
 import { RoomEvents } from '@/subPackages/JTLive/core/event/types'
 import { useComment } from '@/subPackages/JTLive/modules/im/hooks/useComment'
+import { CommentTypeEnum } from '@/subPackages/JTLive/modules/im/constants/comment'
 import { useLiveRoomPageContext } from '@/subPackages/JTLive/pages/index/hooks/useLiveRoomPageContext'
+import { getConfig } from '@/subPackages/JTLive/hooks/config'
 import { CommentUserEnum } from '@/services/api/S/comments'
 import AvatarImgSrc from "@/static/images/user/defaultAvatar.jpg"
 
@@ -210,6 +212,13 @@ const unreadCount = ref(0)
 const isAtBottom = ref(true)
 /** 待逐条显示的消息队列 */
 const pendingMessages = ref<any[]>([])
+const commentUiConfig = (getConfig() as any).comment || {}
+/** 待上屏队列超过该值时，允许丢弃普通评论 */
+const PENDING_DROP_THRESHOLD = Number(commentUiConfig.uiPendingDropThreshold ?? 50)
+/** 丢弃后保留的最大待上屏数量 */
+const PENDING_KEEP_COUNT = Number(commentUiConfig.uiPendingKeepCount ?? PENDING_DROP_THRESHOLD)
+/** UI 单条消息恒定展示间隔（毫秒） */
+const UI_DISPLAY_INTERVAL = Number(commentUiConfig.uiDisplayInterval ?? 63)
 /** 逐条显示是否正在运行 */
 let isProcessingQueue = false
 /** 逐条显示定时器 ID */
@@ -378,6 +387,59 @@ function getRoleBadgeText(item: any): string {
   return ''
 }
 
+function isPriorityPendingMessage(item: any): boolean {
+  if (!item) {
+    return false
+  }
+
+  if (item.isOwn) {
+    return true
+  }
+
+  const level = item.customData?.level ?? item.level
+  if (level === 0 || level === 2) {
+    return true
+  }
+
+  const groupMgrId = Number(item.groupMgrId ?? item.customData?.groupMgrId)
+  if (groupMgrId === CommentUserEnum.Streamer || groupMgrId === CommentUserEnum.StreamMgr) {
+    return true
+  }
+
+  return item.type === CommentTypeEnum.liveNotice
+    || item.type === CommentTypeEnum.systemTip
+    || item.type === CommentTypeEnum.welcomeEnterRoom
+    || item.type === 100
+    || item.type === 9
+}
+
+function trimPendingMessagesIfNeeded() {
+  const pending = pendingMessages.value
+  if (pending.length <= PENDING_DROP_THRESHOLD) {
+    return
+  }
+
+  const priorityMessages: any[] = []
+  const normalMessages: any[] = []
+
+  for (const item of pending) {
+    if (isPriorityPendingMessage(item)) {
+      priorityMessages.push(item)
+    }
+    else {
+      normalMessages.push(item)
+    }
+  }
+
+  const keepNormalCount = Math.max(0, PENDING_KEEP_COUNT - priorityMessages.length)
+  const keptNormalMessages = keepNormalCount > 0
+    ? normalMessages.slice(-keepNormalCount)
+    : []
+  const keptMessages = new Set([...priorityMessages, ...keptNormalMessages])
+
+  pendingMessages.value = pending.filter(item => keptMessages.has(item)).slice(-PENDING_KEEP_COUNT)
+}
+
 function formatPinnedMessageContent(item?: any): string {
   if (!item) {
     return ''
@@ -413,11 +475,9 @@ function scrollToBottomVirtual() {
 /**
  * 启动消息逐条显示队列
  *
- * 动态间隔策略（适配 ~40 条/秒真实流量）：
- * - 待处理 > 50 条：16ms 间隔，每次推送 5 条（~312 条/秒，快速追赶突发高峰）
- * - 待处理 > 10 条：30ms 间隔，每次推送 2 条（~66 条/秒，稳定消化 40 条/秒输入）
- * - 其他：50ms 间隔，每次推送 1 条（~20 条/秒，空闲态降低渲染压力）
- * 注：阈值从 20→10、正常档从 100ms→50ms，避免 40 条/秒下 pending 在临界点震荡积压
+ * 动态间隔策略（适配生产“每秒 1 批，每批 20~50 条”）：
+ * - 按配置的固定间隔匀速展示，不随单批数量动态加速
+ * - 积压范围：启动前先裁剪 pending 队列，只保留重点消息和最新普通评论
  */
 function startMessageQueue() {
   if (isProcessingQueue) return
@@ -432,21 +492,8 @@ function processNext() {
   }
 
   const pending = pendingMessages.value
-  let interval: number
-  let batchSize: number
-
-  if (pending.length > 50) {
-    interval = 16
-    batchSize = 5
-  }
-  else if (pending.length > 10) {
-    interval = 30
-    batchSize = 2
-  }
-  else {
-    interval = 50
-    batchSize = 1
-  }
+  const interval = UI_DISPLAY_INTERVAL
+  const batchSize = 1
 
   // 从队列头部取 batchSize 条
   const batch = pending.splice(0, batchSize)
@@ -580,6 +627,7 @@ watch(commentsList, (newVal, oldVal) => {
 
   // 推入逐条显示队列
   pendingMessages.value.push(...addedMessages)
+  trimPendingMessagesIfNeeded()
 
   if (!isAtBottom.value) {
     // 不在底部：累积未读数，不触发逐条显示

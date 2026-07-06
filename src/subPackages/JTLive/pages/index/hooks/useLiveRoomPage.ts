@@ -497,6 +497,28 @@ export function useLiveRoomPage() {
     onPlaybackRecovered: () => {
       lastHealthyRecoveryAt = Date.now();
       playerRetry.resetAll();
+      // 方案1：mp4 回放场景，controller 已判定真实恢复时，让正在进行的 init session 直接成功。
+      // 与 m3u8 gold-play-direct (L4776-4793) 对称，仅 mp4 回放生效（严格确认场景不走此分支）。
+      // 修复“所有设备回放初始化卡 8 秒”：避免 play 信号早到/状态抖动导致 init session 8 秒末采样落空。
+      if (
+        activePlaybackSessionScene === 'init' &&
+        activePlaybackSessionResolve &&
+        !shouldRequireStrictInitPlaybackConfirmation() &&
+        !hasErrorOverlayShown.value
+      ) {
+        const resolveSession = activePlaybackSessionResolve;
+        console.warn('[PlaybackSession] session_success', {
+          sessionId: activePlaybackSessionId,
+          scene: 'init',
+          confirmed: false,
+          goldPlayResolved: false,
+          active: true,
+          weakRetrySessionResolved: false,
+          weakMp4InitSessionResolved: false,
+          reason: 'mp4-controller-recovered'
+        });
+        resolveSession();
+      }
       if (!hasConfirmedPlaybackOnce.value && isPlaybackStateConfirmed(playerStore.playState)) {
         startPlaybackConfirmation('controller-recovered');
       }
@@ -1072,7 +1094,12 @@ export function useLiveRoomPage() {
     }
 
     if (playerStore.playState === PlayerStatus.PLAYING) {
-      return hasRecentPlayableSignal(windowMs);
+      // 方案2补强：play 信号可能只在 session 启动前触发一次，
+      // 到 8s 末 playableSignal 已过期；若近期 controller 刚恢复过，
+      // 说明 play 是真实的（非虚假 PLAYING），应放行。
+      // 复用 L4997-5000 既有 lastHealthyRecoveryAt 窗口判定模式。
+      if (hasRecentPlayableSignal(windowMs)) return true;
+      return lastHealthyRecoveryAt > 0 && Date.now() - lastHealthyRecoveryAt < windowMs;
     }
 
     return false;
