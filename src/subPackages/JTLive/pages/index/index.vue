@@ -93,13 +93,13 @@ onShareAppMessage(() => {
   return { promise }
 })
 
-// 聊天 Mock：模拟大量消息，autoStart 自动启动，onUnmounted 自动清理
-// const chatMock = useChatMock({
+// 聊天 Mock：模拟生产每秒 40 条评论，autoStart 自动启动，onUnmounted 自动清理
+// useChatMock({
 //   autoStart: true,
-//   duration: 70, // 无限运行
-//   interval: 500, // 每 500ms 一批
-//   minMessages: 8,
-//   maxMessages: 15,
+//   duration: 0,
+//   interval: 1000,
+//   minMessages: 40,
+//   maxMessages: 40,
 // })
 </script>
 

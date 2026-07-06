@@ -77,17 +77,13 @@ const isImageUrl = (url: string) => {
 
 const recommendImage = computed(() => {
   const goods = recommendGoods.value
-  console.log('oukeye goods', goods)
-  console.log('oukeye mergeGoodsPayloadInfo', mergeGoodsPayloadInfo.value)
   let productImg = isImageUrl(goods?.productImg) ? goods?.productImg : ''
   let productImgUrl = isImageUrl(goods?.productImgUrl) ? goods?.productImgUrl : ''
   let img = isImageUrl(goods?.img) ? goods?.img : ''
   let firstImg = isImageUrl(goods?.firstImg) ? goods?.firstImg : ''
   let mergeFirstImg = isImageUrl(mergeGoodsPayloadInfo.value.firstImg) ? mergeGoodsPayloadInfo.value.firstImg : ''
 
-  const url =  String(productImg || productImgUrl || img || firstImg || mergeFirstImg || '')
-  console.log('oukeye url', url)
-  return url
+  return String(productImg || productImgUrl || img || firstImg || mergeFirstImg || '')
 })
 
 const isIntegralGoods = computed(() => isLiveIntegralGoods(recommendGoods.value))

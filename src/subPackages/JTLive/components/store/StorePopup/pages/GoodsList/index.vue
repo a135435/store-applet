@@ -63,7 +63,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from "vue";
+import { ref } from "vue";
 import LoadLoading from "@/components/LoadLoading/index.vue";
 import GoodsSkuModal from "../../components/GoodsSkuModal/index.vue";
 import IntegralModal from "../../components/IntegralModal/index.vue";
@@ -213,10 +213,9 @@ const reloadFn = async () => {
 defineExpose({
     reloadFn
 })
-onMounted(() => {
-    // 弹窗打开时自动加载商品数据
-    reloadFn()
-})
+// 列表数据加载统一由父组件 StorePopup 的 reload 机制触发（经 goodsListRef.reloadFn 调用）。
+// 本组件改为 v-if 按需挂载后，每次进入列表页都会重新 mount，若仍在 onMounted 内主动加载，
+// 会与父组件 reload 重复请求列表数据，故移除自治加载，依赖父组件统一编排。
 </script>
 
 <style lang="scss" scoped>

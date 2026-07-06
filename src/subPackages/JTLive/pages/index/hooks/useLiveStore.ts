@@ -889,20 +889,57 @@ const mergeGoodsPayloadInfo = ref<RecommendGoodsPayload | null>(null)
   }
 
   /**
+   * 判断两份可见商品列表内容是否一致（id + 上下架状态 + 下架提示）。
+   * 用于 applyGoodsVisibility 的引用稳定化：内容未变时不更新 goodsList 引用，
+   * 避免 watchedSeconds 每秒推进时触发 GoodsList/GoodsDetail 的高频无效 watch。
+   */
+  function isSameVisibleGoodsList(prev: LiveGoodsItem[], next: LiveGoodsItem[]): boolean {
+    if (prev === next) {
+      return true
+    }
+    if (prev.length !== next.length) {
+      return false
+    }
+    for (let i = 0; i < prev.length; i++) {
+      const a: any = prev[i]
+      const b: any = next[i]
+      if (resolveGoodsId(a) !== resolveGoodsId(b)) {
+        return false
+      }
+      if ((a.isPublish ?? 1) !== (b.isPublish ?? 1)) {
+        return false
+      }
+      // _shelfDownTip: { isShowTip, tipTime, tipText }（录播模式注入的派生字段）
+      const aTip = a._shelfDownTip
+      const bTip = b._shelfDownTip
+      if (aTip?.isShowTip !== bTip?.isShowTip
+        || aTip?.tipTime !== bTip?.tipTime
+        || aTip?.tipText !== bTip?.tipText) {
+        return false
+      }
+    }
+    return true
+  }
+
+  /**
    * 根据直播/伪直播规则重新计算当前可见商品，并同步所有依赖可见商品的临时 UI 状态。
    */
   function applyGoodsVisibility() {
     const previousVisibleItems = [...goodsList.value]
     const visibleItems = allGoodsList.value.filter(item => isGoodsVisible(item))
 
-    // 录播模式注入下架提示数据，供 Card 组件直接读取
-    if (!isLiveCourseMode.value) {
-      goodsList.value = visibleItems.map(item => ({
+    // 计算新列表（录播模式注入下架提示数据，供 Card 组件直接读取）
+    const nextList = isLiveCourseMode.value
+      ? visibleItems
+      : visibleItems.map(item => ({
         ...item,
         _shelfDownTip: resolveShelfDownTipForItem(item),
       }))
-    } else {
-      goodsList.value = visibleItems
+
+    // 引用稳定化：内容（id + isPublish + 下架提示）无变化时不赋新引用，
+    // 避免 watchedSeconds 推进时触发 GoodsList/GoodsDetail watch 的高频无效 setData
+    if (!isSameVisibleGoodsList(goodsList.value, nextList)) {
+      goodsList.value = nextList
     }
 
     hasReplayGoods.value = visibleItems.length > 0

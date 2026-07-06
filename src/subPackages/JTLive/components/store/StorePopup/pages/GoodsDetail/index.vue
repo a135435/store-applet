@@ -375,13 +375,22 @@ watch(() => props.pageParams, (val) => {
     immediate: true
 })
 
-// useLiveStore.applyGoodsVisibility 每次创建新数组，引用变化即可触发
-watch(
-    () => pageContext.goodsList.value,
-    () => {
-        syncRoomGoodsPublishState()
+// 仅当详情商品在房间列表中的 isPublish 状态（或存在性）变化时才回写，
+// 避免其他商品变化导致 goodsList 引用变更时触发无效的 syncRoomGoodsPublishState。
+// 配合 useLiveStore.applyGoodsVisibility 的引用稳定化，可大幅降低详情页 setData 频率。
+const detailPublishSignature = computed(() => {
+    const currentId = String(detailId.value || '')
+    if (!currentId) {
+        return ''
     }
-)
+    const matched = (pageContext.goodsList.value || []).find((item: any) =>
+        String(item?.productId || item?.id || '') === currentId,
+    )
+    return matched ? `p:${matched.isPublish ?? 1}` : 'absent'
+})
+watch(detailPublishSignature, () => {
+    syncRoomGoodsPublishState()
+})
 
 watch(
     () => pageContext.isStoreLoading.value,

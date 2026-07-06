@@ -53,7 +53,7 @@
       <view class="container-content">
         <Transition name="fade" appear>
           <GoodsList
-            v-show="curPage === StorePageEnum.GOODSLIST"
+            v-if="curPage === StorePageEnum.GOODSLIST"
             ref="goodsListRef"
             :course-tpl-id="pageContext.liveCourseDetailReactive.courseTplId"
             :course-id="pageContext.liveCourseDetailReactive.id"
@@ -155,7 +155,12 @@ const videoPlayTime = computed(() => {
   return Number(pageContext.watchedSeconds?.value || 0)
 })
 
-const curPage = ref<StorePageNumber>(StorePageEnum.GOODSLIST)
+// 初始页面预判：以"详情入口"打开（storePopupDetailGoods 已有值）时，首帧直接渲染 GoodsDetail，
+// 避免依赖 watcher 异步纠正时序导致的瞬时列表渲染闪烁
+const initialStorePage = pageContext.storePopupDetailGoods.value
+  ? StorePageEnum.GOODSDETAIL
+  : StorePageEnum.GOODSLIST
+const curPage = ref<StorePageNumber>(initialStorePage)
 const maxStock = 10
 const initParams: Record<StorePageNumber, any> = {
   [StorePageEnum.GOODSLIST]: null,
