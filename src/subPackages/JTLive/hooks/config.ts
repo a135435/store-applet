@@ -2,7 +2,7 @@
  * @Date: 2026-05-22 12:13:02
  * @Author: yuancheng
  * @LastEditors: yuancheng
- * @LastEditTime: 2026-05-22 14:27:24
+ * @LastEditTime: 2026-07-06 11:13:21
  */
 /**
  * 直播配置
@@ -45,19 +45,46 @@ export const IMConfig = {
 
 /**
  * 评论配置
+ *
+ * @description
+ * v2.0.0 调整：放开限流以适配生产环境 ~40 条/秒的真实流量
+ * - enableThrottle 默认 false：消息全量上屏，不再按 targetPerSecond 削减
+ * - 仅在极端高峰触发缓冲区溢出时（smartDiscardMessages）做保护性丢弃
+ * - 需要恢复限流时，置 enableThrottle=true 并调整 targetPerSecond 即可
  */
 export const CommentConfig = {
-  /** 评论拉取间隔（毫秒） */
-  PULL_INTERVAL: 7000,
-
-  /** 评论最大缓存数 */
-  MAX_CACHE_COUNT: 100,
-
-  /** 刷新间隔（毫秒） */
+  /**
+   * 缓冲区刷新间隔（毫秒）
+   * - CommentStore 每 flushInterval 毫秒把缓冲区合并到消息列表（赋值 shallowRef 触发响应式）
+   * - 当前 IM 实时推送架构下消息由 onMessageReceived 驱动，无需轮询拉取
+   * - 250ms = 每秒 4 批：40 条/秒输入下每批 ~10 条全量放行，上屏延迟 ≤ 250ms
+   * - 取舍：改小（如 100ms）延迟更低但响应式触发更频繁、CPU 开销上升；
+   *        改大（如 500ms）延迟感明显；250ms 为延迟与开销的平衡点
+   */
   flushInterval: 250,
 
-  /** 每秒目标上屏条数（限流） */
-  targetPerSecond: 16,
+  /**
+   * 每秒目标上屏条数（仅在 enableThrottle=true 时生效）
+   * - 用于 throttleMessagesCore 计算每批放行条数
+   * - enableThrottle=false 时此值不生效，消息全量上屏
+   */
+  targetPerSecond: 50,
+
+  /**
+   * 是否启用主动限流
+   * - false（默认）：不限流，消息全量上屏（仅极端高峰缓冲区溢出兜底）
+   * - true：启用优先级限流（主播/管理员/本人 100% 保留，普通用户按热度采样）
+   */
+  enableThrottle: false,
+
+  /** 列表最大保留消息数（超出删除最旧消息） */
+  maxMessages: 180,
+
+  /** 缓冲区上限（极端高峰触发智能丢弃） */
+  maxBufferSize: 220,
+
+  /** 缓冲区立即刷新阈值（低于此值视为低频，立即推送保证实时性） */
+  flushThreshold: 15,
 
   /** 评论类型 */
   TYPE: {

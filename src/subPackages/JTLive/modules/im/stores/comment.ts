@@ -70,6 +70,10 @@ interface CommentStoreConfig {
   flushInterval?: number
   maxBufferSize?: number
   targetPerSecond?: number
+  /** 是否启用主动限流（默认 false，全量上屏） */
+  enableThrottle?: boolean
+  /** 列表最大保留消息数 */
+  maxMessages?: number
 }
 
 /**
@@ -98,7 +102,8 @@ export const useCommentStore = defineStore('livecore-comment', () => {
    * - 减少重绘和回流，提升渲染性能
    */
   const messages = shallowRef<Comment[]>([])
-  const maxMessages = ref(120)
+  /** 列表最大保留消息数（从配置读取，默认 180） */
+  const maxMessages = ref(getCommentConfig().maxMessages ?? 180)
   const isGlobalMuted = ref(false)
   const mutedUsers = ref<Set<string>>(new Set())
   const isSelfMuted = ref(false)
@@ -122,6 +127,8 @@ export const useCommentStore = defineStore('livecore-comment', () => {
       flushInterval: commentConfig.flushInterval,
       maxBufferSize: commentConfig.maxBufferSize,
       targetPerSecond: commentConfig.targetPerSecond,
+      enableThrottle: commentConfig.enableThrottle,
+      maxMessages: commentConfig.maxMessages,
     }
   }
 
@@ -138,7 +145,7 @@ export const useCommentStore = defineStore('livecore-comment', () => {
    * - 低频（< 20条/秒）：立即推送，实时性高
    * - 高频（≥ 20条/秒）：批处理，性能优
    */
-  const batchProcessingThreshold = ref(getCommentConfig().flushThreshold ?? 20)
+  const batchProcessingThreshold = ref(getCommentConfig().flushThreshold ?? 15)
 
   // ============================================
   // v4.0.0 优化：定时器批量更新策略（解决高频卡顿问题）
@@ -153,18 +160,18 @@ export const useCommentStore = defineStore('livecore-comment', () => {
    * 配置参数（v4.3.0 优化：从统一配置读取）
    */
   const FLUSH_INTERVAL = computed(() => getCommentConfig().flushInterval || 250)
-  const FLUSH_THRESHOLD = computed(() => getCommentConfig().flushThreshold || 20)
-  const MAX_BUFFER_SIZE = computed(() => getCommentConfig().maxBufferSize || 150)
+  const FLUSH_THRESHOLD = computed(() => getCommentConfig().flushThreshold || 15)
+  const MAX_BUFFER_SIZE = computed(() => getCommentConfig().maxBufferSize || 220)
 
   // ============================================
   // v5.0.0 新增：统一限流配置（从 UI 层迁移）
   // ============================================
 
   /**
-   * 目标每秒显示条数（限流）
-   * @default 从配置读取，默认 16
+   * 目标每秒显示条数（限流，仅 enableThrottle=true 时生效）
+   * @default 从配置读取，默认 50
    */
-  const THROTTLE_TARGET_PER_SECOND = computed(() => getCommentConfig().targetPerSecond || 16)
+  const THROTTLE_TARGET_PER_SECOND = computed(() => getCommentConfig().targetPerSecond || 50)
 
   /**
    * 每批显示条数（自动计算）
@@ -743,22 +750,26 @@ export const useCommentStore = defineStore('livecore-comment', () => {
 
     const newMessages = incomingMessages
 
+    // ✅ v6.0.0 优化：限流开关化（enableThrottle）
+    // - false（默认）：消息全量上屏，跳过 throttleMessagesCore，适配 ~40 条/秒真实流量
+    // - true：启用优先级限流（主播/管理员/本人 100% 保留，普通用户按热度采样）
+    // 注意：缓冲区溢出时的智能丢弃（smartDiscardMessages）不受此开关影响，作为极端高峰兜底始终保留
+    const enableThrottle = getCommentConfig().enableThrottle === true
+    const processed = enableThrottle ? throttleMessagesCore(newMessages) : newMessages
+
     // ✅ v5.0.0 优化：未启用批处理时，直接更新（不经过缓冲区）
     if (!isBatchProcessingEnabled.value) {
-      // 1. 应用限流（保持一致性）
-      const throttled = throttleMessagesCore(newMessages)
-
-      // 2. 合并（✅ v5.0.5 优化：移除重复过滤，直接使用 messages.value）
+      // 1. 合并（✅ v5.0.5 优化：移除重复过滤，直接使用 messages.value）
       // ✅ z-paging 聊天模式：新消息在数组开头，翻转后显示在底部
-      const merged = [...throttled, ...messages.value]
+      const merged = [...processed, ...messages.value]
 
-      // 3. 截断（超过上限时删除末尾旧消息）
+      // 2. 截断（超过上限时删除末尾旧消息）
       if (merged.length > maxMessages.value) {
         const removeCount = merged.length - maxMessages.value
         merged.splice(-removeCount)
       }
 
-      // 4. 过滤 WELCOME_ENTER_ROOM（✅ 统一在此处处理）
+      // 3. 过滤 WELCOME_ENTER_ROOM（✅ 统一在此处处理）
       // filter() 返回新数组，直接赋值即可触发 shallowRef 更新
       messages.value = merged.filter(
         m => m.type !== CommentTypeEnum.welcomeEnterRoom,
@@ -772,17 +783,13 @@ export const useCommentStore = defineStore('livecore-comment', () => {
     //    -> 立即刷新（保证低频消息的实时性）
     const isLowTraffic = (_messageBuffer.length + newMessages.length) < batchProcessingThreshold.value
     if (isLowTraffic && !_flushTimer) {
-      // 应用限流（保持一致性）
-      const throttled = throttleMessagesCore(newMessages)
-      _messageBuffer.push(...throttled)
+      _messageBuffer.push(...processed)
       _flushMessages()
       return
     }
 
     // 2. 否则进入标准批处理流程（缓冲区积压 或 定时器调度）
-    // 应用限流（保持一致性）
-    const throttled = throttleMessagesCore(newMessages)
-    _addMessagesCore(throttled)
+    _addMessagesCore(processed)
   }
 
   /**
@@ -1007,7 +1014,7 @@ export const useCommentStore = defineStore('livecore-comment', () => {
    */
   function reset() {
     messages.value = []
-    maxMessages.value = 120
+    maxMessages.value = getCommentConfig().maxMessages ?? 180
     isGlobalMuted.value = false
     mutedUsers.value.clear()
     isSelfMuted.value = false

@@ -488,37 +488,6 @@ export class PlatformAdapter {
   }
 
   /**
-   * 获取播放器配置（平台适配）
-   *
-   * @description
-   * 不同平台对播放器自动播放、静音等配置有不同的限制
-   * - iOS: 自动播放需要用户交互，建议默认静音
-   * - Android: 部分设备需要特殊处理
-   * - 微信小程序: 无特殊限制
-   *
-   * @param baseConfig 基础播放器配置
-   * @returns 适配后的播放器配置
-   */
-  static getPlayerConfig<T extends Record<string, any>>(baseConfig: T): T {
-    const platform = this.getPlatform()
-    const config = { ...baseConfig } as T
-
-    // iOS 自动播放需要用户交互
-    if (platform.isIOS) {
-      if ('autoplay' in config && config.autoplay === true) {
-        // iOS 不支持非静音自动播放，需要设置为 false 或配合 muted 使用
-        (config as any).autoplay = false
-      }
-      if ('muted' in config && config.muted === undefined) {
-        (config as any).muted = true
-      }
-    }
-
-    // 保持其他配置不变
-    return config
-  }
-
-  /**
    * 获取安全区域 insets
    *
    * @description

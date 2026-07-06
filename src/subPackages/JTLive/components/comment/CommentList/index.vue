@@ -413,10 +413,11 @@ function scrollToBottomVirtual() {
 /**
  * 启动消息逐条显示队列
  *
- * 动态间隔策略：
- * - 待处理 > 50 条：16ms 间隔，每次推送 5 条（~60fps 快速追赶）
- * - 待处理 > 20 条：30ms 间隔，每次推送 2 条（加速模式）
- * - 其他：100ms 间隔，每次推送 1 条（正常逐条显示）
+ * 动态间隔策略（适配 ~40 条/秒真实流量）：
+ * - 待处理 > 50 条：16ms 间隔，每次推送 5 条（~312 条/秒，快速追赶突发高峰）
+ * - 待处理 > 10 条：30ms 间隔，每次推送 2 条（~66 条/秒，稳定消化 40 条/秒输入）
+ * - 其他：50ms 间隔，每次推送 1 条（~20 条/秒，空闲态降低渲染压力）
+ * 注：阈值从 20→10、正常档从 100ms→50ms，避免 40 条/秒下 pending 在临界点震荡积压
  */
 function startMessageQueue() {
   if (isProcessingQueue) return
@@ -438,12 +439,12 @@ function processNext() {
     interval = 16
     batchSize = 5
   }
-  else if (pending.length > 20) {
+  else if (pending.length > 10) {
     interval = 30
     batchSize = 2
   }
   else {
-    interval = 100
+    interval = 50
     batchSize = 1
   }
 
