@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>S社群业务流程图</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    background: #f0f2f5;
+    color: #333;
+    padding: 20px;
+    min-height: 100vh;
+}
+.container {
+    max-width: 1400px;
+    margin: 0 auto;
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+    overflow: hidden;
+}
+.header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #fff;
+    padding: 40px 30px;
+    text-align: center;
+}
+.header h1 { font-size: 28px; margin-bottom: 8px; }
+.header p { font-size: 14px; opacity: 0.85; }
+.content { padding: 30px; }
+
+/* Tab 切换 */
+.tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+}
+.tab-btn {
+    padding: 10px 20px;
+    border: 2px solid #e0e0e0;
+    background: #fff;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    transition: all 0.3s;
+    color: #666;
+}
+.tab-btn:hover { border-color: #667eea; color: #667eea; }
+.tab-btn.active {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #fff;
+    border-color: transparent;
+}
+.tab-content { display: none; }
+.tab-content.active { display: block; animation: fadeIn 0.4s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+/* 流程图主体 */
+.flowchart {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    padding: 20px 0;
+}
+
+/* 节点样式 */
+.node {
+    position: relative;
+    padding: 14px 24px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: center;
+    min-width: 200px;
+    max-width: 320px;
+    line-height: 1.6;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    z-index: 1;
+}
+.node .desc {
+    display: block;
+    font-size: 11px;
+    font-weight: 400;
+    opacity: 0.8;
+    margin-top: 4px;
+}
+.node-start {
+    background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+    color: #fff;
+    border-radius: 50px;
+    min-width: 180px;
+}
+.node-end {
+    background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+    color: #fff;
+    border-radius: 50px;
+    min-width: 180px;
+}
+.node-process {
+    background: #fff;
+    border: 2px solid #667eea;
+    color: #333;
+}
+.node-decision {
+    background: #fff3cd;
+    border: 2px solid #ffc107;
+    color: #856404;
+    border-radius: 8px;
+}
+.node-action {
+    background: linear-gradient(135deg, #a18cd1 0%, #fbc2eb 100%);
+    color: #fff;
+}
+.node-api {
+    background: #e8f5e9;
+    border: 2px solid #4caf50;
+    color: #2e7d32;
+    font-family: 'Courier New', monospace;
+    font-size: 12px;
+}
+.node-error {
+    background: #fee;
+    border: 2px solid #f44336;
+    color: #c62828;
+}
+.node-store {
+    background: #e3f2fd;
+    border: 2px solid #2196f3;
+    color: #1565c0;
+}
+.node-dp {
+    background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+    color: #fff;
+}
+
+/* 连接线 */
+.connector {
+    width: 2px;
+    height: 28px;
+    background: #cbd5e0;
+    position: relative;
+}
+.connector::after {
+    content: '';
+    position: absolute;
+    bottom: -2px;
+    left: -4px;
+    width: 0;
+    height: 0;
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-top: 8px solid #cbd5e0;
+}
+.connector-label {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 11px;
+    color: #718096;
+    white-space: nowrap;
+    font-weight: 600;
+}
+
+/* 分支容器 */
+.branch {
+    display: flex;
+    gap: 40px;
+    align-items: flex-start;
+    position: relative;
+}
+.branch-line {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 2px;
+    height: 20px;
+    background: #cbd5e0;
+    transform: translateX(-50%);
+}
+.branch-horizontal {
+    display: flex;
+    justify-content: center;
+    gap: 60px;
+    position: relative;
+    padding-top: 20px;
+}
+.branch-horizontal::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 25%;
+    right: 25%;
+    height: 2px;
+    background: #cbd5e0;
+}
+.branch-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+.branch-col::before {
+    content: '';
+    width: 2px;
+    height: 20px;
+    background: #cbd5e0;
+}
+.branch-col-label {
+    position: absolute;
+    top: -18px;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 10px;
+    border-radius: 10px;
+    white-space: nowrap;
+}
+
+/* 序列容器 */
+.sequence {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    border: 2px dashed #e0e0e0;
+    border-radius: 16px;
+    padding: 20px 30px 10px;
+    margin: 10px 0;
+    background: #fafafa;
+    position: relative;
+}
+.sequence-title {
+    position: absolute;
+    top: -12px;
+    left: 20px;
+    background: #fff;
+    padding: 2px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #667eea;
+    border-radius: 8px;
+}
+
+/* 图例 */
+.legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 24px;
+    padding: 16px;
+    background: #f8f9fa;
+    border-radius: 12px;
+}
+.legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: #555;
+}
+.legend-box {
+    width: 28px;
+    height: 16px;
+    border-radius: 4px;
+    border: 2px solid;
+}
+</style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>S 社群业务流程图</h1>
+        <p>九维商城小程序 · 社群课程运营体系全景流程</p>
+    </div>
+    <div class="content">
+
+        <!-- 图例 -->
+        <div class="legend">
+            <div class="legend-item"><div class="legend-box" style="background:#4facfe;border-color:#4facfe"></div>开始/结束</div>
+            <div class="legend-item"><div class="legend-box" style="background:#fff;border-color:#667eea"></div>处理流程</div>
+            <div class="legend-item"><div class="legend-box" style="background:#fff3cd;border-color:#ffc107"></div>条件判断</div>
+            <div class="legend-item"><div class="legend-box" style="background:#a18cd1;border-color:#a18cd1"></div>页面动作</div>
+            <div class="legend-item"><div class="legend-box" style="background:#e8f5e9;border-color:#4caf50"></div>API接口</div>
+            <div class="legend-item"><div class="legend-box" style="background:#e3f2fd;border-color:#2196f3"></div>缓存/Store</div>
+            <div class="legend-item"><div class="legend-box" style="background:linear-gradient(135deg,#fa709a,#fee140);border-color:#fa709a"></div>DP经销商模式</div>
+            <div class="legend-item"><div class="legend-box" style="background:#fee;border-color:#f44336"></div>异常/终止</div>
+        </div>
+
+        <!-- Tab 按钮 -->
+        <div class="tabs">
+            <div class="tab-btn active" onclick="switchTab(0)">1. 登录认证流程</div>
+            <div class="tab-btn" onclick="switchTab(1)">2. 课程观看与答题</div>
+            <div class="tab-btn" onclick="switchTab(2)">3. DP经销商模式</div>
+            <div class="tab-btn" onclick="switchTab(3)">4. 积分与奖励体系</div>
+            <div class="tab-btn" onclick="switchTab(4)">5. 双Token与架构总览</div>
+        </div>
+
+        <!-- ========== Tab 0: 登录认证流程 ========== -->
+        <div class="tab-content active" id="tab0">
+            <div class="flowchart">
+                <div class="node node-start">用户扫描课程小程序码<span class="desc">场景值: 1047 / 1048 / 1049</span></div>
+                <div class="connector"></div>
+                <div class="node node-process">App.vue onShow 触发<span class="desc">解析 options.query.scene</span></div>
+                <div class="connector"></div>
+                <div class="node node-decision">scene 前缀判断<span class="desc">sg_ 开头 或 QrLink_ 开头？</span></div>
+
+                <div class="branch-horizontal">
+                    <div class="branch-col" style="position:relative">
+                        <span class="branch-col-label" style="background:#e3f2fd;color:#1565c0">sg_ 普通模式</span>
+                        <div class="node node-process" style="margin-top:10px">拆分 scene 获取 API Key<span class="desc">splitArray[1] 作为 SApiMap 的 key</span></div>
+                        <div class="connector"></div>
+                        <div class="node node-store">缓存 SApi = key<span class="desc">SESSION 级缓存</span></div>
+                        <div class="connector"></div>
+                        <div class="node node-api">getAuditMode()<span class="desc">GET /applet/miniProgram/reviewMode</span></div>
+                    </div>
+                    <div class="branch-col" style="position:relative">
+                        <span class="branch-col-label" style="background:linear-gradient(135deg,#fa709a,#fee140);color:#fff">QrLink_ DP模式</span>
+                        <div class="node node-dp" style="margin-top:10px">调用 DP 服务获取配置<span class="desc">getDPStateDetail()</span></div>
+                        <div class="connector"></div>
+                        <div class="node node-api">GET /get/state<span class="desc">VITE_DP_URL 域名</span></div>
+                        <div class="connector"></div>
+                        <div class="node node-store">缓存 DPConfig<span class="desc">{state, api, m, qwCode, officalAuthMap, scene}</span></div>
+                        <div class="connector"></div>
+                        <div class="node node-store">缓存 SApi = 'dp'<span class="desc">后续 API 走经销商域名</span></div>
+                        <div class="connector"></div>
+                        <div class="node node-process" style="background:#d4edda;border-color:#28a745">跳过审核模式<span class="desc">isAuditMode = false</span></div>
+                    </div>
+                </div>
+
+                <div class="connector"></div>
+                <div class="node node-decision">审核模式？<span class="desc">isAuditMode == true ?</span></div>
+
+                <div class="branch-horizontal">
+                    <div class="branch-col" style="position:relative">
+                        <span class="branch-col-label" style="background:#fee;color:#c62828">是（审核中）</span>
+                        <div class="node node-error" style="margin-top:10px">阻断登录<span class="desc">throw 'madeFalse' → 静默退出</span></div>
+                    </div>
+                    <div class="branch-col" style="position:relative">
+                        <span class="branch-col-label" style="background:#d4edda;color:#155724">否（正常）</span>
+                        <div class="node node-process" style="margin-top:10px">转换 actualState</div>
+                        <div class="connector"></div>
+                        <div class="node node-api">getActualState()<span class="desc">GET /applet/miniProgram/obtainActualState</span></div>
+                        <div class="connector"></div>
+                        <div class="node node-api">getOfficialState()<span class="desc">GET /wxappEntity/get → 获取公众号信息</span></div>
+                        <div class="connector"></div>
+                        <div class="node node-store">存储 officialState + courseState<span class="desc">含 corpId/agentId/qwId/dealerId/gmId 等</span></div>
+                    </div>
+                </div>
+
+                <div class="connector"></div>
+                <div class="node node-decision">mixLogin ?<span class="desc">混合登录模式？</span></div>
+
+                <div class="branch-horizontal">
+                    <div class="branch-col" style="position:relative">
+                        <span class="branch-col-label" style="background:#fff3cd;color:#856404">是 mixLogin</span>
+                        <div class="node node-decision" style="margin-top:10px">已有 Token 且 appId 匹配？</div>
+                        <div class="connector"></div>
+                        <div class="branch-horizontal" style="padding-top:10px">
+                            <div class="branch-col" style="position:relative">
+                                <span class="branch-col-label" style="background:#d4edda;color:#155724">是</span>
+                                <div class="node node-action" style="margin-top:10px">跳转 Check 验证页<span class="desc">RouteName.Check</span></div>
+                            </div>
+                            <div class="branch-col" style="position:relative">
+                                <span class="branch-col-label" style="background:#fee;color:#c62828">否</span>
+                                <div class="node node-action" style="margin-top:10px">跳转 WebView 登录<span class="desc">RouteName.SWebView</span></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="branch-col" style="position:relative">
+                        <span class="branch-col-label" style="background:#e3f2fd;color:#1565c0">否 直接登录</span>
+                        <div class="node node-process" style="margin-top:10px">getLoginCode()<span class="desc">wx.login() 获取 code</span></div>
+                        <div class="connector"></div>
+                        <div class="node node-api">miniAppLogin()<span class="desc">GET /applet/miniProgram/login?code=&miniProgramState=</span></div>
+                        <div class="connector"></div>
+                        <div class="node node-process">afterLogin(resp)<span class="desc">处理登录响应</span></div>
+                        <div class="connector"></div>
+                        <div class="node node-store">存储 Token + UserInfo<span class="desc">setToken(token, wxappid) + setUserInfo()</span></div>
+                        <div class="connector"></div>
+                        <div class="node node-api">isAllowDrainage()<span class="desc">检查是否允许引流</span></div>
+                        <div class="connector"></div>
+                        <div class="node node-action">跳转 Demo 课程页<span class="desc">RouteName.Demo</span></div>
+                    </div>
+                </div>
+
+                <div class="connector"></div>
+                <div class="node node-end">登录完成，进入课程</div>
+            </div>
+        </div>
+
+        <!-- ========== Tab 1: 课程观看与答题 ========== -->
+        <div class="tab-content" id="tab1">
+            <div class="flowchart">
+                <div class="node node-start">进入 Demo 课程页<span class="desc">subPackages/S/Demo/index</span></div>
+                <div class="connector"></div>
+                <div class="node node-process">useExamDetail().getExamDetail()<span class="desc">获取课程详情</span></div>
+                <div class="connector"></div>
+                <div class="node node-api">getLiveDetail(courseId)<span class="desc">POST /applet/live/answerDetail</span></div>
+                <div class="connector"></div>
+                <div class="node node-process">解析课程数据<span class="desc">70+ 字段：视频/答题/权限/互动/商品等</span></div>
+                <div class="connector"></div>
+
+                <div class="sequence">
+                    <div class="sequence-title">课程状态判断 (CourseStatusEnum)</div>
+                    <div class="node node-decision">课程状态？</div>
+
+                    <div class="branch-horizontal" style="margin-top:10px">
+                        <div class="branch-col" style="position:relative">
+                            <span class="branch-col-label" style="background:#d4edda;color:#155724">success(0)</span>
+                            <div class="node node-process" style="margin-top:10px">正常播放<span class="desc">加载 mediaSrc</span></div>
+                        </div>
+                        <div class="branch-col" style="position:relative">
+                            <span class="branch-col-label" style="background:#fff3cd;color:#856404">noAuth(2)</span>
+                            <div class="node node-process" style="margin-top:10px">无权限<span class="desc">refreshUserInfo() 刷新后重试</span></div>
+                        </div>
+                        <div class="branch-col" style="position:relative">
+                            <span class="branch-col-label" style="background:#fff3cd;color:#856404">notConfirm(11)</span>
+                            <div class="node node-action" style="margin-top:10px">待客服确认<span class="desc">显示客服二维码</span></div>
+                        </div>
+                    </div>
+                    <div style="height:16px"></div>
+                    <div class="branch-horizontal">
+                        <div class="branch-col" style="position:relative">
+                            <span class="branch-col-label" style="background:#fff3cd;color:#856404">FECountDown(18)</span>
+                            <div class="node node-action" style="margin-top:10px">课程未开始<span class="desc">倒计时等待</span></div>
+                        </div>
+                        <div class="branch-col" style="position:relative">
+                            <span class="branch-col-label" style="background:#fee;color:#c62828">linkFail(4)</span>
+                            <div class="node node-error" style="margin-top:10px">课程已过期<span class="desc">提示重新生成</span></div>
+                        </div>
+                        <div class="branch-col" style="position:relative">
+                            <span class="branch-col-label" style="background:#fee;color:#c62828">FEExpriration(1001)</span>
+                            <div class="node node-error" style="margin-top:10px">链接过期<span class="desc">判断 isCanEnterCourseWhenExpired</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="connector"></div>
+                <div class="node node-decision">课程风格？<span class="desc">RoomStyleEnum</span></div>
+                <div class="branch-horizontal">
+                    <div class="branch-col" style="position:relative">
+                        <span class="branch-col-label" style="background:#e3f2fd;color:#1565c0">course(1) 录播</span>
+                        <div class="node node-action" style="margin-top:10px">CourseExamStyleView<span class="desc">课程风格视图</span></div>
+                    </div>
+                    <div class="branch-col" style="position:relative">
+                        <span class="branch-col-label" style="background:#f3e5f5;color:#7b1fa2">stream 直播</span>
+                        <div class="node node-action" style="margin-top:10px">StreamRoomStyleView<span class="desc">直播间风格视图</span></div>
+                    </div>
+                </div>
+
+                <div class="connector"></div>
+                <div class="sequence">
+                    <div class="sequence-title">视频播放与进度上报</div>
+                    <div class="node node-process">视频播放中<span class="desc">支持：暂停/进度条/随机暂停/水印</span></div>
+                    <div class="connector"></div>
+                    <div class="node node-api">postVideoProcess()<span class="desc">POST /applet/anchorPoint/videoProcessV3 (定时上报)</span></div>
+                    <div class="connector"></div>
+                    <div class="node node-decision">完播？<span class="desc">达到 periodPercent</span></div>
+                    <div class="connector"></div>
+                    <div class="node node-process">解锁答题<span class="desc">isCanAnswer = true</span></div>
+                </div>
+
+                <div class="connector"></div>
+                <div class="sequence">
+                    <div class="sequence-title">答题考核流程</div>
+                    <div class="node node-action">用户作答<span class="desc">questionList 选项 A/B/C/D</span></div>
+                    <div class="connector"></div>
+                    <div class="node node-api">answerQuestions()<span class="desc">POST /applet/answerQuestions</span></div>
+                    <div class="connector"></div>
+                    <div class="node node-decision">返回结果类型？</div>
+
+                    <div class="branch-horizontal" style="margin-top:10px">
+                        <div class="branch-col" style="position:relative">
+                            <span class="branch-col-label" style="background:#d4edda;color:#155724">答对</span>
+                            <div class="node node-process" style="margin-top:10px">弹窗：红包/积分奖励<span class="desc">HBAndPointsReturn / OnlyPointReturn</span></div>
+                        </div>
+                        <div class="branch-col" style="position:relative">
+                            <span class="branch-col-label" style="background:#fee;color:#c62828">答错</span>
+                            <div class="node node-process" style="margin-top:10px">弹窗：答错提示<span class="desc">ErrorAnswerReturn → answerCount++</span></div>
+                        </div>
+                    </div>
+                    <div style="height:16px"></div>
+                    <div class="branch-horizontal">
+                        <div class="branch-col" style="position:relative">
+                            <span class="branch-col-label" style="background:#fff3cd;color:#856404">今日已领</span>
+                            <div class="node node-action" style="margin-top:10px">'210' 已领过<span class="desc">AlreadyGetHBTodayReturn</span></div>
+                        </div>
+                        <div class="branch-col" style="position:relative">
+                            <span class="branch-col-label" style="background:#e3f2fd;color:#1565c0">红包禁用</span>
+                            <div class="node node-action" style="margin-top:10px">仅积分奖励<span class="desc">HBRulesBanedReturn</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="connector"></div>
+                <div class="sequence">
+                    <div class="sequence-title">直播互动功能（直播风格）</div>
+                    <div class="branch-horizontal" style="border:none;padding-top:0">
+                        <div class="branch-col">
+                            <div class="node node-action">评论互动<span class="desc">getLiveComment / sendCourseComment</span></div>
+                        </div>
+                        <div class="branch-col">
+                            <div class="node node-action">福袋抽奖<span class="desc">lotteryGet/Join/Commit</span></div>
+                        </div>
+                        <div class="branch-col">
+                            <div class="node node-action">连麦 RTC<span class="desc">getRTCToken / requestStreaming</span></div>
+                        </div>
+                    </div>
+                    <div style="height:12px"></div>
+                    <div class="branch-horizontal" style="border:none;padding-top:0">
+                        <div class="branch-col">
+                            <div class="node node-action">签到<span class="desc">courseSignIn(type)</span></div>
+                        </div>
+                        <div class="branch-col">
+                            <div class="node node-action">中奖记录<span class="desc">livePrizeRecordPage</span></div>
+                        </div>
+                        <div class="branch-col">
+                            <div class="node node-action">促转跳转<span class="desc">conversionUrl</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="connector"></div>
+                <div class="node node-decision">课程关联商品？<span class="desc">appId + mallLink 存在？</span></div>
+                <div class="branch-horizontal">
+                    <div class="branch-col" style="position:relative">
+                        <span class="branch-col-label" style="background:#d4edda;color:#155724">有商品</span>
+                        <div class="node node-action" style="margin-top:10px">推送商品卡片<span class="desc">productShowTime 秒后展示</span></div>
+                        <div class="connector"></div>
+                        <div class="node node-action">跳转商城下单<span class="desc">isSgToken: true → 社群订单接口</span></div>
+                    </div>
+                    <div class="branch-col" style="position:relative">
+                        <span class="branch-col-label" style="background:#f8f9fa;color:#666">无商品</span>
+                        <div class="node node-process" style="margin-top:10px">继续观看<span class="desc">无商品推送</span></div>
+                    </div>
+                </div>
+
+                <div class="connector"></div>
+                <div class="node node-end">课程学习完成</div>
+            </div>
+        </div>
+
+        <!-- ========== Tab 2: DP经销商模式 ========== -->
+        <div class="tab-content" id="tab2">
+            <div class="flowchart">
+                <div class="node node-start">扫描 QrLink_ 小程序码<span class="desc">DP 经销商门户模式</span></div>
+                <div class="connector"></div>
+                <div class="node node-dp">解析 QrLink state<span class="desc">miniProgramState = "QrLink_xxx"</span></div>
+                <div class="connector"></div>
+                <div class="node node-api">getDPStateDetail(state)<span class="desc">GET {VITE_DP_URL}/get/state</span></div>
+                <div class="connector"></div>
+                <div class="node node-process">解析返回配置<span class="desc">settingJson: { api, m }</span></div>
+                <div class="connector"></div>
+
+                <div class="sequence">
+                    <div class="sequence-title">DP 场景类型 (DPScene)</div>
+                    <div class="branch-horizontal" style="border:none;padding-top:0">
+                        <div class="branch-col">
+                            <div class="node node-dp" style="min-width:120px">Course(1)<span class="desc">课程</span></div>
+                        </div>
+                        <div class="branch-col">
+                            <div class="node node-dp" style="min-width:130px">MemberSignup(2)<span class="desc">会员注册</span></div>
+                        </div>
+                        <div class="branch-col">
+                            <div class="node node-dp" style="min-width:130px">MgrSignup(3)<span class="desc">客服注册</span></div>
+                        </div>
+                        <div class="branch-col">
+                            <div class="node node-dp" style="min-width:140px">DealerSignup(4)<span class="desc">经销商注册</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="connector"></div>
+                <div class="node node-store">缓存 DPConfig<span class="desc">{state, api, m, qwCode, officalAuthMap, scene, relationJumpAppletJson}</span></div>
+                <div class="connector"></div>
+                <div class="node node-store">缓存 SApi = 'dp'<span class="desc">SESSION 缓存，影响后续所有 API 前缀</span></div>
+                <div class="connector"></div>
+
+                <div class="sequence">
+                    <div class="sequence-title">API 前缀动态路由 (getSPlatformPrefix)</div>
+                    <div class="node node-decision">SApi 缓存值？</div>
+                    <div class="connector"></div>
+                    <div class="branch-horizontal">
+                        <div class="branch-col" style="position:relative">
+                            <span class="branch-col-label" style="background:linear-gradient(135deg,#fa709a,#fee140);color:#fff">'dp'</span>
+                            <div class="node node-dp" style="margin-top:10px">读取 DPConfig.api<span class="desc">经销商独立 API 域名</span></div>
+                        </div>
+                        <div class="branch-col" style="position:relative">
+                            <span class="branch-col-label" style="background:#e3f2fd;color:#1565c0">'dpComsDimain'</span>
+                            <div class="node node-store" style="margin-top:10px">读取 DpCosDomainApi<span class="desc">DP 域名模式</span></div>
+                        </div>
+                    </div>
+                    <div style="height:16px"></div>
+                    <div class="branch-horizontal">
+                        <div class="branch-col" style="position:relative">
+                            <span class="branch-col-label" style="background:#d4edda;color:#155724">SApiMap[key]</span>
+                            <div class="node node-store" style="margin-top:10px">映射表查找<span class="desc">UAT1: sg-uat1-api.jiuwei.cloud</span></div>
+                        </div>
+                        <div class="branch-col" style="position:relative">
+                            <span class="branch-col-label" style="background:#f8f9fa;color:#666">默认</span>
+                            <div class="node node-process" style="margin-top:10px">VITE_PROD_S_BASE_URL<span class="desc">或 VITE_DEV_S_BASE_URL</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="connector"></div>
+                <div class="node node-process">构造 actualState<span class="desc">从 DPConfig 缓存直接构造，无需调接口</span></div>
+                <div class="connector"></div>
+                <div class="node node-store">actualState = {<span class="desc">isDPMode:true, scene, state, domain:m, mixLogin:true, qwCode, createType, officalAuthMap</span></div>
+                <div class="connector"></div>
+                <div class="node node-decision">mixLogin = true<span class="desc">DP 模式固定为混合登录</span></div>
+                <div class="connector"></div>
+
+                <div class="sequence">
+                    <div class="sequence-title">混合登录验证</div>
+                    <div class="node node-decision">已有 Token 且 appId 匹配？</div>
+                    <div class="connector"></div>
+                    <div class="branch-horizontal">
+                        <div class="branch-col" style="position:relative">
+                            <span class="branch-col-label" style="background:#d4edda;color:#155724">匹配</span>
+                            <div class="node node-action" style="margin-top:10px">跳转 Check 验证页<span class="desc">直接验证 Token 有效性</span></div>
+                            <div class="connector"></div>
+                            <div class="node node-end">进入课程</div>
+                        </div>
+                        <div class="branch-col" style="position:relative">
+                            <span class="branch-col-label" style="background:#fee;color:#c62828">不匹配</span>
+                            <div class="node node-store" style="margin-top:10px">清除旧 Token</div>
+                            <div class="connector"></div>
+                            <div class="node node-action">跳转 WebView 登录<span class="desc">RouteName.SWebView → H5 授权登录</span></div>
+                            <div class="connector"></div>
+                            <div class="node node-process">WebView 回调获取 Token<span class="desc">存储到社群缓存</span></div>
+                            <div class="connector"></div>
+                            <div class="node node-end">登录成功进入课程</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========== Tab 3: 积分与奖励体系 ========== -->
+        <div class="tab-content" id="tab3">
+            <div class="flowchart">
+                <div class="node node-start">积分获取入口<span class="desc">多种途径获取积分</span></div>
+                <div class="connector"></div>
+
+                <div class="sequence">
+                    <div class="sequence-title">积分规则类型 (PointRuleTypeEnum)</div>
+                    <div class="branch-horizontal" style="border:none;padding-top:0;gap:30px">
+                        <div class="branch-col"><div class="node node-action" style="min-width:110px;font-size:11px">NEW_REGISTER<span class="desc">新注册</span></div></div>
+                        <div class="branch-col"><div class="node node-action" style="min-width:110px;font-size:11px">FIRST_WATCH<span class="desc">首次观看</span></div></div>
+                        <div class="branch-col"><div class="node node-action" style="min-width:110px;font-size:11px">EVERYDAY_COMPLETION<span class="desc">每日完播</span></div></div>
+                    </div>
+                    <div style="height:12px"></div>
+                    <div class="branch-horizontal" style="border:none;padding-top:0;gap:30px">
+                        <div class="branch-col"><div class="node node-action" style="min-width:110px;font-size:11px">DAY<span class="desc">连续完播</span></div></div>
+                        <div class="branch-col"><div class="node node-action" style="min-width:110px;font-size:11px">ANSWER_RIGHT<span class="desc">答题正确</span></div></div>
+                        <div class="branch-col"><div class="node node-action" style="min-width:110px;font-size:11px">CONTINUOUS_ANSWER<span class="desc">连续答对</span></div></div>
+                    </div>
+                </div>
+
+                <div class="connector"></div>
+                <div class="node node-api">completePointTask(ruleType)<span class="desc">POST /applet/live/completePointTask</span></div>
+                <div class="connector"></div>
+                <div class="node node-api">videoCompletion(courseId, videoId)<span class="desc">POST /applet/videoCompletion</span></div>
+                <div class="connector"></div>
+
+                <div class="sequence">
+                    <div class="sequence-title">积分来源 (PointSourceEnum)</div>
+                    <div class="branch-horizontal" style="border:none;padding-top:0;gap:20px;flex-wrap:wrap">
+                        <div class="branch-col"><div class="node node-process" style="min-width:90px;font-size:11px">SIGN_IN(3)<span class="desc">签到</span></div></div>
+                        <div class="branch-col"><div class="node node-process" style="min-width:90px;font-size:11px">DAILY_VISITS(4)<span class="desc">每日来访</span></div></div>
+                        <div class="branch-col"><div class="node node-process" style="min-width:90px;font-size:11px">VIEW_PRODUCTS(5)<span class="desc">查看商品</span></div></div>
+                        <div class="branch-col"><div class="node node-process" style="min-width:90px;font-size:11px">SG_TASK(6)<span class="desc">社群任务</span></div></div>
+                    </div>
+                    <div style="height:12px"></div>
+                    <div class="branch-horizontal" style="border:none;padding-top:0;gap:20px;flex-wrap:wrap">
+                        <div class="branch-col"><div class="node node-process" style="min-width:90px;font-size:11px">SG_INCREASE(7)<span class="desc">手动增加</span></div></div>
+                        <div class="branch-col"><div class="node node-process" style="min-width:90px;font-size:11px">SG_DECREASE(8)<span class="desc">手动减少</span></div></div>
+                        <div class="branch-col"><div class="node node-process" style="min-width:90px;font-size:11px">SG_RED_PACKET(9)<span class="desc">红包替代</span></div></div>
+                        <div class="branch-col"><div class="node node-process" style="min-width:90px;font-size:11px">SHOPPING_RETURN(2)<span class="desc">购物返还</span></div></div>
+                    </div>
+                </div>
+
+                <div class="connector"></div>
+                <div class="sequence">
+                    <div class="sequence-title">积分查询与管理</div>
+                    <div class="node node-api">getStorePointsInfo()<span class="desc">POST /applet/point/sg/findMemberPointsInfo</span></div>
+                    <div class="connector"></div>
+                    <div class="node node-store">PointInfo 积分信息<span class="desc">totalPoints / usedPoints / availPoints / pointLevel</span></div>
+                    <div class="connector"></div>
+                    <div class="node node-api">getPointRecordList(params)<span class="desc">POST /applet/mall/pageMemberPointRecords</span></div>
+                    <div class="connector"></div>
+                    <div class="node node-store">积分明细列表<span class="desc">io: 1=收入 / -1=支出</span></div>
+                </div>
+
+                <div class="connector"></div>
+                <div class="sequence">
+                    <div class="sequence-title">红包奖励 (memberHB)</div>
+                    <div class="node node-api">findMemberHb()<span class="desc">POST /applet/memberPersonalCenter/findMemberHb</span></div>
+                    <div class="connector"></div>
+                    <div class="node node-store">红包记录列表<span class="desc">courseId / courseName / hbRecordId / status / payStatus</span></div>
+                    <div class="connector"></div>
+                    <div class="node node-api">getRewardInfo(id)<span class="desc">GET /applet/memberPersonalCenter/getReward</span></div>
+                </div>
+
+                <div class="connector"></div>
+                <div class="sequence">
+                    <div class="sequence-title">积分消费 - 社群订单</div>
+                    <div class="node node-process">积分商品确认订单<span class="desc">integralConfirmOrder()</span></div>
+                    <div class="connector"></div>
+                    <div class="node node-api">POST /applet/sg/order/confirmPointOrder<span class="desc">isSgToken: true</span></div>
+                    <div class="connector"></div>
+                    <div class="node node-process">创建积分订单<span class="desc">CreatePointOrder()</span></div>
+                    <div class="connector"></div>
+                    <div class="node node-api">POST /applet/sg/order/createPointOrder<span class="desc">携带 request-no 幂等性</span></div>
+                    <div class="connector"></div>
+                    <div class="node node-api">WXpay() → 微信支付<span class="desc">POST /applet/sg/order/h5Pay</span></div>
+                    <div class="connector"></div>
+                    <div class="node node-api">GetPayStatus() 轮询<span class="desc">GET /applet/sg/order/getOrderH5PayStatus</span></div>
+                    <div class="connector"></div>
+                    <div class="node node-end">订单完成</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========== Tab 4: 双Token与架构总览 ========== -->
+        <div class="tab-content" id="tab4">
+            <div class="flowchart">
+                <div class="node node-start">S 社群双体系架构<span class="desc">商城体系 + 社群体系 并行运行</span></div>
+                <div class="connector"></div>
+
+                <div class="branch-horizontal">
+                    <div class="branch-col" style="position:relative">
+                        <span class="branch-col-label" style="background:#4facfe;color:#fff">商城体系（默认）</span>
+                        <div class="sequence" style="margin-top:10px">
+                            <div class="sequence-title">商城模块</div>
+                            <div class="node node-store" style="font-size:12px">stores/modules/user.ts</div>
+                            <div class="connector"></div>
+                            <div class="node node-store" style="font-size:12px">utils/cache/config.ts</div>
+                            <div class="connector"></div>
+                            <div class="node node-store" style="font-size:12px">缓存键: jw-store-applet-*</div>
+                            <div class="connector"></div>
+                            <div class="node node-api" style="font-size:12px">getURLPrefix()</div>
+                            <div class="connector"></div>
+                            <div class="node node-api" style="font-size:12px">VITE_PROD_STORE_BASE_URL</div>
+                            <div class="connector"></div>
+                            <div class="node node-process" style="font-size:12px">加密Key: 39fac687...</div>
+                        </div>
+                    </div>
+                    <div class="branch-col" style="position:relative">
+                        <span class="branch-col-label" style="background:linear-gradient(135deg,#667eea,#764ba2);color:#fff">社群体系（S）</span>
+                        <div class="sequence" style="margin-top:10px">
+                            <div class="sequence-title">社群模块</div>
+                            <div class="node node-store" style="font-size:12px">stores/S/user.ts</div>
+                            <div class="connector"></div>
+                            <div class="node node-store" style="font-size:12px">utils/S/cache/config.ts</div>
+                            <div class="connector"></div>
+                            <div class="node node-store" style="font-size:12px">缓存键: jw-root-*</div>
+                            <div class="connector"></div>
+                            <div class="node node-api" style="font-size:12px">getSPlatformPrefix()</div>
+                            <div class="connector"></div>
+                            <div class="node node-api" style="font-size:12px">VITE_PROD_S_BASE_URL</div>
+                            <div class="connector"></div>
+                            <div class="node node-process" style="font-size:12px">加密Key: jtsoft0123456789</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="connector"></div>
+                <div class="sequence">
+                    <div class="sequence-title">Token 路由逻辑（Request 拦截器）</div>
+                    <div class="node node-decision">请求 URL 匹配规则？</div>
+                    <div class="connector"></div>
+
+                    <div class="branch-horizontal">
+                        <div class="branch-col" style="position:relative">
+                            <span class="branch-col-label" style="background:#e3f2fd;color:#1565c0">包含 sPrefix 或 isSgToken</span>
+                            <div class="node node-action" style="margin-top:10px">使用社群 Token<span class="desc">sUserStore.token</span></div>
+                        </div>
+                        <div class="branch-col" style="position:relative">
+                            <span class="branch-col-label" style="background:#d4edda;color:#155724">包含 /FEstoreToken</span>
+                            <div class="node node-action" style="margin-top:10px">使用商城 Token<span class="desc">userStore.token → 跨体系调用</span></div>
+                        </div>
+                        <div class="branch-col" style="position:relative">
+                            <span class="branch-col-label" style="background:#f8f9fa;color:#666">其他默认</span>
+                            <div class="node node-action" style="margin-top:10px">使用商城 Token<span class="desc">userStore.token</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="connector"></div>
+                <div class="sequence">
+                    <div class="sequence-title">社群 API 加密流程</div>
+                    <div class="node node-decision">POST/PUT 且 URL 匹配 applet/ ？</div>
+                    <div class="connector"></div>
+                    <div class="branch-horizontal">
+                        <div class="branch-col" style="position:relative">
+                            <span class="branch-col-label" style="background:#d4edda;color:#155724">是</span>
+                            <div class="node node-process" style="margin-top:10px">AES-CBC 加密请求体<span class="desc">key: 39fac687... / iv: 5ad1ff0d...</span></div>
+                            <div class="connector"></div>
+                            <div class="node node-store">data = { dataJson: encrypted }<span class="desc">加密后包装</span></div>
+                        </div>
+                        <div class="branch-col" style="position:relative">
+                            <span class="branch-col-label" style="background:#f8f9fa;color:#666">skipCrypto=true</span>
+                            <div class="node node-process" style="margin-top:10px">跳过加密<span class="desc">明文发送</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="connector"></div>
+                <div class="sequence">
+                    <div class="sequence-title">社群核心缓存项</div>
+                    <div class="branch-horizontal" style="border:none;padding-top:0;gap:20px;flex-wrap:wrap">
+                        <div class="branch-col"><div class="node node-store" style="min-width:100px;font-size:11px">SApi<span class="desc">API路由标识</span></div></div>
+                        <div class="branch-col"><div class="node node-store" style="min-width:100px;font-size:11px">DPConfig<span class="desc">DP经销商配置</span></div></div>
+                        <div class="branch-col"><div class="node node-store" style="min-width:100px;font-size:11px">State<span class="desc">公众号state</span></div></div>
+                        <div class="branch-col"><div class="node node-store" style="min-width:100px;font-size:11px">OfficialState<span class="desc">公众号信息</span></div></div>
+                    </div>
+                    <div style="height:12px"></div>
+                    <div class="branch-horizontal" style="border:none;padding-top:0;gap:20px;flex-wrap:wrap">
+                        <div class="branch-col"><div class="node node-store" style="min-width:100px;font-size:11px">CourseState<span class="desc">课程state</span></div></div>
+                        <div class="branch-col"><div class="node node-store" style="min-width:100px;font-size:11px">MiniProgramState<span class="desc">小程序state</span></div></div>
+                        <div class="branch-col"><div class="node node-store" style="min-width:100px;font-size:11px">Token<span class="desc">社群Token</span></div></div>
+                        <div class="branch-col"><div class="node node-store" style="min-width:100px;font-size:11px">BanConfig<span class="desc">区域限制</span></div></div>
+                    </div>
+                </div>
+
+                <div class="connector"></div>
+                <div class="sequence">
+                    <div class="sequence-title">商城联动（sPlatformUrlWithStoreToken）</div>
+                    <div class="node node-process">社群 API 中使用商城 Token<span class="desc">URL 添加 /FEstoreToken 前缀标记</span></div>
+                    <div class="connector"></div>
+                    <div class="branch-horizontal" style="border:none;padding-top:0;gap:20px">
+                        <div class="branch-col"><div class="node node-api" style="font-size:11px;min-width:110px">getDefaultWxapp<span class="desc">获取公众号</span></div></div>
+                        <div class="branch-col"><div class="node node-api" style="font-size:11px;min-width:110px">getBindWxapps<span class="desc">已绑公众号</span></div></div>
+                        <div class="branch-col"><div class="node node-api" style="font-size:11px;min-width:110px">getLiveCourseList<span class="desc">直播课程</span></div></div>
+                        <div class="branch-col"><div class="node node-api" style="font-size:11px;min-width:110px">generateTokenForMall<span class="desc">商城Token</span></div></div>
+                    </div>
+                </div>
+
+                <div class="connector"></div>
+                <div class="node node-end">双体系协同运行</div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+function switchTab(index) {
+    document.querySelectorAll('.tab-btn').forEach((btn, i) => {
+        btn.classList.toggle('active', i === index);
+    });
+    document.querySelectorAll('.tab-content').forEach((content, i) => {
+        content.classList.toggle('active', i === index);
+    });
+}
+</script>
+</body>
+</html>
