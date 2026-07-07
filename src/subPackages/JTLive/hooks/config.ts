@@ -2,7 +2,7 @@
  * @Date: 2026-05-22 12:13:02
  * @Author: yuancheng
  * @LastEditors: yuancheng
- * @LastEditTime: 2026-07-06 16:17:35
+ * @LastEditTime: 2026-07-07 18:08:07
  */
 /**
  * 直播配置
@@ -68,35 +68,35 @@ const CommentRatePolicy = {
    * - 重点消息（本人/主播/管理员）优先保留，数量可能让最终结果略超过该值
    * - 想大流量时显示更少：调小；想保留更多普通评论：调大
    */
-  targetPerSecond: 12,
+  targetPerSecond: 20,
 
   /**
    * UI 恒定上屏速度（条/秒）。
    * - CommentList 会按该速度逐条 addChatRecordData，不再随单批数量动态加速
    * - 当 pending 超过裁剪阈值时，普通评论会被丢弃，避免 UI 为追赶积压而加速
-   * - 当前 4 条/秒约等于 250ms/条，比 40 条/秒输入慢 10 倍
+   * - 当前 8 条/秒约等于 125ms/条，比 40 条/秒输入慢 5 倍
    * - 想更慢：调小；想更快：调大
    */
-  uiDisplayPerSecond: 4,
+  uiDisplayPerSecond: 8,
 
   /**
    * 主动限流触发阈值。
    * - 单批 < 该值：Store 层全量接收，不去重、不丢弃
    * - 单批 >= 该值：Store 层启用优先级限流，普通评论最新优先去重后保留
-   * - 当前 20 表示：20 条及以上先压到 targetPerSecond 附近
+   * - 当前 40 表示：40 条及以上先压到 targetPerSecond 附近
    * - UI 最终是否裁剪，仍由 uiDisplayPerSecond/uiOverflowBuffer 决定
    */
-  throttleThreshold: 20,
+  throttleThreshold: 40,
 
   /**
    * UI 待上屏队列额外缓冲量。
    * - UI 裁剪阈值 = uiDisplayPerSecond + uiOverflowBuffer
    * - UI 裁剪后保留量 = uiDisplayPerSecond
    * - 用于给 CommentList 一点消化余量，避免刚超过 UI 展示速度就裁剪
-   * - 当前 8 表示 pending 超过 12 才做 UI 兜底处理，裁剪后至少保留 4
+   * - 当前 12 表示 pending 超过 20 才做 UI 兜底处理，裁剪后至少保留 8
    * - 低端机卡顿明显可调小；想减少丢 UI 待展示消息可调大
    */
-  uiOverflowBuffer: 8,
+  uiOverflowBuffer: 12,
 
   /**
    * 是否启用 Store 层主动限流。

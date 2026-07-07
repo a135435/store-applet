@@ -151,6 +151,7 @@ const { initialize: initPlayer, play, pause, stop, seek, isReady, isPlaying } = 
 
 const instance = getCurrentInstance()
 let isComponentUnmounted = false
+let explicitAutoplayTimer: ReturnType<typeof setTimeout> | null = null
 
 const videoObjectFit = computed(() => {
   const map: Record<string, 'contain' | 'fill' | 'cover'> = {
@@ -168,27 +169,50 @@ watch(
       return
     }
 
-    // 这里不主动 destroy / re-init：
-    // - 页面层已经通过 playerKey 控制组件重建；
-    // - 小程序 video 在切源后，autoplay 在真机上不总是可靠；
-    // - 因此这里补一次显式 play，保证 mp4 回放切源后能继续拉起。
-    nextTick(async () => {
-      await new Promise(resolve => setTimeout(resolve, 200))
-
-      if (isComponentUnmounted || !props.autoplay) {
-        return
-      }
-
-      try {
-        await play()
-        emit('ready')
-      }
-      catch (error) {
-        console.error('[Mp4PlaybackPlayer] src 变化后播放失败:', error)
-      }
-    })
+    // 页面层通过 playerKey 控制组件重建；这里仅补一次显式 play。
+    scheduleExplicitAutoplay('src-change')
   },
 )
+
+function clearExplicitAutoplayTimer() {
+  if (explicitAutoplayTimer) {
+    clearTimeout(explicitAutoplayTimer)
+    explicitAutoplayTimer = null
+  }
+}
+
+function scheduleExplicitAutoplay(reason: 'mounted' | 'src-change') {
+  clearExplicitAutoplayTimer()
+
+  if (!props.autoplay || !props.src) {
+    return
+  }
+
+  explicitAutoplayTimer = setTimeout(async () => {
+    explicitAutoplayTimer = null
+    if (isComponentUnmounted || !props.autoplay || !props.src) {
+      return
+    }
+
+    try {
+      await nextTick()
+      await play()
+      if (reason === 'src-change') {
+        emit('ready')
+      }
+      console.log('[Mp4PlaybackPlayer] mp4 显式 autoplay play() 已触发', {
+        reason,
+        playerId: props.playerId,
+      })
+    }
+    catch (error) {
+      console.warn('[Mp4PlaybackPlayer] mp4 显式 autoplay play() 失败:', {
+        reason,
+        error,
+      })
+    }
+  }, 200)
+}
 
 function handlePlay() {
   emit('play')
@@ -278,6 +302,11 @@ onMounted(async () => {
   try {
     await initPlayer(initOptions)
     emit('ready')
+    // 小程序 video 的 autoplay 在鸿蒙/部分 Android 真机上不稳定。
+    // 首次挂载也补一次显式 play，避免等页面级 8s init session 超时后才兜底播放。
+    // #ifdef MP-WEIXIN
+    scheduleExplicitAutoplay('mounted')
+    // #endif
   }
   catch (err) {
     console.error('[Mp4PlaybackPlayer] 播放器初始化失败:', err)
@@ -288,6 +317,7 @@ onUnmounted(() => {
   // 播放器实体的最终回收仍由页面层统一 cleanup；
   // 组件侧这里只做异步守卫，避免卸载后残留回调继续发事件。
   isComponentUnmounted = true
+  clearExplicitAutoplayTimer()
 })
 
 defineExpose({
