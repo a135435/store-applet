@@ -34,6 +34,7 @@
     position="bottom"
     round
     @close="handleClose"
+    @after-leave="handleAfterLeave"
   >
     <view class="popup-container">
       <view class="container-header">
@@ -51,7 +52,7 @@
         </view>
       </view>
       <view class="container-content">
-        <Transition name="fade" appear>
+        <view class="page-switcher">
           <GoodsList
             v-if="curPage === StorePageEnum.GOODSLIST"
             ref="goodsListRef"
@@ -122,7 +123,7 @@
             @pushRouteStock="pushRouteStock"
             @update:curPage="handlePageChange"
           ></AddressList>
-        </Transition>
+        </view>
       </view>
     </view>
   </van-popup>
@@ -216,10 +217,13 @@ function createPageInfoMap(): Record<PageType, PageInfo> {
 }
 
 async function reload() {
-  await nextTick()
   if (curPage.value !== StorePageEnum.GOODSLIST) {
     pendingGoodsListReload.value = false
     return
+  }
+
+  for (let i = 0; i < 2 && !goodsListRef.value; i++) {
+    await nextTick()
   }
 
   if (goodsListRef.value && isFunction(goodsListRef.value.reloadFn)) {
@@ -329,6 +333,14 @@ function handleClose() {
   popupShow.value = false
 }
 
+function handleAfterLeave() {
+  if (popupShow.value) {
+    return
+  }
+
+  resetPageState()
+}
+
 function jumpOrder() {
   handleClose()
   pageContext.openOrderPage()
@@ -338,7 +350,6 @@ watch(
   () => popupShow.value,
   async (visible) => {
     if (!visible) {
-      resetPageState()
       return
     }
 
@@ -382,16 +393,6 @@ defineExpose({
 </script>
 
 <style lang="scss" scoped>
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.2s;
-}
-
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
-}
-
 .popup-container {
   width: 100vw;
   height: 65vh;
@@ -428,6 +429,10 @@ defineExpose({
     flex: 1;
     overflow-y: scroll;
     box-sizing: border-box;
+
+    .page-switcher {
+      height: 100%;
+    }
   }
 }
 </style>
