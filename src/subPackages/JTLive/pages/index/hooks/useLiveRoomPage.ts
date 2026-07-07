@@ -81,6 +81,7 @@ interface SilentRetrySnapshot {
 import { useLocalTimeCalibration } from '@/subPackages/JTLive/hooks/useLocalTimeCalibration';
 import { PlayerConfig } from '@/subPackages/JTLive/hooks/config';
 import { CourseStatusEnum } from '@/subPackages/JTLive/types/course';
+import { RoleTypeEnum } from '@/subPackages/JTLive/types/role';
 import {
   InterruptionSource,
   ResumeReason,
@@ -775,6 +776,15 @@ export function useLiveRoomPage() {
     playbackController.reset();
   }
 
+  function canResumePlaybackBusinessActivities(status: CourseStatusEnum = courseStatus.value): boolean {
+    return (
+      !scopeDisposed &&
+      initStatus.value === 'success' &&
+      status === CourseStatusEnum.success &&
+      !isCourseEnded.value
+    );
+  }
+
   // ✅ 干净源 URL（始终从课程详情获取，避免从 playerStore 获取已带参数的 URL）
   // 【问题修复】原 effectivePlaybackUrl 使用 playerStore.playbackUrl 作为源，
   // 刷新时会把带参数的 URL 写回 playerStore，下次重试时再追加参数导致重复
@@ -793,6 +803,26 @@ export function useLiveRoomPage() {
     const status = courseStatus.value;
     const isNotStarted = status === CourseStatusEnum.courseNotStreaming || status === CourseStatusEnum.FECountDown;
     if (isNotStarted) {
+      return '';
+    }
+
+    const isMemberForbidden =
+      liveRoomConfigReactive.roleType === RoleTypeEnum.Member &&
+      (
+        status === CourseStatusEnum.noAuth ||
+        status === CourseStatusEnum.notMember ||
+        status === CourseStatusEnum.notConfirm ||
+        status === CourseStatusEnum.notAvaiable ||
+        status === CourseStatusEnum.block ||
+        status === CourseStatusEnum.kickoff ||
+        status === CourseStatusEnum.expriration ||
+        status === CourseStatusEnum.FEExpriration ||
+        status === CourseStatusEnum.linkFail ||
+        status === CourseStatusEnum.groupMgrDeleted ||
+        status === CourseStatusEnum.closeRegister ||
+        status === CourseStatusEnum.notFound
+      );
+    if (isMemberForbidden) {
       return '';
     }
 
@@ -851,6 +881,7 @@ export function useLiveRoomPage() {
   let delayedHealthyResumeTimer: ReturnType<typeof globalTimerRegistry.setTimeout> | null = null;
   let deferredResumePoller: ReturnType<typeof globalTimerRegistry.setInterval> | null = null;
   let mp4ProgressNudgeTimer: ReturnType<typeof globalTimerRegistry.setTimeout> | null = null;
+  let mp4ProgressNudgeAttempts = 0;
   let trackingConsistencyRepairTimer: ReturnType<typeof globalTimerRegistry.setTimeout> | null = null;
   // 当前已入队的一致性自愈原因。
   // 作用：
@@ -880,6 +911,7 @@ export function useLiveRoomPage() {
   let resumePageFlowPromise: Promise<void> | null = null;
   let isRecoveringTrackingFromVideoProgress = false;
   let lastRecoverTrackingFailureAt = 0;
+  let lastMp4CycleEndedResumeAt = 0;
   let lastPlaybackInterruptionPauseReason = '';
   let lastPlaybackInterruptionResumeReason = '';
   let lastPlaybackInterruptionAt = 0; // 最近一次播放中断的时间戳，用于稳定窗口判断
@@ -1073,7 +1105,7 @@ export function useLiveRoomPage() {
       return false;
     }
 
-    // v2.1.10 修复：回放首播 BUFFERING 态直接接受弱证据 resolve
+    // v2.1.10 修复：回放首播 BUFFERING / PAUSED 态直接接受弱证据 resolve
     // 场景：回放初始化 seek 到恢复位置时，播放器进入 BUFFERING 等待数据，
     //       loadedmetadata 已触发（initialized=true）但 timeupdate 尚未到来，
     //       8s init session 会超时并触发 RECOVERING。
@@ -1092,6 +1124,13 @@ export function useLiveRoomPage() {
     //   - 真正的播放失败（无 loadedmetadata → initialized=false、error 事件）不会命中此路径
     //   - PLAYING 态仍保留 hasRecentPlayableSignal 检查，避免短暂假 PLAYING 误判
     if (playerStore.playState === PlayerStatus.BUFFERING) {
+      return true;
+    }
+
+    // 鸿蒙/部分 Android 真机可能已经 loadedmetadata/progress，但 autoplay 未实际拉起，
+    // 此时状态保持 PAUSED。这里仅结束 init session，让后续 paused 分支立即显式 play()；
+    // 不标记首播 confirmed，不恢复业务计时，仍等待真实 timeupdate。
+    if (playerStore.playState === PlayerStatus.PAUSED) {
       return true;
     }
 
@@ -1174,6 +1213,8 @@ export function useLiveRoomPage() {
   }
 
   function clearMp4ProgressNudgeTimer(): void {
+    mp4ProgressNudgeAttempts = 0;
+
     if (!mp4ProgressNudgeTimer) {
       return;
     }
@@ -1278,6 +1319,7 @@ export function useLiveRoomPage() {
 
   function shouldScheduleTrackingConsistencyRepair(): boolean {
     if (scopeDisposed) return false;
+    if (!canResumePlaybackBusinessActivities()) return false;
     if (isTracking.value) return false;
     if (isRefreshingPlayer.value) return false;
     if (hasErrorOverlayShown.value) return false;
@@ -1429,6 +1471,10 @@ export function useLiveRoomPage() {
   function armDeferredResumePoller(triggerReason: ResumeReason): void {
     clearDeferredResumePoller();
 
+    if (!canResumePlaybackBusinessActivities()) {
+      return;
+    }
+
     if (hasErrorOverlayShown.value || activeInterruptionSources.size > 0) {
       return;
     }
@@ -1438,6 +1484,11 @@ export function useLiveRoomPage() {
       TimerNamespace.PLAYER,
       () => {
         if (scopeDisposed || isTracking.value) {
+          clearDeferredResumePoller();
+          return;
+        }
+
+        if (!canResumePlaybackBusinessActivities()) {
           clearDeferredResumePoller();
           return;
         }
@@ -2932,6 +2983,97 @@ export function useLiveRoomPage() {
     }
   }
 
+  function scheduleMp4ProgressNudge(trigger: string, delayMs = 800): void {
+    if (mp4ProgressNudgeTimer) {
+      return;
+    }
+
+    if (
+      scopeDisposed ||
+      playbackStrategy.value.kind !== 'mp-live-replay-mp4' ||
+      hasConfirmedPlaybackOnce.value ||
+      videoProgressStreak.value > 0 ||
+      hasErrorOverlayShown.value ||
+      hasBlockingBusinessInterruptionSource() ||
+      !isNetworkAvailable.value
+    ) {
+      return;
+    }
+
+    mp4ProgressNudgeTimer = globalTimerRegistry.setTimeout(
+      TimerNamespace.PLAYER,
+      () => {
+        mp4ProgressNudgeTimer = null;
+
+        if (
+          scopeDisposed ||
+          playbackStrategy.value.kind !== 'mp-live-replay-mp4' ||
+          hasConfirmedPlaybackOnce.value ||
+          videoProgressStreak.value > 0 ||
+          hasErrorOverlayShown.value ||
+          hasBlockingBusinessInterruptionSource() ||
+          !isNetworkAvailable.value
+        ) {
+          mp4ProgressNudgeAttempts = 0;
+          return;
+        }
+
+        const attempt = mp4ProgressNudgeAttempts;
+        mp4ProgressNudgeAttempts += 1;
+
+        if (attempt === 0) {
+          console.warn('[useLiveRoomPage] mp4 回放首播已有播放信号但无真实进度，补一次 play()', {
+            trigger,
+            playState: playerStore.playState
+          });
+          playerBridge
+            .play()
+            .catch((playErr) => {
+              console.warn('[useLiveRoomPage] mp4 回放首播补 play 失败:', playErr);
+            })
+            .finally(() => {
+              scheduleMp4ProgressNudge(`${trigger}:after-play`, 1600);
+            });
+          return;
+        }
+
+        if (attempt === 1) {
+          const seekSeconds = Math.max(0, Math.floor(Number(pendingResumeSeekSeconds.value || 0)));
+          console.warn('[useLiveRoomPage] mp4 回放首播 play 后仍无真实进度，补 seek + play()', {
+            trigger,
+            playState: playerStore.playState,
+            seekSeconds
+          });
+          playerBridge
+            .seek(seekSeconds)
+            .catch((seekErr) => {
+              console.warn('[useLiveRoomPage] mp4 回放首播补 seek 失败，继续尝试 play:', seekErr);
+            })
+            .then(() => playerBridge.play())
+            .catch((playErr) => {
+              console.warn('[useLiveRoomPage] mp4 回放首播 seek 后补 play 失败:', playErr);
+            })
+            .finally(() => {
+              scheduleMp4ProgressNudge(`${trigger}:after-seek-play`, 2200);
+            });
+          return;
+        }
+
+        console.warn('[useLiveRoomPage] mp4 回放首播多次 play 后仍无真实进度，提前进入自动重试', {
+          trigger,
+          playState: playerStore.playState,
+          initialized: playerStore.initialized,
+          videoProgressStreak: videoProgressStreak.value
+        });
+        mp4ProgressNudgeAttempts = 0;
+        resetPlaybackTracking();
+        playbackController.enterRetry('mp4-first-frame-stalled');
+      },
+      delayMs,
+      'UseLiveRoomPage-Mp4ProgressNudge'
+    );
+  }
+
   /**
    * mp4 回放弱恢复辅助器。
    *
@@ -2974,36 +3116,7 @@ export function useLiveRoomPage() {
       isActive: playbackGuard.isActive,
       videoProgressStreak: videoProgressStreak.value
     });
-    if (!mp4ProgressNudgeTimer && videoProgressStreak.value <= 0 && !hasConfirmedPlaybackOnce.value) {
-      mp4ProgressNudgeTimer = globalTimerRegistry.setTimeout(
-        TimerNamespace.PLAYER,
-        () => {
-          mp4ProgressNudgeTimer = null;
-
-          if (
-            scopeDisposed ||
-            playbackStrategy.value.kind !== 'mp-live-replay-mp4' ||
-            hasConfirmedPlaybackOnce.value ||
-            videoProgressStreak.value > 0 ||
-            hasErrorOverlayShown.value ||
-            hasBlockingBusinessInterruptionSource() ||
-            !isNetworkAvailable.value
-          ) {
-            return;
-          }
-
-          console.warn('[useLiveRoomPage] mp4 回放首播已有播放信号但无真实进度，补一次 play()', {
-            trigger,
-            playState: playerStore.playState
-          });
-          playerBridge.play().catch((playErr) => {
-            console.warn('[useLiveRoomPage] mp4 回放首播补 play 失败:', playErr);
-          });
-        },
-        800,
-        'UseLiveRoomPage-Mp4ProgressNudge'
-      );
-    }
+    scheduleMp4ProgressNudge(`assist-${trigger}`, 800);
     armDeferredResumePoller(ResumeReason.NetworkUp);
   }
 
@@ -3050,6 +3163,7 @@ export function useLiveRoomPage() {
    * 避免旧信号干扰新的播放恢复判定。
    */
   function resetPlaybackTracking(): void {
+    clearMp4ProgressNudgeTimer();
     signalTracker.reset();
     lastPlaybackInterruptionAt = 0;
     clearPlaybackConfirmTimer();
@@ -3181,6 +3295,10 @@ export function useLiveRoomPage() {
    * - 要求至少 LIVE_STABLE_RECOVERY_MS 的持续时间，确保播放已经稳定下来。
    */
   function isStableNormalPlayback(windowMs = 3000, playbackGuard?: PlaybackGuardResult): boolean {
+    if (!canResumePlaybackBusinessActivities()) {
+      return false;
+    }
+
     // 性能优化：调用方若已在同一轮事件中拿到 playbackGuard，则直接复用，
     // 避免在 timeupdate 热路径里重复执行 getPlaybackDecision()。
     const guard = playbackGuard ?? getPlaybackDecision(PlaybackGuardScene.Session, windowMs);
@@ -3255,6 +3373,10 @@ export function useLiveRoomPage() {
     playbackGuard?: PlaybackGuardResult,
     options?: { restoreWatchSession?: boolean; pageResumeStatus?: CourseStatusEnum; skipStableCheck?: boolean }
   ): Promise<boolean> {
+    if (!canResumePlaybackBusinessActivities(options?.pageResumeStatus)) {
+      return false;
+    }
+
     const guard = playbackGuard ?? getPlaybackDecision(PlaybackGuardScene.Session, 3000);
     const canSkipStableCheck =
       options?.skipStableCheck === true &&
@@ -3835,12 +3957,17 @@ export function useLiveRoomPage() {
             playState: playerStore.playState,
             initialized: playerStore.initialized
           });
-          iosMutedRecovery.markTempMuted();
-          playerBridge.setMute(true).then(() => {
-            return playerBridge.play();
-          }).catch((playErr) => {
-            console.warn('[useLiveRoomPage] mp4 显式 play 失败:', playErr);
-          });
+          const platform = PlatformAdapter.getPlatform();
+          const playPromise = platform.isIOS
+            ? (iosMutedRecovery.markTempMuted(), playerBridge.setMute(true).then(() => playerBridge.play()))
+            : playerBridge.play();
+          playPromise
+            .then(() => {
+              scheduleMp4ProgressNudge('init-paused-play', 900);
+            })
+            .catch((playErr) => {
+              console.warn('[useLiveRoomPage] mp4 显式 play 失败:', playErr);
+            });
         }
 
         // v2.1.10 修复：mp4 首播 buffering 态（回放 seek 后卡住不播放）
@@ -3858,9 +3985,14 @@ export function useLiveRoomPage() {
             playState: playerStore.playState,
             initialized: playerStore.initialized
           });
-          playerBridge.play().catch((playErr) => {
-            console.warn('[useLiveRoomPage] mp4 buffering 态显式 play 失败:', playErr);
-          });
+          playerBridge
+            .play()
+            .then(() => {
+              scheduleMp4ProgressNudge('init-buffering-play', 900);
+            })
+            .catch((playErr) => {
+              console.warn('[useLiveRoomPage] mp4 buffering 态显式 play 失败:', playErr);
+            });
         }
 
         console.warn('[useLiveRoomPage] init 会话仅命中活跃兜底，保留首播轮询资格', {
@@ -4634,6 +4766,27 @@ export function useLiveRoomPage() {
         isStreamCycleMode: liveRoomConfigReactive.isStreamCycleMode,
         playState: playerStore.playState,
       });
+      if (
+        playbackStrategy.value.kind === 'mp-live-replay-mp4' &&
+        playerStore.playState === PlayerStatus.PAUSED &&
+        !hasErrorOverlayShown.value &&
+        isNetworkAvailable.value &&
+        (hasConfirmedPlaybackOnce.value || hasRecentVideoProgress(1000))
+      ) {
+        const now = Date.now();
+        if (now - lastMp4CycleEndedResumeAt >= 1000) {
+          lastMp4CycleEndedResumeAt = now;
+          console.warn('[useLiveRoomPage] mp4 循环回放 ended 后处于 paused，补一次 play()', {
+            playState: playerStore.playState,
+            hasConfirmedPlaybackOnce: hasConfirmedPlaybackOnce.value,
+            lastVideoProgressAge: getSignalAge(lastVideoProgressAt.value),
+            videoProgressStreak: videoProgressStreak.value
+          });
+          playerBridge.play().catch((error) => {
+            console.warn('[useLiveRoomPage] mp4 循环回放 ended 后补 play 失败:', error);
+          });
+        }
+      }
       return;
     }
 

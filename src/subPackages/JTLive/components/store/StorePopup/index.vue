@@ -53,22 +53,23 @@
       </view>
       <view class="container-content">
         <view class="page-switcher">
-          <GoodsList
-            v-if="curPage === StorePageEnum.GOODSLIST"
-            ref="goodsListRef"
-            :course-tpl-id="pageContext.liveCourseDetailReactive.courseTplId"
-            :course-id="pageContext.liveCourseDetailReactive.id"
-            :course-title="pageContext.liveCourseDetailReactive.title"
-            :page-params="pageParamsMap[curPage]"
-            :play-type="pageContext.liveCourseDetailReactive.playType"
-            :video-play-time="videoPlayTime"
-            @changeTitle="changeTitle"
-            @changeParams="changeParams"
-            @closePopup="handleClose"
-            @jumpBack="handleBack"
-            @pushRouteStock="pushRouteStock"
-            @update:curPage="handlePageChange"
-          ></GoodsList>
+          <view v-show="curPage === StorePageEnum.GOODSLIST" class="goods-list-page">
+            <GoodsList
+              ref="goodsListRef"
+              :course-tpl-id="pageContext.liveCourseDetailReactive.courseTplId"
+              :course-id="pageContext.liveCourseDetailReactive.id"
+              :course-title="pageContext.liveCourseDetailReactive.title"
+              :page-params="pageParamsMap[StorePageEnum.GOODSLIST]"
+              :play-type="pageContext.liveCourseDetailReactive.playType"
+              :video-play-time="videoPlayTime"
+              @changeTitle="changeTitle"
+              @changeParams="changeParams"
+              @closePopup="handleClose"
+              @jumpBack="handleBack"
+              @pushRouteStock="pushRouteStock"
+              @update:curPage="handlePageChange"
+            ></GoodsList>
+          </view>
           <GoodsDetail
             v-if="curPage === StorePageEnum.GOODSDETAIL"
             ref="goodsDetailRef"
@@ -302,6 +303,10 @@ async function handleBack() {
     curPage.value = previousPage
   }
 
+  if (previousPage === StorePageEnum.GOODSLIST) {
+    return
+  }
+
   await reload()
 }
 
@@ -432,6 +437,10 @@ defineExpose({
 
     .page-switcher {
       height: 100%;
+
+      .goods-list-page {
+        height: 100%;
+      }
     }
   }
 }
