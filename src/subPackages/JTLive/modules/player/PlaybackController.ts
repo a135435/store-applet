@@ -26,6 +26,7 @@ import {
   MAX_AUTO_RETRY,
   STALL_CONFIRM_MS,
   FLV_LOADING_CONFIRM_MS,
+  MP4_TIMEUPDATE_STREAK_WINDOW_MS,
 } from './playerConstants'
 import { PlaybackStrategyKindValues } from './strategies/types'
 import { globalTimerRegistry, TimerNamespace, type TimerId } from '../../core/utils/timers/registry'
@@ -107,7 +108,7 @@ export class PlaybackController {
     // mp4 timeupdate 连续信号判定
     if (signal === 'timeupdate') {
       const now = Date.now()
-      this.timeupdateStreak = now - this.lastTimeupdateAt <= 1500
+      this.timeupdateStreak = now - this.lastTimeupdateAt <= MP4_TIMEUPDATE_STREAK_WINDOW_MS
         ? this.timeupdateStreak + 1
         : 1
       this.lastTimeupdateAt = now

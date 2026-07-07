@@ -771,6 +771,7 @@ export function useLiveRoomPage() {
   function resetAllRecoveryState(): void {
     clearDelayedHealthyResumeTimer();
     clearDeferredResumePoller();
+    clearMp4ProgressNudgeTimer();
     playbackController.reset();
   }
 
@@ -849,6 +850,7 @@ export function useLiveRoomPage() {
   let playbackSessionPoller: ReturnType<typeof globalTimerRegistry.setInterval> | null = null;
   let delayedHealthyResumeTimer: ReturnType<typeof globalTimerRegistry.setTimeout> | null = null;
   let deferredResumePoller: ReturnType<typeof globalTimerRegistry.setInterval> | null = null;
+  let mp4ProgressNudgeTimer: ReturnType<typeof globalTimerRegistry.setTimeout> | null = null;
   let trackingConsistencyRepairTimer: ReturnType<typeof globalTimerRegistry.setTimeout> | null = null;
   // 当前已入队的一致性自愈原因。
   // 作用：
@@ -1169,6 +1171,15 @@ export function useLiveRoomPage() {
 
     globalTimerRegistry.clearInterval(deferredResumePoller);
     deferredResumePoller = null;
+  }
+
+  function clearMp4ProgressNudgeTimer(): void {
+    if (!mp4ProgressNudgeTimer) {
+      return;
+    }
+
+    globalTimerRegistry.clearTimeout(mp4ProgressNudgeTimer);
+    mp4ProgressNudgeTimer = null;
   }
 
   /**
@@ -2963,6 +2974,36 @@ export function useLiveRoomPage() {
       isActive: playbackGuard.isActive,
       videoProgressStreak: videoProgressStreak.value
     });
+    if (!mp4ProgressNudgeTimer && videoProgressStreak.value <= 0 && !hasConfirmedPlaybackOnce.value) {
+      mp4ProgressNudgeTimer = globalTimerRegistry.setTimeout(
+        TimerNamespace.PLAYER,
+        () => {
+          mp4ProgressNudgeTimer = null;
+
+          if (
+            scopeDisposed ||
+            playbackStrategy.value.kind !== 'mp-live-replay-mp4' ||
+            hasConfirmedPlaybackOnce.value ||
+            videoProgressStreak.value > 0 ||
+            hasErrorOverlayShown.value ||
+            hasBlockingBusinessInterruptionSource() ||
+            !isNetworkAvailable.value
+          ) {
+            return;
+          }
+
+          console.warn('[useLiveRoomPage] mp4 回放首播已有播放信号但无真实进度，补一次 play()', {
+            trigger,
+            playState: playerStore.playState
+          });
+          playerBridge.play().catch((playErr) => {
+            console.warn('[useLiveRoomPage] mp4 回放首播补 play 失败:', playErr);
+          });
+        },
+        800,
+        'UseLiveRoomPage-Mp4ProgressNudge'
+      );
+    }
     armDeferredResumePoller(ResumeReason.NetworkUp);
   }
 
@@ -2981,6 +3022,7 @@ export function useLiveRoomPage() {
       globalTimerRegistry.clearInterval(playbackSessionPoller);
       playbackSessionPoller = null;
     }
+    clearMp4ProgressNudgeTimer();
   }
 
   /**
@@ -4703,13 +4745,14 @@ export function useLiveRoomPage() {
 
     if (playbackStrategy.value.usesTimeupdateAsPrimaryEvidence) {
       if (hasVideoProgress) {
+        clearMp4ProgressNudgeTimer();
         videoProgressStreak.value += 1;
         lastVideoProgressAt.value = Date.now();
       }
       lastVideoCurrentTime.value = currentTime;
     }
 
-    if (!isM3u8Live) {
+    if (!isM3u8Live && !hasVideoProgress) {
       onPlaybackSignal('timeupdate');
     }
     // m3u8 直播跳过 currentTime 停滞检测：直播 currentTime 不可靠，已有 2007/-2301 信号覆盖
@@ -4729,11 +4772,17 @@ export function useLiveRoomPage() {
       // hasConfirmedPlaybackOnce 仍可能是 false。
       // 这里要求出现连续真实进度（streak>=2）后再补做 confirmed，
       // 让 watch gate、观看时长与奖励恢复都能重新通过统一门禁。
+      if (!isM3u8Live) {
+        onPlaybackSignal('timeupdate');
+      }
+
       if (
         !isM3u8Live &&
         !hasConfirmedPlaybackOnce.value &&
         !hasErrorOverlayShown.value &&
-        playerStore.playState === PlayerStatus.PLAYING &&
+        (playerStore.playState === PlayerStatus.PLAYING ||
+          playerStore.playState === PlayerStatus.BUFFERING ||
+          playerStore.playState === PlayerStatus.PAUSED) &&
         videoProgressStreak.value >= 2
       ) {
         console.warn('[useLiveRoomPage] mp4 回放已出现连续真实进度，补做首播确认', {
@@ -5703,6 +5752,7 @@ export function useLiveRoomPage() {
     clearBufferingLoadingTimer();
     clearDelayedHealthyResumeTimer();
     clearDeferredResumePoller();
+    clearMp4ProgressNudgeTimer();
     clearTrackingConsistencyRepairTimer();
     clearStrategySwitchRetryTimer();
     clearPlaybackConfirmTimer();
