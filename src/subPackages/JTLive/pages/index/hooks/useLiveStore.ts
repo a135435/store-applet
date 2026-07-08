@@ -1307,6 +1307,9 @@ const mergeGoodsPayloadInfo = ref<RecommendGoodsPayload | null>(null)
     storePopupDetailGoods.value = normalizedGoods
     // 再打开弹窗（避免先关闭再打开导致卡片闪烁）
     showStorePopup.value = true
+    // 详情卡片入口不会经过 openStorePopup，需要补齐列表数据源。
+    // 否则用户从详情/下单返回商品列表时，GoodsList 只能同步到空的房间商品列表。
+    void loadGoodsList(true)
   }
 
   /** 商品点击事件处理入口 */

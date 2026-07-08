@@ -4,7 +4,7 @@
  * @date 2026-05-24
  *
  * mp4 回放特点：
- * - timeupdate 连续 3 次为恢复信号
+ * - timeupdate 连续信号为恢复信号
  * - waiting 直接进入 buffering，等 timeupdate 恢复
  * - 重试：play()（静态源不需要 probe）
  */

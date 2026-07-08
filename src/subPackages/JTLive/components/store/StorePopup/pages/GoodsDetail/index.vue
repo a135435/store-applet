@@ -326,7 +326,7 @@ const changeSku = (item: any) => {
 
 /**
  * 用房间当前可见商品列表回写详情商品的上下架状态。
- * 商品已经离开房间可见列表时，详情页同步改为下架，并关闭相关购买弹层。
+ * 列表不存在当前商品时不推断为下架，避免讲解商品在列表为空时被误拦截。
  */
 function syncRoomGoodsPublishState() {
     const currentId = String(detailId.value || '')
@@ -339,20 +339,18 @@ function syncRoomGoodsPublishState() {
     })
 
     if (!matchedRoomGoods) {
-        if (tempGoodsInfo.value.isPublish !== 0) {
-            tempGoodsInfo.value = {
-                ...tempGoodsInfo.value,
-                // isPublish: 0, 不需要使用商品列表 的 来判断下架
-            }
-        }
-        showSku.value = false
-        showIntegralModal.value = false
         return
     }
 
+    const nextIsPublish = matchedRoomGoods.isPublish ?? tempGoodsInfo.value.isPublish
     tempGoodsInfo.value = {
         ...tempGoodsInfo.value,
-        isPublish: matchedRoomGoods.isPublish ?? tempGoodsInfo.value.isPublish,
+        isPublish: nextIsPublish,
+    }
+
+    if (Number(nextIsPublish ?? 1) === 0) {
+        showSku.value = false
+        showIntegralModal.value = false
     }
 }
 

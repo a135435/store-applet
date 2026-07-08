@@ -78,7 +78,7 @@ export const DEFAULT_MAX_RETRY_COUNT = 3
 // ============================================
 
 /** mp4 timeupdate 连续信号恢复要求 */
-export const MP4_TIMEUPDATE_RECOVERY_STREAK = 3
+export const MP4_TIMEUPDATE_RECOVERY_STREAK = 2
 
 /** mp4 timeupdate 连续信号窗口 */
 export const MP4_TIMEUPDATE_STREAK_WINDOW_MS = 1500
