@@ -147,7 +147,7 @@
                         </BannerContainer>
                         <BannerContainer title="详情" :is-show-line="false" v-if="tempGoodsInfo.desc">
                             <view class="info-rich">
-                                <mp-html :content="tempGoodsInfo.desc" class="ql-editor" />
+                                <mp-html :content="descReady ? tempGoodsInfo.desc : ''" class="ql-editor" />
                             </view>
                         </BannerContainer>
                     </view>
@@ -163,10 +163,10 @@
     <!-- 物流 -->
     <ExpressTipModal v-model:show="showExpressTip" />
     <!-- 商品规格 -->
-    <GoodsSkuModal v-model:show="showSku" v-model:sku-id="curSku" :isWatchGoods="false" :is-show-init-cart-count="true"
+    <GoodsSkuModal v-if="skuModalRender" v-model:show="showSku" v-model:sku-id="curSku" :isWatchGoods="false" :is-show-init-cart-count="true"
         :state="tempGoodsInfo" @refresh="handleRefresh" />
     <!-- 积分商品规格 -->
-    <IntegralModal v-model:show="showIntegralModal" v-model:sku-id="curSku" :state='tempGoodsInfo'
+    <IntegralModal v-if="integralModalRender" v-model:show="showIntegralModal" v-model:sku-id="curSku" :state='tempGoodsInfo'
         @refresh="handleRefresh">
     </IntegralModal>
     <!-- 图片视频预览 -->
@@ -176,8 +176,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, watch, type StyleValue } from "vue"
+import { ref, computed, onMounted, watch, nextTick, type StyleValue } from "vue"
 import { isNullOrUnDef, isObject, isString } from "@/utils/isUtils";
+import { useLazyMount } from "@/subPackages/JTLive/hooks/useLazyMount";
 import GoodsSkuModal from "../../components/GoodsSkuModal/index.vue"
 import IntegralModal from "../../components/IntegralModal/index.vue"
 import GoodsTitle from "@/components/GoodsTitle.vue"
@@ -222,6 +223,24 @@ const { handleSave, curSku, curGoodsInfo, discountPrice, isExistActivePrice, sku
 const { tagList, expressTagList, showExpressTip } = useCureInfo(tempGoodsInfo, curGoodsInfo)
 const { handleIntegralSaveOnly, handleSaveOnly } = useSkuBuy(skuInfo)
 const { showPreview, handleSwiperChange, handlePreview, playVideo, goodsVideoRef, previewList, curSwiperStatus, videoPlayStatus, closePreview } = usePreview(productImgDTOList)
+// SKU/积分弹窗懒挂载：首次 show 后常驻，避免详情页首帧创建重组件
+const skuModalRender = useLazyMount(showSku)
+const integralModalRender = useLazyMount(showIntegralModal)
+// mp-html 富文本延后一帧渲染：让首屏轮播/价格/标题先渲染，避免大段富文本集中引发 setData 卡顿
+const descReady = ref(false)
+watch(
+    () => tempGoodsInfo.value.desc,
+    (desc) => {
+        if (desc) {
+            descReady.value = false
+            nextTick(() => {
+                descReady.value = true
+            })
+        } else {
+            descReady.value = false
+        }
+    },
+)
 // 直播页上下文里的商品列表是"当前房间真实可买商品"的唯一来源。
 const roomGoodsList = computed<any[]>(() => pageContext.goodsList.value || [])
 // 统一控制详情页购买入口的禁用态：仅根据商品上下架状态判断。

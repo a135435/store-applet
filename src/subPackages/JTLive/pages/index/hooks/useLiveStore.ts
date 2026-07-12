@@ -36,6 +36,9 @@ import { useEventBus } from '@/subPackages/JTLive/core/event/bus'
 import { ProductEvents } from '@/subPackages/JTLive/core/event/types'
 import type { LiveGoodsItem, ProductAutoConfig, RecommendGoodsPayload, ShelfDownTip } from '@/subPackages/JTLive/services/api/product'
 import { queryLiveGoodsList, resolveLiveGoodsIntegralType } from '@/subPackages/JTLive/services/api/product'
+import { goodsDetail, goodsIntergralDetail } from '@/services/api/S/product'
+import { convertIntegralType } from '@/utils/S/storeUtils'
+import { GoodsExistIntegralEnum } from '@/enum/goodsTypeEnum'
 import type { JTLiveCourseDetail, JTLiveSystemVar } from '@/subPackages/JTLive/types/room'
 import { CourseStatusEnum, canRequestBusinessData, isBusinessDataAllowed } from '@/subPackages/JTLive/types/course'
 import { globalTimerRegistry, TimerNamespace, type TimerId } from '@/subPackages/JTLive/core/utils/timers/registry'
@@ -221,6 +224,9 @@ export function useLiveStore(
   const miniCartEnabled = ref(liveCourseDetailReactive.productSwitch === 1)
   const hasReplayGoods = ref(false)
   const storePopupDetailGoods = ref<LiveGoodsItem | null>(null)
+  // 预取的商品详情缓存：openGoodsDetail 阶段 fire-and-forget 预请求，详情页 useGoodsInfo 命中后直接渲染。
+  // 结构：{ id: productId, promise: 详情请求 }，仅当 id 与当前 detailId 匹配时复用。
+  const storePopupDetailGoodsInfo = ref<{ id: string; promise: Promise<any> } | null>(null)
   const recommendGoods = ref<LiveGoodsItem | null>(null)
   const goodsPushItem = ref<LiveGoodsItem | null>(null)
   const goodsPushMode = ref<GoodsPushMode>('up')
@@ -1238,6 +1244,7 @@ const mergeGoodsPayloadInfo = ref<RecommendGoodsPayload | null>(null)
   function closeStorePopup() {
     showStorePopup.value = false
     storePopupDetailGoods.value = null
+    clearStorePopupDetailGoodsInfo()
   }
 
   /** 设置商店弹窗可见性 */
@@ -1273,6 +1280,30 @@ const mergeGoodsPayloadInfo = ref<RecommendGoodsPayload | null>(null)
     storePopupDetailGoods.value = null
   }
 
+  /** 清空预取的商品详情缓存，避免跨商品/跨会话脏数据复用 */
+  function clearStorePopupDetailGoodsInfo() {
+    storePopupDetailGoodsInfo.value = null
+  }
+
+  /**
+   * 预取商品详情并以 Promise 写入缓存：立即发起请求并存 Promise（不 await），
+   * 详情页 useGoodsInfo 复用同一 Promise，避免“预取未完成又发新请求”的重复请求。
+   * 与详情页使用同一接口（goodsDetail / goodsIntergralDetail），失败时解析为 null，
+   * 消费方会清缓存并兜底走正常请求，同时避免未消费 Promise 产生未处理 rejection。
+   */
+  function prefetchGoodsDetail(goods: LiveGoodsItem, productId: string) {
+    const isIntegral = convertIntegralType(resolveLiveGoodsIntegralType(goods)) === GoodsExistIntegralEnum.Exist
+    const api = isIntegral ? goodsIntergralDetail : goodsDetail
+    const promise = api(productId).catch((e) => {
+      console.warn('[useLiveStore] 商品详情预取失败:', e)
+      return null
+    })
+    // 仅当待查看商品仍是同一个时写入，避免快速切换产生脏缓存
+    if (resolveGoodsId(storePopupDetailGoods.value) === productId) {
+      storePopupDetailGoodsInfo.value = { id: productId, promise }
+    }
+  }
+
   /** 打开商品详情页：关闭推送弹窗 → 设置详情数据 → 打开商店弹窗 */
   async function openGoodsDetail(item: LiveGoodsItem) {
     const normalizedGoods = normalizeLiveGoodsItem(item)
@@ -1305,6 +1336,9 @@ const mergeGoodsPayloadInfo = ref<RecommendGoodsPayload | null>(null)
     closeGoodsPushPopup()
     // 先设置商品详情数据，确保弹窗打开时直接跳转到 GoodsDetail 页面
     storePopupDetailGoods.value = normalizedGoods
+    // 预取商品详情（fire-and-forget）：与详情页 useGoodsInfo 同接口，命中后跳过 loading 直接渲染。
+    clearStorePopupDetailGoodsInfo()
+    void prefetchGoodsDetail(normalizedGoods, productId)
     // 再打开弹窗（避免先关闭再打开导致卡片闪烁）
     showStorePopup.value = true
     // 详情卡片入口不会经过 openStorePopup，需要补齐列表数据源。
@@ -1344,6 +1378,7 @@ const mergeGoodsPayloadInfo = ref<RecommendGoodsPayload | null>(null)
     hasReplayGoods.value = false
     showStorePopup.value = false
     storePopupDetailGoods.value = null
+    clearStorePopupDetailGoodsInfo()
     miniCartEnabled.value = liveCourseDetailReactive.productSwitch === 1
     recommendGoods.value = null
     goodsPushItem.value = null
@@ -1596,6 +1631,8 @@ const mergeGoodsPayloadInfo = ref<RecommendGoodsPayload | null>(null)
     miniCartEnabled,
     showStorePopup,
     storePopupDetailGoods,
+    storePopupDetailGoodsInfo,
+    clearStorePopupDetailGoodsInfo,
     isStoreLoading,
     storeErrorMessage,
     goodsList,

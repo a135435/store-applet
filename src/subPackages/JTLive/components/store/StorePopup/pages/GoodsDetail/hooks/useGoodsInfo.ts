@@ -10,10 +10,18 @@
 
 import { ref, watch, computed, type StyleValue } from "vue";
 import { goodsDetail,goodsIntergralDetail } from "@/services/api/S/product";
+import { useLiveRoomPageContext } from "@/subPackages/JTLive/pages/index/hooks/useLiveRoomPageContext";
 import { saleComputedSum, genSaleCount } from "@/utils/S/storeUtils";
 import { isNullOrUnDef } from "@/utils/isUtils";
 import { GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
 export default function () {
+  // 直播间上下文（用于命中 openGoodsDetail 阶段的详情预取缓存）；非直播上下文下为 null。
+  let pageContext: any = null
+  try {
+    pageContext = useLiveRoomPageContext()
+  } catch {
+    pageContext = null
+  }
   const detailId = ref<string>(null);
   //商品数据
   const tempGoodsInfo = ref<any>({});
@@ -71,6 +79,23 @@ export default function () {
   });
   const getDetail = async (callback?: () => void) => {
     try {
+      // 优先复用 openGoodsDetail 阶段的预取 Promise（同一 productId），避免重复请求。
+      // 预取失败则清缓存并兜底走正常请求。
+      const cached = pageContext?.storePopupDetailGoodsInfo?.value
+      if (cached && String(cached.id) === String(detailId.value)) {
+        isLoading.value = true
+        try {
+          const res = await cached.promise
+          pageContext?.clearStorePopupDetailGoodsInfo?.()
+          if (res) {
+            tempGoodsInfo.value = res
+            callback && callback()
+            return
+          }
+        } catch {
+          pageContext?.clearStorePopupDetailGoodsInfo?.()
+        }
+      }
       isLoading.value = true;
       const api = existIntegral.value === GoodsExistIntegralEnum.Exist ? goodsIntergralDetail : goodsDetail;
       const res = await api(detailId.value);

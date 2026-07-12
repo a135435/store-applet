@@ -57,9 +57,9 @@
             <LoadLoading :show="isLoading" :status="loadStatus" />
         </scroll-view>
     </view>
-    <GoodsSkuModal v-model:show="showSku" product-id-field="productId" :is-show-init-cart-count="true"
+    <GoodsSkuModal v-if="skuModalRender" v-model:show="showSku" product-id-field="productId" :is-show-init-cart-count="true"
         :safeBottom='true' :state="skuState" @refresh="handleRefresh" />
-    <IntegralModal v-model:show="showIntegralModal" :state="skuState" @refresh="handleRefresh" :safeBottom='true' />
+    <IntegralModal v-if="integralModalRender" v-model:show="showIntegralModal" :state="skuState" @refresh="handleRefresh" :safeBottom='true' />
 </template>
 
 <script setup lang="ts">
@@ -76,6 +76,7 @@ import { GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
 import { convertIntegralType } from "@/utils/S/storeUtils";
 import type { PageNums } from "../../types";
 import { useLiveRoomPageContext } from "@/subPackages/JTLive/pages/index/hooks/useLiveRoomPageContext";
+import { useLazyMount } from "@/subPackages/JTLive/hooks/useLazyMount";
 const props = withDefaults(defineProps<{
     pageParams: any,
     curPage: number,
@@ -126,6 +127,9 @@ const {
 })
 /** SKU 弹窗显示状态 */
 const showSku = ref<boolean>(false)
+/** SKU/积分弹窗懒挂载：首次 show 后常驻，避免列表页首帧创建重组件 */
+const skuModalRender = useLazyMount(showSku)
+const integralModalRender = useLazyMount(showIntegralModal)
 /** SKU 弹窗状态数据 */
 const skuState = ref<any>({})
 /** SKU 确认后跳转确认订单页 */

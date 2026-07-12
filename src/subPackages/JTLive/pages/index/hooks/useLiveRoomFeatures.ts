@@ -439,6 +439,8 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     miniCartEnabled: liveStore.miniCartEnabled,
     showStorePopup: liveStore.showStorePopup,
     storePopupDetailGoods: liveStore.storePopupDetailGoods,
+    storePopupDetailGoodsInfo: liveStore.storePopupDetailGoodsInfo,
+    clearStorePopupDetailGoodsInfo: liveStore.clearStorePopupDetailGoodsInfo,
     goodsList: liveStore.goodsList,
     isStoreLoading: liveStore.isStoreLoading,
     storeErrorMessage: liveStore.storeErrorMessage,

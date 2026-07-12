@@ -53,7 +53,7 @@
       </view>
       <view class="container-content">
         <view class="page-switcher">
-          <view v-show="curPage === StorePageEnum.GOODSLIST" class="goods-list-page">
+          <view v-if="shouldRenderGoodsList" class="goods-list-page">
             <GoodsList
               ref="goodsListRef"
               :course-tpl-id="pageContext.liveCourseDetailReactive.courseTplId"
@@ -163,6 +163,23 @@ const initialStorePage = pageContext.storePopupDetailGoods.value
   ? StorePageEnum.GOODSDETAIL
   : StorePageEnum.GOODSLIST
 const curPage = ref<StorePageNumber>(initialStorePage)
+// GoodsList 懒挂载：仅当“弹窗可见且当前为列表页”或“本次打开周期内曾进入过列表”时才渲染。
+// 详情入口（storePopupDetailGoods 命中）首帧 curPage=GOODSDETAIL 且 hasVisitedList=false，
+// GoodsList 及其内部 GoodsSkuModal/IntegralModal 均不创建，消除聚合弹窗直跳详情的主因卡顿。
+// 进入列表后 hasVisitedList 置 true，列表→详情→返回时 GoodsList 常驻，保留搜索/分类/滚动状态。
+const hasVisitedList = ref(false)
+const shouldRenderGoodsList = computed(
+  () => (popupShow.value && curPage.value === StorePageEnum.GOODSLIST) || hasVisitedList.value,
+)
+watch(
+  [() => popupShow.value, () => curPage.value],
+  ([visible, page]) => {
+    if (visible && page === StorePageEnum.GOODSLIST) {
+      hasVisitedList.value = true
+    }
+  },
+  { immediate: true },
+)
 const maxStock = 10
 const initParams: Record<StorePageNumber, any> = {
   [StorePageEnum.GOODSLIST]: null,
@@ -238,6 +255,7 @@ async function reload() {
 
 function resetPageState() {
   curPage.value = StorePageEnum.GOODSLIST
+  hasVisitedList.value = false
   routeHistoryStocks.value = []
   pageParamsMap.value = { ...initParams }
   pageInfoMap.value = createPageInfoMap()
