@@ -1,6 +1,6 @@
 {
   "name": "jw-store-mp",
-  "version": "1.4.5.37",
+  "version": "1.4.5.38",
   "engines": {
     "node": ">=20",
     "pnpm": ">=9"
@@ -56,6 +56,7 @@
     "build:mp-weixin": "cross-env NODE_ENV=production node ./scripts/build.wx.js",
     "build:mp-weixin:meixuan25200": "cross-env NODE_ENV=production node ./scripts/build.wx.js --mode meixuan25200",
     "build:mp-weixin:meixuan26057": "cross-env NODE_ENV=production node ./scripts/build.wx.js --mode meixuan26057",
+    "build:mp-weixin:meixuan25178": "cross-env NODE_ENV=production node ./scripts/build.wx.js --mode meixuan25178",
     "build:mp-weixin:meixuan26058": "cross-env NODE_ENV=production node ./scripts/build.wx.js --mode meixuan26058",
     "build:mp-weixin:test": "cross-env NODE_ENV=production node ./scripts/build.wx.js --mode test",
     "build:mp-weixin:uat": "cross-env NODE_ENV=production node ./scripts/build.wx.js --mode uat",

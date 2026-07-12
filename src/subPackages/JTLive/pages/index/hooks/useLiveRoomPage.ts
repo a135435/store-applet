@@ -4943,9 +4943,14 @@ export function useLiveRoomPage() {
           videoProgressStreak: videoProgressStreak.value
         });
         markPlaybackConfirmed();
+        lastRecoverTrackingFailureAt = 0;
         // ✅ 补做首播确认后，显式触发一次奖励恢复。
         // 场景：首播异常期间奖励被暂停，此时 isTracking 虽已为 true，但奖励仍处于暂停态。
         void features.resumeRewardActivities({ reason: 'playback-confirmed' });
+        void resumePlaybackRelatedActivities(
+          'timeupdate-progress-confirmed',
+          getPlaybackDecision(PlaybackGuardScene.Session, 3000)
+        );
       }
 
       void recoverTrackingFromVideoProgress();
