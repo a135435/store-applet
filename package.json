@@ -58,6 +58,7 @@
     "build:mp-weixin:meixuan26057": "cross-env NODE_ENV=production node ./scripts/build.wx.js --mode meixuan26057",
     "build:mp-weixin:meixuan25178": "cross-env NODE_ENV=production node ./scripts/build.wx.js --mode meixuan25178",
     "build:mp-weixin:meixuan26058": "cross-env NODE_ENV=production node ./scripts/build.wx.js --mode meixuan26058",
+    "build:mp-weixin:huanqiuhaowu26091": "cross-env NODE_ENV=production node ./scripts/build.wx.js --mode huanqiuhaowu26091",
     "build:mp-weixin:test": "cross-env NODE_ENV=production node ./scripts/build.wx.js --mode test",
     "build:mp-weixin:uat": "cross-env NODE_ENV=production node ./scripts/build.wx.js --mode uat",
     "build:quickapp-webview": "uni build -p quickapp-webview",
