@@ -53,7 +53,11 @@
       </view>
       <view class="container-content">
         <view class="page-switcher">
-          <view v-if="shouldRenderGoodsList" class="goods-list-page">
+          <view
+            v-if="shouldRenderGoodsList"
+            v-show="curPage === StorePageEnum.GOODSLIST"
+            class="goods-list-page"
+          >
             <GoodsList
               ref="goodsListRef"
               :course-tpl-id="pageContext.liveCourseDetailReactive.courseTplId"
@@ -202,6 +206,7 @@ const routeHistoryStocks = ref<StorePageNumber[]>([])
 const pageParamsMap = ref<Record<StorePageNumber, any>>({ ...initParams })
 const pageInfoMap = ref(createPageInfoMap())
 const pendingGoodsListReload = ref(false)
+const lastPopupVisible = ref(false)
 const pageInfo = computed<PageInfo>(() => pageInfoMap.value[pageIndexMap[curPage.value]])
 
 function createPageInfoMap(): Record<PageType, PageInfo> {
@@ -255,7 +260,7 @@ async function reload() {
 
 function resetPageState() {
   curPage.value = StorePageEnum.GOODSLIST
-  hasVisitedList.value = false
+  hasVisitedList.value = popupShow.value
   routeHistoryStocks.value = []
   pageParamsMap.value = { ...initParams }
   pageInfoMap.value = createPageInfoMap()
@@ -369,32 +374,39 @@ function jumpOrder() {
   pageContext.openOrderPage()
 }
 
+function consumePendingDetailGoods(goods: LiveGoodsItem) {
+  const pageParams = buildDetailPageParams(goods)
+  if (pageParams) {
+    curPage.value = StorePageEnum.GOODSDETAIL
+    pageParamsMap.value = { ...initParams }
+    pageParamsMap.value[StorePageEnum.GOODSDETAIL] = pageParams
+    routeHistoryStocks.value = []
+  }
+
+  pageContext.clearStorePopupDetailGoods()
+}
+
 watch(
-  () => popupShow.value,
-  async (visible) => {
+  [() => popupShow.value, () => pageContext.storePopupDetailGoods.value],
+  async ([visible, pendingGoods]) => {
+    const wasVisible = lastPopupVisible.value
+    lastPopupVisible.value = visible
+
     if (!visible) {
       return
     }
 
     // 如果有商品详情数据，直接跳转到 GoodsDetail 页面
     // 避免先显示 GoodsList 再跳转导致的闪烁
-    const pendingGoods = pageContext.storePopupDetailGoods.value
     if (pendingGoods) {
-      const pageParams = buildDetailPageParams(pendingGoods)
-      if (pageParams) {
-        curPage.value = StorePageEnum.GOODSDETAIL
-        pageParamsMap.value = { ...initParams }
-        pageParamsMap.value[StorePageEnum.GOODSDETAIL] = pageParams
-        routeHistoryStocks.value = []
-      }
-      // 延迟清空，确保本 watcher 中不再依赖该值
-      await nextTick()
-      pageContext.clearStorePopupDetailGoods()
+      consumePendingDetailGoods(pendingGoods)
       return
     }
 
-    resetPageState()
-    await reload()
+    if (!wasVisible) {
+      resetPageState()
+      await reload()
+    }
   },
   { immediate: true },
 )
