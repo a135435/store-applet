@@ -63,7 +63,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref, onMounted } from "vue";
 import LoadLoading from "@/components/LoadLoading/index.vue";
 import GoodsSkuModal from "../../components/GoodsSkuModal/index.vue";
 import IntegralModal from "../../components/IntegralModal/index.vue";
@@ -217,9 +217,13 @@ const reloadFn = async () => {
 defineExpose({
     reloadFn
 })
-// 列表数据加载统一由父组件 StorePopup 的 reload 机制触发（经 goodsListRef.reloadFn 调用）。
-// 本组件改为 v-if 按需挂载后，每次进入列表页都会重新 mount，若仍在 onMounted 内主动加载，
-// 会与父组件 reload 重复请求列表数据，故移除自治加载，依赖父组件统一编排。
+// 列表数据加载统一在 onMounted 触发：本组件以 v-if 按需挂载，每次进入列表页都会重新 mount，
+// 在此自主同步房间商品列表。原先改为依赖父组件 goodsListRef.reloadFn 触发，但 Skyline 下
+// v-if 异步挂载导致 ref 时序不可靠，返回列表时易出现列表空白、搜索失效，故改回组件自治加载。
+onMounted(() => {
+    modal.value.courseTplId = props.courseTplId
+    reloadGoodsData()
+})
 </script>
 
 <style lang="scss" scoped>
