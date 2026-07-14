@@ -140,58 +140,7 @@
             </van-col>
           </van-row>
         </view>
-        <view class="details-message">
-          <van-row gutter="">
-            <van-col span="8">
-              <view class="details-title" style="margin-bottom: 20rpx">商品信息</view>
-            </van-col>
-          </van-row>
-          <template v-if="OrderData.orderItemDTOList[0].medicineType != PrescriptionDrugType.ChineseMedicine" >
-            <van-row v-for="(item,index) in OrderData.orderItemDTOList" :key="index">
-            <van-col span="5">
-              <van-image radius="16rpx" width="112rpx" fit="contain" height="112rpx" :src="item.productImgPath" />
-            </van-col>
-            <van-col span="19" >
-              <van-row>
-                <van-col :span="isIntegral=='1'?14:18">
-                  <!--                <text v-show="item.isPres" class="ethicals">处方药</text>-->
-                  <text class="details-top-r no-break">{{ productStr(item) }}</text>
-                </van-col>
-                <van-col :span="isIntegral=='1'?10:6" style="text-align: right;">
-                  <text v-if="isIntegral=='1'" class="details-top-l" style="white-space: nowrap;">{{(item.exchangePoints || 0) + (item.exchangePrice?'积分+￥' + item.exchangePrice / 100:'积分')}}</text>
-                  <text v-else class="details-top-l">￥{{ (item.couponAfterPrice || item.price) / 100 }}</text>
-                </van-col>
-              </van-row>
-              <van-row>
-                <van-col span="18">
-                  <text class="details-desc no-break">{{item.specName}}</text>
-                </van-col>
-                <van-col span="6" style="float: right">
-                  <text class="details-desc">X{{item.count}}</text>
-                </van-col>
-              </van-row>
-            </van-col>
-          </van-row>
-          </template>
-          <view
-            style="margin-bottom: 10rpx;"
-            v-else>
-            <chineseMedicineCard 
-            :medicine-info="{
-              price:OrderData.chineseMedicineUnitPrice || 0,
-              dosage:OrderData.orderItemDTOList[0].count,
-              prescriptionId:OrderData.presId
-            }"
-          />
-          </view>
-          <van-row>
-            <van-col span="24">
-              <view v-if="OrderData.status == OrderStatusEnum.Unpaid" class="details-price" style="float: right">待付款￥{{OrderData.money / 100}}</view>
-              <view v-else-if="OrderData.status == OrderStatusEnum.Cancel" class="details-price" style="float: right">合计￥{{OrderData.money / 100}}</view>
-              <view v-else class="details-price" style="float: right;">实付款￥{{OrderData.money / 100}}</view>
-            </van-col>
-          </van-row>
-        </view>
+        <OrderGoodsList :order="OrderData" :isIntegral="isIntegral" />
         <view class="commodity-message">
           <van-row>
             <view class="commodity-title">支付信息</view>
@@ -459,6 +408,7 @@ import  useConfirmOrder  from "@/subPackages/Order/hooks/useConfirmOrder";
 const { toViewPrescription } = useConfirmOrder()
 import { usePrescriptionOrderSteps } from "@/subPackages/Order/hooks/usePrescriptionOrderSteps";
 import chineseMedicineCard from "../components/ChineseMedicineCard.vue"
+import OrderGoodsList from "../components/OrderGoodsList.vue"
 import { PrescriptionDrugType } from "@/enum/prescriptionsEnum";
 import uselogisticsPlugin from "@/subPackages/Order/hooks/uselogisticsPlugin";
 const { getOrderLogistics } = uselogisticsPlugin()
@@ -1082,49 +1032,6 @@ $top:166rpx;
         font-size: 20rpx;
         color: #333333;
         line-height: 23rpx;
-      }
-    }
-    .details-message{
-      background-color: #FFFFFF;
-      border-radius: 20rpx;
-      padding: 16rpx 24rpx;
-      margin: 20rpx 24rpx;
-      .ethicals{
-        background-color: #1677FF;
-        color: #FFFFFF;
-        font-size: 16rpx;
-        padding: 6rpx 10rpx;
-        border-radius:4rpx
-      }
-      .details-title{
-        font-weight: bold;
-        font-size: 32rpx;
-        color: #333333;
-        line-height: 40rpx;
-      }
-      .details-top-r{
-        font-weight: bold;
-        font-size: 24rpx;
-        color: #333333;
-        line-height: 28rpx;
-      }
-      .details-top-l{
-        font-weight: bold;
-        font-size: 24rpx;
-        color: #333333;
-        line-height: 28rpx;
-      }
-      .details-desc{
-        font-weight: 400;
-        font-size: 24rpx;
-        color: #999999;
-        line-height: 28rpx;
-      }
-      .details-price{
-        font-weight: bold;
-        font-size: 28rpx;
-        color: #333333;
-        line-height: 33rpx;
       }
     }
     .commodity-message{
