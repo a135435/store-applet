@@ -370,10 +370,6 @@ watch(
   },
   { immediate: true },
 )
-
-defineExpose({
-  jumpPage,
-})
 </script>
 
 <style lang="scss" scoped>
