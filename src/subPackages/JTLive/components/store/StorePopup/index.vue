@@ -55,7 +55,6 @@
         <view class="page-switcher">
           <view v-if="shouldRenderGoodsList" class="goods-list-page">
             <GoodsList
-              ref="goodsListRef"
               :course-tpl-id="pageContext.liveCourseDetailReactive.courseTplId"
               :course-id="pageContext.liveCourseDetailReactive.id"
               :course-title="pageContext.liveCourseDetailReactive.title"
@@ -131,9 +130,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { StorePageEnum } from '@/enum/goodsTypeEnum'
-import { isFunction } from '@/utils/isUtils'
 import { convertIntegralType } from '@/utils/S/storeUtils'
 import { useLiveRoomPageContext } from '@/subPackages/JTLive/pages/index/hooks/useLiveRoomPageContext'
 import { resolveLiveGoodsIntegralType, type LiveGoodsItem } from '@/subPackages/JTLive/services/api/product'
@@ -163,22 +161,12 @@ const initialStorePage = pageContext.storePopupDetailGoods.value
   ? StorePageEnum.GOODSDETAIL
   : StorePageEnum.GOODSLIST
 const curPage = ref<StorePageNumber>(initialStorePage)
-// GoodsList 懒挂载：仅当“弹窗可见且当前为列表页”或“本次打开周期内曾进入过列表”时才渲染。
-// 详情入口（storePopupDetailGoods 命中）首帧 curPage=GOODSDETAIL 且 hasVisitedList=false，
+// GoodsList 懒挂载：仅当“弹窗可见且当前为列表页”时渲染。
+// 详情入口（storePopupDetailGoods 命中）首帧 curPage=GOODSDETAIL，
 // GoodsList 及其内部 GoodsSkuModal/IntegralModal 均不创建，消除聚合弹窗直跳详情的主因卡顿。
-// 进入列表后 hasVisitedList 置 true，列表→详情→返回时 GoodsList 常驻，保留搜索/分类/滚动状态。
-const hasVisitedList = ref(false)
+// 列表→详情→返回时重新挂载列表，规避部分 iOS 真机在 van-popup 内恢复隐藏 scroll-view 后空白的问题。
 const shouldRenderGoodsList = computed(
-  () => (popupShow.value && curPage.value === StorePageEnum.GOODSLIST) || hasVisitedList.value,
-)
-watch(
-  [() => popupShow.value, () => curPage.value],
-  ([visible, page]) => {
-    if (visible && page === StorePageEnum.GOODSLIST) {
-      hasVisitedList.value = true
-    }
-  },
-  { immediate: true },
+  () => popupShow.value && curPage.value === StorePageEnum.GOODSLIST,
 )
 const maxStock = 10
 const initParams: Record<StorePageNumber, any> = {
@@ -195,13 +183,12 @@ const pageIndexMap: Record<StorePageNumber, PageType> = {
   [StorePageEnum.ADDRESSLIST]: 'AddressList',
   [StorePageEnum.EDITADDRESS]: 'EditAddress',
 }
-const goodsListRef = ref<any>(null)
 const goodsDetailRef = ref<any>(null)
 const confirmOrderRef = ref<any>(null)
 const routeHistoryStocks = ref<StorePageNumber[]>([])
 const pageParamsMap = ref<Record<StorePageNumber, any>>({ ...initParams })
 const pageInfoMap = ref(createPageInfoMap())
-const pendingGoodsListReload = ref(false)
+const lastPopupVisible = ref(false)
 const pageInfo = computed<PageInfo>(() => pageInfoMap.value[pageIndexMap[curPage.value]])
 
 function createPageInfoMap(): Record<PageType, PageInfo> {
@@ -234,32 +221,11 @@ function createPageInfoMap(): Record<PageType, PageInfo> {
   }
 }
 
-async function reload() {
-  if (curPage.value !== StorePageEnum.GOODSLIST) {
-    pendingGoodsListReload.value = false
-    return
-  }
-
-  for (let i = 0; i < 2 && !goodsListRef.value; i++) {
-    await nextTick()
-  }
-
-  if (goodsListRef.value && isFunction(goodsListRef.value.reloadFn)) {
-    pendingGoodsListReload.value = false
-    await goodsListRef.value.reloadFn()
-    return
-  }
-
-  pendingGoodsListReload.value = true
-}
-
 function resetPageState() {
   curPage.value = StorePageEnum.GOODSLIST
-  hasVisitedList.value = false
   routeHistoryStocks.value = []
   pageParamsMap.value = { ...initParams }
   pageInfoMap.value = createPageInfoMap()
-  pendingGoodsListReload.value = false
 }
 
 function resolveGoodsId(goods?: LiveGoodsItem | null) {
@@ -278,7 +244,7 @@ function buildDetailPageParams(goods: LiveGoodsItem) {
   }
 }
 
-async function jumpPage(page: PageType, params?: any) {
+function jumpPage(page: PageType, params?: any) {
   const pageNum = pageInfoMap.value[page].index as StorePageNumber
   popupShow.value = true
   curPage.value = pageNum
@@ -288,11 +254,9 @@ async function jumpPage(page: PageType, params?: any) {
   if (params) {
     changeParams(pageNum, params)
   }
-
-  await reload()
 }
 
-async function openGoodsDetail(goods: LiveGoodsItem) {
+function openGoodsDetail(goods: LiveGoodsItem) {
   const pageParams = buildDetailPageParams(goods)
   if (!pageParams) {
     uni.showToast({
@@ -302,30 +266,32 @@ async function openGoodsDetail(goods: LiveGoodsItem) {
     return
   }
 
-  await jumpPage('GoodsDetail', pageParams)
+  jumpPage('GoodsDetail', pageParams)
+}
+
+function backToGoodsList() {
+  curPage.value = StorePageEnum.GOODSLIST
 }
 
 function handlePageChange(page: StorePageNumber) {
   curPage.value = page
 }
 
-async function handleBack() {
+function handleBack() {
   if (!routeHistoryStocks.value.length) {
-    curPage.value = StorePageEnum.GOODSLIST
-    await reload()
+    backToGoodsList()
     return
   }
 
   const previousPage = routeHistoryStocks.value.pop()
-  if (previousPage) {
-    curPage.value = previousPage
-  }
-
   if (previousPage === StorePageEnum.GOODSLIST) {
+    backToGoodsList()
     return
   }
 
-  await reload()
+  if (previousPage) {
+    curPage.value = previousPage
+  }
 }
 
 function pushRouteStock(page: PageNums) {
@@ -369,50 +335,41 @@ function jumpOrder() {
   pageContext.openOrderPage()
 }
 
+function consumePendingDetailGoods(goods: LiveGoodsItem) {
+  const pageParams = buildDetailPageParams(goods)
+  if (pageParams) {
+    curPage.value = StorePageEnum.GOODSDETAIL
+    pageParamsMap.value = { ...initParams }
+    pageParamsMap.value[StorePageEnum.GOODSDETAIL] = pageParams
+    routeHistoryStocks.value = []
+  }
+
+  pageContext.clearStorePopupDetailGoods()
+}
+
 watch(
-  () => popupShow.value,
-  async (visible) => {
+  [() => popupShow.value, () => pageContext.storePopupDetailGoods.value],
+  ([visible, pendingGoods]) => {
+    const wasVisible = lastPopupVisible.value
+    lastPopupVisible.value = visible
+
     if (!visible) {
       return
     }
 
     // 如果有商品详情数据，直接跳转到 GoodsDetail 页面
     // 避免先显示 GoodsList 再跳转导致的闪烁
-    const pendingGoods = pageContext.storePopupDetailGoods.value
     if (pendingGoods) {
-      const pageParams = buildDetailPageParams(pendingGoods)
-      if (pageParams) {
-        curPage.value = StorePageEnum.GOODSDETAIL
-        pageParamsMap.value = { ...initParams }
-        pageParamsMap.value[StorePageEnum.GOODSDETAIL] = pageParams
-        routeHistoryStocks.value = []
-      }
-      // 延迟清空，确保本 watcher 中不再依赖该值
-      await nextTick()
-      pageContext.clearStorePopupDetailGoods()
+      consumePendingDetailGoods(pendingGoods)
       return
     }
 
-    resetPageState()
-    await reload()
+    if (!wasVisible) {
+      resetPageState()
+    }
   },
   { immediate: true },
 )
-
-watch(
-  () => goodsListRef.value,
-  async (instance) => {
-    if (!instance || !pendingGoodsListReload.value || !popupShow.value) {
-      return
-    }
-
-    await reload()
-  },
-)
-
-defineExpose({
-  jumpPage,
-})
 </script>
 
 <style lang="scss" scoped>
