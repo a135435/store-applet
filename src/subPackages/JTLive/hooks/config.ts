@@ -236,4 +236,15 @@ export const PlayerConfig = {
    * 由环境变量 VITE_FORCE_CONVERT_FLV_TO_M3U8 控制，默认 true
    */
   FORCE_CONVERT_FLV_TO_M3U8: import.meta.env.VITE_FORCE_CONVERT_FLV_TO_M3U8 !== 'false',
+
+  /**
+   * 是否启用直播协议切换（flv / m3u8）
+   * - true: "切换线路"面板出现独立的"播放格式 FLV/M3U8"切换项，默认 m3u8(video)，可切 flv(live-player)
+   * - false: 维持现状，由 FORCE_CONVERT_FLV_TO_M3U8 全局决定
+   * 由环境变量 VITE_ENABLE_PROTOCOL_SWITCH 控制
+   * （注意：采用 === 'true' 判定，与上方 FORCE_CONVERT 的 !== 'false' 策略相反）：
+   * - 未配置该变量时默认 false（需显式开启）
+   * - env/.env 已设为 'true'（开发环境默认开启）；其他环境需在对应 .env 显式配置，否则为关闭状态
+   */
+  ENABLE_PROTOCOL_SWITCH: import.meta.env.VITE_ENABLE_PROTOCOL_SWITCH === 'true',
 }

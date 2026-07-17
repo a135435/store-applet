@@ -27,6 +27,27 @@
         <text class="stream-line-sheet__item-label">{{ line.label }}</text>
         <view v-if="idx === currentLineIndex" class="stream-line-sheet__item-check" />
       </view>
+
+      <!-- 播放格式切换（独立协议项，仅开启协议切换 + 真直播 + 多线路时显示） -->
+      <view v-if="showProtocolSwitch" class="stream-line-sheet__protocol">
+        <view class="stream-line-sheet__sub-title">播放格式</view>
+        <view
+          class="stream-line-sheet__item"
+          :class="{ 'stream-line-sheet__item--active': playbackFormat === 'flv' }"
+          @tap="handleSelectFormat('flv')"
+        >
+          <text class="stream-line-sheet__item-label">FLV（低延迟直播）</text>
+          <view v-if="playbackFormat === 'flv'" class="stream-line-sheet__item-check" />
+        </view>
+        <view
+          class="stream-line-sheet__item"
+          :class="{ 'stream-line-sheet__item--active': playbackFormat === 'm3u8' }"
+          @tap="handleSelectFormat('m3u8')"
+        >
+          <text class="stream-line-sheet__item-label">M3U8（兼容模式）</text>
+          <view v-if="playbackFormat === 'm3u8'" class="stream-line-sheet__item-check" />
+        </view>
+      </view>
     </view>
   </view>
 </template>
@@ -44,6 +65,10 @@ const switchLineTo = pageContext.streamLineSwitchTo
 const isLiveMode = pageContext.isLiveMode
 const isNotStarted = pageContext.isNotStarted
 const liveCourseDetailReactive = pageContext.liveCourseDetailReactive
+const playbackFormat = pageContext.playbackFormat
+const switchPlaybackFormat = pageContext.switchPlaybackFormat
+const protocolSwitchEnabled = pageContext.protocolSwitchEnabled
+const isAutoRetrying = pageContext.isAutoRetrying
 
 const showSheet = ref(false)
 const sheetVisible = ref(false)
@@ -55,6 +80,21 @@ const ENABLE_STREAM_LINE_SWITCH = import.meta.env.VITE_ENABLE_STREAM_LINE_SWITCH
 const visible = computed(() => {
   return ENABLE_STREAM_LINE_SWITCH && isLiveMode.value && hasMultipleLines.value && !isNotStarted.value
 })
+
+/** 是否显示播放格式切换项（独立协议项，与线路入口同门禁 + 协议开关开启；自动重试中隐藏，避免与 retry 竞态） */
+const showProtocolSwitch = computed(() => {
+  return protocolSwitchEnabled && isLiveMode.value && hasMultipleLines.value && !isAutoRetrying.value
+})
+
+/** 切换播放协议格式（flv ↔ m3u8），切换后关闭弹层 */
+function handleSelectFormat(format: 'flv' | 'm3u8') {
+  if (playbackFormat.value === format) {
+    closeSheet()
+    return
+  }
+  switchPlaybackFormat(format)
+  closeSheet()
+}
 
 /** 当前线路标签 */
 const currentLabel = computed(() => {
@@ -187,6 +227,18 @@ async function handleSelect(idx: number) {
     font-size: 30rpx;
     font-weight: 600;
     color: #333;
+  }
+
+  &__protocol {
+    margin-top: 16rpx;
+    padding-top: 8rpx;
+    border-top: 1rpx solid #f0f0f0;
+  }
+
+  &__sub-title {
+    padding: 16rpx 32rpx 8rpx;
+    font-size: 24rpx;
+    color: #999;
   }
 
   &__item {

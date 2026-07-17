@@ -25,6 +25,7 @@ const EVT_INIT_FAIL = 'jtlive_init_fail'
 const EVT_VIEW_EXCEPTION = 'jtlive_view_exception'
 const EVT_PLAYBACK_STATE_TRANSITION = 'jtlive_playback_state_transition'
 const EVT_LINE_SWITCH = 'jtlive_line_switch'
+const EVT_FORMAT_SWITCH = 'jtlive_format_switch'
 const EVT_WATCH_REPORT_QUEUE = 'jtlive_watch_report_queue'
 
 // ============================================
@@ -284,6 +285,18 @@ export function reportLineSwitch(payload: {
   }, `直播线路${payload.action === 'init' ? '初始化' : '切换'}${payload.result === 'success' ? '成功' : payload.result === 'fail' ? '失败' : '跳过'}${
     payload.toLineLabel ? `，目标：${safeStr(payload.toLineLabel, 80)}` : ''
   }`)
+}
+
+export function reportFormatSwitch(payload: {
+  from: 'flv' | 'm3u8'
+  to: 'flv' | 'm3u8'
+  courseTplId?: string
+}): void {
+  reportJsonEvent(EVT_FORMAT_SWITCH, {
+    from: payload.from,
+    to: payload.to,
+    courseTplId: payload.courseTplId,
+  }, `播放协议切换：${payload.from} -> ${payload.to}`)
 }
 
 export function reportWatchReportQueue(payload: {

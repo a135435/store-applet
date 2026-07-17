@@ -42,6 +42,7 @@ import {
   isPlaybackLikeMode,
   isTrueLiveMode
 } from '@/subPackages/JTLive/modules/player/utils/resolvePlayerType';
+import { reportFormatSwitch } from '@/subPackages/JTLive/modules/player/liveMonitor';
 import { createPlaybackStrategy } from '@/subPackages/JTLive/modules/player/strategies/createPlaybackStrategy';
 import type { PlaybackRecoveryAction, PlaybackRetryMode } from '@/subPackages/JTLive/modules/player/strategies/types';
 import {
@@ -50,6 +51,7 @@ import {
 import {
   FLV_LOADING_CONFIRM_MS,
   STALL_RECOVERY_WAIT_MS,
+  FORMAT_SWITCH_STABILIZE_MS,
 } from '@/subPackages/JTLive/modules/player/playerConstants';
 import { PlaybackDecisionEngine } from '@/subPackages/JTLive/modules/player/PlaybackDecisionEngine';
 import { usePlayerRetry } from '@/subPackages/JTLive/modules/player/usePlayerRetry';
@@ -224,6 +226,60 @@ export function useLiveRoomPage() {
 
   // ✅ 播放器组件重建 key（刷新按钮点击时更新，触发 BasePlayer 组件重新挂载）
   const playerKey = ref(0);
+
+  // ============================================
+  // ✅ 直播协议切换（flv / m3u8）
+  // 将全局 FORCE_CONVERT_FLV_TO_M3U8 开关升级为运行时可逆的协议选择：
+  // 默认 m3u8（video 组件），开启 ENABLE_PROTOCOL_SWITCH 后可在"切换线路"面板切 flv（live-player 组件）
+  // ============================================
+  /** 当前播放协议格式（默认 m3u8） */
+  const playbackFormat = ref<'m3u8' | 'flv'>('m3u8');
+
+  /**
+   * 是否需要将 FLV 转换为 M3U8（统一判据，唯一真相源）
+   * - 未开启协议切换：维持现状，回落 FORCE_CONVERT_FLV_TO_M3U8
+   * - 开启协议切换：由用户选择的 playbackFormat 决定（m3u8 才转换，flv 保留后端原始地址）
+   */
+  const shouldConvertFlvToM3u8 = computed(() => {
+    if (!PlayerConfig.ENABLE_PROTOCOL_SWITCH) return PlayerConfig.FORCE_CONVERT_FLV_TO_M3U8;
+    return playbackFormat.value === 'm3u8';
+  });
+
+  /** 协议切换中守卫：remount 未稳定期间拒绝再次切换，避免 playerKey 连续自增与 context 错配 */
+  const isSwitchingFormat = ref(false);
+  let formatSwitchReleaseTimer: ReturnType<typeof setTimeout> | null = null;
+
+  /**
+   * 切换播放协议格式（flv ↔ m3u8）。
+   * 协议变化会改变播放器组件类型（live-player ↔ video），而 BasePlayer 的原生 context
+   * 在 onMounted 一次性创建、运行时不重建，故必须 playerKey++ 强制 BasePlayer 重新挂载，
+   * 让 onMounted 按新 isLiveMode 重建对应类型的原生 context。
+   *
+   * 并发治理：
+   * - 自动重试中（isAutoRetrying）直接拒绝，避免与 retry 流程争抢 playerKey/context；
+   * - 切换中（isSwitchingFormat）拒绝再次切换，等 remount + context 重建 + 起播稳定窗口（FORMAT_SWITCH_STABILIZE_MS）后释放，
+   *   防止连点 / 与线路切换交错导致 src 与 context 类型错配。
+   */
+  function switchPlaybackFormat(format: 'm3u8' | 'flv') {
+    if (playbackFormat.value === format) return;
+    if (isSwitchingFormat.value) return;
+    // 自动重试中禁止协议切换：retry 流程本身会操作播放器，叠加切换会引发 context/src 类型错配
+    if (isAutoRetrying.value) return;
+    isSwitchingFormat.value = true;
+
+    const fromFormat = playbackFormat.value;
+    playbackFormat.value = format;
+    playerKey.value++;
+    reportFormatSwitch({ from: fromFormat, to: format, courseTplId: liveCourseDetailReactive.courseTplId });
+    console.log('[useLiveRoomPage] 切换播放协议:', fromFormat, '->', format);
+
+    if (formatSwitchReleaseTimer) clearTimeout(formatSwitchReleaseTimer);
+    formatSwitchReleaseTimer = setTimeout(() => {
+      isSwitchingFormat.value = false;
+      formatSwitchReleaseTimer = null;
+    }, FORMAT_SWITCH_STABILIZE_MS);
+  }
+
   const pendingPlayerErrorMessage = ref('');
   const pendingRecoveryAction = ref<PlaybackRecoveryAction | null>(null);
   const initialPendingPollingGraceUntil = ref(0);
@@ -846,7 +902,7 @@ export function useLiveRoomPage() {
     const rawUrl = rawSourceUrl.value; // ← 使用干净源URL
     if (!rawUrl) return '';
 
-    const normalizedUrl = normalizePlaybackSrc(rawUrl, PlayerConfig.FORCE_CONVERT_FLV_TO_M3U8);
+    const normalizedUrl = normalizePlaybackSrc(rawUrl, shouldConvertFlvToM3u8.value);
 
     // 仅在重试时（retryKey > 0）追加缓存清除参数
     if (retryKey.value > 0) {
@@ -4260,7 +4316,7 @@ export function useLiveRoomPage() {
       mediaSrc: liveCourseDetailReactive.mediaSrc,
       playType: liveCourseDetailReactive.playType,
       isStreamCycleMode: liveRoomConfigReactive.isStreamCycleMode,
-      enableFlvLivePlayer: !PlayerConfig.FORCE_CONVERT_FLV_TO_M3U8,
+      enableFlvLivePlayer: !shouldConvertFlvToM3u8.value,
     });
   });
 
@@ -4377,7 +4433,7 @@ export function useLiveRoomPage() {
   const playerLoop = computed(() => liveRoomConfigReactive.isStreamCycleMode);
 
   function getPlaybackRuntimeProfile(): PlaybackRuntimeProfile {
-    const normalizedUrl = normalizePlaybackSrc(rawSourceUrl.value || '', PlayerConfig.FORCE_CONVERT_FLV_TO_M3U8);
+    const normalizedUrl = normalizePlaybackSrc(rawSourceUrl.value || '', shouldConvertFlvToM3u8.value);
     let streamFormat: PlaybackRuntimeProfile['streamFormat'] =
       playbackStrategy.value.streamFormat === 'unknown' ? 'unknown' : playbackStrategy.value.streamFormat;
 
@@ -5930,6 +5986,13 @@ export function useLiveRoomPage() {
     // 清理事件监听
     globalBus.off(LiveEvents.PLAYBACK_REFRESHED, onPlaybackRefreshed);
     streamLineSwitch.reset();
+    // 重置协议切换状态（下次进房默认 m3u8）
+    playbackFormat.value = 'm3u8';
+    if (formatSwitchReleaseTimer) {
+      clearTimeout(formatSwitchReleaseTimer);
+      formatSwitchReleaseTimer = null;
+    }
+    isSwitchingFormat.value = false;
   });
 
   return {
@@ -6007,6 +6070,11 @@ export function useLiveRoomPage() {
     streamLineCurrentIndex: streamLineSwitch.currentLineIndex,
     hasMultipleLines: streamLineSwitch.hasMultipleLines,
     streamLineSwitchTo: streamLineSwitch.switchLine,
+    // ✅ 直播协议切换（flv / m3u8）
+    playbackFormat,
+    switchPlaybackFormat,
+    protocolSwitchEnabled: PlayerConfig.ENABLE_PROTOCOL_SWITCH,
+    shouldConvertFlvToM3u8, // 供 LiveRoomContent 透传给 BasePlayer，避免组件层二次 normalize
     // [v4.0.0] 播放控制器（替代 resumeChecker + healthMonitor）
     playbackController,
   };
