@@ -1327,20 +1327,6 @@ const mergeGoodsPayloadInfo = ref<RecommendGoodsPayload | null>(null)
     const normalizedGoods = normalizeLiveGoodsItem(item)
     const productId = resolveGoodsId(normalizedGoods)
 
-    // 上报商品详情打开
-    try {
-      reportAegisEvent('jtlive_recommend_goods_open', {
-        ext1: JSON.stringify({
-          productId,
-          goodsId: normalizedGoods?.id || '',
-          goodsName: normalizedGoods?.frontName || normalizedGoods?.productName || normalizedGoods?.goodsName || '',
-        }),
-      })
-    }
-    catch (e) {
-      console.warn('[useLiveStore] 商品详情打开上报失败:', e)
-    }
-
     if (!productId) {
       uni.showToast({
         title: '未获取到商品信息',
