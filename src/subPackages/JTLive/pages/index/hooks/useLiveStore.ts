@@ -51,6 +51,8 @@ interface GoodsReloadOptions {
 
 interface ProductEventPayload {
   productId: string
+  /** 售罄状态（type 24 携带）：0=售罄 1=未售罄 */
+  isSoldOut?: number
   data?: Record<string, any>
 }
 
@@ -895,7 +897,7 @@ const mergeGoodsPayloadInfo = ref<RecommendGoodsPayload | null>(null)
   }
 
   /**
-   * 判断两份可见商品列表内容是否一致（id + 上下架状态 + 下架提示）。
+   * 判断两份可见商品列表内容是否一致（id + 上下架状态 + 售罄状态 + 下架提示）。
    * 用于 applyGoodsVisibility 的引用稳定化：内容未变时不更新 goodsList 引用，
    * 避免 watchedSeconds 每秒推进时触发 GoodsList/GoodsDetail 的高频无效 watch。
    */
@@ -913,6 +915,10 @@ const mergeGoodsPayloadInfo = ref<RecommendGoodsPayload | null>(null)
         return false
       }
       if ((a.isPublish ?? 1) !== (b.isPublish ?? 1)) {
+        return false
+      }
+      // isSoldOut：售罄状态变化也必须触发引用更新，否则 IM 售罄推送不会刷新列表/讲解卡片
+      if ((a.isSoldOut ?? 1) !== (b.isSoldOut ?? 1)) {
         return false
       }
       // _shelfDownTip: { isShowTip, tipTime, tipText }（录播模式注入的派生字段）
@@ -956,6 +962,26 @@ const mergeGoodsPayloadInfo = ref<RecommendGoodsPayload | null>(null)
     }
   }
 
+  /**
+   * 精确更新列表中已存在商品的部分字段（不存在则跳过，避免插入残缺空壳数据）。
+   * 抽取自 updateGoodsSoldOutState / syncGoodsListItem 的公共"定位+合并+刷新可见性"逻辑。
+   * @returns 是否命中并更新了商品（false 表示商品不在列表中）
+   */
+  function patchGoodsItem(productId: string, patch: Partial<LiveGoodsItem>): boolean {
+    if (!productId) {
+      return false
+    }
+    const index = allGoodsList.value.findIndex(goods => resolveGoodsId(goods) === productId)
+    if (index === -1) {
+      return false
+    }
+    const nextGoodsList = [...allGoodsList.value]
+    nextGoodsList[index] = { ...nextGoodsList[index], ...patch }
+    allGoodsList.value = nextGoodsList
+    applyGoodsVisibility()
+    return true
+  }
+
   /** 将商品数据同步到列表中（已存在则合并更新，不存在则插入头部）并刷新可见性 */
   function syncGoodsListItem(item: LiveGoodsItem | null) {
     if (!item) {
@@ -967,19 +993,11 @@ const mergeGoodsPayloadInfo = ref<RecommendGoodsPayload | null>(null)
       return
     }
 
-    const index = allGoodsList.value.findIndex(goods => resolveGoodsId(goods) === productId)
-    if (index === -1) {
-      allGoodsList.value = [item, ...allGoodsList.value]
-      applyGoodsVisibility()
+    // 已存在则合并更新（复用 patchGoodsItem）；不存在则插入头部
+    if (patchGoodsItem(productId, item)) {
       return
     }
-
-    const nextGoodsList = [...allGoodsList.value]
-    nextGoodsList[index] = {
-      ...nextGoodsList[index],
-      ...item,
-    }
-    allGoodsList.value = nextGoodsList
+    allGoodsList.value = [item, ...allGoodsList.value]
     applyGoodsVisibility()
   }
 
@@ -1517,7 +1535,19 @@ const mergeGoodsPayloadInfo = ref<RecommendGoodsPayload | null>(null)
     closeStorePopup()
   }
 
-  /** IM: 价格显示/售罄/热卖等属性变更 — 仅刷新商品列表 */
+  /** 精确更新某商品的售罄状态（仅更新已存在于列表的商品，避免插入残缺空壳数据） */
+  function updateGoodsSoldOutState(productId: string, isSoldOut: 0 | 1) {
+    patchGoodsItem(productId, { isSoldOut })
+  }
+
+  /** IM: 商品售罄状态变更（type 24）— 按 productId 精确更新 isSoldOut（0=售罄 1=未售罄） */
+  function handleProductSoldOut(eventData?: ProductEventPayload) {
+    const productId = eventData?.productId || resolveGoodsId(mergeGoodsPayload(eventData?.data || {}))
+    const isSoldOut = Number(eventData?.isSoldOut) === 0 ? 0 : 1
+    updateGoodsSoldOutState(productId, isSoldOut)
+  }
+
+  /** IM: 价格显示/热卖等属性变更 — 仅刷新商品列表 */
   function handleProductRefresh() {
     scheduleGoodsReload()
   }
@@ -1530,11 +1560,10 @@ const mergeGoodsPayloadInfo = ref<RecommendGoodsPayload | null>(null)
   eventBus.on(ProductEvents.PRODUCT_EXPLAIN_END, handleProductExplainEnd)
   eventBus.on(ProductEvents.MINI_CART_ENABLED, handleMiniCartEnabled)
   eventBus.on(ProductEvents.MINI_CART_DISABLED, handleMiniCartDisabled)
+  eventBus.on(ProductEvents.PRODUCT_SOLD_OUT, handleProductSoldOut)
   const productRefreshEvents = [
     ProductEvents.PRICE_DISPLAY_ENABLED,
     ProductEvents.PRICE_DISPLAY_DISABLED,
-    ProductEvents.PRODUCT_SALE,
-    ProductEvents.CANCEL_PRODUCT_SALE,
     ProductEvents.PRODUCT_HOT_SALE,
     ProductEvents.PRODUCT_HOT_SALE_ENABLED,
     ProductEvents.PRODUCT_HOT_SALE_CANCELLED,

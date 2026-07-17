@@ -217,7 +217,7 @@ const emits = defineEmits<{
     'changeParams': [PageNums, any],
     'update:curPage': [any],
 }>()
-const { tempGoodsInfo, isLoading,initSaled, showSku, skuInfo, detailId, showIntegralModal, existIntegral,
+const { tempGoodsInfo, isLoading,initSaled, showSku, skuInfo, detailId, soldOutStatus, showIntegralModal, existIntegral,
     productInsertsDTO, productImgDTOList, isInitSku, curType, customStyleTag, getDetail, firstImg } = useGoodsInfo()
 const { handleSave, curSku, curGoodsInfo, discountPrice, isExistActivePrice, skuList, setMinSkuData, setSkuInfo } = useCart({ goodsInfo: tempGoodsInfo, existIntegral, isWatchGoods: false })
 const { tagList, expressTagList, showExpressTip } = useCureInfo(tempGoodsInfo, curGoodsInfo)
@@ -245,7 +245,7 @@ watch(
 const roomGoodsList = computed<any[]>(() => pageContext.goodsList.value || [])
 // 统一控制详情页购买入口的禁用态：仅根据商品上下架状态判断。
 const isGoodsActionDisabled = computed(() => {
-    return Number(tempGoodsInfo.value?.isPublish ?? 1) === 0
+    return Number(tempGoodsInfo.value?.isPublish ?? 1) === 0 || Number(soldOutStatus.value) === 0
 })
 const containerStyle = computed<StyleValue>(() => {
     let result: StyleValue = {};
@@ -258,6 +258,9 @@ const containerStyle = computed<StyleValue>(() => {
     return result;
 });
 const btnText = computed(() => {
+    if (Number(soldOutStatus.value) === 0) {
+        return '售罄'
+    }
     return existIntegral.value == GoodsExistIntegralEnum.Exist ? '立即兑换' : '立即购买'
 })
 const handleRefresh = (info: any) => {

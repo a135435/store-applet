@@ -167,10 +167,8 @@ export enum ProductEvents {
   PRICE_DISPLAY_ENABLED = 'product:price-display:enabled',
   /** 关闭价格显示 */
   PRICE_DISPLAY_DISABLED = 'product:price-display:disabled',
-  /** 商品售罄 */
-  PRODUCT_SALE = 'product:sale',
-  /** 取消商品售罄 */
-  CANCEL_PRODUCT_SALE = 'product:cancel-sale',
+  /** 商品售罄状态变更（消息携带 isSoldOut：0=售罄 1=未售罄） */
+  PRODUCT_SOLD_OUT = 'product:sold-out',
   /** 商品热卖 */
   PRODUCT_HOT_SALE = 'product:hot-sale',
   /** 开启商品热卖 */
@@ -316,8 +314,7 @@ export interface LiveCoreEventMap {
   [ProductEvents.MINI_CART_DISABLED]: void
   [ProductEvents.PRICE_DISPLAY_ENABLED]: void
   [ProductEvents.PRICE_DISPLAY_DISABLED]: void
-  [ProductEvents.PRODUCT_SALE]: { productId: string, data?: any }
-  [ProductEvents.CANCEL_PRODUCT_SALE]: { productId: string, data?: any }
+  [ProductEvents.PRODUCT_SOLD_OUT]: { productId: string, isSoldOut: number, data?: any }
   [ProductEvents.PRODUCT_HOT_SALE]: { productId: string, data?: any }
   [ProductEvents.PRODUCT_HOT_SALE_ENABLED]: void
   [ProductEvents.PRODUCT_HOT_SALE_CANCELLED]: { productId: string, data?: any }

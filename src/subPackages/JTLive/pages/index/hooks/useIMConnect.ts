@@ -399,6 +399,21 @@ export function useIMConnect() {
     return String(productId || '')
   }
 
+  /**
+   * 解析商品售罄状态（type 24），取值位置与 resolveProductId 对齐：
+   * 顶层 → customData → comment/content JSON。返回 0=售罄 1=未售罄，缺失时默认 1（未售罄）。
+   */
+  function resolveIsSoldOut(payload: Record<string, any>): number {
+    const customData = payload?.customData || {}
+    const commentGoods = parseJsonObject(payload.comment || customData.comment)
+    const contentGoods = parseJsonObject(payload.content || customData.content)
+    const raw = payload.isSoldOut ?? customData.isSoldOut ?? commentGoods.isSoldOut ?? contentGoods.isSoldOut
+    if (raw === undefined || raw === null || raw === '') {
+      return 1
+    }
+    return Number(raw) === 0 ? 0 : 1
+  }
+
   function resolveKickOutContent(message: Record<string, any>, fallbackContent: string): string {
     return String(
       message.customData?.content
@@ -709,12 +724,12 @@ export function useIMConnect() {
       case CommentTypeEnum.disablePriceDisplay:
         eventBus.emit(ProductEvents.PRICE_DISPLAY_DISABLED)
         break
-      case CommentTypeEnum.productSale:
-        eventBus.emit(ProductEvents.PRODUCT_SALE, { productId, data: message })
+      case CommentTypeEnum.productSoldOut: {
+        // type 24：售罄/取消售罄合为单事件，消息体携带 productId + isSoldOut（0=售罄 1=未售罄）
+        const isSoldOut = resolveIsSoldOut(message)
+        eventBus.emit(ProductEvents.PRODUCT_SOLD_OUT, { productId, isSoldOut, data: message })
         break
-      case CommentTypeEnum.cancelProductSale:
-        eventBus.emit(ProductEvents.CANCEL_PRODUCT_SALE, { productId, data: message })
-        break
+      }
       case CommentTypeEnum.productHotSale:
         eventBus.emit(ProductEvents.PRODUCT_HOT_SALE, { productId, data: message })
         break
