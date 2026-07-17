@@ -21,27 +21,14 @@
  * ```
  -->
 <template>
-  <view
-    v-if="recommendVisible && recommendGoods"
-    class="recommend-goods-card"
-    :class="{ 'recommend-goods-card--sold-out': isSoldOut }"
-    @tap.stop="handleClick"
-  >
+  <view v-if="recommendVisible && recommendGoods" class="recommend-goods-card"
+    :class="{ 'recommend-goods-card--sold-out': isSoldOut }" @tap.stop="handleClick">
     <view class="recommend-goods-card__image-wrap">
-      <image
-        v-if="recommendImage"
-        class="recommend-goods-card__image"
-        :src="recommendImage"
-        mode="aspectFill"
-      />
+      <image v-if="recommendImage" class="recommend-goods-card__image" :src="recommendImage" mode="aspectFill" />
       <view v-else class="recommend-goods-card__image recommend-goods-card__image--empty">
         <text>商品</text>
       </view>
-      <MaskBanner
-        v-if="isSoldOut"
-        :is-use-type-mask="true"
-        type="soldOut"
-      />
+      <MaskBanner v-if="isSoldOut" :is-use-type-mask="true" type="soldOut" />
     </view>
 
     <view class="recommend-goods-card__title">{{ recommendTitle }}</view>
@@ -158,10 +145,9 @@ function formatNumber(value: number) {
   box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.14);
 }
 
-/* 售罄态：整体置灰（grayscale 不支持时降级为仅 opacity 淡化） */
+/* 售罄态：整体淡化（仅降低不透明度，不置灰） */
 .recommend-goods-card--sold-out {
-  opacity: 0.6;
-  filter: grayscale(1);
+  opacity: 0.8;
 }
 
 .recommend-goods-card__image-wrap {

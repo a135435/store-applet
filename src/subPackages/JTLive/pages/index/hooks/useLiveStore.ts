@@ -222,6 +222,9 @@ export function useLiveStore(
   // allGoodsList 保留接口全量商品，goodsList 只保留当前播放时间点真正可见的商品。
   const allGoodsList = ref<LiveGoodsItem[]>([])
   const goodsList = ref<LiveGoodsItem[]>([])
+  // IM 推送的售罄状态缓存：列表接口有 5 S秒缓存、isSoldOut 不可信，
+  // 故 IM 推送过的商品在本次会话内始终以 IM 值为准（离房 resetStoreState 清空）。
+  const soldOutCache = new Map<string, 0 | 1>()
   const hasLoaded = ref(false)
   const miniCartEnabled = ref(liveCourseDetailReactive.productSwitch === 1)
   const hasReplayGoods = ref(false)
@@ -1202,6 +1205,12 @@ const mergeGoodsPayloadInfo = ref<RecommendGoodsPayload | null>(null)
         allGoodsList.value = rawRecords
           .map(item => normalizeLiveGoodsItem(item))
           .filter((item): item is LiveGoodsItem => !!item)
+          // IM 推送过的商品以 IM 最新售罄态为准，列表接口 5min 缓存的 isSoldOut 不可信
+          .map(item => {
+            const productId = resolveGoodsId(item)
+            const cached = productId ? soldOutCache.get(productId) : undefined
+            return cached !== undefined ? { ...item, isSoldOut: cached } : item
+          })
 
         applyGoodsVisibility()
         hasLoaded.value = true
@@ -1361,6 +1370,8 @@ const mergeGoodsPayloadInfo = ref<RecommendGoodsPayload | null>(null)
     clearRecommendHideTimer()
     clearGoodsPushHideTimer()
     clearGoodsPushClearTimer()
+    // 清空 IM 售罄状态缓存（离房/重置会话）
+    soldOutCache.clear()
     goodsListRequestVersion += 1
     goodsReloadRunnerVersion += 1
     goodsReloadPromise = null
@@ -1526,10 +1537,14 @@ const mergeGoodsPayloadInfo = ref<RecommendGoodsPayload | null>(null)
     patchGoodsItem(productId, { isSoldOut })
   }
 
-  /** IM: 商品售罄状态变更（type 24）— 按 productId 精确更新 isSoldOut（0=售罄 1=未售罄） */
+  /** IM: 商品售罄状态变更（type 24）— 按 productId 精确更新 isSoldOut（0=售罄 1=未售罄）。
+   * IM 为最新状态，写入 soldOutCache 永久优先（列表接口 5min 缓存不可信，刷新时不覆盖）。 */
   function handleProductSoldOut(eventData?: ProductEventPayload) {
     const productId = eventData?.productId || resolveGoodsId(mergeGoodsPayload(eventData?.data || {}))
     const isSoldOut = Number(eventData?.isSoldOut) === 0 ? 0 : 1
+    if (productId) {
+      soldOutCache.set(productId, isSoldOut)
+    }
     updateGoodsSoldOutState(productId, isSoldOut)
   }
 
