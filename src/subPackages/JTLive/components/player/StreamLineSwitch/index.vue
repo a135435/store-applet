@@ -3,6 +3,9 @@
 
   紧跟经营信息入口右侧，点击弹出线路选择弹层。
   仅在直播模式（非回放/录播）且存在多线路时显示。
+
+  协议开关 ENABLE_PROTOCOL_SWITCH 开启时，弹层平铺为「线路 × 协议」矩阵：
+  如 线路1 FLV / 线路1 M3U8 / 线路2 FLV / 线路2 M3U8；关闭时仅显示线路。
 -->
 <template>
   <view v-if="visible" class="stream-line-switch" :style="positionStyle" @tap.stop="openSheet">
@@ -18,35 +21,14 @@
         <text class="stream-line-sheet__title">切换线路</text>
       </view>
       <view
-        v-for="(line, idx) in streamLines"
-        :key="line.lineId"
+        v-for="opt in flatOptions"
+        :key="opt.key"
         class="stream-line-sheet__item"
-        :class="{ 'stream-line-sheet__item--active': idx === currentLineIndex }"
-        @tap="handleSelect(idx)"
+        :class="{ 'stream-line-sheet__item--active': opt.active }"
+        @tap="handleSelectOption(opt)"
       >
-        <text class="stream-line-sheet__item-label">{{ line.label }}</text>
-        <view v-if="idx === currentLineIndex" class="stream-line-sheet__item-check" />
-      </view>
-
-      <!-- 播放格式切换（独立协议项，仅开启协议切换 + 真直播 + 多线路时显示） -->
-      <view v-if="showProtocolSwitch" class="stream-line-sheet__protocol">
-        <view class="stream-line-sheet__sub-title">播放格式</view>
-        <view
-          class="stream-line-sheet__item"
-          :class="{ 'stream-line-sheet__item--active': playbackFormat === 'flv' }"
-          @tap="handleSelectFormat('flv')"
-        >
-          <text class="stream-line-sheet__item-label">FLV（低延迟直播）</text>
-          <view v-if="playbackFormat === 'flv'" class="stream-line-sheet__item-check" />
-        </view>
-        <view
-          class="stream-line-sheet__item"
-          :class="{ 'stream-line-sheet__item--active': playbackFormat === 'm3u8' }"
-          @tap="handleSelectFormat('m3u8')"
-        >
-          <text class="stream-line-sheet__item-label">M3U8（兼容模式）</text>
-          <view v-if="playbackFormat === 'm3u8'" class="stream-line-sheet__item-check" />
-        </view>
+        <text class="stream-line-sheet__item-label">{{ opt.label }}</text>
+        <view v-if="opt.active" class="stream-line-sheet__item-check" />
       </view>
     </view>
   </view>
@@ -61,12 +43,11 @@ const pageContext = useLiveRoomPageContext()
 const streamLines = pageContext.streamLines
 const currentLineIndex = pageContext.streamLineCurrentIndex
 const hasMultipleLines = pageContext.hasMultipleLines
-const switchLineTo = pageContext.streamLineSwitchTo
+const selectSource = pageContext.selectSource
 const isLiveMode = pageContext.isLiveMode
 const isNotStarted = pageContext.isNotStarted
 const liveCourseDetailReactive = pageContext.liveCourseDetailReactive
 const playbackFormat = pageContext.playbackFormat
-const switchPlaybackFormat = pageContext.switchPlaybackFormat
 const protocolSwitchEnabled = pageContext.protocolSwitchEnabled
 const isAutoRetrying = pageContext.isAutoRetrying
 
@@ -76,31 +57,59 @@ const sheetVisible = ref(false)
 /** 环境变量开关：是否启用线路切换组件 */
 const ENABLE_STREAM_LINE_SWITCH = import.meta.env.VITE_ENABLE_STREAM_LINE_SWITCH !== 'false'
 
-/** 仅真直播 + 多线路 + 已开播时显示，且开关开启 */
+/** 仅真直播 + 多线路 + 已开播 + 非自动重试时显示（重试中隐藏入口，避免与 retry 竞态） */
 const visible = computed(() => {
-  return ENABLE_STREAM_LINE_SWITCH && isLiveMode.value && hasMultipleLines.value && !isNotStarted.value
+  return ENABLE_STREAM_LINE_SWITCH && isLiveMode.value && hasMultipleLines.value && !isNotStarted.value && !isAutoRetrying.value
 })
 
-/** 是否显示播放格式切换项（独立协议项，与线路入口同门禁 + 协议开关开启；自动重试中隐藏，避免与 retry 竞态） */
-const showProtocolSwitch = computed(() => {
-  return protocolSwitchEnabled && isLiveMode.value && hasMultipleLines.value && !isAutoRetrying.value
-})
-
-/** 切换播放协议格式（flv ↔ m3u8），切换后关闭弹层 */
-function handleSelectFormat(format: 'flv' | 'm3u8') {
-  if (playbackFormat.value === format) {
-    closeSheet()
-    return
-  }
-  switchPlaybackFormat(format)
-  closeSheet()
+interface FlatOption {
+  key: string
+  lineIdx: number
+  /** 'flv'/'m3u8' = 矩阵模式；null = 纯线路模式（协议开关关闭） */
+  format: 'flv' | 'm3u8' | null
+  label: string
+  active: boolean
 }
 
-/** 当前线路标签 */
+/**
+ * 平铺选项列表：
+ * - 协议开关开启：每条线路展开 FLV / M3U8 两项（线路×协议矩阵）
+ * - 协议开关关闭：仅线路
+ */
+const flatOptions = computed<FlatOption[]>(() => {
+  const lines = streamLines.value
+  const curIdx = currentLineIndex.value
+  const curFmt = playbackFormat.value
+  const matrix = protocolSwitchEnabled
+  const result: FlatOption[] = []
+  lines.forEach((line, idx) => {
+    if (matrix) {
+      result.push({ key: `${line.lineId}-flv`, lineIdx: idx, format: 'flv', label: `${line.label} FLV`, active: idx === curIdx && curFmt === 'flv' })
+      result.push({ key: `${line.lineId}-m3u8`, lineIdx: idx, format: 'm3u8', label: `${line.label} M3U8`, active: idx === curIdx && curFmt === 'm3u8' })
+    }
+    else {
+      result.push({ key: line.lineId, lineIdx: idx, format: null, label: line.label, active: idx === curIdx })
+    }
+  })
+  return result
+})
+
+/** 当前线路标签（入口胶囊显示） */
 const currentLabel = computed(() => {
   const idx = currentLineIndex.value
   return streamLines.value[idx]?.label ?? '线路'
 })
+
+/** 选中某项：矩阵模式传线路+协议组合，纯线路模式仅切线路（format 沿用当前值，不变） */
+async function handleSelectOption(opt: FlatOption) {
+  if (opt.active) {
+    closeSheet()
+    return
+  }
+  const format = opt.format || playbackFormat.value
+  await selectSource(opt.lineIdx, format)
+  closeSheet()
+}
 
 /**
  * 经营信息入口是否展示（与 AnnouncementWidget / useManagementInfo 保持一致的判断逻辑）
@@ -147,13 +156,6 @@ function openSheet() {
 function closeSheet() {
   sheetVisible.value = false
   closeTimer = setTimeout(() => { showSheet.value = false; closeTimer = null }, 250)
-}
-
-async function handleSelect(idx: number) {
-  const target = streamLines.value[idx]
-  console.log('[StreamLineSwitch] select:', idx, target?.label, target?.url)
-  await switchLineTo(idx)
-  closeSheet()
 }
 </script>
 
@@ -227,18 +229,6 @@ async function handleSelect(idx: number) {
     font-size: 30rpx;
     font-weight: 600;
     color: #333;
-  }
-
-  &__protocol {
-    margin-top: 16rpx;
-    padding-top: 8rpx;
-    border-top: 1rpx solid #f0f0f0;
-  }
-
-  &__sub-title {
-    padding: 16rpx 32rpx 8rpx;
-    font-size: 24rpx;
-    color: #999;
   }
 
   &__item {
