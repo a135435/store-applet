@@ -71,6 +71,7 @@ const props = withDefaults(defineProps<{
 
 const emits = defineEmits<{
   Evbuy: [string],
+  detail: [cardInfo: any],
 }>()
 
 /** 售罄状态：isSoldOut === 0 视为售罄 */
@@ -115,6 +116,11 @@ const totalStock = computed(() => {
 })
 
 const handleClick = () => {
+  // 售罄：不下单，通知父级跳转详情弹窗（售罄可前往详情）
+  if (isSoldOut.value) {
+    emits('detail', props.cardInfo)
+    return
+  }
   emits('Evbuy', props.cardInfo.id || props.cardInfo.productId)
 }
 </script>
