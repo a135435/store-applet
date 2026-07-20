@@ -280,6 +280,26 @@ export function useLiveRoomPage() {
     }, FORMAT_SWITCH_STABILIZE_MS);
   }
 
+  /**
+   * 统一切换播放源（线路 × 协议组合），供「线路×协议矩阵」UI 调用。
+   * - 线路变化：走 switchLine（quickSwitch：stop→换 URL→play）
+   * - 协议变化：走 switchPlaybackFormat（playerKey++ 强制 BasePlayer remount 重建 context）
+   * - 两者都变：先切线路再切协议。remount 会以「新线路 url + 新协议 normalize」的最终地址重新初始化，
+   *   覆盖 quickSwitch 的中间态，最终播放地址正确。
+   * 内部复用 switchLine / switchPlaybackFormat 各自的并发守卫，无需额外防抖。
+   */
+  async function selectSource(lineIdx: number, format: 'flv' | 'm3u8') {
+    const lineChanged = lineIdx !== streamLineSwitch.currentLineIndex.value;
+    const formatChanged = format !== playbackFormat.value;
+    if (!lineChanged && !formatChanged) return;
+    // 协议要变时，需等协议切换稳定窗口（isSwitchingFormat）结束；
+    // 否则 switchLine 会先执行而 switchPlaybackFormat 被守卫拦截，导致线路已切、协议未切的状态不一致。
+    // 纯线路切换（formatChanged=false）不受影响，走 switchLine 自身 switching 守卫即可。
+    if (formatChanged && isSwitchingFormat.value) return;
+    if (lineChanged) await streamLineSwitch.switchLine(lineIdx);
+    if (formatChanged) switchPlaybackFormat(format);
+  }
+
   const pendingPlayerErrorMessage = ref('');
   const pendingRecoveryAction = ref<PlaybackRecoveryAction | null>(null);
   const initialPendingPollingGraceUntil = ref(0);
@@ -6079,6 +6099,7 @@ export function useLiveRoomPage() {
     // ✅ 直播协议切换（flv / m3u8）
     playbackFormat,
     switchPlaybackFormat,
+    selectSource, // 线路×协议矩阵统一切换（线路+协议组合）
     protocolSwitchEnabled: PlayerConfig.ENABLE_PROTOCOL_SWITCH,
     shouldConvertFlvToM3u8, // 供 LiveRoomContent 透传给 BasePlayer，避免组件层二次 normalize
     // [v4.0.0] 播放控制器（替代 resumeChecker + healthMonitor）
