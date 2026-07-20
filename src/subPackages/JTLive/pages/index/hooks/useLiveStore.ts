@@ -56,6 +56,14 @@ interface ProductEventPayload {
   data?: Record<string, any>
 }
 
+/** soldOutCache 条目：IM 推送的售罄值 + 写入时间戳（用于兜底 TTL 判断） */
+interface SoldOutCacheEntry {
+  /** 0=售罄 1=未售罄 */
+  value: 0 | 1
+  /** 写入时间戳（Date.now()），超过 SOLD_OUT_CACHE_FALLBACK_TTL_MS 视为可能过期 */
+  setAt: number
+}
+
 function toNumber(value: unknown): number | null {
   if (typeof value === 'number') {
     return value
@@ -66,6 +74,13 @@ function toNumber(value: unknown): number | null {
     return Number.isNaN(numericValue) ? null : numericValue
   }
 
+  return null
+}
+
+/** 将 isSoldOut 字段归一化为 0（售罄）/ 1（未售罄）/ null（缺失或异常），兼容 number/string。 */
+function resolveSoldOutValue(value: unknown): 0 | 1 | null {
+  if (value === 0 || value === '0') return 0
+  if (value === 1 || value === '1') return 1
   return null
 }
 
@@ -222,9 +237,13 @@ export function useLiveStore(
   // allGoodsList 保留接口全量商品，goodsList 只保留当前播放时间点真正可见的商品。
   const allGoodsList = ref<LiveGoodsItem[]>([])
   const goodsList = ref<LiveGoodsItem[]>([])
-  // IM 推送的售罄状态缓存：列表接口有 5 S秒缓存、isSoldOut 不可信，
-  // 故 IM 推送过的商品在本次会话内始终以 IM 值为准（离房 resetStoreState 清空）。
-  const soldOutCache = new Map<string, 0 | 1>()
+  // IM 推送的售罄状态缓存：IM 即时，列表接口有 ~5s 后端缓存延迟。
+  // 策略（列表追平让位 + 兜底 TTL）：
+  //  - IM 推送过的商品持续以 IM 值覆盖列表，直到列表值追平 IM（值一致）才清除 cache 让位给列表；
+  //  - 列表一直没追上则持续信 IM（贴合实际）；
+  //  - 兜底：cache 存活超过 SOLD_OUT_CACHE_FALLBACK_TTL_MS 视为可能过期（IM 丢失场景），回退信列表。
+  // 离房 resetStoreState 清空。
+  const soldOutCache = new Map<string, SoldOutCacheEntry>()
   const hasLoaded = ref(false)
   const miniCartEnabled = ref(liveCourseDetailReactive.productSwitch === 1)
   const hasReplayGoods = ref(false)
@@ -259,6 +278,9 @@ const mergeGoodsPayloadInfo = ref<RecommendGoodsPayload | null>(null)
   let lastReplayRecommendKey = ''
   // S2: 上下架弹窗频率限制（5 分钟内不重复播报）
   const POPUP_GAP_TIME = 5 * 60 * 1000
+  /** IM 售罄 cache 兜底 TTL：超过此时长视为 cache 可能过期（应对 IM 消息丢失导致状态翻转后卡在旧值）。
+   *  正常情况列表 ~5s 内追平 IM 即清除 cache，此兜底不触发；仅在 IM 丢失且列表已更新时作为自愈手段。 */
+  const SOLD_OUT_CACHE_FALLBACK_TTL_MS = 30 * 1000
   let lastUpPopupTime = 0
   let lastDownPopupTime = 0
 
@@ -965,6 +987,44 @@ const mergeGoodsPayloadInfo = ref<RecommendGoodsPayload | null>(null)
     }
   }
 
+  /** 判断 soldOutCache 条目是否仍在兜底 TTL 有效期内（type guard，供 applySoldOutCache / syncGoodsListItem 复用） */
+  function isSoldOutCacheValid(entry: SoldOutCacheEntry | undefined): entry is SoldOutCacheEntry {
+    return !!entry && Date.now() - entry.setAt < SOLD_OUT_CACHE_FALLBACK_TTL_MS
+  }
+
+  /**
+   * 应用 IM 售罄缓存（「列表追平让位 + 兜底 TTL」判断，仅 loadGoodsList 调用）。
+   *
+   * 仅在列表接口返回值（真正的列表值）上调用：IM 即时、列表有 ~5s 后端缓存延迟，以「谁更新鲜信谁」为原则。
+   * 注意：不可在 IM 来源的 item（如 syncGoodsListItem / patchGoodsItem 的 patch）上调用——
+   * 那些值不是列表值，会被误判为"列表追平"而清空 cache。
+   *
+   * - IM 没推过 → 原样返回，信任列表
+   * - cache 超过兜底 TTL（IM 丢失自愈）→ 惰性清理，信任列表
+   * - 列表值 == IM 值（列表已追平，延迟已消化）→ 清除 cache 让位，信任列表
+   * - 列表值 != IM 值（列表仍在延迟，还没追上）→ 信任 IM（更贴合实际）
+   * - 列表值缺失（字段未返回）→ 无法判断追平，保守信任 IM
+   */
+  function applySoldOutCache<T extends LiveGoodsItem | Partial<LiveGoodsItem>>(item: T, productId: string): T {
+    const entry = productId ? soldOutCache.get(productId) : undefined
+    if (!entry) {
+      return item  // IM 没推过，信任列表
+    }
+    // 兜底 TTL：cache 超时视为可能过期（IM 丢失 + 状态翻转），惰性清理并信任列表
+    if (!isSoldOutCacheValid(entry)) {
+      soldOutCache.delete(productId)
+      return item
+    }
+    const listValue = resolveSoldOutValue((item as Partial<LiveGoodsItem>).isSoldOut)
+    // 列表已追平 IM（值一致）：IM 使命完成，清 cache 让位给列表
+    if (listValue !== null && listValue === entry.value) {
+      soldOutCache.delete(productId)
+      return item
+    }
+    // 列表还没追上（值不一致或缺失）：信任 IM
+    return { ...item, isSoldOut: entry.value } as T
+  }
+
   /**
    * 精确更新列表中已存在商品的部分字段（不存在则跳过，避免插入残缺空壳数据）。
    * 抽取自 updateGoodsSoldOutState / syncGoodsListItem 的公共"定位+合并+刷新可见性"逻辑。
@@ -979,6 +1039,9 @@ const mergeGoodsPayloadInfo = ref<RecommendGoodsPayload | null>(null)
       return false
     }
     const nextGoodsList = [...allGoodsList.value]
+    // 注意：此处不应用 soldOutCache。patch 来源（updateGoodsSoldOutState 的 IM 即时值、
+    // syncGoodsListItem 已合并 cache 的 item）本身就是最新售罄态，若再走 applySoldOutCache，
+    // 会用 patch 值与 cache 比较而误判"列表追平"清空 cache。列表追平判断只在 loadGoodsList 进行。
     nextGoodsList[index] = { ...nextGoodsList[index], ...patch }
     allGoodsList.value = nextGoodsList
     applyGoodsVisibility()
@@ -996,11 +1059,16 @@ const mergeGoodsPayloadInfo = ref<RecommendGoodsPayload | null>(null)
       return
     }
 
-    // 已存在则合并更新（复用 patchGoodsItem）；不存在则插入头部
+    // 已存在则合并更新（item 来自 IM payload，直接合并；不在此时应用 soldOutCache，
+    // 列表追平判断统一由 loadGoodsList 处理，避免 IM 来源 item 的 isSoldOut 误判追平清空 cache）
     if (patchGoodsItem(productId, item)) {
       return
     }
-    allGoodsList.value = [item, ...allGoodsList.value]
+    // 新商品插入：若此前 IM 推过售罄且 cache 未过兜底 TTL，用 IM 值覆盖 isSoldOut，修复"先售罄后上架"
+    const entry = soldOutCache.get(productId)
+    const cachedValue = isSoldOutCacheValid(entry) ? entry.value : undefined
+    const itemToInsert = cachedValue !== undefined ? { ...item, isSoldOut: cachedValue } : item
+    allGoodsList.value = [itemToInsert, ...allGoodsList.value]
     applyGoodsVisibility()
   }
 
@@ -1205,12 +1273,8 @@ const mergeGoodsPayloadInfo = ref<RecommendGoodsPayload | null>(null)
         allGoodsList.value = rawRecords
           .map(item => normalizeLiveGoodsItem(item))
           .filter((item): item is LiveGoodsItem => !!item)
-          // IM 推送过的商品以 IM 最新售罄态为准，列表接口 5min 缓存的 isSoldOut 不可信
-          .map(item => {
-            const productId = resolveGoodsId(item)
-            const cached = productId ? soldOutCache.get(productId) : undefined
-            return cached !== undefined ? { ...item, isSoldOut: cached } : item
-          })
+          // 应用 IM 售罄缓存（列表追平让位：列表值追平 IM 前信 IM，追平后清 cache 信列表），列表接口 ~5s 缓存的 isSoldOut 不可信
+          .map(item => applySoldOutCache(item, resolveGoodsId(item)))
 
         applyGoodsVisibility()
         hasLoaded.value = true
@@ -1475,6 +1539,8 @@ const mergeGoodsPayloadInfo = ref<RecommendGoodsPayload | null>(null)
     if (productId) {
       allGoodsList.value = allGoodsList.value.filter(item => resolveGoodsId(item) !== productId)
       goodsList.value = goodsList.value.filter(item => resolveGoodsId(item) !== productId)
+      // 清理下架商品的 IM 售罄缓存，避免残留条目干扰后续重新上架的售罄判断
+      soldOutCache.delete(productId)
       if (resolveGoodsId(recommendGoods.value) === productId) {
         clearRecommendGoodsState()
       }
@@ -1538,12 +1604,12 @@ const mergeGoodsPayloadInfo = ref<RecommendGoodsPayload | null>(null)
   }
 
   /** IM: 商品售罄状态变更（type 24）— 按 productId 精确更新 isSoldOut（0=售罄 1=未售罄）。
-   * IM 为最新状态，写入 soldOutCache 永久优先（列表接口 5min 缓存不可信，刷新时不覆盖）。 */
+   * 写入 soldOutCache（含时间戳）：列表追平让位 + 兜底 TTL，详见 applySoldOutCache。 */
   function handleProductSoldOut(eventData?: ProductEventPayload) {
     const productId = eventData?.productId || resolveGoodsId(mergeGoodsPayload(eventData?.data || {}))
     const isSoldOut = Number(eventData?.isSoldOut) === 0 ? 0 : 1
     if (productId) {
-      soldOutCache.set(productId, isSoldOut)
+      soldOutCache.set(productId, { value: isSoldOut, setAt: Date.now() })
     }
     updateGoodsSoldOutState(productId, isSoldOut)
   }

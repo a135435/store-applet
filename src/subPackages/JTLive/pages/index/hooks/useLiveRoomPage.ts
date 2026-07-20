@@ -3262,6 +3262,8 @@ export function useLiveRoomPage() {
   function scheduleBufferingLoading(): void {
     if (hasErrorOverlayShown.value || isRefreshingPlayer.value) return;
     if (playbackStrategy.value.kind === 'mp-live-m3u8') return;
+    // FLV live-player 链路：不调度系统级 uni.showLoading，由 live-player 原生缓冲圈承担反馈
+    if (isLivePlayerFlvLiveStream()) return;
     if (bufferingLoadingTimer) return;
 
     const delayMs = playbackStrategy.value.kind === 'mp-live-flv'
@@ -5853,14 +5855,17 @@ export function useLiveRoomPage() {
         state !== PlayerStatus.ERROR;
 
       if (!hasErrorOverlayShown.value && !isRefreshingPlayer.value) {
+        // FLV live-player 链路：不用系统级 uni.showLoading，由 live-player 原生缓冲圈 + PlayerErrorOverlay 承担反馈，
+        // 避免 mask 遮挡业务 overlay（断流/卡顿/重试场景统一适用）
+        const skipSystemLoading = isLivePlayerFlvLiveStream();
         if (state === PlayerStatus.BUFFERING) {
           scheduleBufferingLoading();
         } else if (state === PlayerStatus.RETRYING) {
           clearBufferingLoadingTimer();
-          PlatformAdapter.showLoading('', true);
+          if (!skipSystemLoading) PlatformAdapter.showLoading('', true);
         } else if (state === PlayerStatus.LOADING) {
           clearBufferingLoadingTimer();
-          PlatformAdapter.showLoading('', true);
+          if (!skipSystemLoading) PlatformAdapter.showLoading('', true);
         } else {
           clearBufferingLoadingTimer();
           hideLoading();
@@ -5888,7 +5893,8 @@ export function useLiveRoomPage() {
         // FLV 直播链路下 overlay 由 retryCount+playState 派生，hideErrorOverlay 无法真正关闭；
         // 此时再 showLoading 会与 overlay 共存，且系统级 loading(mask) 会遮挡业务 overlay 文案，
         // 故跳过，由 PlayerErrorOverlay 自身承担"恢复中"视觉反馈。
-        if (!isRefreshingPlayer.value && !shouldUseRuntimePlayerOverlay()) {
+        // 注：守卫用 isLivePlayerFlvLiveStream（精确 FLV），m3u8 仍走 hideErrorOverlay+showLoading 原逻辑。
+        if (!isRefreshingPlayer.value && !isLivePlayerFlvLiveStream()) {
           if (state === PlayerStatus.BUFFERING) {
             scheduleBufferingLoading();
           } else if (state === PlayerStatus.LOADING) {
