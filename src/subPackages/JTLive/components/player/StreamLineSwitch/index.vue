@@ -55,6 +55,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
 import { useLiveRoomPageContext } from '@/subPackages/JTLive/pages/index/hooks/useLiveRoomPageContext'
+import { PlayerConfig } from '@/subPackages/JTLive/hooks/config'
 
 const pageContext = useLiveRoomPageContext()
 
@@ -73,12 +74,9 @@ const isAutoRetrying = pageContext.isAutoRetrying
 const showSheet = ref(false)
 const sheetVisible = ref(false)
 
-/** 环境变量开关：是否启用线路切换组件 */
-const ENABLE_STREAM_LINE_SWITCH = import.meta.env.VITE_ENABLE_STREAM_LINE_SWITCH !== 'false'
-
-/** 仅真直播 + 多线路 + 已开播时显示，且开关开启 */
+/** 仅真直播 + 多线路 + 已开播时显示，且开关开启（开关集中在 PlayerConfig.ENABLE_STREAM_LINE_SWITCH） */
 const visible = computed(() => {
-  return ENABLE_STREAM_LINE_SWITCH && isLiveMode.value && hasMultipleLines.value && !isNotStarted.value
+  return PlayerConfig.ENABLE_STREAM_LINE_SWITCH && isLiveMode.value && hasMultipleLines.value && !isNotStarted.value
 })
 
 /** 是否显示播放格式切换项（独立协议项，与线路入口同门禁 + 协议开关开启；自动重试中隐藏，避免与 retry 竞态） */

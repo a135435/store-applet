@@ -247,4 +247,14 @@ export const PlayerConfig = {
    * - env/.env 已设为 'true'（开发环境默认开启）；其他环境需在对应 .env 显式配置，否则为关闭状态
    */
   ENABLE_PROTOCOL_SWITCH: import.meta.env.VITE_ENABLE_PROTOCOL_SWITCH === 'true',
+
+  /**
+   * 是否启用直播线路切换（多线路场景下展示"当前线路"切换入口）
+   * - true: 真直播 + 多线路 + 已开播时，左上角展示"当前线路"切换按钮
+   * - false: 不展示切换入口
+   * 由环境变量 VITE_ENABLE_STREAM_LINE_SWITCH 控制，采用 === 'true' 判定（与 ENABLE_PROTOCOL_SWITCH 一致）：
+   * - 未配置该变量时默认 false（需显式开启）
+   * - env/.env 已设为 'true'
+   */
+  ENABLE_STREAM_LINE_SWITCH: import.meta.env.VITE_ENABLE_STREAM_LINE_SWITCH === 'true',
 }

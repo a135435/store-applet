@@ -5865,7 +5865,10 @@ export function useLiveRoomPage() {
           skipPlayStateReset: true
         });
 
-        if (!isRefreshingPlayer.value) {
+        // FLV 直播链路下 overlay 由 retryCount+playState 派生，hideErrorOverlay 无法真正关闭；
+        // 此时再 showLoading 会与 overlay 共存，且系统级 loading(mask) 会遮挡业务 overlay 文案，
+        // 故跳过，由 PlayerErrorOverlay 自身承担"恢复中"视觉反馈。
+        if (!isRefreshingPlayer.value && !shouldUseRuntimePlayerOverlay()) {
           if (state === PlayerStatus.BUFFERING) {
             scheduleBufferingLoading();
           } else if (state === PlayerStatus.LOADING) {
@@ -5949,17 +5952,20 @@ export function useLiveRoomPage() {
   };
   globalBus.on(LiveEvents.PLAYBACK_REFRESHED, onPlaybackRefreshed);
 
-  // ✅ 初始化完成后加载线路数据（仅真直播模式，回放模式不触发，courseTplId 为空则跳过）
-  const stopStreamLineWatch = watch(initStatus, (status) => {
-    if (status !== 'success') return;
-    stopStreamLineWatch();
-    const isLive = Number(liveCourseDetailReactive.playType || 0) === 1
-      && liveCourseDetailReactive.hasLivePlayback !== 1;
-    const courseTplId = liveCourseDetailReactive.courseTplId;
-    if (isLive && courseTplId) {
+  // ✅ 详情回填后加载线路数据（仅真直播 + 有 courseTplId 才触发，回放跳过）
+  //    监听 courseTplId 而非 initStatus，覆盖 success/error 双路径，确保播放初始化出错也能拉线路供用户手动切换。
+  const stopStreamLineWatch = watch(
+    () => liveCourseDetailReactive.courseTplId,
+    (courseTplId) => {
+      if (!courseTplId) return;
+      const isLive = Number(liveCourseDetailReactive.playType || 0) === 1
+        && liveCourseDetailReactive.hasLivePlayback !== 1;
+      if (!isLive) return;
+      stopStreamLineWatch();
       streamLineSwitch.init(courseTplId);
-    }
-  });
+    },
+    { immediate: true },
+  );
 
   // ✅ 组件卸载时清理所有自身定时器（避免内存泄漏）
   onScopeDispose(() => {
