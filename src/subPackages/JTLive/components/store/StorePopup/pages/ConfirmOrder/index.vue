@@ -494,6 +494,8 @@ function notifyOrderToLiveRoom() {
     let params = {
         amount: money.value,  // 分
         groupId: String(imGroupId),
+        productId: firstGoods?.productId || firstGoods?.id || '',
+        productImg: firstGoods?.path || '',
         productName: firstGoods?.productName || firstGoods?.productFrontName || '',
     }
     console.log('推送下单通知到直播间2 notifyOrderToLiveRoom', params)

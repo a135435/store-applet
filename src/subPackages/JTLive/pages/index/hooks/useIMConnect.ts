@@ -532,8 +532,8 @@ export function useIMConnect() {
       courseId: String(payload.courseId || rawMessage.courseId || ''),
       type: type ?? rawBusinessType ?? 0,
       comment: String(payload.comment || rawMessage.comment || payload.content || rawMessage.content || ''),
-      nickname: String(payload.nickName || payload.nickname || rawMessage.nickName || rawMessage.nickname || rawMessage.nick || '匿名用户'),
-      img: String(payload.img || rawMessage.img || payload.avatar || rawMessage.avatar || '').replace(/^0$/, ''),
+      nickname: String(payload.nickName || payload.nickname || rawMessage.nickName || rawMessage.nickname || rawMessage.nick || payload.memberName || rawMessage.memberName || '匿名用户'),
+      img: String(payload.img || rawMessage.img || payload.avatar || rawMessage.avatar || payload.memberImg || rawMessage.memberImg || '').replace(/^0$/, ''),
       memberId: String(payload.memberId || rawMessage.memberId || payload.sender || rawMessage.sender || rawMessage.from || ''),
       // 支持两种字段名：groupMgrId 和 groupMgrId（API返回的字段名）
       groupMgrId: payload.groupMgrId ?? rawMessage.groupMgrId ?? payload.groupMgrId ?? rawMessage.groupMgrId,
@@ -975,6 +975,20 @@ export function useIMConnect() {
         const messageType = toNumericMessageType(normalizedMessage.type)
         if (messageType == null) {
           return
+        }
+
+        // [DEBUG] 下单通知消息调试：确认 type=30 消息是否到达前端及其载荷
+        if (messageType === CommentTypeEnum.orderNotify) {
+          console.log('[useIMConnect][orderNotify] 收到下单通知 type=30', {
+            id: normalizedMessage.id,
+            nickname: normalizedMessage.nickname,
+            memberId: normalizedMessage.memberId,
+            productId: normalizedMessage.customData?.productId,
+            productName: normalizedMessage.customData?.productName,
+            productImg: normalizedMessage.customData?.productImg,
+            amount: normalizedMessage.customData?.amount,
+            customData: normalizedMessage.customData,
+          })
         }
 
         const shouldHandleMessage = messageType === CommentTypeEnum.messagePin

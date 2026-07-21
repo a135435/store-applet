@@ -279,8 +279,10 @@ const mergeGoodsPayloadInfo = ref<RecommendGoodsPayload | null>(null)
   // S2: 上下架弹窗频率限制（5 分钟内不重复播报）
   const POPUP_GAP_TIME = 5 * 60 * 1000
   /** IM 售罄 cache 兜底 TTL：超过此时长视为 cache 可能过期（应对 IM 消息丢失导致状态翻转后卡在旧值）。
-   *  正常情况列表 ~5s 内追平 IM 即清除 cache，此兜底不触发；仅在 IM 丢失且列表已更新时作为自愈手段。 */
-  const SOLD_OUT_CACHE_FALLBACK_TTL_MS = 30 * 1000
+   *  正常情况列表 ~5s 内追平 IM 即清除 cache，此兜底不触发；仅在 IM 丢失且列表已更新时作为自愈手段。
+   *  取值需 > 列表后端缓存延迟（~5s）；当前 8s（约 1.6 倍冗余）偏激进——列表延迟波动超过 8s 时
+   *  可能误触发而短暂信任未追平的列表值，可按实际延迟观测上调。 */
+  const SOLD_OUT_CACHE_FALLBACK_TTL_MS = 8 * 1000
   let lastUpPopupTime = 0
   let lastDownPopupTime = 0
 

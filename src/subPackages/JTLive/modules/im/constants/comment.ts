@@ -92,6 +92,13 @@ export enum CommentTypeEnum {
   productSoldOut = 24,
   /** 直播录制生成通知 */
   liveRecordGenerate = 'live_record_generate_notify',
+  /**
+   * 下单通知（直播间有人下单时推送）
+   * 消息携带：购买人昵称(nickName) + 商品信息(productId/productName/productImg/amount)
+   * 显示在评论列表，点击「点击下单」可打开对应商品详情弹窗。
+   * 归类为评论展示消息，并标记为必保留（reserved），不受限流/智能丢弃影响。
+   */
+  orderNotify = 30,
 
   // ============================================
   // H5 营销类型 (45)
@@ -265,6 +272,7 @@ export const MESSAGE_CATEGORY = {
     CommentTypeEnum.image, // 103 - 图片
     CommentTypeEnum.welcomeEnterRoom, // 102 - 欢迎进入（显示在评论列表）
     CommentTypeEnum.systemTip, // 105 - 系统提示（显示在评论列表）
+    CommentTypeEnum.orderNotify, // 30 - 下单通知（显示在评论列表，必保留）
 
     // === 评论相关控制（需要操作评论列表，必须与评论消息同步处理）===
     CommentTypeEnum.messagePin, // 101 - 消息置顶
