@@ -5,7 +5,7 @@
       <van-loading v-if="loading" size="48rpx" color="#1989fa">登录中...</van-loading>
       <template v-else>
         <view class="auth-tip">{{ tipText }}</view>
-        <van-button type="primary" block custom-style="width: 60%;" @click="doLogin">重新登录</van-button>
+        <van-button type="primary" custom-style="min-width: 400rpx; padding: 0 60rpx;" @click="doLogin">重新登录</van-button>
       </template>
     </view>
   </view>

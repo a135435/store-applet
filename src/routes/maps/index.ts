@@ -23,6 +23,8 @@ import { Message } from "./message.map"
 import { Inquiry } from "./inquiry.map"
 import { ContentArticle } from "./contentArticle.map"
 import { JTLive } from "./jtlive.map"
+import { AppAuth } from "./appAuth.map"
+import { AppPay } from "./appPay.map"
 const MapsObject = {
   ...User,
   ...Cart,
@@ -39,5 +41,7 @@ const MapsObject = {
   ...ContentArticle,
   ...Stream,
   ...JTLive,
+  ...AppAuth,
+  ...AppPay,
 }
 export const routesMap = MapsObject

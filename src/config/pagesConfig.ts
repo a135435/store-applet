@@ -35,6 +35,8 @@ export const prodConfig: PagesConfig = {
     // routesMap[RouteName.VideoMyPage],
     // routesMap[RouteName.Stream],
     // routesMap[RouteName.Message],
+    routesMap[RouteName.AppAuth],
+    routesMap[RouteName.AppPay],
   ],
   subPackages: [
     {

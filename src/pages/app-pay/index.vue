@@ -2,7 +2,41 @@
   <view class="app-pay">
     <van-nav-bar title="订单支付" />
     <view class="pay-body" v-if="orderData">
-      <OrderGoodsList :order="orderData" :isIntegral="isIntegral" />
+      <!-- 商品信息（内联，避免主包引用分包组件） -->
+      <view class="details-message">
+        <view class="details-title" style="margin-bottom: 20rpx">商品信息</view>
+        <van-row v-for="(item, index) in orderData.orderItemDTOList" :key="index">
+          <van-col span="5">
+            <van-image radius="16rpx" width="112rpx" fit="contain" height="112rpx" :src="item.productImgPath" />
+          </van-col>
+          <van-col span="19">
+            <van-row>
+              <van-col :span="isIntegral == '1' ? 14 : 18">
+                <text class="details-top-r no-break">{{ productStr(item) }}</text>
+              </van-col>
+              <van-col :span="isIntegral == '1' ? 10 : 6" style="text-align: right;">
+                <text v-if="isIntegral == '1'" class="details-top-l" style="white-space: nowrap;">{{ (item.exchangePoints || 0) + (item.exchangePrice ? '积分+￥' + item.exchangePrice / 100 : '积分') }}</text>
+                <text v-else class="details-top-l">￥{{ (item.couponAfterPrice || item.price) / 100 }}</text>
+              </van-col>
+            </van-row>
+            <van-row>
+              <van-col span="18">
+                <text class="details-desc no-break">{{ item.specName }}</text>
+              </van-col>
+              <van-col span="6" style="float: right">
+                <text class="details-desc">X{{ item.count }}</text>
+              </van-col>
+            </van-row>
+          </van-col>
+        </van-row>
+        <van-row>
+          <van-col span="24">
+            <view v-if="orderData.status === OrderStatusEnum.Unpaid" class="details-price" style="float: right">待付款￥{{ orderData.money / 100 }}</view>
+            <view v-else-if="orderData.status === OrderStatusEnum.Cancel" class="details-price" style="float: right">合计￥{{ orderData.money / 100 }}</view>
+            <view v-else class="details-price" style="float: right;">实付款￥{{ orderData.money / 100 }}</view>
+          </van-col>
+        </van-row>
+      </view>
       <view class="pay-action">
         <van-button type="primary" block @click="showPayPopup = true">立即支付</van-button>
       </view>
@@ -29,7 +63,28 @@ import { onLoad } from '@dcloudio/uni-app'
 import { GetOrder } from '@/services/api/Order'
 import { WXPay, GetRequestNo } from '@/services/api/payment'
 import { userInfoStore } from '@/stores/modules/user'
-import OrderGoodsList from '@/subPackages/Order/components/OrderGoodsList.vue'
+
+/** 订单状态枚举（内联，避免主包引用分包模块） */
+const OrderStatusEnum = {
+  Unpaid: 1,
+  WaitDeliver: 2,
+  WaitForReceiving: 3,
+  Finished: 4,
+  Cancel: 5,
+} as const
+
+/** 拼接商品名称（内联自 Order/hooks/order.ts 的 productStr） */
+const productStr = (item: any) => {
+  if (!item.productFrontName) {
+    return item.productName
+  } else {
+    if (item.type == 1) {
+      return `[${item.productFrontName}]${item.productName}${item.specName}`
+    } else {
+      return item.productFrontName
+    }
+  }
+}
 
 /**
  * App 支付中转页（被 packages/store App 端 launchMiniProgram 拉起）
@@ -201,6 +256,49 @@ const backToApp = (payStatus: string) => {
     font-size: 24rpx;
     color: #999;
     margin-bottom: 40rpx;
+  }
+}
+
+/* 商品信息（内联自 OrderGoodsList） */
+.details-message {
+  background-color: #FFFFFF;
+  border-radius: 20rpx;
+  padding: 16rpx 24rpx;
+  margin: 20rpx 24rpx;
+
+  .details-title {
+    font-weight: bold;
+    font-size: 32rpx;
+    color: #333333;
+    line-height: 40rpx;
+  }
+
+  .details-top-r {
+    font-weight: bold;
+    font-size: 24rpx;
+    color: #333333;
+    line-height: 28rpx;
+  }
+
+  .details-top-l {
+    font-weight: bold;
+    font-size: 24rpx;
+    color: #333333;
+    line-height: 28rpx;
+  }
+
+  .details-desc {
+    font-weight: 400;
+    font-size: 24rpx;
+    color: #999999;
+    line-height: 28rpx;
+  }
+
+  .details-price {
+    font-weight: bold;
+    font-size: 28rpx;
+    color: #333333;
+    line-height: 33rpx;
   }
 }
 </style>

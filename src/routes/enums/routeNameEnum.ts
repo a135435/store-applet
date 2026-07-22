@@ -198,3 +198,10 @@ export const enum RouteName{
     /** JTLive 直播承接页 */
     JTLiveCheck = 'jw-store-mp-jt-live-check',
 }
+
+export const enum RouteName{
+    /** App 微信授权登录 */
+    AppAuth = 'jw-store-mp-app-auth',
+    /** App 订单支付 */
+    AppPay = 'jw-store-mp-app-pay',
+}
