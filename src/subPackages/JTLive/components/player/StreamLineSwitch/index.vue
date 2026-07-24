@@ -4,8 +4,9 @@
   紧跟经营信息入口右侧，点击弹出线路选择弹层。
   仅在直播模式（非回放/录播）且存在多线路时显示。
 
-  协议开关 ENABLE_PROTOCOL_SWITCH 开启时，弹层平铺为「线路 × 协议」矩阵：
-  如 线路1 FLV / 线路1 M3U8 / 线路2 FLV / 线路2 M3U8；关闭时仅显示线路。
+  协议开关 ENABLE_PROTOCOL_SWITCH 开启（可切 FLV）时，弹层按格式分组：
+  「M3U8流格式」「FLV流格式」两组，每组横排所有线路（高清/超清）；
+  关闭（不可切 FLV）时，维持纯线路竖排形态。
 -->
 <template>
   <view v-if="visible" class="stream-line-switch" :style="positionStyle" @tap.stop="openSheet">
@@ -21,10 +22,26 @@
       <view class="stream-line-sheet__header">
         <text class="stream-line-sheet__title">切换线路</text>
       </view>
-      <view v-for="opt in flatOptions" :key="opt.key" class="stream-line-sheet__item"
-        :class="{ 'stream-line-sheet__item--active': opt.active }" @tap="handleSelectOption(opt)">
-        <text class="stream-line-sheet__item-label">{{ opt.label }}</text>
-        <view v-if="opt.active" class="stream-line-sheet__item-check" />
+      <!-- 可切 FLV：按格式分组矩阵（M3U8 流格式 / FLV 流格式，每组横排线路） -->
+      <view v-if="protocolSwitchEnabled" class="stream-line-sheet__body">
+        <view v-for="group in formatGroups" :key="group.format" class="stream-line-sheet__group">
+          <text class="stream-line-sheet__group-title">{{ group.title }}</text>
+          <view class="stream-line-sheet__tags">
+            <view v-for="opt in group.lines" :key="opt.key" class="stream-line-sheet__tag"
+              :class="{ 'stream-line-sheet__tag--active': opt.active }" @tap="handleSelect(opt.lineIdx, group.format)">
+              <text class="stream-line-sheet__tag-label">{{ opt.label }}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 不可切 FLV：原有纯线路竖排 -->
+      <view v-else class="stream-line-sheet__body">
+        <view v-for="opt in lineOptions" :key="opt.key" class="stream-line-sheet__item"
+          :class="{ 'stream-line-sheet__item--active': opt.active }" @tap="handleSelect(opt.lineIdx)">
+          <text class="stream-line-sheet__item-label">{{ opt.label }}</text>
+          <view v-if="opt.active" class="stream-line-sheet__item-check" />
+        </view>
       </view>
     </view>
   </view>
@@ -56,52 +73,78 @@ const visible = computed(() => {
   return PlayerConfig.ENABLE_STREAM_LINE_SWITCH && isLiveMode.value && hasMultipleLines.value && !isNotStarted.value && !isAutoRetrying.value
 })
 
-interface FlatOption {
+/** 分组矩阵中的单个线路按钮 */
+interface GroupLine {
   key: string
   lineIdx: number
-  /** 'flv'/'m3u8' = 矩阵模式；null = 纯线路模式（协议开关关闭） */
-  format: 'flv' | 'm3u8' | null
   label: string
   active: boolean
 }
 
+/** 格式分组（可切 FLV 时使用）：一个格式对应一组横排线路 */
+interface FormatGroup {
+  format: 'flv' | 'm3u8'
+  title: string
+  lines: GroupLine[]
+}
+
 /**
- * 平铺选项列表：
- * - 协议开关开启：每条线路展开 FLV / M3U8 两项（线路×协议矩阵）
- * - 协议开关关闭：仅线路
+ * 按格式分组的线路矩阵（可切 FLV 时使用）：
+ * M3U8 流格式组 + FLV 流格式组，每组横排所有线路（高清/超清…）。
+ * 选中态 = 线路命中 && 格式命中当前播放组合。
  */
-const flatOptions = computed<FlatOption[]>(() => {
+const formatGroups = computed<FormatGroup[]>(() => {
   const lines = streamLines.value
   const curIdx = currentLineIndex.value
   const curFmt = playbackFormat.value
-  const matrix = protocolSwitchEnabled
-  const result: FlatOption[] = []
-  lines.forEach((line, idx) => {
-    if (matrix) {
-      result.push({ key: `${line.lineId}-flv`, lineIdx: idx, format: 'flv', label: `${line.label} FLV`, active: idx === curIdx && curFmt === 'flv' })
-      result.push({ key: `${line.lineId}-m3u8`, lineIdx: idx, format: 'm3u8', label: `${line.label} M3U8`, active: idx === curIdx && curFmt === 'm3u8' })
-    }
-    else {
-      result.push({ key: line.lineId, lineIdx: idx, format: null, label: line.label, active: idx === curIdx })
-    }
+  const buildGroup = (format: 'flv' | 'm3u8', title: string): FormatGroup => ({
+    format,
+    title,
+    lines: lines.map((line, idx) => ({
+      key: `${line.lineId}-${format}`,
+      lineIdx: idx,
+      label: line.label,
+      active: idx === curIdx && curFmt === format,
+    })),
   })
-  return result
+  return [buildGroup('m3u8', 'M3U8流格式'), buildGroup('flv', 'FLV流格式')]
 })
 
-/** 当前线路标签（入口胶囊显示） */
+/** 纯线路竖排选项（不可切 FLV 时使用，保持原有形态） */
+const lineOptions = computed<GroupLine[]>(() => {
+  const lines = streamLines.value
+  const curIdx = currentLineIndex.value
+  return lines.map((line, idx) => ({
+    key: line.lineId,
+    lineIdx: idx,
+    label: line.label,
+    active: idx === curIdx,
+  }))
+})
+
+/** 当前线路标签（入口胶囊显示）：可切 FLV 时附带当前格式后缀，如「高清 · M3U8」 */
 const currentLabel = computed(() => {
   const idx = currentLineIndex.value
-  return streamLines.value[idx]?.label ?? '线路'
+  const lineLabel = streamLines.value[idx]?.label ?? '线路'
+  if (protocolSwitchEnabled) {
+    return `${lineLabel} · ${playbackFormat.value.toUpperCase()}`
+  }
+  return lineLabel
 })
 
-/** 选中某项：矩阵模式传线路+协议组合，纯线路模式仅切线路（format 沿用当前值，不变） */
-async function handleSelectOption(opt: FlatOption) {
-  if (opt.active) {
+/**
+ * 选中某项：
+ * - 可切 FLV：传线路 + 目标格式（所属分组的 format）
+ * - 不可切 FLV：仅切线路，格式沿用当前 playbackFormat
+ * 命中当前播放组合时仅关闭弹层，避免重复切源。
+ */
+async function handleSelect(lineIdx: number, format?: 'flv' | 'm3u8') {
+  const targetFormat = format || playbackFormat.value
+  if (lineIdx === currentLineIndex.value && targetFormat === playbackFormat.value) {
     closeSheet()
     return
   }
-  const format = opt.format || playbackFormat.value
-  await selectSource(opt.lineIdx, format)
+  await selectSource(lineIdx, targetFormat)
   closeSheet()
 }
 
@@ -264,6 +307,55 @@ function closeSheet() {
       border-bottom: 4rpx solid #fff;
       transform: translate(-50%, -65%) rotate(-45deg);
     }
+  }
+
+  &__body {
+    padding-bottom: 8rpx;
+  }
+
+  &__group {
+    padding: 8rpx 0;
+  }
+
+  &__group-title {
+    display: block;
+    padding: 16rpx 32rpx;
+    font-size: 26rpx;
+    font-weight: 500;
+    color: #999;
+  }
+
+  &__tags {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 20rpx;
+    padding: 0 32rpx 8rpx;
+  }
+
+  &__tag {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 72rpx;
+    background: #f5f7fa;
+    border-radius: 12rpx;
+    box-sizing: border-box;
+
+    &--active {
+      background: #1677ff;
+    }
+  }
+
+  &__tag-label {
+    font-size: 28rpx;
+    color: #333;
+  }
+
+  &__tag--active &__tag-label {
+    color: #fff;
+    font-weight: 500;
   }
 }
 </style>

@@ -147,7 +147,7 @@ function formatNumber(value: number) {
 
 /* 售罄态：整体淡化（仅降低不透明度，不置灰） */
 .recommend-goods-card--sold-out {
-  opacity: 0.8;
+  opacity: 0.95;
 }
 
 .recommend-goods-card__image-wrap {
