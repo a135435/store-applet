@@ -3,6 +3,9 @@
     <van-nav-bar title="微信登录" />
     <view class="auth-body">
       <van-loading v-if="loading" size="48rpx" color="#1989fa">登录中...</van-loading>
+      <button v-else-if="appParameter" open-type="launchApp" :app-parameter="appParameter" class="auth-button auth-button-secondary">
+        登录成功请点击返回APP
+      </button>
       <template v-else>
         <view class="auth-tip">{{ tipText }}</view>
         <van-button type="primary" custom-style="min-width: 400rpx; padding: 0 60rpx;" @click="doLogin">重新登录</van-button>
@@ -29,8 +32,9 @@ import { accountLogin } from '@/services/api/account'
 const loading = ref(false)
 const tipText = ref('正在使用微信登录')
 const fromApp = ref(false)
-
+const appParameter = ref('')
 onLoad((options: any) => {
+  appParameter.value = ''
   fromApp.value = options?.from === 'app-login'
   if (fromApp.value) {
     // App 中转拉起：自动静默登录（wx.login 无需用户授权动作）
@@ -51,19 +55,20 @@ const doLogin = async () => {
     }
     if (fromApp.value) {
       // 回传 App：extraData 携带 token + 用户信息
-      wx.navigateBackMiniProgram({
-        extraData: {
-          from: 'app-login',
-          token: userInfo.token,
-          userInfo,
-        },
-        success: () => console.log('[app-auth] 回传 App 成功'),
-        fail: (err: any) => {
-          console.error('[app-auth] 回传 App 失败', err)
-          tipText.value = '返回App失败，请手动切换回App'
-          uni.showToast({ title: '请手动返回App', icon: 'none' })
-        },
-      })
+      appParameter.value = `from=app-login&token=${userInfo.token}&userInfo=${JSON.stringify(userInfo)}`
+      // wx.navigateBackMiniProgram({
+      //   extraData: {
+      //     from: 'app-login',
+      //     token: userInfo.token,
+      //     userInfo,
+      //   },
+      //   success: () => console.log('[app-auth] 回传 App 成功'),
+      //   fail: (err: any) => {
+      //     console.error('[app-auth] 回传 App 失败', err)
+      //     tipText.value = '返回App失败，请手动切换回App'
+      //     uni.showToast({ title: '请手动返回App', icon: 'none' })
+      //   },
+      // })
     }
   }
   catch (e: any) {
