@@ -1616,6 +1616,39 @@ const mergeGoodsPayloadInfo = ref<RecommendGoodsPayload | null>(null)
     updateGoodsSoldOutState(productId, isSoldOut)
   }
 
+  /**
+   * 下单校验回写商品售罄/上下架状态（来自 getSoldOutStatus 接口的权威结果）。
+   * 用于下单弹窗校验失败时，让列表/详情/推荐立即反映最新状态，避免用户重复尝试。
+   * 与 IM 事件处理（handleProductSoldOut/handleProductDown）的区别：仅做数据层同步，不触发推送弹窗等副作用。
+   */
+  function applyOrderGoodsStatus(productId: string, payload: { isSoldOut?: number; status?: number }) {
+    if (!productId) {
+      return
+    }
+    const patch: Partial<LiveGoodsItem> = {}
+    // 售罄：更新 isSoldOut 并写入 IM 售罄缓存（与 handleProductSoldOut 对齐，保证后续列表刷新沿用最新值）
+    if (payload?.isSoldOut !== undefined && Number(payload.isSoldOut) === 0) {
+      patch.isSoldOut = 0
+      soldOutCache.set(productId, { value: 0, setAt: Date.now() })
+    }
+    // 下架：更新 isPublish（applyGoodsVisibility 会自动将其移出可见列表）
+    if (payload?.status !== undefined && Number(payload.status) === 0) {
+      patch.isPublish = 0
+    }
+    if (Object.keys(patch).length === 0) {
+      return
+    }
+    patchGoodsItem(productId, patch)
+    // 同步推荐讲解商品
+    if (resolveGoodsId(recommendGoods.value) === productId) {
+      recommendGoods.value = { ...recommendGoods.value, ...patch } as LiveGoodsItem
+    }
+    // 同步详情弹窗当前商品
+    if (resolveGoodsId(storePopupDetailGoods.value) === productId) {
+      storePopupDetailGoods.value = { ...storePopupDetailGoods.value, ...patch } as LiveGoodsItem
+    }
+  }
+
   /** IM: 价格显示/热卖等属性变更 — 仅刷新商品列表 */
   function handleProductRefresh() {
     scheduleGoodsReload()
@@ -1750,5 +1783,6 @@ const mergeGoodsPayloadInfo = ref<RecommendGoodsPayload | null>(null)
     showOrderEntry,
     closeGoodsPushPopup,
     handleGoodsAction,
+    applyOrderGoodsStatus,
   }
 }

@@ -233,12 +233,22 @@ export interface SoldOutStatusParams {
   productId: string | number
 }
 
+/** 商品售罄/上下架状态（getSoldOutStatus 返回体） */
+export interface SoldOutStatusVO {
+  /** 是否售罄：0=售罄，1=未售罄 */
+  isSoldOut: number
+  /** 上下架状态：0=下架，1=上架 */
+  status: number
+}
+
 /**
- * 查询商品售罄状态
- * @returns data: number（0=售罄，1=未售罄）
+ * 查询商品售罄/上下架状态
+ * @returns data: SoldOutStatusVO
+ *   - isSoldOut: 0=售罄，1=未售罄
+ *   - status:    0=下架，1=上架
  */
 export function getSoldOutStatus(params: SoldOutStatusParams) {
-  return JRequest.get<number>({
+  return JRequest.get<SoldOutStatusVO>({
     url: sPlatformUrl(ProductApi.soldOutStatus),
     params: {
       courseId: params.courseId,

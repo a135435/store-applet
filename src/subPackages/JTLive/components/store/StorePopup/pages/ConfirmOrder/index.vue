@@ -210,6 +210,7 @@ import addressIcon from '@/static/images/cart/addressIcon.png';
 import { CreateOrder, GetRequestNo, GetOrderAmount, QueryOrderPayment, CreatePointOrder,refreshOrder } from "@/services/api/S/confirmOrder";
 import { sendOrderNotify } from "@/services/api/S/stream";
 import { useLiveRoomPageContext } from "@/subPackages/JTLive/pages/index/hooks/useLiveRoomPageContext";
+import { getSoldOutStatus } from "@/subPackages/JTLive/services/api/product";
 import { GetPresctiptDetail } from '@/services/api/S/confirmOrder';
 import { GoodsType, PayTypeEnum, PayStatusEnum } from "./type";
 import JLoadingWrapper from "@/components/JLoadingWrapper/index.vue"
@@ -423,7 +424,7 @@ watch(() => props.pageParams, (e) => {
     GetPresctiptDetailFn()
 }, { immediate: true })
 
-const payFn = () => {
+const payFn = async () => {
     if (goodsData.value[0]?.isVirtual == 1  ) {
         if (systemStore.getIsVirtualProductAddress) {
             if (!defaultAddress.name || !defaultAddress.csWxNickname || !defaultAddress.mobile) {
@@ -451,6 +452,15 @@ const payFn = () => {
             return
         }
     }
+    // 普通商品下单前校验售罄/下架（积分商品不校验，走原流程）
+    if (!isIntegral.value) {
+        const firstGoods = goodsData.value[0]
+        const productId = firstGoods?.productId || firstGoods?.id
+        if (productId && props.courseTplId) {
+            const buyable = await ensureGoodsBuyable(String(productId))
+            if (!buyable) return
+        }
+    }
     const createOrderData = {
         cartItemVOList: goodsData.value,
         customerAddressVO: defaultAddress,
@@ -476,6 +486,35 @@ const payFn = () => {
         } else {
             memberCreateOrder(createOrderData)
         }
+    }
+}
+
+/**
+ * 下单前请求 getSoldOutStatus 校验商品售罄/下架状态。
+ * - 下架/售罄：toast 提示并回写全局状态（列表/详情/推荐），拦截下单。
+ * - 接口异常：兜底不阻塞，允许继续走原下单流程。
+ * @returns true 表示允许继续下单；false 表示应拦截。
+ */
+const ensureGoodsBuyable = async (productId: string): Promise<boolean> => {
+    isLoading.value = true
+    try {
+        const { isSoldOut, status } = await getSoldOutStatus({ courseId: props.courseTplId, productId })
+        if (Number(status) === 0) {
+            uni.showToast({ title: '商品已下架', icon: 'none' })
+            pageContext.applyOrderGoodsStatus?.(productId, { isSoldOut, status })
+            return false
+        }
+        if (Number(isSoldOut) === 0) {
+            uni.showToast({ title: '商品已售罄', icon: 'none' })
+            pageContext.applyOrderGoodsStatus?.(productId, { isSoldOut, status })
+            return false
+        }
+        return true
+    } catch {
+        // 校验失败兜底不阻塞，走原下单流程
+        return true
+    } finally {
+        isLoading.value = false
     }
 }
 

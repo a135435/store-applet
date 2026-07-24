@@ -442,6 +442,7 @@ export function useLiveRoomFeatures(options: UseLiveRoomFeaturesOptions) {
     storePopupDetailGoodsInfo: liveStore.storePopupDetailGoodsInfo,
     clearStorePopupDetailGoodsInfo: liveStore.clearStorePopupDetailGoodsInfo,
     goodsList: liveStore.goodsList,
+    applyOrderGoodsStatus: liveStore.applyOrderGoodsStatus,
     isStoreLoading: liveStore.isStoreLoading,
     storeErrorMessage: liveStore.storeErrorMessage,
     recommendGoods: liveStore.recommendGoods,
