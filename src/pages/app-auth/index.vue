@@ -51,13 +51,13 @@ const doLogin = async () => {
   try {
     const code = await getLoginCode()
     const userInfo = await accountLogin({ code })
+    if (!userInfo?.token) {
+      throw new Error('未获取到登录凭证')
+    }
     userStore.setUserInfo(userInfo)
     userStore.setUnionId(userInfo.encryptUnionId)
     userStore.setToken(userInfo.token)
     userStore.setIsVip(userInfo.isPayMember)
-    if (!userInfo?.token) {
-      throw new Error('未获取到登录凭证')
-    }
     if (fromApp.value) {
       // 回传 App：extraData 携带 token + 用户信息
       appParameter.value = `from=app-login&token=${userInfo.token}&userInfo=${JSON.stringify(userInfo)}`
