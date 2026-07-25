@@ -3,7 +3,7 @@
     <van-nav-bar title="微信登录" />
     <view class="auth-body">
       <van-loading v-if="loading" size="48rpx" color="#1989fa">登录中...</van-loading>
-      <template v-else>
+      <template v-else-if="!appParameter">
         <view class="auth-tip">{{ tipText }}</view>
         <van-button type="primary" custom-style="min-width: 400rpx; padding: 0 60rpx;" @click="doLogin">重新登录</van-button>
       </template>
@@ -19,7 +19,8 @@ import { ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { getLoginCode } from '@/utils/wxSdkUtils/account'
 import { accountLogin } from '@/services/api/account'
-
+import {useUserInfoStoreWithoutSetup} from "@/stores/modules/user";
+const userStore = useUserInfoStoreWithoutSetup();
 /**
  * App 中转登录授权页（被 packages/store App 端 launchMiniProgram 拉起）
  *
@@ -50,6 +51,10 @@ const doLogin = async () => {
   try {
     const code = await getLoginCode()
     const userInfo = await accountLogin({ code })
+    userStore.setUserInfo(userInfo)
+    userStore.setUnionId(userInfo.encryptUnionId)
+    userStore.setToken(userInfo.token)
+    userStore.setIsVip(userInfo.isPayMember)
     if (!userInfo?.token) {
       throw new Error('未获取到登录凭证')
     }
