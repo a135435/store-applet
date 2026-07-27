@@ -166,7 +166,7 @@
 import { computed } from 'vue'
 import type { JTLiveCouponItem } from '@/subPackages/JTLive/types/marketing'
 import { CouponType, CouponTypeLabel, DiscountType, DiscountTypeLabel } from '@/subPackages/JTLive/types/marketing'
-import { JT_LIVE_SIDE_ENTRY_INDEX, useLiveRoomPageContext, useLiveSideEntryStyle } from '@/subPackages/JTLive/pages/index/hooks/useLiveRoomPageContext'
+import { JT_LIVE_BOTTOM_ENTRY_INDEX, useLiveBottomEntryStyle, useLiveRoomPageContext } from '@/subPackages/JTLive/pages/index/hooks/useLiveRoomPageContext'
 import CouponBtn from '@/static/images/opt/couponBtn.png'
 import CouponPopupBg from '@/static/images/opt/couponPopupBg.png'
 import ClearableIcon1Src from '@/static/images/opt/clearable1.png'
@@ -183,7 +183,8 @@ const popupErrorMessage = computed(() => pageContext.couponErrorMessage.value)
 const popupCouponList = computed(() => pageContext.couponList.value)
 const currentIssueCoupon = computed(() => pageContext.currentCouponIssue.value)
 
-const couponEntryStyle = useLiveSideEntryStyle(JT_LIVE_SIDE_ENTRY_INDEX.coupon)
+// 优惠券入口下移到底部讲解商品浮窗上方（位于订单之上）
+const couponEntryStyle = useLiveBottomEntryStyle(JT_LIVE_BOTTOM_ENTRY_INDEX.coupon)
 
 const couponIssuePopupVisible = computed({
   get: () => pageContext.showCouponIssuePopup.value,
