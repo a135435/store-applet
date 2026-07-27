@@ -96,7 +96,7 @@ const JT_LIVE_BOTTOM_ENTRY_ICON_SIZE = 44
 // 按钮之间的垂直间距（px）：图标 44px 固定，此值为按钮间空白
 const JT_LIVE_BOTTOM_ENTRY_GAP = 6
 // 按钮组与讲解商品浮窗顶部的间距（px）
-const JT_LIVE_BOTTOM_ENTRY_OFFSET = 12
+const JT_LIVE_BOTTOM_ENTRY_OFFSET = 42
 
 // 讲解商品浮窗与底部操作栏的 rpx 尺寸（取自 RecommendGoodsCard / footer-wrapper 样式）
 // 浮窗整体高度：padding 8rpx×2 + 图片 194rpx + 标题(margin 8rpx×2 + 文字 26rpx×1.3) + 价格条 48rpx ≈ 308rpx
