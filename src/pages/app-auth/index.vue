@@ -28,6 +28,9 @@ import { ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { getLoginCode } from '@/utils/wxSdkUtils/account'
 import { accountLogin } from '@/services/api/account'
+import {useUserInfoStoreWithoutSetup} from "@/stores/modules/user";
+const userStore = useUserInfoStoreWithoutSetup();
+
 import { getStaticImageUrl } from '@/utils/imageUtils'
 
 /** 登录状态 emoji 图片（CDN 加载，不打包进主包） */
@@ -69,6 +72,10 @@ const doLogin = async () => {
     if (!userInfo?.token) {
       throw new Error('未获取到登录凭证')
     }
+    userStore.setUserInfo(userInfo)
+    userStore.setUnionId(userInfo.encryptUnionId)
+    userStore.setToken(userInfo.token)
+    userStore.setIsVip(userInfo.isPayMember)
     if (fromApp.value) {
       // 回传 App：extraData 携带 token + 用户信息
       appParameter.value = `from=app-login&token=${userInfo.token}&userInfo=${JSON.stringify(userInfo)}`
