@@ -2,14 +2,23 @@
   <view class="app-auth">
     <van-nav-bar title="微信登录" />
     <view class="auth-body">
-      <van-loading v-if="loading" size="48rpx" color="#1989fa">登录中...</van-loading>
-      <template v-else>
-        <view class="auth-tip">{{ tipText }}</view>
-        <van-button type="primary" custom-style="min-width: 400rpx; padding: 0 60rpx;" @click="doLogin">重新登录</van-button>
+      <!-- 加载中 -->
+      <template v-if="loading">
+        <van-loading size="48rpx" color="#1989fa">登录中...</van-loading>
+        <text class="auth-tip">{{ tipText }}</text>
       </template>
-      <button v-if="appParameter" open-type="launchApp" :app-parameter="appParameter" class="auth-button auth-button-secondary">
-        登录成功请点击返回APP
-      </button>
+      <!-- 登录成功 -->
+      <template v-else-if="authStatus === 'success'">
+        <image class="auth-emoji" mode="aspectFit" :src="imgAuthSuccess" />
+        <text class="auth-tip auth-tip-bold">登录成功</text>
+        <button open-type="launchApp" :app-parameter="appParameter" class="auth-btn-primary">返回APP</button>
+      </template>
+      <!-- 登录失败 / 返回App失败 -->
+      <template v-else>
+        <image class="auth-emoji" mode="aspectFit" :src="imgAuthFail" />
+        <text class="auth-tip">{{ tipText }}</text>
+        <van-button type="primary" custom-style="background: #4D9CFD; border: none; border-radius: 44rpx; height: 88rpx; font-size: 32rpx; min-width: 400rpx;" @click="doLogin">重新登录</van-button>
+      </template>
     </view>
   </view>
 </template>
@@ -19,6 +28,11 @@ import { ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { getLoginCode } from '@/utils/wxSdkUtils/account'
 import { accountLogin } from '@/services/api/account'
+import { getStaticImageUrl } from '@/utils/imageUtils'
+
+/** 登录状态 emoji 图片（CDN 加载，不打包进主包） */
+const imgAuthSuccess = getStaticImageUrl('app-auth/auth-success.png')
+const imgAuthFail = getStaticImageUrl('app-auth/auth-fail.png')
 
 /**
  * App 中转登录授权页（被 packages/store App 端 launchMiniProgram 拉起）
@@ -31,6 +45,7 @@ import { accountLogin } from '@/services/api/account'
  */
 const loading = ref(false)
 const tipText = ref('正在使用微信登录')
+const authStatus = ref<'loading' | 'success' | 'fail'>('loading')
 const fromApp = ref(false)
 const appParameter = ref('')
 onLoad((options: any) => {
@@ -46,6 +61,7 @@ onLoad((options: any) => {
 
 const doLogin = async () => {
   loading.value = true
+  authStatus.value = 'loading'
   tipText.value = '正在使用微信登录'
   try {
     const code = await getLoginCode()
@@ -65,14 +81,20 @@ const doLogin = async () => {
         success: () => console.log('[app-auth] 回传 App 成功'),
         fail: (err: any) => {
           console.error('[app-auth] 回传 App 失败', err)
-          tipText.value = '返回App失败，请手动切换回App'
+          authStatus.value = 'fail'
+          tipText.value = '返回APP失败，请手动切换回APP'
           uni.showToast({ title: '请手动返回App', icon: 'none' })
         },
       })
+      // 回传成功时也显示成功状态（navigateBackMiniProgram 可能已跳走，兜底展示）
+      authStatus.value = 'success'
+    } else {
+      authStatus.value = 'success'
     }
   }
   catch (e: any) {
     console.error('[app-auth] 登录失败', e)
+    authStatus.value = 'fail'
     tipText.value = `登录失败：${e?.message || e}`
     uni.showToast({ title: `登录失败：${e?.message || e}`, icon: 'none' })
   }
@@ -92,14 +114,37 @@ const doLogin = async () => {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 80rpx 48rpx;
-    gap: 40rpx;
+    padding: 160rpx 48rpx 80rpx;
+    gap: 32rpx;
+  }
+
+  .auth-emoji {
+    width: 240rpx;
+    height: 240rpx;
   }
 
   .auth-tip {
-    font-size: 28rpx;
-    color: #666;
+    font-size: 30rpx;
+    color: #333333;
     text-align: center;
+    line-height: 42rpx;
+  }
+
+  .auth-tip-bold {
+    font-weight: 600;
+  }
+
+  .auth-btn-primary {
+    margin-top: 16rpx;
+    width: 400rpx;
+    height: 88rpx;
+    line-height: 88rpx;
+    text-align: center;
+    font-size: 32rpx;
+    color: #ffffff;
+    background: #4D9CFD;
+    border-radius: 44rpx;
+    border: none;
   }
 }
 </style>
