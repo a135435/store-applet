@@ -507,10 +507,19 @@ const btn_status = ref<boolean>(true)
 //权限
 const union = ref<boolean>(true)
 //token
-const { token } = storeToRefs(userInfoStore())
+const userStore = userInfoStore();
+const { token } = storeToRefs(userStore)
 const { getLogisticsChannels } = storeToRefs(systemStore())
 // 是否微信跳转
 const confirmSign = ref(false)
+// 是否由 App 拉起进行确认收货（小程序端自动调用 openBusinessFn）
+const fromAppConfirmSign = ref(false)
+// App 传入的 wxPayNo（用于拉起微信确认收货组件）
+const appWxPayNo = ref('')
+// 备份小程序原 token（确认收货后恢复，避免污染小程序登录态）
+let originalToken: string | null = null
+// 防止 onShow 重复触发自动确认收货
+let appConfirmSignTriggered = false
 const confirmData = ref({
   transactionId:'',
   merchantId:'',
@@ -522,6 +531,17 @@ const step = ref({
   trackingNo:'',
   shipCompanyName:''
 })
+// App 拉起确认收货后返回 App（恢复小程序原 token，避免污染登录态）
+const backToAppAfterConfirm = (status: string) => {
+  if (originalToken !== null) {
+    userStore.setToken(originalToken)
+    originalToken = null
+  }
+  wx.navigateBackMiniProgram({
+    extraData: { from: 'app-confirm-sign', status, orderCode: OrderData.value.code },
+    fail: () => uni.showToast({ title: '请手动返回App', icon: 'none' }),
+  })
+}
 const timeDataChange = (e) => {
   OrderData.value.timeData = e.detail
 }
@@ -574,6 +594,11 @@ const GetOrderParticulars = (id:string,token?:string)=>{
         shipCompanyCode:OrderData.value.shipCompanyCode,
       }
       GetTracesList(data)
+    }
+    // App 拉起确认收货：订单加载完成后自动调用 openBusinessFn（仅触发一次）
+    if (fromAppConfirmSign.value && appWxPayNo.value && !appConfirmSignTriggered) {
+      appConfirmSignTriggered = true
+      openBusinessFn(appWxPayNo.value)
     }
     // if (OrderData.value.presId){
     //   getDetail()
@@ -747,16 +772,21 @@ const PostConfirmSign = ()=>{
   });
   GetRequestNo().then((requestNo) => {
     ConfirmSign(OrderData.value.code,requestNo).then(res=>{
-      redirectTo({
-        url:RouteName.OrderDetail,
-        props:{
-          orderCode:OrderData.value.code,
-          placeOrder:placeOrder.value,
-          isIntegral:isIntegral.value,
-          shareOrder:shareOrder.value,
-          // confirmSign:confirmSign.value,
-        }
-      })
+      // App 拉起确认收货成功：返回 App 并恢复小程序原 token
+      if (fromAppConfirmSign.value) {
+        backToAppAfterConfirm('success')
+      } else {
+        redirectTo({
+          url:RouteName.OrderDetail,
+          props:{
+            orderCode:OrderData.value.code,
+            placeOrder:placeOrder.value,
+            isIntegral:isIntegral.value,
+            shareOrder:shareOrder.value,
+            // confirmSign:confirmSign.value,
+          }
+        })
+      }
     }).catch (e=>{
       messageRef.value.msg = `确认收货失败：${e}`
       messageRef.value.show = true
@@ -860,28 +890,47 @@ const openBusinessFn = (wxPayNo: string): void => {
           PostConfirmSign()
         } else if (e.extraData.status === 'fail') {
           // 用户确认收货失败
-          uni.showToast({
-            title: "确认收货人的是否一致",
-            duration: 3000,
-            icon: "none",
-          });
+          uni.hideLoading()
+          if (fromAppConfirmSign.value) {
+            backToAppAfterConfirm('fail')
+          } else {
+            uni.showToast({
+              title: "确认收货人的是否一致",
+              duration: 3000,
+              icon: "none",
+            });
+          }
         } else if (e.extraData.status === 'cancel') {
           // 用户取消
-          console.log('需要确定用户状态为待发货')
+          uni.hideLoading()
+          if (fromAppConfirmSign.value) {
+            backToAppAfterConfirm('cancel')
+          } else {
+            console.log('需要确定用户状态为待发货')
+          }
         }
       },
       fail: e => {
+        uni.hideLoading()
+        if (fromAppConfirmSign.value) {
+          backToAppAfterConfirm('fail')
+        }
       },
       complete: e => {
       }
     });
   } else {
     //引导用户升级微信版本
-    uni.showToast({
-      title: "请升级微信版本",
-      duration: 3000,
-      icon: "none",
-    });
+    uni.hideLoading()
+    if (fromAppConfirmSign.value) {
+      backToAppAfterConfirm('unsupported')
+    } else {
+      uni.showToast({
+        title: "请升级微信版本",
+        duration: 3000,
+        icon: "none",
+      });
+    }
   }
 }
 
@@ -914,6 +963,16 @@ onLoad(e => {
   shareOrder.value = e?.shareOrder || ''
   confirmSign.value = e.confirmSign === 'true'
   id.value = e.merchant_trade_no?e.merchant_trade_no:e.orderCode
+  // App 拉起确认收货：携带 orderCode/token/wxPayNo/autoConfirmSign
+  fromAppConfirmSign.value = e.autoConfirmSign === '1'
+  appWxPayNo.value = e.wxPayNo || ''
+  if (fromAppConfirmSign.value && e.token) {
+    // 备份小程序原 token，借用 App token 完成确认收货（参考 app-pay 模式）
+    originalToken = token.value
+    if (e.token !== token.value) {
+      userStore.setToken(e.token)
+    }
+  }
   if (confirmSign.value){
     confirmData.value = {
       transactionId:e.transaction_id ||'',
