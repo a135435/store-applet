@@ -8,8 +8,8 @@ import { computed, ref } from "vue";
 const navigationPageEnum = {
   /**商城首页 */
   0: "home",
-  /**积分首页 */
-  1: "IntegralHome",
+  // /**积分首页 - 已禁用：积分商城不在 tabBar.list 中，且页面在分包无法作为 tab 页 */
+  // 1: "IntegralHome",
   /**购物车 */
   2: "Cart",
   /**个人中心 */
@@ -41,12 +41,12 @@ export const navigationMap = {
     iconPath: "/static/images/tabbar/cate.png",
     selectedIconPath: "/static/images/tabbar/cate-selected.png",
   },
-  [navigationPageEnum[1]]: {
-    pagePath: routesMap[RouteName.IntegralHome].path,
-    text: "积分商城",
-    iconPath: "/static/images/tabbar/integralHome.png",
-    selectedIconPath: "/static/images/tabbar/integralHome-selected.png",
-  },
+  // [navigationPageEnum[1]]: {
+  //   pagePath: routesMap[RouteName.IntegralHome].path,
+  //   text: "积分商城",
+  //   iconPath: "/static/images/tabbar/integralHome.png",
+  //   selectedIconPath: "/static/images/tabbar/integralHome-selected.png",
+  // },
   [navigationPageEnum[2]]: {
     pagePath: routesMap[RouteName.Cart].path,
     text: "购物车",
@@ -118,7 +118,7 @@ export const navigationMap = {
 
 const defaultNavigation = [
     navigationMap[navigationPageEnum[0]],
-    navigationMap[navigationPageEnum[1]],
+    // navigationMap[navigationPageEnum[1]], // 积分商城已禁用 tab
     navigationMap[navigationPageEnum[2]],
     navigationMap[navigationPageEnum[3]],
 ]

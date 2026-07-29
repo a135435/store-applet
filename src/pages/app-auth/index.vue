@@ -1,6 +1,6 @@
 <template>
   <view class="app-auth">
-    <van-nav-bar title="微信登录" />
+    <van-nav-bar title="微信登录" left-arrow @click-left="goHome" />
     <view class="auth-body">
       <!-- 加载中 -->
       <template v-if="loading">
@@ -62,6 +62,11 @@ onLoad((options: any) => {
   }
 })
 
+/** 返回商城首页 */
+const goHome = () => {
+  uni.switchTab({ url: '/pages/Home/index' })
+}
+
 const doLogin = async () => {
   loading.value = true
   authStatus.value = 'loading'
@@ -111,6 +116,11 @@ const doLogin = async () => {
 .app-auth {
   min-height: 100vh;
   background: #f8f8f8;
+
+  :deep(.van-nav-bar__arrow) {
+    font-size: 40rpx !important;
+    color: #000000 !important;
+  }
 
   .auth-body {
     display: flex;
