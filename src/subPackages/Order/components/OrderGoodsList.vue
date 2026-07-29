@@ -6,7 +6,7 @@
       </van-col>
     </van-row>
     <template v-if="!isChineseMedicine">
-      <van-row v-for="(item,index) in order.orderItemDTOList" :key="index">
+      <van-row v-for="(item,index) in props.order.orderItemDTOList" :key="index">
         <van-col span="5">
           <van-image radius="16rpx" width="112rpx" fit="contain" height="112rpx" :src="item.productImgPath" />
         </van-col>
@@ -33,16 +33,16 @@
     </template>
     <view v-else style="margin-bottom: 10rpx;">
       <chineseMedicineCard :medicine-info="{
-        price: order.chineseMedicineUnitPrice || 0,
-        dosage: order.orderItemDTOList[0]?.count,
-        prescriptionId: order.presId
+        price: props.order.chineseMedicineUnitPrice || 0,
+        dosage: props.order.orderItemDTOList[0]?.count,
+        prescriptionId: props.order.presId
       }" />
     </view>
     <van-row>
       <van-col span="24">
-        <view v-if="order.status === OrderStatusEnum.Unpaid" class="details-price" style="float: right">待付款￥{{order.money / 100}}</view>
-        <view v-else-if="order.status === OrderStatusEnum.Cancel" class="details-price" style="float: right">合计￥{{order.money / 100}}</view>
-        <view v-else class="details-price" style="float: right;">实付款￥{{order.money / 100}}</view>
+        <view v-if="props.order.status === OrderStatusEnum.Unpaid" class="details-price" style="float: right">待付款￥{{props.order.money / 100}}</view>
+        <view v-else-if="props.order.status === OrderStatusEnum.Cancel" class="details-price" style="float: right">合计￥{{props.order.money / 100}}</view>
+        <view v-else class="details-price" style="float: right;">实付款￥{{props.order.money / 100}}</view>
       </van-col>
     </van-row>
   </view>
