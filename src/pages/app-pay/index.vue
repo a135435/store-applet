@@ -36,7 +36,7 @@
         </view>
       </view>
       <view class="pay-action">
-        <van-button custom-style="background: #4D9CFD; border: none; border-radius: 24rpx; height: 100rpx; font-size: 36rpx; font-weight: 500;" type="primary" block @click="showPayPopup = true">立即支付</van-button>
+        <van-button v-if="!paySuccess" custom-style="background: #4D9CFD; border: none; border-radius: 24rpx; height: 100rpx; font-size: 36rpx; font-weight: 500;" type="primary" block @click="showPayPopup = true">立即支付</van-button>
         <button v-if="paySuccess" open-type="launchApp" app-parameter="from=app-pay&action=back" class="back-app-btn">返回APP</button>
       </view>
     </view>
@@ -45,7 +45,7 @@
     </view>
 
    <!-- 支付弹窗 -->
-    <van-popup :show="showPayPopup" round position="bottom" closeable @close="onPopupClose">
+    <van-popup v-if="!paySuccess" :show="showPayPopup" round position="bottom" closeable @close="onPopupClose">
       <view class="pay-popup">
         <view class="popup-header">
           <text class="popup-title">确认支付</text>
