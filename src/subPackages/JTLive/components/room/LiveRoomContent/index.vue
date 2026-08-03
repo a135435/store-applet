@@ -129,7 +129,6 @@
             <view v-if="showProductEntry && productEntryLeft" class="feature-entry feature-entry--product"
               @tap="handleOpenStore">
               <image class="feature-entry__product-button" :src="cartIcon" mode="aspectFit" />
-              <RecommendGoodsCard class="feature-entry__recommend feature-entry__recommend--left" />
             </view>
 
             <view v-if="showAnswerEntry" class="feature-entry feature-entry--answer"
@@ -145,7 +144,6 @@
             <view v-if="showProductEntry && !productEntryLeft" class="feature-entry feature-entry--product"
               @tap="handleOpenStore">
               <image class="feature-entry__product-button" :src="cartIcon" mode="aspectFit" />
-              <RecommendGoodsCard class="feature-entry__recommend feature-entry__recommend--right" />
             </view>
 
             <view v-if="showMoreDockEntry" class="feature-entry feature-entry--more" @tap="toggleMorePanel(true)">
@@ -155,6 +153,9 @@
             </view>
 
           </view>
+
+          <!-- 讲解商品浮窗：以底部操作栏 footer-wrapper 为定位基准，右对齐、紧贴操作栏顶部，不随购物车按钮位置变化 -->
+          <RecommendGoodsCard class="recommend-goods-card-float" />
         </view>
       </view>
 
@@ -234,6 +235,7 @@ const {
   playerLoop,
   playerType: resolvedPlayerType, // ✅ 动态播放器类型（使用共享函数）
   isLiveMode, // ✅ 真直播模式判断（使用共享函数）
+  shouldConvertFlvToM3u8, // ✅ 是否将 FLV 转 M3U8（协议切换用，透传给 BasePlayer）
   enableProgressGesture,
   showStatusView,
   statusTitle, // ✅ 状态视图标题
@@ -385,6 +387,8 @@ const playerProps = computed(() => {
     initialTime: playerInitialTime.value,
     enableProgressGesture: playerEnableProgressGesture.value,
     objectFit: 'contain' as const,
+    // ✅ 透传协议转换判据，避免 BasePlayer 内部二次 normalize 把 flv 转回 m3u8
+    forceConvertFlvToM3u8: shouldConvertFlvToM3u8.value,
   }
 })
 // 入口标签与可答状态保持一致，用户在进入弹窗前就能感知当前限制。
@@ -757,20 +761,13 @@ function handleMoreAction(type: 'share' | 'desc' | 'activity') {
   flex-shrink: 0;
 }
 
-.feature-entry__recommend {
+/* 讲解商品浮窗：以底部操作栏 footer-wrapper 为定位基准，右对齐、紧贴操作栏顶部，
+   不随购物车按钮左右位置变化，杜绝向屏幕外溢出 */
+.recommend-goods-card-float {
   position: absolute;
+  right: 24rpx;
   bottom: calc(100% + 10rpx);
-  z-index: 2;
-}
-
-.feature-entry__recommend--left {
-  right: 50%;
-  transform: translateX(74%);
-}
-
-.feature-entry__recommend--right {
-  left: 50%;
-  transform: translateX(-74%);
+  z-index: 3;
 }
 
 .footer-wrapper {

@@ -217,7 +217,7 @@ const emits = defineEmits<{
     'changeParams': [PageNums, any],
     'update:curPage': [any],
 }>()
-const { tempGoodsInfo, isLoading,initSaled, showSku, skuInfo, detailId, showIntegralModal, existIntegral,
+const { tempGoodsInfo, isLoading,initSaled, showSku, skuInfo, detailId, soldOutStatus, showIntegralModal, existIntegral,
     productInsertsDTO, productImgDTOList, isInitSku, curType, customStyleTag, getDetail, firstImg } = useGoodsInfo()
 const { handleSave, curSku, curGoodsInfo, discountPrice, isExistActivePrice, skuList, setMinSkuData, setSkuInfo } = useCart({ goodsInfo: tempGoodsInfo, existIntegral, isWatchGoods: false })
 const { tagList, expressTagList, showExpressTip } = useCureInfo(tempGoodsInfo, curGoodsInfo)
@@ -241,11 +241,9 @@ watch(
         }
     },
 )
-// 直播页上下文里的商品列表是"当前房间真实可买商品"的唯一来源。
-const roomGoodsList = computed<any[]>(() => pageContext.goodsList.value || [])
 // 统一控制详情页购买入口的禁用态：仅根据商品上下架状态判断。
 const isGoodsActionDisabled = computed(() => {
-    return Number(tempGoodsInfo.value?.isPublish ?? 1) === 0
+    return Number(tempGoodsInfo.value?.isPublish ?? 1) === 0 || Number(soldOutStatus.value) === 0
 })
 const containerStyle = computed<StyleValue>(() => {
     let result: StyleValue = {};
@@ -258,6 +256,9 @@ const containerStyle = computed<StyleValue>(() => {
     return result;
 });
 const btnText = computed(() => {
+    if (Number(soldOutStatus.value) === 0) {
+        return '售罄'
+    }
     return existIntegral.value == GoodsExistIntegralEnum.Exist ? '立即兑换' : '立即购买'
 })
 const handleRefresh = (info: any) => {
@@ -344,19 +345,36 @@ const changeSku = (item: any) => {
 };
 
 /**
- * 用房间当前可见商品列表回写详情商品的上下架状态。
- * 列表不存在当前商品时不推断为下架，避免讲解商品在列表为空时被误拦截。
+ * 查找详情商品在房间中的状态来源（可见列表优先，其次讲解商品）。
+ * 列表/讲解商品是直播间统一维护的状态源；找不到返回 null（不推断，避免误拦截）。
  */
-function syncRoomGoodsPublishState() {
+function findMatchedRoomGoods(currentId: string) {
+    if (!currentId) {
+        return null
+    }
+    const listMatched = (pageContext.goodsList.value || []).find((item: any) =>
+        String(item?.productId || item?.id || '') === currentId,
+    )
+    if (listMatched) {
+        return listMatched
+    }
+    const recommendGoodsItem = pageContext.recommendGoods.value
+    return String(recommendGoodsItem?.productId || recommendGoodsItem?.id || '') === currentId
+        ? recommendGoodsItem
+        : null
+}
+
+/**
+ * 用房间统一状态源（列表/讲解商品）回写详情商品的上下架与售罄状态。
+ * 详情页不再独立查询接口；列表不存在当前商品时不推断。
+ */
+function syncRoomGoodsState() {
     const currentId = String(detailId.value || '')
     if (!currentId || !tempGoodsInfo.value) {
         return
     }
 
-    const matchedRoomGoods = roomGoodsList.value.find((item: any) => {
-        return String(item?.productId || item?.id || '') === currentId
-    })
-
+    const matchedRoomGoods = findMatchedRoomGoods(currentId)
     if (!matchedRoomGoods) {
         return
     }
@@ -366,6 +384,8 @@ function syncRoomGoodsPublishState() {
         ...tempGoodsInfo.value,
         isPublish: nextIsPublish,
     }
+    // 同步售罄态（0=售罄，1=未售罄；字段缺失兜底为未售罄，不阻塞购买）
+    soldOutStatus.value = Number(matchedRoomGoods.isSoldOut) === 0 ? 0 : 1
 
     if (Number(nextIsPublish ?? 1) === 0) {
         showSku.value = false
@@ -386,27 +406,28 @@ watch(() => props.pageParams, (val) => {
         // setSkuInfo(val?.specId)
         curSku.value = ''
         setMinSkuData()
-        syncRoomGoodsPublishState()
+        syncRoomGoodsState()
     })
 }, {
     immediate: true
 })
 
-// 仅当详情商品在房间列表中的 isPublish 状态（或存在性）变化时才回写，
-// 避免其他商品变化导致 goodsList 引用变更时触发无效的 syncRoomGoodsPublishState。
+// 仅当详情商品在房间列表/讲解商品中的 isPublish、isSoldOut 状态（或存在性）变化时才回写，
+// 避免其他商品变化导致 goodsList 引用变更时触发无效的 syncRoomGoodsState。
 // 配合 useLiveStore.applyGoodsVisibility 的引用稳定化，可大幅降低详情页 setData 频率。
-const detailPublishSignature = computed(() => {
+const detailStateSignature = computed(() => {
     const currentId = String(detailId.value || '')
     if (!currentId) {
         return ''
     }
-    const matched = (pageContext.goodsList.value || []).find((item: any) =>
-        String(item?.productId || item?.id || '') === currentId,
-    )
-    return matched ? `p:${matched.isPublish ?? 1}` : 'absent'
+    const matched = findMatchedRoomGoods(currentId)
+    if (!matched) {
+        return 'absent'
+    }
+    return `p:${matched.isPublish ?? 1}|s:${matched.isSoldOut ?? 1}`
 })
-watch(detailPublishSignature, () => {
-    syncRoomGoodsPublishState()
+watch(detailStateSignature, () => {
+    syncRoomGoodsState()
 })
 
 watch(
@@ -414,7 +435,7 @@ watch(
     (loading) => {
         if (!loading) {
             // 房间商品同步完成后再做一次回写，避免详情页初始阶段误判下架。
-            syncRoomGoodsPublishState()
+            syncRoomGoodsState()
         }
     }
 )

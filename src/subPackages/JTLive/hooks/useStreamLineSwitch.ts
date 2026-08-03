@@ -15,6 +15,7 @@ import { computed, ref, shallowRef } from 'vue'
 import type { StreamLine } from '@/subPackages/JTLive/services/api/streamLine'
 import { fetchStreamLines } from '@/subPackages/JTLive/services/api/streamLine'
 import { reportLineSwitch } from '@/subPackages/JTLive/modules/player/liveMonitor'
+import { PlayerConfig } from '@/subPackages/JTLive/hooks/config'
 
 export interface StreamLineSwitchOptions {
   /** 切源回调，由外部注入 playerBridge.quickSwitch */
@@ -51,7 +52,7 @@ export function useStreamLineSwitch(options: StreamLineSwitchOptions) {
     if (initialized.value || !courseTplId) return
 
     /** 功能开关：未启用则跳过接口调用 */
-    if (import.meta.env.VITE_ENABLE_STREAM_LINE_SWITCH !== 'true') {
+    if (!PlayerConfig.ENABLE_STREAM_LINE_SWITCH) {
       reportLineSwitch({
         action: 'init',
         result: 'skip',

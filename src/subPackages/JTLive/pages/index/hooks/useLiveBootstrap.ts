@@ -942,7 +942,10 @@ export function useLiveBootstrap() {
     }
 
     // 房间配置
-    liveRoomConfigReactive.roomStyle = Number(resp.frontStyle ?? RoomStyleEnum.stream) as RoomStyleEnum;
+    // 固定使用直播（stream）风格，忽略后端 frontStyle 参数，保证直播间风格统一稳定
+    // TODO(course-deprecated): course 风格已废弃，强制 stream 后 LiveRoomContent 中 isCourseRoomStyle 恒为 false，
+    //   所有 --course 样式分支与 course 相关判断均为死代码，待后续统一清理。
+    liveRoomConfigReactive.roomStyle = RoomStyleEnum.stream;
     liveRoomConfigReactive.enableComment = Number(resp.frontSupportReview ?? 1) as 0 | 1;
     liveRoomConfigReactive.displayCourseDetail = Number(resp.frontShowSummary ?? 0) as 0 | 1;
     liveRoomConfigReactive.frontSupportShareTop = Number(resp.frontSupportShareTop ?? 0) as 0 | 1;

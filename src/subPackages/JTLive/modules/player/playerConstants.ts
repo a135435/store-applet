@@ -51,6 +51,17 @@ export const MAX_AUTO_RETRY = 5
 export const RETRY_DELAYS_MS = [2000, 4000, 8000, 16000, 20000]
 
 // ============================================
+// 协议切换（flv / m3u8）配置
+// ============================================
+
+/**
+ * 协议切换后起播稳定窗口（毫秒）。
+ * 切换协议会触发 playerKey++ 强制 BasePlayer 重挂载，此窗口内锁定 isSwitchingFormat，
+ * 等待原生 context 重建与起播稳定，防止连点 / 与 retry、线路切换交错导致 src 与 context 类型错配。
+ */
+export const FORMAT_SWITCH_STABILIZE_MS = 800
+
+// ============================================
 // sourceProbe 探测配置
 // ============================================
 

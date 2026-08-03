@@ -20,7 +20,7 @@
 <script setup lang="ts">
 import { ref,type StyleValue } from "vue";
 import { computed } from "vue";
-type MaskType = 'stock' | 'pres' | 'shelves' | 'stockPlain' | 'specDeleted'
+type MaskType = 'stock' | 'pres' | 'shelves' | 'stockPlain' | 'specDeleted' | 'soldOut'
 const props = withDefaults(defineProps<{ isFixed: boolean, isUseTypeMask: boolean, type: MaskType,customStyle:StyleValue }>(), {
     /**是否使用定位 */
     isFixed: true,
@@ -34,9 +34,10 @@ const typeMap: Record<MaskType, string> = {
     'stock': '无库存',
     'shelves': '已下架',
     'stockPlain': '无库存',
-    'specDeleted': '规格已删除'
+    'specDeleted': '规格已删除',
+    'soldOut': '已售罄'
 }
-const normalTypeKeys = ref<string[]>(['stockPlain', 'shelves', 'specDeleted'])
+const normalTypeKeys = ref<string[]>(['stockPlain', 'shelves', 'specDeleted', 'soldOut'])
 const isNormalType = computed(() => {
     return normalTypeKeys.value.includes(props.type)
 })

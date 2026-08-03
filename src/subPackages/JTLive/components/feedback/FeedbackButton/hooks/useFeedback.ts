@@ -32,7 +32,7 @@ import { useUserInfoStoreWithoutSetup } from '@/stores/modules/user'
 import { createCacheStorage } from '@/utils/cache/storage'
 import { CacheConfig } from '@/utils/S/cache/config'
 import { useMessages } from '@/subPackages/JTLive/modules/im/legacy/useMessage'
-import { JT_LIVE_SIDE_ENTRY_INDEX, useLiveRoomPageContext, useLiveSideEntryStyle } from '@/subPackages/JTLive/pages/index/hooks/useLiveRoomPageContext'
+import { JT_LIVE_BOTTOM_ENTRY_INDEX, useLiveBottomEntryStyle, useLiveRoomPageContext } from '@/subPackages/JTLive/pages/index/hooks/useLiveRoomPageContext'
 
 interface ComplaintOption {
   label: string
@@ -156,7 +156,8 @@ export function useFeedback() {
     return initStatus.value === 'success' && !showStatusView.value && !!(liveCourseDetailReactive.id || liveInfo.value?.liveId)
   })
 
-  const feedbackIconStyle = useLiveSideEntryStyle(JT_LIVE_SIDE_ENTRY_INDEX.feedback)
+  // 反馈入口下移到底部讲解商品浮窗上方（贴近讲解商品）
+  const feedbackIconStyle = useLiveBottomEntryStyle(JT_LIVE_BOTTOM_ENTRY_INDEX.feedback)
 
   function resetFeedbackState() {
     selectedParentInfo.value = null

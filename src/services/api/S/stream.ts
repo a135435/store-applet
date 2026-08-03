@@ -1079,12 +1079,27 @@ export interface LiveOrderNotifyVO {
     amount?: number;
     /** IM群组ID（直播间ID） */
     groupId?: string;
+    /** 商品id */
+    productId: string;
+    /** 商品图片(相对路径) */
+    productImg: string;
     /** 商品名称 */
     productName?: string;
+    [property: string]: any;
+}
+
+export interface PageVO {
+    current?: number;
+    size?: number;
+    [property: string]: any;
 }
 
 export interface SendOrderNotifyParams {
     data: LiveOrderNotifyVO;
+    pageVO?: PageVO;
+    source?: string;
+    transno?: string;
+    [property: string]: any;
 }
 
 /**

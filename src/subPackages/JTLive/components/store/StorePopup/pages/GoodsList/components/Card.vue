@@ -11,9 +11,9 @@
   <view class="card" v-if="cardInfo.isShow">
     <view class="card-img">
       <MaskBanner
-        v-if="cardInfo.isPublish === 0 || totalStock == 0"
+        v-if="cardInfo.isPublish === 0 || isSoldOut || totalStock == 0"
         :is-use-type-mask="true"
-        :type="cardInfo.isPublish === 0 ? 'shelves' : totalStock == 0 ? 'stock' : null"
+        :type="cardInfo.isPublish === 0 ? 'shelves' : isSoldOut ? 'soldOut' : totalStock == 0 ? 'stock' : null"
       />
       <image mode="aspectFill" :src="cardInfo.firstImg"></image>
     </view>
@@ -33,7 +33,7 @@
           <PriceContent v-else :is-prefix="true" prefix="直播价" :price="minSkuInfo.minPrice" />
         </view>
         <view @click.stop="handleClick">
-          <van-button class="footer-right" :disabled="totalStock == 0" color="var(--error-color-gradient)" type="danger"
+          <van-button class="footer-right" :disabled="totalStock == 0 || isSoldOut" color="var(--error-color-gradient)" type="danger"
             size="small" round>
             {{ btnText }}
           </van-button>
@@ -55,6 +55,7 @@ import GoodsTitle from "@/components/GoodsTitle.vue"
 import PriceContent from "../../../components/PriceContent.vue"
 import { contrastMinPriceSku, filterSkuMinIntegral } from "@/utils/S/storeUtils";
 import MaskBanner from "@/components/MaskBanner/index.vue";
+import { isGoodsSoldOut } from "@/subPackages/JTLive/services/api/product";
 import IntegralContent from "@/pages/Category/components/IntegralContent.vue";
 import { GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
 
@@ -70,9 +71,15 @@ const props = withDefaults(defineProps<{
 
 const emits = defineEmits<{
   Evbuy: [string],
+  detail: [cardInfo: any],
 }>()
 
+/** 售罄状态：isSoldOut === 0 视为售罄 */
+const isSoldOut = computed(() => isGoodsSoldOut(props.cardInfo))
 const btnText = computed(() => {
+  if (isSoldOut.value) {
+    return '售罄'
+  }
   return props.existIntegral == GoodsExistIntegralEnum.Exist ? '立即兑换' : '立即购买'
 })
 const skuList = computed<any[]>(() => {
@@ -109,6 +116,11 @@ const totalStock = computed(() => {
 })
 
 const handleClick = () => {
+  // 售罄：不下单，通知父级跳转详情弹窗（售罄可前往详情）
+  if (isSoldOut.value) {
+    emits('detail', props.cardInfo)
+    return
+  }
   emits('Evbuy', props.cardInfo.id || props.cardInfo.productId)
 }
 </script>

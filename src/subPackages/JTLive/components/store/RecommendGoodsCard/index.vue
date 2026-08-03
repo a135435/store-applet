@@ -21,19 +21,14 @@
  * ```
  -->
 <template>
-  <view
-    v-if="recommendVisible && recommendGoods"
-    class="recommend-goods-card"
-    @tap.stop="handleClick"
-  >
-    <image
-      v-if="recommendImage"
-      class="recommend-goods-card__image"
-      :src="recommendImage"
-      mode="aspectFill"
-    />
-    <view v-else class="recommend-goods-card__image recommend-goods-card__image--empty">
-      <text>商品</text>
+  <view v-if="recommendVisible && recommendGoods" class="recommend-goods-card"
+    :class="{ 'recommend-goods-card--sold-out': isSoldOut }" @tap.stop="handleClick">
+    <view class="recommend-goods-card__image-wrap">
+      <image v-if="recommendImage" class="recommend-goods-card__image" :src="recommendImage" mode="aspectFill" />
+      <view v-else class="recommend-goods-card__image recommend-goods-card__image--empty">
+        <text>商品</text>
+      </view>
+      <MaskBanner v-if="isSoldOut" :is-use-type-mask="true" type="soldOut" />
     </view>
 
     <view class="recommend-goods-card__title">{{ recommendTitle }}</view>
@@ -56,13 +51,16 @@ import { computed } from 'vue'
 import cartBg from '@/static/images/cart/cartBg.png'
 import { useLiveRoomPageContext } from '@/subPackages/JTLive/pages/index/hooks/useLiveRoomPageContext'
 import { contrastMinPriceSku } from '@/utils/S/storeUtils'
-import { isLiveIntegralGoods } from '@/subPackages/JTLive/services/api/product'
+import { isLiveIntegralGoods, isGoodsSoldOut } from '@/subPackages/JTLive/services/api/product'
 import { reportAegisEvent } from '@/utils/monitor'
+import MaskBanner from '@/components/MaskBanner/index.vue'
 
 const pageContext = useLiveRoomPageContext()
 
 const recommendVisible = computed(() => pageContext.showRecommendGoodsCard.value)
 const recommendGoods = computed(() => pageContext.recommendGoods.value)
+/** 售罄状态：isSoldOut === 0 视为售罄 */
+const isSoldOut = computed(() => isGoodsSoldOut(recommendGoods.value))
 const mergeGoodsPayloadInfo = computed(() => pageContext.mergeGoodsPayloadInfo.value)
 
 const recommendTitle = computed(() => {
@@ -95,21 +93,6 @@ const recommendPrice = computed(() => {
 })
 
 function handleClick() {
-
-  // 上报商品卡片点击
-  try {
-    reportAegisEvent('jtlive_recommend_goods_click', {
-      ext1: JSON.stringify({
-        goodsId: recommendGoods.value?.id || '',
-        goodsName: recommendGoods.value?.frontName || recommendGoods.value?.productName || recommendGoods.value?.goodsName || '',
-      }),
-    })
-  }
-  catch (e) {
-    console.warn('[RecommendGoodsCard]上报失败:', e)
-  }
-
-
   if (!recommendGoods.value) {
     return
   }
@@ -160,6 +143,16 @@ function formatNumber(value: number) {
   background: #fff;
   box-sizing: border-box;
   box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.14);
+}
+
+/* 售罄态：整体淡化（仅降低不透明度，不置灰） */
+.recommend-goods-card--sold-out {
+  opacity: 0.95;
+}
+
+.recommend-goods-card__image-wrap {
+  position: relative;
+  width: 100%;
 }
 
 .recommend-goods-card__image {

@@ -34,40 +34,17 @@
  -->
 <template>
   <view class="comment-list">
-    <view
-      class="comment-list-con"
-      :class="{
+    <view class="comment-list-con" :class="{
         'comment-list-con--live': isLiveMode,
         'comment-list-con--vod': !isLiveMode,
-      }"
-    >
-      <z-paging
-        ref="paging"
-        v-model="renderList"
-        use-chat-record-mode
-        :fixed="false"
-        height="100%"
-        width="100%"
-        :refresher-enabled="false"
-        :auto-clean-list-when-reload="false"
-        :default-page-size="100"
-        hide-empty-view
-        :show-scrollbar="false"
-        @query="queryList"
-        @scroll="handleScroll"
-        @scrolltolower="onScrollToLower"
-        @scrolltoupper="onScrollToUpper"
-      >
-        <view
-          v-for="item in renderList"
-          :key="item.id"
-          style="position: relative"
-        >
+      }">
+      <z-paging ref="paging" v-model="renderList" use-chat-record-mode :fixed="false" height="100%" width="100%"
+        :refresher-enabled="false" :auto-clean-list-when-reload="false" :default-page-size="100" hide-empty-view
+        :show-scrollbar="false" @query="queryList" @scroll="handleScroll" @scrolltolower="onScrollToLower"
+        @scrolltoupper="onScrollToUpper">
+        <view v-for="item in renderList" :key="item.id" style="position: relative">
           <view style="transform: scaleY(-1)">
-            <view
-              :id="`comment-${item.id}`"
-              class="comment-item"
-            >
+            <view :id="`comment-${item.id}`" class="comment-item">
               <view v-if="item.type === 100" class="sys-msg">
                 <text user-select>
                   {{ sanitizeComment(item.comment || '') }}
@@ -83,36 +60,43 @@
                 </text>
               </view>
 
+              <view v-else-if="item.type === CommentTypeEnum.orderNotify" class="order-notify-msg"
+                @tap.stop="handleOrderNotifyClick(item)">
+                <image class="user-avatar" :src="(item.img && item.img !== '0') ? item.img : AvatarImgSrc"
+                  mode="aspectFill" />
+                <view class="order-notify__body">
+                  <view class="order-notify__header">
+                    <text class="order-notify__buyer">{{ sanitizeComment(maskNickname(item.nickname || '', item))
+                      }}</text>
+                    <text class="order-notify__action">下单了</text>
+                  </view>
+                  <view class="order-notify__card">
+                    <image class="order-notify__img" :src="resolveOrderNotifyProductImg(item)" mode="aspectFill" />
+                    <view class="order-notify__name">
+                      <text>{{ sanitizeComment(resolveOrderNotifyProductName(item)) }}</text>
+                    </view>
+                    <view class="order-notify__btn">去购买</view>
+                  </view>
+                </view>
+              </view>
+
               <view v-else class="user-msg-row">
                 <!-- 角色标识：在头像前面显示 -->
-                <text
-                  v-if="shouldShowRoleBadge(item)"
-                  :class="['role-badge', getRoleBadgeClass(item)]"
-                >
+                <text v-if="shouldShowRoleBadge(item)" :class="['role-badge', getRoleBadgeClass(item)]">
                   {{ getRoleBadgeText(item) }}
                 </text>
-                <image
-                  :src="(item.img && item.img !== '0') ? item.img : AvatarImgSrc"
-                  mode="aspectFill"
-                  class="user-avatar"
-                />
+                <image :src="(item.img && item.img !== '0') ? item.img : AvatarImgSrc" mode="aspectFill"
+                  class="user-avatar" />
                 <view class="user-msg">
                   <template v-if="isImageComment(item)">
                     <text class="user-name">
                       {{ sanitizeComment(maskNickname(item.nickname || '', item)) }}：
                     </text>
-                    <image
-                      :src="item.customData?.imageUrl"
-                      mode="widthFix"
-                      class="comment-image"
-                      @tap.stop="previewImage(item.customData?.imageUrl)"
-                    />
+                    <image :src="item.customData?.imageUrl" mode="widthFix" class="comment-image"
+                      @tap.stop="previewImage(item.customData?.imageUrl)" />
                   </template>
                   <text v-else user-select>
-                    <text
-                      class="user-name"
-                      :style="item.customData?.hideColon ? 'padding-right: 0' : ''"
-                    >
+                    <text class="user-name" :style="item.customData?.hideColon ? 'padding-right: 0' : ''">
                       {{ sanitizeComment(maskNickname(item.nickname || '', item)) }}
                       <text v-if="!item.customData?.hideColon">：</text>
                     </text>
@@ -121,11 +105,9 @@
                     </text>
                   </text>
                   <!-- 评论引用区块 -->
-                  <view
-                    v-if="getQuoteReceiver(item) && getQuoteContent(item)"
-                    class="atInfo"
-                  >
-                    <text user-select>{{ sanitizeComment(getQuoteReceiver(item)) + '：' + sanitizeComment(getQuoteContent(item)) }}</text>
+                  <view v-if="getQuoteReceiver(item) && getQuoteContent(item)" class="atInfo">
+                    <text user-select>{{ sanitizeComment(getQuoteReceiver(item)) + '：' +
+                      sanitizeComment(getQuoteContent(item)) }}</text>
                   </view>
                 </view>
               </view>
@@ -135,10 +117,7 @@
 
         <view style="transform: scaleY(-1)">
           <view id="list-header" class="list-header">
-            <view
-              v-if="pinnedMessage"
-              class="pinned-notice"
-            >
+            <view v-if="pinnedMessage" class="pinned-notice">
               <text user-select>
                 <text class="pinned-notice__tag">置顶</text>
                 <text class="pinned-notice__name">
@@ -149,10 +128,7 @@
                 </text>
               </text>
             </view>
-            <view
-              v-if="welcomeMsg"
-              class="system-notice"
-            >
+            <view v-if="welcomeMsg" class="system-notice">
               <text user-select class="content">
                 {{ welcomeMsg }}
               </text>
@@ -162,18 +138,11 @@
       </z-paging>
     </view>
 
-    <view
-      v-if="commentsList.length === 0 && !welcomeMsg && !pinnedMessage"
-      class="comment-empty"
-    >
+    <view v-if="commentsList.length === 0 && !welcomeMsg && !pinnedMessage" class="comment-empty">
       <text>暂时还没有互动消息</text>
     </view>
 
-    <view
-      v-if="unreadCount > 0"
-      class="new-message-tip"
-      @tap="handleNewMessageClick"
-    >
+    <view v-if="unreadCount > 0" class="new-message-tip" @tap="handleNewMessageClick">
       <view class="tip-text">
         <text>{{ unreadCount }} 条新消息</text>
       </view>
@@ -196,7 +165,8 @@ import { CommentUserEnum } from '@/services/api/S/comments'
 import AvatarImgSrc from "@/static/images/user/defaultAvatar.jpg"
 
 const chat = useComment()
-const { liveCourseDetailReactive } = useLiveRoomPageContext()
+const liveRoomPageContext = useLiveRoomPageContext()
+const { liveCourseDetailReactive } = liveRoomPageContext
 const eventBus = useEventBus()
 
 const MAX_MESSAGE_LENGTH = 120
@@ -281,6 +251,30 @@ function previewImage(url: string) {
 
 function isImageComment(item: any) {
   return item?.customData?.contentType === 'image'
+}
+
+/** 解析下单通知消息中的商品名称 */
+function resolveOrderNotifyProductName(item: any): string {
+  return item?.customData?.productName || item?.productName || ''
+}
+
+/** 解析下单通知消息中的商品图片 */
+function resolveOrderNotifyProductImg(item: any): string {
+  return item?.customData?.productImg || item?.customData?.path || ''
+}
+
+/** 点击下单通知：打开对应商品详情弹窗 */
+function handleOrderNotifyClick(item: any) {
+  const productId = item?.productId || item?.customData?.productId || ''
+  if (!productId) {
+    return
+  }
+  // 仅需 productId 即可打开详情：详情数据由详情页通过 goodsDetail 接口按 productId 拉取
+  liveRoomPageContext.handleGoodsAction?.({
+    productId,
+    productName: resolveOrderNotifyProductName(item),
+    path: item?.customData?.productImg || '',
+  } as any)
 }
 
 /** 获取引用用户昵称（兼容顶层字段和 customData） */
@@ -409,6 +403,7 @@ function isPriorityPendingMessage(item: any): boolean {
   return item.type === CommentTypeEnum.liveNotice
     || item.type === CommentTypeEnum.systemTip
     || item.type === CommentTypeEnum.welcomeEnterRoom
+    || item.type === CommentTypeEnum.orderNotify
     || item.type === 100
     || item.type === 9
 }
@@ -874,6 +869,97 @@ defineExpose({
       }
     }
 
+    .order-notify-msg {
+      display: inline-flex;
+      align-items: flex-start;
+      gap: 12rpx;
+      max-width: 100%;
+
+      .order-notify__body {
+        display: flex;
+        flex-direction: column;
+        gap: 10rpx;
+        max-width: calc(100% - 64rpx);
+        padding: 12rpx 14rpx;
+        box-sizing: border-box;
+        border-radius: 16rpx;
+        background: rgba(0, 0, 0, 0.5);
+      }
+
+      .order-notify__header {
+        display: inline-flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6rpx;
+        font-size: 24rpx;
+        line-height: 34rpx;
+      }
+
+      .order-notify__buyer {
+        display: inline;
+        font-weight: 600;
+        font-size: 24rpx;
+        color: #25c7a5;
+        word-break: break-all;
+      }
+
+      .order-notify__action {
+        display: inline;
+        font-size: 24rpx;
+        color: rgba(255, 255, 255, 0.85);
+      }
+
+      .order-notify__card {
+        display: flex;
+        align-items: center;
+        gap: 14rpx;
+        padding: 12rpx;
+        border-radius: 12rpx;
+        background: rgba(255, 255, 255, 0.1);
+      }
+
+      .order-notify__img {
+        flex-shrink: 0;
+        width: 88rpx;
+        height: 88rpx;
+        border-radius: 10rpx;
+        background: rgba(0, 0, 0, 0.15);
+      }
+
+      .order-notify__name {
+        flex: 1;
+        min-width: 0;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        overflow: hidden;
+        font-weight: 500;
+        font-size: 26rpx;
+        color: #ffffff;
+        line-height: 34rpx;
+        word-break: break-all;
+
+        text {
+          display: -webkit-box;
+          -webkit-box-orient: vertical;
+          -webkit-line-clamp: 2;
+          overflow: hidden;
+        }
+      }
+
+      .order-notify__btn {
+        flex-shrink: 0;
+        padding: 12rpx 22rpx;
+        border-radius: 999rpx;
+        background: linear-gradient(135deg, #ffb300 0%, #ff7a00 100%);
+        color: #ffffff;
+        font-weight: 600;
+        font-size: 24rpx;
+        line-height: 1;
+        box-shadow: 0 4rpx 12rpx rgba(255, 122, 0, 0.35);
+      }
+    }
+
     .user-msg-row {
       display: inline-flex;
       align-items: flex-start;
@@ -1049,6 +1135,7 @@ defineExpose({
 }
 
 @keyframes bounce {
+
   0%,
   100% {
     transform: translateY(0);

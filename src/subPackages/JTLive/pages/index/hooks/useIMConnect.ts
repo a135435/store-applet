@@ -399,6 +399,21 @@ export function useIMConnect() {
     return String(productId || '')
   }
 
+  /**
+   * 解析商品售罄状态（type 24），取值位置与 resolveProductId 对齐：
+   * 顶层 → customData → comment/content JSON。返回 0=售罄 1=未售罄，缺失时默认 1（未售罄）。
+   */
+  function resolveIsSoldOut(payload: Record<string, any>): number {
+    const customData = payload?.customData || {}
+    const commentGoods = parseJsonObject(payload.comment || customData.comment)
+    const contentGoods = parseJsonObject(payload.content || customData.content)
+    const raw = payload.isSoldOut ?? customData.isSoldOut ?? commentGoods.isSoldOut ?? contentGoods.isSoldOut
+    if (raw === undefined || raw === null || raw === '') {
+      return 1
+    }
+    return Number(raw) === 0 ? 0 : 1
+  }
+
   function resolveKickOutContent(message: Record<string, any>, fallbackContent: string): string {
     return String(
       message.customData?.content
@@ -517,8 +532,8 @@ export function useIMConnect() {
       courseId: String(payload.courseId || rawMessage.courseId || ''),
       type: type ?? rawBusinessType ?? 0,
       comment: String(payload.comment || rawMessage.comment || payload.content || rawMessage.content || ''),
-      nickname: String(payload.nickName || payload.nickname || rawMessage.nickName || rawMessage.nickname || rawMessage.nick || '匿名用户'),
-      img: String(payload.img || rawMessage.img || payload.avatar || rawMessage.avatar || '').replace(/^0$/, ''),
+      nickname: String(payload.nickName || payload.nickname || rawMessage.nickName || rawMessage.nickname || rawMessage.nick || payload.memberName || rawMessage.memberName || '匿名用户'),
+      img: String(payload.img || rawMessage.img || payload.avatar || rawMessage.avatar || payload.memberImg || rawMessage.memberImg || '').replace(/^0$/, ''),
       memberId: String(payload.memberId || rawMessage.memberId || payload.sender || rawMessage.sender || rawMessage.from || ''),
       // 支持两种字段名：groupMgrId 和 groupMgrId（API返回的字段名）
       groupMgrId: payload.groupMgrId ?? rawMessage.groupMgrId ?? payload.groupMgrId ?? rawMessage.groupMgrId,
@@ -709,12 +724,12 @@ export function useIMConnect() {
       case CommentTypeEnum.disablePriceDisplay:
         eventBus.emit(ProductEvents.PRICE_DISPLAY_DISABLED)
         break
-      case CommentTypeEnum.productSale:
-        eventBus.emit(ProductEvents.PRODUCT_SALE, { productId, data: message })
+      case CommentTypeEnum.productSoldOut: {
+        // type 24：售罄/取消售罄合为单事件，消息体携带 productId + isSoldOut（0=售罄 1=未售罄）
+        const isSoldOut = resolveIsSoldOut(message)
+        eventBus.emit(ProductEvents.PRODUCT_SOLD_OUT, { productId, isSoldOut, data: message })
         break
-      case CommentTypeEnum.cancelProductSale:
-        eventBus.emit(ProductEvents.CANCEL_PRODUCT_SALE, { productId, data: message })
-        break
+      }
       case CommentTypeEnum.productHotSale:
         eventBus.emit(ProductEvents.PRODUCT_HOT_SALE, { productId, data: message })
         break
@@ -960,6 +975,20 @@ export function useIMConnect() {
         const messageType = toNumericMessageType(normalizedMessage.type)
         if (messageType == null) {
           return
+        }
+
+        // [DEBUG] 下单通知消息调试：确认 type=30 消息是否到达前端及其载荷
+        if (messageType === CommentTypeEnum.orderNotify) {
+          console.log('[useIMConnect][orderNotify] 收到下单通知 type=30', {
+            id: normalizedMessage.id,
+            nickname: normalizedMessage.nickname,
+            memberId: normalizedMessage.memberId,
+            productId: normalizedMessage.customData?.productId,
+            productName: normalizedMessage.customData?.productName,
+            productImg: normalizedMessage.customData?.productImg,
+            amount: normalizedMessage.customData?.amount,
+            customData: normalizedMessage.customData,
+          })
         }
 
         const shouldHandleMessage = messageType === CommentTypeEnum.messagePin

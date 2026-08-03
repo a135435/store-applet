@@ -341,7 +341,7 @@ import { formatCountdownParts } from '@/subPackages/JTLive/core/utils'
 import { RewardPopupType } from '@/subPackages/JTLive/pages/index/hooks/rewardTypes'
 import type { RewardItem } from '@/subPackages/JTLive/pages/index/hooks/rewardTypes'
 import type { CompletionRewardData } from '@/subPackages/JTLive/types/reward'
-import { JT_LIVE_SIDE_ENTRY_INDEX, useLiveRoomPageContext, useLiveSideEntryStyle } from '@/subPackages/JTLive/pages/index/hooks/useLiveRoomPageContext'
+import { JT_LIVE_BOTTOM_ENTRY_INDEX, JT_LIVE_SIDE_ENTRY_INDEX, useLiveBottomEntryStyle, useLiveRoomPageContext, useLiveSideEntryStyle } from '@/subPackages/JTLive/pages/index/hooks/useLiveRoomPageContext'
 import CountDownHB from '@/static/images/opt/countdownhb.png'
 import CountDownPoint from '@/static/images/opt/countdownPoint.png'
 import ClearableIcon1Src from '@/static/images/opt/clearable1.png'
@@ -509,7 +509,8 @@ const completionRewardBodyHeight = computed(() => {
 // ─── 侧边入口样式 ───
 const countDownIconStyle = useLiveSideEntryStyle(JT_LIVE_SIDE_ENTRY_INDEX.redPacket)
 const countDownPointIconStyle = useLiveSideEntryStyle(JT_LIVE_SIDE_ENTRY_INDEX.point)
-const countOrdersIconStyle = useLiveSideEntryStyle(JT_LIVE_SIDE_ENTRY_INDEX.order)
+// 订单入口下移到底部讲解商品浮窗上方
+const countOrdersIconStyle = useLiveBottomEntryStyle(JT_LIVE_BOTTOM_ENTRY_INDEX.order)
 
 // ─── 方法 ───
 function clearClosePopupTimer() {

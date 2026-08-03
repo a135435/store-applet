@@ -88,8 +88,17 @@ export enum CommentTypeEnum {
   goodsUpTip = 22,
   /** 商品下架提示（参考项目/H5 对齐） */
   goodsDownTip = 23,
+  /** 商品售罄状态变更（消息携带 productId + isSoldOut：0=售罄 1=未售罄） */
+  productSoldOut = 24,
   /** 直播录制生成通知 */
   liveRecordGenerate = 'live_record_generate_notify',
+  /**
+   * 下单通知（直播间有人下单时推送）
+   * 消息携带：购买人昵称(nickName) + 商品信息(productId/productName/productImg/amount)
+   * 显示在评论列表，点击「点击下单」可打开对应商品详情弹窗。
+   * 归类为评论展示消息，并标记为必保留（reserved），不受限流/智能丢弃影响。
+   */
+  orderNotify = 30,
 
   // ============================================
   // H5 营销类型 (45)
@@ -143,10 +152,6 @@ export enum CommentTypeEnum {
   enablePriceDisplay = 126,
   /** 关闭价格显示 */
   disablePriceDisplay = 127,
-  /** 商品售磬 */
-  productSale = 128,
-  /** 取消商品售磬 */
-  cancelProductSale = 129,
   /** 商品热卖 */
   productHotSale = 130,
   /** 开启商品热卖 */
@@ -267,6 +272,7 @@ export const MESSAGE_CATEGORY = {
     CommentTypeEnum.image, // 103 - 图片
     CommentTypeEnum.welcomeEnterRoom, // 102 - 欢迎进入（显示在评论列表）
     CommentTypeEnum.systemTip, // 105 - 系统提示（显示在评论列表）
+    CommentTypeEnum.orderNotify, // 30 - 下单通知（显示在评论列表，必保留）
 
     // === 评论相关控制（需要操作评论列表，必须与评论消息同步处理）===
     CommentTypeEnum.messagePin, // 101 - 消息置顶
@@ -297,6 +303,7 @@ export const MESSAGE_CATEGORY = {
     CommentTypeEnum.recommendProductChange, // 21 - 推荐商品变动
     CommentTypeEnum.goodsUpTip, // 22 - 商品上架提示（参考项目/H5）
     CommentTypeEnum.goodsDownTip, // 23 - 商品下架提示（参考项目/H5）
+    CommentTypeEnum.productSoldOut, // 24 - 商品售罄状态变更
     CommentTypeEnum.liveCoupon, // 45 - 直播优惠券
 
     // ==================== JTLive 扩展控制 ====================
@@ -319,8 +326,6 @@ export const MESSAGE_CATEGORY = {
     CommentTypeEnum.disableMiniCart, // 125 - 关闭小黄车
     CommentTypeEnum.enablePriceDisplay, // 126 - 开启价格显示
     CommentTypeEnum.disablePriceDisplay, // 127 - 关闭价格显示
-    CommentTypeEnum.productSale, // 128 - 商品售磬
-    CommentTypeEnum.cancelProductSale, // 129 - 取消商品售磬
     CommentTypeEnum.productHotSale, // 130 - 商品热卖
     CommentTypeEnum.enableProductHotSale, // 131 - 开启商品热卖
     CommentTypeEnum.cancelProductHotSale, // 132 - 取消商品热卖

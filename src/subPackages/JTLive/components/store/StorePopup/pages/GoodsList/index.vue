@@ -52,7 +52,7 @@
             <view class="card-info" v-for="item in goodsList" @click="handleDetail(item)" :key="item.id">
                 <Card :playType="playType"
                     :exist-integral="convertIntegralType(item.productType)"
-                    :card-info="item" @Evbuy="handleBuy" />
+                    :card-info="item" @Evbuy="handleBuy" @detail="handleDetail" />
             </view>
             <LoadLoading :show="isLoading" :status="loadStatus" />
         </scroll-view>

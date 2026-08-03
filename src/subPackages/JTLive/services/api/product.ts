@@ -13,6 +13,8 @@ import { sPlatformUrl } from '@/utils/S/urlUtils'
 
 const enum ProductApi {
   list = '/applet/mall/getProductListV2',
+  /** 查询商品售罄状态 */
+  soldOutStatus = '/applet/mall/getSoldOutStatus',
 }
 
 /** 录播模式下架提示（由 useLiveStore.applyGoodsVisibility 注入） */
@@ -148,6 +150,8 @@ export interface LiveGoodsItem {
   type?: number | string
   isRecommend?: 0 | 1 | number | string
   isPublish?: 0 | 1 | number | string
+  /** 售罄状态：0=售罄，1=未售罄 */
+  isSoldOut?: 0 | 1 | number | string
   productShowTime?: number | string
   /** 推荐讲解卡片展示到期时间；当前时间必须早于该时间才允许初始化展示 */
   productShowEndTime?: string
@@ -220,5 +224,50 @@ export function queryLiveGoodsList(params: QueryLiveGoodsListParams) {
       isQueryParams: true,
     },
   })
+}
+
+export interface SoldOutStatusParams {
+  /** 课程库ID（沿用列表接口惯例，传 courseTplId） */
+  courseId: string | number
+  /** 商城商品ID */
+  productId: string | number
+}
+
+/** 商品售罄/上下架状态（getSoldOutStatus 返回体） */
+export interface SoldOutStatusVO {
+  /** 是否售罄：0=售罄，1=未售罄 */
+  isSoldOut: number
+  /** 上下架状态：0=下架，1=上架 */
+  status: number
+}
+
+/**
+ * 查询商品售罄/上下架状态
+ * @returns data: SoldOutStatusVO
+ *   - isSoldOut: 0=售罄，1=未售罄
+ *   - status:    0=下架，1=上架
+ */
+export function getSoldOutStatus(params: SoldOutStatusParams) {
+  return JRequest.get<SoldOutStatusVO>({
+    url: sPlatformUrl(ProductApi.soldOutStatus),
+    params: {
+      courseId: params.courseId,
+      productId: params.productId,
+    },
+    requestConfig: {
+      isQueryParams: true,
+    },
+  })
+}
+
+/**
+ * 统一判断商品是否售罄
+ * - isSoldOut === 0 视为售罄；字段缺失或非 0 视为未售罄（兜底不阻塞购买）
+ */
+export function isGoodsSoldOut(goods?: Partial<LiveGoodsItem> | Record<string, any> | null): boolean {
+  if (!goods) {
+    return false
+  }
+  return Number((goods as Record<string, any>).isSoldOut) === 0
 }
 

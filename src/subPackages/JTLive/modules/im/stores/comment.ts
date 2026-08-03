@@ -262,6 +262,7 @@ export const useCommentStore = defineStore('livecore-comment', () => {
    * 优先级分组结构
    */
   interface PriorityGroups {
+    reserved: Comment[] // 必保留消息（下单通知等系统消息，不受限流/丢弃影响）
     streamer: Comment[] // 主播 level=0
     admin: Comment[] // 管理员 level=2
     own: Comment[] // 本人发送的消息 isOwn=true
@@ -296,6 +297,7 @@ export const useCommentStore = defineStore('livecore-comment', () => {
 
   function groupByPriority(messages: Comment[]): PriorityGroups {
     const priority: PriorityGroups = {
+      reserved: [],
       streamer: [],
       admin: [],
       own: [],
@@ -305,6 +307,12 @@ export const useCommentStore = defineStore('livecore-comment', () => {
     }
 
     for (const msg of messages) {
+      // 必保留消息（下单通知等系统消息）：100% 保留，不进入限流/丢弃分组
+      if (msg.type === CommentTypeEnum.orderNotify) {
+        priority.reserved.push(msg)
+        continue
+      }
+
       if (msg.isOwn) {
         priority.own.push(msg)
       }
@@ -489,8 +497,9 @@ export const useCommentStore = defineStore('livecore-comment', () => {
     const targetPerBatch = Math.max(1, keepCount)
     const priority = groupByPriority(messages)
 
-    // 优先保留主播、管理员和本人消息
+    // 优先保留必保留(下单通知)、主播、管理员和本人消息
     const priorityMessages = [
+      ...priority.reserved,
       ...priority.streamer,
       ...priority.admin,
       ...priority.own,
@@ -552,13 +561,14 @@ export const useCommentStore = defineStore('livecore-comment', () => {
 
     const priority = groupByPriority(messages)
 
-    // 计算普通用户可保留数量（不含签到）
-    const keepNormalCount = Math.max(0, maxSize - priority.streamer.length - priority.admin.length - priority.own.length)
+    // 计算普通用户可保留数量（不含签到，扣除必保留/主播/管理员/本人消息配额）
+    const keepNormalCount = Math.max(0, maxSize - priority.reserved.length - priority.streamer.length - priority.admin.length - priority.own.length)
 
     const dedupedNormal = dedupeWithHeat(priority.normal)
     const slicedNormal = sliceByHeat(dedupedNormal, keepNormalCount)
 
     const result = [
+      ...priority.reserved,
       ...priority.streamer,
       ...priority.admin,
       ...priority.own,

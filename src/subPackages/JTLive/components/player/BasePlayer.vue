@@ -111,6 +111,8 @@ interface BasePlayerProps {
   autoPauseIfOpenNative?: boolean
   debug?: boolean
   enableLivePlayer?: boolean
+  /** 是否将 FLV 转换为 M3U8（由页面层 shouldConvertFlvToM3u8 透传；不传则回落 FORCE_CONVERT_FLV_TO_M3U8） */
+  forceConvertFlvToM3u8?: boolean
 }
 
 const props = withDefaults(defineProps<BasePlayerProps>(), {
@@ -204,7 +206,7 @@ function isMp4PlaybackSrc(src: string) {
   return /\.mp4(?=([?#]|$))/i.test(src)
 }
 
-const playbackSrc = computed(() => normalizePlaybackSrc(props.src, PlayerConfig.FORCE_CONVERT_FLV_TO_M3U8))
+const playbackSrc = computed(() => normalizePlaybackSrc(props.src, props.forceConvertFlvToM3u8 ?? PlayerConfig.FORCE_CONVERT_FLV_TO_M3U8))
 
 const resolvedPlayerType = computed(() => {
   // 小程序直播 m3u8 走 video 承载

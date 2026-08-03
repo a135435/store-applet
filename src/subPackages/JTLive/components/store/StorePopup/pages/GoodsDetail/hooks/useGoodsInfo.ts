@@ -23,6 +23,9 @@ export default function () {
     pageContext = null
   }
   const detailId = ref<string>(null);
+  /** 售罄状态：0=售罄，1=未售罄（默认未售罄）。
+   *  不再独立查询接口或订阅 IM，统一由 GoodsDetail 的 syncRoomGoodsState 从房间列表/讲解商品回写。 */
+  const soldOutStatus = ref<0 | 1>(1);
   //商品数据
   const tempGoodsInfo = ref<any>({});
   //用于单规格
@@ -78,6 +81,8 @@ export default function () {
     return info;
   });
   const getDetail = async (callback?: () => void) => {
+    // 切换商品时先重置售罄态为默认未售罄，避免上一个商品的售罄态在新查询返回前残留（脏状态防御）。
+    soldOutStatus.value = 1
     try {
       // 优先复用 openGoodsDetail 阶段的预取 Promise（同一 productId），避免重复请求。
       // 预取失败则清缓存并兜底走正常请求。
@@ -119,6 +124,7 @@ export default function () {
     initSaled,
     showSku,
     detailId,
+    soldOutStatus,
     productInsertsDTO,
     existIntegral,
     skuInfo,
