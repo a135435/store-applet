@@ -1,6 +1,6 @@
 <template>
   <view class="app-pay">
-    <van-nav-bar title="订单支付" />
+    <van-nav-bar title="订单支付" left-arrow @click-left="goHome" />
     <view class="pay-body" v-if="orderData">
       <!-- 商品信息（内联，避免主包引用分包组件） -->
       <view class="details-message">
@@ -67,7 +67,7 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import { onLoad } from '@dcloudio/uni-app'
+import { onLoad, onBackPress } from '@dcloudio/uni-app'
 import { GetOrder } from '@/services/api/Order'
 import { WXPay, GetRequestNo } from '@/services/api/payment'
 import { userInfoStore } from '@/stores/modules/user'
@@ -170,6 +170,36 @@ onLoad(async (options: any) => {
   }
 })
 
+/** 返回商城首页 */
+const goHome = () => {
+  uni.switchTab({ url: '/pages/Home/index' })
+}
+
+/**
+ * 拦截返回操作（物理返回键/右滑手势）
+ * - 已支付成功 → 直接回首页
+ * - 未支付 → 弹确认框，确认后回首页，取消留在当前页
+ * - 支付中 → 不拦截，避免打断支付流程
+ */
+onBackPress(() => {
+  if (paying.value) return false // 支付中不拦截
+  if (paySuccess.value) {
+    goHome()
+    return true
+  }
+  // 未支付：弹确认框
+  uni.showModal({
+    title: '提示',
+    content: '当前支付未完成，是否退出支付？',
+    confirmText: '退出',
+    cancelText: '继续支付',
+    success: (res) => {
+      if (res.confirm) goHome()
+    },
+  })
+  return true // 阻止默认返回行为，等用户确认
+})
+
 const loadOrder = async () => {
   if (!orderCode.value) return
   try {
@@ -253,6 +283,11 @@ const backToApp = (payStatus: string) => {
 .app-pay {
   min-height: 100vh;
   background: #f8f8f8;
+
+  :deep(.van-nav-bar__arrow) {
+    font-size: 40rpx !important;
+    color: #000000 !important;
+  }
 
   .pay-body {
     padding-top: 20rpx;
