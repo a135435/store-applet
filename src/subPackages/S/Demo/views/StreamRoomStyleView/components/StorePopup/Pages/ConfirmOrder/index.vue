@@ -163,6 +163,7 @@
 	/>
 
     <!-- <UnableDeliver v-model:show="showUnableDeliver" :errList="errList" /> -->
+	<ConsumeQuotaDialog v-model:show="showConsumeQuota" @contact="handleContactStaff" />
 </template>
 
 <script setup lang="ts">
@@ -175,6 +176,7 @@ import { GetPresctiptDetail } from '@/services/api/S/confirmOrder';
 import { GoodsType, PayTypeEnum, PayStatusEnum } from "./type";
 import JLoadingWrapper from "@/subPackages/S/components/JLoadingWrapper/index.vue"
 import CouponUseDialog from "@/components/CouponUseDialog/index.vue"
+import ConsumeQuotaDialog from "@/components/ConsumeQuotaDialog/index.vue"
 import UnableDeliver from "@/subPackages/Order/components/UnableDeliver.vue"
 const isLoading = ref(false);
 import { useUserStoreWithoutSetup } from "@/stores/S/user";
@@ -185,6 +187,7 @@ import type { PageNums } from "../../types";
 import { StorePageEnum, GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
 const { jumpToUrl, redirectToUrl } = useCommon();
 const showCouponUseDialog = ref<boolean>(false)
+const showConsumeQuota = ref(false)
 
 // 错误信息
 const errors = reactive({
@@ -524,6 +527,12 @@ const isTwo409 = (err) => {
 		const text = `获取预支付信息失败:${err}`
 		uni.showToast({ title: text, icon: 'none' })
 	}
+	// 会员消费上限额度不足
+	if (err.data?.code === "50012") {
+		uni.hideLoading()
+		showConsumeQuota.value = true
+		return
+	}
     // 重复两次就提示错误
     if (err.data?.code === "50011") {
         uni.showToast({
@@ -585,6 +594,9 @@ const handleRefreshOrder = async () => {
     }
 }
 // 跳转到地址列表页面
+const handleContactStaff = () => {
+	showConsumeQuota.value = false
+}
 const toAddAddressList = () => {
     console.log('toAddAddressList');
     emits('pushRouteStock', StorePageEnum.CONFIRMORDER);

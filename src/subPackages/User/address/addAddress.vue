@@ -221,6 +221,8 @@ const resetFn = () => {
         },
     ]
     getAddressData("0",1)
+    // 重置后需禁用确定按钮，直到重新选满3级（区县）
+    disabled.value = true
 }
 // 确定地址
 const confirmAddress = () => {
@@ -281,7 +283,7 @@ const steps = ref([
 
 // 点击步骤条
 const clickStep = (e) => {
-    
+    activeId.value = "0"
     // 重新选择当前步骤的地址
     steps.value = steps.value.slice(0, e.detail)
     steps.value.push({
@@ -290,6 +292,8 @@ const clickStep = (e) => {
     });
     const code = e.detail == "0" ? "0" : steps.value[e.detail - 1].code
     getAddressData(code,e.detail+1)
+    // 重新选择后，需重新校验是否已选满3级（区县），未选满则禁用确定按钮
+    disabled.value = !!!steps.value[2]?.code
 
 }
 

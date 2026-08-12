@@ -49,7 +49,7 @@
 					name="plus" />&nbsp;&nbsp;添加收货地址</view>
 			<view v-if="isDefaultAddress" class="defaultAddress" @click="toAddAddressList">
 				<view class="img">
-					<image :src=addressIcon mode="aspectFill" />
+					<image :src="addressIcon" mode="aspectFill" />
 				</view>
 				<view class="addressInfo">
 					<view class="peopleInfo">
@@ -181,6 +181,11 @@
 			@confirm="couponConfirm"
 		/>
 	</view>
+	<!-- 支付受限，已达到消费上限 -->
+	<ConsumeQuotaDialog
+		v-model:show="showConsumeQuota"
+		@contact="handleContactStaff"
+	/>
 </template>
 
 <script lang="ts" setup>
@@ -195,6 +200,7 @@ import { placeCreateOrder } from "@/services/api/placeOrder"
 import preMessage from "@/subPackages/Order/components/preMessage.vue"
 import prescriptionOrderSteps from "@/subPackages/Order/components/prescriptionOrderSteps.vue"
 import UnableDeliver from "@/subPackages/Order/components/UnableDeliver.vue"
+import ConsumeQuotaDialog from "@/components/ConsumeQuotaDialog/index.vue"
 import CouponUseDialog from "@/components/CouponUseDialog/index.vue"
 import { GetPresctiptDetail } from '@/services/api/prescription';
 import { navigateTo, redirectTo } from '@/routes/utils/navigateUtils';
@@ -545,10 +551,19 @@ const integralGoodsOrder = (createOrderData) => {
 }
 
 const showUnableDeliver = ref(false)
+const showConsumeQuota = ref(false)  // 消费上限弹窗
 const errList = ref<string[]>([])
 // 重复两次才报错
 const isTwo409 = (err) => {
-	if (err.data?.code === "50011") {
+	console.log("err", err);
+	
+	if (err.data?.code === "50012") {
+		uni.hideLoading()
+		// 会员消费上限额度不足，弹窗提示
+		showConsumeQuota.value = true
+		return
+	}
+	else if (err.data?.code === "50011") {
 		uni.hideLoading()
 		showUnableDeliver.value = true
 		const list = []
@@ -569,6 +584,7 @@ const isTwo409 = (err) => {
 			reuseNum.value = 0
 		}
 	} else {
+		
 		const text = `确认订单失败:${err}`
 		uni.showToast({ title: text, icon: 'none' })
 	}
@@ -601,7 +617,11 @@ const toAddAddressList = () => {
 			}
 		})
 	}
+}
 
+/** 联系工作人员（打开客服会话） */
+const handleContactStaff = () => {
+	showConsumeQuota.value = false
 }
 
 </script>
@@ -948,7 +968,7 @@ page {
 		width: calc( 100% - 48rpx );
 		padding: 24rpx;
     	box-sizing: border-box;
-		z-index: 999;
+		z-index: 99;
 		.footer-content {
 			position: relative;
 			display: flex;

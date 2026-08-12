@@ -198,6 +198,10 @@
 		:bestTipLocked="bestTipLocked"
 		@confirm="couponConfirm"
 	/>
+	<ConsumeQuotaDialog
+		v-model:show="showConsumeQuota"
+		@contact="handleContactStaff"
+	/>
 
     <!-- <UnableDeliver v-model:show="showUnableDeliver" :errList="errList" /> -->
 </template>
@@ -215,6 +219,7 @@ import { GetPresctiptDetail } from '@/services/api/S/confirmOrder';
 import { GoodsType, PayTypeEnum, PayStatusEnum } from "./type";
 import JLoadingWrapper from "@/components/JLoadingWrapper/index.vue"
 import CouponUseDialog from "@/components/CouponUseDialog/index.vue"
+import ConsumeQuotaDialog from "@/components/ConsumeQuotaDialog/index.vue"
 import UnableDeliver from "@/subPackages/Order/components/UnableDeliver.vue"
 const isLoading = ref(false);
 import { useUserStoreWithoutSetup } from "@/stores/S/user";
@@ -575,9 +580,16 @@ const integralGoodsOrder = (createOrderData) => {
 }
 
 const showUnableDeliver = ref(false)
+const showConsumeQuota = ref(false)  // 消费上限弹窗
 const errList = ref<string[]>([])
 // 错误处理：配送不可达、请求幂等性冲突、其他错误
 const isTwo409 = (err) => {
+    if (err.data?.code === "50012") {
+        // 会员消费上限额度不足，弹窗提示
+        isLoading.value = false
+        showConsumeQuota.value = true
+        return
+    }
     if (err.data?.code === "50011") {
         // 配送不可达错误
         uni.showToast({
@@ -651,6 +663,11 @@ const toAddAddressList = () => {
         emits('changeParams', StorePageEnum.EDITADDRESS, { type: AddressTypeEnum.orderAdd, confirmParams: cacheParameters.value });
         emits('update:curPage', StorePageEnum.EDITADDRESS);
     }
+}
+
+/** 联系工作人员（关闭弹窗） */
+const handleContactStaff = () => {
+    showConsumeQuota.value = false
 }
 watch(() => defaultAddress.id, (newVal) => {
     if(newVal){
