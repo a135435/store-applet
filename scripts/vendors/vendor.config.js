@@ -8,13 +8,13 @@ const rootDir = path.resolve(__dirname, '../..');
 module.exports = [
   {
     name: 'TencentCloudChat',
-    pkgName: '@tencentcloud/lite-chat',
+    pkgName: '@tencentcloud/chat',
     // 入口文件路径
-    entry: path.resolve(rootDir, 'node_modules/@tencentcloud/lite-chat/standard.js'),
+    entry: path.resolve(rootDir, 'node_modules/@tencentcloud/chat/index.js'),
     // 输出目录 (通常是分包的 static 目录)
     outDir: path.resolve(rootDir, 'src/subPackages/S/static'),
     // 输出文件名
-    fileName: 'lite-chat.js',
+    fileName: 'chat.js',
     // 打包格式 (小程序 require 需要 cjs)
     formats: ['cjs'],
     // 外部依赖 (不打包进来的库)

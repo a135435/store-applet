@@ -71,6 +71,7 @@ export interface PagesConfig{
     easycom?:easycom
     tabBar?:tabBar,
     subPackages?:subPackage[],
+    preloadRule?: Record<string, { network?: "all" | "wifi"; packages: string[] }>,
 }
 export interface subPackage{
     root:string,

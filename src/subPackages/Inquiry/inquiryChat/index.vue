@@ -25,7 +25,7 @@
 import { computed, watch, ref, nextTick } from "vue";
 import InquiryCountDown from "@/subPackages/Inquiry/components/inquiryCountDown.vue";
 import MessageContainer from "@/subPackages/Inquiry/components/messageContainer.vue";
-import ChatField from "@/subPackages/Inquiry/inquiryChat/components/chatField.vue";
+import ChatField from "@/subPackages/Inquiry/InquiryChat/components/chatField.vue";
 import LoadLoading from "@/components/LoadLoading/index.vue";
 import { messageFlowEnum } from "@/enum/inquiryEnum";
 import { readLastMessage } from "@/services/api/chat";
