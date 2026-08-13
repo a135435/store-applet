@@ -47,7 +47,7 @@ const props = withDefaults(
   }>(),
   {
     title: "支付受限，已达到消费上限",
-    buttonText: "联系工作人员",
+    buttonText: "我知道了，去联系工作人员",
   }
 );
 
@@ -124,7 +124,7 @@ function handleContact() {
 
   &__btn-text {
     font-weight: 500;
-    font-size: 36rpx;
+    font-size: 32rpx;
     color: #FFFFFF;
     text-align: left;
     font-style: normal;
