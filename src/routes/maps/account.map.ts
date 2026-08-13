@@ -115,6 +115,14 @@ export const User:RoutesMap = {
             "navigationBarBackgroundColor": "#fff"
         }
     },
+    [RouteName.AppointmentShare]:{
+        "path": "subPackages/User/appointmentForMedicalConsultation/share/index",
+        "style": {
+            "navigationBarTitleText": "问诊预约单",
+            "enablePullDownRefresh": false,
+            "navigationBarBackgroundColor": "#fff"
+        }
+    },
     [RouteName.Balance]:{
         "path": "subPackages/User/Balance/index",
         "style": {

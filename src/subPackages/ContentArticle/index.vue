@@ -19,7 +19,7 @@
 
 <script setup lang="ts">
 import { ref,watch,computed,type StyleValue } from "vue";
-import { onShow, onLoad, onHide } from "@dcloudio/uni-app";
+import { onShow, onLoad, onHide, onShareAppMessage } from "@dcloudio/uni-app";
 import goodsEmpty from "@/static/images/category/empty.png";
 import Navigation from "@/components/Navigation/index.vue";
 import useCommon,{ type JumpType } from "@/hooks/useCommon";
@@ -28,7 +28,8 @@ import { useSystemStoreWithoutSetup } from "@/stores/modules/system";
 import ContentArticleCard from "@/subPackages/ContentArticle/components/ContentArticleCard.vue";
 import {useContentData} from "@/hooks";
 const { setSelectedTabKey,setTabbarDisplay,isHiddenTabbar,navigationListRef } = useTabbar()
-const {navigationConfigList} = useSystemStoreWithoutSetup();
+const systemStore = useSystemStoreWithoutSetup();
+const { navigationConfigList } = systemStore;
 const { ContentArticleloading, ContentArticleDate, getContentArticleDate,reloadContentArticleData,getListArticleCategory,ContentArticleCategory,loadContentArticleData  } = useContentData();
 const tempCateInfo = ref({
   categoryId: '',
@@ -46,6 +47,12 @@ const customStyle = computed<StyleValue>(()=>{
     height:`calc(100vh - 84px - ${!isHiddenTabbar.value?'(100rpx + env(safe-area-inset-bottom))':'env(safe-area-inset-bottom)'})`
   }
 })
+onShareAppMessage(() => {
+  return {
+    title: `${systemStore.institutionName || "健康服务"}·内容文章`.slice(0, 30),
+    path: "/subPackages/ContentArticle/index",
+  };
+});
 onLoad((options) => {
   backPath.value = options.backUrl
   getListArticleCategory()

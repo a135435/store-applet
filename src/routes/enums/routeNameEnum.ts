@@ -113,6 +113,8 @@ export const enum RouteName{
     MyAppointment = 'jw-store-mp-my-appointment',
     /** 医助后台 */
     AppointmentForMedicalConsultation = 'jw-store-mp-appointment-for-medical-consultation',
+    /** 问诊预约单分享承接页 */
+    AppointmentShare = 'jw-store-mp-appointment-share',
     /** 账户余额 */
     Balance = 'jw-store-mp-balance',
     /** 用户课程列表 */
