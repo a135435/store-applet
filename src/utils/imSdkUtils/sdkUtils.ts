@@ -1,7 +1,7 @@
 import { ref } from "vue"
-// import TIM, { type ChatSDK, type Message } from '@tencentcloud/chat';
 import { CustomMessageTypeEnum } from "@/enum/IM"
 // import { CommentTypeEnum,CommentUserEnum} from "@/services/api/comments"
+// import { genUserSign,getHistoryComment,imSendComment,getAppInfo,getBannedMemberList,bindUserId} from "@/services/api/imComments"
 import { disposeMsg } from "@/utils/imSdkUtils/disposeMsg"
 import { queryHistoryMessage,getGenUserSign as getGenUserSignApi } from "@/services/api/chat"
 import { isEmpty } from "@/utils/isUtils"
@@ -14,10 +14,10 @@ import { IMSDK,type SDKConfigType } from '@/utils/imSdkUtils/IMSDK';
 import { IMLiveEventEnum, IMNetworkStateEnum, SYSMessageTypeEnum } from "@/enum/IM"
 import { InquiryStatusEnum, messageFlowEnum } from "@/enum/inquiryEnum";
 
-// import TIM, { type ChatSDK, type Message } from '@tencentcloud/chat';
+import type { ChatSDK, Message } from '@tencentcloud/chat';
 import { reLaunch } from "@/routes/utils/navigateUtils"
 
-export interface CustomMessage {
+export interface CustomMessage extends Message {
     customFlow: messageFlowEnum
 }
 // const {useSystemStoreWithoutSetup} = await import("@/stores/modules/system");
@@ -27,7 +27,7 @@ type commentDataType = {
     payloadData:any,
     type:CustomMessageTypeEnum,
     toId:string
-}
+} 
 
 export interface IMChatConfig{
     getIMComment:(res: any) => void,
@@ -189,7 +189,7 @@ export class IMChat extends IMSDK {
             }
             
             this.sdkConfigSet(params)
-            this._initIM()
+            await this._initIM()
             this.isInitialized = true;
         } catch (error) {
             console.error('创建IM实例失败:', error);
@@ -285,22 +285,23 @@ export class IMChat extends IMSDK {
      *  @returns 返回对应发送成功IM评论ID
      */
      protected async customSend(data:commentDataType) {
-        // const JSONConData = JSON.stringify(data.payloadData);
-        // const message = this._instance.createCustomMessage({
-        //     to: data.toId,
-        //     conversationType:TIM.TYPES.CONV_C2C,
-        //     payload: {
-        //         data: JSONConData,
-        //         description: data.type,
-        //         extension: ''
-        //     }
-        // });
-        // try {
-        //     const imResponse = await this._instance.sendMessage(message);
-        //     return imResponse
-        // } catch (error) {
-        //     throw Error(error);  // 这里会把错误抛出，确保捕获
-        // }
+        const JSONConData = JSON.stringify(data.payloadData);
+        if (!this.TIM) throw new Error("IM SDK not loaded");
+        const message = this._instance.createCustomMessage({
+            to: data.toId,
+            conversationType:this.TIM.TYPES.CONV_C2C,
+            payload: {
+                data: JSONConData,
+                description: data.type,
+                extension: ''
+            }
+        });
+        try {
+            const imResponse = await this._instance.sendMessage(message);
+            return imResponse
+        } catch (error) {
+            throw Error(error);  // 这里会把错误抛出，确保捕获
+        }
     }
 
     /** 
@@ -328,7 +329,7 @@ export class IMChat extends IMSDK {
                     };
                     /** 截取最后五条消息 ，并使用ID来判断 确保没在messageList中纯在 并且JSON.parse(item.payload.data).conversationId == inquiryconversationID */
                     const filterMessageList = resp.data.messageList.slice(-5).filter((item)=>{
-                        // if (item.type != TIM.TYPES.MSG_CUSTOM) return false;
+                        if (item.type != this.TIM.TYPES.MSG_CUSTOM) return false;
                         return !messageList.value.some(msg => msg.ID === item.ID) && JSON.parse(item.payload.data)?.conversationId == inquiryconversationID
                     })
                     messageList.value.push(...filterMessageList)

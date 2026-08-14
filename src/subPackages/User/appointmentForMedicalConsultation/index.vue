@@ -1,7 +1,7 @@
 <template>
   <view class="list">
     <view v-if="infoData.length" class="pres-wrapper" v-for="(item,index) in infoData" :key="index">
-      <appointment-for-medical-card :info="item"/>
+      <appointment-for-medical-card :info="item" @share="sharingInquiryId = $event"/>
     </view>
     <view class="empty" v-else>
       <view  v-if="loading" >
@@ -18,7 +18,7 @@
 <script lang="ts" setup >
 import { ref, reactive ,computed, onMounted } from 'vue'
 import {presNew, presMyPreBook, physAssist} from '@/services/api/user';
-import { onShow,onLoad } from '@dcloudio/uni-app';
+import { onShow, onLoad, onShareAppMessage } from '@dcloudio/uni-app';
 import EmptyPres from "@/static/images/prescription/emptyPres.png";
 import NoInter from "@/static/images/prescription/noInter.png";
 import { storeToRefs } from "pinia";
@@ -28,11 +28,15 @@ import AppointmentCard from "@/subPackages/User/myAppointmentList/components/app
 import myAppointment from "@/subPackages/User/myAppointmentList/hooks";
 import AppointmentForMedicalCard
   from "@/subPackages/User/appointmentForMedicalConsultation/components/appointmentForMedicalCard.vue";
+import { RouteName } from "@/routes/enums/routeNameEnum";
+import { routesMap } from "@/routes/maps";
 const { token } = storeToRefs(userInfoStore())
 const { jumpToUrl } = useCommon()
 const isNextPageFinishedRef = ref(false)
 const isNotnet = ref(false)
 const infoData = ref([])
+/** 当前触发微信好友分享的问诊单 ID */
+const sharingInquiryId = ref<string>("")
 const emptyRef = ref(false)
 const triggered = ref(false)
 const preType = ref("")
@@ -43,7 +47,20 @@ const coursePageVO = {
 }
 onLoad((e) => {
   preType.value = e.preType
+  // #ifdef MP-WEIXIN
+  wx.hideShareMenu({ menus: ["shareAppMessage"] });
+  // #endif
 })
+/** 分享预约单时只携带问诊单 ID，封面使用微信页面截图 */
+onShareAppMessage((target: any) => {
+  const inquiryId = target.from === "button"
+    ? String(target.target?.dataset?.detail?.inquiryId || sharingInquiryId.value)
+    : sharingInquiryId.value;
+  return {
+    title: "问诊预约单",
+    path: `/${routesMap[RouteName.AppointmentShare].path}?inquiryId=${encodeURIComponent(inquiryId)}`,
+  };
+});
 const loading = ref(false)
 async function onRefresh(){
   coursePageVO.current = 1

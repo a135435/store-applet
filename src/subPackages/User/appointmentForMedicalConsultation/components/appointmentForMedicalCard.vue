@@ -33,30 +33,33 @@
         backgroundColor:static_list[props.info.consultationStatus].color
       }">{{ static_list[props.info.consultationStatus].name }}</view>
     </view>
-    <view v-if="props.info.consultationStatus === medicalConsultationStatus.PendingConsultation || props.info.consultationStatus === medicalConsultationStatus.InConsultation" class="appointment-btn">
-      <van-button custom-style="background: #1677FF;
-        border-radius: 16rpx 16rpx 16rpx 16rpx;
-        font-weight: 500;
-        font-size: 16px;
-        color: #FFFFFF;
-        line-height: 20px;
-        text-align: left;
-        font-style: normal;
-        text-transform: none;
-        float: right;
-        width: calc(100vw - 48px);"
-        @click="toastShow"
-      >进入视频</van-button>
+    <view
+      v-if="props.info.consultationStatus === medicalConsultationStatus.PendingConsultation || props.info.consultationStatus === medicalConsultationStatus.InConsultation"
+      class="appointment-btn"
+    >
+      <view class="appointment-btn-item">
+        <van-button
+          type="primary"
+          custom-style="width: 100%; border-radius: 16rpx; font-weight: 500; font-size: 16px;"
+          @click="toastShow"
+        >进入视频</van-button>
+      </view>
+      <view class="appointment-btn-item">
+        <van-button
+          type="primary"
+          open-type="share"
+          :dataset="{ inquiryId: props.info.id }"
+          custom-style="width: 100%; border-radius: 16rpx; font-weight: 500; font-size: 16px;"
+          @click="emit('share', props.info.id)"
+        >分享预约单</van-button>
+      </view>
     </view>
   </view>
 </template>
 <script lang="ts" setup>
-import medicalDoctor from "@/static/images/user/medicalConsultation/medicalDoctor.png"
 import type {myAppointment_list} from "@/subPackages/User/myAppointmentList/hooks/type";
 import {useCommon} from "@/hooks";
 import myAppointment from "@/subPackages/User/myAppointmentList/hooks";
-import {getVideoPresStatus} from "@/services/api/inquiry";
-import {InquiryStatusEnum} from "@/enum/inquiryEnum";
 import {medicalConsultationStatus} from "@/enum/medicalConsultationEnum";
 const { jumpToUrl } = useCommon()
 const {
@@ -69,6 +72,10 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
   info: () => ({} as myAppointment_list),
 })
+/** 将当前问诊单 ID 传给页面级微信分享回调 */
+const emit = defineEmits<{
+  (event: "share", inquiryId: string): void;
+}>();
 const doctorTitleMap = ["主任医师" ,"副主任医师" ,"主治医师" ,"住院医师" ,"医士"]
 const toastShow = async () => {
   if (props.info.consultationStatus !== medicalConsultationStatus.InConsultation &&
@@ -198,7 +205,12 @@ const toastShow = async () => {
   }
   .appointment-btn{
     display: flex;
-    justify-content: center;
+    gap: 24rpx;
+    padding: 0 24rpx;
+    .appointment-btn-item {
+      flex: 1;
+      min-width: 0;
+    }
   }
 }
 </style>

@@ -19,6 +19,13 @@
       <view class="inquiry-page-content-box">
         <!-- 资质展示 -->
         <Qualification />
+        <!-- 问诊首页顶部标头 -->
+        <view
+          v-if="headerInfo.consultationHomeHeader"
+          class="inquiry-home-header"
+        >
+          {{ headerInfo.consultationHomeHeader }}
+        </view>
         <!-- 搜索医生 -->
         <DoctorSearch />
         <!-- banner区 -->
@@ -239,6 +246,15 @@ $banner-radius: 16rpx;
   .inquiry-page-content-box {
     padding: 24rpx;
     box-sizing: border-box;
+
+    .inquiry-home-header {
+      margin-bottom: 24rpx;
+      color: #333333;
+      font-size: 30rpx;
+      line-height: 48rpx;
+      white-space: normal;
+      word-break: break-all;
+    }
   }
 }
 .wrap-cure-btn {

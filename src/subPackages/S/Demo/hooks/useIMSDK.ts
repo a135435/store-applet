@@ -11,7 +11,7 @@ export type SDKConfigType = {
     imGroupId:string;
 }
 
-type TencentCloudChatStatic = typeof import("@tencentcloud/lite-chat")["default"];
+type TencentCloudChatStatic = typeof import("@tencentcloud/chat")["default"];
 type ChatSDK = ReturnType<TencentCloudChatStatic['create']>;
 
 export class IMSDK{

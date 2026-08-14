@@ -2,6 +2,7 @@ import { JRequest } from "@/services/index";
 import { basicPlatformUrl } from "@/utils/urlUtils";
 import type { PageVOType } from "@/subPackages/User/prescription/types";
 import { CouponUseStatusEnum } from "@/enum/userTypeEnum";
+import { medicalConsultationStatus } from "@/enum/medicalConsultationEnum";
 
 // 用户信息接口地址
 const enum UserApiEnum {
@@ -268,6 +269,30 @@ interface presNewParams {
   pageVO: PageVOType;
 }
 
+/** 问诊详情响应 */
+export interface PresDetailResponse {
+  /** 问诊单 ID */
+  id: string;
+  /** 问诊状态 */
+  consultationStatus: medicalConsultationStatus;
+  /** 预约问诊时间 */
+  preBookTime: string;
+  /** 问诊编号 */
+  code: string;
+  /** 问诊费用，单位分 */
+  fee: number;
+  /** 下单时间 */
+  createTime: string;
+  /** 退款金额，单位分 */
+  refundAmount: number;
+  /** 取消状态 */
+  state: number;
+  /** 取消原因 */
+  cancelReason: string;
+  /** 取消时间 */
+  cancelTime: string;
+}
+
 // 问诊单列表展示
 export async function presNew(params: presNewParams) {
   return JRequest.post({
@@ -282,11 +307,15 @@ export async function presNew(params: presNewParams) {
 }
 
 // 问诊详情
-export async function getPresDetail(id: string) {
+export async function getPresDetail(
+  id: string,
+  isReturnRawErrorResponse = false
+): Promise<PresDetailResponse> {
   return JRequest.get({
     url: `${UserMedicalApiEnum.getPresDetail}?id=${id}`,
     requestConfig: {
       withToken: false,
+      isReturnRawErrorResponse,
     },
   });
 }

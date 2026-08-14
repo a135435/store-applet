@@ -252,7 +252,11 @@ export class Request {
                 }
               break;
             default:
-              reject(realResponse.message || realResponse.data);
+              reject(
+                requestConfig.isReturnRawErrorResponse
+                  ? realResponse
+                  : realResponse.message || realResponse.data
+              );
           }
         },
         fail: (err) => {

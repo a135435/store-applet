@@ -31,7 +31,7 @@
 
 <script lang="ts" setup>
 import { ref } from 'vue'
-import { onLoad,onShow } from "@dcloudio/uni-app";
+import { onLoad,onShow,onShareAppMessage } from "@dcloudio/uni-app";
 import FooterBtn from "./components/footerBtn.vue";
 import NotCustomerDrug from '@/static/images/drug/notCustomerDrug.png'
 import Delete from '@/static/images/user/delete.png'
@@ -42,6 +42,7 @@ import { RouteName } from "@/routes/enums/routeNameEnum";
 import { userCustomerListData } from '../../../hooks/userCustomerListData'
 import { storeToRefs } from "pinia";
 import { userInfoStore } from "@/stores/modules/user";
+import { useSystemStoreWithoutSetup } from "@/stores/modules/system";
 import { useCommon } from "@/hooks";
 
 const {
@@ -55,6 +56,7 @@ const {
 } = userCustomerListData()
 const { jumpToUrl } = useCommon()
 const { token } = storeToRefs(userInfoStore())
+const systemStore = useSystemStoreWithoutSetup();
 const pageType = ref<string>('my') // my = 我的页面
 const handleSaveDrugUser = (item)=>{
     customerDrugUserSave(item,pageType.value)
@@ -71,6 +73,13 @@ function handleCustomerDrugUser(type,userId?){
         }
     })
 }
+// 用药人服务原生分享配置
+onShareAppMessage(() => {
+    return {
+        title: `${systemStore.institutionName || "健康服务"}·用药人服务`.slice(0, 30),
+        path: "/subPackages/User/UserBuyerList/index?type=my&customerType=customer",
+    }
+})
 onLoad((e)=>{
     pageType.value = e.type ?? 'my'
     customerType.value = e.customerType ?? 'customer'
