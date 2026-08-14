@@ -63,7 +63,7 @@ const _show = computed({
 });
 
 /** 警告图标 */
-const iconQuota = getStaticImageUrl("order/confirmOrder/consumeQuota@2x.png");
+const iconQuota = getStaticImageUrl("order/confirmOrder/consumeQuota.png");
 
 /** 关闭弹窗 */
 function onClose() {
