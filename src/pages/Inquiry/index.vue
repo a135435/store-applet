@@ -248,8 +248,8 @@ $banner-radius: 16rpx;
     box-sizing: border-box;
 
     .inquiry-home-header {
-      margin-bottom: 24rpx;
-      color: #333333;
+      margin-bottom: 22rpx;
+      color: #5B6466;
       font-size: 30rpx;
       line-height: 48rpx;
       white-space: normal;
