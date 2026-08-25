@@ -175,6 +175,10 @@
             <view class="returnPoints" v-if="returnPoints > 0">
                 订单完成后可获得{{ returnPoints }}积分
             </view>
+            <!-- 商品订单提示（confirmOrderTipType: 1=系统预设 2=手动录入，默认优先，仅展示一条） -->
+            <view class="goods-order-hint" v-if="orderTip">
+                <text>提示：{{ orderTip }}</text>
+            </view>
 						<view v-if="isPresale && presaleDeliveryDate"  class="presell-hint">
 							<text style="color: #FF8E1D;font-size: 14px">该订单包含预售商品, 预计{{presaleDeliveryDate.split(' ')?.[0]}}发货。</text>
 						</view>
@@ -228,7 +232,7 @@ const userStore = useUserStoreWithoutSetup();
 const systemStore = useSystemStoreWithoutSetup();
 const pageContext = useLiveRoomPageContext();
 import type { PageNums } from "../../types";
-import { StorePageEnum, GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
+import { StorePageEnum, GoodsExistIntegralEnum, TipTypeEnum } from "@/enum/goodsTypeEnum";
 const { jumpToUrl, redirectToUrl } = useCommon();
 const showCouponUseDialog = ref<boolean>(false)
 
@@ -390,6 +394,24 @@ const returnPoints = ref<number>(0)			// 返还积分
 const cacheParameters = ref<PageParams>({} as PageParams)
 const isPresale = ref<number>(0) // 是否有预售的商品
 const presaleDeliveryDate = ref<string>(null) // 如果有预售的商品，则这个是预计发货时间
+
+/** 系统预设的确认订单提示语（confirmOrderTipType=1 时使用，产品预设文案） */
+const DEFAULT_ORDER_TIP = '本产品为保健食品，不能替代药物，不能代替药物治疗疾病。'
+
+/**
+ * 确认订单提示语（只展示一条）
+ * - 任意商品配置了系统预设（confirmOrderTipType=1）：优先展示预设文案
+ * - 否则取第一个手动录入（confirmOrderTipType=2）的提示语
+ * - 均未配置：不展示
+ */
+const orderTip = computed<string | null>(() => {
+    // 默认提示优先
+    const hasDefault = goodsData.value.some((item: any) => item.confirmOrderTipType === TipTypeEnum.Default)
+    if (hasDefault) return DEFAULT_ORDER_TIP
+    // 否则取第一个手动录入的提示语
+    const customItem = goodsData.value.find((item: any) => item.confirmOrderTipType === TipTypeEnum.Custom && item.confirmOrderTip)
+    return customItem ? customItem.confirmOrderTip : null
+})
 // 获取处方单详情
 const GetPresctiptDetailFn = () => {
     if (!presId.value) return

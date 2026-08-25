@@ -153,8 +153,14 @@
 			<image class="coins" :src="coins" mode="scaleToFill" />
 			<text>订单完成后可获得<text class="number">{{ returnPoints }}</text>积分</text>
 		</view>
+
+		<!-- 商品订单提示（confirmOrderTipType: 1=系统预设 2=手动录入，默认优先，仅展示一条） -->
+		<view class="goods-order-hint" v-if="orderTip">
+			<text>提示：{{ orderTip }}</text>
+		</view>
+
 		<view v-if="isPresale && presaleDeliveryDate" class="presell-hint">
-			<text style="color: #FF8E1D;font-size: 14px">该订单包含预售商品, 预计{{presaleDeliveryDate.split(' ')?.[0]}}发货。</text>
+			<text style="color: #FF8E1D;font-size: 14px">该订单包含预售商品, 预计{{presaleDeliveryDate?.split(' ')?.[0]}}发货。</text>
 		</view>
 		
 		<view class="footer">
@@ -189,7 +195,7 @@
 </template>
 
 <script lang="ts" setup>
-import { handleError, reactive, ref } from "vue";
+import { computed, handleError, reactive, ref } from "vue";
 import { onLoad, onShow } from "@dcloudio/uni-app";
 import addressIcon from '@/static/images/user/addressIcon.png';
 import { AddressTypeEnum } from "@/enum/userTypeEnum";
@@ -206,6 +212,7 @@ import { GetPresctiptDetail } from '@/services/api/prescription';
 import { navigateTo, redirectTo } from '@/routes/utils/navigateUtils';
 import { RouteName } from '@/routes/enums/routeNameEnum';
 import { GoodsType } from "@/enum/goodsTypeEnum";
+import { TipTypeEnum } from "@/enum/goodsTypeEnum";
 import { useSubscribeMessage } from "@/hooks";
 import { systemConfigEnum } from "@/enum/systemConfigEnum"
 const { subscribeMessage } = useSubscribeMessage()
@@ -415,6 +422,24 @@ const bestCouponSignature = ref<string>('')
 const bestTipLocked = ref<boolean>(false)
 const isPresale = ref<number>(0) // 是否有预售的商品
 const presaleDeliveryDate = ref<string>(null) // 如果有预售的商品，则这个是预计发货时间
+
+/** 系统预设的确认订单提示语（confirmOrderTipType=1 时使用，产品预设文案） */
+const DEFAULT_ORDER_TIP = '本产品为保健食品，不能替代药物，不能代替药物治疗疾病。'
+
+/**
+ * 确认订单提示语（只展示一条）
+ * - 任意商品配置了系统预设（confirmOrderTipType=1）：优先展示预设文案
+ * - 否则取第一个手动录入（confirmOrderTipType=2）的提示语
+ * - 均未配置：不展示
+ */
+const orderTip = computed<string | null>(() => {
+	// 默认提示优先
+	const hasDefault = goodsData.value.some((item: any) => item.confirmOrderTipType === TipTypeEnum.Default)
+	if (hasDefault) return DEFAULT_ORDER_TIP
+	// 否则取第一个手动录入的提示语
+	const customItem = goodsData.value.find((item: any) => item.confirmOrderTipType === TipTypeEnum.Custom && item.confirmOrderTip)
+	return customItem ? customItem.confirmOrderTip : null
+})
 // 获取处方单详情  (1.2.0版本不在展示处方信息)
 // const GetPresctiptDetailFn = () => {
 // 	if (!presId.value || isUnOnlinePres.value == 1) return
@@ -937,6 +962,7 @@ page {
 		border-radius: 16rpx;
 		color: #666666;
 		font-size: 28rpx;
+		margin-bottom: 20rpx;
 
 		.coins {
 			width: 32rpx;
@@ -948,6 +974,18 @@ page {
 			color: var(--error-color);
 			font-weight: bold;
 		}
+	}
+
+	.goods-order-hint {
+        font-weight: 400;
+        font-size: 28rpx;
+        color: #999999;
+        line-height: 44rpx;
+        text-align: left;
+        font-style: normal;
+        text-transform: none;
+        padding: 16rpx 0;
+        box-sizing: border-box;
 	}
 	
 	.presell-hint{

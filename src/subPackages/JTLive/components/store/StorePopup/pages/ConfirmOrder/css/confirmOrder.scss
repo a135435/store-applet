@@ -288,6 +288,19 @@
 		font-size: 14px;
 	}
 
+	// 商品订单提示
+	.goods-order-hint {
+		background: #fff;
+		padding: 12px;
+		border-radius: 8px;
+		margin-top: 10px;
+		font-weight: 400;
+		font-size: 14px;
+		color: #999999;
+		line-height: 22px;
+		text-align: left;
+	}
+
 	.presell-hint{
 		background: #f9f0e6;
 		position: fixed;
