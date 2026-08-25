@@ -400,16 +400,23 @@ const DEFAULT_ORDER_TIP = '本产品为保健食品，不能替代药物，不�
 
 /**
  * 确认订单提示语（只展示一条）
+ * - confirmOrderTipType=0（未选择）或 null：不参与展示
  * - 任意商品配置了系统预设（confirmOrderTipType=1）：优先展示预设文案
- * - 否则取第一个手动录入（confirmOrderTipType=2）的提示语
- * - 均未配置：不展示
+ * - 否则取第一个手动录入（confirmOrderTipType=2）且提示语非空的提示
+ * - 均无有效配置：不展示
  */
 const orderTip = computed<string | null>(() => {
-    // 默认提示优先
-    const hasDefault = goodsData.value.some((item: any) => item.confirmOrderTipType === TipTypeEnum.Default)
-    if (hasDefault) return DEFAULT_ORDER_TIP
-    // 否则取第一个手动录入的提示语
-    const customItem = goodsData.value.find((item: any) => item.confirmOrderTipType === TipTypeEnum.Custom && item.confirmOrderTip)
+    // 过滤出配置了提示语类型的商品（0/null 均视为未选择）
+    const tipItems = goodsData.value.filter((item: any) =>
+        item.confirmOrderTipType === TipTypeEnum.Default || item.confirmOrderTipType === TipTypeEnum.Custom
+    )
+    if (tipItems.length === 0) return null
+    // 系统预设优先
+    if (tipItems.some((item: any) => item.confirmOrderTipType === TipTypeEnum.Default)) {
+        return DEFAULT_ORDER_TIP
+    }
+    // 否则取第一个手动录入且提示语非空的提示（空字符串视为未录入）
+    const customItem = tipItems.find((item: any) => item.confirmOrderTipType === TipTypeEnum.Custom && item.confirmOrderTip)
     return customItem ? customItem.confirmOrderTip : null
 })
 // 获取处方单详情

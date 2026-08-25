@@ -63,8 +63,10 @@ export const enum MediaTypeEnum {
     Video = 1,
 }
 export const enum TipTypeEnum {
-  /**默认提示 */
-  Default = 1,
-  /**自定义提示 */
+  /**未选择（不展示提示） */
+  None = 0,
+  /**默认提示（系统预设） */
+  Default,
+  /**自定义提示（手动录入） */
   Custom
 }
