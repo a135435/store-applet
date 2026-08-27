@@ -133,7 +133,7 @@ const getAddressListFn = ( current:number , size:number ):void => {
 		addressArr.value.push( ...res.records )
 		page.total = res.total
 		// 获取地址中默认地址的id
-		radio.value = addressArr.value.find(item => item.isDefault == 1).id		
+		radio.value = addressArr.value.find(item => item.isDefault == 1)?.id		
 		loading.value = false
 	}).catch(err => {
 		loading.value = false
@@ -147,6 +147,10 @@ const onChange = (e) => {
 	}
 	defaultAddress(data).then(res => {
 		radio.value = id
+		// 本地同步各地址的 isDefault 状态，避免携带旧的默认状态进入编辑页，保存时覆盖刚设置的默认地址
+		addressArr.value.forEach(item => {
+			item.isDefault = item.id == id ? 1 : 0
+		})
 	}).catch(err => {
 		console.log(err);
 	})
