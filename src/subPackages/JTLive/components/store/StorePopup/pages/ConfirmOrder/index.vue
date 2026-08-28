@@ -396,7 +396,7 @@ const isPresale = ref<number>(0) // 是否有预售的商品
 const presaleDeliveryDate = ref<string>(null) // 如果有预售的商品，则这个是预计发货时间
 
 /** 系统预设的确认订单提示语（confirmOrderTipType=1 时使用，产品预设文案） */
-const DEFAULT_ORDER_TIP = '本产品为保健食品，不能替代药物，不能代替药物治疗疾病。'
+const DEFAULT_ORDER_TIP = '本产品为保健食品，不能替代药物，不能代替药物治疗疾病，如有问题找医生。'
 
 /**
  * 确认订单提示语（只展示一条）
