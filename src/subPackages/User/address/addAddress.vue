@@ -22,7 +22,7 @@
                 title-width="150rpx" :value="form.address" type="textarea" :autosize="{ minHeight: 82 }" placeholder="输入地址"
                 :error-message="errors.address">
             </van-field>
-            <view class="defaultSet" v-if="placeOrder != '1'" >
+            <view class="defaultSet">
                 <view>设为默认地址</view>
                 <van-switch :checked="form.isDefault === 1" @change="defaultSetFn" size="24px" active-color="#4DA4FF" />
             </view>
