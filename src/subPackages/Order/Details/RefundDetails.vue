@@ -201,6 +201,11 @@ const {cause,CancelFrom,refundObj,refund_Status} = detail()
 
 // 计算是否显示仅退款选项
 const showOnlyRefundOption = computed(() => {
+  // 虚拟商品订单（attribute == 2）：无实物退货流程，固定使用"仅退款"
+  if (order.value?.attribute == 2) {
+    return true;
+  }
+
   // 订单发货是否支持仅退款配置项为否时
   // 待收货、已完成的申请退款界面，不展示仅退款选项
   const isDeliveryRefundOnlyEnabled = systemStore.isDeliveryRefundOnlyEnabled;
