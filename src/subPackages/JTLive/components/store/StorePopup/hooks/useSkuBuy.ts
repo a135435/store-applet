@@ -144,8 +144,9 @@ export function useSkuBuy(skuInfo: Ref<OptionAdd>) {
       callback && callback(routeInfo);
     } catch (error) {
       uni.hideLoading();
+      let msg = error?.data?.message || error?.data?.msg  || error
       uni.showToast({
-        title: `${error}`,
+        title: `${msg}`,
         icon: "none",
         mask: true,
       });

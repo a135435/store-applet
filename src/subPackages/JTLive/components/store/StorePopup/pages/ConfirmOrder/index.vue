@@ -662,9 +662,16 @@ const isTwo409 = (err) => {
             uni.showToast({ title: err.data?.message || err, icon: 'none' })
             reuseNum.value = 0
         }
-    } else {
+    } if (err.data?.code === "429") {
+        // 当前下单人数较多，请稍后重试
+        uni.showToast({
+            title: err?.data?.message || err?.data?.msg || '当前下单人数较多，请稍后重试',
+            icon: 'none'
+        })
+       
+    }else {
         // 其他错误
-        const text = `获取预支付信息失败:${err}`
+        const text = `获取预支付信息失败:${err?.data?.message || err}`
         uni.showToast({ title: text, icon: 'none' })
     }
 }
