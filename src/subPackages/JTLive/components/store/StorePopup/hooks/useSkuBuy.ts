@@ -142,11 +142,15 @@ export function useSkuBuy(skuInfo: Ref<OptionAdd>) {
         orderInfo: notPresRes,
       };
       callback && callback(routeInfo);
-    } catch (error) {
+    } catch (err) {
+      console.log(err, "retryOn429 error");
+
+      let errorCode = err.data?.code +''
+      let errorMessage = err.data?.message || err.data?.msg || `下单失败:${errorCode}`
+
       uni.hideLoading();
-      let msg = error?.data?.message || error?.data?.msg  || error
       uni.showToast({
-        title: `${msg}`,
+        title: `${errorMessage}`,
         icon: "none",
         mask: true,
       });

@@ -122,11 +122,20 @@ export default function ({
         isIntegral: GoodsExistIntegralEnum.NotExist,
       };
       callback && callback(routeInfo);
-    } catch (error) {
+    } catch (err) {
+
+      console.log(err, "立即购买添加购物车 retryOn429 error");
+
+      let errorCode = err.data?.code +''
+      let errorMessage = err.data?.message || err.data?.msg || `下单失败:${errorCode}`
+
       uni.showToast({
-        title: `${error}`,
+        title: `${errorMessage}`,
         icon: "none",
+        mask: true,
       });
+
+
     } finally {
       isLoading.value = false;
     }
