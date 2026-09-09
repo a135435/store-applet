@@ -639,39 +639,46 @@ const showConsumeQuota = ref(false)  // 消费上限弹窗
 const errList = ref<string[]>([])
 // 错误处理：配送不可达、请求幂等性冲突、其他错误
 const isTwo409 = (err) => {
-    if (err.data?.code === "50012") {
+    console.log('isTwo409', err)
+    let errorCode = err.data?.code +''
+    let errorMessage = err.data?.message || err.data?.msg || errorCode
+    if(typeof err === 'string'){
+        errorMessage = err
+    }
+    
+    if (errorCode === "50012") {
         // 会员消费上限额度不足，弹窗提示
         isLoading.value = false
         showConsumeQuota.value = true
         return
     }
-    if (err.data?.code === "50011") {
+    if (errorCode === "50011") {
         // 配送不可达错误
         uni.showToast({
-            title: err.data.message,
+            title: errorMessage,
             icon: 'none'
         })
         errList.value = err.data.data
         showUnableDeliver.value = true
-    } else if (err.data?.code === "409" || err === "该请求已重复提交") {
+    } else if (errorCode === "409" || err === "该请求已重复提交") {
         // 幂等性冲突，重试一次
         if (reuseNum.value < 1) {
             reuseNum.value++
             GetRequestNoFn()
         } else {
-            uni.showToast({ title: err.data?.message || err, icon: 'none' })
+            uni.showToast({ errorMessage, icon: 'none' })
             reuseNum.value = 0
         }
-    } if (err.data?.code === "429") {
+    } if (errorCode === "429") {
         // 当前下单人数较多，请稍后重试
         uni.showToast({
-            title: err?.data?.message || err?.data?.msg || '当前下单人数较多，请稍后重试',
+            title: errorMessage || '当前下单人数较多，请稍后重试',
             icon: 'none'
         })
        
     }else {
         // 其他错误
-        const text = `获取预支付信息失败:${err?.data?.message || err}`
+        const text = `获取预支付信息失败:${errorMessage}`
         uni.showToast({ title: text, icon: 'none' })
     }
 }
