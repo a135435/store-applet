@@ -42,7 +42,7 @@
  * - usePreview: 媒体预览逻辑
  -->
 <template>
-    <JLoadingWrapper :show="isLoading">
+    <JLoadingWrapper :show="isLoading || skuBuyLoading" :retry-tip="retryTip">
         <view class="goods-box">
             <view class="goods-content">
                 <swiper class="content-swiper" indicator-color='#fff' :loop="true" :current="curSwiperStatus.currentIndex"
@@ -201,6 +201,7 @@ import type { PageNums } from "../../types";
 import { useLiveRoomPageContext } from "@/subPackages/JTLive/pages/index/hooks/useLiveRoomPageContext";
 
 import { useSystemStoreWithoutSetup } from "@/stores/modules/system";
+import { retryCountdownState } from "@/subPackages/JTLive/utils/retryCountdown";
 
 const systemStore = useSystemStoreWithoutSetup();
 const pageContext = useLiveRoomPageContext()
@@ -217,11 +218,22 @@ const emits = defineEmits<{
     'changeParams': [PageNums, any],
     'update:curPage': [any],
 }>()
+
+
+// 429 限流重试中（visible=true）时，把文案与剩余秒数传给 JLoadingWrapper 展示
+const retryTip = computed<{ title: string; remainSeconds: number } | null>(() => {
+	if (!retryCountdownState.visible) return null;
+	return {
+		title: retryCountdownState.title,
+		remainSeconds: retryCountdownState.remainSeconds,
+	}
+})
+
 const { tempGoodsInfo, isLoading,initSaled, showSku, skuInfo, detailId, soldOutStatus, showIntegralModal, existIntegral,
     productInsertsDTO, productImgDTOList, isInitSku, curType, customStyleTag, getDetail, firstImg } = useGoodsInfo()
 const { handleSave, curSku, curGoodsInfo, discountPrice, isExistActivePrice, skuList, setMinSkuData, setSkuInfo } = useCart({ goodsInfo: tempGoodsInfo, existIntegral, isWatchGoods: false })
 const { tagList, expressTagList, showExpressTip } = useCureInfo(tempGoodsInfo, curGoodsInfo)
-const { handleIntegralSaveOnly, handleSaveOnly } = useSkuBuy(skuInfo)
+const { handleIntegralSaveOnly, handleSaveOnly,isLoading:skuBuyLoading } = useSkuBuy(skuInfo)
 const { showPreview, handleSwiperChange, handlePreview, playVideo, goodsVideoRef, previewList, curSwiperStatus, videoPlayStatus, closePreview } = usePreview(productImgDTOList)
 // SKU/积分弹窗懒挂载：首次 show 后常驻，避免详情页首帧创建重组件
 const skuModalRender = useLazyMount(showSku)

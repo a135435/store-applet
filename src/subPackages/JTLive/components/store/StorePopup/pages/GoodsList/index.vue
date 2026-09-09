@@ -33,30 +33,33 @@
  * - pushRouteStock: 页面历史栈操作
  -->
 <template>
-    <view class="goods-list">
-        <view class="search-box">
-            <view class="input-box">
-                <van-icon name="search" size="32rpx" />
-                <input type="text" v-model="modal.keyword" placeholder="请输入商品名称" @keyup.enter="handleSearch" />
+    <JLoadingWrapper :show="skuBuyLoading" :retry-tip="retryTip">
+        <view class="goods-list">
+            <view class="search-box">
+                <view class="input-box">
+                    <van-icon name="search" size="32rpx" />
+                    <input type="text" v-model="modal.keyword" placeholder="请输入商品名称" @keyup.enter="handleSearch" />
+                </view>
+                <view class="search-btn" @click="handleSearch">搜索</view>
             </view>
-            <view class="search-btn" @click="handleSearch">搜索</view>
+            <view class="tag-list" v-if="cateList.length">
+                <view class="tag-item" @click="handleCate(item.id)" v-for="item in cateList" :key="item.id">
+                    <TagBtn :active="modal.cateId === item.id" type="danger" customStyle="margin-right: 10px;">
+                        {{ item.name }}
+                    </TagBtn>
+                </view>
+            </view>
+            <scroll-view scroll-y class="content-wrapper" @scrolltolower="loadGoodsData">
+                <view class="card-info" v-for="item in goodsList" @click="handleDetail(item)" :key="item.id">
+                    <Card :playType="playType"
+                        :exist-integral="convertIntegralType(item.productType)"
+                        :card-info="item" @Evbuy="handleBuy" @detail="handleDetail" />
+                </view>
+                <LoadLoading :show="isLoading" :status="loadStatus" />
+            </scroll-view>
         </view>
-        <view class="tag-list" v-if="cateList.length">
-            <view class="tag-item" @click="handleCate(item.id)" v-for="item in cateList" :key="item.id">
-                <TagBtn :active="modal.cateId === item.id" type="danger" customStyle="margin-right: 10px;">
-                    {{ item.name }}
-                </TagBtn>
-            </view>
-        </view>
-        <scroll-view scroll-y class="content-wrapper" @scrolltolower="loadGoodsData">
-            <view class="card-info" v-for="item in goodsList" @click="handleDetail(item)" :key="item.id">
-                <Card :playType="playType"
-                    :exist-integral="convertIntegralType(item.productType)"
-                    :card-info="item" @Evbuy="handleBuy" @detail="handleDetail" />
-            </view>
-            <LoadLoading :show="isLoading" :status="loadStatus" />
-        </scroll-view>
-    </view>
+    </JLoadingWrapper>
+    
     <GoodsSkuModal v-if="skuModalRender" v-model:show="showSku" product-id-field="productId" :is-show-init-cart-count="true"
         :safeBottom='true' :state="skuState" @refresh="handleRefresh" />
     <IntegralModal v-if="integralModalRender" v-model:show="showIntegralModal" :state="skuState" @refresh="handleRefresh" :safeBottom='true' />
@@ -77,6 +80,11 @@ import { convertIntegralType } from "@/utils/S/storeUtils";
 import type { PageNums } from "../../types";
 import { useLiveRoomPageContext } from "@/subPackages/JTLive/pages/index/hooks/useLiveRoomPageContext";
 import { useLazyMount } from "@/subPackages/JTLive/hooks/useLazyMount";
+import { retryCountdownState } from "@/subPackages/JTLive/utils/retryCountdown";
+import JLoadingWrapper from "@/components/JLoadingWrapper/index.vue"
+
+
+
 const props = withDefaults(defineProps<{
     pageParams: any,
     curPage: number,
@@ -96,6 +104,17 @@ const emits = defineEmits<{
     'update:curPage': [any],
     'pushRouteStock': [PageNums]
 }>()
+
+
+// 429 限流重试中（visible=true）时，把文案与剩余秒数传给 JLoadingWrapper 展示
+const retryTip = computed<{ title: string; remainSeconds: number } | null>(() => {
+	if (!retryCountdownState.visible) return null;
+	return {
+		title: retryCountdownState.title,
+		remainSeconds: retryCountdownState.remainSeconds,
+	}
+})
+
 const initParams = {
     keyword: '',
     cateId: '',
@@ -108,7 +127,7 @@ const modal = ref({ ...initParams })
 const showIntegralModal = ref<boolean>(false)
 /** SKU 信息 */
 const skuInfo = ref<any>({})
-const { handleSaveOnly, handleIntegralSaveOnly } = useSkuBuy(skuInfo)
+const { handleSaveOnly, handleIntegralSaveOnly,isLoading:skuBuyLoading } = useSkuBuy(skuInfo)
 const {
     isLoading,
     loadGoodsData,
