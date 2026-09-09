@@ -126,8 +126,8 @@ export default function ({
 
       console.log(err, "立即购买添加购物车 retryOn429 error");
 
-      let errorCode = err.data?.code +''
-      let errorMessage = err.data?.message || err.data?.msg || `下单失败:${errorCode}`
+      let errorCode = String(err.data?.code || '')
+      let errorMessage = err.data?.message || err.data?.msg  || err.errMsg || `下单失败:${errorCode}`
 
       uni.showToast({
         title: `${errorMessage}`,

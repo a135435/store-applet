@@ -641,7 +641,7 @@ const errList = ref<string[]>([])
 const isTwo409 = (err) => {
     console.log('isTwo409', err)
     let errorCode = err.data?.code +''
-    let errorMessage = err.data?.message || err.data?.msg || errorCode
+    let errorMessage = err.data?.message || err.data?.msg || err.errMsg || errorCode
     if(typeof err === 'string'){
         errorMessage = err
     }
