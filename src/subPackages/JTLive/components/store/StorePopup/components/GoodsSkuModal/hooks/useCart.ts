@@ -21,6 +21,10 @@ import type {
   GoodsExistIntegralType,
 } from "@/subPackages/JTLive/components/store/StorePopup/types";
 import { nonPres } from "@/services/api/S/product";
+import {
+  retryOn429,
+  RETRY_COUNTDOWN_SECONDS,
+} from "@/subPackages/JTLive/utils/retryOn429";
 interface Props {
   goodsInfo: Ref<any>;
   isWatchGoods?: boolean;
@@ -109,7 +113,10 @@ export default function ({
         },
       };
       isLoading.value = true;
-      const notPresRes = await nonPres(params);
+      console.log('立即购买添加购物车 nonPres',params)
+      const notPresRes = await retryOn429(() => nonPres(params), {
+        countdownSeconds: RETRY_COUNTDOWN_SECONDS,
+      });
       const routeInfo: GoodsDetailRouteParams = {
         orderInfo: notPresRes,
         isIntegral: GoodsExistIntegralEnum.NotExist,

@@ -217,6 +217,11 @@ import { AddressTypeEnum } from '@/enum/userTypeEnum'
 import addressIcon from '@/static/images/cart/addressIcon.png';
 import { CreateOrder, GetRequestNo, GetOrderAmount, QueryOrderPayment, CreatePointOrder,refreshOrder } from "@/services/api/S/confirmOrder";
 import { sendOrderNotify } from "@/services/api/S/stream";
+import {
+    retryOn429,
+    RETRY_COUNTDOWN_SECONDS,
+} from "@/subPackages/JTLive/utils/retryOn429";
+import { retryCountdownState } from "@/subPackages/JTLive/utils/retryCountdown";
 import { useLiveRoomPageContext } from "@/subPackages/JTLive/pages/index/hooks/useLiveRoomPageContext";
 import { getSoldOutStatus } from "@/subPackages/JTLive/services/api/product";
 import { GetPresctiptDetail } from '@/services/api/S/confirmOrder';
@@ -226,6 +231,14 @@ import CouponUseDialog from "@/components/CouponUseDialog/index.vue"
 import ConsumeQuotaDialog from "@/components/ConsumeQuotaDialog/index.vue"
 import UnableDeliver from "@/subPackages/Order/components/UnableDeliver.vue"
 const isLoading = ref(false);
+// 429 限流重试中（visible=true）时，把文案与剩余秒数传给 JLoadingWrapper 展示
+const retryTip = computed<{ title: string; remainSeconds: number } | null>(() => {
+	if (!retryCountdownState.visible) return null;
+	return {
+		title: retryCountdownState.title,
+		remainSeconds: retryCountdownState.remainSeconds,
+	}
+});
 import { useUserStoreWithoutSetup } from "@/stores/S/user";
 import { useSystemStoreWithoutSetup } from "@/stores/modules/system";
 const userStore = useUserStoreWithoutSetup();
@@ -459,6 +472,7 @@ watch(() => props.pageParams, (e) => {
 }, { immediate: true })
 
 const payFn = async () => {
+    if (isLoading.value) return
     if (goodsData.value[0]?.isVirtual == 1  ) {
         if (systemStore.getIsVirtualProductAddress) {
             if (!defaultAddress.name || !defaultAddress.csWxNickname || !defaultAddress.mobile) {
@@ -581,17 +595,20 @@ function closePopupAndJumpToUrl(type: 'Pay' | 'OrderDetail', params: Record<stri
     emits('closePopup')
     jumpToUrl(type, params)
 }
-// 会员创建订单
-const memberCreateOrder = (createOrderData) => {
-    CreateOrder(createOrderData, requestNo.value).then((res) => {
+// 会员创建订单（429 限流自动重试，等待期展示倒计时遮罩）
+const memberCreateOrder = async (createOrderData) => {
+    try {
+        const res = await retryOn429(() => CreateOrder(createOrderData, requestNo.value), {
+            countdownSeconds: RETRY_COUNTDOWN_SECONDS,
+        })
         notifyOrderToLiveRoom()
         // 跳转到收银台前先收起直播间下单半屏，避免支付完成返回直播间后仍然展开
         closePopupAndJumpToUrl('Pay', { orderCode: res, ...liveStreamRouteParams })
-        isLoading.value = false
-    }).catch((err) => {
+    } catch (err) {
         isTwo409(err)
+    } finally {
         isLoading.value = false
-    })
+    }
 }
 // 代下单创建订单
 const createPlaceOrder = (createOrderData) => { }

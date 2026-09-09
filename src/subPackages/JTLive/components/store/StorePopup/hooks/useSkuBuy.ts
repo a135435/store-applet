@@ -11,6 +11,10 @@
 import { ref, computed, watch, reactive } from "vue";
 import type { Ref } from "vue";
 import { nonPres, integralConfirmOrder } from "@/services/api/S/product";
+import {
+  retryOn429,
+  RETRY_COUNTDOWN_SECONDS,
+} from "@/subPackages/JTLive/utils/retryOn429";
 import { GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
 import type {
   GoodsDetailRouteParams,
@@ -130,7 +134,9 @@ export function useSkuBuy(skuInfo: Ref<OptionAdd>) {
           ],
         },
       };
-      const notPresRes = await nonPres(params);
+      const notPresRes = await retryOn429(() => nonPres(params), {
+        countdownSeconds: RETRY_COUNTDOWN_SECONDS,
+      });
       const routeInfo: GoodsDetailRouteParams = {
         isIntegral: GoodsExistIntegralEnum.NotExist,
         orderInfo: notPresRes,

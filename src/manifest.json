@@ -50,7 +50,7 @@
   "quickapp": {},
   /* 小程序特有相关 */
   "mp-weixin": {
-    "appid": "wx91f63f22b1a7b616",
+    "appid": "wxf97b6c0013914e1f",
     "requiredPrivateInfos": ["chooseAddress"],
     "plugins": {
       "visionPlayer": {

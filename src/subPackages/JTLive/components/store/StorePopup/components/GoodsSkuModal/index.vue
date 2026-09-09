@@ -11,7 +11,7 @@
 	<!-- 自定义图标 -->
 	<van-popup round v-model:show="_show" closeable teleport="body" close-icon="close" position="bottom"
 		@close="onClose" :safe-area-inset-bottom='safeBottom' lock-scroll>
-		<JLoadingWrapper :show="isLoading">
+		<JLoadingWrapper :show="isLoading" :retry-tip="retryTip">
 			<view class="goods-sku-box">
 				<view class="goods-content">
 					<view class="goods-img">
@@ -64,6 +64,7 @@ import TagBtn from "../TagBtn/index.vue";
 import { goodsDetail } from "@/services/api/product"
 import { isObject } from "@/utils/isUtils";
 import useCart from "./hooks/useCart";
+import { retryCountdownState } from "@/subPackages/JTLive/utils/retryCountdown";
 import { systemStore } from "@/stores/modules/system";
 
 interface Props {
@@ -99,6 +100,14 @@ const { handleSave, cartNum, curSku, curGoodsInfo, skuList,isLoading } = useCart
 const _show = computed({
 	get: () => props.show,
 	set: (val) => emits('update:show', val)
+})
+// 429 限流重试中（visible=true）时，把文案与剩余秒数传给 JLoadingWrapper 展示
+const retryTip = computed<{ title: string; remainSeconds: number } | null>(() => {
+	if (!retryCountdownState.visible) return null;
+	return {
+		title: retryCountdownState.title,
+		remainSeconds: retryCountdownState.remainSeconds,
+	}
 })
 const customStyleTag = computed<StyleValue>(() => {
 	return {
