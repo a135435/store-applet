@@ -217,11 +217,6 @@ import { AddressTypeEnum } from '@/enum/userTypeEnum'
 import addressIcon from '@/static/images/cart/addressIcon.png';
 import { CreateOrder, GetRequestNo, GetOrderAmount, QueryOrderPayment, CreatePointOrder,refreshOrder } from "@/services/api/S/confirmOrder";
 import { sendOrderNotify } from "@/services/api/S/stream";
-import {
-    retryOn429,
-    RETRY_COUNTDOWN_SECONDS,
-} from "@/subPackages/JTLive/utils/retryOn429";
-import { retryCountdownState } from "@/subPackages/JTLive/utils/retryCountdown";
 import { useLiveRoomPageContext } from "@/subPackages/JTLive/pages/index/hooks/useLiveRoomPageContext";
 import { getSoldOutStatus } from "@/subPackages/JTLive/services/api/product";
 import { GetPresctiptDetail } from '@/services/api/S/confirmOrder';
@@ -230,7 +225,24 @@ import JLoadingWrapper from "@/components/JLoadingWrapper/index.vue"
 import CouponUseDialog from "@/components/CouponUseDialog/index.vue"
 import ConsumeQuotaDialog from "@/components/ConsumeQuotaDialog/index.vue"
 import UnableDeliver from "@/subPackages/Order/components/UnableDeliver.vue"
+import type { PageNums } from "../../types";
+import { StorePageEnum, GoodsExistIntegralEnum, TipTypeEnum } from "@/enum/goodsTypeEnum";
+
+import { useUserStoreWithoutSetup } from "@/stores/S/user";
+import { useSystemStoreWithoutSetup } from "@/stores/modules/system";
+import { retryCountdownState } from "@/subPackages/JTLive/utils/retryCountdown";
+
+import {
+    retryOn429,
+    RETRY_COUNTDOWN_SECONDS,
+} from "@/subPackages/JTLive/utils/retryOn429";
+
+const userStore = useUserStoreWithoutSetup();
+const systemStore = useSystemStoreWithoutSetup();
+const pageContext = useLiveRoomPageContext();
+
 const isLoading = ref(false);
+
 // 429 限流重试中（visible=true）时，把文案与剩余秒数传给 JLoadingWrapper 展示
 const retryTip = computed<{ title: string; remainSeconds: number } | null>(() => {
 	if (!retryCountdownState.visible) return null;
@@ -239,13 +251,7 @@ const retryTip = computed<{ title: string; remainSeconds: number } | null>(() =>
 		remainSeconds: retryCountdownState.remainSeconds,
 	}
 });
-import { useUserStoreWithoutSetup } from "@/stores/S/user";
-import { useSystemStoreWithoutSetup } from "@/stores/modules/system";
-const userStore = useUserStoreWithoutSetup();
-const systemStore = useSystemStoreWithoutSetup();
-const pageContext = useLiveRoomPageContext();
-import type { PageNums } from "../../types";
-import { StorePageEnum, GoodsExistIntegralEnum, TipTypeEnum } from "@/enum/goodsTypeEnum";
+
 const { jumpToUrl, redirectToUrl } = useCommon();
 const showCouponUseDialog = ref<boolean>(false)
 
@@ -472,7 +478,6 @@ watch(() => props.pageParams, (e) => {
 }, { immediate: true })
 
 const payFn = async () => {
-    if (isLoading.value) return
     if (goodsData.value[0]?.isVirtual == 1  ) {
         if (systemStore.getIsVirtualProductAddress) {
             if (!defaultAddress.name || !defaultAddress.csWxNickname || !defaultAddress.mobile) {
@@ -544,7 +549,8 @@ const payFn = async () => {
  * @returns true 表示允许继续下单；false 表示应拦截。
  */
 const ensureGoodsBuyable = async (productId: string): Promise<boolean> => {
-    isLoading.value = true
+    // isLoading.value = true
+    uni.showLoading()
     try {
         const { isSoldOut, status } = await getSoldOutStatus({ courseId: props.courseTplId, productId })
         if (Number(status) === 0) {
@@ -562,7 +568,8 @@ const ensureGoodsBuyable = async (productId: string): Promise<boolean> => {
         // 校验失败兜底不阻塞，走原下单流程
         return true
     } finally {
-        isLoading.value = false
+        // isLoading.value = false
+        uni.hideLoading()
     }
 }
 
