@@ -36,7 +36,7 @@
  * - update:curPage: 页面切换
  -->
 <template>
-    <JLoadingWrapper :show="isLoading">
+    <JLoadingWrapper :show="isLoading" :retryTip="retryTip">
         <view class="confirmOrder">
             <view class="shopperInfo" v-if="goodsData[0]?.isVirtual == 1 && systemStore.getIsVirtualProductAddress">
                 <view class="title">请完善订单信息</view>
@@ -604,8 +604,10 @@ const memberCreateOrder = async (createOrderData) => {
         notifyOrderToLiveRoom()
         // 跳转到收银台前先收起直播间下单半屏，避免支付完成返回直播间后仍然展开
         closePopupAndJumpToUrl('Pay', { orderCode: res, ...liveStreamRouteParams })
+        isLoading.value = false
     } catch (err) {
         isTwo409(err)
+        isLoading.value = false
     } finally {
         isLoading.value = false
     }

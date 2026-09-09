@@ -4,19 +4,19 @@
             <van-overlay :show="props.show">
                 <view class="loading-wrapper">
                     <!-- 429 限流重试提示：由调用方把倒计时数据经 retryTip 传入 -->
-                    <view v-if="showRetryTip && retryTip" class="retry-card">
+                    <view  class="retry-card" :class="{show:showRetryTip}">
                         <view class="retry-card__spinner" />
-                        <view class="retry-card__title">{{ retryTip.title }}</view>
-                        <view v-if="retryTip.remainSeconds > 0" class="retry-card__count-line">
+                        <view class="retry-card__title">{{ retryTip?.title }}</view>
+                        <view v-if="retryTip?.remainSeconds > 0" class="retry-card__count-line">
                             <text class="retry-card__count-label">预计还需</text>
-                            <text class="retry-card__count-num">{{ retryTip.remainSeconds }}</text>
+                            <text class="retry-card__count-num">{{ retryTip?.remainSeconds }}</text>
                             <text class="retry-card__count-label">秒</text>
                         </view>
                         <view v-else class="retry-card__count-line retry-card__count-line--auto">
                             <text class="retry-card__auto-text">正在为您自动重试，请稍候…</text>
                         </view>
                     </view>
-                    <view v-else class="spinner-holder">
+                    <view  class="spinner-holder" :class="{show:showLoading}">
                         <van-loading color="#1677FF" :size="46" />
                     </view>
                 </view>
@@ -57,6 +57,7 @@ const themeVars = reactive({
 });
 const retryTip = computed<RetryTipData | null>(() => props.retryTip ?? null);
 const showRetryTip = computed(() => props.show && !!retryTip.value);
+const showLoading = computed(() => props.show && !retryTip.value);
 </script>
 <style lang="less" scoped>
     .j-loading-wrapper{
@@ -82,15 +83,18 @@ const showRetryTip = computed(() => props.show && !!retryTip.value);
         width: 176rpx;
         height: 176rpx;
         border-radius: 28rpx;
-        display: flex;
+        display: none;
         align-items: center;
         justify-content: center;
         box-shadow: 0 4rpx 12rpx rgba(15, 23, 42, 0.06), 0 16rpx 40rpx rgba(15, 23, 42, 0.18);
         animation: jlw-card-in 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+        &.show{
+           display: flex;
+        }
     }
 
     .retry-card{
-        display: flex;
+        display: none;
         flex-direction: column;
         align-items: center;
         min-width: 420rpx;
@@ -99,6 +103,9 @@ const showRetryTip = computed(() => props.show && !!retryTip.value);
         border-radius: 32rpx;
         box-shadow: 0 2rpx 8rpx rgba(15, 23, 42, 0.04), 0 12rpx 32rpx rgba(15, 23, 42, 0.1), 0 32rpx 80rpx rgba(15, 23, 42, 0.18);
         animation: jlw-card-in 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+        &.show{
+           display: flex;
+        }
     }
     /* 指示器：3/4 品牌橙渐隐弧 + 中性槽位，旋转时呈现柔和拖尾，替代生硬单色粗环 */
     .retry-card__spinner{
