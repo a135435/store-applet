@@ -9,11 +9,12 @@
  -->
 <template>
     <view class="verify">
-        <view class="form">
-            <van-field label="收件人" title-width="75px" required :border="false" :value="form.name"
-                @change="onChange('name', $event)" :error-message="errors.name" placeholder="输入收件人">
-            </van-field>
-            <!-- <van-field :border="false" :value="form.mobile" label="手机号码" title-width="150rpx" required
+        <JLoadingWrapper :show="saveLoading" :retry-tip="retryTip">
+            <view class="form">
+                <van-field label="收件人" title-width="75px" required :border="false" :value="form.name"
+                    @change="onChange('name', $event)" :error-message="errors.name" placeholder="输入收件人">
+                </van-field>
+                <!-- <van-field :border="false" :value="form.mobile" label="手机号码" title-width="150rpx" required
                 placeholder="输入号码" :error-message="errors.mobile">
                 <template #input>
                     <view class="phoneInput">
@@ -23,40 +24,42 @@
                     </view>
                 </template>
 </van-field> -->
-            <van-field :border="false" :value="form.mobile" label="手机号码" title-width="150rpx" required
-                placeholder="输入号码" :error-message="errors.mobile">
-                <view slot="input" class="phoneInput">
-                    <view>+86</view>
-                    <input type="number" placeholder="输入号码" v-model="form.mobile" @input="mobileBlur" maxlength="11">
-                </view>
-            </van-field>
-            <!-- <van-field :border="false" label="所在地区" title-width="150rpx" required @click-input="showPopupFn"
+                <van-field :border="false" :value="form.mobile" label="手机号码" title-width="150rpx" required
+                    placeholder="输入号码" :error-message="errors.mobile">
+                    <view slot="input" class="phoneInput">
+                        <view>+86</view>
+                        <input type="number" placeholder="输入号码" v-model="form.mobile" @input="mobileBlur" maxlength="11">
+                    </view>
+                </van-field>
+                <!-- <van-field :border="false" label="所在地区" title-width="150rpx" required @click-input="showPopupFn"
                 @click-right-icon="showPopupFn">
                 <template #right-icon><van-icon name="arrow" /></template>
                 <template #input class="selectAddress">
                     <input type="text" readonly v-model="region" placeholder="省、市、区、街道">
                 </template>
             </van-field> -->
-            <van-field :border="false" label="所在地区" title-width="150rpx" required @click-input="showPopupFn"
-                @click-icon="showPopupFn">
-                <view slot="right-icon"><van-icon name="arrow" /></view>
-                <view slot="input" class="selectAddress">
-                    <input type="text" disabled="false" v-model="region" placeholder="省、市、区、街道">
+                <van-field :border="false" label="所在地区" title-width="150rpx" required @click-input="showPopupFn"
+                    @click-icon="showPopupFn">
+                    <view slot="right-icon"><van-icon name="arrow" /></view>
+                    <view slot="input" class="selectAddress">
+                        <input type="text" disabled="false" v-model="region" placeholder="省、市、区、街道">
+                    </view>
+                </van-field>
+                <van-field class="detailAddress" :border="false" label="详细地址" required title-width="75px"
+                    :value="form.address" @change="onChange('address', $event)" type="textarea"
+                    :autosize="{ minHeight: 82 }" placeholder="输入地址" :error-message="errors.address">
+                </van-field>
+                <view class="defaultSet" v-if="placeOrder != '1'">
+                    <view>设为默认地址</view>
+                    <van-switch :checked="form.isDefault === 1" @change="defaultSetFn" size="24px"
+                        active-color="#4DA4FF" />
                 </view>
-            </van-field>
-            <van-field class="detailAddress" :border="false" label="详细地址" required title-width="75px"
-                :value="form.address" @change="onChange('address', $event)" type="textarea"
-                :autosize="{ minHeight: 82 }" placeholder="输入地址" :error-message="errors.address">
-            </van-field>
-            <view class="defaultSet" v-if="placeOrder != '1'">
-                <view>设为默认地址</view>
-                <van-switch :checked="form.isDefault === 1" @change="defaultSetFn" size="24px" active-color="#4DA4FF" />
             </view>
-        </view>
 
-        <view class="footerBtn">
-            <buttonGroup title="保存" @cancel="onCancel" @confirm="confirm" />
-        </view>
+            <view class="footerBtn">
+                <buttonGroup title="保存" @cancel="onCancel" @confirm="confirm" />
+            </view>
+        </JLoadingWrapper>
 
         <van-popup v-model:show="popupShow" round closeable close-icon="close" position="bottom" @close="popupClose">
             <view class="popup-box" id="popup">
@@ -112,6 +115,9 @@ import { addAddress, editAddress, addressData } from '@/services/api/S/address';
 import userClassPinyin from './hooks/classPY';
 import type { PageNums, PageType } from "../../types";
 import { StorePageEnum } from "@/enum/goodsTypeEnum";
+import JLoadingWrapper from "@/components/JLoadingWrapper/index.vue"
+import { retryCountdownState } from "@/subPackages/JTLive/utils/retryCountdown";
+import { retryOn429, RETRY_COUNTDOWN_SECONDS } from "@/subPackages/JTLive/utils/retryOn429";
 
 interface Props {
     pageParams: {
@@ -123,6 +129,16 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {})
 const type = ref('')    // 新增or编辑
 const placeOrder = ref(null) // 是否代下单
+/** 保存地址请求中 */
+const saveLoading = ref(false)
+/** 429 限流重试中（visible=true）时，把文案与剩余秒数传给 JLoadingWrapper 展示 */
+const retryTip = computed(() => {
+    if (!retryCountdownState.visible) return null;
+    return {
+        title: retryCountdownState.title,
+        remainSeconds: retryCountdownState.remainSeconds,
+    }
+})
 
 const emits = defineEmits<{
     'closePopup': [],
@@ -337,7 +353,7 @@ const clickStep = (e) => {
         code: ''
     });
     const code = e.detail == "0" ? "0" : steps.value[e.detail - 1].code
-    getAddressData(code,e.detail+1)
+    getAddressData(code, e.detail + 1)
     // 重新选择后，需重新校验是否已选满3级（区县），未选满则禁用确定按钮
     disabled.value = !!!steps.value[2]?.code
 }
@@ -361,7 +377,7 @@ const onCancel = () => {
     emits('jumpBack')
 }
 // 保存
-const confirm = () => {
+const confirm = async () => {
     // 判断必须条件
     if (isEmpty(form.name) || isEmpty(form.mobile) || isEmpty(form.province) || isEmpty(form.address)) {
         uni.showToast({
@@ -370,33 +386,31 @@ const confirm = () => {
         })
         return
     }
-    if (type.value != AddressTypeEnum.edit) {
-        const data = Object.assign({ customerId: '' }, form)
-        addAddress(data).then((res) => {
+    saveLoading.value = true
+    try {
+        if (type.value != AddressTypeEnum.edit) {
+            const data = Object.assign({ customerId: '' }, form)
+            const res = await retryOn429(() => addAddress(data), {
+                countdownSeconds: RETRY_COUNTDOWN_SECONDS,
+            })
             if (type.value == AddressTypeEnum.orderAdd) {
                 delete (res.createTime)
                 props.pageParams.confirmParams.orderInfo.customerAddressDTO = res
                 emits('changeParams', StorePageEnum.CONFIRMORDER, props.pageParams.confirmParams)
-                emits('jumpBack')
-            } else {
-                emits('jumpBack')
             }
-        }).catch((err) => {
-            uni.showToast({
-                title: err.data.message,
-                icon: 'none',
+        } else {
+            await retryOn429(() => editAddress(form), {
+                countdownSeconds: RETRY_COUNTDOWN_SECONDS,
             })
+        }
+        emits('jumpBack')
+    } catch (err) {
+        uni.showToast({
+            title: err.data?.message || '保存失败',
+            icon: 'none',
         })
-    } else {
-        editAddress(form).then((res) => {
-            emits('jumpBack')
-        }).catch((err) => {
-            uni.showToast({
-                title: err.data.message,
-                icon: 'none',
-            })
-
-        })
+    } finally {
+        saveLoading.value = false
     }
 }
 </script>
