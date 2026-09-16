@@ -230,12 +230,12 @@ import { StorePageEnum, GoodsExistIntegralEnum, TipTypeEnum } from "@/enum/goods
 
 import { useUserStoreWithoutSetup } from "@/stores/S/user";
 import { useSystemStoreWithoutSetup } from "@/stores/modules/system";
-import { retryCountdownState } from "@/subPackages/JTLive/utils/retryCountdown";
+import { retryCountdownState } from "@/utils/retryCountdown";
 
 import {
     retryOn429,
     RETRY_COUNTDOWN_SECONDS,
-} from "@/subPackages/JTLive/utils/retryOn429";
+} from "@/utils/retryOn429";
 
 const userStore = useUserStoreWithoutSetup();
 const systemStore = useSystemStoreWithoutSetup();

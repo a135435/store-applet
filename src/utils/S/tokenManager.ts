@@ -18,6 +18,15 @@ import { getMallUserInfo, getIsOpenMallAuth } from "@/services/api/S/account";
 import { afterLogin } from "./accountUtils";
 import { isEmpty } from "@/utils/isUtils";
 import { DPScene } from "@/services/api/S/dp";
+import { retryOn429 } from "@/utils/retryOn429";
+
+/**
+ * 401 静默刷新链路的 429 重试次数。
+ *
+ * 与 useSgLogin（Check 页登录）不同：此处用户通常已在直播间/商城页，
+ * 弹倒计时遮罩会打断当前操作，因此只静默重试，不传 countdownSeconds/loadingText。
+ */
+const SILENT_429_MAX_RETRIES = 5
 
 /** 带超时的 Promise 包装 */
 function withTimeout<T>(promise: Promise<T>, ms: number, msg: string): Promise<T> {
@@ -55,10 +64,13 @@ export async function ensureMallToken(retryCount = 0): Promise<string> {
     const loginCode = await withTimeout(getLoginCode(), 10000, '获取微信登录码超时');
 
     console.log('[SgTokenManager] 正在调用 accountLogin...');
-    const userInfo: any = await withTimeout(
-      accountLogin({ code: loginCode, sharingType: 1 }),
-      10000,
-      '商城登录接口超时'
+    const userInfo: any = await retryOn429(
+      () => withTimeout(
+        accountLogin({ code: loginCode, sharingType: 1 }),
+        10000,
+        '商城登录接口超时'
+      ),
+      { maxRetries: SILENT_429_MAX_RETRIES }
     );
 
     if (!userInfo?.token) {
@@ -159,7 +171,10 @@ export async function exchangeForSgToken(mallToken?: string): Promise<any> {
 
   // --- 调用 S 平台接口换取社群 Token ---
   console.log('[SgTokenManager] 调用 getMallUserInfo...', { appId, scene });
-  const resp = await getMallUserInfo(loginParams as any);
+  const resp = await retryOn429(
+    () => getMallUserInfo(loginParams as any),
+    { maxRetries: SILENT_429_MAX_RETRIES }
+  );
 
   if (!resp?.token) {
     throw new Error('[SgTokenManager] getMallUserInfo 返回无社群token');

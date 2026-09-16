@@ -1,31 +1,32 @@
 <template>
     <View class="onboarding-wrapper" :style="{ background: `#fff` }">
-        <!-- 加载中状态 -->
-        <van-loading v-if="isLoading && !hasError" vertical>
-            <p style="word-break: break-all;">{{ errorInfoRef }}</p>
-        </van-loading>
+        <!-- 加载/429 由 JLoadingWrapper 承载：普通 loading 显示 spinner，
+             商城登录 / 社群登录 接口 429 限流时切换为倒计时卡片 -->
+        <JLoadingWrapper :show="isLoading && !hasError && !!retryTip" :retry-tip="retryTip">
+            <view class="content-center">
+                <!-- 错误状态：显示重试按钮 -->
+                <view v-if="hasError" class="error-container">
+                    <view class="error-icon">
+                        <van-icon name="warning-o" size="80rpx" color="#FF9500" />
+                    </view>
+                    <p class="error-message">{{ errorInfoRef }}</p>
+                    <van-button
+                        type="primary"
+                        round
+                        block
+                        class="retry-button"
+                        @click="handleRetry"
+                    >
+                        重新加载
+                    </van-button>
+                </view>
 
-        <!-- 错误状态：显示重试按钮 -->
-        <view v-else-if="hasError" class="error-container">
-            <view class="error-icon">
-                <van-icon name="warning-o" size="80rpx" color="#FF9500" />
+                <!-- 加载中 / 默认兜底：步骤文案，等待期间被遮罩弱化但不消失 -->
+                <van-loading v-else vertical>
+                    <p style="word-break: break-all;">{{ errorInfoRef }}</p>
+                </van-loading>
             </view>
-            <p class="error-message">{{ errorInfoRef }}</p>
-            <van-button
-                type="primary"
-                round
-                block
-                class="retry-button"
-                @click="handleRetry"
-            >
-                重新加载
-            </van-button>
-        </view>
-
-        <!-- 默认兜底 -->
-        <van-loading v-else vertical>
-            <p style="word-break: break-all;">{{ errorInfoRef }}</p>
-        </van-loading>
+        </JLoadingWrapper>
     </View>
 
 </template>
@@ -64,7 +65,7 @@ import {navigateBack, navigateTo, redirectTo, switchTab} from "@/routes/utils/na
 import { RouteName } from "@/routes/enums/routeNameEnum";
 import { getLoginCode } from '@/utils/wxSdkUtils/account';
 import { accountLogin } from '@/services/api/account';
-import { ref, onMounted, nextTick } from "vue";
+import { ref, computed, onMounted, onUnmounted, nextTick } from "vue";
 import {
   getWXUserInfo,
   isAllowDrainage,
@@ -82,6 +83,8 @@ import { isObject,isString,isEmpty } from "@/utils/isUtils";
 import { randomSleep } from "@/utils/S/commonUtils";
 import { useSgLogin, LoginStep } from "@/hooks/S/useSgLogin";
 import { DPScene } from "@/services/api/S/dp";
+import { retryCountdownState, stopRetryCountdown } from "@/utils/retryCountdown";
+import JLoadingWrapper from "@/components/JLoadingWrapper/index.vue";
 const { sgLogin,  getStoreToken, handleAfterLogin, isShowCourseDetailRef,extractErrorMsg} = useSgLogin({
   onStep: (step: string) => { errorInfoRef.value = step; }
 });
@@ -92,6 +95,24 @@ const isLoading = ref(true)
 
 // 错误状态：true=显示错误页，false=正常流程
 const hasError = ref(false)
+
+/**
+ * 传给 JLoadingWrapper 的 429 限流提示（商城登录 / 社群登录接口被限流时由 retryOn429 驱动）
+ * 非空时 loading 层显示倒计时卡片，取代普通 spinner
+ */
+const retryTip = computed(() => {
+  if (!retryCountdownState.visible) return null
+  return {
+    title: retryCountdownState.title,
+    remainSeconds: retryCountdownState.remainSeconds,
+  }
+})
+
+/** 429 限流类错误 → 换成用户能看懂的提示（原始信息仅保留在日志里） */
+function isRateLimitMsg(msg: string | null): boolean {
+  if (!msg) return false
+  return ['429', '限流', '频繁'].some(keyword => msg.includes(keyword))
+}
 
 // 缓存 options 参数，用于重试
 let cachedOptions: any = null
@@ -114,7 +135,11 @@ function setLoading(stepText?: string) {
 function setError(errorMsg: string) {
   isLoading.value = false
   hasError.value = true
-  errorInfoRef.value = errorMsg
+  // 无论成败都收掉倒计时，避免错误页上残留「预计还需 X 秒」
+  stopRetryCountdown()
+  errorInfoRef.value = isRateLimitMsg(errorMsg)
+    ? '当前进入人数较多，请稍后点击重试'
+    : errorMsg
 }
 
 /**
@@ -143,6 +168,7 @@ async function handleRetry() {
   }
 
   // 重置状态并重新执行 onLoad 逻辑
+  stopRetryCountdown()
   setLoading(LoginStep.INIT)
   await executeOnLoad(cachedOptions)
 }
@@ -372,6 +398,11 @@ onLoad(async (options) => {
   await executeOnLoad(options)
 })
 
+// 页面卸载（多分支 redirectTo 跳转）时收掉倒计时，避免全局状态残留到下一个页面
+onUnmounted(() => {
+  stopRetryCountdown()
+})
+
 </script>
 <style lang="less" scoped>
 .onboarding-wrapper {
@@ -383,6 +414,15 @@ onLoad(async (options) => {
     display: flex;
     justify-content: center;
     align-items: center;
+}
+
+/* JLoadingWrapper 的 slot 内容：撑满并居中，保证 loading/错误态都保持原来的居中位置 */
+.content-center {
+  height: 100%;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .error-container {

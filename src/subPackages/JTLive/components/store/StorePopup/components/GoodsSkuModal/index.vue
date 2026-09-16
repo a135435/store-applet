@@ -64,7 +64,7 @@ import TagBtn from "../TagBtn/index.vue";
 import { goodsDetail } from "@/services/api/product"
 import { isObject } from "@/utils/isUtils";
 import useCart from "./hooks/useCart";
-import { retryCountdownState } from "@/subPackages/JTLive/utils/retryCountdown";
+import { retryCountdownState } from "@/utils/retryCountdown";
 import { systemStore } from "@/stores/modules/system";
 
 interface Props {

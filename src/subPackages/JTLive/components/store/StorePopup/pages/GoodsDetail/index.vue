@@ -201,7 +201,7 @@ import type { PageNums } from "../../types";
 import { useLiveRoomPageContext } from "@/subPackages/JTLive/pages/index/hooks/useLiveRoomPageContext";
 
 import { useSystemStoreWithoutSetup } from "@/stores/modules/system";
-import { retryCountdownState } from "@/subPackages/JTLive/utils/retryCountdown";
+import { retryCountdownState } from "@/utils/retryCountdown";
 
 const systemStore = useSystemStoreWithoutSetup();
 const pageContext = useLiveRoomPageContext()

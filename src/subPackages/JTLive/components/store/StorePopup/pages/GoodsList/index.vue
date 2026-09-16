@@ -80,7 +80,7 @@ import { convertIntegralType } from "@/utils/S/storeUtils";
 import type { PageNums } from "../../types";
 import { useLiveRoomPageContext } from "@/subPackages/JTLive/pages/index/hooks/useLiveRoomPageContext";
 import { useLazyMount } from "@/subPackages/JTLive/hooks/useLazyMount";
-import { retryCountdownState } from "@/subPackages/JTLive/utils/retryCountdown";
+import { retryCountdownState } from "@/utils/retryCountdown";
 import JLoadingWrapper from "@/components/JLoadingWrapper/index.vue"
 
 

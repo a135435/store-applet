@@ -116,8 +116,8 @@ import userClassPinyin from './hooks/classPY';
 import type { PageNums, PageType } from "../../types";
 import { StorePageEnum } from "@/enum/goodsTypeEnum";
 import JLoadingWrapper from "@/components/JLoadingWrapper/index.vue"
-import { retryCountdownState } from "@/subPackages/JTLive/utils/retryCountdown";
-import { retryOn429, RETRY_COUNTDOWN_SECONDS } from "@/subPackages/JTLive/utils/retryOn429";
+import { retryCountdownState } from "@/utils/retryCountdown";
+import { retryOn429, RETRY_COUNTDOWN_SECONDS } from "@/utils/retryOn429";
 
 interface Props {
     pageParams: {

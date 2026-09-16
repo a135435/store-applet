@@ -8,7 +8,7 @@ import {
   stopRetryCountdown,
   RETRY_COUNTDOWN_SECONDS,
   RETRY_COUNTDOWN_TITLE,
-} from "./retryCountdown";
+} from "@/utils/retryCountdown";
 
 export { RETRY_COUNTDOWN_SECONDS };
 

@@ -21,6 +21,7 @@ import { useUserInfoStoreWithoutSetup } from "@/stores/modules/user";
 import { randomSleep } from "@/utils/S/commonUtils";
 import { afterLogin, validateCommunityToken } from "@/utils/S/accountUtils";
 import { isWebCourseState } from "@/utils/JTLive/state";
+import { retryOn429, RETRY_COUNTDOWN_SECONDS } from "@/utils/retryOn429";
 import { ref } from "vue";
 
 /**
@@ -317,7 +318,13 @@ export function useSgLogin(options?: { onStep?: (step: string) => void }) {
           step(LoginStep.MALL_USER_INFO)
           let resp
           try {
-            resp = await withTimeout(getMallUserInfo(loginParams), 10000, '商城用户信息接口超时')
+            // 429 限流：同 accountLogin，外层包 retryOn429，单次尝试仍保留 10s 超时
+            resp = await retryOn429(
+              () => withTimeout(getMallUserInfo(loginParams), 10000, '商城用户信息接口超时'),
+              {
+                countdownSeconds: RETRY_COUNTDOWN_SECONDS,
+              }
+            )
           } catch (e) {
             const errorMessage = e instanceof Error ? e.message : String(e)
             if (errorMessage.includes('令牌') || errorMessage.includes('token') || errorMessage.includes('Token') || errorMessage.includes('失效') || errorMessage.includes('过期')) {
@@ -325,7 +332,12 @@ export function useSgLogin(options?: { onStep?: (step: string) => void }) {
               storeUserInfo.setToken(null)
               await getStoreToken()
               loginParams.token = storeUserInfo.token
-              resp = await getMallUserInfo(loginParams)
+              resp = await retryOn429(
+                () => getMallUserInfo(loginParams),
+                {
+                  countdownSeconds: RETRY_COUNTDOWN_SECONDS,
+                }
+              )
             } else {
               // 其他错误 → 抛出
               throw e
@@ -543,10 +555,16 @@ export function useSgLogin(options?: { onStep?: (step: string) => void }) {
       const _loginCode = await withTimeout(getLoginCode(), 10000, '获取微信登录码超时');
       step(LoginStep.MALL_LOGIN)
       // accountLogin 接口挂起保护，10s 超时
-      const userInfo: any = await withTimeout(accountLogin({
-        code: _loginCode,
-        sharingType: 1
-      }), 10000, '商城登录接口超时')
+      // 429 限流：外层包 retryOn429（每次尝试独立计时），等待期间由 Check.vue 展示倒计时
+      const userInfo: any = await retryOn429(
+        () => withTimeout(accountLogin({
+          code: _loginCode,
+          sharingType: 1
+        }), 10000, '商城登录接口超时'),
+        {
+          countdownSeconds: RETRY_COUNTDOWN_SECONDS,
+        }
+      )
       storeUserInfo.setUserInfo(userInfo)
       storeUserInfo.setUnionId(userInfo.encryptUnionId)
       storeUserInfo.setToken(userInfo.token)

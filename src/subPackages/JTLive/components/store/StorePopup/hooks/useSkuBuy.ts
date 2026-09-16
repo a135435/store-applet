@@ -14,7 +14,7 @@ import { nonPres, integralConfirmOrder } from "@/services/api/S/product";
 import {
   retryOn429,
   RETRY_COUNTDOWN_SECONDS,
-} from "@/subPackages/JTLive/utils/retryOn429";
+} from "@/utils/retryOn429";
 import { GoodsExistIntegralEnum } from "@/enum/goodsTypeEnum";
 import type {
   GoodsDetailRouteParams,

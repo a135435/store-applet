@@ -24,7 +24,7 @@ import { nonPres } from "@/services/api/S/product";
 import {
   retryOn429,
   RETRY_COUNTDOWN_SECONDS,
-} from "@/subPackages/JTLive/utils/retryOn429";
+} from "@/utils/retryOn429";
 interface Props {
   goodsInfo: Ref<any>;
   isWatchGoods?: boolean;
