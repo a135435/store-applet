@@ -55,11 +55,14 @@
                         active-color="#4DA4FF" />
                 </view>
             </view>
-
-            <view class="footerBtn">
-                <buttonGroup title="保存" @cancel="onCancel" @confirm="confirm" />
-            </view>
         </JLoadingWrapper>
+
+        <!-- 保存按钮保持在 JLoadingWrapper 外层：
+             JLoadingWrapper 内容容器带 overflow: auto，fixed 按钮包进去后
+             会被滚动容器裁剪导致不显示，故恢复为 .verify 直接子级 -->
+        <view class="footerBtn">
+            <buttonGroup title="保存" @cancel="onCancel" @confirm="confirm" />
+        </view>
 
         <van-popup v-model:show="popupShow" round closeable close-icon="close" position="bottom" @close="popupClose">
             <view class="popup-box" id="popup">
@@ -386,6 +389,7 @@ const confirm = async () => {
         })
         return
     }
+    if(saveLoading.value) return
     saveLoading.value = true
     try {
         if (type.value != AddressTypeEnum.edit) {
